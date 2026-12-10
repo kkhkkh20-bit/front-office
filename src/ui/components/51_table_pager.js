@@ -113,7 +113,7 @@ function workspaceFit(host){
     root.querySelector(':scope > .roster-navigation')?.classList.add('ws-navigation');
   }
   if(own)return;
-  const fixed='.ls-strip,.fahero,.rcnt,.dlb,.vsb,.seg,.subtabs,.sec-row2,.ws-tab-select,.ws-navigation,.roster-heading,.roster-navigation,.note,.hi-i,.fabtn,.pgr,.trade-modes,.trade-back,.trade-partner,.trade-steps,.trade-basket,.trade-extra,button[data-a=tradePick]';
+  const fixed='.diag-lv,.ls-strip,.fahero,.rcnt,.dlb,.vsb,.seg,.subtabs,.sec-row2,.ws-tab-select,.ws-navigation,.roster-heading,.roster-navigation,.note,.hi-i,.fabtn,.pgr,.trade-modes,.trade-back,.trade-partner,.trade-steps,.trade-basket,.trade-extra,button[data-a=tradePick]';
   const panels=[];
   for(const node of [...root.children]){
     if(node.matches(fixed)||node.matches('p')||getComputedStyle(node).position==='fixed')continue;
@@ -128,7 +128,7 @@ function workspaceFit(host){
   const innerTabs=[...root.querySelectorAll('.itabs button.on')].map(b=>b.dataset.v).join('|');
   const key=(host?'detail:'+UI.sheet+':'+UI.ptab:fmKey())+':'+innerTabs;
   const positions=UI.workspaceScroll=UI.workspaceScroll||{};
-  const scrollSelectors='.tw,.fdt-w,.tgrid,.cgrid,.cgr,.fl,.feed,.dealg,.sched,.stop-l,.tn-l,.slots,.bud-t,.cpwrap,.ltiles,.covm';
+  const scrollSelectors='.tw,.fdt-w,.tgrid,.cgrid,.cgr,.fl,.trh-list,.feed,.dealg,.sched,.stop-l,.tn-l,.slots,.bud-t,.cpwrap,.ltiles,.covm';
   const label=el=>{if(el.dataset&&el.dataset.wsl)return el.dataset.wsl; /* 칸이 직접 짧은 이름을 주면 그것으로(전력 구성 묶음 탭, 11-17) */const h=el.querySelector('h2,h3,.sec,.eyebrow,summary');if(!h)return '보고';const c=h.cloneNode(true);c.querySelectorAll('.hi-i,button,.tc-i').forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim()||'보고';};
   /* owner 12-04 (cafe "하위 항목을 목차 눌러서 가야 해서 불편, 스크롤이 훨씬 편했다"): on phones (<=699px) the cards of one page are never
      switched one at a time. They are stacked and the page area scrolls as one; more than four cards get a jump-chip row (scroll only, nothing hidden).

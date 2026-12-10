@@ -16,7 +16,7 @@ const CW_WHY={open:'홈 개막전',streak:'연패',dl:'트레이드 마감 직�
 const CW_ATT={never:'야구장에 거의 오지 않음',big:'큰 경기만 찾음',some:'가끔 찾음',fan:'야구장을 자주 찾음'}, CW_ATT_S={never:'거의 오지 않음',big:'큰 경기만',some:'가끔',fan:'자주 찾음'};
 const CW_ATT_P={win:[.32,.3,.2,.18],pr:[.25,.42,.2,.13],profit:[.48,.3,.14,.08],ceo:[.4,.32,.18,.1]};
 const CW_ATT_MAX={never:0,big:2,some:CW_MAX,fan:6}, CW_ATT_WHY={big:['open','race','ps'],some:['open','last','dl','streak','race','ps'],fan:['open','last','dl','streak','race','ps','fan']};
-function cwAtt(who,tid){ tid=tid??G.user; let B=null; try{ B=bossOf(tid); }catch(e){} const x=B&&(who==='ceo'?B.ceo:B.own); if(!x)return 'never'; if(CW_ATT[x.att])return x.att; /* x.att: fixed override (scenarios/tests) */
+function cwAtt(who,tid){ tid=tid??G.user; let B=null; try{ B=bossOf(tid); }catch(e){} const x=B&&(who==='ceo'?B.ceo:B.own); if(!x||x.self)return 'never'; /* 단장 겸 사장(cafe 12-09): 자기 자신을 초대하지 않는다. cwInvite의 R() 추첨은 그대로 돌고 사장 쪽 결과만 버린다 */ if(CW_ATT[x.att])return x.att; /* x.att: fixed override (scenarios/tests) */
   const P=CW_ATT_P[who==='ceo'?'ceo':(team(tid)||{}).owner]||CW_ATT_P.win; let u=cwH('cwatt:'+(who==='ceo'?'c':'o')+':'+x.id+':'+x.name), k=0; for(;k<3&&u>=P[k];k++)u-=P[k]; return ['never','big','some','fan'][k]; }
 function cwAttOk(who,why){ const a=cwAtt(who); return a!=='never'&&(CW_ATT_WHY[a]||[]).includes(why); }
 /* GM-arranged game with owner/CEO: never-coming people decline; big-games-only people accept one regular-season game a year (postseason always) */
@@ -227,6 +227,8 @@ function cwGame(S){ S=S||G.cwS; if(!S)return null; return (G.games||[]).find(g=>
 /* 단기 승률 지시의 기준: 예상 순위로 본 기대 승률(1위 .580 ~ 꼴찌 .420)보다 조금 낮게, .050 단위. 강팀은 5할 이상, 약팀은 4할대 */
 function cwWinTg(){ const N=G.teams.length, L=G.proj||[], pr=L.indexOf(G.user)>=0?L.indexOf(G.user)+1:Math.ceil(N/2); const ex=.5+(N+1-2*pr)/(2*Math.max(1,N-1))*.16; return clamp(Math.round((ex-.02)*20)/20,.4,.55); }
 const cwWinTxt=v=>v>=.5&&Math.abs(v-.5)<1e-9?'5할':'.'+String(Math.round(v*1000)).padStart(3,'0');
+function cwExtCapBlocked(p){ if(!p||typeof extCapCheck!=='function')return false; return withRng(rngHash('extcap',p.id,G.day),()=>cwExtCapBlocked0(p)); } /* side stream: the check must not move the main R() */
+function cwExtCapBlocked0(p){ for(const y of [1,2,3,4,5]){ let ask=0; try{ ask=extDemandAll(p,y,G.user); }catch(e){ return false; } const c=extCapCheck(p,ask,0,y); if(!c||!c.hard)return false; } return true; } /* every length's ask breaks the owner's hard limit: nothing the GM could sign (cafe 12-09) */
 function cwOrd(){ const o=G.ownOrder; return o&&o.st==='open'?o:null; }
 function cwOrdCands(){ const t=team(G.user); const sec=cwSec(); const C=G.cal; const end=Math.min(G.day+21,C.end); const L=[]; const left=homeGames(G.user,G.day+1,end).length; const games=(()=>{ let n=0; for(let d=G.day+1;d<=end;d++)n+=dayGames(d).filter(m=>m.includes(G.user)).length; return n; })(); /* 경기 수: 같은 날 두 경기·보충 경기도 센다(검수 11-09zzd) */
   if(period()!=='season')return L;
@@ -248,10 +250,11 @@ function cwOrdEval(O){ const end=G.day>=O.until; const C=G.cal;
   if(O.k==='cut'||O.k==='keep'){ let b=null; try{ b=budget(); }catch(e){} const v=b?b.roomGoal:O.base.room; if(O.k==='keep')O.lo=Math.min(O.lo??O.base.room,v); const ok=O.k==='cut'?v>=O.base.room+300:O.lo>=0; return {done:end||(O.k==='cut'&&ok),ok,txt:`예산 여유 ${money(v)}${O.k==='keep'&&O.lo<v?`(기간 중 최저 ${money(O.lo)})`:''}`}; } /* 개선 지시는 말한 3억 그대로, 유지 지시는 기간 중 한 번이라도 적자면 미달(검수 11-09zzd) */
   if(O.k==='young'){ let best=null; for(const id in O.base.snap){ const p=G.players[id]; const s=O.base.snap[id]; if(!p)continue; /* 지시 때 23세 이하였던 선수만. 대표팀 소집 중이어도 센다 */ const h=seasonTotalT(p,G.year,'1군',G.user); /* 우리 팀에서 쌓은 기록만(검수 11-09zzd) */ const pa=((h&&h.pa)||0)-s[0], ou=((h&&h.outs)||0)-s[1]; const sc=Math.max(pa/30,ou/24); if(!best||sc>best.sc)best={p,pa,ou,sc}; }
     const ok=!!best&&best.sc>=1; return {done:ok||end,ok,txt:best&&best.sc>0?`${best.p.name} ${best.p.isP&&best.ou>=best.pa?`${ipStr(best.ou)}이닝`:`${best.pa}타석`}`:'아직 없음'}; }
-  if(O.k==='ext'){ const p=G.players[O.base.pid]; const gone=!p||p.team!==G.user; const ok=!!(p&&p.extNext)&&!gone; /* 합의 뒤 트레이드로 보냈으면 붙잡은 게 아니다(검수 11-09zzd) */ return {done:ok||end||gone,ok,txt:ok?'다년계약 합의':gone?'팀을 떠났습니다':'아직 합의 전'}; }
+  if(O.k==='ext'){ const p=G.players[O.base.pid]; const gone=!p||p.team!==G.user; const ok=!!(p&&p.extNext)&&!gone; /* 합의 뒤 트레이드로 보냈으면 붙잡은 게 아니다(검수 11-09zzd) */ if(!ok&&!gone&&end&&cwExtCapBlocked(p))return {done:true,ok:false,excused:true,txt:'구단주가 넘길 수 없는 연봉 한도에 걸려 붙잡을 수 없었습니다'}; /* cafe 12-09 리아네트: a player no contract can fit under the owner's hard limit is not a failed order */ return {done:ok||end||gone,ok,txt:ok?'다년계약 합의':gone?'팀을 떠났습니다':'아직 합의 전'}; }
   void C; return {done:true,ok:false,txt:''}; }
 function cwOrdDaily(){ const O=cwOrd(); if(!O)return; if(!cwActorMatches(O.who,O.tid,O.person)){O.st='cancelled';O.end=G.day;O.txt='지시한 사람이 자리를 떠나 취소';return;} const e=cwOrdEval(O); if(!e.done)return; const t=team(G.user),who=O.who==='ceo'?'ceo':'own',label=who==='ceo'?'사장':'구단주'; O.st=e.ok?'ok':'fail'; O.end=G.day; O.txt=e.txt;
-  if(e.ok){ trustUp(t,1,'order'); cwRapAdd(who,2); /* owner 12-03: was trust +2, rapport +3 */ mail(cwFrom(who),`${label} 지시 달성: ${O.t}`,`${cwNm(who)}: "말한 대로 해냈군요. 그런 단장이 좋아요."\n\n${e.txt}. 구단주 신뢰 조금 상승 · ${label} 친밀도 상승.`,{kind:'구단주'}); }
+  if(e.excused){ O.st='excused'; mail(cwFrom(who),`${label} 지시 철회: ${O.t}`,`${cwNm(who)}: "한도를 넘는 돈까지 쓰라고 할 수는 없지요. 이번 건은 어쩔 수 없었다고 봅니다."\n\n${e.txt}. 신뢰 변화 없음.`,{kind:'구단주'}); }
+  else if(e.ok){ trustUp(t,1,'order'); cwRapAdd(who,2); /* owner 12-03: was trust +2, rapport +3 */ mail(cwFrom(who),`${label} 지시 달성: ${O.t}`,`${cwNm(who)}: "말한 대로 해냈군요. 그런 단장이 좋아요."\n\n${e.txt}. 구단주 신뢰 조금 상승 · ${label} 친밀도 상승.`,{kind:'구단주'}); }
   else { t.trust=clamp(t.trust-1,0,100); mail(cwFrom(who),`${label} 지시 미달: ${O.t}`,`${cwNm(who)}: "지난번에 한 말, 잊지는 않았겠지요."\n\n${e.txt}. 구단주 신뢰 조금 하락.`,{kind:'구단주'}); }
   const h=cwSt().hist.find(z=>z.d===O.d0); if(h)h.ordRes=O.st; }
 /* 홈 신뢰 설명용 한 줄 */

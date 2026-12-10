@@ -1,0 +1,47 @@
+/* 12-06i FM-style injury views (35d_inj_views.js): injury mail, medical current-injury table, player injury tab */
+.imx{display:flex;flex-direction:column;gap:10px;min-width:0;margin:6px 0}
+.imx-n p{margin:4px 0}.imx-tt{display:flex;gap:8px;align-items:center}
+.imx-h{display:flex;gap:12px;align-items:center;min-width:0;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--bad,#e5484d) 8%,transparent)}
+.imx-av{flex:none;width:56px;height:56px;overflow:hidden;border-radius:50%}.imx-av .av,.imx-av img{width:56px;height:56px}
+.imx-id{flex:1;min-width:0;overflow-wrap:anywhere}.imx-dx{color:var(--bad,#e5484d);font-weight:700;font-size:17px;margin:2px 0}
+.imx-med{flex:none;white-space:nowrap}
+.imx-cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.imx-c{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line,#2a3440);border-radius:10px;min-width:0}.imx-c p{margin:0;flex:1}
+.imx-fx{flex:1;font-size:12px;color:var(--muted,#9aa7b4)}
+.imx-c.on{border-color:var(--team-hi,#4fa3ff)}
+.imx-sts{display:flex;flex-wrap:wrap;gap:6px}.imx-st{display:flex;flex-direction:column;align-items:center;min-width:64px;flex:1;padding:6px;border-radius:8px;background:color-mix(in srgb,var(--ink,#e8edf2) 6%,transparent)}
+.imx-st span{font-size:11px;color:var(--muted,#9aa7b4)}.imx-st b{font-size:15px}
+.imx-club{display:flex;flex-direction:column;gap:4px}.imx-ch{margin-bottom:2px}
+.imx-r{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.2fr) auto auto;gap:8px;align-items:center;font-size:12px;min-width:0}
+.imx-r>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imx-chip{white-space:nowrap}
+@media(max-width:520px){.imx-h{flex-wrap:wrap}.imx-med{width:100%}.imx-r{grid-template-columns:auto minmax(0,1fr) auto;row-gap:2px}.imx-r>span.small.muted{display:none}}
+/* medical table */
+@media(min-width:1100px){.md .md-bt.imt-on{grid-template-columns:minmax(0,2.4fr) minmax(200px,.9fr)}.md-ret{margin-top:12px}.md-bt .imt .imt-w{flex:1;min-height:0;max-height:none}}
+.imt .imt-w{max-height:300px;overflow:auto;scrollbar-width:thin}
+.imt-t{width:100%;table-layout:auto}.imt-t td{vertical-align:middle;padding-top:4px;padding-bottom:4px}.imt-t .imt-g tr:first-child td{border-bottom:0}.imt-t .imt-info{font-size:12px;white-space:normal;color:var(--muted,#9aa7b4);padding-top:0}.imt-t .imt-map{width:50px}
+.bmap-mini{display:inline-block;width:46px;line-height:0}.bmap-mini .bmap-svg{width:46px}.bmap-mini .bmap-cap{display:none}.bmap-mini .bmap-p{pointer-events:none}
+.imt-cds{display:none}
+@media(max-width:720px){
+  .imt-t{display:none}.imt-cds{display:flex;flex-direction:column;gap:8px}.imt .imt-w{max-height:none}
+  .imt-cd{border:1px solid var(--line,#2a3440);border-radius:10px;padding:8px;min-width:0}
+  .imt-cd-h{display:flex;gap:8px;align-items:center;min-width:0}.imt-cd-n{flex:1;min-width:0;overflow-wrap:anywhere}
+  .imt-cd .imt-info{font-size:12px;color:var(--muted,#9aa7b4);margin-top:4px;overflow-wrap:anywhere}
+}
+/* player injury tab */
+.itab{display:flex;flex-direction:column;gap:10px;min-width:0}
+.itb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:center}
+.itb>div{min-width:0;overflow-wrap:anywhere}.itb-who{display:flex;gap:8px;align-items:center}.itb-who>div,.itb-r{display:flex;flex-direction:column}
+.itb-who .av{width:44px;height:44px;flex:none}.itb-mid{font-size:14px;font-weight:600;text-align:center}.itb-r{text-align:right}
+.itts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.itt{display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--ink,#e8edf2) 5%,transparent);min-width:0;overflow-wrap:anywhere}.itt b{font-size:16px}
+.itt b.good{color:var(--good)}.itt b.warn{color:var(--warn)}.itt b.bad{color:var(--bad)}
+.itab-m{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;min-height:0}
+.itm .bmap-svg{width:170px}.itm .bmap-p.cur circle{filter:drop-shadow(0 0 4px rgba(229,72,77,.85))}.itm-c{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.ith{display:flex;flex-direction:column;min-height:0}.ith-l{overflow:auto;max-height:320px;scrollbar-width:thin}
+.ith-r{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;padding:5px 6px;border-bottom:1px solid var(--line,#2a3440);font-size:12px}
+.ith-r.on{background:color-mix(in srgb,var(--bad,#e5484d) 14%,transparent);border-radius:6px}
+@media(max-width:720px){
+  .itb{grid-template-columns:1fr;text-align:left}.itb-mid,.itb-r{text-align:left}
+  .itts{grid-template-columns:repeat(2,minmax(0,1fr))}.itab-m{grid-template-columns:1fr}.ith-l{max-height:none}.itm .bmap-svg{width:132px}
+}

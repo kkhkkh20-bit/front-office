@@ -15,8 +15,8 @@ function personX(k){ { const e=personXExt(k); if(e)return e; } const [kind,a,b]=
   return null; }
 /* 카드 공통 상단: 능력·성격·관계 */
 function personTop(k){ { const e=personTopExt(k); if(e!=null)return e; }const staff=staffPerson(k);if(staff)return (staff.kind==='coach'?coachBaseStats(staff.s)+coachAbBox(staff.s):'')+staffBioBox(staff.s,staff.kind,staff.tid,true)+networkPersonBlock(staff.s,staff.kind); const [kind,a]=String(k).split(':'); const t=team(G.user); let ab=[], pe=[], li=[], sty='';
-  if(kind==='own'){ const w=OWNER[t.owner].w; ab=[['순위 중시',w[0]*100],['재정 중시',w[2]*100],['여론 중시',w[3]*100]]; pe=[[OWNER[t.owner].label,OWNTRAIT[t.owner]]]; li=[['사장',bossOf(G.user).ceo.name+' (예산 집행 창구)'],['단장',`신뢰 ${Math.round(t.trust)}`]]; }
-  else if(kind==='ceo'){ const B=bossOf(G.user); const c=u01('ceoP',B.ceo.id); ab=[['예산 재량',40+c*40],['현장 이해',30+u01('ceoQ',B.ceo.id)*50]]; pe=[[c>.5?'진취적':'보수적',c>.5?'투자에 비교적 열려 있습니다.':'지출 하나하나를 따집니다.']]; li=[['구단주',bossOf(G.user).own.name+'의 뜻을 전합니다']]; }
+  if(kind==='own'){ const w=OWNER[t.owner].w; ab=[['순위 중시',w[0]*100],['재정 중시',w[2]*100],['여론 중시',w[3]*100]]; pe=[[OWNER[t.owner].label,OWNTRAIT[t.owner]]]; li=[['사장',bossOf(G.user).ceo.self?'단장이 겸임':bossOf(G.user).ceo.name+' (예산 집행 창구)'],['단장',`신뢰 ${Math.round(t.trust)}`]]; }
+  else if(kind==='ceo'){ const B=bossOf(G.user); const c=u01('ceoP',B.ceo.id); ab=[['예산 재량',40+c*40],['현장 이해',30+u01('ceoQ',B.ceo.id)*50]]; pe=[[c>.5?'진취적':'보수적',c>.5?'투자에 비교적 열려 있습니다.':'지출 하나하나를 따집니다.']]; li=[['구단주',bossOf(G.user).own.name+'의 뜻을 전합니다']]; if(B.ceo.self){ pe=[['단장 겸 사장','구단주가 맡긴 대표이사(사장) 자리를 단장이 겸하고 있습니다.']]; li=[['구단주',bossOf(G.user).own.name+'에게 직접 보고합니다']]; } }
   else if(kind==='mgr'||kind==='omgr'||kind==='xmgr'){ const m=kind==='mgr'?G.mgr[G.user]:kind==='xmgr'?exMgrOf(a):G.mgr[+a]; if(m){ mgrAttr(m); const ty=mgrType(m);
       ab=[['장악력',m.disc],['운영',m.tac],['안목',m.eye],['휴식 관리',m.rest]]; sty=mgrStyleBox(m);
       pe=[[ty.n,ty.d],[`말투 · ${MV[mgrVoice(m)].l}`,MV[mgrVoice(m)].d],[m.ego>=70?'고집 셈':m.ego<=35?'유연함':'보통 고집',m.ego>=70?'단장 지시를 잘 받아들이지 않습니다.':'단장 지시를 비교적 받아들입니다.'],...(m.fame>=70?[['스타 감독','이름값으로 팬과 언론의 관심을 끕니다.']]:[])];
@@ -126,7 +126,7 @@ function personTopExt(k){ const P=String(k).split(':'), kind=P[0]; let ab=[], pe
 
 /* 팀 닥터(의무팀장): 의료 효과는 제휴 병원·시설이 정하고, 이 사람은 그 정보를 보여 주는 얼굴이다. 이름·나이·경력은 구단마다 고정(저장 없이 같은 값) */
 const DOC_STY={보수형:'복귀를 서두르지 않습니다. 재발을 가장 경계합니다.',적극형:'선수가 빨리 돌아오도록 재활을 몰아붙입니다.',데이터형:'투구 수와 피로 기록을 꼼꼼히 봅니다.'};
-function teamDoc(tid){ tid=tid??G.user; const s='doc'+tid+':'+(team(tid).code||tid); return {name:nameH(s),age:40+Math.floor(u01(s,'da')*20),sty:Object.keys(DOC_STY)[Math.floor(u01(s,'ds')*3)],car:['정형외과 전문의','스포츠의학 전문의','재활의학 전문의','대학병원 스포츠의학센터 출신'][Math.floor(u01(s,'dc')*4)]}; }
+function teamDoc(tid){ tid=tid??G.user; { const c=typeof medSeat==='function'?medSeat(tid,'md'):null; if(c){ const s0='doc'+tid+':'+(team(tid).code||tid); return {name:c.name,age:c.age,sty:Object.keys(DOC_STY)[Math.floor(u01(s0+c.id,'ds')*3)],car:c.car,id:c.face||c.id}; } } /* 12-09: the hired team doctor */ const s='doc'+tid+':'+(team(tid).code||tid); return {name:nameH(s),age:40+Math.floor(u01(s,'da')*20),sty:Object.keys(DOC_STY)[Math.floor(u01(s,'ds')*3)],car:['정형외과 전문의','스포츠의학 전문의','재활의학 전문의','대학병원 스포츠의학센터 출신'][Math.floor(u01(s,'dc')*4)]}; }
 
 /* 좋아하는 인물·싫어하는 인물(사용자 11-14, FM의 Favoured/Disliked personnel처럼). 수치 없이 이름과 사유 한 마디만. 규칙은 i 설명에 */
 const REL_TIP='함께 일한 시간, 선임과 경질, 식사와 연락, 트레이드 결과, 출전 기회, 계약 협상, 선수 요청에 대한 대응, 약속, 방출·트레이드가 쌓여 정해집니다. 오래 만나지 않으면 옅어집니다.\n단장끼리 사이가 좋으면 트레이드가 조금 수월하고, 아주 나쁘면 거래하지 않습니다. 감독·코치를 뽑을 때도 단장이 좋아하는 사람을 조금 더 봅니다.\n선수는 싫어하는 단장에게 연봉을 더 요구하고 FA로 그 구단을 덜 원하며, 사이가 아주 나쁘면 다년계약 협상을 거부합니다. 좋아하는 단장·감독이 있는 구단에는 조금 더 끌립니다.';

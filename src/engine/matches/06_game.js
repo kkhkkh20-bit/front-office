@@ -450,20 +450,21 @@ function applyGame(day,hid,aid,g,ps){
   if(!ps)relPlayGame(g,day); /* 실제 정규시즌 기용은 당시 감독 개인에게만 귀속(검수 #933). */
   let turfM=1; try{ turfM=stadTurfM(hid); }catch(e){}
   const y=G.year;
-  for(const k of ['h','a']){ const s=g.S[k]; if(!ps)gameFieldRecord(s,y); const FP=ps?null:gameFieldPositions(s); const bm=k==='a'?1+BUS[busLv(s.tid)].f:1; /* 원정 이동 피로 */
+  for(const k of ['h','a']){ const s=g.S[k]; if(!ps)gameFieldRecord(s,y); const FP=ps?null:gameFieldPositions(s); const bm=(k==='a'?1+BUS[busLv(s.tid)].f:1)*(ps?1:medFatF(s.tid)); /* 원정 이동 피로 · 12-09 S&C late-season fatigue */
     for(const [id,x] of s.box){ const p=twAs(s,G.players[id]); if(!p)continue; /* 이도류 지명타자는 타자 쪽으로 기록(47_two_way) */
       if(!ps){if(!p.isP)broadcastFormUpdate(p,x);storyGame(p,x,day,g.S[k==='h'?'a':'h'].tid,g.dec,{runsAllowed:g.score[k==='h'?'a':'h'],solo:s.pitchers.length===1});}
       if(p.isP){ const cid=s.cId; if(cid!=null&&cid!==p.id){ const C=p.chem=p.chem||{}; C[cid]=(C[cid]||0)+1; const ks=Object.keys(C); if(ks.length>6){ ks.sort((a,b2)=>C[a]-C[b2]); delete C[ks[0]]; } } /* 배터리 호흡 기록 */ const cd=pitchApp(p,day,x.pc,id===s.sp?.id); const lm=loadMult(p,cd,day);
         p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc,id===s.sp?.id)*bm,0,100); /* 체력이 좋으면 같은 투구 수에도 덜 지친다 */ if(!ps)p.wear=(p.wear||0)+x.pc/15; if(!ps){ (p.l10=p.l10||[]).push([x.outs,x.er,x.h,x.bb,x.so]); if(p.l10.length>10)p.l10.shift(); }
         if(!ps){ const h=lineFor(p,y,s.tid,'1군'); const o={g:1,gs:id===s.sp?.id?1:0,outs:x.outs,h:x.h,hr:x.hr,bb:x.bb,hbp:x.hbp||0,so:x.so,er:x.er,w:g.dec.w===id?1:0,l:g.dec.l===id?1:0,sv:g.dec.sv===id?1:0,hld:(g.dec.hld||[]).includes(id)?1:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0}; addTo(h,o); fdHist(h,s.fd&&s.fd.get(id),new Set(['P']),x.outs||0); /* 실책 출루도 시즌 기록에(수비 타구 처리율, 검수 11-08) */ glAdd(p,day,x,g.S[k==='h'?'a':'h'].tid,glDecOf(g,id),id===s.sp?.id); }
-        /* 부상 빈도: KBO 구단당 시즌 부상 이탈 7~10건 수준. 부상 병동(체질 .3 이상)은 해마다 한두 번 빠진다 */ const risk=p.inj*(id===s.sp?.id?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*staI(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/50)*(id===s.sp?.id?1+Math.max(0,(x.pc||0)-100)/60:1)*lm/LOAD_NORM, hit=R()<risk; if(injGameRisk(p,day)||hit)injure(p,day,{sp:id===s.sp?.id,pc:x.pc||0,load:lm}); if(p.injFx&&!(p.injOut>0)){ p.injPlay=day; injRecover(p,x.outs||0); } /* 포스트시즌도 실전량이다. 결장 요청 강행 위험은 실제 등판 때만 적용하고 기존 난수 호출은 보존한다. */
+        /* 부상 빈도: KBO 구단당 시즌 부상 이탈 7~10건 수준. 부상 병동(체질 .3 이상)은 해마다 한두 번 빠진다 */ const risk=p.inj*(id===s.sp?.id?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*staI(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/50)*(id===s.sp?.id?1+Math.max(0,(x.pc||0)-100)/60:1)*lm/LOAD_NORM, gtag=injGameTag(hid,aid,day,ps), hit=injHit(p,day,risk,gtag,id===s.sp?.id?'sp':'rp'); const gi={o:g.S[k==='h'?'a':'h'].tid,f:g.score[k],a:g.score[k==='h'?'a':'h'],ps:ps?1:0}; if(injGameRisk(p,day)||hit)injure(p,day,{sp:id===s.sp?.id,pc:x.pc||0,load:lm,tag:gtag,st:id===s.sp?.id?'sp':'rp',gi}); else if(injNewOn())injContact(p,day,x,{P:1,tag:gtag,gi}); if(p.injFx&&!(p.injOut>0)){ p.injPlay=day; injRecover(p,x.outs||0); } /* 포스트시즌도 실전량이다. 결장 요청 강행 위험은 실제 등판 때만 적용하고 기존 난수 호출은 보존한다. */
       } else {
         if(!ps){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); { const ps0=s.posOf[id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; } fdHist(h,s.fd&&s.fd.get(id),FP&&FP.get(id)); /* 포지션별 타석을 쌓고 대표 포지션은 가장 많이 뛴 자리 */ glAdd(p,day,x,g.S[k==='h'?'a':'h'].tid); }
         /* 선발 출장: 수비 강화로 빠진 선수는 선발로 치고, 교체로 들어온 선수는 선발이 아니다 */
         const sIn=s.subIn&&s.subIn[id]!=null, sOut=s.outI&&s.outI[id]!=null;
         if(!ps){ const i=sIn?-1:sOut?s.outI[id]:s.order.findIndex(q=>q.id===id); if(i>=0){ const u=(p.use&&p.use.y===y)?p.use:(p.use={y,g:0,pos:{},slot:{}}); u.g++; const ps_=s.posOf[id]||'DH'; u.pos[ps_]=(u.pos[ps_]||0)+1; u.slot[i+1]=(u.slot[i+1]||0)+1; } }
         if(sOut||s.order.some(q=>q.id===id)){ p.fat=clamp((p.fat||0)+((s.posOf[id]==='C'?15:s.posOf[id]==='DH'?6:10)-(p.r.vit||52)*.04)*bm*(sIn?.3:sOut?.85:1),0,100); if(!ps&&!sIn)p.wear=(p.wear||0)+1; if(!ps&&(!sIn||(x.pa||0)>0)){ (p.l10=p.l10||[]).push([x.ab,x.h,x.hr,x.bb,x.rbi,x.d+x.tr*2+x.hr*3,x.sf||0,x.hbp||0]); if(p.l10.length>10)p.l10.shift(); } } /* 교체 출전도 타석에 섰으면 최근 경기에 넣는다 */
-        const injured=R()<p.inj*.026*injMult(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/60)*(sIn?.3:sOut?.85:1); if(injGameRisk(p,day)||injured)injure(p,day,{hbp:x.hbp||0});
+        const bst=sIn?'sub':sOut?'out':'start', gtag=injGameTag(hid,aid,day,ps), injured=injHit(p,day,p.inj*.026*injMult(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/60)*(sIn?.3:sOut?.85:1)*(injNewOn()?.82:1),gtag,bst), gi={o:g.S[k==='h'?'a':'h'].tid,f:g.score[k],a:g.score[k==='h'?'a':'h'],ps:ps?1:0}; /* 12-06i: .82 because contusions/fractures from pitches and slides now come from injContact */ if(injGameRisk(p,day)||injured)injure(p,day,{hbp:x.hbp||0,tag:gtag,st:bst,gi});
+        else if(injNewOn()&&injContact(p,day,x,{tag:gtag,gi,pos:s.posOf[id],start:!sIn})){}
         else if(p.injFx){ p.injPlay=day; injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); } /* 사구·희생타도 실전 타석(검수 11-06) */
         try{ hfGame(p,day,x,s.tid,hid+':'+aid); }catch(e){ console.error(e); } /* 헤드퍼스트 슬라이딩(구단 내규, 따로 씨앗) */
       }
@@ -477,10 +478,14 @@ function applyGame(day,hid,aid,g,ps){
     const tl=G.sea.tl||(G.sea.tl=G.teams.map(()=>[])); const sg=Math.sign(g.score.h-g.score.a); const hrOf=k=>{ let n=0; for(const [id,x] of g.S[k].box)if(!g.S[k].pitchers.includes(id))n+=x.hr||0; return n; }; const hh=hrOf('h'), ha=hrOf('a');
     tl[hid].push([sg,g.score.h,g.score.a,1,aid,day,hh,ha]); tl[aid].push([-sg,g.score.a,g.score.h,0,hid,day,ha,hh]); }
 }
-function injure(p,day,ctx){ ctx=ctx||{}; day=day??G.day;
+/* 12-06i: the new path generates the injury in a side stream keyed on player, day, check tag and decision signature,
+   so a reload gives the same diagnosis and length while a changed decision can give another; buildWorld keeps the legacy path */
+function injure(p,day,ctx){ ctx=ctx||{}; day=day??G.day; if(!injNewOn())return injure0(p,day,ctx); const u=k=>withRng(injSeed(k,p,day,ctx.tag||'',ctx.st),()=>R()), c={...ctx,nw:1,day,uK:u('k'),uD:u('d')}; return withRng(injSeed('g',p,day,ctx.tag||'',ctx.st),()=>injure0(p,day,c)); } /* uK/uD: fixed uniforms for type and length (common random numbers, 45b) */
+function injure0(p,day,ctx){ ctx=ctx||{}; day=day??G.day; if(ctx.nw&&typeof INJ_MINOR!=='undefined'&&INJ_MINOR===p.id&&!ctx.k)ctx={...ctx,minor:1}; if(typeof INJ_MINOR!=='undefined')INJ_MINOR=null;
   const reg=p.team===G.user&&(period()==='season'||period()==='post')&&!(p.injOut>0)&&isRegular(p); /* 경고와 결정 모두 진단 전에 본 주전 여부를 쓴다. */
-  const k=ctx.k&&INJ[ctx.k]?ctx.k:injPick(p,ctx); const I=INJ[k]; /* ctx.k: 원인이 정해진 부상(헤드퍼스트 슬라이딩, 93b_fines) */ let days=ri(I.d[0],I.d[1]); days=Math.max(3,Math.round(days*(I.d[0]>=240?Math.sqrt(recMult(p)):recMult(p))));
-  const episode=injStart(p,{days,day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{farm:!!ctx.farm}}); if(days>=40)p.inj=Math.min(.45,p.inj+.02); /* 퓨처스 소급 진단도 실제 다친 날을 쓴다. */
+  const k=ctx.k&&INJ[ctx.k]?ctx.k:injPick(p,ctx); const I=INJ[k]; /* ctx.k: 원인이 정해진 부상(헤드퍼스트 슬라이딩, 93b_fines) */ let days=ctx.nw&&ctx.uD!=null?I.d[0]+Math.floor(ctx.uD*(I.d[1]-I.d[0]+1)):ri(I.d[0],I.d[1]); days=Math.max(3,Math.round(days*(I.d[0]>=240?Math.sqrt(recMult(p)):recMult(p))*(ctx.nw?injLenF(p,k,ctx):1)));
+  let eD=0; if(ctx.nw&&!ctx.farm){ const ef=medEarly(p,k,ctx); if(ef<1){ const d2=Math.max(3,Math.round(days*ef)); eD=days-d2; days=d2; } } /* 12-09: the team doctor caught it early (24m_med_staff) */
+  const episode=injStart(p,{days,day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{farm:!!ctx.farm,...(ctx.nw?{cz:injCz(ctx,p),...(ctx.gi?{g:ctx.gi}:{})}:{}),...(eD>0?{early:1,eD}:{})}}); if(days>=40)p.inj=Math.min(.45,p.inj+.02); /* 퓨처스 소급 진단도 실제 다친 날을 쓴다. */
   if(I.ucl)p.ucl=1; if(I.tj)delete p.ucl; delete p.reInj;
   const fx=injApply(p,k,days);fx.injId=episode.id;
   try{ milSocial(p,k,days); }catch(e){ console.error(e); } /* 미필 선수의 큰 수술: 사회복무요원으로 재활과 복무를 겹친다(20_military, 모든 구단 같은 규칙) */
@@ -489,11 +494,13 @@ function injure(p,day,ctx){ ctx=ctx||{}; day=day??G.day;
   if(p.team===G.user&&days>=30&&period()==='season'&&(ovr(p)>=55||p.sal>=800))news('선수',`${tshort(G.user)} 악재, ${p.name} ${I.surg?'수술':'장기 이탈'}`,`${p.name}이(가) ${I.n}(으)로 ${days>=300?Math.round(days/30)+'개월':'약 '+days+'일'} 빠집니다.${seasonOut?' 사실상 시즌 아웃입니다.':''}`,-1,{ref:p.id});
   else if(p.team!==G.user&&I.surg&&days>=200&&ovr(p)>=55)wire('부상',`${tshort(p.team)} ${p.name}, ${I.n}`,{tid:p.team,ref:p.id});
   if(p.team!=null)p.mor=clamp((p.mor??60)-4,0,100); /* 부상 기분 하락은 모든 구단 같은 값(전에는 우리 선수만) */
+  let TO=null; if(ctx.nw)try{ TO=injTreatStart(p,episode,days,ctx); }catch(e){ console.error(e); } /* 12-06i treatment: AI clubs decide now by policy, our club in the mail */
   if(p.team===G.user){ const H=HOSP[milServing(p)?'none':G.med.hosp]; const len=days>=300?`약 ${Math.round(days/30)}개월`:`${H.dx?'':'약 '}${days}일`;
     const fxT=I.tj?' 복귀까지 보통 12~16개월이 걸리고, 복귀 첫해에는 제구가 흔들리는 경우가 많습니다. 구속은 떨어지는 선수가 더 많지만 젊으면 오히려 오르기도 합니다.':I.perm&&I.d[0]>=90?' 수술 뒤 예전 몸 상태를 완전히 되찾지 못할 수도 있습니다.':I.re?' 복귀 직후 재발이 잦은 부위입니다.':'';
-    const msg=`${p.name}(${posLabel(p)})이(가) ${I.n}(으)로 ${len} 이탈합니다. 예상 복귀 ${ret}.${seasonOut?' 올 시즌은 사실상 끝났습니다.':''}${fxT}${H.c?` ${H.name}에서 치료합니다.`:''}${H.dx?` 정밀 검진 결과 재발 위험은 ${p.inj>.24?'높은':p.inj>.15?'보통':'낮은'} 편입니다.`:''}`;
-    const m=!ctx.farm&&((days>=10&&reg)||days>=30)?stop('부상',msg,p.id):note('부상',(ctx.farm?'[퓨처스] ':'')+msg,p.id); if(m)m.injId=episode.id; }
-  if(!I.surg)try{ evInjury(p,days,reg); }catch(e){}
+    const msg=`${p.name}(${posLabel(p)})이(가) ${ctx.nw?injName(k):I.n}(으)로 ${len} 이탈합니다. 예상 복귀 ${ret}.${seasonOut?' 올 시즌은 사실상 끝났습니다.':''}${fxT}${eD>0?` ${(medSeat(p.team,'md')||{}).name||'팀닥터'} 팀닥터가 초기에 발견해 악화를 막았습니다(결장 약 ${eD}일 단축).`:''}${H.c?` ${H.name}에서 치료합니다.`:''}${H.dx?` 정밀 검진 결과 재발 위험은 ${p.inj>.24?'높은':p.inj>.15?'보통':'낮은'} 편입니다.`:''}`;
+    const O=TO; if(O){ const e=evNew('inj',`${p.name} 부상`,msg,O.map(o=>({l:INJ_TR_L[o],fx:injTreatFx(p,o)})),{ref:p.id,face:p.id,from:'팀 닥터 · 의무팀',data:{pid:p.id,injId:episode.id,n:(p.injHist||[]).length,opts:O},def:O.indexOf('doc'),exp:1}); const m=e&&(G.mail||[]).find(x=>x.id===e.mid); if(m){ m.injId=episode.id; m.injR={pid:p.id,injId:episode.id}; m.kind='부상'; } } /* 12-06i: FM-style injury mail with treatment cards (45c); default team doctor, does not stop the day */
+    else { const m=!ctx.farm&&((days>=10&&reg)||days>=30)?stop('부상',msg,p.id):note('부상',(ctx.farm?'[퓨처스] ':'')+msg,p.id); if(m){ m.injId=episode.id; if(ctx.nw&&!ctx.farm)m.injR={pid:p.id,injId:episode.id}; } } }
+  if(!ctx.nw&&!I.surg)try{ evInjury(p,days,reg); }catch(e){}
   if(p.team===G.user&&days>=30&&!ctx.farm&&ovr(p)>=58)try{ ivRequest('injury',{pid:p.id,days}); }catch(e){}
 }
 const PRE_B=['pa','ab','h','d','tr','hr','bb','hbp','so','sf'], PRE_P=['outs','er','h','bb','hbp','so','hr'];

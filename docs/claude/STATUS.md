@@ -1,8 +1,16 @@
-﻿# Status
+# Status
 
-Updated 2026-12-08.
+Updated 2026-12-09.
 
 User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
+
+## Medical dept (12-09)
+
+- `medical-staff-1209` on `injury-1209`, draft PR to `injury-1209`; ships with it. Code `24m_med_staff.js`/`34e_med_staff.js`.
+
+## Cafe requests
+
+`cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
 
 ## Batch 2
 
@@ -38,4 +46,3 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Verification and cautions
 - Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
 - Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
-- Earlier manager/workspace and match lineup/bench/bullpen design work is separate; coordinate with engine-1201.

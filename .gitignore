@@ -8,3 +8,6 @@ __pycache__/
 
 .wrangler/
 tools/node_modules
+
+# Build output (owner 12-09): not committed, rebuilt from src
+/index.html

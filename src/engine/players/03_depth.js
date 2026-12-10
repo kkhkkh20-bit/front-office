@@ -93,7 +93,8 @@ const psOk=p=>!(period()==='post'&&p.acq&&p.acq.tid===p.team&&p.acq.y===G.year&&
 /* 포스트시즌 엔트리(cafe 464 뤼롱: "상위 5팀이 와카 전에 엔트리를 확정하고 바꿀 수 없다"). KBO 포스트시즌 엔트리는 시리즈마다 새로 제출한다(시리즈 사이에는 등록 자격 안에서 자유롭게,
    10일 재등록 제한 없음). 시리즈가 시작되면(1차전을 치른 뒤) 시리즈가 끝날 때까지 바꿀 수 없다. 게임 가정: 경기를 치를 수 없게 되는 부상(1군 부상자)의 교체만 허용(8인 타순 방지).
    AI·우리 감독 모두 시리즈 직전에 엔트리를 다시 짠다(psSeriesEntry, 08_season_events). 우리·AI 같은 규칙, 난수 없음, 세계 생성 중에는 예전대로 */
-function psEntryOpen(tid){ if(WORLD_BUILD>0||period()!=='post'||!G.ps||G.ps.done)return null; const s=G.ps.cur; return !(s&&(s.hi===tid||s.lo===tid)&&s.gi>0); }
+let PS_ENTRY_FORCE=0; /* cafe 12-09: psFallbackGame lifts the mid-series entry lock for one rebuild */
+function psEntryOpen(tid){ if(PS_ENTRY_FORCE>0)return true; if(WORLD_BUILD>0||period()!=='post'||!G.ps||G.ps.done)return null; const s=G.ps.cur; return !(s&&(s.hi===tid||s.lo===tid)&&s.gi>0); }
 function psEntryLockWhy(tid,p,up){ if(psEntryOpen(tid)!==false)return ''; /* KBO 리그 규정: 포스트시즌 엔트리에 등록된 선수는 해당 결정전이 끝날 때까지 말소할 수 없다(부상 예외 없음, owner 11-27) */
   return `${ROUNDK[G.ps.cur.round]} 도중에는 엔트리를 바꿀 수 없습니다(KBO 규정: 부상 선수도 시리즈가 끝날 때까지 말소 불가). 시리즈가 끝나면 다음 시리즈 시작 전까지 다시 바꿀 수 있습니다.`; }
 const entryEligible=(p,day=G.day)=>psOk(p)&&!p.ys&&!(p.isP&&rpPlanOf(p.team,p)==='sp2')&&healthyAt(p,day)&&!(p.joinY>G.year)&&(p.e1||p.downDay==null||day-p.downDay>=10||psEntryOpen(p.team)===true);
@@ -363,3 +364,18 @@ function teamRadar0(){ const T=(G.teams||[]).map(t=>[t.id,teamRadarRaw(t.id)]), 
   return {ax:TRAD_AX.slice(),by,lg}; }
 function teamRadar(){ return viewMemo('trad:'+G.day+':'+G.year,teamRadar0); }
 
+
+function diagnosisDepth(tid,futures){
+  const d=depth(tid);
+  if(!futures)return d;
+  const {B,P}=flPool(tid,G.day);
+  const plan=G.futLn?.[tid], listed=(plan?.rot||[]).map(id=>P.find(p=>p.id===id)).filter(Boolean);
+  const sp=listed.concat(P.filter(p=>!listed.includes(p)&&isSP(p)).sort((a,b)=>spV(b)-spV(a))).slice(0,5);
+  return {ln:withRng(rngHash('diagnosis',G.day,tid),()=>futLineupE(tid,B)),sp,pen:P.filter(p=>!sp.includes(p)).sort((a,b)=>penV(b)-penV(a)),futP:P,players:B.concat(P)};
+}
+function diagnosisPitch(d){
+  const {sp,pen}=d, roles=gpPenOf(pen);
+  const byIds=ids=>ids.map(id=>pen.find(p=>p.id===id)).filter(Boolean);
+  const arms=sp.concat(pen);
+  return {sp,pen,closer:byIds([roles.cl]),setup:byIds(roles.su),long:byIds([roles.lr]),left:arms.filter(p=>p.th==='좌').length,right:arms.filter(p=>p.th==='우').length};
+}

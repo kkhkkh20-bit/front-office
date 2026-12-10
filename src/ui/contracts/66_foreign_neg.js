@@ -4,11 +4,13 @@
    and the player's side turns us down at once, with the reason and what would change it. Club-side blocks we can fix ourselves (roster full, cap, quota) stay disabled buttons. Display only */
 function foRefuse(e){ return foRefuseKind(e); }
 function foRefuseCard(p,why){ const k=foRefuse(why), me=tshort(G.user);
-  const say={kor:`지금은 ${me} 쪽 이야기를 들을 생각이 없습니다. ${p.name} 선수는 아직 빅리그 도전이 먼저라, 한국 구단 제안은 받지 않겠다고 합니다.`,ct:`원 소속구단과 계약이 남아 있어 지금은 협상 테이블에 앉을 수 없습니다. 계약이 풀리면 그때 다시 이야기하시죠.`,win:`원 구단이 지금은 이 선수의 이적을 검토하지 않습니다. 검토 기간이 열리면 연락드리겠습니다.`,chg:`그사이 소속과 계약 조건이 바뀌었습니다. 새 조건을 확인한 뒤 다시 문의해 주십시오.`,unk:`원 구단과의 계약 상태가 확인되지 않아 지금은 이야기를 진행할 수 없습니다.`}[k]||'지금은 협상할 수 없습니다.';
+  const say={kor:`지금은 ${me} 쪽 이야기를 들을 생각이 없습니다. ${p.name} 선수는 아직 빅리그 도전이 먼저라, 한국 구단 제안은 받지 않겠다고 합니다.`,ct:`원 소속구단과 계약이 남아 있어 지금은 협상 테이블에 앉을 수 없습니다. 계약이 풀리면 그때 다시 이야기하시죠.`,win:`원 구단이 지금은 이 선수의 이적을 검토하지 않습니다. 검토 기간이 열리면 연락드리겠습니다.`,chg:`그사이 소속이 바뀌었습니다. 새 소속 조건으로 다시 문의해 주시면 답을 드리겠습니다.`,gone:`${p.name} 선수는 해외 리그 명단에서 빠져 이 문의로는 더 이야기할 수 없습니다.`,unk:`원 구단과의 계약 상태가 확인되지 않아 지금은 이야기를 진행할 수 없습니다.`}[k]||'지금은 협상할 수 없습니다.';
   const w=fwatchIntent(p.id);
+  /* cafe 12-09: a club/league move after the inquiry asks again from here (ovqReask: window, inquiry count and contract rules apply) */
+  const mv=k==='chg'&&ovqRecruitStale(p)==='move', mvWhy=mv?ovqReaskWhy(G.user,p.id):'';
   return `<section class="card fo fo-refuse"><div class="eyebrow">선수 측 에이전트</div><p class="keep">"${esc(say)}"</p><p class="small muted keep">${esc(why)}</p>
     <p class="small keep">관찰을 이어 가면 강등·방출·계약 만료·이적 검토처럼 상황이 바뀔 때 알 수 있습니다.</p>
-    <div class="row"><button class="btn small${w?' on':''}" data-a="fwatch" data-v="${p.id}" aria-pressed="${w}">${fwatchOn(p.id)?'관찰 중':w?'이전 대기':'관찰 명단에 올리기'}</button><button class="btn small" data-a="negClose">닫기</button></div></section>`; }
+    <div class="row"><button class="btn small${w?' on':''}" data-a="fwatch" data-v="${p.id}" aria-pressed="${w}">${fwatchOn(p.id)?'관찰 중':w?'이전 대기':'관찰 명단에 올리기'}</button>${mv?`<button class="btn small primary" data-a="ovqAgain" data-v="${p.id}"${mvWhy?` disabled title="${esc(mvWhy)}"`:""}>새 조건으로 다시 문의</button>`:""}<button class="btn small" data-a="negClose">닫기</button></div>${mv&&mvWhy?`<p class="small muted keep">${esc(mvWhy)}</p>`:""}</section>`; }
 function foSlotRun(p,fn){ const F=UI.fo; return F&&p&&F.id===p.id&&F.slot==='yb'?fAsYB(p,fn):fn(); }
 function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&&UI.fo.id===p.id?UI.fo:null; if(!F0)F0=UI.fo={id:p.id,msg:'',g:null,i:null,slot:foListErr0(p)&&foYBOk(p)?'yb':'asia'}; if(F0.slot==='yb')return fAsYB(p,()=>foPanel(p)); } /* 아시아쿼터 자리가 막히고 일반 슬롯이 비어 있으면 일반 슬롯부터 */
   const per=period(); const mid=per==='season'; const repl=mid&&fReplLeft(G.user,p.foreign)<=0; const open=foreignOpen();
@@ -23,7 +25,7 @@ function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&
   const err=!open?'지금은 외국인 선수를 영입할 수 없습니다.':repl?'이번 시즌 외국인 교체 횟수를 다 썼습니다.':(()=>{ const a0=p.ask; p.ask=F.g+F.i; const e=foreignCheck(G.user,p); p.ask=a0; return e; })();
   return `<section class="card fo"><div class="row between"><h2 class="sec">계약 협상</h2><span class="small muted">상한 ${Math.round(cap/USD)}만 달러</span></div>${slotH}
     <p class="small">요구 총액 <b>${usdT(p.ask)}</b>(${money(p.ask)}) · 보장 85% + 인센티브 15% 선호${mid?` · 남은 기간분 ${Math.round(remainFrac()*100)}%만 지급`:''} ${hiI(`보통 보장 85% + 인센티브 15%로 받기를 원합니다. 선수는 인센티브를 보장의 절반 정도 가치로 봅니다.${mid?` 시즌 중 계약이라 남은 기간분 ${Math.round(remainFrac()*100)}%만 지급합니다.`:''}`)}</p>
-    ${p.ovRecruit?`<p class="small keep">${esc(ovlNm(p.ovRecruit.lg,p.ovRecruit.c))}에서 직접 문의 · ${p.ovRecruit.mode==='fa'?'FA':'원 구단 무상 방출 동의'} · 이적료 없음. 보장액에는 계약금이 포함됩니다.${p.ovRecruit.will!=null?` 문의 때 한국행 의향 ${p.ovRecruit.will}${p.ovRecruit.will<30?' · 의향이 낮아 요구 총액 기준이 높습니다':p.ovRecruit.will>=70?' · 의향이 높아 요구 총액 기준이 조금 낮습니다':''}.`:''}</p>`:''}
+    ${p.ovRecruit?`<p class="small keep">${esc(ovlNm(p.ovRecruit.lg,p.ovRecruit.c))}에서 직접 문의 · ${p.ovRecruit.mode==='fa'?'FA':'원 구단 무상 방출 동의'} · 이적료 없음. 보장액에는 계약금이 포함됩니다.${p.ovRecruit.rf!=null?` ${dmd(p.ovRecruit.rf)} 원 구단 계약이 바뀌어 현재 계약 기준으로 조건을 다시 맞췄습니다.`:""}${p.ovRecruit.will!=null?` 문의 때 한국행 의향 ${p.ovRecruit.will}${p.ovRecruit.will<30?' · 의향이 낮아 요구 총액 기준이 높습니다':p.ovRecruit.will>=70?' · 의향이 높아 요구 총액 기준이 조금 낮습니다':''}.`:''}</p>`:''}
     <div class="fo-in">
       <div><span class="muted small">보장 연봉</span>${contractMoneyInput('fo','g','보장 연봉',F.g,true)}<div class="row">${step('g',-5,'-5만')}${step('g',-1,'-1만')}${step('g',1,'+1만')}${step('g',5,'+5만')}</div></div>
       <div><span class="muted small">인센티브(규정 출전 시)</span>${contractMoneyInput('fo','i','인센티브',F.i,true)}<div class="row">${step('i',-5,'-5만')}${step('i',5,'+5만')}</div></div>

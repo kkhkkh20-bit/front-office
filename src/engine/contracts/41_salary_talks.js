@@ -9,7 +9,12 @@ function salBasis(p){ const yh=G.contract&&G.contract.y!=null?G.contract.y:(dobj
   const band=!enough?'1군 표본 부족 · 2군 기여 반영':war>=5?'리그 정상급':war>=3?'주전 핵심':war>=2?'주전급':war>=1?'쏠쏠한 활약':war>0?'기여 적음':'부진';
   return {h:hh,war,enough,band,cap,ref:round5(marketSal(ovr(p)+pvShift(p))*nonFaF(p,false))}; }
 /* 선수 요구액: 깎는 안이면 동결 쪽을, 잘했으면 산정안보다 조금 더(야망이 클수록 더) 원한다 */
-function salAsk(p,off){ const b=salBasis(p); initPers(p); const amb=p.pers.amb;
+function salAsk(p,off){
+  const ask=salAskBase(p,off);
+  /* The club's assessment already passes the veteran cap before talks start. */
+  return !WORLD_BUILD&&!p.foreign&&p.age>=34?Math.max(off,vetRenewLimit(p,ask)):ask;
+}
+function salAskBase(p,off){ const b=salBasis(p); initPers(p); const amb=p.pers.amb;
   if(off<p.sal&&!salReset(p)&&p.age<32)return round5(Math.max(off,p.sal*(b.war>=.5?1:.94)));
   if(off<p.sal&&!salReset(p)){ /* cafe 12-06 (인스타그램): a veteran (32+) offered a cut asks between the offer and the old salary by recent performance (good season: freeze), not the old big-deal salary */ const k=clamp((b.enough?(b.war>=2?1:b.war>=1?.6:b.war>=.5?.4:.2):.3)+(amb-12)*.01,0,1); return round5(Math.max(off,off+(p.sal-off)*k)); } /* 계약이 끝난 선수는 옛 계약 연봉이 아니라 산정안에서 요구한다 */
   const want=b.enough&&b.war>=1?.03+b.war*.045+(amb-12)*.007:(amb-12)*.003;

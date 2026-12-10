@@ -113,8 +113,9 @@ function capOwnerCheck(pay,before,s,key,tid){ const ai=tid!=null&&tid!==ME(); if
   const B=bossPeek(tid), who=B&&B.own?B.own.name+' 회장':'구단주'; const r=(pay-cap)/cap, L=capOwnerLim(t), lim=Math.floor(cap*(1+L)), n=(t.capOver||0)+1;
   const base={pay,before,cap,s,over:pay-cap,r,lim,L,n,who,key};
   const why=`${s}시즌 상위 40명 연봉이 ${money(pay)}으로 상한 ${money(cap)}을 ${money(pay-cap)}(${Math.round(r*100)}%) 넘습니다`;
-  if(pay>lim)return {...base,ok:false,hard:true,p:0,msg:`구단주 승인 불가 · ${why}. ${who}은(는) 상한의 ${Math.round(L*100)}%(${money(lim)})를 넘는 지출은 어떤 경우에도 허락하지 않습니다${L<.15?' (성적 우선 구단주가 단장을 크게 신뢰하면 15%까지)':''}. 금액을 줄이거나 연봉이 많은 선수를 먼저 정리하세요.`};
+  if(pay>lim)return {...base,ok:false,hard:true,p:0,msg:`구단주 승인 불가 · ${why}. ${who}은(는) 상한의 ${Math.round(L*100)}%(${money(lim)})를 넘는 지출은 어떤 경우에도 허락하지 않습니다${L<.15?' (성적 우선 구단주가 단장을 크게 신뢰하면 15%까지)':''}. 금액을 줄이거나 연봉이 많은 선수를 먼저 정리하세요.${!ai&&typeof cwOrd==='function'&&cwOrd()?.k==='ext'&&key==='ext'+cwOrd().base?.pid?' 붙잡으라는 지시가 있었던 선수지만 이 한도는 구단도 어쩔 수 없다는 걸 압니다. 이 한도 때문에 못 잡으면 지시 미달로 보지 않습니다.':''}`};
   if(pay-Math.max(cap,before)<=Math.round(cap*CAP_SMALL))return {...base,ok:true,p:1,small:true,msg:''}; /* 소폭(상한의 2% 이하) 더 넘기는 건은 결재만 올리면 승인(11-15 커뮤니티: 상한을 조금 넘긴 뒤로는 연봉이 줄어드는 트레이드밖에 못 했다). 세금·신뢰 감점은 그대로 */
+  if(!ai&&typeof cwOrd==='function'){ const O=cwOrd(); if(O&&O.k==='ext'&&O.base&&key==='ext'+O.base.pid)return {...base,ok:true,p:1,ordered:true,msg:''}; } /* cafe 12-09 리아네트: the club itself ordered this extension, so the owner signs off on the overrun up to the hard limit (tax and trust cost stay) */
   const p=capOwnerP(t,r), ok=capRoll(key,tid)<p;
   return {...base,ok,p,msg:ok?'':`구단주 결재 거절 · ${why}. ${who}: "${n>=3?'3년 연속 초과면 신인 1라운드 지명까지 밀립니다. ':n===2?'2년 연속이면 세금이 초과분의 절반입니다. ':''}${t.owner==='profit'?'세금까지 내 가며 쓸 돈은 없습니다.':t.owner==='pr'?'규정을 넘겨 가며 쓰는 건 그룹 이미지에 좋지 않습니다.':'상한을 넘길 만큼의 선수인지 아직 확신이 서지 않습니다.'}" 초과 폭을 줄이면 다시 결재를 올릴 수 있습니다.`}; }
 /* 화면 미리보기: 제출 전에 결재가 필요한지·허락하는 범위인지 */

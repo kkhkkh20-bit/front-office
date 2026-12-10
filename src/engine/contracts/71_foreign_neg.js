@@ -21,6 +21,8 @@ function foAppeal(q,tid,o){ o=o||{}; const t=team(tid); const P=[]; let C=null; 
   { const lk=facXLv(tid,'locker'); if(lk)P.push(['선수 라커룸·클럽하우스',lk*FACX_FX.lockFo]); } /* 모든 구단 같은 식 */
   /* 에이전트 친분: 우리 구단은 실제 관계(협상·계약 이력), 다른 구단은 구단마다 조금씩 다르다 */
   P.push(['에이전트 친분',hn('fag'+tid,q.id)*.012]); /* 외국인은 국내 에이전시 고객이 아니다(hasAgent): 국내 에이전시 친분을 쓰지 않고 모든 구단이 같은 식(계약 1단계) */
+  const contact=agcLink(q.id,tid);
+  if(contact>0)P.push(['해외 에이전시 협상 지원',.04*contact]);
   if(o.rel)P.push(['보류권 해제 조항',.025*(pf==='free'?2.2:1)]);
   let f=1+sum(P.map(x=>x[1])); if(pf==='money')f=1+(f-1)*.5; /* 돈을 중시하는 선수는 구단 매력을 덜 본다 */
   f=clamp(f,.85,1.25); return {f,parts:P.filter(x=>Math.abs(x[1])>=.003),pref:pf}; }
@@ -36,8 +38,8 @@ function foListErr0(q){ const a0=q.ask; q.ask=MIN_SAL; const e=foreignCheck(G.us
 /* 아시아쿼터 후보는 아시아쿼터 자리가 막혀도 일반 외국인 슬롯이 비어 있으면 협상할 수 있다(카페 11-21) */
 function foYBOk(q){ return !!(q&&q.foreign==='아시아'&&q.team==null)&&!fAsYB(q,()=>foListErr0(q)); }
 function foListErr(q){ const e=foListErr0(q); return e&&foYBOk(q)?'':e; }
-/* Refusal kind (kor/ct/win/chg/unk) of a negotiation error text; '' = a club-side block we can fix. Shared by the negotiation card and the scout list filter (cafe 12-06b). */
-function foRefuseKind(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/소속이 바뀌|계약이 바뀌|기회가 끝/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
+/* Refusal kind (kor/ct/win/chg/gone/unk) of a negotiation error text; '' = a club-side block we can fix. Shared by the negotiation card and the scout list filter (cafe 12-06b). */
+function foRefuseKind(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/명단에서 빠져/.test(e)?'gone':/소속이 바뀌|계약이 바뀌|기회가 끝|다시 문의해야/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
 /* 경쟁 구단 제안(가장 강한 순) */
 /* 경쟁 구단 제시액: 관심 구단이 많을수록 값이 오른다(실제 KBO: S급 신규 외국인은 대부분 상한 100만 달러 근처). 3주 넘게 지켜본 구단(우리·AI 같은 규칙, 사용자 11-17 관찰 소문)도 관심 구단으로 센다. 예전: 우리가 관찰만 하면 한 곳 더 */
 function foRivals(q){ const cap=foCap(q); let T=foRivalTeams(q), R=[]; const Wt=fWatchers(q); for(const tid of foEliteTeams(q))if(!T.includes(tid))T.push(tid); /* owner 11-25: an elite-rated candidate draws every club with a matching need */

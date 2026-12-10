@@ -14,7 +14,7 @@ function aiSalaryDump(){ if(WORLD_BUILD||SOFT()||!G.aiTruth)return 0; const y=G.
       const back=domestic(B.id).filter(r=>!r.ys&&!r.foreign&&!hasNtc(r)&&!mvRecent(r)&&r.sal<=150&&r.age>=24&&!r.prospect&&ovr(r)<52).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!back)continue;
       tradeTerms(q,B.id); q.team=B.id; story(q,`트레이드로 ${tname(B.id)} 이적`,'move'); tradeTerms(back,A.id); back.team=A.id; story(back,`트레이드로 ${tname(A.id)} 이적`,'move'); delete q.aiListed; delete back.aiListed;
       pkSet(pk,B.id); const tr=mvTr(); mvLog('트레이드',q,A.id,B.id,'',0,tr); mvLog('트레이드',back,B.id,A.id,'',0,tr);
-      L.unshift({y,d:G.day,a:B.id,b:A.id,ga:(B.gm||{}).id,gb:(A.gm||{}).id,ag:[q.id],bg:[back.id],an:[q.name,pkName(pk)+' 지명권'],bn:[back.name],dump:1}); if(L.length>60)L.length=60; try{ relTradeLog(L[0]); }catch(e){}
+      L.unshift({y,d:G.day,a:B.id,b:A.id,ga:(B.gm||{}).id,gb:(A.gm||{}).id,ag:[q.id],bg:[back.id],an:[q.name,pkName(pk)+' 지명권'],bn:[back.name],dump:1}); lgTrCap(); try{ relTradeLog(L[0]); }catch(e){}
       wire('트레이드',`${tshort(B.id)}, ${tshort(A.id)}의 ${q.name}(연봉 ${money(q.sal)}, ${q.yrs}년 남음)을 받고 ${pkName(pk)} 지명권까지 얻었습니다. ${tshort(A.id)}은(는) ${back.name}을(를) 받고 연봉 부담을 덜었습니다.`,{tid:B.id,ref:q.id});
       done.add(A.id); done.add(B.id); n++; break; }
     if(L.filter(t=>t.y===y&&t.dump).length>=3)break; }

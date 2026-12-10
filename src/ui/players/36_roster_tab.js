@@ -62,10 +62,10 @@ function rosterTabs(){ const tid=UI.rosterTeam??G.user; const own=tid===G.user;
   /* 포지션별 리그 전력 진단은 전력 구성 아래에서 독립 탭으로 분리한다. */
   { UI.it=UI.it||{}; if(own&&UI.rlayout==='entry'){ UI.it.roster='ent'; UI.rlayout='table'; } const r=UI.it.roster; if(r==='bat'||r==='pit'){ UI.seg=r; UI.it.roster='list'; } else if(r==='field'||r==='glance'||r==='fut'){ UI.it.roster='depth'; } else if(r==='st'||r==='sal'){ UI.it.roster='list'; UI.rlayout=r==='st'?'growth':'table'; if(r==='sal'){ const k=UI.seg==='pit'?'pit':'bat'; UI.rview={...(UI.rview||{}),[k]:'pay'}; UI.rcols={...rcolLoad(),[k]:RVIEW.pay[1][k].slice()}; } } else if(r==='cmp')UI.it.roster='list'; }
   const RT=[...(own?[]:[['home','개요']]),['list','선수 명단'],...(own?[['ent','엔트리 관리'],['diag','포지션 진단']]:[]),['depth','전력 구성'],...(own?[['gplan','경기 운영 계획']]:[]),...(own?[]:[['staff','스태프']]),...(own?[['plan','선수단 계획'],['ptime','출전 시간'],['sat','만족도'],['mil','병역']]:[])]; /* owner 11-27: 선수단 만족도 (39e_profile_tabs satView) */ /* 카페 11-20: 포지션 진단을 앞쪽으로 */
-  const it=inTabs('roster',RT,'list'); it.bar=it.bar.replace('class="seg itabs','class="seg itabs rt-tabs'); /* 구단주 11-26: 빨간 구단색 밑줄이 진단 경고처럼 보여 선수단 탭 선택 표시는 중립색 */
+  const it=inTabs('roster',RT,'list'); it.bar=it.bar.replace('class="seg itabs','class="seg itabs rt-tabs'); it.bar=it.bar.replace(new RegExp('<button[^>]*data-v="roster:gplan"[^>]*>[^<]*</button>'),''); /* owner 12-09: 경기 운영 계획 lives in its own sidebar entry (경기 운영); hidden from the roster top tabs */ /* 구단주 11-26: 빨간 구단색 밑줄이 진단 경고처럼 보여 선수단 탭 선택 표시는 중립색 */
   return {RT,it}; }
 function rosterSubRow(){ const tid=UI.rosterTeam??G.user; if(G.unemp||tid===G.user&&(UI.trimOn||trimNeed()&&!UI.trimHidden))return ''; /* 정리 모드는 단일 패널: 탭 대신 제목 */
-  const {RT,it}=rosterTabs(); return `<nav class="subtabs rt-tabs" aria-label="선수단 하위 메뉴">${RT.map(([k,l])=>`<button data-a="itab" data-v="roster:${k}" class="${it.cur===k?'on':''}">${l}</button>`).join('')}</nav>`; }
+  const {RT,it}=rosterTabs(); if(it.cur==='gplan'&&tid===G.user){ const t=['off','pit'].includes(UI.gpTab)?UI.gpTab:'def'; return `<nav class="subtabs gp-top" aria-label="경기 운영">${[['def','수비'],['off','공격'],['pit','투수']].map(([v,l])=>`<button data-a="gpTab" data-v="${v}" class="${t===v?'on':''}">${l}</button>`).join('')}</nav>`; } /* owner 12-10: 경기 운영 is its own section; its row is 수비·공격·투수 (gp-tabs lifted by fmTabBars) */ return `<nav class="subtabs rt-tabs" aria-label="선수단 하위 메뉴">${RT.filter(([k])=>k!=='gplan').map(([k,l])=>`<button data-a="itab" data-v="roster:${k}" class="${it.cur===k?'on':''}">${l}</button>`).join('')}</nav>`; }
 function rosterView(){
   const tid=UI.rosterTeam??G.user; const own=tid===G.user; const t=team(tid);
   if(!own){ const {it}=rosterTabs(), bar=fmOn()?'':it.bar; if(it.cur==='home')return bar+clubFm(tid); if(it.cur==='staff')return bar+`<section class="ws-own club-profile-staff-view">${clubProfileStaff(tid)}</section>`; /* owner 11-27: our 구단 정보 page and the staff lists, read-only */ /* owner 11-27: other clubs use our roster tabs (개요 · 선수 명단 · 전력 구성), read-only */
@@ -97,7 +97,11 @@ function rosterView(){
   if(it.cur==='lineup')return headX+bar+lineupCard(tid);
   if(it.cur==='staff')return headX+bar+staffCard(tid);
   if(it.cur==='field')return headX+bar+fieldC;
-  if(it.cur==='diag')return headX+bar+posDiag('bat')+posDiag('pit');
+  if(it.cur==='diag'){
+    const fut=UI.diagFutures===true;
+    const tabs=['1군','퓨처스 (2군)'].map((l,i)=>`<button class="tc-i${fut===!!i?' on':''}" style="margin:0" data-a="diagLevel" data-v="${i}" aria-pressed="${fut===!!i}">${l}</button>`).join('');
+    return headX+bar+`<div class="row diag-lv" style="justify-content:flex-start;gap:0;flex:0 0 auto" aria-label="진단 대상">${tabs}</div>`+posDiag('bat',fut)+posDiag('pit',fut);
+  }
   if(it.cur==='ent'||rv==='growth'){ const entry=it.cur==='ent', mode=entry?'entry':'growth', k=seg==='pit'?'pit':'bat', es=UI.entSort?.[k]||(k==='pit'?'era':'ops'), controls=filterBar({id:'roster-special',inline:true,reset:false,groups:entry?[{l:'선수',a:'seg',cur:seg,def:'bat',opts:[['bat','야수'],['pit','투수']]},{l:'2군 정렬',a:'entSort',cur:k+':'+es,def:k+':'+(k==='pit'?'era':'ops'),opts:ENT_SORT[k].map(([v,l])=>[k+':'+v,l])}]:[{l:'보기',a:'rviewMode',cur:rv,def:'table',opts:rosterLayoutOptions()}]});
     return `<div class="roster-special ws-own" data-roster-mode="${mode}">${headX}${bar}${controls}<div class="roster-special-body" tabindex="0" role="region" aria-label="${entry?'엔트리 편집':'성장 추이'}">${entry?entView(true):teamGrowCard()||csec('팀 성장 추이','<p class="small muted">두 달 이상 기록이 쌓이면 1군 전력과 유망주 잠재의 변화를 보여 줍니다.</p>')}</div></div>`; }
   const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
@@ -246,23 +250,38 @@ function rosterTable(groups,pit,tail,context){
   return cfg+`<div class="row between"><span class="small muted">${allR.length}명 · ${sk.k==='name'?'선수':lab(sk.k)} 기준 정렬</span><button class="tc-i" data-a="${pub?'publicRosterSort':'rsort'}" data-v="">기본 배치로</button></div>
     <div class="tw"><table class="sqt rt"><thead>${head}</thead><tbody>${allR.map(x=>row(x.p,x.pos,x.g.split(' ')[0])).join('')}${tr2}</tbody></table></div>`;
 }
-function posDiag(seg){
-  const all=G.teams.map(t=>({t:t.id,d:depth(t.id)}));
+function posDiag(seg,fut){
+  const all=G.teams.map(t=>({t:t.id,d:diagnosisDepth(t.id,fut)}));
   const rankOf=f=>{ const vs=all.map(x=>({t:x.t,v:f(x.d)})).sort((a,b)=>b.v-a.v); return vs.findIndex(x=>x.t===G.user)+1; };
   const rc=k=>k<=3?'var(--good)':k<=7?'var(--warn)':'var(--bad)';
-  const me=all.find(x=>x.t===G.user).d; const ps=playersOf(G.user);
+  const me=all.find(x=>x.t===G.user).d; const ps=me.players||playersOf(G.user);
+  const line=p=>fut?seasonTotal(p,G.year,'퓨처스'):curLine(p);
+  const grade=rk=>rk<=3?'강점':rk>G.teams.length-3?'약점':'보통';
   let cells;
   if(seg==='bat'){
     cells=['C','1B','2B','3B','SS','LF','CF','RF','DH'].map(pos=>{ const p=me.ln[pos]; const rk=rankOf(d=>d.ln[pos]?posScore(d.ln[pos],pos):0);
-      const bk=pos==='DH'?0:ps.filter(q=>!q.isP&&q.pos===pos&&(!p||q.id!==p.id)).length; const h=p?curLine(p):null; const rp=p?scoutReport(p):null;
-      return `<button class="dg" data-a="posSheet" data-v="${pos}" style="--rc:${rc(rk)}"><span class="dg-h"><b>${POSS[pos]}</b><i title="주전 능력 기준 리그 순위(올해 성적 순위 아님)">전력 ${rk}위</i></span><span class="dg-n">${p?esc(p.name):'빈자리'}</span><span class="dg-s">${rp?rchipG(rp.cur,rp.exact):''} ${h&&h.pa?yrTag(h)+' OPS&nbsp;'+fmt3(bRate(h).ops):''}</span><span class="dg-b ${pos!=='DH'&&bk===0?'warn':''}">${pos==='DH'?'타격 전담':bk?`백업 ${bk}명`:'백업 없음'}</span></button>`; });
+      const bk=pos==='DH'?0:ps.filter(q=>!q.isP&&q.pos===pos&&(!p||q.id!==p.id)).length; const h=p?line(p):null; const rp=p?scoutReport(p):null;
+      return `<button class="dg" ${fut?(p?`data-a="player" data-v="${p.id}"`: 'disabled'):`data-a="posSheet" data-v="${pos}"`} style="--rc:${rc(rk)}"><span class="dg-h"><b>${POSS[pos]}</b><i title="주전 능력 기준 리그 순위(올해 성적 순위 아님)">전력 ${rk}위</i></span><span class="dg-n">${p?esc(p.name):'빈자리'}</span><span class="dg-s">${rp?rchipG(rp.cur,rp.exact):''} ${h&&h.pa?yrTag(h)+' OPS&nbsp;'+fmt3(bRate(h).ops):''}</span><span class="dg-b ${pos!=='DH'&&bk===0?'warn':''}">${pos==='DH'?'타격 전담':bk?`백업 ${bk}명`:'백업 없음'}</span></button>`; });
   } else {
-    const spR=rankOf(d=>avg(d.sp.slice(0,5).map(spV))), rpR=rankOf(d=>avg(d.pen.slice(0,5).map(penV))), clR=rankOf(d=>d.pen[0]?penV(d.pen[0]):0);
-    const era=arr=>{ const hs=arr.map(curLine).filter(h=>h&&h.outs); const o=sum(hs.map(h=>h.outs)); return o?(sum(hs.map(h=>h.er))*27/o).toFixed(2):'-'; };
-    const cell=(l,rk,n,s,b)=>`<div class="dg" style="--rc:${rc(rk)}"><span class="dg-h"><b>${l}</b><i title="능력 기준 리그 순위(올해 성적 순위 아님)">전력 ${rk}위</i></span><span class="dg-n">${n}</span><span class="dg-s">${s}</span><span class="dg-b">${b}</span></div>`;
-    cells=[cell('선발진',spR,`${me.sp.length}명 로테이션`,`ERA ${era(me.sp)}`,`2군 선발형 ${me.futP.filter(isSP).length}명`),
-      cell('불펜',rpR,`${me.pen.length}명`,`ERA ${era(me.pen)}`,`필승조 ${me.pen.slice(1,4).map(p=>esc(p.name)).join(', ')}`),
-      cell('마무리',clR,me.pen[0]?esc(me.pen[0].name):'없음',me.pen[0]?`${rchipRep(scoutReport(me.pen[0]))} ${(curLine(me.pen[0])||{}).sv||0}세이브`:'',' ')];
+    const report=diagnosisPitch(me);
+    const score=(arr,n,val)=>sum(arr.slice(0,n).map(val))/n;
+    const era=arr=>{ const hs=arr.map(line).filter(h=>h&&h.outs); const o=sum(hs.map(h=>h.outs)); return o?(sum(hs.map(h=>h.er))*27/o).toFixed(2):'-'; };
+    const cell=(l,rk,n,detail,j)=>`<div class="dg" style="--rc:${rc(rk)}"><span class="dg-h"><b>${l}</b><i>${j||grade(rk)}${rk?' · '+rk+'위':''}</i></span><span class="dg-n">${n}</span><span class="dg-b">${detail}</span></div>`;
+    const names=arr=>arr.map(p=>esc(p.name)).join(', ')||'없음';
+    const role=(key,label,n,val)=>{
+      const arr=report[key], rk=rankOf(d=>score(diagnosisPitch(d)[key],n,val));
+      return cell(label,rk,names(arr),arr.length?`ERA ${era(arr)}`:'배정 가능한 투수 없음',arr.length?null:'약점');
+    };
+    const sr=rankOf(d=>score(d.sp,5,spV)), pr=rankOf(d=>score(d.pen,5,penV));
+    const {left,right}=report, balanced=left>=2&&right>=2;
+    cells=[
+      cell('선발진',sr,`선발 ${me.sp.length}명 · ERA ${era(me.sp)}`,`후순위 선발 ${names(me.sp.slice(3))}`,me.sp.length<5?'약점':null),
+      cell('불펜',pr,`불펜 ${me.pen.length}명 · ERA ${era(me.pen)}`,'상위 5명 기준',me.pen.length<5?'약점':null),
+      role('closer','마무리',1,penV),
+      role('setup','셋업',3,penV),
+      role('long','롱릴리프',1,spV),
+      cell('좌우 균형',0,`좌완 ${left}명 · 우완 ${right}명`,balanced?'좌·우완 모두 2명 이상':left<2?'좌완 선택지 부족':'우완 선택지 부족',balanced?'강점':'약점')
+    ];
   }
   return `<section class="card dg-card"><div class="row between"><h2 class="sec">${seg==='bat'?'야수':'투수'}</h2><span class="small muted">주전 기준 ${G.teams.length}개 구단 중 순위 · 초록 상위 / 노랑 중위 / 빨강 하위</span></div><div class="dgrid2">${cells.join('')}</div></section>`;
 }

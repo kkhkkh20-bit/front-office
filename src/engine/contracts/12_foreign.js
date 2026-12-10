@@ -43,7 +43,12 @@ const F_POS_BAT={C:5,SS:3.5,'2B':3,CF:2};
 function fPosBat(p){ if(!p||p.isP||p.foreign!=='용병'||!fImportFutureOn())return 0; const pen=F_POS_BAT[p.pos]; if(!pen)return 0;
   const before=ovr(p); for(const k of ['con','pow','eye'])p.r[k]=clamp(p.r[k]-pen/.7,20,80); roundR(p); const drop=before-ovr(p); if(drop<=0)return 0;
   p.pot=Math.max(ovr(p),p.pot-drop); fRecResim(p,'f-pos-record'); p.ask=fAsk(p); p.sal=p.ask; return drop; }
-function fAsk(p,o){ o=o??ovr(p); const k=fEcoK(); if(p.foreign==='아시아')return clamp(round5((100+(o-44)*16)*k),round5(100*k),asiaCap());
+/* cafe 12-09 마인2라 (D-grade Asian-quota players asked high): the old ask had a 1억 floor (about 7만 달러) and its slope stopped at overall 44,
+   so every D/E-grade candidate asked 1억 while domestic players of that grade earn 3,000~4,000만. The same slope (16 per overall point) now runs
+   on down to the league minimum salary; 44 and up is unchanged (still capped at asiaCap). A steeper slope was tried and dropped: the ±3.5 ask
+   noise then let C-grade players ask the minimum. Same for every club; off while the world is built and through the first preseason (aqCapOn). */
+function aqAsk(o,k){ const b=round5((100+(o-44)*16)*k); return aqCapOn()?clamp(b,MIN_SAL,asiaCap()):clamp(b,round5(100*k),asiaCap()); }
+function fAsk(p,o){ o=o??ovr(p); const k=fEcoK(); if(p.foreign==='아시아')return aqAsk(o,k);
   if(!WORLD_BUILD)return Math.round(fMarketAsk(p,o));
   return clamp(round5((980+(o-46)*55)*k),round5(700*k),fNewCap()); }
 /* Existing signed deals and active talks are never repriced. Loading is idempotent,
@@ -120,7 +125,7 @@ function newForeign(kind,opts){
     else if(!asia){ const ch=lvl[0]==='트리플A'?clamp(.12+(o0-52)*.045,.04,.75):lvl[0]==='더블A'?.04:clamp(.06+(o0-52)*.02,.02,.3); if(R()<ch)g=Math.round(ri(4,60)*(1+Math.max(0,o0-52)*.08)); }
     p.mlbG=g; }
   /* 몸값은 시장이 보는 가치(기록·경력·소문)라 실제 능력과 어긋난다. 몸값만 보고 실력을 알 수는 없다 */
-  p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||asia){ if(reg==='la')p.ask=round5(p.ask*.8); if(lvl[0]==='MLB')p.ask=round5(Math.min(fNewCap(),p.ask*1.2)); if(flaw)p.ask=round5(p.ask*.88); } else if(!asia)p.fprice=1; p.sal=p.ask;
+  p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||asia){ if(reg==='la')p.ask=round5(p.ask*.8); if(lvl[0]==='MLB')p.ask=round5(Math.min(fNewCap(),p.ask*1.2)); if(flaw)p.ask=round5(p.ask*.88); if(asia&&aqCapOn())p.ask=Math.max(MIN_SAL,p.ask); } else if(!asia)p.fprice=1; p.sal=p.ask;
   if(src){ p.fsrc=src; p.fday=G.day; if(src==='scout'){ p.fknow=[opts.finder]; p.fpub=G.day+ri(14,45)-(base>=60?10:0); } else p.fpub=G.day; }
   fPosBat(p);fAgencyBalance(p,src);fEliteCap(p,src,flv);if(fImportFutureOn())p.fpkg=1;return p;
 }
@@ -247,7 +252,7 @@ const fStayOf=tid=>{ const d=fDropIds(tid); return foreignOf(tid).filter(x=>!d.i
 function foreignCheck(tid,p,excludeId,tmp){
   if(!p||!p.foreign)return '외국인 계약 대상이 아닙니다.';
   if(p.team!=null)return '이미 소속 구단이 있는 선수입니다.';
-  if(p.ovRecruit&&!p.ovRecruit.joined){const e=wpsGet(p.id),q=p.ovRecruit,why=ovqRosterWhy(e);if(e&&(e.lg!==q.lg||e.c!==q.c||JSON.stringify(e.ct)!==q.ct))return '문의 뒤 해외 소속·계약이 바뀌었습니다. 현재 원 구단 계약을 다시 확인하세요.';if(why)return why;if(q.window&&q.window!==e.kop?.id)return '이전 영입 검토 기회가 끝났습니다. 새 기회에서는 현재 조건을 다시 확인해야 합니다.';}
+  if(p.ovRecruit&&!p.ovRecruit.joined){ovqRecruitSync(p);const e=wpsGet(p.id),q=p.ovRecruit,why=ovqRosterWhy(e),st=WORLD_BUILD?'':ovqRecruitStale(p);if(WORLD_BUILD&&e&&(e.lg!==q.lg||e.c!==q.c||JSON.stringify(e.ct)!==q.ct))return '문의 뒤 해외 소속·계약이 바뀌었습니다. 현재 원 구단 계약을 다시 확인하세요.';/* cafe 12-09: same-club contract/window changes refresh the snapshot (ovqRecruitSync); a club move asks again (ovqReask) */if(st==='gone')return '해외 리그 명단에서 빠져(은퇴·방출) 이 문의로는 계약할 수 없습니다.';if(st==='move')return `문의 뒤 해외 소속이 ${ovlNm(q.lg,q.c)}에서 ${ovlNm(e.lg,e.c)}(으)로 바뀌었습니다. 새 소속 조건으로 다시 문의해야 합니다.`;if(why)return why;if(q.window&&q.window!==e.kop?.id)return '이전 영입 검토 기회가 끝났습니다. 새 기회에서는 현재 조건을 다시 확인해야 합니다.';}
   const held=foResFor(p); if(held&&held.tid!==tid)return `${tname(held.tid)}의 보류권이 남아 있어 계약할 수 없습니다(${held.until}년까지).`;
   if(!tmp&&period()==='season'&&fReplLeft(tid,p.foreign)<=0)return `이번 시즌 ${p.foreign==='아시아'?'아시아쿼터':'일반 외국인'} 교체 ${fReplMax(p.foreign)}회를 다 썼습니다.`;
   if(!excludeId&&rosterN(tid)-(foreignOf(tid).length-fStayOf(tid).length)>=ROSTER_MAX)return `선수단이 ${ROSTER_MAX}명이라 더 등록할 수 없습니다. 먼저 한 명을 정리하세요.`; /* 교체가 아니면 한 자리가 늘어난다. 결별하기로 한 외국인 자리는 비는 것으로 본다(검수 11-09zl) */
@@ -340,7 +345,13 @@ function fNewWeek(){ G.fmarket=G.fmarket||[]; const ag=G.fmarket.filter(id=>{ co
   { const O=fOptWeek(); if(O.length&&!G.unemp)mail('스카우트팀',`트리플A 옵트아웃 후보: ${O.map(q=>q.name).join(', ')}`,`마이너 계약의 옵트아웃 날짜가 지나 빅리그에 오르지 못한 선수가 한국행을 알아봅니다. 올해 트리플A 기록이 붙어 있습니다. 다른 구단도 같은 후보를 봅니다.\n${O.map(q=>`${q.name}(${posLabel(q)}, ${q.age}세 · 옵트아웃 ${dmd(q.fopt)} · 요구 ${Math.round(Math.min(q.ask,fNewCap())/USD)}만 달러)`).join('\n')}`,{kind:'외국인',acts:[...O.slice(0,2).map(q=>({l:`${q.name} 보기`,a:'player',v:q.id})),{l:'외국인 시장',a:'go',v:'transfer:foreign'}]}); }
   if(hot.length&&!G.unemp)mail('스카우트팀',`새 외국인 후보: ${hot.map(q=>q.name).join(', ')}`,`이번 주 한국행에 관심을 보인 선수가 시장에 나왔습니다.\n${hot.map(q=>`${q.name}(${posLabel(q)}, ${q.nat||''}, ${q.age}세 · ${q.prevLvl} · 요구 ${Math.round(q.ask/USD)}만 달러)`).join('\n')}`,{kind:'외국인',acts:[...hot.slice(0,2).map(q=>({l:`${q.name} 보기`,a:'player',v:q.id})),{l:'외국인 시장',a:'go',v:'transfer:foreign'}]});
   return n; }
-function fBidWeek(){ try{ scoutFindWeek(); }catch(err){} if(!foreignOpen())return; fNewWeek(); try{ aiForeignUpgrade(); }catch(e){} rosterMemoOn(); try{ for(const id of (G.fmarket||[])){ const q=G.players[id]; if(!q||q.team!=null)continue; const n=fInterest(q); q.fint=n; if(q.ask0==null)q.ask0=q.ask; if(q.ask>foCap(q))q.ask=foCap(q); /* 요구액도 지금 제안 상한 안에서: 우리는 막히고 AI는 상한액으로 잘려 계약하던 차이(검수 11-08) */ const nn=new Set([...foRivalTeams(q),...fWatchers(q)]).size; /* 관찰 소문(사용자 11-17): 3주 넘게 지켜본 구단도 관심으로 친다. 우리 관찰·AI 관찰 같은 규칙 */ if(nn>=2&&q.ask<q.ask0*1.3)q.ask=round5(Math.min(q.ask*1.04,foCap(q))); /* 시즌 중 줄어든 신규 상한까지만(검수 11-08) */ } } finally { rosterMemoOff(); } } /* 시장 선수 관심도 평가는 구단 명단을 바꾸지 않는다: 명단 거르기를 한 번만(성능 11-18) */
+function fBidWeek(){ try{ scoutFindWeek(); }catch(err){} if(!foreignOpen())return; fNewWeek(); try{ aiForeignUpgrade(); }catch(e){} rosterMemoOn(); try{ for(const id of (G.fmarket||[])){ const q=G.players[id]; if(!q||q.team!=null)continue; const n=fInterest(q); q.fint=n; if(q.ask0==null)q.ask0=q.ask; if(q.ask>foCap(q))q.ask=foCap(q); /* 요구액도 지금 제안 상한 안에서: 우리는 막히고 AI는 상한액으로 잘려 계약하던 차이(검수 11-08) */ const nn=new Set([...foRivalTeams(q),...fWatchers(q)]).size; /* 관찰 소문(사용자 11-17): 3주 넘게 지켜본 구단도 관심으로 친다. 우리 관찰·AI 관찰 같은 규칙 */ if(nn>=2&&q.ask<q.ask0*1.3)q.ask=round5(Math.min(q.ask*1.04,foCap(q))); /* 시즌 중 줄어든 신규 상한까지만(검수 11-08) */ else if(nn===0)aqAskDrop(q); } } finally { rosterMemoOff(); } } /* 시장 선수 관심도 평가는 구단 명단을 바꾸지 않는다: 명단 거르기를 한 번만(성능 11-18) */
+/* Supply and demand for Asian-quota asks (owner: overpriced players wait, then sign lower): an unsigned Asian-quota candidate no club wants
+   (no rival interest, no watchers) who has waited AQ_WAIT days drops AQ_DROP a week, down to AQ_FLOOR of his first weekly ask (never below the
+   league minimum). Interest still raises it (+4% a week, above). Active talks (q.fneg) are never repriced. Same for every club, no RNG, off with aqCapOn. */
+const AQ_WAIT=21, AQ_DROP=.95, AQ_FLOOR=.75;
+function aqAskDrop(q){ if(!q||q.team!=null||q.foreign!=='아시아'||q.fneg||!aqCapOn()||G.day-(q.fday??G.day)<AQ_WAIT)return 0; const fl=Math.max(MIN_SAL,round5((q.ask0??q.ask)*AQ_FLOOR));
+  if(!(q.ask>fl))return 0; const a0=q.ask; q.ask=Math.max(fl,round5(q.ask*AQ_DROP)); return a0-q.ask; }
 function aiForeignFill(tid){
   { const q=aiForeignPick(tid); if(q){ if(fAiYB(tid,q))fAsYB(q,()=>aiForeignSign(tid,q)); else aiForeignSign(tid,q); return; } }
   const fs=foreignOf(tid); const yb=fs.filter(x=>x.foreign==='용병');

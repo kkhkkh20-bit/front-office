@@ -162,16 +162,41 @@ function mcfDaily(){ const S=mcfLive(); if(!S||!S.fire||S.fire.k!=='cond'||S.fir
 /* 새 감독 선임 = 현 감독 경질: 구단주 동의(또는 빈자리·대행)가 있어야 결재로 넘어간다(#244) */
 /* 계약이 끝난 감독(시즌 넘긴 뒤 남은 계약 0년, 은퇴 예정 포함): 후임 선임은 경질이 아니라 교대다(카페 11-23 부올) */
 function mgrDone(cur){ return !!(cur&&!cur.interim&&(cur.yrs||0)<=0&&G.rolled===G.year&&!(cur.cs!=null&&cur.cs>G.year)); }
-function mgrHireBlk(){ if(G.unemp)return ''; const cur=G.mgr&&G.mgr[G.user]; if(!cur||cur.interim||mgrFireOk()||mgrDone(cur))return ''; const S=mcfLive(), F=S&&S.fire;
+function mgrHireBlk(x){ if(G.unemp)return ''; const P=mgrPreOf(); if(P)return `이미 ${P.m?P.m.name:'후임'} 감독과 다음 시즌 계약을 맺었습니다. 11월 1일 현 감독 계약이 끝나면 부임합니다.`; if(x&&mgrPreAble(x))return ''; const cur=G.mgr&&G.mgr[G.user]; if(!cur||cur.interim||mgrFireOk()||mgrDone(cur))return ''; const S=mcfLive(), F=S&&S.fire;
   return F&&F.k==='no'&&G.day-F.day<=30?`구단주가 ${cur.name} 감독 경질에 반대했습니다. 새 감독을 앉히면 현 감독을 경질하게 되므로 지금은 선임할 수 없습니다.`:F&&F.k==='cond'&&!F.done?`${cur.name} 감독 경질은 조건부 승인 중입니다(${F.n||10}경기 ${F.maxW??4}승 이하). 조건이 채워지기 전에는 새 감독을 선임할 수 없습니다.`:`새 감독을 앉히면 ${cur.name} 감독을 경질하게 됩니다. 먼저 감독 화면에서 경질 요청을 해 구단주 동의를 받으세요.`; }
+
+/* Successor signed in advance (cafe 12-09 리아네트): the manager's contract ends this season (last contract year, regular season over, before the Nov 1 contract turn).
+   Not renewing is not a firing: no owner consent, no severance, no firing record. The candidate is held for us (preT, AI clubs skip him, 86_ai_plan aiMgrHire / 33_ob obMgrCands)
+   and takes over in offseasonMgr on Nov 1 through hireMgr's contract-ended path (mgrDone), the same day AI clubs replace their expiring managers. RNG-free. */
+function mgrEnding(cur){ return !!(cur&&!cur.interim&&G.rolled!==G.year&&G.cal&&G.day>G.cal.end&&(cur.yrs||0)<=1&&!(cur.cs!=null&&cur.cs>G.year)); }
+function mgrPreOf(){ const P=G.mgrPre; if(!P||P.tid!==G.user)return null; return {...P,m:(G.mmarket||[]).find(x=>x.id===P.id)||null}; }
+function mgrPreAble(x){ return !!(x&&!G.unemp&&!G.mgrPre&&!x._ipFrom&&x.preT==null&&(G.mmarket||[]).includes(x)&&mgrEnding(G.mgr&&G.mgr[G.user])); }
+function mgrPreSign(m,years,withClan,pl){ if(!mgrPreAble(m))return '지금은 후임 감독을 미리 계약할 수 없습니다.'; pl=[...new Set(pl||[])].filter(k=>typeof MPL!=='undefined'&&MPL[k]); if(pl.some(k=>mplStance(m,k)==='no'))return mplApply(m,pl);
+  const cur=G.mgr[G.user]; m.preT=G.user; G.mgrPre={tid:G.user,y:G.year,id:m.id,yrs:years,clan:!!withClan,pl,d:G.day};
+  const t=`현 ${cur.name} 감독 계약이 올해 끝나므로 재계약하지 않고 ${m.name} 감독과 ${years}년 계약을 미리 맺었습니다. 11월 1일 ${cur.name} 감독 계약이 끝나면 부임해 ${G.year+1} 시즌부터 지휘합니다(경질 아님, 정산금 없음).`;
+  addLog(t); mail('운영팀',`${m.name} 감독 ${G.year+1} 시즌 선임`,t,{kind:'감독'}); return ''; }
+function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const m=(G.mmarket||[]).find(x=>x.id===P.id); if(m)delete m.preT; if(!m||G.unemp||P.tid!==G.user)return; const cur=G.mgr[G.user];
+  if(cur&&!cur.interim&&!mgrDone(cur)){ mail('운영팀','후임 감독 계약 취소',`${cur.name} 감독 계약이 이어져 ${m.name} 감독과 미리 맺은 계약이 없던 일이 됐습니다.`,{kind:'감독'}); return; }
+  const err=hireMgr(m.id,P.yrs,P.clan,P.pl); if(err)mail('운영팀','후임 감독 부임 실패',`${m.name} 감독이 부임하지 못했습니다: ${err}`,{imp:true,kind:'감독',acts:[{l:'감독 후보 보기',a:'goWork',v:'감독'}]}); }
 
 /* ---------- 구단주의 간섭 ---------- */
 function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=uRank();
   /* 비용 절감 요구: 성적 나쁘고 신뢰 낮을 때. 수익형·긴축 구단주가 더 잘한다 */
   if(rk>=7&&t.trust<48&&!expYr(G.user)&&R()<(t.owner==='profit'?.35:.15)){ t.ownMed={y:G.year,k:'cut'}; evNew('owncut',`${B.own.name} 회장의 비용 절감 지시`,`${B.own.name} 회장: "성적도 안 나는데 돈은 돈대로 나가고 있어요. 비용을 줄이세요."`,[{l:'고액 선수를 정리하겠습니다',fx:'30일 안에 상위 연봉 합계를 5% 이상 줄이면 신뢰가 오르고, 못 하면 크게 떨어집니다'},{l:'지원 삭감을 받아들이겠습니다',fx:'올해 모기업 지원 한도가 줄어듭니다'},{l:'지금 줄이면 시즌을 포기하는 겁니다',fx:'구단주 신뢰 하락. 회장이 물러설 수도 있습니다'}],{from:'구단주실',def:1,exp:5,data:{pay0:capPay(G.user)}}); return; }
   /* 아끼는 선수 기용 요구: 홍보형 구단주가 인기 선수·연고 선수를 밀어 달라고 한다 */
-  if(t.owner==='pr'&&R()<.2){ const d=depth(G.user); const st=new Set(d.start.map(p=>p.id)); const p=domestic(G.user).filter(q=>!q.isP&&!st.has(q.id)&&healthy(q)&&(q.region===t.region||(q.pop||0)>=60)).sort((a,b)=>(b.pop||0)-(a.pop||0))[0]; if(!p)return; t.ownMed={y:G.year,k:'fav'};
-    evNew('ownfav',`${B.own.name} 회장의 기용 요구`,`${B.own.name} 회장: "${p.name} 선수, 팬들이 좋아하는 선수 아니에요? 경기에 좀 나오게 하세요."`,[{l:'감독에게 전하겠습니다',fx:'감독에게 기용을 지시합니다. 감독이 반발할 수 있습니다'},{l:'기용은 감독 몫입니다',fx:'구단주 신뢰 조금 하락'}],{from:'구단주실',def:0,exp:5,data:{pid:p.id}}); } }
+  if(t.owner==='pr'&&R()<.2){ const c=ownFavCand(G.user); if(!c)return; const p=c.p; t.ownMed={y:G.year,k:'fav'};
+    evNew('ownfav',`${B.own.name} 회장의 기용 요구`,`${B.own.name} 회장: "${p.name} 선수, ${c.why} 경기에 좀 나오게 하세요."`,[{l:'감독에게 전하겠습니다',fx:'감독에게 기용을 지시합니다. 감독이 반발할 수 있습니다'},{l:'기용은 감독 몫입니다',fx:'구단주 신뢰 조금 하락'}],{from:'구단주실',def:0,exp:5,data:{pid:p.id}}); } }
+/* cafe 12-09: the president pushed an OVR-30 rookie as a "fan favorite" (players have no pop field, so any hometown kid passed).
+   Only plausible names: famous (fame), hometown + some fame, strong 퓨처스 line, recent 1st-round pick of ours, or a big-money signing.
+   Never far below the 1군 bench level. No candidate -> no request. Deterministic (the R() roll above is unchanged). */
+function ownFavCand(tid){ const t=team(tid); let d; try{ d=depth(tid); }catch(e){ return null; } const st=new Set(d.start.map(p=>p.id));
+  const bo=(d.bench||[]).filter(q=>!q.isP).map(q=>ovr(q)).sort((a,b)=>a-b), lv=bo.length?bo[Math.floor(bo.length/2)]:(d.start.length?Math.min(...d.start.map(q=>ovr(q)))-5:45), floor=lv-3;
+  const sal=domestic(tid).map(q=>q.sal||0).sort((a,b)=>b-a), bigSal=sal.length>=5?sal[4]:Infinity;
+  const L=[]; for(const q of domestic(tid)){ if(q.isP||st.has(q.id)||!healthy(q)||q.ys||q.prospect||q.joinY>G.year||ovr(q)<floor)continue;
+    let fm=0; try{ fm=fameOfP(q); }catch(e){} const f=seasonTotal(q,G.year,'퓨처스'), prod=!!(f&&(f.pa||0)>=60&&bRate(f).ops>=.85), dr=!!(q.draft&&q.draft.tid===tid&&q.draft.rd===1&&G.year-q.draft.y<=3), sg=(q.sal||0)>=bigSal&&q.mvD!=null&&G.day-q.mvD<=400;
+    const why=fm>=45?'팬들이 좋아하는 선수 아니에요?':prod?`2군에서 OPS ${fmt3(bRate(f).ops)}를 친다면서요?`:sg?'큰돈 들여 데려온 선수 아니에요?':dr?'1라운드로 뽑은 선수 아니에요? 팬들이 기대하고 있어요.':q.region===t.region&&fm>=30?'우리 지역 출신이라 팬들이 좋아하잖아요.':null; if(!why)continue;
+    L.push({p:q,why,s:ovr(q)+fm*.15+(prod?6:0)+(sg?5:0)+(dr?4:0)}); }
+  L.sort((a,b)=>b.s-a.s||a.p.id-b.p.id); return L[0]||null; }
 function ownCutPick(e,i){ const t=team(G.user); const B=bossOf(G.user);
   if(i===0){ evFollow(30,'owncut',{pay0:e.data.pay0}); return '30일 뒤 회장이 연봉 합계를 다시 봅니다.'; }
   if(i===1){ const amt=round5(800*ecoIdx(sponSeason())); t.ownCut={y:sponSeason(),amt}; return `올해 모기업 지원 한도 ${money(amt)} 삭감.`; }

@@ -498,3 +498,5 @@
 /* Phones (cafe 12-08): the game plan page is a ws-own child of main.ws-frame (overflow hidden); without flex sizing it grew to its content height, so nothing could scroll */
 @media (max-width:900px){#app main.ws-frame>.gp-wrap.ws-own{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#app main.ws-frame>.gp-wrap.ws-own>*,#app main.ws-frame>.gp-wrap.ws-own .gp>.gp-col{flex-shrink:0;min-height:auto}}
 /* iOS Safari shrank the fixed-height page's children (cards) to fit, so field cards spilled over the next card (owner screenshot 12-08): children never shrink */
+/* owner 12-10: on PC the 수비·공격·투수 tabs live in the top row (03_menu subTabsRaw), not inside the page */
+@media(min-width:1100px){.gp-hd .gp-tabs,.gp-h .in-ctl.chips:has(>button[data-a="gpTab"]){display:none!important}}

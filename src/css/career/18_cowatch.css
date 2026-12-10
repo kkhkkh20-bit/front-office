@@ -116,3 +116,13 @@
 @media (max-width:600px){ .sheet.cw{max-height:calc(100dvh - 70px)} .sheet.cw .mt-log{flex:1 1 0;min-height:60px} .sheet.cw .mt-opts{max-height:46dvh;flex:0 1 auto;min-height:0} }
 /* 직원 전체 화면: 면담 버튼을 맨 위에 고정 위치로 */
 .staff-talk-top{display:grid;gap:6px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+
+.fan-league { min-width:0; }
+.fan-league .fan-rank { width:100%; table-layout:fixed; white-space:normal; }
+.fan-rank th:first-child { width:9%; }
+.fan-rank th:nth-child(2) { width:23%; }
+.fan-rank :is(th,td) { overflow-wrap:anywhere; }
+.fan-rank .fan-own { color:var(--team-hi); font-weight:700; background:var(--panel2); }
+@media(max-width:600px) {
+  .fan-league .cch-cg em { font-size:8px; transform:translateX(-50%) rotate(-55deg); }
+}
