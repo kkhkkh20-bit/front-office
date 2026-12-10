@@ -151,6 +151,8 @@ function raceOut(tid){ const R=G.sea&&G.sea.rec; if(!R||!R[tid])return false; co
   const hi=(me.w+left)/Math.max(1,me.w+me.l+left); const above=teams.filter(t=>{ const r=R[t.id]; if(t.id===tid||!r)return false; return r.w/Math.max(1,r.w+r.l+Math.max(0,N-gp(r)))>hi; }).length; if(above>=5)return true;
   const pct=r=>r.w/Math.max(1,r.w+r.l), others=teams.filter(t=>t.id!==tid&&R[t.id]).map(t=>R[t.id]).sort((a,b)=>pct(b)-pct(a)), fifth=others[4]; if(!fifth)return false;
   const gb=((fifth.w-me.w)+(me.l-fifth.l))/2; return left<N*.2&&gb>=8; }
+/* contender: one first call-up per season (p.fcuY marks him, set in entryManage); no RNG */
+function fcuBlock(tid,p){ return debutOn()&&!youthOn(tid)&&debutDue(p)&&playersOf(tid).some(q=>q!==p&&q.fcuY===G.year); }
 function youthOn(tid){ if(!debutOn())return false; const t=team(tid); return raceOut(tid)||(tid===G.user?mplOn('youth'):!!(t&&t.mode==='rebuild')); }
 const youthCand=p=>!p.isP?(p.age<=24||debutDue(p)):(p.age<=24||debutDue(p)); /* who counts as a prospect to look at */
 const YOUTH_LB=5, YOUTH_SB=4;
@@ -202,7 +204,7 @@ function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid
     if(ent.length>=lim){ const d=depth(tid); const out=ent.filter(p=>!p.isP&&!healthy(p)).sort((a,b)=>v(a)-v(b))[0]||ent.filter(p=>p.isP&&!d.sp.includes(p)&&!d.pen.slice(0,4).includes(p)).sort((a,b)=>v(a)-v(b))[0]; if(!out)break; out.e1=false; out.downDay=G.day; ent=ent.filter(p=>p!==out); moves.push(`${out.name} 말소(${healthy(out)?'야수 자리 확보':'부상'})`); }
     c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(건강한 야수 9명 채우기${futLn(c)})`); }
   while(ent.length<lim){ const np=ent.filter(p=>p.isP).length; const xp=debutOn()&&!youthOn(tid); /* 12-05 expanded roster, in the race: by need (arms to 16, a 3rd catcher), at most one first call-up */
-    const needP=xp?np<16:np<Math.round(lim*.5), needC=xp&&!needP&&ent.filter(isC).length<3; const pool=PS.filter(p=>canUp(p)&&!(xp&&debutDue(p)&&ent.some(debutDue)));
+    const needP=xp?np<16:np<Math.round(lim*.5), needC=xp&&!needP&&ent.filter(isC).length<3; const pool=PS.filter(p=>canUp(p)&&!(xp&&debutDue(p)&&ent.some(debutDue))&&!fcuBlock(tid,p));
     const pool2=pool.filter(p=>shapeOk(ent,p,null)&&(!needC||isC(p))); const c=pool2.filter(p=>p.isP===needP).sort((a,b)=>v(b)-v(a))[0]||pool2.sort((a,b)=>v(b)-v(a))[0]||pool.sort((a,b)=>v(b)-v(a))[0]; if(!c)break; c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(${c.isP?'투수':'야수'} 빈자리 보충${futLn(c)})`); }
   if(debutOn()&&!WORLD_BUILD){ const yo=youthOn(tid), d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); /* 9월 확대 엔트리(위 DEBUT_N 설명) */
     if(yo){ const isY=p=>p.e1&&!core.has(p.id)&&!p.foreign&&!p.ys&&youthCand(p); const due=PS.filter(isY).length; /* out of the race / rebuild: prospects up and staying */
@@ -211,9 +213,9 @@ function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid
         out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; moves.push(`${out.name} 말소 · ${c.name} 콜업(순위가 정해져 유망주 기회${futLn(c)})`); } }
     else for(const p of PS.filter(q=>q.e1&&debutDue(q)&&!core.has(q.id)&&G.day-(q.upDay||0)>=10)){ /* contender: a first look who has not played in 10 days goes back down */
       const c=PS.filter(q=>canUp(q)&&q.isP===p.isP&&!debutDue(q)&&shapeOk(PS.filter(z=>z.e1),q,p)).sort((a,b)=>v(b)-v(a))[0]; p.e1=false; p.downDay=G.day; moves.push(`${p.name} 말소(첫 1군 기회, 10일 동안 출전 없음)`); if(c){ c.e1=true; c.upDay=G.day; moves.push(`${c.name} 콜업(확대 엔트리${futLn(c)})`); } }
-    ent=PS.filter(p=>p.e1); }
+    if(!yo)for(const p of PS)if(p.e1&&debutDue(p)&&p.fcuY!==G.year)p.fcuY=G.year; ent=PS.filter(p=>p.e1); }
   if(weekly){ const d=depth(tid); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
-    for(const isP of [false,true]){ const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&G.day-(p.upDay||0)>=7&&!(isC(p)&&cN(ent)<=2)&&!(youthOn(tid)&&youthCand(p))).sort((a,b)=>v(a)-v(b))[0]; const inn=PS.filter(p=>canUp(p)&&p.isP===isP&&(!out||shapeOk(ent,p,out))).sort((a,b)=>v(b)-v(a))[0];
+    for(const isP of [false,true]){ const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&G.day-(p.upDay||0)>=7&&!(isC(p)&&cN(ent)<=2)&&!(youthOn(tid)&&youthCand(p))).sort((a,b)=>v(a)-v(b))[0]; const inn=PS.filter(p=>canUp(p)&&p.isP===isP&&(!out||shapeOk(ent,p,out))&&!fcuBlock(tid,p)).sort((a,b)=>v(b)-v(a))[0];
       if(out&&inn&&v(inn)>v(out)+2.5){ out.e1=false; out.downDay=G.day; inn.e1=true; inn.upDay=G.day; moves.push(`${out.name} 말소(주전·필승조 밖, 최근 1주 넘게 쓰임 적음) · ${inn.name} 콜업(2군에서 더 나은 선수${futLn(inn)})`); } } }
   entryRecall(tid,PS,v,moves); entryShapeFix(tid,PS,v,moves);
   /* 포수는 1군에 2명 이상: 주전이 지치면 쉬게 할 백업이 있어야 한다(카페 피드백 11-08: 백업 포수를 2군으로 내려 지친 주전이 계속 나옴) */
@@ -237,7 +239,7 @@ function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid
    No RNG; off while the world is built. */
 const RECALL_GAP=2.5;
 function entryRecall(tid,PS,v,moves){ if(WORLD_BUILD>0||period()!=='season')return 0; let n=0;
-  for(const isP of [false,true]){ const C=PS.filter(p=>p.isP===isP&&canUp(p)); if(!C.length)continue; const c=C.sort((a,b)=>v(b)-v(a))[0];
+  for(const isP of [false,true]){ const C=PS.filter(p=>p.isP===isP&&canUp(p)&&!fcuBlock(tid,p)); if(!C.length)continue; const c=C.sort((a,b)=>v(b)-v(a))[0];
     const ent=PS.filter(p=>p.e1), d=depth(tid), coreL=isP?[...d.sp,...d.pen.slice(0,4)]:d.start, core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
     const reg=coreL.filter(p=>p.e1&&healthy(p)); if(!reg.length||v(c)<=Math.min(...reg.map(v)))continue; /* not regular-calibre: leave it to the weekly swap */
     const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)&&!(youthOn(tid)&&youthCand(p))).sort((a,b)=>v(a)-v(b))[0];

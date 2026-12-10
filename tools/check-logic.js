@@ -7234,15 +7234,22 @@ T('[독주 견제] 드래프트: 그해 대어 셋은 잠재력 최상위이고 
   ok(m(kb)>m(kn)+.005,'대어 실현율이 일반 후보보다 높지 않음 '+m(kb).toFixed(2)+' / '+m(kn).toFixed(2));
   ok(sh(kb,k=>k<.5)>=.03&&sh(kb,k=>k<.5)<=.3,'대어 불발(실현율 0.5 미만) 비율 '+sh(kb,k=>k<.5).toFixed(2)+' (기대 0.03~0.3: 대어도 실패할 수 있되 드물게)');
   ok(sh(kn,k=>k<.6)>=.28&&sh(kn,k=>k<.6)<=.5,'일반 후보 불발(0.6 미만) 비율 '+sh(kn,k=>k<.6).toFixed(2)); ok(DRAFT_READY<=.35&&DRAFT_SUPER<=.3,'즉시 전력 비율이 다시 커짐'); });
-T('[드래프트 보정] 확대 엔트리: 1군 경험 없는 젊은 선수에게 9월 1군 자리 몇 개를 먼저 주고, 한 번 뛰면 다음 후보로 바꾼다(모든 구단 같은 식)',()=>{ fresh(); simTo(()=>period()==='season'); const t=G.teams.find(x=>x.id!==G.user).id;
+T('[드래프트 보정] [12-05 확대 엔트리] 9월 확대 엔트리: 순위 경쟁 구단은 필요한 선수로 채우고 첫 1군 기회는 한 명까지(10일 안에 못 뛰면 말소), 순위가 정해진 구단(가을야구 탈락)은 유망주 여럿을 올려 그대로 두고 선발로 쓴다 · 모든 구단 같은 식 · 주 난수 없음',()=>{ /* 12-05 old->new (owner): the 11-17 rule filled every expanded spot with rookies and swapped each one out after his first game */ fresh(); simTo(()=>period()==='season'); const t=G.teams.find(x=>x.id!==G.user).id;
   for(const tid of [t,G.user]){ const k=newPlayer({age:21,isP:false,base:30,pot:50,team:tid}); k.draft={y:G.year-2,rd:8,no:3,tid}; k.joinY=G.year-1; ok(debutDue(k),'1군 경험 없는 지명 선수가 대상이 아님');
     const old=newPlayer({age:27,isP:false,base:46,pot:50,team:tid}); old.draft={y:G.year-2,rd:8,no:3,tid}; ok(!debutDue(old),'27세도 대상'); const ys=newPlayer({age:21,isP:false,base:46,pot:58,team:tid}); ys.draft=k.draft; ys.ys=true; ok(!debutDue(ys),'육성선수가 대상(1군 등록 불가)');
     k.hist.push({y:G.year,lvl:'1군',t:tid,g:1,pa:1}); ok(!debutDue(k),'1군에 뛴 뒤에도 대상'); }
-  const kids=[]; for(let i=0;i<6;i++){ const k=newPlayer({age:21,isP:i%2===0,base:28,pot:45,team:t}); k.draft={y:G.year-1,rd:9,no:i+1,tid:t}; k.joinY=G.year; kids.push(k); }
+  const kids=[]; for(let i=0;i<6;i++){ const k=newPlayer({age:21,isP:i%2===0,base:28,pot:45,team:t}); k.draft={y:G.year-1,rd:9,no:i+1,tid:t}; k.joinY=G.year; kids.push(k); } const q=newPlayer({age:22,isP:false,base:40,pot:70,team:t});
+  const T0=team(t), m0=T0.mode; T0.mode='contend'; const rec=(w,l)=>({w,l,t:0}); const setRec=(mine)=>{ for(const x of seaTeams())G.sea.rec[x.id]=rec(65,65); G.sea.rec[t]=mine; };
   G.day=KD(7,1); ok(!debutOn(),'7월에 켜짐'); entryManage(t,false,true); ok(kids.filter(k=>k.e1).length===0,'7월에 능력 낮은 신인이 1군에 오름');
-  G.day=KD(9,3); ok(debutOn(),'9월 확대 엔트리에 꺼져 있음'); entryManage(t,false,true); const up=()=>playersOf(t).filter(p=>p.e1&&debutDue(p)).length; ok(up()>=DEBUT_N,'9월 첫 기회 자리 '+up()+' < '+DEBUT_N);
-  const d=depth(t); ok([...d.start,...d.sp].every(p=>p.e1),'주전·선발이 첫 기회 자리로 빠짐'); ok(playersOf(t).filter(p=>p.e1).length<=entryLimit(),'엔트리 초과');
-  const k0=playersOf(t).find(p=>p.e1&&debutDue(p)); k0.hist.push({y:G.year,lvl:'1군',t,g:1,pa:1}); G.day+=1; entryManage(t,true,true); ok(up()>=Math.min(DEBUT_N,playersOf(t).filter(p=>debutDue(p)&&(p.e1||canUp(p))).length),'뛴 신인 대신 다음 후보가 오르지 않음 '+up()); });
+  const r0=__rngCalls(); G.day=KD(9,3); ok(debutOn(),'9월 확대 엔트리에 꺼져 있음'); setRec(rec(70,60)); ok(!raceOut(t)&&!youthOn(t),'준비: 순위 경쟁');
+  entryManage(t,false,true); const due=()=>playersOf(t).filter(p=>p.e1&&debutDue(p)).length; ok(due()<=1,'경쟁 구단이 첫 1군 기회를 '+due()+'명'); { const fc=playersOf(t).find(p=>p.e1&&debutDue(p)); if(fc){ fc.hist.push({y:G.year,lvl:'1군',t,g:1,pa:1}); G.day+=1; for(const k of kids)k.downDay=null; entryManage(t,true,true); ok(due()===0,'경쟁 구단이 한 시즌에 첫 1군 기회를 두 번째로 줌'); G.day-=1; } } ok(playersOf(t).filter(p=>p.e1).length===entryLimit(),'확대 엔트리를 채우지 않음');
+  const d=depth(t); ok([...d.start,...d.sp].every(p=>p.e1),'주전·선발이 빠짐'); ok(playersOf(t).filter(p=>p.e1&&p.isP).length>=Math.min(16,playersOf(t).filter(p=>p.isP&&(p.e1||canUp(p))).length),'불펜 보강 우선이 아님');
+  const k1=kids[1]; k1.e1=true; k1.upDay=G.day-11; k1.downDay=null; entryManage(t,false,true); ok(!k1.e1,'10일 동안 못 뛴 첫 기회 선수가 남음');
+  setRec(rec(40,95)); ok(raceOut(t)&&youthOn(t),'준비: 가을야구 탈락'); G.day+=1; for(const k of kids)k.downDay=null; const yc=()=>{ const dd=depth(t), core=new Set([...dd.start,...dd.sp,...dd.pen.slice(0,4)].map(p=>p.id)); return playersOf(t).filter(p=>p.e1&&!core.has(p.id)&&!p.foreign&&youthCand(p)); }; const y0=yc().length; entryManage(t,false,true); const up=yc().length; ok(up>=Math.min(DEBUT_N,3)&&up>=y0,'탈락 구단이 유망주를 올리지 않음 '+y0+' -> '+up);
+  const k0=yc().find(p=>p.upDay===G.day)||yc()[0]; k0.hist.push({y:G.year,lvl:'1군',t,g:1,pa:1}); G.day+=1; entryManage(t,true,true); ok(k0.e1,'한 번 뛴 유망주를 바로 내림'); ok(playersOf(t).filter(p=>p.e1).length<=entryLimit(),'엔트리 초과');
+  const w=depth(t).start.filter(p=>p.pos!=='C'&&!p.foreign).sort((a,b)=>offV(a)-offV(b))[0], _q=0; q.r=JSON.parse(JSON.stringify(w.r)); q.r.con=Math.max(1,q.r.con-3); q.pot=Math.round(ovr(q))+15; q.pos=w.pos; q.pexp=JSON.parse(JSON.stringify(w.pexp||{})); q.e1=true;
+  ok(Object.values(makeLineup(t)).includes(q),'탈락 구단이 비슷한 유망주를 선발로 쓰지 않음'); setRec(rec(70,60)); ok(!Object.values(makeLineup(t)).includes(q),'경쟁 구단이 능력 낮은 유망주를 선발로 씀');
+  T0.mode='rebuild'; ok(youthOn(t),'리빌딩 구단도 유망주 기회'); T0.mode=m0; ok(__rngCalls()===r0,'주 난수'); });
 T('[드래프트 보정] 육성선수 정식 등록: AI도 5월 1일부터 사람 단장과 같은 조건으로 올린다(미지명·트라이아웃 육성선수의 1군 길)',()=>{ fresh(); simTo(()=>period()==='season'); const t=G.teams.find(x=>x.id!==G.user).id;
   const p=newPlayer({age:21,isP:true,base:60,pot:70,team:t}); p.tryS={y:G.year-1,k:'ud',ys:true,tid:t,d:G.day}; ysSet(p); ok(p.ys,'준비: 육성');
   G.day=KD(4,20); ok(aiYsUp(t)===0&&p.ys,'5월 1일 전에 정식 등록'); G.day=KD(5,8); const n0=rosterN(t); const r=aiYsUp(t); ok(r===1&&!p.ys,'AI가 좋은 육성선수를 정식으로 올리지 않음'); ok(rosterN(t)<=ROSTER_MAX,'정원 초과 '+rosterN(t)+' (전 '+n0+')');
