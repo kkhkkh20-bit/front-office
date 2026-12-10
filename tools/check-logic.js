@@ -18766,6 +18766,50 @@ T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 �
   const snap=JSON.stringify(G.trArc);
   ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
 });
+
+T('[12-11 부상 빈도] 1군 이탈 누적 완화는 사용자와 AI 구단에 동일',()=>{ fresh();
+  const tids=[G.user,G.teams.find(t=>t.id!==G.user).id];
+  const clubs=tids.map(tid=>playersOf(tid).slice(0,6));
+  for(const L of clubs){
+    for(const p of playersOf(L[0].team)){ p.injOut=0; p.injHist=[]; }
+    L.slice(1).forEach((p,i)=>{
+      p.e1=false; delete p.e1L;
+      p.injHist=[{d:G.day-1,ret:G.day+10,t:p.team,g:i!==4,farm:i===4}];
+    });
+  }
+  const outcomes=(out)=>clubs.map(L=>{
+    L.slice(1).forEach((p,i)=>{p.injOut=i<out?10:0;});
+    const p=L[0];
+    return [injClubF(p.team),...[.05,.06,.10,.13,.145].map(u=>injHitLive(p,u,.1)?INJ_MINOR===p.id?'minor':'base':'miss')];
+  });
+  for(const [out,expected] of [
+    [2,[1,'base','base','minor','minor','miss']],
+    [3,[.70,'base','minor','miss','miss','miss']],
+    [5,[.45,'minor','minor','miss','miss','miss']]
+  ])for(const result of outcomes(out))ok(JSON.stringify(result)===JSON.stringify(expected),'동일 위험 구간 '+out+'명 '+result);
+  outcomes(3);
+  for(const L of clubs){
+    const p=L[0], tid=p.team;
+    L[3].injHist[0].ret=G.day;
+    ok(injClubF(tid)===1,'복귀일이 지난 기록 제외');
+  }
+});
+T('[12-11 부상 빈도] 완화된 적중과 빗나감 모두 본 난수를 한 번만 사용',()=>{ fresh();
+  const teamIds=[G.user,G.teams.find(t=>t.id!==G.user).id];
+  for(const tid of teamIds){
+    const [p,...L]=playersOf(tid).slice(0,5);
+    for(const q of L){ q.injOut=10; q.injHist=[{d:G.day,ret:G.day+10,t:tid,g:1}]; }
+    ok(injClubF(tid)===.45,'집중 완화 시나리오');
+    for(const risk of [0,.01,100]){
+      const day=G.day,tag='g1211',role='start';
+      const u=withRng(injSeed('u',p,day,tag,role),()=>R());
+      const expected=u<risk*injExtraM(p,day)*INJ_RATE_F*.45*INJ_MINOR_F;
+      const before=__rngCalls();
+      ok(injHit(p,day,risk,tag,role)===expected&&__rngCalls()===before+1,'일반 판정과 본 난수 한 번');
+      ok(injHitSide(p,day,risk,tag,role)===expected&&__rngCalls()===before+1,'사이드 판정과 본 난수 보존');
+    }
+  }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
