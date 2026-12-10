@@ -363,3 +363,18 @@ function teamRadar0(){ const T=(G.teams||[]).map(t=>[t.id,teamRadarRaw(t.id)]), 
   return {ax:TRAD_AX.slice(),by,lg}; }
 function teamRadar(){ return viewMemo('trad:'+G.day+':'+G.year,teamRadar0); }
 
+
+function diagnosisDepth(tid,futures){
+  const d=depth(tid);
+  if(!futures)return d;
+  const {B,P}=flPool(tid,G.day);
+  const plan=G.futLn?.[tid], listed=(plan?.rot||[]).map(id=>P.find(p=>p.id===id)).filter(Boolean);
+  const sp=listed.concat(P.filter(p=>!listed.includes(p)&&isSP(p)).sort((a,b)=>spV(b)-spV(a))).slice(0,5);
+  return {ln:withRng(rngHash('diagnosis',G.day,tid),()=>futLineupE(tid,B)),sp,pen:P.filter(p=>!sp.includes(p)).sort((a,b)=>penV(b)-penV(a)),futP:P,players:B.concat(P)};
+}
+function diagnosisPitch(d){
+  const {sp,pen}=d, roles=gpPenOf(pen);
+  const byIds=ids=>ids.map(id=>pen.find(p=>p.id===id)).filter(Boolean);
+  const arms=sp.concat(pen);
+  return {sp,pen,closer:byIds([roles.cl]),setup:byIds(roles.su),long:byIds([roles.lr]),left:arms.filter(p=>p.th==='좌').length,right:arms.filter(p=>p.th==='우').length};
+}

@@ -56,7 +56,7 @@ function pressRank(cls){ const raw=cls.map(id=>G.players[id]).filter(p=>p&&p.am)
 /* 예전 저장(amV<2): 아직 지명되지 않은 올해 후보만 새 식으로 아마 기록을 다시 만든다. 이미 지명된 선수의 기록(역사)은 그대로 두고 표준점수만 붙인다.
    드래프트가 진행 중이면 이미 본 기록을 바꾸지 않고 표준점수만 붙인다 */
 function amMigrate(){ if(!G||G.amV>=2)return; G.amV=2; const cls=(G.draftClass||[]).filter(id=>G.players[id]); if(!cls.length)return; const L=cls.map(id=>G.players[id]);
-  const live=G.draft&&!G.draft.done&&G.draft.y===G.year, todo=L.filter(p=>p.prospect&&!p.draft&&p.team==null&&!p.ovsRet&&!p.amV);
+  const live=G.draft&&!G.draft.done&&G.draft.y===G.year, todo=L.filter(p=>p.prospect&&!p.draft&&p.team==null&&!p.ovsRet&&!p.ndraft&&!p.amV);
   if(!live&&todo.length){ const ref=amRef(L); for(const p of todo){ const lvl=p.amLv??(p.amLevel==='약팀 상대 비중이 큼'?19:p.amLevel==='강팀 상대 비중이 큼'?15:17); amHistory(p,lvl,ref); } pressRank(cls); }
   amZSet(L.filter(p=>p.prospect||p.amV)); }
 const AM_INJ_B=['손목 골절 이력','햄스트링 부상 반복','허리 디스크 치료 이력','무릎 연골 수술 이력'];
@@ -113,6 +113,26 @@ function hsLift(L){ if(WORLD_BUILD)return 0; let n=0; for(const p of L||[]){ if(
 /* College pool ceiling (cafe 12-03): the best amateurs sign out of high school, so a college class is thinner at the top. College entries generated after the
    start world take COL_POT_D off the drawn ceiling (same draw, no extra RNG); entries already in school keep theirs */
 const COL_POT_D=3;
+const NDRAFT={
+  independent:['독립리그','독립리그에서 뛰다 프로 지명에 도전했다.'],
+  walkon:['비선수 출신','학교 야구부 경력 없이 생활야구에서 기량을 쌓았다.'],
+  returnee:['해외 유턴','해외 클럽에서 야구를 하다 귀국해 신인 지명에 지원했다.']
+};
+function nonSchoolDraft(y){
+  if(WORLD_BUILD)return [];
+  const r=withRng(rngHash('ndraftCount',y),R), count=r<.35?0:r<.76?1:r<.96?2:3;
+  const existing=Object.values(G.players).filter(p=>p.ndraft?.y===y);
+  return Array.from({length:count},(_,i)=>existing.find(p=>p.ndraft.i===i)||withRng(rngHash('ndraft',y,i),()=>{
+    const kind=pick(Object.keys(NDRAFT)), late=R()<.08;
+    const base=ri(22,35);
+    const p=newPlayer({age:ri(19,23),base,pot:late?ri(57,67):base+ri(5,14)});
+    p.prospect=true;
+    p.ndraft={y,i,kind};
+    if(late)p.dt='late';
+    potShape(p);
+    return p;
+  })).filter(p=>p.prospect&&!p.retired&&p.team==null);
+}
 function makeDraftClass(){
   const cls=[]; const lvAdj=draftLevelAdj();
   /* 고1·대1부터 실제 경기를 치러 온 졸업 학년(13_amateur_league). 아마 리그를 끈 저장·실패할 때만 예전처럼 새로 만든다 */
@@ -151,6 +171,7 @@ function makeDraftClass(){
   amClass(cls); /* 해외 복귀자는 출국 전 아마 기록이 없을 때만 새로 만든다(검수 11-09ze) */
   pressRank(cls);
   try{ twGenClass(cls); }catch(e){ console.error(e); } /* 투타겸업 아마추어(47_two_way): 시작 뒤 드래프트 클래스만, 선수별 시드 난수 */
+  for(const p of nonSchoolDraft(G.year))cls.push(p.id);
   G.draftClass=cls;
 }
 /* 예전 저장: 낱말처럼 읽히는 이름(예: 탁지기)을 새 이름으로 바꾼다. 같은 사람은 어디서나 같은 새 이름, 소식 글의 이름도 함께 바꾼다. 단장 본인 이름은 그대로 */

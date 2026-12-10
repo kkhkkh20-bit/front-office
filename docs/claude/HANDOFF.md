@@ -342,3 +342,11 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
 - Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
 - Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+## 2026-12-08 to 2026-12-09 — cx-batch4-1208
+
+- Base: `19d0baa60`. Source commits: `172d4e279`, `8aeb40f9f` (non-school draft entrants), `c4738d6d7` (pitching and futures diagnosis), `eac3753a8` (tracked defense baseline), `3e0c07444` (postseason relief-to-start rest), and `4c3cd8de0` (talent audit and Korean report).
+- The linked Git index and branch lock writes were denied. The same-named branch is in `artifacts/batch4.git`. The portable bundle is `artifacts/cx-batch4-1208.bundle`.
+- Passed static checks, full initial-world/main-RNG comparison (1,511,372 main draws), `12-08d ndraft` and `12-08d diagnosis` (1 each), and Playwright at 1366×768 and 390×844. `11-09b` passed 20/20, and each `12-08d` filter (ndraft, diagnosis, defense, postseason and talent) passed 1/1.
+- The stored season sample has effectively zero league OAA and FRV and maximum OAA of +22.05 to +25.42. The fresh 720-game defense rule sample was centered and had a +17.85 OAA leader. The paired 36-run postseason sample went from 22 to 23 first-seed titles. See `CODEX-BATCH4-1208.md`.
+- The all-AI pilot and continuity check passed 31 seasons (2026–2056). Seed 1 had no domestic 90+ or 80+ overseas departures. Mean league top-ten OVR was 70.23 in 2026–2028, 71.90 in 2042 and 69.38 in 2052–2056. The harness and raw rows live under untracked `artifacts/`. No salary or cap changes. No deployment.
