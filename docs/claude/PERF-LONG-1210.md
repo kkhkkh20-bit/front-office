@@ -4,19 +4,29 @@ Follows PERF-1207.md ("Long saves"). Branch `claude/perf-long-1210-099977`.
 
 ## Method
 - `tools/perf-long-save-1204.cjs EXPAND=16` (new): manual expansion pace, autopilot schedules one club per year (normal `expManGo` path).
-  New game (seed 7) reached 12 clubs by season 3 when this was written; 16 needs ~7 seasons. The PC was shared with several other sims
+  New game (seed 7) reached 15 clubs by season 6 before the run was stopped; 16 needs one more season. The PC was shared with several other sims
   (wall ~4-7x CPU), so 30 seasons x 16 clubs was not feasible: year-30 numbers use the 10-club 12-08 saves (fo-perf-art/long2) and a
   resume of the season-25 save with expansion (season 26 = 11 clubs).
 - All times are process CPU (`CPU=1`). Same snapshot advanced by the base engine (HEAD before this branch) and this branch.
 
 ## Growth (base engine)
-| save | clubs | save MB | players / arch | season CPU s | stringify ms (node) |
-|---|---|---|---|---|---|
-| season 1 (2027-01) | 10 | 10.8 | 1108 / 35 | 616 | 343 |
-| season 2 | 11 | - | - | 928 | - |
-| season 3 (2029-01) | 12 | 17.6 | 1484 / 113 | 1139 | 642 |
-| season 26 (2052-01) | 11 | 34.8 | 1535 / 1522 | 1671 | 1219 |
-| season 30 (2056-01) | 10 | 36.7 | 1509 / 1812 | (12-08: 1670) | 1250 |
+| snapshot (Jan 1) | clubs | save MB | players / arch | stringify ms (node) |
+|---|---|---|---|---|
+| after season 1 (2027) | 10 | 10.8 | 1108 / 35 | 343 |
+| after season 3 (2029) | 12 | 17.6 | 1484 / 113 | 642 |
+| after season 26 (2052) | 11 | 34.8 | 1535 / 1522 | 1219 |
+| after season 30 (2056) | 10 | 36.7 | 1509 / 1812 | 1250 |
+
+Full-season CPU (base engine, autopilot, one club added per year):
+| new game | 2026 s1 | 2027 s2 | 2028 s3 | 2029 s4 | 2030 s5 | 2031 s6 |
+|---|---|---|---|---|---|---|
+| clubs | 10 | 11 | 12 | 13 | 14 | 15 |
+| CPU s | 616 | 928 | 1139 | 1283 | 1646 | 1699 |
+
+| 30-year save resumed | 2051 s26 | 2052 s27 | 2053 s28 | 2054 s29 |
+|---|---|---|---|---|
+| clubs | 10 | 11 | 12 | 13 |
+| CPU s | 1671 | 1711 | 1831 | 2031 |
 
 Each new club adds ~1/10 games, ~37 players and its share of every per-club loop; the weekly AI market grows faster (pairs of clubs x players).
 Weekly days (Saturday: aiWeekly) are the spikes: 13-45 s CPU at s26-s30.
