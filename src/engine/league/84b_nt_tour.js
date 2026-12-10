@@ -144,10 +144,13 @@ let NT_TMP=[];
 function ntTmpP(src,o){ const p=newPlayer({isP:!!o.isP,pos:o.isP?'P':(o.pos||'1B'),age:o.age||27,base:o.base||50,foreign:'용병'}); p.team=null; p.flTemp=1; p.ntTmp=1; p.name=o.name||p.name; if(o.r){ const K=o.isP?NT_RK.P:NT_RK.B; K.forEach((k,j)=>{ if(o.r[j]!=null)p.r[k]=clamp(o.r[j]-(o.pen||0)*(k==='vit'?0:1),20,80); }); }
   if(o.th)p.th=o.th; if(o.bt)p.bt=o.bt; if(o.v!=null)p.velo=o.v; p.ntKey=src; if(o.fill)p.ntFill=1; NT_TMP.push(p.id); return p; }
 /* 한 나라 선수단(경기용 선수 객체): 한국은 실제 선수 + WBC 해외파(임시), 상대국은 명부 선수(임시) */
+function ntReportedIds(ids,N){ const late=new Set(N?.psLate||[]); return (ids||[]).filter(id=>!late.has(id)); }
+function ntKrDomestic(N){ return ntReportedIds(N.ids,N).map(id=>G.players[id]).filter(p=>p&&healthy(p)&&!(p.injOut>0)); }
+function ntForeignRoster(T,code,N){ return ntReportedIds(T.sq?.[code],N).map(ntFindPl).filter(Boolean); }
 function ntRosterObjs(T,code,N){ const out=[];
-  if(code==='KR'){ for(const id of N.ids){ const p=G.players[id]; if(p&&healthy(p)&&!(p.injOut>0)&&!(N.psLate||[]).includes(id))out.push(p); } /* Codex QA 12-10: players still in their club postseason (psLate) are not with the team yet */
+  if(code==='KR'){ out.push(...ntKrDomestic(N));
     for(const x of (N.ovs||[]))out.push(ntOvsTmp(x)); } /* 해외파: 저장한 모습으로(84_national, 검수 11-17 #221·#222) */
-  else for(const id of (T.sq[code]||[])){ const pl=ntFindPl(id); if(!pl)continue; out.push(ntTmpP(id,{isP:pl.P,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,th:pl.th,bt:pl.bt,v:pl.v,pen:T.pen[code]||0})); }
+  else for(const pl of ntForeignRoster(T,code,N))out.push(ntTmpP(pl.i,{isP:pl.P,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,th:pl.th,bt:pl.bt,v:pl.v,pen:T.pen[code]||0}));
   return out; }
 const ntKey=p=>p.ntKey||p.id;
 /* 투수 휴식(대회 안): 마지막 등판일·투구 수로 본다(검수 11-17 #237·#238). 구원으로만 던진 투수도 선발 휴식 판정에 들고(예전: 선발 기록이 없으면 늘 '휴식 부족'),
@@ -160,7 +163,13 @@ function ntLineup(B){ const ln={}, used=new Set(); for(const k of FGPOS){ const 
     const sc=p=>(k==='DH'?offV(p):posScore(p,k))-(k!=='DH'&&k!==p.pos&&posExp(p,k)<50?6:0)-(k==='C'&&p.pos!=='C'&&posExp(p,'C')<40?30:0)-(p.ntFill?50:0); /* 대체 선수는 실제 선수가 없는 자리만 */
     const c=free.slice().sort((a,b)=>sc(b)-sc(a)||String(ntKey(a)).localeCompare(String(ntKey(b))))[0]; ln[k]=c; used.add(c.id); } return ln; }
 /* 한국 대표가 경기를 꾸릴 수 있는가(검수 11-17 #216): 뛸 수 있는 실제 선수(해외파 포함)가 야수 9명·투수 5명 이상(ntResult의 '경기를 꾸릴 수 없음'과 같은 기준). 대체 선수는 이 명단의 빈자리만 메운다 */
-function ntKrReady(N){ let b=0, p=0; for(const id of (N.ids||[])){ const q=G.players[id]; if(q&&healthy(q)&&!(q.injOut>0)){ if(q.isP)p++; else b++; } } for(const x of (N.ovs||[])){ if(x.isP)p++; else b++; } return b>=9&&p>=5; }
+function ntReady(L,isP){ const p=L.filter(isP).length; return L.length-p>=9&&p>=5; }
+function ntKrReady(N){ return ntReady([...ntKrDomestic(N),...(N.ovs||[])],p=>p.isP); }
+function ntForfeit(T,code,N){
+  if(code==='KR')return !!N&&!ntKrReady(N);
+  const late=N?.psLate||[];
+  return late.length>0&&(T.sq?.[code]||[]).some(id=>late.includes(id))&&!ntReady(ntForeignRoster(T,code,N),p=>p.P);
+}
 function ntSide(T,code,d,N){ const L=ntRosterObjs(T,code,N); const B=L.filter(p=>!p.isP), P=L.filter(p=>p.isP); const fb=ntKRef()+(NTN[code]&&NTN[code].off||0)-6;
   /* 대체 선수 기록 키는 나라마다 따로(검수 11-17 #217: 두 나라의 fillB0이 한 기록으로 합쳐짐). 개인 기록에는 넣지 않는다 */
   while(B.length<9)B.push(ntTmpP(`fill${code}B${B.length}`,{isP:false,pos:['C','1B','2B','3B','SS','LF','CF','RF','1B'][B.length],base:fb,name:'대체 선수',fill:1}));
@@ -193,8 +202,9 @@ function ntTieBreak(T,g,r){ const hw=R()<ntTbP(T,g); const wk=hw?'h':'a', lk=hw?
   r.dec=Object.assign({},r.dec,{w:W.cur.id,l:L.cur.id,sv:null}); r.dec.hld=(r.dec.hld||[]).filter(id=>id!==W.cur.id&&id!==L.cur.id);
   (r.ev=r.ev||[]).push({h:hw?1:0,t:`승부치기 ${r.inn}회: ${run?run.name:''} 득점${bat?` · ${bat.name} 희생플라이`:''} · ${r.score.a}:${r.score.h}`,run:true}); g.tb=1; }
 function ntPlayGame(T,g,N,d){ g.hc=ntRef(T,g.h); g.ac=ntRef(T,g.a); if(!g.hc||!g.ac){ g.skip=1; return; }
-  /* 한국이 경기를 꾸릴 실제 선수가 없으면 몰수패(0:9). 대체 선수만으로 메달을 따지 않게(검수 11-17 #216) */
-  if((g.hc==='KR'||g.ac==='KR')&&N&&!ntKrReady(N)){ const kh=g.hc==='KR'; g.hs=kh?0:9; g.as=kh?9:0; g.ff=kh?'h':'a'; g.win=kh?'a':'h'; g.done=1; return; }
+  /* A team short of eligible players because of late reporting forfeits 0–9 before fillers are created. */
+  const fh=ntForfeit(T,g.hc,N);
+  if(fh||ntForfeit(T,g.ac,N)){ g.hs=fh?0:9; g.as=fh?9:0; g.ff=fh?'h':'a'; g.win=fh?'a':'h'; g.done=1; return; }
   NT_TMP=[]; let r=null; const fat0=new Map(); try{ const sh=ntSide(T,g.hc,d,N), sa=ntSide(T,g.ac,d,N); for(const s0 of [sh,sa])for(const q of [...s0.order,...s0.bench,...s0.pen,s0.sp])if(q&&!q.ntTmp&&!fat0.has(q.id)){ fat0.set(q.id,q.fat||0); q.fat=Math.min(q.fat||0,15); } /* 소집 뒤 며칠 쉬고 나온다: 리그 시즌 피로를 그대로 들고 오지 않게(상대국 임시 선수와 같은 출발) */ r=simGame(d,null,null,false,{sides:{h:sh,a:sa},pitchRecords:false}); }catch(e){ (G.flErr=(G.flErr||[]).slice(-9)).push('nt:'+String(e&&e.message).slice(0,80)); }
   for(const [id,f] of fat0){ const q=G.players[id]; if(q)q.fat=f; }
   try{ if(!r){ /* 엔진 오류: 전력 차로 점수만 */ const sv=c=>c==='KR'?ntKRef():ntKRef()+(NTN[c].off||0)-(T.pen[c]||0); const lam=x=>Math.max(.5,4.2*Math.exp((x)*.06)); const pois=l=>{ let n=0,p=Math.exp(-l),s=p,u=R(); while(u>s&&n<20){ n++; p*=l/n; s+=p; } return n; }; g.hs=pois(lam(sv(g.hc)-sv(g.ac))); g.as=pois(lam(sv(g.ac)-sv(g.hc))); }

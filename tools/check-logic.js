@@ -18496,6 +18496,71 @@ T('[12-10 의무 코치 능력 일치] 코치진과 의무부에 같은 기본 �
     ok(JSON.stringify(scores(card))===JSON.stringify(expected),role+' 의무부 능력 '+JSON.stringify(scores(card)));
   }
 });
+T('[12-10 QA 신인 구속 난수] 확장 즉시전력 투수가 메인 난수를 추가로 쓰지 않는다',()=>{ fresh();
+  const p=Object.values(G.players).find(q=>q.isP&&!q.foreign);
+  const seniors=Array.from({length:6},(_,i)=>({...p,id:900000+i,pot:65-i,team:null,age:22,college:true,ready:false,amSim:false,amVelo:null,r:{...p.r}}));
+  for(const q of seniors){ setOvr(q,30); G.players[q.id]=q; }
+  const extra=seniors[5];
+  while(!withRng(rngHash('drRdy',G.year,extra.id),()=>R()<DRAFT_READY)){
+    delete G.players[extra.id]; extra.id++; G.players[extra.id]=extra;
+  }
+  const saved=[amSeniors,amClubScale,sonMake,starTail,amDepSeniors,amClass,pressRank,twGenClass,nonSchoolDraft,FO_RNG];
+  try{
+    amSeniors=()=>seniors;
+    sonMake=starTail=amClass=pressRank=twGenClass=()=>{};
+    amDepSeniors=nonSchoolDraft=()=>[];
+    const run=(scale,amSim)=>{
+      let calls=0; FO_RNG=()=>{ calls++; return .99; }; amClubScale=()=>scale;
+      extra.ready=false; extra.amVelo=null; extra.amSim=amSim; setOvr(extra,30);
+      makeDraftClass(); return calls;
+    };
+    for(const amSim of [false,true]){
+      const base=run(1,amSim); ok(!extra.ready,'기본 규모에서는 여섯 번째 후보가 즉시전력이 아님');
+      const expanded=run(1.2,amSim);
+      ok(extra.ready&&Number.isFinite(extra.amVelo),'확장 후보의 즉시전력 구속 미설정');
+      ok(expanded===base,'메인 난수 호출 수가 달라짐 '+base+' → '+expanded);
+    }
+  }finally{ [amSeniors,amClubScale,sonMake,starTail,amDepSeniors,amClass,pressRank,twGenClass,nonSchoolDraft,FO_RNG]=saved; }
+});
+T('[12-10 QA 대표팀 합류 대기] 출전 가능 야수 8명이면 대체 선수 대신 몰수패 처리',()=>{ fresh();
+  const pool=domestic(G.user).filter(p=>healthy(p)&&!(p.injOut>0));
+  const B=pool.filter(p=>!p.isP).slice(0,9), P=pool.filter(p=>p.isP).slice(0,5);
+  ok(B.length===9&&P.length===5,'대표팀 테스트 명단 부족');
+  const late=B[8].id, N={ids:[...B,...P].map(p=>p.id),psLate:[late]}, T0={sq:{JP:[]},pen:{}};
+  ok(!ntRosterObjs(T0,'KR',N).some(p=>p.id===late),'합류 대기 선수가 경기 명단에 포함됨');
+  ok(!ntKrReady(N),'합류 대기 선수가 출전 가능 인원에 포함됨');
+  const g={h:'KR',a:'JP'};
+  ntPlayGame(T0,g,N,G.day);
+  ok(g.done&&g.ff==='h'&&g.hs===0&&g.as===9&&g.win==='a','야수 부족 시 0:9 몰수패 필요');
+  N.psLate=[];
+  ok(ntKrReady(N)&&ntRosterObjs(T0,'KR',N).some(p=>p.id===late),'합류한 야수의 출전 자격 미복구');
+  const opponents=[...B,...P].map((p,i)=>({i:'JP'+i,P:p.isP}));
+  T0.sq.JP=opponents.map(p=>p.i); N.psLate=['JP8'];
+  const world=G.ntw; G.ntw={n:{JP:{p:opponents}}};
+  try{
+    const g2={h:'KR',a:'JP'}; ntPlayGame(T0,g2,N,G.day);
+    ok(g2.done&&g2.ff==='a'&&g2.hs===9&&g2.as===0,'상대국에도 같은 합류 대기 기준 적용');
+  }finally{ G.ntw=world; }
+});
+T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 경계일 거래를 복원',()=>{ fresh();
+  const [a,b]=G.teams.filter(t=>t.id!==G.user).map(t=>t.id);
+  const A=domestic(a), B=domestic(b), y=G.year;
+  G.startY=y; delete G.trArc; delete G.trArcM; G.trades=[];
+  G.lgTrades=Array.from({length:60},(_,i)=>({y,d:100-i,a,b,ag:[B[3].id],bg:[A[3].id]}));
+  const moves=(i,d,tr)=>[[A[i],a,b],[B[i],b,a]].map(([p,from,to])=>({y,d,t:'트레이드',from,to,pid:p.id,n:p.name,tr}));
+  G.moves=[...moves(3,41,104),...moves(2,41,103),...moves(1,40,102),...moves(0,40,101)];
+  G.plog={p:{}};
+  for(const m of G.moves)(G.plog.p['pl:'+m.pid]=G.plog.p['pl:'+m.pid]||[]).push({k:'move',why:m.t,y,d:m.d,f:m.from,t:m.to});
+  const rng=__rngState();
+  const restored=trArcMigrate();
+  ok(restored===3&&G.trArc.length===3,'잘린 거래 세 건 복원 필요: '+restored);
+  for(let i=0;i<3;i++){
+    const x=G.trArc.find(x=>x.tr===101+i);
+    ok(x&&x.d===(i<2?40:41)&&x.ag.length===1&&x.bg.length===1&&[...x.ag,...x.bg].includes(A[i].id)&&[...x.ag,...x.bg].includes(B[i].id),'거래별 선수 또는 날짜가 다름 '+i);
+  }
+  const snap=JSON.stringify(G.trArc);
+  ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

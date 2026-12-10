@@ -368,3 +368,8 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Code commits `6a523b704` and `eccebc7af` on `deploy-1209b` (`355631671`). Added foreign-veteran retirement notices, suggestions and ceremonies with overseas retirement closure, plus save-backed expansion draft protection for existing-club GMs.
 - PASS static, full starting save/main RNG (1,511,372 calls), `12-09 요청` 4/4, `11-09b` 20/20, same-output against the rebuilt deploy engine (three seeds through opening +40), and Chromium at 1366×768 and 390×844. Report and screenshots are under untracked `artifacts/req-1209/`.
 - Sandbox blocked standard esbuild ancestor reads and the linked index lock. Used the unchanged embedded core/3D bundles for the build and a workspace index to write the commits and update the actual branch. No deployment.
+
+## 2026-12-10 — qafix2-1210
+
+- Uncommitted per owner request. Fixed expansion-ready pitcher velocity RNG, tournament eligibility for postseason-deferred players, and legacy trade recovery by logged trade ID through the retained cutoff date.
+- Static and syntax checks passed. In an isolated source harness, all three `12-10 QA` cases failed before and passed after. The full initial-world/main RNG comparison and engine rule filters `12-10 QA` and `11-09b` require the missing `dist/engine.js`. See `artifacts/qafix-1210.md`.
