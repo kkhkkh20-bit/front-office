@@ -53,12 +53,30 @@ function injGameTag(hid,aid,day,ps){ const n=ps?0:((G.sea&&G.sea.tl&&G.sea.tl[hi
 /* the injury check: always one main draw (as before); the new path decides from the keyed side stream */
 /* owner 12-09 (measured 1-season: ~9 injuries per club vs ~26 real): the same draw also yields extra minor injuries (10-45 days, injPick ctx.minor)
    between risk and risk*INJ_MINOR_F, so serious injury counts stay as they were. INJ_MINOR hands the flag to the injure() call that follows. */
-const INJ_MINOR_F=1.9; let INJ_MINOR=null;
+const INJ_MINOR_F=1.9, INJ_RATE_F=.74; let INJ_MINOR=null;
+/* Count first-team injuries even after the player is removed from the active roster.
+   Use the registration record as a fallback for injuries without a first-team box score. */
+function injClubF(tid){
+  if(tid==null)return 1;
+  let out=0;
+  for(const p of playersOf(tid)){
+    if(!(p.injOut>0))continue;
+    if(!(p.injHist||[]).some(h=>!h.farm&&(h.t??tid)===tid&&h.bk==null&&(h.ret??(h.d+h.days))>G.day&&
+      (h.g||p.e1||((p.e1T??tid)===tid&&p.e1L>=h.d-1))))continue;
+    if(++out===4)return .45;
+  }
+  return out===3?.70:1;
+}
+function injHitLive(p,u,r){
+  INJ_MINOR=null;
+  const risk=r*INJ_RATE_F;
+  return u<risk*INJ_MINOR_F&&injHitU(p,u,risk*injClubF(p.team));
+}
 function injHitU(p,u,r){ INJ_MINOR=null; if(u<r)return true; if(u<r*INJ_MINOR_F){ INJ_MINOR=p.id; return true; } return false; }
 function injHit(p,day,risk,tag,st){ const u0=R(); if(!injNewOn())return u0<risk; if(!(risk>0))return false;
-  const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return injHitU(p,u,risk*injExtraM(p,day)); }
+  const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return injHitLive(p,u,risk*injExtraM(p,day)); }
 /* camp checks run inside their own side stream already: no main draw */
-function injHitSide(p,day,risk,tag,st){ if(!(risk>0))return false; const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return injHitU(p,u,risk*injExtraM(p,day)); }
+function injHitSide(p,day,risk,tag,st){ if(!(risk>0))return false; const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return injHitLive(p,u,risk*injExtraM(p,day)); }
 /* camp risk inputs besides camp intensity: prevention/facility (teamInjM), stamina, conditioning staff, regular training intensity.
    During camp teamInjM still holds the balanced camp value (the chosen focus becomes the season value at camp end, campEnd),
    so the focus being trained right now is applied here: a fitness/injury-prevention camp also has fewer camp injuries. */
@@ -98,7 +116,8 @@ const INJ_CONTACT={hbp:{p:.012,t:{contus:.55,handFx:.2,finger:.1,wrist:.06,concu
 function injContactU(p,day,tag,kind,i){ return rngHash('inj1206c',kind,G.year,p.id,day,tag||'',i)/4294967296; }
 function injContact(p,day,x,o){ if(!injNewOn()||!p||!x||p.injOut>0)return false; o=o||{};
   const pa=x.pa??((x.ab||0)+(x.bb||0)+(x.hbp||0)), L=p.isP&&o.P?[['liner',x.bf||0]]:[['hbp',x.hbp||0],['slide',(x.sb||0)+(x.cs||0)],['foul',pa],...(o.start&&o.pos==='C'?[['tip',1]]:[]),...(o.start&&o.pos&&o.pos!=='DH'?[['coll',1]]:[])];
-  for(const [kind,n] of L){ const E=INJ_CONTACT[kind]; for(let i=0;i<Math.min(n,400);i++){ if(injContactU(p,day,o.tag,kind,i)>=E.p)continue;
+  let clubF;
+  for(const [kind,n] of L){ const E=INJ_CONTACT[kind], risk=E.p*INJ_RATE_F; for(let i=0;i<Math.min(n,400);i++){ const u=injContactU(p,day,o.tag,kind,i); if(u>=risk||u>=risk*(clubF??=injClubF(p.team)))continue;
       let v=injContactU(p,day,o.tag,kind+'k',i), k=null; for(const [t,w] of Object.entries(E.t)){ k=t; v-=w; if(v<0)break; }
       injure(p,day,{k,tag:o.tag,st:kind+i,cz:kind,gi:o.gi,hbp:kind==='hbp'?1:x.hbp||0}); return true; } }
   return false; }
