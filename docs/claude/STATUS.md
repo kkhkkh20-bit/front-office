@@ -1,6 +1,8 @@
 ﻿# Status
 
-Updated 2026-12-08 (game plan review).
+Updated 2026-12-08 (Codex batch).
+
+See CODEX-BATCH-1208.md for five local changes on cx-batch-1208 and verification. Shared Git index writes were denied, so the changes remain in the worktree.
 
 ## Game plan review
 

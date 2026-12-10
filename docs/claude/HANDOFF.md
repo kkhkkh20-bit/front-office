@@ -342,3 +342,10 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
 - Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
 - Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+## 2026-12-08 — cx-batch-1208
+
+- Base `efb8b3af1`. Draft pick packages, spring injury replacement and payroll, staff careers, game-plan board, and futures WAR preservation are in the worktree.
+- Commit attempts failed on the shared worktree index lock. No commits or deployment.
+- New scenarios 5/5 passed before the final payroll change. Final static and initial world/RNG pass. Game-plan checks passed at 1366×768, 1280×600 and 390×844. Foreign replacement browser checks passed 30/30, including AI and opening payroll.
+- Save compatibility 11-09b passed 20/20. The final same-output check reproduced the starting branch’s three existing founding-draft mismatches. See CODEX-BATCH-1208.md for filters and verification progress.
