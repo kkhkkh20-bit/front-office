@@ -86,11 +86,12 @@ function exlPatchAlias(files){
   const alias={}, read=n=>{ try{ return files[n]?JSON.parse(new TextDecoder().decode(files[n])):null; }catch(e){ return null; } };
   for(const r of read('players.json')||[])if(r?.values?.image&&r.key?.id!=null)alias['p'+r.key.id]=r.values.image;
   for(const c of read('identity.json')?.clubs||[])if(c?.image&&c.id!=null)alias['club-'+c.id]=c.image;
+  for(const r of read('staff.json')||[])if(r?.values?.image&&r.key?.id!=null)alias['staff-'+r.key.id]=r.values.image;
   return alias;
 }
 async function exlBundleImages(sheets,files,alias={}){
   const want=new Map();
-  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true]]){
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['스태프','사진','photo',false]]){
     const rows=sheets?.[sheet];
     if(!Array.isArray(rows)||!rows.length)continue;
     const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);
@@ -121,7 +122,7 @@ async function exlReadBundle(file,opts={}){
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(/\.(xlsx|csv)$/i.test(file.name))return {sheets:await exlSheetsOf(file.name,bytes),images:null,imageErrors:[]};
   if(!/\.(zip|fopatch)$/i.test(file.name))throw Error('.xlsx, .csv 또는 엑셀과 그림을 묶은 .zip 파일을 골라 주세요.');
-  const files=await exlUnzip(bytes,n=>/\.(xlsx|csv)$/i.test(n)||EXL_IMG_RE.test(n)||/^(players|identity)\.json$/.test(n));
+  const files=await exlUnzip(bytes,n=>/\.(xlsx|csv)$/i.test(n)||EXL_IMG_RE.test(n)||/^(players|identity|staff)\.json$/.test(n));
   const names=Object.keys(files);
   const book=names.find(n=>/(^|\/)data\.xlsx$/i.test(n))||names.find(n=>/\.xlsx$/i.test(n))||names.find(n=>/\.csv$/i.test(n));
   if(!book){
@@ -141,7 +142,11 @@ async function exlReadBundle(file,opts={}){
   let sheets=await exlSheetsOf(book,files[book]);
   const auto=exlAutoPhotos(sheets,names); sheets=auto.sheets;
   const img=await exlBundleImages(sheets,files,exlPatchAlias(files));
-  return {sheets,images:img.map,imageErrors:img.errors,photoReport:auto.rep};
+  /* staff pictures with no 스태프 sheet: roster mode matches them to the world's staff after the file is applied */
+  const staffPhotos=[];
+  for(const n of auto.rep.staff.slice(0,500)){ const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
+    try{ staffPhotos.push({path:n,src:await patchNormalizeImage(new Blob([files[n]],{type}),false,true)}); }catch(e){ img.errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); } }
+  return {sheets,images:img.map,imageErrors:img.errors,photoReport:auto.rep,staffPhotos};
 }
 const exlDataBytes=src=>Uint8Array.from(atob(String(src).split(',')[1]||''),c=>c.charCodeAt(0));
 /* workbook + the pictures its cells name, as one zip the import above reads back */

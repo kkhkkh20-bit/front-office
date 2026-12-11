@@ -1,0 +1,30 @@
+/* UI audit 12-11 (docs/claude/ui-audit-1211.md) #18: phone touch targets. Visible sizes stay; only hit areas grow toward 44px.
+   Each extension is no wider than half the gap to its neighbour. Scroll rows clip overflow, so they get matching
+   padding with an equal negative margin (layout unchanged) to make room for the extension. */
+.bmap-parts{display:none}
+@media (max-width:699px){
+ /* sub-tab pills (FA 시장 · 무적 선수 ...): 28px -> 44px; the row has 17px free above and 22px below */
+ #app nav.sec-row2{padding-top:10px;padding-bottom:12px;margin-top:-8px;margin-bottom:0}
+ #app nav.sec-row2>button{position:relative}
+ #app nav.sec-row2>button::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+ /* section tabs: 34px -> 44px (5px above: header ends 8px above; 5px below: next row's extension starts 4px lower) */
+ #app nav.subtabs{padding-top:5px;padding-bottom:5px;margin-top:-3px;margin-bottom:-1px}
+ #app nav.subtabs button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+ /* chips and setting rows (40/42px, 6-8px apart): 44px */
+ #app .chips{padding-top:2px;padding-bottom:4px;margin-top:-2px;margin-bottom:-2px}
+ #app .chips button{position:relative}
+ #app .chips button::after{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-2px}
+ #app label.chk{position:relative}
+ #app label.chk::after{content:"";position:absolute;left:0;right:0;top:-1px;bottom:-1px}
+ #app label.chk .hi-i{z-index:1} /* the i button stays on top of its row's extension */
+ /* injury body map: the parts as a text list under the figure (each 44px tall) */
+ .bmap:has(>.bmap-parts){flex-wrap:wrap}
+ .bmap-parts{display:grid;flex:1 0 100%;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:4px;margin-top:2px}
+ .bmap-pt{min-height:44px;padding:4px 6px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--muted);font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+ .bmap-pt::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--line2)}
+ .bmap-pt.past::before{background:#d8909c}
+ .bmap-pt.cur::before{background:#e94357}
+ .bmap-pt.chr::before{box-shadow:0 0 0 2px #f6ad55}
+ .bmap-pt:is(.cur,.past){color:var(--ink)}
+ .bmap-pt.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel2));color:var(--ink)}
+}

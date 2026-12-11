@@ -5,8 +5,11 @@ function perfOf(h,isP){
   if(h.pa<120)return null; return clamp(35+(bRate(h).ops-.55)/.35*30,20,80);
 }
 /* 한 구단에서 낸 기록만(이적 전후를 나눈다) */
-function seasonTotalT(p,y,lvl,tid){ const hs=p.hist.filter(h=>h.src!=='import'&&h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)&&h.t===tid); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=tid; if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); return tot; }
-function seasonTotal(p,y,lvl){ const hs=p.hist.filter(h=>h.src!=='import'&&h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=hs[hs.length-1].t; if(hs.some(h=>h.fd))tot.fd=fdMerge(hs.map(h=>h.fd)); if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); if(lvl&&hs.length>1)Object.defineProperty(tot,'parts',{value:hs}); /* 구단별 줄: 시즌 WAR = 구단별 WAR 합(통산과 같게, 검수 11-09zf) */ return tot; }
+/* review 12-11: a season imported from a roster file keeps the game's own rows of that year and league (salary, FA and awards use
+   those); screens that include imports show the imported season instead of both. impCover(rows) -> true for such a covered game row. */
+function impCover(L){ const S=new Set(); for(const h of L||[])if(h.src==='import'&&!h.y2)S.add(h.y+'|'+(h.lvl||'1군')); return h=>!!S.size&&h.src!=='import'&&!h.y2&&S.has(h.y+'|'+(h.lvl||'1군')); }
+function seasonTotalT(p,y,lvl,tid,imp){ const cov=imp?impCover(p.hist):()=>false; const hs=p.hist.filter(h=>(imp||h.src!=='import')&&!cov(h)&&h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)&&h.t===tid); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=tid; if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); return tot; }
+function seasonTotal(p,y,lvl,imp){ /* imp: also a season imported from a roster file (records screens only, owner 12-11) */ const cov=imp?impCover(p.hist):()=>false; const hs=p.hist.filter(h=>(imp||h.src!=='import')&&!cov(h)&&h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=hs[hs.length-1].t; if(hs.some(h=>h.fd))tot.fd=fdMerge(hs.map(h=>h.fd)); if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); if(lvl&&hs.length>1)Object.defineProperty(tot,'parts',{value:hs}); /* 구단별 줄: 시즌 WAR = 구단별 WAR 합(통산과 같게, 검수 11-09zf) */ return tot; }
 function perfOvr(p,n){
   const ys=[...new Set(p.hist.filter(h=>h.src!=='import'&&h.lvl==='1군').map(h=>h.y))].slice(-n);
   /* 표본이 적은 시즌은 능력치 쪽으로 당긴다: 투수 이닝/(이닝+60), 타자 타석/(타석+250) */
@@ -106,7 +109,7 @@ function faAsk(p){
   /* 요구액 = 시장가(구단주 원칙 11-19: 모든 값은 실제 시장 값). 원하는 구단이 적으면 잘하는 선수도 싸고, 많으면 덜한 선수도 비싸다.
      예전에는 능력표(tab)의 0.45~2배로 묶어 선수가 스스로 매긴 값이 남았다. 이제 국내 선수는 시장가 그대로이고, 최저 연봉과 리그 상한의 25%(salCeil)만 넘지 않는다. 표는 외국인(시장 엔진 밖)에만 쓴다 */
   let ann=tab; if(!p.foreign&&typeof mktPrice==='function'){ try{ ann=mktPrice(p); }catch(e){ ann=tab; } }
-  { const dp=domPrem(p.team??p.faFrom); ann*=dp*(p.foreign?1:winAskMul(p,dp)); } if(typeof faRzAskAdj==='function')ann=faRzAskAdj(p,ann); /* raise market (owner 11-26): about 5-10억 per expected WAR by age, injuries, scarcity (42c; FA pool only) */ /* 우승 프리미엄: 독주 구단 선수는 시장에서 더 부른다 */
+  { const dp=domPrem(p.team??p.faFrom); ann*=dp*(p.foreign?1:winAskMul(p,dp)); } if(typeof faRzAskAdj==='function')ann=faRzAskAdj(p,ann); if(typeof winterAwardAskMul==='function')ann*=winterAwardAskMul(p); /* 12-11 winter awards: +1% each, up to 4% (22e) */ /* raise market (owner 11-26): about 5-10억 per expected WAR by age, injuries, scarcity (42c; FA pool only) */ /* 우승 프리미엄: 독주 구단 선수는 시장에서 더 부른다 */
   if(!p.foreign&&!(WORLD_BUILD>0))ann=Math.max(ann,faResv(p)); /* 자존심 하한(카페 11-23 클리파스): 찾는 구단이 없어도 기량 있는 베테랑이 최저 연봉으로 내려가지 않는다 */
   return {annual:round5(clamp(ann,MIN_SAL,Math.min(salCeil(),vetValue(p,years)))),years};
 }

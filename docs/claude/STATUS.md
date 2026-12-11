@@ -1,6 +1,17 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Ready branches (12-11)
+
+- cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
+
+- drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
+
+## UI fix 12-11
+- Branch `ui-fix-1211` (no PR): audit items 5,7,8,15,18; images `docs/claude/ui-fix-1211/`, via `tools/capture-ui-fix-1211.cjs <index.html> <dir> <before|after>`.
+- `--dim` was already #8591a0 (12_title_typography overrides 00_layout_shell); only the dead #5d6b79 was aligned.
+- Pre-existing on main too: check-cast-portrait-hud fails at 844x390 ('field or horizontal overflow'); check-continue times out at smkGo.
 
 ## Injury body map
 
@@ -38,9 +49,9 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Previous Codex branch
 - codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
 - Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
-- Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
+- Evidence: docs/reviews/prospect-portrait-age-1203.md/.json.
 - Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
-- Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
+- Ladder review/proposal: REVIEW-LADDER-BOUNDARIES-2026-12-02.md, docs/design/ladder-manager-expansion-2026-12-02.md.
 
 ## Other checkouts
 - front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.

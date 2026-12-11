@@ -84,6 +84,7 @@ Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if
     secMenuClose(); if(!here){ if(!SUBS[tab]||!s)A.tab(tab); else if(tab==='league'&&UI.tab==='league')A.lseg(s); else A.go(tab+':'+s); } /* 12-05: from another tab (screen search) league pages go through A.go */ if(a&&A[a])A[a](x); },
   secmenu(v,el){ const [tab,s]=String(v).split('|'); if(!secHovPC())return; secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
   rosterStart(v){ try{ localStorage.setItem(ROSTER_START_KEY,ROSTER_START_OPTS.some(x=>x[0]===v)?v:'list'); }catch(e){} render(); }, /* 설정 > 선수단 첫 화면 (12-06, per device) */
+  moneyView(v){ moneyRealSet(v==='real'); render(); }, /* 설정 › 금액 표시 (owner 12-11, per device, display only) */
   tabStyle(v){ try{ localStorage.setItem(TAB_STYLE_KEY,v==='fold'?'fold':'flat'); }catch(e){} secMenuClose(); render(); }, /* 설정 › 상위 탭 보기 (owner 12-06, per device) */
   secsel(v){ const [a,x]=String(v).split('|'); if(A[a])A[a](x); } });
 Object.assign(A,{ ibOpts(v,el){ const b=el&&el.closest?el.closest('button'):null; menuShow(b,ibOptItems()); } }); /* 소식함 옵션 ▾ (owner 12-04) */

@@ -373,3 +373,34 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 
 - Uncommitted per owner request. Fixed expansion-ready pitcher velocity RNG, tournament eligibility for postseason-deferred players, and legacy trade recovery by logged trade ID through the retained cutoff date.
 - Static and syntax checks passed. In an isolated source harness, all three `12-10 QA` cases failed before and passed after. The full initial-world/main RNG comparison and engine rule filters `12-10 QA` and `11-09b` require the missing `dist/engine.js`. See `artifacts/qafix-1210.md`.
+
+## 2026-12-11 — drules-1211-ready
+
+- Source `ec43a0d458aa`; merged origin/main `acd247e2142a` using git merge, merge commit `bab71fda33e6`. No rebase or main/PR/Actions.
+- Patch notes: exact main file plus only defense-rules entry at the top (formal Korean, feature only, no forbidden league name). The pre-existing main duplicate legacy id `2026-11-17-photo` is unchanged; no new duplicate ids. Both conflicting rule-test blocks retained.
+- PASS both builds, static, ONLY="12-11" 37/37, ONLY="11-09b" 24/24, ONLY="수비 규칙" 7/7. No failed checks or engine fixes.
+- PASS gameplan browser checks and screenshots at 1366x768, 390x844, 844x390; no card clipping or overlap. PASS complete newGame state and main RNG against rebuilt origin/main (1,511,372 draws and same next value). Local logs/screenshots are under /workspace/work, uncommitted.
+- Delivery target: drules-1211-ready only.
+
+## 2026-12-11 — cx-light-1211-ready
+
+- Continued `6ab2fcf86` and merged `origin/main` at `461314179` in `0c9826d6`. Implementation `989ba0c1`.
+- The site serves a small title page and loads the game bundles on a menu action. The renderer and GLBs load at match entry. The standalone HTML packs the renderer and large image tables in inert templates. Portrait catalogs append their generated data in the original order on first access. The game engine is byte-for-byte identical to the merged main.
+- Built site and standalone HTML sizes and cold headless Chrome 159 measurements follow. Each timing is a single local, unthrottled run per viewport, from navigation to enabled title with decoded artwork and to the first played regular-season game (March 28). The script selected takeover and Gwangju through the UI, then applied repeatable routine decisions and advanced real game days. External fonts and telemetry were stubbed and the optional cup APIs returned empty local responses.
+
+| Build | Standalone HTML | Site document | First title requests, raw |
+| --- | ---: | ---: | ---: |
+| Main `461314179` | 77,589,589 B | 10,847 B | 11,398,900 B |
+| Resumed branch after merging main `0c9826d6` | 72,119,759 B | 18,619 B | 212,827 B |
+| Ready | 71,689,324 B | 7,552 B | 211,838 B |
+
+| Viewport | Title, main → ready | First game day, main → ready |
+| --- | ---: | ---: |
+| 1366×768 | 0.460 → 0.271 s | 19.595 → 16.892 s |
+| 390×844 | 0.385 → 0.154 s | 19.272 → 17.293 s |
+
+The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1366×768.
+
+- PASS both builds, static, `ONLY=12-11` (47 passed initially and the stale stadium notice index passed on its isolated retry), `ONLY=11-09b` (24), and all three site tests. The stadium notice check identifies its existing entry by ID because the subsequent roster release moved it out of the first slot. The notice text passed its existing assertions.
+- PASS `check-same-output.cjs` with a rebuilt main as `BASE_ENGINE`, including all three seeds, five stages and the next main RNG value. The separate initial-world comparison matched the entire state and 1,511,372 main draws. PASS the eleven portrait checks and the startup, progress and retry checks.
+- Chrome rendered the first game's stadium in both viewport sizes with no console errors or failed responses. The browser requested the renderer and all five GLBs only upon match entry. The standalone HTML kept the data packed at the title and rendered WebGL from its embedded payload over local HTTP. The configured Chromium's headless graphics returned blank screenshots, so the measurements and rendered screenshots use a locally unpacked Google Chrome.
