@@ -489,7 +489,7 @@ function usHsHolder(p,C){ if(!p)return null; return withRng(rngHash('usHsHolder'
 const usHsAiI=(tid,p)=>{ const t=team(tid), pl=t&&planOf(t); return (pl==='build'||pl==='star'||pl==='next')&&signFunds(tid)>=usHsCost(p,0)*2?0:1; };
 /* On a changed eligibility path, retain the main-stream draws for the previous holder. A missing user decision takes the event default. */
 function usHsShadow(p,main,mainAi,mainUser){ let st=0; if(mainAi)st=R()<usHsCh(main.tid,p,usHsAiI(main.tid,p))?1:0; else if(mainUser)mlbOf(p); p.usSh={y:G.year,st}; }
-function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)return; const C=D.map(id=>G.players[id]).filter(p=>p&&p.prospect);
+function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)return; const C=D.map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.hs4School); /* returning graduates enter the domestic draft without adding draws to the fixed overseas intake */
   if(G.day===KD(7,10)){ /* 대졸 최대어도 미국 구단이 본다(사용자 11-11: 대학 4년 최대어가 그대로 드래프트에 나옴). 미국 스카우트는 실제 능력을 본다: 잠재력과 지금 능력을 함께 */ const usV=p=>p.pot+(p.college?Math.max(0,ovr(p)-50)*.5:0); const top=C.filter(p=>p.college?p.pot>=US_HS.co&&ovr(p)>=US_HS.coO:p.pot>=US_HS.hs).sort((a,b)=>usV(b)-usV(a)).slice(0,US_HS.top); let k=0;
     for(const p of top){ if(k>=US_HS.max||R()>=US_HS.p)continue; k++; const bonus=Math.round(clamp((p.pot-56)*25+N(0,20),60,300)); p.usOff={club:pick(MLBT),bonus,y:G.year};
       wire('드래프트',`${p.college?'대학':'고교'} 최대어 ${p.name}(${p.school}), MLB 직행 검토 · ${p.usOff.club} 계약금 ${usdKw(bonus)} 제시설`,{ref:p.id});
@@ -513,7 +513,7 @@ function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)ret
 /* oldOk: the old rule (pre 12-11) would roll on main R() for this choice */
 function usHsOldOk(p,i){ const main=usHsMainHolder(p); return !(p.usSh&&p.usSh.y===G.year)&&!!main&&main.tid===G.user&&!G.unemp&&(i!==0||signFunds(G.user)>=usHsCost(p,0)); }
 /* post-review 12-11: a click the old rule accepted (it rolled on main R()) is not stopped here; pick() makes that draw and closes the event as not persuaded with the reason */
-function usHsCan(e,i){ const why=usHsWhy(e,i); if(!why)return ''; const p=G.players[e.data.pid]; if(p&&!G.unemp&&!usHsRoom(G.user)&&usHsCands(p).some(c=>c.tid===G.user&&c.terr))return why; /* postreview3 12-12: our territory slot lost its roster room after the event appeared: blocked (no main R()) until a slot is free, as before the 12-11 change */ return p&&p.prospect&&p.usOff&&usHsOldOk(p,i)?'':why; }
+function usHsCan(e,i){ const why=usHsWhy(e,i); if(!why)return ''; const p=G.players[e.data.pid]; /* review6 12-12 (main RNG): a full-roster click the old rule accepted goes through pick() again (one main R(), closes not persuaded), as before postreview3 */ return p&&p.prospect&&p.usOff&&usHsOldOk(p,i)?'':why; }
 EVH.usHs={ can:usHsCan, pick(e,i){ const p=G.players[e.data.pid]; if(!p||!p.prospect||!p.usOff)return '이미 정리된 일입니다.';
   if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } const why=usHsWhy(e,i), div=!!(p.usSh&&p.usSh.y===G.year), oldOk=usHsOldOk(p,i);
   if(why){ if(oldOk){ const r=R(); p.usSh={y:G.year,st:r<usHsCh(G.user,p,i)?1:0}; } e.pick=2; return why+' 설득하지 않았습니다.'; } /* 자동 처리로 와도 같은 조건 */
