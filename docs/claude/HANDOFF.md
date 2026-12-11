@@ -417,3 +417,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Merged origin/main `06d4050e` (including traits `42c9c3d4` and the legends deployment) in `c2ebba7a`. Preserved plate preference in the solve and its cache key. Spin is sampled from the same PA seed without an additional main RNG draw. The default selective engine path now contributes only its real pitches.
 - PASS build and static, `세이번트 투구` 3/3, `11-09b` 26/26, and `투구 엔진` 6/6. Full fresh-world parity and a direct 24-game comparison with the rebuilt main engine passed across three seeds and both engine settings. Compared main calls, state and next draw, game records, and saves with the new pitch-only fields excluded.
 - `12-11` passed 89/94. The five failures all reproduced with identical messages on main: team meeting development focus, meeting FA bidding RNG, photo patch player matching, injury-risk club parity, and winter-awards FA cap fixture.
+
+## 2026-12-11 — fix-1211-tests-ready
+
+- Based on current main `50f6f814`. The original five checks all passed at first-parent Deploy `ad96e48c` and failed at the next Deploy `06d4050e` (squad size). Fixture causes: growth-phase candidate selection, missing offseason FA-market initialization, a starting slot retired in the patch target draft, different medical recurrence conditions, and a winter award candidate already subject to the veteran salary cap. Existing assertions retained.
+- Full coverage also found four stadium/hold checks that passed at `37679436` and failed at Deploy `e81fde13`. Kept legacy pending stadium reviews under test and added coverage for concurrent 30k fallback and its main draw. The hold check now observes the real cancellation side stream. Restored both finance-test host helpers dropped by Deploy `37679436`.
+- Build and static checks passed. Rebuilt engine bytes match the pre-fix main engine exactly (SHA-256 `3e0f8009c9376aba7cfe702e8141f024b739a6554e7a8eb09c7cbfdfd16a03f8`). All fixes are in test code.
+- Final sequential rule checks: ONLY="12-11" 110/110 and ONLY="11-09b" 26/26.
