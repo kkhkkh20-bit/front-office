@@ -1,6 +1,10 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## 40k stadium (12-11)
+- Branch `stadium-40k-1211` (pushed, no PR): NEWSTAD `giga` 40,000 seats, 420억, upkeep 36억, demand base 26k (mx 14k), empty-seat demand penalty (giga only). Harness `tools/stadium-40k-harness.cjs`, GUI `tools/check-stadium-40k-1211.cjs`.
+- check-same-output baseline is stale on main itself (foundingDraft hash differs on clean origin/main too); branch output identical to main.
 
 ## Injury body map
 
@@ -17,9 +21,7 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 `cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
 
 ## Batch 2
-
-- Branch `cx-batch2-1208` starts at `b1fef04e9`. See `CODEX-BATCH2-1208.md` for the five task commits, rate measurements and verification.
-- The standalone build and linked worktree needed local sandbox workarounds documented in the report.
+- `cx-batch2-1208` from `b1fef04e9`; see `CODEX-BATCH2-1208.md`.
 
 ## Game plan review
 

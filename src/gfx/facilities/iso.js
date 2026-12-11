@@ -46,10 +46,10 @@ function isoField(ox,oy,F,o){ o=o||{}; const k=F/80, t=o.turf||2; const g2=t>=3?
   return `<g transform="matrix(${isoN(k)} ${isoN(k/2)} ${isoN(-k)} ${isoN(k/2)} ${isoN(ox)} ${isoN(oy)})">${s}</g>`; }
 
 /* 구장 외관. 지역 좌표: 필드 뒤 모서리(홈 뒤)가 (100,40), 필드 한 변 80.
-   o.lv={seat,fnb,prem,vis,turf}(1~5), o.build=[{k,pct}], o.col 우리 구단 색, o.dome, o.fs 글자 크기, o.proj={stage,pct,label} 신구장, o.labels 공사 글자 표시 */
+   o.lv={seat,fnb,prem,vis,turf}(1~5), o.build=[{k,pct}], o.col 우리 구단 색, o.dome, o.tier 1 초대형·2 메가 구장, o.fs 글자 크기, o.proj={stage,pct,label} 신구장, o.labels 공사 글자 표시 */
 function isoStadium(o){ o=o||{}; const L=Object.assign({seat:2,fnb:2,prem:2,vis:2,turf:2},o.lv||{}); const col=o.col||'#d6333f'; const X=100,Y=40; const fs=o.fs||7;
   const B={}; (o.build||[]).forEach(b=>{ B[b.k]=b; });
-  const sl=L.seat, H=sl>=4?36:sl>=3?26:14, T=sl>=4?28:sl>=3?22:14; const P=(u,v,h)=>isoXY(X,Y,u,v,h); const g=[]; const top=[];
+  const sl=L.seat, xl=o.tier||0, H=(sl>=4?36:sl>=3?26:14)+xl*8, T=(sl>=4?28:sl>=3?22:14)+xl*5; /* tier: 1 초대형(3만), 2 메가 구장(4만) — 관중석이 높고 깊다 */ const P=(u,v,h)=>isoXY(X,Y,u,v,h); const g=[]; const top=[];
   const nT=L.turf>=4?4:L.turf>=3?3:2; const tH=H+26;
   g.push(isoTile(X,Y,-T-10,-T-10,T+108,T+108,ISO.plaza));
   /* 관중석 뒤 조명탑(관중석보다 먼저 그려 아래가 가려지게) */
@@ -62,7 +62,7 @@ function isoStadium(o){ o=o||{}; const L=Object.assign({seat:2,fnb:2,prem:2,vis:
   g.push(isoBox(X,Y,-T,-T,T,T,H,{t:ISO.stT,l:ISO.stF,r:ISO.stF}));
   g.push(isoBox(X,Y,0,-T,80,T,H,{t:ISO.stT,l:ISO.stF,r:ISO.wR}));
   g.push(isoBox(X,Y,-T,0,T,80,H,{t:ISO.stT,l:ISO.wR,r:ISO.stF}));
-  const rows=[.28,.52,.76].map(f=>`M2 ${isoN(-H*f)}H78`).join('');
+  const rows=(xl>=2?[.2,.36,.52,.68,.84]:xl?[.22,.42,.62,.82]:[.28,.52,.76]).map(f=>`M2 ${isoN(-H*f)}H78`).join('');
   const rowSt=`stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" fill="none" opacity=".9"`;
   g.push(`<g transform="${isoML(X,Y,0)}"><path d="${rows}" ${rowSt}/></g><g transform="${isoMR(X,Y,0)}"><path d="${rows}" ${rowSt}/></g>`);
   /* 윗면 통로 줄무늬 */
@@ -99,7 +99,7 @@ function isoStadium(o){ o=o||{}; const L=Object.assign({seat:2,fnb:2,prem:2,vis:
     else { g.push(isoTile(X2,Y2,0,0,S2,S2,'none',`stroke="${ISO.pole}" stroke-dasharray="4 3" stroke-width="1.2"`)); const [bx,by]=PP(S2/2,S2/2,0); top.push(`<text class="isot" x="${isoN(bx)}" y="${isoN(by)}" font-size="${fs}" stroke-width="${isoN(fs*.28)}" text-anchor="middle">${N.label||'신구장 부지'}</text>`); } }
   return g.join('')+top.join(''); }
 /* 구장 그림을 담은 svg: 신구장 부지가 있으면 오른쪽으로 넓힌다 */
-function isoStadTop(o){ const L=Object.assign({seat:2,prem:2,turf:2},(o&&o.lv)||{}); const sl=L.seat, H=sl>=4?36:sl>=3?26:14, T=sl>=4?28:sl>=3?22:14, tH=H+26;
+function isoStadTop(o){ const L=Object.assign({seat:2,prem:2,turf:2},(o&&o.lv)||{}); const sl=L.seat, xl=(o&&o.tier)||0, H=(sl>=4?36:sl>=3?26:14)+xl*8, T=(sl>=4?28:sl>=3?22:14)+xl*5, tH=H+26;
   const st=40-T-H-(sl>=5?16:L.prem>=3?6:0); const tw=L.turf>=4?40+(36-T)/2-tH-8:L.turf>=3?40-(T+4)-tH-8:40+(70-T)/2-tH-8;
   return Math.floor(Math.min(st,tw,o&&o.dome?-34:99,o&&o.proj&&o.proj.stage==='build'?-2:99)-6); }
 function isoStadiumSvg(o,cls){ const t=isoStadTop(o); const vb=`-28 ${t} ${o&&o.proj?360:244} ${142-t}`; return `<svg class="${cls||'isosvg'}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="구장 외관">${isoStadium(o)}</svg>`; }
