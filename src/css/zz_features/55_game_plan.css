@@ -306,8 +306,9 @@
 @media (max-width:900px){.gp.gp-def,.gp.gp-off,.gp.gp-pit{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.gp-lf .lf-box{aspect-ratio:16/12}.gp-panel .gp-g5{grid-template-columns:repeat(3,minmax(0,1fr))}.gp-lfp .lf-m{max-width:104px}}
 /* 12-07 v4 FM24 card (owner: copy FM): bust cutout without frame, two-tone role bar, star row, dark name strip */
-.fmc{position:relative;display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:92px;margin:0 auto;padding:0;border:0;background:none;color:#fff;cursor:grab;font:inherit;text-align:center}
-.fmc:disabled{cursor:default}
+/* owner 12-11 (cafe): scoped to the game plan; the bare .fmc rule also hit every fmArea trend chart (.fmc), squeezing finance/league/owner charts to 92px */
+.gp-wrap .fmc{position:relative;display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:92px;margin:0 auto;padding:0;border:0;background:none;color:#fff;cursor:grab;font:inherit;text-align:center}
+.gp-wrap .fmc:disabled{cursor:default}
 .fmc-ph{position:relative;display:block;height:clamp(40px,13cqw,64px);overflow:visible}
 .fmc-ph .av{display:block;width:auto;height:100%;max-width:none;margin:0 auto;border-radius:0;border:0;background:none;box-shadow:none;object-fit:contain;object-position:bottom}
 .fmc-ph svg.av,.fmc-ph .av svg{height:100%;width:auto}

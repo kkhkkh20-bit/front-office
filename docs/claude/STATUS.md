@@ -4,6 +4,7 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- fix-fin-chart-1211-ready: finance trend charts squeezed to 92px by the game-plan `.fmc` rule (12-07); CSS scoped to `.gp-wrap`, cash chart keeps only reports since the last settlement, points placed by date. Test `[12-11 재정 추이]`. Pre-existing main failure: `[구장 메가 12-11] 패치노트` (4만 석 note no longer on top).
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
 
 ## Injury body map
@@ -19,11 +20,6 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Cafe requests
 
 `cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
-
-## Batch 2
-
-- Branch `cx-batch2-1208` starts at `b1fef04e9`. See `CODEX-BATCH2-1208.md` for the five task commits, rate measurements and verification.
-- The standalone build and linked worktree needed local sandbox workarounds documented in the report.
 
 ## Game plan review
 
