@@ -4,9 +4,8 @@ Updated 2026-12-12.
 
 ## High-school league stage 5
 
-- Ready branch hsl-stage5-1212-ready starts at stage 4 commit 213ff29a3 and includes main b078df67c.
-- School archives, prestige breakdown, consistent recruiting odds, national standings, school of the year and player of the year. Results and screenshots are in [hs-league5-1212.md](hs-league5-1212.md).
-- The 30-season sample recorded 32,370 games. Across seeds 11, 22 and 33, annual standings top-ten entries averaged 5.00, 5.56 and 4.44 schools. Four new schools entered the prestige top ten between seasons 1 and 10 in every seed.
+- hsl-stage5-1212-ready integrates main c873a202a and career calibration 8f6d8883b. Stage 5 school history, prestige, recruiting and awards remain in place.
+- Three seeds × five seasons produced 58.4% college, 12.7% industrial/independent, 6.9% military and 22.0% retirement. At most 44 players per varsity roster. Fifth-year college picks were 104/330. Report and captures are in [hs-league5-1212.md](hs-league5-1212.md).
 
 ## postreview3-1212-ready
 
