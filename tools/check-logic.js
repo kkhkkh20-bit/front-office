@@ -21836,6 +21836,56 @@ T('[winter-start 12-12] 첫 시즌 안내는 겨울 순서(보류 명단 → FA 
   G.cfg={hard:true};
   G.tut.step=1; G.mail=[]; sendTut(); ok(!G.mail[0].acts.some(a=>a.a==='winHold'),'어려움은 보류 명단 맡기기 버튼 없음');
 });
+T('[팀 회의 1212] 정규시즌 결산은 구단의 1군 기록·부상 일수로 준비하고 주 난수를 유지한다',()=>{
+  fresh(); const y=G.year, tid=G.user, p=playersOf(tid).find(p=>!p.isP&&!p.foreign);
+  p.pos='CF';
+  p.hist=[{...ZB,y:y-1,t:tid,lvl:'1군',g:30,pos:'SS',pa:120,ab:100,h:20,bb:20},
+    {...ZB,y,t:tid,lvl:'1군',g:60,pos:'SS',pp:{SS:400},pa:240,ab:200,h:75,bb:20,hr:9},
+    {...ZB,y,t:tid,lvl:'퓨처스',g:10,pa:40,ab:35,h:10}];
+  p.injHist=[{d:G.cal.open+1,days:10,bk:G.cal.open+8},{d:G.cal.open+6,days:10,bk:G.cal.open+12}]; p.injOut=0;
+  G.day=G.cal.end+1; const order=G.teams.map((t,i)=>({tid:t.id,w:80-i,l:64+i,t:0}));
+  const n=__rngCalls(), state=__rngState(); teamMeetingReview(y,order);
+  const M=teamMeetingFind('review',y), B=M.brief;
+  ok(G.teams.every(t=>teamMeetingFind('review',y,t.id).brief),'AI 보고서도 저장');
+  ok(B.positions.some(x=>x.slot==='SS'&&x.unit>=240&&Number.isFinite(x.war)),'시즌 출전 포지션과 타석으로 집계');
+  ok(B.w===order[tid].w&&B.injured.some(r=>r.name===p.name&&r.days===11),'실제 승패와 겹친 부상 일수');
+  ok(B.up.concat(B.down).some(r=>r.name===p.name&&r.missed===11)&&__rngCalls()===n&&__rngState()===state,'구단별 WAR 증감, 주 난수 보존');
+  const id=G.teamMinutes.find(m=>m.acts[0].v===M.id).id;
+  G.mail=G.mail.filter(m=>m.id!==id); teamMeetingReview(y,order);
+  ok(mailById(id)&&mailAllList().filter(m=>m.id===id).length===1,'소식함 정리 뒤 회의록 원문과 중복 방지');
+});
+T('[팀 회의 1212] FA 개장 전 내부 의견과 외부 견적은 스태프 기본과 함께 보존한다',()=>{
+  fresh(); const y=G.year, tid=G.user, candidates=G.teams.flatMap(t=>playersOf(t.id).filter(p=>!p.foreign&&!p.prospect).slice(0,1));
+  G.day=dnum(y,11,1);
+  for(const p of candidates){ p.faFrom=p.team; p.faGrade='C'; p.faPrevSal=p.sal; p.team=null; p.ask={annual:400,years:2}; }
+  G.fa={y0:y,pool:candidates.map(p=>p.id),closed:false,openDay:G.day+5,offers:{},outN:{}};
+  faMktFix(y); const r=__rngCalls(), state=__rngState();
+  teamMeetingMarket('fa',y);
+  const M=teamMeetingFind('fa',y), b=M.brief;
+  ok(b.own.length===1&&b.own[0].ask===400&&b.own[0].manager&&b.own[0].coach,'내부 실제 FA 요구·의견');
+  ok(b.external.length===5&&b.external.every(x=>x.id!==b.own[0].id&&x.quote===faWorth(team(tid),G.players[x.id],x.years)),'외부 후보 5명과 기존 시장 견적');
+  ok(G.teams.every(t=>teamMeetingFind('fa',y,t.id).brief.own.length===1),'AI도 같은 잔류·외부 자료');
+  ok(teamMeetingDecision(M)===M.staff&&teamMeetingChoose(M.id,'pitch')&&teamMeetingDecision(M)==='pitch','위임 기본과 단장 선택');
+  G.fa.closed=true; G.fa.pool=[]; teamMeetingMarket('fa',y);
+  ok(b===M.brief&&b.external.length===5&&__rngCalls()===r&&__rngState()===state,'시장 종료 뒤 원본과 난수 유지');
+  ok(G.teamMinutes.find(m=>m.acts[0].v===M.id).body.includes('단장 결정으로 진행'),'선택이 보관 회의록에 반영');
+});
+T('[팀 회의 1212] 드래프트 14일 전 추천과 개인 견해, 저장 이관의 멱등성',()=>{
+  fresh(); const y=G.year, tid=G.user;
+  const region=draftBoardPool()[0].region;
+  G.scouts.push({id:'mt-a',name:'첫 스카우트',role:'am',region,skill:90},{id:'mt-b',name:'둘째 스카우트',role:'am',region,skill:30});
+  G.day=G.cal.draft-15; teamMeetingDaily(G.day); ok(!teamMeetingFind('draft',y),'15일 전에는 회의 없음');
+  G.day++; const calls=__rngCalls(), state=__rngState(); teamMeetingDaily(G.day);
+  const M=teamMeetingFind('draft',y), B=M.brief;
+  ok(M.day===G.cal.draft-14&&B.rows.length===5&&B.rows.every(x=>x.group&&typeof x.need==='number'),'14일 전 필요 포지션과 실제 다섯 후보');
+  ok(B.rows.every(x=>x.opinions.length===2)&&B.rows.some(x=>x.opinions[0].score!==x.opinions[1].score),'실력과 성향에 따른 스카우트별 견해');
+  ok(G.teams.every(t=>teamMeetingFind('draft',y,t.id).brief.rows.length===5),'전 구단 선택 자료와 기본안');
+  ok(teamMeetingChoose(M.id,'best')&&JSON.stringify(teamMeetingDraftNeed(tid))==='{}','지명 기본에 실제 반영');
+  const mail=G.mail.find(m=>m.acts.some(a=>a.v===M.id)); mail.kind='회의'; delete G.teamMinutes;
+  teamMeetingMigrate(); const save=JSON.stringify(G); teamMeetingMigrate();
+  ok(mail.kind==='회의록'&&G.teamMinutes.some(m=>m.id===mail.id)&&save===JSON.stringify(G)&&__rngCalls()===calls&&__rngState()===state,'옛 회의 소식 변환은 중복·주 난수 없음');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

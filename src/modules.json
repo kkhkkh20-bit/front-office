@@ -170,6 +170,7 @@
       "src/engine/players/31c_profile_story.js",
       "src/engine/career/53_gm_schedule.js",
       "src/engine/career/53b_team_meetings.js",
+      "src/engine/career/53c_team_briefs.js",
       "src/engine/media/54_press.js",
       "src/engine/finance/55_capex.js",
       "src/engine/finance/56_fan_ops.js",
