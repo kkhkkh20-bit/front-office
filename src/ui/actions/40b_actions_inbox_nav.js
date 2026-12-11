@@ -1,17 +1,17 @@
 /* 동작(이어서): 소식함·메일·화면 이동·메뉴·진행 */
 Object.assign(A,{
-  openMail(v){ if(!v)return; const m=G.mail.find(x=>x.id===v); if(!m)return; m.read=true; ibReadDup(v); if(!mailFilter(UI.mf||'all').some(x=>x.id===v))UI.mf='all'; UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
-  mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=G.mail.find(x=>x.id===v); if(!m)return; m.read=true; ibReadDup(v); if(typeof mailFilter==='function'&&!mailFilter(UI.mf||'all').some(x=>x.id===v))UI.mf='all'; /* Codex long play 12-02: reading removed it from the must-do filter and the body vanished */ UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
+  openMail(v){ if(!v)return; const m=G.mail.find(x=>x.id===v); if(!m)return; m.read=true; ibReadDup(v); if(!mailFilter(ibFilterKey()).some(x=>x.id===v))UI.mf='all'; UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
+  mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=G.mail.find(x=>x.id===v); if(!m)return; m.read=true; ibReadDup(v); if(typeof mailFilter==='function'&&!mailFilter(ibFilterKey()).some(x=>x.id===v))UI.mf='all'; /* Codex long play 12-02: reading removed it from the must-do filter and the body vanished */ UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
   ibBack(){ UI.ibOpen=null; render(); },
   ibMore(){ UI.ibN=(UI.ibN||80)+80; UI._ibLS=0; UI._ibEnd=false; render(); },
-  ibDecideGo(){ const m=ibDecideList()[0]; if(!m)return toast('결정할 일이 없습니다.'); UI.mf='all'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
-  ibUnreadGo(){ const m=ibUnreadOrder()[0]; if(!m)return toast('안 읽은 소식이 없습니다.'); UI.mf='all'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
+  ibDecideGo(){ const m=ibDecideList()[0]; if(!m)return toast('결정할 일이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
+  ibUnreadGo(){ const m=ibUnreadOrder()[0]; if(!m)return toast('안 읽은 소식이 없습니다.'); UI.mf='default'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },
   ibReturn(){ const id=UI.fromMail; UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; if(id&&G.mail.some(m=>m.id===id)){ UI.ibSel=id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=id; } closeSheets(); render(); },
   inbox(){ UI.fromMail=null; UI.tab='inbox'; UI._ibFirst=true; UI.ibOpen=null; closeSheets(); render(); },
   ibFold(v){ const F=ibFolds(); const d=+v; if(F[d])delete F[d]; else F[d]=true; save(); render(); },
-  ibFoldOld(){ const F=ibFolds(); if(Object.keys(F).length){ G.ibFold={}; } else { const days=[...new Set(ibList(UI.mf||'all').map(m=>m.day))]; days.slice(1).forEach(d=>F[d]=true); /* 최신 날짜만 펴 둔다 */ } save(); render(); },
+  ibFoldOld(){ const F=ibFolds(); if(Object.keys(F).length){ G.ibFold={}; } else { const days=[...new Set(ibList(ibFilterKey()).map(m=>m.day))]; days.slice(1).forEach(d=>F[d]=true); /* 최신 날짜만 펴 둔다 */ } save(); render(); },
   ibTop(){ const L=document.querySelector('.ibx-list'); if(L)L.scrollTo({top:0,behavior:'smooth'}); },
-  ibNeedGo(){ const n=ibNeedList(); if(!n.length)return; UI.mf='all'; A.mailJump(n[0].id); },
+  ibNeedGo(){ const n=ibNeedList(); if(!n.length)return; UI.mf='default'; A.mailJump(n[0].id); },
   psSel(v){ UI.psSel=v; render(); },
   loanSet(v){ const i=v.indexOf(':'), k=v.slice(0,i), x=v.slice(i+1); UI.loanF=Object.assign({src:'bank',amt:3000,yrs:3},UI.loanF||{}); UI.loanF[k]=k==='src'?x:+x; render(); }, /* 대출 양식(38b_fin_report) */
   loanGo(){ const F=UI.loanF||{src:'bank',amt:3000,yrs:3}; const r=loanTake(G.user,F.src,F.amt,F.yrs); toast(typeof r==='string'?r:`${money(r.amt)}을(를) 빌렸습니다. ${r.y1}시즌 결산부터 ${r.n}년 동안 나눠 갚습니다.`); save(); render(); },
@@ -68,12 +68,12 @@ Object.assign(A,{
   rosterRecovery(){closeSheets();A.go('transfer:free');workspaceReveal('[data-a=signFree]');},
   advStop(){if(UI.advRun)advRunEnd(UI.advRun,true);},
   adv(v,el){ if(UI.advRun){A.advStop();return;}if(UI.cast){toast('중계를 보는 중입니다. 위의 "나가기"를 누른 뒤 진행하세요.');return;}if(UI.castRet&&UI.castRet.parked){toast('멈춰 둔 중계가 있습니다. "중계 이어 보기"로 마저 보거나 "결과 보기"로 끝낸 뒤 진행하세요.');return;}
-    if(el&&!UI._cfmPass){const nd=ibNeedList(),sig=nd.map(m=>m.id).join('|');if(nd.length&&UI._ibJumpSig!==sig){UI._ibJumpSig=sig;UI.mf='all';A.mailJump(nd[nd.length-1].id);toast(`확인할 소식 ${nd.length}건: 가장 오래된 것부터 엽니다. 한 번 더 누르면 그대로 진행합니다`);return;}}
+    if(el&&!UI._cfmPass){const nd=ibNeedList(),sig=nd.map(m=>m.id).join('|');if(nd.length&&UI._ibJumpSig!==sig){UI._ibJumpSig=sig;UI.mf='default';A.mailJump(nd[nd.length-1].id);toast(`확인할 소식 ${nd.length}건: 가장 오래된 것부터 엽니다. 한 번 더 누르면 그대로 진행합니다`);return;}}
     const nw=Date.now();if(el){if(UI._advT&&nw-UI._advT<450)return;UI._advT=nw;}if(G.res&&!G.live)G.res=null;{const bk=blocker();if(bk){if(el)toast(String(bk));return;}} /* say why instead of silently not advancing (cafe 11-28) */
     const ev0=(G.evs||[]).filter(e=>!e.done&&evStops(e)).length;
     return advRunStart(advanceSteps(v),(paused)=>{if(G.dig&&G.dig.games?.length&&!G.dig.mailed){try{digestMail();}catch(e){}G.dig.mailed=true;}if(G.matchAwait&&!paused){A.awaitGo();return;}if(paused)G.matchAwait=null;
       if((G.evs||[]).filter(e=>!e.done&&evStops(e)).length>ev0)sfx('alert',.7);else if(G.res&&G.games[G.res.i]?.res==='승')sfx('cheer_hit',.45);
-      if(G.res||G.live){closeSheets();UI.tab='home';UI.mail=null;}else if(G.stops.length){closeSheets();stopsOpen();}else{closeSheets();UI.mail=null;UI.fromMail=null;UI.tab='inbox';UI.mf='all';UI._ibEnd=true;UI.ibSel=null;UI.ibOpen=null;}
+      if(G.res||G.live){closeSheets();UI.tab='home';UI.mail=null;}else if(G.stops.length){closeSheets();stopsOpen();}else{closeSheets();UI.mail=null;UI.fromMail=null;UI.tab='inbox';UI.mf='default';UI._ibEnd=true;UI.ibSel=null;UI.ibOpen=null;}
       if(G.dig&&G.dig.games?.length&&!G.res&&!G.live)UI.wkres={from:G.dig.from,to:G.dig.to,rk0:G.dig.rk};save();render();window.scrollTo(0,0);});},
 });
 

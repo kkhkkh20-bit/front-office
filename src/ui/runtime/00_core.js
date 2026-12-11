@@ -1,7 +1,7 @@
 'use strict';
 function wOf(h,p){ return warPub(h,p); }
 const SAVE='danjang-v4';
-const UI={open:{},mail:null,mf:'all',talkMsg:null,tab:'home',sheet:null,posSheet:null,game:null,seg:'bat',lseg:'stand',lf:{team:'all',kind:'bat',sort:'war'},trade:{tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'},leagueTeam:null,confirmNew:false,offer:null,ext:null,fmsg:'',confirmRel:null};
+const UI={open:{},mail:null,mf:'default',talkMsg:null,tab:'home',sheet:null,posSheet:null,game:null,seg:'bat',lseg:'stand',lf:{team:'all',kind:'bat',sort:'war'},trade:{tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'},leagueTeam:null,confirmNew:false,offer:null,ext:null,fmsg:'',confirmRel:null};
 /* ===== 저장소 층(SaveStore): 저장 본문·목록(META)·구형 세이브가 브라우저 저장소에 닿는 곳은 모두 여기를 지난다(docs/design/save-storage-adapter.md) =====
    기본 구현(web)은 예전과 똑같이 localStorage(동기)와 IndexedDB 'danjang-saves'/'slots'(비동기 보조 저장소)를 그대로 쓴다. 키·값·예외도 그대로라, 호출하는 쪽의 try/catch·되읽기 확인이 예전처럼 동작한다.
    - get/set/remove/keys/usage: 동기. set·remove는 저장소 예외(공간 부족 등)를 그대로 던진다. get은 없으면 null.
