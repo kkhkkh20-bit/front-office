@@ -25,7 +25,7 @@ function assocView(){ const A=asInit(); const H=A.head; const S=AS_STANCE[H.stan
 
 /* ---------- 신인 1차 지명(연고 지명) 부활·폐지 안건(10b_terr_pick) ---------- */
 function terrBox(){ const S=terrSt(), on=terrOn(G.year+1)||S.on, P=S.prop&&S.prop.y===G.year&&!S.prop.done?S.prop:null, why=terrCanPropose();
-  const rows=G.teams.map(t=>({t,sh:terrShare(t.id)})).sort((a,b)=>b.sh-a.sh).map(({t,sh})=>`<tr class="${t.id===G.user?'me':''}"><td style="text-align:left">${badge(t.id,14)} ${esc(tshort(t.id))}</td><td>${esc(teamArea(t.id)||'-')}</td><td class="num ${sh>=1.1?'good':sh<=.9?'bad':''}">${Math.round(sh*100)}%</td></tr>`).join('');
+  const rows=G.teams.map(t=>({t,sh:terrShare(t.id)})).sort((a,b)=>b.sh-a.sh).map(({t,sh})=>`<tr class="${t.id===G.user?'me':''}"><td style="text-align:left">${badge(t.id,14)} ${esc(tshort(t.id))}</td><td>${esc(terrLabel(t.id))}</td><td class="num ${sh>=1.1?'good':sh<=.9?'bad':''}">${Math.round(sh*100)}%</td></tr>`).join('');
   const hist=(S.hist||[]).slice().reverse().slice(0,4).map(h=>`<div class="item row between"><span>${h.y} ${h.kind==='on'?'부활':'폐지'} 안건 <span class="small muted">${esc(tshort(h.by))} 상정</span></span><b class="${h.pass?'good':'bad'}">${h.pass?'가결':'부결'} ${h.yes}:${h.no}</b></div>`).join('');
   return csec(`신인 1차 지명(연고 지명) ${hiI('1라운드 앞에서 구단마다 연고 권역 출신 후보 1명을 먼저 지명하는 제도입니다(건너뛸 수 있음). 지금은 전면 드래프트가 기본이고, 단장이 실행위원회에 안건을 올려 12월 10일 표결에서 과반이면 다음 해 드래프트부터 바뀝니다. 연고 유망주 몫(권역 고교 비중 ÷ 그 권역 구단 수)이 큰 구단일수록 찬성하고, 안건을 올린 단장과 친한 구단은 조금 기웁니다. 표결 뒤 ${TERR_GAP}년은 다시 올릴 수 없습니다.')}`,
     `<div class="row between wrap gap"><span>지금 제도 <b>${S.on?`1차 지명 시행${S.from>G.year?` (${S.from}년부터)`:''}`:'전면 드래프트(1차 지명 없음)'}</b></span>${P?`<span class="pill warn">${P.kind==='on'?'부활':'폐지'} 안건 상정됨 · 12월 10일 표결</span>`:`<button class="btn small" data-a="terrProp"${why?' disabled title="'+esc(why)+'"':''}>${S.on?'폐지':'부활'} 안건 상정</button>`}</div>${why&&!P?`<p class="small muted keep">${esc(why)}</p>`:''}
@@ -47,7 +47,7 @@ Object.assign(A,{ lg2Prop(){ const e=lg2Propose(); toast(e||'안건을 올렸습
 /* PC 협회 화면 '회의와 선거' 칸의 1차 지명 줄 */
 function terrMini(){ const S=terrSt(), P=S.prop&&S.prop.y===G.year&&!S.prop.done?S.prop:null, why=terrCanPropose(), h=(S.hist||[]).slice(-1)[0];
   const top=G.teams.map(t=>({t,sh:terrShare(t.id)})).sort((a,b)=>b.sh-a.sh);
-  return `<h4>신인 1차 지명(연고 지명) ${hiI('1라운드 앞에서 구단마다 연고 권역 출신 후보 1명을 먼저 지명하는 제도입니다(건너뛸 수 있음). 단장이 안건을 올리면 12월 10일 표결하고, 과반이면 다음 해 드래프트부터 바뀝니다. 연고 유망주 몫이 큰 구단일수록 찬성하고, 안건을 올린 단장과 친한 구단은 조금 기웁니다. 표결 뒤 '+TERR_GAP+'년은 다시 올릴 수 없습니다. 연고 유망주 몫(리그 평균 100%): '+top.map(x=>tshort(x.t.id)+' '+(teamArea(x.t.id)||'-')+' '+Math.round(x.sh*100)+'%').join(' · '))}</h4>
+  return `<h4>신인 1차 지명(연고 지명) ${hiI('1라운드 앞에서 구단마다 연고 권역 출신 후보 1명을 먼저 지명하는 제도입니다(건너뛸 수 있음). 단장이 안건을 올리면 12월 10일 표결하고, 과반이면 다음 해 드래프트부터 바뀝니다. 연고 유망주 몫이 큰 구단일수록 찬성하고, 안건을 올린 단장과 친한 구단은 조금 기웁니다. 표결 뒤 '+TERR_GAP+'년은 다시 올릴 수 없습니다. 연고 유망주 몫(리그 평균 100%): '+top.map(x=>tshort(x.t.id)+' '+terrLabel(x.t.id)+' '+Math.round(x.sh*100)+'%').join(' · '))}</h4>
     <p class="fx-none">지금: <b>${S.on?`1차 지명 시행${S.from>G.year?` (${S.from}년부터)`:''}`:'전면 드래프트'}</b>${G.unemp?'':` · 우리 연고 몫 ${Math.round(terrShare(G.user)*100)}%`}${h?` · ${h.y} ${h.kind==='on'?'부활':'폐지'}안 ${h.pass?'가결':'부결'} ${h.yes}:${h.no}`:''}</p>
     ${P?`<span class="pill warn">${P.kind==='on'?'부활':'폐지'} 안건 상정됨 · 12월 10일 표결</span>`:`<button class="btn small" data-a="terrProp"${why?' disabled title="'+esc(why)+'"':''}>${S.on?'폐지':'부활'} 안건 상정</button>${why?` <span class="small muted">${esc(why)}</span>`:''}`}`; }
 

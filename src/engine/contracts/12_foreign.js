@@ -156,7 +156,11 @@ const fRelL=lg=>{ const e=lgEnv(lg)??2; return e<=1?'믿을 만함':e<=1.5?'보�
 function curView(p,rp){ rp=rp||scoutReport(p); if(p&&p.foreign&&p.team==null){ const f=fScout(p,rp); if(f.raw!=null)return {v:f.raw,est:true,lo:f.lo,hi:f.hi,sd:f.ms}; } return {v:rp?rp.cur:null,est:false,ex:!!(rp&&rp.exact),sd:rp&&!rp.exact?rp.sd:0}; }
 /* 종합 평가 신뢰도: 스카우트 평가와 기록을 합친 최종 범위의 폭으로(관찰 진행률과 별개) */
 function fRel(f){ const b=f&&f.band; return b==null?'판단 불가':b<=5?'매우 높음':b<=7?'높음':b<=10?'보통':'낮음'; }
-function fUnknown(p,f){ const L=[]; if(f.n<3)L.push('실전 감각(현지 경기 감각)'); const lv=intlLv(origOf(p)); if(lv<2||p.adapt==null)L.push('한국 생활·리그 적응'); if(!p.prev)L.push('지난 리그 기록'); return L; }
+/* Adaptation as the user's scouts know it (display only, no RNG, no state). Known = the public flaw tag, our own find note, or a scout report tight enough (sd<=7.5) that the report text already states adaptation.
+   Same thresholds as that report text: >=62 fast, <45 worry. AI clubs never read p.adapt when signing, so showing only scout-known info keeps both sides equal (cafe report 12-11) */
+function fAdaptView(p,rp){ if(!p||!p.foreign||p.adapt==null)return {known:false}; if(p.flaw!=='adapt'&&!fMineFind(p)){ rp=rp||scoutReport(p); if(!(rp&&rp.sd!=null&&rp.sd<=7.5))return {known:false}; }
+  const a=p.adapt; return {known:true,worry:a<45,l:a>=62?'적응 빠를 성격':a<45?'적응 우려':'적응 보통'}; }
+function fUnknown(p,f){ const L=[]; if(f.n<3)L.push('실전 감각(현지 경기 감각)'); if(!fAdaptView(p).known)L.push('한국 생활·리그 적응'); if(!p.prev)L.push('지난 리그 기록'); return L; }
 /* 외국인 후보 정보 수준(구단별): 우리와 AI 구단이 같은 식(fCandSd·fCandCur·fCandMix)으로 후보를 본다. 다른 것은 정보 수준뿐이다.
    우리: 해외 스카우트망 단계·파견 스카우트·관찰 명단 파악도·직접 발굴·자매구단 소개. AI: 해외망 투자 모형이 없어 스카우트진 수준(fScoutLv)을 망 단계로 쓰되 현지 사무소(3단계)까지는 못 가고, 관찰 명단·파견은 없으며, 직접 찾은 후보만 발굴로 친다.
    예전 AI는 실제 능력(ovr)에 작은 오차를 얹어 봐서 우리 화면(조사 전 흐림·실전 감각 착시)보다 훨씬 정확했다(해외 리그 검수: AI도 우리보다 많이 알면 안 된다) */
@@ -216,7 +220,7 @@ function fMineFind(p){ return !!(p&&p.fsrc==='scout'&&(p.fknow||[]).includes(G.u
 /* 우리가 찾은 후보의 관찰 메모(외국인 시장 카드): 언제 찾았는지, 강점·약점, 한국 적응, 몸 상태, 다른 구단이 알게 되는 때 */
 function fFindNote(p,rp){ if(!fMineFind(p))return ''; const T=(rp&&rp.tools||[]).slice().sort((a,b)=>b.cur-a.cur); const nm=k=>TOOLK[k]||k;
   const good=T.slice(0,2).filter(t=>t.cur>=55).map(t=>nm(t.k)), bad=T.slice(-1).filter(t=>t.cur<=45).map(t=>nm(t.k));
-  const ad=p.adapt>=62?'적응 빠를 성격':p.adapt<=35?'적응 우려':'적응 보통'; const body=p.inj>=.3?'부상 이력 있음(유리몸 우려)':p.inj>.24?'부상 체질':'몸 상태 양호'; /* 카드의 '부상 체질' 표시와 같은 기준 */
+  const ad=fAdaptView(p,rp).l||'적응 보통'; const body=p.inj>=.3?'부상 이력 있음(유리몸 우려)':p.inj>.24?'부상 체질':'몸 상태 양호'; /* 카드의 '부상 체질' 표시와 같은 기준 */
   const sec=G.day<(p.fpub||0)?`다른 구단은 ${dmd(p.fpub)}쯤 알게 됩니다`:'소문이 퍼져 다른 구단도 압니다';
   return `${p.fday!=null?dmd(p.fday)+' 발굴':'우리 발굴'} · 강점 ${good.join('·')||'두드러진 툴 없음'}${bad.length?` · 약점 ${bad.join('·')}`:''} · ${ad} · ${body} · ${sec}`; }
 /* 이 구단이 이 후보를 아는가 */
@@ -298,7 +302,7 @@ function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='�
   if(tid!==ME()&&period()!=='season'&&period()!=='post'&&yb.length>=fMaxYB(tid)&&team(tid).cash>-2000){ const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b))[0]; if(w&&ovr(w)<54)return {kind:'용병',isP:w.isP,up:w.id,upO:ovr(w)}; }
   return null; }
 /* 후보 점수: 자기 추정과 몸값만 본다. 예전에는 우리 관찰 후보에 +2점을 얹어 관찰할수록 후보를 먼저 빼앗겼다(해외 활성화 1-2: AI 관찰은 우리에게 같은 효과가 없어 한쪽만이었다) */
-function fScoreBy(tid,q){ return fAiEst(tid,q)-q.ask/(fAiHard()?800:600)+fPosNeed(tid,q); } /* owner 11-26: hard AI pays more readily for a better foreign player */
+function fScoreBy(tid,q){ return fAiEst(tid,q)-q.ask/(fAiHard()?800:600)+fPosNeed(tid,q)+teamMeetingAiBonus('foreign',tid,q)*2; } /* foreign meeting direction (53b) */ /* owner 11-26: hard AI pays more readily for a better foreign player */
 /* Owner 12-05 (positional holes): a batter who plays a premium spot (C, SS, 2B, CF, 3B) where the club's current starter is weak scores up to +4
    (when a position dries up league-wide, clubs look abroad for it). Same for every club and our delegated pick; no RNG; off while the world is built */
 const F_POS_NEED=new Set(['C','SS','2B','CF','3B']);

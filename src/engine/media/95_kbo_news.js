@@ -101,7 +101,7 @@ const KBN_NK={선수:'pl',기록:'rec',트레이드:'mv',경기:'game',분석:'g
 function kbnCatOf(k,t,nk){ t=String(t||''); if(/징계|출장정지|제재금|파문|벤치 클리어링|퇴장|음주|물의/.test(t))return 'inc'; if(/부상|이탈|복귀|재활/.test(t)&&!/FA|트레이드/.test(t))return 'inj'; return (nk?KBN_NK[k]:KBN_WK[k])||(nk?'club':'club'); }
 function kbnFeed(f){ f=f||{}; const K=kbnStore(), out=[], seen=new Set(), add=x=>{ if(seen.has(x.t))return; seen.add(x.t); out.push(x); };
   for(const x of K.n)add({src:'k',id:'k'+x.i,d:x.d,c:x.c,t:x.t,b:x.b||'',tid:x.tid??null,ref:x.ref??null});
-  for(const w of G.wire||[])if(w.k!=='해외'&&w.k!=='아마')add({src:'w',id:'w'+w.d+w.t,d:w.d,c:kbnCatOf(w.k,w.t,false),k:w.k,t:w.t,b:'',tid:w.tid??null,ref:w.ref??null});
+  for(const w of G.wire||[])if(w.k!=='해외'&&w.k!=='아마')add({src:'w',id:'w'+w.d+w.t,d:w.d,c:kbnCatOf(w.k,w.t,false),k:w.k,t:w.t,b:w.k==='레전드'?(w.x?.legendBody||''):'',tid:w.tid??null,ref:w.ref??null});
   for(const n of G.news||[])if(n.k!=='팬')add({src:'n',id:'n'+n.id,d:n.d,c:kbnCatOf(n.k,n.t,true),k:n.k,t:n.t,b:n.b||'',tid:n.tid??(n.oth?null:G.user),ref:n.ref??null,o:n.o});
   out.sort((x,y)=>y.d-x.d); return out.filter(x=>(!f.c||f.c==='all'||f.c==='team'||x.c===f.c)&&(f.tid==null||x.tid===f.tid||(x.ref!=null&&G.players[x.ref]&&G.players[x.ref].team===f.tid&&x.tid==null))); }
 function kbnWorld(f){ f=f||{}; const K=kbnStore(), out=[];

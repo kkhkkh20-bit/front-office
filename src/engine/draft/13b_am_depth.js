@@ -39,7 +39,7 @@ function amDepE(id,Y){ Y=Y??G.year; const q=amFId(id); if(!q)return null; const 
   const a=AREA.find(z=>z.hs.includes(q.sch)||z.un.includes(q.sch)), col=lvl==='col', nG=col?4:3, PT=amFPot(f,lvl), K=f.isP?AM_PK:AM_BK, FK=f.isP?AM_FPK:AM_FBK;
   const rows=[]; for(let yy=q.ey;yy<=Math.min(Y,q.ey+nG-1);yy++){ const h=amFRow(q.sch,q.ey,f.isP,q.i,yy); if(!h)continue; const r=[yy,yy-q.ey+1]; for(const k of K)r.push(FK.includes(k)?h[k]||0:0); r.fz=1; rows.push(r); }
   const obs={}; for(const t of G.teams||[]){ const n=amFObs(q.sch,q.ey,id,t.id); if(n)obs[t.id]=n; }
-  const e={id,n:f.n,s:q.sch,a:a?a.k:null,c:col?1:0,gy:q.ey+nG-1,P:f.isP?1:0,pos:f.pos,t:f.t,b:f.b,v:f.P0.v,pot:PT.pot,r:Object.assign({},f.r),ht:f.ht,wt:f.wt,inj:f.P0.inj,y:rows,ty:f.P0.ty==='late'?'late':f.P0.ty==='early'?'early':'',amObs:obs,dep:1,gr:f.gr};
+  const e={id,n:f.n,s:q.sch,a:a?a.k:null,c:col?1:0,gy:q.ey+nG-1,P:f.isP?1:0,pos:f.pos,t:f.t,b:f.b,v:f.P0.v,pot:PT.pot,r:Object.assign({},f.r),ht:f.ht,wt:f.wt,inj:f.inj??f.P0.inj,y:rows,ty:f.P0.ty==='late'?'late':f.P0.ty==='early'?'early':'',amObs:obs,dep:1,gr:f.gr};
   if(PT.hidT)e.hidT=PT.hidT; _amFE.m.set(key,e); return e; }
 /* 졸업한(그해 명단에 없는) 부원: 졸업 학년 기준으로 다시 만든다 */
 function amFillAt(sch,ey,Y,lvl,id){ const nG=lvl==='hs'?3:4, y=Math.min(Y,ey+nG-1); if(y<ey)return null; return amFill(sch,y,lvl,amLvOf(sch),true).find(x=>x.id===id)||null; }
@@ -53,8 +53,12 @@ const amFConv=(sch,ey,isP,i)=>{ const L=amFS().cv[sch+'#'+ey]; return !!L&&L.inc
 /* 졸업 학년 1월 1일: 프로 지원 부원 → 드래프트 후보. 지원 확률은 그 선수 기량(잠재력)으로: 30 이하 5% … 42 이상 90%. 어느 구단에도 같은 명단 */
 let AM_DEP_ON=true; /* 점검용 스위치 */
 function amDepSeniors(Y){ if(!amOn()||!AM_DEP_ON)return []; const F=amFS(), out=[]; if(F.dsY===Y)return Object.values(G.players).filter(p=>p.amDep&&p.amDepY===Y&&p.prospect&&p.team==null); F.dsY=Y; /* 같은 해 다시 부르면(점검·예전 저장 보정) 이미 나온 지원자 그대로 */ if(F.nid==null)F.nid=AM_DEP_ID0;
-  for(const a of AREA)for(const [sch,lvl] of [...a.hs.map(x=>[x,'hs']),...a.un.map(x=>[x,'col'])]){ const nG=lvl==='hs'?3:4, ey=Y-nG+1;
-    for(const f of amFill(sch,Y,lvl,amLvOf(sch))){ if(f.ey!==ey)continue; const e=amDepE(f.id,Y); if(!e)continue; const pr=clamp((e.pot-30)/13.3,.05,.9); if(f.P0.app>=pr)continue;
+  const C=[]; for(const a of AREA)for(const [sch,lvl] of [...a.hs.map(x=>[x,'hs']),...a.un.map(x=>[x,'col'])]){ const nG=lvl==='hs'?3:4, ey=Y-nG+1;
+    for(const f of amFill(sch,Y,lvl,amLvOf(sch))){ if(f.ey!==ey)continue; const e=amDepE(f.id,Y); if(!e)continue; const pr=clamp((e.pot-30)/13.3,.05,.9); if(f.P0.app>=pr)continue; C.push({sch,ey,f,e,m:pr-f.P0.app,fill:amFillY(sch)!=null}); } }
+  /* fill programs (13_amateur_league amFillOpen) add schools, not candidates: high-school applicants stay at the count the original schools
+     produce, keeping the strongest wish (pr-app) across all schools. Without fill applicants the list is untouched (same order as before). */
+  if(C.some(c=>c.fill)){ const H=C.filter(c=>amFLvl(c.sch)==='hs'), cap=H.filter(c=>!c.fill).length, keep=new Set(H.slice().sort((a,b)=>b.m-a.m||(a.f.id<b.f.id?-1:1)).slice(0,cap)); for(let i=C.length-1;i>=0;i--)if(amFLvl(C[i].sch)==='hs'&&!keep.has(C[i]))C.splice(i,1); }
+  for(const {sch,ey,f,e} of C){ {
       const n0=G.nextId, nid=F.nid++; let p=null; try{ withRng(amHash('amdep:'+f.id),()=>{ const e2=Object.assign({},e,{id:nid,y:e.y.map(r=>r.slice())}); p=amMat(e2); p.amDep=f.id; p.amDepY=Y; if(p.isP)p.amVelo=veloOf(p)-(p.college?ri(1,3):ri(3,6)); else p.amRun=(+runOf(p)+.04).toFixed(2); }); } finally { G.nextId=n0; }
       if(!p)continue; (F.cv[sch+'#'+ey]=F.cv[sch+'#'+ey]||[]).push((f.isP?'p':'b')+f.i); out.push(p);
       for(const t in (G.amFw||{})){ const L=G.amFw[t], k=L.indexOf(f.id); if(k>=0)L[k]=p.id; } const P0=G.amPr||{}; for(const t in P0)if(P0[t][f.id]!=null){ P0[t][p.id]=P0[t][f.id]; delete P0[t][f.id]; } } }
@@ -63,6 +67,7 @@ function amDepSeniors(Y){ if(!amOn()||!AM_DEP_ON)return []; const F=amFS(), out=
 function amFClean(Y){ const F=amFS(); for(const y in F.fr)if(+y<Y-AM_DEP_KEEP)delete F.fr[y]; for(const k in F.lv){ const ey=+k.split('#').pop(); if(ey<Y-AM_DEP_KEEP)delete F.lv[k]; } for(const k in F.cv){ const ey=+k.split('#').pop(); if(ey<Y-AM_DEP_KEEP)delete F.cv[k]; }
   for(const t in F.sv)for(const s in F.sv[t])for(const y in F.sv[t][s])if(+y<Y-AM_DEP_KEEP)delete F.sv[t][s][y];
   for(const id in F.ob){ const q=amFId(id); if(!q||q.ey<Y-AM_DEP_KEEP)delete F.ob[id]; }
+  if(F.hp)for(const id in F.hp){ const q=amFId(id); if(!q||q.ey+(amFLvl(q.sch)==='hs'?3:4)-1<Y)delete F.hp[id]; } /* stage 2 policy records of graduated members (13j hspRecordF) */
   for(const t in (G.amFw||{})){ const L=G.amFw[t]; for(let i=L.length-1;i>=0;i--){ const q=typeof L[i]==='string'&&L[i][0]==='f'?amFId(L[i]):null; if(q&&q.ey+(amFLvl(q.sch)==='hs'?3:4)-1<Y)L.splice(i,1); } } }
 /* 시즌이 끝나면(또는 새해에) 그 시즌 부원 기록 줄을 보관 */
 function amFKeep(S){ if(!S||!S.fr)return; amFS().fr[S.y]=S.fr; }

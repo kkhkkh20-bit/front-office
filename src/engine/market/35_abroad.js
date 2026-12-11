@@ -467,16 +467,24 @@ function usHsNat(){ let f=null; try{ f=draftPickOrder()[0]; }catch(e){} return f
 function usHsPool(){ return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect); }
 function usHsRoom(tid){ try{ return rosterProj(tid)<ROSTER_MAX; }catch(e){ return true; } }
 function usHsAiTop(tid,p,C){ let need={}; try{ need=draftNeed(tid); }catch(e){} const L=C.slice().sort((a,b)=>aiDraftScore(tid,b,need)-aiDraftScore(tid,a,need)); return L[0]===p; } /* old usHsAi check (main RNG pattern unchanged) */
+/* real territory slots follow the territory map (10b terrHas, via draftTerrOk) */
 function usHsTerrSlots(p){
   if(!p||!terrOn(G.year))return [];
-  const area=areaOf(p);
   let slots=[];
   try{ slots=draftTerrPicks(draftOrders(),0); }catch(e){}
-  return area?slots.filter(slot=>teamArea(slot.tid)===area):[];
+  return slots.filter(slot=>draftTerrOk(p,slot));
 }
-function usHsMainHolder(p){ return usHsTerrSlots(p)[0]||usHsNat(); }
+/* old-rule slots (whole home area, r1 order) only fix the main R() pattern, as before the territory map */
+function usHsOldTerrSlots(p){
+  if(!p||!terrOn(G.year))return [];
+  const area=areaOf(p); if(!area)return [];
+  let r1=[];
+  try{ r1=(draftOrders()||{}).r1||[]; }catch(e){}
+  return r1.filter(tid=>teamArea(tid)===area).map(tid=>({rd:0,tid,pid:null,terr:true}));
+}
+function usHsMainHolder(p){ return usHsOldTerrSlots(p)[0]||usHsNat(); }
 function usHsCands(p){ const slots=usHsTerrSlots(p), national=usHsNat(); if(national)slots.push(national); return slots; }
-function usHsCanTake(c,p,C){ if(!c||!usHsRoom(c.tid))return false; if(c.tid===G.user&&!G.unemp)return true; return c.terr?aiTerrPick(c.tid,C.map(x=>x.id),{terr:true,tid:c.tid})===p.id:usHsAiTop(c.tid,p,C); }
+function usHsCanTake(c,p,C){ if(!c||c.terr&&!usHsRoom(c.tid))return false; /* post-review 12-11: the real draft's roster rule. A full roster skips a territory slot (aiDraftPick, delegated user pick); a round-1 national pick is still made when full */ if(c.tid===G.user&&!G.unemp)return true; return c.terr?aiTerrPick(c.tid,C.map(x=>x.id),{terr:true,tid:c.tid})===p.id:usHsAiTop(c.tid,p,C); }
 function usHsHolder(p,C){ if(!p)return null; return withRng(rngHash('usHsHolder',G.year,p.id),()=>{ const P=C||usHsPool(); for(const c of usHsCands(p))if(usHsCanTake(c,p,P))return c; return null; }); }
 const usHsAiI=(tid,p)=>{ const t=team(tid), pl=t&&planOf(t); return (pl==='build'||pl==='star'||pl==='next')&&signFunds(tid)>=usHsCost(p,0)*2?0:1; };
 /* On a changed eligibility path, retain the main-stream draws for the previous holder. A missing user decision takes the event default. */
@@ -502,8 +510,12 @@ function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)ret
 /* 설득 자격·비용: 지금도 1순위를 쥐고 있고(검수 11-09c: 지명권을 넘긴 뒤에도 설득), 최고 대우는 보유 현금 안에서만(현금 0원에서 결제) */
 function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)return ''; const first=usHsHolder(p); if(!first||first.tid!==G.user||G.unemp)return !G.unemp&&!usHsRoom(G.user)&&usHsCands(p).some(c=>c.tid===G.user)?`정식 선수 자리가 없어 지명할 수 없으므로 설득할 수 없습니다. ${rosterFullMsg(G.user)}`:first&&first.terr?'이 선수는 다른 구단 연고 권역 출신이라 그 구단이 1차 지명으로 먼저 뽑을 수 있어 설득할 수 없습니다.':'1라운드 1순위 지명권이 이제 우리 구단에 없어 설득할 수 없습니다.';
   const cost=Math.round(p.usOff.bonus*1.3); if(i===0&&signFunds(G.user)<cost)return `추가 약속 ${money(cost)}을 낼 수 없습니다(${spendTxt()}).`; return ''; }
-EVH.usHs={ can:usHsWhy, pick(e,i){ const p=G.players[e.data.pid]; if(!p||!p.prospect||!p.usOff)return '이미 정리된 일입니다.';
-  if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } const why=usHsWhy(e,i), div=!!(p.usSh&&p.usSh.y===G.year), main=usHsMainHolder(p), oldOk=!div&&main&&main.tid===G.user&&!G.unemp&&(i!==0||signFunds(G.user)>=usHsCost(p,0)); /* oldOk: the old rule would roll on main R() here */
+/* oldOk: the old rule (pre 12-11) would roll on main R() for this choice */
+function usHsOldOk(p,i){ const main=usHsMainHolder(p); return !(p.usSh&&p.usSh.y===G.year)&&!!main&&main.tid===G.user&&!G.unemp&&(i!==0||signFunds(G.user)>=usHsCost(p,0)); }
+/* post-review 12-11: a click the old rule accepted (it rolled on main R()) is not stopped here; pick() makes that draw and closes the event as not persuaded with the reason */
+function usHsCan(e,i){ const why=usHsWhy(e,i); if(!why)return ''; const p=G.players[e.data.pid]; return p&&p.prospect&&p.usOff&&usHsOldOk(p,i)?'':why; }
+EVH.usHs={ can:usHsCan, pick(e,i){ const p=G.players[e.data.pid]; if(!p||!p.prospect||!p.usOff)return '이미 정리된 일입니다.';
+  if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } const why=usHsWhy(e,i), div=!!(p.usSh&&p.usSh.y===G.year), oldOk=usHsOldOk(p,i);
   if(why){ if(oldOk){ const r=R(); p.usSh={y:G.year,st:r<usHsCh(G.user,p,i)?1:0}; } e.pick=2; return why+' 설득하지 않았습니다.'; } /* 자동 처리로 와도 같은 조건 */
   const side=div||!oldOk; if(side&&!div)p.usSh={y:G.year,st:0};
   const cost=usHsCost(p,i);

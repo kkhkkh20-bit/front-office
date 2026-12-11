@@ -56,16 +56,23 @@ const SCHOOL_PORTRAIT_KITS={
  "마산용마고":["#282729","#f2efec"]
 };
 function schoolPortraitKey(p){return p.amDep||p.id;}
-const SCHOOL_PORTRAIT_AM_OFFSET=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
 // Age review: exclude mature-looking pro photos only from the school family; retain all source indexes.
 const SCHOOL_PORTRAIT_AGE_EXCLUDED=new Set([9,10,11,13,14,16,17,22,23,24,25,28,29,33,34,35,40,41,45,46,47,50,51,52,53,57,58,59,62,63,64,65]);
-// Near-identical images identified in a side-by-side review. Keep slot numbers stable for saved players.
-const SCHOOL_PORTRAIT_EXCLUDED=new Set([...SCHOOL_PORTRAIT_AGE_EXCLUDED,...[23,32,35,45,65,74,101,149,172,174,177,180,181,183,185,186,190,200,207,208,213,217,220,222,248,261,290].map(n=>SCHOOL_PORTRAIT_AM_OFFSET+n)]);
+let schoolPortraitCatalog;
+function schoolPortraitConfig(){
+ if(!schoolPortraitCatalog){
+  const offset=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
+  // Near-identical images identified side by side. Retain the source slot numbers in saves.
+  const excluded=new Set([...SCHOOL_PORTRAIT_AGE_EXCLUDED,...[23,32,35,45,65,74,101,149,172,174,177,180,181,183,185,186,190,200,207,208,213,217,220,222,248,261,290].map(n=>offset+n)]);
+  schoolPortraitCatalog={offset,excluded};
+ }
+ return schoolPortraitCatalog;
+}
 function schoolPortraitSlotOK(slot,size){
- return Number.isInteger(slot)&&slot>=0&&slot<size&&!SCHOOL_PORTRAIT_EXCLUDED.has(slot);
+ return Number.isInteger(slot)&&slot>=0&&slot<size&&!schoolPortraitConfig().excluded.has(slot);
 }
 function schoolPortraitAssignments(rosters,size){
- const slots=G.schoolFaces||(G.schoolFaces={});
+ const slots=G.schoolFaces||(G.schoolFaces={}),{excluded}=schoolPortraitConfig();
  // Revalidate saved slots even when the roster object survives a save reload.
  const totals=new Uint16Array(size),groups=[];
  for(const {lvl,B,P} of Object.values(rosters)){
@@ -84,7 +91,7 @@ function schoolPortraitAssignments(rosters,size){
   let choice=null;
   for(let step=0;step<size;step++){
    const slot=(start+step)%size;
-   if(SCHOOL_PORTRAIT_EXCLUDED.has(slot))continue;
+   if(excluded.has(slot))continue;
    if(choice===null||used[slot]<used[choice]||(used[slot]===used[choice]&&totals[slot]<totals[choice]))choice=slot;
   }
   slots[id]=choice;
@@ -96,7 +103,7 @@ function schoolPortraitAssignments(rosters,size){
 function schoolPortraitAddress(p){
  if(!p||p.id==null||p.college||!p.school||(!p.prospect&&!p.amSim&&!p.amDep)||!G||G.f6off)return null;
  if(!AREA.some(area=>area.hs.includes(p.school)))return null;
- const size=SCHOOL_PORTRAIT_AM_OFFSET+AM_FACES.length;
+ const {offset,excluded}=schoolPortraitConfig(),size=offset+AM_FACES.length;
  const id=schoolPortraitKey(p);
  let c=G.schoolFaces?.[id];
  if(!schoolPortraitSlotOK(c,size)){
@@ -104,7 +111,7 @@ function schoolPortraitAddress(p){
   c=slots[id];
   if(!schoolPortraitSlotOK(c,size)){
    c=rngHash('school-portrait-roster',id)%size;
-   while(SCHOOL_PORTRAIT_EXCLUDED.has(c))c=(c+1)%size;
+   while(excluded.has(c))c=(c+1)%size;
   }
   slots[id]=c;
  }
@@ -186,7 +193,7 @@ function paintSchoolPortrait(im,cs,photo){
 
 const PORTRAIT27_MASK_CACHE=new Map();
 function portrait27Entry(a){
- if(typeof PORTRAITS27==='undefined'||!a||!Number.isInteger(a.c))return null;
+ if(!a||!Number.isInteger(a.c)||typeof PORTRAITS27==='undefined')return null;
  const family=({p:'pro',am:'amateur',f7c:'coach'})[a.s],P=family&&PORTRAITS27[family],n=P&&a.c-P.offset;
  return P&&n>=0&&n<P.ids.length?{family,P,n}:null;
 }
@@ -215,7 +222,7 @@ function portrait27Canvas(im,cs,photo){
 /* Freeze the 360-person ID-derived defaults before an older save sees the larger catalog.
    This runs once at new-game/load/import boundaries, never in a roster/card read. */
 function portrait27Prepare(g,fresh=false){
- if(!g||typeof PORTRAITS27==='undefined'||g.f27?.v===2)return;
+ if(!g||g.f27?.v===2||typeof PORTRAITS27==='undefined')return;
  const previousCatalogSize=g.f27?.v===1?FOREIGN_ADDED_PORTRAITS.offset:360;
  const portraits={...(g.f17||{})};
  if(!fresh){const add=(id,nat,orig,foreign)=>{if(id==null||portraits[id]!=null||g.f6?.[id]!=null||g.fam?.[id])return;const p=g.players?.[id];if(p?.team!=null&&p.fjD==null&&!p.ovRecruit)return;
