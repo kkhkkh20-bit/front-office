@@ -45,6 +45,7 @@ function calEvents(d){ const o=dobj(d); const out=[]; const c=G.cal;
   if(d>G.day)for(const p of ownedOf(G.user)){ /* 확정된 복귀일은 장기 재활도 처음부터 표시(검수 11-18 #447). */ if(p.injOut>0&&G.day+p.injOut===d)out.push({k:'pl',t:`${p.name} 복귀 예정(${injNow(p)})`}); }
   for(const p of Object.values(G.players)){ if(p.team!==G.user&&!(p.mil&&p.mil.tid===G.user))continue; const m=p.mil; if(!m)continue; if(m.until&&m.from===d||m.pf===d)out.push({k:'pl',t:`${p.name} ${m.unit||'군'} 입대`}); if(m.until===d||m.pu===d)out.push({k:'pl',t:`${p.name} 전역${m.exempt?'(병역 특례 조기 전역)':''}`}); } /* 예약 입대와 지난 전역(특례 조기 전역 포함)도(검수 11-09zk) */
   try{ out.push(...promoCalEv(d)); }catch(e){} /* 프로모션 데이(44c_promotions) */
+  try{ out.push(...lcalCalEv(d)); }catch(e){} /* league special days (95c_league_cal), after our own deadlines */
   for(const n of calNotesAt(d))out.push({k:'me',t:`메모: ${n.text}${n.repeat?' · 매년':''}`});
   return [...calPhases(d),...out]; }
 /* 그날 우리 경기 */
