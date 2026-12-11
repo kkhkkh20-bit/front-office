@@ -41,7 +41,7 @@ function mailEvPick(m){ const a=(m.acts||[]).find(x=>x.a==='evPick'),e=(G.evs||[
 function ibTask(m){ if(mailDone(m))return false; if(m.oid)return (G.offers||[]).some(o=>o.id===m.oid); /* 살아 있는 트레이드 제안 */
   if(/^\[인터뷰 요청\]/.test(m.subj))return !!(G.iv&&!G.iv.done&&m.day>=G.iv.day); /* 아직 응하지 않은 인터뷰 */
   return m.imp&&!m.read&&stopOn(m)&&!(m.kind==='트레이드'&&/원한다/.test(m.subj)); } /* 현재 중단 설정에 해당하는 결재·중요 소식 */
-function mailFilter(f){ return G.mail.filter(m=>!ibSpoiled(m)&&(f==='all'||(!m.injArchived&&(f==='default'||(f==='task'?(ibTask(m)||ibMust(m)):f==='unread'?ibUnr(m):f==='player'?typeof m.face==='number':f==='hs'?ibHsMail(m):ibCat(m)===f))))); }
+function mailFilter(f){ return (f==='all'?mailAllList():G.mail).filter(m=>!ibSpoiled(m)&&(f==='all'||(!m.injArchived&&(f==='default'||(f==='task'?(ibTask(m)||ibMust(m)):f==='unread'?ibUnr(m):f==='player'?typeof m.face==='number':f==='hs'?ibHsMail(m):ibCat(m)===f))))); }
 function ibDay(d){ const k=G.day-d; if(k===0)return '오늘'; if(k===1)return '어제'; return `${dmd(d)} (${WD[dobj(d).w]})`; }
 /* 제목이 본문 첫 문장을 그대로 잘라 만든 경우(stop·note) 본문에서 겹치는 부분을 덜어 낸다 */
 function ibSplit(m){ let subj=m.subj, L=m.body.split('\n').filter(Boolean); const s0=subj.replace(/…$/,''); if(L.length&&L[0].startsWith(s0)){
@@ -144,7 +144,7 @@ function inboxView(){
   const pin=ibPinned(list); const pinS=new Set(pin.map(m=>m.id)); const rest=list.filter(m=>!pinS.has(m.id));
   const all0=pin.concat(rest).map(m=>m.id); const W=ibWide();
   let sel=[UI.mailFocus,UI.ibSel].find(v=>v&&all0.includes(v));
-  if(UI.mailFocus&&!sel&&G.mail.some(m=>m.id===UI.mailFocus&&!ibSpoiled(m))){ UI.mf='all'; UI.mfFrom=null; UI.mfUnread=false; return inboxView(); }
+  if(UI.mailFocus&&!sel&&(m=>m&&!ibSpoiled(m))(mailById(UI.mailFocus))){ UI.mf='all'; UI.mfFrom=null; UI.mfUnread=false; return inboxView(); }
   if(UI.mailFocus&&sel&&!W)UI.ibOpen=sel; UI.ibSel=sel||null;
   /* 지난 소식은 최근 lim건까지(고른 소식이 그보다 뒤면 거기까지), 나머지는 맨 아래 '더 보기' */
   const lim=UI.ibN||80; const ri=sel?rest.findIndex(m=>m.id===sel):-1; const cut=Math.max(lim,ri+1); const shown=rest.slice(0,cut);

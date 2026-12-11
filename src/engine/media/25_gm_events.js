@@ -3,6 +3,8 @@
  기한 안에 정하지 않으면 기본 선택으로 처리된다. */
 function evInit(){ G.evs=G.evs||[]; G.evf=G.evf||[]; G.evlog=G.evlog||[]; }
 function evOpen(){ evInit(); return G.evs.filter(e=>!e.done); }
+/* 12-11 meddeleg fix: a team-doctor-delegated injury decision counts as open until its deadline, like the undelegated one (cleanup and evWeek see the same set, so main R() use is identical) */
+function evHeld(e){ return !!e&&(!e.done||(!!e.medDeleg&&G.day<=e.exp)); }
 /* 핵심 결정: 나타나면 진행을 멈추고, 기한 하루 전에 한 번 더 멈춘다. 나머지 일상 결정은 알림 뒤 기한이 지나면 기본안으로 처리하고 결과를 보고한다 */
 const EV_KEY=new Set(['scandal','reinf','clash','agent','fx','dline','fovs','post','mreq','mpick']); /* 12-06i: injury treatment mail does not stop the day (default team doctor) */
 const EV_GM=new Set(['gmRenew','cmt','asEl']); /* 단장 계약·협회 표결: 비서에게 넘길 수 없고 진행 멈춤 설정과 상관없이 멈춘다(검수 11-09zb) */
@@ -23,7 +25,7 @@ function evChoiceLabel(e,i=e.pick??e.def){ return e.actualChoice&&e.actualChoice
 function evNew(k,title,sit,opts,o){ evInit(); o=o||{};
   const e={id:'e'+(G.evSeq=(G.evSeq||0)+1),k,day:G.day,exp:G.day+(o.exp===0?0:(o.exp||5)),title,sit,opts:opts.map(x=>({l:x.l,fx:x.fx})),def:o.def??opts.length-1,data:o.data||{},ref:o.ref??null,from:o.from||'운영팀',done:false}; if(o.key)e.key=true; /* 일상 종류라도 이번 건은 단장이 직접(레전드 은퇴 결정, 피드백 11-18) */
   { const pid=e.data&&e.data.pid!=null?e.data.pid:null; const q=pid!=null?G.players[pid]:null; if(q&&q.team===G.user)e.pt=G.user; } /* 우리 선수에 대한 결정: 결정할 때도 그 선수가 우리 소속인지 다시 본다(evPick) */
-  G.evs.push(e); for(let i=0;G.evs.length>40&&i<G.evs.length;)if(G.evs[i].done)G.evs.splice(i,1); else i++; /* 한도는 끝난 결정부터 지운다. 미결 결정은 남긴다(검수 11-09za) */ { const rid=e.ref!=null?e.ref:(e.data&&e.data.pid); if(rid!=null){ G.evRecent=G.evRecent||{}; G.evRecent[k+':'+rid]=G.day; G.evRecent['p:'+rid]=G.day; } }
+  G.evs.push(e); for(let i=0;G.evs.length>40&&i<G.evs.length;)if(!evHeld(G.evs[i]))G.evs.splice(i,1); else i++; /* 한도는 끝난 결정부터 지운다. 미결 결정은 남긴다(검수 11-09za) */ { const rid=e.ref!=null?e.ref:(e.data&&e.data.pid); if(rid!=null){ G.evRecent=G.evRecent||{}; G.evRecent[k+':'+rid]=G.day; G.evRecent['p:'+rid]=G.day; } }
   const lines=opts.map((x,i)=>`${i+1}. ${x.l}: ${x.fx}`).join('\n');
   const m=mail(e.from,title,`${sit}\n\n${lines}\n\n${dmd(e.exp)}까지 정하지 않으면 "${opts[e.def].l}"(으)로 처리됩니다.`,{imp:true,kind:k==='inj'&&injDelegOn()?'부상':'결정',injSummary:o.injSummary,cat:o.cat,ref:e.ref,face:o.face??null,acts:opts.map((x,i)=>({l:x.l,a:'evPick',v:e.id+':'+i}))});
   e.mid=m.id; if(EV_GM.has(k))m.cat='must'; if(k==='inj'&&injDelegOn()){ e.medDeleg=true; evPick(e.id,e.def,true); }
@@ -35,11 +37,11 @@ function evExpired(e){ return !!e&&!e.done&&e.exp!=null&&G.day>e.exp; }
 function evCanLate(e){ return !!(e&&!e.done&&EVH[e.k]?.canLate&&e.waitLegal); }
 function evPick(id,i,auto){ const e=(G.evs||[]).find(x=>x.id===id); if(!e||e.done)return '이미 정한 일입니다.'; if(!auto&&evExpired(e)&&!evCanLate(e))return '결정 답변 기한이 지났습니다. 다음 날 기본안으로 처리됩니다.';
   if(!Number.isInteger(i)||i<0||i>=e.opts.length)return '선택할 수 없는 항목입니다.';
-  if(e.pt!=null){ const q=G.players[e.data.pid]; if(!q||q.team!==e.pt||G.user!==e.pt){ e.done=true; e.void=true; e.res='선수가 우리 구단을 떠나 결정이 끝났습니다.'; const m=G.mail.find(x=>x.id===e.mid); if(m){ m.acts=[]; m.read=true; m.imp=false; m.body+=`\n\n[종료] ${q?q.name:'선수'}이(가) 우리 구단을 떠나 이 결정은 적용하지 않았습니다.`; } return e.res; } } /* 실행 시점 소속 재검사: 떠난 선수에게 옛 결정(징계·면담 등)을 적용하지 않는다 */
-  if((!auto||EVH[e.k]?.canAuto)&&EVH[e.k]&&EVH[e.k].can){ const why=EVH[e.k].can(e,i); if(why){ if(auto&&EVH[e.k].canLate&&!e.done&&!e.waitLegal){ e.waitLegal={d:G.day,why}; const m=(G.mail||[]).find(m=>m.id===e.mid); if(m)m.body+=`\n\n[대기] ${why}. 대체 계약은 유지합니다. 선수 구성을 조정한 뒤 이 메일에서 다시 선택해 주세요.`; } return why; } } /* 지금 고를 수 없는 선택은 결정으로 남기지 않고 이유를 알린다. canAuto 종류는 자동 실행도 같은 사전 검사를 한다. */
+  if(e.pt!=null){ const q=G.players[e.data.pid]; if(!q||q.team!==e.pt||G.user!==e.pt){ e.done=true; e.void=true; e.res='선수가 우리 구단을 떠나 결정이 끝났습니다.'; const m=mailById(e.mid); if(m){ m.acts=[]; m.read=true; m.imp=false; m.body+=`\n\n[종료] ${q?q.name:'선수'}이(가) 우리 구단을 떠나 이 결정은 적용하지 않았습니다.`; } return e.res; } } /* 실행 시점 소속 재검사: 떠난 선수에게 옛 결정(징계·면담 등)을 적용하지 않는다 */
+  if((!auto||EVH[e.k]?.canAuto)&&EVH[e.k]&&EVH[e.k].can){ const why=EVH[e.k].can(e,i); if(why){ if(auto&&EVH[e.k].canLate&&!e.done&&!e.waitLegal){ e.waitLegal={d:G.day,why}; const m=mailById(e.mid); if(m)m.body+=`\n\n[대기] ${why}. 대체 계약은 유지합니다. 선수 구성을 조정한 뒤 이 메일에서 다시 선택해 주세요.`; } return why; } } /* 지금 고를 수 없는 선택은 결정으로 남기지 않고 이유를 알린다. canAuto 종류는 자동 실행도 같은 사전 검사를 한다. */
   e.done=true; e.pick=i; if(auto)e.auto=true;
   let r=''; try{ r=(EVH[e.k]&&EVH[e.k].pick(e,i))||''; }catch(err){ r=''; } if(Number.isInteger(e.pick)&&e.pick!==i&&e.opts[e.pick])i=e.pick; /* 처리 중 실제로 바뀐 선택(정원이 차 복귀 불가 등)으로 기록(검수 11-07) */
-  e.res=r; const choice=evChoiceLabel(e,i); let dw=''; if(auto&&e.deleg&&!e.why&&EVH[e.k]&&EVH[e.k].autoWhy)try{ dw=EVH[e.k].autoWhy(e,i)||''; }catch(err){ dw=''; } /* 비서가 무엇을 왜 골랐는지(카페 11-21) */ const m=G.mail.find(x=>x.id===e.mid); if(m){ m.acts=[]; try{ if(EVH[e.k]&&EVH[e.k].acts)m.acts=EVH[e.k].acts(e,i)||[]; }catch(err){} /* 결정 뒤에도 남는 버튼(창단 단장 수락 취소) */ m.read=true; m.imp=false; m.body+=`\n\n[결정] ${choice}${e.medDeleg?' (팀닥터에게 위임)':e.deleg?' (비서가 맡은 일)':auto?' (기한이 지나 자동 처리)':''}${e.deleg&&(e.why||dw)?`\n${e.why||dw}`:''}${r?`\n${r}`:''}`; }
+  e.res=r; const choice=evChoiceLabel(e,i); let dw=''; if(auto&&e.deleg&&!e.why&&EVH[e.k]&&EVH[e.k].autoWhy)try{ dw=EVH[e.k].autoWhy(e,i)||''; }catch(err){ dw=''; } /* 비서가 무엇을 왜 골랐는지(카페 11-21) */ const m=mailById(e.mid); if(m){ m.acts=[]; try{ if(EVH[e.k]&&EVH[e.k].acts)m.acts=EVH[e.k].acts(e,i)||[]; }catch(err){} /* 결정 뒤에도 남는 버튼(창단 단장 수락 취소) */ m.read=true; m.imp=false; m.body+=`\n\n[결정] ${choice}${e.medDeleg?' (팀닥터에게 위임)':e.deleg?' (비서가 맡은 일)':auto?' (기한이 지나 자동 처리)':''}${e.deleg&&(e.why||dw)?`\n${e.why||dw}`:''}${r?`\n${r}`:''}`; }
   if(auto&&!G.unemp&&!e.medDeleg){ (G.autoLog=G.autoLog||[]).unshift({d:G.day,t:e.title,c:choice,r:(dw?dw+' ':'')+(r||''),k:e.k,why:e.deleg?'deleg':'exp'}); if(G.autoLog.length>20)G.autoLog.length=20; } /* 자동 처리 결과는 따로 메일을 보내지 않고 주간 요약에 한 줄로 모은다 */
   G.stops=(G.stops||[]).filter(x=>x.id!==e.mid);
   G.evlog.unshift({d:G.day,y:G.year,t:e.title,c:choice,r,k:e.k,id:e.id,auto:!!auto}); if(G.evlog.length>80)G.evlog.length=80;
@@ -52,7 +54,7 @@ function evDaily(){ if(!G.evs)return;
 function aiScandalWeek(){ if(period()!=='season'||R()>.025)return; const t=pick(G.teams.filter(x=>x.id!==G.user)); const L=playersOf(t.id).filter(p=>!(p.susp>G.day)); if(!L.length)return; const p=pick(L); if(fineTier(t.id,'priv')&&rngHash('fine1124','scand',G.day,t.id,p.id)/4294967296>=fineScandMul(t.id))return; /* 사생활 내규 억제: 우리 구단과 같은 배수, 따로 씨앗(93b_fines) */ const ty=wpick({gamble:.25,drink:.3,sns:.3,dui:.15}); const S=SCAND[ty]; const cl=ty!=='sns'?R()<.5:false; /* same main R() calls as before (club roll only for the old kbo>0 kinds) */
   const v=scandLv(ty,p), LV=S.lv[v], kt=scandKbo(p,LV), pr=prOf(t.id), dn=!!(pr&&pr.fan<45); fineCase(t.id,p,'priv',LV.t,fineFor(t.id,'priv',S.cf[v]),dn); if(cl)p.susp=Math.max(p.susp||0,G.day)+gDays(S.club[v]); /* AI: same options as the user's decision (fine, fine+suspension, donation) */
   story(p,`${LV.t}로 징계`,'inj'); wire('징계',`${tshort(t.id)} ${p.name}, ${LV.t}로 ${ASSOC.s} ${kt}${cl?` · 구단 출장정지 ${S.club[v]}경기`:''}${dn?' · 구단 벌금 전액 기부':''}`,{tid:t.id,ref:p.id}); }
-function evWeek(){ try{ aiScandalWeek(); }catch(err){} try{ aiTeamWeek(); }catch(err){} if(period()!=='season'||G.gameOver||!G.mgr[G.user])return; evInit(); if(G.evs.some(e=>!e.done||(e.medDeleg&&G.day<=e.exp)))return; if(R()>.8)return;
+function evWeek(){ try{ aiScandalWeek(); }catch(err){} try{ aiTeamWeek(); }catch(err){} if(period()!=='season'||G.gameOver||!G.mgr[G.user])return; evInit(); if(G.evs.some(evHeld))return; if(R()>.8)return;
   const recent=new Set(G.evlog.filter(x=>x.d>G.day-35&&x.y===G.year).map(x=>x.k));
   /* 같은 선수에게 같은 종류 일이 90일 안에 또 생기지 않게, 어떤 선수든 개인 일상 사건은 45일에 한 번 */
   const RC=G.evRecent||{}; const pidOf=d=>d&&(d.r&&d.name&&d.id!=null?d.id:d.p&&d.p.id!=null?d.p.id:d.a&&d.a.id!=null?d.a.id:null);
