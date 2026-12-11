@@ -1,6 +1,12 @@
 # Status
 
-Updated 2026-12-11.
+Updated 2026-12-12.
+
+## Review 4 fixes
+
+- `review4-fix-1212-ready` integrates latest tested main `0b3ae2c9b` in `d9c26af38`. It preserves legacy PA follow-up RNG, restores the renewed school shadow's candidate draw, and freezes overseas totals at signing.
+- Build, static, review4 (3/3), 12-11 (128/128), and 11-09b (28/28) passed. Fresh worlds and main RNG match main across three seeds and the separate full-world check.
+- Same-output first differs from rebuilt main at setup. Only four signing snapshots per seed differ there, with identical main RNG calls and next draw. The stored baseline also predates the seed-33 founding-draft hash already on main. See HANDOFF.md.
 
 ## High-school league stage 3
 
