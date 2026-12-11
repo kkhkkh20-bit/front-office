@@ -181,6 +181,39 @@ function kpaFundYear(){ const S=G.kpa, F=S.fund; if(F.y===G.year)return; F.y=G.y
     if(best.id===ME()){ news('리그',`${KPA.s}, ${tshort(best.id)}을(를) 선수 존중 모범 구단으로 꼽아`,`선수협은 "올해 선수와의 계약·방출 과정이 가장 투명했다"고 밝혔습니다.${fx?' 선수단 분위기가 조금 좋아졌습니다.':''}`,1,{tid:best.id}); }
     else wire('선수협',`${KPA.s}, ${tshort(best.id)} 선수 존중 모범 구단 선정`,{tid:best.id}); } }
 function kpaSpring(){ const S=G.kpa; if(S.cd.spr===G.year)return; S.cd.spr=G.year; for(const t of G.teams){ const r=kpaRel(t.id); if(r!==50)S.rel[t.id]=Math.round(r+(50-r)/4); } kpaRepsCheck(S,true); if(!S.agenda.length)kpaAgendaSet(S); }
+/* --- positions on other league votes (12-11, players-assoc stage 1): territory pick (10b_terr_pick) and expansion (89).
+ Stance is pure (president style; expansion always yes: more roster jobs), so the ask text, the AI vote and the council agree.
+ Every automatic club vote gets the same small nudge (terr: +-KPA_TERR_NUDGE on the lean; exp: +KPA_EXP_NUDGE on the yes chance).
+ After the vote each club that sided with the KPA gets +1 relation, each club against it -1 (the user's own ballot counts the same).
+ No RNG; no new save fields except cd keys. */
+const KPA_TERR_NUDGE=.06, KPA_EXP_NUDGE=.03;
+function kpaPos(k,kind){ if(WORLD_BUILD>0||!kpaOn())return 0; const P=G.kpa.pres; if(!P)return 0;
+  if(k==='exp')return 1;
+  if(k==='terr'){ const on=P.st==='welfare'?1:P.st==='hard'?-1:0; return kind==='off'?-on:on; } return 0; }
+function kpaPosWhy(k,kind){ const s=kpaPos(k,kind);
+  if(k==='exp')return '구단이 늘면 1군·퓨처스 자리가 늘어 선수 일자리가 커진다';
+  if(!s)return '구단들이 합의할 문제라며 찬반을 밝히지 않았다';
+  const rev=kind!=='off', pro=s>0; /* pro = for the proposal */
+  return (rev===pro)?'고향 구단에서 뛰는 유망주가 늘고 1차 지명 계약금도 보장된다':'아마추어 선수가 갈 구단을 고를 기회가 줄고 연고 권역이 작은 구단 출신만 불리해진다'; }
+const kpaPosWord=s=>s>0?'찬성':s<0?'반대':'중립';
+function kpaTerrNudge(P){ return P?kpaPos('terr',P.kind)*KPA_TERR_NUDGE:0; }
+function kpaExpNudge(){ return kpaPos('exp')*KPA_EXP_NUDGE; }
+/* one line for the user's ballot (terrAsk / expAsk) */
+function kpaAskLine(k,kind){ const s=kpaPos(k,kind); if(!kpaOn()||!G.kpa.pres)return ''; return `\n${KPA.s} 입장: ${kpaPosWord(s)}(${kpaPosWhy(k,kind)}).${s?' 선수협과 같은 쪽에 표를 던지면 관계가 조금 좋아지고, 반대쪽이면 조금 나빠집니다.':''}`; }
+function kpaPosSay(day){ const S=G.kpa;
+  const T=G.terrD, P=T&&T.prop; if(P&&P.y===G.year&&!P.done&&S.cd.terrSay!==G.year&&day>=KD(12,3)&&day<KD(12,10)){ S.cd.terrSay=G.year; const s=kpaPos('terr',P.kind), nm=`1차 지명 ${P.kind==='on'?'부활':'폐지'}`;
+    news('리그',`${KPA.s}, ${nm} 안건에 ${s?`"${kpaPosWord(s)}"`:'"구단 합의 존중"'}`,`${S.pres.name} ${KPA.head}${S.pres.acting?'(직무대행)':''}: "${kpaPosWhy('terr',P.kind)}." 12월 10일 실행위원회 표결을 앞두고 낸 입장입니다.${s?' 단장들의 판단에 조금 영향을 줄 수 있습니다.':''}`,0,{});
+    kpaLog('pos',`${nm} 안건 ${kpaPosWord(s)} 입장`,null); }
+  const E=G.exp; let vd=null; try{ vd=E&&E.stage==='talk'&&typeof expVd==='function'?expVd(E):null; }catch(e){}
+  if(vd!=null&&vd>day&&vd-day<=15&&S.cd.expSay!==E.city+vd){ S.cd.expSay=E.city+vd;
+    news('리그',`${KPA.s}, ${E.city} 신생 구단 창단 "찬성"`,`${S.pres.name} ${KPA.head}: "${kpaPosWhy('exp')}." ${dmd(vd)} 구단 표결을 앞두고 창단을 지지했습니다. 구단들의 표심에 조금 영향을 줄 수 있습니다.`,0,{});
+    kpaLog('pos',`${E.city} 창단안 찬성 입장`,null); } }
+/* rows: [[tid, 1 yes | 0 no], ...] of clubs that voted (abstentions left out) */
+function kpaAfterVote(k,rows,kind,nm){ if(WORLD_BUILD>0||!kpaOn())return; const s=kpaPos(k,kind); if(!s||!rows||!rows.length)return;
+  const w=[],a=[]; for(const [tid,v] of rows){ if(!team(tid))continue; const with_=(v?1:-1)*s>0; kpaRelAdd(tid,with_?1:-1); (with_?w:a).push(tid); }
+  kpaLog('vote',`${nm}: 선수협 입장(${kpaPosWord(s)})과 같은 구단 ${w.length} · 다른 구단 ${a.length}`,null);
+  if(!G.unemp&&G.user!=null&&(w.includes(G.user)||a.includes(G.user))){ const mine=w.includes(G.user);
+    mail(KPA.name,`${nm} 표결과 선수협`,`${KPA.s}는 ${kpaPosWord(s)} 입장이었습니다. 우리 구단은 ${mine?'같은 쪽':'다른 쪽'}에 표를 던져 선수협과의 관계가 ${mine?'조금 좋아졌습니다':'조금 나빠졌습니다'}: ${kpaRelWord(kpaRel(G.user))}(${kpaRel(G.user)}).`,{kind:'리그'}); } }
 /* daily hook (07_daily) */
 function kpaDaily(day){ if(WORLD_BUILD>0||typeof G==='undefined'||!G||!G.teams||!G.cal)return; day=day??G.day;
   withRng(rngHash('kpaDay',G.year,day),()=>{ const fresh=!kpaOn(); const S=kpaInit(); if(fresh)return; /* first day: state and baseline only */
@@ -196,4 +229,5 @@ function kpaDaily(day){ if(WORLD_BUILD>0||typeof G==='undefined'||!G||!G.teams||
     if(day===KD(12,11))try{ kpaCapReact(); }catch(e){}
     if(day===KD(12,19))try{ kpaAbsReact(); }catch(e){}
     if(day===KD(12,20))try{ kpaTalks(); }catch(e){}
+    try{ kpaPosSay(day); }catch(e){}
     for(const k in S.seen)if(G.day-S.seen[k]>400)delete S.seen[k]; }); }
