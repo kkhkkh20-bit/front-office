@@ -20745,6 +20745,14 @@ T('[cafe-1212] 감독 포지션 보강 요청: 2주 안에 돌아올 주전은 �
     setOut(30); ok(mgrSlotNow(U,'LF').rank===G.teams.length,'30일 부상인데 곧 돌아올 주전으로 셈'); ok(!/약하지 않습니다/.test(mreqGate('slot',{k:'LF'})),'오래 빠진 자리를 약점으로 보지 않음');
   } finally { leagueSlots=ls; p.injOut=0; delete p.injT; G.mvN=(G.mvN||0)+1; }
   const c=__rngCalls(); mgrSlotNow(U,'CF'); ok(__rngCalls()===c,'순위 계산이 난수를 씀'); });
+T('[cafe-1212] 스프링캠프 장소 정원: 10구단은 그대로, 구단이 늘면 장소마다 비례해 늘어 1차 장소가 모자라지 않는다',()=>{ fresh();
+  ok(G.teams.length===10&&sprcSl(1,'az')===2&&sprcSl(1,'fl')===1&&sprcSl(2,'oki')===6,'10구단 정원이 바뀜');
+  for(const city of ['성남','청주']){ G.exp={city,nick:'검수',market:.9}; expAddTeam(); } ok(G.teams.length===12,'준비 실패: 12구단');
+  ok(sprcSl(1,'fl')===2&&sprcSl(1,'az')===3&&sprcSl(2,'oki')===8,'12구단 정원 비례 확대 안 됨 '+[sprcSl(1,'fl'),sprcSl(1,'az'),sprcSl(2,'oki')]);
+  ok(Object.keys(SPRC1).reduce((s,k)=>s+sprcSl(1,k),0)>=G.teams.length,'1차 장소 총정원이 구단 수보다 적음');
+  G.day=dnum(G.year-1,12,1); ok(sprcOpen(),'준비 실패: 예약 기간'); const P=sprcPlan(G.user); G.rep=95; const o=G.teams.find(t=>t.id!==G.user); sprcPlan(o.id).s1='fl';
+  ok(!/꽉/.test(sprcBook(1,'fl')||''),'정원 2곳에 한 구단만 있는데 꽉 참'); let n=0; while(P.s1!=='fl'&&n++<40){ sprcBook(1,'fl'); P.fail={}; } ok(P.s1==='fl','플로리다 예약 실패');
+  const o2=G.teams.find(t=>t.id!==G.user&&t.id!==o.id); ok(sprcAiPick(o2,1)!=='fl'||sprcTaken(1,'fl')<sprcSl(1,'fl'),'AI가 꽉 찬 곳을 고름'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
