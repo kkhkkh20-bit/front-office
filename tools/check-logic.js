@@ -21854,6 +21854,50 @@ T('[팀 회의 1212] 드래프트 14일 전 추천과 개인 견해, 저장 이�
   ok(mail.kind==='회의록'&&G.teamMinutes.some(m=>m.id===mail.id)&&save===JSON.stringify(G)&&__rngCalls()===calls&&__rngState()===state,'옛 회의 소식 변환은 중복·주 난수 없음');
 });
 
+T('[combine-1212] 드래프트 공개 측정치와 구 저장 이관은 난수 없이 고정된다 [11-09b]',()=>{
+  fresh(); G.day=combineDay()-1; delete G.combine;
+  const p=draftBoardPool()[0], calls=__rngCalls();
+  combineMigrate(); ok(!combineOf(),'공개 전에는 생성하지 않음');
+  G.day++; p.amHOut=G.day+2; combineMigrate(); const first=JSON.stringify(combineOf());
+  ok(combineOf().rows[p.id]?.absent==='부상'&&Object.keys(combineOf().rows).length===draftBoardPool().length,'불참 사유와 전체 후보');
+  const row=Object.values(combineOf().rows).find(r=>!r.absent);
+  ok(row.run>0&&row.arm>0&&row.ht>0&&!('pot' in row)&&!('ofp' in row),'측정 항목만 공개');
+  G=JSON.parse(JSON.stringify(G)); worldReset(); combineMigrate();
+  ok(JSON.stringify(combineOf())===first&&__rngCalls()===calls,'재로드와 반복 이관은 같은 측정치 및 주 난수');
+});
+T('[combine-1212] 드래프트 개인 테스트는 비용, 일정, 잠재력 추정과 한 가지 면담만 적용한다',()=>{
+  fresh(); G.day=combineDay(); combineMigrate();
+  const p=draftBoardPool().find(p=>clubScoutFor(G.user,p)), tid=G.user, other=G.teams.find(t=>t.id!==tid).id;
+  const before=scoutReport(p), prior=G.spend.etc||0, calls=__rngCalls(), funds=opsFunds;
+  try{
+    opsFunds=()=>0; ok(combineBook(tid,p).includes('운영비')&&!combineTests(tid)[p.id],'예산 부족이면 예약 안 됨');
+    opsFunds=()=>1000;
+    ok(combineBook(tid,p)===''&&combineBook(tid,p)!=='','한 선수는 한 번');
+    const t=combineTests(tid)[p.id];
+    ok(combineBusy(tid,t.sid,t.due)&&!combineReport(p,tid),'다음 날 담당자 배정, 공개 전 보고서 없음');
+    G.day++; combineFinish(G.day); combineFinish(G.day);
+    const report=combineReport(p,tid), after=scoutReport(p);
+    ok(report?.k&&report?.text&&!combineReport(p,other),'면담 한 가지는 예약 구단만 열람');
+    ok(after.ofp!=null&&Math.abs(after.sd-before.sd*.60)<1e-9&&(G.spend.etc||0)===prior+COMBINE_COST,'잠재력 범위 축소와 비용 1회');
+    ok(__rngCalls()===calls,'주 난수 무사용');
+  }finally{opsFunds=funds;}
+});
+T('[combine-1212] 드래프트 AI는 같은 예약 규칙으로 상위 후보를 재평가한다',()=>{
+  fresh(); G.day=combineDay(); combineMigrate();
+  const t=G.teams.find(t=>t.id!==G.user&&clubAmScouts(t.id).length), funds=opsFunds, calls=__rngCalls();
+  try{
+    opsFunds=()=>1000;
+    const need=draftNeed(t.id), p=draftBoardPool().map(p=>({p,v:aiDraftScore(t.id,p,need)})).sort((a,b)=>b.v-a.v)[0].p;
+    const before=aiDraftEst(t.id,p);
+    combineAi(G.day); ok(combineTests(t.id)[p.id]&&!combineReport(p,t.id),'자기 평가 1순위를 예약');
+    G.day++; combineFinish(G.day);
+    const after=aiDraftEst(t.id,p);
+    ok(combineReport(p,t.id)&&after.sd===.60*before.sd&&after.v!==before.v,'테스트 결과가 지명 평가에 반영');
+    for(let i=0;i<8;i++){G.day=combineDay()+i*3; combineAi(G.day); combineFinish(++G.day);}
+    ok(Object.keys(combineTests(t.id)).length===combineLimit(t.id)&&__rngCalls()===calls,'시즌 한도와 주 난수 보존');
+  }finally{opsFunds=funds;}
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
