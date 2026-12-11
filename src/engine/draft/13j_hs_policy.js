@@ -6,7 +6,7 @@
    - pri: competition priority lg/bal/nat -> lg: the starter is pushed (+8 pitch limit) in weekend-league games too; nat: the ace
           does not start weekend-league games (he stays available in relief), so he is fresh for national tournaments. Knockout games always push.
    - bal: win/mid/dev -> win: upperclassmen first (+1 per grade above 2nd), dev: underclassmen first (-1 per grade) and a winter growth
-          bonus (+HSP_DEV) for 1st/2nd-years who really played (30+ PA or 30+ outs under that policy).
+          bonus (+HSP_DEV) for 1st/2nd-years who really played (30+ PA or 30+ outs under that policy); ordinary members count too (hspRecordF).
    Coach styles (HS_STY): default policy and refused values are fixed (deterministic, no randomness):
      엄격형 {105, low, lg, win} refuses ace 90, fr high, bal dev  · 육성형 {90, high, bal, dev} refuses fr low, bal win
      데이터형 {90, mid, nat, mid} refuses ace 105, pri lg       · 자율형 {105, mid, bal, mid} refuses nothing
@@ -56,11 +56,19 @@ function hspRecord(u,y,b,P){
   const dev=P.bal==='dev'&&u.gr<=2?(u.isP?b.outs:b.pa):0;
   const np=P.ace===90&&u.isP?b.np:0;
   if(!dev&&!np)return;
+  if(u.kind==='f'){ hspRecordF(u.src.id,y,dev,np); return; }
   const e=u.src;
   if(e.hsp?.y!==y)e.hsp={y,dev:0,np:0};
   e.hsp.dev+=dev;
   e.hsp.np+=np;
 }
+/* Ordinary members (13 amFill) are rebuilt from seeds, so their season totals live by member id in G.amF.hp: [season, dev, np, qualifying
+   dev seasons[], qualifying 90-pitch seasons[]]. The same thresholds as tracked players; RNG-free. */
+function hspRecordF(id,y,dev,np){ const H=amFS().hp||(amFS().hp={}); let q=H[id]; if(!q)q=H[id]=[y,0,0,[],[]]; if(q[0]!==y){ q[0]=y; q[1]=0; q[2]=0; }
+  q[1]+=dev; q[2]+=np; if(q[1]>=30&&!q[3].includes(y))q[3].push(y); if(q[2]>=250&&!q[4].includes(y))q[4].push(y); }
+/* applied whenever a member is rebuilt for year y: one HSP_DEV per qualifying season before y, injury relief likewise for pitchers */
+function hspFApply(f,y){ const H=typeof G!=='undefined'&&G&&G.amF&&G.amF.hp, q=H&&H[f.id]; if(!q)return f; const g=q[3].filter(s=>s<y).length, j=f.isP?q[4].filter(s=>s<y).length:0;
+  if(g)for(const k in f.r)f.r[k]+=g*HSP_DEV; if(j&&f.P0&&f.P0.inj!=null)f.inj=Math.round(Math.max(.01,f.P0.inj-j*HSP_ACE_INJ)*10000)/10000; return f; }
 /* Winter uses last season's qualifying appearances, including after a coach or policy change. */
 function hspGrow(e,Y){ return !e.c&&e.hsp?.y===Y-1&&e.hsp.dev>=30?HSP_DEV:0; }
 function hspInj(e,Y){ if(!e.c&&e.P&&e.inj!=null&&e.hsp?.y===Y-1&&e.hsp.np>=250)e.inj=Math.round(Math.max(.01,e.inj-HSP_ACE_INJ)*10000)/10000; }

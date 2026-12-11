@@ -19273,6 +19273,56 @@ T('[12-11 고교 2단계] 90구와 105구는 타석 종료 교체 기준으로 �
   ok(items[1].startsWith('고교 팀이 실제보다 적다는 의견이 있었습니다.'),'확대 이유부터 설명');
   ok(items.join(' ').split('.').filter(x=>x.trim()).every(x=>x.endsWith('니다')),'고교 패치 노트 전체를 합니다체로 표시');
 });
+T('[12-11 고교 2차 검수] 새 학교 감독은 은퇴 선수 후보를 쓰지 않고 기존 학교의 주 난수 호출 수를 바꾸지 않는다',()=>{
+  fresh(); schList(); const fills=Object.values(AM_FILL).flat(), k=Object.keys(AM_FILL)[0], nm=AM_FILL[k][0];
+  const busy=new Set(Object.values(G.schools).map(x=>x.coach&&x.coach.ob).filter(Boolean));
+  const o=(G.ob||[]).find(x=>!busy.has(x.id)&&x.age>=33&&x.age<=64&&x.path!=='media'&&obWhere(x).k==='free'); ok(!!o,'준비: 빈 은퇴 선수');
+  if(o){ o.school=nm; o.area=k; }
+  const c0=__rngCalls(), r0=__rngState(); amFillOpen(G.year+1); ok(__rngCalls()===c0&&__rngState()===r0,'새 학교 감독 선임이 주 난수를 씀');
+  ok(fills.every(n=>!G.schools[n]||(G.schools[n].coach&&!G.schools[n].coach.ob)),'새 학교 감독이 은퇴 선수 후보를 가져감');
+  ok(!o||!o.alt,'새 학교가 은퇴 선수에게 감독 자리를 줌');
+  const S=G.schools[nm]; const j=JSON.stringify(G); const c1=__rngCalls(); withRng(rngHash('t',1),()=>{ for(let i=0;i<20;i++)ok(!schNewCoach(S,false).ob,'교체 감독도 가상 인물'); }); ok(__rngCalls()===c1,'곁가지 난수만');
+  const P=G.schools[AREA.find(a=>a.k===k).hs.find(n=>!fills.includes(n))]; const c=schNewCoach(P,true); ok(!o||c.ob===o.id||!!c.ob,'기존 학교는 그대로 은퇴 선수 후보를 쓴다');
+});
+T('[12-11 고교 2차 검수] 새 학교는 개교 연도 이후 입학생만 두고, 부원 출신 지원자를 합쳐도 고교 후보 수는 원래 학교 몫 그대로',()=>{
+  fresh(); const Y=G.year+1; amFillOpen(Y); const fills=Object.values(AM_FILL).flat(), nm=fills[0];
+  const f0=amFill(nm,Y,'hs',amLvOf(nm),true); ok(f0.length>0&&f0.every(f=>f.ey===Y),'개교 첫해는 1학년만 '+f0.map(f=>f.ey).join(','));
+  ok(f0.filter(f=>!f.isP).length>=9&&f0.filter(f=>f.isP).length>=5,'창단 학년은 9명 이상 타자·5명 이상 투수');
+  const f1=amFill(nm,Y+1,'hs',amLvOf(nm),true); ok(f1.every(f=>f.ey>=Y)&&f1.some(f=>f.ey===Y+1),'이듬해는 1·2학년');
+  ok(amFill(nm,Y-1,'hs',amLvOf(nm),true).length===0,'개교 전 해는 부원이 없음');
+  const old=AREA[0].hs.find(n=>!fills.includes(n)); ok(amFill(old,Y,'hs',amLvOf(old),true).some(f=>f.ey===Y-2),'기존 학교는 3학년 그대로');
+  fresh(); const Z=G.year, rs=()=>{ delete amFS().dsY; for(const k in amFS().cv)delete amFS().cv[k]; }; rs(); const j=JSON.stringify(G); const hs=L=>L.filter(p=>!p.college);
+  const base=amDepSeniors(Z), nb=hs(base).length;
+  G=JSON.parse(j); amFillOpen(Z-2); const all=amDepSeniors(Z); const fromFill=hs(all).filter(p=>fills.includes(amFId(p.amDep).sch));
+  ok(nb>0&&hs(all).length===nb,'고교 부원 출신 지원자 수 '+nb+' -> '+hs(all).length); ok(fromFill.length>0,'새 학교 3학년도 지원자에 섞임');
+  ok(all.filter(p=>p.college).length===base.filter(p=>p.college).length,'대학 지원자 수 그대로');
+  G=JSON.parse(j); amFillOpen(Z-1); ok(hs(amDepSeniors(Z)).every(p=>!fills.includes(amFId(p.amDep).sch)),'개교 2년차 새 학교에는 3학년이 없음');
+});
+T('[12-11 고교 2차 검수] 전국대회 우선: 진짜 에이스가 쉬어도 다음 투수는 주말리그 선발로 나선다',()=>{
+  fresh(); const y=G.year, d=dnum(y,3,8); G.day=d; const S=amNewSeason(y,true), R0=amRosters(y);
+  const n=Object.keys(R0).find(k=>R0[k].lvl==='hs'&&R0[k].P.length>3); ok(!!n,'학교');
+  resignGM(); const me=hsDirOpenings()[0]; ok(hsDirTake(me)==='','부임'); schList()[n].coach=Object.assign({},schList()[n].coach,{sty:'데이터형'});
+  const a=amSide(S,n,d,false,R0), ace=a.ace; ok(!!ace&&a.P.at(-1)===ace,'에이스는 맨 뒤');
+  const s0=Object.assign({},a,{used:[]}); ok(amPitchIn(s0,true)!==ace,'에이스는 주말리그 선발이 아님');
+  S.rest[ace.id]=[d+3,d-1,1]; const b=amSide(S,n,d,false,R0); ok(b.ace===ace&&!b.P.includes(ace),'쉬는 에이스는 그대로 에이스');
+  const s1=Object.assign({},b,{used:[]}); const u1=amPitchIn(s1,true); ok(u1===b.P[0]&&u1.kind!=='x','다음 투수가 선발 '+(u1&&u1.kind));
+  for(const u of b.P.slice(1))S.rest[u.id]=[d+3,d-1,1]; const c=amSide(S,n,d,false,R0); ok(c.P.length===1,'한 명만 등판 가능');
+  const u2=amPitchIn(Object.assign({},c,{used:[]}),true); ok(u2===c.P[0]&&u2.kind!=='x','남은 한 명이 선발(가상 투수 아님)');
+  ok(amSide(S,n,d,true,R0).ace===null,'단판 대회는 에이스 제외 없음');
+});
+T('[12-11 고교 2차 검수] 육성 우선·90구 기록은 일반 부원도 부원 번호로 모아 겨울 효과를 받는다',()=>{
+  fresh(); const Y=G.year, sch=AREA[0].hs[0], lv=amLvOf(sch), P={ace:90,bal:'dev'}, other={ace:105,bal:'mid'};
+  const L=amFill(sch,Y,'hs',lv,true), fb=L.find(f=>!f.isP&&f.gr===1), fp=L.find(f=>f.isP&&f.gr===1); ok(fb&&fp,'준비: 1학년 부원');
+  const u=f=>({kind:'f',src:f,gr:f.gr,isP:f.isP});
+  const before=amFill(sch,Y+1,'hs',lv,true), at=id=>amFill(sch,Y+1,'hs',lv,true).find(f=>f.id===id), b0=before.find(f=>f.id===fb.id), p0=before.find(f=>f.id===fp.id);
+  hspRecord(u(fb),Y,{pa:20},P); hspRecord(u(fb),Y,{pa:40},other); ok(at(fb.id).r.con===b0.r.con,'다른 방침 타석은 제외');
+  hspRecord(u(fb),Y,{pa:10},P); const b1=at(fb.id); ok(Object.keys(b1.r).every(k=>Math.abs(b1.r[k]-b0.r[k]-HSP_DEV)<1e-9),'30타석이면 이듬해 가산');
+  ok(Object.keys(fb.r).every(k=>amFill(sch,Y,'hs',lv,true).find(f=>f.id===fb.id).r[k]===fb.r[k]),'그 시즌 안에는 그대로');
+  hspRecord(u(fp),Y,{outs:10,np:200},P); hspRecord(u(fp),Y,{outs:5,np:60},other); ok(at(fp.id).inj==null,'90구 방침 250구 미만은 완화 없음');
+  hspRecord(u(fp),Y,{outs:21,np:50},P); const q=at(fp.id); ok(Math.abs(q.inj-(p0.P0.inj-HSP_ACE_INJ))<1e-9&&Object.keys(q.r).every(k=>Math.abs(q.r[k]-p0.r[k]-HSP_DEV)<1e-9),'투수: 31아웃·250구로 가산·부상 완화');
+  const j=JSON.stringify(G.amF.hp); G=JSON.parse(JSON.stringify(G)); ok(JSON.stringify(G.amF.hp)===j&&Math.abs(at(fb.id).r.con-b1.r.con)<1e-9,'저장 후에도 유지');
+  amFClean(Y+3); ok(!G.amF.hp[fb.id],'졸업한 부원 기록은 정리');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

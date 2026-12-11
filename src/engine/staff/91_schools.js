@@ -14,8 +14,9 @@ function schRel(S,tid){ tid=tid??G.user; if(S.rel[tid]==null)S.rel[tid]=schRel0(
 function schAdd(S,d,tid){ if(!S)return; tid=tid??G.user; S.rel[tid]=Math.round(clamp(schRel(S,tid)+d,0,100)); }
 const schRelLbl=v=>v>=75?'형님 동생':v>=60?'가까움':v>=40?'안면 있음':v>=25?'데면데면':'모르는 사이';
 /* 새 감독: 은퇴 선수(OB) 우선. seed(첫 세계)면 모교·같은 권역 연고가 있는 OB만 쓰고 나머지는 선수 출신처럼 만든다 */
+/* fill programs (S.fill, 13_amateur_league amFillOpen) never take a retired player, so the existing schools' OB pool and their main-RNG draws stay as in main */
 function schNewCoach(S,seed,skip){ let ob=null;
-  try{ const L=G.ob?G.ob.filter(o=>o.id!==skip&&o.age>=33&&o.age<=64&&o.path!=='media'&&obWhere(o).k==='free'&&!Object.values(G.schools||{}).some(x=>x.coach&&x.coach.ob===o.id)):[]; ob=L.find(o=>o.school===S.n)||L.find(o=>o.area===S.area)||(!seed&&L.length&&R()<.85?pick(L):null); }catch(e){}
+  try{ const L=G.ob&&!S.fill?G.ob.filter(o=>o.id!==skip&&o.age>=33&&o.age<=64&&o.path!=='media'&&obWhere(o).k==='free'&&!Object.values(G.schools||{}).some(x=>x.coach&&x.coach.ob===o.id)):[]; ob=L.find(o=>o.school===S.n)||L.find(o=>o.area===S.area)||(!seed&&L.length&&R()<.85?pick(L):null); }catch(e){}
   if(ob){ ob.alt={k:'hs',t:`${S.n} 감독`}; (ob.log=ob.log||[]).push({y:G.year,t:`${S.n} 감독 부임`});
     return {id:'h'+ob.id,name:ob.name,age:ob.age,sty:HS_STY[Math.floor(u01('hsty',ob.id)*4)],rep:Math.round(clamp(40+ob.fame/3+N(0,6),30,92)),ob:ob.id,from:ob.team,car:`전 ${tshort(ob.team)} ${ob.pos} · 통산 ${ob.seasons}시즌 WAR ${ob.war}`,alma:ob.school===S.n,y0:G.year}; }
   let from=null; try{ from=pick(G.teams).id; }catch(e){}
@@ -63,7 +64,7 @@ function schMarketWhy(k){const person=schPerson(k);if(!person)return '';if(schSt
 function schStaffJoined(k,tid){const person=schPerson(k);if(!person||k.schPro||tid==null||!team(tid))return false;const S=schList()[k.hs];
   if(!S||S.coach?.id!==person)return false;const name=S.coach.name,r=schRel(S,tid),ob=S.coach.ob;
   k.hsCoach=person;k.schPro=true;k.schJoined={tid,d:G.day,school:S.n,person,name};
-  schDropMarket(person);schSetCoach(S,schNewCoach(S,false,ob));S.rel[tid]=Math.max(schRel(S,tid),Math.max(r,40)-10);
+  schDropMarket(person);schSetCoach(S,S.fill?withRng(rngHash('schJnF',S.n,G.year,G.day),()=>schNewCoach(S,false,ob)):schNewCoach(S,false,ob)); /* fill programs: side stream */S.rel[tid]=Math.max(schRel(S,tid),Math.max(r,40)-10);
   try{wire('아마',`${S.n} ${name} 감독, ${tshort(tid)} ${String(k.id).startsWith('c')?'코치':'스카우트'}로 프로 입성`,{tid});}catch(e){}return true;
 }
 /* obTaken의 호환 경로: 현재 실제 명단에서 소속을 찾을 수 있을 때만 처리한다. */
