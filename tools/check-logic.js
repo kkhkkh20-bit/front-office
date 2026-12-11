@@ -20734,6 +20734,34 @@ T('[세이번트 투구] 기본 엔진 설정에서도 두 타석 선호가 만�
   }
   ok(played.has(-1)&&played.has(1),'초구 공략과 끈질긴 타석의 실제 투구가 모두 필요함');
 });
+T('[긴축 이월 12-12] 아낀 영입·현금 연봉 여유의 일부(구단주 성향별, 상한 20%)가 다음 해 영입 예산으로, AI 같게·독립구단 없음',()=>{ fresh(); const ai=G.teams.find(t=>t.id!==G.user&&!t.indie); const y=G.year;
+  ai.owner='pr'; ai.trust=50; ai.b3={fy:y,room:2000,mv:500,sign:0,D:0};
+  const x={s:{a:9000,u:6000,left:3000},p:{a:90000,u:80000,left:10000},o:{a:3000,u:3000,left:0},mo:0};
+  const n=b3Settle(ai,y,{[ai.id]:x}); ok(n.leanU===5500&&n.lean===2750&&n.leanSh===.5&&!n.pen,'아낀 돈 = 영입 3000 + 현금 연봉 여유 2500(구단주 연봉선은 제외), 절반 '+JSON.stringify(n));
+  ok(ai.b3last.lean===2750,'결산 기록에 이월');
+  delete ai.b3; G.last={y}; const r=b3Of(ai.id); ok(r&&r.fy===y+1&&r.lean0===2750,'다음 해 기록에 이월 '+JSON.stringify(r&&{lean0:r.lean0,lean:r.lean}));
+  ok(r.lean===Math.min(2750,Math.round((r.sign+(r.fab||0))*B3_LEAN_CAP)),'상한: 영입 기본 예산의 20% '+r.lean);
+  ok(Math.round(b3Allow(ai.id,r).s)===r.sign+(r.fab||0)+r.carry+r.lean-r.cutS+r.gS+r.gain,'영입 예산에 이월이 더해짐(AI 지출도 이 값을 본다)');
+  ok(signFunds(ai.id)===b3Left(ai.id,'s'),'AI 영입 자금 = 영입 예산 남음');
+  const t2=G.teams.find(t=>t.id!==G.user&&!t.indie&&t.id!==ai.id); t2.owner='profit'; t2.trust=30; t2.b3={fy:y,room:0,mv:0};
+  const n2=b3Settle(t2,y,{[t2.id]:{s:{left:1000},p:{left:4000},o:{left:0},mo:0}}); ok(n2.leanU===1000&&n2.lean===200,'이윤형 40%, 신뢰 35 미만이면 절반 '+JSON.stringify(n2));
+  const t3=G.teams.find(t=>t.id!==G.user&&t.id!==ai.id&&t.id!==t2.id); const ind=t3.indie; t3.indie=true; t3.cash=5000; t3.b3={fy:y,room:3000,mv:0};
+  const n3=b3Settle(t3,y,{[t3.id]:{s:{left:3000},p:{left:3000},o:{left:0},mo:0}}); ok(!n3.lean,'독립구단은 현금이 그대로 넘어가므로 따로 이월 없음 '+JSON.stringify(n3)); t3.indie=ind;
+  const n4=b3Settle(t2,y+1,{[t2.id]:{s:{left:-500},p:{left:-100},o:{left:0},mo:0}}); ok(!n4.lean,'초과한 해는 이월 없음'); });
+T('[외국인 후보 12-12] 겨울 시장에 확실한 보강 후보(리그 중앙값+2)가 용병 6·아시아 4명은 있도록 채우고, 겨울당 상한·본 난수 0회·첫 프리시즌 꺼짐',()=>{ fresh();
+  const y0=G.startY; G.startY=G.year; G.day=dnum(G.year,2,1); ok(period()==='pre'&&!fImportFutureOn(),'첫 프리시즌 조건'); G.fpTop=null; ok(fPoolTop()===0&&!G.fpTop,'첫 프리시즌(새 세계와 같게)에는 채우지 않음');
+  G.startY=G.year-1; G.day=dnum(G.year,1,10); ok(fImportFutureOn()&&period()!=='season','겨울 조건 '+period());
+  if(fPoolMed('아시아')==null){ let i=0; for(const t of G.teams){ const q=newForeign('아시아',{market:true}); q.team=t.id; if(++i>=6)break; } } /* fresh test world has few Asia-quota players on rosters */
+  const bar=k=>fPoolMed(k)+FPT[k].d, good=k=>G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.team==null&&q.foreign===k&&q.fsrc!=='scout'&&ovr(q)>=bar(k));
+  for(const k of ['용병','아시아'])G.fmarket=G.fmarket.filter(id=>!good(k).some(q=>q.id===id));
+  const o=FO_RNG; let c=0; FO_RNG=()=>{ c++; return o(); }; let n; try{ n=fPoolTop(); }finally{ FO_RNG=o; }
+  ok(c===0,'본 난수 호출 '+c); ok(n>0,'후보 추가 없음');
+  ok(fPoolMed('용병')!=null,'용병 중앙값');
+  for(const k of ['용병','아시아']){ if(fPoolMed(k)==null)continue; const g=good(k); ok(g.length>=Math.min(FPT[k].n,FPT[k].max),k+' 확실한 보강 후보 '+g.length+' 기준 '+bar(k).toFixed(1)+' 시장 최고 '+Math.max(0,...G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.foreign===k).map(q=>ovr(q))).toFixed(1)); ok(g.every(q=>q.ask>0&&q.fsrc==='agent'&&q.fpt),k+' 일반 에이전트 후보와 같은 몸값·경로'); }
+  ok(G.fpTop['용병']<=FPT['용병'].max&&G.fpTop['아시아']<=FPT['아시아'].max,'겨울당 상한');
+  ok(fPoolTop()===0,'이미 채웠으면 더 넣지 않음');
+  for(const k of ['용병','아시아'])G.fmarket=G.fmarket.filter(id=>!good(k).some(q=>q.id===id)); const n2=fPoolTop(); ok(G.fpTop['용병']<=FPT['용병'].max&&G.fpTop['아시아']<=FPT['아시아'].max&&n2<=FPT['용병'].max+FPT['아시아'].max-n+0,'같은 겨울에는 상한까지만 '+n2);
+  G.startY=y0; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -244,7 +244,21 @@ function refreshFMarket(n,drop){
   while(ag().length<min&&g++<40){ const ps=ag(); const asiaN=ps.filter(p=>p.foreign==='아시아').length; const yb=ps.filter(p=>p.foreign==='용병'); const batN=yb.filter(p=>!p.isP).length, pitN=yb.filter(p=>p.isP).length;
     const aMin=Math.round(min*.2), bMin=Math.round(min*.3), pMin=Math.round(min*.42);
     if(asiaN<aMin)G.fmarket.push(fCandNew('아시아').id); else if(pitN<pMin)G.fmarket.push(fCandNew('용병',{isP:true}).id); else if(batN<bMin)G.fmarket.push(fCandNew('용병',{isP:false}).id); else G.fmarket.push(fCandNew('용병').id); } /* fCandNew: 해외 후보군에서 먼저(해외 활성화 3-3) */
+  try{ fPoolTop(); }catch(e){}
 }
+/* owner 12-12 (player suggestion: too few good foreign / Asia-quota candidates). 3 seeds x 3 winters on main: the December market held about 57 용병 candidates
+   but only ~4 were clear upgrades (>= rostered median + 2) over the league's median 용병, and Asia-quota 2~4 (docs/claude/carry-foreign-1212.md).
+   Winter only: keep at least FPT.n clear upgrades of each kind on the agency market. A top-up candidate is an ordinary agency candidate (same newForeign
+   pipeline: flaws, asks, elite cap, agency balance, public records) drawn until one clears the bar, so prices and willingness stay those of the market;
+   only the count of good ones rises. At most FPT.max per kind each winter. Seeded (withRng), no main RNG; off in world build and the first preseason (fImportFutureOn). Same market for every club */
+const FPT={'용병':{n:6,max:6,d:2,tries:40},'아시아':{n:4,max:3,d:2,tries:30}};
+function fPoolMed(kind){ const a=[]; for(const p of Object.values(G.players))if(p.team!=null&&p.foreign===kind&&!p.ret)a.push(ovr(p)); if(a.length<5)return null; a.sort((x,y)=>x-y); return a[Math.floor(a.length/2)]; }
+function fPoolTop(){ if(!fImportFutureOn()||period()==='season'||!G.fmarket)return 0; const wk=ovpWk(), Q=G.fpTop&&G.fpTop.wk===wk?G.fpTop:(G.fpTop={wk,'용병':0,'아시아':0}); let add=0;
+  for(const kind of ['용병','아시아']){ const C=FPT[kind], med=fPoolMed(kind); if(med==null)continue; const bar=med+C.d;
+    let have=G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.team==null&&q.foreign===kind&&q.fsrc!=='scout'&&ovr(q)>=bar).length;
+    while(have<C.n&&Q[kind]<C.max){ const i=Q[kind]++; const p=withRng(rngHash('fpool-top',wk,kind,i,G.day),()=>{ for(let k=0;k<C.tries;k++){ const n0=G.nextId, q=newForeign(kind,{market:true}); if(ovr(q)>=bar)return q; delete G.players[q.id]; apDirty(); G.nextId=n0; } return null; });
+      if(!p)continue; p.fpt=1; G.fmarket.push(p.id); have++; add++; } }
+  return add; }
 function foreignOpen(){ const per=period(); if(per==='post')return false; if(per==='season')return G.day<=foreignDL(); return G.day>=KD(12,1)||per==='pre'; }
 /* 재계약 기간에 결별하기로 한 선수는 자리를 비운 것으로 본다(계약 확정 때 떠난다). 영입 검사·영입 화면·재정 표시가 같은 기준(검수 11-09c: 결별 선수까지 4명으로 셈) */
 const fDropIds=tid=>{ const C=G.contract; return tid===G.user&&C&&!C.done?(C.foreignDrop||[]):[]; };
