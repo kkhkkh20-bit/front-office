@@ -6,7 +6,7 @@ Updated 2026-12-12.
 
 - Default 단장 취임 new game (newGame real / worldForPick default year) builds Y1 season, then `worldWinter` runs the normal daily engine with every club as AI (`G.unemp`) through postseason + settlement on `withRng(rngHash('winter1212',...))`; start = day after KS final (game calendar: ~Oct 16-21, stove from Nov 1). `claimTeam` with `G.winS`: keeps manager/foreign players, owner mail `winterOwnerMail`, predecessor fired news `winterArrive` (+ex-GM pool), winter tutorial `TUT_W` (`G.tut.win`), home card phase 'win'.
 - fd (창단 드래프트), roster mode, patch mode, non-default year: unchanged January start (fd byte-identical to main).
-- Tests `ONLY="winter-start"` (4). 12-11: 128/129, the one fail (견제 강화 도루 지시) also fails on main. 11-09b 28/28. 63 tests touching changed functions: same 9 fails as main. Same-output baseline was already stale on main (identical hashes); rewritten.
+- Tests `ONLY="winter-start"` (4). 12-11: 128/129, the one fail (견제 강화 도루 지시) also fails on main. 11-09b 28/28. 63 tests touching changed functions: same 9 fails as main. Same-output: branch hashes = main a43e3390 hashes (fd path unchanged); baseline rewritten on the merged tree (main was already off its own baseline at "opening").
 - Timing (3 seeds): worldForPick 7.2s -> 10.2s, newGame 6.1s -> 9.2s.
 - Screenshots docs/claude/winter-start-1212/ (PC no scroll, 390 no h-overflow).
 
