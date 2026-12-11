@@ -1,9 +1,8 @@
 name: 점검
 
+# owner 12-11: GitHub account was suspended for CI use. Checks run locally; this workflow is manual only.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: checks-${{ github.event.pull_request.number || github.ref }}
