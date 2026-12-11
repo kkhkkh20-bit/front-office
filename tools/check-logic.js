@@ -19129,12 +19129,23 @@ T('[12-11 고교 2단계] 방침은 운영 이사가 있을 때 모든 학교 �
   ok(hspOrd({gr:3},{fr:'mid',bal:'win'},false)>0&&hspOrd({gr:3},{fr:'mid',bal:'dev'},false)<0,'승리 우선은 3학년을 앞세운다');
 });
 T('[12-11 고교 2단계] 육성 우선 겨울 가산과 90개 상한 부상 완화는 기록으로 정해진다',()=>{
-  fresh(); const Y=G.year+1, iPA=2+AM_BK.indexOf('pa'), iO=2+AM_PK.indexOf('outs'), iN=2+AM_PK.indexOf('np');
-  const row=(gr,k,v)=>{ const r=[Y-1,gr].concat(new Array(16).fill(0)); r[k]=v; return r; };
-  const PM={A:{ace:90,fr:'mid',pri:'bal',bal:'dev'},B:{ace:105,fr:'mid',pri:'bal',bal:'mid'}};
-  ok(hspGrow({s:'A',y:[row(1,iPA,40)]},Y,PM)===HSP_DEV,'뛴 1학년 가산'); ok(hspGrow({s:'A',y:[row(1,iPA,10)]},Y,PM)===0,'안 뛰면 없음');
-  ok(hspGrow({s:'A',y:[row(3,iPA,90)]},Y,PM)===0,'3학년은 없음'); ok(hspGrow({s:'B',y:[row(1,iPA,90)]},Y,PM)===0,'육성 우선이 아니면 없음'); ok(hspGrow({s:'A',y:[row(1,iPA,90)]},Y,null)===0,'꺼지면 없음');
-  const e={s:'A',P:1,inj:.1,y:[row(2,iN,300)]}; hspInj(e,Y,PM); ok(e.inj<.1,'90개 상한 · 250구 이상 부상 경향 완화'); const f={s:'B',P:1,inj:.1,y:[row(2,iN,300)]}; hspInj(f,Y,PM); ok(f.inj===.1,'105개는 그대로');
+  fresh(); const Y=G.year+1, P={ace:90,bal:'dev'}, other={ace:105,bal:'mid'};
+  const player=(gr,isP=false)=>({kind:'e',gr,isP,src:{P:isP,inj:.1,y:[[Y-1,gr,40]]}});
+  const record=(u,b,pol=P)=>hspRecord(u,Y-1,b,pol);
+  const a=player(1), b=player(1), c=player(3), d=player(1), e=player(2,true), f=player(2,true);
+  record(a,{pa:40}); record(b,{pa:10}); record(b,{pa:30},other); record(c,{pa:90}); record(d,{pa:90},other);
+  ok(hspGrow(a.src,Y)===HSP_DEV,'육성 방침 아래 뛴 1학년 가산');
+  ok(hspGrow(b.src,Y)===0,'다른 방침에서 뛴 타석은 제외');
+  ok(hspGrow(c.src,Y)===0,'3학년은 없음'); ok(hspGrow(d.src,Y)===0,'육성 우선이 아니면 없음');
+  ok(hspGrow(player(1).src,Y)===0,'적용 기록이 없는 옛 저장은 없음');
+  ok(hspGrow(a.src,Y+1)===0,'다른 시즌은 제외');
+  record(e,{outs:30,np:250}); record(e,{outs:4,np:50},other);
+  record(f,{outs:20,np:249}); record(f,{outs:10,np:51},other);
+  const saved=JSON.parse(JSON.stringify(e.src)); G.hsDir=null;
+  ok(hspGrow(saved,Y)===HSP_DEV&&hspGrow(f.src,Y)===0,'이사 퇴임 뒤에도 육성 우선으로 잡은 아웃만 계산');
+  hspInj(saved,Y); hspInj(f.src,Y);
+  ok(saved.inj===.1-HSP_ACE_INJ,'저장 후에도 90구 방침으로 250구면 완화');
+  ok(f.src.inj===.1,'105구 방침으로 던진 투구 수는 제외');
 });
 T('[12-11 연고] 강원 영동은 대구, 영서는 대전, 경기는 수원·고양, 전북은 창원, 제주는 서울',()=>{
   fresh(); const tid=c=>G.teams.filter(t=>t.city===c).map(t=>t.id); const has=(c,k,s)=>tid(c).every(t=>terrHasAt(t,k,s));
@@ -19202,6 +19213,45 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
     ok(JSON.stringify(g.L.field)===saved&&gpFieldBands(g.L.field,'in')[id].d===0,'상황별 기본 위치 유지와 멱등');
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
+});
+T('[12-11 고교 2단계] 직전 선발 순환 전에 에이스를 선발 후보에서 제외한다',()=>{
+  fresh(); const y=G.year,d=dnum(y,3,8); G.day=d;
+  resignGM(); ok(hsDirTake(hsDirOpenings()[0])==='','부임');
+  const S=amNewSeason(y,true), R0=amRosters(y), [n,m]=Object.keys(R0).filter(k=>R0[k].lvl==='hs'&&R0[k].B.length>=9&&R0[k].P.length>=3);
+  G.schools[n].coach.sty='데이터형';
+  const [ace,last,next]=amSide(S,n,d,true,R0).P;
+  R0[n].P=[ace,last,next]; S.sp={[n]:last.id};
+  const g=amGame(S,{h:n,a:m,lvl:'hs'},d,R0);
+  ok(g&&g.H.used[0]===next&&g.M.get(next.id).gs===1,'세 번째 투수가 선발');
+  const side=amSide(amNewSeason(y,true),n,d,false,R0);
+  ok(amPitchIn(side,true,last.id)===next,'직전 선발은 순환');
+  ok([amPitchIn(side,false),amPitchIn(side,false)].includes(ace),'에이스는 구원 후보');
+  R0[n].P=[ace];
+  const short=amSide(amNewSeason(y,true),n,d,false,R0);
+  ok(amPitchIn(short,true)!==ace&&amPitchIn(short,false)===ace,'가용 투수가 한 명이어도 에이스는 구원 후보');
+});
+T('[12-11 고교 2단계] 90구와 105구는 타석 종료 교체 기준으로 표시한다',()=>{
+  fresh(); const y=G.year,d=dnum(y,3,8); G.day=d;
+  resignGM(); ok(hsDirTake(hsDirOpenings()[0])==='','부임');
+  const R0=amRosters(y), [n,m]=Object.keys(R0).filter(k=>R0[k].lvl==='hs'&&R0[k].B.length>=9&&R0[k].P.length>=3);
+  for(const u of R0[n].P)u.lim=105;
+  for(const [sty,limit] of [['데이터형',90],['엄격형',105]]){
+    G.schools[n].coach.sty=sty;
+    let crossed=false;
+    for(let i=0;i<20&&!crossed;i++){
+      const g=amGame(amNewSeason(y,true),{h:n,a:m,t:'t1',lvl:'hs'},d+i,R0);
+      const b=g.M.get(g.H.used[0].id);
+      ok(b.np<=limit+8,'교체 전 마지막 타석 한 번만 기준을 넘길 수 있음 '+b.np);
+      crossed=b.np>limit&&g.H.used.length>1;
+    }
+    ok(crossed,limit+'구 기준을 넘긴 타석을 완료한 다음 투수 교체');
+  }
+  const ui=__p2s1203('src/ui/draft/33_hs_dir_view.js','const HSP_D=','fr:');
+  ok(HSP_N.ace.includes('교체 기준')&&ui.includes('타석이 끝난 뒤 교체')&&ui.includes('90구 또는 105구를 넘길 수 있습니다'),'교체 시점과 초과 가능성을 표시');
+  const notes=__p2s1203('src/ui/media/75_patch_notes.js',"{id:'2026-12-11-hs-league2'","{id:'2026-12-11-roster-pictures'");
+  const items=Function('return ('+notes.trim().slice(0,-1)+')')().items;
+  ok(items[1].startsWith('고교 팀이 실제보다 적다는 의견이 있었습니다.'),'확대 이유부터 설명');
+  ok(items.join(' ').split('.').filter(x=>x.trim()).every(x=>x.endsWith('니다')),'고교 패치 노트 전체를 합니다체로 표시');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

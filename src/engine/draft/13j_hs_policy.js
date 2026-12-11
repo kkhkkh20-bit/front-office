@@ -1,12 +1,12 @@
 /* ===== HS league stage 2: operating policy agreed with the head coach (plan 12-07 §4 stage 2, owner-approved) =====
    The director never runs games. Like the pro 작전 계획, the director proposes a policy and the coach accepts or refuses each item by style.
    Items (every school has them; AI schools use their coach's style default, the director's school uses what its coach accepted):
-   - ace: starter pitch cap 90 or 105 (inside the 105 rule). 90 also eases injury proneness of pitchers who threw 250+ pitches that season (winter).
+   - ace: starter pitch target 90 or 105, checked after each plate appearance. In winter, 250+ pitches under the 90 target ease injury proneness.
    - fr:  freshman usage low/mid/high -> lineup and staff order bonus for 1st-years (-4/0/+3 batting, -3/0/+2 pitching).
    - pri: competition priority lg/bal/nat -> lg: the starter is pushed (+8 pitch limit) in weekend-league games too; nat: the ace
           does not start weekend-league games (he stays available in relief), so he is fresh for national tournaments. Knockout games always push.
    - bal: win/mid/dev -> win: upperclassmen first (+1 per grade above 2nd), dev: underclassmen first (-1 per grade) and a winter growth
-          bonus (+HSP_DEV) for 1st/2nd-years who really played (30+ PA or 30+ outs that season).
+          bonus (+HSP_DEV) for 1st/2nd-years who really played (30+ PA or 30+ outs under that policy).
    Coach styles (HS_STY): default policy and refused values are fixed (deterministic, no randomness):
      엄격형 {105, low, lg, win} refuses ace 90, fr high, bal dev  · 육성형 {90, high, bal, dev} refuses fr low, bal win
      데이터형 {90, mid, nat, mid} refuses ace 105, pri lg       · 자율형 {105, mid, bal, mid} refuses nothing
@@ -16,7 +16,7 @@
    (the stored agreement is tied to the coach id). No main R() calls. */
 const HSP_K=['ace','fr','pri','bal'];
 const HSP_OPT={ace:[90,105],fr:['low','mid','high'],pri:['lg','bal','nat'],bal:['win','mid','dev']};
-const HSP_N={ace:'에이스 투구 수 상한',fr:'1학년 기용',pri:'대회 우선순위',bal:'승리·육성 균형'};
+const HSP_N={ace:'선발 투수 교체 기준',fr:'1학년 기용',pri:'대회 우선순위',bal:'승리·육성 균형'};
 const HSP_V={ace:{90:'90개',105:'105개'},fr:{low:'적게',mid:'보통',high:'많이'},pri:{lg:'주말리그',bal:'균형',nat:'전국대회'},bal:{win:'승리 우선',mid:'균형',dev:'육성 우선'}};
 const HSP_STY={
   엄격형:{d:{ace:105,fr:'low',pri:'lg',bal:'win'},no:{ace:[90],fr:['high'],bal:['dev']},why:'에이스는 끝까지 맡겨야 한다는 생각이 강합니다. 1학년을 많이 쓰거나 육성을 앞세우는 것도 받아들이지 않습니다.'},
@@ -50,12 +50,19 @@ function hspOrd(u,P,isP){ if(!P||!u)return 0; let v=0; const g=u.gr||2;
   if(g===1)v+=isP?(P.fr==='low'?-3:P.fr==='high'?2:0):(P.fr==='low'?-4:P.fr==='high'?3:0);
   if(P.bal==='win')v+=(g-2)*(isP?.7:1); else if(P.bal==='dev')v-=(g-2)*(isP?.7:1);
   return v; }
-/* winter (amGrowAll, Jan 1 of year Y; last season = Y-1) */
-const HSP_IPA=2+AM_BK.indexOf('pa'), HSP_IOUT=2+AM_PK.indexOf('outs'), HSP_INP=2+AM_PK.indexOf('np');
-function hspGrow(e,Y,PM){ if(!PM||e.c)return 0; const P=PM[e.s]; if(!P||P.bal!=='dev')return 0; const r=(e.y||[]).find(x=>x[0]===Y-1); if(!r||r[1]>2)return 0;
-  return (e.P?(r[HSP_IOUT]||0)>=30:(r[HSP_IPA]||0)>=30)?HSP_DEV:0; }
-function hspInj(e,Y,PM){ if(!PM||e.c||!e.P||e.inj==null)return; const P=PM[e.s]; if(!P||P.ace!==90)return; const r=(e.y||[]).find(x=>x[0]===Y-1); if(r&&(r[HSP_INP]||0)>=250)e.inj=Math.round(Math.max(.01,e.inj-HSP_ACE_INJ)*10000)/10000; }
-/* policy map for the winter pass (null when off) */
-function hspMap(){ if(!amPolOn())return null; const o={}; for(const n in G.schools||{})o[n]=amPol(n); return o; }
+/* Track only playing time earned under each qualifying policy in the actual season. */
+function hspRecord(u,y,b,P){
+  if(!P)return;
+  const dev=P.bal==='dev'&&u.gr<=2?(u.isP?b.outs:b.pa):0;
+  const np=P.ace===90&&u.isP?b.np:0;
+  if(!dev&&!np)return;
+  const e=u.src;
+  if(e.hsp?.y!==y)e.hsp={y,dev:0,np:0};
+  e.hsp.dev+=dev;
+  e.hsp.np+=np;
+}
+/* Winter uses last season's qualifying appearances, including after a coach or policy change. */
+function hspGrow(e,Y){ return !e.c&&e.hsp?.y===Y-1&&e.hsp.dev>=30?HSP_DEV:0; }
+function hspInj(e,Y){ if(!e.c&&e.P&&e.inj!=null&&e.hsp?.y===Y-1&&e.hsp.np>=250)e.inj=Math.round(Math.max(.01,e.inj-HSP_ACE_INJ)*10000)/10000; }
 /* what other schools of the area chose (director screen) */
 function hspArea(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return []; return Object.values(G.schools||{}).filter(x=>x.area===S.area&&x.n!==J.n).map(x=>({n:x.n,sty:hspSty(x),P:amPol(x.n)})).sort((a,b)=>a.n<b.n?-1:1); }
