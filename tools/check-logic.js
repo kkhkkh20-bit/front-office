@@ -19228,6 +19228,7 @@ T('[12-11 겨울 시상] 시상식 당일 제안 없는 FA의 저장 요구액�
   ok(__rngState()===rng&&__rngCalls()===calls,'주 난수 보존');
   ok(WINTER_AWARDS.find(x=>x[0]==='union')[3](A.winter[0]).endsWith('선수상·글러브'),'글러브가 있으면 제목에 글러브');
   ok(WINTER_AWARDS.find(x=>x[0]==='union')[3]({winners:[{label:'선수협 선수상'}]}).endsWith('선수상'),'옛 저장(글러브 없음)은 선수상만');
+});
 T('[12-11 의료위임] 팀닥터 기본안을 즉시 실행하고 부상·복귀를 한 통으로 모은다',()=>{
   const {p}=IJ1206(), per=period, rng=__rngState(), calls=__rngCalls();
   try{
