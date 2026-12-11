@@ -19792,6 +19792,42 @@ T('[12-11 의무팀 검수] 상대 위험 문구와 패치노트 문체',()=>{
   const sentences=entry.split('.').slice(0,-1);
   ok(sentences.length===5&&sentences.every(x=>/(?:습니다|합니다|됩니다)$/.test(x)),'패치노트 문장이 합니다체가 아님'); /* old: 6 sentences; dropped the '확인하기 어려웠습니다' opener (owner rule: state what was added) */
 });
+T('[12-11 의료위임] 위임한 부상 결정은 기한까지 결정 정리에서 빠지지 않아 주간 결정 난수가 위임 여부와 같다',()=>{
+  const per=period, sw=aiScandalWeek, tw=aiTeamWeek;
+  const run=deleg=>{ const {p}=IJ1206();
+    period=()=>'season'; aiScandalWeek=()=>{}; aiTeamWeek=()=>{}; G.stopCfg={inj:false}; if(deleg)G.injDeleg=true; else delete G.injDeleg;
+    evInit(); G.evs=[];
+    injure(p,G.day,{k:'ham1',tag:'deleg-week',st:'start'});
+    const m=G.mail.find(x=>x.injR?.injId===injEpisode(p).id), e=G.evs.find(x=>x.mid===m?.id);
+    for(let i=0;i<45;i++)G.evs.push({id:'zz'+i,k:'fan',day:G.day-10,exp:G.day-5,opts:[{l:'a'}],def:0,data:{},done:true});
+    const e2=evNew('zzt1211','t','s',[{l:'a',fx:'b'}],{}); e2.done=true; G.stops=[]; /* the user clears every other item; cleanup runs with the injury decision first in line */
+    ok(e&&G.evs.includes(e)&&G.evs.length<=41,'부상 결정 유지 '+deleg);
+    const R0=__rngCalls(); evWeek(); const n1=__rngCalls()-R0;
+    G.day=e.exp; const R1=__rngCalls(); evWeek(); const n2=__rngCalls()-R1;
+    return [!!e.done,n1,n2]; };
+  try{
+    const on=run(true), off=run(false);
+    ok(on[0]&&!off[0],'위임 쪽만 이미 처리');
+    ok(on[1]===off[1]&&on[2]===off[2]&&on[1]===0&&on[2]===0,'기한까지 주간 결정 주 난수 같음 '+on+' / '+off);
+  }finally{ period=per; aiScandalWeek=sw; aiTeamWeek=tw; }
+});
+T('[12-11 의료위임] 안 읽은 소식 160건에서도 위임 부상·복귀 원문이 전체 탭과 의무 화면에 남는다',()=>{
+  const {p}=IJ1206(), per=period;
+  try{
+    period=()=>'season'; G.injDeleg=true; G.stopCfg={inj:false};
+    G.mail=[]; for(let i=0;i<160;i++)G.mail.push({id:'mz'+i,day:G.day-1,from:'운영팀',subj:'s'+i,body:'b',read:false,imp:true,acts:[],kind:'일반',ctx:{tid:G.user}});
+    injure(p,G.day,{k:'ham1',tag:'deleg-keep',st:'start'});
+    const ret=injReturnMail(p,INJ.ham1);
+    const kept=(G.injKept||[]).filter(m=>m.injArchived&&m.ctx?.tid===G.user);
+    ok(kept.length>=2&&kept.some(m=>m.id===ret.id)&&!G.mail.some(m=>m.id===ret.id),'원문이 소식함에서 지워져도 보관 목록에 남음 '+kept.length);
+    const inj=kept.find(m=>m.id!==ret.id); ok(inj&&/\[결정\]/.test(inj.body)&&!inj.acts.length,'지워진 원문에도 팀닥터 결정 기록');
+    const all=mailAllList(); ok(kept.every(m=>all.some(x=>x.id===m.id))&&all.indexOf(kept[0])<all.findIndex(x=>x.id==='mz0')&&all.filter(m=>m.id.startsWith('mz')).every((m,i)=>m===G.mail.filter(x=>x.id.startsWith('mz'))[i]),'전체 탭·의무 화면 목록에 최신 순으로 표시, 소식함 순서 유지');
+    ok(mailById(ret.id)===ret,'원문 열기');
+    for(let i=0;i<80;i++)injKeep({id:'kx'+i,day:G.day,injArchived:true,read:true,ctx:{tid:G.user}}); injKeep(G.injKept[0]);
+    ok(G.injKept.length===INJ_KEPT_MAX&&new Set(G.injKept.map(m=>m.id)).size===INJ_KEPT_MAX,'보관 목록 한도·중복 없음');
+    delete G.injKept; const L0=JSON.stringify(G.mail); mailPrune(); ok(JSON.stringify(G.mail)===L0,'보관 목록이 없는 저장도 정상');
+  }finally{ period=per; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
