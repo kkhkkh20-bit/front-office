@@ -68,11 +68,16 @@ test('공용 계산 모듈은 브라우저나 게임 상태 없이 같은 값을
   assert.equal(core.avg([]), 0);
   assert.equal(core.clamp(12, 1, 10), 10);
   assert.equal(core.r5(12), 10);
-  assert.equal(core.dv(51), 63);
-  assert.equal(core.dv(65), 84);
-  assert.equal(core.dv(-100), 30);
+  assert.equal(core.dv(51), 53); // 63 -> 53: absolute 100-point display curve (owner 11-28, a1ed17c9d; on main via 5bef482d5)
+  assert.equal(core.dv(65), 74); // 84 -> 74: same display curve change (a1ed17c9d)
+  assert.equal(core.dv(-100), 25); // 30 -> 25: display floor 25 (owner 11-30, e284b4b34)
   assert.equal(core.dv(100), 100);
-  assert.equal(core.dvSd(51, 2), 2);
+  assert.equal(core.dvSd(51, 2), 3); // 2 -> 3: the new curve is steeper around 51 (a1ed17c9d)
+  // the old curve still drives game rules through dvL (a1ed17c9d): its values must stay exactly as before
+  assert.equal(core.dvL(51), 63);
+  assert.equal(core.dvL(65), 84);
+  assert.equal(core.dvL(-100), 30);
+  assert.equal(core.dvL(100), 100);
   const random = core.createRandom(() => 0.25);
   assert.equal(random.ri(1, 8), 3);
   assert.equal(random.pick(['가', '나', '다', '라']), '나');
