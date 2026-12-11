@@ -11300,9 +11300,9 @@ T('[선수 특성 12-11] 일반 경기 타석에 초구 공략·끈질긴 타석
   fresh();
   const hitters=Object.values(G.players).filter(b=>!b.isP&&b.team!=null);
   const p=playersOf(G.user).find(q=>q.isP), profile=peProfile(p,null);
-  const preference=batterPlatePreference, flag=PITCH_ENGINE, seq=PE_SEQ, bab=PE_BAB;
+  const preference=batterPlatePreference, flag=PITCH_ENGINE, seq=PE_SEQ, bab=PE_BAB, stylePE=playStylePE;
   try{
-    PITCH_ENGINE=0;
+    PITCH_ENGINE=0; playStylePE=()=>false; /* traits3 12-12: old none -> new stub: pitch-level traits (게스 히팅·공 지켜보기·포수 특성·직구 선호) also route a PA through the pitch engine; this test isolates the plate preference */
     for(const trait of [-1,1]){
       const b=hitters.find(q=>preference(q)===trait);
       ok(b,'선호 타자 표본 '+trait);
@@ -11329,7 +11329,7 @@ T('[선수 특성 12-11] 일반 경기 타석에 초구 공략·끈질긴 타석
     const world=WORLD_BUILD;
     try{ WORLD_BUILD=1; ok(hitters.every(b=>preference(b)===0),'시작 세계에서 타석 선호 활성화'); }
     finally{ WORLD_BUILD=world; }
-  }finally{ batterPlatePreference=preference; PITCH_ENGINE=flag; PE_SEQ=seq; PE_BAB=bab; }
+  }finally{ batterPlatePreference=preference; PITCH_ENGINE=flag; PE_SEQ=seq; PE_BAB=bab; playStylePE=stylePE; }
 });
 
 T('[선수 특성 12-11] 당겨치기와 밀어치기는 클래식 및 물리 타구의 좌우 방향만 바꾸고 난수 자리를 지킨다',()=>{
@@ -20835,7 +20835,7 @@ T('[post-review 12-11] 견제 강화는 유저의 도루 지시도 같은 확률
     mgSt=(MG,bs,to,f)=>{ f(); return true; }; mgStOrd=()=>true; /* every attempt is an explicit steal order */
     rngHash=(...a)=>a[0]==='hold1211'?-1211:rh(...a);
     withRng=(seed,fn)=>seed===-1211?(cancel?0:1):wr(seed,fn);
-    try{ __seed(77); const g=simGame(G.day,U,ai,false,{pitchRecords:false}); for(const r of g.pbp||[])if(r[0]%2===0&&(r[1]==='SB'||r[1]==='CS')&&r[5]!=='PK')sb++; /* the visitors bat in even halves against the user's 견제 강화 */ }
+    try{ __seed(77); const g=simGame(G.day,U,ai,false,{pitchRecords:false}); for(const r of g.pbp||[])if(r[0]%2===0&&(r[1]==='SB'||r[1]==='CS')&&r[5]==null)sb++; /* the visitors bat in even halves against the user's 견제 강화 */ /* traits3 12-12: old r[5]!=='PK' -> new r[5]==null: calAdv also logs wild pitch/passed ball/error advances as 'SB' rows tagged WP/PB/SBE; those are not steals (a canceled steal let a later wild pitch move the runner) */ }
     finally{ mgSt=st; mgStOrd=ord; rngHash=rh; withRng=wr; }
     return sb;
   };
