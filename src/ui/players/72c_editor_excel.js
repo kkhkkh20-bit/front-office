@@ -86,11 +86,12 @@ function exlPatchAlias(files){
   const alias={}, read=n=>{ try{ return files[n]?JSON.parse(new TextDecoder().decode(files[n])):null; }catch(e){ return null; } };
   for(const r of read('players.json')||[])if(r?.values?.image&&r.key?.id!=null)alias['p'+r.key.id]=r.values.image;
   for(const c of read('identity.json')?.clubs||[])if(c?.image&&c.id!=null)alias['club-'+c.id]=c.image;
+  for(const r of read('staff.json')||[])if(r?.values?.image&&r.key?.id!=null)alias['staff-'+r.key.id]=r.values.image;
   return alias;
 }
 async function exlBundleImages(sheets,files,alias={}){
   const want=new Map();
-  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true]]){
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true],['스태프','사진','photo',false]]){
     const rows=sheets?.[sheet];
     if(!Array.isArray(rows)||!rows.length)continue;
     const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);
@@ -118,7 +119,7 @@ async function exlReadBundle(file){
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(/\.(xlsx|csv)$/i.test(file.name))return {sheets:await exlSheetsOf(file.name,bytes),images:null,imageErrors:[]};
   if(!/\.(zip|fopatch)$/i.test(file.name))throw Error('.xlsx, .csv 또는 엑셀과 그림을 묶은 .zip 파일을 골라 주세요.');
-  const files=await exlUnzip(bytes,n=>/\.(xlsx|csv)$/i.test(n)||EXL_IMG_RE.test(n)||/^(players|identity)\.json$/.test(n));
+  const files=await exlUnzip(bytes,n=>/\.(xlsx|csv)$/i.test(n)||EXL_IMG_RE.test(n)||/^(players|identity|staff)\.json$/.test(n));
   const names=Object.keys(files);
   const book=names.find(n=>/(^|\/)data\.xlsx$/i.test(n))||names.find(n=>/\.xlsx$/i.test(n))||names.find(n=>/\.csv$/i.test(n));
   if(!book)throw Error('압축 파일 안에 엑셀(.xlsx) 또는 CSV 파일이 없습니다.');

@@ -75,7 +75,7 @@ async function rsReadFile(file){
     let patch;
     try{ patch=await patchReadFile(file); }catch(e){ throw Error(String(e.message||'').replace(/패치/g,'로스터')); }
     let sheets=null, img=null;
-    const zip=await exlUnzip(new Uint8Array(await file.arrayBuffer()),n=>n==='data.xlsx'||EXL_IMG_RE.test(n)||/^(players|identity)\.json$/.test(n));
+    const zip=await exlUnzip(new Uint8Array(await file.arrayBuffer()),n=>n==='data.xlsx'||EXL_IMG_RE.test(n)||/^(players|identity|staff)\.json$/.test(n));
     if(zip&&zip['data.xlsx']&&codec){ sheets=codec.read(zip['data.xlsx']); img=await exlBundleImages(sheets,zip,exlPatchAlias(zip)); }
     return {patch,sheets,images:img?img.map:null,imageErrors:img?img.errors:[]};
   }

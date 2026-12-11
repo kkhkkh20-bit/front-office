@@ -78,6 +78,7 @@ async function patchWriteFile(payload,workbook){
     const ren={};
     for(const r of players)if(r.values?.image&&r.key?.id!=null)ren['p'+r.key.id]=r.values.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
+    for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
     files['data.xlsx']=codec.write(exlImageRename(workbook,ren));
   }
   manifest.contents=['manifest.json',...Object.keys(files)];

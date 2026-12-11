@@ -4,7 +4,7 @@
    chosen file applied) and checks the file the same way the roster-mode preview does (rsApplyData restores G). Nothing here
    creates a career or touches a save slot. 저장 puts the file in the roster library (playable at once); 엑셀로 내보내기 downloads
    the same .xlsx. Sharing stays file-based: there is no upload or link anywhere. */
-const RSE_TABS=[['p','선수','선수'],['c','구단','구단'],['s','기록','기록'],['m','정보','로스터']];
+const RSE_TABS=[['p','선수','선수'],['c','구단','구단'],['s','기록','기록'],['f','스태프','스태프'],['m','정보','로스터']];
 const RSE_PAGE=50, RSE_UNDO=30, RSE_XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const RSE_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 const RSE_LISTS={병역:['군필','미필','면제','상무 복무 중','현역 복무 중'],등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],역할:['타자','투수'],'다년 계약':['Y','N']};
@@ -26,11 +26,11 @@ function rseMergeMeta(gen,mine){ if(!Array.isArray(mine)||mine.length<2)return g
 /* Pictures (owner 12-11): the 사진 (선수) and 로고 (구단) cells name files in s.images ({file name: data URL}). A file with
    pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
 const rseImg=(s,v)=>{ const k=exlImageKey(v); if(!k)return ''; for(const [n,src] of Object.entries(s.images||{}))if(exlImageKey(n)===k)return src; return ''; };
-const rseImgCol=(s,h)=>(s.tab==='p'&&h==='사진')||(s.tab==='c'&&h==='로고');
+const rseImgCol=(s,h)=>((s.tab==='p'||s.tab==='f')&&h==='사진')||(s.tab==='c'&&h==='로고');
 function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{})){ o[exlImageRef(n)]=src; if(!(exlImageKey(n) in o))o[exlImageKey(n)]=src; } return o; }
 /* pictures the sheets still name, by their path in the zip */
 function rseUsedImages(s){ const out={};
-  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
+  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/'],['스태프','사진','photos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
@@ -64,7 +64,7 @@ function rseWorldReady(y){ const s=UI.rse; if(!s)return;
   render(); }
 const rseCheckOf=p=>({auto:p.auto||0,autoEst:p.autoEst||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
 /* sheets as written to the file; copies, because applying a file strips columns from what it is given */
-function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
+function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','스태프','설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
 function rseRunCheck(){
   const s=UI.rse; if(!s||!s.sheets)return;
   const y=rsSettings(s.sheets).y||RS_Y0, w=rsWorld(y);
@@ -106,7 +106,7 @@ function rseGrid(s){
   const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row);
     if(rseImgCol(s,h)){ const src=rseImg(s,v), who=esc((ni>=0?exlText(row[ni]):exlText(row[rseHead(sh).indexOf('구단명')]))+' '+h);
       return `<td class="rse-img"><label class="rse-ph" title="${src?h+' 바꾸기':String(v)?esc(String(v))+' 파일 없음':h+' 올리기'}">${src?`<img src="${src}" width="28" height="28" alt="">`:String(v)?'<span>?</span>':s.tab==='c'&&/^\d+$/.test(exlText(row[head.indexOf('id')]))?`<span class="rse-def">${badge(+exlText(row[head.indexOf('id')]),24,null)}</span>`:'<span>+</span>'}<input type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${i}:${c}" aria-label="${who} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${i}:${c}" aria-label="${who} 지우기">×</button>`:''}</td>`; }
-    const au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='m'?c===0||exlText(row[0])===RS_KEYS.base:s.tab==='c'?RSE_CLUB_LOCK.includes(h):s.tab==='p'&&h==='id';
+    const au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='f'?h!=='사진':s.tab==='m'?c===0||exlText(row[0])===RS_KEYS.base:s.tab==='c'?RSE_CLUB_LOCK.includes(h):s.tab==='p'&&h==='id';
     return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}"${au?' class="rse-auto" title="기록으로 정한 능력치(고칠 수 있음)"':''} value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
   const allOn=view.length&&view.every(i=>s.sel[i]);
   const th=head.map((h,c)=>{ const on=s.sort&&s.sort.t===s.tab&&s.sort.c===c; return `<th><button class="rse-sort" data-a="rseSort" data-v="${c}">${esc(h)}${on?(s.sort.d>0?' ▲':' ▼'):''}</button></th>`; }).join('');
@@ -117,6 +117,7 @@ function rseGrid(s){
 }
 function rseBar(s){
   if(s.tab==='c')return '<p class="small muted rse-hint">구단 수는 바꿀 수 없습니다. 구단명·약칭·구장명·색(#RRGGBB)을 고치고, 로고 칸을 눌러 로고 그림(PNG·JPG·WebP·SVG)을 넣습니다. id·연고지·수용 인원·모기업은 확인용입니다.</p>';
+  if(s.tab==='f')return '<p class="small muted rse-hint">감독·코치·스카우트의 사진 칸을 눌러 사진(PNG·JPG·WebP)을 넣습니다. 이름·구단·보직은 게임 속 스태프를 찾는 데 쓰는 확인용입니다.</p>';
   if(s.tab==='m')return `<p class="small muted rse-hint">이름·제작자·버전·설명, 시작 시즌(${RS_YMIN}~${RS_YMAX}), 지난 시즌 우승·준우승, 첫 신인 드래프트 순서(비우면 지난 시즌 순위의 역순)를 적습니다.</p>`;
   const clubs=rseClubs(s), sel=(k,cur,opts,label)=>`<select data-rse-f="${k}" aria-label="${label}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const n=Object.keys(s.sel).filter(k=>s.sel[k]).length;

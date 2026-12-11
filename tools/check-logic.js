@@ -19201,6 +19201,59 @@ T('[12-11r 그림 파일] 패치 안 그림 이름과 엑셀 칸이 맞고, 이�
   ok(!r.pick.has('서울')&&r.errors.length===1&&r.errors[0].includes('서울'),'이름만 같은 그림 여럿은 오류 '+r.errors);
   ok(r.pick.get('logos/서울.svg')==='logos/서울.svg'&&r.pick.get('서울.jpg')==='photos/서울.jpg'&&r.pick.get('p7.webp')==='photos/p7.webp'&&!r.pick.has('없는그림'),'경로·확장자가 맞는 파일 우선');
 });
+T('[12-11y 연도별 기록] 기록 시트의 연도·리그·그해 구단 줄이 연도별 기록·통산·역대 기록에 들어가고 두 번 세지 않는다(구단주 12-11)',()=>{
+  const world=()=>{ globalThis.__seed(121103); buildWorld({lite:true,year:2027}); };
+  world();
+  const tpl=rosterSetTemplate(), club=tfull(G.teams[0]), cols=EXL_STAT_INPUT.filter(([k])=>k!=='id');
+  const b={name:'하별솔',team:club,birth:'2002-05-17',role:'타자'}, other=tfull(G.teams[3]);
+  const rows=(withCareer)=>[exlHead(cols),
+    exlRow(cols,{...b,kind:'2024',club:other,g:50,pa:150,ab:130,h:35,hr:3,bb:15}),
+    exlRow(cols,{...b,kind:'2025',g:100,pa:400,ab:350,h:100,hr:10,bb:40}),
+    exlRow(cols,{...b,kind:'2025',lvl:'퓨처스',g:20,pa:80,ab:70,h:25,hr:2,bb:8}),
+    exlRow(cols,{...b,kind:'2026',club:'해외 구단X',g:120,pa:500,ab:440,h:130,hr:15,bb:50}),
+    ...(withCareer?[exlRow(cols,{...b,kind:'통산',g:300,pa:1100,ab:960,h:280,hr:30,bb:110})]:[])];
+  const rng=__rngCalls(), r=rosterSetApply({...tpl,'기록':rows(true)});
+  ok(__rngCalls()===rng&&!r.errors.length,'오류 없음 '+r.errors.slice(0,3));
+  const p=Object.values(G.players).find(q=>q.name==='하별솔'&&q.team===0), imp=p.hist.filter(h=>h.src==='import');
+  const lump=imp.find(h=>h.y2), s24=imp.find(h=>h.y===2024&&!h.y2), f25=imp.find(h=>h.y===2025&&h.lvl==='퓨처스'), s26=imp.find(h=>h.y===2026);
+  ok(imp.length===5&&lump&&lump.h===15&&lump.y2===2023,'통산이 기준, 나머지는 이전 합계 '+JSON.stringify(imp.map(h=>[h.y,h.y2,h.lvl,h.h])));
+  ok(s24.t===3&&f25&&f25.h===25&&s26.t===null&&s26.tn==='해외 구단X','리그·그해 구단');
+  ok(careerOf(p,true).h===280&&careerOf(p,true).hr===30,'통산 안타 한 번만 '+careerOf(p,true).h);
+  ok(seasonTotal(p,2025,'1군',true).h===100&&seasonTotal(p,2025,'1군')===null,'시즌 합계(기록 화면만 포함)');
+  const cb=careerBoard().find(x=>x.id===p.id);
+  ok(cb&&cb.h===280,'역대 통산 기록에 들어감 '+(cb&&cb.h));
+  const back=rosterSetWorkbook('t','',2027)['기록'], bh=back[0].map(exlText), mine=back.filter(x=>x[bh.indexOf('이름')]==='하별솔');
+  ok(mine.length===5&&mine.some(x=>x[bh.indexOf('리그')]==='퓨처스')&&mine.some(x=>x[bh.indexOf('그해 구단')]==='해외 구단X'),'연도별로 다시 내보냄 '+mine.map(x=>x[bh.indexOf('구분')]));
+  world(); const r2=rosterSetApply({...tpl,'기록':back});
+  const p2=Object.values(G.players).find(q=>q.name==='하별솔'&&q.team===0);
+  ok(!r2.errors.length&&careerOf(p2,true).h===280&&p2.hist.filter(h=>h.src==='import').length===5,'내보낸 파일을 다시 넣어도 같음 '+r2.errors.slice(0,2));
+  world(); rosterSetApply({...tpl,'기록':rows(false)});
+  const p3=Object.values(G.players).find(q=>q.name==='하별솔'&&q.team===0);
+  ok(!p3.hist.some(h=>h.y2)&&careerOf(p3,true).h===265,'통산 없이 시즌만 합침');
+  world(); const bad=rows(true); bad[1][cols.findIndex(c=>c[0]==='lvl')]='3군'; bad[5][cols.findIndex(c=>c[0]==='lvl')]='퓨처스';
+  const rb=rosterSetApply({...tpl,'기록':bad});
+  ok(rb.errors.some(e=>e.includes('리그는'))&&rb.errors.some(e=>e.includes('통산은 1군')),'잘못된 리그는 오류 '+rb.errors.slice(0,3));
+});
+T('[12-11y 스태프 사진] 스태프 시트 사진 칸이 얼굴로 쓰이고 엑셀 zip·패치·로스터 파일로 이어진다(구단주 12-11)',()=>{
+  fresh();
+  const A='data:image/webp;base64,UklGR'+'A'.repeat(40), rows=patchStaffRows(), row=rows.find(r=>rows.filter(x=>x.club===r.club&&x.role===r.role).length===1);
+  ok(row&&exlStaffColumns().some(c=>c[1]==='사진'),'사진 열');
+  const rng=__rngCalls(), ed=JSON.stringify(G.edited||null);
+  const pv=exlPreview({'스태프':[['이름','사진','구단','보직'],[row.p.name,'staff-a.webp',tfull(row.club),row.role]]},{'staff-a':A});
+  ok(!pv.errors.length&&pv.rows.length===1,'미리보기 '+pv.errors);
+  exlApply(pv);
+  ok(patchImage(patchPhotoPath(row.p.id))===A&&faceSVG(row.p)===A,'스태프 얼굴로 쓰임');
+  ok(JSON.stringify(G.edited||null)===ed&&__rngCalls()===rng,'편집 표시·주 난수 그대로');
+  ok(exlStaffCells(row).photo==='staff-'+row.p.id+'.webp'&&exlImageFiles()['photos/staff-'+row.p.id+'.webp']===A,'내보내기 파일 이름');
+  const ren=exlImageRename({'스태프':[['이름','사진'],['x','staff-'+row.p.id+'.webp']]},{['staff-'+row.p.id]:'photos/staff-'+row.p.id+'.webp'});
+  ok(ren['스태프'][1][1]==='photos/staff-'+row.p.id+'.webp','패치 엑셀 칸은 실제 파일 경로');
+  const book=rosterSetWorkbook('스태프','',2027), sh=book['스태프'];
+  ok(sh&&sh.some(r=>r[1]==='staff-'+row.p.id+'.webp'),'로스터 파일 스태프 시트');
+  const images=Object.fromEntries(Object.entries(exlImageFiles()).map(([k,v])=>[exlImageKey(k),v]));
+  globalThis.__seed(121104); buildWorld({lite:true,year:2027});
+  const r=rosterSetApply(book,images), q=patchStaffRows().find(x=>x.club===row.club&&x.role===row.role);
+  ok(q&&patchImage(patchPhotoPath(q.p.id))===A&&!r.errors.some(e=>e.includes('그림')),'로스터 모드에서 스태프 사진 '+r.errors.slice(0,3));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
