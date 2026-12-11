@@ -16658,8 +16658,9 @@ T('[12-08 창단 신인 풀] 창단 뒤 새 야구부가 열린 만큼 학년마
   const gen=(clubs,open)=>{ grow(clubs,open); const U=amPipe(), gy=9990, keep=U.L; U.L={}; __seed(4242); amGenCohort(gy,false,AM_NH()); amGenCohort(gy,true,AM_NC()); const nb=Object.keys(U.L).length, r1=__rngCalls(); amTopUp(gy,false,AM_NH()); amTopUp(gy,true,AM_NC()); const calls=__rngCalls()-r1, sH=amScale(false), sC=amScale(true); const L=Object.values(U.L); U.L=keep; return {L,calls,nb,sH,sC}; };
   const A=gen(10), B=gen(14,true), B0=gen(14,false), P=AM_NH()+AM_NC();
   ok(B.sH>=1.3&&B.sH<=1.6&&B.sC>=1.3&&B.sC<=1.7,'14구단 새 야구부 비율 고교 '+B.sH.toFixed(2)+' 대학 '+B.sC.toFixed(2));
-  ok(A.L.length===P&&B.L.length===Math.round(AM_NH()*B.sH)+Math.round(AM_NC()*B.sC),'학년 인원 10구단 '+A.L.length+' · 14구단 '+B.L.length);
-  ok(B.calls===0&&A.calls===0&&B0.calls===0,'추가 신인이 주 난수를 씀 '+B.calls); ok(B.nb===P&&A.nb===P,'기본 몫 인원 '+B.nb); ok(B0.L.length===P,'창단 직후(야구부가 아직 없음) 인원 그대로 '+B0.L.length);
+  /* 12-11 youth participation: old = programs only (round(n*sH)); new = max(program scale, participation scale amPartScale) per level */ const pS=(n,s,c)=>Math.max(Math.round(n*s),Math.round(n*amPartScale(9990,c)));
+  ok(A.L.length===P&&B.L.length===pS(AM_NH(),B.sH,false)+pS(AM_NC(),B.sC,true),'학년 인원 10구단 '+A.L.length+' · 14구단 '+B.L.length);
+  ok(B.calls===0&&A.calls===0&&B0.calls===0,'추가 신인이 주 난수를 씀 '+B.calls); ok(B.nb===P&&A.nb===P,'기본 몫 인원 '+B.nb); /* 12-11: old = no programs open -> class unchanged (P); new = participation alone still grows the class (14 clubs, all ramps done at gy 9990 -> 1.4x) */ ok(B0.L.length===pS(AM_NH(),1,false)+pS(AM_NC(),1,true)&&B0.L.length>P,'야구부가 없어도 참여 증가 '+B0.L.length);
   /* quality: 8 classes once the 14-club league's programs are all open; base part (what 10 clubs would get) vs the grown class */
   { grow(14,true); const U=amPipe(), keep=U.L; let s10=0,s14=0,o14=0,h10=0,h14=0; const K=8;
     for(let k=0;k<K;k++){ const gy=9980+k; U.L={}; amGenCohort(gy,false,AM_NH()); amGenCohort(gy,true,AM_NC()); const base=Object.values(U.L); amTopUp(gy,false,AM_NH()); amTopUp(gy,true,AM_NC()); const all=Object.values(U.L);
@@ -16672,7 +16673,7 @@ T('[12-08 창단 신인 풀] 창단 뒤 새 야구부가 열린 만큼 학년마
   fresh(); const U=amPipe(); ok(U.yr!=null&&!U.nx,'준비 실패: 10구단인데 nx '+JSON.stringify(U.nx)); const cnt=gy=>Object.values(U.L).filter(e=>e.gy===gy).length, y1=U.yr+1, c0=cnt(y1);
   const E=expInit(); Object.assign(E,{city:'울산',region:'영남',market:1,nick:'테스트',parent:'모기업'}); expAddTeam(); ok(cnt(y1)===c0,'창단 즉시 재학 학년을 채움 '+c0+'→'+cnt(y1));
   const Y0=U.yr; for(let y=Y0+1;y<=Y0+6;y++)amYearStart(y); ok(amNewInfo().due===0&&amNewInfo().hs>0,'6시즌 안에 다 열리지 않음 '+JSON.stringify(amNewInfo().P));
-  const hsN=gy=>Object.values(U.L).filter(e=>e.gy===gy&&!e.c).length; ok(hsN(Y0+8)===Math.round(AM_NH()*amScale(false))&&hsN(Y0+8)>AM_NH(),'다 열린 뒤 고교 1학년 '+hsN(Y0+8)); const j=JSON.parse(JSON.stringify(G.amU)); ok(JSON.stringify(j.nx)===JSON.stringify(U.nx),'저장 왕복'); });
+  const hsN=gy=>Object.values(U.L).filter(e=>e.gy===gy&&!e.c).length; /* 12-11: old = round(NH*amScale); new = max(program scale, participation scale) */ ok(hsN(Y0+8)===Math.max(Math.round(AM_NH()*amScale(false)),Math.round(AM_NH()*amPartScale(Y0+8,false)))&&hsN(Y0+8)>AM_NH(),'다 열린 뒤 고교 1학년 '+hsN(Y0+8)); const j=JSON.parse(JSON.stringify(G.amU)); ok(JSON.stringify(j.nx)===JSON.stringify(U.nx),'저장 왕복'); });
 T('[12-08 야구부 창단] 창단이 정해지면 6시즌에 걸쳐 고교·대학 야구부가 새로 생기고(주 난수 없이), 소식·학교 목록에 나오며, 새 게임과 예전 저장도 맞다',()=>{
   fresh(); const tot=()=>AREA.reduce((s,a)=>s+a.hs.length+a.un.length,0); ok(!G.amGrow&&!G.amNew&&tot()===AM_HS0+AM_COL0&&amScale(false)===1&&amScale(true)===1,'10구단 새 세계에 새 야구부 '+tot());
   const E=expInit(); Object.assign(E,{city:'용인',region:'수도권',market:1,nick:'테스트',parent:'모기업'}); const tid=G.teams.length; expAddTeam(); const P=G.amGrow.P.filter(x=>x.tid===tid), Y=G.year;
@@ -18586,6 +18587,26 @@ T('[12-10 스태프 풀] 후보 시장(감독·코치·스카우트·분석원·
   G.mmarket=[]; refreshMgrMarket(false); ok(G.mmarket.filter(m=>m.px).length===5&&G.mmarket.length>=10,'감독 후보 '+(G.mmarket.length)+'명');
   G.amarketM=0; anaMarket(); ok(G.amarket.length>=24,'분석원 후보 '+(G.amarket.length)+'명');
   G.scoutMarketM=0; scoutMkt(); ok(G.scoutMarket.length>=24,'스카우트 후보 '+(G.scoutMarket.length)+'명');
+});
+T('[12-11 인구 추세] 새 게임 설정 인구 추세(현실적 감소·안정·성장): 기본은 성장(예전 그대로), 감소 < 안정 < 성장으로 20년 뒤 전국 인구가 갈리고, 늘어난 후보 도시는 옛 저장에 난수 없이 들어가며 기존 후보의 권역 여유는 그대로 [인구추세]',()=>{ fresh(); popInit();
+  ok(popTrMode()==='grow'&&popNat(0)===POP_NAT0,'기본 추세가 성장이 아님'); const save=JSON.stringify(G.pop), tot={};
+  for(const m of ['dec','flat','grow']){ G.pop=JSON.parse(save); G.cfg=G.cfg||{}; if(m==='grow')delete G.cfg.popTr; else G.cfg.popTr=m; const y0=G.year; for(let y=y0;y<y0+20;y++)popYear(y); tot[m]=Object.values(G.pop.c).reduce((s,c)=>s+c.pop,0); }
+  delete G.cfg.popTr; ok(tot.dec<tot.flat&&tot.flat<tot.grow,'전국 인구 '+JSON.stringify(tot));
+  G.pop=JSON.parse(save); ok(['의정부','아산','여수','구미','진주','서귀포'].every(n=>G.pop.c[n]),'새 후보 도시 없음');
+  const sc=()=>Object.fromEntries(popExpScores().filter(x=>!POP_X.has(x.city)).map(x=>[x.city,x.score])), s1=sc();
+  for(const n of POP_X)delete G.pop.c[n]; const s0=sc(); ok(JSON.stringify(s0)===JSON.stringify(s1),'기존 후보 점수가 바뀜');
+  const r=__rngCalls(); popInit(); ok(__rngCalls()===r&&[...POP_X].every(n=>G.pop.c[n]),'옛 저장에 새 도시를 넣을 때 난수 사용'); const j=JSON.stringify(G.pop); popInit(); ok(JSON.stringify(G.pop)===j,'두 번 불러오기 결과가 다름');
+  ok(amCityArea('여수')==='광주·전남'&&amCityArea('진주')==='부산·울산·경남'&&lg2Lat({city:'서귀포'})<34,'새 도시 권역·위치');
+});
+T('[12-11 유소년 참여] 창단 구단이 생기면 그 연고 권역 유소년 참여가 늘어 5년(대학 6년)에 걸쳐 학년 인원이 구단 수/10배까지 늘고(늘어난 몫은 그 권역 학교), 10구단 세계는 그대로, 주 난수는 쓰지 않는다 [유소년참여]',()=>{ fresh();
+  const gy0=G.year+3; ok(amPartScale(gy0,false)===1&&amPartScale(gy0,true)===1,'10구단 참여 배율이 1이 아님');
+  LG2ADD(16); const ex=G.teams.filter(t=>t.born!=null); ok(ex.length===6,'준비 실패: 창단 구단 '+ex.length); const b=Math.max(...ex.map(t=>t.born));
+  ok(amPartScale(b-2,false)===1,'창단 표결 해에 이미 늘어남'); ok(Math.abs(amPartScale(b+3,false)-1.6)<1e-9&&Math.abs(amPartScale(b+4,true)-1.6)<1e-9,'다 자란 배율 '+amPartScale(b+3,false)+' '+amPartScale(b+4,true));
+  const U=amPipe(), keep=U.L, nx=U.nx; U.L={}; U.nx={}; const gy=b+3; amGenCohort(gy,false,AM_NH()); const base=Object.keys(U.L).length, r=__rngCalls(); const add=amTopUp(gy,false,AM_NH()); const calls=__rngCalls()-r;
+  const L=Object.values(U.L); const homes=new Set(ex.map(t=>amCityArea(t.city))); const wantS=Math.round(AM_NH()*amScale(false))-AM_NH();
+  ok(L.length===Math.round(AM_NH()*Math.max(amScale(false),1.6)),'학년 인원 '+L.length); ok(calls===0,'주 난수 사용 '+calls);
+  const extra=L.slice(base+wantS); ok(extra.length>0&&extra.every(e=>homes.has(e.a)),'늘어난 몫이 창단 권역이 아님 '+[...new Set(extra.map(e=>e.a))].join(','));
+  U.L=keep; U.nx=nx;
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
