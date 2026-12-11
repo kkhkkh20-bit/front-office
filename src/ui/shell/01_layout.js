@@ -165,7 +165,11 @@ function exportCardSimple(){ const op=!!(UI.expCode||UI.impMsg||UI.svOpen&&UI.sv
   <div class="row"><button class="btn small" data-a="impPaste">붙여넣기</button><button class="btn small" data-a="impCode">코드로 불러오기 (현재 슬롯에 덮어씀)</button></div></details>
   ${UI.impMsg?`<div class="note">${esc(UI.impMsg)}</div>`:''}${SAVE_ERR?`<div class="note bad">${esc(SAVE_ERR)}</div>`:''}</section>`; }
 /* remember which save-screen folds are open across re-renders */
-if(typeof document!=='undefined'&&!globalThis._svFold){ globalThis._svFold=1; document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.matches&&d.matches('details[data-sv]')){ UI.svOpen=UI.svOpen||{}; UI.svOpen[d.dataset.sv]=d.open; } },true); }
+if(typeof document!=='undefined'&&!globalThis._svFold){ globalThis._svFold=1; document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.matches&&d.matches('details[data-sv]')){ UI.svOpen=UI.svOpen||{}; UI.svOpen[d.dataset.sv]=d.open;
+  /* Slot '⋯' menus: one open at a time (cafe 12-12 마스터쉐프: several menus stayed open) */
+  if(d.open&&d.matches('.slot-more'))for(const o of document.querySelectorAll('details.slot-more[open]'))if(o!==d){ o.open=false; UI.svOpen[o.dataset.sv]=false; } } },true);
+  /* Close slot menus on an outside click, and after a menu action (the overwrite confirm step stays open through UI.overAsk) */
+  document.addEventListener('click',e=>{ const t=e.target, inMenu=t&&t.closest&&t.closest('details.slot-more'); for(const o of document.querySelectorAll('details.slot-more[open]')){ const act=inMenu===o&&t.closest('.slot-menu [data-a]')&&!t.closest('input'); if(inMenu!==o||act){ UI.svOpen=UI.svOpen||{}; UI.svOpen[o.dataset.sv]=false; if(inMenu!==o)o.open=false; } } },true); }
 /* 가져올 세이브 검사: 게임이 바로 읽는 필수 항목이 없으면 아무것도 바꾸기 전에 거절한다(검수 11-09: 시즌 기록·사용자 구단이 빠진 백업이 정상 세이브를 덮어씀) */
 function saveCalendarCheck(g){
   const y=g.year, year=d=>Number.isSafeInteger(d)?dobj(d).y:NaN, date=d=>year(d)===y;
