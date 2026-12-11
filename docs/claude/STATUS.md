@@ -5,6 +5,7 @@ Updated 2026-12-12.
 ## editor-lock-1212-ready
 
 - Top-bar lock (72f_editor_lock.js): opens the existing editor on the section matching the screen (club fin/spon/inv/owner->team, info/share->identity, roster/trade/transfer->grid, staff->staff, league->identity, player sheet->p:id, else grid + note). Closed lock on hard, uld tab, cfg:uld, club:cup. Shift+E in F1. Phone: menu button. Test `ONLY="editor-lock"`; shots `tools/shot-editor-lock-1212.cjs`.
+- Passed: build, static, editor-lock, 11-09b (28). 12-11 129/131: both failures also fail on unchanged main e6082bbe.
 
 ## review6-fix-1212-ready
 
@@ -32,8 +33,7 @@ Updated 2026-12-12.
 
 ## Expansion nicknames ready
 
-- exp-nick-1212-ready is based on main 1ee9b38ac. Ten new names and marks preserve the stored names and art of existing clubs. Evidence and captures are in [exp-nick-1212.md](exp-nick-1212.md).
-- Build, static, badges, 12-11, 11-09b and three-seed initial world/RNG checks passed. Founding tests passed 55/58, with all three failures reproduced on unchanged main.
+- exp-nick-1212-ready; see [exp-nick-1212.md](exp-nick-1212.md).
 
 ## Other handoffs from main
 
