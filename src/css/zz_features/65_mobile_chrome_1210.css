@@ -1,0 +1,65 @@
+/* UI audit 12-10 item 9: thinner phone top chrome and 40px touch targets.
+   Before: top bar 56 + warning band (2 lines) 53 + budget row 28 + tabs 35 = about 175px above the page.
+   Budget chip moves into the top bar as two short lines (.hbud, 01_layout hBud), the warning band shows one line
+   and opens on tap (A.blkTg), the ? help toggle moves to the full menu sheet. */
+.bud-s,.tbar>.hbud{display:none}
+.menu-quick>.menu-help{display:none}
+@media(max-width:699px){
+ #app .shell .subhead.notitle{display:none!important}
+ #app .shell .subhead:not(.notitle)>.meta>.bud{display:none!important}
+ #app .top .tbar>.club .cb-logo{display:none}
+ #app .top .tbar>.club{min-width:0;flex:1 1 auto}
+ #app .top .tbar>.club b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+ #app .top .tbar>.hbud{display:inline-flex!important;flex:none;align-items:center;justify-content:center;height:44px;min-height:44px!important;min-width:44px;padding:0 5px;margin:0;border-radius:10px;font-size:10px;line-height:15px;white-space:nowrap;background:var(--panel,#1b2229)}
+ #app .top .tbar>.hbud>.bud-f,#app .top .tbar>.hbud>.bud-m{display:none!important}
+ #app .top .tbar>.hbud>.bud-s{display:flex;flex-direction:column;align-items:flex-start}
+ #app .top .tbar>.hbud>.bud-s>i{font-style:normal;color:var(--muted,#9aa4b2)}
+ #app .top .tbar>.hbud>.bud-s b{font-size:12px;margin-left:2px}
+ #app .top .tbar{gap:4px}
+ #app .top .tbar>.calbtn{width:40px;min-width:40px}
+ .menu-quick>.menu-help{display:flex}
+ .menu-quick>.menu-help .menu-help-i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:13px;line-height:1}
+ .menu-quick>.menu-help.on{border-color:var(--acc);color:var(--acc)}
+ /* warning band: one line, tap the sentence to read it all */
+ #app .blk:has(.blk-t){padding-block:0}
+ #app .blk .wrap:has(>.blk-t){display:flex;align-items:center;gap:4px;min-height:40px}
+ #app .blk .blk-t{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:40px;cursor:pointer}
+ #app .blk .blk-t::before{content:"▸ ";opacity:.7}
+ #app .blk.open .blk-t{white-space:normal;line-height:1.45;padding-block:9px}
+ #app .blk.open .blk-t::before{content:"▾ "}
+ #app .blk .wrap>.blk-t~button{flex:none;min-height:40px;margin-left:4px}
+ /* touch targets: rows of tabs, small buttons, selects and sort headers get 40px height;
+    inline icons and name links get an invisible 40px hit area (the link keeps its look) */
+ /* beats the 36px phone rules (12_ux_fixes, 30_mobile_workspace, 43_mobile_scale); the home dashboard body is left to its own pass */
+ #app .shell :is(.btn,.btn.small,.seg button,.itabs button,.subtabs button,.chips button,.ws-tab-row button,nav.stk-jump>button,.tstrip>button,select,.chipn.lk):not(.home-workspace *){min-height:40px!important}
+ #app main th.sortable{height:40px}
+ #app :is(.hi-i,.tc-i,.helpbtn,a.pl,a.ml,a.tl,.lnk,.gsearch-toggle){position:relative}
+ #app :is(.hi-i,.tc-i,.helpbtn)::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%)}
+ #app :is(a.pl,a.ml,a.tl,.lnk)::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:40px;transform:translateY(-50%)}
+ #app .gsearch-toggle{min-width:40px;min-height:40px}
+ #app input:is([type=checkbox],[type=radio]){width:22px;height:22px}
+ #app label:has(>input:is([type=checkbox],[type=radio])){min-height:40px!important;align-items:center} /* tapping the label toggles the box */
+}
+/* UI audit 12-10 item 10: own club page = identity; number cards became the 구단 운영 link card (35_club clubFm0) */
+.fxc-go .fx-b{gap:0}
+.fx-go{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;width:100%;min-height:44px;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.fx-go:last-child{border-bottom:0}
+.fx-go b{font-size:14px}
+.fx-go span{grid-column:1;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-go i{grid-column:2;grid-row:1/3;font-style:normal;font-size:20px;color:var(--muted)}
+.fx-go:hover b,.fx-go:focus-visible b{color:var(--acc)}
+@media(min-width:1100px){
+ .fmx-club.fmx-club-own{grid-template-areas:"info info info stad ppl" "go go pers pers ppl" "uni uni hof hof sch"}
+ .fxc-go{grid-area:go}
+ .fmx-club-own .fxc-info .fx-id{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+}
+/* UI audit 12-10 item 10: PC facility tiles (10 training tiles) in two columns with short names (26_results FVX_SHORT);
+   every tile shows its second line (league rank · next cost). The training card gets a bit more height than the stadium card */
+@media(min-width:1100px){
+ .fvx:has(.fvx-tiles9){grid-template-rows:minmax(0,1.12fr) minmax(0,.88fr)}
+ .fvx-tiles.fvx-tiles9{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(38px,1fr);gap:4px;overflow-y:auto;scrollbar-width:thin}
+ .fvx-tiles9 .fvx-t{grid-template-rows:auto auto;align-content:center;padding:2px 10px;min-height:38px}
+ .fvx-tiles9 .fvx-t .fvx-n{line-height:17px}
+ .fvx-tiles9 .fvx-t>em{grid-column:1!important;line-height:15px}
+ .fvx-tiles9 .fvx-lv{font-size:19px;line-height:22px}
+}

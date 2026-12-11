@@ -39,11 +39,20 @@ const fmPlanOn=()=>UI.tab==='roster'&&UI.it&&UI.it.roster==='depth'&&UI.it.rdept
 function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); if(t==='roster'){ const gp=UI.tab==='roster'&&UI.it&&UI.it.roster==='gplan'&&(UI.rosterTeam==null||UI.rosterTeam===G.user); if(a==='go')return gp&&s==='gplan'; if(a==='tab'&&gp)return false; } if(a==='tab'){ if(UI.tab!==t)return false; const sub=SUBS[t]?curSub(t):null; return !(sub&&FM_SIDE.flat().some(x=>x[0]==='go:'+t+':'+sub)); } /* a sub screen with its own side item lights only that item */
   if(a==='go'){ if(UI.tab!==t||!SUBS[t])return false; const cur=curSub(t); if(cur===s)return true; { const PAR={'club:spon':'fin','club:chron':'info','club:share':'info','club:charts':'info','club:fans':'owner'}; const pr=PAR[t+':'+cur]; if(pr)return pr===s; } /* 왼쪽에 없는 하위 화면은 가까운 항목에(플레이 테스트 11-13: 스폰서 화면에서 '구단주·목표'에 불) */ const items=FM_SIDE.flat().filter(([x])=>x.startsWith('go:'+t+':')),mine=items.map(([x])=>x.split(':')[2]),home=(items.find(x=>x[3])||items[0])[0].split(':')[2]; if(FM_SIDE.flat().some(x=>x[0]==='tab:'+t))return false; /* 12-03: league has its own 리그 item, so 순위·국가대표 no longer also light 고교·대학 */ return !mine.includes(cur)&&home===s; } /* 네 번째 값 1 = 그 탭의 대표 항목 */ /* 왼쪽에 없는 하위 화면(감독·스태프 시장 등)은 그 탭의 첫 항목에 불을 켠다 */
   return false; }
-function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
-  const groups=FM_SIDE.map(g=>{
-    const items=g.filter(([k])=>!G.unemp||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
+/* 12-11 owner (UI reference mockup 5): named menu groups, folding is opt-in. Default (on:false) renders exactly the old menu: every group open, no headers.
+   With 묶음 접기 on (settings › 게임 설정) each group after the first gets a header; clicking it folds only that group (others never change).
+   A folded group still shows the item for the current screen. Stored in localStorage (UI preference, not the game save). Actions: 40a sideFoldG / sideFoldMode */
+const FM_SIDE_L=[null,'선수 영입','스태프·육성','리그·일정','구단'];
+function sideFold(){ try{ const o=JSON.parse(localStorage.getItem('fo-side-fold')||'null'); if(o&&typeof o==='object')return {on:!!o.on,c:Array.isArray(o.c)?o.c.filter(x=>Number.isInteger(x)):[]}; }catch(e){} return {on:false,c:[]}; }
+function sideMenuCard(){ if(!fmOn())return ''; const o=sideFold(); return `<section class="card"><h2 class="sec">왼쪽 메뉴</h2><div class="chips">${[['0','모두 펼치기 (기본)'],['1','묶음 접기 허용']].map(([v,l])=>`<button data-a="sideFoldMode" data-v="${v}" class="${(o.on?'1':'0')===v?'on':''}" aria-pressed="${(o.on?'1':'0')===v}">${l}</button>`).join('')}</div><p class="small muted">묶음 접기를 허용하면 메뉴 묶음마다 이름이 붙고, 이름을 누른 묶음만 접히거나 펼쳐집니다. 다른 묶음은 저절로 접히지 않습니다. 이 기기에만 기억합니다.</p></section>`; }
+function sideFoldSet(o){ try{ localStorage.setItem('fo-side-fold',JSON.stringify(o)); }catch(e){} }
+function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; const SF=sideFold();
+  const groups=FM_SIDE.map((g,gi)=>{
+    let items=g.filter(([k])=>!G.unemp||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
     if(!items.length)return '';
-    return `<div class="fms-g">${items.map(([k,l,i])=>{const t=k.split(':')[1],on=fmSideOn(k);
+    const lab=SF.on&&FM_SIDE_L[gi], shut=!!lab&&SF.c.includes(gi); if(shut)items=items.filter(([k])=>fmSideOn(k));
+    const hd=lab?`<button class="fms-h${shut?' shut':''}" data-a="sideFoldG" data-v="${gi}" aria-expanded="${!shut}" title="${shut?'펼치기':'접기'}"><span>${esc(lab)}</span><i aria-hidden="true">${shut?'▸':'▾'}</i></button>`:'';
+    return `<div class="fms-g${lab?' fms-gh':''}">${hd}${items.map(([k,l,i])=>{const t=k.split(':')[1],on=fmSideOn(k);
       const [a,,s]=k.split(':');
       const lg=k==='tab:league'&&curSub('league')==='am'; /* owner 12-03: 리그 after 고교·대학 kept the am sub tab, so the click looked dead */
       const gpSub=false&&k==='go:roster:gplan'&&on?`<div class="fms-sub">${[['def','수비'],['off','공격'],['pit','투수']].map(([v,l2])=>{ const o2=on&&(UI.gpTab||'def')===v; return `<button data-a="gpSide" data-v="${v}" class="${o2?'on':''}"${o2?' aria-current="page"':''}><span>${l2}</span></button>`; }).join('')}</div>`:''; /* owner 12-10: 수비·공격·투수 belong in the top tab row, not the sidebar (was owner 12-07) */
@@ -51,7 +60,7 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
     }).join('')}</div>`;
   }).join('');
   const hs=hsMode()?(()=>{ const on=UI.tab==='league'&&curSub('league')==='am'&&(UI.it||{}).amhub==='dir'&&!UI.amSch&&UI.amP==null; return `<div class="fms-g fms-hs"><button data-a="hsdGo" data-v="sq" class="${on?'on':''}"${on?' aria-current="page"':''} title="우리 학교 선수단">${ic('f_school')}<span>우리 학교</span></button></div>`; })():''; /* cafe 12-06h3: HS director's own squad one click away */
-  return `<aside class="fmside" aria-label="주 메뉴">${hs}${groups}</aside>`;
+  return `<aside class="fmside${SF.on?' fms-fold':''}" aria-label="주 메뉴">${hs}${groups}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
 function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ return SUBS[t]?t+':'+curSub(t):t; }
@@ -226,6 +235,13 @@ function secMenuOpen(tab,s,anchor){ secMenuClose(); const it=secItems(tab,s); if
   secMenuOff(anchor); }
 
 /* owner 12-03 ("이것도 한 줄 공간을 차지해야해?"): a lone row of buttons above the page's first card moves to the right end of the shell row */
+/* UI audit 12-10 #8: on PC the sub-tab row (재정 has 11 tabs) ran under the record/budget chips and the last tabs were cut with no hint.
+   When the row does not fit: 1) tighter tab spacing, 2) the budget chip switches to its short form (full text stays in its tooltip and on 재정),
+   3) the row keeps its horizontal scroll and shows a fade at the cut edge. */
+function fmSubFit(){ try{ const f2=document.querySelector('#app .fm2'), sub=f2&&f2.querySelector('.fm-sub'); if(!sub)return; f2.classList.remove('fm-tight','fm-tight2','fm-cut');
+  if(innerWidth<1100)return; const over=()=>[sub,...sub.querySelectorAll('nav.subtabs')].some(e=>e.scrollWidth>e.clientWidth+1);
+  if(over())f2.classList.add('fm-tight'); if(over())f2.classList.add('fm-tight2'); if(over())f2.classList.add('fm-cut'); }catch(e){} }
+if(typeof window!=='undefined'&&!window._fmSubFitR){ window._fmSubFitR=1; window.addEventListener('resize',()=>{ clearTimeout(window._fmSubFitT); window._fmSubFitT=setTimeout(fmSubFit,120); }); }
 function fmLiftLoneRow(app){ try{ if(!fmOn())return; const mc=app.querySelector('main.content'), sub=app.querySelector('.fm-sub'); if(!mc||!sub||clubPageOn())return;
   for(const r of mc.querySelectorAll('.trade-task-tools,.fm-lone')){ if(r.closest('.card'))continue; const btns=[...r.querySelectorAll(':scope>button[data-a],:scope>a[data-a],:scope>label,:scope>select')]; if(!btns.length||r.querySelector(':scope>:not(button):not(a):not(details):not(span):not(label):not(select)'))continue;
    { const html=`<span class="in-ctl in-tools">${btns.map(b=>b.outerHTML).join('')}</span>`; let card=null; for(let n=r.nextElementSibling;n&&!card;n=n.nextElementSibling)card=n.matches('.card,section')?n:n.querySelector('.card'); const hd=card&&[...card.children].find(c=>c.matches('h1,h2,h3,.row,header')); if(hd){ if(hd.matches('.row,header'))hd.insertAdjacentHTML('beforeend',html); else { hd.insertAdjacentHTML('beforebegin','<div class="row between in-hd"></div>'); const w=hd.previousElementSibling; w.append(hd); w.insertAdjacentHTML('beforeend',html); } } else if(card)card.insertAdjacentHTML('afterbegin',`<div class="in-ctl-row">${html}</div>`); else continue; } btns.forEach(b=>b.remove()); /* owner 12-04: the shell row holds tabs only; page tools sit at the right of the first card header */ const det=r.querySelector(':scope>details'); if(det){ const c=mc.querySelector('.card'); if(c){ c.after(det); det.classList.add('fm-lone-det'); } } if(!r.querySelector('button,a,details,span:not(:empty)'))r.remove(); } }catch(e){ console.error(e); } }

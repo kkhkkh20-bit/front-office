@@ -40,13 +40,16 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
 
  matchOpen(){UI.matchPreview=true;renderSheet();},
  matchLater(){UI.matchPreview=false;renderSheet();},
+ sideFoldG(v){const i=+v,o=sideFold();if(!o.on||!FM_SIDE_L[i])return;o.c=o.c.includes(i)?o.c.filter(x=>x!==i):o.c.concat(i);sideFoldSet(o);render();}, /* 12-11 menu groups (01b fmSide): only the clicked group changes */
+ sideFoldMode(v){const o=sideFold();o.on=v==='1';if(!o.on)o.c=[];sideFoldSet(o);render();},
+ matchPlan(){UI.matchPreview=false;renderSheet();A.go('roster:gplan');}, /* 12-11 pre-game briefing link */
  matchWatch(){UI.matchPreview=false;A.watchNext();},
  matchSim(){const next=nextGames(1)[0],keep=gmWatchLater(next,G.watchPlanned),request=gmWatchChoose(next,gmWatchSaved(next,G.simPlanned||G.watchPlanned));if(!request){toast('남은 우리 경기가 없습니다.');G.matchAwait=null;render();return;}G.simPlanned=request;UI.matchPreview=false;G.watchPlanned=keep;G.matchAwait=null;if(G.res&&!G.live)G.res=null;if(blocker()){save();render();return;}const day=G.day;advance('next',{skipMatchStop:true});const W=gmWatchPlayed(G.simPlanned||request,day);G.res=W.res;if(G.res&&!(W.other&&G.simPlanned!==request&&G.simPlanned?.day>G.day))G.simPlanned=null; /* 순연으로 옮겨진 예약은 남긴다 */closeSheets();UI.tab='home';save();render();setTimeout(()=>dayTick(day),30);}
 ,
   prepSide(v,el,e,auto){const [sd,d]=v.split(':');if(!auto)UI.prepManual=true;UI.prepAt=Date.now();UI.prepSide=sd;UI.prepSideG=+d;document.querySelectorAll('.cs-pcard').forEach(e=>{e.hidden=e.dataset.side!==sd;});document.querySelectorAll('.cs-prep-side button').forEach(b=>{const on=b.dataset.v.startsWith(sd+':');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});},
   prepPage(){const el=document.querySelector('.cs-prep');if(!el)return;el.dataset.page=el.dataset.page==='0'?'1':'0';const b=el.querySelector('[data-a="prepPage"]');if(b)b.textContent=el.dataset.page==='0'?'6~9번 보기':'1~5번 보기';},
   homePanel(v){UI.homePanel=v;UI.homePage=0;UI.homeFocus=null;render();},
-  homeNews(v){UI.homeNews=+v;render();},
+  homeNews(v){UI.homeNews=+v;render();},homeSbd(v){if(v!=='')UI.homeSbd=+v;render();},homeLg(v){UI.homeLg=v;render();},
   detailBack(){if(UI.fmKeys){UI.fmKeys=false;render();return;}if(UI.cosm&&UI.sheet==null&&typeof A.cosmClose==='function'){A.cosmClose();return;}if(UI.edr&&UI.sheet==null&&typeof A.edrClose==='function'){A.edrClose();return;} /* 에디터 창(72b_editor.js) */ /* 이름·얼굴 일괄 수정 창(72_cosmetic.js): 뒤로·Esc로 닫는다 */if(UI.noEdit&&UI.sheet==null){A.noEditClose();return;} /* 등번호 정리 창도 같다(카페 11-25) */if(closeTop())return;if(typeof ovCardBack==='function'&&ovCardBack())return;if(UI.meet){A.meetClose();return;}if(UI.ngt){UI.ngt=null;renderSheet();render();return;}if(UI.negWin){UI.negWin=null;renderSheet();render();return;}if(UI.castRet&&!UI.castRet.parked&&(UI.sheet!=null||UI.tab==='player'||UI.pid!=null)){const c=UI.castRet;UI.sheet=null;UI.castRet=null;UI.cast=c;c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length;renderSheet();return;}closeSheets();},
   mgrCandidate(v){UI.mgrCandidate=v;UI.mgrMsg=null;renderSheet();},
   mgrSel(v){UI.mgrSel=v;UI.mgrMsg=null;render();},
