@@ -47,20 +47,20 @@ async function preview(page,browser){
   const badges=await page.evaluate(()=>Object.entries(BADGE_EXP).map(([id,b])=>({
     id:+id+1, label:b.n||(+id===10?'방패':'왕관'), b, colors:expKit(id).pal,
   })));
-  const preview=await browser.newPage({viewport:{width:1160,height:711}});
+  const preview=await browser.newPage({viewport:{width:1160,height:715}});
   try{
     await preview.setContent(`<!doctype html><html lang="ko"><meta charset="utf-8"><base href="${page.url()}">
       <style>
-      *{box-sizing:border-box}body{margin:0;padding:38px 46px;background:#111924;color:#eef2f6;font:16px 'Noto Sans CJK KR',sans-serif}
-      header{border-bottom:1px solid #455264;padding-bottom:18px;margin-bottom:18px}
-      h1{font-size:30px;margin:0 0 4px}p{margin:0;color:#becada;font-size:13px}
-      main{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-      article{height:243px;background:#1b2634;border:1px solid #354254;border-radius:12px;text-align:center;padding:8px 10px}
+      *{box-sizing:border-box}body{margin:0;padding:38px 46px;background:#f7f4ec;color:#182435;font:16px 'Noto Sans CJK KR',sans-serif}
+      header{border-bottom:1px solid #bcb5a4;padding-bottom:18px;margin-bottom:18px}
+      h1{font-size:30px;margin:0 0 4px}p{margin:0;color:#535b64;font-size:13px}
+      main{display:grid;grid-template-columns:repeat(5,1fr);column-gap:12px;row-gap:15px}
+      article{height:258px;text-align:center;padding:2px 10px}
       strong{display:block;margin:0 0 5px;font-size:16px;font-weight:700}
-      .crest{width:135px;height:135px;display:block;margin:0 auto 3px}
+      .crest{width:160px;height:160px;display:block;margin:0 auto 3px}
       .examples{display:flex;justify-content:center;align-items:center;gap:10px}
-      .examples span{height:16px;width:27px;border-radius:3px;border:1px solid #ffffff40}
-      small{color:#becada;font-size:10px;letter-spacing:.07em}
+      .examples span{height:16px;width:27px;border-radius:3px;border:1px solid #151a2730}
+      small{color:#535b64;font-size:10px;letter-spacing:.07em}
       </style>
       <header><h1>프런트야구 신생 구단 엠블럼</h1><p>창단 순서별 크레스트와 순위표용 16·24px 마크</p></header>
       <main>${badges.map(({id,label,b,colors})=>`<article><img class="crest" src="${b.c}">

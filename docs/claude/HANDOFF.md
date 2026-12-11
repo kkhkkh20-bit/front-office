@@ -433,3 +433,5 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - PASS built-site Playwright captures at 1366×768 and 390×844, with no desktop document scroll or mobile horizontal overflow. Final portrait tests exercised all eight palettes across the professional, amateur and foreign families.
 
 - Artwork revision on the same ready branch: v2-style outlined wordmarks, individual silhouettes and refreshed five captures. Rebuilt engine SHA-256 matches the verified implementation. Build, static, all badge exports and both site viewport checks passed.
+
+- Follow-up artwork on the same ready branch separates monogram, seal, lettering, mascot, script, orbital, wing and pennant compositions. Rebuilt engine SHA-256 matches the verified branch. Build, static, badge checks and both production-site viewport captures passed.

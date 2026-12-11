@@ -1,5 +1,9 @@
 # Expansion wordmark source
 
-`alfa-glyphs.json` contains the Latin uppercase and space glyph outlines and advances extracted from Alfa Slab One Regular. The upstream font SHA-256 is `28664afa698a3393bd5a29eec750230a0645c5301d62200e5f2d3a027fb2299d`. The same font appears in the original domestic v2 badges. See [the bundled SIL Open Font License](../licenses/AlfaSlabOne-OFL.txt).
+`wordmark-glyphs.json` stores the extracted outlines and metrics for the letters used by the crests. Each family includes the upstream font SHA-256. The Cinzel outlines use weight 850.
 
-The original mascot drawings, color application and wordmark layout are in [expansion_badge_art.py](../../../../tools/expansion_badge_art.py). Inkscape renders filled paths to transparent images. The badge generator encodes the outputs as WebP.
+- Barlow Condensed Black and Black Italic are covered by the [Barlow Condensed SIL Open Font License](barlowcondensed-OFL.txt).
+- Cinzel is covered by the [Cinzel SIL Open Font License](cinzel-OFL.txt).
+- Pacifico Regular is covered by the [Pacifico SIL Open Font License](pacifico-OFL.txt).
+
+The original mascot paths and individual crest compositions are in [expansion_badge_art.py](../../../../tools/expansion_badge_art.py). Inkscape renders the paths to transparent images and the badge generator encodes WebP.
