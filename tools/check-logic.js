@@ -21155,6 +21155,23 @@ T('[고교3단계 투수 피로] 공식 투구 기록, 휴식·부상·스카우
   }finally{ hs3InjRisk=risk; }
 });
 
+T('[저장 크기 12-12] 저장 칸 압축 배치는 손실 없이 같은 세이브로 돌아오고 다시 적용해도 그대로다',()=>{
+  fresh();
+  const j=JSON.stringify(G), e=svcPack(j), back=JSON.stringify(svcOpen(JSON.parse(e)));
+  ok(e!==j&&e.length<j.length,'세이브가 열 배치로 바뀌고 글자 수가 줄어든다');
+  ok(back===j,'풀면 원래 세이브 글자열과 정확히 같다(키 순서 포함)');
+  ok(svcPack(e)===e,'이미 압축 배치인 글자열은 그대로 둔다(멱등)');
+  ok(svcOpen(G)===G,'예전 평문 세이브는 그대로 통과');
+  const g2=svcOpen(JSON.parse(e)); ok(Object.keys(g2.players).length===Object.keys(G.players).length&&JSON.stringify(g2.arch)===JSON.stringify(G.arch)&&JSON.stringify(g2.clubHist)===JSON.stringify(G.clubHist),'선수·은퇴 보관·구단 연표가 같다');
+  const probe={b:2,a:1,'10':[{y:1,x:{q:[1,2]}},{x:{q:[]},y:2},{y:3},{y:4,z:null},{}],n:{'3':{k:1},'1':{k:2}},m:{}};
+  for(let i=0;i<25;i++)probe.m['p'+i]={id:i,rows:i%3?[{y:2026,h:i,dz:{SS:[1,0,i]}},{y:2027,h:i+1,war:-0.36295712882475195}]:[],...(i%2?{t:i}:{})};
+  probe.g={a:[{k:1},{k:2}],b:[{k:3}],c:[],d:[{k:4,s:'x'},{s:'y',k:5},{k:6},{k:7},{k:8}]};
+  probe.arr=[[{a:1}],[{a:2},{b:3}],[],[{a:4},{a:5},{a:6},{a:7},{a:8}]]; probe.mix=[1,'s',null,{a:1},[2],true];
+  const pj=JSON.stringify(probe), pe=svcPack(pj); ok(pe!==pj&&JSON.stringify(svcOpen(JSON.parse(pe)))===pj,'키 순서가 다른 행·숫자 키·빈 배열·섞인 배열도 정확히 복원');
+  const bad=JSON.stringify({a:[{'\\u0001A':1},{x:2},{x:3},{x:4}]}); ok(svcPack(bad)===bad,'표시 문자와 겹치는 키가 있으면 평문 유지');
+  const proto='{"m":{"__proto__":{"x":1},"b":{"x":2},"c":{"x":3},"d":{"x":4}}}'; ok(svcPack(proto)===proto,'__proto__ 키는 평문 유지');
+  ok(JSON.stringify(svcOpen(JSON.parse(svcPack(j,true))))===j,'검산 모드도 같은 결과');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

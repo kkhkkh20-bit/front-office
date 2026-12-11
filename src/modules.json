@@ -5,6 +5,7 @@
   "bundles": {
     "engine": [
       "src/engine/runtime/00_base.js",
+      "src/engine/runtime/00z_save_pack.js",
       "src/engine/league/01_rules.js",
       "src/engine/league/01b_league_lv.js",
       "src/engine/league/02_records.js",
