@@ -74,6 +74,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         await page.locator('.subtabs button[data-v$="roster:gplan"]').tap();
         await page.locator('.gp-wrap').waitFor();
       }
+
       await page.evaluate(()=>{
         A.gpTab('def');
         const select=document.querySelector('[data-list-action="gpFieldBatter"]');
@@ -83,22 +84,45 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         render();
       });
       const ss=page.locator('.gp-def .fp-SS');
-      const inRow=page.getByLabel('3루 주자 · 2아웃 전 · 접전(후반) 수비 대형');
-      const normalRow=page.getByLabel('평소 수비 대형');
-      const beforeDepth=(await ss.boundingBox()).y;
-      await page.locator('[data-a="gpFieldRow"][data-v="in"]').click();
-      await inRow.selectOption('in');
-      assert.ok((await ss.boundingBox()).y>beforeDepth+2,'SS moves toward home');
-      await page.locator('[data-a="gpFieldRow"][data-v="base"]').click();
-      await normalRow.selectOption('base');
-      const beforePlayer=(await ss.boundingBox()).x;
+      const rect=()=>ss.evaluate(e=>({x:e.offsetLeft,y:e.offsetTop,h:e.offsetHeight}));
+      const depth=page.getByLabel('내야 깊이',{exact:true}), shift=page.getByLabel('내야 좌우',{exact:true});
+      await page.getByRole('button',{name:'+ 상황 추가',exact:true}).click();
+      await page.getByLabel('조건',{exact:true}).selectOption('in');
+      await depth.selectOption('normal');
+      await shift.selectOption('normal');
+      const plain=await rect();
+      await depth.selectOption('in');
+      assert.ok((await rect()).y-plain.y>=plain.h*.25,'SS moves toward home by at least 25% of card height');
+      await depth.selectOption('normal');
+      await page.evaluate(()=>{
+        window.gpTestAnimations=[];
+        window.gpTestAnimate=Element.prototype.animate;
+        Element.prototype.animate=function(frames,options){
+          if(this.matches('.gp-def .fp-SS'))window.gpTestAnimations.push({frames,options});
+          return window.gpTestAnimate.call(this,frames,options);
+        };
+      });
+      await shift.selectOption('right');
+      assert.ok(plain.x-(await rect()).x>=plain.h*.25,'SS moves toward pull side by at least 25% of card height');
+      const animations=await page.evaluate(()=>{
+        Element.prototype.animate=window.gpTestAnimate;
+        const moves=window.gpTestAnimations;
+        delete window.gpTestAnimate;
+        delete window.gpTestAnimations;
+        return moves;
+      });
+      assert.ok(animations.some(({frames,options})=>options.duration===300&&frames[0].translate!==frames[1].translate),'field movement is animated');
+      await page.getByRole('button',{name:/평소/}).click();
+      await depth.selectOption('normal');
+      await shift.selectOption('normal');
+      const beforePlayer=(await rect()).x;
       await ss.locator('.fmc-m').click();
       await page.getByRole('dialog').getByRole('button',{name:'당겨',exact:true}).click();
-      assert.ok((await ss.boundingBox()).x<beforePlayer-1,'player shades toward pull side');
+      assert.ok((await rect()).x<beforePlayer-1,'player shades toward pull side');
       await page.getByRole('dialog').getByRole('button',{name:'닫기'}).click();
       assert.match(await page.locator('.gp-spray').textContent(),/40타구.*100%/);
       await page.getByRole('button',{name:'합의',exact:true}).click();
-      assert.equal(await page.evaluate(()=>gpCur(G.user).L.field.rules.base),'base');
+      assert.equal(await page.evaluate(()=>gpCur(G.user).L.field.rules.at(-1).id),'normal');
       await checkLayout('tactics board');
       await page.evaluate(()=>A.gpTab('off'));
       const policy=page.getByRole('group',{name:'휴식 정책'});

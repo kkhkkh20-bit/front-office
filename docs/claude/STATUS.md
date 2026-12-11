@@ -2,9 +2,9 @@
 
 Updated 2026-12-11.
 
-## Pitch engine (12-11)
-- `pitch-engine-1211` from main `50bb10ee`: stage 1 of the pitch-by-pitch engine behind `PITCH_ENGINE` (off). See `PITCH-ENGINE.md` (design, calibration table, stages). Flag off = main output (same-output PASS vs a main build; the stored baseline is stale on main itself).
-- `pitch-engine2-1211` (stage 2, on top of stage 1, pushed, no PR): count tables calibrated, contact quality, solve cache, trait hooks `PE_HOOKS`, micro tuner `tools/pitch-engine-micro.cjs`. Flag off = stage-1 output (same-output PASS vs a stage-1 build). Next: stage 3 (in-game integration).
+## Ready branches (12-11)
+
+- drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
 
 ## Injury body map
 
@@ -43,8 +43,8 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
 - Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
 - Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
-- Logo/portrait identities: see assets/v24_logos/README.md and HANDOFF.md.
-- Ladder review/proposal: REVIEW-LADDER-BOUNDARIES-2026-12-02.md, docs/design/ladder-manager-expansion-2026-12-02.md.
+- Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
+- Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
 
 ## Other checkouts
 - front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
