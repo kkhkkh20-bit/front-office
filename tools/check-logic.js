@@ -19322,14 +19322,17 @@ T('[구장 메가 12-11] 사용자와 AI의 신구장 승인 확률과 구단 �
 
 T('[구장 메가 12-11] 패치노트는 추가 기능과 사용법을 설명하고 다섯 문장 모두 합니다체',()=>{
   const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
-  const top=src.split('const PATCH=[')[1].split('  ]},')[0];
-  ok(top.includes("id:'2026-12-11-stadium-40k'"),'4만 석 공지가 맨 위에 없음');
-  const items=new Function('return [{'+top.trim().slice(1)+'  ]}]')()[0].items;
+  // old→new: newer releases prepend their own notes, so select the stadium entry by ID.
+  const entryStart="{id:'2026-12-11-stadium-40k'";
+  const sections=src.split(entryStart);
+  ok(sections.length===2,'4만 석 공지가 한 개 있어야 함');
+  const entry=entryStart+sections[1].split('  ]},')[0]+'  ]}';
+  const items=new Function('return ('+entry+')')().items;
   const sentences=items.join(' ').split('.').map(x=>x.trim()).filter(Boolean);
   ok(sentences.length===5&&sentences.every(x=>x.endsWith('니다')),'다섯 문장이 모두 합니다체여야 함');
   // old→new (owner 12-11): feature and usage only; remove the feedback opener.
   ok(sentences[0]==='신구장 규모에 4만 석 메가 구장이 추가됩니다'&&sentences[1].includes('시설 투자에서 신구장을 계획할 때 선택'),'추가 기능과 사용법 누락');
-  ok(!items.join(' ').includes('의견')&&!items.join(' ').includes('제보')&&!top.includes('K'+'BO'),'기능 이외의 도입 문구나 금지 명칭');
+  ok(!items.join(' ').includes('의견')&&!items.join(' ').includes('제보')&&!entry.includes('K'+'BO'),'기능 이외의 도입 문구나 금지 명칭');
 });
 
 T('[12-11 수비 규칙] 이전 저장의 실제 수비 좌표와 주자 대응 보존',()=>{
