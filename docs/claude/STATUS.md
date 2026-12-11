@@ -1,6 +1,11 @@
 # Status
 
-Updated 2026-12-11.
+Updated 2026-12-12.
+
+## cafe-1212 (ready)
+- `cafe-1212-ready`: 4 cafe bugs, one commit each, tests `ONLY="cafe-1212"`. 1 mgr slot request counts starters back within 14d (mgrSlotNow); 2 camp site slots ceil(sl*n/10) above 10 clubs; 3 lineup screens use agreed plan (gpShowDepth); 4 club color repaints caps on all sheet photos (capTag/capRecolorCanvas in 77_assets_ui).
+- Checks: static, cafe-1212 4/4, 11-09b 26/26, same-output PASS vs main engine. `ONLY="12-11"` has 10 failures that are identical on origin/main 50f6f814 (pre-existing, not this branch).
+- Shots `docs/claude/cafe-1212/` via `tools/shot-cafe-1212.cjs . <dir>` (serves repo root so v18 sheets load).
 
 ## Ready branches (12-11)
 
@@ -27,16 +32,6 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Cafe requests
 
 `cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
-
-## Batch 2
-
-- Branch `cx-batch2-1208` starts at `b1fef04e9`. See `CODEX-BATCH2-1208.md` for the five task commits, rate measurements and verification.
-- The standalone build and linked worktree needed local sandbox workarounds documented in the report.
-
-## Game plan review
-
-- Base `0a293f873`, requested branch `cx-gp-review-1208`. See `REVIEW-GAMEPLAN-1208.md` and `HANDOFF.md` for fixes and verification.
-- Worktree Git metadata lives outside the sandbox. The review commits are in `artifacts/cx-gp-review-1208.bundle`; the original branch ref needs integration.
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
