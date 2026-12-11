@@ -11,8 +11,8 @@
    Review 12-11: outcome() always runs the legacy resolution on the main stream (same R() calls as flag off); an outcome the engine changes is
    drawn on a side stream. A solve that misses PE.tol falls back to the legacy PA. The manager's batting approach (pcd) moves early-count swing rates. */
 let PITCH_ENGINE=0; /* force-on switch for harnesses; not saved */
-let PE_SEQ=null; /* pitch list of the PA outcome() just resolved (flag on only); simGame0 takes it and clears it */
-let PE_BAB=0; /* BABIP shift of the ball in play outcome() is about to resolve (contact quality, flag on only) */
+let PE_SEQ=null; /* pitch list of the PA outcome() just resolved through the pitch engine; simGame0 takes it and clears it */
+let PE_BAB=0; /* BABIP shift of the ball in play outcome() is about to resolve (contact quality) */
 const peOn=()=>!!PITCH_ENGINE&&!(WORLD_BUILD>0);
 /* Calibration constants (one object so tools/pitch-engine-micro.cjs can tune them in place). Counts are indexed c=b*3+s (b 0..3, s 0..2).
    Stage-2 values tuned with the micro run to the reference table in PITCH-ENGINE.md section 5 (zone ~50, swing ~47, whiff/swing ~23, P/PA by outcome). */
@@ -31,6 +31,14 @@ const PE={
   tol:1e-3 /* largest |chain - target| of BB, K or HBP the solve may leave; above it the PA falls back to the legacy resolution */
 };
 const PE_VOFF={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22}; /* same velocity offsets as core/pitches.mjs */
+/* Spin is sampled at delivery. Pitcher/pitch and delivery variation use a hash stream
+   so the existing sequence and its outcome retain the same random draws. */
+const PE_SPIN={'직구':2260,'투심':2110,'싱커':2090,'커터':2340,'슬라이더':2460,'스위퍼':2520,'체인지업':1760,'포크':1450,'커브':2530};
+function peSpin(p,name,v,seed,n){
+  const unit=(...key)=>(rngHash(...key)>>>0)/4294967296-.5;
+  return Math.round((PE_SPIN[name]??2100)+360*unit('peSpinPlayer',p.id,name)+
+    8*(v-(145+(PE_VOFF[name]??-10)))+240*unit('peSpinPitch',seed,n));
+}
 const PE_FBK=/직구|투심|커터|싱커/;
 /* Additional trait hooks for calibration and extensions. The built-in batter preferences run before these hooks.
    setup(S,b,p,prof): once per batter-pitcher pair per game, before peCompile. May change S.zlC[c] (zone logit add by count, pitcher approach),
@@ -116,18 +124,19 @@ function peCQNorm(S,K,a){ const T=S.T, em=Math.exp(K.mw), g=1-K.h, vis=new Float
     P+=v*p1; E1+=v*e1; E2+=v*e2; E3+=v*e3; if(bb<3)vis[c+3]+=v*pB; if(s<2)vis[c+1]+=v*(pS+pF); }
   return {P,E1,E2,E3}; }
 /* play the PA on the current stream (the caller wraps it in withRng). Returns {o:'BB'|'K'|'HBP'|'IP', seq, cq} */
-function pePA(b,p,prof,S,K){ const P=prof.pitches, seq=[], hand=b.bt==='양'?(p.th==='좌'?'우':'좌'):b.bt, em=Math.exp(K.mw); let bb=0,s=0,o=null,cq=0;
+function pePA(b,p,prof,S,K,seed=0){ const P=prof.pitches, seq=[], hand=b.bt==='양'?(p.th==='좌'?'우':'좌'):b.bt, em=Math.exp(K.mw); let bb=0,s=0,o=null,cq=0;
   for(let guard=0;guard<40&&!o;guard++){ const c=bb*3+s, w=S.W[c]; let u=R(), t=0; for(;t<S.T-1;t++){ u-=w[t]; if(u<=0)break; }
     const name=P[t].name, v=Math.min(prof.max,Math.round(prof.velo+(PE_VOFF[name]??-10)+(R()-.5)*4)), q=pePitch(S,c,t,K.dz,K.mw,em);
+    const rpm=peSpin(p,name,v,seed,guard);
     let res, inZ;
-    if(R()<K.h){ res='몸에 맞는 공'; o='HBP'; seq.push({t:name,v,x:hand==='좌'?2.699:-1.699,y:.268,res,b:bb,s}); break; }
+    if(R()<K.h){ res='몸에 맞는 공'; o='HBP'; seq.push({t:name,v,rpm,x:hand==='좌'?2.699:-1.699,y:.268,res,b:bb,s}); break; }
     inZ=R()<q.z; const sw=R()<(inZ?q.sz:q.so);
     if(!sw){ if(inZ){ res=s===2?'루킹 삼진':'스트라이크'; } else { res=bb===3?'볼넷':'볼'; } }
     else if(R()<(inZ?q.wz:q.wo))res=s===2?'헛스윙 삼진':'헛스윙';
     else if(R()<q.f)res='파울';
     else res='타격';
     let x=.04+R()*.92, y=.04+R()*.92; if(!inZ){ const side=Math.floor(R()*4), e=-.08-R()*.16; if(side===0)x=e; else if(side===1)x=1-e; else if(side===2)y=e; else y=1-e; }
-    seq.push({t:name,v,x:+x.toFixed(3),y:+y.toFixed(3),res,b:bb,s});
+    seq.push({t:name,v,rpm,x:+x.toFixed(3),y:+y.toFixed(3),res,b:bb,s});
     if(res==='볼넷')o='BB'; else if(res==='루킹 삼진'||res==='헛스윙 삼진')o='K'; else if(res==='타격'){ o='IP'; cq=peCQ(S,c,t,inZ,Math.min(1,Math.max(Math.abs(x-.5),Math.abs(y-.5))/.46)); }
     else if(res==='볼')bb++; else if(res==='파울'){ if(s<2)s++; } else s++; }
   if(!o){ o='IP'; const l=seq[seq.length-1]; if(l)l.res='타격'; } /* 40-pitch guard (never reached in practice) */
@@ -147,7 +156,8 @@ function peResolve(b,p,fs,A,x,pcd=0,preference=0){ const prof=peProfile(p,fs); P
     A.k*=.98;
   }
   for(const f of PE_HOOKS.anchor)f(A,b,p,fs);
-  return withRng(rngHash('pe1211',x,b.id,p.id),()=>{ const e=pePair(b,p,fs,prof,pcd||0,preference), S=e.S, K=peSolve(S,A.bb,A.k,A.hbp,e.K); if(!K.ok)return null; e.K=K; const r=pePA(b,p,prof,S,K); PE_SEQ=r.seq;
+  const seed=rngHash('pe1211',x,b.id,p.id);
+  return withRng(seed,()=>{ const e=pePair(b,p,fs,prof,pcd||0,preference), S=e.S, K=peSolve(S,A.bb,A.k,A.hbp,e.K); if(!K.ok)return null; e.K=K; const r=pePA(b,p,prof,S,K,seed); PE_SEQ=r.seq;
     if(r.o!=='IP')return r.o; const ip=Math.max(1e-6,1-A.bb-A.k-A.hbp), a=PE.cq.hr, N=peCQNorm(S,K,a), ex=N.P>1e-9?N.E2/N.P:1, cw=(A.hrA+A.wall)/ip;
     const mult=Math.exp(a*r.cq)/Math.max(1e-9,ex), u=R(); /* E[mult]=1 over the PA's in-play distribution: HR and wall shares stay on the anchor */
     const o=u<Math.min(.9,A.hrA/ip*mult)?'HR':u<Math.min(.95,cw*mult)?'WALL':'BIP';
