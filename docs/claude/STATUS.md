@@ -4,7 +4,7 @@ Updated 2026-12-12.
 
 ## cafe-1212 (ready)
 - `cafe-1212-ready`: 4 cafe bugs, one commit each, tests `ONLY="cafe-1212"`. 1 mgr slot request counts starters back within 14d (mgrSlotNow); 2 camp site slots ceil(sl*n/10) above 10 clubs; 3 lineup screens use agreed plan (gpShowDepth); 4 club color repaints caps on all sheet photos (capTag/capRecolorCanvas in 77_assets_ui).
-- Checks: static, cafe-1212 4/4, 11-09b 26/26, same-output PASS vs main engine. `ONLY="12-11"` has 10 failures that are identical on origin/main 50f6f814 (pre-existing, not this branch).
+- Checks: static, cafe-1212 4/4, 11-09b 26/26, same-output PASS vs main engine. `ONLY="12-11"` 117/117 after merging origin/main 33495467.
 - Shots `docs/claude/cafe-1212/` via `tools/shot-cafe-1212.cjs . <dir>` (serves repo root so v18 sheets load).
 
 ## Ready branches (12-11)
