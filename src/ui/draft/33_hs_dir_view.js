@@ -129,7 +129,7 @@ function hs4CareersView(name){
   const summary=['pro','college','indie','mil','retire','overseas'].map(k=>[k,rows?.filter(r=>r[2]===k).length||0])
     .filter(([k,n])=>n||k==='pro'||k==='college').map(([k,n])=>`${HS4_PATH[k]} ${n}명`).join(' · ');
   return `<section class="card hs4-careers"><h2 class="sec">${G.year}년 졸업생 진로</h2>
-    ${rows?.length?`<div class="small muted hs4-summary">${summary}</div><table class="tbl small"><thead><tr><th>선수</th><th>진로</th><th>소속 · 이력</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td>${HS4_PATH[r[2]]}</td><td>${esc(r[3]||'—')}${r[4]?` <small>${r[4]}년 지명</small>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="small muted hs4-summary">기록 없음</div>'}</section>`;
+    ${rows?.length?`<div class="small muted hs4-summary">${summary}</div><table class="tbl small"><thead><tr><th>선수</th><th>진로</th><th>소속 · 이력</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td>${HS4_PATH[r[2]]}</td><td>${esc(r[3]||'—')}${r[5]?` <small>${r[5]==='team'?'야구부':'일반 진학'}</small>`:''}${r[4]?` <small>${r[4]}년 지명</small>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="small muted hs4-summary">기록 없음</div>'}</section>`;
 }
 function hsdCompView(J){
   const C=hsdCompetition(J.n,G.year,hsdOfficialSeason(),G.day);

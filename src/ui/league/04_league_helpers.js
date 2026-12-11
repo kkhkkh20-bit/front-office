@@ -31,18 +31,29 @@ function teamStats(y){ const key=y+':'+G.day+':'+G.games.length; if(_tsC&&_tsC.k
 function rankIn(T,tid,k,asc){ const s=[...T].sort((a,b)=>asc?a[k]-b[k]:b[k]-a[k]); return s.findIndex(x=>x.tid===tid)+1; }
 const rkPill=(r)=>`<span class="rk ${r<=3?'hi':r>=8?'lo':''}">${r}위</span>`;
 
+/* The two sides have independent roster overrides. An imported line carries no WAR. */
+function recordSideWar(p,h){
+  if(!h||h.src==='import')return 0;
+  return p.arch?(h.war||0):wOf(h,p);
+}
+function recordTwoWayWar(p,y,tid=null){
+  const base=twReal(p), other=twOther(base);
+  const total=q=>tid==null?seasonTotal(q,y,'1군',true):seasonTotalT(q,y,'1군',tid,true);
+  return recordSideWar(base,total(base))+(other?recordSideWar(other,total(other)):0);
+}
+
 /* 시즌 개인 기록(리그 전체) */
 let _prC=null;
 /* all: 기록표용. 아웃 없이 실점한 투수·타석 없이 득점·도루한 타자도 넣는다(검수 11-07). 비율 기록은 '-'(null) */
 function playerRows(y,all){ const key=y+':'+G.day+':'+G.games.length+(all?':a':''); if(_prC&&_prC.k===key&&_prC.g===G)return _prC.v;
   const has=(p,h)=>p.isP?(h.outs||(all&&((h.bf||0)+(h.er||0)+(h.g||0))>0)):(h.pa||(all&&((h.r||0)+(h.sb||0)+(h.cs||0)+(h.g||0))>0));
   const rr=(p,h)=>p.isP?(h.outs?pRate(h):{ip:0,era:null,whip:null,k9:null,bb9:null}):bRate(h);
-  const rows=[]; for(const p of Object.values(G.players)){ const h=seasonTotal(p,y,'1군',true); if(!h||!has(p,h))continue; rows.push({p,h,w:twOther(p)?playerSeasonWar(p,y):wOf(h,p),r:rr(p,h)}); } for(const p of Object.values(G.players)){ if(!p.tw||!(p.tw.hist||[]).some(r=>r.y===y))continue; const q=twFlat(p); const h=seasonTotal(q,y,'1군'); if(!h||!has(q,h))continue; rows.push({p:q,h,w:playerSeasonWar(p,y),r:rr(q,h),tw:1}); } /* Robos 12-05: a two-way player's other side (p.tw.hist) joins records and team leaders */
-  for(const id in (G.arch||{})){ if(G.players[id])continue; const q=archP(G.arch[id]), other=twOther(q); for(const p of other?[q,other]:[q]){ const h=seasonTotal(p,y,'1군',true); /* archived imported seasons too (review 12-11) */ if(!h||!has(p,h))continue; rows.push({p,h,w:other?playerSeasonWar(q,y):wOf(h,p),r:rr(p,h)}); } } /* 시즌 중 리그를 떠난 선수도 그해 기록에 남는다(시상 집계와 같은 대상, 검수 11-06) */
+  const rows=[]; for(const p of Object.values(G.players)){ const h=seasonTotal(p,y,'1군',true); if(!h||!has(p,h))continue; rows.push({p,h,w:twOther(p)?recordTwoWayWar(p,y):wOf(h,p),r:rr(p,h)}); } for(const p of Object.values(G.players)){ if(!p.tw||!(p.tw.hist||[]).some(r=>r.y===y))continue; const q=twFlat(p); const h=seasonTotal(q,y,'1군',true); if(!h||!has(q,h))continue; rows.push({p:q,h,w:recordTwoWayWar(p,y),r:rr(q,h),tw:1}); } /* Robos 12-05: a two-way player's other side (p.tw.hist) joins records and team leaders */
+  for(const id in (G.arch||{})){ if(G.players[id])continue; const q=archP(G.arch[id]), other=twOther(q); for(const p of other?[q,other]:[q]){ const h=seasonTotal(p,y,'1군',true); /* archived imported seasons too (review 12-11) */ if(!h||!has(p,h))continue; rows.push({p,h,w:other?recordTwoWayWar(q,y):wOf(h,p),r:rr(p,h)}); } } /* 시즌 중 리그를 떠난 선수도 그해 기록에 남는다(시상 집계와 같은 대상, 검수 11-06) */
   _prC={k:key,v:rows,g:G}; return rows; }
 /* 한 구단 기록만(이적 전 성적을 새 구단에 넘기지 않는다, 검수 11-08): 그해 그 구단에서 뛴 줄만 합친다 */
 /* WAR comes only from the rows shown: an imported season (roster file) has none, even when the game's own row of that year is kept (review 12-11) */
-function playerRowsT(y,tid,all){ const out=[]; for(const x of playerRows(y,all)){ const p=x.p; let h=null; if(p.hist&&p.hist.some(r=>r.y===y))h=seasonTotalT(p,y,'1군',tid,true); else if(p.arch&&p.arch.rows){ const R=p.arch.rows.filter(r=>r.y===y&&r.t===tid); if(R.length){ h={y,lvl:'1군',t:tid}; for(const k of ARCH_K)h[k]=sum(R.map(r=>r[k]||0)); } } if(!h)continue; if(!(p.isP?(h.outs||(all&&(h.bf||h.er||h.g))):(h.pa||(all&&(h.r||h.sb||h.cs||h.g)))))continue; out.push({p,h,w:h.src==='import'?0:twOther(twReal(p))?playerSeasonWar(p,y,'1군',tid):p.arch?sum((p.arch.rows||[]).filter(r=>r.y===y&&r.t===tid).map(r=>r.war||0)):wOf(h,p),r:p.isP?(h.outs?pRate(h):{ip:0,era:null,whip:null,k9:null,bb9:null}):bRate(h)}); } return out; }
+function playerRowsT(y,tid,all){ const out=[]; for(const x of playerRows(y,all)){ const p=x.p; let h=null; if(p.hist&&p.hist.some(r=>r.y===y))h=seasonTotalT(p,y,'1군',tid,true); else if(p.arch&&p.arch.rows){ const R=p.arch.rows.filter(r=>r.y===y&&r.t===tid); if(R.length){ h={y,lvl:'1군',t:tid}; for(const k of ARCH_K)h[k]=sum(R.map(r=>r[k]||0)); } } if(!h)continue; if(!(p.isP?(h.outs||(all&&(h.bf||h.er||h.g))):(h.pa||(all&&(h.r||h.sb||h.cs||h.g)))))continue; out.push({p,h,w:twOther(twReal(p))?recordTwoWayWar(p,y,tid):recordSideWar(p,h),r:p.isP?(h.outs?pRate(h):{ip:0,era:null,whip:null,k9:null,bb9:null}):bRate(h)}); } return out; }
 function qualOf(tid){ const r=G.sea.rec[tid]; const g=r?r.w+r.l+(r.t||0):0; return g; }
 function isQual(x,y){ return x.p.isP?(x.h.outs||0)>=3&&qualIP(x.p,x.h,y):(x.h.pa||0)>=3&&qualPA(x.p,x.h,y); } /* 시상·타이틀과 같은 도우미: 가장 많이 뛴 구단, 그 시즌 실제 팀 경기 수(검수 11-09zz) */
 
