@@ -2,64 +2,26 @@
 
 Updated 2026-12-11.
 
-## Ready branches (12-11)
+## Player styles ready
+
+- Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.
+- Preserve main's first/cut/pull/oppo effects exactly; add the other six derived styles, player chips, actual regular-season play counters and instruction warnings. No camp learning or pitcher styles.
+- Main's review2 injury-mail handling, pitch velocity adjustment and Savant/OAA accounting are preserved. All main tests plus ten owned tests remain (4,425 complete top-level T blocks).
+- Passed sequentially: both builds; static (13,921 declarations); feature 12; 12-11 127; 11-09b 27; exact main source boundary; direct full new-world/RNG identity; three-seed new-world identity; three-seed/five-stage same-output to open+40 with only the six new effects disabled. No baseline rewrite, draft exclusion or run errors. The deployed four effects stay enabled in that compatibility check.
+- Fresh 1366x768 and 390x844 screenshots pass profile, visible explanation, real-match records, opposing instruction and layout checks. PC has no page scroll; mobile has no horizontal overflow.
+- Paired 720-fixture sample uses fixed initial rosters/fatigue and starter rotation, not an evolving season. 328 hitters, 47.6% plain; OPS .7876 -> .7882, league SB 665 -> 674. Initial health metadata and all ten prevalence/cohort comparisons are in player-traits2-report-1211.md and player-traits2-sample-1211.json; images in player-traits2-1211-ui/.
+- Push only traits2-1211-ready. The original traits-1211-ready is not overwritten. No main push, PR or Actions.
+
+## Other handoffs from main
 
 - carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
+- fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
+- postreview-fix-1211-ready: four post-deploy fixes and rule tests.
+- cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.
+- drules-1211-ready: merge bab71fda33e6, requested local checks passed.
+- ui-fix-1211: items 5, 7, 8, 15, 18; screenshots in ui-fix-1211/. Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
+- bmap-1210, medical-staff-1209, cx-req-1209, cx-batch2-1208 and save restoration have their prior entries in HANDOFF.md.
 
-- fix-1211-tests-ready: 12-11 deployment fixture repairs. See HANDOFF.md.
+## Working constraints
 
-- postreview-fix-1211-ready: four post-deploy fixes with rule tests. Same-output matched origin/main.
-- cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
-
-- drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
-
-## UI fix 12-11
-
-- `ui-fix-1211`: items 5, 7, 8, 15, 18. Screenshots in `docs/claude/ui-fix-1211/`.
-- Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
-
-## Injury body map
-
-- bmap-1210 redraws the squad, player and current-injury thumbnail maps as SVG regions. See HANDOFF.md for verification and the local commit bundle.
-
-User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
-
-## Medical dept (12-09)
-
-- `medical-staff-1209` on `injury-1209`, draft PR to `injury-1209`; ships with it. Code `24m_med_staff.js`/`34e_med_staff.js`.
-
-## Cafe requests
-
-`cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
-
-## Batch 2
-
-- Branch `cx-batch2-1208` starts at `b1fef04e9`. See `CODEX-BATCH2-1208.md` for the five task commits, rate measurements and verification.
-- The standalone build and linked worktree needed local sandbox workarounds documented in the report.
-
-## Game plan review
-
-- Base `0a293f873`, requested branch `cx-gp-review-1208`. See `REVIEW-GAMEPLAN-1208.md` and `HANDOFF.md` for fixes and verification.
-- Worktree Git metadata lives outside the sandbox. The review commits are in `artifacts/cx-gp-review-1208.bundle`; the original branch ref needs integration.
-
-## Working mode
-- GitHub suspended: local checks and commits only; no push/PR/CI.
-- Deploy only when owner asks, from the designated front-office checkout. Never deploy a worktree or a branch missing current main. Other agents share this PC; do not switch/reset/stash/clean their folders.
-- Do not commit artifacts/, long11old.txt, long22.txt or notice-draft-1129.md.
-
-## Save restoration
-- `codex/fix-save-1206` starts at main `5c7433b`. Implementation `00a1725` fixes deterministic legacy r68 roster fill, preservation of opening foreign quotes, and one-pass retired pitcher postseason restoration.
-- See `FIX-SAVE-2026-12-06.md` for verification and `HANDOFF.md` for handoff. The owner explicitly requested a push of this branch.
-
-## Previous Codex branch
-- codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
-- Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
-- Ladder review/proposal: REVIEW-LADDER-BOUNDARIES-2026-12-02.md, docs/design/ladder-manager-expansion-2026-12-02.md.
-
-## Other checkouts
-- front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
-- fo-scout, fo-cap and codex-balance may have independent uncommitted work. Verify live status; do not switch or clean them.
-
-## Verification and cautions
-- Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
-- Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
+Other checkouts can contain independent work; do not switch/reset/stash/clean them. Never commit index.html, dist/, site/, node_modules, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Follow the owner's explicit ready-branch push instruction; no PR/CI or main deployment in this task. Run heavy checks one at a time. Preserve main R() calls, full start-world identity and RNG-free idempotent old-save behavior.

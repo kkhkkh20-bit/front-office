@@ -32,7 +32,7 @@ async function tcPng(d){ const W=1080,H=1350, c=document.createElement('canvas')
   try{ if(d.tid===G?.user){
     const box=document.createElement('div'); box.innerHTML=d.nick===team(G.user)?.nick?badge(d.tid,150):''; const el=box.firstElementChild;
     const src=el?.tagName.toLowerCase()==='svg'?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(el)):el?.getAttribute('src');
-    const B=typeof BADGE_IMG!=='undefined'?BADGE_IMG[d.tid]:null, fallback=B&&(B.c||B.l||B.s||B.src);
+    const B=domesticBadgeData(d.tid), fallback=B&&(B.c||B.l||B.s||B.src);
     const load=src=>new Promise(resolve=>{ const im=new Image(); let timer; const done=()=>{clearTimeout(timer);im.onload=im.onerror=null;resolve(im.naturalWidth?im:null);}; im.onload=im.onerror=done;timer=setTimeout(done,1500);im.src=src; });
     for(const url of [...new Set([src,fallback].filter(Boolean))]){ const im=await load(url); if(!im)continue; const scale=Math.min(150/im.naturalWidth,150/im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale; x.drawImage(im,60+(150-w)/2,60+(150-h)/2,w,h); break; }
   } }catch(e){} /* Reuse the screen badge, contain uploads, and retain the built-in fallback. */

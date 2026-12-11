@@ -148,11 +148,13 @@ function foreignClubHistory(p){
   }
   const recruit=p.ovRecruit;
   const live=recruit&&!recruit.joined?wpsGet(p.id):null;
-  const now=p.now||p.ovpCur;
+  /* 12-11 post-review: live.cu and p.ovpCur are full-season projections; count only the part already played (ovlFrac), so
+     before opening day this year has 0 games. p.now is already the observed line. */
+  const now=p.now||(p.ovpCur&&ovsPart(p.ovpCur,ovlFrac(p.ovpCur.y)));
   if(recruit){
     const source=live||recruit;
     const y=live?G.year:now?.y??(signing?signing.y:year);
-    put(y,source.lg,source.c,true,{gp:ovsGp(live?.cu?.y===y?live.cu:now)});
+    put(y,source.lg,source.c,true,{gp:ovsGp(live?.cu?.y===y?ovrObserved(live):now)});
   }else if(now&&(now.y<=((p.team!=null&&signing)?signing.y:G.year))){
     const lvl=now.lvl||now.l||previous;
     put(now.y,lvl,now.c??p.fkbo?.c,p.team==null,{gp:ovsGp(now)});
