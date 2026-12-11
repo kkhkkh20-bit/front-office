@@ -1,6 +1,10 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## League days (12-11)
+- `league-events-1211` (pushed, no PR by request): 어버이날·광복절·추석 연휴 경기, 시즌 관중 결산, league days in calendar (95c_league_cal). Tests `ONLY="12-11 리그 행사"`, UI `tools/check-league-days-1211.cjs`.
+- check-same-output baseline is already stale on main (foundingDraft hash). Branch = main through opening; differs only by holiday effects.
 
 ## Injury body map
 
@@ -40,7 +44,6 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
 - Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
 - Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
-- Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
 
 ## Other checkouts
 - front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
