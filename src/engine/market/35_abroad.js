@@ -467,14 +467,22 @@ function usHsNat(){ let f=null; try{ f=draftPickOrder()[0]; }catch(e){} return f
 function usHsPool(){ return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect); }
 function usHsRoom(tid){ try{ return rosterProj(tid)<ROSTER_MAX; }catch(e){ return true; } }
 function usHsAiTop(tid,p,C){ let need={}; try{ need=draftNeed(tid); }catch(e){} const L=C.slice().sort((a,b)=>aiDraftScore(tid,b,need)-aiDraftScore(tid,a,need)); return L[0]===p; } /* old usHsAi check (main RNG pattern unchanged) */
+/* real territory slots follow the territory map (10b terrHas, via draftTerrOk) */
 function usHsTerrSlots(p){
   if(!p||!terrOn(G.year))return [];
-  const area=areaOf(p);
   let slots=[];
   try{ slots=draftTerrPicks(draftOrders(),0); }catch(e){}
-  return area?slots.filter(slot=>teamArea(slot.tid)===area):[];
+  return slots.filter(slot=>draftTerrOk(p,slot));
 }
-function usHsMainHolder(p){ return usHsTerrSlots(p)[0]||usHsNat(); }
+/* old-rule slots (whole home area, r1 order) only fix the main R() pattern, as before the territory map */
+function usHsOldTerrSlots(p){
+  if(!p||!terrOn(G.year))return [];
+  const area=areaOf(p); if(!area)return [];
+  let r1=[];
+  try{ r1=(draftOrders()||{}).r1||[]; }catch(e){}
+  return r1.filter(tid=>teamArea(tid)===area).map(tid=>({rd:0,tid,pid:null,terr:true}));
+}
+function usHsMainHolder(p){ return usHsOldTerrSlots(p)[0]||usHsNat(); }
 function usHsCands(p){ const slots=usHsTerrSlots(p), national=usHsNat(); if(national)slots.push(national); return slots; }
 function usHsCanTake(c,p,C){ if(!c||c.terr&&!usHsRoom(c.tid))return false; /* post-review 12-11: the real draft's roster rule. A full roster skips a territory slot (aiDraftPick, delegated user pick); a round-1 national pick is still made when full */ if(c.tid===G.user&&!G.unemp)return true; return c.terr?aiTerrPick(c.tid,C.map(x=>x.id),{terr:true,tid:c.tid})===p.id:usHsAiTop(c.tid,p,C); }
 function usHsHolder(p,C){ if(!p)return null; return withRng(rngHash('usHsHolder',G.year,p.id),()=>{ const P=C||usHsPool(); for(const c of usHsCands(p))if(usHsCanTake(c,p,P))return c; return null; }); }
