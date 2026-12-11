@@ -21761,7 +21761,6 @@ T('[12-12 incidents 서스펜디드] 비로 중단된 경기는 같은 상태(�
   ok(JSON.stringify(g2.pbp.slice(0,g.pbp.length))===JSON.stringify(g.pbp),'중단 전 문자 중계가 바뀜'); ok(g2.S.h.box.get(spH.id).pc===pc1,'며칠 뒤 같은 선발이 다시 던짐'); ok(g2.ev.some(x=>x.susp),'재개 문구 없음');
   const tl0=(G.sea.tl[h]||[]).length; simTo(()=>G.day>e.to); ok(!(G.suspG||[]).some(x=>x.id===e.id),'재개 뒤에도 대기 목록에 남음'); const row=(G.sea.tl[h]||[]).filter(x=>x[5]===e.to&&x[4]===a); ok(row.length===1,'재개 경기가 정규 경기로 한 번 반영되지 않음 '+row.length);
   const hp=G.players[spH.id]; ok(hp.lastStart!==e.to,'재개일에 던지지 않은 선발이 그날 선발로 기록됨'); });
-});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
