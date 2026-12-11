@@ -63,14 +63,30 @@ function makeLineup(tid,pool){
     for(const pos of open){ if(pos==='DH'&&open.size>1)continue; for(const p of bats){ if(used.has(p.id))continue; const s=SC.get(p.id)[pos]; if(s>bs){bs=s;bp=pos;bq=p;} } }
     if(!bq)break; ln[bp]=bq; used.add(bq.id); open.delete(bp); }
   /* 한 명씩 정하면 놓치는 배치를 바로잡는다: 두 선수 자리 맞바꾸기, 벤치 선수와 바꾸기를 더 나아지지 않을 때까지(예: 수비 좋은 우익수를 중견으로, 거포 3루수를 1루로) */
-  const fixed=new Set(ORDER.filter(pos=>ov[pos]&&ln[pos]&&ln[pos].id===ov[pos])); const sc=(p,pos)=>SC.get(p.id)?SC.get(p.id)[pos]:-1e9;
+  const fixed=new Set(ORDER.filter(pos=>ov[pos]&&ln[pos]&&ln[pos].id===ov[pos])); const sc=(p,pos)=>{ const scores=SC.get(p.id); return scores?scores[pos]:-1e9; };
   for(let it=0;it<6;it++){ let better=false; const P=ORDER.filter(pos=>ln[pos]&&!fixed.has(pos));
     for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){ const a=P[i], b=P[j], x=ln[a], y=ln[b]; if(sc(y,a)+sc(x,b)>sc(x,a)+sc(y,b)+.3){ ln[a]=y; ln[b]=x; better=true; } }
     for(const pos of P){ const x=ln[pos]; for(const q of bats){ if(used.has(q.id))continue; if(sc(q,pos)>sc(x,pos)+.3){ used.delete(x.id); used.add(q.id); ln[pos]=q; better=true; break; } } }
     /* Cafe 12-02: a 1B who is a 100% RF stayed at 1B and a weak RF backup took right field while a good 1B sat on the bench. Neither a swap nor a
        bench swap reaches that: starter y slides from b to a, the starter x at a sits, the best bench bat q takes b. Best such move, same for every club,
        no RNG. Off while the world is built so new worlds match */
-    if(!WORLD_BUILD){ let mv=null, gb=.3; for(const a of P)for(const b of P){ if(a===b)continue; const x=ln[a], y=ln[b], d0=sc(y,a)-sc(x,a)-sc(y,b); for(const q of bats){ if(used.has(q.id))continue; const g=d0+sc(q,b); if(g>gb){ gb=g; mv=[a,b,x,y,q]; } } }
+    if(!WORLD_BUILD){
+      const bench=bats.filter(q=>!used.has(q.id)), best={};
+      for(const b of P){
+        let score=-Infinity;
+        for(const q of bench){ const v=sc(q,b); if(v>score)score=v; }
+        best[b]=score;
+      }
+      let mv=null, gb=.3;
+      for(const a of P)for(const b of P){
+        if(a===b)continue;
+        const x=ln[a], y=ln[b], d0=sc(y,a)-sc(x,a)-sc(y,b), gain=d0+best[b];
+        if(gain>gb){
+          // Preserve bench order even when adding d0 rounds different scores to the same gain.
+          const q=bench.find(q=>d0+sc(q,b)===gain);
+          if(q){ gb=gain; mv=[a,b,x,y,q]; }
+        }
+      }
       if(mv){ const [a,b,x,y,q]=mv; ln[a]=y; ln[b]=q; used.delete(x.id); used.add(q.id); better=true; } }
     if(!better)break; }
   promFloor(tid,ln,bats,used,sc);
@@ -87,7 +103,7 @@ function promFloor(tid,ln,bats,used,sc){ if(typeof playPromBase!=='function')ret
     if(!bp)continue; used.delete(ln[bp].id); ln[bp]=q; used.add(q.id); } }
 function entryLimit(){ const per=period(); if(per==='post')return ENTRY_BASE+1; if(per!=='season')return ENTRY_BASE; const agY=typeof NT_EV!=='undefined'&&NT_EV.ag.yr(G.year), ag=agY&&G.cal&&G.cal.asg&&G.day>G.cal.asg?1:0; return ENTRY_BASE+ag+(G.day>=(agY?KD(8,25):KD(9,1))?ENTRY_EXP-ag:0); } /* 확대 엔트리: 평년 9월 1일 5명, 아시안게임 해는 8월 25일 4명(최대 34명, KBO 2026 제3차 실행위원회) */ /* 포스트시즌 30명(KBO 2026), AG 해 후반기 30명이면 확대 뒤 34명 */ /* KBO 2026: 아시안게임 해에는 올스타 휴식기 뒤 30명(대표 차출 대비), 8월 25일부터 4명 확대 */
 function entryOn(){ if(!G.cal||G.entryY!==G.year)return false; const per=period(); return per==='season'||per==='post'||(per==='pre'&&G.day>=G.cal.open-1); }
-function actOf(tid){ const ps=playersOf(tid).filter(p=>psOk(p)); return entryOn()?ps.filter(p=>p.e1):ps.filter(p=>!p.ys&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); } /* 포스트시즌 자격 없는 선수는 라인업·마운드에 오르지 않는다(검수 11-07) */
+function actOf(tid,pool=playersOf(tid)){ const ps=pool.filter(p=>psOk(p)); return entryOn()?ps.filter(p=>p.e1):ps.filter(p=>!p.ys&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); } /* 포스트시즌 자격 없는 선수는 라인업·마운드에 오르지 않는다(검수 11-07) */
 /* 포스트시즌 출전 자격: 등록 마감(8월 15일) 뒤 데려온 선수는 그해 포스트시즌에 뛸 수 없다 */
 const psOk=p=>!(period()==='post'&&p.acq&&p.acq.tid===p.team&&p.acq.y===G.year&&p.acq.k!=='fd'&&p.acq.k!=='draft'&&p.acq.d>foreignDL());
 /* 포스트시즌 엔트리(cafe 464 뤼롱: "상위 5팀이 와카 전에 엔트리를 확정하고 바꿀 수 없다"). KBO 포스트시즌 엔트리는 시리즈마다 새로 제출한다(시리즈 사이에는 등록 자격 안에서 자유롭게,
@@ -317,8 +333,8 @@ function trnFirst(p){ if(!p||p.e1)return !!p; if(p.team==null||WORLD_BUILD)retur
   const k=G.year+':'+G.day+':'+p.team+':'+playersOf(p.team).length; if(TRN1C.k!==k){ TRN1C.k=k; let S=null; try{ const d=depth(p.team); S=new Set([...Object.values(d.ln||{}),...(d.sp||[]),...(d.pen||[]).slice(0,7),...(d.bench||[]).slice(0,4)].filter(Boolean).map(q=>q.id)); }catch(e){ S=new Set(); } TRN1C.s=S; }
   return TRN1C.s.has(p.id); }
 function depth(tid,rotation=spRotationSize(tid)){
-  const ps=playersOf(tid); const act=actOf(tid); const actIds=new Set(act.map(p=>p.id));
-  const ln=makeLineup(tid); const startIds=new Set(Object.values(ln).map(p=>p.id));
+  const ps=playersOf(tid); const act=actOf(tid,ps); const actIds=new Set(act.map(p=>p.id));
+  const ln=makeLineup(tid,act); const startIds=new Set(Object.values(ln).map(p=>p.id));
   const lean=teamLean(tid); const PB=new Map(); const pb=p=>{ let v=PB.get(p.id); if(v==null){ v=polBonus(tid,p,lean); PB.set(p.id,v); } return v; };
   const by=(arr,f)=>arr.map(p=>[f(p),p]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
   const bat=by(act.filter(p=>!p.isP&&healthy(p)&&!startIds.has(p.id)),p=>ovr(p)+pb(p));
