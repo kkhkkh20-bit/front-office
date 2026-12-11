@@ -12311,7 +12311,16 @@ T('[타구 추적 11-26] 공마다 물리 기록(r[20])을 그대로 모아 시�
   ok(!gw.S.h.bx&&!gw.S.a.bx&&!gw.S.h.bxL&&!gw.S.a.bxL,'세계 만들기 경기에서 집계함'); ok(JSON.stringify(G.bxLg)===lg0,'세계 만들기 중 시즌 줄·기준표를 씀');
   ok(!/[^a-zA-Z_.]R[(]/.test(String(bxPA)+String(bxFlush)+String(dzCalc)+String(bxStats)),'집계·계산이 본 난수를 부름'); });
 T('[타구 추적 11-26] 모든 구단 같은 기준·리그 보정: 기대 타율≈타율, 아웃·송구·도루 저지 기여 리그 합 0, 수비 능력과 상관, 저장·불러오기, 시즌 끝 격자 정리, 예전 저장, 선수·시즌당 저장 크기',()=>{ fresh(); simTo(()=>period()==='season'); const y=G.year, d0=G.day; let n=0;
-  for(let d=G.cal.open;d<G.cal.open+60&&n<200;d++){ const S=G.cal.sched[d]||[]; if(!S.length)continue; G.day=d; for(const [h,a] of S){ applyGame(d,h,a,simGame(d,h,a,false),false); n++; } } G.day=Math.max(G.day,d0); ok(n>=150,'준비 실패: 경기 '+n);
+  let prior=G.cal.open-1;
+  for(let d=G.cal.open;d<G.cal.open+60&&n<200;d++){
+    recoverAll(d-prior); prior=d; G.day=d;
+    for(const p of Object.values(G.players))injRecoveryTick(p);
+    for(const [h,a] of G.cal.sched[d]||[]){
+      for(const tid of [h,a])if(actOf(tid).filter(p=>!p.isP&&healthy(p)).length<9)entryManage(tid,false);
+      applyGame(d,h,a,simGame(d,h,a,false),false); n++;
+    }
+  }
+  G.day=Math.max(G.day,d0); ok(n>=150,'준비 실패: 경기 '+n);
   const L=Object.values(G.players).map(p=>[p,seasonTotal(p,y,'1군')]).filter(x=>x[1]);
   for(const t of G.teams){ const m=L.filter(x=>x[1].t===t.id); ok(m.filter(x=>!x[0].isP&&x[1].qb&&x[1].dz).length>=9&&m.filter(x=>x[0].isP&&x[1].qp).length>=5,'구단 '+t.id+' 선수 집계 부족(모든 구단 같은 기준)'); }
   let H=0,AB=0,TB=0,XH=0,XT=0; for(const [p,h] of L){ if(p.isP)continue; H+=h.h||0; AB+=h.ab||0; TB+=(h.h||0)+(h.d||0)+2*(h.tr||0)+3*(h.hr||0); const x=bxXOf(h,false); if(x){ XH+=x[0]; XT+=x[1]; } }
@@ -16862,7 +16871,10 @@ T('[12-07b 해설] 실제 경기 기록으로 만든 해설은 120자 안이고,
 T('[선수 분석 수비 1207] 수비 런 밸류는 추적 수비 기록(같은 시즌 리그 처리율 대비)에서만 나오고 기록이 없으면 비운다',()=>{ fresh(); const y=G.year, B=playersOf(G.user).filter(p=>!p.isP), b=B[0], c=B[1]; ok(b&&c,'준비 실패');
   const d=new Array(24).fill(0); d[0]=100; d[12]=80; G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{SS:d},g:[],a:new Array(9).fill(0),c:[0,0]}};
   try{ const r=new Array(23).fill(0); r[0]=10; r[12]=10; b.hist=[{...ZB,y,lvl:'1군',t:G.user,pa:60,ab:50,h:12,dz:{SS:r}}]; c.hist=[{...ZB,y,lvl:'1군',t:G.user,pa:60,ab:50,h:12}];
-    const a=playerAnalysis(b,y), s=dzSeason(seasonTotal(b,y,'1군')); ok(s&&Math.abs(s.oaa-2)<1e-9,'아웃 기여 계산 오류 '+(s&&s.oaa)); ok(Math.abs(a.runs.field-s.runs)<1e-9&&Math.abs(a.runs.field-1.6)<1e-9,'수비 런 밸류가 추적 기록과 다름 '+a.runs.field);
+    const h=seasonTotal(b,y,'1군'), a=playerAnalysis(b,y), s=dzSeason(h), raw=dzSeason(h,true);
+    // Raw OAA/FRV stay +2/+1.6 for WAR. The displayed values move to +1.6/+1.28.
+    ok(s&&raw.oaa===2&&Math.abs(s.oaa-1.6)<1e-9,'아웃 기여 계산 오류 '+(s&&s.oaa));
+    ok(a.runs.field===s.runs&&Math.abs(a.runs.field-1.28)<1e-9,'수비 런 밸류가 추적 기록과 다름 '+a.runs.field);
     ok(playerAnalysis(c,y).runs.field===null,'추적 기록 없는 선수에게 수비 런 밸류 생성'); }
   finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; } });
 /* ---- 12-06g game plan (47d_game_plan) ---- */
@@ -20383,6 +20395,20 @@ T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 �
     ok(E.some(x=>x.k==='slump'&&x.tid===me&&x.n===7),'연패 누락');
     ok(E.some(x=>x.k==='fire'&&x.tid===ai&&x.nm==='가상 감독'),'경질 이름 누락');
   }finally{standingsNow=old;}
+});
+T('[수비 OAA 보정 1211] 코너 난도별 가중치와 리그 합계, 저장 기록과 WAR 입력 보존',()=>{
+  fresh(); const y=G.year, d=new Array(24).fill(0);
+  d[0]=20; d[12]=12; d[3]=20; d[15]=8;
+  G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{'3B':d}}};
+  try{
+    const line=(made,hard)=>{ const r=new Array(23).fill(0); r[0]=r[3]=10; r[12]=made; r[19]=hard; return {y,lvl:'1군',dz:{'3B':r}}; };
+    const a=line(13,5), b=line(7,3), before=JSON.stringify(a), score=dzSeason(a), raw=dzSeason(a,true);
+    ok(score.dm===13&&score.xo===10&&score.ch===20,'실제 기회 또는 기대 처리 변경');
+    ok(raw.oaa===3&&Math.abs(raw.runs-2.4)<1e-9,'WAR 수비 입력 변경');
+    ok(Math.abs(score.oaa-1.7)<1e-9&&Math.abs(score.runs-1.36)<1e-9,'코너 난도별 보정 오류');
+    ok(Math.abs(score.oaa+dzSeason(b).oaa)<1e-9,'같은 시즌 리그 합계 불일치');
+    ok(JSON.stringify(a)===before&&JSON.stringify(dzSeason(JSON.parse(before)))===JSON.stringify(score),'저장 기록 변경');
+  }finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; }
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
