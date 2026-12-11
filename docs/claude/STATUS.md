@@ -1,6 +1,11 @@
 # Status
 
-Updated 2026-12-11.
+Updated 2026-12-12.
+
+## postreview3-1212-ready
+
+- 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
+- Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
 
 ## High-school league stage 3
 
