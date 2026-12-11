@@ -8,8 +8,14 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process'),zlib=require('node:zlib');
 const {parseArgs}=require('node:util'),{performance}=require('node:perf_hooks');
 const root=path.resolve(__dirname,'..');
-const {values:opt}=parseArgs({options:{seeds:{type:'string',default:'11,22,33,44,55'},seasons:{type:'string',default:'20'},team:{type:'string',default:'6'},out:{type:'string',default:'docs/claude/longrun-1212-data.json'},engine:{type:'string',default:'dist/engine.js'},checkpoints:{type:'string',default:''},'seed-worker':{type:'string'},help:{type:'boolean'}}});
-if(opt.help){console.log('node tools/measure-longrun-1212.cjs [--seeds 11,22,33,44,55] [--seasons 20] [--team 6] [--out file.json] [--checkpoints DIR]');process.exit(0);}
+const {values:opt}=parseArgs({options:{seeds:{type:'string',default:'11,22,33,44,55'},seasons:{type:'string',default:'20'},team:{type:'string',default:'6'},out:{type:'string',default:'docs/claude/longrun-1212-data.json'},engine:{type:'string',default:'dist/engine.js'},checkpoints:{type:'string',default:''},'seed-worker':{type:'string'},'report-only':{type:'string'},md:{type:'string'},help:{type:'boolean'}}});
+if(opt.help){console.log('node tools/measure-longrun-1212.cjs [--seeds 11,22,33,44,55] [--seasons 20] [--team 6] [--out file.json] [--checkpoints DIR]\nReport without any simulation: --report-only file.json [--md file.md]');process.exit(0);}
+if(opt['report-only']){
+ const R=require('./lib/longrun-1212-report.cjs'),report=JSON.parse(fs.readFileSync(path.resolve(root,opt['report-only']),'utf8'));
+ const errors=R.validate(report,{allowPartial:!!report.partial});if(errors.length)throw Error('Invalid included measurements: '+errors.join('; '));
+ const file=path.resolve(root,opt.md||'docs/claude/longrun-1212.md');fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,R.markdown(report));
+ console.log('REPORT ONLY: '+report.runs.reduce((n,r)=>n+r.rows.length,0)+' seasons; no engine loaded or simulation started -> '+file);process.exit(0);
+}
 const seeds=opt.seeds.split(',').map(Number),seasons=Number(opt.seasons),teamId=Number(opt.team);
 if(!seeds.length||new Set(seeds).size!==seeds.length||seeds.some(n=>!Number.isInteger(n)||n<0||n>0xffffffff)||!Number.isInteger(seasons)||seasons<1||!Number.isInteger(teamId))throw Error('Invalid seeds/seasons/team');
 const engineFile=path.resolve(root,opt.engine),engine=fs.readFileSync(engineFile,'utf8'),outFile=path.resolve(root,opt.out);

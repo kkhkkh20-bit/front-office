@@ -2,25 +2,13 @@
 
 Updated 2026-12-11.
 
-## Player styles ready
+## Long-run balance partial report
 
-- Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.
-- Preserve main's first/cut/pull/oppo effects exactly; add the other six derived styles, player chips, actual regular-season play counters and instruction warnings. No camp learning or pitcher styles.
-- Main's review2 injury-mail handling, pitch velocity adjustment and Savant/OAA accounting are preserved. All main tests plus ten owned tests remain (4,425 complete top-level T blocks).
-- Passed sequentially: both builds; static (13,921 declarations); feature 12; 12-11 127; 11-09b 27; exact main source boundary; direct full new-world/RNG identity; three-seed new-world identity; three-seed/five-stage same-output to open+40 with only the six new effects disabled. No baseline rewrite, draft exclusion or run errors. The deployed four effects stay enabled in that compatibility check.
-- Fresh 1366x768 and 390x844 screenshots pass profile, visible explanation, real-match records, opposing instruction and layout checks. PC has no page scroll; mobile has no horizontal overflow.
-- Paired 720-fixture sample uses fixed initial rosters/fatigue and starter rotation, not an evolving season. 328 hitters, 47.6% plain; OPS .7876 -> .7882, league SB 665 -> 674. Initial health metadata and all ten prevalence/cohort comparisons are in player-traits2-report-1211.md and player-traits2-sample-1211.json; images in player-traits2-1211-ui/.
-- Push only traits2-1211-ready. The original traits-1211-ready is not overwritten. No main push, PR or Actions.
-
-## Other handoffs from main
-
-- fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
-- postreview-fix-1211-ready: four post-deploy fixes and rule tests.
-- cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.
-- drules-1211-ready: merge bab71fda33e6, requested local checks passed.
-- ui-fix-1211: items 5, 7, 8, 15, 18; screenshots in ui-fix-1211/. Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
-- bmap-1210, medical-staff-1209, cx-req-1209, cx-batch2-1208 and save restoration have their prior entries in HANDOFF.md.
-
-## Working constraints
-
-Other checkouts can contain independent work; do not switch/reset/stash/clean them. Never commit index.html, dist/, site/, node_modules, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Follow the owner's explicit ready-branch push instruction; no PR/CI or main deployment in this task. Run heavy checks one at a time. Preserve main R() calls, full start-world identity and RNG-free idempotent old-save behavior.
+- Branch: measure-longrun-1212-ready. Measurement base: main d32833e835ec712d4a426ba3f0fe7fc9c5411cd4. Collector commit eb5cd419e7459bfb06f2d55f65188e308887be55 is included.
+- Owner explicitly stopped further measurement and requested exactly the previously confirmed 39 seasons: seed 11, 20 seasons (2026-2045); seed 22, 19 (2026-2044). Other 61 planned observations are marked unmeasured in a complete seed/year coverage matrix. No new simulation was started.
+- Reconnecting revealed six additional stored observations from the old background run. They are excluded as requested and disclosed in the report. The earlier polling cancellation had been mistaken for process cancellation. No measurement process remains running.
+- Report: docs/claude/longrun-1212.md; included raw data: longrun-1212-data.json. Includes all requested season/club tables, retirement distributions, actual rank paths/expansion records, important signals with candidate causes and unimplemented proposals. Only two independent worlds; no extrapolation to five.
+- Game source, modules.json and build.sh exactly match the pinned main. Simulation/observer source text exactly matches eb5cd419. Added only a report-only CLI path and pure report processing; no engine is loaded in that path.
+- PASS: syntax of both tools; static 13,921 declarations; 39 original rows unchanged; regular games/hits/history coverage/finite finance and FA/closed winter markets; exactly 61 unmeasured cells; 19 Markdown table shapes; byte-identical report generation. Full 100-season completion intentionally fails. No new-game/world or season simulation rerun.
+- Signals: repeated negative settlement cash (parent support/timing is distinct from debt); weak initial expansion clubs; save payload and engine time growth; one-world OPS/ERA drift; falling foreign WAR share with user-delegation policy confounding. Proposals only, no fixes implemented.
+- Push only measure-longrun-1212-ready. No main push, PR, Actions or deployment. Do not commit dist/, index.html, node_modules or private full-save checkpoints.
