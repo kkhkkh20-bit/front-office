@@ -11,7 +11,7 @@ const FACI={
   fut:{l:'2군 구장',lv:['낡은 공용 구장','천연잔디 교체','조명·불펜·라커룸 개선','2군 전용 구장'],c:[0,2000,5000,10000],days:[0,150,210,300],up:[0,50,100,180],d:'2군에서 뛰는 25세 미만 선수의 훈련을 돕고 2군 경기의 부상 위험을 줄입니다.'},
   dorm:{l:'선수 숙소·식당',lv:['없음','기숙사','기숙사·영양 식당','선수촌'],c:[0,1000,2500,5000],days:[0,120,180,240],up:[0,30,60,100],d:'수면·영양과 생활을 관리합니다. 피로 회복을 돕고, 어린 선수는 적응과 기분 관리에도 도움을 받습니다.'}};
 const FAC_MAX=6;
-const facImpact=lv=>lv<=3?lv:3+(lv-3)*.2; /* 4~6단계는 한 단계 .2(사용자 피드백 11-12: 시설만 올려도 몇 년 안에 우승권이 되던 것. 예전 .35) */
+const facImpact=lv=>{ lv=Number(lv)||0; return lv<=3?lv:3+(lv-3)*.2; }; /* 4~6단계는 한 단계 .2(사용자 피드백 11-12: 시설만 올려도 몇 년 안에 우승권이 되던 것. 예전 .35) */
 for(const F of Object.values(FACI)){const c=F.c[3],days=F.days[3],up=F.up[3];F.lv.push(F.l+' 전문화',F.l+' 통합 캠퍼스',F.l+' 선도 연구센터');for(let lv=4;lv<=FAC_MAX;lv++){F.c.push(Math.round(c*Math.pow(1.7,lv-3)/100)*100);F.days.push(days+(lv-3)*90);F.up.push(Math.round(up*Math.pow(1.45,lv-3)));}}
 const FACK=Object.keys(FACI);
 /* 구장·선수단 지원 시설(구단주 11-27, 카페 카르텔: 트랙맨·호크아이 같은 장비, 라커룸, 실내 불펜장). 0~3단계, 모든 구단 같은 공사·유지비·선행 규칙(57_club_econ).
@@ -26,6 +26,8 @@ FACI.pen={l:'실내 불펜장',lv:['없음','간이 실내 불펜','실내 불�
 FACI.hq={l:'스카우트 본부',lv:['없음','영상 검토실','국내·해외 보고실','통합 스카우트 본부'],c:[0,700,1800,3800],days:[0,60,120,180],up:[0,45,105,200],max:3,d:'아마추어 평가 오차를 줄이고 해외 리그 영상 관찰 범위를 넓힙니다. 해외 파견과 현장 관찰은 여전히 필요합니다.'};
 const FACX=['ana','locker','pen','hq'], FACKA=[...FACK,...FACX];
 const facMax=k=>(FACI[k]&&FACI[k].max)||FAC_MAX;
+/* cafe 12-11: a facility level is always a whole step 0..facMax. Any other value (NaN, 1.5, junk) is read as its floor, or 0 when it is not a number. */
+function facLvN(v,k){ v=Number(v); return Number.isFinite(v)?clamp(Math.floor(v),0,facMax(k)):0; }
 /* 지원 시설 단계(효과용). 세계 생성 중에는 0(시작 세계가 그대로). 다른 구단 기본값도 0(훈련 시설의 리그 기본 2단계와 다르다) */
 function facXLv(tid,k){ if(WORLD_BUILD||tid==null)return 0; const S=tid===G.user?G.fac:(G.teams&&G.teams[tid]&&G.teams[tid].fi); return S&&S.it?clamp(S.it[k]||0,0,3):0; }
 const FACX_FX={ana:.04,lockChem:.04,lockFa:.002,lockFo:.002,pen:.03};
@@ -39,8 +41,8 @@ function busLv(tid){ if(tid!=null&&tid!==G.user){ const t=G.teams[tid]; return t
 function clubFacilityHistory(kind,tid,label,stage,b){ b=b||{}; const info=[]; if(b.c!=null)info.push(`${b.costLabel||'공사비'} ${money(b.c)}`); if(b.src)info.push(b.src); if(b.done!=null)info.push(`${stage==='착공'?'완공 예정':'당초 완공 예정'} ${dstr(b.done)}`); if(typeof b.cap==='number')info.push(`${b.cap.toLocaleString('ko-KR')}석`); if(stage==='완공'||stage==='개장')info.push(`실제 ${dstr(G.day)}`); chron(kind,`${label}${b.lv!=null?` ${b.lv}단계`:''} ${stage}${info.length?` (${info.join(' · ')})`:''}`,null,tid,{source:b.source||`facility:${kind}:${stage}:${label}:${b.lv??''}:${b.done??G.day}`}); }
 function buyBus(lv){ lv=+lv; if(!BUS[lv]||lv<=busLv())return '지금보다 좋은 버스만 살 수 있습니다.'; const t=team(G.user); const c=BUS[lv].c; if(spendable(G.user)<c)return `쓸 수 있는 돈이 부족합니다(${money(c)} 필요, ${capexTxt()}).`; ledgerPay(G.user,'facB',c,{me:true}); /* 현금 몫은 시설 투자(이미 낸 돈) 줄에(원장 검수 11-19 #6) */ G.bus=lv; clubFacilityHistory('fac',G.user,`구단 버스 ${BUS[lv].l}`,'교체',{lv,c,costLabel:'구입비'}); addLog(`구단 버스를 ${BUS[lv].l}(으)로 바꿨습니다(${money(c)}).`); return ''; }
 function facInit(){ G.fac=G.fac||{lv:2,build:null}; if(!G.fac.it){ const b=clamp(Math.round(((G.fac.lv||2)-1)*.75),0,3); G.fac.it={}; for(const k of FACK)G.fac.it[k]=k==='lab'?Math.max(0,b-1):b; if(G.fac.build){ for(const k of FACK)G.fac.it[k]=Math.min(3,G.fac.it[k]+1); G.fac.build=null; } G.fac.bld={}; G.fac.up0=facUpOf(G.fac.it); /* 처음 맡을 때 유지비: 이직하면 이보다 늘어난 만큼이 AI 결산의 증설분 */ } G.fac.bld=G.fac.bld||{}; G.fac.dn=G.fac.dn||{}; facRecalc(); }
-function facRecalc(){ const it=G.fac.it; const avg=sum(FACK.map(k=>it[k]))/FACK.length; G.fac.lv=clamp(Math.round(1+avg*4/3),1,5); const u=G.teams&&G.teams[G.user]; if(u)u.fac=G.fac.lv; } /* team.fac(스태프 영입 매력 등)도 실제 시설과 맞춘다 */
-function facUpkeep(){ const bu=BUS[busLv()].up; if(!G.fac||!G.fac.it)return FAC_UPKEEP[facLv(G.user)]+bu; return sum(FACKA.map(k=>FACI[k].up[G.fac.it[k]||0]))+bu+(typeof facCityUp==='function'?facCityUp(team(G.user)):0); } /* 지자체 약속(지역 채용) 몫 포함 */ /* 버스 운영비 포함 */
+function facRecalc(){ const it=G.fac.it; const avg=sum(FACK.map(k=>facLvN(it[k],k)))/FACK.length; G.fac.lv=clamp(Math.round(1+avg*4/3),1,5); const u=G.teams&&G.teams[G.user]; if(u)u.fac=G.fac.lv; } /* team.fac(스태프 영입 매력 등)도 실제 시설과 맞춘다 */
+function facUpkeep(){ const bu=BUS[busLv()].up; if(!G.fac||!G.fac.it)return FAC_UPKEEP[facLv(G.user)]+bu; return sum(FACKA.map(k=>FACI[k].up[facLvN(G.fac.it[k],k)]))+bu+(typeof facCityUp==='function'?facCityUp(team(G.user)):0); } /* 지자체 약속(지역 채용) 몫 포함 */ /* 버스 운영비 포함 */
 function facOf(k){ return G.fac&&G.fac.it?G.fac.it[k]||0:1; }
 /* 성장·노화 배수: 모든 구단이 세부 시설을 쓴다(다른 구단 시설은 team.fi, 66_fac_ai.js) */
 /* 시설은 훈련 환경을 소폭 보조하고 몸상태 관리에 무게를 둔다. 수치는 게임 보정값이며 현실의 인과 효과 추정치가 아니다. 과거 세계 생성은 기존 규칙을 유지한다. */
@@ -62,7 +64,7 @@ function buildFacItem(k){ facInit(); const F=FACI[k]; if(!F)return '없는 시�
 function facHistLbl(h){ const F=FACI[h.k]; if(F)return F.lv[h.lv]||F.l; return h.k==='acad'&&typeof ACAD!=='undefined'&&ACAD[h.lv]?'특수 아카데미 · '+ACAD[h.lv].l:'시설 투자'; }
 /* 완공일이 지났거나 완공일 기록이 깨진 공사(숫자가 아님)는 완공 처리한다. 예전에는 done이 문자열·빈 값이면 G.day>=b.done이 끝내 거짓이라 공사가 영원히 남았다(제보 11-16) */
 function facDue(b){ const d=b?Number(b.done):NaN; return !Number.isFinite(d)||G.day>=d; }
-function facDaily(){ if(!G.fac||!G.fac.bld)return; for(const k of Object.keys(G.fac.bld)){ const b=G.fac.bld[k]; if(!FACI[k]){ delete G.fac.bld[k]; continue; } if(facDue(b)){ const old=G.fac.it[k]||0; if(!(b.lv>0))b.lv=old+1; b.lv=Math.min(facMax(k),b.lv); G.fac.it[k]=Math.max(old,b.lv); (G.fac.dn=G.fac.dn||{})[k]=G.day; if(G.fac.it[k]>old)facAgeComplete(G.user,k,G.fac.it[k]); delete G.fac.bld[k]; facRecalc(); addLog(`${FACI[k].l} ${FACI[k].lv[b.lv]} 완공.`); clubFacilityHistory('fac',G.user,FACI[k].l,'완공',b); try{ facDoneNews(G.user,k,b); }catch(e){} mail('육성팀',`${FACI[k].l} 완공: ${FACI[k].lv[b.lv]}`,`${FACI[k].l}이(가) ${b.lv}단계(${FACI[k].lv[b.lv]})로 완공됐습니다. ${FACI[k].d} 연 유지비는 ${money(FACI[k].up[b.lv])}입니다.`,{kind:'시설',acts:[{l:'시설 보기',a:'go',v:'staff:fac'}]}); } } }
+function facDaily(){ if(!G.fac||!G.fac.bld)return; for(const k of Object.keys(G.fac.bld)){ const b=G.fac.bld[k]; if(!FACI[k]){ delete G.fac.bld[k]; continue; } if(facDue(b)){ const old=facLvN(G.fac.it[k],k); if(!(b.lv>0))b.lv=old+1; b.lv=facLvN(Math.min(facMax(k),b.lv),k); G.fac.it[k]=Math.max(old,b.lv); (G.fac.dn=G.fac.dn||{})[k]=G.day; if(G.fac.it[k]>old)facAgeComplete(G.user,k,G.fac.it[k]); delete G.fac.bld[k]; facRecalc(); addLog(`${FACI[k].l} ${FACI[k].lv[b.lv]} 완공.`); clubFacilityHistory('fac',G.user,FACI[k].l,'완공',b); try{ facDoneNews(G.user,k,b); }catch(e){} mail('육성팀',`${FACI[k].l} 완공: ${FACI[k].lv[b.lv]}`,`${FACI[k].l}이(가) ${b.lv}단계(${FACI[k].lv[b.lv]})로 완공됐습니다. ${FACI[k].d} 연 유지비는 ${money(FACI[k].up[b.lv])}입니다.`,{kind:'시설',acts:[{l:'시설 보기',a:'go',v:'staff:fac'}]}); } } }
 /* 시설 한 단계 효과를 말로만(사용자 11-05: 시뮬 게임이라 수치는 보여 주지 않고 '영향을 준다' 정도로. 실제 배수는 facEff) */
 function facGainTxt(k,lv){ if(lv>=facMax(k))return ''; const who={indoor:'안정적인 훈련 환경',lab:'측정·분석을 활용한 훈련(트래킹 분석원이 있으면 더)',dorm:'피로 회복과 어린 선수의 생활·기분',fut:'실제로 뛰는 2군 선수의 경기·훈련 환경',weight:'피로 회복·부상 예방과 신체 관리',rehab:'부상 복귀와 피로 회복',ana:'선수 능력을 읽는 정확도',locker:'팀 분위기 회복과 FA·외국인 선수의 구단 인상',pen:'구원 투수의 피로 회복'}[k]; if(!who)return '';
   return `다음 단계로 올리면 ${who}에 영향을 줍니다${lv>=3&&facMax(k)>3?'. 이제부터는 효과가 완만해집니다':''}.`; }
