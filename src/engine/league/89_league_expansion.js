@@ -8,7 +8,8 @@
    4) 특별지명(11월 20일): 기존 구단은 국내 선수 20명을 보호하고, 신생 구단은 구단마다 보호 밖 1명을 지명한다(구단마다 보상금 10억). 나머지는 신인·독립리그 선수로 채운다.
    5) 다음 시즌 1군 진입. 일정은 구단 수에 맞게(11구단 140경기, 12구단 132경기). 첫 신인 드래프트는 1라운드 첫 순번 */
 const EXP_MAX=16; /* club cap (owner 12-04: up to 16, then a council vote may split into two leagues by region, phases 2-3). Kit coverage is independent of the current league size limit */
-const EXP_NICK=['다이노스','위즈','히어로즈','레인저스','썬더스','팰컨스','마린스','블루윙스','스타즈','유니콘스'];
+const EXP_NICK=['맘모스','볼츠','토치스','하이커스','크레인스','카이츠','타이즈','스위프츠','오비츠','페넌츠'];
+const EXP_NICK_FALLBACK='뉴오비츠';
 /* 창단 유예(카페 11-13: 창단 첫해 구단주 목표 7위·3주 5할 지시로 1년 만에 경질). 실제 KBO도 NC(2013)·KT(2015)에 몇 해 시간을 줬다.
    1군 첫 시즌부터 3시즌(창단 겨울 포함)은 구단주 목표를 낮추고(1년차 순위 부담 없음 → 2년차 탈꼴찌 → 3년차 뒤에서 셋째), 단기 승률 지시를 내리지 않으며,
    성적 때문에 신뢰가 크게 깎이거나 단장(사용자·AI)·AI 감독이 성적으로 경질되지 않는다. 자금이 바닥나는 재정 사고는 유예와 상관없이 책임을 묻는다 */
@@ -62,7 +63,7 @@ function expDaily(day){ const E=expInit(); const o=dobj(day); { const nx=G.cfg&&
   if(o.m===11&&o.d===20&&E.stage==='approved'&&E.ay===G.year)expDraft();
   if(o.m===12&&o.d===1&&E.sd&&!E.sd.fin)expSdFin(); } /* 12-08: the new club's open picks/posts fall to its front office */
 function expPropose(cand,opt){ opt=opt||{}; const E=expInit(); const P=cand||popExpPick(true); if(!P)return; const ci=CI_CITY.find(x=>x.city===P.city); const c={city:P.city,region:P.region||(ci&&ci.region)||popReg(P.city),market:ci?ci.market:popMktOf(P.city)}; /* market constant: CI_CITY's, else the model value for a one-club city */
-  const used=new Set(G.teams.map(t=>t.nick)); const nick=withRng(rngHash('expNick',G.year,c.city),()=>pick(EXP_NICK.filter(n=>!used.has(n))))||'뉴스타즈'; const par=(typeof ownershipParent==='function'?ownershipParent({id:G.teams.length,indie:false},7).name:'새 기업');
+  const used=new Set(G.teams.map(t=>t.nick)); const nick=withRng(rngHash('expNick',G.year,c.city),()=>pick(EXP_NICK.filter(n=>!used.has(n))))||EXP_NICK_FALLBACK; const par=(typeof ownershipParent==='function'?ownershipParent({id:G.teams.length,indie:false},7).name:'새 기업');
   for(const k of ['protection','protectAsked','userGm','gmAsk','gmBack','votes','comp','ay','uv','uvT','ask','vd','re','man'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
   const vd=opt.vd??dnum(G.year+1,6,30);
   Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par,score:P.score,vd});

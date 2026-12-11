@@ -231,6 +231,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(el.tagName==='SELECT'&&['crole','csort','coachSlot','findPos','tpartner','tcash','tseg','tsort','fanRetro'].includes(a)){if(A[a])A[a](el.value,el,e);return;}
   if(a==='ffpos'){ UI.ff=Object.assign({t:'yb',r:'all',s:'rk'},UI.ff||{}); UI.ff.pp=el.value; render(); return; }
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
+  if(a==='agcF'){ UI.agcF=Object.assign({},UI.agcF||{},{[el.dataset.k]:el.value}); render(); return; } /* agency client filters (cafe 12-12) */
   if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
   if(a==='sbRole'||a==='sbWhere'){ A[a](el.dataset.v,el.value); return; } /* 스카우트 배치판 */
   if(a==='rfQ'){ UI.rfQ=UI.rfQ||{}; UI.rfQ[el.dataset.v]=el.value; render(); return; } /* 스카우트 직접 요청 고르기 */
