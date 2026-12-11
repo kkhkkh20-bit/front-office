@@ -90,10 +90,10 @@ function foreignMarketClub(p){
   const current=foreignClubHistory(p)[0];
   return current?'<span class="foreign-market-club" style="white-space:normal">'+(current.c==null||!OVL_C[current.lg]?'':ovBadge(current.lg,current.c,16)+' ')+esc(foreignClubLabel(current,true))+'</span>':esc(lgName(p.prevLvl,true));
 }
-/* Market list summary: years per level, latest level first (cafe 12-11 다다고: "트리플A 4년 · 일본 1군 2년") */
+/* Market list summary: recorded years per level, latest level first (cafe 12-11 다다고: "트리플A 4년 · 일본 1군 2년") */
 function foreignCareerSum(p){
   const by=new Map();
-  for(const r of foreignClubHistory(p)){ const k=r.lvl==='MLB'?'미국 1군':lgName(r.lvl,true); if(!by.has(k))by.set(k,new Set()); by.get(k).add(r.y); }
+  for(const r of foreignClubHistory(p)){ if(r.est||(r.y>=G.year&&r.gp!=null&&!(r.gp>0)))continue; /* only seasons with a record; this year once he has played */ const k=r.lvl==='MLB'?'미국 1군':lgName(r.lvl,true); if(!by.has(k))by.set(k,new Set()); by.get(k).add(r.y); }
   return [...by].map(([k,y])=>k+' '+y.size+'년').join(' · ');
 }
 function foreignCareerLine(p){
