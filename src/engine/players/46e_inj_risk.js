@@ -3,8 +3,8 @@
    Read-only view over the factors the real game checks multiply (06_game applyGame + 45b injHitLive):
      constitution p.inj (vs league median), prevention/staff/pain injMult (vs INJ_RATE), stamina staI and arm load (pitchers),
      the 12-11 fatigue curve fatigueGameRisk (vs a player at fatigue 30), age injAgeF and same-part history injHistMult.
-   No RNG, no stored state, same formula for every club. The only write is the user's own 7-day rest request (p.fatRest, the
-   field the game-plan toggle already uses), and the weekly mail (user club, regular season, never during buildWorld).
+   No RNG, no stored state, same formula for every club. The only write is the 7-day rest request (p.fatRest, the
+   field the game-plan toggle already uses; user by request, AI clubs weekly by staff default), and the weekly mail (user club, regular season, never during buildWorld).
    Injury frequency is unchanged: nothing here enters the injury check. */
 const INJR_FAT_REF=30, INJR_TL=['낮음','보통','높음','매우 높음'], INJR_CUT=[.85,1.5,2.2], INJR_REPORT_N=5;
 const INJR_LABEL='경기 전 상대 부상 위험';
@@ -37,10 +37,20 @@ function injRiskWhy(x){ const p=x.p, L=[];
    report), so the 7 rest days are G.day+1..G.day+7. Only for our own first-team players who are not injured. */
 const INJR_REST_DAYS=7;
 function injRiskRestUntil(){ return G.day+INJR_REST_DAYS; }
-function injRiskRestBlock(p){ if(!p||G.unemp||p.team!==G.user)return '대상 선수가 우리 구단을 떠났거나 더 이상 처리할 수 없습니다.';
-  if(p.injOut>0)return '이미 부상으로 빠진 선수입니다.'; if(!actOf(G.user).includes(p))return '1군 엔트리에 없는 선수입니다.'; return null; }
-function injRiskRest(p){ if(injRiskRestBlock(p))return false; if(fatigueWeekRest(p,G.day+1))return true; /* already resting tomorrow: keep the running block */
-  p.fatRest={tid:G.user,until:injRiskRestUntil()}; return true; }
+/* 12-11 post-review parity: one rest handler for every club (tid). The user requests it from the report; AI clubs apply it weekly
+   by their staff default (fatiguePolicy, the manager's rest disposition) in injRiskAiRest. */
+function injRiskRestBlockFor(tid,p){ if(!p||tid==null||p.team!==tid||(tid===G.user&&G.unemp))return '대상 선수가 우리 구단을 떠났거나 더 이상 처리할 수 없습니다.';
+  if(p.injOut>0)return '이미 부상으로 빠진 선수입니다.'; if(!actOf(tid).includes(p))return '1군 엔트리에 없는 선수입니다.'; return null; }
+function injRiskRestBlock(p){ return injRiskRestBlockFor(G.user,p); }
+function injRiskRestFor(tid,p){ if(injRiskRestBlockFor(tid,p))return false; if(fatigueWeekRest(p,G.day+1))return true; /* already resting tomorrow: keep the running block */
+  p.fatRest={tid,until:injRiskRestUntil()}; return true; }
+function injRiskRest(p){ return injRiskRestFor(G.user,p); }
+/* AI staff default: 적극 rests 높음+ (up to 3), 보통 매우 높음 (up to 2), 최소 매우 높음 (1). Same list and handler as the user's report. No RNG. */
+const INJR_AI_RULE={active:[2,3],normal:[3,2],minimal:[3,1]};
+function injRiskAiRest(){ if(!fatigueOn()||period()!=='season'||G.flHist)return 0; let n=0;
+  for(const t of G.teams){ if(!t||(!G.unemp&&t.id===G.user))continue; const r=INJR_AI_RULE[fatiguePolicy(t.id)]||INJR_AI_RULE.normal;
+    for(const x of injRiskList(t.id,r[0]).slice(0,r[1]))if(injRiskRestFor(t.id,x.p))n++; }
+  return n; }
 /* Older reports lack reportDay. Use their original inbox date. */
 function injRiskMailRestOpen(m,a){ const d=a.reportDay??m.day0??m.day; return Number.isInteger(d)&&G.day>=d&&G.day<d+7; }
 /* first-team players worth a rest this week, highest risk first */
