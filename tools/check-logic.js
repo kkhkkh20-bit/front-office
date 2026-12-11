@@ -19241,6 +19241,34 @@ T('[12-11 수비 규칙] 옛 대형과 선수 위치 이전은 난수 없이 멱
   ok(JSON.stringify(G.gplan.L.field)===saved,'두 번 이전해도 같다');
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
+T('[12-11 리그 행사] 한가위 날짜 추정이 실제 날짜와 같고, 달력에 리그 기념일·추석 연휴·퓨처스 올스타·팬 투표·관중 결산이 표시된다',()=>{ fresh(); const c=G.cal;
+  for(const [y,m,d] of [[2025,10,6],[2026,9,25],[2027,9,15],[2028,10,3]])ok(lcalChuseok(y)===dnum(y,m,d),'추석 '+y+' '+dmd(lcalChuseok(y)));
+  const has=(d,s)=>lcalCalEv(d).some(e=>e.t.includes(s)); ok(has(KD(5,8),'어버이날')&&has(KD(8,15),'광복절')&&has(KD(6,6),'현충일')&&has(KD(5,5),'어린이날'),'기념일');
+  const CD=lcalChuDays(G.year); ok(CD[0]>c.end||has(CD[1],'추석'),'추석 표시'); ok(has(c.asg-1,'퓨처스 올스타전')&&has(c.asg-28,'팬 투표 1차')&&has(c.asg-21,'팬 투표 2차')&&has(c.end+1,'관중 결산'),'올스타·결산');
+  ok(lcalCalEv(c.open-30).length===0,'시즌 밖'); });
+T('[12-11 리그 행사] 어버이날·광복절·추석 연휴: 그날 홈 경기를 연 구단 모두 같은 팬 여론 보정, 추석 당일 모든 구단 1군 기분 +1, 기사·메일, 한 번만, 주 난수 없음',()=>{ fresh(); const c=G.cal, r0=__rngCalls(); prInit();
+  G.sea.att={}; for(const t of G.teams)G.sea.att[t.id]={n:0,sum:0,so:0,best:0}; G.lcal=null; const K=lcalStore(); K.at=0; K.so=0; K.first=c.open;
+  const U=G.user, AI=G.teams.find(t=>t.id!==U).id, X=G.teams.find(t=>t.id!==U&&t.id!==AI).id; const fan=t=>prOf(t)?prOf(t).fan:null; const kn=()=>kbnStore().n.map(x=>x.t);
+  const add=(t,v)=>{ const A=G.sea.att[t]; A.n++; A.sum+=v; };
+  const play=(d,hs)=>{ G.day=d-1; lcalHosts(K,d-1); G.day=d; for(const t of hs)add(t,12000); lcalAtt(d); };
+  let f0=[U,AI,X].map(fan); play(KD(5,8),[U,AI]); let f1=[U,AI,X].map(fan);
+  ok(f1[0]===clamp(f0[0]+LCAL_PA_F,0,100),'우리 어버이날'); if(f0[1]!=null)ok(f1[1]===clamp(f0[1]+LCAL_PA_F,0,100),'AI 어버이날'); if(f0[2]!=null)ok(f1[2]===f0[2],'원정·쉬는 구단 그대로');
+  ok(kn().some(t=>t.startsWith('어버이날 2.4만')),'어버이날 기사 '+kn()[0]); lcalHoliday(KD(5,8),dobj(KD(5,8)),24000,0,[U,AI]); ok(fan(U)===f1[0],'두 번 적용');
+  f0=[U,AI].map(fan); play(KD(8,15),[U,AI]); ok(fan(U)===clamp(f0[0]+LCAL_LIB_F,0,100),'우리 광복절'); if(f0[1]!=null)ok(fan(AI)===clamp(f0[1]+LCAL_LIB_F,0,100),'AI 광복절');
+  ok(kn().some(t=>t.startsWith('광복절 기념 경기')),'광복절 기사'); ok(G.mail.some(m=>m.subj==='광복절 기념 경기를 치렀습니다'),'광복절 메일');
+  const CD=lcalChuDays(G.year); c.end=Math.max(c.end,CD[2]+1); for(const t of G.teams)Object.values(G.players).filter(p=>p.team===t.id&&!p.retired).slice(0,3).forEach(p=>p.e1=true); const e1=Object.values(G.players).filter(p=>p.team!=null&&!p.retired&&p.e1), m0=new Map(e1.map(p=>[p.id,p.mor]));
+  f0=[U,AI].map(fan); play(CD[0],[U]); play(CD[1],[U,AI]); play(CD[2],[AI]);
+  ok(fan(U)===clamp(f0[0]+2*LCAL_CHU_F,0,100),'우리 추석 두 경기'); if(f0[1]!=null)ok(fan(AI)===clamp(f0[1]+2*LCAL_CHU_F,0,100),'AI 추석 두 경기');
+  const bad=e1.filter(p=>p.mor!==clamp((m0.get(p.id)??60)+LCAL_CHU_MOR,0,100)); ok(e1.length>0&&!bad.length,'1군 기분 +1 (우리·AI 같음) '+bad.length+'/'+e1.length+' '+bad.slice(0,3).map(p=>m0.get(p.id)+'>'+p.mor+':'+p.team).join(',')); ok(new Set(e1.map(p=>p.team)).size>2,'모든 구단');
+  const it=kbnStore().n.find(x=>x.t.startsWith('추석 연휴 시리즈')); ok(it&&it.b.includes('4경기'),'추석 기사 '+(it&&it.b)); ok(G.mail.some(m=>m.subj==='추석 연휴 시리즈를 마쳤습니다'),'추석 메일');
+  const n0=kbnStore().n.length; lcalChuEnd(); ok(kbnStore().n.length===n0,'결산 두 번'); ok(__rngCalls()===r0,'주 난수 '+(__rngCalls()-r0));
+  const W0=WORLD_BUILD; WORLD_BUILD=1; try{ const s=JSON.stringify(G.lcal); lcalDaily(G.day+1); ok(JSON.stringify(G.lcal)===s,'월드 생성 중 작동'); } finally{ WORLD_BUILD=W0; } });
+T('[12-11 리그 행사] 추석 마지막 날이 우천이어도 다음 날 결산, 정규시즌 다음 날 관중 결산 한 번, 옛 저장 첫 관찰은 홈 구단 없음',()=>{ fresh(); const c=G.cal;
+  G.sea.att={}; for(const t of G.teams)G.sea.att[t.id]={n:0,sum:0,so:0,best:0}; G.lcal=null; const K=lcalStore(); ok(lcalHosts(K,KD(8,15)).length===0,'첫 관찰'); lcalHosts(K,KD(8,1)); ok(!('tn' in K),'평소엔 스냅숏 없음'); lcalHosts(K,KD(8,14)); ok(K.tn,'전날 스냅숏');
+  K.chu={n:5000,so:0,g:1,h:{[G.user]:1}}; lcalDaily(lcalChuseok(G.year)+2); ok(K.chu.done&&kbnStore().n.some(x=>x.t.startsWith('추석 연휴 시리즈')),'우천 뒤 결산');
+  const T0=G.teams[0].id, T1=G.teams[1].id; Object.assign(G.sea.att[T0],{n:2,sum:40000,so:1}); Object.assign(G.sea.att[T1],{n:2,sum:30000,so:0});
+  lcalSeasonAtt(c.end); ok(!kbnStore().n.some(x=>x.t.includes('관중 결산')),'시즌 중');
+  lcalSeasonAtt(c.end+1); const it=kbnStore().n.find(x=>x.t.includes('정규시즌 관중 결산')); ok(it&&it.t.endsWith('7만')&&it.b.includes('4경기')&&it.b.indexOf(tshort(T0))<it.b.indexOf(tshort(T1)),'결산 '+(it&&it.t)); const n0=kbnStore().n.length; lcalSeasonAtt(c.end+1); ok(kbnStore().n.length===n0,'두 번'); });
 T('[구장 메가 12-11] 4만 석 메가 구장: 초대형보다 엄격한 조건(인기·3시즌 97%)·시 한도 4만 석·예전 승인 저장은 초대형 승인',()=>{ fresh(); const u=G.user, t=team(u), S=megaPrep(u,.98,3); t.pop=1.3;
   const o=NEWSTAD.find(x=>x.k==='giga'); ok(o&&o.cap===40000&&o.mega&&o.cost>NEWSTAD.find(x=>x.k==='mega').cost,'메가 구장 정의가 없음');
   ok(newStadMegaWhy(u,'giga')===''&&newStadWhy(u,'giga')===''&&newStadLim(u).cap===40000,'조건을 채웠는데 메가 구장 불가: '+newStadMegaWhy(u,'giga'));
@@ -19318,8 +19346,11 @@ T('[구장 메가 12-11] 사용자와 AI의 신구장 승인 확률과 구단 �
 
 T('[구장 메가 12-11] 패치노트는 추가 기능과 사용법을 설명하고 다섯 문장 모두 합니다체',()=>{
   const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
-  const top=src.split('const PATCH=[')[1].split('  ]},')[0];
-  ok(top.includes("id:'2026-12-11-stadium-40k'"),'4만 석 공지가 맨 위에 없음');
+  /* old: the stadium entry had to be the very first PATCH entry; any later feature entry (added on top, as CLAUDE.md requires) broke this.
+     new (league-events 12-11 merge): read the stadium entry by id and require it above the entry deployed before it (defense-rules) */
+  const all=src.split('const PATCH=[')[1], at=all.indexOf("{id:'2026-12-11-stadium-40k'");
+  ok(at>=0&&at<all.indexOf("{id:'2026-12-11-defense-rules'"),'4만 석 공지가 이전 공지들보다 위에 없음');
+  const top=all.slice(all.lastIndexOf('\\n',at)).split('  ]},')[0];
   const items=new Function('return [{'+top.trim().slice(1)+'  ]}]')()[0].items;
   const sentences=items.join(' ').split('.').map(x=>x.trim()).filter(Boolean);
   ok(sentences.length===5&&sentences.every(x=>x.endsWith('니다')),'다섯 문장이 모두 합니다체여야 함');
