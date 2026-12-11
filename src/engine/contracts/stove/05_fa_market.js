@@ -115,6 +115,18 @@ function faHomeOpening(p){
   const offer={tid,annual,years};
   if(annual>=Math.max(MIN_SAL,faResv(p),p.ask.annual*.72)&&faAiOk(tid,p,offer))return offer;
 }
+function faMeetingRoll(seed,fn){
+  const y=G.fa.y0??G.year, marks=G.faMkR;
+  if(marks?.[y]!=null)return withRng(seed,fn);
+  // If this market has not initialized yet, a meeting quote must not seed its shared yearly price.
+  const market=G.faMkt;
+  try{ return withRng(seed,fn); }
+  finally{
+    if(!market)delete G.faMkt;
+    if(marks)delete marks[y];
+    else delete G.faMkR;
+  }
+}
 function faDayRun(day){if(faDecisionBlock())return;
   const F=G.fa; const since=day-F.openDay; if(!(WORLD_BUILD>0)&&day>=F.openDay&&F.aiRoom!==F.y0){ F.aiRoom=F.y0; for(const t of G.teams){ if(t.id===G.user&&!G.unemp)continue; withRng(rngHash('faAiRoom',F.y0,t.id),()=>{ try{ aiFaRoom(t.id); }catch(e){} }); } } /* seeded: trims may start waivers; main R() order unchanged. Markets already open run it on the next day */
   /* 우리 구단 이름의 AI 제안은 없어야 한다: 이직해 온 구단의 전임 단장이 낸 제안이 남아 있으면, 단장 모르게 그 조건으로 계약돼 버린다 */
@@ -133,6 +145,7 @@ function faDayRun(day){if(faDecisionBlock())return;
      live: the weekly move toward the market price may only raise the ask; no live bidder: it may only lower it, and after 3 dry weeks the floor drops from the old 40-75% of the first ask to the real fallback, max(MIN_SAL, faResv) (veteran pride floor kept).
      F.dry[id] = consecutive weeks with no live bidder. All of it is gated off in buildWorld (old rule there) */
   if(since>0&&since%7===0)faWeek(since);
+  const meetingBids=[];
   for(const id of [...F.pool]){
     const p=G.players[id]; if(!p||p.team!=null)continue;if(faFinalSettle(p,day))continue;
     faPruneAi(id); const ai=F.ai[id]||(F.ai[id]={}); const nA0=Object.keys(ai).length; const rz=faRzOn()&&!p.foreign, rzI=rz?(faRzS().it[id]||{}):null;
@@ -145,7 +158,28 @@ function faDayRun(day){if(faDecisionBlock())return;
     for(const t of G.teams){ if((t.id===G.user&&!G.unemp)||ai[t.id]||rz&&rzI[t.id])continue; const own=t.id===p.faFrom;
       /* 애매한 선수는 원소속 구단도 서두르지 않는다: 시장 반응을 본 뒤(협상 50일 이후) 낮춰 부른다 */
       if(own&&po<50&&since<50)continue;
-      const tg=faTgt(t,p), dm=v=>(own?v:v*(po<52?.35:.7))*(tg?.3:.1)*(rz?1.6:1); const p0=dm(faInterest(t,p)), p1=WORLD_BUILD?p0:withRng(rngHash("faMeetIt",G.year,day,t.id,id),()=>dm(faInterest(t,p,false,true))); /* FA meeting (53b): the main draw decides with the old probability (same R() calls); the meeting's extra share p1-p0 of the clubs that pass is drawn on a side stream, and that bid's terms are made there too */ const doBid=()=>{ /* raise market: interest is only a first step, so clubs register it a bit more often (same single draw) */ const w=faWorth(t,p)*(own&&po<50?.65:1); const bid=w*(tg?rnd(.92,1):rnd(.8,.95)); /* 구단은 자기 평가액으로 부른다. 요구액은 하한일 뿐(평가가 요구보다 높으면 더 낸다) */ const B0={annual:round5(Math.max(bid,Math.min(p.ask.annual*(tg?rnd(1.02,1.2):rnd(.92,1.15)),w))),years:own&&po<50?(p.age<=30?2:1):clamp(p.ask.years+ri(-1,0)+(p.age<=28&&po>=62&&R()<.3?1:0)+(p.age<=29&&po>=64&&(tg||own)&&R()<.5?1:0),p.age<=31?2:1,p.age<=29&&po>=64?6:p.age<=28&&po>=62?5:4)}; if(rz){ faRzInterest(p,t,B0,day); } else { ai[t.id]=B0; { const B=ai[t.id], ag=agentOf(p), r=offScore(B)/(faWantFor(p,t.id)*.97); agOfferRel(ag,r,t.id,p.name,p.id); if(r<1){ B.rounds=1; B.d0=day; } } } /* AI 입찰도 사용자 제안과 같은 표로 친분이 오르내리고, 요구에 못 미치면 1라운드로 센다(계약 1단계) */}; if(p0>0&&R()<p0)doBid(); else if(p1>p0)withRng(rngHash("faMeetBid",G.year,day,t.id,id),()=>{ if(R()<(p1-p0)/(1-Math.min(p0,.99)))doBid(); }); } /* 서른 안팎까지는 보통 2년 이상 보장한다(1+1 포함) */
+      const tg=faTgt(t,p), dm=v=>(own?v:v*(po<52?.35:.7))*(tg?.3:.1)*(rz?1.6:1);
+      const p0=dm(faInterest(t,p)), p1=WORLD_BUILD?p0:faMeetingRoll(rngHash('faMeetIt',G.year,day,t.id,id),()=>dm(faInterest(t,p,false,true)));
+      const doBid=()=>{
+        const w=faWorth(t,p)*(own&&po<50?.65:1), bid=w*(tg?rnd(.92,1):rnd(.8,.95));
+        const B0={annual:round5(Math.max(bid,Math.min(p.ask.annual*(tg?rnd(1.02,1.2):rnd(.92,1.15)),w))),
+          years:own&&po<50?(p.age<=30?2:1):clamp(p.ask.years+ri(-1,0)+(p.age<=28&&po>=62&&R()<.3?1:0)+(p.age<=29&&po>=64&&(tg||own)&&R()<.5?1:0),p.age<=31?2:1,p.age<=29&&po>=64?6:p.age<=28&&po>=62?5:4)};
+        if(rz)faRzInterest(p,t,B0,day);
+        else {
+          ai[t.id]=B0;
+          const ag=agentOf(p), r=offScore(B0)/(faWantFor(p,t.id)*.97);
+          agOfferRel(ag,r,t.id,p.name,p.id);
+          if(r<1){ B0.rounds=1; B0.d0=day; }
+        }
+      };
+      if(p0>0&&R()<p0)doBid();
+      else if(p1>p0&&withRng(rngHash('faMeetBid',G.year,day,t.id,id),()=>R()<(p1-p0)/(1-Math.min(p0,.99)))){
+        meetingBids.push(()=>{
+          if(p.team==null&&!ai[t.id]&&!(rz&&F.rz?.it?.[id]?.[t.id]))
+            faMeetingRoll(rngHash('faMeetTerms',G.year,day,t.id,id),doBid);
+        });
+      }
+    }
     if(rz)faRzDaily(p,day); else if(!(WORLD_BUILD>0)&&Object.keys(ai).length>nA0)faBidUp(p); /* raise market: interest first, openings and raises spread over days (42c) */ /* cafe 11-23: a new bid starts the bidding war the same day (AI vs AI too), not only on the weekly step */
     if(!G.unemp&&(F.offers[id]?F.offers[id].rej:F.neg&&F.neg[id]&&F.neg[id].cutO))faRejRevive(p); /* 거절했던 우리 제안이 지금 요구를 채우거나 다른 구단 조건보다 나으면 다시 비교한다(제보 11-19) */
     const live=faOfferLive(id);
@@ -160,6 +194,8 @@ function faDayRun(day){if(faDecisionBlock())return;
     const pr=mk&&mk.done?1:(.04+since*.006+(offers.length>=2?.04:0)+(p.ask.annual<500?.03:0))*(ovr(p)>=52||offers.length>=2?1:.45)+(ng&&ng.deal?.35:ng&&ng.hot?.08:0);
     faTrySign(p,offers,rz?faRzPr(p,day,pr):pr,faObHold(id,day)); /* raise market: no decision while raises are still coming in (same single R() draw) */
   }
+  // Publish meeting-only bids after the ordinary market pass so they cannot change its draws.
+  for(const bid of meetingBids)bid();
 }
 function faWeek(since){ const F=G.fa; const nw=!(WORLD_BUILD>0); if(nw)F.dry=F.dry||{}; for(const id of F.pool){ const p=G.players[id]; if(!p||p.team!=null)continue; faPruneAi(id); if(!faRzOn())faBidUp(p); const live=Object.keys(F.ai[id]||{}).length>0||faOfferLive(id); if(nw){ if(live)delete F.dry[id]; else F.dry[id]=(F.dry[id]||0)+1; }  if(!p.foreign){ const tg=faAsk(p).annual, mid=round5((p.ask.annual+tg)/2); p.ask.annual=Math.min(vetValue(p,p.ask.years),!nw?mid:live?Math.max(p.ask.annual,mid):Math.min(p.ask.annual,mid)); } /* 매주 지금 시장가(남은 비슷한 FA 수·구단들의 빈자리)로 절반쯤 다가간다: 비슷한 선수가 계약해 빠지면 오르고, 원하던 구단이 채우면 내린다 */ const ai=F.ai[id]||{}; const nb=Object.keys(ai).filter(k=>+k!==p.faFrom).length+(faOfferLive(id)&&p.faFrom!==G.user?1:0); if(nb>=2){ const a0=p.ask0||p.ask.annual; const na=round5(Math.min(a0*1.2,p.ask.annual*1.05,Math.max(a0,faTop()),vetValue(p,p.ask.years))); if(na>p.ask.annual)p.ask.annual=na; continue; } /* 외부 구단이 둘 이상 붙으면 요구액이 오른다(최초 요구의 120%까지): 인기 있는 선수만 몸값이 뛴다 */ if(Object.keys(ai).length||faOfferLive(id))continue; /* 선수가 거절한 우리 제안은 남은 제안으로 보지 않는다 */ const a0=p.ask0||p.ask.annual; const fl=p.age<=33?clamp(.4+(ovr(p)-52)*.04,.4,.75):.4; /* 주전급은 요구액이 덜 떨어진다(커뮤니티 피드백 11-11: 보상금 부풀리기 뒤 헐값 재계약) */ const dry=nw&&!p.foreign&&(F.dry[id]||0)>=3, lo=dry?Math.max(MIN_SAL,faResv(p)):Math.max(a0*fl,MIN_SAL); const na=round5(dry?lo+(p.ask.annual-lo)*.65:Math.max(lo,p.ask.annual*faRzCut(id))); /* 3+ dry weeks: a third of the gap to the floor each week, so a player nobody wants reaches his real fallback by the close */ if(na<p.ask.annual){ p.ask.annual=na; if(since>=35)p.ask.years=Math.min(p.ask.years,since>=50&&p.age>=33?1:2); } } if(nw&&since>=SNT_MAIL)sntMail(); if(nw)try{ faRzPitch(); }catch(e){} }
 /* 선수가 제안을 비교하는 점수: 연봉·기간, 원소속 구단 정(애착·기분), 우리 구단과의 협상 분위기·에이전트 친분, 에이전트 거래 실적.

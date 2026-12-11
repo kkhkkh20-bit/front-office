@@ -32,11 +32,11 @@ function wallAt(D,a){ const t=Math.min(1,Math.abs(a)/45), w=a<0?D.wl:D.wr; retur
 /* fielder abilities, once per game side and fielder (WeakMap on the side object, never saved) */
 const _bpAb=new WeakMap();
 function bpArmRel(q,pos){ if(!q||pos==='P'||pos==='C')return 0; return (DEF_SPLIT?defBase(q,pos)+dsubRel(q,pos,'arm'):defAt(q,pos)+trt(q,'arm'))-(ERRN[pos]||DEF0); }
-function bpAb(fs,pos){ let M=_bpAb.get(fs); if(!M){ M=new Map(); _bpAb.set(fs,M); } const q=fielderAt(fs,pos), key=pos+':'+(q?q.id:0); let a=M.get(key); if(a)return a;
-  const norm=pos==='P'?DEF0:(ERRN[pos]||DEF0); const dR=q?clamp(rngV(q,pos)-norm,-30,30):0;
-  a={q,pos,of:!!BP_OF[pos],dR,spd:q&&q.r&&q.r.spd!=null&&!q.isP?q.r.spd:45,arm:(BP_OF[pos]?BP.armOF:pos==='P'?30:BP.armIF)+bpArmRel(q,pos)*BP.armK,
-    gl:q?clamp(errV(q,pos,false)-norm,-30,30):0,dp:q&&(pos==='SS'||pos==='2B')?clamp(dpV(q,pos)-norm,-30,30):0};
-  const I=BP_IF[pos]; a.kR=I?BP.rRngI:BP.rRng; a.kV=I?BP.vRngI:BP.vRng; a.kS=I?BP.vSpdI:BP.vSpd; a.kG=I?BP.glI:1; if(I)a.arm=BP.armIF+bpArmRel(q,pos)*BP.armKI;
+function bpAb(fs,pos){ let M=_bpAb.get(fs); if(!M){ M=new Map(); _bpAb.set(fs,M); } const q=fielderAt(fs,pos), key=pos+':'+(q?q.id:0)+':'+(playStylesOn()?1:0); let a=M.get(key); if(a)return a;
+  const norm=pos==='P'?DEF0:(ERRN[pos]||DEF0); const dR=q?clamp(rngV(q,pos)-norm+(playStyleHas(q,'dive')?2.5:0),-30,30):0;
+  a={q,pos,of:!!BP_OF[pos],dR,spd:q&&q.r&&q.r.spd!=null&&!q.isP?q.r.spd:45,arm:(BP_OF[pos]?BP.armOF:pos==='P'?30:BP.armIF)+(bpArmRel(q,pos)+(BP_OF[pos]&&playStyleHas(q,'arm')?3:0))*BP.armK,
+    gl:q?clamp(errV(q,pos,false)-norm-(playStyleHas(q,'dive')?1.5:0),-30,30):0,dp:q&&(pos==='SS'||pos==='2B')?clamp(dpV(q,pos)-norm,-30,30):0};
+  const I=BP_IF[pos]; a.kR=I?BP.rRngI:BP.rRng; a.kV=I?BP.vRngI:BP.vRng; a.kS=I?BP.vSpdI:BP.vSpd; a.kG=I?BP.glI:1; if(I)a.arm=BP.armIF+(bpArmRel(q,pos)+(BP_OF[pos]&&playStyleHas(q,'arm')?3:0))*BP.armKI;
   M.set(key,a); return a; }
 /* where each fielder starts: default depth, plus the manager-mode alignment hook fs.align={ifIn, dp, cin, ln, hrun, shift:-1..1 (toward pull side), of:+-m} (06m_mgr_mode mgAlign) */
 function bpStart(fs,pos,D,side){ const s=BP_POS[pos]; let r=s[0], a=s[1]; const A=fs&&fs.align;

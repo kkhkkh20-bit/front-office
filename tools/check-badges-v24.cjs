@@ -11,6 +11,21 @@ const checks=[];function check(s,v){assert.ok(v,s);checks.push(s);console.log('P
  check('98 overseas clubs and 83 schools have distinct source images',await page.evaluate(()=>Object.keys(BADGE_OV).length===98&&Object.keys(BADGE_SCH).length===83&&new Set(Object.values(BADGE_OV).map(b=>b.l)).size===98&&new Set(Object.values(BADGE_SCH).map(b=>b.l)).size===83));
  check('unknown affiliations use empty badge and no palette fallback',await page.evaluate(()=>ovBadge('bad',0)===''&&ovColors('bad',0)===null&&schBadge('unknown')===''));
  check('all badge exports decode as 64/128px WebP with valid palettes',await page.evaluate(async()=>{const badges=[...Object.values(BADGE_OV),...Object.values(BADGE_SCH)];if(!badges.every(b=>b.col.length===3&&b.col.every(c=>/^#[0-9a-f]{6}$/i.test(c))))return false;return (await Promise.all(badges.flatMap(b=>[['s',64],['l',128]].map(async([key,size])=>{if(!b[key].startsWith('data:image/webp;base64,'))return false;const i=new Image();i.src=b[key];await i.decode();return i.naturalWidth===size&&i.naturalHeight===size;})))).every(Boolean);}));
+ check('10 expansion kits and 80 nickname/palette combinations decode at 64/128/256px',await page.evaluate(async()=>{
+  if(Object.keys(BADGE_EXP).length!==10||Object.keys(BADGE_EXP_NICK).length!==8)return false;
+  for(let i=0;i<EXP_KIT.length;i++){
+   const tid=TEAM_DEF.length+i;
+   const list=i<2?[BADGE_EXP[tid]]:EXP_NICK.map(nick=>expBadge(tid,nick));
+   if(list.some((item,index)=>item.k!==EXP_KIT[i].key||item.m!==40||(i>=2&&item.n!==EXP_NICK[index])))return false;
+   if(new Set(list.map(item=>item.s)).size!==list.length)return false;
+   for(const item of list)for(const [key,size] of [['s',64],['l',128],['c',256]]){
+    if(!item[key].startsWith('data:image/webp;base64,'))return false;
+    const im=new Image();im.src=item[key];await im.decode();
+    if(im.naturalWidth!==size||im.naturalHeight!==size)return false;
+   }
+  }
+  return true;
+ }));
  await page.evaluate(()=>{window._originalTeams=G.teams;G.teams=[...G.teams,{id:10,name:'확장11',hue:155},{id:11,name:'확장12',hue:265}];window._capFixture={id:'logo-test',school:'덕수고',amDep:true,prospect:true};G.schoolFaces={...(G.schoolFaces||{}),'logo-test':0};window._capSlots=[0,6,66,165,365];for(const c of _capSlots)for(let t=0;t<12;t++){const a={s:'hsPortrait',c,t,v:JSON.stringify([tpal(G.teams[t])[0],tpal(G.teams[t])[3],true,'cap24'])};faceCut(a);}});
  await page.waitForFunction(()=>_capSlots.every(c=>Array.from({length:12},(_,t)=>{const a={s:'hsPortrait',c,t,v:JSON.stringify([tpal(G.teams[t])[0],tpal(G.teams[t])[3],true,'cap24'])},u=faceCut(a);return u&&u!==F6WAIT;}).every(Boolean)),null,{timeout:90000});
  const pixels=await page.evaluate(()=>{
@@ -31,7 +46,7 @@ const checks=[];function check(s,v){assert.ok(v,s);checks.push(s);console.log('P
  check('school uniforms retain their established colors',await page.evaluate(()=>{const p={..._capFixture,team:null,prospect:true,school:'충암고'},a=schoolPortraitAddress(p),v=JSON.parse(a.v);return v[0]===SCHOOL_PORTRAIT_KITS[p.school][0]&&v[1]===SCHOOL_PORTRAIT_KITS[p.school][1];}));
  check('overseas news badges match full names without changing records',await page.evaluate(()=>{const n={t:ovlNm('NPB',0)+' 영입',b:ovlNm('NPB',1)+'에서 이적'},before=JSON.stringify(n),html=ovNewsBadges(n);return (html.match(/club-identity/g)||[]).length===2&&JSON.stringify(n)===before&&ovNewsBadges({t:'도쿄'})==='';}));
  for(const width of [1366,390]){await page.setViewportSize({width,height:width===1366?768:844});for(const scene of ['overseas','club','club-roster','school','player']){
-  await page.evaluate(scene=>{closeSheets();if(scene==='overseas'){A.go('overseas');}if(scene==='club')A.ovlClub('NPB:0');if(scene==='club-roster'){A.ovlClub('NPB:0');A.ovClubTab('roster');}if(scene==='school')A.amSch('덕수고');if(scene==='player'){const p=Object.values(G.players).find(p=>p.school&&p.draft);if(p)A.player(p.id);}},scene);await page.waitForTimeout(150);check(width+' '+scene+' contains visible identity',await page.locator('.club-identity:visible').count()>0);check(width+' '+scene+' no horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));if(width===1366)check(width+' '+scene+' no page scroll',await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2));await page.screenshot({path:path.join(out,scene+'-'+width+'.png')});
+  await page.evaluate(scene=>{closeSheets();if(scene==='overseas'){A.go('overseas');}if(scene==='club')A.ovlClub('NPB:0');if(scene==='club-roster'){A.ovlClub('NPB:0');A.ovClubTab('roster');}if(scene==='school')A.amSch('덕수고');if(scene==='player'){const p=Object.values(G.players).find(p=>p.school&&p.draft);if(p)A.player(p.id);}},scene);const identity=page.locator('.club-identity:visible').first();await identity.waitFor({state:'visible',timeout:15000});check(width+' '+scene+' contains visible identity',await identity.isVisible());check(width+' '+scene+' no horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));if(width===1366)check(width+' '+scene+' no page scroll',await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2));await page.screenshot({path:path.join(out,scene+'-'+width+'.png')});
  }}
  check('browser has no uncaught errors',errors.length===0);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({checks,pixels,errors},null,2));
  }finally{await browser?.close();await server?.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

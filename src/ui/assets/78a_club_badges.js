@@ -18,8 +18,8 @@ function ovNewsBadges(n){
  return matches.join('');
 }
 function schoolPortraitMark(a){
- const b=typeof a.t==='number'?(typeof BADGE_IMG!=='undefined'&&BADGE_IMG[a.t]||typeof BADGE_EXP!=='undefined'&&BADGE_EXP[a.t]):typeof BADGE_SCH!=='undefined'&&BADGE_SCH[a.t];
- return b?faceImg('school-cap24:'+a.t,b.l||b.s):null;
+ const b=typeof a.t==='number'?domesticBadgeData(a.t):typeof BADGE_SCH!=='undefined'&&BADGE_SCH[a.t];
+ return b?faceImg('school-cap24:'+a.t+expPhotoVersion(a.t),b.l||b.s):null;
 }
 /* Find the largest safe cloth square on the crown, not the peak or skin.
    Native portraits already have per-person anchors. Generated sources use only
