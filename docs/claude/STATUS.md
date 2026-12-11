@@ -4,6 +4,8 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
+
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
 
 ## Injury body map

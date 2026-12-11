@@ -258,9 +258,6 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  return fieldReaction;
 }
 
-/* Warm only model bytes on an explicit match-view intent; no WebGL work in menus. */
-for(const event of ['pointerover','focusin'])document.addEventListener(event,e=>{if(e.target.closest?.('[data-a="cast"]')&&typeof Match3D!=='undefined')Match3D.prefetch().catch(()=>{});},{passive:true});
-
 /* A recorded steal drives the animation; timing never changes the recorded safe/out result. */
 /* 수비 실책 장면(사용자 11-08): 내야 땅볼은 포구 실책(공이 글러브를 맞고 튀어 다시 줍는다) 또는 1루 악송구(공이 1루수를 지나 파울 지역으로 구른다), 뜬공은 낙구.
    같은 타석은 늘 같은 장면(타석 번호로 고른다) */
