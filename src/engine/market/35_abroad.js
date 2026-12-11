@@ -451,7 +451,8 @@ const US_HS={top:5,p:.6,max:2,stay:.3,hs:58,co:60,coO:48}; /* hs·co: 미국 구
 /* 설득: 1순위 구단이 우리든 AI든 같은 두 선택지·같은 비용(계약금 1.3배, 성공했을 때만)·같은 확률 */
 function usHsCh(tid,p,i){ const mv=mlbOf(p); return i===0?clamp(.92-(mv-50)/120,.55,.95):clamp(.55-(mv-50)/90+(p.gmVis&&p.gmVis.t===tid&&p.gmVis.y===G.year?.08:0)+schTieUs(p,tid),.15,.75); } /* + school coach helps when the club is close to his school (91c) */ /* 고교 방문을 기억하는 선수는 직접 설득이 조금 낫다 */
 const usHsCost=(p,i)=>i===0?Math.round(p.usOff.bonus*1.3):0;
-function usHsTry(tid,p,i){ const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.usStay=true; delete p.usOff; if(cost){ b3SignPay(tid,cost,tid===G.user); } /* 19d: a promise to a school player is a signing spend */ p.usKeepT=tid;
+/* side: a persuader that differs from the old national #1 path rolls (and runs its effects) on a keyed stream; the main R() pattern stays the old one (usHsShadow) */
+function usHsTry(tid,p,i,side){ if(side)return withRng(rngHash('usHsTry',G.year,p.id,tid,i),()=>usHsTry(tid,p,i,false)); const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.usStay=true; delete p.usOff; if(cost){ b3SignPay(tid,cost,tid===G.user); } /* 19d: a promise to a school player is a signing spend */ p.usKeepT=tid;
     const t=`${p.name}, 미국 대신 국내 잔류 · ${tshort(tid)} 설득 통했다`, b=i===0?`${tshort(tid)}이(가) 최고 대우를 약속했다는 후문입니다.`:`단장이 직접 집을 찾아가 육성 계획을 설명한 것이 마음을 돌렸다는 후문입니다.`;
     if(tid===G.user)news('드래프트',t,b,1,{ref:p.id}); else wire('드래프트',t,{tid,ref:p.id}); return true; }
   p.mlb=clamp(mlbOf(p)+5,0,100); if(tid!==G.user)wire('드래프트',`${tshort(tid)}, ${p.name} 설득 실패 · 미국행 기울어`,{tid,ref:p.id}); return false; }
@@ -459,26 +460,52 @@ function usHsTry(tid,p,i){ const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.
 function usHsAi(tid,p,C){ const t=team(tid); if(!t)return; let need={}; try{ need=draftNeed(tid); }catch(e){} const L=C.slice().sort((a,b)=>aiDraftScore(tid,b,need)-aiDraftScore(tid,a,need)); if(L[0]!==p)return;
   const pl=planOf(t), i=(pl==='build'||pl==='star'||pl==='next')&&signFunds(tid)>=usHsCost(p,0)*2?0:1; usHsTry(tid,p,i); }
 /* 고교 선수 MLB 직행: 7월 10일 무렵 고교 최대어 일부에게 미국 구단 제안. 1라운드 1순위 구단이 우리면 설득을 시도할 수 있다. 8월 20일까지 남지 않으면 떠난다 */
-/* cafe 12-11: the club that persuades is the club that would get the player first. With 1차 지명 (territory picks) on, the first club in the r1 order whose territory is the player's area takes him before pick #1, so it persuades; otherwise the first national pick holder. Same for user and AI; usHsWhy uses the same holder.
-   RNG: with territory picks off (default) the holder is draftPickOrder()[0] as before, so main R() calls are unchanged. With them on, the holder can switch between AI (usHsAi draws one R()) and user (event, no draw). */
-function usHsHolder(p){ if(p&&terrOn(G.year)){ const a=areaOf(p); let T=[]; try{ T=draftTerrPicks(draftOrders(),0); }catch(e){} const k=a&&T.find(x=>teamArea(x.tid)===a); if(k)return k; } let first=null; try{ first=draftPickOrder()[0]; }catch(e){} return first||null; }
+/* cafe 12-11: the club that persuades is the club that would get the player first. With 1차 지명 (territory picks) on: the clubs whose territory is the player's area, in r1 order, then the national #1 pick holder; with them off only the national #1.
+   Review 12-11b: candidates are tried in that order and each must be able to take him: room on the next-opening roster (the draft's own rule, user and AI alike) and, for an AI club, he is the pick it would make (territory slot: aiTerrPick; national #1: its top aiDraftScore). A club that cannot passes the chance to the next one. The user decides in the event.
+   RNG: the pre-hotfix rule (first territory slot or national #1, without a roster check) fixes the main R() pattern. When the persuader is that same club with the same decision, it rolls on main R() as before; otherwise usHsShadow consumes the old path's main R() draws (result kept in p.usSh for Aug 20) and the real persuader rolls on a keyed stream. Holder search itself runs on a keyed stream. */
+function usHsNat(){ let f=null; try{ f=draftPickOrder()[0]; }catch(e){} return f||null; }
+function usHsPool(){ return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect); }
+function usHsRoom(tid){ try{ return rosterProj(tid)<ROSTER_MAX; }catch(e){ return true; } }
+function usHsAiTop(tid,p,C){ let need={}; try{ need=draftNeed(tid); }catch(e){} const L=C.slice().sort((a,b)=>aiDraftScore(tid,b,need)-aiDraftScore(tid,a,need)); return L[0]===p; } /* old usHsAi check (main RNG pattern unchanged) */
+function usHsTerrSlots(p){
+  if(!p||!terrOn(G.year))return [];
+  const area=areaOf(p);
+  let slots=[];
+  try{ slots=draftTerrPicks(draftOrders(),0); }catch(e){}
+  return area?slots.filter(slot=>teamArea(slot.tid)===area):[];
+}
+function usHsMainHolder(p){ return usHsTerrSlots(p)[0]||usHsNat(); }
+function usHsCands(p){ const slots=usHsTerrSlots(p), national=usHsNat(); if(national)slots.push(national); return slots; }
+function usHsCanTake(c,p,C){ if(!c||!usHsRoom(c.tid))return false; if(c.tid===G.user&&!G.unemp)return true; return c.terr?aiTerrPick(c.tid,C.map(x=>x.id),{terr:true,tid:c.tid})===p.id:usHsAiTop(c.tid,p,C); }
+function usHsHolder(p,C){ if(!p)return null; return withRng(rngHash('usHsHolder',G.year,p.id),()=>{ const P=C||usHsPool(); for(const c of usHsCands(p))if(usHsCanTake(c,p,P))return c; return null; }); }
+const usHsAiI=(tid,p)=>{ const t=team(tid), pl=t&&planOf(t); return (pl==='build'||pl==='star'||pl==='next')&&signFunds(tid)>=usHsCost(p,0)*2?0:1; };
+/* On a changed eligibility path, retain the main-stream draws for the previous holder. A missing user decision takes the event default. */
+function usHsShadow(p,main,mainAi,mainUser){ let st=0; if(mainAi)st=R()<usHsCh(main.tid,p,usHsAiI(main.tid,p))?1:0; else if(mainUser)mlbOf(p); p.usSh={y:G.year,st}; }
 function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)return; const C=D.map(id=>G.players[id]).filter(p=>p&&p.prospect);
   if(G.day===KD(7,10)){ /* 대졸 최대어도 미국 구단이 본다(사용자 11-11: 대학 4년 최대어가 그대로 드래프트에 나옴). 미국 스카우트는 실제 능력을 본다: 잠재력과 지금 능력을 함께 */ const usV=p=>p.pot+(p.college?Math.max(0,ovr(p)-50)*.5:0); const top=C.filter(p=>p.college?p.pot>=US_HS.co&&ovr(p)>=US_HS.coO:p.pot>=US_HS.hs).sort((a,b)=>usV(b)-usV(a)).slice(0,US_HS.top); let k=0;
     for(const p of top){ if(k>=US_HS.max||R()>=US_HS.p)continue; k++; const bonus=Math.round(clamp((p.pot-56)*25+N(0,20),60,300)); p.usOff={club:pick(MLBT),bonus,y:G.year};
       wire('드래프트',`${p.college?'대학':'고교'} 최대어 ${p.name}(${p.school}), MLB 직행 검토 · ${p.usOff.club} 계약금 ${usdKw(bonus)} 제시설`,{ref:p.id});
-      const first=usHsHolder(p);
-      if(first&&(first.tid!==G.user||G.unemp)){ usHsAi(first.tid,p,C); continue; } /* AI 1순위 구단도 같은 선택지로 설득한다(해외 활성화 1-3) */
-      if(first&&first.tid===G.user&&!G.unemp){ const mv=mlbOf(p);
+      const main=usHsMainHolder(p), first=usHsHolder(p,C), me=x=>x&&x.tid===G.user&&!G.unemp; delete p.usSh;
+      const mainAi=!!(main&&!me(main)&&team(main.tid)&&usHsAiTop(main.tid,p,C)); /* the old usHsAi check, once, on main as before */
+      const same=first&&main&&first.tid===main.tid&&(me(first)||mainAi); /* old path: same club, same decision -> main R() exactly as before */
+      if(!same)usHsShadow(p,main,mainAi,me(main));
+      if(first&&!me(first)){ usHsTry(first.tid,p,usHsAiI(first.tid,p),!same); continue; } /* AI 1순위 구단도 같은 선택지로 설득한다(해외 활성화 1-3) */
+      if(me(first)){ const mv=same?mlbOf(p):withRng(rngHash('usHsEvent',G.year,p.id),()=>mlbOf(p));
         evNew('usHs',`${p.name}, 미국 직행이냐 우리 1순위냐`,`${p.school} ${posLabel(p)} ${p.name}에게 ${p.usOff.club} 구단이 계약금 ${usdKw(bonus)}를 제시했습니다. ${first.terr?'우리 연고 권역 출신이라 우리 구단이 1차 지명으로 먼저 뽑을 수 있습니다':'우리 구단이 올해 1라운드 1순위입니다'}. 선수는 메이저리그 의지 ${mv}로 고민 중입니다.`,
           [{l:'최고 대우로 설득',fx:`계약금 외 추가 ${money(Math.round(bonus*1.3))}을 약속합니다(지금 구단 현금에서 나감). 성공 가능성이 큽니다.`},{l:'단장이 직접 찾아가 설득',fx:'돈은 들지 않습니다. 선수와 부모를 만나 1군 기회와 육성 계획을 설명합니다. 성공은 반반 아래입니다.'},{l:'보내 준다',fx:'설득하지 않습니다. 다른 후보를 1순위로 준비합니다.'}],{ref:p.id,from:'스카우트팀장',data:{pid:p.id},def:2,exp:20}); } } }
-  if(G.day===KD(8,20))for(const p of C){ if(!p.usOff||p.usOff.y!==G.year||p.usStay)continue; if(R()<US_HS.stay){ p.usStay=true; wire('드래프트',`${p.name}, 미국 대신 국내 드래프트 참가 결정`,{ref:p.id}); continue; }
-    const club=p.usOff.club, bonus=p.usOff.bonus; G.draftClass=G.draftClass.filter(id=>id!==p.id); p.prospect=false; { const yrs=ri(3,6); ovsLeave(p,'MLB',club,yrs,Math.round(bonus/yrs),p.college?'대졸 직행':'고교 직행'); }
+  if(G.day===KD(8,20))for(const p of C){ const act=!!(p.usOff&&p.usOff.y===G.year&&!p.usStay), sh=p.usSh&&p.usSh.y===G.year?p.usSh:null; let r=0, yrs=0;
+    if(!sh){ if(!act)continue; r=R(); } /* old path */
+    else { const roll=()=>{ r=R(); yrs=r<US_HS.stay?0:ri(3,6); }; if(!sh.st)roll(); else if(act)withRng(rngHash('usHs820',G.year,p.id),roll); delete p.usSh; if(!act)continue; } /* old path's main draws (decision + years) whatever this persuasion did; a decision the old path never made rolls on a keyed stream */
+    if(r<US_HS.stay){ p.usStay=true; wire('드래프트',`${p.name}, 미국 대신 국내 드래프트 참가 결정`,{ref:p.id}); continue; }
+    const club=p.usOff.club, bonus=p.usOff.bonus; G.draftClass=G.draftClass.filter(id=>id!==p.id); p.prospect=false; { if(!sh)yrs=ri(3,6); ovsLeave(p,'MLB',club,yrs,Math.round(bonus/yrs),p.college?'대졸 직행':'고교 직행'); }
     if(!G.unemp)news('드래프트',`${p.name}, ${club}과 계약 · ${p.college?'대학':'고교'} 졸업 뒤 미국 직행`,`드래프트를 앞두고 ${p.college?'대학':'고교'} 최대어 한 명이 빠졌습니다. 계약금 ${usdKw(bonus)}. 드래프트 상위 지명 판도가 바뀝니다.`,0,{}); } }
 /* 설득 자격·비용: 지금도 1순위를 쥐고 있고(검수 11-09c: 지명권을 넘긴 뒤에도 설득), 최고 대우는 보유 현금 안에서만(현금 0원에서 결제) */
-function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)return ''; const first=usHsHolder(p); if(!first||first.tid!==G.user||G.unemp)return first&&first.terr?'이 선수는 다른 구단 연고 권역 출신이라 그 구단이 1차 지명으로 먼저 뽑을 수 있어 설득할 수 없습니다.':'1라운드 1순위 지명권이 이제 우리 구단에 없어 설득할 수 없습니다.';
+function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)return ''; const first=usHsHolder(p); if(!first||first.tid!==G.user||G.unemp)return !G.unemp&&!usHsRoom(G.user)&&usHsCands(p).some(c=>c.tid===G.user)?`정식 선수 자리가 없어 지명할 수 없으므로 설득할 수 없습니다. ${rosterFullMsg(G.user)}`:first&&first.terr?'이 선수는 다른 구단 연고 권역 출신이라 그 구단이 1차 지명으로 먼저 뽑을 수 있어 설득할 수 없습니다.':'1라운드 1순위 지명권이 이제 우리 구단에 없어 설득할 수 없습니다.';
   const cost=Math.round(p.usOff.bonus*1.3); if(i===0&&signFunds(G.user)<cost)return `추가 약속 ${money(cost)}을 낼 수 없습니다(${spendTxt()}).`; return ''; }
 EVH.usHs={ can:usHsWhy, pick(e,i){ const p=G.players[e.data.pid]; if(!p||!p.prospect||!p.usOff)return '이미 정리된 일입니다.';
-  if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } { const why=usHsWhy(e,i); if(why){ e.pick=2; return why+' 설득하지 않았습니다.'; } } /* 자동 처리로 와도 같은 조건 */
+  if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } const why=usHsWhy(e,i), div=!!(p.usSh&&p.usSh.y===G.year), main=usHsMainHolder(p), oldOk=!div&&main&&main.tid===G.user&&!G.unemp&&(i!==0||signFunds(G.user)>=usHsCost(p,0)); /* oldOk: the old rule would roll on main R() here */
+  if(why){ if(oldOk){ const r=R(); p.usSh={y:G.year,st:r<usHsCh(G.user,p,i)?1:0}; } e.pick=2; return why+' 설득하지 않았습니다.'; } /* 자동 처리로 와도 같은 조건 */
+  const side=div||!oldOk; if(side&&!div)p.usSh={y:G.year,st:0};
   const cost=usHsCost(p,i);
-  if(usHsTry(G.user,p,i))return `설득에 성공했습니다. ${p.name}은(는) 국내 신인 드래프트에 나옵니다${cost?`(추가 약속 ${money(cost)} 지출)`:''}. 1순위로 지명하세요.`;
+  if(usHsTry(G.user,p,i,side))return `설득에 성공했습니다. ${p.name}은(는) 국내 신인 드래프트에 나옵니다${cost?`(추가 약속 ${money(cost)} 지출)`:''}. 1순위로 지명하세요.`;
   return `설득에 실패했습니다. ${p.name}은(는) 미국행 쪽으로 기울었습니다. 8월 20일 전후로 결정합니다.`; } };
