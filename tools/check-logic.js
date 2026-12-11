@@ -18897,6 +18897,32 @@ T('[12-11 외국인 경력팀] 구버전 저장 재조회와 구단 공통 경�
     ok(!n&&JSON.stringify(p)===saved&&__rngState()===state,'난수와 저장 보존');
   }finally{FO_RNG=r;G.user=user;}
 });
+T('[12-11 리그 관중 추이] 실제 시즌 기록만, 빈 해 제외, 증감·평균·구단 수 변화',()=>{fresh();
+  const att=new Function(__w1202Src('src/ui/league/37_league_tab.js',['leagueAttYears'])+';return leagueAttYears;')();
+  const row=(n,a)=>Object.fromEntries([...Array(n)].map((_,i)=>[i,{att:a,g:10,cap:a*2,fans:1}]));
+  const H={2019:row(8,100000),2020:row(10,120000),2021:{0:{att:0,g:0},1:{att:0,g:0}},2022:row(10,130000),2023:{0:{att:5000,g:1},1:{att:0,g:0}}};
+  const L=att(H,2023),Y=L.map(r=>r.y);
+  ok(JSON.stringify(Y)==='[2019,2020,2022,2023]','경기 없는 해 제외: '+Y);
+  const b=L[1];
+  ok(b.att===1200000&&b.d===400000&&Math.abs(b.pct-50)<1e-9&&b.n0===8&&b.avg===12000,'전년 대비·평균·구단 수 변화: '+JSON.stringify(b));
+  ok(L[2].d==null&&L[2].n0==null,'전년 기록 없으면 증감 없음');
+  ok(L[3].live&&L[3].d==null&&L[3].n0==null&&L[3].att===5000,'진행 중 시즌은 표시만');
+  const W={}; for(const h of G.history||[])if(h.fanSeason)W[h.y]=h.fanSeason;
+  ok(!att(W,null).length,'새 게임 세계에는 지어낸 관중 기록이 없음');
+});
+T('[12-11 홈 최근 우승] 최신순 5시즌, 적으면 있는 만큼, 저장·난수 보존',()=>{fresh();
+  const cy=new Function('histList',__w1202Src('src/ui/home/06_home_workspace.js',['homeChampYears'])+';return homeChampYears;')(histList);
+  const ids=G.teams.map(t=>t.id),y0=G.year,keep=G.history;
+  try{
+    G.history=[0,1].map(k=>({y:y0-2+k,champ:ids[k],order:[]}));
+    const before=JSON.stringify(G.history),st=__rngState(),A2=cy();
+    ok(A2.length===2&&A2[0].y===y0-1&&A2[0].tid===ids[1],'2시즌이면 2개 최신순');
+    ok(JSON.stringify(G.history)===before&&__rngState()===st,'저장과 난수 보존');
+    G.history=[...Array(7)].map((_,k)=>({y:y0-7+k,champ:ids[k%ids.length],order:[]})).concat([{y:y0,champ:null,order:[]}]);
+    const B=cy();
+    ok(B.length===5&&JSON.stringify(B.map(c=>c.y))===JSON.stringify([1,2,3,4,5].map(k=>y0-k)),'최근 5시즌 최신순, 우승 없는 해 제외: '+B.map(c=>c.y));
+  }finally{G.history=keep;}
+});
 T('[12-11 QA] 트레이드 요청 약속 불이행 한도',()=>{
   fresh();
   const p=playersOf(G.user).find(q=>!q.foreign&&healthy(q));
