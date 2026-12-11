@@ -19767,6 +19767,26 @@ T('[post-review 12-11 미국직행 설득] 이벤트 뒤 정원이 차도 우리
     NAT=U;full[U]=1;const hu=usHsHolder(p);ok(hu&&hu.tid===U,'정원이 찬 전체 1순위 우리 구단도 설득 '+JSON.stringify(hu));p.usOff={club:'뉴욕',bonus:200,y:G.year};ok(!usHsWhy({data:{pid}},1),'전체 1순위는 정원과 상관없이 설득 가능');
     G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]};p.area=ar(A);NAT=U;delete full[U];full[A]=1;for(const t of ids)if(t!==A&&ar(t)===ar(A))full[t]=1;const ht=usHsHolder(p);ok(ht&&ht.tid===U&&!ht.terr,'연고 구단 정원이 차면 1차 지명처럼 건너뜀 '+JSON.stringify(ht));
   }finally{ draftPickOrder=dpo;draftOrders=dor;rosterProj=rp;US_HS.p=up;FO_RNG=o; } });
+T('[post-review 12-11 리그 관중·최근 우승] 정규시즌 몫을 모르는 구단이 있는 해는 리그 합계·증감을 만들지 않고, 최근 우승은 저장된 우승만',()=>{fresh();
+  const att=new Function(__w1202Src('src/ui/league/37_league_tab.js',['leagueAttYears'])+';return leagueAttYears;')();
+  const row=(n,a)=>Object.fromEntries([...Array(n)].map((_,i)=>[i,{att:a,g:10,cap:a*2,fans:1}]));
+  const part=row(10,120000); part[3]={att:null,g:0,cap:null,unk:1,fans:1};
+  const L=att({2020:row(10,100000),2021:part,2022:row(10,130000)},null);
+  ok(L.length===3&&L[1].inc&&L[1].att==null&&L[1].d==null,'불완전한 해에 부분 합계를 리그 총관중으로 냄: '+JSON.stringify(L[1]));
+  ok(L[2].d==null&&L[2].pct==null,'불완전한 해와 전년 대비를 비교함');
+  const keep=G.sea.att, tl=G.sea.tl, fr=G.sea.fanRegular, t0=G.teams[0].id;
+  try{ G.sea.att={[t0]:{n:3,sum:30000,cap:60000}}; G.sea.tl={[t0]:[[0,1,2,1,9,1],[0,1,2,1,9,2]]}; delete G.sea.fanRegular; /* old save in the postseason: 3 home games stored, 2 regular-season home games */
+    const A=fanAttendanceRows(); ok(A[t0].att==null&&A[t0].unk,'정규시즌 몫을 모르는 구단 표시 없음 '+JSON.stringify(A[t0]));
+    const B=fanAttendanceRows(); ok(!B[G.teams[1].id].unk,'경기 없는 구단까지 불완전 표시');
+  }finally{ G.sea.att=keep; G.sea.tl=tl; if(fr)G.sea.fanRegular=fr; }
+  const cy=new Function('histList',__w1202Src('src/ui/home/06_home_workspace.js',['homeChampYears'])+';return homeChampYears;')(histList);
+  const ids=G.teams.map(t=>t.id), hk=G.history;
+  try{ const order=ids.slice(0,6).map((tid,i)=>({tid,w:80-i*5,l:60+i*5,t:4,rs:700-i*20,ra:600+i*20}));
+    G.history=[{y:CLUB_LORE_SIM_FROM,champ:null,order},{y:CLUB_LORE_SIM_FROM+1,champ:ids[2],order:[]}];
+    ok(histList()[0].psD&&histList()[0].champ!=null,'준비: 시작 시즌 파생 결과');
+    const C=cy(); ok(C.length===1&&C[0].y===CLUB_LORE_SIM_FROM+1&&C[0].tid===ids[2],'포스트시즌 없는 시작 시즌이 홈 최근 우승에 나옴 '+JSON.stringify(C));
+  }finally{ G.history=hk; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -110,7 +110,7 @@ function homeScorePanel(sw){ { const sp=spoilPanel('hw-score','리그 스코어�
   return `<section class="hw-panel hw-score"><header><h2>리그 스코어보드</h2>${sw?'<button class="tc-i" data-a="homeLg" data-v="ltop">부문별 1위</button>':''}</header>${step}<div class="hw-sb-l">${L.length?L.map(row).join(''):'<p class="hw-hint">이날은 경기가 없습니다.</p>'}</div>${rank}</section>`; }
 /* Recent champions (owner 12-11): last 5 Korean Series winners, newest first, as a one-line footer of the standings card (keeps the PC 3x2 grid).
    The year opens that postseason bracket, or the champions history when the bracket was not kept. Read-only. */
-function homeChampYears(){ return histList().filter(h=>h&&h.champ!=null&&Number.isFinite(h.y)).sort((a,b)=>b.y-a.y).slice(0,5).map(h=>({y:h.y,tid:h.champ})); }
+function homeChampYears(){ return histList().filter(h=>h&&!h.psD&&h.champ!=null&&Number.isFinite(h.y)) /* post-review 12-11: stored champions only; a start season without a postseason (psD, derived from the regular-season order) is not a real champion */.sort((a,b)=>b.y-a.y).slice(0,5).map(h=>({y:h.y,tid:h.champ})); }
 function homeChampStrip(){ const L=homeChampYears(); if(!L.length)return '';
   return `<div class="hw-champs" aria-label="최근 한국시리즈 우승"><span class="hw-champs-h">최근 한국시리즈 우승</span>${L.map(c=>`<button data-a="homeChamp" data-v="${c.y}" title="${c.y} 포스트시즌 결과 보기"><i class="num">${c.y}</i>${badge(c.tid,16)}<b>${esc(String(tshort(c.tid,c.y)).split(" ").pop())}</b></button>`).join('')}</div>`; }
 const homeWithChamps=h=>{ if(!h)return h; const k=h.lastIndexOf('</section>'); return k<0?h:h.slice(0,k)+homeChampStrip()+h.slice(k); };
