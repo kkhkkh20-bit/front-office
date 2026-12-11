@@ -118,7 +118,7 @@ function schoolPortraitAddress(p){
  const team=p.team!=null&&G.teams[p.team];
  if(team){
   const [cap,,,accent]=tpal(team);
-  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true,'cap24'])};
+  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true,'cap24'+expPhotoVersion(p.team)])};
  }
  const [cap,jersey]=SCHOOL_PORTRAIT_KITS[p.school]||[];
  return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([cap||'#242b36',jersey||'#efeeeb'])};
@@ -201,7 +201,7 @@ function portrait27Sheets(a,b,e,add,L){
  const {family,P,n}=e,lo=faceImg('portrait27-small:'+family+':'+n,P.small[n]),path=PORTRAITS27.base+family+'/'+String(n).padStart(3,'0')+'.webp?v='+P.h[n];
  if(b)add(faceImg('portrait27-large:'+family+':'+n,path,{big:1}),384,0,0,0,384,464,0);
  add(lo,128,0,0,0,128,b?232:128,0);
- const key=a.s==='p'?FACE21.teams[String(a.t)]:a.s==='am'?a.t:null;
+ const key=a.s==='p'?photoTeamKey(a.t):a.s==='am'?a.t:null;
  if(family!=='coach'&&key&&foreignPhotoKit(key)){const mark=foreignPhotoMark(key);for(const x of L)x.photo={p27:family,id:n,key,mark};}
  return L;
 }
@@ -217,7 +217,10 @@ function portrait27Canvas(im,cs,photo){
  const P=PORTRAITS27[photo.p27],anchor=P.anchors[photo.id],kit=foreignPhotoKit(photo.key),mark=photo.mark;if(!anchor||!kit||!mark?.ok)return null;
  const c=document.createElement('canvas');c.width=c.height=cs;const ctx=c.getContext('2d');ctx.drawImage(im,0,0,cs,cs);const d=ctx.getImageData(0,0,cs,cs);
  if(!mark.amPixels){const m=document.createElement('canvas');m.width=m.height=128;const mg=m.getContext('2d');mg.drawImage(mark,0,0,128,128);mark.amPixels=mg.getImageData(0,0,128,128).data;}
- foreignPhotoPaint(d.data,cs,kit.rgb,anchor,mark.amPixels,128,128,180,portrait27CapMask(photo.p27,photo.id,cs));ctx.putImageData(d,0,0);return c;
+ foreignPhotoPaint(d.data,cs,kit.rgb,anchor,mark.amPixels,128,128,180,portrait27CapMask(photo.p27,photo.id,cs));
+ const expansion=expPhotoKit(kit.tid);
+ if(expansion)expNeutralJersey(d.data,cs,photoRGB(expansion.pal[1]));
+ ctx.putImageData(d,0,0);return c;
 }
 /* Freeze the 360-person ID-derived defaults before an older save sees the larger catalog.
    This runs once at new-game/load/import boundaries, never in a roster/card read. */
