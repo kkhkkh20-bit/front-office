@@ -2,6 +2,12 @@
 
 Updated 2026-12-11.
 
+## High-school league stage 3
+
+- Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
+- Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
+- Push only the ready branch. Keep the game build artifacts local.
+
 ## Player styles ready
 
 - Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.

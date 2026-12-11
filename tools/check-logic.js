@@ -21090,6 +21090,71 @@ T('[12-12 확장 키트] 11-09b 옛 저장의 표시색과 사진 배정 수리�
   ok(expKitMigrate()===0&&faceTMigrate()===0&&migrated===JSON.stringify(G),'복구 멱등성');
   ok(__rngCalls()===calls,'표시색 또는 사진 배정 수리가 주 난수를 사용함');
 });
+T('[고교3단계 육성] 102개 학교 기본안, 운영 이사 변경, 두 계절의 성장과 저장 복원',()=>{
+  fresh(); const y=G.year;
+  G.day=dnum(y,1,15); resignGM();
+  const own=hsDirOpenings()[0]; ok(own&&hsDirTake(own)==='','운영 이사 부임');
+  amFillOpen(y); const calls=__rngCalls();
+  const view=hs3View(own), ownP=view.rows.find(x=>x.options.includes('velo'));
+  ok(view.rows.length===4&&view.open&&ownP,'겨울 감독 기본안');
+  ok(hs3Set(ownP.id,'def')&&hs3Set(ownP.id,'ctl')==='','포지션별 과제·사용자 변경');
+  const ai=Object.keys(G.hs3Plan.schools).find(n=>n!==own&&hs3View(n).rows.some(r=>r.options.includes('def')));
+  ok(Object.keys(G.hs3Plan.schools).length===102&&!hs3View(ai).open,'AI 학교에도 동일한 기본안과 읽기 전용');
+  const target=(n,id)=>[...amRosters(y)[n].P,...amRosters(y)[n].B].find(u=>u.id===id);
+  const tools=u=>u.kind==='p'?amSimR(u.src):u.src.r;
+  const row=hs3View(ai).rows.find(x=>x.options.includes('def')), off=row.k==='def'?'con':'def';
+  const before={...tools(target(own,ownP.id))}, peer={...tools(target(ai,row.id))};
+  G=JSON.parse(JSON.stringify(G)); worldReset();
+  G.hsDir.tp={f:'game',h:0};
+  const nonTask=amRosters(y)[own].B.find(u=>!G.hs3Plan.schools[own].some(([id])=>id===u.id));
+  const playersBefore=nonTask.E.con;
+  G.day=dnum(y,3,1); hs3Advance(G.day);
+  ok(Math.abs(target(own,nonTask.id).E.con-playersBefore-HSF_GAME_E)<.01,'실전 훈련 정책이 새 시즌에도 적용');
+  const p=tools(target(own,ownP.id)), q=tools(target(ai,row.id));
+  ok(Math.abs(p.ctl-before.ctl-.4)<.06&&Math.abs(p.stf-before.stf+.1)<.06,'집중 가산과 다른 능력 감산');
+  ok(Math.abs(q[row.k]-peer[row.k]-.4)<.06&&Math.abs(q[off]-peer[off]+.1)<.06,'AI도 같은 성장');
+  const done=JSON.stringify(G.hs3Plan), value=p.ctl; hs3Advance(G.day+1);
+  ok(p.ctl===value&&JSON.stringify(G.hs3Plan)===done&&!hs3View(own).open,'한 번만 적용');
+  G.day=dnum(y,7,1); hs3Advance(G.day);
+  const summer=hs3View(own), focus=summer.rows.find(x=>x.options.includes('change'));
+  ok(summer.phase===1&&summer.open&&hs3Set(focus.id,'change')==='','여름 선택');
+  G.day=dnum(y,8,1); hs3Advance(G.day);
+  const member=target(own,focus.id);
+  ok(member.src.hsChange>=.4&&G.hs3Plan.done&&!hs3View(own).open,'여름 구종 훈련');
+  ok(__rngCalls()===calls,'주 난수 유지');
+});
+
+T('[고교3단계 투수 피로] 공식 투구 기록, 휴식·부상·스카우트 경고와 옛 저장',()=>{
+  fresh(); const y=G.year, day=dnum(y,3,1); G.day=day;
+  resignGM(); const n=hsDirOpenings()[0]; ok(n&&hsDirTake(n)==='','운영 이사 부임');
+  const S0=G.amL=amNewSeason(y,true);
+  const u0=Object.values(amRosters(y)).flatMap(T=>T.P).find(u=>u.kind==='p'&&!u.src.college);
+  ok(u0&&!S0.hsLoad&&amCanPitch(S0,u0,day),'추가 필드 없는 저장');
+  G=JSON.parse(JSON.stringify(G)); worldReset();
+  const p=G.players[u0.id], u=amRosters(y)[p.school].P.find(u=>u.id===p.id), S=G.amL;
+  const calls=__rngCalls(), rec=pc=>{const b=amBoxP(new Map(),u); b.np=pc;b.outs=15;return b;};
+  const risk=hs3InjRisk;
+  try{
+    ok(risk(80,100)>risk(45,100)&&risk(80,20)===0,'피로가 높은 등판만 부상 위험 증가');
+    hs3InjRisk=()=>0;
+    hs3PitchRecord(S,u,day,0); ok(!S.hsLoad,'등판하지 않으면 피로 없음');
+    const rest=day+7;
+    const record=(d,pc)=>{ const b=rec(pc), h=u.sch,a=AREA.flatMap(a=>a.hs).find(x=>x!==h);
+      G.day=d; amRestSet(S,u,d,pc);
+      amRecord(S,{h,a,H:{pol:null,used:[]},A:{pol:null,used:[]},M:new Map([[u.id,b]]),hs:2,as:1,inn:9,line:{h:[],a:[]}},d,{lvl:'hs',g:null,t:'test'}); };
+    record(day,110); ok(!amCanPitch(S,u,day+1)&&hs3Fat(S.hsLoad[u.id],day+1)<hs3Fat(S.hsLoad[u.id],day),'의무 휴식과 피로 회복');
+    hs3InjRisk=()=>1;
+    record(rest,110);
+    const report=scoutReport(p);
+    ok(S.hsLoad[u.id][4]===110&&S.hsLoad[u.id][2]===2&&p.hsWork&&report?.notes.includes(HS3_SCOUT_NOTE),'공식 2등판의 혹사 경고');
+    const until=S.hsLoad[u.id][3]; ok(until>rest+5&&!amCanPitch(S,u,rest+5)&&amCanPitch(S,u,until),'부상 중 제외, 회복 후 복귀');
+    p.amHOut=rest+4; ok(!amCanPitch(S,u,rest+4)&&amCanPitch(S,u,rest+5),'회복 계획은 부상 기간만 줄이고 의무 휴식은 유지');
+    const old=G.hs3Plan; WORLD_BUILD++;
+    try{ hs3Advance(day); ok(G.hs3Plan===old,'세계 생성 중 중단'); }finally{ WORLD_BUILD--; }
+    ok(__rngCalls()===calls,'새 부상 판정은 곁 난수');
+  }finally{ hs3InjRisk=risk; }
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
