@@ -10908,7 +10908,7 @@ T('[카페 11-21 아시아 선수 외국인 슬롯] 아시아쿼터 후보를 �
   const U=G.user, clean=x=>{ delete x.prev; delete x.prev2; delete x.now; x.sx=0; x.fpub=0; x.fknow=null; x.fsrc='agent'; return x; };
   const setup=(tid,o)=>{ for(const x of foreignOf(tid))releaseForeign(x.id); for(const isP of o.yb){ const x=newForeign('용병',{isP}); x.team=tid; x.sal=Math.min(x.ask,300); } if(o.asia){ const x=newForeign('아시아',{}); x.team=tid; x.sal=Math.min(x.ask,ASIA_CAP); } };
   setup(U,{yb:[true,false],asia:true}); /* 일반 2명 + 아시아쿼터 1명: 일반 한 자리 빈 상태 */
-  const q=clean(newForeign('아시아',{market:true,isP:true})); G.fmarket=[q.id]; const a0=q.ask;
+  const q=clean(newForeign('아시아',{market:true,isP:true})); setOvr(q,47); G.fmarket=[q.id]; const a0=q.ask; /* 12-12 old->new: Asia-quota candidates now sit near a domestic regular and draw AI bids; this test checks the slot rules, so its candidate keeps the old typical level (47) */
   const rs=__rngState(), rc=__rngCalls(); const ybAsk=fAsYB(q,()=>q.ask), err0=foListErr0(q), errL=foListErr(q), okYB=foYBOk(q);
   ok(__rngState()===rs&&__rngCalls()===rc,'슬롯 보기·검사가 주 난수를 씀'); ok(q.foreign==='아시아'&&q.ask===a0&&q.team==null&&!q._fyb,'계약 없이 보기만 했는데 후보가 바뀜');
   ok(/아시아쿼터는 1명/.test(err0),'준비 실패: 아시아쿼터 자리가 비어 있음 '+err0); ok(errL===''&&okYB,'일반 자리가 비었는데 협상이 막힘: '+errL);
@@ -18567,7 +18567,7 @@ T('[카페 12-09 할거없어요] 국가대표 소집일에 포스트시즌을 �
 T('[카페 12-09 아시아쿼터 요구액] D·E급 아시아쿼터 후보는 1억 바닥 없이 같은 기울기로 최저 연봉까지, 44 이상은 예전 그대로(상한 asiaCap), 첫 프리시즌은 예전 식. 관심 없는 후보는 3주 뒤 주 5%씩 첫 요구액의 75%까지 내린다(협상 중·일반 외국인은 그대로) [아시아][외국인]',()=>{FS1125();const k=fEcoK();
   ok(aqCapOn(),'준비: 둘째 시즌');ok(aqAsk(38,k)===MIN_SAL,'38 요구액 '+aqAsk(38,k));ok(aqAsk(41,k)===clamp(round5(52*k),MIN_SAL,asiaCap())&&aqAsk(41,k)<round5(100*k),'41 요구액 '+aqAsk(41,k));ok(aqAsk(44,k)===round5(100*k),'44 요구액(예전 식) '+aqAsk(44,k));ok(aqAsk(50,k)===clamp(round5(196*k),MIN_SAL,asiaCap()),'50 요구액(예전 식) '+aqAsk(50,k));ok(aqAsk(70,k)===asiaCap(),'상한');
   for(let o=36;o<56;o+=.5)ok(aqAsk(o+.5,k)>=aqAsk(o,k),'요구액이 능력 따라 오르지 않음 '+o);
-  const low=[];for(let i=0;i<400;i++){const p=newForeign('아시아',{market:true});ok(p.ask>=MIN_SAL&&p.ask<=asiaCap(),'요구액 범위 '+p.ask);if(ovr(p)<42)low.push(p.ask);delete G.players[p.id];}
+  const low=[];for(let i=0;i<1500;i++){const p=newForeign('아시아',{market:true}); /* 12-12 old->new 400->1500 draws: Asia-quota candidates sit near a domestic regular now, D/E grade (<42) is ~1% of draws, so the sample needs more draws to hold 10 of them */ok(p.ask>=MIN_SAL&&p.ask<=asiaCap(),'요구액 범위 '+p.ask);if(ovr(p)<42)low.push(p.ask);delete G.players[p.id];}
   low.sort((a,b)=>a-b);ok(low.length>=10&&low[low.length>>1]<=round5(75*k),'42 미만 요구액 중앙값 '+low[low.length>>1]+' ('+low.length+'명)');
   const q=newForeign('아시아',{market:true});G.fmarket.push(q.id);q.ask=q.ask0=200;q.fday=G.day-10;ok(aqAskDrop(q)===0&&q.ask===200,'3주 전에 내림');q.fday=G.day-30;
   ok(aqAskDrop(q)>0&&q.ask===190,'주 5% 인하 '+q.ask);for(let i=0;i<20;i++)aqAskDrop(q);ok(q.ask===150,'첫 요구액 75%에서 멈춤 '+q.ask);
@@ -21184,6 +21184,51 @@ T('[고교3단계 투수 피로] 공식 투구 기록, 휴식·부상·스카우
   }finally{ hs3InjRisk=risk; }
 });
 
+T('[아시아쿼터 유형 12-12] 새 아시아쿼터 후보는 강점 하나·약점이 뚜렷한 유형과 국내 주전급 수준, 첫 프리시즌 꺼짐·본 난수 0회·풀 보존',()=>{ fresh();
+  const y0=G.startY; G.startY=G.year; G.day=dnum(G.year,2,1); ok(!aqCapOn(),'첫 프리시즌 조건');
+  const q0=newForeign('아시아',{market:true}); ok(!q0.aqTy,'첫 프리시즌(새 세계와 같게)에는 유형 없음');
+  G.startY=G.year-1; G.day=dnum(G.year,1,10); ok(aqCapOn(),'겨울 조건');
+  const L=[]; for(let i=0;i<220;i++)L.push(newForeign('아시아',{market:true}));
+  const by=k=>L.filter(p=>p.aqTy===k), mean=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);
+  ok(L.every(p=>AQ_TY[p.aqTy]),'모든 후보에 유형'); for(const k of Object.keys(AQ_TY))ok(by(k).length>=5,k+' 유형이 나온다 '+by(k).length);
+  const o=L.map(ovr).sort((a,b)=>a-b); ok(o[o.length>>1]>=49.5&&o[o.length>>1]<=53,'중앙값 국내 주전 근처 '+o[o.length>>1].toFixed(1)); ok(o[o.length-1]<=AQ_HARD+.01,'상한 '+o[o.length-1].toFixed(1));
+  ok(by('pen').every(p=>p.isP&&p.role==='RP'&&p.r.stf-p.r.sta>=12),'불펜 투수: 구위 강점·체력 약점');
+  ok(by('heat').every(p=>p.isP&&p.r.stf-p.r.ctl>=12),'강속구: 구위 > 제구');
+  ok(by('glove').every(p=>!p.isP&&['SS','2B','C','CF'].includes(p.pos)&&p.r.def-p.r.pow>=12),'수비형: 수비 포지션·수비 강점·장타 약점');
+  ok(by('tbl').every(p=>!p.isP&&p.r.con-p.r.pow>=10&&p.r.spd-p.r.pow>=10),'컨택·주루: 장타 약점');
+  ok(by('pros').every(p=>p.age>=21&&p.age<=23&&p.pot>=ovr(p)+5&&['NPB 2군','CPBL'].includes(p.prevLvl)),'유망주: 21~23세·성장 여지·2군/CPBL');
+  ok(mean(by('pros').map(ovr))<mean(by('pen').map(ovr)),'유망주는 지금 덜 완성');
+  ok(L.every(p=>p.ask>=MIN_SAL&&p.ask<=asiaCap()),'요구액은 상한 안');
+  const hi=L.filter(p=>p.aqTy!=='pros').sort((a,b)=>ovr(b)-ovr(a)), lo=hi.slice(-20), top=hi.slice(0,20); ok(mean(top.map(p=>p.ask))>mean(lo.map(p=>p.ask)),'강할수록 비싸다');
+  const q=q0; const c0={n:0}, or=FO_RNG; FO_RNG=()=>{ c0.n++; return or(); }; let t1,t2; try{ t1=aqShape(q,'jp','NPB 2군'); t2=aqShape(q,'jp','NPB 2군'); }finally{ FO_RNG=or; }
+  ok(c0.n===0,'본 난수 호출 '+c0.n); ok(t1&&t2==='','한 번만(멱등)');
+  const e=ovpE(L[0],[]); ok(e.aq===L[0].aqTy,'해외 후보군에 유형 보존');
+  const ty=L[0].aqTy, r0=JSON.stringify(L[0].r); delete G.players[L[0].id]; G.ovp=G.ovp||{v:1,L:[]}; G.ovp.L.push(e); const p2=ovpP(e); ok(p2.aqTy===ty&&JSON.stringify(p2.r)===r0,'후보군에서 다시 나와도 같은 유형·능력');
+  G.startY=y0; });
+T('[아시아쿼터 유망주 12-12] 어린 유망주는 2시즌 계약으로 들어오고 다음 겨울 재계약 협상이 없다(모든 구단 같게)',()=>{ fresh();
+  G.startY=G.year-1; G.day=dnum(G.year,1,10); let p=null; for(let i=0;i<400&&!p;i++){ const q=newForeign('아시아',{market:true}); if(q.aqTy==='pros'&&q.age<=24)p=q; }
+  ok(p,'유망주 후보'); if(!p)return; G.fmarket=(G.fmarket||[]).concat(p.id);
+  const ai=G.teams.find(t=>t.id!==G.user&&!fStayOf(t.id).some(x=>x.foreign==='아시아'))||G.teams.find(t=>t.id!==G.user);
+  for(const x of fStayOf(ai.id).filter(x=>x.foreign==='아시아')){ x.team=null; }
+  p.ask=MIN_SAL; const err=signForeign(ai.id,p.id); ok(!err,'AI 영입 '+err); ok(p.fMulti===p.fy+1,'2시즌 계약 '+p.fy+'~'+p.fMulti);
+  const q=newForeign('아시아',{market:true}); q.aqTy='pen'; G.fmarket.push(q.id); q.ask=MIN_SAL; for(const x of fStayOf(G.user).filter(x=>x.foreign==='아시아'))x.team=null; const e2=signForeign(G.user,q.id); ok(!e2,'우리 영입 '+e2); ok(!q.fMulti,'다른 유형은 1년'); });
+T('[에이전시 소개 12-12] 에이전시는 리그 외국인 중앙값 근처 이상으로 보는 고객을 소개하고, 계약에 묶인 고객은 이적 동의를 주선한다(본 난수 0회·AI 같게)',()=>{ fresh();
+  const y0=G.startY; G.startY=G.year; G.day=dnum(G.year,4,10); ok(!agcNewOn(),'첫 시즌은 예전 방식(새 세계와 같게)'); const sy=G.startY, H=G.history; G.startY=undefined; G.history=(H||[]).filter(h=>h.d==null); ok(!agcNewOn()&&!fWinterOn(),'창단 드래프트가 아닌 새 게임도 첫 시즌은 꺼짐'); G.history=G.history.concat([{y:G.year,d:G.day,order:[]}]); ok(fWinterOn(),'게임 안에서 시즌을 마치면 켜짐(startY 없이도)'); G.history=H; G.startY=sy; G.startY=G.year-1; G.day=dnum(G.year,12,2); ok(agcNewOn(),'첫 겨울부터');
+  const rows=rfRowsAll(); ok(rows.length>100,'해외 고객 '+rows.length);
+  const tid=G.teams.find(t=>t.id!==G.user).id, need={kind:'용병',isP:null};
+  for(const k of ['ns','bl','cb']){ const st=agcState(k,tid); st.rel=100; }
+  const c0={n:0}, or=FO_RNG; FO_RNG=()=>{ c0.n++; return or(); }; let A=[]; const kops=new Map(rows.map(e=>[e.i,JSON.stringify(e.kop||null)]));
+  try{ for(const k of ['ns','bl','cb'])A=A.concat(agcIntro(k,3,tid,agcClients(k),need).map(e=>({k,e}))); }finally{ FO_RNG=or; }
+  ok(c0.n===0,'본 난수 호출 '+c0.n);
+  ok(A.length>0,'소개 '+A.length+' · 주선 '+A.filter(({e})=>e.kop&&e.kop.agc).length);
+  const bar=agcBar('용병'); ok(A.every(({k,e})=>agcEst(k,e)>=bar-AGC_SLACK[agcDef(k).tier]),'모두 에이전시 추정이 리그 중앙값 근처 이상');
+  ok(A.every(({e})=>!ovqRosterWhy(e)),'소개받은 선수는 바로 문의할 수 있다');
+  const chosen=new Set(A.map(x=>x.e.i)); ok(rows.every(e=>chosen.has(e.i)||JSON.stringify(e.kop||null)===kops.get(e.i)),'소개하지 않은 고객의 계약 상태는 그대로');
+  const br=A.filter(({e})=>e.kop&&e.kop.agc); ok(br.every(({k,e})=>e.kop.agc===k&&e.kop.end-e.kop.start===21),'주선 기간 21일');
+  const g=rows.find(e=>e.lg==='CPBL'&&e.ct&&e.ct.y>0&&!e.ct.mi&&!e.fa&&e.a<=OVQ.ageMax);
+  if(g){ const w0=ovqRosterContractWhy(g); const old=g.kop; g.kop=agcWin('fm',g); const w1=ovqRosterContractWhy(g); if(old)g.kop=old; else delete g.kop; ok(/보장 계약/.test(w0)&&!/보장 계약/.test(w1),'보장 계약도 에이전시 주선 기간에는 풀린다 '+w0+' / '+w1); }
+  const t2=G.user; for(const k of ['ns'])agcState(k,t2).rel=100; const U=agcIntro('ns',3,t2,agcClients('ns'),need); ok(U.every(e=>agcEst('ns',e)>=bar-AGC_SLACK[3]),'우리 구단도 같은 기준');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

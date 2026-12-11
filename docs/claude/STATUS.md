@@ -1,22 +1,16 @@
 # Status
 
-Updated 2026-12-11.
+Updated 2026-12-12.
 
-## High-school league stage 3
+## Agency clients + Asia quota (agc-pool-1212)
 
-- Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
-- Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
-- Push only the ready branch. Keep the game build artifacts local.
+- Ready branch: agc-pool-1212-ready = origin/main 0b3ae2c9 + carry-foreign-1212-ready + agcfilter-1212-ready (both merged, not on main yet) + this change.
+- Agencies introduce clients near/above the league import median (tier = read accuracy) and broker 21-day transfer windows for contracted clients; Asia candidates get role types (pen/heat/glove/tbl/pros), level ~domestic regular, prospects sign 2 seasons. Off until the first winter.
+- Before/after tables, checks and caveats: docs/claude/agc-pool-1212.md. check-same-output already FAILs on main at "opening" (stale baseline); this branch matches the pre-change merge through open+40.
 
-## Player styles ready
+## Older ready branches
 
-- Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.
-- Preserve main's first/cut/pull/oppo effects exactly; add the other six derived styles, player chips, actual regular-season play counters and instruction warnings. No camp learning or pitcher styles.
-- Main's review2 injury-mail handling, pitch velocity adjustment and Savant/OAA accounting are preserved. All main tests plus ten owned tests remain (4,425 complete top-level T blocks).
-- Passed sequentially: both builds; static (13,921 declarations); feature 12; 12-11 127; 11-09b 27; exact main source boundary; direct full new-world/RNG identity; three-seed new-world identity; three-seed/five-stage same-output to open+40 with only the six new effects disabled. No baseline rewrite, draft exclusion or run errors. The deployed four effects stay enabled in that compatibility check.
-- Fresh 1366x768 and 390x844 screenshots pass profile, visible explanation, real-match records, opposing instruction and layout checks. PC has no page scroll; mobile has no horizontal overflow.
-- Paired 720-fixture sample uses fixed initial rosters/fatigue and starter rotation, not an evolving season. 328 hitters, 47.6% plain; OPS .7876 -> .7882, league SB 665 -> 674. Initial health metadata and all ten prevalence/cohort comparisons are in player-traits2-report-1211.md and player-traits2-sample-1211.json; images in player-traits2-1211-ui/.
-- Push only traits2-1211-ready. The original traits-1211-ready is not overwritten. No main push, PR or Actions.
+- hsl-stage3-1212-ready (hs-league3-1212.md), traits2-1211-ready (player-traits2-report-1211.md): checks passed, see their docs.
 
 ## Other handoffs from main
 
