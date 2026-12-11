@@ -12,7 +12,7 @@ function agcView(){ if(G.unemp)return csec('해외 에이전시','<p class="smal
   const list=shown.length?`<div class="ovav"><div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="에이전시 고객 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th></th><th>추천</th><th>선수</th><th>소속</th><th>포지션</th><th>유형</th><th>나이</th><th>종합 추정</th><th>한국행</th></tr></thead><tbody>${shown.slice(0,N).map(row).join('')}</tbody></table></div></div>`:'<p class="small muted">아직 아는 고객이 없습니다.</p>';
   /* 12-03 owner (위 칸이 표를 밀어냄): PC = agency list beside the chosen agency's clients; the help lines live in the (i) tips */
   return `<div class="rf-grid agc-md">${tfBox('tf-agc','해외 에이전시'+hiI("에이전시는 예산과 외국인 공석에 맞고 한국행 가능성이 있는 고객을 소개합니다. 관계 50부터 월중 소식을 받으며, 관계가 좋으면 협상 조건을 맞추기 쉬워집니다. 유료 미팅은 30일에 한 번 가능합니다. 소개받은 선수와 계약하면 관계가 크게 오릅니다. 소개받은 선수는 스카우트 > 영입 집중에도 '에이전시 소개'로 나옵니다."),'매달 1일 고객 소개',`<div class="agc-grid">${cards}</div>`)}
-    ${tfBox('tf-agcl',`${esc(a.n)} 고객`+hiI('미공개 고객은 소개를 받거나 그 리그에 스카우트를 보내 찾으면 보입니다.'),`아는 고객 ${shown.length}명${hidden>0?` · 미공개 ${hidden}명`:''}`,list)}</div>`; }
+    ${tfBox('tf-agcl',`${esc(a.n)} 고객`+hiI('미공개 고객은 소개를 받거나 그 리그에 스카우트를 보내 찾으면 보입니다.'),`아는 고객 ${shown.length}명${hidden>0?` · 미공개 ${hidden}명`:''}${(()=>{ const ag=typeof agcAgents==='function'?agcAgents(sel):[]; return ag.length?` · 에이전트 ${ag.slice(0,2).map(f=>`${esc(f.n)}(${f.t!=null&&team(f.t)?esc(tshort(f.t))+' ':''}${f.ys}시즌)`).join(', ')}`:''; })()}`,list)}</div>`; }
 Object.assign(A,{
   agcSel(k){ UI.agcSel=k; render(); },
   agcMeet(k){ const r=agcMeet(k); toast(r.msg); save(); render(); },
