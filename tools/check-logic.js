@@ -19151,7 +19151,10 @@ T('[12-11 전술판] 감독 판단은 이전 자동 배치와 동일',()=>{
       base[0]&&outs<2?'dp':
       style>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2]?'deep':
       known&&n>=30&&style>0&&pull/n>=(style===2?.42:.48)?(side==='R'?'right':'left'):'base';
-    ok(gpFieldResolve(F,style,{inn,outs,base,lead,side,spray:()=>spray}).pick===old,'이전 자동 배치와 일치');
+    const C={inn,outs,base,lead,side,spray:()=>spray};
+    ok(gpFieldResolve(F,style,C).pick===old,'이전 자동 배치와 일치');
+    const ai=gpFieldResolve(GP_FIELD_MANAGER[style],style,C);
+    ok(ai.pick===old&&!ai.active&&!ai.guardHome,'AI 감독의 이전 자동 배치와 일치');
   }
 });
 
@@ -19207,6 +19210,68 @@ T('[12-11 수비 규칙] 옛 대형과 선수 위치 이전은 난수 없이 멱
   gpFieldMigrate();
   ok(JSON.stringify(G.gplan.L.field)===saved,'두 번 이전해도 같다');
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
+});
+
+T('[12-11 수비 규칙] 이전 저장의 실제 수비 좌표와 주자 대응 보존',()=>{
+  gpSetup();
+  const id=playersOf(G.user)[0].id, other=playersOf(G.user)[1].id;
+  const D={lf:99,cf:122,rf:99};
+  const bands={base:{[id]:{d:-1,a:1},[other]:{d:1,a:-1}},in:{[id]:{d:0,a:0}},deep:{[other]:{d:-1,a:0}},left:{[id]:{d:1,a:0}}};
+  for(const rules of [
+    {base:'auto',in:'auto',dp:'auto',deep:'auto',left:'auto',right:'auto'},
+    {base:'base',in:'in',dp:'dp',deep:'base',left:'off',right:'right'},
+    {base:'auto',in:'base',dp:'base',deep:'deep',left:'left',right:'off'}
+  ]){
+    G.gplan={tid:G.user,L:{field:{rules,bands}}};
+    gpFieldMigrate();
+    const migrated=JSON.parse(JSON.stringify(G.gplan.L.field));
+    for(const style of [0,1,2])for(const inn of [3,6,7,8,9,10])for(const outs of [0,1,2])
+    for(let mask=0;mask<8;mask++)for(const lead of [-2,-1,0,1,2,3,4])
+    for(const side of ['L','R'])for(const [known,n,pull] of [[true,29,29],[true,50,20],[true,50,21],[true,50,24],[false,50,50]]){
+      const C={inn,outs,base:[mask&1,mask&2,mask&4],lead,side,spray:()=>({known,n,pull})};
+      const {row,pick}=gpFieldChoice(rules,style,inn,outs,C.base,lead,C.spray,side);
+      const old={pick,players:{...bands.base,...bands[row]}};
+      const gpPosition=gpFieldResolve(migrated,style,C);
+      const fs={order:[{id},{id:other}],posOf:{[id]:'SS',[other]:'CF'},gpPosition};
+      const before={...fs,gpPosition:old};
+      const same=['1B','2B','3B','SS','LF','CF','RF'].every(pos=>dist2(bpStart(fs,pos,D,side),bpStart(before,pos,D,side))<1e-10);
+      ok(same&&bpFieldIn(fs)===bpFieldIn(before)&&gpPosition.pick===pick,
+        [style,inn,outs,mask,lead,side,n,pull,row,pick,gpPosition.pick].join('/'));
+    }
+  }
+});
+T('[12-11 수비 규칙] AI 감독의 당겨치는 타자 규칙이 경기에서 발동',()=>{
+  const {U,ai}=gpSetup();
+  const m=mgrOf(ai);
+  mgrAttr(m);
+  m.dfn=70;
+  for(const b of playersOf(U).filter(p=>!p.isP)){
+    b.bt='우';
+    b.spr={y:G.year,points:Array.from({length:50},(_,i)=>[0,0,i<22?-25:0])};
+    delete b.sprP;
+  }
+  const start=bpStart, resolve=gpFieldResolve;
+  let matched, fired=0;
+  gpFieldResolve=(F,style,C)=>{
+    const position=resolve(F,style,C);
+    matched=F===GP_FIELD_MANAGER[2]&&C.side==='R'&&F.rules[position.index]?.condition==='right'?position:null;
+    if(F===GP_FIELD_MANAGER[style]){
+      const old=gpFieldChoice(null,style,C.inn,C.outs,C.base,C.lead,C.spray,C.side);
+      ok(position.pick===old.pick&&!position.active&&!position.guardHome,'AI 감독 기본 대형은 기존 자동 배치와 같음 '+[style,C.inn,C.outs,C.lead,position.pick,old.pick].join('/'));
+    }
+    return position;
+  };
+  bpStart=(fs,pos,D,side)=>{
+    const actual=start(fs,pos,D,side);
+    if(fs.tid===ai&&pos==='SS'&&matched&&fs.gpPosition===matched){
+      ok(matched.pick==='right'&&dist2(actual,start(null,pos,D,side))>1,'AI 우타 시프트가 실제 시작 좌표를 바꿈');
+      fired++;
+    }
+    return actual;
+  };
+  try{ withRng(121112,()=>simGame(G.day,ai,U,false,{pitchRecords:false})); }
+  finally{ bpStart=start; gpFieldResolve=resolve; }
+  ok(fired>0,'AI 감독의 우타 시프트가 타구 물리에 적용되어야 함');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

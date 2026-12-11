@@ -68,17 +68,22 @@ function gpFieldFix(v,tid){
       const d=x.d===-1||x.d===1?x.d:0, a=x.a===-1||x.a===1?x.a:0;
       if(r.condition!=='base'||d||a)bands[id]={d,a};
     }
-    return gpFieldRule(r.condition,r,bands);
+    const rule=gpFieldRule(r.condition,r,bands);
+    if(r.legacy?.condition===r.condition&&GP_FIELD_ROWS[r.condition]?.[1].includes(r.legacy.pick)){
+      rule.legacy={condition:r.condition,pick:r.legacy.pick};
+    }
+    return rule;
   };
   let rows=v.rules;
-  if(!Array.isArray(rows)){
-    const oldTable=rows&&typeof rows==='object';
+  if(!Array.isArray(rows)&&!rows&&!v.bands&&!Object.hasOwn(GP_FIELD_ROWS,v.mode)){
+    rows=[{condition:'base',bands:v.players}];
+  }else if(!Array.isArray(rows)){
     rows=Object.entries(GP_FIELD_ROWS).flatMap(([condition,[,choices]])=>{
-      const pick=v.rules?.[condition]??(v.mode===condition?condition:'auto');
-      const axes=gpFieldLegacyAxes(choices.includes(pick)?pick:'auto');
+      const value=v.rules?.[condition]??(v.mode===condition?condition:'auto');
+      const pick=choices.includes(value)?value:'auto';
+      const axes=gpFieldLegacyAxes(pick);
       const bands=v.bands?.[condition]??(condition==='base'?v.players:null);
-      if(!oldTable&&condition!=='base'&&!Object.keys(axes).length&&!Object.keys(bands||{}).length)return [];
-      return [{...axes,condition,bands}];
+      return [{...axes,condition,bands,legacy:{condition,pick}}];
     });
   }
   const base=rows.find(r=>r?.condition==='base')||{condition:'base'};
@@ -122,6 +127,20 @@ function gpFieldChoice(rules,style,inn,outs,base,lead,readSpray,side){
   return {row,pick:choice==='auto'?row:choice==='off'?'base':choice};
 }
 
+// Legacy rows and manager defaults keep the six-row table's thresholds.
+function gpFieldLegacyMatches(condition,style,{inn,outs,base,lead,side,spray}){
+  switch(condition){
+    case 'in': return style>0&&!!base[2]&&outs<2&&inn>=(style===2?7:8)&&Math.abs(lead)<=1;
+    case 'dp': return !!base[0]&&outs<2;
+    case 'deep': return style>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2];
+    case 'left': case 'right':
+      return style>0&&condition===(side==='R'?'right':'left')&&gpFieldShift(spray(),side,style)===condition;
+    default: return condition==='base';
+  }
+}
+const GP_FIELD_MANAGER=[0,1,2].map(style=>({rules:['in','dp','deep','left','right','base']
+  .filter(condition=>style>0||condition==='dp'||condition==='base')
+  .map(condition=>({...gpFieldRule(condition),legacy:{condition,pick:'auto'}}))}));
 function gpFieldMatches(condition,C,style){
   const {inn,outs,base,lead,side,batter,isBot,buntLikely,spray}=C;
   switch(condition){
@@ -145,8 +164,20 @@ function gpFieldContext(batter,p,inn,outs,base,lead,isBot,buntLikely){
 function gpFieldResolve(F,style,C,previewIndex){
   const {inn,outs,base,lead,spray,side}=C;
   F=F||GP_FIELD_AUTO;
-  const index=previewIndex??F.rules.findIndex(r=>gpFieldMatches(r.condition,C,style));
-  const rule=F.rules[index];
+  const index=previewIndex??F.rules.findIndex(r=>{
+    const legacy=r.legacy?.condition===r.condition?r.legacy:null;
+    return legacy?gpFieldLegacyMatches(r.condition,legacy.pick==='auto'?style:Math.max(1,style),C)
+      :gpFieldMatches(r.condition,C,style);
+  });
+  const rule=F.rules[index], legacy=rule?.legacy;
+  if(legacy&&legacy.condition===rule.condition){
+    const original=gpFieldRule(rule.condition,gpFieldLegacyAxes(legacy.pick));
+    if(Object.keys(GP_FIELD_AXES).every(axis=>rule[axis]===original[axis])){
+      const pick=legacy.pick==='auto'?rule.condition:legacy.pick==='off'?'base':legacy.pick;
+      const axes={id:'normal',ia:'normal',od:'normal',oa:'normal',sp:'none',...gpFieldLegacyAxes(pick)};
+      return {axes,players:gpFieldBands(F,index),pick,index,guardHome:false,active:false};
+    }
+  }
   const {pick}=gpFieldChoice(null,style,inn,outs,base,lead,spray,side);
   const auto=gpFieldLegacyAxes(pick), axes={};
   for(const axis in GP_FIELD_AXES)axes[axis]=rule?.[axis]&&rule[axis]!=='auto'?rule[axis]:auto[axis]||'normal';
