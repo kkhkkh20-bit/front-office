@@ -66,11 +66,14 @@ const sprcOpen=()=>{ const c=sprcCal(),o=dobj(G.day); return !!G.cal&&G.day<c.ca
 function sprcInit(){ const y=sprcYear(); if(G.scp&&G.scp.y===y)return G.scp; const prev={}; if(G.scp&&G.scp.t)for(const k in G.scp.t){ const P=G.scp.t[k]; if(P&&P.s1)prev[k]={s1:P.s1,s2:P.s2}; }
   G.scp={y,t:{},prev,pgS:{}}; return G.scp; }
 function sprcPlan(tid){ const S=sprcInit(); if(!S.t[tid]){ const m=G.mgr[tid]; S.t[tid]={s1:null,s2:null,int:sprcMgrPref(m),pgN:6,pgLv:'mix',fail:{},c:0}; } return S.t[tid]; }
+/* cafe 12-12: site slots were sized for 10 clubs (1차 total 12), so with expansion clubs most sites filled early and booking odds fell ('돈도 있는데
+   캠프 예약을 못함'). Above 10 clubs every site takes clubs in proportion (ceil(sl*n/10)); 10 clubs unchanged. Same for AI and user */
+function sprcSl(lvl,k){ const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return 0; const n=(G.teams||[]).length; return n>10?Math.ceil(D.sl*n/10):D.sl; }
 function sprcTaken(lvl,k){ const S=sprcInit(); return Object.values(S.t).filter(P=>P&&P[lvl===1?'s1':'s2']===k).length; }
 /* 예약 성공 확률·값: 명성(현지 네트워크) · 지난해에도 쓴 곳 · 자리가 얼마나 찼는지 · 예약 시기 */
 function sprcOdds(tid,lvl,k){ const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return {q:0,c:0}; const S=sprcInit(); const pv=S.prev[tid]&&S.prev[tid][lvl===1?'s1':'s2']===k; const rep=tid===G.user?(G.rep??50):50; const m=dobj(G.day).m; const late=m===1?.1:m===12?.04:0;
   const sb=k!=='home'&&sisSite(tid,lvl,k); /* 자매구단 캠프지: 성사 +25%p, 비용 20% 할인(98_sister_club.js) */
-  const q=k==='home'?1:clamp(.62+(rep-50)/100+(pv?.2:0)-sprcTaken(lvl,k)/D.sl*.25-late+(sb?.25:0),.25,.97);
+  const q=k==='home'?1:clamp(.62+(rep-50)/100+(pv?.2:0)-sprcTaken(lvl,k)/sprcSl(lvl,k)*.25-late+(sb?.25:0),.25,.97);
   const c=Math.max(0,Math.round(D.c*(1-(rep-50)/250+late)*(sb?.8:1)/10)*10); return {q,c,pv,sb}; }
 /* 같은 장부의 예약은 지출 취소, 이직·결산을 거친 예약은 돈을 낸 구단 현금으로 환급. */
 function sprcRefund(tid,P,lvl){ const old=P['c'+lvl]||0,back=Math.round(old*.7),pay=P['pay'+lvl]; if(!back)return 0; let led=0;
@@ -81,7 +84,7 @@ function sprcCharge(tid,P,lvl,k,c){ const user=ledger(tid,'etc',c,{ho:c?'스프�
 /* Cash a camp booking may use. An independent club pays from cash, and its earlier bookings sit unpaid in the etc ledger until settlement, so they are taken out here like fan events and sponsor sales (cafe review 11-22: 6.6억 then 2.2억 both booked on 7억). Parent-company clubs' etc is covered by the owner budget, unchanged */
 function sprcFree(tid){ const c=opsFunds(tid); /* owner 12-02: camps are running costs, paid from the 운영비 budget (opsFunds, 19d) */ if(tid!==ME()||!team(tid).indie||b3Of(tid))return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
 function sprcBook(lvl,k){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!sprcOpen())return '캠프 장소는 11월부터 1월 24일까지 정합니다.'; lvl=+lvl; const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return '없는 장소입니다.';
-  const P=sprcPlan(G.user), key=lvl===1?'s1':'s2'; if(P[key]===k)return ''; if(sprcTaken(lvl,k)>=D.sl&&!sisSite(G.user,lvl,k))return `${D.l}은(는) 이미 다른 구단으로 꽉 찼습니다.`; /* 자매구단이 자리를 마련해 준다 */
+  const P=sprcPlan(G.user), key=lvl===1?'s1':'s2'; if(P[key]===k)return ''; if(sprcTaken(lvl,k)>=sprcSl(lvl,k)&&!sisSite(G.user,lvl,k))return `${D.l}은(는) 이미 다른 구단으로 꽉 찼습니다.`; /* 자매구단이 자리를 마련해 준다 */
   const f=P.fail[lvl+k]; if(f!=null&&G.day-f<7)return `${D.l} 측과 협상이 결렬된 지 얼마 안 됐습니다. ${7-(G.day-f)}일 뒤 다시 시도할 수 있습니다.`;
   const o=sprcOdds(G.user,lvl,k),old=P[key]&&P['c'+lvl]||0; if(sprcFree(G.user)+Math.round(old*.7)<o.c)return `캠프 예약 자금이 부족합니다(${money(o.c)} 필요, 쓸 수 있는 운영비 ${money(Math.max(0,sprcFree(G.user)))}).${team(G.user).indie?'':' 재정 › 예산 조정 ▾에서 영입 예산을 운영비로 옮길 수 있습니다(구단주 승인 한도 안).'}`;
   if(R()>=o.q){ P.fail[lvl+k]=G.day; return `${D.l} 예약 협상이 결렬됐습니다. 현지 측이 다른 구단과 먼저 이야기 중이라고 합니다. 7일 뒤 다시 시도하거나 다른 곳을 잡으세요.`; }
@@ -92,12 +95,12 @@ function sprcSetInt(k){ if(!SPRC_INT[k])return '없는 강도입니다.'; if(!sp
 function sprcSetPg(n,lv){ if(!sprcOpen())return '연습경기는 캠프 시작 전에 잡습니다.'; const P=sprcPlan(G.user); if(n!=null&&n!==''){ if(!SPRC_PGN.includes(+n)&&+n!==sprcPgCap(P))return '선택할 수 없는 경기 수입니다.'; if(!P.s1||!P.s2)return '먼저 1·2차 캠프 장소를 정하세요.'; if(+n>sprcPgCap(P))return `지금 장소에서는 최대 ${sprcPgCap(P)}경기까지 가능합니다.`; P.pgN=+n; } if(lv&&SPRC_LV[lv])P.pgLv=lv; return ''; }
 /* 다른 구단 예약: 11월엔 드문드문, 12월엔 많이, 1월이면 거의 다 끝난다 */
 function sprcAiPick(t,lvl){ const T=lvl===1?SPRC1:SPRC2; const S=sprcInit(); const pv=S.prev[t.id]; const rich=(t.cash||0)>3000, poor=(t.cash||0)<0;
-  let best=null, bs=-9; for(const k in T){ const D=T[k],o=sprcOdds(t.id,lvl,k); if(sprcTaken(lvl,k)>=D.sl&&!o.sb||opsFunds(t.id)<o.c)continue; const s=D.ap+hn('sprc'+lvl+k,t.id)*.15+N(0,.08)+(pv&&pv[lvl===1?'s1':'s2']===k?.35:0)+(o.sb?.3:0)-(D.c>=500?(rich?-.05:poor?.5:.15):0); if(s>bs){ bs=s; best=k; } } return best; }
+  let best=null, bs=-9; for(const k in T){ const D=T[k],o=sprcOdds(t.id,lvl,k); if(sprcTaken(lvl,k)>=sprcSl(lvl,k)&&!o.sb||opsFunds(t.id)<o.c)continue; const s=D.ap+hn('sprc'+lvl+k,t.id)*.15+N(0,.08)+(pv&&pv[lvl===1?'s1':'s2']===k?.35:0)+(o.sb?.3:0)-(D.c>=500?(rich?-.05:poor?.5:.15):0); if(s>bs){ bs=s; best=k; } } return best; }
 function sprcAiBook(force){ const m=dobj(G.day).m; const pr=force?1:m===11?.03:m===12?.07:.22;
   for(const t of G.teams){ if(t.id===G.user&&!G.unemp)continue; const P=sprcPlan(t.id); if(P.s1&&P.s2)continue; if(R()>=pr)continue;
     for(const lvl of [1,2])if(!P['s'+lvl]){ const k=sprcAiPick(t,lvl); if(k)sprcCharge(t.id,P,lvl,k,sprcOdds(t.id,lvl,k).c); } P.int=sprcMgrPref(G.mgr[t.id]); P.pgLv=sprcAiPgLv(G.mgr[t.id]); P.pgN=Math.min(SPRC2[P.s2]&&SPRC2[P.s2].pg>=3?8:4,sprcPgCap(P)); } }
 /* 우리 구단이 끝까지 안 정하면 운영팀이 남은 곳 중 싼 곳으로 잡는다 */
-function sprcAutoUser(){ if(G.unemp)return; const P=sprcPlan(G.user); const L=[]; for(const lvl of [1,2]){ const key=lvl===1?'s1':'s2'; if(P[key])continue; const T=lvl===1?SPRC1:SPRC2; const k=Object.keys(T).filter(x=>(sprcTaken(lvl,x)<T[x].sl||sisSite(G.user,lvl,x))&&sprcOdds(G.user,lvl,x).c<=sprcFree(G.user) /* 직접 예약(sprcBook)과 같은 자금 기준: 독립 구단은 아직 안 낸 지출(앞 단계 예약 포함)을 뺀다(봄 리뷰 12-02) */).sort((a,b)=>T[a].c-T[b].c||T[b].fq-T[a].fq)[0]; if(!k)continue; sprcCharge(G.user,P,lvl,k,sprcOdds(G.user,lvl,k).c); L.push(`${lvl}차 ${T[k].l}`); }
+function sprcAutoUser(){ if(G.unemp)return; const P=sprcPlan(G.user); const L=[]; for(const lvl of [1,2]){ const key=lvl===1?'s1':'s2'; if(P[key])continue; const T=lvl===1?SPRC1:SPRC2; const k=Object.keys(T).filter(x=>(sprcTaken(lvl,x)<sprcSl(lvl,x)||sisSite(G.user,lvl,x))&&sprcOdds(G.user,lvl,x).c<=sprcFree(G.user) /* 직접 예약(sprcBook)과 같은 자금 기준: 독립 구단은 아직 안 낸 지출(앞 단계 예약 포함)을 뺀다(봄 리뷰 12-02) */).sort((a,b)=>T[a].c-T[b].c||T[b].fq-T[a].fq)[0]; if(!k)continue; sprcCharge(G.user,P,lvl,k,sprcOdds(G.user,lvl,k).c); L.push(`${lvl}차 ${T[k].l}`); }
   if(L.length)mail('운영팀','스프링캠프 장소를 운영팀이 정했습니다',`캠프 출국 전까지 장소가 정해지지 않아 남은 곳 중 비용이 적은 곳으로 잡았습니다: ${L.join(', ')}.\n\n좋은 장소는 다른 구단이 먼저 채웁니다. 다음 해에는 11~12월에 미리 예약하세요.`,{kind:'캠프',acts:[{l:'캠프 계획',a:'goWork',v:'스프링캠프'}]}); }
 /* 캠프 효과 배수(79_camps.js campGrow가 스프링캠프 성장에 곱한다). 계획이 없는 옛 저장은 1 */
 function sprcGrowMul(tid){ if(SPRC_GROW_CTX?.tid===tid)return SPRC_GROW_CTX.eff||1;const S=G.scp; const P=S&&S.y===G.year&&S.t[tid]; if(!P||!P.eff)return 1; return P.eff; }

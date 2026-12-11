@@ -189,15 +189,14 @@ function teamMeetingSigning(kind,p,tid){
   const y=kind==='fa'?G.fa?.y0:sponSeason()-1, M=teamMeetingFind(kind,y,tid);
   if(M&&!M.resolved&&pSlot(p)===M.wish)M.fulfilled=true;
 }
-/* market over: the manager is let down when his wished slot was not filled. Only the user's club models the GM-manager relation
-   (AI clubs read a fixed 65, 36_relations mgrRelBoost), so only it changes */
+/* market over: the manager is let down when his wished slot was not filled. 12-11 post-review parity: no relation/game effect for any
+   club (AI clubs read a fixed 65 in 36_relations mgrRelBoost, so a user-only drop was asymmetric); the user gets an info mail only */
 function teamMeetingMarketFinish(M){
   if(!M||M.resolved)return;
   M.resolved=true;
   if(M.tid!==ME())return;
   const m=G.mgr?.[M.tid];
   if(!teamMeetingDecision(M)||M.fulfilled||!m||(m.id??m.name)!==M.mgr)return;
-  m.rel=clamp((m.rel??65)-2,0,100);
   mail('감독실',TEAM_MEETING_NAMES[M.kind]+' 후속 보고',
     TEAM_MEETING_SLOTS[M.wish]+' 보강 없이 시장 일정을 마쳤습니다. 감독이 아쉬움을 전했습니다.',{kind:'회의'});
 }

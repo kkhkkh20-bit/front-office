@@ -15,7 +15,16 @@ function ggVotingView(A){
   const V=A.ggVote,start=V.start??dnum(A.y,11,25),end=V.end??dnum(A.y,12,5), /* 후보 발표 때 정한 기간(검수 11-09zz) */stage=G.day<start?'투표 준비':G.day<end&&!(V&&V.news&&V.news.closed)?'기자단 투표 중':'투표 마감 · 발표 대기'; /* 마감 기사와 같은 날 마감 표시(검수 11-08) */
   return `<section class="card candidate-list"><div class="row between"><h2 class="sec">골든글러브 · ${stage}</h2><span class="small muted">${dmd(start)}~${dmd(end)}</span></div><p class="small muted">가상 기자 ${V.voters}명이 WAR·주요 기록·이정표·팀 성적을 함께 보고 투표합니다. 아래는 유력 후보 전망일 뿐 득표 결과나 확정 수상자가 아닙니다.</p><div class="tw"><table class="sqt candidate-table"><thead><tr><th>포지션</th><th>유력 후보 전망</th><th>발표 당시 기록</th></tr></thead><tbody>${ggPublicRace(A).map(x=>x.candidates.map(c=>`<tr><td>${x.pos==='P'?'투수':x.pos==='OF'?'외야수':POSS[x.pos]||x.pos}</td><td><button class="lnk" ${G.players[c.id]?`data-a="player" data-v="${c.id}"`:''}>${esc(c.name)}</button> <span class="small muted">${esc(tshort(c.t))}</span>${c.milestones.length?` <span class="pill warn">${esc(c.milestones.join(' · '))}</span>`:''}</td><td class="candidate-note">${esc(c.line)}</td></tr>`).join('')).join('')}</tbody></table></div></section>`;
 }
+/* 시즌 사건·징계(93b_incidents): 벤치 클리어링·퇴장·도핑·강우 콜드·서스펜디드. 실제 경기 기록에서 나온 일만 남는다 */
+const INC_K={bc:'벤치 클리어링',ej:'선수 퇴장',mej:'감독 퇴장',dp:'도핑',sg:'서스펜디드',cg:'강우 콜드'};
+function incSeasonCard(){ const all=(G.inc&&G.inc.L)||[], ys=[...new Set(all.map(x=>x.y))].sort((a,b)=>b-a); if(!ys.length)return csec('시즌 사건·징계','<p class="small muted">정규시즌 경기에서 벤치 클리어링, 판정 항의 퇴장, 강우 콜드·서스펜디드, 도핑 징계가 나오면 여기에 모입니다.</p>');
+  const y=ys.includes(+UI.incY)?+UI.incY:ys[0], L=all.filter(x=>x.y===y), n={}; for(const x of L)n[x.k]=(n[x.k]||0)+1;
+  const sum=Object.keys(INC_K).filter(k=>n[k]).map(k=>`${INC_K[k]} ${n[k]}`).join(' · '), chips=ys.length>1?`<span class="chips">${ys.map(v=>`<button data-a="incY" data-v="${v}" class="${v===y?'on':''}">${v}</button>`).join('')}</span>`:'';
+  const who=x=>x.pid!=null&&G.players[x.pid]?`<button class="lnk" data-a="player" data-v="${x.pid}">${esc(x.t)}</button>`:'';
+  const rows=L.map(x=>`<tr${x.tid===G.user||x.opp===G.user?' class="me"':''}><td>${dmd(x.d)}</td><td>${INC_K[x.k]||x.k}${x.k==='bc'&&x.lv===2?' · 출장정지':''}</td><td>${x.tid!=null?esc(tshort(x.tid)):''}</td><td class="candidate-note">${who(x)||esc(x.t)}</td></tr>`).join('');
+  return csec(`시즌 사건·징계 · ${y}`,`<p class="small muted keep">${sum}</p><div class="tw inc-list"><table class="sqt"><thead><tr><th>날짜</th><th>구분</th><th>구단</th><th>내용</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">모든 구단에 같은 규칙을 적용합니다. 퇴장은 그 선수가 실제 경기에서 더 뛰지 않은 경우에만 기록합니다.</p>`,chips); }
 Object.assign(A,{
+  incY(v){UI.incY=+v;render();},
   leagueEvents(v){if(v)UI.asgY=+v;UI.it=UI.it||{};UI.it.histv='events';A.go('league:hist');},
   asgY(v){UI.asgY=+v;render();},
   asgV(v){UI.asgV=v;render();},

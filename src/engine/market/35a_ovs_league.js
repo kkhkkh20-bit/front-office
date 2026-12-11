@@ -87,7 +87,7 @@ function ovlChampWire(){ const O=G.ovl; if(!O||O.wy!==G.year||O.wd===G.year)retu
 function ovlChampNews(lg,H,al){ if(WORLD_BUILD>0||G.unemp)return; const y=G.year, c=H.ch, rec=(()=>{ try{ return ovlTeamRec(lg,c,y); }catch(e){ return null; } })();
   const roster=[...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])].filter(e=>e.lg===lg&&e.c===c&&!e.ret&&!e.out), top=roster.slice().sort((a,b)=>wpsOvr(b)-wpsOvr(a)).slice(0,3);
   const watched=roster.filter(e=>typeof ovwOn==='function'&&ovwOn(e.i));
-  const L=[`${wpsJ(ovlNm(lg,c),'이','가')} ${H.ru!=null?wpsJ(ovlNm(lg,H.ru),'을','를')+' ':''}${H.sr?'시리즈 '+H.sr+'으로 ':''}꺾고 ${y} ${OVL_PS[lg]} 정상에 올랐습니다.`, rec&&(rec.w+rec.l)>0?`정규시즌 ${rec.w}승 ${rec.l}패 · ${rec.rk}위로 가을야구에 나섰습니다.`:'', top.length?`우승을 이끈 선수: ${top.map(e=>`${e.n}(${typeof wpsPos==='function'?wpsPos(e):''})`).join(', ')}.`:'', al&&al.length?`국내 리그 출신 ${al.map(a=>a.name).join('·')}도 우승 반지를 꼈습니다.`:'', watched.length?`우리 스카우트가 관찰하던 ${watched.map(e=>e.n).join('·')} 선수가 우승팀 소속입니다. 시즌이 끝나 계약 상황이 바뀌는지 지켜볼 만합니다.`:''].filter(Boolean);
+  const L=[`${wpsJ(ovlNm(lg,c),'이','가')} ${H.ru!=null?wpsJ(ovlNm(lg,H.ru),'을','를')+' ':''}${H.sr?'시리즈 '+H.sr+'으로 ':''}꺾고 ${y} ${OVL_PS[lg]} 정상에 올랐습니다.`, rec&&(rec.w+rec.l)>0?`정규시즌 ${rec.w}승 ${rec.l}패 · ${rec.rk}위로 가을야구에 나섰습니다.`:'', (()=>{ try{ const S=ovsStaff(lg,c,y), m=S.mgr, f=m&&m.fo&&(G.fob||[]).find(x=>x.i===m.fo); return m?`${m.n} 감독${f&&f.t!=null?`(${tshort(f.t)}에서 ${f.ys}시즌을 뛴 외국인 선수 출신)`:''}이 팀을 이끌었습니다.`:''; }catch(e){ return ''; } })(), top.length?`우승을 이끈 선수: ${top.map(e=>`${e.n}(${typeof wpsPos==='function'?wpsPos(e):''})`).join(', ')}.`:'', al&&al.length?`국내 리그 출신 ${al.map(a=>a.name).join('·')}도 우승 반지를 꼈습니다.`:'', watched.length?`우리 스카우트가 관찰하던 ${watched.map(e=>e.n).join('·')} 선수가 우승팀 소속입니다. 시즌이 끝나 계약 상황이 바뀌는지 지켜볼 만합니다.`:''].filter(Boolean);
   news('리그',`[해외] ${ovlNm(lg,c)}, ${y} ${OVL_PS[lg]} 우승`,L.join(' '),0,{}); }
 function ovlSeason(lg,y){ lg=ovlKey(lg); const O=G.ovl, L=O&&O[lg]; if(!L||!L.h)return null; /* 화면에서도 부르므로 만들지 않고 읽기만 */ if(L.cur&&L.cur.y===y)return L.cur.gm?{y,w:L.cur.w,live:true,gm:L.cur.gm}:{y,w:L.cur.w,live:true}; /* gm: 경기 단위 시즌(35k) */ return L.h.find(h=>h.y===y)||null; }
 /* 매 경기 라운드의 절반은 승리, 절반은 패배다. 최종 승수 몫에 가깝게 배분하되 남은 승수는 반드시 채운다. */
@@ -108,9 +108,32 @@ function ovlStr(lg,i){ const O=G.ovl, L=O&&O[ovlKey(lg)]; return L&&L.s&&i!=null
 /* Public affiliation history is derived on demand, including for legacy saves. */
 const ovsGp=h=>h?Math.max(0,+(h.g||h.pa||h.outs||h.ip)||0):0; /* games/PA/outs in a season line: 0 means not played yet */
 const foreignClubList=lg=>OVL_C[lg]||(lg==='ABL'?NTN.AU.cl:null);
+function foreignSignedObservation(p,year){
+  if(Object.hasOwn(p,'ovpSigned'))return p.ovpSigned;
+  return p.now?.y<=year&&!(p.ovpNowD>p.fjD)?p.now:null;
+}
+function foreignSigningLine(p){
+  if(WORLD_BUILD>0)return;
+  const recruit=p.ovRecruit, live=recruit&&!recruit.joined?wpsGet(p.id):null;
+  if(!live&&(p.fjD!=null||recruit?.joined)){
+    // A later domestic contract preserves the original observation, including a missing legacy line.
+    if(!Object.hasOwn(p,'ovpSigned')){
+      const year=p.fjD!=null?dobj(p.fjD).y:recruit.joined;
+      const line=foreignSignedObservation(p,year);
+      p.ovpSigned=line?JSON.parse(JSON.stringify(line)):null;
+    }
+    return;
+  }
+  const observed=p.now?.y===G.year?p.now:null;
+  const current=p.ovpCur?.y===G.year?p.ovpCur:null;
+  const f=ovlFrac(G.year);
+  const line=ovrObserved(live,f)||observed||(current&&ovpCurrent({cur:current,obs:p.ovpObs,P:p.isP},f));
+  p.ovpSigned=line?JSON.parse(JSON.stringify(line)):null;
+}
 function foreignClubHistory(p){
   if(WORLD_BUILD||!p?.foreign)return [];
-  const signing=p.fjD==null?null:dobj(p.fjD);
+  const signing=p.fjD==null?null:dobj(p.fjD), recruit=p.ovRecruit;
+  const signedYear=signing?.y??recruit?.joined;
   const domestic=(p.hist||[]).filter(h=>h.src!=='import'&&Number.isFinite(h.y));
   const year=p.prev?.y??p.ovpY??(p.fday!=null?ovpPrevY(p.fday):domestic.length?Math.min(...domestic.map(h=>h.y))-1:signing?ovpPrevY(p.fjD):G.startY-1);
   const age=p.age-Math.max(0,(p.team==null&&p.fday!=null?dobj(p.fday).y:G.year)-year);
@@ -137,7 +160,7 @@ function foreignClubHistory(p){
   if(prior&&!rows.has((prior.y??year-1)+':'+ovsCandLvlOf(prior.lvl||previous)))
     put(prior.y??year-1,prior.lvl||previous,prior.c);
   if(previous&&!rows.has(year+':'+ovsCandLvlOf(previous)))put(year,previous,p.prev?.c??p.fkbo?.c);
-  if(previous&&!(p.ovpL||[]).length&&!p.ovRecruit&&!p.fkbo){
+  if(!signedYear&&previous&&!(p.ovpL||[]).length&&!recruit&&!p.fkbo){
     const seasons=Math.min(5,Math.max(prior?2:1,Math.floor((age-18)/2)));
     const older=previous==='MLB'?'트리플A':previous==='NPB 1군'?'NPB 2군':previous;
     const parent=foreignClubList(ovlKey(previous));
@@ -146,16 +169,24 @@ function foreignClubHistory(p){
       ?(current+1+ovlHashIdx('foreign-previous-club',p.id,parent.length-1))%parent.length:current;
     for(let i=prior?2:1;i<seasons;i++)put(year-i,older,earlier,false,{est:true}); /* est: filled from age, not a record */
   }
-  const recruit=p.ovRecruit;
-  const live=recruit&&!recruit.joined?wpsGet(p.id):null;
-  const now=p.now||p.ovpCur;
-  if(recruit){
-    const source=live||recruit;
-    const y=live?G.year:now?.y??(signing?signing.y:year);
-    put(y,source.lg,source.c,true,{gp:ovsGp(live?.cu?.y===y?live.cu:now)});
-  }else if(now&&(now.y<=((p.team!=null&&signing)?signing.y:G.year))){
-    const lvl=now.lvl||now.l||previous;
-    put(now.y,lvl,now.c??p.fkbo?.c,p.team==null,{gp:ovsGp(now)});
+  if(signedYear){
+    const archive=recruit?.joined&&(G.ovr?.A||[]).find(e=>String(e.i)===String(p.id));
+    for(const l of archive?.L||[])for(const h of ovsParts(l))if(l.y<=signedYear&&ovsGp(h)>0)
+      put(l.y,h.lvl||h.l,h.c,false,{gp:ovsGp(h)});
+    // Legacy signings can use the stored observation, never a projection as of the viewing day.
+    const observed=foreignSignedObservation(p,signedYear);
+    for(const h of ovsParts(observed))if(ovsGp(h)>0)
+      put(observed.y,h.lvl||h.l||previous,h.c??recruit?.c??p.fkbo?.c,true,{gp:ovsGp(h)});
+  }else{
+    const live=recruit?wpsGet(p.id):null;
+    const now=p.now||(p.ovpCur&&ovsPart(p.ovpCur,ovlFrac(p.ovpCur.y)));
+    if(recruit){
+      const source=live||recruit;
+      const y=live?G.year:now?.y??year;
+      put(y,source.lg,source.c,true,{gp:ovsGp(live?.cu?.y===y?ovrObserved(live):now)});
+    }else if(now&&now.y<=G.year){
+      put(now.y,now.lvl||now.l||previous,now.c??p.fkbo?.c,p.team==null,{gp:ovsGp(now)});
+    }
   }
   return [...rows.values()].flat().sort((a,b)=>Number(b.latest)-Number(a.latest)||b.y-a.y);
 }
@@ -255,7 +286,7 @@ function ovsHofRetire(a,age){ if(!a||!a.hofP||WORLD_BUILD>0)return; let p=null; 
 /* KBO를 떠난 외국인·관찰 후보의 한 해: 기록·나이·은퇴 */
 function ovsForeignYear(a,N){ if(a.end!=null||!a.fr)return; const y1=a.y1??a.y+1; if(G.year<y1||ovsActiveYearDone(a)){ delete a.cur; return; }const extra=(a.lines||[]).some(l=>l.y===G.year),run=()=>{const p=a.fr;
   const L=ovsFinish(a,ovsTake(a,p,{ci:a.ci,av:a.half&&G.year===y1?.6:1}),p,N); for(const q of ovsParts(L))for(const k of ['r','rbi','sb','cs'])delete q[k]; /* 출장 경기 수는 마감 뒤에도 실제 값으로 남긴다. */ if(a.stint!=null)L.stint=a.stint;(a.lines=a.lines||[]).push(L);a.lines=ovsKeepSeasons(a.lines,5);a.seasonDone=G.year;
-  const big=ovsBig(L.lvl), pr=p.age>=38?1:p.age>=36?.5:p.age>=34?.25:p.age>=32&&!big?.2:!big?.08:.03; if(R()<pr){ const ag=a.fr&&a.fr.age; a.end=G.year; delete a.fr; ovsHofRetire(a,ag); } else try{ovsMoveFr(a,L,N);}catch(e){}};return extra?withRng(rngHash('ovsExtraYear',a.id,G.year,a.stint??a.d,a.lg,a.ci),run):run();} /* 기존에 건너뛰던 같은해 추가 재임만 별도 난수로 처리한다. */
+  const big=ovsBig(L.lvl), pr=p.age>=38?1:p.age>=36?.5:p.age>=34?.25:p.age>=32&&!big?.2:!big?.08:.03; if(R()<pr){ const ag=a.fr&&a.fr.age; a.end=G.year; delete a.fr; try{ fobAbroad(a,ag); }catch(e){} ovsHofRetire(a,ag); } else try{ovsMoveFr(a,L,N);}catch(e){}};return extra?withRng(rngHash('ovsExtraYear',a.id,G.year,a.stint??a.d,a.lg,a.ci),run):run();} /* 기존에 건너뛰던 같은해 추가 재임만 별도 난수로 처리한다. */
 /* 외국인 해외파 나이·능력(새해): 국내 성장 규칙 대신 나이 곡선만 */
 function ovsAgeFr(fr){ fr.age++; const d=fr.age<=27?.8:fr.age<=30?0:fr.age<=32?-.8:fr.age<=34?-1.6:-2.5; const z=N(0,.8); for(const k in fr.r)fr.r[k]=clamp(Math.round((fr.r[k]+d+z)*10)/10,20,80); }
 /* KBO를 떠나는 외국인(재계약 불발·방출): 1군에서 자리를 잡았던 선수만 해외 행선지를 정해 기록을 이어 본다. 은퇴하거나 갈 곳이 없으면 남기지 않는다 */
