@@ -8,7 +8,7 @@
    HS head coaches with a good name already go to the pro market (91_schools schToMarket); they now carry their history and ability.
    History: ch = [[y0,y1,kind,place,role]] (kind p=pro club tid+CROLE key, h=HS head coach at school, t=coach training from school).
    Nothing runs in world build or HS replay; no main R() draws (hashed u01 / coachDepthMake only). */
-const CP_MAX=40, CP_TR_MAX=40, CP_TR_P=.2, CP_IDLE=5, CP_AGE=64, CP_CH=6, CP_PRO_N=2;
+const CP_MAX=40, CP_TR_MAX=40, CP_TR_P=.06, CP_IDLE=5, CP_AGE=64, CP_CH=6, CP_PRO_N=2;
 /* uniform hashed draw (u01 is normal-shaped): never touches the main RNG */
 const cpU=(k,id)=>withRng(rngHash('cpool',k,String(id)),()=>R());
 function cpOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)&&!!(typeof G!=='undefined'&&G&&G.teams); }
