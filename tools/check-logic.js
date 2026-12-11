@@ -18971,6 +18971,60 @@ T('[12-11 부상 빈도] 완화된 적중과 빗나감 모두 본 난수를 한 
     }
   }
 });
+
+T('[12-11 피로] 같은 정책은 사용자·AI에 같은 야수와 불펜 휴식 기준을 적용한다',()=>{
+  fresh();
+  const a=otherT(), day=G.cal.open+10;
+  const batter={fat:42}, reliever={fat:30,lastApp:day-1,lastPc:23};
+  for(const key of ['active','normal','minimal']) {
+    for(const tid of [G.user,a]) {
+      G.teams[tid].restPolicy=key;
+      ok(fatigueBatterRest(tid,batter,'C',day)===(key!=='minimal'),'포수 휴식 '+tid+' '+key);
+      ok(fatigueBatterRest(tid,batter,'LF',day)===(key==='active'),'야수 휴식 '+tid+' '+key);
+      ok(fatigueReliefRest({...reliever,team:tid},day)===(key==='active'),'불펜 휴식 '+tid+' '+key);
+    }
+  }
+});
+T('[12-11 피로] 게임 플랜 정책과 선수별 휴식 요청을 오늘 불펜 가용 목록에 반영한다',()=>{
+  fresh();
+  const tid=G.user, day=G.cal.open+10;
+  const p=depth(tid).pen.find(healthy);
+  ok(p,'건강한 불펜 투수 필요');
+  p.fat=28;
+  p.lastApp=null;
+  p.prevApp=null;
+  p.lastPc=0;
+  p.ld=[];
+  p.lsD=[];
+  G.teams[tid].restPolicy='active';
+  ok(gpBullpenStatus(p,day)==='휴식','적극 휴식 정책을 불펜 가용 목록에 반영하지 않음');
+  G.teams[tid].restPolicy='normal';
+  ok(gpBullpenStatus(p,day)==='가능','보통 정책에서 회복한 구원투수가 승격되지 않음');
+  p.fatRest={tid,until:day+6};
+  ok(gpBullpenStatus(p,day+6)==='휴식'&&gpBullpenStatus(p,day+7)==='가능','선수별 휴식의 만료일이 맞지 않음');
+});
+T('[12-11 피로] 피로에 따라 부상 위험이 커져도 체크당 주 난수는 한 번이다',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>!q.isP);
+  const check=fat=>{
+    p.fat=fat;
+    const risk=fatigueGameRisk(p,60);
+    globalThis.__seed(1211);
+    injHit(p,G.day,.02*risk,'fatigue-test','start');
+    return [risk,globalThis.__rngCalls(),R()];
+  };
+  const lo=check(15), hi=check(65);
+  ok(hi[0]>lo[0]*4,'피로 위험 차이');
+  ok(lo[1]===1&&hi[1]===1&&lo[2]===hi[2],'부상 체크의 주 난수 소비가 다름');
+});
+T('[12-11 피로] 옛 저장의 휴식 정책 기본값 조회는 멱등이고 난수가 없다 [11-09b]',()=>{
+  fresh();
+  const club=G.teams[G.user];
+  delete club.restPolicy;
+  const before=JSON.stringify(club), rng=globalThis.__rngState();
+  for(let i=0;i<2;i++)ok(fatiguePolicy(G.user)==='normal','옛 저장 기본값');
+  ok(JSON.stringify(club)===before&&globalThis.__rngState()===rng,'기본값 조회가 저장 또는 난수를 바꿈');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
