@@ -20734,6 +20734,17 @@ T('[세이번트 투구] 기본 엔진 설정에서도 두 타석 선호가 만�
   }
   ok(played.has(-1)&&played.has(1),'초구 공략과 끈질긴 타석의 실제 투구가 모두 필요함');
 });
+T('[cafe-1212] 감독 포지션 보강 요청: 2주 안에 돌아올 주전은 그 자리 순위에 넣고, 오래 빠지면 넣지 않는다(AI 판정 불변)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10);
+  const U=G.user, d0=depth(U), p=d0.ln.LF; ok(p&&!p.isP,'준비 실패: 좌익수 주전 없음'); const L0=leagueSlots(), vB=L0[U].LF.v;
+  const setOut=n=>{ p.injOut=n; p.e1=false; G.mvN=(G.mvN||0)+1; }; setOut(7); const v0=leagueSlots()[U].LF.v; ok(v0<vB-.5,'준비 실패: 대체 좌익수가 더 약해야 함 '+v0+' '+vB);
+  const n7=mgrSlotNow(U,'LF'); ok(n7.v0===v0&&Math.abs(n7.v-vB)<.01,'7일 부상 주전을 좌익수 전력에 넣지 않음 '+JSON.stringify([n7.v,n7.v0,vB]));
+  const ls=leagueSlots, mid=(v0+vB)/2; const fake=()=>{ const L=ls().map(s=>({...s})); L.forEach((s,i)=>{ if(i!==U)L[i]={...s,LF:{...s.LF,v:mid}}; }); return L; };
+  leagueSlots=fake; try{ ok(slotRanks(U).LF.rank===G.teams.length,'준비 실패: 지금 좌익수 리그 꼴찌여야 함'); ok(mgrSlotNow(U,'LF').rank===1,'곧 돌아올 주전을 넣은 순위가 1위가 아님');
+    ok(/약하지 않습니다/.test(mreqGate('slot',{k:'LF'})),'7일 부상인데 좌익수 보강 요청 가능: '+mreqGate('slot',{k:'LF'}));
+    let n=0; for(let i=0;i<60&&!n;i++){ G.mreq=[]; G.mgrReqD=-999; G.mgrFitD=G.day; G.evs=(G.evs||[]).filter(e=>e.k!=='mreq'); mreqWeek(); n=mreqs().filter(r=>r.k==='slot'&&r.data&&r.data.sk==='LF').length; } ok(n===0,'7일 부상인데 좌익수 보강 요청 '+n+'건');
+    setOut(30); ok(mgrSlotNow(U,'LF').rank===G.teams.length,'30일 부상인데 곧 돌아올 주전으로 셈'); ok(!/약하지 않습니다/.test(mreqGate('slot',{k:'LF'})),'오래 빠진 자리를 약점으로 보지 않음');
+  } finally { leagueSlots=ls; p.injOut=0; delete p.injT; G.mvN=(G.mvN||0)+1; }
+  const c=__rngCalls(); mgrSlotNow(U,'CF'); ok(__rngCalls()===c,'순위 계산이 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
