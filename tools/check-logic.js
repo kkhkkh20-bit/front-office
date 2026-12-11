@@ -18890,6 +18890,16 @@ T('[12-11 외국인 경력팀] 구버전 저장 재조회와 구단 공통 경�
     ok(!n&&JSON.stringify(p)===saved&&__rngState()===state,'난수와 저장 보존');
   }finally{FO_RNG=r;G.user=user;}
 });
+T('[12-11 외국인 경력요약] 시장 목록 수준별 연수는 구단 경력과 일치하고 난수·저장 보존',()=>{fresh();
+  const p={id:877,foreign:'용병',age:30,prevLvl:'NPB 1군',fday:G.day,prev:{lvl:'NPB 1군'},prev2:{lvl:'NPB 1군'},team:null};
+  const saved=JSON.stringify(p),state=__rngState(),F={foreignCareerSum:new Function('foreignClubHistory','lgName',__w1202Src('src/ui/players/39_player_sheet.js',['foreignCareerSum'])+';return foreignCareerSum;')(foreignClubHistory,lgName)};
+  const H=foreignClubHistory(p),sum=F.foreignCareerSum(p);
+  const years=new Set(H.filter(h=>h.lvl==='NPB 1군').map(h=>h.y)).size;
+  ok(years>0&&sum.startsWith('일본 1군 '+years+'년'),'최근 수준 먼저, 연수 일치: '+sum);
+  ok(sum.split(' · ').length===new Set(H.map(h=>h.lvl)).size&&!sum.includes('KBO'),'수준마다 한 번: '+sum);
+  ok(F.foreignCareerSum(JSON.parse(saved))===sum&&JSON.stringify(p)===saved&&__rngState()===state,'결정적·저장과 난수 보존');
+  ok(F.foreignCareerSum({id:1,age:25})==='','외국인 아니면 빈 값');
+});
 T('[12-11 QA] 트레이드 요청 약속 불이행 한도',()=>{
   fresh();
   const p=playersOf(G.user).find(q=>!q.foreign&&healthy(q));
