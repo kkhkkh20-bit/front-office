@@ -20438,7 +20438,9 @@ T('[12-11 투구 엔진 2단계] 접촉 품질은 타석마다 평균 0, 웜스�
 });
 T('[12-11 투구 엔진] 통합 타석 경로(outcome)는 플래그를 켜도 주 난수 호출 수와 이후 상태가 같고, 엔진이 바꾼 결과는 곁 난수로 정한다',()=>{
   fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP);
-  const fs=gameSide(p.team,G.cal.open,false), phys=BPH, seen=new Set(); let diff=0, n=0;
+  const fs=gameSide(p.team,G.cal.open,false), phys=BPH, seen=new Set(), styles=PLAYER_STYLES; let diff=0, n=0;
+  /* old -> new (traits3 12-12): pitch-level traits (게스 히팅, 포수 요구, 직구 선호) also play a PA in the engine with the flag off; this test is about the flag, so traits are off here */
+  PLAYER_STYLES=0;
   try{
     for(const physics of [0,1])for(const pcd of [0,1,-1])for(let seed=1;seed<=120;seed++){
       BPH=physics;
@@ -20449,7 +20451,7 @@ T('[12-11 투구 엔진] 통합 타석 경로(outcome)는 플래그를 켜도 �
     }
     ok(seen.has('K')&&seen.has('OUT')&&seen.has('BB'),'삼진·인플레이·볼넷 사례가 필요함 '+[...seen]);
     ok(diff>n*.1,'투구 엔진이 결과를 바꾸지 않음(시험이 경로를 못 봄) '+diff+'/'+n);
-  }finally{ PITCH_ENGINE=0; PE_SEQ=null; PE_BAB=0; BPH=phys; }
+  }finally{ PITCH_ENGINE=0; PE_SEQ=null; PE_BAB=0; BPH=phys; PLAYER_STYLES=styles; }
 });
 T('[12-11 투구 엔진] 뉴턴 차분은 같은 사구 확률을 쓰고, 오차를 줄이는 걸음만 받으며, 못 맞추면 옛 타석 해법으로 돌아간다',()=>{
   fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP), chain=peChain;
@@ -20979,7 +20981,8 @@ T('[12-11 선수 특성2] 몸 날리는 수비와 강견은 실제 물리 수비
   const dp=d.pos,F={order:[d,a],posOf:{[d.id]:dp,[a.id]:'RF'}}, sw=PLAYER_STYLES, rng=__rngState(),calls=__rngCalls();
   try{PLAYER_STYLES=0;const v=bpAb(F,dp).dR,e=bpAb(F,dp).gl,arm=bpAb(F,'RF').arm,throwE=calSk(F,'RF'),diveE=errChance([d,dp],true);PLAYER_STYLES=1;
     ok(bpAb(F,dp).dR>v&&bpAb(F,dp).gl<e&&errChance([d,dp],true)>diveE,'범위와 실제 실책 위험의 교환');ok(bpAb(F,'RF').arm>arm&&calSk(F,'RF')>throwE,'캐시도 실제 송구와 송구 실책 변경');
-    F.bx=new Map([[d.id,{dz:{SS:Array.from({length:DZN},(_,i)=>i===14?2:0)}}]]);ok(playStyleFatigue(F,d)>.3,'실제 다이빙 아웃 피로');
+    /* old -> new (review 12-12): dz[14] also counts STOP plays; fatigue reads the diving-only counter */
+    F.bx=new Map([[d.id,{dive:2,dz:{SS:Array.from({length:DZN},(_,i)=>i===14?2:0)}}]]);ok(playStyleFatigue(F,d)>.3,'실제 다이빙 아웃 피로');
     WORLD_BUILD=1;ok(bpAb(F,dp).dR===v&&bpAb(F,dp).gl===e&&bpAb(F,'RF').arm===arm,'월드 생성 효과 없음');
   }finally{WORLD_BUILD=0;PLAYER_STYLES=sw;}
   ok(__rngState()===rng&&__rngCalls()===calls,'수비 조회는 주 난수 없음');
@@ -21199,6 +21202,25 @@ T('[12-12 선수 특성3 리뷰] 강견 진루 억제는 같은 난수·주자 �
     const F2={order:[arm],posOf:{[arm.id]:'RF'}}; n=0; runAdvance(r,F2,{base:.3,base0:.3,from:2,to:4,spd:0,outs:0,phys:1,pos:'RF'},()=>[.9,.9,.9][n++]);
     ok(!F2.playStyleEvents?.get(arm.id)?.armHold,'강견이 없어도 안 뛰었을 진루는 집계 안 함'); ok(__rngCalls()===calls,'반사실 판정은 주 난수 없음');
   }finally{playStyles=nat;coachRunAdj=coach;}
+});
+T('[12-12 선수 특성3 리뷰] 2아웃 도루는 특성으로 새로 만들지 않고, 특성 도루자 다음 순회의 도루 판정은 곁 난수다',()=>{
+  fresh(); const p=Object.values(G.players).find(q=>!q.isP&&!q.prospect), nat=playStyles, s={tid:p.team,tac:{st:1},gpPI:{}}, src=FO_RNG;
+  try{ playStyles=q=>q===p?['steal']:[]; const base=(()=>{const k=PLAYER_STYLES;PLAYER_STYLES=0;try{return gpStM(s,p);}finally{PLAYER_STYLES=k;}})(); let n=0; FO_RNG=()=>{n++;return base*.55;};
+    const fn=()=>R()<.5*gpStM(s,p);
+    ok(playStyleStealTry(s,p,fn,0)&&_playStyleStealExtra!=null,'0아웃: 특성으로 새 시도'); _playStyleStealExtra=null; n=0;
+    ok(!playStyleStealTry(s,p,fn,2)&&_playStyleStealExtra==null&&n===1,'2아웃: 특성 없는 판정 그대로(본 난수 한 번)');
+  }finally{FO_RNG=src;playStyles=nat;_playStyleStealExtra=null;}
+  const g=String(simGame0); ok((g.match(/psCSNext=rngHash/g)||[]).length===2&&g.includes("playStyleStealFollow(psCS,'try3'")&&g.includes("playStyleStealFollow(psCS,'roll3'")&&(g.match(/playStyleStealFollow[(]st3Extra[?][?]psCS,/g)||[]).length===4,'도루자 다음 순회 도루 판정 곁 난수');
+});
+T('[12-12 선수 특성3 리뷰] 초구 타율은 실제 투구 기록이 있는 공식 타석만, 몸 날린 수비는 다이빙 아웃만 센다',()=>{
+  fresh(); const L=Object.values(G.players).filter(q=>!q.isP&&!q.prospect), a=L[0], b=L[1], c=L[2];
+  const S={h:{bx:new Map([[c.id,{dive:1,dz:{SS:Array.from({length:DZN},(_,i)=>i===14?3:0)}}]])},a:{}};
+  const pbp=[[0,a.id,1,'1B',0,[0,0,0],0,0,0],[0,b.id,1,'1B',0,[0,0,0],0,0,0],[0,b.id,1,'BB',0,[0,0,0],0,0,0]];
+  pbp[0][22]={n:1}; pbp[1][15]={pitches:[{}]}; pbp[1][22]={n:1}; pbp[2][15]={pitches:[{}]}; pbp[2][22]={n:1};
+  const flag=PLAYER_STYLES; try{ PLAYER_STYLES=1; [a,b,c].forEach(q=>delete q.playStyleStats); playStyleGameStats(S,pbp); }finally{PLAYER_STYLES=flag;}
+  ok(!a.playStyleStats?.firstAB,'투구 기록 없는 추정 1구 타석은 초구 타율에서 제외'); ok(b.playStyleStats.firstAB===1&&b.playStyleStats.firstH===1,'실제 초구 안타만 집계, 볼넷 제외');
+  ok(c.playStyleStats.diveOut===1,'다이빙 아웃만(멈춰 잡은 수비 제외) '+c.playStyleStats.diveOut);
+  ok(String(bxPA).includes('ct===BCT.DIVING)dzo.dive='),'물리 기록에서 다이빙만 별도 집계');
 });
 T('12-12 트레이드 재평가 등급',()=>{ ok(reGrade(2.8)==='A','+2.8 WAR는 A'); ok(reGrade(1)==='B','+1 B'); ok(reGrade(0)==='C','0 C'); ok(reGrade(-1)==='D','-1 D'); ok(reGrade(-2.5)==='F','-2.5 F'); });
 `);

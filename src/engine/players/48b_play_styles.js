@@ -154,9 +154,8 @@ function playStyleDPRoll(u,chance,r,bs){
   if(u>=chance*.82){ playStyleEvent(bs,r,'dpBreak'); _psDpBreak=true; }
   return true;
 }
-function playStyleDiveOuts(s,p){
-  const d=s?.bx?.get(p.id)?.dz; return d?Object.values(d).reduce((n,a)=>n+(a[14]||0),0):0;
-}
+/* review 12-12: diving outs only (46d bxPA dive); dz[14] also holds STOP plays */
+function playStyleDiveOuts(s,p){ return s?.bx?.get(p.id)?.dive||0; }
 function playStyleFatigue(s,p){ return (playStyleHas(p,'dive')?Math.min(1.5,playStyleDiveOuts(s,p)*.18):0)-(playStyleHas(p,'iron')?1.2:0); }
 function playStyleGameStats(S,pbp){
   if(!playStylesOn())return;
@@ -172,7 +171,8 @@ function playStyleGameStats(S,pbp){
   for(const r of pbp){
     const n=r[22]?.n, p=G.players[r[1]], o=r[3]; if(n==null||!p||p.isP)continue;
     add(p.id,'pa',1);add(p.id,'pitches',n);
-    if(n===1&&!['BB','HBP','SAC'].includes(o)&&!r[13]){add(p.id,'firstAB',1);if(['1B','2B','3B','HR'].includes(o))add(p.id,'firstH',1);}
+    /* review 12-12: only PAs with real pitch events (r[15]) and official at-bats decided on the first pitch */
+    if(n===1&&r[15]?.pitches?.length===1&&!['BB','HBP','SAC','SF','CI'].includes(o)&&!r[13]){add(p.id,'firstAB',1);if(['1B','2B','3B','HR'].includes(o))add(p.id,'firstH',1);}
     const bunt=r[18]?.bunt; if(bunt){add(p.id,'buntTry',1);if(bunt==='sac'||bunt==='hit')add(p.id,'buntOK',1);}
   }
   for(const [id,x] of M){ const p=G.players[id];if(!p||p.isP)continue;
@@ -184,8 +184,10 @@ function playStyleGameStats(S,pbp){
 /* A new automatic steal must not add a success draw to the main stream.
    Replay the old attempt's draw; only a newly created success uses a side seed. */
 let _playStyleStealExtra=null;
-function playStyleStealTry(s,r,fn){
+function playStyleStealTry(s,r,fn,outs=0){
   _playStyleStealExtra=null;if(!playStyleHas(r,'steal'))return fn();
+  /* review 12-12: with two outs a caught stealing would end the half and skip the PA's main draws: keep the no-trait decision */
+  if(outs>=2){ _playStyleLegacy++; try{ return fn(); }finally{ _playStyleLegacy--; } }
   const original=FO_RNG,next=original||FO_RNG0,draws=[];let prior;
   _playStyleLegacy++;FO_RNG=()=>{const u=next();draws.push(u);return u;};
   try{prior=fn();}finally{FO_RNG=original;_playStyleLegacy--;}
