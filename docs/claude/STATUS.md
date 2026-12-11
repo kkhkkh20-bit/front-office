@@ -1,6 +1,9 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## HS league stage 2 (12-11)
+- Branch `hsl-stage2-1211` (pushed, no PR): coach-agreed policy, 102 schools from next Jan 1, real territory map. See `docs/claude/hs-league2-1211.md`.
 
 ## Injury body map
 
