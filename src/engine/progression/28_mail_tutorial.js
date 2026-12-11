@@ -52,9 +52,9 @@ function mail(from,subj,body,o){ o=o||{}; if(G._away)return {read:true,acts:[]};
 /* 12-11 meddeleg fix: delegated injury/return originals are stored read, so mailPrune may drop them from G.mail at once. A separate bounded list keeps them for the 전체 tab and the medical screen */
 const INJ_KEPT_MAX=60;
 function injKeep(m){ const L=G.injKept=G.injKept||[]; if(L.some(x=>x.id===m.id))return; L.push(m); L.sort((a,b)=>(b.day??0)-(a.day??0)); if(L.length>INJ_KEPT_MAX)L.length=INJ_KEPT_MAX; }
-function mailById(id){ return (G.mail||[]).find(x=>x.id===id)||(G.injKept||[]).find(x=>x.id===id)||null; }
+function mailById(id){ return (G.mail||[]).find(x=>x.id===id)||(G.injKept||[]).find(x=>x.id===id)||(G.teamMinutes||[]).find(x=>x.id===id)||null; }
 /* G.mail plus kept originals no longer in it, merged by day (newest first) without reordering G.mail */
-function mailAllList(){ const K=G.injKept; if(!K||!K.length)return G.mail; const ids=new Set(G.mail.map(m=>m.id)), X=K.filter(m=>!ids.has(m.id)); if(!X.length)return G.mail;
+function mailAllList(){ const K=[...(G.injKept||[]),...(G.teamMinutes||[])]; if(!K.length)return G.mail; const ids=new Set(G.mail.map(m=>m.id)), X=K.filter(m=>!ids.has(m.id)).sort((a,b)=>b.day-a.day); if(!X.length)return G.mail;
   const out=[]; let j=0; for(const m of G.mail){ while(j<X.length&&(X[j].day??0)>(m.day??0))out.push(X[j++]); out.push(m); } while(j<X.length)out.push(X[j++]); return out; }
 /* 이미 보낸 소식을 다시 알릴 때: 새 소식을 만들지 않고 원래 소식을 오늘로 끌어올려 안 읽음으로 되돌린다 */
 function mailBump(m,warn){ const i=G.mail.indexOf(m); if(i<0)return null; G.mail.splice(i,1); G.mail.unshift(m); if(m.day0==null)m.day0=m.day; m.day=G.day; m.read=false; m.imp=true; m.warn=warn||m.warn||''; if(stopOn(m))G.stops.push(m); return m; }
