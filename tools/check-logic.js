@@ -19007,6 +19007,29 @@ T('[12-11 외국인 경력팀] 구버전 저장 재조회와 구단 공통 경�
     ok(!n&&JSON.stringify(p)===saved&&__rngState()===state,'난수와 저장 보존');
   }finally{FO_RNG=r;G.user=user;}
 });
+T('[12-11 외국인 경력요약] 시장 목록 수준별 연수는 구단 경력과 일치하고 난수·저장 보존',()=>{fresh();
+  const p={id:877,foreign:'용병',age:30,prevLvl:'NPB 1군',fday:G.day,prev:{lvl:'NPB 1군'},prev2:{lvl:'NPB 1군'},team:null};
+  const saved=JSON.stringify(p),state=__rngState(),F={foreignCareerSum:new Function('foreignClubHistory','lgName','G',__w1202Src('src/ui/players/39_player_sheet.js',['foreignCareerSum'])+';return foreignCareerSum;')(foreignClubHistory,lgName,G)};
+  const H=foreignClubHistory(p),sum=F.foreignCareerSum(p);
+  const years=new Set(H.filter(h=>h.lvl==='NPB 1군').map(h=>h.y)).size;
+  ok(years>0&&sum.startsWith('일본 1군 '+years+'년'),'최근 수준 먼저, 연수 일치: '+sum);
+  ok(sum.split(' · ').length===new Set(H.filter(h=>!h.est).map(h=>h.lvl)).size&&!sum.includes('KBO'),'기록 있는 수준마다 한 번: '+sum); /* 12-11 review: estimated seasons are no longer counted (old: every level in H) */
+  ok(F.foreignCareerSum(JSON.parse(saved))===sum&&JSON.stringify(p)===saved&&__rngState()===state,'결정적·저장과 난수 보존');
+  ok(F.foreignCareerSum({id:1,age:25})==='','외국인 아니면 빈 값');
+});
+T('[12-11 외국인 경력요약] 나이로 채운 추정 시즌은 연수에 넣지 않는다',()=>{fresh();const F={foreignCareerSum:new Function('foreignClubHistory','lgName','G',__w1202Src('src/ui/players/39_player_sheet.js',['foreignCareerSum'])+';return foreignCareerSum;')(foreignClubHistory,lgName,G)};
+  const p={id:878,foreign:'용병',age:30,prevLvl:'NPB 1군',fday:G.day,prev:{lvl:'NPB 1군'},team:null};
+  const H=foreignClubHistory(p),sum=F.foreignCareerSum(p);
+  ok(H.some(h=>h.est&&h.lvl==='NPB 2군'),'경력 화면용 추정 시즌은 남음');
+  ok(sum==='일본 1군 1년'&&!sum.includes('일본 2군'),'요약은 실제 기록 시즌만: '+sum);
+});
+T('[12-11 외국인 경력요약] 올해는 출전 기록이 생긴 뒤에만 1년으로 센다',()=>{fresh();const F={foreignCareerSum:new Function('foreignClubHistory','lgName','G',__w1202Src('src/ui/players/39_player_sheet.js',['foreignCareerSum'])+';return foreignCareerSum;')(foreignClubHistory,lgName,G)};
+  const base={id:879,foreign:'용병',age:28,prevLvl:'트리플A',fday:G.day,prev:{lvl:'트리플A',y:G.year-1},ovpL:[{y:G.year-1,l:'트리플A',c:3}],team:null};
+  const a=F.foreignCareerSum({...base,ovpCur:{y:G.year,l:'트리플A',c:3,g:0,pa:0}});
+  const b=F.foreignCareerSum({...base,ovpCur:{y:G.year,l:'트리플A',c:3,g:12,pa:45}});
+  ok(a==='트리플A 1년','올해 0경기는 빼기: '+a);
+  ok(b==='트리플A 2년','올해 출전 후 포함: '+b);
+});
 T('[12-11 리그 관중 추이] 실제 시즌 기록만, 빈 해 제외, 증감·평균·구단 수 변화',()=>{fresh();
   const att=new Function(__w1202Src('src/ui/league/37_league_tab.js',['leagueAttYears'])+';return leagueAttYears;')();
   const row=(n,a)=>Object.fromEntries([...Array(n)].map((_,i)=>[i,{att:a,g:10,cap:a*2,fans:1}]));
