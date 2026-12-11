@@ -21398,6 +21398,65 @@ T('[review4 1212] 해외 시즌 누계는 계약 시점에 고정하고 구형 �
   }finally{foreignCheck=check; fTmpErr=tempCheck;}
 });
 
+
+/* winter-start 12-12 (owner: FM-style start after the Korean Series). One winter world is built once and reused (about 10 s). */
+let _winJ=null; const winGame=()=>{ DEMO.on=false; _achMem=achMetaFix(null); _achChamp0={}; if(_winJ){ G=JSON.parse(_winJ); worldReset(); return; } newGame(3,{real:true}); _winJ=JSON.stringify(G); };
+T('[winter-start 12-12] 단장 취임 새 게임은 지난 시즌 한국시리즈 다음 날 시작: 우승·시상·기록·결산이 있고 창단 드래프트는 1월 그대로',()=>{
+  winGame(); const Y1=NEW_GAME_YEAR-1, H=G.history.find(h=>h.y===Y1);
+  ok(G.year===Y1&&G.winS&&G.winS.y===NEW_GAME_YEAR,'시작 연도는 지난 시즌, 첫 시즌 표시');
+  ok(G.ps&&G.ps.done&&G.day===G.ps.finDay+1&&G.winS.d===G.day,'한국시리즈 최종전 다음 날에 시작');
+  ok(G.day>G.cal.end&&period()!=='season','정규시즌 뒤');
+  ok(H&&H.champ!=null&&H.runner!=null&&H.champ!==H.runner&&G.winS.ks[0]===H.champ,'지난 시즌 우승·준우승 구단이 기록됨');
+  ok(G.last&&G.last.y===Y1,'지난 시즌 결산 완료');
+  ok(!H.user&&!H.mgrFinish,'지난 시즌 기록에 새 단장 몫이 없음');
+  const st=Object.values(G.players).filter(p=>p.team!=null&&(p.hist||[]).some(h=>h.y===Y1&&h.lvl==='1군'&&((h.pa||0)>=300||(h.outs||0)>=300))); ok(st.length>=60,'지난 시즌 1군 기록 '+st.length+'명');
+  ok(!!(G.awards&&G.awards[Y1]),'지난 시즌 시상 기록');
+  ok(G.rolled!==Y1&&!G.fa,'스토브리그(11월)는 아직 열리지 않음: 보류·FA는 정상 겨울 경로로');
+  ok(G.gmJoin&&G.gmJoin.psDone&&G.gmJoin.y===Y1&&G.gmJoin.tid===G.user,'부임 시점: 지난 시즌 성적은 단장 통산에서 뺌');
+  ok(G.myC&&G.myC.y1===NEW_GAME_YEAR+2,'단장 계약은 세 시즌(1월 시작과 같음)');
+  ok(!G.unemp&&ME()===G.user,'야인 상태 없음');
+  DEMO.on=false; newGame(6); ok(!G.winS&&G.year===NEW_GAME_YEAR&&G.day===dnum(NEW_GAME_YEAR,1,2),'창단 드래프트·기본 newGame은 1월 2일 시작 그대로');
+});
+T('[winter-start 12-12] 첫날: 구단주 서신(성향·지난 성적·예산 조건부), 전임 단장 경질 기사, 전임은 단장 후보군으로',()=>{
+  winGame(); const tid=G.user, Y1=NEW_GAME_YEAR-1;
+  const om=G.mail.find(m=>m.kind==='구단주'&&/겨울 준비/.test(m.subj)); ok(!!om,'구단주 서신');
+  ok(om&&om.body.includes(bossOf(tid).own.name+' 회장')&&/지난 시즌/.test(om.body)&&/(지원 한도|예산)/.test(om.body),'회장 이름·지난 시즌·예산 언급');
+  ok(om&&!/(지급하겠|보너스를 드리|약속드리)/.test(om.body),'보상 약속 문구 없음');
+  ok(!G.mail.some(m=>m.subj==='구단주 서신'),'1월 시작용 서신은 오지 않음');
+  const P=G.winS.pred; ok(P&&P.name,'전임 단장 기록');
+  const nw=G.news.find(n=>n.id===P.nid); ok(nw&&nw.t.includes(P.name)&&/(경질|교체)/.test(nw.t)&&/선임/.test(nw.t),'경질 기사 제목: '+(nw&&nw.t));
+  ok(nw&&/(정규시즌|우승|준우승|쇄신)/.test(nw.b),'지난 시즌 결과로 이유');
+  ok((G.exGM||[]).some(x=>x.g.name===P.name&&x.tid===tid),'전임은 단장 후보군(exGM)으로');
+  ok(!team(tid).gm&&G.teams.filter(t=>t.id!==tid).every(t=>t.gm&&t.gm.name),'다른 구단 단장은 그대로');
+  ok((G.wire||[]).some(w=>w.k==='단장'&&w.t.includes(P.name)),'리그 소식');
+  ok(G.news.some(n=>/한국시리즈 우승/.test(n.t)),'한국시리즈 결과 기사');
+  G.gmP={name:'홍길동',age:40}; winterNameFix(); const nw2=G.news.find(n=>n.id===P.nid); ok(nw2.t.includes('후임에 홍길동')&&nw2.b.includes('홍길동 단장을'),'단장 이름이 정해지면 기사에 반영');
+});
+T('[winter-start 12-12] 사람·AI 같은 겨울 규칙: 우리 구단도 감독·외국인을 이어받고, 스토브리그 처리를 똑같이 받는다. 세계 만들기는 본게임 난수를 쓰지 않는다',()=>{
+  winGame(); const tid=G.user;
+  ok(!!G.mgr[tid]&&foreignOf(tid).length>=3,'감독·외국인 선수 이어받음(AI 구단과 같게)');
+  ok(G.teams.every(t=>foreignOf(t.id).length>=3),'모든 구단 외국인 보유');
+  let g=0; while(G.rolled!==G.year&&g++<40){ G.stops=[]; G.live=null; G.res=null; for(const e of (G.evs||[]))if(!e.done)try{ evPick(e.id,e.def??0,true); }catch(x){ e.done=true; } advance('day'); }
+  ok(G.rolled===G.year,'11월 스토브리그 시작');
+  const Y=G.year, salH=t=>domestic(t).filter(p=>!(p.joinY>Y)&&!(p.tLog||[]).some(x=>x.y===Y&&x.d>=G.winS.d)).every(p=>(p.salH||[]).some(x=>x.y===Y));
+  ok(salH(tid)&&G.teams.every(t=>salH(t.id)),'모든 구단(우리 포함) 선수 연봉 이력이 같은 처리로 기록');
+  ok(G.fa&&Array.isArray(G.fa.pool),'FA 공시 준비');
+  const pre=JSON.parse(_winJ); ok(G.teams.filter(t=>t.id!==tid).every(t=>!pre.teams[t.id].gm||!t.gm||t.gm.id===pre.teams[t.id].gm.id||(G.exGM||[]).some(x=>x.g.id===pre.teams[t.id].gm.id)),'AI 구단 단장 인물은 겨울 시뮬레이션에서 이어짐');
+  DEMO.on=false; buildWorld({pre:true}); const r0=__rngCalls(); worldWinter(); ok(__rngCalls()===r0,'겨울 시뮬레이션은 씨앗 난수만 씀');
+});
+T('[winter-start 12-12] 첫 시즌 안내는 겨울 순서(보류 명단 → FA → 외국인 → 연봉 → 캠프)로 시작하고, 쉬움·보통은 맡기기',()=>{
+  winGame();
+  ok(G.tut&&G.tut.win===NEW_GAME_YEAR&&!G.tut.done,'겨울 안내');
+  ok(JSON.stringify(tutList().map(s=>s.k))===JSON.stringify(['welcome','hold','fa','foreign','sal','go']),'단계 순서');
+  const w=G.mail.find(m=>m.subj==='단장님, 취임을 축하드립니다'); const ix=['보류 명단','FA 시장','외국인','연봉 협상','스프링캠프'].map(k=>w?w.body.indexOf(k):-1); ok(ix.every((v,i)=>v>=0&&(i===0||v>ix[i-1])),'첫 소식에 겨울 순서');
+  tutTick(); ok(!G.tut.done&&G.tut.step===1,'정규시즌이 끝난 뒤여도 안내가 끝나지 않음');
+  const h=G.mail.find(m=>m.subj==='먼저 보류 명단을 정리해 주세요'); ok(h&&h.acts.some(a=>a.a==='winHold'),'보류 명단 맡기기 버튼');
+  G.tut.step=4; G.mail=[]; sendTut(); ok((G.mail[0].auto||[]).includes('sal'),'연봉 협상 맡기기(위임하기)'); G.tut.step=1;
+  const r=winHoldAuto(); ok(typeof r==='string'&&r.length>0&&G.tutFlags.hold,'보류 명단 맡기기 결과: '+r);
+  ok(rosterN(G.user)<=ROSTER_MAX,'정원 안');
+  G.cfg={hard:true};
+  G.tut.step=1; G.mail=[]; sendTut(); ok(!G.mail[0].acts.some(a=>a.a==='winHold'),'어려움은 보류 명단 맡기기 버튼 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
