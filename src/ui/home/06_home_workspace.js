@@ -108,6 +108,12 @@ function homeScorePanel(sw){ { const sp=spoilPanel('hw-score','리그 스코어�
   const top=R.slice(0,5), mi=R.findIndex(x=>x.id===me); if(mi>=5)top.push(R[mi]);
   const rank=top.length?`<div class="hw-sb-rk"><h3>홈 평균 관중 <small class="muted">${G.year} 정규시즌</small></h3>${top.map(x=>`<div class="${x.id===me?'me':''}"><i>${R.indexOf(x)+1}</i>${badge(x.id,14)}<b>${esc(tnick(x.id))}</b><em>${fmt(x.v)}명</em></div>`).join('')}<button class="btn small" data-a="go" data-v="league:fanrank">관중·팬 현황 ›</button></div>`:'';
   return `<section class="hw-panel hw-score"><header><h2>리그 스코어보드</h2>${sw?'<button class="tc-i" data-a="homeLg" data-v="ltop">부문별 1위</button>':''}</header>${step}<div class="hw-sb-l">${L.length?L.map(row).join(''):'<p class="hw-hint">이날은 경기가 없습니다.</p>'}</div>${rank}</section>`; }
+/* Recent champions (owner 12-11): last 5 Korean Series winners, newest first, as a one-line footer of the standings card (keeps the PC 3x2 grid).
+   The year opens that postseason bracket, or the champions history when the bracket was not kept. Read-only. */
+function homeChampYears(){ return histList().filter(h=>h&&h.champ!=null&&Number.isFinite(h.y)).sort((a,b)=>b.y-a.y).slice(0,5).map(h=>({y:h.y,tid:h.champ})); }
+function homeChampStrip(){ const L=homeChampYears(); if(!L.length)return '';
+  return `<div class="hw-champs" aria-label="최근 한국시리즈 우승"><span class="hw-champs-h">최근 한국시리즈 우승</span>${L.map(c=>`<button data-a="homeChamp" data-v="${c.y}" title="${c.y} 포스트시즌 결과 보기"><i class="num">${c.y}</i>${badge(c.tid,16)}<b>${esc(String(tshort(c.tid,c.y)).split(" ").pop())}</b></button>`).join('')}</div>`; }
+const homeWithChamps=h=>{ if(!h)return h; const k=h.lastIndexOf('</section>'); return k<0?h:h.slice(0,k)+homeChampStrip()+h.slice(k); };
 function homeWorkspace(){
   /* clean home (owner 12-07 / UI audit 12-10 item 4): 6 cards in a fixed 3x2 grid on PC (no pager, no page scroll), one vertical scroll list on phones and tablets.
      Row 1 = today: season to-do (first season) or our leaders, next game, standings. Row 2 = team form + schedule, club news, league leaders.
@@ -115,11 +121,11 @@ function homeWorkspace(){
   const device=innerWidth>=1100?'desktop':innerWidth>=700?'tablet':'mobile', cols=device==='desktop'?3:device==='tablet'?2:1, view='overview';
   UI.homeCards=[];UI.homePage=0;UI.homeFocus=null;
   const cards=spoilStand(()=>{ const guide=homeStartPanel(), first=guide||homeLeadersPanel(), match=homeMatchPanel(), L=psMainData()?[match,first]:[first,match];
-    L.push(homeStandingPanel(),homeSchedPanel(),homeNewsPanel()); if(device==='desktop')L.push(UI.homeLg==='ltop'?homeLeagueTopPanel(true):homeScorePanel(true)); else L.push(homeScorePanel(),homeLeagueTopPanel()); if(guide&&device!=='desktop')L.push(homeLeadersPanel()); return L; }).filter(Boolean);
+    L.push(homeWithChamps(homeStandingPanel()),homeSchedPanel(),homeNewsPanel()); if(device==='desktop')L.push(UI.homeLg==='ltop'?homeLeagueTopPanel(true):homeScorePanel(true)); else L.push(homeScorePanel(),homeLeagueTopPanel()); if(guide&&device!=='desktop')L.push(homeLeadersPanel()); return L; }).filter(Boolean);
   const dec=typeof decStrip==='function'?decStrip():''; /* owner 12-08: 먼저 처리할 결정 (07_home_decisions), now with injury / FA alerts */
   return `<div class="home-workspace hw-clean${dec?' has-dec':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${dec}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
 }
 /* 홈 리그 순위 칸(PC)이 줄을 다 담지 못하면 아래 순위부터 줄인다(우리 구단 줄은 남긴다). 전체는 칸 머리의 '전체'(UI 3단계 3-4: 앞 N줄 + 전체 보기) */
 function homeStandFit(){ if(typeof document==='undefined')return; const s=document.querySelector('#app .home-workspace .hw-stand'); if(!s)return; const rows=[...s.querySelectorAll('tbody tr')]; rows.forEach(r=>r.classList.remove('hw-cut')); if(innerWidth<1100)return;
-  const over=()=>{ const v=rows.filter(r=>!r.classList.contains('hw-cut')); const last=v[v.length-1]; return last&&last.getBoundingClientRect().bottom>s.getBoundingClientRect().bottom+1; };
+  const ch=s.querySelector('.hw-champs'), over=()=>{ const v=rows.filter(r=>!r.classList.contains('hw-cut')); const last=v[v.length-1]; return last&&last.getBoundingClientRect().bottom>s.getBoundingClientRect().bottom-(ch?ch.offsetHeight:0)+1; }; /* 12-11: leave room for the champions footer */
   for(let i=rows.length-1;i>=1&&over();i--){ const r=rows[i]; if(r.classList.contains('own')||r.classList.contains('me'))continue; r.classList.add('hw-cut'); } }
