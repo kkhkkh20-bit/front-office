@@ -2,6 +2,12 @@
 
 Updated 2026-12-11.
 
+## ptime-ui-1212-ready
+
+- Roster 출전 시간 / 만족도 made distinct (UI only): purpose line, summary tiles, reordered 만족도 columns (overall first, then 불편한 점 + reasons), content-width tables, zebra rows. Not merged: 만족도 has no promise/actual/target data, 출전 시간 has no pay/club/manager data.
+- Passed: build, static, 11-09b (24), player-tabs-1127. 12-11: 51/52, the failure (stadium-40k note not at top) also fails on origin/main. squad-status-1127: 390 seg button 14px type-scale fail also on main (global mobile !important rule).
+- Screenshots: docs/claude/ptime-ui-1212/.
+
 ## Ready branches (12-11)
 
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
