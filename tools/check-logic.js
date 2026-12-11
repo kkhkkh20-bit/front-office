@@ -17787,14 +17787,84 @@ T('[12-11 구단 회의] 모든 구단 같은 회의·스태프 기본 결정·�
   ok(M.choice==null&&teamMeetingMarketPlan('fa')===M&&teamMeetingDecision(M)===M.staff,'건너뛰면 스태프 방향으로 진행');
   MA.staff='pitch'; MA.wish='SP';
   const arm=Object.values(G.players).find(p=>p.isP&&!p.foreign&&pSlot(p)==='SP'), bat=Object.values(G.players).find(p=>!p.isP&&!p.foreign);
-  ok(teamMeetingAiBonus(o,arm)>teamMeetingAiBonus(o,bat)&&teamMeetingAiBonus(tid,arm)===0,'AI 영입 관심은 회의 방향을 따름(우리 구단은 직접 결정)');
-  G.fa.closed=true; ok(teamMeetingAiBonus(o,arm)===0,'시장이 닫히면 방향도 끝');
+  /* old: teamMeetingAiBonus(tid,p) was 0 for our club. new (review 12-11): the kind is passed by the caller and our club's meeting counts the same (delegated foreign pick, AI-run club while unemployed) */
+  M.staff='pitch'; M.wish='SP';
+  ok(teamMeetingAiBonus('fa',o,arm)>teamMeetingAiBonus('fa',o,bat)&&teamMeetingAiBonus('fa',tid,arm)===teamMeetingAiBonus('fa',o,arm),'영입 관심은 회의 방향을 따름(우리 구단도 같은 기준)');
+  G.fa.closed=true; ok(teamMeetingAiBonus('fa',o,arm)===0,'시장이 닫히면 방향도 끝');
   /* draft */
   G.day=G.cal.draft-7; teamMeetingDaily(G.day);
   const DA=teamMeetingFind('draft',y,o);
   DA.staff='best'; ok(JSON.stringify(teamMeetingDraftNeed(o))==='{}','스카우트 평가 우선이면 포지션 가중 없음');
   DA.staff='need'; { const n=draftNeed(o), m=teamMeetingDraftNeed(o); ok(Object.keys(n).every(k=>Math.abs(m[k]-n[k]*TEAM_MEETING_DRAFT_K)<1e-9),'부족한 포지션 우선이면 수요 가중'); }
   ok(__rngState()===r0,'주 난수 불변');
+});
+T('[12-11b 구단 회의 검수] 퓨처스 기록 육성 후보→겨울 성장, 연고 지명 기준, 위임·실직 중 회의 적용',()=>{
+  fresh(); const y=G.year, tid=G.user, o=(tid+1)%G.teams.length;
+  /* development candidates come from real 2nd-team lines (stored as '퓨처스') */
+  const kid=playersOf(tid).find(p=>!p.prospect&&!p.foreign&&!p.isP&&p.age<=24&&(p.joinY??0)<=y);
+  ok(kid,'준비: 24세 이하 야수');
+  addTo(lineFor(kid,y,tid,'퓨처스'),{g:60,pa:250,ab:210,h:80,d:15,hr:14,bb:35,so:40});
+  ok(seasonTotal(kid,y,'퓨처스'),'준비: 퓨처스 기록');
+  G.proj=G.teams.map(t=>t.id); teamMeetingProjection();
+  teamMeetingReview(y,G.teams.map(t=>({tid:t.id})));
+  const R1=teamMeetingFind('review',y,tid);
+  ok(R1&&R1.dev.some(x=>x.id===kid.id)&&R1.staff!=null,'퓨처스 기록이 있는 선수가 육성 후보·스태프 추천에 나옴');
+  ok(teamMeetingChoose(R1.id,String(kid.id))&&teamMeetingDevMult(kid)===TEAM_MEETING_DEV_K,'단장이 고른 선수 집중 육성');
+  withRng(rngHash('t1211b',kid.id),()=>develop(kid)); ok(kid.devLog.reasons.includes('meeting-focus'),'겨울 성장에 반영');
+  /* territory pick: an AI club scores candidates with its own estimate (aiDraftScore), never our scouts' report */
+  G.day=G.cal.draft-7; teamMeetingDaily(G.day);
+  const DA=teamMeetingFind('draft',y,o); DA.staff='need';
+  const cands=draftBoardPool(); ok(cands.length>1,'준비: 드래프트 후보');
+  G.draft={y,cls:cands.map(p=>p.id),picks:[{tid:o,rd:0}],cur:0};
+  const sr0=scoutReport; let calls=0;
+  try{ scoutReport=p=>{ calls++; return sr0(p); };
+    const ids=cands.map(p=>p.id), pk=aiTerrPick(o,ids), meet=teamMeetingDraftNeed(o);
+    const best=ids.map(id=>({id,s:aiDraftScore(o,G.players[id],meet)})).sort((a,b)=>b.s-a.s)[0];
+    ok(calls===0,'AI 연고 지명이 우리 스카우트 보고서를 씀');
+    ok(pk===-1||pk===best.id,'AI 연고 지명은 회의 기준의 자체 평가로 고름');
+  } finally{ scoutReport=sr0; }
+  /* foreign: our delegated pick (fScoreBy/aiForeignPick) reads our meeting like any club; unemployment does not drop the former club's meeting */
+  G.day=dnum(y,11,28); G.last={y}; teamMeetingDaily(G.day);
+  const F=teamMeetingFind('foreign',y,tid); ok(F,'준비: 외국인 회의');
+  const q=Object.values(G.players).find(p=>p.isP&&pSlot(p)===F.wish)||Object.values(G.players).find(p=>p.isP);
+  F.wish=pSlot(q); F.staff='pitch'; delete F.choice;
+  const b0=teamMeetingAiBonus('foreign',tid,q); ok(b0>0,'우리 구단 위임 영입도 스태프 추천 방향 반영');
+  ok(teamMeetingChoose(F.id,'power')&&teamMeetingAiBonus('foreign',tid,q)<b0,'단장 결정이 위임 영입 기준을 바꿈');
+  const un0=G.unemp; try{ G.unemp=true; ok(teamMeetingAiBonus('foreign',tid,q)>0&&teamMeetingMarketPlan('foreign',tid)===F,'실직 중에도 전 구단 회의 유지');
+    G.fa={y0:y,pool:[],closed:false}; teamMeetingMarket('fa',y); ok(teamMeetingFaIds([1,2]).join()==='1,2','실직 중 화면 정렬은 꺼짐'); } finally{ G.unemp=un0; }
+});
+T('[12-11b 구단 회의 검수] FA 입찰: 회의 가산은 보조 난수, 주 난수 호출·상태 불변(실제 FA 시장 진행)',()=>{
+  /* downstream of a new bid (bid-up, agent rounds, signing draw) naturally depends on how many bids exist, so those are held to no-RNG stubs in both runs;
+     the AI interest loop itself (main draw, bid terms) runs for real */
+  fresh(); const y=G.year; G.day=KD(11,10);
+  G.fa={pool:[],offers:{},ai:{},open:true,openDay:KD(11,6),closed:false,results:[],cap:3,outN:{},y0:y};
+  const ag=agInit();
+  for(const t of G.teams){ if(t.id===G.user)continue; for(const p of domestic(t.id).filter(p=>!p.foreign).slice(0,4)){
+    p.faFrom=p.team; p.team=null; p.faGrade='C'; p.faPrevSal=p.sal||100; p.ask={annual:300,years:2}; p.ask0=300; p.agId=ag.findIndex(a=>a.size!=='big'); G.fa.pool.push(p.id); G.fa.ai[p.id]={}; } }
+  teamMeetingMarket('fa',y);
+  const S=JSON.stringify(G);
+  const run=(boost,days,seed)=>{
+    G=JSON.parse(S);
+    const sv={fi:faInterest,bu:faBidUp,ts:faTrySign,sh:agShopTick};
+    try{
+      faInterest=(t,p,nc,meet)=>meet?(boost?1:sv.fi(t,p,nc)):sv.fi(t,p,nc); /* boost: the meeting view of interest is maxed so extra bids surely appear */
+      faBidUp=()=>0; faTrySign=()=>{}; agShopTick=()=>{};
+      __seed(seed); let bids=0;
+      for(let d=0;d<days;d++){ faDay(G.day); G.day++; }
+      for(const id of G.fa.pool)bids+=Object.keys(G.fa.ai[id]||{}).length;
+      return {st:__rngState(),n:__rngCalls(),bids};
+    } finally{ faInterest=sv.fi; faBidUp=sv.bu; faTrySign=sv.ts; agShopTick=sv.sh; }
+  };
+  /* one market day: the meeting's extra bids come from the side stream, so the main stream (calls and state) after the day is the same.
+     Later days differ only because a club that already bid stops drawing for that player (the same rule as any bid) */
+  let extra=0;
+  for(const seed of [4242,7,99,1234,31337,2024]){
+    const a=run(false,1,seed), b=run(true,1,seed);
+    ok(b.bids>=a.bids,'회의 가산이 입찰을 줄임 '+seed);
+    extra+=b.bids-a.bids;
+    ok(a.n===b.n&&a.st===b.st,'회의가 바꾼 입찰 판단·조건이 주 난수를 씀 '+seed+' '+JSON.stringify([a.n,b.n]));
+  }
+  ok(extra>0,'회의 가산으로 입찰이 늘어야 함(검증 준비)');
 });
 T('[12-09a] 키·몸무게는 선수 편집과 엑셀로 바꿀 수 있고 범위를 벗어나면 막힌다(구단주 12-09 로스터 만들기)',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign); ok(p,'야수'); const r0=JSON.stringify(p.r);
   ok(cosmBodyErr(140,80),'키 140 거부'); ok(cosmBodyErr(180,200),'몸무게 200 거부'); ok(!cosmSetBody(p.id,193,101),'저장'); const b=bodyOf(p); ok(b.ht===193&&b.wt===101,'bodyOf 반영 '+b.ht+'/'+b.wt); ok(JSON.stringify(p.r)===r0,'능력치 그대로');

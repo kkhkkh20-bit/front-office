@@ -87,7 +87,7 @@ function teamMeetingReviewFor(y,order,tid){
   rows.sort((a,b)=>b.delta-a.delta||a.id-b.id);
   const depth=teamMeetingDepth(tid).map(({slot,count,active})=>({slot,count,active}));
   const dev=playersOf(tid).filter(p=>p.age<=24&&!p.prospect&&(p.joinY??0)<=y).flatMap(p=>{
-    const h=seasonTotal(p,y,'2군');
+    const h=seasonTotal(p,y,'퓨처스'); /* 2nd-team lines are stored as '퓨처스' */
     return h?[{id:p.id,name:p.name,slot:pSlot(p),war:warOf(h,p)}]:[];
   }).sort((a,b)=>b.war-a.war||a.id-b.id).slice(0,5);
   const rank=order.findIndex(x=>x.tid===tid)+1;
@@ -139,8 +139,8 @@ function teamMeetingChoose(id,value){
   M.choice=value;
   return true;
 }
+/* shared lookup for every club (the user's former club keeps its meeting while AI runs it); unemployment only gates the user's UI */
 function teamMeetingMarketPlan(kind,tid=G.user){
-  if(tid===G.user&&G.unemp)return null;
   const y=kind==='fa'?G.fa?.y0:sponSeason()-1, M=teamMeetingFind(kind,y,tid);
   return teamMeetingDecision(M)&&teamMeetingLive(M)?M:null;
 }
@@ -152,16 +152,17 @@ function teamMeetingMarketFit(p,choice){
   return clamp(((v??50)-40)*.17,0,6);
 }
 function teamMeetingFaIds(ids){
-  const M=teamMeetingMarketPlan('fa');
+  const M=G.unemp?null:teamMeetingMarketPlan('fa');
   if(!M)return ids;
   const choice=teamMeetingDecision(M);
   return ids.map((id,i)=>({id,i,fit:teamMeetingMarketFit(G.players[id],choice)}))
     .sort((a,b)=>(b.fit-b.i*.12)-(a.fit-a.i*.12)||a.i-b.i).map(x=>x.id);
 }
-/* AI market targeting: the club's meeting direction and the manager's wished slot raise its interest (faInterest, fScoreBy) */
-function teamMeetingAiBonus(tid,p){
-  if(WORLD_BUILD||!p||tid===ME())return 0;
-  const M=teamMeetingMarketPlan(p.foreign?'foreign':'fa',tid);
+/* market targeting for every club, our delegated foreign pick included (parity): the meeting direction and the manager's wished slot
+   raise interest. kind is given by the caller: 'fa' (FA bid decision, 05_fa_market, side stream) or 'foreign' (fScoreBy) */
+function teamMeetingAiBonus(kind,tid,p){
+  if(WORLD_BUILD||!p||tid==null)return 0;
+  const M=teamMeetingMarketPlan(kind,tid);
   if(!M)return 0;
   return teamMeetingMarketFit(p,teamMeetingDecision(M))/6+(pSlot(p)===M.wish?.5:0);
 }
