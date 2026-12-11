@@ -20734,6 +20734,20 @@ T('[세이번트 투구] 기본 엔진 설정에서도 두 타석 선호가 만�
   }
   ok(played.has(-1)&&played.has(1),'초구 공략과 끈질긴 타석의 실제 투구가 모두 필요함');
 });
+T('[수비 OAA 보정 1211] 코너 난도별 가중치와 리그 합계, 저장 기록과 WAR 입력 보존',()=>{
+  fresh(); const y=G.year, d=new Array(24).fill(0);
+  d[0]=20; d[12]=12; d[3]=20; d[15]=8;
+  G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{'3B':d}}};
+  try{
+    const line=(made,hard)=>{ const r=new Array(23).fill(0); r[0]=r[3]=10; r[12]=made; r[19]=hard; return {y,lvl:'1군',dz:{'3B':r}}; };
+    const a=line(13,5), b=line(7,3), before=JSON.stringify(a), score=dzSeason(a), raw=dzSeason(a,true);
+    ok(score.dm===13&&score.xo===10&&score.ch===20,'실제 기회 또는 기대 처리 변경');
+    ok(raw.oaa===3&&Math.abs(raw.runs-2.4)<1e-9,'WAR 수비 입력 변경');
+    ok(Math.abs(score.oaa-1.7)<1e-9&&Math.abs(score.runs-1.36)<1e-9,'코너 난도별 보정 오류');
+    ok(Math.abs(score.oaa+dzSeason(b).oaa)<1e-9,'같은 시즌 리그 합계 불일치');
+    ok(JSON.stringify(a)===before&&JSON.stringify(dzSeason(JSON.parse(before)))===JSON.stringify(score),'저장 기록 변경');
+  }finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
