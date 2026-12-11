@@ -4,6 +4,8 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- legends-1211-ready expands retired legends coverage. See HANDOFF.md for checks.
+
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
 
 ## Injury body map

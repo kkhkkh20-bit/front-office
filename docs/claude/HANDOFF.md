@@ -381,3 +381,24 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - PASS both builds, static, ONLY="12-11" 37/37, ONLY="11-09b" 24/24, ONLY="수비 규칙" 7/7. No failed checks or engine fixes.
 - PASS gameplan browser checks and screenshots at 1366x768, 390x844, 844x390; no card clipping or overlap. PASS complete newGame state and main RNG against rebuilt origin/main (1,511,372 draws and same next value). Local logs/screenshots are under /workspace/work, uncommitted.
 - Delivery target: drules-1211-ready only.
+
+## 2026-12-11 — legends-1211-ready
+
+- Based on origin/main `67b43ef0`. Implementation `1921c109`. Expanded the existing club figure and retired player system. Club legends now comment on documented releases and signings, losing streaks, and teams in a close title race. Advice can be an article, and occasional AI quotes appear in league news with their full text.
+- Every club uses the same eligibility, cooldowns, seasonal fan opinion cap, and seeded character voices. Clubs without an active press ledger reflect the bounded effect in their public fan opinion. Quote history is initialized on use and carried in the save.
+- PASS both builds, static, three new rule checks, eight existing legends checks, `ONLY=12-11` (60), and `ONLY=11-09b` (25). The stadium notice test validates its existing wording by entry ID after new notices are prepended.
+- PASS the rebuilt main comparison in `check-same-output.cjs` with `LEGEND_CHECK=1`. The three complete pre-play snapshots per seed matched, as did main RNG counts at all checkpoints and the next draw after opening +40. The separate full initial-world comparison also matched main at 1,511,372 draws.
+- Ran five seasons with seed 7, starting with Gwangju in takeover mode and the usual autopilot for routine GM decisions. Counted interviews and advice as they happened, excluding invitations and ceremonies. The run reached January 1, 2031 with zero engine errors and zero repeated quote sentences.
+
+| Season | Managed club reactions | AI reactions | Articles |
+| --- | ---: | ---: | ---: |
+| 2026 | 1 | 28 | 11 |
+| 2027 | 2 | 22 | 10 |
+| 2028 | 2 | 16 | 10 |
+| 2029 | 1 | 14 | 9 |
+| 2030 | 2 | 14 | 9 |
+| Total | 8 | 94 | 49 |
+
+- The 49 items were eight club articles and 41 league wire items. The run recorded 43 pieces of prospect advice, 16 signing reactions, 10 departure reactions, nine slump reactions, six each for manager hiring and dismissal, five championships, three records, three title race reactions, and one release reaction. The three race remarks stayed in the clubs' reaction records in this run.
+- Published examples include «6연패라도 고개 숙일 필요 없습니다. 저 때도 이런 시기는 있었어요.» and «새 감독이 왔으니 선수들도 새 마음으로 뛸 겁니다. 서울 하운즈다운 야구를 기대합니다.»
+- PASS the final built website at 1366×768 and 390×844. The club article and league quote rendered with no console errors, desktop page scroll, or mobile horizontal overflow. Local screenshots are under /workspace/work.
