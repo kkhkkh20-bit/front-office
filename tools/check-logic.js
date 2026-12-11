@@ -19100,7 +19100,8 @@ T('[12-11 외국인 경력요약] 나이로 채운 추정 시즌은 연수에 �
 T('[12-11 외국인 경력요약] 올해는 출전 기록이 생긴 뒤에만 1년으로 센다',()=>{fresh();const F={foreignCareerSum:new Function('foreignClubHistory','lgName','G',__w1202Src('src/ui/players/39_player_sheet.js',['foreignCareerSum'])+';return foreignCareerSum;')(foreignClubHistory,lgName,G)};
   const base={id:879,foreign:'용병',age:28,prevLvl:'트리플A',fday:G.day,prev:{lvl:'트리플A',y:G.year-1},ovpL:[{y:G.year-1,l:'트리플A',c:3}],team:null};
   const a=F.foreignCareerSum({...base,ovpCur:{y:G.year,l:'트리플A',c:3,g:0,pa:0}});
-  const b=F.foreignCareerSum({...base,ovpCur:{y:G.year,l:'트리플A',c:3,g:12,pa:45}});
+  /* old: ovpCur (full-season projection) counted at the fresh() preseason date. new (postreview2 12-11 #7): only the played part counts, so check it mid-season */
+  const d0=G.day; G.day=KD(6,12); const b=F.foreignCareerSum({...base,ovpCur:{y:G.year,l:'트리플A',c:3,g:12,pa:45}}); G.day=d0;
   ok(a==='트리플A 1년','올해 0경기는 빼기: '+a);
   ok(b==='트리플A 2년','올해 출전 후 포함: '+b);
 });
