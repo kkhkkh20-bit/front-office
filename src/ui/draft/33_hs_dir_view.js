@@ -55,7 +55,19 @@ function hsdStaffView(J,S){ const c=S.coach, cands=hsDirCands(), canHire=J.hired
     ${c?`<div class="hsd-coach"><b>${esc(c.name)}</b>${c.tmp?' <span class="pill">대행</span>':''} <span class="small muted">${c.age}세 · ${esc(c.car||'')}</span> <span class="pill acc">${esc(c.sty)}</span> <span class="small">명성 ${c.rep} · 연봉 ${hsdM(c.sal||0)} · ${c.cy||G.year}년 계약</span></div>`:''}
     ${rn?`<div class="hsd-row"><span class="small">재계약 요구 <b>${hsdM(rn.dem)}</b></span><span class="row gap"><button class="btn small primary" data-a="hsdRenew" data-v="1">재계약</button><button class="btn small" data-a="hsdRenew" data-v="0">결별</button></span></div>`:J.rn&&J.rn.y===G.year&&J.rn.st===1?`<p class="small">재계약 합의 · 1월 1일 ${hsdM(J.rn.dem)}</p>`:''}
     <h4 class="hsd-sub">이번 달 후보${canHire?'':' <span class="small muted">· 올해는 이미 바꿈</span>'}</h4><div class="list">${cands.map(x=>`<div class="item hsd-c"><span><b>${esc(x.name)}</b> <span class="small muted">${x.age}세 · ${esc(x.car)}</span></span><span class="pill">${esc(x.sty)}</span><span class="small">명성 ${x.rep}</span><span class="num">${hsdM(x.sal)}</span><button class="btn small" data-a="hsdHire" data-v="${esc(x.id)}"${canHire&&J.bud>=Math.round(x.sal/4)?'':' disabled'}>선임</button></div>`).join('')||'<p class="small muted">후보 없음</p>'}</div></section>
-    <section class="card"><h2 class="sec">이력</h2><p class="small">${esc((J.log||[]).slice(-10).reverse().map(x=>x.y+' '+x.t).join(' · '))}</p></section></div>`; }
+    <div class="hsd-col">${hspView(J,S)}<section class="card"><h2 class="sec">이력</h2><p class="small">${esc((J.log||[]).slice(-10).reverse().map(x=>x.y+' '+x.t).join(' · '))}</p></section></div></div>`; }
+/* ---------- stage 2: operating policy agreed with the coach (13j_hs_policy) ---------- */
+const HSP_D={ace:'선발 투수가 한 경기에 던질 수 있는 최대 투구 수입니다(규정 105개 안). 90개면 250구 이상 던진 투수의 부상 경향이 겨울에 조금 줄어듭니다.',fr:'1학년을 라인업과 투수진에 얼마나 앞세울지 정합니다.',pri:'주말리그: 주말리그에서도 선발을 길게 끕니다. 전국대회: 에이스는 주말리그 선발로 나서지 않고 전국대회에 아껴 둡니다(구원은 가능). 단판 대회는 언제나 길게 끕니다.',bal:'승리 우선: 상급생을 앞세웁니다. 육성 우선: 저학년을 앞세우고, 그해 30타석·10이닝 이상 뛴 1·2학년이 겨울에 조금 더 자랍니다.'};
+function hspView(J,S){ const c=S.coach; if(!c)return ''; const cur=amPol(J.n), sty=hspSty(S), ask=Object.assign({},cur,UI.hspAsk&&UI.hspAsk.n===J.n?UI.hspAsk.v:{}), why=hspWhy(), P=J.pol&&J.pol.cid===c.id?J.pol:null;
+  const row=k=>`<div class="hsp-row"><span class="small"><b>${HSP_N[k]}</b> ${hiI(HSP_D[k])}</span><div class="seg hsd-seg" role="group">${HSP_OPT[k].map(v=>{ const no=sty&&hspRefuses(sty,k,v); return `<button data-a="hspSel" data-v="${k}:${v}" class="${ask[k]===v?'on':''}${no?' hsp-no':''}"${no?` title="${esc(c.sty)} 감독은 받아들이지 않습니다"`:''}>${HSP_V[k][v]}${no?' ✕':''}</button>`; }).join('')}</div></div>`;
+  const diff=HSP_K.some(k=>ask[k]!==cur[k]);
+  const area=hspArea(), cnt=(k,v)=>area.filter(x=>x.P[k]===v).length;
+  return `<section class="card hsp"><h2 class="sec">운영 방침 <small class="muted">${esc(c.name)} 감독(${esc(c.sty)})과 합의</small> ${hiI('경기와 라인업은 감독이 맡습니다. 운영 이사는 방침을 제안하고 감독이 받아들인 것만 바뀝니다. 한 달에 한 번 협의할 수 있고, 감독이 바뀌면 새 감독의 방침으로 돌아갑니다.\n다른 학교도 감독 성향에 따라 같은 항목을 정합니다(엄격형 105개·1학년 적게·주말리그·승리 우선, 육성형 90개·1학년 많이·균형·육성 우선, 데이터형 90개·보통·전국대회·균형, 자율형 105개·보통·균형·균형).')}</h2>
+    ${HSP_K.map(row).join('')}
+    <div class="row between wrap gap"><span class="small muted">${sty?esc(HSP_STY[sty].why):''}</span><button class="btn small primary" data-a="hspGo"${why||!diff?` disabled${why?` title="${esc(why)}"`:''}`:''}>감독과 협의</button></div>
+    ${why&&P?`<p class="small muted">${esc(why)}</p>`:''}${P&&P.ref&&P.ref.length?`<p class="small warn">지난 협의에서 거절: ${P.ref.map(k=>`${HSP_N[k]} ${HSP_V[k][P.ask[k]]}`).join(' · ')}</p>`:''}
+    <p class="small">지금 방침: <b>${esc(hspTxt(cur))}</b></p>
+    ${area.length?`<p class="small">같은 권역 다른 학교 ${area.length}곳: 에이스 90개 ${cnt('ace',90)}곳 · 전국대회 우선 ${cnt('pri','nat')}곳 · 주말리그 우선 ${cnt('pri','lg')}곳 · 육성 우선 ${cnt('bal','dev')}곳 · 승리 우선 ${cnt('bal','win')}곳</p>`:''}</section>`; }
 /* ---------- facility tab ---------- */
 function hsdFacView(J,S){ const fc=schFac(S), P=J.prj||{bld:[]};
   const st=k=>{ const b=(P.bld||[]).find(x=>x.k===k); if(b)return `<span class="pill acc">공사 중 ~${dmd(b.dd)}</span>`; const f=fc[k]; if(!f)return '<span class="muted">없음</span>'; return schFacOld(S,k)?`<span class="bad">노후</span> <span class="small muted">${f.b}</span>`:`<span class="good">있음</span> <span class="small muted">${f.b}</span>`; };
@@ -228,6 +240,8 @@ Object.assign(A,{
   hsNoPro(){ hsNoProSet(!G.hsNoPro); toast(G.hsNoPro?'프로 구단 단장 제의를 받지 않습니다.':'프로 구단 단장 제의를 다시 받습니다.'); save(); render(); },
   hsdQuit(){ const e=hsDirQuit(); toast(e||'운영 이사에서 물러났습니다.'); save(); render(); },
   hsdHire(v){ const e=hsDirHire(v); toast(e||'감독을 선임했습니다.'); save(); render(); },
+  hspSel(v){ const J=hsDir(); if(!J)return; const s=String(v), i=s.indexOf(':'), k=s.slice(0,i); let x=s.slice(i+1); if(k==='ace')x=+x; if(!HSP_OPT[k]||!HSP_OPT[k].includes(x))return; if(!UI.hspAsk||UI.hspAsk.n!==J.n)UI.hspAsk={n:J.n,v:{}}; UI.hspAsk.v[k]=x; render(); },
+  hspGo(){ const J=hsDir(); if(!J)return; const r=hspPropose(Object.assign({},amPol(J.n),UI.hspAsk&&UI.hspAsk.n===J.n?UI.hspAsk.v:{})); if(r.err){ toast(r.err); return; } UI.hspAsk=null; toast(r.msg); save(); render(); },
   hsdFee(v){ const e=hsdSetFee(v); if(e)toast(e); save(); render(); },
   hsdAst(v){ const e=hsdSetAst(v); if(e)toast(e); save(); render(); },
   hsdCampB(v){ const e=hsdCamp(v,'bud'); toast(e||'전지훈련을 정했습니다(학교 부담).'); save(); render(); },

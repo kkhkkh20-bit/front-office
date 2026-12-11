@@ -19048,6 +19048,66 @@ T('[12-11 피로] 옛 저장의 휴식 정책 기본값 조회는 멱등이고 �
   for(let i=0;i<2;i++)ok(fatiguePolicy(G.user)==='normal','옛 저장 기본값');
   ok(JSON.stringify(club)===before&&globalThis.__rngState()===rng,'기본값 조회가 저장 또는 난수를 바꿈');
 });
+T('[12-11 고교 2단계] 운영 방침: 감독 성향이 일부를 거절하고 한 달에 한 번 협의한다',()=>{
+  fresh(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const S=schList()[n]; S.coach.sty='엄격형';
+  const rng=__rngState(), calls=__rngCalls();
+  const r=hspPropose({ace:90,fr:'high',pri:'nat',bal:'dev'}); ok(r.ok&&['ace','fr','bal'].every(k=>r.ref.includes(k))&&!r.ref.includes('pri'),'엄격형은 90개·1학년 많이·육성 우선을 거절 '+JSON.stringify(r.ref));
+  let P=amPol(n); ok(P.ace===105&&P.fr==='low'&&P.pri==='nat'&&P.bal==='win','받아들인 것만 바뀐다 '+JSON.stringify(P));
+  ok(!!hspPropose({ace:105}).err,'한 달에 한 번');
+  G.day+=31; S.coach.sty='자율형'; const r2=hspPropose({ace:90,fr:'high',pri:'lg',bal:'dev'}); P=amPol(n);
+  ok(r2.ok&&!r2.ref.length&&P.ace===90&&P.fr==='high'&&P.pri==='lg'&&P.bal==='dev','자율형은 다 받아들인다');
+  ok(__rngState()===rng&&__rngCalls()===calls,'협의는 주 난수를 쓰지 않는다');
+  S.coach=Object.assign({},S.coach,{id:'h-new',sty:'데이터형'}); P=amPol(n); ok(JSON.stringify(P)===JSON.stringify(HSP_STY['데이터형'].d),'새 감독은 자기 기본 방침');
+  const m=Object.keys(G.schools).find(x=>x!==n&&G.schools[x].coach), sty=G.schools[m].coach.sty; ok(JSON.stringify(amPol(m))===JSON.stringify(HSP_STY[sty].d),'다른 학교는 감독 성향 기본');
+  for(const k of Object.keys(HSP_STY))for(const it of HSP_K)ok(!hspRefuses(k,it,HSP_STY[k].d[it]),'성향이 자기 기본을 거절하면 안 됨 '+k+it);
+});
+T('[12-11 고교 2단계] 방침은 운영 이사가 있을 때 모든 학교 경기 운영에 같은 규칙으로 들어간다',()=>{
+  fresh(); const y=G.year, d=dnum(y,3,8); G.day=d; const S=amNewSeason(y,true), R0=amRosters(y);
+  const n=Object.keys(R0).find(k=>R0[k].lvl==='hs'&&R0[k].P.length>3); ok(!!n,'학교');
+  ok(!amPolOn()&&amSide(S,n,d,false,R0).pol===null,'운영 이사가 없으면 예전 그대로');
+  resignGM(); const me=hsDirOpenings()[0]; ok(hsDirTake(me)==='','부임'); ok(amPolOn(),'운영 이사가 있으면 켜짐');
+  const SL=schList(); const set=(sty)=>{ SL[n].coach=Object.assign({},SL[n].coach,{sty}); };
+  set('데이터형'); const a=amSide(S,n,d,false,R0); ok(a.pol&&a.pol.pri==='nat','데이터형 = 전국대회 우선');
+  const b0=amSide(S,n,d,true,R0); ok(a.P.at(-1)===b0.P[0]&&a.P[0]!==b0.P[0],'주말리그에는 에이스가 선발로 나서지 않는다(단판 대회는 나선다)');
+  const s1=Object.assign({},b0,{used:[]}); amPitchIn(s1,true); ok(s1.lim<=90,'데이터형 투구 수 상한 90 '+s1.lim);
+  set('엄격형'); const s2=amSide(S,n,d,false,R0); amPitchIn(s2,true); ok(s2.pol.ace===105&&s2.lim<=105&&s2.P[0]===b0.P[0],'엄격형: 105개, 주말리그도 에이스');
+  const fr=Object.keys(R0).map(k=>R0[k]).find(T0=>T0.lvl==='hs'&&T0.B.some(u=>u.gr===1)); const u1=fr.B.find(u=>u.gr===1);
+  ok(hspOrd(u1,{fr:'high',bal:'dev'},false)>hspOrd(u1,{fr:'low',bal:'win'},false),'1학년 기용·육성 우선이 1학년 순서를 올린다');
+  ok(hspOrd({gr:3},{fr:'mid',bal:'win'},false)>0&&hspOrd({gr:3},{fr:'mid',bal:'dev'},false)<0,'승리 우선은 3학년을 앞세운다');
+});
+T('[12-11 고교 2단계] 육성 우선 겨울 가산과 90개 상한 부상 완화는 기록으로 정해진다',()=>{
+  fresh(); const Y=G.year+1, iPA=2+AM_BK.indexOf('pa'), iO=2+AM_PK.indexOf('outs'), iN=2+AM_PK.indexOf('np');
+  const row=(gr,k,v)=>{ const r=[Y-1,gr].concat(new Array(16).fill(0)); r[k]=v; return r; };
+  const PM={A:{ace:90,fr:'mid',pri:'bal',bal:'dev'},B:{ace:105,fr:'mid',pri:'bal',bal:'mid'}};
+  ok(hspGrow({s:'A',y:[row(1,iPA,40)]},Y,PM)===HSP_DEV,'뛴 1학년 가산'); ok(hspGrow({s:'A',y:[row(1,iPA,10)]},Y,PM)===0,'안 뛰면 없음');
+  ok(hspGrow({s:'A',y:[row(3,iPA,90)]},Y,PM)===0,'3학년은 없음'); ok(hspGrow({s:'B',y:[row(1,iPA,90)]},Y,PM)===0,'육성 우선이 아니면 없음'); ok(hspGrow({s:'A',y:[row(1,iPA,90)]},Y,null)===0,'꺼지면 없음');
+  const e={s:'A',P:1,inj:.1,y:[row(2,iN,300)]}; hspInj(e,Y,PM); ok(e.inj<.1,'90개 상한 · 250구 이상 부상 경향 완화'); const f={s:'B',P:1,inj:.1,y:[row(2,iN,300)]}; hspInj(f,Y,PM); ok(f.inj===.1,'105개는 그대로');
+});
+T('[12-11 연고] 강원 영동은 대구, 영서는 대전, 경기는 수원·고양, 전북은 창원, 제주는 서울',()=>{
+  fresh(); const tid=c=>G.teams.filter(t=>t.city===c).map(t=>t.id); const has=(c,k,s)=>tid(c).every(t=>terrHasAt(t,k,s));
+  ok(has('대구','강원','강릉고')&&has('대구','강원','설악고')&&!has('대전','강원','강릉고'),'강릉고·설악고 = 대구');
+  ok(has('대전','강원','원주고')&&has('대전','강원','춘천고')&&!has('대구','강원','원주고'),'원주고·춘천고 = 대전');
+  ok(has('인천','인천·경기','동산고')&&!has('수원','인천·경기','동산고')&&has('수원','인천·경기','유신고')&&has('고양','인천·경기','유신고')&&!has('인천','인천·경기','유신고'),'인천 / 경기');
+  ok(has('부산','부산·울산·경남','경남고')&&!has('창원','부산·울산·경남','경남고')&&has('창원','부산·울산·경남','마산용마고')&&has('창원','전북','군산상일고')&&!has('광주','전북','군산상일고'),'부산 / 울산·경남·전북');
+  ok(has('서울','제주','제주고')&&has('서울','서울','덕수고')&&has('광주','광주·전남','동성고'),'서울·제주, 광주');
+  for(const t of G.teams){ ok(terrAny(t.id)&&terrShare(t.id)>0&&terrLabel(t.id)!=='-','모든 구단이 연고를 가진다 '+t.city); }
+  for(const a of AREA)for(const s of a.hs)ok(G.teams.some(t=>terrHasAt(t.id,a.k,s)),'주인 없는 학교 '+s);
+  ok(terrLabel(tid('대구')[0])==='대구·경북 · 강원 영동','라벨 '+terrLabel(tid('대구')[0]));
+  const p=Object.values(G.players).find(q=>q.prospect&&!q.college&&q.school); const own=G.teams.filter(t=>terrHas(t.id,p)); ok(own.length>=1&&own.every(t=>draftTerrOk(p,{terr:true,tid:t.id})),'후보 연고 판정');
+  const rng=__rngState(); G.teams.forEach(t=>terrShare(t.id)); ok(__rngState()===rng,'난수 없음');
+});
+T('[12-11 고교 학교 수] 1월 1일에 44곳이 합류하고 새 게임 세계와 드래프트 인원은 그대로',()=>{
+  fresh(); const cnt=()=>AREA.reduce((s,a)=>s+a.hs.length,0); ok(cnt()===58&&!G.amFill,'새 게임 세계는 58곳 그대로'); ok(amGroups().length===8,'주말리그 8권역 그대로');
+  const nh0=AM_NH(); amYearStart(G.year+1); ok(G.amFill===G.year+1&&cnt()===102,'1월 1일 102곳 '+cnt());
+  const gs=amGroups(); ok(gs.length===13&&gs.every(g=>g[1].length>=6&&g[1].length<=9),'13권역 6~9곳 '+gs.map(g=>g[0]+g[1].length).join(','));
+  ok(amScale(false)===1&&AM_NH()===nh0,'후보 수 그대로'); ok(amNewInfo().hs===0,'창단 야구부 줄에 안 섞임');
+  const F=G.amNew.filter(x=>x.f); schList(); ok(F.length===44&&F.every(x=>G.schools[x.n]&&G.schools[x.n].coach&&G.schools[x.n].fill),'학교·감독');
+  ok(amFillOpen(G.year)===0&&G.amNew.filter(x=>x.f).length===44,'두 번 열지 않음');
+  const j=JSON.stringify(G); G=JSON.parse(j); amNewSync(); ok(cnt()===102,'불러오기 뒤에도 102곳');
+  { const keep=new Set(F.map(x=>x.n)); for(const k of Object.keys(G.schools))if(!keep.has(k))delete G.schools[k]; const c0=__rngCalls(); schYear(); ok(__rngCalls()===c0,'추가 학교의 감독 교체는 주 난수를 쓰지 않는다 '+(__rngCalls()-c0)); }
+  G=JSON.parse(j); amNewSync(); { const S0={y:G.year,rec:{},tour:{}}, c0=__rngCalls(); amLvDrift(S0); const d1=__rngCalls()-c0; G=JSON.parse(j); G.amNew=G.amNew.filter(x=>!x.f); amNewSync(); const c2=__rngCalls(); amLvDrift(S0); ok(__rngCalls()-c2===d1,'추가 학교의 겨울 전력 변화는 주 난수를 쓰지 않는다'); }
+  G=JSON.parse(j); amNewSync();
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

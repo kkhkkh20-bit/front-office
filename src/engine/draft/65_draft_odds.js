@@ -53,7 +53,7 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
   const usOf=(j,rd,picked,bon)=>{ const p=base[j].p; if(_doStat.ref||!repJ[j])return draftUserScore(p,rd,picked,repJ[j]); if(!usOk[j]){ usAB[j]=draftVal(repJ[j],p)+(polK&&draftFit(p,polK)?4:0); usOk[j]=1; } const g=plG[j]; let b=bon[g]; if(b===undefined)b=bon[g]=dplanBonus(p,rd,picked); return usAB[j]+b; };
   const av=new Float64Array(nB), av2=new Float64Array(nB), T=new Float64Array(nB), left=new Uint8Array(nB);
   /* Territorial picks (10b_terr_pick): only home-area prospects are eligible and the club skips unless its best home prospect ranks inside its top N overall (same shape as aiTerrPick, but with the public/our-estimate values used here). Built only when the list has such picks */
-  const hasT=picks.some(k=>k.terr), areaJ=hasT?base.map(b=>areaOf(b.p)):null, tArea={}, V=hasT?new Float64Array(nB):null, terrN=Math.round(G.teams.length*1.5); if(hasT)for(const c of clubs)tArea[c]=teamArea(c);
+  const hasT=picks.some(k=>k.terr), tArea={}, V=hasT?new Float64Array(nB):null, terrN=Math.round(G.teams.length*1.5); if(hasT)for(const c of clubs){ const a=new Uint8Array(nB); for(let j=0;j<nB;j++)a[j]=terrHas(c,base[j].p)?1:0; tArea[c]=a; } /* territory per club and prospect (10b terrHas) */
   let nSkip=0, nFull=0;
   /* KBO 대졸 의무 지명(카페 11-21): 실제 지명(aiDraftPick·draftRestPick·userAutoPick)처럼, 대졸이 없는 구단의 남은 지명이 마지막 1번이고 대졸 후보가 남았으면 그 지명은 대졸 중 1위(건너뛰기·로스터 한도와 상관없이). 난수는 쓰지 않는다 */
   const isColJ=base.map(b=>draftIsCol(b.p)), allP=live?d.picks.slice(d.cur):(draftPlan()||[]), rem0={}, cg0={}; for(const c of clubs){ rem0[c]=allP.filter(k=>k.tid===c).length; cg0[c]=live?((draftColState(c)||{}).got||0):0; } const col0=isColJ.filter(Boolean).length;
@@ -62,14 +62,14 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
       let best=-1,bs=-1e9; const mustC=cg[k.tid]<DRAFT_COL_MIN&&rem[k.tid]===1&&colLeft>0; rem[k.tid]--;
       if(k.terr){ const ar=tArea[k.tid]; /* territorial slot: a skip only passes this slot (continue), it never ends the mock */
         if(k.tid===tid){ if(rest?.mode==='pass'||proj>=ROSTER_MAX)continue; /* ours: board order among home prospects first, else the same top-N bar on our own scores */
-          if(!rest||rest.mode==='board'){ for(const j of boardJ)if(left[j]&&areaJ[j]===ar&&(!mustC||isColJ[j])){ best=j; break; } }
-          if(best<0){ const bon={}; for(let j=0;j<nB;j++){ if(!left[j])continue; const v=V[j]=usOf(j,1,picked,bon); if(areaJ[j]===ar&&(!mustC||isColJ[j])&&v>bs){bs=v;best=j;} } if(best>=0){ let c=0; for(let j=0;j<nB;j++)if(left[j]&&V[j]>bs)c++; if(c>=terrN)best=-1; } }
+          if(!rest||rest.mode==='board'){ for(const j of boardJ)if(left[j]&&ar[j]&&(!mustC||isColJ[j])){ best=j; break; } }
+          if(best<0){ const bon={}; for(let j=0;j<nB;j++){ if(!left[j])continue; const v=V[j]=usOf(j,1,picked,bon); if(ar[j]&&(!mustC||isColJ[j])&&v>bs){bs=v;best=j;} } if(best>=0){ let c=0; for(let j=0;j<nB;j++)if(left[j]&&V[j]>bs)c++; if(c>=terrN)best=-1; } }
           if(best<0)continue; picked.push(base[best].p); proj++; }
         else { const A=add[k.tid], a1=A.a1, a2=A.a2, a4=A.a4;
-          for(let j=0;j<nB;j++){ if(!left[j]||areaJ[j]!==ar||mustC&&!isColJ[j])continue; let u=0; while(!u){ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; u=(h>>>0)/4294967296; } h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; const u2=(h>>>0)/4294967296; nFull++;
+          for(let j=0;j<nB;j++){ if(!left[j]||!ar[j]||mustC&&!isColJ[j])continue; let u=0; while(!u){ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; u=(h>>>0)/4294967296; } h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; const u2=(h>>>0)/4294967296; nFull++;
             const v=T[j]+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*u2)*DO_CLUB_SD+a1[j]+a2[j]+adj[j]+a4[j]; if(v>bs){ bs=v; best=j; } }
           if(best<0)continue; let c=0; /* how many other prospects this club rates above its best home one (same noise-cap shortcut as below, so the result equals the full calculation) */
-          for(let j=0;j<nB;j++){ if(!left[j]||areaJ[j]===ar&&!(mustC&&!isColJ[j]))continue; let u=0; while(!u){ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; u=(h>>>0)/4294967296; } h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; const u2=(h>>>0)/4294967296; const cap=u>=.6066?1:u>=.1354?2:u>=.0112?3:u>=3.4e-4?4:6.7;
+          for(let j=0;j<nB;j++){ if(!left[j]||ar[j]&&!(mustC&&!isColJ[j]))continue; let u=0; while(!u){ h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; u=(h>>>0)/4294967296; } h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; const u2=(h>>>0)/4294967296; const cap=u>=.6066?1:u>=.1354?2:u>=.0112?3:u>=3.4e-4?4:6.7;
             if(!_doStat.ref&&T[j]+a1[j]+a2[j]+adj[j]+a4[j]+cap*DO_CLUB_SD+1e-6<=bs){ nSkip++; continue; } nFull++;
             if(T[j]+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*u2)*DO_CLUB_SD+a1[j]+a2[j]+adj[j]+a4[j]>bs)c++; }
           if(c>=terrN)continue; } }

@@ -2,6 +2,7 @@
 .hsj .itabs{margin:0}
 .hsd-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.hsd-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .hsd-seg{flex-wrap:wrap}.hsd-seg button{min-width:34px;padding:4px 6px}
+.hsp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0}.hsp-row .hsd-seg{flex:0 0 auto;flex-wrap:nowrap}.hsd-seg button.hsp-no{opacity:.55}#app .shell .hsp-row .hsd-seg button,.hsp-row .hsd-seg button{white-space:nowrap;flex:0 0 auto}.hsp h2 small{margin-left:6px}
 .hsd-camps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hsd-camp{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--line);border-radius:6px;min-width:0}.hsd-camp .row{flex-wrap:wrap}
 .hsd-lg td,.hsd-lg th{padding:3px 6px;font-size:13px}.hsd-lg td:first-child{text-align:left}.hsd-lg .hsd-tot td{border-top:1px solid var(--line);padding-top:6px}
 .hsd-facs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hsd-fac{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;min-width:0}.hsd-fac-b{display:flex;flex-wrap:wrap;gap:6px}
