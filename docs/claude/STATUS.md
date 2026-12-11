@@ -4,7 +4,7 @@ Updated 2026-12-11.
 
 ## Review 5 fixes
 
-- Ready branch: review5-fix-1212-ready, based on main 0b3ae2c9b.
+- Ready branch: review5-fix-1212-ready, starts at 0b3ae2c9b and includes main 009161aa9.
 - FA meeting quotes stay out of ordinary bid and raise state. The regular signing roll and candidate draws run before any supplementary quote is compared on its own stream.
 - High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
 - Verification details are in HANDOFF.md.
@@ -27,6 +27,7 @@ Updated 2026-12-11.
 
 ## Other handoffs from main
 
+- carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
 - fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
 - postreview-fix-1211-ready: four post-deploy fixes and rule tests.
 - cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.
