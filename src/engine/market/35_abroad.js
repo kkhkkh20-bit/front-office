@@ -1,7 +1,7 @@
 /* ===== 해외 진출: 외국인 역수출 · 국내 선수 포스팅/해외 FA · 해외파 추적 ===== */
 const MLBT=OVL_C.MLB.map(c=>c[0]+' '+c[1]), NPBT=OVL_C.NPB.map(c=>c[0]+' '+c[1]); /* 해외 구단 이름은 해외 리그 표(35a_ovs_league)와 같게 */
 const usd=m=>Math.round(m*USD); // 만 달러 → 게임 금액
-const usdKw=m=>{ m=Math.round(m); const e=Math.floor(m/10000), r=m%10000; return `${e?e+'억'+(r?' '+r.toLocaleString('ko-KR')+'만':''):r.toLocaleString('ko-KR')+'만'} 달러(약 ${money(usd(m))})`; }; /* 해외 제안 금액은 원화도 함께(커뮤니티 11-14: 달러만 나와 비교가 어려움) */
+const usdKw=m=>{ m=Math.round(m); /* overseas (USD) offers are outside the league price index: never deflated, won part matches (money0) */ const e=Math.floor(m/10000), r=m%10000; return `${e?e+'억'+(r?' '+r.toLocaleString('ko-KR')+'만':''):r.toLocaleString('ko-KR')+'만'} 달러(약 ${money0(usd(m))})`; }; /* 해외 제안 금액은 원화도 함께(커뮤니티 11-14: 달러만 나와 비교가 어려움) */
 function seasonWar(p,y){ const h=seasonTotal(p,y??G.year,'1군'); return h?warOf(h,p):0; }
 /* 외국인: 잘하면 MLB·NPB가 데려간다 */
 const fOvsLocked=(p,y=G.year)=>{ const C=G.contract; return !!p&&(Math.max(p.fMulti||0,p.fCtY||0,p.fy||0)>y||!!(C&&!C.done&&(C.tid??G.user)===p.team&&C.y+1>y&&C.fre&&C.fre[p.id]&&C.fre[p.id].ok)); }; /* 다음 시즌 계약이 이미 있다 */

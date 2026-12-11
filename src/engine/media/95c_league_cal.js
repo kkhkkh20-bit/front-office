@@ -16,11 +16,12 @@ function lcalStore(){ const y=G.year; if(!G.lcal||G.lcal.y!==y)G.lcal={y,at:null
 function lcalAttSum(){ const A=(G.sea&&G.sea.att)||{}; let n=0,so=0; for(const t of G.teams){ const x=A[t.id]; if(x){ n+=x.sum||0; so+=x.so||0; } } return {n,so}; }
 const lcalMan=n=>{ const m=Math.round(n/1000)/10; return m>=1?`${m.toLocaleString('ko-KR')}만`:n.toLocaleString('ko-KR'); };
 /* attendance: day delta after the day's games */
-function lcalAtt(day){ const c=G.cal; if(!c||day<c.open||day>c.end||!G.sea||G.sea.y!==G.year)return; const K=lcalStore(), T=lcalAttSum(), o=dobj(day);
+function lcalAtt(day){ const c=G.cal; if(!c||day<c.open||day>c.end||!G.sea||G.sea.y!==G.year)return; const K=lcalStore(), T=lcalAttSum(), o=dobj(day), hosts=lcalHosts(K,day);
   if(K.at==null){ K.at=T.n; K.so=T.so; if(T.n>0)return; } /* first look (old save mid-season): no day story */
   const dn=T.n-K.at, ds=T.so-(K.so||0); K.at=T.n; K.so=T.so; if(dn<=0)return;
   if(!K.first){ K.first=day; kbnAdd('lg',`${G.year} 시즌 개막… 첫날 ${lcalMan(dn)} 관중${ds>0?`, ${ds}개 구장 매진`:''}`,{b:`개막일 전국 구장에 ${dn.toLocaleString('ko-KR')}명이 찾았습니다.${ds>0?` ${ds}경기 표가 모두 팔렸습니다.`:''} 개막 행사로 구장마다 선수단 소개와 축하 공연이 열렸습니다.`}); }
   else if(o.m===5&&o.d===5)kbnAdd('lg',`어린이날 ${lcalMan(dn)} 관중${ds>0?` · ${ds}개 구장 매진`:''}`,{b:`어린이날 경기에 ${dn.toLocaleString('ko-KR')}명이 들었습니다. 구장마다 어린이 시구·사인회·선물 행사를 열었습니다.`});
+  if(K.first&&K.first!==day)lcalHoliday(day,o,dn,ds,hosts); /* 12-11 holidays */
   for(const m of LCAL_MS)if(T.n>=m*10000&&!K.ms[m]){ K.ms[m]=day; const g=Object.values(G.sea.att||{}).reduce((s,x)=>s+(x.n||0),0); kbnAdd('rec',`${G.year} 시즌 관중 ${m}만 돌파`,{b:`${g}경기 만에 누적 관중 ${m}만 명을 넘었습니다. 경기당 평균 ${Math.round(T.n/Math.max(1,g)).toLocaleString('ko-KR')}명.`}); }
   for(const t of G.teams){ const x=(G.sea.att||{})[t.id]; if(x&&x.sum>=1e6&&!K.cm[t.id]){ K.cm[t.id]=day; kbnAdd('club',`${tshort(t.id)}, 시즌 홈 관중 100만 돌파`,{tid:t.id,b:`홈 ${x.n}경기 만에 100만 관중을 넘었습니다${x.so?`(매진 ${x.so}경기)`:''}.`}); } } }
 /* weekly 1군 entry moves */
@@ -54,4 +55,53 @@ function lcalFa(day){ const c=G.cal; if(!c||!c.asg||day!==c.asg-1||!G.fl||G.fl.y
   const ln=X=>X.H.concat(X.P).map(x=>`${x.p.name}(${tshort(x.p.team)})`).join(', ');
   kbnAdd('pl',`퓨처스 올스타전 북부 ${K.fa.sc[0]}:${K.fa.sc[1]} 남부… MVP ${mvp.name}`,{tid:mvp.team,ref:mvp.id,b:`올스타 전날 퓨처스 올스타전이 열렸습니다. MVP는 ${tshort(mvp.team)} ${mvp.name}.\n북부: ${ln(N)}\n남부: ${ln(S)}\n명단은 올 시즌 퓨처스 기록(타자 OPS, 투수 평균자책점)으로 뽑았습니다.`});
   if(!G.unemp){ const mine=all.filter(p=>p.team===G.user); if(mine.length)try{ mail('운영팀',`퓨처스 올스타전 출전 ${mine.length}명`,`${mine.map(p=>p.name+(p===mvp?'(MVP)':'')).join(', ')}. 뽑힌 선수 기분 +1${mine.includes(mvp)?', MVP +3':''}.`,{kind:'기록'}); }catch(e){} } }
-function lcalDaily(day){ if(kbnOff()||!G.teams)return; try{ lcalAtt(day); }catch(e){ console.error(e); } try{ lcalEntryWeek(day); }catch(e){ console.error(e); } try{ lcalHb(day); }catch(e){ console.error(e); } try{ lcalFa(day); }catch(e){ console.error(e); } }
+function lcalDaily(day){ if(kbnOff()||!G.teams)return; try{ lcalAtt(day); }catch(e){ console.error(e); } try{ lcalEntryWeek(day); }catch(e){ console.error(e); } try{ lcalHb(day); }catch(e){ console.error(e); } try{ lcalFa(day); }catch(e){ console.error(e); }
+  try{ const K=G.lcal; if(K&&K.y===G.year&&K.chu&&!K.chu.done&&day>lcalChuseok(G.year)+1)lcalChuEnd(); lcalSeasonAtt(day); }catch(e){ console.error(e); } }
+/* ===== 12-11 additions (owner 12-02 approval, branch league-events-1211). Checked first: everything listed in the header above already exists.
+   New, all from real state, same rule for every club, no main R() calls, off during WORLD_BUILD (lcalDaily -> kbnOff):
+   - 어버이날(May 8) 효도 경기: day attendance story; each club that hosted that day fan +0.5.
+   - 광복절(Aug 15) 기념 경기: day attendance story; each host club fan +1.
+   - 추석 연휴 시리즈 (day before, day of, day after 한가위; mean-lunation estimate, see lcalChuseok): each home game in the holiday fan +0.5;
+     on the holiday itself every club's 1군 players mood +1 (명절 선물). Summary story + our mail on the last holiday day.
+   - 시즌 관중 결산 (day after the regular season): league total, games, average, top average club, sellouts.
+   - lcalCalEv(d): these days plus 어린이날·현충일·퓨처스 올스타전·올스타 팬 투표 중간 발표 shown in the calendar.
+   Host clubs = clubs whose G.sea.att[tid].n rose that day (K.tn snapshot taken only on a holiday eve; no snapshot (old save, first look) = no hosts). */
+const LCAL_PA_F=.5, LCAL_LIB_F=1, LCAL_CHU_F=.5, LCAL_CHU_MOR=1;
+/* 한가위 = day 15 of the lunar month that holds the autumn equinox (taken as Sep 23, KST). New moons: Meeus ch.49 with the main periodic terms (minutes off), KST days.
+   Matches 2024-2035 except 2033 (leap-month edge year: gives Oct 7, real Sep 8); tests check 2025-2028. */
+function lcalNewMoon(k){ const T=k/1236.85, r=Math.PI/180, E=1-.002516*T, M=(2.5534+29.1053567*k)*r, Mp=(201.5643+385.81693528*k+.0107582*T*T)*r, F=(160.7108+390.67050284*k)*r, Om=(124.7746-1.56375588*k)*r, S=Math.sin;
+  const jde=2451550.09766+29.530588861*k+.00015437*T*T-.4072*S(Mp)+.17241*E*S(M)+.01608*S(2*Mp)+.01039*S(2*F)+.00739*E*S(Mp-M)-.00514*E*S(Mp+M)+.00208*E*E*S(2*M)-.00111*S(Mp-2*F)-.00057*S(Mp+2*F)+.00056*E*S(2*Mp+M)-.00042*S(3*Mp)+.00042*E*S(M+2*F)+.00038*E*S(M-2*F)-.00024*E*S(2*Mp-M)-.00017*S(Om);
+  return jde-2440587.5+9/24; }
+function lcalChuseok(y){ const eq=Date.UTC(y,8,23)/864e5; let k=Math.floor((eq-10962.76)/29.530588861)+1; while(Math.floor(lcalNewMoon(k))>eq)k--; while(Math.floor(lcalNewMoon(k+1))<=eq)k++;
+  const t=new Date((Math.floor(lcalNewMoon(k))+14)*864e5); return dnum(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()); }
+function lcalChuDays(y){ const c=lcalChuseok(y); return [c-1,c,c+1]; }
+function lcalFanAdd(tid,v){ const P=prOf(tid); if(P)P.fan=clamp((P.fan??55)+v,0,100); }
+function lcalHolDay(d){ const o=dobj(d); return o.m===5&&o.d===8||o.m===8&&o.d===15||lcalChuDays(o.y).includes(d); }
+/* snapshot of home-game counts only while a holiday is next (state stays as before on other days) */
+function lcalHosts(K,day){ const A=(G.sea&&G.sea.att)||{}, tn=K.tn, h=tn&&lcalHolDay(day)?G.teams.filter(t=>((A[t.id]||{}).n||0)>(tn[t.id]||0)).map(t=>t.id):[];
+  if(lcalHolDay(day+1))K.tn=Object.fromEntries(G.teams.map(t=>[t.id,(A[t.id]||{}).n||0])); else delete K.tn; return h; }
+function lcalHoliday(day,o,dn,ds,hosts){ const K=lcalStore(); K.hd=K.hd||{}; if(K.hd[day])return; const y=G.year, num=dn.toLocaleString('ko-KR'), sel=ds>0?` · ${ds}개 구장 매진`:'';
+  const hn=hosts.map(t=>tshort(t)).join(', ');
+  if(o.m===5&&o.d===8){ K.hd[day]='pa'; for(const t of hosts)lcalFanAdd(t,LCAL_PA_F);
+    kbnAdd('lg',`어버이날 ${lcalMan(dn)} 관중${sel}`,{b:`어버이날 경기에 ${num}명이 들었습니다. ${hn?hn+' 홈 구장이 부모님 동반 관중에게 카네이션을 나눠 주고 가족 시구를 열었습니다.':''}`}); return; }
+  if(o.m===8&&o.d===15){ K.hd[day]='lib'; for(const t of hosts)lcalFanAdd(t,LCAL_LIB_F);
+    kbnAdd('lg',`광복절 기념 경기 ${lcalMan(dn)} 관중${sel}`,{b:`광복절 경기에 ${num}명이 찾았습니다. ${hn?hn+' 홈 구장에서 경기 전 애국가 제창과 독립유공자 후손 시구가 있었고, 선수단은 태극 문양 기념 모자를 썼습니다.':''}`});
+    if(!G.unemp&&hosts.includes(G.user))try{ mail('홍보팀','광복절 기념 경기를 치렀습니다',`홈 관중이 함께한 광복절 기념 행사를 마쳤습니다. 팬 여론 +${LCAL_LIB_F}. 오늘 홈 경기를 연 구단은 모두 같습니다.`,{kind:'구단'}); }catch(e){}
+    return; }
+  const CD=lcalChuDays(y), i=CD.indexOf(day); if(i<0)return; K.hd[day]='chu'; const C=K.chu=K.chu||{n:0,so:0,g:0,h:{}};
+  C.n+=dn; C.so+=Math.max(0,ds); C.g+=hosts.length; for(const t of hosts){ C.h[t]=(C.h[t]||0)+1; lcalFanAdd(t,LCAL_CHU_F); }
+  if(i===1&&!C.gift){ C.gift=1; for(const p of Object.values(G.players))if(p.team!=null&&!p.retired&&p.e1)p.mor=clamp((p.mor??60)+LCAL_CHU_MOR,0,100); }
+  if(i===2||day>=G.cal.end)lcalChuEnd(); }
+function lcalChuEnd(){ const K=lcalStore(), C=K.chu; if(!C||C.done)return; C.done=1; const ids=Object.keys(C.h).map(Number).sort((a,b)=>C.h[b]-C.h[a]||a-b);
+  kbnAdd('lg',`추석 연휴 시리즈 ${lcalMan(C.n)} 관중${C.so?` · 매진 ${C.so}경기`:''}`,{b:`한가위 연휴 사흘 동안 ${C.g}경기에 ${C.n.toLocaleString('ko-KR')}명이 찾았습니다(경기당 ${Math.round(C.n/Math.max(1,C.g)).toLocaleString('ko-KR')}명). 구장마다 한복 입장 할인과 송편 나눔 행사가 열렸고, 구단들은 선수단에 명절 선물을 돌렸습니다.${ids.length?`\n연휴 홈 경기: ${ids.map(t=>`${tshort(t)} ${C.h[t]}`).join(', ')}`:''}`});
+  if(!G.unemp&&G.user!=null)try{ const h=C.h[G.user]||0; mail('운영팀','추석 연휴 시리즈를 마쳤습니다',`연휴 홈 경기 ${h}경기${h?`, 팬 여론 +${(h*LCAL_CHU_F).toFixed(1)}`:''}. 명절 선물로 1군 선수 기분 +${LCAL_CHU_MOR}. 모든 구단이 같은 기준입니다.`,{kind:'구단'}); }catch(e){} }
+function lcalSeasonAtt(day){ const c=G.cal; if(!c||day!==c.end+1||!G.sea||G.sea.y!==G.year)return; const K=lcalStore(); if(K.fin)return; K.fin=day;
+  const A=G.sea.att||{}, R=G.teams.map(t=>({tid:t.id,...(A[t.id]||{n:0,sum:0,so:0})})).filter(x=>x.n>0); if(!R.length)return;
+  const n=R.reduce((s,x)=>s+x.sum,0), g=R.reduce((s,x)=>s+x.n,0), so=R.reduce((s,x)=>s+(x.so||0),0); R.sort((a,b)=>b.sum/b.n-a.sum/a.n||a.tid-b.tid);
+  kbnAdd('rec',`${G.year} 정규시즌 관중 결산 ${lcalMan(n)}`,{b:`정규시즌 ${g}경기에 ${n.toLocaleString('ko-KR')}명(경기당 ${Math.round(n/g).toLocaleString('ko-KR')}명)이 들었습니다. 매진 ${so}경기.\n구단별 경기당 관중: ${R.map(x=>`${tshort(x.tid)} ${Math.round(x.sum/x.n).toLocaleString('ko-KR')}`).join(', ')}`}); }
+/* calendar marks (27_calendar calEvents) */
+function lcalCalEv(d){ const c=G.cal, o=dobj(d); if(!c||c.y!==o.y||d<c.open||d>c.end+1)return []; const out=[], at=(m,dd)=>o.m===m&&o.d===dd;
+  if(at(5,5))out.push({k:'lg',t:'어린이날 경기'}); if(at(5,8))out.push({k:'lg',t:'어버이날 효도 경기'}); if(at(6,6))out.push({k:'lg',t:'현충일 호국보훈 경기'}); if(at(8,15))out.push({k:'lg',t:'광복절 기념 경기'});
+  const CD=lcalChuDays(o.y); if(CD.includes(d)){ const gm=CD.some(x=>c.sched&&c.sched[x]); if(gm||d===CD[1])out.push({k:'lg',span:d!==CD[0]&&gm,t:!gm?'추석':d===CD[1]?'추석 · 연휴 시리즈':'추석 연휴 시리즈'}); } /* no games in the holiday (e.g. national-team break): just 추석 */
+  if(c.asg){ if(d===c.asg-1)out.push({k:'lg',t:'퓨처스 올스타전'}); if(d===c.asg-28||d===c.asg-21)out.push({k:'lg',t:`올스타 팬 투표 ${d===c.asg-28?1:2}차 중간 발표`}); }
+  if(d===c.end+1)out.push({k:'lg',t:'정규시즌 관중 결산'}); return out; }

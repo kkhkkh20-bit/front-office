@@ -63,3 +63,6 @@
  .fvx-tiles9 .fvx-t>em{grid-column:1!important;line-height:15px}
  .fvx-tiles9 .fvx-lv{font-size:19px;line-height:22px}
 }
+/* 금액 표시 = 실질 가치 (owner 12-11): small "2026년 가치" tag on the phone budget chip */
+#app .hbud.mvreal{position:relative}
+#app .hbud.mvreal::after{content:'2026년 가치';position:absolute;right:-2px;top:-7px;padding:0 4px;border-radius:6px;font-size:9px;line-height:13px;font-weight:700;background:var(--accent,#4f6bd8);color:#fff;pointer-events:none;white-space:nowrap}

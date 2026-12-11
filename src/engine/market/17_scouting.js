@@ -132,7 +132,20 @@ function scoutReport0(p){
 }
 
 /* ===== 표시 도구 ===== */
-function money(v){ const neg=v<0; v=Math.abs(Math.round(v)); if(v===0)return '0원'; let s; if(v>=100)s=(v/100).toFixed(2).replace(/\.?0+$/,'')+'억'; else s=(v*100).toLocaleString('ko-KR')+'만'; return (neg?'-':'')+s; }
+/* owner 12-11 (설정 › 금액 표시): 'real' shows money in 2026 prices (value / cumulative price index ecoIdx). Display only: applies while a view is
+   being built (mvRun depth > 0: render, sheet, confirm dialogs), so mail/news text written into the save stays in that year's money. Per device (localStorage). */
+const MONEY_VIEW_KEY='fronttime-money-view', MV_BASE_Y=2026; let _mvD=0, _mvPref=null;
+function moneyRealPref(){ if(_mvPref==null){ try{ _mvPref=typeof localStorage!=='undefined'&&localStorage.getItem(MONEY_VIEW_KEY)==='real'?'real':'nominal'; }catch(e){ _mvPref='nominal'; } } return _mvPref==='real'; }
+function moneyRealSet(on){ _mvPref=on?'real':'nominal'; try{ localStorage.setItem(MONEY_VIEW_KEY,_mvPref); }catch(e){} }
+function mvRun(f){ _mvD++; try{ return f(); } finally{ _mvD--; } }
+function moneyRealOn(){ return _mvD>0&&moneyRealPref()&&typeof G!=='undefined'&&!!G; }
+/* read-only mirror of ecoIdx (ecoCap writes G.ecoFix the first time; a view must never write the save) */
+function mvIdx(y){ try{ if(y==null)y=typeof sponSeason==='function'?sponSeason():G.year; const c=!(y>2028)?capOf(Math.min(y,2028)):G.ecoFix!=null?G.ecoFix:capOf(Math.max(2028,Math.min(G.year,y))); return Math.max(1,c/14397); }catch(e){ return 1; } }
+function mvAdj(v,y){ return moneyRealOn()&&Number.isFinite(v)?v/mvIdx(y):v; }
+/* money of a known season (records, history): deflated by that season's index */
+function moneyY(v,y){ return money0(mvAdj(v,y)); }
+function money(v){ return money0(mvAdj(v)); }
+function money0(v){ const neg=v<0; v=Math.abs(Math.round(v)); if(v===0)return '0원'; let s; if(v>=100)s=(v/100).toFixed(2).replace(/\.?0+$/,'')+'억'; else s=(v*100).toLocaleString('ko-KR')+'만'; return (neg?'-':'')+s; }
 const fmt3=x=>x.toFixed(3).replace(/^0/,'');
 function curLine(p){ // 이번 시즌 합계(1군 우선), 없으면 지난 시즌
   const y=period()==='pre'?G.year-1:G.year;

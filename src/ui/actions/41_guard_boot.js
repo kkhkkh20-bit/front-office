@@ -18,7 +18,7 @@ const GUARD={
   enlist(v){ const p=G.players[+v]; if(!p||!milFree(p))return null; const d=depth(G.user); const role=[...d.start].some(x=>x.id===p.id)?'주전':d.sp.some(x=>x.id===p.id)?'선발 로테이션':d.pen.slice(0,4).some(x=>x.id===p.id)?'필승조':p.e1?'1군 백업':'2군';
     const from=G.day+14, to=from+MIL_DAYS; return {subj:`${p.name} 현역 입대`,kind:'병역',lines:[`${posLabel(p)} · ${p.age}세 · 지금 ${role}`,`입대 ${dmd(from)} · 전역 예정 ${dmd(to)}(1년 6개월)`,'복무 중에는 로스터·연봉 총액에서 빠지고, 1군 기록이 없어 FA 연차로 치지 않습니다.','입대일 전까지는 병역 화면에서 예약을 취소할 수 있습니다.']}; },
   signFc(v){ const p=G.players[+v]; if(!p||foreignCheck(G.user,p))return null; const [a,b]=roomWith(()=>{ const t0=p.team,s0=p.sal; const S=G.sea&&G.sea.fspend; const f0=S?S[G.user]:undefined; p.team=G.user; p.sal=p.ask; if(S&&(period()==='season'||G.day>=G.cal.open))S[G.user]=(f0||0)+Math.round(p.ask*remainFrac()); return ()=>{p.team=t0;p.sal=s0; if(S){ if(f0===undefined)delete S[G.user]; else S[G.user]=f0; } }; }); const bb=budget();
-    return {subj:`외국인 선수 ${p.name} 계약`,kind:'외국인',lines:[`${p.nat||''} · ${posLabel(p)} · ${p.age}세`,`연봉 ${money(p.ask)} (${Math.round(p.ask/USD)}만 달러)`,`외국인 배정 예산 남은 ${money(bb.fRoom)} → ${money(Math.max(0,bb.fRoom-p.ask))}`,`예산 여유 ${money(a)} → ${money(b)}`],warn:'계약하면 되돌릴 수 없습니다. 방출해도 계약은 정리해야 합니다.'}; },
+    return {subj:`외국인 선수 ${p.name} 계약`,kind:'외국인',lines:[`${p.nat||''} · ${posLabel(p)} · ${p.age}세`,`연봉 ${money(p.ask)} (${Math.round(mvAdj(p.ask)/USD)}만 달러)`,`외국인 배정 예산 남은 ${money(bb.fRoom)} → ${money(Math.max(0,bb.fRoom-p.ask))}`,`예산 여유 ${money(a)} → ${money(b)}`],warn:'계약하면 되돌릴 수 없습니다. 방출해도 계약은 정리해야 합니다.'}; },
   signF(v){ return GUARD.signFc(v); },
   tsugGo(v){ const [src,i]=v.split(':'); const x=(src==='k'?UI._tsugK:src==='f'?UI._find:src==='r'?((UI._rec&&UI._rec.list)||[]):UI._tsug||[])[+i]; if(!x||!tsugValid(x))return null; return tradeDoc(x.tid,x.give,[x.id]); },
   mktGo(v){ const x=(UI._mkt||[])[+v]; const m=UI.findM; if(!x||m==null)return null; return tradeDoc(x.tid,[m],x.give); },
@@ -96,7 +96,8 @@ function annCheck(){ if(!G||G.gameOver||G.unemp||G.fdWait||(G.fd&&!G.fd.done))re
   if(!UI._annPrev||UI._annY!==G.user){ UI._annPrev=new Set(ids); UI._annY=G.user; return; } const nw=ids.filter(id=>!UI._annPrev.has(id)); UI._annPrev=new Set(ids); if(!nw.length)return;
   for(const id of nw){ const p=G.players[id]; const st=(p.story||[]).filter(x=>x.k==='move').slice(-1)[0]; if(!st||st.y!==G.year||st.d<G.day-14)continue; if(/드래프트|지명/.test(st.t)&&!/트레이드|FA/.test(st.t))continue; (UI.annQ=UI.annQ||[]).push(id); }
   if(UI.annQ&&UI.annQ.length)annRender(); }
-function annRender(){ let el=document.getElementById('ann'); if(!el){ el=document.createElement('div'); el.id='ann'; document.body.appendChild(el); }
+function annRender(){ return mvRun(annRenderMv); }
+function annRenderMv(){ let el=document.getElementById('ann'); if(!el){ el=document.createElement('div'); el.id='ann'; document.body.appendChild(el); }
   const id=(UI.annQ||[])[0]; const p=id!=null&&G.players[id]; if(!p||p.team!==G.user){ if(UI.annQ&&UI.annQ.length){ UI.annQ.shift(); return annRender(); } el.innerHTML=''; return; }
   const st=(p.story||[]).filter(x=>x.k==='move').slice(-1)[0]; const k=pSlot(p); let role='엔트리 경쟁', why='', blk=[];
   try{ const d=depth(G.user); const inS=d.start.some(x=>x.id===p.id), inSP=d.sp.some(x=>x.id===p.id), inP=d.pen.slice(0,4).some(x=>x.id===p.id);
@@ -139,12 +140,13 @@ function advTargetTxt(v){ const per=period();
 function advAskDoc(v){ const L=[advTargetTxt(v),`지금: ${dstr(G.day)}`]; let P=[]; try{ P=pendItems(); for(const x of P)L.push(x.t); }catch(e){}
   const sig=P.map(x=>x.id).join('|');
   return {subj:'진행할까요?',head:'진행',kind:'진행',lines:L,ok:'진행'+kbdHint('Space'),no:'취소'+kbdHint('Esc'),noMail:true,onOk:()=>{ if(P.length)UI._pendAck=sig; }}; }
-function advAsk(v){ UI.cfm={k:'advSpace',v,doc:advAskDoc(v)}; cfmRender(); } /* 확인은 진행을 눌렀을 때만(취소하면 다음 진행 때 다시 묻는다, 검수 11-08) */
+function advAsk(v){ UI.cfm={k:'advSpace',v,doc:mvRun(()=>advAskDoc(v))}; cfmRender(); } /* 확인은 진행을 눌렀을 때만(취소하면 다음 진행 때 다시 묻는다, 검수 11-08) */
 /* 결재 창 초점: 열 때 창 안으로 옮기고(Tab은 창 안에서만 돈다), 닫으면 창을 연 버튼으로 돌려준다(검수 11-17 #6) */
 function cfmFocusIn(el){ const was=!!el.querySelector('[role="dialog"]'); return ()=>{ const ae=document.activeElement; if(!was&&ae&&ae!==document.body&&!el.contains(ae))UI._cfmRet={el:ae,a:ae.dataset&&ae.dataset.a,v:ae.dataset&&ae.dataset.v}; const d=el.querySelector('[role="dialog"]'); if(d&&!d.contains(document.activeElement))try{ d.focus({preventScroll:true}); }catch(e){} }; }
 function cfmFocusBack(){ const r=UI._cfmRet; UI._cfmRet=null; if(!r)return; setTimeout(()=>{ if(UI.cfm||UI.advMore||document.querySelector('#cfm [role="dialog"]'))return; const ae=document.activeElement; if(ae&&ae!==document.body&&ae.isConnected)return; /* 다음 화면이 이미 초점을 잡았으면 그대로 */
   let t=r.el&&r.el.isConnected?r.el:null; if(!t&&r.a){ try{ t=document.querySelector(`[data-a="${CSS.escape(r.a)}"]${r.v!=null?`[data-v="${CSS.escape(r.v)}"]`:''}`); }catch(e){} } if(t&&!t.disabled&&t.getClientRects().length)try{ t.focus({preventScroll:true}); }catch(e){} },0); }
-function cfmRender(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); }
+function cfmRender(){ return mvRun(cfmRenderMv); }
+function cfmRenderMv(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); }
   const c=UI.cfm; if(!c){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const d=c.doc; const fin=cfmFocusIn(el);
   el.innerHTML=`<div class="cfm-w"><div class="cfm" role="dialog" aria-modal="true" aria-labelledby="cfm-t" tabindex="-1"><div class="cfm-h"><span>${esc(d.head||'결재 요청')}</span><span>${d.head?'':'운영팀 · '}${dsh(G.day)}</span></div><h3 id="cfm-t">${esc(d.subj)}</h3><ul>${d.lines.filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${d.warn?`<p class="cfm-x">${esc(d.warn)}</p>`:''}<div class="cfm-b"><button class="btn" data-a="cfmNo">${esc(d.no||'취소')}</button><button class="btn primary" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button></div></div></div>`;
   try{ josaFix(el); }catch(e){} if(d.armMs){ const b=el.querySelector('[data-a="cfmOk"]'), t0=Date.now(), ok=d.ok||'진행(결재)'; b.disabled=true; b.setAttribute('aria-disabled','true'); const tick=()=>{ if(UI.cfm!==c||!b.isConnected)return; const left=Math.ceil((d.armMs-(Date.now()-t0))/1000); if(left>0){ b.textContent=`${ok} (${left}초)`; setTimeout(tick,200); } else { b.disabled=false; b.removeAttribute('aria-disabled'); b.textContent=ok; } }; tick(); } /* 되돌릴 수 없는 일괄 처리: 확인 버튼을 잠깐 잠근다(카페 11-19) */ fin(); }
@@ -152,7 +154,8 @@ function cfmRender(){ let el=document.getElementById('cfm'); if(!el){ el=documen
 function advKeyList(){ const c=G.cal||{}, d=G.day, y=G.year, L=[]; const add=(n,t)=>{ if(Number.isFinite(n)&&n-1>d&&!L.some(x=>x[0]===n))L.push([n,t]); };
   try{ add(tradeDL(),'트레이드 마감'); }catch(e){} add(c.end,'정규시즌 종료'); add(c.draft,'신인 드래프트'); add(G.fa&&!G.fa.closed&&Number.isFinite(G.fa.openDay)?G.fa.openDay:KD(11,6),'FA 시장 개장'); add(c.camp>d+1?c.camp:dnum(y+1,1,25),'스프링캠프'); add(c.open,'개막');
   return L.sort((a,b)=>a[0]-b[0]); }
-function advMoreRender(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); } if(!UI.advMore){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const fin=cfmFocusIn(el);
+function advMoreRender(){ return mvRun(advMoreRenderMv); }
+function advMoreRenderMv(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); } if(!UI.advMore){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const fin=cfmFocusIn(el);
   const K=advKeyList(), m1=G.day+30; const row=(a,v,t,s)=>`<button class="btn block advm-b" data-a="${a}" data-v="${v}"><b>${esc(t)}</b><span class="small muted">${esc(s)}</span></button>`;
   el.innerHTML=`<div class="cfm-w" data-a="advMoreX"><div class="cfm advm" role="dialog" aria-modal="true" aria-labelledby="advm-t" tabindex="-1" data-stop="1"><div class="cfm-h"><span>진행</span><span>${dsh(G.day)}</span></div><h3 id="advm-t">어디까지 진행할까요?</h3><p class="small muted">예약한 관전 경기는 경기 전에 엽니다.</p><button class="btn small" data-a="advEssential" aria-pressed="${G.cfg?.advEssential===true}">꼭 필요한 결정에서만 멈춤 ${G.cfg?.advEssential===true?'켜짐':'꺼짐'}</button><div class="advm-l">${row('advPick','week','1주일',`${dmd(G.day+7)}까지`)}${row('advPick','mon','한 달',`${dmd(m1)}까지`)}${!(G.fa?.y0===G.year&&G.day>=G.fa.openDay-1)?row('advPick','fa','FA 시장 개장 전까지','포스트시즌 포함'):''}${K.filter(([,t])=>t!=='FA 시장 개장').slice(0,4).map(([n,t])=>row('advPick','key:'+n,`${t} 전날까지`,`${dmd(n-1)} · ${n-G.day-1}일`)).join('')}</div><div class="cfm-b"><button class="btn" data-a="advMoreX">취소</button></div></div></div>`; fin(); }
 A.advEssential=function(){ G.cfg=G.cfg||{}; G.cfg.advEssential=G.cfg.advEssential!==true; save(); advMoreRender(); };
@@ -165,7 +168,7 @@ A.advPick=function(v){ UI.advMore=false; advMoreRender(); v=String(v); if(v==='w
    파일 순서와 상관없이 적용된다: 여기(41)에서 한 번, 모든 화면 파일을 읽은 뒤(99_boot guardAll) 한 번, 클릭·키 디스패치 때마다 한 번 더 확인한다.
    그래서 41보다 뒤 파일에서 정의한 액션(응원단 crewFire, 자매결연 sisEnd, 코치 연수 coachStudySend, 아카데미 acadUp)도 손으로 GUARD를 부르지 않는다.
    감싼 함수에는 _gw 표시가 붙어 두 번 감싸지 않는다(텔레메트리 teleActWrap은 이 표시를 물려받는다). */
-function guardWrap(k){ const f=A[k]; if(typeof f!=='function'||f._gw||!GUARD[k])return; const w=function(v,el,e){ if(UI._cfmPass)return f.call(A,v,el,e); let d=null; try{ d=GUARD[k](v,el); }catch(err){ d=null; } if(!d)return f.call(A,v,el,e); UI.cfm={k,v,doc:d}; cfmRender(); }; w._gw=1; A[k]=w; }
+function guardWrap(k){ const f=A[k]; if(typeof f!=='function'||f._gw||!GUARD[k])return; const w=function(v,el,e){ if(UI._cfmPass)return f.call(A,v,el,e); let d=null; try{ d=mvRun(()=>GUARD[k](v,el)); }catch(err){ d=null; } if(!d)return f.call(A,v,el,e); UI.cfm={k,v,doc:d}; cfmRender(); }; w._gw=1; A[k]=w; }
 function guardAll(){ for(const k of Object.keys(GUARD))guardWrap(k); }
 guardAll();
 A.advSpace=function(v){ setTimeout(()=>{ A.adv(v); },0); }; /* 진행 확인 뒤 실제 진행은 버튼과 같은 경로(외국인 자리 결재 등)를 거친다 */
