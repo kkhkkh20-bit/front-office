@@ -112,6 +112,21 @@ const RDY_GAP=()=>WORLD_BUILD?[4,9]:[9,13], RDY_T=()=>WORLD_BUILD?[47,56]:[47,52
    한 해 평균 약 0.5명. 모든 구단 같다: 지명 전 드래프트 후보에서 정해진다.
    잠재력만 올리면 지금 능력과의 차이가 커서 성장 구간이 끝나기 전에 닿지 못했다(측정: 잠재력 75 세대 재능이 28세에 69). 그래서 지금 능력도 잠재력보다 STAR_GAP(고졸 14~18, 대졸 10~14) 낮은 데까지 올린다(첫해부터 1군감, 최대 STAR_CUR) */
 const STAR_MIN=56, STAR_P=.05, /* 11-20 재조정: 한 해 잠재력 56 이상 후보가 6~14명(시드 7, 12년)이라 .025면 한 해 0.27명, 8시즌 실경기에서 70+가 나오지 않아 .05(한 해 약 0.5명) */ STAR_LO=72, STAR_HI=78, STAR_REALK=.9, STAR_GAP=[14,18], STAR_CUR=62;
+/* Elite tier (owner 12-12, docs/claude/rookie-stars-1212.md). 100 measured seasons had true potential 70+ 5 times and 66+ absent in 80: the shape
+   (potShape) clipped nearly every starTail pick to 64.8-67.2 and only STAR_G (10%) kept 70+. Classes made at a year turn after the game's first draft
+   (DR_ELITE, set by 08_year_turn; never in world build, so the new-game class and pre-season sims are unchanged) skip starTail and instead pick
+   ELITE_K stars from the whole final class (amateur league seniors, college/HS-league returnees and depth seniors alike): a per-year count, then
+   eligible players (domestic, not overseas returnees, potential STAR_MIN+) in seeded order. ELITE_G of them are generational (raw 72-78, p.starG);
+   the rest land at 66-69.5 above the shape knee (p.potS set, so later shaping does not clip them). Seeded per year/player (no main R()); same for every club. */
+let DR_ELITE=0;
+const ELITE_K=[.12,.57,.9,1], ELITE_G=.2, ELITE_LO=66, ELITE_HI=69.5;
+function eliteTail(cls){ if(WORLD_BUILD||!DR_ELITE)return 0; const sc=typeof amClubScale==='function'?amClubScale():1;
+  const u=withRng(rngHash('eliteK',G.year),()=>[R(),R()]); let k=ELITE_K.findIndex(c=>u[0]<c); if(sc>1&&u[1]<Math.min(1,(sc-1)*1.4))k++;
+  const L=cls.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null&&!p.foreign&&!p.ovsRet&&!p.starT&&p.pot>=STAR_MIN).map(p=>({p,h:withRng(rngHash('eliteO',G.year,p.id),R)})).sort((a,b)=>a.h-b.h||a.p.id-b.p.id);
+  let n=0; for(const {p} of L.slice(0,k)){ const x=withRng(rngHash('eliteT',G.year,p.id),()=>[R(),R(),R()]); const gen=x[0]<ELITE_G;
+    p.pot=Math.round(Math.max(p.pot,gen?STAR_LO+x[1]*(STAR_HI-STAR_LO):ELITE_LO+x[1]*(ELITE_HI-ELITE_LO))*10)/10; p.starT=G.year; p.starG=gen?1:0; p.potS=1;
+    const gap=STAR_GAP[0]+x[2]*(STAR_GAP[1]-STAR_GAP[0])-(p.age>=21?4:0), t=Math.min(STAR_CUR,p.pot-gap); if(ovr(p)<t){ setOvr(p,t); p.ready=true; if(p.amSim)amSyncR(p); } n++; }
+  return n; }
 function starTail(cls){ for(const id of cls){ const p=G.players[id]; if(!p||p.foreign||p.ovsRet||p.starT||p.pot<STAR_MIN)continue; const x=withRng(rngHash('starT',G.year,p.id),()=>[R(),R(),R()]); if(x[0]>=STAR_P)continue; p.pot=Math.round(Math.min(80,Math.max(p.pot+4,STAR_LO+x[1]*(STAR_HI-STAR_LO)))*10)/10; p.starT=G.year;
   const gap=STAR_GAP[0]+x[2]*(STAR_GAP[1]-STAR_GAP[0])-(p.age>=21?4:0), t=Math.min(STAR_CUR,p.pot-gap); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } }
 /* Ceiling shape (owner 11-29: domestic display 80+ only about once in 20 years, through each player's own ceiling, not a growth brake).
@@ -184,7 +199,7 @@ function makeDraftClass(){
     if(top[0]&&R()<DRAFT_SUPER){ const p=top[0]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; }
     const mainReady=top.slice(0,5).filter(p=>p.ready);
     if(sc>1&&top[1])withRng(rngHash('drSup',G.year,top[1].id),()=>{ if(R()<DRAFT_SUPER*(sc-1)){ const p=top[1]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; } });
-    starTail(cls); for(const id of cls)potShape(G.players[id]); /* ceiling shape (owner 11-29): after every potential adjustment of the class */
+    if(!(DR_ELITE&&!WORLD_BUILD))starTail(cls); for(const id of cls)potShape(G.players[id]); /* ceiling shape (owner 11-29): after every potential adjustment of the class */
     top.slice(0,Math.round(3*sc)).forEach(p=>{ p.blue=1; }); /* 대어 셋: 성장 실현율 하한이 높다(04_growth). 상위 지명과 하위 지명의 차이가 실제로 나게(사용자 11-13: 우승팀 10순위가 손해가 되게) */
     drRdyVelo(top,rdy0,mainReady,readyVelo); }
   for(const id of cls){ const p=G.players[id]; if(p&&p.amSim){ amSyncR(p); if(p.isP&&p.amVelo==null)p.amVelo=veloOf(p)-(p.college?ri(1,3):ri(3,6)); else if(!p.isP&&p.amRun==null)p.amRun=(+runOf(p)+.04).toFixed(2); } } /* 졸업 학년 후보: 구속·주력 표시 */
@@ -197,6 +212,7 @@ function makeDraftClass(){
   try{ for(const p of amDepSeniors(G.year))if(!cls.includes(p.id))cls.push(p.id); }catch(e){ console.error(e); } /* 프로 지원한 부원 졸업반(13b_am_depth, 사용자 11-17): 시드 난수만 쓴다 */
   for(let i=cls.length-1;i>=0;i--){ const p=G.players[cls[i]]; if(!p||p.team!=null)cls.splice(i,1); } /* 어느 구단과든 계약한 선수는 드래프트 명단에 넣지 않는다(카페 11-17). 정상 세계에선 아무도 빠지지 않아 난수 순서 그대로 */
   for(const p of hs4DraftCandidates(G.year))if(!cls.includes(p.id))cls.push(p.id);
+  eliteTail(cls);
   amClass(cls); /* 해외 복귀자는 출국 전 아마 기록이 없을 때만 새로 만든다(검수 11-09ze) */
   pressRank(cls);
   try{ twGenClass(cls); }catch(e){ console.error(e); } /* 투타겸업 아마추어(47_two_way): 시작 뒤 드래프트 클래스만, 선수별 시드 난수 */
@@ -349,6 +365,11 @@ const draftVal=(rp,p)=>(rp.ofp??rp.cur+6)+rp.cur*.2+amDraftAdj(p); /* p: 공개 
 /* 추천순과 보드 순서는 화면·모의 지명·실제 보드 맡기기가 같은 공개 평가로 읽습니다. 조회는 저장과 본게임 난수를 바꾸지 않습니다. */
 function draftBoardPool(){ const d=G.draft; return ((d&&!d.done?d.cls:G.draftClass)||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null); }
 function draftBoardRanked(pool){ const need=teamMeetingDraftNeed(G.user), score=x=>need?teamMeetingDraftScore(x.p,x.rp,need):draftVal(x.rp,x.p); const all=(pool||draftBoardPool()).map(p=>({p,rp:scoutReport(p)})).sort((a,b)=>score(b)-score(a)); all.forEach((x,i)=>x.rk=i+1); return all; }
+/* owner 12-12: this year's class rank by our potential estimate (potVal of our own scoutReport, never p.pot); cached per day/pick */
+let _dcRk=null;
+function dClassPotRank(){ const P=draftBoardPool(), d=G.draft, k=`${G.year}|${G.day}|${P.length}|${d&&d.picks?d.picks.length:0}|${G.user}|${Math.floor(Date.now()/1000)}`; if(_dcRk&&_dcRk.k===k)return _dcRk;
+  const L=[]; for(const p of P){ let v=null; try{ v=potVal(scoutReport(p)); }catch(e){} if(v!=null)L.push([p.id,v]); }
+  L.sort((a,b)=>b[1]-a[1]||a[0]-b[0]); const m=new Map(L.map((x,i)=>[x[0],i+1])); return _dcRk={k,m,n:L.length,live:!!(d&&!d.done&&d.picks&&d.picks.length)}; }
 function draftBoardRankOrder(all,sl){ const rk=new Map(all.map(x=>[x.p.id,x.rk])), SL=sl||G.shortlist||[], at=[]; SL.forEach((id,i)=>{if(rk.has(id))at.push(i);});
   const ids=at.map(i=>SL[i]).sort((a,b)=>rk.get(a)-rk.get(b)), out=SL.slice(); at.forEach((i,k)=>out[i]=ids[k]); return out; }
 function draftBoardOrder(all){ const S=G.dbSort; return S&&S.auto&&(S.tid==null||S.tid===G.user)?draftBoardRankOrder(all||draftBoardRanked()):(G.shortlist||[]).slice(); }

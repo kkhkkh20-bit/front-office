@@ -93,3 +93,5 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
 /* owner 12-03 (공간 있는데 … 로 잘림): on wide screens the draft 아마 기록 note gets the room the table has */
 @media(min-width:1800px){ #app .drf-c .candidate-table .candidate-note,#app .drf-c .candidate-table small.block,#app .drf-c .candidate-table .candidate-note .cn-l1{max-width:420px} }
 @media(min-width:1500px) and (max-width:1799px){ #app .drf-c .candidate-table .candidate-note,#app .drf-c .candidate-table small.block,#app .drf-c .candidate-table .candidate-note .cn-l1{max-width:320px} }
+/* rookie-stars-1212: class potential rank + confidence under the stars; star range text */
+.pst-rng{margin-left:3px;font-size:var(--ui-micro);color:var(--muted);white-space:nowrap}.candidate-table .cn-rank{display:block;font-size:var(--ui-micro);line-height:1.3;white-space:nowrap}
