@@ -4,12 +4,14 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- main-fails-1211-ready: FA meeting RNG and defense regressions. See HANDOFF.md.
+
 - fix-1211-tests-ready: 12-11 deployment fixture repairs. See HANDOFF.md.
 
 - postreview-fix-1211-ready: four post-deploy fixes with rule tests. Same-output matched origin/main.
-- cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
+- cx-light-1211-ready: deferred stadium and display assets. Measurements in HANDOFF.md.
 
-- drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
+- drules-1211-ready: merge `bab71fda33e6`. Checks in HANDOFF.md.
 
 ## UI fix 12-11
 
@@ -61,5 +63,5 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - fo-scout, fo-cap and codex-balance may have independent uncommitted work. Verify live status; do not switch or clean them.
 
 ## Verification and cautions
-- Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
+- Run filtered rules, static and world/RNG checks. Use installed Chrome as needed. Check PC page scroll and 390px overflow.
 - Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.

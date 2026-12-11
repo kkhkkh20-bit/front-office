@@ -424,3 +424,15 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Full coverage also found four stadium/hold checks that passed at `37679436` and failed at Deploy `e81fde13`. Kept legacy pending stadium reviews under test and added coverage for concurrent 30k fallback and its main draw. The hold check now observes the real cancellation side stream. Restored both finance-test host helpers dropped by Deploy `37679436`.
 - Build and static checks passed. Rebuilt engine bytes match the pre-fix main engine exactly (SHA-256 `3e0f8009c9376aba7cfe702e8141f024b739a6554e7a8eb09c7cbfdfd16a03f8`). All fixes are in test code.
 - Final sequential rule checks: ONLY="12-11" 110/110 and ONLY="11-09b" 26/26.
+
+## 2026-12-11 — main-fails-1211-ready follow-up
+
+- Built on main `372378f70`. The fixture fixes from `80b07c6d8` were already in merged main. See the `fix-1211-tests-ready` entry for the five failures first seen at `06d4050e` after `ad96e48c`.
+- FA meetings `77119fdeb` put bonus bid draws on a side stream but could initialize the shared yearly market-price random value before the main stream reached it. That also changed the sequence of ordinary bids. Publish bonus bids after the ordinary daily pass and isolate preliminary price reads from the shared market draw. Restored the originally failing FA test byte for byte, including its uninitialized market.
+- `#961` passed on `0a293f873` and failed on its direct child `f179496be`. The 9th-inning save substitution now runs ahead of the generic hook. The replay golden moved from `1927950885` to `3532069512`, and the RNG golden stayed `-1172709443`.
+- The `12-05` defense comparison passed on `b40f3c4a4` and failed on the next first-parent commit, the `2540225da` batch merge. The test expected viable positional choices, and two active lineups in the current failing fixture had no natural first baseman. Prepare credible, distinct qualified fielders for the preference comparison. All-club batting-order checks still use the original rosters, and the original unfamiliar-position limit and RNG checks remain.
+- `21f4dc71` routed ordinary games through the tactics board, and `eac4bc6c8` continues that path without populating the existing per-PA alignment field. Restore the depth markers consumed by the broadcast. The test checks actual infield-in events for the defending user club, since the board also logs other moves and opponent events.
+- After the upstream merge, two other defense fixtures still replayed the schedule without the normal day loop or expected the old OAA values. Advance the actual schedule for the league aggregate check, and restore the OAA fixture's separate raw WAR and displayed OAA/FRV assertions from `0422255a`.
+- Build, static and direct fresh-world/main RNG comparison against `372378f70` passed. `ONLY=12-11` passed 111/111 and `ONLY=11-09b` passed 26/26.
+- The original FA fixture passed for all six seeds. Main calls in sequence were identical with and without the bonus (146, 143, 137, 137, 137 and 140).
+- `ONLY=수비` passed 71/73 on the full run. After repairing the two remaining fixtures, their targeted reruns both passed.
