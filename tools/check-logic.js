@@ -21017,6 +21017,7 @@ T('[12-11 선수 특성2] 번트 장인은 실제 희생·기습 번트 실패�
   }}finally{playStyles=natural;outcome=original;PLAYER_STYLES=flag;}
 });
 
+T('12-12 트레이드 재평가 등급',()=>{ ok(reGrade(2.8)==='A','+2.8 WAR는 A'); ok(reGrade(1)==='B','+1 B'); ok(reGrade(0)==='C','0 C'); ok(reGrade(-1)==='D','-1 D'); ok(reGrade(-2.5)==='F','-2.5 F'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
