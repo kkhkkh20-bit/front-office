@@ -18971,6 +18971,49 @@ T('[12-11 부상 빈도] 완화된 적중과 빗나감 모두 본 난수를 한 
     }
   }
 });
+T('[12-11r 사진·로고] 엑셀 사진·로고 칸은 묶은 그림을 쓰고 편집 표시 없이 패치·로스터 파일로 이어진다(구단주 12-11)',()=>{
+  fresh();
+  const img=n=>'data:image/webp;base64,UklGR'+'A'.repeat(n);
+  const A1=img(40), B1=img(44), C1=img(48);
+  const t=G.teams[1], q=Object.values(G.players).find(p=>p.team===t.id&&!p.foreign);
+  const rng=__rngCalls(), ed=JSON.stringify(G.edited||null);
+  ok(EXL_PLAY.some(c=>c[0]==='photo')&&EXL_CLUB.some(c=>c[0]==='logo'),'사진·로고 열');
+  ok(exlImageKey('사진/김하늘.JPG')==='김하늘'&&exlImageKey('logos\\\\Fox.svg')==='fox','파일 이름 맞추기');
+  const miss=exlPreview({'선수':excel1208Rows(q,{photo:'김하늘.jpg'})});
+  ok(miss.errors.length===1&&miss.errors[0].includes('김하늘.jpg')&&!miss.delta.length,'그림 없는 칸은 오류 '+miss.errors);
+  const clubRows=[exlHead(EXL_CLUB),exlRow(EXL_CLUB,{...exlClubCells(t),logo:'logos/여우.PNG'})];
+  const p=exlPreview({'선수':excel1208Rows(q,{photo:'사진/김하늘.jpg'}),'구단':clubRows},{'김하늘':A1,'여우':B1});
+  ok(!p.errors.length&&p.rows.length===2&&p.rows.every(r=>r.changes.length),'미리보기 '+JSON.stringify(p.rows.map(r=>r.changes))+p.errors);
+  ok(!patchImage('p:'+q.id),'미리보기는 저장을 바꾸지 않음');
+  ok(exlApply(p).n===2,'적용');
+  ok(patchImage('p:'+q.id)===A1&&patchImage('club:'+t.id)===B1,'사진·로고 저장');
+  ok(faceSVG(q)===A1&&exlImageSrc('club:'+t.id)===B1,'얼굴·로고 화면에 쓰임');
+  ok(JSON.stringify(G.edited||null)===ed&&__rngCalls()===rng,'편집 표시·주 난수 그대로');
+  ok(exlPlayerCells(q).photo==='p'+q.id+'.webp'&&exlClubCells(t).logo==='club-'+t.id+'.webp','내보내기 칸은 파일 이름');
+  const files=exlImageFiles();
+  ok(files['photos/p'+q.id+'.webp']===A1&&files['logos/club-'+t.id+'.webp']===B1,'묶음 파일 목록');
+  ok(!exlPreview({'선수':excel1208Rows(q,{})}).delta.length,'같은 칸을 다시 올리면 변경 없음');
+  const swap=exlPreview({'선수':excel1208Rows(q,{})},{['p'+q.id]:C1});
+  ok(!swap.delta.length,'파일 이름이 같으면 그림을 바꾸지 않음(칸 기준)');
+  const payload=JSON.parse(JSON.stringify(patchPayload('사진','',1)));
+  const row=payload.players.find(r=>r.key.id===q.id), club=payload.identity.clubs.find(c=>c.id===t.id);
+  ok(row&&payload.images[row.values.image]===A1&&club&&payload.images[club.image]===B1,'패치에 사진·로고');
+  const off=exlPreview({'선수':excel1208Rows(q,{photo:'없음'})});
+  ok(!off.errors.length&&exlApply(off).n===1&&!patchImage('p:'+q.id)&&exlPlayerCells(q).photo==='','없음은 게임 얼굴로');
+  fresh();
+  const pv=patchPreview(payload,null,{sameVersion:true});
+  ok(!patchApply(pv).err&&patchImage('p:'+q.id)===A1&&patchImage('club:'+t.id)===B1,'새 저장에 패치 적용 '+pv.errors.slice(0,3));
+  ok(JSON.stringify(G.edited||null)==='null'||!G.edited?.n,'패치 사진·로고는 편집 표시 없음 '+JSON.stringify(G.edited));
+  const q1=G.players[q.id], book=rosterSetWorkbook('사진 로스터','');
+  const images=Object.fromEntries(Object.entries(exlImageFiles()).map(([k,v])=>[exlImageKey(k),v]));
+  const pi=book['선수'][0].indexOf('사진'), ni=book['선수'][0].indexOf('이름'), li=book['구단'][0].indexOf('로고');
+  ok(book['선수'].some(r=>r[ni]===q1.name&&r[pi]==='p'+q.id+'.webp')&&book['구단'].some(r=>r[li]==='club-'+t.id+'.webp'),'로스터 파일 칸');
+  globalThis.__seed(121101); buildWorld({lite:true,year:2027});
+  const r=rosterSetApply(book,images);
+  const q2=Object.values(G.players).find(p=>patchImage('p:'+p.id)===A1);
+  ok(q2&&q2.team===q1.team&&q2.name===q1.name&&patchImage('club:'+t.id)===B1,'로스터 모드에서 사진·로고 '+(q2&&[q2.name,q1.name,q2.team])+r.errors.slice(0,3));
+  ok(!r.errors.some(e=>e.includes('그림')),'그림 오류 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
