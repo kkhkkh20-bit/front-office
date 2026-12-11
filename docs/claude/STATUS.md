@@ -8,23 +8,12 @@ Updated 2026-12-12.
 - Passed: build, static, review6, postreview3, review4 1212, foreign 12-12, 12-11 (129), 11-09b (28).
 - Same-output: fix vs origin/main differs only at newGame by item 3 (+158/+302/+239 calls, seeds 11/22/33); newGame call count equals 009161aa. Items 1,2,4,5: PASS 5 stages vs main+item3 only. Baseline NOT rewritten: origin/main already fails it at "setup" (same calls, different hash).
 
-## postreview3-1212-ready
+## review7-fix-1212-ready
 
-- 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
-- Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
-
-## Review 5 fixes
-
-- Ready branch review5-fix-1212-ready starts at 0b3ae2c9b and includes main 009161aa9.
-- FA meeting quotes stay out of ordinary bid and raise state. The regular signing roll and candidate draws run before any supplementary quote is compared on its own stream.
-- High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
-- Verification details are in HANDOFF.md.
-
-## High-school league stage 4
-
-- Ready branch: hsl-stage4-1212-ready, based on main 0b3ae2c9b.
-- High-school senior careers, college returnees, school prestige and the two candidate views are described in hs-league4-1212.md. Calibration applies a 44-player varsity limit and records general college entrants separately.
-- Push only the ready branch. Keep the game build artifacts local.
+- 7 review findings, tests `ONLY="리뷰7"` (6, all fail on unfixed main). Pre-start seasons (y < simY0(): first season in G.history) give no percentile pool, analysis runs or rates and are tagged 추정. archSeason sums qb. Farm quick tally stores h.qe (not in buildWorld); sheet shows 추정 / 추정 포함 (stSrc).
+- FA: meeting-won signings queue in faDayRun and apply after the loop on rngHash('faMeetSign'); main R() calls of the day 77 vs 122 by winning club before, 123 = 123 after. Our club's FAs get meeting quotes (review5 FA test updated old->new).
+- hs3Edits keeps legacy rows still at the school with a valid task. twArchSrcMigrate (load, RNG-free, idempotent): clubless/pre-simY0 tw rows -> tw.preStats imports, same club-season duplicates -> tw.unk.
+- Fixed stale [선수 분석] run-value test (old fixed weights). Passed: build, static, 리뷰7, 선수 분석, 고교 (93), 리뷰5, 11-09b, same-output vs main engine PASS (before merging main e6082bbe). 12-11 after merge: 2 failures also on origin/main (old postreview3 usHs/#1 tests left next to review6 versions). UI screenshots not taken.
 
 ## High-school league stage 3
 
