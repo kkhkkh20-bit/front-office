@@ -59,7 +59,7 @@ function fatigueTip(p){
     if(last.extra)why.push('연장 경기');
     if(last.dh)why.push('더블헤더');
   }
-  let rk=''; try{ if(p.team!=null&&G.teams[p.team]&&!(p.injOut>0))rk=` · 부상 위험 ${injRiskWordOf(p)}`; }catch(e){} /* 12-11 stage 2 */
+  let rk=''; try{ if(p.team!=null&&G.teams[p.team]&&!(p.injOut>0))rk=` · ${INJR_LABEL} ${injRiskWordOf(p)}`; }catch(e){} /* 12-11 stage 2 */
   return `피로 ${Math.round(p.fat||0)}${why.length?' · '+why.join(' · '):''}${rk}`;
 }
 function fatBar(p){ const f=Math.round(p.fat||0); const c=f>=70?'var(--bad)':f>=45?'var(--warn)':'var(--good)'; return `<span class="fat" title="${esc(fatigueTip(p))}"><i style="width:${Math.max(4,f)}%;background:${c}"></i></span>`; }

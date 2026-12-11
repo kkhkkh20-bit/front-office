@@ -19177,6 +19177,27 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
+
+T('[12-11 의무팀 검수] 보고일 기준 휴식 만료와 이전 보고서 호환',()=>{
+  fresh();
+  const day=G.day,m={day},a={a:'medRest',reportDay:day};
+  try{
+    ok(injRiskMailRestOpen(m,a),'보고 당일에 요청 불가');
+    G.day=day+6;
+    ok(injRiskMailRestOpen(m,a)&&injRiskMailRestOpen(m,{}),'6일 뒤에 조기 만료');
+    G.day=day+7;
+    ok(!injRiskMailRestOpen(m,a)&&!injRiskMailRestOpen(m,{}),'지난주 보고서의 요청이 열려 있음');
+    ok(!injRiskMailRestOpen({day:G.day,day0:day},{}),'다시 알린 보고서의 기한이 연장됨');
+  }finally{ G.day=day; }
+});
+T('[12-11 의무팀 검수] 상대 위험 문구와 패치노트 문체',()=>{
+  ok(INJR_LABEL.includes('경기 전 상대')&&['경기 중 피로','구장 잔디','선발·구원','100구 초과'].every(x=>INJR_SCOPE.includes(x)),'경기 전 지표의 범위가 불명확함');
+  const src=__src1122('src/ui/media/75_patch_notes.js');
+  const entry=src.slice(src.indexOf("id:'2026-12-11-inj-risk'"),src.indexOf("id:'2026-12-11-roster-pictures'"));
+  ok(entry.includes("t:'의무팀 주간 부상 위험 보고'")&&entry.includes('경기 전 상대 부상 위험'),'패치노트 제목 또는 지표 안내 누락');
+  const sentences=entry.split('.').slice(0,-1);
+  ok(sentences.length===6&&sentences.every(x=>/(?:습니다|합니다|됩니다)$/.test(x)),'패치노트 문장이 합니다체가 아님');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

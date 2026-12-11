@@ -7,13 +7,15 @@
    field the game-plan toggle already uses), and the weekly mail (user club, regular season, never during buildWorld).
    Injury frequency is unchanged: nothing here enters the injury check. */
 const INJR_FAT_REF=30, INJR_TL=['낮음','보통','높음','매우 높음'], INJR_CUT=[.85,1.5,2.2], INJR_REPORT_N=5;
+const INJR_LABEL='경기 전 상대 부상 위험';
+const INJR_SCOPE='경기 전 상대 지표입니다. 경기 중 피로 증가, 구장 잔디, 선발·구원별 투구 수와 100구 초과 영향은 반영하지 않습니다.';
 let INJR_REF=null;
 /* league median constitution among first-team players, cached per day (not saved) */
 function injRiskRefInj(){ const k=G.day+':'+G.year; if(INJR_REF&&INJR_REF.g===G&&INJR_REF.k===k)return INJR_REF.v;
   const L=[]; for(const t of G.teams)for(const p of actOf(t.id))if(p&&p.inj>0)L.push(p.inj);
   L.sort((a,b)=>a-b); const v=L.length?L[Math.floor(L.length/2)]:.15; INJR_REF={g:G,k,v}; return v; }
 function injRiskFatF(p){ const ref=fatigueGameRisk(p,60,INJR_FAT_REF); return ref>0?fatigueGameRisk(p,60)/ref:1; }
-/* one player's assessment for the next game day. v = 1 for a league-median player at fatigue 30 with default medical settings */
+/* Pregame relative index. The game check also uses in-game fatigue, turf, and role-specific pitch counts. */
 function injRiskOf(p,day){ day=day??G.day; const sp=!!p.isP, cd=sp?consecDays(p,day+1):0, lm=sp?loadMult(p,cd,day+1):1;
   const f={inj:(p.inj||0)/Math.max(.01,injRiskRefInj()), mult:injMult(p)/INJ_RATE, sta:sp?staI(p):1, fat:injRiskFatF(p), load:lm, age:injAgeF(p), hist:injHistMult(p,day)};
   const v=f.inj*f.mult*f.sta*f.fat*f.load*f.age*f.hist;
@@ -33,11 +35,13 @@ function injRiskWhy(x){ const p=x.p, L=[];
   return L; }
 /* the user's 7-day rest request (same field and length as the game-plan toggle) */
 function injRiskRest(p){ if(!p||G.unemp||p.team!==G.user||p.injOut>0)return false; if(fatigueWeekRest(p,G.day))return true; p.fatRest={tid:G.user,until:G.day+6}; return true; }
+/* Older reports lack reportDay. Use their original inbox date. */
+function injRiskMailRestOpen(m,a){ const d=a.reportDay??m.day0??m.day; return Number.isInteger(d)&&G.day>=d&&G.day<d+7; }
 /* first-team players worth a rest this week, highest risk first */
 function injRiskList(tid,minTier){ return actOf(tid).filter(p=>p&&!(p.injOut>0)&&!fatigueWeekRest(p,G.day)).map(p=>injRiskOf(p)).filter(x=>x.t>=(minTier??2)).sort((a,b)=>b.v-a.v); }
 /* weekly 의무팀 report: regular season, user club, only when someone is at 높음 or above */
 function injRiskWeekly(){ if(!fatigueOn()||G.unemp||period()!=='season'||G.flHist)return null; const me=G.user; if(me==null||!G.teams[me])return null;
   const L=injRiskList(me,2).slice(0,INJR_REPORT_N); if(!L.length)return null;
   const line=x=>`· ${x.p.name}(${posLabel(x.p)}) 부상 위험 ${INJR_TL[x.t]}${(()=>{ const w=injRiskWhy(x); return w.length?' · '+w.slice(0,3).join(' · '):''; })()}`;
-  const body=`이번 주 부상 위험이 높은 1군 선수입니다. 피로는 쉬면 내려가고, 위험도 함께 내려갑니다.\n\n${L.map(line).join('\n')}\n\n휴식을 누르면 그 선수는 7일 동안 선발·등판에서 빠집니다(대체 선수가 있을 때). 경기 운영 화면에서도 바꿀 수 있습니다.`;
-  return mail('팀 닥터 · 의무팀',`부상 위험 보고 · 휴식 권고 ${L.length}명`,body,{kind:'선수',acts:[...L.slice(0,3).map(x=>({l:`${x.p.name} 휴식`,a:'medRest',v:x.p.id})),{l:'의료 화면',a:'go',v:'staff:med'}]}); }
+  const body=`이번 주 ${INJR_LABEL}이 높은 1군 선수입니다. ${INJR_SCOPE}\n\n${L.map(line).join('\n')}\n\n보고일을 포함해 7일 동안 휴식을 요청할 수 있습니다. 요청한 날부터 선수는 7일 동안 선발·등판에서 빠집니다(대체 선수가 있을 때). 경기 운영 화면에서도 바꿀 수 있습니다.`;
+  return mail('팀 닥터 · 의무팀',`부상 위험 보고 · 휴식 권고 ${L.length}명`,body,{kind:'선수',acts:[...L.slice(0,3).map(x=>({l:`${x.p.name} 휴식`,a:'medRest',v:x.p.id,reportDay:G.day})),{l:'의료 화면',a:'go',v:'staff:med'}]}); }

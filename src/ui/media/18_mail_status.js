@@ -8,6 +8,7 @@ const MAIL_CONTRACT_ENDED='이미 연봉 계약을 확정했거나 협상 기간
 const mailHoldAction=a=>a.a==='holdPay'||a.a==='holdMid';
 const mailOldYear=m=>dobj(mailStamp(m)).y!==G.year;
 function mailActionStatus(m,a){
+  if(a.a==='medRest'&&!injRiskMailRestOpen(m,a))return mailEnd('보고일로부터 7일이 지나 휴식 요청 기간이 끝났습니다.',true);
   if(a.done)return mailEnd(a.done==='skip'?'다른 안을 선택해 처리했습니다.':a.res||'이미 처리했습니다.');
   const id=String(a.v??'').split(':')[0],p=G.players[+id],d=mailStamp(m),old=mailOldYear(m),c=m.ctx||{};
   if(MAIL_TASK_ACTS.has(a.a)&&!['jobYes','jobNo','expGmCancel'].includes(a.a)&&(G.unemp||(c.tid!=null&&c.tid!==G.user)))return mailEnd(MAIL_CLUB_TXT,true);
