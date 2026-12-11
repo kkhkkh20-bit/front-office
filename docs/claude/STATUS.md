@@ -4,16 +4,15 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
-- savant-pitch-1211-ready: simulated pitch percentiles. See HANDOFF.md.
+- savant-pitch-1211-ready: counts simulated trait pitches. See HANDOFF.md.
 
 - cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
 
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
 
 ## UI fix 12-11
-- Branch `ui-fix-1211` (no PR): audit items 5,7,8,15,18; images `docs/claude/ui-fix-1211/`, via `tools/capture-ui-fix-1211.cjs <index.html> <dir> <before|after>`.
-- `--dim` was already #8591a0 (12_title_typography overrides 00_layout_shell); only the dead #5d6b79 was aligned.
-- Pre-existing on main too: check-cast-portrait-hud fails at 844x390 ('field or horizontal overflow'); check-continue times out at smkGo.
+- `ui-fix-1211`: items 5,7,8,15,18. Screenshots in `docs/claude/ui-fix-1211/`.
+- Known failures: cast HUD overflow at 844x390; continue timeout at smkGo.
 
 ## Injury body map
 
