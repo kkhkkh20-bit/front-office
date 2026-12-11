@@ -21155,6 +21155,41 @@ T('[고교3단계 투수 피로] 공식 투구 기록, 휴식·부상·스카우
   }finally{ hs3InjRisk=risk; }
 });
 
+T('[12-12p 잠재력 추정] 빈 잠재력은 나이·능력치·최근 성적으로 추정(선수마다 다름), 넣은 값은 그대로, 같은 파일은 같은 값, 주 난수 그대로(구단주 12-12)',()=>{
+  const names=['윤가람','온새결','채나루','마루한'], P=n=>Object.values(G.players).find(p=>p.name===n&&p.team===0);
+  globalThis.__seed(121201); buildWorld({lite:true,year:2027});
+  const rng=__rngCalls(), r=rosterSetApply(rosterSetSimpleTemplate());
+  ok(__rngCalls()===rng&&!r.errors.length,'주 난수 그대로 '+r.errors.slice(0,3));
+  ok(rosterSetSimpleTemplate()['선수'][0].includes('잠재력'),'간단 양식에 잠재력 열');
+  ok(P('하별솔').pot===64,'넣은 잠재력은 그대로 '+P('하별솔').pot);
+  ok(names.every(n=>P(n)&&P(n).pot>=ovr(P(n))&&P(n).pot<=80),'빈 잠재력은 지금 능력 이상 '+names.map(n=>P(n).pot+'/'+ovr(P(n)).toFixed(1)));
+  ok(P('마루한').pot-ovr(P('마루한'))>8,'18세는 여유가 큼 '+P('마루한').pot+'/'+ovr(P('마루한')).toFixed(1));
+  const pots=names.map(n=>P(n).pot).join();
+  globalThis.__seed(121201); buildWorld({lite:true,year:2027}); rosterSetApply(rosterSetSimpleTemplate());
+  ok(names.map(n=>P(n).pot).join()===pots,'같은 파일을 두 번 올리면 같은 값 '+pots);
+  // 100 synthetic 21-year-olds with the same ratings: spread by the name+birth hash, not one number
+  const base=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!p.isP&&!p.prospect), o=ovr(base), rng2=__rngCalls(), xs=[];
+  for(let i=0;i<100;i++){ const q=structuredClone(base); q.age=21; delete q.potS; xs.push(exlDefPot(q,'가상'+i,'2006-0'+(1+i%9)+'-1'+(i%10))); }
+  const m=xs.reduce((a,b)=>a+b,0)/100, sd=Math.sqrt(xs.reduce((a,b)=>a+(b-m)**2,0)/100);
+  ok(__rngCalls()===rng2,'추정은 주 난수를 쓰지 않음');
+  ok(new Set(xs).size>=30&&sd>=1&&xs.every(v=>v>=o&&v<=80)&&m-o>3&&m-o<20,'21세 100명 분포: 값 '+new Set(xs).size+'종, 평균 여유 '+(m-o).toFixed(1)+', 표준편차 '+sd.toFixed(2));
+  const q0=structuredClone(base); q0.age=21; delete q0.potS; ok(exlDefPot(q0,'가상0','2006-01-10')===xs[0],'같은 이름·생일은 같은 값');
+  const q1=structuredClone(base); q1.age=30; ok(exlDefPot(q1,'가상','1997-01-01')===Math.min(80,edrR1(o)),'27세 이상은 지금 능력');
+  // recent trend: improving -> higher, flat or declining -> lower, capped
+  const tr=(a,b)=>{ const q=structuredClone(base); q.pot=edrR1(o+10); const L=(y,h)=>({...ZB,y,lvl:'1군',src:'import',g:130,pa:500,ab:450,h,d:20,hr:10,bb:45}); q.hist=[L(2025,a),L(2026,b)]; return exlPotTrend(q); };
+  const up=tr(110,150), flat=tr(130,130), down=tr(150,110);
+  ok(up>0&&flat<0&&down<flat&&Math.abs(up)<=EXL_POT_TR+1e-9&&Math.abs(down)<=EXL_POT_TR+1e-9,'성적 추세 보정 '+[up,flat,down]);
+  const q2=structuredClone(base); q2.hist=[]; ok(exlPotTrend(q2)===0,'기록 없으면 그대로');
+  // single add (editor Excel): blank -> the same estimate, typed -> kept
+  fresh();
+  const t=G.teams.find(t=>rosterN(t.id)<=ROSTER_MAX-2), y=G.year;
+  const p=exlPreview({'선수':[exlHead(EXL_PLAY),exlRow(EXL_PLAY,{name:'잠재솔',team:tfull(t),pos:'CF',birth:(y-21)+'-04-02'}),exlRow(EXL_PLAY,{name:'잠재결',team:tfull(t),pos:'CF',birth:(y-21)+'-04-03',pot:58})]});
+  ok(!p.errors.length&&exlApply(p).n===2,'등록 '+p.errors);
+  const a=Object.values(G.players).find(q=>q.name==='잠재솔'), b=Object.values(G.players).find(q=>q.name==='잠재결');
+  const c=structuredClone(a); delete c.potS;
+  ok(a.pot===exlDefPot(c,'잠재솔',(y-21)+'-04-02')&&a.potS===1,'한 명 등록도 같은 추정 '+a.pot);
+  ok(b.pot===58,'넣은 잠재력 유지 '+b.pot);
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

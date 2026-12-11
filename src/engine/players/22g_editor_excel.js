@@ -12,7 +12,7 @@ const EXL_PLAY=[
   ['no','등번호','구단 내에서 사용 중이거나 영구결번이 아닌 0~99.'],
   ['foreign','외국인','용병·아시아·빈칸. 기존 선수는 확인용. 새 선수는 소속 구단과 함께 넣으면 외국인 선수로 등록합니다.'],
   ...Object.entries(EDR_RL).map(([k,l])=>['r.'+k,l,'능력치 원값 20~80. 소수 첫째 자리까지.']),
-  ['pot','잠재력','20~80'],
+  ['pot','잠재력','20~80. 넣기를 권장합니다. 비우면 나이·능력치·최근 성적으로 추정합니다(선수마다 조금씩 다름).'],
   ...Object.entries(EDR_RL).map(([k,l])=>['twr.'+k,'겸업 '+l,'겸업 반대 역할의 능력치 원값 20~80.']),
   ['twpot','겸업 잠재력','20~80. 투타겸업 선수만.'],
   ['sal','연봉','백만원 단위 정수. 해당 시즌 최저 연봉~'+EDR_SAL_MAX+'. 소속 구단이 있는 선수만.'],
@@ -316,7 +316,7 @@ function exlWorkbook(template=false,playersOnly=false){
       '설명':[['시트','열','설명'],
         ...EXL_CLUB.map(([,label,help])=>['구단',label,help]),
         ...EXL_PLAY.map(([,label,help])=>['선수',label,help]),
-        ['선수','새 선수 등록','id를 비우고 이름·구단·포지션·생년월일을 넣으면 새 선수로 등록합니다. 자유계약 선수는 구단에 소속 없음. 빈 능력치는 같은 포지션 선수 평균, 빈 잠재력·연봉·키·몸무게는 기본값으로 채우고 능력치는 20~80으로 보정합니다.'],
+        ['선수','새 선수 등록','id를 비우고 이름·구단·포지션·생년월일을 넣으면 새 선수로 등록합니다. 자유계약 선수는 구단에 소속 없음. 빈 능력치는 같은 포지션 선수 평균, 빈 잠재력은 나이·능력치·최근 성적으로 추정하고(넣기 권장), 빈 연봉·키·몸무게는 기본값으로 채우고 능력치는 20~80으로 보정합니다.'],
         ['선수','방출','기존 선수 행의 삭제 열에 Y를 넣으면 방출해 자유계약 풀로 보냅니다. 외국인 선수와 드래프트 대상은 방출할 수 없습니다.'],
         ...(template?EXL_STAT_INPUT.map(([k,label,help])=>['기록',label,help||
           (k==='outs'?'투수 필수. 152.1은 152이닝 1아웃, .2는 2아웃입니다.':
@@ -572,6 +572,36 @@ function exlNewDefaults(isP,pos,role,foreign){
   }
   return D;
 }
+/* Blank 잠재력 on a new player (owner 12-12: a typed value always wins; blank must not give every same-age, same-ovr player one number).
+   Headroom by age as a draft class has it (10_draft makeDraftClass: cur = T - (27-age)*k, k 2.2~3.4), the potShape ceiling taper above
+   POT_SH_K for domestic players (a STAR_P share keeps its raw ceiling, like starTail), spread per player from a hash of name+birth:
+   never main R(), so the same file gives the same values. exlPotTrend then nudges it by the imported seasons (exlPreview). */
+const EXL_POT_K=[2.8,.6,1.2,4.4];
+function exlDefPot(p,name,birth){
+  const o=ovr(p), yrs=Math.max(0,27-p.age);
+  const [z,u]=withRng(rngHash('xlpot',name,birth),()=>{ const a=R()||1e-9, b=R(), c=R(); return [Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b),c]; });
+  const k=clamp(EXL_POT_K[0]+z*EXL_POT_K[1],EXL_POT_K[2],EXL_POT_K[3]), raw=o+yrs*k;
+  const star=!p.foreign&&raw>=STAR_MIN&&u<STAR_P;
+  const v=p.foreign||star?raw:potShV(raw);
+  if(!p.foreign)p.potS=1; // shaped here: the first-winter potShape must not taper it again
+  return clamp(edrR1(Math.max(o,v)),20,80);
+}
+/* Recent-season trend from the imported 기록 rows (1군 first): improving -> a little higher, flat or declining -> a little lower (owner 12-12).
+   Needs two seasons with a real sample; capped at +-EXL_POT_TR; never below the current ovr. */
+const EXL_POT_TR=2;
+function exlPotTrend(p){
+  const rows=(p.hist||[]).filter(h=>h.src==='import'&&!h.y2&&(p.isP?h.outs>=30:h.pa>=30));
+  const L=rows.some(h=>h.lvl==='1군')?rows.filter(h=>h.lvl==='1군'):rows;
+  const by=new Map(); for(const h of L){ const a=by.get(h.y)||{}; for(const k in h)if(typeof h[k]==='number')a[k]=(a[k]||0)+h[k]; by.set(h.y,a); }
+  const ys=[...by.keys()].sort((a,b)=>b-a).slice(0,3); if(ys.length<2)return 0;
+  // batters: OPS; pitchers: FIP-like runs per 9 innings (lower is better), scaled to the same size (1 run ~ .1 OPS)
+  const q=a=>p.isP?-(13*(a.hr||0)+3*((a.bb||0)+(a.hbp||0))-2*(a.so||0))/Math.max(1,a.outs/3)/10:
+    ((a.h||0)+(a.bb||0)+(a.hbp||0))/Math.max(1,a.pa)+((a.h||0)+(a.d||0)+2*(a.tr||0)+3*(a.hr||0))/Math.max(1,a.ab);
+  const now=q(by.get(ys[0])), before=ys.slice(1).reduce((s,y)=>s+q(by.get(y)),0)/(ys.length-1);
+  const d=clamp((now-before-.02)*25,-EXL_POT_TR,EXL_POT_TR);
+  const v=clamp(edrR1(Math.max(ovr(p),p.pot+d)),20,80), ch=v-p.pot; p.pot=v; return ch;
+}
+let exlPotAuto=new Set();
 function exlPlayerNew(v,clubs){
   const miss=EXL_NEW_NEED.filter(k=>v[k]==null);
   if(miss.length)return {err:'새 선수 등록에는 '+miss.map(k=>EXL_PLAY.find(c=>c[0]===k)[1]).join('·')+' 열이 필요합니다.'};
@@ -633,7 +663,7 @@ function exlPlayerNew(v,clubs){
     q.name=name; q.age=age;
     if(q.flaw==='age')delete q.flaw;
     for(const k of Object.keys(q.r))if(D[k]!=null)q.r[k]=D[k];
-    q.pot=clamp(edrR1(ovr(q)+Math.max(0,27-age)*1.5),20,80);
+    q.pot=clamp(edrR1(ovr(q)),20,80); // placeholder until the final ratings (exlDefPot below)
     if(tid==null){q.freeSince=G.year;q.freeDay=G.day;}
     else if(foreign){
       q.team=tid; q.sal=q.ask; q.yrs=1; q.fjD=G.day; q.rsy=0;
@@ -662,7 +692,7 @@ function exlPlayerNew(v,clubs){
   const r=Object.keys(P).length?edrPlayer(id,P):{err:''};
   if(r.err)return fail(r.err);
   // Default potential follows the final ratings: a young player keeps some headroom.
-  if(P.pot==null)p.pot=clamp(edrR1(ovr(p)+Math.max(0,27-age)*1.5),20,80);
+  if(P.pot==null){ p.pot=exlDefPot(p,name,v.birth); exlPotAuto.add(id); }
   p.bd=+d[2]*100+ +d[3];
   if(ht!=null)cosmSetBody(id,ht,wt);
   if(v.no!=null)setPlayerNo(id,v.no);
@@ -733,6 +763,7 @@ function exlPreview(sheets,images=null){
   if(why)return {err:why};
   return exlDraft(base=>{
     const result={rows:[],errors:[],notes:[],state:exlStateKey(),base};
+    exlPotAuto=new Set();
     const clubNames=()=>exlLookup(G.teams,t=>[tfull(t),tnick(t)]);
     const clubIds=clubNames(), originalTeams=G.teams.map(t=>exlClubCells(t));
     const originalPayroll=exlPayroll();
@@ -815,6 +846,8 @@ function exlPreview(sheets,images=null){
       id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
       (id,v,old)=>exlStaffEdit(staffById.get(id),v,old,clubs),()=>false,null,{col:'photo',label:'사진',key:id=>patchPhotoPath(id)});
     const stats=exlApplyStats(G,sheets['기록'],base,clubs);
+    for(const id of exlPotAuto)if(G.players[id])exlPotTrend(G.players[id]);
+    exlPotAuto=new Set();
     result.rows.push(...stats.rows);
     result.errors.push(...stats.errors);
     result.notes.push(...stats.notes);
