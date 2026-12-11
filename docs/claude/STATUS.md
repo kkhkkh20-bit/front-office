@@ -9,29 +9,23 @@ Updated 2026-12-12.
 
 ## Ready branches (12-11)
 
-- postreview-fix-1211-ready: post-deploy review fixes A 견제 강화 / B 미국직행 설득 / C 4만 석 구장 / D 리그 관중·최근 우승, one commit each with rule tests. Same-output equals origin/main (main already differs from the stored baseline at open+40).
+- fix-1211-tests-ready: 12-11 deployment fixture repairs. See HANDOFF.md.
+
+- postreview-fix-1211-ready: four post-deploy fixes with rule tests. Same-output matched origin/main.
 - cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
 
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
 
 ## UI fix 12-11
-- Branch `ui-fix-1211` (no PR): audit items 5,7,8,15,18; images `docs/claude/ui-fix-1211/`, via `tools/capture-ui-fix-1211.cjs <index.html> <dir> <before|after>`.
-- `--dim` was already #8591a0 (12_title_typography overrides 00_layout_shell); only the dead #5d6b79 was aligned.
-- Pre-existing on main too: check-cast-portrait-hud fails at 844x390 ('field or horizontal overflow'); check-continue times out at smkGo.
+
+- `ui-fix-1211`: items 5, 7, 8, 15, 18. Screenshots in `docs/claude/ui-fix-1211/`.
+- Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
 
 ## Injury body map
 
 - bmap-1210 redraws the squad, player and current-injury thumbnail maps as SVG regions. See HANDOFF.md for verification and the local commit bundle.
 
 User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
-
-## Medical dept (12-09)
-
-- `medical-staff-1209` on `injury-1209`, draft PR to `injury-1209`; ships with it. Code `24m_med_staff.js`/`34e_med_staff.js`.
-
-## Cafe requests
-
-`cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
