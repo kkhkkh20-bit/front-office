@@ -1,5 +1,7 @@
 /* Store explicit edits only, with the identity recorded before the first edit. */
-const PATCH_VERSION=1, PATCH_IMAGE_MAX=64000, PATCH_IMAGES_MAX=2000000;
+/* owner 12-11: a whole league of player photos (about 8KB each) fits; the editor warns from PATCH_IMAGES_WARN */
+const PATCH_VERSION=1, PATCH_IMAGE_MAX=64000, PATCH_IMAGES_MAX=8000000, PATCH_IMAGES_WARN=3000000;
+const patchImagesSize=(g=G)=>Object.values(g?.patchImages||{}).reduce((n,s)=>n+s.length,0);
 const PATCH_PLAYER_FIELDS=['age','th','bt','pos','subs','r','pot','mor','injClear','inj','sal','yrs','multi','copt','poutOff','svc','rsy','fEnd','twr','twpot'];
 const PATCH_RATINGS=['r','pot','twr','twpot'];
 const PATCH_STAFF={
@@ -120,7 +122,7 @@ function patchImageSet(key,image){
     let id=Object.keys(images).find(k=>images[k]===image);
     if(!id){
       if(Object.values(images).reduce((n,s)=>n+s.length,image.length)>PATCH_IMAGES_MAX)
-        return '패치 이미지 저장 한도(2MB)를 넘었습니다. 사용 중인 이미지를 줄여 주세요.';
+        return '패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다. 사용 중인 이미지를 줄여 주세요.';
       let n=1;
       while(Object.hasOwn(images,'i'+n))n++;
       id='i'+n;
@@ -233,7 +235,7 @@ function patchValidate(p){
   }
   if(!safeObject(p.images)||new Set(Object.values(p.images)).size>3000||
       [...new Set(Object.values(p.images))].reduce((n,s)=>n+(typeof s==='string'?s.length:Infinity),0)>PATCH_IMAGES_MAX)
-    throw Error('패치 이미지 저장 한도(2MB)를 넘었습니다.');
+    throw Error('패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다.');
 }
 /* World creation allocates 14 pitchers, 17 hitters and 27 reserves per
    club before allocating four preseason imports per club. These IDs are slots

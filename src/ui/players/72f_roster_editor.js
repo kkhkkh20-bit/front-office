@@ -23,8 +23,18 @@ function rseMeta(s,key,val){ const sh=s.sheets['로스터']??=[['항목','값']]
 function rseMergeMeta(gen,mine){ if(!Array.isArray(mine)||mine.length<2)return gen; const out=gen.map(r=>[...r]);
   for(const r of mine.slice(1)){ const k=exlText(r?.[0]); if(!k)continue; const o=out.find((x,i)=>i&&exlText(x[0])===k); if(o)o[1]=r[1]??''; else out.push([k,r[1]??'']); }
   return out; }
+/* Pictures (owner 12-11): the 사진 (선수) and 로고 (구단) cells name files in s.images ({file name: data URL}). A file with
+   pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
+const rseImg=(s,v)=>{ const k=exlImageKey(v); if(!k)return ''; for(const [n,src] of Object.entries(s.images||{}))if(exlImageKey(n)===k)return src; return ''; };
+const rseImgCol=(s,h)=>(s.tab==='p'&&h==='사진')||(s.tab==='c'&&h==='로고');
+function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{}))o[exlImageKey(n)]=src; return o; }
+/* pictures the sheets still name, by their path in the zip */
+function rseUsedImages(s){ const out={};
+  for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
+    for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
+  return out; }
 function rseOpen(o){
-  const s=UI.rse={tab:'p',club:'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
+  const s=UI.rse={images:{},tab:'p',club:'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
     sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,y:RS_Y0};
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
@@ -41,6 +51,7 @@ function rseBuild(){
     const book=rosterSetWorkbook(set?set.title:'새 로스터',set?set.author:'',G.year,{ids:true});
     if(set)book['로스터']=rseMergeMeta(book['로스터'],s.src.sheets['로스터']);
     s.sheets=book; s.src=null;
+    s.images=Object.fromEntries(Object.entries(exlImageFiles()).map(([k,v])=>[k.split('/').pop(),v]));
     if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
   }catch(e){ console.error(e); s.msg='편집할 리그를 만들지 못했습니다. '+(e.message||''); s.bad=true; s.fail=true; }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
@@ -58,7 +69,7 @@ function rseRunCheck(){
   const s=UI.rse; if(!s||!s.sheets)return;
   const y=rsSettings(s.sheets).y||RS_Y0, w=rsWorld(y);
   if(!w.j){ s.wantCheck=y; s.msg=y+'시즌 리그를 만든 뒤 검사합니다.'; s.bad=false; return; }
-  try{ s.check=rseCheckOf(rsApplyData({sheets:rseOut(s)},w)); s.stale=false; s.msg=''; s.bad=false; }
+  try{ s.check=rseCheckOf(rsApplyData({sheets:rseOut(s),images:rseImageMap(s)},w)); s.stale=false; s.msg=''; s.bad=false; }
   catch(e){ console.error(e); s.check=null; s.msg='검사하지 못했습니다. '+(e.message||''); s.bad=true; }
 }
 function rseRows(s){
@@ -92,7 +103,10 @@ function rseGrid(s){
   /* widths in em (Korean text is about 1em a letter); datalist inputs get room for their picker arrow */
   const wem=(h,l)=>(h==='이름'?6:h==='구단'||h==='구단명'||h==='구장명'?7:h==='값'?12:h==='생년월일'?7.4:h==='투타'?4.8:h==='주색'||h==='보조색'?5.6:h==='약칭'?4.6:h==='항목'?9:h.length>3?4.4:3.8)+(l?1.6:0);
   const ak=s.tab==='p'&&s.auto?(row=>JSON.stringify([exlText(row[ni]),exlDate(exlText(row[head.indexOf('생년월일')]??''))])):null, RL=Object.values(EDR_RL);
-  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row), au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='m'?c===0||exlText(row[0])===RS_KEYS.base:s.tab==='c'?RSE_CLUB_LOCK.includes(h):s.tab==='p'&&h==='id';
+  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row);
+    if(rseImgCol(s,h)){ const src=rseImg(s,v), who=esc((ni>=0?exlText(row[ni]):exlText(row[rseHead(sh).indexOf('구단명')]))+' '+h);
+      return `<td class="rse-img"><label class="rse-ph" title="${src?h+' 바꾸기':String(v)?esc(String(v))+' 파일 없음':h+' 올리기'}">${src?`<img src="${src}" width="28" height="28" alt="">`:String(v)?'<span>?</span>':s.tab==='c'&&/^\d+$/.test(exlText(row[head.indexOf('id')]))?`<span class="rse-def">${badge(+exlText(row[head.indexOf('id')]),24,null)}</span>`:'<span>+</span>'}<input type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${i}:${c}" aria-label="${who} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${i}:${c}" aria-label="${who} 지우기">×</button>`:''}</td>`; }
+    const au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='m'?c===0||exlText(row[0])===RS_KEYS.base:s.tab==='c'?RSE_CLUB_LOCK.includes(h):s.tab==='p'&&h==='id';
     return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}"${au?' class="rse-auto" title="기록으로 정한 능력치(고칠 수 있음)"':''} value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
   const allOn=view.length&&view.every(i=>s.sel[i]);
   const th=head.map((h,c)=>{ const on=s.sort&&s.sort.t===s.tab&&s.sort.c===c; return `<th><button class="rse-sort" data-a="rseSort" data-v="${c}">${esc(h)}${on?(s.sort.d>0?' ▲':' ▼'):''}</button></th>`; }).join('');
@@ -102,7 +116,7 @@ function rseGrid(s){
     <div class="row rse-pg"><button class="btn small" data-a="rsePg" data-v="-1"${s.page?'':' disabled'}>이전</button><span class="small">${s.page+1}/${pages}쪽 · ${idx.length}행</span><button class="btn small" data-a="rsePg" data-v="1"${s.page<pages-1?'':' disabled'}>다음</button></div>`;
 }
 function rseBar(s){
-  if(s.tab==='c')return '<p class="small muted rse-hint">구단 수는 바꿀 수 없습니다. 구단명·약칭·구장명·색(#RRGGBB)을 고칩니다. id·연고지·수용 인원·모기업은 확인용입니다.</p>';
+  if(s.tab==='c')return '<p class="small muted rse-hint">구단 수는 바꿀 수 없습니다. 구단명·약칭·구장명·색(#RRGGBB)을 고치고, 로고 칸을 눌러 로고 그림(PNG·JPG·WebP·SVG)을 넣습니다. id·연고지·수용 인원·모기업은 확인용입니다.</p>';
   if(s.tab==='m')return `<p class="small muted rse-hint">이름·제작자·버전·설명, 시작 시즌(${RS_YMIN}~${RS_YMAX}), 지난 시즌 우승·준우승, 첫 신인 드래프트 순서(비우면 지난 시즌 순위의 역순)를 적습니다.</p>`;
   const clubs=rseClubs(s), sel=(k,cur,opts,label)=>`<select data-rse-f="${k}" aria-label="${label}">${opts.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const n=Object.keys(s.sel).filter(k=>s.sel[k]).length;
@@ -121,7 +135,7 @@ function rseSide(s){
     ${c.errors.length?`<details class="bad" open><summary>건너뛸 항목 ${c.errors.length}건</summary>${list(c.errors)}</details>`:''}
     ${c.notes.length?`<details><summary>참고</summary>${list(c.notes)}</details>`:''}
     ${!c.warnings.length&&!c.errors.length?'<p class="small good">문제가 없습니다.</p>':''}`}
-    <p class="small muted">저장하면 이 브라우저의 로스터 목록에 들어가 로스터 모드에서 바로 고를 수 있습니다. 나눌 때는 ‘엑셀로 내보내기’로 받은 파일을 카페나 드라이브에 올리세요.</p></aside>`;
+    <p class="small muted">저장하면 이 브라우저의 로스터 목록에 들어가 로스터 모드에서 바로 고를 수 있습니다. 나눌 때는 ‘내보내기’로 받은 파일(사진·로고가 있으면 .zip)을 카페나 드라이브에 올리세요.</p></aside>`;
 }
 function rseView(){
   const s=UI.rse;
@@ -133,7 +147,7 @@ function rseView(){
   const set=rsSettings(s.sheets);
   return wrap(`<div class="row rse-head"><h2 class="ts-h">로스터 에디터</h2><span class="small muted">${esc(set.title||'이름 없는 로스터')}${set.ver?' · v'+esc(set.ver):''} · ${set.y}시즌</span><span class="small bad" data-rse-dirty>${s.dirty?'저장하지 않은 변경 있음':''}</span></div>
     <div class="row rse-top"><div class="chips" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
-      <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small primary" data-a="rseSave">저장</button><button class="btn small" data-a="rseExport">엑셀로 내보내기</button><label class="btn small">엑셀로 한꺼번에 고치기<input type="file" data-rse-file accept=".xlsx" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
+      <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small primary" data-a="rseSave">저장</button><button class="btn small" data-a="rseExport">내보내기</button><label class="btn small">엑셀로 한꺼번에 고치기<input type="file" data-rse-file accept=".xlsx,.zip" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
     <div class="rse-body"><section class="rse-main">${rseBar(s)}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>`);
 }
@@ -145,7 +159,10 @@ function rseCellVal(h,v){ v=String(v).trim(); return h!=='이름'&&h!=='생년�
 function rseSelUi(s){ const n=rseSelected(s).length, t=document.querySelector("[data-rse-n]"); if(t)t.textContent=n?n+"행 선택":"";
   document.querySelectorAll("[data-a=rseCopy],[data-a=rseDel],[data-a=rseMove]").forEach(b=>{ b.disabled=!n; }); }
 async function rseCodec(s){ const codec=await exlLoad(); if(!codec){ s.msg='엑셀 도구를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; s.bad=true; render(); } return codec; }
-const rseFileName=s=>(rsSettings(s.sheets).title.replace(/[\\/:*?"<>|]/g,'_').trim()||'로스터')+'.xlsx';
+const rseFileName=(s,zip)=>(rsSettings(s.sheets).title.replace(/[\\/:*?"<>|]/g,'_').trim()||'로스터')+(zip?'.zip':'.xlsx');
+/* the file as saved: a plain workbook, or a zip when cells name pictures */
+async function rseFileBytes(s,codec){ const sheets=rseOut(s), used=rseUsedImages(s), zip=Object.keys(used).length>0;
+  return {sheets,zip,bytes:zip?await exlZip(sheets,used,'로스터.xlsx'):codec.write(sheets)}; }
 Object.assign(A,{
   rseHome(){ if(UI.rse&&(UI.rse.sheets||!UI.rse.fail)){ UI.rse.back='main'; UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0); } else rseOpen({back:'main'}); },
   rseNew(){ rseOpen({back:'roster'}); },
@@ -185,7 +202,7 @@ Object.assign(A,{
     const codec=await rseCodec(s); if(!codec||UI.rse!==s)return;
     rseMeta(s,RS_KEYS.made,String(GAME_VER));
     rseRunCheck();
-    try{ const sheets=rseOut(s), name=rseFileName(s), bytes=codec.write(sheets);
+    try{ const {sheets,zip,bytes}=await rseFileBytes(s,codec), name=rseFileName(s,zip);
       const rec={id:s.libId||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta({sheets},{name}),added:Date.now(),bytes:new Uint8Array(bytes)};
       const kept=await rsLibPut(rec); s.libId=rec.id; s.dirty=false;
       s.msg=(kept?'저장했습니다.':'이 브라우저에는 저장하지 못해 이번 방문 동안만 목록에 남습니다.')+' 로스터 모드 목록에서 바로 고를 수 있습니다.'; s.bad=!kept;
@@ -195,9 +212,11 @@ Object.assign(A,{
   async rseExport(){ const s=UI.rse; if(!s||!s.sheets)return;
     const codec=await rseCodec(s); if(!codec||UI.rse!==s)return;
     rseMeta(s,RS_KEYS.made,String(GAME_VER));
-    try{ exlDownload(codec.write(rseOut(s)),rseFileName(s),RSE_XLSX); s.msg='파일을 내보냈습니다.'; s.bad=false; }
+    try{ const {zip,bytes}=await rseFileBytes(s,codec); exlDownload(bytes,rseFileName(s,zip),zip?'application/zip':RSE_XLSX); s.msg=zip?'사진·로고를 함께 묶은 .zip으로 내보냈습니다.':'파일을 내보냈습니다.'; s.bad=false; }
     catch(e){ s.msg='파일을 만들지 못했습니다. '+(e.message||''); s.bad=true; }
-    render(); }
+    render(); },
+  rseImgDel(v){ const s=UI.rse; if(!s)return; const [i,c]=String(v).split(':').map(Number), k=rseKey(s.tab), row=s.sheets[k]&&s.sheets[k][i]; if(!row)return;
+    s.undo.push({k,t:s.tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift(); row[c]=''; rseTouched(s); s.msg='그림을 뺐습니다. 게임 얼굴·기본 로고를 씁니다.'; s.bad=false; render(); }
 });
 if(typeof document!=='undefined'){
   document.addEventListener('change',async e=>{
@@ -210,6 +229,14 @@ if(typeof document!=='undefined'){
       const d=document.querySelector('[data-rse-dirty]'); if(d)d.textContent='저장하지 않은 변경 있음';
       const u=document.querySelector('[data-a="rseUndo"]'); if(u)u.disabled=false;
       if(s.tab==='m')render(); return; }
+    if(el.matches('[data-rse-img]')){ const file=el.files&&el.files[0]; if(!file)return; const [i,c]=el.dataset.rseImg.split(':').map(Number), k=rseKey(s.tab), sh=s.sheets[k], row=sh&&sh[i]; if(!row)return;
+      try{ const src=await patchNormalizeImage(file,s.tab==='c'); if(UI.rse!==s)return;
+        const name=(s.tab==='c'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
+        s.images[name]=src; s.undo.push({k,t:s.tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
+        while(row.length<c)row.push(''); row[c]=name; rseTouched(s); s.msg=(s.tab==='c'?'로고':'사진')+'을 넣었습니다. 저장하면 사진과 함께 .zip 파일로 남습니다.'; s.bad=false; }
+      catch(err){ s.msg=err.message||'그림을 읽지 못했습니다.'; s.bad=true; }
+      finally{ try{ el.value=''; }catch(x){} }
+      render(); return; }
     if(el.matches('[data-rse-sel]')){ s.sel[el.dataset.rseSel]=el.checked; rseSelUi(s); return; }
     if(el.matches('[data-rse-all]')){ const {idx}=rseRows(s); for(const i of idx.slice(s.page*RSE_PAGE,(s.page+1)*RSE_PAGE))s.sel[i]=el.checked; document.querySelectorAll('[data-rse-sel]').forEach(x=>{ x.checked=el.checked; }); rseSelUi(s); return; }
     if(el.matches('[data-rse-f]')){ const k=el.dataset.rseF; s[k]=el.value; if(k!=='move'){ s.page=0; s.sel={}; } render(); return; }

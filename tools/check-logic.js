@@ -12488,7 +12488,7 @@ T('[구단주 11-27 단장 사비] 장학재단 기금 확대: 2·3단계마다 
   F.lv=1; F.paid=G.year-1; const r1=__rngCalls(); foundYear(S); F.lv=2; F.paid=G.year-1; const r2=__rngCalls(); foundYear(S); ok(__rngCalls()-r2===r2-r1,'기금 확대가 주 난수 호출 수를 바꿈 '+[r2-r1,__rngCalls()-r2]); });
 T('[구단주 11-27 시설] 데이터 분석 장비·라커룸·실내 불펜장: 3단계까지 같은 공사 규칙, 종합 등급·연식과 별개, 효과는 모든 구단 같은 식, 세계 생성 중에는 꺼진다',()=>{ fresh(); facInit(); const t=team(G.user); t.cash=99999; const lv0=G.fac.lv, up0=facUpkeep();
   for(const k of FACX){ ok(FACI[k]&&facMax(k)===3&&FACI[k].c.length===4&&FACI[k].up.length===4&&FACI[k].days.length===4,'시설 표 '+k); ok((G.fac.it[k]||0)===0,'처음 단계 '+k); }
-  ok(!FACK.some(k=>FACX.includes(k))&&FACKA.length===FACK.length+3,'훈련 시설 목록과 섞임');
+  ok(!FACK.some(k=>FACX.includes(k))&&FACKA.length===FACK.length+4,'훈련 시설 목록과 섞임'); /* 12-11: +3 -> +4 after the 12-10 scout HQ (hq) support facility */
   const e=buildFacItem('pen'); ok(e===''&&G.fac.bld.pen&&G.fac.bld.pen.lv===1,'실내 불펜 공사 '+e); G.day=G.fac.bld.pen.done; facDaily(); ok(G.fac.it.pen===1&&G.fac.lv===lv0,'완공·종합 등급 그대로 '+G.fac.lv); ok(facUpkeep()===up0+FACI.pen.up[1],'유지비 '+facUpkeep());
   G.fac.it.pen=3; ok(/최고 단계/.test(facCanStart(G.user,'pen')),'4단계로 올라감'); ok(facAgeOf(G.user,'pen')===0,'지원 시설 연식');
   /* 효과: 실내 불펜장은 구원 투수 피로 회복만 */
@@ -18818,24 +18818,26 @@ T('[12-11 전술판] 기록된 분포와 감독 성향으로 같은 자동 배�
   fresh();
   const b={bt:'우',spr:{y:G.year,points:[...Array(24).fill(['SS','OUT',-29,35]),...Array(16).fill(['CF','1B',0,60])]}};
   const spray=gpFieldSpray(b,'R'), open=[null,null,null];
+  const pick=(rules,style,inn,outs,base,lead)=>gpFieldChoice(rules,style,inn,outs,base,lead,()=>spray,'R').pick;
   ok(spray.n===40&&spray.pull===24,'실제 타구 각도 집계');
-  ok(gpFieldChoice('auto',2,8,0,open,0,spray,'R')==='right','당겨 치는 타자');
-  ok(gpFieldChoice('auto',0,8,0,open,0,spray,'R')==='base','보수적인 감독');
-  ok(gpFieldChoice('auto',1,8,0,[null,null,b],-1,spray,'R')==='in','후반 한 점 차 3루 우선');
-  ok(gpFieldChoice('auto',1,6,1,[b,null,null],0,spray,'R')==='dp','1루 포스 상황');
-  ok(gpFieldChoice('auto',1,9,1,open,2,spray,'R')==='deep','후반 리드');
-  ok(gpFieldChoice('base',2,9,0,[null,null,b],0,spray,'R')==='base','수동 우선');
+  ok(pick(null,2,8,0,open,0)==='right','당겨 치는 타자');
+  ok(pick(null,0,8,0,open,0)==='base','보수적인 감독');
+  ok(pick(null,1,8,0,[null,null,b],-1)==='in','후반 한 점 차 3루 우선');
+  ok(pick(null,1,6,1,[b,null,null],0)==='dp','1루 포스 상황');
+  ok(pick(null,1,9,1,open,2)==='deep','후반 리드');
+  ok(pick({in:'base'},2,9,0,[null,null,b],0)==='base','수동 우선');
   b.bt='양';
   ok(gpFieldShift(gpFieldSpray(b,'R'),'R',2)==='base','양타 기록에 타석 방향이 없음');
 });
 T('[12-11 전술판] 감독 합의 저장과 기존 저장 호환',()=>{
   gpSetup();
   const D=gplDefault(), id=D.lnR.find(x=>x[1]==='SS')[0];
-  ok(D.field.mode==='legacy','기존 저장 기본');
+  // old→new: the default is manager judgment on all rows.
+  ok(Object.values(D.field.rules).every(v=>v==='auto'),'기존 저장 기본');
   D.field={mode:'auto',players:{[id]:{d:-1,a:1},[-1]:{d:1,a:1}}};
   ok(gpSubmit(D).lines.some(x=>x.k==='field'&&x.ok),'전술 합의');
   const F=gpCur(G.user).L.field;
-  ok(F.mode==='auto'&&F.players[id].d===-1&&!F.players[-1],'정규화 저장');
+  ok(Object.values(F.rules).every(v=>v==='auto')&&F.bands.base[id].d===-1&&!F.bands.base[-1],'정규화 저장');
   ok(JSON.stringify(F)===JSON.stringify(gpFieldFix(F,G.user)),'멱등');
   const saved=gplDefault();
   saved.field=gpFieldFix(null);
@@ -18843,20 +18845,28 @@ T('[12-11 전술판] 감독 합의 저장과 기존 저장 호환',()=>{
 });
 T('[12-11 전술판] 게임 플랜 합의 뒤 양 팀 배치가 같은 물리 경로를 쓴다',()=>{
   const {U:hid,ai:aid}=gpSetup();
-  const D=gplDefault(); D.field.mode='deep';
+  const D=gplDefault(); D.field.rules.deep='deep';
   ok(gpSubmit(D).lines.some(x=>x.k==='field'),'수비 전술 합의');
   const starts=bpStart, seen={us:0,ai:0};
-  let allDeep=true;
+  const choose=gpFieldChoice;
+  let expected, allPicksMatch=true;
+  gpFieldChoice=(rules,style,inn,outs,base,lead,spray,side)=>{
+    expected=choose(rules,style,inn,outs,base,lead,spray,side);
+    if(rules&&expected.pick==='deep')allPicksMatch=allPicksMatch&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2];
+    return expected;
+  };
   bpStart=(fs,pos,d,side)=>{
     if(BP_OF[pos]){
-      if(fs.tid===G.user){ seen.us++; allDeep=allDeep&&fs.gpPosition?.pick==='deep'; }
+      if(fs.tid===G.user)seen.us++;
       else if(fs.gpPosition)seen.ai++;
+      if(fs.gpPosition)allPicksMatch=allPicksMatch&&fs.gpPosition.pick===expected?.pick;
     }
     return starts(fs,pos,d,side);
   };
   try{ withRng(121112,()=>simGame(G.day,hid,aid,false,{pitchRecords:false})); }
-  finally{ bpStart=starts; }
-  ok(seen.us>0&&seen.ai>0&&allDeep,'양 팀 타구의 출발 좌표에 적용 '+JSON.stringify(seen));
+  finally{ bpStart=starts; gpFieldChoice=choose; }
+  // old→new: deep is conditional. Both clubs must use the resolved formation.
+  ok(seen.us>0&&seen.ai>0&&allPicksMatch,'양 팀 타구의 출발 좌표에 적용 '+JSON.stringify(seen));
 });
 T('[12-11 외국인 경력팀] 후보 수준과 나이에 맞는 구단',()=>{fresh();
   const levels=['MLB','트리플A','NPB 1군','NPB 2군','CPBL','멕시코리그','ABL'];
@@ -18994,6 +19004,49 @@ T('[12-11 부상 빈도] 완화된 적중과 빗나감 모두 본 난수를 한 
     }
   }
 });
+T('[12-11r 사진·로고] 엑셀 사진·로고 칸은 묶은 그림을 쓰고 편집 표시 없이 패치·로스터 파일로 이어진다(구단주 12-11)',()=>{
+  fresh();
+  const img=n=>'data:image/webp;base64,UklGR'+'A'.repeat(n);
+  const A1=img(40), B1=img(44), C1=img(48);
+  const t=G.teams[1], q=Object.values(G.players).find(p=>p.team===t.id&&!p.foreign);
+  const rng=__rngCalls(), ed=JSON.stringify(G.edited||null);
+  ok(EXL_PLAY.some(c=>c[0]==='photo')&&EXL_CLUB.some(c=>c[0]==='logo'),'사진·로고 열');
+  ok(exlImageKey('사진/김하늘.JPG')==='김하늘'&&exlImageKey('logos\\\\Fox.svg')==='fox','파일 이름 맞추기');
+  const miss=exlPreview({'선수':excel1208Rows(q,{photo:'김하늘.jpg'})});
+  ok(miss.errors.length===1&&miss.errors[0].includes('김하늘.jpg')&&!miss.delta.length,'그림 없는 칸은 오류 '+miss.errors);
+  const clubRows=[exlHead(EXL_CLUB),exlRow(EXL_CLUB,{...exlClubCells(t),logo:'logos/여우.PNG'})];
+  const p=exlPreview({'선수':excel1208Rows(q,{photo:'사진/김하늘.jpg'}),'구단':clubRows},{'김하늘':A1,'여우':B1});
+  ok(!p.errors.length&&p.rows.length===2&&p.rows.every(r=>r.changes.length),'미리보기 '+JSON.stringify(p.rows.map(r=>r.changes))+p.errors);
+  ok(!patchImage('p:'+q.id),'미리보기는 저장을 바꾸지 않음');
+  ok(exlApply(p).n===2,'적용');
+  ok(patchImage('p:'+q.id)===A1&&patchImage('club:'+t.id)===B1,'사진·로고 저장');
+  ok(faceSVG(q)===A1&&exlImageSrc('club:'+t.id)===B1,'얼굴·로고 화면에 쓰임');
+  ok(JSON.stringify(G.edited||null)===ed&&__rngCalls()===rng,'편집 표시·주 난수 그대로');
+  ok(exlPlayerCells(q).photo==='p'+q.id+'.webp'&&exlClubCells(t).logo==='club-'+t.id+'.webp','내보내기 칸은 파일 이름');
+  const files=exlImageFiles();
+  ok(files['photos/p'+q.id+'.webp']===A1&&files['logos/club-'+t.id+'.webp']===B1,'묶음 파일 목록');
+  ok(!exlPreview({'선수':excel1208Rows(q,{})}).delta.length,'같은 칸을 다시 올리면 변경 없음');
+  const swap=exlPreview({'선수':excel1208Rows(q,{})},{['p'+q.id]:C1});
+  ok(!swap.delta.length,'파일 이름이 같으면 그림을 바꾸지 않음(칸 기준)');
+  const payload=JSON.parse(JSON.stringify(patchPayload('사진','',1)));
+  const row=payload.players.find(r=>r.key.id===q.id), club=payload.identity.clubs.find(c=>c.id===t.id);
+  ok(row&&payload.images[row.values.image]===A1&&club&&payload.images[club.image]===B1,'패치에 사진·로고');
+  const off=exlPreview({'선수':excel1208Rows(q,{photo:'없음'})});
+  ok(!off.errors.length&&exlApply(off).n===1&&!patchImage('p:'+q.id)&&exlPlayerCells(q).photo==='','없음은 게임 얼굴로');
+  fresh();
+  const pv=patchPreview(payload,null,{sameVersion:true});
+  ok(!patchApply(pv).err&&patchImage('p:'+q.id)===A1&&patchImage('club:'+t.id)===B1,'새 저장에 패치 적용 '+pv.errors.slice(0,3));
+  ok(JSON.stringify(G.edited||null)==='null'||!G.edited?.n,'패치 사진·로고는 편집 표시 없음 '+JSON.stringify(G.edited));
+  const q1=G.players[q.id], book=rosterSetWorkbook('사진 로스터','');
+  const images=Object.fromEntries(Object.entries(exlImageFiles()).map(([k,v])=>[exlImageKey(k),v]));
+  const pi=book['선수'][0].indexOf('사진'), ni=book['선수'][0].indexOf('이름'), li=book['구단'][0].indexOf('로고');
+  ok(book['선수'].some(r=>r[ni]===q1.name&&r[pi]==='p'+q.id+'.webp')&&book['구단'].some(r=>r[li]==='club-'+t.id+'.webp'),'로스터 파일 칸');
+  globalThis.__seed(121101); buildWorld({lite:true,year:2027});
+  const r=rosterSetApply(book,images);
+  const q2=Object.values(G.players).find(p=>patchImage('p:'+p.id)===A1);
+  ok(q2&&q2.team===q1.team&&q2.name===q1.name&&patchImage('club:'+t.id)===B1,'로스터 모드에서 사진·로고 '+(q2&&[q2.name,q1.name,q2.team])+r.errors.slice(0,3));
+  ok(!r.errors.some(e=>e.includes('그림')),'그림 오류 없음');
+});
 
 T('[12-11 피로] 같은 정책은 사용자·AI에 같은 야수와 불펜 휴식 기준을 적용한다',()=>{
   fresh();
@@ -19079,6 +19132,68 @@ T('[12-11 투구 엔진 2단계] 접촉 품질은 타석마다 평균 0, 웜스�
     ok(S.sz[0]>base.sz[0]*1.4&&Math.abs(v[0]-.083)<1e-3&&Math.abs(v[1]-.198)<1e-3,'특성 훅이 적용되지 않거나 목표를 못 맞춤'); ok(PE_HOOKS.setup.length===0&&PE_HOOKS.anchor.length===0,'훅 목록이 비어 있지 않음'); }
   globalThis.__seed(1212); const c0=globalThis.__rngCalls(); PITCH_ENGINE=1; let r; try{ r=peResolve(bs[3],ps[2],null,{bb:.083,k:.198,hbp:.0125,hrA:.025,wall:.004},.61); }finally{ PITCH_ENGINE=0; }
   ok(globalThis.__rngCalls()===c0&&(r==='BIP'||PE_BAB===0)&&Math.abs(PE_BAB)<.06,'투구 엔진 2단계가 주 난수를 쓰거나 BABIP 이동이 범위를 벗어남 '+r+' '+PE_BAB); PE_SEQ=null; PE_BAB=0;
+});
+T('[카페 12-11 시설 단계 복구] 소수·숫자 아닌 시설 단계가 든 저장은 불러올 때 정수로 고쳐지고 시설 현황이 오류 없이 그려진다',()=>{fresh();facInit();aiFacAll();const o=G.teams.find(t=>t.id!==G.user);const F=G.fac;F.age=F.age||{};F.it.indoor=1.5;F.it.weight='x';F.age.weight={lv:2,y:G.year};F.it.rehab='y';F.bld.rehab={lv:3,done:G.day+50,c:100};F.it.lab='z';F.it.hq=2.9;o.fi.it.dorm=2.7;o.fi.it.fut='bad';o.fi.lv=NaN;
+  G=JSON.parse(JSON.stringify(G));migrateDraft();const U=G.fac,O=G.teams[o.id].fi;
+  ok(U.it.indoor===1&&U.it.weight===2&&U.it.rehab===2&&U.it.lab===0&&U.it.hq===2,'우리 구단 단계 복구 '+JSON.stringify(U.it));ok(O.it.dorm===2&&O.it.fut===0&&Number.isFinite(O.lv)&&G.teams[o.id].fac===O.lv,'다른 구단 단계 복구 '+JSON.stringify(O.it)+' lv '+O.lv);
+  ok([U,...G.teams.map(t=>t.fi).filter(Boolean)].every(S=>Object.keys(S.it).every(k=>!FACI[k]||Number.isInteger(S.it[k]))),'정수가 아닌 시설 단계가 남음');ok(Number.isFinite(U.lv)&&Number.isFinite(facUpkeep()),'종합 등급·유지비가 숫자가 아님');
+  const j=JSON.stringify(G);facLvRepair();ok(JSON.stringify(G)===j,'복구가 두 번째 실행에서 저장을 바꿈');
+  const p=domestic(G.user)[0];const e=facEff(p);ok(Number.isFinite(e.g)&&Number.isFinite(e.d)&&Number.isFinite(facFatRecovery(G.user,p)),'시설 효과가 숫자가 아님');
+  const I=new Function(globalThis.__src1122c('src/gfx/facilities/iso.js')+';return {isoThumb};')();ok(FACKA.every(k=>I.isoThumb(k,facOf(k),'#d6333f',null).includes('<svg')),'시설 카드 그림 오류');
+  for(const v of [1.5,NaN,undefined,'x',-1,9])ok(I.isoThumb('indoor',v,'#d6333f',null).includes('<svg')&&I.isoThumb('hq',v,'#d6333f',0.5).includes('<svg'),'isoThumb 단계 '+v+' 오류');
+  for(const k of FACK)G.fac.it[k]=FAC_MAX;G.fac.it.lab=1.5;G.fac.bld={};const tu=team(G.user);tu.indie=false;delete tu.champFacY;G.champFacY=null;champFacilityGift(tu,G.year+9);ok(G.fac.it.lab===2,'우승 포상이 소수 단계를 정수로 올리지 않음 '+JSON.stringify(G.fac.it));});
+T('[카페 12-11 미국직행 설득권] 1차 지명 시행 중에는 선수 연고 권역 구단이 설득하고, 그 선수를 뽑을 수 없는 전체 1순위 구단은 설득 이벤트를 받지 않는다',()=>{fresh();const U=G.user;const ar=id=>teamArea(id);
+  const ids=G.teams.map(t=>t.id);const A=ids.find(id=>id!==U&&ar(id)&&ar(id)!==ar(U));const Tm=ids.find(id=>id!==U&&id!==A&&ar(id)&&ar(id)!==ar(A)&&ar(id)!==ar(U));ok(ar(U)&&A!=null&&Tm!=null,'준비: 연고 권역이 다른 세 구단');
+  const r1=[A,Tm,U,...ids.filter(id=>id!==A&&id!==Tm&&id!==U)];const p=G.players[G.draftClass.find(id=>G.players[id]&&G.players[id].prospect)];ok(p,'준비: 후보');
+  const dpo=draftPickOrder,dor=draftOrders,up=US_HS.p,evs=()=>(G.evs||[]).filter(e=>e.k==='usHs'&&e.data&&e.data.pid===p.id);
+  try{ draftOrders=()=>({r1,r2:r1});
+    const run=()=>{ G.evs=(G.evs||[]).filter(e=>e.k!=='usHs');delete p.usOff;delete p.usStay;p.prospect=true;p.college=false;p.pot=99;G.draftClass=[p.id];US_HS.p=1;G.day=KD(7,10);hsUsDaily(); };
+    G.terrD={on:false,from:null,last:null,prop:null,hist:[]};p.area=ar(Tm);draftPickOrder=()=>[{tid:U,rd:1,no:1}];ok(usHsHolder(p).tid===U,'1차 지명이 없으면 전체 1순위가 설득');run();ok(evs().length===1,'1차 지명이 없을 때 1순위 우리 구단 이벤트');
+    G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]};ok(usHsHolder(p).tid===Tm,'연고 구단이 설득권을 가짐 '+JSON.stringify(usHsHolder(p)));run();ok(evs().length===0,'다른 구단 연고 선수인데 전체 1순위 우리 구단이 설득 이벤트를 받음');
+    p.usOff={club:'뉴욕',bonus:200,y:G.year};ok(/1차 지명/.test(usHsWhy({data:{pid:p.id}},1)),'설득 자격이 연고 구단 기준이 아님');
+    p.area=ar(U);draftPickOrder=()=>[{tid:A,rd:1,no:1}];ok(usHsHolder(p).tid===U,'우리 연고 선수는 우리 구단이 설득권');run();ok(evs().length===1,'우리 연고 선수인데 이벤트가 없음 (전체 1순위는 다른 구단)');p.usOff=p.usOff||{club:'뉴욕',bonus:200,y:G.year};ok(usHsWhy({data:{pid:p.id}},1)==='','우리 연고 선수 설득 자격');
+  }finally{ draftPickOrder=dpo;draftOrders=dor;US_HS.p=up; } });
+T('[12-11 전술판] 상황 우선순위와 수동 선택의 적용 범위',()=>{
+  const choose=(rules,inn,outs,base,lead,side='R',style=2)=>gpFieldChoice(rules,style,inn,outs,base,lead,()=>({known:true,n:40,pull:24}),side);
+  const rules={in:'base',dp:'dp',deep:'deep',left:'left',right:'off'};
+  const check=(row,pick,...args)=>{const actual=choose(rules,...args); ok(actual.row===row&&actual.pick===pick,row+' / '+JSON.stringify(actual));};
+  check('in','base',8,0,[1,0,1],1);
+  check('dp','dp',8,1,[1,0,0],1);
+  check('deep','deep',8,2,[1,0,0],1);
+  check('right','base',8,2,[0,1,0],1);
+  check('left','left',7,2,[0,0,0],1,'L');
+  check('in','base',8,0,[0,0,1],1,'R',0);
+  const open=gpFieldChoice({in:'in',dp:'dp',deep:'deep',left:'left',right:'right'},1,6,0,[0,0,0],0,()=>({known:true,n:40,pull:12}),'R');
+  ok(open.row==='base'&&open.pick==='base','평소에는 고정 대형을 적용하지 않음');
+});
+T('[12-11 전술판] 감독 판단은 이전 자동 배치와 동일',()=>{
+  const {rules}=gpFieldFix(null);
+  for(const style of [0,1,2])for(const inn of [6,7,8,9])for(const outs of [0,1,2])
+  for(let mask=0;mask<8;mask++)for(const lead of [-2,-1,0,1,2,3,4])
+  for(const side of ['L','R'])for(const [known,n,pull] of [[true,29,29],[true,50,20],[true,50,21],[true,50,24],[false,50,50]]){
+    const base=[mask&1,mask&2,mask&4], spray={known,n,pull};
+    const old=style>0&&base[2]&&outs<2&&inn>=(style===2?7:8)&&Math.abs(lead)<=1?'in':
+      base[0]&&outs<2?'dp':
+      style>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2]?'deep':
+      known&&n>=30&&style>0&&pull/n>=(style===2?.42:.48)?(side==='R'?'right':'left'):'base';
+    ok(gpFieldChoice(rules,style,inn,outs,base,lead,()=>spray,side).pick===old,'이전 자동 배치와 일치');
+  }
+});
+T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 [11-09b]',()=>{
+  gpSetup();
+  const id=playersOf(G.user)[0].id, rng=__rngState(), calls=__rngCalls();
+  for(const mode of ['legacy','auto',...Object.keys(GP_FIELD_ROWS)]){
+    const g={tid:G.user,L:{field:{mode,players:{[id]:{d:-1,a:1}}}}};
+    gpPurge(g);
+    const F=g.L.field;
+    for(const row of Object.keys(GP_FIELD_ROWS))ok(F.rules[row]===(mode===row?row:'auto'),'이전 '+mode+' / '+row);
+    ok(gpFieldBands(F,'in')[id].d===-1,'평소 위치 상속');
+    F.bands.in={[id]:{d:0,a:0}};
+    const saved=JSON.stringify(F);
+    gpPurge(g);
+    ok(JSON.stringify(g.L.field)===saved&&gpFieldBands(g.L.field,'in')[id].d===0,'상황별 기본 위치 유지와 멱등');
+  }
+  ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
