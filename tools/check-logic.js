@@ -19794,6 +19794,70 @@ T('[12-11 의무팀 검수] 상대 위험 문구와 패치노트 문체',()=>{
 });
 T('[12-11 금액 표시] 실질 가치는 화면을 그리는 동안에만 물가 지수로 나누고 저장·난수·메일 문장은 그대로 [금액표시]',()=>{fresh();const j=JSON.stringify(G),r=__rngState(),hadFix=Object.hasOwn(G,'ecoFix'),f0=G.ecoFix,y0=G.year;try{ok(!moneyRealPref()&&money(1000)==='10억'&&mvRun(()=>moneyY(1000,2028))==='10억','기본(그해 금액)이 바뀜');moneyRealSet(true);ok(money(1000)==='10억','화면 밖(메일·뉴스 문장 생성)에서 실질 가치로 바뀜');ok(mvRun(()=>moneyY(1000,2026))==='10억','2026년 금액이 바뀜');const k=mvIdx(2028);ok(Math.abs(k-15873/14397)<1e-9,'2028 물가 지수 '+k);ok(mvRun(()=>moneyY(1000,2028))===money0(1000/k)&&mvRun(()=>moneyY(1000,2028))==='9.07억','2028년 10억이 2026년 가치로 안 바뀜 '+mvRun(()=>moneyY(1000,2028)));ok(mvRun(()=>moneyY(-1000,2028))==='-9.07억','음수');ok(mvRun(()=>fineWon(Math.round(10000*mvIdx())))==='1억원','벌금 표기 '+mvRun(()=>fineWon(Math.round(10000*mvIdx()))));G.year=2031;delete G.ecoFix;const v=mvRun(()=>moneyY(1000,2031));ok(!Object.hasOwn(G,'ecoFix')&&v==='9.07억','화면 계산이 물가 고정값(ecoFix)을 저장에 씀 '+v);}finally{moneyRealSet(false);G.year=y0;if(hadFix)G.ecoFix=f0;else delete G.ecoFix;}ok(JSON.stringify(G)===j&&__rngState()===r,'금액 표시가 저장/난수를 바꿈');ok(mvRun(()=>money(1000))==='10억','되돌린 뒤 기본 표시');});
 
+T('[12-11 코치 풀] 시장에서 빠진 프로 코치는 풀에 남고, 연고 없는 고교 빈자리를 같은 주 난수로 채운다',()=>{ fresh(); schList(); G.cpool=[]; G.cptr=[];
+  const c=mkCoach('fb'); c.age=48; c.from=G.teams[1].id; c.fromY=G.year; c.cs=G.year-2; G.cmarket.push(c); const filler=mkCoach('fp'); G.cmarket.push(filler);
+  const snap=cpSnap(); G.cmarket=G.cmarket.filter(x=>x!==c&&x!==filler); ok(cpCatchGone(snap)===1,'경력 있는 사람만 풀로');
+  const x=G.cpool.find(y=>y.id===c.id); ok(x&&x.ch.length===1&&x.ch[0][2]==='p'&&x.ch[0][3]===c.from&&x.ch[0][0]===G.year-2,'프로 경력 기록'); ok(!G.cpool.some(y=>y.id===filler.id),'일한 적 없는 시장 후보는 남기지 않음');
+  const S=Object.values(schList())[0]; G.ob=[]; x.ar=S.area;
+  const nm0=_nmSet?new Set(_nmSet):null, nd0=_nmDay; globalThis.__seed(7); const a=schNewCoach0(S,false); const n0=globalThis.__rngCalls(), r0=R();
+  _nmSet=nm0; _nmDay=nd0; globalThis.__seed(7); const b=schNewCoach(S,false); const n1=globalThis.__rngCalls(), r1=R();
+  ok(n0===n1&&r0===r1,'풀에서 뽑아도 주 난수 소비 같음'); ok(!a.cp&&b.cp===c.id&&b.name===c.name&&Number.isFinite(b.dv)&&b.from===c.from,'선수 출신처럼 만든 사람 대신 풀 사람');
+  ok(!G.cpool.some(y=>y.id===c.id),'부임하면 풀에서 빠짐'); ok(cpHistTxt(b.ch).length===1&&/2군 타격코치/.test(cpHistTxt(b.ch)[0]),'경력 글');
+  schSetCoach(S,b); cpFromHs(S,b); const back=G.cpool.find(y=>y.id===c.id); ok(back&&back.ch.length===2&&back.ch[1][2]==='h'&&back.ch[1][3]===S.n,'고교 감독에서 물러나면 학교 경력을 들고 풀로');
+});
+T('[12-11 코치 풀] 고교 감독의 육성력이 학교 전력 변화와 선수 성장에 들어간다(주 난수 같음)',()=>{ fresh(); schList(); const S=Object.values(schList())[0], o=amHsObj(S.n); ok(o,'준비');
+  const run=dv=>{ S.coach=Object.assign({},S.coach,{dv}); o.lv=55; o.lh=[]; globalThis.__seed(3); amLvDrift({rec:{},tour:{},y:G.year}); return [o.lv,globalThis.__rngCalls()]; };
+  const hi=run(80), lo=run(35); ok(hi[1]===lo[1],'난수 소비 같음'); ok(hi[0]>lo[0],'육성력 높은 감독 학교가 더 강해짐 '+hi[0]+' vs '+lo[0]);
+  S.coach.dv=80; const g1=amCoachGrow(S.n); S.coach.dv=35; const g2=amCoachGrow(S.n); ok(g1>0&&g2<0&&g1<=.25,'겨울 성장 가산 '+g1+' '+g2);
+  const old={id:'h1',rep:70,sty:'육성형'}; ok(cpHsDv(old)===cpHsDv(old)&&cpHsDv(old)>cpHsDv({id:'h1',rep:40,sty:'엄격형'}),'옛 감독 육성력은 명성으로 정해진 값');
+});
+T('[12-11 코치 풀] 미지명 일부는 지도자 연수 뒤 풀로, 겨울에 풀 사람 일부는 프로 코치 시장으로 (주 난수 없음)',()=>{ fresh(); schList(); G.cpool=[]; G.cptr=[]; const sn=Object.keys(schList())[0];
+  let tries=0; for(let i=0;i<2000&&G.cptr.length<3;i++){ tries++; cpTrainee({id:880000+i,name:'연수생'+i,school:sn,area:'서울',age:18,isP:i%2===0}); }
+  ok(G.cptr.length===3&&tries>=6,'일부만 연수: '+tries); const n=G.cptr.length; cpTrainee({id:G.cptr[0].id.slice(1)*1,name:'x',age:18}); ok(G.cptr.length===n,'같은 사람 두 번 안 받음');
+  let okId=null; for(let i=0;i<500&&!okId;i++){ const id='t77'+i; if(cpU('cptrOk',id)<.7)okId=id; } G.cptr=[{id:okId,nm:'김연수',s:sn,ar:'서울',a:19,y:G.year-6,t:6,P:1,c:0}];
+  let backId=null; for(let i=0;i<500&&!backId;i++){ const id='c55'+i; if(cpU('cpback',id+':'+G.year)<.35)backId=id; } G.cpool.push({id:backId,nm:'박복귀',a:45,sk:62,dv:60,r:'pc',y:G.year-3,ch:[[G.year-8,G.year-3,'p',G.teams[2].id,'pc']],src:'p'});
+  const m0=G.cmarket.length, st=globalThis.__rngState(); const out=cpYear(); ok(globalThis.__rngState()===st,'겨울 처리에 주 난수 없음');
+  ok(out.tr===1&&G.cpool.some(x=>x.id===okId&&x.ch[0][2]==='t'&&x.ch[0][3]===sn&&x.a===25),'연수 마친 사람이 풀에');
+  const k=G.cmarket.find(c=>c.cp===backId); ok(out.pro===1&&G.cmarket.length===m0+1&&k&&k.name==='박복귀'&&k.id===backId&&CROLE[k.role].g===2&&k.ch.length===1&&/프로 복귀/.test(k.car),'프로 시장으로 복귀(2군 자리)');
+  ok(typeof coachCanHire(G.teams[1].id,k,{auto:true,cur:null})==='boolean','AI 구단도 같은 시장 규칙으로 검토');
+});
+T('[12-11 코치 풀] 고교 운영 이사도 같은 풀에서 감독을 뽑는다',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0], S=schList()[n]; ok(hsDirTake(n)==='','부임');
+  G.cpool=[{id:'c4242',nm:'최풀',a:50,sk:55,dv:66,r:'fb',y:G.year,ch:[[G.year-4,G.year,'p',G.teams[3].id,'fb']],src:'p',ar:S.area}]; G.hsdCand=null; G.ob=[];
+  const C=hsDirCands(), c=C.find(x=>x.cp==='c4242'); ok(C.length===3&&c,'풀 사람이 후보에'); const old=S.coach;
+  ok(hsDirHire(c.id)===''&&S.coach.cp==='c4242'&&!G.cpool.some(x=>x.id==='c4242'),'선임하면 풀에서 빠짐'); ok(!old.ob===G.cpool.some(x=>x.nm===old.name)||old.age>=64,'물러난 감독은 풀로');
+});
+T('[12-11 코치 풀] 옛 저장 풀 정리는 멱등이고 난수가 없다 [11-09b]',()=>{ fresh(); delete G.cpool; delete G.cptr; const st0=globalThis.__rngState(); cpMigrate(); ok(!('cpool' in G)&&!('cptr' in G)&&globalThis.__rngState()===st0,'없으면 만들지 않음');
+  G.cpool=[{id:'a',nm:'가',a:40,sk:50,dv:50,ch:[]},{id:'a',nm:'가',a:40},{bad:1},{id:'b',nm:'나',a:44}]; G.cptr={};
+  const st=globalThis.__rngState(); cpMigrate(); const s1=JSON.stringify([G.cpool,G.cptr]); cpMigrate(); ok(JSON.stringify([G.cpool,G.cptr])===s1&&globalThis.__rngState()===st,'두 번 불러도 같고 난수 없음');
+  ok(G.cpool.length===2&&G.cpool[1].sk===45&&Array.isArray(G.cpool[1].ch)&&!('cptr' in G),'중복·깨진 항목 정리');
+});
+T('[12-11 코치 풀 검수] 프로 시장으로 돌아온 풀 코치는 월간 이탈을 해시 난수로 정해 기존 후보의 주 난수 횟수와 다음 값이 같다',()=>{ fresh(); G.cpool=[]; G.cmMonth=null; if(dobj(G.day).m===8)G.day+=40;
+  const s0=JSON.stringify(G), nm0=_nmSet?new Set(_nmSet):null, nd0=_nmDay;
+  const run=extra=>{ G=JSON.parse(s0); _nmSet=nm0?new Set(nm0):null; _nmDay=nd0; const ids0=G.cmarket.map(c=>c.id);
+    if(extra){ G.cpool=[{id:'c97001',nm:'한복귀',a:47,sk:60,dv:58,r:'fb',y:G.year-2,ch:[[G.year-6,G.year-2,'p',G.teams[2].id,'fb']],src:'p'}]; const c=cpToMarket(cpTake('c97001')); ok(c&&c.cpx===1,'복귀 표시'); }
+    globalThis.__seed(5); coachMarketMonth(); return {n:globalThis.__rngCalls(),r:R(),kept:ids0.filter(id=>G.cmarket.some(c=>c.id===id)).join(',')}; };
+  const a=run(false), b=run(true); ok(a.n===b.n&&a.r===b.r,'주 난수 횟수·다음 값 같음 '+a.n+'/'+b.n); ok(a.kept===b.kept,'기존 후보 이탈 결과 같음');
+});
+T('[12-11 코치 풀 검수] 풀 출신 고교 감독은 원래 뽑힌 감독(그림자) 기준으로 예전 겨울 난수를 쓰고, 본인 은퇴는 따로 정한다',()=>{ fresh(); schList(); G.cpool=[]; const S=Object.values(schList())[0];
+  const s0=JSON.stringify(G), nm0=_nmSet?new Set(_nmSet):null, nd0=_nmDay;
+  const run=(orig,pool)=>{ G=JSON.parse(s0); _nmSet=nm0?new Set(nm0):null; _nmDay=nd0; const X=schList()[S.n];
+    X.coach=Object.assign({},X.coach,{ob:null,alma:false},orig); if(pool){ X.coach=Object.assign({},X.coach,{id:'hc98001',cp:'c98001',name:'풀감독',sh:{age:orig.age,rep:orig.rep,ob:null}},pool); }
+    globalThis.__seed(9); schYear(); return {n:globalThis.__rngCalls(),r:R(),c:schList()[S.n].coach}; };
+  for(const orig of [{age:65,rep:50},{age:50,rep:70},{age:45,rep:40}]){ const a=run(orig,null), b=run(orig,{age:40,rep:30}), c2=run(orig,{age:62,rep:80});
+    ok(a.n===b.n&&a.r===b.r&&a.n===c2.n&&a.r===c2.r,'주 난수 같음 '+JSON.stringify(orig)+' '+a.n+'/'+b.n+'/'+c2.n); }
+  const a=run({age:45,rep:40},null), b=run({age:45,rep:40},{age:65,rep:50}); ok(a.n===b.n&&a.r===b.r,'본인 66세 은퇴도 주 난수 없음');
+  ok(b.c.cp!=='c98001'&&b.c.sh&&b.c.sh.age===46&&!b.c.ob,'풀 감독 66세면 물러나고 후임이 그림자를 잇는다');
+});
+T('[12-11 코치 풀 검수] AI 학교와 고교 운영 이사 후보는 같은 자격·우선순위 함수를 쓴다',()=>{ fresh(); schList(); const S=Object.values(schList())[0];
+  const far=Object.values(schList()).find(x=>x.area!==S.area); const mk=(id,ar)=>({id,nm:'풀'+id,a:50,sk:55,dv:60,r:'fb',y:G.year,ch:[],src:'p',ar});
+  G.cpool=[mk('c99001',far.area)]; const ob={id:99901,name:'오비',area:far.area,school:far.n,team:G.teams[1].id};
+  const obC={id:'h99901',name:'오비',age:50,rep:50,ob:99901,alma:false}, gen={id:'h1',name:'생성',age:50,rep:50,ob:null,alma:false};
+  G.ob=[ob]; ok(!cpAltFor(S,obC)&&cpAltFor(S,gen).id==='c99001','연고 없는 풀 사람: 생성 감독만 대신');
+  const L1=cpDirSwap(S,[obC,gen]); ok(L1[0]===obC&&L1[1].cp==='c99001','이사 후보도 같은 규칙');
+  G.cpool=[mk('c99002',S.area)]; ok(cpAltFor(S,obC).id==='c99002','연고 있는 풀 사람은 연고 없는 OB도 대신'); ob.area=S.area; ok(!cpAltFor(S,obC),'연고 있는 OB는 그대로');
+  const L2=cpDirSwap(S,[gen,Object.assign({},gen,{id:'h2'})]); ok(L2[0].cp==='c99002'&&L2[1].id==='h2','한 사람은 한 자리만');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
