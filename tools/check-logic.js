@@ -21056,6 +21056,95 @@ T('[12-12 확장 키트] 11-09b 옛 저장의 표시색과 사진 배정 수리�
   ok(expKitMigrate()===0&&faceTMigrate()===0&&migrated===JSON.stringify(G),'복구 멱등성');
   ok(__rngCalls()===calls,'표시색 또는 사진 배정 수리가 주 난수를 사용함');
 });
+T('[review4 1212] 성향 타석의 후속 판정은 원래 결과의 주 난수 흐름을 보존한다',()=>{
+  fresh(); G.day=G.cal.open; G.entryY=G.year; for(const t of G.teams)setEntry(t.id);
+  const home=G.user, away=G.teams.find(t=>t.id!==home).id, save=JSON.stringify(G);
+  const original={outcome,batterPlatePreference,peResolve,bipResolve,fdPA};
+  const stopped={};
+  function run(originalOut,changed,target){
+    G=JSON.parse(save); worldReset();
+    const stream=FrontOfficeCore.createSeededRandom(1212), trace=[];
+    let pa=0, watch=false, result;
+    const main=()=>{const x=stream(); if(watch)trace.push(x); return x;};
+    const old=FO_RNG; FO_RNG=main;
+    batterPlatePreference=()=>changed&&pa===target?1:0;
+    peResolve=()=>originalOut?'BB':'BIP';
+    bipResolve=()=>{LBIP={t:'GB',pos:'SS'}; return 'OUT';};
+    outcome=(b,p,dv,fp,fs,pcd,follow)=>{
+      pa++; watch=pa===target;
+      FO_RNG=()=>{FO_RNG=main; main(); return pa===target&&originalOut?.55:0;};
+      try{return original.outcome(b,p,dv,fp,fs,pcd,follow);}
+      finally{FO_RNG=main;}
+    };
+    fdPA=(fs,o,dp,error,...args)=>{
+      if(pa===target){ result={o,dp,error,trace:trace.slice(),next:main()}; throw stopped; }
+      return original.fdPA(fs,o,dp,error,...args);
+    };
+    try{simGame(G.day,home,away,false,{pitchRecords:false});}
+    catch(e){if(e!==stopped)throw e;}
+    finally{FO_RNG=old; ({outcome,batterPlatePreference,peResolve,bipResolve,fdPA}=original);}
+    ok(result,'타석 후속 판정에 도달해야 함'); return result;
+  }
+  for(const originalOut of [false,true])for(const target of [1,2]){
+    const legacy=run(originalOut,false,target), changed=run(originalOut,true,target);
+    ok(legacy.o===(originalOut?'OUT':'BB')&&changed.o===(originalOut?'BB':'OUT'),'타석 결과가 실제로 바뀌어야 함 '+JSON.stringify([legacy,changed]));
+    if(originalOut)ok(legacy.trace.length>1&&!changed.dp&&!changed.error,'원래 실책·병살 판정은 실제 볼넷에 반영되지 않음');
+    ok(JSON.stringify(legacy.trace)===JSON.stringify(changed.trace)&&legacy.next===changed.next,
+      '실책·병살 등 후속 처리와 다음 주 난수 '+JSON.stringify([legacy,changed]));
+  }
+});
+T('[review4 1212] 새 고교 감독 그림자는 시장 카드를 재사용해도 후보 생성 주 난수를 쓴다',()=>{
+  fresh(); const S=Object.values(schList())[0], c=S.coach;
+  c.age=53; c.sh={age:66,rep:78,ob:null};
+  const make=schNewCoach0;
+  try{schNewCoach0=()=>({age:51,rep:77,ob:null}); schShadowNext(S,c);}finally{schNewCoach0=make;}
+  const shadow=JSON.stringify(c.sh), ca=G.cmarket, sa=G.scoutMarket, old=G.schOut, names=_nmSet, nameDay=_nmDay;
+  const existing={id:'c'+c.id,hs:S.n,hsCoach:c.id,name:c.name,role:'fm'};
+  const run=keep=>{
+    c.sh=JSON.parse(shadow); G.cmarket=keep?[existing]:[]; G.scoutMarket=[]; G.schOut=keep?[{id:existing.id,k:'c',n:S.n}]:[];
+    _nmSet=null; _nmDay=null; // Start both comparisons with the same name availability.
+    __seed(1212); const card=schToMarket(S), calls=__rngCalls(); const next=R();
+    ok([...(G.cmarket||[]),...(G.scoutMarket||[])].filter(x=>schPerson(x)===c.id).length===1,'시장 후보 중복 없음');
+    if(keep)ok(card===existing,'이미 공개된 카드 재사용');
+    const before=__rngCalls(); ok(schToMarket(S)===card&&__rngCalls()===before,'같은 그림자의 같은 카드 재조회에는 추가 추첨 없음');
+    return {calls,next};
+  };
+  try{const a=run(false),b=run(true);ok(a.calls>0&&JSON.stringify(a)===JSON.stringify(b),'기존 카드 유무와 새 그림자의 난수 흐름 '+JSON.stringify([a,b]));}
+  finally{G.cmarket=ca;G.scoutMarket=sa;G.schOut=old;_nmSet=names;_nmDay=nameDay;}
+});
+T('[review4 1212] 해외 시즌 누계는 계약 시점에 고정하고 구형 계약은 확정 기록만 사용한다',()=>{
+  fresh(); const y=G.year, tid=G.user, check=foreignCheck, tempCheck=fTmpErr;
+  const current={y,l:'트리플A',c:3,g:120,pa:480,ab:410,h:98,bb:70};
+  const create=()=>{const p=newForeign('용병',{isP:false,market:true}); Object.assign(p,{team:null,prevLvl:'트리플A',prev:{y:y-1,lvl:'트리플A',c:3,g:80},ovpL:[],ovpCur:{...current}}); delete p.now; delete p.ovpObs; return p;};
+  const rows=(p,year=y)=>foreignClubHistory(p).filter(h=>h.y===year);
+  try{
+    foreignCheck=()=>'';
+    G.day=KD(3,1); const early=create();
+    ok(rows(early)[0]?.gp===0,'시장에 있을 때는 개막 전 0경기');
+    ok(signForeign(tid,early.id)===''&&early.ovpSigned?.g===0,'개막 전 계약이 0경기를 고정');
+    const temporary=create(); fTmpErr=()=>'';
+    ok(signTempForeign(tid,early.id,temporary.id)===''&&temporary.ovpSigned?.g===0,'개막 전 부상 대체 계약도 0경기를 고정');
+    G.day=KD(6,12); const mid=create(); mid.now={y,lvl:'트리플A',c:3,g:25,pa:100};
+    ok(signForeign(tid,mid.id)===''&&mid.ovpSigned?.g===25,'시즌 중 계약은 공개 누계를 고정');
+    mid.now.g=80; mid.now.pa=320;
+    const legacy={...JSON.parse(JSON.stringify(early))}; delete legacy.ovpSigned;
+    G.day=KD(7,15); const n=__rngCalls(), saved=JSON.stringify([early,mid,legacy]);
+    ok(!rows(early).length&&!rows(legacy).length,'개막 전 계약 이후에 전망치를 기록으로 늘리지 않음');
+    const older={...legacy,age:35,fkbo:null,ovRecruit:null};
+    ok(!foreignClubHistory(older).some(h=>h.est),'이적 선수의 경력은 나이로 지난 시즌을 추정하지 않음');
+    ok(rows(mid)[0]?.gp===25,'나중 조회에도 계약 때 실제 누계');
+    const archived={...legacy,ovpL:[{y,l:'트리플A',c:3,g:12,pa:50}]};
+    ok(rows(archived).length===1,'구 저장의 확정 기록은 유지');
+    ok(__rngCalls()===n,'구 저장 경력 조회는 난수를 쓰지 않음');
+    const repeat=create(); repeat.fjD=legacy.fjD;
+    ok(signForeign(tid,repeat.id)===''&&repeat.ovpSigned===null&&!rows(repeat).length,'구 계약을 다시 맺어도 처음에 없던 해외 기록은 생기지 않음');
+    const readCalls=__rngCalls();
+    G.year=y+1; G.day=KD(6,12);
+    ok(!rows(early).length&&!rows(temporary).length&&!rows(legacy).length&&rows(mid)[0]?.gp===25,'다음 해에도 계약 누계로만 집계');
+    ok(JSON.stringify([early,mid,legacy])===saved&&__rngCalls()===readCalls,'조회 반복은 난수와 세이브를 바꾸지 않음');
+  }finally{foreignCheck=check; fTmpErr=tempCheck;}
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
