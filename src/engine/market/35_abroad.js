@@ -513,7 +513,7 @@ function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)ret
 /* oldOk: the old rule (pre 12-11) would roll on main R() for this choice */
 function usHsOldOk(p,i){ const main=usHsMainHolder(p); return !(p.usSh&&p.usSh.y===G.year)&&!!main&&main.tid===G.user&&!G.unemp&&(i!==0||signFunds(G.user)>=usHsCost(p,0)); }
 /* post-review 12-11: a click the old rule accepted (it rolled on main R()) is not stopped here; pick() makes that draw and closes the event as not persuaded with the reason */
-function usHsCan(e,i){ const why=usHsWhy(e,i); if(!why)return ''; const p=G.players[e.data.pid]; return p&&p.prospect&&p.usOff&&usHsOldOk(p,i)?'':why; }
+function usHsCan(e,i){ const why=usHsWhy(e,i); if(!why)return ''; const p=G.players[e.data.pid]; if(p&&!G.unemp&&!usHsRoom(G.user)&&usHsCands(p).some(c=>c.tid===G.user&&c.terr))return why; /* postreview3 12-12: our territory slot lost its roster room after the event appeared: blocked (no main R()) until a slot is free, as before the 12-11 change */ return p&&p.prospect&&p.usOff&&usHsOldOk(p,i)?'':why; }
 EVH.usHs={ can:usHsCan, pick(e,i){ const p=G.players[e.data.pid]; if(!p||!p.prospect||!p.usOff)return '이미 정리된 일입니다.';
   if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } const why=usHsWhy(e,i), div=!!(p.usSh&&p.usSh.y===G.year), oldOk=usHsOldOk(p,i);
   if(why){ if(oldOk){ const r=R(); p.usSh={y:G.year,st:r<usHsCh(G.user,p,i)?1:0}; } e.pick=2; return why+' 설득하지 않았습니다.'; } /* 자동 처리로 와도 같은 조건 */

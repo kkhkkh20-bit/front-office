@@ -1,6 +1,11 @@
 # Status
 
-Updated 2026-12-11.
+Updated 2026-12-12.
+
+## postreview3-1212-ready
+
+- 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
+- Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
 
 ## High-school league stage 4
 
@@ -14,6 +19,11 @@ Updated 2026-12-11.
 - Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
 - Push only the ready branch. Keep the game build artifacts local.
 
+## Expansion nicknames ready
+
+- exp-nick-1212-ready is based on main 1ee9b38ac. Ten new names and marks preserve the stored names and art of existing clubs. Evidence and captures are in [exp-nick-1212.md](exp-nick-1212.md).
+- Build, static, badges, 12-11, 11-09b and three-seed initial world/RNG checks passed. Founding tests passed 55/58, with all three failures reproduced on unchanged main.
+
 ## Player styles ready
 
 - Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.
@@ -26,6 +36,7 @@ Updated 2026-12-11.
 
 ## Other handoffs from main
 
+- carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
 - fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
 - postreview-fix-1211-ready: four post-deploy fixes and rule tests.
 - cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.

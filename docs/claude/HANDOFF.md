@@ -1,3 +1,9 @@
+# Expansion nicknames handoff
+
+- Branch: exp-nick-1212-ready, based on main 1ee9b38ac. The nickname draw and its main RNG boundary stay in 89_league_expansion.js.
+- Regenerate nickname and fallback imagery with tools/gen-badges-v23.py. The eight illustrated kits accept every new and legacy nickname; first two kits retain their approved marks.
+- [Designs, captures and check results](exp-nick-1212.md).
+
 # Balance harness handoff
 
 - Worktree branch: `codex-balance`, based on local `main` at `7fca2e7`.
@@ -460,3 +466,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The graduation table, school prestige and both candidate views share the career data. Legacy years remain unrecorded. New career, growth and press draws use side streams.
 - Both builds and static checks passed. High-school rules 89, final added cases 2, 12-11 cases 128 and 11-09b cases 28. Direct same-output and the complete world comparison matched main. Desktop and mobile browser checks passed.
 - Three seeds × five amateur seasons: 12,540 undrafted graduates and 94 eligible college returnees. Seven returnees were drafted, out of 1,650 total draft picks. The fifth-year control matched the main RNG with and without the incoming college class. See `hs-league4-1212.md` for the table and six browser captures.
+
+## 2026-12-12 — review4-fix-1212-ready
+
+- Source fix `64f234c74`, integrated with tested main `0b3ae2c9b` in `d9c26af38`. Both sides' rule tests and the main broadcast alignment update were retained.
+- Replay the original PA follow-up decisions with scratch state on the main RNG, then apply the changed PA from a keyed stream. A renewed school shadow rolls its candidate even when the current director's published market card is reused. Freeze the overseas total at regular and injury-replacement signing. Legacy careers read stored observations and confirmed records without a migration or RNG.
+- After merging main, both builds and static passed, along with review4 (3/3), `ONLY=12-11` (128/128), and `ONLY=11-09b` (28/28). Fresh-world comparison passed for seeds 11, 22 and 33, plus the full-world check (1,511,372 main calls, next 0.6247502127662301).
+- The checked-in same-output baseline differs at setup for 11 and 22 and at foundingDraft for 33. Rebuilt main already has the seed-33 foundingDraft hash. Against rebuilt main all three first diverge at setup. Removing the four new `ovpSigned` snapshots per seed makes the setup save hashes identical, and the main calls and next draw already match. Opening and open+40 hashes differ with the saved snapshots and corrected game decisions. The baseline was left intact.

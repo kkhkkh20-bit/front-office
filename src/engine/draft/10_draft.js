@@ -85,6 +85,21 @@ const ELITE_N0=7, ELITE_SLOPE=1.0; /* 11-17 정상급 수 보정(구단주: 리�
 function eliteN80(){ const y=G.year; if(G.elN&&G.elN.y===y&&G.elN.d===2)return G.elN; const n=Object.values(G.players).filter(p=>!p.prospect&&!p.retired&&!p.foreign&&p.team!=null&&FrontOfficeCore.dvL(ovr(p))>=80).length; const b=ELITE_N0; G.elN={y,n,d:2,f:+clamp(1-(n-b)/b*ELITE_SLOPE,.3,1.05).toFixed(3)}; return G.elN; }
 function eliteGrowF(o,p){ if(!WORLD_BUILD)return 1; /* owner 11-29: no growth brake after the start world; each player stops at his own ceiling (potShape). Kept during world build so the start world is unchanged */ const d=FrontOfficeCore.dvL(o); if(d<76)return 1; return eliteN80().f*(d>=86&&!(p&&p.starT)?.55:1); } /* 세대 재능(starTail)은 90 근처 추가 억제(.55)를 받지 않는다(11-20 상단 꼬리: 이 억제 때문에 잠재력 74~78 세대 재능이 내부 66~69에서 멈췄다). 정상급 수 보정(eliteN80)은 그대로 받는다 */
 const DRAFT_READY=.15, DRAFT_SUPER=.2;
+/* postreview3 12-12 (main RNG): the 12-11 lower ready target leaves some top picks unready that the old bounds made ready, and each ready top-5
+   pitcher draws a main ri() for his velocity. drRdy draws the same R() as before (rnd(g0,g1) is one R()) and records in rdy0 the picks the old
+   bounds (gap 4-9, target 47-56) would have made ready; drRdyVelo makes that main ri() for them in the old slot, so the main draw count does not
+   depend on the target. New bounds are never above the old ones, so a pick ready now was ready before too. */
+function drRdy(p,rdy0){ if(R()<DRAFT_READY){ const g=RDY_GAP(), b=RDY_T(), u=R(), t=clamp(p.pot-(g[0]+u*(g[1]-g[0])),b[0],b[1]), t0=clamp(p.pot-(4+u*5),47,56); if(ovr(p)<t0)rdy0.add(p.id); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } }
+function drRdyVelo(top,rdy0,mainReady,readyVelo){
+  for(const p of top.filter(q=>q.ready||rdy0.has(q.id))){
+    if(!p.ready){ if(p.isP&&top.indexOf(p)<5)p.amVelo=veloOf(p)-(p.college?ri(0,2):ri(1,4)); continue; } /* old-ready only: the old draw and value (the graduate velocity loop then skips him, as before) */
+    if(!p.isP)p.amRun=(+runOf(p)+.04).toFixed(2);
+    else {
+      const velo=()=>veloOf(p)-(p.college?ri(0,2):ri(1,4));
+      if(mainReady.includes(p))p.amVelo=velo();
+      else readyVelo.set(p.id,withRng(rngHash('drRdyVelo',G.year,p.id),velo));
+    }
+  } }
 /* cafe 12-11 (rookie strength): ready-now picks were made almost finished (gap to potential ~6, display ~61, above the median 1군 regular), so the
    top pick of nearly every class looked like a starter on draft day and grew little. They now start at 1군-entry level (display ~46-53) with 9-13 left
    to grow; the once-a-few-years super pick starts at display ~54-60. Same draws as before (only the bounds of the same rnd calls change), off in world
@@ -164,21 +179,14 @@ function makeDraftClass(){
      이정후·강백호·소형준·이의리·김택연처럼 첫해부터 자리 잡는 상위 지명은 있지만 대부분은 아니다(가정 목표: 1년차 주전 20~30%) */
   const readyVelo=new Map();
   { const sc=typeof amClubScale==='function'?amClubScale():1; const top=cls.map(id=>G.players[id]).filter(p=>p.pot>=54).sort((a,b)=>b.pot-a.pot).slice(0,Math.round(5*sc)); /* 12-08: tiers grow with the league (5 and 3 at 10 clubs); extras on a side stream */
-    const rdy=p=>{ if(R()<DRAFT_READY){ const g=RDY_GAP(), b=RDY_T(), t=clamp(p.pot-rnd(g[0],g[1]),b[0],b[1]); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } };
+    const rdy0=new Set(), rdy=p=>drRdy(p,rdy0);
     top.forEach((p,i)=>{ if(i<5)rdy(p); else withRng(rngHash('drRdy',G.year,p.id),()=>rdy(p)); });
     if(top[0]&&R()<DRAFT_SUPER){ const p=top[0]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; }
     const mainReady=top.slice(0,5).filter(p=>p.ready);
     if(sc>1&&top[1])withRng(rngHash('drSup',G.year,top[1].id),()=>{ if(R()<DRAFT_SUPER*(sc-1)){ const p=top[1]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; } });
     starTail(cls); for(const id of cls)potShape(G.players[id]); /* ceiling shape (owner 11-29): after every potential adjustment of the class */
     top.slice(0,Math.round(3*sc)).forEach(p=>{ p.blue=1; }); /* 대어 셋: 성장 실현율 하한이 높다(04_growth). 상위 지명과 하위 지명의 차이가 실제로 나게(사용자 11-13: 우승팀 10순위가 손해가 되게) */
-    for(const p of top.filter(q=>q.ready)){
-      if(!p.isP)p.amRun=(+runOf(p)+.04).toFixed(2);
-      else {
-        const velo=()=>veloOf(p)-(p.college?ri(0,2):ri(1,4));
-        if(mainReady.includes(p))p.amVelo=velo();
-        else readyVelo.set(p.id,withRng(rngHash('drRdyVelo',G.year,p.id),velo));
-      }
-    } }
+    drRdyVelo(top,rdy0,mainReady,readyVelo); }
   for(const id of cls){ const p=G.players[id]; if(p&&p.amSim){ amSyncR(p); if(p.isP&&p.amVelo==null)p.amVelo=veloOf(p)-(p.college?ri(1,3):ri(3,6)); else if(!p.isP&&p.amRun==null)p.amRun=(+runOf(p)+.04).toFixed(2); } } /* 졸업 학년 후보: 구속·주력 표시 */
   /* Keep the ordinary graduate velocity draw in its original slot before applying expansion overrides. */
   for(const [id,v] of readyVelo)G.players[id].amVelo=v;
