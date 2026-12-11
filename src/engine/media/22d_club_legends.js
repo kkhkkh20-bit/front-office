@@ -6,8 +6,8 @@
    Interview quote in the news (our club) or the league wire (other clubs, big events only).
  - Their opinion moves that club's fan mood a little: at most LEG_CAP up and LEG_CAP down per club per season,
    one opinion per club per LEG_CLUB_CD days, one per legend per LEG_ONE_CD days. Clubs without a fan-mood ledger
-   (prOf null, i.e. never managed) count the cap but have nothing to move, as in other fan effects.
- - Advice mail to the GM (our club only, no popup): a young player at the legend's old position, with real numbers.
+   (prOf null, i.e. never managed) use the same bounded change in their public fan opinion.
+ - Advice on a young player at the legend's old position, with real numbers. The managed club also gets a non-blocking mail.
  - Invitations: ceremony / first pitch (fan +1..2, cost LEG_CER_C from fan marketing, 2 per club per season) and
    spring camp guest coach (cost LEG_CAMP_C, one per camp; up to 5 young players at the legend's position get
    season form +LEG_CAMP_FX at camp end). AI clubs invite on hash rules with the same costs and effects.
@@ -30,17 +30,18 @@ function legendMigrate(){ const S=G&&G.legend; if(!S||typeof S!=='object')return
 function legPers(id,loy){ const x=legU('legPers',id)+(Number.isFinite(loy)?(loy-12)/40:0); return x>.64?'loyal':x<.3?'crit':'out'; }
 /* --- who: deterministic, read-only --- */
 let _legC=null;
-function clubLegends(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
-  if(!_legC||_legC.g!==G||_legC.k!==key)_legC={g:G,k:key,m:{}}; if(_legC.m[tid])return _legC.m[tid];
+function clubLegends(tid,playersOnly=false){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
+  if(!_legC||_legC.g!==G||_legC.k!==key)_legC={g:G,k:key,m:{}}; const cacheKey=tid+':'+playersOnly; if(_legC.m[cacheKey])return _legC.m[cacheKey];
   /* owner 12-03: the speaking legends are the club figures of the top two tiers (22e clubFigures) */
   const L=[]; let F=[]; try{ F=clubFigures(tid); }catch(e){}
-  for(const f of F){ if(f.tier!=='leg'&&f.tier!=='sym')continue; if(f.age!=null&&f.age>85)continue; const o=f.src==='ob'?(G.ob||[]).find(q=>q.id===f.ob):null;
+  for(const f of F){ if(f.tier!=='leg'&&f.tier!=='sym')continue;
+    if(playersOnly&&f.src!=='ob'&&!(f.src==='lore'&&f.role==='선수'))continue; if(f.age!=null&&f.age>85)continue; const o=f.src==='ob'?(G.ob||[]).find(q=>q.id===f.ob):null;
     const score=f.src==='lore'?(f.tier==='leg'?75:55)+(f.retNo?5:0):f.src==='ob'?(f.war||0)+f.ys*1.5+(f.retNo?25:0)+(f.hof?12:0):f.ys*3+(f.ti||0)*10+20;
     const x={id:f.id,src:f.src,name:f.name,role:f.role,tier:f.tier,no:f.no,pos:f.pos,g:legGroupPos(f.src==='staff'?'':f.pos),tid,ys:f.src==='lore'?null:f.ys,war:f.war,retNo:f.retNo,hof:f.hof,retY:f.retY,age:f.age??null,career:f.src==='lore'?f.years:'',sum:f.src==='lore'?f.sum:'',score,pers:legPers(f.id,o&&o.pers&&o.pers.loy),busy:f.busy||null,media:!!(o&&o.path==='media')};
     if(f.ob)x.ob=f.ob; if(f.now)x.now=f.now; L.push(x); }
   L.sort((a,b)=>FIG_RANK[a.tier]-FIG_RANK[b.tier]||b.score-a.score||String(a.id).localeCompare(String(b.id)));
   const top=L.slice(0,LEG_N); for(const x of top)x.st=clamp((x.score-20)/70,0,1);
-  return (_legC.m[tid]=top); }
+  return (_legC.m[cacheKey]=top); }
 const legRelKey=(tid,id)=>tid+'|'+id;
 function legRel(tid,L){ const S=G.legend, v=S&&S.rel&&S.rel[legRelKey(tid,L.id)]; return Number.isFinite(v)?v:LEG_PERS[L.pers].base+(L.retNo?5:0); }
 function legRelAdd(tid,L,d){ const S=legState(); S.rel[legRelKey(tid,L.id)]=clamp(Math.round(legRel(tid,L)+d),0,100); }
@@ -52,24 +53,25 @@ function legFan(tid,d){ if(!d)return 0; const S=legState(); const C=S.cap[tid]&&
   if(x>0)C.p=Math.round((C.p+x)*10)/10; else C.n=Math.round((C.n-x)*10)/10; if(tid===ME())prInit(); const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan+x,0,100); return x; }
 /* --- interview lines: fact-tied, picked by hash --- */
 const LEG_Q={
-  sell:{loyal:[c=>`${legJ(c.P,'은','는')} ${c.T} 팬들이 함께 키운 선수입니다. 떠나보내는 마음이 무겁네요.`,c=>`저도 ${c.T} 유니폼만 입고 뛰었습니다. ${c.P}의 빈자리는 쉽게 채워지지 않을 겁니다.`,c=>`${c.P}에게 고맙다는 말부터 하고 싶습니다. 팬들도 같은 마음일 거예요.`],
+  sell:{loyal:[c=>`${legJ(c.P,'은','는')} ${c.T} 팬들이 함께 키운 선수입니다. 떠나보내는 마음이 무겁네요.`,c=>`${c.T}에서 뛰어 봐서 압니다. ${c.P}의 빈자리는 쉽게 채워지지 않을 겁니다.`,c=>`${c.P}에게 고맙다는 말부터 하고 싶습니다. 팬들도 같은 마음일 거예요.`],
     crit:[c=>`${legJ(c.P,'을','를')} 보내는 건 구단의 얼굴을 내주는 일입니다. 프런트가 팬들에게 설명해야 합니다.`,c=>`계산기만 두드려서 ${legJ(c.P,'을','를')} 내보냈다면 틀린 계산입니다. 팀의 역사는 숫자로만 쌓이지 않아요.`,c=>`${c.P} 같은 선수가 떠나는 팀이 우승을 말할 수 있을까요? 다시 생각해 봐야 합니다.`],
     out:[c=>`솔직히 이해가 안 됩니다. ${c.P} 같은 선수를 왜 내보냅니까?`,c=>`${c.P} 이적 소식에 저도 전화기를 몇 번이나 들었다 놨습니다. 팬들 마음은 오죽하겠어요.`,c=>`${c.T}의 상징 하나가 또 사라졌습니다. 이러면 팬들이 정을 붙이기 어렵습니다.`]},
-  sign:{loyal:[c=>`${legJ(c.P,'이','가')} ${c.T} 유니폼을 입는다니 반갑습니다. ${c.G} 쪽에 확실히 힘이 생깁니다.`,c=>`좋은 선수가 왔네요. 이제 중요한 건 ${legJ(c.P,'이','가')} 이 팀 문화에 녹아드는 겁니다.`],
+  sign:{loyal:[c=>`${legJ(c.P,'이','가')} ${c.T} 유니폼을 입는다니 반갑습니다. ${c.G} 쪽에 확실히 힘이 생깁니다.`,c=>`좋은 선수가 왔네요. 이제 중요한 건 ${legJ(c.P,'이','가')} ${c.T}에 녹아드는 겁니다.`],
     crit:[c=>`${c.P} 영입에 큰돈을 썼다면 결과로 보여줘야 합니다. 영입만으로 우승하는 팀은 없어요.`,c=>`${legJ(c.P,'은','는')} 좋은 선수입니다. 다만 우리 유망주들 자리가 줄어드는 건 따져 봐야죠.`],
     out:[c=>`${c.P} 영입, 이건 잘한 겁니다. 올 시즌 ${c.T} 경기가 기대됩니다.`,c=>`${legJ(c.P,'이','가')} 오면서 ${c.G} 경쟁이 붙겠네요. 기존 선수들도 긴장해야 합니다.`]},
   fire:{loyal:[c=>`${c.M} 감독도 최선을 다했을 겁니다. 다만 이 팀은 기다려 주는 팀이 아니죠.`,c=>`감독이 바뀌면 선수들이 가장 먼저 흔들립니다. 고참들이 중심을 잡아 줘야 해요.`],
     crit:[c=>`감독만 바꾼다고 달라지지 않습니다. 선수 구성부터 다시 봐야 합니다.`,c=>`${c.M} 감독 한 사람에게 책임을 다 지우는 건 공정하지 않습니다. 프런트도 돌아봐야 해요.`],
-    out:[c=>`또 감독 교체입니다. ${c.T}는 언제쯤 한 방향으로 갈 수 있을까요?`,c=>`${c.M} 감독 경질은 예상했지만 시점이 아쉽습니다.`]},
+    out:[c=>`또 감독 교체입니다. ${c.T}는 언제쯤 한 방향으로 갈 수 있을까요?`,c=>`${c.M} 감독이 떠난 지금, ${c.T}는 다음 경기부터 방향을 보여 줘야 합니다.`]},
   hire:{loyal:[c=>`${c.M} 감독에게 시간을 줘야 합니다. 저도 팬으로서 응원하겠습니다.`,c=>`새 감독이 왔으니 선수들도 새 마음으로 뛸 겁니다. ${c.T}다운 야구를 기대합니다.`],
     crit:[c=>`${c.M} 감독이 어떤 야구를 할지 아직 모르겠습니다. 첫 달을 지켜보겠습니다.`,c=>`감독 선임은 시작일 뿐입니다. 코치진과 선수 구성이 뒷받침돼야죠.`],
     out:[c=>`${c.M} 감독, 기대가 큽니다. 선수들 눈빛부터 바뀌었으면 좋겠네요.`,c=>`${c.M} 감독에게 필요한 건 첫해 성적보다 프런트의 신뢰입니다.`]},
   slump:{loyal:[c=>c.n>=5?`${c.n}연패라도 고개 숙일 필요 없습니다. 저 때도 이런 시기는 있었어요.`:`최근 20경기 ${c.w}승이라도 시즌은 깁니다. 팬들이 조금만 더 믿어 주셨으면 합니다.`,c=>`지금은 서로 탓할 때가 아닙니다. ${c.T}는 이런 고비를 넘어 온 팀이에요.`],
     crit:[c=>c.n>=5?`${c.n}연패는 우연이 아닙니다. 준비 과정부터 다시 봐야 해요.`:`최근 20경기 ${c.w}승입니다. 이 정도면 운이 아니라 실력 문제죠.`,c=>`선수들 표정에 절실함이 안 보입니다. 기본부터 다시 해야 합니다.`],
-    out:[c=>c.n>=5?`${c.n}연패를 하는 동안 바뀐 게 뭡니까? 뭐라도 바꿔야 합니다.`:`최근 20경기 ${c.w}승, 팬들 속이 타들어 갑니다.`,c=>`지금 ${legJ(c.T,'은','는')} 수비부터 무너져 있어요. 투수들이 버틸 수가 없습니다.`]},
-  race:{loyal:[c=>`${c.T}가 ${c.gb}경기 차 선두입니다. 마지막 몇 주는 체력 싸움이에요. 불펜을 아껴야 합니다.`,c=>`이 분위기, 제가 뛰던 시절이 생각납니다. 끝까지 방심하지 말았으면 합니다.`],
-    crit:[c=>`${c.gb}경기 차는 안심할 차이가 아닙니다. 지금부터 한 경기 한 경기가 결승전이에요.`],
-    out:[c=>`올해는 됩니다. ${c.gb}경기 차, 이대로 밀고 가야죠!`,c=>`선두 ${c.T}, 팬들 목소리가 커질 때입니다.`]},
+    out:[c=>c.n>=5?`${c.n}연패를 하는 동안 바뀐 게 뭡니까? 뭐라도 바꿔야 합니다.`:`최근 20경기 ${c.w}승, 팬들 속이 타들어 갑니다.`,c=>`${legJ(c.T,'은','는')} 일단 눈앞의 한 경기부터 잡아야 합니다. 연패 전체를 한꺼번에 만회할 수는 없어요.`]},
+  race:{
+    loyal:[c=>`${c.T} ${c.rk}위라면 마지막 몇 주는 체력 싸움입니다. 불펜을 아껴야 해요.`,c=>`${c.T} 선수들이 여기까지 왔습니다. 남은 경기에서도 본인들 야구를 했으면 합니다.`],
+    crit:[c=>c.rk===1?`선두 ${c.T}도 안심할 수 없습니다. 지금부터 한 경기 한 경기가 결승전입니다.`:`선두까지 ${c.gb}경기 차면 남이 지기만 기다려선 안 됩니다. ${c.T}가 먼저 이겨야죠.`,c=>`${c.rk}위에 만족할 때는 아닙니다. ${c.T}는 남은 경기에서 잡을 경기를 놓치지 말아야 해요.`],
+    out:[c=>c.rk===1?`선두 ${c.T}, 이제 우리 팬들 목소리가 커질 때입니다!`:`${c.gb}경기 차면 따라잡을 수 있죠. ${c.T}가 마지막까지 몰아붙였으면 합니다!`,c=>`${c.T}가 ${c.rk}위라니 남은 일정표에 벌써 동그라미를 쳤습니다.`]},
   champ:{loyal:[c=>`${c.y}년 우승을 축하합니다. ${c.T} 유니폼이 이렇게 자랑스러운 날이 또 올 줄 알았습니다.`,c=>`팬들과 함께 기다린 우승입니다. 후배들에게 고맙다고 말하고 싶어요.`],
     crit:[c=>`축하할 일입니다. 다만 한 번으로 끝나면 안 됩니다. 지키는 게 더 어렵습니다.`,c=>`${c.y}년 우승, 잘했습니다. 이제 이 전력을 어떻게 유지할지가 숙제예요.`],
     out:[c=>`${c.y}년 ${c.T} 우승! 오늘은 저도 팬으로 돌아가 마음껏 기뻐하겠습니다.`,c=>`이 맛에 야구합니다. ${c.T} 선수들 정말 대단합니다.`]},
@@ -79,24 +81,46 @@ const LEG_Q={
 };
 const legPick=(A,k)=>A[Math.floor(legU('legQ',k)*A.length)%A.length];
 function legShort(q){ const m=String(q).match(/^[^.?!]*[.?!]?/), s=(m?m[0]:String(q)).trim(); /* no lookbehind: old iOS */ return s.length>34?s.slice(0,33)+'…':s; }
+// Remember exact sentences across reloads, without storing an unbounded transcript.
+function legSentences(q){ return q.split(/[.!?](?:\s+|$)/).map(x=>x.trim()).filter(Boolean).map(x=>rngHash('legend-sentence',x)); }
+function legDistinctQuote(S,quotes,key){
+  if(!Array.isArray(S.words))S.words=S.log.flatMap(r=>typeof r.q==='string'?legSentences(r.q):[]);
+  const used=new Set(S.words), start=Math.floor(legU('legQ',key)*quotes.length);
+  for(let i=0;i<quotes.length;i++){
+    const q=quotes[(start+i)%quotes.length], words=legSentences(q);
+    if(words.some(w=>used.has(w)))continue;
+    S.words.push(...words);
+    if(S.words.length>512)S.words.splice(0,S.words.length-512);
+    return q;
+  }
+  return null;
+}
+function legPublish(tid,k,title,body,ref,key){
+  if(tid===ME())return news('구단',title,body,0,{tid,ref});
+  if(['sell','release','champ','fire'].includes(k)||legU('legWire',key)<.32)wire('레전드',title,{tid,ref,x:{legendBody:body}});
+  return null;
+}
 /* one reaction; returns the log row or null */
-function legendReact(ev){ const tid=ev.tid; if(tid==null||!team(tid))return null; const S=legState(), key=ev.key;
+function legendReact(ev){ const tid=ev.tid; if(WORLD_BUILD||tid==null||!team(tid))return null; const S=legState(), key=ev.key;
   if(ev.k!=='champ'&&G.day-(S.cd[tid]??-99)<LEG_CLUB_CD)return null;
-  const Ls=clubLegends(tid).filter(L=>!L.busy&&G.day-(S.lc[L.id]??-99)>=LEG_ONE_CD); if(!Ls.length)return null;
+  const Ls=clubLegends(tid,true).filter(L=>!L.busy&&G.day-(S.lc[L.id]??-99)>=LEG_ONE_CD); if(!Ls.length)return null;
   const p=ev.pid!=null?G.players[ev.pid]:null;
   const L=Ls.slice().sort((a,b)=>((p&&legGroupOk(b.g,p))?1:0)-((p&&legGroupOk(a.g,p))?1:0)||legU('legWho',key+':'+a.id)-legU('legWho',key+':'+b.id))[0];
-  const P=LEG_PERS[L.pers], go=Math.min(.97,(LEG_EVP[ev.k]||.4)*P.f*(L.media?1.2:1)); if(legU('legGo',key+':'+L.id)>=go)return null;
+  const P=LEG_PERS[L.pers], go=Math.min(.97,(LEG_EVP[ev.k==='release'?'sell':ev.k]||.4)*P.f*(L.media?1.2:1)); if(legU('legGo',key+':'+L.id)>=go)return null;
   const rel=legRel(tid,L), T=tshort(tid), m=G.mgr&&G.mgr[tid];
-  const c={T,P:p?p.name:(ev.pn||''),G:p?LEG_GL[legGroupP(p)]:'',M:ev.nm||(m&&m.name)||'새',n:ev.n||0,w:ev.w??0,gb:ev.gb??0,y:ev.y??G.year};
-  const A=(LEG_Q[ev.k]||{})[L.pers]||[]; if(!A.length)return null; const q=legPick(A,key+':'+L.id)(c);
-  let v={sell:-1,slump:-1,champ:1,race:1,record:.5,sign:L.pers==='crit'?0:1,fire:L.pers==='loyal'?0:-1,hire:L.pers==='crit'?0:.6}[ev.k]||0;
+  const c={T,P:p?p.name:(ev.pn||''),G:ev.pos||(p?LEG_GL[legGroupP(p)]:'선수단'),M:ev.nm||(m&&m.name)||'새',n:ev.n||0,w:ev.w??0,gb:ev.gb??0,rk:ev.rk??1,y:ev.y??G.year};
+  const topic=ev.k==='release'?'sell':ev.k;
+  const A=(LEG_Q[topic]||{})[L.pers]||[];
+  if(!A.length)return null;
+  const q=legDistinctQuote(S,A.map(line=>line(c)),key+':'+L.id);
+  if(!q)return null;
+  let v={sell:-1,release:-1,slump:-1,champ:1,race:1,record:.5,sign:L.pers==='crit'?0:1,fire:L.pers==='loyal'?0:-1,hire:L.pers==='crit'?0:.6}[ev.k]||0;
   if(v>0&&rel<45)v*=.5; const d=v?Math.round(v*(.6+.6*L.st)*(v<0?P.neg:P.pos)*10)/10:0;
-  S.cd[tid]=G.day; S.lc[L.id]=G.day; if(ev.k==='sell')legRelAdd(tid,L,-6); else if(ev.k==='champ')legRelAdd(tid,L,5); else if(ev.k==='fire')legRelAdd(tid,L,-2);
-  const fx=legFan(tid,d), mine=tid===ME();
+  S.cd[tid]=G.day; S.lc[L.id]=G.day; if(topic==='sell')legRelAdd(tid,L,-6); else if(ev.k==='champ')legRelAdd(tid,L,5); else if(ev.k==='fire')legRelAdd(tid,L,-2);
+  const fx=legFan(tid,d);
   const row={d:G.day,y:G.year,tid,id:L.id,n:L.name,k:ev.k,q,fx}; S.log.unshift(row); if(S.log.length>60)S.log.length=60;
   const title=`${T} 레전드 ${L.name} "${legShort(q)}"`, fact=ev.fact?` ${ev.fact}`:'';
-  if(mine)news('구단',title,`${legDesc(L,T)}이(가) 인터뷰에서 말했다. "${q}"${fact}`,0,{tid,ref:p?p.id:null});
-  else if(['sell','champ','fire'].includes(ev.k))wire('레전드',`${title}`,{tid,ref:p?p.id:null});
+  legPublish(tid,ev.k,title,`${legDesc(L,T)}이(가) 인터뷰에서 말했다. "${q}"${fact}`,p?p.id:null,key);
   return row; }
 /* --- facts --- */
 function legStarMap(prev){ const L=[]; for(const p of Object.values(G.players||{}))if(p&&p.team!=null&&!p.fdPool&&!p.prospect)L.push(p);
@@ -107,25 +131,54 @@ function legStarMap(prev){ const L=[]; for(const p of Object.values(G.players||{
 function legWireKey(w){ return 'w:'+w.d+':'+w.k+':'+w.t; }
 function legEvents(S){ const ev=[], o=dobj(G.day), per=period();
   for(const w of G.wire||[]){ if(w.d<G.day-3)break; const k=legWireKey(w); if(S.seen[k]!=null)continue; S.seen[k]=G.day; if(w.tid==null)continue;
-    if(w.k==='감독'&&w.x&&(w.x.hire||w.x.fire))ev.push({k:w.x.hire?'hire':'fire',tid:w.tid,nm:w.x.hire?((G.mgr[w.tid]||{}).name):w.x.nm,key:k});
+    if(w.k==='감독'&&w.x&&(w.x.hire||w.x.fire))ev.push({k:w.x.fire?'fire':'hire',tid:w.tid,nm:w.x.nm||G.mgr[w.tid]?.name,key:k,fact:w.t});
     else if(w.k==='기록'&&w.x&&w.x.feat&&w.ref!=null&&G.players[w.ref]&&G.players[w.ref].team===w.tid)ev.push({k:'record',tid:w.tid,pid:w.ref,key:k,fact:w.t}); }
+  const recorded=new Set();
+  for(const m of G.moves||[]){
+    if(m.d<G.day-1)break;
+    if(m.from===m.to||!['방출','트레이드','FA','외국인','해외 복귀','무적 영입'].includes(m.t))continue;
+    recorded.add(m.pid);
+    const key='move:'+(m.seq??[m.d,m.t,m.pid,m.from,m.to].join(':'));
+    if(S.seen[key]!=null)continue;
+    S.seen[key]=G.day;
+    const p=G.players[m.pid], fanFavorite=(p?.fr?.tid!=null&&p.fr.tid===m.from)||(p&&starPower(p)>=25);
+    const info={pid:m.pid,pn:m.n,pos:m.pos};
+    if(m.from!=null&&(fanFavorite||m.o>=62)){
+      const k=m.t==='방출'?'release':'sell';
+      ev.push({...info,k,tid:m.from,key:key+':out',fact:m.to==null?`${m.n} 선수가 방출됐습니다.`:`${m.n} 선수가 ${tshort(m.to)}(으)로 이적했습니다.`});
+    }
+    if(m.to!=null&&(m.o>=62||m.t==='FA'&&m.amt>=1500))
+      ev.push({...info,k:'sign',tid:m.to,key:key+':in',fact:`${tshort(m.to)}의 ${m.n} 영입이 확정됐습니다.`});
+  }
   const cur=legStarMap(S.tm);
-  for(const id in cur){ const a=S.tm[id], b=cur[id], p=G.players[id]; if(a==null||b==null||a===b||!p)continue; const k='mv:'+id+':'+G.day;
+  for(const id in cur){ const a=S.tm[id], b=cur[id], p=G.players[id]; if(a==null||b==null||a===b||!p||recorded.has(p.id))continue; const k='mv:'+id+':'+G.day;
     if(p.fr&&p.fr.tid===a&&!p.foreign)ev.push({k:'sell',tid:a,pid:p.id,key:k+':s',fact:`${p.name}은(는) ${tshort(b)}(으)로 떠났다.`});
     if(!p.foreign)ev.push({k:'sign',tid:b,pid:p.id,key:k+':i',fact:`${p.name}은(는) ${tshort(a)}에서 왔다.`}); }
   S.tm=cur;
   const h=(G.history||[]).slice(-1)[0]; if(h&&h.champ!=null&&S.seen['champ:'+h.y]==null){ S.seen['champ:'+h.y]=G.day; ev.push({k:'champ',tid:h.champ,y:h.y,key:'champ:'+h.y}); }
-  if(per==='season'&&o.w===1){ let st=null; try{ st=standingsNow(); }catch(e){}
+  if(per==='season'){
     for(const t of G.teams){ const tl=(G.sea&&G.sea.tl&&G.sea.tl[t.id])||[]; if(tl.length<15)continue; let n=0; for(let i=tl.length-1;i>=0&&tl[i][0]<0;i--)n++; const w20=tl.slice(-20).filter(x=>x[0]>0).length;
-      const sk='slump:'+t.id; if((n>=7||(tl.length>=30&&w20<=5))&&G.day-(S.seen[sk]??-99)>=30){ S.seen[sk]=G.day; ev.push({k:'slump',tid:t.id,n:n>=5?n:0,w:w20,key:sk+':'+G.day}); } }
-    if(st&&st.length>1&&G.day>=G.cal.end-24){ const a=st[0], b=st[1], gb=((a.w-a.l)-(b.w-b.l))/2, rk='race:'+G.year; if(gb>=3&&S.seen[rk]==null){ S.seen[rk]=G.day; ev.push({k:'race',tid:a.tid,gb,key:rk}); } } }
+      const sk='slump:'+t.id; if((n>=7||(o.w===1&&tl.length>=30&&w20<=5))&&G.day-(S.seen[sk]??-99)>=30){ S.seen[sk]=G.day; ev.push({k:'slump',tid:t.id,n:n>=5?n:0,w:w20,key:sk+':'+G.day}); } }
+    if(o.w===1&&G.day>=G.cal.end-24){
+      const st=standingsNow(), leader=st[0];
+      if(leader&&st[1]&&((leader.w-leader.l)-(st[1].w-st[1].l))/2<=3){
+        st.slice(0,3).forEach((r,i)=>{
+          const gb=((leader.w-leader.l)-(r.w-r.l))/2, key='race:'+G.year+':'+r.tid;
+          if(gb>3||S.seen[key]!=null)return;
+          S.seen[key]=G.day;
+          ev.push({k:'race',tid:r.tid,gb,rk:i+1,key});
+        });
+      }
+    }
+  }
   return ev; }
-/* --- advice to our GM (mail, no popup) --- */
-function legAdvice(S){ const tid=ME(); if(tid<0||!team(tid))return null; const o=dobj(G.day); if(o.d!==12||![5,7,12].includes(o.m))return null;
-  const A=S.adv.y===G.year?S.adv:(S.adv={y:G.year,n:0,l:{}}); if(A.n>=LEG_ADV_MAX||A['m'+o.m])return null; A['m'+o.m]=1;
-  const Ls=clubLegends(tid).filter(L=>!L.busy&&!A.l[L.id]&&legRel(tid,L)>=45); if(!Ls.length)return null;
-  const L=Ls.slice().sort((a,b)=>legU('legAdv',G.year+':'+o.m+':'+a.id)-legU('legAdv',G.year+':'+o.m+':'+b.id))[0]; if(legU('legAdvGo',G.year+':'+o.m+':'+L.id)>=.65*LEG_PERS[L.pers].f)return null;
-  const ys=o.m===12?G.year:G.year, C=domestic(tid).filter(p=>p.age<=24&&legGroupOk(L.g,p)).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.age-b.age||a.id-b.id); const p=C[0]; if(!p)return null;
+/* --- advice in the press, with a non-blocking copy to the club's GM --- */
+function legAdvice(S,tid=ME()){ if(tid<0||!team(tid))return null; const o=dobj(G.day); if(o.d!==12||![5,7,12].includes(o.m))return null;
+  const book=S.advBy||(S.advBy={[G.user]:S.adv}), prior=book[tid];
+  const A=book[tid]=prior?.y===G.year?prior:{y:G.year,n:0,l:{}}; if(A.n>=LEG_ADV_MAX||A['m'+o.m])return null; A['m'+o.m]=1;
+  const Ls=clubLegends(tid,true).filter(L=>!L.busy&&!A.l[L.id]&&legRel(tid,L)>=45); if(!Ls.length)return null;
+  const L=Ls.slice().sort((a,b)=>legU('legAdv',G.year+':'+tid+':'+o.m+':'+a.id)-legU('legAdv',G.year+':'+tid+':'+o.m+':'+b.id))[0]; if(legU('legAdvGo',G.year+':'+o.m+':'+L.id)>=.65*LEG_PERS[L.pers].f)return null;
+  const ys=G.year, C=domestic(tid).filter(p=>p.age<=24&&legGroupOk(L.g,p)).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.age-b.age||a.id-b.id); const p=C[0]; if(!p)return null;
   const one=seasonTotalT(p,ys,'1군',tid), fut=seasonTotalT(p,ys,'퓨처스',tid); let line='', tip='';
   if(p.isP){ const o1=one&&one.outs||0, f1=fut&&fut.outs||0, e1=o1?pRate(one).era:null, ef=f1?pRate(fut).era:null, bb=o1?pRate(one).bb9:null;
     line=o1?`올해 1군 ${Math.floor(o1/3)}이닝 평균자책점 ${e1.toFixed(2)}`:f1?`올해 퓨처스 ${Math.floor(f1/3)}이닝 평균자책점 ${ef.toFixed(2)}`:'아직 올해 등판 기록이 많지 않습니다';
@@ -133,10 +186,16 @@ function legAdvice(S){ const tid=ME(); if(tid<0||!team(tid))return null; const o
   else { const pa=one&&one.pa||0, fp=fut&&fut.pa||0, op=pa?bRate(one).ops:null, of=fp?bRate(fut).ops:null;
     line=pa?`올해 1군 ${pa}타석 OPS ${op.toFixed(3).replace(/^0/,'')}`:fp?`올해 퓨처스 ${fp}타석 OPS ${of.toFixed(3).replace(/^0/,'')}`:'아직 올해 타석 기록이 많지 않습니다';
     tip=pa<60&&fp>=80&&of>=.8?'퓨처스에서 칠 만큼 쳤습니다. 1군 타석을 꾸준히 줘 볼 때입니다.':pa>=80&&op<.65?'타석에서 조급해 보입니다. 하위 타순에서 부담을 덜어 주세요.':pa>=80?'지금처럼 꾸준히 내보내 주세요. 이 나이에 경기 경험만큼 좋은 코치는 없습니다.':'수비에서 믿음을 얻으면 타석 기회는 따라옵니다.'; }
-  if(o.m===12)tip='겨울에 몸을 어떻게 만드느냐가 내년을 정합니다. '+tip;
+  const q=legDistinctQuote(S,[
+    `${p.name}에게 전하고 싶은 조언입니다. ${tip}`,
+    `${p.name}의 기록을 보니 이런 부분부터 살펴봤으면 합니다. ${tip}`,
+    `${p.name}의 경우라면 ${tip.charAt(0).toLowerCase()+tip.slice(1)}`
+  ],'advice:'+G.day+':'+L.id);
+  if(!q)return null;
   A.n++; A.l[L.id]=1; const T=tshort(tid);
-  mail(`${L.name} (${T} 레전드)`,`${L.name}의 조언: ${p.name}`,`단장님, ${L.name}입니다. ${LEG_GL[L.g]} 출신으로서 ${p.name}(${p.age}세, ${posLabel(p)})에 대해 한마디 드리고 싶습니다.\n\n${line}. ${tip}\n\n결정은 단장님과 감독님 몫입니다. 참고만 해 주세요.`,{kind:'구단',ref:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]});
-  const row={d:G.day,y:G.year,tid,id:L.id,n:L.name,k:'advice',q:`${p.name}: ${tip}`,fx:0}; S.log.unshift(row); if(S.log.length>60)S.log.length=60; return row; }
+  if(tid===ME())mail(`${L.name} (${T} 레전드)`,`${L.name}의 조언: ${p.name}`,`단장님, ${L.name}입니다. ${LEG_GL[L.g]} 출신으로서 ${p.name}(${p.age}세, ${posLabel(p)})에 대해 한마디 드리고 싶습니다.\n\n${line}. ${tip}\n\n결정은 단장님과 감독님 몫입니다. 참고만 해 주세요.`,{kind:'구단',ref:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]});
+  legPublish(tid,'advice',`${T} 레전드 ${L.name}, ${p.name}에게 조언`,`${line}. "${q}"`,p.id,'advice:'+tid+':'+G.day);
+  const row={d:G.day,y:G.year,tid,id:L.id,n:L.name,k:'advice',q,fx:0}; S.log.unshift(row); if(S.log.length>60)S.log.length=60; return row; }
 /* --- invitations (same function for user and AI) --- */
 function legInvWhy(tid,L,k){ const S=G.legend||{}, mine=tid===ME();
   if(!L)return '이 구단 레전드가 아닙니다.'; if(L.busy)return `${L.name}은(는) 지금 ${L.busy}(으)로 일하고 있어 초청할 수 없습니다.`;
@@ -180,5 +239,6 @@ function legendDaily(){ if(WORLD_BUILD>0||typeof G==='undefined'||!G||!G.teams||
   if(fresh||S.base==null){ S.base=G.day; S.tm=legStarMap(S.tm); for(const w of G.wire||[])S.seen[legWireKey(w)]=G.day; const h=(G.history||[]).slice(-1)[0]; if(h)S.seen['champ:'+h.y]=G.day; return; } /* first day: baseline only */
   for(const k in S.seen)if(G.day-S.seen[k]>500)delete S.seen[k];
   for(const ev of legEvents(S))try{ legendReact(ev); }catch(e){}
-  try{ legAdvice(S); }catch(e){} try{ legAiInvites(); }catch(e){}
+  for(const t of G.teams)try{ legAdvice(S,t.id); }catch(e){}
+  try{ legAiInvites(); }catch(e){}
   if(G.day===G.cal.campEnd+1)try{ legCampApply(S); }catch(e){} }); }

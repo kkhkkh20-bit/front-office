@@ -143,10 +143,12 @@ function exlPhotoMatch(rows,files,clubs){
     let cand, pri;
     if(/^\d+$/.test(base)){ cand=byNum.get(String(+base))||[]; pri=0; }
     else{ cand=byName.get(exlNameKey(base))||[]; pri=2; if(tid!=null){ cand=cand.filter(r=>r.tid===tid); pri=1; } }
-    const free=cand.filter(r=>!r.has);
-    if(free.length===1){ const r=free[0], o=best.get(r); if(!o||pri<o.pri){ if(o)out.dupes.push({f:o.f,name:r.label}); best.set(r,{f,pri}); } else out.dupes.push({f,name:r.label}); }
-    else if(free.length>1)out.ambiguous.push({f,names:free.map(r=>r.label)});
-    else if(cand.length)out.kept.push(f);
+    /* the target is decided by number / club folder / name alone, whether or not a row already has a picture: two same-name players
+       stay ambiguous even when one of them has a 사진 cell (review 12-11, owner: same-name players are never guessed) */
+    if(cand.length===1){ const r=cand[0];
+      if(r.has)out.kept.push(f);
+      else{ const o=best.get(r); if(!o||pri<o.pri){ if(o)out.dupes.push({f:o.f,name:r.label}); best.set(r,{f,pri}); } else out.dupes.push({f,name:r.label}); } }
+    else if(cand.length>1)out.ambiguous.push({f,names:cand.map(r=>r.label)});
     else out.unknown.push(f);
   }
   out.assign=new Map([...best].map(([r,o])=>[r,o.f]));
@@ -411,9 +413,10 @@ function exlApplyStats(game, rows, roster=game, clubIds){
     if(pair.invalid)continue;
     const p=game.players[id], career=pair['통산'], seasons=Object.keys(pair).filter(k=>k!=='통산').sort().map(k=>pair[k]);
     const old=(p.hist||[]).filter(h=>h.src==='import'), next=[];
-    // a season the file gives replaces the game's own line for that season and level (never counted twice)
+    // a season the file gives is shown instead of the game's own line for that season and level (never counted twice); the game's
+    // rows stay, since salary, FA and awards read only them (review 12-11)
     const given=new Set(seasons.map(s=>s.h.y+'|'+s.h.lvl));
-    const kept=(p.hist||[]).filter(h=>h.src!=='import'&&!(h.y<=y&&!h.y2&&given.has(h.y+'|'+h.lvl)));
+    const kept=(p.hist||[]).filter(h=>h.src!=='import');
     if(career){
       // 통산 wins for the 1군 career: what the listed 1군 seasons (and the game's own pre-start 1군 lines) do not cover becomes one earlier-total line
       const first=seasons.filter(s=>s.h.lvl==='1군');
@@ -421,11 +424,13 @@ function exlApplyStats(game, rows, roster=game, clubIds){
       for(const [k] of career.fields){
         const key=exlStatKey(k);
         for(const s of first)total[key]-=s.h[key]??0;
+        // the game's own pre-start 1군 seasons the file does not list are part of the career too
+        for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군')&&(key!=='outs'||p.isP))total[key]-=h[key]||0;
         if((key==='hbp'||key==='sf')&&total[key]<0)total[key]=0; // optional columns: a blank career cell does not block the row
       }
+      // seasons above the entered career: an error, nothing changes (review 12-11: never show the larger season sum as the career)
       const bad=career.fields.find(([k])=>total[exlStatKey(k)]<0);
-      if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 시즌 기록 합보다 작습니다.');continue;}
-      for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg)for(const [k] of career.fields){ const key=exlStatKey(k); if(key!=='outs'||p.isP)total[key]=Math.max(0,total[key]-(h[key]||0)); }
+      if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 시즌 기록 합보다 작습니다. 통산을 늘리거나 시즌 줄을 고쳐 주세요.');continue;}
       if(career.fields.some(([k])=>total[exlStatKey(k)]>0))next.push(total);
     }
     next.push(...seasons.map(s=>s.h).sort((a,b)=>a.y-b.y||(a.lvl==='1군'?-1:1)));

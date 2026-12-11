@@ -210,8 +210,10 @@ function outcome(b,p,dv,fp,fs,pcd=0){ /* fp: 경기 중 피로(투구 수와 체
     if(c==='HR'){ LBIP=bipHR(b,p); if(BPH&&fs){ const r=bpHRBall(LBIP,fs,rngHash('bphr1124',x,b.id,p.id)), L=bpLBIP(r,LBIP.side,fs,b); LBIP=L; if(r.ct===BCT.ROBBED)return 'OUT'; } return 'HR'; }
     if(c==='WALL'){ const side=bipSide(b,p); LBIP={t:'FB',pos:bipPos('FB',parkHRDir(PARK,side),side),side,wall:true}; if(BPH&&fs){ LBIP=bpLBIP(bpWallBall(LBIP,fs,rngHash('bpwall1124',x,b.id,p.id)),side,fs,b); LBIP.wall=true; } return '2B'; } /* 담장에 막힌 타구는 2루타 */
     return bipResolve(b,p,bab,qb,qp,fs); }; /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
-  const o0=fin(res0,babip); if(!peOn())return o0; /* the legacy resolution always runs on the main stream, so the PA's main R() calls stay the same with the engine on */
-  const pe=peResolve(b,p,fs,{bb,k,hbp,hrA,wall:pm<1?Math.max(0,hr-hrA):0},x,pcd); /* pitch-by-pitch engine (46e, flag off by default): side stream seeded by x; null = solver fallback (legacy result and trace) */
+  const o0=fin(res0,babip); /* always resolve the legacy PA on the main stream */
+  const preference=batterPlatePreference(b);
+  if(!peOn()&&!preference)return o0;
+  const pe=peResolve(b,p,fs,{bb,k,hbp,hrA,wall:pm<1?Math.max(0,hr-hrA):0},x,pcd,preference); /* the side stream handles pitch-engine results and falls back if the targets cannot be solved */
   if(!pe||pe===res0&&!(pe==='BIP'&&PE_BAB))return o0;
   LBIP=null; return withRng(rngHash('pe2out',x,b.id,p.id),()=>fin(pe,pe==='BIP'?babip+PE_BAB:babip)); /* an outcome the engine changed (class, or contact-quality BABIP of a ball in play) is drawn on a side stream */
 }
@@ -257,7 +259,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
   const psx=ps&&typeof ps==='object'?ps:null;
   const score={h:0,a:0}, line={h:[],a:[]}, hits={h:[],a:[]}, ev=[], pbp=[];
   for(const k of ['a','h']){ const s0=S[k]; if(s0.short&&s0.sp)ev.push({h:0,t:`${s0.sp.name}, ${day-s0.sp.lastStart}일 휴식 후 선발 등판(총력전)`}); }
-  const wc={}, lc={},pitchProfiles=new Map(), W=[]; let walk=false; const pitchStats=!ps&&!options?.farm&&!options?.sides&&peOn()?{}:null; /* 선수 기록(좌우·타구)은 경기 반영(applyGame)에서 쓴다: 실패·연기된 경기의 타구가 남지 않게(검수 11-09zh, 11-09zt) */
+  const wc={}, lc={},pitchProfiles=new Map(), W=[]; let walk=false,pitchStats=null; const trackPitches=CALON&&!ps&&!options?.farm&&!options?.sides; /* 선수 기록(좌우·타구)은 경기 반영(applyGame)에서 쓴다: 실패·연기된 경기의 타구가 남지 않게(검수 11-09zh, 11-09zt) */
   const trace=(half,b,p,o,n)=>{if(options?.pitchRecords===false)return null;if(!pitchProfiles.has(p.id))pitchProfiles.set(p.id,pitchProfile(p));return gamePitchRecord(day,hid,aid,half,pbp.length,b.id,p.id,o,n,{...pitchProfiles.get(p.id),batterHand:b.bt==='양'?(p.th==='좌'?'우':'좌'):b.bt});};
   const opp=k=>k==='h'?'a':'h';
   const MG=options&&options.mgr||null; if(MG){ MG.S=S; MG.sd=S[MG.side]||null; MG.day=day; const k0=rngHash('mg1125',day,hid,aid,ps?1:0,...['h','a'].flatMap(k=>S[k].order.map(q=>(q.gc||0).toFixed(6)))); let n0=0; MG.R=t=>withRng(rngHash(k0,t,++n0),R); } /* manager mode (06m_mgr_mode): decisions per PA; null answers keep every line below on its AI path */
@@ -465,7 +467,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
       if(sc.length&&isBot&&inn>=9&&o!=='HR'){ const need=score[opp(bk)]-score[bk]+1; { const hb={'1B':1,'2B':2,'3B':3}[o], wr=need>=1&&sc[need-1], adv=wr?3-b0.indexOf(wr):9; if(hb>adv){ if(o==='2B')xb.d--; else xb.tr--; o=adv>=2?'2B':'1B'; if(o==='2B')xb.d++; const k=adv>=2?2:1, home=sc.slice(0,need); base[0]=base[1]=base[2]=null; b0.forEach((r,i)=>{ if(r&&!home.includes(r))base[Math.min(2,i+k)]=r; }); base[k-1]=b; for(const m of moves)if(m.to===4&&!home.includes(G.players[m.id]))m.to=Math.min(3,m.from+k); } } /* 타자는 정정한 루타의 베이스에, 뒤 주자는 같은 만큼만 진루(검수 11-09zt) */ /* 끝내기 안타: 결승 주자가 전진한 베이스 수까지만 타자 루타(KBO·MLB 기록규칙 9.06(f), 검수 11-09k) */ if(need>=1&&sc.length>need){ sc.length=need; const kept=new Set(sc.map(r=>r.id)); for(let i=moves.length-1;i>=0;i--){ const m=moves[i]; if(m.to===4&&m.result==='safe'&&!kept.has(m.id)){ m.to=Math.min(3,m.from+1); if(m.to<=m.from)moves.splice(i,1); } } } } /* 결승점 뒤 주자의 홈 질주 기록도 정리: 문자·그래픽 중계가 같은 경로(검수 11-08) */ /* 홈런이 아닌 끝내기는 결승점까지만 인정 */
       bxPA(fs,bs,b,p,o,dp,eRun,moves,LBIP); /* batted-ball season aggregates (46d), read-only */
       if(!ps){ if(LBIP)W.push([sprAdd,b,p,o,LBIP]); W.push([splAdd,b,p,o,sfN?'SF':null,RSP0,b.team===PARK]); } /* 타구 지도도 끝내기 루타 조정 뒤(검수 11-09zf) */ /* 박스스코어와 같은 기준으로 좌우 기록(끝내기 루타 조정 뒤) */
-      if(pitchStats&&peS)pitchStatsPA(pitchStats,p.id,peS,o,!!sfN);
+      if(trackPitches&&peS)pitchStatsPA(pitchStats??(pitchStats={}),p.id,peS,o,!!sfN);
       batterRef.q=resp.get(b.id)??p.id;earnedPlay({o,b:batterRef,error:eRun,dp:dp&&!mgSq,squeeze:!!mgSq,fc:paFC,outBase:paOutBase,outRunner:paOutRunner,sf:sfN,bipType:LBIP?.t,moves,actualScored:sc.map(r=>runnerRefs.get(r.id))});
       if(sc.length){
         const n=sc.length;sc.forEach(r=>bs.box.get(r.id).r++);chg=sc.map(r=>resp.get(r.id)??p.id);const rbiOk=(!dp||ldDp)&&!eRun; /* OBR 9.04(b)(1): no RBI on a ground force double play; a caught line drive with a runner doubled off is not one, so a run that scores on it is an RBI (draft/military review 12-02) */ rbiN=rbiOk?n:0;if(rbiOk)xb.rbi+=n;for(const r of sc){const q=resp.get(r.id)??p.id,pb=fs.box.get(q)||xp;pb.r=(pb.r||0)+1;if(!ueR.has(r.id)){const ref=runnerRefs.get(r.id);pendingRuns.set(ref.key,{q});}ueR.delete(r.id);}chgE=awardEarned();score[bk]+=n;runs+=n;PB();

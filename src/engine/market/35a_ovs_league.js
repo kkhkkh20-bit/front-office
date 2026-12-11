@@ -106,6 +106,7 @@ function ovlTeamRec(lg,i,y){ if(lg==='NPB 2군'||i==null||i<0)return null; const
 function ovlStr(lg,i){ const O=G.ovl, L=O&&O[ovlKey(lg)]; return L&&L.s&&i!=null&&i>=0&&L.s[i]!=null?L.s[i]/1000:0; }
 /* 외국인 후보의 트리플A 구단(지난 시즌·올해 같은 구단. 저장하지 않고 번호로 정한다). 구단 이름은 보여 주기만: 우리와 AI 구단의 평가식(fRecEst)은 그대로 */
 /* Public affiliation history is derived on demand, including for legacy saves. */
+const ovsGp=h=>h?Math.max(0,+(h.g||h.pa||h.outs||h.ip)||0):0; /* games/PA/outs in a season line: 0 means not played yet */
 const foreignClubList=lg=>OVL_C[lg]||(lg==='ABL'?NTN.AU.cl:null);
 function foreignClubHistory(p){
   if(WORLD_BUILD||!p?.foreign)return [];
@@ -114,7 +115,7 @@ function foreignClubHistory(p){
   const year=p.prev?.y??p.ovpY??(p.fday!=null?ovpPrevY(p.fday):domestic.length?Math.min(...domestic.map(h=>h.y))-1:signing?ovpPrevY(p.fjD):G.startY-1);
   const age=p.age-Math.max(0,(p.team==null&&p.fday!=null?dobj(p.fday).y:G.year)-year);
   const rows=new Map();
-  const put=(y,lvl,club,latest=false)=>{
+  const put=(y,lvl,club,latest=false,extra=null)=>{
     if(!Number.isFinite(y)||!lvl)return;
     lvl=ovsCandLvlOf(lvl);
     const lg=ovlKey(lvl), teams=foreignClubList(lg);
@@ -122,9 +123,9 @@ function foreignClubHistory(p){
     const c=teams?.[known]?known:teams?ovlHashIdx(lg==='AAA'?'aaa':('foreign-club:'+lg),p.id,teams.length):null;
     const key=y+':'+lvl;
     const list=rows.get(key)||[];
-    const row={y,lvl,lg,c,club:c==null?'':lg==='ABL'?teams[c]:ovlNm(lg,c),latest};
+    const row={y,lvl,lg,c,club:c==null?'':lg==='ABL'?teams[c]:ovlNm(lg,c),latest,...extra};
     const i=list.findIndex(h=>h.c===c);
-    if(i>=0)list[i]={...row,latest:latest||list[i].latest};
+    if(i>=0){ const o=list[i]; list[i]={...row,latest:latest||o.latest}; if(!(row.est&&o.est))delete list[i].est; if(o.gp!=null||row.gp!=null)list[i].gp=Math.max(o.gp??0,row.gp??0); }
     else list.push(row);
     rows.set(key,list);
   };
@@ -143,7 +144,7 @@ function foreignClubHistory(p){
     const current=rows.get(year+':'+ovsCandLvlOf(previous))?.[0]?.c;
     const earlier=current==null||!parent?null:older===previous
       ?(current+1+ovlHashIdx('foreign-previous-club',p.id,parent.length-1))%parent.length:current;
-    for(let i=prior?2:1;i<seasons;i++)put(year-i,older,earlier);
+    for(let i=prior?2:1;i<seasons;i++)put(year-i,older,earlier,false,{est:true}); /* est: filled from age, not a record */
   }
   const recruit=p.ovRecruit;
   const live=recruit&&!recruit.joined?wpsGet(p.id):null;
@@ -151,10 +152,10 @@ function foreignClubHistory(p){
   if(recruit){
     const source=live||recruit;
     const y=live?G.year:now?.y??(signing?signing.y:year);
-    put(y,source.lg,source.c,true);
+    put(y,source.lg,source.c,true,{gp:ovsGp(live?.cu?.y===y?live.cu:now)});
   }else if(now&&(now.y<=((p.team!=null&&signing)?signing.y:G.year))){
     const lvl=now.lvl||now.l||previous;
-    put(now.y,lvl,now.c??p.fkbo?.c,p.team==null);
+    put(now.y,lvl,now.c??p.fkbo?.c,p.team==null,{gp:ovsGp(now)});
   }
   return [...rows.values()].flat().sort((a,b)=>Number(b.latest)-Number(a.latest)||b.y-a.y);
 }
