@@ -90,9 +90,11 @@ const DRAFT_READY=.15, DRAFT_SUPER=.2;
    bounds (gap 4-9, target 47-56) would have made ready; drRdyVelo makes that main ri() for them in the old slot, so the main draw count does not
    depend on the target. New bounds are never above the old ones, so a pick ready now was ready before too. */
 function drRdy(p,rdy0){ if(R()<DRAFT_READY){ const g=RDY_GAP(), b=RDY_T(), u=R(), t=clamp(p.pot-(g[0]+u*(g[1]-g[0])),b[0],b[1]), t0=clamp(p.pot-(4+u*5),47,56); if(ovr(p)<t0)rdy0.add(p.id); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } }
+/* review6 12-12: mainReady is the fixed main-RNG target set, taken before the expansion elite draw: top-5 picks ready now or under the old bounds (rdy0).
+   An old-bounds-only pick that the keyed elite draw then makes ready keeps his main ri() in the old slot. */
 function drRdyVelo(top,rdy0,mainReady,readyVelo){
   for(const p of top.filter(q=>q.ready||rdy0.has(q.id))){
-    if(!p.ready){ if(p.isP&&top.indexOf(p)<5)p.amVelo=veloOf(p)-(p.college?ri(0,2):ri(1,4)); continue; } /* old-ready only: the old draw and value (the graduate velocity loop then skips him, as before) */
+    if(!p.ready){ if(p.isP&&mainReady.includes(p))p.amVelo=veloOf(p)-(p.college?ri(0,2):ri(1,4)); continue; } /* old-ready only: the old draw and value (the graduate velocity loop then skips him, as before) */
     if(!p.isP)p.amRun=(+runOf(p)+.04).toFixed(2);
     else {
       const velo=()=>veloOf(p)-(p.college?ri(0,2):ri(1,4));
@@ -182,7 +184,7 @@ function makeDraftClass(){
     const rdy0=new Set(), rdy=p=>drRdy(p,rdy0);
     top.forEach((p,i)=>{ if(i<5)rdy(p); else withRng(rngHash('drRdy',G.year,p.id),()=>rdy(p)); });
     if(top[0]&&R()<DRAFT_SUPER){ const p=top[0]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; }
-    const mainReady=top.slice(0,5).filter(p=>p.ready);
+    const mainReady=top.slice(0,5).filter(p=>p.ready||rdy0.has(p.id)); /* review6 12-12: main-RNG velocity targets fixed before the elite draw (rdy0 included) */
     if(sc>1&&top[1])withRng(rngHash('drSup',G.year,top[1].id),()=>{ if(R()<DRAFT_SUPER*(sc-1)){ const p=top[1]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; } });
     starTail(cls); for(const id of cls)potShape(G.players[id]); /* ceiling shape (owner 11-29): after every potential adjustment of the class */
     top.slice(0,Math.round(3*sc)).forEach(p=>{ p.blue=1; }); /* 대어 셋: 성장 실현율 하한이 높다(04_growth). 상위 지명과 하위 지명의 차이가 실제로 나게(사용자 11-13: 우승팀 10순위가 손해가 되게) */
