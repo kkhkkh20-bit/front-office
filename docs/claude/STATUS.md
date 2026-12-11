@@ -2,6 +2,12 @@
 
 Updated 2026-12-12.
 
+## roster-table-1212-ready
+
+- UI/CSS only (no engine/state). New src/css/zz_features/72_roster_table_1212.css; group labels wrapped in .grp-l (36_roster_tab.js, 46_game_plan.js).
+- Sticky name column opaque + edge shadow, header cell above body, group labels pinned left, 현재 change badge on chip corner (col ~90-100px -> ~52-58px). 601-699px roster list now scrolls sideways (was overflow-x hidden, moved only by text-drag).
+- Captures: node tools/capture-roster-table-1212.cjs <index.html> <dir> <tag> (yrDelta stubbed in the capture only).
+
 ## review6-fix-1212-ready
 
 - 5 main-RNG fixes (schools card, draft rdy0 velocity, claim morale, usHs full-roster click, foreign fpt counts). Tests `ONLY="review6 12-12"` (5); updated postreview3 #1/#2, review4 school, 12-11 usHs tests with old->new notes.
@@ -18,19 +24,16 @@ Updated 2026-12-12.
 - Ready branch review5-fix-1212-ready starts at 0b3ae2c9b and includes main 009161aa9.
 - FA meeting quotes stay out of ordinary bid and raise state. The regular signing roll and candidate draws run before any supplementary quote is compared on its own stream.
 - High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
-- Verification details are in HANDOFF.md.
 
 ## High-school league stage 4
 
 - Ready branch: hsl-stage4-1212-ready, based on main 0b3ae2c9b.
 - High-school senior careers, college returnees, school prestige and the two candidate views are described in hs-league4-1212.md. Calibration applies a 44-player varsity limit and records general college entrants separately.
-- Push only the ready branch. Keep the game build artifacts local.
 
 ## High-school league stage 3
 
 - Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
 - Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
-- Push only the ready branch. Keep the game build artifacts local.
 
 ## Expansion nicknames ready
 
@@ -43,9 +46,7 @@ Updated 2026-12-12.
 - fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
 - postreview-fix-1211-ready: four post-deploy fixes and rule tests.
 - cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.
-- drules-1211-ready: merge bab71fda33e6, requested local checks passed.
-- ui-fix-1211: items 5, 7, 8, 15, 18; screenshots in ui-fix-1211/. Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
-- bmap-1210, medical-staff-1209, cx-req-1209, cx-batch2-1208 and save restoration have their prior entries in HANDOFF.md.
+- ui-fix-1211: items 5, 7, 8, 15, 18; screenshots in ui-fix-1211/.
 
 ## Working constraints
 
