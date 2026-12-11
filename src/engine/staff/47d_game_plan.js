@@ -170,19 +170,20 @@ function gpFieldResolve(F,style,C,previewIndex){
       :gpFieldMatches(r.condition,C,style);
   });
   const rule=F.rules[index], legacy=rule?.legacy;
-  if(legacy&&legacy.condition===rule.condition){
-    const original=gpFieldRule(rule.condition,gpFieldLegacyAxes(legacy.pick));
+  /* a migrated 12-11 table row keeps its old formation; edited axes apply on top of it (auto axes follow the old row, not the global manager judgment) */
+  const legacyPick=legacy&&legacy.condition===rule.condition?(legacy.pick==='auto'?rule.condition:legacy.pick==='off'?'base':legacy.pick):null;
+  const original=legacyPick?gpFieldRule(rule.condition,gpFieldLegacyAxes(legacy.pick)):null;
+  if(original){
     if(Object.keys(GP_FIELD_AXES).every(axis=>rule[axis]===original[axis])){
-      const pick=legacy.pick==='auto'?rule.condition:legacy.pick==='off'?'base':legacy.pick;
-      const axes={id:'normal',ia:'normal',od:'normal',oa:'normal',sp:'none',...gpFieldLegacyAxes(pick)};
-      return {axes,players:gpFieldBands(F,index),pick,index,guardHome:false,active:false};
+      const axes={id:'normal',ia:'normal',od:'normal',oa:'normal',sp:'none',...gpFieldLegacyAxes(legacyPick)};
+      return {axes,players:gpFieldBands(F,index),pick:legacyPick,index,guardHome:false,active:false};
     }
   }
-  const {pick}=gpFieldChoice(null,style,inn,outs,base,lead,spray,side);
+  const pick=legacyPick??gpFieldChoice(null,style,inn,outs,base,lead,spray,side).pick;
   const auto=gpFieldLegacyAxes(pick), axes={};
   for(const axis in GP_FIELD_AXES)axes[axis]=rule?.[axis]&&rule[axis]!=='auto'?rule[axis]:auto[axis]||'normal';
   axes.sp=rule?.sp||'none';
-  return {axes,players:gpFieldBands(F,index),pick,index,guardHome:rule?.id==='in'&&!!base[2]&&outs<2,
+  return {axes,players:gpFieldBands(F,index),pick,index,guardHome:rule?.id==='in'&&rule.id!==original?.id&&!!base[2]&&outs<2,
     active:Object.keys(GP_FIELD_AXES).some(k=>rule&&rule[k]!== (k==='sp'?'none':'auto'))};
 }
 function gpFieldExpectedBunt(bs,b,inn,outs,base,lead,level,slot){

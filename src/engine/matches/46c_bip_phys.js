@@ -218,14 +218,16 @@ function bpDP(L,r1,b,fs){ const K=L&&L.k; if(!K||K.t!=='GB'||!K.rp||K.ifh)return
 /* fielder's choice share among non-DP force grounders: lead-runner out when the feed to second is quick */
 function bpFC(L,fs){ const K=L&&L.k; if(!K||!K.rp)return FC_GB; const d2=dist2(K.rp,BASE_XY[2]); return clamp(.55-d2/80+(K.ct===BCT.STOP?-.15:0),.05,.6); }
 /* home run trajectory (the HR itself is decided in outcome); a ball just over a low wall can be robbed by a rangy outfielder */
-function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side; const a=clamp(bpZoneA(L.pos,side,R()),-44,44), zone=bpOFAt(a), pos=fs?.gpPosition?.axes?.ia==='five'&&zone==='CF'?(a<0?'LF':'RF'):zone, fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
+/* the outfielder who plays a ball over/off the wall at spray a: with 5인 내야 the center fielder is in the infield, so the nearer corner outfielder takes center */
+function bpOFFor(fs,a){ const zone=bpOFAt(a); return fs?.gpPosition?.axes?.ia==='five'&&zone==='CF'?(a<0?'LF':'RF'):zone; }
+function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side; const a=clamp(bpZoneA(L.pos,side,R()),-44,44), pos=bpOFFor(fs,a), fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
   const la=22+R()*14; let v=40; for(let i=0;i<4;i++){ const c=bpCarry(v,la); v*=Math.sqrt(d/c); } const rec={t:'FB',ev:v,la,a,ct:BCT.HR,pos,T:bpHang(v,la),lx:0,ly:0,fx:0,fy:0,tg:0,tm:0,ifh:0,rp:null,arm:30};
   const P=xyA(d,a); rec.lx=P[0]; rec.ly=P[1]; if(fs&&BP_OF[pos]){ const ab=bpAb(fs,pos), st=bpStart(fs,pos,D,side); rec.fx=st[0]; rec.fy=st[1]; const W=xyA(fd-.5,a);
     const m=bpReach(ab,rec.T)+BP.glOF-dist2(st,W); if(over<1.2&&wallAt(D,a)<=3.6&&m>0&&R()<clamp(.3+ab.dR*.012,.05,.6)){ rec.ct=BCT.ROBBED; rec.lx=W[0]; rec.ly=W[1]; rec.rp=W; rec.tp=rec.T; rec.arm=ab.arm; rec.out=true; rec.eM=.5; } }
   return rec; }); }
 /* wall double in a deep park (outcome's park check): the ball hits the wall */
-function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(); const a=clamp(bpZoneA(L.pos,L.side,R()),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
-  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:bpOFAt(a),T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
+function bpWallBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(); const a=clamp(bpZoneA(L.pos,L.side,R()),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
+  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:bpOFFor(fs,a),T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
 /* LBIP from a physics record. ph = compact per-PA record kept in pbp r[20]:
    [EV km/h, LA deg, spray deg, hang/ball time x10, land-or-fielded x, y (m), fielder 1-9, play type CT, fielder start x, y, throw target base, throw margin x10 (runner - ball, + = out), infield hit 1/0] (+ runner margins appended at r[20][13]) */
 function bpLBIP(rec,side,fs,b){ const D=bpDim(), fd=fenceAt(D,rec.a), dd=Math.hypot(rec.lx,rec.ly); const R1=x=>Math.round(x);

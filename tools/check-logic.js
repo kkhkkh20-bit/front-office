@@ -19225,6 +19225,9 @@ T('[12-11 수비 규칙] 이전 저장의 실제 수비 좌표와 주자 대응 
     G.gplan={tid:G.user,L:{field:{rules,bands}}};
     gpFieldMigrate();
     const migrated=JSON.parse(JSON.stringify(G.gplan.L.field));
+    /* edited migrated rows: one added axis (특수 라인 수비) and one axis reset to 감독 판단 keep the old row's formation on every other axis */
+    const edited=JSON.parse(JSON.stringify(migrated));
+    for(const r of edited.rules){ r.sp='line'; if(r.condition!=='base')r.ia='auto'; }
     for(const style of [0,1,2])for(const inn of [3,6,7,8,9,10])for(const outs of [0,1,2])
     for(let mask=0;mask<8;mask++)for(const lead of [-2,-1,0,1,2,3,4])
     for(const side of ['L','R'])for(const [known,n,pull] of [[true,29,29],[true,50,20],[true,50,21],[true,50,24],[false,50,50]]){
@@ -19237,6 +19240,12 @@ T('[12-11 수비 규칙] 이전 저장의 실제 수비 좌표와 주자 대응 
       const same=['1B','2B','3B','SS','LF','CF','RF'].every(pos=>dist2(bpStart(fs,pos,D,side),bpStart(before,pos,D,side))<1e-10);
       ok(same&&bpFieldIn(fs)===bpFieldIn(before)&&gpPosition.pick===pick,
         [style,inn,outs,mask,lead,side,n,pull,row,pick,gpPosition.pick].join('/'));
+      const E=gpFieldResolve(edited,style,C);
+      const want={id:'normal',ia:'normal',od:'normal',oa:'normal',...gpFieldLegacyAxes(pick),sp:'line'};
+      const efs={...fs,gpPosition:E}, expect={...fs,gpPosition:{axes:want,active:true,pick,players:old.players}};
+      const eSame=['1B','2B','3B','SS','LF','CF','RF'].every(pos=>dist2(bpStart(efs,pos,D,side),bpStart(expect,pos,D,side))<1e-10);
+      ok(E.index===gpPosition.index&&E.pick===pick&&JSON.stringify(E.axes)===JSON.stringify(want)&&eSame&&bpFieldIn(efs)===bpFieldIn(before),
+        '편집한 이전 규칙 '+[style,inn,outs,mask,lead,side,n,pull,row,pick,E.pick,JSON.stringify(E.axes)].join('/'));
     }
   }
 });
@@ -19272,6 +19281,49 @@ T('[12-11 수비 규칙] AI 감독의 당겨치는 타자 규칙이 경기에서
   try{ withRng(121112,()=>simGame(G.day,ai,U,false,{pitchRecords:false})); }
   finally{ bpStart=start; gpFieldResolve=resolve; }
   ok(fired>0,'AI 감독의 우타 시프트가 타구 물리에 적용되어야 함');
+});
+T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 소비를 바꾸지 않는다',()=>{
+  const {U,ai}=gpSetup();
+  const D=gplDefault(); D.field.rules=[gpFieldRule('base',{sp:'hold'})];
+  ok(gpSubmit(D).lines.some(x=>x.k==='field'),'견제 강화 합의');
+  for(const q of playersOf(ai).filter(q=>!q.isP))q.r.spd=95;
+  const save=JSON.stringify(G), st=mgSt, ord=mgStOrd, adj=stealAdj;
+  /* main R() count at each steal decision start, and at the success draw (stealAdj runs right after it; mgStOrd runs right after it when 견제 강화 calls the attempt off) */
+  const run=(hold,seed)=>{
+    G=JSON.parse(save);
+    if(!hold)G.gplan.L.field=gpFieldFix({rules:[gpFieldRule('base')]},U);
+    const T={starts:[],after:[],held:[]};
+    mgSt=(MG,bs,to,f)=>{ T.starts.push(__rngCalls()); return st(MG,bs,to,f); };
+    mgStOrd=(MG,bs)=>{ T.after[T.starts.length-1]=__rngCalls(); T.held.push(T.starts.length-1); return ord(MG,bs); };
+    stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs); };
+    try{ __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
+    finally{ mgSt=st; mgStOrd=ord; stealAdj=adj; }
+    return T;
+  };
+  let cancels=0;
+  for(let seed=1211;seed<1223&&cancels<3;seed++){
+    const A=run(true,seed), B=run(false,seed);
+    if(!A.held.length)continue;
+    const i=A.held[0];
+    ok(JSON.stringify(A.starts.slice(0,i+1))===JSON.stringify(B.starts.slice(0,i+1)),'견제 강화 전까지 같은 난수 흐름 '+seed);
+    ok(A.after[i]!=null&&A.after[i]===B.after[i]&&A.after[i]-A.starts[i]===2,'취소된 도루도 시도·성공 난수를 같은 수만큼 소비 '+[seed,i,A.starts[i],A.after[i],B.after[i]].join('/'));
+    for(const j of A.held)ok(A.after[j]-A.starts[j]===2,'취소마다 주 난수 2회 '+seed+'/'+j);
+    cancels+=A.held.length;
+  }
+  ok(cancels>0,'견제 강화로 취소된 도루 시도가 있어야 함');
+});
+T('[12-11 수비 규칙] 5인 내야에서 펜스 맞는 타구는 내야로 들어간 중견수가 처리하지 않는다',()=>{
+  const fs={gpPosition:{axes:{id:'normal',ia:'five',od:'normal',oa:'normal',sp:'none'},active:true}};
+  let center=0, rng=__rngState(), calls=__rngCalls();
+  for(let i=0;i<400;i++){
+    const L={t:'FB',pos:'CF',side:i&1?'L':'R'}, seed=rngHash('t1211-wall',i);
+    const plain=bpWallBall(L,null,seed), five=bpWallBall(L,fs,seed), hr=bpHRBall(L,fs,seed);
+    ok(five.a===plain.a&&five.ev===plain.ev,'같은 타구');
+    if(plain.pos==='CF'){ center++; ok(five.pos===(five.a<0?'LF':'RF'),'중견수 대신 가까운 외야수 '+five.a+'/'+five.pos); }
+    else ok(five.pos===plain.pos,'좌우 타구는 그대로');
+    ok(hr.pos===bpOFFor(fs,hr.a)&&five.pos===bpOFFor(fs,five.a),'홈런과 같은 외야수 선택');
+  }
+  ok(center>0&&__rngState()===rng&&__rngCalls()===calls,'중앙 타구 표본과 주 난수 보존 '+center);
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
