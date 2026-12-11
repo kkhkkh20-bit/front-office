@@ -19611,7 +19611,7 @@ T('[12-11p 사진 묶음] zip 사진은 번호·구단 폴더·이름으로 붙�
   ok(rp.linked===1&&patchImage('p:'+p.id)===A&&rp.logos===1&&patchImage('club:1')===A&&rp.unknown.length===1,'사진만 든 zip '+JSON.stringify(rp));
   ok(JSON.stringify(G.edited||null)===ed&&__rngCalls()===rng2&&rp.noPhoto===L.length-1,'편집 표시·주 난수 그대로');
 });
-T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플라이를 빼고, 예전 저장의 스냅샷은 예전 식을 쓴다(검수 12-11)',()=>{
+T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플라이를 빼고, 예전 저장의 스냅샷은 예전 식(시즌 합계)을 쓴다(검수 12-11)',()=>{
   ok(SLH.cb.game.toString().includes('hbp:h.hbp')&&SLH.cb.game.toString().includes('sf:h.sf'),'복귀 스냅샷에 사구·희생플라이');
   for(const old of [false,true]){
     fresh(); G.day=KD(7,1); slInit(); const p=domestic(G.user).find(q=>!q.isP); p.injOut=0;
@@ -19619,7 +19619,7 @@ T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플
     p.hist.push({...ZB,y:G.year,lvl:'1군',t:p.team,g:30,pa:100,ab:80,h:30,bb:0,hbp:20,sf:0});
     const sn={pa:0,ab:0,h:0,bb:0,d:0,tr:0,hr:0,outs:0,er:0}; if(!old)Object.assign(sn,{hbp:20,sf:0});
     const s=slStart('cb',p.team,[p.id],'back',{tot:100,d0:G.day-130,bd:G.day-28,ik:'acl',sn});
-    SLH.cb.week(s); ok(s.x.b!=='good',(old?'예전 저장':'새 스냅샷')+': 복귀 전 사구가 복귀 뒤 출루율에 들어감');
+    SLH.cb.week(s); ok(old?s.x.b==='good':s.x.b!=='good',old?'예전 저장: 시즌 사구를 세던 예전 판정이 바뀜':'새 스냅샷: 복귀 전 사구가 복귀 뒤 출루율에 들어감');
   }
 });
 T('[12-11v 그림 전체 경로] logos/a.png 칸은 backup/logos/a.png가 있어도 정확한 경로로 붙는다(검수 12-11)',()=>{
@@ -19730,6 +19730,18 @@ T('[12-11z 로스터 기록 수정] 시즌을 넣어도 게임 기록은 남고,
   const cb=careerBoard().find(x=>String(x.id)===String(qid));
   ok(cb&&cb.h===30,'보관 선수 통산에 시작 전 기록 '+(cb&&cb.h));
   if(typeof playerRows==='function'){ G.day++; ok(playerRows(1982).some(x=>(x.p.arch?x.p.arch.id:x.p.id)==qid&&x.h.h===10),'보관 선수 그해 기록'); }
+});
+T('[12-11z 사진 동명이인] 같은 이름 선수 중 한 명만 사진 칸이 있어도 이름만 같은 사진은 다른 선수에게 붙이지 않고 알린다(검수 12-11)',()=>{
+  fresh();
+  const c0=tfull(0), c1=tfull(1);
+  const sheets={'선수':[['번호','이름','구단','사진'],[1,'나래',c0,'a.png'],[2,'나래',c1,''],[3,'가람',c0,'']]};
+  const {sheets:out,rep}=exlAutoPhotos(sheets,['x.xlsx','a.png','나래.jpg','사진/'+c1+'/나래.webp','2.jpg']);
+  const P=out['선수'];
+  ok(rep.ambiguous.some(a=>a.f==='나래.jpg'&&a.names.length===2),'이름만 같은 사진은 동명이인으로 알림 '+JSON.stringify(rep.ambiguous));
+  ok(P[2][3]==='2.jpg'&&P[1][3]==='a.png','번호 사진은 그 행에, 적힌 사진 칸은 그대로 '+JSON.stringify(P.map(r=>r[3])));
+  ok(rep.dupes.some(d=>d.f==='사진/'+c1+'/나래.webp'),'구단 폴더 사진은 같은 선수 두 번째 사진으로 알림');
+  const r2=exlAutoPhotos({'선수':[['번호','이름','구단','사진'],[1,'나래',c0,'a.png'],[2,'나래',c1,'']]},['x.xlsx','a.png','사진/'+c1+'/나래.webp']);
+  ok(r2.sheets['선수'][2][3]==='사진/'+c1+'/나래.webp'&&!r2.rep.ambiguous.length,'구단 폴더면 그 선수에게');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

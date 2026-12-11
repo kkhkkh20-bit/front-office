@@ -143,10 +143,12 @@ function exlPhotoMatch(rows,files,clubs){
     let cand, pri;
     if(/^\d+$/.test(base)){ cand=byNum.get(String(+base))||[]; pri=0; }
     else{ cand=byName.get(exlNameKey(base))||[]; pri=2; if(tid!=null){ cand=cand.filter(r=>r.tid===tid); pri=1; } }
-    const free=cand.filter(r=>!r.has);
-    if(free.length===1){ const r=free[0], o=best.get(r); if(!o||pri<o.pri){ if(o)out.dupes.push({f:o.f,name:r.label}); best.set(r,{f,pri}); } else out.dupes.push({f,name:r.label}); }
-    else if(free.length>1)out.ambiguous.push({f,names:free.map(r=>r.label)});
-    else if(cand.length)out.kept.push(f);
+    /* the target is decided by number / club folder / name alone, whether or not a row already has a picture: two same-name players
+       stay ambiguous even when one of them has a 사진 cell (review 12-11, owner: same-name players are never guessed) */
+    if(cand.length===1){ const r=cand[0];
+      if(r.has)out.kept.push(f);
+      else{ const o=best.get(r); if(!o||pri<o.pri){ if(o)out.dupes.push({f:o.f,name:r.label}); best.set(r,{f,pri}); } else out.dupes.push({f,name:r.label}); } }
+    else if(cand.length>1)out.ambiguous.push({f,names:cand.map(r=>r.label)});
     else out.unknown.push(f);
   }
   out.assign=new Map([...best].map(([r,o])=>[r,o.f]));
