@@ -13,6 +13,11 @@ Updated 2026-12-12.
 - Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
 - Push only the ready branch. Keep the game build artifacts local.
 
+## Expansion nicknames ready
+
+- exp-nick-1212-ready is based on main 1ee9b38ac. Ten new names and marks preserve the stored names and art of existing clubs. Evidence and captures are in [exp-nick-1212.md](exp-nick-1212.md).
+- Build, static, badges, 12-11, 11-09b and three-seed initial world/RNG checks passed. Founding tests passed 55/58, with all three failures reproduced on unchanged main.
+
 ## Player styles ready
 
 - Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.

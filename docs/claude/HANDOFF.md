@@ -1,3 +1,9 @@
+# Expansion nicknames handoff
+
+- Branch: exp-nick-1212-ready, based on main 1ee9b38ac. The nickname draw and its main RNG boundary stay in 89_league_expansion.js.
+- Regenerate nickname and fallback imagery with tools/gen-badges-v23.py. The eight illustrated kits accept every new and legacy nickname; first two kits retain their approved marks.
+- [Designs, captures and check results](exp-nick-1212.md).
+
 # Balance harness handoff
 
 - Worktree branch: `codex-balance`, based on local `main` at `7fca2e7`.
