@@ -586,3 +586,8 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 @media(max-width:640px){.rse-tw{max-height:60vh}.rse-side{max-height:none}}
 .rse-t input.rse-auto{background:rgba(234,179,8,.16);border-color:rgba(234,179,8,.35)}.rse-auto-k{display:inline-block;width:1.2em;height:.9em;vertical-align:-1px;border-radius:3px;background:rgba(234,179,8,.3)}
 .rse-img{white-space:nowrap}.rse-ph{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px dashed var(--line,#c8d0da);border-radius:6px;cursor:pointer;vertical-align:middle;overflow:hidden;color:var(--muted,#6b7785);font-weight:700}.rse-ph img{width:28px;height:28px;object-fit:contain;display:block}.rse-def{opacity:.55;display:flex}.rse-ph:focus-within{outline:2px solid var(--accent,#2563eb)}.rse-imgx{margin-left:2px;padding:0 4px;color:var(--muted,#6b7785)}
+/* roster guide overlay + bulk photo result (owner 12-11) */
+.rs-guide-ov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+.rs-guide{max-width:640px;width:100%;max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box}
+.rs-guide ol{margin:8px 0;padding-left:1.4em}.rs-guide li{margin:6px 0}.rs-guide li p{margin:2px 0 0}
+.rs-photo{margin:8px 0}.rs-photo ul{max-height:160px;overflow:auto;margin:4px 0;padding-left:1.2em;overflow-wrap:anywhere}

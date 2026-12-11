@@ -24,6 +24,7 @@ function mgPcHold(MG,fs){ if(!MG||MG.sd!==fs||MG.so.pc!=='m'||!fs.cur)return fal
 /* hold runner: fewer and less successful steals against us */
 const mgHoldT=(MG,fs)=>MG.sd===fs&&MG.hold?.55:1, mgHoldS=(MG,fs)=>MG.sd===fs&&MG.hold?.05:0;
 /* steal decision: f() is the AI's existing attempt check (main R() draws stay exactly where they were); an order overrides it */
+function mgStOrd(MG,bs){ return !!MG&&MG.sd===bs&&!!MG.cur&&MG.cur.st!=null; } /* the user's own steal order this PA (overrides the AI decision in mgSt) */
 function mgSt(MG,bs,to,f){ if(!MG||MG.sd!==bs)return f(); const ai=f(), P=MG.cur; if(P&&P.st!=null){ const s=P.st; return s==='d'?true:+s===to; } return MG.so.run==='m'?false:ai; }
 /* fielding alignment from a compact order {i: infield in, dp: double-play depth, c: corners in, l: guard lines, s: shift -1..1, o: OF -1 shallow / 0 / +1 deep} */
 function mgAlign(a){ if(!a||typeof a!=='object')return null; const s=clamp(+a.s||0,-1,1), o=+a.o||0, A={};
