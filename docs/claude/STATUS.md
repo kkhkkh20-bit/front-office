@@ -1,6 +1,10 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Rookie balance (12-11)
+
+- Branch `rookie-balance-1211` (pushed, no PR): ready-now draft picks start at 1군-entry level (10_draft.js RDY_*/SUP_*), off in world build. Report: `docs/claude/rookie-balance-1211.md`. check-same-output already FAILs on main at foundingDraft (same hashes): stale baseline, not rewritten.
 
 ## Injury body map
 
