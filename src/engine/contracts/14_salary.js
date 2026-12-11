@@ -347,7 +347,7 @@ function relWarn(p){ if(!p||p.team==null)return null; const W=[]; const nr=fRelN
   const ow=fRelOwed(p); if(ow)W.push(`방출해도 ${sponSeason()}시즌 보장 연봉 ${money(ow)}(${Math.round(ow/USD)}만 달러)은 그대로 냅니다.`);
   const c=catcherLeftWhy(p.team,[p.id]); if(c)W.push(`방출하면 ${c}`);
   return W.length?W:null; }
-function needScore(tid,p){ const C=faPC(); let d=C&&C.dep.get(tid); if(!d){ d=depth(tid); if(C)C.dep.set(tid,d); } const o=ovr(p); /* FA 하루 입찰 중에는 구단별 뎁스를 한 번만(01_rules faPC) */
+function needScore(tid,p){ const C=faPC(); let d=C&&C.dep.get(tid); if(!d){ d=_rosM&&_rosM.get('tvOK')&&tid!==G.user?rosterMemo('dep'+tid+':'+(PROJ_LENS?1:0)+(PROJ_FX?1:0),()=>depth(tid)):depth(tid); if(C)C.dep.set(tid,d); } /* perf 12-10: AI trade search (roster frozen, tvOK) scores hundreds of packages per club; the depth chart is built once per club there */ const o=ovr(p); /* FA 하루 입찰 중에는 구단별 뎁스를 한 번만(01_rules faPC) */
   if(p.isP){ const arr=isSPr(p)?d.sp.map(spV):d.pen.map(penV); return arr.length&&o>Math.min(...arr)+2?1:0; }
   return d.start.length&&o>Math.min(...d.start.map(x=>ovr(x)))+2?1:0; }
 
