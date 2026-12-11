@@ -1,9 +1,8 @@
 /* Pitch-by-pitch engine, stage 1 (owner 12-07: OOTP-style, built in stages, released once). Design: docs/claude/PITCH-ENGINE.md.
    Off by default (PITCH_ENGINE=0): nothing here runs, the main R() stream and every output stay as they were.
-   On (calibration harness tools/pitch-engine-calib.cjs, later the release switch): outcome() still draws its one main x=R(),
-   then the plate appearance is played pitch by pitch on a side stream seeded from x (withRng), so the main call count per PA
-   is unchanged. The per-PA rates that outcome() already computes from ratings, park, coaching, clutch and fatigue (bb, k, hbp, hr)
-   anchor the chain: two knobs (zone shift dz, whiff shift mw) and the per-pitch HBP rate are solved so the exact count Markov
+   On: outcome() picks the legacy result using the same main draw. The pitch chain samples a sequence
+   conditioned on that result on a side stream, leaving the fielding and baserunning RNG paths intact.
+   The existing per-PA rates (bb, k, hbp) anchor the chain: two knobs (zone shift dz, whiff shift mw) and the per-pitch HBP rate are solved so the exact count Markov
    chain gives those rates. Ratings shape how the PA gets there (control -> zone, eye -> chase, contact -> whiff/foul, stuff and
    each pitch's grade -> whiff, pitch mix by count). Never on while the new-game world is built. */
 let PITCH_ENGINE=0; /* harness/dev switch only; not saved */
@@ -54,9 +53,10 @@ function peChain(S,dz,mw,h){ const V=new Array(12); /* V[c]=[bb,k,hbp,ip,n] */
   return V[0]; }
 /* solve dz, mw (and h) so the chain gives the target bb, k, hbp. 2-D Newton with a numeric Jacobian; a few steps from 0 */
 function peSolve(S,bb,k,hbp){ let dz=0,mw=0,h=hbp/3.9;
-  for(let it=0;it<8;it++){ const v=peChain(S,dz,mw,h), e1=v[0]-bb, e2=v[1]-k; h=clamp(h*hbp/Math.max(1e-6,v[2]),0,.05);
+  for(let it=0;it<12;it++){ const v=peChain(S,dz,mw,h), e1=v[0]-bb, e2=v[1]-k;
     if(Math.abs(e1)<2e-4&&Math.abs(e2)<2e-4&&Math.abs(v[2]-hbp)<2e-4)break;
     const ez=.02, a=peChain(S,dz+ez,mw,h), m=peChain(S,dz,mw+ez,h), j11=(a[0]-v[0])/ez, j12=(m[0]-v[0])/ez, j21=(a[1]-v[1])/ez, j22=(m[1]-v[1])/ez, det=j11*j22-j12*j21;
+    h=clamp(h*hbp/Math.max(1e-6,v[2]),0,.05);
     if(!(Math.abs(det)>1e-9))break; dz=clamp(dz-(j22*e1-j12*e2)/det,-3,3); mw=clamp(mw-(-j21*e1+j11*e2)/det,-3,3); }
   return {dz,mw,h}; }
 /* play the PA on the current stream (the caller wraps it in withRng). Returns {o:'BB'|'K'|'HBP'|'IP', seq} */
@@ -76,8 +76,14 @@ function pePA(b,p,prof,S,K){ const P=prof.pitches, seq=[], hand=b.bt==='양'?(p.
     else if(res==='볼')bb++; else if(res==='파울'){ if(s<2)s++; } else s++; }
   if(!o){ o='IP'; const l=seq[seq.length-1]; if(l)l.res='타격'; } /* 40-pitch guard (never reached in practice) */
   return {o,seq}; }
-/* entry from outcome(): A={bb,k,hbp,hrA,wall} target rates, x the PA's main draw. Returns 'BB'|'K'|'HBP'|'HR'|'WALL'|'BIP' and sets PE_SEQ */
-function peResolve(b,p,fs,A,x){ const prof=peProfile(p,fs);
-  return withRng(rngHash('pe1211',x,b.id,p.id),()=>{ const S=peSetup(b,p,prof), K=peSolve(S,A.bb,A.k,A.hbp), r=pePA(b,p,prof,S,K); PE_SEQ=r.seq;
-    if(r.o!=='IP')return r.o; const ip=Math.max(1e-6,1-A.bb-A.k-A.hbp), u=R();
-    return u<A.hrA/ip?'HR':u<(A.hrA+A.wall)/ip?'WALL':'BIP'; }); }
+/* Sample a pitch sequence conditioned on the legacy terminal event. An exhausted retry budget uses the legacy trace. */
+function peResolve(b,p,fs,A,x,result){ const prof=peProfile(p,fs), S=peSetup(b,p,prof), K=peSolve(S,A.bb,A.k,A.hbp);
+  const target=result==='BB'||result==='K'||result==='HBP'?result:'IP';
+  return withRng(rngHash('pe1211',x,b.id,p.id),()=>{
+    for(let i=0;i<1024;i++){
+      const r=pePA(b,p,prof,S,K);
+      if(r.o===target)return r.seq;
+    }
+    return null;
+  });
+}

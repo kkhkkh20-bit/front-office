@@ -19106,8 +19106,12 @@ T('[12-11 투구 엔진] 플래그를 켜면 공 하나씩 타석을 치르고, 
   const ps=playersOf(G.user).filter(q=>q.isP), bs=playersOf(G.user).filter(q=>!q.isP);
   for(const [bb,k,hbp] of [[.083,.198,.0125],[.14,.11,.008],[.045,.29,.016]]){ const p=ps[0], b=bs[0], prof=peProfile(p,null), S=peSetup(b,p,prof), K=peSolve(S,bb,k,hbp), v=peChain(S,K.dz,K.mw,K.h);
     ok(Math.abs(v[0]-bb)<1e-3&&Math.abs(v[1]-k)<1e-3&&Math.abs(v[2]-hbp)<1e-3&&Math.abs(v[0]+v[1]+v[2]+v[3]-1)<1e-9,'카운트 사슬이 목표 확률과 다름 '+JSON.stringify([bb,k,hbp,v])); }
-  globalThis.__seed(1211); const c0=globalThis.__rngCalls(); PITCH_ENGINE=1; let r; try{ r=peResolve(bs[1],ps[1],null,{bb:.083,k:.198,hbp:.0125,hrA:.025,wall:0},.37); }finally{ PITCH_ENGINE=0; }
-  ok(globalThis.__rngCalls()===c0&&Array.isArray(PE_SEQ)&&PE_SEQ.length>0&&['BB','K','HBP','HR','WALL','BIP'].includes(r),'투구 엔진이 주 난수를 씀 또는 결과 없음'); PE_SEQ=null;
+  globalThis.__seed(1211); const c0=globalThis.__rngCalls();
+  for(const [result,last] of [['BB','볼넷'],['K','삼진'],['HBP','몸에 맞는 공'],['HR','타격'],['WALL','타격'],['BIP','타격']]){
+    const seq=peResolve(bs[1],ps[1],null,{bb:.083,k:.198,hbp:.0125},.37,result);
+    ok(seq?.at(-1)?.res.endsWith(last),'타석 결과와 마지막 공이 다름 '+result);
+  }
+  ok(globalThis.__rngCalls()===c0,'투구 엔진이 주 난수를 씀');
   const wb=WORLD_BUILD; WORLD_BUILD=1; PITCH_ENGINE=1; try{ ok(!peOn(),'새 게임 세계를 만드는 동안 투구 엔진이 켜짐'); }finally{ WORLD_BUILD=wb; PITCH_ENGINE=0; }
   G.day=G.cal.open; for(const t of G.teams)setEntry(t.id); const other=G.teams.find(t=>t.id!==G.user).id; PITCH_ENGINE=1; let g; try{ g=simGame(G.day,G.user,other,false); }finally{ PITCH_ENGINE=0; }
   ok(PE_SEQ===null,'타석이 끝난 뒤 공 목록이 남음'); const rec=gameRecord(G.day,G.user,other,g,''), totals={}; let n=0;
@@ -19158,6 +19162,47 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
     ok(JSON.stringify(g.L.field)===saved&&gpFieldBands(g.L.field,'in')[id].d===0,'상황별 기본 위치 유지와 멱등');
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
+});
+T('[12-11 투구 엔진] 같은 시드의 타석 결과와 주 난수 호출 수를 보존한다',()=>{
+  fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP);
+  const fs=gameSide(p.team,G.cal.open,false), phys=BPH, seen=new Set();
+  try{
+    for(const physics of [0,1])for(let seed=1;seed<=160;seed++){
+      BPH=physics;
+      const run=flag=>{
+        PITCH_ENGINE=flag; __seed(seed); const before=__rngCalls();
+        const result=outcome(b,p,50,0,fs);
+        return [result,__rngCalls()-before,__rngState(),LBIP?.t,LBIP?.pos];
+      };
+      const off=run(0), on=run(1); seen.add(off[0]);
+      ok(JSON.stringify(off)===JSON.stringify(on),'타석 주 난수 또는 결과 변경 '+JSON.stringify([physics,seed,off,on]));
+    }
+    ok(seen.has('K')&&seen.has('OUT')&&seen.has('HBP'),'삼진·인플레이·사구 사례가 필요함');
+  }finally{ PITCH_ENGINE=0; PE_SEQ=null; BPH=phys; }
+});
+T('[12-11 투구 엔진] 뉴턴 차분은 같은 사구 확률을 쓰고 최종 오차가 허용 범위 안이다',()=>{
+  fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP);
+  const S=peSetup(b,p,peProfile(p,null)), chain=peChain, samples=[];
+  const target=[.045,.29,.018]; let fit;
+  peChain=(s,dz,mw,h)=>{ samples.push(h); return chain(s,dz,mw,h); };
+  try{ fit=peSolve(S,...target); }finally{ peChain=chain; }
+  ok(samples.length>=3&&samples[0]===samples[1]&&samples[0]===samples[2],'뉴턴 기준값과 차분의 사구 확률이 다름');
+  const final=chain(S,fit.dz,fit.mw,fit.h);
+  ok(target.every((v,i)=>Math.abs(v-final[i])<2e-4),'최종 보정 오차 '+JSON.stringify(final));
+});
+T('[12-11 투구 엔진] 감독의 끈질긴 타격과 적극 타격은 투구 수를 한 구씩 바꾼다',()=>{
+  fresh(); G.day=G.cal.open; for(const t of G.teams)setEntry(t.id);
+  const other=G.teams.find(t=>t.id!==G.user).id, length=paLen, saved=JSON.stringify(G);
+  paLen=()=>6;
+  try{
+    for(const [ap,expected] of [['k',7],['c',5]])for(const flag of [0,1]){
+      G=JSON.parse(saved); worldReset(); __seed(1211); PITCH_ENGINE=flag;
+      const mgr=mgNew(null,'h',null,{pol:info=>info.off?null:{ap}});
+      const g=simGame(G.day,G.user,other,false,{mgr});
+      const first=g.pbp.find(row=>typeof row[1]==='number');
+      ok(first&&first[0]===0&&first[15]?.pitches.length===expected,'감독 지시 투구 수 '+JSON.stringify([ap,flag,first]));
+    }
+  }finally{ paLen=length; PITCH_ENGINE=0; PE_SEQ=null; }
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
