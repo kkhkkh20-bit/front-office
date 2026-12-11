@@ -21500,7 +21500,7 @@ T('[장기 12-12] 구단주 연봉 기준선은 지난 결산의 자체 수입·
   }finally{ G.last=L0; G.startY=s0; if(b0==null)delete t.born; else t.born=b0; } });
 T('[장기 12-12] 신생 구단: 창단 때 내년 도전 계획, 유예 세 시즌 모기업 창단 지원이 지원 한도에 더해지고 다른 구단은 0',()=>{ const tid=expMake(false), t=team(tid);
   ok(t.plan&&t.plan.k==='next'&&t.mode==='mid','창단 계획 '+JSON.stringify(t.plan)+' '+t.mode);
-  const E=ecoIdx; ok(expFundOf(t,t.born)===Math.round(10000*E(t.born))&&expFundOf(t,t.born+1)===Math.round(8000*E(t.born+1))&&expFundOf(t,t.born+2)===Math.round(6000*E(t.born+2))&&expFundOf(t,t.born+3)===0&&expFundOf(t,t.born-1)===0,'연차별 창단 지원');
+  const E=ecoIdx; ok(expFundOf(t,t.born)===Math.round(6000*E(t.born))&&expFundOf(t,t.born+1)===Math.round(5000*E(t.born+1))&&expFundOf(t,t.born+2)===Math.round(4000*E(t.born+2))&&expFundOf(t,t.born+3)===0&&expFundOf(t,t.born-1)===0,'연차별 창단 지원');
   ok(G.teams.filter(x=>x.id!==tid).every(x=>expFundOf(x)===0),'기존 구단에 창단 지원');
   const b=t.born, s=sponSeason(); try{ t.born=s+10; const c0=supportCap(t); t.born=s; const r0=__rngState(); const c1=supportCap(t); ok(__rngState()===r0,'난수 사용'); ok(c1-c0===expFundOf(t,s)&&c1>c0,'지원 한도 '+c0+'→'+c1); }finally{ t.born=b; } });
 T('[장기 12-12] 신생 구단 특별지명은 연봉을 비용으로 보지 않고 즉시 전력 순(expSdVal)으로 고르며 주 난수를 쓰지 않는다',()=>{ fresh(); expPropose(); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false;

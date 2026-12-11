@@ -20,7 +20,7 @@ function expGraceTxt(tid,y){ const n=expYr(tid,y); return n?`창단 ${n}년차 �
 /* longrun 12-12 (expansion clubs finished 11/11/10th at .320 and .373 using 21-42% of the cap): the founding parent backs the club for its grace seasons on top of the normal
    support limit (NC/KT parents put in founding capital, not only yearly cover). Fiscal season n (1 = the founding winter and first 1군 season): EXP_FUND[n] × economy index.
    It raises the support cap (settlement cover, the owner's normal FA backing b3FaBack, AI trade room) for that club only, user or AI GM alike. No RNG; zero for every other club */
-const EXP_FUND=[0,10000,8000,6000];
+const EXP_FUND=[0,6000,5000,4000];
 function expFundOf(t,y){ if(!t||!t.born||t.indie)return 0; y=y??(typeof sponSeason==='function'?sponSeason():G.year); const n=y-t.born+1; return n>=1&&n<EXP_FUND.length?Math.round(EXP_FUND[n]*(typeof ecoIdx==='function'?ecoIdx(y):1)):0; }
 function expFinDisaster(tid){ const t=team(tid); return (t.cash||0)<-8000*(typeof ecoIdx==='function'?ecoIdx():1); } /* 유예 중에도 책임을 묻는 재정 사고: 현금 -80억 아래 */
 function expInit(){ return G.exp=G.exp||{stage:'idle',last:null,cool:null,hist:[]}; }
