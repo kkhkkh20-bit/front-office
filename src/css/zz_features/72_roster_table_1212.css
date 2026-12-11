@@ -1,0 +1,25 @@
+/* owner 12-12: horizontally scrolled tables with a sticky first (name) column.
+   1) the sticky column is opaque (row tint over the panel colour) with a right edge + shadow, so columns that slide under it are hidden, not half-cut;
+      its header cell uses the header colour and sits above both the sticky header row and the sticky body cells.
+   2) group rows (주전 · 9명) keep their label pinned at the left (.grp-l, wrapped in 36_roster_tab.js / 46_game_plan.js).
+   3) dimmed rows (tr.fut) dim the sticky cell's content, not the cell, so its background stays opaque.
+   4) roster 현재 cell: the year-change badge is a small tag on the chip's corner instead of a reserved 30px slot; the empty condition slot takes no width. */
+.tw :is(.sqt,.rt) thead th{z-index:3}
+.tw :is(.sqt,.rt) thead th:first-child{z-index:4;background:var(--head)}
+.tw :is(.sqt,.rt)>tbody>tr:not(.grp,.r2tr)>td:first-child{background:linear-gradient(rgb(255 255 255/.016),rgb(255 255 255/.016)),var(--panel);background-clip:padding-box}
+.tw :is(.sqt,.rt) :is(thead th,tbody>tr:not(.grp,.r2tr)>td):first-child{box-shadow:inset -1px 0 0 var(--line2),6px 0 6px -5px rgb(0 0 0/.65)}
+.tw :is(.sqt,.rt) tr.grp>td{position:static}
+.tw :is(.sqt,.rt) tr.grp .grp-l{position:sticky;left:12px;display:inline-block;white-space:nowrap}
+table.rt tr.fut>td:first-child{opacity:1}table.rt tr.fut>td:first-child>*{opacity:.8}
+/* 4) compact 현재 */
+table.rt td.abtd .abc{display:inline-flex;position:relative;column-gap:3px;grid-template-columns:none}
+table.rt td.abtd .abc>span{width:auto}
+table.rt td.abtd .abc>.abc-c:empty,table.rt td.abtd .abc>.abc-d:empty{display:none}
+table.rt td.abtd .abc>.abc-t{min-width:34px}
+table.rt td.abtd .abc>.abc-d{position:absolute;left:25px;top:-7px;z-index:1;pointer-events:auto}
+table.rt td.abtd .abc>.abc-d .ovd.pf-dl{font:700 10px/12px var(--f-num);padding:0 2px;border-radius:3px;box-shadow:0 0 0 1px var(--panel)}
+table.rt td.abtd .abc>.abc-d .pf-dl.up{background:color-mix(in srgb,var(--good) 28%,var(--panel))}
+table.rt td.abtd .abc>.abc-d .pf-dl.dn{background:color-mix(in srgb,var(--bad) 28%,var(--panel))}
+#app .roster-list table.rt :is(td,th).rtc-cur{padding-right:12px!important}
+/* 601-699px: the roster table scrolled only by text-drag (overflow-x hidden), which caused the cut text; let the list box scroll sideways for real */
+@media(max-width:699px){ #app main.ws-frame .roster-list>.ws-scroll:not(:has(>.tw.twp)){overflow-x:auto!important} }
