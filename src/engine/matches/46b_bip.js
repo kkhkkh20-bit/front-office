@@ -10,7 +10,13 @@ const BIP_TF={GB:.24,LD:.68,FB:.14,PU:.02}, BIP_XB={GB:.07,LD:.26,FB:.40,PU:0}, 
 function bipMix(b,p){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0); const gb=clamp(.43-(pw-.5)*.10+hn('bgb',b.id)*.03+gbT(p)*.05,.25,.62), ld=clamp(.21+(cn-.5)*.05,.14,.28);
   const fa=Math.max(.1,1-gb-ld), pu=fa*clamp(.24-(pw-.5)*.10+hn('bpu',b.id)*.03,.1,.36); return {GB:gb,LD:ld,FB:fa-pu,PU:pu}; }
 function bipSide(b,p){ return b.bt==='양'?(p.th==='좌'?'R':'L'):(b.bt==='좌'?'L':'R'); }
-function bipDir(b){ const pw=cc(b.r.pow,0), h=hn('pull',b.id); const pull=clamp(.40+(pw-.5)*.18+h*.05,.28,.56), oppo=clamp(.25-(pw-.5)*.08-h*.03,.14,.33); const x=R(); return x<pull?'pull':x<pull+oppo?'oppo':'mid'; }
+function bipDir(b,preference=0){
+  const pw=cc(b.r.pow,0), h=hn('pull',b.id), shift=preference*.07;
+  const pull=clamp(.40+(pw-.5)*.18+h*.05,.28,.56)+shift;
+  const oppo=clamp(.25-(pw-.5)*.08-h*.03,.14,.33)-shift;
+  const x=R();
+  return x<pull?'pull':x<pull+oppo?'oppo':'mid';
+}
 /* 방향 → 맡는 자리. 'L3'은 3루·좌익 쪽, 'R1'은 1루·우익 쪽 */
 function bipPos(t,dir,side){ const d=dir==='mid'?'mid':(dir==='pull')===(side==='R')?'L3':'R1'; const x=R();
   if(t==='GB')return d==='L3'?(x<.5?'3B':'SS'):d==='mid'?(x<.42?'SS':x<.84?'2B':'P'):(x<.55?'2B':'1B'); /* 1루 쪽 땅볼은 2루수가 55%(11-15: 1루수가 땅볼의 17%를 맡아 1루 수비 1점 무게가 유격의 절반을 넘었다. MLB 1루수 몫 약 13%) */
@@ -47,9 +53,21 @@ function fdOutsAt(fs,outs){ if(!fs)return; const n=(outs|0)-(fs.oC||0); if(n>0)f
 function fdOuts(fs,n){ if(!n||!fs)return; for(const q of fs.order||[]){ const pos=fs.posOf&&fs.posOf[q.id]; if(pos&&pos!=='DH'&&pos!=='P')fdAdd(fs,q,pos,'o',n); } }
 /* Physics (46c_bip_phys, CAL.phys): the old draw sequence still runs on the main stream (same R() calls) and its first draw seeds the physics stream */
 let BIP_X=0;
-function bipResolve(b,p,babip,qb,qp,fs){ const o=bipResolve0(b,p,babip,qb,qp,fs); if(!BPH||!fs)return o; const side=LBIP.side; const rec=bpPlay(b,p,babip,qb,qp,fs,rngHash('bph1124',BIP_X,b.id,p.id)); LBIP=bpLBIP(rec,side,fs,b); return rec.res; }
-function bipResolve0(b,p,babip,qb,qp,fs){ const M=bipMix(b,p); let x=R(), t='PU'; BIP_X=x; for(const k of ['GB','LD','FB','PU']){ x-=M[k]; if(x<=0){ t=k; break; } }
-  const side=bipSide(b,p), pos=bipPos(t,bipDir(b),side), f=fielderAt(fs,pos); const base=ERRN[pos]||DEF0; const fv=f?rngV(f,pos):base; /* 수비 범위(투수는 견제·수비, 48_sim_traits rngV) */
+function bipResolve(b,p,babip,qb,qp,fs){
+  const o=bipResolve0(b,p,babip,qb,qp,fs);
+  if(BPH&&fs){
+    const side=LBIP.side, rec=bpPlay(b,p,babip,qb,qp,fs,rngHash('bph1124',BIP_X,b.id,p.id));
+    LBIP=bpLBIP(rec,side,fs,b);
+    return rec.res;
+  }
+  if(WORLD_BUILD>0)return o;
+  const preference=batterSprayPreference(hn('pull',b.id));
+  if(!preference)return o;
+  // Keep the legacy draw count even when the new direction changes the hit result.
+  return withRng(rngHash('bip-preference',BIP_X,b.id,p.id),()=>bipResolve0(b,p,babip,qb,qp,fs,preference));
+}
+function bipResolve0(b,p,babip,qb,qp,fs,preference=0){ const M=bipMix(b,p); let x=R(), t='PU'; BIP_X=x; for(const k of ['GB','LD','FB','PU']){ x-=M[k]; if(x<=0){ t=k; break; } }
+  const side=bipSide(b,p), pos=bipPos(t,bipDir(b,preference),side), f=fielderAt(fs,pos); const base=ERRN[pos]||DEF0; const fv=f?rngV(f,pos):base; /* 수비 범위(투수는 견제·수비, 48_sim_traits rngV) */
   const norm=M.GB*BIP_TF.GB+M.LD*BIP_TF.LD+M.FB*BIP_TF.FB+M.PU*BIP_TF.PU; const ff=clamp(1-(fv-base)*BIP_FK[t],.7,1.35);
   const ph=clamp(babip*BIP_TF[t]/norm*ff*BIP_K,0,.95); LBIP={t,pos,side,fid:f?f.id:null};
   if(R()>=ph)return 'OUT';

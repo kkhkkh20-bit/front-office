@@ -116,7 +116,8 @@ function bpDraw(b,p,babip,qb,qp,side,u,n){ const pw=cc(b.r.pow,0), cn=cc(b.r.con
   const la=BP.la0+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
   const gap=((qb.d2||.2)+(qb.d3||.015))*((qp&&qp.x2)||1)-.215;
   let ev=BP.ev0+(pw-.5)*BP.evPow+(babip-LGP.babip)*BP.evBab+gap*BP.evGap; { const z=n(); ev+=z*(z>0?BP.evSdH:BP.evSd); } /* left-skewed: a long tail of weak contact, a short tail of barrels */ ev-=(la<BP.evLa?BP.evMisL:BP.evMis)*(la-BP.evLa)*(la-BP.evLa); /* squared-up contact peaks near 18 deg: topped grounders and pop-ups come off softer */ ev=Math.max(BP.evMin,ev);
-  const s=bpSpray(bpType(la),bpPhi(n()+((pw-.5)*BP.spPow+hn('pull',b.id)*BP.spH)/BP.spSd)); /* 12-06 bip-dir: the same single draw, mapped through the type's real spray shape (pull>0); power and the player's pull trait shift it */
+  const pull=hn('pull',b.id), preference=batterSprayPreference(pull)*6;
+  const s=bpSpray(bpType(la),bpPhi(n()+((pw-.5)*BP.spPow+pull*BP.spH+preference)/BP.spSd)); /* 12-06 bip-dir: the same single draw, mapped through the type's real spray shape (pull>0); power and the player's pull trait shift it */
   return {ev,la:clamp(la,-75,85),a:side==='R'?-s:s}; }
 /* 12-06 bip-dir (owner "실제 타구방향처럼", docs/claude/BIP-DIR-1206.md): spray share per 5-degree bin in the batter's frame, from the opposite-field line (-45) to the pull line (+45).
    Pull >15 / center / oppo <-15 at a neutral hitter: GB 58/28/13 (grounders pulled to the 3B-SS or 1B-2B side), LD 40/36/24, FB 32/38/30, PU 30/45/25
