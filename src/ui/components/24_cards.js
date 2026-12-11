@@ -59,7 +59,8 @@ function fatigueTip(p){
     if(last.extra)why.push('연장 경기');
     if(last.dh)why.push('더블헤더');
   }
-  return `피로 ${Math.round(p.fat||0)}${why.length?' · '+why.join(' · '):''}`;
+  let rk=''; try{ if(p.team!=null&&G.teams[p.team]&&!(p.injOut>0))rk=` · 부상 위험 ${injRiskWordOf(p)}`; }catch(e){} /* 12-11 stage 2 */
+  return `피로 ${Math.round(p.fat||0)}${why.length?' · '+why.join(' · '):''}${rk}`;
 }
 function fatBar(p){ const f=Math.round(p.fat||0); const c=f>=70?'var(--bad)':f>=45?'var(--warn)':'var(--good)'; return `<span class="fat" title="${esc(fatigueTip(p))}"><i style="width:${Math.max(4,f)}%;background:${c}"></i></span>`; }
 function fatText(p){ const f=p.fat||0; return f>=70?'많이 지침':f>=45?'피로 누적':f>=20?'보통':'좋음'; }

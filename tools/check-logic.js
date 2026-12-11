@@ -19048,6 +19048,40 @@ T('[12-11 피로] 옛 저장의 휴식 정책 기본값 조회는 멱등이고 �
   for(let i=0;i<2;i++)ok(fatiguePolicy(G.user)==='normal','옛 저장 기본값');
   ok(JSON.stringify(club)===before&&globalThis.__rngState()===rng,'기본값 조회가 저장 또는 난수를 바꿈');
 });
+T('[12-11 부상 2단계] 위험 평가는 피로에 따라 커지고, 같은 선수면 사용자·AI 구단이 같으며, 난수와 저장을 건드리지 않는다',()=>{
+  fresh();
+  G.day=G.cal.open+10;
+  const p=actOf(G.user).find(q=>!q.isP&&!(q.injOut>0)), a=otherT();
+  ok(p,'1군 야수 필요');
+  const st=JSON.stringify(p), rng=globalThis.__rngState(), calls=globalThis.__rngCalls();
+  p.fat=10; const lo=injRiskOf(p).v; p.fat=45; const mid=injRiskOf(p).v; p.fat=70; const hi=injRiskOf(p).v;
+  ok(lo<mid&&mid<hi&&hi>lo*4,'피로가 위험을 키우지 않음 '+[lo,mid,hi].map(v=>v.toFixed(2)));
+  ok(injRiskOf(p).t>injRiskTier(lo),'피로 70의 위험 등급이 피로 10보다 높지 않음');
+  p.fat=JSON.parse(st).fat;
+  ok(JSON.stringify(p)===st&&globalThis.__rngState()===rng&&globalThis.__rngCalls()===calls,'위험 평가가 선수 상태나 난수를 바꿈');
+  const q=JSON.parse(JSON.stringify(p)); q.id=-1211; q.team=a; q.fat=55; p.fat=55;
+  const pf=injRiskOf(p).f, qf=injRiskOf(q).f;
+  ok(pf.fat===qf.fat&&pf.inj===qf.inj&&pf.age===qf.age&&pf.hist===qf.hist,'같은 선수 조건의 위험 요인이 구단마다 다름');
+});
+T('[12-11 부상 2단계] 주간 의무팀 보고는 시즌 중 우리 1군 고위험 선수만 담고, 휴식 버튼은 7일 휴식만 켠다 [11-09b]',()=>{
+  fresh();
+  G.day=G.cal.open+10;
+  const L=actOf(G.user).filter(q=>!q.isP&&!(q.injOut>0));
+  for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; }
+  const n0=G.mail.length, rng=globalThis.__rngState();
+  ok(injRiskWeekly()===null&&G.mail.length===n0,'고위험 선수가 없는데 보고가 옴');
+  const p=L[0]; p.fat=80;
+  const m=injRiskWeekly();
+  ok(m&&G.mail[0]===m&&m.body.includes(p.name)&&m.acts.some(x=>x.a==='medRest'&&x.v===p.id),'고위험 선수가 보고에 없음');
+  ok(!actOf(otherT()).some(q=>m.body.includes('· '+q.name+'(')),'다른 구단 선수가 보고에 들어감');
+  ok(globalThis.__rngState()===rng,'보고가 본게임 난수를 씀');
+  ok(injRiskRest(p)&&p.fatRest.tid===G.user&&p.fatRest.until===G.day+6&&fatigueWeekRest(p,G.day+6)&&!fatigueWeekRest(p,G.day+7),'휴식 7일이 맞지 않음');
+  const u=p.fatRest.until; G.day++; injRiskRest(p); ok(p.fatRest.until===u,'이미 쉬는 선수의 휴식이 바뀜'); G.day--;
+  ok(!injRiskList(G.user,2).some(x=>x.p===p),'휴식 중인 선수가 다시 권고 명단에 오름');
+  const o=actOf(otherT())[0]; ok(!injRiskRest(o)&&!o.fatRest,'다른 구단 선수에게 휴식 지시가 들어감');
+  const W=WORLD_BUILD; WORLD_BUILD=1; try{ ok(injRiskWeekly()===null,'새 게임 생성 중 보고'); } finally { WORLD_BUILD=W; }
+  G.day=G.cal.open-20; ok(injRiskWeekly()===null,'시범·비시즌에 보고');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

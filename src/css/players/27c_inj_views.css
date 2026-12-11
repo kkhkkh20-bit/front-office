@@ -45,3 +45,8 @@
   .itb{grid-template-columns:1fr;text-align:left}.itb-mid,.itb-r{text-align:left}
   .itts{grid-template-columns:repeat(2,minmax(0,1fr))}.itab-m{grid-template-columns:1fr}.ith-l{max-height:none}.itm .bmap-svg{width:132px}
 }
+/* 12-11 stage 2: phone injury-risk list */
+.ir-list{display:flex;flex-direction:column;gap:6px}
+.ir-r{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.ir-m{min-width:0;flex:1;overflow-wrap:anywhere}
+.ir-r .btn{flex:none}
