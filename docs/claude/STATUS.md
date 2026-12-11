@@ -2,9 +2,11 @@
 
 Updated 2026-12-11.
 
-## 40k stadium (12-11)
-- Branch `stadium-40k-1211` (pushed, no PR): NEWSTAD `giga` 40,000 seats, 420억, upkeep 36억, demand base 26k (mx 14k), empty-seat demand penalty (giga only). Harness `tools/stadium-40k-harness.cjs`, GUI `tools/check-stadium-40k-1211.cjs`.
-- check-same-output baseline is stale on main itself (foundingDraft hash differs on clean origin/main too); branch output identical to main.
+## Ready branches (12-11)
+
+- `drules-1211-ready`: `bd98c658b58c`, main `acd247e2142a`.
+- `stadium-40k-1211-ready`: merge `aea22ef7aa3f`, main `a817411238ff`.
+- Both passed required local checks, browser checks and complete newGame/main-RNG comparison. See HANDOFF.md. Ready branch pushes only; no main/PR/Actions.
 
 ## Injury body map
 

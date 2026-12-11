@@ -373,3 +373,12 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 
 - Uncommitted per owner request. Fixed expansion-ready pitcher velocity RNG, tournament eligibility for postseason-deferred players, and legacy trade recovery by logged trade ID through the retained cutoff date.
 - Static and syntax checks passed. In an isolated source harness, all three `12-10 QA` cases failed before and passed after. The full initial-world/main RNG comparison and engine rule filters `12-10 QA` and `11-09b` require the missing `dist/engine.js`. See `artifacts/qafix-1210.md`.
+
+## 2026-12-11 — stadium-40k-1211-ready
+
+- Source `6fec8adfc695`; merged origin/main `a817411238ff` using git merge, merge commit `aea22ef7aa3f`. No rebase or main/PR/Actions.
+- Exact main patch-note file plus only stadium-40k entry at the top. Replaced feedback opener with added feature and usage, formal Korean; adjusted its wording test with an old→new comment and retained both conflict test blocks. Pre-existing main legacy duplicate id `2026-11-17-photo` unchanged; no new duplicate ids.
+- PASS both builds, static, ONLY="12-11" 38/38, ONLY="11-09b" 24/24, ONLY="구장 메가" 7/7. No failed checks or engine fixes.
+- PASS stadium selection/request/approval/opening browser test and screenshots at 1366x768 and 390x844 (temporary copy of existing tool changed PC viewport from 900 to 768). No document overflow or browser errors. PASS complete newGame state and main RNG vs main (1,511,372 draws and same next value). Main-reference engine built at `acd247e2142a`; src/engine and src/core are identical at `a817411238ff`. Local logs/screenshots under /workspace/work, uncommitted.
+- Other completed delivery: drules-1211-ready `bd98c658b58c`, PASS build/static/12-11 37/37, 11-09b 24/24, defense rules 7/7, browser 1366x768/390x844/844x390 and whole-world/main RNG.
+- Delivery target: stadium-40k-1211-ready only.
