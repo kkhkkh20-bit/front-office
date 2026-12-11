@@ -65,7 +65,7 @@ function peMix(P){ const T=P.length, W=[];
   return W; }
 function peOwnMix(S){ if(S.W===S.W0)S.W=S.W0.map(w=>Float64Array.from(w)); return S.W; } /* a setup hook copies the shared per-pitcher mix before changing it */
 /* per-pair static setup: rating shape (+ trait hooks), then compiled per-count/per-pitch constants for the chain */
-function peSetup(b,p,prof,pcd=0,preference=0){ const P=prof.pitches, T=P.length, r=p.r, br=b.r, W0=prof.W||(prof.W=peMix(P));
+function peSetup(b,p,prof,pcd=0,preference=0,fs=null){ const P=prof.pitches, T=P.length, r=p.r, br=b.r, W0=prof.W||(prof.W=peMix(P));
   const zCtl=((r.ctl??50)-50)*.012, chase=Math.exp(-((br.eye??50)-50)*.015), zsw=Math.exp(((br.pow??50)-50)*.004-((br.eye??50)-50)*.002), con=Math.exp(-((br.con??50)-50)*.015);
   const S={T,W0,W:W0,tz:new Float64Array(T),wf:new Float64Array(T),fb:new Uint8Array(T),zlC:new Float64Array(12),szM:new Float64Array(12).fill(zsw),soM:new Float64Array(12).fill(chase),cqC:new Float64Array(12),foulC:((br.con??50)-50)*.002};
   for(let t=0;t<T;t++){ const q=PE.T[P[t].name]||[0,1]; S.tz[t]=q[0]+zCtl; S.wf[t]=q[1]*con*Math.exp(((P[t].value??50)-50)*.012); S.fb[t]=PE_FBK.test(P[t].name)?1:0; }
@@ -77,6 +77,7 @@ function peSetup(b,p,prof,pcd=0,preference=0){ const P=prof.pitches, T=P.length,
     S.soM[0]*=.85;
     S.foulC+=.06;
   }
+  playStylePESetup(S,b,p,fs); /* traits 12-12 (48b) */
   for(const f of PE_HOOKS.setup)f(S,b,p,prof);
   if(pcd){
     const compliance=pcd*preference<0?clamp(.55+mentalOf(b)*.15,.25,.9):1;
@@ -148,7 +149,7 @@ function pePA(b,p,prof,S,K,seed=0){ const P=prof.pitches, seq=[], hand=b.bt==='ì
 /* per-game cache of the pair setup and the last solution (warm start); WeakMap on the fielding side object, never saved */
 const _peCache=new WeakMap();
 function pePair(b,p,fs,prof,pcd=0,preference=0){ if(!fs||PE_HOOKS.setup.length&&PE_HOOKS.nocache)return {S:peSetup(b,p,prof,pcd,preference),K:null}; let M=_peCache.get(fs); if(!M){ M=new Map(); _peCache.set(fs,M); }
-  const key=b.id+'|'+p.id+'|'+pcd+'|'+preference; let e=M.get(key); if(!e){ e={S:peSetup(b,p,prof,pcd,preference),K:null}; M.set(key,e); } return e; }
+  const key=b.id+'|'+p.id+'|'+pcd+'|'+preference+playStylePEKey(fs); let e=M.get(key); if(!e){ e={S:peSetup(b,p,prof,pcd,preference,fs),K:null}; M.set(key,e); } return e; }
 /* entry from outcome(): A={bb,k,hbp,hrA,wall} target rates, x the PA's main draw, pcd the manager's batting approach.
    Returns 'BB'|'K'|'HBP'|'HR'|'WALL'|'BIP' (or null when the solve misses PE.tol: legacy PA), sets PE_SEQ and PE_BAB */
 function peResolve(b,p,fs,A,x,pcd=0,preference=0){ const prof=peProfile(p,fs); PE_BAB=0; PE_SEQ=null;
@@ -159,6 +160,7 @@ function peResolve(b,p,fs,A,x,pcd=0,preference=0){ const prof=peProfile(p,fs); P
     A.bb*=1.05;
     A.k*=.98;
   }
+  playStylePEAnchor(A,b,p,fs);
   for(const f of PE_HOOKS.anchor)f(A,b,p,fs);
   const seed=rngHash('pe1211',x,b.id,p.id);
   return withRng(seed,()=>{ const e=pePair(b,p,fs,prof,pcd||0,preference), S=e.S, K=peSolve(S,A.bb,A.k,A.hbp,e.K); if(!K.ok)return null; e.K=K; const r=pePA(b,p,prof,S,K,seed); PE_SEQ=r.seq;

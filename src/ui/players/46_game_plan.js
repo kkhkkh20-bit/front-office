@@ -250,7 +250,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
         :seg('역할','role',[['cl','마무리'],['su','승리조'],['mu','추격조'],['lr','패전조'],['mr','중간계투']],w?w[0]:'mr').replace(/data-a="gpPi" data-v="(\d+):role:/g,'data-a="gpRole2" data-v="$1:')+seg('등판 조건','cd',[[0,'상황 무관'],[1,'접전만']],x.cd||0); }
     const resting=fatigueWeekRest(p,G.day);
     body+=`<div class="gpm-r"><div class="seg"><button type="button" data-a="gpWeekRest" data-v="${id}" class="${resting?'on':''}" aria-pressed="${resting}"${dis}>이번 주 휴식</button></div></div>`;
-    const traitWarning=playStyleConflict(p,x);
+    const traitWarning=playStyleConflict(p,x)||playStylePlanClash(p,G.user);
     if(traitWarning)body+=`<p class="gpm-trait-warn">성향과 맞지 않는 지시 · ${esc(traitWarning)}</p>`;
     const w=mgWhy(id);
     return `<div class="gpm" role="dialog" aria-label="${esc(p.name)} 지시" data-gpmenu="${id}"><div class="gpm-h"><b>${esc(p.name)}</b><span>${esc(p.isP?(p.th==='좌'?'좌투':'우투'):(POSS[p.pos]||p.pos)+' · '+gpBt(p))}</span>${chg('pi')}<button type="button" class="gpm-x" data-a="gpMenu" data-v="${id}" aria-label="닫기">×</button></div>${body}${w?`<p class="gpm-w"><b>${esc(m.name)} 감독</b> ${esc(w)}</p>`:''}</div>`; })();

@@ -30,6 +30,7 @@ function ourGameOn(day){return !G.unemp&&(dayGames(day).some(pair=>pair.includes
 function advance(mode,options={}){ const it=advanceSteps(mode,options); let r; do{r=it.next();}while(!r.done);return r.value; }
 function* advanceSteps(mode,options={}){
   G.matchAwait=null; // 이전 버전에서 모든 경기마다 남긴 대기는 이어받지 않는다.
+  playStyleFill(); /* traits 12-12: players created since the last advance (draft, signings, editor) get theirs once */
   const start=G.day; const o=dobj(start);
   const essential=!!options.essential, untilFA=mode==='fa';
   let target=options.target??(mode==='day'?start+1:mode==='week'?start+7:mode==='month'?dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1):start+400);
