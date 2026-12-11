@@ -372,7 +372,7 @@ function renderSheet0(){
    ${tabBar}${ownP&&T==='abil'?playerStateStrip(p):''}
    ${fullProfile?'</div>':''}
    ${T==='abil'?`${twBar(p)}${twSecOn(p)?twAbilCard(p):fullProfile?(p.prospect?amOverview(p,rp):playerProfileOverview(p,rp,h,tiles,injBox)):`
-   ${injBox}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${p.isP?'':trackCard(p)}${reportCard(p)}
+   ${playStyleChips(p,rp)}${injBox}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${p.isP?'':trackCard(p)}${reportCard(p)}
    ${tiles?`<section class="card pf-candidate-season"><h3>${h.y} ${h.lvl==='퓨처스'?'2군':'1군'} 공개 성적</h3><div class="pf-season-grid">${tiles.map(t=>`<div${statAction(t[0])}><span>${t[0]}</span><b>${t[1]}</b></div>`).join('')}</div></section>`:''}
    ${!p.isP?posCard(p,true):''}
    ${hasM?'':growthCard(p)}
@@ -382,7 +382,7 @@ function renderSheet0(){
    ${T==='analysis'?playerAnalysisTab(p):''}
    ${T==='bip'?bipTab(p):''}
    ${T==='rec'&&p.prospect?amRecTab(p):''}${T==='rec'&&!p.prospect?`
-   ${pctCard(p)}${hideOvr(p)?'':splitCard(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}<div class="pf-rec-season" data-wsw="2">${seasonStatsBlock(p,'<span class="eyebrow">기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}</div>${gameLogCard(p)}${plPopCard(p)}
+   ${pctCard(p)}${hideOvr(p)?'':splitCard(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}<div class="pf-rec-season" data-wsw="2">${seasonStatsBlock(p,'<span class="eyebrow">기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}</div>${playStyleStats(p)}${gameLogCard(p)}${plPopCard(p)}
    ${p.injHist.length?`<p class="small"><b>부상 이력</b> ${p.injHist.map(i=>`${i.y}년 ${i.k?esc(injName(i.k))+' ':''}${i.days}일`).join(' · ')}</p>`:''}
    `:''}
    ${T==='inj'?injuryTab(p):''}
