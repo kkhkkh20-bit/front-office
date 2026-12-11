@@ -21034,6 +21034,28 @@ T('[12-11 선수 특성2] 번트 장인은 실제 희생·기습 번트 실패�
 });
 
 T('12-12 트레이드 재평가 등급',()=>{ ok(reGrade(2.8)==='A','+2.8 WAR는 A'); ok(reGrade(1)==='B','+1 B'); ok(reGrade(0)==='C','0 C'); ok(reGrade(-1)==='D','-1 D'); ok(reGrade(-2.5)==='F','-2.5 F'); });
+T('[12-12 확장 키트] 11-09b 옛 저장의 표시색과 사진 배정 수리는 난수 없이 멱등이다',()=>{
+  fresh();
+  for(let i=0;i<EXP_KIT.length;i++){
+    const id=TEAM_DEF.length+i;
+    G.teams.push({id,nick:EXP_NICK[i],hue:i<2?EXP_KIT[i].hue:expLegacyHue(id)});
+  }
+  G.faceT={10:7,11:8,12:4};
+  const original=G.teams.slice(0,10).map(t=>t.hue);
+  const old=JSON.stringify(G), calls=__rngCalls();
+  faceTMigrate();
+  const addresses=JSON.stringify(G.faceT);
+  G=JSON.parse(old);
+  const changed=G.teams.slice(12).filter(t=>t.hue!==expKit(t).hue).length;
+  ok(expKitMigrate()===changed,'옛 표시색 복구 수');
+  faceTMigrate();
+  ok(JSON.stringify(G.faceT)===addresses,'옛 사진 시트 배정이 바뀜');
+  ok(G.teams.slice(10).every((t,i)=>t.hue===EXP_KIT[i].hue&&t.nick===EXP_NICK[i]),'신생 키트 또는 별칭');
+  ok(G.teams.slice(0,10).every((t,i)=>t.hue===original[i]),'원년 색이 바뀜');
+  const migrated=JSON.stringify(G);
+  ok(expKitMigrate()===0&&faceTMigrate()===0&&migrated===JSON.stringify(G),'복구 멱등성');
+  ok(__rngCalls()===calls,'표시색 또는 사진 배정 수리가 주 난수를 사용함');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
