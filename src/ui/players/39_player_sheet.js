@@ -44,7 +44,7 @@ function statTable0(p){
   const lv=statLvl(p), fut=h=>h.lvl==='퓨처스';
   /* 한 해 안에서도 최신이 위(카페 11-19): 시즌 중 이적하면 옮긴 구단 줄이 위, 떠난 구단 줄이 아래. 그 위에 그해 합계 줄(두 구단 이름)을 둔다.
      합계 줄은 화면에만 있고(sum) 통산 합계(one·two)는 p.hist 원본으로만 세므로 두 번 더해지지 않는다 */
-  const hi=new Map(p.hist.map((h,i)=>[h,i])), rows0=[...p.hist].filter(h=>lv==='all'||(lv==='2')===fut(h)).sort((a,b)=>b.y-a.y||(a.lvl===b.lvl?hi.get(b)-hi.get(a):a.lvl<b.lvl?-1:1));
+  const hi=new Map(p.hist.map((h,i)=>[h,i])), cov=impCover(p.hist), rows0=[...p.hist].filter(h=>!cov(h)&&(lv==='all'||(lv==='2')===fut(h))).sort((a,b)=>b.y-a.y||(a.lvl===b.lvl?hi.get(b)-hi.get(a):a.lvl<b.lvl?-1:1));
   const rows=[]; for(let i=0;i<rows0.length;){ let j=i; while(j<rows0.length&&rows0[j].y===rows0[i].y&&rows0[j].lvl===rows0[i].lvl&&!rows0[j].y2&&rows0[j].src!=='import'&&rows0[i].src!=='import')j++; const L=rows0.slice(i,Math.max(j,i+1));
     if(L.length>1&&new Set(L.map(h=>h.t)).size>1){ const t=Object.assign({},p.isP?ZP:ZB,{y:L[0].y,lvl:L[0].lvl,sum:1,war:sum(L.map(h=>wOf(h,p)))}); for(const h of L)addTo(t,h); delete t.y2; delete t.t; t.L=L; rows.push(t); }
     rows.push(...L); i+=L.length; }

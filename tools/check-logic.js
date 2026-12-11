@@ -20049,6 +20049,61 @@ T('[12-11 투구 엔진] BABIP 보정은 홈런·담장 분기를 통과한 인�
   ok(s0/n< -.01,'전체 인플레이 평균 기준이면 치우쳐야 함(시험 민감도) '+JSON.stringify([s0/n]));
   ok(Math.abs(hr/ip-A0.hrA/(1-A0.bb-A0.k-A0.hbp))<.01,'홈런 비율이 기준에서 벗어남 '+JSON.stringify([hr,ip]));
 });
+T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플라이를 빼고, 예전 저장의 스냅샷은 예전 식(시즌 합계)을 쓴다(검수 12-11)',()=>{
+  ok(SLH.cb.game.toString().includes('hbp:h.hbp')&&SLH.cb.game.toString().includes('sf:h.sf'),'복귀 스냅샷에 사구·희생플라이');
+  for(const old of [false,true]){
+    fresh(); G.day=KD(7,1); slInit(); const p=domestic(G.user).find(q=>!q.isP); p.injOut=0;
+    p.hist=p.hist.filter(h=>!(h.y===G.year&&h.lvl==='1군'));
+    p.hist.push({...ZB,y:G.year,lvl:'1군',t:p.team,g:30,pa:100,ab:80,h:30,bb:0,hbp:20,sf:0});
+    const sn={pa:0,ab:0,h:0,bb:0,d:0,tr:0,hr:0,outs:0,er:0}; if(!old)Object.assign(sn,{hbp:20,sf:0});
+    const s=slStart('cb',p.team,[p.id],'back',{tot:100,d0:G.day-130,bd:G.day-28,ik:'acl',sn});
+    SLH.cb.week(s); ok(old?s.x.b==='good':s.x.b!=='good',old?'예전 저장: 시즌 사구를 세던 예전 판정이 바뀜':'새 스냅샷: 복귀 전 사구가 복귀 뒤 출루율에 들어감');
+  }
+});
+T('[12-11z 로스터 기록 수정] 시즌을 넣어도 게임 기록은 남고, 통산이 작으면 오류, 보관 선수 시작 전 기록, 1982년 이전 합계 내보내기(검수 12-11)',()=>{
+  const world=()=>{ globalThis.__seed(121108); buildWorld({lite:true,year:2027}); };
+  world();
+  const tpl=rosterSetTemplate(), club=tfull(G.teams[0]), cols=EXL_STAT_INPUT.filter(([k])=>k!=='id');
+  const b={name:'하별솔',team:club,birth:'2002-05-17',role:'타자'};
+  rosterSetApply({...tpl,'기록':[exlHead(cols),exlRow(cols,{...b,kind:'2025',g:10,pa:40,ab:35,h:9,hr:1,bb:4})]});
+  const p=Object.values(G.players).find(q=>q.name==='하별솔'&&q.team===0);
+  ok(p,'새 선수');
+  /* 1. the game's own 2026 line stays; screens that include imports show the imported season */
+  p.hist.push({...ZB,y:2026,lvl:'1군',t:0,g:100,pa:400,ab:350,h:100,hr:10,bb:40});
+  const r1=rosterSetApply({'기록':[exlHead(cols),exlRow(cols,{...b,kind:'2026',g:110,pa:450,ab:400,h:120,hr:12,bb:45})]});
+  ok(!r1.errors.length,'오류 없음 '+r1.errors.slice(0,2));
+  ok(p.hist.some(h=>h.src!=='import'&&h.y===2026&&h.h===100)&&p.hist.some(h=>h.src==='import'&&h.y===2026&&h.h===120),'게임 기록과 넣은 시즌이 함께 남음');
+  ok(seasonTotal(p,2026,'1군').h===100&&seasonTotal(p,2026,'1군',true).h===120&&seasonTotalT(p,2026,'1군',0,true).h===120,'연봉·FA는 게임 기록, 기록 화면은 넣은 시즌');
+  ok(careerOf(p,true).h===120&&careerOf(p).h===100,'통산은 한 번만(새 파일이 이전에 넣은 줄을 바꿈) '+careerOf(p,true).h);
+  /* 2. career below the listed seasons: error, nothing changes */
+  const before=JSON.stringify(p.hist);
+  const r2=rosterSetApply({'기록':[exlHead(cols),exlRow(cols,{...b,kind:'2026',g:110,pa:450,ab:400,h:80,hr:12,bb:45}),exlRow(cols,{...b,kind:'통산',g:110,pa:450,ab:400,h:50,hr:12,bb:45})]});
+  ok(r2.errors.some(e=>e.includes('통산 기록이 시즌 기록 합보다 작습니다'))&&JSON.stringify(p.hist)===before,'통산이 시즌 합보다 작으면 오류·그대로 '+r2.errors.slice(0,2));
+  /* 4. a 1982 season + career: the earlier-total line (y2=1981) is exported inside 통산 */
+  world(); const t2=rosterSetTemplate();
+  rosterSetApply({...t2,'기록':[exlHead(cols),exlRow(cols,{...b,kind:'1982',g:10,pa:40,ab:35,h:10,hr:1,bb:4}),exlRow(cols,{...b,kind:'통산',g:30,pa:120,ab:100,h:30,hr:3,bb:12})]});
+  const q=Object.values(G.players).find(x=>x.name==='하별솔'&&x.team===0);
+  ok(q&&q.hist.some(h=>h.y2===1981&&h.h===20),'1982년 앞 이전 합계 '+JSON.stringify(q&&q.hist.filter(h=>h.src==='import').map(h=>[h.y,h.y2,h.h])));
+  const back=rosterSetWorkbook('t','',2027)['기록'], bh=back[0].map(exlText), tot=back.find(x=>x[bh.indexOf('이름')]==='하별솔'&&x[bh.indexOf('구분')]==='통산');
+  ok(tot&&+tot[bh.indexOf('안타')]===30,'내보낸 통산이 줄지 않음 '+(tot&&tot[bh.indexOf('안타')]));
+  /* 3. archived players keep their imported stats in career records */
+  archPlayer(q); const qid=q.id; delete G.players[qid];
+  const cb=careerBoard().find(x=>String(x.id)===String(qid));
+  ok(cb&&cb.h===30,'보관 선수 통산에 시작 전 기록 '+(cb&&cb.h));
+  if(typeof playerRows==='function'){ G.day++; ok(playerRows(1982).some(x=>(x.p.arch?x.p.arch.id:x.p.id)==qid&&x.h.h===10),'보관 선수 그해 기록'); }
+});
+T('[12-11z 사진 동명이인] 같은 이름 선수 중 한 명만 사진 칸이 있어도 이름만 같은 사진은 다른 선수에게 붙이지 않고 알린다(검수 12-11)',()=>{
+  fresh();
+  const c0=tfull(0), c1=tfull(1);
+  const sheets={'선수':[['번호','이름','구단','사진'],[1,'나래',c0,'a.png'],[2,'나래',c1,''],[3,'가람',c0,'']]};
+  const {sheets:out,rep}=exlAutoPhotos(sheets,['x.xlsx','a.png','나래.jpg','사진/'+c1+'/나래.webp','2.jpg']);
+  const P=out['선수'];
+  ok(rep.ambiguous.some(a=>a.f==='나래.jpg'&&a.names.length===2),'이름만 같은 사진은 동명이인으로 알림 '+JSON.stringify(rep.ambiguous));
+  ok(P[2][3]==='2.jpg'&&P[1][3]==='a.png','번호 사진은 그 행에, 적힌 사진 칸은 그대로 '+JSON.stringify(P.map(r=>r[3])));
+  ok(rep.dupes.some(d=>d.f==='사진/'+c1+'/나래.webp'),'구단 폴더 사진은 같은 선수 두 번째 사진으로 알림');
+  const r2=exlAutoPhotos({'선수':[['번호','이름','구단','사진'],[1,'나래',c0,'a.png'],[2,'나래',c1,'']]},['x.xlsx','a.png','사진/'+c1+'/나래.webp']);
+  ok(r2.sheets['선수'][2][3]==='사진/'+c1+'/나래.webp'&&!r2.rep.ambiguous.length,'구단 폴더면 그 선수에게');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
