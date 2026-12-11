@@ -19163,6 +19163,42 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
+
+T('[12-11 의료위임] 팀닥터 기본안을 즉시 실행하고 부상·복귀를 한 통으로 모은다',()=>{
+  const {p}=IJ1206(), per=period, rng=__rngState(), calls=__rngCalls();
+  try{
+    period=()=>'season'; G.injDeleg=true; G.stopCfg={inj:true,squad:true};
+    injure(p,G.day,{k:'ham1',tag:'deleg-test',st:'start'});
+    const h=injEpisode(p), days=p.injOut, m=G.mail.find(x=>x.injR?.injId===h.id);
+    const e=G.evs.find(x=>x.mid===m?.id);
+    ok(e&&e.done&&e.auto&&e.pick===e.def&&e.data.opts[e.pick]==='doc'&&h.tr==='doc','기본 치료 즉시 실행');
+    ok(e.res===p.name+'은(는) 팀닥터의 치료를 받습니다.','기존 기본 처리 결과');
+    ok(m.read&&m.injArchived&&!m.imp&&!m.acts.length&&!G.stops.some(x=>x.id===m.id),'부상 소식 읽음·보관 및 멈춤 제외');
+    const ret=injReturnMail(p,INJ.ham1);
+    ok(ret.read&&ret.injArchived&&!ret.imp,'복귀 소식 읽음 및 멈춤 제외');
+    injWeekMail(); injWeekMail();
+    const summary=G.mail.filter(x=>x.subj==='이번 주 부상·복귀 요약');
+    ok(summary.length===1&&!summary[0].read,'주간 요약 정확히 한 통');
+    ok(summary[0].body.includes(p.name+' · '+injName('ham1')+' · 약 '+days+'일 결장 예상')&&summary[0].body.includes(p.name+' · '+INJ.ham1.n+'에서 복귀'),'새 부상·예상 결장·복귀');
+    ok(__rngState()===rng&&__rngCalls()===calls,'주 난수 보존');
+  }finally{ period=per; }
+});
+T('[12-11 의료위임] 설정이 없는 저장은 기존 부상 선택 및 복귀 알림을 유지한다',()=>{
+  const {p}=IJ1206(), per=period;
+  try{
+    period=()=>'season'; delete G.injDeleg; G.stopCfg={inj:false};
+    injure(p,G.day,{k:'ham1',tag:'deleg-test',st:'start'});
+    const m=G.mail.find(x=>x.injR?.injId===injEpisode(p).id);
+    const e=G.evs.find(x=>x.mid===m?.id);
+    ok(e&&!e.done&&!m.read&&!m.injArchived&&m.acts.length>1,'기존 치료 선택 유지');
+    const ret=injReturnMail(p,INJ.ham1);
+    ok(!ret.read&&!ret.injArchived,'기존 복귀 알림 유지');
+    G.day=e.exp+1; evDaily();
+    ok(e.done&&e.pick===e.def&&e.auto,'기한 경과 기본안');
+    injWeekMail();
+    ok(!G.mail.some(x=>x.subj==='이번 주 부상·복귀 요약'),'요약 없음');
+  }finally{ period=per; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
