@@ -18,7 +18,7 @@ function stadXpUpAt(S,d){ const q=S&&S.xq, X=q&&STADX_K[q.k]; return X&&q.stage=
 function stadXpRefund(t,S){ const q=S&&S.xq; if(q&&q.esc>0&&q.stage!=='build'){ t.cash=(t.cash||0)+q.esc; q.esc=0; } } /* AI가 협의 때 떼어 둔 부담분을 돌려준다(결렬·만료·신구장) */
 function stadXpReset(S){ { const t=G.teams.find(x=>x.stad===S); if(t)stadXpRefund(t,S); } S.xp=0; S.xpN=0; S.xpUp=0; S.xq=null; delete S.xpRetry; delete S.xd; } /* 신구장 개장: 옛 구장 증설 기록은 이력에만 */
 function stadXpRaw(tid){ const S=stadOf(tid); return (S.cap||STAD_CAP[tid])+(S.xp||0); }
-function stadXpMax(tid){ const S=stadOf(tid); return S.dome?STADX_RULE.domeMax:S.mega?STADX_RULE.megaMax:STADX_RULE.max; } /* 초대형으로 지은 구장만 3만 석까지 */
+function stadXpMax(tid){ const S=stadOf(tid); return S.dome?STADX_RULE.domeMax:S.giga?Math.max(STADX_RULE.megaMax,S.cap||0):S.mega?STADX_RULE.megaMax:STADX_RULE.max; } /* 메가 구장은 설계(4만 석) 그대로: 증설 없음 */ /* 초대형으로 지은 구장만 3만 석까지 */
 function stadXpCost(k){ const X=STADX_K[k]; const c=Math.round(X.c*ecoIdx()/10)*10, club=Math.round(c*(1-STADX_RULE.city)/10)*10; return {c,club,city:c-club}; }
 /* 증설 명분: 끝난 시즌 기록(S.xd) 또는 올해 홈 36경기 이상 치른 기록 */
 /* 시설 변경의 관중 경계. 팀 재정 합계는 보존하고 현 구장 실적만 분리한다.
@@ -49,6 +49,7 @@ function stadOccHist(S){ return S.xdh&&S.xdh.length?S.xdh:S.xd?[S.xd]:[]; }
 function stadXpWhy(tid,k){ const X=STADX_K[k]; if(!X)return '없는 공사입니다.'; const S=stadOf(tid), t=team(tid);
   if(S.proj)return '신구장 사업 중에는 옛 구장을 늘리지 않습니다.'; if(S.xq)return S.xq.stage==='build'?'증설 공사가 진행 중입니다.':'이미 시와 증설을 협의하고 있습니다.';
   if((S.xpN||0)>=STADX_RULE.n)return `이 구장은 증설을 ${STADX_RULE.n}번 마쳐 더 늘릴 수 없습니다(구조 안전 한도).`;
+  if(S.giga)return '메가 구장은 설계 규모 그대로 씁니다(관중석 증설 없음).';
   if((G.year-stadBuilt(tid))<STADX_RULE.minAge)return '개장 3년이 안 된 구장은 설계대로 씁니다.';
   const raw=stadXpRaw(tid), mx=stadXpMax(tid); if(raw+X.seats>mx)return `${S.dome?'돔 지붕 구조상 ':''}이 구장은 ${mx.toLocaleString('ko-KR')}석까지만 늘릴 수 있습니다(지금 ${raw.toLocaleString('ko-KR')}석).`;
   if(S.xpRetry>G.day)return `시와 다시 협의하려면 ${dmd(S.xpRetry)}까지 기다려야 합니다.`;
