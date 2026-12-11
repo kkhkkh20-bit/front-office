@@ -1,6 +1,9 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Players' assoc 12-11
+- `players-assoc-1211` (pushed, no PR): KPA stance on terr-pick/expansion votes + small nudge + relation +-1. same-output FAIL is pre-existing on main (identical hashes).
 
 ## Injury body map
 
