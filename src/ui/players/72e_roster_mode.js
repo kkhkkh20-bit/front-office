@@ -48,7 +48,8 @@ function rsApplyData(data,w){
       errors.push(...p.errors.filter(e=>!e.includes('일치하는 선수가 없습니다')));
       if(patch.staff.length)notes.push('스태프 편집은 로스터 모드에서 쓰지 않습니다.');
     }
-    const r=sheets?rosterSetApply(sheets):{clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],set:{}};
+    const r=sheets?rosterSetApply(sheets,data.images||null):{clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],set:{}};
+    if(data.imageErrors&&data.imageErrors.length)errors.push(...data.imageErrors);
     if(patch){ G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||''); }
     G.previewTake=rosterSetPreview(G);
     return {...r,errors:[...errors,...r.errors],notes:[...notes,...r.notes],title:G.rosterSet.title,author:G.rosterSet.author,y:G.year,
@@ -69,15 +70,16 @@ async function rsReadFile(file){
     if(!codec)throw Error('엑셀 도구를 불러오지 못했습니다. 잠시 뒤 다시 골라 주세요.');
     return {sheets:codec.read(new Uint8Array(await file.arrayBuffer()))};
   }
+  if(/\.zip$/i.test(file.name))return exlReadBundle(file);
   if(/\.fopatch$/i.test(file.name)){
     let patch;
     try{ patch=await patchReadFile(file); }catch(e){ throw Error(String(e.message||'').replace(/패치/g,'로스터')); }
-    let sheets=null;
-    const zip=globalThis.fflate&&globalThis.fflate.unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:({name,originalSize})=>name==='data.xlsx'&&originalSize<=24*1024*1024});
-    if(zip&&zip['data.xlsx']&&codec)sheets=codec.read(zip['data.xlsx']);
-    return {patch,sheets};
+    let sheets=null, img=null;
+    const zip=await exlUnzip(new Uint8Array(await file.arrayBuffer()),n=>n==='data.xlsx'||EXL_IMG_RE.test(n));
+    if(zip&&zip['data.xlsx']&&codec){ sheets=codec.read(zip['data.xlsx']); img=await exlBundleImages(sheets,zip); }
+    return {patch,sheets,images:img?img.map:null,imageErrors:img?img.errors:[]};
   }
-  throw Error('.xlsx 또는 .fopatch 로스터 파일을 골라 주세요.');
+  throw Error('.xlsx, .zip 또는 .fopatch 로스터 파일을 골라 주세요.');
 }
 function rsSteps(cur){ return `<ol class="fdsteps">${['로스터 파일','확인','구단 선택'].map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
 function rsPreviewView(p,file){
@@ -112,7 +114,7 @@ function rsFileMeta(data,file){
   const body=rows.slice(1).filter(r=>ni>=0&&exlText(r?.[ni]));
   const clubs=new Set(body.map(r=>ti>=0?exlText(r[ti]):'').filter(c=>c&&c!=='소속 없음'));
   return {name:file.name,title:set.title||String(data.patch?.manifest?.title||'')||file.name.replace(/\.[^.]+$/,''),
-    author:set.author||String(data.patch?.manifest?.author||''),ver:set.ver||'',desc:set.desc||'',y:set.y,clubs:clubs.size,players:body.length,kind:data.patch?'fopatch':'xlsx'};
+    author:set.author||String(data.patch?.manifest?.author||''),ver:set.ver||'',desc:set.desc||'',y:set.y,clubs:clubs.size,players:body.length,kind:data.patch?'fopatch':/\.zip$/i.test(file.name)?'zip':'xlsx'};
 }
 async function rsChoose(id){
   const s=rsSt(), token={};
@@ -132,7 +134,7 @@ async function rsChoose(id){
 function rsLibView(s){
   const lib=s.lib;
   if(!lib)return '<p class="small muted">목록을 불러오는 중입니다.</p>';
-  if(!lib.length)return '<p class="small muted rs-empty">아직 추가한 로스터 파일이 없습니다. ‘추가’로 다른 유저가 만든 로스터 파일(.xlsx, .fopatch)을 넣으세요.</p>';
+  if(!lib.length)return '<p class="small muted rs-empty">아직 추가한 로스터 파일이 없습니다. ‘추가’로 다른 유저가 만든 로스터 파일(.xlsx, 사진을 묶은 .zip, .fopatch)을 넣으세요.</p>';
   const day=t=>{ const d=new Date(t); return (d.getMonth()+1)+'월 '+d.getDate()+'일'; };
   return `<ul class="rs-lib">${lib.map(r=>`<li class="${s.sel===r.id?'on':''}"><button class="rs-pick" data-a="rsPick" data-v="${esc(r.id)}" aria-pressed="${s.sel===r.id}"><b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.ver?'v'+esc(r.ver)+' · ':''}${r.y}시즌 · 구단 ${r.clubs}곳 · 선수 ${r.players}명 · ${day(r.added)} 추가</span></button>${r.kind==='xlsx'?`<button class="btn small rs-ed" data-a="rseLib" data-v="${esc(r.id)}">수정</button>`:''}<button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;
 }
@@ -141,12 +143,12 @@ function rsTitleView(){
   if(!s.lib&&!s.libReq){ s.libReq=true; rsLibLoad(); }
   return `<div class="gut"><div class="wrap rs-wrap"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <h2 class="ts-h">로스터 모드</h2>${rsSteps(s.preview?2:1)}
-    <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
+    <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.zip,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
     ${rsLibView(s)}
     <p class="small muted">한 게임에 로스터 파일 하나를 씁니다. 추가한 파일은 이 브라우저에 남아 다음 새 게임에도 고를 수 있습니다.</p>
     <div class="row rs-dl"><button class="btn small primary" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsSimple">빈 양식 받기</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>
     <p class="small muted"><b>기본 선수 목록</b>은 모든 구단·선수를 지금 값 그대로 담은 엑셀입니다. 이름·능력치·병역·계약을 한꺼번에 고치고, 새 선수는 id를 비운 행으로 넣고, 뺄 선수는 행을 지운 뒤 ‘추가’로 넣으세요. id는 지우지 마세요. <b>빈 양식</b>은 이름과 기본 기록만 적으면 게임이 능력치를 정합니다. 첫 시트 ‘AI에게 줄 설명’을 AI 챗봇에 함께 주면 양식대로 채우기 쉽습니다. 양식에는 가상 예시 행만 있습니다.</p>
-    <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘엑셀로 내보내기’로 받은 .xlsx 파일을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
+    <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘내보내기’로 받은 파일(사진·로고를 넣었으면 .zip)을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
     <p class="small muted">진행 중인 저장에 쓰는 패치 파일(.fopatch)로 새 게임을 시작하려면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>.</p></section>
     <section class="card rs-card">${s.preview?'':`<p class="small muted">목록에서 로스터 파일을 고르면 파일 속 선수단으로 구단들의 선수단을 바꿔 새 게임을 시작합니다. 파일에 없는 구단은 기본 선수단 그대로입니다. 시작 시즌은 파일에 적힌 시즌(기본 ${RS_Y0})입니다.</p>`}
     ${busy?`<div class="small" role="status">${wy}시즌 리그를 만드는 중입니다 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}

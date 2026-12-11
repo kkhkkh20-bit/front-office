@@ -166,7 +166,7 @@ function rsMilSet(p,v,y){
   }
   p.mil=v==='미필'?null:v==='면제'?{exempt:true}:{done:true}; return {ch:true};
 }
-function rosterSetApply(sheets){
+function rosterSetApply(sheets,images=null){
   const res={clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],edited:new Set()};
   const set=rsSettings(sheets);
   const baseKey=rsBaseKey(), baseIds=new Set(rsListed().map(p=>p.id)), baseStats=set.base===baseKey?rsBaseStats():null;
@@ -233,7 +233,7 @@ function rosterSetApply(sheets){
   if(Array.isArray(sheets['기록'])){ const st=sheets['기록'], ci=(st[0]||[]).map(exlText).indexOf('도루실패'); input['기록']=ci<0?st:st.map(r=>Array.from({length:Math.max((r||[]).length,st[0].length)},(x,i)=>r?.[i]??'').filter((x,i)=>i!==ci)); } // 도루실패 only feeds the rating estimate
   if(sheets['스태프'])res.notes.push('스태프 시트는 로스터 모드에서 쓰지 않습니다.');
   if(Object.keys(input).length){
-    const p=exlPreview(input);
+    const p=exlPreview(input,images);
     if(p.err){ res.errors.push(p.err); }
     else{
       if(p.delta.length)exlDeltaWrite(p.delta,2);
