@@ -18,7 +18,8 @@ function titleMarkup(ui, engine) {
     cupEventOn: () => false, inFrame: () => false, esc: value => value,
   };
   const source = cafe[0] + '\n' + ui.slice(first, next) + '}\nstartScreen0()';
-  return vm.runInNewContext(source, context).replace('data-a="tsCont"', 'data-a="tsCont" hidden');
+  return vm.runInNewContext(source, context).replace(/<button(?=[^>]*data-a=")/g, '<button disabled')
+    .replace('data-a="tsCont"', 'data-a="tsCont" hidden');
 }
 
 // Pull the small tournament availability check out of the game bundle for the title.
@@ -68,7 +69,7 @@ function titleNotices(ui) {
   })();`;
 }
 
-// Serialized into the website document so it still works when a script fails.
+// Runs before the title buttons accept input.
 function prepareTitle(scripts, fontURL) {
   const shell = document.getElementById('site-title');
   const box = document.getElementById('boot-status');
@@ -209,6 +210,7 @@ function prepareTitle(scripts, fontURL) {
     open();
   });
   window.fronttimeOpen = open;
+  shell.querySelectorAll('button[data-a]').forEach(button => { button.disabled = false; });
 }
 
 module.exports = {titleMarkup, titleCupProbe, titleNotices, prepareTitle};

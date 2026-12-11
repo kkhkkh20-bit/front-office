@@ -48,10 +48,11 @@ function splitWebsite(html,titleCSS){
  const headSource=html.slice(0,html.indexOf('<style'));
  const fontURL=headSource.match(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com[^"]+)"/)?.[1]||'';
  const head=headSource.replace(/<link[^>]+href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>\s*/g,'');
+ const titleScript=compile('title',`(${prepareTitle})(${JSON.stringify(onMenu)},${JSON.stringify(fontURL)});${titleExtras}`);
  const document=head+`<style>${critical}</style><link rel="stylesheet" href="${titleURL}" media="print" onload="this.media='all'"><script>${bootTele}</script>
 </head><body><div id="site-title">${title}</div><noscript><p>게임을 시작하려면 자바스크립트를 켜 주세요.</p></noscript><div id="app" hidden></div><div id="sheet"></div>
 <div id="boot-status" hidden><p id="boot-message" role="status">불러오는 중…</p><progress aria-label="게임 파일 다운로드" max="${onMenu.length}" value="0"></progress><button id="boot-retry" type="button" hidden>다시 시도</button></div>
-<script>(${prepareTitle})(${JSON.stringify(onMenu)},${JSON.stringify(fontURL)});${titleExtras}</script></body></html>\n`;
- return {document,files,lazy3d:matchURL.slice(2),eager:[titleURL.slice(2)],onMenu:onMenu.map(x=>x.url.slice(2))};
+<script defer src="${titleScript}" onerror="document.getElementById('boot-status').hidden=false;document.getElementById('boot-message').textContent='시작 화면 파일을 받지 못했습니다.';const button=document.getElementById('boot-retry');button.hidden=false;button.onclick=()=>location.reload()"></script></body></html>\n`;
+ return {document,files,lazy3d:matchURL.slice(2),eager:[titleURL.slice(2),titleScript.slice(2)],onMenu:onMenu.map(x=>x.url.slice(2))};
 }
 module.exports={splitWebsite};

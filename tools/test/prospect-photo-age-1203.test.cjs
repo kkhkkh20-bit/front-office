@@ -12,12 +12,12 @@ function fixture(){
 test('1203 reviewed exclusions match the complete visual audit, without moving source slots',()=>{
  const {run}=fixture();assert.deepEqual(Array.from(run('SCHOOL_PORTRAIT_AGE_EXCLUDED')),review.school.olderAppearance);
  assert.deepEqual(Array.from(run('AM_PORTRAIT_AGE_EXCLUDED')).sort((a,b)=>a-b),[...review.amateur.olderAppearance,...review.amateur.youngerAppearance].sort((a,b)=>a-b));
- assert.equal(run('SCHOOL_PORTRAIT_EXCLUDED.size'),59);assert.equal(run('AM_PORTRAIT_AGE_EXCLUDED.size'),86);
- assert.equal(run('SCHOOL_PORTRAIT_AM_OFFSET+AM_FACES.length'),366);
+ assert.equal(run('schoolPortraitConfig().excluded.size'),59);assert.equal(run('AM_PORTRAIT_AGE_EXCLUDED.size'),86);
+ assert.equal(run('schoolPortraitConfig().offset+AM_FACES.length'),366);
 });
 test('1203 school old-save repair changes only excluded slots and survives identical roster reuse',()=>{
  const {c,run}=fixture();c.G.schoolFaces=Object.fromEntries(Array.from({length:366},(_,i)=>[i,i]));const before={...c.G.schoolFaces};
- run('schoolPortraitAssignments(rosters,366)');const excluded=run('SCHOOL_PORTRAIT_EXCLUDED');
+ run('schoolPortraitAssignments(rosters,366)');const excluded=run('schoolPortraitConfig().excluded');
  for(let id=0;id<366;id++)assert(excluded.has(before[id])?!excluded.has(c.G.schoolFaces[id]):c.G.schoolFaces[id]===before[id],String(id));
  const first=JSON.stringify(c.G.schoolFaces);run('schoolPortraitAssignments(rosters,366)');assert.equal(JSON.stringify(c.G.schoolFaces),first);
  c.G=JSON.parse(JSON.stringify(c.G));c.G.schoolFaces[41]=41;run('schoolPortraitAssignments(rosters,366)');assert(!excluded.has(c.G.schoolFaces[41]));
@@ -26,7 +26,7 @@ test('1203 school identity follows amDep through draft and changes only the kit'
  const {c,run}=fixture();c.G.schoolFaces={original:41};
  const a=run("schoolPortraitAddress({id:'original',school:'덕수고',prospect:true})");
  c.G=JSON.parse(JSON.stringify(c.G));const b=run("schoolPortraitAddress({id:'drafted',amDep:'original',school:'덕수고',team:0,amSim:true})");
- assert.equal(a.c,b.c);assert.notEqual(a.v,b.v);assert.equal(b.t,0);assert(!run('SCHOOL_PORTRAIT_EXCLUDED').has(b.c));
+ assert.equal(a.c,b.c);assert.notEqual(a.v,b.v);assert.equal(b.t,0);assert(!run('schoolPortraitConfig().excluded').has(b.c));
 });
 test('1203 amateur repair preserves good slots and other stores, including drafted alumni',()=>{
  const {c,run}=fixture();const old=Array.from({length:260},(_,id)=>({id,team:0}));c.G.players=Object.fromEntries(old.map(p=>[p.id,p]));c.G.fam=Object.fromEntries(old.map(p=>[p.id,{k:'21',c:p.id}]));c.G.fam.unrelated={k:'other',c:18};c.G.f7={'coach:one':41};c.G.cimg={'p:1':'custom'};
