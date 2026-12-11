@@ -20,8 +20,8 @@ const INC_K={bc:'벤치 클리어링',ej:'선수 퇴장',mej:'감독 퇴장',dp:
 function incSeasonCard(){ const all=(G.inc&&G.inc.L)||[], ys=[...new Set(all.map(x=>x.y))].sort((a,b)=>b-a); if(!ys.length)return csec('시즌 사건·징계','<p class="small muted">정규시즌 경기에서 벤치 클리어링, 판정 항의 퇴장, 강우 콜드·서스펜디드, 도핑 징계가 나오면 여기에 모입니다.</p>');
   const y=ys.includes(+UI.incY)?+UI.incY:ys[0], L=all.filter(x=>x.y===y), n={}; for(const x of L)n[x.k]=(n[x.k]||0)+1;
   const sum=Object.keys(INC_K).filter(k=>n[k]).map(k=>`${INC_K[k]} ${n[k]}`).join(' · '), chips=ys.length>1?`<span class="chips">${ys.map(v=>`<button data-a="incY" data-v="${v}" class="${v===y?'on':''}">${v}</button>`).join('')}</span>`:'';
-  const who=x=>x.pid!=null&&G.players[x.pid]?`<button class="lnk" data-a="player" data-v="${x.pid}">${esc(G.players[x.pid].name)}</button>`:'';
-  const rows=L.map(x=>`<tr${x.tid===G.user||x.opp===G.user?' class="me"':''}><td>${dmd(x.d)}</td><td>${INC_K[x.k]||x.k}${x.k==='bc'&&x.lv===2?' · 출장정지':''}</td><td>${x.tid!=null?esc(tshort(x.tid)):''}</td><td class="candidate-note">${esc(x.t)}${who(x)?' '+who(x):''}</td></tr>`).join('');
+  const who=x=>x.pid!=null&&G.players[x.pid]?`<button class="lnk" data-a="player" data-v="${x.pid}">${esc(x.t)}</button>`:'';
+  const rows=L.map(x=>`<tr${x.tid===G.user||x.opp===G.user?' class="me"':''}><td>${dmd(x.d)}</td><td>${INC_K[x.k]||x.k}${x.k==='bc'&&x.lv===2?' · 출장정지':''}</td><td>${x.tid!=null?esc(tshort(x.tid)):''}</td><td class="candidate-note">${who(x)||esc(x.t)}</td></tr>`).join('');
   return csec(`시즌 사건·징계 · ${y}`,`<p class="small muted keep">${sum}</p><div class="tw inc-list"><table class="sqt"><thead><tr><th>날짜</th><th>구분</th><th>구단</th><th>내용</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">모든 구단에 같은 규칙을 적용합니다. 퇴장은 그 선수가 실제 경기에서 더 뛰지 않은 경우에만 기록합니다.</p>`,chips); }
 Object.assign(A,{
   incY(v){UI.incY=+v;render();},

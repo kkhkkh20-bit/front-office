@@ -7,6 +7,13 @@ Updated 2026-12-12.
 - 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
 - Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
 
+## Incidents (flavor) ready
+
+- Branch incidents-1212-ready (merged origin/main b078df67). Module src/engine/league/93b_incidents.js; report docs/claude/incidents-1212.md, rates incidents-1212-sample.json, screenshots incidents-1212-ui/.
+- Bench clearing from real plays, edge-call ejections (player/manager), rain-called and suspended games (resume from saved state on a common off day), rare doping suspensions; 리그 > 역사 > 사건·징계 tab.
+- Passed in order: build, static, ONLY="12-12 incidents" 4/4, ONLY="11-09b" 28/28, ONLY="12-11" 128/129: the one failure ("견제 강화는 유저의 도루 지시도") fails identically on origin/main (value 3), not this branch.
+- same-output vs main engine: newGame/foundingDraft/setup identical; opening differs only by the new G.inc store; first main-R call difference in all 3 seeds is the day of the first rain-called game (open+7..8). Baseline file not rewritten (it was already stale vs main at "setup").
+
 ## High-school league stage 3
 
 - Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
@@ -20,13 +27,7 @@ Updated 2026-12-12.
 
 ## Player styles ready
 
-- Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.
-- Preserve main's first/cut/pull/oppo effects exactly; add the other six derived styles, player chips, actual regular-season play counters and instruction warnings. No camp learning or pitcher styles.
-- Main's review2 injury-mail handling, pitch velocity adjustment and Savant/OAA accounting are preserved. All main tests plus ten owned tests remain (4,425 complete top-level T blocks).
-- Passed sequentially: both builds; static (13,921 declarations); feature 12; 12-11 127; 11-09b 27; exact main source boundary; direct full new-world/RNG identity; three-seed new-world identity; three-seed/five-stage same-output to open+40 with only the six new effects disabled. No baseline rewrite, draft exclusion or run errors. The deployed four effects stay enabled in that compatibility check.
-- Fresh 1366x768 and 390x844 screenshots pass profile, visible explanation, real-match records, opposing instruction and layout checks. PC has no page scroll; mobile has no horizontal overflow.
-- Paired 720-fixture sample uses fixed initial rosters/fatigue and starter rotation, not an evolving season. 328 hitters, 47.6% plain; OPS .7876 -> .7882, league SB 665 -> 674. Initial health metadata and all ten prevalence/cohort comparisons are in player-traits2-report-1211.md and player-traits2-sample-1211.json; images in player-traits2-1211-ui/.
-- Push only traits2-1211-ready. The original traits-1211-ready is not overwritten. No main push, PR or Actions.
+- traits2-1211-ready: see player-traits2-report-1211.md for checks and evidence.
 
 ## Other handoffs from main
 
