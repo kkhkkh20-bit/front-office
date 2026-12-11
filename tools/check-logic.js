@@ -21464,6 +21464,60 @@ T('[review4 1212] 해외 시즌 누계는 계약 시점에 고정하고 구형 �
   }finally{foreignCheck=check; fTmpErr=tempCheck;}
 });
 
+T('[고교5단계] 실제 시즌 최종 순위·수상·대회 역사와 신입생 집계는 한 번 보존',()=>{
+  fresh(); schList(); const y=G.year;
+  G.day=dnum(y,3,1); amFillOpen(y);
+  const S=G.amL=amNewSeason(y,true), before=JSON.stringify(G.hs5||null);
+  WORLD_BUILD++;
+  try{ ok(hs5Close(S)===null&&JSON.stringify(G.hs5||null)===before,'초기 세계에서는 기록하지 않음'); }
+  finally{ WORLD_BUILD--; }
+  for(let d=G.day;d<=dnum(y,8,31);d++){ G.day=d; amPlayDay(S,d); }
+  G.day=dnum(y,9,1);
+  const calls=__rngCalls(), main=__rngState(), expected=amRankCalc(S).filter(r=>r.gp||r.tw);
+  const [a,b]=expected.map(r=>r.n);
+  ok(amTourWins({tour:{t0:{rd:[[[a,b,2,2,20]]],ch:a}}}).W[a]===1,'무승부 타이브레이크의 공식 승자 반영');
+  const row=hs5Close(S);
+  ok(row&&row.rank.length===expected.length&&row.rank[0][0]===expected[0].n,'실제 공식 순위 저장');
+  ok(row.mvp&&amYearRows(y,'hs').some(r=>r.id===row.mvp.id&&r.sch===row.mvp.s),'공식 경기 기록의 수상자');
+  ok(Object.keys(row.intake).length===102&&Object.values(row.intake).every(([n,avg])=>n>0&&avg>=10&&avg<=99),'102개 학교 실제 1학년');
+  for(const [k,T] of Object.entries(S.tour))if(k!=='ct'&&T.ch)ok(row.cups[T.ch][k]===1&&(!T.ru||row.cups[T.ru][k]===2),'대회 우승과 준우승 보존');
+  const news=(G.wire||[]).filter(w=>w.t.includes(y+' 고교야구 최종 순위')||w.t.includes(y+' 올해의 학교'));
+  ok(news.length===2,'결산 뉴스 두 건');
+  const saved=JSON.stringify(G); G=JSON.parse(saved); worldReset();
+  ok(!hs5Close(S)&&hs5SchoolSeason(row.rank[0][0])[0].rank===1&&JSON.stringify(G)===saved,'저장 복원과 중복 결산 방지');
+  ok(__rngCalls()===calls&&__rngState()===main,'결산과 조회의 주 난수 유지');
+});
+T('[고교5단계] 명성 기여와 영입 실제 확률, 역대 감독·프로 졸업생과 옛 저장',()=>{
+  fresh(); const y=G.year; G.day=dnum(y,9,1);
+  const old=JSON.stringify(G);
+  ok(hs5Years().length===0&&JSON.stringify(G)===old,'기록 없는 세이브 조회 시 보관 기록 미생성');
+  resignGM(); const n=hsDirOpenings()[0];
+  ok(n&&hsDirTake(n)==='','학교 운영 이사');
+  const S=hsDirSchool(), J=hsDir(); S.lv=88; _hsPrC=null;
+  const other=AREA.find(a=>a.hs.includes(n)).hs.find(s=>s!==n);
+  const recruit={id:'test-entrant',P:1,nat:n,rv:other,rvE:.2,v:0};
+  const a=hsdMsOdds(recruit), b=hsdMsOdds(recruit,true), basics=hsPrestigeAll(true)[n];
+  ok(a[n]>b[n]&&basics[0]===hsPrestige(n),'화면과 같은 명성 및 실제 영입 성공률 '+JSON.stringify([a,b,basics]));
+  const msCalls=__rngCalls(), counts={one:0,two:0};
+  for(let i=0;i<600;i++)counts[hsdMsChoice({one:.15,two:.85},i,y)]++;
+  ok(Math.abs(sum(Object.values(a))-1)<1e-10&&counts.one>60&&counts.one<120&&__rngCalls()===msCalls,'정규화된 표시 확률대로 독립 추첨');
+  G.hs5={last:y,years:{}};
+  const A=AREA.find(x=>x.hs.includes(n));
+  __seed(551); const before=__rngCalls(); amPickSchool(A,false,65);
+  ok(hs5RecruitWeight(n)>0&&__rngCalls()===before+1,'신입 선호에 기존 추첨 1회');
+  const coach=S.coach, calls=__rngCalls();
+  schSetCoach(S,{...coach,id:'new-test-coach',name:'후임 감독',y0:y-8},'dir');
+  ok(S.hs5Coaches.length===1&&S.hs5Coaches[0].id===coach.id&&S.coach.id!==coach.id&&S.hs5CoachSince===y,'동일 학교 역대 감독 임기');
+  const p=Object.values(G.players).find(q=>q.team!=null&&!q.foreign&&!q.isP&&!q.prospect), tid=p.team;
+  p.hs4School=n; p.hist=[{...ZB,y,t:tid,lvl:'1군',g:30,pa:120,ab:100,h:40,hr:4}];
+  ok(hs5Alumni(n).some(r=>r.id===p.id&&r.team===tid&&r.h===40),'현역 타격 통산');
+  p.retY=y; archPlayer(p); delete G.players[p.id];
+  ok(hs5Alumni(n).some(r=>r.id===p.id&&r.ret===y&&r.hr===4)&&G.arch[p.id].hs5School===n,'은퇴 뒤 원래 고교와 대표 기록');
+  G.abroad.unshift({id:99123,name:'해외 직행',lg:'MLB',club:'구단',pj:JSON.stringify({id:99123,school:n,ovpL:[{y,l:'MLB',g:10,pa:30,h:10,hr:2}]})});
+  ok(hs5Alumni(n).some(r=>r.id===99123&&r.overseas&&r.hr===2),'국내 보관본 없는 해외 직행 선수의 기록');
+  ok(__rngCalls()===calls,'역대 감독과 졸업생 기록은 주 난수 없음');
+});
+
 T('[기록 출처 12-12] 리그 백분위의 타구속도·강한 타구%는 추적된 실제 타구에서 나오고 능력을 바꿔도 변하지 않는다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); ok(b,'준비 실패');
   const qb=[30,30*140,171,600,9,2,14,10,8,9,3,10,12,8], h={...ZB,y:G.year,lvl:'1군',t:G.user,pa:60,ab:55,h:15,bb:5,so:12,qb};
   const v=pctVals(b,h); ok(Math.abs(v.ev-140)<1e-9&&Math.abs(v.hh-30)<1e-9,'추적 타구 값이 아님: '+v.ev+'/'+v.hh);
