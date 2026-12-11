@@ -110,3 +110,6 @@ function playStyleStealTry(s,r,fn){
   if(!prior&&result)_playStyleStealExtra=key;return result;
 }
 function playStyleStealRoll(manual){const key=_playStyleStealExtra;_playStyleStealExtra=null;return key!=null&&!manual?withRng(key,R):R();}
+/* A newly created steal of third can enable a second-base attempt. The real
+   and called-off flows share these tags and leave the original main draws intact. */
+function playStyleStealFollow(seed,tag,fn){return seed!=null?withRng(rngHash('styles-follow1211',seed,tag),fn):fn();}

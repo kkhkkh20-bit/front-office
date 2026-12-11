@@ -42,6 +42,16 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.evaluate(()=>{ UI.it.hsd='game';render(); });
    await page.getByText('투수 상태판',{exact:true}).waitFor();
    await page.getByText('박스스코어 요약',{exact:true}).first().click(); await fit('pitch-and-box');
+   /* stage 2 (12-11): operating policy on the 지도자 tab; the coach refuses by style */
+   await page.evaluate(()=>{ const S=hsDirSchool(); S.coach.sty='엄격형'; UI.hspAsk=null; UI.it.hsd='staff'; render(); });
+   await page.locator('.hsj .hsp').waitFor();
+   await page.locator('.hsj button[data-a="hspSel"][data-v="ace:90"]').click(); await page.locator('.hsj button[data-a="hspSel"][data-v="pri:nat"]').click();
+   await page.locator('.hsj button[data-a="hspGo"]').click(); const pol=await page.evaluate(()=>amPol(G.hsDir.n));
+   assert.equal(pol.ace,105,'strict coach refuses 90'); assert.equal(pol.pri,'nat','priority accepted');
+   txt=await page.evaluate(()=>document.querySelector('.hsj').innerText); assert.ok(txt.includes('지난 협의에서 거절')&&!/KBO/.test(txt),'policy result: '+txt.slice(0,300)); if(process.env.SHOT)await page.evaluate(()=>{ const t=document.getElementById('toast'); if(t)t.style.display='none'; }); await fit('policy');
+   /* cafe 12-11: 102 schools and 13 weekend-league groups from the next Jan 1 */
+   await page.evaluate(()=>{ amFillOpen(G.year); const y=G.year; G.day=dnum(y,3,1); const S=G.amL=amNewSeason(y,true); const a=amTourSpan(y,AM_TOURS()[0])[0]; for(let d=G.day;d<=a;d++){G.day=d;amPlayDay(S,d);} UI.it.hsd='comp';render(); });
+   await page.getByText('시즌 달력',{exact:true}).waitFor(); if(process.env.SHOT)await page.evaluate(()=>{ const t=document.getElementById('toast'); if(t)t.style.display='none'; }); const ng=await page.evaluate(()=>amGroups().length); assert.equal(ng,13,'13 groups'); await fit('competition-102');
    assert.deepEqual(errors,[],'page errors'); console.log(width,'ok'); await context.close();
   }
   console.log('PASS hs season ui 1203');

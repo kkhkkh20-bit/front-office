@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
       page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
       await page.goto(server.url);await page.waitForFunction(()=>typeof window.fronttimeOpen==='function');await page.evaluate(()=>window.fronttimeOpen());await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
       const data=await page.evaluate(()=>{
-        DEMO.on=false;withRng(1211,()=>{buildWorld({lite:true});claimTeam(6);});ovsWorldStart();wpsMigrate();
+        DEMO.on=false;withRng(1211,()=>{buildWorld({});claimTeam(6);});ovsWorldStart();wpsMigrate();
         G.tut={done:true,step:99};G.medSet=true;G.stops=[];G.evs=[];UI.title=false;UI.trimHidden=true;G.entryY=G.year;
         for(const t of G.teams)setEntry(t.id);if(!G.mgr[G.user])hireMgr(G.mmarket[0].id,3);
         G.day=G.cal.open+5;const ai=G.teams.find(t=>t.id!==G.user&&!t.indie);

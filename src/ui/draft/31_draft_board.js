@@ -133,7 +133,7 @@ function draftBoard(){
     </section>`;
     if(!(G.scouts||[]).some(s=>(s.role||'am')==='am'))head=`<p class="note warn" role="status">아마추어 스카우트가 없어 후보 잠재력이 모두 '?'입니다. <button class="btn small" data-a="go" data-v="staff:scouts">스카우트 배치</button></p>`+head; /* 플레이 테스트 11-13 */
     if(colMust)head=`<p class="note bad" role="status">${esc(DRAFT_COL_MSG)}</p>`+head;
-    { const tk=draftTerrNow(); if(tk&&tk.tid===G.user&&!G.unemp)head=`<p class="note" role="status"><b>1차 지명</b> 연고 권역(${esc(teamArea(G.user)||'-')}) 출신 후보만 지명할 수 있습니다. 마땅한 후보가 없으면 건너뛰세요.</p>`+head; }
+    { const tk=draftTerrNow(); if(tk&&tk.tid===G.user&&!G.unemp)head=`<p class="note" role="status"><b>1차 지명</b> 연고(${esc(terrLabel(G.user))}) 출신 후보만 지명할 수 있습니다. 마땅한 후보가 없으면 건너뛰세요.</p>`+head; }
     if(d.ruleMsg)head=`<p class="note warn" role="status">${esc(d.ruleMsg)}</p>`+head;
   } else {
     const left=Math.max(0,G.cal.draft-G.day);

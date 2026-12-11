@@ -6,7 +6,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..'),games=+(process.argv[2]||720);assert.ok(Number.isSafeInteger(games)&&games>0);
 const pitch=Number(process.env.STYLE_PITCH_ENGINE||0);assert.ok([0,1].includes(pitch));
 const run=new Function('games','pitch',fs.readFileSync(path.join(root,'dist/engine.js'),'utf8')+String.raw`
-PITCH_ENGINE=pitch;DEMO.on=false;withRng(1211,()=>{buildWorld({lite:true});claimTeam(6);});wpsMigrate();G.entryY=G.year;for(const t of G.teams)setEntry(t.id);
+PITCH_ENGINE=pitch;DEMO.on=false;withRng(1211,()=>{buildWorld({});claimTeam(6);});wpsMigrate();G.entryY=G.year;for(const t of G.teams)setEntry(t.id);
+const allLeague=Object.values(G.players).filter(p=>p.team!=null&&G.teams.some(t=>t.id===p.team&&!t.indie)),initialHealth={players:allLeague.length,injuredAtStart:allLeague.filter(p=>p.injOut>0).length,nonzeroFat:allLeague.filter(p=>(p.fat||0)>0).length};
 const initial=JSON.stringify(G),natural=playStyles,league=Object.values(G.players).filter(p=>p.team!=null&&!p.isP&&!p.prospect&&G.teams.some(t=>t.id===p.team&&!t.indie));
 const ids=league.map(p=>p.id),traits=Object.fromEntries(league.map(p=>[p.id,natural(p)])),counts={},sizes=[0,0,0,0];
 for(const p of league){sizes[natural(p).length]++;for(const k of natural(p))counts[k]=(counts[k]||0)+1;}
@@ -35,7 +36,7 @@ function measure(on){
   const byTrait={};for(const k in PLAY_STYLE){const yes=ids.filter(id=>traits[id].includes(k)),no=ids.filter(id=>!traits[id].includes(k));byTrait[k]={n:yes.length,with:rates(sum(yes)),without:rates(sum(no))};}
   return {games:fixtures.length,runs,overall:rates(sum(ids)),byTrait,byPresence:{with:rates(sum(ids.filter(id=>traits[id].length))),without:rates(sum(ids.filter(id=>!traits[id].length)))}};
 }
-const before=measure(false),after=measure(true);playStyles=natural;return {pitchEngine:pitch,sample:'One league schedule; fixed healthy rosters, starters rotate; same fixture seeds. Trait cohorts retain identical ratings in both passes.',players:ids.length,sizes,counts,before,after};
+const before=measure(false),after=measure(true);playStyles=natural;return {pitchEngine:pitch,initialHealth,sample:'One league schedule; fixed healthy rosters, starters rotate; same fixture seeds. Trait cohorts retain identical ratings in both passes.',players:ids.length,sizes,counts,before,after};
 `);
 const result=run(games,pitch);if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify({players:result.players,sizes:result.sizes,counts:result.counts}));

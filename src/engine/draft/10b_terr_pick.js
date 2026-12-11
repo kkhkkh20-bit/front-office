@@ -9,7 +9,27 @@ const TERR_GAP=3;
 function terrSt(){ return G.terrD||(G.terrD={on:false,from:null,last:null,prop:null,hist:[]}); }
 function terrOn(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return false; const S=G.terrD; return !!(S&&S.on&&(S.from??0)<=(y??G.year)); }
 /* 구단의 연고 유망주 몫(리그 평균 = 1) */
-function terrShare(tid){ const k=teamArea(tid), a=areaDef(k); if(!a)return 0; const n=G.teams.filter(t=>teamArea(t.id)===k).length||1; const raw=a.w/n; const all=G.teams.map(t=>{ const b=areaDef(teamArea(t.id)); return b?b.w/(G.teams.filter(x=>teamArea(x.id)===b.k).length||1):0; }); const m=all.reduce((s,x)=>s+x,0)/Math.max(1,all.length); return m?raw/m:0; }
+/* Territory map (cafe 12-11: 강릉고 belongs to the 대구 club as in reality). Follows the real 1차 지명 assignment of the 2014~2022 drafts
+   (2013 assignment, 강원 영서 reassigned Oct 2013): 서울 clubs share 서울 + 제주, 인천 = 인천 schools, 수원 and 고양 share 경기 schools (고양 is the independently owned club; the real one shared its home area), 대전 = 충청 + 강원 영서,
+   광주 = 광주·전남, 대구 = 대구·경북 + 강원 영동, 부산 = 부산 schools, 창원 = 울산·경남 + 전북 (all 전북 schools in the game are in 전주·군산).
+   Split areas go by the prospect's ORIGINAL school (homeSchool0; colleges by their city). Only the clubs of these cities use this map.
+   A club founded later in a city outside this map (expansion) shares its whole home area (the earlier rule). Same rules for every club. */
+const TERR_AREA={'서울':'서울','제주':'서울','충청':'대전','광주·전남':'광주','대구·경북':'대구','전북':'창원'};
+const TERR_SPLIT={'강원':[/^(강릉|설악|속초|동해|삼척|양양)/,'대구','대전','강원 영동','강원 영서'],'인천·경기':[/^(인천|동산고|제물포고|인하대)/,'인천',['수원','고양'],'인천','경기'],'부산·울산·경남':[/^(부산|경남고|개성고|부경고|동아대|경성대|동의대)/,'부산','창원','부산','울산·경남']};
+const TERR_LBL={'광주·전남':'광주·전남','대구·경북':'대구·경북'};
+const terrBaseCity=t=>!!t&&TEAM_DEF.some(d=>d.city===t.city);
+const terrTeam=tid=>(typeof G!=='undefined'&&G&&G.teams&&G.teams[tid])||TEAM_DEF[tid]||null;
+function terrCityOf(k,sch){ const s=TERR_SPLIT[k]; if(s)return s[0].test(sch||'')?s[1]:s[2]; return TERR_AREA[k]||null; }
+const terrIn=(c,city)=>Array.isArray(c)?c.includes(city):c===city;
+function terrHasAt(tid,k,sch){ const t=terrTeam(tid); if(!t||!k)return false; return terrBaseCity(t)?terrIn(terrCityOf(k,sch),t.city):teamArea(tid)===k; }
+function terrHas(tid,p){ if(!p||p.foreign)return false; return terrHasAt(tid,homeArea0(p),homeSchool0(p)); }
+function terrAny(tid){ const t=terrTeam(tid); if(!t)return false; return terrBaseCity(t)?AREA.some(a=>a.hs.concat(a.un).some(n=>terrIn(terrCityOf(a.k,n),t.city))):!!teamArea(tid); }
+/* label: "대구·경북 · 강원 영동" */
+function terrLabel(tid){ const t=terrTeam(tid); if(!t)return '-'; if(!terrBaseCity(t))return teamArea(tid)||'-'; const L=[];
+  for(const a of AREA){ const s=TERR_SPLIT[a.k]; if(s){ const h=a.city.includes(t.city)?0:1; if(terrIn(s[1],t.city))L.push([h,s[3]]); if(terrIn(s[2],t.city))L.push([h,s[4]]); } else if(TERR_AREA[a.k]===t.city)L.push([a.city.includes(t.city)?0:1,TERR_LBL[a.k]||a.k]); } return L.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(' · ')||'-'; } /* home area first */
+/* 구단의 연고 유망주 몫(리그 평균 = 1): 권역 비중을 그 권역 고교에 고르게 나누고, 학교마다 연고 구단 수로 나눈다 */
+function terrShare(tid){ const raw=t=>{ let v=0; for(const a of AREA){ if(!a.hs.length)continue; const w=a.w/a.hs.length; for(const n of a.hs){ if(!terrHasAt(t,a.k,n))continue; const c=G.teams.filter(x=>terrHasAt(x.id,a.k,n)).length||1; v+=w/c; } } return v; };
+  const all=G.teams.map(t=>raw(t.id)), m=all.reduce((s,x)=>s+x,0)/Math.max(1,all.length); return m?raw(tid)/m:0; }
 /* 1차 지명 제도에 대한 구단 속내(+면 제도 찬성) */
 function terrLean(t,y){ return (terrShare(t.id)-1)*1.1+hn('terr'+(y??G.year),t.id)*.18; }
 /* 안건 kind('on' 부활 · 'off' 폐지)에 그 구단이 찬성하나: 올린 단장과의 친분이 조금 민다 */
@@ -28,7 +48,7 @@ function terrAsk(){ const S=terrSt(), P=S.prop; if(!P||P.y!==G.year||!asEmp()||P
   const me=team(G.user), sh=terrShare(G.user); const hint=G.teams.filter(t=>t.id!==G.user&&(t.rel??50)>=60).map(t=>`${tshort(t.id)} ${gmOf(t.id).name} 단장: ${terrVote(t,P)?'찬성':'반대'} 쪽`);
   const sit=`${tshort(P.by)}${P.by===G.user?'(우리)':''}이(가) 신인 1차 지명(연고 지명) ${P.kind==='on'?'부활':'폐지'} 안건을 올렸습니다. 12월 10일 실행위원회(단장 회의)에서 표결하고, 과반이면 ${G.year+1}년 드래프트부터 적용합니다.
 1차 지명: 1라운드 앞에서 구단마다 연고 권역 출신 후보 1명을 먼저 지명합니다(건너뛸 수 있음). 같은 권역 구단이 여럿이면 1라운드 순서대로 고릅니다.
-우리 연고는 ${teamArea(G.user)||'-'} · 연고 유망주 몫은 리그 평균의 ${Math.round(sh*100)}%입니다. 몫이 큰 구단일수록 이 제도가 유리합니다.
+우리 연고는 ${terrLabel(G.user)} · 연고 유망주 몫은 리그 평균의 ${Math.round(sh*100)}%입니다. 몫이 큰 구단일수록 이 제도가 유리합니다.
 ${hint.length?`친분 있는 단장들에게 들은 분위기:\n${hint.join('\n')}`:'미리 속내를 들을 만큼 가까운 단장은 없습니다.'}${typeof kpaAskLine==='function'?kpaAskLine('terr',P.kind):''}`;
   evNew('terr',`실행위원회: 1차 지명 ${P.kind==='on'?'부활':'폐지'} 표결`,sit,[{l:'찬성',fx:`${P.kind==='on'?'1차 지명 부활':'1차 지명 폐지'}에 표를 던집니다.`},{l:'반대',fx:'지금 제도를 유지하는 쪽에 표를 던집니다.'},{l:'기권',fx:'표를 던지지 않습니다.'}],{from:ASSOC.s,exp:Math.max(1,KD(12,9)-G.day),def:2}); }
 EVH.terr={ pick(e,i){ const P=terrSt().prop; if(!P||P.done||P.y!==G.year)return '표결이 이미 끝났습니다.'; P.uv=i===0?1:i===1?0:null; P.uvT=G.user; return P.uv==null?'이번 표결은 기권합니다.':`12월 10일 회의에서 ${P.uv?'찬성':'반대'}에 표를 던집니다.`; } };
@@ -44,8 +64,8 @@ function terrCouncil(){ if(WORLD_BUILD>0)return; const S=terrSt(), P=S.prop; if(
   if(asEmp())try{ mail(ASSOC.s,`${nm} ${pass?'가결':'부결'}`,`찬성 ${yes} · 반대 ${no}.\n찬성: ${rows.filter(r=>r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n반대: ${rows.filter(r=>!r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n${pass?`${G.year+1}년 드래프트부터 적용됩니다.`:`다음 안건은 ${G.year+TERR_GAP}년부터 올릴 수 있습니다.`}`,{kind:'리그'}); }catch(e){} }
 function terrDaily(day){ if(WORLD_BUILD>0)return; if(day===KD(12,3))terrCall(); else if(day>KD(12,3)&&day<KD(12,10))terrAsk(); if(day===KD(12,10))terrCouncil(); }
 /* ---------- 드래프트 쪽 ---------- */
-function draftTerrPicks(D,n0){ if(!terrOn(G.year))return []; return ((D&&D.r1)||[]).filter(tid=>teamArea(tid)).map((tid,i)=>({rd:0,no:n0+i+1,tid,pid:null,terr:true,tn:i+1})); }
-function draftTerrOk(p,pk){ return !pk||!pk.terr||(!!p&&areaOf(p)===teamArea(pk.tid)); }
+function draftTerrPicks(D,n0){ if(!terrOn(G.year))return []; return ((D&&D.r1)||[]).filter(tid=>terrAny(tid)).map((tid,i)=>({rd:0,no:n0+i+1,tid,pid:null,terr:true,tn:i+1})); }
+function draftTerrOk(p,pk){ return !pk||!pk.terr||terrHas(pk.tid,p); }
 function draftTerrNow(){ const d=G.draft, pk=d&&!d.done&&d.picks[d.cur]; return pk&&pk.terr?pk:null; }
 const DRAFT_TERR_MSG='1차 지명은 연고 권역 출신 후보만 지명할 수 있습니다. 마땅한 후보가 없으면 건너뛰세요.';
 /* AI 1차 지명: 연고 후보 중 평가 1위가 전체 후보 평가 상위(구단 수 × 1.5위) 안이면 지명, 아니면 건너뛴다 */
