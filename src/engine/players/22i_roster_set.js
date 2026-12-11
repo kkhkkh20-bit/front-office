@@ -414,7 +414,8 @@ function rsStatRows(players,last){
   };
   // owner 12-11: every season (1군 and 퓨처스, one row per club played for) plus the 1군 career line, so a re-import keeps the yearly history
   for(const p of players){
-    const all=(p.hist||[]).filter(h=>(h.lvl==='1군'||h.lvl==='퓨처스')&&(h.y2??h.y)<=last&&h.y>=EXL_STAT_Y0);
+    /* the 1982 floor is for single seasons only: an earlier-total line (y2) always goes into 통산 (review 12-11) */
+    const cov=impCover(p.hist), all=(p.hist||[]).filter(h=>(h.lvl==='1군'||h.lvl==='퓨처스')&&!cov(h)&&(h.y2??h.y)<=last&&(h.y2||h.y>=EXL_STAT_Y0));
     const rows=all.filter(h=>h.lvl==='1군');
     if(!all.length)continue;
     const base={name:p.name,team:tfull(p.team),birth:exlBirth(p),role:p.isP?'투수':'타자'};
