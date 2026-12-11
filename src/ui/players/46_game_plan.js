@@ -162,6 +162,8 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
     else { const ri=D.rot.indexOf(id), w=gpPenAt(D.pen,id);
       body+=ri>=0?`<div class="gpm-r"><span>역할</span><i>${ri+1}선발 · 표나 카드를 끌어 바꿉니다</i></div>`+seg('투구 수 한도','pc',[[0,'감독 판단'],...GP_PC.map(v=>[v,v+'구'])],x.pc||0)
         :seg('역할','role',[['cl','마무리'],['su','승리조'],['mu','추격조'],['lr','패전조'],['mr','중간계투']],w?w[0]:'mr').replace(/data-a="gpPi" data-v="(\d+):role:/g,'data-a="gpRole2" data-v="$1:')+seg('등판 조건','cd',[[0,'상황 무관'],[1,'접전만']],x.cd||0); }
+    const resting=fatigueWeekRest(p,G.day);
+    body+=`<div class="gpm-r"><div class="seg"><button type="button" data-a="gpWeekRest" data-v="${id}" class="${resting?'on':''}" aria-pressed="${resting}"${dis}>이번 주 휴식</button></div></div>`;
     const w=mgWhy(id);
     return `<div class="gpm" role="dialog" aria-label="${esc(p.name)} 지시" data-gpmenu="${id}"><div class="gpm-h"><b>${esc(p.name)}</b><span>${esc(p.isP?(p.th==='좌'?'좌투':'우투'):(POSS[p.pos]||p.pos)+' · '+gpBt(p))}</span>${chg('pi')}<button type="button" class="gpm-x" data-a="gpMenu" data-v="${id}" aria-label="닫기">×</button></div>${body}${w?`<p class="gpm-w"><b>${esc(m.name)} 감독</b> ${esc(w)}</p>`:''}</div>`; })();
   if(typeof setTimeout==='function')setTimeout(gpFit,0);
@@ -193,7 +195,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
     case 'pos': return esc(posL(p)); case 'bt': return esc(p.bt||''); case 'th': return p.th==='좌'?'좌':'우';
     case 'ovr': return String(Math.round(r.ovr));
     case 'cond': return `<span class="gt-c ${r.cond>=2?'up':r.cond<=-2?'dn':''}">${r.cond>=2?'↑':r.cond<=-2?'↓':'→'} ${r.cond>0?'+':''}${r.cond}</span>`;
-    case 'fat': return `<span class="${r.fat>=80?'bad':r.fat>=50?'warn':''}">${Math.round(r.fat)}</span>`;
+    case 'fat': return `<span title="${esc(fatigueTip(p))}" class="${r.fat>=80?'bad':r.fat>=50?'warn':''}">${Math.round(r.fat)}</span>`;
     case 'splitPA': return r.split?.pa??'-'; case 'splitOPS': return r.split?fmt3(r.split.ops):'-';
     case 'avg': return st.avg==null?'-':fmt3(st.avg); case 'obp': return st.obp==null?'-':fmt3(st.obp); case 'ops': return st.ops==null?'-':fmt3(st.ops);
     case 'era': return st.era==null?'-':st.era.toFixed(2); case 'ip': return st.ip==null?'-':ipStr(st.ip); case 'rest': return st.rest==null?'-':st.rest+'일'; } return ''; };
@@ -206,17 +208,57 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const pvSeg=isP?`<div class="seg gp-allT" role="group" aria-label="투수 보기"><button type="button" data-a="gpPv" data-v="av" class="${pv?'on':''}" aria-pressed="${pv}">불펜 가용</button><button type="button" data-a="gpPv" data-v="sq" class="${pv?'':'on'}" aria-pressed="${!pv}">선수단</button></div>`:'';
   const avT=pv?`<div class="row between gp-h"><h2 class="sec">오늘 불펜 가용 <span class="muted small">${avN}명 가능 · 최근 3일 투구 수</span> ${hiI('최근 3일 날짜별 투구 수와 오늘 등판 가능 여부(연투·투구 수·피로 기준, 모든 구단 같은 규칙)입니다. 이름을 누르면 그 투수 지시 메뉴가 열립니다.')}</h2>${pvSeg}</div><div class="tw gt-wrap"><table class="sqt rt gt gav"><thead><tr><th>투수</th>${[3,2,1].map(k=>`<th>${k}일 전</th>`).join('')}<th>오늘</th></tr></thead><tbody>${avRows}</tbody></table></div>`:'';
   const colTable=pv?`<section class="card gp-col gp-tcol" data-wsl="불펜 가용">${avT}</section>`:`<section class="card gp-col gp-tcol" data-wsl="선수단"><div class="row between gp-h"><h2 class="sec">${isP?'투수':'야수'} ${pool.length}명 ${hiI('행을 끌어 왼쪽 자리·칸에 놓거나, 행을 누른 뒤 놓을 곳을 누릅니다. 왼쪽 얼굴을 행으로 끌면 서로 바뀝니다. 머리글을 누르면 정렬됩니다. 2군 선수는 보기만 합니다(엔트리 관리에서 올립니다).')}</h2>${pvSeg}<div class="seg gp-allT" role="group" aria-label="보기 범위"><button type="button" data-a="gpAll" data-v="1" class="${allT?'':'on'}" aria-pressed="${!allT}">1군</button><button type="button" data-a="gpAll" data-v="all" class="${allT?'on':''}" aria-pressed="${allT}">전체</button></div></div>${splitTabs}<div class="tw gt-wrap"><table class="sqt rt gt"><thead><tr>${thH}</tr></thead><tbody>${trH}</tbody></table></div></section>`;
-  return `<div class="gp-wrap gp-v2 gp-v5 ws-own"><div class="gp gp-${tab}">${tab==='def'?colField:tab==='off'?colOrder:colStaff}${colTable}</div>${mbarOut?mbar:''}${tacPop}${menuH}</div>`; }
+  const policy=fatiguePolicy(G.user);
+  const tired=actOf(G.user).filter(p=>healthy(p)&&(p.fat||0)>=45).sort((a,b)=>b.fat-a.fat);
+  const tiredNames=tired.slice(0,2).map(p=>esc(p.name)).join(', ');
+  const restBar=`<div class="row gp-fatigue" style="flex-wrap:wrap;gap:6px"><small>휴식 정책</small><div class="seg" role="group" aria-label="휴식 정책">${Object.entries(FAT_REST_POLICY).map(([k,v])=>`<button type="button" data-a="gpFatigue" data-v="${k}" class="${policy===k?'on':''}" aria-pressed="${policy===k}">${v.label}</button>`).join('')}</div><small class="muted">${tired.length?`피로 주의 ${tired.length}명 · ${tiredNames}`:'피로 주의 선수 없음'}</small></div>`;
+  return `<div class="gp-wrap gp-v2 gp-v5 ws-own">${restBar}<div class="gp gp-${tab}">${tab==='def'?colField:tab==='off'?colOrder:colStaff}${colTable}</div>${mbarOut?mbar:''}${tacPop}${menuH}</div>`; }
 /* anchor the player menu under the bar that opened it (fixed, kept inside the window) */
 /* Columns scroll inside themselves on PC (no page scroll): measure where the board starts instead of guessing the header height (cafe 12-08: on short screens the field and lists were cut off with no scroll) */
 function gpFit(){ if(typeof document==='undefined')return; for(const el of document.querySelectorAll('.gp')){ const t=Math.max(0,Math.round(el.getBoundingClientRect().top))+14; el.style.setProperty('--gp-top',t+'px'); } gpFitBoard(); if(!gpFit._on&&typeof window!=='undefined'){ gpFit._on=1; window.addEventListener('resize',()=>{ if(document.querySelector('.gp'))gpFit(); }); } }
-function gpMenuPos(){ const M=document.querySelector('.gpm'); if(!M)return; const id=M.dataset.gpmenu, a=document.querySelector(`[data-gpm="${id}"] .fmc-m`)||document.querySelector(`[data-gpm="${id}"]`);
-  M.style.maxHeight=''; M.style.overflowY=''; const w=M.offsetWidth, h=M.offsetHeight; if(!a){ M.style.left=Math.max(4,(innerWidth-w)/2)+'px'; M.style.top=Math.max(4,(innerHeight-h)/2)+'px'; return; }
-  /* 12-10: stay above the phone manager bar when there is room; on short screens (phone landscape) never cover the row's own toggle: take the larger side and scroll inside */
-  const r=a.getBoundingClientRect(); const B=document.querySelector('.gp-v5>.gp-mbar'), bt=B?B.getBoundingClientRect().top:innerHeight, lim=bt-h-8>=0&&bt<innerHeight?bt:innerHeight;
-  let x=r.left+r.width/2-w/2, y; const below=lim-r.bottom-8, above=r.top-8;
-  if(h<=below)y=r.bottom+4; else if(h<=above)y=r.top-h-4; else { const dn=below>=above, room=Math.max(96,dn?below:above); M.style.maxHeight=room+'px'; M.style.overflowY='auto'; y=dn?r.bottom+4:Math.max(4,r.top-room-4); }
-  x=Math.max(4,Math.min(innerWidth-w-4,x)); M.style.left=Math.round(x)+'px'; M.style.top=Math.round(y)+'px'; }
+function gpMenuPos(){
+  if(!gpMenuPos.listening){
+    gpMenuPos.listening=true;
+    let frame=0;
+    document.addEventListener('scroll',event=>{
+      const el=event.target;
+      if(!el.closest?.('.gp-wrap')||el.closest('.gpm')||frame||!document.querySelector('.gpm'))return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        gpMenuPos();
+      });
+    },true);
+  }
+  const M=document.querySelector('.gpm');
+  if(!M)return;
+  const id=M.dataset.gpmenu;
+  const withinMenuAnchor='[data-gpm="'+id+'"]';
+  const visible=selector=>[...document.querySelectorAll(selector)].find(el=>el.getClientRects().length);
+  const a=visible(withinMenuAnchor+' .fmc-m')||visible(withinMenuAnchor);
+  M.style.maxHeight='';
+  M.style.overflowY='';
+  const w=M.offsetWidth, h=M.offsetHeight;
+  if(!a){
+    M.style.left=Math.max(4,(innerWidth-w)/2)+'px';
+    M.style.top=Math.max(4,(innerHeight-h)/2)+'px';
+    return;
+  }
+  // Respect the phone manager bar when the menu can fit above it.
+  const r=a.getBoundingClientRect(), bar=document.querySelector('.gp-v5>.gp-mbar');
+  const bottom=bar?.getBoundingClientRect().top??innerHeight;
+  const limit=bottom-r.bottom-8>=h&&bottom<innerHeight?bottom:innerHeight;
+  const below=Math.max(0,limit-r.bottom-8), above=Math.max(0,r.top-8);
+  const down=h<=below||below>=above;
+  const room=down?below:above;
+  if(h>room){
+    M.style.maxHeight=room+'px';
+    M.style.overflowY='auto';
+  }
+  const x=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2));
+  const y=down?r.bottom+4:Math.max(4,r.top-M.offsetHeight-4);
+  M.style.left=Math.round(x)+'px';
+  M.style.top=Math.round(y)+'px';
+}
 /* which drop is legal: players onto slots/bench, positions onto positions, relievers onto the late board (and back) */
 /* cafe 12-08 (리아네트, 3440x1305): on very wide screens the 4:3 board is sized from the viewport height with a fixed offset, but the real header/footer around it (and the UI scale on big screens) can be taller, so the column ran past the window. Shrink the board by the measured overflow. */
 function gpFitBoard(){ for(const col of document.querySelectorAll('.gp-fcol')){ const box=col.querySelector('.fmp-box'); if(!box)continue; box.style.removeProperty('--fmp-off'); const z=box.offsetHeight?box.getBoundingClientRect().height/box.offsetHeight:1, R=col.getBoundingClientRect(), over=Math.max(R.bottom-(innerHeight-10),col.scrollHeight-col.clientHeight); if(over>1){ const cur=parseFloat(getComputedStyle(box).getPropertyValue('--fmp-off'))||306; box.style.setProperty('--fmp-off',Math.ceil(cur+over/(z||1)+4)+'px'); } } }
@@ -266,6 +308,22 @@ Object.assign(A,{
   gpH(v){ UI.gpH=v==='L'?'L':'R'; UI.gpSel=null; render(); },
   gpSide(v){ UI.gpTab=['off','pit'].includes(v)?v:'def'; UI.gpSel=null; UI.gpMenu=null; UI.gpTacOpen=false; A.go('roster:gplan'); },
   gpSplit(v){ UI.gpSplit=['recent','L','R'].includes(v)?v:'season'; render(); },
+  gpWeekRest(v){
+    const p=G.players[+v];
+    if(UI.advRun||G.unemp||!p||p.team!==G.user)return;
+    if(fatigueWeekRest(p,G.day))delete p.fatRest;
+    else p.fatRest={tid:G.user,until:G.day+6};
+    save();
+    render();
+  },
+  gpFatigue(v){
+    if(UI.advRun||!Object.hasOwn(FAT_REST_POLICY,v))return;
+    const club=G.teams[G.user];
+    if(!club||G.unemp)return;
+    club.restPolicy=v;
+    save();
+    render();
+  },
   gpTab(v){ UI.gpTab=['off','pit'].includes(v)?v:'def'; UI.gpSel=null; UI.gpMenu=null; UI.gpTacOpen=false; render(); },
   /* 12-07 v5 player menu: open from the bar under a face; options save to the draft (plan line 'pi', position swap, bullpen role) */
   gpMenu(v){ const id=+v; UI.gpMenu=UI.gpMenu===id?null:id; UI.gpSel=null; UI.gpTacOpen=false; render(); },

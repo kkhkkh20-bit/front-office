@@ -221,7 +221,7 @@ function specialKind(day,hid,aid){
   return null;
 }
 /* 중계로 볼 우리 경기 직전 선수 기록(저장하지 않는 메모리 사본): 중계 중 선수 화면에서 그 경기 결과(투구 수·세이브·좌우·타구 분포)가 먼저 보이지 않게(검수 11-08) */
-let SPOIL_SNAP=null; const SPOIL_K=['gl','ld','armw','loadWarnDay','lastApp','lastPc','lastStart','prevApp','lsD','lsS','spl','spr','splP','sprP','fat','l10','hist','psY','r','velo','pot','injOut','injK','injB','injC','injHist','injId','injTick','injFx','inj','ucl','reInj','rush','rushRet','rushId','fPlayInj']; /* 부상·실전 회복으로 바뀐 구속·능력과 누적 팔 부하도 경기 직전 값으로 표시한다(검수 11-18 #463). 같은 목록을 중계 저장에도 쓴다. */
+let SPOIL_SNAP=null; const SPOIL_K=['gl','ld','armw','loadWarnDay','lastApp','lastPc','lastStart','prevApp','lsD','lsS','spl','spr','splP','sprP','fat','fatPlayed','fatStart','l10','hist','psY','r','velo','pot','injOut','injK','injB','injC','injHist','injId','injTick','injFx','inj','ucl','reInj','rush','rushRet','rushId','fPlayInj']; /* 부상·실전 회복으로 바뀐 구속·능력과 누적 팔 부하도 경기 직전 값으로 표시한다(검수 11-18 #463). 같은 목록을 중계 저장에도 쓴다. */
 function spoilYear(g){return g.season??(/차전/.test(g.kind||'')?(G.ps?.y??G.sea?.y??G.year):dobj(g.day).y);}
 const spoilLite=k=>!['gl','hist','l10'].includes(k); /* 좌우·타구 분포는 박스에서 역산할 수 없어 경기 전 사본을 함께 저장한다. 시즌·경기 로그는 박스로 빼 준다. */
 function spoilSnapTake(day,tids){ const P={}; for(const t of tids)for(const p of (entryOn()?actOf(t):playersOf(t))){ /* 성능: 경기에 나올 수 있는 1군만 사본을 뜬다(2군 선수는 그 경기로 바뀌지 않고, 사본이 없으면 화면은 박스 기준으로 가린다) */ const o={}; for(const k of SPOIL_K)o[k]=p[k]===undefined?undefined:JSON.parse(JSON.stringify(p[k])); P[p.id]=o; } SPOIL_SNAP={day,y:G.year,P}; }

@@ -115,7 +115,7 @@ function twDevelop(p,r0,T,age,svc){ const W=p.tw; if(!W||W.m==='am')return; cons
   W.pot=Math.round(clamp(Math.max(W.pot,ovr(q)),20,80)*10)/10; }
 
 /* ---- games (06_game gameSide) ---- */
-function twDHReady(p,sp,day){ return p!==sp&&p.lastApp!==day&&(p.lastStart==null||day-p.lastStart>1)&&(p.fat||0)<=TW_DH_FAT&&healthy(p)&&!(p.susp>day); }
+function twDHReady(p,sp,day){ return p!==sp&&!fatigueWeekRest(p,day)&&p.lastApp!==day&&(p.lastStart==null||day-p.lastStart>1)&&(p.fat||0)<=TW_DH_FAT&&healthy(p)&&!(p.susp>day); }
 function twDHCands(tid,d){ if(WORLD_BUILD>0||!G.twIds||!G.twIds.length)return null; const L=[]; for(const id of G.twIds){ const p=G.players[id]; if(p&&p.team===tid&&p.isP&&twIs(p)&&(d.sp.includes(p)||d.pen.includes(p)))L.push(p); } return L.length?L:null; }
 /* manager's call, same for every club: the best rested 이도류 bats as DH when his bat beats the current DH */
 function twDHSet(ln,bench,cands,sp,day){ let best=null, bv=-1e9; for(const c of cands){ if(!twDHReady(c,sp,day))continue; const v=twView(c), s=offV(v); if(s>bv){ bv=s; best=v; } }
