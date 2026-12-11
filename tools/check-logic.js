@@ -17738,7 +17738,9 @@ T('[12-08e 구단 회의] 결산·영입·드래프트 일정과 선택 반영',
   G.day=G.cal.draft-7;
   teamMeetingDaily(G.day);
   const D=teamMeetingFind('draft',y);
-  ok(D&&teamMeetingChoose(D.id,'need')&&teamMeetingDraftNeed(tid)&&!teamMeetingDraftNeed((tid+1)%G.teams.length),'우리 구단만 지명 전략 적용');
+  /* old: only our club had a draft strategy (!teamMeetingDraftNeed(other)). new (12-11 parity): every club holds the meeting and follows its staff recommendation */
+  { const o=(tid+1)%G.teams.length, OD=teamMeetingFind('draft',y,o);
+    ok(D&&teamMeetingChoose(D.id,'need')&&teamMeetingDraftNeed(tid)&&OD&&OD.staff&&teamMeetingDraftNeed(o)&&!teamMeetingChoose(OD.id,'best'),'모든 구단 지명 전략, 우리 구단만 단장이 변경'); }
   const candidates=draftBoardPool();
   ok(candidates.length>0,'드래프트 후보 준비');
   {
@@ -17755,6 +17757,44 @@ T('[12-08e 구단 회의] 결산·영입·드래프트 일정과 선택 반영',
   ok(matching,'희망 포지션 선수');
   teamMeetingSigning('foreign',matching,tid); teamMeetingMarketFinish(F);
   ok(F.fulfilled&&G.mgr[tid].rel===58,'희망을 충족하면 감점 없음');
+});
+T('[12-11 구단 회의] 모든 구단 같은 회의·스태프 기본 결정·육성 집중·AI 영입 반영',()=>{
+  fresh(); const y=G.year, tid=G.user, o=(tid+1)%G.teams.length, r0=__rngState();
+  G.proj=G.teams.map(t=>t.id);
+  teamMeetingProjection();
+  ok(G.teamPreseason.y===y&&G.teams.every(t=>G.teamPreseason.teams[t.id]&&G.teamPreseason.teams[t.id].rank===G.proj.indexOf(t.id)+1),'모든 구단 개막 예상 기록');
+  const mail0=G.mail.length;
+  teamMeetingReview(y,G.teams.map(t=>({tid:t.id})));
+  ok(G.teams.every(t=>teamMeetingFind('review',y,t.id))&&G.mail.length===mail0+1,'결산 회의는 모든 구단, 소식은 우리 구단만');
+  ok(teamMeetingFind('review',y,o).forecast===G.proj.indexOf(o)+1,'AI 구단도 개막 예상과 비교');
+  G.teamPreseason={tid,y,rank:3,rows:{}}; ok(teamMeetingPre(tid,y).rank===3&&teamMeetingPre(o,y)===null,'예전 저장의 개막 예상 형식');
+  /* development focus: staff default, GM override, growth environment */
+  const young=playersOf(tid).filter(p=>!p.prospect&&!p.foreign).slice(0,2);
+  delete G.teamMeetings[tid+':'+y+':review'];
+  const R1=teamMeetingCreate('review',y,{dev:young.map(p=>({id:p.id,name:p.name,slot:pSlot(p),war:0})),staff:young[0].id});
+  ok(teamMeetingDevMult(young[0])===TEAM_MEETING_DEV_K&&teamMeetingDevMult(young[1])===1,'선택하지 않으면 스태프 추천 선수 집중 육성');
+  ok(!teamMeetingChoose(R1.id,String(playersOf(o)[0].id))&&teamMeetingChoose(R1.id,String(young[1].id)),'후보 안에서만 단장 결정');
+  ok(teamMeetingDevMult(young[1])===TEAM_MEETING_DEV_K&&teamMeetingDevMult(young[0])===1,'단장 결정이 육성 집중을 바꿈');
+  const ai=playersOf(o).find(p=>!p.prospect&&!p.foreign); delete G.teamMeetings[o+':'+y+':review'];
+  teamMeetingCreate('review',y,{dev:[{id:ai.id,name:ai.name,slot:pSlot(ai),war:0}],staff:ai.id},o);
+  ok(teamMeetingDevMult(ai)===TEAM_MEETING_DEV_K,'AI 구단도 같은 육성 집중');
+  { const q=young[1]; withRng(rngHash('t1211',q.id),()=>develop(q)); ok(q.devLog.reasons.includes('meeting-focus'),'겨울 성장 기록에 집중 육성 표시'); }
+  /* market meetings */
+  G.fa={y0:y,pool:[],closed:false}; G.day=dnum(y,11,1);
+  teamMeetingMarket('fa',y);
+  const M=teamMeetingFind('fa',y), MA=teamMeetingFind('fa',y,o);
+  ok(G.teams.every(t=>{ const x=teamMeetingFind('fa',y,t.id); return x&&TEAM_MARKET_DIRECTIONS[x.staff]&&TEAM_MEETING_SLOTS[x.wish]; }),'FA 회의 모든 구단, 스태프 방향과 감독 희망');
+  ok(M.choice==null&&teamMeetingMarketPlan('fa')===M&&teamMeetingDecision(M)===M.staff,'건너뛰면 스태프 방향으로 진행');
+  MA.staff='pitch'; MA.wish='SP';
+  const arm=Object.values(G.players).find(p=>p.isP&&!p.foreign&&pSlot(p)==='SP'), bat=Object.values(G.players).find(p=>!p.isP&&!p.foreign);
+  ok(teamMeetingAiBonus(o,arm)>teamMeetingAiBonus(o,bat)&&teamMeetingAiBonus(tid,arm)===0,'AI 영입 관심은 회의 방향을 따름(우리 구단은 직접 결정)');
+  G.fa.closed=true; ok(teamMeetingAiBonus(o,arm)===0,'시장이 닫히면 방향도 끝');
+  /* draft */
+  G.day=G.cal.draft-7; teamMeetingDaily(G.day);
+  const DA=teamMeetingFind('draft',y,o);
+  DA.staff='best'; ok(JSON.stringify(teamMeetingDraftNeed(o))==='{}','스카우트 평가 우선이면 포지션 가중 없음');
+  DA.staff='need'; { const n=draftNeed(o), m=teamMeetingDraftNeed(o); ok(Object.keys(n).every(k=>Math.abs(m[k]-n[k]*TEAM_MEETING_DRAFT_K)<1e-9),'부족한 포지션 우선이면 수요 가중'); }
+  ok(__rngState()===r0,'주 난수 불변');
 });
 T('[12-09a] 키·몸무게는 선수 편집과 엑셀로 바꿀 수 있고 범위를 벗어나면 막힌다(구단주 12-09 로스터 만들기)',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign); ok(p,'야수'); const r0=JSON.stringify(p.r);
   ok(cosmBodyErr(140,80),'키 140 거부'); ok(cosmBodyErr(180,200),'몸무게 200 거부'); ok(!cosmSetBody(p.id,193,101),'저장'); const b=bodyOf(p); ok(b.ht===193&&b.wt===101,'bodyOf 반영 '+b.ht+'/'+b.wt); ok(JSON.stringify(p.r)===r0,'능력치 그대로');
