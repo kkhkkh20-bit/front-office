@@ -31,26 +31,30 @@ async function main() {
         if(width===1366)assert.ok(m.sh<=m.ch+1,`${width} ${tag} page scrolling ${JSON.stringify(m)}`);
         if(process.env.SHOT){
           fs.mkdirSync(process.env.SHOT,{recursive:true});
+          await page.locator('#toast').evaluateAll(nodes=>nodes.forEach(node=>{ node.style.display='none'; }));
           await page.screenshot({path:path.join(process.env.SHOT,`combine-${tag}-${width}.png`)});
         }
       };
       const link=page.locator('.candidate-table .cb-link:visible').first();
       await page.locator('.candidate-table').waitFor();
-      await fit('board');
-      if(await link.count())await link.click();
-      else {
-        await page.locator('.dview-menu summary').click();
-        await page.getByRole('menuitemradio',{name:'드래프트 컴바인'}).click();
+      for(let i=0;i<8&&!await link.count();i++){
+        await page.locator('.draft-candidates').getByRole('button',{name:'다음 열'}).click();
       }
+      await page.getByRole('columnheader',{name:'컴바인'}).waitFor();
+      const id=Number(await link.getAttribute('data-v'));
+      await fit('board');
+      await link.click();
       await page.getByRole('heading',{name:'드래프트 컴바인'}).waitFor();
       await page.getByText('홈→1루',{exact:true}).first().waitFor();
-      const button=page.getByRole('button',{name:'개인 테스트',exact:true}).first();
-      const id=Number(await button.getAttribute('data-v'));
+      const button=page.locator(`button[data-a="combineBook"][data-v="${id}"]`);
       await button.click();
       assert.ok(await page.evaluate(i=>!!combineTests(G.user)[i],id),'player action booked a test');
       await page.evaluate(()=>{ G.day++; combineDaily(G.day); render(); });
       await page.getByText('개인 테스트 완료',{exact:true}).first().waitFor();
       await fit('results');
+      await page.evaluate(()=>A.dpick('board'));
+      const row=page.locator('.candidate-table tr').filter({has:page.locator(`.cb-link[data-v="${id}"]`)});
+      await row.locator('.cb-status').filter({hasText:'개인 테스트 완료'}).waitFor({state:'attached'});
       await page.evaluate(()=>{
         resignGM();
         const schools=hsDirOpenings(), n=schools.find(n=>Object.values(combineOf().rows).some(p=>p.school===n&&!p.col))||schools[0];

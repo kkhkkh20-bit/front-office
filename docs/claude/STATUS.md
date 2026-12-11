@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## Draft combine
+
+- Ready branch `combine-1212-ready`. Measurements and validation in [combine-1212.md](combine-1212.md).
+
 ## postreview3-1212-ready
 
 - 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
