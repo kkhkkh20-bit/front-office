@@ -4,7 +4,7 @@ Updated 2026-12-11.
 
 ## Review 5 fixes
 
-- Ready branch: review5-fix-1212-ready, starts at 0b3ae2c9b and includes main 009161aa9.
+- Ready branch review5-fix-1212-ready starts at 0b3ae2c9b and includes main 009161aa9.
 - FA meeting quotes stay out of ordinary bid and raise state. The regular signing roll and candidate draws run before any supplementary quote is compared on its own stream.
 - High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
 - Verification details are in HANDOFF.md.

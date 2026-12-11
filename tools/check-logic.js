@@ -20711,7 +20711,7 @@ T('[12-11w 기록 표시] 선수 기록표 통산은 넣은 시즌으로 바뀐 
   p.hist=[{...ZB,y:y-1,lvl:'1군',t:p.team,g:20,pa:40,ab:35,h:7,bb:4},{...ZB,y,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40},{...ZB,y,lvl:'1군',t:p.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
   const html=ui.statTable0(p);
   ok(/>127</.test(html)&&!/>227</.test(html),'통산 안타는 7+120 '+(html.match(/>(1|2)27</g)||[]));
-  const L=eval('let _prC=null;'+__p2s1203('src/ui/league/04_league_helpers.js','function playerRows(','function qualOf(')+';({playerRowsT})');
+  const L=eval(__p2s1203('src/ui/league/04_league_helpers.js','function recordSideWar(','function qualOf(')+';({playerRowsT})');
   const q=domestic(G.user).filter(x=>!x.isP)[1];
   q.hist=[{...ZB,y,lvl:'1군',t:q.team,g:100,pa:400,ab:350,h:100,hr:20,bb:40,d:20},{...ZB,y,lvl:'1군',t:q.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
   const tid=q.team; archPlayer(q); const qid=q.id; delete G.players[qid];
