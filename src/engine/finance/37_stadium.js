@@ -170,6 +170,8 @@ function newStadSame(tid,k){ const o=NEWSTAD.find(x=>x.k===k); if(!o)return ''; 
   return ''; }
 /* 규모를 고를 수 없는 이유(빈 문자열이면 가능): 초대형 조건 → 지금과 같은 규모 */
 function newStadWhy(tid,k){ const o=NEWSTAD.find(x=>x.k===k); if(!o)return '없는 규모입니다.'; return (o.mega?newStadMegaWhy(tid,k):'')||newStadSame(tid,k); }
+/* post-review 12-11: one re-start check for the user and AI. A scale the city already approved only needs the first-payment funds (newStadGo); its request conditions (popularity, attendance) are not checked again */
+function newStadPickWhy(tid,k){ return newStadOk(stadOf(tid).proj,k)?'':newStadWhy(tid,k); }
 function newStadOpen(tid){ return NEWSTAD.filter(o=>!newStadWhy(tid,o.k)); } /* 지금 고를 수 있는 규모 */
 /* 시 한도 안내 한 줄: 무엇까지 되고 왜 */
 function newStadLimTxt(tid){ const L=newStadLim(tid), t=team(tid), f=n=>n.toLocaleString('ko-KR'), cur=newStadBase(tid)+(stadOf(tid).xp||0);
@@ -198,10 +200,13 @@ function newStadTalk(){ const S=stadOf(G.user); { const w=newStadXpWhy(G.user); 
 /* 신구장 사업은 구단 몫이다: 단장이 떠나도 협상·공사는 그 구단(AI)이 이어서 마친다 */
 function newStadDaily(){ for(const t of G.teams){ if(t.stad&&t.stad.proj)try{ newStadTeam(t.id); }catch(e){} } }
 function newStadTeam(tid){ const S=stadOf(tid); const N=S.proj; if(!N)return; const t=team(tid); const me=tid===ME();
-  if(N.stage==='plan'&&N.mr){ if(G.day<N.mr)return; const mk=N.mrk||'mega', mo=NEWSTAD.find(x=>x.k===mk), ml=mo.l, mc=`${mo.cap/10000}만 석`; const odds=N.mp??newStadMegaOdds(tid,mk); const roll=mk==='giga'?withRng(rngHash('stadium-giga-review',tid,N.mr-NEWSTAD_MEGA.rv),()=>R()):R(); const ok=roll<odds; delete N.mr; delete N.mp; delete N.mrk; /* 초대형·메가 구장 시 검토 결과 */
-    if(ok){ N.megaOk=mk==='mega'?true:mk; const why=newStadGo(tid,mk); if(why){ if(me)stop('구장',`${ml} 규모는 승인됐지만 아직 착공하지 않았습니다. ${why}`); else wire('구장',`${tfull(t)}, ${ml} 신구장 승인 후 착공 자금 확보 대기`,{tid}); return; } if(me){ stop('구장',`${t.city}시가 ${ml} 신구장(${mc})을 승인했습니다. ${dmd(N.done)} ${dobj(N.done).y}년 개장 예정입니다.`); news('구단',`${t.city}시, ${mc} ${ml} 야구장 승인`,`관중이 몇 해째 넘친 ${tfull(t)}의 새 구장이 국내 최대 규모로 지어집니다.`,2); } else wire('구장',`${tfull(t)}, ${mc} ${ml} 신구장 착공`,{tid}); return; }
-    if(mk==='giga')N.noGiga=true; else N.noMega=true; if(me){ stop('구장',`${t.city}시가 ${ml} 규모는 부담이 크다며 거절했습니다. 신구장 합의는 그대로입니다. 다른 규모를 고르세요.`); return; } }
-  if(!me&&N.stage==='plan'&&N.megaOk){ const mk=newStadOkK(N), mo=NEWSTAD.find(x=>x.k===mk); if(!newStadGo(tid,mk))wire('구장',`${tfull(t)}, 자금 확보 후 ${mo.cap/10000}만 석 ${mo.l} 신구장 착공`,{tid}); return; }
+  if(N.stage==='plan'&&N.mr){ if(G.day<N.mr)return; let mk=N.mrk||'mega', mo=NEWSTAD.find(x=>x.k===mk), ml=mo.l, mc=`${mo.cap/10000}만 석`; const odds=N.mp??newStadMegaOdds(tid,mk); const roll=mk==='giga'?withRng(rngHash('stadium-giga-review',tid,N.mr-NEWSTAD_MEGA.rv),()=>R()):R(); let ok=roll<odds; delete N.mr; delete N.mp; delete N.mrk; /* 초대형·메가 구장 시 검토 결과 */
+    /* post-review 12-11: a 40k request made while the club also qualified for 30k is that old 30k request too. Its review draws main R() now, at the old time; the 40k review stays on its keyed stream. If 40k is refused, the 30k result stands */
+    const fb=mk==='giga'&&N.mfb!=null?R()<N.mfb:null; delete N.mfb;
+    if(!ok&&fb!=null){ N.noGiga=true; if(!fb)N.noMega=true; else { ok=true; mk='mega'; mo=NEWSTAD.find(x=>x.k==='mega'); ml=mo.l; mc=`${mo.cap/10000}만 석`; } } const pre=fb===true&&mk==='mega'?'메가 구장(4만 석)은 거절했지만 ':'';
+    if(ok){ N.megaOk=mk==='mega'?true:mk; const why=newStadGo(tid,mk); if(why){ if(me)stop('구장',`${pre}${ml} 규모는 승인됐지만 아직 착공하지 않았습니다. ${why}`); else wire('구장',`${tfull(t)}, ${ml} 신구장 승인 후 착공 자금 확보 대기`,{tid}); return; } if(me){ stop('구장',`${pre}${t.city}시가 ${ml} 신구장(${mc})을 승인했습니다. ${dmd(N.done)} ${dobj(N.done).y}년 개장 예정입니다.`); news('구단',`${t.city}시, ${mc} ${ml} 야구장 승인`,`관중이 몇 해째 넘친 ${tfull(t)}의 새 구장이 국내 최대 규모로 지어집니다.`,2); } else wire('구장',`${tfull(t)}, ${mc} ${ml} 신구장 착공`,{tid}); return; }
+    if(fb==null){ if(mk==='giga')N.noGiga=true; else N.noMega=true; } if(me){ stop('구장',`${t.city}시가 ${fb===false?'메가 구장·초대형 규모 모두':ml+' 규모는'} 부담이 크다며 거절했습니다. 신구장 합의는 그대로입니다. 다른 규모를 고르세요.`); return; } }
+  if(!me&&N.stage==='plan'&&N.megaOk){ const mk=newStadOkK(N), mo=NEWSTAD.find(x=>x.k===mk); if(!newStadPickWhy(tid,mk)&&!newStadGo(tid,mk))wire('구장',`${tfull(t)}, 자금 확보 후 ${mo.cap/10000}만 석 ${mo.l} 신구장 착공`,{tid}); return; }
   if(!me&&N.stage==='plan'){ const k=newStadAIPick(tid); const o=NEWSTAD.find(x=>x.k===k); if(o?.mega){ newStadPick(k,tid); return; } if(!o){ S.proj=null; S.retry=G.year+1; return; } /* 지금과 달라지는 규모가 없으면 사업을 접는다(카페 11-17, 돈은 아직 나가지 않았다) */ if(newStadStartWhy(tid,o.k)){ S.proj=null; S.retry=G.year+1; wire('구장',`${tfull(t)}, 신구장 착공 자금 부족으로 보류`,{tid}); return; } /* 독립구단은 단장이 있든 없든 첫 분담금을 낼 현금이 있어야 착공(검수 11-06) */ newStadGo(tid,o.k); wire('구장',`${tfull(t)}, 신구장 ${o.l} 규모로 착공`,{tid}); return; } /* 단장이 없는 구단도 관중 기록·시장·현금으로 규모를 고른다(newStadAIPick) */
   if(N.stage==='talk'&&G.day>=N.res){ const pr=newStadTalkOdds(tid);
     if(!me){ if(R()<pr)N.stage='plan'; else { S.proj=null; S.retry=G.year+1; } return; }
@@ -216,8 +221,8 @@ function newStadTeam(tid){ const S=stadOf(tid); const N=S.proj; if(!N)return; co
     stop('구장',`${S.name}이(가) 문을 열었습니다. ${N.cap.toLocaleString('ko-KR')}석, 시설은 모두 4단계 이상입니다. 개장 첫 몇 해는 관중이 크게 늡니다.`); news('구단',`${S.name} 개장`,`${tfull(t)}의 새 홈구장이 문을 열었습니다.`,3); } }
 /* 취소한 공사 환급: 지원 예산으로 낸 몫은 아직 결산 전 같은 장부면 장부에서 빼고, 나머지만 현금으로(검수 11-09zza: 지원 예산 공사를 취소하면 현금이 생기던 것) */
 function stadRefund(t,b,r){ const sr=b.sup>0&&t.id===ME()&&b.ep===G.spEp?Math.min(G.spend.etc||0,Math.round(r*b.sup/Math.max(1,b.c))):0; if(sr)ledgerMe('etc',-sr); t.cash+=r-sr; if(t.id===ME()&&G.spend&&G.spend.stad>0)G.spend.stad=Math.max(0,G.spend.stad-Math.min(r-sr,Math.round(r*(1-(b.sup||0)/Math.max(1,b.c))))); } /* 현금으로 돌려받은 몫은 재정 화면의 현금 투자액에서도 뺀다(검수 151) */
-function newStadPick(k,tid){ tid=tid??G.user; const me=tid===ME(); const S=stadOf(tid); const N=S.proj; const o=NEWSTAD.find(x=>x.k===k); if(!N||N.stage!=='plan'||!o)return '선택할 수 없습니다.'; if(N.mr)return `시가 ${N.mrk==='giga'?'메가 구장':'초대형'} 규모를 검토하고 있습니다.`; { const w=newStadWhy(tid,k); if(w)return w; } /* 초대형 조건·지금과 같은 규모(카페 11-17) */ { const w=newStadStartWhy(tid,k); if(w)return w; } /* 검수 11-06 */
-  if(o.mega&&!newStadOk(N,k)){ N.mr=G.day+NEWSTAD_MEGA.rv; N.mp=newStadMegaOdds(tid,k); if(k!=='mega')N.mrk=k; if(me)addLog(`${team(tid).city}시에 ${o.l} 신구장(${o.cap/10000}만 석)을 요청했습니다. 시 검토 결과는 ${dmd(N.mr)}쯤 나옵니다.`); return ''; } /* 초대형은 시가 한 번 더 검토(협상보다 어렵다). 거절되면 다른 규모를 고른다 */
+function newStadPick(k,tid){ tid=tid??G.user; const me=tid===ME(); const S=stadOf(tid); const N=S.proj; const o=NEWSTAD.find(x=>x.k===k); if(!N||N.stage!=='plan'||!o)return '선택할 수 없습니다.'; if(N.mr)return `시가 ${N.mrk==='giga'?'메가 구장':'초대형'} 규모를 검토하고 있습니다.`; { const w=newStadPickWhy(tid,k); if(w)return w; } /* 초대형 조건·지금과 같은 규모(카페 11-17) */ { const w=newStadStartWhy(tid,k); if(w)return w; } /* 검수 11-06 */
+  if(o.mega&&!newStadOk(N,k)){ const fb=k==='giga'&&!newStadWhy(tid,'mega')&&!newStadStartWhy(tid,'mega'); N.mr=G.day+NEWSTAD_MEGA.rv; N.mp=newStadMegaOdds(tid,k); if(k!=='mega')N.mrk=k; if(fb)N.mfb=newStadMegaOdds(tid,'mega'); if(me)addLog(`${team(tid).city}시에 ${o.l} 신구장(${o.cap/10000}만 석)을 요청했습니다. 시 검토 결과는 ${dmd(N.mr)}쯤 나옵니다.`); return ''; } /* 초대형은 시가 한 번 더 검토(협상보다 어렵다). 거절되면 다른 규모를 고른다 */
   const why=newStadGo(tid,k); if(why)return why; if(me)addLog(`신구장 ${o.l} 규모로 착공했습니다. ${dmd(N.done)} ${dobj(N.done).y}년 개장 예정.`); return ''; }
 /* 합의한 신구장 사업 접기(규모 고르기 전, 분담금은 착공 뒤 결산부터라 낸 돈이 없다). 다시 하려면 내년에 새로 협상 */
 function newStadDrop(){ const S=stadOf(G.user), N=S.proj; if(!N||N.stage!=='plan')return '접을 신구장 합의가 없습니다.'; if(N.mr)return `시가 ${N.mrk==='giga'?'메가 구장':'초대형'} 규모를 검토하고 있습니다. 결과가 나온 뒤 접을 수 있습니다.`; S.proj=null; S.retry=G.year+1; addLog(`${team(G.user).city}시와의 신구장 합의를 거뒀습니다. ${S.retry}년에 다시 협상할 수 있습니다.`); return ''; }
@@ -261,7 +266,7 @@ function fanAttendanceRows(){
   return Object.fromEntries(G.teams.map(t=>{
     const a=G.sea.att?.[t.id], g=(G.sea.tl?.[t.id]||[]).filter(x=>x[3]===1).length;
     const known=a?.n===g;
-    return [t.id,{att:known?a.sum:null,g:known?g:0,cap:known?a.cap??null:null}];
+    return [t.id,{att:known?a.sum:null,g:known?g:0,cap:known?a.cap??null:null,...(!known&&(a?.n||g)?{unk:1}:{})}]; /* post-review 12-11: home games played but the regular-season share is unknown (old save loaded in the postseason, no fanRegular snapshot) */
   }));
 }
 function fanSeasonRows(){

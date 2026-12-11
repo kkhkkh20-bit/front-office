@@ -75,10 +75,11 @@ function lcalNewMoon(k){ const T=k/1236.85, r=Math.PI/180, E=1-.002516*T, M=(2.5
 function lcalChuseok(y){ const eq=Date.UTC(y,8,23)/864e5; let k=Math.floor((eq-10962.76)/29.530588861)+1; while(Math.floor(lcalNewMoon(k))>eq)k--; while(Math.floor(lcalNewMoon(k+1))<=eq)k++;
   const t=new Date((Math.floor(lcalNewMoon(k))+14)*864e5); return dnum(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()); }
 function lcalChuDays(y){ const c=lcalChuseok(y); return [c-1,c,c+1]; }
-function lcalFanAdd(tid,v){ const P=prOf(tid); if(P)P.fan=clamp((P.fan??55)+v,0,100); }
+function lcalFanAdd(tid,v){ const P=fanAwayPr(tid,(G.clubT||{})[tid]); P.fan=clamp((P.fan??55)+v,0,100); } /* 12-11 post-review parity: AI clubs get their per-club pr (56_fan_ops fanAwayPr) so the bonus applies to every host */
 function lcalHolDay(d){ const o=dobj(d); return o.m===5&&o.d===8||o.m===8&&o.d===15||lcalChuDays(o.y).includes(d); }
 /* snapshot of home-game counts only while a holiday is next (state stays as before on other days) */
 function lcalHosts(K,day){ const A=(G.sea&&G.sea.att)||{}, tn=K.tn, h=tn&&lcalHolDay(day)?G.teams.filter(t=>((A[t.id]||{}).n||0)>(tn[t.id]||0)).map(t=>t.id):[];
+  h.g={}; if(tn)for(const t of h)h.g[t]=((A[t]||{}).n||0)-(tn[t]||0); /* 12-11 post-review: home games that day per host (a doubleheader counts 2) */
   if(lcalHolDay(day+1))K.tn=Object.fromEntries(G.teams.map(t=>[t.id,(A[t.id]||{}).n||0])); else delete K.tn; return h; }
 function lcalHoliday(day,o,dn,ds,hosts){ const K=lcalStore(); K.hd=K.hd||{}; if(K.hd[day])return; const y=G.year, num=dn.toLocaleString('ko-KR'), sel=ds>0?` · ${ds}개 구장 매진`:'';
   const hn=hosts.map(t=>tshort(t)).join(', ');
@@ -89,12 +90,12 @@ function lcalHoliday(day,o,dn,ds,hosts){ const K=lcalStore(); K.hd=K.hd||{}; if(
     if(!G.unemp&&hosts.includes(G.user))try{ mail('홍보팀','광복절 기념 경기를 치렀습니다',`홈 관중이 함께한 광복절 기념 행사를 마쳤습니다. 팬 여론 +${LCAL_LIB_F}. 오늘 홈 경기를 연 구단은 모두 같습니다.`,{kind:'구단'}); }catch(e){}
     return; }
   const CD=lcalChuDays(y), i=CD.indexOf(day); if(i<0)return; K.hd[day]='chu'; const C=K.chu=K.chu||{n:0,so:0,g:0,h:{}};
-  C.n+=dn; C.so+=Math.max(0,ds); C.g+=hosts.length; for(const t of hosts){ C.h[t]=(C.h[t]||0)+1; lcalFanAdd(t,LCAL_CHU_F); }
+  for(const t of hosts){ const g=Math.max(1,(hosts.g&&hosts.g[t])|0); C.g+=g; C.h[t]=(C.h[t]||0)+g; lcalFanAdd(t,LCAL_CHU_F*g); } C.n+=dn; C.so+=Math.max(0,ds); /* each home game fan +0.5 (doubleheader = 2 games) */
   if(i===1&&!C.gift){ C.gift=1; for(const p of Object.values(G.players))if(p.team!=null&&!p.retired&&p.e1)p.mor=clamp((p.mor??60)+LCAL_CHU_MOR,0,100); }
   if(i===2||day>=G.cal.end)lcalChuEnd(); }
 function lcalChuEnd(){ const K=lcalStore(), C=K.chu; if(!C||C.done)return; C.done=1; const ids=Object.keys(C.h).map(Number).sort((a,b)=>C.h[b]-C.h[a]||a-b);
-  kbnAdd('lg',`추석 연휴 시리즈 ${lcalMan(C.n)} 관중${C.so?` · 매진 ${C.so}경기`:''}`,{b:`한가위 연휴 사흘 동안 ${C.g}경기에 ${C.n.toLocaleString('ko-KR')}명이 찾았습니다(경기당 ${Math.round(C.n/Math.max(1,C.g)).toLocaleString('ko-KR')}명). 구장마다 한복 입장 할인과 송편 나눔 행사가 열렸고, 구단들은 선수단에 명절 선물을 돌렸습니다.${ids.length?`\n연휴 홈 경기: ${ids.map(t=>`${tshort(t)} ${C.h[t]}`).join(', ')}`:''}`});
-  if(!G.unemp&&G.user!=null)try{ const h=C.h[G.user]||0; mail('운영팀','추석 연휴 시리즈를 마쳤습니다',`연휴 홈 경기 ${h}경기${h?`, 팬 여론 +${(h*LCAL_CHU_F).toFixed(1)}`:''}. 명절 선물로 1군 선수 기분 +${LCAL_CHU_MOR}. 모든 구단이 같은 기준입니다.`,{kind:'구단'}); }catch(e){} }
+  kbnAdd('lg',`추석 연휴 시리즈 ${lcalMan(C.n)} 관중${C.so?` · 매진 ${C.so}경기`:''}`,{b:`한가위 연휴 사흘 동안 ${C.g}경기에 ${C.n.toLocaleString('ko-KR')}명이 찾았습니다(경기당 ${Math.round(C.n/Math.max(1,C.g)).toLocaleString('ko-KR')}명). 구장마다 한복 입장 할인과 송편 나눔 행사가 열렸${C.gift?'고, 구단들은 선수단에 명절 선물을 돌렸습니다.':'습니다. 한가위 당일 경기가 모두 취소돼 명절 선물 행사는 열리지 않았습니다.'}${ids.length?`\n연휴 홈 경기: ${ids.map(t=>`${tshort(t)} ${C.h[t]}`).join(', ')}`:''}`});
+  if(!G.unemp&&G.user!=null)try{ const h=C.h[G.user]||0; mail('운영팀','추석 연휴 시리즈를 마쳤습니다',`연휴 홈 경기 ${h}경기${h?`, 팬 여론 +${(h*LCAL_CHU_F).toFixed(1)}`:''}. ${C.gift?`명절 선물로 1군 선수 기분 +${LCAL_CHU_MOR}.`:'한가위 당일 경기가 모두 취소돼 명절 선물(1군 선수 기분)은 없었습니다.'} 모든 구단이 같은 기준입니다.`,{kind:'구단'}); }catch(e){} }
 function lcalSeasonAtt(day){ const c=G.cal; if(!c||day!==c.end+1||!G.sea||G.sea.y!==G.year)return; const K=lcalStore(); if(K.fin)return; K.fin=day;
   const A=G.sea.att||{}, R=G.teams.map(t=>({tid:t.id,...(A[t.id]||{n:0,sum:0,so:0})})).filter(x=>x.n>0); if(!R.length)return;
   const n=R.reduce((s,x)=>s+x.sum,0), g=R.reduce((s,x)=>s+x.n,0), so=R.reduce((s,x)=>s+(x.so||0),0); R.sort((a,b)=>b.sum/b.n-a.sum/a.n||a.tid-b.tid);
