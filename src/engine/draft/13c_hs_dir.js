@@ -142,10 +142,10 @@ function hsdWaived(){ const J=hsDir(); if(!J)return 0; const U=amPipe().L; retur
 function hsDirCands(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return []; const o=dobj(G.day), key=G.year*12+o.m, C=G.hsdCand; if(C&&C.k===key&&C.n===J.n)return C.L;
   const used=new Set(Object.values(schList()).map(x=>x.coach&&x.coach.ob).filter(Boolean));
   const L=withRng(rngHash('hsdCand',J.n,G.year,o.m),()=>{ let obs=[]; try{ obs=(G.ob||[]).filter(x=>x.age>=33&&x.age<=64&&x.path!=='media'&&obWhere(x).k==='free'&&!used.has(x.id)); }catch(e){}
-    obs.sort((a,b)=>((b.school===S.n)*2+(b.area===S.area))-((a.school===S.n)*2+(a.area===S.area))||(a.id<b.id?-1:1)); const out=[];
+    obs.sort((a,b)=>((b.school===S.n)*2+(b.area===S.area))-((a.school===S.n)*2+(a.area===S.area))||(a.id<b.id?-1:1)); let out=[];
     for(const ob of obs.slice(0,6)){ if(out.length>=2)break; if(R()<.75)out.push({id:'h'+ob.id,name:ob.name,age:ob.age,sty:HS_STY[Math.floor(R()*4)],rep:Math.round(clamp(40+ob.fame/3+N(0,6),30,92)),ob:ob.id,from:ob.team,car:`전 ${tshort(ob.team)} ${ob.pos} · 통산 ${ob.seasons}시즌 WAR ${ob.war}`,alma:ob.school===S.n,y0:G.year}); }
-    try{ for(const x of cpDirCands(S,3-out.length))out.push(x); }catch(e){} /* shared coach pool before generated people (91d_coach_pool) */
     while(out.length<3){ let from=null; try{ from=pick(G.teams).id; }catch(e){} out.push({id:'h'+Math.floor(R()*1e9),name:genName(),age:ri(38,62),sty:pick(HS_STY),rep:Math.round(clamp(N(50,12),25,85)),ob:null,from,car:`${exCareer('bc')} · 고교 지도자`,alma:false,y0:G.year}); }
+    try{ out=cpDirSwap(S,out); }catch(e){} /* shared coach pool: the same per-candidate rule as AI schools (91d cpAltFor) */
     for(const c of out)c.sal=hsdCoachSal(c.rep); return out; });
   G.hsdCand={k:key,n:J.n,L}; return L; }
 function hsDirHire(id){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; const c=hsDirCands().find(x=>x.id===id); if(!c)return '이번 달 후보가 아닙니다.';

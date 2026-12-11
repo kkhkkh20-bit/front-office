@@ -55,19 +55,30 @@ function cpHsCoach(x,S){ const pro=cpYrs(x.ch,'p'), hs=cpYrs(x.ch,'h'), last=(x.
   const rep=Math.round(clamp(34+x.dv*.3+x.sk*.1+Math.min(12,pro*1.5)+Math.min(8,hs)+(cpU('cprep',x.id)-.5)*6,28,88));
   return {id:'h'+x.id,name:x.nm,age:x.a,sty:HS_STY[Math.floor(cpU('cpsty',x.id)*4)],rep,dv:x.dv,sk:x.sk,ob:null,from:last?last[3]:null,car:cpCar(x.ch),alma:cpTie(x,S)===3,y0:G.year,cp:x.id,ch:x.ch||[],s:x.s||null,ar:x.ar||null}; }
 function cpTake(id){ const P=cpList(), i=P.findIndex(x=>x.id===id); if(i<0)return null; return P.splice(i,1)[0]; }
-/* schNewCoach result -> pool person when the school had no tie to the pick: generated filler always, a random (untied) ex-player only for a tied pool person */
-function cpHsSwap(S,c){ if(!cpOn()||!S||!c)return c; let tiedOb=false, ob=null;
-  if(c.ob){ ob=(G.ob||[]).find(o=>o.id===c.ob); tiedOb=!!c.alma||!!(ob&&ob.area===S.area); if(tiedOb)return c; }
-  const x=cpCands(S,c.ob?1:0)[0]; if(!x)return c;
-  if(ob){ if(ob.alt&&ob.alt.k==='hs')ob.alt=null; const l=ob.log||[]; if(l.length&&l[l.length-1].y===G.year&&l[l.length-1].t===`${S.n} 감독 부임`)l.pop(); }
-  cpTake(x.id); const n=cpHsCoach(x,S); if(x.src==='p'&&n.from!=null&&team(n.from))try{ wire('아마',`전 ${tshort(n.from)} 코치 ${n.name}, ${S.n} 감독 부임`,{tid:n.from}); }catch(e){} return n; }
-/* HS director (13c hsDirCands): pool people fill the slots generated people used to fill; same pool as AI schools */
-function cpDirCands(S,n){ return cpCands(S,0).slice(0,Math.max(0,n)).map(x=>cpHsCoach(x,S)); }
+/* one eligibility + priority rule for AI schools (schNewCoach -> cpHsSwap) and the user's HS director (hsDirCands), per candidate c:
+   a tied ex-player (alma mater or same area) keeps the slot; an untied ex-player gives way only to a pool person with a school tie;
+   generated filler gives way to any pool person. Priority: cpCands order. used: pool ids already placed in the same list */
+function cpAltFor(S,c,used){ if(!S||!c)return null; let need=0;
+  if(c.ob){ const ob=(G.ob||[]).find(o=>o.id===c.ob); if(c.alma||(ob&&ob.area===S.area))return null; need=1; }
+  return cpCands(S,need).find(x=>!used||!used.has(x.id))||null; }
+/* schNewCoach result -> pool person (cpAltFor). The original pick stays as the school's shadow (c.sh: age, rep, ex-player id):
+   schYear makes the old main draws on the shadow, so later winters draw exactly as before (91_schools). A swapped-out ex-player
+   stays unavailable (alt hsx) while the shadow lasts, as he would be coaching there in the old world. */
+function cpHsSwap(S,c){ if(!cpOn()||!S||!c)return c; const x=cpAltFor(S,c); if(!x)return c;
+  const ob=c.ob?(G.ob||[]).find(o=>o.id===c.ob):null;
+  if(ob){ ob.alt={k:'hsx',t:'휴식 중'}; const l=ob.log||[]; if(l.length&&l[l.length-1].y===G.year&&l[l.length-1].t===`${S.n} 감독 부임`)l.pop(); }
+  cpTake(x.id); const n=cpHsCoach(x,S); n.sh={age:c.age,rep:c.rep,ob:c.ob||null}; if(x.src==='p'&&n.from!=null&&team(n.from))try{ wire('아마',`전 ${tshort(n.from)} 코치 ${n.name}, ${S.n} 감독 부임`,{tid:n.from}); }catch(e){} return n; }
+/* HS director (13c hsDirCands): the same per-candidate rule as AI schools (cpAltFor) */
+function cpDirSwap(S,L){ if(!cpOn()||!S)return L; const used=new Set(); return L.map(c=>{ const x=cpAltFor(S,c,used); if(!x)return c; used.add(x.id); return cpHsCoach(x,S); }); }
+/* pool-origin head coach (c.sh) past 65: steps down on his own, without main draws (caller wraps a hashed seed). The successor is a pool
+   person or generated filler (never an ex-player, whose availability the old world's draws read) and keeps the shadow. */
+function cpHsRetire(S,c){ const sh=c.sh, x=cpCands(S,0).find(y=>y.id!==c.cp); let n; if(x){ cpTake(x.id); n=cpHsCoach(x,S); } else n=schGenCoach(S);
+  n.sh=sh; schSetCoach(S,n); try{ cpFromHs(S,c); }catch(e){} try{ wire('아마',`${S.n} ${c.name} 감독 물러남 · 후임 ${n.name}`); }catch(e){} return n; }
 /* ---------- out of the pool: pro ---------- */
 function cpToMarket(x){ const used=coachDepthIds(); const k=x.r&&CROLE[x.r]?(CROLE[x.r].g===2?x.r:['fm','fp','fb','fd','rs','rb'][Math.floor(cpU('cprole',x.id)*6)]):(x.P?'fp':['fb','fd','rb'][Math.floor(cpU('cprole',x.id)*3)]);
   const c=coachDepthMake(k,'cpool:'+x.id,used,false); if(/^c/.test(x.id)&&!used.has(x.id))c.id=x.id; c.name=x.nm; c.age=x.a;
   for(const d of CDOM[k])c.ab[d]=clamp(Math.round(x.sk+(cpU('cpab'+d,x.id)-.5)*6),25,85); c.ab.yng=clamp(x.dv,25,88); coachSync(c);
-  c.sal=round5(clamp(50+(Math.max(c.sk,c.dv)-50)*4,40,200)); c.yrs=0; c.clan=null; c.cp=x.id; c.ch=x.ch||[]; c.car=`${cpCar(x.ch)} · 프로 복귀 도전`; delete c.star; (G.cmarket=G.cmarket||[]).push(c); return c; }
+  c.sal=round5(clamp(50+(Math.max(c.sk,c.dv)-50)*4,40,200)); c.yrs=0; c.clan=null; c.cp=x.id; c.ch=x.ch||[]; c.cpx=1; c.car=`${cpCar(x.ch)} · 프로 복귀 도전`; delete c.star; (G.cmarket=G.cmarket||[]).push(c); return c; }
 /* ---------- winter ---------- */
 function cpYear(){ if(!cpOn()||!G.coach)return null; const P=cpList(), T=cpTrList(), out={pro:0,tr:0,gone:0};
   for(const x of P)x.a++;
