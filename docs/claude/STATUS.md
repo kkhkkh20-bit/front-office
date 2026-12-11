@@ -7,6 +7,13 @@ Updated 2026-12-12.
 - 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
 - Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
 
+## Review 5 fixes
+
+- Ready branch review5-fix-1212-ready starts at 0b3ae2c9b and includes main 009161aa9.
+- FA meeting quotes stay out of ordinary bid and raise state. The regular signing roll and candidate draws run before any supplementary quote is compared on its own stream.
+- High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
+- Verification details are in HANDOFF.md.
+
 ## High-school league stage 3
 
 - Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
