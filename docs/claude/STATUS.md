@@ -3,8 +3,8 @@
 Updated 2026-12-11.
 
 ## Money display (12-11)
-- `money-display-1211` (pushed, no PR): 설정 › 표시 › 금액 표시 = 그해 금액 / 실질 가치 (÷ league price index, 2026 base). Display only via `mvRun` scope in money(); tests `[12-11 금액 표시]`, `tools/check-money-view-ui-1211.cjs`.
-- Note: `tools/data/same-output-baseline.json` on main is stale (main itself FAILs at foundingDraft); branch output equals a fresh main baseline.
+- `money-display-1211` (pushed, no PR): 설정 › 금액 표시, ÷ price index, display-only `mvRun` scope. Tests `[12-11 금액 표시]`, `check-money-view-ui-1211.cjs`.
+- same-output baseline on main is stale (main FAILs at foundingDraft); branch == fresh main baseline.
 
 ## Injury body map
 
