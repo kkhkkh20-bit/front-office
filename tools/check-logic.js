@@ -20343,6 +20343,47 @@ T('[12-11 의료위임] 안 읽은 소식 160건에서도 위임 부상·복귀 
     delete G.injKept; const L0=JSON.stringify(G.mail); mailPrune(); ok(JSON.stringify(G.mail)===L0,'보관 목록이 없는 저장도 정상');
   }finally{ period=per; }
 });
+T('[레전드 발언 1211] 구단 이동 기록은 방출과 큰 영입을 기록하고 같은 거래를 반복하지 않는다',()=>{
+  fresh(); const me=G.user, ai=otherT(), p=domestic(me)[0], r=__rngCalls();
+  p.fr={tid:me,y:G.year}; const S=legState();
+  G.moves=[
+    {seq:101,d:G.day,t:'FA',from:null,to:ai,pid:p.id,n:p.name,pos:'유격수',o:60,amt:1600},
+    {seq:100,d:G.day,t:'방출',from:me,to:null,pid:p.id,n:p.name,pos:'유격수',o:54}
+  ];
+  const E=legEvents(S);
+  ok(E.some(x=>x.k==='release'&&x.tid===me),'인기 선수 방출 누락');
+  ok(E.some(x=>x.k==='sign'&&x.tid===ai),'AI 대형 영입 누락');
+  ok(!legEvents(S).some(x=>x.k==='release'||x.k==='sign'),'이동 기록 중복 발행');
+  ok(__rngCalls()===r,'주 난수 소비');
+});
+T('[레전드 발언 1211] 같은 문장 재사용 방지와 AI 구단 말의 리그 소식 본문',()=>{
+  fresh(); const tid=otherT(), r=__rngCalls(), S=legState();
+  const q=['수비를 다잡아야 합니다. 후배들을 응원합니다.'];
+  ok(legDistinctQuote(S,q,'test')===q[0],'첫 인용 누락');
+  G.legend=JSON.parse(JSON.stringify(S));
+  ok(legDistinctQuote(G.legend,['수비를 다잡아야 합니다. 다른 선수가 힘을 보탭니다.'],'test')===null,'한 문장 재사용');
+  legPublish(tid,'release','구단 레전드 인터뷰 검증','경기에서 쌓은 신뢰가 중요합니다.',null,'test');
+  const n=kbnFeed({tid}).find(x=>x.t==='구단 레전드 인터뷰 검증');
+  ok(n&&n.b==='경기에서 쌓은 신뢰가 중요합니다.','AI 발언 본문이 리그 소식에 없음');
+  (G.sea.tl||(G.sea.tl={}))[tid]=Array(5).fill([1]);
+  legFan(tid,-2);
+  const st=fanCtxState(tid);
+  ok(st&&st.f===Math.round(clamp(50+(team(tid).pop-1)*30-2,0,100)),'AI 팬 여론 미반영');
+  ok(__rngCalls()===r,'주 난수 소비');
+});
+T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 잡는다',()=>{
+  fresh(); G.day=G.cal.end-5; while(dobj(G.day).w!==1)G.day--;
+  const me=G.user, ai=otherT(), S=legState(), old=standingsNow;
+  (G.sea.tl||(G.sea.tl={}))[me]=Array(8).fill([1]).concat(Array(7).fill([-1]));
+  wire('감독','감독 교체 검증',{tid:ai,x:{hire:1,fire:1,nm:'가상 감독'}});
+  standingsNow=()=>[{tid:me,w:80,l:50},{tid:ai,w:78,l:52}];
+  try{
+    const E=legEvents(S);
+    ok(E.some(x=>x.k==='race'&&x.tid===ai&&x.gb===2&&x.rk===2),'추격 구단 누락');
+    ok(E.some(x=>x.k==='slump'&&x.tid===me&&x.n===7),'연패 누락');
+    ok(E.some(x=>x.k==='fire'&&x.tid===ai&&x.nm==='가상 감독'),'경질 이름 누락');
+  }finally{standingsNow=old;}
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
