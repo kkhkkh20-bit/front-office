@@ -18768,6 +18768,29 @@ T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 �
   const snap=JSON.stringify(G.trArc);
   ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
 });
+T('[12-11 고교 리그] 일정과 대진, 휴식과 요약은 공식 경기에서 나온다',()=>{
+  fresh(); const y=G.year, start=dnum(y,3,1); G.day=start; G.unemp=true;
+  const S=amNewSeason(y,true), group=amGroups().find(([,L])=>L.length>2);
+  const n=group[1][0]; G.hsDir={n}; G.amL=S;
+  const before=JSON.stringify(S), C=hsdCompetition(n,y,S,start);
+  ok(before===JSON.stringify(S),'reading calendar must not advance or draw the tournament');
+  ok(C.next&&C.standings[0].every(r=>!r.w&&!r.l&&!r.d),'opening calendar and standings');
+  for(let d=start;d<=C.next.d;d++){ G.day=d; amPlayDay(S,d); }
+  const row=S.res[n].find(r=>r[0]===C.next.d), played=hsdCompetition(n,y,S,G.day);
+  ok(row&&row[1]===C.next.op&&row[6],'same fixture and simulated box');
+  const me=played.standings[C.next.half-1].find(r=>r.n===n);
+  ok(me.w+me.l+me.d===1&&me.rs===row[2]&&me.ra===row[3],'record matches the score');
+  const pitchers=hsdPitchBoard(n,y,S,G.day);
+  ok(pitchers.some(p=>p.last&&p.last[0]===G.day&&p.last[1]>0&&p.outs>0),'real pitcher workload');
+  for(const p of pitchers.filter(p=>p.last&&p.last[0]===G.day)){ const rule=AM_REST.find(([np])=>p.last[1]>=np); ok(p.ready===G.day+1+(rule?rule[1]:0),'rest threshold matches the engine'); }
+  const def=AM_TOURS()[0], [a,b]=amTourSpan(y,def);
+  for(let d=G.day+1;d<=a;d++){ G.day=d; amPlayDay(S,d); }
+  const T=S.tour[def.k], active=hsdCompetition(n,y,S,G.day).tours[0];
+  ok(T&&active.active&&active.rounds[0].games===T.rd[0]&&active.rounds[1].pending,'actual completed and pending rounds');
+  for(let d=a+1;d<=b;d++){ G.day=d; amPlayDay(S,d); }
+  const end=hsdCompetition(n,y,S,G.day).tours[0];
+  ok(end.ch===T.ch&&!!end.ch&&!end.active&&end.rounds.at(-1).size===2,'real champion');
+});
 
 T('[12-11 전술판] 대형과 선수 지시는 출발 좌표만 바꾼다',()=>{
   const D={lf:99,cf:122,rf:99}, player={id:7};
