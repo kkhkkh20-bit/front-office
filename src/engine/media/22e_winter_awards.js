@@ -3,7 +3,7 @@ const WINTER_AWARDS=[
   ['league',11,24,()=>ASSOC.s+' 시상식'],
   ['grand',11,28,()=>'한빛 프로야구 대상'],
   ['ob',11,30,()=>'다이아몬드 은퇴선수의 날'],
-  ['union',12,2,()=>KPA.name+' 선수상'],
+  ['union',12,2,()=>KPA.name+' 선수상·글러브'],
   ['press',12,4,()=>'새벽스포츠 올해의 선수'],
   ['people',12,7,()=>'야구인의 밤']
 ];
@@ -19,6 +19,31 @@ function winterBallot(rows,y,key,voters,metric){
   }
   const top=[...votes.entries()].sort((a,b)=>b[1]-a[1]||metric(b[0])-metric(a[0])||a[0].id-b[0].id)[0];
   return top?{...top[0],votes:top[1]}:null;
+}
+/* Players' association glove (12-11): players vote by position on the golden-glove candidate lists. Each voter weighs WAR, record and
+   milestones with his own hashed taste (players lean on WAR more than reporters) and never votes for himself. Hashed u01 only, no main RNG. */
+function winterGloveVote(C,voters,seats,y,pos){
+  const votes=new Map(C.map(c=>[c.id,0]));
+  for(const v of voters){
+    const key='kpaGlove'+y+':'+v, warW=.8+u01(key,'war')*.6, recordW=.4+u01(key,'record')*.6, mileW=.3+u01(key,'mile')*.5;
+    const scored=C.filter(c=>c.id!==v).map(c=>{const m=c.merit||{war:c.s,record:0,milestone:0};
+      const u=clamp(u01(key,pos+':'+c.id),.00001,.99999);return {c,s:m.war*warW+m.record*recordW+m.milestone*mileW-Math.log(-Math.log(u))*.85};});
+    scored.sort((a,b)=>b.s-a.s||a.c.id-b.c.id);
+    for(const x of scored.slice(0,seats))votes.set(x.c.id,votes.get(x.c.id)+1);
+  }
+  return C.slice().sort((a,b)=>votes.get(b.id)-votes.get(a.id)||b.s-a.s||a.id-b.id).slice(0,seats).map(c=>({...c,votes:votes.get(c.id)}));
+}
+const WINTER_GLOVE_POS=['P','C','1B','2B','3B','SS','OF','DH'];
+const winterGlovePos=pos=>pos==='P'?'투수':pos==='OF'?'외야수':POSS[pos]||pos;
+/* Winter award labels (not MVP/golden glove/titles, which already have their own rewards). */
+const WINTER_AWARD_RE=/^\d{4} (수비상\(|한빛 프로야구 대상$|은퇴선수의 날 선수상$|선수협 (선수상$|글러브\()|새벽스포츠 올해의 선수$|올해의 재기 선수$)/;
+/* Contract demand (12-11): each winter award of the season just played raises a player's market ask by 1%, up to 4%.
+   Read from received labels only, so it starts on the ceremony day and is the same for every club (FA pool, salary cap check). */
+function winterAwardAskMul(p){
+  if(WORLD_BUILD||!p||!p.aw||p.foreign)return 1;
+  const o=dobj(G.day), y=o.m<=2?G.year-1:G.year;
+  const n=p.aw.filter(l=>String(l).startsWith(y+' ')&&WINTER_AWARD_RE.test(l)).length;
+  return 1+Math.min(.04,n*.01);
 }
 function winterAwardsPrepare(A,rows,order,ps){
   if(WORLD_BUILD||A.winter)return;
@@ -50,7 +75,10 @@ function winterAwardsPrepare(A,rows,order,ps){
     league:defense,
     grand:single('grand','한빛 프로야구 대상',x=>x.war+x.hr*.022+x.sv*.012),
     ob:single('ob','은퇴선수의 날 선수상',x=>x.war+x.rate*5,formerVoters),
-    union:single('union','선수협 선수상',x=>x.war+x.rate*3,playerVoters),
+    union:single('union','선수협 선수상',x=>x.war+x.rate*3,playerVoters).concat(WINTER_GLOVE_POS.flatMap(pos=>{
+      const C=A.cand?.gg?.[pos]; if(!C?.length)return [];
+      return winterGloveVote(C,playerVoters,pos==='OF'?3:1,y,pos).map(c=>({id:c.id,name:c.name,t:c.t,label:KPA.s+' 글러브('+winterGlovePos(pos)+')',line:c.votes+'표'}));
+    })),
     press:single('press','새벽스포츠 올해의 선수',x=>x.war+x.hr*.038+x.sv*.025),
     people:single('people','올해의 재기 선수',x=>x.war-x.prior,ballots,
       pool.filter(x=>x.prior!=null&&x.war>x.prior+1&&x.games>x.priorGames))
