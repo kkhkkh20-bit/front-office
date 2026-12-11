@@ -90,9 +90,11 @@ const DRAFT_READY=.15, DRAFT_SUPER=.2;
    bounds (gap 4-9, target 47-56) would have made ready; drRdyVelo makes that main ri() for them in the old slot, so the main draw count does not
    depend on the target. New bounds are never above the old ones, so a pick ready now was ready before too. */
 function drRdy(p,rdy0){ if(R()<DRAFT_READY){ const g=RDY_GAP(), b=RDY_T(), u=R(), t=clamp(p.pot-(g[0]+u*(g[1]-g[0])),b[0],b[1]), t0=clamp(p.pot-(4+u*5),47,56); if(ovr(p)<t0)rdy0.add(p.id); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } }
+/* review6 12-12: mainReady is the fixed main-RNG target set, taken before the expansion elite draw: top-5 picks ready now or under the old bounds (rdy0).
+   An old-bounds-only pick that the keyed elite draw then makes ready keeps his main ri() in the old slot. */
 function drRdyVelo(top,rdy0,mainReady,readyVelo){
   for(const p of top.filter(q=>q.ready||rdy0.has(q.id))){
-    if(!p.ready){ if(p.isP&&top.indexOf(p)<5)p.amVelo=veloOf(p)-(p.college?ri(0,2):ri(1,4)); continue; } /* old-ready only: the old draw and value (the graduate velocity loop then skips him, as before) */
+    if(!p.ready){ if(p.isP&&mainReady.includes(p))p.amVelo=veloOf(p)-(p.college?ri(0,2):ri(1,4)); continue; } /* old-ready only: the old draw and value (the graduate velocity loop then skips him, as before) */
     if(!p.isP)p.amRun=(+runOf(p)+.04).toFixed(2);
     else {
       const velo=()=>veloOf(p)-(p.college?ri(0,2):ri(1,4));
@@ -182,7 +184,7 @@ function makeDraftClass(){
     const rdy0=new Set(), rdy=p=>drRdy(p,rdy0);
     top.forEach((p,i)=>{ if(i<5)rdy(p); else withRng(rngHash('drRdy',G.year,p.id),()=>rdy(p)); });
     if(top[0]&&R()<DRAFT_SUPER){ const p=top[0]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; }
-    const mainReady=top.slice(0,5).filter(p=>p.ready);
+    const mainReady=top.slice(0,5).filter(p=>p.ready||rdy0.has(p.id)); /* review6 12-12: main-RNG velocity targets fixed before the elite draw (rdy0 included) */
     if(sc>1&&top[1])withRng(rngHash('drSup',G.year,top[1].id),()=>{ if(R()<DRAFT_SUPER*(sc-1)){ const p=top[1]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; } });
     starTail(cls); for(const id of cls)potShape(G.players[id]); /* ceiling shape (owner 11-29): after every potential adjustment of the class */
     top.slice(0,Math.round(3*sc)).forEach(p=>{ p.blue=1; }); /* 대어 셋: 성장 실현율 하한이 높다(04_growth). 상위 지명과 하위 지명의 차이가 실제로 나게(사용자 11-13: 우승팀 10순위가 손해가 되게) */
@@ -243,7 +245,7 @@ function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} try{ 
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */
   migrateDraftPool(); /* 학교 정보 하나가 없거나 풀이 작다는 이유로 저장한 후보를 다시 뽑지 않는다 */
   if(G.dmemo)for(const id in G.dmemo)if(!(G.players[id]&&G.players[id].prospect))delete G.dmemo[id]; /* 실제로 사라진 후보의 메모만 정리 */
-  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ hsdMigrate(); }catch(e){ console.error(e); } try{ cpMigrate(); }catch(e){ console.error(e); } /* shared coach pool (91d) */ try{ schTieMigrate(); }catch(e){ console.error(e); } /* 12-02 HS program redesign (13c_hs_dir) */ try{ prNaNFix(); prVoteFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
+  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ hsdMigrate(); }catch(e){ console.error(e); } try{ cpMigrate(); }catch(e){ console.error(e); } /* shared coach pool (91d) */ try{ fobMigrate(); }catch(e){ console.error(e); } /* foreign OBs (35n) */ try{ schTieMigrate(); }catch(e){ console.error(e); } /* 12-02 HS program redesign (13c_hs_dir) */ try{ prNaNFix(); prVoteFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
   /* 검수 11-18 #731~750: 실제 구단·복무 상태를 복원한 뒤 소속별 기록을 조용히 정리한다. */
   pkMigrate(); try{ gpFieldMigrate(); }catch(e){ console.error(e); } try{ entryStaleFix(); }catch(e){} captainMigrate(); leadAdjMigrate(); playPromiseFix(); try{ faGrantMigrate(); }catch(e){} try{ b3Migrate(); }catch(e){} try{ trainingDelegationMigrate(); }catch(e){} try{ mentorStateMigrate(); }catch(e){} try{ campAttendanceMigrate(); }catch(e){} try{ injPartMigrate(); }catch(e){ console.error(e); } try{ medInit(); }catch(e){ console.error(e); } /* 12-09 medical department seats (hash only, idempotent) */ try{ retOutcomeMigrate(); }catch(e){} goalSupportFix(); foResFix(); ovsRenewFix(); try{ ovsSlimFix(); }catch(e){} try{ wpsMigrate(); }catch(e){} optProrationFix(); fovsMigrate(); facDealsMigrate(); try{ capexMigrate(); }catch(e){} newStadMigrate(); mreqDoneFix(); fTmpRecordFix(); flMigrate(); meTradeAgeMigrate();
   try{ psArchiveRainMigrate(); }catch(e){} try{ champGiftMigrate(); }catch(e){} try{ champFundMigrate(); }catch(e){} try{ chronSummarize(); }catch(e){} try{ champArchiveMvpMigrate(); }catch(e){}
