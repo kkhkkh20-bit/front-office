@@ -19048,6 +19048,22 @@ T('[12-11 피로] 옛 저장의 휴식 정책 기본값 조회는 멱등이고 �
   for(let i=0;i<2;i++)ok(fatiguePolicy(G.user)==='normal','옛 저장 기본값');
   ok(JSON.stringify(club)===before&&globalThis.__rngState()===rng,'기본값 조회가 저장 또는 난수를 바꿈');
 });
+T('[12-11 투구 엔진] 플래그를 켜면 공 하나씩 타석을 치르고, 공별 기록·투구 수가 맞으며 주 난수를 더 쓰지 않는다',()=>{
+  fresh(); ok(!PITCH_ENGINE&&PE_SEQ===null,'투구 엔진 기본값이 꺼져 있지 않음');
+  const ps=playersOf(G.user).filter(q=>q.isP), bs=playersOf(G.user).filter(q=>!q.isP);
+  for(const [bb,k,hbp] of [[.083,.198,.0125],[.14,.11,.008],[.045,.29,.016]]){ const p=ps[0], b=bs[0], prof=peProfile(p,null), S=peSetup(b,p,prof), K=peSolve(S,bb,k,hbp), v=peChain(S,K.dz,K.mw,K.h);
+    ok(Math.abs(v[0]-bb)<1e-3&&Math.abs(v[1]-k)<1e-3&&Math.abs(v[2]-hbp)<1e-3&&Math.abs(v[0]+v[1]+v[2]+v[3]-1)<1e-9,'카운트 사슬이 목표 확률과 다름 '+JSON.stringify([bb,k,hbp,v])); }
+  globalThis.__seed(1211); const c0=globalThis.__rngCalls(); PITCH_ENGINE=1; let r; try{ r=peResolve(bs[1],ps[1],null,{bb:.083,k:.198,hbp:.0125,hrA:.025,wall:0},.37); }finally{ PITCH_ENGINE=0; }
+  ok(globalThis.__rngCalls()===c0&&Array.isArray(PE_SEQ)&&PE_SEQ.length>0&&['BB','K','HBP','HR','WALL','BIP'].includes(r),'투구 엔진이 주 난수를 씀 또는 결과 없음'); PE_SEQ=null;
+  const wb=WORLD_BUILD; WORLD_BUILD=1; PITCH_ENGINE=1; try{ ok(!peOn(),'새 게임 세계를 만드는 동안 투구 엔진이 켜짐'); }finally{ WORLD_BUILD=wb; PITCH_ENGINE=0; }
+  G.day=G.cal.open; for(const t of G.teams)setEntry(t.id); const other=G.teams.find(t=>t.id!==G.user).id; PITCH_ENGINE=1; let g; try{ g=simGame(G.day,G.user,other,false); }finally{ PITCH_ENGINE=0; }
+  ok(PE_SEQ===null,'타석이 끝난 뒤 공 목록이 남음'); const rec=gameRecord(G.day,G.user,other,g,''), totals={}; let n=0;
+  for(const row of rec.pbp){ if(typeof row[1]!=='number')continue; const seq=storedPitchSequence(row); if(row[18]&&row[18].ibb)continue; ok(seq&&seq.length,'공별 기록 누락 '+JSON.stringify(row.slice(0,4))); n++;
+    totals[row[2]]=(totals[row[2]]||0)+seq.length; const last=seq[seq.length-1], count=FrontOfficeCore.pitchCountAfter(last);
+    ok((row[3]==='BB')===(count.b===4),'볼넷 카운트'); ok((row[3]==='K')===(count.s===3),'삼진 카운트'); ok(row[3]!=='HBP'||last.res==='몸에 맞는 공','사구 마지막 공');
+    for(let i=1;i<seq.length;i++){ const a=FrontOfficeCore.pitchCountAfter(seq[i-1]); ok(seq[i].b===a.b&&seq[i].s===Math.min(2,a.s),'카운트 이어짐'); } }
+  ok(n>50,'타석 수 '+n); for(const side of ['h','a'])for(const p of rec.box[side].pit)ok(totals[p.id]===p.pc,'투구 수 합계 불일치');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

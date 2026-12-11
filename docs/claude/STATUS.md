@@ -1,6 +1,9 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Pitch engine (12-11)
+- `pitch-engine-1211` from main `50bb10ee`: stage 1 of the pitch-by-pitch engine behind `PITCH_ENGINE` (off). See `PITCH-ENGINE.md` (design, calibration table, stages). Flag off = main output (same-output PASS vs a main build; the stored baseline is stale on main itself).
 
 ## Injury body map
 
