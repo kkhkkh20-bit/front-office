@@ -366,8 +366,7 @@ function teamRadar(){ return viewMemo('trad:'+G.day+':'+G.year,teamRadar0); }
 
 
 function diagnosisDepth(tid,futures){
-  const d=depth(tid);
-  if(!futures)return d;
+  if(!futures)return gpShowDepth(tid); /* same lineup as the agreed game plan (cafe 12-12) */
   const {B,P}=flPool(tid,G.day);
   const plan=G.futLn?.[tid], listed=(plan?.rot||[]).map(id=>P.find(p=>p.id===id)).filter(Boolean);
   const sp=listed.concat(P.filter(p=>!listed.includes(p)&&isSP(p)).sort((a,b)=>spV(b)-spV(a))).slice(0,5);

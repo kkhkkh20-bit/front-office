@@ -210,7 +210,9 @@ function amLeagueDays(y,col){ const sp=(col?[AM_COLT]:AM_TOURS()).map(t=>amTourS
 function amHalfStart(S){ if(S.h2k!=null)return S.h2k; const e=amTourSpan(S.y,AM_TOURS()[1])[1]; const k=S.lgD.findIndex(d=>d>e); return S.h2k=k<0?S.lgD.length:k; }
 function amQual(S,h,top){ const G0=amGroups(); if(h===2&&!S.rec2)h=0; const tot=G0.reduce((a,x)=>a+x[1].length,0); const q=G0.map(([g,L])=>({g,f:top*L.length/tot})); q.forEach(x=>x.n=Math.floor(x.f)); let left=top-q.reduce((a,x)=>a+x.n,0);
   for(const x of [...q].sort((a,b)=>(b.f-b.n)-(a.f-a.n)||(a.g<b.g?-1:1))){ if(left<=0)break; x.n++; left--; }
-  return q.flatMap(x=>amStand(S,x.g,h).slice(0,x.n).map(r=>r.n)); }
+  return q.flatMap(x=>amStand(S,x.g,h).filter(r=>amOpenIn(r.n,S.y)).slice(0,x.n).map(r=>r.n)); }
+/* a program that opened later (G.amNew x.y) did not exist in season y; every older school did */
+function amOpenIn(n,y){ const x=(typeof G!=='undefined'&&G&&G.amNew||[]).find(q=>q.n===n); return !x||!(x.y>y); }
 function amRounds(L){ const n=L.length+(L.length%2), half=n-1; const R0=[]; for(let r=0;r<half;r++)R0.push(flRR(L,r)); for(let r=0;r<half;r++)R0.push(flRR(L,r).map(([h,a])=>[a,h])); return R0; }
 function amHsRound(rounds, li, start){
   const half=rounds.length/2, second=Math.max(start,half);
@@ -227,7 +229,7 @@ function amDayGames(S,d){ const y=S.y, out=[]; amLgGames(S,d,out);
     const B=T.cur; for(let i=0;i<B.length;i+=2){ const h=B[i], aw=B[i+1]; if(h&&aw)out.push({h,a:aw,t:t.k,lvl:t.k==='ct'?'col':'hs',i}); } }
   return out; }
 function amTourGet(S,t,d){ let T=S.tour[t.k]; if(T)return T; const [a,b]=amTourSpan(S.y,t); if(d!==a||d<S.from)return null;
-  const col=t.k==='ct'; let ent=col?AREA.flatMap(x=>x.un):AREA.flatMap(x=>x.hs);
+  const col=t.k==='ct'; let ent=(col?AREA.flatMap(x=>x.un):AREA.flatMap(x=>x.hs)).filter(n=>amOpenIn(n,S.y)); /* postreview3 12-12: a replayed past season uses that season's schools (later programs are not in its brackets) */
   if(t.top)ent=amQual(S,t.k==='t3'?2:1,t.top); /* 황금사자기: 전반기, 청룡기: 후반기 */
   const rnd0=seededRand('amtour:'+S.y+':'+t.k); let P2=1; while(P2<ent.length)P2*=2; const byes=P2-ent.length;
   const seed=[...ent].sort((x,z)=>amLvOf(z)-amLvOf(x)||(x<z?-1:1)); const top=seed.slice(0,byes), rest=seed.slice(byes).sort(()=>rnd0()-.5);
@@ -371,6 +373,8 @@ function amLvDrift(S){ const W={}; const add=(n,w,l)=>{ const o=W[n]||(W[n]=[0,0
 function amLiteRes(S){ if(!S)return null; return {y:S.y,rec:S.rec,rec2:S.rec2,tour:S.tour,env:S.env}; } /* 부원 기록 줄은 G.amF.fr에 한 번만(13b_am_depth) */
 /* ---------- 순위·기록 순위 ---------- */
 function amRecH(S,g,h){ const A=S.rec[g]||{}; if(!h)return A; const B=(S.rec2||{})[g]||{}; if(h===2)return Object.fromEntries(Object.keys(A).map(n=>[n,B[n]||[0,0,0,0,0]])); return Object.fromEntries(Object.entries(A).map(([n,r])=>[n,r.map((v,i)=>v-((B[n]||[])[i]||0))])); }
+/* weekend-league group names stored in a season (S.rec, made from amGroups() when that season began): a stored season keeps its own regions (postreview3 12-12) */
+function amHsGroupsOf(S){ const C=new Set(amColGroups().map(x=>x[0])), K=S&&S.rec?Object.keys(S.rec).filter(g=>!C.has(g)):[]; return K.length?K:amGroups().map(x=>x[0]); }
 function amStand(S,g,h){ const R0=amRecH(S,g,h); return Object.entries(R0).map(([n,r])=>({n,w:r[0],l:r[1],d:r[2],rs:r[3],ra:r[4],p:r[0]+r[1]?r[0]/(r[0]+r[1]):0})).sort((a,b)=>b.p-a.p||(b.rs-b.ra)-(a.rs-a.ra)||(a.n<b.n?-1:1)); }
 /* 그해 선수 기록 행(저학년·후보 공통): {id,n,sch,gr,isP,row(object),kind} */
 function amYearRows(y,lvl){ const out=amFYearRows(y,lvl); /* 부원도 기록 순위·추천에 든다(사용자 11-17 실제 선수) */ for(const e of Object.values(amPipe().L)){ if(lvl&&(e.c?'col':'hs')!==lvl)continue; const r=e.y.find(x=>x[0]===y); if(r)out.push({id:e.id,n:e.n,sch:e.s,gr:r[1],isP:!!e.P,kind:'e',row:amRowObj(e,r),e}); }

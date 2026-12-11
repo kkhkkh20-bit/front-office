@@ -108,9 +108,32 @@ function ovlStr(lg,i){ const O=G.ovl, L=O&&O[ovlKey(lg)]; return L&&L.s&&i!=null
 /* Public affiliation history is derived on demand, including for legacy saves. */
 const ovsGp=h=>h?Math.max(0,+(h.g||h.pa||h.outs||h.ip)||0):0; /* games/PA/outs in a season line: 0 means not played yet */
 const foreignClubList=lg=>OVL_C[lg]||(lg==='ABL'?NTN.AU.cl:null);
+function foreignSignedObservation(p,year){
+  if(Object.hasOwn(p,'ovpSigned'))return p.ovpSigned;
+  return p.now?.y<=year&&!(p.ovpNowD>p.fjD)?p.now:null;
+}
+function foreignSigningLine(p){
+  if(WORLD_BUILD>0)return;
+  const recruit=p.ovRecruit, live=recruit&&!recruit.joined?wpsGet(p.id):null;
+  if(!live&&(p.fjD!=null||recruit?.joined)){
+    // A later domestic contract preserves the original observation, including a missing legacy line.
+    if(!Object.hasOwn(p,'ovpSigned')){
+      const year=p.fjD!=null?dobj(p.fjD).y:recruit.joined;
+      const line=foreignSignedObservation(p,year);
+      p.ovpSigned=line?JSON.parse(JSON.stringify(line)):null;
+    }
+    return;
+  }
+  const observed=p.now?.y===G.year?p.now:null;
+  const current=p.ovpCur?.y===G.year?p.ovpCur:null;
+  const f=ovlFrac(G.year);
+  const line=ovrObserved(live,f)||observed||(current&&ovpCurrent({cur:current,obs:p.ovpObs,P:p.isP},f));
+  p.ovpSigned=line?JSON.parse(JSON.stringify(line)):null;
+}
 function foreignClubHistory(p){
   if(WORLD_BUILD||!p?.foreign)return [];
-  const signing=p.fjD==null?null:dobj(p.fjD);
+  const signing=p.fjD==null?null:dobj(p.fjD), recruit=p.ovRecruit;
+  const signedYear=signing?.y??recruit?.joined;
   const domestic=(p.hist||[]).filter(h=>h.src!=='import'&&Number.isFinite(h.y));
   const year=p.prev?.y??p.ovpY??(p.fday!=null?ovpPrevY(p.fday):domestic.length?Math.min(...domestic.map(h=>h.y))-1:signing?ovpPrevY(p.fjD):G.startY-1);
   const age=p.age-Math.max(0,(p.team==null&&p.fday!=null?dobj(p.fday).y:G.year)-year);
@@ -137,7 +160,7 @@ function foreignClubHistory(p){
   if(prior&&!rows.has((prior.y??year-1)+':'+ovsCandLvlOf(prior.lvl||previous)))
     put(prior.y??year-1,prior.lvl||previous,prior.c);
   if(previous&&!rows.has(year+':'+ovsCandLvlOf(previous)))put(year,previous,p.prev?.c??p.fkbo?.c);
-  if(previous&&!(p.ovpL||[]).length&&!p.ovRecruit&&!p.fkbo){
+  if(!signedYear&&previous&&!(p.ovpL||[]).length&&!recruit&&!p.fkbo){
     const seasons=Math.min(5,Math.max(prior?2:1,Math.floor((age-18)/2)));
     const older=previous==='MLB'?'트리플A':previous==='NPB 1군'?'NPB 2군':previous;
     const parent=foreignClubList(ovlKey(previous));
@@ -146,18 +169,24 @@ function foreignClubHistory(p){
       ?(current+1+ovlHashIdx('foreign-previous-club',p.id,parent.length-1))%parent.length:current;
     for(let i=prior?2:1;i<seasons;i++)put(year-i,older,earlier,false,{est:true}); /* est: filled from age, not a record */
   }
-  const recruit=p.ovRecruit;
-  const live=recruit&&!recruit.joined?wpsGet(p.id):null;
-  /* 12-11 post-review: live.cu and p.ovpCur are full-season projections; count only the part already played (ovlFrac), so
-     before opening day this year has 0 games. p.now is already the observed line. */
-  const now=p.now||(p.ovpCur&&ovsPart(p.ovpCur,ovlFrac(p.ovpCur.y)));
-  if(recruit){
-    const source=live||recruit;
-    const y=live?G.year:now?.y??(signing?signing.y:year);
-    put(y,source.lg,source.c,true,{gp:ovsGp(live?.cu?.y===y?ovrObserved(live):now)});
-  }else if(now&&(now.y<=((p.team!=null&&signing)?signing.y:G.year))){
-    const lvl=now.lvl||now.l||previous;
-    put(now.y,lvl,now.c??p.fkbo?.c,p.team==null,{gp:ovsGp(now)});
+  if(signedYear){
+    const archive=recruit?.joined&&(G.ovr?.A||[]).find(e=>String(e.i)===String(p.id));
+    for(const l of archive?.L||[])for(const h of ovsParts(l))if(l.y<=signedYear&&ovsGp(h)>0)
+      put(l.y,h.lvl||h.l,h.c,false,{gp:ovsGp(h)});
+    // Legacy signings can use the stored observation, never a projection as of the viewing day.
+    const observed=foreignSignedObservation(p,signedYear);
+    for(const h of ovsParts(observed))if(ovsGp(h)>0)
+      put(observed.y,h.lvl||h.l||previous,h.c??recruit?.c??p.fkbo?.c,true,{gp:ovsGp(h)});
+  }else{
+    const live=recruit?wpsGet(p.id):null;
+    const now=p.now||(p.ovpCur&&ovsPart(p.ovpCur,ovlFrac(p.ovpCur.y)));
+    if(recruit){
+      const source=live||recruit;
+      const y=live?G.year:now?.y??year;
+      put(y,source.lg,source.c,true,{gp:ovsGp(live?.cu?.y===y?ovrObserved(live):now)});
+    }else if(now&&now.y<=G.year){
+      put(now.y,now.lvl||now.l||previous,now.c??p.fkbo?.c,p.team==null,{gp:ovsGp(now)});
+    }
   }
   return [...rows.values()].flat().sort((a,b)=>Number(b.latest)-Number(a.latest)||b.y-a.y);
 }

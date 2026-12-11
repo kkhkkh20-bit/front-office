@@ -9,7 +9,9 @@ function moodMouth(m){ return m>=74?'smile':m>=62?'smile-closed':m>=46?null:m>=3
 const ageB=a=>a==null?0:a<=23?0:a<=29?1:a<=33?2:3;
 const ageP=a=>a==null?1:a<40?0:a<50?1:a<60?2:3; /* 단장·감독·코치 얼굴 나이 구간 */
 const grayB=a=>a==null||a<40?0:Math.min(a,46)-39; /* 흰머리 단계: 40세부터 해마다, 45세 넘어 하얗게 (cafe 12-04: 37세 백발은 과함; was 35-41) */
-function faceKey(o){ return o==='sec'?'sec':o.persona?'P:'+o.persona+':'+o.pid+':'+(o.team??'x')+':'+(o.expr||'')+(o.female?':f':'')+':a'+ageP(o.age)+(o.mod?':'+JSON.stringify(o.mod):''):o.id+':'+(o.team??'x')+':'+(moodMouth(o.mor??60)||'n')+':'+ageB(o.age)+':g'+grayB(o.age)+(typeof bodyFat==='function'&&bodyFat(o)!=null?':b'+bodyFat(o):''); } /* :b = body fatness bucket (22e_body): face width follows weight */
+/* cafe 12-12: drawn faces wear tpal(team) colors, so the club's custom main color is part of the cache key (a color change redraws them) */
+const faceTc=o=>{ const t=o&&o.team!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[o.team]:null, L=t&&t.logo; return L&&(L.c1||L.c2)?':c'+(L.c1||'')+(L.c2||''):''; };
+function faceKey(o){ return o==='sec'?'sec':faceTc(o)+(o.persona?'P:'+o.persona+':'+o.pid+':'+(o.team??'x')+':'+(o.expr||'')+(o.female?':f':'')+':a'+ageP(o.age)+(o.mod?':'+JSON.stringify(o.mod):''):o.id+':'+(o.team??'x')+':'+(moodMouth(o.mor??60)||'n')+':'+ageB(o.age)+':g'+grayB(o.age)+(typeof bodyFat==='function'&&bodyFat(o)!=null?':b'+bodyFat(o):'')); } /* :b = body fatness bucket (22e_body): face width follows weight */
 /* 머리색을 회색 쪽으로 섞는다(k: 0~1) */
 function grayMix(hex,k){ const m=/^#?([0-9a-f]{6})$/i.exec(hex||''); if(!m)return hex; const n=parseInt(m[1],16); const c=[n>>16&255,n>>8&255,n&255].map(v=>Math.round(v+(168-v)*k)); return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join(''); }
 /* 촌스러워 보이는 부위(왕눈·주먹코·이 드러난 입·굵은 눈썹)를 자연스러운 모양으로 바꾸고 크기를 줄인다(같은 사람은 늘 같은 결과) */

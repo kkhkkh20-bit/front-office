@@ -22,6 +22,8 @@ assert ORIGINAL == ['expansion_a','expansion_b'], ORIGINAL
 expansion = open(source_file('engine','89_league_expansion.js'),encoding='utf8').read()
 NICK = re.findall(r"'([^']+)'",expansion.split('const EXP_NICK=[')[1].split('];')[0])
 assert len(KIT) == len(NICK) == 10
+# These identities still occur in saves made before the nickname update.
+LEGACY_NICK = ['다이노스','위즈','히어로즈','레인저스','썬더스','팰컨스','마린스','블루윙스','스타즈','유니콘스']
 def webp(im,n=None,method=6):
     o=io.BytesIO(); (im if n is None or im.size==(n,n) else im.resize((n,n),Image.LANCZOS)).save(o,'WEBP',quality=90,method=method,exact=False)
     return 'data:image/webp;base64,'+base64.b64encode(o.getvalue()).decode()
@@ -46,19 +48,21 @@ else:
         assert T[k]['wordmark']==WM[k], (k,T[k]['wordmark'])
         out[str(NT+i)]={'k':k,'n':'','s':webp(load(k,'mark','64')),'l':webp(load(k,'mark','128')),'c':webp(load(k,'crest','256')),'m':40}
 variants={}
+defaults={}
 for i,(key,palette) in enumerate(KIT[2:],2):
     tid=str(NT+i)
     variants[tid]={}
-    for nick in NICK:
+    for nick in NICK + LEGACY_NICK:
         mark,crest=badge_pair(nick,palette)
         variants[tid][nick]={'k':key,'n':nick,
           's':webp(mark,64,method=4),'l':webp(mark,method=4),'c':webp(crest,method=4),'m':40}
-    out[tid]=variants[tid].pop(NICK[i])
+    defaults[tid]=NICK[i]
 body=('/* 자동 생성: python3 tools/gen-badges-v23.py (손으로 고치지 않는다). 신생 구단 배지('+BASE+', 키트 = 엔진 EXP_KIT 순서). '
   'BADGE_IMG(00a_badges_data.js)와 같은 꼴: 키는 구단 번호, s=마크 64px·l=마크 128px·c=크레스트 256px, m=크레스트를 쓰는 가장 작은 자리(px, 없으면 항상 크레스트). 신생 구단 엠블럼은 여기 한 곳에만 있다 */\n'
   'const BADGE_EXP='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
   'const BADGE_EXP_NICK='+json.dumps(variants,ensure_ascii=False,separators=(',',':'))+';\n'
-  "function expBadge(tid,nick){ const b=BADGE_EXP[tid]; return (Object.hasOwn(BADGE_EXP_NICK[tid]||{},nick)?BADGE_EXP_NICK[tid][nick]:null)||(nick==='뉴스타즈'?BADGE_EXP_NICK[tid]?.스타즈:null)||b; }\n"
+  'for(const [tid,nick] of Object.entries('+json.dumps(defaults,ensure_ascii=False,separators=(',',':'))+'))BADGE_EXP[tid]=BADGE_EXP_NICK[tid][nick];\n'
+  "function expBadge(tid,nick){ const b=BADGE_EXP[tid], names=BADGE_EXP_NICK[tid]; if(!names)return b; if(nick==='뉴오비츠')nick='오비츠'; if(nick==='뉴스타즈')nick='스타즈'; return Object.hasOwn(names,nick)?names[nick]:b; }\n"
   "if(typeof BADGE_IMG!=='undefined')for(const k in BADGE_EXP)if(!BADGE_IMG[k])BADGE_IMG[k]=BADGE_EXP[k];\n")
 p=os.path.join(ROOT,'src','ui','assets','00a2_badges_exp_data.js'); open(p,'w',encoding='utf8').write(body)
 print('완료',p,len(body),{k:{z:len(v[z]) for z in 'slc'} for k,v in out.items()})
