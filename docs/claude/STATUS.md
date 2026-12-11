@@ -4,7 +4,7 @@ Updated 2026-12-11.
 
 ## Player preferences phase 1
 
-- Work branch `traits2-1211`; ready target `traits2-1211-ready`.
+- Work branch `traits2-1211`; ready target `traits2-1211-ready`. Implementation `d9a529dfa182459fe4e8c3a63b7a84a4d957089b`.
 - Base main `42c9c3d4` includes deployed `3fe03bee`. Owner explicitly selected main's four batting/spray styles as the boundary; their implementation is unchanged. The old `traits-1211` experiment was not merged wholesale. Existing `traits-1211-ready` remains untouched.
 - Added the six missing bunt/running/fielding styles, scouting-aware profile chips, actual current-year play records and instruction warnings. Derived only, <=3 per hitter, no migration RNG, no learning/removal or pitcher styles.
 - `tools/check-play-style-main-1211.cjs` verifies exact main predicates, PA, pitch engine, approach and physical spray.
