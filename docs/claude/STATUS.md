@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-11.
+Updated 12-11.
 
 ## Injury stage 2 (12-11)
 
-- Branch `inj-stage2-1211` (pushed, no PR, no CI): weekly 의무팀 risk report + rest buttons, medical risk table on the 12-11 fatigue curve. Info only; frequency unchanged. See `inj-stage2-1211.md`. Owner picked this scope because the plan file was not reachable from the cloud session; check it against `artifacts/injury-plan-1207.md` before merging.
+- Branch `inj-stage2-1211`: weekly 의무팀 risk report + rest buttons, medical risk table on the 12-11 fatigue curve. Info only; frequency unchanged. See `inj-stage2-1211.md`. Owner picked this scope because the plan file was not reachable from the cloud session; check it against `artifacts/injury-plan-1207.md` before merging.
 - Same-output baseline file is stale vs main (foundingDraft); use `BASE_ENGINE`.
 
 ## Injury body map
