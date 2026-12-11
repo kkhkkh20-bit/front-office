@@ -19175,7 +19175,9 @@ T('[12-11 겨울 시상] 선수협 글러브: 포지션별 선수 투표, 격리
     const of=winterGloveVote(C.slice(0,3),[50,51,52],3,y,'OF');
     ok(of.length===3&&of.reduce((n,c)=>n+c.votes,0)===9,'외야수는 한 사람이 세 명');
     const day=dnum(y,12,20), A={y,days:{mvp:day,gg:day+3},cand:{gg:{C:C.slice(),OF:C.slice()}}};
-    winterAwardsPrepare(A,[],[],{});
+    /* old: rows [] (no voters) still crowned zero-vote candidates; now gloves need votes, so give it domestic player voters */
+    const voters=playersOf(G.user).filter(p=>!p.foreign).slice(0,6).map(p=>({p,w:0,h:{pa:0,outs:0}}));
+    winterAwardsPrepare(A,voters,[],{});
     const U=A.winter.find(e=>e.key==='union').winners;
     ok(U.filter(x=>x.label==='선수협 글러브(포수)').length===1&&U.filter(x=>x.label==='선수협 글러브(외야수)').length===3,'시상식에 포지션별 글러브 포함');
     ok(C.every(c=>c.v===undefined),'골든글러브 후보 득표는 건드리지 않음');
@@ -19200,6 +19202,28 @@ T('[12-11 겨울 시상] 수비상은 그 포지션 720이닝 기준',()=>{
   ok(go([row(P[0],1100,0),row(P[1],2200,5)])?.id===P[1].id,'짧게 뛴 수비율 1.000보다 720이닝 충족 선수');
   ok(go([row(P[0],1100,0),row(P[2],1400,3)])?.id===P[2].id,'충족자가 없으면 가장 많이 뛴 선수(기준의 60% 이상)');
   ok(go([row(P[0],900,0)])==null,'기준 60% 미만이면 수상자 없음');
+});
+T('[12-11 겨울 시상] 득표 없는 후보는 글러브를 받지 않음',()=>{
+  fresh(); const C=[{id:7,name:'선수7',t:0,s:1,merit:{war:1,record:0,milestone:0}}];
+  ok(winterGloveVote(C,[7],1,G.year,'C').length===0,'유일한 후보가 유일한 투표자면 0표라 수상자 없음');
+  ok(winterGloveVote(C,[8],1,G.year,'C')[0]?.votes===1,'표를 받은 후보만 수상');
+});
+T('[12-11 겨울 시상] 시상식 당일 제안 없는 FA의 저장 요구액에 새 프리미엄만 한 번 반영',()=>{
+  fresh(); const y=G.year, p=playersOf(G.user).find(q=>!q.foreign&&!q.isP);
+  p.team=null; p.aw=(p.aw||[]).filter(l=>!l.startsWith(y+' ')); p.ask={annual:200,years:1}; p.ask0=200;
+  G.fa=G.fa||{}; G.fa.pool=(G.fa.pool||[]).concat(p.id); G.fa.ai=G.fa.ai||{}; delete G.fa.ai[p.id];
+  const cap=Math.min(salCeil(),vetValue(p,1)); ok(cap>=210,'시나리오: 상한 여유 '+cap);
+  const day=dnum(y,12,2); G.day=day;
+  const A={y,days:{mvp:day-1,gg:day+5},winter:[{key:'union',day,winners:[{id:p.id,name:p.name,t:null,label:'선수협 선수상'},{id:p.id,name:p.name,t:null,label:'선수협 글러브(포수)'}]}]};
+  const rng=__rngState(), calls=__rngCalls();
+  winterAwardsDaily(A,y);
+  ok(A.winter[0].done===day,'시상식 당일 처리');
+  ok(p.ask.annual===205&&p.ask0===205,'수상 2건 = 저장 요구액 +2%, 5 단위 올림 ('+p.ask.annual+')');
+  A.winter[0].done=null; winterAwardsDaily(A,y);
+  ok(p.ask.annual===205,'다시 처리해도 한 번만 반영');
+  ok(__rngState()===rng&&__rngCalls()===calls,'주 난수 보존');
+  ok(WINTER_AWARDS.find(x=>x[0]==='union')[3](A.winter[0]).endsWith('선수상·글러브'),'글러브가 있으면 제목에 글러브');
+  ok(WINTER_AWARDS.find(x=>x[0]==='union')[3]({winners:[{label:'선수협 선수상'}]}).endsWith('선수상'),'옛 저장(글러브 없음)은 선수상만');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

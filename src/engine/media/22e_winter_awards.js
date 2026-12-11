@@ -3,7 +3,8 @@ const WINTER_AWARDS=[
   ['league',11,24,()=>ASSOC.s+' 시상식'],
   ['grand',11,28,()=>'한빛 프로야구 대상'],
   ['ob',11,30,()=>'다이아몬드 은퇴선수의 날'],
-  ['union',12,2,()=>KPA.name+' 선수상·글러브'],
+  /* 12-11: '·글러브' only when that ceremony's stored winners hold gloves (old saves stored none) */
+  ['union',12,2,E=>KPA.name+' 선수상'+((E?.winners||[]).some(x=>/글러브\(/.test(x.label||''))?'·글러브':'')],
   ['press',12,4,()=>'새벽스포츠 올해의 선수'],
   ['people',12,7,()=>'야구인의 밤']
 ];
@@ -31,7 +32,7 @@ function winterGloveVote(C,voters,seats,y,pos){
     scored.sort((a,b)=>b.s-a.s||a.c.id-b.c.id);
     for(const x of scored.slice(0,seats))votes.set(x.c.id,votes.get(x.c.id)+1);
   }
-  return C.slice().sort((a,b)=>votes.get(b.id)-votes.get(a.id)||b.s-a.s||a.id-b.id).slice(0,seats).map(c=>({...c,votes:votes.get(c.id)}));
+  return C.filter(c=>votes.get(c.id)>0).sort((a,b)=>votes.get(b.id)-votes.get(a.id)||b.s-a.s||a.id-b.id).slice(0,seats).map(c=>({...c,votes:votes.get(c.id)}));
 }
 const WINTER_GLOVE_POS=['P','C','1B','2B','3B','SS','OF','DH'];
 const winterGlovePos=pos=>pos==='P'?'투수':pos==='OF'?'외야수':POSS[pos]||pos;
@@ -44,6 +45,15 @@ function winterAwardAskMul(p){
   const o=dobj(G.day), y=o.m<=2?G.year-1:G.year;
   const n=p.aw.filter(l=>String(l).startsWith(y+' ')&&WINTER_AWARD_RE.test(l)).length;
   return 1+Math.min(.04,n*.01);
+}
+/* The FA market works from the stored ask (weekly updates only move it halfway, and never up without an offer), so on the award day the
+   newly added premium (multiplier after / before that ceremony's labels) is applied once to a free agent's stored ask. Labels already held
+   add nothing, so it is idempotent. Rounded up to 5 so a small ask keeps its premium; never above the faAsk caps. */
+function winterAwardAskBump(p,m0){
+  if(p.team!=null||p.foreign||!p.ask?.annual||!G.fa?.pool?.includes(p.id))return;
+  const r=winterAwardAskMul(p)/m0; if(!(r>1))return;
+  const cap=Math.min(salCeil(),vetValue(p,p.ask.years)), up=a=>Math.max(a,Math.min(cap,Math.ceil(a*r/5-1e-9)*5));
+  p.ask={...p.ask,annual:up(p.ask.annual)}; if(p.ask0)p.ask0=up(p.ask0);
 }
 function winterAwardsPrepare(A,rows,order,ps){
   if(WORLD_BUILD||A.winter)return;
@@ -128,13 +138,15 @@ function winterAwardsDaily(A,y){
   if(WORLD_BUILD||!A.winter||A.pend?.mvp)return;
   for(const E of A.winter){
     if(E.done||G.day<E.day)continue;
-    const title=WINTER_AWARDS.find(x=>x[0]===E.key)[3]();
+    const title=WINTER_AWARDS.find(x=>x[0]===E.key)[3](E);
     const winners=E.winners.slice();
     if(E.key==='league'){
       for(const [label,x] of [['MVP',A.mvp],['신인왕',A.roy]])if(x)winners.push({...x,label});
       for(const t of G.titles?.[y]||[])t.ids.forEach((id,i)=>winners.push({id,name:t.names[i],t:t.tids[i],label:t.k,line:tfmt(t.stat,t.v)}));
     }
+    const m0=new Map(); for(const x of E.winners){ const p=x.id!=null&&G.players[x.id]; if(p&&!m0.has(p))m0.set(p,winterAwardAskMul(p)); }
     E.winners.forEach(x=>winterAwardRecord(y,x));
+    m0.forEach((m,p)=>winterAwardAskBump(p,m));
     const line=x=>x.label+' '+x.name+(x.t!=null?' ('+tshort(x.t)+')':'')+(x.line?' · '+x.line:'');
     withRng(rngHash('winter-news',y,E.key),()=>news('기록',y+' '+title,winners.map(line).join(' / ')||'수상 자격을 충족한 후보가 없습니다.',0,{outlet:title}));
     const mine=winners.filter(x=>x.id!=null&&x.t===ME());

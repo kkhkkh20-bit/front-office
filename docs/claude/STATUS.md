@@ -4,7 +4,7 @@ Updated 2026-12-11.
 
 ## Winter awards (12-11)
 
-- Branch `winter-awards-1211` (pushed, no PR): players' association position gloves by player vote, award ask premium in `faAsk` (+1%/award, max 4%), defense award needs 720 position innings. Code `22e_winter_awards.js`; tests `12-11 겨울`.
+- Branch `winter-awards-1211` (pushed, no PR): players' association position gloves by player vote (only candidates with votes win), award ask premium in `faAsk` (+1%/award, max 4%) plus a one-time bump of stored FA `p.ask` on the ceremony day (`winterAwardAskBump`), union title shows ·글러브 only if stored winners have gloves. Defense award needs 720 position innings. Code `22e_winter_awards.js`; tests `12-11 겨울`. Review fixes done 12-11; awaiting re-review/deploy by PC orchestrator.
 - `tools/data/same-output-baseline.json` is stale on main itself (foundingDraft hash). Compare with `BASE_ENGINE=<main engine>` instead.
 
 ## Injury body map
