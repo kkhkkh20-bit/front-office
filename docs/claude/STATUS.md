@@ -16,6 +16,7 @@ Updated 2026-12-12.
 
 ## Other handoffs from main
 
+- review5-fix-1212, perf-1212, stat-source-1212, calib-offense-1212: deployed; see HANDOFF.md and their docs/claude/*-1212.md.
 - hsl-stage3-1212-ready (hs-league3-1212.md), exp-nick-1212-ready (exp-nick-1212.md), traits2-1211-ready (player-traits2-report-1211.md), carry-foreign-1212-ready (carry-foreign-1212.md).
 - fix-1211-tests, postreview-fix-1211, cx-light-1211, drules-1211, ui-fix-1211, bmap-1210, medical-staff-1209, cx-req-1209, cx-batch2-1208: see HANDOFF.md.
 
