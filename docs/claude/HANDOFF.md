@@ -424,3 +424,13 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Full coverage also found four stadium/hold checks that passed at `37679436` and failed at Deploy `e81fde13`. Kept legacy pending stadium reviews under test and added coverage for concurrent 30k fallback and its main draw. The hold check now observes the real cancellation side stream. Restored both finance-test host helpers dropped by Deploy `37679436`.
 - Build and static checks passed. Rebuilt engine bytes match the pre-fix main engine exactly (SHA-256 `3e0f8009c9376aba7cfe702e8141f024b739a6554e7a8eb09c7cbfdfd16a03f8`). All fixes are in test code.
 - Final sequential rule checks: ONLY="12-11" 110/110 and ONLY="11-09b" 26/26.
+
+## 2026-12-11 — fix-defense-tests-ready
+
+- Based on origin/main `33495467`. Test changes `c4aecbb6`.
+- `#961 정상난수`: passed at `98b3bb03`, failed at deploy merge `efb8b3af`. The save closer records three outs instead of two. The score, substitution ledger and main RNG state matched. Updated the box hash.
+- `12-05 타순·수비 성향`: passed at `b40f3c4a`, failed at deploy merge `2540225d`. Restoring the pre-deploy match code in the historical reproduction made the old scenario pass. Its opening-season rosters confounded batting, player availability and positional suitability. The revised fixture provides trained fielders and a competing glove with comparable batting on each club. Removing the engine's familiarity gate in a temporary verification made the same assertion fail for ten unfamiliar assignments.
+- `12-06g2 작전 수비`: passed at `0947dd4a^1`, failed at merge `0947dd4a` containing `21f4dc71`. The fielding board became the default, so this scenario explicitly runs the legacy `tac.al` and `r[21]` path. The fielding board has its own existing rule tests.
+- All three repairs are in test code. Built engine bytes match origin/main (SHA-256 `181fa93a75a9f88a68c8cfb1316239a2c82b6e9ea9809af5df2fc49c26d6f371`).
+- The full defense run also found two test updates from OAA commit `0422255a` missing in deployment `cd3e7b99`. Restored season recovery and entry preparation in `0ff488a4`, and restored the displayed OAA/FRV expectations while checking raw OAA/FRV in `f08539ae`.
+- HTML and engine builds and static checks passed. The defense suite passed 71 of 73 on the full run, and both restored OAA scenarios passed individually on retry. `ONLY=12-11` passed 117/117 and `ONLY=11-09b` passed 26/26. The complete new-game save, 1,511,372 main RNG calls and next draw matched the rebuilt base engine.
