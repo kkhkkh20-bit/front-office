@@ -21489,6 +21489,8 @@ T('[고교5단계] 명성 기여와 영입 실제 확률, 역대 감독·프로 
   ok(hs5Alumni(n).some(r=>r.id===p.id&&r.team===tid&&r.h===40),'현역 타격 통산');
   p.retY=y; archPlayer(p); delete G.players[p.id];
   ok(hs5Alumni(n).some(r=>r.id===p.id&&r.ret===y&&r.hr===4)&&G.arch[p.id].hs5School===n,'은퇴 뒤 원래 고교와 대표 기록');
+  G.abroad.unshift({id:99123,name:'해외 직행',lg:'MLB',club:'구단',pj:JSON.stringify({id:99123,school:n,ovpL:[{y,l:'MLB',g:10,pa:30,h:10,hr:2}]})});
+  ok(hs5Alumni(n).some(r=>r.id===99123&&r.overseas&&r.hr===2),'국내 보관본 없는 해외 직행 선수의 기록');
   ok(__rngCalls()===calls,'역대 감독과 졸업생 기록은 주 난수 없음');
 });
 

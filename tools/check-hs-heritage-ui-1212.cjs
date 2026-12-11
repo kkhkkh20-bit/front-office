@@ -27,13 +27,14 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
         const p=Object.values(G.players).find(p=>!p.foreign&&!p.isP&&p.team!=null);
         p.school=n; p.retY=y; p.hist=[{...ZB,y,t:p.team,lvl:'1군',g:20,pa:70,ab:60,h:20,hr:3}];
         archPlayer(p); delete G.players[p.id];
+        G.abroad.unshift({id:99123,name:'해외 직행 선수',lg:'MLB',club:'해외구단',pj:JSON.stringify({id:99123,school:n})});
         G.stops=[]; A.go('league:am'); A.amSch(n);
       });
       await page.locator('button[data-a="schTab"][data-v="heritage"]').first().click();
       const view=page.locator('.hs5-page');
       await view.getByRole('heading',{name:/전국 최종 순위/}).waitFor();
       const body=await view.innerText();
-      for(const title of ['올해 신입생 평균','올해의 학교','올해의 선수','프로 졸업생','은퇴','역대 감독','새 지도자']){
+      for(const title of ['올해 신입생 평균','올해의 학교','올해의 선수','프로 졸업생','은퇴','해외 현역','역대 감독','새 지도자']){
         assert.ok(body.includes(title),`Missing ${title} at ${width}`);
       }
       const size=await page.evaluate(()=>{const d=document.documentElement;return [d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight];});

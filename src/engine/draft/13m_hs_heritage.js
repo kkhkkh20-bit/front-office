@@ -111,6 +111,18 @@ function hs5Alumni(n){
   for(const p of Object.values(G.players)){
     if(!p.prospect&&(hs5Origin(p)===n||known.has(String(p.id)))&&(p.team!=null||p.draft?.tid!=null||p.hist?.some(h=>h.lvl==='1군'&&careerPlayed(h))))add(p,careerOfAll(p),p.retY??null,p.team,true);
   }
+  // Abroad rows include direct signings with no domestic archive.
+  for(const a of G.abroad||[]){
+    if(seen.has(String(a.id))||a.foreign||a.cand||a.back||!a.pj)continue;
+    let p;
+    try{ p=JSON.parse(a.pj); }catch(e){ continue; }
+    if(!p||hs5Origin(p)!==n)continue;
+    const rowsOverseas=ovsStatRows(p).filter(careerPlayed);
+    const c={seasons:new Set(rowsOverseas.map(r=>r.y))};
+    for(const k of ['h','hr','w','sv'])c[k]=sum(rowsOverseas.map(r=>r[k]||0));
+    add({id:a.id,name:a.name},c,a.end??null,null,false);
+    Object.assign(rows[rows.length-1],{abroad:[a.lg,a.club].filter(Boolean).join(' · ')||'해외',overseas:true});
+  }
   for(const a of Object.values(G.arch||{})){
     const id=String(a.id), o=ob.get(id);
     if(seen.has(id)||!(a.hs5School===n||!a.hs5School&&(o?.school===n||known.has(id))))continue;

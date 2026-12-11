@@ -33,10 +33,10 @@ function hs5FinalRankView(n){
 function hs5AlumniView(n){
   const L=hs5Alumni(n);
   const rows=L.map(a=>{
-    const status=a.ret!=null?`${a.ret}년 은퇴`:a.team!=null?`현역 · ${tshort(a.team)}`:G.players[a.id]?'현역 · 무소속':'소속 미확인';
-    const name=a.link?`<button class="link" data-a="player" data-v="${esc(a.id)}">${esc(a.n)}</button>`:esc(a.n);
-    const rec=[a.seasons?`${a.seasons}시즌`:'',`WAR ${a.war.toFixed(1)}`,a.h?`${a.h}안타`:'',a.hr?`${a.hr}홈런`:'',a.w?`${a.w}승`:'',a.sv?`${a.sv}세이브`:''].filter(Boolean).join(' · ');
-    return `<div class="hs5-season"><b>${name}</b> · ${esc(status)}<div class="small muted">${esc(rec)}</div></div>`;
+    const status=a.ret!=null?`${a.ret}년 은퇴`:a.overseas?`해외 현역 · ${a.abroad}`:a.team!=null?`현역 · ${tshort(a.team)}`:G.players[a.id]?'현역 · 무소속':'소속 미확인';
+    const name=a.link||a.overseas?`<button class="lnk" data-a="${a.overseas?'ovlPlayer':'player'}" data-v="${esc(a.id)}">${esc(a.n)}</button>`:esc(a.n);
+    const rec=[a.seasons?`${a.overseas?'해외 ':''}${a.seasons}시즌`:'',a.overseas?'':`WAR ${a.war.toFixed(1)}`,a.h?`${a.h}안타`:'',a.hr?`${a.hr}홈런`:'',a.w?`${a.w}승`:'',a.sv?`${a.sv}세이브`:''].filter(Boolean).join(' · ');
+    return `<div class="hs5-season"><b>${name}</b> · ${esc(status)}<div class="small muted">${esc(rec||'경기 기록 집계 전')}</div></div>`;
   }).join('');
   return csec(`프로 졸업생 ${L.length}명`,`<div class="hs5-list" tabindex="0" aria-label="프로 졸업생">${rows||emptyState('출신 학교가 확인된 프로 선수가 없습니다.')}</div>`);
 }
