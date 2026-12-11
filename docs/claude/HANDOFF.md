@@ -405,6 +405,19 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - PASS `check-same-output.cjs` with a rebuilt main as `BASE_ENGINE`, including all three seeds, five stages and the next main RNG value. The separate initial-world comparison matched the entire state and 1,511,372 main draws. PASS the eleven portrait checks and the startup, progress and retry checks.
 - Chrome rendered the first game's stadium in both viewport sizes with no console errors or failed responses. The browser requested the renderer and all five GLBs only upon match entry. The standalone HTML kept the data packed at the title and rendered WebGL from its embedded payload over local HTTP. The configured Chromium's headless graphics returned blank screenshots, so the measurements and rendered screenshots use a locally unpacked Google Chrome.
 
+## 2026-12-11 — savant-pitch-1211-ready
+
+- Started at `a61c1ce7` (pitch-engine2-1211-ready), source `03f69b3a`, tested integration `2815419b`. Merged the stage-2 deployment `004a6529` and used `c1bae7d8` as the main comparison.
+- Player Analysis records first-team regular-season pitching percentiles from simulated deliveries at game commit. Spin is recorded at delivery. Legacy traces are excluded. Stage 2 remains off by default per the deployed engine.
+- PASS builds, static, `세이번트 투구` 2/2, `12-11` 82/82, `11-09b` 26/26, `투구 엔진` 6/6, and pitch broadcast checks. Final rebuilt engine matched the tested engine byte for byte. Full newGame state and main RNG matched the rebuilt main engine (1,511,372 calls, identical next value).
+- PASS Playwright at 1366×768 and 390×844 with actual game-generated samples, no PC root scroll and no mobile horizontal overflow. Screenshots are in Cloud shared downloads. See `docs/reviews/savant-pitch-1211.md` for the 720-game and real league distributions.
+
+## 2026-12-11 — savant-pitch-1211-ready, traits and legends merge
+
+- Merged origin/main `06d4050e` (including traits `42c9c3d4` and the legends deployment) in `c2ebba7a`. Preserved plate preference in the solve and its cache key. Spin is sampled from the same PA seed without an additional main RNG draw. The default selective engine path now contributes only its real pitches.
+- PASS build and static, `세이번트 투구` 3/3, `11-09b` 26/26, and `투구 엔진` 6/6. Full fresh-world parity and a direct 24-game comparison with the rebuilt main engine passed across three seeds and both engine settings. Compared main calls, state and next draw, game records, and saves with the new pitch-only fields excluded.
+- `12-11` passed 89/94. The five failures all reproduced with identical messages on main: team meeting development focus, meeting FA bidding RNG, photo patch player matching, injury-risk club parity, and winter-awards FA cap fixture.
+
 ## 2026-12-11 — pitch-velo-1211-ready
 
 - Code 7d27ff52, based on 06d4050e. Pitch-type offsets apply to recorded velocity after the existing cap and preserve every measured same-pitch velocity gap between pitchers.

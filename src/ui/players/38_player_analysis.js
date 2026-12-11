@@ -10,12 +10,41 @@ function analysisDots(p,a){ const points=(a.s&&a.s.points)||[], hits=points.filt
     const [x,y]=at(ang,fR(ang)*d/100); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o==='HR'?4.5:3.5}" fill="${colors[o]}" opacity=".8"><title>${labels[o]} · ${POSS[pos]||pos} 방향</title></circle>`; }).join('');
   const old=hits.some(pt=>pt[2]==null);
   return `<svg class="an-field" viewBox="0 92 360 252" role="img" aria-label="안타 결과와 방향 분포도"><path d="M${H[0]} ${H[1]}L${at(-45,fR(-45)).map(v=>v.toFixed(1)).join(' ')}${fence.replace(/^M/,'L')}Z" fill="rgba(78,155,88,.12)" stroke="var(--line)"/><path d="${fence}" fill="none" stroke="#25768a" stroke-width="3"/><path d="M180 330l-48-48 48-48 48 48z" fill="none" stroke="var(--line)"/>${dots}</svg><div class="an-legend">${Object.keys(colors).map(k=>`<span><i style="background:${colors[k]}"></i>${labels[k]} ${hits.filter(x=>x[1]===k).length}</span>`).join('')}<span class="muted">${points.length>=250?'최근 250타구':`이번 시즌 ${points.length}타구`}</span></div><p class="small muted keep">${a.s.points.length}타구 중 안타 ${hits.length}개.${old?' 업데이트 전 타구는 방향(수비 자리)만 남아 있어 그 둘레에 도식으로 찍었습니다.':''}</p>`; }
+function analysisPitchCard(p,y){
+  const hidden=spoilG();
+  if(hidden&&spoilYear(hidden)===y&&!/차전/.test(hidden.kind||'')){
+    return `<section class="card an-pitch"><h3>${y} 시즌 투구 백분위</h3>
+      <p class="small muted">보던 중계를 마치면 투구 기록을 표시합니다.</p></section>`;
+  }
+  const season=G.pitchY?.[y]||{}, row=season[p.id], peers=Object.values(season);
+  const fmtPct=v=>(v*100).toFixed(1)+'%';
+  const overall=[['whiff','헛스윙률','헛스윙 ÷ 스윙 · 100스윙 이상'],
+    ['chase','체이스율','존 밖 스윙 ÷ 존 밖 투구 · 100구 이상'],
+    ['csw','CSW%','(루킹 스트라이크 + 헛스윙) ÷ 전체 투구 · 200구 이상']];
+  const rates=overall.map(([key,label,tip])=>{
+    const value=pitchStatValue(row,key), rank=pitchStatPercentile(peers,key,value);
+    return analysisBar(label,value,rank,fmtPct,value==null?'표본 부족 · '+tip:rank==null?'비교 표본 부족 · '+tip:tip);
+  }).join('');
+  const fmt={velo:v=>v.toFixed(1),rpm:v=>Math.round(v),avg:fmt3};
+  const cell=(key,name,type)=>{
+    const value=pitchStatValue(type,key), rank=pitchStatPercentile(peers,key,value,name);
+    if(value==null)return '<td class="small muted">표본 부족</td>';
+    return `<td><strong>${fmt[key](value)}</strong><span class="small muted">${rank==null?'비교 표본 부족':`백분위 ${rank}`}</span></td>`;
+  };
+  const types=Object.entries(row?.types||{}).sort(([,a],[,b])=>b.n-a.n);
+  const details=types.length?`<table class="an-pitch-types">
+    <caption>구종별 기록</caption><thead><tr><th scope="col">구종</th><th scope="col">구속<span>km/h</span></th><th scope="col">회전<span>rpm</span></th><th scope="col">피안타율</th></tr></thead>
+    <tbody>${types.map(([name,type])=>`<tr><th scope="row">${esc(name)}<span>${type.n}구</span></th>${['velo','rpm','avg'].map(key=>cell(key,name,type)).join('')}</tr>`).join('')}</tbody>
+  </table>`:'';
+  return `<section class="card an-pitch"><h3>${y} 시즌 투구 백분위</h3><p class="small muted">1군 정규시즌 실제 투구 ${row?.n||0}구</p>
+    ${rates}${details}<p class="small muted">구속·회전은 구종별 50구부터, 피안타율은 해당 구종으로 끝난 공식 타수 30회부터 표시합니다. 백분위는 같은 시즌·같은 항목에서 기준을 채운 투수가 15명 이상일 때 표시합니다.</p></section>`;
+}
 function playerAnalysisTab(p){
   const years=[...new Set([G.year,...(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2).map(h=>h.y)])].sort((a,b)=>b-a);
   const y=years.includes(+UI.analysisY)?+UI.analysisY:(years.includes(statY())?statY():G.year), a=playerAnalysis(p,y), h=a.h;
   const opts=optRow('analysisY',y,years.map(v=>[v,v+' 시즌']),null,'wsx');
   const head=`<div class="row between an-head"><h2 class="sec">선수 분석</h2>${opts}</div>`;
-  if(p.isP)return head+`<section class="card">${pctCard(p,y)}${a.s?sprayCard(p,a.s):''}<p class="small muted keep">기대 타격, 핫·콜드 존, 안타 분포도는 타자에게만 나옵니다.</p></section>`;
+  if(p.isP)return head+`<div class="an-grid">${analysisPitchCard(p,y)}<section class="card an-pitch-season">${pctCard(p,y)}${a.s?sprayCard(p,a.s):''}</section></div>`;
   const base=pctVals(p,h), rows=[['woba','wOBA',a.observed&&a.observed.woba,1,fmt3,'실제 시즌 기록'],['avg','타율',a.observed&&a.observed.avg,1,fmt3,'실제 시즌 기록'],['slg','장타율',a.observed&&a.observed.slg,1,fmt3,'실제 시즌 기록'],['obp','출루율',base.obp,1,fmt3,'실제 시즌 기록'],['ops','OPS',base.ops,1,fmt3,'실제 시즌 기록'],['iso','순수 장타 ISO',base.iso,1,fmt3,'실제 시즌 기록'],['kp','삼진%',base.kp,-1,v=>v.toFixed(1),'실제 시즌 기록'],['bbp','볼넷%',base.bbp,1,v=>v.toFixed(1),'실제 시즌 기록'],['sb','도루',h?h.sb||0:null,1,v=>v.toFixed(0),'실제 시즌 기록'],['cs','도루 실패',h?h.cs||0:null,-1,v=>v.toFixed(0),'실제 시즌 기록']];
   const pool=Object.values(G.players).filter(q=>!q.isP&&!q.fdPool&&pctQual(false,seasonTotal(q,y,'1군'))).map(q=>{ const d=playerAnalysis(q,y),v=pctVals(q,d.h); return {...v,woba:d.observed&&d.observed.woba,avg:d.observed&&d.observed.avg,slg:d.observed&&d.observed.slg,sb:d.h.sb||0,cs:d.h.cs||0,bat:d.runs.bat,br:d.runs.run,fld:d.runs.field}; });
   for(const id in (G.arch||{})){ if(G.players[id])continue; const q=G.arch[id]; if(q.isP)continue; const h=archSeason(q,y); if(!pctQual(false,h))continue; const l=lgBat(y,'1군'), w=wobaOf(h); pool.push({...pctVals({isP:false,arch:q},h),...bRate(h),woba:w,sb:h.sb||0,cs:h.cs||0,bat:w==null?null:(w-l.woba)/l.scale*h.pa,br:(h.sb||0)*.2-(h.cs||0)*.4}); }
