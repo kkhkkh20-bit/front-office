@@ -9,22 +9,25 @@ const output=path.join(root,'docs/claude/exp-kits-1212');
 
 function setupLeague(){
   const cities=['청주','전주','천안','울산','춘천','원주','목포','포항','김해','제주'];
+  const used=new Set(TEAM_DEF.map(t=>t.nick));
+  const nicknames=EXP_NICK.filter(nick=>!used.has(nick)).concat('뉴스타즈');
   DEMO.on=false;
   withRng(1212,()=>{
     buildWorld({lite:true});
     claimTeam(0);
     hireMgr(G.mmarket[0].id,3);
     for(let i=0;i<EXP_KIT.length;i++){
-      G.exp={city:cities[i],nick:EXP_NICK[i],region:popReg(cities[i]),market:1};
+      G.exp={city:cities[i],nick:nicknames[i],region:popReg(cities[i]),market:1};
       expAddTeam();
     }
   });
   G.user=12;
   G.year=2042;
   G.day=dnum(G.year,5,1);
-  G.cal=buildCalendar(G.year);
+  G.cal=withRng(1213,()=>buildCalendar(G.year));
+  G.sea.y=G.year;
   for(const t of G.teams){
-    const w=t.id<10?17-t.id:32-t.id;
+    const w=t.id<10?17-Math.floor(t.id/2):23-Math.floor((t.id-10)/2);
     G.sea.rec[t.id]={w,l:36-w,t:0};
   }
   G.tut={done:true,step:99};
@@ -32,6 +35,7 @@ function setupLeague(){
   UI.title=false;
   const player=Object.values(G.players).find(p=>p.team===0&&!p.isP&&!p.foreign&&p.age>=30);
   player.team=G.user;
+  withRng(1214,()=>{fillRoster(G.user,ROSTER_MIN);setEntry(G.user);});
   G.f6v=3;
   G.f6={...G.f6,[player.id]:5};
   G.f6r={...G.f6r,[G.user+':5']:player.id};
@@ -45,7 +49,7 @@ async function preview(page,browser){
   })));
   const preview=await browser.newPage({viewport:{width:1160,height:711}});
   try{
-    await preview.setContent(`<!doctype html><html lang="ko"><meta charset="utf-8">
+    await preview.setContent(`<!doctype html><html lang="ko"><meta charset="utf-8"><base href="${page.url()}">
       <style>
       *{box-sizing:border-box}body{margin:0;padding:38px 46px;background:#111924;color:#eef2f6;font:16px 'Noto Sans CJK KR',sans-serif}
       header{border-bottom:1px solid #455264;padding-bottom:18px;margin-bottom:18px}
@@ -81,6 +85,17 @@ async function checkPortraits(page){
     });
   },null,{timeout:90000});
 
+  const variants=await page.evaluate(()=>{
+    const teams=G.teams.slice(12);
+    return [
+      t=>faceCut({s:'p',t:t.id,c:5,v:expPhotoVersion(t.id)},true),
+      t=>faceCut({s:'p',t:t.id,c:360,v:expPhotoVersion(t.id)},true),
+      t=>faceCut({s:'am',t:expKit(t.id).key,c:1,v:expPhotoVersion(t.id)},true),
+      t=>faceCut(face17Address({team:t.id},180),true),
+    ].map(paint=>new Set(teams.map(paint)).size);
+  });
+  assert.deepEqual(variants,[8,8,8,8]);
+
   const pixels=await page.evaluate(()=>{
     const a={s:'p',t:12,c:5,v:expPhotoVersion(12)};
     const item=faceSheets(a,true).find(x=>x.im.ok&&x.cs===256);
@@ -115,7 +130,7 @@ async function checkViewport(page,width,height){
 
 (async()=>{
   fs.mkdirSync(output,{recursive:true});
-  const server=await startSiteServer(root);
+  const server=await startSiteServer(process.argv[2]||root);
   let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -124,7 +139,12 @@ async function checkViewport(page,width,height){
     page.on('pageerror',error=>errors.push(error.message));
     await page.route('https://**/*',route=>route.abort());
     await page.goto(server.url,{timeout:120000});
-    await page.waitForFunction(()=>typeof expPortraitCanvas==='function'&&typeof buildWorld==='function');
+    const start=page.locator('#site-title [data-v="mode"]');
+    if(await start.count()){
+      await page.waitForFunction(()=>typeof window.fronttimeOpen==='function');
+      await page.evaluate(()=>window.fronttimeOpen());
+    }
+    await page.waitForFunction(()=>typeof expPortraitCanvas==='function'&&typeof buildWorld==='function',null,{timeout:120000});
     await page.evaluate(setupLeague);
     await checkPortraits(page);
     await preview(page,browser);

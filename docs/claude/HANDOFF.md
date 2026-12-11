@@ -424,3 +424,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Full coverage also found four stadium/hold checks that passed at `37679436` and failed at Deploy `e81fde13`. Kept legacy pending stadium reviews under test and added coverage for concurrent 30k fallback and its main draw. The hold check now observes the real cancellation side stream. Restored both finance-test host helpers dropped by Deploy `37679436`.
 - Build and static checks passed. Rebuilt engine bytes match the pre-fix main engine exactly (SHA-256 `3e0f8009c9376aba7cfe702e8141f024b739a6554e7a8eb09c7cbfdfd16a03f8`). All fixes are in test code.
 - Final sequential rule checks: ONLY="12-11" 110/110 and ONLY="11-09b" 26/26.
+
+## 2026-12-12 — exp-kits-1212-ready
+
+- Implementation begins at `7500288e`. Verified branch merges origin/main `33495467`, the main revision used for the sequential checks. Main advanced to `d32833e8` after those checks ran.
+- Added eight display palettes, nickname-based badges and player cap/jersey recolors. The 20-club browser fixture covers art prepared beyond the current 16-club expansion limit. See `exp-kits-1212.md` for the design comparison, city selection and five committed screenshots.
+- PASS build, static, badges (80 new combinations), `ONLY="12-11"` 117/117, `ONLY="11-09b"` 27/27, and `ONLY="신생구단 얼굴"` 1/1. Same-output passed on all 3 seeds and 5 checkpoints against the rebuilt `33495467` engine. The full fresh-world guard and the 10-club founding comparison also matched main RNG.
+- PASS built-site Playwright captures at 1366×768 and 390×844, with no desktop document scroll or mobile horizontal overflow. Final portrait tests exercised all eight palettes across the professional, amateur and foreign families.

@@ -294,12 +294,25 @@ function expPortraitCanvas(im,cs,cell,photo){
   expPortraitHeal(data,cs,cap);
   if(chest)expPortraitHeal(data,cs,chest);
   const primary=photoRGB(photo.expansion.pal[0]), trim=photoRGB(photo.expansion.pal[1]);
+  const source=new Uint8ClampedArray(data);
+  const greenAt=i=>clamp(Math.min((source[i+1]-source[i]-7)/12,(source[i+1]-source[i+2]-1)/9),0,1);
+  const step=cs/128;
   for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
     const capBand=y<cs*.49;
     if(!capBand&&y<cs*.67)continue;
-    const i=(y*cs+x)*4, r=data[i],g=data[i+1],b=data[i+2];
-    const green=clamp(Math.min((g-r-7)/12,(g-b-1)/9),0,1);
-    const gold=capBand?0:clamp(Math.min((g-b-23)/14,(g-r*.74)/8,(r-b-20)/16),0,1);
+    const i=(y*cs+x)*4, r=source[i],g=source[i+1],b=source[i+2];
+    const green=greenAt(i);
+    let gold=capBand?0:clamp(Math.min((g-b-23)/14,(g-b-.92*Math.max(0,r-g)-8)/14),0,1);
+    if(gold){
+      // Piping borders the green sleeves or collar. Warm skin can match the
+      // source trim in isolation, so require adjacent source cloth as well.
+      let seam=0;
+      for(let dy=-2*step;dy<=2*step;dy+=step)for(let dx=-2*step;dx<=2*step;dx+=step){
+        const yy=y+dy,xx=x+dx;
+        if(yy>=0&&yy<cs&&xx>=0&&xx<cs)seam=Math.max(seam,greenAt((yy*cs+xx)*4));
+      }
+      gold=Math.min(gold,seam);
+    }
     const alpha=Math.max(green,gold);
     if(!alpha)continue;
     const lum=.2126*r+.7152*g+.0722*b, shade=lum/(gold>green?150:47);

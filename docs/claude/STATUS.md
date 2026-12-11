@@ -1,8 +1,10 @@
 # Status
 
-Updated 2026-12-11.
+Updated 2026-12-12.
 
-## Ready branches (12-11)
+## Ready branches
+
+- exp-kits-1212-ready: expansion palettes, nickname crests and portrait uniforms for clubs 13–20. See exp-kits-1212.md and HANDOFF.md.
 
 - fix-1211-tests-ready: 12-11 deployment fixture repairs. See HANDOFF.md.
 
@@ -41,9 +43,8 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - Worktree Git metadata lives outside the sandbox. The review commits are in `artifacts/cx-gp-review-1208.bundle`; the original branch ref needs integration.
 
 ## Working mode
-- GitHub suspended: local checks and commits only; no push/PR/CI.
-- Deploy only when owner asks, from the designated front-office checkout. Never deploy a worktree or a branch missing current main. Other agents share this PC; do not switch/reset/stash/clean their folders.
-- Do not commit artifacts/, long11old.txt, long22.txt or notice-draft-1129.md.
+
+Follow CLAUDE.md for ready branches. Main deployment is handled by the orchestrator. No PRs or Actions.
 
 ## Save restoration
 - `codex/fix-save-1206` starts at main `5c7433b`. Implementation `00a1725` fixes deterministic legacy r68 roster fill, preservation of opening foreign quotes, and one-pass retired pitcher postseason restoration.
