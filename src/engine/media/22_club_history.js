@@ -219,17 +219,20 @@ const awTitHas=(tit,p)=>!!tit&&(tit.side?!!(tit.side.get(p.id)&&tit.side.get(p.i
 /* review 12-06t: other-side season lines of active and archived two-way players (archived ones too: a player archived before the awards keeps his batting line). */
 function awTwSides(y){ const T=new Map(); for(const p of Object.values(G.players)){ if(p.arch||!p.tw||!(p.tw.hist||[]).length)continue; const t=twOtherSeason(p,y); if(t)T.set(p.id,t); }
   for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; if(!a||!a.tw||!(a.tw.rows||[]).some(r=>r.y===y))continue; const t=twOtherSeason(archP(a),y); if(t)T.set(a.id,t); } return T; }
+function awTwLg(T,y,i){ if(i==null)return T; for(const [id,t] of [...T])if(lg2Of(awTeamOf(t.p,t.h,y))!==i)T.delete(id); return T; } /* stage 3: two-way sides of one league */
 function awMvpPool(rows,y,qual,T0){ const T=T0||awTwSides(y);
   if(!T.size)return rows.filter(qual); const out=[], seen=new Set();
   for(const x of rows){ const t=T.get(x.p.id); if(!t){ if(qual(x))out.push(x); continue; } seen.add(x.p.id); const S=[x,t].filter(qual).sort((a,b)=>b.w-a.w); if(S.length)out.push({p:S[0].p,h:S[0].h,w:x.w+t.w}); }
   for(const [id,t] of T)if(!seen.has(id)&&qual(t))out.push(t); return out; }
-function seasonAwards(y,order,ps){ const rows=[]; for(const p of Object.values(G.players)){ const h=seasonTotal(p,y,'1군'); if(h)rows.push({p,h,w:warOf(h,p)}); }
+function seasonAwards(y,order,ps,lgOnly){ const rows=[]; for(const p of Object.values(G.players)){ const h=seasonTotal(p,y,'1군'); if(h)rows.push({p,h,w:warOf(h,p)}); }
   for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; const R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)continue; const q=archP(a); const h=seasonTotal(q,y,'1군'); if(!h)continue; q.team=h.t;
     rows.push({p:q,h,w:WORLD_BUILD?sum(R.map(r=>r.war||0)):warOf(h,q)}); } /* 이전 시즌 보관 기록도 이력으로 읽어 신인 자격을 현역과 같게 판정하고, 수비 포지션도 넘긴다(검수 11-06) */ /* 시즌 중 리그를 떠난 선수도 같은 성적이면 같은 후보(타이틀과 같은 기준) */
   /* 후보 자격은 KBO 규정대로(2025 KBO 표창규정·골든글러브 기준):
      투수 = 규정이닝(팀 경기 수×1이닝) 또는 10승·30세이브·30홀드 중 하나 / 야수 = 규정타석(팀 경기 수×3.1) / 각 부문 1위(타이틀 홀더)는 자동 후보.
      MVP 후보는 타이틀 홀더와 성적 상위로 투수 8명·야수 10명(실제 2025년 18명) */
-  const tg=x=>tgp(awTeamOf(x.p,x.h,y),y)||144; /* 규정 기준 팀 경기 수도 수상 소속 구단으로(검수 11-09zq) */ const tit=awTitleHolders(y), TW=awTwSides(y), RG=rows.concat([...TW.values()]).map(x=>TW.has(x.p.id)?{...x,w:playerSeasonWar(x.p,y)}:x); /* Two-way candidates qualify by position and carry total WAR. */
+  /* stage 3 two-league awards: a league-only pass keeps the players whose award club is in that league */
+  if(lgOnly!=null){ const inL=x=>lg2Of(awTeamOf(x.p,x.h,y))===lgOnly; for(let i=rows.length-1;i>=0;i--)if(!inL(rows[i]))rows.splice(i,1); }
+  const tg=x=>tgp(awTeamOf(x.p,x.h,y),y)||144; /* 규정 기준 팀 경기 수도 수상 소속 구단으로(검수 11-09zq) */ const tit=awTitleHolders(y), TW=awTwLg(awTwSides(y),y,lgOnly), RG=rows.concat([...TW.values()]).map(x=>TW.has(x.p.id)?{...x,w:playerSeasonWar(x.p,y)}:x); /* Two-way candidates qualify by position and carry total WAR. */
   const qB=x=>!x.p.isP&&((x.h.pa||0)>=Math.round(tg(x)*3.1)||awTitHas(tit,x.p)), qP=x=>x.p.isP&&((x.h.outs||0)>=tg(x)*3||(x.h.w||0)>=10||(x.h.sv||0)>=30||(x.h.hld||0)>=30||awTitHas(tit,x.p));
   const start=Math.max(dnum(y,11,25),G.day+1),end=Math.max(dnum(y,12,5),start+1);
   const A={y,created:G.day,gmT:G.unemp?null:G.user,gg:{},cand:{gg:{}},pend:{mvp:true,gg:true},days:{mvp:Math.max(dnum(y,11,24),G.day+1),gg:Math.max(dnum(y,12,9),end+1)},ggVote:{voters:288,start,end,ballots:{},news:{}}}; /* 후보 발표 뒤 최소 이틀 투표하고, 마감 다음 날 이후 시상한다. 연말이면 다음 해로 이어진다. */
@@ -257,11 +260,22 @@ function seasonAwards(y,order,ps){ const rows=[]; for(const p of Object.values(G
   A.mvp=pick(A.cand.mvp); A.roy=pick(A.cand.roy);
   for(const k of ['C','1B','2B','3B','SS','DH','P'])if(A.cand.gg[k])A.gg[k]=pick(A.cand.gg[k]);
   if(A.cand.gg.OF)A.cand.gg.OF.slice(0,3).forEach((c,i)=>{ A.gg['OF'+i]={id:c.id,name:c.name,t:c.t,line:c.line,v:c.v}; });
+  if(lgOnly!=null)return A;
+  /* owner 12-10 stage 3: with divisions (10+10) each league has its own MVP, 신인왕 and 골든글러브. The pass above still runs (main draws as before);
+     the league results come from league-only passes on keyed streams. A.mvp/roy/gg/cand = first league, A.L1 = second league. */
+  if(typeof lg2DivOn==='function'&&lg2DivOn(y)){ const S=[0,1].map(i=>withRng(rngHash('awLg2',y,i),()=>seasonAwards(y,null,null,i)));
+    for(const k of ['mvp','roy','gg','cand'])A[k]=S[0][k]; A.L1={mvp:S[1].mvp,roy:S[1].roy,gg:S[1].gg,cand:S[1].cand}; A.lgN=[lg2Name(0),lg2Name(1)]; A.ggVote.ballots={...S[0].ggVote.ballots}; }
   if(order&&ps)winterAwardsPrepare(A,awMvpPool(rows,y,()=>true,TW),order,ps);
   (G.awards=G.awards||{})[y]=A;
-  const mineC=[...(A.cand.mvp||[]),...(A.cand.roy||[])].filter(c=>c.t===G.user); /* 후보 전원: 득표 상위만 고르면 발표 전 결과가 드러난다(검수 11-09zf) */
-  mail('홍보팀',`${y} ${ASSOC.s} 시상식 후보 발표`,`MVP 후보 ${(A.cand.mvp||[]).length}명: ${[...(A.cand.mvp||[])].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`${awN(c)}(${tshort(c.t)})`).join(', ')||'-'}\n신인왕 후보 ${(A.cand.roy||[]).length}명: ${[...(A.cand.roy||[])].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`${awN(c)}(${tshort(c.t)})`).join(', ')||'-'} (이름순)\n\nMVP·신인왕은 ${awDateText(A.days.mvp,y)} ${ASSOC.s} 시상식, 골든글러브는 ${awDateText(A.days.gg,y)}에 발표됩니다.${mineC.length?`\n우리 구단 후보: ${[...new Set(mineC.map(c=>c.name))].join(', ')}`:''}`,{kind:'기록'});
+  const mineC=awSets(A).flatMap(S=>[...(S.cand.mvp||[]),...(S.cand.roy||[])]).filter(c=>c.t===G.user); /* 후보 전원: 득표 상위만 고르면 발표 전 결과가 드러난다(검수 11-09zf) */
+  mail('홍보팀',`${y} ${ASSOC.s} 시상식 후보 발표`,`${A.L1?`${A.lgN[1]} MVP 후보 ${(A.L1.cand.mvp||[]).length}명: ${[...(A.L1.cand.mvp||[])].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`${awN(c)}(${tshort(c.t)})`).join(', ')||'-'}
+${A.lgN[1]} 신인왕 후보 ${(A.L1.cand.roy||[]).length}명: ${[...(A.L1.cand.roy||[])].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`${awN(c)}(${tshort(c.t)})`).join(', ')||'-'}
+
+${A.lgN[0]} `:''}MVP 후보 ${(A.cand.mvp||[]).length}명: ${[...(A.cand.mvp||[])].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`${awN(c)}(${tshort(c.t)})`).join(', ')||'-'}\n신인왕 후보 ${(A.cand.roy||[]).length}명: ${[...(A.cand.roy||[])].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`${awN(c)}(${tshort(c.t)})`).join(', ')||'-'} (이름순)\n\nMVP·신인왕은 ${awDateText(A.days.mvp,y)} ${ASSOC.s} 시상식, 골든글러브는 ${awDateText(A.days.gg,y)}에 발표됩니다.${mineC.length?`\n우리 구단 후보: ${[...new Set(mineC.map(c=>c.name))].join(', ')}`:''}`,{kind:'기록'});
   return A; }
+/* award sets: [main] or, with per-league awards, [first league, second league] (each {mvp,roy,gg,cand,lg}) */
+function awSets(A){ if(!A)return []; const a={mvp:A.mvp,roy:A.roy,gg:A.gg||{},cand:A.cand||{},lg:A.L1?0:null}; return A.L1?[a,{...A.L1,gg:A.L1.gg||{},cand:A.L1.cand||{},lg:1}]:[a]; }
+function awLgTag(A,S){ return A&&A.lgN&&S&&S.lg!=null?A.lgN[S.lg]+' ':''; }
 /* 실제 시상일: 결산이 늦으면 다음 날(07_daily 시상은 결산보다 먼저 돈다), 연말을 넘기면 미정(검수 11-09zq) */
 /* 수상 소식 속 이름: 보이지 않는 선수 번호를 붙여 동명이인이 아니라 그 선수로 링크한다(플레이 테스트 3차) */
 const awN=x=>x?(x.id!=null?pidName({id:x.id,name:x.name}):x.name||''):'';
@@ -291,7 +305,7 @@ function awardResumeMigrate(){let n=0;for(const ys in G.awards||{}){const y=+ys,
   const published=(G.cerNew?.y===y&&G.cerNew.k===k)||(G.mail||[]).some(m=>(m.acts||[]).some(a=>a.a==='cerOpen'&&a.v===y+':'+k)),D={d:A.cd[k],prepared:true,delivered:{},errors:{},news:published?{mvp:true,roy:true,gg:true}:{},mail:published};for(const[l,x]of L)if(awReceipt(x.id,l)&&!(k==='gg'&&awOptionPending(x.id,y)))D.delivered[l+':'+x.id]=true;(A.delivery=A.delivery||{})[k]=D;A.pend[k]=true;A.days=A.days||{mvp:A.cd.mvp??dnum(y,11,24),gg:A.cd.gg??dnum(y,12,9)};n++;}n+=awardCopySync(A,y);}return n;}
 function awardCeremony(k,y=G.year){const A=G.awards&&G.awards[y];if(!A||!A.pend)return;let D=A.delivery&&A.delivery[k];if(D&&D.done){A.pend[k]=false;awardCopySync(A,y);return;}if(!A.pend[k])return;
   D=(A.delivery=A.delivery||{})[k]=D||{d:G.day,delivered:{},errors:{},news:{}};D.delivered=D.delivered||{};D.errors=D.errors||{};D.news=D.news||{};(A.cd=A.cd||{})[k]=D.d;
-  const lst=k==='mvp'?[['MVP',A.mvp,A.cand.mvp],['신인왕',A.roy,A.cand.roy]]:Object.entries(A.gg).map(([pos,x])=>[`골든글러브(${pos.startsWith('OF')?'외야수':pos==='P'?'투수':POSS[pos]})`,x,pos.startsWith('OF')?A.cand.gg.OF:A.cand.gg[pos]]);
+  const lst=awSets(A).flatMap(S=>k==='mvp'?[['MVP',S.mvp,S.cand.mvp],['신인왕',S.roy,S.cand.roy]]:Object.entries(S.gg).map(([pos,x])=>[`골든글러브(${pos.startsWith('OF')?'외야수':pos==='P'?'투수':POSS[pos]})`,x,pos.startsWith('OF')?S.cand.gg.OF:S.cand.gg[pos]])); /* stage 3: both leagues' winners (same labels) */
   if(!D.prepared){for(const[lab,x,C]of lst){if(!x)continue;for(const c of C||[]){c.t=awNowClub(c,y);if(c.mg===undefined){const m=mgrOf(c.t);c.mg=m&&!m.interim?m.name:'';}}x.t=awNowClub(x,y);}D.prepared=true;}
   const me=ME(),ours=tid=>me!=null&&tid===me,mine=lst.filter(([lab,x])=>x&&ours(x.t)).map(([lab,x])=>x.name+' '+lab);
   for(const[lab,x,C]of lst){if(!x)continue;const key=y+' '+lab+':'+x.id;if(D.delivered[key])continue;try{const p=G.players[x.id],tt=x.t;if(k==='gg')optLedPay(x.id,y,x.name);if(p){const added=addAward(p,`${y} ${lab}`,tt);if(added!==false&&(A.winter||ours(tt)))p.mor=clamp((p.mor??60)+6,0,100);if(k==='gg')optAward(p,y);}
@@ -305,8 +319,9 @@ function awardCeremony(k,y=G.year){const A=G.awards&&G.awards[y];if(!A||!A.pend)
     D.delivered[key]=true;delete D.errors[key];}catch(e){D.errors[key]=String(e&&e.message||e);}}
   if(Object.keys(D.errors).length){awardCopySync(A,y);return;}
   A.pend[k]=false;try{
-  if(k==='mvp'){if(A.mvp&&!D.news.mvp){news('선수',`${awN(A.mvp)}, ${y} 정규시즌 MVP`,`${tname(A.mvp.t)}의 ${awN(A.mvp)}이(가) 1위표 ${A.mvp.v}표를 받아 MVP를 차지했습니다. ${A.mvp.line}.${awPredLine(A,'mvp')}`,ours(A.mvp.t)?3:0,{ref:A.mvp.id,fanW:ours(A.mvp.t)?2:0,act:{l:'시상 결과',a:'awOpen',v:String(y)}});D.news.mvp=true;}if(A.roy&&!D.news.roy){news('선수',`${awN(A.roy)}, ${y} 신인왕`,`${tname(A.roy.t)}의 ${awN(A.roy)}이(가) ${A.roy.v}표로 신인왕에 올랐습니다.`,ours(A.roy.t)?2:0,{ref:A.roy.id,act:{l:'시상 결과',a:'awOpen',v:String(y)}});D.news.roy=true;}}
-  else if(!D.news.gg){const gg=Object.values(A.gg).filter(x=>ours(x.t));news('선수',me==null?`${y} 골든글러브 수상자 발표`:gg.length?`${y} 골든글러브: ${tshort(me)} ${gg.length}명 수상`:`${y} 골든글러브, ${tshort(me)} 수상자 없어`,(me==null?Object.values(A.gg).filter(Boolean).map(awN).join(', '):gg.length?`${gg.map(awN).join(', ')}이(가) 황금장갑을 꼈습니다.`:'우리 구단은 수상자를 내지 못했습니다.')+awPredLine(A,'gg'),me==null?0:gg.length>=3?2:gg.length?1:-1,{act:{l:'시상 결과',a:'awOpen',v:String(y)}});try{starAwardsNews(y);}catch(e){}D.news.gg=true;}
+  if(k==='mvp'&&A.L1){const S1=awSets(A)[1];if(S1.mvp&&!D.news.mvp1){news('선수',`${awN(S1.mvp)}, ${y} ${A.lgN[1]} MVP`,`${tname(S1.mvp.t)}의 ${awN(S1.mvp)}이(가) 1위표 ${S1.mvp.v}표를 받아 ${A.lgN[1]} MVP를 차지했습니다. ${S1.mvp.line}.`,ours(S1.mvp.t)?3:0,{ref:S1.mvp.id,fanW:ours(S1.mvp.t)?2:0,act:{l:'시상 결과',a:'awOpen',v:String(y)}});D.news.mvp1=true;}if(S1.roy&&!D.news.roy1){news('선수',`${awN(S1.roy)}, ${y} ${A.lgN[1]} 신인왕`,`${tname(S1.roy.t)}의 ${awN(S1.roy)}이(가) ${S1.roy.v}표로 ${A.lgN[1]} 신인왕에 올랐습니다.`,ours(S1.roy.t)?2:0,{ref:S1.roy.id,act:{l:'시상 결과',a:'awOpen',v:String(y)}});D.news.roy1=true;}}
+  if(k==='mvp'){if(A.mvp&&!D.news.mvp){news('선수',`${awN(A.mvp)}, ${y} ${A.L1?A.lgN[0]:'정규시즌'} MVP`,`${tname(A.mvp.t)}의 ${awN(A.mvp)}이(가) 1위표 ${A.mvp.v}표를 받아 MVP를 차지했습니다. ${A.mvp.line}.${awPredLine(A,'mvp')}`,ours(A.mvp.t)?3:0,{ref:A.mvp.id,fanW:ours(A.mvp.t)?2:0,act:{l:'시상 결과',a:'awOpen',v:String(y)}});D.news.mvp=true;}if(A.roy&&!D.news.roy){news('선수',`${awN(A.roy)}, ${y} ${A.L1?A.lgN[0]+' ':''}신인왕`,`${tname(A.roy.t)}의 ${awN(A.roy)}이(가) ${A.roy.v}표로 신인왕에 올랐습니다.`,ours(A.roy.t)?2:0,{ref:A.roy.id,act:{l:'시상 결과',a:'awOpen',v:String(y)}});D.news.roy=true;}}
+  else if(!D.news.gg){const GA=awSets(A).flatMap(S=>Object.values(S.gg)),gg=GA.filter(x=>ours(x.t));news('선수',me==null?`${y} 골든글러브 수상자 발표`:gg.length?`${y} 골든글러브: ${tshort(me)} ${gg.length}명 수상`:`${y} 골든글러브, ${tshort(me)} 수상자 없어`,(me==null?GA.filter(Boolean).map(awN).join(', '):gg.length?`${gg.map(awN).join(', ')}이(가) 황금장갑을 꼈습니다.`:'우리 구단은 수상자를 내지 못했습니다.')+awPredLine(A,'gg'),me==null?0:gg.length>=3?2:gg.length?1:-1,{act:{l:'시상 결과',a:'awOpen',v:String(y)}});try{starAwardsNews(y);}catch(e){}D.news.gg=true;}
   if(k==='gg')optLedDone(y);
   if(!D.mail){G.cerNew={y,k,d:D.d};mail('홍보팀',`${y} ${k==='mvp'?`${ASSOC.s} 시상식(MVP·신인왕)`:'골든글러브 시상식'}`,`오늘 ${k==='mvp'?`${ASSOC.s} 시상식`:'골든글러브 시상식'}이 열렸습니다.${mine.length?` 우리 구단 수상: ${mine.join(', ')}.`:me==null?' 시상 결과를 기록했습니다.':' 우리 구단 수상자는 없습니다.'}\n\n시상식 화면에서 후보와 투표 결과를 확인할 수 있습니다.`,{imp:true,kind:'기록',...(mine.length?{cat:'must'}:{}),acts:[{l:'시상식 보기',a:'cerOpen',v:`${y}:${k}`}]});D.mail=true;}D.done=true;delete D.publishError;awardCopySync(A,y);}
   catch(e){A.pend[k]=true;D.publishError=String(e&&e.message||e);awardCopySync(A,y);throw e;}}

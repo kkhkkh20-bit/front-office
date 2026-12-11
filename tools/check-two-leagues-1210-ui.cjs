@@ -46,6 +46,28 @@ const SHOTS=process.env.SHOTS||'';
   await fit('assoc');
   await page.evaluate(()=>{ document.getElementById('lg2n0').value='한강 리그'; A.lg2Ren('0'); }); await page.waitForTimeout(200);
   (await page.evaluate(()=>lg2Name(0)==='한강 리그'&&ROUNDK.cs1.startsWith('한강 리그')))?good(`${w} rename applies to rounds`):bad(`${w} rename`);
+  /* stage 3: 20 clubs in divisions */
+  await page.evaluate(()=>{ G.ps=null; G.day=KD(11,20); G.year=G.year; for(let k=0;k<2;k++){ const c=popExpPick(true), c2=expPairOf(c,0); expPropose(c,{pair:c2}); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false; expDraft(); }
+    for(const t of G.teams){ if(t.born>G.year)t.born=G.year; } G.cal=buildCalendar(G.year); G.sea.rec=[]; G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:20+((i*7)%19),l:38-((i*7)%19),t:0}; }); G.day=G.cal.open+60; G.stops=[]; save(); A.go('league:stand'); A.itab('stand:tbl'); });
+  await page.waitForTimeout(300);
+  const dv=await page.evaluate(()=>({on:lg2DivOn(),rows:[...document.querySelectorAll('table.stt tbody')].map(b=>b.querySelectorAll('tr').length),h:[...document.querySelectorAll('.dv-h')].map(x=>x.textContent)}));
+  dv.on&&dv.rows.length===4&&dv.rows.every(n=>n===5)&&dv.h.length===4?good(`${w} division standings: 4 tables of 5`):bad(`${w} division standings ${JSON.stringify(dv)}`);
+  await fit('dv-standings');
+  await page.evaluate(()=>{ A.itab('stand:ps'); }); await page.waitForTimeout(300);
+  const dp=await page.evaluate(()=>({c:document.querySelectorAll('.psdv .psl2-c').length,t:(document.querySelector('.psdv')||{}).textContent||''}));
+  dp.c===7&&dp.t.includes('와일드카드')&&dp.t.includes('챔피언십')?good(`${w} division bracket: 7 series`):bad(`${w} division bracket ${dp.c}`);
+  await fit('dv-bracket');
+  await page.evaluate(()=>{ G.day=G.cal.end+1; G.ps=null; seasonEnd(); for(let k=0;k<3;k++){ G.day++; G.stops=[]; G.live=null; G.res=null; psDay(G.day); } G.stops=[]; save(); A.go('league:stand'); A.itab('stand:ps'); });
+  await page.waitForTimeout(300);
+  const dl=await page.evaluate(()=>({c:document.querySelectorAll('.psdv .psl2-c').length,live:document.querySelectorAll('.psdv .psl2-c.live,.psdv .psl2-c.done').length,rd:G.ps.round}));
+  dl.c===7&&dl.live>=1?good(`${w} live division bracket (${dl.rd})`):bad(`${w} live division bracket ${JSON.stringify(dl)}`);
+  await fit('dv-bracket-live');
+  await page.evaluate(()=>{ const y=G.year; for(const i of [0,1]){ const tid=G.ps.seedsL[i][0], p=domestic(tid).find(p=>!p.isP); Object.assign(lineFor(p,y,tid,'1군'),{g:140,pa:600,ab:510,h:170,hr:50-i,d:30,tr:2,rbi:110,bb:80,so:90}); }
+    const Aw=seasonAwards(y); Aw.pend={mvp:false,gg:false}; A.awOpen(String(y)); });
+  await page.waitForTimeout(300);
+  const aw=await page.evaluate(()=>{ const t=(document.querySelector('.awb')||{}).textContent||''; return {n0:t.includes(lg2Name(0)+' MVP'),n1:t.includes(lg2Name(1)+' MVP')}; });
+  aw.n0&&aw.n1?good(`${w} award board per league`):bad(`${w} award board ${JSON.stringify(aw)}`);
+  await fit('dv-awards');
   errors.length?bad(`${w} page errors: ${errors.slice(0,2).join(' | ')}`):good(`${w} no page errors`);
   await ctx.close(); srv.close&&srv.close();
  }

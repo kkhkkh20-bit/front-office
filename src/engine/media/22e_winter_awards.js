@@ -100,7 +100,7 @@ function winterAwardsDaily(A,y){
     const title=WINTER_AWARDS.find(x=>x[0]===E.key)[3]();
     const winners=E.winners.slice();
     if(E.key==='league'){
-      for(const [label,x] of [['MVP',A.mvp],['신인왕',A.roy]])if(x)winners.push({...x,label});
+      for(const B of awSets(A))for(const [label,x] of [['MVP',B.mvp],['신인왕',B.roy]])if(x)winners.push({...x,label:awLgTag(A,B)+label});
       for(const t of G.titles?.[y]||[])t.ids.forEach((id,i)=>winners.push({id,name:t.names[i],t:t.tids[i],label:t.k,line:tfmt(t.stat,t.v)}));
     }
     E.winners.forEach(x=>winterAwardRecord(y,x));

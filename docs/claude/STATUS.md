@@ -5,7 +5,7 @@ Updated 2026-12-10.
 User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
 
 ## Two leagues (12-10)
-- `expand20-1210`: 20 clubs, owners' vote for two leagues at 14-16 clubs, 144-game two-league schedule, climax + 한국시리즈, league tables/all-star. Not merged. Code `89b_two_leagues.js`; tests ONLY="양대리그"; UI tools/check-two-leagues-1210-ui.cjs. Stage 3 (divisions, per-league awards) not done.
+- `expand20-1210`: 20 clubs, two-league vote at 14-16 (old saves get it next Dec), 144-game schedules, stage 3 at 10+10: east/west divisions, wildcard(3)/championship(5)/한국시리즈 per league, per-league MVP/신인왕/GG. Single-league 11-15 clubs now 140-144 games ending after the draft. Staff pools (mgr/coach/scout/analyst/medical) scale clubs/10 (extra candidates px, side RNG). Not merged. Code 89b_two_leagues.js; tests ONLY="양대리그", "12-10", "스태프풀"; UI tools/check-two-leagues-1210-ui.cjs. Known: postseason series run one after another (ends ~mid Nov at 20 clubs); amateur pool does not scale with clubs (report only).
 
 ## Medical dept (12-09)
 
@@ -28,9 +28,8 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
 - Reviewed 366 school sources (including 300 AM_FACES) and 260 amateur FACE21 sources. New exclusions: 32 school/pro + 86 amateur; existing 27 duplicate exclusions retained. Stable source indexes, only excluded saved slots repaired, drafted identities and kits preserved. No staff-route leak found.
 - PASS: static 11357; full initial-world/main-RNG baseline 1511372 calls; ONLY="11-09b" 15/15; portrait tests 11/11; both builds. Actual Chrome before/after captures 58 schools/1512 roster entries/all 255 draft candidates; all after contact sheets visually inspected; zero excluded slots, errors or staff-route calls. PC 1366x768 and 390x844 fit checks pass.
-- Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
 - Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
-- Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
+- Prior 56 review findings: REVIEW-LADDER-BOUNDARIES-2026-12-02.md.
 
 ## Other checkouts
 - front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.

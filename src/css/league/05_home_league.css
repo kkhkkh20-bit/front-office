@@ -349,3 +349,5 @@ button.awb-r,button.awb-ps{cursor:pointer}button.awb-r:hover,button.awb-ps:hover
 .psl2-t.out{opacity:.55}.psl2-t.me b{text-decoration:underline}
 .psl2-c.live{border-color:var(--accent,#3b82f6)}
 .psl2-gm{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;color:var(--muted);margin-top:4px}
+.dv-h{margin:8px 0 4px;font-weight:700}
+.psdv .psl2-c h3{margin:0 0 2px}

@@ -89,6 +89,7 @@ function awardHistoryYears(){ const ys=new Set([...Object.keys(G.awards||{}),...
 function awardHistoryRows(hidden=typeof spoilG==='function'?spoilG():null){ const ys=awardHistoryYears(); const W=x=>x?{id:x.id,name:x.name??x.n,t:x.t}:null;
   return [...ys].sort((a,b)=>b-a).map(y=>{ const A=(G.awards||{})[y], S=(G.allStars||{})[y]; const o={y};
     if(A&&awShown(A,'mvp')){ o.mvp=W(A.mvp); o.roy=W(A.roy); } if(A&&awShown(A,'gg'))o.gg=['P','C','1B','2B','3B','SS','OF0','OF1','OF2','DH'].filter(k=>A.gg&&A.gg[k]).map(k=>({k,...W(A.gg[k])}));
+    if(A&&A.L1){ o.lgN=A.lgN; o.L1={}; if(awShown(A,'mvp')){ o.L1.mvp=W(A.L1.mvp); o.L1.roy=W(A.L1.roy); } if(awShown(A,'gg'))o.L1.gg=['P','C','1B','2B','3B','SS','OF0','OF1','OF2','DH'].filter(k=>A.L1.gg&&A.L1.gg[k]).map(k=>({k,...W(A.L1.gg[k])})); } /* stage 3: second league */
     const s=awardPsPublic(y,hidden).s; o.ps=Object.keys(s).length?Object.fromEntries(Object.entries(s).map(([k,v])=>[k,{id:v.id,name:v.n,t:v.t}])):null;
     if(S){ o.as={n:Object.values(S.teams||{}).flat().length,st:Object.fromEntries(ASG_SIDES.map(sd=>[sd,(S.teams[sd]||[]).filter(x=>x.starter).map(x=>({id:x.id,name:x.name,t:x.t,slot:x.slot}))])),game:S.game?{hs:S.game.hs,as:S.game.as,win:S.game.win,mvp:S.game.mvp}:null,hrd:S.hrd?S.hrd.L.find(x=>x[0]===S.hrd.w):null}; }
     return o; }); }

@@ -7081,13 +7081,13 @@ T('[검수 11-17 #161] 11월 특별지명으로 들어온 신생 구단은 이�
   ok(calNT(G.cal)===10,'이번 일정 구단 수 '+calNT(G.cal));
   G.year++; G.cal=buildCalendar(G.year); G.sea={y:G.year,rec:G.teams.map(()=>({w:0,l:0,t:0})),months:[]}; ok(seasonG()===140&&standingsNow().length===11,'다음 시즌에도 신생 구단이 빠짐: '+seasonG()+'/'+standingsNow().length);
   const cs=calStat(G.cal); ok(G.teams.every(t=>cs.g[t.id]===140),'11구단 일정 경기 수: '+JSON.stringify(cs.g)); });
-T('[검수 11-17 #162] 12구단 일정도 개막일(토요일)에 경기가 있고, 구단마다 132경기·홈 66경기다',()=>{ fresh(); expAddOne('원주'); expAddOne('전주'); ok(G.teams.length===12,'준비 실패: 12구단 아님');
+T('[검수 11-17 #162] 12구단 일정도 개막일(토요일)에 경기가 있고, 구단마다 143경기·홈 71~72경기다',()=>{ /* 12-10: 12 clubs 132 -> 143 games (13 per opponent) so the season ends after the draft; home 66 -> 71-72 */ fresh(); expAddOne('원주'); expAddOne('전주'); ok(G.teams.length===12,'준비 실패: 12구단 아님');
   const c=buildCalendar(G.year+1); ok(dobj(c.open).w===6,'개막일이 토요일이 아님'); ok((c.sched[c.open]||[]).length===6,'개막일 경기 '+(c.sched[c.open]||[]).length);
   const days=Object.keys(c.sched).map(Number).sort((a,b)=>a-b); ok(days[0]===c.open,'첫 경기가 개막일이 아님: '+dmd(days[0])+' / 개막 '+dmd(c.open));
-  const st=calStat(c); ok(G.teams.every(t=>st.g[t.id]===132&&st.h[t.id]===66),'경기·홈 수: '+JSON.stringify(st.g)+' '+JSON.stringify(st.h)); ok(days.every(d=>dobj(d).w!==1),'월요일 경기'); });
+  const st=calStat(c); ok(G.teams.every(t=>st.g[t.id]===143&&st.h[t.id]>=71&&st.h[t.id]<=72),'경기·홈 수: '+JSON.stringify(st.g)+' '+JSON.stringify(st.h)); ok(days.every(d=>dobj(d).w!==1),'월요일 경기'); });
 T('[검수 11-17 #163] 같은 구장(서울 종합야구장)을 쓰는 두 구단은 같은 날 함께 홈경기를 하지 않는다(10·11·12구단)',()=>{ fresh(); ok(calStadGroups().some(g=>g.includes(0)&&g.includes(1)),'준비 실패: 공동 구장 묶음 없음');
   for(const k of [10,11,12]){ if(k>10)expAddOne(k===11?'원주':'전주'); ok(G.teams.length===k,'준비 실패: '+k+'구단 아님');
-    for(let s=1;s<=4;s++){ const c=withRng(s*97+k,()=>buildCalendar(G.year+1)); const st=calStat(c); ok(st.conf===0,k+'구단 일정에서 공동 구장 홈경기가 겹침 '+st.conf+'일: '+st.confD.slice(0,5).join(',')); const G0=k===10?144:k===11?140:132; ok(G.teams.every(t=>st.g[t.id]===G0&&st.h[t.id]===G0/2),k+'구단 경기·홈 수가 어긋남 '+JSON.stringify(st.h)); } } });
+    for(let s=1;s<=4;s++){ const c=withRng(s*97+k,()=>buildCalendar(G.year+1)); const st=calStat(c); ok(st.conf===0,k+'구단 일정에서 공동 구장 홈경기가 겹침 '+st.conf+'일: '+st.confD.slice(0,5).join(',')); const G0=k===10?144:k===11?140:143; /* 12-10: 12 clubs 132 -> 143 (odd: home 71 or 72) */ ok(G.teams.every(t=>st.g[t.id]===G0&&Math.abs(st.h[t.id]-G0/2)<=(G0%2?.5:0)),k+'구단 경기·홈 수가 어긋남 '+JSON.stringify(st.h)); } } });
 T('[검수 11-17 #164] 창단 단장으로 부임하면 다른 구단의 남은 단장 제의는 끝나고, 눌러도 다시 이직하지 않는다(예전 저장 수리)',()=>{ fresh(); G.day=dnum(G.year,11,10); G.jobs=[]; const others=G.teams.filter(t=>t.id!==G.user).slice(0,2).map(t=>t.id); for(const o of others)jobOffer(o,false);
   ok(G.jobs.filter(j=>!j.done).length===2,'준비 실패: 제의 없음'); G.day=dnum(G.year,11,20); G.rep=70; expPropose(); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=true; const tid=expDraft(); ok(G.user===tid,'준비 실패: 창단 단장 부임 안 됨');
   ok(G.jobs.every(j=>j.done),'창단 단장 부임 뒤에도 다른 구단 제의가 남음'); const r=jobAnswer(others[0],true); ok(G.user===tid&&r.includes('제의가 없습니다'),'남은 제의를 누르자 다시 이직: '+r);
@@ -15679,7 +15679,7 @@ T('[12-05c 해외 C1205-03] 포스팅 복귀 선수의 FA 제한은 달력 연�
   const b=domestic(G.user).find(x=>!x.isP&&!x.prospect&&x.id!==q.id&&x.id!==r.id); b.svc=4; b.svcD=0; b.ovsRetY=y-4; delete b.ovsRetSv; b.hist=(b.hist||[]).filter(h=>h.y<y-4).concat([1,2,3,4].map(i=>({...bz(),y:y-4+i,t:G.user,lvl:'1군',pos:'SS',g:30,pa:70,ab:60,h:15}))); b.svc=8;
   const w=domestic(G.user).find(x=>!x.isP&&!x.prospect&&![q.id,r.id,b.id].includes(x.id)); w.svc=6; w.svcD=0; w.ovsRetY=y-2; delete w.ovsRetSv; ovsRetSvFix(); ok(!ovsRetLock(b)&&b.ovsRetSv===4*145,'30경기·등록 145일 선수의 끝난 FA 시계를 다시 잠금 '+b.ovsRetSv);
   ok(ovsRetLock(w)&&ovsRetYLeft(w)===2,'복귀 뒤 2시즌 선수의 남은 시즌 '+ovsRetYLeft(w)); w.regD={y,n:0}; G.regTrk=y; w.svc=7; ok(ovsRetLock(w),'수리 뒤 시즌은 실제 등록 연차로 센다'); });
-T('[12-05c 확장 C1205-04] 13~16개 구단 일정의 팀당 경기 수(144/130/140/150)와 seasonG·포스트시즌 확정 계산이 같다',()=>{ fresh(); const want={10:144,11:140,12:132,13:144,14:130,15:140,16:150};
+T('[12-05c 확장 C1205-04] 13~16개 구단 일정의 팀당 경기 수(144/130/140/150)와 seasonG·포스트시즌 확정 계산이 같다',()=>{ fresh(); const want={10:144,11:140,12:143,13:144,14:143,15:140,16:150}; /* 12-10: 12 clubs 132 -> 143, 14 clubs 130 -> 143 (season ends after the draft) */
   for(let n=10;n<=16;n++){ while(G.teams.length<n){ G.exp={city:'신도시'+G.teams.length,nick:'스타즈',region:'충청',market:.88,hist:[]}; expAddTeam(); } for(const t of G.teams)if(t.born)t.born=G.year;
     G.cal=withRng(1205+n,()=>buildCalendar(G.year)); const pairs=Object.values(G.cal.sched).flat(); const cnt=G.teams.map(t=>pairs.filter(x=>x.includes(t.id)).length);
     ok(Math.min(...cnt)===want[n]&&Math.max(...cnt)===want[n],n+'개 구단 일정 '+Math.min(...cnt)+'~'+Math.max(...cnt)); ok(seasonG()===want[n],n+'개 구단 seasonG '+seasonG());
@@ -18500,7 +18500,7 @@ T('[12-10 양대 리그] 일정: 8+8은 리그 안 7팀×16·인터리그 8팀×
     for(const [k,v] of Object.entries(p)){ const [a,b]=k.split(':').map(Number); if(lg2Of(a)===lg2Of(b))ok(v===inL,lbl+' 같은 리그 '+k+' '+v); else { ok(v===4,lbl+' 인터리그 '+k+' '+v); op[a]=(op[a]||0)+1; op[b]=(op[b]||0)+1; } }
     ok(G.teams.every(t=>op[t.id]===m),lbl+' 인터리그 상대 수'); ok(seasonG()===144,lbl+' seasonG'); };
   chk('8+8',16,8); LG2PAIR(); ok(G.teams.length===18&&[0,1].every(i=>lg2Teams(i).length===9),'9+9'); chk('9+9',14,8);
-  LG2PAIR(); ok(G.teams.length===20&&[0,1].every(i=>lg2Teams(i).length===10),'10+10'); chk('10+10',12,9);
+  LG2PAIR(); ok(G.teams.length===20&&[0,1].every(i=>lg2Teams(i).length===10),'10+10'); const D0=G.lg2.D; delete G.lg2.D; chk('10+10',12,9); G.lg2.D=D0; /* 12-10 stage 3: 10+10 now plays in divisions (3단계 tests); without divisions (D missing) the fallback stays 9x12 + 9 of 10 x4 */
   ok(expPairOf(popExpPick(true),0)===false,'20구단 상한'); });
 T('[12-10 양대 리그] 포스트시즌: 리그별 2-3위 3전 2선승 → 1위(1승 안고) 6전 → 두 리그 우승팀 한국시리즈, 올스타는 리그 대항 [양대리그]',()=>{ __seed(1212); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year);
   G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:50+i*2,l:94-i*2,t:0}; }); G.day=G.cal.end+1; G.ps=null; seasonEnd(); const P=G.ps, st=standingsNow(), L=[0,1].map(i=>st.filter(o=>lg2Of(o.tid)===i).map(o=>o.tid));
@@ -18524,6 +18524,69 @@ T('[12-10 확장] 상한 20: 17구단 단일 리그 일정, 양대 리그 뒤에
     const a0=G.teams.filter(t=>t.id<10).map(t=>domestic(t.id).length), c0=__rngCalls(); expDraft(); return {calls:__rngCalls()-c0,n:G.teams.length,lost:G.teams.filter(t=>t.id<10).map((t,i)=>a0[i]-domestic(t.id).length)}; };
   const one=run(false), two=run(true); ok(one.n===17&&two.n===18,'구단 수'); ok(one.calls===two.calls,'본 난수 '+one.calls+'/'+two.calls); ok(two.lost.every(x=>x===2),'기존 구단마다 2명: '+two.lost.join());
   ok([0,1].every(i=>G.teams.filter(t=>G.lg2.L[t.id]===i).length===9),'리그마다 하나씩'); { const H=G.exp.hist.slice(-2); ok(H.every(x=>x.ok)&&H[1].tid===G.exp.tid2&&H[0].tid===G.exp.tid&&H[0].city!==H[1].city,'창단 기록 2건'); } });
+const LG2DV=()=>{ fresh(); LG2ADD(16); LG2ON(); LG2PAIR(); LG2PAIR(); };
+T('[12-10 양대 리그 3단계] 10+10구단은 리그마다 동부·서부 지구(5팀씩)로 나누고, 144경기 = 같은 지구 4팀×13 + 다른 지구 5팀×12 + 인터리그 8팀×4(빠지는 두 팀은 해마다 바뀜) [양대리그]',()=>{ LG2DV();
+  ok(G.teams.length===20&&[0,1].every(i=>G.teams.filter(t=>lg2Of(t.id)===i).length===10),'10+10 '+G.teams.length); ok(lg2DivOn(),'지구제 켜짐');
+  for(const i of [0,1])for(const d of [0,1])ok(lg2DivTeams(i,d).length===5,'지구 5팀 '+i+d);
+  ok(!lg2DivCheck(),'지구 배정은 한 번만(멱등)'); ok(lg2Games()===144,'144경기');
+  const sets=[]; for(const yy of [G.year,G.year+1]){ const c=buildCalendar(yy), g={}, h={}, pr={}; let dup=0;
+    for(const d in c.sched){ const s=new Set(); for(const [a,b] of c.sched[d]){ if(s.has(a)||s.has(b))dup++; s.add(a); s.add(b); g[a]=(g[a]||0)+1; g[b]=(g[b]||0)+1; h[a]=(h[a]||0)+1; const k=Math.min(a,b)+'-'+Math.max(a,b); pr[k]=(pr[k]||0)+1; } }
+    ok(dup===0,'하루 두 경기 '+dup); ok(Object.values(g).every(v=>v===144),'팀당 144 '+JSON.stringify(g)); ok(Object.values(h).every(v=>v>=69&&v<=75),'홈 균형 '+Math.min(...Object.values(h))+'~'+Math.max(...Object.values(h)));
+    ok(c.end<=dnum(yy,10,10),'시즌 끝 '+dmd(c.end));
+    const id=x=>G.teams[x].id, ilg=new Set(); let bad=0;
+    for(let a=0;a<20;a++)for(let b=a+1;b<20;b++){ const n=pr[a+'-'+b]||0, A=id(a), B=id(b), want=lg2Of(A)!==lg2Of(B)?null:lg2Div(A)===lg2Div(B)?13:12; if(want==null){ if(n&&n!==4)bad++; if(n)ilg.add(a+'-'+b); } else if(n!==want)bad++; }
+    ok(bad===0,'상대별 경기 수 '+bad); const per={}; for(const k of ilg)for(const x of k.split('-'))per[x]=(per[x]||0)+1; ok(Object.values(per).length===20&&Object.values(per).every(v=>v===8),'인터리그 상대 8팀 '+JSON.stringify(per)); sets.push([...ilg].sort().join()); }
+  ok(sets[0]!==sets[1],'인터리그 상대가 해마다 바뀜'); });
+T('[12-10 양대 리그 3단계] 지구제 포스트시즌: 리그마다 지구 1위 둘(1·2번)과 와일드카드 둘(3·4번) → 1-4·2-3 3전 2선승(상위 시드 홈) → 5전 3선승 챔피언십 → 한국시리즈. 시상은 리그마다 MVP·신인왕·골든글러브 [양대리그]',()=>{ LG2DV(); G.cal=buildCalendar(G.year);
+  G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:60+((i*7)%19),l:84-((i*7)%19),t:0}; });
+  G.day=G.cal.end+1; G.ps=null; seasonEnd(); const P=G.ps; ok(P&&P.lg2&&P.dv&&P.round==='dw1','지구제 포스트시즌 시작 '+(P&&P.round));
+  const st=standingsNow(); for(const i of [0,1]){ const S=P.seedsL[i]; ok(S.length===4&&S.every(t=>lg2Of(t)===i),'시드 4팀 '+i);
+    const W=[0,1].map(d=>st.find(o=>lg2Of(o.tid)===i&&lg2Div(o.tid)===d).tid); ok(W.includes(S[0])&&W.includes(S[1])&&lg2Div(S[0])!==lg2Div(S[1]),'지구 1위가 1·2번 시드');
+    const rest=st.filter(o=>lg2Of(o.tid)===i&&!W.includes(o.tid)).map(o=>o.tid); ok(S[2]===rest[0]&&S[3]===rest[1],'와일드카드 = 나머지 승률 상위 둘'); }
+  const s0=P.cur; ok(s0.hi===P.seedsL[0][0]&&s0.lo===P.seedsL[0][3]&&s0.homes.every(x=>x===s0.hi)&&s0.need[0]===2,'1-4 3전 2선승 상위 홈');
+  ok(mkSeries('lc0',1,2,0).need[0]===3&&mkSeries('lc0',1,2,0).days.length===5,'챔피언십 5전 3선승');
+  ok(psSeriesWinner({round:'dw2',hi:1,lo:2,wh:1,wl:1,need:[2,2],days:[0,1,2],gi:3})[0]===1,'비기면 상위 시드');
+  const seen=[]; for(let n=0;n<80&&!P.done;n++){ G.day++; G.stops=[]; G.live=null; G.res=null; if(!seen.includes(P.round))seen.push(P.round); psDay(G.day); }
+  ok(P.done&&seen.join()==='dw1,dw2,dw3,dw4,lc0,lc1,ks','시리즈 순서 '+seen.join());
+  for(const i of [0,1]){ const lc=P.res[i?'lc1':'lc0'], w=[P.res[i?'dw3':'dw1'][0],P.res[i?'dw4':'dw2'][0]]; ok(w.includes(lc[0])&&w.includes(lc[1]),'챔피언십은 와일드카드 승자끼리'); }
+  ok([P.res.ks[0],P.res.ks[1]].sort().join()===[P.res.lc0[0],P.res.lc1[0]].sort().join(),'한국시리즈는 두 리그 우승팀');
+  ok(psRoundOf(ROUNDK.dw3)==='dw3'&&psRoundOf(ROUNDK.lc1)==='lc1'&&psRoundOf(ROUNDK.dw1)==='dw1','라운드 이름 되읽기');
+  const L=psL2Losers(P.res); ok(L.cs2Lose.length===2&&L.cs1Lose.length===4,'탈락팀 2+4'); const ar=psArchiveSnapshot(P,G.year); ok(ar.dv&&ar.lc0&&ar.dw4,'보관 기록');
+  const y=G.year, bat=(tid,hr)=>{ const p=domestic(tid).find(p=>!p.isP); Object.assign(lineFor(p,y,tid,'1군'),{g:140,pa:600,ab:510,h:170,hr,d:30,tr:2,rbi:110,bb:80,so:90}); return p; };
+  const a0=bat(P.seedsL[0][0],55), a1=bat(P.seedsL[1][0],50); G.day=KD(11,20); const A=withRng(rngHash('t3aw'),()=>seasonAwards(y));
+  ok(A.L1&&A.lgN&&A.lgN[1]===lg2Name(1),'리그별 시상 구조'); ok((A.cand.mvp||[]).every(c=>lg2Of(c.t)===0)&&(A.L1.cand.mvp||[]).every(c=>lg2Of(c.t)===1),'후보는 자기 리그');
+  ok(A.mvp&&A.mvp.id===a0.id&&A.L1.mvp&&A.L1.mvp.id===a1.id,'리그 MVP 둘 '+JSON.stringify([A.mvp&&A.mvp.name,A.L1.mvp&&A.L1.mvp.name]));
+  ok(Object.values(A.gg).every(x=>lg2Of(x.t)===0)&&Object.values(A.L1.gg).every(x=>lg2Of(x.t)===1)&&Object.keys(A.L1.gg).length>=1,'골든글러브 리그별');
+  awardCeremony('mvp',y); ok((G.players[a0.id].aw||[]).includes(y+' MVP')&&(G.players[a1.id].aw||[]).includes(y+' MVP'),'두 리그 MVP 수상 기록'); });
+T('[12-10 양대 리그 옛 저장] 지금 배포판의 16구단 저장(양대 리그 칸 없음)을 불러오면 다음 12월 3일 의무 안건, 12일 표결이 열린다. 15구단 옛 저장은 우리가 안건을 올릴 수 있다 [양대리그] [11-09b]',()=>{ fresh(); LG2ADD(16); delete G.lg2; G.exp=G.exp||null;
+  G=JSON.parse(JSON.stringify(G)); ok(!G.lg2&&G.teams.length===16,'옛 16구단 저장 모양'); const r0=__rngState();
+  ok(String(assocDaily).includes('lg2Daily('),'협회 일과에서 표결 일정을 돈다'); for(let d=KD(12,1);d<KD(12,3);d++){ G.day=d; lg2Daily(d); } ok(!G.lg2,'12월 3일 전에는 칸을 만들지 않음'); ok(__rngState()===r0,'주 난수 무사용');
+  for(let d=KD(12,3);d<=KD(12,11);d++){ G.day=d; lg2Daily(d); } ok(G.lg2&&G.lg2.prop&&G.lg2.prop.n===16,'12월 3일 의무 안건'); ok(G.evs.some(e=>e.k==='lg2')||G.unemp,'우리 구단 표 묻기'); for(let d=KD(12,12);d<=KD(12,13);d++){ G.day=d; lg2Daily(d); }
+  const S=G.lg2; ok(S&&S.hist.length===1&&S.hist[0].y===G.year&&S.hist[0].n===16,'16구단 의무 표결 '+JSON.stringify(S&&S.hist)); ok(__rngState()===r0,'표결도 주 난수 무사용');
+  fresh(); LG2ADD(15); delete G.lg2; G=JSON.parse(JSON.stringify(G)); G.day=KD(11,10); ok(lg2CanPropose()==='','15구단 옛 저장: 안건 상정 가능 '+lg2CanPropose()); });
+T('[12-10 일정 11~15구단] 단일 리그 11~15구단은 140~144경기(11·15구단 140, 12·14구단 143, 13구단 144)이고 시즌은 신인 드래프트 뒤에 끝난다. 옛 저장의 이번 시즌 일정은 예전 경기 수 그대로 [11-09b]',()=>{ fresh();
+  const want={11:140,12:143,13:144,14:143,15:140};
+  for(let n=11;n<=15;n++){ LG2ADD(n); const c=buildCalendar(G.year+1), g={}; for(const d in c.sched)for(const [a,b] of c.sched[d]){ g[a]=(g[a]||0)+1; g[b]=(g[b]||0)+1; }
+    const V=[...new Set(Object.values(g))]; ok(V.length===1&&V[0]===want[n],n+'구단 경기 수 '+V.join('/')); ok(c.end>c.draft&&c.end<=dnum(G.year+1,10,10),n+'구단 시즌 끝 '+dmd(c.end)+' 드래프트 '+dmd(c.draft)); }
+  fresh(); LG2ADD(14); const c0=buildCalendar(G.year); ok(c0.lv===2,'새 일정 표시'); G.cal=c0; ok(seasonG()===143,'새 일정 143'); delete G.cal.lv; G.cal.y=(G.sea&&G.sea.y)??G.year; ok(seasonG()===130,'옛 일정은 130 그대로'); });
+T('[12-10 스태프 풀] 후보 시장(감독·코치·스카우트·분석원·의무)은 구단 수/10배로 커진다(10구단은 그대로). 20구단에서 겨울 세 번 동안 AI·우리 구단 모두 코치·의무 자리를 다 채우고 시장이 마르지 않는다 [스태프풀]',()=>{ fresh();
+  ok(stPoolK()===1&&stPoolX(12)===0&&stPoolX(5)===0,'10구단 배율이 1이 아님'); G.cmMonth=0; coachMarketMonth(); ok(!G.cmarket.some(c=>c.px),'10구단에 추가 후보');
+  LG2DV(); ok(G.teams.length===20&&stPoolK()===2&&stPoolX(12)===12,'20구단 배율');
+  const roleN=(L,k)=>L.filter(c=>c.role===k).length, me=G.user, ai=G.teams.filter(t=>t.id!==me);
+  for(let w=0;w<3;w++){
+    for(const t of G.teams){ const C=G.coach[t.id]; for(const k of CKEYS)if(C[k]){ C[k].yrs=1; C[k].cs=null; } const X=G.medSt&&G.medSt.t[t.id]; if(X)for(const k of MEDKEYS)if(X[k])X[k].yrs=1; } /* every contract ends this winter */
+    G.day=KD(11,2); coachYear(); medDaily();
+    for(const t of ai){ const C=G.coach[t.id]; for(const k of CKEYS)ok(!!C[k],''+(w+1)+'번째 겨울 '+(t.name)+' '+(CROLE[k].l)+' 빈자리'); for(const k of MEDKEYS)ok(!!G.medSt.t[t.id][k],''+(w+1)+'번째 겨울 '+(t.name)+' 의무 '+(k)+' 빈자리'); }
+    G.cmMonth=0; coachMarketMonth(); medMktFill('t'+w);
+    for(const k of CKEYS)ok(roleN(G.cmarket,k)>=6,'코치 시장 '+(CROLE[k].l)+' '+(roleN(G.cmarket,k))+'명');
+    for(const k of MEDKEYS)ok(roleN(G.medSt.mkt,k)>=10,'의무 시장 '+(k)+' '+(roleN(G.medSt.mkt,k))+'명');
+    const C=G.coach[me]; for(const k of CKEYS)if(!C[k]){ const c=G.cmarket.find(x=>x.role===k&&!coachHireWhy(me,x,{years:1,cur:null})); ok(!!c,'우리 '+(CROLE[k].l)+' 후보 없음'); if(c){ const e=hireCoach(c.id,1); ok(!e&&C[k],'우리 '+(CROLE[k].l)+' 영입 실패: '+(e)+''); } }
+    const X=G.medSt.t[me]; for(const k of MEDKEYS)if(!X[k]){ const c=G.medSt.mkt.find(x=>x.role===k&&!medHireWhy(me,x,2)); ok(!!c,'우리 의무 '+(k)+' 후보 없음'); if(c){ const e=medHire(c.id,2); ok(!e&&X[k],'우리 의무 '+(k)+' 영입 실패: '+(e)+''); } }
+    G.year++; }
+  G.mmarket=[]; refreshMgrMarket(false); ok(G.mmarket.filter(m=>m.px).length===5&&G.mmarket.length>=10,'감독 후보 '+(G.mmarket.length)+'명');
+  G.amarketM=0; anaMarket(); ok(G.amarket.length>=24,'분석원 후보 '+(G.amarket.length)+'명');
+  G.scoutMarketM=0; scoutMkt(); ok(G.scoutMarket.length>=24,'스카우트 후보 '+(G.scoutMarket.length)+'명');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

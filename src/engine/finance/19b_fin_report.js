@@ -40,7 +40,7 @@ function merchMul(tid,o){ o=o||{}; if(!merchOn())return {m:1,star:0,fan:0,res:0,
   return {m:Math.round(clamp(1+star+fanF+res+pop,.55,1.8)*1000)/1000,star,fan:fanF,res,pop,v}; }
 /* base: the old '광고·상품' amount (unrounded). Returns the two ledger lines */
 function adMerch(tid,base,o){ const all=Math.round(base), ad=Math.round(base*(1-MERCH_SH)), M=merchMul(tid,o); const merch=merchOn()?Math.round(base*MERCH_SH*M.m):all-ad; return {ad,merch,M}; }
-function merchResOf(tid,P){ /* season results for merch from a postseason record (G.ps or settlement ps) */ if(!P)return {}; const res=P.res||{}; const made=[P.champ,P.runner,res.po&&res.po[1],res.spo&&res.spo[1],res.wc&&res.wc[1],P.poLose,P.spoLose,P.wcLose,...['cs1','cs1b','cs2','cs2b'].map(k=>res[k]&&res[k][1]),...(P.cs2Lose||[]),...(P.cs1Lose||[])].filter(x=>x!=null).includes(tid); return {champ:P.champ===tid,runner:P.runner===tid,ps:made}; }
+function merchResOf(tid,P){ /* season results for merch from a postseason record (G.ps or settlement ps) */ if(!P)return {}; const res=P.res||{}; const made=[P.champ,P.runner,res.po&&res.po[1],res.spo&&res.spo[1],res.wc&&res.wc[1],P.poLose,P.spoLose,P.wcLose,...['cs1','cs1b','cs2','cs2b','dw1','dw2','dw3','dw4','lc0','lc1'].map(k=>res[k]&&res[k][1]),...(P.cs2Lose||[]),...(P.cs1Lose||[])].filter(x=>x!=null).includes(tid); return {champ:P.champ===tid,runner:P.runner===tid,ps:made}; }
 
 /* ---------- parent-company strength (재력 등급) ---------- */
 const PC_STR={S:{m:1.2,bank:.45,rate:.04,t:'최상위'},A:{m:1.1,bank:.4,rate:.045,t:'우량'},B:{m:1,bank:.35,rate:.05,t:'보통'},C:{m:.85,bank:.28,rate:.06,t:'약함'},D:{m:.7,bank:.2,rate:.075,t:'위기'}};

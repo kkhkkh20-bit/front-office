@@ -142,11 +142,17 @@ function psSeedNews(){ const P=G.ps; if(P&&P.lg2)return psSeedNewsLg2(P); if(!P|
   if(rk<=5)news('경기',`${nm}, 정규시즌 ${rk}위로 가을야구 진출 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${rk}위에 올라 ${rk===2?'플레이오프':rk===3?'준플레이오프':'와일드카드 결정전'}부터 포스트시즌을 치릅니다. ${pr>=2?`${pr}년 연속 가을야구입니다.`:lastPs!=null?`${y-lastPs}년 만의 가을야구입니다.`:`${titleSince()}년 기록 이후 첫 가을야구입니다.`}`,2,{fanW:2});
   else { const o5=P.order[4],gb=((o5.w-me.w)-(o5.l-me.l))/2,tb=(P.tbRes||[]).slice().reverse().find(x=>x.pos===5&&x.l===G.user&&x.w===o5.tid),pts=tb&&[tb.w,tb.l].includes(tb.h)&&Array.isArray(tb.p)&&tb.p.length>=2&&tb.p.every(Number.isFinite)?`${tb.p[tb.h===tb.l?0:1]}–${tb.p[tb.h===tb.w?0:1]}로 `:'',reason=tb?`5위 결정전에서 ${tshort(o5.tid)}에 ${pts}패해`:`5위 ${tshort(o5.tid)}에 ${gb}경기 뒤져`; news('경기',`${nm}, ${rk}위로 시즌 마감… 가을야구 탈락 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${reason} 포스트시즌에 나가지 못합니다. ${lastPs!=null?`마지막 가을야구는 ${lastPs}년입니다.`:`${titleSince()}년 기록 이후 아직 가을야구가 없습니다.`}`,-2); } }
 /* 12-10 two leagues: each league's pennant winner, then our club's place in its league (top 3 = climax series) */
-function psSeedNewsLg2(P){ if(P.seedNews)return; P.seedNews=1; const y=P.y??G.year, N=P.lgN||[lg2Name(0),lg2Name(1)];
+function psSeedNewsLg2(P){ if(P.seedNews)return; P.seedNews=1; const y=P.y??G.year, N=P.lgN||[lg2Name(0),lg2Name(1)]; if(P.dv)return psSeedNewsDv(P,y,N);
   for(const i of [0,1]){ const t=P.seedsL[i][0], r=(P.order||[]).find(o=>o.tid===t)||{w:0,l:0}; news('경기',`${tshort(t)}, ${y} ${N[i]} 우승(정규시즌 1위)`,`${tname(t)}이(가) ${r.w}승 ${r.l}패${r.t?` ${r.t}무`:''}로 ${N[i]} 1위를 차지했습니다. 1승을 안고 클라이맥스 최종 단계에 나갑니다.`,t===G.user&&!G.unemp?3:0,{tid:t}); }
   if(G.unemp)return; const i=lg2Of(G.user); if(i==null)return; const L=(P.order||[]).filter(o=>lg2Of(o.tid)===i), rk=L.findIndex(o=>o.tid===G.user)+1, me=L[rk-1]; if(!rk||rk===1)return; const nm=tshort(G.user);
   if(rk<=3)news('경기',`${nm}, ${N[i]} ${rk}위로 가을야구 진출 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${N[i]} ${rk}위에 올라 클라이맥스 1단계(3전 2선승, ${rk===2?'홈':'원정'})부터 포스트시즌을 치릅니다.`,2,{fanW:2});
   else news('경기',`${nm}, ${N[i]} ${rk}위로 시즌 마감… 가을야구 탈락 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${N[i]} ${rk}위에 머물러 포스트시즌에 나가지 못합니다.`,-2); }
+/* stage 3 (divisions): division winners, then the user's place */
+function psSeedNewsDv(P,y,N){ const rec=t=>(P.order||[]).find(o=>o.tid===t)||{w:0,l:0}, wl=r=>`${r.w}승 ${r.l}패${r.t?` ${r.t}무`:''}`;
+  for(const i of [0,1])for(const t of P.seedsL[i].slice(0,2)){ const d=lg2Div(t); news('경기',`${tshort(t)}, ${y} ${lg2DivName(i,d)} 우승`,`${tname(t)}이(가) ${wl(rec(t))}로 ${lg2DivName(i,d)} 1위를 차지했습니다. ${N[i]} ${P.seedsL[i].indexOf(t)+1}번 시드로 와일드카드 시리즈를 홈에서 치릅니다.`,t===G.user&&!G.unemp?3:0,{tid:t}); }
+  if(G.unemp)return; const i=lg2Of(G.user); if(i==null)return; const k=P.seedsL[i].indexOf(G.user), nm=tshort(G.user), d=lg2Div(G.user), L=(P.order||[]).filter(o=>lg2Of(o.tid)===i&&lg2Div(o.tid)===d), rk=L.findIndex(o=>o.tid===G.user)+1, me=rec(G.user);
+  if(k>=2)news('경기',`${nm}, ${N[i]} 와일드카드로 가을야구 진출`,`${tname(G.user)}이(가) ${wl(me)}로 ${N[i]} ${k+1}번 시드를 받아 와일드카드 시리즈(3전 2선승, 원정)부터 포스트시즌을 치릅니다.`,2,{fanW:2});
+  else if(k<0)news('경기',`${nm}, ${lg2DivName(i,d)} ${rk}위로 시즌 마감… 가을야구 탈락 확정`,`${tname(G.user)}이(가) ${wl(me)}로 ${lg2DivName(i,d)} ${rk}위에 머물러 포스트시즌에 나가지 못합니다.`,-2); }
 /* 우리 구단이 한국시리즈 전 라운드에서 떨어질 때 */
 function psOutNews(round,res){ if(G.unemp||!res||res[1]!==G.user||round==='ks'||round==='tb')return; const nm=tshort(G.user);
   news('경기',`${nm}, ${ROUNDK[round]}에서 탈락… 가을야구 마감`,`${tname(G.user)}이(가) ${round==='wc'&&res[2]<=res[3]?`${tname(res[0])}과(와) ${res[3]||res[2]?`${res[3]}승 ${res[2]}패로 맞섰지만`:'비겼지만'} 1승을 안고 시작한 4위 어드밴티지에 밀려`:`${tname(res[0])}에 시리즈 ${res[3]}승 ${res[2]}패로 밀려`} 시즌을 마쳤습니다. ${titleDrought(G.user)}.`,-1); }

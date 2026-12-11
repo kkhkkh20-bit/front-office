@@ -82,6 +82,10 @@ function coachInit(){ G.coach=G.coach||{}; G.cmarket=G.cmarket||[];
   const used=coachDepthIds(); for(const t of G.teams){const C=G.coach[t.id],m=G.mgr[t.id];if(!C)continue;for(const k of COACH_EXTRA_ROLES){if(C[k]!==undefined)continue;const tag='seat:'+t.id+':'+k+':'+(C.hc?.id||m?.id||'none'),cl=m&&t.id!==ME()?(m.clan||[]).find(c=>c.role===k):null;const c=cl||coachDepthMake(k,tag,used,false);c.yrs=withRng(rngHash('coach-depth-contract',G.year,tag,c.id),()=>ri(1,3));C[k]=c;}}
   G.coachDepthV=1; }
 /* 코치 후보: 자리마다 4~5명. 스타 코치(드묾·비쌈), 베테랑, 보통, 젊은 지도자(싸지만 낮음)가 섞인다 */
+/* Staff pools grow with the league (owner 12-10): k = clubs/10, 1 at 10 clubs or fewer, so the 10-club world is unchanged. Extra candidates carry px and draw from side streams (withRng), so the base pool keeps its main-stream draws. */
+function stPoolK(){ const n=(G.teams||[]).length; return n>10?n/10:1; }
+function stPoolX(base){ return Math.max(0,Math.round(base*stPoolK())-base); }
+function stPxR(tag,c){ return withRng(rngHash('stPx',tag,c&&c.id),R); }
 function mkCandCoach(k){ const x=R(); const c=x<.1?mkCoach(k,{boost:ri(9,15)}):x<.32?mkCoach(k,{boost:ri(3,7)}):x<.78?mkCoach(k):mkCoach(k,{boost:-ri(2,6)});
   if(x>=.78){ const o=obYoungCoach(k); if(o)return o; /* 자리를 찾는 은퇴 선수가 있으면 그 사람이 젊은 지도자로 */ c.age=ri(33,41); c.car=pick(['은퇴 2년 차 젊은 지도자','전력분석원 출신','2군 코치 경력 3년','해외 코치 연수 막 마침']); c.sal=round5(Math.max(40,c.sal*.7)); }
   if(x<.1){ c.car=pick(['우승 코치진 출신','국가대표 코치 경력','레전드 선수 출신','타 구단 수석코치 출신']); c.star=true; } return c; }
@@ -93,9 +97,11 @@ function refreshCoachMarket(){ const L=[]; for(const k of CBASE){ const n=ri(2,4
 /* 매달 초: 새 후보가 들어오고 오래된 후보 일부는 다른 일을 찾아 떠난다 */
 function coachMarketMonth(){ const o=dobj(G.day); const mk=o.y*100+o.m; if(G.cmMonth===mk)return; G.cmMonth=mk;
   if(o.m===8&&!G.unemp&&G.coach&&G.coach[G.user]&&G.cExpY!==G.year){ G.cExpY=G.year; staffExpNote(); } /* 같은 사람 만료 안내는 한 해 한 번(8월·9월 중복 방지, 검수 11-06) */ G.cmarket=G.cmarket||[];
-  const leave=G.cmarket.filter(c=>c.res!==G.user&&!loyWait(c)&&R()<.12&&c.res==null).map(c=>c.id); /* 타 구단 우선권도 보호한다. 기존 월간 추첨 순서는 유지한다(검수 #516). */ G.cmarket=G.cmarket.filter(c=>!leave.includes(c.id)); const n=ri(6,10); for(let i=0;i<n;i++)G.cmarket.push(mkCandCoach(pick(CKEYS)));
-  for(const k of CKEYS){let n=G.cmarket.filter(c=>c.role===k).length;while(n++<3)G.cmarket.push(mkCandCoach(k));} /* 월간 교체 뒤에도 분야별 후보층을 유지한다. */
-  if(G.cmarket.length>CKEYS.length*6){const protectedIds=new Set(),seen={};for(const c of [...G.cmarket].reverse()){if(c.res!=null||loyWait(c)||(seen[c.role]||0)<3){protectedIds.add(c.id);seen[c.role]=(seen[c.role]||0)+1;}}const room=Math.max(0,CKEYS.length*6-protectedIds.size),rest=new Set(room?G.cmarket.filter(c=>!protectedIds.has(c.id)).slice(-room).map(c=>c.id):[]);G.cmarket=G.cmarket.filter(c=>protectedIds.has(c.id)||rest.has(c.id));} }
+  const leave=G.cmarket.filter(c=>c.res!==G.user&&!loyWait(c)&&(c.px?stPxR(mk,c):R())<.12&&c.res==null).map(c=>c.id); /* 타 구단 우선권도 보호한다. 기존 월간 추첨 순서는 유지한다(검수 #516). */ G.cmarket=G.cmarket.filter(c=>!leave.includes(c.id)); const n=ri(6,10); for(let i=0;i<n;i++)G.cmarket.push(mkCandCoach(pick(CKEYS)));
+  for(const k of CKEYS){let n=G.cmarket.filter(c=>c.role===k&&!c.px).length;while(n++<3)G.cmarket.push(mkCandCoach(k));} /* 월간 교체 뒤에도 분야별 후보층을 유지한다. */
+  if(stPoolK()>1)withRng(rngHash('cmPx',mk,G.teams.length),()=>{ const add=c=>{ c.px=1; G.cmarket.push(c); }; for(let i=stPoolX(8);i>0;i--)add(mkCandCoach(pick(CKEYS))); const f=Math.round(3*stPoolK()); for(const k of CKEYS){ let n=G.cmarket.filter(c=>c.role===k).length; while(n++<f)add(mkCandCoach(k)); } }); /* 12-10: more clubs, more candidates (monthly inflow ~8 and the per-role floor 3 scale by clubs/10) */
+  const capN=Math.round(CKEYS.length*6*stPoolK()), keepN=Math.round(3*stPoolK()); /* 12-10: the market cap and the per-role keep scale with clubs/10 too */
+  if(G.cmarket.length>capN){const protectedIds=new Set(),seen={};for(const c of [...G.cmarket].reverse()){if(c.res!=null||loyWait(c)||(seen[c.role]||0)<keepN){protectedIds.add(c.id);seen[c.role]=(seen[c.role]||0)+1;}}const room=Math.max(0,capN-protectedIds.size),rest=new Set(room?G.cmarket.filter(c=>!protectedIds.has(c.id)).slice(-room).map(c=>c.id):[]);G.cmarket=G.cmarket.filter(c=>protectedIds.has(c.id)||rest.has(c.id));} }
 /* 보조 코치 명단: 단장이 맡은 구단은 G.coachX, 떠난 구단(야인이면 전 구단)은 그 구단에 남긴 명단(검수 11-09zs) */
 function axOf(tid){ return (tid===G.user&&!G.unemp?G.coachX:((G.orgT||{})[tid]||{}).coachX)||[]; }
 function coachSal(tid,now){ return sum(Object.values(coachesOf(tid)).concat(axOf(tid)).filter(c=>c&&!(now&&c.cs!=null&&c.cs>G.year)).map(c=>c.sal))+pcSalOf(tid,now); } /* 플레잉코치 수당은 코치진 연봉에 한 번만(선수 연봉은 선수단 연봉) */ /* now: 올해 실제로 받는 코치만(다음 시즌부터인 계약 제외) */

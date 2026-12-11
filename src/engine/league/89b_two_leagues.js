@@ -30,21 +30,50 @@ function lg2Assign(){ const S=lg2St(), T=G.teams.slice().sort((a,b)=>lg2Lat(b)-l
 /* a club joining after the split: the smaller league, else the league whose average latitude is nearer */
 function lg2Join(tid){ const S=G.lg2; if(!S||!S.on)return null; const t=team(tid); const n=[0,1].map(i=>G.teams.filter(x=>x.id!==tid&&S.L[x.id]===i));
   let i; if(n[0].length!==n[1].length)i=n[0].length<n[1].length?0:1; else { const m=n.map(L=>L.length?avg(L.map(lg2Lat)):36), la=lg2Lat(t); i=Math.abs(la-m[0])<=Math.abs(la-m[1])?0:1; }
-  S.L[tid]=i; return i; }
+  S.L[tid]=i; lg2DivCheck(); return i; }
 /* expansion after the split adds two clubs at once while the leagues are equal (16 -> 18 -> 20) */
 function lg2PairExp(){ const S=typeof G!=='undefined'&&G&&G.lg2; return !!(S&&S.on&&G.teams.length%2===0); }
 /* past 16 clubs only with two leagues */
 function lg2ExpBlock(){ return G.teams.length>=LG2_MUST&&!(G.lg2&&G.lg2.on); }
+/* ---------- divisions (stage 3, 10+10 clubs) ----------
+   When both leagues reach 10 clubs each league splits east/west (city longitude; ties: lower id first) into two divisions of 5.
+   Schedule: 4 division rivals x13, 5 other-division clubs x12, 8 of 10 interleague clubs x4 (two left out, rotating yearly) = 144.
+   Postseason per league: the two division winners (seeded 1-2 by record) and the two best other clubs (3-4): 1v4 and 2v3 best-of-3 at the higher seed,
+   best-of-5 league championship, then the Korean Series between the champions. */
+const LG2_LON={서울:126.98,인천:126.7,수원:127.03,고양:126.83,성남:127.13,용인:127.18,화성:126.83,부천:126.78,안산:126.83,평택:127.11,원주:127.95,춘천:127.73,강릉:128.9,
+  대전:127.38,청주:127.49,천안:127.15,세종:127.29,광주:126.85,전주:127.15,순천:127.49,목포:126.39,부산:129.08,대구:128.6,울산:129.31,창원:128.68,포항:129.37,김해:128.89,제주:126.53};
+const LG2_REG_LON={수도권:127,강원:128.2,충청:127.3,호남:126.9,영남:128.9,제주:126.5};
+const LG2_DIVN=['동부','서부'];
+function lg2Lon(t){ if(!t)return 127.5; const v=LG2_LON[t.city]; if(v!=null)return v; const r=typeof popReg==='function'?popReg(t.city,t):null; return LG2_REG_LON[r]??127.5; }
+function lg2Div(tid){ const S=typeof G!=='undefined'&&G&&G.lg2; if(!S||!S.D)return null; const v=S.D[tid]; return v===0||v===1?v:null; }
+function lg2DivName(i,d,short){ return short?LG2_DIVN[d]+' 지구':`${lg2Name(i)} ${LG2_DIVN[d]} 지구`; }
+/* both leagues at 10: assign divisions once (idempotent, RNG-free) */
+function lg2DivCheck(){ const S=G.lg2; if(!S||!S.on)return false; const L=[0,1].map(i=>G.teams.filter(t=>S.L[t.id]===i)); if(L.some(x=>x.length!==10))return false;
+  if(S.D&&G.teams.every(t=>lg2Div(t.id)!=null))return false; S.D={}; for(const T of L){ T.slice().sort((a,b)=>lg2Lon(b)-lg2Lon(a)||a.id-b.id).forEach((t,k)=>{ S.D[t.id]=k<5?0:1; }); } return true; }
+/* divisions in force for season y */
+function lg2DivOn(y){ if(!lg2Split(y))return false; for(const i of [0,1]){ const T=lg2Teams(i,y); if(T.length!==10)return false; const n0=T.filter(t=>lg2Div(t.id)===0).length; if(n0!==5||T.some(t=>lg2Div(t.id)==null))return false; } return true; }
+function lg2DivTeams(i,d,y){ return lg2Teams(i,y).filter(t=>lg2Div(t.id)===d); }
 /* ---------- schedule ---------- */
 const LG2_FMT={7:{lin:[3,3,3,3,3,2],lout:[3,3],k:7},8:{lin:[3,3,3,3,2,2],lout:[2,2],k:8},9:{lin:[3,3,2,2,2,2],lout:[2,2],k:8},10:{lin:[3,3,2,2,2],lout:[2,2],k:9}};
 function lg2Fmt(y){ if(!lg2Split(y))return null; const m=lg2Teams(0,y).length; return LG2_FMT[m]?{m,...LG2_FMT[m]}:null; }
-function lg2Games(y){ const F=lg2Fmt(y); return F?sum(F.lin)*(F.m-1)+sum(F.lout)*F.k:null; }
+function lg2Games(y){ if(lg2DivOn(y))return 144; const F=lg2Fmt(y); return F?sum(F.lin)*(F.m-1)+sum(F.lout)*F.k:null; }
 function lg2RR(ids){ const a=ids.slice(); if(a.length%2)a.push(null); const T=a.length, out=[]; let arr=a.slice();
   for(let r=0;r<T-1;r++){ const pr=[]; for(let i=0;i<T/2;i++){ const x=arr[i], z=arr[T-1-i]; if(x!=null&&z!=null)pr.push([x,z]); } out.push(pr); arr=[arr[0],arr[T-1],...arr.slice(1,T-1)]; } return out; }
 /* rounds for buildCalendar: [{pr, lens}] — in-league rounds of both leagues side by side, then interleague rounds (k of m, rotating by year) */
-function lg2Rounds(y){ const F=lg2Fmt(y); if(!F)return null; const A=lg2Teams(0,y).map(t=>t.id).sort((a,b)=>a-b), B=lg2Teams(1,y).map(t=>t.id).sort((a,b)=>a-b);
+function lg2Rounds(y){ if(lg2DivOn(y))return lg2DivRounds(y); const F=lg2Fmt(y); if(!F)return null; const A=lg2Teams(0,y).map(t=>t.id).sort((a,b)=>a-b), B=lg2Teams(1,y).map(t=>t.id).sort((a,b)=>a-b);
   const ra=lg2RR(A), rb=lg2RR(B), out=[]; for(let r=0;r<ra.length;r++)out.push({pr:[...ra[r],...(rb[r]||[])],lens:F.lin});
   for(let r=0;r<F.m;r++){ if((r+y)%F.m>=F.k)continue; out.push({pr:A.map((a,i)=>[a,B[(i+r)%F.m]]),lens:F.lout}); } return out; }
+/* 10+10 with divisions. Rounds (every round pairs all 20 clubs, one series length per round):
+   in-league round robin 9 rounds x [3,3,3] (9 v everyone) · other-division 5 rounds x [3] (+3 = 12) · division round robin 5 rounds x [2,2] (+4 = 13),
+   where each round's two idle clubs per league meet their idle counterpart in the other league (the first interleague opponent, 4 games) ·
+   interleague 7 of 9 further rounds x [2,2] (A[i] v Bo[(i+r)%10], Bo ordered so r=0 is the idle-club pairing; which two are left out rotates yearly). */
+function lg2DivRounds(y){ const D=[0,1].map(i=>[0,1].map(d=>lg2DivTeams(i,d,y).map(t=>t.id).sort((a,b)=>a-b))), A=[...D[0][0],...D[0][1]], B=[...D[1][0],...D[1][1]], out=[];
+  const ra=lg2RR(A), rb=lg2RR(B); for(let r=0;r<ra.length;r++)out.push({pr:[...ra[r],...rb[r]],lens:[3,3,3]});
+  for(let r=0;r<5;r++){ const pr=[]; for(const i of [0,1])for(let k=0;k<5;k++)pr.push([D[i][0][k],D[i][1][(k+r)%5]]); out.push({pr,lens:[3]}); }
+  const part={}; const dr=D.map(L=>L.map(x=>lg2RR(x)));
+  for(let r=0;r<5;r++){ const pr=[]; for(const i of [0,1])for(const d of [0,1])pr.push(...dr[i][d][r]);
+    for(const d of [0,1]){ const idle=i=>D[i][d].find(t=>!dr[i][d][r].some(p=>p.includes(t))); const a=idle(0), b=idle(1); pr.push([a,b]); part[a]=b; } out.push({pr,lens:[2,2]}); }
+  const Bo=A.map(a=>part[a]); for(let r=1;r<10;r++){ if((r-1+y)%9>=7)continue; out.push({pr:A.map((a,i)=>[a,Bo[(i+r)%10]]),lens:[2,2]}); } return out; }
 /* ---------- council vote ---------- */
 function lg2Lean(t,y,N){ return .25*(N-15)+((t.market??1)<1?.05:-.05)+hn('lg2'+y,t.id)*.35; } /* small markets like the regional league (rivals nearby), big ones the national gate */
 function lg2Vote(t,P){ let v=lg2Lean(t,P.y,P.n); if(P.by===G.user&&t.id!==G.user&&!G.unemp){ const r=t.rel??50; v+=r>=70?.2:r>=60?.1:r<35?-.1:0; } return v>0; }
@@ -79,6 +108,7 @@ function lg2Council(){ const S=G.lg2, P=S&&S.prop; if(!P||P.y!==G.year||P.done||
   try{ news('리그',`양대 리그 전환 ${pass?'가결':'부결'}`,`${ASSOC.name} 실행위원회가 양대 리그 전환 안건을 찬성 ${yes}표, 반대 ${no}표로 ${pass?'통과시켰습니다':'부결했습니다'}. ${pass?`${when} ${lg2Name(0)}와 ${lg2Name(1)}로 나눕니다.\n${[0,1].map(i=>`${lg2Name(i)}: ${G.teams.filter(t=>S.L[t.id]===i).map(t=>tshort(t.id)).join('·')}`).join('\n')}`:N>=LG2_MUST?'내년 12월에 다시 표결합니다. 그때까지 신생 구단은 더 들어오지 않습니다.':'단일 리그가 이어집니다.'}`,0); }catch(e){}
   if(asEmp())try{ mail(ASSOC.s,`양대 리그 전환 ${pass?'가결':'부결'}`,`찬성 ${yes} · 반대 ${no}.\n찬성: ${rows.filter(r=>r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n반대: ${rows.filter(r=>!r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n${pass?`${when} 두 리그로 나뉩니다. 리그 이름은 협회 화면에서 바꿀 수 있습니다.`:''}`,{kind:'리그'}); }catch(e){} }
 function lg2Daily(day){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0||!G.teams||G.teams.length<LG2_PROP&&!G.lg2)return;
+  if(G.lg2&&G.lg2.on&&!G.lg2.D&&day===KD(11,1))lg2DivCheck(); /* safety: divisions for a 10+10 save that missed the join hook */
   if(day===KD(12,3))lg2Call(); else if(day>KD(12,3)&&day<KD(12,12))lg2Ask(); if(day===KD(12,12))lg2Council(); }
 /* league names: user-editable once the split has passed (1-8 characters) */
 function lg2Rename(i,name){ const S=G.lg2; if(!S||!S.on)return '양대 리그로 나눈 뒤에 이름을 정할 수 있습니다.'; i=+i; if(i!==0&&i!==1)return '리그를 고르세요.';
