@@ -19681,6 +19681,24 @@ T('[12-11y 스태프 사진 묶음] 스태프사진 폴더 사진은 스태프 �
   ok(rp.staffLinked===1&&patchImage(patchPhotoPath(u.p.id))===A&&!rp.staff.length,'사진만 든 zip의 스태프 사진 '+JSON.stringify(rp));
   ok(__rngCalls()===rng&&JSON.stringify(G.edited||null)===ed,'편집 표시·주 난수 그대로');
 });
+T('[선수협 12-11 표결 입장] 1차 지명·창단 표결 입장은 회장 성향에서 나오고(창단은 늘 찬성), 모든 구단 자동 표에 같은 만큼 기울며, 선수협이 없으면 그대로',()=>{ fresh(); delete G.kpa; const U=G.user; const by=G.teams.find(t=>t.id!==U).id;
+  const P={y:G.year,by,kind:'on'}; ok(kpaPos('terr','on')===0&&kpaPos('exp')===0&&kpaTerrNudge(P)===0&&kpaExpNudge()===0,'선수협 없이 입장'); const base=G.teams.map(t=>terrVote(t,P)); const N=G.teams.length;
+  const E0={stage:'talk',city:'가상시',region:null}; const pb=G.teams.map(t=>expVoteP(t,E0,true,N).p);
+  const S=KPA1203(); for(const [st,on] of [['hard',-1],['welfare',1],['talk',0]]){ S.pres.st=st; ok(kpaPos('terr','on')===on&&kpaPos('terr','off')===-on,'성향 '+st+' '+kpaPos('terr','on')); ok(kpaPos('exp')===1,'창단 찬성 아님'); }
+  S.pres.st='hard'; ok(Math.abs(kpaTerrNudge(P)+KPA_TERR_NUDGE)<1e-12,'1차 지명 기울기'); const r0=__rngState();
+  for(const t of G.teams){ const dir=1; const want=t.id===U?null:(terrLean(t,P.y)*dir-KPA_TERR_NUDGE)>0; if(want!=null)ok(terrVote(t,P)===want,'구단 '+t.id+' 표가 같은 규칙이 아님'); }
+  ok(G.teams.every((t,i)=>Math.abs(expVoteP(t,E0,true,N).p-pb[i]-KPA_EXP_NUDGE)<1e-12),'창단 찬성 확률이 구단마다 다르게 바뀜'); ok(__rngState()===r0,'입장 계산이 주 난수를 씀');
+  S.pres.st='talk'; ok(G.teams.every((t,i)=>terrVote(t,P)===base[i]),'중립인데 표가 바뀜'); ok(/선수협 입장: 중립/.test(kpaAskLine('terr','on'))&&/선수협 입장: 찬성/.test(kpaAskLine('exp')),'표결 안내 문구'); });
+T('[선수협 12-11 표결 뒤] 1차 지명 표결 성명(12월 3일 이후 한 번)·창단 표결 성명(표결 15일 전부터 한 번), 표결 뒤 같은 쪽 구단 관계 +1·다른 쪽 -1(우리 표도 같은 규칙), 주 난수 없음',()=>{ fresh(); const U=G.user; const S=KPA1203(); S.pres.st='welfare'; const by=G.teams.find(t=>t.id!==U).id;
+  G.terrD={on:false,from:null,last:null,prop:{y:G.year,by,kind:'on',uv:0,uvT:U},hist:[]}; const r0=__rngState(); const n0=(G.news||[]).length;
+  G.day=KD(12,2); kpaPosSay(G.day); ok(S.cd.terrSay!==G.year,'12월 3일 전에 성명'); G.day=KD(12,4); kpaPosSay(G.day); kpaPosSay(G.day); ok(G.news.filter(x=>/1차 지명 부활 안건/.test(x.t)).length===1,'1차 지명 성명 수'); ok(S.log.some(r=>r.k==='pos'),'기록 없음');
+  const rel0={}; for(const t of G.teams)rel0[t.id]=kpaRel(t.id); terrCouncil(); const H=G.terrD.hist[G.terrD.hist.length-1];
+  for(const [tid,v] of H.v)ok(kpaRel(tid)===clamp(rel0[tid]+(v?1:-1),0,100),'관계 '+tid+' '+v+' '+rel0[tid]+'→'+kpaRel(tid)); ok(H.v.some(r=>r[0]===U&&r[1]===0)&&kpaRel(U)===clamp(rel0[U]-1,0,100),'우리 반대표 관계');
+  ok(G.mail.some(x=>/표결과 선수협/.test(x.subj)),'우리 구단 안내 메일 없음'); ok(__rngState()===r0,'주 난수 사용');
+  const vd=G.day+40; G.exp={stage:'talk',city:'가상시',vd,hist:[]}; kpaPosSay(G.day); ok(!G.news.some(x=>/가상시 신생 구단 창단 "찬성"/.test(x.t)),'너무 이른 창단 성명'); G.day=vd-15; kpaPosSay(G.day); G.day++; kpaPosSay(G.day); ok(G.news.filter(x=>/가상시 신생 구단 창단 "찬성"/.test(x.t)).length===1,'창단 성명 수');
+  const r1={}; for(const t of G.teams)r1[t.id]=kpaRel(t.id); const rows=G.teams.map((t,i)=>[t.id,i%2]); kpaAfterVote('exp',rows,null,'가상시 신생 구단 창단안'); ok(rows.every(([tid,v])=>kpaRel(tid)===clamp(r1[tid]+(v?1:-1),0,100)),'창단 표결 뒤 관계');
+  delete G.kpa; const r2=JSON.stringify(G.teams.map(t=>kpaRel(t.id))); kpaAfterVote('exp',rows,null,'x'); ok(G.kpa==null,'선수협 없이 상태가 생김'); });
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
