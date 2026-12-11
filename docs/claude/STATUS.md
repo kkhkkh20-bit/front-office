@@ -1,12 +1,17 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Winter awards (12-11)
+
+- Branch `winter-awards-1211` (pushed, no PR): players' association position gloves by player vote, award ask premium in `faAsk` (+1%/award, max 4%), defense award needs 720 position innings. Code `22e_winter_awards.js`; tests `12-11 겨울`.
+- `tools/data/same-output-baseline.json` is stale on main itself (foundingDraft hash). Compare with `BASE_ENGINE=<main engine>` instead.
 
 ## Injury body map
 
 - bmap-1210 redraws the squad, player and current-injury thumbnail maps as SVG regions. See HANDOFF.md for verification and the local commit bundle.
 
-User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
+User patch files: `PATCH-1208.md`, `PATCH-FILE-GUIDE.md` on `cx-patch-1208`.
 
 ## Medical dept (12-09)
 
@@ -40,7 +45,7 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
 - Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
 - Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
-- Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
+- Prior 56 review findings and ladder proposal remain separate: REVIEW-LADDER-BOUNDARIES-2026-12-02.md, docs/design/ladder-manager-expansion-2026-12-02.md.
 
 ## Other checkouts
 - front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
