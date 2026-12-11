@@ -19250,7 +19250,8 @@ T('[구장 메가 12-11] 4만 석 메가 구장: 초대형보다 엄격한 조�
 T('[구장 메가 12-11] 시 검토는 초대형보다 어렵고, 거절되면 초대형·다른 규모를 고르고, 승인되면 4만 석 개장·유지비·수요 기준 2만6천·증설 없음',()=>{ fresh(); const u=G.user, t=team(u); let S=megaPrep(u,.98,3); t.pop=1.3;
   ok(newStadMegaOdds(u,'giga')<newStadMegaOdds(u,'mega'),'메가 검토가 초대형보다 쉽다');
   ok(newStadPick('giga')===''&&S.proj.mr===G.day+NEWSTAD_MEGA.rv&&S.proj.mrk==='giga','메가 검토가 시작되지 않음'); ok(newStadPick('mega').includes('메가'),'검토 중 다른 규모 진행');
-  S.proj.mp=0; G.day=S.proj.mr; newStadTeam(u); ok(S.proj.stage==='plan'&&S.proj.noGiga&&!S.proj.noMega&&!S.proj.mrk,'거절 뒤 상태가 다름'); ok(newStadPick('giga'),'거절된 메가 구장을 다시 요청'); ok(newStadPick('mega')===''&&S.proj.mr&&!S.proj.mrk,'거절 뒤 초대형 요청 실패');
+  /* post-review 12-11 (old: after a 40k refusal the user asked for 30k again, reviewed 60 days later; new: the 30k review came with the 40k request and decides the same day, here refused too) */
+  ok(S.proj.mfb!=null,'초대형 조건도 채운 4만 석 요청에 초대형 검토가 없음'); S.proj.mp=0; S.proj.mfb=0; G.day=S.proj.mr; newStadTeam(u); ok(S.proj.stage==='plan'&&S.proj.noGiga&&S.proj.noMega&&!S.proj.mrk&&!S.proj.mr,'거절 뒤 상태가 다름'); ok(newStadPick('giga'),'거절된 메가 구장을 다시 요청'); ok(newStadPick('mega'),'함께 거절된 초대형을 다시 요청'); ok(newStadPick('big')===''&&S.proj.stage==='build'&&S.proj.k==='big','거절 뒤 대형 착공 실패');
   S=megaPrep(u,.98,3); t.pop=1.3; newStadPick('giga'); S.proj.mp=1; G.day=S.proj.mr; newStadTeam(u); ok(S.proj.stage==='build'&&S.proj.k==='giga'&&S.proj.cap===40000&&S.proj.megaOk==='giga','승인 뒤 착공하지 않음: '+JSON.stringify(S.proj));
   const up0=stadYr(S).up; G.day=S.proj.done; newStadTeam(u); ok(!S.proj&&S.giga&&!S.mega&&stadCap(u)===40000,'개장 뒤 4만 석이 아님: '+stadCap(u)); ok(stadYr(S).up>=up0+NEWSTAD_GIGA.up-1,'메가 구장 유지비가 없음');
   ok(stadDemCap(u)===40000-NEWSTAD_GIGA.mx&&newStadKind(u)==='giga','메가 수요 기준이 다름: '+stadDemCap(u)); G.year+=5; ok(stadXpWhy(u,'of').includes('메가 구장'),'메가 구장 증설이 막히지 않음: '+stadXpWhy(u,'of')); });
@@ -19261,10 +19262,13 @@ T('[구장 메가 12-11] 빈자리 분위기는 메가 구장에만: 점유율 8
 T('[구장 메가 12-11] AI도 같은 조건: 조건을 채우면 메가 구장 검토·착공, 거절되면 초대형을 다시 요청',()=>{ fresh(); const ai=G.teams.find(x=>x.id!==G.user&&!x.indie); let S=megaPrep(ai.id,.98,3); ai.pop=1.3;
   ok(newStadAIPick(ai.id)==='giga','조건을 채운 AI가 메가 구장을 고르지 않음: '+newStadAIPick(ai.id)); newStadTeam(ai.id); ok(S.proj.mr&&S.proj.mrk==='giga','AI 메가 검토 요청 없음');
   S.proj.mp=1; G.day=S.proj.mr; newStadTeam(ai.id); ok(S.proj.stage==='build'&&S.proj.k==='giga'&&S.proj.cap===40000,'AI 메가 승인 뒤 착공 안 함');
-  S=megaPrep(ai.id,.98,3); ai.pop=1.3; newStadTeam(ai.id); S.proj.mp=0; G.day=S.proj.mr; newStadTeam(ai.id); ok(S.proj.noGiga&&S.proj.stage==='plan','AI 거절 처리 다름'); newStadTeam(ai.id); ok(S.proj.mr&&!S.proj.mrk,'거절된 AI가 초대형을 요청하지 않음');
+  /* post-review 12-11 (old: a refused 40k request was followed by a new 30k request reviewed 60 days later; new: the 30k review that came with the 40k request decides on the same day) */
+  S=megaPrep(ai.id,.98,3); ai.pop=1.3; newStadTeam(ai.id); ok(S.proj.mfb!=null,'3만 석 조건도 채운 AI의 4만 석 요청에 3만 석 검토가 없음'); S.proj.mp=0; S.proj.mfb=1; G.day=S.proj.mr; newStadTeam(ai.id); ok(S.proj.noGiga&&S.proj.stage==='build'&&S.proj.k==='mega','4만 석 거절·3만 석 승인 AI가 3만 석을 착공하지 않음');
+  S=megaPrep(ai.id,.98,3); ai.pop=1.3; newStadTeam(ai.id); S.proj.mp=0; S.proj.mfb=0; G.day=S.proj.mr; newStadTeam(ai.id); ok(S.proj.noGiga&&S.proj.noMega&&!S.proj.mr,'둘 다 거절된 AI 처리 다름'); newStadTeam(ai.id); ok(!S.proj.mr&&S.proj.stage==='build'&&S.proj.k!=='mega'&&S.proj.k!=='giga','둘 다 거절된 AI가 다른 규모로 착공하지 않음 '+S.proj.k);
   megaPrep(ai.id,.98,3); ai.pop=1.0; ok(newStadAIPick(ai.id)==='mega','인기가 낮은 AI가 메가 구장'); });
 
 T('[구장 메가 12-11] 4만 석 심사와 3만 석 재신청은 메인 난수 보존, 기존 3만 석 심사는 한 번 소비',()=>{
+  /* post-review 12-11 (old: the 40k review used no main R() and a refusal led to a later 30k request; new: a 40k request from a club that also qualifies for 30k is the old 30k request: one main R() at the old review day, 40k on its keyed stream) */
   fresh(); const ai=G.teams.find(x=>x.id!==G.user&&!x.indie), tid=ai.id, S=megaPrep(tid,.98,3); ai.pop=1.3;
   S.proj={stage:'plan'};
   WORLD_BUILD++;
@@ -19272,20 +19276,42 @@ T('[구장 메가 12-11] 4만 석 심사와 3만 석 재신청은 메인 난수 
   finally{ WORLD_BUILD--; }
   const applied=G.day;
   const reviewRoll=withRng(rngHash('stadium-giga-review',tid,applied),()=>R());
-  for(const offset of [-.001,.001]){
+  const megaN=()=>{ S.proj={stage:'plan'}; G.day=applied; ok(!newStadPick('mega',tid),'3만 석 신청 실패'); return S.proj.mr; };
+  const oldDay=megaN();
+  for(const offset of [-.001,.001])for(const fbRoll of [0,1]){
     S.proj={stage:'plan'}; G.day=applied;
     ok(!newStadPick('giga',tid),'4만 석 검토 신청 실패');
-    const N=S.proj; N.mp=reviewRoll+offset; G.day=N.mr+1;
-    const next=withRng(314159,()=>R());
-    withRng(314159,()=>{ newStadTeam(tid); ok(R()===next,'4만 석 검토가 메인 난수를 소비함'); });
+    const N=S.proj; ok(N.mr===oldDay&&N.mfb!=null,'3만 석 검토가 옛 심사일에 없음'); N.mp=reviewRoll+offset; N.mfb=fbRoll; G.day=N.mr;
+    const next=withRng(314159,()=>{ R(); return R(); });
+    withRng(314159,()=>{ newStadTeam(tid); ok(R()===next,'4만 석 요청의 3만 석 심사가 메인 난수를 한 번 쓰지 않음'); });
     if(offset>0)ok(N.stage==='build'&&N.k==='giga','신청일 기준 난수로 승인되지 않음');
-    else {
-      ok(N.noGiga&&N.mr&&(!N.mrk||N.mrk==='mega'),'거절 후 3만 석 검토를 요청하지 않음');
-      N.mp=1; G.day=N.mr;
-      const afterMega=withRng(314159,()=>{ R(); return R(); });
-      withRng(314159,()=>{ newStadTeam(tid); ok(R()===afterMega,'3만 석 검토 난수 소비가 한 번이 아님'); });
-    }
+    else if(fbRoll)ok(N.stage==='build'&&N.k==='mega'&&N.noGiga,'4만 석 거절 뒤 3만 석 승인이 같은 날 착공되지 않음');
+    else ok(N.noGiga&&N.noMega&&!N.mr,'둘 다 거절인데 다시 검토를 요청함');
   }
+  /* a club that cannot ask for 30k (its park is already 30k) adds no main R() with a 40k request */
+  S.proj={stage:'plan'}; S.nk='mega'; S.ncap=30000; S.mega=true; G.day=applied;
+  ok(!!newStadWhy(tid,'mega')&&!newStadPick('giga',tid)&&S.proj.mfb==null,'3만 석 구장 구단의 4만 석 요청 준비');
+  S.proj.mp=0; G.day=S.proj.mr;
+  const next=withRng(314159,()=>R());
+  withRng(314159,()=>{ newStadTeam(tid); ok(R()===next,'3만 석 조건이 없는 4만 석 심사가 메인 난수를 씀'); });
+  ok(S.proj.noGiga&&!S.proj.noMega,'3만 석 조건 없는 4만 석 거절 처리');
+});
+T('[post-review 12-11 구장] 승인된 신구장은 사용자·AI 모두 자금만 다시 보고 착공한다(대기 중 인기가 떨어져도)',()=>{
+  fresh(); const t=G.teams.find(x=>!x.indie), tid=t.id, S=megaPrep(tid,.98,3); t.pop=1.3;
+  const user=G.user, funds=spendable;
+  try{
+    for(const me of [true,false]){
+      G.user=me?tid:G.teams.find(x=>x.id!==tid).id;
+      S.proj={stage:'plan',start:G.day}; spendable=()=>99999; ok(!newStadPick('giga',tid),'4만 석 신청');
+      S.proj.mp=1; S.proj.mfb=0; spendable=()=>0; G.day=S.proj.mr; newStadTeam(tid);
+      ok(S.proj.stage==='plan'&&newStadOk(S.proj,'giga'),'승인 후 자금 대기');
+      t.pop=1.0; ok(!!newStadWhy(tid,'giga')&&!newStadPickWhy(tid,'giga'),'승인된 규모를 인기 조건으로 다시 막음');
+      spendable=()=>99999;
+      if(me)ok(!newStadPick('giga',tid),'사용자가 인기 하락 뒤 승인된 4만 석을 착공하지 못함'); else newStadTeam(tid);
+      ok(S.proj.stage==='build'&&S.proj.k==='giga',(me?'사용자':'AI')+' 승인된 4만 석 착공');
+      t.pop=1.3;
+    }
+  }finally{ G.user=user; spendable=funds; }
 });
 T('[구장 메가 12-11] 사용자와 AI의 신구장 승인 확률과 구단 유형별 착공 자금 기준 동일',()=>{
   fresh(); const t=G.teams.find(x=>!x.indie), tid=t.id, S=megaPrep(tid,.98,3); t.pop=1.3;
