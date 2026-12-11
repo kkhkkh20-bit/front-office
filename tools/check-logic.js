@@ -20386,6 +20386,20 @@ T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 �
     ok(E.some(x=>x.k==='fire'&&x.tid===ai&&x.nm==='가상 감독'),'경질 이름 누락');
   }finally{standingsNow=old;}
 });
+T('[12-11w 기록 표시] 선수 기록표 통산은 넣은 시즌으로 바뀐 게임 기록을 다시 더하지 않고, 보관 선수 구단별 기록은 넣은 시즌에 게임 WAR를 붙이지 않는다(검수 12-11)',()=>{
+  fresh(); const ui=eval(__overseas1063Ui());
+  const p=domestic(G.user).find(q=>!q.isP), y=G.year-1;
+  p.hist=[{...ZB,y:y-1,lvl:'1군',t:p.team,g:20,pa:40,ab:35,h:7,bb:4},{...ZB,y,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40},{...ZB,y,lvl:'1군',t:p.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
+  const html=ui.statTable0(p);
+  ok(/>127</.test(html)&&!/>227</.test(html),'통산 안타는 7+120 '+(html.match(/>(1|2)27</g)||[]));
+  const L=eval('let _prC=null;'+__p2s1203('src/ui/league/04_league_helpers.js','function playerRows(','function qualOf(')+';({playerRowsT})');
+  const q=domestic(G.user).filter(x=>!x.isP)[1];
+  q.hist=[{...ZB,y,lvl:'1군',t:q.team,g:100,pa:400,ab:350,h:100,hr:20,bb:40,d:20},{...ZB,y,lvl:'1군',t:q.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
+  const tid=q.team; archPlayer(q); const qid=q.id; delete G.players[qid];
+  ok(G.arch[qid]&&(G.arch[qid].rows||[]).some(r=>r.y===y&&(r.war||0)!==0),'보관 기록에 게임 WAR가 있음(전제)');
+  G.day++; const x=L.playerRowsT(y,tid).find(r=>(r.p.arch?r.p.arch.id:r.p.id)==qid);
+  ok(x&&x.h.h===120&&x.w===0,'넣은 시즌은 WAR 0 '+JSON.stringify(x&&{h:x.h.h,w:x.w}));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
