@@ -56,7 +56,7 @@ function rsClubSettings(set,names){
   if(picks.length){
     const order=picks.map(([i,v])=>names.get(v));
     if(picks.length!==G.teams.length||order.some(t=>t==null)||new Set(order).size!==order.length)
-      set.errors.push(`첫 신인 드래프트 순서는 ${G.teams.length}개 구단을 한 번씩 넣어야 합니다. 지난 시즌 순위의 역순을 씁니다.`);
+      set.errors.push(`첫 신인 드래프트 순서는 ${G.teams.length}개 구단을 한 번씩 넣어야 합니다. 지난 시즌 최종 순위(한국시리즈 우승·준우승 반영)의 역순을 씁니다.`);
     else set.order=order;
   }
   delete set.kv;
@@ -140,9 +140,11 @@ function rsSeasonApply(set,res){
     if(h.order.some((o,i)=>i&&pct(o)>pct(h.order[i-1])+1e-9))res.notes.push('지난 시즌 승·패가 적힌 순위와 승률 순서가 다릅니다. 순위는 파일에 적힌 대로 둡니다.');
   }else if(S.rec&&Object.keys(S.rec).length)res.notes.push('지난 시즌 승·패·무는 지난 시즌 순위를 모든 구단에 넣었을 때만 씁니다.');
   if(h&&set.champ!=null){
+    const c0=h.champ, r0=h.runner, ps0=h.ps, psD0=h.psD;
     h.champ=set.champ; h.runner=set.runner??null; delete h.ps; delete h.psD;
     const ps=typeof histPsFixed==='function'?histPsFixed(h,h.champ,h.runner):null;
     if(ps){ h.ps=ps; h.psD=1; if(h.runner==null)h.runner=ps.ks[1]; }
+    else if(S.rank){ h.champ=c0; h.runner=r0; if(ps0)h.ps=ps0; if(psD0)h.psD=psD0; res.errors.push('지난 시즌 우승·준우승 구단이 지난 시즌 순위의 가을야구(1~5위) 대진과 맞지 않아 우승 기록을 넣지 않았습니다. 순위나 우승 구단을 확인해 주세요.'); }
     else res.notes.push('지난 시즌 우승·준우승 구단이 정규시즌 1~5위 대진(1위가 한국시리즈에 직행)과 맞지 않아 포스트시즌 대진표는 만들지 않습니다. 지난 시즌 순위를 함께 넣어 주세요.');
   }
   return extra;
@@ -432,7 +434,7 @@ function rosterSetWorkbook(title,author,year,opt){
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
       [RS_SHEET,'시즌',`시작 시즌. ${RS_YMIN}~${RS_YMAX}, 빈칸이면 ${RS_Y0}.`],
       [RS_SHEET,'지난 시즌 우승·준우승','시작 전 시즌 우승·준우승 구단. 빈칸이면 정하지 않습니다.'],
-      [RS_SHEET,'지명 1~'+G.teams.length+'순위','첫 신인 드래프트 순서. 모든 구단을 한 번씩. 빈칸이면 지난 시즌 순위의 역순입니다.'],
+      [RS_SHEET,'지명 1~'+G.teams.length+'순위','첫 신인 드래프트 순서. 모든 구단을 한 번씩. 빈칸이면 지난 시즌 최종 순위(한국시리즈 우승·준우승 반영)의 역순입니다.'],
       ...RS_CLUB_HIST_HELP.map(([l,t])=>['구단',l,t]),
       ['선수','전체','선수 시트에 나오는 구단은 그 구단 선수단 전체가 이 시트의 선수로 바뀝니다. 나오지 않는 구단은 그대로입니다. 외국인 선수를 넣지 않은 구단은 원래 외국인 선수를 유지합니다.'],
       ['기록','구분','시즌 연도(최근 세 시즌) 또는 올해, 통산. 통산에는 위 시즌 기록이 포함됩니다.'],
@@ -462,7 +464,7 @@ function rosterSetTemplate(){
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
       [RS_SHEET,'시즌',`시작 시즌. ${RS_YMIN}~${RS_YMAX}, 빈칸이면 ${RS_Y0}.`],
       [RS_SHEET,'지난 시즌 우승·준우승','시작 전 시즌 우승·준우승 구단. 빈칸이면 정하지 않습니다.'],
-      [RS_SHEET,'지명 n순위','첫 신인 드래프트 순서. 모든 구단을 한 번씩. 빈칸이면 지난 시즌 순위의 역순입니다.'],
+      [RS_SHEET,'지명 n순위','첫 신인 드래프트 순서. 모든 구단을 한 번씩. 빈칸이면 지난 시즌 최종 순위(한국시리즈 우승·준우승 반영)의 역순입니다.'],
       ['구단','id','0부터 시작하는 구단 번호. 구단명·약칭·구장명·색을 바꿀 수 있습니다.'],
       ...RS_CLUB_HIST_HELP.map(([l,t])=>['구단',l,t]),
       ['선수','전체','선수 시트에 나오는 구단은 그 구단 선수단 전체가 이 시트의 선수로 바뀝니다. 나오지 않는 구단은 그대로입니다. 외국인 선수를 넣지 않은 구단은 원래 외국인 선수를 유지합니다. 소속 없음은 자유계약 선수로 등록합니다.'],
