@@ -19318,8 +19318,11 @@ T('[구장 메가 12-11] 사용자와 AI의 신구장 승인 확률과 구단 �
 
 T('[구장 메가 12-11] 패치노트는 추가 기능과 사용법을 설명하고 다섯 문장 모두 합니다체',()=>{
   const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
-  const top=src.split('const PATCH=[')[1].split('  ]},')[0];
-  ok(top.includes("id:'2026-12-11-stadium-40k'"),'4만 석 공지가 맨 위에 없음');
+  /* old: the stadium entry had to be the very first PATCH entry; any later entry added on top (roster-guide, foreign-adapt) broke this.
+     new (foreign-adapt 12-11): read the stadium entry by id and require it above the entry deployed before it (defense-rules) */
+  const all=src.split('const PATCH=[')[1], at=all.indexOf("{id:'2026-12-11-stadium-40k'");
+  ok(at>=0&&at<all.indexOf("{id:'2026-12-11-defense-rules'"),'4만 석 공지가 이전 공지들보다 위에 없음');
+  const top=all.slice(all.lastIndexOf('\\n',at)).split('  ]},')[0];
   const items=new Function('return [{'+top.trim().slice(1)+'  ]}]')()[0].items;
   const sentences=items.join(' ').split('.').map(x=>x.trim()).filter(Boolean);
   ok(sentences.length===5&&sentences.every(x=>x.endsWith('니다')),'다섯 문장이 모두 합니다체여야 함');
@@ -19698,6 +19701,19 @@ T('[선수협 12-11 표결 뒤] 1차 지명 표결 성명(12월 3일 이후 한 
   const vd=G.day+40; G.exp={stage:'talk',city:'가상시',vd,hist:[]}; kpaPosSay(G.day); ok(!G.news.some(x=>/가상시 신생 구단 창단 "찬성"/.test(x.t)),'너무 이른 창단 성명'); G.day=vd-15; kpaPosSay(G.day); G.day++; kpaPosSay(G.day); ok(G.news.filter(x=>/가상시 신생 구단 창단 "찬성"/.test(x.t)).length===1,'창단 성명 수');
   const r1={}; for(const t of G.teams)r1[t.id]=kpaRel(t.id); const rows=G.teams.map((t,i)=>[t.id,i%2]); kpaAfterVote('exp',rows,null,'가상시 신생 구단 창단안'); ok(rows.every(([tid,v])=>kpaRel(tid)===clamp(r1[tid]+(v?1:-1),0,100)),'창단 표결 뒤 관계');
   delete G.kpa; const r2=JSON.stringify(G.teams.map(t=>kpaRel(t.id))); kpaAfterVote('exp',rows,null,'x'); ok(G.kpa==null,'선수협 없이 상태가 생김'); });
+
+T('[외국인 적응 12-11] 적응 표시는 스카우트가 아는 만큼만(보고 오차 7.5 이하·우리 발굴·공개 약점): 우려·보통·빠름, 아니면 미확인으로 숨은 값을 드러내지 않고, 주 난수·선수 상태 그대로',()=>{ fresh();
+  const p=G.players[(G.fmarket||[]).find(id=>G.players[id]&&G.players[id].team==null)]; ok(!!p,'외국인 후보 없음'); p.fsrc='agent'; p.fknow=[]; delete p.flaw; const r0=__rngState();
+  const pill=new Function('fAdaptView',__w1202Src('src/ui/contracts/32_transfer.js',['fAdaptPill'])+';return fAdaptPill;')(fAdaptView);
+  const loose={sd:9}, tight={sd:7};
+  p.adapt=30; ok(!fAdaptView(p,loose).known,'조사 전인데 적응을 앎'); const u30=pill(p,loose); p.adapt=75; const u75=pill(p,loose); ok(/적응 미확인/.test(u30)&&u30===u75,'미확인 표시가 숨은 값에 따라 달라짐');
+  p.adapt=30; let a=fAdaptView(p,tight); ok(a.known&&a.worry&&a.l==='적응 우려'&&/적응 우려/.test(pill(p,tight)),'보고된 낮은 적응 '+JSON.stringify(a));
+  p.adapt=44; ok(fAdaptView(p,tight).worry,'보고서 문장(45 미만 변수)과 기준이 다름'); p.adapt=45; ok(!fAdaptView(p,tight).worry&&fAdaptView(p,tight).l==='적응 보통'&&pill(p,tight)==='','보통인데 표시');
+  p.adapt=62; ok(fAdaptView(p,tight).l==='적응 빠를 성격','빠른 적응 문구');
+  p.adapt=28; p.flaw='adapt'; ok(fAdaptView(p,loose).worry,'공개 약점인데 모름'); ok(pill(p,loose)==='','공개 약점과 같은 표시가 두 번'); delete p.flaw;
+  p.fsrc='scout'; p.fknow=[G.user]; ok(fAdaptView(p,loose).known,'우리 발굴 메모에 쓰는 적응을 모름'); p.fknow=[(G.user+1)%G.teams.length,G.user]; ok(!fAdaptView(p,loose).known,'다른 구단 발굴인데 앎'); p.fsrc='agent'; p.fknow=[];
+  ok(fUnknown(p,{n:3}).includes('한국 생활·리그 적응')===!fAdaptView(p).known,'아직 모르는 것 상자와 판정이 다름');
+  const sig=JSON.stringify(p); fAdaptView(p); pill(p,loose); ok(JSON.stringify(p)===sig&&__rngState()===r0,'표시가 상태나 주 난수를 바꿈'); });
 
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
