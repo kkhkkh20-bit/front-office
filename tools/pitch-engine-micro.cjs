@@ -9,7 +9,7 @@ const fs=require('fs'), path=require('path');
 const ENGINE=process.env.ENGINE||path.join(__dirname,'..','dist','engine.js');
 const BODY=`
 DEMO.on=false; newGame(TEAM); fdStart(); fdAdvance(false); let g0=0; while(G.fd&&!G.fd.done&&g0++<500)fdAdvance(true); G.tut={done:true,step:99}; hireMgr(G.mmarket[0].id,3); G.medSet=true;
-const L=[]; const _pr=peResolve; peResolve=function(b,p,fs,A,x){ if(L.length<NPA)L.push({b,p,A:Object.assign({},A),x}); return _pr(b,p,fs,A,x); };
+const L=[]; const _pr=peResolve; peResolve=function(b,p,fs,A,x,pcd){ if(L.length<NPA)L.push({b,p,A:Object.assign({},A),x}); return _pr(b,p,fs,A,x,pcd); };
 const step=()=>{ G.live=null; G.res=null; G.stops=[];
   if(G.draft&&!G.draft.done)try{ advanceDraft(false); }catch(e){}
   if(G.offers&&G.offers.length)try{ answerOffer(G.offers[0].id,false); }catch(e){}

@@ -13,7 +13,7 @@ const BODY=`
 DEMO.on=false; newGame(TEAM); fdStart(); fdAdvance(false); let g0=0; while(G.fd&&!G.fd.done&&g0++<500)fdAdvance(true); G.tut={done:true,step:99}; hireMgr(G.mmarket[0].id,3); G.medSet=true;
 const A={g:0,pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,hbp:0,so:0,sf:0,r:0, rpa:0,pit:0,sw:0,wh:0,zn:0,zsw:0,osw:0,ct:0,foul:0,fps:0,fpN:0,c30:0,c32:0,first:0,nK:0,pK:0,nBB:0,pBB:0,nIP:0,pIP:0,lk:0,kAll:0,ms:0,zwh:0,owh:0,hbH:0,hbN:0,hpH:0,hpN:0,hrH:0,hrP:0,aN:0,aBB:0,aK:0,aHR:0};
 if(PEF&&typeof PESET==='string'&&PESET)Object.assign(PE,JSON.parse(PESET)); /* env PESET: PE overrides for experiments */
-const _pr=peResolve; peResolve=function(b,p,fs,T,x){ const S_=A; if(on){ S_.aN++; S_.aBB+=T.bb; S_.aK+=T.k; S_.aHR+=T.hrA; } return _pr(b,p,fs,T,x); }; /* anchor means (what outcome() asked the engine for) */
+const _pr=peResolve; peResolve=function(b,p,fs,T,x,pcd){ const S_=A; if(on){ S_.aN++; S_.aBB+=T.bb; S_.aK+=T.k; S_.aHR+=T.hrA; } return _pr(b,p,fs,T,x,pcd); }; /* anchor means (what outcome() asked the engine for) */
 const SW=/헛스윙|파울|타격/, WH=/헛스윙/;
 const take=g=>{ A.g++; for(const k of ['h','a']){ const S=g.S[k]; for(const [id,x] of S.box){ if(x.pa!=null){ for(const f of ['pa','ab','h','d','tr','hr','bb','hbp','so','sf'])A[f]+=x[f]||0; } } }
   A.r+=g.score.h+g.score.a;

@@ -19195,6 +19195,73 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
+T('[12-11 투구 엔진] 통합 타석 경로(outcome)는 플래그를 켜도 주 난수 호출 수와 이후 상태가 같고, 엔진이 바꾼 결과는 곁 난수로 정한다',()=>{
+  fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP);
+  const fs=gameSide(p.team,G.cal.open,false), phys=BPH, seen=new Set(); let diff=0, n=0;
+  try{
+    for(const physics of [0,1])for(const pcd of [0,1,-1])for(let seed=1;seed<=120;seed++){
+      BPH=physics;
+      const run=flag=>{ PITCH_ENGINE=flag; PE_SEQ=null; __seed(seed); const before=__rngCalls(); const result=outcome(b,p,50,0,fs,pcd); const seq=PE_SEQ; PE_SEQ=null; return [result,__rngCalls()-before,__rngState(),seq]; };
+      const off=run(0), on=run(1); seen.add(off[0]); n++; if(on[0]!==off[0])diff++;
+      ok(off[3]===null&&off[1]===on[1]&&off[2]===on[2],'타석 주 난수 호출 수 또는 상태 변경 '+JSON.stringify([physics,pcd,seed,off.slice(0,2),on.slice(0,2)]));
+      ok(Array.isArray(on[3])&&on[3].length>0,'투구 엔진 공 목록 없음 '+seed);
+    }
+    ok(seen.has('K')&&seen.has('OUT')&&seen.has('BB'),'삼진·인플레이·볼넷 사례가 필요함 '+[...seen]);
+    ok(diff>n*.1,'투구 엔진이 결과를 바꾸지 않음(시험이 경로를 못 봄) '+diff+'/'+n);
+  }finally{ PITCH_ENGINE=0; PE_SEQ=null; PE_BAB=0; BPH=phys; }
+});
+T('[12-11 투구 엔진] 뉴턴 차분은 같은 사구 확률을 쓰고, 오차를 줄이는 걸음만 받으며, 못 맞추면 옛 타석 해법으로 돌아간다',()=>{
+  fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP), chain=peChain;
+  const S=peSetup(b,p,peProfile(p,null)); let calls=[], fit;
+  peChain=(s,dz,mw,h)=>{ const v=chain(s,dz,mw,h); calls.push([dz,mw,h,v]); return v; };
+  try{ fit=peSolve(S,.045,.29,.018); }finally{ peChain=chain; }
+  let jac=0; for(let i=2;i<calls.length;i++){ const [z0,m0,h0]=calls[i-2], [z1,m1,h1]=calls[i-1], [z2,m2,h2]=calls[i];
+    if(Math.abs(z1-z0-.02)<1e-12&&m1===m0&&z2===z0&&Math.abs(m2-m0-.02)<1e-12){ jac++; ok(h0===h1&&h0===h2,'야코비안 기준점과 차분의 사구 확률이 다름'); } }
+  ok(jac>=1&&fit.ok&&fit.err<2e-4,'보통 목표가 수렴하지 않음 '+JSON.stringify(fit));
+  /* 검수 사례: 포크 80, 타자 컨택·선구 85, 투수 제구 20, 목표 볼넷 3%·삼진 5% -> 예전 해법은 볼넷 89%를 냈다 */
+  const p2=Object.assign({},p,{r:Object.assign({},p.r,{ctl:20})}), b2=Object.assign({},b,{r:Object.assign({},b.r,{con:85,eye:85})}), prof={velo:140,max:143,pitches:[{name:'포크',value:80}]};
+  const S2=peSetup(b2,p2,prof); calls=[]; let K2; peChain=(s,dz,mw,h)=>{ const v=chain(s,dz,mw,h); calls.push([dz,mw,h,v]); return v; };
+  try{ K2=peSolve(S2,.03,.05,.0125); }finally{ peChain=chain; }
+  const v2=chain(S2,K2.dz,K2.mw,K2.h), e2=Math.max(Math.abs(v2[0]-.03),Math.abs(v2[1]-.05),Math.abs(v2[2]-.0125));
+  ok(Math.abs(e2-K2.err)<1e-12&&K2.ok===(e2<=PE.tol),'최종 오차 판정이 사슬과 다름 '+JSON.stringify([K2,v2]));
+  ok(!K2.ok||e2<=PE.tol,'허용 오차를 넘는 해를 씀 '+JSON.stringify(v2));
+  let best=Infinity, mono=true; for(const c of calls){ const e=Math.max(Math.abs(c[3][0]-.03),Math.abs(c[3][1]-.05),Math.abs(c[3][2]-.0125)); best=Math.min(best,e); } ok(K2.err<=best+.02,'받아들인 해가 시도한 점보다 크게 나쁨');
+  const pr0=peProfile; let r; PITCH_ENGINE=1; peProfile=()=>prof; try{ r=withRng(rngHash('pe-fail',1),()=>peResolve(b2,p2,null,{bb:.03,k:.05,hbp:.0125,hrA:.02,wall:0},.5,0)); }finally{ peProfile=pr0; PITCH_ENGINE=0; }
+  if(!K2.ok)ok(r===null&&PE_SEQ===null&&PE_BAB===0,'수렴 실패인데 엔진 결과를 씀 '+r);
+  ok(!K2.ok,'검수 사례가 수렴 실패로 잡히지 않음(엔진이 맞췄다면 시험 사례를 바꿔야 함) '+JSON.stringify(v2));
+  PE_SEQ=null; PE_BAB=0;
+});
+T('[12-11 투구 엔진] 감독의 끈질긴 타격·적극 타격은 엔진이 꺼지면 한 구씩, 켜지면 공별 스윙 확률로 투구 수를 바꾸고 공 기록 합이 투구 수와 같다',()=>{
+  fresh(); G.day=G.cal.open; for(const t of G.teams)setEntry(t.id);
+  const other=G.teams.find(t=>t.id!==G.user).id, length=paLen, saved=JSON.stringify(G);
+  paLen=()=>6;
+  try{ for(const [ap,expected] of [['k',7],['c',5]]){
+      G=JSON.parse(saved); worldReset(); __seed(1211); PITCH_ENGINE=0;
+      const mgr=mgNew(null,'h',null,{pol:info=>info.off?null:{ap}}); const g=simGame(G.day,G.user,other,false,{mgr});
+      const first=g.pbp.find(row=>typeof row[1]==='number'); ok(first&&first[0]===0&&first[15]?.pitches.length===expected,'감독 지시 투구 수 '+JSON.stringify([ap,first])); }
+  }finally{ paLen=length; PITCH_ENGINE=0; PE_SEQ=null; }
+  { const ps=playersOf(G.user).filter(q=>q.isP), bs=playersOf(G.user).filter(q=>!q.isP), p=ps[0], prof=peProfile(p,null); let up=0, dn=0, m=0;
+    for(const b of bs.slice(0,4)){ const n=pcd=>{ const S=peSetup(b,p,prof,pcd), K=peSolve(S,.083,.198,.0125); ok(K.ok,'pcd 해 수렴'); const v=peChain(S,K.dz,K.mw,K.h); ok(Math.abs(v[0]-.083)<PE.tol&&Math.abs(v[1]-.198)<PE.tol,'pcd가 목표 확률을 바꿈'); return v[4]; };
+      const n0=n(0); up+=n(1)-n0; dn+=n0-n(-1); m++; }
+    ok(up/m>.35&&dn/m>.35,'감독 타격 지시가 타석당 투구 수를 충분히 바꾸지 않음 '+JSON.stringify([up/m,dn/m])); }
+  const res={};
+  try{ for(const ap of ['k','c']){ G=JSON.parse(saved); worldReset(); __seed(1211); PITCH_ENGINE=1;
+      const mgr=mgNew(null,'h',null,{pol:info=>info.off?null:{ap}}); const g=simGame(G.day,G.user,other,false,{mgr}); const rec=gameRecord(G.day,G.user,other,g,''), tot={}; let pa=0, np=0;
+      for(const row of rec.pbp){ if(typeof row[1]!=='number')continue; const seq=storedPitchSequence(row); if(!seq)continue; tot[row[2]]=(tot[row[2]]||0)+seq.length; if(row[0]===0&&!(row[18]&&row[18].ibb)){ pa++; np+=seq.length; } }
+      for(const side of ['h','a'])for(const q of rec.box[side].pit)ok(tot[q.id]===q.pc,'공 기록 합과 투구 수가 다름 '+ap+' '+q.id+' '+tot[q.id]+'/'+q.pc);
+      res[ap]=np/pa; }
+  }finally{ PITCH_ENGINE=0; PE_SEQ=null; PE_BAB=0; }
+  ok(res.k>res.c,'끈질긴 타격이 적극 타격보다 타석당 투구 수가 적음 '+JSON.stringify(res));
+});
+T('[12-11 투구 엔진] BABIP 보정은 홈런·담장 분기를 통과한 인플레이 타구 묶음에서 평균 0이다',()=>{
+  fresh(); const ps=playersOf(G.user).filter(q=>q.isP), bs=playersOf(G.user).filter(q=>!q.isP), p=ps[0], b=bs[0], A0={bb:.083,k:.198,hbp:.0125,hrA:.10,wall:.04};
+  const S=peSetup(b,p,peProfile(p,null)), K=peSolve(S,A0.bb,A0.k,A0.hbp), N=peCQNorm(S,K,PE.cq.hr); let n=0, s=0, s0=0, hr=0, ip=0;
+  PITCH_ENGINE=1; try{ for(let i=0;i<20000;i++){ const r=peResolve(b,p,null,Object.assign({},A0),(i+.5)/20000,0); if(r==='HR'||r==='WALL'||r==='BIP')ip++; if(r==='HR')hr++; if(r!=='BIP')continue; n++; s+=PE_BAB/PE.cq.bab; s0+=PE_BAB/PE.cq.bab+(N.E1/N.P-(N.E1-(A0.hrA+A0.wall)/(1-A0.bb-A0.k-A0.hbp)*N.E3/(N.E2/N.P))/(N.P-(A0.hrA+A0.wall)/(1-A0.bb-A0.k-A0.hbp)*N.E2/(N.E2/N.P)))*-1; } }
+  finally{ PITCH_ENGINE=0; PE_SEQ=null; PE_BAB=0; }
+  ok(n>8000&&Math.abs(s/n)<.006,'통과한 인플레이 묶음의 접촉 품질 이동 평균이 0이 아님 '+JSON.stringify([n,s/n]));
+  ok(s0/n< -.01,'전체 인플레이 평균 기준이면 치우쳐야 함(시험 민감도) '+JSON.stringify([s0/n]));
+  ok(Math.abs(hr/ip-A0.hrA/(1-A0.bb-A0.k-A0.hbp))<.01,'홈런 비율이 기준에서 벗어남 '+JSON.stringify([hr,ip]));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

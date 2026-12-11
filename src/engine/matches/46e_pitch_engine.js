@@ -7,7 +7,9 @@
    chain gives those rates. Ratings shape how the PA gets there (control -> zone, eye -> chase, contact -> whiff/foul, stuff and
    each pitch's grade -> whiff, pitch mix by count). Never on while the new-game world is built.
    Stage 2: count tables calibrated to pitch-level league references (PE below), contact quality of balls in play from count,
-   location and pitch type (mean-preserving per PA against the anchor), per-game solve cache with warm start, trait hook points (PE_HOOKS). */
+   location and pitch type (mean-preserving per PA against the anchor), per-game solve cache with warm start, trait hook points (PE_HOOKS).
+   Review 12-11: outcome() always runs the legacy resolution on the main stream (same R() calls as flag off); an outcome the engine changes is
+   drawn on a side stream. A solve that misses PE.tol falls back to the legacy PA. The manager's batting approach (pcd) moves early-count swing rates. */
 let PITCH_ENGINE=0; /* harness/dev switch only; not saved */
 let PE_SEQ=null; /* pitch list of the PA outcome() just resolved (flag on only); simGame0 takes it and clears it */
 let PE_BAB=0; /* BABIP shift of the ball in play outcome() is about to resolve (contact quality, flag on only) */
@@ -24,7 +26,9 @@ const PE={
   T:{'직구':[.25,.80],'투심':[.25,.70],'싱커':[.25,.70],'커터':[.10,.95],'슬라이더':[-.15,1.30],'스위퍼':[-.20,1.35],'체인지업':[-.30,1.20],'포크':[-.45,1.40],'커브':[-.25,1.20]}, /* [zone logit, whiff factor] */
   /* contact quality of a ball in play: count term + location (out of the zone, or distance from the heart inside it) + pitch class.
      Normalized per PA over the chain's own in-play distribution, so the PA's HR and BABIP expectations stay on the anchor */
-  cq:{c:[0,-.10,-.30, .12,0,-.20, .25,.12,-.10, .35,.25,.05], o:-.35, heart:.45, fb:.05, br:-.05, bab:.06, hr:1.0}
+  cq:{c:[0,-.10,-.30, .12,0,-.20, .25,.12,-.10, .35,.25,.05], o:-.35, heart:.45, fb:.05, br:-.05, bab:.06, hr:1.0},
+  pcd:.7, /* manager batting approach (mgS.pcd +1 patient / -1 aggressive): zone-swing and chase rates x exp(-pcd*this); the solve keeps BB/K on the anchor, so mostly pitches per PA move */
+  tol:1e-3 /* largest |chain - target| of BB, K or HBP the solve may leave; above it the PA falls back to the legacy resolution */
 };
 const PE_VOFF={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22}; /* same velocity offsets as core/pitches.mjs */
 const PE_FBK=/직구|투심|커터|싱커/;
@@ -50,11 +54,12 @@ function peMix(P){ const T=P.length, W=[];
   return W; }
 function peOwnMix(S){ if(S.W===S.W0)S.W=S.W0.map(w=>Float64Array.from(w)); return S.W; } /* a setup hook copies the shared per-pitcher mix before changing it */
 /* per-pair static setup: rating shape (+ trait hooks), then compiled per-count/per-pitch constants for the chain */
-function peSetup(b,p,prof){ const P=prof.pitches, T=P.length, r=p.r, br=b.r, W0=prof.W||(prof.W=peMix(P));
+function peSetup(b,p,prof,pcd=0){ const P=prof.pitches, T=P.length, r=p.r, br=b.r, W0=prof.W||(prof.W=peMix(P));
   const zCtl=((r.ctl??50)-50)*.012, chase=Math.exp(-((br.eye??50)-50)*.015), zsw=Math.exp(((br.pow??50)-50)*.004-((br.eye??50)-50)*.002), con=Math.exp(-((br.con??50)-50)*.015);
   const S={T,W0,W:W0,tz:new Float64Array(T),wf:new Float64Array(T),fb:new Uint8Array(T),zlC:new Float64Array(12),szM:new Float64Array(12).fill(zsw),soM:new Float64Array(12).fill(chase),cqC:new Float64Array(12),foulC:((br.con??50)-50)*.002};
   for(let t=0;t<T;t++){ const q=PE.T[P[t].name]||[0,1]; S.tz[t]=q[0]+zCtl; S.wf[t]=q[1]*con*Math.exp(((P[t].value??50)-50)*.012); S.fb[t]=PE_FBK.test(P[t].name)?1:0; }
   for(const f of PE_HOOKS.setup)f(S,b,p,prof);
+  if(pcd){ const m=Math.exp(-PE.pcd*pcd); for(let c=0;c<12;c++)if(c%3<2){ S.szM[c]*=m; S.soM[c]*=m; } } /* before two strikes only: take (or attack) early pitches */
   return peCompile(S); }
 function peCompile(S){ const T=S.T; S.zb=new Float64Array(12*T); S.sz=new Float64Array(12); S.so=new Float64Array(12); S.f=new Float64Array(3);
   if(S.W!==S.W0)for(const w of S.W){ let s=0; for(let t=0;t<T;t++)s+=w[t]=Math.max(0,w[t]); for(let t=0;t<T;t++)w[t]=s>0?w[t]/s:1/T; }
@@ -78,25 +83,28 @@ function peChain(S,dz,mw,h){ const V=new Array(12), em=Math.exp(mw), g=1-h; /* V
     o[4]=(1+pB*nb[4]+pS*ns[4]+(nf?pF*nf[4]:0))/d; V[c]=o; }
   return V[0]; }
 /* solve dz, mw (and h) so the chain gives the target bb, k, hbp. 2-D Newton with a numeric Jacobian, from K0 (warm start) or 0.
-   A warm start also reuses K0's Jacobian for its first step (the same pair a few PAs later: targets moved only with fatigue and game state) */
-function peSolve(S,bb,k,hbp,K0){ let dz=K0?K0.dz:0,mw=K0?K0.mw:0,h=K0?K0.h:hbp/3.9,J=K0&&K0.j||null;
-  for(let it=0;it<8;it++){ const v=peChain(S,dz,mw,h), e1=v[0]-bb, e2=v[1]-k; h=clamp(h*hbp/Math.max(1e-6,v[2]),0,.05);
-    if(Math.abs(e1)<2e-4&&Math.abs(e2)<2e-4&&Math.abs(v[2]-hbp)<2e-4)break;
-    if(!J||it>0){ const ez=.02, a=peChain(S,dz+ez,mw,h), m=peChain(S,dz,mw+ez,h); J=[(a[0]-v[0])/ez,(m[0]-v[0])/ez,(a[1]-v[1])/ez,(m[1]-v[1])/ez]; }
-    const det=J[0]*J[3]-J[1]*J[2]; if(!(Math.abs(det)>1e-9)){ J=null; break; } dz=clamp(dz-(J[3]*e1-J[1]*e2)/det,-3,3); mw=clamp(mw-(-J[2]*e1+J[0]*e2)/det,-3,3); }
-  return {dz,mw,h,j:J}; }
+   Each iteration updates h first, then takes the base point and both differences at that same h. A Newton step (halved up to 4 times)
+   is kept only if it lowers the largest error; K.ok is false when the final error is above PE.tol (the caller then uses the legacy PA) */
+const peErr=(v,bb,k,hbp)=>Math.max(Math.abs(v[0]-bb),Math.abs(v[1]-k),Math.abs(v[2]-hbp));
+function peSolve(S,bb,k,hbp,K0){ let dz=K0?K0.dz:0,mw=K0?K0.mw:0,h=K0?K0.h:hbp/3.9,v=peChain(S,dz,mw,h),err=peErr(v,bb,k,hbp);
+  for(let it=0;it<12&&err>=2e-4;it++){ const h1=clamp(h*hbp/Math.max(1e-6,v[2]),0,.05); if(h1!==h){ h=h1; v=peChain(S,dz,mw,h); err=peErr(v,bb,k,hbp); if(err<2e-4)break; }
+    const ez=.02, a=peChain(S,dz+ez,mw,h), m=peChain(S,dz,mw+ez,h), j11=(a[0]-v[0])/ez, j12=(m[0]-v[0])/ez, j21=(a[1]-v[1])/ez, j22=(m[1]-v[1])/ez, det=j11*j22-j12*j21;
+    if(!(Math.abs(det)>1e-12))break; const e1=v[0]-bb, e2=v[1]-k, sz=-(j22*e1-j12*e2)/det, sm=-(-j21*e1+j11*e2)/det; let acc=false;
+    for(let l=1;l>.05;l/=2){ const dz1=clamp(dz+l*sz,-3,3), mw1=clamp(mw+l*sm,-3,3), v1=peChain(S,dz1,mw1,h), e=peErr(v1,bb,k,hbp); if(e<err){ dz=dz1; mw=mw1; v=v1; err=e; acc=true; break; } }
+    if(!acc)break; }
+  return {dz,mw,h,err,ok:err<=PE.tol}; }
 /* contact quality: count + pitch class + location (out of the zone, or Chebyshev distance d of the zone point from the heart, d in [0,1], E[d]=2/3 for a uniform zone point) */
 const peCQ=(S,c,t,inZ,d)=>PE.cq.c[c]+S.cqC[c]+(S.fb[t]?PE.cq.fb:PE.cq.br)+(inZ?PE.cq.heart*(2/3-d):PE.cq.o);
 const peEH=a=>{ const k=a*PE.cq.heart; if(Math.abs(k)<1e-9)return 1; /* E[exp(k(2/3-d))], density 2d on [0,1] */ return 2*Math.exp(2*k/3)*((1-Math.exp(-k)*(1+k))/(k*k)); };
 /* expectations of cq and exp(a*cq) over the PA's in-play distribution (forward pass over the count chain) */
-function peCQNorm(S,K,a){ const T=S.T, em=Math.exp(K.mw), g=1-K.h, vis=new Float64Array(12), eh=peEH(a); let P=0,E1=0,E2=0; vis[0]=1;
-  for(let bb=0;bb<4;bb++)for(let s=0;s<3;s++){ const c=bb*3+s, w=S.W[c], f=S.f[s], sz=S.sz[c], so=S.so[c]; let pB=0,pS=0,pF=0,p1=0,e1=0,e2=0;
+function peCQNorm(S,K,a){ const T=S.T, em=Math.exp(K.mw), g=1-K.h, vis=new Float64Array(12), eh=peEH(a), ehd=(peEH(a+1e-4)-peEH(a-1e-4))/2e-4; let P=0,E1=0,E2=0,E3=0; vis[0]=1;
+  for(let bb=0;bb<4;bb++)for(let s=0;s<3;s++){ const c=bb*3+s, w=S.W[c], f=S.f[s], sz=S.sz[c], so=S.so[c]; let pB=0,pS=0,pF=0,p1=0,e1=0,e2=0,e3=0;
     for(let t=0;t<T;t++){ const wt=w[t]; if(!wt)continue; const z=1/(1+Math.exp(-(S.zb[c*T+t]+K.dz))), m=S.wf[t]*em, wz=Math.min(.75,PE.wz*m), wo=Math.min(.9,PE.wo*m);
       const iz=wt*z*sz*(1-wz), io=wt*(1-z)*so*(1-wo), qz=peCQ(S,c,t,true,2/3), qo=peCQ(S,c,t,false,0); /* the in-zone location term has mean 0 */
-      pB+=wt*(1-z)*(1-so); pS+=wt*(z*(1-sz)+z*sz*wz+(1-z)*so*wo); pF+=(iz+io)*f; p1+=(iz+io)*(1-f); e1+=(1-f)*(iz*qz+io*qo); e2+=(1-f)*(iz*Math.exp(a*qz)*eh+io*Math.exp(a*qo)); }
+      pB+=wt*(1-z)*(1-so); pS+=wt*(z*(1-sz)+z*sz*wz+(1-z)*so*wo); pF+=(iz+io)*f; p1+=(iz+io)*(1-f); e1+=(1-f)*(iz*qz+io*qo); e2+=(1-f)*(iz*Math.exp(a*qz)*eh+io*Math.exp(a*qo)); e3+=(1-f)*(iz*Math.exp(a*qz)*(qz*eh+ehd)+io*Math.exp(a*qo)*qo); } /* e3: cq*exp(a*cq); in the zone E[q e^(aq)]=e^(a qz)(qz*EH+dEH/da) */
     const v=(s===2?vis[c]/(1-pF*g):vis[c])*g; /* expected pitches thrown in this count (two-strike fouls repeat it); g: not a hit-by-pitch */
-    P+=v*p1; E1+=v*e1; E2+=v*e2; if(bb<3)vis[c+3]+=v*pB; if(s<2)vis[c+1]+=v*(pS+pF); }
-  return {P,E1,E2}; }
+    P+=v*p1; E1+=v*e1; E2+=v*e2; E3+=v*e3; if(bb<3)vis[c+3]+=v*pB; if(s<2)vis[c+1]+=v*(pS+pF); }
+  return {P,E1,E2,E3}; }
 /* play the PA on the current stream (the caller wraps it in withRng). Returns {o:'BB'|'K'|'HBP'|'IP', seq, cq} */
 function pePA(b,p,prof,S,K){ const P=prof.pitches, seq=[], hand=b.bt==='양'?(p.th==='좌'?'우':'좌'):b.bt, em=Math.exp(K.mw); let bb=0,s=0,o=null,cq=0;
   for(let guard=0;guard<40&&!o;guard++){ const c=bb*3+s, w=S.W[c]; let u=R(), t=0; for(;t<S.T-1;t++){ u-=w[t]; if(u<=0)break; }
@@ -116,12 +124,15 @@ function pePA(b,p,prof,S,K){ const P=prof.pitches, seq=[], hand=b.bt==='양'?(p.
   return {o,seq,cq}; }
 /* per-game cache of the pair setup and the last solution (warm start); WeakMap on the fielding side object, never saved */
 const _peCache=new WeakMap();
-function pePair(b,p,fs,prof){ if(!fs||PE_HOOKS.setup.length&&PE_HOOKS.nocache)return {S:peSetup(b,p,prof),K:null}; let M=_peCache.get(fs); if(!M){ M=new Map(); _peCache.set(fs,M); }
-  const key=b.id+'|'+p.id; let e=M.get(key); if(!e){ e={S:peSetup(b,p,prof),K:null}; M.set(key,e); } return e; }
-/* entry from outcome(): A={bb,k,hbp,hrA,wall} target rates, x the PA's main draw. Returns 'BB'|'K'|'HBP'|'HR'|'WALL'|'BIP', sets PE_SEQ and PE_BAB */
-function peResolve(b,p,fs,A,x){ const prof=peProfile(p,fs); PE_BAB=0;
+function pePair(b,p,fs,prof,pcd=0){ if(!fs||PE_HOOKS.setup.length&&PE_HOOKS.nocache)return {S:peSetup(b,p,prof,pcd),K:null}; let M=_peCache.get(fs); if(!M){ M=new Map(); _peCache.set(fs,M); }
+  const key=b.id+'|'+p.id+'|'+pcd; let e=M.get(key); if(!e){ e={S:peSetup(b,p,prof,pcd),K:null}; M.set(key,e); } return e; }
+/* entry from outcome(): A={bb,k,hbp,hrA,wall} target rates, x the PA's main draw, pcd the manager's batting approach.
+   Returns 'BB'|'K'|'HBP'|'HR'|'WALL'|'BIP' (or null when the solve misses PE.tol: legacy PA), sets PE_SEQ and PE_BAB */
+function peResolve(b,p,fs,A,x,pcd=0){ const prof=peProfile(p,fs); PE_BAB=0; PE_SEQ=null;
   for(const f of PE_HOOKS.anchor)f(A,b,p,fs);
-  return withRng(rngHash('pe1211',x,b.id,p.id),()=>{ const e=pePair(b,p,fs,prof), S=e.S, K=peSolve(S,A.bb,A.k,A.hbp,e.K); e.K=K; const r=pePA(b,p,prof,S,K); PE_SEQ=r.seq;
-    if(r.o!=='IP')return r.o; const ip=Math.max(1e-6,1-A.bb-A.k-A.hbp), a=PE.cq.hr, N=peCQNorm(S,K,a), mq=N.P>1e-9?N.E1/N.P:0, ex=N.P>1e-9?N.E2/N.P:1;
-    PE_BAB=PE.cq.bab*(r.cq-mq); const mult=Math.exp(a*r.cq)/Math.max(1e-9,ex), u=R(); /* E[mult]=1 over the PA's in-play distribution: HR and wall shares stay on the anchor */
-    return u<Math.min(.9,A.hrA/ip*mult)?'HR':u<Math.min(.95,(A.hrA+A.wall)/ip*mult)?'WALL':'BIP'; }); }
+  return withRng(rngHash('pe1211',x,b.id,p.id),()=>{ const e=pePair(b,p,fs,prof,pcd||0), S=e.S, K=peSolve(S,A.bb,A.k,A.hbp,e.K); if(!K.ok)return null; e.K=K; const r=pePA(b,p,prof,S,K); PE_SEQ=r.seq;
+    if(r.o!=='IP')return r.o; const ip=Math.max(1e-6,1-A.bb-A.k-A.hbp), a=PE.cq.hr, N=peCQNorm(S,K,a), ex=N.P>1e-9?N.E2/N.P:1, cw=(A.hrA+A.wall)/ip;
+    const mult=Math.exp(a*r.cq)/Math.max(1e-9,ex), u=R(); /* E[mult]=1 over the PA's in-play distribution: HR and wall shares stay on the anchor */
+    const o=u<Math.min(.9,A.hrA/ip*mult)?'HR':u<Math.min(.95,cw*mult)?'WALL':'BIP';
+    if(o==='BIP'){ const wP=N.P-cw*N.E2/ex, mq=wP>1e-9?(N.E1-cw*N.E3/ex)/wP:N.P>1e-9?N.E1/N.P:0; PE_BAB=PE.cq.bab*(r.cq-mq); } /* centre on the balls in play that pass the HR/wall draw (weight 1-cw*mult), so the BABIP shift has mean 0 there */
+    return o; }); }
