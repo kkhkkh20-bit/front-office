@@ -21398,6 +21398,29 @@ T('[review4 1212] 해외 시즌 누계는 계약 시점에 고정하고 구형 �
   }finally{foreignCheck=check; fTmpErr=tempCheck;}
 });
 
+T('[기록 출처 12-12] 리그 백분위의 타구속도·강한 타구%는 추적된 실제 타구에서 나오고 능력을 바꿔도 변하지 않는다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); ok(b,'준비 실패');
+  const qb=[30,30*140,171,600,9,2,14,10,8,9,3,10,12,8], h={...ZB,y:G.year,lvl:'1군',t:G.user,pa:60,ab:55,h:15,bb:5,so:12,qb};
+  const v=pctVals(b,h); ok(Math.abs(v.ev-140)<1e-9&&Math.abs(v.hh-30)<1e-9,'추적 타구 값이 아님: '+v.ev+'/'+v.hh);
+  const r0=b.r.pow, c0=b.r.con; b.r.pow=Math.min(80,r0+25); b.r.con=Math.max(20,c0-25); const v2=pctVals(b,h); b.r.pow=r0; b.r.con=c0; ok(v2.ev===v.ev&&v2.hh===v.hh,'능력이 기록 값을 바꿈');
+  const v3=pctVals(b,{...h,qb:undefined}); ok(v3.ev==null&&v3.hh==null,'추적 기록 없는 시즌에 능력 값을 기록처럼 채움');
+  ok(pctVals(b,{...h,qb:[PCT_QB_MIN-1,(PCT_QB_MIN-1)*140,150,0,1,0,0,0,0,0,0,0,0,0]}).ev==null,'적은 표본도 표시');
+  const M=Object.fromEntries(PCT_B.map(x=>[x[0],x])); ok(!M.ev[3]&&!M.hh[3]&&M.ev[4]&&M.hh[4],'타구속도·강한 타구가 기록 칸이 아님'); ok(M.whiff[3]&&M.chase[3]&&M.run[3],'능력 추정 항목이 추정 칸에서 빠짐'); });
+T('[기록 출처 12-12] 주루 런 밸류는 고정 가중치가 아니라 그 시즌 리그 득점 가치(WAR와 같은 식)로 계산하고 시도가 없으면 0',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+20);
+  const b=playersOf(G.user).find(p=>!p.isP); ok(b,'준비 실패'); const y=G.year, L=warLeague(y,'1군'); ok(L.sbValue>0&&L.csCost>L.sbValue,'준비: 리그 득점 가치 '+L.sbValue+'/'+L.csCost);
+  const h={...ZB,y,lvl:'1군',sb:7,cs:3}; ok(Math.abs(analysisRunRuns(h,y)-(7*L.sbValue-3*L.csCost-10*L.stealMean))<1e-12,'리그 값과 다름');
+  ok(analysisRunRuns({...ZB,y,lvl:'1군'},y)===0,'시도 없는 선수가 0이 아님'); ok(Math.abs(analysisRunRuns(h,y)-(7*.2-3*.4))>1e-6||Math.abs(L.sbValue-.2)<1e-9,'옛 고정 가중치 그대로'); });
+T('[기록 출처 12-12] 선수 기록 표: 능력으로 뽑아 만든 줄(시작 전 시즌·시작 전 2군·외국인 이전 리그)에만 추정 표시, 실제 경기 줄과 합계 구분',()=>{ fresh(); const F=eval(globalThis.__sheetSrc()); F.UI.cLvl='all';
+  const p=playersOf(G.user).find(q=>!q.isP), t=G.user, S=G.startY??G.year; ok(p,'준비 실패');
+  p.hist=[{...ZB,y:S,t,lvl:'1군',g:20,pa:80,ab:70,h:20,bb:10},{...ZB,y:S-1,t,lvl:'1군',g:30,pa:110,ab:100,h:30,bb:10},{...ZB,y:S-2,t,lvl:'1군',g:30,pa:100,ab:90,h:22,bb:10,pre:1},{...ZB,y:S-1,t,lvl:'퓨처스',g:10,pa:40,ab:36,h:9,bb:4}];
+  p.prev=null; p.prev2=null; p.am=null; p.now=null;
+  const rows=F.statTable0(p).split('<tr').slice(2), row=y=>rows.filter(r=>r.includes('<td>'+y+'</td>'));
+  ok(row(S).length===1&&!row(S)[0].includes('st-est'),'실제 경기 줄에 추정 표시');
+  ok(row(S-1).some(r=>!r.includes(' F')&&!r.includes('st-est')),'시작 직전 실제 1군 시즌(세계 생성 경기)에 추정 표시');
+  ok(row(S-1).some(r=>r.includes(' F')&&r.includes('st-est')),'시작 전 2군 줄에 추정 표시 없음');
+  ok(row(S-2).length===1&&row(S-2)[0].includes('st-est'),'시작 전 생성 시즌에 추정 표시 없음');
+  const tot=rows.find(r=>r.includes('1군 합계')); ok(tot&&tot.includes('st-est'),'생성 시즌을 포함한 통산에 추정 표시 없음');
+  p.prev={...ZB,lvl:'트리플A',g:100,pa:400,ab:360,h:100,bb:40}; const r2=F.statTable0(p).split('<tr').slice(2).filter(r=>r.includes('트리플A')||r.includes('미국')); ok(r2.length&&r2.every(r=>r.includes('st-est')),'외국인 이전 리그 줄에 추정 표시 없음');
+  ok(!F.statTable0({...p,hist:[{...ZB,y:G.year,t,lvl:'1군',g:2,pa:8,ab:8,h:2}],prev:null}).includes('st-est'),'실제 기록만 있는 선수에 추정 표시'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
