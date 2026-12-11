@@ -27,7 +27,7 @@ function rseMergeMeta(gen,mine){ if(!Array.isArray(mine)||mine.length<2)return g
    pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
 const rseImg=(s,v)=>{ const k=exlImageKey(v); if(!k)return ''; for(const [n,src] of Object.entries(s.images||{}))if(exlImageKey(n)===k)return src; return ''; };
 const rseImgCol=(s,h)=>(s.tab==='p'&&h==='사진')||(s.tab==='c'&&h==='로고');
-function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{}))o[exlImageKey(n)]=src; return o; }
+function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{})){ o[exlImageRef(n)]=src; if(!(exlImageKey(n) in o))o[exlImageKey(n)]=src; } return o; }
 /* pictures the sheets still name, by their path in the zip */
 function rseUsedImages(s){ const out={};
   for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
@@ -147,9 +147,9 @@ function rseView(){
   const set=rsSettings(s.sheets);
   return wrap(`<div class="row rse-head"><h2 class="ts-h">로스터 에디터</h2><span class="small muted">${esc(set.title||'이름 없는 로스터')}${set.ver?' · v'+esc(set.ver):''} · ${set.y}시즌</span><span class="small bad" data-rse-dirty>${s.dirty?'저장하지 않은 변경 있음':''}</span></div>
     <div class="row rse-top"><div class="chips" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
-      <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small primary" data-a="rseSave">저장</button><button class="btn small" data-a="rseExport">내보내기</button><label class="btn small">엑셀로 한꺼번에 고치기<input type="file" data-rse-file accept=".xlsx,.zip" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
+      <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small primary" data-a="rseSave">저장</button><button class="btn small" data-a="rseExport">내보내기</button><button class="btn small" data-a="rsGuide">만드는 법</button><label class="btn small">엑셀로 한꺼번에 고치기<input type="file" data-rse-file accept=".xlsx,.zip" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
-    <div class="rse-body"><section class="rse-main">${rseBar(s)}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>`);
+    <div class="rse-body"><section class="rse-main">${rseBar(s)}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>${rsGuideView()}`);
 }
 function rseSnap(s){ s.undo.push({k:rseKey(s.tab),t:s.tab,rows:rseSheet(s).map(r=>Array.isArray(r)?r.slice():r)}); if(s.undo.length>RSE_UNDO)s.undo.shift(); }
 function rseTouched(s){ s.dirty=true; s.stale=!!s.check; }
