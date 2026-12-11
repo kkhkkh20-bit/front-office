@@ -660,7 +660,8 @@
       "src/css/zz_features/55_game_plan.css",
       "src/css/zz_features/70_ui_audit_1210.css",
       "src/css/zz_features/65_mobile_chrome_1210.css",
-      "src/css/zz_features/66_face_pick_stars_1210.css"
+      "src/css/zz_features/66_face_pick_stars_1210.css",
+      "src/css/zz_features/71_ui_fix_1211.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
