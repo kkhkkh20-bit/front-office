@@ -4,7 +4,7 @@ Updated 2026-12-12.
 
 ## Ready branches
 
-- exp-kits-1212-ready: expansion palettes, nickname crests and portrait uniforms for clubs 13–20. See exp-kits-1212.md and HANDOFF.md.
+- exp-kits-1212-ready: redesigned v2-style wordmarks, independent cap marks and portrait uniforms for clubs 13–20. See exp-kits-1212.md and HANDOFF.md.
 
 - fix-1211-tests-ready: 12-11 deployment fixture repairs. See HANDOFF.md.
 

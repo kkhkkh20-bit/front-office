@@ -431,3 +431,5 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Added eight display palettes, nickname-based badges and player cap/jersey recolors. The 20-club browser fixture covers art prepared beyond the current 16-club expansion limit. See `exp-kits-1212.md` for the design comparison, city selection and five committed screenshots.
 - PASS build, static, badges (80 new combinations), `ONLY="12-11"` 117/117, `ONLY="11-09b"` 27/27, and `ONLY="신생구단 얼굴"` 1/1. Same-output passed on all 3 seeds and 5 checkpoints against the rebuilt `33495467` engine. The full fresh-world guard and the 10-club founding comparison also matched main RNG.
 - PASS built-site Playwright captures at 1366×768 and 390×844, with no desktop document scroll or mobile horizontal overflow. Final portrait tests exercised all eight palettes across the professional, amateur and foreign families.
+
+- Artwork revision on the same ready branch: v2-style outlined wordmarks, individual silhouettes and refreshed five captures. Rebuilt engine SHA-256 matches the verified implementation. Build, static, all badge exports and both site viewport checks passed.

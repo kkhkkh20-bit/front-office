@@ -6,11 +6,11 @@
  - 예전 v23(assets/v23/expansion_kits/badges, 320px 별·방패 한 장을 세 크기로): EXPKIT_VER=v23 로 다시 만들 수 있다. 두 판을 함께 넣지 않는다.
  - 키 k는 키트 이름(expansion_a|expansion_b). 구단 번호는 엔진 EXP_KIT 순서(11구단=번호 10). 신생 구단 엠블럼은 이 파일 하나에만 있다.
  - 용량: 투명 WebP(q90)로 줄여 넣는다.
- 사용: python3 tools/gen-badges-v23.py  (배지 이미지를 바꿨을 때만, PIL 필요)"""
+ 사용: python3 tools/gen-badges-v23.py  (배지 이미지를 바꿨을 때만, Pillow·Inkscape 필요)"""
 import base64, hashlib, io, json, os, re
 from PIL import Image
 from source_manifest import source_file
-from expansion_badge_art import badge_art
+from expansion_badge_art import badge_pair
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VER=os.environ.get('EXPKIT_VER','v23b'); assert VER in ('v23','v23b'), VER
 src=open(source_file('engine','01_rules.js'),encoding='utf8').read()
@@ -50,10 +50,9 @@ for i,(key,palette) in enumerate(KIT[2:],2):
     tid=str(NT+i)
     variants[tid]={}
     for nick in NICK:
+        mark,crest=badge_pair(nick,palette)
         variants[tid][nick]={'k':key,'n':nick,
-          's':webp(badge_art(nick,palette,64),method=4),
-          'l':webp(badge_art(nick,palette,128),method=4),
-          'c':webp(badge_art(nick,palette,256,crest=True),method=4),'m':40}
+          's':webp(mark,64,method=4),'l':webp(mark,method=4),'c':webp(crest,method=4),'m':40}
     out[tid]=variants[tid].pop(NICK[i])
 body=('/* 자동 생성: python3 tools/gen-badges-v23.py (손으로 고치지 않는다). 신생 구단 배지('+BASE+', 키트 = 엔진 EXP_KIT 순서). '
   'BADGE_IMG(00a_badges_data.js)와 같은 꼴: 키는 구단 번호, s=마크 64px·l=마크 128px·c=크레스트 256px, m=크레스트를 쓰는 가장 작은 자리(px, 없으면 항상 크레스트). 신생 구단 엠블럼은 여기 한 곳에만 있다 */\n'
