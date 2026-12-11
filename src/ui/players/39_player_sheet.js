@@ -42,9 +42,14 @@ const preStatTag=()=>'<span class="small muted">시작 전 기록</span>';
 /* stat-source 12-12: rows not played out in simulated games but drawn plate appearance by plate appearance from ratings (02_records simBat/simPit):
    the two seasons before the game starts (56_past_seasons, h.pre===1), farm rows of the pre-start world (48_sim_traits futBat), foreign/overseas lines
    (12_foreign, 35a/35b ovs), and amateur rows made without the amateur league (est). Totals carrying any such row are marked too. */
-const ST_EST_TIP='실제 경기 시뮬레이션이 아니라 능력으로 타석·이닝 결과를 하나씩 뽑아 만든 기록입니다(게임 시작 전 시즌, 해외·외국인 후보 기록, 일부 아마추어 기록). 득점·타점·도루도 추정식입니다.';
-function stEst(h){ if(!h)return false; if(h.est||h.pre===1)return true; if(h.lvl==='퓨처스'&&!h.tot&&!h.sum&&G.startY!=null&&+h.y<G.startY)return true; return !!((h.tot||h.sum)&&h.L&&h.L.some(stEst)); }
-const stEstTag=h=>stEst(h)?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:'';
+const ST_EST_TIP='실제 경기 시뮬레이션이 아니라 능력으로 타석·이닝 결과를 하나씩 뽑아 만든 기록입니다(게임 시작 전 시즌, 퓨처스리그를 끈 동안의 2군 기록, 해외·외국인 후보 기록, 일부 아마추어 기록). 득점·타점·도루도 추정식입니다.';
+/* review 7: 'est' = the whole line is an estimate, 'mix' = real games and estimated games in one line or total (추정 포함), '' = real games only.
+   h.qe: games a farm line got from the rating-drawn quick tally after the start (48_sim_traits futBat/futPit, futures league off) */
+function stSrc(h){ if(!h)return ''; if((h.tot||h.sum)&&h.L){ const S=h.L.map(stSrc); return S.length&&S.every(x=>x==='est')?'est':S.some(Boolean)?'mix':''; }
+  if(h.est||h.pre===1)return 'est'; if(h.lvl==='퓨처스'&&G.startY!=null&&+h.y<G.startY)return 'est'; if(h.qe>0)return h.qe>=(h.g||0)?'est':'mix'; return ''; }
+const stEst=h=>stSrc(h)==='est';
+const ST_MIX_TIP='실제 경기 기록과 능력으로 뽑은 추정 기록이 함께 들어 있습니다. '+'추정 부분: ';
+const stEstTag=h=>{ const k=stSrc(h); return k==='est'?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:k==='mix'?` <span class="st-est" title="${ST_MIX_TIP+ST_EST_TIP}">추정 포함</span>`:''; };
 const preStatYear=h=>h.src==='import'&&h.y2?'시작 전 통산':h.y2?`${h.y}~${String(h.y2).slice(2)}`:h.y;
 function statTable0(p){
   const lv=statLvl(p), fut=h=>h.lvl==='퓨처스';
