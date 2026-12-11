@@ -12349,8 +12349,11 @@ T('[타구 추적 11-26] 모든 구단 같은 기준·리그 보정: 기대 타�
   for(const t of G.teams){ const m=L.filter(x=>x[1].t===t.id); ok(m.filter(x=>!x[0].isP&&x[1].qb&&x[1].dz).length>=9&&m.filter(x=>x[0].isP&&x[1].qp).length>=5,'구단 '+t.id+' 선수 집계 부족(모든 구단 같은 기준)'); }
   let H=0,AB=0,TB=0,XH=0,XT=0; for(const [p,h] of L){ if(p.isP)continue; H+=h.h||0; AB+=h.ab||0; TB+=(h.h||0)+(h.d||0)+2*(h.tr||0)+3*(h.hr||0); const x=bxXOf(h,false); if(x){ XH+=x[0]; XT+=x[1]; } }
   ok(Math.abs(H/AB-XH/AB)<.006,'리그 기대 타율이 타율과 다름 '+(H/AB).toFixed(3)+' / '+(XH/AB).toFixed(3)); ok(Math.abs(TB/AB-XT/AB)<.012,'리그 기대 장타율이 장타율과 다름 '+(TB/AB).toFixed(3)+' / '+(XT/AB).toFixed(3));
-  const D=L.map(x=>[x[0],dzSeason(x[1])]).filter(x=>x[1]); const S={}; for(const [,d] of D)for(const r of d.rows){ S[r.pos]=(S[r.pos]||0)+r.oaa; S.arm=(S.arm||0)+r.arm; S.cr=(S.cr||0)+r.cr; }
+  // Match the league benchmark by including archived and two-way appearances.
+  const S={};
+  for(const {h} of y1Rows(y))for(const r of dzSeason({...h,lvl:'1군'})?.rows||[]){ S[r.pos]=(S[r.pos]||0)+r.oaa; S.arm=(S.arm||0)+r.arm; S.cr=(S.cr||0)+r.cr; }
   for(const k in S)ok(Math.abs(S[k])<.05,'리그 합이 0이 아님 '+k+' '+S[k].toFixed(3));
+  const D=L.map(x=>[x[0],dzSeason(x[1])]).filter(x=>x[1]);
   const Q=[]; for(const [p,d] of D)for(const r of d.rows)if(r.pos!=='P'&&r.ch>=30)Q.push([defAt(p,r.pos),r.oaa/r.ch,r.runs]); ok(Q.length>=60,'준비 실패: 기준 야수 '+Q.length);
   const corr=(A,B2)=>{ const k=A.length, ma=A.reduce((s,v)=>s+v,0)/k, mb=B2.reduce((s,v)=>s+v,0)/k; let c=0,va=0,vb=0; for(let i=0;i<k;i++){ c+=(A[i]-ma)*(B2[i]-mb); va+=(A[i]-ma)**2; vb+=(B2[i]-mb)**2; } return c/Math.sqrt(va*vb); };
   const cr=corr(Q.map(x=>x[0]),Q.map(x=>x[1])); ok(cr>.3,'수비 능력과 아웃 기여의 상관이 약함 '+cr.toFixed(3)); const sd=Math.sqrt(Q.reduce((s,x)=>s+x[2]*x[2],0)/Q.length); ok(sd>.8&&sd<12,'수비 기여 퍼짐이 이상함 '+sd.toFixed(2));
