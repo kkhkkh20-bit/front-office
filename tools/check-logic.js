@@ -21649,6 +21649,42 @@ T('[review6 12-12 #5] 겨울 보강 후보(fpt)는 외국인 시장 인원 계�
     const c=r(false), d=r(true); ok(c[0]>0&&c[0]===d[0]&&c[1]===d[1]&&c[2]===d[2],'보강 후보가 최소 인원 채우기의 fCandNew() 수를 줄임 '+[c[0],d[0],c[1],d[1]]); }
   finally{ G.startY=y0; }
 });
+T('[외국인 OB 12-12] 은퇴한 외국인 선수는 고국 리그 코치·스카우트·에이전트 기록을 얻고, 해외 구단 주요 인물과 경력 줄에 나온다(주 난수 없음, 두 번 불러도 하나)',()=>{ fresh(); G.fob=[];
+  const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); ok(p,'후보 선수'); const t=p.team; p.retY=G.year; p.team=null;
+  const r0=__rngCalls(); const f=fobRetire(p); ok(__rngCalls()===r0,'주 난수 그대로');
+  ok(f&&f.j&&f.ys===6&&f.t===t,'기록·직장 '+JSON.stringify(f));
+  ok(fobRetire(p)===null&&G.fob.length===1,'중복 없음');
+  if(f.j.r==='agc')ok(agcAgents(f.j.a).includes(f),'에이전시 에이전트');
+  else { const S=ovsStaff(f.j.lg,f.j.c); ok(S[f.j.r].fo===f.i&&S[f.j.r].n===p.name,'구단 주요 인물에 자리'); }
+  ok(/^[0-9]+년 은퇴 · 현 /.test(lifeLine(p.id)),'경력 줄 '+lifeLine(p.id));
+  ok((G.wire||[]).some(w=>w.k==='해외'&&w.t.includes(p.name)),'해외 소식');
+});
+T('[외국인 OB 12-12] 해외 구단 스태프 4명은 고정 해시로 정해지고 저장하지 않으며, 세계 생성 중에는 외국인 OB를 만들지 않는다',()=>{ fresh(); G.fob=[];
+  const r0=__rngCalls(); const a=ovsStaff('NPB',3), b=ovsStaff('NPB',3); ok(__rngCalls()===r0,'주 난수 그대로');
+  ok(OVS_STF_R.every(r=>a[r]&&a[r].n&&a[r].n===b[r].n&&a[r].a>=30),'같은 이름·나이 '+JSON.stringify(a));
+  let ch=0; for(let y=G.year;y<G.year+12;y++)if(ovsStaff('MLB',5,y).mgr.n!==ovsStaff('MLB',5,y+1).mgr.n)ch++; ok(ch>=1&&ch<=5,'임기 교체 '+ch);
+  ok(!('fob' in G)||G.fob.length===0,'저장 없음');
+  const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); p.retY=G.year; p.team=null; WORLD_BUILD++; try{ ok(fobRetire(p)===null&&G.fob.length===0,'세계 생성 중 꺼짐'); }finally{ WORLD_BUILD--; }
+});
+T('[외국인 OB 12-12] 오래 뛴 외국인 OB: 고국행이면 해외 직장(후보에서 빠짐), 남으면 통역 동행 외국인 지도자 후보. 고국행 OB도 나중에 돌아올 수 있다',()=>{ fresh(); G.fob=[]; obInit();
+  const home=fob1212Pl(q=>fobU('home',q.id)<FOB_HOME_P&&!q.isP); const mk=p=>withRng(rngHash('t1212',p.id),()=>obMake({fid:p.id,name:p.name,isP:p.isP,pos:posLabel(p),team:p.team,ys:6,war:15,seasons:6,age:36,retY:G.year,path:'coach'}));
+  const o1=mk(home); const r0=__rngCalls(); fobFromOb(o1,home); ok(__rngCalls()===r0,'주 난수 그대로');
+  ok(o1.fr&&o1.alt&&o1.alt.k==='abroad'&&obWhere(o1).k==='abroad','고국 직장 '+JSON.stringify(o1.alt));
+  ok(!obCands('coach').includes(o1)&&!obMgrCands().includes(o1),'국내 후보에서 빠짐');
+  const f=fobOfOb(o1); ok(f&&f.o===o1.id,'외국인 OB 기록 연결');
+  const stay=fob1212Pl(q=>q!==home&&fobU('home',q.id)>=FOB_HOME_P&&!q.isP); const o2=mk(stay); fobFromOb(o2,stay); o2.readyY=G.year;
+  ok(o2.fr&&!o2.alt&&obCands('coach').includes(o2),'국내에 남은 후보');
+  const c=obCoach(o2); ok(c.fr&&/통역 동행/.test(c.car),'통역·적응 메모 '+c.car);
+  /* return: find a winter where the hash says so */ f.ys=6; f.j.y=G.year-3; let y0=G.year, back=false; for(let k=0;k<40&&!back;k++){ G.year=y0+k; f.j.y=G.year-3; f.a=40; if(fobU('yr',f.i,G.year)<.14){ fobYear(); back=f.j&&f.j.r==='kr'; } }
+  ok(back&&!o1.alt&&obWhere(o1).k!=='abroad','고국행 OB 복귀 '+JSON.stringify(f.j));
+});
+T('[외국인 OB 12-12] 겨울 처리: 나이를 먹고 67세에 은퇴, 한 해 한 번. 옛 저장 이전은 난수 없이 같은 결과로 한 번만',()=>{ fresh(); G.fob=[];
+  const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); p.retY=G.year; p.team=null; const f=fobRetire(p); ok(f&&f.j,'기록');
+  f.ry=G.year-5; f.a=66; G.fobY=null; fobYear(); ok(f.a===67&&!f.j&&f.h.some(x=>x[1]==='은퇴'),'은퇴 '+JSON.stringify(f)); fobYear(); ok(f.a===67,'한 해 한 번');
+  G.fob=[]; G.startY=G.year-2; p.retY=G.year-1; const r0=__rngCalls(); fobMigrate(); const n1=JSON.stringify(G.fob); fobMigrate(); ok(__rngCalls()===r0,'이전 주 난수 그대로'); ok(JSON.stringify(G.fob)===n1&&G.fob.some(x=>x.p===p.id),'이전 한 번만 '+n1.slice(0,120));
+  G.fob=[]; p.retY=G.startY-1; fobMigrate(); ok(!G.fob.some(x=>x.p===p.id),'게임 시작 전 은퇴자는 그대로');
+  const ob0={id:'t',fid:p.id}; const s0=JSON.stringify(ob0); G.ob=(G.ob||[]).concat([ob0]); fobMigrate(); ok(JSON.stringify(ob0)===s0&&obFr(ob0)&&obFr(ob0).k,'옛 OB는 저장을 바꾸지 않고 외국인 출신을 계산으로 안다');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
