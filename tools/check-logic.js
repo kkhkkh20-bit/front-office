@@ -21487,6 +21487,68 @@ T('[기록 출처 12-12] 선수 기록 표: 능력으로 뽑아 만든 줄(시�
   const tot=rows.find(r=>r.includes('1군 합계')); ok(tot&&tot.includes('st-est'),'생성 시즌을 포함한 통산에 추정 표시 없음');
   p.prev={...ZB,lvl:'트리플A',g:100,pa:400,ab:360,h:100,bb:40}; const r2=F.statTable0(p).split('<tr').slice(2).filter(r=>r.includes('트리플A')||r.includes('미국')); ok(r2.length&&r2.every(r=>r.includes('st-est')),'외국인 이전 리그 줄에 추정 표시 없음');
   ok(!F.statTable0({...p,hist:[{...ZB,y:G.year,t,lvl:'1군',g:2,pa:8,ab:8,h:2}],prev:null}).includes('st-est'),'실제 기록만 있는 선수에 추정 표시'); });
+T('[고교4단계] 졸업생 진로는 실제 지명과 경기 기록을 보며 옛 기록을 만들지 않는다',()=>{
+  fresh(); schList(); const y=G.year;
+  G.day=dnum(y,9,15); amFillOpen(y);
+  const name=AREA[0].hs[0], legacy=JSON.stringify(G), oldCalls=__rngCalls();
+  ok(hs4Rows(name)===null&&hs4Rows(name)===null&&JSON.stringify(G)===legacy&&__rngCalls()===oldCalls,'기록 없는 저장을 조회해도 그대로');
+  const L=draftBoardPool().filter(p=>!p.college&&AREA.some(a=>a.hs.includes(p.school)));
+  ok(L.length>10,'고교 후보 준비');
+  const first=L[0]; first.prospect=false; first.team=G.user; first.draft={y,tid:G.user};
+  const d={y,picks:[{pid:first.id}],cls:L.map(p=>p.id)}, keep=new Set([L[1].id]);
+  ok(hs4Work({P:1,hsWork:1},null)&&hs4Work({P:1},{g:4,np:360})&&!hs4Work({P:1},{g:4,np:350}),'혹사 이력과 공식 시즌 투구 수 반영');
+  const before=__rngCalls(), prestige=hsPrestigeAll();
+  WORLD_BUILD++;
+  try{ ok(hs4Finish(d,keep)===null&&!G.hs4,'세계 생성 중 중단'); }finally{ WORLD_BUILD--; }
+  const routes=hs4Finish(d,keep), saved=JSON.stringify(G.hs4), all=Object.values(G.hs4.years[y]).flat();
+  ok(routes.get(first.id)==='pro'&&routes.get(L[1].id)==='indie','지명과 실업·독립 경로 구분');
+  ok(['college','indie','mil','retire'].every(k=>all.some(r=>r[2]===k))&&all.length>L.length,'일반 부원과 네 가지 진로');
+  ok(Object.keys(hs4CollegePrestige()).some(n=>hsPrestigeAll()[n]>prestige[n]),'대학 진학 실적이 평판에 반영');
+  ok(hs4Finish(d,keep)===null&&JSON.stringify(G.hs4)===saved&&__rngCalls()===before,'재호출과 곁 난수');
+});
+T('[고교4단계] 대학 진학 선수는 같은 ID로 대학 경기를 거쳐 4년 뒤 후보가 된다',()=>{
+  fresh(); schList(); const y=G.year;
+  G.day=dnum(y,9,15);
+  const d={y,picks:[],cls:[...G.draftClass]};
+  hs4Finish(d,new Set());
+  const e=Object.values(amPipe().L).find(e=>e.hs4School&&!G.players[e.id]);
+  ok(e&&e.gy===y+4&&amGrade(e,y+1)===1,'실제 졸업생의 대학 4년 진학');
+  const academic=Object.values(G.hs4.campus)[0];
+  ok(academic&&academic.gy===y+4&&!amPipe().L[academic.id],'일반 진학은 야구부 정원과 분리');
+  const n=e.s, id=e.id, school=e.hs4School, calls=__rngCalls(), next=G.nextId;
+  ok(hs4DraftCandidates(y+3).length===0,'3년 뒤에는 후보 제외');
+  const rating=amOvr(!!e.P,e.r);
+  for(let i=1;i<=4;i++)hs4GrowCollege(e,y+i);
+  ok(amOvr(!!e.P,e.r)>rating,'대학 재학 중 성장');
+  G.year=y+3; G.day=dnum(G.year,3,1);
+  const u=[...amRosters(G.year)[n].P,...amRosters(G.year)[n].B].find(u=>u.id===id);
+  ok(u&&u.gr===3,'대학 공식 경기 선수단');
+  amAdd(u,G.year,e.P?{outs:15,so:7}:{pa:5,ab:5,h:2},!!e.P);
+  G.year=y+4; G.day=dnum(G.year,1,1);
+  const graduates=hs4DraftCandidates(G.year), p=graduates.find(p=>p.id===id);
+  const ordinary=graduates.find(p=>p.id===academic.id);
+  ok(ordinary?.hs4Campus&&!ordinary.amY.length&&amScore(ordinary)===-99&&!G.hs4.campus[ordinary.id],'일반 진학자도 4년 뒤 실제 경기 기록 없이 후보가 됨');
+  ok(p&&p.college&&p.age===22&&p.hs4Grad===y&&hs4SchoolLine(p)===school+' 출신 · '+n,'동일 선수의 대학 졸업과 경력');
+  ok(p.amY.some(r=>r.y===y+3)&&!amPipe().L[id]&&hs4DraftCandidates(G.year).filter(q=>q.id===id).length===1&&G.players[id]===p,'대학 성적과 한 번만 후보 등록');
+  pressRank([p.id]); ok(__rngCalls()===calls&&G.nextId===next,'성장·후보 생성·언론 평가 난수 분리');
+});
+
+
+T('[고교4단계 정원] 기존 선수와 새 입학분을 예약하고 정원 초과를 경기 명단에 넣지 않는다',()=>{
+  const programs=[{n:'상위대',area:'서울'},{n:'일반대',area:'강원'},
+    ...Array.from({length:23},(_,i)=>({n:'표본대'+i,area:'제주'}))], y=2030;
+  const ordinary=Array.from({length:40},()=>({c:1,s:'상위대',gy:y+2}));
+  const slots=hs4Vacancies(ordinary,programs,y);
+  for(const school of programs.slice(2))slots.set(school.n,0);
+  const offer={e:{a:'서울'},plan:{varsity:true,priority:.8,preference:.7}};
+  ok(slots.get('상위대')===0&&hs4Program(offer,programs,slots).n==='일반대','먼저 찬 대학은 제외');
+  slots.set('일반대',0);
+  ok(hs4Program(offer,programs,slots)===null,'정원이 찬 뒤에는 야구부 제안 없음');
+  const roster={B:Array.from({length:30},()=>({kind:'e'})),P:Array.from({length:17},()=>({kind:'f'}))};
+  hs4LimitRoster(roster);
+  ok(roster.B.length===30&&roster.B.length+roster.P.length===HS4_COL_ROSTER,'기존 추적 선수를 유지하고 등록 명단만 제한');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -14,6 +14,12 @@ Updated 2026-12-12.
 - High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
 - Verification details are in HANDOFF.md.
 
+## High-school league stage 4
+
+- Ready branch: hsl-stage4-1212-ready, based on main 0b3ae2c9b.
+- High-school senior careers, college returnees, school prestige and the two candidate views are described in hs-league4-1212.md. Calibration applies a 44-player varsity limit and records general college entrants separately.
+- Push only the ready branch. Keep the game build artifacts local.
+
 ## High-school league stage 3
 
 - Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
