@@ -21056,6 +21056,26 @@ T('[12-12 확장 키트] 11-09b 옛 저장의 표시색과 사진 배정 수리�
   ok(expKitMigrate()===0&&faceTMigrate()===0&&migrated===JSON.stringify(G),'복구 멱등성');
   ok(__rngCalls()===calls,'표시색 또는 사진 배정 수리가 주 난수를 사용함');
 });
+T('[창단 12-12] 새 별칭 풀과 소진 시 대체 별칭을 사용하며 저장된 별칭과 주 난수를 보존한다',()=>{
+  fresh();
+  const names=['맘모스','볼츠','토치스','하이커스','크레인스','카이츠','타이즈','스위프츠','오비츠','페넌츠'];
+  ok(JSON.stringify(EXP_NICK)===JSON.stringify(names),'새 별칭 배열이나 순서가 다름');
+  const city={city:'청주',region:'충청',score:12};
+  G.teams.push({id:G.teams.length,nick:'다이노스'});
+  const original=G.teams.map(t=>t.nick);
+  const calls=__rngCalls();
+  const selected=[];
+  for(let i=0;i<names.length;i++){
+    expPropose(city,{man:true});
+    ok(names.includes(G.exp.nick)&&!selected.includes(G.exp.nick),'새 별칭 누락 또는 중복');
+    selected.push(G.exp.nick);
+    G.teams.push({id:G.teams.length,nick:G.exp.nick});
+  }
+  expPropose(city,{man:true});
+  ok(G.exp.nick==='뉴오비츠','후보 소진 시 대체 별칭이 다름');
+  ok(original.every((nick,i)=>G.teams[i].nick===nick),'저장된 별칭이 바뀜');
+  ok(__rngCalls()===calls,'창단 별칭 선정이 주 난수를 사용함');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
