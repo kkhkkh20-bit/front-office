@@ -4,6 +4,8 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- postreview2-1211-ready: post-deploy review items 1-9 (parity, holiday counts, foreign career, kept injury mail, title fit). Tests `ONLY="postreview2"`. 12-11 group fails 10 that also fail on origin/main 50f6f814 (meetings x2, 사진·로고, 구장 메가 x3, 수비 규칙, 부상 2단계 risk parity, 겨울 시상, 재정 추이).
+
 - postreview-fix-1211-ready: post-deploy review fixes A 견제 강화 / B 미국직행 설득 / C 4만 석 구장 / D 리그 관중·최근 우승, one commit each with rule tests. Same-output equals origin/main (main already differs from the stored baseline at open+40).
 - cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
 
