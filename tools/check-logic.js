@@ -20626,7 +20626,7 @@ T('[레전드 발언 1211] 같은 문장 재사용 방지와 AI 구단 말의 �
   (G.sea.tl||(G.sea.tl={}))[tid]=Array(5).fill([1]);
   legFan(tid,-2);
   const st=fanCtxState(tid);
-  ok(st&&st.f===Math.round(clamp(50+(team(tid).pop-1)*30-2,0,100)),'AI 팬 여론 미반영');
+  ok(st&&st.f===53&&G.clubT[tid].pr.fan===53,'AI 팬 여론 미반영 '+(st&&st.f)); /* postreview3 12-12 old->new: AI clubs now hold a real per-club fan mood (fanAwayPr, start 55 like the user's) instead of a pop-based text value */
   ok(__rngCalls()===r,'주 난수 소비');
 });
 T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 잡는다',()=>{
@@ -20764,7 +20764,7 @@ T('[post-review 12-11] 견제 강화는 유저의 도루 지시도 같은 확률
   ok(on>0,'취소 없으면 지시 도루가 있어야 함 '+on);
   ok(off===0,'견제 강화 취소는 지시 도루에도 적용 '+off);
 });
-T('[post-review 12-11 미국직행 설득] 이벤트 뒤 정원이 차도 우리 설득 클릭은 옛 규칙처럼 본 난수를 한 번 쓰고 닫힌다. 정원이 찬 전체 1순위 구단도 실제 드래프트처럼 설득한다',()=>{fresh();const U=G.user;const ar=id=>teamArea(id);
+T('[post-review 12-11 미국직행 설득] 이벤트 뒤 정원이 차면 우리 설득 클릭은 자리가 날 때까지 막히고(본 난수 없음, postreview3 12-12: 옛 규칙=닫힘에서 변경), 자리가 나면 본 난수 한 번. 정원이 찬 전체 1순위 구단도 실제 드래프트처럼 설득한다',()=>{fresh();const U=G.user;const ar=id=>teamArea(id);
   const ids=G.teams.map(t=>t.id);const A=ids.find(id=>id!==U&&ar(id)&&ar(id)!==ar(U));ok(ar(U)&&A!=null,'준비: 연고 권역이 다른 두 구단');
   const r1=[A,U,...ids.filter(id=>id!==A&&id!==U)];const pid=G.draftClass.map(id=>G.players[id]).find(x=>x&&x.prospect&&!x.college).id;
   const dpo=draftPickOrder,dor=draftOrders,rp=rosterProj,up=US_HS.p,o=FO_RNG;let NAT=A;const full={};
@@ -20774,12 +20774,12 @@ T('[post-review 12-11 미국직행 설득] 이벤트 뒤 정원이 차도 우리
     const sim=(seed,fill,ch)=>{ G=JSON.parse(B);const p=G.players[pid];G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]};p.area=ar(U);NAT=A;G.draftClass=[pid];delete full[U];
       const f=FrontOfficeCore.createSeededRandom(seed);let n=0;FO_RNG=()=>{n++;return f();};
       try{ G.day=KD(7,10);hsUsDaily();const e=(G.evs||[]).find(x=>x.k==='usHs'&&x.data&&x.data.pid===pid);ok(e,'우리 연고 선수 설득 이벤트');
-        if(fill)full[U]=1; const n0=n, r=evPick(e.id,ch,false); const used=n-n0, done=!!e.done; delete full[U];
-        G.day=KD(8,20);hsUsDaily();return {n,nx:FO_RNG(),used,done,pick:e.pick,r}; }finally{ FO_RNG=o; } };
+        if(fill)full[U]=1; const n0=n, r=evPick(e.id,ch,false); const used=n-n0, done=!!e.done; delete full[U]; const n1=n, r2=done?r:evPick(e.id,ch,false), used2=n-n1; /* postreview3 12-12: a blocked click is retried once a slot is free */
+        G.day=KD(8,20);hsUsDaily();return {n,nx:FO_RNG(),used,used2,done,done2:!!e.done,pick:e.pick,r,r2}; }finally{ FO_RNG=o; } };
     for(let s=1;s<=6;s++)for(const ch of [0,1]){ const a=sim(s*7919,false,ch), b=sim(s*7919,true,ch);
-      ok(a.used===1&&b.used===1,'클릭 한 번에 본 난수 한 번 '+[s,ch,a.used,b.used]);
-      ok(a.n===b.n&&a.nx===b.nx,'정원이 찬 뒤 클릭도 옛 규칙과 같은 본 난수 '+[s,ch,a.n,b.n]);
-      ok(b.done&&b.pick===2&&/자리/.test(b.r),'정원이 차면 설득하지 않고 이유와 함께 닫힘 '+b.r); }
+      ok(a.used===1&&a.done&&b.used===0&&!b.done&&/자리/.test(b.r),'정원이 차면 클릭이 막히고 이유를 보여 줌(본 난수 없음) '+[s,ch,a.used,b.used,b.r]); /* postreview3 12-12 old->new: the full-roster click used to roll main R() once and close the event */
+      ok(b.used2===1&&b.done2,'자리가 난 뒤 클릭은 본 난수 한 번 '+[s,ch,b.used2]);
+      ok(a.n===b.n&&a.nx===b.nx,'자리가 난 뒤 같은 날 클릭은 처음부터 자리가 있던 경우와 같은 본 난수 '+[s,ch,a.n,b.n]); }
     G=JSON.parse(B);const p=G.players[pid];G.terrD={on:false,from:null,last:null,prop:null,hist:[]};G.draftClass=[pid];NAT=A;full[A]=1;
     const pk={...draftPickOrder()[0]};ok(!pk.terr,'준비: 전체 1순위');
     const h=usHsHolder(p);ok(h&&h.tid===A,'정원이 찬 전체 1순위 AI 구단도 1라운드 지명처럼 설득 '+JSON.stringify(h));
@@ -20911,6 +20911,73 @@ T('[수비 OAA 보정 1211] 코너 난도별 가중치와 리그 합계, 저장 
     ok(Math.abs(score.oaa+dzSeason(b).oaa)<1e-9,'같은 시즌 리그 합계 불일치');
     ok(JSON.stringify(a)===before&&JSON.stringify(dzSeason(JSON.parse(before)))===JSON.stringify(score),'저장 기록 변경');
   }finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; }
+});
+T('[postreview3 12-12 #1] 단장 취임 사기: 12-11 선수단 확장 선수는 키 난수로, 취임 사기 단계의 주 난수는 확장 전 선수 수만큼만',()=>{
+  globalThis.__seed(786802); buildWorld({lite:true}); const tid=6; sqDepthFill(G.year); const s0=JSON.stringify(G), sq=G.sqIds.slice();
+  const K=Object.values(G.players).filter(p=>p.id>=sq[0]&&p.id<sq[1]&&p.team!=null).length, ol=addLog;
+  const run=keep=>{ G=JSON.parse(s0); worldReset(); if(!keep)delete G.sqIds; let at=null; globalThis.__seed(1212); const n0=__rngCalls();
+    addLog=function(t){ if(at==null&&/단장에 취임/.test(t))at=__rngCalls()-n0; return ol.apply(this,arguments); };
+    try{ claimTeam(tid); }finally{ addLog=ol; } return {at,mor:Object.fromEntries(Object.values(G.players).map(p=>[p.id,p.mor]))}; };
+  const a=run(true), b=run(false);
+  ok(K===G.teams.length*(SQ_REG_ADD+SQ_YS_ADD)&&sq[1]-sq[0]===K,'확장 선수 id 범위 '+[K,JSON.stringify(sq)]);
+  ok(a.at!=null&&b.at-a.at===2*K,'확장 선수 사기가 주 난수를 씀 '+[a.at,b.at,K]); /* old (12-11): one main N() (two R()) per added player */
+  const old=Object.keys(a.mor).filter(id=>+id<sq[0]); ok(old.length>500&&old.every(id=>a.mor[id]===b.mor[id]),'확장 전 선수 사기가 바뀜');
+  const id=sq[1]-1; ok(a.mor[id]===clamp(Math.round(withRng(rngHash('claimMor',G.year,id),()=>N(62,9))),30,88),'확장 선수 사기는 키 난수');
+});
+T('[postreview3 12-12 #2] 즉시 전력 신인: 낮아진 목표 때문에 준비되지 않은 상위 5명 투수도 옛 기준이면 쓰던 주 난수 ri()를 같은 자리에서 쓴다',()=>{
+  fresh(); const cp=p=>JSON.parse(JSON.stringify(p)), Ps=Object.values(G.players).filter(p=>p.isP&&!p.foreign&&p.team!=null).slice(0,5).map(cp), H=cp(Object.values(G.players).find(p=>!p.isP&&!p.foreign&&p.team!=null));
+  const [a,b,c,x,b2]=Ps; for(const p of [...Ps,H]){ delete p.ready; delete p.amVelo; delete p.amRun; } a.ready=true;
+  const top=[a,b,c,H,x,b2], rdy0=new Set([a.id,b.id,H.id,b2.id]), rv=new Map(), r0=__rngCalls(); drRdyVelo(top,rdy0,[a],rv);
+  ok(__rngCalls()-r0===2,'상위 5명 안의 준비 투수와 옛 기준 준비 투수만 주 난수 '+(__rngCalls()-r0));
+  ok(a.amVelo!=null&&b.amVelo!=null&&c.amVelo==null&&H.amRun==null&&b2.amVelo==null&&!rv.size,'구속 표시 대상이 다름');
+  let both=0, any=0; const p0=cp(Ps[0]); p0.pot=60; delete p0.ready;
+  for(let s=1;s<=300;s++){ const p=cp(p0); setOvr(p,50); const S0=new Set(); globalThis.__seed(s*97); const n0=__rngCalls(); drRdy(p,S0); const used=__rngCalls()-n0;
+    ok(used===1||used===2,'난수 수 '+used); ok((used===2)===S0.has(p.id),'옛 기준(목표 51~56)이면 준비였어야 함 '+[s,used]); if(p.ready){ ok(S0.has(p.id),'새 기준 준비인데 옛 기준 아님'); both++; } else if(S0.has(p.id))any++; }
+  ok(any>0,'옛 기준만 준비인 경우가 시험되지 않음 '+[both,any]);
+});
+T('[postreview3 12-12 #3] 우리 구단 4만 석 요청(3만 석 조건도 충족)이 승인돼도 주 난수는 옛 3만 석 심사와 같은 한 번',()=>{
+  fresh(); const u=G.user, t=team(u); const one=k=>{ const S=megaPrep(u,.98,3); t.pop=1.3; ok(newStadPick(k)==='','요청 실패 '+k); const N=S.proj; if(k==='giga')ok(Number.isFinite(N.mfb),'3만 석 동시 심사 준비');
+    N.mp=1; if(k==='giga')N.mfb=.5; G.day=N.mr; const before=withRng(271828,()=>{ R(); return R(); }), none=withRng(271828,()=>R()); let used=-1;
+    withRng(271828,()=>{ newStadTeam(u); const v=R(); used=v===before?1:v===none?0:-1; }); ok(N.stage==='build'&&N.k===k,'승인 뒤 착공 '+k+' '+N.stage); return used; };
+  const g=one('giga'), m=one('mega'); ok(g===1&&m===1,'주 난수 수: 4만 석 '+g+' / 옛 3만 석 '+m);
+});
+T('[postreview3 12-12 #5] 레전드 발언 팬 여론은 모든 구단의 실제 여론(AI 구단 장부)에 같은 한도로 들어간다',()=>{
+  fresh(); const ai=otherT(), r0=__rngCalls(); delete G.legend; if(G.clubT&&G.clubT[ai])delete G.clubT[ai].pr; G.pr.fan=55;
+  ok(legFan(ai,-1.5)===-1.5&&prOf(ai)&&prOf(ai).fan===53.5,'AI 구단 실제 여론 '+JSON.stringify(prOf(ai))); ok(legFan(G.user,-1.5)===-1.5&&G.pr.fan===53.5,'우리 구단 같은 값');
+  for(let i=0;i<4;i++){ legFan(ai,-1); legFan(G.user,-1); } ok(prOf(ai).fan===52&&G.pr.fan===52,'같은 시즌 한도 -3 '+[prOf(ai).fan,G.pr.fan]);
+  ok(fanCtxState&&G.clubT[ai].fy!=null,'AI 여론 장부에 시즌'); ok(__rngCalls()===r0,'주 난수');
+});
+T('[postreview3 12-12 #6] 레전드 추격 발언: 승차가 0이거나 음수면 "선두까지 -0.5경기"가 아니라 승차 없음으로 말한다',()=>{
+  const lines=[...LEG_Q.race.crit,...LEG_Q.race.out];
+  for(const gb of [-.5,0]){ const s=lines.map(f=>f({T:'가상',rk:2,gb})).join(' '); ok(!/-\d|0경기|-0/.test(s)&&/승차도 없/.test(s),'승차 '+gb+': '+s); }
+  const s=lines.map(f=>f({T:'가상',rk:2,gb:1.5})).join(' '); ok(/선두까지 1\.5경기 차면/.test(s)&&/1\.5경기 차면 따라잡을/.test(s),'1.5경기 '+s);
+  fresh(); const S=legState(), old=standingsNow, me=G.user, ai=otherT(); G.day=G.cal.end-5; while(dobj(G.day).w!==1)G.day--;
+  standingsNow=()=>[{tid:me,w:70,l:50},{tid:ai,w:75,l:54}]; try{ const E=legEvents(S).filter(x=>x.k==='race'&&x.tid===ai); ok(E.length&&E[0].gb===-.5,'준비: 승차 -0.5 '+JSON.stringify(E)); }finally{ standingsNow=old; }
+});
+T('[postreview3 12-12 #7] 레전드 투수 조언은 아웃 2개를 "0이닝"이 아니라 "0.2이닝"으로 쓴다(ipStr)',()=>{
+  fresh(); const me=G.user, p=domestic(me).filter(q=>q.isP).sort((a,b)=>a.age-b.age)[0]; p.age=21; p.pot=99;
+  const o={clubLegends,legRel,seasonTotalT}; let k=0; while(legU('legAdvGo',G.year+':5:LTEST'+k)>=.65*LEG_PERS.loyal.f)k++; const L={id:'LTEST'+k,name:'가상전설',g:legGroupP(p),pers:'loyal',st:.5};
+  try{ clubLegends=()=>[L]; legRel=()=>60; seasonTotalT=(q,y,lvl)=>q===p&&lvl==='1군'?{outs:2,er:1,r:1,h:1,bb:0,hbp:0,so:1,hr:0,bf:3,g:1,gs:0,ip:2}:null;
+    G.day=dnum(G.year,5,12); const S=legState(); delete S.advBy; S.adv=null; const row=legAdvice(S,me); ok(row,'조언 없음');
+    const m=(G.mail||[]).find(x=>/가상전설의 조언/.test(x.subj||'')); ok(m&&/1군 0\.2이닝/.test(m.body)&&!/ 0이닝/.test(m.body),'이닝 표기 '+(m&&m.body));
+  }finally{ clubLegends=o.clubLegends; legRel=o.legRel; seasonTotalT=o.seasonTotalT; }
+});
+T('[postreview3 12-12 #8 고교] 지난 시즌을 다시 돌릴 때 전국대회 대진·본선 진출은 그 시즌에 있던 학교로만(나중에 생긴 학교는 없음)',()=>{
+  fresh(); const nm='가상신설고', L0=G.amNew, F0=G.amFill;
+  try{ G.amNew=[...(G.amNew||[]),{n:nm,a:'서울',c:0,y:G.year,f:1}]; G.amFill=G.amFill||G.year; amNewSync();
+    ok(AREA.some(a=>a.hs.includes(nm))&&amOpenIn(nm,G.year)&&!amOpenIn(nm,G.year-1)&&amOpenIn('덕수고',1990),'개교 연도 판정');
+    const t=AM_TOURS().find(x=>!x.top), Sp=amNewSeason(G.year-1,false), Sn=amNewSeason(G.year,false);
+    const Tp=amTourGet(Sp,t,amTourSpan(Sp.y,t)[0]), Tn=amTourGet(Sn,t,amTourSpan(Sn.y,t)[0]), all=AREA.flatMap(a=>a.hs).length;
+    ok(Tp&&!Tp.cur.includes(nm)&&Tp.n0===all-1,'지난 시즌 대진에 나중 학교 '+(Tp&&Tp.n0)+'/'+all); ok(Tn&&Tn.cur.includes(nm)&&Tn.n0===all,'올해 대진에 새 학교 없음');
+    const g=Object.keys(Sp.rec).find(k=>Sp.rec[k][nm]); ok(g,'준비: 권역 기록'); for(const k in Sp.rec)for(const n in Sp.rec[k])if(n!==nm)Sp.rec[k][n]=[0,9,0,0,0]; Sp.rec[g][nm]=[9,0,0,0,0];
+    ok(!amQual(Sp,1,32).includes(nm),'지난 시즌 본선에 나중 학교'); Sn.rec=Sp.rec; ok(amQual(Sn,1,32).includes(nm),'올해 본선 판정');
+  }finally{ G.amNew=L0; G.amFill=F0; amNewSync(); }
+});
+T('[postreview3 12-12 #9 고교] 새 권역 첫해 개막 전 지난 시즌 주말리그 순위는 그 시즌에 저장된 권역 이름으로 보인다',()=>{
+  fresh(); const S={y:G.year-1,rec:{'옛권역A':{'덕수고':[3,1,0,10,5],'서울고':[1,3,0,5,10]},'옛권역B':{'경기고':[2,2,0,7,7]},'U-리그 A조':{'연세대':[1,0,0,3,1]}},rec2:{}};
+  ok(JSON.stringify(amHsGroupsOf(S))===JSON.stringify(['옛권역A','옛권역B']),'저장된 권역 '+JSON.stringify(amHsGroupsOf(S)));
+  ok(JSON.stringify(amHsGroupsOf({y:G.year,rec:{}}))===JSON.stringify(amGroups().map(x=>x[0])),'기록 없는 시즌은 지금 권역');
+  const h=amHsGroupsOf(S).flatMap(g=>amStand(S,g,0).map(r=>r.n)); ok(h.join()==='덕수고,서울고,경기고','순위표 내용 '+h);
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
