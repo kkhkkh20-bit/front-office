@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## Portrait age and weight
+
+- face-age-wt-1212-ready. [Checks and captures](face-age-wt-1212.md).
+
 ## review6-fix-1212-ready
 
 - 5 main-RNG fixes (schools card, draft rdy0 velocity, claim morale, usHs full-roster click, foreign fpt counts). Tests `ONLY="review6 12-12"` (5); updated postreview3 #1/#2, review4 school, 12-11 usHs tests with old->new notes.

@@ -94,6 +94,8 @@ async function artwork(browser,heading,subtitle,rows,file){
       page.on('request',r=>{if(r.url().includes('/assets/v21/amateur200/sheets/'))sheets.add(new URL(r.url()).pathname);});
       await page.route('https://**/*',req=>req.abort());
       await page.goto(server.url);
+      await page.waitForFunction(()=>typeof window.fronttimeOpen==='function');
+      await page.evaluate(()=>window.fronttimeOpen());
       await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
       assert.equal(sheets.size,0,'Title requested a FACE21 sheet');
       await page.evaluate(fixture,slot);
