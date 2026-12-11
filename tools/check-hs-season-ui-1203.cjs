@@ -24,9 +24,19 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    const fit=async tag=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
     assert.ok(m.sw<=m.cw+1,`${width} ${tag}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${width} ${tag}: page scroll ${m.sh}>${m.ch}`);
     const bars=await page.evaluate(()=>[...document.querySelectorAll('.hsj *')].filter(e=>{ const c=getComputedStyle(e); return c.borderLeftStyle!=='none'&&parseFloat(c.borderLeftWidth)>=2&&c.borderRightStyle==='none'; }).length); assert.equal(bars,0,`${width} ${tag}: left accent bar`);
-    if(process.env.SHOT){fs.mkdirSync(process.env.SHOT,{recursive:true});await page.screenshot({path:path.join(process.env.SHOT,`hs-season-${tag}-${width}.png`)});} };
+    if(process.env.SHOT){
+     fs.mkdirSync(process.env.SHOT,{recursive:true});
+     await page.evaluate(()=>{const t=document.getElementById('toast'); if(t)t.style.display='none';});
+     await page.screenshot({path:path.join(process.env.SHOT,`hs-season-${tag}-${width}.png`)});
+    } };
    await page.evaluate(()=>{ A.go('league:am'); render(); }); let txt=await page.evaluate(()=>document.querySelector('.hsj')?document.querySelector('.hsj').innerText:'');
    assert.ok(txt.includes('훈련 계획')&&txt.includes('행사·사건')&&txt.includes('학부모 총회'),'training tab: '+txt.slice(0,300)); assert.ok(!/KBO/.test(txt),'league abbreviation');
+   const task=page.locator('.hsj select[data-a="hs3Task"]').first();
+   await task.waitFor(); const taskId=await task.getAttribute('data-v'), oldTask=await task.inputValue();
+   const nextTask=await task.locator('option').evaluateAll(options=>options.find(o=>!o.selected).value);
+   assert.notEqual(nextTask,oldTask);
+   await task.selectOption(nextTask);
+   assert.equal(await page.evaluate(id=>hs3View(G.hsDir.n).rows.find(x=>String(x.id)===id).k,taskId),nextTask,'task change');
    await fit('train');
    await page.locator('.hsj button[data-a="hsfPlan"][data-v="tech:0"]').first().click(); const P=await page.evaluate(()=>hsfPlan()); assert.equal(P.f,'tech','plan click');
    await page.locator('.hsj button[data-a="hsfAns"]').first().click(); const pa=await page.evaluate(()=>{ const E=hsfEv('pa'+G.year); return E&&E.c; }); assert.equal(pa,0,'event answer');
@@ -39,8 +49,21 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.getByText('전국대회 대진표',{exact:true}).waitFor();
    await page.getByText(/권역 순위표/).first().waitFor();
    await page.getByText(/진행 중/).last().waitFor(); await fit('competition');
-   await page.evaluate(()=>{ UI.it.hsd='game';render(); });
-   await page.getByText('투수 상태판',{exact:true}).waitFor();
+   await page.evaluate(()=>{
+    const S=G.amL, n=G.hsDir.n;
+    for(let i=0;i<21;i++){
+     if(Object.values(S.hsdPitch?.[n]||{}).some(([d,pc])=>d===G.day&&pc>0))break;
+     amPlayDay(S,++G.day);
+    }
+    UI.it.hsd='game'; render();
+   });
+   const board=page.getByRole('heading',{name:/^투수 상태판/});
+   await board.waitFor();
+   await page.getByRole('columnheader',{name:'투수 피로'}).waitFor();
+   const topFatigue=await page.locator('.hs3-pitch tbody tr').first().locator('td').last().innerText();
+   assert.ok(parseInt(topFatigue,10)>0,'actual workload appears first');
+   if(width<1100)await board.evaluate(el=>el.scrollIntoView({block:'start'}));
+   await fit('fatigue');
    await page.getByText('박스스코어 요약',{exact:true}).first().click(); await fit('pitch-and-box');
    /* stage 2 (12-11): operating policy on the 지도자 tab; the coach refuses by style */
    await page.evaluate(()=>{ const S=hsDirSchool(); S.coach.sty='엄격형'; UI.hspAsk=null; UI.it.hsd='staff'; render(); });
@@ -52,6 +75,12 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    /* cafe 12-11: 102 schools and 13 weekend-league groups from the next Jan 1 */
    await page.evaluate(()=>{ amFillOpen(G.year); const y=G.year; G.day=dnum(y,3,1); const S=G.amL=amNewSeason(y,true); const a=amTourSpan(y,AM_TOURS()[0])[0]; for(let d=G.day;d<=a;d++){G.day=d;amPlayDay(S,d);} UI.it.hsd='comp';render(); });
    await page.getByText('시즌 달력',{exact:true}).waitFor(); if(process.env.SHOT)await page.evaluate(()=>{ const t=document.getElementById('toast'); if(t)t.style.display='none'; }); const ng=await page.evaluate(()=>amGroups().length); assert.equal(ng,13,'13 groups'); await fit('competition-102');
+   await page.evaluate(()=>{ const n=Object.keys(G.amL.res).find(n=>n!==G.hsDir.n&&schList()[n]); clubPageOpen('sch:'+n,'home'); });
+   await page.getByRole('button',{name:'육성·투수',exact:true}).click();
+   await page.getByRole('heading',{name:/육성 과제/}).waitFor();
+   await page.getByRole('columnheader',{name:'투수 피로'}).waitFor();
+   assert.equal(await page.locator('select[data-a="hs3Task"]').count(),0,'AI tasks read-only');
+   await fit('ai-development');
    assert.deepEqual(errors,[],'page errors'); console.log(width,'ok'); await context.close();
   }
   console.log('PASS hs season ui 1203');

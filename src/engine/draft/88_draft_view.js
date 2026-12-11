@@ -24,6 +24,7 @@ function draftView(p,rp){ rp=rp||scoutReport(p); const cl=draftClaim(p); const o
   else if(!obsN)obs='담당 스카우트가 아직 이 선수를 보지 못했습니다(관찰 0회).'; /* 배치 첫날(검수 11-09ze) */
   else { const top=[...(rp.tools||[])].sort((a,b)=>b.cur-a.cur)[0]; const c=top&&amConflict(p,top.k);
     obs=top?(c?`관찰에서는 ${TOOLK[top.k]}이(가) 좋아 보였다는 의견이지만, ${c}. 관찰 ${obsN}회로는 이 차이를 설명할 근거가 부족합니다.`:`${GOOD[top.k]} (관찰 ${obsN}회)`):'관찰 의견 없음'; }
+  if(p.isP&&p.hsWork)obs+=' '+HS3_SCOUT_NOTE;
   let fut; if(rp.ofp==null)fut=!obsN?'관찰 전 임시 현재능력 추정입니다. 잠재력은 첫 관찰 이후 판단합니다.':'잠재력은 판단하지 못했습니다(담당 스카우트 없음).';
   else { const grow=(rp.notes||[]).find(n=>/자랄 여지/.test(n)); fut=`성장 상한 전망: ${rp.role} · 확신 ${conf}${rp.eta?` · 1군까지 약 ${rp.eta}년(예상)`:''}${grow?`. ${grow.replace(/\.$/,'')}`:''}${conf==='낮음'?'. 관찰이 적어 이 상한까지 크지 못할 가능성도 큽니다':''}.`; }
   return {rec,obs,fut,conf}; }

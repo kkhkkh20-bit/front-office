@@ -71,7 +71,7 @@ function titleNotices(ui) {
 
 
 // Lazy title (12-11) shows the update popup only after the game bundle loads, so returning players saw nothing on the title.
-// Show a small "new updates" button from the newest patch ids; it opens the patch notes (owner 12-12).
+// When the newest patch ids include unseen ones, load the game at once so its update popup appears (owner 12-12).
 function titlePatchNew(ui) {
   const key = ui.match(/const PATCH_KEY='([^']+)'/);
   const from = ui.indexOf('const PATCH=[');
@@ -85,11 +85,8 @@ function titlePatchNew(ui) {
     let seen;try{seen=new Set(JSON.parse(s));}catch(e){return;}
     const n=L.filter(x=>!seen.has(x[0]));
     if(!n.length)return;
-    const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-    const title=document.getElementById('site-title');
-    const box=title&&title.querySelector('.ts-menu,.ts-main,main,section')||title;
-    if(!box)return;
-    box.insertAdjacentHTML('afterbegin','<div class="pn-title-new" style="margin:0 auto 12px;max-width:420px;padding:10px 12px;border:1px solid #e0b84a;border-radius:8px;background:#e0b84a1a;text-align:left"><b style="color:#e0b84a">새 업데이트 '+n.length+'개</b><div style="font-size:13px;margin:4px 0 8px;opacity:.85">'+n.slice(0,3).map(x=>esc(x[1])).join(' · ')+(n.length>3?' 외':'')+'</div><button class="btn small" data-a="tsGo" data-v="patch">업데이트 소식 보기</button></div>');
+    /* owner 12-12: open the game right away so its update popup shows, instead of a small notice */
+    let tries=0; const go=()=>{ if(typeof window.fronttimeOpen==='function')window.fronttimeOpen(); else if(++tries<100)setTimeout(go,100); }; go();
   })();`;
 }
 

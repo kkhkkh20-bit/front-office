@@ -403,6 +403,13 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
         const C=gpFieldContext(b,p,inn,outs,base,-before,isBot,buntLikely);
         fs.gpPosition=gpFieldResolve(fs.gpField,tv(fs,'al'),C);
         const {axes,active,pick}=fs.gpPosition;
+        // Preserve the broadcast's per-PA depth markers with the tactics board, too.
+        const align=[];
+        if(axes.id==='in'||axes.id==='dp')align.push(axes.id);
+        if(axes.sp==='line')align.push('ln');
+        if(axes.od==='deep')align.push('deep');
+        else if(axes.od==='in')align.push('shallow');
+        fs.alK=align.join('+');
         const key=active?Object.values(axes).join('/'):pick;
         if(!buT&&key!==fs.gpPosLast){
           fs.gpPosLast=key;
@@ -414,7 +421,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
             tacHit(fs,'al',spray?b.name+" 당겨 친 타구 "+spray.pull+"/"+spray.n+" → "+GP_FIELD[pick]:inn+"회 → "+GP_FIELD[pick],half);
           }
         }
-      } else if(fieldBoard)fs.gpPosition=null;
+      } else if(fieldBoard){ fs.gpPosition=null; fs.alK=null; }
       if(buT){ { const r=R()-coachBuntAdj(bs.tid,!!options?.farm)-(playStyleHas(b,'bunt')?.045:0), cut=buT==='bh'?mgBhCut(b,base):null, charge=fieldBoard&&fs.gpPosition?.axes?.sp==='bunt'?.07:0;
           if(cut?r>=cut[0]&&r<cut[1]:r<.7){o='SAC';bunt='sac';outs++;xp.outs++;xb.sh=(xb.sh||0)+1;base[2]=base[1];base[1]=base[0];base[0]=null;}
           else if(r<(cut?cut[0]:.8)-charge){o='1B';bunt='hit';xb.ab++;xb.h++;xp.h++;hh++;base[2]=base[1];base[1]=base[0];base[0]=b;}
