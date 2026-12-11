@@ -20384,6 +20384,23 @@ T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 �
     ok(E.some(x=>x.k==='fire'&&x.tid===ai&&x.nm==='가상 감독'),'경질 이름 누락');
   }finally{standingsNow=old;}
 });
+T('[12-11 재정 추이] 보유 현금 그래프는 이번 결산 이후 기록만 날짜 간격으로 그린다',()=>{ fresh(); const F=eval(__finChart1211Src()), Y=G.year, U=G.user;
+  const mk=(m,y,c0,c1)=>({m,y,tid:U,room0:500,room1:500,cash0:c0,cash1:c1,top:[]});
+  /* 장기 저장 11/11(결산 뒤): 지난 시즌 월 기록 14개가 남아 있음 */
+  G.day=dnum(Y,11,11); const L=[mk(8,Y-1,8000,8000),mk(9,Y-1,8000,8000),mk(10,Y-1,8000,8000),mk(12,Y-1,7000,7000),...[2,3,4,5,6,7,8,9,10].map(m=>mk(m,Y,7000,7000)),mk(10,Y,7000,7000)];
+  ok(F.finCashSeg(L,null,true).length===0,'결산 뒤 첫 달에 지난 시즌 월 기록이 보유 현금 그래프에 섞임');
+  /* 다음 해 3/15(같은 예산 연도): 12월·2월 기록만, 중복 없이 */
+  G.year=Y+1; G.day=dnum(Y+1,3,15); const L2=[...L.slice(-6),mk(11,Y,6500,6500),mk(12,Y,6500,6400),mk(2,Y+1,6400,6300),mk(2,Y+1,6400,6300)];
+  const C=F.finCashSeg(L2,null,false); ok(C.length===3&&C.map(x=>x.m).join()==='11,12,2','이번 예산 연도 월 기록만 남기지 못함: '+C.map(x=>x.y+'-'+x.m).join());
+  ok(F.finLogDay(mk(12,Y,0,0))===dnum(Y+1,1,1)&&F.finLogDay(mk(5,Y,0,0))===dnum(Y,6,1),'월 기록 날짜 계산 오류');
+  ok(!F.finSnapCur({d:dnum(Y+1,1,1),y:Y,st:true},false)&&F.finSnapCur({d:dnum(Y+1,3,1),y:Y+1,st:false},false),'현재 예산 연도 스냅샷 판정 오류');
+  /* 날짜가 있으면 점은 날짜 간격으로, 같은 자리에 겹치지 않음 */
+  const P=[{l:'11월',v:6500,d:dnum(Y,11,1)},{l:'12월',v:6400,d:dnum(Y+1,1,1)},{l:'2월',v:6300,d:dnum(Y+1,3,1)},{l:'오늘',v:6200,d:G.day},{l:'결산',v:6000,p:1,d:dnum(Y+1,11,5)}];
+  const xs=[...F.fmArea(P,'#000').matchAll(/fmc-p[^"]*" style="left:([0-9.]+)%/g)].map(m=>+m[1]);
+  ok(xs.length===5&&xs[0]===0&&xs[4]===100&&xs.every((x,i)=>!i||x-xs[i-1]>=1)&&Math.abs(xs[1]-(dnum(Y+1,1,1)-dnum(Y,11,1))/(dnum(Y+1,11,5)-dnum(Y,11,1))*100)<0.2,'점 위치가 날짜 간격이 아님: '+xs.join());
+  const xi=[...F.fmArea(P.map(({d,...q})=>q),'#000').matchAll(/fmc-p[^"]*" style="left:([0-9.]+)%/g)].map(m=>+m[1]); ok(xi.join()==='0,25,50,75,100','날짜 없는 그래프(다른 화면)의 순번 배치가 바뀜: '+xi.join());
+  const gpBare=__gpCss1211().split(String.fromCharCode(10)).filter(l=>/^[ ]*[.]fmc(?![-a-zA-Z0-9_])(?![^{]*[.]fmc-)[^{]*[{][^}]*(max-width|display|margin|color)/.test(l)); ok(!gpBare.length,'전술판 카드 CSS가 전역 .fmc(재정·순위 추이 그래프)에 걸림: '+gpBare.join(' | ').slice(0,200));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
