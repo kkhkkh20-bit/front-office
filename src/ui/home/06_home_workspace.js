@@ -123,7 +123,8 @@ function homeWorkspace(){
   const cards=spoilStand(()=>{ const guide=homeStartPanel(), first=guide||homeLeadersPanel(), match=homeMatchPanel(), L=psMainData()?[match,first]:[first,match];
     L.push(homeWithChamps(homeStandingPanel()),homeSchedPanel(),homeNewsPanel()); if(device==='desktop')L.push(UI.homeLg==='ltop'?homeLeagueTopPanel(true):homeScorePanel(true)); else L.push(homeScorePanel(),homeLeagueTopPanel()); if(guide&&device!=='desktop')L.push(homeLeadersPanel()); return L; }).filter(Boolean);
   const dec=typeof decStrip==='function'?decStrip():''; /* owner 12-08: 먼저 처리할 결정 (07_home_decisions), now with injury / FA alerts */
-  return `<div class="home-workspace hw-clean${dec?' has-dec':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${dec}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
+  const scn=typeof scnStrip==='function'?scnStrip():''; /* scenarios 12-12: goal strip */
+  return `<div class="home-workspace hw-clean${dec?' has-dec':''}${scn?' has-scn':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${scn}${dec}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
 }
 /* 홈 리그 순위 칸(PC)이 줄을 다 담지 못하면 아래 순위부터 줄인다(우리 구단 줄은 남긴다). 전체는 칸 머리의 '전체'(UI 3단계 3-4: 앞 N줄 + 전체 보기) */
 function homeStandFit(){ if(typeof document==='undefined')return; const s=document.querySelector('#app .home-workspace .hw-stand'); if(!s)return; const rows=[...s.querySelectorAll('tbody tr')]; rows.forEach(r=>r.classList.remove('hw-cut')); if(innerWidth<1100)return;

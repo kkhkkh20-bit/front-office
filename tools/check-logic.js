@@ -21708,6 +21708,64 @@ T('[review6 12-12 #5] 겨울 보강 후보(fpt)는 외국인 시장 인원 계�
     const c=r(false), d=r(true); ok(c[0]>0&&c[0]===d[0]&&c[1]===d[1]&&c[2]===d[2],'보강 후보가 최소 인원 채우기의 fCandNew() 수를 줄임 '+[c[0],d[0],c[1],d[1]]); }
   finally{ G.startY=y0; }
 });
+
+/* scenarios 12-12 (owner roadmap 11-29): 시나리오로 시작. One winter world (after the real-standings rebalance) is built once and reused. */
+let _scnJ=null; const scnWorld=()=>{ DEMO.on=false; _achMem=achMetaFix(null); _achChamp0={}; if(!_scnJ){ buildWorld({pre:true}); worldWinter(); realStartApply(); _scnJ=JSON.stringify(G); } G=JSON.parse(_scnJ); worldReset(); };
+const scnGo=id=>{ scnWorld(); const pk=scnPicks()[id]; ok(pk&&team(pk.tid),'준비: '+id+' 구단'); claimTeam(pk.tid); const S=scnStart(id,pk.tid); ok(S&&G.scn===S,'준비: '+id+' 시작'); return S; };
+T('[scenarios 12-12] 시나리오별 구단과 출발 조건: 고른 구단만 바뀌고 주 난수를 쓰지 않는다',()=>{
+  scnWorld(); const j0=JSON.stringify(G), c0=__rngCalls(), P=scnPicks(); ok(__rngCalls()===c0&&JSON.stringify(G)===j0,'scnPicks는 세계를 바꾸지 않고 난수를 쓰지 않음');
+  const Y1=G.year, H=G.history.find(h=>h.y===Y1);
+  ok(P.rebuild&&P.rebuild.tid===H.order[H.order.length-1].tid,'꼴찌 재건 = 지난 시즌 꼴찌');
+  ok(P.dynasty&&P.dynasty.tid===H.champ&&G.winS.ks[0]===H.champ,'왕조 지키기 = 지난 시즌 우승');
+  ok(P.crisis&&!team(P.crisis.tid).indie&&P.crisis.tid!==H.champ&&P.crisis.tid!==P.rebuild.tid,'모기업 위기 = 모기업 구단(우승·꼴찌 제외)');
+  ok(P.expansion&&!team(P.expansion.tid).indie,'신생 구단 = 모기업 구단');
+  ok(P.star&&G.players[P.star.pid]&&G.players[P.star.pid].team===P.star.tid,'스타 잔류 = 간판 선수의 구단');
+  for(const id of SCN_IDS){ scnWorld(); const tid=scnPicks()[id].tid; claimTeam(tid); const others=JSON.stringify(G.teams.filter(t=>t.id!==tid)), mine0=JSON.parse(JSON.stringify(team(tid))), c1=__rngCalls();
+    const S=scnStart(id,tid); ok(__rngCalls()===c1,id+': 주 난수 사용');
+    ok(JSON.stringify(G.teams.filter(t=>t.id!==tid))===others,id+': 다른 구단 조건이 바뀜');
+    ok(S.id===id&&S.tid===tid&&S.y0===NEW_GAME_YEAR&&S.dl===NEW_GAME_YEAR+SCN[id].n-1&&S.st==='run','기록 '+JSON.stringify(S).slice(0,120));
+    const m=G.mail.find(x=>x.kind==='구단주'&&x.subj.includes(SCN[id].t)); ok(m&&m.body.includes('목표')&&m.body.includes(S.dl+'시즌'),id+': 구단주 주문 메일');
+    ok(!/KBO/.test(m.body),id+': 메일에 KBO 문구');
+    const t=team(tid);
+    if(id==='rebuild')ok(t.trust>=70&&t.cash<mine0.cash&&(t.indie||t.aust&&t.aust.d<0&&t.aust.y1===S.y0+2)&&S.patient,'꼴찌 재건 조건');
+    if(id==='crisis')ok(t.pcEv&&t.pcEv.k==='freeze'&&t.pcEv.y===S.y0&&(t.loans||[]).some(l=>l.scn&&l.bal===SCN_CRISIS_LOAN)&&t.cash<=1500&&supportCap(t)<supportCap(mine0)*.6,'모기업 위기 조건');
+    if(id==='dynasty')ok(S.lim>0&&S.lim<=capOf(S.y0),'왕조 연봉 상한 '+S.lim);
+    if(id==='expansion')ok(t.aust&&t.aust.d>0&&t.aust.y1===S.y0+1&&t.cash===mine0.cash+SCN_EXP_CASH,'신생 구단 지원 패키지');
+    if(id==='star'){ const p=G.players[S.pid]; ok(p&&p.team===tid&&!p.faC&&faSvc(p)-p.svc===2&&S.name===p.name,'스타: 첫 시즌 뒤 FA'); }
+    ok(scnStrip().includes(SCN[id].t)&&scnOwnerSec().includes(SCN[id].t),id+': 홈 목표 줄·구단주 화면'); }
+});
+T('[scenarios 12-12] 목표 판정: 결산마다 진행·달성(신뢰 보너스·기사)·실패(경질 신호)',()=>{
+  const fin=(net,tax)=>({net,tax:tax||0}), uo=(w,l)=>({w,l});
+  let S=scnGo('rebuild'); let r=scnSettle(S.y0,8,{},fin(0),uo(60,80)); ok(r&&!r.fail&&!r.d&&r.patient&&S.st==='run','재건 1년 차 8위: 진행');
+  r=scnSettle(S.y0+1,4,{},fin(0),uo(75,65)); ok(r&&r.d===SCN_TRUST_OK&&S.st==='ok'&&S.ry===S.y0+1,'5위 안: 달성'); ok(G.news.some(n=>n.t.includes('과제 완수')),'달성 기사');
+  ok(scnSettle(S.y0+2,1,{},fin(0),uo(90,50))===null,'달성 뒤에는 판정 없음');
+  S=scnGo('rebuild'); scnSettle(S.y0,9,{},fin(0),uo(60,80)); scnSettle(S.y0+1,8,{},fin(0),uo(60,80)); r=scnSettle(S.y0+2,6,{},fin(0),uo(70,74)); ok(r&&r.fail&&S.st==='fail'&&/경질/.test(r.msg),'기한까지 6위: 실패');
+  S=scnGo('crisis'); r=scnSettle(S.y0,5,{},fin(500),uo(72,70)); ok(S.st==='run'&&S.streak===1,'흑자 1시즌'); r=scnSettle(S.y0+1,6,{},fin(300),uo(70,72)); ok(r.d>0&&S.st==='ok','두 시즌 연속 흑자: 달성');
+  S=scnGo('crisis'); r=scnSettle(S.y0,8,{},fin(900),uo(60,82)); ok(r.fail&&S.st==='fail','7위 밖: 즉시 실패');
+  S=scnGo('crisis'); scnSettle(S.y0,5,{},fin(-200),uo(72,70)); r=scnSettle(S.y0+1,5,{},fin(-100),uo(72,70)); ok(r.fail,'남은 시즌으로 연속 흑자 불가: 실패');
+  S=scnGo('dynasty'); r=scnSettle(S.y0,1,{champ:G.user},fin(0),uo(85,55)); ok(r.d>0&&S.st==='ok','한국시리즈 우승: 달성');
+  S=scnGo('dynasty'); r=scnSettle(S.y0,1,{champ:G.user},fin(0,500),uo(85,55)); ok(r.fail,'경쟁균형세: 실패');
+  S=scnGo('dynasty'); S.lim=capPay(G.user)-100; r=scnSettle(S.y0,2,{champ:G.user},fin(0),uo(85,55)); ok(r.fail&&/상한/.test(r.msg),'연봉 상한 초과: 실패');
+  S=scnGo('expansion'); r=scnSettle(S.y0,9,{},fin(0),uo(55,89)); ok(S.st==='run','1년 차는 판정하지 않음'); r=scnSettle(S.y0+1,8,{},fin(0),uo(66,78)); ok(r.d>0&&S.st==='ok','2년 차 .458: 달성');
+  S=scnGo('expansion'); scnSettle(S.y0,9,{},fin(0),uo(55,89)); r=scnSettle(S.y0+1,9,{},fin(0),uo(64,80)); ok(r.fail,'2년 차 .444: 실패');
+  S=scnGo('star'); r=scnSettle(S.y0,6,{},fin(0),uo(70,74)); ok(S.st==='run','1년 차 6위: 진행'); r=scnSettle(S.y0+1,3,{},fin(0),uo(80,64)); ok(r.d>0&&S.st==='ok','잔류 + 3위: 달성');
+  S=scnGo('star'); scnSettle(S.y0,6,{},fin(0),uo(70,74)); G.players[S.pid].team=null; r=scnSettle(S.y0+1,2,{},fin(0),uo(80,64)); ok(r.fail,'간판이 없으면 실패');
+  S=scnGo('star'); const p=G.players[S.pid], other=G.teams.find(t=>t.id!==G.user).id; p.team=null; scnDaily(dobj(G.day)); ok(S.fa===1&&G.mail.some(m=>m.subj.includes('FA 시장')),'FA 시장 알림');
+  p.team=other; const c=__rngCalls(); scnDaily(dobj(G.day)); ok(__rngCalls()===c,'실패 처리 주 난수'); ok(S.st==='fail'&&G.unemp&&G.unemp.from===S.tid,'간판이 다른 구단과 계약: 경질');
+  S=scnGo('star'); const q=G.players[S.pid]; q.team=null; scnDaily(dobj(G.day)); q.team=G.user; q.faC=true; q.lastFA=S.y0; scnDaily(dobj(G.day)); ok(S.kept===1&&S.st==='run'&&G.mail.some(m=>m.subj.includes('잔류')),'재계약하면 잔류 알림');
+});
+T('[scenarios 12-12] 결산 연결: 달성은 신뢰 보너스, 실패는 평소 경질 경로(야인)',()=>{
+  const src=__src1122('src/engine/league/08_season_events.js'); ok(src.includes('scnX=scnSettle(y,rkNow,ps,fin,uo)')&&src.includes("if(scnX&&scnX.fail){")&&src.includes("withRng(rngHash('scnFire',y,G.user),()=>firedFlow(y,scnX.msg))"),'settlementCore 연결');
+  ok(src.indexOf('scnX=scnSettle')<src.indexOf('const grace=ex&&'),'결산 신뢰 계산 뒤, 경질 판정 전');
+  const d=__src1122('src/engine/progression/07_daily.js'); ok(d.indexOf('scnDaily(o)')>0&&d.indexOf('scnDaily(o)')<d.indexOf('pcEvYear()'),'하루 처리 연결(구단 지원 사건 전)');
+});
+T('[scenarios 12-12] 기본 새 게임은 시나리오와 무관: G.scn 없음, 새 게임 화면 넷째 카드',()=>{
+  DEMO.on=false; newGame(3,{real:true}); ok(!G.scn&&!G.scnPick,'단장 취임 기본 시작에 시나리오 없음'); ok(scnStrip()===''&&scnOwnerSec()==='','홈 목표 줄 없음');
+  newGame(6); ok(!G.scn,'창단 드래프트에 시나리오 없음');
+  DEMO.on=false; newGame(null,{real:true,scn:'dynasty'}); ok(G.scn&&G.scn.id==='dynasty'&&G.user===G.winS.ks[0]&&G.scn.tid===G.user,'newGame(scn)은 시나리오 구단으로 시작');
+  const L=__src1122('src/ui/shell/01_layout.js'); ok(L.includes('data-a="scnMode"')&&L.includes('시나리오로 시작')&&L.includes("if(st==='scn')return scnPickView();"),'새 게임 화면 카드와 단계');
+  const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v);')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

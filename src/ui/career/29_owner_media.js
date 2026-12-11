@@ -72,7 +72,7 @@ function ownerView(){
     ${s.youth?row('육성',`${s.youth.cur}명`,'24세 이하 주전급 1명 이상',s.youth.ok,s.youth.cur*100,'규정 타석의 절반(223타석) 또는 80이닝 이상'):''}`
     :'<p class="small muted">시즌 목표는 개막일에 구단주가 정합니다.</p>';
   const log=(G.ownerLog||[]).map(x=>`<div class="olog"><span class="pill ${x.mood==='만족'?'good':x.mood==='관망'?'':'bad'}">${x.m}월 ${x.mood}</span><p class="small">${esc(x.txt)}</p><span class="small muted">신뢰 ${x.trust} (${x.delta>=0?'+':''}${x.delta})</span></div>`).join('');
-  return ownershipCard(G.user)+csec('구단주와 시즌 목표',`<div class="row between"><div><b>이번 시즌 평가 기준: ${ow.label}</b><p class="small muted">${ow.msg}</p></div><div class="trustbox"><span class="small muted">구단주 신뢰</span><b class="num">${t.trust}</b>${gauge(t.trust,25,60)}</div></div>
+  return (typeof scnOwnerSec==='function'?scnOwnerSec():'')+ownershipCard(G.user)+csec('구단주와 시즌 목표',`<div class="row between"><div><b>이번 시즌 평가 기준: ${ow.label}</b><p class="small muted">${ow.msg}</p></div><div class="trustbox"><span class="small muted">구단주 신뢰</span><b class="num">${t.trust}</b>${gauge(t.trust,25,60)}</div></div>
     ${t.trust<25&&!expYr(G.user)?'<div class="note bad">구단주 신뢰가 바닥입니다. 시즌이 끝날 때 12 아래로 떨어지면 경질됩니다.</div>':''}
     ${ownershipGoalNote()}<div class="goals">${goals}</div>
     <p class="small muted">구단주는 매달 말 보고를 받고 순위·여론·언론·재정을 함께 봅니다. 시즌이 끝나면 목표 달성 여부와 언론 논조가 신뢰에 크게 반영됩니다. 성향에 따라 무엇을 더 중시하는지가 다릅니다.</p>`)
