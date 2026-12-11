@@ -505,6 +505,14 @@
 /* owner 12-10: on PC the 수비·공격·투수 tabs live in the top row (03_menu subTabsRaw), not inside the page */
 @media(min-width:1100px){.gp-hd .gp-tabs,.gp-h .in-ctl.chips:has(>button[data-a="gpTab"]){display:none!important}}
 
+.gp-field-rules{min-width:0;margin-bottom:5px}
+.gp-field-rules p{margin:0 0 3px}
+.gp-field-rules table{width:100%;table-layout:fixed;border-collapse:collapse}
+.gp-field-rules th{width:66%;text-align:left;font-weight:normal}
+.gp-field-rules th,.gp-field-rules td{padding:1px 3px;border-bottom:1px solid var(--line,#ffffff20)}
+.gp-field-rules tr.on{background:color-mix(in srgb,var(--good) 15%,transparent)}
+.gp-field-rules button{width:100%;text-align:left;white-space:normal;padding:2px 4px;min-height:23px}
+.gp-field-rules .gp-sel{width:100%;min-width:0;max-width:100%;padding-block:1px}
 .gp-board-controls{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;margin-bottom:4px}
 .gp-board-controls select{max-width:100%}
 .gp-spray{color:var(--muted)}
@@ -522,7 +530,7 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
 .gp-phtabs{position:sticky;top:0;z-index:68;margin:0 0 6px;padding:0 0 4px;background:var(--bg,#0b0f14)}
 .gp-phtabs .gp-tabs{display:flex;width:100%;max-width:none;margin:0}
 .gp-phtabs .gp-tabs button{flex:1 1 0;min-height:40px;font-size:14px;font-weight:700}
-/* owner 12-11: phone board selects (team alignment, opposing batter, switch-hitter hand) show full labels: two per row, spray note below */
+/* owner 12-11: phone board selects (opposing batter, switch-hitter hand) show full labels: two per row, spray note below */
 @media (max-width:699px){
   #app .gp-board-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center}
   #app .gp-board-controls select{width:100%!important;max-width:none!important;min-width:0;text-overflow:ellipsis}

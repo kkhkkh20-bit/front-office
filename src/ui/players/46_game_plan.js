@@ -93,11 +93,16 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const side=batter?bipSide(batter,{th:UI.gpFieldHand==='L'?'좌':'우'}):'R';
   const spray=batter?gpFieldSpray(batter,side):{n:0,known:false};
   const suggested=gpFieldShift(spray,side,D.tac.al);
-  const fieldPick=F.mode==='auto'?suggested:F.mode;
+  const fieldRow=Object.hasOwn(GP_FIELD_ROWS,UI.gpFieldRow)?UI.gpFieldRow:'base';
+  const choice=F.rules[fieldRow], previewSide=fieldRow==='left'?'L':fieldRow==='right'?'R':side;
+  const fieldPick=choice==='off'?'base':choice!=='auto'?choice:
+    fieldRow==='left'||fieldRow==='right'?(suggested===fieldRow?fieldRow:'base'):
+    D.tac.al===0&&(fieldRow==='in'||fieldRow==='deep')?'base':fieldRow;
+  const fieldBands=gpFieldBands(F,fieldRow);
   const move=(id,pos)=>{
     if(!BP_IF[pos]&&!BP_OF[pos])return '';
-    const D0={lf:99,cf:122,rf:99}, start=bpStart(null,pos,D0,side);
-    const [r,a]=BP_POS[pos], end=bpTacticsStart(pos,BP_OF[pos]?BP.ofD*fenceAt(D0,a):r,a,fieldPick,F.players[id],side);
+    const D0={lf:99,cf:122,rf:99}, start=bpStart(null,pos,D0,previewSide);
+    const [r,a]=BP_POS[pos], end=bpTacticsStart(pos,BP_OF[pos]?BP.ofD*fenceAt(D0,a):r,a,fieldPick,fieldBands?.[id],previewSide);
     return ' style="--gp-dx:'+((end[0]-start[0])*.92).toFixed(2)+'%;--gp-dy:'+((start[1]-end[1])*.79).toFixed(2)+'%"';
   };
   const pct=n=>Math.round(n*100/spray.n)+'%';
@@ -105,7 +110,10 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
     ? '최근 '+spray.n+'타구 · 좌 '+pct(spray.left)+' / 중 '+pct(spray.n-spray.left-spray.right)+' / 우 '+pct(spray.right)
       +(suggested!=='base'?' · 당겨 '+pct(spray.pull)+' → '+GP_FIELD[suggested]:!spray.known?' · 양타자 좌우 분포':'')
     : '상대 타구 방향 기록 없음';
-  const fieldTools='<div class="gp-board-controls">'+sel('gpFieldMode','',F.mode,Object.entries(GP_FIELD),'팀 수비 대형')+
+  const fieldRules=tab==='def'?'<div class="gp-field-rules"><p class="small muted">각 규칙은 그 상황에만 적용돼요. 감독 판단은 감독이 자기 성향에 따라 결정해요.</p><table aria-label="상황별 수비 전술"><tbody>'+
+    Object.entries(GP_FIELD_ROWS).map(([row,[label,choices]])=>`<tr class="${row===fieldRow?'on':''}"><th scope="row"><button type="button" data-a="gpFieldRow" data-v="${row}" aria-pressed="${row===fieldRow}"${row==='deep'?' title="8회 이후 1~3점 앞서고 득점권 주자가 없을 때"':''}>${label}</button></th><td>${sel('gpFieldRule',row,F.rules[row],choices.map(k=>[k,GP_FIELD[k]]),label+' 수비 대형')}</td></tr>`).join('')+
+    '</tbody></table></div>':'';
+  const fieldTools='<div class="gp-board-controls">'+
     (opponents.length?sel('gpFieldBatter','',batter.id,opponents.map(p=>[p.id,p.name+' · '+gpBt(p)]),'상대 타자'):'')+
     (batter?.bt==='양'?sel('gpFieldHand','',UI.gpFieldHand||'R',[['R','우투 상대'],['L','좌투 상대']],'양타자 상대 투수'):'')+
     '<small class="gp-spray">'+esc(sprayText)+'</small></div>';
@@ -136,7 +144,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const head=(title,tipT,c)=>`<div class="row between gp-h gp-hd"><h2 class="sec">${title} ${hiI(tipT)}</h2>${c||''}${tab==='pit'?restBar:''}<span class="gp-sp1"></span>${phTabs?'':tabs}${tacB}${autoB}</div>`;
   const twOpts=twDHCands(tid,depth(tid))||[], dhId=L.find(x=>x[1]==='DH')?.[0];
   const twPick=twOpts.length?sel('gpTwDh',hand,twOpts.some(p=>p.id===dhId)?dhId:'',[['','이도류 지명타자'],...twOpts.map(p=>[p.id,p.name])],'이도류 지명타자') : '';
-  const colField=`<section class="card gp-col gp-fcol gp-mid" data-wsl="수비 배치">${head('수비 배치','얼굴을 다른 자리로 끌면 두 선수의 자리가 바뀌고, 오른쪽 표의 선수(행)를 자리로 끌면 그 자리 선수와 바뀝니다(타순은 그대로). 얼굴 밑 띠를 누르면 그 선수 지시(포지션·도루·번트·타석 접근) 메뉴가 열립니다. 별은 그 자리 숙련. 휴대폰은 누른 뒤 놓을 곳을 누릅니다.',chg(key))}<div class="gp-hrow">${handSeg}${copyB}${twPick}${restBar}</div>${fieldTools}${fieldH}${lnWarn?`<ul class="gp-warn small">${lnWarn}</ul>`:''}${mbarOut?'':mbar}</section>`;
+  const colField=`<section class="card gp-col gp-fcol gp-mid" data-wsl="수비 배치">${head('수비 배치','얼굴을 다른 자리로 끌면 두 선수의 자리가 바뀌고, 오른쪽 표의 선수(행)를 자리로 끌면 그 자리 선수와 바뀝니다(타순은 그대로). 얼굴 밑 띠를 누르면 그 선수 지시(포지션·도루·번트·타석 접근) 메뉴가 열립니다. 별은 그 자리 숙련. 휴대폰은 누른 뒤 놓을 곳을 누릅니다.',chg(key))}<div class="gp-hrow">${handSeg}${copyB}${twPick}${restBar}</div>${fieldRules}${fieldTools}${fieldH}${lnWarn?`<ul class="gp-warn small">${lnWarn}</ul>`:''}${mbarOut?'':mbar}</section>`;
   /* 공격: batting order 1-9 */
   /* 12-07 owner: batting order as one vertical list 1-9 (not a 3x3 grid); FM-style compact rows, drag a row onto another or tap one then the other to swap */
   /* 12-07 owner ref 74: thin 체력 / 컨디션 bars per order row */
@@ -188,7 +196,8 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
       body+=li>=0?`<div class="gpm-r gpm-pos"><span>포지션</span><div class="gpm-pl">${['C','1B','2B','3B','SS','LF','CF','RF','DH'].map(ps=>{ const v=fitV(p,ps), n=v==null?null:Math.round(v/20); return `<button type="button" data-a="gpPiPos" data-v="${id}:${ps}" class="${cur===ps?'on':''}"${dis}><b>${ps}</b><i>${v==null?'지명':'★'.repeat(n)+'☆'.repeat(5-n)}</i></button>`; }).join('')}</div></div>`:'<p class="gpm-n">벤치 선수: 포지션은 표에서 끌어 넣습니다</p>';
       body+=seg('도루','st',[[0,'금지'],[1,'감독 판단'],[2,'그린라이트']],x.st??1)+seg('번트','bu',[[0,'금지'],[1,'허용']],x.bu??1)+seg('타석 접근','ap',[[0,'신중'],[1,'보통'],[2,'적극']],x.ap??1);
       if(tab==='def'&&(BP_IF[cur]||BP_OF[cur])){
-        const f=F.players[id]||{};
+        const f=fieldBands?.[id]||{};
+        body+=`<p class="gpm-n">${GP_FIELD_ROWS[fieldRow][0]}</p>`;
         body+=seg('수비 깊이','d',[[-1,'전진'],[0,'보통'],[1,'후진']],f.d||0,'gpFieldPlayer');
         body+=seg('좌우 위치','a',[[-1,'당겨'],[0,'기본'],[1,'밀어']],f.a||0,'gpFieldPlayer');
       } }
@@ -369,15 +378,22 @@ Object.assign(A,{
   /* 12-07 v5 player menu: open from the bar under a face; options save to the draft (plan line 'pi', position swap, bullpen role) */
   gpMenu(v,el){ const id=+v; UI.gpMenuSlot=el?.closest('[data-gpm]')?.dataset.gpd ?? (el?'':null); UI.gpMenu=UI.gpMenu===id?null:id; UI.gpSel=null; UI.gpTacOpen=false; render(); },
   gpTacOpen(){ UI.gpTacOpen=!UI.gpTacOpen; UI.gpMenu=null; render(); },
-  gpFieldMode(v){ if(UI.advRun||!Object.hasOwn(GP_FIELD,v))return; const D=gpDraft(); D.field=v==='legacy'?gpFieldFix(null):{...D.field,mode:v}; UI.gpRes=null; render(); },
+  gpFieldRow(v){ if(!Object.hasOwn(GP_FIELD_ROWS,v))return; UI.gpFieldRow=v; UI.gpMenu=null; render(); },
+  gpFieldRule(v,el){
+    const row=el?.dataset.listX;
+    if(UI.advRun||!Object.hasOwn(GP_FIELD_ROWS,row)||!GP_FIELD_ROWS[row][1].includes(v))return;
+    gpDraft().field.rules[row]=v;
+    UI.gpFieldRow=row; UI.gpMenu=null; UI.gpRes=null; render();
+  },
   gpFieldBatter(v){ UI.gpFieldBatter=+v; render(); },
   gpFieldHand(v){ UI.gpFieldHand=v==='L'?'L':'R'; render(); },
   gpFieldPlayer(v){
     if(UI.advRun)return;
     const [id,k,n]=String(v).split(':');
     if(!['d','a'].includes(k)||![-1,0,1].includes(+n))return;
-    const D=gpDraft(), F=D.field, x=F.players[id]||{};
-    F.players[id]={...x,[k]:+n};
+    const D=gpDraft(), F=D.field, row=UI.gpFieldRow||'base';
+    const x=gpFieldBands(F,row)?.[id]||{d:0,a:0};
+    (F.bands[row]||={})[id]={...x,[k]:+n};
     D.field=gpFieldFix(F,G.user);
     UI.gpRes=null; render();
   },
