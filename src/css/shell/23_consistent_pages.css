@@ -373,3 +373,6 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 .fmside .fms-h:hover{color:var(--ink)}.fmside .fms-h i{font-style:normal;font-size:10px;opacity:.8}.fmside .fms-h.shut{color:var(--ink)}
 @media(max-width:1000px){#app .subhead.notitle>.meta>.sumst{height:26px;font-size:12px}#app .subhead.notitle>.meta>.sumst>*{line-height:24px}}
 .slot .slot-act{position:relative}.slot .slot-act>.slot-more{position:static}.slot-more>.slot-menu{width:min(260px,100%)}
+/* cafe 12-11: one-tap 우리 구단 filter next to the 필터 row (retired players, all-time records) */
+:is(#app,#sheet) .fbar .hist-our{flex:none;white-space:nowrap}
+:is(#app,#sheet) .fbar .hist-our.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}
