@@ -17,3 +17,6 @@
 .asgh-ls{font-size:12px;width:auto}.asgh-ls td,.asgh-ls th{padding:2px 7px;text-align:center}.asgh-ls td:first-child{text-align:left;font-weight:700}
 .asgh-g .asg-mvp{margin:8px 0}
 @media (max-width:760px){.asgh-sq{grid-template-columns:minmax(0,1fr)}.hrd-br{grid-template-columns:minmax(0,1fr)}.hrd-col,.hrd-ms{align-self:auto;flex:none}.asgh-t td,.asgh-t th{padding:3px 4px}.hrd-r .asg-w em{display:none}}
+/* 93b_incidents: season incident list under 리그 (scrolls inside the card, PC page never scrolls) */
+.inc-list{max-height:min(58vh,520px);overflow:auto}.inc-list td:first-child{white-space:nowrap}.inc-list tr.me td{background:var(--hl,rgba(255,214,102,.12))}
+@media(max-width:600px){.inc-list{max-height:220px}.inc-list .candidate-note{min-width:180px}}
