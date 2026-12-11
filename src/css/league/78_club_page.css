@@ -52,3 +52,11 @@ section.club-page-body.ov-club-card .ov-club-scroll{overflow:auto;overscroll-beh
  .club-page-body .club-profile-grid{align-items:stretch;grid-auto-rows:minmax(min-content,1fr)}
 }
 @media(min-width:1600px){ .club-page-body .club-profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+
+/* High-school records share the club page's scroll container. */
+.hs5-page .card{min-width:0}
+.hs5-page .fx-li{column-gap:8px}
+.hs5-list{max-height:325px;overflow:auto;overscroll-behavior:contain}
+.hs5-season{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.hs5-season:last-child{border-bottom:0}
+.hs5-page p{margin:5px 0}
