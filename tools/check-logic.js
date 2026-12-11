@@ -12488,7 +12488,7 @@ T('[구단주 11-27 단장 사비] 장학재단 기금 확대: 2·3단계마다 
   F.lv=1; F.paid=G.year-1; const r1=__rngCalls(); foundYear(S); F.lv=2; F.paid=G.year-1; const r2=__rngCalls(); foundYear(S); ok(__rngCalls()-r2===r2-r1,'기금 확대가 주 난수 호출 수를 바꿈 '+[r2-r1,__rngCalls()-r2]); });
 T('[구단주 11-27 시설] 데이터 분석 장비·라커룸·실내 불펜장: 3단계까지 같은 공사 규칙, 종합 등급·연식과 별개, 효과는 모든 구단 같은 식, 세계 생성 중에는 꺼진다',()=>{ fresh(); facInit(); const t=team(G.user); t.cash=99999; const lv0=G.fac.lv, up0=facUpkeep();
   for(const k of FACX){ ok(FACI[k]&&facMax(k)===3&&FACI[k].c.length===4&&FACI[k].up.length===4&&FACI[k].days.length===4,'시설 표 '+k); ok((G.fac.it[k]||0)===0,'처음 단계 '+k); }
-  ok(!FACK.some(k=>FACX.includes(k))&&FACKA.length===FACK.length+3,'훈련 시설 목록과 섞임');
+  ok(!FACK.some(k=>FACX.includes(k))&&FACKA.length===FACK.length+4,'훈련 시설 목록과 섞임'); /* 12-11: +3 -> +4 after the 12-10 scout HQ (hq) support facility */
   const e=buildFacItem('pen'); ok(e===''&&G.fac.bld.pen&&G.fac.bld.pen.lv===1,'실내 불펜 공사 '+e); G.day=G.fac.bld.pen.done; facDaily(); ok(G.fac.it.pen===1&&G.fac.lv===lv0,'완공·종합 등급 그대로 '+G.fac.lv); ok(facUpkeep()===up0+FACI.pen.up[1],'유지비 '+facUpkeep());
   G.fac.it.pen=3; ok(/최고 단계/.test(facCanStart(G.user,'pen')),'4단계로 올라감'); ok(facAgeOf(G.user,'pen')===0,'지원 시설 연식');
   /* 효과: 실내 불펜장은 구원 투수 피로 회복만 */
