@@ -121,8 +121,8 @@ function warBatAbove(h,L){
   const sb=h.sb||0, cs=h.cs||0;
   const running=sb*L.sbValue-cs*L.csCost-(sb+cs)*L.stealMean;
   const position=sum(warPositions(h).map(([pos,w])=>w*(L.pos[pos]||0)));
-  // Keep the existing defensive runs input to WAR, which also feeds club and award decisions.
-  return warBatRuns(h,L)+running+(dzSeason(h,true)?.runs||0)+(h.pa||0)*position;
+  // Defensive runs: the same converted value the player cards show (46d BX_OAA_K, 12-12).
+  return warBatRuns(h,L)+running+(dzSeason(h)?.runs||0)+(h.pa||0)*position;
 }
 let _warLeague={};
 function warLeague(y,lvl){

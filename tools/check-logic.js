@@ -21011,7 +21011,7 @@ T('[cafe-1212] 구단 주색 변경: 모든 구단 사진의 모자를 새 색�
     const a=px(D,32,18); ok(a[1]>a[0]&&a[1]>a[2],'모자가 새 색이 아님 '+cap+' → '+a); ok(JSON.stringify(px(D,32,30))==='[205,160,130]','얼굴 피부가 바뀜 '+cap); ok(JSON.stringify(px(D,4,4))==='[128,128,132]','배경이 바뀜 '+cap); ok(px(D,32,12)[0]>200,'로고가 바뀜 '+cap); }
   const R=mk([12,63,137]), m=F.capRefMask(R,n), D=mk([150,21,35]); F.capPaint(D,n,m,[30,160,60],.22); const a=px(D,20,18); ok(a[1]>a[0],'기준 모자 자리 색칠 안 됨 '+a); ok(JSON.stringify(px(D,32,30))==='[205,160,130]','기준 마스크로 얼굴이 바뀜'); ok(px(D,32,12)[0]>200,'기준 마스크 로고 구멍 채움이 로고를 칠함');
   setTeamLogo(3,null); });
-T('[수비 OAA 보정 1211] 포지션별 환산 계수(12-12)와 리그 합계, 저장 기록과 WAR 입력 보존',()=>{
+T('[수비 OAA 보정 1211] 포지션별 환산 계수(12-12)와 리그 합계, 저장 기록 보존, WAR 입력은 표시값',()=>{
   fresh(); const y=G.year, d=new Array(24).fill(0);
   d[0]=20; d[12]=12; d[3]=20; d[15]=8;
   G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{'3B':d}}};
@@ -21022,7 +21022,8 @@ T('[수비 OAA 보정 1211] 포지션별 환산 계수(12-12)와 리그 합계, 
     ok(raw.oaa===3&&Math.abs(raw.runs-2.4)<1e-9,'원시 아웃 차이 변경');
     // old 12-11: corner routine .45 / hard .8 -> 1.7 / 1.36. new 12-12: one 3B factor .58 on the whole excess -> 1.74 / 1.392.
     ok(Math.abs(score.oaa-1.74)<1e-9&&Math.abs(score.runs-1.392)<1e-9,'3루 환산 계수 오류 '+score.oaa);
-    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{}}; ok(Math.abs(warBatAbove(a,wl)-raw.runs)<1e-9,'WAR 수비 입력 변경 '+warBatAbove(a,wl));
+    // old 12-11: WAR kept the raw runs. new 12-12 (war branch): WAR uses the displayed runs.
+    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{}}; ok(Math.abs(warBatAbove(a,wl)-score.runs)<1e-9,'WAR 수비 입력이 표시값과 다름 '+warBatAbove(a,wl));
     ok(Math.abs(score.oaa+dzSeason(b).oaa)<1e-9,'같은 시즌 리그 합계 불일치');
     ok(JSON.stringify(a)===before&&JSON.stringify(dzSeason(JSON.parse(before)))===JSON.stringify(score),'저장 기록 변경');
   }finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; }

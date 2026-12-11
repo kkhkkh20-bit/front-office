@@ -66,7 +66,7 @@ const BX_RPO=.8, BX_KR=.8, BX_HR=.2, BX_CSR=.65; /* runs: out instead of a hit, 
    per-player spread left after the fielder's def/spd ratings equals the binomial noise of the chances, and teammates at the same
    position do not move together. The raw excess is wide because the simulated catch rate moves ~2-3% per 10 rating points, so it is
    converted here with one factor per position (raw spread of regulars -> a real-league spread). One factor per position keeps every
-   position's league sum at 0. WAR still takes the raw runs (dzSeason(h,true)): it feeds club, salary and award decisions. */
+   position's league sum at 0. WAR uses the same converted runs as the cards (changes club decisions vs raw). */
 const BX_OAA_K={'1B':.55,'2B':.85,'3B':.58,SS:.8,LF:.72,CF:.85,RF:.62}, BX_OAA_K0=.8;
 function dzLgRates(T,pos){ const i=Math.max(0,BX_POS.indexOf(pos)-6)*3, a=(T&&T.a||[]).slice(i,i+3), c=T&&T.c||[0,0]; return {s:a[0]?a[1]/a[0]:0,k:a[1]?a[2]/a[1]:0,cs:c[0]+c[1]?c[1]/(c[0]+c[1]):0}; } /* outfield send / kill rates of the same position */
 /* one position on a season line: r = dz[pos], fd = classic fielding row (catcher steals) */
