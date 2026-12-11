@@ -2,9 +2,14 @@
 
 Updated 2026-12-12.
 
+## living-staff2-1212-ready
+
+- Foreign OBs go home as coach/scout/agent (G.fob), overseas club staffs (hash, unstored), life lines on sheets/cards. Tests `ONLY="외국인 OB 12-12"`; report living-staff2-1212.md.
+- Main itself fails 12-11 "견제 강화는 유저의 도루 지시도" and same-output baseline (stale at setup); branch hashes equal main.
+
 ## postreview3-1212-ready
 
-- 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
+- 9 post-deploy review items, tests `ONLY="postreview3"`.
 - Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
 
 ## High-school league stage 3
@@ -33,10 +38,8 @@ Updated 2026-12-12.
 - carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
 - fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
 - postreview-fix-1211-ready: four post-deploy fixes and rule tests.
-- cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.
-- drules-1211-ready: merge bab71fda33e6, requested local checks passed.
 - ui-fix-1211: items 5, 7, 8, 15, 18; screenshots in ui-fix-1211/. Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
-- bmap-1210, medical-staff-1209, cx-req-1209, cx-batch2-1208 and save restoration have their prior entries in HANDOFF.md.
+- cx-light, drules, bmap, medical-staff, cx-req, cx-batch2, save restoration: see HANDOFF.md.
 
 ## Working constraints
 

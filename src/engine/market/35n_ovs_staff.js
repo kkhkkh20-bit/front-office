@@ -77,10 +77,11 @@ function fobYear(){ if(!fobOn()||!G.fob||G.fobY===G.year)return; G.fobY=G.year;
 function fobTrim(){ const L=G.fob||[]; if(L.length<=FOB_MAX)return; const idle=L.filter(f=>!f.j&&!fobOb(f)).sort((a,b)=>a.ry-b.ry); const drop=new Set(idle.slice(0,L.length-FOB_MAX).map(f=>f.i)); G.fob=L.filter(f=>!drop.has(f.i)); }
 /* old saves: foreigners who retired here since the game started get their record, with the job they would have taken (fixed hashes, idempotent); old foreign G.ob people get the language mark */
 function fobMigrate(){ if(!G||!G.players||!Number.isFinite(G.startY))return 0; let n=0;
-  for(const ob of G.ob||[]){ if(ob.fr)continue; const a=G.arch&&G.arch[ob.fid], p=G.players[ob.fid]; const fo=(a&&a.foreign)||(p&&p.foreign); if(fo){ ob.fr={k:fobNat((p&&p.nat)||(a&&a.nat),fo)}; n++; } }
   for(const p of Object.values(G.players)){ if(!p.foreign||p.team!=null||p.retY==null||p.retY<G.startY||p.retY>G.year)continue; if((G.fob||[]).some(f=>f.i==='f'+p.id)||(G.ob||[]).some(o=>String(o.fid)===String(p.id)))continue;
     const K=fobKbo(p.id); const f=fobMake({id:p.id,name:p.name,nat:p.nat,foreign:p.foreign,isP:p.isP,pos:posLabel(p),age:p.age,ry:p.retY,t:K.t,ys:K.ys,war:K.war},true); if(f){ if(f.j)f.j.y=Math.min(f.j.y,p.retY+1); n++; } }
   return n; }
+/* foreign origin of an OB, derived (no stored marker, so new worlds and old saves stay identical) */
+function obFr(ob){ if(!ob)return null; if(ob.fr)return ob.fr; const a=G.arch&&G.arch[ob.fid], p=G.players&&G.players[ob.fid]; const fo=(a&&a.foreign)||(p&&p.foreign); return fo?{k:fobNat((p&&p.nat)||(a&&a.nat),fo)}:null; }
 /* career line for any retired person: "2071년 은퇴 · 현 ○○ 타격코치" (player sheets, archive cards, staff cards) */
 function lifeLine(id){ if(id==null)return ''; const sid=String(id);
   const ob=(G.ob||[]).find(o=>String(o.fid)===sid); if(ob){ let w=null; try{ w=obWhere(ob); }catch(e){} if(!w)return `${ob.retY}년 은퇴`; const busy=!['free','wait'].includes(w.k); return `${ob.retY}년 은퇴 · ${busy?'현 ':''}${w.t}`; }
@@ -92,5 +93,5 @@ const fobOfOb=ob=>ob&&(G.fob||[]).find(f=>f.o===ob.id)||null;
 const agcAgents=k=>(G.fob||[]).filter(f=>f.j&&f.j.r==='agc'&&f.j.a===k);
 /* counts for checks: foreign OBs, filled overseas seats, ex-players hired back by our clubs */
 function fobStats(){ const L=G.fob||[]; const seats=L.filter(f=>f.j&&f.j.lg&&f.j.r!=='agc'&&f.j.r!=='kr').length; let hired=0, fr=0;
-  for(const o of G.ob||[]){ if(!o.fr)continue; fr++; const w=obWhere(o); if(['coach','scout','mgr','gm','med'].includes(w.k))hired++; }
+  for(const o of G.ob||[]){ if(!obFr(o))continue; fr++; const w=obWhere(o); if(['coach','scout','mgr','gm','med'].includes(w.k))hired++; }
   return {fob:L.length,working:L.filter(f=>f.j&&f.j.r!=='kr').length,seats,agents:L.filter(f=>f.j&&f.j.r==='agc').length,frOb:fr,hired,back:L.filter(f=>f.j&&f.j.r==='kr').length}; }
