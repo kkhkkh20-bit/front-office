@@ -3,7 +3,7 @@
    - 관심 학교 주간 결과: 아마추어 야구에서 ☆로 둔 학교(G.amFw[우리]의 's:학교')의 지난 7일 경기를 월요일 메일로.
    - 스코어 줄 날짜 목록(화면 32_amateur_view amHsStrip).
    난수 없음. 세계 생성 중에는 저장하지 않는다 */
-function amTourWins(S){ const W={}, C={}; for(const k in (S&&S.tour)||{}){ const T=S.tour[k]; if(!T||k==='ct')continue; for(const r of T.rd)for(const x of r){ if(!x[1])continue; const w=x[2]>x[3]?x[0]:x[1]; W[w]=(W[w]||0)+1; } if(T.ch)C[T.ch]=(C[T.ch]||0)+1; } return {W,C}; }
+function amTourWins(S){ const W={}, C={}; for(const k in (S&&S.tour)||{}){ const T=S.tour[k]; if(!T||k==='ct')continue; for(const r of T.rd)for(const x of r){ if(!x[1])continue; const w=x[2]>=x[3]?x[0]:x[1]; /* tied knockout games advance the home side (amGame) */ W[w]=(W[w]||0)+1; } if(T.ch)C[T.ch]=(C[T.ch]||0)+1; } return {W,C}; }
 function amRankCalc(S){ S=S||G.amL; if(!S||!S.rec)return []; const SL=G.schools||{}, {W,C}=amTourWins(S), out=[];
   for(const g in S.rec)for(const n in S.rec[g]){ if(!SL[n])continue; const r=S.rec[g][n], tw=W[n]||0, ch=C[n]||0, gp=r[0]+r[1]+r[2];
     const sc=r[0]*1+tw*1.6+ch*4-r[1]*.9+(r[3]-r[4])*.04+(SL[n].lv||50)*.03; out.push({n,sc,w:r[0],l:r[1],d:r[2],tw,ch,gp}); }
