@@ -149,7 +149,7 @@ function stadEmptyM(tid){ const S=stadOf(tid); if(!S.giga)return 1; const M=NEWS
   if(_stY==null&&A&&A.n>=10&&A.cap)occ=A.sum/A.cap; /* 다음 시즌 전망은 지난 기록으로 */ else { const H=stadOccHist(S), x=H[H.length-1]; if(x&&x.y>=stadBuilt(tid))occ=x.occ; }
   return occ==null||occ>=M.empty?1:Math.max(M.emptyMin,1-M.emptyK*(M.empty-occ)); }
 /* 초대형 조건: 큰 시장, 최근 3시즌 연속 관중석 90% 이상(또는 홈경기 절반 이상 매진). 빈 문자열이면 가능. 사람·AI 같은 조건 */
-function newStadMegaWhy(tid,k){ const g=k==='giga', t=team(tid), S=stadOf(tid), M=g?NEWSTAD_GIGA:NEWSTAD_MEGA, N=S.proj;
+function newStadMegaWhy(tid,k){ if(k==='giga'&&WORLD_BUILD>0)return '월드 생성 중에는 메가 구장을 선택할 수 없습니다.'; const g=k==='giga', t=team(tid), S=stadOf(tid), M=g?NEWSTAD_GIGA:NEWSTAD_MEGA, N=S.proj;
   if(N&&N.noMega)return g?'시가 초대형 규모를 거절해 메가 구장도 검토하지 않습니다. 다른 규모를 고르세요.':'시가 초대형 규모를 거절했습니다. 다른 규모를 고르세요.';
   if(g&&N&&N.noGiga)return '시가 메가 구장(4만 석)을 거절했습니다. 다른 규모를 고르세요.';
   if((t.market||1)<M.mk)return '연고 시장이 큰 구단(서울·부산·대구 등 대도시)만 지을 수 있습니다.';
@@ -175,15 +175,20 @@ function newStadOpen(tid){ return NEWSTAD.filter(o=>!newStadWhy(tid,o.k)); } /* 
 function newStadLimTxt(tid){ const L=newStadLim(tid), t=team(tid), f=n=>n.toLocaleString('ko-KR'), cur=newStadBase(tid)+(stadOf(tid).xp||0);
   return `지금 구장 ${f(cur)}석${newStadKind(tid)?`(${NEWSTAD.find(x=>x.k===newStadKind(tid)).l})`:''} · ${t.city}시 허용 한도 ${f(L.cap)}석${L.why?`: 초대형(3만 석)은 ${L.why.replace(/\.$/,'')}`:L.gw?'(초대형 검토 가능, 메가 구장 4만 석은 조건 미달)':'(초대형·메가 구장 검토 가능)'}`; }
 /* 초대형은 시가 한 번 더 검토한다: 신구장 합의보다 어렵다 */
-function newStadMegaOdds(tid,k){ const t=team(tid), me=tid===ME(); return (k==='giga'?NEWSTAD_GIGA.odds:1)*clamp(.15+((t.trust??50)-50)/100+((t.market||1)-1)*.6+((me?G.rep:50)-50)/200+(cityRel(tid)-50)/100,.1,.65); }
-/* AI 구단 규모 선택: 우리와 같은 조건(초대형 newStadMegaWhy)에 관중 기록·시장·현금으로 고른다. 첫 회차 분담금을 낼 여력이 있어야 큰 규모 */
-function newStadAIPick(tid){ const t=team(tid), S=stadOf(tid), cash=spendable(tid), H=stadOccHist(S).slice(-3), occ=H.length?sum(H.map(x=>x.occ))/H.length:.8;
-  const can=k=>{ const o=NEWSTAD.find(x=>x.k===k); return cash>=Math.round(o.cost/3)*(t.indie?1:.5); }; /* 모기업 구단은 70% 출자라 첫 회차 절반 정도 현금이면 된다 */
-  const no=k=>!!newStadSame(tid,k); /* 지금과 같은 규모는 사람처럼 못 고른다(카페 11-17) */
-  if(can('giga')&&!newStadMegaWhy(tid,'giga')&&!no('giga'))return 'giga'; /* 메가 구장: 같은 조건(인기·3시즌 97%·시장) */
-  if(can('mega')&&!newStadMegaWhy(tid)&&!no('mega'))return 'mega';
-  if(occ>=.85&&(t.market||1)>=1&&can('big')&&!no('big'))return 'big';
-  return !no('mid')?'mid':['big','dome'].find(k=>!no(k)&&can(k))||null; } /* 고를 규모가 없으면 null: 사업을 접는다 */
+function newStadMegaOdds(tid,k){ const t=team(tid); return (k==='giga'?NEWSTAD_GIGA.odds:1)*clamp(.15+((t.trust??50)-50)/100+((t.market||1)-1)*.6+(cityRel(tid)-50)/100,.1,.65); }
+function newStadTalkOdds(tid){ const t=team(tid); return clamp(.35+(t.trust-50)/100+(t.market-1)*.6,.15,.85); }
+/* Rank affordable designs by club demand. Keep the historical world-build choices. */
+function newStadAIPick(tid){ const t=team(tid), S=stadOf(tid), H=stadOccHist(S).slice(-3), occ=H.length?sum(H.map(x=>x.occ))/H.length:.8;
+  const preferBig=occ>=.85&&(t.market||1)>=1;
+  if(WORLD_BUILD>0){
+    const available=k=>!newStadWhy(tid,k)&&spendable(tid)>=newStadFirstCash(tid,NEWSTAD.find(o=>o.k===k));
+    if(available('mega'))return 'mega';
+    if(preferBig&&available('big'))return 'big';
+    return !newStadSame(tid,'mid')?'mid':['big','dome'].find(available)||null;
+  }
+  const order=['giga','mega',...(preferBig?['big','mid']:['mid','big']),'dome'];
+  return order.find(k=>!newStadWhy(tid,k)&&!newStadStartWhy(tid,k))||null;
+}
 function newStadXpWhy(tid){ const q=stadOf(tid).xq, X=q&&STADX_K[q.k]; if(!X)return ''; return q.stage==='build'?`${X.l} 공사가 끝난 뒤 신구장을 추진할 수 있습니다.`:q.stage==='ok'?`시와 합의한 ${X.l}이(가) 남아 있습니다. 착공해 마치거나 합의가 끝난(${dmdA(q.exp)}) 뒤 신구장을 추진할 수 있습니다.`:`시와 ${X.l}을(를) 협의하고 있습니다. 결과가 나온 뒤 신구장을 추진할 수 있습니다.`; } /* 검수 174: 증설 협의·합의·공사가 남아 있으면 신구장 협상을 열지 않는다(사람·AI 같은 규칙) */
 function newStadCan(){ const S=stadOf(G.user); return !S.proj&&!newStadXpWhy(G.user)&&G.year-stadBuilt(G.user)>=20&&!(S.retry&&G.year<S.retry); }
 function newStadTalk(){ const S=stadOf(G.user); { const w=newStadXpWhy(G.user); if(w&&!S.proj)return w; } if(!newStadOpen(G.user).length)return '지금 구장과 달라지는 규모가 없어 시가 신구장을 검토하지 않습니다. '+newStadLimTxt(G.user)+'.'; if(!newStadCan())return S.retry&&G.year<S.retry&&!S.proj?`신구장 협상은 ${S.retry}년에 다시 시도할 수 있습니다.`:'지금은 신구장 협상을 시작할 수 없습니다(개장 20년 이상 구장만).'; const t=team(G.user);
@@ -193,12 +198,12 @@ function newStadTalk(){ const S=stadOf(G.user); { const w=newStadXpWhy(G.user); 
 /* 신구장 사업은 구단 몫이다: 단장이 떠나도 협상·공사는 그 구단(AI)이 이어서 마친다 */
 function newStadDaily(){ for(const t of G.teams){ if(t.stad&&t.stad.proj)try{ newStadTeam(t.id); }catch(e){} } }
 function newStadTeam(tid){ const S=stadOf(tid); const N=S.proj; if(!N)return; const t=team(tid); const me=tid===ME();
-  if(N.stage==='plan'&&N.mr){ if(G.day<N.mr)return; const mk=N.mrk||'mega', mo=NEWSTAD.find(x=>x.k===mk), ml=mo.l, mc=`${mo.cap/10000}만 석`; const ok=R()<(N.mp??newStadMegaOdds(tid,mk)); delete N.mr; delete N.mp; delete N.mrk; /* 초대형·메가 구장 시 검토 결과 */
+  if(N.stage==='plan'&&N.mr){ if(G.day<N.mr)return; const mk=N.mrk||'mega', mo=NEWSTAD.find(x=>x.k===mk), ml=mo.l, mc=`${mo.cap/10000}만 석`; const odds=N.mp??newStadMegaOdds(tid,mk); const roll=mk==='giga'?withRng(rngHash('stadium-giga-review',tid,N.mr-NEWSTAD_MEGA.rv),()=>R()):R(); const ok=roll<odds; delete N.mr; delete N.mp; delete N.mrk; /* 초대형·메가 구장 시 검토 결과 */
     if(ok){ N.megaOk=mk==='mega'?true:mk; const why=newStadGo(tid,mk); if(why){ if(me)stop('구장',`${ml} 규모는 승인됐지만 아직 착공하지 않았습니다. ${why}`); else wire('구장',`${tfull(t)}, ${ml} 신구장 승인 후 착공 자금 확보 대기`,{tid}); return; } if(me){ stop('구장',`${t.city}시가 ${ml} 신구장(${mc})을 승인했습니다. ${dmd(N.done)} ${dobj(N.done).y}년 개장 예정입니다.`); news('구단',`${t.city}시, ${mc} ${ml} 야구장 승인`,`관중이 몇 해째 넘친 ${tfull(t)}의 새 구장이 국내 최대 규모로 지어집니다.`,2); } else wire('구장',`${tfull(t)}, ${mc} ${ml} 신구장 착공`,{tid}); return; }
     if(mk==='giga')N.noGiga=true; else N.noMega=true; if(me){ stop('구장',`${t.city}시가 ${ml} 규모는 부담이 크다며 거절했습니다. 신구장 합의는 그대로입니다. 다른 규모를 고르세요.`); return; } }
   if(!me&&N.stage==='plan'&&N.megaOk){ const mk=newStadOkK(N), mo=NEWSTAD.find(x=>x.k===mk); if(!newStadGo(tid,mk))wire('구장',`${tfull(t)}, 자금 확보 후 ${mo.cap/10000}만 석 ${mo.l} 신구장 착공`,{tid}); return; }
-  if(!me&&N.stage==='plan'){ const k=newStadAIPick(tid); if((k==='mega'&&!N.noMega)||(k==='giga'&&!N.noGiga&&!N.noMega)){ newStadPick(k,tid); return; } const o=k==='mega'?(newStadSame(tid,'big')?null:NEWSTAD[1]):NEWSTAD.find(x=>x.k===k)||null; if(!o){ S.proj=null; S.retry=G.year+1; return; } /* 지금과 달라지는 규모가 없으면 사업을 접는다(카페 11-17, 돈은 아직 나가지 않았다) */ if(t.indie&&spendable(tid)<Math.round(o.cost/3)){ S.proj=null; S.retry=G.year+1; wire('구장',`${tfull(t)}, 신구장 착공 자금 부족으로 보류`,{tid}); return; } /* 독립구단은 단장이 있든 없든 첫 분담금을 낼 현금이 있어야 착공(검수 11-06) */ newStadGo(tid,o.k); wire('구장',`${tfull(t)}, 신구장 ${o.l} 규모로 착공`,{tid}); return; } /* 단장이 없는 구단도 관중 기록·시장·현금으로 규모를 고른다(newStadAIPick) */
-  if(N.stage==='talk'&&G.day>=N.res){ const pr=clamp(.35+(t.trust-50)/100+(t.market-1)*.6+((me?G.rep:50)-50)/200,.15,.85);
+  if(!me&&N.stage==='plan'){ const k=newStadAIPick(tid); const o=NEWSTAD.find(x=>x.k===k); if(o?.mega){ newStadPick(k,tid); return; } if(!o){ S.proj=null; S.retry=G.year+1; return; } /* 지금과 달라지는 규모가 없으면 사업을 접는다(카페 11-17, 돈은 아직 나가지 않았다) */ if(newStadStartWhy(tid,o.k)){ S.proj=null; S.retry=G.year+1; wire('구장',`${tfull(t)}, 신구장 착공 자금 부족으로 보류`,{tid}); return; } /* 독립구단은 단장이 있든 없든 첫 분담금을 낼 현금이 있어야 착공(검수 11-06) */ newStadGo(tid,o.k); wire('구장',`${tfull(t)}, 신구장 ${o.l} 규모로 착공`,{tid}); return; } /* 단장이 없는 구단도 관중 기록·시장·현금으로 규모를 고른다(newStadAIPick) */
+  if(N.stage==='talk'&&G.day>=N.res){ const pr=newStadTalkOdds(tid);
     if(!me){ if(R()<pr)N.stage='plan'; else { S.proj=null; S.retry=G.year+1; } return; }
     if(R()<pr){ N.stage='plan'; stop('구장',`${t.city}시가 신구장 건립에 합의했습니다. 시가 공사비 대부분을 내고 구단이 일부를 분담합니다. 구단·재정 → 시설 투자 → 신구장에서 규모를 고르세요.`); news('구단',`${t.city}시-${tfull(t)}, 신구장 건립 합의`,'새 야구장 시대가 열립니다.',2); }
     else { S.proj=null; S.retry=G.year+1; stop('구장',`${t.city}시와의 신구장 협상이 결렬됐습니다. 시 재정 여건이 이유입니다. 내년에 다시 시도할 수 있습니다.`); } }
@@ -217,8 +222,12 @@ function newStadPick(k,tid){ tid=tid??G.user; const me=tid===ME(); const S=stadO
 /* 합의한 신구장 사업 접기(규모 고르기 전, 분담금은 착공 뒤 결산부터라 낸 돈이 없다). 다시 하려면 내년에 새로 협상 */
 function newStadDrop(){ const S=stadOf(G.user), N=S.proj; if(!N||N.stage!=='plan')return '접을 신구장 합의가 없습니다.'; if(N.mr)return `시가 ${N.mrk==='giga'?'메가 구장':'초대형'} 규모를 검토하고 있습니다. 결과가 나온 뒤 접을 수 있습니다.`; S.proj=null; S.retry=G.year+1; addLog(`${team(G.user).city}시와의 신구장 합의를 거뒀습니다. ${S.retry}년에 다시 협상할 수 있습니다.`); return ''; }
 /* 승인 결과와 실제 착공 모두 지금의 첫 회차 납부 권한을 확인한다. */
-function newStadStartWhy(tid,k){ const t=team(tid), o=NEWSTAD.find(x=>x.k===k); if(!t||!o)return '없는 신구장 규모입니다.'; const first=Math.round(o.cost/3);
-  return t.indie&&spendable(tid)<first?`모기업 출자가 없는 독립구단은 첫 회차 분담금 ${money(first)}을(를) 구단 현금으로 낼 수 있어야 착공할 수 있습니다. 현재 가용 자금은 ${money(Math.max(0,spendable(tid)))}입니다.`:''; }
+function newStadFirstCash(tid,o){ return Math.round(o.cost/3)*(team(tid).indie?1:.5); }
+function newStadStartWhy(tid,k){ const t=team(tid), o=NEWSTAD.find(x=>x.k===k); if(!t||!o)return '없는 신구장 규모입니다.';
+  if(WORLD_BUILD>0&&!t.indie)return '';
+  const first=newStadFirstCash(tid,o), cash=spendable(tid);
+  if(cash>=first)return '';
+  return t.indie?`모기업 출자가 없는 독립구단은 첫 회차 분담금 ${money(first)}을(를) 구단 현금으로 낼 수 있어야 착공할 수 있습니다. 현재 가용 자금은 ${money(Math.max(0,cash))}입니다.`:`첫 회차 착공에 필요한 가용 자금은 ${money(first)}입니다. 현재 가용 자금은 ${money(Math.max(0,cash))}입니다.`; }
 function newStadGo(tid,k){ const N=stadOf(tid).proj, o=NEWSTAD.find(x=>x.k===k); if(!N||N.stage!=='plan'||!o)return '착공할 신구장 합의가 없습니다.'; if(o.mega&&!newStadOk(N,k))return `${o.l} 규모는 시 승인이 완료된 뒤 착공할 수 있습니다.`; const why=newStadStartWhy(tid,k); if(why)return why;
   N.stage='build'; N.k=k; N.cap=o.cap; N.cost=o.cost; N.paid=N.paid||0; const y=dobj(G.day).m>=10?G.year+4:G.year+3; N.done=dnum(y,3,1); clubFacilityHistory('stad',tid,`신구장 ${o.l}`,'착공',{c:N.cost,costLabel:'구단 분담금',done:N.done,cap:N.cap}); return ''; }
 /* 분담금은 결산 때 3년에 나눠 낸다 */
