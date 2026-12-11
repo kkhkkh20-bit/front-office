@@ -20510,7 +20510,7 @@ T('[12-11 투구 엔진] BABIP 보정은 홈런·담장 분기를 통과한 인�
   ok(s0/n< -.01,'전체 인플레이 평균 기준이면 치우쳐야 함(시험 민감도) '+JSON.stringify([s0/n]));
   ok(Math.abs(hr/ip-A0.hrA/(1-A0.bb-A0.k-A0.hbp))<.01,'홈런 비율이 기준에서 벗어남 '+JSON.stringify([hr,ip]));
 });
-T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플라이를 빼고, 예전 저장의 스냅샷은 예전 식(시즌 합계)을 쓴다(검수 12-11)',()=>{
+T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플라이를 빼고, 예전 저장의 스냅샷은 그때 식(사구·희생플라이 없이)을 쓴다(검수 12-11)',()=>{
   ok(SLH.cb.game.toString().includes('hbp:h.hbp')&&SLH.cb.game.toString().includes('sf:h.sf'),'복귀 스냅샷에 사구·희생플라이');
   for(const old of [false,true]){
     fresh(); G.day=KD(7,1); slInit(); const p=domestic(G.user).find(q=>!q.isP); p.injOut=0;
@@ -20518,7 +20518,9 @@ T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플
     p.hist.push({...ZB,y:G.year,lvl:'1군',t:p.team,g:30,pa:100,ab:80,h:30,bb:0,hbp:20,sf:0});
     const sn={pa:0,ab:0,h:0,bb:0,d:0,tr:0,hr:0,outs:0,er:0}; if(!old)Object.assign(sn,{hbp:20,sf:0});
     const s=slStart('cb',p.team,[p.id],'back',{tot:100,d0:G.day-130,bd:G.day-28,ik:'acl',sn});
-    SLH.cb.week(s); ok(old?s.x.b==='good':s.x.b!=='good',old?'예전 저장: 시즌 사구를 세던 예전 판정이 바뀜':'새 스냅샷: 복귀 전 사구가 복귀 뒤 출루율에 들어감');
+    SLH.cb.week(s); ok(s.x.b!=='good',(old?'예전 저장: 사구를 세지 않던 그때 판정이 바뀜':'새 스냅샷: 복귀 전 사구가 복귀 뒤 출루율에 들어감'));
+    /* old snapshot = the pre-12-11 formula (H+BB)/(AB+BB)+SLG exactly */
+    if(old){ const ab=80, hh=30; ok(((hh+0)/(ab+0)+hh/ab>=.8)===(s.x.b==='good'),'예전 식과 같은 판정'); }
   }
 });
 T('[12-11z 로스터 기록 수정] 시즌을 넣어도 게임 기록은 남고, 통산이 작으면 오류, 보관 선수 시작 전 기록, 1982년 이전 합계 내보내기(검수 12-11)',()=>{
@@ -20641,6 +20643,20 @@ T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 �
     ok(E.some(x=>x.k==='slump'&&x.tid===me&&x.n===7),'연패 누락');
     ok(E.some(x=>x.k==='fire'&&x.tid===ai&&x.nm==='가상 감독'),'경질 이름 누락');
   }finally{standingsNow=old;}
+});
+T('[12-11w 기록 표시] 선수 기록표 통산은 넣은 시즌으로 바뀐 게임 기록을 다시 더하지 않고, 보관 선수 구단별 기록은 넣은 시즌에 게임 WAR를 붙이지 않는다(검수 12-11)',()=>{
+  fresh(); globalThis.wOf=globalThis.wOf||((h,p)=>warPub(h,p)); /* UI helper (src/ui/runtime/00_core.js) */ const ui=eval(__overseas1063Ui());
+  const p=domestic(G.user).find(q=>!q.isP), y=G.year-1;
+  p.hist=[{...ZB,y:y-1,lvl:'1군',t:p.team,g:20,pa:40,ab:35,h:7,bb:4},{...ZB,y,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40},{...ZB,y,lvl:'1군',t:p.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
+  const html=ui.statTable0(p);
+  ok(/>127</.test(html)&&!/>227</.test(html),'통산 안타는 7+120 '+(html.match(/>(1|2)27</g)||[]));
+  const L=eval('let _prC=null;'+__p2s1203('src/ui/league/04_league_helpers.js','function playerRows(','function qualOf(')+';({playerRowsT})');
+  const q=domestic(G.user).filter(x=>!x.isP)[1];
+  q.hist=[{...ZB,y,lvl:'1군',t:q.team,g:100,pa:400,ab:350,h:100,hr:20,bb:40,d:20},{...ZB,y,lvl:'1군',t:q.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
+  const tid=q.team; archPlayer(q); const qid=q.id; delete G.players[qid];
+  ok(G.arch[qid]&&(G.arch[qid].rows||[]).some(r=>r.y===y&&(r.war||0)!==0),'보관 기록에 게임 WAR가 있음(전제)');
+  G.day++; const x=L.playerRowsT(y,tid).find(r=>(r.p.arch?r.p.arch.id:r.p.id)==qid);
+  ok(x&&x.h.h===120&&x.w===0,'넣은 시즌은 WAR 0 '+JSON.stringify(x&&{h:x.h.h,w:x.w}));
 });
 T('[postreview2 12-11 #1] 주간 부상 위험 휴식: AI 구단도 같은 처리 함수로 스태프 기본값(휴식 성향)만큼 7일 휴식, 우리 구단은 요청으로만, 주 난수 없음',()=>{
   fresh(); G.day=G.cal.open+10; const me=G.user, a=otherT(), r0=__rngCalls();
