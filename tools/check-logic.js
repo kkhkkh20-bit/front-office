@@ -19403,30 +19403,50 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
   const D=gplDefault(); D.field.rules=[gpFieldRule('base',{sp:'hold'})];
   ok(gpSubmit(D).lines.some(x=>x.k==='field'),'견제 강화 합의');
   for(const q of playersOf(ai).filter(q=>!q.isP))q.r.spd=95;
-  const save=JSON.stringify(G), st=mgSt, ord=mgStOrd, adj=stealAdj;
-  /* main R() count at each steal decision start, and at the success draw (stealAdj runs right after it; mgStOrd runs right after it when 견제 강화 calls the attempt off) */
-  const run=(hold,seed)=>{
-    G=JSON.parse(save);
-    if(!hold)G.gplan.L.field=gpFieldFix({rules:[gpFieldRule('base')]},U);
-    const T={starts:[],after:[],held:[]};
-    mgSt=(MG,bs,to,f)=>{ T.starts.push(__rngCalls()); return st(MG,bs,to,f); };
-    mgStOrd=(MG,bs)=>{ T.after[T.starts.length-1]=__rngCalls(); T.held.push(T.starts.length-1); return ord(MG,bs); };
-    stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs); };
+  const save=JSON.stringify(G), st=mgSt, ph=phSub, rh=rngHash, wr=withRng;
+  /* post-review 12-11: the keyed 견제 draw is forced (cancel=always / never). Events: s=steal decision start, h=견제 draw, p=phSub (first call after the steal block), each with the main R() count */
+  const run=(cancel,seed)=>{
+    G=JSON.parse(save); const E=[];
+    mgSt=(MG,bs,to,f)=>{ E.push(['s',to,__rngCalls()]); return st(MG,bs,to,f); };
+    phSub=(...a)=>{ E.push(['p',0,__rngCalls()]); return ph(...a); };
+    rngHash=(...a)=>a[0]==='hold1211'?-1211:rh(...a);
+    withRng=(seed,fn)=>seed===-1211?(E.push(['h',0,__rngCalls()]),cancel?0:1):wr(seed,fn);
     try{ __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
-    finally{ mgSt=st; mgStOrd=ord; stealAdj=adj; }
-    return T;
+    finally{ mgSt=st; phSub=ph; rngHash=rh; withRng=wr; }
+    return E;
   };
-  let cancels=0;
-  for(let seed=1211;seed<1223&&cancels<3;seed++){
-    const A=run(true,seed), B=run(false,seed);
-    if(!A.held.length)continue;
-    const i=A.held[0];
-    ok(JSON.stringify(A.starts.slice(0,i+1))===JSON.stringify(B.starts.slice(0,i+1)),'견제 강화 전까지 같은 난수 흐름 '+seed);
-    ok(A.after[i]!=null&&A.after[i]===B.after[i]&&A.after[i]-A.starts[i]===2,'취소된 도루도 시도·성공 난수를 같은 수만큼 소비 '+[seed,i,A.starts[i],A.after[i],B.after[i]].join('/'));
-    for(const j of A.held)ok(A.after[j]-A.starts[j]===2,'취소마다 주 난수 2회 '+seed+'/'+j);
-    cancels+=A.held.length;
+  let cancels=0, third=0;
+  for(let seed=1211;seed<1261&&(cancels<4||third<2);seed++){
+    const A=run(true,seed), B=run(false,seed), h=A.findIndex(e=>e[0]==='h');
+    if(h<0)continue;
+    let s=h; while(s>=0&&A[s][0]!=='s')s--;
+    ok(s>=0&&JSON.stringify(A.slice(0,h+1))===JSON.stringify(B.slice(0,h+1)),'견제 강화 전까지 같은 난수 흐름 '+seed);
+    ok(A[h][2]-A[s][2]===B[h][2]-B[s][2]&&A[h][2]-A[s][2]>=1,'취소 판단 전 시도 난수 '+seed);
+    const pA=A.findIndex((e,i)=>i>h&&e[0]==='p'), pB=B.findIndex((e,i)=>i>h&&e[0]==='p');
+    if(pA<0||pB<0)continue;
+    ok(A[pA][2]-A[s][2]===B[pB][2]-B[s][2],'취소된 도루도 도루 흐름의 주 난수를 같은 수만큼 소비 '+[seed,A[s][1],A[s][2],A[pA][2],B[pB][2]].join('/'));
+    cancels++; if(A[s][1]===3&&A.slice(h,pA).some(e=>e[0]==='s'&&e[1]===2))third++;
   }
   ok(cancels>0,'견제 강화로 취소된 도루 시도가 있어야 함');
+  ok(third>0,'1·2루에서 취소된 3루 도루 뒤 2루 도루 판단 난수가 있어야 함');
+});
+T('[post-review 12-11] 견제 강화는 유저의 도루 지시도 같은 확률로 취소한다',()=>{
+  const {U,ai}=gpSetup();
+  const D=gplDefault(); D.field.rules=[gpFieldRule('base',{sp:'hold'})];
+  ok(gpSubmit(D).lines.some(x=>x.k==='field'),'견제 강화 합의');
+  const save=JSON.stringify(G), st=mgSt, ord=mgStOrd, rh=rngHash, wr=withRng;
+  const run=cancel=>{
+    G=JSON.parse(save); let sb=0;
+    mgSt=(MG,bs,to,f)=>{ f(); return true; }; mgStOrd=()=>true; /* every attempt is an explicit steal order */
+    rngHash=(...a)=>a[0]==='hold1211'?-1211:rh(...a);
+    withRng=(seed,fn)=>seed===-1211?(cancel?0:1):wr(seed,fn);
+    try{ __seed(77); const g=simGame(G.day,U,ai,false,{pitchRecords:false}); for(const r of g.pbp||[])if(r[0]%2===0&&(r[1]==='SB'||r[1]==='CS')&&r[5]!=='PK')sb++; /* the visitors bat in even halves against the user's 견제 강화 */ }
+    finally{ mgSt=st; mgStOrd=ord; rngHash=rh; withRng=wr; }
+    return sb;
+  };
+  const on=run(false), off=run(true);
+  ok(on>0,'취소 없으면 지시 도루가 있어야 함 '+on);
+  ok(off===0,'견제 강화 취소는 지시 도루에도 적용 '+off);
 });
 T('[12-11 수비 규칙] 5인 내야에서 펜스 맞는 타구는 내야로 들어간 중견수가 처리하지 않는다',()=>{
   const fs={gpPosition:{axes:{id:'normal',ia:'five',od:'normal',oa:'normal',sp:'none'},active:true}};
