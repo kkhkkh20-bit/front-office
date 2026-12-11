@@ -30,7 +30,7 @@ function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&
       <div><span class="muted small">보장 연봉</span>${contractMoneyInput('fo','g','보장 연봉',F.g,true)}<div class="row">${step('g',-5,'-5만')}${step('g',-1,'-1만')}${step('g',1,'+1만')}${step('g',5,'+5만')}</div></div>
       <div><span class="muted small">인센티브(규정 출전 시)</span>${contractMoneyInput('fo','i','인센티브',F.i,true)}<div class="row">${step('i',-5,'-5만')}${step('i',5,'+5만')}</div></div>
     </div>${atTop?`<p class="small muted fo-room">더 올릴 수 없습니다: ${esc(foRoomWhy(p,room))}</p>`:''}
-    <p class="small">선수 성향: <b>${esc(FO_PREF[me.pref]||'')}</b></p>
+    <p class="small">선수 성향: <b>${esc(FO_PREF[me.pref]||'')}</b>${(()=>{ const a=fAdaptView(p); return ` · 한국 적응: ${a.known?`<b class="${a.worry?'bad':''}">${a.l}</b>${a.worry?' (첫 두 달 성적이 기대보다 낮을 수 있습니다)':''}`:'<b class="muted">적응 미확인</b> (스카우트 조사가 더 필요합니다)'}`; })()}</p>
     <div class="row small" style="gap:6px;align-items:center"><button class="btn small${F.rel?' on':''}" data-a="foRel" aria-pressed="${!!F.rel}">${F.rel?'보류권 해제 조항 넣음':'보류권 해제 조항 넣기'}</button>${hiI('재계약하지 않으면 보류권을 풀어 국내 다른 구단과 계약할 수 있게 합니다. 선수의 선호도가 높고, 1년 뒤 자유를 원하는 선수에게는 효과가 두 배입니다. 재계약 때 다른 구단과 경쟁하거나 선수를 내줄 수 있습니다.')}</div>
     <p class="small fo-total">총액 ${usdT(F.g+F.i)} · 선수가 느끼는 가치 ${usdT(foVal(F.g,F.i))} x 우리 구단 매력 ${pct(me.f)}</p>
     <details class="small"${UI.foOpen?' open':''}><summary>우리 구단 매력 ${pct(me.f)} 근거</summary>${parts||'<p class="small muted">특별한 장단점이 없습니다.</p>'}</details>

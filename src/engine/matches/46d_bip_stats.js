@@ -62,15 +62,34 @@ function bxFin(h){ for(const [gk,xk] of [['qg','qx'],['qh','qy']]){ if(!h[gk])co
 function bxSeasonEnd(){ const y=G.year; for(const p of Object.values(G.players||{}))for(const h of p.hist||[])if(h.y<y&&(h.qg||h.qh))bxFin(h); for(const k in G.bxLg||{})if(+k<y)for(const l in G.bxLg[k])delete G.bxLg[k][l].g; }
 /* ---------- derived (display only) ---------- */
 const BX_RPO=.8, BX_KR=.8, BX_HR=.2, BX_CSR=.65; /* runs: out instead of a hit, runner thrown out, extra base held, caught stealing vs steal */
+/* Down-weight conversion residuals from coarse tracking buckets. On routine corner plays,
+   crediting the actual fielder on an out and the nearest zone on a miss is especially sensitive
+   to who took the play. Use the same weight for every player in each group to keep it centered. */
+const BX_OAA_WEIGHT=.8, BX_CORNER_ROUTINE_WEIGHT=.45;
 function dzLgRates(T,pos){ const i=Math.max(0,BX_POS.indexOf(pos)-6)*3, a=(T&&T.a||[]).slice(i,i+3), c=T&&T.c||[0,0]; return {s:a[0]?a[1]/a[0]:0,k:a[1]?a[2]/a[1]:0,cs:c[0]+c[1]?c[1]/(c[0]+c[1]):0}; } /* outfield send / kill rates of the same position */
 /* one position on a season line: r = dz[pos], fd = classic fielding row (catcher steals) */
-function dzCalc(r,pos,y,lvl,fd){ if(!r)return null; const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y][lvl||'1군'], d=T&&T.d&&T.d[pos], R=dzLgRates(T,pos); let ch=0,xo=0,hc=0;
-  for(let i=0;i<12;i++){ const c=r[i]||0; ch+=c; if(i%6>=3)hc+=c; if(d&&d[i])xo+=c*d[12+i]/d[i]; }
-  const dm=r[12]||0, oaa=dm-xo, ad=r[20]||0, as=r[21]||0, ak=r[22]||0, arm=ad?BX_KR*(ak-as*R.k)+BX_HR*(ad*R.s-as):0;
-  const sb=pos==='C'&&fd?fd.sb||0:0, cs=pos==='C'&&fd?fd.cs||0:0, cr=pos==='C'&&sb+cs?BX_CSR*(cs-(sb+cs)*R.cs):0;
+function dzCalc(r,pos,y,lvl,fd,raw){ if(!r)return null; const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y][lvl||'1군'], d=T&&T.d&&T.d[pos], rates=dzLgRates(T,pos);
+  const corner=!raw&&(pos==='1B'||pos==='3B')&&Number.isFinite(r[19]);
+  let ch=0,xo=0,hc=0,hardExpected=0;
+  for(let i=0;i<12;i++){
+    const c=r[i]||0, expected=d&&d[i]?c*d[12+i]/d[i]:0;
+    ch+=c; xo+=expected;
+    if(i%6>=3){ hc+=c; if(corner)hardExpected+=expected; }
+  }
+  const dm=r[12]||0, excess=dm-xo;
+  let oaa=excess;
+  if(!raw){
+    oaa=d?BX_OAA_WEIGHT*excess:0;
+    if(d&&corner){
+      const hardExcess=r[19]-hardExpected;
+      oaa=BX_CORNER_ROUTINE_WEIGHT*(excess-hardExcess)+BX_OAA_WEIGHT*hardExcess;
+    }
+  }
+  const ad=r[20]||0, as=r[21]||0, ak=r[22]||0, arm=ad?BX_KR*(ak-as*rates.k)+BX_HR*(ad*rates.s-as):0;
+  const sb=pos==='C'&&fd?fd.sb||0:0, cs=pos==='C'&&fd?fd.cs||0:0, cr=pos==='C'&&sb+cs?BX_CSR*(cs-(sb+cs)*rates.cs):0;
   return {pos,ch,dm,xo,oaa,pm:ch?dm/ch:null,xpm:ch?xo/ch:null,hc,ho:r[19]||0,gp:(r[14]||0)+(r[15]||0)+(r[16]||0),dv:r[14]||0,rn:r[15]||0,wl:r[16]||0,oz:r[13]||0,ih:r[17]||0,rg:dm?(r[18]||0)/dm:null,ad,as,ak,hold:ad?1-as/ad:null,arm,sb,cs,cr,runs:BX_RPO*oaa+arm+cr}; }
-function dzSeason(h){ const fc=h&&h.fd&&h.fd.C, cOk=fc&&(fc.sb||0)+(fc.cs||0)>0&&G.bxLg&&G.bxLg[h.y]; if(!h||!h.dz&&!cOk)return null; const D=Object.assign({},h.dz); if(cOk&&!D.C)D.C=new Array(DZN).fill(0); /* a catcher with no tracked ball still has steals to judge */
-  const L=Object.keys(D).filter(k=>BX_POS.includes(k)).sort((a,b)=>BX_POS.indexOf(a)-BX_POS.indexOf(b)).map(pos=>dzCalc(D[pos],pos,h.y,h.lvl,h.fd&&h.fd[pos])).filter(Boolean);
+function dzSeason(h,raw=false){ const fc=h&&h.fd&&h.fd.C, cOk=fc&&(fc.sb||0)+(fc.cs||0)>0&&G.bxLg&&G.bxLg[h.y]; if(!h||!h.dz&&!cOk)return null; const D=Object.assign({},h.dz); if(cOk&&!D.C)D.C=new Array(DZN).fill(0); /* a catcher with no tracked ball still has steals to judge */
+  const L=Object.keys(D).filter(k=>BX_POS.includes(k)).sort((a,b)=>BX_POS.indexOf(a)-BX_POS.indexOf(b)).map(pos=>dzCalc(D[pos],pos,h.y,h.lvl,h.fd&&h.fd[pos],raw)).filter(Boolean);
   if(!L.length)return null; const t={pos:L.slice().sort((a,b)=>b.ch+(b.sb+b.cs)*3-a.ch-(a.sb+a.cs)*3)[0].pos,rows:L}; for(const k of ['ch','dm','xo','oaa','hc','ho','gp','dv','rn','wl','oz','ih','ad','as','ak','arm','sb','cs','cr','runs'])t[k]=L.reduce((s,x)=>s+(x[k]||0),0);
   t.pm=t.ch?t.dm/t.ch:null; t.xpm=t.ch?t.xo/t.ch:null; const rg=L.reduce((s,x)=>s+(x.rg||0)*x.dm,0); t.rg=t.dm?rg/t.dm:null; t.hold=t.ad?1-t.as/t.ad:null; return t; }
 /* contact quality of a line: batter (isP false: qb) or allowed (pitcher: qp) */
