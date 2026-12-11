@@ -12336,7 +12336,16 @@ T('[타구 추적 11-26] 공마다 물리 기록(r[20])을 그대로 모아 시�
   ok(!gw.S.h.bx&&!gw.S.a.bx&&!gw.S.h.bxL&&!gw.S.a.bxL,'세계 만들기 경기에서 집계함'); ok(JSON.stringify(G.bxLg)===lg0,'세계 만들기 중 시즌 줄·기준표를 씀');
   ok(!/[^a-zA-Z_.]R[(]/.test(String(bxPA)+String(bxFlush)+String(dzCalc)+String(bxStats)),'집계·계산이 본 난수를 부름'); });
 T('[타구 추적 11-26] 모든 구단 같은 기준·리그 보정: 기대 타율≈타율, 아웃·송구·도루 저지 기여 리그 합 0, 수비 능력과 상관, 저장·불러오기, 시즌 끝 격자 정리, 예전 저장, 선수·시즌당 저장 크기',()=>{ fresh(); simTo(()=>period()==='season'); const y=G.year, d0=G.day; let n=0;
-  for(let d=G.cal.open;d<G.cal.open+60&&n<200;d++){ const S=G.cal.sched[d]||[]; if(!S.length)continue; G.day=d; for(const [h,a] of S){ applyGame(d,h,a,simGame(d,h,a,false),false); n++; } } G.day=Math.max(G.day,d0); ok(n>=150,'준비 실패: 경기 '+n);
+  let prior=G.cal.open-1;
+  for(let d=G.cal.open;d<G.cal.open+60&&n<200;d++){
+    recoverAll(d-prior); prior=d; G.day=d;
+    for(const p of Object.values(G.players))injRecoveryTick(p);
+    for(const [h,a] of G.cal.sched[d]||[]){
+      for(const tid of [h,a])if(actOf(tid).filter(p=>!p.isP&&healthy(p)).length<9)entryManage(tid,false);
+      applyGame(d,h,a,simGame(d,h,a,false),false); n++;
+    }
+  }
+  G.day=Math.max(G.day,d0); ok(n>=150,'준비 실패: 경기 '+n);
   const L=Object.values(G.players).map(p=>[p,seasonTotal(p,y,'1군')]).filter(x=>x[1]);
   for(const t of G.teams){ const m=L.filter(x=>x[1].t===t.id); ok(m.filter(x=>!x[0].isP&&x[1].qb&&x[1].dz).length>=9&&m.filter(x=>x[0].isP&&x[1].qp).length>=5,'구단 '+t.id+' 선수 집계 부족(모든 구단 같은 기준)'); }
   let H=0,AB=0,TB=0,XH=0,XT=0; for(const [p,h] of L){ if(p.isP)continue; H+=h.h||0; AB+=h.ab||0; TB+=(h.h||0)+(h.d||0)+2*(h.tr||0)+3*(h.hr||0); const x=bxXOf(h,false); if(x){ XH+=x[0]; XT+=x[1]; } }
