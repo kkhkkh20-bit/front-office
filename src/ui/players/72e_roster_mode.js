@@ -49,7 +49,8 @@ function rsApplyData(data,w){
       if(patch.staff.length)notes.push('스태프 편집은 로스터 모드에서 쓰지 않습니다.');
     }
     const r=sheets?rosterSetApply(sheets,data.images||null):{clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],set:{}};
-    const photo=data.photos?rsPhotosOnly(data.photos):data.photoReport||null;
+    const photo=data.photos?rsPhotosOnly(data.photos):data.photoReport?{...data.photoReport,ambiguous:[...data.photoReport.ambiguous],unknown:[...data.photoReport.unknown],dupes:[...data.photoReport.dupes]}:null;
+    if(photo&&data.staffPhotos&&data.staffPhotos.length)rsStaffPhotos(data.staffPhotos,photo);
     if(photo&&photo.errors)errors.push(...photo.errors);
     if(data.imageErrors&&data.imageErrors.length)errors.push(...data.imageErrors);
     if(patch){ G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||''); }
@@ -77,7 +78,7 @@ async function rsReadFile(file){
     let patch;
     try{ patch=await patchReadFile(file); }catch(e){ throw Error(String(e.message||'').replace(/패치/g,'로스터')); }
     let sheets=null, img=null;
-    const zip=await exlUnzip(new Uint8Array(await file.arrayBuffer()),n=>n==='data.xlsx'||EXL_IMG_RE.test(n)||/^(players|identity)\.json$/.test(n));
+    const zip=await exlUnzip(new Uint8Array(await file.arrayBuffer()),n=>n==='data.xlsx'||EXL_IMG_RE.test(n)||/^(players|identity|staff)\.json$/.test(n));
     if(zip&&zip['data.xlsx']&&codec){ sheets=codec.read(zip['data.xlsx']); img=await exlBundleImages(sheets,zip,exlPatchAlias(zip)); }
     return {patch,sheets,images:img?img.map:null,imageErrors:img?img.errors:[]};
   }
@@ -87,7 +88,7 @@ async function rsReadFile(file){
 const RS_GUIDE_STEPS=[
   ['양식 받기','새 게임 → 로스터 모드에서 ‘양식 받기’를 누릅니다. 엑셀 양식, 구단별 빈 사진 폴더, 로고 폴더, 사용법.txt가 든 zip 파일을 받습니다. 압축을 풉니다.'],
   ['엑셀 채우기','엑셀의 선수 시트에 선수를 한 줄씩 적고, 기록 시트에 지난 기록을 적습니다. 능력치는 비워 두면 게임이 기록으로 정합니다. 번호 열은 사진을 붙일 때 쓰므로 그대로 둡니다.'],
-  ['사진 넣기','선수 사진을 사진 폴더 안 그 선수 구단 폴더에 넣습니다. 파일 이름은 선수 이름(김하늘.jpg)이나 선수 시트의 번호(12.jpg)로 짓습니다. 이름이 같은 선수가 있으면 꼭 구단 폴더에 넣거나 번호로 짓습니다. 구단 로고는 로고 폴더에 구단명으로 넣습니다(로고/구단명.png). 사진 크기는 상관없고 게임이 줄여서 넣습니다.'],
+  ['사진 넣기','선수 사진을 사진 폴더 안 그 선수 구단 폴더에 넣습니다. 파일 이름은 선수 이름(김하늘.jpg)이나 선수 시트의 번호(12.jpg)로 짓습니다. 이름이 같은 선수가 있으면 꼭 구단 폴더에 넣거나 번호로 짓습니다. 감독·코치 사진은 스태프사진 폴더의 구단 폴더에 이름으로 넣습니다. 구단 로고는 로고 폴더에 구단명으로 넣습니다(로고/구단명.png). 사진 크기는 상관없고 게임이 줄여서 넣습니다.'],
   ['zip 올리기','엑셀 파일과 사진·로고 폴더를 함께 골라 zip 하나로 압축합니다. 로스터 모드에서 ‘추가’를 눌러 이 zip을 올립니다. 엑셀 없이 사진만 담은 zip을 올리면 기본 선수들에게 이름으로 사진만 붙입니다.'],
   ['결과 확인','오른쪽에 사진이 몇 장 붙었는지, 이름이 겹쳐 못 붙인 사진과 맞는 선수가 없는 사진, 사진이 없는 선수 수가 나옵니다. 못 붙인 사진은 안내대로 폴더나 파일 이름을 고쳐 다시 올립니다.'],
   ['로스터로 시작','‘이 로스터로 구단 고르기’를 누르고 맡을 구단을 골라 새 게임을 시작합니다. 올린 파일은 이 브라우저에 남아 다음 새 게임에서도 고를 수 있습니다.']];
@@ -102,9 +103,9 @@ const RS_HOWTO_TXT=()=>['프런트야구 로스터 만드는 법','',...RS_GUIDE
 function rsPhotoView(r){
   if(!r)return '';
   const bad=r.ambiguous.length+r.unknown.length+r.dupes.length+r.kept.length+r.staff.length;
-  if(!r.linked&&!r.logos&&!bad)return '';
+  if(!r.linked&&!r.logos&&!r.staffLinked&&!bad)return '';
   const li=items=>`<ul>${items.slice(0,100).map(t=>`<li>${esc(t)}</li>`).join('')}${items.length>100?`<li>… 외 ${items.length-100}개</li>`:''}</ul>`;
-  return `<div class="rs-photo" data-rs-photo><p class="small"><b>사진 ${r.linked}장 연결</b>${r.logos?` · 로고 ${r.logos}개`:''}${r.rows?` · 사진 없는 선수 ${r.noPhoto}명`:''}</p>
+  return `<div class="rs-photo" data-rs-photo><p class="small"><b>사진 ${r.linked}장 연결</b>${r.logos?` · 로고 ${r.logos}개`:''}${r.staffLinked?` · 스태프 사진 ${r.staffLinked}장`:''}${r.rows?` · 사진 없는 선수 ${r.noPhoto}명`:''}</p>
     ${r.ambiguous.length?`<details class="bad" open><summary>이름이 겹쳐 못 붙인 사진 ${r.ambiguous.length}장</summary><p class="small muted">같은 이름 선수가 여럿입니다. 사진을 그 선수 구단 폴더에 넣거나(예: 사진/구단명/이름.jpg), 선수 시트 번호로 파일 이름을 바꿔 주세요(예: 12.jpg).</p>${li(r.ambiguous.map(a=>a.f+' → '+a.names.join(', ')))}</details>`:''}
     ${r.unknown.length?`<details class="bad"><summary>맞는 선수·구단이 없는 사진 ${r.unknown.length}장</summary><p class="small muted">파일 이름이 선수 이름(또는 번호), 로고는 구단명과 같아야 합니다.</p>${li(r.unknown)}</details>`:''}
     ${r.dupes.length?`<details><summary>같은 선수에 사진이 여러 장 ${r.dupes.length}장</summary><p class="small muted">번호 → 구단 폴더 → 이름 순으로 먼저 맞는 사진 하나만 씁니다.</p>${li(r.dupes.map(d=>d.f+' → '+d.name))}</details>`:''}
@@ -126,7 +127,7 @@ function rsPreviewView(p,file){
     ${p.errors.length?`<details class="bad"><summary>건너뛴 항목 ${p.errors.length}건</summary>${list(p.errors.slice(0,200))}</details>`:''}
     ${p.notes.length?`<details><summary>참고</summary>${list(p.notes)}</details>`:''}
     ${rsPhotoView(p.photo)}
-    <button class="btn primary" data-a="rsGo"${p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos))?'':' disabled'}>이 로스터로 구단 고르기</button></div>`;
+    <button class="btn primary" data-a="rsGo"${p.players||p.clubs.length||p.title||p.ids||(p.photo&&(p.photo.linked||p.photo.logos||p.photo.staffLinked))?'':' disabled'}>이 로스터로 구단 고르기</button></div>`;
 }
 /* Roster library (owner 12-09, like picking editor data files before a new game): files the user added stay in this
    browser (IndexedDB; memory only when it is unavailable) with their name, season and counts, so a new game just picks one. */
@@ -194,7 +195,7 @@ Object.assign(A,{
   /* 양식 받기 (owner 12-11): the Excel form, an empty 사진/<club>/ folder per club, 로고/ and 사용법.txt in one zip */
   async rsSimple(){ const codec=await exlLoad(); const s=rsSt(); if(!codec||!globalThis.fflate){ s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; }
     try{ const book=rosterSetSimpleTemplate(), {zipSync,strToU8}=globalThis.fflate, files={'로스터-양식.xlsx':codec.write(book),'로고/':new Uint8Array(0),'사용법.txt':strToU8('\uFEFF'+RS_HOWTO_TXT())};
-      for(const r of (book['구단']||[]).slice(1)){ const n=exlText(r[1]).replace(/[\\/:*?"<>|]/g,'_'); if(n)files['사진/'+n+'/']=new Uint8Array(0); }
+      for(const r of (book['구단']||[]).slice(1)){ const n=exlText(r[1]).replace(/[\\/:*?"<>|]/g,'_'); if(n){ files['사진/'+n+'/']=new Uint8Array(0); files['스태프사진/'+n+'/']=new Uint8Array(0); } }
       exlDownload(zipSync(files,{level:6}),'로스터-양식.zip','application/zip'); }
     catch(e){ s.msg='양식을 만들지 못했습니다. '+(e.message||''); s.bad=true; render(); } },
   async rsTemplate(){ const codec=await exlLoad(); if(!codec){ const s=rsSt(); s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; } exlDownload(codec.write(rosterSetTemplate()),'로스터-양식.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
