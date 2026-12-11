@@ -19304,7 +19304,7 @@ T('[12-11v 그림 전체 경로] logos/a.png 칸은 backup/logos/a.png가 있어
   const r3=exlImagePick([{v:'logos/a.png'}],['backup/logos/a.png']);
   ok(r3.pick.get('logos/a.png')==='backup/logos/a.png','뒤쪽 경로 하나면 그대로');
 });
-T('[카페 12-11b 미국직행 설득 난수·자격] 1차 지명 유무, 설득 구단(우리/AI), 설득 성패와 상관없이 7월 10일 설득과 8월 20일 결정의 본 난수 사용이 옛 규칙(전체 1순위)과 같다. 설득 후보 구단은 지명 순서대로, 우리·AI 같은 자격(정원·실제 지명 후보)으로 넘어간다',()=>{fresh();const U=G.user;const ar=id=>teamArea(id);
+T('[카페 12-11b 미국직행 설득 난수·자격] 1차 지명 유무, 설득 구단(우리/AI), 설득 성패와 상관없이 7월 10일 설득과 8월 20일 결정의 본 난수 사용이 수정 전 규칙(연고 우선, 없으면 전체 1순위)과 같다. 설득 후보 구단은 지명 순서대로, 우리·AI 같은 자격(정원·실제 지명 후보)으로 넘어간다',()=>{fresh();const U=G.user;const ar=id=>teamArea(id);
   const ids=G.teams.map(t=>t.id);const A=ids.find(id=>id!==U&&ar(id)&&ar(id)!==ar(U));const Tm=ids.find(id=>id!==U&&id!==A&&ar(id)&&ar(id)!==ar(A)&&ar(id)!==ar(U));ok(ar(U)&&A!=null&&Tm!=null,'준비: 연고 권역이 다른 세 구단');
   const r1=[A,Tm,U,...ids.filter(id=>id!==A&&id!==Tm&&id!==U)];const pc=G.draftClass.map(id=>G.players[id]).filter(x=>x&&x.prospect&&!x.college);ok(pc.length>=2,'준비: 후보 둘');const pid=pc[0].id,qid=pc[1].id;
   const dpo=draftPickOrder,dor=draftOrders,rp=rosterProj,up=US_HS.p,o=FO_RNG;let NAT=A;const full={};
@@ -19319,10 +19319,21 @@ T('[카페 12-11b 미국직행 설득 난수·자격] 1차 지명 유무, 설득
     let diff=0,tmWon=0,uWon=0;
     for(let s=1;s<=12;s++){ const sd=s*7919;
       const base=sim(sd,false,ar(Tm),A,null);ok(!base.ev,'전체 1순위 AI인데 우리 이벤트');
-      const tm=sim(sd,true,ar(Tm),A,null);ok(!tm.ev,'연고 AI 구단인데 우리 이벤트');same(base,tm,'1차 지명 연고 AI 설득');if(tm.out!==base.out)diff++;if(tm.kt===Tm)tmWon++;
-      for(const ch of [0,1,2]){ const u=sim(sd,true,ar(U),A,ch);ok(u.ev,'우리 연고 선수인데 이벤트 없음');same(base,u,'1차 지명 우리 연고 설득 선택 '+ch);if(u.out!==base.out)diff++;if(u.kt===U)uWon++; }
+      const tm=sim(sd,true,ar(Tm),A,null);ok(!tm.ev,'연고 AI 구단인데 우리 이벤트');same(sim(sd,false,ar(Tm),Tm,null),tm,'1차 지명 연고 AI의 수정 전 본 난수');if(tm.out!==base.out)diff++;if(tm.kt===Tm)tmWon++;
+      for(const ch of [0,1,2]){ const u=sim(sd,true,ar(U),A,ch);ok(u.ev,'우리 연고 선수인데 이벤트 없음');same(sim(sd,false,ar(U),U,ch),u,'1차 지명 우리 연고 설득 선택 '+ch);if(u.out!==base.out)diff++;if(u.kt===U)uWon++; }
       for(const ch of [0,1,2]){ const off=sim(sd,false,ar(Tm),U,ch),onU=sim(sd,true,ar(U),U,ch);ok(off.ev&&onU.ev,'우리 1순위 이벤트 없음');same(off,onU,'전체·연고 모두 우리 구단, 선택 '+ch);ok(off.out===onU.out,'같은 선택인데 결과가 다름 '+ch);
-        if(ch===2){ const tu=sim(sd,true,ar(Tm),U,null);ok(!tu.ev,'다른 구단 연고 선수인데 우리 이벤트');same(off,tu,'우리 전체 1순위·연고 AI 설득');if(tu.out!==off.out)diff++; } } }
+        if(ch===2){ const tu=sim(sd,true,ar(Tm),U,null);ok(!tu.ev,'다른 구단 연고 선수인데 우리 이벤트');same(sim(sd,false,ar(Tm),Tm,null),tu,'우리 전체 1순위·연고 AI 설득');if(tu.out!==off.out)diff++; } } }
+    // Before this fix, the first territory holder could persuade even with a full roster.
+    // Use a national slot for that same holder to reproduce its original main-RNG path.
+    for(let s=1;s<=12;s++){
+      const sd=s*7919, area=ar(Tm);
+      const before=sim(sd,false,area,Tm,null);
+      for(const tid of ids)if(ar(tid)===area)full[tid]=1;
+      const fallback=sim(sd,true,area,U,1);
+      for(const tid of ids)if(ar(tid)===area)delete full[tid];
+      ok(fallback.ev,'연고 구단 정원 초과 시 1순위 우리에게 설득 이벤트');
+      same(before,fallback,'연고 구단 정원 초과 전후 본 난수');
+    }
     ok(diff>0&&tmWon>0&&uWon>0,'준비: 설득 성패가 옛 규칙과 갈리는 경우가 없음 '+diff+'/'+tmWon+'/'+uWon);
     G=JSON.parse(B);const p=G.players[pid],q=G.players[qid];G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]};G.draftClass=[pid];
     const fillArea=(k,on)=>{ for(const t of ids)if(t!==U&&ar(t)===k){ if(on)full[t]=1; else delete full[t]; } };

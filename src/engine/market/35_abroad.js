@@ -462,27 +462,35 @@ function usHsAi(tid,p,C){ const t=team(tid); if(!t)return; let need={}; try{ nee
 /* 고교 선수 MLB 직행: 7월 10일 무렵 고교 최대어 일부에게 미국 구단 제안. 1라운드 1순위 구단이 우리면 설득을 시도할 수 있다. 8월 20일까지 남지 않으면 떠난다 */
 /* cafe 12-11: the club that persuades is the club that would get the player first. With 1차 지명 (territory picks) on: the clubs whose territory is the player's area, in r1 order, then the national #1 pick holder; with them off only the national #1.
    Review 12-11b: candidates are tried in that order and each must be able to take him: room on the next-opening roster (the draft's own rule, user and AI alike) and, for an AI club, he is the pick it would make (territory slot: aiTerrPick; national #1: its top aiDraftScore). A club that cannot passes the chance to the next one. The user decides in the event.
-   RNG: the old rule (national #1 persuades, no roster check) fixes the main R() pattern. When the persuader is that same club with the same decision, it rolls on main R() as before; otherwise usHsShadow consumes the old path's main R() draws (result kept in p.usSh for Aug 20) and the real persuader rolls on a keyed stream. Holder search itself runs on a keyed stream. */
+   RNG: the pre-hotfix rule (first territory slot or national #1, without a roster check) fixes the main R() pattern. When the persuader is that same club with the same decision, it rolls on main R() as before; otherwise usHsShadow consumes the old path's main R() draws (result kept in p.usSh for Aug 20) and the real persuader rolls on a keyed stream. Holder search itself runs on a keyed stream. */
 function usHsNat(){ let f=null; try{ f=draftPickOrder()[0]; }catch(e){} return f||null; }
 function usHsPool(){ return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect); }
 function usHsRoom(tid){ try{ return rosterProj(tid)<ROSTER_MAX; }catch(e){ return true; } }
 function usHsAiTop(tid,p,C){ let need={}; try{ need=draftNeed(tid); }catch(e){} const L=C.slice().sort((a,b)=>aiDraftScore(tid,b,need)-aiDraftScore(tid,a,need)); return L[0]===p; } /* old usHsAi check (main RNG pattern unchanged) */
-function usHsCands(p){ const L=[]; if(p&&terrOn(G.year)){ const a=areaOf(p); let T=[]; try{ T=draftTerrPicks(draftOrders(),0); }catch(e){} if(a)for(const k of T)if(teamArea(k.tid)===a)L.push(k); } const n=usHsNat(); if(n)L.push(n); return L; }
+function usHsTerrSlots(p){
+  if(!p||!terrOn(G.year))return [];
+  const area=areaOf(p);
+  let slots=[];
+  try{ slots=draftTerrPicks(draftOrders(),0); }catch(e){}
+  return area?slots.filter(slot=>teamArea(slot.tid)===area):[];
+}
+function usHsMainHolder(p){ return usHsTerrSlots(p)[0]||usHsNat(); }
+function usHsCands(p){ const slots=usHsTerrSlots(p), national=usHsNat(); if(national)slots.push(national); return slots; }
 function usHsCanTake(c,p,C){ if(!c||!usHsRoom(c.tid))return false; if(c.tid===G.user&&!G.unemp)return true; return c.terr?aiTerrPick(c.tid,C.map(x=>x.id),{terr:true,tid:c.tid})===p.id:usHsAiTop(c.tid,p,C); }
 function usHsHolder(p,C){ if(!p)return null; return withRng(rngHash('usHsHolder',G.year,p.id),()=>{ const P=C||usHsPool(); for(const c of usHsCands(p))if(usHsCanTake(c,p,P))return c; return null; }); }
 const usHsAiI=(tid,p)=>{ const t=team(tid), pl=t&&planOf(t); return (pl==='build'||pl==='star'||pl==='next')&&signFunds(tid)>=usHsCost(p,0)*2?0:1; };
-/* the old path's main R() draw without its effects: national #1 AI that ranks him first rolls once; a user national #1 that gets no event counts as letting him go (the event default) */
-function usHsShadow(p,Nat,nAi){ let st=0; if(nAi)st=R()<usHsCh(Nat.tid,p,usHsAiI(Nat.tid,p))?1:0; p.usSh={y:G.year,st}; }
+/* On a changed eligibility path, retain the main-stream draws for the previous holder. A missing user decision takes the event default. */
+function usHsShadow(p,main,mainAi,mainUser){ let st=0; if(mainAi)st=R()<usHsCh(main.tid,p,usHsAiI(main.tid,p))?1:0; else if(mainUser)mlbOf(p); p.usSh={y:G.year,st}; }
 function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)return; const C=D.map(id=>G.players[id]).filter(p=>p&&p.prospect);
   if(G.day===KD(7,10)){ /* 대졸 최대어도 미국 구단이 본다(사용자 11-11: 대학 4년 최대어가 그대로 드래프트에 나옴). 미국 스카우트는 실제 능력을 본다: 잠재력과 지금 능력을 함께 */ const usV=p=>p.pot+(p.college?Math.max(0,ovr(p)-50)*.5:0); const top=C.filter(p=>p.college?p.pot>=US_HS.co&&ovr(p)>=US_HS.coO:p.pot>=US_HS.hs).sort((a,b)=>usV(b)-usV(a)).slice(0,US_HS.top); let k=0;
     for(const p of top){ if(k>=US_HS.max||R()>=US_HS.p)continue; k++; const bonus=Math.round(clamp((p.pot-56)*25+N(0,20),60,300)); p.usOff={club:pick(MLBT),bonus,y:G.year};
       wire('드래프트',`${p.college?'대학':'고교'} 최대어 ${p.name}(${p.school}), MLB 직행 검토 · ${p.usOff.club} 계약금 ${usdKw(bonus)} 제시설`,{ref:p.id});
-      const first=usHsHolder(p,C), Nat=usHsNat(), me=x=>x&&x.tid===G.user&&!G.unemp; delete p.usSh;
-      const nAi=!!(Nat&&!me(Nat)&&team(Nat.tid)&&usHsAiTop(Nat.tid,p,C)); /* the old usHsAi check, once, on main as before */
-      const same=first&&Nat&&first.tid===Nat.tid&&(me(first)||nAi); /* old path: same club, same decision -> main R() exactly as before */
-      if(!same)usHsShadow(p,Nat,nAi);
+      const main=usHsMainHolder(p), first=usHsHolder(p,C), me=x=>x&&x.tid===G.user&&!G.unemp; delete p.usSh;
+      const mainAi=!!(main&&!me(main)&&team(main.tid)&&usHsAiTop(main.tid,p,C)); /* the old usHsAi check, once, on main as before */
+      const same=first&&main&&first.tid===main.tid&&(me(first)||mainAi); /* old path: same club, same decision -> main R() exactly as before */
+      if(!same)usHsShadow(p,main,mainAi,me(main));
       if(first&&!me(first)){ usHsTry(first.tid,p,usHsAiI(first.tid,p),!same); continue; } /* AI 1순위 구단도 같은 선택지로 설득한다(해외 활성화 1-3) */
-      if(first&&first.tid===G.user&&!G.unemp){ const mv=mlbOf(p);
+      if(me(first)){ const mv=same?mlbOf(p):withRng(rngHash('usHsEvent',G.year,p.id),()=>mlbOf(p));
         evNew('usHs',`${p.name}, 미국 직행이냐 우리 1순위냐`,`${p.school} ${posLabel(p)} ${p.name}에게 ${p.usOff.club} 구단이 계약금 ${usdKw(bonus)}를 제시했습니다. ${first.terr?'우리 연고 권역 출신이라 우리 구단이 1차 지명으로 먼저 뽑을 수 있습니다':'우리 구단이 올해 1라운드 1순위입니다'}. 선수는 메이저리그 의지 ${mv}로 고민 중입니다.`,
           [{l:'최고 대우로 설득',fx:`계약금 외 추가 ${money(Math.round(bonus*1.3))}을 약속합니다(지금 구단 현금에서 나감). 성공 가능성이 큽니다.`},{l:'단장이 직접 찾아가 설득',fx:'돈은 들지 않습니다. 선수와 부모를 만나 1군 기회와 육성 계획을 설명합니다. 성공은 반반 아래입니다.'},{l:'보내 준다',fx:'설득하지 않습니다. 다른 후보를 1순위로 준비합니다.'}],{ref:p.id,from:'스카우트팀장',data:{pid:p.id},def:2,exp:20}); } } }
   if(G.day===KD(8,20))for(const p of C){ const act=!!(p.usOff&&p.usOff.y===G.year&&!p.usStay), sh=p.usSh&&p.usSh.y===G.year?p.usSh:null; let r=0, yrs=0;
@@ -495,7 +503,7 @@ function hsUsDaily(){ const D=G.draftClass; if(!D||!D.length||G.unemp&&false)ret
 function usHsWhy(e,i){ const p=G.players[e.data.pid]; if(i===2||!p||!p.usOff)return ''; const first=usHsHolder(p); if(!first||first.tid!==G.user||G.unemp)return !G.unemp&&!usHsRoom(G.user)&&usHsCands(p).some(c=>c.tid===G.user)?`정식 선수 자리가 없어 지명할 수 없으므로 설득할 수 없습니다. ${rosterFullMsg(G.user)}`:first&&first.terr?'이 선수는 다른 구단 연고 권역 출신이라 그 구단이 1차 지명으로 먼저 뽑을 수 있어 설득할 수 없습니다.':'1라운드 1순위 지명권이 이제 우리 구단에 없어 설득할 수 없습니다.';
   const cost=Math.round(p.usOff.bonus*1.3); if(i===0&&signFunds(G.user)<cost)return `추가 약속 ${money(cost)}을 낼 수 없습니다(${spendTxt()}).`; return ''; }
 EVH.usHs={ can:usHsWhy, pick(e,i){ const p=G.players[e.data.pid]; if(!p||!p.prospect||!p.usOff)return '이미 정리된 일입니다.';
-  if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } const why=usHsWhy(e,i), div=!!(p.usSh&&p.usSh.y===G.year), Nat=usHsNat(), oldOk=!div&&Nat&&Nat.tid===G.user&&!G.unemp&&(i!==0||signFunds(G.user)>=usHsCost(p,0)); /* oldOk: the old rule would roll on main R() here */
+  if(i===2){ return `${p.name}의 선택을 존중하기로 했습니다.`; } const why=usHsWhy(e,i), div=!!(p.usSh&&p.usSh.y===G.year), main=usHsMainHolder(p), oldOk=!div&&main&&main.tid===G.user&&!G.unemp&&(i!==0||signFunds(G.user)>=usHsCost(p,0)); /* oldOk: the old rule would roll on main R() here */
   if(why){ if(oldOk){ const r=R(); p.usSh={y:G.year,st:r<usHsCh(G.user,p,i)?1:0}; } e.pick=2; return why+' 설득하지 않았습니다.'; } /* 자동 처리로 와도 같은 조건 */
   const side=div||!oldOk; if(side&&!div)p.usSh={y:G.year,st:0};
   const cost=usHsCost(p,i);
