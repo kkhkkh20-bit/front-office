@@ -111,9 +111,11 @@ function face6Idx(p){ if(!G||G.f6off||!p||p.persona||p.id==null||p.team==null||t
 function fcAt(set,key,c){ const v=typeof FACECTR!=='undefined'&&FACECTR[set]&&FACECTR[set][key], q=v&&v[c]; return q?q/1000:null; }
 /* 자르는 창(칸 안 x,y,w)을 머리 중심 fc 쪽으로 옮긴다. 칸 밖(검은 테두리·옆 칸)으로 나가야 하면 창을 줄여(최대 1.39배 확대) 칸 안에서 최대한 가운데로. 위가 0이면(모자 끝 맞춤) 위는 그대로 */
 function fcWin(cs,x,y,w,fc){ if(fc==null)return [x,y,w]; const c0=fc*cs; if(c0-w/2<0||c0-w/2>cs-w){ const w2=Math.max(w*.72,Math.min(w,2*Math.min(c0,cs-c0))); if(w2<w){ if(y>0)y+=(w-w2)/2; w=w2; } } return [Math.min(Math.max(c0-w/2,0),cs-w),y,w]; }
-function face6Cut(im,cs,i,x,y,w,o,pad,big,fc,photo){ [x,y,w]=fcWin(cs,x,y,w,fc);
+function face6Cut(im,cs,i,x,y,w,o,pad,big,fc,photo,life){ [x,y,w]=fcWin(cs,x,y,w,fc);
   const c=document.createElement('canvas'); c.width=c.height=o; const g=c.getContext('2d'); g.imageSmoothingQuality='high'; const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0, sx=(i%10)*(P||cs)+O, sy=Math.floor(i/10)*(P||cs)+O; /* v6c 시트는 칸 사이 여백이 있다. im.pitch: 시트마다 칸 간격을 따로 가진 경우(v18 384·v19 비서) */
-  const painted=photo?amPhotoCanvas(im,cs,i,photo):null,source=painted||im,dx=painted?0:sx,dy=painted?0:sy;
+  const uniform=photo?amPhotoCanvas(im,cs,i,photo):null;
+  const painted=life==null?uniform:faceLifeCanvas(im,uniform,cs,i,sx,sy,life);
+  const source=painted||im,dx=painted?0:sx,dy=painted?0:sy;
   /* 머리 위 여백: 원본 칸에는 모자 위가 거의 없어서, 배경(칸 위 양쪽 모서리 평균색, 왼→오 그라데이션)으로 채운 뒤 사진을 pad 비율만큼 내려 그린다(사용자 11-05) */
   const pd=Math.round(o*(pad||0)), sh=w*(o-pd)/o; if(pd){ const px=(ax)=>{ const t=document.createElement('canvas'); t.width=t.height=1; const tg=t.getContext('2d'); tg.drawImage(im,ax,sy+2,Math.round(cs*.08),Math.round(cs*.08),0,0,1,1); const d=tg.getImageData(0,0,1,1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
     const gr=g.createLinearGradient(0,0,o,0); gr.addColorStop(0,px(sx+2)); gr.addColorStop(1,px(sx+cs-2-Math.round(cs*.08))); g.fillStyle=gr; g.fillRect(0,0,o,pd+2);
@@ -401,11 +403,22 @@ function secPickHtml(k){ if(typeof FACE19==='undefined'||!G||G.f6off||!/^P:staff
   return `<details class="pe-sec sec-pick"><summary>템플릿 사진 <span class="muted">(${secCands().length}장)</span></summary><div class="pe-faces">${secCands().map(v=>`<button class="pe-face${v===cur?' on':''}" data-a="secPh" data-v="${esc(key+'|'+v)}" title="${v.startsWith('8:')?'예전 비서 사진':'비서 사진'}">${th(v)}</button>`).join('')}</div>${G.secPh&&G.secPh[key]?`<button class="btn small" data-a="secPh" data-v="${esc(key+'|')}">자동 배정으로</button>`:''}</details>`; }
 Object.assign(A,{ secPh(v){ if(!G)return; const s=String(v), i=s.lastIndexOf('|'), key=s.slice(0,i), val=s.slice(i+1); if(!/^staff:st:비서:/.test(key))return; G.secPh=G.secPh||{}; if(!val)delete G.secPh[key]; else if(secCands().includes(val))G.secPh[key]=val; else return; save(); render(); try{ renderSheet(); }catch(e){} if(typeof phRefresh==='function')phRefresh(); } });
 /* 은퇴 선수 출신 코치·감독·단장·스카우트(사용자 11-17 "선수시절 사진쓰게하자"): 선수 때 실사 사진(G.f6)을 그대로, 유니폼은 지금 구단(무소속이면 마지막 구단).
-   나이 단계 사진이 없어 지도자도 선수 시절 얼굴이다. 고른 칸은 G.f6s[구단:칸]에 남겨 같은 구단 새 선수에게 같은 얼굴을 주지 않는다(face6Idx free) */
+   나이 단계는 지도자의 현재 나이를 사용한다. 고른 칸은 G.f6s[구단:칸]에 남겨 같은 구단 새 선수에게 같은 얼굴을 주지 않는다(face6Idx free) */
 function obPhotoSrc(o){ if(!G||G.f6off||!o||o.pid==null||typeof FACE6==='undefined'||!/^(coach|mgr|gm|staff|agent)$/.test(o.persona||''))return null; const fid=G.obFace&&G.obFace[o.pid]; if(fid==null||typeof fid==='string'&&!/^\d+$/.test(fid))return null;
-  const i=G.f6&&G.f6[fid]; if(i==null)return null; const p=G.players[fid], h=p&&(p.hist||[]).filter(x=>x.t!=null), ob=(G.ob||[]).find(x=>String(x.fid)===String(fid));
+  const i=G.f6?.[fid], p=G.players[fid], h=p&&(p.hist||[]).filter(x=>x.t!=null), ob=(G.ob||[]).find(x=>String(x.fid)===String(fid));
   const ok=t=>f6T(t)!=null; const tid=ok(o.team)?o.team:ok(p&&p.team)?p.team:ok(ob&&ob.team)?ob.team:h&&h.length&&ok(h[h.length-1].t)?h[h.length-1].t:null; if(tid==null)return null;
-  const S=G.f6s=G.f6s||{}, mk=o.persona+':'+o.pid; for(const k in S)if(S[k]===mk&&k!==tid+':'+i)delete S[k]; S[tid+':'+i]=mk; (G.f6sY=G.f6sY||{})[tid+':'+i]=G.year; if(G.f6cd)delete G.f6cd[tid+':'+i]; return face6At(tid,i); }
+  const life=faceLifeStage(o,p), foreign=G.f17?.[fid], amateur=G.fam?.[fid];
+  if(i==null){
+    if(foreign!=null)return faceCut({...face17Address({team:tid},foreign),life});
+    if(amateur?.k!=='21'||!FACE21.ids[amateur.c])return null;
+    const t=photoTeamKey(tid);
+    if(!t)return null;
+    const a={s:'am',t,c:amateur.c,life};
+    if(amPhotoKit(t))a.v=FACE21.photo.v+expPhotoVersion(tid);
+    if(!expPhotoKit(tid))a.r=faceCapHex(tid);
+    return faceCut(a);
+  }
+  const S=G.f6s=G.f6s||{}, mk=o.persona+':'+o.pid; for(const k in S)if(S[k]===mk&&k!==tid+':'+i)delete S[k]; S[tid+':'+i]=mk; (G.f6sY=G.f6sY||{})[tid+':'+i]=G.year; if(G.f6cd)delete G.f6cd[tid+':'+i]; return face6At(tid,i,life); }
 /* ===== 얼굴 사진 한 길: 주소 → 시트 → 자르기 → 캐시 (사용자 11-17 얼굴 처리 통합) =====
  - 얼굴 주소 {s:묶음, t:시트 열쇠(구단·변형), c:묶음 안 번호, v:'a' 원정 유니폼}. 배정(누가 어느 얼굴)은 위 함수들(G.f6·G.f7·G.f17·G.f19s·G.fam·G.obFace·G.f6s)이 정하고, 여기서는 그림만 만든다
    p: 선수 FACE6(t 구단, c 0~99 v6c·100~159 v13·160~ v18) · f17: 소속 없는 외국인 · am: 고교·대학(t 유니폼 변형) · f7v: v7 단장·구단주·직원 · f7c: v7 감독·코치(t 구단) · f8: FACE8 인물 · f19: v19 비서
@@ -449,7 +462,7 @@ function faceImageRefresh(){
    least every 600ms during a long burst so faces still fill in */
 let _faceRfT=0,_faceRfFirst=0;
 function faceRefreshSoon(){ const now=Date.now(); if(!_faceRfFirst)_faceRfFirst=now; clearTimeout(_faceRfT); _faceRfT=setTimeout(()=>{ _faceRfT=0; _faceRfFirst=0; faceImageRefresh(); },Math.max(0,Math.min(150,_faceRfFirst+600-now))); }
-function faceImg(k,src,o){ if(F6IMG[k])return F6IMG[k]; if(!src)return null; const im=new Image(); F6IMG[k]=im; f6Retry(im); if(o&&o.f6)im.f6=true; if(o&&o.pitch){ im.pitch=o.pitch; im.off=8; }
+function faceImg(k,src,o){ if(F6IMG[k])return F6IMG[k]; if(!src)return null; const im=new Image(); F6IMG[k]=im; im.faceLifeKey=k; f6Retry(im); if(o&&o.f6)im.f6=true; if(o&&o.pitch){ im.pitch=o.pitch; im.off=8; }
   im.onload=()=>{ im.ok=true; faceRefreshSoon(); }; im.src=src; return im; }
 /* Existing 256px staff photographs, fetched per person only for a large portrait.
    The assigned face and the lightweight list image keep their original identity. */
@@ -516,26 +529,27 @@ function f23P(a,b,add){ const tid=a.t, c=a.c, kit=expPhotoKit(tid), source=kit?T
   const hd=ld('v6c',256), lo=ld('v6c',128); if(b){ add(hd,256,c,14,14,228,464,0); add(lo,128,c,7,7,114,232,0); } else { add(hd,256,c,52,50,152,256,0); add(lo,128,c,26,25,76,128,0); } }
 /* 전용 시트를 하나도 못 받았을 때(못 받는 중이면 기다린다): 예전처럼 빌린 원년 구단 시트의 같은 칸(같은 사람) */
 function f23Fb(a,b,L){ const bt=typeof faceTeamOf==='function'?faceTeamOf(a.t):null; return bt!=null&&bt!==+a.t&&!f23Key(bt)?faceSheets(Object.assign({},a,{t:bt}),b):L; }
-const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c+(a.r?':'+a.r:''); /* a.r: club main color (cafe 12-12), so a color change never reuses a crop painted in the old color */
+const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c+(a.r?':'+a.r:'')+(a.life==null?'':':life'+a.life); /* a.r: club main color (cafe 12-12), so a color change never reuses a crop painted in the old color */
 /* 자른 얼굴 캐시: {u: 그림, im: 자른 시트}. 지금 받아진 가장 선명한 시트가 그대로면 다시 자르지 않는다(더 선명한 시트를 받는 중이어도). 더 선명한 시트가 오면 그 얼굴만 다시 자른다.
    예전에는 받는 중이면 캐시하지 않아 화면을 그릴 때마다 보이는 얼굴 전부를 캔버스로 다시 잘랐고(toDataURL), 큰 시트가 올 때마다 캐시를 통째로 비웠다(성능 11-18). 오래 안 쓴 것부터 F6_MAX개까지만 둔다 */
 const F6_MAX=2000; function f6Put(M,k,v){ if(M.has(k))M.delete(k); M.set(k,v); if(M.size>F6_MAX)M.delete(M.keys().next().value); }
 function faceCut(a,b){ if(!a)return null; b=!!b; const k=(b?'B':'S')+faceKeyOf(a); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=faceSheets(a,b); if(a.r)capTag(a,b,L); }catch(e){ return null; }
   let wait=false; for(const x of L){ const im=x.im; if(x.photo&&(!x.photo.school||x.photo.mark)&&(!x.photo.mark||!x.photo.mark.ok)){if(x.photo.mark&&!x.photo.mark.bad){wait=true;continue;}if(!x.photo.school&&!x.photo.expansion)continue;}if(!im.ok){ if(!im.bad)wait=true; continue; }
     if(c&&c.im===im){ if(!wait)c.done=1; if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; }
-    try{ const u=face6Cut(im,x.cs,x.cell,...x.cr,b,x.fc,x.photo); f6Put(F6C,k,{u,im,done:wait?0:1}); if(!b)f6Put(F6B,u,a); return u; }catch(e){ return null; } }
+    try{ const u=face6Cut(im,x.cs,x.cell,...x.cr,b,x.fc,x.photo,a.life); f6Put(F6C,k,{u,im,done:wait?0:1}); if(!b)f6Put(F6B,u,a); return u; }catch(e){ return null; } }
   return wait&&!b?F6WAIT:null; }
 /* 큰 자리(흉상): 작은 자리에서 만든 그림의 주소로 같은 사람을 다시 자른다(32_people.js faceBust) */
 function face6Bust(a){ return faceCut(a,true); }
 /* 선수: 소속 없는 외국인은 v17 무지 훈련복, 고교·대학 선수는 v21(FACE21이 있을 때만, 지명 뒤에도 같은 신원의 구단 유니폼), 나머지는 구단 유니폼 FACE6 */
 function face6Src(o){ /* An unsigned FA borrows its former club only for drawing; its actual affiliation stays null. */
   if(o&&o.team==null&&!o.persona&&!o.foreign&&!o.prospect&&o.faFrom!=null&&G&&G.fa&&Array.isArray(G.fa.pool)&&G.fa.pool.includes(o.id)&&f6T(o.faFrom)!=null)o={...o,team:o.faFrom};
-  if(o&&o.foreign&&o.id!=null&&(o.team==null||(G&&G.f17&&G.f17[o.id]!=null)||face17SignedDefault(o))){ const c=face17Idx(o); return c==null?null:faceCut(face17Address(o,c)); } /* Keep the candidate's identity after signing; photograph cloth follows the club. */
-  const upick=!!(o&&G&&G.f6u&&G.f6u[o.id]&&o.team!=null); /* template picked by the user (72_cosmetic): skip the school/amateur identity paths */ if(!upick){const school=schoolPortraitAddress(o);if(school){const u=faceCut(school);if(u)return u;}}
-  if(!upick&&typeof FACE21!=='undefined'&&o&&o.id!=null&&!o.foreign&&!o.persona&&(amFaceOn(o)||G&&G.fam&&G.fam[o.id])){ const x=amIdx(o),vk=x&&amVar(o),a=vk?{s:'am',t:vk,c:x.c}:null;if(a&&amPhotoKit(vk))a.v=FACE21.photo.v+expPhotoVersion(o.team); if(a&&o.team!=null&&!expPhotoKit(o.team)){ const r=faceCapHex(o.team); if(r)a.r=r; }const u=a?faceCut(a):null; if(u)return u; }
-  const i=face6Idx(o); if(i==null)return null; return face6At(o.team,i); }
+  const life=faceLifeStage(o);
+  if(o&&o.foreign&&o.id!=null&&(o.team==null||(G&&G.f17&&G.f17[o.id]!=null)||face17SignedDefault(o))){ const c=face17Idx(o); return c==null?null:faceCut({...face17Address(o,c),life}); } /* Keep the candidate's identity after signing; photograph cloth follows the club. */
+  const upick=!!(o&&G&&G.f6u&&G.f6u[o.id]&&o.team!=null); /* template picked by the user (72_cosmetic): skip the school/amateur identity paths */ if(!upick){const school=schoolPortraitAddress(o);if(school){const u=faceCut({...school,life});if(u)return u;}}
+  if(!upick&&typeof FACE21!=='undefined'&&o&&o.id!=null&&!o.foreign&&!o.persona&&(amFaceOn(o)||G&&G.fam&&G.fam[o.id])){ const x=amIdx(o),vk=x&&amVar(o),a=vk?{s:'am',t:vk,c:x.c,life}:null;if(a&&amPhotoKit(vk))a.v=FACE21.photo.v+expPhotoVersion(o.team); if(a&&o.team!=null&&!expPhotoKit(o.team)){ const r=faceCapHex(o.team); if(r)a.r=r; }const u=a?faceCut(a):null; if(u)return u; }
+  const i=face6Idx(o); if(i==null)return null; return face6At(o.team,i,life); }
 /* 구단 tid 유니폼의 FACE6 칸 i(선수 사진, 은퇴 후 지도자 사진도 같은 길). 원정 경기 중계 중에는 원정 유니폼(v6c 100명만) */
-function face6At(tid,i){ let aw=false; if(i<100)try{ const c=UI.cast, g=c&&G.games[c.g]; aw=!!(g&&g.away===tid&&g.home!==tid&&!expPhotoKit(tid)&&FACE6.away&&FACE6.away[String(f6T(tid)??tid)]); }catch(e){} const st=f6T(tid)??tid; /* 신생 구단은 전용 시트(v23, 원정 유니폼 없음), 없으면 빌린 시트 */ const a={s:'p',t:st,c:i}, version=aw?'a':expPhotoVersion(tid); if(version)a.v=version; const r=expPhotoKit(tid)?null:faceCapHex(tid); if(r)a.r=r; return faceCut(a); }
+function face6At(tid,i,life){ let aw=false; if(i<100)try{ const c=UI.cast, g=c&&G.games[c.g]; aw=!!(g&&g.away===tid&&g.home!==tid&&!expPhotoKit(tid)&&FACE6.away&&FACE6.away[String(f6T(tid)??tid)]); }catch(e){} const st=f6T(tid)??tid; /* 신생 구단은 전용 시트(v23, 원정 유니폼 없음), 없으면 빌린 시트 */ const a={s:'p',t:st,c:i,life}, version=aw?'a':expPhotoVersion(tid); if(version)a.v=version; const r=expPhotoKit(tid)?null:faceCapHex(tid); if(r)a.r=r; return faceCut(a); }
 /* ===== cafe 12-12: club main color -> cap color on every club photo =====
  Only the v27 portraits and foreign photos repainted the cap from the club's main color (logo.c1); the club uniform sheets (v6c, v13, v18, v23,
  cells 0-359) have the cap baked in, so a color change recolored some players' caps and not others. The address now carries the club color (a.r)
@@ -587,7 +601,7 @@ function secSrc(o){ const x=secIdx(o); if(!x)return undefined; if(x.k==='8')retu
 /* 인물: 선수 출신이면 선수 시절 사진, 비서는 v19(못 받으면 v8), 나머지는 v7·v8 배정 */
 function face7Src(o){ { const u=obPhotoSrc(o); if(u)return u; } if(face8Role(o)==='sec'){ const u=secSrc(o); if(u!==undefined)return u; }
   let x=face7Idx(o); if(!x)return null; if(x.k==='8'&&(o.persona==='gm'||String(o.pid??'').startsWith('p8:')))x={...x,c:gmAgeC(x.c,o.age)};
-  return faceCut(x.k==='8'?{s:'f8',c:x.c}:x.k==='c'?{s:'f7c',t:x.team,c:x.c}:{s:'f7v',c:x.c}); }
+  return faceCut(x.k==='8'?{s:'f8',c:x.c}:x.k==='c'?{s:'f7c',t:x.team,c:x.c,life:faceLifeStage(o)}:{s:'f7v',c:x.c}); }
 Object.assign(A,{ f6Tog(){ G.f6off=!G.f6off; try{ FACEC.clear(); }catch(e){} save(); render(); } });
 /* 카페 버그 제보용 게임 정보(이름·저장 내용은 넣지 않는다) */
 /* 버전 숫자(0.9)만으로는 어느 배포인지 몰랐다: 사이트 빌드가 문서에 넣는 빌드 ID·커밋을 같이 싣는다(검수 11-17 #19) */

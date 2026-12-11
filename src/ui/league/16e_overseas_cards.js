@@ -38,18 +38,19 @@ function ovPortraitChoice(e){if(typeof FACE17==='undefined'||!e)return null;cons
 function ovPortrait(e,big){
   const name=e.n||e.name||'선수',a=(G.abroad||[]).find(a=>String(a.id)===String(e.i));let p=G.players[e.i]||a?.fr;if(!p&&a?.pj)try{p=JSON.parse(a.pj);}catch(x){}
   let src=p?.img||G.cimg?.['p:'+e.i],address=null;
+  const life=typeof faceLifeStage==='function'?faceLifeStage({age:e.a??p?.age},p??{id:e.i,ht:e.ht,wt:e.wt,age:e.a,isP:!!e.P,r:e.r}):undefined;
   if(!src&&!G.f6off&&typeof faceCut==='function'){
     const am=G.fam?.[e.i],c=G.f6?.[e.i],tid=p?.team??a?.from??(p?.hist||[]).filter(h=>h.t!=null).slice(-1)[0]?.t;
     if(G.f17?.[e.i]!=null||p&&face17SignedDefault(p))address=face17Address(p,G.f17?.[e.i]??face17Choice(p));
     else if(am?.k==='21'&&p&&typeof amVar==='function'){const t=amVar(p);if(t)address={s:'am',t,c:am.c};}
     else if(c!=null&&tid!=null&&typeof f6T==='function'&&f6T(tid)!=null)address={s:'p',t:f6T(tid),c};
-    if(address){address=ovPortraitKitAddress(e,address);src=faceCut(address,!!big)||faceCut(address,false);}
+    if(address){address=ovPortraitKitAddress(e,{...address,life});src=faceCut(address,!!big)||faceCut(address,false);}
   }
   if(src)return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
   if(G.f6off||typeof FACE17==='undefined')return `<span class="av ini${big?' big':''}">${esc(name.slice(0,1))}</span>`;
   const c=ovPortraitChoice(e);
   if(c==null)return `<span class="av ini">${esc(name.slice(0,1))}</span>`;
-  address=ovPortraitKitAddress(e,{s:'f17',c});src=faceCut(address,!!big)||faceCut(address,false)||F6WAIT;
+  address=ovPortraitKitAddress(e,{s:'f17',c,life});src=faceCut(address,!!big)||faceCut(address,false)||F6WAIT;
   return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
 }
 function ovScoutData(d){

@@ -4,6 +4,12 @@
 - Regenerate nickname and fallback imagery with tools/gen-badges-v23.py. The eight illustrated kits accept every new and legacy nickname; first two kits retain their approved marks.
 - [Designs, captures and check results](exp-nick-1212.md).
 
+## 2026-12-12 — Player portrait age and build
+
+- Ready branch: `face-age-wt-1212-ready`, based on main `e6082bbe6`. Source integration: `34ca9fd65`.
+- Derive four age and four build appearances at crop time from the original cells. Age/build participate in the crop cache, with the same assignee, uniform and image loading schedule. No engine changes or save migration.
+- [Thresholds, byte counts, verification and screenshots](face-age-wt-1212.md). Use `tools/gen-face-life-landmarks.py` to rebuild the coordinate table and `tools/capture-face-life-1212.cjs` to reproduce captures.
+
 # Balance harness handoff
 
 - Worktree branch: `codex-balance`, based on local `main` at `7fca2e7`.
