@@ -453,3 +453,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `11-09zx` passed 2/2 on `ad96e48c` and failed on deploy `06d4050e` with 24 developmental players counted. The scenario already supplied 15 players and excluded one on military leave. The deployment added ten developmental players during world setup. Detach the pre-existing cohort from the test club, leaving the quota and military/duty assertions intact.
 - The first defense run passed 73/74. The tracking fixture's sum left out archived and two-way rows. Read the league's regular-season record set and keep the same tolerance. The targeted rerun passed.
 - Sequential build, static, 11-09zx (2/2), 12-11 (128/128, including six seeded FA comparisons) and 11-09b (27/27) passed. The fresh world matched the rebuilt latest main including 1,511,372 main calls and next draw. Across 30 paired games with both pitch engine settings, main RNG calls, state, next draw and scores matched. The broadcast gained 2,373 alignment rows. Main player-style source guard passed.
+
+## 2026-12-11 — perf-1212-ready
+
+- Based on main `0b3ae2c9`. Code `94333cfe` reuses the available roster and per-position bench scores during lineup selection, preserving the original order of tied candidates.
+- See [perf-1212.md](perf-1212.md) for three seeded before/after season and winter timings and the 15 hottest CPU-profile functions. The isolated depth benchmark improved 32.1% at the median. The three-seed season average rose 0.83%.
+- Passed both builds, static, `12-11` 128/128, `11-09b` 28/28, and the dedicated lineup test. Same-output quick (5 stages) and full (8 stages) passed for 3 seeds against rebuilt main via `BASE_ENGINE`, with the stored baseline untouched. PC and mobile home/profile screenshots matched byte-for-byte.
