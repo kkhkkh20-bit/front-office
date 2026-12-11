@@ -19410,7 +19410,7 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
   const D=gplDefault(); D.field.rules=[gpFieldRule('base',{sp:'hold'})];
   ok(gpSubmit(D).lines.some(x=>x.k==='field'),'견제 강화 합의');
   for(const q of playersOf(ai).filter(q=>!q.isP))q.r.spd=95;
-  const save=JSON.stringify(G), st=mgSt, ord=mgStOrd, adj=stealAdj;
+  const save=JSON.stringify(G), st=mgSt, ord=mgStOrd, adj=stealAdj, start=bpTacticsStart;
   /* main R() count at each steal decision start, and at the success draw (stealAdj runs right after it; mgStOrd runs right after it when 견제 강화 calls the attempt off) */
   const run=(hold,seed)=>{
     G=JSON.parse(save);
@@ -19419,8 +19419,10 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
     mgSt=(MG,bs,to,f)=>{ T.starts.push(__rngCalls()); return st(MG,bs,to,f); };
     mgStOrd=(MG,bs)=>{ T.after[T.starts.length-1]=__rngCalls(); T.held.push(T.starts.length-1); return ord(MG,bs); };
     stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs); };
+    // old to new: keep the fielders in the same spots in this steal-RNG fixture.
+    bpTacticsStart=(pos,r,a,axes,x,side)=>start(pos,r,a,axes?.sp==='hold'?{...axes,sp:'none'}:axes,x,side);
     try{ __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
-    finally{ mgSt=st; mgStOrd=ord; stealAdj=adj; }
+    finally{ mgSt=st; mgStOrd=ord; stealAdj=adj; bpTacticsStart=start; }
     return T;
   };
   let cancels=0;
