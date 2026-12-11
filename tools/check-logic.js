@@ -2172,7 +2172,7 @@ T('[선수 상태] 최근 등판·피로·팔 부하는 실제 저장값으로 �
 T('[선수 분석] 기록이 없거나 투수면 타자 기대 지표와 존을 만들지 않는다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); ok(b,'준비 실패'); b.spr=null; const a=playerAnalysis(b,G.year); ok(a.expected===null&&a.zones.length===0,'기록 없는 선수의 추정값 생성'); const p=playersOf(G.user).find(p=>p.isP); ok(playerAnalysis(p,G.year).expected===null,'투수에게 타자 지표 생성'); });
 T('[선수 분석] 경기 기록 없는 기대 지표와 코스별 강약점을 만들어내지 않는다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); b.hist=[{...ZB,y:G.year,lvl:'1군',t:G.user,pa:50,ab:40,h:10,bb:10,so:10}]; b.spr={y:G.year,t:{LD:[30,10]},z:{CF:[30,10,0,0]}}; const a=playerAnalysis(b,G.year); ok(a.expected===null&&a.zones.length===0,'경기에서 쓰거나 관측하지 않은 기대값·존 생성'); });
 T('[선수 분석] 실제 시즌 타율과 wOBA는 해당 시즌의 기록과 일치한다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); b.hist=[{...ZB,y:G.year,lvl:'1군',t:G.user,pa:50,ab:40,h:10,bb:10,so:10}]; const a=playerAnalysis(b,G.year); ok(a.observed&&a.observed.avg===.25&&Math.abs(a.observed.woba-(.69*10+.89*10)/50)<1e-9,'관측 지표 불일치'); ok(playerAnalysis(b,G.year-1).observed===null,'과거 시즌 혼입'); });
-T('[선수 분석] 타격 런 밸류는 리그 평균 대비 득점으로 계산하고 주루는 도루·실패를 반영한다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); b.hist=[{...ZB,y:G.year,lvl:'1군',t:G.user,pa:100,ab:90,h:40,bb:10,hr:10,d:5,sb:5,cs:2}]; const a=playerAnalysis(b,G.year); const h=seasonTotal(b,G.year,'1군'),l=lgBat(G.year,'1군'); ok(Math.abs(a.runs.bat-(wobaOf(h)-l.woba)/l.scale*100)<1e-9,'타격 가치 계산 오류'); ok(Math.abs(a.runs.run-.2)<1e-9,'도루 실패 미반영'); });
+T('[선수 분석] 타격 런 밸류는 리그 평균 대비 득점으로 계산하고 주루는 도루·실패를 반영한다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); b.hist=[{...ZB,y:G.year,lvl:'1군',t:G.user,pa:100,ab:90,h:40,bb:10,hr:10,d:5,sb:5,cs:2}]; const a=playerAnalysis(b,G.year); const h=seasonTotal(b,G.year,'1군'),l=lgBat(G.year,'1군'); ok(Math.abs(a.runs.bat-(wobaOf(h)-l.woba)/l.scale*100)<1e-9,'타격 가치 계산 오류'); /* stat-source 12-12: old fixed weights 5×.2−2×.4=.2 → the season league values used by WAR (warLeague) */ const L=warLeague(G.year,'1군'); ok(Math.abs(a.runs.run-(5*L.sbValue-2*L.csCost-7*L.stealMean))<1e-9,'도루 실패 미반영'); });
 T('[선수 분석] 타구 점도 기록은 결과·방향을 보존하며 난수를 소비하지 않고 저장 후 유지된다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP),p=playersOf(G.user).find(p=>p.isP); b.spr=null; globalThis.__seed(31); const expected=R(); globalThis.__seed(31); sprAdd(b,p,'3B',{t:'LD',pos:'RF'}); ok(R()===expected,'집계가 경기 난수 소비'); /* old→new(11-23 타구 좌표): [자리,결과] → [자리,결과,각도,거리] */ { const q=b.spr.points; ok(q.length===1&&q[0][0]==='RF'&&q[0][1]==='3B'&&q[0].length===4&&q[0][2]>=16&&q[0][2]<=45,'타구 결과·방향 누락'); } const id=b.id; G=JSON.parse(JSON.stringify(G)); ok(G.players[id].spr.points[0][1]==='3B','저장 시 소실'); });
 T('[선수 분석] 새 시즌 타구 점도는 초기화하고 지난해 기록을 따로 보존한다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP),p=playersOf(G.user).find(p=>p.isP); b.spr=null; sprAdd(b,p,'HR',{t:'FB',pos:'LF'}); const y=G.year; G.year++; sprAdd(b,p,'OUT',{t:'GB',pos:'SS'}); ok(b.spr.points.length===1&&b.sprP.y===y&&b.sprP.points[0][1]==='HR','시즌별 점도 혼합'); });
 
@@ -21155,6 +21155,29 @@ T('[고교3단계 투수 피로] 공식 투구 기록, 휴식·부상·스카우
   }finally{ hs3InjRisk=risk; }
 });
 
+T('[기록 출처 12-12] 리그 백분위의 타구속도·강한 타구%는 추적된 실제 타구에서 나오고 능력을 바꿔도 변하지 않는다',()=>{ fresh(); const b=playersOf(G.user).find(p=>!p.isP); ok(b,'준비 실패');
+  const qb=[30,30*140,171,600,9,2,14,10,8,9,3,10,12,8], h={...ZB,y:G.year,lvl:'1군',t:G.user,pa:60,ab:55,h:15,bb:5,so:12,qb};
+  const v=pctVals(b,h); ok(Math.abs(v.ev-140)<1e-9&&Math.abs(v.hh-30)<1e-9,'추적 타구 값이 아님: '+v.ev+'/'+v.hh);
+  const r0=b.r.pow, c0=b.r.con; b.r.pow=Math.min(80,r0+25); b.r.con=Math.max(20,c0-25); const v2=pctVals(b,h); b.r.pow=r0; b.r.con=c0; ok(v2.ev===v.ev&&v2.hh===v.hh,'능력이 기록 값을 바꿈');
+  const v3=pctVals(b,{...h,qb:undefined}); ok(v3.ev==null&&v3.hh==null,'추적 기록 없는 시즌에 능력 값을 기록처럼 채움');
+  ok(pctVals(b,{...h,qb:[PCT_QB_MIN-1,(PCT_QB_MIN-1)*140,150,0,1,0,0,0,0,0,0,0,0,0]}).ev==null,'적은 표본도 표시');
+  const M=Object.fromEntries(PCT_B.map(x=>[x[0],x])); ok(!M.ev[3]&&!M.hh[3]&&M.ev[4]&&M.hh[4],'타구속도·강한 타구가 기록 칸이 아님'); ok(M.whiff[3]&&M.chase[3]&&M.run[3],'능력 추정 항목이 추정 칸에서 빠짐'); });
+T('[기록 출처 12-12] 주루 런 밸류는 고정 가중치가 아니라 그 시즌 리그 득점 가치(WAR와 같은 식)로 계산하고 시도가 없으면 0',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+20);
+  const b=playersOf(G.user).find(p=>!p.isP); ok(b,'준비 실패'); const y=G.year, L=warLeague(y,'1군'); ok(L.sbValue>0&&L.csCost>L.sbValue,'준비: 리그 득점 가치 '+L.sbValue+'/'+L.csCost);
+  const h={...ZB,y,lvl:'1군',sb:7,cs:3}; ok(Math.abs(analysisRunRuns(h,y)-(7*L.sbValue-3*L.csCost-10*L.stealMean))<1e-12,'리그 값과 다름');
+  ok(analysisRunRuns({...ZB,y,lvl:'1군'},y)===0,'시도 없는 선수가 0이 아님'); ok(Math.abs(analysisRunRuns(h,y)-(7*.2-3*.4))>1e-6||Math.abs(L.sbValue-.2)<1e-9,'옛 고정 가중치 그대로'); });
+T('[기록 출처 12-12] 선수 기록 표: 능력으로 뽑아 만든 줄(시작 전 시즌·시작 전 2군·외국인 이전 리그)에만 추정 표시, 실제 경기 줄과 합계 구분',()=>{ fresh(); const F=eval(globalThis.__sheetSrc()); F.UI.cLvl='all';
+  const p=playersOf(G.user).find(q=>!q.isP), t=G.user, S=G.startY??G.year; ok(p,'준비 실패');
+  p.hist=[{...ZB,y:S,t,lvl:'1군',g:20,pa:80,ab:70,h:20,bb:10},{...ZB,y:S-1,t,lvl:'1군',g:30,pa:110,ab:100,h:30,bb:10},{...ZB,y:S-2,t,lvl:'1군',g:30,pa:100,ab:90,h:22,bb:10,pre:1},{...ZB,y:S-1,t,lvl:'퓨처스',g:10,pa:40,ab:36,h:9,bb:4}];
+  p.prev=null; p.prev2=null; p.am=null; p.now=null;
+  const rows=F.statTable0(p).split('<tr').slice(2), row=y=>rows.filter(r=>r.includes('<td>'+y+'</td>'));
+  ok(row(S).length===1&&!row(S)[0].includes('st-est'),'실제 경기 줄에 추정 표시');
+  ok(row(S-1).some(r=>!r.includes(' F')&&!r.includes('st-est')),'시작 직전 실제 1군 시즌(세계 생성 경기)에 추정 표시');
+  ok(row(S-1).some(r=>r.includes(' F')&&r.includes('st-est')),'시작 전 2군 줄에 추정 표시 없음');
+  ok(row(S-2).length===1&&row(S-2)[0].includes('st-est'),'시작 전 생성 시즌에 추정 표시 없음');
+  const tot=rows.find(r=>r.includes('1군 합계')); ok(tot&&tot.includes('st-est'),'생성 시즌을 포함한 통산에 추정 표시 없음');
+  p.prev={...ZB,lvl:'트리플A',g:100,pa:400,ab:360,h:100,bb:40}; const r2=F.statTable0(p).split('<tr').slice(2).filter(r=>r.includes('트리플A')||r.includes('미국')); ok(r2.length&&r2.every(r=>r.includes('st-est')),'외국인 이전 리그 줄에 추정 표시 없음');
+  ok(!F.statTable0({...p,hist:[{...ZB,y:G.year,t,lvl:'1군',g:2,pa:8,ab:8,h:2}],prev:null}).includes('st-est'),'실제 기록만 있는 선수에 추정 표시'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
