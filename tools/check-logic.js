@@ -104,6 +104,8 @@ const results=[]; const T=(name,fn)=>results.push({name,fn});
 /* [얼굴 v18] 시나리오용: 화면 쪽 얼굴 번호표(FACE6, 사진 data URI는 빼고)와 배정 함수(face6Pool·face6Idx)를 엔진 안에서 direct eval로 읽는다. 엄격 모드라 끝 식으로 꺼낸다 */
 globalThis.__faceSrc=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8');
   return R('00d_faces_data.js')+'\n'+R('00h_more_faces2_data.js')+'\n'+R('00j_faces_v18_data.js')+'\n'+R('00l_faces_v23_data.js')+'\n'+ui.slice(ui.indexOf('function face6Pool('),ui.indexOf('function face6Cut('))+'\n'+ui.slice(ui.indexOf('function face17SignedDefault('),ui.indexOf('function face17Idx('))+'\n;({FACE6,FACE23,face6Pool,face6Idx,f6T,f6A,f6Mates})'; };
+/* [cafe-1212] club color -> cap repaint helpers (pure pixel functions) and the crop cache key */
+globalThis.__capSrc=()=>{ const ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8'), i=ui.indexOf('const faceKeyOf='); return ui.slice(ui.indexOf('const CAP_REF_T='),ui.indexOf('function face8Src('))+'\n'+ui.slice(i,ui.indexOf('\n',i))+'\n;({capSelfMask,capRefMask,capPaint,faceKeyOf,faceCapHex})'; };
 /* [카페 11-19 신생구단 얼굴] 감독·코치 배정 함수(face7Idx)와 FACE7·FACE8 번호표(사진 data URI는 빼고) */
 globalThis.__face7Src=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=R('77_assets_ui.js');
   return R('00e_staff_faces_data.js')+'\n'+R('00f_people_faces_data.js')+'\n'+R('00l_faces_v23_data.js')+'\n'+ui.slice(ui.indexOf('function f23Key('),ui.indexOf('function f6A('))+'\n'+ui.slice(ui.indexOf('function face8Role('),ui.indexOf('function gmAgeC('))+'\n;({FACE7,FACE23,face7Idx})'; };
@@ -20761,6 +20763,15 @@ T('[cafe-1212] 포지션 진단·전력 구성 라인업은 경기 운영 계획
   for(const [id,pos] of D)ok(S.ln[pos]&&S.ln[pos].id===id,pos+' 수비 위치가 경기 운영 화면과 다름'); ok(diagnosisDepth(U).ln.LF.id===S.ln.LF.id,'포지션 진단이 계획 라인업을 안 씀');
   ok(!S.bench.some(p=>S.order.includes(p)),'선발 타자가 벤치에도 있음'); const ai=G.teams.find(x=>x.id!==U).id; ok(gpShowDepth(ai).ln.C===depth(ai).ln.C,'AI 구단 라인업이 바뀜');
   const c=__rngCalls(); gpShowDepth(U); ok(__rngCalls()===c,'라인업 표시가 난수를 씀'); });
+T('[cafe-1212] 구단 주색 변경: 모든 구단 사진의 모자를 새 색으로(캐시 열쇠에 색 포함), 모자 밖 픽셀·로고는 그대로, 그림 얼굴 캐시도 새로',()=>{ fresh();
+  const F=eval(globalThis.__capSrc()); ok(F.faceKeyOf({s:'p',t:3,c:5})!==F.faceKeyOf({s:'p',t:3,c:5,r:'#11aa22'}),'사진 캐시 열쇠에 구단 색이 없음');
+  const t=G.teams[3]; ok(F.faceCapHex(3)===null,'색을 안 바꾼 구단에 새 색'); const p=Object.values(G.players).find(q=>q.team===3); const k0=faceKey(p); setTeamLogo(3,{c1:'#11AA22'}); ok(F.faceCapHex(3)==='#11aa22','바꾼 주색을 못 읽음'); ok(faceKey(p)!==k0,'그림 얼굴 캐시 열쇠가 그대로');
+  const n=64, mk=(cap)=>{ const D=new Uint8ClampedArray(n*n*4); for(let y=0;y<n;y++)for(let x=0;x<n;x++){ const i=(y*n+x)*4; let c=[128,128,132]; const inCap=y>=6&&y<22&&Math.abs(x-32)<16, logo=inCap&&y>=10&&y<14&&Math.abs(x-32)<3, skin=y>=22&&y<44&&Math.abs(x-32)<12; if(inCap)c=logo?[245,245,245]:cap; else if(skin)c=[205,160,130]; D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2];D[i+3]=255; } return D; };
+  const px=(D,x,y)=>[D[(y*n+x)*4],D[(y*n+x)*4+1],D[(y*n+x)*4+2]];
+  for(const cap of [[220,97,41],[40,38,40],[12,63,137]]){ const D=mk(cap), m=F.capSelfMask(D,n,cap), c0=__rngCalls(); F.capPaint(D,n,m,[30,160,60],.35); ok(__rngCalls()===c0,'모자 색칠이 난수를 씀');
+    const a=px(D,32,18); ok(a[1]>a[0]&&a[1]>a[2],'모자가 새 색이 아님 '+cap+' → '+a); ok(JSON.stringify(px(D,32,30))==='[205,160,130]','얼굴 피부가 바뀜 '+cap); ok(JSON.stringify(px(D,4,4))==='[128,128,132]','배경이 바뀜 '+cap); ok(px(D,32,12)[0]>200,'로고가 바뀜 '+cap); }
+  const R=mk([12,63,137]), m=F.capRefMask(R,n), D=mk([150,21,35]); F.capPaint(D,n,m,[30,160,60],.22); const a=px(D,20,18); ok(a[1]>a[0],'기준 모자 자리 색칠 안 됨 '+a); ok(JSON.stringify(px(D,32,30))==='[205,160,130]','기준 마스크로 얼굴이 바뀜'); ok(px(D,32,12)[0]>200,'기준 마스크 로고 구멍 채움이 로고를 칠함');
+  setTeamLogo(3,null); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

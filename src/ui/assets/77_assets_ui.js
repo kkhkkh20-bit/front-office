@@ -254,13 +254,14 @@ function foreignPhotoPaint(data,cs,rgb,anchor,mark,mw,mh,id,maskOverride){
 }
 function amPhotoMark(key){const k=amPhotoKit(key),b=k&&typeof BADGE_EXP!=='undefined'&&BADGE_EXP[k.tid];return b?faceImg('amPhotoMark:'+key,b.l||b.s):null;}
 function amPhotoCanvas(im,cs,cell,photo){
+  if(photo.recap)return capRecolorCanvas(im,cs,cell,photo);
   if(photo.school)return paintSchoolPortrait(im,cs,photo);
   if(photo.p27)return portrait27Canvas(im,cs,photo);
   const p=FACE21.photo,kit=photo.foreign?foreignPhotoKit(photo.key):p.kits[photo.key],anchor=photo.foreign?FOREIGN_CAP_MASK_DATA.a[photo.id]:p.anchors[photo.id];if(!kit||!anchor||!photo.mark||!photo.mark.ok)return null;
   const c=document.createElement('canvas');c.width=c.height=cs;const g=c.getContext('2d'),pitch=im.pitch||FACE21.pitch[cs],off=im.off??8;if(photo.foreign)g.drawImage(im,0,0,cs,cs);else g.drawImage(im,(cell%10)*pitch+off,Math.floor(cell/10)*pitch+off,cs,cs,0,0,cs,cs);
   const d=g.getImageData(0,0,cs,cs),mark=photo.mark;
   if(!mark.amPixels){const m=document.createElement('canvas');m.width=m.height=128;const mg=m.getContext('2d');mg.drawImage(mark,0,0,128,128);mark.amPixels=mg.getImageData(0,0,128,128).data;}
-  (photo.foreign?foreignPhotoPaint:amPhotoPaint)(d.data,cs,kit.rgb,anchor,mark.amPixels,128,128,photo.id);g.putImageData(d,0,0);return c;
+  (photo.foreign?foreignPhotoPaint:amPhotoPaint)(d.data,cs,photo.rgb||kit.rgb,anchor,mark.amPixels,128,128,photo.id);g.putImageData(d,0,0);return c;
 }
 
 /* ===== v7 감독·코치·단장·구단주·직원 실사 얼굴(시범 126명, 00e_staff_faces_data.js의 FACE7) =====
@@ -416,11 +417,11 @@ function f23P(a,b,add){ const tid=a.t, c=a.c, ld=(set,cs)=>f23Img(set,cs,tid);
   const hd=ld('v6c',256), lo=ld('v6c',128); if(b){ add(hd,256,c,14,14,228,464,0); add(lo,128,c,7,7,114,232,0); } else { add(hd,256,c,52,50,152,256,0); add(lo,128,c,26,25,76,128,0); } }
 /* 전용 시트를 하나도 못 받았을 때(못 받는 중이면 기다린다): 예전처럼 빌린 원년 구단 시트의 같은 칸(같은 사람) */
 function f23Fb(a,b,L){ const bt=typeof faceTeamOf==='function'?faceTeamOf(a.t):null; return bt!=null&&bt!==+a.t&&!f23Key(bt)?faceSheets(Object.assign({},a,{t:bt}),b):L; }
-const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c;
+const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c+(a.r?':'+a.r:''); /* a.r: club main color (cafe 12-12), so a color change never reuses a crop painted in the old color */
 /* 자른 얼굴 캐시: {u: 그림, im: 자른 시트}. 지금 받아진 가장 선명한 시트가 그대로면 다시 자르지 않는다(더 선명한 시트를 받는 중이어도). 더 선명한 시트가 오면 그 얼굴만 다시 자른다.
    예전에는 받는 중이면 캐시하지 않아 화면을 그릴 때마다 보이는 얼굴 전부를 캔버스로 다시 잘랐고(toDataURL), 큰 시트가 올 때마다 캐시를 통째로 비웠다(성능 11-18). 오래 안 쓴 것부터 F6_MAX개까지만 둔다 */
 const F6_MAX=2000; function f6Put(M,k,v){ if(M.has(k))M.delete(k); M.set(k,v); if(M.size>F6_MAX)M.delete(M.keys().next().value); }
-function faceCut(a,b){ if(!a)return null; b=!!b; const k=(b?'B':'S')+faceKeyOf(a); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=faceSheets(a,b); }catch(e){ return null; }
+function faceCut(a,b){ if(!a)return null; b=!!b; const k=(b?'B':'S')+faceKeyOf(a); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=faceSheets(a,b); if(a.r)capTag(a,b,L); }catch(e){ return null; }
   let wait=false; for(const x of L){ const im=x.im; if(x.photo&&(!x.photo.school||x.photo.mark)&&(!x.photo.mark||!x.photo.mark.ok)){if(x.photo.mark&&!x.photo.mark.bad){wait=true;continue;}if(!x.photo.school)continue;}if(!im.ok){ if(!im.bad)wait=true; continue; }
     if(c&&c.im===im){ if(!wait)c.done=1; if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; }
     try{ const u=face6Cut(im,x.cs,x.cell,...x.cr,b,x.fc,x.photo); f6Put(F6C,k,{u,im,done:wait?0:1}); if(!b)f6Put(F6B,u,a); return u; }catch(e){ return null; } }
@@ -432,10 +433,54 @@ function face6Src(o){ /* An unsigned FA borrows its former club only for drawing
   if(o&&o.team==null&&!o.persona&&!o.foreign&&!o.prospect&&o.faFrom!=null&&G&&G.fa&&Array.isArray(G.fa.pool)&&G.fa.pool.includes(o.id)&&f6T(o.faFrom)!=null)o={...o,team:o.faFrom};
   if(o&&o.foreign&&o.id!=null&&(o.team==null||(G&&G.f17&&G.f17[o.id]!=null)||face17SignedDefault(o))){ const c=face17Idx(o); return c==null?null:faceCut(face17Address(o,c)); } /* Keep the candidate's identity after signing; photograph cloth follows the club. */
   const upick=!!(o&&G&&G.f6u&&G.f6u[o.id]&&o.team!=null); /* template picked by the user (72_cosmetic): skip the school/amateur identity paths */ if(!upick){const school=schoolPortraitAddress(o);if(school){const u=faceCut(school);if(u)return u;}}
-  if(!upick&&typeof FACE21!=='undefined'&&o&&o.id!=null&&!o.foreign&&!o.persona&&(amFaceOn(o)||G&&G.fam&&G.fam[o.id])){ const x=amIdx(o),vk=x&&amVar(o),a=vk?{s:'am',t:vk,c:x.c}:null;if(a&&amPhotoKit(vk))a.v=FACE21.photo.v;const u=a?faceCut(a):null; if(u)return u; }
+  if(!upick&&typeof FACE21!=='undefined'&&o&&o.id!=null&&!o.foreign&&!o.persona&&(amFaceOn(o)||G&&G.fam&&G.fam[o.id])){ const x=amIdx(o),vk=x&&amVar(o),a=vk?{s:'am',t:vk,c:x.c}:null;if(a&&amPhotoKit(vk))a.v=FACE21.photo.v; if(a&&o.team!=null){ const r=faceCapHex(o.team); if(r)a.r=r; }const u=a?faceCut(a):null; if(u)return u; }
   const i=face6Idx(o); if(i==null)return null; return face6At(o.team,i); }
 /* 구단 tid 유니폼의 FACE6 칸 i(선수 사진, 은퇴 후 지도자 사진도 같은 길). 원정 경기 중계 중에는 원정 유니폼(v6c 100명만) */
-function face6At(tid,i){ let aw=false; if(i<100)try{ const c=UI.cast, g=c&&G.games[c.g]; aw=!!(g&&g.away===tid&&g.home!==tid&&FACE6.away&&FACE6.away[String(f6T(tid)??tid)]); }catch(e){} const st=f6T(tid)??tid; /* 신생 구단은 전용 시트(v23, 원정 유니폼 없음), 없으면 빌린 시트 */ return faceCut(aw?{s:'p',t:st,c:i,v:'a'}:{s:'p',t:st,c:i}); }
+function face6At(tid,i){ let aw=false; if(i<100)try{ const c=UI.cast, g=c&&G.games[c.g]; aw=!!(g&&g.away===tid&&g.home!==tid&&FACE6.away&&FACE6.away[String(f6T(tid)??tid)]); }catch(e){} const st=f6T(tid)??tid; /* 신생 구단은 전용 시트(v23, 원정 유니폼 없음), 없으면 빌린 시트 */ const a=aw?{s:'p',t:st,c:i,v:'a'}:{s:'p',t:st,c:i}, r=faceCapHex(tid); if(r)a.r=r; return faceCut(a); }
+/* ===== cafe 12-12: club main color -> cap color on every club photo =====
+ Only the v27 portraits and foreign photos repainted the cap from the club's main color (logo.c1); the club uniform sheets (v6c, v13, v18, v23,
+ cells 0-359) have the cap baked in, so a color change recolored some players' caps and not others. The address now carries the club color (a.r)
+ and those sheet cells are repainted at crop time:
+ - v6c / v13 / v23 sheets show the same people in the same pose for every club, so the cap mask comes from the blue-cap club's sheet (CAP_REF_T)
+   at the same cell (blue separates cleanly from skin, hair and background), its logo hole filled row by row.
+ - v18 sheets are cropped differently per club, so the cap is found in the photo itself: flood fill from the crown over pixels near the club's
+   photographed cap color (FOREIGN_CAP_PHOTO), cut below the brim (last row at least 45% as wide as the widest cap row).
+ Shading is kept (luminance transfer, as foreignPhotoPaint); the club's own crest stays. UI-only memory caches; nothing is saved, no RNG. */
+const CAP_REF_T=7;
+function faceCapHex(tid){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null, c=t&&t.logo&&t.logo.c1; return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null; }
+const capRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function capSrcRgb(t){ const T=typeof FACE21!=='undefined'&&FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, k=T[String(t)]||(typeof FACE23!=='undefined'&&FACE23.teams[String(t)]); return k&&FOREIGN_CAP_PHOTO[k]||null; }
+function capTag(a,b,L){ if(a.s!=='p'||!a.r||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
+  const rgb=capRgb(a.r), src=capSrcRgb(a.t); let R=null;
+  if(a.c<160&&+a.t!==CAP_REF_T){ try{ R=faceSheets({s:'p',t:CAP_REF_T,c:a.c,...(a.v?{v:a.v}:{})},b); }catch(e){ R=null; } }
+  for(const x of L){ if(x.photo)continue; const ref=a.c<160?(+a.t===CAP_REF_T?{im:x.im,cs:x.cs,cell:x.cell}:(R||[]).find(y=>y.cs===x.cs&&y.cell===x.cell&&y.im&&!y.im.bad)):null;
+    if(ref){ x.photo={recap:1,rgb,ref:ref.im,rcs:ref.cs,rcell:ref.cell,mark:ref.im===x.im?{ok:1}:ref.im}; continue; }
+    if(src)x.photo={recap:1,rgb,src,mark:{ok:1}}; } }
+const capCellXY=(im,cs,i)=>{ const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0; return [(i%10)*(P||cs)+O,Math.floor(i/10)*(P||cs)+O]; }
+function capCell(im,cs,i){ const c=document.createElement('canvas'); c.width=c.height=cs; const g=c.getContext('2d'); const [x,y]=capCellXY(im,cs,i); g.drawImage(im,x,y,cs,cs,0,0,cs,cs); return {c,g,d:g.getImageData(0,0,cs,cs)}; }
+/* reference mask: blue cap pixels of the reference club, logo hole filled per row, top 50% of the cell */
+function capRefMask(D,n){ const m=new Float32Array(n*n), H=Math.floor(n*.5); for(let y=0;y<H;y++){ let lo=-1,hi=-1; for(let x=0;x<n;x++){ const i=(y*n+x)*4, v=Math.min(1,Math.max(0,(D[i+2]-Math.max(D[i],D[i+1])-15)/30)); m[y*n+x]=v; if(v>.5){ if(lo<0)lo=x; hi=x; } } if(hi-lo>2)for(let x=lo;x<=hi;x++)m[y*n+x]=1; } return m; }
+/* self mask: flood fill from the crown over pixels near the photographed cap color, cut below the brim */
+function capSelfMask(D,n,C){ const H=Math.floor(n*.55), lum=(r,g,b)=>.2126*r+.7152*g+.0722*b, Lc=lum(C[0],C[1],C[2]), cs0=Math.max(1,C[0]+C[1]+C[2]), cc=C.map(v=>v/cs0), sat=(Math.max(...C)-Math.min(...C))/Math.max(1,Math.max(...C));
+  const ok=new Uint8Array(n*n); for(let y=0;y<H;y++)for(let x=0;x<n;x++){ const i=(y*n+x)*4, r=D[i],g=D[i+1],b=D[i+2], L=lum(r,g,b), s=Math.max(1,r+g+b), cd=Math.abs(r/s-cc[0])+Math.abs(g/s-cc[1])+Math.abs(b/s-cc[2]);
+    let k=L>=Lc*.3-6&&L<=Lc*2.1+40; if(k)k=sat>.35?cd<.22:cd<.10+.25*(1-sat)&&L<=Lc*1.7+28; ok[y*n+x]=k?1:0; }
+  const seen=new Uint8Array(n*n), q=[]; for(let y=Math.floor(n*.12);y<Math.floor(n*.32);y++)for(let x=Math.floor(n*.3);x<Math.floor(n*.7);x++){ const j=y*n+x; if(ok[j]){ seen[j]=1; q.push(j); } }
+  for(let h=0;h<q.length;h++){ const j=q[h], y=(j/n)|0, x=j-y*n; for(const [dy,dx] of [[1,0],[-1,0],[0,1],[0,-1]]){ const a=y+dy, b=x+dx; if(a<0||a>=H||b<0||b>=n)continue; const t=a*n+b; if(!seen[t]&&ok[t]){ seen[t]=1; q.push(t); } } }
+  const cnt=new Array(H).fill(0); for(let y=0;y<H;y++)for(let x=0;x<n;x++)cnt[y]+=seen[y*n+x]; const mx=Math.max(1,...cnt); let cut=0; for(let y=0;y<H;y++)if(cnt[y]>=.45*mx)cut=y+1;
+  const m=new Float32Array(n*n); for(let y=0;y<cut;y++){ let lo=-1,hi=-1; for(let x=0;x<n;x++)if(seen[y*n+x]){ if(lo<0)lo=x; hi=x; } if(hi-lo>2)for(let x=lo;x<=hi;x++)m[y*n+x]=1; }
+  if(sat>.35)for(let y=cut;y<Math.min(H,cut+Math.floor(n*.07));y++)for(let x=0;x<n;x++)if(ok[y*n+x]&&y>0&&m[(y-1)*n+x]>0)m[y*n+x]=1; /* brim lip */
+  return m; }
+/* repaint: luminance transfer to the new color over the mask; pixels far from the cap's own color (crest, skin) keep theirs */
+function capPaint(D,n,m,rgb,ct){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2], Ls=[], ch=[[],[],[]];
+  for(let j=0;j<n*n;j++)if(m[j]>.9){ const i=j*4; Ls.push(lum(i)); ch[0].push(D[i]); ch[1].push(D[i+1]); ch[2].push(D[i+2]); } if(!Ls.length)return; const med=a=>a.sort((x,y)=>x-y)[a.length>>1]; /* medians: the crest inside the filled mask must not pull the cap color */
+  const base=Math.max(12,med(Ls)), sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms);
+  for(let j=0;j<n*n;j++){ if(!(m[j]>0))continue; const i=j*4, L=lum(i), s=Math.max(1,D[i]+D[i+1]+D[i+2]), d=Math.abs(D[i]/s-mc[0])+Math.abs(D[i+1]/s-mc[1])+Math.abs(D[i+2]/s-mc[2]);
+    const w=m[j]*Math.min(1,Math.max(0,(ct-d)/.1))*Math.min(1,Math.max(0,(base*2.2+50-L)/30)); if(!(w>0))continue; const sh=L/base, hl=Math.min(.42,Math.max(0,(sh-1)*.36));
+    for(let c=0;c<3;c++){ const dy=Math.min(255,Math.max(0,rgb[c]*Math.min(1,sh)+(255-rgb[c])*hl)); D[i+c]=D[i+c]*(1-w)+dy*w; } } }
+function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
+  if(photo.ref){ const r=photo.ref===im&&photo.rcell===cell?d:capCell(photo.ref,photo.rcs,photo.rcell).d; m=capRefMask(r.data||r,cs); }
+  else if(photo.src){ m=capSelfMask(d.data,cs,photo.src); ct=.35; }
+  if(!m)return null; capPaint(d.data,cs,m,photo.rgb,ct); g.putImageData(d,0,0); return c; }
 function face8Src(c){ return faceCut({s:'f8',c}); }
 /* 비서 v19 작은 자리. undefined = 시트를 못 받음(v8 비서 사진으로 돌아감) */
 function face19Src(c){ if(typeof FACE19==='undefined')return undefined; const u=faceCut({s:'f19',c}); return u==null?undefined:u; }
