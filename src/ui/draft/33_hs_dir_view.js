@@ -107,9 +107,20 @@ function hsdGameView(J){
   const recent=`<section class="card"><h2 class="sec">최근 경기</h2>${results.length?`<div class="list">${results.join('')}</div>`:'<p class="small muted">아직 경기가 없습니다.</p>'}</section>`;
   return `<div class="hsd-grid2"><div class="hsd-col">${recent}${rv||''}</div>${hsdPitchView(J,L)}</div>`;
 }
+function hs3TaskView(name,edit){
+  const D=hs3View(name), title=D.phase?'여름':'겨울';
+  const body=D.rows.map(x=>`<label class="hs3-task"><span><b>${esc(x.name)}</b> <small class="muted">${x.gr}학년</small></span>${edit&&D.open?
+    `<select class="am-fsel" data-a="hs3Task" data-v="${esc(x.id)}" aria-label="${esc(x.name)} 육성 과제">${x.options.map(k=>`<option value="${k}"${k===x.k?' selected':''}>${HS3_TASK[k]}</option>`).join('')}</select>`:
+    `<span>${HS3_TASK[x.k]}</span>`}</label>`).join('');
+  return `<section class="card hs3-tasks"><h2 class="sec">육성 과제 <small class="muted">${title}</small></h2>
+    <p class="small muted">${D.open&&edit?`감독 기본안을 ${dsh(hs3Due(G.year,D.phase)-1)}까지 바꿀 수 있습니다.`:'감독이 정한 개인 과제입니다.'} 집중 능력의 성장 폭이 커지고 다른 능력의 성장 폭은 조금 줄어듭니다.</p>
+    ${body||'<p class="small muted">이번 계절에 등록된 과제가 없습니다.</p>'}</section>`;
+}
 function hsdPitchView(J,L){
-  const rows=hsdPitchBoard(J.n,G.year,L,G.day);
-  return `<section class="card"><h2 class="sec">투수 상태판</h2><p class="small muted">공식 경기 기준</p><table class="tbl small" style="width:100%"><thead><tr><th>투수</th><th>최근 투구</th><th>등판 가능</th><th>누적 이닝</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.name)} <small class="muted">${p.gr}학년</small></td><td>${p.last?`${dsh(p.last[0])} · ${p.last[1]}구`:'—'}</td><td class="${p.ready>G.day?'bad':'good'}">${p.ready>G.day?dsh(p.ready):'오늘'}</td><td>${ipStr(p.outs)}</td></tr>`).join('')}</tbody></table></section>`;
+  const rows=hsdPitchBoard(J.n,G.year,L,G.day), stage=hs3On()||!!L?.hsLoad;
+  if(stage)rows.sort((a,b)=>b.fatigue-a.fatigue||(b.last?.[0]||0)-(a.last?.[0]||0));
+  return `<section class="card"><h2 class="sec">투수 상태판</h2><p class="small muted">공식 경기 기준${stage?' · 쉬는 날에는 피로가 줄어듭니다.':''}</p>
+    <table class="tbl small hs3-pitch"><thead><tr><th>투수</th><th>최근 투구</th><th>등판 가능</th><th>누적 이닝</th>${stage?'<th>투수 피로</th>':''}</tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.name)} <small class="muted">${p.gr}학년</small></td><td>${p.last?`${dsh(p.last[0])} · ${p.last[1]}구`:'—'}</td><td class="${p.ready>G.day?'bad':'good'}">${p.ready>G.day?dsh(p.ready):'오늘'}${p.injured>G.day?' <small>부상</small>':''}</td><td>${ipStr(p.outs)}</td>${stage?`<td class="${p.fatigue>=45?'bad':''}">${p.fatigue}/100${p.work?' <small class="bad">혹사 우려</small>':''}</td>`:''}</tr>`).join('')}</tbody></table></section>`;
 }
 function hsdCompView(J){
   const C=hsdCompetition(J.n,G.year,hsdOfficialSeason(),G.day);
@@ -139,7 +150,7 @@ function hsfTrainView(J,S){ const P=hsfPlan(), k=hsfMk(), locked=!!(J.tp&&J.tp.m
     ${pend.map(E=>{ const D=HSF_EVT[E.k]; return `<div class="hsf-ev"><b>${esc(D.t)}</b>${D.o.map((o,i)=>`<div class="hsd-row"><span class="small">${esc(o[0])} <span class="muted">${esc(o[1])}</span></span><button class="btn small${i===0?' primary':''}" data-a="hsfAns" data-v="${esc(E.id)}:${i}">${esc(o[0])}</button></div>`).join('')}</div>`; }).join('')}
     ${(J.evL||[]).length?`<div class="list">${J.evL.slice(0,10).map(x=>`<div class="item row between"><span class="small">${esc(x.t)}</span><span class="small muted ${x.tone>0?'good':x.tone<0?'bad':''}">${dsh(x.d)}</span></div>`).join('')}</div>`:'<p class="small muted">아직 없습니다.</p>'}
     ${G.hsfCt&&G.hsfCt.y===Y?`<p class="small">전국체전 대표 ${G.hsfCt.reps.length}개교${G.hsfCt.reps.some(x=>x.n===J.n)?' · <b>우리 학교 출전</b>':''}${G.hsfCt.w?` · 금메달 ${esc(G.hsfCt.w)}`:''}</p>`:''}</section>`;
-  return `<div class="hsd-grid2"><div class="hsd-col">${plan}${hsfYearPlanView(J)}</div>${ev}</div>`; }
+  return `<div class="hsd-grid2"><div class="hsd-col">${hs3TaskView(J.n,true)}${plan}${hsfYearPlanView(J)}</div>${ev}</div>`; }
 /* 12-month plan (13i hsfPlanSet): this month (change once by hand) and the next 11, applied on each 1st. '이어서' keeps the month before */
 function hsfYearPlanView(J){ const L=hsfPlanMonths(), opt=[['bal',0],['fit',0],['tech',0],['game',0],['fit',1],['tech',1],['game',1]], locked=!!(J.tp&&J.tp.mk===hsfMk());
   const cell=(c,i)=>{ const sel=`<select class="am-fsel hsy-s" data-a="hsfPlanM" aria-label="${c.m}월 훈련"${i===0&&locked?' disabled':''}>${i?`<option value="${c.k}::0"${c.set?'':' selected'}>이어서</option>`:''}${opt.map(([f,h])=>`<option value="${c.k}:${f}:${h}"${c.set&&c.f===f&&c.h===h?' selected':''}>${HSF_TP[f].n}${h?' 고강도':''}</option>`).join('')}</select>`;
@@ -240,6 +251,7 @@ Object.assign(A,{
   hsNoPro(){ hsNoProSet(!G.hsNoPro); toast(G.hsNoPro?'프로 구단 단장 제의를 받지 않습니다.':'프로 구단 단장 제의를 다시 받습니다.'); save(); render(); },
   hsdQuit(){ const e=hsDirQuit(); toast(e||'운영 이사에서 물러났습니다.'); save(); render(); },
   hsdHire(v){ const e=hsDirHire(v); toast(e||'감독을 선임했습니다.'); save(); render(); },
+  hs3Task(v,el){ const err=hs3Set(el.dataset.v,v); if(err)toast(err); else save(); render(); },
   hspSel(v){ const J=hsDir(); if(!J)return; const s=String(v), i=s.indexOf(':'), k=s.slice(0,i); let x=s.slice(i+1); if(k==='ace')x=+x; if(!HSP_OPT[k]||!HSP_OPT[k].includes(x))return; if(!UI.hspAsk||UI.hspAsk.n!==J.n)UI.hspAsk={n:J.n,v:{}}; UI.hspAsk.v[k]=x; render(); },
   hspGo(){ const J=hsDir(); if(!J)return; const r=hspPropose(Object.assign({},amPol(J.n),UI.hspAsk&&UI.hspAsk.n===J.n?UI.hspAsk.v:{})); if(r.err){ toast(r.err); return; } UI.hspAsk=null; toast(r.msg); save(); render(); },
   hsdFee(v){ const e=hsdSetFee(v); if(e)toast(e); save(); render(); },

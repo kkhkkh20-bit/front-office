@@ -25,8 +25,8 @@ function twFlat(p){ const T=p.tw; const q=Object.assign({},p,{isP:!p.isP,r:{...T
    twReal: the stored player behind a twFlat copy or a twView proxy. twOther: other-side view (null when none). twOtherSeason: {p,h,w} of that side for year y.
    twSideHist: rows of the pitching (isP) or batting side, whichever of main/other holds it. twRowsBoth: [row, sideView] for both sides. Reads only, no RNG. */
 function twReal(p){ return p&&p.twV?(p.twBase||(G&&G.players&&G.players[p.id])||p):p; }
-function twOther(p){ const b=twReal(p); if(!b)return null; if(b.tw&&(b.tw.hist||[]).length)return twFlat(b); const a=b.arch, T=a&&a.tw; if(!T||!(T.rows||[]).length)return null;
-  const isP=!!T.isP, pos0=isP?'P':'DH'; const q=Object.assign({},b,{isP,pos:pos0,role:null,twV:1,hist:T.rows.map(r=>Object.assign({lvl:'1군',pos:r.pos||pos0},archFull(r)))}); Object.defineProperty(q,'twBase',{value:b}); return q; }
+function twOther(p){ const b=twReal(p); if(!b)return null; if(b.tw&&(b.tw.hist||[]).length)return twFlat(b); const a=b.arch, T=a&&a.tw; if(!T||!((T.rows||[]).length||T.preStats?.length))return null;
+  const isP=!!T.isP, pos0=isP?'P':'DH'; const q=Object.assign({},b,{isP,pos:pos0,role:null,twV:1,hist:(T.rows||[]).map(r=>Object.assign({lvl:'1군',pos:r.pos||pos0},archFull(r))).concat(T.preStats||[])}); Object.defineProperty(q,'twBase',{value:b}); return q; }
 function twOtherSeason(p,y){ const q=twOther(p); if(!q)return null; let h=null; try{ h=seasonTotal(q,y,'1군'); }catch(e){} if(!h)return null; const b=q.twBase, A=!(b.tw&&(b.tw.hist||[]).length)&&b.arch&&b.arch.tw;
   let w=0; try{ w=A?sum(A.rows.filter(r=>r.y===y).map(r=>r.war||0)):warOf(h,q); }catch(e){} return {p:q,h,w:Number.isFinite(w)?w:0}; }
 function playerSeasonWar(p,y,lvl='1군',tid=null){

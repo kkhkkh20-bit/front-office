@@ -23,15 +23,20 @@ function kAvoidV(p){ return p.r.con*.7+p.r.eye*.3+trt(p,'k'); }
 /* 구종: 상세 화면과 같은 규칙으로 고른다 */
 /* 구종: 선수마다 보유 구종(직구 + 변화구 3~4개)과 완성도는 고정이고, 보직은 '쓰는 구종'만 정한다.
    선발은 보유 구종을 모두 쓰고, 계투는 주로 쓰는 1~2개만 던진다(나머지는 보유로 남아 선발로 돌아가면 다시 쓴다). 쓰는 구종 수가 경기 계산(타순 세 바퀴째)에 들어간다 */
-function pitchOwnK(p){ const id=p.id; return [...PITCHES].sort((a,b)=>hn('pt'+a,id)-hn('pt'+b,id)).slice(0,3+(u01('np',id)>.5?1:0)); }
+function pitchOwnK(p){
+  const id=p.id, own=[...PITCHES].sort((a,b)=>hn('pt'+a,id)-hn('pt'+b,id)).slice(0,3+(u01('np',id)>.5?1:0));
+  if(p.hsChange&&!own.includes('체인지업'))own[own.length-1]='체인지업';
+  return own;
+}
+const pitchHsGain=(p,k)=>k==='체인지업'?(p.hsChange||0):0;
 function pitchUseN(p){ return isSPr(p)?99:1+(u01('np',p.id)>.4?1:0); }
-function arsenalAll(p,stfV){ const velo=veloSim(p); const own=pitchOwnK(p); const add=(p.addP||[]).filter(x=>!own.includes(x.k)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...own.map(k=>[k,stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)]),...add]; } /* 보유 구종 전체 */
+function arsenalAll(p,stfV){ const velo=veloSim(p); const own=pitchOwnK(p); const add=(p.addP||[]).filter(x=>!own.includes(x.k)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...own.map(k=>[k,stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k)]),...add]; } /* 보유 구종 전체 */
 function arsenal(p,stfV){ const id=p.id; const velo=veloSim(p); const n=pitchUseN(p);
   const pool=pitchOwnK(p).filter(k=>!(pitchDnOf(p,k)<=AGCL_LOST)).slice(0,n); /* cafe 12-02: a pitch that collapsed with age (04c_age_cliff) leaves the used repertoire */
   const add=(p.addP||[]).filter(x=>!pool.includes(x.k)&&!(pitchDnOf(p,x.k)<=AGCL_LOST)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); /* 캠프에서 새로 익힌 구종 */
-  return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...pool.map(k=>[k,stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)]),...add]; }
+  return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...pool.map(k=>[k,stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k)]),...add]; }
 const _ak=new Map();
-function arsenalK(p){ const key=p.r.stf+':'+isSPr(p)+':'+(p.velo||0)+':'+JSON.stringify(p.addP||[])+(p.pitchDn?JSON.stringify(p.pitchDn):''); const c=_ak.get(p.id); if(c&&c.k===key)return c.v;
+function arsenalK(p){ const key=p.r.stf+':'+isSPr(p)+':'+(p.velo||0)+':'+(p.hsChange||0)+':'+JSON.stringify(p.addP||[])+(p.pitchDn?JSON.stringify(p.pitchDn):''); const c=_ak.get(p.id); if(c&&c.k===key)return c.v;
   const best=Math.max(...arsenal(p,p.r.stf).map(x=>x[1])); const v=clamp((best-p.r.stf-4)*.0016,-.012,.025); _ak.set(p.id,{k:key,v}); return v; }
 /* 구종 수: 타순이 돌수록 타자가 공에 익숙해진다. 구종이 많을수록 덜하다(기본 2구종 1.6 → 6구종 0.4, 두 바퀴째 0.6배 · 세 바퀴째 1.4배 · 네 바퀴째 2.4배) */
 const _pn=new Map();

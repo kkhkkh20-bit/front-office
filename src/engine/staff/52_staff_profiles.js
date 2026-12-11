@@ -91,7 +91,7 @@ function runAdvance0(r,fs,ctx,roll){
 
 /* Consume exactly the old decision's draws. Reuse them for changed decisions;
    if a newly sent runner needs a success draw, it is drawn on a keyed side stream. */
-function runAdvance(r,fs,ctx,roll){
+function runAdvance(r,fs,ctx,roll,record=true){
   if(!playStylesOn())return runAdvance0(r,fs,ctx,roll);
   const arm=fielderAt(fs,ctx.pos), changed=playStyleHas(r,'run')||playStyleHas(arm,'arm')||ctx.tag&&playStyleHas(r,'tagup')||playStyleHas(arm,'homeThrow');
   let result, prior;
@@ -100,12 +100,12 @@ function runAdvance(r,fs,ctx,roll){
     try{ prior=runAdvance0(r,fs,ctx,()=>{ const v=next(); draws.push(v); return v; }); }finally{ _playStyleLegacy--; }
     let i=0;result=withRng(rngHash('style-run1211',r.id,SIMDAY,ctx.from,ctx.to,...draws),()=>runAdvance0(r,fs,ctx,()=>i<draws.length?draws[i++]:R()));
     /* review 12-12: an advance 강견 prevented = the same draws and runner traits with only the 강견 correction removed (also from the physics throw, ctx.base0) */
-    if(playStyleHas(arm,'arm')&&!result.send){ let j=0; const cf=withRng(rngHash('style-armcf1212',r.id,SIMDAY,ctx.from,ctx.to,...draws),()=>runAdvance0(r,fs,{...ctx,base:ctx.base0??ctx.base,noArm:true},()=>j<draws.length?draws[j++]:R())); if(cf.send)playStyleEvent(fs,arm,'armHold'); }
+    if(record&&playStyleHas(arm,'arm')&&!result.send){ let j=0; const cf=withRng(rngHash('style-armcf1212',r.id,SIMDAY,ctx.from,ctx.to,...draws),()=>runAdvance0(r,fs,{...ctx,base:ctx.base0??ctx.base,noArm:true},()=>j<draws.length?draws[j++]:R())); if(cf.send)playStyleEvent(fs,arm,'armHold'); }
   }else result=runAdvance0(r,fs,ctx,roll);
-  playStyleEvent(fs,r,'runChances');
-  if(ctx.tag&&result.send)playStyleEvent(fs,r,result.safe?'tagSafe':'tagOut');
-  if(ctx.to===4&&result.send&&!result.safe&&playStyleHas(arm,'homeThrow'))playStyleEvent(fs,arm,'homeOut');
-  if(result.send){playStyleEvent(fs,r,'runTry');playStyleEvent(fs,r,result.safe?'runExtra':'runOut');}
+  if(record)playStyleEvent(fs,r,'runChances');
+  if(record&&ctx.tag&&result.send)playStyleEvent(fs,r,result.safe?'tagSafe':'tagOut');
+  if(record&&ctx.to===4&&result.send&&!result.safe&&playStyleHas(arm,'homeThrow'))playStyleEvent(fs,arm,'homeOut');
+  if(record&&result.send){playStyleEvent(fs,r,'runTry');playStyleEvent(fs,r,result.safe?'runExtra':'runOut');}
   return result;
 }
 

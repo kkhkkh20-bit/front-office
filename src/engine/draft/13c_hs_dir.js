@@ -48,9 +48,8 @@ function hsdCompetition(n, y, S, day){
   return {group:group?.[0],league,tours,standings,next:upcoming.sort((a,b)=>a.d-b.d)[0]};
 }
 
-function hsdRecordGame(S,g,d,n){
+function hsdRecordGame(S,g,d,n,summary=true){
   const own=g.h===n?'h':'a', other=own==='h'?'a':'h';
-  const row=S.res[n][S.res[n].length-1];
   const schools=S.hsdPitch||(S.hsdPitch={});
   const latest=schools[n]||(schools[n]={});
   let hitter, starter;
@@ -63,6 +62,8 @@ function hsdRecordGame(S,g,d,n){
       if(b.gs&&b.bf)starter=[name,b.outs,b.r,b.so,b.np];
     }else if(b.rbi&&(!hitter||b.rbi>hitter[1]))hitter=[name,b.rbi,b.hr];
   }
+  if(!summary)return;
+  const row=S.res[n][S.res[n].length-1];
   let burst=null;
   for(const side of [own,other])g.line[side].forEach((runs,i)=>{
     if(runs>0&&(!burst||runs>burst[2]))burst=[side===own?n:g[other],i+1,runs,side===own?own:other];
@@ -71,17 +72,19 @@ function hsdRecordGame(S,g,d,n){
 }
 
 function hsdPitchBoard(n,y,S,day){
-  const people=hsfMembers().filter(x=>x.k==='p'?amPlayable(x.o,y)&&x.o.isP&&!x.o.ovsRet:x.o.P);
-  const named=people.map(x=>amUnit(x.o,x.k,n,'hs',y));
-  const fill=amFill(n,y,'hs',amLvOf(n),false,false).filter(f=>f.isP).map(f=>amUnit(f,'f',n,'hs',y));
-  return named.concat(fill).map(u=>{
+  const staff=amRosters(y)[n]?.P||[];
+  return staff.map(u=>{
     const x=u.src;
     const stats=u.kind==='f'?amFillRow(S,n,x.ey,true,x.i):u.kind==='e'?x.y.find(r=>r[0]===y):x.amY?.find(r=>r.y===y&&!r.syn);
     const outs=u.kind==='e'?stats?.[2+AM_PK.indexOf('outs')]:stats?.outs;
     const rest=S?.rest?.[u.id];
-    let ready=Math.max(day,u.out,rest?.[0]||0);
+    const load=S?.hsLoad?.[u.id], injured=hs3Injury(S,u);
+    const pitch=S?.hsdPitch?.[n]?.[u.id];
+    const last=load&&(!pitch||load[0]>=pitch[0])?[load[0],load[4]]:pitch;
+    let ready=Math.max(day,u.out,rest?.[0]||0,injured);
     if(rest&&!amCanPitch(S,u,ready))ready++;
-    return {name:u.kind==='p'?x.name:x.n,gr:u.gr,outs:outs||0,ready,last:S?.hsdPitch?.[n]?.[u.id]};
+    return {name:hs3Name(u),gr:u.gr,outs:outs||0,ready,last,
+      fatigue:hs3Fat(load,day),injured,work:u.kind==='f'?!!hs3FOf(u.id)?.work:!!x.hsWork};
   }).sort((a,b)=>a.ready-b.ready||b.outs-a.outs);
 }
 function hsDirSchool(){ const J=hsDir(); return J?(schList()[J.n]||null):null; }
@@ -267,7 +270,7 @@ function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습
 function hsDirQuit(){ return hsDirLeave('quit'); }
 /* old saves (12-01 design): indoor hall level S.fac -> facility profile, scholarship/camp fields -> new fields. Idempotent, RNG-free */
 function hsdMigrate(){ for(const S of Object.values(G.schools||{})){ if(S.fac==null)continue; const f=+S.fac||0; if(f>0){ const fc=schFac(S); if(!fc.hall)fc.hall={b:G.year}; if(f>=2&&!fc.weight)fc.weight={b:G.year}; if(f>=3&&!fc.light)fc.light={b:G.year}; } delete S.fac; }
-  try{ hsiMigrate(); }catch(e){ console.error(e); } /* 12-06h phase 3 records (13i) */ const J=G.hsDir; if(!J)return; const S=(G.schools||{})[J.n];
+  try{ hsiMigrate(); }catch(e){ console.error(e); } /* 12-06h phase 3 records (13i) */ hs3PlanMigrate(); const J=G.hsDir; if(!J)return; const S=(G.schools||{})[J.n];
   if(J.sch!=null)delete J.sch; if(J.rec!=null)delete J.rec; if(J.camp!=null){ if(!J.wc&&J.camp>=G.year-1)J.wc={y:J.camp,k:'dom',pay:'bud'}; delete J.camp; }
   if(J.fee==null)J.fee=S?schFeeOf(S):45; if(J.ast==null)J.ast=2; if(J.astSal==null)J.astSal=HSD_AST0; if(J.dis==null)J.dis=30; if(!J.lg)J.lg={y:G.year,m:{}}; if(!J.prj)J.prj={bld:[],apY:{},apOk:[]}; if(!J.offs)J.offs=[]; if(!J.wv)J.wv=[]; if(!J.spm)J.spm=[];
   if(S&&S.coach&&!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); }
