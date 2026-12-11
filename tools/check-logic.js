@@ -19991,6 +19991,68 @@ T('[12-11 코치 풀 검수] AI 학교와 고교 운영 이사 후보는 같은 
   const L2=cpDirSwap(S,[gen,Object.assign({},gen,{id:'h2'})]); ok(L2[0].cp==='c99002'&&L2[1].id==='h2','한 사람은 한 자리만');
 });
 
+T('[12-11 겨울 시상] 선수협 글러브: 포지션별 선수 투표, 격리 난수, 본인 표 없음',()=>{
+  fresh(); const y=G.year, C=[1,2,3,4].map(i=>({id:i,name:'선수'+i,t:0,s:i,merit:{war:i,record:0,milestone:0}}));
+  let calls=0; const old=FO_RNG; FO_RNG=()=>{calls++;return .5;};
+  try{
+    const a=winterGloveVote(C,[1,2,3,4,50,51],1,y,'C'), b=winterGloveVote(C,[1,2,3,4,50,51],1,y,'C');
+    ok(a.length===1&&JSON.stringify(a)===JSON.stringify(b)&&calls===0,'결정적 투표, 주 난수 미사용');
+    const self=winterGloveVote(C,[4],1,y,'C');
+    ok(self[0].votes===1&&self[0].id!==4||self[0].votes===0,'자기 자신에게 투표하지 않음');
+    const of=winterGloveVote(C.slice(0,3),[50,51,52],3,y,'OF');
+    ok(of.length===3&&of.reduce((n,c)=>n+c.votes,0)===9,'외야수는 한 사람이 세 명');
+    const day=dnum(y,12,20), A={y,days:{mvp:day,gg:day+3},cand:{gg:{C:C.slice(),OF:C.slice()}}};
+    /* old: rows [] (no voters) still crowned zero-vote candidates; now gloves need votes, so give it domestic player voters */
+    const voters=playersOf(G.user).filter(p=>!p.foreign).slice(0,6).map(p=>({p,w:0,h:{pa:0,outs:0}}));
+    winterAwardsPrepare(A,voters,[],{});
+    const U=A.winter.find(e=>e.key==='union').winners;
+    ok(U.filter(x=>x.label==='선수협 글러브(포수)').length===1&&U.filter(x=>x.label==='선수협 글러브(외야수)').length===3,'시상식에 포지션별 글러브 포함');
+    ok(C.every(c=>c.v===undefined),'골든글러브 후보 득표는 건드리지 않음');
+  }finally{FO_RNG=old;}
+});
+T('[12-11 겨울 시상] 수상은 계약 요구액을 조금 올리고 사용자·AI 동일',()=>{
+  fresh(); const y=G.year; G.day=dnum(y,12,10);
+  const a=playersOf(G.user).find(p=>!p.foreign), b=playersOf((G.user+1)%G.teams.length).find(p=>!p.foreign);
+  ok(winterAwardAskMul(a)===1,'수상 전에는 영향 없음');
+  for(const p of [a,b]){ p.aw=(p.aw||[]).filter(l=>!l.startsWith(y+' ')); p.aw.push(y+' MVP',y+' 수비상(포수)',y+' 선수협 글러브(포수)'); }
+  ok(winterAwardAskMul(a)===1.02&&winterAwardAskMul(b)===1.02,'겨울 수상 2개 = +2%, MVP는 제외, 구단 무관');
+  for(const p of [a,b])p.aw.push(y+' 한빛 프로야구 대상',y+' 은퇴선수의 날 선수상',y+' 새벽스포츠 올해의 선수',y+' 올해의 재기 선수');
+  ok(winterAwardAskMul(a)===1.04,'상한 4%');
+  a.aw=a.aw.map(l=>l.replace(String(y),String(y-1)));
+  ok(winterAwardAskMul(a)===1,'지난 시즌 수상은 다음 겨울에 영향 없음');
+});
+
+T('[12-11 겨울 시상] 수비상은 그 포지션 720이닝 기준',()=>{
+  fresh(); const y=G.year, P=playersOf(G.user).filter(p=>!p.isP).slice(0,3), day=dnum(y,12,20);
+  const row=(p,o,e)=>({p,w:1,h:{t:G.user,pa:300,outs:0,fd:{SS:{o,po:100,a:200,e}}}});
+  const go=rows=>{ const A={y,days:{mvp:day,gg:day+3}}; winterAwardsPrepare(A,rows,[],{}); return A.winter[0].winners.find(x=>x.label==='수비상(유격)'); };
+  ok(go([row(P[0],1100,0),row(P[1],2200,5)])?.id===P[1].id,'짧게 뛴 수비율 1.000보다 720이닝 충족 선수');
+  ok(go([row(P[0],1100,0),row(P[2],1400,3)])?.id===P[2].id,'충족자가 없으면 가장 많이 뛴 선수(기준의 60% 이상)');
+  ok(go([row(P[0],900,0)])==null,'기준 60% 미만이면 수상자 없음');
+});
+T('[12-11 겨울 시상] 득표 없는 후보는 글러브를 받지 않음',()=>{
+  fresh(); const C=[{id:7,name:'선수7',t:0,s:1,merit:{war:1,record:0,milestone:0}}];
+  ok(winterGloveVote(C,[7],1,G.year,'C').length===0,'유일한 후보가 유일한 투표자면 0표라 수상자 없음');
+  ok(winterGloveVote(C,[8],1,G.year,'C')[0]?.votes===1,'표를 받은 후보만 수상');
+});
+T('[12-11 겨울 시상] 시상식 당일 제안 없는 FA의 저장 요구액에 새 프리미엄만 한 번 반영',()=>{
+  fresh(); const y=G.year, p=playersOf(G.user).find(q=>!q.foreign&&!q.isP);
+  p.team=null; p.aw=(p.aw||[]).filter(l=>!l.startsWith(y+' ')); p.ask={annual:200,years:1}; p.ask0=200;
+  G.fa=G.fa||{}; G.fa.pool=(G.fa.pool||[]).concat(p.id); G.fa.ai=G.fa.ai||{}; delete G.fa.ai[p.id];
+  const cap=Math.min(salCeil(),vetValue(p,1)); ok(cap>=210,'시나리오: 상한 여유 '+cap);
+  const day=dnum(y,12,2); G.day=day;
+  const A={y,days:{mvp:day-1,gg:day+5},winter:[{key:'union',day,winners:[{id:p.id,name:p.name,t:null,label:'선수협 선수상'},{id:p.id,name:p.name,t:null,label:'선수협 글러브(포수)'}]}]};
+  const rng=__rngState(), calls=__rngCalls();
+  winterAwardsDaily(A,y);
+  ok(A.winter[0].done===day,'시상식 당일 처리');
+  ok(p.ask.annual===205&&p.ask0===205,'수상 2건 = 저장 요구액 +2%, 5 단위 올림 ('+p.ask.annual+')');
+  A.winter[0].done=null; winterAwardsDaily(A,y);
+  ok(p.ask.annual===205,'다시 처리해도 한 번만 반영');
+  ok(__rngState()===rng&&__rngCalls()===calls,'주 난수 보존');
+  ok(WINTER_AWARDS.find(x=>x[0]==='union')[3](A.winter[0]).endsWith('선수상·글러브'),'글러브가 있으면 제목에 글러브');
+  ok(WINTER_AWARDS.find(x=>x[0]==='union')[3]({winners:[{label:'선수협 선수상'}]}).endsWith('선수상'),'옛 저장(글러브 없음)은 선수상만');
+});
+
 T('[세이번트 투구] 실제 정규시즌 투구만 경기 반영 때 집계하고 중계 기록 옵션과 무관하다',()=>{
   fresh(); G.day=G.cal.open; for(const t of G.teams)setEntry(t.id);
   const h=G.user,a=G.teams.find(t=>t.id!==h).id, day=G.day;
