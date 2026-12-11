@@ -1874,7 +1874,7 @@ function gg961Hash(v){const s=JSON.stringify(v);let h=2166136261;for(let i=0;i<s
 T('[검수 #961 선발보존] 실제 수비교체로 빠진 선발의 선발횟수·포지션·타순은 기존대로 한경기만 오른다 [골든포지션검수]',()=>{const {starter}=gg961FieldGame();ok(starter.use.g===1&&starter.use.pos.SS===1&&Object.values(starter.use.slot).reduce((s,x)=>s+x,0)===1,'대수비장부가 선발기록을 변경/중복');});
 T('[검수 #961 실제원복] 실제 양팀 선수 반영 중 오류를 원복하면 대수비 포지션·시즌·선발장부도 원래대로 돌아간다 [골든포지션검수]',()=>{const {h,a,d,g,q,starter}=gg961FieldGame(false),raw=JSON.stringify([q.hist,q.use,starter.hist,starter.use]),undo=boxSnap(g),old=storyGame;let threw=false;try{storyGame=(p,...args)=>{if(p.team===a)throw Error('961late');return old(p,...args);};applyGame(d,h,a,g,false);}catch(e){threw=e.message==='961late';}finally{storyGame=old;undo();}ok(threw,'준비: 실제 원정선수 반영오류 미발생');ok(JSON.stringify([q.hist,q.use,starter.hist,starter.use])===raw,'원복후 대수비/선발/시즌장부가 남음');});
 T('[검수 #961 구형GG] 수비전용 장부 없는 옛80경기 기록은 기존 명확한 대표포지션 자격을 유지한다 [골든포지션검수]',()=>{const {q,hs}=gg961FieldGame();delete q.use;delete hs.fg;delete hs.fgOF;for(const h of q.hist)if(h.y===G.year)delete h.fd; /* 12-05c (C1205-01): the GG gate now reads the fd innings ledger, so a record "without a defensive ledger" must lack fd too (old setup left the real game's fd line, which is partial innings evidence) */ ok(!seasonTotal(q,G.year,'1군').fd,'준비: 수비 장부가 남음');const A=seasonAwards(G.year);ok((A.cand.gg.SS||[]).some(x=>x.id===q.id),'옛80경기 대표SS fallback자격 상실');});
-T('[검수 #961 정상난수] 실제 대수비를 포함한 경기의 점수 박스 교체순서와 주 난수는 기록장부 추가로 달라지지 않는다 [골든포지션검수]',()=>{const {g}=gg961FieldGame(),hash=gg961Hash({score:g.score,line:g.line,dec:g.dec,box:['h','a'].map(k=>[...g.S[k].box]),changes:['h','a'].map(k=>g.S[k].changes)}),rng=__rngState();/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 2994195025/658856370 → 3413707427/-604814970 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 3413707427/-604814970 → 2600691201/-1172709443 */ /* 11-23 bench/PH/blowout-hook engine changes in-game substitutions (box/changes), main RNG unchanged */ /* 2600691201/-1172709443 → 2042588414/-1172709443 */ /* 12-01 경기 엔진: 투구 수와 박스 변경, 주 난수 상태 동일. */ /* cafe 12-02 one-hop lineup shift changes the starting nine (box/changes), main RNG unchanged: 1958889945 -> 1802140991 */ /* 12-06w/12-06g2 sim changes (WP/PB with a runner on 3rd, situational alignment, IBB rule) change the box, main RNG state unchanged: 1802140991 -> 1927950885 */ ok(hash===1927950885&&rng===-1172709443,'GOLDEN '+hash+' / '+rng);});
+T('[검수 #961 정상난수] 실제 대수비를 포함한 경기의 점수 박스 교체순서와 주 난수는 기록장부 추가로 달라지지 않는다 [골든포지션검수]',()=>{const {g}=gg961FieldGame(),hash=gg961Hash({score:g.score,line:g.line,dec:g.dec,box:['h','a'].map(k=>[...g.S[k].box]),changes:['h','a'].map(k=>g.S[k].changes)}),rng=__rngState();/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 2994195025/658856370 → 3413707427/-604814970 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 3413707427/-604814970 → 2600691201/-1172709443 */ /* 11-23 bench/PH/blowout-hook engine changes in-game substitutions (box/changes), main RNG unchanged */ /* 2600691201/-1172709443 → 2042588414/-1172709443 */ /* 12-01 경기 엔진: 투구 수와 박스 변경, 주 난수 상태 동일. */ /* cafe 12-02 one-hop lineup shift changes the starting nine (box/changes), main RNG unchanged: 1958889945 -> 1802140991 */ /* 12-06w/12-06g2 sim changes (WP/PB with a runner on 3rd, situational alignment, IBB rule) change the box, main RNG state unchanged: 1802140991 -> 1927950885 */ /* efb8b3af: the closer now opens the ninth (starter/closer outs 25/2 -> 24/3). Box hash 1927950885 -> 3532069512; score, substitutions ledger and main RNG stay the same. */ ok(hash===3532069512&&rng===-1172709443,'GOLDEN '+hash+' / '+rng);});
 T('[검수 #961 멀티수비] 한경기 같은자리 여러스냅샷은1번이며 LF와RF를 모두 맡아도 외야통합은1번이다 [골든포지션검수]',()=>{const {h,a,d,g,q}=gg961FieldGame(false),s=g.S.h;s.changes.push({lineup:[{id:q.id,pos:'SS'}]},{lineup:[{id:q.id,pos:'LF'}]},{lineup:[{id:q.id,pos:'RF'}]},{lineup:[{id:q.id,pos:'SS'}]});applyGame(d,h,a,g,false);ok(q.use.fpos.SS===80&&q.use.fpos.LF===1&&q.use.fpos.RF===1&&q.use.fOf===1,'멀티수비/외야중복 '+JSON.stringify(q.use));const hh=seasonTotal(q,G.year,'1군');ok(ggPositionGames(q,hh,G.year,'OF')===1&&ggPositionGames(q,hh,G.year,'SS')===80,'GG통합외야/SS조회가 실제장부와 다름');});
 T('[검수 #961 순수포지션] 실제 경기 수비위치를 반복 읽어도 선수장부·주난수를 바꾸지 않는다 [골든포지션검수]',()=>{const {g,q}=gg961FieldGame(false),raw=JSON.stringify(q),rng=__rngState(),a=gameFieldPositions(g.S.h),b=gameFieldPositions(g.S.h);ok(a.get(q.id)?.has('SS')&&b.get(q.id)?.size===1,'실제 대수비SS 위치 누락/중복');ok(JSON.stringify(q)===raw&&__rngState()===rng,'수비위치읽기 저장/난수변경');});
 T('[검수 #961 은퇴보관] 대수비로채운80경기 자격은 실제archive뒤 GG후보에도 이어진다 [골든포지션검수]',()=>{const {q}=gg961FieldGame();archPlayer(q);const a=G.arch[q.id];ok(a.rows.some(r=>r.fp?.SS===80),'보관에 실제수비80누락');delete G.players[q.id];const p=archP(a);ok(p.use.fpos.SS===80,'보관선수 실제수비80복원누락');const A=seasonAwards(G.year);ok((A.cand.gg.SS||[]).some(x=>x.id===q.id),'은퇴뒤 실제80경기 GG후보 제외');});
@@ -15431,7 +15431,20 @@ T('[12-05 타순·수비 성향] 감독 성향(빅볼·스몰볼·작전·중간
   ok(run1205('개막 전')>=G.teams.length*4,'준비: 개막 전 라인업'); ok(__rngCalls()===r0,'주 난수');
   simTo(()=>period()==='season'&&G.day>=G.cal.open+20); const r1=__rngCalls(); ok(run1205('시즌')>=G.teams.length*4,'준비: 시즌 라인업');
   const unf=ln=>Object.keys(ln).filter(k=>k!=='DH'&&ln[k].pos!==k&&(pexpOf(ln[k])[k]||0)<50).length; let hi=0, lo=0;
-  for(const t of G.teams){ const m=mgrOf(t.id); if(!m)continue; mgrAttr(m); const sv=m.dfn; m.dfn=90; hi+=unf(makeLineup(t.id)); m.dfn=20; lo+=unf(makeLineup(t.id)); m.dfn=sv; }
+  for(const t of G.teams){
+    const m=mgrOf(t.id); if(!m)continue; mgrAttr(m);
+    /* Hold batting and current form constant. Each club has trained fielders at every position
+       and a second strong shortstop whose glove could tempt the manager to move him elsewhere. */
+    const positions=[...ORDER,'SS'];
+    const bats=playersOf(t.id).filter(p=>!p.isP&&!p.ys&&!isAway(p)&&healthy(p));
+    ok(bats.length>=positions.length,'fixture missing healthy hitters '+t.id);
+    const pool=positions.map((pos,i)=>{
+      const p=bats[i], def=pos==='SS'?95:(DAVG[pos]??50);
+      return {...p,pos,pexp:{[pos]:100},age:27,foreign:false,hist:[],promise:null,
+        r:{...p.r,con:50,pow:50,eye:50,spd:50,def},dsb:{rng:0,arm:0,fld:0}};
+    });
+    const sv=m.dfn; m.dfn=90; hi+=unf(makeLineup(t.id,pool)); m.dfn=20; lo+=unf(makeLineup(t.id,pool)); m.dfn=sv;
+  }
   ok(hi<=lo&&hi<=1,'수비 중시 감독이 낯선 자리 배치 '+hi+'곳(수비 경시 '+lo+'곳)');
   /* a defense-first manager does not move a 95 glove with no experience to SS over a real shortstop */
   const t=G.teams[0], m=mgrOf(t.id), sv=m.dfn; m.dfn=90; const d=depth(t.id), lf=d.ln.LF, ss=d.ln.SS; if(lf&&ss&&lf!==ss){ const keep=JSON.stringify({r:lf.r,pexp:lf.pexp}); lf.r.def=95; lf.pexp={LF:100}; _pvC.clear(); const ln=makeLineup(t.id); ok(ln.SS!==lf,'수비 95 좌익수를 경험 없는 유격수로'); const o=JSON.parse(keep); lf.r=o.r; if(o.pexp)lf.pexp=o.pexp; else delete lf.pexp; _pvC.clear(); } m.dfn=sv;
@@ -17029,7 +17042,13 @@ T('[12-06g2 작전 공격] 도루·희생번트·대타·대주자 단계가 실
   for(const k of ['st','bu','ph','pr'])ok(k==='pr'?(hi.T[k]||0)>(lo.T[k]||0):(hi.T[k]||0)>(lo.T[k]||0)*1.25+1,GP_TAC[k][0]+' 자제 '+(lo.T[k]||0)+' / 적극 '+(hi.T[k]||0));
   ok((hi.T.st||0)/80<3.5&&(hi.T.bu||0)/80<1.2,'적극이라도 실제 야구 범위를 넘음 도루 '+hi.T.st+' 번트 '+hi.T.bu); });
 T('[12-06g2 작전 수비] 선발 교체·고의4구·수비 위치·마무리 기용 단계가 경기를 바꾸고, 바뀔 때 문자 중계에 작전 줄이 남는다',()=>{ const {U,ai}=gpSetup();
-  const lo=tacRun(U,ai,{hook:0,ibb:0,al:0,cl:0},80,700), hi=tacRun(U,ai,{hook:2,ibb:2,al:2,cl:2},80,700);
+  /* The fielding board superseded the legacy tac.al alignment and its r[21] format in 21f4dc71 (deployed via 0947dd4a). Exercise that fallback explicitly. */
+  const phys=CAL.phys; let lo,hi;
+  try{
+    CAL.phys=0;
+    lo=tacRun(U,ai,{hook:0,ibb:0,al:0,cl:0},80,700);
+    hi=tacRun(U,ai,{hook:2,ibb:2,al:2,cl:2},80,700);
+  }finally{ CAL.phys=phys; }
   ok(lo.spPc/lo.spN<hi.spPc/hi.spN-5,'선발 투구 수 빠르게 '+(lo.spPc/lo.spN).toFixed(1)+' / 길게 '+(hi.spPc/hi.spN).toFixed(1));
   ok(!(lo.T.ibb)&&(hi.T.ibb||0)>=3,'고의4구 안 함 '+(lo.T.ibb||0)+' / 적극 '+(hi.T.ibb||0)); ok(!(lo.T.al)&&lo.in===0&&(hi.T.al||0)>=3&&hi.in>0,'내야 전진 정석 '+lo.in+' / 적극 '+hi.in);
   ok(lo.r21===lo.rows&&hi.r21===hi.rows,'타석 줄에 수비 위치 기록(r[21]) 누락');
