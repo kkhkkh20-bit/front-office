@@ -46,7 +46,9 @@ function ibmSvg(S,mini=false){
   return `<svg class="bmap-svg bmap-art" viewBox="0 0 204 ${mini?218:238}" role="${mini?'img':'group'}" aria-label="부상 부위 신체도">${ibmFigure(52,false)}${ibmFigure(152,true)}${spots}${caps}</svg>`;
 }
 function ibmLegend(){ return `<div class="bmap-lg"><span><i class="cur"></i>현재 부상</span><span><i class="past"></i>과거 부상</span><span><i class="chr"></i>만성 부위</span></div>`; }
-function ibmWrap(S,info,def){ return `<div class="bmap">${ibmSvg(S)}<div class="bmap-side">${ibmLegend()}<div class="bmap-info" aria-live="polite">${def}</div>${Object.entries(info).map(([pt,h])=>`<div class="bmap-d" data-part="${pt}" hidden>${h}</div>`).join('')}</div></div>`; }
+/* UI audit 12-11 #18: phones also get the parts as a text list (the figure's parts are 6-14px tall there); CSS shows it at <=699px only */
+function ibmParts(S){ return `<div class="bmap-parts" role="group" aria-label="부위 목록">${Object.keys(IBM_SPOTS).map(pt=>{ const s=S[pt]||{}, c=s.cur?'cur':s.past?'past':'none'; return `<button type="button" class="bmap-pt ${c}${s.chr?' chr':''}" data-a="ibmPart" data-v="${pt}" aria-label="${esc(s.tip||pt)}">${esc(pt)}</button>`; }).join('')}</div>`; }
+function ibmWrap(S,info,def){ return `<div class="bmap">${ibmSvg(S)}<div class="bmap-side">${ibmLegend()}<div class="bmap-info" aria-live="polite">${def}</div>${Object.entries(info).map(([pt,h])=>`<div class="bmap-d" data-part="${pt}" hidden>${h}</div>`).join('')}</div>${ibmParts(S)}</div>`; }
 /* one player: history per part, recurrence risk and chronic mark */
 function injBodyMap(p){ const S={}, info={}, act=p.injOut>0?injEpisode(p):null, date=h=>{ if(h.d==null)return `${h.y}년`; const o=dobj(h.d); return `${o.y}.${o.m}.${o.d}`; };
   for(const pt of Object.keys(IBM_SPOTS)){ const E=(p.injHist||[]).filter(h=>h&&injPartOf(h,p)===pt), cur=!!(act&&injPartOf(act,p)===pt&&act.bk==null), chr=injChronic(p,pt), rk=injPartRisk(p,pt);
@@ -67,7 +69,7 @@ function injSquadMap(tid){ const S={}, who={}, ps=ownedOf(tid);
   const n=k=>Object.values(S).reduce((a,s)=>a+(s[k]||0),0);
   return ibmWrap(S,info,`<div class="small">재활 중 부위 ${n('cur')}곳 · 만성 ${n('chr')}건. 부위를 누르면 선수를 봅니다.</div>`); }
 function ibmShow(g){ const box=g&&g.closest&&g.closest('.bmap'); if(!box)return; const pt=g.getAttribute('data-v'), d=[...box.querySelectorAll('.bmap-d')].find(x=>x.getAttribute('data-part')===pt), info=box.querySelector('.bmap-info'); if(!d||!info)return;
-  info.innerHTML=d.innerHTML; for(const x of box.querySelectorAll('.bmap-p.on'))x.classList.remove('on'); g.classList.add('on'); }
+  info.innerHTML=d.innerHTML; for(const x of box.querySelectorAll('.bmap-p.on,.bmap-pt.on'))x.classList.remove('on'); for(const x of box.querySelectorAll('.bmap-p,.bmap-pt'))if(x.getAttribute('data-v')===pt)x.classList.add('on'); }
 A.ibmPart=function(v,el){ ibmShow(el&&el.closest?el.closest('.bmap-p')||el:null); };
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('mouseover',e=>{ const g=e.target&&e.target.closest&&e.target.closest('.bmap-p'); if(g)ibmShow(g); });
 /* keyboard: focusable part groups open their info on Enter/Space (click delegation does not fire for SVG <g>) */
