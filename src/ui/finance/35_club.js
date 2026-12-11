@@ -35,6 +35,9 @@ const CHK={season:'시즌',trade:'트레이드',fa:'FA',draft:'신인 지명',fo
 function clubLoreRecs(tid){ const L=typeof clubLoreShow==="function"?clubLoreShow(tid):null; if(!L)return []; const lim=typeof CLUB_LORE_SIM_FROM!=='undefined'?CLUB_LORE_SIM_FROM:2025, ok=x=>x&&(x.y<lim||x.der), out=[], ty=new Set((L.titles||[]).filter(ok).map(x=>x.y));
   for(const e of (L.events||[]).filter(ok)){ const champ=ty.has(e.y)&&/우승/.test(e.text||''); if(champ)ty.delete(e.y); out.push({y:e.y,k:champ?'champ':'lore',t:e.text,pre:true}); }
   for(const x of (L.titles||[]).filter(t=>ok(t)&&ty.has(t.y)))out.push({y:x.y,k:'champ',t:x.kind==='ks'?'한국시리즈 우승':'전·후기 통합우승',pre:true});
+  /* roster start (cafe 12-11): the seasons stored before the first played one (last season's champion and runner-up from the file) */
+  const y0=G.rosterSet&&G.rosterSet.y; if(y0)for(const h of (G.history||[]).filter(h=>h&&h.y<y0&&h.y>=lim)){ const c=typeof histChamp==='function'?histChamp(h):h.champ, d=typeof histDisp==='function'?histDisp(h):h;
+    if(c===tid&&!out.some(x=>x.y===h.y&&x.k==='champ'))out.push({y:h.y,k:'champ',t:'한국시리즈 우승',pre:true}); else if(d.runner===tid)out.push({y:h.y,k:'lore',t:'한국시리즈 준우승',pre:true}); }
   for(const p of L.legends||[])for(const e of (p.events||[]).filter(ok))out.push({y:e.y,k:'lore',t:`${p.name}${p.no!=null?`(${p.no}번)`:''} · ${e.text}`,pre:true,lore:p.id});
   return out.sort((a,b)=>a.y-b.y); }
 /* 구단 기록 조회는 소유권과 분리한다. 조회를 위해 G.user를 바꾸거나 운영 데이터를 만들지 않는다. */

@@ -27,7 +27,7 @@ function rseMergeMeta(gen,mine){ if(!Array.isArray(mine)||mine.length<2)return g
    pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
 const rseImg=(s,v)=>{ const k=exlImageKey(v); if(!k)return ''; for(const [n,src] of Object.entries(s.images||{}))if(exlImageKey(n)===k)return src; return ''; };
 const rseImgCol=(s,h)=>(s.tab==='p'&&h==='사진')||(s.tab==='c'&&h==='로고');
-function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{}))o[exlImageKey(n)]=src; return o; }
+function rseImageMap(s){ const o={}; for(const [n,src] of Object.entries(s.images||{})){ o[exlImageRef(n)]=src; if(!(exlImageKey(n) in o))o[exlImageKey(n)]=src; } return o; }
 /* pictures the sheets still name, by their path in the zip */
 function rseUsedImages(s){ const out={};
   for(const [sheet,label,dir] of [['선수','사진','photos/'],['구단','로고','logos/']]){ const sh=s.sheets[sheet]||[], i=rseHead(sh).indexOf(label); if(i<0)continue;
