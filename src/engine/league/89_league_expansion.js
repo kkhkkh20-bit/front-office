@@ -208,8 +208,9 @@ function expProtectClose(reason){ const E=G.exp;
 }
 /* longrun 12-12: the new club ranked special-draft candidates by aiVal (surplus value net of salary), so it took cheap prospects (31-49) while 57-71 veterans were left unprotected,
    and founded clubs finished .320-.373. It has the whole cap free and its founding parent pays (NC/KT took established regulars), so it ranks by playing value now: current ability
-   (same position/scouting read as aiVal) plus a little upside for 24 and under, less for 33 and over; salary is not a cost here. Order of the AI pick and of the user's recommended list. No RNG */
-function expSdVal(t,p){ const ps=pvShift(p), o=ovr(p)+ps+hn('o'+t.id,p.id)*3+seenDelta(t,p), pt=p.pot+ps+potSeenIn(t,p); const eff=o+(p.age<=24?Math.max(0,pt-o)*.25:0)-(p.age>=33?(p.age-32)*1.5:0); return Math.pow(Math.max(0,eff-36),1.7)/10*(milFree(p)&&p.age>=26?.82:1); }
+   (same position/scouting read as aiVal) plus half the upside for 26 and under, 2 points less per year from 31; salary is not a cost here. Pre-expansion saves (3 worlds): picks average
+   +2..4 display points over the aiVal picks (full current-ability ranking was +6 and made the first probes finish .48-.58). Order of the AI pick and of the user's recommended list. No RNG */
+function expSdVal(t,p){ const ps=pvShift(p), o=ovr(p)+ps+hn('o'+t.id,p.id)*3+seenDelta(t,p), pt=p.pot+ps+potSeenIn(t,p); const eff=o+(p.age<=26?Math.max(0,pt-o)*.5:0)-(p.age>=31?(p.age-30)*2:0); return Math.pow(Math.max(0,eff-36),1.7)/10*(milFree(p)&&p.age>=26?.82:1); }
 function expSdPool(tid){ const t=team(tid), E=G.exp, out=[]; for(const o of G.teams){ if(o.id===tid)continue; const pool=expProtectPool(o.id);
     const eligible=new Set(pool.map(p=>p.id)), saved=E?.stage==='approved'&&E.ay===G.year&&!E.userGm?E.protection?.[o.id]:null;
     const ranked=expProtectRank(o.id,pool).map(p=>p.id); const prot=new Set([...new Set([...(saved||[]).filter(id=>eligible.has(id)),...ranked])].slice(0,EXP_PROTECT_N)); const c=pool.filter(p=>!prot.has(p.id)).sort((a,b)=>expSdVal(t,b)-expSdVal(t,a)||a.id-b.id); if(c.length)out.push({o:o.id,c:c.map(p=>p.id)}); } return out; }
