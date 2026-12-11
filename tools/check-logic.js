@@ -21685,6 +21685,47 @@ T('[외국인 OB 12-12] 겨울 처리: 나이를 먹고 67세에 은퇴, 한 해
   G.fob=[]; p.retY=G.startY-1; fobMigrate(); ok(!G.fob.some(x=>x.p===p.id),'게임 시작 전 은퇴자는 그대로');
   const ob0={id:'t',fid:p.id}; const s0=JSON.stringify(ob0); G.ob=(G.ob||[]).concat([ob0]); fobMigrate(); ok(JSON.stringify(ob0)===s0&&obFr(ob0)&&obFr(ob0).k,'옛 OB는 저장을 바꾸지 않고 외국인 출신을 계산으로 안다');
 });
+T('[12-12 incidents 트리거] 벤치 클리어링은 실제 장면(홈런 직후 사구)에서만 나오고 다혈질일수록 잦다. 해시 결정, 본 난수 없음, 세계 생성 중 꺼짐',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+  const [h,a]=G.teams.filter(x=>x.id!==G.user).map(x=>x.id); const bat=depth(h).start[0], b2=depth(h).start[1], pit=depth(a).sp[0]; for(const p of [bat,b2,pit]){ initPers(p); p.pers.temp=20; }
+  const S={h:{tid:h,start:[],pitchers:[],order:[],posOf:{}},a:{tid:a,start:[],pitchers:[pit.id],order:[],posOf:{}}}, row=(b,o)=>[1,b.id,pit.id,o,0,[0,0,0],0,0,0];
+  const gHR={pbp:[row(b2,'HR'),row(bat,'HBP')],S}, gNo={pbp:[row(b2,'1B'),row(bat,'HBP')],S}; let hit=null; const r0=__rngCalls();
+  for(let i=0;i<300&&!hit;i++){ const d=G.day+i; delete gNo._inc; ok(!gameIncidents(d,h,a,gNo).some(x=>x.kind==='bench'),'홈런 없는 첫 사구에 벤치 클리어링'); delete gHR._inc; const L=gameIncidents(d,h,a,gHR); if(L.some(x=>x.kind==='bench'))hit={d,L:JSON.stringify(L)}; }
+  ok(__rngCalls()===r0,'사건 판정이 본 난수를 씀'); ok(hit&&JSON.parse(hit.L)[0].trig==='retal'&&JSON.parse(hit.L)[0].k===1,'홈런 직후 사구 벤치 클리어링이 안 나옴');
+  delete gHR._inc; ok(JSON.stringify(gameIncidents(hit.d,h,a,gHR))===hit.L,'같은 경기 판정이 다름');
+  const cnt=t=>{ bat.pers.temp=t; pit.pers.temp=t; let n=0; for(let i=0;i<600;i++){ delete gHR._inc; if(gameIncidents(G.day+i,h,a,gHR).some(x=>x.kind==='bench'))n++; } return n; }; const lo=cnt(4), hi=cnt(20); ok(hi>lo*1.8,'성격이 뜨거워도 빈도 차이 없음 '+lo+'/'+hi);
+  /* the ruling: ejection only when the hot player does not appear later; here he stays on base in the next row */ bat.pers.temp=20; pit.pers.temp=4; const gL={pbp:[row(b2,'HR'),row(bat,'HBP'),[1,b2.id,pit.id,'1B',0,[b2.id,bat.id,0],0,0,0]],S}; let d1=null; for(let i=0;i<400&&d1==null;i++){ const P=kbnBenchPlan(G.day+i,h,a,gL,{k:1}); if(P&&P.lv===1&&P.hot===bat)d1=G.day+i; } ok(d1!=null,'준비 실패: 경징계 날 없음');
+  G.kbn=null; G.day=d1; kbnBench(d1,h,a,gL,{k:1,trig:'retal'}); const it=G.kbn.n.find(x=>x.ref===bat.id&&x.c==='inc'); ok(it&&!/퇴장/.test(it.t)&&/홈런 직후/.test(it.b),'계속 뛴 선수를 퇴장으로 적음: '+(it&&it.t)); ok(G.inc.L.some(x=>x.k==='bc'&&x.pid===bat.id&&!x.ej),'시즌 사건 목록에 없음');
+  const W0=WORLD_BUILD; WORLD_BUILD=1; ok(incHaltPlan(G.day,h,a)===null&&incLog({k:'x'})===null,'세계 생성 중 사건이 켜짐'); WORLD_BUILD=W0; });
+T('[12-12 incidents 퇴장·공정] 경계 공 루킹 삼진 항의 퇴장은 그 뒤 경기에 안 나온 선수만, 우리 구단과 AI가 같은 확률·같은 제재금',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+  const ai=G.teams.filter(x=>x.id!==G.user).map(x=>x.id), [h,a]=ai, pit=depth(a).sp[0];
+  const kRow=b=>{ const r=[13,b.id,pit.id,'K',1,[0,0,0],0,0,0]; r[15]={v:1,pitches:[{t:'직구',v:145,x:.985,y:.5,res:'루킹 삼진',b:1,s:2}]}; return r; };
+  const run=(home,b,later)=>{ initPers(b); b.pers.temp=18; const S={h:{tid:home,start:[],pitchers:[],order:[],posOf:{}},a:{tid:a,start:[],pitchers:[pit.id],order:[],posOf:{}}}; const g={pbp:[kRow(b)].concat(later?[[15,b.id,pit.id,'1B',0,[b.id,0,0],0,0,0]]:[]),S}; let n=0, m=0; for(let i=0;i<500;i++){ delete g._inc; const L=gameIncidents(G.day+i,home,a,g); if(L.some(x=>x.why==='arg'))n++; if(L.some(x=>x.why==='mgr'))m++; } return {n,m}; };
+  const A1=run(h,depth(h).start[0],false), A2=run(h,depth(h).start[0],true), U1=run(G.user,depth(G.user).start[0],false);
+  ok(A1.n>20,'경계 공 항의 퇴장이 거의 없음 '+A1.n); ok(A2.n===0,'다음 타석에 나온 선수를 퇴장 처리'); ok(A2.m>0,'감독 항의 퇴장이 없음');
+  ok(Math.abs(A1.n-U1.n)<=A1.n*.5+8,'우리 구단과 AI 퇴장 빈도가 다른 규칙 '+A1.n+'/'+U1.n);
+  /* rulings: same fine, logged for both */ const doRule=(home,b)=>{ const S={h:{tid:home,start:[],pitchers:[],order:[],posOf:{}},a:{tid:a,start:[],pitchers:[pit.id],order:[],posOf:{}}}; const g={pbp:[kRow(b)],S}; for(let i=0;i<500;i++){ delete g._inc; const L=gameIncidents(G.day+i,home,a,g); if(L.some(x=>x.why==='arg')){ incRulings(G.day+i,home,a,g,L); return true; } } return false; };
+  G.inc=null; G.kbn=null; ok(doRule(h,depth(h).start[0])&&doRule(G.user,depth(G.user).start[0]),'준비 실패');
+  const E=G.inc.L.filter(x=>x.k==='ej'); ok(E.length===2&&E[0].f===E[1].f&&E.some(x=>x.tid===G.user)&&E.some(x=>x.tid===h),'퇴장 제재가 구단마다 다름 '+JSON.stringify(E)); });
+T('[12-12 incidents 출장정지] 도핑 양성은 출장정지를 실제 경기에서 지키고 끝나면 복귀, 우리 선수는 소식함·팬·구단주 반응. 계획은 해시 결정',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
+  const [t,o]=G.teams.filter(x=>x.id!==G.user).map(x=>x.id); const p=depth(t).start[0], c0=team(t).cash; G.kbn=null;
+  const r0=__rngCalls(); dopeHit(p,G.day); ok(__rngCalls()===r0,'도핑 징계가 본 난수를 씀'); ok(p.susp>=G.day+gDays(INC.dope.games),'출장정지 일수 부족'); ok(team(t).cash<c0,'구단 제재금 없음');
+  ok(G.inc.L.some(x=>x.k==='dp'&&x.pid===p.id&&x.n===INC.dope.games)&&G.kbn.n.some(x=>x.c==='inc'&&x.ref===p.id),'도핑 기록·기사 없음');
+  G.day++; entryManage(t,false); ok(!depth(t).start.some(x=>x.id===p.id),'출장정지 선수가 선발 명단에 남음'); const gm=simGame(G.day,t,o,false); ok(![...gm.S.h.box.keys()].includes(p.id),'출장정지 선수가 실제 경기에 나옴');
+  G.day=p.susp; ok(!(p.susp>G.day)&&healthy(p)||p.injOut>0,'출장정지가 끝나지 않음');
+  const u=depth(G.user).start[0], tr0=team(G.user).trust??55, m0=(G.mail||[]).length; dopeHit(u,G.day); ok(u.susp>G.day&&(G.mail||[]).length>m0,'우리 선수 징계·소식함 없음'); ok((team(G.user).trust??55)<tr0,'구단주 반응 없음'); ok((G.news||[]).some(n=>n.t.includes(u.name)&&n.v<0),'팬 반응 기사 없음');
+  const K=incStore(); delete K.dp; const r1=__rngCalls(), P1=JSON.stringify(dopePlan(G.day)); delete K.dp; const P2=JSON.stringify(dopePlan(G.day)); ok(P1===P2&&__rngCalls()===r1,'도핑 계획이 결정적이지 않거나 본 난수를 씀');
+  let e=0; for(const q of Object.values(G.players))if(q.team!=null)e+=dopeRisk(q); ok(e>.2&&e<3,'시즌 기대 양성 수가 비현실적 '+e.toFixed(2)); });
+T('[12-12 incidents 서스펜디드] 비로 중단된 경기는 같은 상태(점수·이닝·타순·투구 수·기록)에서 두 팀이 쉬는 날 이어 가고, 정규 경기로 한 번만 반영된다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
+  const [h,a]=G.teams.filter(x=>x.id!==G.user).map(x=>x.id), day=G.day; const g=simGame(day,h,a,false,{halt:{inn:3}}); ok(g.susp&&g.snap&&g.line.h.length===3&&g.line.a.length===3,'3회 뒤 중단되지 않음');
+  const T0=suspThaw(g.snap); ok(T0.score.h===g.score.h&&T0.score.a===g.score.a&&T0.inn===4&&T0.pbp.length===g.pbp.length&&T0.S.h.box instanceof Map&&T0.S.h.used instanceof Set,'저장 상태가 다름');
+  ok(T0.S.h.order.every((p,i)=>p===g.S.h.order[i])&&T0.S.a.idx===g.S.a.idx&&T0.S.h.cur===g.S.h.cur,'타순·투수 참조가 복원되지 않음');
+  const spH=g.S.h.sp, pc1=g.S.h.box.get(spH.id).pc; G.makeup=[]; const e=suspPark(day,h,a,g); ok(G.suspG.includes(e)&&e.to>day&&!rainHas(h,e.to)&&!rainHas(a,e.to),'두 팀이 쉬는 날로 잡지 않음 '+dmd(e.to));
+  ok(spH.lastStart===day&&spH.lastApp===day,'중단 전 투구가 그날 투구로 남지 않음'); ok(G.inc.L.some(x=>x.k==='sg'),'시즌 사건 목록에 서스펜디드 없음');
+  const g2=simGame(e.to,h,a,false,{resume:e.snap}); ok(g2.resumed&&!g2.susp,'재개되지 않음');
+  ok(JSON.stringify(g2.line.h.slice(0,3))===JSON.stringify(g.line.h)&&JSON.stringify(g2.line.a.slice(0,3))===JSON.stringify(g.line.a)&&g2.score.h>=g.score.h&&g2.score.a>=g.score.a,'이닝별 점수가 이어지지 않음');
+  ok(JSON.stringify(g2.pbp.slice(0,g.pbp.length))===JSON.stringify(g.pbp),'중단 전 문자 중계가 바뀜'); ok(g2.S.h.box.get(spH.id).pc===pc1,'며칠 뒤 같은 선발이 다시 던짐'); ok(g2.ev.some(x=>x.susp),'재개 문구 없음');
+  const tl0=(G.sea.tl[h]||[]).length; simTo(()=>G.day>e.to); ok(!(G.suspG||[]).some(x=>x.id===e.id),'재개 뒤에도 대기 목록에 남음'); const row=(G.sea.tl[h]||[]).filter(x=>x[5]===e.to&&x[4]===a); ok(row.length===1,'재개 경기가 정규 경기로 한 번 반영되지 않음 '+row.length);
+  const hp=G.players[spH.id]; ok(hp.lastStart!==e.to,'재개일에 던지지 않은 선발이 그날 선발로 기록됨'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
