@@ -15,6 +15,75 @@ const HSD_N=4, HSD_FEES=[30,35,40,45,50,55,60,65,70], HSD_EDU=30, HSD_AST0=45, H
 const HSD_LG_IN={fee:'학부모 회비',edu:'교육청 지원',alu:'동문회',spo:'후원',don:'기부',ls:'리그·프로 장비 지원',lev:'전지훈련 분담금',ref:'분담금 환급'},
   HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금',pg:'친선경기'};
 function hsDir(){ return (typeof G!=='undefined'&&G&&G.hsDir)||null; }
+
+/* Queries share the simulator's fixtures and standings without advancing the season. */
+function hsdCompetition(n, y, S, day){
+  const group=amGroups().find(([,schools])=>schools.includes(n));
+  const lgD=S?.lgD||amLeagueDays(y,false);
+  const rounds=group?amRounds(group[1]):[];
+  const start=amHalfStart({y,lgD,h2k:S?.h2k});
+  const league=[];
+  for(const [i,d] of lgD.entries()){
+    const pair=rounds[amHsRound(rounds,i,start)]?.find(p=>p.includes(n));
+    if(pair)league.push({d,op:pair[0]===n?pair[1]:pair[0],half:i>=Math.max(start,rounds.length/2)?2:1});
+  }
+  const tours=AM_TOURS().map(t=>{
+    const [a,b]=amTourSpan(y,t), T=S?.tour?.[t.k];
+    const rounds=(T?.rd||[]).map((games,i)=>({d:T.days[i],size:2**(T.days.length-i),games}));
+    if(T&&!T.ch&&T.cur.length>1){
+      const games=[];
+      for(let i=0;i<T.cur.length;i+=2)games.push(T.cur.slice(i,i+2));
+      rounds.push({d:T.days[T.rd.length],size:T.cur.length,games,pending:true});
+    }
+    return {n:t.n,a,b,rounds,ch:T?.ch,active:!!T&&!T.ch&&day<=b};
+  });
+  const upcoming=league.filter(m=>m.d>=day&&m.d>=(S?.from??day)&&m.d>(S?.last??-Infinity))
+    .map(m=>({...m,n:m.half===1?'주말리그 전반기':'주말리그 후반기'}));
+  for(const t of tours){
+    const r=t.rounds.find(r=>r.pending&&r.d>=day&&r.d>(S?.last??-Infinity));
+    const p=r?.games.find(p=>p.includes(n));
+    if(p?.[0]&&p[1])upcoming.push({d:r.d,op:p[0]===n?p[1]:p[0],n:t.n});
+  }
+  const standings=group?[1,2].map(h=>amStand(S||{rec:{[group[0]]:Object.fromEntries(group[1].map(s=>[s,[0,0,0,0,0]]))}},group[0],h)):[[],[]];
+  return {group:group?.[0],league,tours,standings,next:upcoming.sort((a,b)=>a.d-b.d)[0]};
+}
+
+function hsdRecordGame(S,g,d,n){
+  const own=g.h===n?'h':'a', other=own==='h'?'a':'h';
+  const row=S.res[n][S.res[n].length-1];
+  const schools=S.hsdPitch||(S.hsdPitch={});
+  const latest=schools[n]||(schools[n]={});
+  let hitter, starter;
+  for(const b of g.M.values()){
+    const u=b.u;
+    if(u.sch!==n||u.kind==='x')continue;
+    const name=u.kind==='p'?u.src.name:u.src.n;
+    if(u.isP){
+      if(b.bf)latest[u.id]=[d,b.np];
+      if(b.gs&&b.bf)starter=[name,b.outs,b.r,b.so,b.np];
+    }else if(b.rbi&&(!hitter||b.rbi>hitter[1]))hitter=[name,b.rbi,b.hr];
+  }
+  let burst=null;
+  for(const side of [own,other])g.line[side].forEach((runs,i)=>{
+    if(runs>0&&(!burst||runs>burst[2]))burst=[side===own?n:g[other],i+1,runs,side===own?own:other];
+  });
+  row[6]={winner:g.w,starter,hitter,burst};
+}
+
+function hsdPitchBoard(n,y,S,day){
+  const people=hsfMembers().filter(x=>x.k==='p'?amPlayable(x.o,y)&&x.o.isP&&!x.o.ovsRet:x.o.P);
+  const named=people.map(x=>amUnit(x.o,x.k,n,'hs',y));
+  const fill=amFill(n,y,'hs',amLvOf(n),false,false).filter(f=>f.isP).map(f=>amUnit(f,'f',n,'hs',y));
+  return named.concat(fill).map(u=>{
+    const x=u.src;
+    const stats=u.kind==='f'?amFillRow(S,n,x.ey,true,x.i):u.kind==='e'?x.y.find(r=>r[0]===y):x.amY?.find(r=>r.y===y&&!r.syn);
+    const outs=u.kind==='e'?stats?.[2+AM_PK.indexOf('outs')]:stats?.outs;
+    const rest=S?.rest?.[u.id];
+    let ready=Math.max(day,u.out,rest?.[0]||0);
+    if(rest&&!amCanPitch(S,u,ready))ready++;
+    return {name:u.kind==='p'?x.name:x.n,gr:u.gr,outs:outs||0,ready,last:S?.hsdPitch?.[n]?.[u.id]};
+  }).sort((a,b)=>a.ready-b.ready||b.outs-a.outs);
+}
 function hsDirSchool(){ const J=hsDir(); return J?(schList()[J.n]||null):null; }
 /* schools looking for a director: fixed for the month, stronger schools call as fame rises */
 function hsDirOpenings(){ if(WORLD_BUILD>0||!G.unemp||G.hsDir)return []; const o=dobj(G.day), key=G.year*12+o.m, C=G.hsdOpen; if(C&&C.k===key)return C.L.filter(n=>schList()[n]);

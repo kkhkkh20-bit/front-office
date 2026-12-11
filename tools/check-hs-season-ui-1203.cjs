@@ -34,6 +34,14 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    assert.ok(txt.includes('입부 테스트')&&txt.includes('올해 신입생'),'rec tab: '+txt.slice(0,300)); await fit('walkon');
    await page.locator('.hsj button[data-a="hsfAdmit"]').first().click(); const adm=await page.evaluate(()=>hsfWo().adm.length); assert.equal(adm,1,'admit');
    await fit('admitted');
+   await page.evaluate(()=>{ const y=G.year,J=G.hsDir; G.day=dnum(y,3,1); const S=G.amL=amNewSeason(y,true); const a=amTourSpan(y,AM_TOURS()[0])[0]; for(let d=G.day;d<=a;d++){G.day=d;amPlayDay(S,d);} UI.it.hsd='comp';render(); });
+   await page.getByText('시즌 달력',{exact:true}).waitFor();
+   await page.getByText('전국대회 대진표',{exact:true}).waitFor();
+   await page.getByText(/권역 순위표/).first().waitFor();
+   await page.getByText(/진행 중/).last().waitFor(); await fit('competition');
+   await page.evaluate(()=>{ UI.it.hsd='game';render(); });
+   await page.getByText('투수 상태판',{exact:true}).waitFor();
+   await page.getByText('박스스코어 요약',{exact:true}).first().click(); await fit('pitch-and-box');
    assert.deepEqual(errors,[],'page errors'); console.log(width,'ok'); await context.close();
   }
   console.log('PASS hs season ui 1203');
