@@ -48,7 +48,7 @@ function scnStart(id,tid){ const D=SCN[id]; if(!D||tid==null||!team(tid))return 
     t.cash=Math.min(t.cash,1500); cond.push(`시작 자금 ${money(t.cash)}`); t.trust=Math.min(t.trust,50); }
   if(id==='dynasty'){ t.trust=Math.min(t.trust,55); cond.push('구단주 신뢰 55: 우승 구단이라 기대가 높습니다'); const base=capPay(tid), cap=capOf(Y0); S.lim=Math.max(MIN_SAL*60,Math.min(cap,Math.round(base*SCN_DYN_LIM/100)*100)); cond.push(`연봉 총액 상한 ${money(S.lim)}(지난 시즌 ${money(base)}의 ${Math.round(SCN_DYN_LIM*100)}%, 리그 샐러리캡 ${money(cap)})`); }
   if(id==='expansion'){ if(!t.indie){ t.aust={k:0,d:SCN_EXP_D,strict:false,y0:Y0,y1:Y0+1,scn:1}; cond.push(`두 시즌 동안 모기업 지원 한도 ${Math.round(SCN_EXP_D*100)}% 증액`); } t.cash+=SCN_EXP_CASH; cond.push(`창단 지원 자금 ${money(SCN_EXP_CASH)} 추가(시작 자금 ${money(t.cash)})`); S.born=!!pk.born; }
-  if(id==='star'){ const p=G.players[pk.pid]; if(!p||p.team!==tid)return null; S.pid=p.id; S.name=p.name; cond.push(`간판 ${p.name}(${p.pos}, ${p.age}세): 첫 시즌을 마치면 FA`); }
+  if(id==='star'){ const p=G.players[pk.pid]; if(!p||p.team!==tid)return null; S.pid=p.id; S.name=p.name; cond.push(`간판 ${p.name}(${p.pos}, ${p.age}세): 첫 시즌을 마치면 FA`); cond.push('포스팅(해외 진출) 요청을 허락하거나 트레이드로 내보내도 과제 실패'); }
   S.cond=cond; G.scn=S;
   const facts=scnFacts(id,tid);
   mail('구단주실',`시나리오 「${D.t}」: 구단주의 주문`,[`${own}입니다. ${D.sum}`,`목표: ${scnGoalTxt(S)}\n기한: ${S.dl}시즌 결산까지(${D.n}시즌)`,`출발 조건\n· ${cond.join('\n· ')}${facts.length?'\n· '+facts.join('\n· '):''}`,
@@ -86,7 +86,7 @@ function scnDaily(o){ const S=G.scn; if(!S||S.st!=='run'||S.tid!==G.user||G.unem
   if(S.id==='crisis'&&S.pcNext&&G.year===S.y0&&o.m===11&&o.d<=11&&G.day>=G.cal.end){ const t=team(S.tid); t.pcEv={y:S.y0+1,k:'cut',d:G.day}; S.pcNext=0;
     mail('구단주실',`${PC_EV.cut.t}: ${S.y0+1}시즌 지원 축소`,`그룹 사정이 아직 나아지지 않았습니다. ${S.y0+1}시즌 모기업 지원 한도도 약 ${Math.round((1-PC_EV.cut.m)*100)}% 줄입니다. 흑자 목표는 그대로입니다.`,{kind:'재정',imp:true}); }
   if(S.id==='star'){ const p=G.players[S.pid];
-    if(!p||(p.team!=null&&p.team!==G.user)){ const where=p&&p.team!=null?`${tname(p.team)}와(과) 계약했습니다`:'리그를 떠났습니다'; try{ news('구단',`${tshort(S.tid)} 간판 ${S.name}, 결국 이적`,`${S.name}이(가) ${where}. 구단은 간판을 지키지 못했습니다.`,-2,{tid:S.tid}); }catch(e){} return scnFail(`${S.name}이(가) ${where}.`); }
+    if(!p||(p.team!=null&&p.team!==G.user)){ const where=p&&p.team!=null?`${tname(p.team)}와(과) 계약했습니다`:(G.abroad||[]).some(a=>a.id===S.pid)?'해외 리그로 떠났습니다':'리그를 떠났습니다'; try{ news('구단',`${tshort(S.tid)} 간판 ${S.name}, 결국 이적`,`${S.name}이(가) ${where}. 구단은 간판을 지키지 못했습니다.`,-2,{tid:S.tid}); }catch(e){} return scnFail(`${S.name}이(가) ${where}.`); }
     if(p.team==null&&!S.fa){ S.fa=1; mail('구단주실',`${S.name} FA 시장에`,`${S.name}이(가) FA 시장에 나갔습니다. 다른 구단과 계약하면 이번 과제는 실패입니다. FA 화면에서 먼저 조건을 제시해 주세요.`,{kind:'구단주',imp:true,acts:[{l:'FA 보기',a:'go',v:'market:fa'}]}); }
     if(p.team===G.user&&!S.kept&&(S.fa||p.ext||p.extNext||(p.faC&&p.lastFA!=null&&p.lastFA>=S.y0))){ S.kept=1; mail('구단주실',`${S.name} 잔류`,`${S.name}을(를) 붙잡았습니다. 이제 ${S.y0+1}시즌 5위 안이 남았습니다.`,{kind:'구단주'}); try{ news('구단',`${tshort(S.tid)}, 간판 ${S.name} 잔류`,`${tname(S.tid)}이(가) ${S.name}을(를) 붙잡았습니다.`,1,{tid:S.tid}); }catch(e){} } }
   if(o.m===7&&o.d===1&&period()==='season'&&S.mid!==G.year){ S.mid=G.year; const rk=rankOf(G.user), r=G.sea&&G.sea.rec&&G.sea.rec[G.user]||{w:0,l:0}, wp=r.w+r.l?r.w/(r.w+r.l):0;

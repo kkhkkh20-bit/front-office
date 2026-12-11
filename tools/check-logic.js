@@ -21732,7 +21732,7 @@ T('[scenarios 12-12] 시나리오별 구단과 출발 조건: 고른 구단만 �
     if(id==='dynasty')ok(S.lim>0&&S.lim<=capOf(S.y0),'왕조 연봉 상한 '+S.lim);
     if(id==='expansion')ok(t.aust&&t.aust.d>0&&t.aust.y1===S.y0+1&&t.cash===mine0.cash+SCN_EXP_CASH,'신생 구단 지원 패키지');
     if(id==='star'){ const p=G.players[S.pid]; ok(p&&p.team===tid&&!p.faC&&faSvc(p)-p.svc===2&&S.name===p.name,'스타: 첫 시즌 뒤 FA'); }
-    ok(scnStrip().includes(SCN[id].t)&&scnOwnerSec().includes(SCN[id].t),id+': 홈 목표 줄·구단주 화면'); }
+    const st=scnStatus(); ok(scnOn()&&st&&st.t===SCN[id].t&&st.goal&&st.now&&st.dl===S.dl,id+': 홈 목표 줄·구단주 화면 상태 '+JSON.stringify(st).slice(0,120)); }
 });
 T('[scenarios 12-12] 목표 판정: 결산마다 진행·달성(신뢰 보너스·기사)·실패(경질 신호)',()=>{
   const fin=(net,tax)=>({net,tax:tax||0}), uo=(w,l)=>({w,l});
@@ -21760,9 +21760,10 @@ T('[scenarios 12-12] 결산 연결: 달성은 신뢰 보너스, 실패는 평소
   const d=__src1122('src/engine/progression/07_daily.js'); ok(d.indexOf('scnDaily(o)')>0&&d.indexOf('scnDaily(o)')<d.indexOf('pcEvYear()'),'하루 처리 연결(구단 지원 사건 전)');
 });
 T('[scenarios 12-12] 기본 새 게임은 시나리오와 무관: G.scn 없음, 새 게임 화면 넷째 카드',()=>{
-  DEMO.on=false; newGame(3,{real:true}); ok(!G.scn&&!G.scnPick,'단장 취임 기본 시작에 시나리오 없음'); ok(scnStrip()===''&&scnOwnerSec()==='','홈 목표 줄 없음');
+  DEMO.on=false; newGame(3,{real:true}); ok(!G.scn&&!G.scnPick,'단장 취임 기본 시작에 시나리오 없음'); ok(!scnOn()&&scnStatus()===null,'홈 목표 줄 없음');
   newGame(6); ok(!G.scn,'창단 드래프트에 시나리오 없음');
   DEMO.on=false; newGame(null,{real:true,scn:'dynasty'}); ok(G.scn&&G.scn.id==='dynasty'&&G.user===G.winS.ks[0]&&G.scn.tid===G.user,'newGame(scn)은 시나리오 구단으로 시작');
+  const U=__src1122('src/ui/home/07b_scenario_ui.js'); ok(U.includes("if(typeof scnOn!=='function'||!scnOn())return '';"),'홈 목표 줄은 시나리오 게임에서만');
   const L=__src1122('src/ui/shell/01_layout.js'); ok(L.includes('data-a="scnMode"')&&L.includes('시나리오로 시작')&&L.includes("if(st==='scn')return scnPickView();"),'새 게임 화면 카드와 단계');
   const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v);')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
 });

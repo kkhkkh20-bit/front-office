@@ -97,7 +97,8 @@ function worldWinter(Y0,tick){ Y0=Y0||NEW_GAME_YEAR; const Y1=Y0-1; if(!G||G.yea
     finally{ G.unemp=null; delete G._unD; G.mail=[]; G.stops=[]; G.evs=[]; G.offers=[]; G.res=null; G.live=null; G.matchAwait=null; G.dig=null; } });
   const H=G.history.find(h=>h.y===Y1); if(H){ delete H.user; delete H.mgrFinish; } /* the Y1 season was run by AI clubs only: no human record in it */
   G.winS={y:Y0,ks:H?[H.champ,H.runner]:[],d:G.day}; worldReset(); apDirty();
-  try{ G.preview=worldPreview(); }catch(e){ G.preview=null; } return true; }
+  { const P0=G.proj; try{ if(!Array.isArray(P0))G.proj=G.teams.map(x=>({id:x.id,r:projRating(x.id)+hn('proj'+G.year,x.id)*.7})).sort((p,q)=>q.r-p.r).map(x=>x.id); G.preview=worldPreview(); }catch(e){ G.preview=null; } finally{ if(!Array.isArray(P0))delete G.proj; } } /* scenarios 12-12 fix: the pre world has no projected order yet, so worldPreview threw and the pick screen lost W.win's cards (previewTake). A temporary order (same formula as worldJan0, no RNG) is used for the preview only and removed again; realStartApply sets the real one */
+  return true; }
 /* Day 1 of a winter start (claimTeam, G.winS). No RNG: wording varies by the owner type, last season's result, the budget and the roster.
    The predecessor (the club's AI GM persona) leaves because of the appointment and joins the former-GM pool (gmExAdd) like any fired GM.
    The new GM's own Y1 record stays empty (G.gmJoin: joined after the postseason), and the GM contract covers three seasons like the January start. */
