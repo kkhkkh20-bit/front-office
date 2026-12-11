@@ -71,17 +71,17 @@ function hsdRecordGame(S,g,d,n){
 }
 
 function hsdPitchBoard(n,y,S,day){
-  const people=hsfMembers().filter(x=>x.k==='p'?amPlayable(x.o,y)&&x.o.isP&&!x.o.ovsRet:x.o.P);
-  const named=people.map(x=>amUnit(x.o,x.k,n,'hs',y));
-  const fill=amFill(n,y,'hs',amLvOf(n),false,false).filter(f=>f.isP).map(f=>amUnit(f,'f',n,'hs',y));
-  return named.concat(fill).map(u=>{
+  const staff=amRosters(y)[n]?.P||[];
+  return staff.map(u=>{
     const x=u.src;
     const stats=u.kind==='f'?amFillRow(S,n,x.ey,true,x.i):u.kind==='e'?x.y.find(r=>r[0]===y):x.amY?.find(r=>r.y===y&&!r.syn);
     const outs=u.kind==='e'?stats?.[2+AM_PK.indexOf('outs')]:stats?.outs;
     const rest=S?.rest?.[u.id];
-    let ready=Math.max(day,u.out,rest?.[0]||0);
+    const load=S?.hsLoad?.[u.id], injured=hs3Injury(S,u);
+    let ready=Math.max(day,u.out,rest?.[0]||0,injured);
     if(rest&&!amCanPitch(S,u,ready))ready++;
-    return {name:u.kind==='p'?x.name:x.n,gr:u.gr,outs:outs||0,ready,last:S?.hsdPitch?.[n]?.[u.id]};
+    return {name:hs3Name(u),gr:u.gr,outs:outs||0,ready,last:load?[load[0],load[4]]:S?.hsdPitch?.[n]?.[u.id],
+      fatigue:hs3Fat(load,day),injured,work:u.kind==='f'?!!hs3FOf(u.id)?.work:!!x.hsWork};
   }).sort((a,b)=>a.ready-b.ready||b.outs-a.outs);
 }
 function hsDirSchool(){ const J=hsDir(); return J?(schList()[J.n]||null):null; }

@@ -69,6 +69,27 @@ function titleNotices(ui) {
   })();`;
 }
 
+
+// Lazy title (12-11) shows the update popup only after the game bundle loads, so returning players saw nothing on the title.
+// When the newest patch ids include unseen ones, load the game at once so its update popup appears (owner 12-12).
+function titlePatchNew(ui) {
+  const key = ui.match(/const PATCH_KEY='([^']+)'/);
+  const from = ui.indexOf('const PATCH=[');
+  if (!key || from < 0) throw new Error('Website title patch ids are missing');
+  const ids = [...ui.slice(from, from + 400000).matchAll(/\{id:'([^']+)',d:'[^']*',t:'([^']*)'/g)].slice(0, 15).map(m => [m[1], m[2]]);
+  if (!ids.length) throw new Error('Website title patch ids are missing');
+  return `(()=>{
+    const L=${JSON.stringify(ids)};
+    let s='';try{s=localStorage.getItem(${JSON.stringify(key[1])})||'';}catch(e){}
+    if(!s||s[0]!=='[')return;
+    let seen;try{seen=new Set(JSON.parse(s));}catch(e){return;}
+    const n=L.filter(x=>!seen.has(x[0]));
+    if(!n.length)return;
+    /* owner 12-12: open the game right away so its update popup shows, instead of a small notice */
+    let tries=0; const go=()=>{ if(typeof window.fronttimeOpen==='function')window.fronttimeOpen(); else if(++tries<100)setTimeout(go,100); }; go();
+  })();`;
+}
+
 // Runs before the title buttons accept input.
 function prepareTitle(scripts, fontURL) {
   const shell = document.getElementById('site-title');
@@ -213,4 +234,4 @@ function prepareTitle(scripts, fontURL) {
   shell.querySelectorAll('button[data-a]').forEach(button => { button.disabled = false; });
 }
 
-module.exports = {titleMarkup, titleCupProbe, titleNotices, prepareTitle};
+module.exports = { titlePatchNew,titleMarkup, titleCupProbe, titleNotices, prepareTitle};

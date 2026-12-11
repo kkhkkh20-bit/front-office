@@ -20,6 +20,7 @@ assert M['schema_version']==VER+'-expansion-kits-1' and M['asset_validation_pass
 src=open(source_file('engine','01_rules.js'),encoding='utf8').read()
 NT=len(re.findall(r"\{city:'([^']+)',nick:'([^']+)'",src.split('const TEAM_DEF=[')[1].split('];')[0])); assert NT==10
 KIT=re.findall(r"\{key:'([a-z_]+)',hue:(\d+),pal:\['(#[0-9A-Fa-f]{6})','(#[0-9A-Fa-f]{6})'",src.split('const EXP_KIT=[')[1].split('];')[0])
+KIT=KIT[:2]  # Only these two have delivered, prepainted sheets.
 assert [k[0] for k in KIT]==['expansion_a','expansion_b'], KIT
 MT={t['key']:t for t in M['teams']}
 for k,h,c1,c2 in KIT: assert MT[k]['primary'].upper()==c1.upper() and MT[k]['secondary'].upper()==c2.upper(), ('키트 색이 납품과 다름',k)

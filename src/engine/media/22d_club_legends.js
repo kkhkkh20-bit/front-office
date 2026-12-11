@@ -50,7 +50,7 @@ const legDesc=(L,T)=>L.src==='staff'?`${legJ(T,'을','를')} 이끌었던 ${L.ro
 /* --- fan mood: bounded per club per season --- */
 function legFan(tid,d){ if(!d)return 0; const S=legState(); const C=S.cap[tid]&&S.cap[tid].y===G.year?S.cap[tid]:(S.cap[tid]={y:G.year,p:0,n:0});
   let x=d>0?Math.min(d,LEG_CAP-C.p):-Math.min(-d,LEG_CAP-C.n); x=Math.round(x*10)/10; if(!x)return 0;
-  if(x>0)C.p=Math.round((C.p+x)*10)/10; else C.n=Math.round((C.n-x)*10)/10; if(tid===ME())prInit(); const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan+x,0,100); return x; }
+  if(x>0)C.p=Math.round((C.p+x)*10)/10; else C.n=Math.round((C.n-x)*10)/10; const pr=fanAwayPr(tid,(G.clubT||{})[tid]); /* postreview3 12-12 parity: every club's own fan mood (AI clubs: per-club pr, as lcalFanAdd), same cap */ pr.fan=clamp((pr.fan??55)+x,0,100); return x; }
 /* --- interview lines: fact-tied, picked by hash --- */
 const LEG_Q={
   sell:{loyal:[c=>`${legJ(c.P,'은','는')} ${c.T} 팬들이 함께 키운 선수입니다. 떠나보내는 마음이 무겁네요.`,c=>`${c.T}에서 뛰어 봐서 압니다. ${c.P}의 빈자리는 쉽게 채워지지 않을 겁니다.`,c=>`${c.P}에게 고맙다는 말부터 하고 싶습니다. 팬들도 같은 마음일 거예요.`],
@@ -70,8 +70,8 @@ const LEG_Q={
     out:[c=>c.n>=5?`${c.n}연패를 하는 동안 바뀐 게 뭡니까? 뭐라도 바꿔야 합니다.`:`최근 20경기 ${c.w}승, 팬들 속이 타들어 갑니다.`,c=>`${legJ(c.T,'은','는')} 일단 눈앞의 한 경기부터 잡아야 합니다. 연패 전체를 한꺼번에 만회할 수는 없어요.`]},
   race:{
     loyal:[c=>`${c.T} ${c.rk}위라면 마지막 몇 주는 체력 싸움입니다. 불펜을 아껴야 해요.`,c=>`${c.T} 선수들이 여기까지 왔습니다. 남은 경기에서도 본인들 야구를 했으면 합니다.`],
-    crit:[c=>c.rk===1?`선두 ${c.T}도 안심할 수 없습니다. 지금부터 한 경기 한 경기가 결승전입니다.`:`선두까지 ${c.gb}경기 차면 남이 지기만 기다려선 안 됩니다. ${c.T}가 먼저 이겨야죠.`,c=>`${c.rk}위에 만족할 때는 아닙니다. ${c.T}는 남은 경기에서 잡을 경기를 놓치지 말아야 해요.`],
-    out:[c=>c.rk===1?`선두 ${c.T}, 이제 우리 팬들 목소리가 커질 때입니다!`:`${c.gb}경기 차면 따라잡을 수 있죠. ${c.T}가 마지막까지 몰아붙였으면 합니다!`,c=>`${c.T}가 ${c.rk}위라니 남은 일정표에 벌써 동그라미를 쳤습니다.`]},
+    crit:[c=>c.rk===1?`선두 ${c.T}도 안심할 수 없습니다. 지금부터 한 경기 한 경기가 결승전입니다.`:(c.gb>0?`선두까지 ${c.gb}경기 차면`:'선두와 승차도 없는데')+` 남이 지기만 기다려선 안 됩니다. ${c.T}가 먼저 이겨야죠.`,c=>`${c.rk}위에 만족할 때는 아닙니다. ${c.T}는 남은 경기에서 잡을 경기를 놓치지 말아야 해요.`],
+    out:[c=>c.rk===1?`선두 ${c.T}, 이제 우리 팬들 목소리가 커질 때입니다!`:(c.gb>0?`${c.gb}경기 차면 따라잡을 수 있죠.`:'선두와 승차도 없습니다. 충분히 뒤집을 수 있죠.')+` ${c.T}가 마지막까지 몰아붙였으면 합니다!`,c=>`${c.T}가 ${c.rk}위라니 남은 일정표에 벌써 동그라미를 쳤습니다.`]},
   champ:{loyal:[c=>`${c.y}년 우승을 축하합니다. ${c.T} 유니폼이 이렇게 자랑스러운 날이 또 올 줄 알았습니다.`,c=>`팬들과 함께 기다린 우승입니다. 후배들에게 고맙다고 말하고 싶어요.`],
     crit:[c=>`축하할 일입니다. 다만 한 번으로 끝나면 안 됩니다. 지키는 게 더 어렵습니다.`,c=>`${c.y}년 우승, 잘했습니다. 이제 이 전력을 어떻게 유지할지가 숙제예요.`],
     out:[c=>`${c.y}년 ${c.T} 우승! 오늘은 저도 팬으로 돌아가 마음껏 기뻐하겠습니다.`,c=>`이 맛에 야구합니다. ${c.T} 선수들 정말 대단합니다.`]},
@@ -181,7 +181,7 @@ function legAdvice(S,tid=ME()){ if(tid<0||!team(tid))return null; const o=dobj(G
   const ys=G.year, C=domestic(tid).filter(p=>p.age<=24&&legGroupOk(L.g,p)).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.age-b.age||a.id-b.id); const p=C[0]; if(!p)return null;
   const one=seasonTotalT(p,ys,'1군',tid), fut=seasonTotalT(p,ys,'퓨처스',tid); let line='', tip='';
   if(p.isP){ const o1=one&&one.outs||0, f1=fut&&fut.outs||0, e1=o1?pRate(one).era:null, ef=f1?pRate(fut).era:null, bb=o1?pRate(one).bb9:null;
-    line=o1?`올해 1군 ${Math.floor(o1/3)}이닝 평균자책점 ${e1.toFixed(2)}`:f1?`올해 퓨처스 ${Math.floor(f1/3)}이닝 평균자책점 ${ef.toFixed(2)}`:'아직 올해 등판 기록이 많지 않습니다';
+    line=o1?`올해 1군 ${ipStr(o1)}이닝 평균자책점 ${e1.toFixed(2)}`:f1?`올해 퓨처스 ${ipStr(f1)}이닝 평균자책점 ${ef.toFixed(2)}`:'아직 올해 등판 기록이 많지 않습니다';
     tip=o1<60&&f1>=60&&ef<=3.6?'퓨처스에서는 증명했습니다. 1군 불펜에서 짧게라도 던지게 해 보세요.':o1>=45&&bb>=5?'볼넷이 많습니다. 구속보다 초구 스트라이크를 먼저 주문하세요.':o1>=150?'이닝이 많이 쌓였습니다. 어린 어깨는 한번 무리하면 오래갑니다.':'서두르지 말고 한 가지 구종을 확실히 만들게 해 주세요.'; }
   else { const pa=one&&one.pa||0, fp=fut&&fut.pa||0, op=pa?bRate(one).ops:null, of=fp?bRate(fut).ops:null;
     line=pa?`올해 1군 ${pa}타석 OPS ${op.toFixed(3).replace(/^0/,'')}`:fp?`올해 퓨처스 ${fp}타석 OPS ${of.toFixed(3).replace(/^0/,'')}`:'아직 올해 타석 기록이 많지 않습니다';
