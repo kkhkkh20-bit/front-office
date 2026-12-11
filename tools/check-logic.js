@@ -12312,8 +12312,13 @@ T('[타구 추적 11-26] 공마다 물리 기록(r[20])을 그대로 모아 시�
   const lg0=JSON.stringify(G.bxLg); WORLD_BUILD++; let gw; try{ gw=simGame(G.day,pr[0],pr[1],false); bxFlush(g,y,'1군',(p,s)=>lineFor(p,y,s.tid,'1군')); } finally{ WORLD_BUILD--; }
   ok(!gw.S.h.bx&&!gw.S.a.bx&&!gw.S.h.bxL&&!gw.S.a.bxL,'세계 만들기 경기에서 집계함'); ok(JSON.stringify(G.bxLg)===lg0,'세계 만들기 중 시즌 줄·기준표를 씀');
   ok(!/[^a-zA-Z_.]R[(]/.test(String(bxPA)+String(bxFlush)+String(dzCalc)+String(bxStats)),'집계·계산이 본 난수를 부름'); });
-T('[타구 추적 11-26] 모든 구단 같은 기준·리그 보정: 기대 타율≈타율, 아웃·송구·도루 저지 기여 리그 합 0, 수비 능력과 상관, 저장·불러오기, 시즌 끝 격자 정리, 예전 저장, 선수·시즌당 저장 크기',()=>{ fresh(); simTo(()=>period()==='season'); const y=G.year, d0=G.day; let n=0;
-  for(let d=G.cal.open;d<G.cal.open+60&&n<200;d++){ const S=G.cal.sched[d]||[]; if(!S.length)continue; G.day=d; for(const [h,a] of S){ applyGame(d,h,a,simGame(d,h,a,false),false); n++; } } G.day=Math.max(G.day,d0); ok(n>=150,'준비 실패: 경기 '+n);
+T('[타구 추적 11-26] 모든 구단 같은 기준·리그 보정: 기대 타율≈타율, 아웃·송구·도루 저지 기여 리그 합 0, 수비 능력과 상관, 저장·불러오기, 시즌 끝 격자 정리, 예전 저장, 선수·시즌당 저장 크기',()=>{
+  fresh();
+  // Advance through actual league days so rotation, injury recovery and postponed games are handled together.
+  const games=()=>sum(G.teams.map(t=>(G.sea.tl[t.id]||[]).length))/2;
+  simTo(()=>period()==='season'&&games()>=200);
+  const y=G.year;
+  ok(games()>=150,'준비 실패: 경기 '+games());
   const L=Object.values(G.players).map(p=>[p,seasonTotal(p,y,'1군')]).filter(x=>x[1]);
   for(const t of G.teams){ const m=L.filter(x=>x[1].t===t.id); ok(m.filter(x=>!x[0].isP&&x[1].qb&&x[1].dz).length>=9&&m.filter(x=>x[0].isP&&x[1].qp).length>=5,'구단 '+t.id+' 선수 집계 부족(모든 구단 같은 기준)'); }
   let H=0,AB=0,TB=0,XH=0,XT=0; for(const [p,h] of L){ if(p.isP)continue; H+=h.h||0; AB+=h.ab||0; TB+=(h.h||0)+(h.d||0)+2*(h.tr||0)+3*(h.hr||0); const x=bxXOf(h,false); if(x){ XH+=x[0]; XT+=x[1]; } }
@@ -16883,7 +16888,10 @@ T('[12-07b 해설] 실제 경기 기록으로 만든 해설은 120자 안이고,
 T('[선수 분석 수비 1207] 수비 런 밸류는 추적 수비 기록(같은 시즌 리그 처리율 대비)에서만 나오고 기록이 없으면 비운다',()=>{ fresh(); const y=G.year, B=playersOf(G.user).filter(p=>!p.isP), b=B[0], c=B[1]; ok(b&&c,'준비 실패');
   const d=new Array(24).fill(0); d[0]=100; d[12]=80; G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{SS:d},g:[],a:new Array(9).fill(0),c:[0,0]}};
   try{ const r=new Array(23).fill(0); r[0]=10; r[12]=10; b.hist=[{...ZB,y,lvl:'1군',t:G.user,pa:60,ab:50,h:12,dz:{SS:r}}]; c.hist=[{...ZB,y,lvl:'1군',t:G.user,pa:60,ab:50,h:12}];
-    const a=playerAnalysis(b,y), s=dzSeason(seasonTotal(b,y,'1군')); ok(s&&Math.abs(s.oaa-2)<1e-9,'아웃 기여 계산 오류 '+(s&&s.oaa)); ok(Math.abs(a.runs.field-s.runs)<1e-9&&Math.abs(a.runs.field-1.6)<1e-9,'수비 런 밸류가 추적 기록과 다름 '+a.runs.field);
+    const h=seasonTotal(b,y,'1군'), a=playerAnalysis(b,y), s=dzSeason(h), raw=dzSeason(h,true);
+    // Raw OAA/FRV stay +2/+1.6 for WAR. The displayed values move to +1.6/+1.28.
+    ok(s&&raw.oaa===2&&Math.abs(s.oaa-1.6)<1e-9,'아웃 기여 계산 오류 '+(s&&s.oaa));
+    ok(a.runs.field===s.runs&&Math.abs(a.runs.field-1.28)<1e-9,'수비 런 밸류가 추적 기록과 다름 '+a.runs.field);
     ok(playerAnalysis(c,y).runs.field===null,'추적 기록 없는 선수에게 수비 런 밸류 생성'); }
   finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; } });
 /* ---- 12-06g game plan (47d_game_plan) ---- */
