@@ -472,3 +472,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Source commit `db9f2f21b`, tested against main `b078df67c`. Public 21-day combine snapshot, club-scoped paid workouts and scout booking, AI rating integration, draft board and high-school results. No main RNG added to measurement, booking or legacy initialization.
 - Sequential builds, static, combine 3/3, 11-09b 29/29, three-seed direct same-output through opening +40, and full fresh-world RNG identity passed. Draft 130/135 and 12-11 128/129; all six failures reproduced on unchanged main with identical messages.
 - Three-seed potential MAE 9.388 → 6.924, tier MAE 0.833 → 0.667, AI pick Spearman 0.607 → 0.619. Seed 11's correlation decreased. See [combine-1212.md](combine-1212.md) for per-seed numbers, limitations and six verified viewport captures.
+
+## 2026-12-12 — combine-1212-ready integration update
+
+- Merged tested main `3a1654119` in `a36f83b8d` and confined the draft board edit to the new combine column. The board matches main byte-for-byte with the new header and cell removed. The separate results route lives in the scouting menu.
+- Sequential builds, static, combine 3/3, 11-09b 29/29, three-seed direct same-output through opening +40, and full fresh-world identity passed. Draft 129/136 and 12-11 129/131; all eight distinct failures reproduced on unchanged main with identical messages.
+- Latest sample potential MAE 9.388 → 6.924, tier MAE 0.833 → 0.667, AI pick Spearman 0.570 → 0.573. Seed 22 decreased. Both viewports passed and all six captures were refreshed. See [combine-1212.md](combine-1212.md).

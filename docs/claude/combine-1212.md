@@ -12,29 +12,29 @@ A legacy save entering the combine window fills its missing snapshot from the re
 
 | Seed | Personal / AI tests | Report error width | Current MAE | Potential MAE | Tier MAE | AI pick Spearman ρ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 11 | 4 / 45 | 4.393 → 2.636 | 2.054 → 2.054 | 7.225 → 5.975 | 0.500 → 0.500 | 0.594 → 0.559 |
-| 22 | 4 / 45 | 4.190 → 2.514 | 1.107 → 1.107 | 11.201 → 6.309 | 1.000 → 0.750 | 0.616 → 0.670 |
-| 33 | 4 / 45 | 4.698 → 2.819 | 0.776 → 0.776 | 9.738 → 8.488 | 1.000 → 0.750 | 0.612 → 0.628 |
-| Mean | 4 / 45 | 4.427 → 2.656 | 1.312 → 1.312 | 9.388 → 6.924 | 0.833 → 0.667 | 0.607 → 0.619 |
+| 11 | 4 / 45 | 4.393 → 2.636 | 2.054 → 2.054 | 7.225 → 5.975 | 0.500 → 0.500 | 0.518 → 0.521 |
+| 22 | 4 / 45 | 4.190 → 2.514 | 1.107 → 1.107 | 11.201 → 6.309 | 1.000 → 0.750 | 0.636 → 0.620 |
+| 33 | 4 / 45 | 4.698 → 2.819 | 0.776 → 0.776 | 9.738 → 8.488 | 1.000 → 0.750 | 0.558 → 0.579 |
+| Mean | 4 / 45 | 4.427 → 2.656 | 1.312 → 1.312 | 9.388 → 6.924 | 0.833 → 0.667 | 0.570 → 0.573 |
 
-Each AI correlation uses 99 actual selections in each copy. Lower absolute error is better. Seed 11 had a lower rank correlation; the other two seeds gained enough to raise the three-seed mean by 0.012. Current-rating rounding left the reported current-rating MAE unchanged in this sample.
+Each AI correlation uses 99 actual selections in each copy. Seed 22 had a lower rank correlation. The three-seed mean increased by 0.003. The displayed current-rating MAE stayed the same in this sample.
 
 ## Verification
 
-Tested against main `b078df67c` (feature source commit `db9f2f21b`).
+Tested against main `3a1654119` (combined source commit `a36f83b8d`). Removing the new combine header and cell yields a byte-identical draft board. The combine results view is routed by the scouting menu.
 
 | Check | Result |
 | --- | --- |
 | Site build, engine build, static | Passed |
 | `ONLY=combine-1212` | 3/3 |
-| `ONLY=드래프트` | 130/135; all five failures reproduced on main |
-| `ONLY=12-11` | 128/129; the failure reproduced on main |
+| `ONLY=드래프트` | 129/136; all seven failures reproduced on main |
+| `ONLY=12-11` | 129/131; both failures reproduced on main |
 | `ONLY=11-09b` | 29/29 |
 | Direct same-output | Three seeds and five stages through opening +40 days matched main, including RNG |
-| Full fresh-world check | Matched main (1,511,169 calls and next draw 0.45699127251282334) |
+| Full fresh-world check | Matched main (1,511,372 calls and next draw 0.6247502127662301) |
 | Chromium | 1366×768 has no document scroll; 390×844 has no horizontal document overflow |
 
-The six baseline failures reproduced with exactly the same messages on the rebuilt main engine and unchanged main tests. They cover founding-draft three-year WAR, blue-chip realization, developmental-player promotion, recommendation order after watch-list changes, founding worker world equivalence, and stealing instructions under pickoff pressure.
+All eight distinct failures reproduced with exactly the same messages on the rebuilt main engine and unchanged main tests. One case is included in both filtered suites. The cases cover founding-draft AI trade activity and three-year WAR, blue-chip potential, developmental-player promotion, recommendation order after watch-list changes, founding worker world equivalence, overseas-offer persuasion when the roster is full, and morale RNG on appointment.
 
 ### Captures
 
