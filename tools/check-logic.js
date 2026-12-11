@@ -19064,6 +19064,22 @@ T('[12-11 투구 엔진] 플래그를 켜면 공 하나씩 타석을 치르고, 
     for(let i=1;i<seq.length;i++){ const a=FrontOfficeCore.pitchCountAfter(seq[i-1]); ok(seq[i].b===a.b&&seq[i].s===Math.min(2,a.s),'카운트 이어짐'); } }
   ok(n>50,'타석 수 '+n); for(const side of ['h','a'])for(const p of rec.box[side].pit)ok(totals[p.id]===p.pc,'투구 수 합계 불일치');
 });
+T('[12-11 투구 엔진 2단계] 접촉 품질은 타석마다 평균 0, 웜스타트·특성 훅도 목표 확률을 지킨다',()=>{
+  fresh(); const ps=playersOf(G.user).filter(q=>q.isP), bs=playersOf(G.user).filter(q=>!q.isP);
+  for(const [bb,k,hbp] of [[.083,.198,.0125],[.12,.14,.009],[.05,.27,.015]]){ const p=ps[1], b=bs[2], prof=peProfile(p,null), S=peSetup(b,p,prof), K=peSolve(S,bb,k,hbp), v=peChain(S,K.dz,K.mw,K.h), N=peCQNorm(S,K,PE.cq.hr);
+    ok(Math.abs(N.P-v[3])<1e-6,'접촉 품질 분포의 인플레이 확률이 사슬과 다름 '+JSON.stringify([N.P,v[3]]));
+    const K2=peSolve(S,bb+.004,k-.003,hbp,K), v2=peChain(S,K2.dz,K2.mw,K2.h); ok(Math.abs(v2[0]-bb-.004)<1e-3&&Math.abs(v2[1]-k+.003)<1e-3,'웜스타트 해가 목표를 못 맞춤'); }
+  /* 접촉 품질: 같은 타석을 여러 번 치르면 홈런 배수 평균 1, BABIP 이동 평균 0 (몬테카를로) */
+  { const p=ps[0], b=bs[0], prof=peProfile(p,null), S=peSetup(b,p,prof), K=peSolve(S,.083,.198,.0125), N=peCQNorm(S,K,PE.cq.hr); let n=0,m=0,q=0;
+    for(let i=0;i<6000;i++){ const r=withRng(rngHash('pe2test',i),()=>pePA(b,p,prof,S,K)); if(r.o!=='IP')continue; n++; m+=Math.exp(PE.cq.hr*r.cq)/(N.E2/N.P); q+=r.cq-N.E1/N.P; }
+    ok(n>3000&&Math.abs(m/n-1)<.03&&Math.abs(q/n)<.02,'접촉 품질 정규화가 평균을 바꿈 '+JSON.stringify([n,m/n,q/n])); }
+  /* 특성 훅: 초구 공략형(0-0 스윙 x1.6) -> 초구 스윙이 늘어도 사슬은 같은 목표를 낸다. 훅을 빼면 원래대로 */
+  { const p=ps[0], b=bs[1], prof=peProfile(p,null), base=peSetup(b,p,prof), hook=(S,bb)=>{ if(bb===b)S.szM[0]*=1.6; }; PE_HOOKS.setup.push(hook); let S;
+    try{ S=peSetup(b,p,prof); }finally{ PE_HOOKS.setup.pop(); } const K=peSolve(S,.083,.198,.0125), v=peChain(S,K.dz,K.mw,K.h);
+    ok(S.sz[0]>base.sz[0]*1.4&&Math.abs(v[0]-.083)<1e-3&&Math.abs(v[1]-.198)<1e-3,'특성 훅이 적용되지 않거나 목표를 못 맞춤'); ok(PE_HOOKS.setup.length===0&&PE_HOOKS.anchor.length===0,'훅 목록이 비어 있지 않음'); }
+  globalThis.__seed(1212); const c0=globalThis.__rngCalls(); PITCH_ENGINE=1; let r; try{ r=peResolve(bs[3],ps[2],null,{bb:.083,k:.198,hbp:.0125,hrA:.025,wall:.004},.61); }finally{ PITCH_ENGINE=0; }
+  ok(globalThis.__rngCalls()===c0&&(r==='BIP'||PE_BAB===0)&&Math.abs(PE_BAB)<.06,'투구 엔진 2단계가 주 난수를 쓰거나 BABIP 이동이 범위를 벗어남 '+r+' '+PE_BAB); PE_SEQ=null; PE_BAB=0;
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -1,4 +1,4 @@
-# 투구 단위 엔진 (Pitch-by-pitch engine) — 1단계
+# 투구 단위 엔진 (Pitch-by-pitch engine) — 1·2단계
 
 ## 요약 (Korean, for the owner)
 
@@ -8,7 +8,8 @@
 - 인플레이 타구는 기존 타구 물리(`bipResolve`/`bpPlay`)로 그대로 넘긴다.
 - 난수: 플래그를 꺼 두면 코드 경로·주 난수·저장이 main과 완전히 같다(`check-same-output` PASS). 켜도 공 단위 난수는 모두 `withRng(rngHash('pe1211',x,...))` 보조 흐름에서 뽑고, 타석마다 주 난수 사용 수는 결과 종류가 같으면 꺼 둔 때와 같다.
 - 3시즌(시드 11·22·33, 2,145경기) 결과: 삼진 19.6→19.9%, 볼넷 9.2→9.2%, 홈런 2.58→2.62%, BABIP .334→.332, 경기당 득점 5.33→5.34, 타석당 투구 4.02→3.98. 시즌 시뮬 시간 +8.6%(예산 25%).
-- 남은 차이(2단계에서 맞춤): 헛스윙률 16%(참고치 22~25%), 존 비율 55%(참고 약 50%), 볼넷 타석 6.7구(꺼 둔 모형 5.7), 인플레이 타석 3.3구(3.6), 3-0 카운트 2%(5%).
+- 2단계(브랜치 `pitch-engine2-1211`): 카운트별 존·스윙·파울 표를 투구 단위 참고치에 맞춰 다시 보정(존 50%, 스윙 46%, 초구 스트라이크 62%, 타석당 투구 볼넷 5.9·삼진 5.0·인플레이 3.5, 3-0 카운트 4.6%). 인플레이 타구의 질을 카운트·코스(한가운데/가장자리/존 밖)·구종으로 나누되, 타석마다 평균은 기존 확률과 같게 맞춤: 유리한 카운트 홈런/인플레이 4.4%, 불리한 카운트 3.1%(1단계는 둘 다 3.7%). 6시즌 평균 삼진 19.8→19.9%, 볼넷 9.2→9.15%, 경기당 득점 5.33→5.27(시드 묶음 간 차이 ±0.1 안). 시즌 시뮬 시간 +7.3%.
+- 2단계 남은 차이: 헛스윙률 21%(참고치 22~25% 하단 아래), 삼진 중 루킹 24%(참고 약 25~28%). 둘 다 삼진·볼넷을 고정한 채로는 서로 밀어내는 값이라 3단계 피로·경기 상황 연결 뒤 다시 본다.
 - 선수 특성(FM식 선호 플레이, 계획 `artifacts/player-traits-plan-1211.md`)은 이 엔진 바로 다음 작업이며, 투수 특성(결정구, 초구 승부, 몸쪽 승부 등)은 이 엔진의 공 단위 단계가 있어야 붙일 수 있다.
 
 ## 1. Where the engine sits
@@ -93,6 +94,44 @@ PA-level targets are the current sim's own season output (the sim is already tun
 
 Reading: PA outcomes and run scoring match (K +0.3 pp is the only gap above ~2 SE; candidates are Newton steps that hit the clamp for extreme targets and the shorter BIP PAs changing in-game fatigue; stage 2 checks both). Pitch-level shape is not tuned yet: the solver compensates for chase and foul rates that are too high by lowering whiffs and raising zone rate. The count tables were set with a 30,000-PA micro run (see `PE_ZL/PE_SZ/PE_SO/PE_FOUL`) to keep P/PA ~4.0 so pitcher fatigue and pitch-count limits stay where they are.
 
+### 5b. Stage 2 calibration (branch `pitch-engine2-1211`)
+
+Sources. KBO league Swing% 47.1% (Ben Howell, "Modeling Plate Discipline from the KBO to MLB", 2021) is the only KBO pitch-level league figure found. Others are public MLB league references: Zone% ~49-50, Z-Swing ~65-67, O-Swing ~28-31, Z-Contact ~85, O-Contact ~58-60, Whiff/swing ~23-25, F-Strike ~60-62, foul/contact ~50. Count splits of zone% and swing% (0-0 ~50/29 ... 3-0 ~62/10, 3-2 ~55/70) are approximate shape priors from memory of public splits, not verified figures; they keep count shapes plausible (two-strike chase highest, 3-0 take) and carry low weight.
+
+Method. `tools/pitch-engine-micro.cjs` collects 30,000 real PAs (pairs + anchor targets) from a season with the engine on and replays them through the chain in under a second; a coordinate-descent fit (analytic chain expectations: visits per count from a forward pass, P/PA by outcome as sum_c visits_c x P(outcome | c)) set `PE.zl/sz/so/foul/wz/wo`. Out-of-sample micro check (seed 22): K 20.4 vs anchor 20.5, BB 8.5 vs 8.6, Zone 48.1, Swing 45.3, Whiff 21.7, F-Strike 60.0, P/PA 3.93. No PA hit the solve clamp.
+
+Contact quality. For a ball in play, `cq = count term + pitch class (fastball +.05, other -.05) + location (out of the zone -.35; in the zone .45 x (2/3 - d), d = Chebyshev distance of the pitch from the heart, uniform zone point gives E[d]=2/3)`. Count term from +.35 (3-0) to -.30 (0-2). `peCQNorm` runs a forward pass over the solved chain and gives E[cq] and E[exp(a cq)] over that PA's own in-play distribution, so: BABIP shift `PE_BAB = .06 (cq - E[cq])` (mean 0 per PA; feeds `bipResolve` -> exit velocity in `bpPlay`), HR and wall-double shares x `exp(cq)/E[exp(cq)]` (mean 1 per PA: the PA's HR rate stays hrA exactly). Rule test checks both by Monte Carlo and that the forward pass's in-play probability equals the chain's.
+
+Speed. Per game, the pair setup (`peSetup` + `peCompile`, per-count/per-pitch constants) and the last solution are cached on the fielding side (`_peCache` WeakMap, not saved); the solve warm-starts from the pair's last (dz, mw, h) and reuses its Jacobian for the first step.
+
+`node tools/pitch-engine-calib.cjs 3 11` and `3 44` (6 seasons, 4,290 games per mode; P/PA rows are per pitch record):
+
+| stat | engine off | stage 1 on (3 seasons) | stage 2 on |
+|---|---|---|---|
+| K% | 19.8 | 19.9 | 19.9 |
+| BB% | 9.2 | 9.2 | 9.15 |
+| HBP% | 1.26 | 1.3 | 1.21 |
+| HR% | 2.56 | 2.62 | 2.53 |
+| BABIP | .334 | .332 | .334 |
+| AVG / OBP / SLG | .281/.355/.428 | .280/.354/.426 | .280/.353/.424 |
+| R/G | 5.33 | 5.34 | 5.27 (5.16 seeds 11-33, 5.37 seeds 44-66) |
+| P/PA | 4.03 | 3.98 | 3.98 |
+| P/PA K / BB / BIP | 4.82 / 5.73 / 3.61 | 5.10 / 6.73 / 3.32 | 5.03 / 5.86 / 3.46 |
+| Zone% | 51.7 | 55.4 | 50.2 |
+| Swing% (Z / O) | 49.0 (70.3 / 26.2) | 51.5 (72.0 / 26.2) | 45.6 (65.4 / 25.7) |
+| Z-Contact / O-Contact % | 82.2 / 65.8 | - | 86.4 / 60.2 |
+| Whiff%/swing (SwStr%) | 22.2 (10.9) | 16.2 (8.4) | 21.0 (9.6) |
+| Foul%/contact | 54.6 | 59.4 | 51.2 |
+| F-Strike% | 61.1 | 69.3 | 61.6 |
+| 1st-pitch BIP% | 12.1 | 12.9 | 10.9 |
+| 3-0 / 3-2 reached % | 5.4 / 17.0 | 2.0 / 15.7 | 4.6 / 17.6 |
+| looking K share % | 27.9 | 21.4 | 23.7 |
+| H/BIP ahead / behind in count | .363 / .358 | - | .367 / .353 |
+| HR/BIP % ahead / behind | 3.75 / 3.73 | - | 4.38 / 3.14 |
+| season s (seeds 11-33, alone on the machine) | 63.7 | - | 68.4 (+7.3%) |
+
+Engine-off column is the cosmetic sequence model (not a reference). Run-to-run spread between seed groups is ~0.1 R/G and ~0.3 pp K (a contact-quality-off control run, same seeds, gave 5.28 / 5.44 R/G for the two groups), so the stage-2 PA rows match the engine-off rows within noise; stage 3 rechecks with more seasons once fatigue reads real pitches. Whiff% sits just under the 22-25 reference: with K and BB pinned by the anchor, more whiffs need fewer foul-extended two-strike PAs, which pushes P/PA K and 3-2 frequency off; the fit settled at 21.
+
 ## 6. RNG plan
 
 - Flag off: `peOn()` is false, `PE_SEQ` stays null, the call site's expressions reduce to the old ones, the HBP rate is now computed before `x=R()` (no RNG, same value). `BASE_ENGINE=<main build> node tools/check-same-output.cjs` → PASS (3 seeds, all 5 stages identical hashes, call counts and next draw). Note: the stored baseline `tools/data/same-output-baseline.json` is stale on main itself (main fails at `foundingDraft` against it with identical call counts), so compare against a main build until someone rewrites it on a known-good tree.
@@ -103,20 +142,30 @@ Reading: PA outcomes and run scoring match (K +0.3 pp is the only gap above ~2 S
 ## 7. Save and performance budget
 
 - Save: no new fields. Pitch lists use the existing `r[15]` `{v:1,pitches}` format; length per PA is about the same (3.98 vs 4.02), so save size does not grow. The flag is a runtime switch, not saved. Old saves need no migration (`ONLY="11-09b"` passes: 23/23). Old records keep their cosmetic sequences.
-- Time: season sim +8.6% (71.7 s → 77.9 s per season, same machine, harness wall time of regular-season days). Budget: +25%. The per-PA Newton solve (~50 µs incl. the PA itself) is most of it; stage 2 can cache the solve per (pitcher, batter, rounded targets) in a game and warm-start from the last solution.
+- Time: stage 1 season sim +8.6% (71.7 s → 77.9 s). Stage 2 +7.3% (63.7 s → 68.4 s, seeds 11-33, no other load; a CPU profile puts the engine's own functions at ~2.5 s per season, the solve ~1.3 s of it before Jacobian reuse). Budget: +25%. Stage 2 adds no saved fields (caches are WeakMaps on per-game objects).
 
 ## 8. Stages to release (all behind the flag until stage 6)
 
-1. **Core + harness (this branch `pitch-engine-1211`).** State machine, rating shape, anchored solve, BIP handoff, real pitch records/counts, calibration harness, rule test.
-2. **Pitch-level calibration and contact quality.** Source KBO pitch-level references; tune count tables to Whiff ~22-25, Zone ~50, P/PA by outcome (BB ~5.7, K ~4.9, BIP ~3.6), 3-0 frequency; close K +0.3 pp. Contact quality from count, location (heart/edge) and pitch type → batted-ball type mix and launch inputs of `bipMix`/`bpPlay`, mean-preserving against the PA anchor (hitter's counts hit harder, two-strike contact weaker). Solver cache/warm start.
+1. **Core + harness (branch `pitch-engine-1211`).** State machine, rating shape, anchored solve, BIP handoff, real pitch records/counts, calibration harness, rule test.
+2. **Pitch-level calibration and contact quality (done, branch `pitch-engine2-1211`, see 5b).** Source KBO pitch-level references; tune count tables to Whiff ~22-25, Zone ~50, P/PA by outcome (BB ~5.7, K ~4.9, BIP ~3.6), 3-0 frequency; close K +0.3 pp. Contact quality from count, location (heart/edge) and pitch type → batted-ball type mix and launch inputs of `bipMix`/`bpPlay`, mean-preserving against the PA anchor (hitter's counts hit harder, two-strike contact weaker). Solver cache/warm start.
 3. **In-game integration.** Fatigue per actual pitch (replace the `N()` pre-estimate in the fatigue term), steals/pickoffs/wild pitches/passed balls on pitch events, manager-mode pitch orders (take, pitch around, hit-and-run on the pitch, IBB, replace `mgS.pcd`), game-plan pitch mix and attack plans, both clubs alike.
 4. **Broadcast/UI.** Live text and 3D from the real sequence (already compatible format), pitcher/batter pitch stats (usage, velo, whiff, zone, chase), strikes/balls in box scores.
 5. **Traits hookup.** FM-style player traits (plan `artifacts/player-traits-plan-1211.md`, on the owner's PC) come right after this engine; pitcher traits (put-away pitch, first-pitch strike, works inside, nibbler) and batter traits (first-pitch swinger, patient, two-strike approach) attach to the pitch-level terms here, so they depend on stages 1-3.
 6. **Release.** Flag on for all games (user and AI alike), balance pass over multi-season runs (aging, awards, salaries read these stats), rewrite same-output baseline, patch-note entry (Korean, new feature).
 
+## 8b. Trait hook points (stage 2)
+
+`PE_HOOKS` (46e) is where the player-traits plan attaches (empty until traits ship; a rule test pushes one and pops it):
+
+- `PE_HOOKS.setup.push((S,b,p,prof)=>...)` runs once per batter-pitcher pair per game before `peCompile`. Fields: `S.zlC[c]` zone-logit add by count (pitcher approach: nibbler <0, first-pitch strike thrower >0 at c=0), `S.szM[c]` / `S.soM[c]` zone-swing / chase multipliers by count (batter: first-pitch swinger `szM[0]`, patient hitter, two-strike approach `soM[2,5,8,11]`), `S.wf[t]` whiff factor of pitch t (put-away pitch), `S.foulC` foul-share add (spoiler / two-strike battler), `S.cqC[c]` contact-quality add by count (hitter's-count masher), pitch mix via `peOwnMix(S)` then `S.W[c][t]` (put-away pitch with two strikes, fastball-heavy pitcher; renormalized).
+- `PE_HOOKS.anchor.push((A,b,p,fs)=>...)` runs every PA before the solve and may change `A.bb/k/hbp/hrA/wall` (a trait's outcome effect).
+- Setup hooks only change how a PA reaches its result (the solve re-anchors); anchor hooks change the result. Hooks must read only player data and game state (no main `R()`), and act the same for user and AI clubs. A hook reading game state that changes within a game (score, inning) must set `PE_HOOKS.nocache=true` (setup then runs per PA, slower) or use an anchor hook.
+
 ## 9. Files
 
 - `src/engine/matches/46e_pitch_engine.js` — engine (flag, profile cache, count tables, chain, solve, PA sim, `peResolve`).
 - `src/engine/matches/06_game.js` — `outcome()` branch on `peResolve`, `simGame0` takes `PE_SEQ` for pitch count and record.
-- `tools/pitch-engine-calib.cjs` — harness (`node tools/pitch-engine-calib.cjs [seasons] [seed0]`, env `MODE=off|on|both`, `JSON=1`).
-- `tools/check-logic.js` — rule `[12-11 투구 엔진]`.
+- `tools/pitch-engine-calib.cjs` — harness (`node tools/pitch-engine-calib.cjs [seasons] [seed0]`, env `MODE=off|on|both`, `JSON=1`, `PESET='{...}'` PE overrides with the engine on).
+- `tools/pitch-engine-micro.cjs` — micro replay for tuning (`node tools/pitch-engine-micro.cjs [N] [seed]`, env `SET='{...}'`; `require(...).load(N,seed)` exposes `PE`, `replay()`, the collected PAs and chain functions for a fit script).
+- `tools/check-logic.js` — rules `[12-11 투구 엔진]`, `[12-11 투구 엔진 2단계]`.
+- `src/engine/matches/06_game.js` — stage 2 adds `PE_BAB` to the BIP's BABIP when the engine resolved the PA as `BIP` (flag off: unchanged expression).
