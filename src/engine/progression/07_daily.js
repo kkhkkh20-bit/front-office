@@ -93,6 +93,14 @@ function rankOf(tid){ const P=G.ps; if(P&&P.order){ const i=P.order.findIndex(x=
 /* 시즌 제한(현재 꺼 둠): 켜면 첫 시즌을 마치고 스토브리그 직전에서 멈춘다 */
 const GAME_VER='0.9'; const DEMO={on:false,seasons:1}; /* 무료 정식 공개: 시즌 제한 없음 */
 function demoOver(){ return DEMO.on&&G.year>=(G.startY||2026)+DEMO.seasons-1&&!G.unemp; }
+function injReturnMail(p,I){
+  const fx=injFxNow(p), hd=(injEpisode(p)||{}).days||0;
+  const t=`${p.name}이(가) ${I?I.n+'에서':'부상에서'} 돌아왔습니다.${fx.length?' 실전 감각과 몸 상태는 경기를 뛰면서 되찾아야 합니다.':''}${injReturnVelText(p)}${I&&I.re?` 복귀 후 ${I.re[1]}일 동안은 재발 위험이 높습니다.`:''}`;
+  if(injDelegOn())return note('복귀',t,p.id,`${p.name} · ${I?I.n:'부상'}에서 복귀`);
+  /* Pause only for regulars out at least 10 days, or any player out at least 45 days. */
+  const important=(hd>=10&&p.e1&&(()=>{ try{ return isRegular(p); }catch(e){ return false; } })())||hd>=45;
+  return important?mail(FROM.복귀,headline(t),t,{ref:p.id,kind:'복귀',acts:kindActs('복귀',p.id),imp:true}):note('복귀',t,p.id);
+}
 function processDay(){ return apHold(processDay0); } /* perf 12-08: player-list cache for the day (01_rules apList) */
 function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)G.aiTruth=1; if(!WORLD_BUILD&&period()==='pre'&&G.cal&&G.day<G.cal.camp&&G.fat0Y!==G.year){ G.fat0Y=G.year; for(const p of Object.values(G.players))p.fat=0; } /* review 12-05: a new game starts in January with 2025 fatigue still on players (newYear clears it only from the second season). RNG-free, once per year */ try{ finPlanSnap(); }catch(e){} /* budget-by-category snapshot per budget lock (19b, owner 11-26) */ /* owner 11-26: AI sees true potential from the first played day (16_trade potSeenD) */ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
   if(G.demoEnd)return;
@@ -142,7 +150,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   recoverAll(1);
   if(o.w===0)for(const p of Object.values(G.players)){ if(p.sf&&p.sf.y===G.year)p.sf.m=clamp((p.sf.m||0)*.65+N(0,(p.foreign?.75:.55)*volF(p)),-2.5,2.5); /* 기복이 큰 선수는 슬럼프·상승세 폭도 크다 */ }
   for(const p of Object.values(G.players)) if(p.pain)try{ injPainTick(p); }catch(e){ console.error(e); } /* 12-06i: deferred layoff after 진통제 투혼 */
-  for(const p of Object.values(G.players)) if(p.injOut>0){ if(injRecoveryTick(p)){ const I=INJ[p.injK]; if(I&&I.re)p.reInj={k:p.injK,left:I.re[1],m:I.re[0],d:G.day}; if(p.team===G.user){ const fx=injFxNow(p); const hd=(injEpisode(p)||{}).days||0; /* 진행을 멈추는 복귀 소식은 1군 주전의 10일 이상 부상, 또는 45일 이상 장기 부상만(플레이 리뷰 11-12: 물집·2군 선수 복귀로 시즌당 16번 멈춤) */((hd>=10&&p.e1&&(()=>{ try{ return isRegular(p); }catch(e){ return false; } })())||hd>=45?(k,t,r)=>mail(FROM[k],headline(t),t,{ref:r,kind:k,acts:kindActs(k,r),imp:true}):note)('복귀',`${p.name}이(가) ${I?I.n+'에서':'부상에서'} 돌아왔습니다.${fx.length?' 실전 감각과 몸 상태는 경기를 뛰면서 되찾아야 합니다.':''}${injReturnVelText(p)}${I&&I.re?` 복귀 후 ${I.re[1]}일 동안은 재발 위험이 높습니다.`:''}`,p.id); } delete p.injK; } }
+  for(const p of Object.values(G.players)) if(p.injOut>0){ if(injRecoveryTick(p)){ const I=INJ[p.injK]; if(I&&I.re)p.reInj={k:p.injK,left:I.re[1],m:I.re[0],d:G.day}; if(p.team===G.user)injReturnMail(p,I); delete p.injK; } }
   if(day!==G.cal.open)try{ fTmpDaily(); }catch(e){} /* 재활이 끝난 날 바로 외국인 복귀 결정(검수 11-09t: 하루 늦게 떴다) */
   try{ medDaily(); }catch(e){ console.error(e); } /* 12-09 medical department (24m) */
   try{ injDaily(); loadDaily(); if(o.w===1&&G.day>G.cal.open)loadWeekly(); }catch(e){}
@@ -208,6 +216,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   offerDropCool(); G.offers=(G.offers||[]).filter(x=>{ if(x.exp<day||!tradeOpen()){ addLog(`${tname(x.from)}의 트레이드 제안이 ${x.exp<day?'만료':'트레이드 마감으로 무효가'}되었습니다.`); offerMailDone(x.id); return false;}
     const why=offerBlockMsg(x); if(why){ note('트레이드',`${tname(x.from)}이(가) 트레이드 제안을 철회했습니다. ${why}`); offerMailDone(x.id); return false; } /* 그사이 성사될 수 없게 된 제안은 자동 철회 */ return true; });
   playPromiseTick(); /* 그날 실제 출전을 반영한 약속은 소속 구단·연도와 함께 즉시 이행한다(#746·747·749). */
+  if(o.w===0)injWeekMail();
   lateYearTurn();
   obsWatchFix(); /* 하루 중 채용·이직·은퇴로 줄어든 집중 관찰 정원도 즉시 반영(#654) */
   try{ watchListPrune(); }catch(e){} /* 12-06y 관찰명단: retired/deleted/signed ids leave the watch lists (RNG-free) */
@@ -231,7 +240,7 @@ function boxSnap(g){
   const nodes=new Map(), roots=[];
   const take=o=>{ if(!o||typeof o!=='object'||nodes.has(o))return; const row={v:Object.entries(o),len:Array.isArray(o)?o.length:null}; nodes.set(o,row); for(const [,v] of row.v)take(v); };
   const watch=(o,keys)=>{ if(!o)return; for(const k of keys){ const v=o[k]; roots.push([o,k,Object.prototype.hasOwnProperty.call(o,k),v]); if(Array.isArray(v)&&v.length>60&&!nodes.has(v)){ nodes.set(v,{v:Object.entries(v),len:v.length}); for(let i=0;i<30;i++)take(v[i]); for(let i=v.length-30;i<v.length;i++)take(v[i]); } else take(v); } }; /* 긴 기록(소식함·기사·이벤트)은 목록 순서·길이와 앞뒤 30건(새로 붙거나 고쳐지는 쪽)만 깊이 보관한다(성능 11-18) */
-  watch(G,['mail','stops','mailSeq','evs','evf','evlog','evRecent','evSeq','news','newsSeq','pr','wire','ownerLog','iv','ivSeq','reporters','feats','featN','featSeq','gbest','spend','memoL','autoLog','relPlay']);
+  watch(G,['mail','stops','mailSeq','evs','evf','evlog','evRecent','evSeq','news','newsSeq','pr','wire','ownerLog','iv','ivSeq','reporters','feats','featN','featSeq','gbest','spend','memoL','autoLog','relPlay','injWeek']);
   watch(G.sea,['rec','tl']);
   const PJ=[]; for(const k of ['h','a']){ const s=g.S[k]; take(team(s.tid)); for(const id of s.box.keys()){ const p=G.players[id]; if(p&&!nodes.has(p))PJ.push([p,JSON.stringify(p)]); } } /* 선수는 JSON 사본으로(성능 11-18: 한 경기 50명 × 수백 가지를 하나씩 걷던 비용이 하루 1초를 넘었다). 선수 객체 자체는 그대로 두고 내용만 되돌린다 */
   return ()=>{ apDirty(); for(const [o,row] of nodes){ const keys=new Set(row.v.map(x=>x[0])); for(const k of Object.keys(o))if(!keys.has(k))delete o[k]; for(const [k,v] of row.v)o[k]=v; if(row.len!=null)o.length=row.len; } for(const [o,k,had,v] of roots)if(had)o[k]=v; else delete o[k]; for(const [p,j] of PJ){ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(j)); } };

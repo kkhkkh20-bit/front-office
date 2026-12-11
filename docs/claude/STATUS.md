@@ -2,8 +2,9 @@
 
 Updated 2026-12-11.
 
-## Players' assoc 12-11
-- `players-assoc-1211` (pushed, no PR): KPA stance on terr-pick/expansion votes + small nudge + relation +-1. same-output FAIL is pre-existing on main (identical hashes).
+## Ready branches (12-11)
+
+- drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
 
 ## Injury body map
 

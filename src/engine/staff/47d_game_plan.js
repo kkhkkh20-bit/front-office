@@ -26,26 +26,76 @@ const GP_FIELD_ROWS={
   left:['당겨치는 좌타자',['left','off','auto']],
   right:['당겨치는 우타자',['right','off','auto']]
 };
-function gpFieldFix(v,tid){
-  const rules={}, bands={};
-  for(const [row,[,choices]] of Object.entries(GP_FIELD_ROWS)){
-    const choice=v?.rules?.[row]??(v?.mode===row?row:'auto');
-    rules[row]=choices.includes(choice)?choice:'auto';
-    const source=v?.bands?.[row]??(row==='base'?v?.players:null);
-    const players={};
-    for(const id of Object.keys(source||{}).map(Number).filter(Number.isInteger)){
-      const p=G.players[id], x=source[id];
-      if(!p||!x||(tid!=null&&p.team!==tid))continue;
-      const d=x.d===-1||x.d===1?x.d:0, a=x.a===-1||x.a===1?x.a:0;
-      if(row!=='base'||d||a)players[id]={d,a};
-    }
-    if(Object.keys(players).length)bands[row]=players;
+
+const GP_FIELD_CONDITIONS={
+  base:'평소',in:'3루 주자·2아웃 전·접전',dp:'1루 주자·2아웃 전',
+  deep:'9회(후반) 1점 차 리드',bunt:'번트 예상 타자',left:'당겨치는 좌타자',
+  right:'당겨치는 우타자',fast:'발 빠른 타자',power:'장타자',walk:'끝내기 위기'
+};
+const GP_FIELD_AXES={
+  id:['내야 깊이',{auto:'감독 판단',normal:'보통',in:'전진',corners:'코너만 전진',dp:'병살 대형',back:'후진'}],
+  ia:['내야 좌우',{auto:'감독 판단',normal:'정상',left:'좌타 시프트',right:'우타 시프트',partial:'부분 시프트',five:'5인 내야'}],
+  od:['외야 깊이',{auto:'감독 판단',normal:'보통',in:'전진',deep:'후진(장타 방지)'}],
+  oa:['외야 좌우',{auto:'감독 판단',normal:'정상',left:'좌측으로',right:'우측으로'}],
+  sp:['특수',{none:'없음',line:'라인 수비',bunt:'번트 수비',hold:'견제 강화'}]
+};
+const GP_FIELD_MAX=12;
+function gpFieldLegacyAxes(pick){
+  switch(pick){
+    case 'in': case 'dp': return {id:pick};
+    case 'deep': return {od:'deep'};
+    case 'left': case 'right': return {ia:pick,oa:pick==='right'?'left':'right'};
+    case 'base': case 'off': return {id:'normal',ia:'normal',od:'normal',oa:'normal'};
+    default: return {};
   }
-  return {rules,bands};
 }
-function gpFieldBands(F,row){
-  const normal=F?.bands.base, specific=F?.bands[row];
-  return row==='base'||!specific?normal:{...normal,...specific};
+function gpFieldRule(condition,axes={},bands={}){
+  const rule={condition};
+  for(const [axis,[,options]] of Object.entries(GP_FIELD_AXES)){
+    rule[axis]=Object.hasOwn(options,axes[axis])?axes[axis]:axis==='sp'?'none':'auto';
+  }
+  rule.bands=bands;
+  return rule;
+}
+const GP_FIELD_AUTO={rules:[gpFieldRule('base')]};
+function gpFieldFix(v,tid){
+  if(!v)return {rules:[gpFieldRule('base')]};
+  const clean=(r)=>{
+    const bands={};
+    for(const [key,x] of Object.entries(r.bands||{})){
+      const id=Number(key), p=G.players[id];
+      if(!Number.isInteger(id)||!p||!x||(tid!=null&&p.team!==tid))continue;
+      const d=x.d===-1||x.d===1?x.d:0, a=x.a===-1||x.a===1?x.a:0;
+      if(r.condition!=='base'||d||a)bands[id]={d,a};
+    }
+    const rule=gpFieldRule(r.condition,r,bands);
+    if(r.legacy?.condition===r.condition&&GP_FIELD_ROWS[r.condition]?.[1].includes(r.legacy.pick)){
+      rule.legacy={condition:r.condition,pick:r.legacy.pick};
+    }
+    return rule;
+  };
+  let rows=v.rules;
+  if(!Array.isArray(rows)&&!rows&&!v.bands&&!Object.hasOwn(GP_FIELD_ROWS,v.mode)){
+    rows=[{condition:'base',bands:v.players}];
+  }else if(!Array.isArray(rows)){
+    rows=Object.entries(GP_FIELD_ROWS).flatMap(([condition,[,choices]])=>{
+      const value=v.rules?.[condition]??(v.mode===condition?condition:'auto');
+      const pick=choices.includes(value)?value:'auto';
+      const axes=gpFieldLegacyAxes(pick);
+      const bands=v.bands?.[condition]??(condition==='base'?v.players:null);
+      return [{...axes,condition,bands,legacy:{condition,pick}}];
+    });
+  }
+  const base=rows.find(r=>r?.condition==='base')||{condition:'base'};
+  return {rules:[...rows.filter(r=>r&&r.condition!=='base'&&Object.hasOwn(GP_FIELD_CONDITIONS,r.condition)).slice(0,GP_FIELD_MAX-1).map(clean),clean(base)]};
+}
+function gpFieldMigrate(){
+  const g=G.gplan;
+  if(g?.L?.field)g.L.field=gpFieldFix(g.L.field,g.tid);
+}
+function gpFieldBands(F,index){
+  const normal=F?.rules.at(-1)?.bands, specific=F?.rules[index]?.bands;
+  return specific&&specific!==normal?{...normal,...specific}:normal;
 }
 /* Recorded spray angles use field coordinates. Switch hitters have no per-point batting side in old saves. */
 function gpFieldSpray(b,side){
@@ -75,6 +125,71 @@ function gpFieldChoice(rules,style,inn,outs,base,lead,readSpray,side){
   }
   const choice=rules?.[row]||'auto';
   return {row,pick:choice==='auto'?row:choice==='off'?'base':choice};
+}
+
+// Legacy rows and manager defaults keep the six-row table's thresholds.
+function gpFieldLegacyMatches(condition,style,{inn,outs,base,lead,side,spray}){
+  switch(condition){
+    case 'in': return style>0&&!!base[2]&&outs<2&&inn>=(style===2?7:8)&&Math.abs(lead)<=1;
+    case 'dp': return !!base[0]&&outs<2;
+    case 'deep': return style>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2];
+    case 'left': case 'right':
+      return style>0&&condition===(side==='R'?'right':'left')&&gpFieldShift(spray(),side,style)===condition;
+    default: return condition==='base';
+  }
+}
+const GP_FIELD_MANAGER=[0,1,2].map(style=>({rules:['in','dp','deep','left','right','base']
+  .filter(condition=>style>0||condition==='dp'||condition==='base')
+  .map(condition=>({...gpFieldRule(condition),legacy:{condition,pick:'auto'}}))}));
+function gpFieldMatches(condition,C,style){
+  const {inn,outs,base,lead,side,batter,isBot,buntLikely,spray}=C;
+  switch(condition){
+    case 'in': return !!base[2]&&outs<2&&Math.abs(lead)<=1;
+    case 'dp': return !!base[0]&&outs<2;
+    case 'deep': return inn>=9&&lead===1;
+    case 'bunt': return buntLikely;
+    case 'left': case 'right':
+      return condition===(side==='R'?'right':'left')&&gpFieldShift(spray(),side,Math.max(1,style))===condition;
+    case 'fast': return (batter?.r.spd??0)>=68;
+    case 'power': return (batter?.r.pow??0)>=68;
+    case 'walk': return isBot&&inn>=9&&lead>=0&&base.filter(Boolean).length>lead;
+    default: return condition==='base';
+  }
+}
+function gpFieldContext(batter,p,inn,outs,base,lead,isBot,buntLikely){
+  const side=bipSide(batter,p);
+  let sample;
+  return {batter,side,inn,outs,base,lead,isBot,buntLikely,spray:()=>sample??=gpFieldSpray(batter,side)};
+}
+function gpFieldResolve(F,style,C,previewIndex){
+  const {inn,outs,base,lead,spray,side}=C;
+  F=F||GP_FIELD_AUTO;
+  const index=previewIndex??F.rules.findIndex(r=>{
+    const legacy=r.legacy?.condition===r.condition?r.legacy:null;
+    return legacy?gpFieldLegacyMatches(r.condition,legacy.pick==='auto'?style:Math.max(1,style),C)
+      :gpFieldMatches(r.condition,C,style);
+  });
+  const rule=F.rules[index], legacy=rule?.legacy;
+  /* a migrated 12-11 table row keeps its old formation; edited axes apply on top of it (auto axes follow the old row, not the global manager judgment) */
+  const legacyPick=legacy&&legacy.condition===rule.condition?(legacy.pick==='auto'?rule.condition:legacy.pick==='off'?'base':legacy.pick):null;
+  const original=legacyPick?gpFieldRule(rule.condition,gpFieldLegacyAxes(legacy.pick)):null;
+  if(original){
+    if(Object.keys(GP_FIELD_AXES).every(axis=>rule[axis]===original[axis])){
+      const axes={id:'normal',ia:'normal',od:'normal',oa:'normal',sp:'none',...gpFieldLegacyAxes(legacyPick)};
+      return {axes,players:gpFieldBands(F,index),pick:legacyPick,index,guardHome:false,active:false};
+    }
+  }
+  const pick=legacyPick??gpFieldChoice(null,style,inn,outs,base,lead,spray,side).pick;
+  const auto=gpFieldLegacyAxes(pick), axes={};
+  for(const axis in GP_FIELD_AXES)axes[axis]=rule?.[axis]&&rule[axis]!=='auto'?rule[axis]:auto[axis]||'normal';
+  axes.sp=rule?.sp||'none';
+  return {axes,players:gpFieldBands(F,index),pick,index,guardHome:rule?.id==='in'&&rule.id!==original?.id&&!!base[2]&&outs<2,
+    active:Object.keys(GP_FIELD_AXES).some(k=>rule&&rule[k]!== (k==='sp'?'none':'auto'))};
+}
+function gpFieldExpectedBunt(bs,b,inn,outs,base,lead,level,slot){
+  if(outs!==0||!base[0]||base[2]||inn>10||lead>1||lead< -2||bs.gpPI?.[b.id]?.bu===0)return false;
+  const m=mgrOf(bs.tid);
+  return level!==0&&(slot>=6||offV(b)<45)&&(inn>=6||(m.small??50)>=60);
 }
 function gpPiFix(v,tid){ const o={}; if(!v||typeof v!=='object')return o; for(const id of Object.keys(v).map(Number).filter(Number.isInteger).sort((a,b)=>a-b)){ const p=G.players[id], x=v[id]||{}; if(!p||(tid!=null&&p.team!==tid))continue; const y={};
     if(!p.isP){ if(x.st===0||x.st===2)y.st=x.st; if(x.bu===0)y.bu=0; if(x.ap===0||x.ap===2)y.ap=x.ap; } else { if(GP_PC.includes(+x.pc))y.pc=+x.pc; if(x.cd===1)y.cd=1; }
