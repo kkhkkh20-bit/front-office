@@ -506,16 +506,6 @@
 /* owner 12-10: on PC the 수비·공격·투수 tabs live in the top row (03_menu subTabsRaw), not inside the page */
 @media(min-width:1100px){.gp-hd .gp-tabs,.gp-h .in-ctl.chips:has(>button[data-a="gpTab"]){display:none!important}}
 
-.gp-field-rules{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 6px;min-width:0;margin-bottom:3px}
-.gp-field-chips{display:flex;gap:3px;min-width:0;overflow-x:auto;scrollbar-width:thin}
-.gp .gp-field-chips button{flex:1 0 auto;display:grid;gap:1px;justify-items:center;padding:3px 4px;border:1px solid #64758a;border-radius:5px;background:#223043;color:#f1f5f9;line-height:1.15;white-space:nowrap;cursor:pointer}
-.gp-field-chips b{font-size:12px}
-.gp-field-chips small{font-size:10px;color:#cbd8e5}
-.gp .gp-field-chips button[aria-pressed=true]{border-color:#f2c14e;background:#493814;color:#ffe298}
-.gp-field-chips button[aria-pressed=true] small{color:inherit}
-.gp-field-rules .gp-sel{width:120px}
-.gp-field-notes{display:flex;gap:2px 8px;align-items:baseline;flex-wrap:wrap;grid-column:1/-1}
-.gp-field-notes small{font-size:11px}
 .gp-board-controls{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;min-width:0;margin-bottom:3px}
 .gp-board-controls select{flex:0 1 126px;width:126px;min-width:120px;max-width:100%}
 .gp-fcol>.gp-lf.fmp{flex:none}
@@ -524,7 +514,6 @@
   .gp-fcol .gp-hrow .gp-hand{flex:1 0 110px;margin:0}
   .gp-fcol .gp-board-controls{margin:0}
   .gp-board-controls .gp-fatigue-policy .seg button{padding-inline:6px}
-  .gp-field-rules{margin-bottom:0}
   .gp .gp-field-chips button{padding-block:2px}
 }
 .gp-spray{color:var(--muted)}
@@ -545,13 +534,41 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
 /* Keep the phone toolbar compact while giving both batter selects room for their labels. */
 @media (max-width:699px){
   #app .gp-board-controls{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(120px,1fr);gap:3px 6px;align-items:center}
-  .gp-field-rules{grid-template-columns:auto minmax(0,1fr)}
-  .gp-field-chips{grid-column:1/-1}
-  .gp-field-notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .gp-field-notes .gp-field-hint{grid-column:1/-1}
   #app .gp-board-controls{flex:1 0 100%}
   .gp-board-controls .gp-fatigue-policy{gap:4px}
   .gp-board-controls .gp-fatigue-policy .seg button{padding-inline:6px}
   .gp-board-controls [data-list-action="gpFieldHand"]{grid-column:1/-1}
   #app .gp-board-controls select{width:100%!important;max-width:none!important;min-width:0;text-overflow:ellipsis}
 }
+
+.gp-field-rules{display:grid;gap:6px;min-width:0;margin:4px 0 9px}
+.gp-field-chips{display:grid;gap:3px;max-height:150px;overflow:auto;scrollbar-width:thin}
+.gp .gp-field-chips button{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;padding:5px 7px;text-align:left;border:1px solid #64758a;border-radius:5px;background:#223043;color:#f1f5f9;cursor:pointer}
+.gp-field-chips b{font-size:12px}
+.gp-field-chips small{font-size:11px;color:#cbd8e5}
+.gp .gp-field-chips button[aria-pressed=true]{border-color:#f2c14e;background:#493814;color:#ffe298}
+.gp-field-chips button[aria-pressed=true] small{color:inherit}
+.gp-rule-actions{display:flex;flex-wrap:wrap;gap:4px}
+.gp-rule-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}
+.gp-rule-editor label{display:grid;gap:2px;min-width:0;font-size:11px;color:var(--muted)}
+.gp-rule-editor .gp-sel{width:100%;min-width:0}
+.gp-rule-editor label:first-child{grid-column:1/-1}
+.gp-field-rules>small{font-size:11px}
+.gp-v5 .gp-def .fmp-box{--fmw:52px}
+.gp-v5 .gp-def .fmp-at .fmc-ph{height:44px!important}
+.gp-v5 .gp-def .fmp-at .fmc-bar{height:13px;line-height:13px;font-size:9px}
+.gp-v5 .gp-def .fmp-at .fmc-st{height:10px;line-height:10px}
+.gp-v5 .gp-def .fmp-at .fmc-nm{font-size:10px;line-height:13px}
+.gp-v5 .gp-def .fp-DH{--gp-x:29%}
+.gp-v5 .gp-def .fmp-at{left:clamp(calc(var(--fmw)/2),calc(var(--gp-x,50%) + var(--gp-dx,0%)),calc(100% - var(--fmw)/2))}
+.gp-v5 .gp-def .fp-P{--gp-x:50%;--gp-y:65%}
+.gp-v5 .gp-def .fp-CF{--gp-y:18%}
+.gp-v5 .gp-def .fp-C{--gp-y:88%}
+.gp-v5 .gp-def .fp-DH{--gp-y:88%}
+.gp-v5 .gp-def .fp-SS,.gp-v5 .gp-def .fp-2B{--gp-y:43%}
+@media (max-width:520px){
+  .gp-v5 .gp-def .fmp-box{--fmw:45px;aspect-ratio:3/4}
+  .gp-v5 .gp-def .fmp-at .fmc-ph{height:39px!important}
+  .gp-rule-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:901px){.gp-v5 .gp-def>.gp-tcol{overflow:auto}}

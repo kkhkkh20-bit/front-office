@@ -17,7 +17,7 @@ test('school photos spread across the full catalog without repeat assignments wi
   assert.equal(new Set(choices).size,choices.length);
   for(const slot of choices)counts[slot]++;
  }
- const excluded=new Set(run('[...SCHOOL_PORTRAIT_EXCLUDED]')),eligible=size-excluded.size;
+ const excluded=new Set(run('[...schoolPortraitConfig().excluded]')),eligible=size-excluded.size;
  // 27 duplicate exclusions -> 59: additionally exclude 32 reviewed mature-looking pro photos.
  assert.equal(excluded.size,59);
  counts.forEach((n,slot)=>assert.ok(excluded.has(slot)?n===0:n===Math.floor(rosterSize/eligible)||n===Math.ceil(rosterSize/eligible)));

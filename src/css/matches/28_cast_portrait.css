@@ -141,7 +141,8 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
   position:absolute;bottom:calc(100% + 51px);width:100%;background:#fae3a3;color:#392908;text-align:center;font-weight:800;
  }
 
- .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:auto;right:10px;top:46px}
+ /* UI audit 12-11 #8: top centre, in the gap between the batter and pitcher cards (was right:10px;top:46px over the pitcher's stat line) */
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:50%;right:auto;top:8px;transform:translateX(-50%);max-width:calc(100% - 20px)}
  .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-sit{top:8px;bottom:auto}
  .match-dashboard[data-field-hud] .md-field-track{
   position:absolute;right:10px;bottom:12px;z-index:8;display:grid;grid-template-columns:148px;align-items:end;gap:5px;color:#fbfaf5;
@@ -245,6 +246,11 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-field-panel{grid-templa
  .match-dashboard .md-pitch-detail[open]>.md-pitch-detail-body>header>b{display:none}
  .match-dashboard .md-pitch-detail[open]>.md-pitch-detail-body>header{font-size:10px;justify-content:center}
  .match-dashboard .md-pitch-detail[open] .md-pitch-history{display:none!important}
+
+ /* UI audit 12-11 #8: the open box docks in the caption + play-log strip under the field instead of over the 3D field.
+    The strip is made as tall as the box and its text keeps clear of the box's column. */
+ .match-dashboard[data-view="field"]:has(.md-pitch-detail[open]) .md-field-panel>:is(.cs-cap,.cs-log){padding-right:102px}
+ .match-dashboard[data-view="field"]:has(.md-pitch-detail[open]) .md-field-panel>.cs-log{min-height:106px;box-sizing:border-box}
 }
 @media (max-width:699px){
  .match-dashboard:has(.md-pitch-detail[open]) .cs-3d[data-state="fallback"] .cs-3d-acts{right:auto!important;left:12px!important}

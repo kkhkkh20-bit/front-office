@@ -33,7 +33,7 @@ function terrShare(tid){ const raw=t=>{ let v=0; for(const a of AREA){ if(!a.hs.
 /* 1차 지명 제도에 대한 구단 속내(+면 제도 찬성) */
 function terrLean(t,y){ return (terrShare(t.id)-1)*1.1+hn('terr'+(y??G.year),t.id)*.18; }
 /* 안건 kind('on' 부활 · 'off' 폐지)에 그 구단이 찬성하나: 올린 단장과의 친분이 조금 민다 */
-function terrVote(t,P){ const dir=P.kind==='on'?1:-1; let v=terrLean(t,P.y)*dir; if(P.by===G.user&&t.id!==G.user&&!G.unemp){ const r=t.rel??50; v+=r>=70?.3:r>=60?.18:r<35?-.15:0; } return v>0; }
+function terrVote(t,P){ const dir=P.kind==='on'?1:-1; let v=terrLean(t,P.y)*dir; if(P.by===G.user&&t.id!==G.user&&!G.unemp){ const r=t.rel??50; v+=r>=70?.3:r>=60?.18:r<35?-.15:0; } try{ if(typeof kpaTerrNudge==='function')v+=kpaTerrNudge(P); }catch(e){} /* players' association stance (68b_kpa, 12-11): same nudge for every club */ return v>0; }
 function terrCanPropose(){ const S=terrSt(); if(!asEmp())return '구단을 맡고 있을 때만 안건을 올릴 수 있습니다.'; if(G.year+1<=2027)return '첫 시즌에는 안건을 올릴 수 없습니다.'; if(G.day>=KD(12,3))return '올해 실행위원회 안건 접수는 12월 2일에 끝났습니다.'; if(S.prop&&S.prop.y===G.year)return '올해는 이미 안건이 올라가 있습니다.'; if(S.last!=null&&G.year-S.last<TERR_GAP)return `표결한 지 ${TERR_GAP}년이 지나야 다시 올릴 수 있습니다(${S.last+TERR_GAP}년부터).`; return ''; }
 function terrPropose(){ const w=terrCanPropose(); if(w)return w; const S=terrSt(); S.prop={y:G.year,by:G.user,kind:S.on?'off':'on'};
   wire('리그',`${tshort(G.user)} ${meName()||'단장'} 단장, 신인 1차 지명(연고 지명) ${S.on?'폐지':'부활'} 안건 상정`,{tid:G.user}); return ''; }
@@ -49,7 +49,7 @@ function terrAsk(){ const S=terrSt(), P=S.prop; if(!P||P.y!==G.year||!asEmp()||P
   const sit=`${tshort(P.by)}${P.by===G.user?'(우리)':''}이(가) 신인 1차 지명(연고 지명) ${P.kind==='on'?'부활':'폐지'} 안건을 올렸습니다. 12월 10일 실행위원회(단장 회의)에서 표결하고, 과반이면 ${G.year+1}년 드래프트부터 적용합니다.
 1차 지명: 1라운드 앞에서 구단마다 연고 권역 출신 후보 1명을 먼저 지명합니다(건너뛸 수 있음). 같은 권역 구단이 여럿이면 1라운드 순서대로 고릅니다.
 우리 연고는 ${terrLabel(G.user)} · 연고 유망주 몫은 리그 평균의 ${Math.round(sh*100)}%입니다. 몫이 큰 구단일수록 이 제도가 유리합니다.
-${hint.length?`친분 있는 단장들에게 들은 분위기:\n${hint.join('\n')}`:'미리 속내를 들을 만큼 가까운 단장은 없습니다.'}`;
+${hint.length?`친분 있는 단장들에게 들은 분위기:\n${hint.join('\n')}`:'미리 속내를 들을 만큼 가까운 단장은 없습니다.'}${typeof kpaAskLine==='function'?kpaAskLine('terr',P.kind):''}`;
   evNew('terr',`실행위원회: 1차 지명 ${P.kind==='on'?'부활':'폐지'} 표결`,sit,[{l:'찬성',fx:`${P.kind==='on'?'1차 지명 부활':'1차 지명 폐지'}에 표를 던집니다.`},{l:'반대',fx:'지금 제도를 유지하는 쪽에 표를 던집니다.'},{l:'기권',fx:'표를 던지지 않습니다.'}],{from:ASSOC.s,exp:Math.max(1,KD(12,9)-G.day),def:2}); }
 EVH.terr={ pick(e,i){ const P=terrSt().prop; if(!P||P.done||P.y!==G.year)return '표결이 이미 끝났습니다.'; P.uv=i===0?1:i===1?0:null; P.uvT=G.user; return P.uv==null?'이번 표결은 기권합니다.':`12월 10일 회의에서 ${P.uv?'찬성':'반대'}에 표를 던집니다.`; } };
 /* 12월 10일 표결: 기권을 뺀 표의 과반(동수는 부결) */
@@ -58,6 +58,7 @@ function terrCouncil(){ if(WORLD_BUILD>0)return; const S=terrSt(), P=S.prop; if(
   const pass=yes>no; P.done=true; S.last=G.year; if(pass){ S.on=P.kind==='on'; S.from=G.year+1; }
   S.hist.push({y:G.year,kind:P.kind,by:P.by,yes,no,pass,v:rows}); if(S.hist.length>12)S.hist.shift();
   const nm=`신인 1차 지명(연고 지명) ${P.kind==='on'?'부활':'폐지'}`;
+  try{ if(typeof kpaAfterVote==='function')kpaAfterVote('terr',rows,P.kind,nm); }catch(e){}
   wire('리그',`${ASSOC.s} 실행위원회, ${nm} ${pass?'가결':'부결'}(찬성 ${yes} · 반대 ${no})`);
   try{ news('리그',`${nm} ${pass?'가결':'부결'}`,`${ASSOC.name} 실행위원회가 ${tshort(P.by)}이(가) 올린 ${nm} 안건을 찬성 ${yes}표, 반대 ${no}표로 ${pass?'통과시켰습니다':'부결했습니다'}. ${pass?(P.kind==='on'?`${G.year+1}년 드래프트부터 구단마다 1라운드 앞에서 연고 권역 출신 후보 1명을 먼저 지명합니다.`:`${G.year+1}년 드래프트부터 다시 전면 드래프트로 돌아갑니다.`):'지금 제도가 그대로 이어집니다.'}`,0); }catch(e){} /* tone 0: league-wide vote, no effect on our opinion (cafe 12-02: missing tone made fan/press NaN) */
   if(asEmp())try{ mail(ASSOC.s,`${nm} ${pass?'가결':'부결'}`,`찬성 ${yes} · 반대 ${no}.\n찬성: ${rows.filter(r=>r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n반대: ${rows.filter(r=>!r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n${pass?`${G.year+1}년 드래프트부터 적용됩니다.`:`다음 안건은 ${G.year+TERR_GAP}년부터 올릴 수 있습니다.`}`,{kind:'리그'}); }catch(e){} }
@@ -68,5 +69,5 @@ function draftTerrOk(p,pk){ return !pk||!pk.terr||terrHas(pk.tid,p); }
 function draftTerrNow(){ const d=G.draft, pk=d&&!d.done&&d.picks[d.cur]; return pk&&pk.terr?pk:null; }
 const DRAFT_TERR_MSG='1차 지명은 연고 권역 출신 후보만 지명할 수 있습니다. 마땅한 후보가 없으면 건너뛰세요.';
 /* AI 1차 지명: 연고 후보 중 평가 1위가 전체 후보 평가 상위(구단 수 × 1.5위) 안이면 지명, 아니면 건너뛴다 */
-function aiTerrPick(tid,ids){ const pk=draftTerrNow(); const col=draftColMust(tid); const home=ids.filter(id=>draftTerrOk(G.players[id],pk)&&(!col||draftIsCol(G.players[id]))); if(!home.length)return -1; const need=draftNeed(tid); const meeting=teamMeetingDraftNeed(tid); const sc=id=>{const p=G.players[id];return meeting?teamMeetingDraftScore(p,scoutReport(p),meeting):aiDraftScore(tid,p,need);};
+function aiTerrPick(tid,ids,pk0){ const pk=pk0||draftTerrNow(); /* pk0: a territory slot given before the draft (usHs persuader check, 35_abroad) */ const col=draftColMust(tid); const home=ids.filter(id=>draftTerrOk(G.players[id],pk)&&(!col||draftIsCol(G.players[id]))); if(!home.length)return -1; const need=draftNeed(tid); const meeting=teamMeetingDraftNeed(tid); const sc=id=>{const p=G.players[id];return meeting?teamMeetingDraftScore(p,scoutReport(p),meeting):aiDraftScore(tid,p,need);};
   const L=ids.map(id=>({id,s:sc(id)})).sort((a,b)=>b.s-a.s), cut=L[Math.min(L.length-1,Math.round(G.teams.length*1.5)-1)].s; const best=L.find(x=>home.includes(x.id)); return best&&best.s>=cut?best.id:-1; }
