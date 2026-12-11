@@ -2,6 +2,12 @@
 
 Updated 2026-12-12.
 
+## High-school league stage 5
+
+- Ready branch hsl-stage5-1212-ready starts at stage 4 commit 213ff29a3 and includes main b078df67c.
+- School archives, prestige breakdown, consistent recruiting odds, national standings, school of the year and player of the year. Results and screenshots are in [hs-league5-1212.md](hs-league5-1212.md).
+- The 30-season sample recorded 32,370 games. Across seeds 11, 22 and 33, annual standings top-ten entries averaged 5.00, 5.56 and 4.44 schools. Four new schools entered the prestige top ten between seasons 1 and 10 in every seed.
+
 ## postreview3-1212-ready
 
 - 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
@@ -26,13 +32,7 @@ Updated 2026-12-12.
 
 ## Player styles ready
 
-- Branch: traits2-1211-ready. Latest main 33495467 is merged; source integration commit 2b958f0446b64f08f30e7e1e35721e9ffda56ec3. The following documentation commit carries the final evidence.
-- Preserve main's first/cut/pull/oppo effects exactly; add the other six derived styles, player chips, actual regular-season play counters and instruction warnings. No camp learning or pitcher styles.
-- Main's review2 injury-mail handling, pitch velocity adjustment and Savant/OAA accounting are preserved. All main tests plus ten owned tests remain (4,425 complete top-level T blocks).
-- Passed sequentially: both builds; static (13,921 declarations); feature 12; 12-11 127; 11-09b 27; exact main source boundary; direct full new-world/RNG identity; three-seed new-world identity; three-seed/five-stage same-output to open+40 with only the six new effects disabled. No baseline rewrite, draft exclusion or run errors. The deployed four effects stay enabled in that compatibility check.
-- Fresh 1366x768 and 390x844 screenshots pass profile, visible explanation, real-match records, opposing instruction and layout checks. PC has no page scroll; mobile has no horizontal overflow.
-- Paired 720-fixture sample uses fixed initial rosters/fatigue and starter rotation, not an evolving season. 328 hitters, 47.6% plain; OPS .7876 -> .7882, league SB 665 -> 674. Initial health metadata and all ten prevalence/cohort comparisons are in player-traits2-report-1211.md and player-traits2-sample-1211.json; images in player-traits2-1211-ui/.
-- Push only traits2-1211-ready. The original traits-1211-ready is not overwritten. No main push, PR or Actions.
+- traits2-1211-ready preserved the four deployed effects and added six styles with match counters. Source integration 2b958f044 and verification are in HANDOFF.md. The 720-fixture sample and screenshots are in player-traits2-report-1211.md.
 
 ## Other handoffs from main
 
