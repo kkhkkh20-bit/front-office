@@ -230,7 +230,7 @@ function ntTourFinish(T){ if(T.done)return; T.done=true; try{ potIntlUp(T); }cat
   const medal=T.k==='ag'||T.k==='oly'; const reach=T.games.some(g=>(g.hc==='KR'||g.ac==='KR')&&g.st==='QF'), reachSR=T.games.some(g=>(g.hc==='KR'||g.ac==='KR')&&g.st==='SR');
   T.res=medal?(kr===1?'금메달':kr===2?'은메달':kr===3?'동메달':kr===4?'4위':'노메달'):(kr===1?'우승':kr===2?'준우승':kr===3?(B?'3위':'4강'):kr===4?'4위':reach?'8강':reachSR?'슈퍼라운드':'조별 탈락');
   /* 대회 MVP: 우승국 선수 중 활약 점수 최고, 한국 MVP는 따로 */
-  const sc=(key)=>{ const S=T.st[key]; if(!S)return -99; if(S.P){ const ip=(S.outs||0)/3; if(ip<3)return -99; return ip*.6+(S.so||0)*.25-(S.er||0)*1.2+(S.w||0)*1.5+(S.sv||0); } if((S.pa||0)<6)return -99; const ob=(S.h+S.bb)/Math.max(1,S.pa), sl=(S.h+S.d+2*S.tr+3*S.hr)/Math.max(1,S.ab); return (ob+sl-.65)*S.pa*.6+S.hr*1.2+S.rbi*.3; };
+  const sc=(key)=>{ const S=T.st[key]; if(!S)return -99; if(S.P){ const ip=(S.outs||0)/3; if(ip<3)return -99; return ip*.6+(S.so||0)*.25-(S.er||0)*1.2+(S.w||0)*1.5+(S.sv||0); } if((S.pa||0)<6)return -99; const ob=obpOf(S), sl=(S.h+S.d+2*S.tr+3*S.hr)/Math.max(1,S.ab); return (ob+sl-.65)*S.pa*.6+S.hr*1.2+S.rbi*.3; };
   const ofC=key=>/^\d+$/.test(String(key))?'KR':String(key).startsWith('o')?'KR':String(key).replace(/\d+$/,'');
   const champ=Object.keys(rank).find(c=>rank[c]===1); const keys=Object.keys(T.st);
   const mvp=keys.filter(x=>ofC(x)===champ).sort((a,b)=>sc(b)-sc(a))[0]; T.mvp=mvp||null; T.krMvp=keys.filter(x=>ofC(x)==='KR').sort((a,b)=>sc(b)-sc(a))[0]||null; T.sc=Object.fromEntries(keys.map(x=>[x,Math.round(sc(x)*10)/10]));
