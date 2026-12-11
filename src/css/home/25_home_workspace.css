@@ -242,6 +242,7 @@
 .hw-start .hw-ck>li{min-height:0;padding-block:4px;gap:2px 8px}
 @media(min-width:1100px){#app .home-workspace .hw-start .hw-ck .btn.small{min-height:26px!important;height:26px;padding:0 10px}#app .home-workspace .hw-start .hw-ck>li{padding-block:2px}}
 /* 첫 시즌 안내(사용자 11-17): 지금 할 일 한 줄 설명·비서에게 맡기기, 아랫줄 쉬운 진행 */
+.hw-start .hw-ck>li{padding-inline:4px} /* every row shares the highlighted row inset so circles and buttons line up (owner 12-12) */
 .hw-start .hw-ck li.now{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:4px;padding-inline:4px}
 .hw-start .hw-ck li .hw-ck-why{grid-column:2/4;margin:0;color:var(--muted);font-size:var(--ui-caption);line-height:1.35}
 .hw-start .hw-ck li .btn.hw-ck-deleg{grid-column:2/4;grid-row:auto;justify-self:start}
