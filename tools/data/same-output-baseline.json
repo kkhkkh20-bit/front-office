@@ -31,7 +31,7 @@
      "day": 817,
      "year": 2026,
      "calls": 1673849,
-     "hash": "f7e9ecd1bbf692a1",
+     "hash": "3a4dc762e4213d92",
      "bytes": 6096879
     },
     {
@@ -39,7 +39,7 @@
      "day": 857,
      "year": 2026,
      "calls": 1975105,
-     "hash": "b513390bc0ee20d8",
+     "hash": "289333f2e736b0b5",
      "bytes": 8183126
     }
    ],
@@ -76,7 +76,7 @@
      "day": 817,
      "year": 2026,
      "calls": 1654381,
-     "hash": "275dae33efee08f6",
+     "hash": "90ca74e11309f458",
      "bytes": 6111729
     },
     {
@@ -84,7 +84,7 @@
      "day": 857,
      "year": 2026,
      "calls": 1955714,
-     "hash": "3dc0e4590ac08b00",
+     "hash": "6df69f3f2db9edcb",
      "bytes": 8206075
     }
    ],
@@ -121,16 +121,16 @@
      "day": 817,
      "year": 2026,
      "calls": 1672071,
-     "hash": "904a6ad684dd0d32",
-     "bytes": 6113183
+     "hash": "22d1085fd02edcdf",
+     "bytes": 6113184
     },
     {
      "stage": "open+40",
      "day": 857,
      "year": 2026,
      "calls": 1979441,
-     "hash": "36d0ee72ef23d0e0",
-     "bytes": 8184652
+     "hash": "8a69554d189f2091",
+     "bytes": 8184653
     }
    ],
    "next": 0.1201165693346411
@@ -168,7 +168,7 @@
      "day": 817,
      "year": 2026,
      "calls": 1673849,
-     "hash": "f7e9ecd1bbf692a1",
+     "hash": "3a4dc762e4213d92",
      "bytes": 6096879
     },
     {
@@ -176,7 +176,7 @@
      "day": 857,
      "year": 2026,
      "calls": 1975105,
-     "hash": "b513390bc0ee20d8",
+     "hash": "289333f2e736b0b5",
      "bytes": 8183126
     },
     {
@@ -184,24 +184,24 @@
      "day": 1042,
      "year": 2026,
      "calls": 3030408,
-     "hash": "a111a5227ddbf5b0",
-     "bytes": 10259280
+     "hash": "4f052c0f13f5f46e",
+     "bytes": 10259279
     },
     {
      "stage": "newYear",
      "day": 1096,
      "year": 2027,
      "calls": 3245711,
-     "hash": "9e1c52be946fb36d",
-     "bytes": 11220346
+     "hash": "9e45576de16096fb",
+     "bytes": 11220345
     },
     {
      "stage": "nextOpening",
      "day": 1181,
      "year": 2027,
      "calls": 3390453,
-     "hash": "db002b94e9854af9",
-     "bytes": 10943431
+     "hash": "f21070792cadbf36",
+     "bytes": 10943430
     }
    ],
    "next": 0.24201832991093397
@@ -237,7 +237,7 @@
      "day": 817,
      "year": 2026,
      "calls": 1654381,
-     "hash": "275dae33efee08f6",
+     "hash": "90ca74e11309f458",
      "bytes": 6111729
     },
     {
@@ -245,7 +245,7 @@
      "day": 857,
      "year": 2026,
      "calls": 1955714,
-     "hash": "3dc0e4590ac08b00",
+     "hash": "6df69f3f2db9edcb",
      "bytes": 8206075
     },
     {
@@ -253,27 +253,27 @@
      "day": 1035,
      "year": 2026,
      "calls": 3037435,
-     "hash": "0b10fe9268db86e3",
+     "hash": "63a6b11b0f7196bc",
      "bytes": 10306994
     },
     {
      "stage": "newYear",
      "day": 1096,
      "year": 2027,
-     "calls": 3261176,
-     "hash": "dde597fa254cc4ab",
-     "bytes": 11366258
+     "calls": 3252496,
+     "hash": "d43cb59c8cea58fc",
+     "bytes": 11373851
     },
     {
      "stage": "nextOpening",
      "day": 1181,
      "year": 2027,
-     "calls": 3416689,
-     "hash": "e4d1ae3d06bc9aa5",
-     "bytes": 11051633
+     "calls": 3401978,
+     "hash": "334e89afd922d10b",
+     "bytes": 11085110
     }
    ],
-   "next": 0.6915397227276117
+   "next": 0.3937444621697068
   },
   "33": {
    "stages": [
@@ -306,43 +306,43 @@
      "day": 817,
      "year": 2026,
      "calls": 1672071,
-     "hash": "904a6ad684dd0d32",
-     "bytes": 6113183
+     "hash": "22d1085fd02edcdf",
+     "bytes": 6113184
     },
     {
      "stage": "open+40",
      "day": 857,
      "year": 2026,
      "calls": 1979441,
-     "hash": "36d0ee72ef23d0e0",
-     "bytes": 8184652
+     "hash": "8a69554d189f2091",
+     "bytes": 8184653
     },
     {
      "stage": "seasonEnd",
      "day": 1038,
      "year": 2026,
      "calls": 3070590,
-     "hash": "2e6f4a39bdacd671",
-     "bytes": 10216169
+     "hash": "111a9da3aa26dddd",
+     "bytes": 10216170
     },
     {
      "stage": "newYear",
      "day": 1096,
      "year": 2027,
-     "calls": 3271082,
-     "hash": "aef1b209999acd01",
-     "bytes": 11201041
+     "calls": 3298459,
+     "hash": "09f02e4aa90f16ee",
+     "bytes": 11204417
     },
     {
      "stage": "nextOpening",
      "day": 1181,
      "year": 2027,
-     "calls": 3431855,
-     "hash": "5a3d5108fe9c5efe",
-     "bytes": 10940271
+     "calls": 3453321,
+     "hash": "653db2e524ab4650",
+     "bytes": 10954933
     }
    ],
-   "next": 0.8138626320287585
+   "next": 0.5436426312662661
   }
  }
 }

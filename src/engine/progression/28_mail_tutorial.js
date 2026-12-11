@@ -83,14 +83,34 @@ const TUT=[
   {k:'lineup',from:'코칭스태프',title:'배치 확인',subj:'감독이 정한 선수단 배치를 확인해 주세요',body:'선수단 탭의 야구장 그림에 포지션별 주전이 나옵니다. 주전 기용과 타순, 투수 운용은 감독 권한입니다. 단장은 선수 구성과 감독 선임으로 팀을 바꿉니다. 자리를 누르면 그 포지션 후보를 비교합니다.',btn:'선수단 보기',go:['tab','roster'],check:()=>!!(G.tutFlags&&G.tutFlags.roster)||(G.cal&&G.day>G.cal.open+7)},
   {k:'go',title:'캠프 준비',subj:'개막 준비가 끝났습니다',body:'기본 업무 안내는 여기까지입니다. 소식함의 확인할 소식과 홈의 처리할 일(코치 빈자리 등)을 마저 정리하고 스페이스바로 시간을 넘겨 보세요. 1월 25일에 스프링캠프가 시작되면 훈련 방향을 정해 주셔야 합니다.\n\n그 밖에 비FA 다년계약과 트레이드는 영입·계약 메뉴, 마케팅 예산은 구단·재정 메뉴에서 언제든 볼 수 있습니다.',btn:'캠프까지 넘기기',go:['adv','next'],check:()=>G.day>=G.cal.camp},
 ];
-function sendTut(){ const s=TUT[G.tut.step]; mail(s.from||`비서 ${SEC}`,s.subj,s.body,{kind:'업무',acts:s.btn?[{l:s.btn,a:s.go[0],v:s.go[1]}]:[],face:s.from?null:'sec'}); }
+/* winter start (owner 12-12): the first-season guide starts with the stove league in the order a new GM meets it:
+   보류 명단 -> FA -> 외국인 -> 연봉 -> 캠프. Short; on easy/normal the steps that staff can do carry a hand-off (hold: winHoldAuto, fre/sal: m.auto).
+   G.tut.win = first season year; the guide lives through that winter (tutTick/newYear keep it until camp). */
+const tutWPast=()=>!!(G.tut&&G.tut.win&&G.year>=G.tut.win);
+const TUT_W=[
+  {k:'welcome',title:'취임 인사',subj:'단장님, 취임을 축하드립니다',get body(){ return `비서 ${SEC}입니다. 한국시리즈가 끝났고 오늘부터 스토브리그 준비가 단장님 일입니다. 구단에 보고되는 소식은 모두 이 소식함으로 옵니다.\n\n겨울 일은 이 순서로 하시면 됩니다.\n1. 보류 명단 정리(11월 25일 전): 내년에 함께할 선수를 정하고 나머지는 내보냅니다.\n2. FA 시장(11월 초 공시): 영입과 우리 FA 잔류 협상은 단장님이 직접 합니다.\n3. 외국인·아시아쿼터(12월부터): 재계약할 선수를 정하고 빈자리를 채웁니다.\n4. 연봉 협상(12월~1월): 국내 선수 연봉을 계약합니다.\n5. 스프링캠프(${G.tut&&G.tut.win?G.tut.win:G.year+1}년 1월 말): 캠프 장소와 훈련 방향을 정합니다.\n\n${G.cfg&&G.cfg.hard?'':'반복 업무는 안내 소식의 버튼으로 운영팀에 맡길 수 있습니다. '}다 읽었으면 스페이스바(또는 오른쪽 위 \'진행하기\')로 시간을 넘깁니다.`; },check:()=>true},
+  {k:'hold',title:'보류 명단 정리',subj:'먼저 보류 명단을 정리해 주세요',get body(){ return `내년에 함께할 선수 명단(보류 명단)을 11월 25일 전에 정리합니다. 선수단 화면의 로스터 정리에서 방출 후보를 볼 수 있습니다. 지금 정식 선수는 ${rosterN(G.user)}명이고 정원은 ${ROSTER_MAX}명입니다. 신인과 FA·외국인 영입 자리를 남겨 두세요.${G.cfg&&G.cfg.hard?'':'\n\n맡기시면 운영팀이 AI 구단과 같은 기준(성장 여지가 없고 방출 비용이 적은 하위 선수)으로 정원 여유를 만듭니다.'}`; },btn:'로스터 정리',go:['tab','roster'],hold:1,check:()=>tutWPast()||!!(G.tutFlags&&(G.tutFlags.roster||G.tutFlags.hold))||G.day>=KD(11,25)},
+  {k:'fa',title:'FA 시장',subj:'FA 시장을 살펴보세요',body:'FA 자격 선수는 11월 초에 공시되고 며칠 뒤 협상이 열립니다. 다른 구단 FA 영입과 우리 FA 잔류 협상은 단장님이 직접 정합니다. 관심 있는 선수가 없으면 지나쳐도 됩니다. FA를 데려오면 원소속 구단에 보상 선수나 보상금을 내야 합니다.',btn:'FA 시장 보기',go:['goWork','FA시장'],check:()=>tutWPast()||!!(G.tutFlags&&G.tutFlags.fa)||G.day>=KD(12,1)},
+  {k:'foreign',title:'외국인·아시아쿼터',subj:'외국인 선수 재계약과 새 영입',body:'12월부터 외국인 선수 시장이 열립니다. 지금 외국인 선수와 재계약할지 먼저 정하고, 빈자리는 새 후보로 채웁니다. 외국인 3명(투수와 타자를 섞어서)과 아시아쿼터 1명까지 둘 수 있습니다. 감독실에서 어떤 유형이 필요한지 물어보세요.',btn:'외국인 선수 보기',go:['goWork','외국인선수'],auto:['fre'],check:()=>tutWPast()||!!(G.tutFlags&&G.tutFlags.foreign&&foreignOpen())||autoOn('fre')||!!(G.contract&&G.contract.done)},
+  {k:'sal',title:'연봉 협상',subj:'국내 선수 연봉 협상',body:'12월 1일에 국내 선수 연봉 협상이 시작되고 1월 31일까지 계약해야 합니다. 직접 하시면 산정안에 더 가깝게 맞출 수 있고, 맡기시면 운영팀이 산정안과 요구액의 중간쯤에서 1월 5일에 확정합니다.',btn:'연봉 협상 보기',go:['goWork','연봉협상'],auto:['sal'],check:()=>autoOn('sal')||!!(G.contract&&(G.contract.done||G.tutFlags&&G.tutFlags.sal))},
+  {k:'go',title:'캠프 준비',subj:'다음은 스프링캠프입니다',body:'겨울 업무 안내는 여기까지입니다. 1월 말에 스프링캠프가 시작되면 훈련 방향을 정해 주셔야 합니다. 캠프 장소는 스태프·육성 › 스프링캠프에서 미리 고를 수 있습니다. 개막 전까지 감독, 의무 운영안, 스카우트 배치도 한 번씩 확인하세요.',btn:'스프링캠프 보기',go:['goWork','스프링캠프'],check:()=>tutWPast()&&!!G.cal&&G.day>=G.cal.camp},
+];
+function tutList(){ return G&&G.tut&&G.tut.win?TUT_W:TUT; }
+function sendTut(){ const L=tutList(), s=L[G.tut.step]; if(!s)return; const hard=!!(G.cfg&&G.cfg.hard), acts=s.btn?[{l:s.btn,a:s.go[0],v:s.go[1]}]:[]; if(s.hold&&!hard)acts.push({l:'운영팀에 맡기기',a:'winHold',v:'1'});
+  const m=mail(s.from||`비서 ${SEC}`,s.subj,s.body,{kind:'업무',acts,face:s.from?null:'sec'}); if(s.auto&&!hard&&m){ const need=s.auto.filter(k=>!autoOn(k)); if(need.length)m.auto=need; } }
+/* 보류 명단 hand-off: the AI clubs' weekly rule (aiDeadwood list) once for our club, down to ROSTER_MAX-aiRoom() (at most 5). No RNG */
+function winHoldAuto(){ if(!G||G.unemp)return ''; const tid=G.user, n=Math.min(5,rosterN(tid)-(ROSTER_MAX-aiRoom())); G.tutFlags=G.tutFlags||{}; G.tutFlags.hold=true;
+  if(n<=0)return `정원 여유(${ROSTER_MAX-rosterN(tid)}자리)가 있어 운영팀이 내보낼 선수는 없습니다. 보류 명단은 지금 선수단 그대로 냅니다.`;
+  const out=[]; for(const p of deadwoodList(tid).slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); out.push(p.name); }
+  try{ tutTick(); }catch(e){}
+  return out.length?`운영팀이 보류 명단에서 ${out.length}명을 뺐습니다: ${out.join(', ')}.`:'운영팀 기준에 맞는 방출 후보가 없어 보류 명단을 그대로 냅니다.'; }
 function tutTick(){
-  const t=G.tut; if(!t||t.done)return; if(G.fdWait||(G.fd&&!G.fd.done))return; if(G.cal&&G.day>G.cal.end){ t.done=true; return; } /* 시즌이 끝나면 첫해 안내는 정리한다 */
+  const t=G.tut; if(!t||t.done)return; if(G.fdWait||(G.fd&&!G.fd.done))return; if(G.cal&&G.day>G.cal.end&&!(t.win&&G.year<t.win)){ t.done=true; return; } const TUT=tutList(); /* winter start: the stove league before the first season is part of it */ /* 시즌이 끝나면 첫해 안내는 정리한다 */
   let guard=0;
   while(guard++<12&&!t.done){ const s=TUT[t.step]; if(!s.check())break;
     if(s.k!=='welcome'&&s.k!=='go'){ const m=mail(`비서 ${SEC}`,`완료: ${s.title}`,`${s.title} 업무가 끝났습니다. 다음 업무를 안내해 드리겠습니다.`,{kind:'업무',face:'sec'}); m.read=true; }
     t.step++; if(t.step>=TUT.length){ t.done=true; mail(`비서 ${SEC}`,'업무 안내를 마칩니다','기본 업무 안내를 모두 마쳤습니다. 앞으로도 중요한 소식은 이곳으로 보내 드리겠습니다. 좋은 시즌 되십시오.',{kind:'업무',face:'sec'}); break; }
     sendTut(); }
 }
-function tutSkip(){ const t=G.tut; if(!t||t.done)return; t.step++; if(t.step>=TUT.length){t.done=true;return;} sendTut(); }
+function tutSkip(){ const t=G.tut, TUT=tutList(); if(!t||t.done)return; t.step++; if(t.step>=TUT.length){t.done=true;return;} sendTut(); }
 
