@@ -8,7 +8,7 @@
 const SCN_IDS=['rebuild','crisis','dynasty','expansion','star'];
 const SCN={
   rebuild:{t:'꼴찌 재건',n:3,tag:'재건',goal:'3시즌 안에 가을야구(정규시즌 5위 안)',sum:'지난 시즌 꼴찌 구단입니다. 예산은 적지만 구단주가 기다려 줍니다.'},
-  crisis:{t:'모기업 위기',n:3,tag:'재정',goal:'두 시즌 연속 흑자, 그동안 정규시즌 7위 안 유지',sum:'모기업이 구조조정에 들어가 지원을 크게 줄였고, 구단에는 은행 빚이 있습니다.'},
+  crisis:{t:'모기업 위기',n:3,tag:'재정',goal:'두 시즌 연속 현금 흑자(시즌 손익에서 빚 상환을 뺀 금액), 그동안 정규시즌 7위 안 유지',sum:'모기업이 구조조정에 들어가 지원을 크게 줄였고, 구단에는 은행 빚이 있습니다.'},
   dynasty:{t:'왕조 지키기',n:2,tag:'우승',goal:'2시즌 안에 한국시리즈 우승, 해마다 연봉 총액은 구단주 상한 아래',sum:'지난 시즌 우승 구단입니다. 주축은 나이가 들고 계약이 끝나 가는데, 구단주는 연봉 총액을 더 늘리지 않겠다고 합니다.'},
   expansion:{t:'신생 구단',n:2,tag:'창단 지원',goal:'2년 차 시즌 승률 .450 이상',sum:'예상 전력이 하위권인 구단에 창단 지원 패키지(두 시즌 모기업 지원 증액, 추가 자금)를 줍니다.'},
   star:{t:'스타 잔류',n:2,tag:'간판',goal:'첫 시즌 뒤 FA가 되는 간판 선수를 붙잡고 2년 차 시즌 5위 안',sum:'구단 간판 선수가 첫 시즌을 마치면 FA 자격을 얻습니다.'}
@@ -56,14 +56,16 @@ function scnStart(id,tid){ const D=SCN[id]; if(!D||tid==null||!team(tid))return 
     '진행 상황은 홈 위쪽 목표 줄과 구단 › 구단주 화면에서 볼 수 있습니다.'].join('\n\n'),{kind:'구단주',imp:true,acts:[{l:'구단주 보기',a:'go',v:'club:owner'}]});
   try{ news('구단',`${tshort(tid)}, 새 단장에게 「${D.t}」 과제`,`${tname(tid)}이(가) 새 단장에게 ${D.n}시즌 기한의 과제를 맡겼습니다. ${D.sum} 목표는 ${scnGoalTxt(S)}입니다.`,0,{tid}); }catch(e){}
   return S; }
+/* crisis: the season's cash result = settlement profit minus the loan principal repaid that season */
+function scnCash(fin){ return fin?Math.round((fin.net||0)-(fin.loanRep||0)):0; }
 function scnGoalTxt(S){ return S.id==='star'?`첫 시즌 뒤 FA가 되는 ${S.name||'간판 선수'}을(를) 붙잡고 ${S.y0+1}시즌 정규시즌 5위 안`:SCN[S.id].goal; }
 /* settlement (settlementCore): returns {d, line, fail, msg} for this season or null. No RNG */
 function scnSettle(y,rk,ps,fin,uo){ const S=G.scn; if(!S||S.st!=='run'||S.tid!==G.user||G.unemp||y<S.y0)return null; const D=SCN[S.id], last=y>=S.dl, left=S.dl-y; let res=null, why='', prog='';
   const wp=uo&&uo.w+uo.l>0?uo.w/(uo.w+uo.l):0;
   if(S.id==='rebuild'){ if(rk<=5){ res='ok'; why=`정규시즌 ${rk}위로 가을야구에 나갔습니다.`; } else if(last){ res='fail'; why=`${D.n}시즌 안에 가을야구에 나가지 못했습니다(마지막 시즌 ${rk}위).`; } else prog=`${rk}위. 남은 시즌 ${left}.`; }
-  if(S.id==='crisis'){ const pos=fin&&fin.net>0; S.streak=pos?(S.streak||0)+1:0; (S.nets=S.nets||[]).push([y,fin?fin.net:0]);
-    if(rk>7){ res='fail'; why=`정규시즌 ${rk}위로 7위 밖으로 떨어졌습니다.`; } else if(S.streak>=2){ res='ok'; why=`두 시즌 연속 흑자(${S.nets.slice(-2).map(x=>money(x[1])).join(', ')})를 내며 ${rk}위를 지켰습니다.`; }
-    else if(S.streak+left<2){ res='fail'; why=`기한 안에 두 시즌 연속 흑자를 낼 수 없게 됐습니다(올해 손익 ${money(fin?fin.net:0)}).`; } else prog=`올해 손익 ${money(fin?fin.net:0)}, 연속 흑자 ${S.streak}시즌. ${rk}위.`; }
+  if(S.id==='crisis'){ const cf=scnCash(fin), pos=cf>0; S.streak=pos?(S.streak||0)+1:0; (S.nets=S.nets||[]).push([y,cf]);
+    if(rk>7){ res='fail'; why=`정규시즌 ${rk}위로 7위 밖으로 떨어졌습니다.`; } else if(S.streak>=2){ res='ok'; why=`두 시즌 연속 현금 흑자(${S.nets.slice(-2).map(x=>money(x[1])).join(', ')})를 내며 ${rk}위를 지켰습니다.`; }
+    else if(S.streak+left<2){ res='fail'; why=`기한 안에 두 시즌 연속 현금 흑자를 낼 수 없게 됐습니다(올해 ${money(cf)}).`; } else prog=`올해 현금 흐름 ${money(cf)}(손익 ${money(fin?fin.net:0)}, 빚 상환 ${money(fin&&fin.loanRep||0)}), 연속 흑자 ${S.streak}시즌. ${rk}위.`; }
   if(S.id==='dynasty'){ const pay=capPay(G.user); if(fin&&fin.tax>0){ res='fail'; why=`연봉 총액이 샐러리캡을 넘어 경쟁균형세 ${money(fin.tax)}를 냈습니다.`; } else if(S.lim&&pay>S.lim){ res='fail'; why=`연봉 총액 ${money(pay)}이(가) 구단주 상한 ${money(S.lim)}을(를) 넘었습니다.`; } else if(ps&&ps.champ===G.user){ res='ok'; why='한국시리즈 우승을 지켰습니다.'; }
     else if(last){ res='fail'; why=`${D.n}시즌 안에 한국시리즈 정상에 다시 서지 못했습니다.`; } else prog=`${rk}위로 우승하지 못했습니다. 남은 시즌 ${left}.`; }
   if(S.id==='expansion'){ const yr=y-S.y0+1; if(yr>=2){ if(wp>=.45){ res='ok'; why=`2년 차 승률 ${fmt3(wp)}로 기준(.450)을 넘었습니다.`; } else { res='fail'; why=`2년 차 승률 ${fmt3(wp)}로 기준(.450)에 못 미쳤습니다.`; } } else prog=`1년 차 승률 ${fmt3(wp)}. 내년 기준은 .450입니다.`; }
