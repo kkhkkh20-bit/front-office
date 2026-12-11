@@ -404,3 +404,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - PASS both builds, static, `ONLY=12-11` (47 passed initially and the stale stadium notice index passed on its isolated retry), `ONLY=11-09b` (24), and all three site tests. The stadium notice check identifies its existing entry by ID because the subsequent roster release moved it out of the first slot. The notice text passed its existing assertions.
 - PASS `check-same-output.cjs` with a rebuilt main as `BASE_ENGINE`, including all three seeds, five stages and the next main RNG value. The separate initial-world comparison matched the entire state and 1,511,372 main draws. PASS the eleven portrait checks and the startup, progress and retry checks.
 - Chrome rendered the first game's stadium in both viewport sizes with no console errors or failed responses. The browser requested the renderer and all five GLBs only upon match entry. The standalone HTML kept the data packed at the title and rendered WebGL from its embedded payload over local HTTP. The configured Chromium's headless graphics returned blank screenshots, so the measurements and rendered screenshots use a locally unpacked Google Chrome.
+
+## 2026-12-11 — pitch-velo-1211-ready
+
+- Code 7d27ff52, based on 06d4050e. Pitch-type offsets apply to recorded velocity after the existing cap and preserve every measured same-pitch velocity gap between pitchers.
+- Builds, static, pitch-engine (7), and old-save (26) checks passed. The five 12-11 failures reproduce identically on main. See [the season comparison](pitch-velo-1211-comparison.md) for baselines, test details, and the matched season.
