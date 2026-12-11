@@ -79,3 +79,22 @@ button.hw-sb-g{cursor:pointer}button.hw-sb-g:hover{background:var(--panel2)}
 #app .lg-att-chart{max-width:100%;overflow-x:auto;overflow-y:hidden}
 /* Next-game card: line 16 packs the grid track left (justify-content:flex-start), so a narrow phone card left-aligned the duel and button (owner 12-12). Center the track. */
 #app .home-workspace.hw-clean .hw-match .hw-match-main{justify-content:center}
+/* Phone home: one 12px inner inset for every card (header, rows, footer), full-width footer buttons, scoreboard arrows at both edges (owner 12-12, iPhone) */
+@media(max-width:699px){
+#app .home-workspace{--hw-in:12px}
+#app .home-workspace>.hw-dec{padding-inline:10px var(--hw-in)}
+#app .home-workspace .hw-start .hw-ck>li{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-start .hw-easy{padding-inline:var(--hw-in)}
+#app .home-workspace.hw-clean .hw-start>p.small{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-form-s{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-news article{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-sb-day{display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:stretch;padding-inline:var(--hw-in)}
+#app .home-workspace .hw-sb-day>.tc-i{margin:0}
+#app .home-workspace .hw-sb-day>b{min-width:0;text-align:center}
+#app .home-workspace .hw-sb-l{padding-inline:calc(var(--hw-in) - 2px)}
+#app .home-workspace .hw-sb-rk{padding-inline:var(--hw-in)}
+#app .home-workspace :is(.hw-lt,.hw-leaders .fx-pls){padding-inline:var(--hw-in)}
+#app .home-workspace .hw-stand :is(th,td):first-child{padding-left:var(--hw-in)}
+#app .home-workspace .hw-stand :is(th,td):last-child{padding-right:var(--hw-in)}
+#app .home-workspace :is(.hw-news article,.hw-sb-rk)>.btn{display:flex;width:100%;justify-self:stretch;justify-content:center;align-items:center;margin-top:6px}
+}
