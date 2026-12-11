@@ -116,10 +116,10 @@ const STAR_MIN=56, STAR_P=.05, /* 11-20 재조정: 한 해 잠재력 56 이상 �
    (potShape) clipped nearly every starTail pick to 64.8-67.2 and only STAR_G (10%) kept 70+. Classes made at a year turn after the game's first draft
    (DR_ELITE, set by 08_year_turn; never in world build, so the new-game class and pre-season sims are unchanged) skip starTail and instead pick
    ELITE_K stars from the whole final class (amateur league seniors, college/HS-league returnees and depth seniors alike): a per-year count, then
-   eligible players (domestic, not overseas returnees, potential STAR_MIN+) in seeded order. ELITE_G of them are generational (raw 72-78, p.starG);
+   eligible players (domestic, not overseas returnees, potential STAR_MIN+) in seeded order. ELITE_G of them (.15: 70+ about once in 4 years) are generational (raw 72-78, p.starG);
    the rest land at 66-69.5 above the shape knee (p.potS set, so later shaping does not clip them). Seeded per year/player (no main R()); same for every club. */
 let DR_ELITE=0;
-const ELITE_K=[.12,.57,.9,1], ELITE_G=.2, ELITE_LO=66, ELITE_HI=69.5;
+const ELITE_K=[.12,.57,.9,1], ELITE_G=.15, ELITE_LO=66, ELITE_HI=69.5;
 function eliteTail(cls){ if(WORLD_BUILD||!DR_ELITE)return 0; const sc=typeof amClubScale==='function'?amClubScale():1;
   const u=withRng(rngHash('eliteK',G.year),()=>[R(),R()]); let k=ELITE_K.findIndex(c=>u[0]<c); if(sc>1&&u[1]<Math.min(1,(sc-1)*1.4))k++;
   const L=cls.map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null&&!p.foreign&&!p.ovsRet&&!p.starT&&p.pot>=STAR_MIN).map(p=>({p,h:withRng(rngHash('eliteO',G.year,p.id),R)})).sort((a,b)=>a.h-b.h||a.p.id-b.p.id);

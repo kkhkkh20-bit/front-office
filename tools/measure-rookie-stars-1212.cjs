@@ -43,11 +43,12 @@ function run() {
 
 const out = values.in ? { runs: values.in.split(',').flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8')).runs) } : run();
 const TH = [70, 66, 65, 60, 53];
-console.log('| true pot >= | total | per season | zero seasons | longest gap (years) | per-seed longest |');
-console.log('| --- | --- | --- | --- | --- | --- |');
-for (const t of TH) { let tot = 0, n = 0, zero = 0, gapMax = 0; const per = [];
-  for (const R of out.runs) { let g = 0, gm = 0; for (const y of Object.keys(R.drafts).sort()) { const d = R.drafts[y]; if (!d.pot) continue; const c = d.pot.filter(v => v >= t).length; tot += c; n++; if (!c) { zero++; g++; gm = Math.max(gm, g); } else g = 0; } per.push(gm); gapMax = Math.max(gapMax, gm); }
-  console.log(`| ${t} | ${tot} | ${(tot / n).toFixed(2)} | ${zero}/${n} | ${gapMax} | ${per.join('/')} |`); }
+for (const [lab, from] of [['all drafts', 0], ['after the first draft (y0+1..)', 1]]) {
+  console.log('\n' + lab + '\n| true pot >= | total | per season | zero seasons | longest gap (years) | per-seed longest |');
+  console.log('| --- | --- | --- | --- | --- | --- |');
+  for (const t of TH) { let tot = 0, n = 0, zero = 0, gapMax = 0; const per = [];
+    for (const R of out.runs) { let g = 0, gm = 0; for (const y of Object.keys(R.drafts).sort()) { const d = R.drafts[y]; if (!d.pot || +y < R.y0 + from) continue; const c = d.pot.filter(v => v >= t).length; tot += c; n++; if (!c) { zero++; g++; gm = Math.max(gm, g); } else g = 0; } per.push(gm); gapMax = Math.max(gapMax, gm); }
+    console.log(`| ${t} | ${tot} | ${(tot / n).toFixed(2)} | ${zero}/${n} | ${gapMax} | ${per.join('/')} |`); } }
 const yrs = {}; for (const R of out.runs) for (const y in R.seasons) { const s = R.seasons[y]; if (s.err) continue; (yrs[y] = yrs[y] || []).push(s); }
 const avg = (L, k) => L.length ? (L.reduce((a, s) => a + s[k], 0) / L.length).toFixed(2) : '-';
 const ys = Object.keys(yrs).sort(); const span = (a, b) => ys.filter(y => +y >= a && +y <= b).flatMap(y => yrs[y]);
