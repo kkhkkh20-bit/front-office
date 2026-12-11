@@ -13,7 +13,11 @@ function pctVals(p,h){ const T=(p.arch?null:trackOf(p))||{}; if(p.isP){ const r=
 let _pctC={k:null};
 const pctQual=(isP,h)=>!!h&&(isP?(h.outs||0)>=60:(h.pa||0)>=50);
 /* 비교 집단: 그 시즌 1군 기준을 채운 선수(지금 소속·현역 여부와 상관없이). 리그를 떠난 선수는 보관 기록으로 넣는다(기록 항목만, 측정값 없음) */
-function pctPool(isP,y){ const k=G.day+':'+y+':'+isP+':'+(G.games||[]).length+':'+Object.keys(G.players).length+':'+Object.keys(G.arch||{}).length; if(_pctC.k===k&&_pctC.g===G)return _pctC.v; /* 다른 세이브의 분포를 쓰지 않게 세계(G)도 맞춰 본다(검수 11-08) */ const L=[];
+/* review 7 (12-12): the first season played out in simulated games (buildWorld plays it before the game opens). Seasons before it are the pre-start
+   seasons drawn from ratings (56_past_seasons, h.pre===1): estimates, never real-game percentile or run-value samples. No RNG */
+function simY0(){ let m=Infinity; for(const h of (G&&G.history)||[])if(h&&Number.isFinite(+h.y)&&+h.y<m)m=+h.y; return m<Infinity?m:G&&G.startY!=null?G.startY-1:-Infinity; }
+const estSeasonY=y=>+y<simY0();
+function pctPool(isP,y){ if(estSeasonY(y))return []; const k=G.day+':'+y+':'+isP+':'+(G.games||[]).length+':'+Object.keys(G.players).length+':'+Object.keys(G.arch||{}).length; if(_pctC.k===k&&_pctC.g===G)return _pctC.v; /* 다른 세이브의 분포를 쓰지 않게 세계(G)도 맞춰 본다(검수 11-08) */ const L=[];
   for(const q of Object.values(G.players)){ if(!!q.isP!==isP||q.fdPool)continue; const h=seasonTotal(q,y,'1군'); if(!pctQual(isP,h))continue; L.push(pctVals(q,h)); }
   for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; if(!a||!!a.isP!==isP)continue; const h=archSeason(a,y); if(!pctQual(isP,h))continue; L.push(pctVals({isP:a.isP,arch:a},h)); }
   _pctC={k,v:L,g:G}; return L; }
