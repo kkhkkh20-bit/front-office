@@ -91,7 +91,7 @@ function runAdvance0(r,fs,ctx,roll){
 
 /* Consume exactly the old decision's draws. Reuse them for changed decisions;
    if a newly sent runner needs a success draw, it is drawn on a keyed side stream. */
-function runAdvance(r,fs,ctx,roll){
+function runAdvance(r,fs,ctx,roll,record=true){
   if(!playStylesOn())return runAdvance0(r,fs,ctx,roll);
   const arm=fielderAt(fs,ctx.pos), changed=playStyleHas(r,'run')||playStyleHas(arm,'arm');
   let result, prior;
@@ -99,9 +99,9 @@ function runAdvance(r,fs,ctx,roll){
     const draws=[],next=roll||R; _playStyleLegacy++;
     try{ prior=runAdvance0(r,fs,ctx,()=>{ const v=next(); draws.push(v); return v; }); }finally{ _playStyleLegacy--; }
     let i=0;result=withRng(rngHash('style-run1211',r.id,SIMDAY,ctx.from,ctx.to,...draws),()=>runAdvance0(r,fs,ctx,()=>i<draws.length?draws[i++]:R()));
-    if(playStyleHas(arm,'arm')&&prior.send&&!result.send)playStyleEvent(fs,arm,'armHold');
+    if(record&&playStyleHas(arm,'arm')&&prior.send&&!result.send)playStyleEvent(fs,arm,'armHold');
   }else result=runAdvance0(r,fs,ctx,roll);
-  playStyleEvent(fs,r,'runChances');
-  if(result.send){playStyleEvent(fs,r,'runTry');playStyleEvent(fs,r,result.safe?'runExtra':'runOut');}
+  if(record)playStyleEvent(fs,r,'runChances');
+  if(record&&result.send){playStyleEvent(fs,r,'runTry');playStyleEvent(fs,r,result.safe?'runExtra':'runOut');}
   return result;
 }
