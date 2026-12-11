@@ -4,6 +4,7 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- oaa-calib-1211-ready: season OAA/FRV calibration. See OAA-CALIB-1211.md.
 - cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
 
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
@@ -47,9 +48,7 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - See `FIX-SAVE-2026-12-06.md` for verification and `HANDOFF.md` for handoff. The owner explicitly requested a push of this branch.
 
 ## Previous Codex branch
-- codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
-- Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
-- Evidence: docs/reviews/prospect-portrait-age-1203.md/.json.
+- codex/engine-rules on engine-1201 base 2354abd, implementation 9544492 fixes prospect ages and preserves source indexes and drafted identities. No deployment. Checks and evidence: docs/reviews/prospect-portrait-age-1203.md/.json.
 - Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
 - Ladder review/proposal: REVIEW-LADDER-BOUNDARIES-2026-12-02.md, docs/design/ladder-manager-expansion-2026-12-02.md.
 
@@ -58,5 +57,5 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - fo-scout, fo-cap and codex-balance may have independent uncommitted work. Verify live status; do not switch or clean them.
 
 ## Verification and cautions
-- Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
+- Run filtered rules, static and world/RNG checks. Use installed Chrome if Playwright Chrome is missing. Check PC page scroll and 390px overflow.
 - Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.

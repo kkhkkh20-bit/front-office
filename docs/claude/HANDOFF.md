@@ -404,3 +404,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - PASS both builds, static, `ONLY=12-11` (47 passed initially and the stale stadium notice index passed on its isolated retry), `ONLY=11-09b` (24), and all three site tests. The stadium notice check identifies its existing entry by ID because the subsequent roster release moved it out of the first slot. The notice text passed its existing assertions.
 - PASS `check-same-output.cjs` with a rebuilt main as `BASE_ENGINE`, including all three seeds, five stages and the next main RNG value. The separate initial-world comparison matched the entire state and 1,511,372 main draws. PASS the eleven portrait checks and the startup, progress and retry checks.
 - Chrome rendered the first game's stadium in both viewport sizes with no console errors or failed responses. The browser requested the renderer and all five GLBs only upon match entry. The standalone HTML kept the data packed at the title and rendered WebGL from its embedded payload over local HTTP. The configured Chromium's headless graphics returned blank screenshots, so the measurements and rendered screenshots use a locally unpacked Google Chrome.
+
+## 2026-12-11 OAA and fielding runs
+
+- Ready branch `oaa-calib-1211-ready`. Base `06d4050e`, implementation `0422255a`.
+- Displayed OAA weights observed conversion residuals by position and difficulty. FRV uses calibrated OAA and the existing arm and catcher components. WAR still uses its original fielding input.
+- Three paired 720-game seasons matched scores, main RNG calls and next draws, raw fielding records and WAR. OAA and FRV league totals stayed within floating-point error of zero. See `OAA-CALIB-1211.md` for before/after rankings and checks.
+- Build, static, OAA and batted-ball tracking fixtures, `ONLY=11-09b`, same-output, new-world identity and Chrome defense views at 1366 and 390 passed. Remaining `ONLY=수비` failures (3) and `ONLY=12-11` failures (5) reproduced on the base commit.
