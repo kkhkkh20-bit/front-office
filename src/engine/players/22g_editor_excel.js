@@ -101,7 +101,8 @@ function exlImagePick(cells,names,alias={}){
   for(const {v} of cells){
     const ref=exlImageRef(v), key=exlImageKey(v);
     if(!ref||pick.has(ref))continue;
-    const exact=N.filter(([,r])=>r===ref||r.endsWith('/'+ref));
+    /* the full path first: logos/a.png must not clash with backup/logos/a.png (review 12-11); suffixes only without it */
+    const full=N.filter(([,r])=>r===ref), exact=full.length?full:N.filter(([,r])=>r.endsWith('/'+ref));
     if(exact.length>1){ errors.push(`그림 ‘${exlText(v)}’과 맞는 파일이 여러 개입니다(${exact.map(x=>x[0]).join(', ')}). 폴더까지 적어 주세요.`); continue; }
     if(exact.length){ pick.set(ref,exact[0][0]); continue; }
     const a=alias[key]&&N.find(([,r])=>r===exlImageRef(alias[key]));
@@ -112,6 +113,86 @@ function exlImagePick(cells,names,alias={}){
   }
   return {pick,errors};
 }
+/* Bulk photos (owner 12-11): pictures dropped in a zip attach themselves without filling the 사진 column.
+   A picture named by a 선수 row's 번호 (12.jpg) goes to that row; a picture named by a player's name goes to the only player of that
+   name, or the only one of that name in the club its folder names (사진/구단명/김하늘.jpg); 로고/구단명.png is that club's logo.
+   An explicit 사진·로고 cell always wins. Ambiguous or unmatched pictures are reported, never guessed. Pure: no G writes. */
+const EXL_LOGO_DIR=/^(로고|logos?)$/i, EXL_STAFF_DIR=/^(스태프\s*사진|스태프|staff)$/i;
+const exlNameKey=v=>exlText(v).normalize('NFC').replace(/\s+/g,' ').toLowerCase();
+function exlClubKeys(sheets){
+  const m=new Map(), add=(k,t)=>{ k=exlNameKey(k); if(k&&!m.has(k))m.set(k,t); };
+  const rows=sheets&&sheets['구단'];
+  if(Array.isArray(rows)&&rows.length>1){ const h=rows[0].map(exlText), id=h.indexOf('id'), d=h.indexOf('구단명'), a=h.indexOf('약칭');
+    for(const r of rows.slice(1)){ const t=exlText(r?.[id]); if(!/^\d+$/.test(t))continue; if(d>=0)add(r[d],+t); if(a>=0)add(r[a],+t); } }
+  if(typeof G!=='undefined'&&G&&Array.isArray(G.teams))for(const t of G.teams){ add(tfull(t),t.id); add(t.nick,t.id); add(t.logo?.code,t.id); }
+  TEAM_DEF.forEach((d,i)=>{ add(d.city+' '+d.nick,i); add(d.nick,i); add(d.code,i); });
+  return m;
+}
+const exlFileParts=f=>{ const parts=exlText(f).replace(/\\/g,'/').split('/').filter(Boolean), file=parts.pop()||''; return {dirs:parts.map(exlNameKey),base:file.replace(/\.[^.]+$/,'').normalize('NFC').trim()}; };
+/* rows: [{num, name, tid, label, has}] ; files: picture paths not named by any cell. Returns {assign: Map(row -> path), ambiguous, unknown, dupes, kept} */
+function exlPhotoMatch(rows,files,clubs){
+  const out={ambiguous:[],unknown:[],dupes:[],kept:[]}, best=new Map(), byNum=new Map(), byName=new Map();
+  const push=(m,k,r)=>{ if(!m.has(k))m.set(k,[]); m.get(k).push(r); };
+  for(const r of rows){ if(r.num)push(byNum,String(r.num),r); if(r.name)push(byName,exlNameKey(r.name),r); }
+  for(const f of files){
+    const {dirs,base}=exlFileParts(f), tid=dirs.map(d=>clubs.get(d)).find(t=>t!=null);
+    let cand, pri;
+    if(/^\d+$/.test(base)){ cand=byNum.get(String(+base))||[]; pri=0; }
+    else{ cand=byName.get(exlNameKey(base))||[]; pri=2; if(tid!=null){ cand=cand.filter(r=>r.tid===tid); pri=1; } }
+    const free=cand.filter(r=>!r.has);
+    if(free.length===1){ const r=free[0], o=best.get(r); if(!o||pri<o.pri){ if(o)out.dupes.push({f:o.f,name:r.label}); best.set(r,{f,pri}); } else out.dupes.push({f,name:r.label}); }
+    else if(free.length>1)out.ambiguous.push({f,names:free.map(r=>r.label)});
+    else if(cand.length)out.kept.push(f);
+    else out.unknown.push(f);
+  }
+  out.assign=new Map([...best].map(([r,o])=>[r,o.f]));
+  return out;
+}
+const exlPicFile=n=>/\.(png|jpe?g|webp|gif|svg)$/i.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n);
+/* Fill the empty 사진·로고 cells of a workbook from the pictures in its zip. Returns {sheets, rep}. */
+function exlAutoPhotos(sheets,names){
+  const rep={linked:0,logos:0,ambiguous:[],unknown:[],dupes:[],kept:[],staff:[],noPhoto:0,rows:0};
+  const pics=(names||[]).filter(exlPicFile);
+  if(!sheets||!pics.length)return {sheets,rep};
+  const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
+  const cells=[];
+  for(const [sheet,label] of [['선수','사진'],['구단','로고']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
+  for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
+  const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
+  for(const n of free){ const {dirs}=exlFileParts(n); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(n); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))staffF.push(n); else playerF.push(n); }
+  rep.staff=staffF;
+  const P=sheets['선수'];
+  if(Array.isArray(P)&&P.length){
+    const R=P.map(r=>Array.isArray(r)?r.slice():r), head=R[0].map(exlText);
+    let pi=head.indexOf('사진'); if(pi<0){ pi=head.length; R[0]=[...R[0],'사진']; }
+    const ni=head.indexOf('이름'), ti=head.indexOf('구단'), bi=head.indexOf('번호');
+    const rows=[];
+    R.forEach((r,j)=>{ if(!j||!Array.isArray(r))return; const name=exlText(r[ni]); if(!name)return; const club=ti>=0?exlText(r[ti]):'';
+      rows.push({j,num:bi>=0?(/^\d+$/.test(exlText(r[bi]))?String(+exlText(r[bi])):''):String(j),name,tid:clubs.get(exlNameKey(club))??null,label:name+(club?'('+club+')':''),has:!!exlText(r[pi])}); });
+    const m=exlPhotoMatch(rows,playerF,clubs);
+    for(const [r,f] of m.assign){ const row=R[r.j]; while(row.length<=pi)row.push(''); row[pi]=f; rep.linked++; }
+    Object.assign(rep,{ambiguous:m.ambiguous,unknown:m.unknown,dupes:m.dupes,kept:m.kept});
+    rep.rows=rows.length; rep.noPhoto=rows.filter(r=>!r.has&&!m.assign.has(r)).length;
+    out['선수']=R;
+  }else rep.unknown.push(...playerF);
+  if(logoF.length){
+    let C=Array.isArray(sheets['구단'])&&sheets['구단'].length?sheets['구단'].map(r=>Array.isArray(r)?r.slice():r):[['id','로고']];
+    let h=C[0].map(exlText), id=h.indexOf('id'); if(id<0){ rep.unknown.push(...logoF); }
+    else{
+      let li=h.indexOf('로고'); if(li<0){ li=h.length; C[0]=[...C[0],'로고']; }
+      const seen=new Set();
+      for(const n of logoF){ const tid=clubs.get(exlNameKey(exlFileParts(n).base));
+        if(tid==null){ rep.unknown.push(n); continue; }
+        if(seen.has(tid)){ rep.dupes.push({f:n,name:tfullDef(tid)}); continue; } seen.add(tid);
+        let row=C.find((r,j)=>j&&exlText(r?.[id])===String(tid)); if(!row){ row=Array(C[0].length).fill(''); row[id]=tid; C.push(row); }
+        if(exlText(row[li])){ rep.kept.push(n); continue; }
+        while(row.length<=li)row.push(''); row[li]=n; rep.logos++; }
+      out['구단']=C;
+    }
+  }
+  return {sheets:out,rep};
+}
+const tfullDef=tid=>{ try{ return typeof G!=='undefined'&&G&&G.teams&&G.teams[tid]?tfull(tid):TEAM_DEF[tid]?TEAM_DEF[tid].city+' '+TEAM_DEF[tid].nick:String(tid); }catch(e){ return String(tid); } };
 /* .fopatch save (review 12-11): the workbook's 사진·로고 cells name the files actually written in the patch zip */
 function exlImageRename(book,ren){
   if(!book)return book;

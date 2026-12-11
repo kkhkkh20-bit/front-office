@@ -64,6 +64,8 @@ function rsClubSettings(set,names){
 }
 /* Last season's record from the 구단 sheet (cafe 12-11: the standings were random and did not match the file's champion or draft order).
    지난 시즌 순위: every club once, 1..N, or nothing. 승·패·무 optional per club. 우승 연도: a list of years, added to the club's pre-start titles. */
+/* 번호 (owner 12-11): a picture named 12.jpg in the zip goes to the row whose 번호 is 12 */
+const RS_NUM_COL=['num','번호','사진 번호. 이 숫자로 사진 파일 이름을 지으면(예: 12.jpg) 이 선수 사진이 됩니다.'];
 const RS_CLUB_HIST=[['rank','지난 시즌 순위'],['w','지난 시즌 승'],['l','지난 시즌 패'],['t','지난 시즌 무'],['titles','우승 연도']];
 const RS_CLUB_HIST_HELP=[['지난 시즌 순위','시작 직전 시즌 정규시즌 순위(1~구단 수). 모든 구단에 한 번씩 넣으면 지난 시즌 순위표·포스트시즌 대진·첫 신인 드래프트 순서가 이 순위를 따릅니다. 비우면 게임이 치른 순위입니다.'],
   ['지난 시즌 승·패·무','그 시즌 승·패·무. 비우면 순위에 맞는 기록을 게임이 채웁니다.'],
@@ -144,6 +146,23 @@ function rsSeasonApply(set,res){
     else res.notes.push('지난 시즌 우승·준우승 구단이 정규시즌 1~5위 대진(1위가 한국시리즈에 직행)과 맞지 않아 포스트시즌 대진표는 만들지 않습니다. 지난 시즌 순위를 함께 넣어 주세요.');
   }
   return extra;
+}
+/* A zip of pictures only (owner 12-11): names (and club folders) match the world's current players; 로고/구단명.png sets that logo.
+   photos: [{path, src}] already resized. Cosmetic only (no edited flag, no RNG). Returns the same report as exlAutoPhotos. */
+function rsPhotosOnly(photos){
+  const rep={linked:0,logos:0,ambiguous:[],unknown:[],dupes:[],kept:[],staff:[],noPhoto:0,rows:0,errors:[]};
+  const clubs=exlClubKeys(null), src=new Map(photos.map(x=>[x.path,x.src])), logoF=[], playerF=[];
+  for(const x of photos){ const {dirs}=exlFileParts(x.path); if(dirs.some(d=>EXL_LOGO_DIR.test(d)))logoF.push(x.path); else if(dirs.some(d=>EXL_STAFF_DIR.test(d)))rep.staff.push(x.path); else playerF.push(x.path); }
+  const players=Object.values(G.players).filter(p=>p.team!=null);
+  const rows=players.map(p=>({p,num:'',name:p.name,tid:p.team,label:p.name+'('+tnick(p.team)+')',has:false}));
+  const m=exlPhotoMatch(rows,playerF,clubs);
+  for(const [r,f] of m.assign){ const e=patchImageSet('p:'+r.p.id,src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.cimg)delete G.cimg['p:'+r.p.id]; rep.linked++; }
+  Object.assign(rep,{ambiguous:m.ambiguous,unknown:m.unknown,dupes:m.dupes,kept:m.kept});
+  const seen=new Set();
+  for(const f of logoF){ const tid=clubs.get(exlNameKey(exlFileParts(f).base)); if(tid==null||!G.teams[tid]){ rep.unknown.push(f); continue; } if(seen.has(tid)){ rep.dupes.push({f,name:tfull(tid)}); continue; } seen.add(tid);
+    const e=patchImageSet('club:'+tid,src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.teams[tid].logo?.img)delete G.teams[tid].logo.img; rep.logos++; }
+  rep.rows=rows.length; rep.noPhoto=players.filter(p=>!patchImage('p:'+p.id)).length;
+  return rep;
 }
 /* Apply a roster set to the current unclaimed world G. Returns a summary for the preview screen. */
 /* Auto ratings (owner 12-09, stage 3): a roster file may leave rating cells empty and give only stats. Empty cells of a
@@ -277,7 +296,7 @@ function rosterSetApply(sheets,images=null){
     // two-way ratings cannot be set on a new player: the row registers with its main role
     const two=(h)=>h.startsWith('겸업')||h.startsWith('twr.')||h==='twpot';
     const mi=head.indexOf('병역'), myi=head.indexOf('전역 연도');
-    const keep=head.map((h,i)=>!(idMode?['삭제','del']:['id','삭제','del']).includes(h.toLowerCase())&&!two(h)&&i!==mi&&i!==myi?i:-1).filter(i=>i>=0);
+    const keep=head.map((h,i)=>!(idMode?['삭제','del']:['id','삭제','del']).includes(h.toLowerCase())&&!two(h)&&i!==mi&&i!==myi&&h!=='번호'?i:-1).filter(i=>i>=0);
     if(play.slice(1).some(r=>head.some((h,i)=>two(h)&&exlText(r?.[i]))))res.notes.push('겸업 능력치 열은 로스터 모드에서 쓰지 않습니다. 겸업 선수는 주 역할로 등록합니다.');
     // 등록: 정식 or 육성 (roster files only; set after registration)
     const yi=head.indexOf('등록'), at=k=>head.indexOf(k);
@@ -400,13 +419,14 @@ function rosterSetWorkbook(title,author,year,opt){
   const settings=[['항목','값'],...(ids?[[RS_KEYS.base,G.rosterSet?.baseKey||rsBaseKey()]]:[]),[RS_KEYS.title,title||''],[RS_KEYS.author,author||''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,''],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,y],
     [RS_KEYS.champ,past?tfull(past.champ):''],[RS_KEYS.runner,past&&past.runner!=null?tfull(past.runner):''],
     ...G.teams.map((t,i)=>[rsPick(i+1),order[i]!=null?tfull(order[i]):''])];
-  const cols=[...EXL_PLAY.filter(([k])=>(ids||k!=='id')&&k!=='del'),['ys','등록','정식 또는 육성. 육성은 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만.'],...RS_MIL_COLS];
+  const cols=[RS_NUM_COL,...EXL_PLAY.filter(([k])=>(ids||k!=='id')&&k!=='del'),['ys','등록','정식 또는 육성. 육성은 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만.'],...RS_MIL_COLS];
   const players=rsListed(), stats=rsStatRows(players,last), statCols=rsStatCols();
   const cb=book['구단'], cid=cb[0].map(exlText).indexOf('id');
   const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last)]:[...r,...RS_CLUB_HIST.map(x=>x[1])]);
-  return {[RS_SHEET]:settings,'구단':clubSheet,'선수':[exlHead(cols),...players.map(p=>exlRow(cols,{...exlPlayerCells(p),id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...rsMilCells(p)}))],
+  return {[RS_SHEET]:settings,'구단':clubSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...exlPlayerCells(p),id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...rsMilCells(p)}))],
     '기록':[exlHead(statCols),...stats.map(s=>exlRow(statCols,s))],
     '설명':[['시트','열','설명'],
+      ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 이름이 같은 선수는 구단 폴더(사진/구단명/이름.jpg)에 넣습니다. 구단 로고는 로고/구단명.png.'],
       ...(ids?[['선수','id','id는 지우지 마세요. 새 선수는 id를 비워 두세요. 행을 지운 선수는 리그에서 빠집니다. 고친 칸만 바뀝니다.'],
         [RS_SHEET,RS_KEYS.base,'이 목록을 만든 기본 리그 표시입니다. 지우거나 고치지 마세요. 게임 버전이 바뀌면 id 대신 행 내용으로 선수단을 바꿉니다.']]:[]),
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
@@ -431,13 +451,14 @@ function rosterSetTemplate(){
   return {[RS_SHEET]:[['항목','값'],[RS_KEYS.title,'예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,RS_Y0],[RS_KEYS.champ,''],[RS_KEYS.runner,''],
       ...TEAM_DEF.filter(d=>!d.exp).map((d,i)=>[rsPick(i+1),''])],
     '구단':[[...exlHead(EXL_CLUB.filter(([k])=>!['city','cap','parent'].includes(k))),...RS_CLUB_HIST.map(x=>x[1])],[0,club,TEAM_DEF[0].nick,'','','']],
-    '선수':[exlHead(cols),...[a,b,c].map(o=>exlRow(cols,o))],
+    '선수':[exlHead([RS_NUM_COL,...cols]),...[a,b,c].map((o,i)=>exlRow([RS_NUM_COL,...cols],{num:i+1,...o}))],
     '기록':[exlHead(statCols),
       exlRow(statCols,{...s,kind:String(RS_Y0-1),g:75,pa:250,ab:220,h:67,d:15,tr:2,hr:7,rbi:36,r:42,bb:30,so:41,sb:8}),
       exlRow(statCols,{...s,kind:'통산',g:175,pa:590,ab:520,h:153,d:32,tr:4,hr:18,rbi:84,r:98,bb:70,so:101,sb:19}),
       exlRow(statCols,{...p,kind:String(RS_Y0-1),g:27,gs:27,w:10,l:8,outs:'152.1',ph:141,phr:12,bb:48,so:139,pr:65,er:58}),
       exlRow(statCols,{...p,kind:'통산',g:56,gs:53,w:20,l:17,outs:'303.2',ph:287,phr:26,bb:95,so:270,pr:139,er:121})],
     '설명':[['시트','열','설명'],
+      ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 이름이 같은 선수는 구단 폴더(사진/구단명/이름.jpg)에 넣습니다. 구단 로고는 로고/구단명.png.'],
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
       [RS_SHEET,'시즌',`시작 시즌. ${RS_YMIN}~${RS_YMAX}, 빈칸이면 ${RS_Y0}.`],
       [RS_SHEET,'지난 시즌 우승·준우승','시작 전 시즌 우승·준우승 구단. 빈칸이면 정하지 않습니다.'],
@@ -477,6 +498,8 @@ function rosterSetSimpleTemplate(){
       g('구단 시트','게임 속 구단 목록입니다. 선수·기록의 구단 열에는 여기 구단명을 그대로 씁니다. 구단명·약칭은 바꿀 수 있습니다.'),
       g('구단 · 지난 시즌 순위','시작 직전 시즌 정규시즌 순위. 모든 구단에 1위부터 끝까지 한 번씩 적거나 전부 비웁니다. 지난 시즌 순위표, 포스트시즌 대진, 첫 신인 드래프트 순서가 이 순위를 따릅니다.'),
       g('구단 · 우승 연도','그 구단의 한국시리즈 우승 연도를 2023, 2025처럼 쉼표로 적습니다. 모르면 비웁니다.'),
+      g('선수 · 번호','사진을 붙일 때 쓰는 번호입니다. 바꾸지 않아도 됩니다.'),
+      g('사진','사진은 엑셀에 적지 않습니다. 사용자가 사진 파일을 선수 이름이나 번호로 지어 zip에 함께 넣습니다.'),
       g('선수 · 이름','12자 이내. 외국인 선수는 이름 사이를 띄어 씁니다(예: 로아 델).'),
       g('선수 · 포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나. 투수는 SP(선발) 또는 RP(구원).'),
       g('선수 · 투타','우투우타, 우투좌타, 좌투좌타, 좌투우타, 우투양타, 좌투양타 중 하나.'),
@@ -499,6 +522,6 @@ function rosterSetSimpleTemplate(){
     [RS_SHEET]:[['항목','값'],[RS_KEYS.title,'간단 예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,RS_Y0],
       [RS_KEYS.champ,''],[RS_KEYS.runner,''],...clubs.map((d,i)=>[rsPick(i+1),''])],
     '구단':[['id','구단명','약칭','지난 시즌 순위','우승 연도'],...clubs.map((d,i)=>[i,tfull(d),d.nick,'',''])],
-    '선수':[pc.map(c=>c[1]),...P.map(o=>exlRow(pc,o))],
+    '선수':[['번호',...pc.map(c=>c[1])],...P.map((o,i)=>[i+1,...exlRow(pc,o)])],
     '기록':[sc.map(c=>c[1]),...S.map(o=>exlRow(sc,o))]};
 }

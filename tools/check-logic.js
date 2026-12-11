@@ -19201,6 +19201,51 @@ T('[12-11r 그림 파일] 패치 안 그림 이름과 엑셀 칸이 맞고, 이�
   ok(!r.pick.has('서울')&&r.errors.length===1&&r.errors[0].includes('서울'),'이름만 같은 그림 여럿은 오류 '+r.errors);
   ok(r.pick.get('logos/서울.svg')==='logos/서울.svg'&&r.pick.get('서울.jpg')==='photos/서울.jpg'&&r.pick.get('p7.webp')==='photos/p7.webp'&&!r.pick.has('없는그림'),'경로·확장자가 맞는 파일 우선');
 });
+T('[12-11p 사진 묶음] zip 사진은 번호·구단 폴더·이름으로 붙고, 겹치거나 맞지 않는 사진은 알린다(구단주 12-11)',()=>{
+  globalThis.__seed(121105); buildWorld({lite:true,year:2027});
+  const c0=tfull(0), c1=tfull(1), c2=tfull(2);
+  const sheets={'선수':[['번호','이름','구단','사진'],[1,'가람',c0,''],[2,'나래',c0,''],[3,'나래',c1,''],[4,'다솜',c1,'다솜.png'],[5,'라온',c2,'']]};
+  const names=['로스터.xlsx','사진/1.jpg','사진/'+c1+'/나래.jpg','사진/나래.jpg','다솜.png','다솜.jpg','라온.webp','없는사람.jpg','로고/'+c0+'.png','가람.jpg'];
+  const before=JSON.stringify(sheets), rng=__rngCalls(), {sheets:out,rep}=exlAutoPhotos(sheets,names);
+  ok(JSON.stringify(sheets)===before&&__rngCalls()===rng,'원본 시트·주 난수 그대로');
+  const P=out['선수'];
+  ok(P[1][3]==='사진/1.jpg'&&P[2][3]===''&&P[3][3]==='사진/'+c1+'/나래.jpg'&&P[4][3]==='다솜.png'&&P[5][3]==='라온.webp','번호·구단 폴더·이름 순서로 붙음 '+JSON.stringify(P.map(r=>r[3])));
+  ok(rep.linked===3&&rep.noPhoto===1&&rep.rows===5,'연결 수·사진 없는 선수 '+JSON.stringify(rep));
+  ok(rep.ambiguous.length===1&&rep.ambiguous[0].f==='사진/나래.jpg'&&rep.ambiguous[0].names.length===2,'동명이인은 붙이지 않고 알림');
+  ok(rep.unknown.includes('없는사람.jpg')&&rep.kept.includes('다솜.jpg')&&rep.dupes.some(d=>d.f==='가람.jpg'),'맞는 선수 없음·사진 칸 우선·중복 알림');
+  const C=out['구단'], li=C[0].indexOf('로고');
+  ok(rep.logos===1&&C.some((r,j)=>j&&String(r[0])==='0'&&r[li]==='로고/'+c0+'.png'),'로고 폴더는 구단 로고');
+  const t=rosterSetSimpleTemplate();
+  ok(t['선수'][0][0]==='번호'&&t['선수'][1][0]===1,'양식에 번호 열');
+  const r0=rosterSetApply(t);
+  ok(!r0.errors.length&&!r0.notes.some(n=>n.includes('번호')),'번호 열은 조용히 건너뜀 '+r0.notes);
+  // pictures only: names match the world's players
+  globalThis.__seed(121106); buildWorld({lite:true,year:2027});
+  const L=Object.values(G.players).filter(p=>p.team!=null), cnt=n=>L.filter(p=>p.name===n).length, p=L.find(q=>cnt(q.name)===1), A='data:image/webp;base64,UklGR'+'A'.repeat(40);
+  const ed=JSON.stringify(G.edited||null), rng2=__rngCalls();
+  const rp=rsPhotosOnly([{path:'사진/'+p.name+'.jpg',src:A},{path:'로고/'+tfull(1)+'.png',src:A},{path:'누구도아님.jpg',src:A}]);
+  ok(rp.linked===1&&patchImage('p:'+p.id)===A&&rp.logos===1&&patchImage('club:1')===A&&rp.unknown.length===1,'사진만 든 zip '+JSON.stringify(rp));
+  ok(JSON.stringify(G.edited||null)===ed&&__rngCalls()===rng2&&rp.noPhoto===L.length-1,'편집 표시·주 난수 그대로');
+});
+T('[12-11v 복귀 OPS] 부상 복귀 한 달 OPS는 복귀 전 사구·희생플라이를 빼고, 예전 저장의 스냅샷은 예전 식을 쓴다(검수 12-11)',()=>{
+  ok(SLH.cb.game.toString().includes('hbp:h.hbp')&&SLH.cb.game.toString().includes('sf:h.sf'),'복귀 스냅샷에 사구·희생플라이');
+  for(const old of [false,true]){
+    fresh(); G.day=KD(7,1); slInit(); const p=domestic(G.user).find(q=>!q.isP); p.injOut=0;
+    p.hist=p.hist.filter(h=>!(h.y===G.year&&h.lvl==='1군'));
+    p.hist.push({...ZB,y:G.year,lvl:'1군',t:p.team,g:30,pa:100,ab:80,h:30,bb:0,hbp:20,sf:0});
+    const sn={pa:0,ab:0,h:0,bb:0,d:0,tr:0,hr:0,outs:0,er:0}; if(!old)Object.assign(sn,{hbp:20,sf:0});
+    const s=slStart('cb',p.team,[p.id],'back',{tot:100,d0:G.day-130,bd:G.day-28,ik:'acl',sn});
+    SLH.cb.week(s); ok(s.x.b!=='good',(old?'예전 저장':'새 스냅샷')+': 복귀 전 사구가 복귀 뒤 출루율에 들어감');
+  }
+});
+T('[12-11v 그림 전체 경로] logos/a.png 칸은 backup/logos/a.png가 있어도 정확한 경로로 붙는다(검수 12-11)',()=>{
+  const r=exlImagePick([{v:'logos/a.png'}],['logos/a.png','backup/logos/a.png']);
+  ok(!r.errors.length&&r.pick.get('logos/a.png')==='logos/a.png','정확한 경로 우선 '+JSON.stringify([...r.pick])+r.errors);
+  const r2=exlImagePick([{v:'logos/a.png'}],['x/logos/a.png','backup/logos/a.png']);
+  ok(r2.errors.length===1&&!r2.pick.size,'정확한 경로가 없고 뒤쪽이 여럿 맞으면 오류');
+  const r3=exlImagePick([{v:'logos/a.png'}],['backup/logos/a.png']);
+  ok(r3.pick.get('logos/a.png')==='backup/logos/a.png','뒤쪽 경로 하나면 그대로');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
