@@ -21726,6 +21726,28 @@ T('[12-12 incidents 서스펜디드] 비로 중단된 경기는 같은 상태(�
   ok(JSON.stringify(g2.pbp.slice(0,g.pbp.length))===JSON.stringify(g.pbp),'중단 전 문자 중계가 바뀜'); ok(g2.S.h.box.get(spH.id).pc===pc1,'며칠 뒤 같은 선발이 다시 던짐'); ok(g2.ev.some(x=>x.susp),'재개 문구 없음');
   const tl0=(G.sea.tl[h]||[]).length; simTo(()=>G.day>e.to); ok(!(G.suspG||[]).some(x=>x.id===e.id),'재개 뒤에도 대기 목록에 남음'); const row=(G.sea.tl[h]||[]).filter(x=>x[5]===e.to&&x[4]===a); ok(row.length===1,'재개 경기가 정규 경기로 한 번 반영되지 않음 '+row.length);
   const hp=G.players[spH.id]; ok(hp.lastStart!==e.to,'재개일에 던지지 않은 선발이 그날 선발로 기록됨'); });
+T('[12-12 editor-lock 자물쇠] 상단 자물쇠는 쉬움·보통에서만 열리고(어려움·래더·프런트컵은 닫힌 자물쇠·말풍선만), 지금 화면에 맞는 에디터 칸을 열며 닫으면 보던 선수 창으로 돌아간다',()=>{ fresh();
+  const calls=[]; const X={UI:{tab:'home',sub:{}},A:{edrOpen(v){ calls.push(v); X.UI.edr={v:String(v).startsWith('p:')?'p':v,msg:'',bad:false}; X.UI.sheet=null; }},renderSheet:()=>{},
+    SUBS:{club:[['info'],['fin'],['cup']],staff:[['mgr'],['coach'],['train'],['med']],cfg:[['set'],['uld']],league:[['stand']],trade:[['market']],transfer:[['fa']]},
+    curSub:t=>X.UI.sub[t]||X.SUBS[t][0][0],G,edrWhy:()=>edrWhy()}; const K=Object.keys(X);
+  const L=new Function(...K,__src1122('src/ui/players/72f_editor_lock.js')+';return {edrLockWhy,edrLockTarget,edrLockIco,edrLockMenuBtn,EDR_LOCK_MSG,A};')(...K.map(k=>X[k]));
+  const U=X.UI, at=(tab,sub)=>{ U.tab=tab; U.sub={}; if(sub)U.sub[tab]=sub; U.sheet=null; U.lad=null; U.edr=null; };
+  G.cfg=G.cfg||{}; delete G.cfg.hard; delete G.cfg.soft;
+  at('home'); ok(L.edrLockWhy()==='','보통에서 닫힘'); ok(/data-a="edrLock"/.test(L.edrLockIco())&&!/shut/.test(L.edrLockIco()),'보통에서 열린 자물쇠가 아님');
+  G.cfg.soft=true; ok(L.edrLockWhy()==='','쉬움에서 닫힘'); delete G.cfg.soft;
+  G.cfg.hard=true; ok(L.edrLockWhy()===L.EDR_LOCK_MSG,'어려움에서 열림'); { const h=L.edrLockIco(); ok(/shut/.test(h)&&h.includes(L.EDR_LOCK_MSG)&&/aria-disabled/.test(h),'어려움 자물쇠·말풍선 없음'); ok(/shut/.test(L.edrLockMenuBtn()),'휴대폰 메뉴가 닫힌 자물쇠가 아님'); }
+  calls.length=0; L.A.edrLock(); ok(calls.length===0&&!U.edr,'어려움에서 자물쇠가 에디터를 엶'); delete G.cfg.hard;
+  for(const [tab,sub,lad] of [['uld'],['cfg','uld'],['club','cup'],['home',null,1]]){ at(tab,sub); if(lad)U.lad={}; ok(L.edrLockWhy()===L.EDR_LOCK_MSG,'래더·온라인 화면에서 열림 '+tab+':'+sub); calls.length=0; L.A.edrLock(); ok(calls.length===0,'래더 화면에서 에디터를 엶 '+tab); }
+  const map=[['club','fin','team'],['club','spon','team'],['club','inv','team'],['club','info','identity'],['roster',null,'grid'],['staff','coach','staff'],['staff','mgr','staff'],['staff','med','grid'],['league','stand','identity'],['trade','market','grid'],['inbox',null,'grid'],['home',null,'grid']];
+  for(const [tab,sub,v] of map){ at(tab,sub); ok(L.edrLockTarget().v===v,'화면 '+tab+':'+sub+' -> '+L.edrLockTarget().v+' (기대 '+v+')'); }
+  at('inbox'); ok(L.edrLockTarget().note.length>0,'맞는 칸이 없는 화면에 안내 없음'); at('club','fin'); ok(!L.edrLockTarget().note,'재정에 불필요한 안내');
+  at('club','fin'); calls.length=0; L.A.edrLock(); ok(calls[0]==='team'&&U.edr&&U.edr.ret&&U.edr.ret.sheet==null,'재정에서 구단 편집이 열리지 않음 '+calls);
+  const ai=G.teams.find(t=>t.id!==G.user).id; at('roster'); U.rosterTeam=ai; calls.length=0; L.A.edrLock(); ok(calls[0]==='grid'&&U.edr.tid===ai,'다른 구단 선수단에서 그 구단 표가 아님'); U.rosterTeam=null;
+  const p=Object.values(G.players).find(q=>q.team===G.user); at('roster'); U.sheet=p.id; calls.length=0; L.A.edrLock(); ok(calls[0]==='p:'+p.id&&U.edr.ret.sheet===p.id,'선수 창에서 그 선수 편집이 아님');
+  at('inbox'); calls.length=0; L.A.edrLock(); ok(U.edr&&U.edr.msg.length>0,'안내가 에디터에 안 보임');
+  const ed=__src1122('src/ui/players/72b_editor.js'); ok(/edrClose\\([^)]*\\)\\{[^}]*const ret=UI\\.edr&&UI\\.edr\\.ret[^]*?UI\\.sheet=ret\\.sheet/.test(ed),'닫을 때 선수 창으로 돌아가지 않음');
+  const sh=__src1122('src/ui/shell/01b_fm_shell.js'); ok(/\\['Shift\\+E','[^']*','edr'\\]/.test(sh)&&/a==='edr'.*A\\.edrLock\\(\\)/.test(sh),'Shift+E가 F1 목록·실행에 없음'); ok((sh.match(/\\['Shift\\+E'/g)||[]).length===1,'Shift+E 중복');
+  ok(/edrLockIco\\(\\)/.test(sh)&&/edrLockMenuBtn\\(\\)/.test(__src1122('src/ui/shell/03_menu.js')),'상단 바·휴대폰 메뉴에 자물쇠 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

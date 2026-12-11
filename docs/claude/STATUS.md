@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## editor-lock-1212-ready
+
+- Top-bar lock (72f_editor_lock.js): opens the existing editor on the section matching the screen (club fin/spon/inv/owner->team, info/share->identity, roster/trade/transfer->grid, staff->staff, league->identity, player sheet->p:id, else grid + note). Closed lock on hard, uld tab, cfg:uld, club:cup. Shift+E in F1. Phone: menu button. Test `ONLY="editor-lock"`; shots `tools/shot-editor-lock-1212.cjs`.
+
 ## review6-fix-1212-ready
 
 - 5 main-RNG fixes (schools card, draft rdy0 velocity, claim morale, usHs full-roster click, foreign fpt counts). Tests `ONLY="review6 12-12"` (5); updated postreview3 #1/#2, review4 school, 12-11 usHs tests with old->new notes.
@@ -24,12 +28,6 @@ Updated 2026-12-12.
 
 - Ready branch: hsl-stage4-1212-ready, based on main 0b3ae2c9b.
 - High-school senior careers, college returnees, school prestige and the two candidate views are described in hs-league4-1212.md. Calibration applies a 44-player varsity limit and records general college entrants separately.
-- Push only the ready branch. Keep the game build artifacts local.
-
-## High-school league stage 3
-
-- Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
-- Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
 - Push only the ready branch. Keep the game build artifacts local.
 
 ## Expansion nicknames ready
