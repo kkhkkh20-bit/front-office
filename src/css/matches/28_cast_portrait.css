@@ -239,3 +239,13 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-field-panel{grid-templa
 .match-dashboard .md-field-panel>.cs-cap.hr{animation:cs-cap-hr .45s steps(1,end) 8}
 .match-dashboard:not([data-view="field"]) .md-field-panel>.cs-cap,.match-dashboard.md-ended .md-field-panel>.cs-cap,.md-field-panel:has(.cs-3d[data-pre])>.cs-cap{display:none}
 @media(max-width:1000px){.match-dashboard .md-field-panel>.cs-cap{min-height:21px;padding:2px 5px;font-size:12px}}
+/* owner 12-11: phones keep the strike-zone box open as a small square docked at the right edge, just above the pitch line (the batter stands left of home) */
+@media (max-width:699px){
+ .match-dashboard .md-pitch-detail[open]>.md-pitch-detail-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 92px;width:92px;gap:3px;padding:5px 6px;right:4px;background:#101f2ce6}
+ .match-dashboard .md-pitch-detail[open]>.md-pitch-detail-body>header>b{display:none}
+ .match-dashboard .md-pitch-detail[open]>.md-pitch-detail-body>header{font-size:10px;justify-content:center}
+ .match-dashboard .md-pitch-detail[open] .md-pitch-history{display:none!important}
+}
+@media (max-width:699px){
+ .match-dashboard:has(.md-pitch-detail[open]) .cs-3d[data-state="fallback"] .cs-3d-acts{right:auto!important;left:12px!important}
+}

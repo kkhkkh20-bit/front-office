@@ -39,11 +39,20 @@ const fmPlanOn=()=>UI.tab==='roster'&&UI.it&&UI.it.roster==='depth'&&UI.it.rdept
 function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); if(t==='roster'){ const gp=UI.tab==='roster'&&UI.it&&UI.it.roster==='gplan'&&(UI.rosterTeam==null||UI.rosterTeam===G.user); if(a==='go')return gp&&s==='gplan'; if(a==='tab'&&gp)return false; } if(a==='tab'){ if(UI.tab!==t)return false; const sub=SUBS[t]?curSub(t):null; return !(sub&&FM_SIDE.flat().some(x=>x[0]==='go:'+t+':'+sub)); } /* a sub screen with its own side item lights only that item */
   if(a==='go'){ if(UI.tab!==t||!SUBS[t])return false; const cur=curSub(t); if(cur===s)return true; { const PAR={'club:spon':'fin','club:chron':'info','club:share':'info','club:charts':'info','club:fans':'owner'}; const pr=PAR[t+':'+cur]; if(pr)return pr===s; } /* 왼쪽에 없는 하위 화면은 가까운 항목에(플레이 테스트 11-13: 스폰서 화면에서 '구단주·목표'에 불) */ const items=FM_SIDE.flat().filter(([x])=>x.startsWith('go:'+t+':')),mine=items.map(([x])=>x.split(':')[2]),home=(items.find(x=>x[3])||items[0])[0].split(':')[2]; if(FM_SIDE.flat().some(x=>x[0]==='tab:'+t))return false; /* 12-03: league has its own 리그 item, so 순위·국가대표 no longer also light 고교·대학 */ return !mine.includes(cur)&&home===s; } /* 네 번째 값 1 = 그 탭의 대표 항목 */ /* 왼쪽에 없는 하위 화면(감독·스태프 시장 등)은 그 탭의 첫 항목에 불을 켠다 */
   return false; }
-function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
-  const groups=FM_SIDE.map(g=>{
-    const items=g.filter(([k])=>!G.unemp||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
+/* 12-11 owner (UI reference mockup 5): named menu groups, folding is opt-in. Default (on:false) renders exactly the old menu: every group open, no headers.
+   With 묶음 접기 on (settings › 게임 설정) each group after the first gets a header; clicking it folds only that group (others never change).
+   A folded group still shows the item for the current screen. Stored in localStorage (UI preference, not the game save). Actions: 40a sideFoldG / sideFoldMode */
+const FM_SIDE_L=[null,'선수 영입','스태프·육성','리그·일정','구단'];
+function sideFold(){ try{ const o=JSON.parse(localStorage.getItem('fo-side-fold')||'null'); if(o&&typeof o==='object')return {on:!!o.on,c:Array.isArray(o.c)?o.c.filter(x=>Number.isInteger(x)):[]}; }catch(e){} return {on:false,c:[]}; }
+function sideMenuCard(){ if(!fmOn())return ''; const o=sideFold(); return `<section class="card"><h2 class="sec">왼쪽 메뉴</h2><div class="chips">${[['0','모두 펼치기 (기본)'],['1','묶음 접기 허용']].map(([v,l])=>`<button data-a="sideFoldMode" data-v="${v}" class="${(o.on?'1':'0')===v?'on':''}" aria-pressed="${(o.on?'1':'0')===v}">${l}</button>`).join('')}</div><p class="small muted">묶음 접기를 허용하면 메뉴 묶음마다 이름이 붙고, 이름을 누른 묶음만 접히거나 펼쳐집니다. 다른 묶음은 저절로 접히지 않습니다. 이 기기에만 기억합니다.</p></section>`; }
+function sideFoldSet(o){ try{ localStorage.setItem('fo-side-fold',JSON.stringify(o)); }catch(e){} }
+function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||''; const SF=sideFold();
+  const groups=FM_SIDE.map((g,gi)=>{
+    let items=g.filter(([k])=>!G.unemp||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
     if(!items.length)return '';
-    return `<div class="fms-g">${items.map(([k,l,i])=>{const t=k.split(':')[1],on=fmSideOn(k);
+    const lab=SF.on&&FM_SIDE_L[gi], shut=!!lab&&SF.c.includes(gi); if(shut)items=items.filter(([k])=>fmSideOn(k));
+    const hd=lab?`<button class="fms-h${shut?' shut':''}" data-a="sideFoldG" data-v="${gi}" aria-expanded="${!shut}" title="${shut?'펼치기':'접기'}"><span>${esc(lab)}</span><i aria-hidden="true">${shut?'▸':'▾'}</i></button>`:'';
+    return `<div class="fms-g${lab?' fms-gh':''}">${hd}${items.map(([k,l,i])=>{const t=k.split(':')[1],on=fmSideOn(k);
       const [a,,s]=k.split(':');
       const lg=k==='tab:league'&&curSub('league')==='am'; /* owner 12-03: 리그 after 고교·대학 kept the am sub tab, so the click looked dead */
       const gpSub=false&&k==='go:roster:gplan'&&on?`<div class="fms-sub">${[['def','수비'],['off','공격'],['pit','투수']].map(([v,l2])=>{ const o2=on&&(UI.gpTab||'def')===v; return `<button data-a="gpSide" data-v="${v}" class="${o2?'on':''}"${o2?' aria-current="page"':''}><span>${l2}</span></button>`; }).join('')}</div>`:''; /* owner 12-10: 수비·공격·투수 belong in the top tab row, not the sidebar (was owner 12-07) */
@@ -51,7 +60,7 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
     }).join('')}</div>`;
   }).join('');
   const hs=hsMode()?(()=>{ const on=UI.tab==='league'&&curSub('league')==='am'&&(UI.it||{}).amhub==='dir'&&!UI.amSch&&UI.amP==null; return `<div class="fms-g fms-hs"><button data-a="hsdGo" data-v="sq" class="${on?'on':''}"${on?' aria-current="page"':''} title="우리 학교 선수단">${ic('f_school')}<span>우리 학교</span></button></div>`; })():''; /* cafe 12-06h3: HS director's own squad one click away */
-  return `<aside class="fmside" aria-label="주 메뉴">${hs}${groups}</aside>`;
+  return `<aside class="fmside${SF.on?' fms-fold':''}" aria-label="주 메뉴">${hs}${groups}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
 function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ return SUBS[t]?t+':'+curSub(t):t; }
@@ -113,7 +122,7 @@ function ovsRow(mc){ const it=UI.it||{}, v=it.ovlv&&it.ovlv!=='avail'?it.ovlv:'s
    Clicking a folder label opens its last-used (else first) page; clicking ▾, or the active folder's label, opens the menu. Exactly one top tab is lit. */
 const SP=(l,s,a='',v='')=>({l,s,a,v}), SF=(l,m)=>({l,m}), SR=(l,s)=>({l,r:s});
 const SEC_FOLD={
- roster:()=>[SP('선수 명단','','itab','roster:list'),SP('엔트리 관리','','itab','roster:ent'),SF('전력',[SP('포지션 진단','','itab','roster:diag'),SP('전력 구성','','itab','roster:depth'),SP('출전 시간','','itab','roster:ptime')]),SF('선수단 관리',[SP('선수단 계획','','itab','roster:plan'),SP('만족도','','itab','roster:sat'),SP('병역','','itab','roster:mil')])],
+ roster:()=>[SP('선수 명단','','itab','roster:list'),...(wide()?[]:[SP('경기 운영','','itab','roster:gplan')]), /* owner 12-11: on phones the game plan has no side entry; it sits in the 선수단 row */SP('엔트리 관리','','itab','roster:ent'),SF('전력',[SP('포지션 진단','','itab','roster:diag'),SP('전력 구성','','itab','roster:depth'),SP('출전 시간','','itab','roster:ptime')]),SF('선수단 관리',[SP('선수단 계획','','itab','roster:plan'),SP('만족도','','itab','roster:sat'),SP('병역','','itab','roster:mil')])],
  transfer:()=>[SF('FA·자유계약',[SP('FA 시장','fa'),SP('무적 선수','free'),SP('트라이아웃','tryout'),SP('웨이버·2차','kbo')]),SP('외국인','foreign'),SP('신인 드래프트','draft'),SF('계약',[SP('계약','contract'),SP('에이전트','agents')]),SP('이적 현황','moves')],
  'staff:scouts':()=>[SP('영입 집중','scouts','itab','scoutpg:focus'),SP('관찰 명단','scouts','itab','scoutpg:watch'),SF('스카우트 운영',[SP('스카우트 배치','scouts','itab','scoutpg:board'),SP('스카우트 팀','scouts','itab','scoutpg:team'),SP('스카우트 센터','scouts','itab','scoutpg:center')]),SP('지역 정보망','scouts','itab','scoutpg:map'),SF('해외',[SP('해외 에이전시','scouts','itab','scoutpg:agc'),SP('해외 구단 교류','scouts','itab','scoutpg:ovs'),...(fmOn()?[]:[SP('아마추어 야구','scouts','itab','scoutpg:am')])])],
  'staff:train':()=>[SP('코치 배정','train','itab','mg_staff_train:tc'),SF('훈련',[SP('훈련장','train','itab','mg_staff_train:camp'),SP('스프링캠프','train','itab','mg_staff_train:sc')]),SP('육성','train','itab','mg_staff_train:dev'),SP('리더십','train','itab','mg_staff_train:lead')],

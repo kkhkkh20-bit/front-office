@@ -81,10 +81,30 @@ function valueLine(p,rp){ if(p.prospect||p.fdPool||p.team==null)return ''; const
   return `<div class="vline">${L.join('')}</div>`; }
 function curExBox(p,rp){ let L=null; try{ L=curExplain(p,rp); }catch(e){} return L&&L.length?`<div class="curex"><div class="eyebrow">현재 평가 근거</div><ul>${L.map(x=>`<li>${tipRest(x)}</li>`).join('')}</ul></div>`:''; }
 /* 외국인 후보: 얼마나 조사했는지, 그래서 추정을 얼마나 믿을 수 있는지 한눈에 */
+function foreignClubLabel(row,compact=false){
+  const lvl=row.lvl==='MLB'?'미국 1군':lgName(row.lvl,true), team=OVL_C[row.lg]?.[row.c];
+  const club=team&&(compact&&!OVL_C[row.lg].some((x,i)=>i!==row.c&&x[0]===team[0])?team[0]:row.club)||row.club;
+  return club?club+' ('+lvl+')':lvl;
+}
+function foreignMarketClub(p){
+  const current=foreignClubHistory(p)[0];
+  return current?'<span class="foreign-market-club" style="white-space:normal">'+(current.c==null||!OVL_C[current.lg]?'':ovBadge(current.lg,current.c,16)+' ')+esc(foreignClubLabel(current,true))+'</span>':esc(lgName(p.prevLvl,true));
+}
+function foreignCareerLine(p){
+  const stints=[];
+  for(const row of foreignClubHistory(p)){
+    const prev=stints[stints.length-1];
+    if(prev&&prev.lvl===row.lvl&&prev.c===row.c&&prev.from===row.y+1)prev.from=row.y;
+    else stints.push({...row,from:row.y});
+  }
+  if(!stints.length)return '';
+  const text=stints.map(s=>(s.from===s.y?s.y:s.from+'–'+s.y)+' '+foreignClubLabel(s)).join(' · ');
+  return '<p class="small muted foreign-career"><b>해외 구단 경력</b> '+esc(text)+'</p>';
+}
 function fsBox(p,rp){ const f=fScout(p,rp); const st=[0,1,2,3].map(i=>`<i class="${i<=f.n?'on':''}"></i>`).join(''); const k=fwatchOn(p.id)?fwatchK(p.id):null; const U=fUnknown(p,f);
   return `<div class="fsbox ${f.cls}"><div class="fs-h"><span class="fs-st">${st}</span><b>종합 평가 신뢰도 ${fRel(f)}</b>${f.mid!=null?`<span class="fs-r">종합 추정 <b class="num">${f.lo}~${f.hi}</b></span>`:''}</div>${f.sc!=null||f.rec!=null?`<p class="small">${f.sc!=null?`스카우트 평가 <b class="num">${f.sc}</b>`:''}${f.sc!=null&&f.rec!=null?' · ':''}${f.rec!=null?`기록으로 본 수준 <b class="num">${f.rec}</b>`:''}</p>`:''}
     <dl class="kv fs-kv"><dt>현장 관찰</dt><dd>${k!=null?`관찰 명단 · 진행 ${k}%`:'관찰 명단 밖'} · 스카우트 정보 ${esc(f.l)}</dd><dt>종합 평가 신뢰도</dt><dd>${fRel(f)} · 스카우트 평가와 지난 리그 기록을 합친 범위 폭 ±${f.band??'-'}</dd><dt>미확인 항목</dt><dd>${U.length?esc(U.join(' · ')):'없음'}</dd>${typeof aRiskLv==='function'&&aRiskLv(p)?`<dt>노쇠 위험</dt><dd>${aRiskPill(p)} ${hiI(aRiskTxt(p))}</dd>`:''}</dl>
-    <p class="small fs-why">근거: ${esc(f.why.join(' · '))}</p>${f.tip?`<p class="small">${esc(f.tip)}</p>`:''}${(()=>{ const rs=f.mid!=null?fResid(p):null; return rs!=null?`<div class="small muted fs-resid">${esc(fResidTxt(rs))}</div>`:''; })()}</div>`; }
+    ${foreignCareerLine(p)}<p class="small fs-why">근거: ${esc(f.why.join(' · '))}</p>${f.tip?`<p class="small">${esc(f.tip)}</p>`:''}${(()=>{ const rs=f.mid!=null?fResid(p):null; return rs!=null?`<div class="small muted fs-resid">${esc(fResidTxt(rs))}</div>`:''; })()}</div>`; }
 /* 선수 비교: 담은 2~3명을 같은 시즌·같은 군 기록과 같은 평가 기준으로 나란히. 추천 순위는 매기지 않는다 */
 function pcmpView(){ const P=(UI.pcmp||[]).map(id=>G.players[id]).filter(Boolean); if(P.length===2)return pcmp2View(P[0],P[1]); if(P.length===1)return pcmp1View(P[0]); /* owner 11-30: 1:1 정밀 비교 */ if(!P.length)return '<p class="small muted">선수 정보 위쪽의 \'비교에 담기\'로 2~3명을 담으세요.</p>';
   const y=UI.pcSea==='prev'?statY()-1:statY(), lv=UI.pcLvl==='퓨처스'?'퓨처스':'1군'; const anyP=P.some(p=>p.isP), anyB=P.some(p=>!p.isP);

@@ -40,6 +40,9 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
 
  matchOpen(){UI.matchPreview=true;renderSheet();},
  matchLater(){UI.matchPreview=false;renderSheet();},
+ sideFoldG(v){const i=+v,o=sideFold();if(!o.on||!FM_SIDE_L[i])return;o.c=o.c.includes(i)?o.c.filter(x=>x!==i):o.c.concat(i);sideFoldSet(o);render();}, /* 12-11 menu groups (01b fmSide): only the clicked group changes */
+ sideFoldMode(v){const o=sideFold();o.on=v==='1';if(!o.on)o.c=[];sideFoldSet(o);render();},
+ matchPlan(){UI.matchPreview=false;renderSheet();A.go('roster:gplan');}, /* 12-11 pre-game briefing link */
  matchWatch(){UI.matchPreview=false;A.watchNext();},
  matchSim(){const next=nextGames(1)[0],keep=gmWatchLater(next,G.watchPlanned),request=gmWatchChoose(next,gmWatchSaved(next,G.simPlanned||G.watchPlanned));if(!request){toast('남은 우리 경기가 없습니다.');G.matchAwait=null;render();return;}G.simPlanned=request;UI.matchPreview=false;G.watchPlanned=keep;G.matchAwait=null;if(G.res&&!G.live)G.res=null;if(blocker()){save();render();return;}const day=G.day;advance('next',{skipMatchStop:true});const W=gmWatchPlayed(G.simPlanned||request,day);G.res=W.res;if(G.res&&!(W.other&&G.simPlanned!==request&&G.simPlanned?.day>G.day))G.simPlanned=null; /* 순연으로 옮겨진 예약은 남긴다 */closeSheets();UI.tab='home';save();render();setTimeout(()=>dayTick(day),30);}
 ,
