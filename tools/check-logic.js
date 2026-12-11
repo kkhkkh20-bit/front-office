@@ -19438,7 +19438,7 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
   const D=gplDefault(); D.field.rules=[gpFieldRule('base',{sp:'hold'})];
   ok(gpSubmit(D).lines.some(x=>x.k==='field'),'견제 강화 합의');
   for(const q of playersOf(ai).filter(q=>!q.isP))q.r.spd=95;
-  const save=JSON.stringify(G), st=mgSt, ord=mgStOrd, adj=stealAdj;
+  const save=JSON.stringify(G), st=mgSt, ord=mgStOrd, adj=stealAdj, tactic=bpTacticsStart;
   /* main R() count at each steal decision start, and at the success draw (stealAdj runs right after it; mgStOrd runs right after it when 견제 강화 calls the attempt off) */
   const run=(hold,seed)=>{
     G=JSON.parse(save);
@@ -19446,9 +19446,12 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
     const T={starts:[],after:[],held:[]};
     mgSt=(MG,bs,to,f)=>{ T.starts.push(__rngCalls()); return st(MG,bs,to,f); };
     mgStOrd=(MG,bs)=>{ T.after[T.starts.length-1]=__rngCalls(); T.held.push(T.starts.length-1); return ord(MG,bs); };
-    stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs); };
+    /* Old fixtures relied on the first canceled steal occurring before position or success differences.
+       Hold those effects equal so earlier at-bats and completed steals cannot change this RNG comparison. */
+    bpTacticsStart=(pos,r,a,axes,x,side)=>tactic(pos,r,a,axes?.sp==='hold'?{...axes,sp:'none'}:axes,x,side);
+    stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs)+1; };
     try{ __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
-    finally{ mgSt=st; mgStOrd=ord; stealAdj=adj; }
+    finally{ mgSt=st; mgStOrd=ord; stealAdj=adj; bpTacticsStart=tactic; }
     return T;
   };
   let cancels=0;
@@ -19746,7 +19749,11 @@ T('[12-11 부상 2단계] 위험 평가는 피로에 따라 커지고, 같은 �
   p.fat=JSON.parse(st).fat;
   ok(JSON.stringify(p)===st&&globalThis.__rngState()===rng&&globalThis.__rngCalls()===calls,'위험 평가가 선수 상태나 난수를 바꿈');
   const q=JSON.parse(JSON.stringify(p)); q.id=-1211; q.team=a; q.fat=55; p.fat=55;
-  const pf=injRiskOf(p).f, qf=injRiskOf(q).f;
+  /* Old fixtures relied on the selected player having no relevant injury history.
+     Equalize medical prevention and rehab for this comparison, including players with diagnosed history. */
+  const med=injMedF, medFactor=med(p); let pf,qf;
+  try{ injMedF=()=>medFactor; pf=injRiskOf(p).f; qf=injRiskOf(q).f; }
+  finally{ injMedF=med; }
   ok(pf.fat===qf.fat&&pf.inj===qf.inj&&pf.age===qf.age&&pf.hist===qf.hist,'같은 선수 조건의 위험 요인이 구단마다 다름');
 });
 T('[12-11 부상 2단계] 주간 의무팀 보고는 시즌 중 우리 1군 고위험 선수만 담고, 휴식 버튼은 7일 휴식만 켠다 [11-09b]',()=>{
@@ -19938,7 +19945,9 @@ T('[12-11 겨울 시상] 득표 없는 후보는 글러브를 받지 않음',()=
   ok(winterGloveVote(C,[8],1,G.year,'C')[0]?.votes===1,'표를 받은 후보만 수상');
 });
 T('[12-11 겨울 시상] 시상식 당일 제안 없는 FA의 저장 요구액에 새 프리미엄만 한 번 반영',()=>{
-  fresh(); const y=G.year, p=playersOf(G.user).find(q=>!q.foreign&&!q.isP);
+  /* Old: the first domestic batter could be an older veteran whose offer ceiling masks the award premium. */
+  fresh(); const y=G.year, p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&q.age>=27&&q.age<34);
+  ok(p,'시나리오: 27~33세 국내 야수');
   p.team=null; p.aw=(p.aw||[]).filter(l=>!l.startsWith(y+' ')); p.ask={annual:200,years:1}; p.ask0=200;
   G.fa=G.fa||{}; G.fa.pool=(G.fa.pool||[]).concat(p.id); G.fa.ai=G.fa.ai||{}; delete G.fa.ai[p.id];
   const cap=Math.min(salCeil(),vetValue(p,1)); ok(cap>=210,'시나리오: 상한 여유 '+cap);
