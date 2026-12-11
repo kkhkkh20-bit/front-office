@@ -1,6 +1,10 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Squad size (12-11)
+
+- Branch `squad-size-1211` (pushed, no PR). New worlds: 65 registered + 10 육성 per club, AI weekly release keeps 65 (`G.sq1211`). Report `docs/claude/squad-size-1211.md`. same-output baseline intentionally not rewritten; full rules not run.
 
 ## Injury body map
 
@@ -38,7 +42,7 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Previous Codex branch
 - codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
 - Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
-- Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
+- Evidence: docs/reviews/prospect-portrait-age-1203.md/.json.
 - Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
 - Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
 
