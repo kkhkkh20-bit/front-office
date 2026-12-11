@@ -65,10 +65,13 @@ function winterAwardsPrepare(A,rows,order,ps){
   for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF']){
     const candidates=rows.flatMap(x=>{
       const f=x.h.fd?.[pos], chances=f&&(f.po||0)+(f.a||0)+(f.e||0);
-      if(!f||f.o<900||!chances)return [];
-      return [{id:x.p.id,name:x.p.name,t:awTeamOf(x.p,x.h,y),pct:1-(f.e||0)/chances,outs:f.o,war:x.w}];
+      if(!f||!chances)return [];
+      const t=awTeamOf(x.p,x.h,y);
+      return [{id:x.p.id,name:x.p.name,t,pct:1-(f.e||0)/chances,outs:f.o,war:x.w,need:(tgp(t,y)||144)*15}];
     }).sort((a,b)=>b.pct-a.pct||b.outs-a.outs||b.war-a.war||a.id-b.id);
-    const w=candidates[0];
+    /* 12-11: real rule, 720 innings (team games x 5) at that position; if nobody reaches it, the busiest fielder with 60% of it. */
+    const most=Math.max(0,...candidates.map(c=>c.outs));
+    const w=candidates.find(c=>c.outs>=c.need)||candidates.find(c=>c.outs===most&&c.outs>=c.need*.6);
     if(w)defense.push({id:w.id,name:w.name,t:w.t,label:'수비상('+POSS[pos]+')',line:'수비율 '+w.pct.toFixed(3)+' · '+ipStr(w.outs)+'이닝'});
   }
   const listed={

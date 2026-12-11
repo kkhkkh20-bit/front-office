@@ -19172,6 +19172,15 @@ T('[12-11 겨울 시상] 수상은 계약 요구액을 조금 올리고 사용�
   a.aw=a.aw.map(l=>l.replace(String(y),String(y-1)));
   ok(winterAwardAskMul(a)===1,'지난 시즌 수상은 다음 겨울에 영향 없음');
 });
+
+T('[12-11 겨울 시상] 수비상은 그 포지션 720이닝 기준',()=>{
+  fresh(); const y=G.year, P=playersOf(G.user).filter(p=>!p.isP).slice(0,3), day=dnum(y,12,20);
+  const row=(p,o,e)=>({p,w:1,h:{t:G.user,pa:300,outs:0,fd:{SS:{o,po:100,a:200,e}}}});
+  const go=rows=>{ const A={y,days:{mvp:day,gg:day+3}}; winterAwardsPrepare(A,rows,[],{}); return A.winter[0].winners.find(x=>x.label==='수비상(유격)'); };
+  ok(go([row(P[0],1100,0),row(P[1],2200,5)])?.id===P[1].id,'짧게 뛴 수비율 1.000보다 720이닝 충족 선수');
+  ok(go([row(P[0],1100,0),row(P[2],1400,3)])?.id===P[2].id,'충족자가 없으면 가장 많이 뛴 선수(기준의 60% 이상)');
+  ok(go([row(P[0],900,0)])==null,'기준 60% 미만이면 수상자 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
