@@ -19027,7 +19027,9 @@ T('[12-11r 사진·로고] 엑셀 사진·로고 칸은 묶은 그림을 쓰고 
   ok(files['photos/p'+q.id+'.webp']===A1&&files['logos/club-'+t.id+'.webp']===B1,'묶음 파일 목록');
   ok(!exlPreview({'선수':excel1208Rows(q,{})}).delta.length,'같은 칸을 다시 올리면 변경 없음');
   const swap=exlPreview({'선수':excel1208Rows(q,{})},{['p'+q.id]:C1});
-  ok(!swap.delta.length,'파일 이름이 같으면 그림을 바꾸지 않음(칸 기준)');
+  // old: a same-named file never changed the picture; new (review 12-11): the attached file's content decides
+  ok(swap.rows.some(r=>r.changes.some(c=>c.startsWith('사진 '))),'파일 이름이 같아도 그림 내용이 다르면 바뀜 '+JSON.stringify(swap.rows.map(r=>r.changes)));
+  ok(!exlPreview({'선수':excel1208Rows(q,{})},{['p'+q.id]:A1}).rows.length,'이름·내용이 같으면 변경 없음');
   const payload=JSON.parse(JSON.stringify(patchPayload('사진','',1)));
   const row=payload.players.find(r=>r.key.id===q.id), club=payload.identity.clubs.find(c=>c.id===t.id);
   ok(row&&payload.images[row.values.image]===A1&&club&&payload.images[club.image]===B1,'패치에 사진·로고');
@@ -19164,6 +19166,62 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
     ok(JSON.stringify(g.L.field)===saved&&gpFieldBands(g.L.field,'in')[id].d===0,'상황별 기본 위치 유지와 멱등');
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
+});
+T('[12-11h 로스터 지난 시즌] 구단 시트의 지난 시즌 순위·승패·우승 연도가 순위표·포스트시즌·드래프트·구단 역사에 쓰이고, 비우면 그대로다(카페 12-11)',()=>{
+  const world=()=>{ globalThis.__seed(121101); buildWorld({lite:true,year:2027}); };
+  world();
+  const h0=JSON.stringify(G.history.find(x=>x.y===2026));
+  const tpl=rosterSetTemplate(), rng0=__rngCalls(), r0=rosterSetApply(tpl);
+  ok(__rngCalls()===rng0&&!r0.errors.length&&JSON.stringify(G.history.find(x=>x.y===2026))===h0&&!G.rosterSet.titles,'빈 칸이면 지난 시즌 그대로 '+r0.errors);
+  const N=G.teams.length, rank=G.teams.map(t=>t.id).reverse(), champ=rank[2], runner=rank[0], X=rank[5];
+  const head=['id','구단명','지난 시즌 순위','지난 시즌 승','지난 시즌 패','지난 시즌 무','우승 연도'];
+  const book=()=>({'로스터':[['항목','값'],['시즌','2027'],['지난 시즌 우승',tfull(champ)],['지난 시즌 준우승',tnick(runner)]],
+    '구단':[head,...G.teams.map(t=>[t.id,tfull(t),rank.indexOf(t.id)+1+'위',t.id===runner?85:'',t.id===runner?57:'',t.id===runner?2:'',t.id===X?'2023, 2025':t.id===champ?'2026':''])]});
+  world();
+  const rng=__rngCalls(), r=rosterSetApply(book()), h=G.history.find(x=>x.y===2026);
+  ok(__rngCalls()===rng,'주 난수 불변');
+  ok(!r.errors.length&&!r.notes.some(n=>n.includes('지난 시즌')||n.includes('건너뜁니다')),'오류 없음 '+r.errors+' '+r.notes);
+  ok(h.order.map(o=>o.tid).join()===rank.join()&&h.order[0].w===85&&h.order[0].l===57&&h.order[0].t===2,'순위표가 파일 순위 '+h.order.map(o=>o.tid));
+  ok(h.champ===champ&&h.runner===runner&&h.psD===1,'우승·준우승');
+  ok(h.ps&&h.ps.ks[0]===champ&&h.ps.ks[1]===runner&&h.ps.ks[2]===4&&h.ps.po[0]===champ&&h.ps.spo[0]===champ&&h.ps.po[1]===rank[1]&&[rank[3],rank[4]].includes(h.ps.wc[0]),'포스트시즌 대진이 순위·우승과 맞음 '+JSON.stringify(h.ps));
+  const d=draftOrders().r2;
+  ok(d[0]===rank[N-1]&&d[N-1]===champ&&d[N-2]===runner,'드래프트 순서는 순위 역순(우승 마지막) '+d);
+  const L=clubLoreFor(X,true), ys=L?(L.titles||[]).map(x=>x.y):[];
+  ok(!L||(ys.includes(2023)&&ys.includes(2025)&&L.titles.find(x=>x.y===2025).der),'우승 연도가 구단 역사에 '+ys);
+  ok(G.teams.every(t=>t.id===X||!(clubLoreFor(t.id,true)?.titles||[]).some(x=>x.y===2023||x.y===2025)),'다른 구단의 같은 해 우승은 빠짐');
+  ok(G.rosterSet.titles&&!G.rosterSet.titles[champ]&&G.rosterSet.titles[X].join()==='2023,2025','지난 시즌 우승은 역사 기록에서 한 번만 '+JSON.stringify(G.rosterSet.titles));
+  const j=JSON.stringify(h);
+  world(); rosterSetApply(book());
+  ok(JSON.stringify(G.history.find(x=>x.y===2026))===j,'같은 파일이면 같은 결과');
+  const back=rosterSetWorkbook('t','',2027), bh=back['구단'][0], bi=bh.indexOf('지난 시즌 순위');
+  ok(bi>0&&back['구단'].slice(1).every(r=>+r[bi]===rank.indexOf(+r[0])+1)&&back['구단'].find(r=>+r[0]===X)[bh.indexOf('우승 연도')]==='2023, 2025','로스터 파일로 다시 내보냄');
+  // bad input: duplicate ranks and an impossible champion keep the simulated standings
+  world(); const h1=JSON.stringify(G.history.find(x=>x.y===2026).order);
+  const bad=book(); bad['구단'][2][2]='1'; bad['로스터'][2][1]=tfull(rank[7]);
+  const rb=rosterSetApply(bad), hb=G.history.find(x=>x.y===2026);
+  ok(rb.errors.some(e=>e.includes('지난 시즌 순위'))&&JSON.stringify(hb.order)===h1,'잘못된 순위는 건너뜀');
+  ok(hb.champ===rank[7]&&!hb.ps&&rb.notes.some(n=>n.includes('대진표')),'대진과 안 맞는 우승은 대진표 없이 '+rb.notes);
+});
+T('[12-11h 사구] 기록 시트의 사구·희생플라이 칸이 시작 전 기록과 출루율에 들어간다(구단주 12-11)',()=>{
+  globalThis.__seed(121102); buildWorld({lite:true,year:2027});
+  const book=rosterSetTemplate(), st=book['기록'], hd=st[0], hi=hd.indexOf('사구'), si=hd.indexOf('희생플라이'), ki=hd.indexOf('구분');
+  ok(hi>0&&si>0,'사구·희생플라이 열 '+hd);
+  const row=st.find((r,i)=>i&&r[ki]==='2026'&&r[hd.indexOf('역할')]==='타자'); row[hi]=6; row[si]=3;
+  const r=rosterSetApply(book), p=Object.values(G.players).find(q=>q.name===row[hd.indexOf('이름')]&&q.team===0), h=p&&(p.hist||[]).find(x=>x.src==='import'&&x.y===2026&&!x.y2);
+  ok(!r.errors.length&&h&&h.hbp===6&&h.sf===3,'사구·희생플라이 등록 '+r.errors+' '+JSON.stringify(h));
+  ok(Math.abs(obpOf(h)-(h.h+h.bb+6)/(h.ab+h.bb+6+3))<1e-9,'출루율에 사구 포함');
+  const back=rosterSetWorkbook('t','',2027), bh=back['기록'][0];
+  ok(back['기록'].some(x=>x[bh.indexOf('이름')]===p.name&&x[bh.indexOf('구분')]==='2026'&&+x[bh.indexOf('사구')]===6),'다시 내보내도 사구 유지');
+});
+T('[12-11r 그림 파일] 패치 안 그림 이름과 엑셀 칸이 맞고, 이름만 같은 그림은 오류로 알린다(검수 12-11)',()=>{
+  const book={'선수':[['이름','사진'],['가','p12.webp'],['나','없음']],'구단':[['id','로고'],[3,'club-3.webp']]};
+  const out=exlImageRename(book,{p12:'photos/player-12.webp','club-3':'logos/여우.png'});
+  ok(out['선수'][1][1]==='photos/player-12.webp'&&out['선수'][2][1]==='없음'&&out['구단'][1][1]==='logos/여우.png'&&book['선수'][1][1]==='p12.webp','패치 엑셀 칸은 실제 파일 경로');
+  const zip=['data.xlsx','photos/player-12.webp','logos/여우.png','photos/서울.jpg','logos/서울.svg','photos/p7.webp'];
+  const r=exlImagePick([{v:'p12.webp'},{v:'club-3.webp'},{v:'서울'},{v:'logos/서울.svg'},{v:'서울.jpg'},{v:'p7.webp'},{v:'없는그림'}],zip,{p12:'photos/player-12.webp','club-3':'logos/여우.png'});
+  ok(r.pick.get('p12.webp')==='photos/player-12.webp'&&r.pick.get('club-3.webp')==='logos/여우.png','예전 패치 파일 이름도 읽음');
+  ok(!r.pick.has('서울')&&r.errors.length===1&&r.errors[0].includes('서울'),'이름만 같은 그림 여럿은 오류 '+r.errors);
+  ok(r.pick.get('logos/서울.svg')==='logos/서울.svg'&&r.pick.get('서울.jpg')==='photos/서울.jpg'&&r.pick.get('p7.webp')==='photos/p7.webp'&&!r.pick.has('없는그림'),'경로·확장자가 맞는 파일 우선');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
