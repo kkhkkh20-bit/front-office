@@ -237,13 +237,29 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
 /* anchor the player menu under the bar that opened it (fixed, kept inside the window) */
 /* Columns scroll inside themselves on PC (no page scroll): measure where the board starts instead of guessing the header height (cafe 12-08: on short screens the field and lists were cut off with no scroll) */
 function gpFit(){ if(typeof document==='undefined')return; for(const el of document.querySelectorAll('.gp')){ const t=Math.max(0,Math.round(el.getBoundingClientRect().top))+14; el.style.setProperty('--gp-top',t+'px'); } gpFitBoard(); if(!gpFit._on&&typeof window!=='undefined'){ gpFit._on=1; window.addEventListener('resize',()=>{ if(document.querySelector('.gp'))gpFit(); }); } }
-function gpMenuPos(){ const M=document.querySelector('.gpm'); if(!M)return; const id=M.dataset.gpmenu, a=document.querySelector(`[data-gpm="${id}"] .fmc-m`)||document.querySelector(`[data-gpm="${id}"]`);
-  M.style.maxHeight=''; M.style.overflowY=''; const w=M.offsetWidth, h=M.offsetHeight; if(!a){ M.style.left=Math.max(4,(innerWidth-w)/2)+'px'; M.style.top=Math.max(4,(innerHeight-h)/2)+'px'; return; }
-  /* 12-10: stay above the phone manager bar when there is room; on short screens (phone landscape) never cover the row's own toggle: take the larger side and scroll inside */
-  const r=a.getBoundingClientRect(); const B=document.querySelector('.gp-v5>.gp-mbar'), bt=B?B.getBoundingClientRect().top:innerHeight, lim=bt-h-8>=0&&bt<innerHeight?bt:innerHeight;
-  let x=r.left+r.width/2-w/2, y; const below=lim-r.bottom-8, above=r.top-8;
-  if(h<=below)y=r.bottom+4; else if(h<=above)y=r.top-h-4; else { const dn=below>=above, room=Math.max(96,dn?below:above); M.style.maxHeight=room+'px'; M.style.overflowY='auto'; y=dn?r.bottom+4:Math.max(4,r.top-room-4); }
-  x=Math.max(4,Math.min(innerWidth-w-4,x)); M.style.left=Math.round(x)+'px'; M.style.top=Math.round(y)+'px'; }
+function gpMenuPos(){
+  const menu=document.querySelector('.gpm'); if(!menu)return;
+  const id=menu.dataset.gpmenu;
+  const anchor=document.querySelector(`[data-gpm="${id}"] [data-a="gpMenu"]`);
+  const bar=menu.parentElement.querySelector(':scope > .gp-mbar');
+  const header=document.querySelector('header.top');
+  const nav=document.querySelector('.bnav');
+  const top=Math.max(0,header?.getBoundingClientRect().bottom||0)+4;
+  const bottom=Math.min(innerHeight,bar?.getBoundingClientRect().top??innerHeight,
+    nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight)-4;
+  menu.style.maxHeight='';
+  const {width,height}=menu.getBoundingClientRect();
+  const r=anchor?.getBoundingClientRect();
+  const above=r?Math.max(0,Math.min(bottom,r.top-4)-top):0;
+  const below=r?Math.max(0,bottom-Math.max(top,r.bottom+4)):0;
+  const down=height<=below||(height>above&&below>=above);
+  const room=r?(down?below:above):bottom-top;
+  menu.style.maxHeight=Math.max(0,Math.floor(room))+'px';
+  const left=r?r.left+(r.width-width)/2:(innerWidth-width)/2;
+  const y=r?(down?Math.max(top,r.bottom+4):Math.min(bottom,r.top-4)-menu.getBoundingClientRect().height):top;
+  menu.style.left=Math.max(4,Math.min(innerWidth-width-4,left))+'px';
+  menu.style.top=y+'px';
+}
 /* which drop is legal: players onto slots/bench, positions onto positions, relievers onto the late board (and back) */
 /* cafe 12-08 (리아네트, 3440x1305): on very wide screens the 4:3 board is sized from the viewport height with a fixed offset, but the real header/footer around it (and the UI scale on big screens) can be taller, so the column ran past the window. Shrink the board by the measured overflow. */
 function gpFitBoard(){ for(const col of document.querySelectorAll('.gp-fcol')){ const box=col.querySelector('.fmp-box'); if(!box)continue; box.style.removeProperty('--fmp-off'); const z=box.offsetHeight?box.getBoundingClientRect().height/box.offsetHeight:1, R=col.getBoundingClientRect(), over=Math.max(R.bottom-(innerHeight-10),col.scrollHeight-col.clientHeight); if(over>1){ const cur=parseFloat(getComputedStyle(box).getPropertyValue('--fmp-off'))||306; box.style.setProperty('--fmp-off',Math.ceil(cur+over/(z||1)+4)+'px'); } } }
@@ -296,7 +312,7 @@ if(typeof document!=='undefined'&&!globalThis._gpDnd){ globalThis._gpDnd=1;
   const tick=()=>{ const s=H.s; if(!s||!s.on)return; const el=document.elementFromPoint(s.x,s.y), sc=scroller(el); if(sc){ const r=sc.getBoundingClientRect(), E=36; const v=s.y<r.top+E?-(r.top+E-s.y):s.y>r.bottom-E?s.y-(r.bottom-E):0; if(v)sc.scrollTop+=Math.round(v/3); } s.raf=requestAnimationFrame(tick); };
   const move=(x,y)=>{ const s=H.s; if(!s)return; s.x=x; s.y=y; if(!s.on)return; s.gh.style.transform=`translate(${Math.round(x-s.dx)}px,${Math.round(y-s.dy)}px)`;
     const t=at(x,y), ok=t&&gpFits(s.t,t.dataset.gpt)?t:null; if(ok!==s.ov){ if(s.ov)s.ov.classList.remove('over'); if(ok)ok.classList.add('over'); s.ov=ok; } if(!s.raf)s.raf=requestAnimationFrame(tick); };
-  document.addEventListener('pointerdown',e=>{ if(H.s)clear(); if(e.button>0||UI.advRun)return; const el=e.target&&e.target.closest?e.target.closest('[data-gpd]'):null; if(!el||e.target.closest('select,input,[data-a="gpMenu"],.gpm'))return;
+  document.addEventListener('pointerdown',e=>{ H.eat=0; if(H.s)clear(); if(e.button>0||UI.advRun)return; const el=e.target&&e.target.closest?e.target.closest('[data-gpd]'):null; if(!el||e.target.closest('select,input,[data-a="gpMenu"],.gpm'))return;
     H.s={el,t:el.dataset.gpd,pt:e.pointerType,id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};
     if(e.pointerType!=='mouse')H.s.lp=setTimeout(()=>{ if(H.s&&!H.s.on){ begin(); } },350); },true);
   document.addEventListener('pointermove',e=>{ const s=H.s; if(!s||e.pointerId!==s.id)return; const d=Math.hypot(e.clientX-s.x0,e.clientY-s.y0);
