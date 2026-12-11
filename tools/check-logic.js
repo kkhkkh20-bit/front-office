@@ -13615,13 +13615,13 @@ T('[카페 12-01 1차 지명 부활] 기본은 폐지, 안건·표결(과반)로
   ok(!terrOn(G.year)&&!(draftPlan()||[]).some(k=>k.terr),'기본은 1차 지명 없음'); const n0=(draftPlan()||[]).length;
   const sh=G.teams.map(t=>terrShare(t.id)); ok(Math.abs(sh.reduce((a,b)=>a+b,0)/sh.length-1)<1e-9,'연고 몫 평균 1'); ok(Math.max(...sh)>1.1&&Math.min(...sh)<.9,'구단마다 몫이 다르다');
   G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]}; const P=draftPlan(), T=P.filter(k=>k.terr); ok(T.length===G.teams.length&&P.length===n0+T.length,'구단마다 1번 추가'); ok(P.findIndex(k=>k.rd===1)>P.findIndex(k=>k.terr)&&T.every(k=>k.rd===0),'1라운드 앞'); ok(dpkTxt(T[0])==='1차 지명','순번 이름');
-  const U=G.user, home=teamArea(U), other=G.teams.find(t=>teamArea(t.id)!==home).id; const mine=L.filter(p=>areaOf(p)===home), away=L.filter(p=>areaOf(p)!==home); ok(mine.length&&away.length,'준비');
+  const U=G.user, home=terrLabel(U), other=G.teams.find(t=>terrLabel(t.id)!==home).id; const mine=L.filter(p=>terrHas(U,p)), away=L.filter(p=>!terrHas(U,p)); /* 12-11: area equality -> terrHas (real 2014~2022 map) */ ok(mine.length&&away.length,'준비');
   revLive(L,[{tid:U,rd:0,no:1,tn:1,pid:null,terr:true},{tid:other,rd:0,no:2,tn:2,pid:null,terr:true},revPick(U,1,1),revPick(other,1,2),revPick(U,2,1)]);
   ok(userPick(away[0].id)===DRAFT_TERR_MSG&&G.draft.cur===0,'다른 권역 후보는 1차 지명 불가'); ok(doPick(away[0].id)===false,'doPick도 막는다');
   ok(userPick(mine[0].id)===''&&G.players[mine[0].id].draft.terr===true&&G.players[mine[0].id].draft.bonus===bonusOf(1,1,G.players[mine[0].id]),'연고 후보 지명 · 계약금은 1라운드 같은 순번');
-  const id=aiDraftPick(other); ok(id===-1||areaOf(G.players[id])===teamArea(other),'AI도 연고 후보만(없거나 약하면 건너뜀)'); if(id>0)doPick(id); else passCurrent();
+  const id=aiDraftPick(other); ok(id===-1||terrHas(other,G.players[id]),'AI도 연고 후보만(없거나 약하면 건너뜀)'); if(id>0)doPick(id); else passCurrent();
   { const must=draftColMust(U), fr=away.find(p=>p.prospect&&p.team==null&&(!must||draftIsCol(p))); ok(userPick(fr.id)==='','1라운드는 권역 제한 없음(대졸 의무만 그대로)'); }
-  revLive(L.filter(p=>p.prospect&&p.team==null&&areaOf(p)!==home),[{tid:U,rd:0,no:1,tn:1,pid:null,terr:true},revPick(other,1,1)]); advanceDraft(false); ok(G.draft.picks[0].pass&&G.draft.picks[1].pid>0,'연고 후보가 없으면 그 순번만 건너뛰고 드래프트는 이어진다');
+  revLive(L.filter(p=>p.prospect&&p.team==null&&!terrHas(U,p)),[{tid:U,rd:0,no:1,tn:1,pid:null,terr:true},revPick(other,1,1)]); advanceDraft(false); ok(G.draft.picks[0].pass&&G.draft.picks[1].pid>0,'연고 후보가 없으면 그 순번만 건너뛰고 드래프트는 이어진다');
   /* 표결 */ G.terrD={on:false,from:null,last:null,prop:{y:G.year,by:U,kind:'on',uv:1,uvT:U},hist:[]}; const r0=JSON.stringify(withRng(rngHash('t'),()=>R())); for(const t of G.teams)t.rel=80; terrCouncil(); const H=G.terrD.hist[0];
   ok(H&&H.yes+H.no===G.teams.length&&H.pass===(H.yes>H.no),'표 집계'); ok(G.terrD.on===H.pass&&(!H.pass||G.terrD.from===G.year+1),'가결이면 다음 해부터'); ok(G.terrD.last===G.year&&terrCanPropose()!=='','표결 뒤 3년은 다시 못 올림');
   const y1=H.yes; G.terrD={on:false,from:null,last:null,prop:{y:G.year,by:U,kind:'on',uv:1,uvT:U},hist:[]}; for(const t of G.teams)t.rel=10; terrCouncil(); ok(G.terrD.hist[0].yes<=y1,'단장들과 사이가 나쁘면 찬성이 늘지 않는다'); ok(JSON.stringify(withRng(rngHash('t'),()=>R()))===r0,'주 난수와 무관');
@@ -13657,19 +13657,19 @@ T('[스카우트팀장 위임 12-01] 팀장은 현지 계약 스카우트를 옮
 });
 /* ---- 12-02 verification pass: rule tests for the review fixes made on top of the 12-01 features (terr pick numbering, council abstention, school-director credit farming, agency cash check, overseas catch-up, east/west flip) ---- */
 T('[검증 12-02 1차 지명 순번] 시행 중이면 연고 권역이 있는 구단마다 1차 지명 1번이 1라운드 앞에 오고, 첫 지명 안내는 1라운드부터. 끝까지 돌려도 연고 후보만 뽑히고 전체 순번이 겹치지 않는다',()=>{ const L=revPool();
-  G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]}; const P=draftPlan(), TP=P.filter(k=>k.terr), home=G.teams.filter(t=>teamArea(t.id));
-  ok(TP.length===home.length&&new Set(TP.map(k=>k.tid)).size===TP.length&&TP.every(k=>teamArea(k.tid)),'연고 권역이 있는 구단마다 1번: '+TP.length+'/'+home.length);
+  G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]}; const P=draftPlan(), TP=P.filter(k=>k.terr), home=G.teams.filter(t=>terrAny(t.id)); /* 12-11: teamArea -> terrAny (same 10 clubs) */
+  ok(TP.length===home.length&&new Set(TP.map(k=>k.tid)).size===TP.length&&TP.every(k=>terrAny(k.tid)),'연고 권역이 있는 구단마다 1번: '+TP.length+'/'+home.length);
   const i1=P.findIndex(k=>k.rd>=1); ok(i1>0&&P.every((k,i)=>!k.terr||i<i1),'1차 지명은 모두 1라운드 앞');
   const dn=draftNo(G.user); ok(dn&&dn.first&&dn.first.rd>=1,'첫 지명 안내는 1차 지명을 빼고 1라운드부터: '+JSON.stringify(dn&&dn.first));
   /* live draft: terr picks for the user and three AI clubs, then rounds 1-2; run to the end with nobody stopping */
   const U=G.user, tids=[U].concat(home.filter(t=>t.id!==U).slice(0,3).map(t=>t.id)); const picks=[];
   tids.forEach((tid,i)=>picks.push({tid,rd:0,no:i+1,tn:i+1,pid:null,terr:true})); tids.forEach((tid,i)=>picks.push(revPick(tid,1,i+1))); tids.forEach((tid,i)=>picks.push(revPick(tid,2,i+1)));
   revLive(L,picks); advanceDraft(false); ok(G.draft.done,'드래프트가 끝나지 않음');
-  const tk=G.draft.picks.filter(k=>k.terr&&k.pid>0); ok(tk.every(k=>G.players[k.pid]&&areaOf(G.players[k.pid])===teamArea(k.tid)),'1차 지명으로 뽑힌 선수는 모두 그 구단 연고 권역');
+  const tk=G.draft.picks.filter(k=>k.terr&&k.pid>0); ok(tk.every(k=>G.players[k.pid]&&terrHas(k.tid,G.players[k.pid])),'1차 지명으로 뽑힌 선수는 모두 그 구단 연고'); /* 12-11: old rule areaOf===teamArea -> real 2014~2022 map (terrHas: split areas by school) */
   ok(G.draft.picks.filter(k=>!k.terr).some(k=>k.pid>0),'1라운드 뒤 지명이 이어지지 않음');
   const C=draftClass(G.year), ns=C.map(x=>x.n); ok(C.length===G.draft.picks.filter(k=>k.pid>0).length&&C.length>0,'지명 기록 수 '+C.length);
   ok(ns.every(n=>Number.isInteger(n)&&n>=1)&&new Set(ns).size===ns.length,'전체 순번이 겹침: '+ns.join(','));
-  ok(C.filter(x=>x.terr).every(x=>x.p&&areaOf(x.p)===teamArea(x.t)),'기록에 남은 1차 지명도 연고 후보');
+  ok(C.filter(x=>x.terr).every(x=>x.p&&terrHas(x.t,x.p)),'기록에 남은 1차 지명도 연고 후보');
 });
 T('[검증 12-02 실행위원회 기권] 표결 안내를 받고 답하지 않은 우리 구단은 기권으로 세고, 표결이 끝난 뒤에는 표를 바꿀 수 없다',()=>{ fresh(); const U=G.user, by=G.teams.find(t=>t.id!==U).id;
   G.terrD={on:false,from:null,last:null,prop:{y:G.year,by,kind:'on',ask:U},hist:[]}; const r0=__rngState(); terrCouncil(); const S=G.terrD, P=S.prop, H=S.hist[0];
