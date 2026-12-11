@@ -4,6 +4,7 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- postreview-fix-1211-ready: post-deploy review fixes A 견제 강화 / B 미국직행 설득 / C 4만 석 구장 / D 리그 관중·최근 우승, one commit each with rule tests. Same-output equals origin/main (main already differs from the stored baseline at open+40).
 - cx-light-1211-ready: deferred stadium and display assets. See HANDOFF.md for measurements and checks.
 
 - drules-1211-ready: merge `bab71fda33e6`, all requested local checks passed; see HANDOFF.md. Push only the ready branch; no main/PR/Actions.
