@@ -425,6 +425,18 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Build and static checks passed. Rebuilt engine bytes match the pre-fix main engine exactly (SHA-256 `3e0f8009c9376aba7cfe702e8141f024b739a6554e7a8eb09c7cbfdfd16a03f8`). All fixes are in test code.
 - Final sequential rule checks: ONLY="12-11" 110/110 and ONLY="11-09b" 26/26.
 
+## 2026-12-11 — main-fails-1211-ready follow-up
+
+- Built on main `372378f70`. The fixture fixes from `80b07c6d8` were already in merged main. See the `fix-1211-tests-ready` entry for the five failures first seen at `06d4050e` after `ad96e48c`.
+- FA meetings `77119fdeb` put bonus bid draws on a side stream but could initialize the shared yearly market-price random value before the main stream reached it. That also changed the sequence of ordinary bids. Publish bonus bids after the ordinary daily pass and isolate preliminary price reads from the shared market draw. Restored the originally failing FA test byte for byte, including its uninitialized market.
+- `#961` passed on `0a293f873` and failed on its direct child `f179496be`. The 9th-inning save substitution now runs ahead of the generic hook. The replay golden moved from `1927950885` to `3532069512`, and the RNG golden stayed `-1172709443`.
+- The `12-05` defense comparison passed on `b40f3c4a4` and failed on the next first-parent commit, the `2540225da` batch merge. The test expected viable positional choices, and two active lineups in the current failing fixture had no natural first baseman. Prepare credible, distinct qualified fielders for the preference comparison. All-club batting-order checks still use the original rosters, and the original unfamiliar-position limit and RNG checks remain.
+- `21f4dc71` routed ordinary games through the tactics board, and `eac4bc6c8` continues that path without populating the existing per-PA alignment field. Restore the depth markers consumed by the broadcast. The test checks actual infield-in events for the defending user club, since the board also logs other moves and opponent events.
+- After the upstream merge, two other defense fixtures still replayed the schedule without the normal day loop or expected the old OAA values. Advance the actual schedule for the league aggregate check, and restore the OAA fixture's separate raw WAR and displayed OAA/FRV assertions from `0422255a`.
+- Build, static and direct fresh-world/main RNG comparison against `372378f70` passed. `ONLY=12-11` passed 111/111 and `ONLY=11-09b` passed 26/26.
+- The original FA fixture passed for all six seeds. Main calls in sequence were identical with and without the bonus (146, 143, 137, 137, 137 and 140).
+- `ONLY=수비` passed 71/73 on the full run. After repairing the two remaining fixtures, their targeted reruns both passed.
+
 ## 2026-12-11 — player styles, latest-main completion
 
 - Ready branch: `traits2-1211-ready`; source integration `2b958f0446b64f08f30e7e1e35721e9ffda56ec3`, merging main `33495467`. Final evidence is in the following documentation commit. Original `traits-1211-ready` remains unchanged.
@@ -434,3 +446,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Fresh UI at 1366x768 and 390x844 passes chips, visibly expanded explanation, actual-match records, opposing instruction, PC page height and mobile width. Eight screenshots were regenerated; explanation/records were visually inspected.
 - Paired 720-fixture comparison uses production full buildWorld, fixed initial ratings/fatigue and starter rotation, without applying results to the season. Initial league: 671 players, zero injured, 171 with nonzero fatigue. Eligible hitters 328; 0/1/2/3 styles = 156/64/68/40. OPS .78762 -> .78818; BB 9.087% -> 9.062%; K 19.600% -> 19.655%; SB/CS 665/191 -> 674/193. Steal-style attempts 19 -> 35; running-style sends 51.59% -> 55.45%; DP connections prevented 20; arm holds 9. Cohort ratings/opportunities differ; do not infer causality from with/without cohorts or long-season injury balance from this fixed-roster sample.
 - Korean report, all ten prevalence rates, raw measurements and fresh screenshots: `docs/claude/player-traits2-report-1211.md`, `player-traits2-sample-1211.json`, `player-traits2-1211-ui/`. Reproduce UI with `tools/check-play-styles-1211.cjs`, calibration with `tools/measure-play-styles-1211.cjs 720 <file>`. Source tests and engine have not changed since validation; only evidence/docs follow. Push ready2 only; no main/PR/Actions.
+
+## 2026-12-11 — main-fails-1211-ready remerge and 11-09zx
+
+- Merge `a292d8e2` combines ready `63771bbe9` and main `4911fa01`. Kept the player-style bunt effect and the branch's per-PA broadcast depth markers. The three defense fixes are the branch's original implementations.
+- `11-09zx` passed 2/2 on `ad96e48c` and failed on deploy `06d4050e` with 24 developmental players counted. The scenario already supplied 15 players and excluded one on military leave. The deployment added ten developmental players during world setup. Detach the pre-existing cohort from the test club, leaving the quota and military/duty assertions intact.
+- The first defense run passed 73/74. The tracking fixture's sum left out archived and two-way rows. Read the league's regular-season record set and keep the same tolerance. The targeted rerun passed.
+- Sequential build, static, 11-09zx (2/2), 12-11 (128/128, including six seeded FA comparisons) and 11-09b (27/27) passed. The fresh world matched the rebuilt latest main including 1,511,372 main calls and next draw. Across 30 paired games with both pitch engine settings, main RNG calls, state, next draw and scores matched. The broadcast gained 2,373 alignment rows. Main player-style source guard passed.
