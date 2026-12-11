@@ -7,7 +7,7 @@
 let gpDraftGame=null;
 function gpDraft(){ const tid=G.user, roster=actOf(tid).map(p=>p.id).sort((a,b)=>a-b).join(',');
   const D=UI.gpD; if(D&&gpDraftGame===G&&D._day===G.day&&D._tid===tid&&D._mid===(G.mgr[tid]||{}).id&&D._roster===roster)return D;
-  if(D){ UI.gpSel=null; UI._gpDrag=null; UI.gpMenu=null; UI.gpRes=null; }
+  if(D){ UI.gpFieldRow=null; UI.gpSel=null; UI._gpDrag=null; UI.gpMenu=null; UI.gpRes=null; }
   const N=gplDefault(tid); N._day=G.day; N._tid=tid; N._mid=(G.mgr[tid]||{}).id; N._roster=roster; gpDraftGame=G; UI.gpD=N; return N; }
 const gpP=id=>G.players[id];
 const gpBt=p=>p?(p.bt==='양'?'양타':p.bt==='좌'?'좌타':'우타'):'';
@@ -15,16 +15,31 @@ const gpBt=p=>p?(p.bt==='양'?'양타':p.bt==='좌'?'좌타':'우타'):'';
 function gpNorm(D){ const tid=G.user; const d=depth(tid); const pit=[...new Set([...d.sp,...d.pen].map(p=>p.id).concat(D.rot))]; const rot=new Set(D.rot), on=new Set(pit.filter(id=>!rot.has(id)));
   const P=D.pen||{cl:null,su:[],mr:[],mu:[],lr:null}; const f=a=>(a||[]).filter(id=>on.has(id)); const o={cl:on.has(P.cl)?P.cl:null,su:f(P.su),mr:f(P.mr),mu:f(P.mu),lr:on.has(P.lr)&&P.lr!==P.cl?P.lr:null};
   const seen=new Set([o.cl,...o.su,...o.mr,...o.mu,o.lr]); for(const id of pit)if(on.has(id)&&!seen.has(id))o.mr.push(id); D.pen=o; return D; }
-function gpRenderFieldRule(el){
-  const rules=el?.closest('.gp-field-rules');
-  const scroll=rules?.querySelector('.gp-field-chips').scrollLeft;
-  const focused=el===document.activeElement;
-  const selector=el?.tagName==='SELECT'?'.gp-field-rules select':'.gp-field-chips [aria-pressed="true"]';
-  render();
-  if(scroll!=null)document.querySelector('.gp-field-chips').scrollLeft=scroll;
-  if(focused)document.querySelector(selector)?.focus({preventScroll:true});
-}
 
+function gpRenderFieldRule(el){
+  const cards=()=>[...document.querySelectorAll('.gp-def .fmp-at')];
+  const positions=new Map(cards().map(card=>[card.className,card.getBoundingClientRect()]));
+  const wrap=document.querySelector('.gp-wrap'), scroll=wrap?.scrollTop||0;
+  const listScroll=document.querySelector('.gp-field-chips')?.scrollTop||0;
+  const focused=el===document.activeElement;
+  const axis=el?.dataset.listX;
+  render();
+  const newWrap=document.querySelector('.gp-wrap'), list=document.querySelector('.gp-field-chips');
+  if(newWrap)newWrap.scrollTop=scroll;
+  if(list)list.scrollTop=listScroll;
+  if(focused){
+    const next=axis?document.querySelector('.gp-field-rules [data-list-x="'+axis+'"]'):list?.querySelector('[aria-pressed="true"]');
+    next?.focus({preventScroll:true});
+  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const card of cards()){
+    const old=positions.get(card.className), now=card.getBoundingClientRect();
+    if(!old||!now.width)continue;
+    const dx=old.left-now.left, dy=old.top-now.top;
+    if(Math.abs(dx)+Math.abs(dy)<1)continue;
+    card.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:300,easing:'ease-out'});
+  }
+}
 function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단이 없습니다.'); const m=G.mgr[tid]; if(!m)return emptyState('감독이 없습니다. 감독을 먼저 선임해 주세요.');
   const D=gpNorm(gpDraft()); const chk={err:gpCheck(D,tid,gpChanged(D,tid)).err,warn:gpCheck(D,tid).warn}; const odds=chk.err.length?[]:gpOdds(D,tid); const g=gpCur(tid); const hand=UI.gpH==='L'?'L':'R', key='ln'+hand;
   const bats=actOf(tid).filter(p=>!p.isP).sort((a,b)=>ovr(b)-ovr(a)), pits=actOf(tid).filter(p=>p.isP&&healthy(p)).sort((a,b)=>spV(b)-spV(a));
@@ -103,26 +118,30 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const side=batter?bipSide(batter,{th:UI.gpFieldHand==='L'?'좌':'우'}):'R';
   const spray=batter?gpFieldSpray(batter,side):{n:0,known:false};
   const suggested=gpFieldShift(spray,side,D.tac.al);
-  const fieldRow=Object.hasOwn(GP_FIELD_ROWS,UI.gpFieldRow)?UI.gpFieldRow:'base';
-  const choice=F.rules[fieldRow], previewSide=fieldRow==='left'?'L':fieldRow==='right'?'R':side;
-  const fieldPick=choice==='off'?'base':choice!=='auto'?choice:
-    fieldRow==='left'||fieldRow==='right'?(suggested===fieldRow?fieldRow:'base'):
-    D.tac.al===0&&(fieldRow==='in'||fieldRow==='deep')?'base':fieldRow;
-  const fieldBands=gpFieldBands(F,fieldRow);
+
+  const fieldRow=F.rules[UI.gpFieldRow]?UI.gpFieldRow:F.rules.length-1;
+  const rule=F.rules[fieldRow], condition=rule.condition;
+  const previewSide=condition==='left'?'L':condition==='right'?'R':side;
+  const [previewInn,previewBase,previewLead]={
+    in:[8,[0,0,1],0],dp:[6,[1,0,0],0],deep:[9,[0,0,0],1],bunt:[7,[1,0,0],0],walk:[9,[0,0,1],0]
+  }[condition]||[6,[0,0,0],0];
+  const C={inn:previewInn,outs:0,base:previewBase,lead:previewLead,side:previewSide,
+    spray:()=>condition==='left'||condition==='right'?{known:true,n:50,pull:25}:spray};
+  const position=gpFieldResolve(F,D.tac.al,C,fieldRow);
+  const fieldBands=position.players;
   const move=(id,pos)=>{
     if(!BP_IF[pos]&&!BP_OF[pos])return '';
     const D0={lf:99,cf:122,rf:99}, start=bpStart(null,pos,D0,previewSide);
-    const [r,a]=BP_POS[pos], end=bpTacticsStart(pos,BP_OF[pos]?BP.ofD*fenceAt(D0,a):r,a,fieldPick,fieldBands?.[id],previewSide);
-    return ' style="--gp-dx:'+((end[0]-start[0])*.92).toFixed(2)+'%;--gp-dy:'+((start[1]-end[1])*.79).toFixed(2)+'%"';
+    const [r,a]=BP_POS[pos], end=bpTacticsStart(pos,BP_OF[pos]?BP.ofD*fenceAt(D0,a):r,a,position.active?position.axes:position.pick,fieldBands?.[id],previewSide);
+    const dy=pos==='CF'&&position.axes.ia==='five'?24+(42-end[1])*1.22:(start[1]-end[1])*1.22;
+    return ' style="--gp-dx:'+((end[0]-start[0])*1.22).toFixed(2)+'%;--gp-dy:'+dy.toFixed(2)+'%"';
   };
   const pct=n=>Math.round(n*100/spray.n)+'%';
   const sprayText=batter&&spray.n
     ? '최근 '+spray.n+'타구 · 좌 '+pct(spray.left)+' / 중 '+pct(spray.n-spray.left-spray.right)+' / 우 '+pct(spray.right)
       +(suggested!=='base'?' · 당겨 '+pct(spray.pull)+' → '+GP_FIELD[suggested]:!spray.known?' · 양타자 좌우 분포':'')
     : '상대 타구 방향 기록 없음';
-  const fieldLabels={base:'평소',in:'3루 접전',dp:'병살 상황',deep:'리드 지키기',left:'좌타 당김',right:'우타 당김'};
-  const [fieldLabel,fieldChoices]=GP_FIELD_ROWS[fieldRow];
-  const fieldHelp='해당 상황에만 적용 · 감독 판단은 성향대로';
+  const fieldHelp='위쪽 규칙부터 적용합니다. 평소는 마지막에 적용합니다.';
   const fieldH=`<div class="gp-lf fmp" style="--tc:${tcol}"><div class="fmp-box">${pitchSVG()}${L.map(([id,pos],i)=>{ const q=gpP(id); if(!q)return ''; return `<div class="fmp-at fp-${FM_SPOT[pos]?pos:'DH'}"${move(id,pos)}>${gcard(q,[pos,KG(pos),POSS[q.pos]||q.pos,KG(q.pos)],i+1,'f:'+pos,`${i+1}번 ${POSS[pos]} ${q.name}`,fitR(q,pos),pos==='DH'?null:fitV(q,pos)/20)}</div>`; }).join('')}${spMound}</div></div>`;
   /* 12-07 v5 (owner): no agreement column. FM bottom bar: manager face, one sentence, relationship change, 합의 / 되돌리기 */
   const rel=gpRel(m), ego=gpEgo(m), res=UI.gpRes, noO=odds.filter(o=>!o.back&&o.p<GP_DIS);
@@ -142,13 +161,18 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const restPolicy=`<div class="gp-fatigue-policy"><small>휴식 정책</small><div class="seg" role="group" aria-label="휴식 정책">${Object.entries(FAT_REST_POLICY).map(([k,v])=>`<button type="button" data-a="gpFatigue" data-v="${k}" class="${policy===k?'on':''}" aria-pressed="${policy===k}">${v.label}</button>`).join('')}</div></div>`;
   const restNote=`<small class="muted">${tired.length?`피로 주의 ${tired.length}명 · ${tiredNames}`:'피로 주의 선수 없음'}</small>`;
   const restBar=`<div class="gp-fatigue">${restPolicy}${restNote}</div>`;
+  const labels=(r,only)=>Object.entries(GP_FIELD_AXES).filter(([k])=>only(k,r[k])).map(([k,[,opts]])=>opts[r[k]]);
   const fieldRules=tab==='def'?`<div class="gp-field-rules">
-    <div class="gp-field-chips" role="group" aria-label="상황별 수비 전술">${Object.entries(GP_FIELD_ROWS).map(([row,[label]])=>{
-      const title=row==='deep'?'8회 이후 1~3점 앞서고 득점권 주자가 없을 때':label;
-      return `<button type="button" data-a="gpFieldRow" data-v="${row}" aria-pressed="${row===fieldRow}" title="${esc(title)}"><b>${fieldLabels[row]}</b><small>${GP_FIELD[F.rules[row]]}</small></button>`;
-    }).join('')}</div>
-    ${sel('gpFieldRule',fieldRow,choice,fieldChoices.map(k=>[k,GP_FIELD[k]]),fieldLabel+' 수비 대형')}
-    <div class="gp-field-notes"><small class="gp-field-hint muted">${fieldHelp}</small>${restNote}<small class="gp-spray">${esc(sprayText)}</small></div>
+    <h2 class="sec">상황별 수비 규칙</h2>
+    <div class="gp-field-chips" role="group" aria-label="상황별 수비 규칙">${F.rules.map((r,i)=>
+      `<button type="button" data-a="gpFieldRow" data-v="${i}" aria-pressed="${i===fieldRow}"><b>${GP_FIELD_CONDITIONS[r.condition]}</b><small>${labels(r,(k,v)=>v!=='auto'&&v!=='none').join(' · ')||'감독 판단'}</small></button>`
+    ).join('')}</div>
+    <div class="gp-rule-actions"><button type="button" class="btn small" data-a="gpFieldAdd"${F.rules.length>=GP_FIELD_MAX?' disabled':''}>+ 상황 추가</button>
+    ${condition==='base'?'':`<button type="button" class="btn small" data-a="gpFieldMove" data-v="-1" aria-label="우선순위 올리기"${fieldRow===0?' disabled':''}>↑</button><button type="button" class="btn small" data-a="gpFieldMove" data-v="1" aria-label="우선순위 내리기"${fieldRow===F.rules.length-2?' disabled':''}>↓</button><button type="button" class="btn small" data-a="gpFieldDelete">삭제</button>`}</div>
+    <div class="gp-rule-editor"><label>조건${sel('gpFieldRule','condition',condition,Object.entries(GP_FIELD_CONDITIONS).filter(([k])=>(k==='base')===(condition==='base')),'조건',condition==='base'&&!UI.advRun?' disabled':'')}</label>
+    ${Object.entries(GP_FIELD_AXES).map(([k,[name,opts]])=>`<label>${name}${sel('gpFieldRule',k,rule[k],Object.entries(opts),name)}</label>`).join('')}</div>
+    ${Object.keys(GP_FIELD_AXES).some(k=>rule[k]==='auto')?`<small class="muted gp-field-hint">감독 판단 미리보기 · ${labels(position.axes,k=>rule[k]==='auto').join(' · ')}</small>`:''}
+    <small class="muted gp-spray">${esc(sprayText)}</small>
   </div>`:'';
   const mbarOut=typeof matchMedia==='function'&&matchMedia('(max-width:900px)').matches;
   const mbar=`<div class="gp-mbar${noO.length||chk.err.length?' no':''}" role="status"><span class="gp-mf">${mFace}</span><b class="gp-mn">${esc(m.name)} <i>${m.interim?'감독대행':'감독'}</i></b><span class="gp-say">${esc(say)}</span><span class="gp-rel" title="${ego>=65?'고집 셈':ego<=35?'유연함':'보통 성향'}">관계 ${Math.round(rel)}${dRel?` <b class="bad">${dRel}</b>`:''}</span><button type="button" class="btn small primary" data-a="gpSend"${!odds.length||chk.err.length||UI.advRun?' disabled':''}>합의</button><button type="button" class="btn small" data-a="gpReset"${odds.length||res?'':' disabled'}>되돌리기</button>${g?'<button type="button" class="btn small gp-cla" data-a="gpClearAll" title="합의한 계획을 지우고 감독에게 모두 맡깁니다">맡기기</button>':''}</div>`;
@@ -164,7 +188,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const head=(title,tipT,c)=>`<div class="row between gp-h gp-hd"><h2 class="sec">${title} ${hiI(tipT)}</h2>${c||''}${tab==='pit'?restBar:''}<span class="gp-sp1"></span>${phTabs?'':tabs}${tacB}${autoB}</div>`;
   const twOpts=twDHCands(tid,depth(tid))||[], dhId=L.find(x=>x[1]==='DH')?.[0];
   const twPick=twOpts.length?sel('gpTwDh',hand,twOpts.some(p=>p.id===dhId)?dhId:'',[['','이도류 지명타자'],...twOpts.map(p=>[p.id,p.name])],'이도류 지명타자') : '';
-  const colField=`<section class="card gp-col gp-fcol gp-mid" data-wsl="수비 배치">${head('수비 배치','얼굴을 다른 자리로 끌면 두 선수의 자리가 바뀌고, 오른쪽 표의 선수(행)를 자리로 끌면 그 자리 선수와 바뀝니다(타순은 그대로). 얼굴 밑 띠를 누르면 그 선수 지시(포지션·도루·번트·타석 접근) 메뉴가 열립니다. 별은 그 자리 숙련. 휴대폰은 누른 뒤 놓을 곳을 누릅니다. '+fieldHelp,chg(key))}<div class="gp-hrow">${handSeg}${copyB}${twPick}${fieldTools}</div>${fieldRules}${fieldH}${lnWarn?`<ul class="gp-warn small">${lnWarn}</ul>`:''}${mbarOut?'':mbar}</section>`;
+  const colField=`<section class="card gp-col gp-fcol gp-mid" data-wsl="수비 배치">${head('수비 배치','얼굴을 다른 자리로 끌면 두 선수의 자리가 바뀌고, 오른쪽 표의 선수(행)를 자리로 끌면 그 자리 선수와 바뀝니다(타순은 그대로). 얼굴 밑 띠를 누르면 그 선수 지시(포지션·도루·번트·타석 접근) 메뉴가 열립니다. 별은 그 자리 숙련. 휴대폰은 누른 뒤 놓을 곳을 누릅니다. '+fieldHelp,chg(key))}<div class="gp-hrow">${handSeg}${copyB}${twPick}${fieldTools}</div>${fieldH}${lnWarn?`<ul class="gp-warn small">${lnWarn}</ul>`:''}${mbarOut?'':mbar}</section>`;
   /* 공격: batting order 1-9 */
   /* 12-07 owner: batting order as one vertical list 1-9 (not a 3x3 grid); FM-style compact rows, drag a row onto another or tap one then the other to swap */
   /* 12-07 owner ref 74: thin 체력 / 컨디션 bars per order row */
@@ -217,7 +241,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
       body+=seg('도루','st',[[0,'금지'],[1,'감독 판단'],[2,'그린라이트']],x.st??1)+seg('번트','bu',[[0,'금지'],[1,'허용']],x.bu??1)+seg('타석 접근','ap',[[0,'신중'],[1,'보통'],[2,'적극']],x.ap??1);
       if(tab==='def'&&(BP_IF[cur]||BP_OF[cur])){
         const f=fieldBands?.[id]||{};
-        body+=`<p class="gpm-n">${GP_FIELD_ROWS[fieldRow][0]}</p>`;
+        body+=`<p class="gpm-n">${GP_FIELD_CONDITIONS[condition]}</p>`;
         body+=seg('수비 깊이','d',[[-1,'전진'],[0,'보통'],[1,'후진']],f.d||0,'gpFieldPlayer');
         body+=seg('좌우 위치','a',[[-1,'당겨'],[0,'기본'],[1,'밀어']],f.a||0,'gpFieldPlayer');
       } }
@@ -269,7 +293,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const avN=isP?(avRows.match(/gav-s (?:ok|warn)/g)||[]).length:0;
   const pvSeg=isP?`<div class="seg gp-allT" role="group" aria-label="투수 보기"><button type="button" data-a="gpPv" data-v="av" class="${pv?'on':''}" aria-pressed="${pv}">불펜 가용</button><button type="button" data-a="gpPv" data-v="sq" class="${pv?'':'on'}" aria-pressed="${!pv}">선수단</button></div>`:'';
   const avT=pv?`<div class="row between gp-h"><h2 class="sec">오늘 불펜 가용 <span class="muted small">${avN}명 가능 · 최근 3일 투구 수</span> ${hiI('최근 3일 날짜별 투구 수와 오늘 등판 가능 여부(연투·투구 수·피로 기준, 모든 구단 같은 규칙)입니다. 이름을 누르면 그 투수 지시 메뉴가 열립니다.')}</h2>${pvSeg}</div><div class="tw gt-wrap"><table class="sqt rt gt gav"><thead><tr><th>투수</th>${[3,2,1].map(k=>`<th>${k}일 전</th>`).join('')}<th>오늘</th></tr></thead><tbody>${avRows}</tbody></table></div>`:'';
-  const colTable=pv?`<section class="card gp-col gp-tcol" data-wsl="불펜 가용">${avT}</section>`:`<section class="card gp-col gp-tcol" data-wsl="선수단"><div class="row between gp-h"><h2 class="sec">${isP?'투수':'야수'} ${pool.length}명 ${hiI('행을 끌어 왼쪽 자리·칸에 놓거나, 행을 누른 뒤 놓을 곳을 누릅니다. 왼쪽 얼굴을 행으로 끌면 서로 바뀝니다. 머리글을 누르면 정렬됩니다. 2군 선수는 보기만 합니다(엔트리 관리에서 올립니다).')}</h2>${pvSeg}<div class="seg gp-allT" role="group" aria-label="보기 범위"><button type="button" data-a="gpAll" data-v="1" class="${allT?'':'on'}" aria-pressed="${!allT}">1군</button><button type="button" data-a="gpAll" data-v="all" class="${allT?'on':''}" aria-pressed="${allT}">전체</button></div></div>${splitTabs}<div class="tw gt-wrap"><table class="sqt rt gt"><thead><tr>${thH}</tr></thead><tbody>${trH}</tbody></table></div></section>`;
+  const colTable=pv?`<section class="card gp-col gp-tcol" data-wsl="불펜 가용">${avT}</section>`:`<section class="card gp-col gp-tcol" data-wsl="선수단"><div class="row between gp-h"><h2 class="sec">${isP?'투수':'야수'} ${pool.length}명 ${hiI('행을 끌어 왼쪽 자리·칸에 놓거나, 행을 누른 뒤 놓을 곳을 누릅니다. 왼쪽 얼굴을 행으로 끌면 서로 바뀝니다. 머리글을 누르면 정렬됩니다. 2군 선수는 보기만 합니다(엔트리 관리에서 올립니다).')}</h2>${pvSeg}<div class="seg gp-allT" role="group" aria-label="보기 범위"><button type="button" data-a="gpAll" data-v="1" class="${allT?'':'on'}" aria-pressed="${!allT}">1군</button><button type="button" data-a="gpAll" data-v="all" class="${allT?'on':''}" aria-pressed="${allT}">전체</button></div></div>${fieldRules}${splitTabs}<div class="tw gt-wrap"><table class="sqt rt gt"><thead><tr>${thH}</tr></thead><tbody>${trH}</tbody></table></div></section>`;
   return `<div class="gp-wrap gp-v2 gp-v5 ws-own">${phTabs?`<div class="gp-phtabs no-hoist">${tabs}</div>`:''}<div class="gp gp-${tab}">${tab==='def'?colField:tab==='off'?colOrder:colStaff}${colTable}</div>${mbarOut?mbar:''}${tacPop}${menuH}</div>`; }
 /* anchor the player menu under the bar that opened it (fixed, kept inside the window) */
 /* Columns scroll inside themselves on PC (no page scroll): measure where the board starts instead of guessing the header height (cafe 12-08: on short screens the field and lists were cut off with no scroll) */
@@ -398,12 +422,36 @@ Object.assign(A,{
   /* 12-07 v5 player menu: open from the bar under a face; options save to the draft (plan line 'pi', position swap, bullpen role) */
   gpMenu(v,el){ const id=+v; UI.gpMenuSlot=el?.closest('[data-gpm]')?.dataset.gpd ?? (el?'':null); UI.gpMenu=UI.gpMenu===id?null:id; UI.gpSel=null; UI.gpTacOpen=false; render(); },
   gpTacOpen(){ UI.gpTacOpen=!UI.gpTacOpen; UI.gpMenu=null; render(); },
-  gpFieldRow(v,el){ if(!Object.hasOwn(GP_FIELD_ROWS,v))return; UI.gpFieldRow=v; UI.gpMenu=null; gpRenderFieldRule(el); },
+
+  gpFieldRow(v,el){ if(!gpDraft().field.rules[+v])return; UI.gpFieldRow=+v; UI.gpMenu=null; gpRenderFieldRule(el); },
+  gpFieldAdd(v,el){
+    const rows=gpDraft().field.rules;
+    if(UI.advRun||rows.length>=GP_FIELD_MAX)return;
+    const condition=Object.keys(GP_FIELD_CONDITIONS).find(k=>!rows.some(r=>r.condition===k))||'in';
+    UI.gpFieldRow=rows.length-1;
+    rows.splice(UI.gpFieldRow,0,gpFieldRule(condition));
+    UI.gpMenu=null; UI.gpRes=null; gpRenderFieldRule(el);
+  },
+  gpFieldMove(v,el){
+    const rows=gpDraft().field.rules, from=UI.gpFieldRow, to=from+Number(v);
+    if(UI.advRun||![-1,1].includes(Number(v))||!rows[from]||from>=rows.length-1||to<0||to>=rows.length-1)return;
+    [rows[from],rows[to]]=[rows[to],rows[from]];
+    UI.gpFieldRow=to; UI.gpMenu=null; UI.gpRes=null; gpRenderFieldRule(el);
+  },
+  gpFieldDelete(v,el){
+    const rows=gpDraft().field.rules, i=UI.gpFieldRow;
+    if(UI.advRun||!rows[i]||rows[i].condition==='base')return;
+    rows.splice(i,1);
+    UI.gpMenu=null; UI.gpRes=null; gpRenderFieldRule(el);
+  },
   gpFieldRule(v,el){
-    const row=el?.dataset.listX;
-    if(UI.advRun||!Object.hasOwn(GP_FIELD_ROWS,row)||!GP_FIELD_ROWS[row][1].includes(v))return;
-    gpDraft().field.rules[row]=v;
-    UI.gpFieldRow=row; UI.gpMenu=null; UI.gpRes=null; gpRenderFieldRule(el);
+    const axis=el?.dataset.listX, rows=gpDraft().field.rules, r=rows[UI.gpFieldRow]||rows.at(-1);
+    if(UI.advRun)return;
+    if(axis==='condition'){
+      if(v==='base'||r.condition==='base'||!Object.hasOwn(GP_FIELD_CONDITIONS,v))return;
+    }else if(!GP_FIELD_AXES[axis]||!Object.hasOwn(GP_FIELD_AXES[axis][1],v))return;
+    r[axis]=v;
+    UI.gpMenu=null; UI.gpRes=null; gpRenderFieldRule(el);
   },
   gpFieldBatter(v){ UI.gpFieldBatter=+v; render(); },
   gpFieldHand(v){ UI.gpFieldHand=v==='L'?'L':'R'; render(); },
@@ -411,11 +459,11 @@ Object.assign(A,{
     if(UI.advRun)return;
     const [id,k,n]=String(v).split(':');
     if(!['d','a'].includes(k)||![-1,0,1].includes(+n))return;
-    const D=gpDraft(), F=D.field, row=UI.gpFieldRow||'base';
+    const D=gpDraft(), F=D.field, row=F.rules[UI.gpFieldRow]?UI.gpFieldRow:F.rules.length-1;
     const x=gpFieldBands(F,row)?.[id]||{d:0,a:0};
-    (F.bands[row]||={})[id]={...x,[k]:+n};
+    F.rules[row].bands[id]={...x,[k]:+n};
     D.field=gpFieldFix(F,G.user);
-    UI.gpRes=null; render();
+    UI.gpRes=null; gpRenderFieldRule();
   },
   gpPi(v){ if(UI.advRun)return; const [a,k,b]=String(v).split(':'), id=+a, n=+b; if(!['st','bu','ap','pc','cd'].includes(k))return; const D=gpDraft(); const P=D.pi=Object.assign({},D.pi), x=Object.assign({},P[id]); x[k]=n; P[id]=x; D.pi=gpPiFix(P,G.user); UI.gpRes=null; render(); },
   gpPiPos(v){ if(UI.advRun)return; const [a,ps]=String(v).split(':'), id=+a, D=gpDraft(), L=D['ln'+(UI.gpH==='L'?'L':'R')]; const i=L.findIndex(x=>x[0]===id), j=L.findIndex(x=>x[1]===ps); if(i<0||j<0||i===j||G.players[L[i][0]]?.isP||G.players[L[j][0]]?.isP)return; L[j]=[L[j][0],L[i][1]]; L[i]=[id,ps]; UI.gpRes=null; render(); },
