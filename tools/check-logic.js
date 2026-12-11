@@ -19101,11 +19101,13 @@ T('[12-11 피로] 옛 저장의 휴식 정책 기본값 조회는 멱등이고 �
   for(let i=0;i<2;i++)ok(fatiguePolicy(G.user)==='normal','옛 저장 기본값');
   ok(JSON.stringify(club)===before&&globalThis.__rngState()===rng,'기본값 조회가 저장 또는 난수를 바꿈');
 });
-T('[카페 12-11 시설 단계 복구] 소수·숫자 아닌 시설 단계가 든 저장은 불러올 때 정수로 고쳐지고 시설 현황이 오류 없이 그려진다',()=>{fresh();facInit();aiFacAll();const o=G.teams.find(t=>t.id!==G.user);const F=G.fac;F.age=F.age||{};F.it.indoor=1.5;F.it.weight='x';F.age.weight={lv:2,y:G.year};F.it.rehab='y';F.bld.rehab={lv:3,done:G.day+50,c:100};F.it.lab='z';F.it.hq=2.9;o.fi.it.dorm=2.7;o.fi.it.fut='bad';o.fi.lv=NaN;
+T('[카페 12-11 시설 단계 복구] 소수·숫자 아닌 시설 단계가 든 저장은 불러올 때 정수로 고쳐지고 시설 현황이 오류 없이 그려진다',()=>{fresh();facInit();aiFacAll();const o=G.teams.find(t=>t.id!==G.user);const F=G.fac;F.age=F.age||{};F.it.indoor=1.5;F.it.weight=NaN;F.age.weight={lv:2,y:G.year};delete F.it.rehab;F.bld.rehab={lv:3,done:G.day+50,c:100};F.bld.lab=null;F.it.lab='z';F.it.hq=2.9;o.fi.it.dorm=2.7;o.fi.it.fut='bad';o.fi.it.weight=null;o.fi.ageProof={...o.fi.ageProof,weight:{lv:2,y:G.year}};delete (o.fi.age||{}).weight;o.fi.lv=NaN;
   G=JSON.parse(JSON.stringify(G));migrateDraft();const U=G.fac,O=G.teams[o.id].fi;
-  ok(U.it.indoor===1&&U.it.weight===2&&U.it.rehab===2&&U.it.lab===0&&U.it.hq===2,'우리 구단 단계 복구 '+JSON.stringify(U.it));ok(O.it.dorm===2&&O.it.fut===0&&Number.isFinite(O.lv)&&G.teams[o.id].fac===O.lv,'다른 구단 단계 복구 '+JSON.stringify(O.it)+' lv '+O.lv);
+  ok(U.it.indoor===1&&U.it.weight===2&&U.it.rehab===2&&U.it.lab===0&&U.it.hq===2,'우리 구단 단계 복구 '+JSON.stringify(U.it));ok(O.it.dorm===2&&O.it.weight===2&&O.it.fut===0&&Number.isFinite(O.lv)&&G.teams[o.id].fac===O.lv,'다른 구단 단계 복구 '+JSON.stringify(O.it)+' lv '+O.lv);
   ok([U,...G.teams.map(t=>t.fi).filter(Boolean)].every(S=>Object.keys(S.it).every(k=>!FACI[k]||Number.isInteger(S.it[k]))),'정수가 아닌 시설 단계가 남음');ok(Number.isFinite(U.lv)&&Number.isFinite(facUpkeep()),'종합 등급·유지비가 숫자가 아님');
+  ok(!('lab' in (U.bld||{})),'빈 공사 항목(null)이 남음');
   const j=JSON.stringify(G);facLvRepair();ok(JSON.stringify(G)===j,'복구가 두 번째 실행에서 저장을 바꿈');
+  try{ facDaily(); }catch(e){ ok(false,'빈 공사 항목 뒤 시설 일일 처리 오류 '+e.message); }
   const p=domestic(G.user)[0];const e=facEff(p);ok(Number.isFinite(e.g)&&Number.isFinite(e.d)&&Number.isFinite(facFatRecovery(G.user,p)),'시설 효과가 숫자가 아님');
   const I=new Function(globalThis.__src1122c('src/gfx/facilities/iso.js')+';return {isoThumb};')();ok(FACKA.every(k=>I.isoThumb(k,facOf(k),'#d6333f',null).includes('<svg')),'시설 카드 그림 오류');
   for(const v of [1.5,NaN,undefined,'x',-1,9])ok(I.isoThumb('indoor',v,'#d6333f',null).includes('<svg')&&I.isoThumb('hq',v,'#d6333f',0.5).includes('<svg'),'isoThumb 단계 '+v+' 오류');
