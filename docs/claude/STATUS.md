@@ -5,6 +5,7 @@ Updated 2026-12-11.
 ## Coach pool (12-11, branch coach-pool-1211, pushed, no PR)
 
 - Owner 12-07 living staff world stage 1: `src/engine/staff/91d_coach_pool.js`. G.cpool (<=40) / G.cptr (<=40) compact people; pro market drop-outs, HS coaches stepping down and undrafted trainees feed HS vacancies (schNewCoach swap after the original draws) and the HS director's candidates; a few return to G.cmarket each winter. HS coach dv (cpHsDv) moves school strength and growth. Overseas = stage 2.
+- 12-11 review fixes (7f8d6b29): pool returnees (c.cpx) use a hashed monthly leave draw; pool-origin HS coach keeps the original pick as shadow c.sh {age,rep,ob} and schYear draws on it (own 66+ retirement: hashed cpHsRetire); swapped-out ex-player held with alt hsx; one HS candidate rule cpAltFor (AI cpHsSwap + director cpDirSwap). Main R() count equals main through next opening (seed 11).
 - Quick same-output baseline rewritten: excluding cpool/cptr it matched main exactly. FULL baseline not rewritten (winter differs by design).
 
 ## Injury body map
