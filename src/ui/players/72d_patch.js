@@ -1,7 +1,7 @@
 /* Reuse the save codec. Load the spreadsheet bundle only for the optional workbook. */
 const PATCH_FILE_MAX=24*1024*1024;
 const PATCH_JSON_MAX=4*1024*1024;
-const PATCH_IMAGE_INPUT_MAX=4*1024*1024;
+const PATCH_IMAGE_INPUT_MAX=20*1024*1024; // owner 12-11: phone photos of any size are resized on import
 function patchFileBytes(src){
   const [head,data]=src.split(',');
   const ext=/^data:image\/(png|webp);base64$/.exec(head)?.[1];
@@ -74,7 +74,13 @@ async function patchWriteFile(payload,workbook){
     throw Error('패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다.');
   for(const [name,o] of [['identity.json',identity],['players.json',players],['staff.json',staff]])
     files[name]=strToU8(JSON.stringify(o));
-  if(workbook)files['data.xlsx']=codec.write(workbook);
+  if(workbook){
+    const ren={};
+    for(const r of players)if(r.values?.image&&r.key?.id!=null)ren['p'+r.key.id]=r.values.image;
+    for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
+    for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
+    files['data.xlsx']=codec.write(exlImageRename(workbook,ren));
+  }
   manifest.contents=['manifest.json',...Object.keys(files)];
   files['manifest.json']=strToU8(JSON.stringify(manifest));
   const bytes=zipSync(files,{level:3});
@@ -266,7 +272,7 @@ Object.assign(A,{
     const S=edrSt(), base=G;
     try{
       const payload=patchPayload(edrQ('[data-patch-field="title"]').value,edrQ('[data-patch-field="author"]').value,GAME_VER);
-      const workbook=edrQ('[data-patch-workbook]').checked?exlWorkbook():null;
+      const workbook=edrQ('[data-patch-workbook]').checked?rsSeasonBook(exlWorkbook()):null;
       const bytes=await patchWriteFile(payload,workbook);
       if(G===base&&UI.edr===S)exlDownload(bytes,'프런트야구.fopatch','application/zip');
     }catch(e){if(G===base&&UI.edr===S)patchStatus(e.message,true);}
