@@ -31,6 +31,9 @@ const PE={
   tol:1e-3 /* largest |chain - target| of BB, K or HBP the solve may leave; above it the PA falls back to the legacy resolution */
 };
 const PE_VOFF={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22}; /* same velocity offsets as core/pitches.mjs */
+/* Recorded pitch speed calibration: 2024 KBO review, with the 2022 MLB sweeper reference.
+   Apply after rounding and capping so the same pitch keeps its velocity gap between pitchers. */
+const PE_VELO_CORRECTION={'직구':6,'투심':4,'커터':8,'슬라이더':6,'스위퍼':5,'체인지업':6,'포크':6,'커브':8};
 /* Spin is sampled at delivery. Pitcher/pitch and delivery variation use a hash stream
    so the existing sequence and its outcome retain the same random draws. */
 const PE_SPIN={'직구':2260,'투심':2110,'싱커':2090,'커터':2340,'슬라이더':2460,'스위퍼':2520,'체인지업':1760,'포크':1450,'커브':2530};
@@ -126,8 +129,9 @@ function peCQNorm(S,K,a){ const T=S.T, em=Math.exp(K.mw), g=1-K.h, vis=new Float
 /* play the PA on the current stream (the caller wraps it in withRng). Returns {o:'BB'|'K'|'HBP'|'IP', seq, cq} */
 function pePA(b,p,prof,S,K,seed=0){ const P=prof.pitches, seq=[], hand=b.bt==='양'?(p.th==='좌'?'우':'좌'):b.bt, em=Math.exp(K.mw); let bb=0,s=0,o=null,cq=0;
   for(let guard=0;guard<40&&!o;guard++){ const c=bb*3+s, w=S.W[c]; let u=R(), t=0; for(;t<S.T-1;t++){ u-=w[t]; if(u<=0)break; }
-    const name=P[t].name, v=Math.min(prof.max,Math.round(prof.velo+(PE_VOFF[name]??-10)+(R()-.5)*4)), q=pePitch(S,c,t,K.dz,K.mw,em);
-    const rpm=peSpin(p,name,v,seed,guard);
+    const name=P[t].name, rawV=Math.min(prof.max,Math.round(prof.velo+(PE_VOFF[name]??-10)+(R()-.5)*4)), q=pePitch(S,c,t,K.dz,K.mw,em);
+    const rpm=peSpin(p,name,rawV,seed,guard);
+    const v=rawV-(PE_VELO_CORRECTION[name]??0);
     let res, inZ;
     if(R()<K.h){ res='몸에 맞는 공'; o='HBP'; seq.push({t:name,v,rpm,x:hand==='좌'?2.699:-1.699,y:.268,res,b:bb,s}); break; }
     inZ=R()<q.z; const sw=R()<(inZ?q.sz:q.so);

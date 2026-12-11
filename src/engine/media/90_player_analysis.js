@@ -1,5 +1,5 @@
 /* 선수 분석: 관측 기록으로 계산한다. 경기에서 기록하지 않는 기대값과 코스별 분포는 생성하지 않는다.
-   Fielding runs come from the tracked season line (46d dzSeason: outs vs the same season league conversion by bucket, arm, catcher steals). */
+   Fielding runs come from the tracked season line (46d dzSeason: calibrated outs vs the same season league conversion by bucket, arm, catcher steals). */
 function analysisSpr(p,y){ return [p.spr,p.sprP].find(s=>s&&s.y===y)||null; }
 function playerAnalysis(p,y){
   const h=seasonTotal(p,y,'1군'), s=analysisSpr(p,y), runs={bat:null,run:null,field:null};
