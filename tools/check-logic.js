@@ -19699,6 +19699,99 @@ T('[선수협 12-11 표결 뒤] 1차 지명 표결 성명(12월 3일 이후 한 
   const r1={}; for(const t of G.teams)r1[t.id]=kpaRel(t.id); const rows=G.teams.map((t,i)=>[t.id,i%2]); kpaAfterVote('exp',rows,null,'가상시 신생 구단 창단안'); ok(rows.every(([tid,v])=>kpaRel(tid)===clamp(r1[tid]+(v?1:-1),0,100)),'창단 표결 뒤 관계');
   delete G.kpa; const r2=JSON.stringify(G.teams.map(t=>kpaRel(t.id))); kpaAfterVote('exp',rows,null,'x'); ok(G.kpa==null,'선수협 없이 상태가 생김'); });
 
+T('[12-11 부상 2단계] 위험 평가는 피로에 따라 커지고, 같은 선수면 사용자·AI 구단이 같으며, 난수와 저장을 건드리지 않는다',()=>{
+  fresh();
+  G.day=G.cal.open+10;
+  const p=actOf(G.user).find(q=>!q.isP&&!(q.injOut>0)), a=otherT();
+  ok(p,'1군 야수 필요');
+  const st=JSON.stringify(p), rng=globalThis.__rngState(), calls=globalThis.__rngCalls();
+  p.fat=10; const lo=injRiskOf(p).v; p.fat=45; const mid=injRiskOf(p).v; p.fat=70; const hi=injRiskOf(p).v;
+  ok(lo<mid&&mid<hi&&hi>lo*4,'피로가 위험을 키우지 않음 '+[lo,mid,hi].map(v=>v.toFixed(2)));
+  ok(injRiskOf(p).t>injRiskTier(lo),'피로 70의 위험 등급이 피로 10보다 높지 않음');
+  p.fat=JSON.parse(st).fat;
+  ok(JSON.stringify(p)===st&&globalThis.__rngState()===rng&&globalThis.__rngCalls()===calls,'위험 평가가 선수 상태나 난수를 바꿈');
+  const q=JSON.parse(JSON.stringify(p)); q.id=-1211; q.team=a; q.fat=55; p.fat=55;
+  const pf=injRiskOf(p).f, qf=injRiskOf(q).f;
+  ok(pf.fat===qf.fat&&pf.inj===qf.inj&&pf.age===qf.age&&pf.hist===qf.hist,'같은 선수 조건의 위험 요인이 구단마다 다름');
+});
+T('[12-11 부상 2단계] 주간 의무팀 보고는 시즌 중 우리 1군 고위험 선수만 담고, 휴식 버튼은 7일 휴식만 켠다 [11-09b]',()=>{
+  fresh();
+  G.day=G.cal.open+10;
+  const L=actOf(G.user).filter(q=>!q.isP&&!(q.injOut>0));
+  for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; }
+  const n0=G.mail.length, rng=globalThis.__rngState();
+  ok(injRiskWeekly()===null&&G.mail.length===n0,'고위험 선수가 없는데 보고가 옴');
+  const p=L[0]; p.fat=80;
+  const m=injRiskWeekly();
+  ok(m&&G.mail[0]===m&&m.body.includes(p.name)&&m.acts.some(x=>x.a==='medRest'&&x.v===p.id),'고위험 선수가 보고에 없음');
+  ok(!actOf(otherT()).some(q=>m.body.includes('· '+q.name+'(')),'다른 구단 선수가 보고에 들어감');
+  ok(globalThis.__rngState()===rng,'보고가 본게임 난수를 씀');
+  ok(injRiskRest(p)&&p.fatRest.tid===G.user&&p.fatRest.until===G.day+7&&fatigueWeekRest(p,G.day+7)&&!fatigueWeekRest(p,G.day+8),'휴식 7일이 맞지 않음'); /* old: until G.day+6 (request day's games are already played) */
+  const u=p.fatRest.until; G.day++; injRiskRest(p); ok(p.fatRest.until===u,'이미 쉬는 선수의 휴식이 바뀜'); G.day--;
+  ok(!injRiskList(G.user,2).some(x=>x.p===p),'휴식 중인 선수가 다시 권고 명단에 오름');
+  const o=actOf(otherT())[0]; ok(!injRiskRest(o)&&!o.fatRest,'다른 구단 선수에게 휴식 지시가 들어감');
+  const W=WORLD_BUILD; WORLD_BUILD=1; try{ ok(injRiskWeekly()===null,'새 게임 생성 중 보고'); } finally { WORLD_BUILD=W; }
+  G.day=G.cal.open-20; ok(injRiskWeekly()===null,'시범·비시즌에 보고');
+});
+T('[12-11 의무팀 검수] 보고일 기준 휴식 만료와 이전 보고서 호환',()=>{
+  fresh();
+  const day=G.day,m={day},a={a:'medRest',reportDay:day};
+  try{
+    ok(injRiskMailRestOpen(m,a),'보고 당일에 요청 불가');
+    G.day=day+6;
+    ok(injRiskMailRestOpen(m,a)&&injRiskMailRestOpen(m,{}),'6일 뒤에 조기 만료');
+    G.day=day+7;
+    ok(!injRiskMailRestOpen(m,a)&&!injRiskMailRestOpen(m,{}),'지난주 보고서의 요청이 열려 있음');
+    ok(!injRiskMailRestOpen({day:G.day,day0:day},{}),'다시 알린 보고서의 기한이 연장됨');
+  }finally{ G.day=day; }
+});
+T('[12-11 의무팀 2차 검수 1] 휴식 요청은 그날 경기가 끝난 뒤이므로 다음 날부터 남은 경기일 7일을 모두 쉰다',()=>{
+  fresh(); G.day=G.cal.open+10;
+  const p=actOf(G.user).find(q=>!q.isP&&!(q.injOut>0)); delete p.fatRest;
+  ok(injRiskRest(p)&&p.fatRest.until===G.day+7,'휴식 만료일 '+(p.fatRest&&p.fatRest.until-G.day));
+  let n=0; for(let d=G.day+1;d<=G.day+14;d++)if(fatigueWeekRest(p,d))n++;
+  ok(n===7&&fatigueWeekRest(p,G.day+1)&&!fatigueWeekRest(p,G.day+8),'요청 다음 날부터 7일이 아님 '+n);
+  const src=__src1122('src/engine/progression/07_daily.js'); ok(src.indexOf('playDay(day)')<src.indexOf('injRiskWeekly()'),'보고가 그날 경기 전에 옴');
+  G.mail.length=0; for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; } p.fat=80; const m=injRiskWeekly();
+  ok(m&&m.body.includes('다음 날부터 7일')&&!m.body.includes('요청한 날부터'),'보고 본문 만료 문구');
+});
+T('[12-11 의무팀 2차 검수 2] 트레이드·2군 강등·이직 뒤에는 보고서 휴식 버튼이 닫히고 눌러도 휴식이 들어가지 않는다',()=>{
+  fresh(); G.day=G.cal.open+10;
+  for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; }
+  const p=actOf(G.user).find(q=>!q.isP&&!(q.injOut>0)); p.fat=80;
+  const m=injRiskWeekly(), a=m&&m.acts.find(x=>x.a==='medRest'&&x.v===p.id), V=eval(__foreign993MailUiSrc());
+  ok(a&&V.mailActionStatus(m,a)===null,'보고 직후 휴식 버튼이 닫힘');
+  const t0=p.team; p.team=otherT();
+  ok(V.mailActionStatus(m,a)?.expired&&!injRiskRest(p)&&!p.fatRest,'트레이드된 선수 버튼이 열려 있음'); p.team=t0;
+  const e1=p.e1, ys=p.ys; if(entryOn())p.e1=false; else p.ys=true;
+  ok(!actOf(G.user).includes(p)&&V.mailActionStatus(m,a)?.expired&&!injRiskRest(p)&&!p.fatRest,'2군 선수에게 휴식이 들어감');
+  p.e1=e1; p.ys=ys;
+  const ctx=m.ctx; m.ctx={...(ctx||{}),tid:otherT()};
+  ok(V.mailActionStatus(m,a)?.text.includes('이전 구단'),'이전 구단 보고서 버튼이 열려 있음'); m.ctx=ctx;
+  const un=G.unemp; G.unemp=true; ok(V.mailActionStatus(m,a)?.expired&&!injRiskRest(p),'야인 상태에서 버튼이 열림'); G.unemp=un;
+  ok(V.mailActionStatus(m,a)===null&&injRiskRest(p)&&p.fatRest.until===G.day+7,'원상 복구 뒤 휴식이 안 됨');
+});
+T('[12-11 의무팀 2차 검수 3] 상대 위험 지수는 실제 부상 판정의 구단 보정(1군 부상자 3명 0.70, 4명 이상 0.45)을 같이 곱한다',()=>{
+  fresh(); G.day=G.cal.open+10;
+  const L=actOf(G.user).filter(q=>!(q.injOut>0)), p=L.find(q=>!q.isP), rng=globalThis.__rngState();
+  ok(injClubF(G.user)===1&&injRiskOf(p).f.club===1,'부상자 없을 때 구단 보정');
+  const base=injRiskOf(p).v, hurt=L.filter(q=>q!==p).slice(0,4);
+  const hurtOne=q=>{ q.injOut=20; q.injHist=[...(q.injHist||[]),{d:G.day-1,days:20,t:G.user,g:1,k:'ham'}]; };
+  hurt.slice(0,3).forEach(hurtOne);
+  ok(injClubF(G.user)===.7&&Math.abs(injRiskOf(p).v-base*.7)<1e-9,'부상자 3명 보정 '+injClubF(G.user)+' '+(injRiskOf(p).v/base));
+  hurtOne(hurt[3]);
+  ok(injClubF(G.user)===.45&&Math.abs(injRiskOf(p).v-base*.45)<1e-9&&injRiskOf(p).f.club===injClubF(p.team),'부상자 4명 보정');
+  const o=actOf(otherT()).find(q=>!q.isP); ok(injRiskOf(o).f.club===injClubF(o.team),'AI 구단도 같은 보정');
+  ok(globalThis.__rngState()===rng,'구단 보정 계산이 난수를 씀');
+});
+T('[12-11 의무팀 검수] 상대 위험 문구와 패치노트 문체',()=>{
+  ok(INJR_LABEL.includes('경기 전 상대')&&['경기 중 피로','구장 잔디','선발·구원','100구 초과'].every(x=>INJR_SCOPE.includes(x)),'경기 전 지표의 범위가 불명확함');
+  const src=__src1122('src/ui/media/75_patch_notes.js');
+  const i0=src.indexOf("id:'2026-12-11-inj-risk'"), entry=src.slice(i0,src.indexOf("{id:'",i0)); /* old: ended at the 'roster-pictures' id; main now has newer entries in between, so end at the next entry */
+  ok(entry.includes("t:'의무팀 주간 부상 위험 보고'")&&entry.includes('경기 전 상대 부상 위험'),'패치노트 제목 또는 지표 안내 누락');
+  const sentences=entry.split('.').slice(0,-1);
+  ok(sentences.length===5&&sentences.every(x=>/(?:습니다|합니다|됩니다)$/.test(x)),'패치노트 문장이 합니다체가 아님'); /* old: 6 sentences; dropped the '확인하기 어려웠습니다' opener (owner rule: state what was added) */
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
