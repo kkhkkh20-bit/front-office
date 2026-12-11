@@ -19792,6 +19792,8 @@ T('[12-11 의무팀 검수] 상대 위험 문구와 패치노트 문체',()=>{
   const sentences=entry.split('.').slice(0,-1);
   ok(sentences.length===5&&sentences.every(x=>/(?:습니다|합니다|됩니다)$/.test(x)),'패치노트 문장이 합니다체가 아님'); /* old: 6 sentences; dropped the '확인하기 어려웠습니다' opener (owner rule: state what was added) */
 });
+T('[12-11 금액 표시] 실질 가치는 화면을 그리는 동안에만 물가 지수로 나누고 저장·난수·메일 문장은 그대로 [금액표시]',()=>{fresh();const j=JSON.stringify(G),r=__rngState(),hadFix=Object.hasOwn(G,'ecoFix'),f0=G.ecoFix,y0=G.year;try{ok(!moneyRealPref()&&money(1000)==='10억'&&mvRun(()=>moneyY(1000,2028))==='10억','기본(그해 금액)이 바뀜');moneyRealSet(true);ok(money(1000)==='10억','화면 밖(메일·뉴스 문장 생성)에서 실질 가치로 바뀜');ok(mvRun(()=>moneyY(1000,2026))==='10억','2026년 금액이 바뀜');const k=mvIdx(2028);ok(Math.abs(k-15873/14397)<1e-9,'2028 물가 지수 '+k);ok(mvRun(()=>moneyY(1000,2028))===money0(1000/k)&&mvRun(()=>moneyY(1000,2028))==='9.07억','2028년 10억이 2026년 가치로 안 바뀜 '+mvRun(()=>moneyY(1000,2028)));ok(mvRun(()=>moneyY(-1000,2028))==='-9.07억','음수');ok(mvRun(()=>fineWon(Math.round(10000*mvIdx())))==='1억원','벌금 표기 '+mvRun(()=>fineWon(Math.round(10000*mvIdx()))));G.year=2031;delete G.ecoFix;const v=mvRun(()=>moneyY(1000,2031));ok(!Object.hasOwn(G,'ecoFix')&&v==='9.07억','화면 계산이 물가 고정값(ecoFix)을 저장에 씀 '+v);}finally{moneyRealSet(false);G.year=y0;if(hadFix)G.ecoFix=f0;else delete G.ecoFix;}ok(JSON.stringify(G)===j&&__rngState()===r,'금액 표시가 저장/난수를 바꿈');ok(mvRun(()=>money(1000))==='10억','되돌린 뒤 기본 표시');});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
