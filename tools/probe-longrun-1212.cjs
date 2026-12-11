@@ -1,5 +1,9 @@
 'use strict';
-/* Read-only balance observation over the real daily engine. Never skip a day or repair game state.
+/* Probe variant of measure-longrun-1212 (longrun-fix 12-12): run one seed directly from a yearly checkpoint save, e.g.
+   node tools/probe-longrun-1212.cjs --seed-worker 11 --seasons 4 --engine E.js --out x.json --from ck/seed-11-2029.json.gz [--extra hooks.js]
+   --from: gzip JSON save (G) loaded with migrateDraft(); the RNG stream restarts from the seed, so compare engines from the same save, not with the original run.
+   --extra: JS evaluated inside the engine scope after setup (observation hooks; H.probe is written to the output).
+   Read-only balance observation over the real daily engine. Never skip a day or repair game state.
    Run serially: node tools/measure-longrun-1212.cjs --seeds 11,22,33,44,55 --seasons 20 --out docs/claude/longrun-1212-data.json
    Build first: bash build.sh --engine-out dist/engine.js
    --seed-worker is internal. --checkpoints DIR keeps compressed real saves outside the committed report.
