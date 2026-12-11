@@ -1,6 +1,9 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Balance harness (12-11)
+- `balance-harness-1211`: `tools/balance-harness.cjs` (SEEDS/YEARS/JOBS) + report `docs/claude/balance-1211.md`. Tooling only, no PR.
 
 ## Injury body map
 
@@ -19,7 +22,6 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Batch 2
 
 - Branch `cx-batch2-1208` starts at `b1fef04e9`. See `CODEX-BATCH2-1208.md` for the five task commits, rate measurements and verification.
-- The standalone build and linked worktree needed local sandbox workarounds documented in the report.
 
 ## Game plan review
 
