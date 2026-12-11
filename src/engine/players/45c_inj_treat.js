@@ -32,7 +32,10 @@ function injTreatApply(p,opt,injId,tid){ const h=injEpisode(p); if(!h||h.id!==in
 function injPainTick(p){ const P=p.pain; if(!P||G.day<P.end)return false; delete p.pain; if(p.injOut>0||p.team==null)return false;
   const k=P.agg&&INJ[P.k]&&INJ[P.k].up&&INJ[INJ[P.k].up]?INJ[P.k].up:P.k, days=injPainDays(P.rem,P.agg);
   injStart(p,{days,day:G.day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{cz:'pain',tr:'doc',cont:1,agg:P.agg,from:P.id}});
-  if(p.team===G.user)note('부상',`${p.name}이(가) 진통제 투혼 뒤 ${injName(k)}${P.agg?'(악화)':''}(으)로 약 ${days}일 이탈합니다. 예상 복귀 ${injRetTxt(p)}.`,p.id);
+  if(p.team===G.user){
+    const t=`${p.name}이(가) 진통제 투혼 뒤 ${injName(k)}${P.agg?'(악화)':''}(으)로 약 ${days}일 이탈합니다. 예상 복귀 ${injRetTxt(p)}.`;
+    note('부상',t,p.id,`${p.name} · ${injName(k)} · 약 ${days}일 결장 예상`);
+  }
   return true; }
 /* AI policy (deterministic): contenders push important players through minor injuries; clubs pay for outside rehab for key players */
 function injTreatAi(p,days){ const tid=p.team, O=injTreatOpts(p.injK,days); let imp=false; try{ imp=isRegular(p); }catch(e){}
