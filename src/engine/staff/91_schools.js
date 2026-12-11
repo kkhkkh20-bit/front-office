@@ -7,17 +7,18 @@
    우리 구단 출신이 감독인 학교는 처음부터 친분이 높다 */
 const HS_STY=['엄격형','자율형','데이터형','육성형'];
 function schList(){ if(!G.schools)schInit(); return G.schools; }
-function schInit(){ const B=G.amHsLv||{}; G.schools={}; G.schOut=G.schOut||[]; for(const a of AREA)for(const n of a.hs){ const S={n,area:a.k,lv:B[n]?B[n].lv:Math.round(clamp(N(55,10),30,85)),coach:null,rel:{},gy:0}; if(B[n]&&B[n].lh&&B[n].lh.length)S.lh=B[n].lh; /* 아마 리그가 먼저 쓴 전력(13_amateur_league) */ G.schools[n]=S; S.coach=schNewCoach(S,true); } delete G.amHsLv; return G.schools; }
+function schInit(){ const B=G.amHsLv||{}; G.schools={}; G.schOut=G.schOut||[]; for(const a of AREA)for(const n of a.hs){ const S={n,area:a.k,lv:B[n]?B[n].lv:Math.round(clamp(N(55,10),30,85)),coach:null,rel:{},gy:0}; if(B[n]&&B[n].lh&&B[n].lh.length)S.lh=B[n].lh; /* 아마 리그가 먼저 쓴 전력(13_amateur_league) */ G.schools[n]=S; if(amIsFill(n)){ S.fill=1; S.coach=withRng(rngHash('amFillCo',n),()=>schNewCoach(S,true)); } else S.coach=schNewCoach(S,true); } delete G.amHsLv; return G.schools; } /* fill programs (amFillOpen) on a side stream */
 const schOf=p=>p&&p.school?schList()[p.school]||null:null;
 function schRel0(S,tid){ return Math.round(clamp(20+(teamArea(tid)===S.area?15:0)+(S.coach&&S.coach.from===tid?20:0),0,100)); }
 function schRel(S,tid){ tid=tid??G.user; if(S.rel[tid]==null)S.rel[tid]=schRel0(S,tid); return S.rel[tid]; }
 function schAdd(S,d,tid){ if(!S)return; tid=tid??G.user; S.rel[tid]=Math.round(clamp(schRel(S,tid)+d,0,100)); }
 const schRelLbl=v=>v>=75?'형님 동생':v>=60?'가까움':v>=40?'안면 있음':v>=25?'데면데면':'모르는 사이';
 /* 새 감독: 은퇴 선수(OB) 우선. seed(첫 세계)면 모교·같은 권역 연고가 있는 OB만 쓰고 나머지는 선수 출신처럼 만든다 */
+/* fill programs (S.fill, 13_amateur_league amFillOpen) never take a retired player, so the existing schools' OB pool and their main-RNG draws stay as in main */
 /* shared coach pool (91d_coach_pool): after the original pick (same RNG draws), an untied pick gives way to a pool person */
 function schNewCoach(S,seed,skip){ const c=schNewCoach0(S,seed,skip); return seed?c:cpHsSwap(S,c); }
 function schNewCoach0(S,seed,skip){ let ob=null;
-  try{ const L=G.ob?G.ob.filter(o=>o.id!==skip&&o.age>=33&&o.age<=64&&o.path!=='media'&&obWhere(o).k==='free'&&!Object.values(G.schools||{}).some(x=>x.coach&&x.coach.ob===o.id)):[]; ob=L.find(o=>o.school===S.n)||L.find(o=>o.area===S.area)||(!seed&&L.length&&R()<.85?pick(L):null); }catch(e){}
+  try{ const L=G.ob&&!S.fill?G.ob.filter(o=>o.id!==skip&&o.age>=33&&o.age<=64&&o.path!=='media'&&obWhere(o).k==='free'&&!Object.values(G.schools||{}).some(x=>x.coach&&x.coach.ob===o.id)):[]; ob=L.find(o=>o.school===S.n)||L.find(o=>o.area===S.area)||(!seed&&L.length&&R()<.85?pick(L):null); }catch(e){}
   if(ob){ ob.alt={k:'hs',t:`${S.n} 감독`}; (ob.log=ob.log||[]).push({y:G.year,t:`${S.n} 감독 부임`});
     return {id:'h'+ob.id,name:ob.name,age:ob.age,sty:HS_STY[Math.floor(u01('hsty',ob.id)*4)],rep:Math.round(clamp(40+ob.fame/3+N(0,6),30,92)),ob:ob.id,from:ob.team,car:`전 ${tshort(ob.team)} ${ob.pos} · 통산 ${ob.seasons}시즌 WAR ${ob.war}`,alma:ob.school===S.n,y0:G.year}; }
   return schGenCoach(S); }
@@ -31,13 +32,15 @@ function schSetCoach(S,c,why){ const old=S.coach; if(old&&old.id!==c.id)schDropM
     if(o&&o.team===G.user)try{ mail('스카우트팀',`우리 구단 출신 ${c.name}, ${S.n} 감독으로`,`${c.name}(${c.car})이(가) ${S.n} 감독을 맡았습니다. 우리 구단 출신이라 처음부터 ${schRelLbl(schRel(S))} 사이입니다. 그 학교 선수 정보가 더 잘 들어옵니다.`,{kind:'스카우트'}); }catch(e){} }
   return why; }
 /* 겨울: 감독 나이·은퇴·교체, 학교 전력 변화, 이름난 감독은 스태프 시장으로 */
-function schYear(){ const L=Object.values(schList()); let out=0;
-  for(const S of L){ const c=S.coach; c.age++; if(c.sh)c.sh.age++; const m=c.sh||c; /* pool-origin coach (91d cpHsSwap): the old main draws follow the original pick (shadow) in the old order */ for(const x of [...(G.cmarket||[]),...(G.scoutMarket||[])])if(schPerson(x)===c.id)x.age=c.age; if(!G.amU)S.lv=Math.round(clamp(S.lv+N(0,3)+(c.sty==='육성형'?.6:0),25,90)); /* 아마 리그가 돌면 성적·감독으로 변한다(13_amateur_league amLvDrift) */
+function schYear1(S,out){ const c=S.coach; c.age++; if(c.sh)c.sh.age++; const m=c.sh||c; /* pool-origin coach (91d cpHsSwap): the old main draws follow the original pick (shadow) in the old order */ for(const x of [...(G.cmarket||[]),...(G.scoutMarket||[])])if(schPerson(x)===c.id)x.age=c.age; if(!G.amU)S.lv=Math.round(clamp(S.lv+N(0,3)+(c.sty==='육성형'?.6:0),25,90)); /* 아마 리그가 돌면 성적·감독으로 변한다(13_amateur_league amLvDrift) */
     const byAge=m.age>=66, quit=byAge||R()<.05; /* same main draws as before: R() only when the shadow is under 66 */
-    if(quit&&c.sh&&byAge&&c.age<66){ schShadowNext(S,c); continue; } /* 12-11 post-review: a pool-origin coach retires by his own age (cpHsRetire below); the shadow's age only renews the shadow, with the old successor's main draws */
-    else if(quit){ if(c.ob&&G.ob){ const o=G.ob.find(x=>x.id===c.ob); if(o)o.log.push({y:G.year,t:`${S.n} 감독에서 물러남`}); } schSetCoach(S,schNewCoach(S,false)); try{ cpFromHs(S,c); }catch(e){} continue; }
+    if(quit&&c.sh&&byAge&&c.age<66){ schShadowNext(S,c); return out; } /* 12-11 post-review: a pool-origin coach retires by his own age (cpHsRetire below); the shadow's age only renews the shadow, with the old successor's main draws */
+    if(quit){ if(c.ob&&G.ob){ const o=G.ob.find(x=>x.id===c.ob); if(o)o.log.push({y:G.year,t:`${S.n} 감독에서 물러남`}); } schSetCoach(S,schNewCoach(S,false)); try{ cpFromHs(S,c); }catch(e){} return out; }
     if(out<3&&m.rep>=62&&m.age<=60&&R()<.15){ out++; schToMarket(S); }
-    if(c.sh&&c.age>=66&&S.coach===c)try{ withRng(rngHash('cpHsRet',S.n,G.year),()=>cpHsRetire(S,c)); }catch(e){ console.error(e); } /* his own age: separate seed, no main draws */ }
+    if(c.sh&&c.age>=66&&S.coach===c)try{ withRng(rngHash('cpHsRet',S.n,G.year),()=>cpHsRetire(S,c)); }catch(e){ console.error(e); } /* his own age: separate seed, no main draws */
+    return out; }
+function schYear(){ const L=Object.values(schList()); let out=0, outF=0;
+  for(const S of L){ if(S.fill)withRng(rngHash('schYrF',S.n,G.year),()=>{ outF=schYear1(S,outF); }); else out=schYear1(S,out); } /* fill programs (13_amateur_league amFillOpen): side stream, main R() count unchanged */
   for(const S of L)for(const t in S.rel)if(S.rel[t]>35)S.rel[t]=Math.round(S.rel[t]-(S.rel[t]-35)*.08); /* 안 챙기면 조금씩 식는다 */
   for(const t in G.areaVisitT||{})for(const k in G.areaVisitT[t])G.areaVisitT[t][k]=Math.floor(G.areaVisitT[t][k]/2); /* 단장 관전 실적은 해가 바뀌면 절반으로(검수 11-09e #17) */ }
 /* pool-origin coach (c.sh) stays while the old world's coach (shadow) reached 66: draw that world's successor (schNewCoach0, the same
@@ -75,7 +78,7 @@ function schMarketWhy(k){const person=schPerson(k);if(!person)return '';if(schSt
 function schStaffJoined(k,tid){const person=schPerson(k);if(!person||k.schPro||tid==null||!team(tid))return false;const S=schList()[k.hs];
   if(!S||S.coach?.id!==person)return false;const name=S.coach.name,r=schRel(S,tid),ob=S.coach.ob;
   k.hsCoach=person;k.schPro=true;k.schJoined={tid,d:G.day,school:S.n,person,name};
-  schDropMarket(person);schSetCoach(S,schNewCoach(S,false,ob));S.rel[tid]=Math.max(schRel(S,tid),Math.max(r,40)-10);
+  schDropMarket(person);schSetCoach(S,S.fill?withRng(rngHash('schJnF',S.n,G.year,G.day),()=>schNewCoach(S,false,ob)):schNewCoach(S,false,ob)); /* fill programs: side stream */S.rel[tid]=Math.max(schRel(S,tid),Math.max(r,40)-10);
   try{wire('아마',`${S.n} ${name} 감독, ${tshort(tid)} ${String(k.id).startsWith('c')?'코치':'스카우트'}로 프로 입성`,{tid});}catch(e){}return true;
 }
 /* obTaken의 호환 경로: 현재 실제 명단에서 소속을 찾을 수 있을 때만 처리한다. */
