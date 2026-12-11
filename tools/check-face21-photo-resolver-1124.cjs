@@ -9,7 +9,7 @@ const data=['00a2_badges_exp_data.js','00d_faces_data.js','00h_more_faces2_data.
   .map(f=>read('src/ui/assets/'+f).replace(/"data:image\/[^"]*"/g,'"data:image/webp;base64,AA=="')).join('\n');
 const selector=process.env.PORTRAIT_UI_SOURCE?fs.readFileSync(process.env.PORTRAIT_UI_SOURCE,'utf8'):read('src/ui/assets/77_assets_ui.js');
 const av=read('src/ui/shell/02_work_tabs.js').split('\n').find(l=>l.startsWith('function avImg('));
-const result=new Function('assert','assetExists',engine+'\nconst A={},UI={cast:null}; const document={addEventListener(){}};\n'+data+'\n'+selector+'\n'+av+'\n'+read('src/ui/players/72_cosmetic.js')+String.raw`
+const result=new Function('assert','assetExists',engine+'\nconst A={},UI={cast:null}; const document={addEventListener(){}};\n'+data+'\n'+selector+'\n'+read('src/ui/assets/77a_face_life.js')+'\n'+read('src/ui/assets/78_portraits27.js')+'\n'+av+'\n'+read('src/ui/players/72_cosmetic.js')+String.raw`
 return (()=>{
  let checks=0; const eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++;},ok=(v,msg)=>{assert.ok(v,msg);checks++;};
  const pure=(label,fn)=>{const before=JSON.stringify(G),rng=FO_RNG;FO_RNG=()=>{throw Error(label+': engine RNG read');};let v;
@@ -55,11 +55,25 @@ return (()=>{
  const p=G.players[target.id];
  G.gmP.name='다른 단장';G.gmP.face='p8:20';G.teams[10].nick='새이름';G.teams[10].hue=2;
  eq(pure('GM/cosmetic rename',()=>face6Src(p)),before,'stable ID and actual kit, independent of lineage/name/hue');
- p.age+=15;eq(pure('aging',()=>face6Src(p)),before,'no annual face reroll');p.age-=15;
+ const unchangedKit=a=>{const {life,...identity}=a;return identity;};
+ const oldAge=p.age,oldWeight=p.wtE,hadWeight=Object.hasOwn(p,'wtE');
+ p.age=38;const aged=pure('aging',()=>face6Src(p));
+ eq(unchangedKit(aged),unchangedKit(before),'aging preserves slot and kit');
+ eq(aged.life>>2,2,'38-year-old uses third age stage');
+ p.wtE=120;const heavier=pure('weight change',()=>face6Src(p));
+ eq(unchangedKit(heavier),unchangedKit(aged),'weight preserves slot and kit');
+ eq(heavier.life&3,3,'heavier player uses fourth weight stage');
+ ok(faceKeyOf(heavier)!==faceKeyOf(aged),'different build regenerates cached crop');
+ p.age=oldAge;if(hadWeight)p.wtE=oldWeight;else delete p.wtE;
+ const amAddress=(q,tid,c=G.fam[q.id].c,colorTid=tid)=>{
+   const a={s:'am',t:FACE21.teams[String(tid)],c,life:faceLifeStage(q)};
+   const r=faceCapHex(colorTid);if(r)a.r=r;
+   return a;
+ };
  // Every original club keeps the same amateur identity and actual original kit.
  for(let tid=0;tid<10;tid++){
    const q={...G.players[other.id],team:tid};const a=pure('original club '+tid,()=>face6Src(q));
-   eq(a,{s:'am',t:FACE21.teams[String(tid)],c:G.fam[q.id].c},'original FACE21 route '+tid);
+   eq(a,amAddress(q,tid),'original FACE21 route '+tid);
  }
  // Existing professional identity has priority over deterministic fallback (including an old map version).
  const persisted=face6Pool(p).find(i=>i!==before.c);G.f6=G.f6||{};G.f6r=G.f6r||{};G.f6s=G.f6s||{};G.f6cd=G.f6cd||{};G.f6[p.id]=persisted;G.f6v=2;
@@ -74,26 +88,26 @@ return (()=>{
  delete G.cimg['p:'+p.id];
  // The pre-existing FA previous-club drawing contract keeps actual affiliation null.
  const fa={...G.players[other.id],team:null,prospect:false,faFrom:0};G.players[fa.id]=fa;G.fa=G.fa||{};G.fa.pool=[fa.id];
- eq(pure('FA former original club',()=>face6Src(fa)),{s:'am',t:FACE21.teams['0'],c:G.fam[fa.id].c},'FA keeps former original kit');eq(fa.team,null,'FA affiliation never rewritten');
+ eq(pure('FA former original club',()=>face6Src(fa)),amAddress(fa,0),'FA keeps former original kit');eq(fa.team,null,'FA affiliation never rewritten');
  p.team=null;p.faFrom=10;G.fa.pool.push(p.id);
  eq(pure('FA former expansion club',()=>face6Src(p)),before,'FA uses former expansion kit and same amateur identity');eq(p.team,null,'expansion FA remains unsigned');p.team=10;delete p.faFrom;
  // A historical card is outside the active-affiliation fallback, even if it has no retY.
  const oldFam={...G.fam[p.id]};p.hist=[{y:2051,t:10,lvl:'1군',pa:10,ab:8,h:2,g:3}];archPlayer(p);
  const archived=G.arch[p.id];ok(archived&&!Object.hasOwn(archived,'retY'),'real archive without retY');delete G.players[p.id];
  const historical={...archived,team:10};
- eq(pure('historical amateur portrait',()=>face6Src(historical)),{s:'am',t:FACE21.teams[String(borrowed)],c:oldFam.c},'archive remains on previous family/uniform route');
+ eq(pure('historical amateur portrait',()=>face6Src(historical)),amAddress(historical,borrowed,oldFam.c,10),'archive remains on previous family/uniform route');
  G.players[p.id]=p;
- p.retired=true;eq(pure('retired portrait',()=>face6Src(p)),{s:'am',t:FACE21.teams[String(borrowed)],c:oldFam.c},'retired family preserved');delete p.retired;
+ p.retired=true;eq(pure('retired portrait',()=>face6Src(p)),amAddress(p,borrowed,oldFam.c,10),'retired family preserved');delete p.retired;
 
  // Affiliation and rendering cache do not follow the user's club or GM lineage.
  const keepUser=G.user;G.user=0;eq(pure('different user club',()=>face6Src(p)),before,'current player affiliation still determines uniform');G.user=keepUser;
  p.team=11;const purple={...before,t:'expansion_b'};eq(pure('move to twelfth club',()=>face6Src(p)),purple,'same face and second kit');
- p.team=0;eq(pure('move to original club',()=>face6Src(p)),{s:'am',t:FACE21.teams['0'],c:oldFam.c},'original club uses its original photo variant');p.team=10;
+ p.team=0;eq(pure('move to original club',()=>face6Src(p)),amAddress(p,0,oldFam.c),'original club uses its original photo variant');p.team=10;
  const savedFam=G.fam[p.id];G.fam[p.id]={k:'21',c:9999};ok(face6Idx(p)!=null,'malformed out-of-range family does not disable ordinary allocation');G.fam[p.id]=savedFam;
  // Real faceCut cache/load/error paths, with only the final canvas encoder mocked.
  faceCut=originalCut;const frame={ok:false,bad:false},mark={ok:false,bad:false};let draws=0;
  faceSheets=a=>[{im:frame,cs:384,cell:a.c%100,cr:[6,0,372,576,0],photo:{key:a.t,id:a.c,mark}}];
- face6Cut=(im,cs,cell,...args)=>{draws++;const v=args.at(-1);return 'data:photo/'+v.key+'/'+v.id;};F6C.clear();F6B.clear();
+ face6Cut=(im,cs,cell,...args)=>{draws++;const v=args.at(-2);return 'data:photo/'+v.key+'/'+v.id;};F6C.clear();F6B.clear();
  eq(pure('both images loading',()=>face6Src(p)),F6WAIT,'loading stays on same identity placeholder');
  mark.ok=true;eq(pure('neutral source loading',()=>face6Src(p)),F6WAIT,'mark alone cannot select a different face');
  frame.ok=true;const aURL=pure('neutral source ready',()=>face6Src(p));eq(aURL,'data:photo/expansion_a/'+oldFam.c,'painted source ready');
@@ -109,7 +123,7 @@ return (()=>{
  // Actual manual selection continues to remove fam and use the requested pro face.
  const n=cosmFace(p).L.find(i=>i!==persisted);ok(cosmSetFace(p,n),'real manual selection');
  eq(G.fam[p.id],undefined,'explicit manual override clears amateur family');
- eq(pure('manual portrait',()=>face6Src(p)),{s:'p',t:10,c:n},'manual professional choice wins');
+ eq(pure('manual portrait',()=>face6Src(p)),{s:'p',t:10,c:n,life:faceLifeStage(p),...(faceCapHex(10)?{r:faceCapHex(10)}:{})},'manual professional choice wins');
  // Previously foreign portraits had only {s,c}; the new cap adds current-club kit data while preserving the same identity slot.
  const foreign=Object.values(G.players).find(q=>q.foreign&&q.team!=null);G.f17=G.f17||{};G.f17[foreign.id]=FACE17.ids.findIndex(x=>x.q===(foreign.foreign==='아시아'?1:0));
  const foreignAddress=pure('foreign identity with current club cap',()=>face6Src(foreign));eq({s:foreignAddress.s,c:foreignAddress.c},{s:'f17',c:G.f17[foreign.id]},'foreign identity unchanged');eq(foreignAddress.t,FACE21.teams[String(foreign.team)],'foreign cap follows the actual current club');ok(/^photo-kit26:\d+,\d+,\d+$/.test(foreignAddress.v),'foreign photo kit version is explicit');

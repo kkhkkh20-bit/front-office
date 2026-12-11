@@ -4,6 +4,12 @@
 - Regenerate nickname and fallback imagery with tools/gen-badges-v23.py. The eight illustrated kits accept every new and legacy nickname; first two kits retain their approved marks.
 - [Designs, captures and check results](exp-nick-1212.md).
 
+## 2026-12-12 — Player portrait age and build
+
+- Ready branch: `face-age-wt-1212-ready`, based on main `e6082bbe6`. Source integration: `34ca9fd65`.
+- Derive four age and four build appearances at crop time from the original cells. Age/build participate in the crop cache, with the same assignee, uniform and image loading schedule. No engine changes or save migration.
+- [Thresholds, byte counts, verification and screenshots](face-age-wt-1212.md). Use `tools/gen-face-life-landmarks.py` to rebuild the coordinate table and `tools/capture-face-life-1212.cjs` to reproduce captures.
+
 # Balance harness handoff
 
 - Worktree branch: `codex-balance`, based on local `main` at `7fca2e7`.
@@ -460,9 +466,26 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The first defense run passed 73/74. The tracking fixture's sum left out archived and two-way rows. Read the league's regular-season record set and keep the same tolerance. The targeted rerun passed.
 - Sequential build, static, 11-09zx (2/2), 12-11 (128/128, including six seeded FA comparisons) and 11-09b (27/27) passed. The fresh world matched the rebuilt latest main including 1,511,372 main calls and next draw. Across 30 paired games with both pitch engine settings, main RNG calls, state, next draw and scores matched. The broadcast gained 2,373 alignment rows. Main player-style source guard passed.
 
+## 2026-12-12 — high-school league stage 4
+
+- Ready branch: `hsl-stage4-1212-ready`, from main `0b3ae2c9b`. The live draft records careers for high-school graduates and admits eligible students to the existing college league. Those players enter the draft four years later under the same identity.
+- The graduation table, school prestige and both candidate views share the career data. Legacy years remain unrecorded. New career, growth and press draws use side streams.
+- Both builds and static checks passed. High-school rules 89, final added cases 2, 12-11 cases 128 and 11-09b cases 28. Direct same-output and the complete world comparison matched main. Desktop and mobile browser checks passed.
+- Three seeds × five amateur seasons: 12,540 undrafted graduates and 94 eligible college returnees. Seven returnees were drafted, out of 1,650 total draft picks. The fifth-year control matched the main RNG with and without the incoming college class. See `hs-league4-1212.md` for the table and six browser captures.
+
 ## 2026-12-12 — review4-fix-1212-ready
 
 - Source fix `64f234c74`, integrated with tested main `0b3ae2c9b` in `d9c26af38`. Both sides' rule tests and the main broadcast alignment update were retained.
 - Replay the original PA follow-up decisions with scratch state on the main RNG, then apply the changed PA from a keyed stream. A renewed school shadow rolls its candidate even when the current director's published market card is reused. Freeze the overseas total at regular and injury-replacement signing. Legacy careers read stored observations and confirmed records without a migration or RNG.
 - After merging main, both builds and static passed, along with review4 (3/3), `ONLY=12-11` (128/128), and `ONLY=11-09b` (28/28). Fresh-world comparison passed for seeds 11, 22 and 33, plus the full-world check (1,511,372 main calls, next 0.6247502127662301).
 - The checked-in same-output baseline differs at setup for 11 and 22 and at foundingDraft for 33. Rebuilt main already has the seed-33 foundingDraft hash. Against rebuilt main all three first diverge at setup. Removing the four new `ovpSigned` snapshots per seed makes the setup save hashes identical, and the main calls and next draw already match. Opening and open+40 hashes differ with the saved snapshots and corrected game decisions. The baseline was left intact.
+
+## 2026-12-12 — high-school league stage 5
+
+- Work branch hsl-stage5-1212 starts at stage 4 ready commit `213ff29a3`. Merge `f950c9a93` brings in main `b078df67c`. Feature commits are `0d8e3fbae` and `795f571cc`.
+- The school history tab uses actual school tournament results, school and player season honors, career lines for domestic and overseas alumni, and head-coach changes. It reads the existing records it can attribute on old saves. New seasons record all tournament rounds and retain the finished rankings and awards.
+- The prestige calculation retains the stage 4 component totals. It reports the difference from the previous closing snapshot, and school preference applies a prestige weight once a live season has been recorded. Recruiting decisions use their displayed normalized probabilities and a keyed uniform side draw. New-game history generation stays outside the feature.
+- Three seeds over ten seasons played 32,370 official high-school games. Annual standings top-ten turnover averaged 5.00, 5.56 and 4.44 schools. Six standings entries and four prestige entries differed from year 1 to year 10 in every seed. The report includes all 30 ranked lists and the UI captures.
+- Both builds, static (14,033 declarations), the two stage 5 regressions, high-school rules (94/94), and 11-09b (28/28) passed. Playwright checked school history and recruiting odds at 1366×768 and 390×844. PC document height and phone horizontal fit passed.
+- Full new-game state matched rebuilt main b078df67c, including 1,511,169 main draws and next value 0.45699127251282334. Three seeds also matched all pre-play hashes and main RNG through opening +40. New live history snapshots are intentionally present in the save during play.
+- 12-11 passed 128/129. The directed-steal versus hold test failed with three uncancelled attempts on both this branch and a clean main b078df67c on targeted reruns.

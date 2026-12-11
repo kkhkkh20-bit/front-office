@@ -216,6 +216,7 @@ function patchTitlePreview(){
     G=structuredClone(UI.world);
     delete G.realSw;
     delete G.previewTake;
+    delete G.win;
     if(UI.diff==='hard')(G.cfg??={}).hard=true;
     if(UI.patchPayload.staff.length)patchStartingStaff();
     const sameVersion=String(UI.patchPayload.manifest.gameVersion)===String(GAME_VER);
