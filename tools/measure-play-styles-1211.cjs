@@ -1,4 +1,4 @@
-/* Paired league schedule sample. Fixed healthy rosters isolate preferred-play effects;
+/* Paired league schedule sample. Fixed initial rosters isolate preferred-play effects;
    both passes play the same fixtures/side-stream seeds and rotate starters. No fake stats.
    Usage: node tools/measure-play-styles-1211.cjs [games=720] [output.json]
    Neither this harness nor the compatibility switch changes the stored baseline. */
@@ -36,7 +36,7 @@ function measure(on){
   const byTrait={};for(const k in PLAY_STYLE){const yes=ids.filter(id=>traits[id].includes(k)),no=ids.filter(id=>!traits[id].includes(k));byTrait[k]={n:yes.length,with:rates(sum(yes)),without:rates(sum(no))};}
   return {games:fixtures.length,runs,overall:rates(sum(ids)),byTrait,byPresence:{with:rates(sum(ids.filter(id=>traits[id].length))),without:rates(sum(ids.filter(id=>!traits[id].length)))}};
 }
-const before=measure(false),after=measure(true);playStyles=natural;return {pitchEngine:pitch,initialHealth,sample:'One league schedule; fixed healthy rosters, starters rotate; same fixture seeds. Trait cohorts retain identical ratings in both passes.',players:ids.length,sizes,counts,before,after};
+const before=measure(false),after=measure(true);playStyles=natural;return {pitchEngine:pitch,initialHealth,sample:'One league schedule; fixed initial rosters, starters rotate; same fixture seeds. Trait cohorts retain identical ratings in both passes.',players:ids.length,sizes,counts,before,after};
 `);
 const result=run(games,pitch);if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify({players:result.players,sizes:result.sizes,counts:result.counts}));
