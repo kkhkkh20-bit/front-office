@@ -164,6 +164,17 @@ function rsPhotosOnly(photos){
   for(const f of logoF){ const tid=clubs.get(exlNameKey(exlFileParts(f).base)); if(tid==null||!G.teams[tid]){ rep.unknown.push(f); continue; } if(seen.has(tid)){ rep.dupes.push({f,name:tfull(tid)}); continue; } seen.add(tid);
     const e=patchImageSet('club:'+tid,src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.teams[tid].logo?.img)delete G.teams[tid].logo.img; rep.logos++; }
   rep.rows=rows.length; rep.noPhoto=players.filter(p=>!patchImage('p:'+p.id)).length;
+  if(rep.staff.length)rsStaffPhotos(photos.filter(x=>rep.staff.includes(x.path)),rep);
+  return rep;
+}
+/* staff pictures (스태프사진/구단명/이름.jpg) against the world's current staff: name, club folder for same names. Cosmetic. */
+function rsStaffPhotos(list,rep){
+  const R=patchStaffRows(), rows=R.map(r=>({p:r.p,num:'',name:r.p.name,tid:r.club,label:r.p.name+'('+(r.club!=null&&G.teams[r.club]?tnick(r.club):'')+')',has:false}));
+  const src=new Map(list.map(x=>[x.path,x.src])), m=exlPhotoMatch(rows,list.map(x=>x.path),exlClubKeys(null));
+  rep.staffLinked=rep.staffLinked||0; rep.errors=rep.errors||[];
+  for(const [r,f] of m.assign){ const e=patchImageSet(patchPhotoPath(r.p.id),src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } rep.staffLinked++; }
+  rep.ambiguous.push(...m.ambiguous); rep.unknown.push(...m.unknown); rep.dupes.push(...m.dupes);
+  rep.staff=[];
   return rep;
 }
 /* Apply a roster set to the current unclaimed world G. Returns a summary for the preview screen. */
@@ -336,7 +347,12 @@ function rosterSetApply(sheets,images=null){
   }
   if(Array.isArray(sheets['기록'])&&idMode)sheets={...sheets,'기록':rsStatsChanged(sheets['기록'],baseStats)};
   if(Array.isArray(sheets['기록'])){ const st=sheets['기록'], ci=(st[0]||[]).map(exlText).indexOf('도루실패'); input['기록']=ci<0?st:st.map(r=>Array.from({length:Math.max((r||[]).length,st[0].length)},(x,i)=>r?.[i]??'').filter((x,i)=>i!==ci)); } // 도루실패 only feeds the rating estimate
-  if(sheets['스태프'])res.notes.push('스태프 시트는 로스터 모드에서 쓰지 않습니다.');
+  // 스태프 (owner 12-11): roster mode takes only the staff photos, matched by name + club + role (or the only one of that club and role)
+  if(Array.isArray(sheets['스태프'])&&sheets['스태프'].length>1){
+    const st=sheets['스태프'], hd=(st[0]||[]).map(exlText), keep=['이름','구단','보직','사진'].map(k=>hd.indexOf(k));
+    if(keep[3]>=0)input['스태프']=st.map(r=>keep.map(i=>i<0?'':r?.[i]??''));
+    if(hd.some((h,i)=>h&&!keep.includes(i)&&h!=='id'&&st.slice(1).some(r=>exlText(r?.[i]))))res.notes.push('스태프 시트는 로스터 모드에서 사진만 씁니다.');
+  }
   if(Object.keys(input).length){
     const p=exlPreview(input,images);
     if(p.err){ res.errors.push(p.err); }
@@ -396,15 +412,20 @@ function rsStatRows(players,last){
     if(isP)o.outs=Math.floor(o.outs/3)+(o.outs%3?'.'+o.outs%3:'');
     return o;
   };
+  // owner 12-11: every season (1군 and 퓨처스, one row per club played for) plus the 1군 career line, so a re-import keeps the yearly history
   for(const p of players){
-    const rows=(p.hist||[]).filter(h=>h.lvl==='1군'&&(h.y2??h.y)<=last);
-    if(!rows.length)continue;
+    const all=(p.hist||[]).filter(h=>(h.lvl==='1군'||h.lvl==='퓨처스')&&(h.y2??h.y)<=last&&h.y>=EXL_STAT_Y0);
+    const rows=all.filter(h=>h.lvl==='1군');
+    if(!all.length)continue;
     const base={name:p.name,team:tfull(p.team),birth:exlBirth(p),role:p.isP?'투수':'타자'};
-    for(const yy of [last-2,last-1,last]){
-      const R=rows.filter(h=>!h.y2&&h.y===yy);
-      if(R.length&&R.some(h=>h.g))stats.push({...base,kind:String(yy),...sumRows(R,p.isP)});
+    const by=new Map();
+    for(const h of all){ if(h.y2)continue; const k=[h.y,h.lvl==='1군'?0:1,h.t??'',h.tn||''].join('|'); if(!by.has(k))by.set(k,[]); by.get(k).push(h); }
+    for(const [k,R] of [...by].sort((a,b)=>{ const x=a[0].split('|'), y2=b[0].split('|'); return x[0]-y2[0]||x[1]-y2[1]; })){
+      if(!R.some(h=>h.g))continue;
+      const h=R[0];
+      stats.push({...base,kind:String(h.y),lvl:h.lvl,club:h.tn||exlTeamName(h.t??null),...sumRows(R,p.isP)});
     }
-    stats.push({...base,kind:'통산',...sumRows(rows,p.isP)});
+    if(rows.length)stats.push({...base,kind:'통산',...sumRows(rows,p.isP)});
   }
   return stats;
 }
@@ -425,7 +446,8 @@ function rosterSetWorkbook(title,author,year,opt){
   const players=rsListed(), stats=rsStatRows(players,last), statCols=rsStatCols();
   const cb=book['구단'], cid=cb[0].map(exlText).indexOf('id');
   const clubSheet=cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last)]:[...r,...RS_CLUB_HIST.map(x=>x[1])]);
-  return {[RS_SHEET]:settings,'구단':clubSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...exlPlayerCells(p),id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...rsMilCells(p)}))],
+  const staffSheet=[['이름','사진','구단','보직'],...patchStaffRows().map(r=>[r.p.name,exlImageName(patchPhotoPath(r.p.id)),tfull(r.club),r.role])];
+  return {[RS_SHEET]:settings,'구단':clubSheet,'스태프':staffSheet,'선수':[exlHead(cols),...players.map((p,i)=>exlRow(cols,{num:i+1,...exlPlayerCells(p),id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...rsMilCells(p)}))],
     '기록':[exlHead(statCols),...stats.map(s=>exlRow(statCols,s))],
     '설명':[['시트','열','설명'],
       ['선수','번호·사진','사진 파일을 엑셀과 함께 zip으로 묶어 올리면 이름이 같은 선수에게 붙습니다. 번호로 지어도 됩니다(예: 12.jpg = 번호 12). 이름이 같은 선수는 구단 폴더(사진/구단명/이름.jpg)에 넣습니다. 구단 로고는 로고/구단명.png.'],
@@ -437,7 +459,8 @@ function rosterSetWorkbook(title,author,year,opt){
       [RS_SHEET,'지명 1~'+G.teams.length+'순위','첫 신인 드래프트 순서. 모든 구단을 한 번씩. 빈칸이면 지난 시즌 최종 순위(한국시리즈 우승·준우승 반영)의 역순입니다.'],
       ...RS_CLUB_HIST_HELP.map(([l,t])=>['구단',l,t]),
       ['선수','전체','선수 시트에 나오는 구단은 그 구단 선수단 전체가 이 시트의 선수로 바뀝니다. 나오지 않는 구단은 그대로입니다. 외국인 선수를 넣지 않은 구단은 원래 외국인 선수를 유지합니다.'],
-      ['기록','구분','시즌 연도(최근 세 시즌) 또는 올해, 통산. 통산에는 위 시즌 기록이 포함됩니다.'],
+      ['기록','구분','시즌 연도(1982년부터, 한 해에 한 줄씩), 올해(시작 직전 시즌) 또는 통산. 통산은 1군 통산이고 적은 1군 시즌을 포함합니다. 둘 다 적으면 통산이 기준이며, 시즌으로 적지 않은 나머지는 이전 합계 한 줄이 됩니다. 통산을 비우면 적은 시즌만 합칩니다.'],
+      ['기록','리그·그해 구단','리그는 1군 또는 퓨처스(비우면 1군). 그해 구단은 그 시즌 소속(비우면 지금 구단). 한 해에 두 구단이면 구단마다 한 줄.'],
       ['기록','비율 기록','타율·평균자책점 같은 비율 기록은 넣지 않습니다. 게임이 경기·타석·안타·이닝·자책점 같은 누적 기록으로 계산합니다.'],
       ...RS_MIL_COLS.map(([,l,h])=>['선수',l,h]),
       ...book['설명'].slice(1).filter(r=>['구단','선수'].includes(r[0])&&!['id','삭제','방출','새 선수 등록'].includes(r[1]))]};
@@ -471,7 +494,8 @@ function rosterSetTemplate(){
       ...EXL_PLAY.filter(([k])=>!['id','del'].includes(k)).map(([,l,h])=>['선수',l,h]),
       ['선수','등록','정식 또는 육성. 빈칸은 정식.'],
       ...RS_MIL_COLS.map(([,l,h])=>['선수',l,h]),
-      ['기록','구분','최근 세 시즌의 연도, 올해(시작 직전 시즌) 또는 통산. 통산에는 위 시즌 기록이 포함됩니다.'],
+      ['기록','구분','시즌 연도(1982년부터, 한 해에 한 줄씩), 올해(시작 직전 시즌) 또는 통산. 통산은 1군 통산이고 적은 1군 시즌을 포함합니다. 둘 다 적으면 통산이 기준이며, 시즌으로 적지 않은 나머지는 이전 합계 한 줄이 됩니다. 통산을 비우면 적은 시즌만 합칩니다.'],
+      ['기록','리그·그해 구단','리그는 1군 또는 퓨처스(비우면 1군). 그해 구단은 그 시즌 소속(비우면 지금 구단). 한 해에 두 구단이면 구단마다 한 줄.'],
       ['공통','예시','예시 행은 가상 인물입니다. 지우고 쓰세요.']]};
 }
 /* 간단 양식 (owner 12-09, stage 3): names + basic counting stats only; ratings are left to the auto estimate. The first sheet
@@ -480,7 +504,7 @@ const RS_GUIDE='AI에게 줄 설명';
 function rosterSetSimpleTemplate(){
   const clubs=TEAM_DEF.filter(d=>!d.exp), club=tfull(clubs[0]), y=RS_Y0-1;
   const pc=[['name','이름'],['team','구단'],['pos','포지션'],['hand','투타'],['birth','생년월일'],['no','등번호'],['foreign','외국인'],['ys','등록'],['mil','병역'],['milY','전역 연도'],['sal','연봉'],['yrs','계약 남은 연수'],['svc','FA 연수']];
-  const sc=[['name','이름'],['team','구단'],['birth','생년월일'],['kind','구분'],['role','역할'],['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['d','2루타'],['tr','3루타'],['hr','홈런'],['bb','볼넷'],['hbp','사구'],['sf','희생플라이'],['so','삼진'],['sb','도루'],['cs','도루실패'],['r','득점'],['rbi','타점'],
+  const sc=[['name','이름'],['team','구단'],['birth','생년월일'],['kind','구분'],['role','역할'],['lvl','리그'],['club','그해 구단'],['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['d','2루타'],['tr','3루타'],['hr','홈런'],['bb','볼넷'],['hbp','사구'],['sf','희생플라이'],['so','삼진'],['sb','도루'],['cs','도루실패'],['r','득점'],['rbi','타점'],
     ['gs','선발'],['outs','이닝'],['ph','피안타'],['phr','피홈런'],['w','승'],['l','패'],['sv','세이브'],['hld','홀드'],['er','자책점']];
   const P=[{name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2000-05-17',no:42,ys:'정식',mil:'미필',sal:180,yrs:1,svc:5},{name:'윤가람',team:club,pos:'SS',hand:'우투우타',birth:'1996-08-02',no:6,ys:'정식',mil:'군필'},
     {name:'온새결',team:club,pos:'SP',hand:'좌투좌타',birth:'1999-10-21',no:37,ys:'정식'},{name:'채나루',team:club,pos:'RP',hand:'우투우타',birth:'2001-02-11',no:58,ys:'정식',mil:'상무 복무 중',milY:RS_Y0},
@@ -513,8 +537,8 @@ function rosterSetSimpleTemplate(){
       g('선수 · 전역 연도',`상무·현역 복무 중인 선수만. ${RS_Y0} 또는 ${RS_Y0+1}(그해 6월 전역). 다른 선수는 비웁니다.`),
       g('선수 · 계약','연봉은 백만원 단위 정수(1억 = 100), 계약 남은 연수는 1~8, FA 연수는 FA 자격까지 쌓은 등록 연수(0~20). 모르면 비웁니다. 외국인 선수는 비웁니다.'),
       g('선수 · 인원','구단마다 정식 선수 45~68명을 권장합니다. 적힌 구단은 선수단 전체가 이 시트의 선수로 바뀌고, 적히지 않은 구단은 그대로입니다.'),
-      g('기록 · 공통','이름·구단·생년월일은 선수 시트와 똑같이 씁니다. 역할은 타자 또는 투수. 1군 기록만 넣습니다.'),
-      g('기록 · 구분',`올해는 시작 직전 시즌(${y})입니다. 최근 세 시즌은 연도(${y-2}, ${y-1}, ${y})로 한 줄씩 적어도 됩니다. 통산은 1군 통산이며 위 시즌을 포함합니다.`),
+      g('기록 · 공통','이름·구단·생년월일은 선수 시트와 똑같이 씁니다. 역할은 타자 또는 투수. 리그 열에 1군 또는 퓨처스를 적고(비우면 1군), 그해 구단 열에 그 시즌 소속 구단을 적습니다(비우면 지금 구단).'),
+      g('기록 · 구분',`올해는 시작 직전 시즌(${y})입니다. 지난 시즌들은 연도(예: ${y-2}, ${y-1}, ${y})로 한 해에 한 줄씩 적습니다. 통산은 1군 통산이며 적은 1군 시즌을 포함합니다. 시즌을 모두 적었다면 통산은 비워도 됩니다.`),
       g('기록 · 타자','경기, 타석, 타수, 안타, 2루타, 3루타, 홈런, 볼넷, 사구, 희생플라이, 삼진, 도루, 도루실패, 득점, 타점. 경기와 타석은 꼭 넣습니다. 사구(몸에 맞는 공)와 희생플라이는 출루율 계산에 쓰이며 모르면 비웁니다. 투수 열은 비웁니다.'),
       g('기록 · 투수','경기, 선발, 이닝, 피안타, 피홈런, 볼넷, 삼진, 자책점, 승, 패, 세이브, 홀드. 경기와 이닝은 꼭 넣습니다. 타자 열은 비웁니다.'),
       g('기록 · 이닝','6⅓이닝은 6.1, 6⅔이닝은 6.2로 적습니다. 소수점 아래는 0, 1, 2만 씁니다.'),
