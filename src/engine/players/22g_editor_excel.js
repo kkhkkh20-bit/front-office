@@ -2,6 +2,7 @@
 const EXL_PLAY=[
   ['id','id','선수 식별 번호. 유지하면 이름과 소속을 바꿀 수 있습니다. 빈칸이면 새 선수로 등록합니다.'],
   ['name','이름','12자 이내. 글자 포함.'],
+  ['photo','사진','얼굴 사진 파일 이름(예: 김하늘.jpg). 엑셀과 사진 파일을 zip 하나로 묶어 올리면 그 사진을 씁니다. 없음이면 게임 얼굴로 되돌립니다. 빈칸은 그대로.'],
   ['team','구단','구단명 또는 약칭. 자유계약 풀로 보내려면 소속 없음.'],
   ['pos','포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH. 투수는 P(투수·SP·RP도 가능). 기존 투수는 현재 보직만 유지.'],
   ['hand','투타','우투우타, 좌투좌타 등. 투는 우·좌, 타는 우·좌·양.'],
@@ -31,7 +32,8 @@ const EXL_CLUB=[
   ['cap','수용 인원','현재 좌석 수. 확인용.'],
   ['c1','주색','#RRGGBB'],
   ['c2','보조색','#RRGGBB'],
-  ['parent','모기업','확인용.']
+  ['parent','모기업','확인용.'],
+  ['logo','로고','로고 그림 파일 이름(예: 여우.png). 엑셀과 그림 파일을 zip 하나로 묶어 올리면 그 로고를 씁니다. 없음이면 기본 로고로 되돌립니다. 빈칸은 그대로.']
 ];
 const EXL_STAT=['이름','구단','연도','리그','역할','경기','타석','아웃','안타','홈런','타점','실점','자책점','삼진'];
 function exlStaffColumns(){
@@ -85,12 +87,44 @@ const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STA
 const EXL_STAFF=['이름','구단','보직'];
 const exlHead=cols=>cols.map(c=>c[1]);
 const exlText=v=>String(v??'').trim();
+/* Image cells (owner 12-11): a cell names an image file of the zip uploaded with the sheet. Files match by name without
+   folder or extension, case ignored. Exported cells name the image the game holds (p12.webp, club-3.png). */
+const exlImageKey=v=>exlText(v).split(/[\\/]/).pop().replace(/\.(png|jpe?g|webp|svg|gif)$/i,'').normalize('NFC').toLowerCase();
+const EXL_IMAGE_OFF=['없음','지우기','기본'];
+function exlImageSrc(key,g=G){
+  if(key.startsWith('club:'))return patchImage(key,g)||g.teams[+key.slice(5)]?.logo?.img||'';
+  return patchImage(key,g)||g.cimg?.[key]||'';
+}
+function exlImageName(key,g=G){
+  const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
+  if(!ext)return '';
+  return (key.startsWith('club:')?'club-'+key.slice(5):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+}
+/* every image a workbook names, by its file path inside an image zip */
+function exlImageFiles(g=G){
+  const out={};
+  for(const t of g.teams){ const n=exlImageName('club:'+t.id,g); if(n)out['logos/'+n]=exlImageSrc('club:'+t.id,g); }
+  for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
+  return out;
+}
+/* Cosmetic only: never marks the save as edited. */
+function exlImagePut(key,cell,images){
+  const off=EXL_IMAGE_OFF.includes(exlText(cell));
+  const src=off?null:images?.[exlImageKey(cell)];
+  if(!off&&!src)return `그림 파일 ‘${exlText(cell)}’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.`;
+  const err=patchImageSet(key,src);
+  if(err)return err;
+  if(key.startsWith('club:')){ const t=G.teams[+key.slice(5)]; if(t?.logo?.img)delete t.logo.img; }
+  else if(G.cimg){ delete G.cimg[key]; if(G.cimgO)delete G.cimgO[key]; }
+  edrCommit('cosm',(key.startsWith('club:')?tfull(+key.slice(5))+' 로고':(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
+  return '';
+}
 const exlTeamName=id=>id==null?'소속 없음':tfull(id);
 const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
   return {id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',
-    birth:exlBirth(p),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',pot:p.pot,twpot:p.tw?.pot,
+    birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',pot:p.pot,twpot:p.tw?.pot,
     sal:signed?p.sal:'',yrs:signed&&!foreign?(p.yrs??0):'',multi:signed&&!foreign?(p.faC?'Y':'N'):'',
     svc:foreign?'':p.svc??0,rsy:signed&&foreign?p.rsy??0:'',fEnd:signed&&foreign?edrFEnd(p):'',
     ...Object.fromEntries(Object.keys(EDR_RL).flatMap(k=>[['r.'+k,p.r?.[k]],['twr.'+k,p.tw?.r?.[k]]]))};
@@ -101,7 +135,7 @@ function exlClubCells(t){
   t.stad=stadium&&{...stadium};
   try{
     return {id:t.id,disp:tfull(t),abbr:tnick(t),city:t.city,stad:stadName(t.id),cap:stadCap(t.id),c1,c2,
-      parent:G.ownership?.clubs?.[t.id]?.parent?.name??t.parent??(t.indie?'독립 구단':'')};
+      parent:G.ownership?.clubs?.[t.id]?.parent?.name??t.parent??(t.indie?'독립 구단':''),logo:exlImageName('club:'+t.id)};
   }finally{
     if(stadium===undefined)delete t.stad;
     else t.stad=stadium;
@@ -546,7 +580,7 @@ function exlStateKey(){
   return [G.year,G.day,G.mvN,G.user,+!!G.unemp,G.sea?.ulog?.length||0,
     G.games?.[0]?.day,G.games?.[0]?.gid,G.games?.[0]?.kind].join(':');
 }
-function exlPreview(sheets){
+function exlPreview(sheets,images=null){
   const why=edrWhy();
   if(why)return {err:why};
   return exlDraft(base=>{
@@ -557,38 +591,53 @@ function exlPreview(sheets){
     const players=Object.values(G.players), playerIds=exlLookup(players,p=>
       [JSON.stringify([p.name,p.team??null,exlBirth(p)])]);
     // pick: undefined = no such row target; create (선수 only) then registers a new one.
-    const run=(sheet,cols,pick,read,edit,rollback,create)=>{
+    const run=(sheet,cols,pick,read,edit,rollback,create,img)=>{
       const seen=new Set();
       for(const row of exlReadRows(sheets[sheet],cols,sheet,result)){
-        const id=pick(row), {line,values}=row;
+        const id=pick(row), {line}=row;
+        let {values}=row, pic=null;
         const label=`${sheet} ${line}행`;
+        // the image cell is cosmetic: it is applied apart from the row edit and never blocks it
+        if(img&&Object.hasOwn(values,img.col)){ pic=values[img.col]; values=Object.fromEntries(Object.entries(values).filter(([k])=>k!==img.col)); }
+        const putPic=(tid,old)=>{
+          if(pic==null||exlText(old)===pic)return [];
+          const e=exlImagePut(img.key(tid),pic,images);
+          if(e){result.errors.push(`${label}: ${e}`);return [];}
+          return [img.label+' '+(EXL_IMAGE_OFF.includes(pic)?'되돌림':pic)];
+        };
         if(id===undefined&&create){
           const key=JSON.stringify([values.name,values.team,exlDate(values.birth??'')]);
           if(seen.has(key)){result.errors.push(`${label}: 앞 행과 같은 새 선수입니다.`);continue;}
           seen.add(key);
           const r=create(values);
           if(r.err)result.errors.push(`${label}: ${r.err}`);
-          else result.rows.push({label,name:r.p.name,isNew:true,changes:r.changes,clamped:r.clamped});
+          else result.rows.push({label,name:r.p.name,isNew:true,changes:[...r.changes,...putPic(r.p.id,'')],clamped:r.clamped});
           continue;
         }
         if(id==null||!read(id)){result.errors.push(`${label}: 일치하는 대상을 찾을 수 없습니다.`);continue;}
         if(seen.has(id)){result.errors.push(`${label}: 앞 행과 같은 대상입니다.`);continue;}
         seen.add(id);
         const old=read(id);
-        if(!Object.entries(values).some(([k,v])=>exlText(old[k])!==v))continue;
-        const checkpoint=rollback(values,old)?structuredClone(G):null;
-        const err=edit(id,values,old);
-        if(err){
-          if(checkpoint)G=checkpoint;
-          result.errors.push(`${label}: ${err}`);
-          continue;
+        const rowChanged=Object.entries(values).some(([k,v])=>exlText(old[k])!==v);
+        if(!rowChanged&&(pic==null||exlText(old[img.col])===pic))continue;
+        if(rowChanged){
+          const checkpoint=rollback(values,old)?structuredClone(G):null;
+          const err=edit(id,values,old);
+          if(err){
+            if(checkpoint)G=checkpoint;
+            result.errors.push(`${label}: ${err}`);
+            continue;
+          }
         }
+        const picChanges=putPic(id,old[img?.col]);
         const diff=exlChanges(cols,old,read(id),values);
+        // a new picture under the same exported file name is still a change
+        if(picChanges.length&&!diff.changes.some(c=>c.startsWith(img.label+' ')))diff.changes.push(...picChanges);
         if(diff.changes.length||diff.clamped.length)result.rows.push({label,name:old.name??old.disp,...diff});
       }
     };
     run('구단',EXL_CLUB,({values:v,hasId})=>hasId?(v.id!=null&&/^\d+$/.test(v.id)?+v.id:null):clubIds.get(v.disp??v.abbr),
-      id=>G.teams[id]&&exlClubCells(G.teams[id]),exlClubEdit,()=>true);
+      id=>G.teams[id]&&exlClubCells(G.teams[id]),exlClubEdit,()=>true,null,{col:'logo',label:'로고',key:id=>'club:'+id});
     const clubs=clubNames();
     for(const [name,id] of clubIds)if(!clubs.has(name))clubs.set(name,id);
     run('선수',EXL_PLAY,({values:v,hasId})=>{
@@ -607,7 +656,7 @@ function exlPreview(sheets){
         return cells;
       },(id,v,old)=>exlPlayerEdit(id,v,old,clubs),(v,old)=>
         (v.team!=null&&v.team!==old.team)||(v.no!=null&&v.no!==exlText(old.no))||/^y$/i.test(v.del??''),
-      v=>exlPlayerNew(v,clubs));
+      v=>exlPlayerNew(v,clubs),{col:'photo',label:'사진',key:id=>'p:'+id});
     const staffById=new Map(patchStaffRows().map(row=>[row.p.id,row]));
     run('스태프',exlStaffColumns(),({values:v,hasId})=>hasId?v.id:patchStaffRows().find(row=>row.p.name===v.name&&row.club===clubIds.get(v.club)&&row.role===v.role)?.p.id,
       id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
