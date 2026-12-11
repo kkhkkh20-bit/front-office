@@ -141,6 +141,22 @@ function teamsView(){
 }
 
 
+/* League attendance by season (owner 12-11): regular-season home totals from saved season rows only (G.history[].fanSeason, live rows for this season).
+   Seasons with no games are left out; a change in the number of clubs with home games is flagged. Read-only. */
+function leagueAttYears(H,cur){
+  const L=Object.keys(H||{}).map(Number).sort((a,b)=>a-b).map(y=>{ const R=Object.values(H[y]||{}).filter(r=>r&&r.g>0&&Number.isFinite(r.att));
+    const att=R.reduce((a,r)=>a+r.att,0), g=R.reduce((a,r)=>a+r.g,0); return {y,att,g,n:R.length,avg:g?att/g:null,live:y===cur}; }).filter(r=>r.g>0);
+  L.forEach((r,i)=>{ const p=L[i-1]; if(!p||r.live)return; if(p.n!==r.n)r.n0=p.n; /* a season in progress is partial: no change or club-count flag yet */ if(p.y===r.y-1){ r.d=r.att-p.att; r.pct=p.att?r.d/p.att*100:null; } });
+  return L;
+}
+function leagueAttTrend(H){
+  const live=!(G.history||[]).some(h=>h.y===G.year), L=leagueAttYears(H,live?G.year:null);
+  if(!L.length)return '';
+  const fmt=v=>Math.round(v).toLocaleString('ko-KR'), sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
+  const chart=cchCols(L.map(r=>({l:String(r.y)+(r.n0!=null?'*':''),v:[r.att],t:[`${r.y}${r.live?' (진행 중)':''} ${fmt(r.att)}명 · ${r.n}개 구단`],c:[r.live?'var(--muted)':CCH_C1]})),[CCH_C1],{val:true,fmt:v=>Math.round(v/10000).toLocaleString('ko-KR')+'만',aria:'리그 연도별 정규시즌 총관중'});
+  const rows=[...L].reverse().map(r=>`<tr><th scope="row">${r.y}${r.live?' <span class="muted small">진행 중</span>':''}${r.n0!=null?` <span class="pill warn" title="홈경기를 치른 구단 수가 바뀐 해입니다">구단 ${r.n0}→${r.n}</span>`:''}</th><td>${fmt(r.att)}</td><td class="${r.d>0?'pos':r.d<0?'neg':''}">${r.d!=null?sg(r.d)+(r.pct!=null?` (${r.pct>0?'+':''}${r.pct.toFixed(1)}%)`:''):'–'}</td><td>${r.avg!=null?fmt(r.avg):'–'}</td></tr>`).join('');
+  return `<h3>리그 연도별 총관중</h3>${chart}<div class="tw"><table class="sqt lg-att-trend"><thead><tr><th>연도</th><th>총관중</th><th>전년 대비</th><th>경기당 평균</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">시뮬레이션으로 치른 정규시즌 홈경기만 셉니다. 기록이 없는 해는 빠지고, 전년 기록이 없으면 증감은 –로 둡니다. *는 구단 수가 바뀐 해입니다.</p>`;
+}
 function leagueFanView(){
   const H=Object.fromEntries((G.history||[]).map(h=>[h.y,h.fanSeason]));
   if(!Object.hasOwn(H,G.year))H[G.year]=fanSeasonRows();
@@ -169,5 +185,5 @@ function leagueFanView(){
     return cchCard(title,'',line);
   }).join('');
   return `<div class="ws-scroll fan-league" tabindex="0">${csec('관중·팬 현황',ctl+chart+table+
-    `<p class="small muted">${fans?'연고 도시 팬 규모와 같은 연고지 구단 수로 추정합니다. 순위 변화의 +는 상승입니다.':'정규시즌 홈경기 집계입니다. 점유율은 경기 당시 좌석 수 합계로 계산합니다.'}</p><h3>우리 구단 연도별 추이</h3><div class="cch-grid">${trend}</div>`)}</div>`;
+    `<p class="small muted">${fans?'연고 도시 팬 규모와 같은 연고지 구단 수로 추정합니다. 순위 변화의 +는 상승입니다.':'정규시즌 홈경기 집계입니다. 점유율은 경기 당시 좌석 수 합계로 계산합니다.'}</p><h3>우리 구단 연도별 추이</h3><div class="cch-grid">${trend}</div>${fans?'':leagueAttTrend(H)}`)}</div>`;
 }
