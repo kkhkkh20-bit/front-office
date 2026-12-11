@@ -57,6 +57,22 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         await page.evaluate(tab=>A.gpTab(tab),tab);
         await page.locator('.gp-'+tab).waitFor();
         await checkLayout(tab);
+        /* owner 12-11: on a portrait phone the 수비·공격·투수 switch is the first row of the page, and the board selects show full labels */
+        if(width<700){
+          const top=await page.evaluate(()=>{ const w=document.querySelector('.gp-wrap'), t=document.querySelector('.gp-phtabs [data-a="gpTab"]'); if(w)w.scrollTop=0;
+            return {first:!!w&&w.firstElementChild===document.querySelector('.gp-phtabs'),n:document.querySelectorAll('[data-a="gpTab"]').length,top:t?Math.round(t.getBoundingClientRect().top-w.getBoundingClientRect().top):null,
+              cut:[...document.querySelectorAll('.gp-board-controls select')].filter(s=>s.scrollWidth>s.clientWidth+1||s.getBoundingClientRect().width<120).map(s=>s.options[s.selectedIndex]?.text)}; });
+          assert.ok(top.first&&top.n===3&&top.top!=null&&top.top<12,tab+' phone board switch at the top '+JSON.stringify(top));
+          assert.deepEqual(top.cut,[],tab+' board selects clipped');
+        }
+      }
+      /* owner 12-11: on phones 경기 운영 is a visible tab in the 선수단 row */
+      if(width<700){
+        await page.evaluate(()=>A.go('roster:list'));
+        const entry=await page.evaluate(()=>{ const b=[...document.querySelectorAll('.subtabs button')].find(x=>/roster:gplan$/.test(x.dataset.v||'')); if(!b)return null; const r=b.getBoundingClientRect(); return {l:r.left,r:r.right,w:r.width,iw:innerWidth}; });
+        assert.ok(entry&&entry.w>0&&entry.l>=0&&entry.r<=entry.iw,'경기 운영 tab visible in the 선수단 row '+JSON.stringify(entry));
+        await page.locator('.subtabs button[data-v$="roster:gplan"]').tap();
+        await page.locator('.gp-wrap').waitFor();
       }
       await page.evaluate(()=>{
         A.gpTab('def');
