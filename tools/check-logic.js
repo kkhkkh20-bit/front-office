@@ -19163,6 +19163,33 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
+T('[카페 12-11b 미국직행 설득 난수·자격] 1차 지명 유무, 설득 구단(우리/AI), 설득 성패와 상관없이 7월 10일 설득과 8월 20일 결정의 본 난수 사용이 옛 규칙(전체 1순위)과 같다. 설득 후보 구단은 지명 순서대로, 우리·AI 같은 자격(정원·실제 지명 후보)으로 넘어간다',()=>{fresh();const U=G.user;const ar=id=>teamArea(id);
+  const ids=G.teams.map(t=>t.id);const A=ids.find(id=>id!==U&&ar(id)&&ar(id)!==ar(U));const Tm=ids.find(id=>id!==U&&id!==A&&ar(id)&&ar(id)!==ar(A)&&ar(id)!==ar(U));ok(ar(U)&&A!=null&&Tm!=null,'준비: 연고 권역이 다른 세 구단');
+  const r1=[A,Tm,U,...ids.filter(id=>id!==A&&id!==Tm&&id!==U)];const pc=G.draftClass.map(id=>G.players[id]).filter(x=>x&&x.prospect&&!x.college);ok(pc.length>=2,'준비: 후보 둘');const pid=pc[0].id,qid=pc[1].id;
+  const dpo=draftPickOrder,dor=draftOrders,rp=rosterProj,up=US_HS.p,o=FO_RNG;let NAT=A;const full={};
+  try{ draftOrders=()=>({r1,r2:r1});draftPickOrder=()=>[{tid:NAT,rd:1,no:1}];rosterProj=tid=>full[tid]?ROSTER_MAX:0;US_HS.p=1;
+    { const p=G.players[pid];p.pot=99;p.mlb=60;p.gmVis=null;for(const t of [U,A,Tm])team(t).cash=Math.max(team(t).cash||0,99999); }
+    const B=JSON.stringify(G);
+    const sim=(seed,on,area,nat,ch)=>{ G=JSON.parse(B);const p=G.players[pid];G.terrD={on,from:on?G.year:null,last:null,prop:null,hist:[]};p.area=area;NAT=nat;G.draftClass=[pid];
+      const f=FrontOfficeCore.createSeededRandom(seed);let n=0;FO_RNG=()=>{n++;return f();};
+      try{ G.day=KD(7,10);hsUsDaily();const e=(G.evs||[]).find(x=>x.k==='usHs'&&x.data&&x.data.pid===pid);if(e&&ch!=null)EVH.usHs.pick(e,ch);
+        G.day=KD(8,20);hsUsDaily();const n1=n;return {n:n1,nx:FO_RNG(),out:p.usStay?'stay':p.prospect?'open':'left',ev:!!e,kt:p.usKeepT??null}; }finally{ FO_RNG=o; } };
+    const same=(a,b,m)=>ok(a.n===b.n&&a.nx===b.nx,m+' 본 난수 '+a.n+'/'+b.n+' '+a.out+'/'+b.out);
+    let diff=0,tmWon=0,uWon=0;
+    for(let s=1;s<=12;s++){ const sd=s*7919;
+      const base=sim(sd,false,ar(Tm),A,null);ok(!base.ev,'전체 1순위 AI인데 우리 이벤트');
+      const tm=sim(sd,true,ar(Tm),A,null);ok(!tm.ev,'연고 AI 구단인데 우리 이벤트');same(base,tm,'1차 지명 연고 AI 설득');if(tm.out!==base.out)diff++;if(tm.kt===Tm)tmWon++;
+      for(const ch of [0,1,2]){ const u=sim(sd,true,ar(U),A,ch);ok(u.ev,'우리 연고 선수인데 이벤트 없음');same(base,u,'1차 지명 우리 연고 설득 선택 '+ch);if(u.out!==base.out)diff++;if(u.kt===U)uWon++; }
+      for(const ch of [0,1,2]){ const off=sim(sd,false,ar(Tm),U,ch),onU=sim(sd,true,ar(U),U,ch);ok(off.ev&&onU.ev,'우리 1순위 이벤트 없음');same(off,onU,'전체·연고 모두 우리 구단, 선택 '+ch);ok(off.out===onU.out,'같은 선택인데 결과가 다름 '+ch);
+        if(ch===2){ const tu=sim(sd,true,ar(Tm),U,null);ok(!tu.ev,'다른 구단 연고 선수인데 우리 이벤트');same(off,tu,'우리 전체 1순위·연고 AI 설득');if(tu.out!==off.out)diff++; } } }
+    ok(diff>0&&tmWon>0&&uWon>0,'준비: 설득 성패가 옛 규칙과 갈리는 경우가 없음 '+diff+'/'+tmWon+'/'+uWon);
+    G=JSON.parse(B);const p=G.players[pid],q=G.players[qid];G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]};G.draftClass=[pid];
+    const fillArea=(k,on)=>{ for(const t of ids)if(t!==U&&ar(t)===k){ if(on)full[t]=1; else delete full[t]; } };
+    p.area=ar(Tm);NAT=U;fillArea(ar(Tm),true);ok(usHsHolder(p).tid===U,'연고 AI 구단(들) 정원이 차면 다음 후보(전체 1순위 우리)가 설득');fillArea(ar(Tm),false);ok(usHsHolder(p).tid===Tm,'연고 AI 구단 설득');
+    q.area=ar(Tm);q.pot=99;q.college=false;p.pot=60;G.draftClass=[pid,qid];if(aiTerrPick(Tm,[pid,qid],{terr:true,tid:Tm})===qid){ for(const t of ids)if(t!==U&&t!==Tm&&ar(t)===ar(Tm))full[t]=1; ok(usHsHolder(p).tid===U,'연고 AI 구단의 실제 1차 지명 후보가 다른 선수면 다음 후보가 설득'); fillArea(ar(Tm),false); }
+    G.draftClass=[pid];p.pot=99;p.area=ar(U);NAT=A;fillArea(ar(U),true);full[U]=1;const h=usHsHolder(p);ok(h&&h.tid===A&&!h.terr,'우리 정원이 차면 AI처럼 다음 후보(전체 1순위)로 '+JSON.stringify(h));p.usOff={club:'뉴욕',bonus:200,y:G.year};ok(/자리/.test(usHsWhy({data:{pid}},1)),'우리 정원이 찼는데 설득 가능');delete full[U];ok(usHsHolder(p).tid===U,'우리 연고 선수 설득권');fillArea(ar(U),false);
+    const two=r1.filter(t=>ar(t)&&r1.filter(x=>ar(x)===ar(t)).length>=2);if(two.length>=2){ const a2=ar(two[0]),pair=r1.filter(t=>ar(t)===a2);p.area=a2;NAT=pair[0];for(const t of pair)if(t===U)full[t]=0;const f0=usHsHolder(p);ok(f0&&f0.tid===pair[0]&&f0.terr,'같은 권역 첫 구단 '+JSON.stringify(f0));full[pair[0]]=1;const f1=usHsHolder(p);ok(f1&&f1.tid===pair[1]&&f1.terr,'같은 권역 첫 구단 정원이 차면 다음 구단 '+JSON.stringify(f1));delete full[pair[0]]; }
+  }finally{ draftPickOrder=dpo;draftOrders=dor;rosterProj=rp;US_HS.p=up;FO_RNG=o; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
