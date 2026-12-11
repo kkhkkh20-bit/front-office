@@ -80,7 +80,7 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.
    simulated 2025 season and all payroll scaling, so the pre-season sim, salaries of existing players and main R() draws inside buildWorld
    are unchanged (seeded stream from the world's first name, like newGameShuffle). Cap payroll counts the top 40 only, so they do not move it.
    Lite worlds (cup / ladder arenas) and old saves are untouched. */
-const SQ_REG_ADD=3, SQ_YS_ADD=10;
+const SQ_REG_ADD=3, SQ_YS_ADD=10, SQ_AI_ROOM=3; /* AI weekly release keeps ROSTER_MAX-SQ_AI_ROOM in these worlds (13_roster aiDeadwood); G.sq1211 marks them */
 function sqDepthFill(Y0){ withRng(rngHash('squad1211',Y0,G.players[1]&&G.players[1].name),()=>{
   for(const t of G.teams){
     for(let i=0;i<SQ_REG_ADD;i++){ const isP=i<2, age=clamp(Math.round(N(24,2.8)),20,31), cur=clamp(N(39,4.5),28,49), T=cur+(age<=25?rnd(3,10):rnd(0,3));
@@ -88,7 +88,7 @@ function sqDepthFill(Y0){ withRng(rngHash('squad1211',Y0,G.players[1]&&G.players
     for(let i=0;i<SQ_YS_ADD;i++){ const isP=i<5, age=clamp(Math.round(N(20.6,1.5)),19,24), cur=clamp(N(32,4),22,42), up=rnd(4,14)+(R()<.08?rnd(4,9):0);
       const p=newPlayer({age,isP,pos:isP?undefined:pick(['C','1B','2B','3B','SS','LF','CF','RF','C','SS','CF']),base:cur,pot:Math.min(62,cur+up),team:t.id,svc:clamp(age-19-ri(1,3),0,3),college:age>=22&&R()<.7});
       p.ys=true; p.sal=MIN_SAL; }
-  } }); apDirty(); }
+  } }); G.sq1211=1; apDirty(); }
 /* 시작 자금은 시장 크기대로: 큰 구단 약 60억, 작은 구단 약 26억, 독립 구단 약 20억(사용자 11-08: 쉬운 구단·어려운 구단) */
 /* A fresh world has complete rosters and history. Move those existing records together. */
 function newGameShuffle(seed=G.players[1]?.name){
