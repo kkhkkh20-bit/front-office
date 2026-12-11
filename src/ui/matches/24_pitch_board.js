@@ -20,8 +20,13 @@ function mdShowContact(row){
   <svg viewBox="0 0 120 76" role="img" aria-label="기록된 타구 위치"><path class="md-contact-field" d="M60 69 20 29Q60-5 100 29Z M60 69 71 58 60 47 49 58Z"/><path class="md-contact-vector" d="M60 69 ${x} ${y}"/><circle cx="${x}" cy="${y}" r="3.4"/></svg>`);
  card.hidden=false;
 }
+/* owner 12-11: phones open the zone box by default as a small square docked bottom-right of the field; hiding it is remembered (fo_pitchbox) */
+function mdPitchBoxOpen(){ try{ return innerWidth<=699&&localStorage.getItem('fo_pitchbox')!=='0'; }catch(e){ return false; } }
+if(typeof document!=='undefined'&&!globalThis._mdPbox){ globalThis._mdPbox=1;
+  document.addEventListener('click',e=>{ const sm=e.target&&e.target.closest&&e.target.closest('#md-pitch-detail>summary'); if(sm)sm.parentElement.dataset.user='1'; },true);
+  document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.id==='md-pitch-detail'&&d.dataset.user&&innerWidth<=699)try{ localStorage.setItem('fo_pitchbox',d.open?'1':'0'); }catch(_){} },true); }
 function mdPitchDock(){
- return `<section class="md-pitch-dock md-panel" aria-label="최근 투구"><div class="cs-pitch" id="cs-pitch" aria-live="polite"></div><details class="md-pitch-detail" id="md-pitch-detail"><summary>투구판</summary><div class="md-pitch-detail-body"><header><b>이번 타석 투구 기록</b><span id="cs-pitch-source">포수 시점</span></header><div class="md-zone-map" role="img" aria-label="9칸 스트라이크존 · 투구 대기"><div class="md-zone-grid">${Array.from({length:9},()=>'<i></i>').join('')}</div><div id="md-pitch-dots"></div></div><ol class="md-pitch-history" id="md-pitch-history" aria-label="이번 타석 투구 기록"></ol></div></details></section>`;
+ return `<section class="md-pitch-dock md-panel" aria-label="최근 투구"><div class="cs-pitch" id="cs-pitch" aria-live="polite"></div><details class="md-pitch-detail" id="md-pitch-detail"${mdPitchBoxOpen()?' open':''}><summary>투구판</summary><div class="md-pitch-detail-body"><header><b>이번 타석 투구 기록</b><span id="cs-pitch-source">포수 시점</span></header><div class="md-zone-map" role="img" aria-label="9칸 스트라이크존 · 투구 대기"><div class="md-zone-grid">${Array.from({length:9},()=>'<i></i>').join('')}</div><div id="md-pitch-dots"></div></div><ol class="md-pitch-history" id="md-pitch-history" aria-label="이번 타석 투구 기록"></ol></div></details></section>`;
 }
 function cPitchTotalBefore(g,k,pid){
   let total=0;for(let i=0;i<k;i++){const x=g.pbp[i];if(typeof x[1]!=='number'||x[2]!==pid||x[18]?.ibb)continue;const seq=storedPitchSequence(x);if(!seq)return null;total+=seq.length;}return total;

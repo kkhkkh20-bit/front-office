@@ -1,7 +1,7 @@
 /* Reuse the save codec. Load the spreadsheet bundle only for the optional workbook. */
 const PATCH_FILE_MAX=24*1024*1024;
 const PATCH_JSON_MAX=4*1024*1024;
-const PATCH_IMAGE_INPUT_MAX=4*1024*1024;
+const PATCH_IMAGE_INPUT_MAX=20*1024*1024; // owner 12-11: phone photos of any size are resized on import
 function patchFileBytes(src){
   const [head,data]=src.split(',');
   const ext=/^data:image\/(png|webp);base64$/.exec(head)?.[1];
@@ -10,17 +10,20 @@ function patchFileBytes(src){
 }
 async function patchNormalizeImage(file,logo,keep=false){
   if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 4MB까지 올릴 수 있습니다.');
-  if(logo&&!['image/png','image/webp',''].includes(file.type))throw Error('로고는 PNG 또는 WebP로 올려 주세요.');
+  if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type))throw Error('그림은 PNG·JPG·WebP·SVG로 올려 주세요.');
   const url=URL.createObjectURL(file);
   try{
     const im=new Image();
     im.src=url;
     await im.decode();
-    const w=im.naturalWidth,h=im.naturalHeight;
+    let w=im.naturalWidth,h=im.naturalHeight;
+    // an SVG without its own size draws at any size
+    if((!w||!h)&&file.type==='image/svg+xml')w=h=512;
     if(!w||!h||w*h>24000000)throw Error('이미지 해상도가 너무 큽니다.');
     const edge=logo?Math.max(w,h):Math.min(w,h);
-    const out=Math.min(edge,logo?256:160);
-    if(keep&&w===h&&w===out&&file.size*4/3+32<=PATCH_IMAGE_MAX){
+    // owner 12-11: logos 128px (contain), photos 160px (centre square crop) keep saves small
+    const out=Math.min(edge,logo?128:160);
+    if(keep&&w===h&&w===out&&/^image\/(png|webp)$/.test(file.type)&&file.size*4/3+32<=PATCH_IMAGE_MAX){
       const bytes=new Uint8Array(await file.arrayBuffer());
       return 'data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
     }
@@ -30,7 +33,8 @@ async function patchNormalizeImage(file,logo,keep=false){
     g.imageSmoothingQuality='high';
     const scale=out/edge;
     g.drawImage(im,(out-w*scale)/2,(out-h*scale)/2,w*scale,h*scale);
-    let src=canvas.toDataURL('image/webp',.88);
+    let src=canvas.toDataURL('image/webp',logo?.88:.82);
+    if(!/^data:image\/webp/.test(src))src=canvas.toDataURL('image/png');
     if(src.length>PATCH_IMAGE_MAX)src=canvas.toDataURL('image/webp',.68);
     if(src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
     return src;
@@ -67,10 +71,15 @@ async function patchWriteFile(payload,workbook){
     o.image=name;
   }
   if([...new Set(paths.values())].reduce((n,v)=>n+v.length,0)>PATCH_IMAGES_MAX)
-    throw Error('패치 이미지 저장 한도(2MB)를 넘었습니다.');
+    throw Error('패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다.');
   for(const [name,o] of [['identity.json',identity],['players.json',players],['staff.json',staff]])
     files[name]=strToU8(JSON.stringify(o));
-  if(workbook)files['data.xlsx']=codec.write(workbook);
+  if(workbook){
+    const ren={};
+    for(const r of players)if(r.values?.image&&r.key?.id!=null)ren['p'+r.key.id]=r.values.image;
+    for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
+    files['data.xlsx']=codec.write(exlImageRename(workbook,ren));
+  }
   manifest.contents=['manifest.json',...Object.keys(files)];
   files['manifest.json']=strToU8(JSON.stringify(manifest));
   const bytes=zipSync(files,{level:3});
@@ -108,7 +117,7 @@ async function patchReadFile(file){
     try{
       const src=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true);
       if(!Object.values(p.images).includes(src))size+=src.length;
-      if(size>PATCH_IMAGES_MAX)throw Error('패치 이미지 저장 한도(2MB)를 넘었습니다.');
+      if(size>PATCH_IMAGES_MAX)throw Error('패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다.');
       p.images[name]=src;
     }catch(e){
       if(size>PATCH_IMAGES_MAX)throw e;
@@ -139,7 +148,7 @@ function patchEditorView(S){
     patchInput('title','패치 제목',S.patchTitle??'프런트야구 패치'),patchInput('author','제작자',S.patchAuthor??''),'</div>',
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0">','<label class="chk" style="position:static;width:auto;margin:0"><input type="checkbox" data-patch-workbook'+(S.patchWorkbook?' checked':'')+'> 엑셀 사본 포함</label>',
     '<button class="btn" data-a="patchSaveUI">패치 파일로 저장</button></div>',
-    '<p class="small muted">패치에는 에디터에서 바꾼 선수·스태프 값과 구단·리그 정보가 담깁니다.</p>'
+    '<p class="small muted">패치에는 에디터에서 바꾼 선수·스태프 값, 구단·리그 정보, 선수 사진과 구단 로고가 담깁니다.</p>'+exlImageNote()
   ].join(''));
 }
 function patchClubView(S){
@@ -151,15 +160,21 @@ function patchClubView(S){
     '<div class="row">'+badge(t.id,48)+'<b>'+esc(tfull(t))+'</b></div><div class="edr-grid2">'+
     fields.map(f=>patchInput(...f)).join('')+'</div><button class="btn primary" data-a="patchClubSave">구단 정보 적용</button>'+
     patchImageField('club:'+t.id,'구단 로고')+
-    '<p class="small muted">정사각 PNG·WebP 권장. 투명 여백을 더해 최대 256px로 맞춥니다. 패치 안의 구단 로고 이름은 logos/약칭.webp 또는 .png입니다.</p>'+
+    '<p class="small muted">PNG·JPG·WebP·SVG를 올릴 수 있습니다. 자르지 않고 투명 여백을 더해 128px 정사각형으로 맞춥니다. 구단명·약칭·로고는 순위표, 일정, 경기 화면 등 구단이 나오는 모든 곳에 바로 보입니다.</p>'+
     '<h3 class="edr-h">리그</h3>'+patchInput('league','리그 이름',G.patchLeagueName||'')+
     '<button class="btn" data-a="patchLeagueSave">리그 이름 적용</button>'+patchImageField('league','리그 로고');
+}
+/* save-size note (owner 12-11): uploaded pictures live in the save; warn once they add up */
+function exlImageNote(){
+  if(!G)return '';
+  const n=patchImagesSize()+Object.values(G.cimg||{}).reduce((a,s)=>a+(typeof s==='string'?s.length:0),0);
+  return n>=PATCH_IMAGES_WARN?'<p class="small bad">올린 사진·로고가 저장 파일에서 '+(n/1e6).toFixed(1)+'MB를 차지합니다. 더 많아지면 저장과 불러오기가 느려질 수 있어요.</p>':'';
 }
 function patchImageField(key,label){
   const img=patchImage(key)||(key.startsWith('club:')?G.teams[+key.slice(5)]?.logo?.img:'');
   return '<div class="row">'+(img?'<img src="'+esc(img)+'" width="40" height="40" alt="">':'')+
-    '<label class="exl-file">'+label+' <input type="file" style="max-width:100%" data-patch-image="'+esc(key)+'" accept="'+
-    (key.startsWith('staff:')?'image/*':'image/png,image/webp')+'"></label>'+
+    '<label class="btn small">'+label+(img?' 바꾸기':' 올리기')+'<input type="file" hidden data-patch-image="'+esc(key)+'" accept="'+
+    (key.startsWith('staff:')?'image/*':'image/png,image/jpeg,image/webp,image/svg+xml')+'"></label>'+
     (img?'<button class="btn small" data-a="patchImageRemove" data-v="'+esc(key)+'">이미지 지우기</button>':'')+'</div>';
 }
 function patchStaffView(S){
@@ -184,8 +199,11 @@ function patchStatus(msg,bad=false){
 }
 function patchTitleView(){
   const p=UI.patchPreview;
-  return '<div class="gut"><div class="wrap" style="max-width:760px"><button class="lnk tsback" data-a="patchBack">← 처음 화면</button>'+
-    '<h2 class="ts-h">패치로 새 게임</h2>'+patchFileInput()+
+  return '<div class="gut"><div class="wrap" style="max-width:760px"><button class="lnk tsback" data-a="patchBack">← 시작 방식</button>'+
+    '<h2 class="ts-h">패치로 새 게임</h2>'+
+    (p?'':'<div class="card" style="margin:8px 0 12px;padding:10px 12px"><b>패치 파일(.fopatch)이 있으면 여기서 불러와 그 세계로 시작합니다.</b>'+
+    '<ol class="small" style="margin:6px 0 0 18px;padding:0;line-height:1.7"><li>파일이 없다면 먼저 일반 새 게임을 쉬움·보통으로 시작하세요.</li><li>설정의 <b>에디터</b>에서 선수·구단·리그를 고칩니다. <b>엑셀</b> 탭에서 선수 목록을 받아 한꺼번에 고쳐 올릴 수 있습니다.</li><li>에디터의 <b>패치 파일</b>에서 <b>패치 파일로 저장</b>을 누르면 .fopatch 파일이 생깁니다.</li><li>이 화면에서 그 파일을 고르면 미리보기를 보고 시작합니다. 다른 사람이 만든 파일도 똑같이 쓸 수 있습니다.</li></ol></div>')+
+    patchFileInput()+
     '<div class="sdiff-row">'+[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>
       '<button class="btn'+((UI.diff||'norm')===k?' primary':'')+'" data-a="patchDiff" data-v="'+k+'">'+l+'</button>').join('')+'</div>'+
     (UI.patchMsg?'<p class="small" role="status">'+esc(UI.patchMsg)+'</p>':'')+patchPreviewView(p)+'</div></div>';
@@ -216,7 +234,7 @@ Object.assign(A,{
     UI.patchRequest=null;
     UI.patchMsg='';
     UI.diff=null;
-    A.tsGo('main');
+    A.tsGo('mode'); /* owner 12-10: patch start lives under 새 게임 */
   },
   patchDiff(v){ UI.diff=v; patchTitlePreview(); render(); },
   patchApplyUI(){
@@ -253,7 +271,7 @@ Object.assign(A,{
     const S=edrSt(), base=G;
     try{
       const payload=patchPayload(edrQ('[data-patch-field="title"]').value,edrQ('[data-patch-field="author"]').value,GAME_VER);
-      const workbook=edrQ('[data-patch-workbook]').checked?exlWorkbook():null;
+      const workbook=edrQ('[data-patch-workbook]').checked?rsSeasonBook(exlWorkbook()):null;
       const bytes=await patchWriteFile(payload,workbook);
       if(G===base&&UI.edr===S)exlDownload(bytes,'프런트야구.fopatch','application/zip');
     }catch(e){if(G===base&&UI.edr===S)patchStatus(e.message,true);}

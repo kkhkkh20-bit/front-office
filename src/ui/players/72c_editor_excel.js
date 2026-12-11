@@ -3,7 +3,7 @@ let exlLoader;
 function exlLoad(){
   if(!exlLoader)exlLoader=new Promise(resolve=>{
     const script=document.createElement('script');
-    script.src='./assets/vendor/frontoffice-xlsx-v2.js';
+    script.src='./assets/vendor/frontoffice-xlsx-v3.js';
     const done=()=>resolve(globalThis.fflate?globalThis.FrontOfficeXlsx||null:null);
     script.onload=done;
     script.onerror=done;
@@ -56,6 +56,104 @@ function exlParseCsv(text){
   if(row.length||value||closed)line();
   return rows;
 }
+/* Image zips (owner 12-11): one .xlsx or .csv (a .fopatch uses its data.xlsx) plus picture files anywhere inside. The 사진
+   (선수) and 로고 (구단) cells name the pictures; only named pictures are decoded, each downscaled like an uploaded one. */
+const EXL_IMG_RE=/\.(png|jpe?g|webp|svg|gif)$/i;
+async function exlSheetsOf(name,bytes){
+  if(/\.csv$/i.test(name)){
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+    catch(e){text=new TextDecoder('euc-kr').decode(bytes);}
+    return {'선수':exlParseCsv(text)};
+  }
+  const codec=await exlLoad();
+  if(!codec)throw Error(EXL_FALLBACK);
+  return codec.read(bytes);
+}
+async function exlUnzip(bytes,keep){
+  if(!globalThis.fflate)await exlLoad();
+  if(!globalThis.fflate)throw Error('압축 도구를 불러오지 못했습니다.');
+  let count=0,sum=0;
+  return globalThis.fflate.unzipSync(bytes,{filter:({name,originalSize})=>{
+    if(++count>6000)throw Error('압축 파일 안에 파일이 너무 많습니다.');
+    if(/(^|\/)(__MACOSX|\.)/.test(name)||!keep(name))return false;
+    if(originalSize>EXL_ZIP_MAX||(sum+=originalSize)>EXL_ZIP_MAX*2)throw Error('압축 파일 안 파일 용량이 너무 큽니다.');
+    return true;
+  }});
+}
+/* a .fopatch names its own picture files: p<id> / club-<id> -> the paths in players.json / identity.json */
+function exlPatchAlias(files){
+  const alias={}, read=n=>{ try{ return files[n]?JSON.parse(new TextDecoder().decode(files[n])):null; }catch(e){ return null; } };
+  for(const r of read('players.json')||[])if(r?.values?.image&&r.key?.id!=null)alias['p'+r.key.id]=r.values.image;
+  for(const c of read('identity.json')?.clubs||[])if(c?.image&&c.id!=null)alias['club-'+c.id]=c.image;
+  return alias;
+}
+async function exlBundleImages(sheets,files,alias={}){
+  const want=new Map();
+  for(const [sheet,label,key,logo] of [['선수','사진','photo',false],['구단','로고','logo',true]]){
+    const rows=sheets?.[sheet];
+    if(!Array.isArray(rows)||!rows.length)continue;
+    const i=(rows[0]||[]).map(exlText).findIndex(h=>h===label||h.toLowerCase()===key);
+    if(i<0)continue;
+    for(const r of rows.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))want.set(v,logo); }
+  }
+  const {pick,errors}=exlImagePick([...want].map(([v,logo])=>({v,logo})),Object.keys(files||{}),alias);
+  const map={}, done=new Map();
+  let size=0;
+  for(const [k,n] of pick){
+    const logo=[...want].some(([v,l])=>l&&exlImageRef(v)===k);
+    if(done.has(n+'|'+logo)){ map[k]=done.get(n+'|'+logo); continue; }
+    const ext=EXL_IMG_RE.exec(n)[1].toLowerCase();
+    const type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
+    try{
+      const src=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true);
+      if((size+=src.length)>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
+      map[k]=src; done.set(n+'|'+logo,src);
+    }catch(e){errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.'));}
+  }
+  return {map,errors,size};
+}
+/* bulk photo zips (owner 12-11) may hold hundreds of phone photos: the zip may be large, every picture is resized */
+const EXL_ZIP_MAX=200*1024*1024;
+/* opts.photosOnly: a zip with pictures and no workbook returns {photos:[{path,src}]} for name matching (roster mode) */
+async function exlReadBundle(file,opts={}){
+  if(file.size>(/\.zip$/i.test(file.name)?EXL_ZIP_MAX:24*1024*1024))throw Error('파일은 '+(/\.zip$/i.test(file.name)?'200':'24')+'MB까지 불러올 수 있습니다.');
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(/\.(xlsx|csv)$/i.test(file.name))return {sheets:await exlSheetsOf(file.name,bytes),images:null,imageErrors:[]};
+  if(!/\.(zip|fopatch)$/i.test(file.name))throw Error('.xlsx, .csv 또는 엑셀과 그림을 묶은 .zip 파일을 골라 주세요.');
+  const files=await exlUnzip(bytes,n=>/\.(xlsx|csv)$/i.test(n)||EXL_IMG_RE.test(n)||/^(players|identity)\.json$/.test(n));
+  const names=Object.keys(files);
+  const book=names.find(n=>/(^|\/)data\.xlsx$/i.test(n))||names.find(n=>/\.xlsx$/i.test(n))||names.find(n=>/\.csv$/i.test(n));
+  if(!book){
+    const pics=names.filter(exlPicFile);
+    if(!opts.photosOnly||!pics.length)throw Error('압축 파일 안에 엑셀(.xlsx) 또는 CSV 파일이 없습니다.');
+    const photos=[], errors=[]; let size=0;
+    for(const n of pics.slice(0,3000)){
+      const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
+      try{ const src=await patchNormalizeImage(new Blob([files[n]],{type}),exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d)),true);
+        if((size+=src.length)>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
+        photos.push({path:n,src}); }
+      catch(e){ errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); }
+    }
+    if(pics.length>3000)errors.push('그림은 한 번에 3000장까지 읽습니다.');
+    return {sheets:null,photos,images:null,imageErrors:errors};
+  }
+  let sheets=await exlSheetsOf(book,files[book]);
+  const auto=exlAutoPhotos(sheets,names); sheets=auto.sheets;
+  const img=await exlBundleImages(sheets,files,exlPatchAlias(files));
+  return {sheets,images:img.map,imageErrors:img.errors,photoReport:auto.rep};
+}
+const exlDataBytes=src=>Uint8Array.from(atob(String(src).split(',')[1]||''),c=>c.charCodeAt(0));
+/* workbook + the pictures its cells name, as one zip the import above reads back */
+async function exlZip(book,images,bookName){
+  if(!globalThis.fflate)await exlLoad();
+  if(!globalThis.fflate)throw Error('압축 도구를 불러오지 못했습니다.');
+  const codec=await exlLoad();
+  if(!codec)throw Error(EXL_FALLBACK);
+  const files={[bookName]:codec.write(book)};
+  for(const [path,src] of Object.entries(images))files[path]=exlDataBytes(src);
+  return globalThis.fflate.zipSync(files,{level:3});
+}
 function exlView(S){
   const p=S.exlPreview;
   const list=items=>items.length?`<ul>${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
@@ -63,10 +161,15 @@ function exlView(S){
     <button class="btn" data-a="exlExport" data-v="xlsx">엑셀로 내보내기</button>
     <button class="btn" data-a="exlExport" data-v="csv">선수 CSV 내보내기</button>
     <button class="btn" data-a="exlExport" data-v="template">빈 양식 받기</button>
+    ${Object.keys(exlImageFiles()).length?`<button class="btn" data-a="exlExport" data-v="zip">엑셀+사진 묶음(zip)</button>`:''}
     ${G.excelUndo?`<button class="btn" data-a="exlUndo">되돌리기</button>`:''}
   </div>
   <div class="small muted">엑셀 또는 선수 CSV를 불러오면 변경 내용과 연봉 합계를 먼저 확인할 수 있습니다. id를 비운 행은 새 선수로 등록하고, 삭제 열에 Y를 넣은 선수는 방출합니다. 시작 전 올해·통산 기록은 엑셀 양식의 기록 시트에 입력하세요. 적용한 뒤 경기 진행이나 추가 편집 전까지 되돌릴 수 있습니다.</div>
-  <label class="exl-file">엑셀 불러오기 <input type="file" data-exl-file accept=".xlsx,.csv" aria-label="엑셀 불러오기"></label>
+  <label class="exl-file">엑셀 불러오기 <input type="file" data-exl-file accept=".xlsx,.csv,.zip" aria-label="엑셀 불러오기"></label>
+  <div class="small muted">선수 사진·구단 로고를 같이 넣으려면 선수 시트의 사진 열, 구단 시트의 로고 열에 그림 파일 이름(예: 김하늘.jpg)을 적고, 엑셀 파일과 그림 파일들을 zip 하나로 묶어 올리세요. PNG·JPG·WebP·SVG를 쓸 수 있고 작게 줄여 저장합니다. 없음이라고 적으면 원래 얼굴·로고로 돌아갑니다.</div>
+  ${exlImageNote()}
+  <div class="row edr-foot rs-save"><label class="rs-name">로스터 이름 <input type="text" maxlength="40" data-rs-title value="${esc(S.rsTitle||'')}" placeholder="예: 2026 겨울 로스터"></label><button class="btn" data-a="rsExport">로스터 파일 저장</button></div>
+  <div class="small muted">로스터 파일에는 구단, 선수단, 최근 세 시즌·통산 기록, 지난 시즌 우승 구단과 첫 신인 드래프트 순서가 담깁니다. 다른 유저는 새 게임의 로스터 모드에서 이 파일로 시작할 수 있습니다.</div>
   ${p?`<div class="exl-preview">
     <h3 class="edr-h">적용 미리보기</h3>
     <p>변경 ${p.rows.filter(r=>r.changes.length).length}행${p.rows.some(r=>r.isNew)?` (신규 등록 ${p.rows.filter(r=>r.isNew).length}명)`:''} · 건너뛴 오류 ${p.errors.length}행</p>
@@ -101,6 +204,11 @@ Object.assign(A,{
       const codec=await exlLoad();
       if(G!==g||UI.edr!==S||S.v!=='excel'||edrWhy())return;
       if(!codec){exlMessage(S,EXL_FALLBACK,true);return;}
+      if(format==='zip'){
+        const images=exlImageFiles();
+        exlDownload(await exlZip(exlWorkbook(false),images,'프런트야구-리그.xlsx'),'프런트야구-리그-사진.zip','application/zip');
+        return;
+      }
       const template=format==='template';
       const data=codec.write(exlWorkbook(template));
       exlDownload(data,template?'프런트야구-빈양식.xlsx':'프런트야구-리그.xlsx',
@@ -134,23 +242,12 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
   const current=()=>G===g&&UI.edr===S&&S.v==='excel'&&S.exlRequest===request&&!edrWhy();
   try{
     if(file.size>24*1024*1024)throw Error('파일은 24MB까지 불러올 수 있습니다.');
-    let sheets;
-    if(/\.csv$/i.test(file.name)){
-      const bytes=await file.arrayBuffer();
-      let text;
-      try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
-      catch(e){text=new TextDecoder('euc-kr').decode(bytes);}
-      sheets={'선수':exlParseCsv(text)};
-    }
-    else if(/\.xlsx$/i.test(file.name)){
-      const codec=await exlLoad();
-      if(!codec)throw Error(EXL_FALLBACK);
-      sheets=codec.read(new Uint8Array(await file.arrayBuffer()));
-    }else throw Error('.xlsx 또는 .csv 파일을 골라 주세요.');
+    const {sheets,images,imageErrors}=await exlReadBundle(file);
     if(!current())return;
     if(!['선수','구단','기록','스태프'].some(name=>Object.hasOwn(sheets,name)))throw Error('선수, 구단, 기록, 스태프 시트 중 하나가 필요합니다.');
-    const p=exlPreview(sheets);
+    const p=exlPreview(sheets,images);
     if(p.err)throw Error(p.err);
+    p.errors.push(...imageErrors);
     S.exlPreview=p;
     exlMessage(S,'');
   }catch(e){if(current())exlMessage(S,e.message||'파일을 읽을 수 없습니다.',true);}

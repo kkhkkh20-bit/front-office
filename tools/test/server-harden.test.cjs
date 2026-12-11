@@ -227,3 +227,27 @@ test('36 시즌 시상 순서(worker/v1/season.js)가 순위표 RANK_ORDER와 �
   const fs = require('node:fs'); const { RANK_ORDER } = await LD; const src = fs.readFileSync(path.join(root, 'worker/v1/season.js'), 'utf8');
   assert.ok(src.includes(`const ORDER = '${RANK_ORDER}'`), '시상 순서가 다름');
 });
+/* 12-11 D1 rows_read: workers.dev ignores the Cache API → isolate memory + one shared D1 api_cache row */
+test('12-11 migrations/0008_d1_reads.sql과 worker/v1/apicache.js CACHE_SQL이 같다', async () => {
+  const fs = require('node:fs'); const { CACHE_SQL } = await import(path.join(root, 'worker/v1/apicache.js'));
+  assert.equal(CACHE_SQL, fs.readFileSync(path.join(root, 'migrations/0008_d1_reads.sql'), 'utf8').replace(/\r\n/g, '\n'));
+});
+dbTest('12-11 Cache API가 아무것도 안 해도(workers.dev) 메타·기록실·순위표는 D1 api_cache 한 줄로 다른 isolate에 나눠 주고, 숨김은 바로 반영', async () => {
+  const { J, mk, AK, sq, env } = await setup(); const AC = await import(path.join(root, 'worker/v1/apicache.js'));
+  globalThis.caches = { default: { async match() { return undefined; }, async put() {}, async delete() { return false; } } };
+  try {
+    const a = await mk('캐시둘'); await J('PUT', '/api/v1/ladder/deck', { e: deck(), tier: 0 }, a.A); await result(J, a, 'c2-1', 1);
+    const mt = () => J('GET', '/api/v1/ladder/meta?tier=1'), lb = () => J('GET', '/api/v1/ladder/leaderboard?tier=1'), rc = () => J('GET', '/api/v1/ladder/records?tier=all');
+    const m1 = await mt(); assert.equal(m1.n, 1); assert.equal(m1.tiers.find(x => x.tier === 1).n, 1, '단계별 수(숨김 거르기를 join 없이)');
+    assert.equal((await lb()).rows.length, 1); const r1 = await rc(); assert.equal(r1._s, 200);
+    const keys = sq.prepare('SELECT k FROM api_cache').all().map(x => x.k);
+    for (const p of ['meta/', 'metatiers/', 'board/', 'rec/']) assert.ok(keys.some(k => k.startsWith(p)), p + ' 캐시 줄: ' + keys.join(','));
+    /* D1을 직접 바꿔도(다시 계산하면 달라짐) 새 isolate(메모리 비움)는 D1 캐시 줄을 받는다 */
+    sq.prepare('UPDATE ladder_entries SET leagues = 0').run(); sq.prepare('UPDATE decks SET at = 0').run();
+    AC._memReset(env.DB);
+    assert.equal((await mt()).n, 1, '메타는 D1 캐시'); assert.equal((await lb()).rows.length, 1, '순위표는 D1 캐시'); assert.equal((await rc()).at, r1.at, '기록실은 D1 캐시');
+    /* 숨김은 세대가 바뀌어 바로 새로 읽는다 */
+    assert.equal((await J('PUT', '/api/v1/admin/hide', { pid: a.id, hide: 1 }, AK))._s, 200);
+    assert.equal((await mt()).n, 0, '숨김 뒤 메타'); assert.equal((await lb()).rows.length, 0, '숨김 뒤 순위표');
+  } finally { delete globalThis.caches; }
+});

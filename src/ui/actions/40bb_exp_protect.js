@@ -1,4 +1,7 @@
 /* Expansion draft protection decision. The event owns the deadline and the saved result. */
+/* cafe 12-10 (스탱): detailed ratings in each row, so players can be compared without leaving the dialog */
+function expProtectRat(p){ const r=p&&p.r||{}, K=p.isP?[['stf','구위'],['ctl','제구'],['sta','체력']]:[['con','컨택'],['pow','파워'],['eye','선구'],['spd','주력'],['def','수비']];
+  return K.filter(([k])=>r[k]!=null).map(([k,l])=>`${l} <b class="num">${dv(r[k])}</b>`).join(' · '); }
 function expProtectOpen(id){
   const e=(G.evs||[]).find(x=>x.id===id), pool=expProtectState(e);
   if(!pool)return toast('지금은 보호 명단을 정할 수 없습니다.');
@@ -13,7 +16,7 @@ function expProtectOpen(id){
     <div class="exp-protect-list" aria-label="지명 대상 선수">
       ${pool.map((p,i)=>`<label class="exp-protect-player">
         <input type="checkbox" value="${i}" ${i<EXP_PROTECT_N?'checked':''}>
-        <span><b>${esc(p.name)}</b><small>${esc(posLabel(p))} · ${p.age}세 · 능력 ${dv(ovr(p))}</small></span>
+        <span><b>${esc(p.name)}</b><small>${esc(posLabel(p))} · ${p.age}세 · 능력 ${dv(ovr(p))}</small><small class="exp-protect-rat">${expProtectRat(p)}</small></span>
         <span class="exp-protect-status"></span>
       </label>`).join('')}
     </div>

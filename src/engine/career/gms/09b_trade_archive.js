@@ -15,18 +15,49 @@ function lgTrCap(){ const L=G.lgTrades; if(!L||L.length<=TRARC_CAP)return; const
 const trhKey=(y,d,a,b)=>y+':'+(d??'')+':'+Math.min(a,b)+':'+Math.max(a,b);
 function trhName(id){ const p=G.players[id]; if(p)return p.name; const a=G.arch&&G.arch[id]; if(a&&a.name)return a.name; const n=G.plog&&G.plog.n&&G.plog.n['pl:'+id]; return n||'?'; }
 /* Old saves: trades cut from G.lgTrades before this archive existed are rebuilt from the move logs (G.moves '트레이드' lines, G.plog trade moves).
-   Only saves whose list is full (so trades were lost), only seasons from the user's first year (never the pre-founding world build), only moves older
-   than the oldest kept entry, and never a pair-day already in G.lgTrades, G.trArc or the user's G.trades. Idempotent: rebuilt keys are then known. */
-function trArcMigrate(){ const L=G.lgTrades||[]; if(L.length<TRARC_CAP||G.startY==null||G.trArcM)return 0; const old=L[L.length-1]; const before=(y,d)=>y<old.y||(y===old.y&&(d??0)<(old.d??0));
-  const known=new Set(); for(const x of [...L,...(G.trArc||[])])known.add(trhKey(x.y,x.d,x.a,x.b)); for(const t of G.trades||[]){ try{ for(const [p,q] of trPairs(t))known.add(trhKey(t.y,t.d,p,q)); }catch(e){} }
-  const grp=new Map(); const add=(y,d,id,f,t,n)=>{ if(f==null||t==null||f===t||y==null||y<G.startY||!before(y,d))return; const k=trhKey(y,d,f,t); if(known.has(k))return;
-    let g=grp.get(k); if(!g)grp.set(k,g={y,d,a:Math.min(f,t),b:Math.max(f,t),P:new Map()}); if(!g.P.has(id)||n)g.P.set(id,{t,n:n||(g.P.get(id)||{}).n}); };
-  for(const m of G.moves||[])if(m&&m.t==='트레이드')add(m.y,m.d,m.pid,m.from,m.to,m.n);
+   Only full lists and moves from the user's first year through the oldest kept date are eligible.
+   Logged trade IDs distinguish deals within a pair-day. Ledger-only moves lack IDs and use the pair-day fallback. */
+function trArcMigrate(){ const L=G.lgTrades||[]; if(L.length<TRARC_CAP||G.startY==null||G.trArcM)return 0; const old=L[L.length-1];
+  const eligible=(y,d)=>y!=null&&y>=G.startY&&(y<old.y||(y===old.y&&(d??0)<=(old.d??0)));
+  const pair=(y,d,f,t)=>trhKey(y,d??0,f,t);
+  const leg=(k,id,t)=>k+':'+id+':'+t;
+  const known=new Set(), kept=new Map();
+  const remember=(k,legs,tr)=>{ known.add(k); if(!kept.has(k))kept.set(k,[]);
+    kept.get(k).push({legs:new Set(legs),tr}); };
+  const twoSides=(x,a,b,ag,bg)=>{ const k=pair(x.y,x.d,a,b);
+    remember(k,[...(ag||[]).map(id=>leg(k,id,a)),...(bg||[]).map(id=>leg(k,id,b))],x.tr); };
+  for(const x of [...L,...(G.trArc||[])])twoSides(x,x.a,x.b,x.ag,x.bg);
+  for(const x of G.trades||[]){
+    const me=x.me??G.user;
+    if(!x.tri){ twoSides(x,me,x.with,x.gi,x.go); continue; }
+    for(const [a,b] of trPairs(x)){
+      const k=pair(x.y,x.d,a,b);
+      const legs=(x.tri.legs||[]).filter(l=>pair(x.y,x.d,l.f,l.t)===k);
+      remember(k,legs.map(l=>leg(k,l.id,l.t)),x.tr);
+    }
+  }
+  const grp=new Map(), logged=new Set();
+  const add=(y,d,id,f,t,n,tr)=>{ if(f==null||t==null||f===t||id==null||!eligible(y,d))return;
+    const k=pair(y,d,f,t), move=leg(k,id,t);
+    if(tr!=null)logged.add(move);
+    else if(logged.has(move)||known.has(k))return;
+    const key=tr==null?k:k+':'+tr;
+    let g=grp.get(key); if(!g)grp.set(key,g={y,d,a:Math.min(f,t),b:Math.max(f,t),k,tr,P:new Map()});
+    if(!g.P.has(id)||n)g.P.set(id,{t,n:n||(g.P.get(id)||{}).n}); };
+  const moves=(G.moves||[]).filter(m=>m&&m.t==='트레이드');
+  for(const m of moves)if(m.tr!=null)add(m.y,m.d,m.pid,m.from,m.to,m.n,m.tr);
+  for(const m of moves)if(m.tr==null)add(m.y,m.d,m.pid,m.from,m.to,m.n);
   const P=G.plog&&G.plog.p; if(P)for(const key of Object.keys(P)){ if(!key.startsWith('pl:'))continue; const id=+key.slice(3); for(const e of P[key]||[])if(e&&e.k==='move'&&e.why==='트레이드')add(e.y,e.d,id,e.f??null,e.t??null,null); }
-  G.trArcM=1; if(!grp.size)return 0; const A=G.trArc=G.trArc||[];
-  for(const k of [...grp.keys()].sort()){ const g=grp.get(k), ids=[...g.P.keys()].sort((x,y)=>x-y), ag=ids.filter(id=>g.P.get(id).t===g.a), bg=ids.filter(id=>g.P.get(id).t===g.b); if(!ag.length&&!bg.length)continue;
-    const nm=id=>g.P.get(id).n||trhName(id); A.push({y:g.y,d:g.d,a:g.a,b:g.b,ag,bg,an:ag.map(nm),bn:bg.map(nm),rc:1}); }
-  A.sort((x,y)=>x.y-y.y||(x.d??0)-(y.d??0)); return grp.size; }
+  G.trArcM=1; let restored=0;
+  for(const g of grp.values()){ const ids=[...g.P.keys()].sort((x,y)=>x-y);
+    const matches=kept.get(g.k)||[];
+    const match=matches.findIndex(x=>x.tr!=null?x.tr===g.tr:ids.every(id=>x.legs.has(leg(g.k,id,g.P.get(id).t))));
+    if(match>=0){ matches.splice(match,1); continue; }
+    const ag=ids.filter(id=>g.P.get(id).t===g.a), bg=ids.filter(id=>g.P.get(id).t===g.b);
+    const nm=id=>g.P.get(id).n||trhName(id);
+    (G.trArc=G.trArc||[]).push({y:g.y,d:g.d,a:g.a,b:g.b,ag,bg,an:ag.map(nm),bn:bg.map(nm),rc:1,...(g.tr!=null?{tr:g.tr}:{})}); restored++;
+  }
+  if(restored)G.trArc.sort((x,y)=>x.y-y.y||(x.d??0)-(y.d??0)); return restored; }
 
 /* ---- History rows for the page (UI 14_trade_center tcHist) and the rule tests ----
    One row per trade from G.trades (the user's, never cut), G.lgTrades and G.trArc. Each side: club, players received, extras (picks/cash), WAR.
@@ -43,7 +74,7 @@ function trhLgRow(x,src,MV){ const ext=(names,ids)=>(names||[]).slice((ids||[]).
   const pl=(ids,names)=>(ids||[]).map((id,i)=>({id,n:(names&&names[i])||trhName(id)}));
   const S=[{t:x.a,get:pl(x.ag,x.an),ex:exA,war:trhLgWar(x,x.ag||[],x.a,MV,snap)},{t:x.b,get:pl(x.bg,x.bn).concat(pl(pk,null).map(o=>({...o,dr:1}))),ex:exB,war:trhLgWar(x,[...(x.bg||[]),...pk],x.b,MV,snap)}];
   const tags=[x.dump?'연봉 정리':null,x.snt?'사인 앤 트레이드':null,x.cs?'현금 매각':null,x.sw?'맞트레이드':null,x.rc?'기록 복원':null].filter(Boolean);
-  return {k:src+':'+trhKey(x.y,x.d,x.a,x.b)+':'+(x.ag||[]).join('.'),y:x.y,d:x.d,src,sides:S,tags}; }
+  return {k:src+':'+trhKey(x.y,x.d,x.a,x.b)+':'+(x.tr!=null?'tr:'+x.tr:(x.ag||[]).join('.')),y:x.y,d:x.d,src,sides:S,tags}; }
 function trhUserRow(t,i){ const me=t.me??G.user, r=t.gi?tradeReport(t):null, P=t.pk||{}, c=t.cash||0;
   const pl=(ids,names)=>(ids||[]).map((id,j)=>({id,n:(names&&names[j])||trhName(id)}));
   const exU=[...(P.get||[]).map(x=>'지명권 '+x),...(c<0?['현금 '+money(-c)]:[])], exW=[...(P.give||[]).map(x=>'지명권 '+x),...(c>0?['현금 '+money(c)]:[])];

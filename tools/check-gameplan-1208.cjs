@@ -8,8 +8,10 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
   let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
-    for(const [width,height] of [[1366,768],[390,844]]){
-      const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,isMobile:width===390});
+    /* 12-10 phone landscape added (old: 1366x768 and 390x844 only): the 합의/되돌리기 bar hid behind lists/menus on phones */
+    for(const [width,height] of [[1366,768],[390,844],[844,390]]){
+      const phone=width!==1366;
+      const page=await browser.newPage({viewport:{width,height},hasTouch:phone,isMobile:phone});
       const errors=[];
       page.on('pageerror',error=>errors.push(error.message));
       page.on('console',msg=>{ if(msg.type()==='error'&&!msg.text().includes('Failed to load resource'))errors.push(msg.text()); });
@@ -28,6 +30,21 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         roleSync(G.user);
         A.go('roster:gplan');
       });
+      /* 12-10 player report: after a lineup edit on a phone the manager bar (합의/되돌리기) was scrolled away or covered. Its buttons must be hit-testable at any scroll position, above the bottom nav. */
+      const barOk=async label=>{
+        for(const top of phone?[0,400,1e6]:[0]){
+          const r=await page.evaluate(top=>{
+            const w=document.querySelector('.gp-wrap'); if(w&&top)w.scrollTop=top;
+            const m=document.querySelector('.gp-mbar'), nav=document.querySelector('.bnav'); if(!m)return {miss:true};
+            const navTop=nav&&nav.getBoundingClientRect().height?nav.getBoundingClientRect().top:innerHeight;
+            return {bad:[...m.querySelectorAll('button')].map(b=>{ const q=b.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, h=document.elementFromPoint(x,y);
+              return (h===b||b.contains(h))&&q.bottom<=navTop+1&&q.top>=0?null:b.textContent.trim()+'@'+Math.round(q.top)+' hit '+(h&&String(h.className||h.tagName)); }).filter(Boolean)};
+          },top);
+          assert.ok(!r.miss,label+' manager bar missing');
+          assert.deepEqual(r.bad,[],label+' manager bar buttons hidden at scroll '+top);
+        }
+        await page.evaluate(()=>{ const w=document.querySelector('.gp-wrap'); if(w)w.scrollTop=0; });
+      };
       const checkLayout=async tab=>{
         const dimensions=await page.evaluate(()=>({
           width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,
@@ -40,21 +57,81 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         await page.evaluate(tab=>A.gpTab(tab),tab);
         await page.locator('.gp-'+tab).waitFor();
         await checkLayout(tab);
+        /* owner 12-11: on a portrait phone the 수비·공격·투수 switch is the first row of the page, and the board selects show full labels */
+        if(width<700){
+          const top=await page.evaluate(()=>{ const w=document.querySelector('.gp-wrap'), t=document.querySelector('.gp-phtabs [data-a="gpTab"]'); if(w)w.scrollTop=0;
+            return {first:!!w&&w.firstElementChild===document.querySelector('.gp-phtabs'),n:document.querySelectorAll('[data-a="gpTab"]').length,top:t?Math.round(t.getBoundingClientRect().top-w.getBoundingClientRect().top):null,
+              cut:[...document.querySelectorAll('.gp-board-controls select')].filter(s=>s.scrollWidth>s.clientWidth+1||s.getBoundingClientRect().width<120).map(s=>s.options[s.selectedIndex]?.text)}; });
+          assert.ok(top.first&&top.n===3&&top.top!=null&&top.top<12,tab+' phone board switch at the top '+JSON.stringify(top));
+          assert.deepEqual(top.cut,[],tab+' board selects clipped');
+        }
       }
+      /* owner 12-11: on phones 경기 운영 is a visible tab in the 선수단 row */
+      if(width<700){
+        await page.evaluate(()=>A.go('roster:list'));
+        const entry=await page.evaluate(()=>{ const b=[...document.querySelectorAll('.subtabs button')].find(x=>/roster:gplan$/.test(x.dataset.v||'')); if(!b)return null; const r=b.getBoundingClientRect(); return {l:r.left,r:r.right,w:r.width,iw:innerWidth}; });
+        assert.ok(entry&&entry.w>0&&entry.l>=0&&entry.r<=entry.iw,'경기 운영 tab visible in the 선수단 row '+JSON.stringify(entry));
+        await page.locator('.subtabs button[data-v$="roster:gplan"]').tap();
+        await page.locator('.gp-wrap').waitFor();
+      }
+      await page.evaluate(()=>{
+        A.gpTab('def');
+        const select=document.querySelector('[data-list-action="gpFieldBatter"]');
+        const p=G.players[+select.value];
+        p.bt='우';
+        p.spr={y:G.year,points:Array(40).fill(['SS','OUT',-30,40])};
+        render();
+      });
+      const ss=page.locator('.gp-def .fp-SS');
+      const inRow=page.getByLabel('3루 주자 · 2아웃 전 · 접전(후반) 수비 대형');
+      const normalRow=page.getByLabel('평소 수비 대형');
+      const beforeDepth=(await ss.boundingBox()).y;
+      await page.locator('[data-a="gpFieldRow"][data-v="in"]').click();
+      await inRow.selectOption('in');
+      assert.ok((await ss.boundingBox()).y>beforeDepth+2,'SS moves toward home');
+      await page.locator('[data-a="gpFieldRow"][data-v="base"]').click();
+      await normalRow.selectOption('base');
+      const beforePlayer=(await ss.boundingBox()).x;
+      await ss.locator('.fmc-m').click();
+      await page.getByRole('dialog').getByRole('button',{name:'당겨',exact:true}).click();
+      assert.ok((await ss.boundingBox()).x<beforePlayer-1,'player shades toward pull side');
+      await page.getByRole('dialog').getByRole('button',{name:'닫기'}).click();
+      assert.match(await page.locator('.gp-spray').textContent(),/40타구.*100%/);
+      await page.getByRole('button',{name:'합의',exact:true}).click();
+      assert.equal(await page.evaluate(()=>gpCur(G.user).L.field.rules.base),'base');
+      await checkLayout('tactics board');
       await page.evaluate(()=>A.gpTab('off'));
+      const policy=page.getByRole('group',{name:'휴식 정책'});
+      await policy.getByRole('button',{name:'보통',pressed:true}).waitFor();
+      await policy.getByRole('button',{name:'적극'}).click();
+      await policy.getByRole('button',{name:'적극',pressed:true}).waitFor();
+      assert.equal(await page.evaluate(()=>G.teams[G.user].restPolicy),'active');
+      await checkLayout('active rest policy');
+      await policy.getByRole('button',{name:'최소'}).click();
+      await policy.getByRole('button',{name:'최소',pressed:true}).waitFor();
+      await policy.getByRole('button',{name:'보통'}).click();
+      await policy.getByRole('button',{name:'보통',pressed:true}).waitFor();
       const order=()=>page.evaluate(()=>gpDraft().lnR.map(x=>x[0]));
       const before=await order();
-      if(width===1366){
+      if(!phone){
         await page.locator('.fmr[data-gpd="s:0"]').dragTo(page.locator('.fmr[data-gpt="s:1"]'));
       }else{
         await page.locator('button[data-a="gpTap"][data-v="s:0"]').first().tap();
         await page.locator('button[data-a="gpTap"][data-v="s:1"]').first().tap();
       }
       assert.deepEqual((await order()).slice(0,2),[before[1],before[0]]);
+      await barOk('after lineup swap');
       const menu=page.locator('.fmr[data-gpd="s:0"] [data-a="gpMenu"]');
       await menu.click();
+      const weekRest=page.locator('.gpm [data-a="gpWeekRest"]');
+      await weekRest.click();
+      assert.equal(await weekRest.getAttribute('aria-pressed'),'true');
+      assert.equal(await page.evaluate(id=>G.players[id].fatRest.until-G.day,before[1]),6);
+      await weekRest.click();
+      assert.equal(await weekRest.getAttribute('aria-pressed'),'false');
       await page.locator('.gpm [data-a="gpPi"][data-v$=":ap:2"]').click();
       await menu.click();
+      await barOk('after player menu edit');
       await page.locator('[data-a="gpLnAct"][data-v="undo"]').click();
       assert.deepEqual(await order(),before);
       assert.equal(await page.evaluate(id=>gpDraft().pi[id].ap,before[1]),2);
@@ -87,8 +164,65 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await page.locator('.fmc-face[data-a="gpTap"][data-v^="pen:"]:visible').last().click();
       await page.locator('[data-a="gpTap"][data-v="sk:su.1"]:visible').first().click();
       assert.equal(await page.evaluate(()=>gpDraft().pen.su.length),0);
+      /* 12-11 owner: real drag and drop with mouse (1366) and touch long-press (phones; CDP touch events) on all three boards; legal drops outlined, the one under the pointer glows, 합의/되돌리기 unchanged */
+      const cdp=phone?await page.context().newCDPSession(page):null;
+      const drag=async(from,to,opt={})=>{
+        const src=page.locator(from).first(), dst=page.locator(to).first();
+        await src.evaluate(e=>e.scrollIntoView({block:'center'}));
+        const a2=await src.boundingBox(), b=await dst.boundingBox();
+        const ax=a2.x+a2.width/2, ay=a2.y+Math.min(a2.height/2,30), bx=b.x+b.width/2, by=b.y+Math.min(b.height/2,30);
+        const mid=()=>page.evaluate(sel=>({st:gpDndState(),tg:document.querySelectorAll('[data-gst=tgt][data-dnd]').length,over:!!document.querySelector(sel+'.over'),ghost:!!document.querySelector('.gp-ghost')}),to);
+        let m;
+        if(!phone){
+          await page.mouse.move(ax,ay); await page.mouse.down();
+          for(let k=1;k<=12;k++)await page.mouse.move(ax+(bx-ax)*k/12,ay+(by-ay)*k/12);
+          m=await mid(); await page.mouse.up();
+        }else{
+          const T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+          await T('touchStart',ax,ay);
+          if(!opt.swipe)await page.waitForTimeout(450);
+          for(let k=1;k<=12;k++)await T('touchMove',ax+(bx-ax)*k/12,ay+(by-ay)*k/12);
+          m=await mid(); await T('touchEnd');
+        }
+        await page.waitForTimeout(60);
+        return m;
+      };
+      await page.evaluate(()=>A.gpTab('off'));
+      const ord0=await order();
+      let m=await drag('.fmr[data-gpd="s:2"]','.fmr[data-gpt="s:4"]');
+      assert.ok(m.st&&m.st.on&&m.tg>0&&m.over&&m.ghost,'batting order drag shows targets, hover glow and ghost '+JSON.stringify(m));
+      let ord1=await order();
+      assert.deepEqual([ord1[2],ord1[4]],[ord0[4],ord0[2]],'drag reorders the batting order');
+      assert.equal(await page.evaluate(()=>gpDndState()),null);
+      assert.equal(await page.locator('.gp-ghost').count(),0);
+      await barOk('after drag reorder');
+      if(phone){ /* a quick swipe (no hold) scrolls instead of dragging */
+        m=await drag('.fmr[data-gpd="s:0"]','.fmr[data-gpt="s:3"]',{swipe:true});
+        assert.ok(!(m.st&&m.st.on),'swipe without a hold must not start a drag');
+        assert.deepEqual(await order(),ord1);
+      }
+      await page.locator('[data-a="gpLnAct"][data-v="undo"]').click();
+      assert.deepEqual(await order(),ord0,'되돌리기 still restores after a drag');
+      await page.evaluate(()=>A.gpTab('def'));
+      const posOf=()=>page.evaluate(()=>Object.fromEntries(gpDraft().lnR.map(x=>[x[1],x[0]])));
+      const pos0=await posOf();
+      /* two field cards whose centers are not covered by another card (on 844x390 the pitcher card sits over SS) */
+      const [fa,fb]=await page.evaluate(()=>['LF','RF','CF','3B','1B','SS','2B','C'].filter(x=>{ const e=document.querySelector('.fmc[data-gpd="f:'+x+'"]'); if(!e)return false; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(), h=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,30)); return h&&h.closest('[data-gpd]')===e; }).slice(0,2));
+      m=await drag('.fmc[data-gpd="f:'+fa+'"]','.fmc[data-gpt="f:'+fb+'"]');
+      assert.ok(m.over&&m.tg>0,'position drag highlights '+JSON.stringify(m));
+      const pos1=await posOf();
+      assert.deepEqual([pos1[fa],pos1[fb]],[pos0[fb],pos0[fa]],'drag swaps defensive positions');
+      await page.evaluate(()=>A.gpTab('pit'));
+      const pen0=await page.evaluate(()=>{ const D=gpDraft(); return {r0:D.rot[0],pen:document.querySelector('.fmc[data-gpd^="pen:"]').dataset.gpd}; });
+      m=await drag(`.fmc[data-gpd="${pen0.pen}"]`,'.fmc[data-gpt="r:0"]');
+      assert.ok(m.over,'pitcher drag highlights the rotation slot '+JSON.stringify(m));
+      const pen1=await page.evaluate(()=>{ const D=gpDraft(); return {r0:D.rot[0],}; });
+      assert.equal(pen1.r0,+pen0.pen.slice(4),'reliever dragged into the rotation');
+      assert.ok(await page.evaluate(id=>!!gpPenAt(gpDraft().pen,id),pen0.r0),'old starter moves to the bullpen');
+      await checkLayout('after drags');
+      if(cdp)await cdp.detach();
       assert.deepEqual(errors,[]);
-      console.log('PASS '+width+'x'+height+' three boards, '+(width===1366?'drag':'tap')+', player menu, undo, advance and layout');
+      console.log('PASS '+width+'x'+height+' tactics board, three boards, '+(phone?'tap':'drag')+', pointer drag on three boards, player menu, manager bar, undo, advance and layout');
       await page.close();
     }
   }finally{

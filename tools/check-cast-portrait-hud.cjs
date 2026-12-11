@@ -132,5 +132,32 @@ function readHud(){
         console.log(mode.name+' at 1366×768, 390×844 and 844×390: base occupancy, third out, single HUD and optional pitch detail passed');
       }finally{await browser.close();}
     }
+    /* owner 12-11: a phone opened at 390 shows the zone box by default, docked at the field's right edge clear of the batter; hiding it is remembered */
+    {
+      const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--disable-webgl']});
+      try{
+        const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];
+        page.on('pageerror',e=>errors.push(e.message));
+        await page.route('https://**',r=>r.abort());
+        await page.goto(server.url);
+        await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+        await setup(page);
+        await page.evaluate(()=>{castFit();castJump(1,false);});
+        const geo=()=>page.evaluate(()=>{ const R=s=>{ const e=document.querySelector(s); if(!e)return null; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null; };
+          return {open:document.getElementById('md-pitch-detail').open,zone:R('.md-pitch-detail-body .md-zone-map'),field:R('.md-field-panel')||R('.md-field-body'),dock:R('.md-pitch-dock>.cs-pitch'),bat:R('.md-pitch-detail-body .md-pitch-history'),sw:document.documentElement.scrollWidth}; });
+        let g=await geo();
+        assert.equal(g.open,true,'zone box open by default on a phone');
+        assert.ok(g.zone&&g.field&&g.zone.r<=g.field.r+1&&g.zone.l>=g.field.l+(g.field.r-g.field.l)*0.6&&g.zone.b<=g.field.b+1&&(!g.dock||g.zone.b<=g.dock.t+1),'zone box docked at the right edge of the field '+JSON.stringify(g));
+        assert.equal(g.bat,null,'compact box hides the pitch history list');
+        assert.ok(g.sw<=391,'no horizontal overflow');
+        await page.locator('#md-pitch-detail>summary').tap();
+        assert.equal(await page.evaluate(()=>document.getElementById('md-pitch-detail').open),false);
+        assert.equal(await page.evaluate(()=>localStorage.getItem('fo_pitchbox')),'0','hiding is remembered');
+        await page.evaluate(()=>{ A.cast(0); castJump(1,false); });
+        assert.equal(await page.evaluate(()=>document.getElementById('md-pitch-detail').open),false,'stays hidden after reopening the viewer');
+        assert.deepEqual(errors,[]);
+        console.log('390×844 phone: zone box open by default, docked right, hide remembered');
+      }finally{await browser.close();}
+    }
   }finally{await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

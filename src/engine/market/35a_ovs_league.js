@@ -105,6 +105,59 @@ function ovlTable(lg,y){ lg=ovlKey(lg); const S=ovlSeason(lg,y); if(!S)return nu
 function ovlTeamRec(lg,i,y){ if(lg==='NPB 2군'||i==null||i<0)return null; const T=ovlTable(lg,y); if(!T)return null; for(const D of T.div){ const k=D.L.findIndex(r=>r.i===i); if(k>=0){ const r=D.L[k], S=T.S; return {w:r.w,l:r.l,rk:k+1,dn:D.nm,live:T.live,po:!T.live&&(S.po||[]).includes(i),ch:!T.live&&S.ch===i,ru:!T.live&&S.ru===i,pn:!T.live&&(S.pn||[]).includes(i)}; } } return null; }
 function ovlStr(lg,i){ const O=G.ovl, L=O&&O[ovlKey(lg)]; return L&&L.s&&i!=null&&i>=0&&L.s[i]!=null?L.s[i]/1000:0; }
 /* 외국인 후보의 트리플A 구단(지난 시즌·올해 같은 구단. 저장하지 않고 번호로 정한다). 구단 이름은 보여 주기만: 우리와 AI 구단의 평가식(fRecEst)은 그대로 */
+/* Public affiliation history is derived on demand, including for legacy saves. */
+const foreignClubList=lg=>OVL_C[lg]||(lg==='ABL'?NTN.AU.cl:null);
+function foreignClubHistory(p){
+  if(WORLD_BUILD||!p?.foreign)return [];
+  const signing=p.fjD==null?null:dobj(p.fjD);
+  const domestic=(p.hist||[]).filter(h=>h.src!=='import'&&Number.isFinite(h.y));
+  const year=p.prev?.y??p.ovpY??(p.fday!=null?ovpPrevY(p.fday):domestic.length?Math.min(...domestic.map(h=>h.y))-1:signing?ovpPrevY(p.fjD):G.startY-1);
+  const age=p.age-Math.max(0,(p.team==null&&p.fday!=null?dobj(p.fday).y:G.year)-year);
+  const rows=new Map();
+  const put=(y,lvl,club,latest=false)=>{
+    if(!Number.isFinite(y)||!lvl)return;
+    lvl=ovsCandLvlOf(lvl);
+    const lg=ovlKey(lvl), teams=foreignClubList(lg);
+    const known=typeof club==='string'?(lg==='ABL'?teams.indexOf(club):ovlIdx(lg,club)):club;
+    const c=teams?.[known]?known:teams?ovlHashIdx(lg==='AAA'?'aaa':('foreign-club:'+lg),p.id,teams.length):null;
+    const key=y+':'+lvl;
+    const list=rows.get(key)||[];
+    const row={y,lvl,lg,c,club:c==null?'':lg==='ABL'?teams[c]:ovlNm(lg,c),latest};
+    const i=list.findIndex(h=>h.c===c);
+    if(i>=0)list[i]={...row,latest:latest||list[i].latest};
+    else list.push(row);
+    rows.set(key,list);
+  };
+  for(const l of p.ovpL||[])for(const h of ovsParts(l))put(l.y,h.lvl||h.l,h.c);
+  for(const a of G.abroad||[])if(String(a.id)===String(p.id))
+    for(const l of a.lines||[])for(const h of ovsParts(l))put(l.y,h.lvl,h.c);
+  const previous=p.prev?.lvl||p.prevLvl;
+  const prior=p.prev2;
+  if(prior&&!rows.has((prior.y??year-1)+':'+ovsCandLvlOf(prior.lvl||previous)))
+    put(prior.y??year-1,prior.lvl||previous,prior.c);
+  if(previous&&!rows.has(year+':'+ovsCandLvlOf(previous)))put(year,previous,p.prev?.c??p.fkbo?.c);
+  if(previous&&!(p.ovpL||[]).length&&!p.ovRecruit&&!p.fkbo){
+    const seasons=Math.min(5,Math.max(prior?2:1,Math.floor((age-18)/2)));
+    const older=previous==='MLB'?'트리플A':previous==='NPB 1군'?'NPB 2군':previous;
+    const parent=foreignClubList(ovlKey(previous));
+    const current=rows.get(year+':'+ovsCandLvlOf(previous))?.[0]?.c;
+    const earlier=current==null||!parent?null:older===previous
+      ?(current+1+ovlHashIdx('foreign-previous-club',p.id,parent.length-1))%parent.length:current;
+    for(let i=prior?2:1;i<seasons;i++)put(year-i,older,earlier);
+  }
+  const recruit=p.ovRecruit;
+  const live=recruit&&!recruit.joined?wpsGet(p.id):null;
+  const now=p.now||p.ovpCur;
+  if(recruit){
+    const source=live||recruit;
+    const y=live?G.year:now?.y??(signing?signing.y:year);
+    put(y,source.lg,source.c,true);
+  }else if(now&&(now.y<=((p.team!=null&&signing)?signing.y:G.year))){
+    const lvl=now.lvl||now.l||previous;
+    put(now.y,lvl,now.c??p.fkbo?.c,p.team==null);
+  }
+  return [...rows.values()].flat().sort((a,b)=>Number(b.latest)-Number(a.latest)||b.y-a.y);
+}
 const ovlCandAaa=p=>p&&p.prevLvl==='트리플A'?(p.fkbo&&p.fkbo.c!=null?p.fkbo.c:ovlHashIdx('aaa',p.id,OVL_C.AAA.length)):-1; /* KBO 경력 후보는 실제로 뛴 구단 */
 function ovlCandLvl(p,lvl,short){ lvl=lvl||(p&&p.prevLvl)||''; const i=lvl==='트리플A'&&p&&p.prevLvl==='트리플A'?ovlCandAaa(p):-1; return i>=0?`${lvl} ${short?OVL_C.AAA[i][0]:ovlNm('AAA',i)}`:lvl; }
 

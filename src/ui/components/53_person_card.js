@@ -43,18 +43,18 @@ function mgrProfileView(m,o){ o=o||{}; mgrFix(m); const ty=mgrType(m), v=MV[mgrV
 }
 
 /* 코치: 기본 지도·육성과 세부 지도 능력(모두 화면 숫자) */
-function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사진 유니폼 구단(후보) */ o=o||{}; const a=cAb(c)||{}, D=CDOM[c.role]||[];
+function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사진 유니폼 구단(후보) */ o=o||{}; const a=coachUiAb(c), D=CDOM[c.role]||[];
   const role=(c.ax?'보조 ':'')+(CROLE[c.role]?.l||'코치'), S=cStrong(c), W=cWeak(c);
   const hero=personHero({av:{persona:'coach',pid:c.id,name:c.name,age:c.age,team:o.avTeam!==undefined?o.avTeam:o.tid??G.user},tid:o.tid,eyebrow:o.eyebrow||role,name:c.name,sub:`${ageT(c)}${c.car?' · '+esc(c.car):''}`,pills:(typeof coachTag==='function'?coachTag(c):'')+(c.ob?obTag(c.ob):''),
     keys:[['기본 지도',rchip(c.sk),''],['기본 육성',rchip(c.dv),'']],sum:{t:`연 ${money(c.sal||0)}${c.ce?` · ${c.ce}년까지`:''}`,d:c.ax?'선수 육성을 돕는 보조 코치입니다.':(CROLE[c.role]?.d||'')}});
-  const groups=typeof CAB_GROUPS!=='undefined'?CAB_GROUPS:[['투구 지도',['stf','ctl','mech','pitch']],['타격·주루',['con','pow','eye','bnt','spd']],['수비',['def','ifd','ofd','cat']],['육성·관리',['sta','yng','vet','teach','com','ana','rehab']]];
+  const groups=coachAbGroups();
   const hint=k=>`${D.includes(k)?'보직 중점 능력 · ':''}${typeof COACH_AB_HELP!=='undefined'?COACH_AB_HELP[k]||'':''}`;
-  const sections=groups.map(([label,keys],i)=>({h:label,html:`<div class="coach-attribute-group" data-cab-group="${i}">${keys.filter(k=>CAB[k]).map(k=>`<div class="pf-attribute-row${D.includes(k)?' dom':''}" data-cab="${k}" title="${esc(hint(k))}"><span>${D.includes(k)?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${CAB[k]}</span><b class="pf-score" style="color:${rcol(a[k])}">${dv(a[k])}</b></div>`).join('')}</div>`}));
+  const sections=groups.map(([label,keys],i)=>({h:label,html:`<div class="coach-attribute-group" data-cab-group="${i}">${keys.map(k=>`<div class="pf-attribute-row${D.includes(k)?' dom':''}" data-cab="${k}" title="${esc(hint(k))}"><span>${D.includes(k)?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${coachAbLabel(k)}</span><b class="pf-score" style="color:${rcol(a[k])}">${coachAbValue(k,a[k])}</b></div>`).join('')}</div>`}));
   const cols=[[...sections.slice(0,2),...(o.more&&o.more.length?[{h:'성격·관계',rows:o.more.map(([l,w,d])=>[l,w,'w',d])}]:[])],[...sections.slice(2),{h:'계산 기준',html:'<p class="pc-note">기본 지도·육성은 세부 능력을 종합한 값입니다. 현재 근무 값에는 감독 사단·궁합이 반영됩니다.</p>'}]];
   if(c.aw?.length)cols[1].push({h:'수상 이력',rows:c.aw.map(x=>[x.slice(0,4),x.slice(5),'w'])});
   const tags=`${S.map(k=>`<span class="pill good" title="${esc(hint(k))}">${CAB[k]} 강점</span>`).join('')}${W.map(k=>`<span class="pill warn">${CAB[k]} 약함</span>`).join('')}`;
   const foot=`<p class="pc-note coach-attribute-legend">● ${esc(role)}의 중점 능력 · 숫자는 보정 전 기본 능력입니다. 집중 항목과 선수 연령에 맞는 지도·육성 능력이 훈련에 반영됩니다.</p>${tags?`<div class="pc-tags">${tags}</div>`:''}`;
-  return personGrid(hero,'',personAttrs(`세부 기본 능력 ${Object.keys(CAB).length}개 · 100점 척도`,cols,foot).replace('pc-attrs','pc-attrs coach-attributes'))+staffCareerBlock(c,'coach');
+  return personGrid(hero,'',personAttrs(`세부 기본 능력 ${Object.keys(CAB).length+1}개 · 100점 척도`,cols,foot).replace('pc-attrs','pc-attrs coach-attributes'))+staffCareerBlock(c,'coach');
 }
 
 /* 인물 창(personSheet)에서 쓰는 큰 카드. 없으면 null(옛 카드 그대로). rest: 카드 아래에 이어 붙일 면담·관계 상자 */

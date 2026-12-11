@@ -38,7 +38,7 @@ function histView(){
     return hv.bar+`<div class="fmx fmx-fit fmx-hi nolink ws-own">${fxBox('fxh-sm',fxHead('연도별 시즌 요약',`${G.history.length}시즌`),(seasonSummary(true)?`<div class="fx-scr">${seasonSummary(true)}</div>`:'<p class="fx-none">기록 없음</p>')+lastOrd)}${champ}${mine}${awb}${ldr}</div>`; }
   if(hv.cur==='sum')return hv.bar+seasonSummary();
   if(hv.cur==='aw')return hv.bar+ggVotingView(A)+csec('시즌 시상',aw2);
-  if(hv.cur==='ldr')return hv.bar+csec('통산 기록 순위',`<p class="small muted">현역과 은퇴 선수를 함께 비교합니다(1군 기록, 이 리그 기준).</p><div class="ldrs">${board('WAR',x=>x.war,v=>v.toFixed(1))}${board('안타',x=>x.h||0,v=>v,x=>!x.isP)}${board('홈런',x=>x.hr||0,v=>v,x=>!x.isP)}${board('승',x=>x.w||0,v=>v,x=>x.isP)}${board('세이브',x=>x.sv||0,v=>v,x=>x.isP)}</div>`);
+  if(hv.cur==='ldr')return hv.bar+allTimeView(); /* cafe 12-10: stat picker + single-season lines (allTimeView below) */
   return hv.bar+hofWatchView()+csec(`명예의 전당 ${hof.length}명`,hof.length?`<div class="list">${hof.map(r=>`<div class="item" style="cursor:default"><span class="nm">${v3Img('hall_of_fame_plaque',32,'hof-v3','명예의 전당 명패')}<b>${esc(r.name)}</b> <span class="small muted">${r.pos} · ${r.y} 은퇴 · ${r.seasons}시즌</span></span><span class="sub">WAR ${r.war}${r.isP?` · ${r.w}승 ${r.sv}세이브 ${r.so}탈삼진`:` · ${r.h}안타 ${r.hr}홈런 ${r.rbi}타점`}${r.mvp?` · MVP ${r.mvp}회`:''}${r.gg?` · 골든글러브 ${r.gg}회`:''}</span></div>`).join('')}</div>`:'<p class="small muted">아직 헌액자가 없습니다. 통산 WAR 38 이상, MVP 2회, 골든글러브 6회 등을 남기고 은퇴한 선수가 오릅니다(게임 기준).</p>')+gmHofSec()
    +`<section class="card"><div class="row between"><span class="small">우리 구단 우승 ${champs.length}회 · 영구결번 ${(G.retNos||[]).length}명</span><button class="btn small" data-a="go" data-v="club:chron">우리 구단 연대기</button></div></section>`;
 }
@@ -119,3 +119,64 @@ function psRecView(){ const P=G.psSer||{}; const ys=Object.keys(P).map(Number).s
   const blk=r=>{ const E=Object.entries(R[r]).flatMap(([id,o])=>o&&o.tw&&typeof o.tw==='object'?[[id,o],[id,{...o.tw,t:o.t,n:o.n}]]:[[id,o]]); /* two-way: the other side (o.tw) is listed in its own table (review #38) */ const B=E.filter(([,o])=>!o.isP&&(o.pa||0)>=6).sort((a,b)=>ops(b[1])-ops(a[1])).slice(0,5), Pp=E.filter(([,o])=>o.isP&&(o.outs||0)>=6).sort((a,b)=>((b[1].outs||0)/3-(b[1].er||0)*2)-((a[1].outs||0)/3-(a[1].er||0)*2)).slice(0,5);
     return `<div class="ldr"><div class="eyebrow">${ROUNDK[r]||r} · 타자</div>${B.map(([id,o])=>`<div class="ldr-r${o.t===G.user?' me':''}"><i title="${esc(tshort(o.t,y))}">${badge(o.t,18)}</i><span>${nm(id,o)} <span class="small muted">${o.ab||0}타수 ${o.h||0}안타 ${o.hr||0}홈런 ${o.rbi||0}타점</span></span><b class="num">${ops(o).toFixed(3).replace(/^0/,'')}</b></div>`).join('')||'<p class="small muted">기록 없음</p>'}<div class="eyebrow">${ROUNDK[r]||r} · 투수</div>${Pp.map(([id,o])=>`<div class="ldr-r${o.t===G.user?' me':''}"><i title="${esc(tshort(o.t,y))}">${badge(o.t,18)}</i><span>${nm(id,o)} <span class="small muted">${ipStr(o.outs||0)}이닝 ${o.so||0}탈삼진${o.w?` ${o.w}승`:''}${o.sv?` ${o.sv}세`:''}</span></span><b class="num">${((o.er||0)*27/Math.max(1,o.outs||0)).toFixed(2)}</b></div>`).join('')||'<p class="small muted">기록 없음</p>'}</div>`; };
   return csec('포스트시즌 기록',`${chips}${awbPS(y)}<p class="small muted">${y} 가을야구 라운드별 상위 기록입니다(타자 6타석·투수 2이닝 이상, 모든 구단). 오른쪽은 OPS·평균자책점.</p><div class="ldrs">${ord.map(blk).join('')}</div>`); }
+/* cafe 12-11 (iPad): the native club select clipped its last row, so the user club could be unreachable. Our club goes first, plus a one-tap 우리 구단 toggle */
+function histClubOpts(teams){ const u=G.user, me=teams.find(t=>t.id===u); return [['all','모든 구단'],...(me?[[String(u),'우리 구단 · '+tshort(u)]]:[]),...teams.filter(t=>t.id!==u).map(t=>[String(t.id),tshort(t.id)])]; }
+function histOurChip(a,cur){ if(G.user==null||!G.teams[G.user])return ''; const on=String(cur)===String(G.user); return `<button type="button" class="btn small hist-our${on?' on':''}" data-a="${a}" data-v="${on?'all':G.user}" aria-pressed="${on}">우리 구단</button>`; }
+/* cafe 12-10 (은퇴 선수): browse archived ex-players (G.arch, no live G.players entry). Read-only UI over saved rows; no G writes, no RNG */
+function retiredRows(){ const out=[], ix=retiredYearIx(), abr=new Set((G.abroad||[]).filter(r=>!r.back&&r.end==null).map(r=>String(r.id))); for(const a of Object.values(G.arch||{})){ if(!a||G.players[a.id]||!Array.isArray(a.rows)||!a.rows.length||abr.has(String(a.id)))continue; /* still playing abroad: not retired */
+    const tot={war:0}; for(const r of a.rows){ for(const k of ARCH_K)tot[k]=(tot[k]||0)+(r[k]||0); tot.war+=+r.war||0; }
+    const ys=a.rows.map(r=>r.y).filter(Number.isFinite); const ln=archLine(tot);
+    out.push({a,tot,ln,y0:ys.length?Math.min(...ys):null,y1:ys.length?Math.max(...ys):null,ry:retiredYearOf(a,ix)??a.y,t:a.t??(a.rows[a.rows.length-1]||{}).t,ts:new Set(a.rows.map(r=>r.t))}); }
+  return out; }
+function retiredView(){ const S=UI.retv=Object.assign({f:'all',t:'all',p:'H',s:'war',n:100},UI.retv||{});
+  const all=retiredRows(); const isP=S.p==='P';
+  const L=all.filter(x=>!!x.a.isP===isP&&(S.f==='all'||S.f==='fo'&&x.a.foreign||S.f==='kr'&&!x.a.foreign)&&(S.t==='all'||x.ts.has(+S.t)||x.t===+S.t))
+    .sort(S.s==='y'?(a,b)=>(b.ry||0)-(a.ry||0)||b.tot.war-a.tot.war:S.s==='nm'?(a,b)=>String(a.a.name).localeCompare(String(b.a.name),'ko'):(a,b)=>b.tot.war-a.tot.war);
+  const teams=(G.teams||[]).filter(t=>t&&!t.indie);
+  const fb=filterBar({id:'retp',inline:true,reset:false,side:histOurChip('retT',S.t),groups:[{l:'구분',a:'retF',cur:S.f,def:'all',opts:[['all','전체'],['kr','국내'],['fo','외국인']]},{l:'구단',a:'retT',cur:S.t,def:'all',opts:histClubOpts(teams)},{l:'투타',a:'retP',cur:S.p,def:'H',nochip:true,opts:[['H','야수'],['P','투수']]},{l:'정렬',a:'retS',cur:S.s,def:'war',nochip:true,opts:[['war','통산 WAR'],['y','은퇴 연도'],['nm','이름']]}]});
+  const head=['이름','포지션','마지막 구단','활동 연도',...(isP?['경기','승','ERA']:['경기','타율','홈런']),'WAR','수상'];
+  const minor=new Set(['포지션','활동 연도','수상',isP?'승':'홈런']);
+  const row=x=>{ const a=x.a, aw=(a.aw||[]).length;
+    const st=isP?[x.tot.g,x.tot.w,x.ln.era!=null?x.ln.era.toFixed(2):'-']:[x.tot.g,x.tot.ab?fmt3(x.ln.avg):'-',x.tot.hr];
+    return `<tr${rowTap('player',a.id,a.name+' 선수 카드')}><td class="ret-nm"><b>${esc(a.name)}</b>${a.foreign?' <span class="small muted">외</span>':''}</td><td class="ret-mn">${esc(a.pos||'')}</td><td>${x.t!=null&&G.teams[x.t]?`${badge(x.t,16)} <span class="ret-tn">${esc(tshort(x.t))}</span>`:'-'}</td><td class="ret-mn num">${x.y0!=null?(x.y0===x.y1?x.y0:x.y0+'–'+x.y1):'-'}</td><td class="num">${st[0]||0}</td><td class="num${isP?' ret-mn':''}">${st[1]}</td><td class="num${isP?'':' ret-mn'}">${st[2]}</td><td class="num"><b>${x.tot.war.toFixed(1)}</b></td><td class="ret-mn num">${aw||''}</td></tr>`; };
+  const shown=L.slice(0,S.n);
+  const tbl=`<div class="sf-tw ret-tw"><table class="sf-t tf-t ret-t"><thead><tr>${head.map(h=>`<th${minor.has(h)?' class="ret-mn"':''}>${h}</th>`).join('')}</tr></thead><tbody>${shown.map(row).join('')||`<tr><td colspan="${head.length}" class="muted wrap">조건에 맞는 선수가 없습니다. 첫 시즌이 끝나고 선수들이 유니폼을 벗으면 이곳에 기록이 쌓입니다.</td></tr>`}</tbody></table>${L.length>shown.length?`<div class="row ret-more"><button type="button" class="btn small" data-a="retMore">더 보기 <span class="muted">(${shown.length}/${L.length})</span></button></div>`:''}</div>`;
+  return `<section class="card ret-page"><div class="row between"><h2 class="sec">은퇴 선수 <em class="small muted">${L.length}명</em></h2></div>${fb}<p class="small muted">기억할 만한 선수(우리 구단 출신·수상자·포스트시즌 출전·명예의 전당·트레이드 관련) 위주로 기록이 남습니다.</p>${tbl}</section>`; }
+/* cafe 12-10 (OOTP-style all-time leaders): 통산 순위 with a stat picker + single-season top lines. Read-only over recorded 1군 rows (live p.hist, G.arch rows);
+   same targets as careerBoard, season lines from playerRows/isQual (the award/title rules). No G writes, no RNG */
+const AT_ST={H:[['war','WAR'],['g','경기'],['h','안타'],['hr','홈런'],['rbi','타점'],['r','득점'],['sb','도루'],['bb','볼넷'],['avg','타율',1],['obp','출루율',1],['slg','장타율',1],['ops','OPS',1]],
+  P:[['war','WAR'],['g','경기'],['w','승'],['sv','세이브'],['hld','홀드'],['ip','이닝'],['so','탈삼진'],['era','평균자책점',1,1],['whip','WHIP',1,1]]};
+function atVal(h,k,war){ if(k==='war')return war; if(k==='ip')return h.outs||0; if(k==='avg'||k==='obp'||k==='slg'||k==='ops')return bRate(archFull(h))[k]; if(k==='era'||k==='whip')return h.outs?pRate(archFull(h))[k]:null; return h[k]||0; }
+function atFmt(k,v){ return v==null?'-':k==='war'?(+v).toFixed(1):k==='ip'?ipStr(v):k==='era'||k==='whip'?(+v).toFixed(2):['avg','obp','slg','ops'].includes(k)?fmt3(v):String(v); }
+function atYears(){ const ys=new Set((G.history||[]).map(h=>+h.y).filter(Number.isInteger)); if(!ys.has(G.year)&&playerRows(G.year).length)ys.add(G.year); return [...ys].sort((a,b)=>a-b); }
+function atCareer(){ const key=G.day+':'+(G.games||[]).length+':'+Object.keys(G.arch||{}).length; if(UI._atC&&UI._atC.k===key&&UI._atC.g===G)return UI._atC.v; const out=[];
+  for(const x of careerBoard()){ const p=G.players[x.id], a=!p&&G.arch?G.arch[x.id]:null; let rows=null, wf=null;
+    if(p){ rows=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&careerPlayed(h)); wf=h=>warOf(h,p); } else if(a&&a.rows){ rows=a.rows.filter(careerPlayed); wf=r=>+r.war||0; }
+    const tot={war:0}, ts=new Set(); let y0=null,y1=null, lt=null;
+    if(rows){ for(const r of rows){ for(const k of ARCH_K)tot[k]=(tot[k]||0)+(r[k]||0); tot.war+=wf(r); ts.add(r.t); if(y0==null||r.y<y0)y0=r.y; if(y1==null||r.y>=y1){ y1=r.y; lt=r.t; } } }
+    else { Object.assign(tot,{war:+x.war||0,h:x.h,hr:x.hr,w:x.w,sv:x.sv}); }
+    out.push({id:x.id,name:x.dn||x.name,isP:!!x.isP,tot,ts,y0,y1,t:p&&p.team!=null?p.team:lt,live:!!p,act:!!x.act,lab:x.lab,part:!rows,open:!!(p||a)}); }
+  UI._atC={k:key,v:out,g:G}; return out; }
+function atSeason(isP,tid){ const key=G.day+':'+(G.games||[]).length+':'+Object.keys(G.arch||{}).length+':'+isP+':'+tid; if(UI._atS&&UI._atS.k===key&&UI._atS.g===G)return UI._atS.v; const out=[];
+  for(const y of atYears())for(const x of (tid==='all'?playerRows(y):playerRowsT(y,+tid))){ if(!!x.p.isP!==isP)continue; const id=x.p.arch?x.p.arch.id:x.p.id; const q=G.players[id];
+    out.push({id,name:x.p.name,y,t:tid==='all'?(x.h.t??(q?q.team:null)):+tid,h:x.h,war:x.w,qual:isQual(x,y),live:!!q,act:!!(q&&q.team!=null),open:!!(q||(G.arch&&G.arch[id]))}); }
+  UI._atS={k:key,v:out,g:G}; return out; }
+function allTimeView(){ const S=UI.atv=Object.assign({m:'car',p:'H',k:'war',f:'all',t:'all',n:20},UI.atv||{}); const isP=S.p==='P', ST=AT_ST[S.p]; if(!ST.some(s=>s[0]===S.k))S.k='war';
+  const st=ST.find(s=>s[0]===S.k), rate=!!st[2], low=!!st[3], car=S.m==='car';
+  const ys=atYears(), nS=Math.max(1,ys.length), minPA=Math.min(3000,nS*300), minIP=Math.min(1000,nS*100);
+  const fF=x=>S.f==='all'||S.f==='act'&&x.act||S.f==='ret'&&!x.live;
+  let L;
+  if(car)L=atCareer().filter(x=>x.isP===isP&&fF(x)&&(S.t==='all'||x.ts.has(+S.t))&&!(x.part&&!['war','h','hr','w','sv'].includes(S.k))&&(!rate||(isP?(x.tot.outs||0)>=minIP*3:(x.tot.pa||0)>=minPA))).map(x=>({...x,v:atVal(x.tot,S.k,x.tot.war),g:x.tot.g,sub:isP?x.tot.outs:x.tot.pa}));
+  else L=atSeason(isP,S.t).filter(x=>fF(x)&&(!rate||x.qual)).map(x=>({...x,v:atVal(x.h,S.k,x.war),g:x.h.g,sub:isP?x.h.outs:x.h.pa}));
+  L=L.filter(x=>x.v!=null&&(rate||x.v>0)).sort((a,b)=>low?a.v-b.v:b.v-a.v);
+  const shown=L.slice(0,S.n), teams=(G.teams||[]).filter(t=>t&&!t.indie);
+  const fb=filterBar({id:'atl',inline:true,reset:false,side:histOurChip('atT',S.t),groups:[{l:'보기',a:'atM',cur:S.m,def:'car',nochip:true,opts:[['car','통산'],['sea','단일 시즌']]},{l:'투타',a:'atP',cur:S.p,def:'H',nochip:true,opts:[['H','타자'],['P','투수']]},{l:'부문',a:'atK',cur:S.k,def:'war',nochip:true,opts:ST.map(s=>[s[0],s[1]])},{l:'구분',a:'atF',cur:S.f,def:'all',opts:[['all','전체'],['act','현역'],['ret','은퇴']]},{l:'구단',a:'atT',cur:S.t,def:'all',opts:histClubOpts(teams)}]});
+  const subL=isP?'이닝':'타석';
+  const head=['#','이름',car?'구단':'연도',car?'활동 연도':'구단','경기',subL,st[1]], mn=new Set([car?'활동 연도':'',subL,S.k==='g'?'':'경기'].filter(Boolean));
+  const row=(x,i)=>{ const tm=x.t!=null&&G.teams[x.t]?`${badge(x.t,16)} <span class="ret-tn">${esc(tshort(x.t))}</span>`:'';
+    const c3=car?`${tm||''}${!x.act?` <span class="small muted">${esc(x.lab||'')}</span>`:''}`:String(x.y), c4=car?(x.y0!=null?(x.y0===x.y1?x.y0:x.y0+'–'+x.y1):'-'):(tm||'-');
+    return `<tr${x.open?rowTap('player',x.id,x.name+' 선수 카드'):''}><td class="num">${i+1}</td><td class="ret-nm"><b>${esc(x.name)}</b></td><td${car?'':' class="num"'}>${c3}</td><td class="${car?'ret-mn num':''}">${c4}</td><td class="num${mn.has('경기')?' ret-mn':''}">${x.g!=null?x.g:'-'}</td><td class="num ret-mn">${x.sub!=null?(isP?ipStr(x.sub):x.sub):'-'}</td><td class="num"><b>${atFmt(S.k,x.v)}</b></td></tr>`; };
+  const note=car?(rate?`통산 ${isP?'평균자책점·WHIP':'타율·출루율·장타율·OPS'}은 ${isP?minIP+'이닝':minPA+'타석'} 이상인 선수만 셉니다(리그 ${nS}시즌 기준 시즌당 ${isP?'100이닝':'300타석'}, 최대 ${isP?'1000이닝':'3000타석'}). `:'')+'1군 기록만 모아 현역과 리그를 떠난 선수를 함께 비교합니다.'
+    :(rate?`단일 시즌 ${isP?'평균자책점·WHIP':'타율·출루율·장타율·OPS'}은 그해 ${isP?'규정이닝(팀 경기 수)':'규정타석(팀 경기 수×3.1)'}을 채운 시즌만 셉니다. `:'')+`${ys.length?ys[0]+(ys.length>1?'–'+ys[ys.length-1]:''):''} 1군 시즌 기록에서 뽑았습니다.${S.t!=='all'?' 구단을 고르면 그 구단에서 낸 기록만 셉니다.':''}`;
+  const tbl=`<div class="sf-tw ret-tw"><table class="sf-t tf-t ret-t at-t"><thead><tr>${head.map(h=>`<th${mn.has(h)?' class="ret-mn"':''}>${h}</th>`).join('')}</tr></thead><tbody>${shown.map(row).join('')||`<tr><td colspan="${head.length}" class="muted wrap">조건에 맞는 기록이 없습니다.</td></tr>`}</tbody></table>${L.length>shown.length&&S.n<50?`<div class="row ret-more"><button type="button" class="btn small" data-a="atMore">50위까지 보기</button></div>`:''}</div>`;
+  return `<section class="card ret-page at-page"><div class="row between"><h2 class="sec">${car?'통산 기록 순위':'단일 시즌 기록 순위'} <em class="small muted">${esc(st[1])}</em></h2></div>${fb}<p class="small muted">${note}</p>${tbl}</section>`; }

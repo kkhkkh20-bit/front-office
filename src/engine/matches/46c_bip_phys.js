@@ -42,7 +42,24 @@ function bpAb(fs,pos){ let M=_bpAb.get(fs); if(!M){ M=new Map(); _bpAb.set(fs,M)
 function bpStart(fs,pos,D,side){ const s=BP_POS[pos]; let r=s[0], a=s[1]; const A=fs&&fs.align;
   if(BP_OF[pos])r=BP.ofD*fenceAt(D,a)+(A&&A.of||0);
   if(A&&!BP_OF[pos]&&pos!=='P'&&pos!=='C'){ if(A.ifIn&&pos!=='1B'&&pos!=='3B')r-=8; else if(A.ifIn)r-=5; if(A.shift)a+=(side==='R'?-1:1)*A.shift*12; if(A.dp&&(pos==='SS'||pos==='2B')){ r-=2.5; a+=pos==='SS'?3:-3; } if(A.cin&&(pos==='1B'||pos==='3B'))r-=7; if(A.ln&&(pos==='1B'||pos==='3B'))a+=pos==='1B'?7:-7; if(A.hrun&&pos===(side==='R'?'2B':'SS')){ r-=6; a+=pos==='2B'?-9:9; } } /* manager mode (06m mgAlign): dp = double-play depth, cin = corners in, ln = guard the lines, hrun = a middle infielder breaks to cover 2B on the hit-and-run */
-  if(pos==='C')return [0,-1.2]; return xyA(r,a); }
+  if(pos==='C')return [0,-1.2];
+  const F=fs?.gpPosition;
+  if(!F||!BP_IF[pos]&&!BP_OF[pos])return xyA(r,a);
+  const q=fielderAt(fs,pos);
+  return bpTacticsStart(pos,r,a,F.pick,q&&F.players?.[q.id],side);
+}
+function bpTacticsStart(pos,r,a,pick,x,side){
+  if(pick==='in'&&BP_IF[pos])r-=pos==='SS'||pos==='2B'?10:7;
+  if(pick==='dp'&&(pos==='SS'||pos==='2B')){ r-=3; a+=pos==='SS'?4:-4; }
+  if(pick==='deep'&&BP_OF[pos])r+=7;
+  if(pick==='left'||pick==='right'){
+    const dir=pick==='left'?1:-1;
+    if(BP_IF[pos])a+=dir*(pos==='SS'||pos==='2B'?10:5);
+    else a+=dir*3;
+  }
+  if(x){ r+=x.d*(BP_OF[pos]?7:4); a+=x.a*(side==='R'?1:-1)*(BP_OF[pos]?5:7); }
+  return xyA(r,clamp(a,-44,44));
+}
 /* distance a fielder covers in t seconds after contact (reaction, ~1 s to top speed) */
 function bpReach(ab,t,fly){ const re=(ab.of?BP.reOF:fly?BP.reIFf:ab.pos==="P"?BP.reP:ab.pos==="C"?BP.reBat:BP.reIF)-ab.dR*ab.kR; /* the pitcher reacts to a ground ball off his follow-through */ const tt=t-re; if(tt<=0)return 0; const v=(ab.of?BP.vOF:fly?BP.vIFf:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return tt<1?v*tt*tt/2:v*(tt-.5); }
 function bpRunT(ab,d){ const re=(ab.of?BP.reOF:ab.pos==="P"||ab.pos==="C"?BP.reBat:BP.reIF)-ab.dR*ab.kR, /* reIF .46 is the infielders' (12-07); the battery keeps .42 */  v=(ab.of?BP.vOF:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return re+(d<v/2?Math.sqrt(2*d/v):d/v+.5); }

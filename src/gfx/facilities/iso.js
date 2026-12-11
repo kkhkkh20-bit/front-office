@@ -145,7 +145,7 @@ function isoBusVB(lv){ const L=[140,160,176][lv]||160, W=[46,50,52][lv]||50, H=[
 const ISO_FP={indoor:[null,[12,10,40,26,12],[10,10,60,28,16],[8,8,64,30,20]],weight:[null,[10,12,34,24,14],[10,12,44,24,14],[10,12,50,24,14]],
   rehab:[null,[10,10,30,24,14],[10,10,40,24,14],[10,10,48,24,16]],lab:[null,[12,10,28,22,16],[12,10,38,22,16],[12,10,46,22,18]],
   dorm:[null,[10,10,40,22,22],[10,10,42,22,28],[10,10,46,24,36]],club:[null,[10,10,70,26,18],[10,10,70,26,18],[10,10,70,26,18]]};
-function isoBuilding(kind,lv,o){ o=o||{}; kind={ana:'lab',pen:'indoor',locker:'club'}[kind]||kind; /* 지원 시설은 비슷한 건물 그림을 쓴다 */ const X=o.x||0, Y=o.y||0, col=o.col||'#d6333f'; const g=[]; const P=(u,v,h)=>isoXY(X,Y,u,v,h);
+function isoBuilding(kind,lv,o){ o=o||{}; lv=Number(lv); lv=Number.isFinite(lv)?Math.max(0,Math.min(6,Math.floor(lv))):0; /* cafe 12-11: a broken level (NaN, 1.5) drew nothing and threw; draw the whole step below instead */ kind={ana:'lab',pen:'indoor',locker:'club',scout:'lab'}[kind]||kind; if(kind!=='fut'&&!ISO_FP[kind])kind='lab'; /* 12-10 cafe: a new facility kind (scout HQ) had no footprint and broke the whole training-facility view */ /* 지원 시설은 비슷한 건물 그림을 쓴다 */ const X=o.x||0, Y=o.y||0, col=o.col||'#d6333f'; const g=[]; const P=(u,v,h)=>isoXY(X,Y,u,v,h);
   if(o.lot!==false)g.push(isoTile(X,Y,0,0,100,70,ISO.lot));
   if(kind==='fut'){ g.push(isoFarmField(...isoXY(X,Y,17,2,0),66,lv,col)); if(o.bld!=null){ const [x,y]=P(70,60,0); g.push(isoCrane(x,y,40,26)); } return g.join(''); }
   const W={t:null,l:ISO.wL,r:ISO.wR}, FL={t:ISO.rG,l:ISO.wL,r:ISO.wR};
