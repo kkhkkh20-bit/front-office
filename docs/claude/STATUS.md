@@ -4,6 +4,8 @@ Updated 2026-12-11.
 
 ## Ready branches (12-11)
 
+- carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
+
 - fix-1211-tests-ready: 12-11 deployment fixture repairs. See HANDOFF.md.
 
 - postreview-fix-1211-ready: four post-deploy fixes with rule tests. Same-output matched origin/main.
@@ -52,8 +54,6 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Previous Codex branch
 - codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
 - Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
-- Evidence: docs/reviews/prospect-portrait-age-1203.md/.json.
-- Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
 - Ladder review/proposal: REVIEW-LADDER-BOUNDARIES-2026-12-02.md, docs/design/ladder-manager-expansion-2026-12-02.md.
 
 ## Other checkouts

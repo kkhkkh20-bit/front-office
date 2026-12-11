@@ -29,3 +29,6 @@ console.log('\n## Winter supply: distinct clear-upgrade candidates (>= rostered 
 const SU=R.flatMap(r=>r.supply||[]);
 for(const k of ['Y','A']){ const L=SU.map(w=>w.L.filter(x=>x.k===k)); const c=f=>f1(avg(L.map(a=>a.filter(f).length)));
   console.log(`${k==='Y'?'용병':'아시아쿼터'}: winters ${SU.length} · seen ${c(()=>1)} (top-up ${c(x=>x.fpt)}) · signed by AI ${c(x=>x.to==='ai')} · by user ${c(x=>x.to==='user')} · unsigned ${c(x=>x.to==='none')} · avg ovr ${f1(avg(L.flat().map(x=>x.o)))} · avg ask ${f1(avg(L.flat().map(x=>x.ask)))}`); }
+console.log('\n## Top-up candidates (fPoolTop) and where they went by the next opening');
+const TU=R.flatMap(r=>(r.topup||[]).filter(x=>x.to!=null)), nW=R.reduce((a,r)=>a+(r.supply||[]).length,0)||1; /* winters closed by a next-opening snapshot only */
+for(const k of ['Y','A']){ const L=TU.filter(x=>x.k===k); console.log(`${k==='Y'?'용병':'아시아쿼터'}: per winter ${f1(L.length/nW)} · avg ovr ${f1(avg(L.map(x=>x.o)))} · avg ask ${f1(avg(L.map(x=>x.ask)))} · to AI ${L.filter(x=>x.to==='ai').length} · user ${L.filter(x=>x.to==='user').length} · unsigned ${L.filter(x=>x.to==='none').length} · by month ${JSON.stringify(L.reduce((m,x)=>{ m[x.m]=(m[x.m]||0)+1; return m; },{}))}`); }

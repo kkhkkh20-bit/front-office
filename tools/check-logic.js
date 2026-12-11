@@ -20848,7 +20848,8 @@ T('[외국인 후보 12-12] 겨울 시장에 확실한 보강 후보(리그 중�
   const o=FO_RNG; let c=0; FO_RNG=()=>{ c++; return o(); }; let n; try{ n=fPoolTop(); }finally{ FO_RNG=o; }
   ok(c===0,'본 난수 호출 '+c); ok(n>0,'후보 추가 없음');
   ok(fPoolMed('용병')!=null,'용병 중앙값');
-  for(const k of ['용병','아시아']){ if(fPoolMed(k)==null)continue; const g=good(k); ok(g.length>=Math.min(FPT[k].n,FPT[k].max),k+' 확실한 보강 후보 '+g.length+' 기준 '+bar(k).toFixed(1)+' 시장 최고 '+Math.max(0,...G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.foreign===k).map(q=>ovr(q))).toFixed(1)); ok(g.every(q=>q.ask>0&&q.fsrc==='agent'&&q.fpt),k+' 일반 에이전트 후보와 같은 몸값·경로'); }
+  for(const k of ['용병','아시아']){ if(fPoolMed(k)==null)continue; const g=good(k); ok(g.length===FPT[k].per,k+' 한 번 갱신에 '+FPT[k].per+'명씩 '+g.length); ok(g.every(q=>q.ask>0&&q.fsrc==='agent'&&q.fpt),k+' 일반 에이전트 후보와 같은 몸값·경로'); }
+  for(let i=0;i<9;i++)fPoolTop(); for(const k of ['용병','아시아'])ok(good(k).length===Math.min(FPT[k].n,FPT[k].max),k+' 갱신을 거듭하면 목표까지 '+good(k).length);
   ok(G.fpTop['용병']<=FPT['용병'].max&&G.fpTop['아시아']<=FPT['아시아'].max,'겨울당 상한');
   ok(fPoolTop()===0,'이미 채웠으면 더 넣지 않음');
   for(const k of ['용병','아시아'])G.fmarket=G.fmarket.filter(id=>!good(k).some(q=>q.id===id)); const n2=fPoolTop(); ok(G.fpTop['용병']<=FPT['용병'].max&&G.fpTop['아시아']<=FPT['아시아'].max&&n2<=FPT['용병'].max+FPT['아시아'].max-n+0,'같은 겨울에는 상한까지만 '+n2);

@@ -32,10 +32,13 @@ const warSnap=y=>{ const M=[]; for(const p of Object.values(G.players)){ let w=0
 const settleSnap=y=>{ for(const t of G.teams){ const L=t.b3last; if(!L||L.y!==y)continue; out.settle.push({y,tid:t.id,me:t.id===G.user,indie:!!t.indie,owner:t.owner,s:L.s,p:L.p,o:L.o,carry:L.carry,lean:L.lean||0,cutS:L.cutS,cutP:L.cutP}); } };
 const b3Snap1=()=>{ for(const t of G.teams){ const r=t.b3; if(!r)continue; out.b3.push({fy:r.fy,tid:t.id,indie:!!t.indie,owner:t.owner,sign:r.sign,fab:r.fab||0,room:r.room,line:r.line,pay0:r.pay0,carry:r.carry,lean:r.lean||0,T:r.T}); } };
 const y0=G.year; const done={};
+/* top-up candidates (fPoolTop, carry-foreign-1212 engines only): record each one when made and where he went by the next opening */
+out.topup=[]; if(typeof fPoolTop==='function'){ const f0=fPoolTop; fPoolTop=function(){ const before=new Set(G.fmarket||[]); const r=f0(); for(const id of G.fmarket||[])if(!before.has(id)){ const p=G.players[id]; if(p&&p.fpt)out.topup.push({id,y:G.year,d:G.day,m:dobj(G.day).m,k:p.foreign==='아시아'?'A':'Y',o:o1(ovr(p)),ask:p.ask||0}); } return r; }; }
+const topClose=()=>{ for(const x of out.topup)if(x.to==null){ const p=G.players[x.id]; x.to=p&&p.team!=null?(p.team===G.user?'user':'ai'):'none'; x.days=p&&p.team!=null&&p.fday!=null?null:null; } };
 /* winter supply: every agency/scout candidate seen on the market during the offseason with ovr >= rostered median + 2 (same bar as fPoolTop), and where he went */
-const medOf=k=>{ const a=fRows().filter(p=>p.foreign===k).map(p=>ovr(p)).sort((x,y)=>x-y); return a.length?a[Math.floor(a.length/2)]:null; };
+const msMedOf=k=>{ const a=fRows().filter(p=>p.foreign===k).map(p=>ovr(p)).sort((x,y)=>x-y); return a.length?a[Math.floor(a.length/2)]:null; };
 const sup={}; out.supply=[];
-const supTrack=()=>{ const per=period(); if(per==='season')return; const wk=dobj(G.day).m>=10?G.year:G.year-1; const W=sup[wk]||(sup[wk]={wk,bar:{'용병':(medOf('용병')??99)+2,'아시아':(medOf('아시아')??99)+2},seen:{}});
+const supTrack=()=>{ const per=period(); if(per==='season')return; const wk=dobj(G.day).m>=10?G.year:G.year-1; const W=sup[wk]||(sup[wk]={wk,bar:{'용병':(msMedOf('용병')??99)+2,'아시아':(msMedOf('아시아')??99)+2},seen:{}});
   for(const id of G.fmarket||[]){ const p=G.players[id]; if(!p||p.team!=null||W.seen[id])continue; const o=ovr(p); if(o>=W.bar[p.foreign])W.seen[id]={k:p.foreign==='아시아'?'A':'Y',o:o1(o),ask:p.ask||0,fpt:p.fpt?1:0,d:G.day}; } };
 const supClose=wk=>{ const W=sup[wk]; if(!W)return; const L=Object.entries(W.seen).map(([id,x])=>{ const p=G.players[id]; return {...x,to:p&&p.team!=null?(p.team===G.user?'user':'ai'):'none'}; }); out.supply.push({wk,bar:W.bar,L}); delete sup[wk]; };
 const once=(k,f)=>{ if(done[k])return; done[k]=1; try{ f(); }catch(e){ out.err=(out.err||[]).concat(k+': '+String(e&&e.message||e).slice(0,120)); } };
@@ -48,7 +51,7 @@ while(G.year<y0+YEARS||!(period()==='season'&&G.day>=G.cal.open)){ if(n++>3000)b
   if(D.m===12&&D.d>=20)once('m2'+y,()=>mktSnap('dec20'));
   if(D.m===1&&D.d>=20)once('m3'+y,()=>mktSnap('jan20'));
   supTrack();
-  if(period()==='season'&&G.day>=G.cal.open&&G.year>y0)once('op'+y,()=>{ rosterSnap('open'); supClose(G.year-1); });
+  if(period()==='season'&&G.day>=G.cal.open&&G.year>y0)once('op'+y,()=>{ rosterSnap('open'); supClose(G.year-1); topClose(); });
   if(!step()){ const bl=typeof blocker==='function'?blocker():null; out.stuck=G.year+' '+dmd(G.day)+(bl?' · '+String(bl).slice(0,120):''); break; }
 }
 return out;`;

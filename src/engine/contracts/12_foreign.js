@@ -93,6 +93,7 @@ function newForeign(kind,opts){
   lvl.push(...lgAdjF(lvl[0]));
   if(lvl[0]==='NPB 1군')base=clamp(base+5,40,66); if(lvl[0]==='일본 독립리그')base=clamp(base-1.5,40,60);
   if(lvl[0]==='더블A'||lvl[0]==='독립리그')base=clamp(base-2.5,40,72); if(lvl[0]==='MLB')base=clamp(base+2,44,72); /* KBO 시장 후보는 트리플A가 중심이고, 더블A·독립리그 출신은 드물고 한 수 아래다. MLB에서 뛰던 선수는 평균이 조금 높다 */
+  if(opts.bq)base+=opts.bq; /* owner 12-12 winter top-up (fPoolTop): a better-scouted agency draw; the squeezes and caps below still apply */
   if(asia&&base>54)base=54+(base-54)*.5; /* 아시아쿼터(연봉 상한 20만 달러): 대부분 평범하고 용병보다 센 선수는 아주 드물게(커뮤니티 제안 11-11) */
   if(base>59)base=59+(base-59)*.55; /* 최상위 꼬리를 눌러 '폰세급' 에이스가 해마다 나오지 않게: 화면 80 이상은 몇 해에 한 번(커뮤니티 피드백 11-08) */
   /* 좋아 보이는 선수일수록 이유가 있다 */
@@ -254,13 +255,13 @@ function refreshFMarket(n,drop){
    but only ~4 were clear upgrades (>= rostered median + 2) over the league's median 용병, and Asia-quota 2~4 (docs/claude/carry-foreign-1212.md).
    Winter only: keep at least FPT.n clear upgrades of each kind on the agency market. A top-up candidate is an ordinary agency candidate (same newForeign
    pipeline: flaws, asks, elite cap, agency balance, public records) drawn until one clears the bar, so prices and willingness stay those of the market;
-   only the count of good ones rises. At most FPT.max per kind each winter. Seeded (withRng), no main RNG; off in world build and the first preseason (fImportFutureOn). Same market for every club */
-const FPT={'용병':{n:6,max:6,d:2,tries:40},'아시아':{n:4,max:3,d:2,tries:30}};
+   only the count of good ones rises (top-up draws start from a slightly higher base, FPT.bq). At most FPT.max per kind each winter and FPT.per per refresh. Seeded (withRng), no main RNG; off in world build and the first preseason (fImportFutureOn). Same market for every club */
+const FPT={'용병':{n:6,max:6,per:2,d:2,tries:40,bq:5},'아시아':{n:4,max:3,per:1,d:2,tries:30,bq:2}}; /* per: at most this many per market refresh, so top-ups arrive through the winter (Dec 1 / Feb 1 / Mar 1 refreshes) instead of all on the first day, when AI renewals and weekly upgrades take them at once */ /* bq: base bump for top-up draws (without it a 용병 draw cleared median+2 under 1 in 40: agency balance and the import tail cap it) */
 function fPoolMed(kind){ const a=[]; for(const p of Object.values(G.players))if(p.team!=null&&p.foreign===kind&&!p.ret)a.push(ovr(p)); if(a.length<5)return null; a.sort((x,y)=>x-y); return a[Math.floor(a.length/2)]; }
 function fPoolTop(){ if(!fImportFutureOn()||period()==='season'||!G.fmarket)return 0; const wk=ovpWk(), Q=G.fpTop&&G.fpTop.wk===wk?G.fpTop:(G.fpTop={wk,'용병':0,'아시아':0}); let add=0;
   for(const kind of ['용병','아시아']){ const C=FPT[kind], med=fPoolMed(kind); if(med==null)continue; const bar=med+C.d;
     let have=G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.team==null&&q.foreign===kind&&q.fsrc!=='scout'&&ovr(q)>=bar).length;
-    while(have<C.n&&Q[kind]<C.max){ const i=Q[kind]++; const p=withRng(rngHash('fpool-top',wk,kind,i,G.day),()=>{ for(let k=0;k<C.tries;k++){ const n0=G.nextId, q=newForeign(kind,{market:true}); if(ovr(q)>=bar)return q; delete G.players[q.id]; apDirty(); G.nextId=n0; } return null; });
+    let k0=0; while(have<C.n&&Q[kind]<C.max&&k0++<C.per){ const i=Q[kind]++; const p=withRng(rngHash('fpool-top',wk,kind,i,G.day),()=>{ for(let k=0;k<C.tries;k++){ const n0=G.nextId, q=newForeign(kind,{market:true,bq:C.bq}); if(ovr(q)>=bar)return q; delete G.players[q.id]; apDirty(); G.nextId=n0; } return null; });
       if(!p)continue; p.fpt=1; G.fmarket.push(p.id); have++; add++; } }
   return add; }
 function foreignOpen(){ const per=period(); if(per==='post')return false; if(per==='season')return G.day<=foreignDL(); return G.day>=KD(12,1)||per==='pre'; }
