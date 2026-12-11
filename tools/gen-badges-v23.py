@@ -10,18 +10,25 @@
 import base64, hashlib, io, json, os, re
 from PIL import Image
 from source_manifest import source_file
+from expansion_badge_art import badge_art
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VER=os.environ.get('EXPKIT_VER','v23b'); assert VER in ('v23','v23b'), VER
 src=open(source_file('engine','01_rules.js'),encoding='utf8').read()
 NT=len(re.findall(r"\{city:'([^']+)',nick:'([^']+)'",src.split('const TEAM_DEF=[')[1].split('];')[0])); assert NT==10
-KIT=re.findall(r"\{key:'([a-z_]+)'",src.split('const EXP_KIT=[')[1].split('];')[0]); assert KIT==['expansion_a','expansion_b'], KIT
-def webp(im,n=None):
-    o=io.BytesIO(); (im if n is None or im.size==(n,n) else im.resize((n,n),Image.LANCZOS)).save(o,'WEBP',quality=90,method=6,exact=False)
+KIT = [(key,re.findall(r"#[0-9a-fA-F]{6}",palette)) for key,palette in
+       re.findall(r"\{key:'([a-z_]+)',hue:\d+,pal:\[([^\]]+)\]",src.split('const EXP_KIT=[')[1].split('];')[0])]
+ORIGINAL = [key for key,_ in KIT[:2]]
+assert ORIGINAL == ['expansion_a','expansion_b'], ORIGINAL
+expansion = open(source_file('engine','89_league_expansion.js'),encoding='utf8').read()
+NICK = re.findall(r"'([^']+)'",expansion.split('const EXP_NICK=[')[1].split('];')[0])
+assert len(KIT) == len(NICK) == 10
+def webp(im,n=None,method=6):
+    o=io.BytesIO(); (im if n is None or im.size==(n,n) else im.resize((n,n),Image.LANCZOS)).save(o,'WEBP',quality=90,method=method,exact=False)
     return 'data:image/webp;base64,'+base64.b64encode(o.getvalue()).decode()
 out={}
 if VER=='v23':
     BASE='assets/v23/expansion_kits'; M=json.load(open(os.path.join(ROOT,BASE,'manifest.json'),encoding='utf8'))
-    for i,k in enumerate(KIT):
+    for i,k in enumerate(ORIGINAL):
         b=M['badges'][k]; raw=open(os.path.join(ROOT,BASE,b['path']),'rb').read()
         assert hashlib.sha256(raw).hexdigest()==b['sha256'], ('체크섬(파일이 바뀜)',k)
         im=Image.open(io.BytesIO(raw)).convert('RGBA'); assert im.size==(320,320), im.size
@@ -35,12 +42,24 @@ else:
         rel=T[k]['assets'][kind][sz]; raw=open(os.path.join(ROOT,BASE,rel),'rb').read()
         assert hashlib.sha256(raw).hexdigest()==SUM[rel], ('체크섬(파일이 바뀜)',rel)
         im=Image.open(io.BytesIO(raw)).convert('RGBA'); assert im.size==(int(sz),)*2, (rel,im.size); return im
-    for i,k in enumerate(KIT):
+    for i,k in enumerate(ORIGINAL):
         assert T[k]['wordmark']==WM[k], (k,T[k]['wordmark'])
         out[str(NT+i)]={'k':k,'n':'','s':webp(load(k,'mark','64')),'l':webp(load(k,'mark','128')),'c':webp(load(k,'crest','256')),'m':40}
+variants={}
+for i,(key,palette) in enumerate(KIT[2:],2):
+    tid=str(NT+i)
+    variants[tid]={}
+    for nick in NICK:
+        variants[tid][nick]={'k':key,'n':nick,
+          's':webp(badge_art(nick,palette,64),method=4),
+          'l':webp(badge_art(nick,palette,128),method=4),
+          'c':webp(badge_art(nick,palette,256,crest=True),method=4),'m':40}
+    out[tid]=variants[tid].pop(NICK[i])
 body=('/* 자동 생성: python3 tools/gen-badges-v23.py (손으로 고치지 않는다). 신생 구단 배지('+BASE+', 키트 = 엔진 EXP_KIT 순서). '
   'BADGE_IMG(00a_badges_data.js)와 같은 꼴: 키는 구단 번호, s=마크 64px·l=마크 128px·c=크레스트 256px, m=크레스트를 쓰는 가장 작은 자리(px, 없으면 항상 크레스트). 신생 구단 엠블럼은 여기 한 곳에만 있다 */\n'
   'const BADGE_EXP='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
+  'const BADGE_EXP_NICK='+json.dumps(variants,ensure_ascii=False,separators=(',',':'))+';\n'
+  "function expBadge(tid,nick){ const b=BADGE_EXP[tid]; return (Object.hasOwn(BADGE_EXP_NICK[tid]||{},nick)?BADGE_EXP_NICK[tid][nick]:null)||(nick==='뉴스타즈'?BADGE_EXP_NICK[tid]?.스타즈:null)||b; }\n"
   "if(typeof BADGE_IMG!=='undefined')for(const k in BADGE_EXP)if(!BADGE_IMG[k])BADGE_IMG[k]=BADGE_EXP[k];\n")
 p=os.path.join(ROOT,'src','ui','assets','00a2_badges_exp_data.js'); open(p,'w',encoding='utf8').write(body)
 print('완료',p,len(body),{k:{z:len(v[z]) for z in 'slc'} for k,v in out.items()})
