@@ -19960,6 +19960,63 @@ T('[12-11 코치 풀 검수] AI 학교와 고교 운영 이사 후보는 같은 
   const L2=cpDirSwap(S,[gen,Object.assign({},gen,{id:'h2'})]); ok(L2[0].cp==='c99002'&&L2[1].id==='h2','한 사람은 한 자리만');
 });
 
+T('[세이번트 투구] 실제 정규시즌 투구만 경기 반영 때 집계하고 중계 기록 옵션과 무관하다',()=>{
+  fresh(); G.day=G.cal.open; for(const t of G.teams)setEntry(t.id);
+  const h=G.user,a=G.teams.find(t=>t.id!==h).id, day=G.day;
+  const old=simGame(day,h,a,false);
+  ok(!old.pitchStats&&old.pbp.some(r=>r[15]?.pitches.length),'기존 중계용 공별 기록 시나리오');
+  applyGame(day,h,a,old,false);
+  ok(!G.pitchY,'중계용 공별 기록 유입');
+  const saved=JSON.stringify(G);
+  PITCH_ENGINE=1;
+  try{
+    globalThis.__seed(1811);
+    const game=simGame(day,h,a,false), calls=globalThis.__rngCalls();
+    const audit={}, hits=/^(1B|2B|3B|HR)$/;
+    for(const r of game.pbp){
+      if(!r[15]?.simulated)continue;
+      for(const p of r[15].pitches)ok(Number.isInteger(p.rpm)&&p.rpm>0,'실제 공 회전 누락');
+      const seq=r[15].pitches,last=seq[seq.length-1], x=audit[r[2]]??(audit[r[2]]={n:0,h:0,ab:0,rpm:0,velo:0});
+      x.n+=seq.length; x.h+=hits.test(r[3]); x.ab+=hits.test(r[3])||r[3]==='K'||r[3]==='DP'||(r[3]==='OUT'&&r[18].ab===1);
+      x.rpm+=seq.reduce((n,p)=>n+p.rpm,0); x.velo+=seq.reduce((n,p)=>n+p.v,0);
+      ok(last.t,'실제 마지막 공 구종 누락');
+    }
+    ok(Object.keys(audit).length>=2&&!G.pitchY,'반영 전 시즌 집계 또는 실제 투수 표본 누락');
+    for(const [id,expected] of Object.entries(audit)){
+      const actual=Object.values(game.pitchStats[id].types).reduce((sum,p)=>{
+        for(const key in sum)sum[key]+=p[key]; return sum;
+      },{n:0,h:0,ab:0,rpm:0,velo:0});
+      ok(JSON.stringify(actual)===JSON.stringify(expected),'실제 공과 구종별 합계 불일치 '+id);
+    }
+    G=JSON.parse(saved); globalThis.__seed(1811);
+    const silent=simGame(day,h,a,false,{pitchRecords:false});
+    ok(globalThis.__rngCalls()===calls&&JSON.stringify(silent.pitchStats)===JSON.stringify(game.pitchStats),'중계 옵션에 따라 투구 통계나 주 난수 변경');
+    ok(!silent.pbp.some(r=>r[15]),'공별 중계 기록 옵션 무시');
+    applyGame(day,h,a,silent,false);
+    ok(JSON.stringify(JSON.parse(JSON.stringify(G)).pitchY[G.year])===JSON.stringify(silent.pitchStats),'실제 경기 합계 저장 오류');
+    const total=JSON.stringify(G.pitchY);
+    const post=simGame(day,h,a,true);
+    ok(!post.pitchStats&&JSON.stringify(G.pitchY)===total,'포스트시즌 집계 유입');
+  }finally{ PITCH_ENGINE=0; PE_SEQ=null; }
+});
+T('[세이번트 투구] 분모별 최소 표본과 동률·피안타율 방향을 적용한다',()=>{
+  fresh();
+  const p=(t,res,x)=>({t,res,x,y:.5,v:144,rpm:2200});
+  const lines={};
+  for(let i=0;i<100;i++){
+    pitchStatsPA(lines,1,[p('직구','헛스윙',-.1),p('커브','스트라이크',.5),p('직구','타격',.5)],i%4===0?'1B':'OUT',i%4===1);
+    pitchStatsPA(lines,1,[p('슬라이더','몸에 맞는 공',2)],'HBP',false);
+  }
+  const row=lines[1], fb=row.types.직구;
+  ok(pitchStatValue(row,'whiff')===.5&&pitchStatValue(row,'chase')===.5&&pitchStatValue(row,'csw')===.5,'분모 또는 루킹/헛스윙 분류 오류');
+  ok(pitchStatValue(fb,'avg')===25/75&&pitchStatValue(fb,'velo')===144&&pitchStatValue(fb,'rpm')===2200,'희생플라이 또는 구종별 분모 오류');
+  ok(pitchStatValue(row.types.커브,'avg')===null&&pitchStatValue({...fb,n:49},'velo')===null,'표본 미달에 값 표시');
+  const peers=Array.from({length:15},(_,i)=>({types:{직구:{...fb,h:i===0?25:35},커브:{...fb,h:0}}}));
+  ok(pitchStatPercentile(peers,'avg',25/75,'직구')===97&&pitchStatPercentile(peers,'avg',0,'커브')===50,'피안타율 방향, 동률 또는 구종별 집단 오류');
+  ok(pitchStatPercentile(peers.slice(1),'avg',25/75,'직구')===null,'비교 표본 미달에 백분위 표시');
+  pitchStatsCommit(G.year,lines); pitchStatsCommit(G.year+1,lines); pitchStatsCommit(G.year,lines);
+  ok(G.pitchY[G.year][1].n===800&&G.pitchY[G.year+1][1].n===400,'시즌 구분 또는 합산 오류');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
