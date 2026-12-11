@@ -85,6 +85,11 @@ const ELITE_N0=7, ELITE_SLOPE=1.0; /* 11-17 정상급 수 보정(구단주: 리�
 function eliteN80(){ const y=G.year; if(G.elN&&G.elN.y===y&&G.elN.d===2)return G.elN; const n=Object.values(G.players).filter(p=>!p.prospect&&!p.retired&&!p.foreign&&p.team!=null&&FrontOfficeCore.dvL(ovr(p))>=80).length; const b=ELITE_N0; G.elN={y,n,d:2,f:+clamp(1-(n-b)/b*ELITE_SLOPE,.3,1.05).toFixed(3)}; return G.elN; }
 function eliteGrowF(o,p){ if(!WORLD_BUILD)return 1; /* owner 11-29: no growth brake after the start world; each player stops at his own ceiling (potShape). Kept during world build so the start world is unchanged */ const d=FrontOfficeCore.dvL(o); if(d<76)return 1; return eliteN80().f*(d>=86&&!(p&&p.starT)?.55:1); } /* 세대 재능(starTail)은 90 근처 추가 억제(.55)를 받지 않는다(11-20 상단 꼬리: 이 억제 때문에 잠재력 74~78 세대 재능이 내부 66~69에서 멈췄다). 정상급 수 보정(eliteN80)은 그대로 받는다 */
 const DRAFT_READY=.15, DRAFT_SUPER=.2;
+/* cafe 12-11 (rookie strength): ready-now picks were made almost finished (gap to potential ~6, display ~61, above the median 1군 regular), so the
+   top pick of nearly every class looked like a starter on draft day and grew little. They now start at 1군-entry level (display ~46-53) with 9-13 left
+   to grow; the once-a-few-years super pick starts at display ~54-60. Same draws as before (only the bounds of the same rnd calls change), off in world
+   build (start world unchanged), same rule for every club. See docs/claude/rookie-balance-1211.md */
+const RDY_GAP=()=>WORLD_BUILD?[4,9]:[9,13], RDY_T=()=>WORLD_BUILD?[47,56]:[47,52], SUP_GAP=()=>WORLD_BUILD?[5,9]:[9,12], SUP_T=()=>WORLD_BUILD?[53,60]:[51,55];
 /* 상단 꼬리(11-20, 구단주 결정: 20-80 표기 70 이상 MVP급이 시즌마다 리그에 1~2명, 75 이상은 여러 시즌에 한 번).
    측정(시드 7·8, #292 기준): 18시즌 동안 국내 선수 최고가 내부 68.9(표기 67). 원인은 잠재력 분포 꼭대기가 얕은 것 — 한 해 후보 140명의 잠재력이 N(43,8)이라 최고가 대개 64~71이고,
    정점은 잠재력보다 평균 10 낮다(실현율·잠재력 정리). 표기 70(내부 71.5)에 닿으려면 잠재력 74 안팎에 실현율 0.9 이상이 필요한데 그런 신인이 사실상 나오지 않았다. 표기 변환(50+내부−52)은 일차식이라 위쪽이 눌리지 않는다.
@@ -159,11 +164,11 @@ function makeDraftClass(){
      이정후·강백호·소형준·이의리·김택연처럼 첫해부터 자리 잡는 상위 지명은 있지만 대부분은 아니다(가정 목표: 1년차 주전 20~30%) */
   const readyVelo=new Map();
   { const sc=typeof amClubScale==='function'?amClubScale():1; const top=cls.map(id=>G.players[id]).filter(p=>p.pot>=54).sort((a,b)=>b.pot-a.pot).slice(0,Math.round(5*sc)); /* 12-08: tiers grow with the league (5 and 3 at 10 clubs); extras on a side stream */
-    const rdy=p=>{ if(R()<DRAFT_READY){ const t=clamp(p.pot-rnd(4,9),47,56); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } };
+    const rdy=p=>{ if(R()<DRAFT_READY){ const g=RDY_GAP(), b=RDY_T(), t=clamp(p.pot-rnd(g[0],g[1]),b[0],b[1]); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } };
     top.forEach((p,i)=>{ if(i<5)rdy(p); else withRng(rngHash('drRdy',G.year,p.id),()=>rdy(p)); });
-    if(top[0]&&R()<DRAFT_SUPER){ const p=top[0]; p.pot=clamp(p.pot+rnd(3,7),60,79); setOvr(p,clamp(p.pot-rnd(5,9),53,60)); p.ready=true; p.dt=R()<.5?'early':'norm'; }
+    if(top[0]&&R()<DRAFT_SUPER){ const p=top[0]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; }
     const mainReady=top.slice(0,5).filter(p=>p.ready);
-    if(sc>1&&top[1])withRng(rngHash('drSup',G.year,top[1].id),()=>{ if(R()<DRAFT_SUPER*(sc-1)){ const p=top[1]; p.pot=clamp(p.pot+rnd(3,7),60,79); setOvr(p,clamp(p.pot-rnd(5,9),53,60)); p.ready=true; p.dt=R()<.5?'early':'norm'; } });
+    if(sc>1&&top[1])withRng(rngHash('drSup',G.year,top[1].id),()=>{ if(R()<DRAFT_SUPER*(sc-1)){ const p=top[1]; p.pot=clamp(p.pot+rnd(3,7),60,79); { const g=SUP_GAP(), b=SUP_T(); setOvr(p,clamp(p.pot-rnd(g[0],g[1]),b[0],b[1])); } p.ready=true; p.dt=R()<.5?'early':'norm'; } });
     starTail(cls); for(const id of cls)potShape(G.players[id]); /* ceiling shape (owner 11-29): after every potential adjustment of the class */
     top.slice(0,Math.round(3*sc)).forEach(p=>{ p.blue=1; }); /* 대어 셋: 성장 실현율 하한이 높다(04_growth). 상위 지명과 하위 지명의 차이가 실제로 나게(사용자 11-13: 우승팀 10순위가 손해가 되게) */
     for(const p of top.filter(q=>q.ready)){
