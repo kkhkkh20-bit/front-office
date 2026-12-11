@@ -1,7 +1,7 @@
 /* Reuse the save codec. Load the spreadsheet bundle only for the optional workbook. */
 const PATCH_FILE_MAX=24*1024*1024;
 const PATCH_JSON_MAX=4*1024*1024;
-const PATCH_IMAGE_INPUT_MAX=4*1024*1024;
+const PATCH_IMAGE_INPUT_MAX=20*1024*1024; // owner 12-11: phone photos of any size are resized on import
 function patchFileBytes(src){
   const [head,data]=src.split(',');
   const ext=/^data:image\/(png|webp);base64$/.exec(head)?.[1];
