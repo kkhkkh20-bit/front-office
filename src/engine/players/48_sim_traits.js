@@ -5,6 +5,17 @@ function pitchDelivery(p){if(p&&DELIVERY_LABEL[p.delivery])return p.delivery;con
    선수 상세의 세부 능력(좌·우 상대, 삼진 회피, 갭 파워, 도루, 주루 센스, 수비 범위, 포구, 송구, 병살·중계, 도루 저지,
    무브먼트, 구종, 견제, 땅볼·뜬공 성향)은 모두 같은 고정 성향 값(trt)에서 나오고, 1군·퓨처스 경기 결과에 똑같이 반영된다 */
 const trt=(p,k,s)=>hn('dt'+k,p.id)*(s||4);
+
+/* Preferred plays are derived on demand. Positive values mean patience at the
+   plate or pull on contact, depending on the axis. World generation uses neither. */
+function batterPlatePreference(b){
+  if(WORLD_BUILD>0)return 0;
+  const patience=trt(b,'approach',1);
+  return Math.abs(patience)>=1.15?Math.sign(patience):0;
+}
+function batterSprayPreference(pull){
+  return WORLD_BUILD===0&&Math.abs(pull)>=1.15?Math.sign(pull):0;
+}
 const PITCHES=['슬라이더','커브','체인지업','포크','커터','투심','스위퍼'];
 function gbT(p){ return clamp(hn('gb',p.id),-1.6,1.6); } /* +면 땅볼형 */
 /* 삼진 회피(세부 능력): 경기 계산의 삼진 확률과 같은 비중(컨택 .7·선구 .3, 11-15)과 삼진 성향 */

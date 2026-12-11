@@ -148,10 +148,10 @@ const AT_ST={H:[['war','WAR'],['g','경기'],['h','안타'],['hr','홈런'],['rb
   P:[['war','WAR'],['g','경기'],['w','승'],['sv','세이브'],['hld','홀드'],['ip','이닝'],['so','탈삼진'],['era','평균자책점',1,1],['whip','WHIP',1,1]]};
 function atVal(h,k,war){ if(k==='war')return war; if(k==='ip')return h.outs||0; if(k==='avg'||k==='obp'||k==='slg'||k==='ops')return bRate(archFull(h))[k]; if(k==='era'||k==='whip')return h.outs?pRate(archFull(h))[k]:null; return h[k]||0; }
 function atFmt(k,v){ return v==null?'-':k==='war'?(+v).toFixed(1):k==='ip'?ipStr(v):k==='era'||k==='whip'?(+v).toFixed(2):['avg','obp','slg','ops'].includes(k)?fmt3(v):String(v); }
-function atYears(){ const ys=new Set((G.history||[]).map(h=>+h.y).filter(Number.isInteger)); for(const p of Object.values(G.players))for(const h of p.hist||[])if(h.src==='import'&&!h.y2&&h.lvl==='1군')ys.add(h.y); /* imported seasons (owner 12-11) */ if(!ys.has(G.year)&&playerRows(G.year).length)ys.add(G.year); return [...ys].sort((a,b)=>a-b); }
+function atYears(){ const ys=new Set((G.history||[]).map(h=>+h.y).filter(Number.isInteger)); for(const p of Object.values(G.players))for(const h of p.hist||[])if(h.src==='import'&&!h.y2&&h.lvl==='1군')ys.add(h.y); for(const a of Object.values(G.arch||{}))for(const h of a.preStats||[])if(!h.y2&&(h.lvl||'1군')==='1군')ys.add(h.y); /* imported seasons (owner 12-11) */ if(!ys.has(G.year)&&playerRows(G.year).length)ys.add(G.year); return [...ys].sort((a,b)=>a-b); }
 function atCareer(){ const key=G.day+':'+(G.games||[]).length+':'+Object.keys(G.arch||{}).length; if(UI._atC&&UI._atC.k===key&&UI._atC.g===G)return UI._atC.v; const out=[];
   for(const x of careerBoard()){ const p=G.players[x.id], a=!p&&G.arch?G.arch[x.id]:null; let rows=null, wf=null;
-    if(p){ rows=(p.hist||[]).filter(h=>h.lvl==='1군'&&careerPlayed(h)); wf=h=>warOf(h,p); } else if(a&&a.rows){ rows=a.rows.filter(careerPlayed); wf=r=>+r.war||0; }
+    if(p){ const cov=impCover(p.hist); rows=(p.hist||[]).filter(h=>h.lvl==='1군'&&!cov(h)&&careerPlayed(h)); wf=h=>warOf(h,p); } else if(a&&a.rows){ rows=archCareerRows(a); wf=r=>r.src==='import'?0:+r.war||0; }
     const tot={war:0}, ts=new Set(); let y0=null,y1=null, lt=null;
     if(rows){ for(const r of rows){ for(const k of ARCH_K)tot[k]=(tot[k]||0)+(r[k]||0); tot.war+=wf(r); ts.add(r.t); if(y0==null||r.y<y0)y0=r.y; if(y1==null||r.y>=y1){ y1=r.y; lt=r.t; } } }
     else { Object.assign(tot,{war:+x.war||0,h:x.h,hr:x.hr,w:x.w,sv:x.sv}); }
