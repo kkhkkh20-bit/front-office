@@ -389,10 +389,10 @@ Object.assign(A,{
   medRest(v){ /* 12-11 stage 2: rest request from the 의무팀 report or the medical risk table (on only, never toggles off) */
     const p=G.players[+v];
     if(UI.advRun||G.unemp||!p||p.team!==G.user)return;
-    if(p.injOut>0){ toast(`${p.name}${josaPick(p.name,'은(는)')||'은(는)'} 이미 부상으로 빠져 있습니다.`); return; }
-    const was=fatigueWeekRest(p,G.day);
+    const block=injRiskRestBlock(p); if(block){ toast(block); render(); return; }
+    const was=fatigueWeekRest(p,G.day+1);
     if(!injRiskRest(p))return;
-    toast(was?`${p.name}${josaPick(p.name,'은(는)')||'은(는)'} 이미 이번 주 휴식 중입니다.`:`${p.name}${josaPick(p.name,'을(를)')||'을(를)'} ${dmd(G.day+6)}까지 쉬게 합니다.`);
+    toast(was?`${p.name}${josaPick(p.name,'은(는)')||'은(는)'} 이미 이번 주 휴식 중입니다.`:`${p.name}${josaPick(p.name,'을(를)')||'을(를)'} 내일부터 ${dmd(injRiskRestUntil())}까지 쉬게 합니다.`);
     save();
     render();
   },

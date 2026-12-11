@@ -19128,7 +19128,7 @@ T('[12-11 부상 2단계] 주간 의무팀 보고는 시즌 중 우리 1군 고�
   ok(m&&G.mail[0]===m&&m.body.includes(p.name)&&m.acts.some(x=>x.a==='medRest'&&x.v===p.id),'고위험 선수가 보고에 없음');
   ok(!actOf(otherT()).some(q=>m.body.includes('· '+q.name+'(')),'다른 구단 선수가 보고에 들어감');
   ok(globalThis.__rngState()===rng,'보고가 본게임 난수를 씀');
-  ok(injRiskRest(p)&&p.fatRest.tid===G.user&&p.fatRest.until===G.day+6&&fatigueWeekRest(p,G.day+6)&&!fatigueWeekRest(p,G.day+7),'휴식 7일이 맞지 않음');
+  ok(injRiskRest(p)&&p.fatRest.tid===G.user&&p.fatRest.until===G.day+7&&fatigueWeekRest(p,G.day+7)&&!fatigueWeekRest(p,G.day+8),'휴식 7일이 맞지 않음'); /* old: until G.day+6 (request day's games are already played) */
   const u=p.fatRest.until; G.day++; injRiskRest(p); ok(p.fatRest.until===u,'이미 쉬는 선수의 휴식이 바뀜'); G.day--;
   ok(!injRiskList(G.user,2).some(x=>x.p===p),'휴식 중인 선수가 다시 권고 명단에 오름');
   const o=actOf(otherT())[0]; ok(!injRiskRest(o)&&!o.fatRest,'다른 구단 선수에게 휴식 지시가 들어감');
@@ -19209,6 +19209,45 @@ T('[12-11 의무팀 검수] 보고일 기준 휴식 만료와 이전 보고서 �
     ok(!injRiskMailRestOpen(m,a)&&!injRiskMailRestOpen(m,{}),'지난주 보고서의 요청이 열려 있음');
     ok(!injRiskMailRestOpen({day:G.day,day0:day},{}),'다시 알린 보고서의 기한이 연장됨');
   }finally{ G.day=day; }
+});
+T('[12-11 의무팀 2차 검수 1] 휴식 요청은 그날 경기가 끝난 뒤이므로 다음 날부터 남은 경기일 7일을 모두 쉰다',()=>{
+  fresh(); G.day=G.cal.open+10;
+  const p=actOf(G.user).find(q=>!q.isP&&!(q.injOut>0)); delete p.fatRest;
+  ok(injRiskRest(p)&&p.fatRest.until===G.day+7,'휴식 만료일 '+(p.fatRest&&p.fatRest.until-G.day));
+  let n=0; for(let d=G.day+1;d<=G.day+14;d++)if(fatigueWeekRest(p,d))n++;
+  ok(n===7&&fatigueWeekRest(p,G.day+1)&&!fatigueWeekRest(p,G.day+8),'요청 다음 날부터 7일이 아님 '+n);
+  const src=__src1122('src/engine/progression/07_daily.js'); ok(src.indexOf('playDay(day)')<src.indexOf('injRiskWeekly()'),'보고가 그날 경기 전에 옴');
+  G.mail.length=0; for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; } p.fat=80; const m=injRiskWeekly();
+  ok(m&&m.body.includes('다음 날부터 7일')&&!m.body.includes('요청한 날부터'),'보고 본문 만료 문구');
+});
+T('[12-11 의무팀 2차 검수 2] 트레이드·2군 강등·이직 뒤에는 보고서 휴식 버튼이 닫히고 눌러도 휴식이 들어가지 않는다',()=>{
+  fresh(); G.day=G.cal.open+10;
+  for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; }
+  const p=actOf(G.user).find(q=>!q.isP&&!(q.injOut>0)); p.fat=80;
+  const m=injRiskWeekly(), a=m&&m.acts.find(x=>x.a==='medRest'&&x.v===p.id), V=eval(__foreign993MailUiSrc());
+  ok(a&&V.mailActionStatus(m,a)===null,'보고 직후 휴식 버튼이 닫힘');
+  const t0=p.team; p.team=otherT();
+  ok(V.mailActionStatus(m,a)?.expired&&!injRiskRest(p)&&!p.fatRest,'트레이드된 선수 버튼이 열려 있음'); p.team=t0;
+  const e1=p.e1, ys=p.ys; if(entryOn())p.e1=false; else p.ys=true;
+  ok(!actOf(G.user).includes(p)&&V.mailActionStatus(m,a)?.expired&&!injRiskRest(p)&&!p.fatRest,'2군 선수에게 휴식이 들어감');
+  p.e1=e1; p.ys=ys;
+  const ctx=m.ctx; m.ctx={...(ctx||{}),tid:otherT()};
+  ok(V.mailActionStatus(m,a)?.text.includes('이전 구단'),'이전 구단 보고서 버튼이 열려 있음'); m.ctx=ctx;
+  const un=G.unemp; G.unemp=true; ok(V.mailActionStatus(m,a)?.expired&&!injRiskRest(p),'야인 상태에서 버튼이 열림'); G.unemp=un;
+  ok(V.mailActionStatus(m,a)===null&&injRiskRest(p)&&p.fatRest.until===G.day+7,'원상 복구 뒤 휴식이 안 됨');
+});
+T('[12-11 의무팀 2차 검수 3] 상대 위험 지수는 실제 부상 판정의 구단 보정(1군 부상자 3명 0.70, 4명 이상 0.45)을 같이 곱한다',()=>{
+  fresh(); G.day=G.cal.open+10;
+  const L=actOf(G.user).filter(q=>!(q.injOut>0)), p=L.find(q=>!q.isP), rng=globalThis.__rngState();
+  ok(injClubF(G.user)===1&&injRiskOf(p).f.club===1,'부상자 없을 때 구단 보정');
+  const base=injRiskOf(p).v, hurt=L.filter(q=>q!==p).slice(0,4);
+  const hurtOne=q=>{ q.injOut=20; q.injHist=[...(q.injHist||[]),{d:G.day-1,days:20,t:G.user,g:1,k:'ham'}]; };
+  hurt.slice(0,3).forEach(hurtOne);
+  ok(injClubF(G.user)===.7&&Math.abs(injRiskOf(p).v-base*.7)<1e-9,'부상자 3명 보정 '+injClubF(G.user)+' '+(injRiskOf(p).v/base));
+  hurtOne(hurt[3]);
+  ok(injClubF(G.user)===.45&&Math.abs(injRiskOf(p).v-base*.45)<1e-9&&injRiskOf(p).f.club===injClubF(p.team),'부상자 4명 보정');
+  const o=actOf(otherT()).find(q=>!q.isP); ok(injRiskOf(o).f.club===injClubF(o.team),'AI 구단도 같은 보정');
+  ok(globalThis.__rngState()===rng,'구단 보정 계산이 난수를 씀');
 });
 T('[12-11 의무팀 검수] 상대 위험 문구와 패치노트 문체',()=>{
   ok(INJR_LABEL.includes('경기 전 상대')&&['경기 중 피로','구장 잔디','선발·구원','100구 초과'].every(x=>INJR_SCOPE.includes(x)),'경기 전 지표의 범위가 불명확함');

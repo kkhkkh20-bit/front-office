@@ -69,7 +69,7 @@ function medFM(){ const ps=playersOf(G.user).filter(p=>!p.ys&&!(p.injOut>0)), R=
     <td>${h?h.g:0}경기</td><td><b class="${(x.p.fat||0)>=60?'warn':''}">${word(x.p.fat||0,35,60)}</b><i class="md-bar"><u style="width:${Math.round(clamp(x.p.fat||0,0,100))}%"></u></i></td>
     <td class="${x.f.inj>=1.6?'warn':x.f.inj<=.6?'good':''}">${x.f.inj>=2?'매우 잦음':x.f.inj>=1.6?'잦은 편':x.f.inj<=.6?'튼튼함':'보통'}</td>
     <td>${x.p.isP?`팔 부하 ${Math.round((x.arm||0)*100)}%${x.cd?` · ${x.cd}연투`:''}`:'-'}</td>
-    <td><div class="md-risk r${t}"><b>부상 위험 ${TL[t]}</b><span>${esc(why(x))}</span>${act1.has(x.p)&&t>=1?(fatigueWeekRest(x.p,G.day)?'<span class="small muted">이번 주 휴식 중</span>':`<button type="button" class="btn sm" data-a="medRest" data-v="${x.p.id}">이번 주 휴식</button>`):''}</div></td></tr>`; }).join('');
+    <td><div class="md-risk r${t}"><b>부상 위험 ${TL[t]}</b><span>${esc(why(x))}</span>${act1.has(x.p)&&t>=1?(fatigueWeekRest(x.p,G.day+1)?'<span class="small muted">이번 주 휴식 중</span>':`<button type="button" class="btn sm" data-a="medRest" data-v="${x.p.id}">이번 주 휴식</button>`):''}</div></td></tr>`; }).join('');
   const ML=injNowList(), IL=ML.filter(x=>x.st==='out').map(x=>x.p), RC=ML.filter(x=>x.st==='rec') /* 공통 의무 명단과 같은 대상(육성·상무·대표팀 차출 재활 선수, 검수 11-09zy) */, sev=d=>d>=60?3:d>=21?2:d>=8?1:0, SN=['경미','가벼움','보통','심각'], SC=['','','warn','bad'];
   const cnt=[0,1,2,3].map(i=>IL.filter(p=>sev(p.injOut)===i).length);
   const bkD=x=>x.bk??(x.d+x.days); /* 실제 복귀일·해를 넘긴 부상도 같은 기준으로 */ const back=medRecentBack().slice(0,8);

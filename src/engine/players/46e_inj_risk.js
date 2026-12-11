@@ -17,8 +17,8 @@ function injRiskRefInj(){ const k=G.day+':'+G.year; if(INJR_REF&&INJR_REF.g===G&
 function injRiskFatF(p){ const ref=fatigueGameRisk(p,60,INJR_FAT_REF); return ref>0?fatigueGameRisk(p,60)/ref:1; }
 /* Pregame relative index. The game check also uses in-game fatigue, turf, and role-specific pitch counts. */
 function injRiskOf(p,day){ day=day??G.day; const sp=!!p.isP, cd=sp?consecDays(p,day+1):0, lm=sp?loadMult(p,cd,day+1):1;
-  const f={inj:(p.inj||0)/Math.max(.01,injRiskRefInj()), mult:injMult(p)/INJ_RATE, sta:sp?staI(p):1, fat:injRiskFatF(p), load:lm, age:injAgeF(p), hist:injHistMult(p,day)};
-  const v=f.inj*f.mult*f.sta*f.fat*f.load*f.age*f.hist;
+  const f={inj:(p.inj||0)/Math.max(.01,injRiskRefInj()), mult:injMult(p)/INJ_RATE, sta:sp?staI(p):1, fat:injRiskFatF(p), load:lm, age:injAgeF(p), hist:injHistMult(p,day), club:injClubF(p.team)};
+  const v=f.inj*f.mult*f.sta*f.fat*f.load*f.age*f.hist*f.club;
   return {p,f,cd,arm:sp?armRatio(p):null,v,t:injRiskTier(v)}; }
 function injRiskTier(v){ return v>=INJR_CUT[2]?3:v>=INJR_CUT[1]?2:v>=INJR_CUT[0]?1:0; }
 function injRiskWordOf(p){ return INJR_TL[injRiskOf(p).t]; }
@@ -33,15 +33,21 @@ function injRiskWhy(x){ const p=x.p, L=[];
   if(x.f.age>=1.15)L.push('나이');
   if(x.f.sta>1.08)L.push('체력 낮음');
   return L; }
-/* the user's 7-day rest request (same field and length as the game-plan toggle) */
-function injRiskRest(p){ if(!p||G.unemp||p.team!==G.user||p.injOut>0)return false; if(fatigueWeekRest(p,G.day))return true; p.fatRest={tid:G.user,until:G.day+6}; return true; }
+/* The user's 7-day rest request. It is made between days, after G.day's games were played (07_daily playDay runs before the
+   report), so the 7 rest days are G.day+1..G.day+7. Only for our own first-team players who are not injured. */
+const INJR_REST_DAYS=7;
+function injRiskRestUntil(){ return G.day+INJR_REST_DAYS; }
+function injRiskRestBlock(p){ if(!p||G.unemp||p.team!==G.user)return '대상 선수가 우리 구단을 떠났거나 더 이상 처리할 수 없습니다.';
+  if(p.injOut>0)return '이미 부상으로 빠진 선수입니다.'; if(!actOf(G.user).includes(p))return '1군 엔트리에 없는 선수입니다.'; return null; }
+function injRiskRest(p){ if(injRiskRestBlock(p))return false; if(fatigueWeekRest(p,G.day+1))return true; /* already resting tomorrow: keep the running block */
+  p.fatRest={tid:G.user,until:injRiskRestUntil()}; return true; }
 /* Older reports lack reportDay. Use their original inbox date. */
 function injRiskMailRestOpen(m,a){ const d=a.reportDay??m.day0??m.day; return Number.isInteger(d)&&G.day>=d&&G.day<d+7; }
 /* first-team players worth a rest this week, highest risk first */
-function injRiskList(tid,minTier){ return actOf(tid).filter(p=>p&&!(p.injOut>0)&&!fatigueWeekRest(p,G.day)).map(p=>injRiskOf(p)).filter(x=>x.t>=(minTier??2)).sort((a,b)=>b.v-a.v); }
+function injRiskList(tid,minTier){ return actOf(tid).filter(p=>p&&!(p.injOut>0)&&!fatigueWeekRest(p,G.day+1)).map(p=>injRiskOf(p)).filter(x=>x.t>=(minTier??2)).sort((a,b)=>b.v-a.v); }
 /* weekly 의무팀 report: regular season, user club, only when someone is at 높음 or above */
 function injRiskWeekly(){ if(!fatigueOn()||G.unemp||period()!=='season'||G.flHist)return null; const me=G.user; if(me==null||!G.teams[me])return null;
   const L=injRiskList(me,2).slice(0,INJR_REPORT_N); if(!L.length)return null;
   const line=x=>`· ${x.p.name}(${posLabel(x.p)}) 부상 위험 ${INJR_TL[x.t]}${(()=>{ const w=injRiskWhy(x); return w.length?' · '+w.slice(0,3).join(' · '):''; })()}`;
-  const body=`이번 주 ${INJR_LABEL}이 높은 1군 선수입니다. ${INJR_SCOPE}\n\n${L.map(line).join('\n')}\n\n보고일을 포함해 7일 동안 휴식을 요청할 수 있습니다. 요청한 날부터 선수는 7일 동안 선발·등판에서 빠집니다(대체 선수가 있을 때). 경기 운영 화면에서도 바꿀 수 있습니다.`;
+  const body=`이번 주 ${INJR_LABEL}이 높은 1군 선수입니다. ${INJR_SCOPE}\n\n${L.map(line).join('\n')}\n\n보고일을 포함해 7일 동안 휴식을 요청할 수 있습니다. 요청하면 다음 날부터 7일 동안 선발·등판에서 빠집니다(대체 선수가 있을 때). 경기 운영 화면에서도 바꿀 수 있습니다.`;
   return mail('팀 닥터 · 의무팀',`부상 위험 보고 · 휴식 권고 ${L.length}명`,body,{kind:'선수',acts:[...L.slice(0,3).map(x=>({l:`${x.p.name} 휴식`,a:'medRest',v:x.p.id,reportDay:G.day})),{l:'의료 화면',a:'go',v:'staff:med'}]}); }
