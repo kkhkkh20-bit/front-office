@@ -210,8 +210,10 @@ function outcome(b,p,dv,fp,fs,pcd=0){ /* fp: 경기 중 피로(투구 수와 체
     if(c==='HR'){ LBIP=bipHR(b,p); if(BPH&&fs){ const r=bpHRBall(LBIP,fs,rngHash('bphr1124',x,b.id,p.id)), L=bpLBIP(r,LBIP.side,fs,b); LBIP=L; if(r.ct===BCT.ROBBED)return 'OUT'; } return 'HR'; }
     if(c==='WALL'){ const side=bipSide(b,p); LBIP={t:'FB',pos:bipPos('FB',parkHRDir(PARK,side),side),side,wall:true}; if(BPH&&fs){ LBIP=bpLBIP(bpWallBall(LBIP,fs,rngHash('bpwall1124',x,b.id,p.id)),side,fs,b); LBIP.wall=true; } return '2B'; } /* 담장에 막힌 타구는 2루타 */
     return bipResolve(b,p,bab,qb,qp,fs); }; /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
-  const o0=fin(res0,babip); if(!peOn())return o0; /* the legacy resolution always runs on the main stream, so the PA's main R() calls stay the same with the engine on */
-  const pe=peResolve(b,p,fs,{bb,k,hbp,hrA,wall:pm<1?Math.max(0,hr-hrA):0},x,pcd); /* pitch-by-pitch engine (46e, flag off by default): side stream seeded by x; null = solver fallback (legacy result and trace) */
+  const o0=fin(res0,babip); /* always resolve the legacy PA on the main stream */
+  const preference=batterPlatePreference(b);
+  if(!peOn()&&!preference)return o0;
+  const pe=peResolve(b,p,fs,{bb,k,hbp,hrA,wall:pm<1?Math.max(0,hr-hrA):0},x,pcd,preference); /* the side stream handles pitch-engine results and falls back if the targets cannot be solved */
   if(!pe||pe===res0&&!(pe==='BIP'&&PE_BAB))return o0;
   LBIP=null; return withRng(rngHash('pe2out',x,b.id,p.id),()=>fin(pe,pe==='BIP'?babip+PE_BAB:babip)); /* an outcome the engine changed (class, or contact-quality BABIP of a ball in play) is drawn on a side stream */
 }

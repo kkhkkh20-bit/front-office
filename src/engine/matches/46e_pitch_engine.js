@@ -1,6 +1,6 @@
 /* Pitch-by-pitch engine (owner 12-07: OOTP-style, built in stages, released once). Design: docs/claude/PITCH-ENGINE.md.
-   Off by default (PITCH_ENGINE=0): nothing here runs, the main R() stream and every output stay as they were.
-   On (calibration harness tools/pitch-engine-calib.cjs, later the release switch): outcome() still draws its one main x=R(),
+   The global switch is off by default. Batters with a plate preference use the pitch engine selectively.
+   When enabled, outcome() still draws its one main x=R(),
    then the plate appearance is played pitch by pitch on a side stream seeded from x (withRng), so the main call count per PA
    is unchanged. The per-PA rates that outcome() already computes from ratings, park, coaching, clutch and fatigue (bb, k, hbp, hr)
    anchor the chain: two knobs (zone shift dz, whiff shift mw) and the per-pitch HBP rate are solved so the exact count Markov
@@ -10,7 +10,7 @@
    location and pitch type (mean-preserving per PA against the anchor), per-game solve cache with warm start, trait hook points (PE_HOOKS).
    Review 12-11: outcome() always runs the legacy resolution on the main stream (same R() calls as flag off); an outcome the engine changes is
    drawn on a side stream. A solve that misses PE.tol falls back to the legacy PA. The manager's batting approach (pcd) moves early-count swing rates. */
-let PITCH_ENGINE=0; /* harness/dev switch only; not saved */
+let PITCH_ENGINE=0; /* force-on switch for harnesses; not saved */
 let PE_SEQ=null; /* pitch list of the PA outcome() just resolved (flag on only); simGame0 takes it and clears it */
 let PE_BAB=0; /* BABIP shift of the ball in play outcome() is about to resolve (contact quality, flag on only) */
 const peOn=()=>!!PITCH_ENGINE&&!(WORLD_BUILD>0);
@@ -32,7 +32,7 @@ const PE={
 };
 const PE_VOFF={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22}; /* same velocity offsets as core/pitches.mjs */
 const PE_FBK=/직구|투심|커터|싱커/;
-/* Trait hook points (player-traits plan, FM-style preferred plays; empty until traits ship, so no effect).
+/* Additional trait hooks for calibration and extensions. The built-in batter preferences run before these hooks.
    setup(S,b,p,prof): once per batter-pitcher pair per game, before peCompile. May change S.zlC[c] (zone logit add by count, pitcher approach),
      S.szM[c] / S.soM[c] (zone-swing / chase multipliers by count, batter approach), S.wf[t] (whiff factor of pitch t), S.foulC (foul share add),
      S.cqC[c] (contact-quality add by count) and the pitch mix via peOwnMix(S) then S.W[c][t] (renormalized by peCompile).
@@ -54,12 +54,22 @@ function peMix(P){ const T=P.length, W=[];
   return W; }
 function peOwnMix(S){ if(S.W===S.W0)S.W=S.W0.map(w=>Float64Array.from(w)); return S.W; } /* a setup hook copies the shared per-pitcher mix before changing it */
 /* per-pair static setup: rating shape (+ trait hooks), then compiled per-count/per-pitch constants for the chain */
-function peSetup(b,p,prof,pcd=0){ const P=prof.pitches, T=P.length, r=p.r, br=b.r, W0=prof.W||(prof.W=peMix(P));
+function peSetup(b,p,prof,pcd=0,preference=0){ const P=prof.pitches, T=P.length, r=p.r, br=b.r, W0=prof.W||(prof.W=peMix(P));
   const zCtl=((r.ctl??50)-50)*.012, chase=Math.exp(-((br.eye??50)-50)*.015), zsw=Math.exp(((br.pow??50)-50)*.004-((br.eye??50)-50)*.002), con=Math.exp(-((br.con??50)-50)*.015);
   const S={T,W0,W:W0,tz:new Float64Array(T),wf:new Float64Array(T),fb:new Uint8Array(T),zlC:new Float64Array(12),szM:new Float64Array(12).fill(zsw),soM:new Float64Array(12).fill(chase),cqC:new Float64Array(12),foulC:((br.con??50)-50)*.002};
   for(let t=0;t<T;t++){ const q=PE.T[P[t].name]||[0,1]; S.tz[t]=q[0]+zCtl; S.wf[t]=q[1]*con*Math.exp(((P[t].value??50)-50)*.012); S.fb[t]=PE_FBK.test(P[t].name)?1:0; }
+  if(preference<0){
+    S.szM[0]*=1.4;
+    S.soM[0]*=1.25;
+  }else if(preference>0){
+    S.szM[0]*=.9;
+    S.soM[0]*=.85;
+    S.foulC+=.06;
+  }
   for(const f of PE_HOOKS.setup)f(S,b,p,prof);
-  if(pcd){ const m=Math.exp(-PE.pcd*pcd); for(let c=0;c<12;c++)if(c%3<2){ S.szM[c]*=m; S.soM[c]*=m; } } /* before two strikes only: take (or attack) early pitches */
+  if(pcd){
+    const compliance=pcd*preference<0?clamp(.55+mentalOf(b)*.15,.25,.9):1;
+    const m=Math.exp(-PE.pcd*pcd*compliance); for(let c=0;c<12;c++)if(c%3<2){ S.szM[c]*=m; S.soM[c]*=m; } } /* before two strikes only: take (or attack) early pitches */
   return peCompile(S); }
 function peCompile(S){ const T=S.T; S.zb=new Float64Array(12*T); S.sz=new Float64Array(12); S.so=new Float64Array(12); S.f=new Float64Array(3);
   if(S.W!==S.W0)for(const w of S.W){ let s=0; for(let t=0;t<T;t++)s+=w[t]=Math.max(0,w[t]); for(let t=0;t<T;t++)w[t]=s>0?w[t]/s:1/T; }
@@ -124,13 +134,20 @@ function pePA(b,p,prof,S,K){ const P=prof.pitches, seq=[], hand=b.bt==='양'?(p.
   return {o,seq,cq}; }
 /* per-game cache of the pair setup and the last solution (warm start); WeakMap on the fielding side object, never saved */
 const _peCache=new WeakMap();
-function pePair(b,p,fs,prof,pcd=0){ if(!fs||PE_HOOKS.setup.length&&PE_HOOKS.nocache)return {S:peSetup(b,p,prof,pcd),K:null}; let M=_peCache.get(fs); if(!M){ M=new Map(); _peCache.set(fs,M); }
-  const key=b.id+'|'+p.id+'|'+pcd; let e=M.get(key); if(!e){ e={S:peSetup(b,p,prof,pcd),K:null}; M.set(key,e); } return e; }
+function pePair(b,p,fs,prof,pcd=0,preference=0){ if(!fs||PE_HOOKS.setup.length&&PE_HOOKS.nocache)return {S:peSetup(b,p,prof,pcd,preference),K:null}; let M=_peCache.get(fs); if(!M){ M=new Map(); _peCache.set(fs,M); }
+  const key=b.id+'|'+p.id+'|'+pcd+'|'+preference; let e=M.get(key); if(!e){ e={S:peSetup(b,p,prof,pcd,preference),K:null}; M.set(key,e); } return e; }
 /* entry from outcome(): A={bb,k,hbp,hrA,wall} target rates, x the PA's main draw, pcd the manager's batting approach.
    Returns 'BB'|'K'|'HBP'|'HR'|'WALL'|'BIP' (or null when the solve misses PE.tol: legacy PA), sets PE_SEQ and PE_BAB */
-function peResolve(b,p,fs,A,x,pcd=0){ const prof=peProfile(p,fs); PE_BAB=0; PE_SEQ=null;
+function peResolve(b,p,fs,A,x,pcd=0,preference=0){ const prof=peProfile(p,fs); PE_BAB=0; PE_SEQ=null;
+  if(preference<0){
+    A.bb*=.95;
+    A.hrA*=1.025;
+  }else if(preference>0){
+    A.bb*=1.05;
+    A.k*=.98;
+  }
   for(const f of PE_HOOKS.anchor)f(A,b,p,fs);
-  return withRng(rngHash('pe1211',x,b.id,p.id),()=>{ const e=pePair(b,p,fs,prof,pcd||0), S=e.S, K=peSolve(S,A.bb,A.k,A.hbp,e.K); if(!K.ok)return null; e.K=K; const r=pePA(b,p,prof,S,K); PE_SEQ=r.seq;
+  return withRng(rngHash('pe1211',x,b.id,p.id),()=>{ const e=pePair(b,p,fs,prof,pcd||0,preference), S=e.S, K=peSolve(S,A.bb,A.k,A.hbp,e.K); if(!K.ok)return null; e.K=K; const r=pePA(b,p,prof,S,K); PE_SEQ=r.seq;
     if(r.o!=='IP')return r.o; const ip=Math.max(1e-6,1-A.bb-A.k-A.hbp), a=PE.cq.hr, N=peCQNorm(S,K,a), ex=N.P>1e-9?N.E2/N.P:1, cw=(A.hrA+A.wall)/ip;
     const mult=Math.exp(a*r.cq)/Math.max(1e-9,ex), u=R(); /* E[mult]=1 over the PA's in-play distribution: HR and wall shares stay on the anchor */
     const o=u<Math.min(.9,A.hrA/ip*mult)?'HR':u<Math.min(.95,cw*mult)?'WALL':'BIP';
