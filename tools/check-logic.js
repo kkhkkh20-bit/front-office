@@ -17841,7 +17841,9 @@ T('[12-11 구단 회의] 모든 구단 같은 회의·스태프 기본 결정·�
   ok(teamMeetingFind('review',y,o).forecast===G.proj.indexOf(o)+1,'AI 구단도 개막 예상과 비교');
   G.teamPreseason={tid,y,rank:3,rows:{}}; ok(teamMeetingPre(tid,y).rank===3&&teamMeetingPre(o,y)===null,'예전 저장의 개막 예상 형식');
   /* development focus: staff default, GM override, growth environment */
-  const young=playersOf(tid).filter(p=>!p.prospect&&!p.foreign).slice(0,2);
+  /* The expanded squad changes draft order. Pick players who still enter develop's growth branch. */
+  const young=playersOf(tid).filter(p=>!p.prospect&&!p.foreign&&!milServing(p)&&p.age<=dtSpan(p).grow).slice(0,2);
+  ok(young.length===2,'겨울 성장 구간 육성 후보 두 명');
   delete G.teamMeetings[tid+':'+y+':review'];
   const R1=teamMeetingCreate('review',y,{dev:young.map(p=>({id:p.id,name:p.name,slot:pSlot(p),war:0})),staff:young[0].id});
   ok(teamMeetingDevMult(young[0])===TEAM_MEETING_DEV_K&&teamMeetingDevMult(young[1])===1,'선택하지 않으면 스태프 추천 선수 집중 육성');
@@ -17910,6 +17912,8 @@ T('[12-11b 구단 회의 검수] FA 입찰: 회의 가산은 보조 난수, 주 
      the AI interest loop itself (main draw, bid terms) runs for real */
   fresh(); const y=G.year; G.day=KD(11,10);
   G.fa={pool:[],offers:{},ai:{},open:true,openDay:KD(11,6),closed:false,results:[],cap:3,outN:{},y0:y};
+  /* Normal FA eligibility locks in the winter's market temperature before the first player enters the pool. */
+  faMktFix(y);
   const ag=agInit();
   for(const t of G.teams){ if(t.id===G.user)continue; for(const p of domestic(t.id).filter(p=>!p.foreign).slice(0,4)){
     p.faFrom=p.team; p.team=null; p.faGrade='C'; p.faPrevSal=p.sal||100; p.ask={annual:300,years:2}; p.ask0=300; p.agId=ag.findIndex(a=>a.size!=='big'); G.fa.pool.push(p.id); G.fa.ai[p.id]={}; } }
@@ -19246,7 +19250,13 @@ T('[12-11r 사진·로고] 엑셀 사진·로고 칸은 묶은 그림을 쓰고 
   fresh();
   const img=n=>'data:image/webp;base64,UklGR'+'A'.repeat(n);
   const A1=img(40), B1=img(44), C1=img(48);
-  const t=G.teams[1], q=Object.values(G.players).find(p=>p.team===t.id&&!p.foreign);
+  const source=G;
+  fresh();
+  const target=G;
+  G=source; worldReset();
+  /* The larger founding pool leaves more undrafted retirees. Use a slot that survives both independent drafts. */
+  const t=G.teams[1], q=Object.values(G.players).find(p=>p.team===t.id&&!p.foreign&&patchWorldPlayerId(p.id)&&target.players[p.id]?.isP===p.isP&&target.players[p.id].name!==p.name);
+  ok(q,'두 창단 명단에 살아 있고 이름은 다른 시작 선수 슬롯');
   const rng=__rngCalls(), ed=JSON.stringify(G.edited||null);
   ok(EXL_PLAY.some(c=>c[0]==='photo')&&EXL_CLUB.some(c=>c[0]==='logo'),'사진·로고 열');
   ok(exlImageKey('사진/김하늘.JPG')==='김하늘'&&exlImageKey('logos\\\\Fox.svg')==='fox','파일 이름 맞추기');
@@ -19273,7 +19283,7 @@ T('[12-11r 사진·로고] 엑셀 사진·로고 칸은 묶은 그림을 쓰고 
   ok(row&&payload.images[row.values.image]===A1&&club&&payload.images[club.image]===B1,'패치에 사진·로고');
   const off=exlPreview({'선수':excel1208Rows(q,{photo:'없음'})});
   ok(!off.errors.length&&exlApply(off).n===1&&!patchImage('p:'+q.id)&&exlPlayerCells(q).photo==='','없음은 게임 얼굴로');
-  fresh();
+  G=target; worldReset();
   const pv=patchPreview(payload,null,{sameVersion:true});
   ok(!patchApply(pv).err&&patchImage('p:'+q.id)===A1&&patchImage('club:'+t.id)===B1,'새 저장에 패치 적용 '+pv.errors.slice(0,3));
   ok(JSON.stringify(G.edited||null)==='null'||!G.edited?.n,'패치 사진·로고는 편집 표시 없음 '+JSON.stringify(G.edited));
@@ -20101,8 +20111,17 @@ T('[12-11 부상 2단계] 위험 평가는 피로에 따라 커지고, 같은 �
   ok(injRiskOf(p).t>injRiskTier(lo),'피로 70의 위험 등급이 피로 10보다 높지 않음');
   p.fat=JSON.parse(st).fat;
   ok(JSON.stringify(p)===st&&globalThis.__rngState()===rng&&globalThis.__rngCalls()===calls,'위험 평가가 선수 상태나 난수를 바꿈');
-  const q=JSON.parse(JSON.stringify(p)); q.id=-1211; q.team=a; q.fat=55; p.fat=55;
+  /* Equal medical conditions, including an actual diagnosed recurrence factor. */
+  medSetT(a,medOf(G.user));
+  const ai=team(a);
+  ai.fi={...ai.fi,it:{...ai.fi?.it,rehab:facLvK(G.user,'rehab')}};
+  delete G.coach[G.user]; delete G.coach[a]; /* both clubs use the unstaffed rehab baseline */
+  if(medOn())G.medSt.t[a]=structuredClone(medSeatsOf(G.user));
+  p.injHist=[{k:'ham2',d:G.day-42,days:28,sev:3}];
+  p.fat=55;
+  const q={...structuredClone(p),id:-1211,team:a};
   const pf=injRiskOf(p).f, qf=injRiskOf(q).f;
+  ok(pf.hist>1&&injMedF(p)===injMedF(q),'두 구단의 재발 위험을 같은 의료 환경에서 비교');
   ok(pf.fat===qf.fat&&pf.inj===qf.inj&&pf.age===qf.age&&pf.hist===qf.hist,'같은 선수 조건의 위험 요인이 구단마다 다름');
 });
 T('[12-11 부상 2단계] 주간 의무팀 보고는 시즌 중 우리 1군 고위험 선수만 담고, 휴식 버튼은 7일 휴식만 켠다 [11-09b]',()=>{
@@ -20294,7 +20313,9 @@ T('[12-11 겨울 시상] 득표 없는 후보는 글러브를 받지 않음',()=
   ok(winterGloveVote(C,[8],1,G.year,'C')[0]?.votes===1,'표를 받은 후보만 수상');
 });
 T('[12-11 겨울 시상] 시상식 당일 제안 없는 FA의 저장 요구액에 새 프리미엄만 한 번 반영',()=>{
-  fresh(); const y=G.year, p=playersOf(G.user).find(q=>!q.foreign&&!q.isP);
+  /* This case checks the premium before the separate veteran salary cap applies. */
+  fresh(); const y=G.year, p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&q.age>=27&&q.age<34);
+  ok(p,'노장 연봉 제한 대상이 아닌 FA 야수');
   p.team=null; p.aw=(p.aw||[]).filter(l=>!l.startsWith(y+' ')); p.ask={annual:200,years:1}; p.ask0=200;
   G.fa=G.fa||{}; G.fa.pool=(G.fa.pool||[]).concat(p.id); G.fa.ai=G.fa.ai||{}; delete G.fa.ai[p.id];
   const cap=Math.min(salCeil(),vetValue(p,1)); ok(cap>=210,'시나리오: 상한 여유 '+cap);
