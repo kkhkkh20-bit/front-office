@@ -68,3 +68,12 @@ button.hw-sb-g{cursor:pointer}button.hw-sb-g:hover{background:var(--panel2)}
 .hw-sb-rk>div>i{font-style:normal;color:var(--muted);text-align:center}.hw-sb-rk>div>em{font-style:normal;font-variant-numeric:tabular-nums}
 .hw-sb-rk>div.me{background:var(--panel2);font-weight:700}
 .hw-sb-rk>.btn{margin-top:6px}
+/* recent champions footer of the standings card (12-11): label + 5 cells (year over logo+name) */
+#app .hw-stand .hw-champs{margin-top:auto;flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:0 2px;padding:3px 6px 4px;border-top:1px solid var(--line);min-width:0}
+#app .hw-champs-h{grid-column:1/-1;font-size:10px;color:var(--muted);white-space:nowrap;padding-left:3px}
+#app .hw-champs button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:3px;min-width:0;padding:2px 3px;border:0;border-radius:4px;background:none;color:var(--ink);cursor:pointer;font-size:var(--ui-micro);line-height:1.15;text-align:left}
+#app .hw-champs button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#app .hw-champs i{grid-column:1/-1;font-style:normal;color:var(--muted);font-size:10px}
+#app .hw-champs b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* league attendance chart (12-11 review): never wider than its box */
+#app .lg-att-chart{max-width:100%;overflow-x:auto;overflow-y:hidden}

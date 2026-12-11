@@ -8248,7 +8248,7 @@ T('[구장 초대형] 큰 시장·최근 3시즌 연속 관중석 90% 이상이 
   const S3=megaPrep(u,.95,3); S3.xdh=S3.xdh.map(x=>({...x,y:x.y-3})); ok(newStadMegaWhy(u),'오래된 기록으로 허용');
   megaPrep(u,.95,3); ok(NEWSTAD.some(o=>o.k==='mega'&&o.cap===30000)&&NEWSTAD[0].k==='mid','초대형 규모 정의가 없음'); });
 T('[구장 초대형] 시가 한 번 더 검토한다(더 어렵다): 승인되면 착공·개장 때 3만 석, 거절되면 다른 규모를 고른다',()=>{ fresh(); const u=G.user, S=megaPrep(u,.95,3);
-  ok(newStadMegaOdds(u)<clamp(.35+(team(u).trust-50)/100+(team(u).market-1)*.6+(G.rep-50)/200,.15,.85),'초대형 검토가 신구장 협상보다 쉽다');
+  ok(newStadMegaOdds(u)<newStadTalkOdds(u),'초대형 검토가 신구장 협상보다 쉽다');
   ok(newStadPick('mega')===''&&S.proj.stage==='plan'&&S.proj.mr===G.day+NEWSTAD_MEGA.rv,'초대형 검토가 시작되지 않음'); ok(newStadPick('big').includes('검토'),'검토 중에 다른 규모로 착공');
   S.proj.mp=0; G.day=S.proj.mr; newStadTeam(u); ok(S.proj.stage==='plan'&&S.proj.noMega&&newStadMegaWhy(u).includes('거절'),'거절 뒤 처리가 다름'); ok(newStadPick('mega'),'거절된 초대형을 다시 요청'); ok(newStadPick('big')===''&&S.proj.k==='big','거절 뒤 대형 착공 실패');
   const S2=megaPrep(u,.95,3); newStadPick('mega'); S2.proj.mp=1; G.day=S2.proj.mr; newStadTeam(u); ok(S2.proj.stage==='build'&&S2.proj.k==='mega'&&S2.proj.cost===NEWSTAD.find(o=>o.k==='mega').cost,'승인 뒤 착공하지 않음');
@@ -8263,7 +8263,7 @@ T('[구장 초대형] AI 구단도 같은 조건으로 고른다: 조건을 채�
   const S2=megaPrep(ai.id,.96,3); newStadTeam(ai.id); S2.proj.mp=0; G.day=S2.proj.mr; newStadTeam(ai.id); ok(S2.proj.stage==='build'&&S2.proj.k==='big','거절된 AI가 대형으로 가지 않음: '+S2.proj.k);
   megaPrep(ai.id,.96,3); ai.market=1.0; ok(newStadAIPick(ai.id)==='big','시장이 작은데 AI가 초대형 또는 대형이 아님: '+newStadAIPick(ai.id));
   megaPrep(ai.id,.96,2); ok(newStadAIPick(ai.id)!=='mega','기록이 두 시즌뿐인데 AI가 초대형');
-  megaPrep(ai.id,.96,3); ai.cash=100; ok(newStadAIPick(ai.id)==='mid','돈 없는 AI가 큰 구장을 고름: '+newStadAIPick(ai.id));
+  megaPrep(ai.id,.96,3); ai.cash=100; /* old: mid → new: no design below the shared first-installment threshold */ ok(newStadAIPick(ai.id)===null,'첫 회차 가용 자금이 부족한 AI가 규모를 고름: '+newStadAIPick(ai.id)); ai.cash=100000;
   megaPrep(ai.id,.7,3); ok(newStadAIPick(ai.id)==='mid','빈자리 많은 AI가 큰 구장을 고름'); });
 T('[구장 초대형] 시즌 관중 기록이 해마다 쌓이고(최근 5시즌), 저장·불러오기 뒤에도 초대형 구장·검토 상태가 남는다. 기록이 없는 예전 저장은 아직 조건 미달',()=>{ fresh(); const u=G.user, S=stadOf(u), c=G.cal;
   S.xd=null; S.xdh=[]; G.sea.att={[u]:{n:72,sum:72*20000,cap:72*21000,so:30}}; G.day=c.end+1; stadXpRec(); ok(S.xdh.length===1&&S.xdh[0].y===G.year,'기록이 쌓이지 않음'); stadXpRec(); ok(S.xdh.length===1,'같은 해가 두 번 쌓임');
@@ -18897,6 +18897,32 @@ T('[12-11 외국인 경력팀] 구버전 저장 재조회와 구단 공통 경�
     ok(!n&&JSON.stringify(p)===saved&&__rngState()===state,'난수와 저장 보존');
   }finally{FO_RNG=r;G.user=user;}
 });
+T('[12-11 리그 관중 추이] 실제 시즌 기록만, 빈 해 제외, 증감·평균·구단 수 변화',()=>{fresh();
+  const att=new Function(__w1202Src('src/ui/league/37_league_tab.js',['leagueAttYears'])+';return leagueAttYears;')();
+  const row=(n,a)=>Object.fromEntries([...Array(n)].map((_,i)=>[i,{att:a,g:10,cap:a*2,fans:1}]));
+  const H={2019:row(8,100000),2020:row(10,120000),2021:{0:{att:0,g:0},1:{att:0,g:0}},2022:row(10,130000),2023:{0:{att:5000,g:1},1:{att:0,g:0}}};
+  const L=att(H,2023),Y=L.map(r=>r.y);
+  ok(JSON.stringify(Y)==='[2019,2020,2022,2023]','경기 없는 해 제외: '+Y);
+  const b=L[1];
+  ok(b.att===1200000&&b.d===400000&&Math.abs(b.pct-50)<1e-9&&b.n0===8&&b.avg===12000,'전년 대비·평균·구단 수 변화: '+JSON.stringify(b));
+  ok(L[2].d==null&&L[2].n0==null,'전년 기록 없으면 증감 없음');
+  ok(L[3].live&&L[3].d==null&&L[3].n0==null&&L[3].att===5000,'진행 중 시즌은 표시만');
+  const W={}; for(const h of G.history||[])if(h.fanSeason)W[h.y]=h.fanSeason;
+  ok(!att(W,null).length,'새 게임 세계에는 지어낸 관중 기록이 없음');
+});
+T('[12-11 홈 최근 우승] 최신순 5시즌, 적으면 있는 만큼, 저장·난수 보존',()=>{fresh();
+  const cy=new Function('histList',__w1202Src('src/ui/home/06_home_workspace.js',['homeChampYears'])+';return homeChampYears;')(histList);
+  const ids=G.teams.map(t=>t.id),y0=G.year,keep=G.history;
+  try{
+    G.history=[0,1].map(k=>({y:y0-2+k,champ:ids[k],order:[]}));
+    const before=JSON.stringify(G.history),st=__rngState(),A2=cy();
+    ok(A2.length===2&&A2[0].y===y0-1&&A2[0].tid===ids[1],'2시즌이면 2개 최신순');
+    ok(JSON.stringify(G.history)===before&&__rngState()===st,'저장과 난수 보존');
+    G.history=[...Array(7)].map((_,k)=>({y:y0-7+k,champ:ids[k%ids.length],order:[]})).concat([{y:y0,champ:null,order:[]}]);
+    const B=cy();
+    ok(B.length===5&&JSON.stringify(B.map(c=>c.y))===JSON.stringify([1,2,3,4,5].map(k=>y0-k)),'최근 5시즌 최신순, 우승 없는 해 제외: '+B.map(c=>c.y));
+  }finally{G.history=keep;}
+});
 T('[12-11 QA] 트레이드 요청 약속 불이행 한도',()=>{
   fresh();
   const p=playersOf(G.user).find(q=>!q.foreign&&healthy(q));
@@ -19215,6 +19241,92 @@ T('[12-11 수비 규칙] 옛 대형과 선수 위치 이전은 난수 없이 멱
   ok(JSON.stringify(G.gplan.L.field)===saved,'두 번 이전해도 같다');
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
+T('[구장 메가 12-11] 4만 석 메가 구장: 초대형보다 엄격한 조건(인기·3시즌 97%)·시 한도 4만 석·예전 승인 저장은 초대형 승인',()=>{ fresh(); const u=G.user, t=team(u), S=megaPrep(u,.98,3); t.pop=1.3;
+  const o=NEWSTAD.find(x=>x.k==='giga'); ok(o&&o.cap===40000&&o.mega&&o.cost>NEWSTAD.find(x=>x.k==='mega').cost,'메가 구장 정의가 없음');
+  ok(newStadMegaWhy(u,'giga')===''&&newStadWhy(u,'giga')===''&&newStadLim(u).cap===40000,'조건을 채웠는데 메가 구장 불가: '+newStadMegaWhy(u,'giga'));
+  t.pop=1.0; ok(newStadMegaWhy(u,'giga').includes('인기')&&newStadMegaWhy(u)==='','인기가 낮은데 메가 구장 허용(초대형은 가능해야 함)'); ok(newStadLim(u).cap===30000,'메가 불가인데 한도가 3만 석이 아님'); t.pop=1.3;
+  megaPrep(u,.95,3); ok(newStadMegaWhy(u,'giga').includes('97%')&&newStadMegaWhy(u)==='','점유율 95%로 메가 구장 허용');
+  ok(newStadOk({megaOk:true},'mega')&&!newStadOk({megaOk:true},'giga')&&newStadOk({megaOk:'giga'},'giga')&&newStadOkK({megaOk:true})==='mega','예전 저장 승인 해석이 다름'); });
+T('[구장 메가 12-11] 시 검토는 초대형보다 어렵고, 거절되면 초대형·다른 규모를 고르고, 승인되면 4만 석 개장·유지비·수요 기준 2만6천·증설 없음',()=>{ fresh(); const u=G.user, t=team(u); let S=megaPrep(u,.98,3); t.pop=1.3;
+  ok(newStadMegaOdds(u,'giga')<newStadMegaOdds(u,'mega'),'메가 검토가 초대형보다 쉽다');
+  ok(newStadPick('giga')===''&&S.proj.mr===G.day+NEWSTAD_MEGA.rv&&S.proj.mrk==='giga','메가 검토가 시작되지 않음'); ok(newStadPick('mega').includes('메가'),'검토 중 다른 규모 진행');
+  S.proj.mp=0; G.day=S.proj.mr; newStadTeam(u); ok(S.proj.stage==='plan'&&S.proj.noGiga&&!S.proj.noMega&&!S.proj.mrk,'거절 뒤 상태가 다름'); ok(newStadPick('giga'),'거절된 메가 구장을 다시 요청'); ok(newStadPick('mega')===''&&S.proj.mr&&!S.proj.mrk,'거절 뒤 초대형 요청 실패');
+  S=megaPrep(u,.98,3); t.pop=1.3; newStadPick('giga'); S.proj.mp=1; G.day=S.proj.mr; newStadTeam(u); ok(S.proj.stage==='build'&&S.proj.k==='giga'&&S.proj.cap===40000&&S.proj.megaOk==='giga','승인 뒤 착공하지 않음: '+JSON.stringify(S.proj));
+  const up0=stadYr(S).up; G.day=S.proj.done; newStadTeam(u); ok(!S.proj&&S.giga&&!S.mega&&stadCap(u)===40000,'개장 뒤 4만 석이 아님: '+stadCap(u)); ok(stadYr(S).up>=up0+NEWSTAD_GIGA.up-1,'메가 구장 유지비가 없음');
+  ok(stadDemCap(u)===40000-NEWSTAD_GIGA.mx&&newStadKind(u)==='giga','메가 수요 기준이 다름: '+stadDemCap(u)); G.year+=5; ok(stadXpWhy(u,'of').includes('메가 구장'),'메가 구장 증설이 막히지 않음: '+stadXpWhy(u,'of')); });
+T('[구장 메가 12-11] 빈자리 분위기는 메가 구장에만: 점유율 80% 밑이면 수요 감소(최대 -10%), 다른 구장은 정확히 1',()=>{ fresh(); const u=G.user, S=stadOf(u), o=G.teams.find(x=>x.id!==u);
+  ok(stadEmptyM(u)===1&&stadEmptyM(o.id)===1,'메가 구장이 아닌데 분위기 감소'); newStadMegaSet(S,'giga'); S.cap=40600; delete S.attStart;
+  G.sea.att={[u]:{n:20,sum:20*24000,cap:20*40000,so:0}}; const m=stadEmptyM(u); ok(m<1&&m>=NEWSTAD_GIGA.emptyMin,'빈자리 감소가 없거나 너무 큼: '+m);
+  G.sea.att={[u]:{n:20,sum:20*36000,cap:20*40000,so:5}}; ok(stadEmptyM(u)===1,'꽉 찬 메가 구장에 감소'); newStadMegaSet(S,'big'); ok(!S.giga&&!S.mx&&stadEmptyM(u)===1,'다른 규모로 바꿨는데 메가 효과가 남음'); });
+T('[구장 메가 12-11] AI도 같은 조건: 조건을 채우면 메가 구장 검토·착공, 거절되면 초대형을 다시 요청',()=>{ fresh(); const ai=G.teams.find(x=>x.id!==G.user&&!x.indie); let S=megaPrep(ai.id,.98,3); ai.pop=1.3;
+  ok(newStadAIPick(ai.id)==='giga','조건을 채운 AI가 메가 구장을 고르지 않음: '+newStadAIPick(ai.id)); newStadTeam(ai.id); ok(S.proj.mr&&S.proj.mrk==='giga','AI 메가 검토 요청 없음');
+  S.proj.mp=1; G.day=S.proj.mr; newStadTeam(ai.id); ok(S.proj.stage==='build'&&S.proj.k==='giga'&&S.proj.cap===40000,'AI 메가 승인 뒤 착공 안 함');
+  S=megaPrep(ai.id,.98,3); ai.pop=1.3; newStadTeam(ai.id); S.proj.mp=0; G.day=S.proj.mr; newStadTeam(ai.id); ok(S.proj.noGiga&&S.proj.stage==='plan','AI 거절 처리 다름'); newStadTeam(ai.id); ok(S.proj.mr&&!S.proj.mrk,'거절된 AI가 초대형을 요청하지 않음');
+  megaPrep(ai.id,.98,3); ai.pop=1.0; ok(newStadAIPick(ai.id)==='mega','인기가 낮은 AI가 메가 구장'); });
+
+T('[구장 메가 12-11] 4만 석 심사와 3만 석 재신청은 메인 난수 보존, 기존 3만 석 심사는 한 번 소비',()=>{
+  fresh(); const ai=G.teams.find(x=>x.id!==G.user&&!x.indie), tid=ai.id, S=megaPrep(tid,.98,3); ai.pop=1.3;
+  S.proj={stage:'plan'};
+  WORLD_BUILD++;
+  try{ ok(newStadAIPick(tid)==='mega'&&!!newStadWhy(tid,'giga'),'월드 생성 중 4만 석을 선택함'); }
+  finally{ WORLD_BUILD--; }
+  const applied=G.day;
+  const reviewRoll=withRng(rngHash('stadium-giga-review',tid,applied),()=>R());
+  for(const offset of [-.001,.001]){
+    S.proj={stage:'plan'}; G.day=applied;
+    ok(!newStadPick('giga',tid),'4만 석 검토 신청 실패');
+    const N=S.proj; N.mp=reviewRoll+offset; G.day=N.mr+1;
+    const next=withRng(314159,()=>R());
+    withRng(314159,()=>{ newStadTeam(tid); ok(R()===next,'4만 석 검토가 메인 난수를 소비함'); });
+    if(offset>0)ok(N.stage==='build'&&N.k==='giga','신청일 기준 난수로 승인되지 않음');
+    else {
+      ok(N.noGiga&&N.mr&&(!N.mrk||N.mrk==='mega'),'거절 후 3만 석 검토를 요청하지 않음');
+      N.mp=1; G.day=N.mr;
+      const afterMega=withRng(314159,()=>{ R(); return R(); });
+      withRng(314159,()=>{ newStadTeam(tid); ok(R()===afterMega,'3만 석 검토 난수 소비가 한 번이 아님'); });
+    }
+  }
+});
+T('[구장 메가 12-11] 사용자와 AI의 신구장 승인 확률과 구단 유형별 착공 자금 기준 동일',()=>{
+  fresh(); const t=G.teams.find(x=>!x.indie), tid=t.id, S=megaPrep(tid,.98,3); t.pop=1.3;
+  const user=G.user, rep=G.rep, funds=spendable;
+  try{
+    G.user=tid; G.rep=95;
+    const odds=[newStadTalkOdds(tid),newStadMegaOdds(tid,'mega'),newStadMegaOdds(tid,'giga')];
+    G.rep=5;
+    ok([newStadTalkOdds(tid),newStadMegaOdds(tid,'mega'),newStadMegaOdds(tid,'giga')].every((p,i)=>p===odds[i]),'사용자 평판이 승인 확률을 바꿈');
+    for(const indie of [false,true]){
+      t.indie=indie;
+      const minimum=indie?14000:7000;
+      for(const me of [true,false]){
+        G.user=me?tid:G.teams.find(x=>x.id!==tid).id;
+        ok([newStadTalkOdds(tid),newStadMegaOdds(tid,'mega'),newStadMegaOdds(tid,'giga')].every((p,i)=>p===odds[i]),'사용자와 AI 승인 확률이 다름');
+        S.proj={stage:'plan'}; spendable=()=>minimum-1;
+        ok(!!newStadPick('giga',tid)&&!S.proj.mr,'가용 자금 미달인데 심사 신청 가능');
+        ok(newStadAIPick(tid)!=='giga','가용 자금 미달인데 AI가 4만 석을 선택함');
+        spendable=()=>minimum;
+        ok(newStadAIPick(tid)==='giga'&&!newStadPick('giga',tid),'최소 가용 자금에서 4만 석 신청 불가');
+        S.proj.mp=1; spendable=()=>minimum-1; G.day=S.proj.mr;
+        newStadTeam(tid);
+        ok(S.proj.stage==='plan'&&newStadOk(S.proj,'giga'),'승인 후 자금 미달인데 착공함');
+        spendable=()=>minimum;
+        ok(!newStadGo(tid,'giga')&&S.proj.stage==='build','자금을 채운 뒤 착공하지 못함');
+      }
+    }
+  }finally{ G.user=user; G.rep=rep; spendable=funds; }
+});
+
+T('[구장 메가 12-11] 패치노트는 추가 기능과 사용법을 설명하고 다섯 문장 모두 합니다체',()=>{
+  const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
+  const top=src.split('const PATCH=[')[1].split('  ]},')[0];
+  ok(top.includes("id:'2026-12-11-stadium-40k'"),'4만 석 공지가 맨 위에 없음');
+  const items=new Function('return [{'+top.trim().slice(1)+'  ]}]')()[0].items;
+  const sentences=items.join(' ').split('.').map(x=>x.trim()).filter(Boolean);
+  ok(sentences.length===5&&sentences.every(x=>x.endsWith('니다')),'다섯 문장이 모두 합니다체여야 함');
+  // old→new (owner 12-11): feature and usage only; remove the feedback opener.
+  ok(sentences[0]==='신구장 규모에 4만 석 메가 구장이 추가됩니다'&&sentences[1].includes('시설 투자에서 신구장을 계획할 때 선택'),'추가 기능과 사용법 누락');
+  ok(!items.join(' ').includes('의견')&&!items.join(' ').includes('제보')&&!top.includes('K'+'BO'),'기능 이외의 도입 문구나 금지 명칭');
+});
 
 T('[12-11 수비 규칙] 이전 저장의 실제 수비 좌표와 주자 대응 보존',()=>{
   gpSetup();
@@ -19420,6 +19532,59 @@ T('[12-11r 그림 파일] 패치 안 그림 이름과 엑셀 칸이 맞고, 이�
   ok(!r.pick.has('서울')&&r.errors.length===1&&r.errors[0].includes('서울'),'이름만 같은 그림 여럿은 오류 '+r.errors);
   ok(r.pick.get('logos/서울.svg')==='logos/서울.svg'&&r.pick.get('서울.jpg')==='photos/서울.jpg'&&r.pick.get('p7.webp')==='photos/p7.webp'&&!r.pick.has('없는그림'),'경로·확장자가 맞는 파일 우선');
 });
+T('[12-11y 연도별 기록] 기록 시트의 연도·리그·그해 구단 줄이 연도별 기록·통산·역대 기록에 들어가고 두 번 세지 않는다(구단주 12-11)',()=>{
+  const world=()=>{ globalThis.__seed(121103); buildWorld({lite:true,year:2027}); };
+  world();
+  const tpl=rosterSetTemplate(), club=tfull(G.teams[0]), cols=EXL_STAT_INPUT.filter(([k])=>k!=='id');
+  const b={name:'하별솔',team:club,birth:'2002-05-17',role:'타자'}, other=tfull(G.teams[3]);
+  const rows=(withCareer)=>[exlHead(cols),
+    exlRow(cols,{...b,kind:'2024',club:other,g:50,pa:150,ab:130,h:35,hr:3,bb:15}),
+    exlRow(cols,{...b,kind:'2025',g:100,pa:400,ab:350,h:100,hr:10,bb:40}),
+    exlRow(cols,{...b,kind:'2025',lvl:'퓨처스',g:20,pa:80,ab:70,h:25,hr:2,bb:8}),
+    exlRow(cols,{...b,kind:'2026',club:'해외 구단X',g:120,pa:500,ab:440,h:130,hr:15,bb:50}),
+    ...(withCareer?[exlRow(cols,{...b,kind:'통산',g:300,pa:1100,ab:960,h:280,hr:30,bb:110})]:[])];
+  const rng=__rngCalls(), r=rosterSetApply({...tpl,'기록':rows(true)});
+  ok(__rngCalls()===rng&&!r.errors.length,'오류 없음 '+r.errors.slice(0,3));
+  const p=Object.values(G.players).find(q=>q.name==='하별솔'&&q.team===0), imp=p.hist.filter(h=>h.src==='import');
+  const lump=imp.find(h=>h.y2), s24=imp.find(h=>h.y===2024&&!h.y2), f25=imp.find(h=>h.y===2025&&h.lvl==='퓨처스'), s26=imp.find(h=>h.y===2026);
+  ok(imp.length===5&&lump&&lump.h===15&&lump.y2===2023,'통산이 기준, 나머지는 이전 합계 '+JSON.stringify(imp.map(h=>[h.y,h.y2,h.lvl,h.h])));
+  ok(s24.t===3&&f25&&f25.h===25&&s26.t===null&&s26.tn==='해외 구단X','리그·그해 구단');
+  ok(careerOf(p,true).h===280&&careerOf(p,true).hr===30,'통산 안타 한 번만 '+careerOf(p,true).h);
+  ok(seasonTotal(p,2025,'1군',true).h===100&&seasonTotal(p,2025,'1군')===null,'시즌 합계(기록 화면만 포함)');
+  const cb=careerBoard().find(x=>x.id===p.id);
+  ok(cb&&cb.h===280,'역대 통산 기록에 들어감 '+(cb&&cb.h));
+  const back=rosterSetWorkbook('t','',2027)['기록'], bh=back[0].map(exlText), mine=back.filter(x=>x[bh.indexOf('이름')]==='하별솔');
+  ok(mine.length===5&&mine.some(x=>x[bh.indexOf('리그')]==='퓨처스')&&mine.some(x=>x[bh.indexOf('그해 구단')]==='해외 구단X'),'연도별로 다시 내보냄 '+mine.map(x=>x[bh.indexOf('구분')]));
+  world(); const r2=rosterSetApply({...tpl,'기록':back});
+  const p2=Object.values(G.players).find(q=>q.name==='하별솔'&&q.team===0);
+  ok(!r2.errors.length&&careerOf(p2,true).h===280&&p2.hist.filter(h=>h.src==='import').length===5,'내보낸 파일을 다시 넣어도 같음 '+r2.errors.slice(0,2));
+  world(); rosterSetApply({...tpl,'기록':rows(false)});
+  const p3=Object.values(G.players).find(q=>q.name==='하별솔'&&q.team===0);
+  ok(!p3.hist.some(h=>h.y2)&&careerOf(p3,true).h===265,'통산 없이 시즌만 합침');
+  world(); const bad=rows(true); bad[1][cols.findIndex(c=>c[0]==='lvl')]='3군'; bad[5][cols.findIndex(c=>c[0]==='lvl')]='퓨처스';
+  const rb=rosterSetApply({...tpl,'기록':bad});
+  ok(rb.errors.some(e=>e.includes('리그는'))&&rb.errors.some(e=>e.includes('통산은 1군')),'잘못된 리그는 오류 '+rb.errors.slice(0,3));
+});
+T('[12-11y 스태프 사진] 스태프 시트 사진 칸이 얼굴로 쓰이고 엑셀 zip·패치·로스터 파일로 이어진다(구단주 12-11)',()=>{
+  fresh();
+  const A='data:image/webp;base64,UklGR'+'A'.repeat(40), rows=patchStaffRows(), row=rows.find(r=>rows.filter(x=>x.club===r.club&&x.role===r.role).length===1);
+  ok(row&&exlStaffColumns().some(c=>c[1]==='사진'),'사진 열');
+  const rng=__rngCalls(), ed=JSON.stringify(G.edited||null);
+  const pv=exlPreview({'스태프':[['이름','사진','구단','보직'],[row.p.name,'staff-a.webp',tfull(row.club),row.role]]},{'staff-a':A});
+  ok(!pv.errors.length&&pv.rows.length===1,'미리보기 '+pv.errors);
+  exlApply(pv);
+  ok(patchImage(patchPhotoPath(row.p.id))===A&&faceSVG(row.p)===A,'스태프 얼굴로 쓰임');
+  ok(JSON.stringify(G.edited||null)===ed&&__rngCalls()===rng,'편집 표시·주 난수 그대로');
+  ok(exlStaffCells(row).photo==='staff-'+row.p.id+'.webp'&&exlImageFiles()['photos/staff-'+row.p.id+'.webp']===A,'내보내기 파일 이름');
+  const ren=exlImageRename({'스태프':[['이름','사진'],['x','staff-'+row.p.id+'.webp']]},{['staff-'+row.p.id]:'photos/staff-'+row.p.id+'.webp'});
+  ok(ren['스태프'][1][1]==='photos/staff-'+row.p.id+'.webp','패치 엑셀 칸은 실제 파일 경로');
+  const book=rosterSetWorkbook('스태프','',2027), sh=book['스태프'];
+  ok(sh&&sh.some(r=>r[1]==='staff-'+row.p.id+'.webp'),'로스터 파일 스태프 시트');
+  const images=Object.fromEntries(Object.entries(exlImageFiles()).map(([k,v])=>[exlImageKey(k),v]));
+  globalThis.__seed(121104); buildWorld({lite:true,year:2027});
+  const r=rosterSetApply(book,images), q=patchStaffRows().find(x=>x.club===row.club&&x.role===row.role);
+  ok(q&&patchImage(patchPhotoPath(q.p.id))===A&&!r.errors.some(e=>e.includes('그림')),'로스터 모드에서 스태프 사진 '+r.errors.slice(0,3));
+});
 T('[12-11p 사진 묶음] zip 사진은 번호·구단 폴더·이름으로 붙고, 겹치거나 맞지 않는 사진은 알린다(구단주 12-11)',()=>{
   globalThis.__seed(121105); buildWorld({lite:true,year:2027});
   const c0=tfull(0), c1=tfull(1), c2=tfull(2);
@@ -19503,6 +19668,19 @@ T('[카페 12-11b 미국직행 설득 난수·자격] 1차 지명 유무, 설득
     G.draftClass=[pid];p.pot=99;p.area=ar(U);NAT=A;fillArea(ar(U),true);full[U]=1;const h=usHsHolder(p);ok(h&&h.tid===A&&!h.terr,'우리 정원이 차면 AI처럼 다음 후보(전체 1순위)로 '+JSON.stringify(h));p.usOff={club:'뉴욕',bonus:200,y:G.year};ok(/자리/.test(usHsWhy({data:{pid}},1)),'우리 정원이 찼는데 설득 가능');delete full[U];ok(usHsHolder(p).tid===U,'우리 연고 선수 설득권');fillArea(ar(U),false);
     const two=r1.filter(t=>ar(t)&&r1.filter(x=>ar(x)===ar(t)).length>=2);if(two.length>=2){ const a2=ar(two[0]),pair=r1.filter(t=>ar(t)===a2);p.area=a2;NAT=pair[0];for(const t of pair)if(t===U)full[t]=0;const f0=usHsHolder(p);ok(f0&&f0.tid===pair[0]&&f0.terr,'같은 권역 첫 구단 '+JSON.stringify(f0));full[pair[0]]=1;const f1=usHsHolder(p);ok(f1&&f1.tid===pair[1]&&f1.terr,'같은 권역 첫 구단 정원이 차면 다음 구단 '+JSON.stringify(f1));delete full[pair[0]]; }
   }finally{ draftPickOrder=dpo;draftOrders=dor;rosterProj=rp;US_HS.p=up;FO_RNG=o; } });
+T('[12-11y 스태프 사진 묶음] 스태프사진 폴더 사진은 스태프 시트나 지금 스태프에 이름·구단 폴더로 붙는다(구단주 12-11)',()=>{
+  globalThis.__seed(121107); buildWorld({lite:true,year:2027});
+  const c0=tfull(0), c1=tfull(1);
+  const {sheets:out,rep}=exlAutoPhotos({'스태프':[['이름','구단','보직'],['한결',c0,'감독'],['한결',c1,'감독'],['보람',c1,'코치']]},['a.xlsx','스태프사진/'+c1+'/한결.jpg','스태프사진/보람.png','스태프사진/한결.jpg']);
+  const S=out['스태프'], pi=S[0].indexOf('사진');
+  ok(rep.staffLinked===2&&S[2][pi]==='스태프사진/'+c1+'/한결.jpg'&&S[3][pi]==='스태프사진/보람.png'&&!S[1][pi],'스태프 시트 사진 칸 '+JSON.stringify(S));
+  ok(rep.ambiguous.length===1&&rep.ambiguous[0].f==='스태프사진/한결.jpg'&&!rep.staff.length,'동명이인 알림');
+  const R=patchStaffRows(), u=R.find(r=>R.filter(x=>x.p.name===r.p.name).length===1), A='data:image/webp;base64,UklGR'+'A'.repeat(40);
+  const rng=__rngCalls(), ed=JSON.stringify(G.edited||null);
+  const rp=rsPhotosOnly([{path:'스태프사진/'+u.p.name+'.jpg',src:A}]);
+  ok(rp.staffLinked===1&&patchImage(patchPhotoPath(u.p.id))===A&&!rp.staff.length,'사진만 든 zip의 스태프 사진 '+JSON.stringify(rp));
+  ok(__rngCalls()===rng&&JSON.stringify(G.edited||null)===ed,'편집 표시·주 난수 그대로');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
