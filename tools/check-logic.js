@@ -19009,7 +19009,9 @@ T('[12-11r 사진·로고] 엑셀 사진·로고 칸은 묶은 그림을 쓰고 
   fresh();
   const img=n=>'data:image/webp;base64,UklGR'+'A'.repeat(n);
   const A1=img(40), B1=img(44), C1=img(48);
-  const t=G.teams[1], q=Object.values(G.players).find(p=>p.team===t.id&&!p.foreign);
+  /* 12-11 setup: old q = first club-1 domestic (a 2군-group id); with 30 more players in the founding pool that id can go undrafted (retired) in the
+     second fresh world. New q = first club-1 player from a generated regular group (ids 1-580, 58 per club: first 14 pitchers / last 17 hitters), always drafted */
+  const t=G.teams[1], q=Object.values(G.players).find(p=>p.team===t.id&&!p.foreign&&!p.ys&&p.id<=580&&((p.id-1)%58<14||(p.id-1)%58>=41));
   const rng=__rngCalls(), ed=JSON.stringify(G.edited||null);
   ok(EXL_PLAY.some(c=>c[0]==='photo')&&EXL_CLUB.some(c=>c[0]==='logo'),'사진·로고 열');
   ok(exlImageKey('사진/김하늘.JPG')==='김하늘'&&exlImageKey('logos\\\\Fox.svg')==='fox','파일 이름 맞추기');
