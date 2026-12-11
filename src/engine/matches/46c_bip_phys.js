@@ -10,10 +10,14 @@ const BP={la0:18,laPow:16,laBgb:4,laGb:3.4,laSd:22.6,laSdL:30,laCon:7,laCtl:150,
   ev0:39.15,evLa:18,evMisL:.006,evPow:4.2,evBab:32,pcCtl:1.6,ctl0:.512,ctlQ:.045,evGap:16,evSd:7,evSdH:4.6,evMis:.004,evMin:13,
   sp0:3,spPow:22,spH:5,spSd:23,spGB:6,spFB:-5,
   drag:.62,dragLa:.003,hang:.93,gbK:.85,gbF:6,chop:120,ldH:2.9,ofD:.775,bncL:.75,bncF:.7,pick:.55,cut:.5,gbO:.75,rly:.7,carom:5,
-  reIF:.46,reIFf:.5,vIFf:7.4,reOF:.55,rRng:.002,vIF:4.55,vOF:7,vSpd:.02,vRng:.01,dvIF:1.6,dvOF:2.1,glIF:.75,glOF:1.0,
+  reIF:.46,reIFf:.5,vIFf:7.4,reOF:.55,rRng:.002,vIF:5.0,vOF:7,vSpd:.02,vRng:.01,dvIF:1.6,dvOF:2.1,glIF:.75,glOF:1.0,
   run1:4.35,runB:3.75,runSpd:.006,lhb:.08,armIF:37,armOF:27,armK:.22,xfer:.5,piv:.5,relay:55,
-  xb2:1.25,xb3:-.2,xbN:.22,advB:.25,advS:.42,tagB:-1.2,ifhS:.07,dpS:.12,hrK:.97,eNorm:{GB:1.25,LD:1,FB:.83,PU:.75},
+  xb2:1.25,xb3:-.2,xbN:.22,advB:.25,advS:.42,tagB:-1.2,ifhS:.07,dpS:.12,hrK:.92,eNorm:{GB:1.25,LD:1,FB:.83,PU:.75},
   rRngI:.0004,vRngI:.002,vSpdI:.004,glI:.2,armKI:.044,gbA:2.5,dirt:29,vCh:6,vChPC:-.8,reCh:.42,reChPC:.7,cMax:8,chopL:-20,chopE:.35,chopV:.7,reP:.78,dvP:.9,ifHold:.25,reBat:.42};
+/* 12-12 league offense calibration (docs/claude/calib-offense-1212.md): vIF 4.55 -> 5.0, hrK .97 -> .92.
+   BIP hit share had drifted above the BABIP target by ~.012-.017 since 12-07: 8f5a47b97 cut the infield per-point gains to a fifth and moved reIF .42 -> .46 assuming
+   a below-norm average infielder (league starters are ~+2 over norm, so they lost first step, arm and glove), and 73c1e4219 added situational alignments for every club.
+   Raising the infield base speed restores ground-ball conversion (GB hit rate .285 -> ~.255) without touching the per-rating sensitivities; hrK trims HR/G to ~.93 (KBO 2024-26). */
 const BASE_XY=[[0,0],[19.4,19.4],[0,38.8],[-19.4,19.4],[0,0]]; /* home, 1B, 2B, 3B, home */
 const BP_POS={P:[18.4,0],C:[1.2,180],'1B':[33,34],'2B':[45,13],SS:[45,-13],'3B':[34,-33],LF:[0,-28],CF:[0,0],RF:[0,28]}; /* [r, a]; outfield r = BP.ofD x fence at a */
 const BP_IDX={P:1,C:2,'1B':3,'2B':4,'3B':5,SS:6,LF:7,CF:8,RF:9};

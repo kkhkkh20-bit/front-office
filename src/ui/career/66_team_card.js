@@ -5,7 +5,7 @@ function tcData(){ const t=team(G.user); if(!t)return null; const y=G.year; cons
   const st=(()=>{ try{ const {order,live}=standOrder(); const i=order.findIndex(o=>o.tid===G.user); const o=order[i]; return o?{w:o.w,l:o.l,t:o.t||0,rk:live?stRank(order,G.user):i+1}:null; }catch(e){ return null; } })();
   const champs=(G.history||[]).filter(h=>h.champ===G.user).map(h=>h.y);
   let gm=null; try{ const a=legPeople().find(x=>x.k===legMeK()); gm={n:legMeName(),s:a?a.s:1,c:a?a.c:0,w:a?a.w:0,l:a?a.l:0}; }catch(e){ gm={n:legMeName(),s:1,c:0,w:0,l:0}; }
-  const d=depth(G.user); const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; const order=orderList(d.start,G.user);
+  const d=gpShowDepth(G.user); const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; const order=d.order||orderList(d.start,G.user);
   const bat=p=>{ const h=seasonTotal(p,y,'1군'); return h&&h.pa?`${bRate(h).avg.toFixed(3).replace(/^0/,'')} · ${h.hr}홈런`:''; };
   const pit=p=>{ const h=seasonTotal(p,y,'1군'); return h&&h.outs?`ERA ${pRate(h).era.toFixed(2)} · ${h.sv?h.sv+'세이브':h.w+'승'}`:''; };
   const ov=p=>{ const r=scoutReport(p).cur; return r!=null?dv(r):null; };

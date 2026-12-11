@@ -93,6 +93,7 @@ function newForeign(kind,opts){
   lvl.push(...lgAdjF(lvl[0]));
   if(lvl[0]==='NPB 1군')base=clamp(base+5,40,66); if(lvl[0]==='일본 독립리그')base=clamp(base-1.5,40,60);
   if(lvl[0]==='더블A'||lvl[0]==='독립리그')base=clamp(base-2.5,40,72); if(lvl[0]==='MLB')base=clamp(base+2,44,72); /* KBO 시장 후보는 트리플A가 중심이고, 더블A·독립리그 출신은 드물고 한 수 아래다. MLB에서 뛰던 선수는 평균이 조금 높다 */
+  if(opts.bq)base+=opts.bq; /* owner 12-12 winter top-up (fPoolTop): a better-scouted agency draw; the squeezes and caps below still apply */
   if(asia&&base>54)base=54+(base-54)*.5; /* 아시아쿼터(연봉 상한 20만 달러): 대부분 평범하고 용병보다 센 선수는 아주 드물게(커뮤니티 제안 11-11) */
   if(base>59)base=59+(base-59)*.55; /* 최상위 꼬리를 눌러 '폰세급' 에이스가 해마다 나오지 않게: 화면 80 이상은 몇 해에 한 번(커뮤니티 피드백 11-08) */
   /* 좋아 보이는 선수일수록 이유가 있다 */
@@ -232,7 +233,7 @@ function fFocusMatch(p,f){ if(!p||!f||f==='all')return true; if(f==='P')return !
 function fFocusOpts(f){ if(!f||f==='all'||R()>=.75)return {}; if(f==='P'||f==='SP'||f==='RP')return {isP:true,_f:f}; return {isP:false,pos:f==='IF'?pick(['1B','2B','3B','SS']):f==='OF'?pick(['LF','CF','RF']):f}; }
 function setIntlFocus(r,f){ if(!IREG[r]||!FFOC.some(x=>x[0]===f))return; (G.intlFocus=G.intlFocus||{})[r]=f; if(f==='all')delete G.intlFocus[r]; }
 /* 매주 스카우트 발굴: 우리는 스카우트망 지역에서, 다른 구단은 스카우트 수준에 따라 */
-function scoutFindWeek(silent){ const o=dobj(G.day); if(!(foreignOpen()||o.m===10||o.m===11))return; G.fmarket=G.fmarket||[]; if(G.fmarket.length>=70)return; const found=[];
+function scoutFindWeek(silent){ const o=dobj(G.day); if(!(foreignOpen()||o.m===10||o.m===11))return; G.fmarket=G.fmarket||[]; if(G.fmarket.filter(id=>!(G.players[id]&&G.players[id].fpt)).length>=70)return; /* review6 12-12 (main RNG): winter top-up candidates (fpt, keyed stream) are not counted, so the weekly main draws run as before carry-foreign */ const found=[];
   if(!G.unemp){ for(const r of Object.keys(IREG)){ const lv=intlLv(r); const isc=intlScoutFor(r); const ch=lv>=1?.13*lv+(isc?isc.skill*.04:0):.03; if(R()<ch){ const asia=IREG[r].asia; const fo=fFocusOpts((G.intlFocus||{})[r]); const q=newForeign(asia?'아시아':'용병',{src:'scout',finder:G.user,flv:lv+(isc?isc.skill/3:0),reg:r,...(fo.isP!=null?{isP:fo.isP}:{}),...(fo.pos?{pos:fo.pos}:{})}); if(fo._f==='SP'){ q.r.sta=Math.max(q.r.sta,60); q.role='SP'; } else if(fo._f==='RP'){ q.r.sta=Math.min(q.r.sta,44); q.role='RP'; } G.fmarket.push(q.id); found.push(q); } } try{ sisLeadWeek(found); }catch(e){} }
   for(const t of G.teams){ if(t.id===G.user)continue; const lv=fScoutLv(t.id); if(R()<.12+lv*.05){ const q=newForeign(R()<.25?'아시아':'용병',{src:'scout',finder:t.id,flv:lv}); G.fmarket.push(q.id); } }
   void silent; /* 발굴 소식은 보내지 않는다: 외국인 시장에서 '우리 스카우트 발굴'로 표시하고 관찰 메모를 자세히 보여 준다 */
@@ -241,14 +242,28 @@ function refreshFMarket(n,drop){
   /* 에이전트 공용 후보를 최소 인원으로 유지하고, 오래 팔리지 않은 후보는 시장을 떠난다(관찰 중이면 남김) */
   G.fmarket=(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null); const W=new Set((G.fwatch||[]).concat(...Object.values(G.fwatchT||{})).map(w=>String(w&&w.id)));for(const w of G.ovw||[])if(!(G.fwNo||[]).some(id=>String(id)===String(w.id)))W.add(String(w.id)); /* 이직 전 구단에 남겨 둔 관찰 명단도 보호(검수 11-09b) */ for(const id of G.fmarket){ const q=G.players[id]; if(q&&((q.fneg&&q.fneg.dl)||q.fExitD===G.day))W.add(String(id)); } /* 우리 답을 기다리는(협상 기한이 남았거나, 지났지만 아직 결과를 처리하지 않은) 후보도 정리·교체에서 뺀다(검수 11-09zl: 월초 정리가 마감 처리보다 먼저 돌아 삭제) */
   for(const id of [...G.fmarket]){ const q=G.players[id]; if(q.fday==null)q.fday=G.day; if(!W.has(String(id))&&G.day-q.fday>80){ G.fmarket=G.fmarket.filter(x=>x!==id); try{ ovpBack(q); }catch(e){} dropP(id); } } /* 팔리지 않은 후보는 해외 후보군으로 돌아간다(해외 활성화 3-3) */
-  const ag=()=>G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.fsrc!=='scout');
+  const ag=()=>G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.fsrc!=='scout'&&!q.fpt); /* review6 12-12 (main RNG): top-up candidates (fpt) are outside the agency counts and drops, so fCandNew() main draws are as before carry-foreign */
   for(let i=0;i<(drop||0);i++){ const old=ag().filter(q=>!W.has(String(q.id))).sort((a,b)=>a.fday-b.fday)[0]; if(!old)break; G.fmarket=G.fmarket.filter(x=>x!==old.id); try{ ovpBack(old); }catch(e){} dropP(old.id); }
   /* 비시즌에는 후보가 넉넉해야 고르는 재미가 있다. 창단 첫해 겨울은 10개 구단이 한꺼번에 찾으므로 더 많이 */
   const fd0=G.startY===G.year&&period()!=='season'; const min=period()==='season'?12:fd0?54:32; /* 풀을 넉넉히(사용자 피드백 11-09f) */ let g=0;
   while(ag().length<min&&g++<40){ const ps=ag(); const asiaN=ps.filter(p=>p.foreign==='아시아').length; const yb=ps.filter(p=>p.foreign==='용병'); const batN=yb.filter(p=>!p.isP).length, pitN=yb.filter(p=>p.isP).length;
     const aMin=Math.round(min*.2), bMin=Math.round(min*.3), pMin=Math.round(min*.42);
     if(asiaN<aMin)G.fmarket.push(fCandNew('아시아').id); else if(pitN<pMin)G.fmarket.push(fCandNew('용병',{isP:true}).id); else if(batN<bMin)G.fmarket.push(fCandNew('용병',{isP:false}).id); else G.fmarket.push(fCandNew('용병').id); } /* fCandNew: 해외 후보군에서 먼저(해외 활성화 3-3) */
+  try{ fPoolTop(); }catch(e){}
 }
+/* owner 12-12 (player suggestion: too few good foreign / Asia-quota candidates). 3 seeds x 3 winters on main: the December market held about 57 용병 candidates
+   but only ~4 were clear upgrades (>= rostered median + 2) over the league's median 용병, and Asia-quota 2~4 (docs/claude/carry-foreign-1212.md).
+   Winter only: keep at least FPT.n clear upgrades of each kind on the agency market. A top-up candidate is an ordinary agency candidate (same newForeign
+   pipeline: flaws, asks, elite cap, agency balance, public records) drawn until one clears the bar, so prices and willingness stay those of the market;
+   only the count of good ones rises (top-up draws start from a slightly higher base, FPT.bq). At most FPT.max per kind each winter and FPT.per per refresh. Seeded (withRng), no main RNG; off in world build and the first preseason (fImportFutureOn). Same market for every club */
+const FPT={'용병':{n:6,max:6,per:2,d:2,tries:40,bq:5},'아시아':{n:4,max:3,per:1,d:2,tries:30,bq:2}}; /* per: at most this many per market refresh, so top-ups arrive through the winter (Dec 1 / Feb 1 / Mar 1 refreshes) instead of all on the first day, when AI renewals and weekly upgrades take them at once */ /* bq: base bump for top-up draws (without it a 용병 draw cleared median+2 under 1 in 40: agency balance and the import tail cap it) */
+function fPoolMed(kind){ const a=[]; for(const p of Object.values(G.players))if(p.team!=null&&p.foreign===kind&&!p.ret)a.push(ovr(p)); if(a.length<5)return null; a.sort((x,y)=>x-y); return a[Math.floor(a.length/2)]; }
+function fPoolTop(){ if(!fImportFutureOn()||period()==='season'||!G.fmarket)return 0; const wk=ovpWk(), Q=G.fpTop&&G.fpTop.wk===wk?G.fpTop:(G.fpTop={wk,'용병':0,'아시아':0}); let add=0;
+  for(const kind of ['용병','아시아']){ const C=FPT[kind], med=fPoolMed(kind); if(med==null)continue; const bar=med+C.d;
+    let have=G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.team==null&&q.foreign===kind&&q.fsrc!=='scout'&&ovr(q)>=bar).length;
+    let k0=0; while(have<C.n&&Q[kind]<C.max&&k0++<C.per){ const i=Q[kind]++; const p=withRng(rngHash('fpool-top',wk,kind,i,G.day),()=>{ for(let k=0;k<C.tries;k++){ const n0=G.nextId, q=newForeign(kind,{market:true,bq:C.bq}); if(ovr(q)>=bar)return q; delete G.players[q.id]; apDirty(); G.nextId=n0; } return null; });
+      if(!p)continue; p.fpt=1; G.fmarket.push(p.id); have++; add++; } }
+  return add; }
 function foreignOpen(){ const per=period(); if(per==='post')return false; if(per==='season')return G.day<=foreignDL(); return G.day>=KD(12,1)||per==='pre'; }
 /* 재계약 기간에 결별하기로 한 선수는 자리를 비운 것으로 본다(계약 확정 때 떠난다). 영입 검사·영입 화면·재정 표시가 같은 기준(검수 11-09c: 결별 선수까지 4명으로 셈) */
 const fDropIds=tid=>{ const C=G.contract; return tid===G.user&&C&&!C.done?(C.foreignDrop||[]):[]; };
@@ -280,6 +295,7 @@ function signForeign(tid,id){
   const ask0=p&&p.ask; if(period()==='season'&&p&&p.foreign!=='아시아'&&p.ask>fNewCap())p.ask=fNewCap(); /* 시즌 중 교체는 KBO 상한(월 10만 달러)으로 계약 */
   const err=foreignCheck(tid,p); if(err){ if(p)p.ask=ask0; return err; } /* 실패한 시도는 시장 요구액을 바꾸지 않는다 */
   const mid=period()==='season';
+  foreignSigningLine(p);
   if(p.ovRecruit)ovqRosterJoin(p,tid);
   { const h=foResFor(p); if(!(h&&h.tid===tid))p.rsy=0; } /* 재계약 연차는 그 구단에서 쌓은 것만: 다른 구단이 새로 데려오면 한도 가산 없음(검수 11-06) */
   story(p,`${tname(tid)} 입단 (${p.foreign==='아시아'?'아시아쿼터':'외국인 선수'}, ${money(p.ask)})`,'move'); p.team=tid; p.sal=p.ask; p.yrs=1; p.fjD=G.day; delete p.fMulti; /* 새 구단 계약은 1년부터. shortcut: 2년 계약 도중 방출해도 다음 해 보장분은 따로 물리지 않는다, 방출 정산을 다년으로 넓힐 때 함께 */ if(G.formY===G.year&&!(p.sf&&p.sf.y===G.year))p.sf={y:G.year,v:clamp(N(0,3),-5,5),m:0}; p.fy=dobj(G.day).m>=10?G.year+1:G.year; if(p.adapt==null)p.adapt=Math.round(clamp(N(50,13),20,80)); try{ arrivalDecline(p,tid); }catch(e){ console.error(e); } /* cafe 12-02: a 30+ overseas veteran's real shape shows after the medical (04c_age_cliff, hash-seeded, off in world build) */
