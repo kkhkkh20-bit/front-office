@@ -1,6 +1,6 @@
 /* Website-only packaging. The standalone downloadable HTML keeps all its embedded assets. */
 const crypto=require('node:crypto'),esbuild=require('esbuild');
-const {titleMarkup,titleCupProbe,titleNotices,prepareTitle}=require('./site-title.cjs');
+const {titlePatchNew,titleMarkup,titleCupProbe,titleNotices,prepareTitle}=require('./site-title.cjs');
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,12);
 function splitWebsite(html,titleCSS){
  const files=[],seen=new Set(),add=(filename,data)=>{data=Buffer.from(data);if(!seen.has(filename)){files.push({filename,data});seen.add(filename);}return './'+filename;};
@@ -15,7 +15,7 @@ function splitWebsite(html,titleCSS){
  const scripts=[...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)],onMenu=[{id:'style',url:cssURL}];let matchURL;
  const uiSource=scripts.at(-1)[2],engineSource=scripts.find(x=>x[1].includes('id="engine"'))[2];
  const title=titleMarkup(uiSource,engineSource);
- const titleExtras=esbuild.transformSync(titleCupProbe(uiSource,engineSource)+titleNotices(uiSource),{target:'es2020',minify:true,charset:'utf8'}).code;
+ const titleExtras=esbuild.transformSync(titleCupProbe(uiSource,engineSource)+titleNotices(uiSource)+titlePatchNew(uiSource),{target:'es2020',minify:true,charset:'utf8'}).code;
  const compile=(id,source)=>{
    const vendor=['faces','lz','match3d'].includes(id);
    const notices=vendor?[...source.matchAll(/\/\*[\s\S]*?\*\//g)].map(m=>m[0]).filter(c=>/copyright|license|\(c\)|ZenGM|pieroxy|fflate/i.test(c)).join('\n')+'\n':'';

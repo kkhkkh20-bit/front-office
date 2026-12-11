@@ -65,6 +65,7 @@ function scoutReport(p){ const past=scoutFormerReport(p);if(past)return past;let
     else if(original){const dk=Number.isFinite(d.ofp)&&d.sd<50,ce=!dk&&ownCampEval(p,d),known=dk||!!ce,o=dk?Math.max(r.cur??0,d.ofp):ce?Math.max(r.cur??0,ce.ofp):null,c0=r.cur??Math.round(ovr(p)),sd0=dk?d.sd:ce?ce.sd:99;r={...r,ofp:o,sd:sd0,conf:known?sdConf(sd0):'미확인',who:ce?`코치진 스프링캠프 평가(지명 당시 자료 없음 · 오차 큼)`:`${d.who||'평가자 미상'} · ${source} ${date} 평가(현재 관찰과 구분)`,role:known?roleOf(o,p):null,risk:known?r.risk:'판단 불가',tools:(r.tools||[]).map(t=>({...t,fut:known&&p.age<=26?clamp(Math.round(t.cur+(o-c0)*.9),t.cur,80):t.cur})),notes:[...(r.notes||[]).filter(n=>!/다 자라지|자랄 여지/.test(n)),...(known&&p.age<=26&&o-c0>=10?[`지명 당시에는 ${roleOf(o,p)}까지 기대했습니다. 실전 기록이 쌓이면 코치진이 다시 평가합니다.`]:[]),...(known?[]:[`지명 당시 잠재력을 판단할 자료가 없었습니다(해외 경력 등). 우리 팀에서 한 시즌 ${p.isP?'30이닝':'100타석'} 이상 뛰면(1군·2군 모두) 코치진이 바로 잠재력을 평가합니다.`])]};} /* cafe 11-28 고양스톰: say how an unknown draft-day estimate gets resolved (ownObs) */
     else r={...r,notes:[...(r.notes||[]),`과거 지명 평가 · ${source} · ${date} · ${d.who||'평가자 미상'} · 잠재력 추정 ${dvG(d.ofp)}점. 당시 자료이며 현재 구단의 관찰 판단과 다릅니다.`]};
   }
+  if(p.prospect&&p.isP&&p.hsWork)r={...r,notes:[...(r.notes||[]),HS3_SCOUT_NOTE]};
   return r; }
 function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 정확히 보여 준다. 잠재력은 우리 선수, 또는 프로 담당 스카우트가 있는 지역 구단 선수만
   const past=scoutFormerReport(p);if(past)return past;
