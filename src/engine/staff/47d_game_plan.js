@@ -17,16 +17,35 @@ const GP_LBL={lnR:'우투 상대 라인업',lnL:'좌투 상대 라인업',rot:'�
 /* 12-07 v5 per-player instructions (plan line 'pi': {id:{st,bu,ap | pc,cd}}), only non-default values are stored. Batters: st steal 0 금지 / 1 감독 판단 / 2 그린라이트, bu bunt 0 금지 / 1 허용, ap approach 0 신중 / 1 보통 / 2 적극.
    Pitchers: pc own pitch cap as a starter (GP_PC), cd reliever use 0 상황 무관 / 1 접전만 (3점 차 이내). AI clubs never have a plan, so every instruction stays at the manager's default. */
 const GP_PI={st:['도루',['금지','감독 판단','그린라이트'],1],bu:['번트',['금지','허용'],1],ap:['타석 접근',['신중','보통','적극'],1],cd:['등판 조건',['상황 무관','접전만'],0]};
-const GP_FIELD={legacy:'기존 운영',auto:'감독 자동',base:'기본',in:'내야 전진',dp:'병살 대형',deep:'외야 후진',left:'좌타 시프트',right:'우타 시프트'};
+const GP_FIELD={auto:'감독 판단',base:'기본',in:'내야 전진',dp:'병살 대형',deep:'외야 후진',left:'좌타 시프트',right:'우타 시프트',off:'안 함'};
+const GP_FIELD_ROWS={
+  base:['평소',['base','auto']],
+  in:['3루 주자 · 2아웃 전 · 접전(후반)',['in','base','auto']],
+  dp:['1루 주자 · 2아웃 전',['dp','base','auto']],
+  deep:['후반 리드 지키기',['deep','base','auto']],
+  left:['당겨치는 좌타자',['left','off','auto']],
+  right:['당겨치는 우타자',['right','off','auto']]
+};
 function gpFieldFix(v,tid){
-  const mode=Object.hasOwn(GP_FIELD,v?.mode)?v.mode:'legacy', players={};
-  for(const id of Object.keys(v?.players||{}).map(Number).filter(Number.isInteger)){
-    const p=G.players[id], x=v.players[id];
-    if(!p||!x||(tid!=null&&p.team!==tid))continue;
-    const d=x.d===-1||x.d===1?x.d:0, a=x.a===-1||x.a===1?x.a:0;
-    if(d||a)players[id]={d,a};
+  const rules={}, bands={};
+  for(const [row,[,choices]] of Object.entries(GP_FIELD_ROWS)){
+    const choice=v?.rules?.[row]??(v?.mode===row?row:'auto');
+    rules[row]=choices.includes(choice)?choice:'auto';
+    const source=v?.bands?.[row]??(row==='base'?v?.players:null);
+    const players={};
+    for(const id of Object.keys(source||{}).map(Number).filter(Number.isInteger)){
+      const p=G.players[id], x=source[id];
+      if(!p||!x||(tid!=null&&p.team!==tid))continue;
+      const d=x.d===-1||x.d===1?x.d:0, a=x.a===-1||x.a===1?x.a:0;
+      if(row!=='base'||d||a)players[id]={d,a};
+    }
+    if(Object.keys(players).length)bands[row]=players;
   }
-  return {mode,players};
+  return {rules,bands};
+}
+function gpFieldBands(F,row){
+  const normal=F?.bands.base, specific=F?.bands[row];
+  return row==='base'||!specific?normal:{...normal,...specific};
 }
 /* Recorded spray angles use field coordinates. Switch hitters have no per-point batting side in old saves. */
 function gpFieldSpray(b,side){
@@ -44,12 +63,18 @@ function gpFieldSpray(b,side){
 function gpFieldShift(spray,side,style){
   return spray.known&&spray.n>=30&&style>0&&spray.pull/spray.n>=(style===2?.42:.48)?(side==='R'?'right':'left'):'base';
 }
-function gpFieldChoice(mode,style,inn,outs,base,lead,spray,side){
-  if(mode!=='auto')return mode==='legacy'?'base':mode;
-  if(style>0&&base[2]&&outs<2&&inn>=(style===2?7:8)&&Math.abs(lead)<=1)return 'in';
-  if(base[0]&&outs<2)return 'dp';
-  if(style>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2])return 'deep';
-  return gpFieldShift(spray,side,style);
+function gpFieldChoice(rules,style,inn,outs,base,lead,readSpray,side){
+  const level=row=>rules?.[row]&&rules[row]!=='auto'?Math.max(1,style):style;
+  let row='base';
+  if(level('in')>0&&base[2]&&outs<2&&inn>=(level('in')===2?7:8)&&Math.abs(lead)<=1)row='in';
+  else if(base[0]&&outs<2)row='dp';
+  else if(level('deep')>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2])row='deep';
+  else {
+    const shift=side==='R'?'right':'left', lv=level(shift);
+    if(lv>0&&gpFieldShift(readSpray(),side,lv)!=='base')row=shift;
+  }
+  const choice=rules?.[row]||'auto';
+  return {row,pick:choice==='auto'?row:choice==='off'?'base':choice};
 }
 function gpPiFix(v,tid){ const o={}; if(!v||typeof v!=='object')return o; for(const id of Object.keys(v).map(Number).filter(Number.isInteger).sort((a,b)=>a-b)){ const p=G.players[id], x=v[id]||{}; if(!p||(tid!=null&&p.team!==tid))continue; const y={};
     if(!p.isP){ if(x.st===0||x.st===2)y.st=x.st; if(x.bu===0)y.bu=0; if(x.ap===0||x.ap===2)y.ap=x.ap; } else { if(GP_PC.includes(+x.pc))y.pc=+x.pc; if(x.cd===1)y.cd=1; }
@@ -115,7 +140,7 @@ function gpEntB(tid,p){ const g=gpOn()?gpCur(tid):null; if(!g||!p)return 0; cons
 function gpIds(L){ const S=new Set(); try{ for(const k of ['lnR','lnL'])for(const x of (L[k]||[]))S.add(x[0]); for(const id of (L.rot||[]))S.add(id); if(L.pen)for(const r of ['su','mr'])for(const id of (L.pen[r]||[]))S.add(id); if(L.pen&&L.pen.cl!=null)S.add(L.pen.cl); if(L.pen&&L.pen.lr!=null)S.add(L.pen.lr); if(L.php)for(const h of ['R','L'])if(L.php[h]!=null)S.add(L.php[h]); }finally{ S.delete(null); S.delete(undefined); } return S; }
 /* ---------- the game: lineup by the opposing starter's hand, late relief, pitch cap (06_game simGame0) ---------- */
 function gpSideApply(s,o,day,ps){ if(!s||!gpOn())return; const g=gpCur(s.tid); if(!g)return; const L=g.L;
-  if(L.field){ const F=gpFieldFix(L.field,s.tid); if(F.mode!=='legacy'||Object.keys(F.players).length)s.gpField=F; }
+  if(L.field)s.gpField=L.field;
   if(L.pc)s.gpPc=L.pc; if(L.php)s.php=gpPhK(L.php); if(L.pen&&L.pen.lr!=null)s.gpLr=L.pen.lr;
   if(L.pen&&Array.isArray(L.pen.su))s.gpSu=L.pen.su.slice();
   if(L.pen&&Array.isArray(L.pen.mu))s.gpMu=L.pen.mu.slice();
@@ -127,7 +152,7 @@ function gpLnApply(s,plan,ps){ const rest=s.gpRest||new Set(); const all=[...s.o
   const dh=G.players[plan.find(x=>x[1]==='DH')?.[0]], tw=dh?.isP;
   const pick=tw&&twDHCands(s.tid,depth(s.tid))?.includes(dh)&&twDHReady(dh,s.sp,SIMDAY)?twView(dh):s.twB;
   if(pick){ ln.DH=pick; used.add(pick.id); } /* Preserve the game-day two-way DH while applying the rest of the plan. */
-  const was={}; for(const p of s.order)was[p.id]=s.posOf[p.id]; const tired=(p,pos)=>{ if(was[p.id]===pos)return false; const m=mgrOf(s.tid), re=!m||m.interim?50:mgrRestEff(m), fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35; const c0=fat>thr&&(withRng(rngHash('gp1206r',s.tid,SIMDAY,p.id),R)<clamp((fat-thr)/30+(re-50)/150,.12,.95)||fat>=100); return typeof rrRest==='function'?rrRest(s.tid,SIMDAY,ps,pos,p,c0,fat):c0; }; /* review 12-07: a starter the plan puts somewhere new gets that spot's rest check (catcher threshold, the GM's rest rules); the manager's own starters at their own spot were checked in gameSide */ /* review 12-06 #4: a bench player the plan starts gets the manager's fatigue rest check (gameSide only checked the manager's own starters); off the main stream */
+  const was={}; for(const p of s.order)was[p.id]=s.posOf[p.id]; const tired=(p,pos)=>{ if(fatigueWeekRest(p,SIMDAY))return true; if(was[p.id]===pos)return false; const m=mgrOf(s.tid), re=!m||m.interim?50:mgrRestEff(m), fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35; const c0=fat>thr&&(withRng(rngHash('gp1206r',s.tid,SIMDAY,p.id),R)<clamp((fat-thr)/30+(re-50)/150,.12,.95)||fat>=100); return typeof rrRest==='function'?rrRest(s.tid,SIMDAY,ps,pos,p,c0||fatigueBatterRest(s.tid,p,pos,SIMDAY),fat):c0; }; /* review 12-07: a starter the plan puts somewhere new gets that spot's rest check (catcher threshold, the GM's rest rules); the manager's own starters at their own spot were checked in gameSide */ /* review 12-06 #4: a bench player the plan starts gets the manager's fatigue rest check (gameSide only checked the manager's own starters); off the main stream */
   for(const [id,pos] of plan){ const p=av.get(id); if(p&&!used.has(p.id)&&!ln[pos]){ if(tired(p,pos)){ av.delete(p.id); continue; } ln[pos]=p; used.add(p.id); } }
   for(const [,pos] of plan){ if(ln[pos])continue; let q=mgrAt[pos]; if(!q||used.has(q.id)||!av.has(q.id)){ q=null; let bs=-1e9; const cOnly=pos==='C'&&[...av.values()].some(x=>!used.has(x.id)&&isC(x)); for(const x of av.values()){ if(used.has(x.id)||(cOnly&&!isC(x)))continue; const v=posScore(x,pos)-posFitPen(x,pos)/1.25; if(v>bs){ bs=v; q=x; } } }
     if(!q)return false; ln[pos]=q; used.add(q.id); }

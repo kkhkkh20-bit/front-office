@@ -50,5 +50,16 @@ function l10Text(p){ const L=p.l10||[]; if(!L.length)return '';
   const ops=(h+bb+hbp)/(ab+bb+hbp+sf)+(h+xb)/ab; /* HBP is on base (cafe review 11-22: .331 shown for .352) */ const s=seasonTotal(p,G.year,'1군'); const so=s&&s.pa?bRate(s).ops:null;
   const tr=so==null?'':ops>so+.08?' <span class="trend up">상승</span>':ops<so-.08?' <span class="trend dn">하락</span>':'';
   return `최근 ${L.length}경기 ${fmt3(h/ab)} ${hr?hr+'홈런 ':''}OPS <b style="color:${ops>=.9?'var(--good)':ops<.6?'var(--bad)':'inherit'}">${fmt3(ops)}</b>${tr}`; }
-function fatBar(p){ const f=Math.round(p.fat||0); const c=f>=70?'var(--bad)':f>=45?'var(--warn)':'var(--good)'; return `<span class="fat" title="피로 ${f}"><i style="width:${Math.max(4,f)}%;background:${c}"></i></span>`; }
+function fatigueTip(p){
+  const why=[], club=G.teams[p.team]?.fatGame, last=p.fatPlayed, st=p.fatStart;
+  if(st&&st.year===G.year&&st.tid===p.team&&st.game===club?.seq&&st.n>1)why.push(`${st.n}경기 연속 선발`);
+  if(p.isP&&last?.day>=G.day-2&&p.prevApp===p.lastApp-1)why.push('연투');
+  if(last?.tid===p.team&&last.day>=G.day-2){
+    if(last.travel)why.push('원정 이동');
+    if(last.extra)why.push('연장 경기');
+    if(last.dh)why.push('더블헤더');
+  }
+  return `피로 ${Math.round(p.fat||0)}${why.length?' · '+why.join(' · '):''}`;
+}
+function fatBar(p){ const f=Math.round(p.fat||0); const c=f>=70?'var(--bad)':f>=45?'var(--warn)':'var(--good)'; return `<span class="fat" title="${esc(fatigueTip(p))}"><i style="width:${Math.max(4,f)}%;background:${c}"></i></span>`; }
 function fatText(p){ const f=p.fat||0; return f>=70?'많이 지침':f>=45?'피로 누적':f>=20?'보통':'좋음'; }

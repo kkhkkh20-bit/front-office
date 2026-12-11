@@ -18768,6 +18768,29 @@ T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 �
   const snap=JSON.stringify(G.trArc);
   ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
 });
+T('[12-11 고교 리그] 일정과 대진, 휴식과 요약은 공식 경기에서 나온다',()=>{
+  fresh(); const y=G.year, start=dnum(y,3,1); G.day=start; G.unemp=true;
+  const S=amNewSeason(y,true), group=amGroups().find(([,L])=>L.length>2);
+  const n=group[1][0]; G.hsDir={n}; G.amL=S;
+  const before=JSON.stringify(S), C=hsdCompetition(n,y,S,start);
+  ok(before===JSON.stringify(S),'reading calendar must not advance or draw the tournament');
+  ok(C.next&&C.standings[0].every(r=>!r.w&&!r.l&&!r.d),'opening calendar and standings');
+  for(let d=start;d<=C.next.d;d++){ G.day=d; amPlayDay(S,d); }
+  const row=S.res[n].find(r=>r[0]===C.next.d), played=hsdCompetition(n,y,S,G.day);
+  ok(row&&row[1]===C.next.op&&row[6],'same fixture and simulated box');
+  const me=played.standings[C.next.half-1].find(r=>r.n===n);
+  ok(me.w+me.l+me.d===1&&me.rs===row[2]&&me.ra===row[3],'record matches the score');
+  const pitchers=hsdPitchBoard(n,y,S,G.day);
+  ok(pitchers.some(p=>p.last&&p.last[0]===G.day&&p.last[1]>0&&p.outs>0),'real pitcher workload');
+  for(const p of pitchers.filter(p=>p.last&&p.last[0]===G.day)){ const rule=AM_REST.find(([np])=>p.last[1]>=np); ok(p.ready===G.day+1+(rule?rule[1]:0),'rest threshold matches the engine'); }
+  const def=AM_TOURS()[0], [a,b]=amTourSpan(y,def);
+  for(let d=G.day+1;d<=a;d++){ G.day=d; amPlayDay(S,d); }
+  const T=S.tour[def.k], active=hsdCompetition(n,y,S,G.day).tours[0];
+  ok(T&&active.active&&active.rounds[0].games===T.rd[0]&&active.rounds[1].pending,'actual completed and pending rounds');
+  for(let d=a+1;d<=b;d++){ G.day=d; amPlayDay(S,d); }
+  const end=hsdCompetition(n,y,S,G.day).tours[0];
+  ok(end.ch===T.ch&&!!end.ch&&!end.active&&end.rounds.at(-1).size===2,'real champion');
+});
 
 T('[12-11 전술판] 대형과 선수 지시는 출발 좌표만 바꾼다',()=>{
   const D={lf:99,cf:122,rf:99}, player={id:7};
@@ -18795,24 +18818,26 @@ T('[12-11 전술판] 기록된 분포와 감독 성향으로 같은 자동 배�
   fresh();
   const b={bt:'우',spr:{y:G.year,points:[...Array(24).fill(['SS','OUT',-29,35]),...Array(16).fill(['CF','1B',0,60])]}};
   const spray=gpFieldSpray(b,'R'), open=[null,null,null];
+  const pick=(rules,style,inn,outs,base,lead)=>gpFieldChoice(rules,style,inn,outs,base,lead,()=>spray,'R').pick;
   ok(spray.n===40&&spray.pull===24,'실제 타구 각도 집계');
-  ok(gpFieldChoice('auto',2,8,0,open,0,spray,'R')==='right','당겨 치는 타자');
-  ok(gpFieldChoice('auto',0,8,0,open,0,spray,'R')==='base','보수적인 감독');
-  ok(gpFieldChoice('auto',1,8,0,[null,null,b],-1,spray,'R')==='in','후반 한 점 차 3루 우선');
-  ok(gpFieldChoice('auto',1,6,1,[b,null,null],0,spray,'R')==='dp','1루 포스 상황');
-  ok(gpFieldChoice('auto',1,9,1,open,2,spray,'R')==='deep','후반 리드');
-  ok(gpFieldChoice('base',2,9,0,[null,null,b],0,spray,'R')==='base','수동 우선');
+  ok(pick(null,2,8,0,open,0)==='right','당겨 치는 타자');
+  ok(pick(null,0,8,0,open,0)==='base','보수적인 감독');
+  ok(pick(null,1,8,0,[null,null,b],-1)==='in','후반 한 점 차 3루 우선');
+  ok(pick(null,1,6,1,[b,null,null],0)==='dp','1루 포스 상황');
+  ok(pick(null,1,9,1,open,2)==='deep','후반 리드');
+  ok(pick({in:'base'},2,9,0,[null,null,b],0)==='base','수동 우선');
   b.bt='양';
   ok(gpFieldShift(gpFieldSpray(b,'R'),'R',2)==='base','양타 기록에 타석 방향이 없음');
 });
 T('[12-11 전술판] 감독 합의 저장과 기존 저장 호환',()=>{
   gpSetup();
   const D=gplDefault(), id=D.lnR.find(x=>x[1]==='SS')[0];
-  ok(D.field.mode==='legacy','기존 저장 기본');
+  // old→new: the default is manager judgment on all rows.
+  ok(Object.values(D.field.rules).every(v=>v==='auto'),'기존 저장 기본');
   D.field={mode:'auto',players:{[id]:{d:-1,a:1},[-1]:{d:1,a:1}}};
   ok(gpSubmit(D).lines.some(x=>x.k==='field'&&x.ok),'전술 합의');
   const F=gpCur(G.user).L.field;
-  ok(F.mode==='auto'&&F.players[id].d===-1&&!F.players[-1],'정규화 저장');
+  ok(Object.values(F.rules).every(v=>v==='auto')&&F.bands.base[id].d===-1&&!F.bands.base[-1],'정규화 저장');
   ok(JSON.stringify(F)===JSON.stringify(gpFieldFix(F,G.user)),'멱등');
   const saved=gplDefault();
   saved.field=gpFieldFix(null);
@@ -18820,20 +18845,28 @@ T('[12-11 전술판] 감독 합의 저장과 기존 저장 호환',()=>{
 });
 T('[12-11 전술판] 게임 플랜 합의 뒤 양 팀 배치가 같은 물리 경로를 쓴다',()=>{
   const {U:hid,ai:aid}=gpSetup();
-  const D=gplDefault(); D.field.mode='deep';
+  const D=gplDefault(); D.field.rules.deep='deep';
   ok(gpSubmit(D).lines.some(x=>x.k==='field'),'수비 전술 합의');
   const starts=bpStart, seen={us:0,ai:0};
-  let allDeep=true;
+  const choose=gpFieldChoice;
+  let expected, allPicksMatch=true;
+  gpFieldChoice=(rules,style,inn,outs,base,lead,spray,side)=>{
+    expected=choose(rules,style,inn,outs,base,lead,spray,side);
+    if(rules&&expected.pick==='deep')allPicksMatch=allPicksMatch&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2];
+    return expected;
+  };
   bpStart=(fs,pos,d,side)=>{
     if(BP_OF[pos]){
-      if(fs.tid===G.user){ seen.us++; allDeep=allDeep&&fs.gpPosition?.pick==='deep'; }
+      if(fs.tid===G.user)seen.us++;
       else if(fs.gpPosition)seen.ai++;
+      if(fs.gpPosition)allPicksMatch=allPicksMatch&&fs.gpPosition.pick===expected?.pick;
     }
     return starts(fs,pos,d,side);
   };
   try{ withRng(121112,()=>simGame(G.day,hid,aid,false,{pitchRecords:false})); }
-  finally{ bpStart=starts; }
-  ok(seen.us>0&&seen.ai>0&&allDeep,'양 팀 타구의 출발 좌표에 적용 '+JSON.stringify(seen));
+  finally{ bpStart=starts; gpFieldChoice=choose; }
+  // old→new: deep is conditional. Both clubs must use the resolved formation.
+  ok(seen.us>0&&seen.ai>0&&allPicksMatch,'양 팀 타구의 출발 좌표에 적용 '+JSON.stringify(seen));
 });
 T('[12-11 외국인 경력팀] 후보 수준과 나이에 맞는 구단',()=>{fresh();
   const levels=['MLB','트리플A','NPB 1군','NPB 2군','CPBL','멕시코리그','ABL'];
@@ -19013,6 +19046,102 @@ T('[12-11r 사진·로고] 엑셀 사진·로고 칸은 묶은 그림을 쓰고 
   const q2=Object.values(G.players).find(p=>patchImage('p:'+p.id)===A1);
   ok(q2&&q2.team===q1.team&&q2.name===q1.name&&patchImage('club:'+t.id)===B1,'로스터 모드에서 사진·로고 '+(q2&&[q2.name,q1.name,q2.team])+r.errors.slice(0,3));
   ok(!r.errors.some(e=>e.includes('그림')),'그림 오류 없음');
+});
+
+T('[12-11 피로] 같은 정책은 사용자·AI에 같은 야수와 불펜 휴식 기준을 적용한다',()=>{
+  fresh();
+  const a=otherT(), day=G.cal.open+10;
+  const batter={fat:42}, reliever={fat:30,lastApp:day-1,lastPc:23};
+  for(const key of ['active','normal','minimal']) {
+    for(const tid of [G.user,a]) {
+      G.teams[tid].restPolicy=key;
+      ok(fatigueBatterRest(tid,batter,'C',day)===(key!=='minimal'),'포수 휴식 '+tid+' '+key);
+      ok(fatigueBatterRest(tid,batter,'LF',day)===(key==='active'),'야수 휴식 '+tid+' '+key);
+      ok(fatigueReliefRest({...reliever,team:tid},day)===(key==='active'),'불펜 휴식 '+tid+' '+key);
+    }
+  }
+});
+T('[12-11 피로] 게임 플랜 정책과 선수별 휴식 요청을 오늘 불펜 가용 목록에 반영한다',()=>{
+  fresh();
+  const tid=G.user, day=G.cal.open+10;
+  const p=depth(tid).pen.find(healthy);
+  ok(p,'건강한 불펜 투수 필요');
+  p.fat=28;
+  p.lastApp=null;
+  p.prevApp=null;
+  p.lastPc=0;
+  p.ld=[];
+  p.lsD=[];
+  G.teams[tid].restPolicy='active';
+  ok(gpBullpenStatus(p,day)==='휴식','적극 휴식 정책을 불펜 가용 목록에 반영하지 않음');
+  G.teams[tid].restPolicy='normal';
+  ok(gpBullpenStatus(p,day)==='가능','보통 정책에서 회복한 구원투수가 승격되지 않음');
+  p.fatRest={tid,until:day+6};
+  ok(gpBullpenStatus(p,day+6)==='휴식'&&gpBullpenStatus(p,day+7)==='가능','선수별 휴식의 만료일이 맞지 않음');
+});
+T('[12-11 피로] 피로에 따라 부상 위험이 커져도 체크당 주 난수는 한 번이다',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>!q.isP);
+  const check=fat=>{
+    p.fat=fat;
+    const risk=fatigueGameRisk(p,60);
+    globalThis.__seed(1211);
+    injHit(p,G.day,.02*risk,'fatigue-test','start');
+    return [risk,globalThis.__rngCalls(),R()];
+  };
+  const lo=check(15), hi=check(65);
+  ok(hi[0]>lo[0]*4,'피로 위험 차이');
+  ok(lo[1]===1&&hi[1]===1&&lo[2]===hi[2],'부상 체크의 주 난수 소비가 다름');
+});
+T('[12-11 피로] 옛 저장의 휴식 정책 기본값 조회는 멱등이고 난수가 없다 [11-09b]',()=>{
+  fresh();
+  const club=G.teams[G.user];
+  delete club.restPolicy;
+  const before=JSON.stringify(club), rng=globalThis.__rngState();
+  for(let i=0;i<2;i++)ok(fatiguePolicy(G.user)==='normal','옛 저장 기본값');
+  ok(JSON.stringify(club)===before&&globalThis.__rngState()===rng,'기본값 조회가 저장 또는 난수를 바꿈');
+});
+T('[12-11 전술판] 상황 우선순위와 수동 선택의 적용 범위',()=>{
+  const choose=(rules,inn,outs,base,lead,side='R',style=2)=>gpFieldChoice(rules,style,inn,outs,base,lead,()=>({known:true,n:40,pull:24}),side);
+  const rules={in:'base',dp:'dp',deep:'deep',left:'left',right:'off'};
+  const check=(row,pick,...args)=>{const actual=choose(rules,...args); ok(actual.row===row&&actual.pick===pick,row+' / '+JSON.stringify(actual));};
+  check('in','base',8,0,[1,0,1],1);
+  check('dp','dp',8,1,[1,0,0],1);
+  check('deep','deep',8,2,[1,0,0],1);
+  check('right','base',8,2,[0,1,0],1);
+  check('left','left',7,2,[0,0,0],1,'L');
+  check('in','base',8,0,[0,0,1],1,'R',0);
+  const open=gpFieldChoice({in:'in',dp:'dp',deep:'deep',left:'left',right:'right'},1,6,0,[0,0,0],0,()=>({known:true,n:40,pull:12}),'R');
+  ok(open.row==='base'&&open.pick==='base','평소에는 고정 대형을 적용하지 않음');
+});
+T('[12-11 전술판] 감독 판단은 이전 자동 배치와 동일',()=>{
+  const {rules}=gpFieldFix(null);
+  for(const style of [0,1,2])for(const inn of [6,7,8,9])for(const outs of [0,1,2])
+  for(let mask=0;mask<8;mask++)for(const lead of [-2,-1,0,1,2,3,4])
+  for(const side of ['L','R'])for(const [known,n,pull] of [[true,29,29],[true,50,20],[true,50,21],[true,50,24],[false,50,50]]){
+    const base=[mask&1,mask&2,mask&4], spray={known,n,pull};
+    const old=style>0&&base[2]&&outs<2&&inn>=(style===2?7:8)&&Math.abs(lead)<=1?'in':
+      base[0]&&outs<2?'dp':
+      style>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2]?'deep':
+      known&&n>=30&&style>0&&pull/n>=(style===2?.42:.48)?(side==='R'?'right':'left'):'base';
+    ok(gpFieldChoice(rules,style,inn,outs,base,lead,()=>spray,side).pick===old,'이전 자동 배치와 일치');
+  }
+});
+T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 [11-09b]',()=>{
+  gpSetup();
+  const id=playersOf(G.user)[0].id, rng=__rngState(), calls=__rngCalls();
+  for(const mode of ['legacy','auto',...Object.keys(GP_FIELD_ROWS)]){
+    const g={tid:G.user,L:{field:{mode,players:{[id]:{d:-1,a:1}}}}};
+    gpPurge(g);
+    const F=g.L.field;
+    for(const row of Object.keys(GP_FIELD_ROWS))ok(F.rules[row]===(mode===row?row:'auto'),'이전 '+mode+' / '+row);
+    ok(gpFieldBands(F,'in')[id].d===-1,'평소 위치 상속');
+    F.bands.in={[id]:{d:0,a:0}};
+    const saved=JSON.stringify(F);
+    gpPurge(g);
+    ok(JSON.stringify(g.L.field)===saved&&gpFieldBands(g.L.field,'in')[id].d===0,'상황별 기본 위치 유지와 멱등');
+  }
+  ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
