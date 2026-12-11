@@ -21181,6 +21181,8 @@ T('[고교4단계] 대학 진학 선수는 같은 ID로 대학 경기를 거쳐 
   hs4Finish(d,new Set());
   const e=Object.values(amPipe().L).find(e=>e.hs4School&&!G.players[e.id]);
   ok(e&&e.gy===y+4&&amGrade(e,y+1)===1,'실제 졸업생의 대학 4년 진학');
+  const academic=Object.values(G.hs4.campus)[0];
+  ok(academic&&academic.gy===y+4&&!amPipe().L[academic.id],'일반 진학은 야구부 정원과 분리');
   const n=e.s, id=e.id, school=e.hs4School, calls=__rngCalls(), next=G.nextId;
   ok(hs4DraftCandidates(y+3).length===0,'3년 뒤에는 후보 제외');
   const rating=amOvr(!!e.P,e.r);
@@ -21191,10 +21193,28 @@ T('[고교4단계] 대학 진학 선수는 같은 ID로 대학 경기를 거쳐 
   ok(u&&u.gr===3,'대학 공식 경기 선수단');
   amAdd(u,G.year,e.P?{outs:15,so:7}:{pa:5,ab:5,h:2},!!e.P);
   G.year=y+4; G.day=dnum(G.year,1,1);
-  const p=hs4DraftCandidates(G.year).find(p=>p.id===id);
+  const graduates=hs4DraftCandidates(G.year), p=graduates.find(p=>p.id===id);
+  const ordinary=graduates.find(p=>p.id===academic.id);
+  ok(ordinary?.hs4Campus&&!ordinary.amY.length&&amScore(ordinary)===-99&&!G.hs4.campus[ordinary.id],'일반 진학자도 4년 뒤 실제 경기 기록 없이 후보가 됨');
   ok(p&&p.college&&p.age===22&&p.hs4Grad===y&&hs4SchoolLine(p)===school+' 출신 · '+n,'동일 선수의 대학 졸업과 경력');
   ok(p.amY.some(r=>r.y===y+3)&&!amPipe().L[id]&&hs4DraftCandidates(G.year).filter(q=>q.id===id).length===1&&G.players[id]===p,'대학 성적과 한 번만 후보 등록');
   pressRank([p.id]); ok(__rngCalls()===calls&&G.nextId===next,'성장·후보 생성·언론 평가 난수 분리');
+});
+
+
+T('[고교4단계 정원] 기존 선수와 새 입학분을 예약하고 정원 초과를 경기 명단에 넣지 않는다',()=>{
+  const programs=[{n:'상위대',area:'서울'},{n:'일반대',area:'강원'},
+    ...Array.from({length:23},(_,i)=>({n:'표본대'+i,area:'제주'}))], y=2030;
+  const ordinary=Array.from({length:40},()=>({c:1,s:'상위대',gy:y+2}));
+  const slots=hs4Vacancies(ordinary,programs,y);
+  for(const school of programs.slice(2))slots.set(school.n,0);
+  const offer={e:{a:'서울'},plan:{varsity:true,priority:.8,preference:.7}};
+  ok(slots.get('상위대')===0&&hs4Program(offer,programs,slots).n==='일반대','먼저 찬 대학은 제외');
+  slots.set('일반대',0);
+  ok(hs4Program(offer,programs,slots)===null,'정원이 찬 뒤에는 야구부 제안 없음');
+  const roster={B:Array.from({length:30},()=>({kind:'e'})),P:Array.from({length:17},()=>({kind:'f'}))};
+  hs4LimitRoster(roster);
+  ok(roster.B.length===30&&roster.B.length+roster.P.length===HS4_COL_ROSTER,'기존 추적 선수를 유지하고 등록 명단만 제한');
 });
 
 `);

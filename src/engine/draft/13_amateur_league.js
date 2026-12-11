@@ -186,9 +186,9 @@ function amRosters(y){ const key=y+':'+(G.draftClass||[]).length+':'+Object.keys
   const m={}; const add=(sch,lvl,u)=>{ const R0=m[sch]||(m[sch]={lvl,B:[],P:[]}); (u.isP?R0.P:R0.B).push(u); };
   const known=n=>AREA.some(a=>a.hs.includes(n)||a.un.includes(n));
   for(const e of Object.values(amPipe().L)){ const g=amGrade(e,y); if(g<1||g>(e.c?4:3)||!known(e.s))continue; add(e.s,e.c?'col':'hs',amUnit(e,'e',e.s,e.c?'col':'hs',y)); }
-  if(y===G.year)for(const id of G.draftClass||[]){ const p=G.players[id]; if(!amPlayable(p,y)||p.ovsRet||!p.school||!known(p.school))continue; const lvl=p.college?'col':'hs'; add(p.school,lvl,amUnit(p,'p',p.school,lvl,y)); }
+  if(y===G.year)for(const id of G.draftClass||[]){ const p=G.players[id]; if(!amPlayable(p,y)||p.ovsRet||p.hs4Campus||!p.school||!known(p.school))continue; const lvl=p.college?'col':'hs'; add(p.school,lvl,amUnit(p,'p',p.school,lvl,y)); }
   const all=[...AREA.flatMap(a=>a.hs.map(n=>[n,'hs'])),...AREA.flatMap(a=>a.un.map(n=>[n,'col']))];
-  for(const [n,lvl] of all){ const R0=m[n]||(m[n]={lvl,B:[],P:[]}); for(const f of amFill(n,y,lvl,amLvOf(n),false,true))(f.isP?R0.P:R0.B).push(amUnit(f,'f',n,lvl,y)); }
+  for(const [n,lvl] of all){ const R0=m[n]||(m[n]={lvl,B:[],P:[]}); for(const f of amFill(n,y,lvl,amLvOf(n),false,true))(f.isP?R0.P:R0.B).push(amUnit(f,'f',n,lvl,y)); if(lvl==='col'&&G.hs4&&!WORLD_BUILD&&!HSD_REPLAY)hs4LimitRoster(R0); }
   const pu=[]; for(const n in m)for(const u of m[n].B.concat(m[n].P))if(u.kind==='p')pu.push(u);
   _amRos={k:key,g:G,m,pu}; return m; }
 /* ---------- 시즌 상태 ---------- */

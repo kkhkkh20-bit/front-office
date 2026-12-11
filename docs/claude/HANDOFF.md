@@ -460,3 +460,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The graduation table, school prestige and both candidate views share the career data. Legacy years remain unrecorded. New career, growth and press draws use side streams.
 - Both builds and static checks passed. High-school rules 89, final added cases 2, 12-11 cases 128 and 11-09b cases 28. Direct same-output and the complete world comparison matched main. Desktop and mobile browser checks passed.
 - Three seeds × five amateur seasons: 12,540 undrafted graduates and 94 eligible college returnees. Seven returnees were drafted, out of 1,650 total draft picks. The fifth-year control matched the main RNG with and without the incoming college class. See `hs-league4-1212.md` for the table and six browser captures.
+
+## 2026-12-12 — high-school career rate calibration
+
+- Continued `hsl-stage4-1212-ready` at `213ff29a3`. The 25 college teams have a 44-player roster bound. General college entrants stay outside the varsity roster. An unsuccessful varsity application goes to independent baseball or retirement.
+- Three seeds × five seasons yielded 58.2% college, 13.2% industrial or independent baseball, 6.9% military and 21.7% retirement. The fifth-year college pick share was 98/330. The measured season median was 215.0 ms before and 205.1 ms after. The fifth-year automated draft median was 338.3 ms before and 463.3 ms after.
+- Both builds, static analysis, 90 high-school cases, final three feature cases, 128 cases for 12-11, 28 cases for 11-09b, direct same-output, complete new-world comparison and both browser sizes passed. See `hs-league4-1212.md` for per-seed results and screenshots.

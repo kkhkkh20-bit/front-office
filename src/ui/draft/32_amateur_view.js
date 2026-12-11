@@ -162,6 +162,10 @@ function amRosterEnt(n,col,Ss,yy){ const Y=G.year, nG=col?4:3, lvl=col?'col':'hs
   for(const p of Object.values(G.players))if(p.prospect&&p.school===n&&p.team==null&&!p.ovsRet)ent.push({id:p.id,n:p.name,kind:'p',gr:nG,isP:!!p.isP,pos:p.pos,ht:p.ht,h:(p.amY||[]).find(r=>r.y===yy&&!r.syn),key:1});
   const fs=Ss&&Ss.y===yy?Ss:G.amLp&&G.amLp.y===yy?G.amLp:null;
   for(const f of amFill(n,Y,lvl,amLvOf(n)))ent.push({id:f.id,n:f.n,kind:'f',gr:f.gr,isP:f.isP,pos:f.pos,ht:f.ht,h:amFRow(n,f.ey,f.isP,f.i,yy),key:amFollowing(G.user,f.id)?1:0}); /* 부원도 눌러 기록·평가를 본다 */
+  if(col&&G.hs4){
+    const team=amRosters(Y)[n], registered=new Set(team?[...team.B,...team.P].map(u=>u.id):[]);
+    return {ent:ent.filter(x=>registered.has(x.id)),nG};
+  }
   return {ent,nG}; }
 function amRosterHtml(n,col,Ss,yy){ const {ent,nG}=amRosterEnt(n,col,Ss,yy);
   return Array.from({length:nG},(_,i)=>nG-i).map(g=>{ const R0=ent.filter(x=>x.gr===g).sort((a,b)=>(b.key||0)-(a.key||0)||(a.isP-b.isP)||a.n.localeCompare(b.n)); if(!R0.length)return '';
