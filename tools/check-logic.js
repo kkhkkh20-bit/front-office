@@ -19143,6 +19143,43 @@ T('[12-11 전술판] 옛 대형과 선수 위치 이전은 난수 없이 멱등 
   }
   ok(__rngState()===rng&&__rngCalls()===calls,'이전 과정에서 주 난수 보존');
 });
+T('[12-11 코치 풀] 시장에서 빠진 프로 코치는 풀에 남고, 연고 없는 고교 빈자리를 같은 주 난수로 채운다',()=>{ fresh(); schList(); G.cpool=[]; G.cptr=[];
+  const c=mkCoach('fb'); c.age=48; c.from=G.teams[1].id; c.fromY=G.year; c.cs=G.year-2; G.cmarket.push(c); const filler=mkCoach('fp'); G.cmarket.push(filler);
+  const snap=cpSnap(); G.cmarket=G.cmarket.filter(x=>x!==c&&x!==filler); ok(cpCatchGone(snap)===1,'경력 있는 사람만 풀로');
+  const x=G.cpool.find(y=>y.id===c.id); ok(x&&x.ch.length===1&&x.ch[0][2]==='p'&&x.ch[0][3]===c.from&&x.ch[0][0]===G.year-2,'프로 경력 기록'); ok(!G.cpool.some(y=>y.id===filler.id),'일한 적 없는 시장 후보는 남기지 않음');
+  const S=Object.values(schList())[0]; G.ob=[]; x.ar=S.area;
+  const nm0=_nmSet?new Set(_nmSet):null, nd0=_nmDay; globalThis.__seed(7); const a=schNewCoach0(S,false); const n0=globalThis.__rngCalls(), r0=R();
+  _nmSet=nm0; _nmDay=nd0; globalThis.__seed(7); const b=schNewCoach(S,false); const n1=globalThis.__rngCalls(), r1=R();
+  ok(n0===n1&&r0===r1,'풀에서 뽑아도 주 난수 소비 같음'); ok(!a.cp&&b.cp===c.id&&b.name===c.name&&Number.isFinite(b.dv)&&b.from===c.from,'선수 출신처럼 만든 사람 대신 풀 사람');
+  ok(!G.cpool.some(y=>y.id===c.id),'부임하면 풀에서 빠짐'); ok(cpHistTxt(b.ch).length===1&&/2군 타격코치/.test(cpHistTxt(b.ch)[0]),'경력 글');
+  schSetCoach(S,b); cpFromHs(S,b); const back=G.cpool.find(y=>y.id===c.id); ok(back&&back.ch.length===2&&back.ch[1][2]==='h'&&back.ch[1][3]===S.n,'고교 감독에서 물러나면 학교 경력을 들고 풀로');
+});
+T('[12-11 코치 풀] 고교 감독의 육성력이 학교 전력 변화와 선수 성장에 들어간다(주 난수 같음)',()=>{ fresh(); schList(); const S=Object.values(schList())[0], o=amHsObj(S.n); ok(o,'준비');
+  const run=dv=>{ S.coach=Object.assign({},S.coach,{dv}); o.lv=55; o.lh=[]; globalThis.__seed(3); amLvDrift({rec:{},tour:{},y:G.year}); return [o.lv,globalThis.__rngCalls()]; };
+  const hi=run(80), lo=run(35); ok(hi[1]===lo[1],'난수 소비 같음'); ok(hi[0]>lo[0],'육성력 높은 감독 학교가 더 강해짐 '+hi[0]+' vs '+lo[0]);
+  S.coach.dv=80; const g1=amCoachGrow(S.n); S.coach.dv=35; const g2=amCoachGrow(S.n); ok(g1>0&&g2<0&&g1<=.25,'겨울 성장 가산 '+g1+' '+g2);
+  const old={id:'h1',rep:70,sty:'육성형'}; ok(cpHsDv(old)===cpHsDv(old)&&cpHsDv(old)>cpHsDv({id:'h1',rep:40,sty:'엄격형'}),'옛 감독 육성력은 명성으로 정해진 값');
+});
+T('[12-11 코치 풀] 미지명 일부는 지도자 연수 뒤 풀로, 겨울에 풀 사람 일부는 프로 코치 시장으로 (주 난수 없음)',()=>{ fresh(); schList(); G.cpool=[]; G.cptr=[]; const sn=Object.keys(schList())[0];
+  let tries=0; for(let i=0;i<2000&&G.cptr.length<3;i++){ tries++; cpTrainee({id:880000+i,name:'연수생'+i,school:sn,area:'서울',age:18,isP:i%2===0}); }
+  ok(G.cptr.length===3&&tries>=6,'일부만 연수: '+tries); const n=G.cptr.length; cpTrainee({id:G.cptr[0].id.slice(1)*1,name:'x',age:18}); ok(G.cptr.length===n,'같은 사람 두 번 안 받음');
+  let okId=null; for(let i=0;i<500&&!okId;i++){ const id='t77'+i; if(cpU('cptrOk',id)<.7)okId=id; } G.cptr=[{id:okId,nm:'김연수',s:sn,ar:'서울',a:19,y:G.year-6,t:6,P:1,c:0}];
+  let backId=null; for(let i=0;i<500&&!backId;i++){ const id='c55'+i; if(cpU('cpback',id+':'+G.year)<.35)backId=id; } G.cpool.push({id:backId,nm:'박복귀',a:45,sk:62,dv:60,r:'pc',y:G.year-3,ch:[[G.year-8,G.year-3,'p',G.teams[2].id,'pc']],src:'p'});
+  const m0=G.cmarket.length, st=globalThis.__rngState(); const out=cpYear(); ok(globalThis.__rngState()===st,'겨울 처리에 주 난수 없음');
+  ok(out.tr===1&&G.cpool.some(x=>x.id===okId&&x.ch[0][2]==='t'&&x.ch[0][3]===sn&&x.a===25),'연수 마친 사람이 풀에');
+  const k=G.cmarket.find(c=>c.cp===backId); ok(out.pro===1&&G.cmarket.length===m0+1&&k&&k.name==='박복귀'&&k.id===backId&&CROLE[k.role].g===2&&k.ch.length===1&&/프로 복귀/.test(k.car),'프로 시장으로 복귀(2군 자리)');
+  ok(typeof coachCanHire(G.teams[1].id,k,{auto:true,cur:null})==='boolean','AI 구단도 같은 시장 규칙으로 검토');
+});
+T('[12-11 코치 풀] 고교 운영 이사도 같은 풀에서 감독을 뽑는다',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0], S=schList()[n]; ok(hsDirTake(n)==='','부임');
+  G.cpool=[{id:'c4242',nm:'최풀',a:50,sk:55,dv:66,r:'fb',y:G.year,ch:[[G.year-4,G.year,'p',G.teams[3].id,'fb']],src:'p',ar:S.area}]; G.hsdCand=null; G.ob=[];
+  const C=hsDirCands(), c=C.find(x=>x.cp==='c4242'); ok(C.length===3&&c,'풀 사람이 후보에'); const old=S.coach;
+  ok(hsDirHire(c.id)===''&&S.coach.cp==='c4242'&&!G.cpool.some(x=>x.id==='c4242'),'선임하면 풀에서 빠짐'); ok(!old.ob===G.cpool.some(x=>x.nm===old.name)||old.age>=64,'물러난 감독은 풀로');
+});
+T('[12-11 코치 풀] 옛 저장 풀 정리는 멱등이고 난수가 없다 [11-09b]',()=>{ fresh(); delete G.cpool; delete G.cptr; const st0=globalThis.__rngState(); cpMigrate(); ok(!('cpool' in G)&&!('cptr' in G)&&globalThis.__rngState()===st0,'없으면 만들지 않음');
+  G.cpool=[{id:'a',nm:'가',a:40,sk:50,dv:50,ch:[]},{id:'a',nm:'가',a:40},{bad:1},{id:'b',nm:'나',a:44}]; G.cptr={};
+  const st=globalThis.__rngState(); cpMigrate(); const s1=JSON.stringify([G.cpool,G.cptr]); cpMigrate(); ok(JSON.stringify([G.cpool,G.cptr])===s1&&globalThis.__rngState()===st,'두 번 불러도 같고 난수 없음');
+  ok(G.cpool.length===2&&G.cpool[1].sk===45&&Array.isArray(G.cpool[1].ch)&&!('cptr' in G),'중복·깨진 항목 정리');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

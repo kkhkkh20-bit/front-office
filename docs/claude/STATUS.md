@@ -1,6 +1,11 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-11.
+
+## Coach pool (12-11, branch coach-pool-1211, pushed, no PR)
+
+- Owner 12-07 living staff world stage 1: `src/engine/staff/91d_coach_pool.js`. G.cpool (<=40) / G.cptr (<=40) compact people; pro market drop-outs, HS coaches stepping down and undrafted trainees feed HS vacancies (schNewCoach swap after the original draws) and the HS director's candidates; a few return to G.cmarket each winter. HS coach dv (cpHsDv) moves school strength and growth. Overseas = stage 2.
+- Quick same-output baseline rewritten: excluding cpool/cptr it matched main exactly. FULL baseline not rewritten (winter differs by design).
 
 ## Injury body map
 
@@ -36,11 +41,7 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 - See `FIX-SAVE-2026-12-06.md` for verification and `HANDOFF.md` for handoff. The owner explicitly requested a push of this branch.
 
 ## Previous Codex branch
-- codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
-- Prospect portrait exclusions preserve stable source indexes and drafted identities. Static, world/RNG, migration, portrait and browser checks passed.
-- Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
-- Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
-- Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
+- codex/engine-rules (engine-1201 base 2354abd, 9544492 prospect assignments; portraits/logos): see HANDOFF.md and assets/v24_logos/README.md.
 
 ## Other checkouts
 - front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
