@@ -127,10 +127,10 @@ function facStateMigrate(){
 /* cafe 12-11 load repair: a facility level that is not a whole step (NaN, 1.5, junk) breaks the facility drawings and upkeep sums.
    Fractions are floored; a non-number takes the level its age record (age/ageProof) or open construction (bld lv-1) proves, else 0. RNG-free and idempotent; clean saves are untouched. */
 function facLvBoxFix(S){ if(!S||!S.it||typeof S.it!=='object')return false; let ch=false;
-  for(const k of Object.keys(S.it)){ if(!FACI[k])continue; const v=S.it[k]; if(Number.isInteger(v)&&v>=0&&v<=facMax(k))continue; let n=Number(v);
+  for(const k of new Set([...Object.keys(S.it),...Object.keys(S.age||{}),...Object.keys(S.ageProof||{}),...Object.keys(S.bld||{})])){ if(!FACI[k])continue; const v=S.it[k]; if(Number.isInteger(v)&&v>=0&&v<=facMax(k))continue; let n=v==null?NaN:Number(v);
     if(!Number.isFinite(n)){ const ok=x=>Number.isInteger(x)&&x>=0&&x<=facMax(k); const a=S.age&&S.age[k], p=S.ageProof&&S.ageProof[k], b=S.bld&&S.bld[k]; n=a&&ok(a.lv)?a.lv:p&&ok(p.lv)?p.lv:b&&ok(b.lv-1)?b.lv-1:0; }
     S.it[k]=facLvN(n,k); ch=true; }
-  for(const k of Object.keys(S.bld||{})){ const b=S.bld[k]; if(!b||!FACI[k]||b.lv==null||(Number.isInteger(b.lv)&&b.lv>=1&&b.lv<=facMax(k)))continue; b.lv=Math.min(facMax(k),facLvN(S.it[k],k)+1); ch=true; }
+  for(const k of Object.keys(S.bld||{})){ const b=S.bld[k]; if(b==null||typeof b!=="object"){ delete S.bld[k]; ch=true; continue; } if(!FACI[k]||b.lv==null||(Number.isInteger(b.lv)&&b.lv>=1&&b.lv<=facMax(k)))continue; b.lv=Math.min(facMax(k),facLvN(S.it[k],k)+1); ch=true; }
   return ch; }
 function facLvRepair(){ if(!G)return; if(G.fac&&facLvBoxFix(G.fac)||G.fac&&G.fac.it&&!Number.isFinite(G.fac.lv)){ try{ facRecalc(); }catch(e){} }
   for(const t of G.teams||[]){ const S=t.fi; if(facLvBoxFix(S)||S&&S.it&&!Number.isFinite(S.lv)){ S.lv=facCalcLv(S.it); t.fac=S.lv; } } }
