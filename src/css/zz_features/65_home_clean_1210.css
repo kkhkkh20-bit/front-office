@@ -75,3 +75,5 @@ button.hw-sb-g{cursor:pointer}button.hw-sb-g:hover{background:var(--panel2)}
 #app .hw-champs button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 #app .hw-champs i{grid-column:1/-1;font-style:normal;color:var(--muted);font-size:10px}
 #app .hw-champs b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* league attendance chart (12-11 review): never wider than its box */
+#app .lg-att-chart{max-width:100%;overflow-x:auto;overflow-y:hidden}
