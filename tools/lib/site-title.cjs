@@ -69,6 +69,30 @@ function titleNotices(ui) {
   })();`;
 }
 
+
+// Lazy title (12-11) shows the update popup only after the game bundle loads, so returning players saw nothing on the title.
+// Show a small "new updates" button from the newest patch ids; it opens the patch notes (owner 12-12).
+function titlePatchNew(ui) {
+  const key = ui.match(/const PATCH_KEY='([^']+)'/);
+  const from = ui.indexOf('const PATCH=[');
+  if (!key || from < 0) throw new Error('Website title patch ids are missing');
+  const ids = [...ui.slice(from, from + 400000).matchAll(/\{id:'([^']+)',d:'[^']*',t:'([^']*)'/g)].slice(0, 15).map(m => [m[1], m[2]]);
+  if (!ids.length) throw new Error('Website title patch ids are missing');
+  return `(()=>{
+    const L=${JSON.stringify(ids)};
+    let s='';try{s=localStorage.getItem(${JSON.stringify(key[1])})||'';}catch(e){}
+    if(!s||s[0]!=='[')return;
+    let seen;try{seen=new Set(JSON.parse(s));}catch(e){return;}
+    const n=L.filter(x=>!seen.has(x[0]));
+    if(!n.length)return;
+    const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+    const title=document.getElementById('site-title');
+    const box=title&&title.querySelector('.ts-menu,.ts-main,main,section')||title;
+    if(!box)return;
+    box.insertAdjacentHTML('afterbegin','<div class="pn-title-new" style="margin:0 auto 12px;max-width:420px;padding:10px 12px;border:1px solid #e0b84a;border-radius:8px;background:#e0b84a1a;text-align:left"><b style="color:#e0b84a">새 업데이트 '+n.length+'개</b><div style="font-size:13px;margin:4px 0 8px;opacity:.85">'+n.slice(0,3).map(x=>esc(x[1])).join(' · ')+(n.length>3?' 외':'')+'</div><button class="btn small" data-a="tsGo" data-v="patch">업데이트 소식 보기</button></div>');
+  })();`;
+}
+
 // Runs before the title buttons accept input.
 function prepareTitle(scripts, fontURL) {
   const shell = document.getElementById('site-title');
@@ -213,4 +237,4 @@ function prepareTitle(scripts, fontURL) {
   shell.querySelectorAll('button[data-a]').forEach(button => { button.disabled = false; });
 }
 
-module.exports = {titleMarkup, titleCupProbe, titleNotices, prepareTitle};
+module.exports = { titlePatchNew,titleMarkup, titleCupProbe, titleNotices, prepareTitle};
