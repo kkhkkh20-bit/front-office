@@ -19318,14 +19318,16 @@ T('[구장 메가 12-11] 사용자와 AI의 신구장 승인 확률과 구단 �
 
 T('[구장 메가 12-11] 패치노트는 추가 기능과 사용법을 설명하고 다섯 문장 모두 합니다체',()=>{
   const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
-  const top=src.split('const PATCH=[')[1].split('  ]},')[0];
-  ok(top.includes("id:'2026-12-11-stadium-40k'"),'4만 석 공지가 맨 위에 없음');
-  const items=new Function('return [{'+top.trim().slice(1)+'  ]}]')()[0].items;
+  // Later releases prepend their notices. Keep testing the original stadium notice.
+  const entries=new Function(src.slice(src.indexOf('const PATCH=['),src.indexOf('const PATCH_KEY='))+';return PATCH;')();
+  const stadium=entries.filter(x=>x.id==='2026-12-11-stadium-40k');
+  ok(stadium.length===1,'4만 석 공지는 정확히 한 건이어야 함');
+  const {items}=stadium[0];
   const sentences=items.join(' ').split('.').map(x=>x.trim()).filter(Boolean);
   ok(sentences.length===5&&sentences.every(x=>x.endsWith('니다')),'다섯 문장이 모두 합니다체여야 함');
   // old→new (owner 12-11): feature and usage only; remove the feedback opener.
   ok(sentences[0]==='신구장 규모에 4만 석 메가 구장이 추가됩니다'&&sentences[1].includes('시설 투자에서 신구장을 계획할 때 선택'),'추가 기능과 사용법 누락');
-  ok(!items.join(' ').includes('의견')&&!items.join(' ').includes('제보')&&!top.includes('K'+'BO'),'기능 이외의 도입 문구나 금지 명칭');
+  ok(!items.join(' ').includes('의견')&&!items.join(' ').includes('제보')&&!JSON.stringify(stadium[0]).includes('K'+'BO'),'기능 이외의 도입 문구나 금지 명칭');
 });
 
 T('[12-11 수비 규칙] 이전 저장의 실제 수비 좌표와 주자 대응 보존',()=>{
@@ -19794,6 +19796,48 @@ T('[12-11 의무팀 검수] 상대 위험 문구와 패치노트 문체',()=>{
 });
 T('[12-11 금액 표시] 실질 가치는 화면을 그리는 동안에만 물가 지수로 나누고 저장·난수·메일 문장은 그대로 [금액표시]',()=>{fresh();const j=JSON.stringify(G),r=__rngState(),hadFix=Object.hasOwn(G,'ecoFix'),f0=G.ecoFix,y0=G.year;try{ok(!moneyRealPref()&&money(1000)==='10억'&&mvRun(()=>moneyY(1000,2028))==='10억','기본(그해 금액)이 바뀜');moneyRealSet(true);ok(money(1000)==='10억','화면 밖(메일·뉴스 문장 생성)에서 실질 가치로 바뀜');ok(mvRun(()=>moneyY(1000,2026))==='10억','2026년 금액이 바뀜');const k=mvIdx(2028);ok(Math.abs(k-15873/14397)<1e-9,'2028 물가 지수 '+k);ok(mvRun(()=>moneyY(1000,2028))===money0(1000/k)&&mvRun(()=>moneyY(1000,2028))==='9.07억','2028년 10억이 2026년 가치로 안 바뀜 '+mvRun(()=>moneyY(1000,2028)));ok(mvRun(()=>moneyY(-1000,2028))==='-9.07억','음수');ok(mvRun(()=>fineWon(Math.round(10000*mvIdx())))==='1억원','벌금 표기 '+mvRun(()=>fineWon(Math.round(10000*mvIdx()))));G.year=2031;delete G.ecoFix;const v=mvRun(()=>moneyY(1000,2031));ok(!Object.hasOwn(G,'ecoFix')&&v==='9.07억','화면 계산이 물가 고정값(ecoFix)을 저장에 씀 '+v);}finally{moneyRealSet(false);G.year=y0;if(hadFix)G.ecoFix=f0;else delete G.ecoFix;}ok(JSON.stringify(G)===j&&__rngState()===r,'금액 표시가 저장/난수를 바꿈');ok(mvRun(()=>money(1000))==='10억','되돌린 뒤 기본 표시');});
 
+
+T('[레전드 발언 1211] 구단 이동 기록은 방출과 큰 영입을 기록하고 같은 거래를 반복하지 않는다',()=>{
+  fresh(); const me=G.user, ai=otherT(), p=domestic(me)[0], r=__rngCalls();
+  p.fr={tid:me,y:G.year}; const S=legState();
+  G.moves=[
+    {seq:101,d:G.day,t:'FA',from:null,to:ai,pid:p.id,n:p.name,pos:'유격수',o:60,amt:1600},
+    {seq:100,d:G.day,t:'방출',from:me,to:null,pid:p.id,n:p.name,pos:'유격수',o:54}
+  ];
+  const E=legEvents(S);
+  ok(E.some(x=>x.k==='release'&&x.tid===me),'인기 선수 방출 누락');
+  ok(E.some(x=>x.k==='sign'&&x.tid===ai),'AI 대형 영입 누락');
+  ok(!legEvents(S).some(x=>x.k==='release'||x.k==='sign'),'이동 기록 중복 발행');
+  ok(__rngCalls()===r,'주 난수 소비');
+});
+T('[레전드 발언 1211] 같은 문장 재사용 방지와 AI 구단 말의 리그 소식 본문',()=>{
+  fresh(); const tid=otherT(), r=__rngCalls(), S=legState();
+  const q=['수비를 다잡아야 합니다. 후배들을 응원합니다.'];
+  ok(legDistinctQuote(S,q,'test')===q[0],'첫 인용 누락');
+  G.legend=JSON.parse(JSON.stringify(S));
+  ok(legDistinctQuote(G.legend,['수비를 다잡아야 합니다. 다른 선수가 힘을 보탭니다.'],'test')===null,'한 문장 재사용');
+  legPublish(tid,'release','구단 레전드 인터뷰 검증','경기에서 쌓은 신뢰가 중요합니다.',null,'test');
+  const n=kbnFeed({tid}).find(x=>x.t==='구단 레전드 인터뷰 검증');
+  ok(n&&n.b==='경기에서 쌓은 신뢰가 중요합니다.','AI 발언 본문이 리그 소식에 없음');
+  (G.sea.tl||(G.sea.tl={}))[tid]=Array(5).fill([1]);
+  legFan(tid,-2);
+  const st=fanCtxState(tid);
+  ok(st&&st.f===Math.round(clamp(50+(team(tid).pop-1)*30-2,0,100)),'AI 팬 여론 미반영');
+  ok(__rngCalls()===r,'주 난수 소비');
+});
+T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 잡는다',()=>{
+  fresh(); G.day=G.cal.end-5; while(dobj(G.day).w!==1)G.day--;
+  const me=G.user, ai=otherT(), S=legState(), old=standingsNow;
+  (G.sea.tl||(G.sea.tl={}))[me]=Array(8).fill([1]).concat(Array(7).fill([-1]));
+  wire('감독','감독 교체 검증',{tid:ai,x:{hire:1,fire:1,nm:'가상 감독'}});
+  standingsNow=()=>[{tid:me,w:80,l:50},{tid:ai,w:78,l:52}];
+  try{
+    const E=legEvents(S);
+    ok(E.some(x=>x.k==='race'&&x.tid===ai&&x.gb===2&&x.rk===2),'추격 구단 누락');
+    ok(E.some(x=>x.k==='slump'&&x.tid===me&&x.n===7),'연패 누락');
+    ok(E.some(x=>x.k==='fire'&&x.tid===ai&&x.nm==='가상 감독'),'경질 이름 누락');
+  }finally{standingsNow=old;}
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
