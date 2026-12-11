@@ -122,6 +122,13 @@ function hsdPitchView(J,L){
   return `<section class="card"><h2 class="sec">투수 상태판</h2><p class="small muted">공식 경기 기준${stage?' · 쉬는 날에는 피로가 줄어듭니다.':''}</p>
     <table class="tbl small hs3-pitch"><thead><tr><th>투수</th><th>최근 투구</th><th>등판 가능</th><th>누적 이닝</th>${stage?'<th>투수 피로</th>':''}</tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.name)} <small class="muted">${p.gr}학년</small></td><td>${p.last?`${dsh(p.last[0])} · ${p.last[1]}구`:'—'}</td><td class="${p.ready>G.day?'bad':'good'}">${p.ready>G.day?dsh(p.ready):'오늘'}${p.injured>G.day?' <small>부상</small>':''}</td><td>${ipStr(p.outs)}</td>${stage?`<td class="${p.fatigue>=45?'bad':''}">${p.fatigue}/100${p.work?' <small class="bad">혹사 우려</small>':''}</td>`:''}</tr>`).join('')}</tbody></table></section>`;
 }
+function hs4CareersView(name){
+  const rows=hs4Rows(name);
+  const summary=['pro','college','indie','mil','retire','overseas'].map(k=>[k,rows?.filter(r=>r[2]===k).length||0])
+    .filter(([k,n])=>n||k==='pro'||k==='college').map(([k,n])=>`${HS4_PATH[k]} ${n}명`).join(' · ');
+  return `<section class="card hs4-careers"><h2 class="sec">${G.year}년 졸업생 진로</h2>
+    ${rows?.length?`<div class="small muted hs4-summary">${summary}</div><table class="tbl small"><thead><tr><th>선수</th><th>진로</th><th>소속 · 이력</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td>${HS4_PATH[r[2]]}</td><td>${esc(r[3]||'—')}${r[4]?` <small>${r[4]}년 지명</small>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="small muted hs4-summary">기록 없음</div>'}</section>`;
+}
 function hsdCompView(J){
   const C=hsdCompetition(J.n,G.year,hsdOfficialSeason(),G.day);
   const match=m=>`${dsh(m.d)} · ${esc(m.op)}`;
@@ -216,8 +223,8 @@ function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
   const S=hsDirSchool(); if(!S)return ''; const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, rec=L?hsDirRec(L,n):null, tours=L?hsDirTours(L,n):[];
   const head=`<section class="card hsj-h"><div class="row between"><h2 class="sec">${esc(n)} 야구부 <small class="muted">${esc(S.area)} · 전력 ${S.lv} · 운영 이사</small></h2><span class="row gap"><button class="btn small" data-a="amSch" data-v="${esc(n)}">학교 전체</button><button class="btn small" data-a="hsdQuit">사임</button></span></div>
     <div class="hsj-kpi"><div><span>계좌</span><b class="${J.bud<0?'bad':''}">${hsdM(J.bud)}</b></div><div><span>학부모 불만 ${hiI('회비·분담금·적자로 오르고 우승·지명으로 내려갑니다. 75 이상이면 학교운영위원회 경고, 88 이상이 두 달 이어지면 회비를 강제로 내립니다. 영입에도 불리합니다.')}</span><b class="${J.dis>=75?'bad':J.dis<=30?'good':''}">${J.dis}</b></div><div><span>올해</span><b>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}${tours.filter(t=>t.res!=='탈락').length?' · '+tours.filter(t=>t.res!=='탈락').map(t=>`${esc(t.n)} ${t.res}`).join(' · '):''}</b></div><div><span>학교 명성 ${hiI('학교 전력, 최근 5년 전국대회 우승·준우승, 프로 졸업생 수와 수준, 최근 3년 지명으로 정해집니다. 신입생 선호·동문회 후원·후원 제안에 들어갑니다. 내 명성(단장 개인) '+Math.round(G.rep??40)+'.')}</span><b>${hsPrestige(n)} <small class="muted">${hsPrestigeLbl(hsPrestige(n))}</small></b></div></div>${hsNoProLine()}</section>`;
-  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['sq','부원'],['tr','훈련·행사'],['pg','일정'],['comp','대회'],['game','경기']]);
-  const body=it.cur==='sq'?hsqSquadView(J,S):it.cur==='pg'?hsqSchedView(J,S):it.cur==='comp'?hsdCompView(J):it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
+  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['sq','부원'],['tr','훈련·행사'],['pg','일정'],['comp','대회'],['game','경기'],['career','진로']]);
+  const body=it.cur==='career'?hs4CareersView(n):it.cur==='sq'?hsqSquadView(J,S):it.cur==='pg'?hsqSchedView(J,S):it.cur==='comp'?hsdCompView(J):it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
   return `<div class="hsj">${head}${it.bar}${body}</div>`; }
 /* school screen card: facilities, league support, pro farm support, donations (every school, 91b_school_rules) */
 function schSupportBody(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);

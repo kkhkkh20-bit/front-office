@@ -453,3 +453,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `11-09zx` passed 2/2 on `ad96e48c` and failed on deploy `06d4050e` with 24 developmental players counted. The scenario already supplied 15 players and excluded one on military leave. The deployment added ten developmental players during world setup. Detach the pre-existing cohort from the test club, leaving the quota and military/duty assertions intact.
 - The first defense run passed 73/74. The tracking fixture's sum left out archived and two-way rows. Read the league's regular-season record set and keep the same tolerance. The targeted rerun passed.
 - Sequential build, static, 11-09zx (2/2), 12-11 (128/128, including six seeded FA comparisons) and 11-09b (27/27) passed. The fresh world matched the rebuilt latest main including 1,511,372 main calls and next draw. Across 30 paired games with both pitch engine settings, main RNG calls, state, next draw and scores matched. The broadcast gained 2,373 alignment rows. Main player-style source guard passed.
+
+## 2026-12-12 — high-school league stage 4
+
+- Ready branch: `hsl-stage4-1212-ready`, from main `0b3ae2c9b`. The live draft records careers for high-school graduates and admits eligible students to the existing college league. Those players enter the draft four years later under the same identity.
+- The graduation table, school prestige and both candidate views share the career data. Legacy years remain unrecorded. New career, growth and press draws use side streams.
+- Both builds and static checks passed. High-school rules 89, final added cases 2, 12-11 cases 128 and 11-09b cases 28. Direct same-output and the complete world comparison matched main. Desktop and mobile browser checks passed.
+- Three seeds × five amateur seasons: 12,540 undrafted graduates and 94 eligible college returnees. Seven returnees were drafted, out of 1,650 total draft picks. The fifth-year control matched the main RNG with and without the incoming college class. See `hs-league4-1212.md` for the table and six browser captures.

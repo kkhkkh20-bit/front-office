@@ -53,7 +53,7 @@ function pressRank(cls){ const raw=cls.map(id=>G.players[id]).filter(p=>p&&p.am)
     return {p,s:s+(p.ht-180)*.15}; });
   const zs=grp=>{ const L=raw.filter(x=>!!x.p.isP===grp); const m=L.reduce((a,x)=>a+x.s,0)/Math.max(1,L.length); const sd=Math.sqrt(L.reduce((a,x)=>a+(x.s-m)**2,0)/Math.max(1,L.length))||1; L.forEach(x=>x.z=(x.s-m)/sd+(grp?.15:0)); };
   zs(true); zs(false);
-  const ps=raw.map(x=>({p:x.p,s:x.z+N(0,.25)})).sort((a,b)=>b.s-a.s);
+  const ps=raw.map(x=>({p:x.p,s:x.z+(x.p.hs4School?withRng(rngHash('hs4-press',G.year,G.day,x.p.id),()=>N(0,.25)):N(0,.25))})).sort((a,b)=>b.s-a.s);
   ps.forEach((x,i)=>x.p.press=i+1); }
 /* 예전 저장(amV<2): 아직 지명되지 않은 올해 후보만 새 식으로 아마 기록을 다시 만든다. 이미 지명된 선수의 기록(역사)은 그대로 두고 표준점수만 붙인다.
    드래프트가 진행 중이면 이미 본 기록을 바꾸지 않고 표준점수만 붙인다 */
@@ -188,6 +188,7 @@ function makeDraftClass(){
     try{ wire('드래프트',`해외파 ${p.name}(${p.age}세), ${G.year} 신인 드래프트 참가`,{ref:p.id}); }catch(e){} }
   try{ for(const p of amDepSeniors(G.year))if(!cls.includes(p.id))cls.push(p.id); }catch(e){ console.error(e); } /* 프로 지원한 부원 졸업반(13b_am_depth, 사용자 11-17): 시드 난수만 쓴다 */
   for(let i=cls.length-1;i>=0;i--){ const p=G.players[cls[i]]; if(!p||p.team!=null)cls.splice(i,1); } /* 어느 구단과든 계약한 선수는 드래프트 명단에 넣지 않는다(카페 11-17). 정상 세계에선 아무도 빠지지 않아 난수 순서 그대로 */
+  for(const p of hs4DraftCandidates(G.year))if(!cls.includes(p.id))cls.push(p.id);
   amClass(cls); /* 해외 복귀자는 출국 전 아마 기록이 없을 때만 새로 만든다(검수 11-09ze) */
   pressRank(cls);
   try{ twGenClass(cls); }catch(e){ console.error(e); } /* 투타겸업 아마추어(47_two_way): 시작 뒤 드래프트 클래스만, 선수별 시드 난수 */
