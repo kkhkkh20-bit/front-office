@@ -284,6 +284,7 @@
       "src/engine/staff/99d_ai_development.js",
       "src/engine/staff/94_owner_push.js",
       "src/engine/league/93_rain.js",
+      "src/engine/league/93b_incidents.js",
       "src/engine/players/94_tryout.js",
       "src/engine/ladder/01_ladder_pool.js",
       "src/engine/ladder/02_ladder_series.js",

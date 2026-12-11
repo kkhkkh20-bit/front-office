@@ -45,18 +45,20 @@ function kbnGame(day,h,a,g){ if(kbnOff()||!g||!g.S||period()!=='season')return; 
       if(p.isP&&s.sp&&id===s.sp.id&&(x.outs||0)>=27&&(x.h||0)===0&&g.score[oppSide]===0&&[...s.box].every(([pid,b])=>pid===id||!G.players[pid]?.isP||((b.outs||0)+(b.bf||0)+(b.h||0))===0))kbnAdd('rec',`${p.name}(${kbnTn(tid)}) 노히트노런 대기록`,{tid,ref:id,b:`${kbnTn(opp)}전 9이닝 무안타 무실점.`}); }
     /* rookie debut: drafted last year, first 1군 game this season (any club) */
     for(const [id] of s.box){ const p=G.players[id]; if(!p||!p.draft||p.draft.y!==G.year-1||S.db.includes(id))continue; S.db.push(id); if(p.draft.rd<=2)kbnAdd('pl',`${p.draft.rd}라운드 신인 ${p.name}(${kbnTn(tid)}), 1군 데뷔`,{tid,ref:id,b:`${G.year-1} 신인 드래프트 ${p.draft.rd}라운드 ${p.draft.no||''}순위로 입단한 ${p.age}세 ${posLabel(p)}이(가) ${kbnTn(opp)}전에서 첫 1군 경기를 치렀습니다.`}); } }
-  let inc=null; try{ inc=gameIncidents(day,h,a,g); }catch(e){} if(inc&&inc.length)kbnBench(day,h,a,g,inc[0]); }
+  let inc=null; try{ inc=gameIncidents(day,h,a,g); }catch(e){} if(inc&&inc.length){ const bc=inc.find(x=>x.kind==='bench'); if(bc)kbnBench(day,h,a,g,bc); try{ incRulings(day,h,a,g,inc); }catch(e){ console.error(e); } } } /* 93b_incidents: triggers from the game itself, ejections and fines */
 
 /* ---------- 벤치 클리어링 → 협회 상벌위원회 (same rule for every club) ----------
- The incident is the one the match screen already shows (gameIncidents: an inside pitch, seeded by day/home/away). The ruling grows with the
+ The incident is the one the match screen already shows (gameIncidents, 93b_incidents: triggered by the game's own plays). The ruling grows with the
  hotter player's temperament: 0 = argument only (no penalty), 1 = ejection + KBO fine, 2 = scuffle: suspension + fines + club fine. */
 const KBN_BC={fine1:100,fine2:300,club:300,games:[3,5]};
-function kbnBenchPlan(day,h,a,g,ev){ const row=g&&g.pbp&&g.pbp[ev.k]; if(!row)return null; const bat=G.players[row[1]], pit=G.players[row[2]]; if(!bat||!pit)return null;
+function kbnBenchPlan(day,h,a,g,ev){ const row=g&&g.pbp&&g.pbp[ev.k]; if(!row)return null; const bat=G.players[ev.bat??row[1]], pit=G.players[ev.pit??row[2]]; if(!bat||!pit)return null;
   [bat,pit].forEach(p=>{ try{ initPers(p); }catch(e){} }); const tp=p=>(p.pers&&p.pers.temp)||10; const hot=tp(bat)>=tp(pit)?bat:pit, cool=hot===bat?pit:bat;
   return withRng(rngHash('kbn','bc',day,h,a,ev.k),()=>{ const u=R(), pf=clamp(.12+(tp(hot)-10)*.03,.06,.4), pe=clamp(.3+(tp(hot)-10)*.02,.15,.55);
     const lv=u<pf?2:u<pf+pe?1:0, n=KBN_BC.games[0]+Math.floor(R()*(KBN_BC.games[1]-KBN_BC.games[0]+1)); return {bat,pit,hot,cool,lv,n}; }); }
+function kbnBcWhy(ev,bat,pit){ const k=ev&&ev.trig; return k==='retal'?`홈런 직후 ${pit.name}의 공이 ${bat.name}의 몸에 맞자`:k==='repeat'?`${bat.name}이(가) 이날 팀의 두 번째 몸에 맞는 공을 맞자`:k==='brush'?`홈런 직후 ${pit.name}의 몸쪽 깊은 공에 ${bat.name}이(가) 항의하자`:k==='slide'?`${bat.name}의 거친 슬라이딩에 ${pit.name}이(가) 항의하자`:`${pit.name}의 몸쪽 공 뒤 ${bat.name}이(가) 항의하자`; }
 function kbnBench(day,h,a,g,ev){ if(kbnOff())return null; const P=kbnBenchPlan(day,h,a,g,ev); if(!P)return null; const {hot,cool,lv,n,pit,bat}=P, vs=`${kbnTn(h)}-${kbnTn(a)}전`, A=ASSOC.s;
-  if(lv===0){ kbnAdd('inc',`${vs} 벤치 클리어링… 큰 충돌 없이 마무리`,{tid:hot.team,ref:hot.id,b:`${pit.name}의 몸쪽 공 뒤 ${bat.name}이(가) 항의하며 양 팀 선수들이 쏟아져 나왔지만 몸싸움 없이 정리됐습니다. ${A}는 추가 징계를 하지 않기로 했습니다.`}); return P; }
+  const why=kbnBcWhy(ev,bat,pit), ej=!(g&&typeof incLater==='function'&&incLater(g,ev.k,hot.id)); /* ejected only when the game shows he did not play again */
+  if(lv===0){ const t0=`${vs} 벤치 클리어링… 큰 충돌 없이 마무리`; kbnAdd('inc',t0,{tid:hot.team,ref:hot.id,b:`${why} 양 팀 선수들이 쏟아져 나왔지만 몸싸움 없이 정리됐습니다. ${A}는 추가 징계를 하지 않기로 했습니다.`}); try{ incLog({k:'bc',lv:0,tid:hot.team,opp:cool.team,pid:hot.id,t:t0}); }catch(e){} return P; }
   const base=Math.max(hot.susp||0,day);
   if(lv===2){ hot.susp=base+gDays(n)+1; hot.mor=clamp((hot.mor??60)-8,0,100); cool.mor=clamp((cool.mor??60)-3,0,100); }
   else hot.mor=clamp((hot.mor??60)-3,0,100);
@@ -65,9 +67,9 @@ function kbnBench(day,h,a,g,ev){ if(kbnOff())return null; const P=kbnBenchPlan(d
   let own=0; try{ if(fineTier(hot.team,'late'))own=fineCase(hot.team,hot,'late','벤치 클리어링',fineFor(hot.team,'late',0),false); }catch(e){}
   const pen=lv===2?`출장정지 ${n}경기와 제재금 ${fineWon(f1)}`:`제재금 ${fineWon(f1)}`;
   try{ story(hot,`${G.year} 벤치 클리어링 · ${A} ${pen}`,'inj'); }catch(e){}
-  const t=lv===2?`${A} 상벌위, ${kbnNm(hot)}에 ${n}경기 출장정지`:`${kbnNm(hot)} 퇴장… ${A} 제재금 ${fineWon(f1)}`;
-  const b=`${vs}에서 ${pit.name}의 몸쪽 공을 두고 ${bat.name}과(와) 충돌이 벌어졌습니다. ${A} 상벌위원회는 ${hot.name}에게 ${pen}${club?`, ${tname(hot.team)}에 구단 제재금 ${fineWon(club)}`:''}을(를) 부과했습니다.${own?` 구단은 내규에 따라 벌금 ${fineWon(own)}을(를) 따로 매겼습니다.`:''}`;
-  kbnAdd('inc',t,{tid:hot.team,ref:hot.id,b,x:{bc:lv,n:lv===2?n:0}});
+  const t=lv===2?`${A} 상벌위, ${kbnNm(hot)}에 ${n}경기 출장정지`:ej?`${kbnNm(hot)} 퇴장… ${A} 제재금 ${fineWon(f1)}`:`${kbnNm(hot)} 벤치 클리어링… ${A} 제재금 ${fineWon(f1)}`;
+  const b=`${vs}에서 ${why} 충돌이 벌어졌습니다.${ej?` ${hot.name}은(는) 그 자리에서 퇴장당했습니다.`:''} ${A} 상벌위원회는 ${hot.name}에게 ${pen}${club?`, ${tname(hot.team)}에 구단 제재금 ${fineWon(club)}`:''}을(를) 부과했습니다.${own?` 구단은 내규에 따라 벌금 ${fineWon(own)}을(를) 따로 매겼습니다.`:''}`;
+  kbnAdd('inc',t,{tid:hot.team,ref:hot.id,b,x:{bc:lv,n:lv===2?n:0}}); try{ incLog({k:'bc',lv,ej:ej?1:0,tid:hot.team,opp:cool.team,pid:hot.id,t,n:lv===2?n:0,f:f1}); }catch(e){}
   try{ wire('징계',t,{tid:hot.team,ref:hot.id}); }catch(e){}
   if(hot.team===G.user||cool.team===G.user){ const mine=hot.team===G.user?hot:cool; try{ mail('운영팀',`벤치 클리어링: ${mine.name}`,`${b}\n\n${mine===hot?(lv===2?`${mine.name}은(는) ${dmd(hot.susp)}부터 다시 뛸 수 있습니다. 엔트리와 라인업은 자동으로 비워집니다.`:'출전에는 문제가 없습니다.'):'우리 선수는 징계를 받지 않았습니다.'}`,{kind:'징계',cat:'squad',ref:mine.id}); }catch(e){} }
   return P; }
