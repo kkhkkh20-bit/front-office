@@ -20387,7 +20387,7 @@ T('[레전드 발언 1211] 추격 구단과 연패 및 감독 경질 사실을 �
   }finally{standingsNow=old;}
 });
 T('[12-11w 기록 표시] 선수 기록표 통산은 넣은 시즌으로 바뀐 게임 기록을 다시 더하지 않고, 보관 선수 구단별 기록은 넣은 시즌에 게임 WAR를 붙이지 않는다(검수 12-11)',()=>{
-  fresh(); const ui=eval(__overseas1063Ui());
+  fresh(); globalThis.wOf=globalThis.wOf||((h,p)=>warPub(h,p)); /* UI helper (src/ui/runtime/00_core.js) */ const ui=eval(__overseas1063Ui());
   const p=domestic(G.user).find(q=>!q.isP), y=G.year-1;
   p.hist=[{...ZB,y:y-1,lvl:'1군',t:p.team,g:20,pa:40,ab:35,h:7,bb:4},{...ZB,y,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40},{...ZB,y,lvl:'1군',t:p.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
   const html=ui.statTable0(p);
