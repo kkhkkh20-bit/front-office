@@ -128,7 +128,7 @@ function rainMigrate(){ const c=G&&G.cal; if(!c||!c.mk||!c.rain)return 0; let n=
 /* 더블헤더 2경기 휴식(06_game gameSide): 그 구단이 오늘 이미 한 경기를 치렀는가 */
 function rainDh2(tid,day){ const x=RAIN_GI; return !!(x&&x.day===day&&x.dh&&x.i>=2&&(x.h===tid||x.a===tid)); }
 /* 경기 기록 꼬리표(박스스코어·결과 목록·캘린더). kind에 '차전'을 쓰면 포스트시즌으로 읽히므로 따로 둔다 */
-function rainTag(g){ if(!g)return ''; return g.dh?`더블헤더 ${g.dh}차전`:g.rmk!=null?`우천 순연(${dmd(g.rmk)} 취소분)`:''; }
+function rainTag(g){ if(!g)return ''; return g.susp?`서스펜디드 재개(${dmd(g.susp.d0)} ${g.susp.inn}회 중단)`:g.halt?`${g.halt.inn}회 강우 콜드게임`:g.dh?`더블헤더 ${g.dh}차전`:g.rmk!=null?`우천 순연(${dmd(g.rmk)} 취소분)`:''; }
 /* 하루 경기를 마친 뒤: 더블헤더 결과 한 줄(리그 소식) */
 function rainDhWire(day,res){ for(const k in res){ const L=res[k]; if(L.length<2)continue; const [h,a]=k.split(':').map(Number); wire('리그',`${tshort(a)}-${tshort(h)} 더블헤더 1·2차전 ${L.map(s=>s[1]+':'+s[0]).join(', ')}`,{}); } }
 /* 포스트시즌 비: 그날 경기를 하루 미룬다(돔 홈 제외, 같은 시리즈 2번까지) */

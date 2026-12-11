@@ -19,28 +19,57 @@ function hs3Default(T,S){
   ];
 }
 function hs3Phase(y,phase){
-  const old=G.hs3Plan;
-  if(old?.y===y&&old.phase===phase)return old;
-  const schools={};
-  for(const [name,T] of Object.entries(amRosters(y)))if(T.lvl==='hs')schools[name]=hs3Default(T,G.schools?.[name]);
-  return G.hs3Plan={y,phase,schools};
+  const P=G.hs3Plan;
+  return P?.y===y&&P.phase===phase?P:null;
+}
+function hs3Tasks(name,T,edits){
+  const rows=hs3Default(T,G.schools?.[name]);
+  if(!edits?.length)return rows;
+  const split=Math.min(2,T.P.length);
+  return [T.P,T.B].flatMap((members,i)=>{
+    const custom=edits.filter(([id,k])=>members.some(u=>u.id===id&&hs3Options(u).includes(k)));
+    const defaults=rows.slice(i?split:0,i?rows.length:split);
+    return custom.concat(defaults.filter(([id])=>!custom.some(([pid])=>pid===id))).slice(0,2);
+  });
+}
+/* Legacy pending plans froze every school without recording which rows the director changed.
+   Recover task changes that can still be identified for schools the director actually managed. */
+function hs3PlanMigrate(){
+  const P=G.hs3Plan;
+  if(!P?.schools||P.done||P.edits)return;
+  const names=new Set((G.hsdHist||[]).filter(j=>j.y0<=P.y&&j.y1>=P.y).map(j=>j.n));
+  if(G.hsDir&&G.hsDir.y0<=P.y)names.add(G.hsDir.n);
+  const legacy=Object.fromEntries([...names].filter(n=>P.schools[n]).map(n=>[n,P.schools[n]]));
+  G.hs3Plan={y:P.y,phase:P.phase,edits:{},legacy};
+}
+function hs3Edits(P,name,T){
+  if(!P?.legacy?.[name])return P?.edits?.[name];
+  const defaults=new Map(hs3Default(T,G.schools?.[name]));
+  return P.legacy[name].filter(([id,k])=>defaults.has(id)&&defaults.get(id)!==k);
 }
 function hs3View(name,day=G.day){
-  const {y,m}=dobj(day), phase=m<7?0:1, P=G.hs3Plan, T=amRosters(y)[name];
+  const {y,m}=dobj(day), phase=m<7?0:1, P=hs3Phase(y,phase), T=amRosters(y)[name];
   if(!T||T.lvl!=='hs')return {phase,rows:[],open:false};
-  const rows=P?.y===y&&P.phase===phase?P.schools[name]||[]:day<hs3Due(y,phase)?hs3Default(T,G.schools?.[name]):[];
+  const rows=P?.done?P.schools[name]||[]:day<hs3Due(y,phase)?hs3Tasks(name,T,hs3Edits(P,name,T)):[];
   const members=new Map([...T.P,...T.B].map(u=>[u.id,u]));
-  const open=hs3On()&&G.unemp&&hsDir()?.n===name&&day<hs3Due(y,phase)&&!(P?.y===y&&P.phase===phase&&P.done);
+  const open=hs3On()&&G.unemp&&hsDir()?.n===name&&day<hs3Due(y,phase)&&!P?.done;
   return {phase,open,rows:rows.flatMap(([id,k])=>{const u=members.get(id); return u?[{id,name:hs3Name(u),gr:u.gr,k,options:hs3Options(u)}]:[];})};
 }
 function hs3Set(id,k){
   const J=hsDir();
   if(!J||!hs3On()||!G.unemp)return '맡은 학교에서만 과제를 바꿀 수 있습니다.';
+  hs3PlanMigrate();
   const V=hs3View(J.n), row=V.rows.find(x=>String(x.id)===String(id));
   if(!V.open)return '이번 육성 과제의 변경 기간이 끝났습니다.';
   if(!row||!row.options.includes(k))return '이 선수에게 정할 수 없는 과제입니다.';
-  const P=hs3Phase(G.year,V.phase);
-  P.schools[J.n].find(x=>x[0]===row.id)[1]=k;
+  const P=hs3Phase(G.year,V.phase)||(G.hs3Plan={y:G.year,phase:V.phase,edits:{}});
+  const T=amRosters(G.year)[J.n];
+  const edits=(hs3Edits(P,J.n,T)||[]).filter(([pid])=>pid!==row.id);
+  const original=hs3Default(T,G.schools?.[J.n]).find(([pid])=>pid===row.id);
+  if(k!==original?.[1])edits.push([row.id,k]);
+  if(P.legacy)delete P.legacy[J.n];
+  if(edits.length)P.edits[J.n]=edits;
+  else delete P.edits[J.n];
   return '';
 }
 
@@ -86,14 +115,16 @@ function hs3Train(u,k){
 function hs3Advance(day){
   if(!hs3On())return;
   const {y,m}=dobj(day), phase=m<7?0:1;
-  const old=G.hs3Plan;
-  if(old?.y===y&&old.phase===phase&&old.done)return;
+  const old=hs3Phase(y,phase);
+  if(old?.done)return;
   const due=hs3Due(y,phase);
-  if(day<due||(!(old?.y===y&&old.phase===phase)&&(hsDir().d0??day)>=due))return;
-  // A pre-season screen may have cached the roster before the regular-season team plan applies.
-  if(phase===0)_amRos=null;
-  const P=hs3Phase(y,phase);
-  const rosters=amRosters(y);
+  if(day<due||(!old&&(hsDir().d0??day)>=due))return;
+  hs3PlanMigrate();
+  // A screen may have cached the roster before the deadline or regular-season training policy.
+  _amRos=null;
+  const P={y,phase,schools:{}};
+  const rosters=amRosters(y), pending=hs3Phase(y,phase);
+  for(const [name,T] of Object.entries(rosters))if(T.lvl==='hs')P.schools[name]=hs3Tasks(name,T,hs3Edits(pending,name,T));
   for(const [name,rows] of Object.entries(P.schools)){
     const T=rosters[name];
     if(!T)continue;
@@ -105,7 +136,7 @@ function hs3Advance(day){
       }
     }
   }
-  P.done=true;
+  P.done=true; G.hs3Plan=P;
   _amFE=null; _amFYR=null;
 }
 

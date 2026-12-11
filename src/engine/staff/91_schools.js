@@ -54,10 +54,10 @@ function schToMarket(S){
   const c=S&&S.coach;
   if(!c||(c.sh||c).age>=66)return null;
   const keep=[...(G.cmarket||[]),...(G.scoutMarket||[])].find(x=>schPerson(x)===c.id);
-  // The shadow's successor draws his first candidate even if the real coach already has a card.
-  const rolled=!keep||c.sh?.marketFresh?schMarketCard(S,c):null;
   if(c.sh?.marketFresh)delete c.sh.marketFresh;
+  // review6 12-12 (main RNG): an existing card is returned before any draw, as before review4 (no main R() for a card that would be thrown away).
   if(keep){ schDropMarket(c.id,keep); return keep; }
+  const rolled=schMarketCard(S,c);
   const k=rolled.id[0];
   if(k==='c'){ try{ cpHsToPro(rolled,c,S); }catch(e){} (G.cmarket=G.cmarket||[]).push(rolled); }
   else (G.scoutMarket=G.scoutMarket||[]).push(rolled);
