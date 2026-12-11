@@ -373,3 +373,11 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 
 - Uncommitted per owner request. Fixed expansion-ready pitcher velocity RNG, tournament eligibility for postseason-deferred players, and legacy trade recovery by logged trade ID through the retained cutoff date.
 - Static and syntax checks passed. In an isolated source harness, all three `12-10 QA` cases failed before and passed after. The full initial-world/main RNG comparison and engine rule filters `12-10 QA` and `11-09b` require the missing `dist/engine.js`. See `artifacts/qafix-1210.md`.
+
+## 2026-12-11 — drules-1211-ready
+
+- Source `ec43a0d458aa`; merged origin/main `acd247e2142a` using git merge, merge commit `bab71fda33e6`. No rebase or main/PR/Actions.
+- Patch notes: exact main file plus only defense-rules entry at the top (formal Korean, feature only, no forbidden league name). The pre-existing main duplicate legacy id `2026-11-17-photo` is unchanged; no new duplicate ids. Both conflicting rule-test blocks retained.
+- PASS both builds, static, ONLY="12-11" 37/37, ONLY="11-09b" 24/24, ONLY="수비 규칙" 7/7. No failed checks or engine fixes.
+- PASS gameplan browser checks and screenshots at 1366x768, 390x844, 844x390; no card clipping or overlap. PASS complete newGame state and main RNG against rebuilt origin/main (1,511,372 draws and same next value). Local logs/screenshots are under /workspace/work, uncommitted.
+- Delivery target: drules-1211-ready only.
