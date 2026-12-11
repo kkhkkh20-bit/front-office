@@ -22073,6 +22073,42 @@ T('[12-12 editor-lock 자물쇠] 상단 자물쇠는 쉬움·보통에서만 열
   const ed=__src1122('src/ui/players/72b_editor.js'); ok(/edrClose\\([^)]*\\)\\{[^}]*const ret=UI\\.edr&&UI\\.edr\\.ret[^]*?UI\\.sheet=ret\\.sheet/.test(ed),'닫을 때 선수 창으로 돌아가지 않음');
   const sh=__src1122('src/ui/shell/01b_fm_shell.js'); ok(/\\['Shift\\+E','[^']*','edr'\\]/.test(sh)&&/a==='edr'.*A\\.edrLock\\(\\)/.test(sh),'Shift+E가 F1 목록·실행에 없음'); ok((sh.match(/\\['Shift\\+E'/g)||[]).length===1,'Shift+E 중복');
   ok(/edrLockIco\\(\\)/.test(sh)&&/edrLockMenuBtn\\(\\)/.test(__src1122('src/ui/shell/03_menu.js')),'상단 바·휴대폰 메뉴에 자물쇠 없음'); });
+T('[투구 지표 12-12] 공 하나하나를 투수·구종·타자 줄에 같은 기준으로 센다(존 안팎·스윙·헛스윙·파울·인플레이)',()=>{ fresh();
+  const P=(t,res,x,y=.5)=>({t,res,x,y,v:145,rpm:2200}), seq=[P('직구','볼',1.4),P('직구','헛스윙',.5),P('슬라이더','헛스윙',-.3),P('슬라이더','파울',.2),P('직구','스트라이크',.6),P('직구','타격',.4)];
+  const pg={}, bg={}; pitchStatsPA(pg,1,seq,'OUT',false); batPitchPA(bg,2,seq); const r=pg[1], b=bg[2];
+  ok(r.n===6&&r.swings===4&&r.whiffs===2&&r.outside===2&&r.chases===1&&r.called===1,'기존 투수 칸 '+JSON.stringify(r));
+  ok(r.zone===4&&r.zswings===3&&r.zwhiffs===1&&r.fouls===1&&r.inplay===1,'존·파울·인플레이 '+JSON.stringify(r));
+  const fb=r.types.직구, sl=r.types.슬라이더; ok(fb.n===4&&fb.swings===2&&fb.whiffs===1&&fb.outside===1&&fb.chases===0&&fb.zone===3,'직구 '+JSON.stringify(fb)); ok(sl.n===2&&sl.swings===2&&sl.whiffs===1&&sl.outside===1&&sl.chases===1&&sl.zone===1,'슬라이더 '+JSON.stringify(sl));
+  const {types,...flat}=r; ok(JSON.stringify(flat)===JSON.stringify(b),'타자 줄이 투수 줄과 다름 '+JSON.stringify(b));
+  ok(Object.keys(r).slice(0,7).join()==='n,swings,whiffs,outside,chases,called,types'&&Object.keys(fb).slice(0,5).join()==='n,velo,rpm,ab,h','기존 칸 순서가 바뀜(같은 결과 비교용)'); });
+T('[투구 지표 12-12] 옛 저장 줄(새 칸 없음)에 더해도 NaN 없이 0부터 쌓이고, 구종 비율은 같은 세대 칸끼리만 나눈다',()=>{ fresh();
+  G.pitchY={[G.year]:{7:{n:300,swings:120,whiffs:30,outside:140,chases:40,called:50,types:{직구:{n:300,velo:300*145,rpm:300*2200,ab:60,h:15}}}}}; delete G.batPY;
+  const P=(res,x)=>({t:'직구',res,x,y:.5,v:150,rpm:2300}), pg={}, bg={}; for(let i=0;i<30;i++){ const seq=[P('헛스윙',.5),P('볼',1.5),P('파울',-.2),P('타격',.5)]; pitchStatsPA(pg,7,seq,'OUT',false); batPitchPA(bg,9,seq); }
+  pitchStatsCommit(G.year,pg); batPitchCommit(G.year,bg); const r=G.pitchY[G.year][7], t=r.types.직구;
+  ok(Object.values(r).every(v=>typeof v==='object'||Number.isFinite(v))&&Object.values(t).every(Number.isFinite),'NaN '+JSON.stringify(r));
+  ok(r.n===420&&r.zone===60&&t.swings===90&&t.whiffs===30&&t.zone===60&&t.outside===60&&t.chases===30,'합산 '+JSON.stringify(t)); /* per PA: 헛스윙 in, 볼 out, 파울 at x=-.2 out (a chase), 타격 in */
+  ok(Math.abs(pitchTypeValue(r,'직구','zone')-.5)<1e-12,'존%는 새 칸끼리(옛 바깥 공 140개를 섞지 않음)'); ok(Math.abs(pitchTypeValue(r,'직구','whiff')-1/3)<1e-12,'헛스윙%');
+  ok(pitchTypeValue(r,'직구','chase')===.5&&pitchTypeValue({...r,types:{직구:{...t,outside:59}}},'직구','chase')===null,'체이스 유도: 새 칸끼리, 60개 미만은 비움'); ok(pitchTypeValue(r,'직구','usage')===1&&Math.abs(pitchTypeValue(r,'직구','velo')-(300*145+120*150)/420)<1e-9,'비율·구속');
+  ok(G.batPY[G.year][9].n===120&&batPitchValue(G.batPY[G.year][9],'whiff')===1/3&&batPitchValue(G.batPY[G.year][9],'chase')===null&&batPitchValue(G.batPY[G.year][9],'zc')===.5,'타자 줄·최소 표본(존 밖 60<100은 비움, 존 스윙 60: 컨택 30)');
+  delete G.batPY; const b=playersOf(G.user).find(q=>!q.isP); const v=pctVals(b,{...ZB,y:G.year,pa:60}); ok(v.whiffR==null&&v.chaseR==null&&v.zc==null&&v.whiff!=null,'옛 저장: 실제 값 없음 → 추정 유지'); });
+T('[투구 지표 12-12] 타자 백분위: 표본이 차면 실제 헛스윙·볼 스윙·존 안 컨택, 아니면 추정. 같은 구종 투수끼리 백분위',()=>{ fresh(); const y=G.year, B=playersOf(G.user).filter(q=>!q.isP); ok(B.length>=2,'준비');
+  G.batPY={[y]:{[B[0].id]:{n:400,swings:200,whiffs:50,outside:180,chases:54,called:60,zone:220,zswings:150,zwhiffs:15,fouls:70,inplay:80},[B[1].id]:{n:40,swings:20,whiffs:5,outside:18,chases:5,called:6,zone:22,zswings:15,zwhiffs:2,fouls:7,inplay:8}}};
+  const h={...ZB,y,pa:100}, a=pctVals(B[0],h), c=pctVals(B[1],h); ok(a.whiffR===25&&a.chaseR===30&&a.zc===90,'실제 값 '+JSON.stringify([a.whiffR,a.chaseR,a.zc]));
+  ok(c.whiffR==null&&c.chaseR==null&&c.zc==null&&c.whiff!=null,'표본 부족이면 추정으로');
+  const M=Object.fromEntries(PCT_B.map(x=>[x[0],x])); ok(!M.whiffR[3]&&M.whiffR[4]===2&&M.zc[2]===1&&M.whiffR[2]===-1,'칸 정의');
+  const rows=Array.from({length:15},(_,i)=>({n:1000,types:{슬라이더:{n:300,velo:300*130,rpm:0,ab:0,h:0,swings:100,whiffs:20+i,outside:150,chases:40,zone:150}}}));
+  ok(pitchTypePercentile(rows,'슬라이더','whiff',.5)===100&&pitchTypePercentile(rows,'슬라이더','whiff',.1)===0,'방향'); ok(pitchTypePercentile(rows.slice(1),'슬라이더','whiff',.3)===null,'15명 미만 비움');
+  ok(pitchTypePercentile(rows,'직구','whiff',.3)===null,'다른 구종 투수와 섞음'); });
+T('[투구 지표 12-12] 투구 엔진 경기: 타자 합계 = 투수 합계, 시즌 반영은 정규시즌만, 주 난수 호출 수는 기록 여부와 무관',()=>{ fresh(); G.day=G.cal.open; for(const t of G.teams)setEntry(t.id);
+  const h=G.user, a=G.teams.find(t=>t.id!==h).id, day=G.day, saved=JSON.stringify(G); PITCH_ENGINE=1;
+  try{ globalThis.__seed(1212); const g=simGame(day,h,a,false), calls=globalThis.__rngCalls(); ok(g.batPitch&&g.pitchStats,'집계 없음');
+    const sum=(o,k)=>Object.values(o).reduce((n,r)=>n+r[k],0); for(const k of ['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay'])ok(sum(g.batPitch,k)===sum(g.pitchStats,k),'타자·투수 합계 다름 '+k);
+    let pc=0; for(const r of g.pbp)if(r[15]?.simulated)pc+=r[15].pitches.length; ok(sum(g.batPitch,'n')===pc&&pc>0,'공 수');
+    ok(!JSON.stringify(g).includes('"seq"')&&!G.batPY,'반영 전 저장');
+    applyGame(day,h,a,g,false); ok(JSON.stringify(G.batPY[G.year])===JSON.stringify(g.batPitch),'시즌 반영');
+    const t0=JSON.stringify(G.batPY); const post=simGame(day,h,a,true); ok(!post.batPitch&&JSON.stringify(G.batPY)===t0,'포스트시즌 유입');
+    G=JSON.parse(saved); globalThis.__seed(1212); const s2=simGame(day,h,a,false,{pitchRecords:false}); ok(globalThis.__rngCalls()===calls&&JSON.stringify(s2.batPitch)===JSON.stringify(g.batPitch),'중계 옵션이 집계·주 난수를 바꿈');
+  }finally{ PITCH_ENGINE=0; PE_SEQ=null; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
