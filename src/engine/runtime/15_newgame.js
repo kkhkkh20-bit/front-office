@@ -70,8 +70,25 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.
   G.stops=[]; G.games=[];
   for(const t of G.teams){ const rs=G.teams.map(x=>({id:x.id,r:teamRating(x.id)})); const a=avg(rs.map(x=>x.r)); t.expW=clamp(.5+(teamRating(t.id)-a)*.03,.36,.64); }
   G.proj=G.teams.map(x=>({id:x.id,r:projRating(x.id)+hn('proj'+G.year,x.id)*.7})).sort((p,q)=>q.r-p.r).map(x=>x.id);
+  if(!lite)sqDepthFill(Y0); /* 12-11 real-league squad size: depth + 육성선수 (seeded stream, no main R()) */
   try{ G.preview=worldPreview(); }catch(e){ G.preview=null; }
 }
+/* ===== 12-11 squad size (owner 12-11): the generated club matches a real club's head count. Real clubs open the season with about 63-66
+   registered players (limit 68 from 2026, ROSTER_MAX) and 10-20 육성선수 (game cap YS_MAX 15); the old world had 58 domestic + 4 foreign = 62
+   and no 육성선수. Every club (user and AI alike) gets SQ_REG_ADD registered depth players (fringe pitchers and a spare catcher/infielder,
+   ability just under the 2군 group) and SQ_YS_ADD 육성선수 (19-24, raw, some upside), all on the minimum salary. They are added after the
+   simulated 2025 season and all payroll scaling, so the pre-season sim, salaries of existing players and main R() draws inside buildWorld
+   are unchanged (seeded stream from the world's first name, like newGameShuffle). Cap payroll counts the top 40 only, so they do not move it.
+   Lite worlds (cup / ladder arenas) and old saves are untouched. */
+const SQ_REG_ADD=3, SQ_YS_ADD=10;
+function sqDepthFill(Y0){ withRng(rngHash('squad1211',Y0,G.players[1]&&G.players[1].name),()=>{
+  for(const t of G.teams){
+    for(let i=0;i<SQ_REG_ADD;i++){ const isP=i<2, age=clamp(Math.round(N(24,2.8)),20,31), cur=clamp(N(39,4.5),28,49), T=cur+(age<=25?rnd(3,10):rnd(0,3));
+      newPlayer({age,isP,pos:isP?undefined:pick(['C','C','SS','2B','3B','CF']),base:cur,pot:Math.max(cur,T),team:t.id,svc:clamp(age-19-ri(0,3),0,7)}); }
+    for(let i=0;i<SQ_YS_ADD;i++){ const isP=i<5, age=clamp(Math.round(N(20.6,1.5)),19,24), cur=clamp(N(32,4),22,42), up=rnd(4,14)+(R()<.08?rnd(4,9):0);
+      const p=newPlayer({age,isP,pos:isP?undefined:pick(['C','1B','2B','3B','SS','LF','CF','RF','C','SS','CF']),base:cur,pot:Math.min(62,cur+up),team:t.id,svc:clamp(age-19-ri(1,3),0,3),college:age>=22&&R()<.7});
+      p.ys=true; p.sal=MIN_SAL; }
+  } }); apDirty(); }
 /* 시작 자금은 시장 크기대로: 큰 구단 약 60억, 작은 구단 약 26억, 독립 구단 약 20억(사용자 11-08: 쉬운 구단·어려운 구단) */
 /* A fresh world has complete rosters and history. Move those existing records together. */
 function newGameShuffle(seed=G.players[1]?.name){
