@@ -98,3 +98,5 @@
 .pc2-tools{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:center}.pc2-radar{width:240px;height:230px;color:var(--muted)}
 .pc2-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:760px){.pc2-head{grid-template-columns:1fr}.pc2-sw{justify-self:center}.pc2-tools,.pc2-two{grid-template-columns:1fr}.pc2-radar{justify-self:center}.pc2-r{grid-template-columns:56px minmax(20px,1fr) 96px minmax(20px,1fr) 56px;gap:4px;font-size:12px}}
+/* stat-source 12-12: rows generated from ratings rather than simulated games */
+.st-est{display:inline-block;margin-left:3px;padding:0 4px;border-radius:4px;font-size:10px;line-height:15px;font-weight:600;color:var(--warn);background:#f2b6331f;vertical-align:1px;white-space:nowrap;cursor:help}

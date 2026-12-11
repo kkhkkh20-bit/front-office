@@ -18,6 +18,7 @@ function draftViewCur(){ const L=draftViews(), f=UI.df||{}; let v=UI.drv==='hist
 function draftViewMenu(){ const L=draftViews(), c=draftViewCur(); const op=!!(UI.open&&UI.open.dviewMenu);
   return `<details class="ws-tab-select dview-menu" data-k="dviewMenu"${op?' open':''}><summary><span class="small muted">보기</span> <b>${esc(c[1])}</b> <span aria-hidden="true">▾</span></summary><div class="dview-list" role="menu">${L.map(([k,l])=>`<button type="button" role="menuitemradio" aria-checked="${k===c[0]}" data-a="dpick" data-v="${k}" class="${k===c[0]?'on':''}">${esc(l)}</button>`).join('')}</div></details>`; }
 function draftPage(){ const ys=draftYears(); const v=draftViewCur()[0];
+  if(v==='combine')return draftViewMenu()+combineView();
   if(v==='hist'||v==='fd'){ const body=v==='hist'?draftHist(ys):fdEvalView(); return `${draftViewMenu()}${body}`; }
   return draftBoard(); }
 /* ---------- 구단 훈련장 전경: 시설 단계와 선수 위치를 한 장에 ---------- */
