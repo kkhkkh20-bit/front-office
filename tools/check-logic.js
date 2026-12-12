@@ -23739,6 +23739,140 @@ T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선�
   }
   ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
+/* Each catalogue ID belongs to one positive scenario. Drive the real action where the wiring is under test. */
+const achAuditCases=[
+  ['fWin fLead fDebut fTrade fFac post1 stadNew stad2 rep80 trade10',()=>{
+    const U=G.user,y=G.year;
+    G.day=G.cal.open+20;
+    for(const t of G.teams)G.sea.rec[t.id]=t.id===U?{w:10,l:0,t:0}:{w:4,l:6,t:0};
+    const p=domestic(U).find(p=>!p.isP);
+    p.hist=[{y,lvl:'1군',t:U,pa:4,ab:4,h:1,g:1}]; G.achDebB={y,tid:U,ids:[]};
+    G.fac.dn={training:G.day};
+    G.trades=Array.from({length:10},()=>({y,gi:[],go:[]}));
+    G.abroad=[{id:-1,name:'포스팅 선수',from:U,how:'포스팅',club:'해외 구단',y,d:G.day,gmK:legMeK()}];
+    const S=stadOf(U);
+    S.opens=[G.day-1,G.day]; G.rep=80;
+    achFirstDaily();
+  }],
+  ['champ1 firstYr double dynasty under indie noTax pupilMgr pupilHire legendMgr w90 sea50 youth5 turn cash200 steal ps5 profit5',()=>{
+    const U=G.user,y=G.year,V=otherT(),t=team(U),A=achT();
+    A.titles[U]=[y-2,y-1]; A.fy={[U]:y}; A.psRun=4; A.psBest=4; A.seaY=y-1; A.profit=4;
+    G.myC.seas=[{y,tid:U,w:90,l:54}];
+    G.history=[{y:y-1,order:[...G.teams.filter(t=>t.id!==U).map(t=>({tid:t.id})),{tid:U}]}];
+    G.proj=G.history[0].order.map(t=>t.tid);
+    G.ps={seeds:[U]};
+    G.last={y,ps:{champ:U,first:U},order:G.teams.map(t=>({tid:t.id,w:90})),fins:{[U]:{tax:0,net:1}}};
+    t.indie=true; t.cash=20000;
+    const P=domestic(U).filter(p=>!p.isP).slice(0,5);
+    for(const [i,p] of P.entries()){
+      p.draft={y:y-18,tid:U,rd:1};
+      p.hist=[{y,t:U,lvl:'1군',pa:450,ab:430,h:200,hr:i===0?50:0}];
+    }
+    const retired={id:-9120,name:'은퇴한 지명 선수',dy:y-18,dt:U,t:U,rows:[]};
+    G.arch[retired.id]=retired;
+    const ob={id:'ach-ob',fid:retired.id,name:retired.name,team:U};
+    G.ob=[ob]; G.mgr[U].ob=ob.id;
+    A.own[retired.dy]=V;
+    chron('draft','신인 지명',retired.id,U,{source:'draft:audit'}).y=retired.dy;
+    G.arch[-9121]={id:-9121,rows:[{y,t:U,war:8}]};
+    G.trades=[{y:y-1,me:U,with:V,gi:[-9121],go:[]}];
+    achCheck({k:'season'});
+  }],
+  ['champ5 champ10 champ15 two allTeams allMeta s10 s20 s30 s40 s50 s60 w1000 w2000 gm1000 gm3000 hof10',()=>{
+    const U=G.user,y=G.year,A=achT();
+    A.seasons=9;
+    achProg(); ok(!achHas('s10'),'9시즌에서 해금');
+    for(const n of [10,20,30,40,50,60]){
+      A.seasons=n; achProg(); ok(achHas('s'+n),n+'시즌 미해금');
+    }
+    A.titles=Object.fromEntries(G.teams.map(t=>[t.id,[y-1]]));
+    A.titles[U]=Array.from({length:16},(_,i)=>y-i-1);
+    achMeta().champ=Object.fromEntries(G.teams.map(t=>[t.id,1]));
+    G.myC.seas=Array.from({length:25},(_,i)=>({y:y-i-1,tid:U,w:80,l:64}));
+    G.gmClub={tid:U,g:3000};
+    G.hof=Array.from({length:10},(_,i)=>({pid:-i-1,name:'헌액'+i,teams:[U]}));
+    achProg();
+  }],
+  ['draftMvp draftRoy gg3 gg5',()=>{
+    const U=G.user,y=G.year;
+    const [a,b,c]=domestic(U).filter(p=>!p.isP);
+    for(const p of [a,b,c])p.draft={y:y-2,tid:U};
+    const result=p=>({id:p.id,t:U,name:p.name,line:'시즌 성적',v:30});
+    const A={y,pend:{mvp:true,gg:true},cand:{mvp:[],roy:[],gg:{}},mvp:result(a),roy:result(b),
+      gg:{C:result(a),'1B':result(b),'2B':result(c)}};
+    (G.awards=G.awards||{})[y]=A;
+    achT().ggMine=2;
+    const original=addAward;
+    try{
+      addAward=()=>{throw new Error('retry fixture');};
+      awardCeremony('gg',y);
+      ok(!achHas('gg3')&&!achHas('gg5')&&achT().ggMine===2,'미완료 시상식에서 업적 집계');
+    }finally{ addAward=original; }
+    awardCeremony('gg',y); awardCeremony('gg',y); awardCeremony('mvp',y);
+    ok(A.delivery.gg.done&&A.delivery.mvp.done&&achT().ggMine===5,'재시도 후 수상자 집계는 한 번만');
+  }],
+  ['retNo retNo5',()=>{
+    const U=G.user;
+    (G.cfg=G.cfg||{}).retWar=60; team(U).cash=5000;
+    G.retNos=[81,82,83,84].map(no=>({name:'결번'+no,no,y:G.year-4}));
+    G.legends=[{pid:-9121,name:'은퇴 선수',teams:[U],retByTeam:{[U]:{war:52,ys:11,no:85}}}];
+    retireNumberDisc('p-1');
+    ok(!achHas('retNo')&&G.retNos.length===4,'실패한 지정이 영구결번을 해금');
+    const msg=retireNumberDisc('p-9121');
+    ok(G.retNos.some(r=>r.pid===-9121&&r.disc),'재량 지정 준비 실패: '+msg);
+  }],
+  ['asWin cmtWin',()=>{
+    G.year=2031; G.day=KD(12,9);
+    const U=G.user,A=asInit(),ids=G.teams.map(t=>t.id);
+    A.cmt=[]; A.els=[]; G.capY={}; A.rel=70;
+    // Ensure a unanimous 0% vote and an elected candidate, independent of seeded team preferences.
+    const ideal=cmtIdeal, pref=asPref;
+    A.cur={y:G.year+1,near:ids,on:true,uv:0,uvT:U};
+    A.el={y:G.year,uv:0,uvT:U,c:[{name:'지지 후보',age:55,car:'검수',stance:'tight'},{name:'다른 후보',age:56,car:'검수',stance:'grow'}]};
+    G.unemp={from:U,k:'fired'};
+    try{ cmtIdeal=()=>0; asPref=(t,c)=>c===A.el.c[0]?20:0; capCouncil(); asElect(); }
+    finally{ cmtIdeal=ideal; asPref=pref; }
+    ok(A.els[0]?.win===0&&A.cmt[0]?.fin===0,'당선·의결 테스트 준비 실패');
+  }],
+  ['teams3 comeback',()=>{
+    const U=G.user,[v,w]=G.teams.filter(t=>t.id!==U).map(t=>t.id);
+    switchTeam(v);
+    ok(!achHas('teams3')&&!achHas('comeback'),'두 번째 구단에서 경력 과제 조기 해금');
+    G.unemp={from:v,k:'fired'};
+    switchTeam(w);
+    ok(G.user===w,'이직 준비 실패');
+  }],
+  ['gen2',()=>{
+    const U=G.user, dad={id:-9120,name:'은퇴한 아버지',dy:G.year-20,dt:U,t:U,rows:[]};
+    G.arch[dad.id]=dad;
+    const father={id:'ach-father',name:dad.name,fid:dad.id,team:U,ys:10,no:null};
+    G.ob=[father];
+    const p=Object.values(G.players).find(p=>p.prospect&&p.team==null);
+    ok(p,'지명 후보 준비 실패');
+    p.father=father.id;
+    G.draft={y:G.year,cur:0,cls:[p.id],picks:[{tid:U,rd:1,no:1},{tid:U,rd:2,no:2}]};
+    ok(doPick(p.id),'아들 지명 실패');
+  }],
+];
+for(const [ids,ready] of achAuditCases)T('[도전과제 감사] '+ids,()=>{
+  fresh(); G.ach={}; _achMem=achMetaFix(null); _achChamp0={};
+  ok(!G.edited,'미편집 저장 준비 실패');
+  for(const id of ids.split(' '))ok(!achHas(id)&&!achHasMeta(id),'사전 해금 '+id);
+  ready();
+  for(const id of ids.split(' '))ok(achHas(id)&&achHasMeta(id),'실제 해금 누락 '+id);
+});
+T('[도전과제 감사] 모든 ID에 테스트가 있고 편집 뒤에는 새 해금만 차단한다',()=>{
+  const tested=achAuditCases.flatMap(([ids])=>ids.split(' ')).sort();
+  ok(JSON.stringify(tested)===JSON.stringify(Object.keys(ACH_BY).sort())&&tested.length===ACH.length,'누락·중복 도전과제 ID');
+  fresh();
+  G.sea.rec[G.user].w=1; achFirstDaily();
+  ok(achHas('fWin')&&achHasMeta('fWin'),'편집 전 해금');
+  achMeta().u.fTrade={y:G.year-1};
+  markEdited('rating'); G.rep=80; G.trades=[{gi:[]}];
+  achFirstDaily();
+  ok(achHas('fWin')&&achHasMeta('fWin')&&achHasMeta('fTrade'),'기존 저장·계정 해금이 사라짐');
+  ok(!achHas('fTrade')&&!achHas('rep80')&&!achHasMeta('rep80'),'편집한 저장에서 새 해금');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
