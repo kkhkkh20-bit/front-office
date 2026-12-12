@@ -20,6 +20,12 @@ function woMark(p,k){ if(!p||p.team==null||p.foreign||!woOn())return; const w=p.
 /* a core player who settled well below his ask remembers it */
 function woSalShort(p,ask,v){ if(!woOn()||!p||p.foreign||!(v>0)||!(ask>v*1.05))return; let war=0; try{ const h=seasonTotal(p,G.contract&&G.contract.y!=null?G.contract.y:G.year-1,'1군'); war=h?warOf(h,p):0; }catch(e){} if(war<2)return;
   try{ grvAdd(p,'sal',clamp(Math.round((ask/v-1)*250)/10,1,5)); }catch(e){} }
+/* An agreed raise addresses salary complaints as soon as it is signed. */
+function woSalRaise(p,pay){
+  const salGrievance=p.grv?.sal||0;
+  if(!woOn()||!salGrievance||!(pay>p.sal))return;
+  grvCut(p,Math.max(0,Math.min(p.sal/pay,(salGrievance-.1)/salGrievance)),'sal');
+}
 /* weekly (pdWeek, season): heal or clear marks, add the contract and direction grievances, and the dressing-room drag */
 function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); }catch(e){} const row=S&&S.find(x=>x.tid===t.id), g=row?row.w+row.l:0, rk=S?S.indexOf(row)+1:9;
   const fifth=S&&S[4], gb5=row&&fifth?((fifth.w-row.w)+(row.l-fifth.l))/2:0, out=g>=50&&row&&row.w/g<.44&&gb5>=7;
@@ -29,8 +35,9 @@ function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); 
     if(w&&G.day-w.d>=WO_HEAL&&grvHeat(p)<4&&(p.mor??60)>=55){ delete p.wantOut; if(woCore(p))news('선수',`${tshort(t.id)} ${p.name}, 마음을 돌렸다`,`트레이드를 요구했던 ${p.name}이(가) 구단과 관계를 회복했다는 소식입니다. 다년계약 협상도 다시 열립니다.`,0,{ref:p.id,tid:t.id}); continue; }
     if(p.foreign||p.ys||!reg.has(p.id)||!healthy(p)||(p.joinY>G.year))continue; const o=ovr(p); if(!(o>=54))continue; initPers(p);
     if(w&&!(p.boy>G.day))drag++;
-    if((p.svc||0)>=3&&!p.faC){ let mv=0; try{ mv=marketSal(o+pvShift(p)); }catch(e){} const room=(p.svc||0)>=faSvc(p)||p.sal<preCap(p)*.9;
-      if(o>=56&&room&&p.sal<mv*.35)grvAdd(p,'sal',(rk>0&&rk<=2?1.1:.5)*(p.pers.amb>=13?1.2:1)); /* 12-06d review: top-2 .75 -> 1.1 so a very ambitious underpaid star can reach a formal demand on this alone (plateau ~11, x1.8 temperament ~20 >= 16) */ }
+    if((p.svc||0)>=3&&!p.faC){ let mv=0; try{ mv=marketSal(o+pvShift(p)); }catch(e){} const pay=Math.max(p.sal,p.extNext?.annual||0);
+      const room=(p.svc||0)>=faSvc(p)||pay<preCap(p)*.9;
+      if(o>=56&&room&&pay<mv*.35)grvAdd(p,'sal',(rk>0&&rk<=2?1.1:.5)*(p.pers.amb>=13?1.2:1)); /* 12-06d review: top-2 .75 -> 1.1 so a very ambitious underpaid star can reach a formal demand on this alone (plateau ~11, x1.8 temperament ~20 >= 16) */ }
     if(out&&p.age>=27&&p.pers.amb>=11)grvAdd(p,'dir',p.pers.amb>=14?.8:.6); }
   if(drag){ const cap=(()=>{ try{ return captainOf(t.id); }catch(e){ return null; } })(); const damp=cap&&cap.pers&&cap.pers.pro>=14?.5:1;
     for(const q of L){ if(q.wantOut||!q.pers||q.pers.amb<12||q.ys)continue; q.mor=clamp((q.mor??60)-.3*Math.min(2,drag)*damp,0,100); } } }

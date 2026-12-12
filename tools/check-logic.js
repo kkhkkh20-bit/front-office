@@ -23739,6 +23739,39 @@ T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선�
   }
   ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
+const salGrv1212=(p,guaranteed)=>{ Object.assign(p,{age:26,sal:100,yrs:1,cyrs:4,faC:guaranteed,ext:guaranteed,grv:{},svc:Math.max(3,faSvc(p)-2)});
+  setOvr(p,65); for(const k of ['extNext','extNg','extCounter','wantOut','ys','prospect','joinY','inj','injOut','hold','newSal'])delete p[k]; };
+T('[sal-grv 1212 계약] 요구보다 적게 받은 핵심 선수의 연봉 불만과 단장 메일의 연장 안내',()=>{ const {pu:p}=wo1206(); salGrv1212(p,true);
+  const war0=warOf,total0=seasonTotal, oldRng=__rngCalls();
+  try{ seasonTotal=()=>({}); warOf=()=>3; woSalShort(p,500,p.sal); }finally{ warOf=war0; seasonTotal=total0; }
+  ok(p.grv.sal>0&&__rngCalls()===oldRng,'저연봉 핵심 선수의 연봉 불만 또는 난수');
+  const tip='계약 연장으로 대우를 올려 주면 불만이 줄어듭니다';
+  pdStatement(p); let e=G.evs[G.evs.length-1]; ok(e.k==='pmed'&&mailById(e.mid).body.includes(tip),'연봉 불만 메일에 연장 안내가 없음');
+  p.grv={pt:20}; pdStatement(p); e=G.evs[G.evs.length-1]; ok(!mailById(e.mid).body.includes(tip),'출전 불만 메일에 연장 안내가 나옴');
+});
+T('[sal-grv 1212 계약] 사용자 연봉 인상 합의 당일 연봉 불만 감소 · 즉시와 다음 시즌 시작',()=>{ const {pu:p}=wo1206();
+  for(const q of domestic(G.user))q.sal=MIN_SAL;
+  G.rolled=G.year-1; G.last=null;
+  for(const now of [false,true]){ salGrv1212(p,true); G.day=now?G.cal.open-3:KD(6,1); p.grv={sal:8,pt:3};
+    const ask=3000, r=offerExtension(p.id,ask,4); ok(r.ok&&r.now===now,'실제 인상 합의 실패 '+JSON.stringify(r));
+    ok(now?p.sal===ask:p.sal===100&&p.extNext?.annual===ask,'합의한 적용 시점 또는 보장 연봉 변경');
+    ok(p.grv.sal<8&&p.grv.pt===3,'합의 직후 연봉 불만만 감소해야 함 '+JSON.stringify(p.grv)); }
+  p.grv={sal:8}; const rng=__rngCalls(); woSalRaise(p,p.sal); woSalRaise(p,p.sal-1);
+  ok(p.grv.sal===8&&__rngCalls()===rng,'동결·감액에 감점했거나 주 난수를 씀');
+});
+T('[sal-grv 1212 계약] AI 인상 합의에 같은 감점 · 확정 인상 뒤 구연봉으로 주간 불만 누적 방지',()=>{ const {A,pa:p}=wo1206(); salGrv1212(p,false);
+  for(const q of domestic(A))if(q!==p)q.sal=MIN_SAL;
+  const t=team(A); t.cash=10000; t.mode='contend'; p.grv={sal:8,pt:3};
+  const done=[]; aiExtEarly([p],done);
+  ok(done.some(x=>x.p===p)&&p.extNext?.annual>p.sal,'AI 실제 인상 합의 실패 '+JSON.stringify(p.extNext));
+  const expected=Math.min(7.9,Math.round(8*p.sal/p.extNext.annual*10)/10);
+  ok(p.sal===100&&p.grv.sal===expected&&p.grv.pt===3,'AI 감점이나 올해 연봉이 다름 '+JSON.stringify(p.grv));
+  const mv0=marketSal, agreement=p.extNext; const before=p.grv.sal; const reg=new Set([p.id]);
+  try{ marketSal=()=>500; ok(agreement.annual>=175,'준비: 인상 연봉이 시장가의 35% 이상');
+    woWeek(t,[p],reg); ok(p.grv.sal===before,'이미 인상한 선수에게 구연봉으로 불만을 더함');
+    delete p.extNext; woWeek(t,[p],reg); ok(p.grv.sal>before,'연장 합의가 없으면 저연봉 불만이 쌓여야 함'); }
+  finally{ marketSal=mv0; p.extNext=agreement; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
