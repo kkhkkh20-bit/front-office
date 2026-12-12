@@ -21183,15 +21183,21 @@ T('[12-11 선수 특성2] 숨은 값에서 읽고 옛 저장 조회가 멱등·R
   ok(Object.values(G.players).filter(p=>p.isP).some(p=>playStyles(p).length>=1),'투수 특성 생성');
   ok(JSON.stringify(G)===before&&__rngState()===rng&&__rngCalls()===calls,'저장·주 난수 보존');
 });
-T('[12-11 선수 특성2] 낮은 스카우트는 일부만 보고 같은 선수의 실제 특성은 구단·관찰 수준과 무관',()=>{
-  fresh(); const p=Object.values(G.players).find(p=>playStyles(p).length===3); ok(p,'세 특성 표본');
-  const all=playStyles(p), save=JSON.stringify(p), calls=__rngCalls();
-  ok(playStylesVisible(p,{sc:{skill:2}},false).styles.length===1,'낮은 관찰 일부');
-  ok(JSON.stringify(playStylesVisible(p,{sc:{skill:4}},false).styles)===JSON.stringify(all),'충분한 관찰 전체');
-  ok(!playStylesVisible(p,{unseen:true,sc:{skill:5}},false).styles.length,'미관찰 숨김');
-  ok(!playStylesVisible(p,{historical:true,sc:{skill:5}},false).styles.length,'과거 관찰이 현재 특성을 누설하지 않음');
-  ok(playStylesVisible(p,{},true).all&&playStylesVisible(p,{},true).styles.length===3,'우리 선수 전체');
-  ok(JSON.stringify(p)===save&&__rngCalls()===calls,'표시는 읽기만');
+T('[12-11 선수 특성2] 구단별 관찰을 일부·전체 공개해도 같은 선수의 실제 특성은 바뀌지 않는다',()=>{
+  fresh(); const source=Object.values(G.players).find(p=>p.team!=null&&!p.prospect&&playStyles(p).length===3); ok(source,'세 특성 표본');
+  const [partial,full,unseen,history]=G.teams.map(t=>t.id).filter(tid=>tid!==source.team);
+  const all=playStyles(source);
+  /* Player-trait reports replaced scouting-skill thresholds in the released UI. */
+  const report=k=>({k,d:G.day,s:'scout'});
+  const p={...source,styIntel:{[partial]:[report(all[0])],[full]:all.map(report),[history]:[{...report(all[1]),old:true}]}};
+  const save=JSON.stringify(p), rng=__rngState(), calls=__rngCalls();
+  const a=traitVisibility(p,partial), b=traitVisibility(p,full), c=traitVisibility(p,source.team);
+  ok(a.hidden===2&&a.styles.length===1&&a.styles[0]===all[0],'실제로 관찰한 일부만 공개');
+  ok(b.hidden===0&&JSON.stringify(b.styles)===JSON.stringify(all),'모든 특성을 관찰한 구단은 전체 공개');
+  ok(traitVisibility(p,unseen).hidden===3&&!traitVisibility(p,unseen).styles.length,'미관찰 특성 숨김');
+  ok(traitVisibility(p,history).hidden===3&&!traitVisibility(p,history).styles.length,'과거 관찰이 현재 특성을 누설하지 않음');
+  ok(c.hidden===0&&JSON.stringify(c.styles)===JSON.stringify(all),'소속 구단 전체 공개');
+  ok(JSON.stringify(p)===save&&JSON.stringify(playStyles(p))===JSON.stringify(all)&&__rngState()===rng&&__rngCalls()===calls,'표시는 읽기만');
 });
 T('[12-11 선수 특성2] 적극 주루는 같은 본 난수 기회를 쓰고 새 진루의 성공 난수는 별도 흐름을 쓴다',()=>{
   fresh(); const r=Object.values(G.players).find(p=>playStyles(p).includes('run')), F={order:[],posOf:{},ofArm:50}; ok(r,'적극 주루 표본');
