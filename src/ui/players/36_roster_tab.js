@@ -211,11 +211,54 @@ function rcolAll(pit){ return RBASE.map(([k,l])=>[k,k==='pos'&&pit?'역할':l]).
 const rTool=(rp,k)=>{ const t=(rp.tools||[]).find(x=>x.k===k); return t?t.cur:null; };
 /* 휴대폰: 넘기기 전 첫 묶음에 종합·포지션·나이·잠재력이 함께 보이게 변화는 뒤로(카페 11-09b) */
 function rcolDef(pit){ return (typeof innerWidth!=='undefined'&&innerWidth<=TWP_W?['cur','cond','fat','pos','mor','age','fut']:['pos','cur','age','fut','mor','cond','fat']).concat(pit?['g','gs','ip','w','l','sv','hld','era','whip','so','war']:['g','pa','avg','obp','slg','ops','hr','rbi','sb','war'],['sal','ct']); }
-function rcolLoad(){ if(UI.rcols)return UI.rcols; try{ UI.rcols=JSON.parse(localStorage.getItem('danjang-rcols')||'null')||{}; }catch(e){ UI.rcols={}; } return UI.rcols; }
-function rvUser(){ try{ return JSON.parse(localStorage.getItem('danjang-rviewsU')||'{}')||{}; }catch(e){ return UI._rvU||(UI._rvU={}); } }
-function rvUserSave(U){ try{ localStorage.setItem('danjang-rviewsU',JSON.stringify(U)); }catch(e){ UI._rvU=U; } }
-function rcolSave(){ try{ localStorage.setItem('danjang-rcols',JSON.stringify(UI.rcols||{})); }catch(e){} }
-function rcolKeys(pit){ const c=rcolLoad()[pit?'pit':'bat']; const all=new Set(rcolAll(pit).map(x=>x[0])); const L=(c&&c.length?c:rcolDef(pit)).filter(k=>all.has(k)); return UI._own?L:L.filter(k=>!['mor','fat','ct','org'].includes(k)||k==='mor'||k==='fat'); }
+/* Device-local column state. The legacy desktop key and values stay intact. */
+function rcolPhone(){ return typeof innerWidth==='number'&&innerWidth<=TWP_W; }
+function rcolStorage(){ return rcolPhone()?'danjang-rcols-phone':'danjang-rcols'; }
+function rcolLoad(){
+  const mode=rcolStorage();
+  if(UI._rcolMode===mode&&UI.rcols)return UI.rcols;
+  const cache=UI._rcolDevices=UI._rcolDevices||{}, views=UI._rviewDevices=UI._rviewDevices||{};
+  if(UI._rcolMode){ cache[UI._rcolMode]=UI.rcols; views[UI._rcolMode]=UI.rview; }
+  else if(UI.rcols)cache['danjang-rcols']=UI.rcols;
+  if(!cache[mode])try{ const c=JSON.parse(localStorage.getItem(mode)||'null'); cache[mode]=c&&typeof c==='object'&&!Array.isArray(c)?c:{}; }catch(e){ cache[mode]={}; }
+  UI._rcolMode=mode; UI.rcols=cache[mode]; UI.rview=views[mode]||{}; return UI.rcols;
+}
+function rcolResolve(id,all,defaults){
+  const allowed=new Set(all.map(x=>x[0])), stored=rcolLoad()[id];
+  const keys=Array.isArray(stored)?[...new Set(stored.filter(k=>allowed.has(k)))]:[];
+  return keys.length?keys:defaults.filter(k=>allowed.has(k));
+}
+function rcolControl(id,all,defaults,fixed='선수 이름과 특성'){
+  (UI._rcolConfigs=UI._rcolConfigs||{})[id]={id,all,defaults,fixed};
+  return `<button type="button" class="btn" data-a="rcolPick" data-v="${esc(id)}" aria-haspopup="dialog">열 설정</button>`;
+}
+function rcolPickerBody(C){
+  const keys=rcolResolve(C.id,C.all,C.defaults), labels=new Map(C.all);
+  const row=(k,on,i)=>`<div class="rcol-choice"><label><input type="checkbox" data-cpick="toggle" data-v="${esc(k)}" ${on?'checked':''} ${on&&keys.length===1?'disabled':''}><span>${esc(labels.get(k))}</span></label>${on?`<span class="rcol-arrows"><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:-1" ${i?'':'disabled'} aria-label="${esc(labels.get(k))} 위로">▲</button><button type="button" class="btn" data-cpick="move" data-v="${esc(k)}:1" ${i<keys.length-1?'':'disabled'} aria-label="${esc(labels.get(k))} 아래로">▼</button></span>`:''}</div>`;
+  return `<p class="rcol-help">체크한 열을 표시합니다. ▲▼로 순서를 바꿉니다. ${esc(C.fixed)}은 항상 표시하며 열은 하나 이상 선택합니다.</p><h3>보이는 열 · ${keys.length}개</h3><div class="rcol-choices">${keys.map((k,i)=>row(k,true,i)).join('')}</div><h3>숨긴 열</h3><div class="rcol-choices">${C.all.filter(([k])=>!keys.includes(k)).map(([k])=>row(k,false,0)).join('')}</div><button type="button" class="btn" data-cpick="reset">기본값으로</button>`;
+}
+function rcolPickerOpen(id){
+  const C=UI._rcolConfigs?.[id]; if(!C)return;
+  const mode=rcolStorage();
+  listSheetOpen('선수 표 열 설정',rcolPickerBody(C),(action,value)=>{
+    if(mode!==rcolStorage()){ listSheetClose(); return; }
+    const current=UI._rcolConfigs?.[id]||C, keys=rcolResolve(id,current.all,current.defaults);
+    if(action==='reset')delete rcolLoad()[id];
+    else if(action==='toggle'){
+      if(!current.all.some(([k])=>k===value))return;
+      const i=keys.indexOf(value); if(i>=0){if(keys.length===1)return;keys.splice(i,1);}else keys.push(value); rcolLoad()[id]=keys;
+    }else if(action==='move'){
+      const split=value.lastIndexOf(':'), k=value.slice(0,split), d=+value.slice(split+1), i=keys.indexOf(k), j=i+d;
+      if(![-1,1].includes(d)||i<0||j<0||j>=keys.length)return;
+      [keys[i],keys[j]]=[keys[j],keys[i]]; rcolLoad()[id]=keys;
+    }else return;
+    rcolSave(); render(); listSheetBody(rcolPickerBody(UI._rcolConfigs?.[id]||current));
+  },()=>document.querySelector(`[data-a="rcolPick"][data-v="${CSS.escape(id)}"]`));
+}
+function rvUser(){ try{ return JSON.parse(localStorage.getItem(rcolPhone()?'danjang-rviewsU-phone':'danjang-rviewsU')||'{}')||{}; }catch(e){ return UI._rvU||(UI._rvU={}); } }
+function rvUserSave(U){ try{ localStorage.setItem(rcolPhone()?'danjang-rviewsU-phone':'danjang-rviewsU',JSON.stringify(U)); }catch(e){ UI._rvU=U; } }
+function rcolSave(){ try{ localStorage.setItem(rcolStorage(),JSON.stringify(UI.rcols||{})); }catch(e){} }
+function rcolKeys(pit){ const L=rcolResolve(pit?'pit':'bat',rcolAll(pit),rcolDef(pit)); return UI._own?L:L.filter(k=>!['ct','org'].includes(k)); }
 function rcolPanel(pit){ const on=rcolKeys(pit); const all=rcolAll(pit); const lab=k=>(all.find(x=>x[0]===k)||[k,k])[1];
   const off=all.filter(x=>!on.includes(x[0]));
   return `<div class="rcp"><div class="row between"><b class="small">보이는 열 · 순서</b><span class="row"><button class="tc-i" data-a="rcolReset">기본값</button><button class="tc-i" data-a="rcolCfg">닫기</button></span></div>
@@ -243,7 +286,7 @@ function rosterTable(groups,pit,tail,context){
       default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k,season,pub),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
     return `<tr class="click${fut?' fut':''}" data-rowtap tabindex="0" role="button" data-a="player" data-v="${p.id}"><td class="rta-l rtc-name"><span class="pn">${pub?clubProfileAvatar(p):avImg(p)}<span>${p.team!=null&&(pub?noAt(p,p.team)!=null:true)?`<i class="jn">${pub?noAt(p,p.team):jno(p)}</i>`:''}${esc(p.name)} ${tags}<small class="rname-pos">${esc(pos||posLabel(p))}</small></span></span></td>${keys.map(td).join('')}</tr>`; };
   const n=keys.length+1; const tr2=tail?`<tr class="r2tr"><td colspan="${n}">${tail}</td></tr>`:'';
-  const cfg=pub?(ctx.controls||''):ctx.rate?`<div class="row between rcp-bar"><span></span></div><p class="small muted rt-rate-leg">종합은 지금 실력(20~80), 세부는 ${pit?'구위·제구·체력':'컨택·파워·선구·주력·수비·체력'}. 색 <b class="rc" style="--c:${rcol(35)}">부족</b> <b class="rc" style="--c:${rcol(50)}">보통</b> <b class="rc" style="--c:${rcol(60)}">좋음</b> <b class="rc" style="--c:${rcol(70)}">뛰어남</b> · 기록 칸은 시즌 필터를 따릅니다</p>`:`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></div>${UI.rcolOpen?rcolPanel(pit):''}`;
+  const cfg=pub?(ctx.controls?`<div class="row between rcol-toolbar"><span></span>${ctx.controls}</div>`:''):ctx.rate?`<div class="row between rcp-bar"><span></span></div><p class="small muted rt-rate-leg">종합은 지금 실력(20~80), 세부는 ${pit?'구위·제구·체력':'컨택·파워·선구·주력·수비·체력'}. 색 <b class="rc" style="--c:${rcol(35)}">부족</b> <b class="rc" style="--c:${rcol(50)}">보통</b> <b class="rc" style="--c:${rcol(60)}">좋음</b> <b class="rc" style="--c:${rcol(70)}">뛰어남</b> · 기록 칸은 시즌 필터를 따릅니다</p>`:`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}${rcolPhone()?rcolControl(pit?'pit':'bat',rcolAll(pit),rcolDef(pit)):`<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button>`}</div>${!rcolPhone()&&UI.rcolOpen?rcolPanel(pit):''}`;
   if(!sk){ return cfg+`<div class="tw" data-tw-scroll tabindex="0" role="region" aria-label="선수 명단 표"><table class="sqt rt"><thead>${head}</thead><tbody>${groups.filter(g=>g[1].length).map(([g,arr,posf])=>`<tr class="grp"><td colspan="${n}"><span class="grp-l">${g} · ${arr.length}명</span></td></tr>`+arr.map(p=>row(p,posf?posf(p):null)).join('')).join('')}${tr2}</tbody></table></div>`; }
   const allR=[]; for(const [g,arr,posf] of groups)for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
