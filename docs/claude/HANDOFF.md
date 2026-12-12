@@ -506,3 +506,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The full initial-world guard and direct fresh-world checks passed against `284746033`. Quick raw hashes match through setup and first diverge at opening (seeds 22, 33) or open+40 (seed 11) with the wider live scouting model affecting saved watch lists, observations and monthly growth snapshots.
 - The restored weekly report passed in the subsequent 11-09b run. The restored AI rest case passed its targeted rerun.
 - `LEGEND_CHECK=1 BASE_ENGINE=<284746033 engine> node tools/check-same-output.cjs` matched all pre-play hashes and main RNG counts and next values across all three seeds through opening +40.
+
+## 2026-12-12 — owner-real-1212-ready
+
+- Verified engine `5abd1a6c9` based on main `c43f32cb9`. Both user and AI clubs use annual recruitment, operating and facilities balances with trust, amount and frequency limits for reassignment. Objectives close for all clubs before winter contract review. The rules, migration and captures are in `owner-real-1212.md`.
+- Serial checks passed for both builds, static, feature rules (6), owners (7), budgets (16), 12-11 (129), 11-09b (30), full fresh-world identity and both responsive sizes. The finance group passed 31/32. The same midseason overseas-recruitment fixture failed on pristine main because it did not find a candidate. Raw same-output first diverged at opening because of the new saved budgets, goals and mail. All stage main RNG counts and final next RNG values matched across three seeds.
+- Measured all 15 delegated seasons with zero logged engine warnings. One dismissal and one contract nonrenewal occurred. Regular-season trust median was 58 and settlement changes ranged from −22 to +4. Every observed season met at least three goals. The per-season data and screenshots are in `docs/claude/owner-real-1212/`.

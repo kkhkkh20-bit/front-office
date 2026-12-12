@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## owner-real-1212-ready
+
+- Source and verified engine at `5abd1a6c9`, based on main `c43f32cb9`. Owner goals, per-use budgets, deterministic approvals, trust balance and responsive captures are documented in [the owner report](owner-real-1212.md).
+
 ## editor-bulk-1212-ready
 
 - Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
