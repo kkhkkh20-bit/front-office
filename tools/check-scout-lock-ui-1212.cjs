@@ -42,12 +42,18 @@ async function run() {
         ['assignment', 'staff:scouts', '스카우트 배정', /적응 완료|다음 배정 변경/],
         ['supporters', 'club:crew', '응원단장 · 치어리더 팀장', /다음 무대 조의 홈 관중 보정/]
       ];
-      for (const [key, route, title, body] of screens) {
+      for (const [key, route, baseTitle, body] of screens) {
         await page.evaluate(({route,key,phone}) => {
-          if(key==='domestic'||key==='assignment')UI.it={...UI.it,scoutpg:key==='domestic'?'map':phone?'board':'team'};
           A.go(route);
+          if(key==='domestic'||key==='assignment')A.itab('scoutpg:'+(key==='domestic'?'map':phone?'board':'team'));
         },{route,key,phone});
-        await page.getByRole('heading', {name:title, exact:false}).first().waitFor();
+        const title = key==='assignment'&&phone?'스카우트 배치':baseTitle;
+        try {
+          await page.getByRole('heading', {name:title, exact:false}).first().waitFor({timeout:5000});
+        } catch (error) {
+          const body = await page.locator('main').innerText();
+          throw new Error(`${key} at ${width}px · ${errors.join(' | ')} · ${body.slice(0,400)}`,{cause:error});
+        }
         assert.match(await page.locator('main').innerText(), body);
         if (key === 'foreign') assert.ok(await page.getByRole('button', {name:'미국 정보망 1단계',exact:true}).first().isDisabled());
         if (key === 'domestic') assert.ok(await page.getByRole('button', {name:'국내 정보망 1단계',exact:true}).isDisabled());

@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## scout-lock-1212-ready
+
+- Based on main ca82ed02e. Both scouting networks carry annual club commitments. Assignment changes use a 28-day adaptation and a 56-day lock for user and AI clubs. [Numbers, checks and screenshots](scout-lock-1212.md).
+
 ## editor-bulk-1212-ready
 
 - Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.

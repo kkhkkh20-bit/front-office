@@ -506,3 +506,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The full initial-world guard and direct fresh-world checks passed against `284746033`. Quick raw hashes match through setup and first diverge at opening (seeds 22, 33) or open+40 (seed 11) with the wider live scouting model affecting saved watch lists, observations and monthly growth snapshots.
 - The restored weekly report passed in the subsequent 11-09b run. The restored AI rest case passed its targeted rerun.
 - `LEGEND_CHECK=1 BASE_ENGINE=<284746033 engine> node tools/check-same-output.cjs` matched all pre-play hashes and main RNG counts and next values across all three seeds through opening +40.
+
+## 2026-12-12 — scout-lock-1212-ready
+
+- Base main `ca82ed02e`, source implementation `29eb8170c`. Both scouting networks use club commitments in projected and settled expenses. Current and next-season terms carry through club changes. The domestic network shares the foreign network fee bands and uses the existing regional score.
+- User and AI assignment changes share the adaptation and reassignment dates. Former posts retain published reports and suspend weekly observation. Old saves backfill commitments deterministically. The scouting and fan operations screens use shared engine values.
+- [Reproduction, comparison and captures](scout-lock-1212.md). The direct three-seed comparison matches through founding and setup. During pre-opening delegated play, the new assignment lock changes whether existing market-capped discovery runs, so the raw comparison and main draw totals diverge.

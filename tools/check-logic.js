@@ -22949,7 +22949,7 @@ T('[정보망 확정] 스카우트 적응 4주, 배정 간격 8주, 떠난 지�
   s.role='intl'; s.region=region; s.since=d-100; delete s.moveD; G.scouts=[s];
   const before=fScout(p).band, tools=JSON.stringify(scoutReport(p).tools), calls=__rngCalls();
   ok(!assignScout(s.id,'intl',other)&&scAdapting(s),'새 지역 적응 시작');
-  ok(fScout(p).band===before&&JSON.stringify(scoutReport(p).tools)===tools&&fwatchRate(p)===0&&!scNewForeignInfo(t,region),'이미 공개된 범위 보관, 새 보고 중단');
+  ok(fScout(p).band===before&&JSON.stringify(scoutReport(p).tools)===tools&&fwatchRate(p)===0&&fwatchEta({id:p.id,k:20})==null&&!scNewForeignInfo(t,region),'이미 공개된 범위 보관, 새 보고 중단');
   G.day=d+27; ok(scAdapting(s)&&!!assignScout(s.id,'intl',region),'27일에는 적응 중');
   G.day=d+28; ok(!scAdapting(s)&&!!assignScout(s.id,'intl',region),'28일에는 적응 종료');
   G.day=d+55; ok(!!assignScout(s.id,'intl',region),'55일 재배정 거절');

@@ -361,7 +361,7 @@ function fwatchToggle(id){ if(fwatchIntent(id)){ G.fwNo=[...new Set([...(G.fwNo|
   { const full=fwatchFullWhy(); if(full)return full; } G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); (G.fwatch=G.fwatch||[]).push({id,since:G.day,k:0}); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에 올렸습니다. 매주 스카우트 보고가 쌓여 평가가 정확해집니다.'; }
 /* 파악 완료(100%)까지 남은 주: 지금의 망·파견 인력으로 다음 주에 늘어날 양을 쓴다. dk는 지난 보고 기록이다. */
 function fwatchRate(p){ const r=origOf(p), isc=intlScoutFor(r); if(!scNewForeignInfo(G.user,r))return 0; return (3+intlLv(r)*3+(isc&&!scAdapting(isc)?isc.skill*2:0))*(p&&G.scgFocus===p.id?2:1); } /* 집중 스카우트 x2 (owner 11-30) */
-function fwatchEta(w){ if(!w||w.k>=100)return 0; const p=G.players[w.id]; return p?Math.ceil((100-w.k)/fwatchRate(p)):null; }
+function fwatchEta(w){ if(!w||w.k>=100)return 0; const p=G.players[w.id], rate=p?fwatchRate(p):0; return rate>0?Math.ceil((100-w.k)/rate):null; }
 function fwatchK(id){ const w=(G.fwatch||[]).find(x=>x.id===id); return w?w.k:0; }
 /* ===== AI 구단 관찰 명단과 관찰 소문(사용자 11-17: 해외 활성화 3-3) =====
    AI 구단도 우리처럼 관찰 명단을 둔다: 영입이 필요한 자리(fNeed)의 상위 후보, 시즌 중에는 교체할 만한 후보를 4명까지. 같은 정보(공개 기록·자기 스카우트 추정)로 고르고,
