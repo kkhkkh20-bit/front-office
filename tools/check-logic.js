@@ -23247,7 +23247,7 @@ T('[호감 12-12] 구단 호감은 해마다 옅어지고, 저장된 값은 그�
     G.year=Y0+1; affReset(); ok(affClub(p,y)!==77,'지난해 저장 값을 그대로 씀');
   } finally{ G.year=Y0; delete G.caf; affReset(); } });
 T('[호감 12-12] 연봉 양보: 충성심·프로의식·호감이 모두 높고 한도에 걸릴 때만, 외국인 총액 한도에 걸린 AI 구단 선수도 같은 규칙 [affinity] [외국인]',()=>{ fresh(); delete G.caf; affReset();
-  const t=otherT(), q=foreignOf(t).find(x=>x.foreign==='용병'); ok(q,'준비: AI 외국인'); initPers(q); q.pers.loy=16; q.pers.pro=15; q.hist=[]; for(let y=G.year-6;y<=G.year;y++)q.hist.push(Object.assign({},ZB,{y,t,lvl:'1군',pa:500,outs:500,g:130}));
+  const t=otherT(), q=foreignOf(t).find(x=>x.foreign==='용병')||domestic(t).filter(x=>!x.prospect&&!x.ys).sort((a,b)=>a.id-b.id)[0]; if(!q.foreign){ q.foreign='용병'; q.nat='미국'; } ok(q&&foreignOf(t).includes(q),'준비: AI 외국인'); initPers(q); q.pers.loy=16; q.pers.pro=15; q.hist=[]; for(let y=G.year-6;y<=G.year;y++)q.hist.push(Object.assign({},ZB,{y,t,lvl:'1군',pa:500,outs:500,g:130}));
   affReset(); ok(affClub(q,t)>=80,'준비: 7년 주전 외국인 호감 '+affClub(q,t)); const k=affPayCutK(q,t); ok(k>=.15&&k<=.25,'양보 폭 '+k);
   q.pers.loy=14; ok(affPayCutK(q,t)===0,'충성심이 낮아도 양보'); q.pers.loy=16; q.pers.pro=13; ok(affPayCutK(q,t)===0,'프로의식이 낮아도 양보'); q.pers.pro=15;
   q.hist=q.hist.slice(-3); affReset(); ok(affClub(q,t)<80&&affPayCutK(q,t)===0,'호감이 80 아래인데 양보 '+affClub(q,t));
