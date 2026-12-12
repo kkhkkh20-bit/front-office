@@ -8,9 +8,18 @@ const setup=guard.slice(start,guard.indexOf("runTo('opening'",start));
 const engine=fs.readFileSync(process.env.ENGINE||path.join(__dirname,'../dist/engine.js'),'utf8');
 const simulate=new Function('SEED','HASH','NEW_GAME_ONLY','STRIP','report',engine+setup+String.raw`
 const drafted=new Map();
+const advanceDay=()=>{
+  if(step())return true;
+  const reason=blocker()||'';
+  if(!reason.includes('전역해 로스터가'))return false;
+  const overflow=rosterN(G.user,G.day+1)-ROSTER_MAX;
+  if(overflow<=0)return false;
+  trimRoster(G.user,rosterN(G.user)-overflow);
+  return step();
+};
 const advanceSeason=(name,done)=>{
   for(let i=0;!done();i++){
-    if(i>=650||!step())throw Error(name+' stuck at '+G.year+' '+dmd(G.day)+' '+String(blocker()||''));
+    if(i>=650||!advanceDay())throw Error(name+' stuck at '+G.year+' '+dmd(G.day)+' '+String(blocker()||''));
     if(G.draft?.done)G.draft.picks.forEach((p,i)=>{if(p.pid>0&&!drafted.has(p.pid))drafted.set(p.pid,{rank:i+1,y:G.draft.y});});
   }
 };
