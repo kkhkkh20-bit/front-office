@@ -4,7 +4,7 @@ Updated 2026-12-13.
 
 ## inbox-1213-ready
 
-- Inbox priorities, important unread badge and grouped delegated mail. [Report and captures](inbox-1213.md).
+- [Inbox priority and summaries](inbox-1213.md).
 
 ## affinity-1212-ready
 

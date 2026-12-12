@@ -1,6 +1,6 @@
 # 소식함 중요도와 위임 요약
 
-기준 엔진은 `origin/main` `68b7c32b2`입니다.
+작업 시작 기준은 `origin/main` `68b7c32b2`입니다. 최신 병합 기준 엔진은 `75ad16263`입니다.
 
 ## 표시 규칙
 
@@ -27,3 +27,19 @@
 - [모바일 390px](inbox-1213/inbox-390.png)
 
 `node tools/check-inbox-1213.cjs`로 두 화면과 필터, 요약, 링크, 읽음 동작을 재현합니다.
+
+## 검증
+
+| 검사 | 결과 |
+| --- | --- |
+| `bash build.sh && bash build.sh --engine-out dist/engine.js` | 통과 |
+| `node tools/check-static.js` | 통과 |
+| `ONLY=inbox-1213 node tools/check-logic.js` | 5/5 |
+| `ONLY=12-11 node tools/check-logic.js` | 133/133 |
+| `ONLY=11-09b node tools/check-logic.js` | 37/37 |
+| `node tools/check-inbox-1213.cjs` | 1366×768 페이지 스크롤 없음, 390×844 가로 넘침 없음. 필터, 중요 배지, 참고 일괄 읽음, 요약 및 링크 확인 |
+| 기본 `node tools/check-same-output.cjs` | 저장소의 기준 해시가 현재 main과 달라 실패. 순정 main 엔진으로도 같은 실패를 재현 |
+| `BASE_ENGINE=/path/to/main-engine.js node tools/check-same-output.cjs` | `PASS same output`. 3개 시드의 5단계 전체 저장 해시와 주 난수 호출 횟수 및 다음 값 일치 |
+| 새 게임 상태 직접 검사 | 전체 새 게임 상태와 주 난수 일치 |
+
+`ENGINE=/path/to/main-engine.js node tools/check-same-output.cjs`로 순정 main과 저장된 기준값을 비교했습니다. 양쪽 실행은 3개 시드 모두 `newGame`에서 같은 해시 차이를 냈고 기준값과 주 난수 호출 수가 같았습니다. 예를 들어 시드 11의 저장된 해시는 `895d68de42a1a119`, 브랜치와 순정 main의 해시는 모두 `8809683e29bdbe5a`이고 호출 수는 1,518,231회였습니다. 검증 스크립트와 저장된 기준값은 그대로 두었습니다.
