@@ -247,6 +247,7 @@ function fScout(p,rp){ rp=rp||scoutReport(p); const sd=rp.sd||0; const n=sd>=8?0
    툴로는 안 보이는 실전 감각(KBO 적응)과 기록 해석 오차가 남아서다(리아네트 11-16: 100% 찍어도 범위가 보임) */
 function scHoldForeign(tid,r){
   if(!scRulesOn()||!IREG[r])return;
+  scHoldWorld(tid,r);
   const away=(G.scAway=G.scAway||{});
   (away[tid]=away[tid]||{})[r]=G.day;
   for(const id of G.fmarket||[]){

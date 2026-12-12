@@ -23087,6 +23087,18 @@ T('[정보망 확정] AI도 겨울에 한 해 비용을 정하고 시즌 인하�
   G.year=y+1; G.day=dnum(G.year,1,1); ok(!!assignScout(s.id,'am',REG[0],t.id),'AI도 8주 잠금');
   G.day=dnum(G.year,4,5); ok(!!scNetSet(t.id,'jp',1)&&intlNet('jp',t.id)===3&&__rngCalls()===calls,'AI도 시즌 인하 차단, 주 난수 없음');
 });
+T('[정보망 확정] 해외 현역 관찰의 평가 범위와 파악도는 배정을 빼면 멈춘다',()=>{
+  fresh(); const tid=G.user, d=G.day, s=G.scouts[0], e=G.wps.L.find(x=>x.lg==='MLB');
+  G.intl.us=3; s.role='intl'; s.region='us'; s.since=d-100; delete s.moveD; G.scouts=[s];
+  const w={id:e.i,since:d-21,y0:G.year,h:[]}; G.ovw=[w];
+  const v=wkView(tid,e), calls=__rngCalls(); ok(v.k===15&&v.band>0,'공개 평가 준비');
+  ok(!assignScout(s.id,'intl','jp'),'다른 지역으로 재배정');
+  G.day=d+35; scWorldWatchDaily();
+  ok(JSON.stringify(wkView(tid,e))===JSON.stringify(v)&&wkWatchK(w)===15&&wkSaved(tid,e)?.tools.sd>0,'평가 범위와 도구 보관, 관찰량 정지');
+  G.day=d+56; ok(!assignScout(s.id,'intl','us'),'담당 복귀');
+  G.day=d+84; scWorldWatchDaily(); ok(wkWatchK(w)===15&&!wkSaved(tid,e),'적응을 마치면 기존 파악도에서 다시 시작');
+  G.day=d+91; scWorldWatchDaily(); ok(wkWatchK(w)===20&&__rngCalls()===calls,'복귀 뒤 1주 보고와 주 난수 유지');
+});
 T('[정보망 확정] 옛 저장 이관은 현재 단계를 확정하고 멱등이다 [11-09b]',()=>{
   fresh(); delete G.scNet; G.intl.jp=3; const rng=__rngState();
   scNetMigrate(); const first=JSON.stringify(G.scNet);

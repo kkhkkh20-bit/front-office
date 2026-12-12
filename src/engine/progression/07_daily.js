@@ -123,6 +123,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(o.d===1)try{ freeAiMonthly(); sponMonthly(); }catch(e){}
   if(o.d===1&&scRulesOn())scNetTick();
   if(o.d===1)try{ scoutAutoMonthly(); }catch(e){}
+  scWorldWatchDaily();
   if(o.d===1)try{ stAiStaff(); }catch(e){}
   if(o.d===1)try{ relsMonth(); }catch(e){} /* AI 단장끼리 식사·연락, 다른 구단 단장의 초대(84b_person_rels) */
   if(o.d===1)try{ posReqMonth(); }catch(e){}

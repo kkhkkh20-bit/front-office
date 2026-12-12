@@ -187,6 +187,7 @@ function scNetSet(tid,r,lv){
 }
 function scNetTick(){
   if(!scRulesOn())return;
+  scWorldTrim();
   const y=scNetYear();
   for(const t of G.teams){
     scNetEnsure(t.id,G.year);

@@ -31,8 +31,8 @@ const scFamF=(s,r)=>.55+.45*scFam(s,r)/100;
 /* 배치를 바꿀 때 지난 해외 파견 날을 이해도로 남긴다(assignScout가 부른다) */
 function scFamBank(s){ if(!s||!s.region)return; const d=scStint(s); if(d>0){ s.famD=s.famD||{}; s.famD[s.region]=(s.famD[s.region]||0)+d; } }
 /* 리그를 보는 우리 스카우트: 그 리그 담당이 먼저, 없으면 같은 나라 다른 리그 담당(절반) */
-function sbLgScout(lg,half){ const r=WK.reg[lg]; let best=null;
-  for(const s of G.scouts||[]){ if(s.role!=='intl'||s.region!==r)continue; const own=sbLg(s)===lg, hf=!half||!WK_HALF[lg]||s.half==null||(s.half===half&&!(s.hd!=null&&G.day>=s.hd&&G.day-s.hd<SB_FLIP))?1:.5, v=effSkill(s)*scFamF(s,r)*(own?1:.5)*hf; if(!best||v>best.v)best={s,v,own,hf}; } /* hf: 미국 동부·서부(35f WK_HALF), 맡은 쪽 1 · 반대쪽 .5 · 예전 배치(half 없음) 1 */
+function sbLgScout(lg,half,tid=G.user){ const r=WK.reg[lg]; let best=null;
+  for(const s of scClubScouts(tid)){ if(s.role!=='intl'||s.region!==r)continue; const own=sbLg(s)===lg, hf=!half||!WK_HALF[lg]||s.half==null||(s.half===half&&!(s.hd!=null&&G.day>=s.hd&&G.day-s.hd<SB_FLIP))?1:.5, v=effSkill(s)*scFamF(s,r)*(own?1:.5)*hf; if(!best||v>best.v)best={s,v,own,hf}; } /* hf: 미국 동부·서부(35f WK_HALF), 맡은 쪽 1 · 반대쪽 .5 · 예전 배치(half 없음) 1 */
   return best; }
 /* 배치: 임무·대상 한 번에. key는 권역(아마추어·타구단), 'c:구단id'(타구단 구단 지정), 리그 키(해외) */
 function sbAssign(id,role,key){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return '스카우트를 찾을 수 없습니다.'; let half=null; if(role==='intl'){ const m=/^(MLB|AAA):(E|W)$/.exec(String(key)); if(m){ key=m[1]; half=m[2]; } }

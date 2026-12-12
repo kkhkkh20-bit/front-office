@@ -22,9 +22,15 @@ function wkHalfOf(lg,c){ const E=WK_HALF[lg]; if(!E)return null; const C=OVL_C.M
 const wkHalfE=e=>e?wkHalfOf(e.lg,e.c):null;
 function wkData(tid,lg){ if(WORLD_BUILD>0)return 0; const me=tid==null||tid===G.user, hq=facHqCoverage(tid??G.user); if(me&&(!G.analysts||G.unemp))return hq; let t=0,v=0; try{ t=anaPow('trk',me?G.user:tid)||0; v=anaPow('vid',me?G.user:tid)||0; }catch(e){ return 0; }
   return hq+Math.round((Math.min(6,t)*1.2+Math.min(6,v)*.8)*(WK_DAT[lg]||.7)*10)/10; }
-/* 구단이 그 리그를 보는 값(우리: 해외망·파견 스카우트 / AI: 스카우트진 수준을 망 단계로) */
-function wkIn(tid,lg,half){ const r=WK.reg[lg]; if(tid==null||tid===G.user){ const b=sbLgScout(lg,half), s=b?b.s:null; return {lg,r,net:intlNet(r),days:s?Math.max(0,G.day-(s.since??G.day)):0,sk:s?effSkill(s):0,isc:s||null,tag:'',fm:s?scFamF(s,r)*(b.own?1:.5)*(b.hf??1):1,own:!!(b&&b.own),hf:b?b.hf??1:1,dat:wkData(G.user,lg)}; } /* 배치판(35h): 그 리그 담당 스카우트, 현지 이해도·다른 리그 담당은 절반 */
-  return {lg,r,net:scRulesOn()?intlNet(r,tid):Math.min(2,Math.floor(fScoutLv(tid)||0)),days:0,sk:0,isc:null,tag:'t'+tid,dat:wkData(tid,lg)}; }
+/* Local assignments and report error use the same coverage rules for each club. */
+function wkIn(tid,lg,half){
+  tid=tid??G.user;
+  const r=WK.reg[lg], own=tid===G.user, active=scRulesOn(), b=own||active?sbLgScout(lg,half,tid):null;
+  const weak=active&&scAdapting(b?.s), s=weak?null:b?.s;
+  const net=own||active?intlNet(r,tid):Math.min(2,Math.floor(fScoutLv(tid)||0));
+  return {lg,r,net,days:s?Math.max(0,G.day-(s.since??G.day)):0,sk:s?effSkill(s):0,isc:s||null,weak,
+    tag:own?'':'t'+tid,fm:s?scFamF(s,r)*(b.own?1:.5)*(b.hf??1):1,own:!!(s&&b.own),hf:b?.hf??1,dat:wkData(tid,lg)};
+}
 /* 지식 % (우리와 AI 같은 식) */
 function wkPctOf(I){ const sc=I.days>0?Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk)*(I.fm??1):0; return clamp(Math.round(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc+Math.min(Math.max(0,WK.tight-1-(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc)),I.dat||0)),0,100); } /* 영상·데이터(dat)는 좁은 범위 직전까지만 */
 const wkKnow=(tid,lg,half)=>half==null&&WK_HALF[lg]&&(tid==null||tid===G.user)?Math.round((wkPctOf(wkIn(tid,lg,'E'))+wkPctOf(wkIn(tid,lg,'W')))/2):wkPctOf(wkIn(tid,lg,half)); /* 미국 리그를 통째로 물으면 동부·서부 평균 */
@@ -32,16 +38,66 @@ const wkKnowE=(tid,e)=>wkKnow(tid,e.lg,wkHalfE(e));
 /* 선수마다 눈에 띄는 정도(해시): 간판은 늘 보이고 MLB는 반쯤 공개 */
 function wkThr(e){ if(e.t==='s')return 0; const t=8+Math.floor(rngHash('wkv',e.i)/4294967296*33); return e.lg==='MLB'?Math.round(t/2):t; }
 /* 외국인 후보 오차 식에 넣을 값: 지식 → 망 단계(lv), 관찰 주 수 → 파악도(k) */
+function wkWatchK(w){
+  if(!w)return 0;
+  const days=(w.scPause??G.day)-(w.since??G.day)-(w.scWait||0);
+  return clamp(Math.floor(Math.max(0,days)/7)*WK.watchWk,0,100);
+}
 function wkInfo(tid,e,K){ const I0=wkIn(tid,e.lg,wkHalfE(e)), me=tid==null||tid===G.user, w=me?(G.ovw||[]).find(x=>String(x.id)===String(e.i)):null;
-  const k=w?clamp(Math.floor(Math.max(0,G.day-(w.since??G.day))/7)*WK.watchWk,0,100):0;
-  return {r:I0.r,lv:K>=90?3:K>=WK.tight?2:K>=58?1:0,k,mine:false,sis:false,isc0:I0.isc,isc:I0.isc,tag:I0.tag+'w',kbo:false}; }
+  return {r:I0.r,lv:K>=90?3:K>=WK.tight?2:K>=58?1:0,k:wkWatchK(w),mine:false,sis:false,isc0:I0.isc,isc:I0.isc,weak:I0.weak,tag:I0.tag+'w',kbo:false}; }
+function wkToolModel(e,p,I){
+  const sd=fCandSd(p,I), bias=fCandBias(p,I), key='intl'+I.r+I.lv+(I.tag||'')+G.year+halfK();
+  const cur=Object.fromEntries(Object.entries(e.r||{}).map(([k,v])=>[k,clamp(r5(v+hn('t'+k+key,e.i)*sd*.8+bias),20,80)]));
+  return {sd,cur};
+}
+function wkSaved(tid,e){
+  tid=tid??G.user;
+  if(!scRulesOn()||scNewForeignInfo(tid,WK.reg[e.lg]))return null;
+  const x=G.scWorld?.[tid]?.[e.i];
+  return x?.lg===e.lg?x:null;
+}
+function scHoldWorld(tid,r){
+  const watched=tid===ME()?(G.ovw||[]).filter(w=>w.y0!=null&&!w.gone).map(w=>[w,wpsGet(w.id)]):[];
+  const candidates=new Map([...(G.wps?.L||[]),...watched.map(x=>x[1])].filter(e=>e&&WK.reg[e.lg]===r).map(e=>[e.i,e]));
+  for(const e of candidates.values()){
+    if(wkSaved(tid,e))continue;
+    const v=wkView(tid,e);
+    if(v.s!=='rough'&&v.s!=='tight')continue;
+    const book=(G.scWorld=G.scWorld||{}), reports=(book[tid]=book[tid]||{});
+    reports[e.i]={lg:e.lg,K:v.K,s:v.s,m:v.m,ms:v.ms,k:v.k,lv:v.lv,tools:wkToolModel(e,wpsFr(e),wkInfo(tid,e,v.K))};
+  }
+  for(const [w,e] of watched)if(e&&WK.reg[e.lg]===r&&w.scPause==null)w.scPause=G.day;
+}
+function scWorldTrim(){
+  if(!G.scWorld)return;
+  const live=new Set([...(G.wps?.L||[]).map(e=>String(e.i)),...(G.ovw||[]).map(w=>String(w.id))]);
+  for(const reports of Object.values(G.scWorld))for(const id of Object.keys(reports))if(!live.has(id))delete reports[id];
+}
+function scWorldWatchDaily(){
+  if(!scRulesOn())return;
+  for(const w of G.ovw||[]){
+    if(w.y0==null||w.gone)continue;
+    const r=WK.reg[wpsGet(w.id)?.lg];
+    if(!r)continue;
+    if(!scNewForeignInfo(G.user,r)){ if(w.scPause==null)w.scPause=G.day; }
+    else if(w.scPause!=null){ w.scWait=(w.scWait||0)+Math.max(0,G.day-w.scPause); delete w.scPause; }
+  }
+}
 /* 오차 식에 넣을 가벼운 선수(능력·역할·지난 시즌 기록). 기록 해석표(FREC)는 해외 시즌 오프셋과 같은 리그(트리플A·CPBL·멕시코리그)만 쓴다 */
 const WK_FREC={AAA:1,CPBL:1,LMB:1};
-function wkPseudo(e){ const p={id:e.i,isP:!!e.P,r:e.r,role:e.ro,sx:0,mlbG:0}; if(WK_FREC[e.lg]){ const l=e.L[e.L.length-1]; if(l){ p.prev=wpsH(l,!!e.P); p.prevLvl=WPS_LV[e.lg]; } } return p; }
+function wkPseudo(e){ const p={id:e.i,isP:!!e.P,r:e.r,role:e.ro,sx:0,mlbG:0}; if(WK_FREC[e.lg]){ const l=e.L?.at(-1); if(l){ p.prev=wpsH(l,!!e.P); p.prevLvl=WPS_LV[e.lg]; } } return p; }
 /* 구단 tid가 보는 주목 선수: s = hide(안 보임) · stat(기록만) · rough(대략) · tight(좁은 범위) */
-function wkView(tid,e,K){ K=K??wkKnowE(tid,e); if(K<wkThr(e))return {K,s:'hide'}; if(K<WK.rough)return {K,s:'stat'};
+function wkView(tid,e,K){
+  const saved=wkSaved(tid,e);
+  if(saved)return wkRange(saved.K,saved.m,saved.ms,saved.lv,saved.k);
+  K=K??wkKnowE(tid,e); if(K<wkThr(e))return {K,s:'hide'}; if(K<WK.rough)return {K,s:'stat'};
   const I=wkInfo(tid,e,K), p=wkPseudo(e), sd=fCandSd(p,I)*facHqAccuracy(tid??G.user), sc=fCandCur(p,I,sd), x=fCandMix(p,I,sd,sc);
-  const mid=dv(x.m), band=dvSd(x.m,x.ms*1.3); return {K,s:K>=WK.tight?'tight':'rough',m:x.m,ms:x.ms,mid,band,lo:Math.max(20,mid-band),hi:Math.min(100,mid+band),lv:I.lv,k:I.k}; }
+  return wkRange(K,x.m,x.ms,I.lv,I.k);
+}
+function wkRange(K,m,ms,lv,k){
+  const mid=dv(m), band=dvSd(m,ms*1.3);
+  return {K,s:K>=WK.tight?'tight':'rough',m,ms,mid,band,lo:Math.max(20,mid-band),hi:Math.min(100,mid+band),lv,k};
+}
 /* 우리 말고 이 선수를 능력까지 파악한 KBO 구단 수(같은 식) */
 function wkClubs(e){ let n=0; for(const t of G.teams){ if(t.id===G.user)continue; const K=wkKnow(t.id,e.lg); if(K>=WK.rough&&K>=wkThr(e))n++; } return n; }
 /* 리그별 요약(화면): 지식 · 보이는 사람 수 */
