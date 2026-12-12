@@ -420,7 +420,9 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
           fs.gpPosLast=key;
           if(active){
             const labels=Object.entries(axes).filter(([,v])=>!['none','normal'].includes(v)).map(([k,v])=>GP_FIELD_AXES[k][1][v]);
-            if(labels.length)tacHit(fs,'al',inn+"회 → "+labels.join(' · '),half);
+            const shift=['left','right'].includes(axes.ia), spray=shift?C.spray():null;
+            const reason=spray?.known&&spray.n?b.name+" 당겨 친 타구 "+spray.pull+"/"+spray.n+" · ":"";
+            if(labels.length)tacHit(fs,'al',inn+"회 → "+reason+labels.join(' · '),half);
           }else if(pick!=='base'){
             const spray=pick==='right'||pick==='left'?C.spray():null;
             tacHit(fs,'al',spray?b.name+" 당겨 친 타구 "+spray.pull+"/"+spray.n+" → "+GP_FIELD[pick]:inn+"회 → "+GP_FIELD[pick],half);
