@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## inbox-1213-ready
+
+- [Inbox priority and summaries](inbox-1213.md).
+
 ## affinity-1212-ready
 
 - ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.

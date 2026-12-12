@@ -567,3 +567,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 ## 2026-12-12 kit-crest-1212-ready
 - 6ba6f7d6d on 525e42ea7. Eight SVG shield and home/away shirt variants for expansion and renamed clubs. Preserves explicit images and selected symbols. Portrait compositing unchanged.
 - HTML +7,205 bytes, gzip -1,545. Build, static, 로고 9/9, 11-09b 35/35, newGame vs main and check-kit-crest-1212.cjs passed. Captures in kit-crest-1212/. Extra 12-11 130/133 with the known hold, coach pool and obsolete playStylesVisible failures. Engine byte-identical to main and rule files unchanged.
+
+## 2026-12-13 — inbox-1213-ready
+
+- Main base `68b7c32b2`, final main merge `75ad16263`, implementation `3e4beaf81`. Inbox rows use three priorities; summaries aggregate the day's nonimportant delegated mail without modifying the original mail IDs or stop behavior.
+- Delegated-work features can use the generic `mail(..., {delegated: true})` option. Explicit `importance: 'important'` and actionable/deadline messages retain their individual rows. [Integration details, captures and verification](inbox-1213.md).
+- Serial build, static, feature 5/5, 12-11 133/133, 11-09b 37/37 and both viewport checks passed. The recorded same-output baseline differs equally on pristine main and this branch; direct comparison passed all 5 stages on 3 seeds. Full new-game state and main RNG match.

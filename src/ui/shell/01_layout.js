@@ -40,7 +40,7 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
   if(UI.tab==='roster'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; if(G.cal&&G.cal.open!=null&&G.day>=G.cal.open&&period()==='season')G.tutFlags.lineupS=true; /* winter-start guide: 배치 확인 after opening */ } if(UI.tab==='transfer'&&G.tut&&G.tut.win&&!G.tut.done){ G.tutFlags=G.tutFlags||{}; try{ const sb=curSub('transfer'); if(sb==='fa')G.tutFlags.fa=true; else if(sb==='foreign')G.tutFlags.foreign=true; else if(sb==='contract'&&G.contract)G.tutFlags.sal=true; }catch(e){} } /* winter-start guide steps (TUT_W) */ if(G.tut&&!G.tut.done){ try{ tutTick(); }catch(e){} }
   const t=team(G.user); setTeamVars(t);
   if(!UI._vmOwn&&UI._rendering&&!(typeof UI.vmOff!=='undefined'&&UI.vmOff)&&viewMemoOn())UI._vmOwn=UI._rendering; /* perf (11-21): one read memo per screen draw (01_rules viewMemo); turned off at the end of render() */
-  const per=perShown(); const unread=G.mail.filter(mailNeeds).length; const b=blockNow();
+  const per=perShown(); const unread=ibImportantUnread(); const b=blockNow();
   /* 창단 드래프트 동안은 드래프트만: 날짜 진행·메뉴·예산 표시를 숨긴다 */
   if(((G.fd&&!G.fd.done)||G.fdWait)&&UI.tab!=='inbox'){ const F=G.fd; const pk=F&&F.picks[F.cur];
     const KS=['.fdt-w','#sheet .sheet']; const keep=KS.map(q=>{ const e=document.querySelector(q); return e?[e.scrollTop,e.scrollLeft]:null; });
