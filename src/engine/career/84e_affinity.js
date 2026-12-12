@@ -7,7 +7,7 @@
  Rivalry score: club pair 0..100 from geography, the existing labels (91_league_events) and decayed events kept in G.rivalries.pairs[k].ev.
  Every rule takes the club id: user and AI clubs use the same functions. */
 const AFF={yr:10,yrCap:60,yrK:.88,drf:12,drfK:.95,ttl:15,ttlCap:30,ttlK:.9,reg:3,regCap:15,bur:-4,burCap:-12,cut:-35,tro:-15,tro0:-4,fa:-4,leftK:.85,home:10,seat:6,seatCap:36,seatEnd:-6,seatK:.88,min:3};
-const AFF_LIKE=30, AFF_DIS=10, AFF_CUT_AFF=80, AFF_CUT_LOY=15, AFF_CUT_PRO=14;
+const AFF_LIKE=30, AFF_DIS=10, AFF_CUT_AFF=75, AFF_CUT_LOY=13, AFF_CUT_PRO=12; /* measured 12-12 (3 seeds x 5 seasons): 80/15/14 left 0-1 eligible players a league and no cut in 5 years */
 function affOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!!(G&&G.teams); }
 let _affM=null;
 function affReset(){ _affM=null; } /* tests / editor: history edited in place */
@@ -73,9 +73,9 @@ function affPriceMul(p,tid){ if(!p||tid==null)return 1; const v=affClubHist(p,ti
   if(v<=10&&affSavvy(p))m+=Math.min(.05,.02+((p.pers.amb||15)-15)*.01);
   return clamp(m,.9,1.1); }
 /* pay cut when a cap binds: loyal + professional + affinity 80+. Returns the fraction (0 = none), 15..25% */
-function affPayCutK(p,tid){ if(!p||tid==null||p.team!==tid&&p.faFrom!==tid)return 0; const P=p.pers; if(!P||(P.loy||0)<AFF_CUT_LOY||(P.pro||0)<AFF_CUT_PRO)return 0; const v=affClub(p,tid); if(v<AFF_CUT_AFF)return 0; return Math.min(.25,.15+.1*(v-AFF_CUT_AFF)/20); }
+function affPayCutK(p,tid){ if(!p||tid==null||p.team!==tid&&p.faFrom!==tid)return 0; const P=p.pers; if(!P||(P.loy||0)<AFF_CUT_LOY||(P.pro||0)<AFF_CUT_PRO)return 0; const v=affClub(p,tid); if(v<AFF_CUT_AFF)return 0; return Math.min(.25,.15+.1*(v-AFF_CUT_AFF)/25); }
 /* the club's balance-tax line binds if he signs at this amount (domestic) */
-function affCapBinds(p,tid,amt){ try{ const y=sponSeason(); const cap=capOf(y); const now=capPay(tid); return now<=cap&&capPayWith(tid,p.id,amt)>cap; }catch(e){ return false; } }
+function affCapBinds(p,tid,amt){ try{ const t=team(tid); if(t&&t.cash<0)return true; /* the club is short of money */ const cap=capOf(sponSeason()); return capPay(tid)<=cap&&capPayWith(tid,p.id,amt)>cap*.95; /* full pay would leave no room under the cap */ }catch(e){ return false; } }
 /* asking-price multiplier from club affinity (+ pay cut if the cap binds). Bounded [0.75, 1.10] */
 function affWantMul(p,tid,amt){ if(!affOn()||!p||tid==null)return 1; let m=affPriceMul(p,tid); if(!p.foreign){ const k=affPayCutK(p,tid); if(k&&amt>0&&affCapBinds(p,tid,amt))m*=1-k; } return clamp(m,.75,1.1); }
 /* foreign re-sign: the 3-player total cap binds -> loyal favourite takes up to 25% less (user: foReFloor, AI: fAiRePrune) */
