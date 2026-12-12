@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## League calendar supplements
+
+- league-events-1212-ready, implementation 7169e3c4e. Added missing event announcements and small attendance effects; preserved initial world and main RNG. Checks/captures: [league-events-1212.md](league-events-1212.md).
+
 ## Team meetings
 
 - meetings-1212-ready is based on main e6082bbe6. Season review, pre-FA and draft briefs are recorded in the inbox. See [verification and captures](meetings-1212.md).
@@ -51,4 +55,4 @@ Updated 2026-12-12.
 
 ## Working constraints
 
-Other checkouts can contain independent work; do not switch/reset/stash/clean them. Never commit index.html, dist/, site/, node_modules, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Follow the owner's explicit ready-branch push instruction; no PR/CI or main deployment in this task. Run heavy checks one at a time. Preserve main R() calls, full start-world identity and RNG-free idempotent old-save behavior.
+Follow AGENTS.md and CLAUDE.md; do not deploy without an owner request.
