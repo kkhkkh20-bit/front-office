@@ -24522,6 +24522,15 @@ T('[sal-grv 1212 계약] AI 인상 합의에 같은 감점 · 확정 인상 뒤 
     delete p.extNext; woWeek(t,[p],reg); ok(p.grv.sal>before,'연장 합의가 없으면 저연봉 불만이 쌓여야 함'); }
   finally{ marketSal=mv0; p.extNext=agreement; }
 });
+T('[12-13 적자 보전금] 재정 적자 메우기 승인금은 보유 현금에 바로 들어가고(구멍만큼), 다른 사유는 예산으로, AI도 같은 길 [deficit-cash-1213]',()=>{ fresh(); const t=team(G.user); ok(b3Of(G.user),'준비 실패: 예산 없음'); const oP=ownAskP; ownAskP=()=>1; try{
+  G.grants=[]; t.cash=-17844; t.trust=70; const b0=b3Row(G.user,'o').a, c0=t.cash, s0=supportCap(t);
+  const r=ownerAskWhy('deficit',3000); ok(r.ok,'승인 안 됨 '+r.msg); ok(t.cash===c0+3000,'적자 보전금이 현금에 안 들어감 '+c0+' -> '+t.cash); ok(b3Row(G.user,'o').a===b0,'적자 보전금이 운영비 예산으로 감'); ok(supportCap(t)===s0,'지원 한도까지 늘어 같은 구멍을 두 번 메움');
+  ok(r.msg.includes('보유 현금 +'+money(3000)),'승인 문구에 행선지 없음: '+r.msg); ok(grantCashIn()===3000,'수입·지출에 적자 보전금 없음'); ok(finOutlook().cash===t.cash,'재정 전망 보유 현금 다름');
+  G.grants=[]; t.cash=-1000; const b1=b3Row(G.user,'o').a; const r2=ownerAskWhy('deficit',3000); ok(r2.ok&&t.cash===0&&b3Row(G.user,'o').a===b1+2000,'구멍을 넘는 몫 처리 '+t.cash+' '+(b3Row(G.user,'o').a-b1)); ok(r2.msg.includes('운영비 예산 +'+money(2000)),'넘는 몫 문구 '+r2.msg);
+  G.grants=[]; t.cash=-17844; const b2=b3Row(G.user,'o').a; const r3=ownerAskWhy('dev',1000); ok(r3.ok&&t.cash===-17844&&b3Row(G.user,'o').a===b2+1000,'다른 사유는 예산 '+t.cash); ok(r3.msg.includes('운영비 예산 +'+money(1000)),'다른 사유 문구에 행선지 없음: '+r3.msg);
+ }finally{ ownAskP=oP; }
+  const a=G.teams.find(x=>x.id!==G.user&&!x.indie); let ar=null, ac=0; for(let i=0;i<40;i++){ a.ownAsk=[]; a.cash=-4000; a.trust=90; a.owner='pr'; delete a.grant; ar=aiOwnerAsk(a,'mid'); if(ar&&ar.ok)break; } ok(ar&&ar.ok,'AI 적자 요청 승인 안 됨');
+  ok(a.cash===-4000+ar.amt,'AI 적자 보전금이 현금에 안 들어감 '+a.cash); ok(!a.grant||a.grant.amt===0,'AI 적자 보전금이 지원 한도로 감'); ok(a.ownAsk[a.ownAsk.length-1].cash===ar.amt,'AI 기록 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
