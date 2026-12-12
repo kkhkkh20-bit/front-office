@@ -117,6 +117,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   calNotesDaily();
   if(o.d===1||o.d===15)try{ faLeftAi(); }catch(e){} /* owner 11-26: 미계약 FA market */
   try{ b3Daily(); }catch(e){} /* owner 12-02: three budgets for the new fiscal year (19d), off in world build */
+  if(G.scn)try{ scnDaily(o); }catch(e){ console.error(e); } /* scenarios 12-12: milestones (no RNG); before pcEvYear so the crisis club's second-season cut is set first */
   if(o.m===11&&o.d===12)try{ pcEvYear(); }catch(e){} /* owner 11-26: parent-company finance events (19_budget) */
   if(o.d===1)try{ freeAiMonthly(); sponMonthly(); }catch(e){}
   if(o.d===1)try{ scoutAutoMonthly(); }catch(e){}
@@ -135,6 +136,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   try{campAttendanceDay(day);}catch(e){}
   if(day===KD(11,1))try{ mlbScoutMail(); }catch(e){} /* owner 11-28: MLB scout grades */
   if(day===KD(11,5))try{ fcampStart(); }catch(e){} if(day===KD(11,25))try{ fcampEnd(); }catch(e){}
+  try{ combineDaily(day); }catch(e){ console.error(e); }
   try{ amDaily(day); }catch(e){ console.error(e); } try{ famDaily(); }catch(e){ console.error(e); } /* family ties: one boot pass on the first played day (84d) */ /* 고교·대학 경기(13_amateur_league): 단장 관전(gmPlanDaily)보다 먼저 */ try{ draftPressNews(day); }catch(e){} try{ dmDaily(day); }catch(e){ console.error(e); } try{ ovsStoryDaily(); }catch(e){}
   try{ sponDaily(); if(o.w===1)mvWeekly(); }catch(e){}
   if(o.w===1)try{ tbWeek(); }catch(e){} if(G.cal&&day===G.cal.end+1)try{ tbWeek(true); }catch(e){}

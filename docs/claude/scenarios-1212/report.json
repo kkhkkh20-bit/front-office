@@ -1,0 +1,100 @@
+[
+ {
+  "dev": "pc",
+  "name": "0-newgame-mode",
+  "pageScroll": false,
+  "hOverflow": false,
+  "note": "start screens scroll by design"
+ },
+ {
+  "dev": "pc",
+  "name": "1-scenario-pick",
+  "pageScroll": false,
+  "hOverflow": false,
+  "note": "start screens scroll by design"
+ },
+ {
+  "dev": "pc",
+  "name": "2-profile",
+  "pageScroll": false,
+  "hOverflow": false,
+  "note": "start screens scroll by design"
+ },
+ {
+  "dev": "pc",
+  "name": "3-home",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "4-owner",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "5-inbox-scenario",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "errors": [],
+  "scn": {
+   "id": "crisis",
+   "tid": 0,
+   "user": 0
+  },
+  "day": "10월 13일 2025"
+ },
+ {
+  "dev": "m",
+  "name": "0-newgame-mode",
+  "pageScroll": true,
+  "hOverflow": false,
+  "note": "start screens scroll by design"
+ },
+ {
+  "dev": "m",
+  "name": "1-scenario-pick",
+  "pageScroll": true,
+  "hOverflow": false,
+  "note": "start screens scroll by design"
+ },
+ {
+  "dev": "m",
+  "name": "2-profile",
+  "pageScroll": true,
+  "hOverflow": false,
+  "note": "start screens scroll by design"
+ },
+ {
+  "dev": "m",
+  "name": "3-home",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "4-owner",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "5-inbox-scenario",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "errors": [],
+  "scn": {
+   "id": "crisis",
+   "tid": 1,
+   "user": 1
+  },
+  "day": "10월 19일 2025"
+ }
+]

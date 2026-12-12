@@ -42,9 +42,14 @@ const preStatTag=()=>'<span class="small muted">시작 전 기록</span>';
 /* stat-source 12-12: rows not played out in simulated games but drawn plate appearance by plate appearance from ratings (02_records simBat/simPit):
    the two seasons before the game starts (56_past_seasons, h.pre===1), farm rows of the pre-start world (48_sim_traits futBat), foreign/overseas lines
    (12_foreign, 35a/35b ovs), and amateur rows made without the amateur league (est). Totals carrying any such row are marked too. */
-const ST_EST_TIP='실제 경기 시뮬레이션이 아니라 능력으로 타석·이닝 결과를 하나씩 뽑아 만든 기록입니다(게임 시작 전 시즌, 해외·외국인 후보 기록, 일부 아마추어 기록). 득점·타점·도루도 추정식입니다.';
-function stEst(h){ if(!h)return false; if(h.est||h.pre===1)return true; if(h.lvl==='퓨처스'&&!h.tot&&!h.sum&&G.startY!=null&&+h.y<G.startY)return true; return !!((h.tot||h.sum)&&h.L&&h.L.some(stEst)); }
-const stEstTag=h=>stEst(h)?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:'';
+const ST_EST_TIP='실제 경기 시뮬레이션이 아니라 능력으로 타석·이닝 결과를 하나씩 뽑아 만든 기록입니다(게임 시작 전 시즌, 퓨처스리그를 끈 동안의 2군 기록, 해외·외국인 후보 기록, 일부 아마추어 기록). 득점·타점·도루도 추정식입니다.';
+/* review 7: 'est' = the whole line is an estimate, 'mix' = real games and estimated games in one line or total (추정 포함), '' = real games only.
+   h.qe: games a farm line got from the rating-drawn quick tally after the start (48_sim_traits futBat/futPit, futures league off) */
+function stSrc(h){ if(!h)return ''; if((h.tot||h.sum)&&h.L){ const S=h.L.map(stSrc); return S.length&&S.every(x=>x==='est')?'est':S.some(Boolean)?'mix':''; }
+  if(h.est||h.pre===1)return 'est'; if(h.lvl==='퓨처스'&&G.startY!=null&&+h.y<G.startY)return 'est'; if(h.qe>0)return h.qe>=(h.g||0)?'est':'mix'; return ''; }
+const stEst=h=>stSrc(h)==='est';
+const ST_MIX_TIP='실제 경기 기록과 능력으로 뽑은 추정 기록이 함께 들어 있습니다. '+'추정 부분: ';
+const stEstTag=h=>{ const k=stSrc(h); return k==='est'?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:k==='mix'?` <span class="st-est" title="${ST_MIX_TIP+ST_EST_TIP}">추정 포함</span>`:''; };
 const preStatYear=h=>h.src==='import'&&h.y2?'시작 전 통산':h.y2?`${h.y}~${String(h.y2).slice(2)}`:h.y;
 function statTable0(p){
   const lv=statLvl(p), fut=h=>h.lvl==='퓨처스';
@@ -134,12 +139,25 @@ function pcmpView(){ const P=(UI.pcmp||[]).map(id=>G.players[id]).filter(Boolean
 /* 리그 백분위(Baseball Savant식): 같은 시즌 1군에서 기준(타자 50타석·투수 20이닝)을 넘긴 선수 중 위치. 빨강=상위, 파랑=하위. 기록과 공개 트래킹만 쓴다 */
 function pctCard(p,year){ if(hideOvr(p))return ''; const y=year??statY(); const h=seasonTotal(p,y,'1군'); const qual=h&&(p.isP?(h.outs||0)>=60:(h.pa||0)>=50); const pool=pctPool(!!p.isP,y); if(pool.length<15)return '';
   const V=pctVals(p,h); const M=p.isP?PCT_P:PCT_B; const col=v=>{ const t=(v-50)/50; const a=[59,111,182],m=[178,178,178],b=[210,59,59]; const c=t<0?a.map((x,i)=>Math.round(m[i]+(x-m[i])*-t)):b.map((x,i)=>Math.round(m[i]+(x-m[i])*t)); return `rgb(${c.join(',')})`; };
-  const row=([k,l,dir,trk])=>{ const v=V[k]; if(v==null||!isFinite(v)||(!trk&&!qual))return `<div class="pct-r off"><span>${l}</span><span class="pct-b"></span><b>-</b><i>${trk?'':!qual?'기준 미달':'타구 추적 기록 없음'}</i></div>`; const pc=pctOf(p,k,v,y); /* 보고서와 같은 계산(동률은 절반씩, 검수 11-08) */
-    const fv=['ops','obp','iso'].includes(k)?fmt3(v):['era','whip','run'].includes(k)?v.toFixed(2):['k9','bb9','hr9','bbp','kp','kpp','bbpp'].includes(k)?v.toFixed(1):Math.round(v); if(pc==null)return `<div class="pct-r off"><span>${l}</span><span class="pct-b"></span><b>${fv}</b><i>비교 대상 부족</i></div>`; /* 비교 대상이 없으면 0·50을 찍지 않는다(검수 11-09zg) */ return `<div class="pct-r"><span>${l}</span><span class="pct-b"><i style="width:${pc}%;background:${col(pc)}"></i><em style="left:${pc}%;background:${col(pc)}">${pc}</em></span><b>${fv}</b><i></i></div>`; };
-  const n=h?(p.isP?ipStr(h.outs||0)+'이닝':(h.pa||0)+'타석'):'기록 없음'; const recM=M.filter(x=>!x[3]), trkM=M.filter(x=>x[3]);
-  return `<div class="pct"><div class="row between"><span class="eyebrow">${y} 리그 백분위</span><span class="small muted">1군 ${p.isP?'20이닝':'50타석'} 이상 ${pool.length}명 기준${qual?'':` · 이 선수는 기준 미달`}</span></div><div class="pct-g" title="실제 경기에서 쌓인 기록입니다. ${y} 정규시즌 1군만 셉니다."><b>경기 기록</b> <span class="small muted">실제 누적 · ${y} 1군 · 이 선수 ${n}${p.isP?'':' · 타구속도·강한 타구는 추적된 인플레이 타구'}</span></div>${recM.map(row).join('')}
+  const row=([k,l,dir,trk,src])=>{ const v=V[k]; if(v==null||!isFinite(v)||(!trk&&!qual))return `<div class="pct-r off"><span>${l}</span><span class="pct-b"></span><b>-</b><i>${trk?'':!qual?'기준 미달':src===2?'표본 부족':'타구 추적 기록 없음'}</i></div>`; const pc=pctOf(p,k,v,y); /* 보고서와 같은 계산(동률은 절반씩, 검수 11-08) */
+    const fv=['ops','obp','iso'].includes(k)?fmt3(v):['era','whip','run'].includes(k)?v.toFixed(2):['k9','bb9','hr9','bbp','kp','kpp','bbpp','whiffR','chaseR','zc'].includes(k)?v.toFixed(1):Math.round(v); if(pc==null)return `<div class="pct-r off"><span>${l}</span><span class="pct-b"></span><b>${fv}</b><i>비교 대상 부족</i></div>`; /* 비교 대상이 없으면 0·50을 찍지 않는다(검수 11-09zg) */ return `<div class="pct-r"><span>${l}</span><span class="pct-b"><i style="width:${pc}%;background:${col(pc)}"></i><em style="left:${pc}%;background:${col(pc)}">${pc}</em></span><b>${fv}</b><i></i></div>`; };
+  const n=h?(p.isP?ipStr(h.outs||0)+'이닝':(h.pa||0)+'타석'):'기록 없음'; const pt=p.isP?null:batPitchRow(p.id,y), ptN=pt?pt.n||0:0; /* pitch metrics 12-12: real pitches replace the estimate when the sample is enough */
+  const recM=M.filter(x=>!x[3]&&(x[4]!==2||V[x[0]]!=null||(x[0]==='zc'&&ptN>0))), trkM=M.filter(x=>x[3]&&!(x[0]==='whiff'&&V.whiffR!=null)&&!(x[0]==='chase'&&V.chaseR!=null));
+  return `<div class="pct"><div class="row between"><span class="eyebrow">${y} 리그 백분위</span><span class="small muted">1군 ${p.isP?'20이닝':'50타석'} 이상 ${pool.length}명 기준${qual?'':` · 이 선수는 기준 미달`}</span></div><div class="pct-g" title="실제 경기에서 쌓인 기록입니다. ${y} 정규시즌 1군만 셉니다."><b>경기 기록</b> <span class="small muted">실제 누적 · ${y} 1군 · 이 선수 ${n}${p.isP?'':' · 타구속도·강한 타구는 추적된 인플레이 타구'}${ptN?` · 헛스윙·볼 스윙·존 안 컨택은 실제 투구 ${ptN}구`:''}</span></div>${recM.map(row).join('')}${p.isP?pctPitchTypes(p,y):''}
     ${trkM.length?`<div class="pct-g" title="경기에서 세지 않는 항목이라 선수 능력으로 추정한 값입니다. 시즌 중 경기 결과로 바뀌지 않습니다."><b>추정값</b> <span class="small muted">${y<G.year?`${y} 시즌 값이 아니라 지금(${G.year}) 능력으로 본 추정 · `:''}경기 기록이 아닌 능력 기반 추정 · 경기 결과로 바뀌지 않음</span></div>${trkM.map(row).join('')}`:''}
     <p class="small muted">숫자는 백분위(100에 가까울수록 리그 상위, 빨강), 오른쪽은 실제 값입니다. 삼진%·볼넷 허용처럼 낮을수록 좋은 항목은 뒤집어 계산했습니다. 비교 집단은 같은 시즌 1군 기준 이상 선수입니다.</p></div>`; }
+/* pitch metrics 12-12: Savant pitch-type rows of a pitcher from the season pitch ledger (46f G.pitchY): usage, average velocity, whiff%,
+   chase% induced and zone%, each with its league percentile among pitchers who threw that type. Below the minimum: 표본 부족. */
+function pctPitchTypes(p,y){ const season=G.pitchY?.[y]||{}, row=season[p.id], peers=Object.values(season);
+  const head=`<div class="pct-g" title="투구 엔진으로 치른 타석의 실제 투구를 구종별로 셉니다. ${y} 정규시즌 1군만 셉니다."><b>구종별 투구</b> <span class="small muted">실제 투구 ${row?row.n:0}구 · 백분위는 같은 구종을 던진 투수 15명 이상일 때</span></div>`;
+  if(!row||!row.n)return head+'<p class="small muted keep">이 시즌에는 투구 엔진으로 치른 타석이 없어 구종별 기록이 없습니다.</p>';
+  const pc=v=>{ const t=(v-50)/50, a=[59,111,182],m=[178,178,178],b=[210,59,59]; return `rgb(${(t<0?a.map((x,i)=>Math.round(m[i]+(x-m[i])*-t)):b.map((x,i)=>Math.round(m[i]+(x-m[i])*t))).join(',')})`; };
+  const F={usage:v=>(v*100).toFixed(1)+'%',velo:v=>v.toFixed(1),whiff:v=>(v*100).toFixed(1)+'%',chase:v=>(v*100).toFixed(1)+'%',zone:v=>(v*100).toFixed(1)+'%'};
+  const cell=(name,k)=>{ const v=pitchTypeValue(row,name,k); if(v==null)return '<td class="ppt-na">표본 부족</td>'; const r=pitchTypePercentile(peers,name,k,v);
+    return `<td><b>${F[k](v)}</b>${r==null?'<i class="ppt-pc off">비교 부족</i>':`<i class="ppt-pc" style="background:${pc(r)}">${r}</i>`}</td>`; };
+  const types=Object.entries(row.types||{}).sort(([,a],[,b])=>b.n-a.n);
+  return head+`<div class="ppt-w"><table class="ppt"><thead><tr><th scope="col">구종</th><th scope="col">비율</th><th scope="col">구속<span>km/h</span></th><th scope="col">헛스윙%</th><th scope="col">체이스<span>유도%</span></th><th scope="col">존%</th></tr></thead><tbody>${types.map(([name,t])=>`<tr><th scope="row">${esc(name)}<span>${t.n}구</span></th>${['usage','velo','whiff','chase','zone'].map(k=>cell(name,k)).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="small muted">비율은 전체 200구, 구속은 구종 50구, 헛스윙%는 스윙 40번, 체이스 유도%는 존 밖 공 60개, 존%는 100구부터 표시합니다. 숫자 옆 색 칸은 같은 구종 투수 사이 백분위입니다.</p>`; }
 /* 좌우 상대 비교(정규시즌 1군): 타자는 좌투수·우투수 상대, 투수는 좌타자·우타자 상대. 타석 수와 적은 표본을 함께 */
 function splLine(a){ if(!a||!a[0])return null; const [pa,ab,h,tb,bb,so,hr,hbp=0,sac=0]=a; const obp=(h+bb+hbp)/Math.max(1,pa-sac), slg=ab?tb/ab:0; return {pa,obp,slg,ops:obp+slg,kp:so/pa*100,bbp:bb/pa*100,hr}; }
 function splitCard(p){ const S=UI.splP&&p.splP?p.splP:p.spl; if(!S||(!S.L&&!S.R))return p.splP&&!UI.splP?'':'<p class="small muted">좌우 상대 기록은 이 업데이트 이후 1군 경기부터 쌓입니다.</p>';

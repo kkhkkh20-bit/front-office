@@ -312,3 +312,5 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 
 /* owner 12-05: phones/touch show the folder pages in the second row, so the ▾ glyph and its menu are gone there */
 @media (hover:none),(pointer:coarse),(max-width:699px){#app nav.sec-row button .sec-dd{display:none}}
+/* top-bar editor lock (owner 12-12, 72f_editor_lock.js): closed lock on hard / ladder screens is a tooltip only */
+.fm-i.edr-lock.shut,.edr-lock-m.shut{opacity:.55;cursor:help}
