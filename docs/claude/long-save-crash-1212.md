@@ -49,8 +49,8 @@ The idle base is ~780-810 MB on the 68 MB save in headless Chromium (DOM + G); t
 - build, check-static: OK.
 - ONLY="긴 세이브 12-12" 1/1 (new test: trim + chronicle summary idempotent, RNG untouched, trimmed old save loads and plays 3 days).
 - ONLY="소식함" 21/21. ONLY="11-09b" 34/34. ONLY="메일" 91/94: the same 3 fail on main 0708dabc (#852, 11-09e 스카우트 배치, 선수협 선거).
-- ONLY="12-11" 128/131: the same 3 fail on main 0708dabc (수비 규칙 견제, 코치 풀 미지명, 선수 특성2 스카우트).
-- check-same-output vs main 0708dabc engine (BASE_ENGINE; stored baseline is stale vs main): PASS quick and FULL=1.
+- After merging main 8585859d: build, static, 긴 세이브 1/1, 11-09b 35/35, ONLY="12-11" 130/133: the same 3 fail on main (수비 규칙 견제, 코치 풀 미지명, 선수 특성2 스카우트).
+- check-same-output vs main 8585859d engine (BASE_ENGINE; stored baseline is stale vs main): PASS quick and FULL=1.
 - check-save-pack-1212, check-perf-save-1118, check-save-idb, check-save-orphan-1121: pass. check-save / -slots / -failure /
   -actions-676 / -store-682: same results as main (pre-existing failures).
 
