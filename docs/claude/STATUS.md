@@ -1,6 +1,10 @@
 # Status
 
-Updated 2026-12-12.
+Updated 2026-12-13.
+
+## phone-close-x-1212-ready
+
+- Cafe 12-12 phone: 경기 운영 popups. Manager bar z 69->15 (covered sheets and 팀 작전), 팀 작전 fixed between header and nav on phones, sticky × in player menu/팀 작전, Esc/back/outside tap close them, phone popup sheets dvh + sticky head. `tools/check-phone-close-x-1212.cjs` 178 PASS (main: 14 FAIL). 12-11 fails 3, same 3 fail on main.
 
 ## cash-display-1212-ready
 
@@ -43,10 +47,6 @@ Updated 2026-12-12.
 
 - On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
 - Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
-
-## ui-1366-fix-1212-ready
-
-- 1366 layout fix (CSS/markup only): home 다음 경기 side = face|stats on PC <=900px tall; draft candidate list fits 1366/1280/390 (스카 abbreviation + title, 구분 under 학교). Check `tools/check-ui-1366-1212.cjs`; shots in docs/claude/ui-1366-1212. 12-11: 127/130, the 3 failures (수비 규칙, 코치 풀, 선수 특성2) also fail on main 74e017c6.
 
 ## Working constraints
 
