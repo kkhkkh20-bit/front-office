@@ -1,0 +1,240 @@
+/* Overseas regular-season box scores. Each seven-day window gets its own keyed
+   stream. A dated substream posts the games on the existing schedule, so roster
+   moves never rewrite a prior result or expose games that have not happened. */
+const OVS_ENV={
+  MLB:{hit:.261,hr:.039,k:.225,bb:.086,xb:.244},
+  AAA:{hit:.267,hr:.036,k:.233,bb:.100,xb:.249},
+  NPB:{hit:.248,hr:.025,k:.193,bb:.075,xb:.224},
+  CPBL:{hit:.271,hr:.025,k:.170,bb:.080,xb:.235},
+  LMB:{hit:.277,hr:.033,k:.181,bb:.091,xb:.254}
+};
+let ovsPlateHold=0;
+const ovsPlateKey=l=>l==='NPB 2군'?null:OVS_ENV[ovlKey(l)]?ovlKey(l):null;
+function ovsPlateOn(lg,y=G.year){
+  if(WORLD_BUILD||ovsPlateHold||!lg)return false;
+  const L=G.ovl?.[lg];
+  return L?.cur?.y===y?L.cur.gm?.stat===1:!!L?.h?.some(h=>h.y===y&&h.stat===1);
+}
+function ovsPlateBlank(y,l,c,stint,pitch,relief){
+  const row={y,l,c,g:0,sim:1};
+  if(stint!=null)row.stint=stint;
+  if(pitch)Object.assign(row,{outs:0,h:0,hr:0,bb:0,hbp:0,so:0,er:0,r:0,rp:relief?1:0});
+  else Object.assign(row,{pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,hbp:0,so:0,r:0,rbi:0,sf:0});
+  return row;
+}
+function ovsPlateCompact(e){
+  if(WORLD_BUILD||ovsPlateHold)return null;
+  if(e.cu?.sim===1&&e.cu.y===G.year)return e.cu;
+  return ovsPlateOn(e.lg)?ovsPlateBlank(G.year,WPS_LV[e.lg],e.c,e.osn,!!e.P,e.ro!=='SP'):null;
+}
+const ovsPlatePlayed=h=>!!(h&&(h.pa||h.outs||h.g));
+function ovsPlateAbroad(a,y=G.year){
+  if(!ovsPlateOn(ovsPlateKey(a.lg),y))return null;
+  const h=a.plate;
+  if(h?.y===y&&h.lvl===a.lg&&h.c===a.ci)return h;
+  const {l,...empty}=ovsPlateBlank(y,a.lg,a.ci,a.stint,!!a.isP,(a.fr?.role||'SP')!=='SP');
+  return {...empty,lvl:l};
+}
+const ovsPlatePoolClub=(e,lg)=>Number.isInteger(e.plate?.c)&&OVL_C[lg]?.[e.plate.c]&&ovsPlateKey(e.plate.l)===lg?e.plate.c:Number.isInteger(e.c)&&OVL_C[lg]?.[e.c]?e.c:ovlHashIdx('ovs-plate-pool-'+lg,e.i,OVL_C[lg].length);
+function ovsPlatePool(e){
+  if(WORLD_BUILD||ovsPlateHold)return null;
+  if(e.plate?.sim===1&&e.plate.y===G.year)return e.plate;
+  const lg=ovsPlateKey(e.l);
+  return ovsPlateOn(lg)?ovsPlateBlank(G.year,e.l,ovsPlatePoolClub(e,lg),null,!!e.P,e.ro!=='SP'):null;
+}
+function ovsPlateGroups(lg,y){
+  const [start,end]=ovgWin(y),elapsed=G.day-start,length=end-start;
+  const clubs=OVL_C[lg].map(()=>[]), add=(c,p)=>{ if(clubs[c])clubs[c].push(p); };
+  for(const e of [...(G.wps?.L||[]),...ovrAll()]){
+    if(e.lg!==lg||e.ret||e.out||e.fa||e.dfa)continue;
+    const at=e.ij?.y===y?Math.round(e.ij.f*length):Infinity;
+    if(elapsed>=at&&elapsed<at+e.ij.d)continue;
+    add(e.c,{id:e.i,r:e.r,p:!!e.P,role:e.ro,pos:e.ps,e,k:0});
+  }
+  for(const a of G.abroad||[]){
+    if(a.back||a.end!=null||ovsPlateKey(a.lg)!==lg||(a.y1??a.y+1)>y||(a.d??-1)>G.day)continue;
+    let p=a.fr||G.players[a.id];
+    if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(e){continue;}
+    if(!p?.r)continue;
+    if(!a.fr&&(p.injOut||0)>elapsed+Math.max(0,start-(a.d??start)))continue;
+    const c=a.ci??ovlIdx(a.lg,a.club);
+    if(a.ci==null&&clubs[c])a.ci=c;
+    add(c,{id:a.id,r:p.r,p:!!a.isP,role:p.role||(p.r.sta>=48?'SP':'RP'),pos:p.pos,e:a,k:1});
+  }
+  for(const e of G.ovp?.L||[]){
+    if(ovsPlateKey(e.l)!==lg)continue;
+    add(ovsPlatePoolClub(e,lg),{id:e.i,r:e.r,p:!!e.P,role:e.ro,pos:e.ps,e,k:2});
+  }
+  for(const id of G.fmarket||[]){
+    const p=G.players[id];if(!p||p.team!=null||p.ovRecruit||p.inq)continue;
+    const src=ovsPlateMarketClub(p);if(ovsPlateKey(src.l)!==lg)continue;
+    add(src.c,{id,r:p.r,p:p.isP,role:p.role||(p.r.sta>=48?'SP':'RP'),pos:p.pos,e:p,k:3,src});
+  }
+  return clubs;
+}
+const ovsPlateBatV=p=>(p.r.con+p.r.pow+p.r.eye)/3;
+const ovsPlatePitV=p=>(p.r.stf+p.r.ctl)/2;
+function ovsPlateTeam(people,game,lg){
+  const unique=[...new Map(people.map(p=>[p.id,p])).values()];
+  const bats=unique.filter(p=>!p.p).sort((a,b)=>ovsPlateBatV(b)-ovsPlateBatV(a)||a.id-b.id);
+  const arms=unique.filter(p=>p.p).sort((a,b)=>ovsPlatePitV(b)-ovsPlatePitV(a)||a.id-b.id);
+  const bat=[],used=new Set();
+  for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B','DH']){
+    const p=bats.find(x=>x.pos===pos&&!used.has(x.id));
+    if(p){ bat.push(p);used.add(p.id); }
+  }
+  for(const p of bats)if(bat.length<9&&!used.has(p.id))bat.push(p);
+  bat.sort((a,b)=>ovsPlateBatV(b)-ovsPlateBatV(a)||a.id-b.id);
+  /* The bench rotates into the last two slots. Sparse legacy clubs can use
+     a shorter order, with team-only replacement outs if nobody is available. */
+  const bench=bats.filter(p=>!bat.includes(p));
+  if(bench.length&&bat.length===9&&game%3===2)bat[8]=bench[Math.floor(game/3)%bench.length];
+  const rotation=arms.filter(p=>p.role==='SP').slice(0,5);
+  const sp=rotation.length?rotation[game%rotation.length]:arms[game%arms.length];
+  const pen=arms.filter(p=>p!==sp&&!rotation.includes(p)), n=pen.length;
+  const rp=n?pen[(game*2)%n]:sp, end=n>1?pen[(game*2+1)%n]:rp;
+  const z=wpsSt(lg)-8, r={con:z,pow:z,eye:z,stf:z,ctl:z,sta:45};
+  const replacement={id:null,r,p:true,k:-1};
+  return {bat:bat.length?bat:[{id:null,r,p:false,k:-1}],sp:sp||replacement,arms:[sp||replacement,rp||replacement,end||replacement]};
+}
+function ovsPlateLine(p,lg,c,y){
+  if(p.row)return p.row;
+  const e=p.e,l=WPS_LV[lg];
+  if(p.k===0){
+    if(!e.cu?.sim||e.cu.y!==y)e.cu=ovsPlateBlank(y,l,c,e.osn,p.p,p.role!=='SP');
+    return p.row=e.cu;
+  }
+  if(p.k===1){
+    if(e.plate?.y!==y||e.plate.c!==c||e.plate.lvl!==e.lg){
+      const {l,...row}=ovsPlateBlank(y,e.lg,c,e.stint,p.p,p.role!=='SP');
+      e.plate={...row,lvl:l};
+    }
+    return p.row=e.plate;
+  }
+  if(p.k===2){
+    if(e.plate?.y!==y||e.plate.c!==c||e.plate.l!==e.l)e.plate=ovsPlateBlank(y,e.l,c,null,p.p,p.role!=='SP');
+    return p.row=e.plate;
+  }
+  if(p.k===3){
+    const row=e.ovPlateLive?.y===y&&e.ovPlateLive.l===p.src.l&&e.ovPlateLive.c===c?e.ovPlateLive:ovsPlateBlank(y,p.src.l,c,null,p.p,p.role!=='SP');
+    return p.row=e.ovPlateLive=row;
+  }
+  return p.row=ovsPlateBlank(y,l,c,null,p.p,false);
+}
+function ovsPlateOdds(b,p,ev,st){
+  // Contact produces hits, power changes extra-base mix, eye and control
+  // change walks, and stuff shifts strikeouts and contact quality.
+  const con=b.r.con-st,pow=b.r.pow-st,eye=b.r.eye-st,stf=p.r.stf-st,ctl=p.r.ctl-st;
+  const bb=clamp(ev.bb+eye*.002-ctl*.0016,.025,.185), hbp=.009;
+  const k=clamp(ev.k+stf*.0024-con*.002-.0005*eye,.07,.40);
+  const hr=clamp(ev.hr+pow*.0012-stf*.0006,.004,.091);
+  const hit=clamp(ev.hit*(1-bb-hbp)+con*.0024-stf*.0013,.125,.345);
+  return [bb,bb+hbp,bb+hbp+k,bb+hbp+k+hr,bb+hbp+k+Math.max(hr,hit),clamp(ev.xb+pow*.003,.13,.40)];
+}
+/* Each side completes three outs per inning. Runners remember the pitcher who
+   put them on base, so inherited runners count against the right pitcher. */
+const OVS_PLATE_KEYS=['pa','ab','h','d','tr','hr','bb','hbp','so','r','rbi','sf'];
+function ovsPlateSide(bats,arms,env,st){
+  const odds=arms.map(p=>bats.map(b=>ovsPlateOdds(b,p,env,st)));
+  const bRows=bats.map(b=>b.row), pRows=arms.map(p=>p.row), seen=new Set();
+  const prior=OVS_PLATE_KEYS.map(k=>bRows.reduce((n,b)=>n+(b[k]||0),0));
+  for(const row of bRows)row.g++;
+  const state={runs:0,outs:0,next:0};
+  const bases=[null,null,null], charge=[null,null,null];
+  const score=(i,b)=>{ bases[i].r++;charge[i].er++;charge[i].r++;b.rbi++;state.runs++;bases[i]=charge[i]=null; };
+  const move=(from,to)=>{ bases[to]=bases[from];charge[to]=charge[from];bases[from]=charge[from]=null; };
+  const add=(b,p)=>{ bases[0]=b;charge[0]=p; };
+  const homer=(b,p)=>{ b.h++;b.hr++;p.h++;p.hr++;for(let i=2;i>=0;i--)if(bases[i])score(i,b);b.r++;b.rbi++;p.er++;p.r++;state.runs++; };
+  const visit=p=>{ if(!seen.has(p)){p.g++;seen.add(p);} };
+  const pa=(b,p)=>{ b.pa++;p.bf=(p.bf||0)+1; };
+  const start=clamp(Math.round((arms[0].r.sta||50)*.18+7),13,21);
+  state.inning=()=>{
+    bases.fill(null);charge.fill(null);
+    for(let n=0;n<3;){
+      const s=state.outs<start?0:state.outs<24?1:2,i=state.next++%bRows.length,p=pRows[s],b=bRows[i],o=odds[s][i],u=R();
+      visit(p);pa(b,p);
+      if(u<o[1]){
+        if(u<o[0]){b.bb++;p.bb++;}else{b.hbp++;p.hbp++;}
+        if(bases[0]){if(bases[1]){if(bases[2])score(2,b);move(1,2);}move(0,1);} add(b,p);
+      }else if(u<o[3]&&u>=o[2]){ b.ab++;homer(b,p); }
+      else if(u>=o[3]&&u<o[4]){
+        b.ab++;b.h++;p.h++;const x=R(), extra=x<o[5]?x<o[5]*.095?3:2:1;
+        if(extra===3)b.tr++;else if(extra===2)b.d++;
+        for(let j=2;j>=0;j--)if(bases[j]){
+          const to=j+extra+(extra===1&&j>0&&R()<(j===1?.46:.30)?1:0);
+          if(to>=3)score(j,b);else move(j,to);
+        }
+        bases[extra-1]=b;charge[extra-1]=p;
+      }else{
+        state.outs++;n++;p.outs++;
+        if(u<o[2]){b.ab++;b.so++;p.so++;}
+        else if(bases[2]&&n<3&&R()<.22){b.sf++;score(2,b);}
+        else{b.ab++;if(bases[1]&&!bases[2]&&n<3&&R()<.18)move(1,2);}
+      }
+    }
+    bases.fill(null);charge.fill(null);
+  };
+  // Finite tie-break in the extremely rare game still level after 18 innings.
+  state.walkoff=()=>{const b=bRows[state.next++%bRows.length],p=pRows[2];visit(p);pa(b,p);b.ab++;homer(b,p);};
+  state.tally=(a,other)=>{for(let i=0;i<OVS_PLATE_KEYS.length;i++){const k=OVS_PLATE_KEYS[i]; a[i]+=bRows.reduce((n,b)=>n+(b[k]||0),0)-prior[i];} a[12]+=other.outs;a[13]+=other.runs;a[14]++;};
+  return state;
+}
+function ovsPlateDay(lg,L){
+  const C=L.cur,gm=C.gm,day=G.day,clubs=ovsPlateGroups(lg,C.y),ev=OVS_ENV[lg],st=wpsSt(lg),out=[];
+  const week=Math.floor((day-ovgWin(C.y)[0])/7);
+  withRng(rngHash('ovs-plate',lg,C.y,week,day),()=>{
+    const ord=clubs.map((_,i)=>i);
+    for(let i=ord.length-1;i>0;i--){ const j=ri(0,i); [ord[i],ord[j]]=[ord[j],ord[i]]; }
+    for(let i=0;i+1<ord.length;i+=2){
+      const h=ord[i],a=ord[i+1],H=ovsPlateTeam(clubs[h],gm.sp[h]++,lg),A=ovsPlateTeam(clubs[a],gm.sp[a]++,lg);
+      for(const [team,c] of [[H,h],[A,a]])for(const p of [...team.bat,...team.arms])ovsPlateLine(p,lg,c,C.y);
+      const home=ovsPlateSide(H.bat,A.arms,ev,st),away=ovsPlateSide(A.bat,H.arms,ev,st);
+      for(let n=1;n<=18;n++){away.inning();home.inning();if(n>=9&&home.runs!==away.runs)break;}
+      if(home.runs===away.runs)home.walkoff();
+      const win=home.runs>away.runs;
+      gm.W[win?h:a]++;gm.Lo[win?a:h]++;gm.RS[h]+=home.runs;gm.RA[h]+=away.runs;gm.RS[a]+=away.runs;gm.RA[a]+=home.runs;
+      home.tally(gm.tot[h],away);away.tally(gm.tot[a],home);
+      out.push([h,a,home.runs,away.runs,H.sp.id,A.sp.id]);
+    }
+  });
+  gm.d=day;gm.last.unshift({d:day,g:out});if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP;
+  return out.length;
+}
+function ovsPlateMarketClub(p){
+  if(p.ovPlatePool)return p.ovPlatePool;
+  const l=p.prevLvl,lg=ovsPlateKey(l);
+  return {l,c:lg?ovsPlatePoolClub({i:p.id},lg):null};
+}
+function ovsPlateMarketLine(p){
+  if(WORLD_BUILD||ovsPlateHold)return null;
+  const e=p.ovRecruit&&!p.ovRecruit.joined?wpsGet(p.id):null;
+  if(e)return ovsPlateCompact(e);
+  if(p.team!=null||p.inq)return null;
+  const src=ovsPlateMarketClub(p);
+  if(ovsPlateOn(ovsPlateKey(src.l)))return p.ovPlateLive?.y===G.year?p.ovPlateLive:ovsPlateBlank(G.year,src.l,src.c,null,p.isP,p.role!=='SP');
+  return null;
+}
+
+function ovsPlatePublicNow(p){
+  const played=ovsPlateMarketLine(p);
+  if(!played)return p.now;
+  if(!ovsPlatePlayed(played))return null;
+  const {l,...row}=played;
+  return {...row,lvl:ovsCandLvlOf(l)};
+}
+
+/* Retain individual lines which would otherwise be lost when a free agent or
+   scouting-pool entry leaves. Ordinary club stints stay on the player. */
+function ovsPlateArchive(id,name,row){
+  if(WORLD_BUILD||ovsPlateHold||!row?.sim||!ovsPlatePlayed(row))return;
+  const L=G.ovl?.[ovsPlateKey(row.l||row.lvl)];
+  const box=L?.cur?.y===row.y?L.cur.gm:L?.h?.find(h=>h.y===row.y);
+  if(!box||box.stat!==1)return;
+  const key=[id,row.c,row.stint??0].join(':');
+  (box.dep=box.dep||{})[key]={id,name,...row};
+}
+function ovsPlateDeparture(p){
+  if(!p?.ovPlateLive)return;
+  const current=(G.ovp?.L||[]).some(e=>e.i===p.id&&e.plate===p.ovPlateLive);
+  if(!current)ovsPlateArchive(p.id,p.name,p.ovPlateLive);
+}

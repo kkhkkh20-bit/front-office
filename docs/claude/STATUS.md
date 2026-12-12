@@ -2,6 +2,11 @@
 
 Updated 2026-12-12.
 
+## staff-world-1212-ready
+
+- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
+- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
+
 ## owner-real-1212-ready
 
 - Source and verified engine at `5abd1a6c9`, based on main `c43f32cb9`. Owner goals, per-use budgets, deterministic approvals, trust balance and responsive captures are documented in [the owner report](owner-real-1212.md).
@@ -21,6 +26,8 @@ Updated 2026-12-12.
 - Delivery: named ready branch only. No main push, PR or Actions.
 
 - prospect-1212-ready: [prospect report](prospect-1212.md).
+
+- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
 ## Working constraints
 

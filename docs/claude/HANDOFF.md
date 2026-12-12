@@ -507,6 +507,15 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The restored weekly report passed in the subsequent 11-09b run. The restored AI rest case passed its targeted rerun.
 - `LEGEND_CHECK=1 BASE_ENGINE=<284746033 engine> node tools/check-same-output.cjs` matched all pre-play hashes and main RNG counts and next values across all three seeds through opening +40.
 
+## 2026-12-12 — staff-world-1212-ready
+
+- Base main `c43f32cb9`. Staff-world code is in `22d529056`, `3583dd353` and `43eedbbc8`. The final UI date labels are in `1d11bfbe1`.
+- The existing coach pool now connects one- and two-year training, high-school assistant jobs, winter recruitment after strong official school results, and first-team vacancies. Former pro staff can return to a school. Candidate selection and added contract draws use hashed streams. Founding cuts do not enroll trainees. The migration keeps historical terms and removes duplicate school employment from the waiting pool without RNG.
+- [Measurement](staff-world-1212.md) covers official amateur seasons, drafts and pro personnel turnover with fixed pro game results. All three seeds end at 40 waiting, 24–25 in training and 8 school assistants. There were 39 candidate listings and seven futures contracts. First-team moves and returns to school were verified by targeted rule cases, with zero occurrences in the 30 sampled seasons.
+- Main had a missing foreign retirement scenario helper, restored verbatim from `fb89e42b3` in `f4c66219e`. It also contained an obsolete school-shadow assertion duplicated alongside its approved replacement from `35e5638fa`. `a76c3c9c0` removes the obsolete copy and retains both current assertions.
+- Serial checks passed on the retained cases: app and engine builds, static (14,400 declarations), new staff world rules (3/3), staff (34 passed initially and the outstanding case passed in the 4/4 foreign-retirement rerun), high-school (102 retained cases and both shadow reruns), 12-11 (129/129), and 11-09b (31/31). Both fixture failures were reproduced against pristine main. Direct same-output matched raw hashes and main RNG for all three seeds through opening +40, and the independent full newGame guard passed.
+- [Desktop](staff-world-1212-ui/staff-world-1366.png) and [mobile](staff-world-1212-ui/staff-world-390.png) captures use the built site. The test covers layout bounds with long labels and page errors; the standalone static server returns the expected missing-worker 404 on its two public cup probes.
+
 ## 2026-12-12 — owner-real-1212-ready
 
 - Verified engine `5abd1a6c9` based on main `c43f32cb9`. Both user and AI clubs use annual recruitment, operating and facilities balances with trust, amount and frequency limits for reassignment. Objectives close for all clubs before winter contract review. The rules, migration and captures are in `owner-real-1212.md`.

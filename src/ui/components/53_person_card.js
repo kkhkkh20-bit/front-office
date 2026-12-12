@@ -101,7 +101,7 @@ function ogmProfileView(g,tid){ const A=gmAbil(g), rc=gmRecord(tid), gc=gmCon(g,
   const radar=A?personRadar(GM_AB.map(([l,k])=>rawAx(l,A[k]))):'';
   const rel=[['성향',T.l,'w',T.d],...(v&&GMV[v]?[['말투',GMV[v].l,'w',GMV[v].d]]:[]),['우리와 친분',relLabel(team(tid).rel),'w']];
   const cols=A?[[{h:'능력 · 100점',rows:GM_AB.map(([l,k,d])=>[l,A[k],'r',d])}],[{h:'성향·관계',rows:rel}]]:[[{h:'성향·관계',rows:rel}]];
-  return personGrid(hero,radar,personAttrs('세부 능력',cols));
+  return personGrid(hero,radar,personAttrs('세부 능력',cols))+aiPersonalView(g);
 }
 
 /* 우리 단장: 능력 수치가 따로 없다. 이미 화면에 보이는 실적(트레이드 WAR 차·다른 단장 친분·평균 순위·결산 손익)을 같은 네 축의 말로 */
@@ -152,3 +152,5 @@ function agtProfileView(ag){ const st=AG_STYLE[ag.style]||AG_STYLE.rel, cl=faLiv
   const cols=[[{h:'에이전트',rows:[['소속',ag.firm,'w'],['규모',AG_SIZE[ag.size]||'-','w'],['회사 평판',String(agRepOf(ag)),'w'],['전문 분야',F0&&F0.spec?AG_SPEC[F0.spec]:'두루','w'],['수수료',`${agFee(ag)}%`,'w'],['협상력',ag.size==='big'?'강함':ag.size==='mid'?'보통':'약함','w'],['시장 정보',ag.size==='big'?'넓음':'보통','w']]}],[{h:'관계',rows:[['친분',agRelLab(r),'w'],...(all.length?[['고객',all.slice(0,8).map(p=>p.name).join(', ')+(all.length>8?' 등':''),'w']]:[]),...(cl.length?[['FA 고객',cl.map(p=>p.name).join(', '),'w']]:[])]}]];
   return personGrid(hero,'',personAttrs('세부 정보',cols)); }
 
+
+function aiPersonalView(g){const S=g.personal;if(!S)return '<p class="small muted">개인 활동 기록이 아직 없습니다.</p>';const level=S.cash<10?'빠듯함':S.cash<100?'생활 여유':S.cash<1000?'여유 있음':'넉넉함';return `<section class="card"><h3>${esc(g.name)} 단장 · 개인 생활 · 자금 ${level}</h3><p class="small muted">자기 연봉에서 모아 쓰는 개인 자금입니다.</p>${S.history.filter(x=>x.amount<0).slice(0,5).map(x=>`<p class="small">${dmd(x.day)} · ${esc(x.text)} (${pmoney(-x.amount)})</p>`).join('')||'<p class="small muted">최근 개인 지출 없음</p>'}</section>`;}

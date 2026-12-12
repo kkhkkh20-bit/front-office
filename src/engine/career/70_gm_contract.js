@@ -42,7 +42,7 @@ function myCEnd(how,y){ const C=G.myC; if(!C||C.tid==null)return; myCClose(how);
 function myCPay(){ const C=myCInit(),J=G.gmJoin; if(!C||G.unemp||C.y0>fyNow()||C.y1<fyNow()||J?.psDone&&J.tid===C.tid&&J.y===fyNow())return 0; /* 한국시리즈 뒤 부임해 다음 시즌부터 시작하는 계약은 올해 결산에 연봉이 없다(검수 11-09h). 옛 9월 취임 계약도 같은 판정. */ if(personalState().settled[fyNow()])return 0; /* 같은 회계연도 두 번째 정산: 지갑·경력 수입·구단 지출 모두 한 번만(검수 11-06) */C.earn+=C.sal;personalSettle(C.sal); return C.sal; }
 /* 결산 지출: 단장 성과급(우승 30%·준우승 15%·가을야구 5%). 구단이 내고 개인 지갑으로 들어온다. 한 해 한 번 */
 function myCBonus(ps,order,dry){ /* dry: 금액만 계산(예산 전망) */ const C=myCInit(); if(!C||G.unemp||C.tid!==G.user||C.bonusY===G.year||C.y0>G.year)return 0; { const J=G.gmJoin; if(J&&J.y===G.year&&J.tid===G.user&&J.psDone)return 0; } /* 가을야구가 끝난 뒤 부임했으면 그해 성과는 전임 단장 몫(경력 기록과 같은 기준, 검수 11-09h) */ const rk=(order||[]).findIndex(o=>o.tid===G.user)+1;
-  const k=ps&&ps.champ===G.user?'우승':ps&&ps.runner===G.user?'준우승':rk&&rk<=5?'가을야구':null; if(!k)return 0; const b=Math.round(C.sal*{우승:.3,준우승:.15,가을야구:.05}[k]/10)*10; if(dry)return b;
+  const k=ps&&ps.champ===G.user?'우승':ps&&ps.runner===G.user?'준우승':rk&&rk<=5?'가을야구':null; if(!k)return 0; const b=gmPersonalBonus(C.sal,G.user,ps,order); if(dry)return b;
   C.bonusY=G.year; C.earn+=b; personalSalary(b,`${k} 성과급`); return b; }
 /* 시즌 기록(경질 판정 전에 남긴다) */
 function myCRecord(y,rank,ps,uo){ const C=myCInit(); if(!C||G.unemp)return; const J=G.gmJoin&&G.gmJoin.y===y&&G.gmJoin.tid===G.user?G.gmJoin:null; if(J&&J.psDone)return; /* 시즌이 끝난 뒤 부임: 그해는 이 단장 시즌이 아니다(검수 11-09zb) */ /* 시즌 중 부임: 전임 단장 때 승패는 빼고 부임 뒤 승패만(검수 11-06) */ C.seas.push({y,tid:G.user,rank,w:uo.w-(J?J.w:0),l:uo.l-(J?J.l:0),t:(uo.t||0)-(J?J.t||0:0),ch:ps.champ===G.user?1:ps.runner===G.user?2:0}); if(C.seas.length>120)C.seas.splice(0,C.seas.length-120); }
@@ -89,3 +89,5 @@ function myCStats(){ const C=myCInit()||G.myC; if(!C)return null; const A=C.seas
 
 /* owner 11-27: old saves whose GM salary already passed the 10억 ceiling are brought down to it once (idempotent, RNG-free); pending offers too */
 function gmSalCapFix(){ const C=G&&G.myC; if(!C)return 0; let n=0; if((C.sal||0)>GMC_CAP){ const old=C.sal; C.sal=GMC_CAP; n++; if(!G.unemp)try{ mail('구단주실','단장 연봉 상한 적용',`단장 연봉에 상한(연 ${money(GMC_CAP)})이 생겨 지금 연봉 ${money(old)}이 ${money(GMC_CAP)}로 조정됐습니다. 남은 계약 기간도 같은 연봉입니다.`,{kind:'구단주'}); }catch(e){} } if(C.offer&&(C.offer.sal||0)>GMC_CAP){ C.offer.sal=GMC_CAP; n++; } return n; }
+
+function gmPersonalBonus(sal,tid,ps,order){const rk=(order||[]).findIndex(o=>o.tid===tid)+1,k=ps&&ps.champ===tid?'우승':ps&&ps.runner===tid?'준우승':rk&&rk<=5?'가을야구':null;return k?Math.round(sal*{우승:.3,준우승:.15,가을야구:.05}[k]/10)*10:0;}
