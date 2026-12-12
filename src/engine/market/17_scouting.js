@@ -58,7 +58,9 @@ function ownSd(p,sc){ const b=sc?scSd(sc,p):SCOUT_SD[0]; const fw=p.gmFw&&p.gmFw
 /* 겉 포장: 외국인은 1년 보고 뽑으므로 '장래'를 말하지 않고 올해 기량만 말한다. 갓 지명한 우리 신인은 첫 실전 전까지 지명 당시 스카우트 평가를 유지한다 */
 /* owner 12-08 (cafe 네이마르는네마리): a pick with no draft-day estimate gets a rough coach estimate once the first spring camp with us is over, instead of waiting for 100 PA/30 IP. Hash noise only (no main R()). */
 function ownCampEval(p,d){ if(!p||p.team!==G.user||!d||!Number.isFinite(d.y))return null; const after=G.year>d.y+1||G.year===d.y+1&&(G.camp?!!G.camp.done:(G.cal&&G.day>=G.cal.open)); if(!after)return null; const sd=12; return {ofp:clamp(r5(p.pot-hidPen(p,null)+potZc(p)*sd),20,80),sd}; }
-function scoutReport(p){ const past=scoutFormerReport(p);if(past)return past;let r=scoutReport1(p); if(!r)return r;
+/* editor 숨은 값 보기 (owner 12-12): the normal report is still built (same calls), then the true values replace the estimate */
+function scoutReport(p){ const r=scoutReportBase(p); return r&&edrRevealOn()?edrRevealRep(p,r):r; }
+function scoutReportBase(p){ const past=scoutFormerReport(p);if(past)return past;let r=scoutReport1(p); if(!r)return r;
   if(p.foreign){ let c=r.cur; /* 계약 전 후보: 잠재력 칸이 현재 능력 추정보다 정확해 보이지 않게, 기록과 합치고 조사 전 흐림을 얹은 종합 추정을 쓴다(사용자 11-13: 잠재력만 봐도 실력이 드러나 관찰 명단을 쓸 이유가 없었다) */ if(p.team==null&&c!=null&&typeof fScout==='function'){ try{ const f=fScout(p,r); if(f&&f.raw!=null)c=clamp(Math.round(f.raw),20,80); }catch(e){} } r=Object.assign({},r,{ofp:c,role:c!=null?roleOf(c,p):null,tools:(r.tools||[]).map(t=>({...t,fut:t.cur})),notes:(r.notes||[]).filter(n=>!/다 자라지|더 자랄 여지|잠재력/.test(n)),eta:null,now1:true}); }
   else if(scoutDraftEstimate(p)){const d=scoutDraftEstimate(p),date=d.d!=null?dstr(d.d):d.y!=null?`${d.y}년 지명 당시`:'지명 시점 미상',source=d.tid!=null?tname(d.tid):'지명 구단 미상';r={...r,draftEstimate:d};
     const inherited=p.team===G.user&&d.tid===G.user&&!(Number.isFinite(d.ofp)&&d.sd<50)&&scoutInherited(d); /* 이직·후임으로 맡은 구단이 내가 오기 전에 지명한 선수: 지명 평가가 없어도 구단 스카우트·코치진이 아는 우리 선수다(카페 11-21 beeseo: 광주 2군 전원 '판단 불가') */

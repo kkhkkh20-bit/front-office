@@ -526,6 +526,8 @@
       "src/ui/players/72c_editor_excel.js",
       "src/ui/players/72d_patch.js",
       "src/ui/players/72g_editor_easy.js",
+      "src/ui/players/72h_editor_reveal.js",
+      "src/ui/players/72i_editor_popup.js",
       "src/ui/players/72e_roster_mode.js",
       "src/ui/players/72f_editor_lock.js",
       "src/ui/players/72f_roster_editor.js",

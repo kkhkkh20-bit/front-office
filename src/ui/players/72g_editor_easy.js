@@ -22,7 +22,7 @@ function edrHomeView(){
     ${card('xl','2','엑셀로 한꺼번에 고치기','고른 구단의 선수단이 채워진 엑셀 파일을 받아 고친 뒤 올리면, 바뀌는 내용을 미리 보고 적용합니다.','엑셀 열기')}
     ${card('patch','3','다른 사람이 만든 파일 받기','카페 등에서 받은 패치 파일(.fopatch)을 불러와 선수·구단·스태프를 한 번에 바꿉니다.','파일 열기')}</div>
     <div class="card edr-wz-cta"><div><b>처음이라면: 우리 팀 선수단 만들기</b><div class="edt-g">구단 고르기부터 적용까지 다섯 단계로 안내합니다.</div></div><button class="btn primary" data-a="edrOpen" data-v="wiz">시작하기</button></div>
-    ${edrStatus()}</div>`; }
+    ${typeof edrRevealBox==='function'?edrRevealBox():''}${edrStatus()}</div>`; }
 function edrMoreView(S){ return `<div class="edr-more">${EDR_MORE.map(([v,l,d])=>`<button class="card edr-mi" data-a="edrOpen" data-v="${v}"><b>${l}</b><span class="edt-g">${d}</span></button>`).join('')}</div>${edrStatus()}`; }
 /* Excel hub: one scope select over the club sheet ('bulk') and the whole-league workbook ('excel') */
 function edrXlHead(S){ const cur=S.v==='excel'?'all':String(exlBulkTeamOf(S));
@@ -71,7 +71,8 @@ function edtView(S,o){ o=o||{}; const T=edtSt(S); if(o.tid!=null)T.tid=o.tid; co
 const edtFoot=S=>{ const T=edtSt(S), n=edtCount(T.pend); return `<div class="row edr-foot edt-foot"><button class="btn primary" data-a="edtApply"${n?'':' disabled'}>적용(${n}칸)</button><span class="edt-g">바뀐 칸을 한 번에 적용합니다. 틀린 칸이 하나라도 있으면 아무것도 바꾸지 않습니다.</span></div>`; };
 function edtRefresh(S){ const T=edtSt(S), d=document.getElementById('edt-diff'); if(d)d.innerHTML=edtDiffHtml(S,T); const b=edrQ('[data-a="edtApply"]'); if(b){ const n=edtCount(T.pend); b.disabled=!n; b.textContent=`적용(${n}칸)`; } const wb=edrQ('[data-a="wzNext"][data-v="4"]'); if(wb)wb.disabled=!edtCount(T.pend); }
 /* typed cell -> pending (no sheet re-render) */
-function edtTyped(el){ const S=UI.edr; if(!S||!el.dataset.tc)return; const T=edtSt(S), [id,k]=el.dataset.tc.split('|'), p=G.players[+id]; if(!p)return;
+function edtTyped(el){ if(el.closest&&el.closest('#edr-pp')){ if(typeof ppTyped==='function')ppTyped(el); return; } /* player popup (72i) keeps its own pending set */
+  const S=UI.edr; if(!S||!el.dataset.tc)return; const T=edtSt(S), [id,k]=el.dataset.tc.split('|'), p=G.players[+id]; if(!p)return;
   edtSet(T.pend,+id,k,el.type==='checkbox'?(el.checked?'1':''):el.value); delete T.cell[el.dataset.tc]; delete T.row[+id];
   const has=!!(T.pend[+id]&&Object.hasOwn(T.pend[+id],k)), e=has?edtErr(p,k,el.value):'';
   const box=el.type==='checkbox'?el.parentElement:el; box.classList.toggle('chg',has); box.classList.toggle('bad',!!e); if(e){ el.title=e; el.setAttribute('aria-invalid','true'); } else { el.removeAttribute('title'); el.removeAttribute('aria-invalid'); }
@@ -143,12 +144,13 @@ Object.assign(A,{
   wzMore(){ const S=UI.edr; if(!S)return; const W=wzSt(S); edtSt(S).tid=W.tid; S.wz=null; A.edrOpen('tbl'); }
 });
 if(typeof document!=='undefined'){
-  document.addEventListener('input',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr)return; if(e.isComposing)return; edtTyped(el); });
-  document.addEventListener('compositionend',e=>{ const el=e.target; if(el&&el.dataset&&el.dataset.tc&&UI.edr)edtTyped(el); });
-  document.addEventListener('keydown',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr)return; if(e.isComposing||e.keyCode===229)return; /* IME: Enter commits the syllable */
+  document.addEventListener('input',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!(UI.edr||UI.edrPP))return; if(e.isComposing)return; edtTyped(el); });
+  document.addEventListener('compositionend',e=>{ const el=e.target; if(el&&el.dataset&&el.dataset.tc&&(UI.edr||UI.edrPP))edtTyped(el); });
+  document.addEventListener('keydown',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!(UI.edr||UI.edrPP))return; if(e.isComposing||e.keyCode===229)return; /* IME: Enter commits the syllable */
+    if(el.closest('#edr-pp')){ if(e.key==='Enter'){ e.preventDefault(); edtTyped(el); } return; }
     if(e.key==='Enter'){ e.preventDefault(); edtTyped(el); edtMove(el,e.shiftKey?-1:1,true); }
     else if(e.key==='Tab'){ if(edtMove(el,e.shiftKey?-1:1,false))e.preventDefault(); } });
-  document.addEventListener('paste',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr)return; const t=e.clipboardData&&e.clipboardData.getData('text/plain'); if(!t||!/[\t\n]/.test(t.replace(/\r?\n$/,'')))return;
+  document.addEventListener('paste',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr||el.closest('#edr-pp'))return; const t=e.clipboardData&&e.clipboardData.getData('text/plain'); if(!t||!/[\t\n]/.test(t.replace(/\r?\n$/,'')))return;
     e.preventDefault(); const S=UI.edr, T=edtSt(S), [id,k]=el.dataset.tc.split('|'), r=edtPaste(T.pend,{ids:T.ids,cols:T.cols},+id,k,t); for(const c of r.set){ delete T.cell[c.id+'|'+c.k]; delete T.row[c.id]; }
     S.msg=`${r.set.length}칸을 붙여 넣었습니다.${r.skip?` 표 밖이거나 고칠 수 없는 ${r.skip}칸은 건너뛰었습니다.`:''}`; S.bad=false; edrRedraw(); edtFocus(el.dataset.tc); });
   document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.edr)return; const k=el.dataset.edr, S=UI.edr;

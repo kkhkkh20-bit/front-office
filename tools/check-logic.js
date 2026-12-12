@@ -22462,21 +22462,22 @@ T('[12-12 editor-lock 자물쇠] 상단 자물쇠는 쉬움·보통에서만 열
   const calls=[]; const X={UI:{tab:'home',sub:{}},A:{edrOpen(v){ calls.push(v); X.UI.edr={v:String(v).startsWith('p:')?'p':v,msg:'',bad:false}; X.UI.sheet=null; }},renderSheet:()=>{},
     SUBS:{club:[['info'],['fin'],['cup']],staff:[['mgr'],['coach'],['train'],['med']],cfg:[['set'],['uld']],league:[['stand']],trade:[['market']],transfer:[['fa']]},
     curSub:t=>X.UI.sub[t]||X.SUBS[t][0][0],G,edrWhy:()=>edrWhy()}; const K=Object.keys(X);
+  /* old: the lock opened the editor directly -> new (owner 12-12): A.edrLock drops the pencil menu, A.edrMenuGo('main') opens this screen's editor */
   const L=new Function(...K,__src1122('src/ui/players/72f_editor_lock.js')+';return {edrLockWhy,edrLockTarget,edrLockIco,edrLockMenuBtn,EDR_LOCK_MSG,A};')(...K.map(k=>X[k]));
   const U=X.UI, at=(tab,sub)=>{ U.tab=tab; U.sub={}; if(sub)U.sub[tab]=sub; U.sheet=null; U.lad=null; U.edr=null; };
   G.cfg=G.cfg||{}; delete G.cfg.hard; delete G.cfg.soft;
   at('home'); ok(L.edrLockWhy()==='','보통에서 닫힘'); ok(/data-a="edrLock"/.test(L.edrLockIco())&&!/shut/.test(L.edrLockIco()),'보통에서 열린 자물쇠가 아님');
   G.cfg.soft=true; ok(L.edrLockWhy()==='','쉬움에서 닫힘'); delete G.cfg.soft;
   G.cfg.hard=true; ok(L.edrLockWhy()===L.EDR_LOCK_MSG,'어려움에서 열림'); { const h=L.edrLockIco(); ok(/shut/.test(h)&&h.includes(L.EDR_LOCK_MSG)&&/aria-disabled/.test(h),'어려움 자물쇠·말풍선 없음'); ok(/shut/.test(L.edrLockMenuBtn()),'휴대폰 메뉴가 닫힌 자물쇠가 아님'); }
-  calls.length=0; L.A.edrLock(); ok(calls.length===0&&!U.edr,'어려움에서 자물쇠가 에디터를 엶'); delete G.cfg.hard;
-  for(const [tab,sub,lad] of [['uld'],['cfg','uld'],['club','cup'],['home',null,1]]){ at(tab,sub); if(lad)U.lad={}; ok(L.edrLockWhy()===L.EDR_LOCK_MSG,'래더·온라인 화면에서 열림 '+tab+':'+sub); calls.length=0; L.A.edrLock(); ok(calls.length===0,'래더 화면에서 에디터를 엶 '+tab); }
+  calls.length=0; L.A.edrLock(); L.A.edrMenuGo('main'); ok(calls.length===0&&!U.edr&&!U.edrMenu,'어려움에서 자물쇠가 에디터를 엶'); delete G.cfg.hard;
+  for(const [tab,sub,lad] of [['uld'],['cfg','uld'],['club','cup'],['home',null,1]]){ at(tab,sub); if(lad)U.lad={}; ok(L.edrLockWhy()===L.EDR_LOCK_MSG,'래더·온라인 화면에서 열림 '+tab+':'+sub); calls.length=0; L.A.edrLock(); L.A.edrMenuGo('main'); ok(calls.length===0&&!U.edrMenu,'래더 화면에서 에디터를 엶 '+tab); }
   const map=[['club','fin','team'],['club','spon','team'],['club','inv','team'],['club','info','identity'],['roster',null,'grid'],['staff','coach','staff'],['staff','mgr','staff'],['staff','med','grid'],['league','stand','identity'],['trade','market','grid'],['inbox',null,'grid'],['home',null,'grid']];
   for(const [tab,sub,v] of map){ at(tab,sub); ok(L.edrLockTarget().v===v,'화면 '+tab+':'+sub+' -> '+L.edrLockTarget().v+' (기대 '+v+')'); }
   at('inbox'); ok(L.edrLockTarget().note.length>0,'맞는 칸이 없는 화면에 안내 없음'); at('club','fin'); ok(!L.edrLockTarget().note,'재정에 불필요한 안내');
-  at('club','fin'); calls.length=0; L.A.edrLock(); ok(calls[0]==='team'&&U.edr&&U.edr.ret&&U.edr.ret.sheet==null,'재정에서 구단 편집이 열리지 않음 '+calls);
-  const ai=G.teams.find(t=>t.id!==G.user).id; at('roster'); U.rosterTeam=ai; calls.length=0; L.A.edrLock(); ok(calls[0]==='grid'&&U.edr.tid===ai,'다른 구단 선수단에서 그 구단 표가 아님'); U.rosterTeam=null;
-  const p=Object.values(G.players).find(q=>q.team===G.user); at('roster'); U.sheet=p.id; calls.length=0; L.A.edrLock(); ok(calls[0]==='p:'+p.id&&U.edr.ret.sheet===p.id,'선수 창에서 그 선수 편집이 아님');
-  at('inbox'); calls.length=0; L.A.edrLock(); ok(U.edr&&U.edr.msg.length>0,'안내가 에디터에 안 보임');
+  at('club','fin'); calls.length=0; L.A.edrLock(); ok(U.edrMenu&&calls.length===0,'연필이 메뉴를 열지 않음'); U.edrMenu=null; L.A.edrMenuGo('main'); ok(calls[0]==='team'&&U.edr&&U.edr.ret&&U.edr.ret.sheet==null,'재정에서 구단 편집이 열리지 않음 '+calls);
+  const ai=G.teams.find(t=>t.id!==G.user).id; at('roster'); U.rosterTeam=ai; calls.length=0; L.A.edrMenuGo('main'); ok(calls[0]==='grid'&&U.edr.tid===ai,'다른 구단 선수단에서 그 구단 표가 아님'); U.rosterTeam=null;
+  const p=Object.values(G.players).find(q=>q.team===G.user); at('roster'); U.sheet=p.id; calls.length=0; L.A.edrMenuGo('main'); ok(calls[0]==='pp:'+p.id,'선수 창에서 그 선수 편집이 아님'); /* old: 'p:' editor section -> new (owner 12-12 FM-style): 'pp:' player popup over the sheet */
+  at('inbox'); calls.length=0; L.A.edrMenuGo('main'); ok(U.edr&&U.edr.msg.length>0,'안내가 에디터에 안 보임');
   const ed=__src1122('src/ui/players/72b_editor.js'); ok(/edrClose\\([^)]*\\)\\{[^}]*const ret=UI\\.edr&&UI\\.edr\\.ret[^]*?UI\\.sheet=ret\\.sheet/.test(ed),'닫을 때 선수 창으로 돌아가지 않음');
   const sh=__src1122('src/ui/shell/01b_fm_shell.js'); ok(/\\['Shift\\+E','[^']*','edr'\\]/.test(sh)&&/a==='edr'.*A\\.edrLock\\(\\)/.test(sh),'Shift+E가 F1 목록·실행에 없음'); ok((sh.match(/\\['Shift\\+E'/g)||[]).length===1,'Shift+E 중복');
   ok(/edrLockIco\\(\\)/.test(sh)&&/edrLockMenuBtn\\(\\)/.test(__src1122('src/ui/shell/03_menu.js')),'상단 바·휴대폰 메뉴에 자물쇠 없음'); });
@@ -23233,6 +23234,57 @@ T('[12-12 roster-easy 에디터 표] 병역·올해 기록 지우기·고정 특
   ok(!edtLocked(p,'clrStats')&&edtCell(p,'recNow')==='5경기','올해 기록 표시');
   const pend={}; edtSet(pend,p.id,'clrStats','1'); const r=edtApply(tid,pend);
   ok(!r.err&&!p.hist.some(h=>h.y===G.year&&h.src!=='import')&&p.hist.some(h=>h.y===G.year-1),'올해 줄만 지움: '+r.err+JSON.stringify(r.errors));
+});
+T('[12-12 roster-easy 숨은 값] 숨은 값 보기를 켜면 편집 표시가 붙고 실제 능력·잠재력이 보이며, 어려움에서는 켜지지 않고 꺼도 표시는 남는다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const ai=G.teams.find(t=>t.id!==G.user).id, p=Object.values(G.players).find(x=>x.team===ai&&!x.foreign&&!x.prospect&&x.age<=24);
+  ok(!edrRevealOn()&&!isEdited(),'기본은 꺼짐');
+  const before=scoutReport(p), rng=__rngState(), calls=__rngCalls();
+  G.cfg.hard=true; ok(edrRevealSet(true).err&&!G.cfg.reveal&&!isEdited(),'어려움에서는 켤 수 없음'); delete G.cfg.hard;
+  ok(edrRevealSet(true).ok&&edrRevealOn()&&isEdited()&&editedBlock(),'켜면 편집 표시·래더 차단');
+  const r=scoutReport(p); ok(r.reveal&&r.cur===Math.round(ovr(p))&&r.ofp===Math.max(r.cur,Math.round(p.pot))&&r.sd===0,'실제 능력·잠재력: '+JSON.stringify({c:r.cur,o:r.ofp,b:before.ofp}));
+  const h=edrHidden(p); ok(h.pers&&h.pers.pro>=3&&h.inj>0&&Array.isArray(h.sty),'숨은 값 묶음(성격·체질·특성)');
+  ok(__rngState()===rng&&__rngCalls()===calls,'보기만으로 주 난수 불변');
+  ok(edrRevealSet(false).ok&&!edrRevealOn()&&isEdited()&&!scoutReport(p).reveal,'꺼도 편집 표시는 남고 평가는 원래대로');
+  G.cfg.reveal=true; G.cfg.hard=true; ok(!edrRevealOn()&&!scoutReport(p).reveal,'어려움으로 올린 저장은 숨은 값을 보여 주지 않음'); delete G.cfg.hard;
+});
+T('[12-12 roster-easy 설정·되돌리기] 선수 설정(전성기로·유망주로·부상 회복·베테랑으로)과 구단 설정(전력 평준화·약팀 보강)은 검사를 거쳐 적용되고 되돌리기로 원래 값이 돌아온다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; EDR_UNDO.length=0;
+  const ai=G.teams.find(t=>t.id!==G.user).id, L=Object.values(G.players).filter(x=>x.team===ai&&!x.foreign&&!x.prospect), p=L.find(x=>x.pot>ovr(x)+3)||L[0], q=L.find(x=>x!==p&&!x.isP);
+  const j=JSON.stringify(p), o0=ovr(p);
+  ok(edrPreset(p.id,'prime').ok&&ovr(p)>o0&&isEdited(),'전성기로: 능력이 잠재력 쪽으로 '+o0+'→'+ovr(p));
+  ok(edrUndoLast().ok&&JSON.stringify(p)===j,'되돌리면 그대로');
+  q.injOut=10; q.fat=40; /* setup */ ok(edrPreset(q.id,'heal').ok&&q.injOut===0&&q.fat===0,'부상 회복');
+  const a=q.age; ok(edrPreset(q.id,'vet').ok&&q.age>=34&&q.pot<=Math.round(ovr(q))+.5,'베테랑으로'); ok(edrUndoLast().ok&&q.age===a,'베테랑 되돌리기');
+  ok(edrPreset(q.id,'young').ok&&q.age<=21,'유망주로'); ok(edrPreset(q.id,'nope').err,'없는 설정 거절');
+  const snap=JSON.stringify(Object.values(G.players).filter(x=>x.team!=null&&!x.prospect).map(x=>x.r));
+  const r=edrClubPreset('even'); ok(r.ok&&r.n>0,'전력 평준화 '+r.txt); ok(edrUndoLast().ok&&JSON.stringify(Object.values(G.players).filter(x=>x.team!=null&&!x.prospect).map(x=>x.r))===snap,'평준화 되돌리기');
+  const c0=L[1].r[Object.keys(L[1].r)[0]]; ok(edrClubPreset('boost',ai).ok&&L[1].r[Object.keys(L[1].r)[0]]===Math.min(80,Math.round((c0+3)*10)/10),'약팀 보강 +3');
+  G.cfg.hard=true; ok(edrPreset(p.id,'prime').err&&edrClubPreset('even').err&&edrUndoLast().err,'어려움에서는 설정·되돌리기 차단'); delete G.cfg.hard;
+});
+T('[12-12 roster-easy 구단 돈] 다른 구단의 자금·빚·스폰서 배율·구단주 성향·시설 단계를 고치면 검사 뒤 저장되고, 한 달 진행해도 숫자가 깨지지 않는다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const ai=G.teams.find(t=>t.id!==G.user&&t.fi&&t.fi.it).id, t=G.teams[ai], k=FACK[0];
+  t.loans=[{id:900,bal:3000,accI:0,rate:.06,n:3,from:G.day,d:G.day}]; /* setup: a club loan */
+  ok(edrTeam(ai,{debt:'5000'}).err&&edrTeam(ai,{sponX:'300'}).err&&edrTeam(ai,{owner:'x'}).err&&edrTeam(ai,{['fac.'+k]:String(facMax(k)+1)}).err&&edrTeam(ai,{gRank:'1'}).err,'범위 검사');
+  const m0=edrClubMoney(ai); ok(m0.debt===3000&&Number.isFinite(m0.room)&&Number.isFinite(m0.spon),'돈 요약 '+JSON.stringify({d:m0.debt,r:m0.room,s:m0.spon}));
+  const ow=Object.keys(OWNER).find(x=>x!==t.owner), lv=(facLvN(t.fi.it[k],k)+1)%(facMax(k)+1);
+  const r=edrTeam(ai,{cash:'-2000',debt:'1000',sponX:'150',owner:ow,['fac.'+k]:String(lv)});
+  ok(!r.err&&r.n===5&&t.cash===-2000&&Math.round(edrDebt(ai))===1000&&t.sponX===150&&t.owner===ow&&facLvN(t.fi.it[k],k)===lv&&isEdited(),'적용: '+r.err+r.txt);
+  ok(edrClubMoney(ai).spon>m0.spon,'스폰서 수입 배율 반영');
+  const d0=G.day; simTo(()=>G.day>=d0+31);
+  const num=x=>x==null||Number.isFinite(x); ok(Number.isFinite(t.cash)&&(t.loans||[]).every(l=>Number.isFinite(l.bal)&&Number.isFinite(l.accI))&&num(t.fac)&&t.sponX===150&&t.owner===ow,'한 달 뒤에도 숫자 정상: '+t.cash);
+  ok(G.teams.every(x=>Number.isFinite(x.cash||0)),'모든 구단 자금 정상');
+  ok(edrTeam(ai,{debt:'0'}).n===1&&!t.loans,'빚 0이면 대출 기록 정리');
+});
+T('[12-12 roster-easy 선수 창] 인기(명성)·포지션 경험·구단 인기를 범위 검사 뒤 고치고, 주 포지션 경험 칸과 투수 포지션 칸은 잠근다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const ai=G.teams.find(t=>t.id!==G.user).id, p=edtRows(ai,'B').find(x=>!x.foreign), q=edtRows(ai,'P')[0], other=FIELDK.find(k=>k!==p.pos);
+  ok(edtErr(p,'pop','101')&&edtErr(p,'px.'+other,'-1')&&edtErr(p,'px.'+other,'70')===''&&edtLocked(p,'px.'+p.pos)&&edtLocked(q,'px.SS'),'검사·잠금');
+  const pend={}; edtSet(pend,p.id,'pop','77'); edtSet(pend,p.id,'px.'+other,'70');
+  const r=edtApply(ai,pend); ok(!r.err&&p.pop===77&&pexpOf(p)[other]===70&&isEdited(),'적용: '+r.err+JSON.stringify(r.errors));
+  ok(subsOf(p).includes(other),'경험 50 이상이면 그 위치를 맡음');
+  const t=G.teams[ai]; ok(edrTeam(ai,{tpop:'200'}).err&&!edrTeam(ai,{tpop:'120'}).err&&Math.abs(t.pop-1.2)<1e-9,'구단 인기 범위·적용');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

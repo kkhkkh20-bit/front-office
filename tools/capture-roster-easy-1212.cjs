@@ -45,7 +45,7 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
         return [P[ids[i]]?.age===String(a1),P[ids[i]]?.no,P[ids[i+1]]?.age===String(a2),P[ids[i+1]]?.no]; },ids[1]);
       assert.deepEqual(pasted,[true,'71',true,'72'],'paste block');
       /* invalid cell turns red with a reason in the change list */
-      const bad=page.locator(`[data-tc="${ids[3]}|age"]`); await bad.fill('101');
+      const bad=page.locator(`[data-tc="${ids[3]}|age"]`); await bad.fill('101'); if(await page.evaluate(id=>UI.edr.tb.pend[id]?.age,ids[3])!=='101')await bad.fill('101'); /* a sheet re-render can race Playwright's fill */
       assert.ok(await bad.evaluate(el=>el.classList.contains('bad')&&/16~45/.test(el.title)),'invalid cell');
       await page.locator('#edt-diff li.bad',{hasText:'16~45'}).waitFor();
       await fit('table'); await shot('table');
@@ -108,8 +108,60 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
       await page.locator('[data-edr="tbt"]').selectOption('fa');
       await page.locator(`[data-row="${inj.b}"]`).waitFor(); await fit('table-fa');
       await page.evaluate(()=>A.edrOpen('home')); assert.ok(await page.locator('[data-edr="homeT"] option[value="fa"]').count()===1,'home club picker with 자유계약');
+      /* owner 12-12: 숨은 값 보기 (confirm, edited flag), player-sheet card with in-place edit, presets and undo */
+      await page.locator('[data-a="edrRevAsk"]').click();
+      await page.locator('.edr-rev.ask').waitFor(); await fit('home-reveal'); await shot('home-reveal');
+      await page.locator('[data-a="edrRevOn"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+      await page.locator('[data-a="edrRevOn"]').click();
+      if(!await page.evaluate(()=>edrRevealOn()))console.log('DEBUG', await page.evaluate(()=>({ask:UI.edr.revAsk,adv:UI.advRun,top:(()=>{ const b=document.querySelector('[data-a="edrRevOn"]').getBoundingClientRect(); const e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return e&&(e.className+'|'+e.textContent.slice(0,20)); })()})));
+      assert.equal(await page.evaluate(()=>edrRevealOn()&&isEdited()),true,'reveal on + edited '+JSON.stringify(await page.evaluate(()=>({c:G.cfg.reveal,e:isEdited(),w:edrWhy(),t:document.getElementById('toast')?.textContent}))));
+      const hp=await page.evaluate(()=>{ A.edrClose(); const ai=G.teams.find(t=>t.id!==G.user).id, p=edtRows(ai,'B').find(x=>!x.foreign&&x.age<30); A.player(p.id); return p.id; });
+      await page.locator('#sheet .edr-hid').waitFor();
+      await page.locator(`#sheet [data-a="edrPPAt"][data-v="${hp}|pers|pers.pro"]`).click();
+      await page.locator('#edr-pp .edr-pp').waitFor();
+      const hv=page.locator(`#edr-pp [data-tc="${hp}|pers.pro"]`); await hv.fill('30');
+      assert.ok(await hv.evaluate(el=>el.classList.contains('bad')),'hidden value range check');
+      const hv17=await page.evaluate(id=>edrPersOf(G.players[id]).pro===17?'18':'17',hp); await hv.fill(hv17); await page.locator('#edr-pp [data-a="ppApply"]').click();
+      await page.locator('#edr-pp .edr-pp').waitFor({state:'detached'});
+      assert.equal(await page.evaluate(id=>G.players[id].pers.pro,hp),+hv17,'hidden value edit through the popup');
+      await page.locator(`#sheet [data-a="edrPresetA"][data-v="${hp}|vet"]`).click();
+      assert.ok(await page.evaluate(id=>G.players[id].age>=34,hp),'veteran preset');
+      await page.locator('#sheet .edr-hid').scrollIntoViewIfNeeded(); { const f=await page.evaluate(()=>{ const d=document.documentElement, sh=document.querySelector('#sheet .sheet').getBoundingClientRect(); return {w:d.scrollWidth,cw:d.clientWidth,h:d.scrollHeight,ch:d.clientHeight,r:sh.right}; }); assert.ok(f.w<=f.cw+1&&f.r<=width+1&&(phone||f.h<=f.ch+1),'player sheet overflow '+JSON.stringify(f)); } await shot('player-hidden');
+      await page.locator('#sheet [data-a="edrUndoA"]').click();
+      assert.ok(await page.evaluate(id=>G.players[id].age<34,hp),'undo preset');
+      /* club money for another club */
+      const cm=await page.evaluate(()=>{ A.closeSheet&&A.closeSheet(); const ai=G.teams.find(t=>t.id!==G.user).id; A.edrOpen('team'); UI.edr.tid=ai; edrRedraw(); return ai; });
+      await page.locator('[data-edr="sponX"]').fill('140'); await page.locator('[data-a="edrApply"]').click(); await page.locator('.edr-msg.good').waitFor();
+      assert.equal(await page.evaluate(ai=>G.teams[ai].sponX,cm),140,'club sponsor rate');
+      await page.locator('[data-edr="sponX"]').scrollIntoViewIfNeeded(); await fit('club-money'); await shot('club-money');
+      await page.evaluate(()=>{ edrRevealSet(false); });
       /* Excel path: one scope select over club / league */
       await page.evaluate(()=>A.edrOpen('xl')); await page.getByRole('combobox',{name:'고칠 범위'}).waitFor(); await fit('excel'); await shot('excel');
+      /* owner 12-12 FM-style: pencil menu under the top-bar pencil -> player popup over the dimmed player sheet */
+      const mp=await page.evaluate(()=>{ closeSheets(); const p=edtRows(G.user,'B').find(x=>!x.foreign); A.player(p.id); return p.id; });
+      await page.locator('#sheet .sheet').first().waitFor();
+      if(phone)await page.evaluate(()=>A.edrLock()); else await page.locator('.fmtop .edr-lock').click();
+      await page.locator('#edr-menu .edr-dd-i').first().waitFor();
+      if(!phone){ const pos=await page.evaluate(()=>{ const a=document.querySelector('.fmtop .edr-lock').getBoundingClientRect(), m=document.getElementById('edr-menu').getBoundingClientRect(); return {top:m.top-a.bottom,right:Math.abs(m.right-a.right)}; }); assert.ok(pos.top>=0&&pos.top<=8&&pos.right<=2,'menu drops under the pencil '+JSON.stringify(pos)); }
+      await shot('pencil-menu');
+      await page.locator('#edr-menu .edr-dd-i').first().click();
+      await page.locator('#edr-pp .edr-pp').waitFor();
+      assert.ok(await page.locator('#sheet .sheet').count()>0,'player sheet stays behind the popup');
+      await page.locator('#edr-pp [data-a="ppTab"][data-v="pers"]').click();
+      const pr=page.locator(`#edr-pp [data-tc="${mp}|pers.pro"]`); await pr.fill('25');
+      assert.ok(await pr.evaluate(el=>el.classList.contains('bad')),'popup range check');
+      const pv=await page.evaluate(id=>edrPersOf(G.players[id]).pro===16?'15':'16',mp); await pr.fill(pv); assert.ok(await page.locator('#edr-pp .pp-row.chg').count()>0,'changed row highlighted');
+      await page.locator('#edr-pp [data-a="ppTab"][data-v="abil"]').click();
+      const o0=await page.locator('#pp-ovr').textContent(); const con=page.locator(`#edr-pp [data-tc="${mp}|r.con"]`);
+      await con.fill(String(await page.evaluate(()=>dv(80)))); assert.notEqual(await page.locator('#pp-ovr').textContent(),o0,'live overall');
+      { const f=await page.evaluate(()=>{ const d=document.documentElement, m=document.querySelector('#edr-pp .edr-pp').getBoundingClientRect(); return {w:d.scrollWidth,cw:d.clientWidth,l:m.left,r:m.right,b:m.bottom,h:innerHeight}; }); assert.ok(f.w<=f.cw+1&&f.l>=-1&&f.r<=width+1&&f.b<=f.h+1,'popup fits '+JSON.stringify(f)); }
+      await shot('player-popup');
+      await page.locator('#edr-pp [data-a="ppTab"][data-v="ct"]').click(); await shot('player-popup-ct');
+      await page.locator('#edr-pp [data-a="ppApply"]').click(); await page.locator('#edr-pp .edr-pp').waitFor({state:'detached'});
+      assert.equal(await page.evaluate(id=>G.players[id].pers.pro,mp),+pv,'popup apply');
+      /* club popup from the menu (any club) */
+      await page.evaluate(()=>{ closeSheets(); A.edrMenuGo('team'); UI.edr.tid=G.teams.find(t=>t.id!==G.user).id; renderSheet(); });
+      await page.locator('[data-edr="tpop"]').waitFor(); await fit('club-popup'); await shot('club-popup');
       assert.deepEqual(errors,[]);
       console.log(`PASS roster-easy ${width}x${height}`);
       await context.close();
