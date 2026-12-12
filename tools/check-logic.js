@@ -17075,7 +17075,7 @@ T('[12-06g2 작전 수비] 선발 교체·고의4구·수비 위치·마무리 �
   ok(!(lo.T.cl)&&(hi.T.cl||0)>=1,'동점 마무리 세이브만 '+(lo.T.cl||0)+' / 동점에도 '+(hi.T.cl||0));
   ok(hi.ev.some(t=>/^작전: .*고의4구|^작전: .*거르고/.test(t))&&hi.ev.some(t=>/^작전: .*내야 전진/.test(t)),'작전 문자 중계 줄 없음 '+hi.ev.slice(0,3).join(' | ')); });
 T('[12-06g2 작전 내야 전진] 내야 전진이면 3루 주자 땅볼 득점이 줄고(잡히거나 묶임), 고의4구는 투구 없이 1루를 채운다',()=>{ const {U,ai}=gpSetup();
-  const scan=t=>{ if(t)tacPlan(U,t); const c={inN:0,inS:0,noN:0,noS:0,ibb:0,ibbPc:0}; for(let i=0;i<120;i++){ for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } __seed(1300+i); const home=i%2===0, g=simGame(G.day,home?U:ai,home?ai:U,false); const fh=home?0:1; let h=-1,base=[0,0,0],outs=0;
+  const scan=t=>{ if(t)tacPlan(U,t); const c={inN:0,inS:0,noN:0,noS:0,ibb:0,ibbPc:0}; /* Old 120 games yield only four infield-in grounders on unchanged main 7a5c7d85; use 360 seeds, retaining all sample/effect/IBB assertions. */ for(let i=0;i<360;i++){ for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } __seed(1300+i); const home=i%2===0, g=simGame(G.day,home?U:ai,home?ai:U,false); const fh=home?0:1; let h=-1,base=[0,0,0],outs=0;
       for(const r of g.pbp){ if(r[0]!==h){ h=r[0]; base=[0,0,0]; outs=0; } if(typeof r[1]==='number'){ if(r[0]%2===fh&&base[2]&&outs<2&&r[19]&&r[19][2]==='GB'){ const r3=base[2], sc=r[6]>0&&!r[5].includes(r3); if(String(r[21]||'').includes('in')){ c.inN++; if(sc)c.inS++; } else { c.noN++; if(sc)c.noS++; } }
           if(r[0]%2===fh&&r[18]&&r[18].ibb){ c.ibb++; if(r[15]&&r[15].pitches&&r[15].pitches.length)c.ibbPc++; } base=r[5]; outs=r[4]; } else if(r[1]==='SB'||r[1]==='CS'){ base=r[4]; outs=r[3]; } } } return c; };
   const c=scan({al:2,ibb:2}); ok(c.inN>=8,'내야 전진 땅볼 표본 '+c.inN); ok(c.noN>=8,'보통 수비 땅볼 표본 '+c.noN); ok(c.inS/c.inN<c.noS/c.noN,'내야 전진인데 3루 주자 땅볼 득점이 줄지 않음 '+c.inS+'/'+c.inN+' vs '+c.noS+'/'+c.noN);
@@ -22160,6 +22160,47 @@ T('[저장 크기 12-12] 저장 칸 압축 배치는 손실 없이 같은 세이
   const bad=JSON.stringify({a:[{'\\u0001A':1},{x:2},{x:3},{x:4}]}); ok(svcPack(bad)===bad,'표시 문자와 겹치는 키가 있으면 평문 유지');
   const proto='{"m":{"__proto__":{"x":1},"b":{"x":2},"c":{"x":3},"d":{"x":4}}}'; ok(svcPack(proto)===proto,'__proto__ 키는 평문 유지');
   ok(JSON.stringify(svcOpen(JSON.parse(svcPack(j,true))))===j,'검산 모드도 같은 결과');
+});
+T('[투구 보정 12-12] 기본·세계 생성 경로는 원래 확률을 쓰고 전면 엔진만 카운트별 접촉과 체이스를 조정한다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP), p=playersOf(G.user).find(q=>q.isP), prof={pitches:[{name:'직구',value:50},{name:'슬라이더',value:50}],velo:145,max:150};
+  b.r={...b.r,pow:50,con:50,eye:50}; p.r={...p.r,ctl:50}; const calls=__rngCalls(), rng=__rngState(), wb=WORLD_BUILD;
+  try{ PITCH_ENGINE=0; const off=peSetup(b,p,prof); PITCH_ENGINE=1; const on=peSetup(b,p,prof);
+    for(let c=0;c<12;c++){ const x=pePitch(off,c,0,0,0),y=pePitch(on,c,0,0,0); ok(y.sz===x.sz&&Math.abs(y.so/x.so-PE_CALIB.chase)<1e-12,'스윙 보정 '+c); ok(Math.abs(y.wz/x.wz-PE_CALIB.whiff[c%3])<1e-12&&Math.abs(y.wo/x.wo-PE_CALIB.whiff[c%3])<1e-12,'존 안팎 접촉 보정 '+c); }
+    WORLD_BUILD=1; const world=peSetup(b,p,prof); for(let c=0;c<12;c++)ok(JSON.stringify(pePitch(world,c,0,0,0))===JSON.stringify(pePitch(off,c,0,0,0)),'새 세계 확률이 바뀜 '+c);
+    ok(__rngCalls()===calls&&__rngState()===rng,'확률 계산이 본 난수 사용');
+  }finally{ WORLD_BUILD=wb; PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 선구안·컨택·구종의 차이와 사용자·AI 동등 규칙을 유지한다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50},{name:'포크',value:50}],velo:145,max:150};
+  b.r={...b.r,pow:50,con:50,eye:50};p.r={...p.r,ctl:50};const calls=__rngCalls(),rng=__rngState();PITCH_ENGINE=1;
+  try{ const base=peSetup(b,p,prof), eye=peSetup({...b,r:{...b.r,eye:75}},p,prof),con=peSetup({...b,r:{...b.r,con:75}},p,prof);
+    const q=S=>pePitch(S,0,0,0,0);ok(q(eye).so<q(base).so&&q(con).wz<q(base).wz&&q(con).wo<q(base).wo,'능력 방향');
+    ok(pePitch(base,0,1,0,0).wo>q(base).wo,'같은 등급의 포크가 직구보다 덜 헛돌음');
+    const other=G.teams.find(t=>t.id!==G.user).id,ai=peSetup({...b,team:other},{...p,team:other},prof);
+    for(let c=0;c<12;c++)for(let t=0;t<2;t++)ok(JSON.stringify(pePitch(base,c,t,0,0))===JSON.stringify(pePitch(ai,c,t,0,0)),'사용자·AI 차별');
+    ok(__rngCalls()===calls&&__rngState()===rng,'능력·구종 확률이 본 난수 사용');
+  }finally{ PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 보정 후에도 볼넷·삼진·사구 목표와 인플레이 품질 정규화를 지킨다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:55},{name:'슬라이더',value:50},{name:'체인지업',value:45}],velo:145,max:150}; PITCH_ENGINE=1;
+  try{ for(const eye of [35,50,65])for(const [bb,k,hbp] of [[.083,.198,.0125],[.13,.15,.009],[.05,.27,.015]]){
+    const S=peSetup({...b,r:{...b.r,pow:50,con:50,eye}},p,prof),K=peSolve(S,bb,k,hbp),v=peChain(S,K.dz,K.mw,K.h),N=peCQNorm(S,K,PE.cq.hr);
+    ok(K.ok&&Math.abs(v[0]-bb)<PE.tol&&Math.abs(v[1]-k)<PE.tol&&Math.abs(v[2]-hbp)<PE.tol,'타석 앵커 이탈 '+JSON.stringify([eye,bb,k,K]));
+    ok(Math.abs(N.P-v[3])<1e-8&&Math.abs(v[0]+v[1]+v[2]+v[3]-1)<1e-9,'접촉 품질이 다른 확률식을 씀');
+  }}finally{ PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 모드를 바꿔도 이전 쌍 캐시를 섞지 않고 보정 전후 타석 본 난수 호출·상태가 같다',()=>{
+  fresh();const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50}],velo:145,max:150},fs={};
+  const saved={chase:PE_CALIB.chase,whiff:PE_CALIB.whiff},phys=BPH;
+  try{ PITCH_ENGINE=0; const a=pePair(b,p,fs,prof);PITCH_ENGINE=1;const z=pePair(b,p,fs,prof);PITCH_ENGINE=0;const back=pePair(b,p,fs,prof);
+    ok(a!==z&&back===a&&a.S.wc===null&&z.S.wc!==null,'다른 모드의 쌍 캐시 혼용');
+    const side=gameSide(p.team,G.cal.open,false);let observed=0;
+    for(const physics of [0,1])for(let seed=1;seed<=40;seed++){
+      const run=setting=>{Object.assign(PE_CALIB,setting);PITCH_ENGINE=1;BPH=physics;PE_SEQ=null;__seed(seed);const n=__rngCalls();outcome(b,p,50,0,{...side});observed+=PE_SEQ?.length||0;const result=[__rngCalls()-n,__rngState()];PE_SEQ=null;PE_BAB=0;return result;};
+      const old=run({chase:1,whiff:[1,1,1]}),tuned=run(saved);ok(JSON.stringify(old)===JSON.stringify(tuned),'타석 본 난수 호출 또는 순서 변경 '+physics+'/'+seed);
+    }
+    ok(observed>200,'실제 투구 경로를 충분히 지나야 함');
+  }finally{ Object.assign(PE_CALIB,saved);PITCH_ENGINE=0;PE_SEQ=null;PE_BAB=0;BPH=phys; }
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
