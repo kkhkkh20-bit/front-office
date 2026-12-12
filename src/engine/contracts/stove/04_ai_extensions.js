@@ -36,7 +36,7 @@ function aiExtensions(all){ const done=[];
     const pl=planOf(t); for(const p of C){ if(n>=2)break; if(pl==='build'&&p.age>=29&&(WORLD_BUILD||p.age>31||ovr(p)<60||!startersOf(t.id).has(p.id)))continue; /* 유망주 수집 구단은 젊은 핵심만 묶는다 */ const ytf=faSvc(p)-(p.svc||0); const years=Math.max(extMinY(p),ovr(p)>=64&&p.age<=30?(R()<.5?6:5):ovr(p)>=60&&p.age<=30?5:p.age<=29?4:p.age<=32?3:2); /* 프랜차이즈 스타는 비FA 장기계약(5~6년, 카페 11-13 dddddd). 에이전트 최소 기간은 지킨다 */ const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); /* 감액 한도는 AI 구단도 같다(제보 11-17) */
       if(d0-p.sal>room||(pl==='tight'&&d0>=500))continue; R(); /* 예전 무작위 판정 자리: 난수 순서만 지킨다 */ if(!aiExtWant(t,p,ytf,d0,years))continue; /* AI 판단 2차(#5): 사람 단장처럼 핵심인지·FA 예상 몸값보다 싼지·계획으로 정한다 */
       const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; /* 사용자와 같은 판정·라운드로 협상(계약 2단계). 못 맞추면 묶지 않는다 */
-      const AT=aiExtTerms(p,t,d,years); p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; n++; if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years); /* 사용자 다년계약과 같은 친분·실적·기억 */ story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } }
+      const AT=aiExtTerms(p,t,d,years); p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); room-=p.extNext.annual-p.sal; n++; if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years); /* 사용자 다년계약과 같은 친분·실적·기억 */ story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } }
   if(!WORLD_BUILD)try{ aiExtEarly(all,done); }catch(e){}
   if(!WORLD_BUILD&&!SOFT())try{ aiExtYoung(all,done); }catch(e){}
   for(const x of done.filter(x=>x.d>=800).slice(0,4))wire('계약',`${tname(x.t.id)}, ${x.p.name}와(과) 비FA 다년계약 ${x.years}년 총 ${money(x.d*x.years)}`,{tid:x.t.id,ref:x.p.id});
@@ -51,7 +51,7 @@ function aiExtEarly(all,done){ const got=new Set(done.map(x=>x.p.id));
     for(const p of C){ if(n>=2)break; const years=Math.max(extMinY(p),ovr(p)>=66?6:ovr(p)>=62?5:4);
       const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0-p.sal>room)continue;
       const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
-      p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; n++; got.add(p.id);
+      p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); room-=p.extNext.annual-p.sal; n++; got.add(p.id);
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`비FA 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } } }
 /* Owner 11-26: with no good unsigned FAs left, AI cap use stalled at ~75%. Normal/hard clubs now buy out the future of their own young
@@ -72,6 +72,6 @@ function aiExtYoung(all,done){ const got=new Set(done.map(x=>x.p.id));
     for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),star(p)?Math.min(10,ytf(p)+5):ytf(p)+(p.age<=27?4:p.age<=29?3:2)); /* star: 8-10 years; core near FA: covers 2-4 FA years (4-6 in total) */
       const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0<=p.sal||d0-p.sal>room)continue;
       const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
-      p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; lim--; got.add(p.id);
+      p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); room-=p.extNext.annual-p.sal; lim--; got.add(p.id);
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`유망주 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,young:1}); } }); } /* helpers (initPers, agent terms) may draw randomness: seeded per club/year, never the main R() */

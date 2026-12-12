@@ -372,8 +372,12 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
       else if(CALON&&(base[0]||base[1])&&!base[2]&&cR('wp')<CAL.wp*playStyleWP(fs)*clamp(1+(55-((fs.cur&&fs.cur.r&&fs.cur.r.ctl)||50))*.03,.4,2))calAdv('WP',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'P'); /* 폭투(engine audit 11-30): 제구가 나쁠수록. 포일과 같은 진루(3루가 빈 때) */ /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
       else if(CALON&&!fs.farm&&base[2]){ const k3=[half,outs,bs.idx,base.map(x=>x?x.id:0).join('.')], tag=wp3Tag(cR3,fs,k3); /* sim review 12-06: WP/PB with a runner on 3rd score him (WP earned, PB unearned) */
         if(tag){ const r=base[2], ref=runnerRefs.get(r.id); if(tag==='WP'&&ref)for(const v of earnedViews.values())if(v.outs<3&&!v.error)v.scored.add(ref.key);
+          const at=pbp.length;
           calAdv(tag,[[2,3],[1,2],[0,1]].filter(([f])=>base[f]),tag==='PB'?'C':'P');
-          const before=lead(), q=resp.get(r.id)??fs.cur.id, pb=fs.box.get(q); bs.box.get(r.id).r++; if(pb)pb.r=(pb.r||0)+1; if(!ueR.has(r.id)&&ref)pendingRuns.set(ref.key,{q}); ueR.delete(r.id); awardEarned(); score[bk]++; runs++; { const rw=pbp[pbp.length-1]; if(rw&&rw[1]==='SB'&&rw[2]===r.id){ rw[6]=[score.a,score.h]; rw[7]=q; } } /* the WP/PB row keeps the score after the run and the pitcher charged (go-ahead run audits) */
+          const before=lead(), q=resp.get(r.id)??fs.cur.id, pb=fs.box.get(q); bs.box.get(r.id).r++; if(pb)pb.r=(pb.r||0)+1; if(!ueR.has(r.id)&&ref)pendingRuns.set(ref.key,{q}); ueR.delete(r.id);
+          const earned=awardEarned(); score[bk]++; runs++;
+          const row=pbp[at]; /* Scoring WP/PB: score, responsible pitcher, then any earned runs confirmed by this play. */
+          if(row){ row[6]=[score.a,score.h]; row[7]=q; row[8]=earned; }
           const after=lead(); if(after>=0){ const B=fs.blown=fs.blown||{}; B[fs.cur.id]=1; if(before<0)B[q]=1; } if(before<=0&&after>0){ wc[bk]=bs.cur; lc[opp(bk)]=fs.pitchers.includes(q)?G.players[q]||fs.cur:fs.cur; }
           if(ev.length<400)ev.push({h:half,t:`${RUNK[tag]}: ${r.name} 홈인 · ${score.a}:${score.h}`,run:true}); if(isBot&&inn>=9&&score.h>score.a){ walk=true; break; } } }
       if(inn>=(WORLD_BUILD>0?7:6)&&!(MG&&mgMan(MG,bs,'sub'))){ const d=prSub(bs,inn,lead(),base); /* 리뷰 11-30: prSub는 6회부터(호출부도 맞춤) */ if(d){ tacHit(bs,'pr',null,half); const {k,p:o,q}=d; base[k]=q; const ref=runnerRefs.get(o.id); if(ref){ ref.id=q.id; runnerRefs.set(q.id,ref); runnerRefs.delete(o.id); } if(resp.has(o.id)){ resp.set(q.id,resp.get(o.id)); resp.delete(o.id); } if(ueR.delete(o.id))ueR.add(q.id); /* the pinch runner inherits the runner's scoring responsibility (pitcher, earned/unearned) */
