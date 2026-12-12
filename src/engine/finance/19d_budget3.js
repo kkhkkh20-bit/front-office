@@ -77,8 +77,15 @@ function b3NsMig(t){ const r=t.b3; if(!r||r.oMe==null)return; if(r.nsx==null){ l
   /* same for loan interest (r.lix): the interest the base projected for loans that already existed when the record was made (taken on or before r.d) */
   if(r.lix==null){ let li=0; try{ const L=loanList(t.id).filter(l=>(l.d??0)<=r.d), end=finYearEnd(); for(const l of L)li+=(l.accI||0)+l.bal*l.rate*Math.max(0,end-l.from)/365; }catch(e){} li=Math.round(li); r.lix=li; if(li)r.oMe=Math.round(r.oMe-li); } }
 function b3Daily(migrate=false){ if(!b3On())return; for(const t of G.teams){ const r=b3Of(t.id); if(r)ownerCapitalInit(t,r); b3OpsCutMig(t); b3NsMig(t); if(migrate&&r?.cx)continue; if(t.indie)try{ b3IndieCover(t.id); }catch(e){} if(G.day%7===0)try{ b3AiOps(t); }catch(e){} } }
-/* old saves: derive this season's budgets from the current (locked) budget. Idempotent (only when missing), no RNG */
-function b3Migrate(){ if(!b3On()||!G.teams.length)return; try{ b3Daily(true); ownerSeasonStart(G.day); }catch(e){} }
+/* Old saves: budget projections may first open the new club's sponsor book after a transfer. */
+function b3Migrate(){
+  if(!b3On()||!G.teams.length)return;
+  const restore=()=>{ b3Daily(true); ownerSeasonStart(G.day); };
+  try{
+    if(!G.spon||G.spon.initPending)withRng(rngHash('legacy-budget-sponsors',G.user,sponSeason()),restore);
+    else restore();
+  }catch(e){}
+}
 function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; } return r.oMe; } return r.R0; }
 function b3OpsUsed(tid,r){ return b3MeRun(tid)?b3OpsNow(tid):r.R0+r.uO; }
 function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-(r.cx?r.cx.base+r.cx.net:0), p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
