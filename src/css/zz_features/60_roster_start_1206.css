@@ -43,7 +43,7 @@
 }
 /* item 9: interview read tags next to the draft candidate name */
 .dmt-w{display:flex;flex-wrap:wrap;gap:2px 3px;margin-top:2px}
-.dmt{font-style:normal;font-size:10px;line-height:1.3;padding:0 4px;border-radius:3px;background:#ffffff14;color:var(--muted,#9aa7b4);white-space:nowrap}
+.dmt{font-style:normal;font-size:12px;line-height:1.3;padding:0 4px;border-radius:3px;background:#ffffff14;color:var(--muted,#9aa7b4);white-space:nowrap}
 .dmt.good{background:#3fbf6a24;color:#6fe39a}.dmt.bad{background:#e0564f26;color:#ff9a93}
 /* item 11: 스카우트 배치 coverage chips + stacked scout rows on phones */
 .sb-cov{display:grid;gap:6px;margin-bottom:8px}

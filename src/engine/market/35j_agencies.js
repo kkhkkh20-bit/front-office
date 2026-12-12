@@ -54,17 +54,42 @@ function agcFit(e,tid,need,link){
   }
   return {e,will,ask,score:will-ask/800,why:(e.fa||e.ct?.y<=0?'FA':'원 구단 이적 동의')+' · '+(need.kind==='아시아'?'아시아쿼터':e.P?'투수 자리':'타자 자리')+' · 예상 '+money(ask)};
 }
-/* 소개: 아직 소개하지 않은 고객 중 해시 순서로 n명(같은 날 같은 결과) */
+/* owner + cafe 12-12 ("해외 에이전시가 소개하는 선수 대부분이 쓸모없고 오버롤이 좀 낮다"). Measured 3 seeds x 3 winters (docs/claude/agc-pool-1212.md):
+   intros were ranked by willingness minus price only, so about half sat below the league's median import; and the clients who were good and
+   willing were almost all blocked by their contracts (AAA release window closed / club said no ~70%, small guaranteed LMB/CPBL/NPB deals ~25%),
+   so the Mexican, Japanese, Taiwanese and Australian agencies never introduced anyone.
+   Now an agency introduces the clients it rates as useful: its own read of the client (true ability + a per-agency error, smaller for bigger
+   agencies AGC_EST; a small agency with a big error picked lucky reads of weak clients in the first try) must reach the league's rostered median of that import kind minus AGC_SLACK, and ranking is quality first, then willingness
+   and price. For a chosen client held only by his contract, the agency brokers a transfer window with his club (agcBroker: consent chance by
+   tier AGC_BROKER, fixed per agency/client/year, hash only): a 21-day window like the clubs' own review windows (35g kop), open to every club.
+   Same for user and AI (agcMonthly runs every club through this). No RNG; never during world build (agcIntro returns early). */
+/* agcNewOn: from the first winter on (fWinterOn); the first season keeps the old willingness-minus-price pick so new worlds and their first season match main */
+const agcNewOn=()=>fWinterOn();
+const AGC_EST={3:1,2:1.5,1:2}, AGC_SLACK={3:.5,2:1.2,1:1.8}, AGC_BROKER={3:.6,2:.5,1:.4};
+function agcEst(k,e){ const a=agcDef(k); return wpsOvr(e)+hn('agc-est',k+':'+e.i)*AGC_EST[a?.tier||1]; }
+function agcBar(kind){ const m=typeof fPoolMed==='function'?fPoolMed(kind):null; return m??(kind==='아시아'?50:57.5); }
+/* Contract holds an agency can talk a club out of: a minor/small deal, not a big-league or star contract (those keep their own reasons) */
+function agcBrokerable(e){ const ct=e&&e.ct; if(!ct||e.fa||ct.y<=0||e.ret||e.out||e.dfa||ovrOpportunityActive(e))return false; if(e.a>OVQ.ageMax)return false;
+  if(e.lg==='AAA')return !!ct.mi; return ['LMB','CPBL','NPB'].includes(e.lg); }
+function agcWin(k,e){ return {id:'agc:'+k+':'+e.i+':'+G.year,y:G.year,start:G.day,end:G.day+21,next:G.day+84,lg:e.lg,c:e.c,ct:JSON.stringify(e.ct),consent:1,agc:k,reason:'에이전시 주선 · 원 구단 이적 동의'}; }
+function agcBroker(k,e,tid,need,link){
+  if(!agcBrokerable(e)||u01('agc-broker',k+':'+e.i+':'+G.year)>=AGC_BROKER[agcDef(k)?.tier||1])return null;
+  const old=e.kop; e.kop=agcWin(k,e); let fit=null; try{ fit=agcFit(e,tid,need,link); }finally{ if(old)e.kop=old; else delete e.kop; }
+  return fit?Object.assign(fit,{broker:1,why:fit.why.replace(/^원 구단 이적 동의/,'에이전시가 이적 동의 주선')}):null; }
+/* 소개: 아직 소개하지 않은 고객 중 에이전시가 쓸 만하다고 보는 선수 n명(같은 날 같은 결과) */
 function agcIntro(k,n,tid=G.user,clients=agcClients(k),need=fNeed(tid)){
   if(WORLD_BUILD||!need)return [];
-  const st=agcState(k,tid), link=clamp((st.rel-35)/65,0,1), L=[];
+  const st=agcState(k,tid), link=clamp((st.rel-35)/65,0,1), L=[], on=agcNewOn(), tier=agcDef(k)?.tier||1, med=on?agcBar(need.kind):0, bar=med-AGC_SLACK[tier];
   for(const e of clients){
     if(agcIntroduced(e.i,tid))continue;
-    const fit=agcFit(e,tid,need,link);
-    if(fit)L.push(fit);
+    if(!on){ const fit=agcFit(e,tid,need,link); if(fit)L.push(fit); continue; } /* first season: old pick (score will - ask/800 from agcFit) */
+    const est=agcEst(k,e); if(est<bar)continue;
+    const fit=agcFit(e,tid,need,link)||agcBroker(k,e,tid,need,link);
+    if(fit){ fit.score=(est-med)*4+(fit.will-44)/6-fit.ask/(USD*30); L.push(fit); }
   }
   L.sort((a,b)=>b.score-a.score||String(a.e.i).localeCompare(String(b.e.i)));
-  return L.slice(0,n).map(({e,why})=>{
+  return L.slice(0,n).map(({e,why,broker})=>{
+    if(broker&&!ovrOpportunityActive(e)){ e.kop=agcWin(k,e); if(tid===ME())try{ ovfPush({id:e.i,from:null},e.n+', '+agcDef(k).n+' 주선으로 원 구단이 '+dmd(e.kop.end)+'까지 이적 동의',7); }catch(x){} }
     st.intro[e.i]=G.day;
     (st.why=st.why||{})[e.i]=why;
     return e;
@@ -97,7 +122,7 @@ function agcMonthly(){
     }
     for(const a of AGC){
       if(early&&(B[a.k]?.rel||0)<50)continue;
-      const st=agcState(a.k,tid), n=early?1:1+Math.floor(st.rel/35);
+      const st=agcState(a.k,tid), n=early?1:1+Math.floor(st.rel/35)+(a.tier===3&&agcNewOn()?1:0); /* 12-12: the big agency brings one more (as the header always said) */
       if(st.notice===G.day)continue;
       st.notice=G.day;
       const L=agcIntro(a.k,n,tid,groups[a.k]||[],need);

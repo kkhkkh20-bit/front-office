@@ -58,3 +58,9 @@ function abilSlots(tag,cond,delta,solo){ return `<span class="abc${solo?' abc-so
 function abilCell(p,rp,showCondition=true){ rp=rp||scoutReport(p); return abilSlots(rchipG(rp.cur,rp.exact),showCondition?condChip(p):'',yrDTag(p)); }
 /* 꼬리표 + 잠재력 별(이름 옆에 붙이는 묶음) */
 function abilPot(p,rp){ rp=rp||scoutReport(p); return `<span class="abp">${abilCell(p,rp)}${potChip(rp,p)}</span>`; }
+
+function prospectReviewView(p,card=false){
+  const rows=G.unemp||p.foreign?[]:(p.prospectReviews||[]).filter(row=>row.tid===G.user).slice(-5).reverse();
+  if(!rows.length)return '';
+  return `<details class="pf-prospect-review${card?' card':''}"><summary>잠재력 평가 이력</summary>${rows.map(r=>`<div class="pf-prospect-row"><span>${esc(r.y)}년 · ${esc(r.age)}세</span><b>${esc(potEstText(potRangeShow(potRangeI(r.ofp,r.sd,r.cur))))} · 오차 ±${esc(r.sd)}</b></div>`).join('')}</details>`;
+}

@@ -35,6 +35,10 @@
 #app .mgr-cw{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid var(--line,#ffffff1f);border-radius:8px;background:var(--panel2,#ffffff06)}
 #app .mgr-cw>.tcard{margin:0;border:0;padding:0;background:none}
 #app .mgr-cw .mgr-md-h{margin:0}
+/* UI audit 12-12 item 7: contract buttons first (left, primary), 전체 정보 on the right */
+#app .mgr-cw .mgr-md-h{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}
+#app .mgr-deals-h{display:flex;flex-wrap:wrap;gap:6px}
+#app .mgr-md-h .mgr-full{margin-left:auto}
 #app .mgr-cards-h{margin:0 0 8px}
 @media(max-width:699px){#app .mgr-cards{grid-template-columns:1fr}}
 #app .mpl-pick>.chips{flex:1 1 0;min-width:0} /* 12-04: 받아 둘 약속 label sits inline with its chips (also inside the manager cards) */
