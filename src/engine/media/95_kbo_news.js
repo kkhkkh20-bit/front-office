@@ -57,7 +57,7 @@ function kbnBenchPlan(day,h,a,g,ev){ const row=g&&g.pbp&&g.pbp[ev.k]; if(!row)re
     const lv=u<pf?2:u<pf+pe?1:0, n=KBN_BC.games[0]+Math.floor(R()*(KBN_BC.games[1]-KBN_BC.games[0]+1)); return {bat,pit,hot,cool,lv,n}; }); }
 function kbnBcWhy(ev,bat,pit){ const k=ev&&ev.trig; return k==='retal'?`홈런 직후 ${pit.name}의 공이 ${bat.name}의 몸에 맞자`:k==='repeat'?`${bat.name}이(가) 이날 팀의 두 번째 몸에 맞는 공을 맞자`:k==='brush'?`홈런 직후 ${pit.name}의 몸쪽 깊은 공에 ${bat.name}이(가) 항의하자`:k==='slide'?`${bat.name}의 거친 슬라이딩에 ${pit.name}이(가) 항의하자`:`${pit.name}의 몸쪽 공 뒤 ${bat.name}이(가) 항의하자`; }
 function kbnBench(day,h,a,g,ev){ if(kbnOff())return null; const P=kbnBenchPlan(day,h,a,g,ev); if(!P)return null; const {hot,cool,lv,n,pit,bat}=P, vs=`${kbnTn(h)}-${kbnTn(a)}전`, A=ASSOC.s;
-  const why=kbnBcWhy(ev,bat,pit), ej=!(g&&typeof incLater==='function'&&incLater(g,ev.k,hot.id)); /* ejected only when the game shows he did not play again */
+  const why=kbnBcWhy(ev,bat,pit), ej=!(g&&typeof incStayed==='function'&&incStayed(g,ev.k,hot.id)); /* review8 12-12 #4: fielding after the incident counts as playing on */ /* ejected only when the game shows he did not play again */
   if(lv===0){ const t0=`${vs} 벤치 클리어링… 큰 충돌 없이 마무리`; kbnAdd('inc',t0,{tid:hot.team,ref:hot.id,b:`${why} 양 팀 선수들이 쏟아져 나왔지만 몸싸움 없이 정리됐습니다. ${A}는 추가 징계를 하지 않기로 했습니다.`}); try{ incLog({k:'bc',lv:0,tid:hot.team,opp:cool.team,pid:hot.id,t:t0}); }catch(e){} return P; }
   const base=Math.max(hot.susp||0,day);
   if(lv===2){ hot.susp=base+gDays(n)+1; hot.mor=clamp((hot.mor??60)-8,0,100); cool.mor=clamp((cool.mor??60)-3,0,100); }

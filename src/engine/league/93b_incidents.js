@@ -26,6 +26,15 @@ const incTemp=p=>p?incPers(p).temp:10;
 const incMgrTemp=tid=>{ const m=G.mgr&&G.mgr[tid]; return m?clamp(Math.round(10.5+hn('mtemp',String(m.id||m.name||tid))*3.8),3,20):10; };
 /* does player id take part in the game after pbp row k (bat, pitch, enter as pitcher, stand on a base)? */
 function incLater(g,k,id){ const L=g&&g.pbp||[]; for(let j=k+1;j<L.length;j++){ const r=L[j]; if(r[1]===id||r[2]===id)return true; if(Array.isArray(r[5])&&typeof r[1]==='number'&&r[5].includes(id))return true; if(r[1]==='PC'&&r[2]===id)return true; } return false; }
+/* review8 12-12 #4: did player id stay on the field after pbp row k? His side's substitution table (s.changes, lineup after each change, at = pbp index)
+   gives the row where he left (end of game if never); he fielded if a plate appearance of a half his side fields lies between k and that row.
+   side: 'h'/'a', else found from the lineups. No stored lineups (old results): false, the old rule. */
+function incSideOf(g,id){ const S=g&&g.S; if(!S)return null; for(const sd of ['h','a']){ const s=S[sd]; if(!s)continue; const has=L=>(L||[]).some(x=>x&&(x.id===id||x===id));
+    if(has(s.order)||has(s.start)||(s.changes||[]).some(c=>has(c.lineup)))return sd; } return null; }
+function incFielded(g,k,id,side){ const L=g&&g.pbp||[], S=g&&g.S; side=side||incSideOf(g,id); const s=S&&side&&S[side]; if(!s||!L[k])return false;
+  const bat=side==='h'?1:0; let end=L.length; for(const c of (s.changes||[]).slice().sort((x,y)=>x.at-y.at))if(c.at>k&&!(c.lineup||[]).some(x=>x.id===id)){ end=c.at; break; }
+  for(let j=k+1;j<end&&j<L.length;j++){ const r=L[j]; if(typeof r[1]==='number'&&r[0]%2!==bat)return true; } return false; }
+const incStayed=(g,k,id,side)=>incLater(g,k,id)||incFielded(g,k,id,side);
 /* bases before row k (the previous PA row of the same half, else empty) */
 function incBasesBefore(L,k){ const h=L[k][0]; for(let j=k-1;j>=0;j--){ const r=L[j]; if(r[0]!==h)break; if(typeof r[1]==='number'&&Array.isArray(r[5]))return r[5]; } return [0,0,0]; }
 
@@ -50,7 +59,7 @@ function gameIncidents(day,home,away,g){
         const participants=[home,away].flatMap(t=>actOf(t).filter(q=>!occupied.has(q.id)&&healthy(q)&&!isAway(q)).slice(0,3).map(q=>({id:q.id,name:q.name,team:t,th:q.th})));
         bench={kind:'bench',k,pitch,trig,reason:INC_WHY[trig],participants,bat:a1.id,pit:a2.id}; } }
     if(o==='K'&&last&&last.res==='루킹 삼진'&&!arg&&!mgr){ const edge=Math.min(last.x,1-last.x,last.y,1-last.y), off=INC.edge-edge; /* a called third strike on the edge of the zone (stored pitch location) */
-      if(off>0){ const inn=Math.floor(half/2)+1, gone=!incLater(g,k,b.id)&&inn>=6, t=incTemp(b), pa=clamp(INC.arg*(1+(t-10)*.15)*(edge<INC.edge/2?1.6:1),.005,.3);
+      if(off>0){ const inn=Math.floor(half/2)+1, gone=!incStayed(g,k,b.id,bk)&&inn>=6, t=incTemp(b), pa=clamp(INC.arg*(1+(t-10)*.15)*(edge<INC.edge/2?1.6:1),.005,.3);
         if(gone&&incU('arg',day,home,away,k)<pa&&incU('argE',day,home,away,k)<INC.argEj)arg={kind:'eject',why:'arg',k,pitch:seq.length-1,id:b.id,name:b.name,tid,opp:ftid};
         else if(!arg){ const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&incU('mgr',day,home,away,k)<INC.mgr*clamp(1+(incMgrTemp(tid)-10)*.15,.4,2.2)*(edge<INC.edge/2?1.5:1))mgr={kind:'eject',why:'mgr',k,pitch:seq.length-1,mid:m.id??null,name:m.name,tid,opp:ftid}; } } } }
   for(const x of [bench,arg,mgr])if(x)out.push(x);
@@ -60,7 +69,7 @@ function gameIncidents(day,home,away,g){
 }
 const INC_WHY={retal:'홈런 직후 몸에 맞는 공',repeat:'같은 경기 두 번째 몸에 맞는 공',brush:'홈런 직후 몸쪽 깊은 공',slide:'병살 저지 거친 슬라이딩'};
 function incEvText(day,h,a,g,x){
-  if(x.kind==='bench'){ let ej=''; try{ const P=kbnBenchPlan(day,h,a,g,x); if(P&&P.lv>=1&&!incLater(g,x.k,P.hot.id))ej=` · ${P.hot.name} 퇴장`; }catch(e){} return `벤치 클리어링: ${x.reason}${ej}`; }
+  if(x.kind==='bench'){ let ej=''; try{ const P=kbnBenchPlan(day,h,a,g,x); if(P&&P.lv>=1&&!incStayed(g,x.k,P.hot.id))ej=` · ${P.hot.name} 퇴장`; }catch(e){} return `벤치 클리어링: ${x.reason}${ej}`; }
   if(x.why==='arg')return `퇴장: ${x.name} · 루킹 삼진 판정에 항의`;
   if(x.why==='mgr')return `퇴장: ${x.name} 감독 · 스트라이크 판정에 항의`;
   return ''; }
@@ -84,6 +93,9 @@ function suspPlace(h,a,day){ const c=G.cal, mine=d=>(G.suspG||[]).some(x=>x.to==
   const ok=d=>d>day&&!rainBlocked(d)&&!rainHas(h,d)&&!rainHas(a,d)&&rainVenueFree(h,d)&&!mine(d);
   for(let d=day+1;d<=c.end;d++)if(ok(d))return d; let d=Math.max(day+1,c.end+1); while(!ok(d)&&d<c.end+60)d++; if(c.end0==null)c.end0=c.end; if(d>c.end)c.end=d; return d; }
 /* charge the pitches thrown so far to that day: rest rules and fatigue see them; applyGame later charges only the rest (box pc0) */
+/* review8 12-12 #2: a resume that failed (sim or record step) is tried the next day; like any other retried game (07_daily later) the season end
+   moves with it, so the last regular-season day never closes the season with the game pending (it would be dropped at the next year's cleanup) */
+function suspRetry(SU,day){ SU.to=day+1; const c=G.cal; if(!c)return; if(c.end0==null)c.end0=c.end; if(day>=c.end)c.end=day+1; }
 function suspCharge(S,day){ for(const k of ['h','a'])for(const [id,x] of S[k].box){ const p=G.players[id]; if(!p||!p.isP||!S[k].pitchers.includes(id))continue; const add=(x.pc||0)-(x.pc0||0); if(add<=0)continue;
   const st=id===S[k].sp?.id&&!x.pc0; try{ pitchApp(p,day,add,st); p.fat=clamp((p.fat||0)+pitFatGain(p,add,st),0,100); }catch(e){} x.pc0=x.pc; } }
 function suspPark(day,h,a,g){ const T=suspThaw(g.snap); suspCharge(T.S,day); const snap=suspFreeze(T); const to=suspPlace(h,a,day);
@@ -111,15 +123,32 @@ function suspFreeze(root){ const ids=new Map(), F=suspFns(); let n=0;
     if(v instanceof Map)return {$i:id,$m:[...v].map(([k,x])=>[enc(k),enc(x)])}; if(v instanceof Set)return {$i:id,$s:[...v].map(enc)};
     if(Array.isArray(v))return {$i:id,$a:v.map(enc)}; const o={}; for(const k of Object.keys(v))o[k]=enc(v[k]); return {$i:id,$o:o}; };
   return {v:1,x:enc(root)}; }
-function suspThaw(snap){ const R0=new Map(), F=suspFns();
+function suspThaw(snap){ const R0=new Map(), F=suspFns(), GH=new Map();
+  const ghost=id=>{ if(GH.has(id))return GH.get(id); const o=snap.gone&&snap.gone[id]; const g=o?JSON.parse(JSON.stringify(o)):null; GH.set(id,g); return g; }; /* review8 12-12 #1: a player removed since the stoppage */
   const dec=v=>{ if(v==null||typeof v!=='object')return v; if(Array.isArray(v))return v.map(dec);
-    if('$p' in v)return G.players[v.$p]; if('$t' in v)return G.teams[v.$t]; if('$r' in v)return R0.get(v.$r); if('$f' in v)return F[v.$f]||(()=>{}); if('$n' in v)return Number(v.$n); if('$u' in v)return undefined;
+    if('$p' in v)return G.players[v.$p]||ghost(v.$p); if('$t' in v)return G.teams[v.$t]; if('$r' in v)return R0.get(v.$r); if('$f' in v)return F[v.$f]||(()=>{}); if('$n' in v)return Number(v.$n); if('$u' in v)return undefined;
     if('$m' in v){ const m=new Map(); R0.set(v.$i,m); for(const [k,x] of v.$m)m.set(dec(k),dec(x)); return m; }
     if('$s' in v){ const s=new Set(); R0.set(v.$i,s); for(const x of v.$s)s.add(dec(x)); return s; }
     if('$a' in v){ const a=[]; R0.set(v.$i,a); for(const x of v.$a)a.push(dec(x)); return a; }
     if('$o' in v){ const o={}; R0.set(v.$i,o); for(const k of Object.keys(v.$o))o[k]=dec(v.$o[k]); return o; } return v; };
   return dec(JSON.parse(JSON.stringify(snap.x))); }
 
+/* review8 12-12 #1: a player who is removed from G.players (release, retirement, leaving abroad) while a suspended game he played in is pending.
+   Before he is archived (dropP), his pre-stoppage line in that game is added to his season record for the club he played for (s.tid), and the
+   box entry is marked (cred) so the resumed game does not count it again. A light copy (gone: team null, no history) is kept in the snapshot,
+   so the resumed game finds him (suspFix moves him out, the current pitcher is replaced) instead of failing on a missing player. No RNG. */
+const SUSP_GHOST_SKIP=new Set(['hist','story','tLog','feats','aw','psY','amY','tw','use','l10','gl','chem','obsBy','obsView','amObs','svc','opt']);
+function suspGhostOf(p){ const o={}; for(const k of Object.keys(p)){ const v=p[k]; if(SUSP_GHOST_SKIP.has(k)||typeof v==='function'||Array.isArray(v)&&v.length>12)continue; o[k]=v; }
+  const g=JSON.parse(JSON.stringify(o)); g.team=null; g.gone=1; return g; }
+function suspCredit(p,s,x,y){ const isP=!!p.isP&&s.pitchers.includes(p.id);
+  if(isP){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0}); return; }
+  if(!((x.pa||0)>0||(x.r||0)>0))return; const h=lineFor(p,y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); const ps0=s.posOf[p.id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; }
+function suspGone(p){ if(!p||!(G.suspG||[]).length)return 0; let n=0;
+  for(const e of G.suspG){ if(e.y!==G.year||!e.snap||(e.snap.gone&&e.snap.gone[p.id]))continue; let T; try{ T=suspThaw(e.snap); }catch(x){ continue; } let hit=false;
+    for(const k of ['h','a']){ const s=T.S&&T.S[k]; if(!s)continue; const inSide=(s.order||[]).includes(p)||(s.out||[]).includes(p)||(s.pitchers||[]).includes(p.id)||(s.box&&s.box.has(p.id)); if(!inSide)continue; hit=true;
+      const x=s.box&&s.box.get(p.id); if(x&&!x.cred){ try{ suspCredit(p,s,x,e.y); }catch(err){ console.error(err); } x.cred=1; } }
+    if(!hit)continue; const gone={...(e.snap.gone||{}),[p.id]:suspGhostOf(p)}; e.snap=suspFreeze(T); e.snap.gone=gone; n++; }
+  return n; }
 /* ---------- doping tests (rare, personality-driven, same rule for every club) ---------- */
 function dopeRisk(p){ const s=incPers(p); let r=INC.dope.base*(s.pro<=6?2.6:s.pro<=9?1.3:s.pro>=14?.35:.8)*(s.amb>=14?1.4:1);
   if((p.age||0)>=31)r*=1.3; if(p.injOut>0||p.reInj)r*=1.3; try{ if(ovr(p)<45)r*=1.2; }catch(e){} return r; }
@@ -127,12 +156,16 @@ function dopePlan(day){ const K=incStore(); if(K.dp&&K.dp.y===G.year)return K.dp
   for(const p of Object.values(G.players)){ if(p.team==null||p.ret||(typeof milServing==='function'&&milServing(p)))continue; if(incU('dope',G.year,p.id)>=dopeRisk(p))continue;
     const d=c.open+10+Math.floor(incU('doped',G.year,p.id)*Math.max(1,e0-c.open-20)); if(d>=day)L.push({pid:p.id,d}); }
   L.sort((x,y)=>x.d-y.d); K.dp={y:G.year,L}; return K.dp; }
+const DOPE_FAN={tone:-4,w:2,fan:-8,press:-6.8};
 function dopeHit(p,day){ const n=INC.dope.games, A=ASSOC.s, tid=p.team; p.susp=Math.max(p.susp||0,day)+gDays(n)+1; p.mor=clamp((p.mor??60)-15,0,100);
   try{ ledger(tid,'etc',INC.dope.club,{ho:`${A} 도핑 제재금`}); }catch(e){}
   const t=`${kbnNm(p)}, 금지약물 양성… ${n}경기 출장정지`, b=`${A} 도핑 검사에서 ${p.name}의 시료가 금지약물 양성으로 나왔습니다. 상벌위원회는 정규시즌 ${n}경기 출장정지와 제재금 ${fineWon(INC.dope.fine)}, ${tname(tid)}에 구단 제재금 ${fineWon(INC.dope.club)}을(를) 부과했습니다.`;
   kbnAdd('inc',t,{tid,ref:p.id,b,x:{dp:1,n}}); try{ wire('징계',t,{tid,ref:p.id}); }catch(e){} incLog({k:'dp',tid,pid:p.id,t,n,f:INC.dope.fine}); try{ story(p,`${G.year} 금지약물 양성 · ${n}경기 출장정지`,'inj'); }catch(e){}
-  if(tid===G.user&&!G.unemp){ const T=team(tid), ow=T&&T.owner, dt=ow==='pr'?-2:-1; let tr=''; try{ trustUp(T,dt,'ev'); tr=` 구단주 신뢰가 ${dt<=-2?'크게 ':''}떨어졌습니다.`; }catch(e){}
-    try{ news('선수',`${p.name} 금지약물 양성, ${n}경기 출장정지`,`${b} 팬들의 실망이 큽니다.`,-4,{ref:p.id,fanW:2}); }catch(e){}
+  /* review8 12-12 #5: the owner's trust and fan opinion drop for the club that was caught, the user's or an AI club; only the news/mail go to the user */
+  const T=team(tid), dt=T&&T.owner==='pr'?-2:-1; let tr=''; try{ trustUp(T,dt,'ev'); tr=` 구단주 신뢰가 ${dt<=-2?'크게 ':''}떨어졌습니다.`; }catch(e){}
+  if(!(tid===G.user&&!G.unemp)){ const P=prOf(tid); if(P){ P.fan=clamp((P.fan??55)+DOPE_FAN.fan,0,100); P.press=clamp((P.press??50)+DOPE_FAN.press,0,100); } } /* the same tone as the user's news (-4, fanW 2), outlet weight 1 */
+  if(tid===G.user&&!G.unemp){
+    try{ news('선수',`${p.name} 금지약물 양성, ${n}경기 출장정지`,`${b} 팬들의 실망이 큽니다.`,DOPE_FAN.tone,{ref:p.id,fanW:DOPE_FAN.w}); }catch(e){}
     try{ mail('운영팀',`도핑 양성: ${p.name}`,`${b}\n\n${p.name}은(는) ${dmd(p.susp)}부터 다시 뛸 수 있습니다. 엔트리와 라인업에서는 자동으로 빠집니다. 팬 여론이 나빠졌고,${tr||' 구단주도 보고를 받았습니다.'}`,{kind:'징계',cat:'squad',ref:p.id}); }catch(e){} }
   return t; }
 function incDaily(day){ if(incOff())return; if((G.suspG||[]).some(x=>x.y<G.year))G.suspG=G.suspG.filter(x=>x.y>=G.year); if(period()!=='season'||!G.cal||day<G.cal.open)return; const P=dopePlan(day);

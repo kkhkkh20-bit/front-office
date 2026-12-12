@@ -5,7 +5,13 @@ function faExpWar(p){ const y0=G.year; const by={}; let pa=0; for(const h of (p.
   if(pa<350)return null; const ys=Object.keys(by).map(Number).sort((a,b)=>b-a).slice(0,3); const W=[6,3,1]; let s=0,w=0; ys.forEach((y,i)=>{ s+=by[y]*W[i]; w+=W[i]; }); let e=w?s/w:0; e=e*.85+1*.15; /* FA 시즌·최근 해에 무게(카페 11-13: 최근 2년 스텝업한 선수가 3년 평균으로 헐값이 됐다) */ if(p.age>=31)e*=Math.max(.5,1-(p.age-30)*.07); return Math.max(0,e); }
 /* AI가 내는 연봉 상한: 기대 WAR × WAR당 시장가(5.5억, 실제 KBO FA 연평균은 대략 WAR당 5~6억: 안치홍 4년 72억·채은성 6년 90억) × 물가, 우승 경쟁 구단은 15% 더 */
 function faWarCap(t,p){ const e=faExpWar(p); if(e==null)return null; return Math.max(MIN_SAL*2,round5(e*550*ecoIdx(sponSeason())*(t.mode==='contend'?1.15:1))); }
-function faWorth(t,p,years){ return Math.min(faWorthBase(t,p),vetValue(p,years??p.ask?.years)); }
+function faWorth(t,p,years){
+  const base=faWorthBase(t,p), factor=traitMarketMul(p,t.id);
+  const worth=factor===1?base:Math.min(salCeil(),round5(base*factor));
+  return Math.min(worth,vetValue(p,years??p.ask?.years));
+}
+/* review9 12-12 (team meetings): one formula for every club, the user's included: the market engine's AI valuation (faWorthBase's domestic branch) */
+function faWorthAll(t,p,years){ const base=round5(Math.min(salCeil(),mktWTP(t,p,true)*(typeof planFaMul==='function'?planFaMul(t,p,true):1))), factor=traitMarketMul(p,t.id); return Math.min(factor===1?base:Math.min(salCeil(),round5(base*factor)),vetValue(p,years??p.ask?.years)); }
 function faWorthBase(t,p){ if(t.id!==ME()&&!p.foreign)return round5(Math.min(salCeil(),mktWTP(t,p)*(typeof planFaMul==='function'?planFaMul(t,p):1))); /* AI 구단 평가는 시장 엔진(08_market_engine): 추가 승수 × 1승의 값 */ const pf=perfOvr(p,3); const base=(pf==null?ovr(p):pf*.6+ovr(p)*.4)+pvShift(p); const ab=gmAbOf(t.id); const af=(p.age<30?1.12:p.age<=32?1:p.age<=34?.75:.55)*(ab&&p.age>=30?1+(55-ab.money)/400:1); /* 재정 운영이 서툰 단장은 노장에게 더 쓴다 */ const w0=round5(Math.max(MIN_SAL,marketSal(base)*af*(t.id===p.faFrom?1.05:1)*(t.mode==='contend'?1.04:.94)*faMktNow()*(ovr(p)>=60?1.12:ovr(p)>=54?1.06:1))); const wc=t.id===ME()?null:faWarCap(t,p); if(wc==null)return round5(Math.min(faTop(),w0*(faTgt(t,p)?faOverpay(t):1)*(t.id===ME()?1:faRoomPush(t,p)))); const pr=Math.min(1.5,faPoolPrem(p)*faPosPrem(t,p)); /* 시장 순위·희소성·구단 수요 웃돈은 합쳐서 +50%까지 */ return round5(Math.min(faTop(),Math.min(w0*pr,Math.max(w0*.7,wc*pr))*(faTgt(t,p)?faOverpay(t):1)*faRoomPush(t,p))); }
 /* FA 시장 경쟁(카페 11-13): 이번 시장 상위 매물은 성적이 조금 모자라도 몸값이 오른다(1~3위 +35%, 4~8위 +15%). 성적(WAR) 상한은 능력 기준 몸값의 70% 아래로는 깎지 않는다 */
 let _fpr={k:null,m:null};
@@ -45,7 +51,7 @@ const faTop=()=>Math.round(capOf(sponSeason())*.2);
 function payTarget(t){ const pl=planOf(t); if(pl)return ({win:.94,star:.88,next:.84,build:.7,tight:.6}[pl])+(t.owner==='win'?.06:t.owner==='profit'?-.08:0)+(t.allIn===sponSeason()?.08:0); /* 운영 전략별 연봉 목표 */ const b=t.mode==='contend'?(t.owner==='win'?1:.92):t.owner==='profit'?.7:.82; return b-(t.mode==='rebuild'?.08:0)+(t.allIn===sponSeason()?.08:0); }
 /* 남는 돈은 급이 높은 선수에게 몰린다(사용자 11-13: S급은 모두가 원하고, 어중간한 급은 값 차이가 벌어지는 게 시장). 특급(종합 60+)은 여유를 그대로, 주전급(56+)은 60%, 그 아래는 25%만 얹는다.
    돈이 없는 구단(현금 마이너스)·리빌딩 구단은 얹지 않는다: 그런 구단은 FA 대신 유망주를 모은다 */
-function faRoomPush(t,p){ if(!t||t.id===ME()||(t.cash||0)<0)return 1; const r=capPay(t.id)/capOf(sponSeason()); const k=clamp(1+(payTarget(t)-r)*1.1,1,1.4); if(!p)return k; if(t.mode==='rebuild'&&p.age>=29)return 1; const o=ovr(p), st=o>=60?1:o>=56?.6:.25; return 1+(k-1)*st; }
+function faRoomPush(t,p,ai){ if(!t||t.id===ME()&&!ai||(t.cash||0)<0)return 1; const r=capPay(t.id)/capOf(sponSeason()); const k=clamp(1+(payTarget(t)-r)*1.1,1,1.4); if(!p)return k; if(t.mode==='rebuild'&&p.age>=29)return 1; const o=ovr(p), st=o>=60?1:o>=56?.6:.25; return 1+(k-1)*st; }
 function faTgt(t,p){ const F=G.fa; return !!(t&&p&&F&&!F.closed&&F.tgt&&F.tgt[t.id]===p.id); } /* 시장이 닫히면 찍은 선수도 끝(다음 해 다년계약 요구액에 옛 웃돈이 붙지 않게) */
 function faOverpay(t){ return t.allIn===sponSeason()?1.35:t.owner==='win'||despOf(t)>=.5?1.25:1.15; } /* 자리가 위태로운 단장도 웃돈을 쓴다 */
 /* 값이 내려와 그 구단 평가액 아래가 되면 관심이 커진다(싸면 구단이 붙는다): 평가액이 요구액의 2배면 +0.25까지 */
@@ -151,7 +157,12 @@ function faDayRun0(day){
   if(since>0&&since%7===0)faWeek(since);
   for(const id of [...F.pool]){
     const p=G.players[id]; if(!p||p.team!=null)continue;if(faFinalSettle(p,day))continue;
-    faPruneAi(id); const ai=F.ai[id]||(F.ai[id]={}); const nA0=Object.keys(ai).length; const rz=faRzOn()&&!p.foreign, rzI=rz?(faRzS().it[id]||{}):null;
+    faPruneAi(id); const ai=F.ai[id]||(F.ai[id]={});
+    if(since>0&&since%7===0){
+      const watching=new Set([...Object.keys(ai),...Object.keys(F.rz?.it?.[id]||{})]);
+      for(const tid of watching)traitObserve(p,+tid,'scout',day);
+    }
+    const nA0=Object.keys(ai).length; const rz=faRzOn()&&!p.foreign, rzI=rz?(faRzS().it[id]||{}):null;
     if(!WORLD_BUILD&&since===0)withRng(rngHash('faHomeOpening',G.year,id),()=>{
       const home=faHomeOpening(p); if(!home||ai[home.tid])return;
       if(rz)faRzOfferSet(p,team(home.tid),home.annual,home.years,day,'open',[]);

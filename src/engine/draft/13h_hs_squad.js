@@ -125,7 +125,7 @@ function hsqMove(e,from,fam,to0){ const J=hsDir(), to=to0&&to0!==from&&hsqCanTak
     hsfLog(`${e.n} 전입 문의(${from})`,1); return J.n; }
   hsqDoMove(e,from,to); return to; }
 /* the one place a high-school transfer happens (13e persuasion too): sit-out unless the destination is a new program, yearly slot used */
-function hsqDoMove(e,from,to){ const S=(G.schools||{})[to]; e.s=to; e.trO=schNewTeam(S)?G.day:G.day+HSQ_TR_DAYS; /* trO also marks "already transferred" */
+function hsqDoMove(e,from,to){ const S=(G.schools||{})[to]; try{ hs5MoveMark(e,from); }catch(x){} /* review9 12-12: this season's games so far belong to the old school (13m) */ e.s=to; e.trO=schNewTeam(S)?G.day:G.day+HSQ_TR_DAYS; /* trO also marks "already transferred" */
   hsqTin().m[to]=(hsqTin().m[to]||0)+1; if(G.hsq&&from!==to)delete G.hsq.p[e.id]; _hsqMem=null; try{ _amRos=null; }catch(x){} try{ wire('아마',`${from} ${e.n}, ${to}(으)로 전학`); }catch(x){} }
 function hsqTroAns(id,keep){ const w=hsqWhyDir(); if(w)return w; const J=hsDir(), r=(J.tro||[]).find(z=>z.id===String(id)&&z.st===-1); if(!r)return '지난 일입니다.';
   const e=amPipe().L[r.id]; if(!e||e.s!==J.n){ r.st=0; return '이미 떠난 선수입니다.'; }

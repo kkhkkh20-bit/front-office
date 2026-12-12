@@ -57,8 +57,8 @@ function sqbPower(p){ const tid=p.team; let tier=3; try{ tier=pfHier(tid).get(p.
   const grp=sqGroupOf(p); const why=q=>q.school&&q.school===p.school?'같은 학교':q.foreign&&p.foreign&&q.nat===p.nat?'같은 나라':p.draft&&q.draft&&p.draft.y===q.draft.y&&p.draft.tid===q.draft.tid?'입단 동기':'오래 함께한 동료';
   return `${sqbKv([['계층',esc(PF_HIER_L[tier])],['선수단 구도',`<span class="${stable?'good':'warn'}">${stable?'안정적':'불안정'}</span>${stable?'':` <span class="small muted">${shaky?`불만인 리더 ${shaky}명`:''}${shaky&&pub?' · ':''}${pub?`공개 불만 ${pub}명`:''}</span>`}`]])}
    <h4>선수 그룹</h4>${grp.length?`<ul class="ps-l sqb-grp">${grp.map(q=>`<li><button class="lnk" data-a="player" data-v="${q.id}">${esc(q.name)}</button> <span class="small muted">${esc(why(q))} · ${esc(posLabel(q))}</span></li>`).join('')}</ul>`:'<p class="small muted keep">가깝게 어울리는 동료 무리가 없습니다.</p>'}`; }
-function sitTab(p){ if(!p||p.team!==G.user||G.unemp)return ''; const I=sqInfo(p), m=p.mor??60;
-  if(!I)return `<section class="card"><p class="small muted keep">${sqOn()?'1군·2군 정식 선수만 위상이 있습니다.':'시즌을 시작하면 위상과 출전 계획이 정해집니다.'}</p></section>`;
+function sitTab(p,extra=()=>''){ if(!p||p.team!==G.user||G.unemp)return extra(); const I=sqInfo(p), m=p.mor??60;
+  if(!I)return `<div class="sqb panel-flow"><section class="card"><p class="small muted keep">${sqOn()?'1군·2군 정식 선수만 위상이 있습니다.':'시즌을 시작하면 위상과 출전 계획이 정해집니다.'}</p></section>${extra()}</div>`;
   const G1=sqpGames(p), T=I.tgt;
   const sat=`<section class="card sqb-sat"><div class="row between"><h3>만족도</h3><span class="row" style="gap:6px"><span class="pill ${moodClass(m)}">사기 ${moodLabel(m)}</span><span class="pill ${I.gc} sq-grade">${esc(I.gl)}</span></span></div>${sqbReasons(p,I)}</section>`;
   const plan=`<section class="card sqb-plan"><h3>출전 시간 계획</h3>
@@ -71,7 +71,7 @@ function sitTab(p){ if(!p||p.team!==G.user||G.unemp)return ''; const I=sqInfo(p)
    <div class="row sqb-act">${sqbSugMenu(p)}</div>${UI.sqMsg&&UI.sqMsg.id===p.id?`<div class="note ${UI.sqMsg.ok?'good':''}">${esc(UI.sqMsg.msg)}</div>`:''}</section>`;
   const rel=`<section class="card sqb-rel"><h3>관계</h3>${sqbKv([['단장과의 관계',esc(friendshipLabel(p))],['단장에 대한 생각',esc(sqbGmView(p))]])}${(()=>{ try{ return relLikesBox('pl:'+p.id)||'<p class="small muted keep">좋아하는 인물이 아직 없습니다.</p>'; }catch(e){ return ''; } })()}</section>`;
   const pow=`<section class="card sqb-pow"><h3>선수단 세력 구도</h3>${sqbPower(p)}</section>`;
-  return `<div class="sqb"><div class="sqb-col">${sat}${pow}</div>${plan}${rel}</div>`; }
+  return `<div class="sqb panel-flow">${sat}${plan}${rel}${pow}${extra()}</div>`; }
 Object.assign(A,{
   sqSort(v){ const S=UI.ptSort||{k:'ag',d:-1}; UI.ptSort=S.k===v?{k:v,d:-S.d}:{k:v,d:v==='nm'?1:-1}; render(); },
   ptSeg(v){ UI.ptSeg=v; render(); },

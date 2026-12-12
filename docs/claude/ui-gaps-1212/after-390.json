@@ -1,0 +1,2674 @@
+[
+  {
+    "screen": "home",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "inbox",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "roster",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "trade",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "trade:market",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "trade:sell",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "trade:block",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "trade:block--blkv:mine",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "trade:hist",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:fa",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:free",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:tryout",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:foreign",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:draft",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:contract",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:agents",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:kbo",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:moves",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:moves--mvv:sum",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:moves--mvv:team",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "transfer:moves--mvv:all",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff--mgrv:rel",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:mgr",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:coach",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:train",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:train--mg_staff_train:dev",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:scouts",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:data",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:anl",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:smkt",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "staff:med",
+    "gaps": [
+      {
+        "container": "mo",
+        "column": 1,
+        "gap": 39,
+        "ratio": 4.62085308056872
+      },
+      {
+        "container": "mo",
+        "column": 2,
+        "gap": 8,
+        "ratio": 0.9478672985781991
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:stand",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:score",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:score--sres:mine",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:score--sres:day",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:score--sres:cal",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:rec",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:stat",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:wire",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:world",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:assoc",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:nt",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:am",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:asg",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "league:hist",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "overseas",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "overseas--ovlyMLB:2026",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "overseas--ovlyMLB:2025",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "uld",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "uld:lobby",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "uld:league",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "uld:deck",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "uld:data",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "uld:rank",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "uld:rec",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:info",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:charts",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:owner",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:fans",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:fin",
+    "gaps": [
+      {
+        "container": "bud-t",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      },
+      {
+        "container": "bud-t",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:spon",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:inv",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:chron",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:share",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club:cup",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--home",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--inbox",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--roster",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:list",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:gplan",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:ent",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:diag",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:depth",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:ptime",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:plan",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:sat",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:mil",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--roster:gplan",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--trade",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|market||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|sell||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|block||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|hist||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--transfer",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|fa||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|free||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|tryout||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|kbo||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|foreign||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|draft||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|contract||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|agents||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|moves||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--staff:scouts",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:focus",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:watch",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:board",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:team",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:center",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:map",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:agc",
+    "gaps": [
+      {
+        "container": "agc-grid",
+        "column": 1,
+        "gap": 4,
+        "ratio": 0.47393364928909953
+      },
+      {
+        "container": "agc-grid",
+        "column": 2,
+        "gap": 4,
+        "ratio": 0.47393364928909953
+      },
+      {
+        "container": "agc-grid",
+        "column": 3,
+        "gap": 4,
+        "ratio": 0.47393364928909953
+      },
+      {
+        "container": "agc-grid",
+        "column": 4,
+        "gap": 4,
+        "ratio": 0.47393364928909953
+      },
+      {
+        "container": "agc-grid",
+        "column": 5,
+        "gap": 4,
+        "ratio": 0.47393364928909953
+      },
+      {
+        "container": "agc-grid",
+        "column": 6,
+        "gap": 4,
+        "ratio": 0.47393364928909953
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:ovs",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:am",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--staff:coach",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr|itab|mgrv:cur",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr|itab|mgrv:rel",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr|itab|mgrv:cand",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|coach||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|anl||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|smkt||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--staff:train",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:tc",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:camp",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:sc",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:dev",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:lead",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--staff:med",
+    "gaps": [
+      {
+        "container": "mo",
+        "column": 1,
+        "gap": 39,
+        "ratio": 4.62085308056872
+      },
+      {
+        "container": "mo",
+        "column": 2,
+        "gap": 8,
+        "ratio": 0.9478672985781991
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|med||",
+    "gaps": [
+      {
+        "container": "mo",
+        "column": 1,
+        "gap": 39,
+        "ratio": 4.62085308056872
+      },
+      {
+        "container": "mo",
+        "column": 2,
+        "gap": 8,
+        "ratio": 0.9478672985781991
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--staff:data",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|data||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--cal",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--league",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:tbl",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:pwr",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:last",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:map",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:ps",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|score||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|rec||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:lrep",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:tdata",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:dist",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:park",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:fanrank",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|wire||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|world||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|assoc|itab|mg_league_assoc:assoc",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|assoc|itab|mg_league_assoc:kpa",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|assoc|itab|mg_league_assoc:city",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|nt||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|asg||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|hist|itab|mg_league_hist:hist",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|hist|itab|mg_league_hist:feat",
+    "gaps": [
+      {
+        "container": "sbbest",
+        "column": 1,
+        "gap": 8,
+        "ratio": 0.9478672985781991
+      },
+      {
+        "container": "sbbest",
+        "column": 2,
+        "gap": 98,
+        "ratio": 11.657656990521327
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|hist|itab|mg_league_hist:retp",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--overseas",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:stand",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:games",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:ps",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:clubs",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:pl",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:world",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:top",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:rec",
+    "gaps": [
+      {
+        "container": "am-lg ovh-lg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 0.9478672985781991
+      },
+      {
+        "container": "am-lg ovh-lg",
+        "column": 2,
+        "gap": 8,
+        "ratio": 0.9478672985781991
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:hist",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:alum",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:moves",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--league:am",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:sum",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:lg",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:tour",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:rec",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:aw",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:ply",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:sch",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:col",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:dir",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--club:owner",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|owner|itab|mg_club_owner:rel",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:hub",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:fans",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:ops",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:crew",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:news",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:media",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|cup||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--club:fin",
+    "gaps": [
+      {
+        "container": "bud-t",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      },
+      {
+        "container": "bud-t",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:bud",
+    "gaps": [
+      {
+        "container": "bud-t",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      },
+      {
+        "container": "bud-t",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:out",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:rep",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:flow",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:last",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:lim",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:fut",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:cmt",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:loan",
+    "gaps": [
+      {
+        "container": "bud-t",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      },
+      {
+        "container": "bud-t",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|spon||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--club:info",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:flow",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:pct",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:bat",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:pit",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:roster",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:opp",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:hist",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:build",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:result",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:ob",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:log",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:ach",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:legacy",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|share||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--club:inv",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|inv||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|inv|itab|inv:train",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|inv|itab|inv:new",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--staff",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--uld",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--club",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--trade:report",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--go--trade:hist",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--cfg",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|set||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|auth||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|save||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|uld||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|info||",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "screen--tab--me",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--abil",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--sit",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--dev",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--report",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--rec",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--inj",
+    "gaps": [
+      {
+        "container": "card itts",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.5402843601895735
+      },
+      {
+        "container": "card itts",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.5402843601895735
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--analysis",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--story",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--bio",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player--mgmt",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "player-pitcher--sit",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--overview",
+    "gaps": [
+      {
+        "container": "fx-facts",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      },
+      {
+        "container": "fx-facts",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      },
+      {
+        "container": "fx-facts",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      },
+      {
+        "container": "fx-facts",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.7109004739336493
+      }
+    ],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--roster",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--lineup",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--staff",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--sched",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--stats",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--moves",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--fin",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--honors",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "club-detail--chron",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "stress--long-name-sit",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "screen": "stress--open-menu",
+    "gaps": [],
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  }
+]

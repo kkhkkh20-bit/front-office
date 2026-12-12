@@ -39,8 +39,15 @@ function hs5Results(S){
 }
 /* Compare runs contributed above the league rate at qualifying workloads.
    Pitchers: earned runs prevented. Hitters: OPS above the league rate times PA, in runs. */
+/* review9 12-12 #2: a transfer during the season keeps the season row whole (player cards, draft) and notes how far it had come at the old
+   school: e.yS[y] = [{s: school left, r: copy of the row then}]. The player-of-the-year compares each school's own part and stores that school. */
+function hs5MoveMark(e,from){ if(!hs5Live()||!e||!Array.isArray(e.y)||!from)return; /* not in the initial world (identical to main) */ const y=G.year, r=e.y.find(x=>x[0]===y); if(!r)return;
+  const M=e.yS||(e.yS={}); for(const k of Object.keys(M))if(+k<y-1)delete M[k]; const L=M[y]||(M[y]=[]); if(L.some(x=>x.s===from&&JSON.stringify(x.r)===JSON.stringify(r)))return; L.push({s:from,r:r.slice()}); }
+function hs5Parts(x,y){ const L=x.e&&x.e.yS&&x.e.yS[y]; if(!Array.isArray(L)||!L.length)return [x]; const K=x.isP?AM_PK:AM_BK, out=[]; let prev=null;
+  const part=(arr,s)=>{ const row=amRowObj(x.e,arr); if(prev)for(const k of K)row[k]=(row[k]||0)-(prev[k]||0); prev=amRowObj(x.e,arr); return {...x,sch:s,row}; };
+  for(const m of L)out.push(part(m.r,m.s)); out.push(part(x.e.y.find(r=>r[0]===y)||L[L.length-1].r,x.sch)); return out.filter(o=>K.some(k=>o.row[k]>0)); }
 function hs5Player(S){
-  const y=S.y, all=amYearRows(y,'hs'), teamG=amTeamG(y,'hs'), B=S.tot.hs;
+  const y=S.y, all=amYearRows(y,'hs').flatMap(x=>hs5Parts(x,y)), teamG=amTeamG(y,'hs'), B=S.tot.hs;
   const batting=bRate(hs5BatTotal(all)).ops, pitching=B.outs?B.er/B.outs:0;
   let best=null;
   for(const x of all){

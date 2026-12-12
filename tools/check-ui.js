@@ -15,7 +15,8 @@ const FILE=(()=>{ if(process.env.HIDDEN==='0')return SRC_FILE; let h=fs.readFile
   h=h.replace('<script','<script>window.__sw=function(e){ try{ console.error("[숨은 오류] "+(e&&e.message||e)+" @"+String(e&&e.stack||"").split("\\n")[1]); }catch(x){} };</script><script');
   const out=path.join(os.tmpdir(),'dsj-check-'+process.pid+'.html'); fs.writeFileSync(out,h); return out; })();
 const QUICK=process.env.QUICK==='1';
-(async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{}); const W=+process.env.W||1280; const ctx=await b.newContext({viewport:{width:W,height:W<600?844:860},isMobile:W<600,hasTouch:W<600}); const pg=await ctx.newPage();
+if(process.env.UI_GAPS_ONLY==='1'){process.env.PHASE='after';process.env.STRICT='1';process.env.HTML=process.env.HTML||SRC_FILE;require('./lib/ui-gap-audit.cjs').runStandalone().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(FILE!==SRC_FILE)fs.rmSync(FILE,{force:true});});}
+else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{}); const W=+process.env.W||1366; const ctx=await b.newContext({viewport:{width:W,height:W<600?844:(+process.env.H||768)},isMobile:W<600,hasTouch:W<600}); const pg=await ctx.newPage();
   const probs=[]; let where='부팅'; const seen=new Set();
   const add=(k,msg)=>{ const key=k+'|'+msg.slice(0,160); if(seen.has(key))return; seen.add(key); probs.push(`[${k}] ${where}: ${msg.slice(0,300)}`); };
   pg.on('pageerror',e=>add('예외',e.message+(e.stack?' @'+(e.stack.split('\n')[1]||'').trim():'')));
@@ -178,7 +179,7 @@ const QUICK=process.env.QUICK==='1';
   /* 넓은 모니터(1920px): 본문이 가운데 좁은 폭(1180px)에 갇혀 태블릿처럼 보이면 안 된다(itch 전체화면에서 발견) */
   if(W>=1000){ where='넓은 모니터'; await pg.setViewportSize({width:1920,height:1080}); await ev(()=>{ closeSheets(); A.tab('home'); }); await pg.waitForTimeout(150);
     const ww=await ev(()=>{ const w=document.querySelector('main.content'); return w?Math.round(w.getBoundingClientRect().width):0; }); if(ww&&ww<1500)add('넓은 모니터',`1920px 화면에서 본문 폭 ${ww}px(1500px 이상이어야 함)`);
-    await pg.setViewportSize({width:W,height:860}); await pg.waitForTimeout(100); }
+    await pg.setViewportSize({width:W,height:+process.env.H||768}); await pg.waitForTimeout(100); }
   /* 1군 홈구장 그림: 관중석의 방사선(통로선)이 관중석 밖(하늘·화면 위)으로 튀어나오면 안 된다(itch 플레이 스크린샷) */
   { where='홈구장 그림'; const r=await ev(()=>{ closeSheets(); UI.cmap='home'; A.go('staff:train'); const svg=document.querySelector('svg.campus'); if(!svg)return null;
       const st=[...svg.querySelectorAll('path')].find(e=>e.getAttribute('fill')==='#5d6670'); const L=[...svg.querySelectorAll('path')].filter(e=>e.getAttribute('stroke')==='#4c545c'); if(!st||!L.length)return {n:0};
@@ -638,6 +639,15 @@ const QUICK=process.env.QUICK==='1';
     where='FA 협상 창'; await ev(()=>{ const id=(G.fa.pool||[]).find(i=>G.players[i]); if(id!=null)A.negOpen('fa:'+id); }); await pg.waitForTimeout(100); await ev(()=>closeSheets());
     await monkey('스토브리그 FA',+process.env.MONKEY||4);
     where='사임 → 야인'; await ev(()=>{ A.tab('me'); A.resignAsk(); A.resignGo(); }); await pg.waitForTimeout(200); await crawl('야인'); }
+  /* Shared packing audit: uncaught gaps >30% of viewport fail, including legacy containers. */
+  where='패널 빈 공간';
+  const {audit}=require('./lib/ui-gap-audit.cjs');
+  const gapContext=await b.newContext({viewport:{width:W,height:W<600?844:(+process.env.H||768)},isMobile:W<600,hasTouch:W<600});
+  const gapPage=await gapContext.newPage();await gapPage.route('https://**/*',r=>r.abort());await gapPage.goto(serving.url);await gapPage.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+  const rows=await audit(gapPage,{root:path.resolve(__dirname,'..'),phase:'after',mobile:W<600});await gapContext.close();
+  fs.writeFileSync(path.join(__dirname,'../docs/claude/ui-gaps-1212',W<600?'after-390.json':'after.json'),JSON.stringify(rows,null,2));
+  for(const r of rows){for(const g of r.gaps)if(g.ratio>30)add('패널 공백',r.screen+' '+g.container+' '+g.column+'열 '+g.ratio+'%');if(r.dimensions[0]>r.dimensions[1]+1)add('가로 넘침',r.screen+' '+r.dimensions);if(W>=700&&r.dimensions[2]>r.dimensions[3]+1)add('페이지 스크롤',r.screen+' '+r.dimensions);}
+  console.log('  패널 순회 '+rows.length+'화면');
   console.log(`  막 누르기 ${clicks}번`);
   if(probs.length){ console.log(probs.join('\n')); console.log(`화면 점검: 문제 ${probs.length}건`); process.exitCode=1; return; }
   console.log('화면 점검: 문제 없음');
