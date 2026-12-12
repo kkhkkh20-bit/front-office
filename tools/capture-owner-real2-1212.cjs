@@ -53,6 +53,9 @@ function balances(){
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://**/*',r=>r.abort());
     await page.goto(server.url);
+    const updates=page.locator('.tpn-w');
+    if(await updates.isVisible())await updates.getByRole('button',{name:'확인',exact:true}).click();
+    await updates.waitFor({state:'hidden'});
     await page.evaluate(()=>window.fronttimeOpen());
     await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
     await page.evaluate(start);
