@@ -44,6 +44,8 @@ Object.assign(A,{
   retWar(v){ G.cfg=G.cfg||{}; G.cfg.retWar=+v; save(); render(); },
   goalTalk(v){ const r=goalTalk(v); if(r)toast(r); save(); render(); },
   ivFolNow(){ if(G.iv&&G.iv.k==='follow'&&!G.iv.done){ ivAuto(); toast('홍보팀이 후속 질문에 대신 답했습니다.'); save(); try{ renderSheet(); }catch(e){} render(); } },
+  jobOfferCfg(v){ jobMuteSet(v==='0'); save(); render(); }, /* 설정 › 진행 › 다른 구단 단장 제의 받기 (owner 12-12) */
+  jobMute(){ jobMuteSet(true); toast('앞으로 다른 구단 단장 제의를 받지 않습니다. 설정 › 진행에서 다시 켤 수 있습니다.'); save(); render(); },
   psNoCast(v){ G.cfg=G.cfg||{}; G.cfg.psNoCast=v==='1'; save(); render(); },
   ivFolDel(v){ G.cfg=G.cfg||{}; G.cfg.ivFolDel=v==='1'; if(v==='1'&&G.iv&&G.iv.k==='follow'&&!G.iv.done)ivAuto(); save(); render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} },
   actMode(v){ try{ localStorage.setItem(ACT_MODE_KEY,v==='compact'?'compact':'all'); }catch(e){} render(); if(UI.sheet!=null)try{ renderSheet(); }catch(e){} }, /* 선수 화면 버튼 표시(기기마다) */
