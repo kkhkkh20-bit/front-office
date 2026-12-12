@@ -172,9 +172,9 @@ function rsPhotosOnly(photos){
   const m=exlPhotoMatch(rows,playerF,clubs);
   for(const [r,f] of m.assign){ const e=patchImageSet('p:'+r.p.id,src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.cimg)delete G.cimg['p:'+r.p.id]; rep.linked++; }
   Object.assign(rep,{ambiguous:m.ambiguous,unknown:m.unknown,dupes:m.dupes,kept:m.kept});
-  const seen=new Set();
+  const seen=new Set(), small=new Map(photos.map(x=>[x.path,x.small]));
   for(const f of logoF){ const tid=clubs.get(exlNameKey(exlFileParts(f).base)); if(tid==null||!G.teams[tid]){ rep.unknown.push(f); continue; } if(seen.has(tid)){ rep.dupes.push({f,name:tfull(tid)}); continue; } seen.add(tid);
-    const e=patchImageSet('club:'+tid,src.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.teams[tid].logo?.img)delete G.teams[tid].logo.img; rep.logos++; }
+    const e=patchImageSet('club:'+tid,src.get(f),small.get(f)); if(e){ rep.errors.push(f+': '+e); continue; } if(G.teams[tid].logo?.img){delete G.teams[tid].logo.img; delete G.teams[tid].logo.imgSmall;} rep.logos++; }
   rep.rows=rows.length; rep.noPhoto=players.filter(p=>!patchImage('p:'+p.id)).length;
   if(rep.staff.length)rsStaffPhotos(photos.filter(x=>rep.staff.includes(x.path)),rep);
   return rep;
