@@ -2,6 +2,12 @@
 
 Updated 2026-12-12.
 
+## limits-ui-1212-ready
+
+- Shared count/D-day chip, schedule "다가오는 마감" (30 days), inbox D-7/D-1 alerts (ledger G.limAl, mail id `dl:`). Table and checks: [limits-ui-1212.md](limits-ui-1212.md).
+- Same output vs main differs only by the alert mails/ledger: `STRIP=tools/same-output-strip-limits-1212.cjs` PASS (3 seeds, 5 stages, identical R() counts).
+- 12-11 has 1 failure and 11-09b 1 failure that main fails identically (견제 강화 도루 난수; ovsPlateFixture undefined).
+
 ## staff-world-1212-ready
 
 - Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
