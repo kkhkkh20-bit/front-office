@@ -20264,10 +20264,12 @@ T('[12-11 부상 2단계] 주간 의무팀 보고는 시즌 중 우리 1군 고�
   fresh();
   G.day=G.cal.open+10;
   const L=actOf(G.user).filter(q=>!q.isP&&!(q.injOut>0));
-  for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; }
+  /* old: fat=0 guaranteed low risk and the first batter at 80 guaranteed high. Main injury calibration also includes constitution/history/club factors. Keep unrelated natural high-risk players already resting, and select a real fatigue-crossing batter. All report/rest/RNG assertions below stay unchanged. */
+  for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; if(injRiskOf(q).t>=2)q.fatRest={tid:G.user,until:G.day+7}; }
+  const p=L.find(q=>{if(injRiskOf(q).t>=2)return false;q.fat=80;const high=injRiskOf(q).t>=2;q.fat=0;return high;});ok(p,'준비: 피로로 고위험이 되는 건강한 타자');
   const n0=G.mail.length, rng=globalThis.__rngState();
   ok(injRiskWeekly()===null&&G.mail.length===n0,'고위험 선수가 없는데 보고가 옴');
-  const p=L[0]; p.fat=80;
+  p.fat=80;
   const m=injRiskWeekly();
   ok(m&&G.mail[0]===m&&m.body.includes(p.name)&&m.acts.some(x=>x.a==='medRest'&&x.v===p.id),'고위험 선수가 보고에 없음');
   ok(!actOf(otherT()).some(q=>m.body.includes('· '+q.name+'(')),'다른 구단 선수가 보고에 들어감');
@@ -20723,8 +20725,10 @@ T('[12-11w 기록 표시] 선수 기록표 통산은 넣은 시즌으로 바뀐 
 });
 T('[postreview2 12-11 #1] 주간 부상 위험 휴식: AI 구단도 같은 처리 함수로 스태프 기본값(휴식 성향)만큼 7일 휴식, 우리 구단은 요청으로만, 주 난수 없음',()=>{
   fresh(); G.day=G.cal.open+10; const me=G.user, a=otherT(), r0=__rngCalls();
-  for(const t of G.teams)for(const q of actOf(t.id)){ q.fat=0; delete q.fatRest; }
-  const pa=actOf(a).find(q=>!q.isP&&!(q.injOut>0)), pu=actOf(me).find(q=>!q.isP&&!(q.injOut>0)); pa.fat=80; pu.fat=80;
+  /* old: the first healthy batter at fatigue 80 was always high risk. Select the actual crossing tier after main's injury calibration, with unrelated high-risk teammates already resting. */
+  for(const t of G.teams)for(const q of actOf(t.id)){ q.fat=0; delete q.fatRest;if(injRiskOf(q).t>=2)q.fatRest={tid:t.id,until:G.day+7}; }
+  const target=tid=>actOf(tid).find(q=>{if(q.isP||q.injOut>0||injRiskOf(q).t>=2)return false;q.fat=80;const high=injRiskOf(q).t>=2;q.fat=0;return high;});
+  const pa=target(a),pu=target(me);ok(pa&&pu,'준비: 두 구단 피로 고위험 타자');pa.fat=80;pu.fat=80;
   ok(injRiskOf(pa).t>=2&&injRiskOf(pu).t>=2,'준비: 고위험 '+injRiskOf(pa).t+'/'+injRiskOf(pu).t);
   G.teams[a].restPolicy='active'; const n=injRiskAiRest();
   ok(n>=1&&pa.fatRest&&pa.fatRest.tid===a&&pa.fatRest.until===G.day+7&&fatigueWeekRest(pa,G.day+1),'AI 고위험 선수 7일 휴식');
@@ -20732,7 +20736,7 @@ T('[postreview2 12-11 #1] 주간 부상 위험 휴식: AI 구단도 같은 처�
   ok(!injRiskRestFor(a,pu)&&!pu.fatRest&&!injRiskRestFor(me,pa),'다른 구단 선수에게 휴식 지시 안 됨');
   const u=pa.fatRest.until; G.day++; injRiskAiRest(); ok(pa.fatRest.until===u,'이미 쉬는 선수는 그대로'); G.day--;
   ok(injRiskRest(pu)&&pu.fatRest.tid===me&&pu.fatRest.until===pa.fatRest.until,'우리 요청도 같은 처리 함수·같은 기간');
-  const b=G.teams.find(t=>t.id!==me&&t.id!==a).id, pb=actOf(b).find(q=>!q.isP&&!(q.injOut>0)); pb.fat=80; const tb=injRiskOf(pb).t; G.teams[b].restPolicy='minimal'; injRiskAiRest();
+  const b=G.teams.find(t=>t.id!==me&&t.id!==a).id, pb=target(b);ok(pb,'준비: 최소 성향 구단 피로 고위험 타자');pb.fat=80; const tb=injRiskOf(pb).t; G.teams[b].restPolicy='minimal'; injRiskAiRest();
   ok(tb===3?!!pb.fatRest:!pb.fatRest,'최소 성향은 매우 높음만 '+tb);
   ok(__rngCalls()===r0,'주 난수 '+(__rngCalls()-r0));
   const s=JSON.stringify(Object.values(G.players).map(q=>q.fatRest||0)); const per=period; try{ period=()=>'offseason'; injRiskAiRest(); }finally{ period=per; } ok(JSON.stringify(Object.values(G.players).map(q=>q.fatRest||0))===s,'시즌 밖에는 쉬게 하지 않음');
@@ -22478,6 +22482,15 @@ T('[수비 전술판] 같은 실제 땅볼에서 전진과 시프트의 수비 �
   ok(__rngCalls()===calls&&__rngState()===state,'같은 타구에서 전술별 판정은 별도 난수');
 });
 
+
+T('[단장 사비 12-12] AI 월급 중복 지급 없이 실제 지출',()=>{fresh();const t=G.teams.find(t=>t.id!==G.user),S=aiPersonalState(t.id);G.day=dnum(G.year,4,1);aiPersonalPay(t.id);const cash=S.cash;ok(cash>0,'월급 없음');aiPersonalPay(t.id);ok(S.cash===cash,'월급 중복');const club=t.cash;personalActivity('owner',null,t.id);ok(S.cash===cash-PERSONAL_ACT.owner.cost&&S.spent===PERSONAL_ACT.owner.cost,'개인 지출 없음');ok(t.cash===club,'구단 돈 차감');});
+T('[단장 사비 12-12] 사용자와 AI 같은 회식 비용 효과 제한',()=>{fresh();const a=G.user,b=G.teams.find(t=>t.id!==a).id;for(const tid of [a,b]){const S=personalState(tid);S.cash=100;S.last={};S.uses={};delete S.wk;G.mgr[tid].rel=50;for(const p of playersOf(tid))p.mor=50;withRng(77,()=>personalActivity('team',null,tid));ok(S.cash===92&&S.spent===8,'회식 비용 다름');ok(G.mgr[tid].rel===51&&playersOf(tid).every(p=>p.mor===52),'회식 효과 다름');const n=S.history.length;personalActivity('team',null,tid);ok(S.cash===92&&S.history.length===n,'재사용 제한 없음');}});
+T('[단장 사비 12-12] 주간 결정 월급 마이그레이션 메인 RNG 보존',()=>{fresh();const t=G.teams.find(t=>t.id!==G.user);G.day=dnum(G.year,4,1);const r=__rngState(),n=__rngCalls();for(let i=0;i<52;i++){G.day+=7;aiPersonalPay(t.id);aiPersonalWeek(t.id);}ok(__rngState()===r&&__rngCalls()===n,'메인 RNG 변경');ok(t.gm.personal.spent>0,'주간 정책 지출 없음');const s=JSON.stringify(t.gm.personal);aiPersonalState(t.id);aiPersonalState(t.id);ok(JSON.stringify(t.gm.personal)===s,'초기화 비멱등');const before=JSON.stringify(G);WORLD_BUILD++;try{aiPersonalDaily();aiPersonalWeek(t.id);aiPersonalPay(t.id);}finally{WORLD_BUILD--;}ok(JSON.stringify(G)===before,'WORLD_BUILD 변경');});
+T('[단장 사비 12-12] 에이전트 친분과 구단주 결재 동등식',()=>{fresh();const b=G.teams.find(t=>t.id!==G.user).id,ag=G.agents.find(a=>!a.self);for(const tid of [G.user,b]){const S=personalState(tid);S.cash=100;agRels(ag)[tid]=50;personalActivity('agent',ag.id,tid);ok(S.cash===98&&agRel(ag,tid)===51,'에이전트 비용 효과 다름');const p=capexOddsT(tid,1000);personalActivity('owner',null,tid);ok(cwRapMod(tid)>0&&capexOddsT(tid,1000)>p,'구단주 판단에 친밀도 미반영');}});
+
+T('[단장 사비 12-12] AI 결산 연봉 잔액 성과급과 친밀도 감쇠 공통',()=>{fresh();const t=G.teams.find(t=>t.id!==G.user),S=aiPersonalState(t.id),sal=gmCon(t.gm,t.id).sal;G.day=dnum(G.year,4,1);aiPersonalPay(t.id);const b=aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);ok(b===gmPersonalBonus(sal,t.id,{champ:t.id},[{tid:t.id}]),'성과급 식 다름');ok(S.cash===sal+b,'연봉 잔액 누락');const cash=S.cash;aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);G.day=dnum(G.year,12,1);aiPersonalPay(t.id);ok(S.cash===cash,'결산 또는 월급 중복');G.day=G.cal.open+90;for(const tid of [G.user,t.id]){const x=cwRapP('own',tid);x.rap=40;x.rapD=G.day-70;cwRapWeek(tid);ok(x.rap===39.5,'친밀도 감쇠 차이');}});
+
+T('[단장 사비 12-12] 야인일 때 전 소속 구단도 AI 개인 지갑과 관계만 사용',()=>{fresh();const tid=G.user,userCash=personalState().cash;G.unemp={from:tid};if(!team(tid).gm)team(tid).gm=mkGM(tid);G.day=dnum(G.year,4,1);const S=aiPersonalState(tid),r=__rngState();aiPersonalPay(tid);const cash=S.cash;withRng(11,()=>personalActivity('owner',null,tid,true));ok(S.cash===cash-2&&G.personal.cash===userCash,'야인 지갑을 AI가 사용');ok(S.contacts['own:'+tid]?.bond>30&&!G.personal.contacts['own:'+tid],'야인 관계를 AI가 사용');ok(__rngState()===r,'야인 AI 처리 난수');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
