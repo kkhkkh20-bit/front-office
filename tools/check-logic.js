@@ -21995,6 +21995,7 @@ T('[scenarios 12-12] 기본 새 게임은 시나리오와 무관: G.scn 없음, 
   const L=__src1122('src/ui/shell/01_layout.js'); ok(L.includes('data-a="scnMode"')&&L.includes('시나리오로 시작')&&L.includes("if(st==='scn')return scnPickView();"),'새 게임 화면 카드와 단계');
   const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v);')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
 });
+function fob1212Pl(pred){ const L=Object.values(G.players).filter(p=>p.foreign&&p.team!=null&&!p.isP===!p.isP); for(const p of L){ if(pred&&!pred(p))continue; p.hist=(p.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=6;k++)p.hist.push({y:G.year-k,lvl:'1군',t:p.team,war:2,pa:400,g:120}); return p; } return null; }
 T('[외국인 OB 12-12] 은퇴한 외국인 선수는 고국 리그 코치·스카우트·에이전트 기록을 얻고, 해외 구단 주요 인물과 경력 줄에 나온다(주 난수 없음, 두 번 불러도 하나)',()=>{ fresh(); G.fob=[];
   const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); ok(p,'후보 선수'); const t=p.team; p.retY=G.year; p.team=null;
   const r0=__rngCalls(); const f=fobRetire(p); ok(__rngCalls()===r0,'주 난수 그대로');
