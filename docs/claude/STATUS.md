@@ -2,6 +2,12 @@
 
 Updated 2026-12-12.
 
+## drs-1212-ready
+
+- DRS from simulated events only (46d dzCalc: range with errors as made, errors, GB double plays, 0.75 x FRV arm, catcher steals; no framing: 46e called strikes depend on zone only). Display + Golden Glove only; WAR, OAA, main R() unchanged. Report/tables: [drs-1212.md](drs-1212.md).
+- Storage appends dz[23..25] and league d[24..37] only when events happen; old saves read 0, no migration.
+- ONLY="수비" fails 1 test (견제 강화 RNG); same failure on unchanged origin/main.
+
 ## staff-world-1212-ready
 
 - Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
