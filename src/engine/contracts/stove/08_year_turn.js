@@ -21,7 +21,7 @@ function yearTurn(){ if(seasonYearPending())return false; newYear(); planSup(); 
 function lateYearTurn(){ if(dobj(G.day).y<=G.year||seasonYearPending())return;
   if(G.last&&G.last.y===G.year){if(G.rolled!==G.year){offseason();offseasonMgr();try{stadAI();}catch(e){}}
     if(G.fa&&!G.fa.open&&!G.fa.closed){G.faAnnY=G.year;faAnnounce();}
-    if(!G.contract||G.contract.y<G.year){contractStart();aiCapAll();try{aiDebtDump();}catch(e){}capWarnUser();}
+    if(!G.contract||G.contract.y<G.year){contractStart();try{fgnEarlySwap();}catch(e){}aiCapAll();try{aiDebtDump();}catch(e){}capWarnUser();}
   }
   yearTurn();try{personalMonthlyPay();}catch(e){} /* 미뤄진 1월 급여도 새 회계연도에서 한 번 지급한다. */
 }
