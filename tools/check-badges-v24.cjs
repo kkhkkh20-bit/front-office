@@ -11,13 +11,20 @@ const checks=[];function check(s,v){assert.ok(v,s);checks.push(s);console.log('P
  check('98 overseas clubs and 83 schools have distinct source images',await page.evaluate(()=>Object.keys(BADGE_OV).length===98&&Object.keys(BADGE_SCH).length===83&&new Set(Object.values(BADGE_OV).map(b=>b.l)).size===98&&new Set(Object.values(BADGE_SCH).map(b=>b.l)).size===83));
  check('unknown affiliations use empty badge and no palette fallback',await page.evaluate(()=>ovBadge('bad',0)===''&&ovColors('bad',0)===null&&schBadge('unknown')===''));
  check('all badge exports decode as 64/128px WebP with valid palettes',await page.evaluate(async()=>{const badges=[...Object.values(BADGE_OV),...Object.values(BADGE_SCH)];if(!badges.every(b=>b.col.length===3&&b.col.every(c=>/^#[0-9a-f]{6}$/i.test(c))))return false;return (await Promise.all(badges.flatMap(b=>[['s',64],['l',128]].map(async([key,size])=>{if(!b[key].startsWith('data:image/webp;base64,'))return false;const i=new Image();i.src=b[key];await i.decode();return i.naturalWidth===size&&i.naturalHeight===size;})))).every(Boolean);}));
- check('10 expansion kits and 80 nickname/palette combinations decode at 64/128/256px',await page.evaluate(async()=>{
+ check('10 expansion kits and 160 new/legacy nickname variants decode at 64/128/256px',await page.evaluate(async()=>{
   if(Object.keys(BADGE_EXP).length!==10||Object.keys(BADGE_EXP_NICK).length!==8)return false;
+  const legacy=['다이노스','위즈','히어로즈','레인저스','썬더스','팰컨스','마린스','블루윙스','스타즈','유니콘스'];
+  const nicknames=[...EXP_NICK,...legacy];
   for(let i=0;i<EXP_KIT.length;i++){
    const tid=TEAM_DEF.length+i;
-   const list=i<2?[BADGE_EXP[tid]]:EXP_NICK.map(nick=>expBadge(tid,nick));
-   if(list.some((item,index)=>item.k!==EXP_KIT[i].key||item.m!==40||(i>=2&&item.n!==EXP_NICK[index])))return false;
-   if(new Set(list.map(item=>item.s)).size!==list.length)return false;
+   const list=i<2?[BADGE_EXP[tid]]:nicknames.map(nick=>expBadge(tid,nick));
+   if(i>=2){
+    if(Object.keys(BADGE_EXP_NICK[tid]).length!==nicknames.length)return false;
+    if(list.some((item,index)=>!item||item.n!==nicknames[index]||item!==BADGE_EXP_NICK[tid][nicknames[index]]))return false;
+    if(expBadge(tid,EXP_NICK_FALLBACK)!==expBadge(tid,'오비츠')||expBadge(tid,'뉴스타즈')!==expBadge(tid,'스타즈'))return false;
+    if(new Set(list.slice(0,EXP_NICK.length).map(item=>item.s)).size!==EXP_NICK.length)return false;
+   }
+   if(list.some(item=>item.k!==EXP_KIT[i].key||item.m!==40))return false;
    for(const item of list)for(const [key,size] of [['s',64],['l',128],['c',256]]){
     if(!item[key].startsWith('data:image/webp;base64,'))return false;
     const im=new Image();im.src=item[key];await im.decode();

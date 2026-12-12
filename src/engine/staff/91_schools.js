@@ -26,7 +26,7 @@ function schNewCoach0(S,seed,skip){ let ob=null;
 function schGenCoach(S){ let from=null; try{ from=pick(G.teams).id; }catch(e){}
   return {id:'h'+Math.floor(R()*1e9),name:genName(),age:ri(38,62),sty:pick(HS_STY),rep:Math.round(clamp(N(50,12),25,85)),ob:null,from,car:`${exCareer('bc')} · 고교 지도자`,alma:R()<.3,y0:G.year-ri(0,12)}; }
 /* 감독 교체: 친분은 새 감독 기준으로 다시 시작한다(전 감독과 쌓은 정은 조금만 남는다) */
-function schSetCoach(S,c,why){ const old=S.coach; if(old&&old.id!==c.id)schDropMarket(old.id); if(old&&old.sh&&old.sh.ob&&!(c.sh&&c.sh.ob===old.sh.ob)&&G.ob){ const o=G.ob.find(x=>x.id===old.sh.ob); if(o&&o.alt&&o.alt.k==='hsx')o.alt=null; } /* shadow ex-player of a pool-origin coach is free again (91d cpHsSwap) */ if(old&&old.ob&&G.ob){ const o=G.ob.find(x=>x.id===old.ob); if(o&&o.alt&&o.alt.k==='hs')o.alt=null; } S.coach=c;
+function schSetCoach(S,c,why){ const old=S.coach; if(old?.id!==c.id){hs5CoachChange(S,old);if(old)schDropMarket(old.id);} if(old&&old.sh&&old.sh.ob&&!(c.sh&&c.sh.ob===old.sh.ob)&&G.ob){ const o=G.ob.find(x=>x.id===old.sh.ob); if(o&&o.alt&&o.alt.k==='hsx')o.alt=null; } /* shadow ex-player of a pool-origin coach is free again (91d cpHsSwap) */ if(old&&old.ob&&G.ob){ const o=G.ob.find(x=>x.id===old.ob); if(o&&o.alt&&o.alt.k==='hs')o.alt=null; } S.coach=c;
   for(const t in S.rel){ const r0=schRel0(S,+t); S.rel[t]=Math.round(r0+(S.rel[t]-r0)*.25); }
   if(c.ob){ const o=G.ob&&G.ob.find(x=>x.id===c.ob); if(o&&(o.fame>=60||o.team===G.user))try{ wire('아마',`${tshort(o.team)} 출신 ${c.name}, ${c.alma?'모교 ':''}${S.n} 감독 부임`,{tid:o.team}); }catch(e){}
     if(o&&o.team===G.user)try{ mail('스카우트팀',`우리 구단 출신 ${c.name}, ${S.n} 감독으로`,`${c.name}(${c.car})이(가) ${S.n} 감독을 맡았습니다. 우리 구단 출신이라 처음부터 ${schRelLbl(schRel(S))} 사이입니다. 그 학교 선수 정보가 더 잘 들어옵니다.`,{kind:'스카우트'}); }catch(e){} }
@@ -48,13 +48,27 @@ function schYear(){ const L=Object.values(schList()); let out=0, outF=0;
 function schShadowNext(S,c){ const n=schNewCoach0(S,false), prev=c.sh;
   if(prev&&prev.ob&&prev.ob!==n.ob&&G.ob){ const o=G.ob.find(x=>x.id===prev.ob); if(o&&o.alt&&o.alt.k==='hsx')o.alt=null; }
   if(n.ob&&G.ob){ const o=G.ob.find(x=>x.id===n.ob); if(o){ o.alt={k:'hsx',t:'휴식 중'}; const l=o.log||[]; if(l.length&&l[l.length-1].y===G.year&&l[l.length-1].t===`${S.n} 감독 부임`)l.pop(); } }
-  c.sh={age:n.age,rep:n.rep,ob:n.ob||null}; return c.sh; }
+  c.sh={age:n.age,rep:n.rep,ob:n.ob||null,marketFresh:true}; return c.sh; }
 /* 고교 감독이 프로 스태프 후보로: 절반은 2군·잔류군 코치, 절반은 스카우트(그 권역 인맥) */
-function schToMarket(S){ const c=S&&S.coach; if(!c||(c.sh||c).age>=66)return null; /* shadow: the old world's coach decides whether the old draws happen */ const listed=[...(G.cmarket||[]),...(G.scoutMarket||[])].filter(x=>schPerson(x)===c.id); if(listed.length){const keep=listed[0];schDropMarket(c.id,keep);return keep;} const sk=Math.round(clamp(40+c.rep*.3+N(0,4),35,75)), dv=Math.round(clamp(46+c.rep*.3+(c.sty==='육성형'?5:0)+N(0,4),35,80));
+function schToMarket(S){
+  const c=S&&S.coach;
+  if(!c||(c.sh||c).age>=66)return null;
+  const keep=[...(G.cmarket||[]),...(G.scoutMarket||[])].find(x=>schPerson(x)===c.id);
+  if(c.sh?.marketFresh)delete c.sh.marketFresh;
+  // review6 12-12 (main RNG): an existing card is returned before any draw, as before review4 (no main R() for a card that would be thrown away).
+  if(keep){ schDropMarket(c.id,keep); return keep; }
+  const rolled=schMarketCard(S,c);
+  const k=rolled.id[0];
+  if(k==='c'){ try{ cpHsToPro(rolled,c,S); }catch(e){} (G.cmarket=G.cmarket||[]).push(rolled); }
+  else (G.scoutMarket=G.scoutMarket||[]).push(rolled);
+  (G.schOut=G.schOut||[]).push({id:rolled.id,k,n:S.n});
+  return rolled;
+}
+function schMarketCard(S,c){ const sk=Math.round(clamp(40+c.rep*.3+N(0,4),35,75)), dv=Math.round(clamp(46+c.rep*.3+(c.sty==='육성형'?5:0)+N(0,4),35,80));
   if(R()<.5){ const x=mkCoach(pick(['fm','fp','fb','fd','rs','rb'])); x.id='c'+c.id; x.name=c.name; x.age=c.age; x.car=`${S.n} 감독 ${G.year-c.y0+1}년 · ${c.car}`; x.hs=S.n; x.hsCoach=c.id; if(c.ob)x.ob=c.ob; for(const k of CDOM[x.role])x.ab[k]=clamp(sk+ri(-3,3),25,85); x.ab.yng=clamp(dv,25,88); coachSync(x); x.sal=round5(clamp(60+(Math.max(x.sk,x.dv)-50)*4,45,200));
-    try{ cpHsToPro(x,c,S); }catch(e){} (G.cmarket=G.cmarket||[]).push(x); G.schOut.push({id:x.id,k:'c',n:S.n}); return x; }
+    return x; }
   const s=stAttr(mkScout(clamp(Math.round(c.rep/22),2,4))); s.id='s'+c.id; s.name=c.name; s.age=c.age; s.area=S.area; s.region=areaDef(S.area).reg; s.hs=S.n; s.hsCoach=c.id; s.car=`${S.n} 감독 출신 · ${S.area} 고교 인맥`; if(c.ob)s.ob=c.ob;
-  (G.scoutMarket=G.scoutMarket||[]).push(s); G.schOut.push({id:s.id,k:'s',n:S.n}); return s; }
+  return s; }
 /* 같은 학교 감독의 코치·스카우트 카드는 하나의 사람이다. 구 저장의 역할 접두사 ID도 읽는다. */
 function schPerson(k){return k&&k.hs?(k.hsCoach||(/^[cs]h/.test(String(k.id))?String(k.id).slice(1):null)):null;}
 function schDropMarket(person,keep){

@@ -39,19 +39,23 @@ function analysisPitchCard(p,y){
   return `<section class="card an-pitch"><h3>${y} 시즌 투구 백분위</h3><p class="small muted">1군 정규시즌 실제 투구 ${row?.n||0}구</p>
     ${rates}${details}<p class="small muted">구속·회전은 구종별 50구부터, 피안타율은 해당 구종으로 끝난 공식 타수 30회부터 표시합니다. 백분위는 같은 시즌·같은 항목에서 기준을 채운 투수가 15명 이상일 때 표시합니다.</p></section>`;
 }
+function analysisEstCard(p,y,h){
+  const line=!h?'기록 없음':p.isP?(()=>{ const r=pRate(h); return `${ipStr(h.outs||0)}이닝 · 평균자책 ${h.outs?r.era.toFixed(2):'-'} · 탈삼진 ${h.so||0} · 볼넷 ${h.bb||0}`; })():(()=>{ const r=bRate(h); return `${h.pa||0}타석 · 타율 ${fmt3(r.avg)} · OPS ${fmt3(r.ops)} · 홈런 ${h.hr||0}`; })();
+  return `<div class="an-grid"><section class="card an-est"><h3>${y} 시즌 <span class="st-est" title="${ST_EST_TIP}">추정</span></h3><p class="small">${esc(line)}</p><p class="small muted">게임 시작 전 시즌은 실제 경기를 치르지 않고 능력으로 타석·이닝 결과를 뽑아 만든 추정 기록입니다. 그래서 리그 백분위·런 밸류·타구 분석을 계산하지 않습니다. 실제 경기 기록이 있는 시즌을 고르면 볼 수 있습니다.</p></section></div>`; }
 function playerAnalysisTab(p){
   const years=[...new Set([G.year,...(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2).map(h=>h.y)])].sort((a,b)=>b-a);
   const y=years.includes(+UI.analysisY)?+UI.analysisY:(years.includes(statY())?statY():G.year), a=playerAnalysis(p,y), h=a.h;
-  const opts=optRow('analysisY',y,years.map(v=>[v,v+' 시즌']),null,'wsx');
+  const opts=optRow('analysisY',y,years.map(v=>[v,v+' 시즌'+(estSeasonY(v)?' · 추정':'')]),null,'wsx');
   const head=`<div class="row between an-head"><h2 class="sec">선수 분석</h2>${opts}</div>`;
+  if(a.est)return head+analysisEstCard(p,y,h); /* review 7: pre-start seasons are drawn from ratings, not played: no real-game percentiles or run values */
   if(p.isP)return head+`<div class="an-grid">${analysisPitchCard(p,y)}<section class="card an-pitch-season">${pctCard(p,y)}${a.s?sprayCard(p,a.s):''}</section></div>`;
   const base=pctVals(p,h), rows=[['woba','wOBA',a.observed&&a.observed.woba,1,fmt3,'실제 시즌 기록'],['avg','타율',a.observed&&a.observed.avg,1,fmt3,'실제 시즌 기록'],['slg','장타율',a.observed&&a.observed.slg,1,fmt3,'실제 시즌 기록'],['obp','출루율',base.obp,1,fmt3,'실제 시즌 기록'],['ops','OPS',base.ops,1,fmt3,'실제 시즌 기록'],['iso','순수 장타 ISO',base.iso,1,fmt3,'실제 시즌 기록'],['kp','삼진%',base.kp,-1,v=>v.toFixed(1),'실제 시즌 기록'],['bbp','볼넷%',base.bbp,1,v=>v.toFixed(1),'실제 시즌 기록'],['sb','도루',h?h.sb||0:null,1,v=>v.toFixed(0),'실제 시즌 기록'],['cs','도루 실패',h?h.cs||0:null,-1,v=>v.toFixed(0),'실제 시즌 기록']];
   const pool=Object.values(G.players).filter(q=>!q.isP&&!q.fdPool&&pctQual(false,seasonTotal(q,y,'1군'))).map(q=>{ const d=playerAnalysis(q,y),v=pctVals(q,d.h); return {...v,woba:d.observed&&d.observed.woba,avg:d.observed&&d.observed.avg,slg:d.observed&&d.observed.slg,sb:d.h.sb||0,cs:d.h.cs||0,bat:d.runs.bat,br:d.runs.run,fld:d.runs.field}; });
-  for(const id in (G.arch||{})){ if(G.players[id])continue; const q=G.arch[id]; if(q.isP)continue; const h=archSeason(q,y); if(!pctQual(false,h))continue; const l=lgBat(y,'1군'), w=wobaOf(h); pool.push({...pctVals({isP:false,arch:q},h),...bRate(h),woba:w,sb:h.sb||0,cs:h.cs||0,bat:w==null?null:(w-l.woba)/l.scale*h.pa,br:(h.sb||0)*.2-(h.cs||0)*.4}); }
+  for(const id in (G.arch||{})){ if(G.players[id])continue; const q=G.arch[id]; if(q.isP)continue; const h=archSeason(q,y); if(!pctQual(false,h))continue; const l=lgBat(y,'1군'), w=wobaOf(h); pool.push({...pctVals({isP:false,arch:q},h),...bRate(h),woba:w,sb:h.sb||0,cs:h.cs||0,bat:w==null?null:(w-l.woba)/l.scale*h.pa,br:analysisRunRuns(h,y)}); }
   const percentile=(k,v,dir)=>{ if(v==null||!h||h.pa<50)return null; const all=pool.map(v=>v[k]).filter(v=>v!=null&&Number.isFinite(v)); return all.length>=15?Math.round((all.filter(x=>dir>0?x<v:x>v).length+all.filter(x=>x===v).length/2)/all.length*100):null; }; /* 같은 값은 절반씩(모두 0이면 50, 검수 11-06) */
   const signed=v=>(v>0?'+':'')+v.toFixed(1);
   return `${head}<div class="an-grid"><section class="card"><h3>${y} 시즌 백분위</h3>${rows.map(([k,l,v,dir,fmt,n])=>analysisBar(l,v,percentile(k,v,dir),fmt,n)).join('')}<p class="small muted">백분위는 같은 시즌 1군 50타석 이상 15명부터 표시합니다. 100에 가까울수록 좋은 값이며 삼진률은 낮을수록 상위입니다. 표본이 부족하면 백분위는 비웁니다.</p></section>
-  <section class="card"><h3>${y} 시즌 가치 · 런 밸류</h3>${analysisBar('타격 런 밸류',a.runs.bat,percentile('bat',a.runs.bat,1),signed,'시즌 wOBA의 리그 평균 대비 득점')}${analysisBar('주루 런 밸류',a.runs.run,percentile('br',a.runs.run,1),signed,'도루 × 0.2 − 도루 실패 × 0.4 · 추정')}${analysisBar('수비 런 밸류',a.runs.field,percentile('fld',a.runs.field,1),signed,'추적 타구 처리·송구·도루 저지 · 리그 평균 0')}<p class="small muted">단위는 득점입니다. 주루는 도루·실패만, 수비는 추적 타구의 실제 처리 결과만 반영하며 포지션 보정·대체선수 가치는 포함하지 않습니다.</p></section>
+  <section class="card"><h3>${y} 시즌 가치 · 런 밸류</h3>${analysisBar('타격 런 밸류',a.runs.bat,percentile('bat',a.runs.bat,1),signed,'시즌 wOBA의 리그 평균 대비 득점')}${analysisBar('주루 런 밸류',a.runs.run,percentile('br',a.runs.run,1),signed,'도루·도루 실패 × 그 시즌 리그 득점 가치(WAR와 같은 식) · 리그 평균 0')}${analysisBar('수비 런 밸류',a.runs.field,percentile('fld',a.runs.field,1),signed,'추적 타구 처리·송구·도루 저지 · 리그 평균 0')}<p class="small muted">단위는 득점입니다. 주루는 도루·실패만, 수비는 추적 타구의 실제 처리 결과만 반영하며 포지션 보정·대체선수 가치는 포함하지 않습니다.</p></section>
   <section class="card"><h3>타구 유형 · 실제 경기 기록</h3>${a.s?sprayCard(p,a.s):'<p class="small muted keep">해당 시즌에 집계된 타구가 없습니다.</p>'}<p class="small muted keep">투구 코스는 경기에서 기록하지 않아 핫·콜드 존을 표시하지 않습니다.</p></section>
   <section class="card"><h3>타구 분포도 · 안타</h3>${analysisDots(p,a)}</section></div>`;
 }

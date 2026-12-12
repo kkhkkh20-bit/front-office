@@ -5,12 +5,12 @@ const {chromium}=require('playwright');
 const {startSiteServer}=require('./lib/site-server.cjs');
 
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'docs/claude/exp-kits-1212');
+const output=path.resolve(process.argv[3]||path.join(root,'docs/claude/exp-nick-1212'));
 
 function setupLeague(){
   const cities=['청주','전주','천안','울산','춘천','원주','목포','포항','김해','제주'];
-  const used=new Set(TEAM_DEF.map(t=>t.nick));
-  const nicknames=EXP_NICK.filter(nick=>!used.has(nick)).concat('뉴스타즈');
+  // Move the first two labels into the illustrated kits to show their marks in the league.
+  const nicknames=[...EXP_NICK.slice(-2),...EXP_NICK.slice(0,-2)];
   DEMO.on=false;
   withRng(1212,()=>{
     buildWorld({lite:true});
@@ -44,9 +44,10 @@ function setupLeague(){
 }
 
 async function preview(page,browser){
-  const badges=await page.evaluate(()=>Object.entries(BADGE_EXP).map(([id,b])=>({
-    id:+id+1, label:b.n||(+id===10?'방패':'왕관'), b, colors:expKit(id).pal,
-  })));
+  const badges=await page.evaluate(()=>EXP_NICK.map((label,i)=>{
+    const tid=[13,14][i]??TEAM_DEF.length+i;
+    return {label,b:expBadge(tid,label),colors:expKit(tid).pal};
+  }));
   const preview=await browser.newPage({viewport:{width:1160,height:715}});
   try{
     await preview.setContent(`<!doctype html><html lang="ko"><meta charset="utf-8"><base href="${page.url()}">
@@ -62,9 +63,9 @@ async function preview(page,browser){
       .examples span{height:16px;width:27px;border-radius:3px;border:1px solid #151a2730}
       small{color:#535b64;font-size:10px;letter-spacing:.07em}
       </style>
-      <header><h1>프런트야구 신생 구단 엠블럼</h1><p>창단 순서별 크레스트와 순위표용 16·24px 마크</p></header>
-      <main>${badges.map(({id,label,b,colors})=>`<article><img class="crest" src="${b.c}">
-        <strong>${id}구단 · ${label}</strong><div class="examples">
+      <header><h1>프런트야구 신생 구단 엠블럼</h1><p>새 별칭 10종의 크레스트와 순위표용 16·24px 마크 · 색 조합은 예시</p></header>
+      <main>${badges.map(({label,b,colors})=>`<article><img class="crest" src="${b.c}">
+        <strong>${label}</strong><div class="examples">
         <img width="16" height="16" src="${b.s}"><img width="24" height="24" src="${b.s}">
         <span style="background:${colors[0]}"></span><span style="background:${colors[1]}"></span></div>
         <small>${colors[0]} / ${colors[1]}</small></article>`).join('')}</main>`);

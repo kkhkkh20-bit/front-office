@@ -289,6 +289,17 @@ function gpNat(tid=G.user){ return gpNatRun(()=>{ const d=depth(tid), ln=gpLnOf(
 /* what the screen opens with: agreed lines where there are any, the manager's current choice elsewhere */
 function gplDefault(tid=G.user){ const g=gpCur(tid), d=depth(tid), N=gpNat(tid), L=g?g.L:{}; const pen=gpPenOf(d.pen);
   return {lnR:L.lnR?gpLnFix(L.lnR,N.lnR,tid):N.lnR,lnL:L.lnL?gpLnFix(L.lnL,N.lnL,tid):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0,tac:L.tac?Object.assign(gpTacNat(tid),tacFix(L.tac)):gpTacNat(tid),php:L.php?gpPhFit(L.php,tid):{R:null,L:null},pi:L.pi?gpPiFix(L.pi,tid):{},field:gpFieldFix(L.field,tid)}; }
+/* cafe 12-12: 포지션 진단 / 전력 구성 drew the manager's own lineup (depth) while 경기 운영 fields the agreed one. Screens read this: depth(tid)
+   with ln/start/order taken from the agreed lineup for the next game (lnL when the opponent's projected starter is a lefty, else lnR), lines whose
+   player left the entry filled as the plan screen shows them (gplDefault/gpLnFix). No agreed lineup (AI clubs, no plan, off season): depth as is.
+   Read-only, no RNG */
+function gpShowDepth(tid){ const d=depth(tid); const g=gpOn()?gpCur(tid):null; if(!g)return d; const L=g.L;
+  let h='R'; try{ const x=teamGames(tid,G.day,1)[0]; const sp=x&&x.op!=null?(projStarters(x.op,1)[0]||{}).sp:null; if(sp&&sp.th==='좌')h='L'; }catch(e){}
+  const raw=L['ln'+h]; if(!Array.isArray(raw)||raw.length!==9)return d;
+  let fx; try{ fx=gpLnFix(raw,gpNat(tid)['ln'+h],tid); }catch(e){ return d; }
+  const ln={}, order=[]; for(const [id,pos] of fx){ const p=G.players[id]; if(!p||p.team!==tid||ln[pos]||!POSS[pos])return d; ln[pos]=p; order.push(p); }
+  const on=new Set(order.map(p=>p.id)), seen=new Set(), bench=[...d.bench,...d.start].filter(p=>!p.isP&&!on.has(p.id)&&!seen.has(p.id)&&(seen.add(p.id),true));
+  return {...d,ln,start:ORDER.filter(k=>ln[k]).map(k=>ln[k]),order,bench,gpH:h}; }
 /* review 12-06 #3: an agreed line whose player left the club (trade, release) shows the manager's pick for that position, as the game does */
 function gpLnFix(L,N,tid){ const bats=actOf(tid).filter(p=>!p.isP), active=new Set(bats.map(p=>p.id)); const out=L.map(x=>[...x]); const used=new Set(out.filter(x=>active.has(x[0])).map(x=>x[0]));
   for(const x of out){ if(active.has(x[0])||x[1]==='DH'&&G.players[x[0]]?.team===tid&&G.players[x[0]].isP&&twIs(G.players[x[0]]))continue; const n=N.find(y=>y[1]===x[1]); let id=n&&!used.has(n[0])?n[0]:null; if(id==null){ const q=N.find(y=>!used.has(y[0])); id=q?q[0]:null; } if(id==null){ const b=bats.filter(p=>!used.has(p.id)).sort((a,c)=>posScore(c,x[1])-posScore(a,x[1]))[0]; id=b?b.id:null; } if(id!=null){ x[0]=id; used.add(id); } } return out; }

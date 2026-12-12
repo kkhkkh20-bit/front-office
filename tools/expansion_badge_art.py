@@ -3,6 +3,7 @@ import io
 import json
 import math
 import subprocess
+from functools import partial
 from pathlib import Path
 
 from PIL import Image
@@ -94,6 +95,53 @@ MOTIFS = {
     ''',
 }
 
+
+MOTIFS.update({
+    '맘모스': '''
+      <path class="body" d="M6 71 12 48 29 29 49 20 65 23 78 34 83 46 80 64 88 70
+        94 65 96 73 91 84 81 87 72 84 65 74 63 61 52 66 43 78 25 83 13 79Z"/>
+      <path class="accent" d="M12 67 19 49 36 31 48 28l-8 12-9 4 3 5-10 5 2 4-9 9Z"/>
+      <path class="shade" d="M37 42 49 32 62 34 71 46 65 55 55 54 47 65 37 59 32 51Z"/>
+      <path class="rim" d="M47 40q10-6 16 3m-48 26 8-7m1 10 9-7"/>
+      <path class="white" d="M49 59Q68 70 85 47 82 71 64 75L54 72Z"/>
+      <path class="ink" d="m63 43 10 1-7 4Z"/>
+    ''',
+    '토치스': '''
+      <path class="body" d="M9 21h82v25H77L68 38h-7v31l9 7v10H30V76l9-7V38h-7l-9 8H9Z"/>
+      <path class="accent" d="M15 26h17l-10 14h-7Zm53 0h17v14h-7Zm-23 24h10v21l8 8H37l8-8Z"/>
+      <path class="white" d="M41 45c-7-10 3-16 4-24 3 3 4 7 4 10 6-4 9-10 10-17
+        9 9 10 23 0 31Z"/>
+      <path class="accent" d="M46 39c1-5 8-7 11-14 3 5 1 11-2 14Z"/>
+    ''',
+    '크레인스': '''
+      <path class="body" d="M7 64 22 42 40 52 31 25 44 12 58 19 70 31 90 34 94 42
+        72 44 61 37 52 46 66 54 61 69 43 72 26 78Z"/>
+      <path class="white" d="m17 63 9-12 22 12-10 4-14 5Zm23-34 6-10 11 7 12 8-9 1-10-8-5 8 8 16-10 1Z"/>
+      <path class="accent" d="m30 61 6 5 13-1 10-7-3 9-19 6-14-2Zm43-24 17 2-17 3Z"/>
+      <path class="speed" d="m44 73 11 11 20 3m-20-15 16 8 16 1"/>
+      <circle class="ink" cx="62" cy="32" r="2"/>
+    ''',
+    '카이츠': '''
+      <path class="body" d="M6 80 22 52 35 30 58 18 79 20 73 28 88 31 96 43 93 53 83 47
+        67 46 60 54 49 56 44 71 27 86 28 74 13 87Z"/>
+      <path class="accent" d="m57 24 27 10 7 9-23-5-13 7-10-7Z"/>
+      <path class="white" d="m34 35 13-9-9 20-11 18 17-7-5 11-9 1-13 10 8-21Z"/>
+      <path class="shade" d="m34 60 19-18 14 1-8 8-13 5-6 10-14 9Z"/>
+      <path class="ink" d="m64 32 13 4-12 3-5-5Z"/>
+    ''',
+    '페넌츠': '''
+      <path class="body" d="M17 14h10v10l63 15-63 30v17H17Z"/>
+      <path class="accent" d="m27 31 48 10-48 22Z"/>
+      <path class="white" d="m42 35 9 8-9 9-9-9Z"/>
+      <path class="rim" d="M22 20v60"/>
+    ''',
+})
+for new_nick, legacy_nick in {
+    '볼츠': '썬더스', '하이커스': '레인저스', '타이즈': '마린스',
+    '스위프츠': '블루윙스', '오비츠': '스타즈',
+}.items():
+    MOTIFS[new_nick] = MOTIFS[legacy_nick]
+
 CREAM = '#FFF7E5'
 
 
@@ -156,28 +204,28 @@ def wiz(drawing, colors):
 
 
 def heroes(drawing, _colors):
-    # The torch is the crossbar of the oversized H.
+    # The sculpted initial and the torch share one silhouette.
     return place(keyline(drawing), -7, -5, 1.14)
 
 
-def rangers(drawing, colors):
+def rangers(drawing, colors, label='RANGERS'):
     base, trim, dark, ink = colors
     return (f'<circle cx="50" cy="50" r="46" fill="{dark}" stroke="{CREAM}" stroke-width="3"/>'
             f'<circle cx="50" cy="50" r="43" fill="none" stroke="{trim}" stroke-width="1.4"/>'
             f'<circle cx="50" cy="50" r="28" fill="{base}" stroke="{trim}" stroke-width="1.2"/>'
             + place(drawing, 24, 25, .52)
-            + seal_text('RANGERS',34,123,8,upper=True,fill=CREAM)
+            + seal_text(label,34,123,8,upper=True,fill=CREAM)
             + seal_text('BASEBALL CLUB',39,134,4.8,upper=False,fill=trim)
             + f'<path d="m10 50 4-3 4 3-4 3Zm72 0 4-3 4 3-4 3Z" fill="{trim}"/>')
 
 
-def thunders(_drawing, colors):
+def thunders(_drawing, colors, label='THUNDERS'):
     base, trim, dark, ink = colors
     # A sideways electrical streak is the backing for a condensed type lockup.
     return (f'<path d="M6 64 32 57 55 20 45 45 92 32 66 55 54 83 59 62 5 75Z" fill="{base}" stroke="{ink}" stroke-width="2.4"/>'
             f'<path d="m6 70 38-10-5 8-30 9Zm57-32 20-10-5 7-17 6ZM63 63l-9 21 2-13Z" fill="{trim}"/>'
-            + word('THUNDERS','italic',50,65,90,25,fill=ink,border=ink,weight=135,angle=-11)
-            + word('THUNDERS','italic',50,62.5,90,25,fill=trim,border=ink,weight=110,angle=-11)
+            + word(label,'italic',50,65,90,25,fill=ink,border=ink,weight=135,angle=-11)
+            + word(label,'italic',50,62.5,90,25,fill=trim,border=ink,weight=110,angle=-11)
             + f'<path d="M9 45 24 40M76 66l15-5" stroke="{trim}" stroke-width="2.2"/>')
 
 
@@ -185,52 +233,79 @@ def falcons(drawing, _colors):
     return place(keyline(drawing), 1.5, -2, .97)
 
 
-def marines(drawing, colors):
+def marines(drawing, colors, label='Marines'):
     base, trim, dark, ink = colors
     return (f'<path d="M8 72C33 67 61 77 94 60 81 73 64 79 47 80 29 81 22 75 8 80Z" fill="{base}" stroke="{ink}" stroke-width="2.4"/>'
             f'<path d="M11 81C30 76 42 85 62 80 51 88 33 90 22 85Z" fill="{trim}"/>'
             + place(drawing, 56, 9, .31)
-            + word('Marines','script',50,66,84,29,fill=CREAM,border=ink,weight=97,spacing=-12,angle=-7)
-            + word('Marines','script',50,65,84,29,fill=trim,border=None,spacing=-12,angle=-7))
+            + word(label,'script',50,66,84,29,fill=CREAM,border=ink,weight=97,spacing=-12,angle=-7)
+            + word(label,'script',50,65,84,29,fill=trim,border=None,spacing=-12,angle=-7))
 
 
-def bluewings(_drawing, colors):
+def bluewings(_drawing, colors, monogram='BW', label='BLUEWINGS'):
     base, trim, dark, ink = colors
-    # Aviation-inspired interlocking BW, with three swept ends.
+    # Aviation-inspired initials on a plate with three swept ends.
     plate = 'M9 32 40 32 50 20 94 11 89 22 68 32 86 30 83 40 65 51 55 71H13L17 60H8L21 50H13Z'
     return (f'<path d="{plate}" fill="{ink}" stroke="{CREAM}" stroke-width="2.4" stroke-linejoin="round"/>'
             f'<path d="m50 25 39-10-3 5-21 12 14-1-5 6-20 7Z" fill="{trim}"/>'
             f'<path d="M21 57h24l9-9 9-3-13 20H15Z" fill="{base}"/>'
-            + word('BW','italic',42,59,46,22,fill=CREAM,border=ink,weight=39,spacing=-38)
-            + word('BLUEWINGS','block',48,85,69,8,fill=trim,border=ink,weight=60,spacing=120))
+            + word(monogram,'italic',42,59,46,22,fill=CREAM,border=ink,weight=39,spacing=-38)
+            + word(label,'block',48,85,69,8,fill=trim,border=ink,weight=60,spacing=120))
 
 
-def stars(drawing, colors):
+def stars(drawing, colors, label='STARS'):
     base, trim, dark, ink = colors
     return (f'<path d="M11 56C23 43 56 39 85 51 98 56 94 68 78 74 63 80 39 81 23 76" fill="none" '
             f'stroke="{ink}" stroke-width="3.5" stroke-linecap="round"/>'
             f'<path d="M13 51C25 43 39 43 54 43M70 81l12-4m-64-3 11 5" '
             f'fill="none" stroke="{trim}" stroke-width="2" stroke-linecap="round"/>'
             + place(keyline(drawing), 14, 24, .71)
-            + word('STARS','roman',50,28,68,17,fill=ink,border=CREAM,weight=55,spacing=42)
+            + word(label,'roman',50,28,68,17,fill=ink,border=CREAM,weight=55,spacing=42)
             + f'<path d="m48 89 2-3 2 3-2 3Z" fill="{trim}"/>')
 
 
-def unicorns(drawing, colors):
+def unicorns(drawing, colors, initial='U', label='UNICORNS'):
     base, trim, dark, ink = colors
     return (f'<path d="M12 24 95 47 13 79Z" fill="{ink}" stroke="{CREAM}" stroke-width="3.3" stroke-linejoin="round"/>'
             f'<path d="m17 30 65 17-65 25Z" fill="{base}" stroke="{trim}" stroke-width="1.6"/>'
             f'<path d="M12 18v71" stroke="{ink}" stroke-width="5" stroke-linecap="round"/>'
             f'<path d="M12 19v68" stroke="{trim}" stroke-width="1.9" stroke-linecap="round"/>'
             + place(drawing, 18, 32, .32)
-            + word('U','roman',57,55,18,13,fill=trim,border=ink,weight=58)
-            + word('UNICORNS','block',53,86,70,10,fill=trim,border=ink,weight=100,spacing=84))
+            + word(initial,'roman',57,55,18,13,fill=trim,border=ink,weight=58)
+            + word(label,'block',53,86,70,10,fill=trim,border=ink,weight=100,spacing=84))
+
+
+def mammoths(drawing, colors):
+    base, trim, dark, ink = colors
+    # Wide ice facets support the bulky mark without enclosing the tusks.
+    return (f'<path d="M6 61 24 66 39 55 52 65 71 59 94 69 85 79 69 82 58 77 26 84 12 76Z" fill="{base}"/>'
+            f'<path d="M15 70 30 74 42 67 58 73 80 70 75 76 59 80 43 76 27 80Z" fill="{trim}"/>'
+            + place(keyline(drawing), 8, 1, .85)
+            + word('MAMMOTHS','block',50,87,87,14,fill=CREAM,border=ink,weight=80,spacing=49))
+
+
+def cranes(drawing, colors):
+    base, trim, dark, ink = colors
+    return (f'<path d="M17 59C-2 47 10 20 37 11M47 10C67 8 88 21 92 40" fill="none" '
+            f'stroke="{trim}" stroke-width="2.5" stroke-linecap="round"/>'
+            + place(keyline(drawing), 7, 5, .86)
+            + word('CRANES','roman',52,90,72,16,fill=ink,border=CREAM,weight=60,spacing=56))
+
+
+def pennants(_drawing, colors):
+    diamond = '<path class="white" d="m52 24 25 24-25 24-25-24Z"/>'
+    return unicorns(diamond, colors, initial='P', label='PENNANTS')
 
 
 CRESTS = {
     '다이노스': dinos, '위즈': wiz, '히어로즈': heroes, '레인저스': rangers,
     '썬더스': thunders, '팰컨스': falcons, '마린스': marines, '블루윙스': bluewings,
     '스타즈': stars, '유니콘스': unicorns,
+    '맘모스': mammoths, '볼츠': partial(thunders, label='BOLTS'), '토치스': heroes,
+    '하이커스': partial(rangers, label='HIKERS'), '크레인스': cranes, '카이츠': falcons,
+    '타이즈': partial(marines, label='Tides'),
+    '스위프츠': partial(bluewings, monogram='SW', label='SWIFTS'),
+    '오비츠': partial(stars, label='ORBITS'), '페넌츠': pennants,
 }
 
 

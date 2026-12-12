@@ -10,11 +10,16 @@
      BASE_ENGINE=<old engine.js> node tools/check-same-output.cjs   compare two engines directly, no baseline file
      NEW_GAME_ONLY=1 BASE_ENGINE=<old engine.js>  compare fresh worlds and next main draw only
      LEGEND_CHECK=1 BASE_ENGINE=<main engine.js>   require identical pre-play state and matching RNG through play
+     STRIP=<strip.cjs> BASE_ENGINE=<main engine.js>  same, after removing only the save fields a change adds (both engines)
    Output ends with "PASS same output" or "FAIL ..." plus the first stage that differs. Exit code 1 on FAIL. */
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const ROOT=path.resolve(__dirname,'..'),ENGINE=process.env.ENGINE||path.join(ROOT,'dist/engine.js'),BASEFILE=path.join(__dirname,'data/same-output-baseline.json');
 const SEEDS=[11,22,33],FULL=!!process.env.FULL,WRITE=process.argv.includes('--write'),NEW_GAME_ONLY=process.env.NEW_GAME_ONLY==='1';
 const LEGEND_CHECK=process.env.LEGEND_CHECK==='1';
+/* STRIP=<file.cjs exporting (save)=>void>: applied to a parsed copy of every hashed save of BOTH engines, to prove a change that only adds
+   saved fields leaves everything else identical (e.g. tools/same-output-strip-pitch-1212.cjs). Never with --write. */
+const STRIP_FN=process.env.STRIP?require(path.resolve(process.env.STRIP)):null;
+if(STRIP_FN&&WRITE)throw new Error('STRIP is for direct comparisons, not for writing the baseline');
 if(LEGEND_CHECK&&(!process.env.BASE_ENGINE||WRITE||NEW_GAME_ONLY))throw new Error('LEGEND_CHECK requires a direct main comparison');
 if(NEW_GAME_ONLY&&(!process.env.BASE_ENGINE||WRITE))throw new Error('NEW_GAME_ONLY requires BASE_ENGINE and compares fresh worlds directly');
 if(!fs.existsSync(ENGINE)){console.error('dist/engine.js가 없습니다. bash build.sh --engine-out dist/engine.js 를 먼저 실행하세요.');process.exit(2);}
@@ -22,7 +27,7 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
 /* Stages: each is [name, condition]. A run records hash/calls at every stage so a diff points at where behavior changed. */
 const RUNNER=String.raw`
 let value=SEED|0,calls=0;FO_RNG=()=>{calls++;value|=0;value=value+0x6D2B79F5|0;let t=Math.imul(value^value>>>15,1|value);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
-const snap=()=>{ const keep=G.amBootMs; G.amBootMs=0; const s=JSON.stringify(G); G.amBootMs=keep; return s; };
+const snap=()=>{ const keep=G.amBootMs; G.amBootMs=0; let s=JSON.stringify(G); G.amBootMs=keep; if(STRIP){ const o=JSON.parse(s); STRIP(o); s=JSON.stringify(o); } return s; };
 const out=[]; const mark=name=>{ const s=snap(); out.push({stage:name,day:G.day,year:G.year,calls,hash:HASH(s),bytes:s.length}); };
 DEMO.on=false; newGame(6); mark('newGame');
 if(NEW_GAME_ONLY)return {stages:out,next:R()};
@@ -45,7 +50,7 @@ runTo('opening',()=>period()==='season'&&G.day>=G.cal.open,400);
 runTo('open+40',()=>G.day>=G.cal.open+40,200);
 if(FULL){ runTo('seasonEnd',()=>G.ps&&G.ps.done,400); runTo('newYear',()=>G.year>y0,200); runTo('nextOpening',()=>period()==='season'&&G.year>y0&&G.day>=G.cal.open,400); }
 return {stages:out,next:R()};`;
-function runEngine(file,seed){ const src=fs.readFileSync(file,'utf8'); return new Function('SEED','HASH','FULL','NEW_GAME_ONLY',src+RUNNER)(seed,sha,FULL,NEW_GAME_ONLY); }
+function runEngine(file,seed){ const src=fs.readFileSync(file,'utf8'); return new Function('SEED','HASH','FULL','NEW_GAME_ONLY','STRIP',src+RUNNER)(seed,sha,FULL,NEW_GAME_ONLY,STRIP_FN); }
 function runAll(file){ const res={}; for(const s of SEEDS){ const t=Date.now(); try{ res[s]=runEngine(file,s); }catch(e){ res[s]={error:String(e&&e.message||e).slice(0,200)}; } console.log(`seed ${s}: ${res[s].error?'ERROR '+res[s].error:res[s].stages.map(x=>x.stage+' '+x.hash).join(' · ')} (${((Date.now()-t)/1000).toFixed(0)}s)`); } return res; }
 function diff(a,b){ const bad=[]; for(const s of SEEDS){ const A=a[s],B=b[s]; if(!A||!B){ bad.push(`seed ${s}: missing in ${A?'baseline':'current'}`); continue; } if(A.error||B.error){ if(LEGEND_CHECK||NEW_GAME_ONLY||A.error!==B.error)bad.push(`seed ${s}: error differs (${A.error||'-'} vs ${B.error||'-'})`); continue; }
     if(LEGEND_CHECK&&A.stages.length!==B.stages.length){bad.push(`seed ${s}: stage count differs`);continue;}
