@@ -174,12 +174,12 @@ function devPage(){
 function marketingBody(){
   return `<div class="row between"><span class="small">올 시즌 예산</span><b class="num" id="mktv">${money(G.marketing)}</b></div>
     <div class="row" style="gap:6px;align-items:center"><button class="btn small" data-a="mktStep" data-v="-100" aria-label="1억 줄이기">−1억</button><input type="range" id="mkt" min="500" max="6000" step="100" value="${G.marketing}" data-a="mkt" aria-label="마케팅 예산" style="flex:1"><button class="btn small" data-a="mktStep" data-v="100" aria-label="1억 늘리기">+1억</button></div>
-    <p class="small"><b>늘리면</b> 그만큼 지출이 늘어 <b>예산 여유가 바로 줄고</b>, 광고·상품 수입과 인기는 시즌 동안 서서히 늘어 <b>예상 수지</b>에 반영됩니다.</p>
+    <p class="sc-net-state">예산 1억 원마다 광고·상품 수입 산정 기준액에 ${money(100*MARKETING_REVENUE_M)}을 더합니다. 실제 수입에는 시장 규모·인기·여론이 반영됩니다. 홈 승률 직접 보정은 0%p입니다.</p>
     <p class="small muted">구단 전체의 연간 홍보비입니다. 광고·상품 수입과 인기에 영향을 줍니다. 개막 전에만 바꿀 수 있고, 비용은 시즌 결산 때 나갑니다. 구단주 화면의 선수별 추가 홍보와는 별도입니다.</p>`;
 }
 function capCard(ci){
   const pct=Math.min(100,ci.pay/ci.cap*100), fl=ci.floor/ci.cap*100;
-  return `<section class="card">
+  return `<section class="card team-cap">
     <div class="row between"><h2 class="sec">샐러리캡</h2><span class="pill ${ci.over?'bad':'good'}">${ci.over?'초과 '+money(ci.over):'여유 '+money(ci.cap-ci.pay)}</span></div>
     <div class="bar"><i class="${ci.over?'over':''}" style="width:${pct}%"></i>${ci.floor?`<b style="left:${fl}%"></b>`:''}</div>
     <p class="small muted">상위 40명 합계 ${money(ci.pay)} · 상한 ${money(ci.cap)}${ci.floor?` · 하한 ${money(ci.floor)}`:''} ${hiI('외국인과 신인을 뺀 연봉 상위 40명 기준입니다.'+(ci.floor?'':' 하한은 2027년부터 적용됩니다.')+' 넘기면 초과분의 30%, 2년 연속이면 50%를 야구발전기금으로 냅니다. 3년 연속이면 초과분 전액을 내고 다음 해 1라운드 지명 순서가 9단계 내려갑니다.'+((y=>y>2028&&!(G.capY&&G.capY[y])?' '+y+'년 상한은 아직 정해지지 않은 예상치입니다.':'')(sponSeason())))}</p>

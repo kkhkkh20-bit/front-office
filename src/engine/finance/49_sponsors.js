@@ -74,6 +74,7 @@ function sponPay(tid,y,o){ o=o||{}; const t=team(tid); const S=o.S!==undefined?o
     for(const k of Object.keys(SPON_SLOT)){ const d=SPON_SLOT[k]; if(d.indie&&!t.indie)continue; const f=cutF(k); if(!(f>0))continue;
       const v=d.indie?INDIE_MAIN_B*EI*f:d.b*EI*sponVal(tid)*.85*f; if(d.indie)main+=v; else ai+=v; aiB+=v*((inPS?.18:0)+(won?.36:0)); } } /* 독립구단 메인 스폰서 기준액(#280), 기본 후원 자리마다 성과 보너스(#281) */
   const hf=sponHardF(tid); if(hf<1&&(base||bonus))L.push('하드 모드: 스폰서 지급액 10% 감액');
+  { const sx=t&&Number.isFinite(t.sponX)?clamp(t.sponX,50,200)/100:1; if(sx!==1){ base*=sx; bonus*=sx; ai*=sx; main*=sx; aiB*=sx; L.push(`에디터 스폰서 수입 ${Math.round(sx*100)}%`); } } /* editor club money (owner 12-12); absent field = unchanged */
   const r={base,bonus,ai:Math.round(ai),main:Math.round(main),aiBonus:Math.round(aiB),hard:hf<1,inPS,L};
   r.tot=r.base+r.bonus+r.ai+r.main+r.aiBonus; return r; }
 /* 중도 해지: 해지 전까지 지난 기간 몫(정규시즌 날짜 비율)은 그해 결산에 남기고, 남은 몫만 취소한다. 해지 날짜·사유는 이력에 남는다 */

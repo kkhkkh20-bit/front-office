@@ -1,0 +1,14 @@
+/* cash-display 12-12: 시설 공사 가용 자금 line (38d spendHelp), finance 보유 현금 row, third line (현금) in the phone budget chip */
+.sph{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--panel2,rgba(255,255,255,.03));font-size:var(--ui-body,13px)}
+.sph.short{border-left:3px solid var(--bad)}
+.sph>p{margin:0}
+.sph-w{font-size:var(--ui-caption,12px);overflow-wrap:anywhere}
+.sph-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sph-x{font-size:var(--ui-caption,12px);color:var(--muted,#9aa4b2)}
+.fin-cash{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--panel2,rgba(255,255,255,.03));font-size:var(--ui-body,13px)}
+.fin-cash b{font-size:var(--ui-heading,15px)}
+.fin-cash-w{flex:1 1 100%;margin:0;font-size:var(--ui-caption,12px);overflow-wrap:anywhere}
+@media(max-width:699px){
+ #app .top .tbar>.hbud>.bud-s{line-height:13px}
+ #app .top .tbar>.hbud>.bud-s b{font-size:11px}
+}

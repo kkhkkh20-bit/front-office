@@ -49,7 +49,7 @@ function obsDetail(x){ if(!x)return `<section class="card obs-det"><p class="sma
     const lg=obsLogList(x).slice().reverse(); L.push(`<div class="obs-log"><b class="small">방문 보고</b>${lg.length?lg.map(r=>`<p class="small"><span class="muted">${dmd(r[0])} · ${esc(r[1])}</span> ${esc(r[2])}</p>`).join(''):'<p class="small muted">아직 방문 보고가 없습니다.</p>'}</div>`); }
   else if(x.k==='fo'){ let f=null; try{ f=fScout(x.x); }catch(e){} const rp=scoutReport(x.x);
     L.push(`<p class="small"><b>기록</b> ${esc(f&&f.rec||'지난 리그 기록 없음')}</p><p class="small"><b>스카우트 추정</b> ${esc(rp.role||'-')}${f&&f.mid!=null?` · 예상 ${esc(String(f.mid))}`:''} · 신뢰도 ${esc(x.conf)}</p>`);
-    L.push(`<p class="small"><b>파악도</b> ${x.know}%${x.dk?` · 이번 주 +${x.dk}%`:''}${x.eta?` · 파악 완료까지 약 ${x.eta}주`:x.know>=100?' · 파악 완료':''}</p>`);
+    L.push(`<p class="small"><b>파악도</b> ${x.know}%${x.dk?` · 이번 주 +${x.dk}%`:''}${x.eta?` · 파악 완료까지 약 ${x.eta}주`:x.know>=100?' · 파악 완료':x.eta==null?' · 관찰 보류':''}</p>`);
     const un=f?fUnknown(x.x,f):[]; if(un.length)L.push(`<p class="small"><b>아직 모르는 것</b> ${esc(un.join(' · '))}</p>`); }
   else if(x.k==='ow'){ const r=x.r; L.push(`<p class="small"><b>소속</b> ${esc([r.lv,r.club].filter(Boolean).join(' ')||'-')}${r.st?` · ${esc(r.st)}`:''}</p><p class="small"><b>관찰</b> ${r.since!=null?`${dmd(r.since)}부터`:'-'}${r.h?` · 해마다 남긴 기록 ${r.h}시즌`:''}</p>`);
     L.push(`<p class="small muted">${r.live?'해외 관찰 명단 한 자리를 씁니다. 관찰한 주만큼 능력 범위가 좁아지고, 외국인 시장에 나오면 시장 관찰 명단으로 옮깁니다.':'은퇴하거나 해외 리그를 떠나 관찰 기록만 남았습니다. 해외 관찰 명단 한도에는 들지 않습니다.'}</p>`); }

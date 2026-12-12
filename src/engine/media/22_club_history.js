@@ -1,7 +1,7 @@
 /* ===== 시상·통산 기록·명예의 전당 ===== */
 const careerPlayed=h=>!!h&&['g','pa','ab','outs','bf','er','h','hr','r','rbi','sb','w','l','sv','hld','bb','so'].some(k=>(h[k]||0)>0);
 function careerOf(p,includeImported=false){ const c={seasons:new Set(),teams:new Set(),pa:0,h:0,hr:0,rbi:0,sb:0,outs:0,w:0,sv:0,hld:0,so:0,war:0,byTeam:{}}, cov=includeImported?impCover(p.hist):()=>false;
-  for(const h of p.hist||[]){ if((h.src==='import'&&!includeImported)||cov(h)||h.lvl!=='1군'||!careerPlayed(h))continue; if(!h.y2)c.seasons.add(h.y); if(h.t!=null||!h.y2)c.teams.add(h.t); const w=warOf(h,p); c.war+=w; c.byTeam[h.t]=c.byTeam[h.t]||{war:0,ys:new Set()}; c.byTeam[h.t].war+=w; c.byTeam[h.t].ys.add(h.y);
+  for(const h of p.hist||[]){ if((h.src==='import'&&!includeImported)||cov(h)||h.lvl!=='1군'||!careerPlayed(h))continue; if(!h.y2)c.seasons.add(h.y); if(h.t!=null||!h.y2)c.teams.add(h.t); const w=h.src==='import'?(Number.isFinite(h.impWar)?h.impWar:0):warOf(h,p); c.war+=w; c.byTeam[h.t]=c.byTeam[h.t]||{war:0,ys:new Set()}; c.byTeam[h.t].war+=w; c.byTeam[h.t].ys.add(h.y);
     if(p.isP){ c.outs+=h.outs||0; c.w+=h.w||0; c.sv+=h.sv||0; c.hld+=h.hld||0; c.so+=h.so||0; } else { c.pa+=h.pa||0; c.h+=h.h||0; c.hr+=h.hr||0; c.rbi+=h.rbi||0; c.sb+=h.sb||0; } }
   return c; }
 /* review 12-06t: both sides of a two-way career (pitching + batting WAR, seasons, clubs). Same as careerOf for everyone else. HOF / retired-number checks use this. */

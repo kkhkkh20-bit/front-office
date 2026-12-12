@@ -5,8 +5,8 @@ const patchImagesSize=(g=G)=>Object.values(g?.patchImages||{}).reduce((n,s)=>n+s
 const PATCH_PLAYER_FIELDS=['age','th','bt','pos','subs','r','pot','mor','injClear','inj','sal','yrs','multi','copt','poutOff','svc','rsy','fEnd','twr','twpot'];
 const PATCH_RATINGS=['r','pot','twr','twpot'];
 const PATCH_STAFF={
-  mgr:{age:'나이',tac:'전술',youth:'육성',disc:'규율',small:'작전',pen:'불펜 운용',ego:'고집',fame:'스타성',rest:'휴식',arm:'투수 혹사',dfn:'수비',eye:'선수 평가'},
-  coach:{age:'나이'},
+  mgr:{age:'나이',tac:'전술',youth:'육성',disc:'규율',small:'작전',pen:'불펜 운용',ego:'고집',fame:'스타성',rest:'휴식',arm:'투수 혹사',dfn:'수비',eye:'선수 평가',sal:'연봉(백만 원)',yrs:'남은 계약(년)'},
+  coach:{age:'나이',sal:'연봉(백만 원)',yrs:'남은 계약(년)'},
   scout:{age:'나이',skill:'등급',pitch:'투수 평가 보정',bat:'타자 평가 보정',potential:'잠재력 평가 보정'}
 };
 function patchPlayerKey(p){
@@ -80,7 +80,7 @@ function patchStaffEdit(row,v,cosmeticOnly=false){
       if(!Object.hasOwn(PATCH_STAFF[kind],k)&&!isCoachDetail)return {err:'편집할 수 없는 스태프 능력입니다.'};
       const n=edrNum(value);
       if(!Number.isFinite(n))return {err:'스태프 능력에 숫자를 넣어 주세요.'};
-      const bound=k==='age'?[25,80]:k==='skill'?[1,5]:kind==='scout'&&PATCH_SCOUT_DETAIL.includes(k)?[-20,20]:[0,100];
+      const bound=k==='sal'?[30,3000]:k==='yrs'?[0,5]:k==='age'?[25,80]:k==='skill'?[1,5]:kind==='scout'&&PATCH_SCOUT_DETAIL.includes(k)?[-20,20]:[0,100];
       const val=clamp(Math.round(n),...bound);
       if(val!==patchStaffValue(row,k))(next.abilities??={})[k]=val;
     }

@@ -13,11 +13,13 @@ function cvacOk(c,tid,k,win){ if(!c||c.role!==k)return false; if(typeof schMarke
   return coachCanHire(tid,c,{auto:true,cur:null})&&cmCanPay(team(tid),c,null); }
 const cvacSeed=(...a)=>rngHash('cvac',G.year,G.day,G.nextId,...a);
 /* tid 구단의 k 자리에 데려올 코치(시장 후보, 없으면 새 후보를 시장에 올려서). 고르기만 하고 계약은 cvacHire */
-function cvacPick(tid,k,win){ const L=(G.cmarket||[]).filter(c=>cvacOk(c,tid,k,win)).map(c=>[c,cvacVal(c,tid)+(cpFarmRole(k)&&cpMarketExtra(c)&&c.cpListed===G.year?12:0)]).sort((a,b)=>b[1]-a[1]||(a[0].sal||0)-(b[0].sal||0)).map(x=>x[0]); /* 값은 후보마다 한 번만(정렬 비교마다 effC 두 번을 다시 계산하던 것, 카페 11-17 렉). 순서는 같다 */
+function cvacPick(tid,k,win){ const L=(G.cmarket||[]).filter(c=>cvacOk(c,tid,k,win)).map(c=>[c,cvacVal(c,tid)+(cpFarmRole(k)&&cpMarketExtra(c)&&c.cpListed===G.year?CP_DEV_PREF:0)]).sort((a,b)=>b[1]-a[1]||(a[0].sal||0)-(b[0].sal||0)).map(x=>x[0]); /* 값은 후보마다 한 번만(정렬 비교마다 effC 두 번을 다시 계산하던 것, 카페 11-17 렉). 순서는 같다 */
   if(L.length)return L[0];
   let c=null; withRng(cvacSeed('new',tid,k),()=>{ for(let i=0;i<6&&!c;i++){ const x=mkCandCoach(k); if(x&&x.role===k&&cmCanPay(team(tid),x,null))c=x; } if(!c){ c=mkCoach(k,{boost:-ri(2,6)}); c.sal=round5(Math.min(c.sal,140)); } }); /* 형편 안 새 후보가 끝내 없으면 젊은 지도자 수준(시장의 낮은 쪽) */
   (G.cmarket=G.cmarket||[]).push(c); return c; }
-function cvacYears(tid,c){ return withRng(cvacSeed('yrs',tid,c.id),()=>coachContractYears(c,ri(1,3))); }
+function cvacYears(tid,c){ const years=withRng(cvacSeed('yrs',tid,c.id),()=>coachContractYears(c,ri(1,3)));
+  /* Automatic development hires need a season to qualify and a second winter to compete for promotion. Same offer for every club. */
+  return cpOn()&&c.cpTrack&&cpFarmRole(c.role)&&!cpFarmDone(c.cpTrack)?coachContractYears(c,3):years; }
 /* 계약: 우리 구단은 단장이 누르는 영입과 같은 hireCoach, AI는 월간 시장 영입과 같은 처리 */
 function cvacHire(tid,c,why,start){ const yrs=cvacYears(tid,c), k=c.role;
   if(!coachCanHire(tid,c,{years:yrs,auto:true,cur:null})||!cmCanPay(team(tid),c,null))return null;
@@ -31,12 +33,25 @@ function cpVacPromotion(tid,to,win){
   if(!cpOn()||CROLE[to]?.g!==1)return null;
   const C=G.coach[tid];
   if(!C||C[to])return null;
-  const options=Object.entries(C).filter(([role,c])=>PROMO[role]===to&&cpFarmRole(role)&&c?.cpTrack&&
-    !cpFirstWhy(c,to)&&coachActiveNow(c)&&c.prY!==G.year&&c.yrs>0&&cmCanPay(team(tid),{sal:round5(c.sal*1.15)},c));
-  const entry=options.sort((a,b)=>cvacVal(b[1],tid)-cvacVal(a[1],tid))[0];
+  const options=[];
+  for(const [from,c] of Object.entries(C)){
+    if(!cpFarmRole(from)||!c?.cpTrack||cpFirstWhy(c,to)||!coachActiveNow(c)||c.prY===G.year||c.yrs<=0)continue;
+    const move=PROMO[from]!==to, terms=move?coachMoveTerms(from,to,tid):null;
+    if(move&&(!terms||terms.why||terms.old||cRoleFit(c,to)<cRoleFit(c,from)-3))continue;
+    const sal=move?terms.sal:round5(c.sal*1.15);
+    if(!cmCanPay(team(tid),{sal},c))continue;
+    const as={...c,role:to,...cRoleSkDv(c,to)};
+    options.push({from,c,move,value:cvacVal(as,tid)});
+  }
+  const entry=options.sort((a,b)=>b.value-a.value)[0];
   if(!entry)return null;
-  const [from,c]=entry, value=cvacVal(c,tid);
-  if((G.cmarket||[]).some(x=>cvacOk(x,tid,to,win)&&cvacVal(x,tid)>value+12))return null;
+  const {from,c,move,value}=entry;
+  if((G.cmarket||[]).some(x=>cvacOk(x,tid,to,win)&&cvacVal(x,tid)>value+CP_DEV_PREF))return null;
+  if(move){
+    /* Use the human menu's exact preference, salary and action. Only a real vacancy, never a forced swap. */
+    const result=withRng(rngHash('cp-role-vac',G.year,G.day,tid,c.cp||c.id,from,to),()=>coachMove(from,to,tid));
+    return result&&typeof result==='object'&&C[to]===c?{c,from}:null;
+  }
   staffAttach(c,'coach');
   c.sal=round5(c.sal*1.15); c.prY=G.year; c.role=to; coachSync(c);
   C[to]=c; C[from]=null;
@@ -62,7 +77,7 @@ function coachVacRound(why,start){ if(!G.coach)return []; const ids=G.teams.map(
 /* 맡긴 우리 구단: 같은 함수로 채우고 '위임에 따라 처리한 일'·소식함에 남긴다 */
 function coachVacUser(why,start){ if(G.unemp||!G.coach||!G.coach[G.user])return []; const got=coachVacFill(G.user,why,null,start); if(!got.length)return got;
   const t=got.map(c=>`${CROLE[c.role].l} ${c.name}(지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))} · ${c.yrs}년 · 연 ${money(c.sal)})`);
-  if(got.some(c=>c.cpTrack&&c.prY===G.year)){
+  if(got.some(c=>c.cpTrack&&CROLE[c.role]?.g===1&&(c.prY===G.year||c.rmY===G.year))){
   autoLogAdd('코치 빈자리 보강(운영팀)',`${got.length}자리 보강`,t.join(', '));
   mail('운영팀',`코치 빈자리 보강 · ${got.length}자리`,`맡기신 대로 빈 코치 자리를 채웠습니다.\n${t.join('\n')}\n\nAI 구단과 같은 기준으로, 1군 공석이 생기면 2군 경력을 쌓은 코치도 승격 후보로 봅니다. 시장에서 영입할 때는 연봉 여력과 지도·육성 능력을 봅니다. 설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다.`,{kind:'코치',acts:[{l:'코치진 보기',a:'go',v:'staff:coach'}]});
   }else{

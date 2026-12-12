@@ -8,7 +8,7 @@
    HS head coaches with a good name already go to the pro market (91_schools schToMarket); they now carry their history and ability.
    History: ch = [[y0,y1,kind,place,role]] (kind p=pro club tid+CROLE key, h=HS head coach, a=HS assistant, t=coach training).
    Nothing runs in world build or HS replay; no main R() draws (seeded selection / coachDepthMake only). */
-const CP_MAX=40, CP_TR_MAX=40, CP_TR_P=.06, CP_IDLE=5, CP_AGE=64, CP_CH=6, CP_PRO_N=2, CP_SCH_N=8;
+const CP_MAX=40, CP_TR_MAX=40, CP_TR_P=.06, CP_IDLE=5, CP_AGE=64, CP_CH=6, CP_PRO_N=4, CP_SCH_N=16, CP_SCH_BACK=4, CP_DEV_PREF=24;
 /* uniform hashed draw (u01 is normal-shaped): never touches the main RNG */
 const cpU=(k,id)=>withRng(rngHash('cpool',k,String(id)),()=>R());
 function cpOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)&&!!(typeof G!=='undefined'&&G&&G.teams); }
@@ -91,8 +91,17 @@ function cpProHistory(c,action,tid){
 }
 /* ---------- out of the pool: HS ---------- */
 function cpTie(x,S){ const alma=x.s===S.n||(x.ch||[]).some(e=>e[2]!=='p'&&e[3]===S.n); const area=x.ar===S.area||(x.ch||[]).some(e=>e[2]==='h'&&G.schools&&G.schools[e[3]]&&G.schools[e[3]].area===S.area); return alma?3:area?1:0; }
-function cpCands(S,need){ const busy=new Set(Object.values(G.schools||{}).map(s=>s.coach&&s.coach.cp).filter(Boolean));
-  return cpList().filter(x=>x.a>=30&&x.a<CP_AGE&&(!x.track||cpFarmDone(x.track))&&!busy.has(x.id)&&cpTie(x,S)>=(need||0)).map(x=>({x,v:cpTie(x,S)+x.dv/25+cpU('cppick',x.id+':'+S.n+':'+G.year)*1.5})).sort((a,b)=>b.v-a.v||(a.x.id<b.x.id?-1:1)).map(o=>o.x); }
+/* Count appointments, never candidate-list previews; head and assistant posts share the annual return budget. */
+function cpSchoolBackN(){ const ids=new Set();
+  for(const S of Object.values(G.schools||{})){
+    const c=S.coach, a=S.cpAssist;
+    if(c?.cp&&c.y0===G.year&&c.ch?.at(-1)?.[2]==='p')ids.add(c.cp);
+    if(a?.src==='p'&&a.y===G.year+1)ids.add(a.id);
+  }
+  return ids.size;
+}
+function cpCands(S,need){ const back=cpSchoolBackN(), busy=new Set(Object.values(G.schools||{}).map(s=>s.coach&&s.coach.cp).filter(Boolean));
+  return cpList().filter(x=>x.a>=30&&x.a<CP_AGE&&(x.src!=='p'||back<CP_SCH_BACK)&&(!x.track||cpFarmDone(x.track))&&!busy.has(x.id)&&cpTie(x,S)>=(need||0)).map(x=>({x,v:cpTie(x,S)+x.dv/25+cpU('cppick',x.id+':'+S.n+':'+G.year)*1.5})).sort((a,b)=>b.v-a.v||(a.x.id<b.x.id?-1:1)).map(o=>o.x); }
 function cpHsCoach(x,S){ const pro=cpYrs(x.ch,'p'), hs=cpYrs(x.ch,'h'), last=(x.ch||[]).filter(e=>e[2]==='p').pop();
   const rep=Math.round(clamp(34+x.dv*.3+x.sk*.1+Math.min(12,pro*1.5)+Math.min(8,hs)+(cpU('cprep',x.id)-.5)*6,28,88));
   return {id:'h'+x.id,name:x.nm,age:x.a,sty:HS_STY[Math.floor(cpU('cpsty',x.id)*4)],rep,dv:x.dv,sk:x.sk,ob:null,from:last?last[3]:null,car:cpCar(x.ch),alma:cpTie(x,S)===3,y0:G.year,cp:x.id,ch:x.ch||[],s:x.s||null,ar:x.ar||null,...(x.track?{cpTrack:x.track,cpPitch:x.P}: {})}; }
@@ -119,9 +128,9 @@ function cpHsRetire(S,c){ const sh=c.sh, x=cpCands(S,0).find(y=>y.id!==c.cp); le
 /* ---------- out of the pool: pro ---------- */
 function cpToMarket(x){ const used=coachDepthIds();
   const k=x.track?(cpFarmDone(x.track)&&Math.max(x.sk,x.dv)>=66
-    ?(x.P?'pc':'bc'):(x.P?'fp':'fb')):x.r&&CROLE[x.r]?(CROLE[x.r].g===2?x.r:['fm','fp','fb','fd','rs','rb'][Math.floor(cpU('cprole',x.id)*6)]):(x.P?'fp':['fb','fd','rb'][Math.floor(cpU('cprole',x.id)*3)]);
+    ?(x.P?'pc':'bc'):(x.P?['fp','fp','fc','fn'][Math.floor(cpU('cprole',x.id)*4)]:['fb','fd','fc','fr','fn'][Math.floor(cpU('cprole',x.id)*5)])):x.r&&CROLE[x.r]?(CROLE[x.r].g===2?x.r:['fm','fp','fb','fd','rs','rb'][Math.floor(cpU('cprole',x.id)*6)]):(x.P?'fp':['fb','fd','rb'][Math.floor(cpU('cprole',x.id)*3)]);
   const c=coachDepthMake(k,'cpool:'+x.id,used,false); if(/^c/.test(x.id)&&!used.has(x.id))c.id=x.id; c.name=x.nm; c.age=x.a;
-  for(const d of CDOM[k])c.ab[d]=clamp(Math.round(x.sk+(cpU('cpab'+d,x.id)-.5)*6),25,85); c.ab.yng=clamp(x.dv,25,88); coachSync(c);
+  for(const d of CDOM[k])c.ab[d]=clamp(Math.round(x.sk+(cpU('cpab'+d,x.id)-.5)*6),25,85); c.ab.ana=clamp(x.sk,25,85); c.ab.yng=clamp(2*x.dv-avg(CDOM[k].map(d=>c.ab[d])),25,88); coachSync(c);
   c.sal=round5(clamp(50+(Math.max(c.sk,c.dv)-50)*4,40,200)); c.yrs=0; c.clan=null; c.cp=x.id; c.ch=x.ch||[]; c.cpx=1; c.car=`${cpCar(x.ch)} · 프로 ${x.src==='p'?'복귀':'진출'} 도전`;
   if(x.track){ c.cpTrack=x.track; c.cpSchool=x.s; c.cpArea=x.ar; c.cpPitch=x.P; c.cpListed=G.year; }
   delete c.star; (G.cmarket=G.cmarket||[]).push(c); return c; }
@@ -135,13 +144,19 @@ function cpSchoolFinish(P){
     x.y=G.year; x.src='h'; x.ch=cpChAdd(x.ch,[G.year,G.year,'a',S.n,null]);
     const rank=G.hs5?.years[G.year]?.rank||[];
     const i=rank.findIndex(row=>row[0]===S.n);
-    x.track={...x.track,qual:i>=0&&i<Math.ceil(rank.length/3)?G.year:null};
+    /* A completed school year develops teaching skills, not player ability. */
+    if(x.track){
+      x.sk=Math.max(x.sk,Math.min(76,x.sk+8)); x.dv=Math.max(x.dv,Math.min(78,x.dv+6));
+      x.track={...x.track,qual:i>=0&&i<Math.ceil(rank.length/3)?G.year:null};
+    }
     P.push(x);
   }
 }
 function cpSchoolYear(P){
   const schools=Object.values(G.schools||{}).filter(s=>s.coach);
-  const C=P.filter(x=>x.track&&x.a<CP_AGE&&(x.track.qual==null||x.src==='p'));
+  const placed=cpSchoolBackN();
+  const returning=P.filter(x=>x.src==='p'&&x.a<CP_AGE).sort((a,b)=>b.dv-a.dv||a.id.localeCompare(b.id)).slice(0,Math.max(0,CP_SCH_BACK-placed));
+  const C=returning.concat(P.filter(x=>x.track&&x.src!=='p'&&x.a<CP_AGE&&x.track.qual==null));
   C.sort((a,b)=>Number(b.src==='p')-Number(a.src==='p')||Number(cpHasSchool(a))-Number(cpHasSchool(b))||b.dv-a.dv||a.id.localeCompare(b.id));
   for(const x of C.slice(0,Math.max(0,CP_SCH_N-schools.filter(s=>s.cpAssist).length))){
     const S=schools.filter(s=>!s.cpAssist).sort((a,b)=>cpTie(x,b)-cpTie(x,a)||
@@ -171,6 +186,14 @@ function cpRecruit(off){
 function cpPrepareYear(){
   if(!cpOn()||!G.coach)return 0;
   const P=cpList();
+  /* One completed futures season grows the same coach for every club. Idempotent even if winter is retried. */
+  for(const C of Object.values(G.coach))for(const c of Object.values(C||{})){
+    if(!c?.cpTrack||!cpFarmRole(c.role)||!cpFarmDone(c.cpTrack)||c.cpGrowY===G.year)continue;
+    c.cpGrowY=G.year;
+    c.ab={...cAb(c)};
+    for(const d of CDOM[c.role])c.ab[d]=Math.max(c.ab[d],Math.min(76,c.ab[d]+6));
+    c.ab.yng=Math.max(c.ab.yng,Math.min(78,c.ab.yng+4)); coachSync(c);
+  }
   cpSchoolFinish(P);
   const qualified=P.filter(x=>x.track?.qual!=null&&x.a<=58&&(x.src!=='p'||x.y<G.year))
     .sort((a,b)=>b.track.qual-a.track.qual||b.dv-a.dv||a.id.localeCompare(b.id)).slice(0,CP_PRO_N);
@@ -184,12 +207,12 @@ function cpYear(prepared){
   for(const x of P)x.a++;
   /* Legacy trainees finish under the rules saved at entry. */
   for(const x of [...T]){ if(G.year-x.y<x.t)continue; T.splice(T.indexOf(x),1); x.a+=G.year-x.y; if(!x.track&&cpU('cptrOk',x.id)>=.7)continue;
-    const sk=x.sk??Math.round(36+cpU('cptrSk',x.id)*20), dv=x.dv??Math.round(40+cpU('cptrDv',x.id)*22);
+    const sk=x.track?Math.max(58,x.sk||0):x.sk??Math.round(36+cpU('cptrSk',x.id)*20), dv=x.track?Math.max(64,x.dv||0):x.dv??Math.round(40+cpU('cptrDv',x.id)*22);
     const from=x.s||(x.track?.from!=null&&team(x.track.from)?tshort(x.track.from):null);
     P.push({id:x.id,nm:x.nm,a:x.a,sk,dv,r:null,y:G.year,ch:[[x.y+1,G.year,'t',from,null]],src:'t',s:x.s,ar:x.ar,P:x.P,...(x.track?{track:x.track}: {})}); out.tr++; }
   cpSchoolYear(P);
   /* idle a while: the better ones try the pro market again (same market every club hires from) */
-  const back=P.filter(x=>!x.track&&x.y<G.year&&x.a<=58&&Math.max(x.sk,x.dv)>=54&&cpU('cpback',x.id+':'+G.year)<.35).sort((a,b)=>(b.sk+b.dv)-(a.sk+a.dv)||(a.id<b.id?-1:1)).slice(0,CP_PRO_N);
+  const back=P.filter(x=>!x.track&&x.y<G.year&&x.a<=58&&Math.max(x.sk,x.dv)>=54&&cpU('cpback',x.id+':'+G.year)<.35).sort((a,b)=>(b.sk+b.dv)-(a.sk+a.dv)||(a.id<b.id?-1:1)).slice(0,2);
   for(const x of back){ cpTake(x.id); try{ cpToMarket(x); out.pro++; }catch(e){ console.error(e); } }
   const keep=x=>x.a<CP_AGE&&G.year-x.y<=CP_IDLE; out.gone=P.filter(x=>!keep(x)).length; G.cpool=P.filter(keep); cpTrim();
   return out; }
