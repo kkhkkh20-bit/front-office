@@ -162,6 +162,19 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
       /* club popup from the menu (any club) */
       await page.evaluate(()=>{ closeSheets(); A.edrMenuGo('team'); UI.edr.tid=G.teams.find(t=>t.id!==G.user).id; renderSheet(); });
       await page.locator('[data-edr="tpop"]').waitFor(); await fit('club-popup'); await shot('club-popup');
+      /* cafe 12-12: parent company + retired number in the club popup */
+      await page.locator('[data-edr="pName"]').scrollIntoViewIfNeeded(); await shot('club-parent');
+      { const rn=await page.evaluate(()=>{ const tid=UI.edr.tid, u=teamNos(tid); return [...Array(99).keys()].find(n=>n>0&&!u.has(n)); });
+        await page.locator('[data-rn="no"]').fill(String(rn)); await page.locator('[data-rn="name"]').fill('홍길동'); await page.locator('[data-a="edrRnAdd"]').click();
+        await page.waitForFunction(n=>playerReservedNos(UI.edr.tid).some(r=>r.no===n),rn); await page.locator('.edr-rn').scrollIntoViewIfNeeded(); await shot('club-retno'); }
+      /* 구종 tab on a pitcher */
+      { const pid=await page.evaluate(()=>{ closeSheets(); const p=edtRows(G.user,'P').find(x=>!x.foreign)||Object.values(G.players).find(x=>x.team===G.user&&x.isP); A.player(p.id); A.edrPP(p.id); return p.id; });
+        await page.locator('#edr-pp .edr-pp').waitFor(); await page.locator('#edr-pp [data-a="ppTab"][data-v="pit"]').click();
+        const add=page.locator('#edr-pp [data-ars="add"]'); const k=await add.evaluate(el=>el.options[0].value); await add.selectOption(k); await page.locator('#edr-pp [data-a="ppArsAdd"]').click();
+        await page.locator('#edr-pp [data-ars="fbU"]').fill('45'); await shot('player-popup-pit');
+        { const f=await page.evaluate(()=>{ const d=document.documentElement; return {w:d.scrollWidth,cw:d.clientWidth}; }); assert.ok(f.w<=f.cw+1,'pit tab no horizontal overflow'); }
+        await page.locator('#edr-pp [data-a="ppApply"]').click(); await page.locator('#edr-pp .edr-pp').waitFor({state:'detached'});
+        const r=await page.evaluate(([id,k])=>{ const p=G.players[id]; return {has:(p.ars||[]).some(x=>x.k===k),sum:p.fbU+(p.ars||[]).reduce((a,x)=>a+x.u,0)}; },[pid,k]); assert.ok(r.has&&r.sum===100,'pitch added and shares normalized '+JSON.stringify(r)); }
       assert.deepEqual(errors,[]);
       console.log(`PASS roster-easy ${width}x${height}`);
       await context.close();
