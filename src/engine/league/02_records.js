@@ -121,9 +121,15 @@ function warBatAbove(h,L){
   const sb=h.sb||0, cs=h.cs||0;
   const running=sb*L.sbValue-cs*L.csCost-(sb+cs)*L.stealMean;
   const position=sum(warPositions(h).map(([pos,w])=>w*(L.pos[pos]||0)));
-  // Keep the existing defensive runs input to WAR, which also feeds club and award decisions.
-  return warBatRuns(h,L)+running+(dzSeason(h,true)?.runs||0)+(h.pa||0)*position;
+  return warBatRuns(h,L)+running+warFieldRuns(h)+(h.pa||0)*position;
 }
+/* WAR fielding runs (owner 12-12: DRS replaces the raw tracked runs; positional adjustment unchanged).
+   A season whose league table carries the DRS counters (46d: some position row longer than 24, written since drs-1212) uses DRS.
+   Older tracked seasons have no error/double-play counters: they keep the previous raw runs and warFieldSrc marks them 'old'.
+   Computed on read from the stored counters: no RNG, nothing written, so it is idempotent and needs no migration. */
+function warDrsReady(y,lvl){ const d=G.bxLg?.[y]?.[lvl||'1군']?.d; if(!d)return false; for(const k in d)if((d[k]||[]).length>24)return true; return false; }
+function warFieldSrc(h){ if(!h||!(h.dz||h.fd?.C))return null; return warDrsReady(h.y,h.lvl)?'drs':'old'; }
+function warFieldRuns(h){ const d=dzSeason(h); if(!d)return 0; return warDrsReady(h.y,h.lvl)?d.drs:dzSeason(h,true).runs; }
 let _warLeague={};
 function warLeague(y,lvl){
   lvl=lvl||'1군';

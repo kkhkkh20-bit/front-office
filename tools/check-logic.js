@@ -23535,7 +23535,7 @@ T('[onboard-winter 1212] 기존 시즌 안내(의무·육성·배치)는 개막 
   ok(!G.tut.done&&L[G.tut.step].k==='med'&&G.mail.some(m=>/부상 방지/.test(m.subj)),'남은 단계는 개막 뒤 안내 '+(L[G.tut.step]||{}).k);
   G.year=y0; G.cal=c0;
 });
-T('[DRS 12-12 수비 기록] DRS = 범위+실책+병살+송구+도루 저지, 같은 포지션 리그 합 0, 예전 줄은 실책·병살 0, WAR 입력(원시 수비 점수)과 OAA 그대로, 골든글러브 수비 점수는 구단 무관',()=>{
+T('[DRS 12-12 수비 기록] DRS = 범위+실책+병살+송구+도루 저지, 같은 포지션 리그 합 0, 예전 줄은 실책·병살 0, WAR 수비 입력은 DRS, OAA 그대로, 골든글러브 수비 점수는 구단 무관',()=>{
   fresh(); const y=G.year, d=new Array(38).fill(0); d[0]=20; d[12]=12; d[24]=2; d[3]=20; d[15]=8; d[36]=10; d[37]=4;
   G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{'3B':d},a:new Array(9).fill(0),c:[0,0]}};
   try{
@@ -23547,7 +23547,8 @@ T('[DRS 12-12 수비 기록] DRS = 범위+실책+병살+송구+도루 저지, �
     ok(Math.abs(A.dpr-BX_DPV*(3-5*.4))<1e-9&&Math.abs(A.err)<1e-9,'병살·실책 득점 식 오류');
     for(const k of ['rng','err','dpr','drs','oaa'])ok(Math.abs(A[k]+B[k])<1e-9,'같은 포지션 리그 합이 0이 아님 '+k+' '+(A[k]+B[k]));
     ok(Math.abs(rawA.runs-BX_RPO*(7-10))<1e-9&&Math.abs(A.oaa-BX_OAA_K['3B']*(7-10))<1e-9,'OAA·원시 수비 점수 정의가 바뀜');
-    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{}}; ok(Math.abs(warBatAbove(a,wl)-rawA.runs)<1e-9,'WAR 수비 입력이 바뀜 '+warBatAbove(a,wl));
+    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{}}; // old (drs-1212): WAR took the raw runs rawA.runs. new (war-drs-1212, owner): a season with DRS counters puts DRS into WAR.
+    ok(Math.abs(warBatAbove(a,wl)-A.drs)<1e-9,'WAR 수비 입력이 DRS가 아님 '+warBatAbove(a,wl));
     const old={y,lvl:'1군',dz:{'3B':line(7,0,0,0).dz['3B'].slice(0,23)}}; G.bxLg[y]['1군'].d['3B']=d.slice(0,24); const O=dzSeason(old);
     ok(O&&O.e===0&&O.err===0&&O.dpr===0&&isFinite(O.drs)&&Math.abs(O.drs-O.rng)<1e-9,'예전 저장 줄(23칸)·리그 표(24칸)에서 DRS 오류');
     G.bxLg[y]['1군'].d['3B']=d; const g=ggDefense(a,'3B'); ok(g&&Math.abs(g.v-clamp((A.oaa+A.drs)/2/12,-1.2,1.8))<1e-9,'골든글러브 수비 점수 식');
@@ -23577,6 +23578,20 @@ T('[DRS 12-12 수비 기록] 리그 시즌: 포지션별 DRS·구성 리그 합 
   const fld=Object.values(G.players).filter(p=>!p.isP).map(p=>[p,seasonTotal(p,y,'1군')]).filter(([,h])=>h&&dzSeason(h)?.ch>=40);
   ok(fld.length>=15,'준비 실패: 기회 40 이상 야수 '+fld.length); const v=pctVals(fld[0][0],fld[0][1]); ok(Math.abs(v.drs-dzSeason(fld[0][1]).drs)<1e-9&&Math.abs(v.oaa-dzSeason(fld[0][1]).oaa)<1e-9,'백분위 값이 시즌 기록과 다름');
   const D=dzSeason(fld[0][1]); ok(Math.abs(D.drs-D.rows.reduce((s,r)=>s+r.drs,0))<1e-9&&Math.abs(D.oaa-D.rows.reduce((s,r)=>s+r.oaa,0))<1e-9,'시즌 합계가 포지션 행 합과 다름'); });
+T('[WAR DRS 12-12 수비 기록] WAR 수비 몫은 DRS 집계가 있는 시즌만 DRS, 이전 시즌은 원래 값 유지·표시, 포지션 보정 그대로, 난수·저장 변경 없음',()=>{
+  fresh(); const y=G.year, d=new Array(38).fill(0); d[0]=20; d[12]=12; d[24]=2; d[3]=20; d[15]=8; d[36]=10; d[37]=4;
+  G.bxLg=G.bxLg||{}; const keep=G.bxLg[y], keep0=G.bxLg[y-1];
+  try{ G.bxLg[y]={'1군':{d:{'3B':d},a:new Array(9).fill(0),c:[0,0]}}; G.bxLg[y-1]={'1군':{d:{'3B':d.slice(0,24)},a:new Array(9).fill(0),c:[0,0]}};
+    const r=new Array(26).fill(0); r[0]=r[3]=10; r[12]=7; r[23]=1; r[24]=5; r[25]=3;
+    const now={y,lvl:'1군',pa:100,pp:{'3B':100},dz:{'3B':r.slice()}}, old={y:y-1,lvl:'1군',pa:100,pp:{'3B':100},dz:{'3B':r.slice(0,23)}};
+    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{'3B':.01}}, snap=JSON.stringify([now,old,G.bxLg[y],G.bxLg[y-1]]), c0=__rngCalls();
+    ok(warFieldSrc(now)==='drs'&&warFieldSrc(old)==='old'&&warFieldSrc({y,lvl:'1군',pa:5})===null,'시즌 구분 오류');
+    ok(Math.abs(warFieldRuns(now)-dzSeason(now).drs)<1e-9,'DRS 시즌의 WAR 수비 몫이 DRS가 아님');
+    ok(Math.abs(warFieldRuns(old)-dzSeason(old,true).runs)<1e-9,'이전 시즌 값이 바뀜 '+warFieldRuns(old));
+    ok(Math.abs(warBatAbove(now,wl)-warBatRuns(now,wl)-warFieldRuns(now)-100*.01)<1e-9,'포지션 보정이 바뀜');
+    const w1=warBatAbove(now,wl), w2=warBatAbove(now,wl); ok(w1===w2&&__rngCalls()===c0&&JSON.stringify([now,old,G.bxLg[y],G.bxLg[y-1]])===snap,'계산이 난수를 쓰거나 기록을 바꿈(멱등 아님)');
+    ok(warFieldRuns({y,lvl:'1군',pa:50})===0,'수비 기록 없는 줄에 수비 몫');
+  }finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; if(keep0)G.bxLg[y-1]=keep0; else delete G.bxLg[y-1]; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
