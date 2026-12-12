@@ -23446,6 +23446,23 @@ T('[delegate-check-1212] 세계 생성과 직접 진행 중인 외국인 협상�
   delegatedForeignRun('fill',act);
   ok(actions===2,'권한을 다시 가져와도 실행됨');
 });
+T('[delegate-check-1212] 선수단 위임 면담은 AI 면담을 공유하고 직접 한 면담을 반복하지 않는다',()=>{
+  fresh(); G.day=G.cal.open+30; G.unemp=null; G.mgr[G.user] ||= {id:-1};
+  const q=domestic(G.user).find(p=>!p.ys&&!isRegular(p)), plan=aiTalkPlan, calls=__rngCalls();
+  ok(q,'준비 실패: 후보 선수'); delete q.tk; delete q.promise; q.mor=50;
+  aiTalkPlan=tid=>tid===G.user?[{p:q,k:'promise'}]:[];
+  try{
+    aiTalkWeek(); ok(q.mor===50,'면담을 맡기지 않아도 사기가 바뀜');
+    autoSet('ptalk',true);
+    WORLD_BUILD++;
+    try{aiTalkWeek();}finally{WORLD_BUILD--;}
+    ok(q.mor===50,'세계 생성 중 위임 면담이 적용됨');
+    ok(aiTalkWeek()===1&&q.mor===58&&G.aiTalkLog.n[G.user].promise===1,'위임 면담이 기존 AI 효과와 다름');
+    ok(aiTalkWeek()===0&&q.mor===58,'같은 주에 면담을 반복');
+    G.day+=7; talkMark(q,'promise');
+    ok(aiTalkWeek()===0&&q.mor===58&&__rngCalls()===calls,'직접 한 면담을 반복하거나 본 난수를 씀');
+  }finally{aiTalkPlan=plan;}
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
