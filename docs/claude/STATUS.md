@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## logo-crop-1212-ready
+
+- Based on main a918327c. Shared logo crop (logoCrop in 71b_photo_edit.js) for settings, editor club/league and roster-editor club logos; alpha keep, auto margin, single-colour background removal, real-size previews. [Report](logo-crop-1212.md).
+
 ## staff-world-1212-ready
 
 - Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
