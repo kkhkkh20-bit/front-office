@@ -23092,7 +23092,8 @@ T('[fgn-guide 12-12 외국인 일정 제안 시점] 11월 15·22·29일에 에�
   ok(__rngCalls()===r0&&G.nextId===n0&&G.nmK===k0,'본게임 난수·선수 번호·이름 카운터가 바뀜');
   ok(E.every(id=>+id>=FGE_ID0&&G.players[id].fsrc==='agent'&&G.players[id].team==null),'별도 번호·에이전트 제안');
   ok(fgnEarlyWeek()===0,'같은 날 두 번 만들지 않음'); ok(!foreignOpen()&&/12월/.test(signForeign(G.user,E[0])||''),'12월 1일 전에 계약됨');
-  G.day=D-1; simTo(()=>G.day>=dnum(y,12,1)); const left=E.filter(id=>(G.fmarket||[]).includes(id));
+  let K=-1; const sw0=fgnEarlySwap; fgnEarlySwap=function(){ K=sw0(); return K; };
+  G.day=D-1; try{ simTo(()=>G.day>=dnum(y,12,1)); }finally{ fgnEarlySwap=sw0; } ok(K===3*FGE.n,'12월 1일 보충분에서 뺀 수 '+K); const left=E.filter(id=>(G.fmarket||[]).includes(id));
   ok(left.length===E.length,'12월 1일 전에 미리 온 제안이 빠짐 '+left.length);
   ok(!(G.fmarket||[]).some(id=>G.players[id]&&G.players[id].fge),'12월 1일 뒤 표시가 남음');
   ok(G.fmarket.filter(id=>{ const q=G.players[id]; return q&&+id>=FGE_ID0; }).length===3*FGE.n,'11월 제안 세 번 '+G.fmarket.filter(id=>+id>=FGE_ID0).length);

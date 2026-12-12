@@ -24,7 +24,7 @@ The brief listed the order as "re-sign deadline → market opens". In code, re-s
   - `fgnCal()` and `fgnNow()` hold the calendar above. Both are pure.
   - `ovqLimitInfo()` returns inquiries left, the max, and the reset point. Display only.
   - **Early agent offers.** On Nov 15, 22 and 29, `FGE.n`=6 agency candidates arrive each day from `newForeign(kind,{market:true})`, seeded with `withRng(rngHash('fgEarly',year,day,i))`. They are flagged `fge` until the market opens. They use their own id range (`FGE_ID0=7000000`, like `AM_DEP_ID0`). `G.nextId` and the name counter `G.nmK` are restored, and the overseas pool `G.ovp` is not touched. `refreshFMarket` and `scoutFindWeek` do not count them, and `fTop3` does not offer them to AI clubs while flagged. No club can sign them before Dec 1. On Dec 1, right after `contractStart`'s refill, `fgnEarlySwap()` removes the same number of that day's fresh agency draws, preferring generator-made ones, never watched or negotiating ones, and without `ovpBack`. The early ones then become ordinary candidates. The market count after Dec 1 and the Nov 15 to Dec 1 total therefore equal main.
-  - `fgnAlertDaily()` sends user-club inbox alerts. Each is sent once per cycle and recorded in `G.fgAl`: market open, a weekly agent-offer bundle (Nov 15 to Mar 1, sent only when there are new offers), camp minus 14 days when a slot is empty, and the replacement deadline minus 7 days. The bundle replaces `fNewWeek`'s per-week "새 외국인 후보" mail inside that window (`fgnBundleOn`).
+  - `fgnAlertDaily()` sends user-club inbox alerts. Each is sent once per cycle and recorded in `G.fgAl`: market open, a weekly agent-offer bundle (Nov 15 to Mar 1, sent only when there are new offers), camp minus 14 days when a slot is empty, and the replacement deadline minus 7 days. The existing per-week "새 외국인 후보" mail for strong candidates (owner feedback 11-09f) stays as is; the bundle is an additional weekly list.
 - `src/ui/contracts/32b_fgn_cal.js` with `74_fgn_cal_1212.css`
   - A one-line, five-segment bar sits at the top of the foreign screen in both layouts: inside `.tf-top` on PC and as a card above the tabs below 1100px.
   - A dot marks today. Tapping a segment (`A.fgSeg`) shows one line on what can be done in that stretch.
@@ -33,7 +33,7 @@ The brief listed the order as "re-sign deadline → market opens". In code, re-s
 - Hooks:
   - `07_daily.js`: `fgnEarlySwap()` after `contractStart` on Dec 1, and `fgnDaily()` at day end.
   - `08_year_turn.js`: the late `contractStart` path also runs the swap.
-  - `12_foreign.js`: `!q.fge` in `refreshFMarket` ag, `scoutFindWeek` and `fTop3`; the bundle check in `fNewWeek`.
+  - `12_foreign.js`: `!q.fge` in `refreshFMarket` ag, `scoutFindWeek` and `fTop3`.
 - No save migration is needed. New fields are `G.fgE`, `G.fgId`, `G.fgAl` and `p.fge`; all are created lazily and are RNG-free.
 
 ## 3. Agent-offer timing: before/after

@@ -68,4 +68,3 @@ function fgnAlertDaily(){ if(WORLD_BUILD||G.unemp||G.user==null||!G.cal)return 0
   return n; }
 function fgnDaily(){ if(WORLD_BUILD)return; try{ fgnEarlyWeek(); }catch(e){ console.error(e); } fgeClear(); fgnAlertDaily(); }
 /* the weekly bundle replaces fNewWeek's per-week "새 외국인 후보" mail in the winter window (same candidates, one mail) */
-function fgnBundleOn(){ if(WORLD_BUILD||!G.cal)return false; const L=fgnCal(), d=G.day; return d>=L[0].d&&d<=dnum(fgnCy(),3,1); }
