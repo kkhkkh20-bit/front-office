@@ -35,9 +35,10 @@ function cheerPay(){ const S=!G.unemp&&G.fanOps&&G.fanOps.cs; return S?sum(S.L.m
 /* 오늘(다음) 홈경기 무대: 자동이면 덜 지친 단원부터, 직접이면 선발로 둔 단원 중 덜 지친 순 */
 function cheerStage(S){ const L=S.L.filter(m=>!m.inj&&(S.auto||m.on)); return L.sort((a,b)=>a.fat-b.fat||b.pop-a.pop).slice(0,cheerNeed()); }
 /* 무대 힘(10 안팎): 댄스·팬서비스·인기, 피로·슬럼프만큼 깎이고 인원이 모자라면 줄어든다. 치어리더 팀장 호응 유도가 조금 보탠다 */
+const cheerCaptainPower=c=>c?(c.hype-10)*.1:0;
 function cheerPower(S){ const U=cheerStage(S); if(!U.length)return 0; const need=cheerNeed();
   const v=avg(U.map(m=>(m.dance*.4+m.svc*.3+m.pop*.3)*(1-Math.max(0,m.fat-60)/100)*(m.sl?.75:1))); const cap=(G.fanOps.crew||{}).cap;
-  return (v+(cap?(cap.hype-10)*.1:0))*Math.min(1,U.length/need); }
+  return (v+cheerCaptainPower(cap))*Math.min(1,U.length/need); }
 /* 경기 하나의 열쇠(더블헤더·같은 날 미룬 경기도 따로): 상대:그날 같은 대진 몇 번째(93_rain RAIN_GI, 검수 11-17 #303) */
 function cheerGid(day){ const x=typeof RAIN_GI!=='undefined'?RAIN_GI:null; return x&&x.day===day&&x.h===G.user?x.a+':'+x.i:'0:1'; }
 function cheerAtt(day,gid){ if(G.unemp||!G.fanOps||!G.fanOps.cs)return 0; const S=G.fanOps.cs, L=S.last; let pw=null; if(day!=null&&L&&L.d===day){ const g=L.g||{}; gid=gid??cheerGid(day); pw=g[gid]??(Object.values(g)[0]??L.pw); } if(pw==null)pw=cheerPower(S); return clamp((pw-10)*.004,-.02,.03); } /* 공연한 날은 실제로 무대에 선 조의 힘(피로가 오른 뒤 다시 고르지 않게, 검수 11-09j) */ /* 무대 힘 17이면 홈 관중 +3% */

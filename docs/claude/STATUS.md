@@ -12,7 +12,11 @@ Updated 2026-12-12.
 
 ## review89-fix-1212-ready
 
-- Landed in 2c87fde4a. The review fixes, serial checks and pre-opening comparison are recorded in HANDOFF.md.
+- Review 8+9 fixes (20 tests), restored fob1212Pl/winGame. Main 2c87fde4a includes trait-market integration; review89, builds and static passed. Earlier migration/12-11 and RNG results remain in HANDOFF.md.
+
+## scout-lock-1212-ready
+
+- Merge b6b4396cb includes main d56850554 and fgn-guide217fb7af1; inquiry counts and assignment locks coexist. Builds/static pass; scout121/121, foreign296/297 plus inherited onboarding fixture rerun1/1, migration35/35, network5/5, both UI sizes and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
