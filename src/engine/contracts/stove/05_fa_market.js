@@ -29,20 +29,23 @@ function faPosPrem(t,p){ const F=G.fa; if(!F||!F.pool||t.id===ME())return 1; con
 /* Review 11-25 (item C): a fully delegated GM never signs FAs (FA is not delegable, 72_delegate), so the club drifts far under the cap/floor while losing.
    On FA opening day, if we finished in the bottom three and next season's payroll is under the floor or half the cap, the front office says so once a year and points to the FA market and the delegation screen.
    Mail only (no automatic signing), no RNG; the same club data the cap screen shows (capInfo0). */
-function faRoomHint(){ if(G.unemp||G.faHintY===G.year)return; const F=G.fa; if(!F||Object.keys(F.offers||{}).length)return; const nT=G.teams.length; let rk=0; try{ rk=rankOf(G.user); }catch(e){} if(!(rk>=nT-2))return;
+function faRoomHint(){ if(G.unemp||marketDelegated('domfa')||G.faHintY===G.year)return; const F=G.fa; if(!F||Object.keys(F.offers||{}).length)return; const nT=G.teams.length; let rk=0; try{ rk=rankOf(G.user); }catch(e){} if(!(rk>=nT-2))return;
   const c=capInfo0(G.user), fl=c.floor||0, low=fl>0&&c.pay<fl, half=c.pay<c.cap*.5; if(!low&&!half)return; G.faHintY=G.year;
   const pct=Math.round(c.pay/Math.max(1,c.cap)*100), ys=sponSeason();
-  mail('운영팀',`연봉 여력 안내: FA 영입은 단장이 직접 합니다`,`올해 ${rk}위로 시즌을 마쳤습니다. ${ys}시즌 상위 40명 연봉은 ${money(c.pay)}, 상한 ${money(c.cap)}의 ${pct}%입니다.${low?` 하한 ${money(fl)}에 ${money(fl-c.pay)} 모자랍니다. 이대로 시즌을 마치면 미달분의 30% 이상을 발전기금으로 냅니다.`:''}\n\nFA 영입은 비서에게 맡길 수 없는 업무입니다. 업무를 모두 맡겨 두어도 FA 시장에서는 누구에게도 제안하지 않습니다. 영입·계약 → FA 시장에서 조건을 제시하거나, 주축 선수와 다년계약을 검토해 보세요. 맡긴 업무는 설정 › 업무 권한에서 확인할 수 있습니다.`,{kind:'FA',imp:true,acts:[{l:'FA 시장',a:'goWork',v:'FA시장'},{l:'권한 설정',a:'go',v:'cfg:auth'}]}); }
+  mail('운영팀',`연봉 여력 안내: FA 영입은 단장이 직접 합니다`,`올해 ${rk}위로 시즌을 마쳤습니다. ${ys}시즌 상위 40명 연봉은 ${money(c.pay)}, 상한 ${money(c.cap)}의 ${pct}%입니다.${low?` 하한 ${money(fl)}에 ${money(fl-c.pay)} 모자랍니다. 이대로 시즌을 마치면 미달분의 30% 이상을 발전기금으로 냅니다.`:''}\n\n지금은 국내 FA 영입을 직접 맡고 있습니다. 설정 › 업무 권한에서 운영팀에 맡길 수 있습니다. 영입·계약 → FA 시장에서 조건을 제시하거나, 주축 선수와 다년계약을 검토해 보세요. 맡긴 업무는 설정 › 업무 권한에서 확인할 수 있습니다.`,{kind:'FA',imp:true,acts:[{l:'FA 시장',a:'goWork',v:'FA시장'},{l:'권한 설정',a:'go',v:'cfg:auth'}]}); }
 function faTgtPick(){ const F=G.fa; if(!F||!F.pool||F.tgt)return; F.tgt={}; const pool=F.pool.map(i=>G.players[i]).filter(p=>p&&p.team==null&&p.age<=33).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10);
-  for(const t of G.teams){ if(t.id===ME()||t.indie||t.cash<0)continue; const allIn=t.allIn===sponSeason();
-    const ch=(allIn?.9:0)+(t.owner==='win'?.35:t.owner==='profit'?.05:.18)+(t.mode==='contend'?.15:0)+despOf(t)*.3; if(R()>=ch)continue; /* 자리가 위태로운 단장도 대어를 찍는다(86b_dynasty) */
-    const rk=faRanks(t.id), free=q=>((rk[pSlot(q)]||{}).rank||0)>=6&&!Object.values(F.tgt).includes(q.id); const p=WORLD_BUILD>0?pool.find(free):faTgtBest(t,pool.filter(free)); if(p)F.tgt[t.id]=p.id; } }
+  const target=(t,L)=>{ if(t.indie||t.cash<0)return; const allIn=t.allIn===sponSeason();
+    const ch=(allIn?.9:0)+(t.owner==='win'?.35:t.owner==='profit'?.05:.18)+(t.mode==='contend'?.15:0)+despOf(t)*.3; if(R()>=ch)return; /* 자리가 위태로운 단장도 대어를 찍는다(86b_dynasty) */
+    const rk=faRanks(t.id), free=q=>((rk[pSlot(q)]||{}).rank||0)>=6&&!Object.values(F.tgt).includes(q.id); const p=WORLD_BUILD>0?L.find(free):faTgtBest(t,L.filter(free)); if(p)F.tgt[t.id]=p.id; };
+  for(const t of G.teams)if(t.id!==ME())target(t,pool);
+  if(marketDelegated('domfa')||marketDelegated('ownct'))withRng(rngHash('delegateFaTarget',F.y0,G.user),()=>withDelegateAiOffice(()=>target(team(G.user),pool.filter(faDelegateCanBid))));
+}
 /* Owner 11-24 (AI must sign FAs like a strong GM): the owner's target is the top-10 FA that adds the most wins at that club (market engine mktWins: gain over its current starter), a little more for players who will not decline during the deal,
    and only one the club can fit under its payroll limit (same check as faInterest). Old rule (first top-10 FA at a weak slot) stays for buildWorld. No randomness */
 function faTgtBest(t,L){ const cap=capOf(sponSeason())*1.08*aiCapMul(t), pay=capPay(t.id); let best=null, bv=0; for(const q of L){ if(!q.ask||pay+q.ask.annual*.9>cap||faOutBlocked(t.id,q))continue; const v=mktWins(t,q)*(q.age<=29?1.1:q.age>=32?.85:1); if(v>bv){ bv=v; best=q; } } return best; }
 /* 시장 개장 스카우트 보고: 자리별 수요·공급과 구단주가 찍은 선수 소문(스카우트 귀가 닿는 만큼만, 숫자 없이) */
 function faMoodTxt(top){ try{ const L=[]; for(const p of top.slice(0,5)){ const x=faSD(p), pos=posLabel(p); if(x.d>=3&&x.s===0)L.push(`${p.name}: ${pos} 매물이 귀하고 찾는 구단이 많아 몸값이 뛸 것 같습니다.`); else if(x.s>=2||x.d===0)L.push(`${p.name}: 비슷한 ${pos} 매물이 많아 시간이 갈수록 값이 내려갈 수 있습니다.`); }
-  const T=G.fa.tgt||{}; for(const [tid,pid] of Object.entries(T)){ if(R()<.55&&G.players[pid])L.push(`${tshort(+tid)} 구단주가 ${G.players[pid].name} 영입을 직접 챙긴다는 얘기가 돕니다. 붙으면 값이 크게 오를 수 있습니다.`); }
+  const T=G.fa.tgt||{}; for(const [tid,pid] of Object.entries(T)){ if((+tid===ME()?withRng(rngHash('delegateFaRumor',G.year,G.day,pid),()=>R()):R())<.55&&G.players[pid])L.push(`${tshort(+tid)} 구단주가 ${G.players[pid].name} 영입을 직접 챙긴다는 얘기가 돕니다. 붙으면 값이 크게 오를 수 있습니다.`); }
   return L.length?'\n\n[시장 분위기]\n'+L.slice(0,6).join('\n'):''; }catch(e){ return ''; } }
 /* 쓸 돈이 남는 구단은 더 쓴다(사용자 11-13: 가격은 선수 요구가 아니라 시장이 만든다. 구단은 연봉 여유를 채워 쓰고, 우승을 노리면 상한까지·가끔은 넘겨서도 쓴다).
    구단별 연봉 목표(상한 대비): 우승 도전+성적 우선 구단주 100%, 우승 도전 92%, 보통 82%, 수익 우선 70%, 리빌딩은 -8%p. 목표에서 모자란 만큼 FA 평가액을 올린다(최대 +40%). 빚이 있으면 올리지 않는다 */
@@ -103,9 +106,9 @@ function faRejRevive(p){ const F=G.fa; if(!F||G.unemp||p.team!=null)return false
    지금 최고 제안보다 2% 위까지 올린다. 끝나면 1위 구단은 2위 구단 평가액 근처를 낸다(오름 경매). 우리 구단 제안도 최고 제안으로 세므로, 우리 제안을 이기려면 AI 구단도 같은 규칙으로 더 내야 하고
    평가액이 모자라면 우리 제안이 이긴다. 난수 없음 */
 function faBidUp(p,rounds=4,byScore=false){ const F=G.fa,ai=F&&F.ai&&F.ai[p.id];if(!ai||p.foreign)return 0;const K=Object.keys(ai).filter(k=>ai[k]&&faAiOk(+k,p,ai[k])),uo=faOfferLive(p.id)?F.offers[p.id]:null;if(K.length+(uo?1:0)<2)return 0;
-  const W={};for(const k of K)W[k]=faWorth(team(+k),p,ai[k].years);let n=0;
-  for(let r=0;r<rounds;r++)for(const k of K){let best,behind;if(byScore){const rivals=K.filter(j=>j!==k).map(j=>({tid:+j,...ai[j]}));if(uo)rivals.push({tid:G.user,...uo});const score=Math.max(0,...rivals.map(o=>faScore(p,o))),unit=faScore(p,{tid:+k,annual:1,years:ai[k].years});if(unit<=0)continue;best=score/unit;behind=faScore(p,{tid:+k,...ai[k]})<=score;}else{best=Math.max(uo?uo.annual:0,...K.filter(j=>j!==k).map(j=>ai[j].annual));behind=ai[k].annual<=best;}
-    if(behind){const raw=Math.min(W[k],best*1.02),na=byScore?Math.min(Math.floor(W[k]/5)*5,round5(raw)):round5(raw);if(na>ai[k].annual){if(!(WORLD_BUILD>0)){const o2={...ai[k],annual:na};if(!faAiCapOk(+k,p,o2)||faFundsCheck(p,o2,+k))continue;}ai[k].annual=na;n++;}}}return n;}
+  const W={};for(const k of K)W[k]=+k===ME()&&ai[k].auto?withDelegateAiOffice(()=>faWorth(team(+k),p,ai[k].years)):faWorth(team(+k),p,ai[k].years);let n=0;
+  for(let r=0;r<rounds;r++)for(const k of K){let best,behind;if(byScore){const rivals=K.filter(j=>j!==k).map(j=>({tid:+j,...ai[j]}));if(uo)rivals.push({tid:G.user,...uo});const score=Math.max(0,...rivals.map(o=>faScore(p,o))),unit=faScore(p,{...faAiQuote(k,ai[k]),annual:1});if(unit<=0)continue;best=score/unit;behind=faScore(p,{tid:+k,...ai[k]})<=score;}else{best=Math.max(uo?uo.annual:0,...K.filter(j=>j!==k).map(j=>ai[j].annual));behind=ai[k].annual<=best;}
+    if(behind){const raw=Math.min(W[k],best*1.02),na=byScore?Math.min(Math.floor(W[k]/5)*5,round5(raw)):round5(raw);if(na>ai[k].annual){if(!(WORLD_BUILD>0)){const o2={...ai[k],annual:na};if(!(+k===ME()&&o2.auto?withDelegateAiOffice(()=>faAiCapOk(+k,p,o2)):faAiCapOk(+k,p,o2))||faFundsCheck(p,o2,+k))continue;}ai[k].annual=na;n++;}}}return n;}
 /* Shared existing signing-roll slot, including a confirmed final round. */
 function faTrySign(p,offers,pr,hold,meeting){if(R()<pr&&!hold)faSign(p,offers,meeting);} /* hold: the draw is still used (main R() unchanged), only the signing waits */
 
@@ -113,6 +116,71 @@ function faTrySign(p,offers,pr,hold,meeting){if(R()<pr&&!hold)faSign(p,offers,me
    we are behind (or on a day that warning repeats for new rival terms): we get that day to raise or step back. Deadline and report rounds wait one day too. No RNG */
 function faObHold(id,day){ if(G.unemp||WORLD_BUILD>0)return false; const n=G.fa&&G.fa.neg&&G.fa.neg[id]; return !!(n&&n.obD===day&&faOfferLive(id)); }
 function faDay(day){ _faPC={k:null,g:null,pay:new Map(),dep:new Map()}; try{ faDayRun(day); }finally{ _faPC=null; } } /* 입찰 캐시는 하루 입찰 동안만(01_rules faPC) */
+function faDelegateCanBid(p){
+  const F=G.fa;
+  return !!p&&p.team==null&&!p.foreign&&marketDelegated(p.faFrom===G.user?'ownct':'domfa')&&!F?.offers?.[p.id]&&!F?.neg?.[p.id]?.cutO;
+}
+function faDelegateBid(p,offer){
+  return !!offer?.auto&&faDelegateCanBid(p);
+}
+function faDelegateClean(tid=ME(),all=false){
+  const F=G.fa;
+  if(!F||F.closed||tid<0)return;
+  if(F.tgt?.[tid]!=null&&(all||!faDelegateCanBid(G.players[F.tgt[tid]])))delete F.tgt[tid];
+  for(const [id,bids] of Object.entries(F.ai||{}))
+    if(bids?.[tid]&&(all||!faDelegateBid(G.players[id],bids[tid])))delete bids[tid];
+  for(const [id,interest] of Object.entries(F.rz?.it||{}))
+    if(interest?.[tid]&&!interest[tid].u&&(all||!faDelegateBid(G.players[id],interest[tid])))delete interest[tid];
+}
+function faAiQuote(tid,offer){
+  return {tid:+tid,annual:offer.annual,years:offer.years,...(+tid===ME()&&offer.auto?{auto:true}:{})};
+}
+function faAiInitial(p,t,day,rz,meeting){
+  const F=G.fa, id=p.id, own=t.id===p.faFrom, po=ovr(p), since=day-F.openDay;
+  if(own&&po<50&&since<50)return;
+  const tg=faTgt(t,p), dm=v=>(own?v:v*(po<52?.35:.7))*(tg?.3:.1)*(rz?1.6:1);
+  const p0=dm(faInterest(t,p));
+  const bidTerms=()=>{
+    const w=faWorth(t,p)*(own&&po<50?.65:1), bid=w*(tg?rnd(.92,1):rnd(.8,.95));
+    return {annual:round5(Math.max(bid,Math.min(p.ask.annual*(tg?rnd(1.02,1.2):rnd(.92,1.15)),w))),
+      years:own&&po<50?(p.age<=30?2:1):clamp(p.ask.years+ri(-1,0)+(p.age<=28&&po>=62&&R()<.3?1:0)+(p.age<=29&&po>=64&&(tg||own)&&R()<.5?1:0),p.age<=31?2:1,p.age<=29&&po>=64?6:p.age<=28&&po>=62?5:4)};
+  };
+  if(p0>0&&R()<p0){
+    const bid=bidTerms();
+    if(rz)faRzInterest(p,t,bid,day);
+    else {
+      F.ai[id][t.id]=bid;
+      const r=offScore(bid)/(faWantFor(p,t.id)*.97);
+      agOfferRel(agentOf(p),r,t.id,p.name,id);
+      if(r<1){ bid.rounds=1; bid.d0=day; }
+    }
+  }else if(meeting&&teamMeetingAiBonus('fa',t.id,p)>0){
+    const p1=faMeetingRoll(rngHash('faMeetIt',G.year,day,t.id,id),()=>dm(faInterest(t,p,false,true)));
+    if(p1>p0&&withRng(rngHash('faMeetBid',G.year,day,t.id,id),()=>R()<(p1-p0)/(1-p0))){
+      const bid=faMeetingRoll(rngHash('faMeetTerms',G.year,day,t.id,id),bidTerms);
+      meeting.push({tid:t.id,...bid});
+    }
+  }
+}
+function faDelegateInitial(p,day,rz,meeting){
+  if(!faDelegateCanBid(p))return;
+  const t=team(G.user), id=p.id, F=G.fa, ai=F.ai[id], interests=F.rz?.it?.[id];
+  if(ai[t.id]||rz&&interests?.[t.id])return;
+  withRng(rngHash('delegateFaBid',F.y0,day,t.id,id),()=>withDelegateAiOffice(()=>{
+    const home=day===F.openDay&&p.faFrom===t.id?faHomeOpening(p):null;
+    if(home){
+      if(rz)faRzOfferSet(p,t,home.annual,home.years,day,'open',[]);
+      else ai[t.id]=home;
+    }else{
+      const quotes=meeting?[]:null;
+      faAiInitial(p,t,day,rz,quotes);
+      if(quotes)for(const quote of quotes)meeting.push({...quote,auto:true});
+    }
+    if(ai[t.id])ai[t.id].auto=true;
+    const interest=F.rz?.it?.[id]?.[t.id];
+    if(interest)interest.auto=true;
+  }));
+}
 function faHomeOpening(p){
   const tid=p.faFrom, t=team(tid);
   if(!t||tid===ME()||p.foreign||ovr(p)<55||woActive(p,tid)||relNoTalk(p,tid))return;
@@ -138,9 +206,19 @@ let _faMeetQ=null;
 function faMeetFlush(day){ const Q=_faMeetQ; _faMeetQ=null; for(const q of Q||[]){ const p=G.players[q.id]; if(!p||p.team!=null||!(G.fa.pool||[]).includes(q.id))continue; withRng(rngHash('faMeetSign',G.year,day,q.id),()=>faSign(p,q.offers,null,q.best)); } }
 function faDayRun(day){if(faDecisionBlock())return; _faMeetQ=WORLD_BUILD>0?null:[]; try{ faDayRun0(day); faMeetFlush(day); }finally{ _faMeetQ=null; } }
 function faDayRun0(day){
-  const F=G.fa; const since=day-F.openDay; if(!(WORLD_BUILD>0)&&day>=F.openDay&&F.aiRoom!==F.y0){ F.aiRoom=F.y0; for(const t of G.teams){ if(t.id===G.user&&!G.unemp)continue; withRng(rngHash('faAiRoom',F.y0,t.id),()=>{ try{ aiFaRoom(t.id); }catch(e){} }); } } /* seeded: trims may start waivers; main R() order unchanged. Markets already open run it on the next day */
+  const F=G.fa, since=day-F.openDay;
+  if(!WORLD_BUILD&&since>=0&&F.aiRoom!==F.y0){
+    F.aiRoom=F.y0;
+    for(const t of G.teams)if(t.id!==ME())withRng(rngHash('faAiRoom',F.y0,t.id),()=>{ try{ aiFaRoom(t.id); }catch(e){} });
+  }
+  if(since>=0&&marketDelegated('domfa')&&F.delegateRoom!==G.user){
+    const tid=G.user;
+    F.delegateRoom=tid;
+    const moved=withRng(rngHash('faAiRoom',F.y0,tid),()=>withDelegateAiOffice(()=>aiFaRoom(tid)));
+    if(moved?.length)mail('운영팀','국내 FA 영입을 위한 선수단 정리',`등록 자리를 확보했습니다. ${moved.map(p=>p.name+(p.ys?'(육성 전환)':'(방출)')).join(', ')}`,{kind:'FA'});
+  }
   /* 우리 구단 이름의 AI 제안은 없어야 한다: 이직해 온 구단의 전임 단장이 낸 제안이 남아 있으면, 단장 모르게 그 조건으로 계약돼 버린다 */
-  if(!G.unemp&&F.ai)for(const id in F.ai){ if(F.ai[id]&&F.ai[id][G.user])delete F.ai[id][G.user]; }
+  faDelegateClean();
   /* 협상 시작일: 미리 낸 제안에 에이전트가 답한다 */
   if(day===F.openDay&&!G.unemp){ const pre=Object.keys(F.offers||{}).filter(id=>!(F.neg&&F.neg[id])); const L=[]; for(const id of pre){ const p=G.players[id]; if(!p||p.team!=null)continue; const o=F.offers[id]; try{ const r=faNegotiate(+id,{annual:o.annual,years:o.years,...(o.terms?{terms:o.terms}:{}),...(o.lock?{lock:o.lock}:{})}); L.push(`${p.name}: ${r.msg}`); }catch(e){} }
     if(L.length)mail('운영팀',`미리 낸 FA 제안 ${L.length}건에 답이 왔습니다`,L.join('\n\n'),{kind:'FA',imp:true,acts:[{l:'FA 시장',a:'go',v:'transfer:fa'}]}); }
@@ -170,68 +248,50 @@ function faDayRun0(day){
     });
     // Supplemental quotes can compete when the ordinary market is ready to sign.
     // They never enter bid/interest state or create a signing-roll slot on a later day.
-    const po=ovr(p), meeting=[];
-    // Protect the user's live negotiation. FAs from every club, ours included, get rival quotes on the same terms (parity, review 7).
+    const meeting=[];
     const canMeet=!WORLD_BUILD&&!faOfferLive(id);
-    for(const t of G.teams){ if((t.id===G.user&&!G.unemp)||ai[t.id]||rz&&rzI[t.id])continue; const own=t.id===p.faFrom;
-      /* 애매한 선수는 원소속 구단도 서두르지 않는다: 시장 반응을 본 뒤(협상 50일 이후) 낮춰 부른다 */
-      if(own&&po<50&&since<50)continue;
-      const tg=faTgt(t,p), dm=v=>(own?v:v*(po<52?.35:.7))*(tg?.3:.1)*(rz?1.6:1);
-      const p0=dm(faInterest(t,p));
-      const bidTerms=()=>{
-        const w=faWorth(t,p)*(own&&po<50?.65:1), bid=w*(tg?rnd(.92,1):rnd(.8,.95));
-        return {annual:round5(Math.max(bid,Math.min(p.ask.annual*(tg?rnd(1.02,1.2):rnd(.92,1.15)),w))),
-          years:own&&po<50?(p.age<=30?2:1):clamp(p.ask.years+ri(-1,0)+(p.age<=28&&po>=62&&R()<.3?1:0)+(p.age<=29&&po>=64&&(tg||own)&&R()<.5?1:0),p.age<=31?2:1,p.age<=29&&po>=64?6:p.age<=28&&po>=62?5:4)};
-      };
-      if(p0>0&&R()<p0){
-        const B0=bidTerms();
-        if(rz)faRzInterest(p,t,B0,day);
-        else {
-          ai[t.id]=B0;
-          const ag=agentOf(p), r=offScore(B0)/(faWantFor(p,t.id)*.97);
-          agOfferRel(ag,r,t.id,p.name,p.id);
-          if(r<1){ B0.rounds=1; B0.d0=day; }
-        }
-      }else if(canMeet&&teamMeetingAiBonus('fa',t.id,p)>0){
-        const p1=faMeetingRoll(rngHash('faMeetIt',G.year,day,t.id,id),()=>dm(faInterest(t,p,false,true)));
-        if(p1>p0&&withRng(rngHash('faMeetBid',G.year,day,t.id,id),()=>R()<(p1-p0)/(1-p0))){
-          const bid=faMeetingRoll(rngHash('faMeetTerms',G.year,day,t.id,id),bidTerms);
-          meeting.push({tid:t.id,...bid});
-        }
-      }
+    for(const t of G.teams){
+      if(t.id===ME()||ai[t.id]||rz&&rzI[t.id])continue;
+      faAiInitial(p,t,day,rz,canMeet?meeting:null);
     }
+    faDelegateInitial(p,day,rz,canMeet?meeting:null);
     if(rz)faRzDaily(p,day); else if(!(WORLD_BUILD>0)&&Object.keys(ai).length>nA0)faBidUp(p); /* raise market: interest first, openings and raises spread over days (42c) */ /* cafe 11-23: a new bid starts the bidding war the same day (AI vs AI too), not only on the weekly step */
     if(!G.unemp&&(F.offers[id]?F.offers[id].rej:F.neg&&F.neg[id]&&F.neg[id].cutO))faRejRevive(p); /* 거절했던 우리 제안이 지금 요구를 채우거나 다른 구단 조건보다 나으면 다시 비교한다(제보 11-19) */
     const live=faOfferLive(id);
     if(p.faFrom!==G.user&&!G.unemp&&!live&&!F.warned[id]&&((G.shortlist||[]).includes(id)||mreqOpen('fa').some(r=>r.data&&r.data.pid===id))&&Object.keys(ai).some(k=>+k!==G.user)){ F.warned[id]=1; const k0=Object.keys(ai).find(k=>+k!==G.user); stop('FA',`관심 FA ${p.name}에게 ${tname(+k0)}이(가) 제안했습니다(연 ${money(ai[k0].annual)} · ${ai[k0].years}년). 잡으려면 서둘러 조건을 제시하세요.`,id); }
     if(p.faFrom===ME()&&!live&&!F.warned[id]&&Object.keys(ai).some(k=>+k!==G.user)){ F.warned[id]=1; const k0=Object.keys(ai).find(k=>+k!==G.user); stop('FA',`우리 FA ${p.name}에게 ${tname(+k0)}이(가) 먼저 제안했습니다. 잡으려면 FA 시장에서 조건을 제시하세요.`,id); }
-    const uo=F.offers[id]; const offersNow=()=>{ const L=Object.entries(ai).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})); if(live)L.push({tid:G.user,annual:uo.annual,years:uo.years,...(uo.terms?{terms:uo.terms}:{})}); return L; };
+    const uo=F.offers[id]; const offersNow=()=>{ const L=Object.entries(ai).map(([tid,o])=>faAiQuote(tid,o)); if(live)L.push({tid:G.user,annual:uo.annual,years:uo.years,...(uo.terms?{terms:uo.terms}:{})}); return L; };
     let offers=offersNow(); if(live)faAgentPing(id);
     if(!offers.length)continue;
     /* 대어: 시장 확인 라운드를 다 돌기 전에는 사인하지 않는다. 마지막 라운드에 다른 구단이 올린 조건(시장 보고에 쓴 값)으로 다시 모아 결정한다(검수 11-09r) */
-    const mk=agMk(p); if(mk&&!mk.done){ agShopTick(p,mk,ai,day); if(!mk.done){ if(rz&&faRzDlDue(id,day)&&!faFinalRecord(id)&&!faObHold(id,day))withRng(rngHash('faRzDl',id,day),()=>faSign(p,offersNow())); continue; } offers=offersNow(); } /* raise market: the agent's deadline ends the report rounds too (own stream, main R() calls unchanged) */
+    const mk=agMk(p); if(mk&&!mk.done){ const shop=()=>agShopTick(p,mk,ai,day);
+      if(!live&&faDelegateBid(p,ai[G.user])&&Object.keys(ai).length===1)withRng(rngHash('delegateFaShop',G.year,day,id),shop);
+      else shop();
+      if(!mk.done){ if(rz&&faRzDlDue(id,day)&&!faFinalRecord(id)&&!faObHold(id,day))withRng(rngHash('faRzDl',id,day),()=>faSign(p,offersNow())); continue; } offers=offersNow(); } /* raise market: the agent's deadline ends the report rounds too (own stream, main R() calls unchanged) */
     const ng=F.neg&&F.neg[id];
     const pr=mk&&mk.done?1:(.04+since*.006+(offers.length>=2?.04:0)+(p.ask.annual<500?.03:0))*(ovr(p)>=52||offers.length>=2?1:.45)+(ng&&ng.deal?.35:ng&&ng.hot?.08:0);
-    faTrySign(p,offers,rz?faRzPr(p,day,pr):pr,faObHold(id,day),live?undefined:meeting); /* raise market: no decision while raises are still coming in (same single R() draw) */
+    const sign=()=>faTrySign(p,offers,rz?faRzPr(p,day,pr):pr,faObHold(id,day),live?undefined:meeting);
+    if(offers.every(o=>o.auto))withRng(rngHash('delegateFaSign',G.year,day,id),sign);
+    else sign(); /* raise market: no decision while raises are still coming in (same single R() draw) */
   }
 }
 function faWeek(since){ const F=G.fa; const nw=!(WORLD_BUILD>0); if(nw)F.dry=F.dry||{}; for(const id of F.pool){ const p=G.players[id]; if(!p||p.team!=null)continue; faPruneAi(id); if(!faRzOn())faBidUp(p); const live=Object.keys(F.ai[id]||{}).length>0||faOfferLive(id); if(nw){ if(live)delete F.dry[id]; else F.dry[id]=(F.dry[id]||0)+1; }  if(!p.foreign){ const tg=faAsk(p).annual, mid=round5((p.ask.annual+tg)/2); p.ask.annual=Math.min(vetValue(p,p.ask.years),!nw?mid:live?Math.max(p.ask.annual,mid):Math.min(p.ask.annual,mid)); } /* 매주 지금 시장가(남은 비슷한 FA 수·구단들의 빈자리)로 절반쯤 다가간다: 비슷한 선수가 계약해 빠지면 오르고, 원하던 구단이 채우면 내린다 */ const ai=F.ai[id]||{}; const nb=Object.keys(ai).filter(k=>+k!==p.faFrom).length+(faOfferLive(id)&&p.faFrom!==G.user?1:0); if(nb>=2){ const a0=p.ask0||p.ask.annual; const na=round5(Math.min(a0*1.2,p.ask.annual*1.05,Math.max(a0,faTop()),vetValue(p,p.ask.years))); if(na>p.ask.annual)p.ask.annual=na; continue; } /* 외부 구단이 둘 이상 붙으면 요구액이 오른다(최초 요구의 120%까지): 인기 있는 선수만 몸값이 뛴다 */ if(Object.keys(ai).length||faOfferLive(id))continue; /* 선수가 거절한 우리 제안은 남은 제안으로 보지 않는다 */ const a0=p.ask0||p.ask.annual; const fl=p.age<=33?clamp(.4+(ovr(p)-52)*.04,.4,.75):.4; /* 주전급은 요구액이 덜 떨어진다(커뮤니티 피드백 11-11: 보상금 부풀리기 뒤 헐값 재계약) */ const dry=nw&&!p.foreign&&(F.dry[id]||0)>=3, lo=dry?Math.max(MIN_SAL,faResv(p)):Math.max(a0*fl,MIN_SAL); const na=round5(dry?lo+(p.ask.annual-lo)*.65:Math.max(lo,p.ask.annual*faRzCut(id))); /* 3+ dry weeks: a third of the gap to the floor each week, so a player nobody wants reaches his real fallback by the close */ if(na<p.ask.annual){ p.ask.annual=na; if(since>=35)p.ask.years=Math.min(p.ask.years,since>=50&&p.age>=33?1:2); } } if(nw&&since>=SNT_MAIL)sntMail(); if(nw)try{ faRzPitch(); }catch(e){} }
 /* 선수가 제안을 비교하는 점수: 연봉·기간, 원소속 구단 정(애착·기분), 우리 구단과의 협상 분위기·에이전트 친분, 에이전트 거래 실적.
    에이전트 시장 보고도 이 점수로 '누가 앞서는지'를 말한다(보고와 결과가 어긋나지 않게) */
 function faScore(p,o){ const ag=agNeg(p); const lk=ag.self?2:1; const home=1.08+(ag.self?.04:0)+((p.pers?p.pers.loy:10)-10)/100*lk+((p.mor??60)-60)/300; const ng=G.fa&&G.fa.neg&&G.fa.neg[p.id]; /* 본인 협상: 원소속 구단 정과 애착을 두 배로 본다(에이전트가 없으면 시장보다 마음이 앞선다) */
-  const relK=agRel(ag,o.tid)-50; const relF=1+relK/1000*(ag.size==='big'?2:1)*(ag.style==='rel'?2:1); const U=ME(); /* 친분은 구단마다(계약 1단계): 모든 구단 제안에 같은 식으로 곱한다 */ /* 야인 때 전 구단(이제 AI) 제안에 단장 친분·하드 모드 벌점을 얹지 않는다 */
+  const relK=agRel(ag,o.tid)-50; const relF=1+relK/1000*(ag.size==='big'?2:1)*(ag.style==='rel'?2:1); const U=o.auto?-99:ME(); /* 친분은 구단마다(계약 1단계): 모든 구단 제안에 같은 식으로 곱한다 */ /* 야인 때 전 구단(이제 AI) 제안에 단장 친분·하드 모드 벌점을 얹지 않는다 */
   if(o.tid===U&&ng&&ng.closed)return -1;
   if(o.tid===p.faFrom&&woActive(p,o.tid))return -1; /* 12-06d: he wanted out of this club (29e) and will not re-sign with it */
   return o.annual*(1+.06*(o.years-1))*(o.tid===p.faFrom?home:1)*(o.tid===U&&ng?(ng.deal?1.06:ng.hot?1.02:1)*(.9+ng.mood/500):1)*relF*(1+agDealBonus(ag,o.tid)*.25)*faAppeal(p,o.tid,o).f*domFaPull(p,o.tid)*(o.tid===U&&HARD()?.85:o.tid===U&&SOFT()?1.05:1); /* 구단 매력: 명성·우승 가능성·출전 기회·연고. 하드 모드: 우리 제안은 8% 덜 끌린다 */ }
 /* 고향 팀으로 온 FA: 팬과 구단주에게 명분이 선다. 우리 구단은 기사(팬 여론)·구단주 신뢰 +1(33세 이상 귀향은 +2), 다른 구단은 인기 조금 */
 function homeReturn(p,tid,h){ h=h||homeTie(p,tid); /* h: 소속을 바꾸기 전에 구한 판정(바꾼 뒤엔 친정 여부가 사라진다, 검수 11-09s) */ if(!h)return null; const n=h.vet?2:1;
-  if(tid===G.user&&!G.unemp){ const t=team(G.user); news('FA',`고향 팀으로 돌아온 ${p.name}`,`${h.sch} 출신 ${p.name}이(가) ${h.vet?'선수 생활의 마지막을 ':''}고향 ${t.city} 팀 ${tname(G.user)} 유니폼을 입습니다.${h.first?' 처음 지명받은 친정이기도 합니다.':''} 지역 팬들이 반기고 있습니다.`,n,{ref:p.id});
+  if(tid===ME()){ const t=team(G.user); news('FA',`고향 팀으로 돌아온 ${p.name}`,`${h.sch} 출신 ${p.name}이(가) ${h.vet?'선수 생활의 마지막을 ':''}고향 ${t.city} 팀 ${tname(G.user)} 유니폼을 입습니다.${h.first?' 처음 지명받은 친정이기도 합니다.':''} 지역 팬들이 반기고 있습니다.`,n,{ref:p.id});
     trustUp(t,n/2,'ev'); /* owner 12-03: was +n */ note('구단주',`고향 선수 ${p.name} 영입을 구단주가 반깁니다. 구단주 신뢰 상승.`); }
   else { const t=team(tid); if(t)t.pop=clamp(t.pop+.003*n,.7,1.5); if(h.vet||ovr(p)>=58)wire('FA',`${p.name}, 고향 팀 ${tshort(tid)}로 (${h.sch} 출신)`,{ref:p.id,tid}); }
   story(p,`고향 팀 ${tname(tid)}로 (${h.sch} 출신)`); return h; }
 function faBestOf(p,offers){ let b=null,bs=-1; for(const o of offers){ const s=faScore(p,o); if(s>bs){bs=s;b=o;} } return b; }
 /* faScore를 항목별로 푼 값(곱하면 faScore와 같다): 계약에서 밀린 까닭을 사용자에게 그대로 알려 주는 데 쓴다. 식을 바꾸면 faScore와 함께 바꾼다(규칙 점검이 둘을 맞춰 본다) */
-function faScoreParts(p,o){ const ag=agNeg(p); const lk=ag.self?2:1; const home=1.08+(ag.self?.04:0)+((p.pers?p.pers.loy:10)-10)/100*lk+((p.mor??60)-60)/300; const ng=G.fa&&G.fa.neg&&G.fa.neg[p.id]; const U=ME(); const A=faAppeal(p,o.tid,o);
+function faScoreParts(p,o){ const ag=agNeg(p); const lk=ag.self?2:1; const home=1.08+(ag.self?.04:0)+((p.pers?p.pers.loy:10)-10)/100*lk+((p.mor??60)-60)/300; const ng=G.fa&&G.fa.neg&&G.fa.neg[p.id]; const U=o.auto?-99:ME(); const A=faAppeal(p,o.tid,o);
   return {money:o.annual*(1+.06*(o.years-1)),home:o.tid===p.faFrom?home:1,neg:o.tid===U&&ng?(ng.deal?1.06:ng.hot?1.02:1)*(.9+ng.mood/500):1,rel:1+(agRel(ag,o.tid)-50)/1000*(ag.size==='big'?2:1)*(ag.style==='rel'?2:1),deal:1+agDealBonus(ag,o.tid)*.25,appeal:A.f,ap:A.parts,dom:domFaPull(p,o.tid),hard:o.tid===U&&HARD()?.85:o.tid===U&&SOFT()?1.05:1}; }
 /* 같은 돈이어도 선수가 그 구단(B)을 우리(M)보다 더 쳐 주는 까닭들(faScoreParts 두 개): [비율 차이, 이름]. 실패 안내(faLostWhy)와 협상실의 다른 구단 조건 안내가 같은 표를 쓴다 */
 function faWhyW(M,B){ const W=[]; if(B.home/M.home>1.005)W.push([B.home/M.home-1,'원소속 구단에 남고 싶은 마음']);
@@ -263,11 +323,12 @@ function faCompReserve(tid){ return sum((G.comp||[]).filter(c=>c.to===tid&&c.sta
 function faRosterFull(tid){ return rosterN(tid)>=ROSTER_MAX||rosterProj(tid)>=ROSTER_MAX; }
 /* cafe 11-28 고기고: after a few seasons most AI clubs counted next season's draftees and military returnees (rosterProj) as a full roster and never bid in the FA market.
    The user clears room by hand (draftRosterWarn); an AI club now does the same once per market: release down to ROSTER_MAX-3 on the projected count (same trimRoster rules). */
-function aiFaRoom(tid){ const over=rosterProj(tid)-(ROSTER_MAX-3); if(over>0)trimRoster(tid,Math.max(0,rosterN(tid)-over)); }
+function aiFaRoom(tid){ const over=rosterProj(tid)-(ROSTER_MAX-3); if(over>0)return trimRoster(tid,Math.max(0,rosterN(tid)-over)); }
 /* 구단주 FA 자금은 지금 실제로 계약할 수 있는 선수에게만 요청한다. 후보·직접 보고·재설득이 같은 자격을 쓴다. */
 function faSupportTargetWhy(p,tid=G.user){ if(tid===G.user&&G.unemp)return '단장으로 재임 중일 때 요청할 수 있습니다.'; if(!(G.fa&&G.fa.open&&!G.fa.closed)||G.day>grantFaEnd())return 'FA 시장이 열려 있을 때만 요청할 수 있습니다.'; if(!p||p.team!=null||!p.ask||!(G.fa.pool||[]).includes(p.id))return '지금 계약할 수 있는 FA 선수가 아닙니다.'; if(tid!==p.faFrom&&faOutN(tid)>=faCapLimit())return '이번 겨울 외부 FA 영입 한도를 모두 썼습니다.'; if(faRosterFull(tid))return rosterFullMsg(tid); return ''; }
 function faSupportCap(p,annual=p.ask.annual,tid=G.user){ const s=sponSeason(),X=postCapOut(tid,s),c=capPayWith(tid,p.id,annual,s,X.ids.size?X.ids:null); return {s,cap:c.cap,pay:c.tot,room:c.room,ok:c.tot<=c.cap,postOut:X.amt}; }
-function faFundsCheck(p,o,tid=G.user){ const t=team(tid), r3=t?b3Of(tid):null; /* owner 12-02 three budgets (19d): every club (user, AI, independent) pays bonus + compensation from its 영입 예산 and the salary must fit its 연봉 예산 */ if(!t||!p||!o||tid!==ME()&&!t.indie&&!r3)return null; const B=o.terms?{annual:o.terms.annual,bonus:o.terms.bonus||0}:tid!==ME()?aiFaSplit(p,o):{annual:o.annual,bonus:0}, bonus=B.bonus||0; const snt=!!o.snt, comp=snt?Math.max(0,Math.round(o.snt.ret||0)):tid!==p.faFrom?Math.round((p.faPrevSal??p.sal??0)*((COMP[p.faGrade]||{}).cash||0)):0; /* 사인 앤 트레이드는 FA 보상 대신 원소속 구단에 주는 현금만 낸다(훈련·계약 리뷰 12-02) */ const need=bonus+comp; const ear=!r3&&tid===ME()&&!t.indie?faGrantGap(p.id):0, cash=(r3?signFunds(tid):spendable(tid))+ear+(!r3&&p.faFrom!==tid&&typeof champFundReserve==='function'?champFundReserve(tid):0); /* 19d: the title FA fund is already in the 영입 예산 */ /* 구단주가 이 선수 몫으로 낸 영입 자금은 영입 예산에 바로 더해진다(19d b3Grant). 예전 풀: 예산 여유가 마이너스면 지원 한도에 더한 돈이 그 구멍에 먼저 묻혀 가용자금이 반만 늘었다(피드백 11-18) */
+function faFundsCheck(p,o,tid=G.user){
+  if(tid===ME()&&o?.auto)return withDelegateAiOffice(()=>faFundsCheck(p,o,tid)); const t=team(tid), r3=t?b3Of(tid):null; /* owner 12-02 three budgets (19d): every club (user, AI, independent) pays bonus + compensation from its 영입 예산 and the salary must fit its 연봉 예산 */ if(!t||!p||!o||tid!==ME()&&!t.indie&&!r3)return null; const B=o.terms?{annual:o.terms.annual,bonus:o.terms.bonus||0}:tid!==ME()?aiFaSplit(p,o):{annual:o.annual,bonus:0}, bonus=B.bonus||0; const snt=!!o.snt, comp=snt?Math.max(0,Math.round(o.snt.ret||0)):tid!==p.faFrom?Math.round((p.faPrevSal??p.sal??0)*((COMP[p.faGrade]||{}).cash||0)):0; /* 사인 앤 트레이드는 FA 보상 대신 원소속 구단에 주는 현금만 낸다(훈련·계약 리뷰 12-02) */ const need=bonus+comp; const ear=!r3&&tid===ME()&&!t.indie?faGrantGap(p.id):0, cash=(r3?signFunds(tid):spendable(tid))+ear+(!r3&&p.faFrom!==tid&&typeof champFundReserve==='function'?champFundReserve(tid):0); /* 19d: the title FA fund is already in the 영입 예산 */ /* 구단주가 이 선수 몫으로 낸 영입 자금은 영입 예산에 바로 더해진다(19d b3Grant). 예전 풀: 예산 여유가 마이너스면 지원 한도에 더한 돈이 그 구멍에 먼저 묻혀 가용자금이 반만 늘었다(피드백 11-18) */
   if(need>0&&cash<need){ const gr=tid===ME()?faGrantOpen(p.id):0; return {ok:false,funds:true,need,cash,msg:`FA 계약 자금 부족 · 계약금 ${money(bonus)}과 ${snt?`원소속 구단에 줄 현금 ${money(comp)}`:`보상금 ${money(comp)}(최대 현금 보상)`}에 ${money(need)}이 필요하지만 ${r3?'영입 예산 남은 돈':'가용자금'}은 ${money(Math.max(0,cash))}입니다${gr?`(구단주 영입 자금 ${money(gr)} 포함)`:''}. 계약금을 줄이고 연봉으로 돌리면 당장 필요한 돈이 줄어듭니다. 미결 보상금은 정산될 때까지 유보합니다.`}; }
   if(r3){ const a=Math.round((B.annual||0)+bonus/Math.max(1,o.years||1)), c=faSupportCap(p,a,tid), A=b3Allow(tid,r3); if(c.pay>A.p)return {ok:false,funds:true,pay:true,need:c.pay-A.p,cash:Math.max(0,Math.round(A.p-capInfo(tid).pay)),msg:`연봉 예산 초과 · 계약하면 연봉 총액이 ${money(c.pay)}로 올해 연봉 예산 ${money(A.p)}을 ${money(c.pay-A.p)} 넘습니다. 재정 화면에서 영입 예산을 연봉 예산으로 옮기거나 연봉을 낮추세요.`}; }
   return null; }

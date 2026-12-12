@@ -24487,6 +24487,7 @@ T('[sal-grv 1212 계약] AI 인상 합의에 같은 감점 · 확정 인상 뒤 
     woWeek(t,[p],reg); ok(p.grv.sal===before,'이미 인상한 선수에게 구연봉으로 불만을 더함');
     delete p.extNext; woWeek(t,[p],reg); ok(p.grv.sal>before,'연장 합의가 없으면 저연봉 불만이 쌓여야 함'); }
   finally{ marketSal=mv0; p.extNext=agreement; }
+});
 T('[delegate-check-1212] 외국인 영입 위임은 빈자리를 AI 보강 경로로 채우고 본 난수를 쓰지 않는다',()=>{
   fresh(); G.day=KD(2,1); G.unemp=null;
   for(const p of foreignOf(G.user))releaseForeign(p.id);
@@ -24533,6 +24534,74 @@ T('[delegate-check-1212] 선수단 위임 면담은 AI 면담을 공유하고 �
     G.day+=7; talkMark(q,'promise');
     ok(aiTalkWeek()===0&&q.mor===58&&__rngCalls()===calls,'직접 한 면담을 반복하거나 본 난수를 씀');
   }finally{aiTalkPlan=plan;}
+});
+function dfa1213World(){
+  buildWorld({lite:true}); claimTeam(6);
+  G.day=KD(11,6); G.mail=[]; G.stops=[]; G.fa=null;
+  return team(G.user);
+}
+T('[delegate-fa-1213] 새 게임의 기본 권한과 옛 저장 이관은 난수 없이 같고 직접 고른 값은 보존한다 [11-09b]',()=>{
+  dfa1213World(); delete G.auto;
+  ok(autoOn('domfa')&&autoOn('ownct')&&!autoOn('aitrade'),'기본값');
+  const n=__rngCalls(), r=__rngState(); marketDelegationMigrate();
+  const first=JSON.stringify(G.auto); marketDelegationMigrate();
+  ok(first===JSON.stringify(G.auto)&&__rngCalls()===n&&__rngState()===r,'이관 멱등/난수');
+  autoSet('domfa',false); autoSet('ownct',false); autoSet('aitrade',true); marketDelegationMigrate();
+  ok(!autoOn('domfa')&&!autoOn('ownct')&&autoOn('aitrade'),'저장된 명시 권한 보존');
+});
+T('[delegate-fa-1213] 운영팀 국내 FA는 AI 사인·계약금·외부 한도를 적용하고 주 난수를 쓰지 않는다',()=>{
+  const t=dfa1213World(), from=(G.user+1)%G.teams.length;
+  const p=domestic(from).find(q=>!q.ys&&!q.prospect);
+  p.team=null; p.age=28; p.faFrom=from; p.faGrade='C'; p.faPrevSal=80; p.ask={annual:550,years:2}; p.ask0=550;
+  for(const k in p.r)p.r[k]=58;
+  trimRoster(t.id,58); t.cash=45000; t.mode='contend'; t.capOver=0;
+  G.fa={pool:[p.id],offers:{},ai:{[p.id]:{}},open:true,closed:false,openDay:G.day,y0:G.year,results:[],outN:{},cap:3,tgt:{}};
+  G.fa.tgt[t.id]=p.id;
+  const n=__rngCalls(), r=__rngState();
+  for(let d=0;d<50&&!G.fa.ai[p.id][t.id];d++)faDelegateInitial(p,G.day+d,false);
+  const o=G.fa.ai[p.id][t.id];
+  ok(o&&o.auto&&faAiOk(t.id,p,o),'유효한 AI 입찰 없음: '+JSON.stringify(o));
+  withRng(rngHash('testDelegateSign',p.id),()=>faSign(p,[faAiQuote(t.id,o)]));
+  const result=G.fa.results[0], expected=aiFaSplit(p,o);
+  ok(p.team===t.id&&result.delegated&&p.sal===expected.annual&&(p.ctB?.b||0)===expected.bonus&&faOutN(t.id)===1,'AI 사인·계약금·영입 횟수');
+  ok(__rngCalls()===n&&__rngState()===r,'영입에서 주 난수 사용');
+});
+T('[delegate-fa-1213] 주축의 실제 AI 다년 협상을 운영팀이 실행하고 기존 직접 합의를 지킨다',()=>{
+  const t=dfa1213World();
+  t.cash=50000; t.mode='contend'; t.capOver=0;
+  const p=domestic(t.id).find(q=>!q.ys&&!q.isP&&!q.prospect);
+  p.age=26; p.svc=faSvc(p); p.sal=300; p.faC=false; p.ext=false; p.mor=80; delete p.extNext;
+  for(const k of ['con','pow','eye','spd','def','vit'])p.r[k]=58;
+  p.pot=ovr(p); t.plan={k:'win',y:G.year};
+  for(const q of domestic(t.id))if(q!==p)q.sal=MIN_SAL;
+  const n=__rngCalls(), r=__rngState();
+  ok(delegatedExtensions([p],new Set([p.id])).size===0&&!p.extNext,'직접 협상 덮어씀');
+  const answer=delegatedExtensions([p]);
+  ok(answer.has(p.id)&&p.extNext?.years>=4&&p.extNext.annual>p.sal,'AI 장기 합의 없음: '+JSON.stringify(p.extNext));
+  ok(__rngCalls()===n&&__rngState()===r,'연장 협상에서 주 난수 사용');
+});
+T('[delegate-fa-1213] 트레이드는 쉬운 진행에서도 기본 꺼짐이고 세계 생성 중에는 세 권한이 정지한다',()=>{
+  dfa1213World(); autoAll(true);
+  const n=__rngCalls(); delegatedTradeWeek('off',false,32,.1);
+  ok(!autoOn('aitrade')&&__rngCalls()===n,'기본 트레이드 위임');
+  autoSet('aitrade',true);
+  WORLD_BUILD++; try{ ok(!['domfa','ownct','aitrade'].some(marketDelegated),'세계 생성 자동 개입'); }finally{ WORLD_BUILD--; }
+});
+T('[delegate-fa-1213] 켠 거래는 AI 거래 경로로 처리하고 소식함에 남기며 본 난수를 쓰지 않는다',()=>{
+  const me=dfa1213World().id, partner=(me+1)%G.teams.length;
+  autoSet('aitrade',true); G.lgTrades=[];
+  const prior=aiTradeTry, calls=__rngCalls(), rng=__rngState();
+  aiTradeTry=(tid,o)=>{
+    ok(ME()!==me&&(tid===me||o.partner===me),'AI 거래 당사자로 호출하지 않음');
+    const A=tid===me?me:partner, B=A===me?partner:me;
+    G.lgTrades.unshift({y:G.year,d:G.day,a:A,b:B,an:['받은 선수'],bn:['내준 선수'],ag:[-1],bg:[-2]});
+    return true;
+  };
+  try{
+    for(let d=0;d<50&&!G.lgTrades.length;d++){ G.day++; delegatedTradeWeek('off',false,32,.1); }
+  }finally{ aiTradeTry=prior; }
+  ok(G.lgTrades.length===1&&G.mail.some(m=>m.kind==='트레이드'&&m.subj.includes('위임 트레이드 성사')),'거래 알림 없음');
+  ok(calls===__rngCalls()&&rng===__rngState()&&ME()===me,'난수·권한 복구');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
