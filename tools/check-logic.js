@@ -107,6 +107,8 @@ globalThis.__awardHistory1005UiSrc=()=>{const root=process.env.AWARD_HISTORY_UI_
 
 /* END award-history-1005-host.js */
 
+/* Check integration fixtures before every filtered or sharded suite. */
+require('./check-rule-harness.cjs')(path.join(__dirname,'..'));
 const results=[]; const T=(name,fn)=>results.push({name,fn});
 /* [얼굴 v18] 시나리오용: 화면 쪽 얼굴 번호표(FACE6, 사진 data URI는 빼고)와 배정 함수(face6Pool·face6Idx)를 엔진 안에서 direct eval로 읽는다. 엄격 모드라 끝 식으로 꺼낸다 */
 globalThis.__faceSrc=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8');
