@@ -251,7 +251,7 @@ function selApply(el,e){ const a=el.dataset.a;
     const key=el.dataset.k;
     if(key==='year')UI.stx={...UI.stx,y:+el.value,team:'all'};
     if(key==='league')UI.stx={...UI.stx,lvl:el.value,team:'all'};
-    if(key==='team'||key==='side')UI.stx={...UI.stx,[key]:el.value};
+    if(key==='team'||key==='side'||key==='dpos')UI.stx={...UI.stx,[key]:el.value};
     render();
   }
   if(a==='lrfT'){UI.lrf=Object.assign({q:true,t:'all'},UI.lrf,{t:el.value});render();}
