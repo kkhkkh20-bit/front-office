@@ -15,7 +15,7 @@ function clubLoreFor(tid,preview=false){
   /* Simulated seasons (>= CLUB_LORE_SIM_FROM) take their results from G.history only: the static titles
      and title/series events for those years are never shown, so lore and standings cannot disagree. */
   const simRes=e=>e&&e.y>=CLUB_LORE_SIM_FROM&&/우승|준우승|한국시리즈|포스트시즌|가을야구|정규시즌/.test(e.text||'');
-  const dc=histDerivedChampOf(CLUB_LORE_SIM_FROM), dt=dc&&dc.champ===id?[{y:CLUB_LORE_SIM_FROM,kind:'ks',der:1}]:[]; /* 12-04: the derived 2025 title (histPsDerived) */
+  const dt=clubPreTitles(id); /* 12-04: the derived 2025 title (histPsDerived); cafe 12-12: every stored season before the first played one (winter start) */
   /* roster files (cafe 12-11): 우승 연도 for seasons before the stored history; a year the file gives to another club drops the static title */
   const RT=typeof G!=='undefined'&&G&&G.rosterSet&&G.rosterSet.titles||null, own=RT&&(RT[id]||[]).map(y=>({y,kind:'ks',der:1})), taken=new Set(RT?Object.values(RT).flat():[]);
   const base=(D.titles||[]).filter(x=>x.y<CLUB_LORE_SIM_FROM&&!(taken.has(x.y)&&!(own||[]).some(o=>o.y===x.y))).concat(dt), titles=own?base.concat(own.filter(o=>!base.some(x=>x.y===o.y))).sort((a,b)=>a.y-b.y):base;
@@ -106,4 +106,8 @@ function histPsFixed(h,champ,runner){ if(!h||!Array.isArray(h.order)||h.order.le
 function histDisp(h){ const D=histPsDerived(h); return D?{...h,champ:D.champ,runner:D.runner,ps:D.ps,psD:1}:h; }
 function histList(){ return (typeof G!=='undefined'&&G&&G.history||[]).map(histDisp); }
 function histChamp(h){ const D=histPsDerived(h); return D?D.champ:h?h.champ:null; }
+/* cafe 12-12 (hist2026): the first season the GM plays. A winter start (G.winS) plays the Y1 season (champion stored) before the start, so it is
+   pre-start history like the derived 2025 title. Pure read, no RNG; old saves need no migration. */
+function clubPreEnd(){ const g=typeof G!=='undefined'&&G?G:null; return Math.max(CLUB_LORE_SIM_FROM+1,g&&g.winS&&g.winS.y||0); }
+function clubPreTitles(id){ if(typeof G==='undefined'||!G||!Array.isArray(G.history))return []; const e=clubPreEnd(), ys=new Set(); for(const h of G.history)if(h&&h.y>=CLUB_LORE_SIM_FROM&&h.y<e&&histChamp(h)===id)ys.add(h.y); return [...ys].sort((a,b)=>a-b).map(y=>({y,kind:'ks',der:1})); }
 function histDerivedChampOf(y){ if(typeof G==='undefined'||!G||!Array.isArray(G.history))return null; const h=G.history.find(x=>x&&x.y===y); return histPsDerived(h); }
