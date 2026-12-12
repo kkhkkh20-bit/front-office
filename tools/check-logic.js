@@ -11369,9 +11369,9 @@ T('[선수 특성 12-11] 일반 경기 타석에 초구 공략·끈질긴 타석
   fresh();
   const hitters=Object.values(G.players).filter(b=>!b.isP&&b.team!=null);
   const p=playersOf(G.user).find(q=>q.isP), profile=peProfile(p,null);
-  const preference=batterPlatePreference, flag=PITCH_ENGINE, seq=PE_SEQ, bab=PE_BAB;
+  const preference=batterPlatePreference, flag=PITCH_ENGINE, seq=PE_SEQ, bab=PE_BAB, stylePE=playStylePE;
   try{
-    PITCH_ENGINE=0;
+    PITCH_ENGINE=0; playStylePE=()=>false; /* traits3 12-12: old none -> new stub: pitch-level traits (게스 히팅·공 지켜보기·포수 특성·직구 선호) also route a PA through the pitch engine; this test isolates the plate preference */
     for(const trait of [-1,1]){
       const b=hitters.find(q=>preference(q)===trait);
       ok(b,'선호 타자 표본 '+trait);
@@ -11398,7 +11398,7 @@ T('[선수 특성 12-11] 일반 경기 타석에 초구 공략·끈질긴 타석
     const world=WORLD_BUILD;
     try{ WORLD_BUILD=1; ok(hitters.every(b=>preference(b)===0),'시작 세계에서 타석 선호 활성화'); }
     finally{ WORLD_BUILD=world; }
-  }finally{ batterPlatePreference=preference; PITCH_ENGINE=flag; PE_SEQ=seq; PE_BAB=bab; }
+  }finally{ batterPlatePreference=preference; PITCH_ENGINE=flag; PE_SEQ=seq; PE_BAB=bab; playStylePE=stylePE; }
 });
 
 T('[선수 특성 12-11] 당겨치기와 밀어치기는 클래식 및 물리 타구의 좌우 방향만 바꾸고 난수 자리를 지킨다',()=>{
@@ -20570,7 +20570,9 @@ T('[12-11 투구 엔진 2단계] 접촉 품질은 타석마다 평균 0, 웜스�
 });
 T('[12-11 투구 엔진] 통합 타석 경로(outcome)는 플래그를 켜도 주 난수 호출 수와 이후 상태가 같고, 엔진이 바꾼 결과는 곁 난수로 정한다',()=>{
   fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP);
-  const fs=gameSide(p.team,G.cal.open,false), phys=BPH, seen=new Set(); let diff=0, n=0;
+  const fs=gameSide(p.team,G.cal.open,false), phys=BPH, seen=new Set(), styles=PLAYER_STYLES; let diff=0, n=0;
+  /* old -> new (traits3 12-12): pitch-level traits (게스 히팅, 포수 요구, 직구 선호) also play a PA in the engine with the flag off; this test is about the flag, so traits are off here */
+  PLAYER_STYLES=0;
   try{
     for(const physics of [0,1])for(const pcd of [0,1,-1])for(let seed=1;seed<=120;seed++){
       BPH=physics;
@@ -20581,7 +20583,7 @@ T('[12-11 투구 엔진] 통합 타석 경로(outcome)는 플래그를 켜도 �
     }
     ok(seen.has('K')&&seen.has('OUT')&&seen.has('BB'),'삼진·인플레이·볼넷 사례가 필요함 '+[...seen]);
     ok(diff>n*.1,'투구 엔진이 결과를 바꾸지 않음(시험이 경로를 못 봄) '+diff+'/'+n);
-  }finally{ PITCH_ENGINE=0; PE_SEQ=null; PE_BAB=0; BPH=phys; }
+  }finally{ PITCH_ENGINE=0; PE_SEQ=null; PE_BAB=0; BPH=phys; PLAYER_STYLES=styles; }
 });
 T('[12-11 투구 엔진] 뉴턴 차분은 같은 사구 확률을 쓰고, 오차를 줄이는 걸음만 받으며, 못 맞추면 옛 타석 해법으로 돌아간다',()=>{
   fresh(); const players=playersOf(G.user), b=players.find(q=>!q.isP), p=players.find(q=>q.isP), chain=peChain;
@@ -20906,7 +20908,7 @@ T('[post-review 12-11] 견제 강화는 유저의 도루 지시도 같은 확률
     mgSt=(MG,bs,to,f)=>{ f(); return true; }; mgStOrd=()=>true; /* every attempt is an explicit steal order */
     rngHash=(...a)=>a[0]==='hold1211'?-1211:rh(...a);
     withRng=(seed,fn)=>seed===-1211?(cancel?0:1):wr(seed,fn);
-    try{ __seed(77); const g=simGame(G.day,U,ai,false,{pitchRecords:false}); for(const r of g.pbp||[])if(r[0]%2===0&&(r[1]==='SB'||r[1]==='CS')&&r[5]!=='PK')sb++; /* the visitors bat in even halves against the user's 견제 강화 */ }
+    try{ __seed(77); const g=simGame(G.day,U,ai,false,{pitchRecords:false}); for(const r of g.pbp||[])if(r[0]%2===0&&(r[1]==='SB'||r[1]==='CS')&&r[5]==null)sb++; /* the visitors bat in even halves against the user's 견제 강화 */ /* traits3 12-12: old r[5]!=='PK' -> new r[5]==null: calAdv also logs wild pitch/passed ball/error advances as 'SB' rows tagged WP/PB/SBE; those are not steals (a canceled steal let a later wild pitch move the runner) */ }
     finally{ mgSt=st; mgStOrd=ord; rngHash=rh; withRng=wr; }
     return sb;
   };
@@ -20935,7 +20937,7 @@ T('[post-review 12-11 리그 관중·최근 우승] 정규시즌 몫을 모르�
     const C=cy(); ok(C.length===1&&C[0].y===CLUB_LORE_SIM_FROM+1&&C[0].tid===ids[2],'포스트시즌 없는 시작 시즌이 홈 최근 우승에 나옴 '+JSON.stringify(C));
   }finally{ G.history=hk; }
 });
-T('[세이번트 투구] 실제 정규시즌 투구만 경기 반영 때 집계하고 중계 기록 옵션과 무관하다',()=>{
+T('[세이번트 투구] 실제 정규시즌 투구만 경기 반영 때 집계하고 중계 기록 옵션과 무관하다',()=>{ const _psStub=playStylePE; playStylePE=()=>false; /* traits3 12-12: old none -> new stub: pitch-level traits also route a PA through the pitch engine (게스 히팅·공 지켜보기·포수 특성·직구 선호); this test isolates the plate preference / calibration */ try{
   fresh(); G.day=G.cal.open; for(const t of G.teams)setEntry(t.id);
   const h=G.user,a=G.teams.find(t=>t.id!==h).id, day=G.day;
   const preference=batterPlatePreference;
@@ -20976,6 +20978,7 @@ T('[세이번트 투구] 실제 정규시즌 투구만 경기 반영 때 집계�
     const post=simGame(day,h,a,true);
     ok(!post.pitchStats&&JSON.stringify(G.pitchY)===total,'포스트시즌 집계 유입');
   }finally{ PITCH_ENGINE=0; PE_SEQ=null; }
+}finally{ playStylePE=_psStub; }
 });
 T('[세이번트 투구] 분모별 최소 표본과 동률·피안타율 방향을 적용한다',()=>{
   fresh();
@@ -20996,7 +20999,7 @@ T('[세이번트 투구] 분모별 최소 표본과 동률·피안타율 방향�
   ok(G.pitchY[G.year][1].n===800&&G.pitchY[G.year+1][1].n===400,'시즌 구분 또는 합산 오류');
 });
 
-T('[세이번트 투구] 기본 엔진 설정에서도 두 타석 선호가 만든 실제 투구만 시즌에 쌓인다',()=>{
+T('[세이번트 투구] 기본 엔진 설정에서도 두 타석 선호가 만든 실제 투구만 시즌에 쌓인다',()=>{ const _psStub=playStylePE; playStylePE=()=>false; /* traits3 12-12: old none -> new stub: pitch-level traits also route a PA through the pitch engine (게스 히팅·공 지켜보기·포수 특성·직구 선호); this test isolates the plate preference / calibration */ try{
   fresh();
   G.day=G.cal.open;
   for(const t of G.teams)setEntry(t.id);
@@ -21026,6 +21029,7 @@ T('[세이번트 투구] 기본 엔진 설정에서도 두 타석 선호가 만�
     ok(n1-n0===Object.values(counts).reduce((n,c)=>n+c,0),'특성 타석의 시즌 반영 누락');
   }
   ok(played.has(-1)&&played.has(1),'초구 공략과 끈질긴 타석의 실제 투구가 모두 필요함');
+}finally{ playStylePE=_psStub; }
 });
 T('[cafe-1212] 감독 포지션 보강 요청: 2주 안에 돌아올 주전은 그 자리 순위에 넣고, 오래 빠지면 넣지 않는다(AI 판정 불변)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10);
   const U=G.user, d0=depth(U), p=d0.ln.LF; ok(p&&!p.isP,'준비 실패: 좌익수 주전 없음'); const L0=leagueSlots(), vB=L0[U].LF.v;
@@ -21135,18 +21139,20 @@ T('[postreview3 12-12 #9 고교] 새 권역 첫해 개막 전 지난 시즌 주�
   ok(JSON.stringify(amHsGroupsOf({y:G.year,rec:{}}))===JSON.stringify(amGroups().map(x=>x[0])),'기록 없는 시즌은 지금 권역');
   const h=amHsGroupsOf(S).flatMap(g=>amStand(S,g,0).map(r=>r.n)); ok(h.join()==='덕수고,서울고,경기고','순위표 내용 '+h);
 });
-T('[12-11 선수 특성2] 숨은 값에서 0~3개를 읽고 절반은 없으며 옛 저장 조회가 멱등·RNG 없음 [11-09b]',()=>{
+T('[12-11 선수 특성2] 숨은 값에서 읽고 옛 저장 조회가 멱등·RNG 없음 [11-09b]',()=>{
   fresh(); const before=JSON.stringify(G), rng=__rngState(), calls=__rngCalls();
   const L=Object.values(G.players).filter(p=>p.team!=null&&!p.isP&&!p.prospect&&G.teams.some(t=>t.id===p.team&&!t.indie));
   let none=0; const found=new Set();
-  for(const p of L){ const a=playStyles(p), b=playStyles(JSON.parse(JSON.stringify(p))); ok(JSON.stringify(a)===JSON.stringify(b),'옛 저장 재조회'); ok(a.length<=3&&new Set(a).size===a.length,'0~3개, 중복 없음');
+  for(const p of L){ const a=playStyles(p), b=playStyles(JSON.parse(JSON.stringify(p))); ok(JSON.stringify(a)===JSON.stringify(b),'옛 저장 재조회'); ok(a.length<=4&&new Set(a).size===a.length,'0~4개, 중복 없음'); /* old -> new (owner 12-12 traits3): up to 4 */
     ok(!(a.includes('first')&&a.includes('cut'))&&!(a.includes('pull')&&a.includes('oppo')),'반대 특성 동시 보유');
     if(!a.length)none++; a.forEach(k=>found.add(k));
     if(a.includes('arm'))ok(['LF','CF','RF'].includes(p.pos),'외야수에게만 강견');
   }
-  ok(none/L.length>=.4&&none/L.length<=.6,'특성 없음은 야수의 절반 '+none+'/'+L.length);
-  ok(found.size===10,'10개 특성 모두 생성 '+found.size);
-  ok(Object.values(G.players).filter(p=>p.isP).every(p=>!playStyles(p).length),'투수 특성은 다음 단계');
+  /* old -> new (owner 12-12 traits3): half had none and pitchers had none; now traits are rolled from ratings and stored, most players 1-3,
+     some none, pitchers too (distribution asserted in [12-12 선수 특성3]) */
+  ok(none/L.length>=.02&&none/L.length<=.3,'특성 없는 야수는 일부 '+none+'/'+L.length);
+  ok(['first','cut','pull','oppo','bunt','run','slide','steal','dive','arm'].every(k=>found.has(k)),'배포된 10개 특성 모두 생성 '+found.size);
+  ok(Object.values(G.players).filter(p=>p.isP).some(p=>playStyles(p).length>=1),'투수 특성 생성');
   ok(JSON.stringify(G)===before&&__rngState()===rng&&__rngCalls()===calls,'저장·주 난수 보존');
 });
 T('[12-11 선수 특성2] 낮은 스카우트는 일부만 보고 같은 선수의 실제 특성은 구단·관찰 수준과 무관',()=>{
@@ -21174,8 +21180,9 @@ T('[12-11 선수 특성2] 도루 선호는 감독 판단에만 적용하고 금�
 });
 T('[12-11 선수 특성2] 거친 슬라이딩은 같은 병살 난수로 연결을 끊고 실제 차단만 기록한다',()=>{
   fresh();const p=Object.values(G.players).find(p=>playStyles(p).includes('slide')),s={box:new Map([[p.id,{}]])};const calls=__rngCalls();
-  ok(!playStyleDPRoll(.45,.5,p,s),'병살 차단');ok(playStyleDPRoll(.3,.5,p,s),'확실한 병살은 그대로');ok(!playStyleDPRoll(.8,.5,p,s),'원래 병살 아님');
-  ok(s.playStyleEvents.get(p.id).dpBreak===1&&s.box.get(p.id).roughSlides===3,'기회 세 번, 차단 한 번');ok(__rngCalls()===calls,'주 난수 추가 없음');
+  /* old -> new (review 12-12): a broken-up DP keeps the original DP decision (truthy, _psDpBreak) and becomes a force out at 2nd; no slide without a DP try */
+  ok(playStyleDPRoll(.45,.5,p,s)&&_psDpBreak,'병살 차단: 같은 판정에서 2루 포스아웃만');ok(playStyleDPRoll(.3,.5,p,s)&&!_psDpBreak,'확실한 병살은 그대로');ok(!playStyleDPRoll(.8,.5,p,s),'원래 병살 아님');
+  ok(s.playStyleEvents.get(p.id).dpBreak===1&&s.box.get(p.id).roughSlides===2,'실제 병살 시도 두 번에만 슬라이딩, 차단 한 번');ok(__rngCalls()===calls,'주 난수 추가 없음');
 });
 T('[12-11 선수 특성2] 몸 날리는 수비와 강견은 실제 물리 수비 값·실책·피로에 함께 적용된다',()=>{
   fresh();const L=Object.values(G.players), d=L.find(p=>!p.prospect&&p.team!=null&&['SS','2B','3B','1B','C'].includes(p.pos)&&playStyles(p).includes('dive')&&Math.abs(rngV(p,p.pos)-(ERRN[p.pos]||DEF0))<25&&Math.abs(errV(p,p.pos,false)-(ERRN[p.pos]||DEF0))<25), a=L.find(p=>playStyles(p).includes('arm'));ok(d&&a,'수비 표본');
@@ -21183,7 +21190,8 @@ T('[12-11 선수 특성2] 몸 날리는 수비와 강견은 실제 물리 수비
   const dp=d.pos,F={order:[d,a],posOf:{[d.id]:dp,[a.id]:'RF'}}, sw=PLAYER_STYLES, rng=__rngState(),calls=__rngCalls();
   try{PLAYER_STYLES=0;const v=bpAb(F,dp).dR,e=bpAb(F,dp).gl,arm=bpAb(F,'RF').arm,throwE=calSk(F,'RF'),diveE=errChance([d,dp],true);PLAYER_STYLES=1;
     ok(bpAb(F,dp).dR>v&&bpAb(F,dp).gl<e&&errChance([d,dp],true)>diveE,'범위와 실제 실책 위험의 교환');ok(bpAb(F,'RF').arm>arm&&calSk(F,'RF')>throwE,'캐시도 실제 송구와 송구 실책 변경');
-    F.bx=new Map([[d.id,{dz:{SS:Array.from({length:DZN},(_,i)=>i===14?2:0)}}]]);ok(playStyleFatigue(F,d)>.3,'실제 다이빙 아웃 피로');
+    /* old -> new (review 12-12): dz[14] also counts STOP plays; fatigue reads the diving-only counter */
+    F.bx=new Map([[d.id,{dive:2,dz:{SS:Array.from({length:DZN},(_,i)=>i===14?2:0)}}]]);ok(playStyleFatigue(F,d)>.3,'실제 다이빙 아웃 피로');
     WORLD_BUILD=1;ok(bpAb(F,dp).dR===v&&bpAb(F,dp).gl===e&&bpAb(F,'RF').arm===arm,'월드 생성 효과 없음');
   }finally{WORLD_BUILD=0;PLAYER_STYLES=sw;}
   ok(__rngState()===rng&&__rngCalls()===calls,'수비 조회는 주 난수 없음');
@@ -21223,7 +21231,8 @@ T('[12-11 선수 특성2] 새 자동 도루 성공 판정은 곁 난수이고 �
 T('[12-11 선수 특성2] 번트 장인은 실제 희생·기습 번트 실패를 성공으로 바꾸고 원래 타격 지시는 유지한다',()=>{
   fresh();G.entryY=G.year;for(const t of G.teams)setEntry(t.id);G.day=G.cal.open+5;
   const natural=playStyles,original=outcome,flag=PLAYER_STYLES;let chosen;
-  for(const t of G.teams){const s=gameSide(t.id,G.day,false),p=s.order.find(q=>natural(q).includes('bunt'));if(p){chosen={tid:t.id,id:p.id};break;}}
+  /* old -> new (traits3 12-12): traits are now rolled; take the steadiest regular with the trait (a fringe starter can sit on some seeds) */
+  for(const t of G.teams){const s=gameSide(t.id,G.day,false),p=s.order.filter(q=>natural(q).includes('bunt')&&s.posOf[q.id]!=='C').sort((a,b)=>offV(b)+defAt(b,s.posOf[b.id])-offV(a)-defAt(a,s.posOf[a.id]))[0];if(p&&(!chosen||offV(p)>offV(G.players[chosen.id])))chosen={tid:t.id,id:p.id};}
   ok(chosen,'선발 번트 장인 표본');const other=G.teams.find(t=>t.id!==chosen.tid).id,saved=JSON.stringify(G);
   try{PLAYER_STYLES=1;for(const kind of ['sac','bh']){let witness=false;
     for(let seed=1;seed<=300&&!witness;seed++){
@@ -21240,6 +21249,188 @@ T('[12-11 선수 특성2] 번트 장인은 실제 희생·기습 번트 실패�
   }}finally{playStyles=natural;outcome=original;PLAYER_STYLES=flag;}
 });
 
+T('[12-12 선수 특성3] 능력치 가중 랜덤으로 대부분 1~3개·일부 0개, 반대 특성 없음, 저장된 값은 멱등·주 난수 무변경 [11-09b]',()=>{
+  fresh(); const shown=new Map(Object.values(G.players).map(p=>[p.id,JSON.stringify(playStyles(p))])); playStyleFill(); /* players created after newGame (founding draft) are stored at the next advance, with the roll already shown */
+  ok(Object.values(G.players).every(p=>JSON.stringify(playStyles(p))===shown.get(p.id)),'저장 전후 표시 동일'); const before=JSON.stringify(G), rng=__rngState(), calls=__rngCalls();
+  const L=Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&G.teams.some(t=>t.id===p.team&&!t.indie));
+  const found=new Set(), n=[0,0,0,0,0], OPP=[['first','cut'],['pull','oppo'],['upper','level'],['contact','free'],['gbp','fbp'],['nibble','attack'],['pull','spray'],['oppo','spray'],['first','take'],['first','eye']];
+  const batOnly=['upper','level','contact','free','eye','spray','buntPref','headfirst','argue','tagup','iron','block','cthrow','guess','take','rattle','homeThrow','hiball','outside','weakspot','chatter','bunt','run','slide','steal','dive','arm','first','cut','pull','oppo'];
+  for(const p of L){ const a=playStyles(p); n[Math.min(4,a.length)]++; a.forEach(k=>found.add(k));
+    ok(Array.isArray(p.sty),'새 게임에서 특성 저장 '+p.id); ok(a.length<=4&&new Set(a).size===a.length,'최대 4개, 중복 없음 '+p.id); ok(a.every(k=>PLAY_STYLE[k]),'정의 없는 특성 '+a);
+    ok(!OPP.some(([x,y])=>a.includes(x)&&a.includes(y)),'반대 특성 동시 보유 '+a);
+    if(!p.isP)ok(playStyleFixed(p).every((k,i)=>a[i]===k),'타석·타구 고정 특성 누락 '+p.id);
+    if(p.isP)ok(!a.some(k=>batOnly.includes(k)),'투수에게 타자 특성'); else ok(!a.some(k=>PS_PIT[k]),'야수에게 투수 특성');
+    if(['block','cthrow','hiball','outside','weakspot','chatter'].some(k=>a.includes(k)))ok(p.pos==='C','포수 특성은 포수만'); if(a.includes('homeThrow')||a.includes('arm'))ok(['LF','CF','RF'].includes(p.pos),'외야 송구 특성은 외야수만');
+  }
+  const N=L.length, pc=i=>(n[i]/N*100).toFixed(1); console.log('    특성 수 0/1/2/3/4: '+n.join('/')+' = '+[0,1,2,3,4].map(pc).join('% / ')+'% · '+found.size+'종');
+  ok(n[0]/N>=.03&&n[0]/N<=.25,'특성 없는 선수는 일부 '+pc(0)); ok((n[1]+n[2]+n[3])/N>=.7,'대부분 1~3개 '+n); ok(n[4]/N<=.08,'네 개는 드묾 '+pc(4));
+  console.log('    없는 특성: '+(Object.keys(PLAY_STYLE).filter(k=>!found.has(k)).join(',')||'없음'));
+  ok(found.size===Object.keys(PLAY_STYLE).length&&found.size>=40,'모든 특성 생성 '+found.size+' / '+Object.keys(PLAY_STYLE).filter(k=>!found.has(k)));
+  ok(Object.values(PLAY_STYLE).every(x=>x.l&&x.d&&!x.d.includes(String.fromCharCode(10))&&x.d.length<=80),'한 줄 설명');
+  ok(playStyleFill()===0,'이미 저장된 선수는 다시 굴리지 않음');
+  ok(JSON.stringify(G)===before&&__rngState()===rng&&__rngCalls()===calls,'저장·주 난수 보존');
+});
+T('[12-12 선수 특성3] 굴림은 선수별 해시라 같고 확률만 능력치를 따르며, 저장 뒤에는 능력치가 바뀌어도 그대로다 [11-09b]',()=>{
+  fresh(); const L=Object.values(G.players).filter(p=>!p.prospect&&p.team!=null), calls=__rngCalls(), rng=__rngState();
+  for(const p of L.slice(0,300)){ const a=JSON.stringify(playStyles(p));
+    ok(JSON.stringify(playStyles({...p,r:Object.fromEntries(Object.keys(p.r).map(k=>[k,99]))}))===a,'저장 뒤 능력치 변경에도 유지 '+p.id);
+    ok(JSON.stringify(playStyles(JSON.parse(JSON.stringify(p))))===a,'옛 저장 재조회'); }
+  /* old save without stored traits: the migration fills once, the same roll, and a second pass changes nothing */
+  const S=JSON.parse(JSON.stringify(G.players)); for(const p of Object.values(G.players))delete p.sty; const k=playStyleFill();
+  ok(k===Object.keys(G.players).length&&Object.values(G.players).every(p=>JSON.stringify(p.sty)===JSON.stringify(playStyleRoll(p))),'마이그레이션이 현재 능력치로 한 번 채움'); ok(playStyleFill()===0,'두 번째 실행은 변경 없음');
+  ok(__rngCalls()===calls&&__rngState()===rng,'굴림은 주 난수를 쓰지 않음');
+  /* chances follow ratings: the same players re-rolled with other ratings */
+  const B=L.filter(p=>!p.isP), share=(f,k)=>B.filter(p=>playStyleRoll({...p,sty:undefined,r:f(p.r)}).includes(k)).length/B.length;
+  const up=share(r=>({...r,pow:75,con:40}),'upper'), up0=share(r=>({...r,pow:40,con:75}),'upper'); ok(up>up0*2,'장타형일수록 어퍼스윙 '+up+'/'+up0);
+  const lv=share(r=>({...r,pow:40,con:75}),'level'); ok(lv>share(r=>({...r,pow:75,con:40}),'level')*2,'컨택형일수록 레벨스윙');
+  ok(share(r=>({...r,eye:80}),'take')>share(r=>({...r,eye:30}),'take')*2,'선구가 좋을수록 공 지켜보기');
+  ok(share(r=>({...r,spd:85}),'steal')>share(r=>({...r,spd:35}),'steal')*2,'빠를수록 도루 선호');
+  const P=L.filter(p=>p.isP), pshare=(f,k)=>P.filter(p=>playStyleRoll({...p,sty:undefined,r:f(p.r)}).includes(k)).length/P.length;
+  ok(pshare(r=>({...r,sta:80}),'workhorse')>pshare(r=>({...r,sta:30}),'workhorse')*2,'체력이 좋을수록 이닝이터');
+});
+T('[12-12 선수 특성3] 타석 확률·타구 각도는 특성 방향대로 바뀌고 월드 생성에는 적용하지 않는다',()=>{
+  fresh(); const nat=playStyles, flag=PLAYER_STYLES; let K=[];
+  try{ PLAYER_STYLES=1; const set=k=>{playStyles=p=>p?k:[];};
+    const HI={con:80,pow:80,eye:80,spd:80,def:80}, PH={stf:80,ctl:80,sta:80}, R0=(k,lo)=>{set(k);return playStyleRates({id:1,r:lo?{con:25,pow:25,eye:25,spd:25,def:25}:HI},{id:2,isP:true,r:lo?{stf:25,ctl:25,sta:25}:PH});};
+    let r=R0(['upper']); ok(r.hr>1&&r.k>1&&r.bab<0,'어퍼스윙: 홈런·삼진 증가, 인플레이 안타 감소');
+    r=R0(['level']); ok(r.hr<1&&r.k<1&&r.bab>0,'레벨스윙: 홈런 감소, 라인드라이브 증가');
+    r=R0(['contact']); ok(r.k<.9&&r.hr<1,'컨택 우선: 삼진 크게 감소'); r=R0(['free']); ok(r.k>1&&r.bb<1&&r.hr>1,'적극 스윙');
+    r=R0(['eye']); ok(r.bb>1&&r.k<1,'선구안'); ok(R0(['spray']).bab>0&&R0(['headfirst']).bab>0,'전방향·헤드퍼스트 안타');
+    r=R0(['nibble']); ok(r.bb>1&&r.hr<1,'코너 공략'); r=R0(['attack'],true); ok(r.bb<1&&r.hr>1,'정면 승부(구위 부족하면 장타 허용)'); ok(R0(['attack']).hr<R0(['attack'],true).hr,'구위가 받쳐 주면 장타 억제');
+    /* double-edged: the same trait without the required ratings costs the player (FM preferred moves) */
+    ok(R0(['upper'],true).hr<1&&R0(['upper'],true).k>1,'파워 없는 어퍼스윙: 홈런 감소·삼진 증가'); ok(R0(['eye'],true).bb<1,'선구 없는 선구안 특성은 손해'); ok(R0(['spray'],true).bab<0&&R0(['headfirst'],true).bab<0,'능력 부족 시 안타 손해');
+    ok(R0(['upper','pull']).hr>R0(['upper']).hr&&R0(['level','oppo']).bab>R0(['level']).bab,'조합 효과');
+    set([]); const shaky={id:2,isP:true,r:PH}, m0=mentalOf; mentalOf=q=>q===shaky?-2:2; try{ const a=playStyleRates({id:1,r:HI},shaky,{psRattle:true}), b2=playStyleRates({id:1,r:HI},{id:3,isP:true,r:PH},{psRattle:true}); ok(a.bb>b2.bb,'멘탈 약한 투수가 더 흔들림'); }finally{ mentalOf=m0; }
+    ok(playStyleGuide('dive').some(x=>/잘 맞는 자리/.test(x))&&playStyleGuide('dive').some(x=>/안 맞는 자리/.test(x))&&playStyleGuide('upper').some(x=>/필요 능력치: 파워/.test(x))&&playStyleGuide('buntPref').some(x=>/운영 방침/.test(x)),'특성 안내(능력치·자리·운영 방침)');
+    set(['upper']); ok(playStyleLa({id:1})>0,'어퍼 각도 상승'); set(['level']); ok(playStyleLa({id:1})<0,'레벨 각도 하강');
+    /* outcome(): the same main draw, different class thresholds */
+    G.entryY=G.year; for(const t of G.teams)setEntry(t.id); const S=gameSide(G.user,G.cal.open,false), b=S.order[3], p=Object.values(G.players).find(q=>q.isP&&q.team!=null&&!q.prospect);
+    const run=k=>{set(k);const c={K:0,HR:0,BB:0};withRng(4242,()=>{for(let i=0;i<6000;i++){const o=outcome(b,p,50,0,null);if(c[o]!=null)c[o]++;}});return c;};
+    const cc=run(['contact']),fr=run(['free']),up=run(['upper']),lv=run(['level']),ni=run(['nibble']),at=run(['attack']); K=[cc,fr,up,lv];
+    ok(cc.K<fr.K&&fr.BB<cc.BB,'컨택 우선 삼진 < 적극 스윙 '+cc.K+'/'+fr.K); ok(up.HR>lv.HR&&up.K>lv.K,'어퍼 홈런·삼진 > 레벨 '+up.HR+'/'+lv.HR);
+    ok(ni.BB>at.BB&&ni.HR<=at.HR,'코너 공략 볼넷 > 정면 승부 '+ni.BB+'/'+at.BB);
+    WORLD_BUILD=1; set(['upper']); ok(playStyleLa({id:1})===0,'월드 생성 각도 무변화'); const w1=withRng(7,()=>outcome(b,p,50,0,null)); set([]); const w0=withRng(7,()=>outcome(b,p,50,0,null)); ok(w1===w0,'월드 생성 결과 무변화');
+  }finally{WORLD_BUILD=0;playStyles=nat;PLAYER_STYLES=flag;}
+});
+T('[12-12 선수 특성3] 번트 선호·이닝이터·볼배합·견제·블로킹·저격 포수·강철 체력·태그업이 실제 확률을 바꾼다',()=>{
+  fresh(); const nat=playStyles, flag=PLAYER_STYLES, coach=coachRunAdj;
+  try{ PLAYER_STYLES=1; const set=k=>{playStyles=()=>k;};
+    set(['buntPref']); ok(playStyleBunt({id:1})>1,'번트 선호 시도 배수'); set([]); ok(playStyleBunt({id:1})===1,'기본 배수');
+    const p=Object.values(G.players).find(q=>q.isP&&!q.prospect), c=Object.values(G.players).find(q=>!q.isP&&q.pos==='C');
+    set([]); const fp0=playStyleFp(p,2), tto0=ttoPen(p,20), arm0=catArm(c), F={cur:p,cArm:CA0,order:[c],posOf:{[c.id]:'C'}}, st0=stealTry(F), pb0=calSk(F,'C'), wp0=playStyleWP(F), fat0=playStyleFatigue({},c);
+    set(['workhorse']); ok(playStyleFp(p,2)<fp0,'이닝이터: 같은 투구 수에서 피로 영향 감소');
+    set(['mix']); ok(ttoPen(p,20)<tto0,'다양한 볼배합: 세 바퀴째 불이익 감소');
+    set(['pickoff']); ok(stealTry(F)<st0,'견제 장인: 도루 시도 감소');
+    set(['block']); ok(calSk(F,'C')<pb0&&playStyleWP(F)<wp0,'블로킹: 포일·폭투 감소');
+    set(['cthrow']); ok(catArm(c)>arm0,'저격 포수: 도루 저지 송구 강화');
+    set(['iron']); ok(playStyleFatigue({},c)<fat0,'강철 체력: 경기 피로 감소');
+    coachRunAdj=()=>0; const r=Object.values(G.players).find(q=>!q.isP&&!q.prospect), tries=k=>{set(k);let n=0;for(let i=0;i<200;i++){const u=i/200;if(runAdvance0(r,{order:[],posOf:{}},{base:.5,from:3,to:4,spd:0,outs:0,tag:true},()=>u).send)n++;}return n;};
+    ok(tries(['tagup'])>tries([]),'적극 태그업: 같은 난수에서 태그업 시도 증가');
+    const t0=tries([]); set(['tagup']); let n=0; for(let i=0;i<200;i++){const u=i/200;if(runAdvance0(r,{order:[],posOf:{}},{base:.5,from:3,to:4,spd:0,outs:0,tag:false},()=>u).send)n++;} ok(n===t0,'안타 진루에는 태그업 효과 없음');
+    WORLD_BUILD=1; set(['pickoff','block','cthrow','mix','workhorse','iron','buntPref']); ok(stealTry(F)===st0&&catArm(c)===arm0&&ttoPen(p,20)/3<=tto0&&playStyleFp(p,2)===fp0&&playStyleBunt({id:1})===1,'월드 생성 효과 없음');
+  }finally{WORLD_BUILD=0;playStyles=nat;PLAYER_STYLES=flag;coachRunAdj=coach;}
+});
+T('[12-12 선수 특성3] 판정 분쟁은 곁 난수로 항의·퇴장하고 벤치 선수가 대신 들어가며 헤드퍼스트는 접전 땅볼만 센다',()=>{
+  fresh(); const nat=playStyles, flag=PLAYER_STYLES;
+  try{ PLAYER_STYLES=1; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); SIMDAY=G.cal.open;
+    let args=0, ej=0, warn=0;
+    for(let n=0;n<400;n++){ const S=gameSide(G.user,G.cal.open,false); S.changes=[]; const b=S.order.find(q=>S.posOf[q.id]!=='C'); playStyles=p=>p.id===b.id?['argue']:[]; const ev=[];
+      const c0=__rngCalls(), s0=__rngState(); playStyleAfterPA(S,b,'K',null,0,3,n,ev); ok(__rngCalls()===c0&&__rngState()===s0,'항의·퇴장은 주 난수를 쓰지 않음'); const x=S.playStyleEvents?.get(b.id);
+      if(x?.argue)args++; if(x?.eject){ ej++; ok(!S.order.includes(b)&&S.out.includes(b)&&S.order.length===9,'퇴장 선수 교체'); ok(/퇴장/.test(ev[0].t),'퇴장 문자 중계'); } else if(x?.argue){ warn++; ok(/판정 항의/.test(ev[0].t)&&S.order.includes(b),'항의만'); }
+      const z=gameSide(G.user,G.cal.open,false), zb=z.order.find(q=>q.id!==b.id); playStyleAfterPA(z,zb,'K',null,0,3,n,[]); ok(!z.playStyleEvents,'특성 없으면 항의 없음'); }
+    console.log('    판정 항의 '+args+'/400 삼진, 퇴장 '+ej);
+    ok(args>=30&&args<=110&&ej>=1&&ej<args/4,'항의는 삼진의 일부, 퇴장은 드묾 '+args+'/'+ej);
+    const S=gameSide(G.user,G.cal.open,false), b=S.order[0]; S.box.set(b.id,bz()); playStyles=p=>p.id===b.id?['headfirst']:[]; let hf=0;
+    for(let n=0;n<300;n++){ playStyleAfterPA(S,b,'1B',{t:'GB',pos:'SS'},0,1,n,[]); playStyleAfterPA(S,b,'1B',{t:'LD',pos:'CF'},0,1,n,[]); }
+    hf=S.box.get(b.id).hfSlides||0; ok(hf>60&&hf<220,'내야 땅볼 접전에서만 헤드퍼스트 '+hf);
+    ok(INJ_CONTACT.hfSlide&&INJ_CONTACT.hfSlide.p>0,'헤드퍼스트 부상 표');
+  }finally{playStyles=nat;PLAYER_STYLES=flag;SIMDAY=null;}
+});
+T('[12-12 선수 특성3] 실제 경기에서 퇴장은 적용할 때만 분위기를 바꾸고 양 구단 같은 규칙이다',()=>{
+  fresh(); G.entryY=G.year; for(const t of G.teams)setEntry(t.id); G.day=G.cal.open+5; const nat=playStyles, flag=PLAYER_STYLES, a=otherT();
+  try{ PLAYER_STYLES=1; playStyles=p=>p.isP?[]:['argue'];
+    let g=null; for(let seed=1;seed<=40&&!g;seed++){ const x=withRng(rngHash('eject1212',seed),()=>simGame(G.day,G.user,a,false,{pitchRecords:false})); if((x.ev||[]).some(e=>/퇴장:/.test(e.t)))g=x; }
+    ok(g,'퇴장 경기 표본');
+    const sides=[g.S.h,g.S.a].filter(s=>[...(s.playStyleEvents||[])].some(([,x])=>x.eject)); ok(sides.length>=1,'퇴장 기록');
+    const s=sides[0], id=[...s.playStyleEvents].find(([,x])=>x.eject)[0], m0=G.players[id].mor??60;
+    ok((G.players[id].mor??60)===m0,'적용 전 분위기 무변경'); applyGame(G.day,G.user,a,g,false); ok(G.players[id].mor<m0,'적용 후 퇴장 선수 분위기 하락');
+  }finally{playStyles=nat;PLAYER_STYLES=flag;}
+});
+T('[12-12 선수 특성3] 투구 엔진 특성(게스 히팅·공 지켜보기·포수 4종·직구 선호)은 코스·구종 선택과 결과 목표를 바꾸고 주 난수는 그대로다',()=>{
+  fresh(); const nat=playStyles, flag=PLAYER_STYLES, pe=PITCH_ENGINE;
+  try{ PLAYER_STYLES=1; const set=k=>{playStyles=()=>k;};
+    const b=Object.values(G.players).find(q=>!q.isP&&!q.prospect&&q.team!=null), p=Object.values(G.players).find(q=>q.isP&&!q.prospect&&q.team!=null), c=Object.values(G.players).find(q=>!q.isP&&q.pos==='C'&&q.id!==b.id);
+    const F={order:[c],posOf:{[c.id]:'C'},cur:p}, prof=peProfile(p,null), A0={bb:.08,k:.2,hbp:.01,hrA:.03,wall:0};
+    const bh={...b,r:{...b.r,con:80,eye:80,pow:80}}, pm={...p,r:{...p.r,stf:45}}, anc=(k,lo)=>{set(k);const A={...A0};playStylePEAnchor(A,lo?{...b,r:{...b.r,con:25,eye:25}}:bh,pm,F);return A;}, setup=k=>{set(k);return peSetup(b,p,prof,0,0,F);};
+    set([]); ok(!playStylePE(b,p,F),'특성 없으면 투구 엔진 안 탐'); const S0=setup([]), fb=[...S0.fb].findIndex(x=>x);
+    let A=anc(['guess']); ok(A.hrA>A0.hrA&&A.k>A0.k,'게스 히팅: 장타·삼진 증가'); A=anc(['guess'],true); ok(A.hrA<A0.hrA&&A.k>A0.k*1.06,'컨택·선구 없는 게스 히팅은 손해'); A=anc(['take'],true); ok(A.bb<A0.bb&&A.k>A0.k,'선구 없는 공 지켜보기는 루킹 삼진만'); let S=setup(['guess']); ok(S.sz[0]>S0.sz[0]&&S.cqC[3]>0&&S.cqC[2]<0,'게스 히팅: 유리한 카운트 강한 타구, 2스트라이크 약한 타구');
+    A=anc(['take']); ok(A.bb>A0.bb&&A.k>A0.k,'공 지켜보기: 볼넷·루킹 삼진 증가'); S=setup(['take']); ok(S.sz[0]<S0.sz[0]&&S.so[1]<S0.so[1],'공 지켜보기: 초반 스윙 감소');
+    A=anc(['fbPref']); ok(A.bb<A0.bb&&A.hrA>A0.hrA,'직구 선호 결과'); if(fb>=0){ S=setup(['fbPref']); ok(S.W[0][fb]>S0.W[0][fb],'직구 선호: 직구 비중 증가'); S=setup(['hiball']); ok(S.W[2][fb]>S0.W[2][fb]&&Math.abs(S.W[0][fb]-S0.W[0][fb])<1e-9&&S.zlC[2]<0,'하이볼: 2스트라이크 뒤에만 높은 직구'); }
+    A=anc(['hiball']); ok(A.k>A0.k,'하이볼 삼진'); A=anc(['outside']); ok(A.hrA<A0.hrA&&A.bb>A0.bb,'바깥쪽 승부'); S=setup(['outside']); ok(S.zlC[0]<0&&S.cqC[0]<0,'바깥쪽 코스');
+    A=anc(['weakspot']); ok(A.hrA<A0.hrA,'약점 파고들기'); S=setup(['weakspot']); ok(S.cqC[4]<S0.cqC[4],'약한 코스 요구');
+    A=anc(['chatter']); ok(A.k>A0.k&&A.bb<A0.bb,'타자 흔들기'); S=setup(['chatter']); ok(S.so[0]>S0.so[0],'유인구에 더 속음');
+    /* real PAs: the patient hitter sees more pitches per PA, the main stream advances exactly as without the trait */
+    G.entryY=G.year; for(const t of G.teams)setEntry(t.id); PITCH_ENGINE=0;
+    const run=k=>{set(k);let n=0,pa=0,calls;withRng(5150,()=>{const c0=__rngCalls();for(let i=0;i<1500;i++){PE_SEQ=null;outcome(b,p,50,0,null);if(PE_SEQ){n+=PE_SEQ.length;pa++;}}calls=__rngCalls()-c0;});return {ppa:pa?n/pa:0,pa,calls};};
+    const tk=run(['take']), gs=run(['guess']); set([]); const plain=run([]);
+    ok(tk.pa>1400&&gs.pa>1400&&plain.pa===0,'특성 타석만 투구 엔진 '+tk.pa+'/'+plain.pa); ok(tk.ppa>gs.ppa+.2,'공 지켜보기 타석당 투구 수 > 게스 히팅 '+tk.ppa.toFixed(2)+'/'+gs.ppa.toFixed(2));
+    console.log('    타석당 투구 수: 공 지켜보기 '+tk.ppa.toFixed(2)+' · 게스 히팅 '+gs.ppa.toFixed(2));
+  }finally{playStyles=nat;PLAYER_STYLES=flag;PITCH_ENGINE=pe;}
+});
+T('[12-12 선수 특성3] 투수 흔들기·홈 보살 선호·견제 장인은 견제사·홈 승부·진루 확률을 바꾼다',()=>{
+  fresh(); const nat=playStyles, flag=PLAYER_STYLES, coach=coachRunAdj;
+  try{ PLAYER_STYLES=1; const set=k=>{playStyles=()=>k;};
+    set([]); const pk0=playStylePkM({id:1},{id:2}); set(['rattle']); ok(playStylePkM({id:1},{id:2})>pk0,'흔들기 주자 견제사 증가'); set(['pickoff']); ok(playStylePkM({id:1},{id:2})>pk0,'견제 장인 견제사 증가');
+    set(['rattle']); ok(playStyleRattle([{id:1},null,null]),'1루 흔들기 주자'); const r=playStyleRates({id:1},{id:2,isP:true},{psRattle:true}); set([]); const r0=playStyleRates({id:1},{id:2,isP:true},{psRattle:true}); ok(r.bb>1&&r0.bb>1&&playStyleRates({id:1},{id:2,isP:true},{}).bb===1,'흔들기: 투수 제구 흔들림');
+    coachRunAdj=()=>0; const L=Object.values(G.players), run=L.find(q=>!q.isP&&!q.prospect), of=L.find(q=>!q.isP&&q.pos==='RF'), F={order:[of],posOf:{[of.id]:'RF'}};
+    const safe=(k,to)=>{playStyles=q=>q.id===of.id?k:[];let n=0;for(let i=0;i<300;i++){const u=i/300;const z=runAdvance0(run,F,{base:.6,from:to-2,to,spd:0,outs:0,pos:'RF'},()=>u);if(z.send&&z.safe)n++;}return n;};
+    of.r={...of.r,def:85}; ok(safe(['homeThrow'],4)<safe([],4),'강한 어깨의 홈 보살 선호: 홈 승부 세이프 감소');
+    const strong=safe(['homeThrow'],4); of.r={...of.r,def:20}; _playStyleCache.delete(of); ok(safe(['homeThrow'],4)>strong,'약한 어깨면 홈 승부에서 진루 허용'); of.r={...of.r,def:85}; ok(safe(['homeThrow'],3)>safe([],3),'홈 송구 사이 다른 주자 추가 진루');
+    WORLD_BUILD=1; set(['rattle','pickoff']); ok(!playStyleRattle([{id:1}])&&playStylePkM({id:1},{id:2})===1,'월드 생성 효과 없음');
+  }finally{WORLD_BUILD=0;playStyles=nat;PLAYER_STYLES=flag;coachRunAdj=coach;}
+});
+T('[12-12 선수 특성3 리뷰] 거친 슬라이딩: 병살 확률 0이면 슬라이딩·부상 노출이 없고, 차단 분기는 본 난수를 더 쓰지 않는다',()=>{
+  fresh(); const p=Object.values(G.players).find(q=>!q.isP), nat=playStyles, s={box:new Map([[p.id,{}]])};
+  try{ playStyles=q=>q===p?['slide']:[]; const c0=__rngCalls();
+    ok(!playStyleDPRoll(.3,0,p,s)&&!_psDpBreak&&!s.box.get(p.id).roughSlides&&!s.playStyleEvents,'병살 시도 없으면 슬라이딩 없음'); ok(__rngCalls()===c0,'판정은 본 난수 없음');
+    const src=String(simGame0), i=src.indexOf('if(_psDpBreak){'), j=src.indexOf('else { dp=true;',i), seg=src.slice(i,j);
+    ok(i>0&&j>i&&!/[^A-Za-z_$.]R[(]|cR[(]|advanceRunner[(]|runAdvance[(]/.test(seg),'차단 분기에 새 난수·진루 판정 없음');
+    /* real games: every broken-up DP is a force out at 2nd with the batter on 1st */
+    G.entryY=G.year; for(const t of G.teams)setEntry(t.id); G.day=G.cal.open+5; playStyles=q=>q&&!q.isP?['slide']:[]; let breaks=0;
+    for(let seed=1;seed<=12;seed++){ const g=withRng(rngHash('slide1212',seed),()=>simGame(G.day,G.user,otherT(),false,{pitchRecords:false}));
+      for(const side of [g.S.h,g.S.a])for(const [,x] of side.playStyleEvents||[])breaks+=x.dpBreak||0;
+      for(const r of g.pbp)if(r[18]?.fc&&r[18].outBase===2)ok(r[3]==='OUT','야수 선택 아웃 기록'); }
+    ok(breaks>0,'실제 경기 병살 차단 '+breaks);
+  }finally{playStyles=nat;}
+});
+T('[12-12 선수 특성3 리뷰] 강견 진루 억제는 같은 난수·주자 특성에서 강견 보정(물리 송구 포함)만 뺀 경우와 비교한다',()=>{
+  fresh(); const L=Object.values(G.players), arm=L.find(q=>!q.isP&&q.pos==='RF'), r=L.find(q=>!q.isP&&q!==arm), nat=playStyles, coach=coachRunAdj, F={order:[arm],posOf:{[arm.id]:'RF'}};
+  try{ coachRunAdj=()=>0; playStyles=q=>q===arm?['arm']:[]; const calls=__rngCalls();
+    let n=0; const draws=[.4,.1,.1], z=runAdvance(r,F,{base:.3,base0:.55,from:2,to:4,spd:0,outs:0,phys:1,pos:'RF'},()=>draws[n++]);
+    ok(!z.send&&F.playStyleEvents?.get(arm.id)?.armHold===1,'물리 송구의 강견 보정으로 막은 진루를 집계');
+    const F2={order:[arm],posOf:{[arm.id]:'RF'}}; n=0; runAdvance(r,F2,{base:.3,base0:.3,from:2,to:4,spd:0,outs:0,phys:1,pos:'RF'},()=>[.9,.9,.9][n++]);
+    ok(!F2.playStyleEvents?.get(arm.id)?.armHold,'강견이 없어도 안 뛰었을 진루는 집계 안 함'); ok(__rngCalls()===calls,'반사실 판정은 주 난수 없음');
+  }finally{playStyles=nat;coachRunAdj=coach;}
+});
+T('[12-12 선수 특성3 리뷰] 2아웃 도루는 특성으로 새로 만들지 않고, 특성 도루자 다음 순회의 도루 판정은 곁 난수다',()=>{
+  fresh(); const p=Object.values(G.players).find(q=>!q.isP&&!q.prospect), nat=playStyles, s={tid:p.team,tac:{st:1},gpPI:{}}, src=FO_RNG;
+  try{ playStyles=q=>q===p?['steal']:[]; const base=(()=>{const k=PLAYER_STYLES;PLAYER_STYLES=0;try{return gpStM(s,p);}finally{PLAYER_STYLES=k;}})(); let n=0; FO_RNG=()=>{n++;return base*.55;};
+    const fn=()=>R()<.5*gpStM(s,p);
+    ok(playStyleStealTry(s,p,fn,0)&&_playStyleStealExtra!=null,'0아웃: 특성으로 새 시도'); _playStyleStealExtra=null; n=0;
+    ok(!playStyleStealTry(s,p,fn,2)&&_playStyleStealExtra==null&&n===1,'2아웃: 특성 없는 판정 그대로(본 난수 한 번)');
+  }finally{FO_RNG=src;playStyles=nat;_playStyleStealExtra=null;}
+  const g=String(simGame0); ok((g.match(/psCSNext=rngHash/g)||[]).length===2&&g.includes("playStyleStealFollow(psCS,'try3'")&&g.includes("playStyleStealFollow(psCS,'roll3'")&&(g.match(/playStyleStealFollow[(]st3Extra[?][?]psCS,/g)||[]).length===4,'도루자 다음 순회 도루 판정 곁 난수');
+});
+T('[12-12 선수 특성3 리뷰] 초구 타율은 실제 투구 기록이 있는 공식 타석만, 몸 날린 수비는 다이빙 아웃만 센다',()=>{
+  fresh(); const L=Object.values(G.players).filter(q=>!q.isP&&!q.prospect), a=L[0], b=L[1], c=L[2];
+  const S={h:{bx:new Map([[c.id,{dive:1,dz:{SS:Array.from({length:DZN},(_,i)=>i===14?3:0)}}]])},a:{}};
+  const pbp=[[0,a.id,1,'1B',0,[0,0,0],0,0,0],[0,b.id,1,'1B',0,[0,0,0],0,0,0],[0,b.id,1,'BB',0,[0,0,0],0,0,0]];
+  pbp[0][22]={n:1}; pbp[1][15]={pitches:[{}]}; pbp[1][22]={n:1}; pbp[2][15]={pitches:[{}]}; pbp[2][22]={n:1};
+  const flag=PLAYER_STYLES; try{ PLAYER_STYLES=1; [a,b,c].forEach(q=>delete q.playStyleStats); playStyleGameStats(S,pbp); }finally{PLAYER_STYLES=flag;}
+  ok(!a.playStyleStats?.firstAB,'투구 기록 없는 추정 1구 타석은 초구 타율에서 제외'); ok(b.playStyleStats.firstAB===1&&b.playStyleStats.firstH===1,'실제 초구 안타만 집계, 볼넷 제외');
+  ok(c.playStyleStats.diveOut===1,'다이빙 아웃만(멈춰 잡은 수비 제외) '+c.playStyleStats.diveOut);
+  ok(String(bxPA).includes('ct===BCT.DIVING)dzo.dive='),'물리 기록에서 다이빙만 별도 집계');
+});
 T('12-12 트레이드 재평가 등급',()=>{ ok(reGrade(2.8)==='A','+2.8 WAR는 A'); ok(reGrade(1)==='B','+1 B'); ok(reGrade(0)==='C','0 C'); ok(reGrade(-1)==='D','-1 D'); ok(reGrade(-2.5)==='F','-2.5 F'); });
 T('[12-12 확장 키트] 11-09b 옛 저장의 표시색과 사진 배정 수리는 난수 없이 멱등이다',()=>{
   fresh();
@@ -22379,7 +22570,7 @@ T('[prospect-1212 드래프트] 컴바인·관찰은 어린 선수의 잠재력 
   ok(__rngState()===state,'주 난수 변경');
 });
 
-T('[투구 보정 12-12] 기본·세계 생성 경로는 원래 확률을 쓰고 전면 엔진만 카운트별 접촉과 체이스를 조정한다',()=>{
+T('[투구 보정 12-12] 기본·세계 생성 경로는 원래 확률을 쓰고 전면 엔진만 카운트별 접촉과 체이스를 조정한다',()=>{ const _psStub=playStylePESetup; playStylePESetup=()=>{}; /* traits3 12-12: old none -> new stub: pitch-level traits also route a PA through the pitch engine (traits are off while the world is built, so a trait on the sample batter/pitcher changed only the default path); this test isolates the plate preference / calibration */ try{
   fresh(); const b=playersOf(G.user).find(q=>!q.isP), p=playersOf(G.user).find(q=>q.isP), prof={pitches:[{name:'직구',value:50},{name:'슬라이더',value:50}],velo:145,max:150};
   b.r={...b.r,pow:50,con:50,eye:50}; p.r={...p.r,ctl:50}; const calls=__rngCalls(), rng=__rngState(), wb=WORLD_BUILD;
   try{ PITCH_ENGINE=0; const off=peSetup(b,p,prof); PITCH_ENGINE=1; const on=peSetup(b,p,prof);
@@ -22387,6 +22578,7 @@ T('[투구 보정 12-12] 기본·세계 생성 경로는 원래 확률을 쓰고
     WORLD_BUILD=1; const world=peSetup(b,p,prof); for(let c=0;c<12;c++)ok(JSON.stringify(pePitch(world,c,0,0,0))===JSON.stringify(pePitch(off,c,0,0,0)),'새 세계 확률이 바뀜 '+c);
     ok(__rngCalls()===calls&&__rngState()===rng,'확률 계산이 본 난수 사용');
   }finally{ WORLD_BUILD=wb; PITCH_ENGINE=0; }
+}finally{ playStylePESetup=_psStub; }
 });
 T('[투구 보정 12-12] 선구안·컨택·구종의 차이와 사용자·AI 동등 규칙을 유지한다',()=>{
   fresh(); const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50},{name:'포크',value:50}],velo:145,max:150};
