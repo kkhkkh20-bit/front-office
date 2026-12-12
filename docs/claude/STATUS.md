@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## trade-cadence-1212-ready
+
+- Owner chose cache-only: the AI-AI trade search already runs weekly with 10-30% odds per club, so a 2-weekday cadence would add work and move main R(). Three result-identical changes (seller-verdict-only cash search, per-search club invariants in evalTrade0, fdStrengthen under one slotsHold). 3 seeds x s1/s10/s20 x 2 windows: 7-12% faster, 18/18 end states identical; s20/s1 ratio unchanged (~1.47x). Pre-existing failures on main: 3 in 트레이드, 2 in 12-11; stored same-output baseline is stale on main too. [report](trade-cadence-1212.md).
+
 ## review89-fix-1212-ready
 
 - Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.

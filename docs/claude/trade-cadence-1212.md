@@ -75,6 +75,6 @@ Combined, 30 deadline-window days at s10 seed 33: 48.0 -> 39.9 s, same end state
 
 ## Checks
 build ok; check-static ok; ONLY="trade-cadence 12-12" 3/3; ONLY="트레이드" 211/214 (3 failures also fail on origin/main 2c87fde4:
-"상무 전역이 코앞인 주전", "창단 드래프트 뒤 AI 구단끼리 보강 트레이드", "카페 11-27 삼각 트레이드 힌트"); ONLY="12-11" and ONLY="11-09b" see STATUS;
-check-same-output with BASE_ENGINE=main 2c87fde4: PASS (3 seeds x 5 stages). The stored baseline file is stale: main itself differs from it at
-"newGame", so it was not rewritten. No patch note (7-12% is not a noticeable change).
+"상무 전역이 코앞인 주전", "창단 드래프트 뒤 AI 구단끼리 보강 트레이드", "카페 11-27 삼각 트레이드 힌트"); ONLY="12-11" 128/130 (2 failures also fail on origin/main: "견제 강화는 도루 시도" RNG count, "낮은 스카우트는 일부만" playStylesVisible is not defined); ONLY="11-09b" 34/34;
+check-same-output with BASE_ENGINE=main 2c87fde4: PASS (3 seeds x 5 stages). The stored baseline file is stale: origin/main fails it with the same
+hashes at "newGame" (checked), so it was not rewritten. No patch note (7-12% is not a noticeable change).
