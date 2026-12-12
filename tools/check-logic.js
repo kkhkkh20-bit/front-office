@@ -22429,6 +22429,93 @@ T('[12-12q 로스터 보완] 지난 시즌 우승·승무패, 외국인 국적, 
   const tt=G.teams.find(x=>rosterN(x.id)<=ROSTER_MAX-2&&fStayOf(x.id).filter(q=>q.foreign==='아시아').length===0);
   if(tt){ const pv=exlPreview({'선수':[exlHead(EXL_PLAY),exlRow(EXL_PLAY,{name:'하루 사토',team:tfull(tt),pos:'SP',birth:(G.year-27)+'-05-05',foreign:'아시아',nat:'일본'})]}); ok(!pv.errors.length&&exlApply(pv).n===1,'한 명 등록 '+pv.errors); const q=Object.values(G.players).find(x=>x.name==='하루 사토'); ok(q&&q.nat==='일본'&&origOf(q)==='jp','한 명 등록 국적 '+(q&&q.nat)); }
 });
+T('[부상률 1212] 내구성과 누적 피로가 같은 체크의 위험을 나누고 주 난수를 보존한다',()=>{
+  fresh();
+  const p=actOf(G.user).find(p=>!p.isP), day=G.day;
+  const compare=(inj,fat)=>{
+    p.inj=inj; p.fat=fat;
+    return inj*injGameDurF(inj)*fatigueGameRisk(p,60);
+  };
+  const sturdy=compare(.09,45), fragile=compare(.22,45), rested=compare(.22,15);
+  const clubs=[G.user,otherT()];
+  for(const tid of clubs){
+    G.teams[tid].restPolicy='active';
+    ok(!fatigueBatterRest(tid,{fat:29,inj:.09},'LF',day)&&fatigueBatterRest(tid,{fat:29,inj:.22},'LF',day),'적극 휴식은 실제 내구성에 따라 양 구단에 같은 기준');
+  }
+  const nextDraws=[];
+  ok(fragile>=2*sturdy&&rested<fragile*.35,'같은 피로의 내구성과 같은 내구성의 휴식 효과');
+  for(const rate of [rested,fragile,100]){
+    __seed(121202); const state=__rngState();
+    const a=injHit(p,day,rate,'g1212','start'), next=R(); nextDraws.push(next);
+    __seed(121202);
+    ok(injHit(p,day,rate,'g1212','start')===a&&R()===next&&__rngCalls()===2&&__rngState()!==state,'재시도 같은 진단 판정과 본 난수 한 자리 보존');
+  }
+  ok(nextDraws.every(x=>x===nextDraws[0]),'위험 변화에도 다음 본 난수 일치');
+  WORLD_BUILD++; try{ok(injGameDurF(.3)===1,'사전 세계는 기존 내구성 경로');}finally{WORLD_BUILD--;}
+});
+T('[부상률 1212] 선수 화면 위험은 내구성·나이·피로·최근 기록을 같은 모델로 읽는다',()=>{
+  fresh();
+  const p=actOf(G.user).find(p=>!p.isP), day=G.day;
+  const snapshot=()=>JSON.stringify(p);
+  p.inj=.08; p.age=24; p.fat=10; p.injHist=[];
+  const low=injRiskOf(p,day);
+  ok(injProfileRisk(p)==='낮음','회복된 튼튼한 선수의 낮은 위험');
+  p.inj=.22; p.age=36; p.fat=70;
+  p.injHist=[{d:day-42,bk:day-4,days:38,k:'ham2'}];
+  const before=snapshot(), calls=__rngCalls(), high=injRiskOf(p,day);
+  ok(high.f.inj>low.f.inj&&high.f.age>low.f.age&&high.f.fat>low.f.fat&&high.f.hist>1,'네 근거 모두 위험에 반영');
+  ok(injProfileRisk(p)==='높음'&&injProfileRisk(p)==='높음'&&before===snapshot()&&__rngCalls()===calls,'선수 화면은 세 단계로 조회하며 기록과 주 난수를 보존');
+});
+
+T('[수비 전술판] 복합 조건은 모두 맞을 때 우선순위대로 적용하고 저장은 멱등',()=>{
+  const {U}=gpSetup(), id=playersOf(U).find(p=>!p.isP).id;
+  const calls=__rngCalls(), state=__rngState();
+  const inRule=gpFieldRule('custom',{...gpFieldPreset('in'),when:GP_FIELD_EXAMPLE},{[id]:{d:1,a:-1}});
+  const shift=gpFieldRule('custom',{...gpFieldPreset('pull'),when:{hitter:'pull'}});
+  const base=gpFieldRule('base',gpFieldPreset('base'));
+  const F=gpFieldFix({rules:[inRule,shift,base]},U);
+  const C={inn:7,outs:1,base:[0,0,1],lead:-1,side:'R',spray:()=>({known:true,n:40,pull:25})};
+  const choose=(extra={})=>gpFieldResolve(F,1,{...C,...extra});
+  ok(choose().index===0&&choose().guardHome&&choose().players[id].d===1,'복합 규칙과 개인 위치');
+  for(const x of [{inn:6},{outs:2},{base:[1,0,0]},{lead:0},{lead:2}])
+    ok(choose(x).index===1&&choose(x).axes.ia==='right','조건 하나가 달라지면 다음 규칙');
+  ok(choose({base:[1,0,0],side:'L'}).axes.ia==='left','타석에 맞춰 반대 방향 시프트');
+  for(const sample of [{known:true,n:29,pull:29},{known:true,n:40,pull:10},{known:false,n:40,pull:40}])
+    ok(choose({lead:0,spray:()=>sample}).index===2,'실제 당김 표본 부족');
+  const two=gpFieldRule('custom',{...gpFieldPreset('in'),when:{...GP_FIELD_EXAMPLE,runners:5}});
+  ok(!gpFieldWhenMatches(two.when,C,1)&&gpFieldWhenMatches(two.when,{...C,base:[1,1,1]},1),'선택한 모든 누상 조건');
+  ok(!gpFieldWhenMatches(gpFieldWhen({}),C,1),'조건 없는 규칙이 평소를 가리지 않음');
+  for(const ctx of [C,{...C,base:[1,0,0]},{...C,base:[0,0,0]}])
+    ok(gpFieldResolve(null,2,ctx).pick===gpFieldResolve(GP_FIELD_MANAGER[2],2,ctx).pick,'사용자와 AI가 같은 감독 규칙을 사용');
+  G.gplan={tid:U,L:{field:F}}; const before=JSON.stringify(G.gplan);
+  gpFieldMigrate(); gpFieldMigrate();
+  ok(JSON.stringify(G.gplan)===before,'복합 규칙과 개인 위치를 여러 번 읽어도 보존');
+  ok(__rngCalls()===calls&&__rngState()===state,'규칙 적용과 이관에서 주 난수 유지');
+});
+T('[수비 전술판] 같은 실제 땅볼에서 전진과 시프트의 수비 범위 득실',()=>{
+  const {U,ai}=gpSetup(), s=gameSide(U,G.day,false), b=gameSide(ai,G.day,false).order[0];
+  const D={lf:99,cf:122,rf:99};
+  const C={inn:8,outs:1,base:[0,0,1],lead:1,side:'R',spray:()=>({known:true,n:40,pull:25})};
+  const pos=shape=>gpFieldResolve({rules:[gpFieldRule('base',gpFieldPreset(shape))]},1,C);
+  const fields=Object.fromEntries(['base','in','right','left'].map(shape=>[shape,{...s,gpPosition:pos(shape)}]));
+  const calls=__rngCalls(), state=__rngState();
+  const totals={base:0,in:0,rightPull:0,rightAway:0,basePull:0,baseAway:0,leftPull:0,leftAway:0};
+  for(let angle=-42;angle<=42;angle+=2)for(const ev of [28,34,40,46])for(let seed=0;seed<4;seed++){
+    const a=angle, B={a,ev,la:4};
+    const ball=shape=>withRng(rngHash('def-board-contact',seed,a,ev),()=>{
+      const r=bpResolveBall(B,'GB',b,fields[shape],D,fenceAt(D,a),'R',()=>R(),()=>R()-.5,1);
+      return +(!r.out);
+    });
+    const base=ball('base'), fw=ball('in'); totals.base+=base; totals.in+=fw;
+    if(a< -15){ totals.basePull+=base; totals.rightPull+=ball('right'); totals.leftPull+=ball('left'); }
+    if(a>15){ totals.baseAway+=base; totals.rightAway+=ball('right'); totals.leftAway+=ball('left'); }
+  }
+  ok(totals.in>totals.base,'전진의 땅볼 손실 '+JSON.stringify(totals));
+  ok(totals.rightPull<totals.basePull&&totals.rightAway>totals.baseAway,'우타 시프트의 반대쪽 빈 공간 '+JSON.stringify(totals));
+  ok(totals.leftAway<totals.baseAway&&totals.leftPull>totals.basePull,'좌타 시프트의 반대쪽 빈 공간 '+JSON.stringify(totals));
+  ok(__rngCalls()===calls&&__rngState()===state,'같은 타구에서 전술별 판정은 별도 난수');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -17,11 +17,13 @@ function injRiskRefInj(){ const k=G.day+':'+G.year; if(INJR_REF&&INJR_REF.g===G&
 function injRiskFatF(p){ const ref=fatigueGameRisk(p,60,INJR_FAT_REF); return ref>0?fatigueGameRisk(p,60)/ref:1; }
 /* Pregame relative index. The game check also uses in-game fatigue, turf, and role-specific pitch counts. */
 function injRiskOf(p,day){ day=day??G.day; const sp=!!p.isP, cd=sp?consecDays(p,day+1):0, lm=sp?loadMult(p,cd,day+1):1;
-  const f={inj:(p.inj||0)/Math.max(.01,injRiskRefInj()), mult:injMult(p)/INJ_RATE, sta:sp?staI(p):1, fat:injRiskFatF(p), load:lm, age:injAgeF(p), hist:injHistMult(p,day), club:injClubF(p.team)};
+  const ref=Math.max(.01,injRiskRefInj());
+  const f={inj:(p.inj??ref)/ref*injGameDurF(p.inj)/injGameDurF(ref), mult:injMult(p)/INJ_RATE, sta:sp?staI(p):1, fat:injRiskFatF(p), load:lm, age:injAgeF(p), hist:injHistMult(p,day), club:injClubF(p.team)};
   const v=f.inj*f.mult*f.sta*f.fat*f.load*f.age*f.hist*f.club;
   return {p,f,cd,arm:sp?armRatio(p):null,v,t:injRiskTier(v)}; }
 function injRiskTier(v){ return v>=INJR_CUT[2]?3:v>=INJR_CUT[1]?2:v>=INJR_CUT[0]?1:0; }
 function injRiskWordOf(p){ return INJR_TL[injRiskOf(p).t]; }
+function injProfileRisk(p){ return INJR_TL[Math.min(2,injRiskOf(p).t)]; }
 /* why, largest controllable factor first (fatigue and workload are the ones the club can change) */
 function injRiskWhy(x){ const p=x.p, L=[];
   if(x.f.fat>=1.5)L.push(`피로 ${Math.round(p.fat||0)}`);
