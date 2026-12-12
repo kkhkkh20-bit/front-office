@@ -2,9 +2,13 @@
 
 Updated 2026-12-13.
 
+## top-slim-1213-ready
+
+- UI 5384181c7 on 75ad16263. [36 captures and density](top-slim-1213/README.md). Roster header bottom 236→120 px, full rows 9→14. Menus and column order preserved.
+
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
 
 ## main-green-1212-ready
 
@@ -60,7 +64,8 @@ Updated 2026-12-13.
 
 ## pitch-calib-1212-ready
 
-- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
+- Based on 7a5c7d85b. Full-engine chase and whiff calibration, no new main draws. [Measurements and checks](pitch-calib-1212.md).
+
 
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
@@ -68,7 +73,7 @@ Updated 2026-12-13.
 
 ## trait-show-1212-ready
 
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+- 4246b55a2 on a918327c1. Trait visibility, scouting, winter changes and trait book. See HANDOFF.md.
 
 ## fgn-guide-1212-ready
 
