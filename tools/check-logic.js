@@ -23237,6 +23237,16 @@ T('[tiebreak-1212] 실제 리그별 대진은 다른 리그 상대의 전적을 
   G.day++;psDay(G.day);
   ok(P.tbRes.some(x=>x.group==='북부'&&x.pos===1)&&P.tbRes.some(x=>x.group==='북부'&&x.pos===2)&&P.seeds.length===4&&P.cur.round==='spo','실제 리그별 포스트시즌 정원을 잃음');
 });
+T('[12-10 양대 리그] 결정전: 리그별 1위·3위 동률은 그 리그 안에서 단판을 치르고 클라이맥스 대진에 반영한다(tiebreak-1212), 14구단 단일 리그는 5위 결정전 [양대리그]',()=>{ __seed(1213); fresh(); LG2ADD(16); LG2ON(); G.cal=buildCalendar(G.year);
+  G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:50+i*2,l:94-i*2,t:0}; }); let st=standingsNow(); const L0=st.filter(o=>lg2Of(o.tid)===0).map(o=>o.tid), a=L0[2], b=L0[3];
+  G.sea.rec[b]={...G.sea.rec[a]}; G.day=G.cal.end+1; G.ps=null; seasonEnd(); const P=G.ps;
+  ok(P&&P.round==='tb'&&P.lg2Pend&&P.cur.regularTie.place===3&&P.cur.regularTie.group===lg2Name(0)&&[P.cur.hi,P.cur.lo].sort().join()===[a,b].sort().join(),'리그 0 3위 결정전 편성');
+  let n=0; while(G.ps&&!G.ps.lg2&&n++<6){ G.day++; G.stops=[]; G.live=null; G.res=null; psDay(G.day); }
+  const Q=G.ps, w=Q.tbRes&&Q.tbRes[0]&&Q.tbRes[0].w;
+  ok(Q.lg2&&Q.round==='cs1'&&Q.tbRes.length===1&&[a,b].includes(w)&&Q.seedsL[0][2]===w&&Q.cur.lo===w&&Q.cur.days[0]>G.day,'결정전 승자가 클라이맥스 1단계 3번');
+  __seed(1214); fresh(); LG2ADD(14); G.cal=buildCalendar(G.year); ok(!lg2Split(),'14구단 단일 리그');
+  G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:50+i*2,l:94-i*2,t:0}; }); st=standingsNow(); G.sea.rec[st[5].tid]={...G.sea.rec[st[4].tid]}; G.day=G.cal.end+1; G.ps=null; seasonEnd();
+  ok(G.ps&&G.ps.round==='tb'&&G.ps.cur.regularTie.place===5&&!G.ps.lg2Pend,'14구단 5위 결정전'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
