@@ -3,8 +3,14 @@ const TRAIT_SOURCE={scout:'스카우트 관찰',game:'맞대결 출전',trade:'�
 const TRAIT_CHANCE={scout:.72,game:.035,trade:1,combine:1};
 function traitSubject(p){
   if(p?.P==null||p.isP!=null)return p;
-  const subject={...p,isP:!!p.P,prospect:true};
-  subject.sty=p.sty??playStyleRoll(subject);
+  const subject={id:p.id,isP:!!p.P,pos:p.pos};
+  if(Array.isArray(p.sty)){ subject.sty=p.sty; return subject; }
+  /* Legacy school players already exist when the feature is installed.
+     Use their creation potential because training changes their current tools. */
+  const keys=subject.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
+  const base=clamp((p.pot??50)-10,20,70);
+  subject.r=Object.fromEntries(keys.map(k=>[k,base]));
+  subject.sty=playStyleRoll(subject);
   return subject;
 }
 function traitOwn(p,tid){ return tid!=null&&tid>=0&&p?.team===tid&&!p.prospect; }
@@ -37,10 +43,7 @@ function traitObserve(p,tid,source,day=G.day,event=day){
   if(!unknown.length)return null;
   const key=rngHash('trait-report',p.id,tid,source,day,event);
   const id=withRng(key,()=>R()<TRAIT_CHANCE[source]?unknown[Math.floor(R()*unknown.length)]:null);
-  if(id){
-    if(p!==subject&&!Array.isArray(p.sty))p.sty=subject.sty;
-    traitRecord(p,tid,{k:id,d:day,s:source});
-  }
+  if(id)traitRecord(p,tid,{k:id,d:day,s:source});
   return id;
 }
 function traitDeparture(p,tid){

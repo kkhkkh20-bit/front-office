@@ -23108,6 +23108,20 @@ T('[특성 구단 보고] 다른 구단 영입 평가가 알려진 특성에만 
   ok(traitMarketMul(p,t.id)<1&&tval(t,p,'in')<before,'공개된 항의 습관은 해당 구단의 가치에 반영');
   ok(traitMarketMul(p,G.teams.find(q=>q.id!==t.id&&q.id!==G.user).id)===1,'다른 구매 구단에는 비공개');
 });
+T('[특성 아마추어] 학교에서 관찰한 특성과 지명 후보의 특성은 같고 관찰이 실제 특성을 정하지 않는다',()=>{
+  fresh();
+  const raw=Object.values(G.amU.L).find(e=>playStyles(traitSubject(e)).length>0);
+  const e={...raw}, expected=JSON.stringify(playStyles(traitSubject(e)));
+  const rng=__rngState(), calls=__rngCalls();
+  traitObserve(e,G.user,'trade');
+  const observed=traitKnown(e,G.user);
+  ok(observed.length===1&&e.sty===raw.sty,'보고만 저장하고 실제 특성은 건드리지 않음');
+  ok(__rngState()===rng&&__rngCalls()===calls,'아마 보고에도 주 난수 없음');
+  const trained={...e,r:Object.fromEntries(Object.keys(e.r).map(k=>[k,80]))};
+  ok(JSON.stringify(playStyles(traitSubject(trained)))===expected,'원본 능력이 자라더라도 같은 특성');
+  const candidate=amMat(trained);
+  ok(JSON.stringify(playStyles(candidate))===expected&&traitKnown(candidate,G.user)[0]===observed[0],'지명 후보로 올라오면 구단 보고와 실제 특성을 함께 승계');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -21,6 +21,7 @@ async function check(page,width,height){
     withRng(1212,()=>{ buildWorld({lite:true}); claimTeam(6); });
     G.tut={done:true,step:99}; G.medSet=true; G.evs=[]; G.stops=[]; G.day=KD(5,10);
     UI.title=false; UI.trimHidden=true;
+    if(!G.mgr[G.user])hireMgr(G.mmarket[0].id,3);
     A.go('roster');
     const d=gpShowDepth(G.user);
     const player=d.start.find(p=>playStyles(p).length>=3)||d.start[0];
