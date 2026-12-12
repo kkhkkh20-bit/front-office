@@ -23637,6 +23637,33 @@ T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 
   const ui=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
   ok(/function updChip\\(/.test(ui)&&!/location\\.reload\\(\\)[^}]*setInterval/.test(ui)&&/setInterval\\(\\(\\)=>updCheck\\(true\\),600000\\)/.test(ui),'열린 탭 새 배포 칩: 10분 확인, 자동 새로고침 없음');
 });
+T('[trade-cadence 12-12] 트레이드 평가 단축(파는 쪽 판정까지만, 최선보다 못한 묶음 생략)은 전체 판정과 결과가 같다',()=>{ fresh();
+  const AI=G.teams.filter(t=>t.id!==G.user); let n=0,nb=0,nok=0;
+  for(let r=0;r<36;r++){ const A=AI[r%AI.length], B=AI[(r*3+1)%AI.length]; if(A.id===B.id)continue; const da=domestic(A.id), db=domestic(B.id);
+    const give=da.filter((p,i)=>(i*5+r)%11===0).slice(0,1+(r%2)).map(p=>p.id), get=db.filter((p,i)=>(i*7+r)%13===0).slice(0,1).map(p=>p.id); if(!give.length||!get.length)continue;
+    for(const cash of [0,400,1500]){ const full=aiTradePackage(A,B,give,get,cash), cut=aiTradePackageCut(A,B,give,get,cash), bo=aiTradePackageCut(A,B,give,get,cash,null,null,true);
+      ok(!!cut.ok===!!full.ok,'same verdict '+r+'/'+cash); ok(JSON.stringify(cut.b||null)===JSON.stringify(full.b||null),'same seller verdict '+r+'/'+cash);
+      ok(!!(bo.b&&bo.b.ok)===!!(full.b&&full.b.ok),'seller-only search reads the same verdict '+r+'/'+cash);
+      const never=aiTradePackageCut(A,B,give,get,cash,null,()=>true), keep=aiTradePackageCut(A,B,give,get,cash,null,()=>false); ok(!never.ok,'a cut package is never accepted'); ok(!!keep.ok===!!full.ok,'no cut: full verdict');
+      n++; if(full.b)nb++; if(full.ok)nok++; } }
+  ok(n>=60&&nb>=10,'packages tried '+n+', reached the seller check '+nb+', accepted '+nok);
+});
+T('[trade-cadence 12-12] 한 탐색 동안 기억한 구단 값(주축 3명·핵심 유망주·거래 횟수)은 바로 계산한 값과 같고, 거래가 생기면 새로 계산한다',()=>{ fresh();
+  const AI=G.teams.filter(t=>t.id!==G.user), U=G.user, ids=s=>JSON.stringify([...s].sort());
+  const plain=AI.map(t=>({c:ids(trCore3(t.id)),p:ids(trProsCoreH(t)),n:JSON.stringify(trPairCounts(t.id,U)),m:JSON.stringify(trPairCounts(t.id,AI[0].id))}));
+  slotsHold(()=>{ AI.forEach((t,i)=>{ for(let k=0;k<2;k++){ ok(ids(trCore3(t.id))===plain[i].c,'core3 '+t.id); ok(ids(trProsCoreH(t))===plain[i].p,'core prospects '+t.id); ok(JSON.stringify(trPairCounts(t.id,U))===plain[i].n,'counts with our club '+t.id); ok(JSON.stringify(trPairCounts(t.id,AI[0].id))===plain[i].m,'counts with an AI club '+t.id); } });
+    const a=AI[1].id, b=AI[2].id, before=trPairCounts(a,b).nT; G.lgTrades=G.lgTrades||[]; G.lgTrades.unshift({y:G.year,d:G.day,a,b,ag:[],bg:[],an:[],bn:[]}); G.mvN=(G.mvN||0)+1;
+    ok(trPairCounts(a,b).nT===before+1,'a new trade refreshes the held counts: '+before+' -> '+trPairCounts(a,b).nT);
+    const top=domestic(a).filter(q=>!q.ys&&!q.aiListed).sort((x,y)=>ovr(y)-ovr(x))[0]; top.aiListed=true; G.mvN++; ok(!trCore3(a).has(top.id),'a listed player leaves the held core after a move'); delete top.aiListed; G.mvN++; });
+});
+T('[trade-cadence 12-12] 우리 구단·AI 구단 평가 모두 한 탐색으로 묶어 평가해도 하나씩 평가한 값과 같다(가격 탐색 묶기 동등)',()=>{ fresh();
+  const AI=G.teams.filter(t=>t.id!==G.user), U=G.user, cases=[];
+  for(let r=0;r<24;r++){ const t=AI[r%AI.length], actor=r%2?U:AI[(r+3)%AI.length].id; if(actor===t.id)continue; const give=domestic(actor).filter((p,i)=>(i*5+r)%9===0).slice(0,1+(r%2)).map(p=>p.id), get=domestic(t.id).filter((p,i)=>(i*3+r)%10===0).slice(0,1).map(p=>p.id); if(give.length&&get.length)cases.push({t:t.id,actor,give,get,cash:(r%3)*300}); }
+  const one=cases.map(c=>JSON.stringify(evalTrade(c.t,c.give,c.get,c.cash,null,c.actor)));
+  const held=slotsHold(()=>cases.map(c=>JSON.stringify(evalTrade(c.t,c.give,c.get,c.cash,null,c.actor))));
+  ok(cases.length>=20,'cases '+cases.length); ok(cases.some(c=>c.actor===U)&&cases.some(c=>c.actor!==U),'our club and AI clubs both propose');
+  cases.forEach((c,i)=>ok(held[i]===one[i],'same evaluation '+i+' actor '+(c.actor===U?'user':'ai')));
+});
 T('[창단 12-12 취임일] 신생 구단 단장은 한국시리즈가 끝난 다음 날 부임하고 그날 구단이 리그에 들어오며, 부임 뒤에는 수락을 되돌릴 수 없다',()=>{ const {E,restore}=EXP1212(true); try{ const n0=G.teams.length, u0=G.user; ok(G.day<dnum(G.year,11,20),'시험 날짜');
     G.ps.finDay=G.day; ok(expFound()===null&&G.teams.length===n0&&G.user===u0,'한국시리즈 당일에는 부임하지 않음'); ok(expGmCanCancel(),'부임 전에는 취소 가능');
     G.ps.finDay=G.day-1; const tid=expFound(); ok(tid===n0&&G.teams.length===n0+1,'다음 날 창단 '+tid);
