@@ -38,6 +38,7 @@ globalThis.__tr644UiSrc=()=>{
   return 'const UI={};const esc=s=>String(s);\n'+s.slice(0,s.indexOf('Object.assign(A,'))+'\n;({tripBox})';
 };
 
+globalThis.__siteTitle1212=()=>require('./lib/site-title.cjs');
 globalThis.__src1205k=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
 globalThis.__obsUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/staff/33d_obs_watch.js'),'utf8');return s.slice(s.indexOf('function obsWatchPage('),s.indexOf('Object.assign(A,'));};
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
@@ -23008,6 +23009,28 @@ T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 �
   const once=JSON.stringify(G); cpMigrate();
   ok(!G.cpool.length&&JSON.stringify(G)===once,'재직 중복 제거와 이관 멱등');
   ok(S.cpAssist.ch.some(e=>e[3]===t)&&__rngState()===before&&__rngCalls()===calls,'이전 구단이 보존되며 주 난수 그대로');
+});
+
+T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 게임과 같은 본 기록 규칙(기록 없음 최신 2건, 옛 단일 id는 그날까지 본 것으로)을 쓴다',()=>{
+  const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), body=src.split('const PATCH=[')[1].split('\\n];')[0];
+  const ids=[...body.matchAll(/\\{id:'([^']+)',d:'/g)].map(m=>m[1]), dup=ids.filter((x,i)=>ids.indexOf(x)!==i&&x!=='2026-11-17-photo'); /* 11-17-photo: two different deployed notes share it; renaming one would re-show a month-old note to every player */
+  ok(ids.length>10&&!dup.length,'중복 패치 id: '+dup.join(','));
+  const {titlePatchNew}=globalThis.__siteTitle1212();
+  const code=titlePatchNew(src);
+  const run=stored=>{ const store={}; if(stored!=null)store['fronttime-patch-seen']=stored; let html=null;
+    const el=()=>({className:'',innerHTML:'',textContent:'',querySelector:()=>({}),remove(){}});
+    const doc={createElement:()=>{ const e=el(); return e; },head:{appendChild(){}},body:{appendChild(e){ html=e.innerHTML; }},addEventListener(){}};
+    new Function('localStorage','document',code)({getItem:k=>k in store?store[k]:null,setItem(k,v){ store[k]=v; }},doc);
+    return html==null?0:(html.match(/class="tpn-e"/g)||[]).length; };
+  ok(run(null)===2,'기록이 없으면 최신 2건: '+run(null));
+  ok(run('')===2,'빈 기록도 최신 2건');
+  const newest=ids[0], d0=newest.slice(0,10), older=ids.find(x=>x.slice(0,10)<d0);
+  const want=id=>Math.min(6,ids.slice(0,15).filter(x=>x!==id&&x.slice(0,10)>=id.slice(0,10)).length); /* game patchSeenSet: the stored id and strictly older dates are seen */
+  for(const id of [newest,older]){ const n=run(id); ok(n===want(id),'옛 단일 id '+id+' 기록: '+n+'건, 기대 '+want(id)); }
+  ok(run(JSON.stringify(ids.slice(1)))===1,'배열 기록은 안 본 글만');
+  ok(run(JSON.stringify(ids))===0,'다 본 배열 기록은 창 없음');
+  const ui=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
+  ok(/function updChip\\(/.test(ui)&&!/location\\.reload\\(\\)[^}]*setInterval/.test(ui)&&/setInterval\\(\\(\\)=>updCheck\\(true\\),600000\\)/.test(ui),'열린 탭 새 배포 칩: 10분 확인, 자동 새로고침 없음');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
