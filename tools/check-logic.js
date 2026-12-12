@@ -24451,6 +24451,12 @@ T('[에디터 일괄 12-13] 표에서 여러 선수 고르기: 거르기, 더하
   const sx=ff.strFromU8(u2['xl/worksheets/sheet'+(names.indexOf('선수')+1)+'.xml']);
   ok(/type="list"/.test(sx)&&/type="decimal" operator="between"/.test(sx)&&/type="whole" operator="between"/.test(sx)&&/prompt="/.test(sx)&&(sx.match(/<dataValidation /g)||[]).length>=20,'선수 시트 목록·범위·설명 칸');
 });
+T('[12-12 카페 시작 전 우승] 단장 취임(겨울 시작) 새 게임: 지난 시즌 우승 구단의 시작 전 구단 역사·우승 수에 그 해가 들어가고, 다른 구단에는 없으며, 조회는 상태를 바꾸지 않는다',()=>{
+  winGame(); const Y1=NEW_GAME_YEAR-1, H=G.history.find(h=>h.y===Y1), c=H&&H.champ; ok(c!=null&&G.winS&&G.winS.y===NEW_GAME_YEAR,'겨울 시작: 지난 시즌 우승 구단이 저장됨');
+  const s0=JSON.stringify(G), n0=__rngCalls(); const L=clubLoreShow(c); ok(L&&L.titles.filter(x=>x.y===Y1&&x.kind==='ks').length===1,'우승 구단의 시작 전 역사에 '+Y1+' 우승이 한 번: '+JSON.stringify(L&&L.titles.slice(-3)));
+  ok(G.teams.filter(t=>t.id!==c).every(t=>!((clubLoreShow(t.id)||{}).titles||[]).some(x=>x.y===Y1)),'다른 구단에는 '+Y1+' 우승 없음');
+  ok(clubPreEnd()===NEW_GAME_YEAR&&JSON.stringify(G)===s0&&__rngCalls()===n0,'조회는 저장 상태·주 난수를 바꾸지 않음');
+  fresh(); const d=histDerivedChampOf(CLUB_LORE_SIM_FROM); if(d){ const T=(clubLoreShow(d.champ)||{}).titles||[]; ok(T.filter(x=>x.y===CLUB_LORE_SIM_FROM).length===1&&clubPreEnd()===CLUB_LORE_SIM_FROM+1,'1월 시작은 그대로: 2025 파생 우승 한 번'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
