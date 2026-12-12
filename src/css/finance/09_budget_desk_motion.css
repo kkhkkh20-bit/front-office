@@ -264,3 +264,15 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 /* owner 12-04 ("초록색 두꺼운 바 뭐야?"): 구단주 신뢰 한 줄은 색 상자가 아니라 글자 한 줄로 (신뢰 숫자는 바로 위에 있다) */
 #app .own-sum{background:none!important;color:var(--muted)!important;padding:2px 0!important;font-size:12.5px;border-radius:0;min-height:0;height:auto}
 #app .own-sum b{color:var(--warn)}#app .own-sum.good b{color:var(--good)}#app .own-sum.bad b{color:var(--bad)}
+
+.owner-goal-list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.owner-goal-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center;padding:4px 8px;background:var(--panel2);font-size:var(--ui-caption)}
+.owner-goal-list li>.num{text-align:right}
+.owner-buckets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+.owner-buckets div{min-width:0;padding:4px 8px;background:var(--panel2)}
+.owner-buckets dt{font-size:var(--ui-caption);color:var(--muted)}
+.owner-buckets dd{margin:0;overflow-wrap:anywhere;font-size:var(--ui-body)}
+.owner-move{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:4px;align-items:end}
+.owner-move label{display:grid;gap:4px;min-width:0;font-size:var(--ui-caption)}
+.owner-move :is(select,input){box-sizing:border-box;width:100%;min-width:0;min-height:32px}
+@media(max-width:540px){.owner-move{grid-template-columns:repeat(2,minmax(0,1fr))}}

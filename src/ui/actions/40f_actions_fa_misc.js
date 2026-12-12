@@ -57,6 +57,13 @@ Object.assign(A,{
   reroll(){ UI.world=null; render(); },
   psTab(v){ UI.psTab=v; renderSheet(); }, /* 인물 카드 구역 탭(UI 3단계 3-0) */
   tsTab(v){ UI.tsTab=v; renderSheet(); }, /* 구단 정보 창 구역 탭(UI 3단계 3-0) */
+  ownerBudgetMove(){
+    if(G.unemp)return;
+    const from=document.getElementById('ownerMoveFrom'), to=document.getElementById('ownerMoveTo'), amount=document.getElementById('ownerMoveAmount');
+    const why=ownerTransfer(G.user,from?.value,to?.value,Math.round((amount?.valueAsNumber??NaN)*100));
+    if(why){ toast(why); return; }
+    save(); render(); toast('구단주가 예산 전용을 승인했습니다.');
+  },
   ownView(v){ UI.ownView=v; render(); }, ownGo(v){ UI.it=UI.it||{}; if(v==='rel')UI.it.mg_club_owner='rel'; else { delete UI.it.mg_club_owner; UI.ownView=v==='rec'?'rec':'main'; } render(); }, /* owner 12-04: 구단주 세 칸 한 줄 */ /* 구단주 화면 구역(UI 3단계 3-0) */
   person(v,el){ peopleCapture(v,el);UI.sheet=null; UI.person=v; UI.personMsg=null; UI.teamSh=null; renderSheet(); }, /* 선수 정보 안의 인물 링크(11-09r)와 구단 정보 창의 감독·코치(카페 11-09c)도 인물 창으로 */
   peopleStep(v){peopleStep(v);},

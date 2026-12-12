@@ -5,14 +5,20 @@ function repSeason(y,rank,champ,runner,trustD){ G.rep=G.rep??50; { const J=G.gmJ
 function repLabel(r){ return r>=80?'리그 최고의 단장':r>=65?'유능한 단장':r>=45?'평범한 단장':r>=30?'흔들리는 단장':'평판이 나쁜 단장'; }
 function gmTurnover(){ gmInit(); const st=G.last&&G.last.order?G.last.order:null;
   for(const t of G.teams){ if(t.id===ME())continue; /* 야인일 때 전 소속 구단도 새 단장이 성적으로 평가받는다 */ const g=gmOf(t.id); if(!g)continue; g.age++; const rk=st?st.findIndex(o=>o.tid===t.id)+1:5; const ten=G.year-g.since;
-    const fx=gmFireCheck(t,g,ten); const fire=!!fx; /* 구단주 인내심·기대치로 판정(86b_dynasty). 창단 유예 중인 신생 구단 단장은 성적으로 경질하지 않는다(89_league_expansion) */ if(!fire){ gmConRenew(g,rk,!!(G.last&&G.last.ps&&G.last.ps.champ===t.id)); continue; }
+    const fx=gmFireCheck(t,g,ten); const fire=!!fx; /* 구단주 인내심·기대치로 판정(86b_dynasty). 창단 유예 중인 신생 구단 단장은 성적으로 경질하지 않는다(89_league_expansion) */ if(!fire){
+      const evaluation=t.ownerResult, expired=gmCon(g)?.y1<=G.year;
+      if(expired&&evaluation?.y===G.last?.y&&evaluation?.earned===false){
+        withRng(rngHash('owner-goal-expire',evaluation.y,t.id),()=>gmReplace(t,g,{expired:true,rk,ten,why:'시즌 목표를 3개 이상 달성하지 못해 계약이 만료됐습니다'}));
+      } else gmConRenew(g,rk,!!(G.last&&G.last.ps&&G.last.ps.champ===t.id));
+      continue;
+    }
     gmReplace(t,g,{fx,rk,ten,chron:`${g.name} 단장 경질 · ${G.year}시즌 ${rk}위 · 재임 ${ten}년 · ${g.age}세`}); } }
 /* AI 구단 단장 교체 공통(성적 경질 gmTurnover·구단주 신뢰 경질 aiOwnerYear): 물러난 단장 후보 명단(gmExAdd), OB·내부 승격·개혁 단장, 사용자 단장직 제의까지 같은 길로(검수 11-14).
    o: fx(gmFireCheck 결과), rk·ten(기사용), chron(연표 문구), why(기사 사유, 없으면 성적 기사) */
-function gmReplace(t,g,o){ o=o||{}; const fx=o.fx||{}, old=g.name, rk=o.rk??5, ten=o.ten??(G.year-(g.since??G.year)); try{ gmLoyalAI(t.id,g,fx.age?'retire':'fire'); }catch(e){} /* 단장을 좋아하던 직원 동반 사임(89b_staff_loyalty) */
-  const fn=(succ)=>{ try{ if(o.why)news('리그',`${tshort(t.id)}, ${old} 단장 경질${succ?` · 후임 ${succ.name}`:''}`,`${tname(t.id)}이(가) ${old} 단장과 결별했습니다. ${o.why}. ${succ?`새 단장은 ${succ.name}(${succ.car||'프런트 출신'}, ${GMT[succ.trait]?GMT[succ.trait].l:''})입니다.`:'후임을 물색 중이며, 다른 구단 출신이나 야인 단장에게도 연락하고 있다는 이야기가 나옵니다.'}`,0); else gmFireNews(t,old,rk,ten,g.age,succ); }catch(e){} };
-  chron('fired',o.chron||`${old} 단장 경질`,null,t.id); gmExAdd(g,t.id); const want=G.unemp?R()<clamp((G.rep+5)/60,.3,.95):(G.rep>=45&&R()<clamp((G.rep-35)/50,.2,.7)); /* 현직이어도 명성 45부터 다른 구단이 빼 오려 한다. 야인 확률은 구단주 11-26에 올렸다(15~85% → 30~95%, 같은 R() 한 번) */
-  if(want&&!G.gameOver&&!(G.unemp&&G.unemp.from===t.id)&&!(G.jobs||[]).some(j=>!j.done)){ t.gm={...mkGM(t.id),name:'단장대행',interim:true};chron('join','단장대행 취임 · 정식 후임 물색',null,t.id); jobOffer(t.id,false); wire('단장',`${tfull(t)}, ${old} 단장 경질. 후임을 물색 중입니다.`,{tid:t.id}); fn(null); return null; }
+function gmReplace(t,g,o){ o=o||{}; const fx=o.fx||{}, exit=o.expired?'계약 만료':'경질', old=g.name, rk=o.rk??5, ten=o.ten??(G.year-(g.since??G.year)); try{ gmLoyalAI(t.id,g,fx.age?'retire':o.expired?'expire':'fire'); }catch(e){} /* 단장을 좋아하던 직원 동반 사임(89b_staff_loyalty) */
+  const fn=(succ)=>{ try{ if(o.why)news('리그',`${tshort(t.id)}, ${old} 단장 ${exit}${succ?` · 후임 ${succ.name}`:''}`,`${tname(t.id)}이(가) ${old} 단장과 결별했습니다. ${o.why}. ${succ?`새 단장은 ${succ.name}(${succ.car||'프런트 출신'}, ${GMT[succ.trait]?GMT[succ.trait].l:''})입니다.`:'후임을 물색 중이며, 다른 구단 출신이나 야인 단장에게도 연락하고 있다는 이야기가 나옵니다.'}`,0); else gmFireNews(t,old,rk,ten,g.age,succ); }catch(e){} };
+  chron(o.expired?'gm':'fired',o.chron||`${old} 단장 ${exit}`,null,t.id); gmExAdd(g,t.id); const want=G.unemp?R()<clamp((G.rep+5)/60,.3,.95):(G.rep>=45&&R()<clamp((G.rep-35)/50,.2,.7)); /* 현직이어도 명성 45부터 다른 구단이 빼 오려 한다. 야인 확률은 구단주 11-26에 올렸다(15~85% → 30~95%, 같은 R() 한 번) */
+  if(want&&!G.gameOver&&!(G.unemp&&G.unemp.from===t.id)&&!(G.jobs||[]).some(j=>!j.done)){ t.gm={...mkGM(t.id),name:'단장대행',interim:true};chron('join','단장대행 취임 · 정식 후임 물색',null,t.id); jobOffer(t.id,false); wire('단장',`${tfull(t)}, ${old} 단장 ${exit}. 후임을 물색 중입니다.`,{tid:t.id}); fn(null); return null; }
   const og=fx.run?null:(()=>{ try{ return obAiGM(t.id); }catch(e){ return null; } })(); t.gm=gmAppoint(t.id,og||(fx.run?gmReformPick(t,fx.run):typeof ipGM==='function'?ipGM(t,mkGM(t.id)):mkGM(t.id))); /* 성적 경질이면 능력을 따져 개혁 단장을 데려온다 */chron('join',`${t.gm.name} 단장 취임${t.gm.inner?' · 내부 승격':''} · 전임 ${old} · ${GMT[t.gm.trait].l}`,null,t.id); if(!og)t.rel=clamp(Math.round(N(50,6)),35,65); if(t.plan)t.plan.free=1; /* 새 단장은 전임의 계획에 묶이지 않고 다음 점검 때 새로 짠다 */ wire('단장',`${tfull(t)}, ${old} 단장 후임으로 ${t.gm.inner?'내부 승격한 ':''}${t.gm.name} 단장 선임`,{tid:t.id}); fn(t.gm); try{ gmLoyalJoin(t.id,t.gm); }catch(e){} /* 새 단장을 따라오는 직원 */ if(fx.run){ t.reformY=G.year; try{ domLog('gmFire'); gmReformStaff(t,fx.run); }catch(e){} } return t.gm; }
 /* 제의는 구단이 아니라 당시 조건 한 건에 연결한다. 옛 숫자 버튼은 과거 제의와 구분할 수 있을 때만 호환한다. */
 function jobRef(j){return j?.id??j?.tid;}

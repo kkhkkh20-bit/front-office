@@ -246,6 +246,14 @@ function scoutShow(p,rp){ rp=rp||scoutReport(p); const fc=p.foreign&&p.team==nul
   const cur=fc&&fc.mid!=null?{v:fc.raw,mid:fc.mid,lo:fc.lo,hi:fc.hi}:rg(rp.cur);
   const tools=(rp.tools||[]).map(t=>Object.assign({k:t.k,fut:t.fut},rg(rp.exact?p.r[t.k]:t.cur)));
   return {cur,tools,fc,exact:!!rp.exact,rg}; }
+/* owner 12-12 (cafe 마스터쉐프): the overall a list, dialog or mail may print for any player. Our own players show the true value (dvo);
+   everyone else shows what our scouting sees (scoutShow cur.mid, the same number as the inbox mail's '현재 종합(추정)'), '?' when unseen.
+   ovrSeen is the matching raw-scale sort key (null when unseen). Display only, RNG-free. Allowed true-value sites: tools/data/ovr-true-ok.json */
+function ovrMine(p){ return !!(p&&G&&p.team===G.user&&!p.prospect); }
+function ovrSeen(p){ if(!p)return null; if(ovrMine(p))return ovr(p); try{ const c=scoutShow(p).cur; return c==null?null:c.v; }catch(e){ return null; } }
+/* label + number as the inbox mail prints it: '현재 종합 61' (ours or exact report) / '현재 종합(추정) 43' / '종합 추정 70' (foreign candidate) */
+function ovrSeenTxt(p){ if(!p)return '-'; if(ovrMine(p))return `현재 종합 ${dvo(p)}`; try{ const S=scoutShow(p), c=S.cur; return `${S.fc?'종합 추정':S.exact?'현재 종합':'현재 종합(추정)'} ${c==null?'?':c.mid}`; }catch(e){ return '현재 종합(추정) ?'; } }
+function dvSeen(p){ if(!p)return '-'; if(ovrMine(p))return dvo(p); try{ const c=scoutShow(p).cur; return c==null?'?':c.mid; }catch(e){ return '?'; } }
 const fResidTxt=b=>`관찰을 100% 마쳐도 실전 감각(KBO 적응)은 툴로 보이지 않아 종합 ±${b} 안팎의 범위가 남습니다. 영입해 경기를 치러야 확정됩니다.`;
 /* 범위 글자: '73~83' 또는 숫자 하나 */
 const showRg=x=>x==null?'?':x.lo!=null?`${x.lo}~${x.hi}`:x.mid;

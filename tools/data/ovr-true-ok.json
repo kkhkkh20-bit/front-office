@@ -1,0 +1,103 @@
+{
+  "_note": "owner 12-12 (cafe 마스터쉐프): call sites allowed to print the TRUE overall (dvo(p), dv(ovr(p)), FrontOfficeCore.dv(ovr(p))). Each one is our own player, the editor, the separate cup/ladder deck mode, or a non-display use. Anything about other clubs' or unsigned players uses dvSeen/ovrSeenTxt/scoutShow instead. Adding a site here needs a reason.",
+  "src/engine/contracts/09r_retire_plan.js": [
+    1,
+    "retirement notice for our player"
+  ],
+  "src/engine/contracts/12_foreign.js": [
+    2,
+    "dvSeen/ovrSeenTxt own-player branch"
+  ],
+  "src/engine/contracts/72_foreign_temp.js": [
+    4,
+    "our injury replacement and our original foreign player"
+  ],
+  "src/engine/cup/01_cup.js": [
+    1,
+    "cup deck mode (user's own saved squads)"
+  ],
+  "src/engine/players/04_growth.js": [
+    2,
+    "our growth report"
+  ],
+  "src/engine/players/20_military.js": [
+    1,
+    "our players enlisting"
+  ],
+  "src/engine/players/22g_editor_excel.js": [
+    1,
+    "editor"
+  ],
+  "src/engine/players/65_cur_eval.js": [
+    2,
+    "our incumbent compared with a scouted target"
+  ],
+  "src/engine/players/78_positions.js": [
+    2,
+    "rating delta of our player over time"
+  ],
+  "src/engine/staff/30_manager.js": [
+    3,
+    "manager talking about our players"
+  ],
+  "src/engine/staff/90_mgr_scenes.js": [
+    1,
+    "manager hint about our player"
+  ],
+  "src/ui/actions/40bb_exp_protect.js": [
+    1,
+    "our expansion protection list"
+  ],
+  "src/ui/actions/41_guard_boot.js": [
+    2,
+    "our compensation protection list, our incumbent in the signing card"
+  ],
+  "src/ui/career/08_ob_feats_abroad.js": [
+    2,
+    "our foreign player compared with a scouted candidate"
+  ],
+  "src/ui/cup/01_cup_ui.js": [
+    1,
+    "cup deck mode"
+  ],
+  "src/ui/draft/55_fd_eval.js": [
+    1,
+    "founding-draft review card of the player we just picked"
+  ],
+  "src/ui/market/14_trade_center.js": [
+    1,
+    "trade history: archived (retired) players only"
+  ],
+  "src/ui/players/36_roster_tab.js": [
+    1,
+    "salary table (unused, own club)"
+  ],
+  "src/ui/players/39_player_sheet.js": [
+    3,
+    "position value line (hideOvr guard) and our depth chart rivals"
+  ],
+  "src/ui/players/46_game_plan.js": [
+    1,
+    "our game plan"
+  ],
+  "src/ui/players/58_pot_tier.js": [
+    2,
+    "our player's yearly delta"
+  ],
+  "src/ui/players/72b_editor.js": [
+    2,
+    "editor"
+  ],
+  "src/ui/players/72g_editor_easy.js": [
+    1,
+    "editor"
+  ],
+  "src/ui/players/73_team_build.js": [
+    2,
+    "our team-build page (players we acquired)"
+  ],
+  "src/ui/staff/33g_rec_focus.js": [
+    1,
+    "our depth for recruiting focus"
+  ]
+}
