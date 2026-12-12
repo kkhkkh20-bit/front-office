@@ -7,7 +7,7 @@
    and each winter a few of its better people go back to the pro coach market (G.cmarket, shared by AI clubs and the user).
    HS head coaches with a good name already go to the pro market (91_schools schToMarket); they now carry their history and ability.
    History: ch = [[y0,y1,kind,place,role]] (kind p=pro club tid+CROLE key, h=HS head coach, a=HS assistant, t=coach training).
-   Nothing runs in world build or HS replay; no main R() draws (hashed u01 / coachDepthMake only). */
+   Nothing runs in world build or HS replay; no main R() draws (seeded selection / coachDepthMake only). */
 const CP_MAX=40, CP_TR_MAX=40, CP_TR_P=.06, CP_IDLE=5, CP_AGE=64, CP_CH=6, CP_PRO_N=2, CP_SCH_N=8;
 /* uniform hashed draw (u01 is normal-shaped): never touches the main RNG */
 const cpU=(k,id)=>withRng(rngHash('cpool',k,String(id)),()=>R());
@@ -46,16 +46,18 @@ function cpFromHs(S,c){ if(!cpOn()||!S||!c||c.ob||c.user||(c.age||0)>=CP_AGE||(c
 function cpTrim(){ const P=cpList(); if(P.length<=CP_MAX)return; const v=x=>Math.max(x.sk,x.dv)-(G.year-x.y)*3; P.sort((a,b)=>v(b)-v(a)||(b.y-a.y)||(a.id<b.id?-1:1)); P.length=CP_MAX; }
 /* Only players exiting the playing system enter here. Ordinary retired OBs keep their existing careers. */
 function cpTrainee(p,retired=false){
-  if(!cpOn()||!p||p.foreign||p.ovsRet||p.stfOf)return false;
-  const id='t'+p.id, T=cpTrList();
+  if(!cpOn()||!p||p.id==null||p.foreign||p.ovsRet||p.stfOf||p.fdPool||(G.fd&&!G.fd.done))return false;
+  const id='t'+p.id, T=Array.isArray(G.cptr)?G.cptr:[];
   if(T.length>=CP_TR_MAX||T.some(x=>x.id===id))return false;
   const q={id:p.id,pers:p.pers}; initPers(q);
-  const {pro,temp,amb}=q.pers, level=Number.isFinite(p.r&&ovr(p))?ovr(p):45;
-  const chance=retired?.22:CP_TR_P;
+  const {pro,temp,amb}=q.pers, overall=p.r?ovr(p):NaN;
+  const level=Number.isFinite(overall)?overall:45;
+  const chance=retired ? .22 : CP_TR_P;
   if(cpU(retired?'cptrRet':'cptr',p.id)>=chance*clamp(1+(pro-10)*.06,.55,1.55))return false;
   const sk=Math.round(clamp(36+level*.28+(pro-10)*.65+(amb-10)*.3,35,75));
   const dv=Math.round(clamp(42+level*.26+(pro-10)*.8+(10-temp)*.6,35,78));
   const tid=p.team??p.relT??p.faFrom;
+  G.cptr=T;
   T.push({id,nm:p.name,s:p.school||null,ar:p.area||null,a:p.age||18,y:G.year,
     t:1+Math.floor(cpU('cptrT',id)*2),P:p.isP?1:0,sk,dv,
     track:{src:retired?'ret':'draft',from:retired&&team(tid)?tid:null}});
@@ -66,7 +68,7 @@ const cpMarketExtra=c=>!!(c?.cpTrack&&c.cpx);
 const cpFarmRole=k=>CROLE[k]?.g===2&&CROLE[k].l.startsWith('2군');
 const cpFarmDone=x=>x?.farm!=null&&(G.year>x.farm||(G.year===x.farm&&dobj(G.day).m>=11));
 function cpFirstWhy(c,k){
-  return c?.cpTrack&&CROLE[k]?.g===1&&!cpFarmDone(c.cpTrack)?'2군에서 한 시즌을 마친 뒤 1군 보직을 맡을 수 있습니다.':'';
+  return cpOn()&&c?.cpTrack&&CROLE[k]?.g===1&&!cpFarmDone(c.cpTrack)?'2군에서 한 시즌을 마친 뒤 1군 보직을 맡을 수 있습니다.':'';
 }
 function cpProHistory(c,action,tid){
   if(!cpOn()||!c?.cpTrack||!CROLE[c.role])return;
@@ -153,6 +155,8 @@ function cpRecruit(off){
   if(!cpOn())return [];
   const moved=[], month=G.year*100+dobj(G.day).m;
   for(const c of (G.cmarket||[]).filter(cpMarketExtra)){
+    const top=G.cmTaken?.m===month?G.cmTaken.top:0;
+    if(top>=2&&cmVal(c)>=128)continue;
     const eligible=G.teams.filter(t=>t.id!==ME()&&t.coachHireM!==month&&G.coach[t.id]&&
       cmMarketCanHire(t.id,c,G.coach[t.id][c.role],off));
     if(!eligible.length)continue;
@@ -170,7 +174,7 @@ function cpPrepareYear(){
   cpSchoolFinish(P);
   const qualified=P.filter(x=>x.track?.qual!=null&&x.a<=58&&(x.src!=='p'||x.y<G.year))
     .sort((a,b)=>b.track.qual-a.track.qual||b.dv-a.dv||a.id.localeCompare(b.id)).slice(0,CP_PRO_N);
-  for(const x of qualified){ x.a++; cpToMarket(x); cpTake(x.id); }
+  for(const x of qualified){ cpToMarket(x); cpTake(x.id); }
   return qualified.length;
 }
 /* ---------- winter ---------- */
@@ -178,7 +182,7 @@ function cpYear(prepared){
   if(!cpOn()||!G.coach)return null;
   const out={pro:prepared??cpPrepareYear(),tr:0,gone:0}, P=cpList(), T=cpTrList();
   for(const x of P)x.a++;
-  /* trainees finish training: 70% become coaches, the rest leave baseball */
+  /* Legacy trainees finish under the rules saved at entry. */
   for(const x of [...T]){ if(G.year-x.y<x.t)continue; T.splice(T.indexOf(x),1); x.a+=G.year-x.y; if(!x.track&&cpU('cptrOk',x.id)>=.7)continue;
     const sk=x.sk??Math.round(36+cpU('cptrSk',x.id)*20), dv=x.dv??Math.round(40+cpU('cptrDv',x.id)*22);
     const from=x.s||(x.track?.from!=null&&team(x.track.from)?tshort(x.track.from):null);

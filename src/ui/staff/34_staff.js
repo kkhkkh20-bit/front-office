@@ -163,7 +163,7 @@ function cpCareerView(){
     if(S.coach?.cp)jobs.push(cards(S.coach.name,`${S.n} 감독 · ${S.coach.y0||G.year}년 부임`,cpHistTxt(S.coach.ch)));
   }
   for(const t of G.teams)for(const c of Object.values(G.coach?.[t.id]||{})){
-    if(c?.cp)jobs.push(cards(c.name,`${tshort(t.id)} ${CROLE[c.role].g===1?'1군 ':''}${CROLE[c.role].l}${staffPending(c)?` · ${c.cs}년 합류 예정`:''}`,cpHistTxt(c.ch)));
+    if(c&&(c.cp||c.ch?.length))jobs.push(cards(c.name,`${tshort(t.id)} ${CROLE[c.role].g===1?'1군 ':''}${CROLE[c.role].l}${staffPending(c)?` · ${c.cs}년 합류 예정`:''}`,cpHistTxt(c.ch)));
   }
   return `<div class="cp-career">${heading('연수 중인 예비 지도자',training,'현재 연수 중인 예비 지도자가 없습니다.')}${heading('학교·프로 재직',jobs,'현재 공용 풀 출신 재직자가 없습니다.')}</div>`;
 }

@@ -60,6 +60,7 @@ async function run() {
       await page.getByRole('button', {name:'연수·경력', exact:true}).click();
       const career = page.locator('.cp-career');
       await career.getByRole('heading', {name:/연수 중인 예비 지도자/}).waitFor();
+      assert.equal(await page.getByRole('navigation', {name:'스태프 시장'}).getByRole('button').count(), 6);
       const body = await career.innerText();
       for (const label of ['프로 은퇴', '드래프트 미지명', '정태건', '최성윤', '2군 투수코치', '학교·프로 재직']) {
         assert.ok(body.includes(label), `${width}px missing ${label}`);

@@ -22685,6 +22685,7 @@ T('[지도자 세계] 미지명·프로 은퇴 연수는 1~2년이고 선수 능
   for(let id=991000;id<992000&&!G.cptr.some(x=>x.track.src==='ret');id++)cpTrainee({...base,id,age:36,team:G.user},true);
   ok(G.cptr.some(x=>x.track.src==='ret'&&x.track.from===G.user&&x.y===y),'은퇴 선수도 같은 연수');
   WORLD_BUILD++; try{ok(!cpTrainee({...base,id:992123},true)&&!cpYear(),'새 세계에서는 연수·이동 안 함');}finally{WORLD_BUILD--;}
+  const fd=G.fd; G.fd={done:false}; ok(!cpTrainee({...base,id:992123,fdPool:true},true),'창단 드래프트 은퇴자도 출발 세계를 바꾸지 않음'); G.fd=fd;
   ok(JSON.stringify(base)===saved&&__rngState()===r&&__rngCalls()===calls,'원래 선수 자료와 주 난수 불변');
 });
 T('[지도자 세계] 실제 고교 순위가 좋은 코치는 프로 2군 후보가 되고 한 시즌 뒤 1군을 맡을 수 있다',()=>{
