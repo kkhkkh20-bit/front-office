@@ -23258,6 +23258,27 @@ T('[계약 창 12-12] 신인·외국인 계약 창의 약속은 계약이 생긴
   const f=Object.values(G.players).find(q=>q.team==null&&!q.isP); ctwPendSet(f.id,'fm',{pt:1}); ctwPendDaily(); ok(G.ctwPend&&G.ctwPend[f.id]&&!f.cprom,'계약 전에는 시작하지 않음');
   f.team=G.teams.find(x=>x.id!==G.user).id; ctwPendDaily(); ok(!(G.ctwPend&&G.ctwPend[f.id])&&!f.cprom,'다른 구단과 계약하면 버림'); f.team=null;
   ctwPendSet(f.id,'fm',{}); ok(!(G.ctwPend&&G.ctwPend[f.id]),'빈 약속은 저장 안 함'); });
+T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 게임과 같은 본 기록 규칙(기록 없음 최신 2건, 옛 단일 id는 그날까지 본 것으로)을 쓴다',()=>{
+  const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), body=src.split('const PATCH=[')[1].split('\\n];')[0];
+  const ids=[...body.matchAll(/\\{id:'([^']+)',d:'/g)].map(m=>m[1]), dup=ids.filter((x,i)=>ids.indexOf(x)!==i&&x!=='2026-11-17-photo'); /* 11-17-photo: two different deployed notes share it; renaming one would re-show a month-old note to every player */
+  ok(ids.length>10&&!dup.length,'중복 패치 id: '+dup.join(','));
+  const {titlePatchNew}=globalThis.__siteTitle1212();
+  const code=titlePatchNew(src);
+  const run=stored=>{ const store={}; if(stored!=null)store['fronttime-patch-seen']=stored; let html=null;
+    const el=()=>({className:'',innerHTML:'',textContent:'',querySelector:()=>({}),remove(){}});
+    const doc={createElement:()=>{ const e=el(); return e; },head:{appendChild(){}},body:{appendChild(e){ html=e.innerHTML; }},addEventListener(){}};
+    new Function('localStorage','document',code)({getItem:k=>k in store?store[k]:null,setItem(k,v){ store[k]=v; }},doc);
+    return html==null?0:(html.match(/class="tpn-e"/g)||[]).length; };
+  ok(run(null)===2,'기록이 없으면 최신 2건: '+run(null));
+  ok(run('')===2,'빈 기록도 최신 2건');
+  const newest=ids[0], d0=newest.slice(0,10), older=ids.find(x=>x.slice(0,10)<d0);
+  const want=id=>Math.min(6,ids.slice(0,15).filter(x=>x!==id&&x.slice(0,10)>=id.slice(0,10)).length); /* game patchSeenSet: the stored id and strictly older dates are seen */
+  for(const id of [newest,older]){ const n=run(id); ok(n===want(id),'옛 단일 id '+id+' 기록: '+n+'건, 기대 '+want(id)); }
+  ok(run(JSON.stringify(ids.slice(1)))===1,'배열 기록은 안 본 글만');
+  ok(run(JSON.stringify(ids))===0,'다 본 배열 기록은 창 없음');
+  const ui=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
+  ok(/function updChip\\(/.test(ui)&&!/location\\.reload\\(\\)[^}]*setInterval/.test(ui)&&/setInterval\\(\\(\\)=>updCheck\\(true\\),600000\\)/.test(ui),'열린 탭 새 배포 칩: 10분 확인, 자동 새로고침 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
