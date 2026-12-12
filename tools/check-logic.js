@@ -13325,7 +13325,10 @@ T('[카페 11-28 뤼롱] 코치 보직 자유 제안: 보직 선호는 능력에
   const tot=cnt.like+cnt.ok+cnt.dislike; ok(cnt.like/tot>.08&&cnt.ok/tot>.12&&cnt.dislike/tot>.25,'선호 분포 '+JSON.stringify(cnt));
   /* 타격에 강하면 타격 쪽 보직을, 투수 지도 쪽은 싫어한다 */
   const bat=M.filter(c=>c.role==='bc'), pit=M.filter(c=>c.role==='pc'); ok(bat.length&&pit.length,'후보 부족');
-  const sc=(L,k)=>avg(L.map(c=>cRolePrefV(c,k))); ok(sc(bat,'ab')>sc(bat,'pc')+5&&sc(pit,'bp')>sc(pit,'bc')+5,'능력에 맞는 보직 선호가 아님 '+[sc(bat,'ab'),sc(bat,'pc'),sc(pit,'bp'),sc(pit,'bc')].map(x=>x.toFixed(1)));
+  // Old: role labels were assumed to imply specialist abilities. New: use actual strong/weak domains; keep the market distribution and all refusal/pay assertions above/below unchanged.
+  const specialist=(source,role,domains)=>{const c={...source,id:'crp-specialist-'+role,role,ab:Object.fromEntries(Object.keys(CAB).map(k=>[k,45]))};for(const d of domains)c.ab[d]=80;c.ab.ana=60;c.ab.yng=60;coachSync(c);return c;};
+  const Bfit=[specialist(bat[0],'bc',CDOM.bc)], Pfit=[specialist(pit[0],'pc',CDOM.pc)];
+  const sc=(L,k)=>avg(L.map(c=>cRolePrefV(c,k))); ok(sc(Bfit,'ab')>sc(Bfit,'pc')+5&&sc(Pfit,'bp')>sc(Pfit,'bc')+5,'능력에 맞는 보직 선호가 아님 '+[sc(Bfit,'ab'),sc(Bfit,'pc'),sc(Pfit,'bp'),sc(Pfit,'bc')].map(x=>x.toFixed(1)));
   const C=G.coach[G.user]; const find=p=>{ for(const c of G.cmarket)for(const k of CKEYS)if(k!==c.role&&CROLE[k].g===1&&cRolePref(c,k)===p&&!c.res&&c.age<66)return {c,k}; return null; };
   const D=find('dislike'); ok(D,'싫어하는 보직 후보 없음'); D.c.gmFol={k:'me'}; const e1=hireCoach(D.c.id,2,{prem:.3,role:D.k}); ok(/원하지 않습니다/.test(e1)&&G.cmarket.includes(D.c)&&D.c.role!==D.k,'싫어하는 자리를 받음: '+e1);
   const O=find('ok'); ok(O,'괜찮은 보직 후보 없음'); O.c.gmFol={k:'me'}; const e2=hireCoach(O.c.id,2,{prem:0,role:O.k}); ok(/10% 이상/.test(e2)&&G.cmarket.includes(O.c),'괜찮은 자리를 웃돈 없이 받음: '+e2);
@@ -20023,7 +20026,7 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
   const D=gplDefault(); D.field.rules=[gpFieldRule('base',{sp:'hold'})];
   ok(gpSubmit(D).lines.some(x=>x.k==='field'),'견제 강화 합의');
   for(const q of playersOf(ai).filter(q=>!q.isP))q.r.spd=95;
-  const save=JSON.stringify(G), st=mgSt, adj=stealAdj, start=bpTacticsStart, rh=rngHash, wr=withRng;
+  const save=JSON.stringify(G), st=mgSt, adj=stealAdj, start=bpTacticsStart, rh=rngHash, wr=withRng, styles=PLAYER_STYLES;
   /* Observe the real cancellation side stream. Post-review hold no longer checks whether the order was manual. */
   const run=(hold,seed)=>{
     G=JSON.parse(save);
@@ -20042,8 +20045,9 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
     stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs); };
     // old to new: keep the fielders in the same spots in this steal-RNG fixture.
     bpTacticsStart=(pos,r,a,axes,x,side)=>start(pos,r,a,axes?.sp==='hold'?{...axes,sp:'none'}:axes,x,side);
-    try{ __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
-    finally{ mgSt=st; stealAdj=adj; bpTacticsStart=start; rngHash=rh; withRng=wr; }
+    // Old: the fixture had only native steals. New: rolled steal traits can create extra side-stream successes; isolate native hold cancellation here (the traits-specific cases remain below).
+    try{ PLAYER_STYLES=0; __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
+    finally{ mgSt=st; stealAdj=adj; bpTacticsStart=start; rngHash=rh; withRng=wr; PLAYER_STYLES=styles; }
     return T;
   };
   let cancels=0;
@@ -20459,6 +20463,8 @@ T('[12-11 코치 풀] 미지명 일부는 지도자 연수 뒤 풀로, 겨울에
   ok(G.cptr.length===3&&tries>=6,'일부만 연수: '+tries); const n=G.cptr.length; cpTrainee({id:G.cptr[0].id.slice(1)*1,name:'x',age:18}); ok(G.cptr.length===n,'같은 사람 두 번 안 받음');
   let okId=null; for(let i=0;i<500&&!okId;i++){ const id='t77'+i; if(cpU('cptrOk',id)<.7)okId=id; } G.cptr=[{id:okId,nm:'김연수',s:sn,ar:'서울',a:19,y:G.year-6,t:6,P:1,c:0}];
   let backId=null; for(let i=0;i<500&&!backId;i++){ const id='c55'+i; if(cpU('cpback',id+':'+G.year)<.35)backId=id; } G.cpool.push({id:backId,nm:'박복귀',a:45,sk:62,dv:60,r:'pc',y:G.year-3,ch:[[G.year-8,G.year-3,'p',G.teams[2].id,'pc']],src:'p'});
+  // Old: no school-assistant return path. New: reserve its existing posts so this case still exercises the independent pro-market return, with the original assertions intact.
+  Object.values(G.schools).slice(0,CP_SCH_N).forEach((S,i)=>{S.cpAssist={id:'occupied-'+i,nm:'재직 지도자'+i,a:40,sk:55,dv:60,y:G.year+1,ch:[],src:'h'};});
   const m0=G.cmarket.length, st=globalThis.__rngState(); const out=cpYear(); ok(globalThis.__rngState()===st,'겨울 처리에 주 난수 없음');
   ok(out.tr===1&&G.cpool.some(x=>x.id===okId&&x.ch[0][2]==='t'&&x.ch[0][3]===sn&&x.a===25),'연수 마친 사람이 풀에');
   const k=G.cmarket.find(c=>c.cp===backId); ok(out.pro===1&&G.cmarket.length===m0+1&&k&&k.name==='박복귀'&&k.id===backId&&CROLE[k.role].g===2&&k.ch.length===1&&/프로 복귀/.test(k.car),'프로 시장으로 복귀(2군 자리)');
@@ -21709,7 +21715,7 @@ T('[review4 1212] 성향 타석의 후속 판정은 원래 결과의 주 난수 
       '실책·병살 등 후속 처리와 다음 주 난수 '+JSON.stringify([legacy,changed]));
   }
 });
-T('[review4 1212] 새 고교 감독 그림자는 시장 카드를 재사용해도 후보 생성 주 난수를 쓴다',()=>{
+T('[review4 1212] 고교 기존 카드 재사용은 다음 본 난수도 보존하고 새 카드만 후보 난수를 쓴다(review6 반영)',()=>{
   fresh(); const S=Object.values(schList())[0], c=S.coach;
   c.age=53; c.sh={age:66,rep:78,ob:null};
   const make=schNewCoach0;
@@ -21725,7 +21731,8 @@ T('[review4 1212] 새 고교 감독 그림자는 시장 카드를 재사용해�
     const before=__rngCalls(); ok(schToMarket(S)===card&&__rngCalls()===before,'같은 그림자의 같은 카드 재조회에는 추가 추첨 없음');
     return {calls,next};
   };
-  try{const a=run(false),b=run(true);ok(a.calls>0&&JSON.stringify(a)===JSON.stringify(b),'기존 카드 유무와 새 그림자의 난수 흐름 '+JSON.stringify([a,b]));}
+  // Old: review4 expected a discarded new-card draw even on reuse. New: deployed review6 restores zero draws; also verify the next main value.
+  try{__seed(1212);const expected=R(),a=run(false),b=run(true);ok(a.calls>0&&b.calls===0&&b.next===expected,'새 카드만 난수를 쓰고 기존 카드의 다음 본 난수 보존 '+JSON.stringify([a,b,expected]));}
   finally{G.cmarket=ca;G.scoutMarket=sa;G.schOut=old;_nmSet=names;_nmDay=nameDay;}
 });
 T('[review4 1212] 해외 시즌 누계는 계약 시점에 고정하고 구형 계약은 확정 기록만 사용한다',()=>{
@@ -22214,6 +22221,8 @@ T('[scenarios 12-12] 기본 새 게임은 시나리오와 무관: G.scn 없음, 
   const L=__src1122('src/ui/shell/01_layout.js'); ok(L.includes('data-a="scnMode"')&&L.includes('시나리오로 시작')&&L.includes("if(st==='scn')return scnPickView();"),'새 게임 화면 카드와 단계');
   const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v);')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
 });
+// Old: a merge dropped this fixture. New: restore the original helper (f4c66219e), retaining every assertion.
+function fob1212Pl(pred){ const L=Object.values(G.players).filter(p=>p.foreign&&p.team!=null&&!p.isP===!p.isP); for(const p of L){ if(pred&&!pred(p))continue; p.hist=(p.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=6;k++)p.hist.push({y:G.year-k,lvl:'1군',t:p.team,war:2,pa:400,g:120}); return p; } return null; }
 T('[외국인 OB 12-12] 은퇴한 외국인 선수는 고국 리그 코치·스카우트·에이전트 기록을 얻고, 해외 구단 주요 인물과 경력 줄에 나온다(주 난수 없음, 두 번 불러도 하나)',()=>{ fresh(); G.fob=[];
   const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); ok(p,'후보 선수'); const t=p.team; p.retY=G.year; p.team=null;
   const r0=__rngCalls(); const f=fobRetire(p); ok(__rngCalls()===r0,'주 난수 그대로');
@@ -22904,6 +22913,11 @@ T('[perf-late 12-12] 트레이드 평가 구간의 프랜차이즈 예외 선수
   p0.hist[p0.hist.length-1].t='ZZ'; p0.sal+=9; p0.tmpX={a:1}; delete p0.name; G.players['9999991']={id:9999991,name:'x'}; undo();
   ok(JSON.stringify(G)===before,'rollback restores every player field and old career row'); ok(G.players[p0.id]===keep,'player object keeps its identity');
 });
+// Restore the original overseas fixture from 08a7725a5; a later merge kept its cases but dropped the helper.
+function ovsPlateFixture(){
+  DEMO.on=false;buildWorld({lite:true});ovlInit();wpsMigrate();ovsWorldStart();
+  G.day=ovgWin()[0]-1;return G;
+}
 T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기록이 일치하고 같은 날은 재처리하지 않는다',()=>{
   ovsPlateFixture();const state=__rngState(), calls=__rngCalls(), [a,b]=ovgWin(), old=JSON.stringify(G.ovr.L[0].L);
   for(let day=a-1;day<=b;day++){G.day=day;ovgDaily();}
@@ -22983,18 +22997,20 @@ T('[지도자 세계] 실제 고교 순위가 좋은 코치는 프로 2군 후�
   G.hs5={years:{[y+1]:{rank:schools.map(s=>[s.n])}}};
   cpYear();
   const c=G.cmarket.find(x=>x.cp==='test0');
-  ok(c?.role==='fp'&&c.ch.some(e=>e[2]==='a'&&e[3]===schools[0].n&&e[1]===y+1),'상위 학교 코치의 실제 학교·연도와 2군 보직');
+  // Old: pitching entrants only used fp. New: qualified entrants use several futures specialties.
+  ok(cpFarmRole(c?.role)&&c.ch.some(e=>e[2]==='a'&&e[3]===schools[0].n&&e[1]===y+1),'상위 학교 코치의 실제 학교·연도와 2군 보직');
   ok(!G.cmarket.some(x=>x.cp==='test1'),'같은 조건의 하위 학교 코치는 프로 영입 대상이 아님');
   ok(coachHireWhy(tid,c,{to:'pc'})===coachHireWhy(G.user,c,{to:'pc'})&&!!coachHireWhy(tid,c,{to:'pc'}),'유저·AI 모두 첫 프로 보직은 2군');
+  const from=c.role, target=PROMO[from];
   staffCt(c,2,y+2); cpProHistory(c,'영입',tid);
   G.year=y+2; G.day=dnum(y+2,7,1);
-  ok(!!cpFirstWhy(c,'pc'),'2군 경력 한 시즌을 마치기 전에는 막음');
+  ok(!!cpFirstWhy(c,target),'2군 경력 한 시즌을 마치기 전에는 막음');
   G.day=dnum(y+2,11,10);
-  ok(!cpFirstWhy(c,'pc'),'시즌을 마치면 승격 자격');
-  G.cmarket=G.cmarket.filter(x=>x.role!=='pc');
-  G.coach[tid].fp=c; G.coach[tid].pc=null;
-  ok(cpVacPromotion(tid,'pc',true)?.c===c&&G.coach[tid].pc===c&&!G.coach[tid].fp,'1군 빈자리에 실제로 내부 승격');
-  ok(cpHistTxt(c.ch)[0].includes('1군 투수코치')&&c.ch.some(e=>e[4]==='fp'),'2군·1군 이력 모두 보존');
+  ok(!cpFirstWhy(c,target),'시즌을 마치면 승격 자격');
+  G.cmarket=G.cmarket.filter(x=>x.role!==target);
+  G.coach[tid][from]=c; G.coach[tid][target]=null;
+  ok(cpVacPromotion(tid,target,true)?.c===c&&G.coach[tid][target]===c&&!G.coach[tid][from],'1군 빈자리에 실제로 내부 승격');
+  ok(cpHistTxt(c.ch)[0].includes('1군 '+CROLE[target].l)&&c.ch.some(e=>e[4]===from),'2군·1군 이력 모두 보존');
   ok(__rngState()===r&&__rngCalls()===calls,'학교 배치, 프로 등록, 경력 기록은 주 난수 불변');
 });
 T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 이관을 반복해도 한 명이다 [11-09b]',()=>{
@@ -23050,11 +23066,31 @@ T('[지도자 세계2] 고교 후보의 지도·육성 능력을 프로 변환�
   const calls=__rngCalls(), rng=__rngState(), roles=new Set();
   for(let i=0;i<30;i++){
     const c=cpToMarket({id:'sw2-market'+i,nm:'학교 지도자'+i,a:29,sk:66,dv:70,y:G.year,ch:[[G.year-1,G.year-1,'a','시험고',null]],src:'h',track:{src:'draft',qual:G.year},P:0});
+    ok(cvacYears(G.user,c)===3&&cvacYears(G.teams.find(t=>t.id!==G.user).id,c)===3,'두 구단 자동 육성 계약은 같은 3년');
     roles.add(c.role);ok(cpFarmRole(c.role)&&!!cpFirstWhy(c,'bc'),'첫 프로 보직은 2군이며 1군 직행 불가');
     ok(Math.abs(c.sk-66)<=2&&Math.abs(c.dv-70)<=1,'표시 능력이 무관한 생성 후보 능력으로 희석되지 않음');
   }
   ok(roles.size>=4,'타격 한 보직에만 몰리지 않음');
   ok(__rngCalls()===calls&&__rngState()===rng,'후보 변환 본 난수 불변');
+});
+T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선호·연봉·이동 함수로 채운다',()=>{
+  fresh(); const y=G.year, ids=[G.user,G.teams.find(t=>t.id!==G.user).id]; G.cmarket=[];
+  for(const tid of ids){
+    const c={...G.coach[tid].fp,id:'sw2-role-'+tid,cp:'sw2-role-'+tid,name:'공용 보직 지도자',age:33,role:'fp',clan:null,sal:100,cpTrack:{src:'draft',farm:y},ch:[[y,y,'p',tid,'fp']],ab:Object.fromEntries(Object.keys(CAB).map(k=>[k,72]))};
+    delete c.prY;delete c.rmY;c.sisAway=0;staffCt(c,2,y);coachSync(c);G.coach[tid].fp=c;G.coach[tid].bp=null;
+  }
+  const state=__rngState(), calls=__rngCalls(); G.day=dnum(y,7,1);
+  for(const tid of ids)ok(coachMoveTerms('fp','bp',tid).why&&cpVacPromotion(tid,'bp',true)===null,'두 구단 모두 2군 한 시즌 전에는 막음');
+  G.day=dnum(y,11,10);
+  for(const tid of ids){
+    const c=G.coach[tid].fp, T=coachMoveTerms('fp','bp',tid), expected=cRoleSkDv(c,'bp');
+    ok(!T.why&&!T.old,'같은 메뉴의 빈자리 이동 조건');
+    const out=cpVacPromotion(tid,'bp',true);
+    ok(out?.c===c&&G.coach[tid].bp===c&&!G.coach[tid].fp,'정해진 pc가 차 있어도 실제 bp 공석으로 이동');
+    ok(c.sal===T.sal&&c.sk===expected.sk&&c.dv===expected.dv&&c.rmY===y,'같은 비용·능력·횟수 제한');
+    ok(c.ch.some(e=>e[4]==='fp')&&c.ch.some(e=>e[4]==='bp'),'실제 2군·1군 경력');
+  }
+  ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
