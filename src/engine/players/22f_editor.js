@@ -38,10 +38,20 @@ function edrCapWarn(p){ const W=[]; if(!p||p.team==null)return W; const tid=p.te
 const edrRun=(id,fn)=>withRng(rngHash('edr',G.year,G.day,id,G.mvN||0),fn);
 
 /* P: {name, age, th, bt, pos, subs:[pos], r:{key:v}, pot, mor, injClear, injDays, inj (proneness x100), injDel:[history record id], injChr:{part:bool}, sal, yrs, multi, copt, poutOff, svc, rsy, fEnd}. Values in internal units (ratings 20-80). Returns {err, n, txt, warn:[rule warnings after a contract edit]} */
+/* Origin fields (cafe 뚜땅 12-12): 국적 (imports; display text, cosmetic), 출신 학교 and 학력 (domestic; school ties and FA lean read them, so a real edit).
+   Blank keeps the current value; 없음 clears the school. Same checks for the Excel sheet, roster files and the player edit form. */
+const EDR_EDU={'고졸':false,'대졸':true}, EDR_NAT_ORIG={'미국':'us','도미니카공화국':'la','도미니카':'la','베네수엘라':'la','쿠바':'la','멕시코':'la','푸에르토리코':'la','콜롬비아':'la','파나마':'la','니카라과':'la','일본':'jp','대만':'tw','호주':'au','캐나다':'us'};
+const edrTxtErr=(v,max,label)=>{ const s=String(v??'').trim(); if(!s)return label+' 칸을 비울 수 없습니다.'; if(s.length>max)return `${label}은(는) ${max}자 이내로 넣어 주세요.`; if(/[<>&"'`]/.test(s))return label+'에 쓸 수 없는 문자가 있습니다.'; return ''; };
+function edrNatErr(p,v){ if(!p.foreign)return '국적은 외국인 선수만 넣습니다.'; return edrTxtErr(v,12,'국적'); }
+function edrSchoolErr(p,v,k){ if(p.foreign)return '출신 학교·학력은 국내 선수만 넣습니다.'; if(p.prospect)return '드래프트 후보의 출신 학교·학력은 바꿀 수 없습니다.';
+  if(k==='edu')return Object.hasOwn(EDR_EDU,String(v).trim())?'':'학력은 고졸 또는 대졸로 넣어 주세요.'; return String(v).trim()==='없음'?'':edrTxtErr(v,20,'출신 학교'); }
 function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const p=G.players&&G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0,txt:''}; P=P||{};
   const key=patchPlayerKey(p);
   const ch=[], cos=[], A=[]; const bad=m=>({err:m,n:0,txt:''});
   /* validate everything first */
+  if(P.nat!=null&&String(P.nat).trim()!==(p.nat||'')){ const e=edrNatErr(p,P.nat); if(e)return bad(e); const v=String(P.nat).trim(); A.push(()=>{ cos.push(`국적 ${p.nat||'없음'}→${v}`); p.nat=v; }); }
+  if(P.school!=null&&(String(P.school).trim()==='없음'?'':String(P.school).trim())!==(p.school||'')){ const e=edrSchoolErr(p,P.school,'school'); if(e)return bad(e); const v=String(P.school).trim(); A.push(()=>{ ch.push(`출신 학교 ${p.school||'없음'}→${v}`); if(v==='없음')delete p.school; else p.school=v; }); }
+  if(P.edu!=null&&EDR_EDU[String(P.edu).trim()]!==!!p.college){ const e=edrSchoolErr(p,P.edu,'edu'); if(e)return bad(e); const v=String(P.edu).trim(); A.push(()=>{ ch.push(`학력 ${p.college?'대졸':'고졸'}→${v}`); p.college=EDR_EDU[v]; }); }
   if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
   if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
   if(P.pot!=null){ const x=edrNum(P.pot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(p.pot||0))>=.05){ const o=p.pot; A.push(()=>{ p.pot=v; if(p.potB!=null&&p.potB>v)p.potB=v; ch.push(`잠재력 ${edrR1(o||0)}→${v}`); }); } }
