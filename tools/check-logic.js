@@ -24325,6 +24325,22 @@ T('[12-11 선수 특성2] 관찰 기록별 공개는 일부·전체·과거를 �
   ok(samples.every(q=>JSON.stringify(playStyles(q))===JSON.stringify(all)),'실제 특성은 관찰·구단과 무관');
   ok(JSON.stringify(samples)===save&&__rngCalls()===calls&&__rngState()===rng,'표시는 읽기만');
 });
+T('[위임 12-12] 쉬운 진행은 새 위임(드래프트·외국인 빈자리·감독 빈자리·정원 정리)을 기본으로 켜고, 직접 진행이나 따로 끈 항목은 그대로 둔다',()=>{ fresh(); const K=['fgn','draft','mvac','rost'];
+  G.auto={}; G.autoMode='easy'; ok(K.every(k=>autoOn(k)),'쉬운 진행 옛 저장에서 새 위임이 꺼짐'); autoSet('draft',false); ok(!autoOn('draft')&&autoOn('fgn'),'따로 끈 항목이 다시 켜짐');
+  G.auto={}; G.autoMode='self'; ok(!K.some(k=>autoOn(k)),'직접 진행인데 새 위임이 켜짐'); autoAll(true); ok(K.every(k=>autoOn(k)),'모두 맡기기에서 빠짐');
+  G.auto={}; G.autoMode='self'; G.mgr[G.user]=null; const n0=rosterN(G.user); ok(mgrVacDelegate()==null&&!G.mgr[G.user]&&rostDelegate()==null&&rostWeek()===0&&rosterN(G.user)===n0,'맡기지 않았는데 운영팀이 처리'); });
+T('[위임 12-12] 드래프트를 맡기면 추천 순서대로 지명을 끝내고 보고한다',()=>{ fresh(); makeDraftClass(); startDraft(); G.auto={}; G.autoMode='easy'; const d=G.draft; ok(d&&!d.done,'준비 실패');
+  ok(draftDelegate()&&d.done,'드래프트가 끝나지 않음'); const mine=d.picks.filter(k=>k.tid===G.user&&k.pid>0); ok(mine.length>0&&mine.every(k=>G.players[k.pid]&&G.players[k.pid].team===G.user),'우리 지명 없음');
+  ok(G.mail.some(m=>(m.deleg||[]).includes('draft')&&m.subj.includes('신인 드래프트')),'보고 메일 없음'); ok(!/드래프트/.test(blocker()||''),'드래프트가 계속 진행을 막음'); });
+T('[위임 12-12] 외국인 빈자리 보강은 AI와 같은 후보·계약 경로를 쓰고 본게임 난수는 그대로다',()=>{ fresh(); ok(foreignOpen()&&period()!=='season','준비 실패: 겨울 아님');
+  for(const p of foreignOf(G.user).filter(x=>x.foreign==='용병'))dropP(p.id); G.fwatch=[]; team(G.user).cash=9000; G.auto={}; G.autoMode='easy'; ok(fNeed(G.user),'준비 실패: 빈자리 없음');
+  const n0=foreignOf(G.user).length, c0=__rngCalls(), s0=__rngState(); let got=null; for(let i=0;i<6&&!got;i++)got=fgnDelegDaily(1);
+  ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); ok(got&&G.players[got].team===G.user&&foreignOf(G.user).length===n0+1,'빈자리를 못 채움');
+  ok(G.mail.some(m=>(m.deleg||[]).includes('fgn')),'보고 메일 없음'); autoSet('fgn',false); for(const p of foreignOf(G.user).filter(x=>x.foreign==='용병'))dropP(p.id); ok(fgnDelegDaily(1)==null,'꺼도 계약'); });
+T('[위임 12-12] 감독 빈자리와 정원 초과는 AI와 같은 기준으로 운영팀이 정리하고 본게임 난수는 그대로다',()=>{ fresh(); G.auto={}; G.autoMode='easy'; G.mgr[G.user]=null; const c0=__rngCalls(), s0=__rngState();
+  ok(mgrVacDelegate()&&G.mgr[G.user]&&G.mgr[G.user].yrs===2,'감독을 못 뽑음'); ok(G.mail.some(m=>(m.deleg||[]).includes('mvac')),'감독 보고 없음');
+  for(const t of G.teams.filter(t=>t.id!==G.user))for(const p of domestic(t.id).filter(x=>!x.ys)){ if(rosterN(G.user)>ROSTER_MAX+2)break; p.team=G.user; }
+  ok(rosterN(G.user)>ROSTER_MAX,'준비 실패: 정원 안'); ok(rostDelegate()>0&&rosterN(G.user)<=ROSTER_MAX,'정원을 못 맞춤'); ok(rostWeek()>0&&rosterN(G.user)<=ROSTER_MAX-3,'매주 정리가 AI처럼 3자리를 비우지 않음'); ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); ok(G.mail.some(m=>(m.deleg||[]).includes('rost')),'정원 보고 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

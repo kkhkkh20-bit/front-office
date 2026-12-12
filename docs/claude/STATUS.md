@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## delegate-check-1212-ready
+
+- 4 delegated defaults (72_delegate: draft, fgn, mvac, rost; on in 쉬운 진행, off in 직접 진행). Fully delegated club: forced stops 12→0, foreign 3/3. Not fixed: FA/trade/extension stay GM-only, so the delegated GM is still fired by season 2-4. [Report](delegate-check-1212.md). Failures in 위임/드래프트/외국인/12-11 all fail on main too; 11-09b 35/35; same-output PASS.
+
 ## cash-display-1212-ready
 
 - Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
@@ -47,7 +51,3 @@ Updated 2026-12-12.
 ## ui-1366-fix-1212-ready
 
 - 1366 layout fix (CSS/markup only): home 다음 경기 side = face|stats on PC <=900px tall; draft candidate list fits 1366/1280/390 (스카 abbreviation + title, 구분 under 학교). Check `tools/check-ui-1366-1212.cjs`; shots in docs/claude/ui-1366-1212. 12-11: 127/130, the 3 failures (수비 규칙, 코치 풀, 선수 특성2) also fail on main 74e017c6.
-
-## Working constraints
-
-Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
