@@ -15,18 +15,18 @@ function finalStandRows(h){ return kboFinalOrder(h).map((o,i)=>{ const tid=o.tid
 /* 결산이 끝난 뒤(다음 시즌)와 개막 전에는 지난 시즌 대신 새 시즌 0승 0패와 예상 순위를 보인다(사용자 11-09). 그 시즌 연도, 아니면 0 */
 function preSeasonY(){ const per=period(); if(per==='pre')return G.year; if(per==='off'&&!preSettle()&&G.last&&G.last.y>=G.year)return G.year+1; return 0; }
 /* 화면 순위: 승률이 같으면 공동이지만, 순위 결정전으로 갈린 두 팀은 결정전 결과 순서(검수 11-09l) */
-function hiddenRegularTie(P,g){
+function hiddenRegularTie(P,g=typeof spoilG==='function'?spoilG():null){
   return g&&(P?.tbRes||[]).find(x=>x.regular&&x.d===g.day&&[x.w,x.l].includes(g.home)&&[x.w,x.l].includes(g.away));
 }
 function regularTieStandOrder(P,restoreStats=true){
-  const x=hiddenRegularTie(P,spoilG());
+  const x=hiddenRegularTie(P);
   if(!x)return P.order;
   const order=P.order.slice(), [i,j]=x.rows;
   if(x.swapped)[order[i],order[j]]=[order[j],order[i]];
   if(restoreStats)for(const k of [i,j])order[k]={...order[k],...G.sea.rec[order[k].tid]};
   return order;
 }
-function stRank(order,tid){ const T=(G.ps&&G.ps.tbRes)||[], id=o=>o.tid??o, i=order.findIndex(o=>id(o)===tid); if(i<0)return 0; if(G.ps?.order?.length&&G.ps.cur?.round!=='tb'&&!G.ps.tbq?.length&&!hiddenRegularTie(G.ps,spoilG()))return i+1; let j=i; while(j>0&&tieOf(order[j-1],order[i])&&!T.some(x=>[x.w,x.l].includes(id(order[j-1]))&&[x.w,x.l].includes(tid)))j--; return j+1; }
+function stRank(order,tid){ const T=(G.ps&&G.ps.tbRes)||[], id=o=>o.tid??o, i=order.findIndex(o=>id(o)===tid); if(i<0)return 0; if(G.ps?.order?.length&&G.ps.cur?.round!=='tb'&&!G.ps.tbq?.length&&!hiddenRegularTie(G.ps))return i+1; let j=i; while(j>0&&tieOf(order[j-1],order[i])&&!T.some(x=>[x.w,x.l].includes(id(order[j-1]))&&[x.w,x.l].includes(tid)))j--; return j+1; }
 const gbOf=(top,o)=>((top.w-o.w)-(top.l-o.l))/2;
 const gbStr=v=>v<=0?'-':v.toFixed(1);
 function strkPill(tid){ const s=streakOf(tid); if(!s)return ''; return `<span class="strk ${s.includes('승')?'w':s.includes('패')?'l':''}" data-a="go" data-v="league:stand">${s}</span>`; }
