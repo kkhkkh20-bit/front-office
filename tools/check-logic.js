@@ -22391,6 +22391,44 @@ T('[선수협 확대 1212] 기존 겨울 선수 시상식의 수상 기록을 �
 });
 T('리그 행사 12-12 관중·세계생성·옛저장 멱등',()=>{ fresh(); const d=G.cal.open; ok(lcalEventAtt(d)===1,'initial forecast'); G.day=d; ok(lcalEventAtt(d)===1.02,'opening'); ok(lcalEventAtt(KD(5,5))===1.04,'children'); ok(lcalEventAtt(KD(6,6))===1.02,'memorial'); ok(lcalEventAtt(KD(8,15))===1.02,'liberation'); WORLD_BUILD++; ok(lcalEventAtt(d)===1,'world'); WORLD_BUILD--; G.day=d; delete G.lcal; lcalEvents(d); const a=JSON.stringify(G.lcal), n=G.mail.length; lcalEvents(d); ok(JSON.stringify(G.lcal)===a&&G.mail.length===n,'idempotent'); });
 T('리그 행사 12-12 AI 공통 관중 상한',()=>{ fresh(); const d=KD(5,5); G.day=d; for(const t of G.teams){const a=G.teams.find(x=>x.id!==t.id).id; const n=attOf(t.id,a,d,null); ok(n<=stadCap(t.id,d),'cap');} G.day=G.cal.end-14; lcalEvents(G.day); ok(G.lcal.events.race===G.day,'race'); G.ps={cur:{round:'spo',hi:0,lo:1,days:[G.day+1]}}; lcalEvents(G.day); ok(Object.keys(G.lcal.events).some(k=>k.startsWith('ps:')),'ps'); });
+T('[부상률 1212] 내구성과 누적 피로가 같은 체크의 위험을 나누고 주 난수를 보존한다',()=>{
+  fresh();
+  const p=actOf(G.user).find(p=>!p.isP), day=G.day;
+  const compare=(inj,fat)=>{
+    p.inj=inj; p.fat=fat;
+    return inj*injGameDurF(inj)*fatigueGameRisk(p,60);
+  };
+  const sturdy=compare(.09,45), fragile=compare(.22,45), rested=compare(.22,15);
+  const clubs=[G.user,otherT()];
+  for(const tid of clubs){
+    G.teams[tid].restPolicy='active';
+    ok(!fatigueBatterRest(tid,{fat:29,inj:.09},'LF',day)&&fatigueBatterRest(tid,{fat:29,inj:.22},'LF',day),'적극 휴식은 실제 내구성에 따라 양 구단에 같은 기준');
+  }
+  const nextDraws=[];
+  ok(fragile>=2*sturdy&&rested<fragile*.35,'같은 피로의 내구성과 같은 내구성의 휴식 효과');
+  for(const rate of [rested,fragile,100]){
+    __seed(121202); const state=__rngState();
+    const a=injHit(p,day,rate,'g1212','start'), next=R(); nextDraws.push(next);
+    __seed(121202);
+    ok(injHit(p,day,rate,'g1212','start')===a&&R()===next&&__rngCalls()===2&&__rngState()!==state,'재시도 같은 진단 판정과 본 난수 한 자리 보존');
+  }
+  ok(nextDraws.every(x=>x===nextDraws[0]),'위험 변화에도 다음 본 난수 일치');
+  WORLD_BUILD++; try{ok(injGameDurF(.3)===1,'사전 세계는 기존 내구성 경로');}finally{WORLD_BUILD--;}
+});
+T('[부상률 1212] 선수 화면 위험은 내구성·나이·피로·최근 기록을 같은 모델로 읽는다',()=>{
+  fresh();
+  const p=actOf(G.user).find(p=>!p.isP), day=G.day;
+  const snapshot=()=>JSON.stringify(p);
+  p.inj=.08; p.age=24; p.fat=10; p.injHist=[];
+  const low=injRiskOf(p,day);
+  ok(injProfileRisk(p)==='낮음','회복된 튼튼한 선수의 낮은 위험');
+  p.inj=.22; p.age=36; p.fat=70;
+  p.injHist=[{d:day-42,bk:day-4,days:38,k:'ham2'}];
+  const before=snapshot(), calls=__rngCalls(), high=injRiskOf(p,day);
+  ok(high.f.inj>low.f.inj&&high.f.age>low.f.age&&high.f.fat>low.f.fat&&high.f.hist>1,'네 근거 모두 위험에 반영');
+  ok(injProfileRisk(p)==='높음'&&injProfileRisk(p)==='높음'&&before===snapshot()&&__rngCalls()===calls,'선수 화면은 세 단계로 조회하며 기록과 주 난수를 보존');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

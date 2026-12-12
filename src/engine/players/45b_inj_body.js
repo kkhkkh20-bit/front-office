@@ -42,6 +42,11 @@ function injPartRisk(p,part,day=G.day){ const E=injPartEps(p,part,day); if(!E.le
 function injHistMult(p,day=G.day){ if(!(p.injHist&&p.injHist.length))return 1; const seen=new Set(); let add=0;
   for(const h of p.injHist){ if(!h||h.d==null||h.k==='contus'||injPartInferred(h))continue; const pt=injPartOf(h,p); if(seen.has(pt))continue; seen.add(pt); add+=(injPartRisk(p,pt,day)-1)*.3; }
   return clamp(1+add,1,1.8); }
+/* Extra first-team susceptibility on top of the existing linear constitution term.
+   The floor and ceiling keep outliers bounded. World construction keeps the legacy input. */
+function injGameDurF(inj){
+  return injNewOn()?clamp((inj??.15)/.15,.40,2.35)**.8:1;
+}
 function injAgeF(p){ return clamp(1+((p.age||27)-29)*.025,.88,1.3); }
 /* extra probability factors used only in the new path (age, injury history) */
 function injExtraM(p,day){ return injAgeF(p)*injHistMult(p,day); }
