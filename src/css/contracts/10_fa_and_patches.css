@@ -400,3 +400,11 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 .fm-sub nav button>b.warn{color:var(--warn)}.fm-sub nav button>b.good{color:var(--good)}
 /* fan board insider rumours (cafe 12-05k) */
 .fcat.lk{background:#5a4513;color:#ffe9b3}.fleak{font-style:normal;font-size:var(--ui-caption);font-weight:700;border-radius:3px;padding:0 4px;margin-left:4px;background:#2a333e;color:#c9d1dc}.fleak.hit{background:#1d5a33;color:#c9f5d6}
+/* cafe 12-12 (마스터쉐프): FA 계약 소식 needed a horizontal scrollbar. On PC the bottom row gives the news table most of the width,
+   the 무적 선수 panel sits narrow on the right, and the move/contract cells wrap instead of widening the table */
+@media(min-width:1100px){#app .tf-split:has(>.tf-news){grid-auto-flow:row;grid-template-columns:minmax(0,1.32fr) minmax(0,1.68fr) 150px}
+ #app .tf-split:has(>.tf-news)>:last-child>:first-child{flex-wrap:wrap;gap:6px}#app .tf-split:has(>.tf-news)>:last-child h2{white-space:nowrap}#app .tf-split:has(>.tf-news) [data-v="transfer:free"]{white-space:nowrap;width:100%}
+ #app .tf-neg .tf-t{font-size:12px}#app .tf-neg .tf-t td:nth-child(2){white-space:normal;word-break:keep-all}#app .tf-neg .tf-t td,#app .tf-neg .tf-t th{padding-left:4px;padding-right:4px}
+ #app .tf-news .tf-t{font-size:12px;width:100%}#app .tf-news .tf-t td,#app .tf-news .tf-t th{padding-left:4px;padding-right:4px}
+ #app .tf-news .tf-t td:nth-child(3),#app .tf-news .tf-t td:nth-child(4){white-space:normal;word-break:keep-all}
+ #app .tf-news .tf-t td:nth-child(1),#app .tf-news .tf-t td:nth-child(2){white-space:nowrap}}

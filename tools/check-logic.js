@@ -22949,6 +22949,12 @@ T('[부상률 1212] 선수 화면 위험은 내구성·나이·피로·최근 �
   ok(injProfileRisk(p)==='높음'&&injProfileRisk(p)==='높음'&&before===snapshot()&&__rngCalls()===calls,'선수 화면은 세 단계로 조회하며 기록과 주 난수를 보존');
 });
 
+T('[12-12 카페 지명권 장수] 후순위 4장째는 장수 한도로 알리고 상위 지명권 관문은 1라운드 1~5순번만',()=>{ fresh(); const t=G.teams.find(t=>t.id!==G.user), q=t&&G.teams[t.id]&&domestic(t.id).filter(p=>!p.ys).sort((a,b)=>ovr(a)-ovr(b))[0]; const Y=pkYears(); const y=Y[Y.length-1]; const mk=rd=>pkKey(rd,G.user,y); const g3=[4,5,6].map(mk), g4=[4,5,6,7].map(mk);
+  ok(g4.every(k=>!pkTopSlot(k)),'후순위는 상위 지명권 아님'); ok(!pkGateWhy(t,g4,[q.id]),'AI가 받는 후순위 지명권은 관문 대상 아님');
+  const e3=evalTrade(t.id,[],[q.id],0,{give:g3,y:pkYear()}), e4=evalTrade(t.id,[],[q.id],0,{give:g4,y:pkYear()});
+  ok(!e3.pkGate&&!e3.pkLim,'3장은 관문 없음'); ok(e4.pkLim&&/최대 3장/.test(e4.pkGate),'4장은 장수 한도');
+  if(typeof tradeMood==='function'){ const m=tradeMood(t.id,[],[q.id],0,{give:g4,y:pkYear()}); ok(m&&m.l==='지명권 장수'&&!/1~5순번/.test(m.s),'반응 막대 문구'); }
+  const top=pkKey(1,t.id,pkYear()); ok(pkSlotY(t.id,1,pkYear())>=PK_GATE-.5||pkTopSlot(top),'1라운드 상위는 관문 대상'); });
 T('[수비 전술판] 복합 조건은 모두 맞을 때 우선순위대로 적용하고 저장은 멱등',()=>{
   const {U}=gpSetup(), id=playersOf(U).find(p=>!p.isP).id;
   const calls=__rngCalls(), state=__rngState();
