@@ -155,11 +155,15 @@ function cpCareerView(){
   const training=trainees.map(x=>{
     const from=x.track?.from!=null&&team(x.track.from)?tshort(x.track.from):x.s;
     const source=x.track?.src==='ret'?'프로 은퇴':'드래프트 미지명';
-    return cards(x.nm,[source,from&&`${from} 출신`,`${x.y+1}~${x.y+x.t}년 연수`].filter(Boolean).join(' · '));
+    const years=x.t===1?`${x.y+1}`:`${x.y+1}~${x.y+x.t}`;
+    return cards(x.nm,[source,from&&`${from} 출신`,`${years}년 연수`].filter(Boolean).join(' · '));
   });
   const jobs=[];
   for(const S of Object.values(G.schools||{})){
-    if(S.cpAssist)jobs.push(cards(S.cpAssist.nm,`${S.n} 코치 · ${S.cpAssist.y}년`,cpHistTxt(S.cpAssist.ch)));
+    if(S.cpAssist){
+      const x=S.cpAssist, when=x.y>G.year?' 부임 예정':' 부임';
+      jobs.push(cards(x.nm,`${S.n} 코치 · ${x.y}년${when}`,cpHistTxt(x.ch)));
+    }
     if(S.coach?.cp)jobs.push(cards(S.coach.name,`${S.n} 감독 · ${S.coach.y0||G.year}년 부임`,cpHistTxt(S.coach.ch)));
   }
   for(const t of G.teams)for(const c of Object.values(G.coach?.[t.id]||{})){

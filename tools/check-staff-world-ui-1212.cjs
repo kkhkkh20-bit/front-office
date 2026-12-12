@@ -53,7 +53,7 @@ async function run() {
         G.day = dnum(y, 11, 10);
         cpYear();
         const x = {...schools[0].cpAssist, id:'ui-hired', nm:'최성윤'};
-        x.ch = cpChAdd(x.ch, [y-1,y-1,'a',schools[0].n,null]);
+        x.ch = [[y-4,y-3,'t',schools[0].n,null],[y-2,y-1,'a',schools[0].n,null]];
         const c = cpToMarket(x);
         staffCt(c, 2, y);
         G.cmarket = G.cmarket.filter(row => row !== c);
@@ -72,16 +72,22 @@ async function run() {
       for (const label of ['프로 은퇴', '드래프트 미지명', '정태건', '최성윤', '2군 투수코치', '학교·프로 재직']) {
         assert.ok(body.includes(label), `${width}px missing ${label}`);
       }
-      const dim = await page.evaluate(() => {
+      const dimensions = () => page.evaluate(() => {
         const root = document.documentElement;
         return {width:root.clientWidth, scrollWidth:root.scrollWidth, height:root.clientHeight, scrollHeight:root.scrollHeight};
       });
+      const dim = await dimensions();
       assert.ok(dim.scrollWidth <= dim.width + 1, `Horizontal overflow at ${width}px ${JSON.stringify(dim)}`);
       if (!mobile) assert.ok(dim.scrollHeight <= dim.height + 1, `Desktop page scroll ${JSON.stringify(dim)}`);
       if (process.env.SHOT) {
         fs.mkdirSync(process.env.SHOT, {recursive:true});
         await page.screenshot({path:path.join(process.env.SHOT, `staff-world-${width}.png`)});
       }
+      const firstName = career.locator('.cp-career-list strong').first();
+      await firstName.evaluate(el => { el.textContent = '하진후'.repeat(12); });
+      const long = await dimensions();
+      assert.ok(long.scrollWidth <= long.width + 1, `Long name overflow at ${width}px`);
+      if (!mobile) assert.ok(long.scrollHeight <= long.height + 1, `Long name creates page scroll ${JSON.stringify(long)}`);
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`PASS staff world ${width}×${height}`);
