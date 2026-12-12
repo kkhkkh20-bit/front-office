@@ -544,6 +544,14 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
 - [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
 
+## 2026-12-12 · review89-fix-1212-ready
+
+- Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
+
+## 2026-12-13 · main-green-1212-ready
+
+- Baseline `2c87fde4a`, final main merge `d5ef9966e`. Contract 589/601 and FA 285/291 reached 601/601 and 291/291 after focused reruns. Expansion moved from 28/29 to 29/29. Final serial checks passed for both builds, static, 12-11 (133/133), migration (35/35), and the full browser traversal. Three seeds matched the complete new-game state and main RNG through opening +40 days. The later save hashes exclude only the new earned-run lists on scoring WP/PB rows. [Main regression report and captures](main-green-1212.md)
+
 ## 2026-12-12 — owner-real-1212-ready
 
 - Verified engine `5abd1a6c9` based on main `c43f32cb9`. Both user and AI clubs use annual recruitment, operating and facilities balances with trust, amount and frequency limits for reassignment. Objectives close for all clubs before winter contract review. The rules, migration and captures are in `owner-real-1212.md`.
