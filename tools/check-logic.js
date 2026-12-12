@@ -22241,6 +22241,47 @@ T('[prospect-1212 드래프트] 컴바인·관찰은 어린 선수의 잠재력 
   ok(__rngState()===state,'주 난수 변경');
 });
 
+T('[투구 보정 12-12] 기본·세계 생성 경로는 원래 확률을 쓰고 전면 엔진만 카운트별 접촉과 체이스를 조정한다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP), p=playersOf(G.user).find(q=>q.isP), prof={pitches:[{name:'직구',value:50},{name:'슬라이더',value:50}],velo:145,max:150};
+  b.r={...b.r,pow:50,con:50,eye:50}; p.r={...p.r,ctl:50}; const calls=__rngCalls(), rng=__rngState(), wb=WORLD_BUILD;
+  try{ PITCH_ENGINE=0; const off=peSetup(b,p,prof); PITCH_ENGINE=1; const on=peSetup(b,p,prof);
+    for(let c=0;c<12;c++){ const x=pePitch(off,c,0,0,0),y=pePitch(on,c,0,0,0); ok(y.sz===x.sz&&Math.abs(y.so/x.so-PE_CALIB.chase)<1e-12,'스윙 보정 '+c); ok(Math.abs(y.wz/x.wz-PE_CALIB.whiff[c%3])<1e-12&&Math.abs(y.wo/x.wo-PE_CALIB.whiff[c%3])<1e-12,'존 안팎 접촉 보정 '+c); }
+    WORLD_BUILD=1; const world=peSetup(b,p,prof); for(let c=0;c<12;c++)ok(JSON.stringify(pePitch(world,c,0,0,0))===JSON.stringify(pePitch(off,c,0,0,0)),'새 세계 확률이 바뀜 '+c);
+    ok(__rngCalls()===calls&&__rngState()===rng,'확률 계산이 본 난수 사용');
+  }finally{ WORLD_BUILD=wb; PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 선구안·컨택·구종의 차이와 사용자·AI 동등 규칙을 유지한다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50},{name:'포크',value:50}],velo:145,max:150};
+  b.r={...b.r,pow:50,con:50,eye:50};p.r={...p.r,ctl:50};const calls=__rngCalls(),rng=__rngState();PITCH_ENGINE=1;
+  try{ const base=peSetup(b,p,prof), eye=peSetup({...b,r:{...b.r,eye:75}},p,prof),con=peSetup({...b,r:{...b.r,con:75}},p,prof);
+    const q=S=>pePitch(S,0,0,0,0);ok(q(eye).so<q(base).so&&q(con).wz<q(base).wz&&q(con).wo<q(base).wo,'능력 방향');
+    ok(pePitch(base,0,1,0,0).wo>q(base).wo,'같은 등급의 포크가 직구보다 덜 헛돌음');
+    const other=G.teams.find(t=>t.id!==G.user).id,ai=peSetup({...b,team:other},{...p,team:other},prof);
+    for(let c=0;c<12;c++)for(let t=0;t<2;t++)ok(JSON.stringify(pePitch(base,c,t,0,0))===JSON.stringify(pePitch(ai,c,t,0,0)),'사용자·AI 차별');
+    ok(__rngCalls()===calls&&__rngState()===rng,'능력·구종 확률이 본 난수 사용');
+  }finally{ PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 보정 후에도 볼넷·삼진·사구 목표와 인플레이 품질 정규화를 지킨다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:55},{name:'슬라이더',value:50},{name:'체인지업',value:45}],velo:145,max:150}; PITCH_ENGINE=1;
+  try{ for(const eye of [35,50,65])for(const [bb,k,hbp] of [[.083,.198,.0125],[.13,.15,.009],[.05,.27,.015]]){
+    const S=peSetup({...b,r:{...b.r,pow:50,con:50,eye}},p,prof),K=peSolve(S,bb,k,hbp),v=peChain(S,K.dz,K.mw,K.h),N=peCQNorm(S,K,PE.cq.hr);
+    ok(K.ok&&Math.abs(v[0]-bb)<PE.tol&&Math.abs(v[1]-k)<PE.tol&&Math.abs(v[2]-hbp)<PE.tol,'타석 앵커 이탈 '+JSON.stringify([eye,bb,k,K]));
+    ok(Math.abs(N.P-v[3])<1e-8&&Math.abs(v[0]+v[1]+v[2]+v[3]-1)<1e-9,'접촉 품질이 다른 확률식을 씀');
+  }}finally{ PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 모드를 바꿔도 이전 쌍 캐시를 섞지 않고 보정 전후 타석 본 난수 호출·상태가 같다',()=>{
+  fresh();const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50}],velo:145,max:150},fs={};
+  const saved={chase:PE_CALIB.chase,whiff:PE_CALIB.whiff},phys=BPH;
+  try{ PITCH_ENGINE=0; const a=pePair(b,p,fs,prof);PITCH_ENGINE=1;const z=pePair(b,p,fs,prof);PITCH_ENGINE=0;const back=pePair(b,p,fs,prof);
+    ok(a!==z&&back===a&&a.S.wc===null&&z.S.wc!==null,'다른 모드의 쌍 캐시 혼용');
+    const side=gameSide(p.team,G.cal.open,false);let observed=0;
+    for(const physics of [0,1])for(let seed=1;seed<=40;seed++){
+      const run=setting=>{Object.assign(PE_CALIB,setting);PITCH_ENGINE=1;BPH=physics;PE_SEQ=null;__seed(seed);const n=__rngCalls();outcome(b,p,50,0,{...side});observed+=PE_SEQ?.length||0;const result=[__rngCalls()-n,__rngState()];PE_SEQ=null;PE_BAB=0;return result;};
+      const old=run({chase:1,whiff:[1,1,1]}),tuned=run(saved);ok(JSON.stringify(old)===JSON.stringify(tuned),'타석 본 난수 호출 또는 순서 변경 '+physics+'/'+seed);
+    }
+    ok(observed>200,'실제 투구 경로를 충분히 지나야 함');
+  }finally{ Object.assign(PE_CALIB,saved);PITCH_ENGINE=0;PE_SEQ=null;PE_BAB=0;BPH=phys; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
