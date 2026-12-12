@@ -16,6 +16,8 @@ globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,
 globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
 globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/05_uladder_auto.js'),'utf8');
+globalThis.__ovrLeak1212Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/market/44_moves.js'),'utf8');const a=s.indexOf('function wvBox(){'),b=s.indexOf('/* 2차 드래프트: 명단에 넣지 않아도',a);return '(()=>{const esc=x=>String(x??""),avImg=()=>"",potChipP=()=>"",csec=(t,b)=>"<h2>"+t+"</h2>"+b,hiI=()=>"",emptyState=x=>x;\n'+s.slice(a,b)+'\nreturn wvBox(); })()';};
+globalThis.__ovrTrueSites1212=()=>{const root=path.join(__dirname,'..'),ok=JSON.parse(fs.readFileSync(path.join(root,'tools/data/ovr-true-ok.json'),'utf8')),bad=[];const walk=d=>{for(const f of fs.readdirSync(path.join(root,d))){const r=d+'/'+f,st=fs.statSync(path.join(root,r));if(st.isDirectory())walk(r);else if(/\.js$/.test(f)&&r!=='src/engine/runtime/00_base.js'){const n=(fs.readFileSync(path.join(root,r),'utf8').match(/\bdvo\(|\bdv\(ovr\(|\bdv\(Math\.round\(ovr\(|FrontOfficeCore\.dv\(ovr\(/g)||[]).length;const allow=ok[r]?ok[r][0]:0;if(n>allow)bad.push(r+' '+n+'>'+allow);}}};walk('src/ui');walk('src/engine');return bad;};
 globalThis.__faSupportUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function pitchCard('),s.indexOf('/* 최근 3년 한눈에:',s.indexOf('function pitchCard(')))+'\n;({UI,pitchCard})';};
 
 globalThis.__draft1033UiSrc=()=>{const read=f=>__readSrc(path.join(__dirname,'..'),f);return 'const UI={},render=()=>{},save=()=>{},toast=()=>{},renderSheet=()=>{},document={querySelector:()=>null};\n'+read('src/ui/draft/31_draft_board.js')+'\n'+read('src/ui/actions/40_actions.js')+'\n;({A,dbSortOf,dbAutoApply})';}; /* old: no document stub -> new: A.star/A.fwatch are wrapped by keepWatch (src/ui/actions), which reads the scouting-watch scroll box; headless it finds none */
@@ -23739,6 +23741,23 @@ T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선�
   }
   ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
+T('[스카우트 12-12] 웨이버 공시 목록은 다른 구단 선수의 실제 종합 대신 소식함과 같은 스카우트 추정을 보인다',()=>{ fresh(); G.day=G.cal.open+30;
+  const calls=__rngCalls(), st=__rngState();
+  const cand=G.teams.map(t=>t.id).filter(t=>t!==G.user).flatMap(t=>domestic(t).filter(q=>!q.foreign&&!q.ys&&!q.prospect));
+  let p=null, mid=null;
+  for(const q of cand){ const tm=q.team; q.team=null; q.wv={from:tm,d:G.day,end:G.day+7,ok:true,paid:0,ep:-1,cl:[],c:{role:q.role,sal:q.sal,yrs:1}};
+    const S=scoutShow(q), c=S.cur; if(c&&!S.exact&&c.mid!==dvo(q)){ p=q; mid=c.mid; break; } q.team=tm; delete q.wv; }
+  ok(p,'준비 실패: 스카우트 오차가 있는 웨이버 후보 없음');
+  const html=eval(__ovrLeak1212Ui());
+  ok(html.includes(p.name),'목록에 선수 없음');
+  const row=html.slice(html.indexOf(p.name)), row1=row.slice(0,row.indexOf('</div>'));
+  ok(row1.includes('현재 종합(추정) '+mid),'추정치·문구가 소식함과 다름: '+row1.slice(0,300));
+  ok(!row1.includes('능력 '+dvo(p))&&!row1.includes('종합(추정) '+dvo(p)),'실제 종합이 보임 '+dvo(p));
+  ok(ovrSeenTxt(p)==='현재 종합(추정) '+mid&&dvSeen(p)===mid,'공용 헬퍼가 추정과 다름');
+  const mine=domestic(G.user)[0]; ok(dvSeen(mine)===dvo(mine)&&ovrSeen(mine)===ovr(mine),'우리 선수는 실제 값');
+  ok(__rngState()===st&&__rngCalls()===calls,'표시만: 본 난수 불변');
+});
+T('[스카우트 12-12] 실제 종합을 찍는 곳은 허용 목록(tools/data/ovr-true-ok.json)에 있는 자리뿐이다',()=>{ const bad=__ovrTrueSites1212(); ok(!bad.length,'허용 목록 밖에서 실제 종합 표시: '+bad.join(', ')); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
