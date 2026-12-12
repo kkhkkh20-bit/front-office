@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## affinity-1212-ready
+
+- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+
 ## main-green-1212-ready
 
 - Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
@@ -28,7 +32,7 @@ Updated 2026-12-13.
 
 ## rest-rule-fix-1212-ready
 
-- On main 74e017c6. Rest-rule rows and the engine's slot rule follow the agreed game-plan lineup (cafe 뤼롱). [Report](rest-rule-fix-1212.md). Checks: build, static, new test, 11-09b 34/34; 휴식 43/46 and 12-11 127/130, and every failure fails identically on main; same-output hashes identical to main (baseline on main is stale, FAIL on main too).
+- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
 
 ## sal-grv-ext-1212-ready
 
@@ -44,12 +48,11 @@ Updated 2026-12-13.
 
 ## scout-lock-1212-ready
 
-- Merge b6b4396cb includes main d56850554 and fgn-guide217fb7af1; inquiry counts and assignment locks coexist. Builds/static pass; scout121/121, foreign296/297 plus inherited onboarding fixture rerun1/1, migration35/35, network5/5, both UI sizes and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
+- Inquiry counts + assignment locks. [Report](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
-- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
-- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
+- Shared staff pool (training, school coaching, futures, promotions). [Report](staff-world-1212.md).
 
 ## editor-bulk-1212-ready
 
@@ -69,5 +72,4 @@ Updated 2026-12-13.
 
 ## fgn-guide-1212-ready
 
-- On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
-- Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
+- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).
