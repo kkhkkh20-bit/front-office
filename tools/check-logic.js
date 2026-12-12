@@ -23684,6 +23684,7 @@ T('[trade-cadence 12-12] 우리 구단·AI 구단 평가 모두 한 탐색으로
   ok(cases.length>=20,'cases '+cases.length); ok(cases.some(c=>c.actor===U)&&cases.some(c=>c.actor!==U),'our club and AI clubs both propose');
   cases.forEach((c,i)=>ok(held[i]===one[i],'same evaluation '+i+' actor '+(c.actor===U?'user':'ai')));
 });
+const EXP1212=userGm=>{ fresh(); const C=(expManCands()[0])||popExpScores().sort((a,b)=>b.score-a.score)[0]; expPropose(C,{man:true}); const E=G.exp; delete E.vd; E.stage='approved'; E.ay=G.year; E.userGm=!!userGm; const ps0=G.ps; G.ps={...(G.ps||{}),done:true,finDay:G.day-1}; return {E,restore:()=>{ G.ps=ps0; }}; };
 T('[창단 12-12 취임일] 신생 구단 단장은 한국시리즈가 끝난 다음 날 부임하고 그날 구단이 리그에 들어오며, 부임 뒤에는 수락을 되돌릴 수 없다',()=>{ const {E,restore}=EXP1212(true); try{ const n0=G.teams.length, u0=G.user; ok(G.day<dnum(G.year,11,20),'시험 날짜');
     G.ps.finDay=G.day; ok(expFound()===null&&G.teams.length===n0&&G.user===u0,'한국시리즈 당일에는 부임하지 않음'); ok(expGmCanCancel(),'부임 전에는 취소 가능');
     G.ps.finDay=G.day-1; const tid=expFound(); ok(tid===n0&&G.teams.length===n0+1,'다음 날 창단 '+tid);
@@ -24030,6 +24031,14 @@ T('[12-11 선수 특성2] 구단별 특성 관찰 범위와 과거 보고의 비
   ok(JSON.stringify(own.styles)===JSON.stringify(all)&&own.hidden===0,'소속 구단에는 전부 공개');
   ok(JSON.stringify(p)===save&&JSON.stringify(playStyles(p))===JSON.stringify(all)&&__rngCalls()===calls&&__rngState()===rng,'표시는 읽기만');
 });
+const ownerRealFixture=()=>{
+  fresh();
+  G.day=G.cal.open;
+  for(const t of G.teams)t.trust=55;
+  b3Daily();
+  ownerSeasonStart(G.day,true);
+  return [team(G.user),G.teams.find(t=>t.id!==G.user&&!t.indie)];
+};
 T('[구단주 목표 난이도 1212] 전력과 지난 순위로 정한 목표를 모든 구단에 고정한다',()=>{
   const [u,a]=ownerRealFixture(), n=G.teams.length, rng=__rngCalls();
   const order=[u.id,...G.teams.filter(t=>t!==u&&t!==a).map(t=>t.id),a.id];

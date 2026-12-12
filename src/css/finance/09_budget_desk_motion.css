@@ -221,7 +221,6 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 @media(min-width:1100px){
  .own-d.v-main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"goal goal" "adj fb" "profile fb"}
  .own-d>.ownership-card{grid-area:profile}
- .own-d.v-main .own-fb>.fmd-k{break-after:avoid-column}
  .own-d.v-main>:is(.own-plan,.own-fin,.own-req,.own-dat){display:none!important}
  .own-d.v-rec{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"plan plan req" "fin dat req"}
  .own-d.v-rec:not(:has(.own-req .rql)){grid-template-areas:"plan plan plan" "fin dat dat"}
