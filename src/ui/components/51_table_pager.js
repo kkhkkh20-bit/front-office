@@ -103,7 +103,7 @@ function workspaceFit(host){
   if(root!==main)root.classList.add('ws-page');
   // 좁거나 낮은 화면에서는 여러 줄 탭을 한 줄 버튼 줄로 접는다. 넘치면 옆으로 밀고(선택 상자처럼 아래 창을 가리지 않음) 지금 화면 버튼을 가운데로.
   const filters=root.querySelector('.roster-filter-body'); // 열 묶음·열 설정도 접힌 필터 안으로(PC·휴대폰 같은 구조)
-  if(filters&&!rcolPhone())root.querySelectorAll('.roster-list>.rcp-bar,.roster-list>.rcp').forEach(el=>filters.append(el));
+  if(filters)root.querySelectorAll('.roster-list>.rcp-bar,.roster-list>.rcp').forEach(el=>filters.append(el));
   if(workspaceCompact()){
     root.querySelectorAll(own?':scope > :is(.seg.itabs,nav.subtabs,.trade-modes)':'.seg.itabs,nav.subtabs,.trade-modes').forEach(tabs=>{ /* 직접 나누는 화면은 맨 위 탭 줄만 */
       if([...tabs.querySelectorAll('button[data-a]')].some(b=>['itab','go','sub','tab','lseg'].includes(b.dataset.a)))tabs.classList.add('ws-tab-row');
@@ -158,7 +158,7 @@ function workspaceFit(host){
       if(extra.length||leading.length||shortRoster){
         scroller=document.createElement('div');panel.insertBefore(scroller,leading[0]||region);scroller.append(...leading,region);region.classList.add('ws-flow');
         tail.filter(el=>!el.matches('.pgr,.row,.btn')||innerHeight<600&&el.matches('.rh-foot')).forEach(el=>scroller.append(el)); /* 12-04: on short landscape phones the roster's bottom buttons (등번호 정리·정리 모드) scroll with the list instead of eating the list's height */
-        if(shortRoster){ const fb=panel.querySelector(':scope>.roster-tools>.roster-fbar'); if(fb)scroller.prepend(fb); } /* and its filter selects scroll away above the list (568x320: the list kept 64px) */
+        if(shortRoster){ const fb=panel.querySelector(':scope>.roster-caption>.roster-tools>.roster-fbar'); if(fb)scroller.prepend(fb); } /* and its filter selects scroll away above the list (568x320: the list kept 64px) */
       }else scroller=region;
     }
     else{
