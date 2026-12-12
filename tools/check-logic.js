@@ -23739,6 +23739,15 @@ T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선�
   }
   ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
+T('[담장효과 12-12] 같은 치수는 예상 효과 0, 계산은 저장·주 난수를 바꾸지 않는다',()=>{fresh();const tid=G.user;let n=0;for(const p of Object.values(G.players)){if(p.team!==tid&&n>40)continue;const h=lineFor(p,G.year,p.team==null?0:p.team,'1군');if(p.isP)Object.assign(h,{bf:400,hr:12,gs:10,outs:300});else Object.assign(h,{pa:450,ab:400,h:110,d:20,tr:2,hr:15,so:80,sf:4,r:60});n++;}
+  const D=stadDim(tid),j=JSON.stringify(G),r0=__rngState();const z=fenceEff(tid,{...D});ok(z&&Math.abs(z.bat.hr)<1e-9&&Math.abs(z.pit.hr)<1e-9&&Math.abs(z.wins)<1e-9&&Math.abs(z.bat.d2)<1e-9,'같은 치수인데 효과 '+JSON.stringify(z&&{b:z.bat.hr,p:z.pit.hr,w:z.wins}));
+  const a=fenceEff(tid,{...D,lf:D.lf-5});ok(a&&a.bat.hr>0&&a.pit.hr>0,'좌측을 당겼는데 홈런 증가 없음');ok(a.X.rHR>0.8&&a.X.rHR<2.5&&a.X.rpw>5&&a.X.rpw<16,'득점 가치·승당 득점 범위 '+a.X.rHR+' '+a.X.rpw);fenceLean(tid);
+  ok(JSON.stringify(G)===j&&__rngState()===r0,'예상 효과 계산이 저장/주 난수를 바꿈');});
+T('[담장효과 12-12] 오른손 당겨치기 타선은 좌측을 당기면 홈런이 늘고, 투수 쪽은 피홈런 부호가 반대로 승수에 들어간다',()=>{fresh();const tid=G.user,D=stadDim(tid),O=fencePF(tid,null),N=fencePF(tid,{...D,lf:D.lf-5}),F=fencePF(tid,{...D,lf:D.lf+5});const base={O,ball:1,K:.92,rHR:1.4,r2B:.75,rpw:10};
+  const rb=fenceEffCore({...base,N,bats:[{hr:30,mix:{R:1,L:0}}],arms:[]}),lb=fenceEffCore({...base,N,bats:[{hr:30,mix:{R:0,L:1}}],arms:[]});ok(rb.bat.hr>0&&rb.wins>0,'우타 타선: 좌측 당김 홈런 증가 아님 '+rb.bat.hr);ok(rb.bat.hr>lb.bat.hr,'우타가 좌타보다 좌측 당김 이득이 커야 함 '+rb.bat.hr+' '+lb.bat.hr);
+  const pi=fenceEffCore({...base,N,bats:[],arms:[{hr:20,mix:{R:1,L:0}}]}),po=fenceEffCore({...base,N:F,bats:[],arms:[{hr:20,mix:{R:1,L:0}}]});ok(pi.pit.hr>0&&pi.wins<0,'좌측 당김: 피홈런 증가가 승수를 깎아야 함 '+pi.pit.hr+' '+pi.wins);ok(po.pit.hr<0&&po.wins>0,'좌측 밂: 피홈런 감소가 승수를 더해야 함 '+po.pit.hr+' '+po.wins);
+  const same=fenceEffCore({...base,N:O,bats:[{hr:30,mix:{R:1,L:0}}],arms:[{hr:20,mix:{R:.5,L:.5}}]});ok(same.wins===0&&same.sd===0,'같은 구장인데 0 아님');
+  const hi=fenceEffCore({...base,N:fencePF(tid,{...D,wl:D.wl+2}),bats:[{hr:30,mix:{R:1,L:0}}],arms:[]});ok(hi.bat.hr<0&&hi.bat.d2>=0,'좌측을 높였는데 홈런이 줄고 담장 2루타가 줄면 안 됨 '+hi.bat.hr+' '+hi.bat.d2);});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
