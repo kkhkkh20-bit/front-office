@@ -21,6 +21,20 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 - UI: PC has no page scroll; 390px has no horizontal overflow.
 - Patch notes (src/ui/media/75_patch_notes.js): Korean 합니다체; state what was added and how to use it, no "의견이 많았습니다/제보가 있었습니다" openers; new features only; no bug-fix lines and no minor numeric/balance tweaks (owner 11-05, 11-27); never the string "KBO". New entries go ABOVE every already-deployed entry (the popup shows entries above the last-seen one).
 
+## UI rules (owner 12-12; new/changed screens follow these, old screens get fixed in the cleanup phase)
+1. Shell/layout decides placement and available height only; it never rewrites content meaning or visibility.
+2. Required info (conditions, units, results) stays visible in the body; add the shared help (i) button explicitly only for secondary notes. Do not rely on markHints() auto-converting .small/.muted text.
+3. Mobile omissions are opted in per item; never hide info via .small/.muted/.chipn style classes.
+4. Buttons: shared default / dense / inline sizes only; touch target set in the shared component (no .btn.small.small.small or !important height fights).
+5. Screen switch = shared underline tabs; list filters = shared select chips.
+6. Cards use the shared header/body structure; spacing from 4/8/12/16px.
+7. Type sizes via --ui-heading/--ui-body/--ui-caption; state colors via --good/--warn/--bad.
+8. Tables go in one shared wrapper that owns scrolling, sticky header and optional first-column pin; no per-screen viewport math.
+9. PC: app frame and screen controls stay fixed; only the designated body panel scrolls (min-height:0 + inner scroll).
+10. 390px: titles and toolbars wrap (no global nowrap); only wide tables/charts/tabs scroll horizontally inside their wrapper.
+11. Overlays use the shared sheet/dialog (position, layer, max height, focus return).
+12. Check changed screens at 1366x768 and 390px with long names, many tabs, wide tables and open modals; check both page scroll and clipped content.
+
 ## Git / deploy (owner 12-11, replaces PR/CI flow)
 - No PRs, no GitHub Actions/CI (account was suspended for CI). Pushing to main deploys. No force-push/rebase; bring main in with `git merge origin/main`.
 - Builder checks its own branch before saying "ready": merge origin/main, build, check-static, its feature rule group, ONLY="12-11", ONLY="11-09b", one at a time (never parallel heavy runs); UI changes: screenshot at 1366x768 and 390px. Then push the branch and report "ready <hash>".
