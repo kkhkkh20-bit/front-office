@@ -117,6 +117,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   calNotesDaily();
   if(o.d===1||o.d===15)try{ faLeftAi(); }catch(e){} /* owner 11-26: 미계약 FA market */
   try{ b3Daily(); }catch(e){} /* owner 12-02: three budgets for the new fiscal year (19d), off in world build */
+  if(G.scn)try{ scnDaily(o); }catch(e){ console.error(e); } /* scenarios 12-12: milestones (no RNG); before pcEvYear so the crisis club's second-season cut is set first */
   if(o.m===11&&o.d===12)try{ pcEvYear(); }catch(e){} /* owner 11-26: parent-company finance events (19_budget) */
   if(o.d===1)try{ freeAiMonthly(); sponMonthly(); }catch(e){}
   if(o.d===1)try{ scoutAutoMonthly(); }catch(e){}

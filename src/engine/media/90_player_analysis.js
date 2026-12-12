@@ -6,6 +6,7 @@ function analysisSpr(p,y){ return [p.spr,p.sprP].find(s=>s&&s.y===y)||null; }
 function analysisRunRuns(h,y){ const sb=h&&h.sb||0, cs=h&&h.cs||0; if(!sb&&!cs)return 0; const L=warLeague(y,'1군'); return sb*L.sbValue-cs*L.csCost-(sb+cs)*L.stealMean; }
 function playerAnalysis(p,y){
   const h=seasonTotal(p,y,'1군'), s=analysisSpr(p,y), runs={bat:null,run:null,field:null};
+  if(estSeasonY(y))return {y,h,s:null,expected:null,zones:[],observed:null,runs,est:1}; /* review 7: a pre-start season is a rating estimate: no observed rates or run values */
   if(!p.isP&&h&&h.pa){ const w=wobaOf(h), l=lgBat(y,'1군'); if(w!=null)runs.bat=(w-l.woba)/l.scale*h.pa; runs.run=analysisRunRuns(h,y); }
   if(!p.isP&&h){ const d=dzSeason(h); if(d&&(d.ch||d.sb+d.cs))runs.field=d.runs; } /* defensive subs can have chances without a plate appearance */
   const observed=!p.isP&&h&&h.pa?{...bRate(h),woba:wobaOf(h)}:null;

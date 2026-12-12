@@ -5,6 +5,7 @@
   "bundles": {
     "engine": [
       "src/engine/runtime/00_base.js",
+      "src/engine/runtime/00z_save_pack.js",
       "src/engine/league/01_rules.js",
       "src/engine/league/01b_league_lv.js",
       "src/engine/league/02_records.js",
@@ -100,6 +101,7 @@
       "src/engine/career/gms/09_salary_dump.js",
       "src/engine/career/gms/09b_trade_archive.js",
       "src/engine/progression/28_mail_tutorial.js",
+      "src/engine/progression/28c_scenarios.js",
       "src/engine/players/29_mood.js",
       "src/engine/players/29c_player_voice.js",
       "src/engine/players/29d_player_concerns.js",
@@ -320,7 +322,6 @@
       "src/ui/assets/00l_faces_v23_data.js",
       "src/ui/assets/00l2_exp_portrait_data.js",
       "src/ui/assets/00m_faces_v21_data.js",
-      "src/ui/assets/00v_face_life_data.js",
       "src/ui/assets/00n_foreign24_data.js",
       "src/ui/assets/00o_foreign_cap_mask_data.js",
       "src/ui/assets/00q_foreign26_data.js",
@@ -340,6 +341,7 @@
       "src/ui/home/05_home.js",
       "src/ui/home/06_home_workspace.js",
       "src/ui/home/07_home_decisions.js",
+      "src/ui/home/07b_scenario_ui.js",
       "src/ui/contracts/06_fa.js",
       "src/ui/career/07_relation_map.js",
       "src/ui/career/08_ob_feats_abroad.js",
@@ -517,6 +519,7 @@
       "src/ui/players/72c_editor_excel.js",
       "src/ui/players/72d_patch.js",
       "src/ui/players/72e_roster_mode.js",
+      "src/ui/players/72f_editor_lock.js",
       "src/ui/players/72f_roster_editor.js",
       "src/ui/runtime/72_telemetry.js",
       "src/ui/players/73_team_build.js",
@@ -528,7 +531,6 @@
       "src/ui/league/76_national.js",
       "src/ui/league/76b_nt_tour.js",
       "src/ui/assets/77_assets_ui.js",
-      "src/ui/assets/77a_face_life.js",
       "src/ui/assets/78_portraits27.js",
       "src/ui/assets/78a_club_badges.js",
       "src/ui/league/97_spring_camp_ui.js",
@@ -673,12 +675,14 @@
       "src/css/zz_features/63_gallery_1208.css",
       "src/css/zz_features/64_exp_protect.css",
       "src/css/zz_features/65_home_clean_1210.css",
+      "src/css/zz_features/66_scenarios_1212.css",
       "src/css/zz_features/55_game_plan.css",
       "src/css/zz_features/55b_play_styles.css",
       "src/css/zz_features/70_ui_audit_1210.css",
       "src/css/zz_features/65_mobile_chrome_1210.css",
       "src/css/zz_features/66_face_pick_stars_1210.css",
-      "src/css/zz_features/71_ui_fix_1211.css"
+      "src/css/zz_features/71_ui_fix_1211.css",
+      "src/css/zz_features/72_roster_table_1212.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

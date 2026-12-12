@@ -126,3 +126,10 @@
 @media(max-width:600px) {
   .fan-league .cch-cg em { font-size:8px; transform:translateX(-50%) rotate(-55deg); }
 }
+/* pitch metrics 12-12: pitch-type rows on the Savant card (fits 390px: fixed layout, wrapping headers) */
+.ppt-w{max-width:100%}.ppt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;margin:2px 0 6px}
+.ppt th,.ppt td{padding:4px 2px;text-align:right;vertical-align:top;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ppt th:first-child{text-align:left;width:22%}.ppt thead th{font-size:11px;color:var(--muted);font-weight:600}
+.ppt th span{display:block;font-size:10px;font-weight:400;color:var(--muted)}.ppt td b{display:block;font-weight:600}
+.ppt-pc{display:inline-block;min-width:22px;margin-top:2px;padding:0 3px;border-radius:8px;font-style:normal;font-size:10px;line-height:15px;color:#fff;text-align:center}
+.ppt-pc.off{background:transparent;color:var(--muted);padding:0}.ppt-na{color:var(--muted);font-size:10px}

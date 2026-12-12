@@ -229,6 +229,7 @@ async function importText(t,to,opt={}){
  let g=null;t=String(t||'').trim().replace(/^\uFEFF/,'');
  if(t[0]==='{'){try{g=JSON.parse(t);}catch(e){}}
  else for(const v of [t,t.replace(/[\r\n\t]/g,''),t.replace(/\s+/g,''),t.replace(/[\r\n\t]/g,'').replace(/ /g,'+')]){try{const j=LZString.decompressFromBase64(v);if(j){g=JSON.parse(j);break;}}catch(e){}}
+ try{if(typeof svcOpen==='function')g=svcOpen(g);}catch(e){g=null;} /* 12-12: cloud copies carry the packed column layout (00z_save_pack) */
  const fail=msg=>{UI.impMsg=msg;try{toast(msg);}catch(e){}render();return false;};
  if(!g||g.ver!==4||!Array.isArray(g.teams)||!g.players)return fail('저장 파일을 읽지 못했습니다. 게임에서 내보낸 .txt 또는 .json 파일인지 확인해 주세요.');
  const bad=saveCheck(g);if(bad)return fail(`백업의 ${bad}이(가) 없거나 손상돼 가져오지 않았습니다. 기존 세이브와 진행 중인 게임은 그대로입니다.`);
@@ -380,10 +381,11 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
   if(st==='slots')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${slotsCard(true)}${rpCard()}${exportCard()}</div></div>`;
   if(st==='mode'){ ensureWorld();
     return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}
-    <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg mbg3">
+    <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg mbg3 mbg4">
       <button class="mbig mfd" data-a="smode" data-v="fd"><em>추천</em><b>창단 드래프트</b><span>리그 선수 전원을 10개 구단이 새로 뽑습니다. 처음부터 내 팀을 만듭니다.</span></button>
-      <button class="mbig" data-a="smode" data-v="take"><em>바로 시작</em><b>단장 취임</b><span>10개 구단 중 하나를 맡아 지금 선수단 그대로 시작합니다. 지난 시즌 한국시리즈가 끝난 직후 취임해 11월 스토브리그(보류 명단·FA·외국인·연봉)부터 치릅니다.</span></button><div class="mbig mrs mcw" role="group" aria-label="직접 만든 세계로 시작"><em>직접 만든 세계</em><b>파일로 시작</b><span>유저가 만든 로스터 파일로 ${RS_Y0} 시즌을 시작하거나, 에디터 패치 파일(.fopatch)을 적용해 시작합니다.</span><div class="mcw-act"><button class="btn" data-a="rsOpen">로스터 모드</button><button class="btn" data-a="tsGo" data-v="fopatch">패치 파일</button></div></div>
+      <button class="mbig" data-a="smode" data-v="take"><em>바로 시작</em><b>단장 취임</b><span>10개 구단 중 하나를 맡아 지금 선수단 그대로 시작합니다. 지난 시즌 한국시리즈가 끝난 직후 취임해 11월 스토브리그(보류 명단·FA·외국인·연봉)부터 치릅니다.</span></button><button class="mbig mscn" data-a="scnMode"><em>목표가 있는 시작</em><b>시나리오로 시작</b><span>꼴찌 재건, 모기업 위기, 왕조 지키기 같은 과제를 고릅니다. 정해진 구단과 조건으로 시작해 기한 안에 구단주의 목표를 이룹니다.</span></button><div class="mbig mrs mcw" role="group" aria-label="직접 만든 세계로 시작"><em>직접 만든 세계</em><b>파일로 시작</b><span>유저가 만든 로스터 파일로 ${RS_Y0} 시즌을 시작하거나, 에디터 패치 파일(.fopatch)을 적용해 시작합니다.</span><div class="mcw-act"><button class="btn" data-a="rsOpen">로스터 모드</button><button class="btn" data-a="tsGo" data-v="fopatch">패치 파일</button></div></div>
     </div><div class="sdiff-row"><span class="sdiff-l">난이도</span><div class="sopt-seg">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<button data-a="sdiff" data-v="${k}" class="${(UI.diff||'norm')===k?'on':''}">${l}</button>`).join('')}</div><span class="sdiff-d">${({soft:'돈·트레이드·FA·구단주가 조금 너그럽습니다',norm:'기본 규칙',hard:'돈·트레이드·FA·구단주가 더 까다롭습니다'})[UI.diff||'norm']}</span></div>${foot}</div></div>`; }
+  if(st==='scn')return scnPickView();
   if(st==='prof'&&UI.pickT!=null)return gpStartView();
   if(UI.smode!=='take')UI.smode='fd'; const fd=UI.smode==='fd';
   return `<div class="gut"><div class="wrap" style="max-width:760px">${UI.rsStart?back('roster','로스터 모드'):back('mode','시작 방식')}
