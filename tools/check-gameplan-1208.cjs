@@ -230,7 +230,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       const cdp=phone?await page.context().newCDPSession(page):null;
       const drag=async(from,to,opt={})=>{
         const src=page.locator(from).first(), dst=page.locator(to).first();
-        await src.evaluate(e=>e.scrollIntoView({block:'center'}));
+        if(opt.dstTop)await dst.evaluate(e=>e.scrollIntoView({block:'start'})); else await src.evaluate(e=>e.scrollIntoView({block:'center'}));
         const a2=await src.boundingBox(), b=await dst.boundingBox();
         const ax=a2.x+a2.width/2, ay=a2.y+Math.min(a2.height/2,30), bx=b.x+b.width/2, by=b.y+Math.min(b.height/2,30);
         const mid=()=>page.evaluate(sel=>({st:gpDndState(),tg:document.querySelectorAll('[data-gst=tgt][data-dnd]').length,over:!!document.querySelector(sel+'.over'),ghost:!!document.querySelector('.gp-ghost')}),to);
@@ -276,7 +276,8 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       assert.deepEqual([pos1[fa],pos1[fb]],[pos0[fb],pos0[fa]],'drag swaps defensive positions');
       await page.evaluate(()=>A.gpTab('pit'));
       const pen0=await page.evaluate(()=>{ const D=gpDraft(); return {r0:D.rot[0],pen:document.querySelector('.fmc[data-gpd^="pen:"]').dataset.gpd}; });
-      m=await drag(`.fmc[data-gpd="${pen0.pen}"]`,'.fmc[data-gpt="r:0"]');
+      /* owner 12-12 pen order: relievers now start one row below the rotation (old: 마무리 sat beside 선발), so on 844x390 a centered source pushed r:0 under the header; scroll r:0 to the top of the board instead (both cards stay visible) */
+      m=await drag(`.fmc[data-gpd="${pen0.pen}"]`,'.fmc[data-gpt="r:0"]',{dstTop:true});
       assert.ok(m.over,'pitcher drag highlights the rotation slot '+JSON.stringify(m));
       const pen1=await page.evaluate(()=>{ const D=gpDraft(); return {r0:D.rot[0],}; });
       assert.equal(pen1.r0,+pen0.pen.slice(4),'reliever dragged into the rotation');
