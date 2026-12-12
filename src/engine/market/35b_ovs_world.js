@@ -98,7 +98,7 @@ function ovpBack(p){ if(p?.ovRecruit&&!p.ovRecruit.joined&&wpsGet(p.id))return t
 /* 시즌을 마치면(abroadYear): 후보군 모두 한 시즌 기록을 쌓고, 일부는 MLB 콜업·리그 이동·은퇴, 빈자리는 새 선수로 */
 function ovpYear(){ const O=G.ovp||ovpInit(); if(O.y===G.year)return; O.y=G.year; const out=[],auxOut=[],NW=[];
   for(const e of O.L){ if((e.L||[]).some(l=>l.y===G.year&&l.l===e.l))continue;const extra=(e.L||[]).some(l=>l.y===G.year),run=()=>{const fr=ovpFr(e), lv=e.l; const cur=ovpCurrent({...e,i:null},1),legacy=cur&&cur.y===G.year&&cur.l===lv?cur:ovpGen(e,G.year),played=ovsPlatePool(e);delete e.cur;delete e.obs;delete e.plate;e.L=e.L||[];if(!played||ovsPlatePlayed(played))e.L.push(played||legacy); e.L=ovsKeepSeasons(e.L,OVP.keep);
-    const o=ovr(fr); if(lv==='트리플A'||lv==='MLB')e.m=(e.m||0)+(lv==='MLB'?(fr.isP?ri(10,30):ri(30,90)):o>=56&&R()<.3?ri(5,30):0); /* 트리플A 선수도 짧게 콜업된다(MLB 통산 경기 수) */
+    const o=ovr(fr); if(lv==='트리플A'||lv==='MLB'){const dm=lv==='MLB'?(fr.isP?ri(10,30):ri(30,90)):o>=56&&R()<.3?ri(5,30):0;e.m=(e.m||0)+(played?ovsParts(played).reduce((n,q)=>n+(ovlKey(q.l||q.lvl)==='MLB'?q.g||0:0),0):dm);} /* review11 12-12: same draws; a played season adds only real MLB games */ /* 트리플A 선수도 짧게 콜업된다(MLB 통산 경기 수) */
     if(e.a>=36?R()<.6:e.a>=34?R()<.25:o<44?R()<.3:R()<.05){ out.push(e);return; }
     if(lv==='트리플A'&&o>=58.5&&e.a<=31&&R()<.2){ out.push(e); if(e.s)NW.push(`예전 외국인 후보 ${e.n}, MLB 콜업 뒤 빅리그에 자리`);return; } /* 빅리그에 자리 잡으면 후보군을 떠난다 */
     if(lv==='NPB 2군'&&o>=55&&R()<.3)e.l='NPB 1군'; else if(lv==='NPB 1군'&&o<52&&R()<.5)e.l='NPB 2군'; else if(lv==='트리플A'&&e.a>=32&&o<50&&R()<.3){ e.l='멕시코리그'; delete e.c; } else if(lv==='더블A'&&o>=54&&R()<.4){ e.l='트리플A'; e.c=ovlHashIdx('aaa',e.i,OVL_C.AAA.length); }
