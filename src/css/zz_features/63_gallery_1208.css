@@ -2,6 +2,8 @@
 @media(min-width:1100px){.gal-x{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
 .gal-x .fx-b{display:flex;flex-direction:column;min-height:0;gap:6px}
 .gal-scr{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* 12-13: below the one-screen fit (29_desktop_viewport: min-width 1100 and min-height 700) the box has no fixed height, so a 0 basis hid the whole list (1280x600 window). Size to content there. */
+@media(max-width:1099.98px),(max-height:699.98px){.gal-scr{flex:0 0 auto;overflow:visible}}
 .gal-sw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .gal-sw>button,.gal-tabs>button{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:5px;background:var(--panel2);color:var(--ink);font:inherit;font-size:var(--ui-body,13px);cursor:pointer;white-space:nowrap}
 .gal-sw>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
