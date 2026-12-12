@@ -46,14 +46,14 @@ Branch `affinity-1212-ready` (from origin/main 74c5699b). Owner request 12-12 (c
 
 ### 3.2 Club rivalries (stage 2)
 - `rivScore(a,b)` 0..100 = same city 25 / same region 8 + labelled pair 20 + decayed events (x0.8/yr): pennant race within 3 games (both top 6) +8, postseason series +12, bench clearing +5, star move (`rivalMove`) +8, lopsided trade (|value| > 7) +6. Events in `G.rivalries.pairs[k].ev=[[y,code,pts]]`.
-- Rival = score >= 40; each club shows its top two on the club page and a 라이벌 mark in the standings.
-- Trades (`evalTrade0`, every proposing club the same): need += outV x min(.25, (score-40)/160) for score >= 40; score >= 70 refuses deals that do not bring a regular back (minor deals). Off during world build.
+- Rival = score >= 45 (`RIV_MIN`); if a club has none, its single top pair >= 30 (`RIV_LITE`) is shown (display only). Club page shows top two, standings a 라이벌 mark.
+- Trades (`evalTrade0`, every proposing club the same): need += max(.3,outV) x min(.25, (score-35)/200) for score >= 45; score >= 70 refuses deals that do not bring a regular back (minor deals). Off during world build.
 - Attendance: existing `rivalAttM` stays (display/finance only).
 
 ### 3.3 Negotiation (stage 3)
 - `relWantMul` (used by FA `faWantFor` and extensions `extDemandAll`, every club) also multiplies `affWantMul`: affinity 60+ -> up to -4%, affinity <= -30 -> up to +6%; market-savvy (amb >= 15, agent style auction/hard or no loyalty) with affinity <= 10 asks up to +5%. Total bounded [0.90, 1.10].
 - FA appeal part `좋아하는 구단`/`싫어하는 구단` (history part only, hometown excluded): +-(v/1000) bounded +-0.06.
-- Pay cut `affPayCut(p,tid)`: loyalty >= 15, professionalism >= 14, affinity >= 80, a cap binds -> accepts up to 15..25% less (`.15+.1*(aff-80)/20`). Foreign: user `foReFloor` when `fReCapInfo().over>0`, AI `fAiRePrune` before dropping a player. Domestic FA re-sign with the former club when the club's top-40 payroll would cross the balance-tax line. News: "○○가 구단 사랑으로 연봉을 깎고 남았습니다".
+- Pay cut `affPayCutK(p,tid)`: loyalty >= 13, professionalism >= 12, affinity >= 75 (`AFF_CUT_*`; 15/14/80 measured as never firing), a cap binds -> accepts 15..25% less (`.15+.1*(aff-75)/25`). Domestic binding (`affCapBinds`): club cash < 0, or full pay would push balance-tax payroll above 95% of the cap. Foreign: user `foReFloor` when `fReCapInfo().over>0`, AI `fAiRePrune` before dropping a player. News: "○○가 구단 사랑으로 연봉을 깎고 남았습니다".
 - Agents: agent<->GM person relation `ag:<id>` in `G.rels` from deal outcomes; `agWantMul` x(1 - v/2000) bounded +-3%.
 
 ## 4. Rules kept
@@ -62,5 +62,25 @@ Branch `affinity-1212-ready` (from origin/main 74c5699b). Owner request 12-12 (c
 - Migration `affMigrate()` in `migrateDraft`: compute-only, idempotent, RNG-free.
 - User and AI share every function (`tid` argument everywhere).
 
-## 5. Status / measurements
-See the bottom of this file (filled after the run).
+## 5. Status / measurements (12-12, headless 5 seasons, `measure.cjs` in session scratch)
+Stages 1-3 shipped. Stage 4 = these numbers.
+
+Trades between clubs per season (new / main):
+| seed | 2026 | 2027 | 2028 | 2029 | 2030 | total |
+|---|---|---|---|---|---|---|
+| 11 | 10/12 | 13/8 | 11/9 | 13/7 | 7/11 | 54/47 |
+| 33 | 16/16 | 15/13 | 12/18 | 14/10 | 9/9 | 66/66 |
+| 44 | 19/19 | 13/13 | 15/15 | 9/13 | 12/9 | 68/69 |
+No measurable drop: season-to-season noise (+-5) is larger than the rival premium effect.
+
+Rivals per club in 2030 (score >= 45, LITE fallback counted):
+| seed | clubs 0..9 |
+|---|---|
+| 11 | 2 3 2 6 2 1 1 1 1 2 |
+| 33 | 1 4 1 1 1 2 1 1 1 1 |
+| 44 | 2 2 4 1 1 1 1 1 1 1 |
+Year 1: only the labelled same-city pair. Most clubs reach 1-2; one hub club per seed reaches 4-6 (repeated postseason meetings). Club page shows only the top two.
+
+Pay cuts: 0 in all 15 seasons. Eligible players (personality + affinity >= 75) per league: 0 -> 1 -> 2-3 -> 3-4 -> 4-6, so the pool only forms after 4-5 seasons (affinity from tenure is capped at 60; the rest needs titles/awards); then a cut still needs that player's contract to end while a cap binds. Expect first cuts from season 6+. Not tuned further without a longer run.
+Seed 22 stalls in the headless driver on main too (roster 70 after discharge) -> replaced by 44.
+
