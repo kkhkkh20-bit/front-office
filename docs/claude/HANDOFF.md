@@ -555,3 +555,7 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The calibration engine is `127270ceb` based on `owner-real-1212-ready` at `67a743436`. Final verification includes main `b40b14a1c`. Existing plans in old midseason saves retain their rules and initialization uses no RNG.
 - [Report](owner-real2-1212.md) records 45 real delegated seasons per version. Goal success fell from 81.1% to 50.0%, perfect seasons from 37.8% to 15.6%, and dismissals rose from 11.1% to 15.6%. Good settlements gained 3–8. One failing season was already at zero trust before settlement.
 - Both builds and static passed. Owner rule groups passed 3/3 and 6/6, settlement passed 11/11, 12-11 passed 129 cases plus its repaired fixture on a focused rerun, and 11-09b passed 34/34. Owner finance passed 9/10; case #852 fails identically on the unmodified comparison main. Three seeds matched full pre-play output and main RNG in all five tested stages. Both captures passed layout, transfer and modal checks.
+
+## 2026-12-12 kit-crest-1212-ready
+- 6ba6f7d6d on 525e42ea7. Eight SVG shield and home/away shirt variants for expansion and renamed clubs. Preserves explicit images and selected symbols. Portrait compositing unchanged.
+- HTML +7,205 bytes, gzip -1,545. Build, static, 로고 9/9, 11-09b 35/35, newGame vs main and check-kit-crest-1212.cjs passed. Captures in kit-crest-1212/. Extra 12-11 130/133 with the known hold, coach pool and obsolete playStylesVisible failures. Engine byte-identical to main and rule files unchanged.
