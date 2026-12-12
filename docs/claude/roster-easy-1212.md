@@ -24,7 +24,29 @@ Overlap: `excel` and `bulk` both export/import players; first-timers had no star
 - Shortcuts: `edrBtn` (player sheet) and `edrPen` (roster table name cell) open `tbl:<id>`, row highlighted `.edt-hit`.
 - Owner addition (via app session): club picker (home `homeT`, table `tbt`) defaults to the user's club and includes 자유계약 (`tid 'fa'`, isFree players). Columns 소속 (`team`, edrMove), 부상/부상 남은 일/회복/부상 체질 (`injNow` read-only, `injDays`, `injClear`, `inj`, edrPlayer). Club bulk keys go through the bulk sheet, the rest through edrPlayer/edrMove; all checks run on draft copies (exlDraft) first, so a bad cell blocks everything. Free agents have no 등번호/연봉/계약 columns.
 - 51_table_pager skips `.edt-tw` (input grid scrolls sideways; column paging hid cells from Enter/Tab/paste).
-- Lock mapping (72f_editor_lock) unchanged.
+- FM-style entry (owner 12-12): top-bar lock -> pencil (72f). `A.edrLock` drops `#edr-menu` under the pencil (72i edrMenuDraw); first item = this screen's editor via `A.edrMenuGo('main')` (edrLockTarget; player sheet -> `pp:<id>`). First use shows the edrAck confirm in the menu. Menu also: 우리/shown club 편집, 숨은 값 보기, 선수단 한꺼번에 고치기 (`home`), 편집 기록.
+- Player popup `#edr-pp` (72i): centered modal over the dimmed player sheet (own overlay, survives sheet re-renders), tabs 기본/능력/성격·멘탈/몸·부상/특성/포지션/계약, dense label|number rows (edtInput, own pending UI.edrPP), live overall, hint line on focus, 되돌리기/취소/확인. Apply = edtApply (same checks). 390px: full screen, tabs scroll inside.
+- 숨은 값 보기: `G.cfg.reveal` (edrRevealSet marks edited; hard mode never shows). scoutReport = scoutReportBase + edrRevealRep (base always runs: same calls). curView skips the foreign estimate when on. Player sheet card `edrHiddenCard` (72h): values open the popup on that field; presets + undo.
+- Undo: session-only snapshots (EDR_UNDO, edrSnap/edrUndoLast), not saved. Presets edrPreset (prime/young/heal/vet via edrPlayer), club presets edrClubPreset (even/boost).
+- Club money for any club (edrTeam): + debt (reduce/clear only, loans scaled), tpop (t.pop x100), sponX (t.sponX 50-200%, applied at the end of sponPay; absent = unchanged), owner (t.owner), gRank/gFan (user G.goals only), fac.<k> (t.fi.it / G.fac, lv recomputed). Read-only cap room (edrClubMoney).
+
+## Player field audit (owner 12-12)
+| Field | Shown in game | Editable before | Editable now |
+|---|---|---|---|
+| name, age, no, pos, hand (th/bt), school, edu, nat | yes | name/age/no/pos via 선수 편집; Excel | table 기본, popup 기본, Excel |
+| ratings r.*, pot | estimate (scouted) | grid, Excel | table 능력, popup, Excel; true values with 숨은 값 보기 |
+| pop (인기/명성) | indirect (all-star, FA) | no | popup 기본 |
+| mor (사기) | yes | no | table 성격, popup, Excel |
+| pers.pro/amb/loy/temp | scouted text only | no | table 성격, popup, Excel (3-20) |
+| mentalOf/consOf (멘탈·꾸준함) | derived | no (hash + pers) | read-only, follows pers |
+| injury (injOut), inj 체질, fat 피로 | yes / hidden / yes | no | table 몸, popup, Excel (inj, fat) |
+| sty traits | by scout skill | no | table 특성, popup toggles, Excel. No per-trait "discovered" flag exists; fixed traits (playStyleFixed) are read-only |
+| pexp position experience | 수비 위치 | no | popup 포지션 (px.<pos>, 0-100) |
+| sal, yrs, multi, copt, svc, rsy, fEnd | yes | contract fields in 선수 편집/Excel | table 계약, popup, Excel |
+| mil, milY (병역) | yes | Excel league sheet | table 계약, popup, Excel |
+| season lines p.hist | yes | no | 기록 지우기 (this season, non-import) |
+| photo | yes | league Excel only | unchanged (league Excel) |
+| team (소속) | yes | team move in 선수 편집 | table 기본, popup 기본 |
 
 ## Checks
-Rule tests `[12-12 roster-easy 에디터 표]` x5. Browser: `tools/capture-roster-easy-1212.cjs` (SHOT=dir), `tools/check-editor-bulk-1212.cjs` updated for the scope select.
+Rule tests `roster-easy` x11 (table, personality/traits, military/records, reveal toggle, presets/undo, AI club money through a month of sim, popularity/positions); `editor-lock` updated for the pencil menu. Browser: `tools/capture-roster-easy-1212.cjs` (SHOT=dir), `tools/check-editor-bulk-1212.cjs` updated for the scope select.
