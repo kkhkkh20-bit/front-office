@@ -7925,7 +7925,7 @@ T('[해외 활성화 3-3] 상주 외국인 후보군: 시장 후보 일부가 �
   G.day=KD(12,5); let q=null; for(let i=0;i<40&&!q;i++){ const x=fCandNew('용병',{isP:false,amax:33}); if(x.ovp)q=x; else delete G.players[x.id]; } ok(q,'후보군에서 시장 후보가 나오지 않음');
   const id=q.id, e0=null; ok(!G.ovp.L.some(e=>e.i===id)&&G.players[id]===q&&q.prev&&q.prevLvl&&q.ovp===1,'후보군에서 빠지지 않음·기록 없음'); const pv=JSON.stringify(q.prev); G.fmarket.push(id);
   const ai=otherT(); ok(fKnows(ai,q)&&Number.isFinite(fAiEst(ai,q))&&fRecEst(q),'AI가 후보군 출신 후보를 읽지 못함');
-  q.fday=G.day-90; G.fwatch=[]; refreshFMarket(12); ok(!G.players[id]&&G.ovp.L.some(e=>e.i===id),'팔리지 않은 후보가 후보군으로 돌아가지 않음'); const e=G.ovp.L.find(x=>x.i===id);
+  for(const pid of G.fmarket)if(G.players[pid])G.players[pid].fday=G.day; /* Expire only the fixture player so unrelated departures cannot fill the return pool first. */ q.fday=G.day-90; G.fwatch=[]; refreshFMarket(12); ok(!G.players[id]&&G.ovp.L.some(e=>e.i===id),'팔리지 않은 후보가 후보군으로 돌아가지 않음'); const e=G.ovp.L.find(x=>x.i===id);
   ok(!G.ovp.L.filter(x=>x.cy===ovpWk()).some(x=>x===ovpPick('용병',{isP:false,amin:e.a,amax:e.a,pos:e.ps})),'같은 겨울에 바로 다시 나옴');
   G.year++; ovpAge(); ovpPregen(); G.day=KD(11,1); G.ovp.y=null; ovpYear(); const e2=G.ovp.L.find(x=>x.i===id);
   if(e2){ ok(e2.L.length===2&&e2.L[1].y===G.year&&JSON.stringify((({y,l,...h})=>h)(e2.L[0]))!=='', '다음 시즌 기록이 쌓이지 않음'); G.day=KD(12,5); delete e2.cy; const r0=OVP.p; OVP.p=1; let q2=null; try{ for(let i=0;i<300&&!q2;i++){ const x=fCandNew(q.foreign,{isP:false}); if(x.id===id)q2=x; else if(x.ovp){ try{ ovpBack(x); }catch(z){} delete G.players[x.id]; } else delete G.players[x.id]; } }finally{ OVP.p=r0; }
@@ -23070,7 +23070,7 @@ T('[정보망 확정] 스카우트 적응 4주, 배정 간격 8주, 떠난 지�
   s.role='intl'; s.region=region; s.since=d-100; delete s.moveD; G.scouts=[s];
   const before=fScout(p).band, tools=JSON.stringify(scoutReport(p).tools), calls=__rngCalls();
   ok(!assignScout(s.id,'intl',other)&&scAdapting(s),'새 지역 적응 시작');
-  ok(fScout(p).band===before&&JSON.stringify(scoutReport(p).tools)===tools&&fwatchRate(p)===0&&fwatchEta({id:p.id,k:20})==null&&!scNewForeignInfo(t,region),'이미 공개된 범위 보관, 새 보고 중단');
+  ok(fScout(p).band===before&&fCandEst(t,p).m===fScout(p).raw&&JSON.stringify(scoutReport(p).tools)===tools&&fwatchRate(p)===0&&fwatchEta({id:p.id,k:20})==null&&!scNewForeignInfo(t,region),'이미 공개된 범위 보관, 새 보고 중단');
   G.day=d+27; ok(scAdapting(s)&&!!assignScout(s.id,'intl',region),'27일에는 적응 중');
   G.day=d+28; ok(!scAdapting(s)&&!!assignScout(s.id,'intl',region),'28일에는 적응 종료');
   G.day=d+55; ok(!!assignScout(s.id,'intl',region),'55일 재배정 거절');

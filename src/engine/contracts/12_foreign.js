@@ -218,7 +218,11 @@ const F_KBO_K={sd:.65,bias:.4,fog:.4};
 function fCandSd(p,I){ return (I.kbo?F_KBO_K.sd:1)*INET[I.lv].sd*(1-I.k/100*.7)*(I.mine?.7:1)*(I.sis?.8:1)*(I.weak?SC_ADAPT_SD:1)*(I.isc0?1-(effSkill(I.isc0)-1)*.06*(I.r?scFamF(I.isc0,I.r):1):1); } /* 현지 이해도(35h)가 낮으면 스카우트 몫이 줄어든다 */
 function fCandBias(p,I){ return -(I.kbo?F_KBO_K.bias:1)*(p.sx||0)*(I.lv>=3?.6:1)*(1-I.k/100*.6)*(I.mine?.6:1); }
 /* 스카우트가 본 현재 능력: 구단마다 자기 스카우트 오차(같은 크기, 다른 난수) */
-function fCandCur(p,I,sd){ sd=sd??fCandSd(p,I); return clamp(r5(ovr(p)+fCandBias(p,I)+hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id)*sd*.55),20,80); }
+function fCandCur(p,I,sd){
+  sd=sd??fCandSd(p,I);
+  const impression=I.tag===''&&scRulesOn()?potZc(p):hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id);
+  return clamp(r5(ovr(p)+fCandBias(p,I)+impression*sd*.55),20,80);
+}
 /* 스카우트 평가(sc, 오차 sd)와 지난 리그 기록 해석(fRecEst)을 섞고 조사 전 흐림을 얹는다 */
 function fCandMix(p,I,sd,sc){ const {lv,k,mine,isc}=I;
   const bf=(lv>=3?.6:1)*(1-k/100*.6)*(mine?.6:1); const ss=Math.sqrt((sd*.55)**2+(3.2*bf)**2+2.2), rc=fRecEst(p);
@@ -227,7 +231,17 @@ function fCandMix(p,I,sd,sc){ const {lv,k,mine,isc}=I;
   const m0=m, fog=(I.kbo?F_KBO_K.fog:1)*3.5*(1-k/100*.8)*(lv>=3?.5:lv>=2?.75:1)*(isc?1-(isc.skill||0)*.08:1)*(mine?.6:1); if(m!=null&&fog>.3){ m+=clamp(hn('fblur',p.id),-2.5,2.5)*fog; ms=Math.sqrt(ms**2+fog**2); }
   return {m,ms,m0,rc}; }
 /* 구단 tid가 보는 후보 종합 추정(우리 화면의 '예상'과 같은 값: tid가 우리면 fScout(p).raw와 같다) */
-function fCandEst(tid,p){ const saved=scRulesOn()&&p.team==null?p.scRanges?.[tid]?.ai:null; if(saved)return saved; const I=fInfo(tid,p), sd=fCandSd(p,I); return Object.assign(fCandMix(p,I,sd,fCandCur(p,I,sd)),{sd,lv:I.lv}); }
+function fCandEst(tid,p){
+  const saved=scRulesOn()&&p.team==null?p.scRanges?.[tid??G.user]:null;
+  if(saved?.ai)return saved.ai;
+  const I=fInfo(tid,p);
+  if(saved?.wide){
+    const {raw:m,ms,m0}=saved.wide;
+    return {m,ms,m0,rc:fRecEst(p),sd:saved.report.sd,lv:I.lv};
+  }
+  const sd=fCandSd(p,I);
+  return Object.assign(fCandMix(p,I,sd,fCandCur(p,I,sd)),{sd,lv:I.lv});
+}
 function fScout(p,rp){ rp=rp||scoutReport(p); const sd=rp.sd||0; const n=sd>=8?0:sd>=5.5?1:sd>=3.5?2:3; const S=FSTEP[n];
   const I=fInfo(G.user,p), {r,lv,k,mine}=I, isc=I.isc, sc=rp.cur; let {m,ms,m0,rc}=fCandMix(p,I,sd,sc);
   const mid=m==null?null:dv(m), band=m==null?null:dvSd(m,ms*1.3);
