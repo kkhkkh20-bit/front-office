@@ -75,7 +75,9 @@ function clubLoreKeepEnd(){ const out=[]; for(const p of Object.values(G.players
    plus a small home edge. Pure: no state write, no main RNG, same answer on every call and for every save of the same world.
    Only for a season whose stored champion is null and has no stored postseason (the start season). Records: [winner, loser, winner wins, loser wins] like P.res */
 const HIST_PSD_C={k:null,v:null};
-function histPsDerived(h){ if(!h||h.y!==CLUB_LORE_SIM_FROM||h.champ!=null||h.ps||!Array.isArray(h.order)||h.order.length<5)return null;
+function histPsDerived(h){ if(!h||h.y!==CLUB_LORE_SIM_FROM||h.champ!=null||h.ps||!Array.isArray(h.order)||h.order.length<5)return null; return histPsLadder(h); }
+/* the same ladder for any stored season with standings (roster files, cafe 12-12: the file's last season had standings but no champion) */
+function histPsLadder(h){ if(!h||!Array.isArray(h.order)||h.order.length<5)return null;
   const O=h.order.slice(0,5).map(o=>({tid:o.tid,w:o.w||0,l:o.l||0,t:o.t||0,rs:o.rs,ra:o.ra})); if(O.some(o=>o.tid==null))return null;
   const key=rngHash('ps-derived',h.y,h.order.length,O.map(o=>[o.tid,o.w,o.l,o.t,o.rs??'',o.ra??''].join(':')).join('|')); if(HIST_PSD_C.k===key)return HIST_PSD_C.v;
   const rnd=mulberry(key), str=o=>{ const g=o.w+o.l; let p=g?o.w/g:.5; if(o.rs>0&&o.ra>0){ const py=Math.pow(o.rs,1.83)/(Math.pow(o.rs,1.83)+Math.pow(o.ra,1.83)); p=(p+py)/2; } return Math.min(.75,Math.max(.25,p)); };
