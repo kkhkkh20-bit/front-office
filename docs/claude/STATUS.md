@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## ovs-league1-1212-ready
+
+- Five overseas leagues now accrue real game records. Report, validation and market/player captures are in `ovs-league1-1212.md`.
+
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools commit a4ad8b6b2. Report and actual measurements: `pitch-calib-1212.md`, `pitch-calib-1212-before.json`, `pitch-calib-1212-after.json`.
