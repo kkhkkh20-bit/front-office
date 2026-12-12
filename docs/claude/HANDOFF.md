@@ -506,3 +506,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The full initial-world guard and direct fresh-world checks passed against `284746033`. Quick raw hashes match through setup and first diverge at opening (seeds 22, 33) or open+40 (seed 11) with the wider live scouting model affecting saved watch lists, observations and monthly growth snapshots.
 - The restored weekly report passed in the subsequent 11-09b run. The restored AI rest case passed its targeted rerun.
 - `LEGEND_CHECK=1 BASE_ENGINE=<284746033 engine> node tools/check-same-output.cjs` matched all pre-play hashes and main RNG counts and next values across all three seeds through opening +40.
+
+## 2026-12-12 — testfix2-1212-ready
+
+- Initial main `8951d0d7b`, validation merge `b56ea8ca2` from `c43f32cb9`. Fixture and festival fixes are `17652258c` and `cc0d4967d`. The Korean report records the original failures, causative changes and coverage.
+- Preserve the four cheer fee boundaries using initialized operating funds, replace the stale cheer injury expectation with exact legacy RNG and zero new injury, and set stable camp, medical and infield-in fixtures. Keep the All-Star 26-player ballot while reserving a pitcher for each regulation inning and supplement eligible replacements on event day.
+- Serial verification passed both builds, static (14,388 declarations), cheer 16/16, defense 76/76, tactics 10/10, 12-11 129/129, 11-09b 30/30 and the All-Star group 47/47. The injury run had 190/191 before the ballot-size correction, and its sole failure passed in the All-Star rerun. Both direct same-output and the whole initial-world guard passed on the final engine against rebuilt `c43f32cb9`.
+- Historical replay placed the infield-in sample regression at `21f4dc71d` as integrated in `0947dd4ad`. The final branch merges cleanly with observed later main `59240e987` in a dry merge. Validation used `c43f32cb9`.
