@@ -23918,7 +23918,6 @@ T('[해외 12-12 단일 척도] 포스팅 판단(관심·금액·기간)과 주 
   ok(typeof mlbGradeOf==='undefined'&&typeof mlbRoleTxt==='undefined','리그별 상대 등급 함수 제거');
   const r0=__rngCalls(); L.forEach(q=>{ mlbScoutTxt(q); tryEst(q,G.user); }); ok(__rngCalls()===r0,'평가 문구·트라이아웃 추정은 주 난수를 쓰지 않는다');
 });
-<<<<<<< HEAD
 T('[delegate-check-1212] 외국인 영입 위임은 빈자리를 AI 보강 경로로 채우고 본 난수를 쓰지 않는다',()=>{
   fresh(); G.day=KD(2,1); G.unemp=null;
   for(const p of foreignOf(G.user))releaseForeign(p.id);
@@ -23965,7 +23964,7 @@ T('[delegate-check-1212] 선수단 위임 면담은 AI 면담을 공유하고 �
     G.day+=7; talkMark(q,'promise');
     ok(aiTalkWeek()===0&&q.mor===58&&__rngCalls()===calls,'직접 한 면담을 반복하거나 본 난수를 씀');
   }finally{aiTalkPlan=plan;}
-=======
+});
 T('[패치 사진 12-12] 사진 항목은 게임·첫 화면 공지 모두 지연 로딩 그림과 설명으로 나오고, 파일은 WebP 720px·80KB 이하이며 글 항목 수에 들어가지 않는다',()=>{
   const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), a=src.indexOf('function pnItem('), b=src.indexOf('\\nfunction patchPast(',a);
   const {pnItem,patchBlock,PATCH}=new Function('esc',src.slice(src.indexOf('const PATCH=['),src.indexOf('const PATCH_KEY='))+src.slice(a,b)+';return {pnItem,patchBlock,PATCH};')(x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
@@ -24584,7 +24583,6 @@ T('[sal-grv 1212 계약] AI 인상 합의에 같은 감점 · 확정 인상 뒤 
     woWeek(t,[p],reg); ok(p.grv.sal===before,'이미 인상한 선수에게 구연봉으로 불만을 더함');
     delete p.extNext; woWeek(t,[p],reg); ok(p.grv.sal>before,'연장 합의가 없으면 저연봉 불만이 쌓여야 함'); }
   finally{ marketSal=mv0; p.extNext=agreement; }
->>>>>>> origin/main
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
