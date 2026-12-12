@@ -18694,7 +18694,7 @@ T('[카페 12-09 할거없어요] 국가대표 소집일에 포스트시즌을 �
 T('[카페 12-09 아시아쿼터 요구액] D·E급 아시아쿼터 후보는 1억 바닥 없이 같은 기울기로 최저 연봉까지, 44 이상은 예전 그대로(상한 asiaCap), 첫 프리시즌은 예전 식. 관심 없는 후보는 3주 뒤 주 5%씩 첫 요구액의 75%까지 내린다(협상 중·일반 외국인은 그대로) [아시아][외국인]',()=>{FS1125();const k=fEcoK();
   ok(aqCapOn(),'준비: 둘째 시즌');ok(aqAsk(38,k)===MIN_SAL,'38 요구액 '+aqAsk(38,k));ok(aqAsk(41,k)===clamp(round5(52*k),MIN_SAL,asiaCap())&&aqAsk(41,k)<round5(100*k),'41 요구액 '+aqAsk(41,k));ok(aqAsk(44,k)===round5(100*k),'44 요구액(예전 식) '+aqAsk(44,k));ok(aqAsk(50,k)===clamp(round5(196*k),MIN_SAL,asiaCap()),'50 요구액(예전 식) '+aqAsk(50,k));ok(aqAsk(70,k)===asiaCap(),'상한');
   for(let o=36;o<56;o+=.5)ok(aqAsk(o+.5,k)>=aqAsk(o,k),'요구액이 능력 따라 오르지 않음 '+o);
-  const low=[];for(let i=0;i<400;i++){const p=newForeign('아시아',{market:true});ok(p.ask>=MIN_SAL&&p.ask<=asiaCap(),'요구액 범위 '+p.ask);if(ovr(p)<42)low.push(p.ask);delete G.players[p.id];}
+  const low=[];/* Later role-specific generation makes the below-42 tail rare; retain the minimum sample and price assertions. */for(let i=0;i<3200;i++){const p=newForeign('아시아',{market:true});ok(p.ask>=MIN_SAL&&p.ask<=asiaCap(),'요구액 범위 '+p.ask);if(ovr(p)<42)low.push(p.ask);delete G.players[p.id];}
   low.sort((a,b)=>a-b);ok(low.length>=10&&low[low.length>>1]<=round5(75*k),'42 미만 요구액 중앙값 '+low[low.length>>1]+' ('+low.length+'명)');
   const q=newForeign('아시아',{market:true});G.fmarket.push(q.id);q.ask=q.ask0=200;q.fday=G.day-10;ok(aqAskDrop(q)===0&&q.ask===200,'3주 전에 내림');q.fday=G.day-30;
   ok(aqAskDrop(q)>0&&q.ask===190,'주 5% 인하 '+q.ask);for(let i=0;i<20;i++)aqAskDrop(q);ok(q.ask===150,'첫 요구액 75%에서 멈춤 '+q.ask);
