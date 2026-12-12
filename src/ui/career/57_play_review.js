@@ -56,7 +56,7 @@ function rviewBar(pit){ const cur=UI.rview&&UI.rview[pit?'pit':'bat']||'base',U=
 Object.assign(A,{
   rosterPreset(v){if(v.startsWith('u:'))A.rvUse(v.slice(2));else if(v.startsWith('p:')&&RVIEW[v.slice(2)])A.rview(v.slice(2));},
   autoSeen(){ G.autoSeen=G.day; save(); render(); },
-  rview(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; UI.rview=UI.rview||{}; UI.rview[k]=v; rcolLoad(); const P=RVIEW[v]&&RVIEW[v][1]; if(P)UI.rcols[k]=P[k].slice(); else delete UI.rcols[k]; rcolSave(); render(); }
+  rview(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; rcolLoad(); UI.rview=UI.rview||{}; UI.rview[k]=v; const P=RVIEW[v]&&RVIEW[v][1]; if(P)UI.rcols[k]=P[k].slice(); else delete UI.rcols[k]; rcolSave(); render(); }
 });
 /* 창단 직후 예산 설명: 구단 선택 화면(모기업 지원 한도), 드래프트(연봉 상한), 창단 후(지원 목표 안 여유)의 숫자가 서로 다른 기준이라는 것을 한 번 이어 준다 */
 function fdBudgetCard(){ if(!(G.fd&&G.fd.done)||G.fdBud||G.startY!==G.year||!(G.cal&&G.day<G.cal.open))return ''; /* 창단 첫 개막 전까지만 */ let b=null; try{ b=budget(); }catch(e){} if(!b)return ''; const ci=capInfo(G.user); const fsU=sum(foreignOf(G.user).map(p=>p.sal));

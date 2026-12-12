@@ -146,13 +146,13 @@ function fenceLean(tid){ const X=fenceEffData(tid); if(!X)return null; const O=f
   return {bat:sum(X.bats),pit:sum(X.arms),cov:X.cov}; }
 function fenceSet(d){ const tid=G.user, S=stadOf(tid); const to=fenceNorm(d); if(!to)return '숫자로 입력하세요.'; const from=stadDim(tid); if(Object.keys(to).every(k=>to[k]===from[k]))return '바뀐 치수가 없습니다.';
   if(!stadWindow())return '담장 공사는 시즌이 끝난 뒤(10월~2월)에만 할 수 있습니다.'; if(S.fenceY===sponSeason())return '담장 공사는 한 해에 한 번만 할 수 있습니다.';
-  const c=fenceCost(from,to); if(spendable(tid)<c)return `자금이 부족합니다(${capexTxt()}). 공사비 ${money(c)}이 필요합니다.`;
+  const c=fenceCost(from,to); if(spendable(tid)<c)return `자금이 부족합니다. 공사비 ${money(c)}이 필요합니다. ${spendWhy(tid)}.`;
   if(!ownerCapitalOK(G.user,c))return OWNER_CAPITAL_SHORT; ledgerPay(G.user,'stad',c,{me:true}); S.dim=to; S.fenceY=sponSeason(); (S.fenceH=S.fenceH||[]).push({y:G.year,d:G.day,from,to,c}); _pkN={k:null};
   const ix=fenceIdx(tid,to); try{ clubFacilityHistory('stad',tid,`${stadName(tid)} 담장`,'공사',{c}); }catch(e){} addLog(`${stadName(tid)} 담장 공사: 좌 ${to.lf}·중 ${to.cf}·우 ${to.rf}m, 높이 ${to.wl}·${to.wc}·${to.wr}m(공사비 ${money(c)}). 홈런 지수 우타 ${Math.round(ix.R*100)} · 좌타 ${Math.round(ix.L*100)}.`); return ''; }
 function stadStart(k){ const S=stadOf(G.user); const it=STAD_ITEMS.find(x=>x.k===k); if(!it)return '없는 시설입니다.'; const lv=S.lv[k];
   if(lv>=STAD_MAX)return '이미 최고 단계입니다.'; if((S.build||[]).some(b=>b.k===k))return '이미 공사 중입니다.';
   if(!stadWindow())return '구장 공사는 시즌이 끝난 뒤(10월~2월)에만 시작할 수 있습니다.';
-  const c=STAD_COST[lv+1]; const t=team(G.user); if(spendable(G.user)<c)return `자금이 부족합니다(${capexTxt()}). 공사비 ${money(c)}이 필요합니다.`; /* 독립구단의 결산 때 낼 신구장 분담금은 spendable이 뺀다 */
+  const c=STAD_COST[lv+1]; const t=team(G.user); if(spendable(G.user)<c)return `자금이 부족합니다. 공사비 ${money(c)}이 필요합니다. ${spendWhy()}.`; /* 독립구단의 결산 때 낼 신구장 분담금은 spendable이 뺀다 */
   if(!ownerCapitalOK(G.user,c))return OWNER_CAPITAL_SHORT; const k0=ledgerPay(G.user,'stad',c,{me:true}); S.build=(S.build||[]).concat({k,lv:lv+1,st:G.day,done:G.day+STAD_DAYS[lv+1],c,sup:c-k0,ep:G.spEp,...(team(G.user).b3?.cx?{b3fy:sponSeason()}:{})}); /* 구단주 지원 몫(sup)과 장부 회차: 취소 환급 때 현금이 아니라 장부로 되돌린다(검수 11-09zza) */
   clubFacilityHistory('stad',G.user,`${stadName(G.user)} ${it.l}`,'착공',S.build[S.build.length-1]); addLog(`${stadName(G.user)} ${it.l} ${lv+1}단계 공사를 시작했습니다(공사비 ${money(c)}, ${STAD_DAYS[lv+1]}일).`); return ''; }
 function stadDaily(){ try{ stadXpDaily(); }catch(e){} for(const t of G.teams){ const S=t.stad; if(!S||!S.build||!S.build.length)continue; S.build=S.build.filter(b=>{ if(G.day<b.done)return true; if((S.lv[b.k]||0)>=b.lv)return false; /* 이미 더 높은 단계(신구장 개장 등)면 낮추지 않는다 */ S.lv[b.k]=b.lv; const it=STAD_ITEMS.find(x=>x.k===b.k); clubFacilityHistory('stad',t.id,`${stadName(t.id)} ${it.l}`,'완공',{...b,c:b.totalC??b.c??STAD_COST[b.lv]}); if(t.id!==ME()){ wire('구장',`${tfull(t)}, ${it.l} ${b.lv}단계 공사 완공`,{tid:t.id}); return false; } /* 떠난 구단·야인 기간 전 구단은 리그 소식으로만(검수 11-09zza) */ { note('구장',`${it.l} ${b.lv}단계 공사가 끝났습니다.`); news('구단',`${tfull(t)}, ${it.l} 새단장`,`${stadName(t.id)}의 ${it.l}이(가) ${b.lv}단계로 바뀌었습니다. 팬들의 관람 환경이 좋아졌습니다.`,1); } return false; }); } }

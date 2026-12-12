@@ -54,20 +54,42 @@ const EDT_GRP_DESC={basic:'이름·나이·등번호·포지션·투타·학교�
   pers:'사기와 성격(프로의식·야망·충성심·다혈질)입니다. 성장 속도, 계약 협상, 불만, 감정 기복에 영향을 줍니다.',body:'부상(남은 일·회복)과 부상 체질, 피로를 고칩니다.',
   sty:'선수 특성을 쉼표로 넣습니다. 고정 특성은 숨은 타격 성향에서 정해집니다.',ct:'연봉·계약 기간·다년 계약·구단 옵션·FA 연수·외국인 계약과 병역을 고칩니다.',rec:'올해 기록을 보고, 필요하면 지웁니다. 통산과 지난 시즌은 그대로입니다.'};
 const edtTip=(k,l)=>{ const h=k==='name'?'':edtHint(k); return h?` <button type="button" class="hi-i" data-tip="${esc(l+': '+h)}" aria-label="${esc(l)} 설명">i</button>`:''; };
-function edtView(S,o){ o=o||{}; const T=edtSt(S); if(o.tid!=null)T.tid=o.tid; const tid=T.tid, g=T.g, cols=edtCols(g,tid,T.grp), L=edtRows(tid,g); T.ids=L.map(p=>p.id); T.cols=cols.map(c=>c[0]);
+/* ---------- bulk (owner 12-13): filters, multi-select, one change for all, copy; preview = 바뀐 칸 list, undo = 마지막 적용 되돌리기 ---------- */
+const EDT_MODES={set:'값으로 바꾸기',add:'더하기·빼기',pct:'퍼센트(%) 올리기·내리기',styAdd:'특성 넣기',styDel:'특성 빼기'};
+function edtFilterBar(T,g){ const F=T.f??={}, num=(k,ph)=>`<input class="edt-fn" type="number" inputmode="numeric" data-edr="tf.${k}" value="${esc(F[k]??'')}" placeholder="${ph}" aria-label="${ph}">`;
+  return `<div class="row edt-fb" role="group" aria-label="선수 거르기"><label>포지션 <select data-edr="tf.pos"><option value="">전체</option>${EDT_FPOS[g].map(x=>`<option value="${x}"${F.pos===x?' selected':''}>${esc(g==='P'?(x==='SP'?'선발':'구원'):(POSK[x]||x))}</option>`).join('')}</select></label>
+    <span class="edt-fr">나이 ${num('age0','최소')}~${num('age1','최대')}</span><span class="edt-fr">OVR ${num('ovr0','최소')}~${num('ovr1','최대')}</span>
+    <label>국적 <select data-edr="tf.fr"><option value="">전체</option><option value="d"${F.fr==='d'?' selected':''}>국내</option><option value="f"${F.fr==='f'?' selected':''}>외국인</option></select></label>
+    ${Object.values(F).some(v=>v!==''&&v!=null)?'<button class="btn small" data-a="edtFClr">거르기 지우기</button>':''}</div>`; }
+function edtBulkPanel(T,g,tid,L){ const sel=L.filter(p=>T.sel?.[p.id]).length, all=edtCols(g,tid,null).filter(([k])=>!EDT_BULK_SKIP.has(k)), B=T.bk??={k:'',mode:'set',v:''};
+  if(!all.some(([k])=>k===B.k))B.k=(all.find(([k])=>k.startsWith('r.'))||all[0]||[''])[0];
+  const modes=B.k==='sty'?['styAdd','styDel','set']:edtIsNum(B.k)?['set','add','pct']:['set']; if(!modes.includes(B.mode))B.mode=modes[0];
+  const opts=EDT_GROUPS.map(([gk,gl])=>{ const ks=edtCols(g,tid,gk).filter(([k])=>!EDT_BULK_SKIP.has(k)); return ks.length?`<optgroup label="${esc(gl)}">${ks.map(([k,l])=>`<option value="${esc(k)}"${B.k===k?' selected':''}>${esc(l)}</option>`).join('')}</optgroup>`:''; }).join('');
+  const sv=(a,lab)=>`<select data-edr="bk.v" aria-label="값">${a.map(([v,l])=>`<option value="${esc(v)}"${String(B.v)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const val=B.mode==='styAdd'||B.mode==='styDel'?sv(Object.keys(PLAY_STYLE).filter(k=>!!PS_PIT[k]===(g==='P')).map(k=>[PLAY_STYLE[k].l,PLAY_STYLE[k].l]))
+    :B.k==='team'?sv([...G.teams.map(t=>[String(t.id),tnick(t)]),[EDT_FA,'자유계약']]):B.k==='injClear'||B.k==='clrStats'?sv([['1','켜기']])
+    :B.mode==='set'&&EDT_LISTS[B.k]?sv(EDT_LISTS[B.k].map(x=>[x,B.k==='pos'?(POSK[x]||x):x]))
+    :`<input class="edt-fn edt-bv" data-edr="bk.v" value="${esc(B.v??'')}" ${B.mode==='set'&&!edtIsNum(B.k)?'':'inputmode="decimal" '}placeholder="${B.mode==='add'?'예: 3 또는 -1':B.mode==='pct'?'예: 10 또는 -5':'값'}" aria-label="값">`;
+  const C=T.cp??={src:'',grp:'abil'}; if(!L.some(p=>String(p.id)===String(C.src)))C.src=L[0]?String(L[0].id):'';
+  const undo=EDR_UNDO[0]&&/^표 편집/.test(EDR_UNDO[0].label)?EDR_UNDO[0].label:'', dis=sel?'':' disabled';
+  return `<details class="edt-bk"${sel||T.bkOpen?' open':''} data-edt-bk><summary><b>여러 선수 한꺼번에 고치기</b> · 선택 <span data-edt-n>${sel}</span>명</summary><div class="row edt-bkh"><button class="btn small" data-a="edtSelAll" data-v="all">보이는 ${L.length}명 모두 선택</button><button class="btn small" data-a="edtSelAll" data-v="none">선택 해제</button><span class="edt-g">Shift를 누르고 누르면 사이 선수를 한꺼번에 고릅니다.</span></div>
+    <div class="row edt-bkr"><label>항목 <select data-edr="bk.k">${opts}</select></label><label>방법 <select data-edr="bk.mode">${modes.map(m=>`<option value="${m}"${B.mode===m?' selected':''}>${EDT_MODES[m]}</option>`).join('')}</select></label>${val}<button class="btn small" data-a="edtBulkGo" data-edt-need${dis}>선택한 선수에 넣기</button></div>
+    <div class="row edt-bkr"><label>기준 선수 <select data-edr="cp.src">${L.map(p=>`<option value="${p.id}"${String(C.src)===String(p.id)?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>복사할 값 <select data-edr="cp.grp">${Object.entries(EDT_COPY).map(([k,l])=>`<option value="${k}"${C.grp===k?' selected':''}>${l}</option>`).join('')}</select></label><button class="btn small" data-a="edtCopyGo" data-edt-need${dis}>선택한 선수에 복사</button></div>
+    <p class="edt-g">넣거나 복사한 값은 아래 ‘바뀐 칸’에 바뀌기 전 → 후로 쌓입니다. 확인하고 적용을 누르세요.${undo?` <button class="btn small" data-a="edtUndoLast">마지막 적용 되돌리기 · ${esc(undo)}</button>`:''}</p></details>`; }
+function edtView(S,o){ o=o||{}; const T=edtSt(S); if(o.tid!=null)T.tid=o.tid; const tid=T.tid, g=T.g, cols=edtCols(g,tid,T.grp), L0=edtRows(tid,g), L=edtFilter(L0,T.f); T.ids=L.map(p=>p.id); T.cols=cols.map(c=>c[0]); T.sel??={};
   const scale=dv20()?'20-80':'100점';
   const bar=`<div class="row edr-bar edt-bar">${o.lockClub?`<b>${esc(tfull(tid))}</b>`:edtClubSel('tbt',tid,'구단')}
     <div class="chips" role="group" aria-label="타자·투수">${[['B','타자'],['P','투수']].map(([v,l])=>`<button data-a="edtG" data-v="${v}" class="${g===v?'on':''}" aria-pressed="${g===v}">${l}</button>`).join('')}</div>
-    <span class="edt-g">${L.length}명 · 능력치 ${scale} 표기 · Enter 아래 칸, Tab 옆 칸 · 엑셀에서 복사한 칸 붙여 넣기 가능</span></div>
+    <span class="edt-g">${L.length}${L.length!==L0.length?'/'+L0.length:''}명 · 능력치 ${scale} 표기 · Enter 아래 칸, Tab 옆 칸 · 엑셀에서 복사한 칸 붙여 넣기 가능</span></div>
     <div class="chips edt-grp" role="group" aria-label="고칠 항목">${EDT_GROUPS.map(([v,l])=>`<button data-a="edtGrp" data-v="${v}" class="${T.grp===v?'on':''}" aria-pressed="${T.grp===v}">${l}</button>`).join('')}</div>
     <div class="edt-g edt-gd">${esc(EDT_GRP_DESC[T.grp]||'')}${T.grp==='sty'?` 최대 ${PLAY_STYLE_MAX}개(고정 특성 포함), 없음이면 모두 지웁니다.<details class="edt-styl"><summary>넣을 수 있는 ${g==='P'?'투수':'타자'} 특성 보기</summary>${esc(Object.keys(PLAY_STYLE).filter(k=>!!PS_PIT[k]===(g==='P')).map(k=>PLAY_STYLE[k].l).join(', '))}</details>`:''}</div>`;
   const lists=Object.entries(EDT_LISTS).map(([k,a])=>`<datalist id="edt-l-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('');
   const detail=p=>`<button class="lnk edt-more" data-a="edrOpen" data-v="p:${p.id}" title="부상·계약 조건·소속 이동 등 자세히 고치기">자세히</button>`;
   const meta=p=>`${esc(p.isP?(p.role||'투수'):(POSK[p.pos]||p.pos))} · OVR ${dv(ovr(p))}${T.row[p.id]?` · <em class="bad">${esc(T.row[p.id])}</em>`:''}`;
   const body=edtNarrow()
-    ?`<div class="edt-cards">${L.map(p=>`<article class="edt-card${T.row[p.id]?' bad':''}${T.hit===p.id?' edt-hit':''}" data-row="${p.id}"><header>${avImg(p)}<div><b>${esc(p.name)}</b><span class="edt-g">${meta(p)}</span></div>${detail(p)}</header><div class="edt-cg">${cols.map(([k,l])=>{ const w=k==='injClear'||k==='clrStats'?'div':'label'; return `<${w} class="edt-cf"><span>${esc(l)}</span>${edtInput(T,p,k,l)}</${w}>`; }).join('')}</div></article>`).join('')}</div>`
-    :`<div class="tw edt-tw" data-tw-scroll><table class="tbl edt-t"><thead><tr>${cols.map(([k,l])=>`<th class="${k==='name'?'edt-pin':''}">${esc(l)}${edtTip(k,l)}</th>`).join('')}<th>정보</th></tr></thead><tbody>${L.map(p=>`<tr data-row="${p.id}" class="${T.row[p.id]?'bad':''}${T.hit===p.id?' edt-hit':''}">${cols.map(([k,l])=>`<td class="${k==='name'?'edt-pin':''}">${edtInput(T,p,k,l)}</td>`).join('')}<td class="edt-meta">${meta(p)} ${detail(p)}</td></tr>`).join('')}</tbody></table></div>`;
-  return `<div class="edt">${bar}${lists}${L.length?body:'<div class="edt-g">이 구단에 선수가 없습니다.</div>'}<section class="edt-diff" id="edt-diff" aria-live="polite">${edtDiffHtml(S,T)}</section></div>`; }
+    ?`<div class="edt-cards">${L.map(p=>`<article class="edt-card${T.row[p.id]?' bad':''}${T.hit===p.id?' edt-hit':''}" data-row="${p.id}"><header><input type="checkbox" class="edt-ck1" data-edt-sel="${p.id}"${T.sel[p.id]?' checked':''} aria-label="${esc(p.name)} 선택">${avImg(p)}<div><b>${esc(p.name)}</b><span class="edt-g">${meta(p)}</span></div>${detail(p)}</header><div class="edt-cg">${cols.map(([k,l])=>{ const w=k==='injClear'||k==='clrStats'?'div':'label'; return `<${w} class="edt-cf"><span>${esc(l)}</span>${edtInput(T,p,k,l)}</${w}>`; }).join('')}</div></article>`).join('')}</div>`
+    :`<div class="tw edt-tw" data-tw-scroll><table class="tbl edt-t"><thead><tr><th class="edt-ck1"><input type="checkbox" data-edt-all${L.length&&L.every(p=>T.sel[p.id])?' checked':''} aria-label="보이는 선수 모두 선택"></th>${cols.map(([k,l])=>`<th class="${k==='name'?'edt-pin':''}">${esc(l)}${edtTip(k,l)}</th>`).join('')}<th>정보</th></tr></thead><tbody>${L.map(p=>`<tr data-row="${p.id}" class="${T.row[p.id]?'bad':''}${T.hit===p.id?' edt-hit':''}${T.sel[p.id]?' edt-on':''}"><td class="edt-ck1"><input type="checkbox" data-edt-sel="${p.id}"${T.sel[p.id]?' checked':''} aria-label="${esc(p.name)} 선택"></td>${cols.map(([k,l])=>`<td class="${k==='name'?'edt-pin':''}">${edtInput(T,p,k,l)}</td>`).join('')}<td class="edt-meta">${meta(p)} ${detail(p)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="edt">${bar}${edtFilterBar(T,g)}${edtBulkPanel(T,g,tid,L)}${lists}${L.length?body:`<div class="edt-g">${L0.length?'조건에 맞는 선수가 없습니다.':'이 구단에 선수가 없습니다.'}</div>`}<section class="edt-diff" id="edt-diff" aria-live="polite">${edtDiffHtml(S,T)}</section></div>`; }
 const edtFoot=S=>{ const T=edtSt(S), n=edtCount(T.pend); return `<div class="row edr-foot edt-foot"><button class="btn primary" data-a="edtApply"${n?'':' disabled'}>적용(${n}칸)</button><span class="edt-g">바뀐 칸을 한 번에 적용합니다. 틀린 칸이 하나라도 있으면 아무것도 바꾸지 않습니다.</span></div>`; };
 function edtRefresh(S){ const T=edtSt(S), d=document.getElementById('edt-diff'); if(d)d.innerHTML=edtDiffHtml(S,T); const b=edrQ('[data-a="edtApply"]'); if(b){ const n=edtCount(T.pend); b.disabled=!n; b.textContent=`적용(${n}칸)`; } const wb=edrQ('[data-a="wzNext"][data-v="4"]'); if(wb)wb.disabled=!edtCount(T.pend); }
 /* typed cell -> pending (no sheet re-render) */
@@ -77,6 +99,7 @@ function edtTyped(el){ if(el.closest&&el.closest('#edr-pp')){ if(typeof ppTyped=
   const has=!!(T.pend[+id]&&Object.hasOwn(T.pend[+id],k)), e=has?edtErr(p,k,el.value):'';
   const box=el.type==='checkbox'?el.parentElement:el; box.classList.toggle('chg',has); box.classList.toggle('bad',!!e); if(e){ el.title=e; el.setAttribute('aria-invalid','true'); } else { el.removeAttribute('title'); el.removeAttribute('aria-invalid'); }
   edtRefresh(S); }
+function edtSelUi(T){ const n=(T.ids||[]).filter(id=>T.sel?.[id]).length, t=edrQ('[data-edt-n]'); if(t)t.textContent=n; const d=edrQ('[data-edt-bk]'); if(d&&n&&!d.open){ d.open=true; T.bkOpen=true; } document.querySelectorAll('#sheet [data-edt-need]').forEach(b=>{ b.disabled=!n; }); const a=edrQ('[data-edt-all]'); if(a)a.checked=!!n&&n===(T.ids||[]).length; }
 function edtFocus(key,sel){ const el=edrQ(`[data-tc="${CSS.escape(key)}"]`); if(!el)return false; el.focus({preventScroll:true}); try{ el.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(e){} if(sel)try{ el.select(); }catch(e){} return true; }
 /* Enter: same column next row (Shift: up). Tab: next cell (Shift: back). Cards: next input in order. Read-only cells are skipped. */
 function edtMove(el,dir,down){ const S=UI.edr, T=edtSt(S), [id,k]=el.dataset.tc.split('|');
@@ -122,8 +145,20 @@ Object.assign(A,{
   edtGrp(v){ const S=UI.edr; if(!S)return; if(EDT_GROUPS.some(([k])=>k===v))edtSt(S).grp=v; edrRedraw(); },
   edtUndo(v){ const S=UI.edr; if(!S)return; const T=edtSt(S), i=String(v).indexOf('|'), id=+String(v).slice(0,i), k=String(v).slice(i+1); edtUndo(T.pend,id,k); delete T.cell[id+'|'+k]; delete T.row[id]; edrRedraw(); },
   edtUndoAll(){ const S=UI.edr; if(!S)return; const T=edtSt(S); T.pend={}; T.cell={}; T.row={}; S.msg='바꾼 칸을 모두 되돌렸습니다.'; S.bad=false; edrRedraw(); },
-  edtApply(){ const S=UI.edr; if(!S)return; const T=edtSt(S), r=edtApply(T.tid,T.pend); T.cell=r.cell||{}; T.row=r.row||{};
-    if(r.err){ S.msg=r.err; S.bad=true; edrRedraw(); return; } T.pend={}; S.msg=`선수 ${r.n}명의 변경을 적용했습니다.`; S.bad=false; save(); render(); edrRedraw(); },
+  edtApply(){ const S=UI.edr; if(!S)return; const T=edtSt(S), ids=Object.keys(T.pend).map(Number).filter(id=>G.players[id]);
+    const tids=[...new Set([T.tid,...ids.map(id=>G.players[id].team),...ids.map(id=>T.pend[id].team).filter(v=>v!=null&&v!==EDT_FA).map(Number)])].filter(t=>Number.isInteger(t)&&G.teams[t]);
+    edrSnap(`표 편집 ${ids.length}명`,ids,tids); const r=edtApply(T.tid,T.pend); T.cell=r.cell||{}; T.row=r.row||{};
+    if(r.err&&!r.n){ EDR_UNDO.shift(); S.msg=r.err; S.bad=true; edrRedraw(); return; } if(r.err){ S.msg=r.err; S.bad=true; edrRedraw(); return; } T.pend={}; S.msg=`선수 ${r.n}명의 변경을 적용했습니다.`; S.bad=false; save(); render(); edrRedraw(); },
+  edtSelAll(v){ const S=UI.edr; if(!S)return; const T=edtSt(S); T.sel??={}; if(v==='none')T.sel={}; else for(const id of T.ids||[])T.sel[id]=true; edrRedraw(); },
+  edtFClr(){ const S=UI.edr; if(!S)return; edtSt(S).f={}; edrRedraw(); },
+  edtBulkGo(){ const S=UI.edr; if(!S)return; const T=edtSt(S), ids=(T.ids||[]).filter(id=>T.sel?.[id]), B=T.bk||{}; if(!ids.length){ S.msg='먼저 선수를 고르세요.'; S.bad=true; edrRedraw(); return; }
+    if(String(B.v??'').trim()===''){ S.msg='넣을 값을 적어 주세요.'; S.bad=true; edrRedraw(); return; }
+    const r=edtBulk(T.pend,ids,B); for(const id of ids){ delete T.row[id]; delete T.cell[id+'|'+B.k]; }
+    S.msg=`${edtLabel(B.k)}: ${r.n}명에게 넣었습니다.${r.skip.length?` ${r.skip.length}명은 건너뛰었습니다(${r.skip.slice(0,3).map(x=>x.name+' · '+x.why).join(', ')}${r.skip.length>3?' 등':''}).`:''} 아래 바뀐 칸을 확인하고 적용을 누르세요.`; S.bad=!r.n; edrRedraw(); },
+  edtCopyGo(){ const S=UI.edr; if(!S)return; const T=edtSt(S), ids=(T.ids||[]).filter(id=>T.sel?.[id]), C=T.cp||{}; if(!ids.length){ S.msg='먼저 선수를 고르세요.'; S.bad=true; edrRedraw(); return; }
+    const src=G.players[+C.src]; if(!src){ S.msg='기준 선수를 고르세요.'; S.bad=true; edrRedraw(); return; } const r=edtCopy(T.pend,+C.src,ids,C.grp);
+    S.msg=`${src.name}의 ${EDT_COPY[C.grp]||''} 값을 ${r.n}명에게 복사했습니다.${r.skip.length?` ${r.skip.length}명은 건너뛰었습니다.`:''} 아래 바뀐 칸을 확인하고 적용을 누르세요.`; S.bad=!r.n; edrRedraw(); },
+  edtUndoLast(){ const S=UI.edr; if(!S)return; if(!(EDR_UNDO[0]&&/^표 편집/.test(EDR_UNDO[0].label))){ S.msg='되돌릴 표 적용이 없습니다.'; S.bad=true; edrRedraw(); return; } const r=edrUndoLast(); S.msg=r.err||`되돌렸습니다: ${r.label}`; S.bad=!!r.err; if(!r.err){ save(); render(); } edrRedraw(); },
   wzGo(v){ const S=UI.edr; if(!S)return; const W=wzSt(S); W.step=clamp(+v||1,1,5); if(W.step<4)W.pv=null; S.msg=''; edrRedraw(); },
   wzStart(v){ const S=UI.edr; if(!S)return; wzSt(S).start=v==='empty'?'empty':'cur'; edrRedraw(); },
   wzHow(v){ const S=UI.edr; if(!S)return; wzSt(S).how=v==='xl'?'xl':'tbl'; edrRedraw(); },
@@ -153,10 +188,18 @@ if(typeof document!=='undefined'){
   document.addEventListener('paste',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr||el.closest('#edr-pp'))return; const t=e.clipboardData&&e.clipboardData.getData('text/plain'); if(!t||!/[\t\n]/.test(t.replace(/\r?\n$/,'')))return;
     e.preventDefault(); const S=UI.edr, T=edtSt(S), [id,k]=el.dataset.tc.split('|'), r=edtPaste(T.pend,{ids:T.ids,cols:T.cols},+id,k,t); for(const c of r.set){ delete T.cell[c.id+'|'+c.k]; delete T.row[c.id]; }
     S.msg=`${r.set.length}칸을 붙여 넣었습니다.${r.skip?` 표 밖이거나 고칠 수 없는 ${r.skip}칸은 건너뛰었습니다.`:''}`; S.bad=false; edrRedraw(); edtFocus(el.dataset.tc); });
+  /* selection: checkbox click (Shift = range in table order), header box = all visible; no re-render so scroll stays */
+  document.addEventListener('click',e=>{ const el=e.target; if(!el||!el.matches||!UI.edr)return; const S=UI.edr;
+    if(el.matches('[data-edt-sel]')){ const T=edtSt(S); T.sel??={}; const id=+el.dataset.edtSel, on=el.checked;
+      const ids=e.shiftKey&&T.lastSel!=null&&T.ids.includes(T.lastSel)?(()=>{ const a=T.ids.indexOf(T.lastSel), b=T.ids.indexOf(id); return T.ids.slice(Math.min(a,b),Math.max(a,b)+1); })():[id];
+      for(const x of ids){ if(on)T.sel[x]=true; else delete T.sel[x]; const c=edrQ(`[data-edt-sel="${x}"]`); if(c)c.checked=on; const tr=c&&c.closest('tr'); if(tr)tr.classList.toggle('edt-on',on); }
+      T.lastSel=id; edtSelUi(T); }
+    else if(el.matches('[data-edt-all]')){ const T=edtSt(S); T.sel??={}; for(const x of T.ids||[]){ if(el.checked)T.sel[x]=true; else delete T.sel[x]; } edrRedraw(); } });
   document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.edr)return; const k=el.dataset.edr, S=UI.edr;
     if(k==='tbt'){ const T=edtSt(S); if(edtCount(T.pend)){ el.value=String(T.tid); S.msg='바꾼 칸을 적용하거나 되돌린 뒤 구단을 바꿔 주세요.'; S.bad=true; edrRedraw(); return; } T.tid=el.value===EDT_FA?EDT_FA:+el.value; T.cell={}; T.row={}; S.msg=''; edrRedraw(); }
     else if(k==='homeT'){ const T=edtSt(S), v=el.value===EDT_FA?EDT_FA:+el.value; if(edtCount(T.pend)&&T.tid!==v){ S.msg='표에 적용하지 않은 칸이 있습니다. 표에서 적용하거나 되돌린 뒤 구단을 바꿔 주세요.'; S.bad=true; edrRedraw(); return; } T.tid=v; if(v!==EDT_FA){ S.tid=v; S.bulkTid=v; } S.msg=''; edrRedraw(); }
     else if(k==='xls'){ S.msg=''; S.bad=false; if(el.value==='all'){ S.v='excel'; edrRedraw(); if(G.cfg?.edrAck)exlLoad(); } else { S.v='bulk'; S.bulkTid=+el.value; S.bulkPreview=null; S.bulkRequest=null; edrRedraw(); } }
+    else if(k&&/^(tf|bk|cp)\./.test(k)){ const T=edtSt(S), [o,f]=k.split('.'); (T[o]??={})[f]=el.value; if(o==='bk'&&f!=='v'){ if(f==='k')T.bk.v=''; } if(o!=='bk'||f!=='v')edrRedraw(); }
     else if(k==='wzt'){ wzSt(S).tid=+el.value; }
     else if(el.matches('[data-wz-file]')&&el.files&&el.files[0])wzUpload(S,el.files[0]); });
 }

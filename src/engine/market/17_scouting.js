@@ -94,6 +94,8 @@ function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 �
   return Object.assign({},r,{who,sc,cur,ofp,tools,arch:archetype(tv,p),role:ofp!=null?roleOf(ofp,p):null,notes,risk,sd:ofp!=null?psd:99,conf:ofp!=null?sdConf(psd):'현재 능력만',exact:true});
 }
 function scoutReport0(p){
+  const saved=scRulesOn()?(p.foreign&&p.team==null?p.scRanges?.[G.user]?.report:p.team!==G.user?p.scProHold?.[G.user]:null):null;
+  if(saved)return saved;
   const past=scoutFormerReport(p);if(past)return past;
   const own=p.team===G.user&&!p.prospect; let sc=null, sd, who, futKnown=true, bias=0;
   if(p.prospect){ sc=obsScoutFor(p,G.user)||bestScout(p.region,p); sd=prosSd(sc,p); futKnown=!!sc&&dcObs(p,sc)>0; who=sc?`${sc.name} 스카우트(${sc.region||p.region})${sc.direct?' · 실제 현장 관찰':futKnown?' · 구단 관찰 자료 평가':' · 관찰 전 임시 현재능력 추정'}`:'담당 스카우트 없음 · 관찰 전 임시 현재능력 추정'; if(p.gmSeen===G.year){ sd=(sc?sd*.7:SCOUT_SD[2])*gmSchK(p); futKnown=true; who=sc&&sc.direct?`${sc.name} 스카우트(${sc.region||p.region}) · 단장 직접 관찰`:`단장 직접 관찰(${sc?sc.name+' 스카우트는 현장 관찰 기록 없음':'담당 스카우트 없음'})`; } }
@@ -194,8 +196,25 @@ function scgdCands(g){ g=g||scgdOf(); if(!g)return []; const on=new Set(G.pwatch
 const scgdObs=p=>Math.min(6,((p&&p.proObs)||{})[G.user]||0);
 const scgdLv=n=>n>=4?3:n>=2?2:1;
 function scgdFocus(id){ if(!(G.pwatch||[]).includes(id))return '관찰 명단에 있는 선수만 집중 스카우트할 수 있습니다.'; G.scgdFocus=G.scgdFocus===id?null:id; return G.scgdFocus?'이 선수를 집중 스카우트합니다. 조사가 두 배로 빨라집니다.':'집중 스카우트를 풀었습니다.'; }
+function scHoldDomestic(tid,reg){
+  if(!scRulesOn()||tid!==ME())return;
+  const away=(G.scAway=G.scAway||{});
+  (away[tid]=away[tid]||{})['pro:'+reg]=G.day;
+  for(const id of G.pwatch||[]){
+    const p=G.players[id];
+    if(!p||p.team===tid||p.team==null||teamScoutReg(p.team)!==reg||p.scProHold?.[tid])continue;
+    const r=scoutReport(p);
+    (p.scProHold=p.scProHold||{})[tid]=r;
+  }
+}
+function scProCanReport(p){
+  if(p.team==null)return true;
+  const reg=teamScoutReg(p.team);
+  if(G.scAway?.[G.user]?.['pro:'+reg]==null)return true;
+  return scClubScouts(G.user).some(s=>s.role==='pro'&&s.region===reg&&!scAdapting(s)&&(s.club==null||s.club===p.team));
+}
 function scgdWeek(){ if(G.unemp||WORLD_BUILD)return 0; G.pwatch=G.pwatch||[]; if(G.scgdFocus!=null&&!G.pwatch.includes(G.scgdFocus))G.scgdFocus=null;
-  for(const id of G.pwatch){ const p=G.players[id]; if(!p||p.team===G.user)continue; const O=p.proObs=p.proObs||{}; O[G.user]=Math.min(6,(O[G.user]||0)+(G.scgdFocus===id?2:1)); traitObserve(p,G.user,'scout'); }
+  for(const id of G.pwatch){ const p=G.players[id]; if(!p||p.team===G.user||!scProCanReport(p))continue; if(p.scProHold)delete p.scProHold[G.user]; const O=p.proObs=p.proObs||{}; O[G.user]=Math.min(6,(O[G.user]||0)+(G.scgdFocus===id?2:1)); traitObserve(p,G.user,'scout'); }
   const g=scgdOf(); if(!g)return 0; const A=G.pwAuto=(G.pwAuto||[]).filter(id=>G.pwatch.includes(id)); const room=Math.min(2,5-A.length,30-G.pwatch.length); if(room<=0)return 0;
   const pick=scgdCands(g).slice(0,room); if(!pick.length)return 0; for(const p of pick){ G.pwatch.unshift(p.id); A.push(p.id); }
   mail('스카우트팀장','국내 관찰 명단에 선수를 올렸습니다',`${pick.map(p=>`${p.name}(${p.team==null?'FA':tshort(p.team)} · ${posLabel(p)} · ${p.age}세 · 연봉 ${money(p.sal||0)})`).join('\n')}\n\n스카우트 센터 목표(${scgGoalTxt(g)}${g.pool!=='all'?' · '+SCGD_POOL[g.pool]:''})에 맞는 선수라 매주 지켜보겠습니다. 지켜볼수록 잠재력 평가가 정확해집니다. 필요 없으면 관찰 명단에서 빼 주세요(스카우트가 올린 선수는 5명까지).`,{kind:'스카우트',acts:[{l:'스카우트 센터',a:'go',v:'staff:scouts'}]});

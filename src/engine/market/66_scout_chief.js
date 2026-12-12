@@ -30,7 +30,14 @@ function scoutSlotTxt(role,key){ return `${SROLE[role]} · ${role==='intl'?IREG[
 /* 팀장이 미국으로 보낸 스카우트의 리그·동서: 다른 스카우트가 맡지 않은 넷(트리플A·미국 프로야구 × 동부·서부) 중 지식이 가장 낮은 곳. 같으면 트리플A 먼저(데려올 만한 선수가 많다) */
 function scoutChiefUs(s){ const taken=new Set((G.scouts||[]).filter(x=>x.id!==s.id&&x.role==='intl'&&x.region==='us'&&x.half).map(x=>sbLg(x)+':'+x.half)); let best=null,bk=1e9;
   for(const k of ['AAA:E','AAA:W','MLB:E','MLB:W']){ if(taken.has(k))continue; const [lg,h]=k.split(':'), K=wkKnow(G.user,lg,h); if(K<bk){ bk=K; best=k; } } return best||'AAA:E'; }
-function scoutPlanApply(quiet){ const P=scoutPlan().filter(x=>x.move); for(const x of P){ assignScout(x.s.id,x.role,x.key); if(x.role==='intl'&&x.key==='us'&&x.s.role==='intl'&&x.s.region==='us')try{ const k=scoutChiefUs(x.s); sbAssign(x.s.id,'intl',k); x.us=k; }catch(e){} }
-  if(P.length&&quiet){ const c=scoutChief(); mail('스카우트팀',`스카우트 배치 조정 ${P.length}명`,`${c?`${c.name} 스카우트팀장`:'스카우트팀장'}이 이번 달 배치를 바꿨습니다.\n\n${P.map(x=>`${x.s.name}: ${scoutSlotTxt(x.role,x.key)}${x.us?` · ${OVL_LBL[x.us.split(':')[0]]} ${WK_HALF_L[x.us.split(':')[1]]}`:''} (${x.why})`).join('\n')}\n\n바꾼 스카우트는 30일 동안 적응 기간입니다. 직접 배치하려면 스카우트팀 화면에서 '팀장에게 맡기기'를 끄세요.`,{kind:'스카우트'}); }
+function scoutPlanApply(quiet){
+  const P=scoutPlan().filter(x=>x.move&&!scMoveWhy(x.s)).filter(x=>{
+    if(x.role==='intl'&&x.key==='us'){
+      x.us=scoutChiefUs(x.s);
+      return !sbAssign(x.s.id,'intl',x.us);
+    }
+    return !assignScout(x.s.id,x.role,x.key);
+  });
+  if(P.length&&quiet){ const c=scoutChief(); mail('스카우트팀',`스카우트 배치 조정 ${P.length}명`,`${c?`${c.name} 스카우트팀장`:'스카우트팀장'}이 이번 달 배치를 바꿨습니다.\n\n${P.map(x=>`${x.s.name}: ${scoutSlotTxt(x.role,x.key)}${x.us?` · ${OVL_LBL[x.us.split(':')[0]]} ${WK_HALF_L[x.us.split(':')[1]]}`:''} (${x.why})`).join('\n')}\n\n바꾼 스카우트는 4주 동안 적응하며 8주 뒤 다시 배정할 수 있습니다. 직접 배치하려면 스카우트팀 화면에서 '팀장에게 맡기기'를 끄세요.`,{kind:'스카우트'}); }
   return P.length; }
 function scoutAutoMonthly(){ if(G.unemp)return; if(!G.scoutAuto){ try{ scoutSuggest(); }catch(e){} return; } try{ scoutPlanApply(true); }catch(e){} }

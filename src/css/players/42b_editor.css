@@ -188,3 +188,20 @@
 .edr-pp .pp-ars>span:first-child{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .edr-pp .pp-arsv{display:flex;align-items:center;gap:4px;flex:none;flex-wrap:nowrap}
 @media (max-width:560px){.edr-pp .pp-arsv input.edt-c{width:3.6em}}
+/* trait chip picker (12-13): editor popup and roster editor */
+.sty-pick{display:flex;flex-direction:column;gap:8px}.sty-cnt{margin:0;font-size:var(--ui-caption)}
+.sty-g{display:flex;flex-direction:column;gap:4px}.sty-gh{font-weight:700;font-size:var(--ui-body)}.sty-gn{font-weight:400;font-size:var(--ui-caption);color:var(--muted,#8b98a5)}
+.sty-cs{display:flex;flex-wrap:wrap;gap:4px}
+.sty-c{min-height:32px;padding:4px 10px;border:1px solid var(--line,#2a3440);border-radius:16px;background:transparent;color:inherit;font:inherit;font-size:var(--ui-body);line-height:20px;cursor:pointer}
+.sty-c.on{border-color:var(--acc,#2f81f7);background:color-mix(in srgb,var(--acc,#2f81f7) 18%,transparent)}.sty-c.fx{border-style:dashed}.sty-c:disabled{opacity:.45;cursor:default}.sty-c.on:disabled{opacity:.8}
+.sty-rv{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
+.sty-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.sty-help{margin:0;font-size:var(--ui-caption)}.sty-acts{gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.rse-sty{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* editor table bulk (12-13): filters, selection, one change for many */
+.edt-fb{gap:8px 12px;flex-wrap:wrap;align-items:center;margin:8px 0}.edt-fb label,.edt-fr,.edt-bkr label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.edt-fn{width:5em;min-height:32px;box-sizing:border-box}.edt-bv{width:8em}
+.edt-bk{border:1px solid var(--line,#2a3540);border-radius:6px;padding:8px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.edt-bkh,.edt-bkr{gap:8px;flex-wrap:wrap;align-items:center}.edt-bk>summary{cursor:pointer;min-height:28px;line-height:28px}.edt-bk:not([open]){padding:4px 8px}.edt-bk select{max-width:100%;min-height:32px}
+.edt-ck1{width:28px;text-align:center}.edt-ck1 input,.edt-card header>.edt-ck1{width:18px;height:18px;margin:0}
+.edt-t tr.edt-on td{background:color-mix(in srgb,var(--acc,#2f81f7) 10%,transparent)}
+@media (max-width:560px){.edt-fb label,.edt-fr,.edt-bkr label{white-space:normal;flex-wrap:wrap}.edt-bkr label{flex:1 1 100%}.edt-bk select{flex:1;min-width:0}}

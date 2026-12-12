@@ -144,3 +144,24 @@
 .gsearch-results{display:grid;max-height:min(60vh,480px);overflow-y:auto;margin-top:8px;overscroll-behavior:contain}.gsearch-results>button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer}.gsearch-results>button:hover,.gsearch-results>button:focus-visible{background:var(--panel2)}.gsearch-results>button>span{font-size:12px;color:var(--muted);text-align:right}.gsearch-results>p{padding:8px}
 @media(max-width:1200px){.gsearch{flex:0 0 36px;margin-inline:4px}.gsearch-toggle{justify-content:center;padding:4px;min-height:36px}.gsearch-toggle :is(span,kbd){display:none}}
 @media(max-width:700px){.gsearch-panel{top:64px;max-height:calc(100dvh - 88px)}.gsearch-toggle{min-height:40px}.gsearch-results{max-height:55dvh}}
+/* Shared list-settings modal; placement belongs here, content stays in its body. */
+.list-sheet{position:fixed;inset:0;margin:auto;padding:0;width:min(480px,calc(100% - 32px));max-width:none;max-height:80vh;max-height:80dvh;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 16px 48px #0009;overflow:hidden}
+.list-sheet[open]{display:flex;flex-direction:column}
+.list-sheet::backdrop{background:#0009}
+.list-sheet-head{display:flex;align-items:center;gap:8px;flex:none;padding:12px 16px;border-bottom:1px solid var(--line)}
+.list-sheet-head h2{flex:1;min-width:0;margin:0;font-size:var(--ui-heading)}
+.list-sheet-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:12px}
+.list-sheet-body h3{margin:0;font-size:var(--ui-body)}
+.list-sheet-open{overflow:hidden}
+.rcol-help{margin:0;font-size:var(--ui-body);line-height:1.5}
+.rcol-choices{display:flex;flex-direction:column;gap:4px}
+.rcol-choice{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:1px solid var(--line);padding:4px 0}
+.rcol-choice label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;font-size:var(--ui-body);overflow-wrap:anywhere;cursor:pointer}
+.rcol-choice input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--acc)}
+.rcol-arrows{display:flex;gap:4px;flex:none}
+.rcol-toolbar{flex:none;gap:8px;padding-block:4px}
+@media(max-width:600px){
+ .list-sheet .btn{min-height:44px;min-width:44px}
+ .list-sheet{inset:auto 0 0;margin:0;width:100%;max-height:85vh;max-height:85dvh;border-radius:16px 16px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+ .roster-list>.rcp-bar{flex:none;flex-wrap:wrap;gap:8px;padding-block:4px}
+}

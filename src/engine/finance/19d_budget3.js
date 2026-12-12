@@ -77,8 +77,15 @@ function b3NsMig(t){ const r=t.b3; if(!r||r.oMe==null)return; if(r.nsx==null){ l
   /* same for loan interest (r.lix): the interest the base projected for loans that already existed when the record was made (taken on or before r.d) */
   if(r.lix==null){ let li=0; try{ const L=loanList(t.id).filter(l=>(l.d??0)<=r.d), end=finYearEnd(); for(const l of L)li+=(l.accI||0)+l.bal*l.rate*Math.max(0,end-l.from)/365; }catch(e){} li=Math.round(li); r.lix=li; if(li)r.oMe=Math.round(r.oMe-li); } }
 function b3Daily(migrate=false){ if(!b3On())return; for(const t of G.teams){ const r=b3Of(t.id); if(r)ownerCapitalInit(t,r); b3OpsCutMig(t); b3NsMig(t); if(migrate&&r?.cx)continue; if(t.indie)try{ b3IndieCover(t.id); }catch(e){} if(G.day%7===0)try{ b3AiOps(t); }catch(e){} } }
-/* old saves: derive this season's budgets from the current (locked) budget. Idempotent (only when missing), no RNG */
-function b3Migrate(){ if(!b3On()||!G.teams.length)return; try{ b3Daily(true); ownerSeasonStart(G.day); }catch(e){} }
+/* Old saves: budget projections may first open the new club's sponsor book after a transfer. */
+function b3Migrate(){
+  if(!b3On()||!G.teams.length)return;
+  const restore=()=>{ b3Daily(true); ownerSeasonStart(G.day); };
+  try{
+    if(!G.spon||G.spon.initPending)withRng(rngHash('legacy-budget-sponsors',G.user,sponSeason()),restore);
+    else restore();
+  }catch(e){}
+}
 function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; } return r.oMe; } return r.R0; }
 function b3OpsUsed(tid,r){ return b3MeRun(tid)?b3OpsNow(tid):r.R0+r.uO; }
 function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-(r.cx?r.cx.base+r.cx.net:0), p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
@@ -162,4 +169,4 @@ function b3Settle(t,y,snap){ const x=snap&&snap[t.id]; if(!x||!x.s||!x.p||!x.o)r
 function b3TrustLine(tid,y){ const L=team(tid).b3last; if(!L||L.y!==y||!L.pen)return null; const nm=[L.cutS?'영입':'',L.cutP?'연봉':'',L.cutO||L.penO?'운영':''].filter(Boolean).join('·'); if(!nm&&L.mo)return ['영입 예산 운영비 전용',L.pen]; if(L.mo)return [`예산 초과(${nm}) · 영입 예산 운영비 전용`,L.pen]; return [`예산 초과(${nm})`,L.pen]; }
 /* header and finance texts */
 function b3Txt(tid=G.user){ const s=b3Left(tid,'s'), p=b3Left(tid,'p'), o=b3Left(tid,'o'); if(s==null)return `가용 자금 ${money(Math.max(0,spendable(tid)))}`; const m=v=>v<0?'-'+money(-v):money(v); return `영입 예산 ${m(s)} 남음 · 연봉 예산 ${m(p)} 남음 · 운영비 ${m(o)} 남음`; }
-function capexTxt(tid=G.user){ const t=team(tid); return `시설 공사 가용 자금 ${money(Math.max(0,spendable(tid)))}${t.indie&&newStadDue(tid)?'(신구장 분담금 제외)':''} · 보유 현금 ${money(Math.max(0,t.cash||0))}`; }
+function capexTxt(tid=G.user){ const t=team(tid); return `시설 공사 가용 자금 ${money(Math.max(0,spendable(tid)))}${t.indie&&newStadDue(tid)?'(신구장 분담금 제외)':''} · 보유 현금 ${(t.cash||0)<0?'-'+money(-(t.cash||0)):money(t.cash||0)}`; } /* cash-display 12-12: negative cash shown as is (was clamped to 0원) */
