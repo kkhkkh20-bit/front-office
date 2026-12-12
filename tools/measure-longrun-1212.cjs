@@ -61,9 +61,10 @@ if(H.ownerTrack){
   if(G.last?.y===G.year)return settle0.apply(this,arguments);
   const r=ownerRow(), t=G.unemp?null:team(G.user), before=t?.trust??null;
   const result=settle0.apply(this,arguments);
-  const report=G.last;
+  const report=G.last, evaluation=t?.ownerResult;
   r.settlement={tid:t?.id??null,before,after:t?report.trust.after:null,rank:t?report.order.findIndex(x=>x.tid===t.id)+1:null,
-    earned:t?.ownerResult?.earned??null,goals:t?.ownerResult?.met??null,bonus:t?.ownerResult?.bonus??0};
+    earned:evaluation?.earned??null,goals:evaluation?.met??null,bonus:evaluation?.bonus??0,
+    detail:evaluation?.goals??null,trustDelta:t?report.trust.after-before:null};
   return result;
  };
 }

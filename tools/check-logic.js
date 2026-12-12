@@ -23052,9 +23052,48 @@ const ownerRealFixture=()=>{
   G.day=G.cal.open;
   for(const t of G.teams)t.trust=55;
   b3Daily();
-  ownerSeasonStart(G.day);
+  ownerSeasonStart(G.day,true);
   return [team(G.user),G.teams.find(t=>t.id!==G.user&&!t.indie)];
 };
+T('[구단주 목표 난이도 1212] 전력과 지난 순위로 정한 목표를 모든 구단에 고정한다',()=>{
+  const [u,a]=ownerRealFixture(), n=G.teams.length, rng=__rngCalls();
+  const order=[u.id,...G.teams.filter(t=>t!==u&&t!==a).map(t=>t.id),a.id];
+  const strong=ownerPlanFor(u,1.2,order), weak=ownerPlanFor(a,.8,order);
+  ok(strong.rank<=2&&weak.rank>=n-2,'전력이 다른 구단에 같은 순위 요구');
+  const before=JSON.stringify(G.teams.map(t=>t.ownerPlan));
+  ownerSeasonStart(G.day);
+  ok(JSON.stringify(G.teams.map(t=>t.ownerPlan))===before,'잠근 목표를 다시 작성');
+  for(const t of [u,a]){
+    const status=ownerSeasonStatus(t.id,null);
+    ok(Object.values(status).every(g=>['easy','normal','hard'].includes(g.difficulty)),'난이도 누락');
+  }
+  ok(__rngCalls()===rng,'목표 설정이나 조회가 주 난수를 사용');
+});
+T('[구단주 목표 난이도 1212] 구버전 시즌을 불러와도 이미 정한 목표를 바꾸지 않는다',()=>{
+  const [u]=ownerRealFixture(), rng=__rngCalls();
+  const rank=G.goals?.rank??5;
+  G.goals={...G.goals,y:G.year,rank};
+  for(const t of G.teams)delete t.ownerPlan;
+  G.day=G.cal.open+1;
+  ownerSeasonStart(G.day);
+  const old=JSON.stringify(G.teams.map(t=>t.ownerPlan));
+  ownerSeasonStart(G.day,true);
+  ok(u.ownerPlan.rank===rank&&u.ownerPlan.youth===1&&!u.ownerPlan.v,'진행 중 목표를 새 규칙으로 교체');
+  ok(JSON.stringify(G.teams.map(t=>t.ownerPlan))===old&&__rngCalls()===rng,'목표 이관이 비멱등이거나 난수를 사용');
+});
+T('[구단주 목표 난이도 1212] 결산 평가는 좋은 시즌과 부진한 시즌의 조정 범위를 지킨다',()=>{
+  for(const raw of [-100,0,100]){
+    for(const met of [0,1]){
+      const d=ownerRatingDelta(met,raw);
+      ok(-25<=d&&d<=-10,'목표 미달 감점 범위 '+d);
+    }
+    for(const met of [3,4]){
+      const d=ownerRatingDelta(met,raw);
+      ok(3<=d&&d<=8,'목표 달성 가점 범위 '+d);
+    }
+    ok(ownerSeasonDelta({v:2,met:3},raw)===ownerRatingDelta(3,raw),'공통 시즌 평가식 불일치');
+  }
+});
 T('[구단주 재정 현실화 1212] 세 예산 잔액 총합과 전용 승인 횟수는 사용자·AI가 같은 규칙으로 적용한다',()=>{
   const clubs=ownerRealFixture(), rng=__rngCalls();
   for(const t of clubs){
@@ -23082,7 +23121,8 @@ T('[구단주 재정 현실화 1212] 약정된 잔액과 승인 한도, 신뢰 �
 });
 T('[구단주 재정 현실화 1212] 공통 시즌 목표가 예산 포상과 계약 연장 자격을 결정한다',()=>{
   const [u,a]=ownerRealFixture(), y=G.year, rng=__rngCalls();
-  const good={supCap:100,support:0}, bad={supCap:100,support:200};
+  // old→new: compare operating balance after removing parent funding, rather than the support-cap ratio.
+  const good={net:10000,supCap:100,support:0}, bad={net:-10000,supCap:100,support:200};
   ok(u.ownerPlan.y===y&&a.ownerPlan.y===y,'개막에 목표 없음');
   const no=ownerSeasonSettle(u,y,G.teams.length+1,bad,{att:0,cap:100});
   const yes=ownerSeasonSettle(a,y,1,good,{att:100,cap:100});

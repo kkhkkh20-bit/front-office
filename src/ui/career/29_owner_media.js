@@ -73,7 +73,7 @@ function ownerView(){
     :'<p class="small muted">시즌 목표는 개막일에 구단주가 정합니다.</p>';
   const log=(G.ownerLog||[]).map(x=>`<div class="olog"><span class="pill ${x.mood==='만족'?'good':x.mood==='관망'?'':'bad'}">${x.m}월 ${x.mood}</span><p class="small">${esc(x.txt)}</p><span class="small muted">신뢰 ${x.trust} (${x.delta>=0?'+':''}${x.delta})</span></div>`).join('');
   return csec('시즌 목표와 보상',ownerGoalsPanel(t,budget()))+csec('예산 잔액과 전용',ownerBudgetPanel(t))+(typeof scnOwnerSec==='function'?scnOwnerSec():'')+ownershipCard(G.user)+csec('구단주 신뢰와 월간 보고',`<div class="row between"><div><b>이번 시즌 평가 기준: ${ow.label}</b><p class="small muted">${ow.msg}</p></div><div class="trustbox"><span class="small muted">구단주 신뢰</span><b class="num">${t.trust}</b>${gauge(t.trust,25,60)}</div></div>
-    ${t.trust<25&&!expYr(G.user)?'<div class="note bad">구단주 신뢰가 바닥입니다. 시즌이 끝날 때 12 아래로 떨어지면 경질됩니다.</div>':''}
+    ${t.trust<25&&!expYr(G.user)?`<div class="note bad">구단주 신뢰가 바닥입니다. 시즌이 끝날 때 ${ownerFireFloor(t)} 아래로 떨어지면 경질됩니다.</div>`:''}
     ${ownershipGoalNote()}<div class="goals">${goals}</div>
     <p class="small muted">구단주는 매달 말 순위·여론·언론·재정 보고를 받고, 시즌 결산 때는 위의 네 가지 목표를 평가합니다.</p>`)
    +(log?csec('월간 보고 기록',`<div class="ologs">${log}</div>`):'');
@@ -81,18 +81,21 @@ function ownerView(){
 /* PC 구단주·목표(FM 구단 비전처럼): 왼쪽 목표 줄·평가 기록, 오른쪽 구단주 피드백, 아래 재정·요청 기록·요청 통계·예산 조정 */
 function ownerGoalsPanel(t,b){
   const tid=t.id, ended=t.ownerResult?.y===G.year?t.ownerResult:null, rec=G.sea?.rec?.[tid];
-  const goals=ended?.goals??ownerSeasonStatus(tid,rec&&(rec.w+rec.l+(rec.t||0))>0?rankOf(tid):null,null,null,t.indie?b.I-b.E:projSupport());
+  const operating=t.ownerPlan?.v===2, cashGoal=operating||t.indie;
+  const projected=operating?b.I-b.E-(b.capital||0):t.indie?b.I-b.E:projSupport();
+  const goals=ended?.goals??ownerSeasonStatus(tid,rec&&(rec.w+rec.l+(rec.t||0))>0?rankOf(tid):null,null,null,projected);
   if(!goals)return '<p class="small muted keep">시범경기를 시작할 때 시즌 목표를 받습니다.</p>';
   const pct=n=>Math.round(n*100)+'%', show=(x,f)=>x.value==null?'기록 대기':f(x.value);
   const {rank,crowd,youth,finance}=goals;
   const met=ownerGoalsMet(goals);
+  const level={easy:'쉬움',normal:'보통',hard:'어려움'};
   const lines=[
     ['정규시즌 순위',rank.target+'위 이내',show(rank,v=>v+'위'),rank],
     ['홈 관중 점유율',pct(crowd.target)+' 이상',show(crowd,pct),crowd],
     ['24세 이하 선수',youth.target+'명 이상',show(youth,v=>v+'명'),youth],
-    [t.indie?'구단 수지':'모기업 지원 비율',t.indie?'흑자 또는 균형':pct(finance.target)+' 이하',show(finance,t.indie?money:pct)+(ended?'':' 예상'),finance]
+    [operating?'구단 수지 (지원·출자 제외)':t.indie?'구단 수지':'모기업 지원 비율',operating?money(finance.target)+' 이상':t.indie?'흑자 또는 균형':pct(finance.target)+' 이하',show(finance,cashGoal?money:pct)+(ended?'':' 예상'),finance]
   ];
-  return `<ul class="owner-goal-list">${lines.map(([l,target,current,g])=>`<li><b>${l}</b><span class="muted">${target}</span><span class="num ${g.ok?'good':''}">${current}${g.ok?' · 달성':''}</span></li>`).join('')}</ul>
+  return `<ul class="owner-goal-list">${lines.map(([l,target,current,g])=>`<li><b>${l}${g.difficulty?` <span class="pill" aria-label="난이도 ${level[g.difficulty]}">${level[g.difficulty]}</span>`:''}</b><span class="muted">${target}</span><span class="num ${g.ok?'good':''}">${current}${g.ok?' · 달성':''}</span></li>`).join('')}</ul>
     <p class="small"><b>${met}/4개 달성${ended?'':' 중'}</b> · ${OWNER_GOAL_MIN}개 이상 달성 시 계약 연장 심사${t.indie?'':' 및 다음 시즌 영입 예산 포상'}${ended?.bonus?' '+money(ended.bonus):''}</p>
     <p class="small muted keep">육성은 팀에서 223타석 또는 80이닝 이상 뛴 국내 선수를 셉니다.</p>`;
 }
@@ -132,7 +135,7 @@ function ownerDash(){ prInit(); const t=team(G.user), currentOw=OWNER[t.owner], 
     <section class="card own-adj"><h3 class="fmd-h">예산 잔액과 전용</h3>${ownerBudgetPanel(t)}<details><summary class="small">추가 지원 요청</summary>${t.indie?'<p class="small muted">독립구단(모기업 지원 없음)</p>':`${ownFundView()}${fmOn()?'':meetDoor('own')}<p class="small">예산 여유 <b>${money(b.roomGoal)}</b>${b.extra>0?` · 수입 +<b class="good">${money(b.extra)}</b>`:''}</p><p class="fmd-note">시즌 3회까지 요청 ${hiI(`승인 여부는 구단주 신뢰, 성향(${currentOw.label}), 순위, 요청 금액과 목적에 따라 달라지고, 반려되면 신뢰가 조금 떨어집니다.`)}</p>`}</details></section>
     <section class="card own-plan"><h3 class="fmd-h">구단주 평가 기록</h3>${it.bar}${plan}</section>
     <section class="card own-fb">${fmOn()?meetDoor('own'):''}${ownershipCard(G.user)}${(()=>{ const g=G.goals; if(!g||g.y!==G.year||!g.pre||g.talk||period()!=='pre')return ''; return `<div class="note"><b>시즌 목표 상의</b> · 구단주 제시 ${g.rank}위 이내. 개막(${dmd(G.cal.open)}) 전까지 한 번 상의할 수 있습니다.<div class="row" style="margin-top:6px"><button class="btn small" data-a="goalTalk" data-v="ok">그대로 수락</button>${g.rank>1?`<button class="btn small" data-a="goalTalk" data-v="up">${g.rank-1}위로 높여 제안</button>`:''}<button class="btn small" data-a="goalTalk" data-v="down"${g.rank>=8?' disabled':''}>${Math.min(8,g.rank+1)}위로 낮춰 요청</button></div></div>`; })()}<div class="fmd-top"><div><h3 class="fmd-h">구단주 피드백</h3><p class="small">이번 시즌 평가 기준 <b>${ow.label}</b> ${hiI(ow.msg)}</p></div><div class="fmd-st"><span>구단주 신뢰</span><b class="fmd-big">${t.trust}</b>${gauge(t.trust,25,60)}</div></div>
-      <div class="own-sum ${band[1]}">구단주 신뢰 <b>${band[0]}</b>${OL[0]?` · ${OL[0].m}월 보고 ${OL[0].mood}`:''}${t.trust<25?' · 시즌 말 12 아래면 경질':''}</div>
+      <div class="own-sum ${band[1]}">구단주 신뢰 <b>${band[0]}</b>${OL[0]?` · ${OL[0].m}월 보고 ${OL[0].mood}`:''}${t.trust<25?` · 시즌 말 ${ownerFireFloor(t)} 아래면 경질`:''}</div>
       <h4 class="fmd-k">구단 명성 <span class="stars-t">${starTxt(prestigeStars(pv))}</span> ${pv}점 · 리그 ${PL.indexOf(pv)+1}위</h4><div class="own-pr">${parts.map(x=>`<span><i>${esc(x[0])}</i><b class="${x[1]>=0?'good':'bad'}">${x[1]>=0?'+':''}${Math.round(x[1])}</b></span>`).join('')||'<p class="small muted">기본 점수만</p>'}</div>
       <h4 class="fmd-k">주요 사건</h4>${ev(good,'good','▲')}<h4 class="fmd-k">주요 비판점</h4>${ev(bad,'bad','▼')}
       <h4 class="fmd-k">이번 시즌 합의한 평가 비중 (${ow.label})</h4><div class="own-w">${[['정규시즌 순위',w[0]],['재정(적자 보전)',w[2]],['팬 여론',w[3]],['언론 논조',w[3]*.6+.4]].map(([l,v])=>`<span>${l}</span>${fmBar(v,1.8)}<b>${v.toFixed(1)}</b>`).join('')}</div>
