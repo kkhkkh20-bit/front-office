@@ -85,6 +85,7 @@ async function check(page,width,height){
   assert.equal(await page.locator('#sheet .sheet:visible').count(),0,'Opening row traits must not navigate');
   await bounds('Roster');
   await summary.click();
+  await grid.evaluate(el=>{el.scrollLeft=0;});
   await shot('roster');
 
   const book=page.getByRole('button',{name:'특성 도감',exact:true}).first();

@@ -99,7 +99,7 @@ function traitChange(p,tid,y,k,gain,cause){
   return true;
 }
 function traitSlump(p,y){
-  const rows=p.gl?.y===y?p.gl.g:[];
+  const rows=p.gl?.y===y?(p.gl.g||[]):[];
   let start=0;
   for(let end=0;end<rows.length;end++){
     while(rows[start][0]<rows[end][0]-34)start++;
@@ -128,7 +128,14 @@ function traitWinter(y){
   if(WORLD_BUILD||G.styWinter===y||G.cal?.y!==y)return;
   G.styWinter=y;
   const pros=Object.values(G.players).filter(p=>p.team!=null&&team(p.team)&&!p.prospect&&!isAway(p)&&!(p.joinY>y));
-  const full=p=>(p.mvD??-Infinity)<=G.cal.open&&(seasonTotalT(p,y,'1군',p.team)?.g||0)>=(p.isP?12:40);
+  const full=p=>{
+    if((p.mvD??-Infinity)>G.cal.open)return false;
+    let games=0;
+    for(const h of p.hist||[]){
+      if(h.y===y&&h.t===p.team&&!h.y2&&h.src!=='import'&&(h.lvl==='1군'||h.lvl==='퓨처스'))games+=h.g||0;
+    }
+    return games>=(p.isP?12:40);
+  };
   const vets=new Map(), mvps=new Set((G.psMvp?.[y]?.g||[]).map(r=>r[2]));
   for(const p of pros){
     if(p.age<32||!full(p))continue;
@@ -141,10 +148,10 @@ function traitWinter(y){
     const check=(cause,odds,options)=>options.length?withRng(rngHash('trait-winter',y,p.id,tid,cause),()=>R()<odds?options[Math.floor(R()*options.length)]:null):null;
     let loss=null, reason=null;
     const physical=rolled.filter(k=>TRAIT_PHYSICAL.has(k));
-    const returned=(p.injHist||[]).some(h=>h.days>=45&&h.bk>=G.cal.open&&(p.gl?.y===y&&p.gl.g.at(-1)?.[0]>=h.bk));
-    if(returned&&(loss=check('recovery',.22,physical)))reason='recovery';
-    else if(p.age>=34&&(loss=check('age',.13+Math.min(.12,(p.age-34)*.025),physical)))reason='age';
-    else if(rolled.length&&traitSlump(p,y)&&(loss=check('slump',.11,rolled)))reason='slump';
+    const returned=(p.injHist||[]).some(h=>h.days>=45&&h.bk>=G.cal.open&&(p.gl?.y===y&&p.gl.g?.at(-1)?.[0]>=h.bk));
+    if(returned&&(loss=check('recovery',.27,physical)))reason='recovery';
+    else if(p.age>=34&&(loss=check('age',.16+Math.min(.12,(p.age-34)*.025),physical)))reason='age';
+    else if(rolled.length&&traitSlump(p,y)&&(loss=check('slump',.16,rolled)))reason='slump';
     if(loss){ traitChange(p,tid,y,loss,false,reason); continue; }
     if(current.length>=PLAY_STYLE_MAX)continue;
     const cands=traitCandidates(p);
@@ -153,7 +160,7 @@ function traitWinter(y){
     if(p.age>=32||!full(p))continue;
     const mentors=vets.get(tid+':'+p.pos)||[];
     const shared=new Set(mentors.flatMap(playStyles));
-    const learned=check('mentor',.23,cands.filter(k=>shared.has(k)&&psFit(p,k)>=-.35));
+    const learned=check('mentor',.28,cands.filter(k=>shared.has(k)&&psFit(p,k)>=-.35));
     if(learned)traitChange(p,tid,y,learned,true,'mentor');
   }
 }
