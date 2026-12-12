@@ -21845,6 +21845,25 @@ T('[고교4단계 정원] 기존 선수와 새 입학분을 예약하고 정원 
   ok(roster.B.length===30&&roster.B.length+roster.P.length===HS4_COL_ROSTER,'기존 추적 선수를 유지하고 등록 명단만 제한');
 });
 
+T('[드래프트 12-12 rookie-stars] 첫 드래프트 뒤 연도 전환 클래스만 특급 신인 등급(eliteTail): 연 0~3명, 66~69.5 또는 세대 재능 72~78, 모양 보정 제외, 고교·대학·복귀 후보 동일, 주 난수 불변. 보드 별 범위·잠재력 순위는 우리 추정만',()=>{ fresh();
+  ok(DR_ELITE===0,'평소 DR_ELITE 꺼짐'); ok(eliteTail(G.draftClass)===0,'새 게임 클래스(첫 드래프트)에 특급 등급 적용');
+  ok(ELITE_K.length===4&&ELITE_K[3]===1&&ELITE_G>0&&ELITE_G<=.3&&ELITE_LO===66&&ELITE_HI<70,'상수 '+ELITE_K+' '+ELITE_G);
+  const mk=(n,o)=>{ const L=[]; for(let i=0;i<n;i++){ const p=newPlayer(Object.assign({age:18,base:35,pot:i%2?58:50},o||{})); p.prospect=true; L.push(p); } return L; };
+  let hs=0, col=0, tot=0, gen=0, yrs=0, zero=0; const y0=G.year;
+  for(let k=0;k<60;k++){ G.year=y0+1+k; const A=mk(20), B=mk(10,{age:22,base:40,college:true}), C=mk(6); C.forEach(p=>{ p.hs4School='시험고'; p.potS=1; }); const ids=A.concat(B,C).map(p=>p.id); const pot0=new Map(ids.map(id=>[id,G.players[id].pot]));
+    const rng=FO_RNG; let n=0, got; DR_ELITE=1; try{ FO_RNG=()=>{ n++; return FO_RNG0(); }; got=eliteTail(ids); }finally{ FO_RNG=rng; DR_ELITE=0; }
+    ok(n===0,'주 난수 '+n+'번 씀'); ok(got>=0&&got<=3,'한 해 특급 수 '+got); yrs++; if(!got)zero++;
+    const S=ids.map(id=>G.players[id]).filter(p=>p.starT===G.year); ok(S.length===got,'표시 수 불일치');
+    for(const p of S){ ok(pot0.get(p.id)>=STAR_MIN,'잠재력 56 미만이 특급'); ok(p.potS===1,'모양 보정 표식 없음'); ok(p.starG?p.pot>=STAR_LO&&p.pot<=STAR_HI:p.pot>=ELITE_LO&&p.pot<=ELITE_HI,'특급 잠재력 범위 '+p.pot+' g'+p.starG); ok(ovr(p)<p.pot&&ovr(p)<=STAR_CUR+.2,'지금 능력 '+ovr(p)); const v=p.pot; ok(!potShape(p)&&p.pot===v,'모양 보정이 다시 깎음'); tot++; if(p.starG)gen++; if(p.college)col++; if(p.hs4School)hs++; }
+    for(const id of ids){ const p=G.players[id]; if(p.starT)continue; ok(p.pot===pot0.get(id),'특급 아닌 후보 잠재력 바뀜'); } }
+  G.year=y0; const m=tot/yrs; ok(m>.9&&m<2,'연평균 특급 '+m.toFixed(2)); ok(zero<yrs*.3,'0명 해 '+zero+'/'+yrs); ok(col>0&&hs>0,'대학·고교리그 복귀 후보도 뽑힘 '+col+'/'+hs); ok(gen>0&&gen<tot*.45,'세대 재능 비율 '+gen+'/'+tot);
+  const Lo=mk(5); Lo.forEach(p=>{ p.ovsRet=true; }); const Lf=mk(5); Lf.forEach(p=>{ p.foreign=true; }); DR_ELITE=1; try{ for(let k=0;k<30;k++){ G.year=y0+100+k; eliteTail(Lo.concat(Lf).map(p=>p.id)); } }finally{ DR_ELITE=0; G.year=y0; } ok(Lo.concat(Lf).every(p=>!p.starT),'해외 유턴·외국인이 특급');
+  const r1=potStarRange({ofp:66.5,sd:6,cur:40}), r2=potStarRange({ofp:66.5,sd:3,cur:40}), r3=potStarRange({ofp:70,sd:3,cur:45});
+  ok(r1.lo<r1.hi&&r1.hi===5&&potRangeTxt(r1)==='4~5성','보통 확신 경계 후보 범위 '+potRangeTxt(r1)); ok(r3.lo===r3.hi&&r3.st===5&&potRangeTxt(r3)==='5성','확실한 5성 '+potRangeTxt(r3)); ok((r2.hi-r2.lo)<=(r1.hi-r1.lo),'확신 높으면 범위가 좁음'); ok(potStarRange({ofp:null})===null,'미평가 범위');
+  makeDraftClass(); const P=draftBoardPool(); P.slice(0,40).forEach((p,i)=>{ p.amObs={[G.user]:2+i%6}; }); const save=JSON.stringify(P.map(p=>[p.id,p.pot])); const rng=FO_RNG; let n=0, R; try{ FO_RNG=()=>{ n++; return FO_RNG0(); }; R=dClassPotRank(); }finally{ FO_RNG=rng; }
+  ok(n===0,'순위 계산이 주 난수 '+n+'번 씀'); ok(JSON.stringify(P.map(p=>[p.id,p.pot]))===save,'순위 계산이 잠재력 변경'); ok(R.n>0&&R.m.size===R.n,'순위 없음');
+  const est=P.map(p=>[p.id,potVal(scoutReport(p))]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]||a[0]-b[0]); ok(est[0]&&R.m.get(est[0][0])===1&&R.m.get(est[est.length-1][0])===est.length,'우리 추정 순서와 순위 불일치'); });
+
 T('[post-review 12-11 미국직행 설득] 이벤트 뒤 정원이 차도 우리 설득 클릭은 옛 규칙처럼 본 난수를 한 번 쓰고 닫힌다(review6 12-12 #4: postreview3의 막힘에서 옛 규칙으로 복귀). 정원이 찬 전체 1순위 구단도 실제 드래프트처럼 설득한다',()=>{fresh();const U=G.user;const ar=id=>teamArea(id);
   const ids=G.teams.map(t=>t.id);const A=ids.find(id=>id!==U&&ar(id)&&ar(id)!==ar(U));ok(ar(U)&&A!=null,'준비: 연고 권역이 다른 두 구단');
   const r1=[A,U,...ids.filter(id=>id!==A&&id!==U)];const pid=G.draftClass.map(id=>G.players[id]).find(x=>x&&x.prospect&&!x.college).id;
