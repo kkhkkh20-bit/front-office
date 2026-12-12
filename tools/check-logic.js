@@ -23390,6 +23390,48 @@ T('[12-12 roster-easy 선수 창] 인기(명성)·포지션 경험·구단 인�
   ok(subsOf(p).includes(other),'경험 50 이상이면 그 위치를 맡음');
   const t=G.teams[ai]; ok(edrTeam(ai,{tpop:'200'}).err&&!edrTeam(ai,{tpop:'120'}).err&&Math.abs(t.pop-1.2)<1e-9,'구단 인기 범위·적용');
 });
+T('[12-12 roster-easy 구종] 구종을 더하고 고치면 검사·비율 정규화 뒤 저장되고, 투구 엔진 경기에서 그 구종을 실제로 던진다(숫자 깨짐 없음)',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const P=Object.values(G.players).filter(x=>x.team===G.user&&x.isP), p=P[0], b=Object.values(G.players).find(x=>x.team===G.user&&!x.isP);
+  ok(edrArsenal(b.id,{list:[],fbU:100}).err,'타자 거절');
+  ok(edrArsenal(p.id,{list:[{k:'없는공',q:0,u:10}],fbU:50}).err&&edrArsenal(p.id,{list:[{k:'커브',q:30,u:10}],fbU:50}).err&&edrArsenal(p.id,{list:[{k:'커브',q:0,u:10},{k:'커브',q:0,u:10}],fbU:50}).err
+    &&edrArsenal(p.id,{list:PITCHES.map(k=>({k,q:0,u:10})),fbU:50}).err&&edrArsenal(p.id,{list:[{k:'커브',q:0,u:0}],fbU:0}).err&&edrArsenal(p.id,{list:[],fbU:50,velo:170}).err&&!isEdited(),'범위·중복·개수·비율·구속 검사');
+  const r=edrArsenal(p.id,{list:[{k:'스위퍼',q:5,u:3},{k:'커브',q:-2,u:1}],fbU:4,velo:150});
+  ok(!r.err&&p.fbU+p.ars.reduce((a,x)=>a+x.u,0)===100&&p.ars[0].k==='스위퍼'&&veloOf(p)===150&&isEdited(),'비율 합 100으로 맞춤·구속: '+JSON.stringify([p.fbU,p.ars]));
+  const prof=pitchProfile(p); ok(prof.pitches.map(x=>x.name).join()==='직구,스위퍼,커브'&&prof.pitches.every(x=>Number.isFinite(x.value)&&Number.isFinite(x.use)),'구종 자료: '+JSON.stringify(prof.pitches));
+  const a=edrArsenalOf(p); ok(a.velo===150&&a.list[0].k==='스위퍼'&&Math.abs(a.list[0].q-5)<.01,'편집 표시 값 되읽기');
+  for(const q of P)edrArsenal(q.id,{list:[{k:'스위퍼',q:4,u:60}],fbU:40}); /* every user pitcher: fastball + sweeper only */
+  G.day=G.cal.open; for(const t of G.teams)setEntry(t.id); const other=G.teams.find(t=>t.id!==G.user).id; PITCH_ENGINE=1; let g; try{ g=simGame(G.day,G.user,other,false); }finally{ PITCH_ENGINE=0; }
+  const rec=gameRecord(G.day,G.user,other,g,''); let sw=0, bad=0, nan=0;
+  for(const row of rec.pbp){ if(typeof row[1]!=='number')continue; const seq=storedPitchSequence(row); if(!seq)continue; const pit=G.players[row[2]]; if(!pit||pit.team!==G.user)continue;
+    for(const x of seq){ if(x.t==='스위퍼')sw++; else if(x.t!=='직구')bad++; if(x.v!=null&&!Number.isFinite(+x.v))nan++; } }
+  ok(sw>0&&bad===0&&nan===0,'편집한 구종을 던짐: 스위퍼 '+sw+' 다른 구종 '+bad+' NaN '+nan);
+});
+T('[12-12 roster-easy 모기업·영구결번] 어느 구단이든 모기업 이름·재무를 고치고, 영구결번을 지정하면 그 번호를 쓸 수 없고 해제하면 다시 쓸 수 있다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; const ai=G.teams.find(t=>t.id!==G.user&&!t.indie).id, rng=__rngCalls();
+  ok(edrTeam(ai,{pName:'a'}).err&&edrTeam(ai,{pHealth:99}).err&&!isEdited(),'모기업 범위 검사');
+  ok(!edrTeam(ai,{pName:'새빛전자',pHealth:40}).err&&ownershipView(ai).parent==='새빛전자'&&G.ownership.clubs[ai].parent.health===40&&isEdited(),'모기업 이름·재무 저장');
+  const q=Object.values(G.players).find(x=>x.team===ai&&x.no!=null), no=q.no;
+  ok(edrRetNo(ai,{no:100,name:'홍길동'}).err&&edrRetNo(ai,{no,name:''}).err,'번호·이름 검사');
+  const r=edrRetNo(ai,{no,name:'홍길동'}); ok(!r.err&&playerReservedNos(ai).some(x=>x.no===no&&x.ed)&&q.no!==no&&teamNos(ai).has(no),'지정 → 쓰던 선수 번호 바뀜: '+JSON.stringify([r,q.no,no]));
+  ok(edrRetNo(ai,{no,name:'홍길동'}).err,'같은 번호 중복 지정 거절');
+  ok(!retDiscUsed(ai).length,'구단 지정 결번 한도와 별개');
+  q.noT=null; q.no=no; ok(jno(q)!==no,'영구결번 번호를 다시 고르지 않음');
+  ok(!edrRetNo(ai,{del:no}).err&&!playerReservedNos(ai).some(x=>x.no===no)&&(!teamNos(ai).has(no)||Object.values(G.players).some(x=>x.team===ai&&x.no===no)),'해제 → 다시 쓸 수 있음');
+  ok(__rngCalls()===rng,'주 난수 불변');
+});
+T('[12-12 roster-easy 통산 WAR·스태프 계약] 엑셀 통산 WAR은 시작 전 통산에만 더해지고 시즌·연봉 계산에는 안 쓰이며, 스태프 연봉·계약도 고친다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; const p=Object.values(G.players).find(x=>x.team!=null&&!x.isP&&!x.tw&&(x.hist||[]).every(h=>!h.y2&&!h.agg));
+  const w0=careerOf(p,true).war, w1=careerOf(p).war;
+  ok(exlApplyStats(G,[exlHead(EXL_STAT_INPUT),exlRow(EXL_STAT_INPUT,{id:p.id,kind:'통산',role:'타자',g:900,pa:3500,ab:3100,h:900,hr:120,war:'31.4'})]).errors.length===0,'통산 WAR 가져오기');
+  const c=careerOf(p,true); ok(Math.abs(c.war-31.4)<.06&&Math.abs(w0-w1)<1e-9,'통산 WAR(31.4)이 시작 전 기록을 포함한 통산 합계가 됨: '+[c.war,w0,w1]);
+  ok(Math.abs(careerOf(p).war-w1)<1e-9,'게임 시즌 WAR에는 더하지 않음');
+  ok(exlApplyStats(G,[exlHead(EXL_STAT_INPUT),exlRow(EXL_STAT_INPUT,{id:p.id,kind:'통산',role:'타자',g:900,pa:3500,war:'x'})]).errors.some(e=>e.includes('WAR')),'WAR 형식 검사');
+  ok(exlApplyStats(G,[exlHead(EXL_STAT_INPUT),exlRow(EXL_STAT_INPUT,{id:p.id,kind:'올해',lvl:'퓨처스',role:'타자',g:9,pa:30,war:'1.0'})]).errors.some(e=>e.includes('WAR')),'퓨처스 WAR 거절');
+  const row=patchStaffRows().find(r=>r.kind==='mgr'&&r.club!==G.user);
+  ok(!patchStaffEdit(row,{abilities:{sal:777,yrs:4}}).err&&row.p.sal===777&&row.p.yrs===4&&isEdited(),'감독 연봉·계약 편집');
+  ok(exlStaffColumns().some(c=>c[0]==='sal')&&exlStaffCells(row).yrs===4,'엑셀 스태프 열에 연봉·계약');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

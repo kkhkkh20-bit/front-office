@@ -9,10 +9,10 @@ function edrMenuItems(){ const t=edrLockTarget(), v=t.v, L=[];
   const pid=v.startsWith('pp:')?+v.slice(3):null, p=pid!=null?G.players[pid]:null;
   const shownT=UI.tab==='roster'&&G.teams[UI.rosterTeam]?UI.rosterTeam:G.user;
   if(p)L.push(['main',`${p.name} 편집`,'능력·성격·몸·부상·특성·계약·기본 정보']);
-  else if(v==='team')L.push(['main','구단 편집','자금·예산·빚·스폰서·시설·인기·구단주 목표']);
+  else if(v==='team')L.push(['main','구단 편집','자금·예산·빚·스폰서·모기업·시설·인기·영구결번']);
   else if(v==='identity')L.push(['main','리그·구단 이름 편집','구단 이름·약칭·색']);
-  else if(v==='staff')L.push(['main','스태프 편집','감독·코치·스카우트']);
-  if(v!=='team')L.push([`team:${shownT}`,`${tnick(shownT)} 구단 편집`,'자금·예산·빚·스폰서·시설·인기·구단주 목표']);
+  else if(v==='staff')L.push(['main','스태프 편집','감독·코치·스카우트 능력·나이·연봉·계약']);
+  if(v!=='team')L.push([`team:${shownT}`,`${tnick(shownT)} 구단 편집`,'자금·예산·빚·스폰서·모기업·시설·인기·영구결번']);
   L.push(['home','선수단 한꺼번에 고치기','표 · 엑셀 · 패치 파일']);
   L.push(['log','편집 기록','이 저장에서 고친 내용']);
   return L; }
@@ -38,7 +38,7 @@ if(typeof document!=='undefined'){
   document.addEventListener('keydown',e=>{ if(UI.edrMenu&&e.key==='Escape'){ e.stopPropagation(); UI.edrMenu=null; edrMenuDraw(); const b=edrMenuAnchor(); if(b)b.focus(); } },true);
   addEventListener('resize',()=>{ if(UI.edrMenu)edrMenuDraw(); }); }
 /* ---------- player popup: centered modal over the dimmed player sheet (FM "Edit Player Attribute Details" look) ---------- */
-const PP_TABS=[['basic','기본'],['abil','능력'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['ct','계약']];
+const PP_TABS=[['basic','기본'],['abil','능력'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
 const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],
   pers:p=>['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:p=>['injNow','injDays','injClear','inj','fat'],
   pos:p=>p.isP?[]:['pos',...FIELDK.filter(k=>k!==p.pos).map(k=>'px.'+k)],ct:p=>['sal','yrs','multi','copt','svc','rsy','fEnd','mil','milY']};
@@ -56,9 +56,23 @@ function ppStyHtml(P,p){ const id=p.id, cur=(P.pend[id]&&Object.hasOwn(P.pend[id
   const all=Object.keys(PLAY_STYLE).filter(k=>!!PS_PIT[k]===!!p.isP&&!fixed.includes(k)), chg=!!(P.pend[id]&&Object.hasOwn(P.pend[id],'sty')), err=chg?edtErr(p,'sty',cur):'';
   return `<div class="pp-g">${esc(edtHint('sty'))} 최대 ${PLAY_STYLE_MAX}개(고정 특성 포함).</div>${fixed.map(k=>`<div class="pp-row"><span>${esc(PLAY_STYLE[k].l)}</span><span class="pp-ro">고정</span></div>`).join('')}
     ${all.map(k=>{ const l=PLAY_STYLE[k].l, o=on.has(l); return `<div class="pp-row${o!==(new Set((edtCell(p,'sty')||'').split(/\s*,\s*/))).has(l)?' chg':''}" data-hint="${esc(PLAY_STYLE[k].d||'')}"><span>${esc(l)}</span><button class="pp-tg${o?' on':''}" data-a="ppSty" data-v="${k}" aria-pressed="${o}" aria-label="${esc(l)}">${o?'있음':'없음'}</button></div>`; }).join('')}${err?`<div class="pp-g bad">${esc(err)}</div>`:''}`; }
-function ppHtml(){ const P=UI.edrPP, p=P&&G.players[P.id]; if(!p)return ''; const n=ppNums(P), tab=P.tab||'basic', last=EDR_UNDO[0], c=edtCount(P.pend);
+/* 구종 tab: draft {velo,fbU,list:[{k,g,u}]} in display grades; applied with edrArsenal on 확인 */
+function ppArsDraft(P,p){ if(!P.ars){ const a=edrArsenalOf(p); P.ars={velo:a.velo,fbU:a.fbU,list:a.list.map(x=>({k:x.k,g:dv(Math.round((p.r.stf+x.q)*10)/10),u:x.u}))}; } return P.ars; }
+function ppArsReal(P,p){ const A=P.ars; return {velo:A.velo,fbU:A.fbU,list:A.list.map(x=>({k:x.k,q:Math.round((edtUnDv(x.g)-p.r.stf)*10)/10,u:x.u}))}; }
+function ppArsHtml(P,p){ if(!p.isP)return '<div class="pp-g">타자는 구종이 없습니다.</div>'; const A=ppArsDraft(P,p), err=P.arsChg?edrArsenalErr(p,ppArsReal(P,p)):'', tot=(+A.fbU||0)+A.list.reduce((a,x)=>a+(+x.u||0),0);
+  const H={velo:'직구 평균 구속. 빠를수록 직구가 좋아지고 다른 구종 구속도 같이 오릅니다.',g:'구종 완성도. 높을수록 헛스윙이 늘고 많이 던집니다.',u:'던지는 비율. 확인하면 합이 100이 되도록 맞춥니다. 볼카운트에 따라 조금씩 달라집니다.'};
+  const row=(i,x)=>`<div class="pp-row pp-ars" data-hint="${esc(H.g)}"><span>${esc(x.k)}${i<2?'':''}</span><span class="pp-arsv"><input type="number" class="edt-c num" min="${dv(Math.max(20,p.r.stf-EDR_ARS_Q))}" max="${dv(Math.min(80,p.r.stf+EDR_ARS_Q))}" data-ars="${i}|g" value="${esc(x.g)}" aria-label="${esc(x.k)} 완성도"><input type="number" class="edt-c num" min="0" max="100" data-ars="${i}|u" value="${esc(x.u)}" aria-label="${esc(x.k)} 비율"><button class="btn small" data-a="ppArsUp" data-v="${i}" aria-label="${esc(x.k)} 위로"${i?'':' disabled'}>↑</button><button class="btn small" data-a="ppArsDel" data-v="${i}" aria-label="${esc(x.k)} 빼기">빼기</button></span></div>`;
+  const left=PITCHES.filter(k=>!A.list.some(x=>x.k===k));
+  return `<div class="pp-g">위에 있는 구종부터 씁니다(계투는 앞의 1~2개). 완성도는 ${dv20()?'20-80':'100점'} 표기, 비율 합 ${tot}%(확인 때 100으로 맞춤).</div>
+    <div class="pp-row" data-hint="${esc(H.velo)}"><span>평균 구속(km/h)</span><input type="number" class="edt-c num" min="${EDR_VELO[0]}" max="${EDR_VELO[1]}" data-ars="velo" value="${esc(A.velo)}" aria-label="평균 구속"></div>
+    <div class="pp-row" data-hint="${esc(H.u)}"><span>직구 비율(%)</span><input type="number" class="edt-c num" min="0" max="100" data-ars="fbU" value="${esc(A.fbU)}" aria-label="직구 비율"></div>
+    <div class="pp-row pp-arsh"><span>구종</span><span class="pp-g">완성도 · 비율(%)</span></div>${A.list.map((x,i)=>row(i,x)).join('')}
+    ${A.list.length<EDR_ARS_MAX&&left.length?`<div class="pp-row"><span>구종 추가</span><span class="pp-arsv"><select data-ars="add" aria-label="추가할 구종">${left.map(k=>`<option>${esc(k)}</option>`).join('')}</select><button class="btn small" data-a="ppArsAdd">추가</button></span></div>`:`<div class="pp-g">변화구는 최대 ${EDR_ARS_MAX}개입니다.</div>`}
+    <div class="pp-g bad" id="pp-arserr">${esc(err)}</div>`; }
+const ppArsN=P=>P&&P.arsChg?1:0;
+function ppHtml(){ const P=UI.edrPP, p=P&&G.players[P.id]; if(!p)return ''; const n=ppNums(P), tab=P.tab||'basic', last=EDR_UNDO[0], c=edtCount(P.pend)+ppArsN(P);
   const D=edtDiff(P.pend).filter(d=>d.err||P.cell[d.id+'|'+d.k]);
-  const body=tab==='sty'?ppStyHtml(P,p):tab==='pos'&&p.isP?'<div class="pp-g">투수는 포지션 경험이 없습니다. 보직은 선수단 화면에서 정합니다.</div>'
+  const body=tab==='pit'?ppArsHtml(P,p):tab==='sty'?ppStyHtml(P,p):tab==='pos'&&p.isP?'<div class="pp-g">투수는 포지션 경험이 없습니다. 보직은 선수단 화면에서 정합니다.</div>'
     :`${tab==='basic'?`<div class="pp-row"><span>실제 종합</span><b class="pp-ro" id="pp-ovr2">${n.ovr}</b></div><div class="pp-row"><span>실제 잠재력</span><b class="pp-ro" id="pp-pot2">${n.pot}</b></div>`:''}${PP_KEYS[tab](p).map(k=>ppRow(P,p,k)).join('')}${tab==='pers'?`<div class="pp-row"><span>멘탈(계산)</span><b class="pp-ro" id="pp-men">${n.men}</b></div><div class="pp-row"><span>꾸준함(계산)</span><b class="pp-ro" id="pp-con">${n.con}</b></div>`:''}`;
   return `<div class="edr-ppw"><div class="edr-pp" role="dialog" aria-modal="true" aria-label="${esc(p.name)} 편집" data-stop="1">
     <header class="pp-h"><div><div class="eyebrow">에디터 · 선수 값 편집 <span class="pill edr-badge">숨은 값</span></div><h2 class="sec">${esc(p.name)} <span class="pp-g">${p.age}세 · ${esc(p.isP?(p.role||'투수'):(POSK[p.pos]||p.pos))} · ${esc(p.team!=null?tnick(p.team):'자유계약')}</span></h2></div>
@@ -81,10 +95,13 @@ function ppTyped(el){ const P=UI.edrPP; if(!P)return; const [id,k]=el.dataset.tc
   const row=el.closest('.pp-row'); if(row)row.classList.toggle('chg',has); const hint=document.getElementById('pp-hint'); if(hint)hint.textContent=e||row&&row.dataset.hint||'';
   ppLive(); }
 function ppLive(){ const P=UI.edrPP; if(!P)return; const n=ppNums(P); for(const [i,k] of [['pp-ovr','ovr'],['pp-pot','pot'],['pp-ovr2','ovr'],['pp-pot2','pot'],['pp-men','men'],['pp-con','con']]){ const el=document.getElementById(i); if(el)el.textContent=n[k]; }
-  const c=edtCount(P.pend), b=document.getElementById('pp-apply'); if(b){ b.disabled=!c; b.textContent=c?`확인(${c}칸)`:'확인'; } }
+  const c=edtCount(P.pend)+ppArsN(P), b=document.getElementById('pp-apply'); if(b){ b.disabled=!c; b.textContent=c?`확인(${c}칸)`:'확인'; } }
 function ppClose(){ const r=UI.edrPP&&UI.edrPP.ret; UI.edrPP=null; ppDraw(); try{ renderSheet(); }catch(e){} if(r&&r.isConnected)try{ r.focus(); }catch(e){} }
 if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{ if(UI.edrPP&&e.target.classList&&e.target.classList.contains('edr-ppw'))ppClose(); }); /* dimmed backdrop */
+  document.addEventListener('input',e=>{ const el=e.target; if(!el||!el.dataset||el.dataset.ars==null||el.dataset.ars==='add'||!UI.edrPP)return; const P=UI.edrPP, p=G.players[P.id], A=ppArsDraft(P,p), [i,f]=el.dataset.ars.split('|');
+    if(i==='velo'||i==='fbU')A[i]=el.value; else if(A.list[+i])A.list[+i][f]=el.value; P.arsChg=true; el.classList.add('chg');
+    const er=document.getElementById('pp-arserr'); if(er)er.textContent=edrArsenalErr(p,ppArsReal(P,p)); ppLive(); });
   document.addEventListener('focusin',e=>{ const row=e.target.closest&&e.target.closest('#edr-pp .pp-row'); if(!row)return; const h=document.getElementById('pp-hint'); if(h&&!e.target.getAttribute('aria-invalid'))h.textContent=row.dataset.hint||''; });
   document.addEventListener('keydown',e=>{ if(UI.edrPP&&e.key==='Escape'&&!UI.edrMenu){ e.stopPropagation(); e.preventDefault(); ppClose(); } },true); }
 Object.assign(A,{
@@ -100,14 +117,20 @@ Object.assign(A,{
     UI.edrPP={id,pend:{},cell:{},row:{},tab:'basic',ret:document.activeElement}; ppDraw(); },
   ppClose(){ ppClose(); },
   ppTab(v){ const P=UI.edrPP; if(!P||!PP_TABS.some(([k])=>k===v))return; P.tab=v; P.hint=''; ppDraw(); const t=document.querySelector('#edr-pp .pp-tabs .on'); if(t)try{ t.scrollIntoView({block:'nearest',inline:'center'}); }catch(e){} },
+  ppArsAdd(){ const P=UI.edrPP; if(!P)return; const p=G.players[P.id], A=ppArsDraft(P,p), sel=document.querySelector('#edr-pp [data-ars="add"]'); const k=sel&&sel.value; if(!k||A.list.some(x=>x.k===k)||A.list.length>=EDR_ARS_MAX)return;
+    A.list.push({k,g:dv(Math.round(p.r.stf)),u:Math.round(100/(A.list.length+2))}); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
+  ppArsDel(i){ const P=UI.edrPP; if(!P||!P.ars)return; P.ars.list.splice(+i,1); P.arsChg=true; ppDraw(); },
+  ppArsUp(i){ const P=UI.edrPP; if(!P||!P.ars||!(+i>0))return; const L=P.ars.list, x=L.splice(+i,1)[0]; L.splice(+i-1,0,x); P.arsChg=true; ppDraw(); },
   ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id], cur=(P.pend[p.id]&&Object.hasOwn(P.pend[p.id],'sty')?P.pend[p.id].sty:edtCell(p,'sty'))||'';
     const L=cur==='없음'?[]:cur.split(/\s*,\s*/).filter(Boolean), l=PLAY_STYLE[k].l, i=L.indexOf(l); if(i>=0)L.splice(i,1); else L.push(l);
     edtSet(P.pend,p.id,'sty',L.length?L.join(', '):'없음'); P.hint=PLAY_STYLE[k].d||''; ppDraw(); },
-  ppRevert(){ const P=UI.edrPP; if(!P)return; if(edtCount(P.pend)){ P.pend={}; P.cell={}; P.msg='바꾼 칸을 모두 되돌렸습니다.'; P.bad=false; ppDraw(); return; }
+  ppRevert(){ const P=UI.edrPP; if(!P)return; if(edtCount(P.pend)||P.arsChg){ P.pend={}; P.cell={}; P.ars=null; P.arsChg=false; P.msg='바꾼 칸을 모두 되돌렸습니다.'; P.bad=false; ppDraw(); return; }
     const r=edrUndoLast(); P.msg=r.err||`되돌렸습니다: ${r.label}`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },
   ppPreset(k){ const P=UI.edrPP; if(!P)return; const r=edrPreset(P.id,k); P.msg=r.err||`${EDR_PRESETS[k]}: ${r.txt||''} (되돌리기로 되돌릴 수 있습니다)`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },
-  ppApply(){ const P=UI.edrPP; if(!P)return; const p=G.players[P.id]; if(!p||!edtCount(P.pend))return;
-    edrSnap(`${p.name} 편집`,[p.id]); const r=edtApply(p.team??EDT_FA,P.pend);
+  ppApply(){ const P=UI.edrPP; if(!P)return; const p=G.players[P.id]; if(!p||!(edtCount(P.pend)||P.arsChg))return;
+    if(P.arsChg){ const e=edrArsenalErr(p,ppArsReal(P,p)); if(e){ P.tab='pit'; P.msg=e; P.bad=true; ppDraw(); return; } }
+    edrSnap(`${p.name} 편집`,[p.id]); const r=edtCount(P.pend)?edtApply(p.team??EDT_FA,P.pend):{};
     if(r.err){ EDR_UNDO.shift(); P.cell=r.cell||{}; P.msg=r.err; P.bad=true; ppDraw(); return; }
+    if(P.arsChg){ const a=edrArsenal(p.id,ppArsReal(P,p)); if(a.err){ P.msg=a.err; P.bad=true; P.pend={}; ppDraw(); save(); render(); return; } }
     save(); render(); toast(`${p.name}: 적용했습니다. 다시 열어 되돌리기로 되돌릴 수 있습니다.`); ppClose(); }
 });

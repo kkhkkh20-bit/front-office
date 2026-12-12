@@ -71,16 +71,25 @@ function edrTeamView(S){ const tid=S.tid??G.user, t=G.teams[tid]; const P=tpal(t
     <h3 class="edr-h">돈 <span class="small muted">(백만 원)</span></h3><div class="edr-grid2">${num('cash',t.cash||0,'구단 자금')}${b3?num('sign',b3Left(tid,'s'),'영입 예산 남은 금액')+num('pay',b3Left(tid,'p'),'연봉 예산 남은 금액')+num('ops',b3Left(tid,'o'),'운영비 남은 금액'):'<span class="small muted">올해 예산이 아직 없습니다.</span>'}</div>
     <h3 class="edr-h">구단주·모기업·티켓</h3><div class="edr-grid2">${num('trust',t.trust??50,'구단주 신뢰(0~100)')}${t.indie?'<span class="small muted">독립 구단: 모기업 지원 없음</span>':num('sup',ownershipSupportPct(t,sponSeason()),'모기업 지원 수준(%)')}${edrPriceSel(t)}</div>${edrClubMoneyView(tid,t,num)}`; }
 /* owner 12-12: the rest of the club money for any club, plus club presets and undo */
+/* 영구결번 (cafe 12-12): list with lift buttons + add row; club-history numbers are view-only */
+function edrRetNoView(tid){ const L=edrRetNoList(tid);
+  return `<div class="edr-rn">${L.length?L.map(r=>`<span class="chip">${r.no}번 ${esc(r.name||'')}${r.lore?' <span class="edt-g">구단 역사</span>':` <button class="btn dense" data-a="edrRnDel" data-v="${tid}:${r.no}" aria-label="${r.no}번 영구결번 해제">해제</button>`}</span>`).join(''):'<span class="edt-g">아직 없습니다.</span>'}</div>
+    <div class="row edr-rn-add"><label>번호<input data-rn="no" inputmode="numeric" maxlength="2" autocomplete="off"></label><label>선수 이름<input data-rn="name" maxlength="14" autocomplete="off"></label><button class="btn dense" data-a="edrRnAdd" data-v="${tid}">영구결번 지정</button></div>
+    <span class="edt-g">지정한 번호는 이 구단 선수가 더는 달 수 없고, 지금 단 선수는 다른 번호로 바뀝니다. 구단 지정 결번(10년 2명) 한도와는 따로입니다.</span>`; }
 function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null, FS=M.fac, last=EDR_UNDO[0];
   const hint=s=>`<span class="edt-g">${s}</span>`;
   return `<h3 class="edr-h">빚·스폰서·구단주 목표</h3><div class="edr-grid2">
     <div>${num('debt',M.debt,'빚(백만 원)')}${hint('줄이거나 0으로 갚아 없앨 수만 있습니다. 빚이 있으면 매년 이자를 냅니다.')}</div>
     <div>${num('tpop',M.tpop,'구단 인기·팬층(0~160)')}${hint('100이 보통. 관중·스폰서 가치·상품 판매에 영향을 줍니다.')}</div>
+    ${(()=>{ const ov=ownershipView(tid)||{}, s0=G.ownership&&G.ownership.clubs[tid], hp=s0?s0.parent.health:ownershipParent(t).health;
+      return `<div><label>${t.indie?'투자사':'모기업'} 이름<input data-edr="pName" maxlength="20" value="${esc(ov.parent||'')}" data-o="${esc(ov.parent||'')}" autocomplete="off"></label>${hint('뉴스·구단 정보에 나오는 이름입니다. 2~20자.')}</div>
+    <div>${num('pHealth',hp,(t.indie?'투자사':'모기업')+' 재무 건전성(20~95)')}${hint('낮으면(60 이하) 매각·경영 위기 사건이, 높으면(50 이상) 다른 구단 인수 사건이 생길 수 있습니다.')}</div>`; })()}
     <div>${num('sponX',M.sponX,'스폰서 수입 배율(%)')}${hint(`${EDR_SPONX[0]}~${EDR_SPONX[1]}%. 올해 스폰서 수입 ${M.spon!=null?money(M.spon):'-'}에 곱합니다.`)}</div>
     <div><label>구단주 성향<select data-edr="owner" data-o="${esc(t.owner||'')}">${Object.entries(OWNER).map(([k,o])=>`<option value="${k}"${k===t.owner?' selected':''}>${esc(o.label)}</option>`).join('')}</select></label>${hint('구단주 평가에서 성적·수익·인기 중 무엇을 무겁게 보는지 정합니다.')}</div>
     ${gl?`<div>${num('gRank',gl.rank,'올해 순위 목표')}${num('gFan',gl.fan,'팬 여론 목표')}${hint('구단주 월간·시즌 평가의 기준입니다.')}</div>`:''}
     <div class="edr-money-ro"><b>샐러리캡 여유 ${money(M.room)}</b>${hint(`올해 상한 ${money(M.cap)} − 국내 선수 연봉 ${money(M.pay)}. 선수 연봉을 고치면 바뀝니다.`)}</div></div>
     <h3 class="edr-h">시설 단계</h3>${FS?`<div class="edr-grid2">${FACK.map(k=>`<div>${num('fac.'+k,facLvN(FS.it[k],k),`${FACI[k].l}(0~${facMax(k)})`)}${hint(esc(FACI[k].d||''))}</div>`).join('')}</div>`:hint('이 구단의 시설 정보가 아직 없습니다.')}
+    <h3 class="edr-h">영구결번</h3>${edrRetNoView(tid)}
     <h3 class="edr-h">구단 설정</h3><div class="row edr-pre"><button class="btn" data-a="edrClubPresetA" data-v="even">${EDR_CPRESETS.even}</button><button class="btn" data-a="edrClubPresetA" data-v="boost">${esc(tnick(tid))} ${EDR_CPRESETS.boost}</button>${last?`<button class="btn" data-a="edrUndoA">되돌리기: ${esc(last.label)}</button>`:''}</div>
     ${hint('전력 평준화: 모든 구단 능력치를 리그 평균 쪽으로 절반 당깁니다. 약팀 보강: 이 구단 선수 능력치를 모두 +3 합니다. 되돌리기는 게임을 다시 불러오기 전까지 쓸 수 있습니다.')}`; }
 function edrPriceSel(t){ const cur=t.stad?t.stad.price:1; return `<label>티켓 가격<select data-edr="price" data-o="${cur}">${PRICE.map((x,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(x.l)}</option>`).join('')}</select></label>`; }
@@ -97,6 +106,9 @@ function edrVal(k){ const el=edrQ(`[data-edr="${k}"]`); if(!el)return undefined;
 function edrRedraw(){ try{ renderSheet(); }catch(e){} }
 function edrSay(r,okMsg){ const S=edrSt(); S.bad=!!r.err||!!(r.warn&&r.warn.length); S.msg=r.err||(okMsg+(r.warn&&r.warn.length?'\n주의: '+r.warn.join('\n주의: '):'')); if(!r.err&&(r.n||r.txt)){ save(); render(); } edrRedraw(); }
 Object.assign(A,{
+  edrRnAdd(v){ const q=k=>edrQ(`[data-rn="${k}"]`); const r=edrRetNo(+v,{no:q('no')?q('no').value:'',name:q('name')?q('name').value:''}); edrSay(r.err?r:{n:1,txt:r.txt},r.txt||''); },
+  edrRnDel(v){ const [tid,no]=String(v).split(':').map(Number); const r=edrRetNo(tid,{del:no}); edrSay(r.err?r:{n:1,txt:r.txt},r.txt||''); },
+
   edrOpen(v){ if(edrWhy()&&v!=='patch'){ toast(edrWhy()); return; } const s=String(v||'home'); if(s.startsWith('pp:')&&typeof A.edrPP==='function'){ A.edrPP(+s.slice(3)); return; } /* owner 12-12: player editor = modal over the player sheet (72i) */ const S=edrSt(); const keep=UI.edr; if(UI.sheet!=null||UI.menu)closeSheets(); UI.edr=keep||S; const E=UI.edr; E.msg=''; E.bad=false;
     if(s.startsWith('p:')){ E.v='p'; E.id=+s.slice(2); const p=G.players[E.id]; if(p&&p.team!=null)E.tid=p.team; }
     else if(s.startsWith('tbl:')){ /* pencil shortcut: that player's row in the table */ const p=G.players[+s.slice(4)]; E.v='tbl'; if(p&&(p.team!=null||isFree(p))){ const T=edtSt(E), to=p.team??EDT_FA; if(T.tid!==to&&edtCount(T.pend)){ E.msg='표에 적용하지 않은 칸이 있어 그 구단 표를 그대로 열었습니다. 적용하거나 되돌린 뒤 다시 눌러 주세요.'; E.bad=true; } else { T.tid=to; T.g=p.isP?'P':'B'; T.focus=p.id; T.hit=p.id; } } }
@@ -121,7 +133,7 @@ Object.assign(A,{
       if(!r.err)r=edrPlayer(S.id,P); }
     else if(S.v==='grid'){ const rows=[]; document.querySelectorAll('#sheet .edr-t tr[data-id]').forEach(tr=>{ const x={id:+tr.dataset.id,r:{}}; let on=false; tr.querySelectorAll('input.edr-n').forEach(el=>{ if(el.value===el.dataset.o)return; on=true; const v=edrUnDv(el.value); if(el.dataset.k==='pot')x.pot=v; else x.r[el.dataset.k]=v; }); if(on)rows.push(x); });
       r=rows.some(x=>Object.values(x.r).some(v=>!Number.isFinite(v))||(x.pot!==undefined&&!Number.isFinite(x.pot)))?{err:'숫자가 아닌 칸이 있습니다.',n:0}:edrGrid(rows); if(!r.err)r.msgN=r.n; }
-    else if(S.v==='team'){ const P={}; for(const k of ['nick','disp','abbr','c1','c2','c3','cash','sign','pay','ops','trust','sup','debt','tpop','sponX','gRank','gFan',...FACK.map(k=>'fac.'+k)]){ const x=edrVal(k); if(x!==undefined)P[k]=x; } { const el=edrQ('[data-edr="owner"]'); if(el&&el.value!==el.dataset.o)P.owner=el.value; } { const el=edrQ('[data-edr="price"]'); if(el&&el.value!==el.dataset.o)P.price=+el.value; } r=edrTeam(S.tid??G.user,P); }
+    else if(S.v==='team'){ const P={}; for(const k of ['nick','disp','abbr','c1','c2','c3','cash','sign','pay','ops','trust','sup','debt','tpop','sponX','pName','pHealth','gRank','gFan',...FACK.map(k=>'fac.'+k)]){ const x=edrVal(k); if(x!==undefined)P[k]=x; } { const el=edrQ('[data-edr="owner"]'); if(el&&el.value!==el.dataset.o)P.owner=el.value; } { const el=edrQ('[data-edr="price"]'); if(el&&el.value!==el.dataset.o)P.price=+el.value; } r=edrTeam(S.tid??G.user,P); }
     edrSay(r,r.err?'':(S.v==='grid'?(r.n?`선수 ${r.n}명의 능력치를 바꿨습니다.`:'바뀐 값이 없습니다.'):(r.n?'적용했습니다: '+(r.txt||''):'바뀐 값이 없습니다.'))); } });
 if(typeof document!=='undefined'){
   document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.edr)return; const k=el.dataset.edr; if(k==='gt'||k==='tt'){ UI.edr.tid=+el.value; UI.edr.msg=''; edrRedraw(); } }); }

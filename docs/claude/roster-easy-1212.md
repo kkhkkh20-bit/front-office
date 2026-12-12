@@ -50,3 +50,10 @@ Overlap: `excel` and `bulk` both export/import players; first-timers had no star
 
 ## Checks
 Rule tests `roster-easy` x11 (table, personality/traits, military/records, reveal toggle, presets/undo, AI club money through a month of sim, popularity/positions); `editor-lock` updated for the pencil menu. Browser: `tools/capture-roster-easy-1212.cjs` (SHOT=dir), `tools/check-editor-bulk-1212.cjs` updated for the scope select.
+
+## 12-12 additions (cafe)
+- 구종 tab: edrArsenal(id,{list:[{k,q,u}],fbU,velo}) writes p.ars/p.fbU/p.velo; 48_sim_traits pitchOwnK/arsenal/pitchProfile read p.ars (absent = hash arsenal, so unedited worlds are unchanged); peMix weights by use. Max 6, shares normalized to 100.
+- 모기업: edrTeam pName/pHealth -> G.ownership.clubs[tid].parent (ownershipInit first if missing).
+- 영구결번: edrRetNo(tid,{no,name}|{del}) rows ed:true in retNosOf books; not disc (no cap); lore numbers view-only.
+- 통산 WAR: Excel 기록 column WAR -> h.impWar on import rows; counted only by careerOf(p,true) (career displays), never warOf (salary/awards/HOF).
+- Staff: PATCH_STAFF mgr/coach gain sal [30,3000], yrs [0,5]; Excel staff sheet picks them up. Club move for staff is NOT supported (hiring flow owns slots/clans).

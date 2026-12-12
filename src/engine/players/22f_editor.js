@@ -164,6 +164,41 @@ function edrGrid(rows){ const why=edrWhy(); if(why)return {err:why,n:0}; if(!Arr
 
 /* Club: {nick, disp, abbr, c1, c2, c3, cash, sign (영입 예산 남은 금액 목표), pay (연봉 예산 남은 금액 목표), ops (운영비 남은 금액 목표), trust (구단주 신뢰 0-100), sup (모기업 지원 수준 %, 08_season_events ownership support), price (티켓 가격 단계 0-3, 37_stadium PRICE)}.
    Names/colours = cosmetic paths. Budgets move the year's record by grants (b3 gS/gP/gO: 19d b3Allow). The user's own ticket price is a normal in-game choice (stadPrice): logged, no edited flag; another club's price taints. */
+/* 구종 tab (owner 12-12 cafe): edit the pitch list. A = {list:[{k,q,u}], fbU, velo}. q = grade offset vs 구위 (raw scale), u/fbU = usage shares, auto-normalized to 100.
+   Order = priority (relievers throw the first 1-2). Writes p.ars / p.fbU / p.velo (48_sim_traits reads them; absent = hash arsenal). */
+const EDR_ARS_MAX=6, EDR_ARS_Q=20, EDR_VELO=[120,161];
+function edrArsNorm(us){ const t=us.reduce((a,b)=>a+b,0); if(!(t>0))return null; const raw=us.map(u=>u*100/t), out=raw.map(Math.floor); let left=100-out.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ out[i]++; left--; } }); return out; }
+function edrArsenalErr(p,A){ if(!p||!p.isP)return '투수만 구종을 고칠 수 있습니다.'; const L=A&&Array.isArray(A.list)?A.list:null; if(!L)return '구종 목록이 없습니다.';
+  if(L.length>EDR_ARS_MAX)return `변화구는 최대 ${EDR_ARS_MAX}개입니다(직구 별도).`; const seen=new Set();
+  for(const x of L){ if(!PITCHES.includes(x.k))return `없는 구종입니다: ${x.k}`; if(seen.has(x.k))return `${x.k}이(가) 두 번 들어 있습니다.`; seen.add(x.k);
+    const q=+x.q, u=+x.u; if(!Number.isFinite(q)||Math.abs(q)>EDR_ARS_Q)return `${x.k} 완성도는 구위 기준 ±${EDR_ARS_Q} 안이어야 합니다.`; if(!Number.isFinite(u)||u<0||u>100)return `${x.k} 비율은 0~100입니다.`; }
+  const fb=+A.fbU; if(!Number.isFinite(fb)||fb<0||fb>100)return '직구 비율은 0~100입니다.'; if(fb+L.reduce((a,x)=>a+(+x.u),0)<=0)return '비율 합이 0입니다. 한 구종 이상은 비율을 넣어 주세요.';
+  if(A.velo!=null&&A.velo!==''){ const v=+A.velo; if(!Number.isFinite(v)||v<EDR_VELO[0]||v>EDR_VELO[1])return `평균 구속은 ${EDR_VELO[0]}~${EDR_VELO[1]}km/h입니다.`; } return ''; }
+function edrArsenal(id,A){ const why=edrWhy(); if(why)return {err:why}; const p=G.players[id], e=edrArsenalErr(p,A); if(e)return {err:e};
+  const sh=edrArsNorm([+A.fbU,...A.list.map(x=>+x.u)]), ars=A.list.map((x,i)=>({k:x.k,q:Math.round(+x.q*10)/10,u:sh[i+1]}));
+  const v=A.velo!=null&&A.velo!==''?Math.round(+A.velo):null, vNow=veloOf(p);
+  edrRun('ars'+id,()=>{ p.ars=ars; p.fbU=sh[0]; if(v!=null&&v!==vNow)p.velo=Math.round((v-(146+(p.r.stf-41.5)*VELO_K))*100)/100; });
+  const txt=`${p.name} 구종: 직구 ${sh[0]}%${ars.map(x=>`, ${x.k} ${x.u}%`).join('')}${v!=null&&v!==vNow?` · 구속 ${vNow}→${veloOf(p)}km/h`:''}`; edrCommit('rating',txt,true); return {ok:true,txt}; }
+/* 영구결번 (cafe 12-12): add or lift a club's retired number from the club popup, any club. Rows go in the same books as retireNumberDisc (user: G.retNos, others: G.orgT[tid].retNos),
+   tagged ed:true and never disc (so the 10-year discretionary cap is untouched). Club-history (lore) numbers are view-only. A current player wearing an added number gets a new one (same path as retireNumberDisc). */
+function edrRetNoList(tid){ return retNosOf(tid).map(r=>({no:r.no,name:r.name,y:r.y,ed:!!r.ed})).concat(clubLoreReservedNos(tid).map(r=>({no:r.no,name:r.name,y:r.y,lore:true}))).sort((a,b)=>a.no-b.no); }
+function edrRetNo(tid,o){ const why=edrWhy(); if(why)return {err:why}; const t=G.teams[tid]; if(!t)return {err:'구단을 찾을 수 없습니다.'}; o=o||{};
+  if(o.del!=null){ const no=+o.del; if(clubLoreReservedNos(tid).some(r=>r.no===no))return {err:`${no}번은 구단 역사 기록이라 여기서 풀 수 없습니다.`};
+    const L=retNosOf(tid), i=L.findIndex(r=>r.no===no); if(i<0)return {err:`${no}번은 영구결번이 아닙니다.`}; const row=L[i];
+    edrRun('rn'+tid+':'+no,()=>{ L.splice(i,1); for(const r of [...(G.legends||[]),...(G.hof||[])])if(row.pid!=null&&(r.pid??r.id)===row.pid&&r.retNo){ r.retNos=(r.retNos||[]).filter(x=>!(x.tid===tid&&x.no===no)); if(!r.retNos.length){ r.retNo=false; delete r.retDisc; } }
+      const ob=(G.ob||[]).find(x=>row.ob!=null?x.id===row.ob:row.pid!=null&&x.fid===row.pid); if(ob&&ob.retNo&&ob.no===no)ob.retNo=false; });
+    const txt=`${tshort(tid)} ${no}번 영구결번 해제(${row.name||''})`; edrCommit('legacy',txt,true); return {ok:true,txt}; }
+  const no=edrNum(o.no), name=String(o.name||'').trim();
+  if(!Number.isInteger(no)||no<0||no>99)return {err:'등번호는 0~99 정수입니다.'}; if(name.length<1||name.length>14||/[<>]/.test(name))return {err:'선수 이름은 1~14자입니다.'};
+  if(playerReservedNos(tid).some(r=>r.no===no))return {err:`${no}번은 이미 영구결번입니다.`};
+  const mv=[]; edrRun('rn'+tid+':'+no,()=>{ const O=G.orgT=G.orgT||{}, st=O[tid]=O[tid]||{}, L=tid===G.user?(G.retNos=G.retNos||[]):(st.retNos=st.retNos||[]); if(tid===G.user)st.retNos=L;
+    L.push({name,no,y:G.year,d:G.day,ed:true}); for(const q of Object.values(G.players))if(q.team===tid&&q.no===no){ q.noT=null; jno(q); mv.push(`${q.name} ${q.no}번`); } });
+  const txt=`${tshort(tid)} ${no}번 영구결번 지정(${name})${mv.length?' · 번호 바꿈: '+mv.join(', '):''}`; edrCommit('legacy',txt,true); return {ok:true,txt,mv}; }
+/* current list in editor shape (display only) */
+function edrArsenalOf(p){ const prof=pitchProfile(p), stf=p.r.stf, use=n=>pitchUseOf(p,n);
+  const all=prof.pitches.filter(x=>x.name!=='직구'), d=Math.round(100/(all.length+1));
+  return {velo:veloOf(p),fbU:Math.round(use('직구')??d),list:all.map(x=>({k:x.name,q:Math.round((x.value-stf-pitchDnOf(p,x.name))*10)/10,u:Math.round(use(x.name)??d),active:x.active}))}; }
 const EDR_SPONX=[50,200];
 const edrDebt=tid=>sum((G.teams[tid].loans||[]).map(l=>(l.bal||0)+(l.accI||0)));
 const edrFacOf=tid=>{ const S=tid===G.user&&!G.unemp?G.fac:G.teams[tid]&&G.teams[tid].fi; return S&&S.it?S:null; };
@@ -217,6 +252,9 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
   let debt=null; if(P.debt!=null){ const x=edrNum(P.debt), cur=Math.round(edrDebt(tid)); if(isNaN(x)||x<0)return bad('빚에 0 이상 숫자를 넣어 주세요.'); if(Math.round(x)>cur)return bad(`빚은 줄이거나 갚아 없앨 수만 있습니다(지금 ${money(cur)}).`); if(Math.round(x)!==cur)debt=Math.round(x); }
   let tpop=null; if(P.tpop!=null){ const x=edrNum(P.tpop); if(!Number.isInteger(x)||x<0||x>160)return bad('구단 인기는 0~160 정수입니다(100이 보통).'); if(x!==Math.round((t.pop||0)*100))tpop=x; }
   let sponX=null; if(P.sponX!=null){ const x=edrNum(P.sponX); if(!Number.isInteger(x)||x<EDR_SPONX[0]||x>EDR_SPONX[1])return bad(`스폰서 수입 배율은 ${EDR_SPONX[0]}~${EDR_SPONX[1]}% 정수입니다.`); if(x!==Math.round(t.sponX??100))sponX=x; }
+  /* 모기업 (cafe 12-12): parent-company name and financial health (G.ownership.clubs[tid].parent; health drives crisis/acquisition eligibility, 20-95 like the yearly drift) */
+  let pName=null; if(P.pName!=null){ const v=String(P.pName).trim(); if(v.length<2||v.length>20||/[<>]/.test(v))return bad('모기업 이름은 2~20자입니다.'); if(v!==ownershipView(tid).parent)pName=v; }
+  let pHealth=null; if(P.pHealth!=null){ const x=edrNum(P.pHealth); if(!Number.isInteger(x)||x<20||x>95)return bad('모기업 재무 건전성은 20~95 정수입니다.'); const s0=G.ownership&&G.ownership.clubs[tid]; if(x!==Math.round(s0?s0.parent.health:ownershipParent(t).health))pHealth=x; }
   let owner=null; if(P.owner!=null&&P.owner!==''){ if(!OWNER[P.owner])return bad('구단주 성향을 다시 골라 주세요.'); if(P.owner!==t.owner)owner=P.owner; }
   const gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null; let gRank=null,gFan=null;
   if(P.gRank!=null){ const x=edrNum(P.gRank); if(!gl)return bad('올해 구단 목표가 아직 없습니다.'); if(!Number.isInteger(x)||x<1||x>G.teams.length)return bad(`순위 목표는 1~${G.teams.length}위입니다.`); if(x!==gl.rank)gRank=x; }
@@ -232,6 +270,8 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
     if(debt!=null){ const o=edrDebt(tid), f=o>0?debt/o:0; for(const l of t.loans||[]){ l.bal=Math.round(l.bal*f); if(!debt)l.accI=0; } t.loans=(t.loans||[]).filter(l=>l.bal>0||l.accI>0); if(!t.loans.length)delete t.loans; ch.push(`빚 ${money(o)}→${money(debt)}`); }
     if(tpop!=null){ const o=Math.round((t.pop||0)*100); t.pop=tpop/100; ch.push(`구단 인기 ${o}→${tpop}`); }
     if(sponX!=null){ const o=Math.round(t.sponX??100); if(sponX===100)delete t.sponX; else t.sponX=sponX; ch.push(`스폰서 수입 ${o}%→${sponX}%`); }
+    if(pName!=null||pHealth!=null){ if(!(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]))ownershipInit(); const par=G.ownership.clubs[tid].parent;
+      if(pName!=null){ ch.push(`모기업 ${par.name}→${pName}`); par.name=pName; } if(pHealth!=null){ ch.push(`모기업 재무 ${par.health}→${pHealth}`); par.health=pHealth; } }
     if(owner!=null){ const o=t.owner; t.owner=owner; ch.push(`구단주 성향 ${(OWNER[o]||{}).label||o}→${OWNER[owner].label}`); }
     if(gRank!=null){ const o=gl.rank; gl.rank=gRank; ch.push(`순위 목표 ${o}위→${gRank}위`); } if(gFan!=null){ const o=gl.fan; gl.fan=gFan; ch.push(`팬 여론 목표 ${o}→${gFan}`); }
     for(const k in fac){ const o=facLvN(FS.it[k],k); FS.it[k]=fac[k]; ch.push(`${FACI[k].l} ${o}→${fac[k]}단계`); } if(Object.keys(fac).length){ FS.lv=facCalcLv(FS.it); t.fac=FS.lv; }

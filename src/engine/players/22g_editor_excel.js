@@ -49,7 +49,7 @@ function exlStaffColumns(){
     ['club','구단','구단명 또는 약칭. 확인용.'],
     ['role','보직','감독·코치·스카우트 등의 보직. 확인용.'],
     ['face','얼굴 번호','0~39. 빈칸이면 기존 얼굴을 유지합니다.'],
-    ...Object.entries(labels).map(([k,v])=>[k,v,'해당 보직의 값만 고칩니다. 나이 25~80, 스카우트 등급 1~5·평가 보정 -20~20, 그 외 0~100.'])
+    ...Object.entries(labels).map(([k,v])=>[k,v,'해당 보직의 값만 고칩니다. 나이 25~80, 연봉 30~3000(백만 원), 남은 계약 0~5년, 스카우트 등급 1~5·평가 보정 -20~20, 그 외 0~100.'])
   ];
 }
 function exlStaffCells(row){
@@ -90,7 +90,9 @@ const EXL_STAT_P=[['gs','선발'],['w','승'],['l','패'],['sv','세이브'],['h
 const EXL_STAT_COMMON=[['g','경기'],['bb','볼넷'],['so','삼진']];
 const EXL_STAT_KEYS={ph:'h',phr:'hr',pr:'r'};
 const exlStatKey=k=>EXL_STAT_KEYS[k]||k;
-const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P];
+/* cafe 12-12: career WAR as a pre-start legacy figure (h.impWar on import rows). Shown in career totals (careerOf(p,true)) only, never in season stats, awards, salary or HOF. 1군 only, optional. */
+const EXL_STAT_WAR=[['war','WAR','1군만. 소수 첫째 자리까지, 음수 가능. 비우면 WAR 없이 기록만 넣습니다. 시작 전 통산 WAR로만 보이며 연봉·시상·명예의 전당 심사에는 쓰지 않습니다.']];
+const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P,...EXL_STAT_WAR];
 const EXL_STAFF=['이름','구단','보직'];
 const exlHead=cols=>cols.map(c=>c[1]);
 const exlText=v=>String(v??'').trim();
@@ -410,6 +412,8 @@ function exlApplyStats(game, rows, roster=game, clubIds){
       h[exlStatKey(k)]=n;
     }
     if(invalid){pair.invalid=true;continue;}
+    if(v.war!=null&&v.war!==''){ if(lvl!=='1군'){error('WAR은 1군 기록에만 넣습니다.');pair.invalid=true;continue;}
+      if(!/^-?\d{1,3}(\.\d)?$/.test(v.war)||Math.abs(+v.war)>300){error('WAR은 -300~300, 소수 첫째 자리까지 입력해 주세요.');pair.invalid=true;continue;} h.impWar=+v.war; }
     pair[slot]={h,label,fields};
   }
   for(const [id,pair] of groups){
@@ -431,15 +435,16 @@ function exlApplyStats(game, rows, roster=game, clubIds){
         for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군')&&(key!=='outs'||p.isP))total[key]-=h[key]||0;
         if((key==='hbp'||key==='sf')&&total[key]<0)total[key]=0; // optional columns: a blank career cell does not block the row
       }
+      if(career.h.impWar!=null){ let w=career.h.impWar; for(const x of first)w-=x.h.impWar??0; for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군'))w-=warOf(h,p); total.impWar=Math.round(w*10)/10; } /* WAR may be negative: no 'below the season sum' check */
       // seasons above the entered career: an error, nothing changes (review 12-11: never show the larger season sum as the career)
       const bad=career.fields.find(([k])=>total[exlStatKey(k)]<0);
       if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 시즌 기록 합보다 작습니다. 통산을 늘리거나 시즌 줄을 고쳐 주세요.');continue;}
-      if(career.fields.some(([k])=>total[exlStatKey(k)]>0))next.push(total);
+      if(career.fields.some(([k])=>total[exlStatKey(k)]>0)||total.impWar)next.push(total);
     }
     next.push(...seasons.map(s=>s.h).sort((a,b)=>a.y-b.y||(a.lvl==='1군'?-1:1)));
     if(JSON.stringify(old)===JSON.stringify(next))continue;
     p.hist=[...next,...kept];
-    const describe=h=>(h.y2?'이전 합계 ':h.y===y?'올해 ':h.y+' ')+h.g+'경기 · '+(p.isP?ipStr(h.outs)+'이닝':' '+h.pa+'타석');
+    const describe=h=>(h.y2?'이전 합계 ':h.y===y?'올해 ':h.y+' ')+h.g+'경기 · '+(p.isP?ipStr(h.outs)+'이닝':' '+h.pa+'타석')+(h.impWar!=null?' · WAR '+h.impWar.toFixed(1):'');
     const before=old.length?old.map(describe).join(', '):'기록 없음';
     const after=next.map(describe).join(', ');
     result.rows.push({label:[...seasons.map(s=>s.label),career?.label].filter(Boolean).join(' · '),name:p.name,
