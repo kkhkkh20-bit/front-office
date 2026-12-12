@@ -64,7 +64,7 @@ function salArbFile(){ const C=G.contract; if(!C||C.done||!C.neg)return; const L
 /* 조정위원회: 직전 성적이 좋고 요구가 크지 않을수록 선수가 이길 가능성이 조금 오른다(그래도 대부분 구단이 이긴다) */
 function arbWin(b,a){ return R()<clamp(.06+(b.war>=3?.07:0)+(a.player<=a.club*1.12+.5?.05:0) /* 정확히 12%가 부동소수 오차로 빠지지 않게 */,.04,.22); }
 /* 단장이 떠난 구단의 조정 신청(arbP): 인계 때 앞당기지 않고 1월 20일에 같은 기준으로 판정한다(검수 11-09zzb) */
-function arbLeftDecide(){ for(const p of Object.values(G.players)){ const a=p.arbP; if(!a)continue; delete p.arbP; if(p.team==null||(a.tid!=null&&a.tid!==p.team))continue; const win=arbWin(salBasis(p),a); p.sal=Math.max(MIN_SAL,win?a.player:a.club); p.mor=clamp((p.mor??60)+(win?3:-8),0,100); story(p,`연봉조정 ${win?'승리':'패배'} (${money(p.sal)})`,'move'); } }
+function arbLeftDecide(){ for(const p of Object.values(G.players)){ const a=p.arbP; if(!a)continue; delete p.arbP; if(p.team==null||(a.tid!=null&&a.tid!==p.team))continue; const win=arbWin(salBasis(p),a); applyRenewalPay(p,win?a.player:a.club,a.y??G.contract?.y??G.year-1); /* review10 12-12: same settlement path (and players' association review) as every renewal */ p.mor=clamp((p.mor??60)+(win?3:-8),0,100); story(p,`연봉조정 ${win?'승리':'패배'} (${money(p.sal)})`,'move'); } }
 function salArbDecide(){ const C=G.contract; if(!C||!C.neg)return; const out=[];
   for(const id of Object.keys(C.neg)){ const n=C.neg[id]; const p=G.players[id]; if(!p||p.team!==(C.tid??G.user)||n.st!=='arb')continue; const b=salBasis(p);
     const win=arbWin(b,n.arb); const v=win?n.arb.player:n.arb.club;

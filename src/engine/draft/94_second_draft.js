@@ -118,7 +118,7 @@ function sdSeason(p,o){ const n=sdRegN(p,o), R=p.regD&&p.regD.y===G.year?p.regD:
 /* 2025 개정 규약: 의무를 채우기 전 1·2라운드 지명 선수는 다른 구단으로 트레이드할 수 없다(3라운드 이하는 의무가 없어 p.sd2가 없다). 우리·AI 같은 검사 */
 function sdLock(p){ if(expSdLock(p))return true; const o=p&&p.sd2; return !!(o&&o.rd<=SD_REG.length&&!o.ok&&!(o.reg>=o.need)&&!sdLiveOk(p,o)); }
 /* Expansion special-draft picks (89 expSdTake, longrun 12-12): no trade through the new club's first season (KBO new-club rule). Same for user and AI clubs; saves without p.expSd are unaffected */
-function expSdLock(p){ const o=p&&p.expSd; return !!(o&&p.team===o.t&&G.year<=o.y); }
+function expSdLock(p){ const o=p&&p.expSd; return !!(o&&p.team===o.t&&sponSeason()<=o.y); } /* review10 12-12: fiscal season, so the lock ends at the first season's settlement (trades reopen then), not on Jan 1 */
 /* this season alone already meets the obligation (registration days counted daily by regDaily, or 30 injured-list days); never adds two seasons. The season-end snapshot (sdSeason) still records it (draft/military review 12-02: 50/50 days still blocked trades until season end) */
 function sdLiveOk(p,o){ if(!o||o.y>=G.year)return false; const R=p.regD&&p.regD.y===G.year?p.regD:null; return sdRegN(p,o)>=o.need||!!(R&&(R.il||0)>=30); }
 function sdLockWhy(p){ if(expSdLock(p))return `신생 구단 특별지명 선수는 ${p.expSd.y}시즌이 끝날 때까지 트레이드할 수 없습니다(KBO 규약).`; return `2차 드래프트 ${p.sd2.rd}라운드 지명 선수는 의무 등록(한 시즌 1군 ${p.sd2.need}일)을 채우기 전에는 트레이드할 수 없습니다(KBO 규약).`; }

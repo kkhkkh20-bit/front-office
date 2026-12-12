@@ -94,7 +94,7 @@ function gpFieldFix(v,tid){
     }
     const rule=gpFieldRule(r.condition,r,bands);
     if(r.legacy?.condition===r.condition&&GP_FIELD_ROWS[r.condition]?.[1].includes(r.legacy.pick)){
-      rule.legacy={condition:r.condition,pick:r.legacy.pick};
+      rule.legacy={condition:r.condition,pick:r.legacy.pick,...(r.legacy.fo?{fo:1}:{})}; /* fo: formation replaced by a board preset, trigger kept */
     }
     return rule;
   };
@@ -208,7 +208,7 @@ function gpFieldResolve(F,style,C,previewIndex){
   });
   const rule=F.rules[index], legacy=rule?.legacy;
   /* a migrated 12-11 table row keeps its old formation; edited axes apply on top of it (auto axes follow the old row, not the global manager judgment) */
-  const legacyPick=legacy&&legacy.condition===rule.condition?(legacy.pick==='auto'?rule.condition:legacy.pick==='off'?'base':legacy.pick):null;
+  const legacyPick=legacy&&legacy.condition===rule.condition&&!legacy.fo?(legacy.pick==='auto'?rule.condition:legacy.pick==='off'?'base':legacy.pick):null;
   const original=legacyPick?gpFieldRule(rule.condition,gpFieldLegacyAxes(legacy.pick)):null;
   if(original){
     if(Object.keys(GP_FIELD_AXES).every(axis=>rule[axis]===original[axis])){

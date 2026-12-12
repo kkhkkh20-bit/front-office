@@ -148,8 +148,11 @@ function newForeign(kind,opts){
   /* 실전 감각(숨은 값): 툴(능력치 측정)로는 안 보이고 경기 기록에만 묻어나는 부분. 스카우트는 툴을 보고, 기록은 실전을 보여 준다.
      그래서 스카우트 평가만 믿으면 '툴은 좋은데 실전에서 약한 선수'를 고르기도 하고, 기록을 잘 읽으면 스카우트가 낮게 본 진짜를 건진다 */
   { const sx=Math.round(clamp(N(0,3.2),-6,6)*10)/10; if(sx){ for(const k in p.r)p.r[k]=clamp(p.r[k]+sx,20,80); p.pot=clamp(p.pot+sx,20,80); roundR(p); } p.sx=sx; }
-  if(asia&&aqShape(p,reg,lvl[0],opts.age!=null)){} /* 12-12 role type (from the first winter); otherwise the plain cap below */
-  else if(asia&&aqCapOn()){ const o=ovr(p); if(o>AQ_SOFT)setOvr(p,Math.min(AQ_HARD,AQ_SOFT+(o-AQ_SOFT)*AQ_K)); p.pot=Math.min(p.pot,Math.max(ovr(p)+1,AQ_POT)); } /* cafe 11-23 (owner): Asian-quota players are mostly 50~60 on the 20-80 scale, but scouting found Golden-Glove-level ones (scout lv6: 1 in 8 above 60, max 67). Above AQ_SOFT is squeezed hard and capped at AQ_HARD (display ~72), potential at AQ_POT; same for user and AI. No RNG; off through the first preseason (aqCapOn) so new worlds match */
+  /* review10 12-12: the role type is applied after the past-record sims below. simPit/simBat draw main R() a number of times that depends on the
+     ability, so the main stream keeps running them on the plain capped ability (as before the role type); the typed candidate's public lines are then
+     re-drawn on a person-seeded stream (fRecResim), same pa/outs/games. */
+  const aqRaw=asia&&aqCapOn()&&fWinterOn()&&!p.aqTy?{r:{...p.r},pot:p.pot}:null;
+  if(asia&&aqCapOn()){ const o=ovr(p); if(o>AQ_SOFT)setOvr(p,Math.min(AQ_HARD,AQ_SOFT+(o-AQ_SOFT)*AQ_K)); p.pot=Math.min(p.pot,Math.max(ovr(p)+1,AQ_POT)); } /* cafe 11-23 (owner): Asian-quota players are mostly 50~60 on the 20-80 scale, but scouting found Golden-Glove-level ones (scout lv6: 1 in 8 above 60, max 67). Above AQ_SOFT is squeezed hard and capped at AQ_HARD (display ~72), potential at AQ_POT; same for user and AI. No RNG; off through the first preseason (aqCapOn) so new worlds match */
   if(!isP&&!asia)fSpdShape(p); /* import bats: speed by position, not by the overall (22e_body; cafe 11-25, RNG-free, off while the world is built) */
   p.orig=reg; p.adapt=Math.round(clamp(N(50,13),20,80)); if(flaw==='adapt')p.adapt=ri(16,30); if(flaw==='inj')p.inj=clamp(.3+R()*.12,.3,.42); if(flaw)p.flaw=flaw;
   p.prevLvl=lvl[0];
@@ -166,6 +169,7 @@ function newForeign(kind,opts){
   { const o0=ovr(p); let g=0; if(mlb)g=mg+(R()<.5?ri(0,120):0);
     else if(!asia){ const ch=lvl[0]==='트리플A'?clamp(.12+(o0-52)*.045,.04,.75):lvl[0]==='더블A'?.04:clamp(.06+(o0-52)*.02,.02,.3); if(R()<ch)g=Math.round(ri(4,60)*(1+Math.max(0,o0-52)*.08)); }
     p.mlbG=g; }
+  if(aqRaw){ const capR=p.r,capPot=p.pot; p.r=aqRaw.r; p.pot=aqRaw.pot; if(aqShape(p,reg,lvl[0],opts.age!=null)){ fRecResim(p,'aq-new-record'); if(p.isP&&p.prev2)p.prev2.g=Math.max(1,Math.round((p.prev2.outs||0)/(isSPr(p)?17:3.5))); } else { p.r=capR; p.pot=capPot; } }
   /* 몸값은 시장이 보는 가치(기록·경력·소문)라 실제 능력과 어긋난다. 몸값만 보고 실력을 알 수는 없다 */
   p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||asia){ if(reg==='la')p.ask=round5(p.ask*.8); if(lvl[0]==='MLB')p.ask=round5(Math.min(fNewCap(),p.ask*1.2)); if(flaw)p.ask=round5(p.ask*.88); if(asia&&aqCapOn())p.ask=Math.max(MIN_SAL,p.ask); } else if(!asia)p.fprice=1; p.sal=p.ask;
   if(src){ p.fsrc=src; p.fday=G.day; if(src==='scout'){ p.fknow=[opts.finder]; p.fpub=G.day+ri(14,45)-(base>=60?10:0); } else p.fpub=G.day; }

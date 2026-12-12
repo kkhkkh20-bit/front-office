@@ -86,7 +86,8 @@ function suspPlace(h,a,day){ const c=G.cal, mine=d=>(G.suspG||[]).some(x=>x.to==
 /* charge the pitches thrown so far to that day: rest rules and fatigue see them; applyGame later charges only the rest (box pc0) */
 function suspCharge(S,day){ for(const k of ['h','a'])for(const [id,x] of S[k].box){ const p=G.players[id]; if(!p||!p.isP||!S[k].pitchers.includes(id))continue; const add=(x.pc||0)-(x.pc0||0); if(add<=0)continue;
   const st=id===S[k].sp?.id&&!x.pc0; try{ pitchApp(p,day,add,st); p.fat=clamp((p.fat||0)+pitFatGain(p,add,st),0,100); }catch(e){} x.pc0=x.pc; } }
-function suspPark(day,h,a,g){ const T=suspThaw(g.snap); suspCharge(T.S,day); const snap=suspFreeze(T); const to=suspPlace(h,a,day);
+function suspPark(day,h,a,g){ const T=suspThaw(g.snap), pc0=new Map(); for(const k of ['h','a'])for(const [id,x] of T.S[k].box)pc0.set(id,x.pc0||0); suspCharge(T.S,day);
+  try{ kpaGameLoad(day,{S:T.S},pc0); }catch(x){ console.error(x); } /* review10 12-12: the players' association workload check sees the pitches thrown before the stoppage on that day; the resume day counts only its own (pc0) */ const snap=suspFreeze(T); const to=suspPlace(h,a,day);
   const e={id:(G.suspSeq=(G.suspSeq||0)+1),y:G.year,d0:T.d0??day,day,h,a,to,inn:g.inn,sc:[g.score.a,g.score.h],snap}; (G.suspG=G.suspG||[]).push(e);
   const vs=`${tshort(a)}-${tshort(h)}`, t=`${vs} 서스펜디드 경기 선언`, b=`${dmd(day)} ${vs}전이 ${e.inn}회까지 ${e.sc[0]}:${e.sc[1]}로 맞선 채 비로 중단됐습니다. ${dmd(to)}(${WD[dobj(to).w]}) 같은 구장에서 ${e.inn+1}회 초부터 이어 갑니다. 타순·점수·투구 수는 중단 시점 그대로입니다.`;
   try{ wire('리그',t,{}); }catch(x){} kbnAdd('game',t,{tid:h,b}); incLog({k:'sg',tid:h,opp:a,t,to,inn:e.inn});
