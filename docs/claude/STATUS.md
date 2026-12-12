@@ -2,6 +2,14 @@
 
 Updated 2026-12-12.
 
+## rookie-stars-1212-ready
+
+- Base main 8e2cd21c merged. Report `rookie-stars-1212.md`; screenshots `rookie-stars-1212-ui/`; tools `measure-rookie-stars-1212.cjs`, `capture-rookie-stars-1212.cjs`.
+- eliteTail (10_draft.js) runs only in year-turn classes (DR_ELITE in 08_year_turn.js); 0-3/yr (mean 1.41), ELITE_G .15 generational 72-78, else 66-69.5; replaces starTail in those years; all HS/college/hs4 routes; withRng only; first draft/new world unchanged; no migration.
+- Board: class pot rank + confidence (dClassPotRank, own scouting only), star range (potStarRange). AI already uses own noisy estimates.
+- 5 seeds x 20 seasons after first draft: 70+ 0.03->0.22/yr, 66+ 0.20->1.31/yr, 66+ zero seasons 77->14/95; league/1군 means within 0.25, top-10 domestic +2.2 by 2041-45.
+- Pre-existing fails (same on main): 7 in 드래프트, 1 in 고교 (review4 shadow RNG). same-output PASS vs main.
+
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools commit a4ad8b6b2. Report and actual measurements: `pitch-calib-1212.md`, `pitch-calib-1212-before.json`, `pitch-calib-1212-after.json`.

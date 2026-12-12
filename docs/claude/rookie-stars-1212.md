@@ -44,4 +44,11 @@
 - 스크린샷: `rookie-stars-1212-ui/draft-board-1366.png`, `draft-board-390.png`. PC 페이지 스크롤 없음, 390px 가로 넘침 없음, 페이지 오류 0.
 
 ## 점검
-CHECKS_PLACEHOLDER
+origin/main 8e2cd21c를 병합한 뒤, 한 번에 하나씩 실행했다.
+- build OK, check-static 문제 없음.
+- ONLY="rookie-stars": 1/1 통과.
+- ONLY="드래프트": 138개 중 7개 실패. 7개 모두 변경 없는 main(8e2cd21c)에서도 같은 메시지로 실패하므로 기존 실패다: AI 보강 트레이드 0건, 창단 드래프트 성적 탭 WAR 합, 독주 견제 대어 순위, 육성선수 정식 등록, 검수 #1033, worldForPick, winter-start 12-12(winGame is not defined).
+- ONLY="고교": 101개 중 1개 실패. review4 1212의 고교 감독 그림자 난수 테스트이며, main에서도 같은 값으로 실패하는 기존 실패다.
+- ONLY="12-11": 129/129 통과. ONLY="11-09b": 29/29 통과.
+- check-same-output, BASE_ENGINE=main(8e2cd21c) 엔진: PASS same output (3시드, 5단계).
+- 화면 1366x768·390px: 순위·확신 줄과 별 범위가 표시되고, 스크롤·넘침·페이지 오류가 없다.
