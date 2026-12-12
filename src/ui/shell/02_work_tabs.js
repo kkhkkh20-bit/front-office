@@ -179,7 +179,7 @@ function marketingBody(){
 }
 function capCard(ci){
   const pct=Math.min(100,ci.pay/ci.cap*100), fl=ci.floor/ci.cap*100;
-  return `<section class="card">
+  return `<section class="card team-cap">
     <div class="row between"><h2 class="sec">샐러리캡</h2><span class="pill ${ci.over?'bad':'good'}">${ci.over?'초과 '+money(ci.over):'여유 '+money(ci.cap-ci.pay)}</span></div>
     <div class="bar"><i class="${ci.over?'over':''}" style="width:${pct}%"></i>${ci.floor?`<b style="left:${fl}%"></b>`:''}</div>
     <p class="small muted">상위 40명 합계 ${money(ci.pay)} · 상한 ${money(ci.cap)}${ci.floor?` · 하한 ${money(ci.floor)}`:''} ${hiI('외국인과 신인을 뺀 연봉 상위 40명 기준입니다.'+(ci.floor?'':' 하한은 2027년부터 적용됩니다.')+' 넘기면 초과분의 30%, 2년 연속이면 50%를 야구발전기금으로 냅니다. 3년 연속이면 초과분 전액을 내고 다음 해 1라운드 지명 순서가 9단계 내려갑니다.'+((y=>y>2028&&!(G.capY&&G.capY[y])?' '+y+'년 상한은 아직 정해지지 않은 예상치입니다.':'')(sponSeason())))}</p>
