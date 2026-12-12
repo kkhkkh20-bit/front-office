@@ -7,7 +7,7 @@
 const RSE_TABS=[['p','선수','선수'],['c','구단','구단'],['s','기록','기록'],['f','스태프','스태프'],['m','정보','로스터']];
 const RSE_PAGE=50, RSE_UNDO=30, RSE_XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const RSE_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
-const RSE_LISTS={병역:['군필','미필','면제','상무 복무 중','현역 복무 중'],등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],역할:['타자','투수'],'다년 계약':['Y','N']};
+const RSE_LISTS={병역:['군필','미필','면제','상무 복무 중','현역 복무 중'],등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],학력:['고졸','대졸'],역할:['타자','투수'],'다년 계약':['Y','N']};
 /* club columns that roster files do not change (shown for reference) */
 const RSE_CLUB_LOCK=['id','연고지','수용 인원','모기업'];
 const rseKey=t=>(RSE_TABS.find(x=>x[0]===t)||RSE_TABS[0])[2];

@@ -122,6 +122,11 @@ function rsSeasonRows(sheets,names,set){
 }
 /* Rewrite last season's stored standings and postseason from the file (roster start only; RNG-free: the series scores come from a hash).
    Ranks keep the simulated records in their order (best record to rank 1) unless the file gives a club's 승·패·무. */
+/* 승·패·무 for clubs the file leaves blank, by rank: 144 games, .600 for 1st down to .400 for last, file records kept as given */
+function rsSeasonFill(h,rec){
+  const N=h.order.length, G0=144;
+  h.order=h.order.map((o,i)=>{ if(rec[o.tid]||(o.w+o.l))return o; const w=Math.round(G0*(.6-.2*i/Math.max(1,N-1))); return {...o,w,l:G0-w,t:0}; });
+}
 function rsSeasonApply(set,res){
   const S=set.season||{}, h=(G.history||[]).find(x=>x.y===G.year-1);
   const fileT=S.titles||{}, extra={};
@@ -138,6 +143,8 @@ function rsSeasonApply(set,res){
     h.order=S.rank.map((tid,i)=>{ const o={...recs[i],tid}, f=(S.rec||{})[tid]; return f?{...o,w:f.w,l:f.l,t:f.t}:o; });
     const pct=o=>o.w/Math.max(1,o.w+o.l);
     if(h.order.some((o,i)=>i&&pct(o)>pct(h.order[i-1])+1e-9))res.notes.push('지난 시즌 승·패가 적힌 순위와 승률 순서가 다릅니다. 순위는 파일에 적힌 대로 둡니다.');
+    // ranks without 승·패 on a season the world never played (all 0-0): records that fit the rank, so the standings and the bracket read sensibly
+    if(h.order.some(o=>!(o.w+o.l)))rsSeasonFill(h,S.rec||{});
   }else if(S.rec&&Object.keys(S.rec).length)res.notes.push('지난 시즌 승·패·무는 지난 시즌 순위를 모든 구단에 넣었을 때만 씁니다.');
   if(h&&set.champ!=null){
     const c0=h.champ, r0=h.runner, ps0=h.ps, psD0=h.psD;
@@ -146,6 +153,11 @@ function rsSeasonApply(set,res){
     if(ps){ h.ps=ps; h.psD=1; if(h.runner==null)h.runner=ps.ks[1]; }
     else if(S.rank){ h.champ=c0; h.runner=r0; if(ps0)h.ps=ps0; if(psD0)h.psD=psD0; res.errors.push('지난 시즌 우승·준우승 구단이 지난 시즌 순위의 가을야구(1~5위) 대진과 맞지 않아 우승 기록을 넣지 않았습니다. 순위나 우승 구단을 확인해 주세요.'); }
     else res.notes.push('지난 시즌 우승·준우승 구단이 정규시즌 1~5위 대진(1위가 한국시리즈에 직행)과 맞지 않아 포스트시즌 대진표는 만들지 않습니다. 지난 시즌 순위를 함께 넣어 주세요.');
+  }else if(h&&S.rank&&h.champ==null&&!h.ps&&h.y!==CLUB_LORE_SIM_FROM){
+    // ranks but no champion (cafe 12-12 뚜땅: the 2026 standings applied but no 한국시리즈 winner, so 연혁 and 역대 우승 skipped the year):
+    // the postseason is played out from the standings with the same hashed ladder as the start season (no main RNG) and stored
+    const L=typeof histPsLadder==='function'?histPsLadder(h):null;
+    if(L){ h.champ=L.champ; h.runner=L.runner; h.ps=L.ps; h.psD=1; res.notes.push(`지난 시즌 우승 구단을 적지 않아 순위로 포스트시즌을 치러 ${tfull(h.champ)} 우승으로 기록했습니다. 다르면 로스터 시트의 지난 시즌 우승에 적어 주세요.`); }
   }
   return extra;
 }
@@ -504,12 +516,12 @@ function rosterSetTemplate(){
 const RS_GUIDE='AI에게 줄 설명';
 function rosterSetSimpleTemplate(){
   const clubs=TEAM_DEF.filter(d=>!d.exp), club=tfull(clubs[0]), y=RS_Y0-1;
-  const pc=[['name','이름'],['team','구단'],['pos','포지션'],['hand','투타'],['birth','생년월일'],['no','등번호'],['foreign','외국인'],['ys','등록'],['mil','병역'],['milY','전역 연도'],['sal','연봉'],['yrs','계약 남은 연수'],['svc','FA 연수'],['pot','잠재력']];
+  const pc=[['name','이름'],['team','구단'],['pos','포지션'],['hand','투타'],['birth','생년월일'],['no','등번호'],['foreign','외국인'],['nat','국적'],['school','출신 학교'],['edu','학력'],['ys','등록'],['mil','병역'],['milY','전역 연도'],['sal','연봉'],['yrs','계약 남은 연수'],['svc','FA 연수'],['pot','잠재력']];
   const sc=[['name','이름'],['team','구단'],['birth','생년월일'],['kind','구분'],['role','역할'],['lvl','리그'],['club','그해 구단'],['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['d','2루타'],['tr','3루타'],['hr','홈런'],['bb','볼넷'],['hbp','사구'],['sf','희생플라이'],['so','삼진'],['sb','도루'],['cs','도루실패'],['r','득점'],['rbi','타점'],
     ['gs','선발'],['outs','이닝'],['ph','피안타'],['phr','피홈런'],['w','승'],['l','패'],['sv','세이브'],['hld','홀드'],['er','자책점']];
-  const P=[{name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2000-05-17',no:42,ys:'정식',mil:'미필',sal:180,yrs:1,svc:5,pot:64},{name:'윤가람',team:club,pos:'SS',hand:'우투우타',birth:'1996-08-02',no:6,ys:'정식',mil:'군필'},
+  const P=[{name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2000-05-17',no:42,school:'별마루고',edu:'고졸',ys:'정식',mil:'미필',sal:180,yrs:1,svc:5,pot:64},{name:'윤가람',team:club,pos:'SS',hand:'우투우타',birth:'1996-08-02',no:6,school:'은하대',edu:'대졸',ys:'정식',mil:'군필'},
     {name:'온새결',team:club,pos:'SP',hand:'좌투좌타',birth:'1999-10-21',no:37,ys:'정식'},{name:'채나루',team:club,pos:'RP',hand:'우투우타',birth:'2001-02-11',no:58,ys:'정식',mil:'상무 복무 중',milY:RS_Y0},
-    {name:'로아 델',team:club,pos:'1B',hand:'우투우타',birth:'1997-03-04',no:55,foreign:'용병',ys:''},{name:'마루한',team:club,pos:'C',hand:'우투우타',birth:'2008-04-09',no:95,ys:'육성'}];
+    {name:'로아 델',team:club,pos:'1B',hand:'우투우타',birth:'1997-03-04',no:55,foreign:'용병',nat:'도미니카공화국',ys:''},{name:'마루한',team:club,pos:'C',hand:'우투우타',birth:'2008-04-09',no:95,ys:'육성'}];
   const b=(o,k,v)=>({name:o.name,team:club,birth:o.birth,kind:k,role:'타자',...v}), p=(o,k,v)=>({name:o.name,team:club,birth:o.birth,kind:k,role:'투수',...v});
   const S=[b(P[0],'올해',{g:131,pa:540,ab:478,h:139,d:24,tr:5,hr:14,bb:52,so:96,sb:21,cs:6,r:78,rbi:61}),b(P[0],'통산',{g:402,pa:1530,ab:1361,h:381,d:66,tr:12,hr:37,bb:140,so:290,sb:55,cs:17,r:210,rbi:170}),
     b(P[1],String(y),{g:138,pa:560,ab:497,h:140,d:27,tr:3,hr:9,bb:48,so:88,sb:12,cs:4,r:70,rbi:58}),b(P[1],String(y-1),{g:120,pa:470,ab:420,h:112,d:20,tr:2,hr:6,bb:38,so:80,sb:9,cs:3,r:55,rbi:44}),b(P[1],'통산',{g:780,pa:2950,ab:2620,h:720,d:130,tr:15,hr:48,bb:260,so:500,sb:70,cs:25,r:380,rbi:320}),
@@ -525,15 +537,18 @@ function rosterSetSimpleTemplate(){
       g('로스터 시트','이름은 로스터 이름, 시즌은 시작 시즌(2026~2028, 보통 2027)입니다. 지난 시즌 우승·준우승과 지명 n순위(첫 신인 드래프트 순서)는 구단 시트의 구단명으로 적고, 모르면 비웁니다.'),
       g('구단 시트','게임 속 구단 목록입니다. 선수·기록의 구단 열에는 여기 구단명을 그대로 씁니다. 구단명·약칭은 바꿀 수 있습니다.'),
       g('구단 · 지난 시즌 순위','시작 직전 시즌 정규시즌 순위. 모든 구단에 1위부터 끝까지 한 번씩 적거나 전부 비웁니다. 지난 시즌 순위표, 포스트시즌 대진, 첫 신인 드래프트 순서가 이 순위를 따릅니다.'),
-      g('구단 · 우승 연도','그 구단의 한국시리즈 우승 연도를 2023, 2025처럼 쉼표로 적습니다. 모르면 비웁니다.'),
+      g('구단 · 지난 시즌 승·무·패','지난 시즌 순위를 넣었을 때 그 시즌 승·무·패를 숫자로 적습니다. 지난 시즌 순위표에 그대로 나옵니다. 비우면 순위에 맞는 기록을 게임이 채웁니다.'),
+      g('구단 · 우승 연도','그 구단의 한국시리즈 우승 연도를 2023, 2025처럼 쉼표로 적습니다. 모르면 비웁니다. 지난 시즌 순위만 넣고 우승 구단을 적지 않으면 순위로 포스트시즌을 치러 우승 구단을 정합니다.'),
       g('선수 · 번호','사진을 붙일 때 쓰는 번호입니다. 바꾸지 않아도 됩니다.'),
       g('사진','사진은 엑셀에 적지 않습니다. 사용자가 사진 파일을 선수 이름이나 번호로 지어 zip에 함께 넣습니다.'),
       g('선수 · 이름','12자 이내. 외국인 선수는 이름 사이를 띄어 씁니다(예: 로아 델).'),
       g('선수 · 포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나. 투수는 SP(선발) 또는 RP(구원).'),
       g('선수 · 투타','우투우타, 우투좌타, 좌투좌타, 좌투우타, 우투양타, 좌투양타 중 하나.'),
       g('선수 · 생년월일','YYYY-MM-DD 형식. 나이는 16~45세.'),
-      g('선수 · 등번호','0~99, 한 구단 안에서 겹치지 않게. 모르면 비웁니다.'),
+      g('선수 · 등번호','0~99, 한 구단 안에서 겹치지 않게. 모르면 비웁니다. 비운 선수는 적힌 번호를 모두 먼저 준 뒤 그 구단에 남은 번호를 받습니다.'),
       g('선수 · 외국인','외국인 선수는 용병, 아시아쿼터 선수는 아시아. 국내 선수는 비웁니다. 구단마다 용병 3명, 아시아 1명까지.'),
+      g('선수 · 국적','외국인 선수만. 미국, 도미니카공화국, 베네수엘라, 일본, 대만, 호주처럼 적습니다. 비우면 게임이 정합니다.'),
+      g('선수 · 출신 학교·학력','국내 선수만. 출신 학교는 20자 이내(예: 별마루고, 은하대), 학력은 고졸 또는 대졸. 선수 정보의 출신 소개에 나옵니다. 모르면 비웁니다(학력은 고졸).'),
       g('선수 · 등록','정식 또는 육성. 육성선수는 국내 선수만. 비우면 정식.'),
       g('선수 · 병역',`군필, 미필, 면제, 상무 복무 중, 현역 복무 중 중 하나. 모르면 비웁니다(게임이 나이에 맞게 정합니다). 외국인 선수는 비웁니다.`),
       g('선수 · 전역 연도',`상무·현역 복무 중인 선수만. ${RS_Y0} 또는 ${RS_Y0+1}(그해 6월 전역). 다른 선수는 비웁니다.`),
@@ -549,7 +564,7 @@ function rosterSetSimpleTemplate(){
       g('저장','.xlsx 엑셀 파일로 저장합니다. 게임의 로스터 모드 화면에서 ‘추가’로 넣습니다.')],
     [RS_SHEET]:[['항목','값'],[RS_KEYS.title,'간단 예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,RS_Y0],
       [RS_KEYS.champ,''],[RS_KEYS.runner,''],...clubs.map((d,i)=>[rsPick(i+1),''])],
-    '구단':[['id','구단명','약칭','지난 시즌 순위','우승 연도'],...clubs.map((d,i)=>[i,tfull(d),d.nick,'',''])],
+    '구단':[['id','구단명','약칭','지난 시즌 순위','지난 시즌 승','지난 시즌 무','지난 시즌 패','우승 연도'],...clubs.map((d,i)=>[i,tfull(d),d.nick,'','','','',''])],
     '선수':[['번호',...pc.map(c=>c[1])],...P.map((o,i)=>[i+1,...exlRow(pc,o)])],
     '기록':[sc.map(c=>c[1]),...S.map(o=>exlRow(sc,o))]};
 }

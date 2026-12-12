@@ -4,7 +4,12 @@ Updated 2026-12-12.
 
 ## scout-lock-1212-ready
 
-- Based on main ca82ed02e. Both scouting networks carry annual club commitments. Assignment changes use a 28-day adaptation and a 56-day lock for user and AI clubs. [Numbers, checks and screenshots](scout-lock-1212.md).
+- Based on main b05a85ce3. Both scouting networks carry annual club commitments. Assignment changes use a 28-day adaptation and a 56-day lock for user and AI clubs. [Numbers, checks and screenshots](scout-lock-1212.md).
+
+## staff-world-1212-ready
+
+- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
+- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
 
 ## editor-bulk-1212-ready
 
@@ -21,6 +26,8 @@ Updated 2026-12-12.
 - Delivery: named ready branch only. No main push, PR or Actions.
 
 - prospect-1212-ready: [prospect report](prospect-1212.md).
+
+- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
 ## Working constraints
 
