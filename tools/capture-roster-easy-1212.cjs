@@ -40,10 +40,10 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
         return {during,after:UI.edr.tb.pend[id]&&UI.edr.tb.pend[id].name,same:document.querySelector('.edr-sheet')===sheet&&document.activeElement===el}; },ids[2]);
       assert.deepEqual(ime,{during:false,after:'한별',same:true},'IME composing');
       /* paste a block copied from a spreadsheet: ages and numbers of two players */
-      const pasted=await page.evaluate(id=>{ const el=document.querySelector(`[data-tc="${id}|age"]`); el.focus(); const dt=new DataTransfer(); dt.setData('text/plain','29\t71\n30\t72\n');
-        el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true})); const P=UI.edr.tb.pend, ids=UI.edr.tb.ids, i=ids.indexOf(id);
-        return [P[ids[i]]?.age,P[ids[i]]?.no,P[ids[i+1]]?.age,P[ids[i+1]]?.no]; },ids[1]);
-      assert.deepEqual(pasted,['29','71','30','72'],'paste block');
+      const pasted=await page.evaluate(id=>{ const el=document.querySelector(`[data-tc="${id}|age"]`); el.focus(); const ids=UI.edr.tb.ids, i=ids.indexOf(id), nx=a=>a>=30?a-1:a+1, a1=nx(G.players[ids[i]].age), a2=nx(G.players[ids[i+1]].age); const dt=new DataTransfer(); dt.setData('text/plain',`${a1}\t71\n${a2}\t72\n`);
+        el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true})); const P=UI.edr.tb.pend;
+        return [P[ids[i]]?.age===String(a1),P[ids[i]]?.no,P[ids[i+1]]?.age===String(a2),P[ids[i+1]]?.no]; },ids[1]);
+      assert.deepEqual(pasted,[true,'71',true,'72'],'paste block');
       /* invalid cell turns red with a reason in the change list */
       const bad=page.locator(`[data-tc="${ids[3]}|age"]`); await bad.fill('101');
       assert.ok(await bad.evaluate(el=>el.classList.contains('bad')&&/16~45/.test(el.title)),'invalid cell');
@@ -83,12 +83,28 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
       assert.equal(await page.evaluate(()=>UI.edr.tb.g),'P');
       /* owner addition: injury and 소속 cells for another club, then the free-agent list */
       const inj=await page.evaluate(()=>{ A.edrClose(); const ai=G.teams.find(t=>t.id!==G.user).id, L=edtRows(ai,'B').filter(p=>!p.foreign); L[0].injOut=9; A.edrOpen('tbl:'+L[0].id); return {ai,a:L[0].id,b:L[1].id}; });
+      await page.locator('[data-a="edtGrp"][data-v="body"]').click();
       await page.locator(`[data-tc="${inj.a}|injClear"]`).check();
-      await page.locator(`[data-tc="${inj.b}|team"]`).selectOption('fa');
       await page.locator(`[data-tc="${inj.b}|inj"]`).fill('20');
+      await page.locator('[data-a="edtGrp"][data-v="basic"]').click();
+      await page.locator(`[data-tc="${inj.b}|team"]`).selectOption('fa');
+      await page.locator('[data-a="edtGrp"][data-v="body"]').click();
       await fit('table-injury'); await shot('table-injury');
       await page.locator('[data-a="edtApply"]').click(); await page.locator('.edr-msg.good').waitFor();
       assert.deepEqual(await page.evaluate(o=>[G.players[o.a].injOut,G.players[o.b].team,G.players[o.b].inj],inj),[0,null,.2]);
+      /* owner 12-12: personality and traits groups */
+      await page.locator('[data-a="edtGrp"][data-v="pers"]').click();
+      const pp=await page.evaluate(()=>UI.edr.tb.ids[2]);
+      await page.locator(`[data-tc="${pp}|pers.pro"]`).fill('25');
+      assert.ok(await page.locator(`[data-tc="${pp}|pers.pro"]`).evaluate(el=>el.classList.contains('bad')),'personality range');
+      await page.locator(`[data-tc="${pp}|pers.pro"]`).fill('18');
+      assert.ok(await page.locator('.edt-tw .hi-i, .edt-gd').count()>0,'field hints');
+      await fit('table-pers'); await shot('table-pers');
+      await page.locator('[data-a="edtGrp"][data-v="sty"]').click(); await page.locator(`[data-tc="${pp}|sty"]`).waitFor(); await fit('table-sty'); await shot('table-sty');
+      await page.locator('[data-a="edtGrp"][data-v="ct"]').click(); await fit('table-ct');
+      await page.locator('[data-a="edtApply"]').click(); await page.locator('.edr-msg.good').waitFor();
+      assert.equal(await page.evaluate(id=>G.players[id].pers.pro,pp),18);
+      await page.locator('[data-a="edtGrp"][data-v="basic"]').click();
       await page.locator('[data-edr="tbt"]').selectOption('fa');
       await page.locator(`[data-row="${inj.b}"]`).waitFor(); await fit('table-fa');
       await page.evaluate(()=>A.edrOpen('home')); assert.ok(await page.locator('[data-edr="homeT"] option[value="fa"]').count()===1,'home club picker with 자유계약');

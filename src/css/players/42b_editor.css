@@ -96,6 +96,7 @@
 .edt-t tr.edt-hit td{background:color-mix(in srgb,var(--accent,#4aa3ff) 14%,transparent)}
 .edr-sheet input.edt-c{min-height:28px;padding:2px 6px;width:7.4em;border-radius:4px}
 .edr-sheet input.edt-c.num{width:4.2em;text-align:right}
+.edr-sheet input.edt-c.wide{width:18em}
 .edr-sheet .edt-pin input.edt-c{width:6.6em}
 .edr-sheet input.edt-c.chg{border-color:var(--warn,#e0b341);background:color-mix(in srgb,var(--warn,#e0b341) 12%,var(--bg,#0f151b))}
 .edr-sheet input.edt-c.bad{border-color:var(--bad,#e5534b);background:color-mix(in srgb,var(--bad,#e5534b) 18%,var(--bg,#0f151b))}
@@ -140,3 +141,4 @@
 .edt-cg .edt-ck{min-height:36px}
 .edr-sheet .edt-cg select.edt-c.edt-sel{width:100%;min-height:36px}
 .edt-card.edt-hit{border-color:var(--accent,#4aa3ff)}
+.edr-sheet .edt-styl summary{cursor:pointer;color:var(--accent,#5aa9ff)}

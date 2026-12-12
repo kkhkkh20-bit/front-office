@@ -925,13 +925,27 @@ const EXL_BULK=[
   ['school','출신 학교','14자 이내.'],
   ['edu','학력','국내 선수만. 고졸 또는 대졸.'], /* roster-easy 12-12: hand and edu join the club sheet (editor table path) */
   ...EXL_PLAY.filter(([k])=>k.startsWith('r.')||k.startsWith('twr.')||
-    ['pot','twpot','sal','yrs','multi','fEnd'].includes(k))
+    ['pot','twpot','sal','yrs','multi','fEnd'].includes(k)),
+  /* owner 12-12: personality, body, traits and the rest of the contract (edrPlayer validates them; hints say what each changes) */
+  ['mor','사기','0~100. 높을수록 경기력·계약 협상이 좋아지고 불만이 줄어듭니다.'],
+  ...Object.entries(EDR_PERS).map(([k,[l,h,lo,hi]])=>['pers.'+k,l,`${lo}~${hi} 정수. ${h}.`]),
+  ['fat','피로','0~100 정수. 높을수록 경기력이 떨어지고 부상 위험이 오릅니다.'],
+  ['inj','부상 체질',`${EDR_INJ_MIN}~${EDR_INJ_MAX} 정수. 낮을수록 튼튼합니다(보통 14 안팎).`],
+  ['sty','특성','특성 이름을 쉼표로 구분(예: 어퍼스윙, 도루 선호). 없음이면 모두 지웁니다. 숨은 값으로 정해지는 고정 특성은 빼고 적습니다.'],
+  ['copt','구단 옵션','0~3년. 다년 계약 중인 국내 선수만.'],
+  ['svc','FA 연수','국내 선수의 FA 등록 연수 0~20.'],
+  ['rsy','외국인 재계약 연차','구단에 있는 외국인 선수 0~20.'],
+  ['mil','병역','군필, 미필, 면제, 상무 복무 중, 현역 복무 중 중 하나. 국내 선수만.'], /* RS_MIL loads later (22i) */
+  ['milY','전역 연도','상무·현역 복무 중일 때 올해 또는 다음 해.']
 ];
 const EXL_BULK_KEYS=new Set(EXL_BULK.map(([k])=>k));
 const EXL_BULK_READ=[...EXL_BULK,...EXL_PLAY.filter(([k])=>!EXL_BULK_KEYS.has(k))];
 const exlBulkRoster=tid=>Object.values(G.players).filter(p=>p.team===tid);
 function exlBulkCells(p){
-  return {...exlPlayerCells(p),age:p.age,nat:p.nat||(p.foreign?'':'한국'),school:p.school||(!p.foreign?homeSchool(p):'')};
+  const pe=edrPersOf(p), m=rsMilCells(p), dom=p.team!=null&&!p.foreign, sty=Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!(p.isP?[]:playStyleFixed(p)).includes(k));
+  return {...exlPlayerCells(p),age:p.age,nat:p.nat||(p.foreign?'':'한국'),school:p.school||(!p.foreign?homeSchool(p):''),
+    mor:Math.round(p.mor??62),...Object.fromEntries(Object.keys(EDR_PERS).map(k=>['pers.'+k,pe[k]])),fat:Math.round(p.fat||0),inj:edrInjV(p),
+    sty:sty.filter(k=>PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l).join(', ')||'없음',copt:dom?(p.cOpt&&!p.cOpt.used?p.cOpt.y:0):'',mil:m.mil,milY:m.milY};
 }
 function exlBulkWorkbook(tid){
   const why=edrWhy();
@@ -954,6 +968,7 @@ function exlBulkValueErr(p,k,v){
     if(!(n>=low&&n<=high&&(decimal?edrR1(n)===n:Number.isInteger(n))))
       return `${low}~${high}${decimal?'(소수 첫째 자리까지)':' 정수'}로 넣어 주세요.`;
   }
+  if(k==='mor'||k==='fat'||k==='inj'||k==='sty'||k==='copt'||k==='svc'||k==='rsy'||k==='mil'||k==='milY'||k.startsWith('pers.'))return edrFieldErr(p,k,v);
   if(k==='no')return playerNoValueErr(p,v);
   if(k==='hand'&&!/^[우좌]투[우좌양]타$/.test(v))return '우투우타, 좌투좌타처럼 넣어 주세요(투: 우·좌, 타: 우·좌·양).';
   if(k==='edu'&&!Object.hasOwn(EDR_EDU,v))return '고졸 또는 대졸로 넣어 주세요.';

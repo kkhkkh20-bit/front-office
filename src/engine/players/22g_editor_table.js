@@ -4,17 +4,24 @@
  - Edits stay pending ({id:{key:text}}, UI.edr.tb.pend) until 적용. 적용 builds an ID-only sheet of the changed cells and runs the bulk
    transaction (exlBulkPreview -> exlBulkApply): same validation, row errors, whole-file reject, edited flag and ladder block. No new write path.
  - Pure helpers (no DOM, no RNG, G untouched until edtApply) so rule tests can check paste mapping, cell checks and undo. */
-const EDT_RK={B:['con','pow','eye','spd','def'],P:['stf','ctl','sta']};
-/* Owner addition 12-12: injury columns (현재 부상 / 남은 일 / 회복 / 부상 체질) and a 소속 column (club or 자유계약) for every club and the
-   free-agent list. These go through edrPlayer / edrMove (the single-player form's rules), the rest through the bulk sheet. */
-const EDT_X={team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',inj:'부상 체질'};
+const EDT_RK={B:['con','pow','eye','spd','def','vit'],P:['stf','ctl','sta']};
+/* Owner additions 12-12: injury and 소속 columns for every club and free agents; then "almost every player value" in groups (table chips). */
+const EDT_X={team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
 const EDT_FA='fa';
-function edtCols(g,tid){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA;
-  return [['name','이름'],['team','소속'],['age','나이'],...(fa?[]:[['no','등번호']]),...(g==='B'?[['pos','포지션']]:[]),['hand','투타'],['school','출신 학교'],['edu','학력'],
-    ...EDT_RK[g].map(k=>['r.'+k,EDR_RL[k]]),['pot','잠재력'],...(fa?[]:[['sal','연봉'],['yrs','계약 남은 연수']]),
-    ['injNow','부상'],['injDays','부상 남은 일'],['injClear','회복'],['inj','부상 체질']]; }
+const EDT_GROUPS=[['basic','기본'],['abil','능력'],['pers','성격'],['body','몸'],['sty','특성'],['ct','계약'],['rec','기록']];
+function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
+  const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos']:[]),'hand','school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],
+    pers:['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
+    ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
+  const keys=grp&&G0[grp]?G0[grp]:EDT_GROUPS.flatMap(([k])=>G0[k]);
+  return [L('name'),...keys.map(L)]; }
 const edtIsR=k=>k==='pot'||k.startsWith('r.');
 const edtLabel=k=>EDT_X[k]||(EXL_BULK.find(c=>c[0]===k)||[])[1]||k;
+/* one line per field: what it changes in the game */
+const EDT_HINT={team:'다른 구단이나 자유계약으로 옮깁니다(명단·이동 기록·라인업 정리).',injDays:'다 나을 때까지 남은 날. 0으로 하려면 회복을 켭니다.',injClear:'켜고 적용하면 지금 부상이 바로 낫습니다.',
+  styFix:'숨은 타격 성향으로 정해져 바꿀 수 없습니다.',sty:'경기 확률(타구 방향·볼넷·삼진·도루 등)을 바꿉니다. 쉼표로 구분.',recNow:'올해 1군·퓨처스 출장 경기 수.',clrStats:'켜고 적용하면 올해 기록 줄을 지웁니다(통산·과거 시즌은 그대로).',
+  name:'이름만 바뀌고 편집 표시는 붙지 않습니다.',age:'성장·노쇠·은퇴 시기에 영향.',pot:'성장할 수 있는 한계.',nat:'외국인 선수 소개 문구에 쓰입니다.'};
+const edtHint=k=>EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');
 /* display value -> internal 20-80 (same as the editor form's edrUnDv) */
 function edtUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); let lo=20,hi=80; if(v<=dvRaw(lo))return lo; if(v>=dvRaw(hi))return hi;
   for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
@@ -24,20 +31,28 @@ function edtRows(tid,g){ return edtRoster(tid).filter(p=>p.r&&!!p.isP===(g==='P'
 const edtHurt=p=>(p.injOut||0)>0;
 function edtCell(p,k){ if(edtIsR(k)){ const v=k==='pot'?p.pot:p.r?.[k.slice(2)]; return v==null?'':String(dv(v)); }
   if(k==='team')return p.team==null?EDT_FA:String(p.team); if(k==='inj')return String(edrInjV(p)); if(k==='injDays')return edtHurt(p)?String(p.injOut):'';
-  if(k==='injClear')return ''; if(k==='injNow')return edtHurt(p)?injNow(p):''; return exlText(exlBulkCells(p)[k]); }
+  if(k==='injClear'||k==='clrStats')return ''; if(k==='injNow')return edtHurt(p)?injNow(p):'';
+  if(k==='styFix')return (p.isP?[]:playStyleFixed(p)).map(x=>PLAY_STYLE[x].l).join(', ');
+  if(k==='recNow'){ const n=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import').reduce((a,h)=>a+(h.g||0),0); return n?n+'경기':''; }
+  return exlText(exlBulkCells(p)[k]); }
 /* cells the table shows as read-only */
-function edtLocked(p,k){ if(!p)return true; if(k==='injNow')return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
+function edtLocked(p,k){ if(!p)return true; if(k==='injNow'||k==='styFix'||k==='recNow')return true;
+  if(k==='clrStats')return !(p.hist||[]).some(h=>h.y===G.year&&h.src!=='import'); if((k==='mil'||k==='milY'||k==='svc')&&p.foreign)return true;
+  if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
   if((k==='injDays'||k==='injClear')&&!edtHurt(p))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
   if(k==='yrs'&&(p.foreign||!p.faC))return true; if(k==='pos'&&p.isP)return true; if(k==='team'&&(p.foreign||p.prospect||p.fdPool))return true; return false; }
 const EDT_LOCK_WHY={yrs:'다년 계약 선수만 고칠 수 있습니다.',school:'국내 선수만 넣습니다.',edu:'국내 선수만 넣습니다.',pos:'투수의 포지션은 바꿀 수 없습니다.',
-  injDays:'지금 다친 선수만 고칠 수 있습니다.',injClear:'지금 다친 선수만 회복할 수 있습니다.',team:'외국인·드래프트 대상 선수는 표에서 옮길 수 없습니다.'};
+  injDays:'지금 다친 선수만 고칠 수 있습니다.',clrStats:'올해 기록이 없습니다.',mil:'외국인 선수는 병역이 없습니다.',milY:'외국인 선수는 병역이 없습니다.',svc:'외국인 선수는 FA 연수가 없습니다.',
+  rsy:'구단에 있는 외국인 선수만 고칠 수 있습니다.',fEnd:'구단에 있는 외국인 선수만 고칠 수 있습니다.',multi:'국내 소속 선수만 고칠 수 있습니다.',copt:'국내 소속 선수만 고칠 수 있습니다.',nat:'국적은 외국인 선수만 고칩니다.',injClear:'지금 다친 선수만 회복할 수 있습니다.',team:'외국인·드래프트 대상 선수는 표에서 옮길 수 없습니다.'};
 /* cells that a pasted block does not fill (choices, not text) */
-const EDT_NOPASTE=new Set(['team','injClear','injNow']);
+const EDT_NOPASTE=new Set(['team','injClear','injNow','clrStats','styFix','recNow']);
 /* '' or the reason a typed cell is not accepted */
 function edtErr(p,k,v){ if(!p)return '선수를 찾을 수 없습니다.'; const s=String(v??'').trim(); if(!s)return '빈칸으로 둘 수 없습니다.';
   if(edtLocked(p,k))return EDT_LOCK_WHY[k]||'이 선수에게는 고칠 수 없는 칸입니다.';
   if(edtIsR(k)){ const n=edrNum(s), lo=dv(20), hi=dv(80); if(!Number.isFinite(n)||n<lo||n>hi)return `${lo}~${hi} 사이 숫자로 넣어 주세요.`; return ''; }
-  if(k==='inj'){ const n=edrNum(s); return Number.isInteger(n)&&n>=EDR_INJ_MIN&&n<=EDR_INJ_MAX?'':`${EDR_INJ_MIN}~${EDR_INJ_MAX} 정수로 넣어 주세요(낮을수록 튼튼).`; }
+  if(k==='clrStats')return s==='1'?'':'기록 지우기는 켜기만 할 수 있습니다.';
+  if(k==='multi'&&!/^[YN]$/i.test(s))return 'Y 또는 N으로 넣어 주세요.';
+  if(['inj','fat','mor','sty','copt','svc','rsy','mil','milY'].includes(k)||k.startsWith('pers.'))return edrFieldErr(p,k,s);
   if(k==='injDays'){ const n=edrNum(s); return Number.isInteger(n)&&n>=1&&n<=EDR_INJ_DAYS?'':`1~${EDR_INJ_DAYS}일 정수로 넣어 주세요. 다 나으려면 회복을 고르세요.`; }
   if(k==='injClear')return s==='1'?'':'회복은 켜기만 할 수 있습니다.';
   if(k==='team'){ const to=s===EDT_FA?null:/^\d+$/.test(s)&&G.teams[+s]?+s:undefined; if(to===undefined)return '옮길 구단을 다시 골라 주세요.'; return edrMoveWhy(p,to); }
@@ -56,7 +71,7 @@ function edtPaste(pend,view,id,k,text){ const B=edtParse(text), r0=view.ids.inde
   B.forEach((row,i)=>row.forEach((v,j)=>{ const rid=view.ids[r0+i], key=view.cols[c0+j], p=rid!=null&&G.players[rid];
     if(!p||key==null||EDT_NOPASTE.has(key)||edtLocked(p,key)){ out.skip++; return; } edtSet(pend,rid,key,v); out.set.push({id:rid,k:key,v}); }));
   return out; }
-const edtShow=(k,v)=>k==='team'?(v===EDT_FA?'자유계약':G.teams[+v]?tfull(+v):v):k==='injClear'?(v==='1'?'회복':'-'):v;
+const edtShow=(k,v)=>k==='team'?(v===EDT_FA?'자유계약':G.teams[+v]?tfull(+v):v):k==='injClear'?(v==='1'?'회복':'-'):k==='clrStats'?(v==='1'?'지움':'-'):v;
 /* pending changes as a list for the diff panel */
 function edtDiff(pend){ const out=[];
   for(const id in pend){ const p=G.players[id]; if(!p)continue; for(const k in pend[id])out.push({id:+id,k,name:p.name,label:edtLabel(k),from:edtShow(k,edtCell(p,k)),to:edtShow(k,pend[id][k]),err:edtErr(p,k,pend[id][k])}); }
@@ -74,7 +89,8 @@ function edtDirect(pend){ const errs=[], moves=[];
     for(const [k,v] of Object.entries(pend[id])){ if(k==='team'){ moves.push([+id,v]); continue; } if(edtBulkKey(p,k))continue; first??=k;
       if(k==='hand'){ const h=/^([우좌])투([우좌양])타$/.exec(v); if(h){ P.th=h[1]; P.bt=h[2]; } }
       else if(edtIsR(k)){ if(k==='pot')P.pot=edtUnDv(v); else (P.r??={})[k.slice(2)]=edtUnDv(v); }
-      else if(k==='injClear')P.injClear=true; else if(k==='pos'){ const x=EDR_POS.find(z=>z===v.toUpperCase()||POSK[z]===v); P.pos=x||v; } else P[k]=v; }
+      else if(k.startsWith('pers.'))(P.pers??={})[k.slice(5)]=v; else if(k==='multi')P.multi=/^y$/i.test(v);
+      else if(k==='injClear')P.injClear=true; else if(k==='clrStats')P.clrStats=true; else if(k==='pos'){ const x=EDR_POS.find(z=>z===v.toUpperCase()||POSK[z]===v); P.pos=x||v; } else P[k]=v; }
     if(first){ const r=edrPlayer(+id,P); if(r.err)errs.push({id:+id,k:Object.keys(P).length===1?first:null,err:r.err}); } }
   for(const [id,v] of moves){ const r=edrMove(id,v===EDT_FA?null:+v); if(r.err)errs.push({id,k:'team',err:r.err}); }
   return errs; }

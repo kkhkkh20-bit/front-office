@@ -45,6 +45,34 @@ const edrTxtErr=(v,max,label)=>{ const s=String(v??'').trim(); if(!s)return labe
 function edrNatErr(p,v){ if(!p.foreign)return '국적은 외국인 선수만 넣습니다.'; return edrTxtErr(v,12,'국적'); }
 function edrSchoolErr(p,v,k){ if(p.foreign)return '출신 학교·학력은 국내 선수만 넣습니다.'; if(p.prospect)return '드래프트 후보의 출신 학교·학력은 바꿀 수 없습니다.';
   if(k==='edu')return Object.hasOwn(EDR_EDU,String(v).trim())?'':'학력은 고졸 또는 대졸로 넣어 주세요.'; return String(v).trim()==='없음'?'':edrTxtErr(v,20,'출신 학교'); }
+/* Owner 12-12: fields beyond ratings/contracts. [label, hint (what it changes in the game), min, max] */
+const EDR_PERS={pro:['프로의식','훈련 성장 속도·자율 훈련, 기복과 승부처 집중, 사고(지각·논란) 위험',3,20],amb:['야망','큰 계약·주전 욕심, 불만과 이적 요구, 성장 의지',3,20],
+  loy:['충성심','재계약·잔류 의지, 팀 분위기(케미)',3,20],temp:['다혈질','불화·논란·항의, 승부처 집중(높을수록 흔들림)',3,20]};
+const EDR_STY_MAX=()=>typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4;
+/* personality without writing it (initPers fills a missing one from a hash; same values) */
+const edrPersOf=p=>{ if(p.pers)return p.pers; const q={id:p.id,mor:0}; initPers(q); return q.pers; };
+const edrMilLabel=p=>{ try{ return rsMilCells(p).mil; }catch(e){ return ''; } };
+/* trait text: labels or keys split by , · / ; '없음' or blank = none. Returns {keys, err} */
+function edrStyParse(p,v){ const raw=Array.isArray(v)?v:String(v??'').split(/[,·\/;]/); const keys=[];
+  for(let t of raw){ t=String(t).trim(); if(!t||t==='없음')continue; const k=Object.keys(PLAY_STYLE).find(x=>x===t||PLAY_STYLE[x].l===t); if(!k)return {keys,err:`‘${t}’ 특성을 찾을 수 없습니다.`};
+    if(!!PS_PIT[k]!==!!p.isP)return {keys,err:`${PLAY_STYLE[k].l}은(는) ${PS_PIT[k]?'투수':'타자'} 특성입니다.`}; if(!keys.includes(k))keys.push(k); }
+  const fixed=p.isP?[]:playStyleFixed(p), dup=keys.filter(k=>fixed.includes(k)); if(dup.length)return {keys,err:`${dup.map(k=>PLAY_STYLE[k].l).join('·')}은(는) 숨은 값으로 정해지는 고정 특성입니다.`};
+  const cl=keys.find(k=>playStyleClash(fixed,k)); if(cl)return {keys,err:`${PLAY_STYLE[cl].l}은(는) 고정 특성과 맞지 않습니다.`};
+  for(const [a,b] of [['upper','level'],['contact','free'],['gbp','fbp'],['nibble','attack']])if(keys.includes(a)&&keys.includes(b))return {keys,err:`${PLAY_STYLE[a].l}과(와) ${PLAY_STYLE[b].l}은(는) 함께 가질 수 없습니다.`};
+  const room=EDR_STY_MAX()-fixed.length; if(keys.length>room)return {keys,err:`특성은 고정 특성 포함 ${EDR_STY_MAX()}개까지입니다(넣을 수 있는 수 ${room}개).`};
+  return {keys,err:''}; }
+/* range / format check of the fields above (also used by the club sheet and the editor table) */
+function edrFieldErr(p,k,v,y){ const s=String(v??'').trim(), n=edrNum(s), int=(lo,hi,l)=>Number.isInteger(n)&&n>=lo&&n<=hi?'':`${l}은(는) ${lo}~${hi} 정수로 넣어 주세요.`;
+  if(k.startsWith('pers.')){ const d=EDR_PERS[k.slice(5)]; return d?int(d[2],d[3],d[0]):'없는 성격 항목입니다.'; }
+  if(k==='mor')return int(0,100,'사기'); if(k==='fat')return int(0,100,'피로'); if(k==='inj')return int(EDR_INJ_MIN,EDR_INJ_MAX,'부상 체질');
+  if(k==='sty')return edrStyParse(p,s).err;
+  if(k==='svc')return p.foreign?'외국인 선수는 FA 연수가 없습니다.':int(0,20,'FA 연수');
+  if(k==='rsy')return !p.foreign||p.team==null?'구단에 있는 외국인 선수만 넣습니다.':int(0,20,'재계약 연차');
+  if(k==='copt')return p.foreign||p.team==null?'국내 소속 선수만 넣습니다.':int(0,3,'구단 옵션');
+  if(k==='mil'){ if(p.foreign)return '외국인 선수는 병역이 없습니다.'; if(!RS_MIL.includes(s))return '병역은 '+RS_MIL.join(', ')+' 중 하나입니다.';
+    if(s.endsWith('복무 중')&&y!==undefined){ const Y=String(y??'').trim(); if(!/^\d{4}$/.test(Y)||+Y<G.year||+Y>G.year+1)return `${s}이면 전역 연도를 ${G.year} 또는 ${G.year+1}로 넣어 주세요.`; } return ''; }
+  if(k==='milY')return /^\d{4}$/.test(s)&&+s>=G.year&&+s<=G.year+1?'':`전역 연도는 ${G.year} 또는 ${G.year+1}입니다.`;
+  return ''; }
 function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const p=G.players&&G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0,txt:''}; P=P||{};
   const key=patchPlayerKey(p);
   const ch=[], cos=[], A=[]; const bad=m=>({err:m,n:0,txt:''});
@@ -76,6 +104,14 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
     A.push(()=>{ p.injHist=p.injHist.filter(h=>!ids.has(String(h.id))); if(p.injId!=null&&ids.has(String(p.injId)))delete p.injId; ch.push(`부상 기록 ${D.length}건 삭제(${D.map(h=>`${h.y??''}년 ${h.k?injName(h.k):'부상'}`).join(', ')})`); }); }
   if(P.injChr&&typeof P.injChr==='object'){ const PT=edrInjParts(); for(const pt in P.injChr){ if(!PT.includes(pt))return bad('고를 수 없는 부위입니다.'); const want=!!P.injChr[pt]; if(want===injChronic(p,pt))continue;
       A.push(()=>{ const E=p.injChrE=p.injChrE||{}; E[pt]=want?{on:1}:{off:G.day}; ch.push(`${pt} 만성 부위 ${want?'지정':'해제'}`); }); } }
+  /* Owner 12-12 (roster-easy, "almost every player value"): personality, morale already above, fatigue, traits, military status, clearing this season's lines.
+     Out-of-range values are refused (not clamped) so the table and the club sheet can point at the cell. */
+  for(const k of ['pers','fat','sty','mil','milY','clrStats'])if(P[k]!=null){ const e=k==='pers'?Object.entries(P.pers||{}).map(([q,v])=>edrFieldErr(p,'pers.'+q,v)).find(Boolean):k==='clrStats'?'':k==='milY'?(P.mil==null?(edrMilLabel(p).endsWith('복무 중')?edrFieldErr(p,'milY',P.milY):'상무·현역 복무 중일 때만 전역 연도를 바꿀 수 있습니다.'):''):edrFieldErr(p,k,P[k],k==='mil'?(P.milY??''):undefined); if(e)return bad(e); }
+  if(P.pers){ const cur=edrPersOf(p); for(const [q,v] of Object.entries(P.pers)){ const n=Math.round(+v); if(n!==cur[q]){ const o=cur[q]; A.push(()=>{ initPers(p); p.pers[q]=n; ch.push(`${EDR_PERS[q][0]} ${o}→${n}`); }); } } }
+  if(P.fat!=null){ const n=Math.round(+P.fat); if(n!==Math.round(p.fat||0)){ const o=Math.round(p.fat||0); A.push(()=>{ p.fat=n; ch.push(`피로 ${o}→${n}`); }); } }
+  if(P.sty!=null){ const want=edrStyParse(p,P.sty).keys, cur=(Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!playStyleFixed(p).includes(k))); if(want.join()!==cur.join()){ A.push(()=>{ p.sty=want; ch.push(`특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
+  if(P.mil!=null||P.milY!=null){ const lab=P.mil??edrMilLabel(p), y=P.milY??''; const c=rsMilCells(p); if(lab!==c.mil||(lab.endsWith('복무 중')&&String(y)!==String(c.milY))){ A.push(()=>{ const r=rsMilSet(p,lab,y); if(r.ch)ch.push(`병역 ${c.mil||'없음'}→${lab}${lab.endsWith('복무 중')?`(${y}년 전역)`:''}`); }); } }
+  if(P.clrStats){ const L=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import'); if(L.length)A.push(()=>{ p.hist=p.hist.filter(h=>!(h.y===G.year&&h.src!=='import')); ch.push(`${G.year} 시즌 기록 ${L.length}줄 지움`); }); }
   /* phase 2 (owner 12-08): contracts. Salary for domestic and foreign players; the editor may break the salary cap / foreign caps (rules), the result carries a warning (edrCapWarn) */
   if(P.sal!=null){ if(p.team==null)return bad('소속 구단이 없는 선수는 연봉을 고칠 수 없습니다.'); const x=edrNum(P.sal); if(isNaN(x))return bad('연봉에 숫자를 넣어 주세요.');
     const v=clamp(Math.round(x),MIN_SAL,EDR_SAL_MAX); if(v!==p.sal){ const o=p.sal; A.push(()=>{ p.sal=v; ch.push(`연봉 ${money(o||0)}→${money(v)}`); }); } }

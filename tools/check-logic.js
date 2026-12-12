@@ -23129,15 +23129,17 @@ T('[tiebreak-1212] 실제 리그별 대진은 다른 리그 상대의 전적을 
 });
 T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여 넣으면 고른 칸부터 맞는 선수·항목에 들어가고, 적용 전에는 저장이 그대로다',()=>{
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
-  const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B').map(c=>c[0])};
-  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,hand,school,edu,r.con,r.pow,r.eye,r.spd,r.def,pot,sal,yrs,injNow,injDays,injClear,inj','표 열 순서: '+view.cols.join()); /* owner addition 12-12: 소속 and injury columns */
+  const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B',tid).map(c=>c[0])};
+  /* old: name..edu,ratings,pot,sal,yrs,injury columns -> new (owner 12-12 "almost every value"): grouped columns 기본/능력/성격/몸/특성/계약/기록 */
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,mor,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
+  ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
   ok(r.set.length===6&&r.skip===0,'6칸 붙여 넣기: '+JSON.stringify(r));
   ok(pend[a.id].age===String(a.age+1)&&pend[a.id].no==='7'&&pend[a.id].pos===pa&&pend[b.id].age===String(b.age+2)&&pend[b.id].no==='8'&&pend[b.id].pos===pb,'행·열이 맞는 선수·항목에 들어감: '+JSON.stringify(pend));
   const r2=edtPaste(pend,view,a.id,'r.con','61\\t62\\t63');
   ok(r2.set.length===3&&pend[a.id]['r.con']==='61'&&pend[a.id]['r.pow']==='62'&&pend[a.id]['r.eye']==='63','능력치 열 연속 붙여 넣기');
-  const last=view.ids[view.ids.length-1], r3=edtPaste(pend,view,last,'yrs','1\\t2\\n3\\t4');
+  const last=view.ids[view.ids.length-1], r3=edtPaste(pend,view,last,'milY','1\\t2\\n3\\t4');
   ok(r3.skip>=3,'표 밖·고칠 수 없는 칸은 건너뜀: '+JSON.stringify(r3));
   ok(edtParse('1\\t2\\r\\n3\\t4\\n').length===2&&edtParse('').length===0,'TSV 줄 나누기');
   ok(JSON.stringify(G)===save&&__rngState()===rng&&__rngCalls()===calls,'붙여 넣기는 저장·주 난수를 바꾸지 않음');
@@ -23200,6 +23202,37 @@ T('[12-12 roster-easy 에디터 표] 부상(남은 일·회복·체질)과 소�
   ok(edtRows(EDT_FA,'B').some(x=>x.id===m.id),'자유계약 표에 나옴');
   const fa={}, age=m.age; edtSet(fa,m.id,'age',String(age+1)); edtSet(fa,m.id,'team',String(ai));
   const r2=edtApply(EDT_FA,fa); ok(!r2.err&&m.age===age+1&&m.team===ai,'자유계약 선수 나이 수정과 구단 복귀: '+r2.err+JSON.stringify(r2.errors));
+});
+T('[12-12 roster-easy 에디터 표] 성격·사기·피로·특성 편집은 범위·이름을 검사하고, 적용하면 저장에 남아 다시 읽어도 같다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const ai=G.teams.find(t=>t.id!==G.user).id, p=edtRows(ai,'B').find(x=>!x.foreign), q=edtRows(ai,'P').find(x=>!x.foreign);
+  ok(edtErr(p,'pers.pro','21')&&edtErr(p,'pers.pro','2')&&edtErr(p,'pers.pro','x')&&edtErr(p,'pers.pro','15')===''&&edtErr(p,'mor','101')&&edtErr(p,'fat','-1'),'성격·사기·피로 범위 검사');
+  const bat=Object.keys(PLAY_STYLE).filter(k=>!PS_PIT[k]&&!playStyleFixed(p).includes(k)&&!playStyleClash(playStyleFixed(p),k));
+  const pit=Object.keys(PLAY_STYLE).find(k=>PS_PIT[k]);
+  ok(edtErr(p,'sty','없는특성')&&edtErr(p,'sty',PLAY_STYLE[pit].l)&&edtErr(p,'sty','없음')==='','특성 이름·역할 검사');
+  const one=PLAY_STYLE[bat[0]].l, save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls();
+  const bad={}; edtSet(bad,p.id,'pers.pro','25'); edtSet(bad,q.id,'pers.loy','5');
+  ok(edtApply(ai,bad).err&&JSON.stringify(G)===save&&!isEdited(),'틀린 성격 값 하나로 전체 거절');
+  const pend={}; edtSet(pend,p.id,'pers.pro','19'); edtSet(pend,p.id,'pers.temp','4'); edtSet(pend,p.id,'mor','90'); edtSet(pend,p.id,'fat','35'); edtSet(pend,p.id,'sty',one);
+  edtSet(pend,q.id,'pers.loy','5'); edtSet(pend,q.id,'sty','없음');
+  const r=edtApply(ai,pend);
+  ok(!r.err&&p.pers.pro===19&&p.pers.temp===4&&Math.round(p.mor)===90&&p.fat===35&&JSON.stringify(p.sty)===JSON.stringify([bat[0]])&&q.pers.loy===5&&Array.isArray(q.sty)&&!q.sty.length,'적용: '+r.err+JSON.stringify(r.errors));
+  ok(isEdited()&&__rngState()===rng&&__rngCalls()===calls,'편집 표시, 주 난수 불변');
+  G=JSON.parse(JSON.stringify(G)); const p2=G.players[p.id];
+  ok(edtCell(p2,'pers.pro')==='19'&&edtCell(p2,'sty')===one&&playStyles(p2).includes(bat[0])&&edtCell(G.players[q.id],'sty')==='없음','저장 뒤 다시 읽어도 같음: '+edtCell(p2,'sty'));
+  const bk=exlBulkWorkbook(ai).선수; ok(['프로의식','특성','피로','병역'].every(h=>bk[0].includes(h))&&!exlBulkPreview({선수:bk},ai).delta.length,'선수단 파일에 성격·특성·몸·병역 열, 그대로 올리면 변경 없음');
+  const col=bk[0].indexOf('프로의식'), row=bk.findIndex(x=>x[0]===p.id||+x[0]===p.id); bk[row][col]='30';
+  const pv=exlBulkPreview({선수:bk},ai); ok(pv.errors.some(e=>/프로의식/.test(e)),'엑셀 가져오기도 성격 범위 검사: '+JSON.stringify(pv.errors.slice(0,2)));
+});
+T('[12-12 roster-easy 에디터 표] 병역·올해 기록 지우기·고정 특성 잠금',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const tid=G.user, p=edtRows(tid,'B').find(x=>!x.foreign), f=Object.values(G.players).find(x=>x.foreign&&x.team!=null);
+  ok(edtLocked(p,'styFix')&&edtLocked(p,'recNow')&&edtLocked(f,'mil')&&edtErr(p,'mil','모름'),'잠금·병역 이름 검사');
+  ok(edtLocked(p,'clrStats'),'기록 없으면 지우기 잠금');
+  p.hist=(p.hist||[]).concat([{y:G.year,src:'sim',lvl:'1군',g:5,pa:20},{y:G.year-1,src:'sim',lvl:'1군',g:9,pa:30}]); /* setup: a line this season and last season */
+  ok(!edtLocked(p,'clrStats')&&edtCell(p,'recNow')==='5경기','올해 기록 표시');
+  const pend={}; edtSet(pend,p.id,'clrStats','1'); const r=edtApply(tid,pend);
+  ok(!r.err&&!p.hist.some(h=>h.y===G.year&&h.src!=='import')&&p.hist.some(h=>h.y===G.year-1),'올해 줄만 지움: '+r.err+JSON.stringify(r.errors));
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
