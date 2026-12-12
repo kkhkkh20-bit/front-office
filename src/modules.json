@@ -5,6 +5,7 @@
   "bundles": {
     "engine": [
       "src/engine/runtime/00_base.js",
+      "src/engine/runtime/00z_save_pack.js",
       "src/engine/league/01_rules.js",
       "src/engine/league/01b_league_lv.js",
       "src/engine/league/02_records.js",
@@ -199,6 +200,7 @@
       "src/engine/career/67_cowatch.js",
       "src/engine/league/68_assoc.js",
       "src/engine/league/68b_kpa.js",
+      "src/engine/league/68c_kpa_clubs.js",
       "src/engine/draft/10b_terr_pick.js",
       "src/engine/career/69_ach.js",
       "src/engine/career/70_gm_contract.js",
@@ -321,7 +323,6 @@
       "src/ui/assets/00l_faces_v23_data.js",
       "src/ui/assets/00l2_exp_portrait_data.js",
       "src/ui/assets/00m_faces_v21_data.js",
-      "src/ui/assets/00v_face_life_data.js",
       "src/ui/assets/00n_foreign24_data.js",
       "src/ui/assets/00o_foreign_cap_mask_data.js",
       "src/ui/assets/00q_foreign26_data.js",
@@ -509,6 +510,7 @@
       "src/ui/league/16e_overseas_cards.js",
       "src/ui/league/16g_club_home.js",
       "src/ui/league/16h_club_page.js",
+      "src/ui/league/16i_stats_tables.js",
       "src/ui/league/16f_kbo_news.js",
       "src/ui/media/12b_news_hub.js",
       "src/ui/media/12c_gallery.js",
@@ -531,7 +533,6 @@
       "src/ui/league/76_national.js",
       "src/ui/league/76b_nt_tour.js",
       "src/ui/assets/77_assets_ui.js",
-      "src/ui/assets/77a_face_life.js",
       "src/ui/assets/78_portraits27.js",
       "src/ui/assets/78a_club_badges.js",
       "src/ui/league/97_spring_camp_ui.js",
@@ -683,7 +684,8 @@
       "src/css/zz_features/65_mobile_chrome_1210.css",
       "src/css/zz_features/66_face_pick_stars_1210.css",
       "src/css/zz_features/71_ui_fix_1211.css",
-      "src/css/zz_features/72_roster_table_1212.css"
+      "src/css/zz_features/72_roster_table_1212.css",
+      "src/css/zz_features/73_stats_tables_1212.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

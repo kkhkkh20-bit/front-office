@@ -229,6 +229,7 @@ async function importText(t,to,opt={}){
  let g=null;t=String(t||'').trim().replace(/^\uFEFF/,'');
  if(t[0]==='{'){try{g=JSON.parse(t);}catch(e){}}
  else for(const v of [t,t.replace(/[\r\n\t]/g,''),t.replace(/\s+/g,''),t.replace(/[\r\n\t]/g,'').replace(/ /g,'+')]){try{const j=LZString.decompressFromBase64(v);if(j){g=JSON.parse(j);break;}}catch(e){}}
+ try{if(typeof svcOpen==='function')g=svcOpen(g);}catch(e){g=null;} /* 12-12: cloud copies carry the packed column layout (00z_save_pack) */
  const fail=msg=>{UI.impMsg=msg;try{toast(msg);}catch(e){}render();return false;};
  if(!g||g.ver!==4||!Array.isArray(g.teams)||!g.players)return fail('저장 파일을 읽지 못했습니다. 게임에서 내보낸 .txt 또는 .json 파일인지 확인해 주세요.');
  const bad=saveCheck(g);if(bad)return fail(`백업의 ${bad}이(가) 없거나 손상돼 가져오지 않았습니다. 기존 세이브와 진행 중인 게임은 그대로입니다.`);

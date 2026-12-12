@@ -79,3 +79,46 @@ button.hw-sb-g{cursor:pointer}button.hw-sb-g:hover{background:var(--panel2)}
 #app .lg-att-chart{max-width:100%;overflow-x:auto;overflow-y:hidden}
 /* Next-game card: line 16 packs the grid track left (justify-content:flex-start), so a narrow phone card left-aligned the duel and button (owner 12-12). Center the track. */
 #app .home-workspace.hw-clean .hw-match .hw-match-main{justify-content:center}
+/* Phone home: one 12px inner inset for every card (header, rows, footer), full-width footer buttons, scoreboard arrows at both edges (owner 12-12, iPhone) */
+@media(max-width:699px){
+#app .home-workspace{--hw-in:12px}
+#app .home-workspace>.hw-dec{padding-inline:10px var(--hw-in)}
+#app .home-workspace .hw-start .hw-ck>li{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-start .hw-easy{padding-inline:var(--hw-in)}
+#app .home-workspace.hw-clean .hw-start>p.small{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-form-s{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-news article{padding-inline:var(--hw-in)}
+#app .home-workspace .hw-sb-l{padding-inline:calc(var(--hw-in) - 2px)}
+#app .home-workspace .hw-sb-rk{padding-inline:var(--hw-in)}
+#app .home-workspace :is(.hw-lt,.hw-leaders .fx-pls){padding-inline:var(--hw-in)}
+#app .home-workspace .hw-stand :is(th,td):first-child{padding-left:var(--hw-in)}
+#app .home-workspace .hw-stand :is(th,td):last-child{padding-right:var(--hw-in)}
+#app .home-workspace :is(.hw-news article,.hw-sb-rk)>.btn{display:flex;width:100%;justify-self:stretch;justify-content:center;align-items:center;margin-top:6px}
+}
+/* Scoreboard date row, every width: arrows at equal insets on both edges, date centered on the card (owner 12-12) */
+#app .home-workspace .hw-sb-day{display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:stretch;padding-inline:12px}
+#app .home-workspace .hw-sb-day>.tc-i{margin:0}
+#app .home-workspace .hw-sb-day>b{min-width:0;text-align:center}
+/* Next-game detail (owner 12-12): team block + starter line per side, head-to-head and last-5 form under the duel */
+#app .home-workspace .hw-spx{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:6px;max-width:520px}
+#app .home-workspace .hw-spx>.hw-sp-vs{align-self:center}
+#app .home-workspace .hw-sx{display:grid;justify-items:center;gap:3px;min-width:0;width:100%}
+#app .home-workspace .hw-sx-tm{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 5px;min-width:0;font-size:12px;line-height:1.3}
+#app .home-workspace .hw-sx-tm>b{font-weight:800;white-space:nowrap}
+#app .home-workspace .hw-sx-tm>small{font-size:10px;padding:0 4px;border-radius:4px;border:1px solid var(--line2);color:var(--muted)}
+#app .home-workspace .hw-sx-tm>small.h{color:var(--ink);border-color:var(--muted)}
+#app .home-workspace .hw-sx-tm>em{font-style:normal;color:var(--muted);font-size:11px;white-space:nowrap;flex-basis:100%;text-align:center}
+#app .home-workspace .hw-sx .hw-sp-face,#app .home-workspace .hw-sx .hw-sp-face .av{width:76px!important;height:76px!important}
+#app .home-workspace .hw-sx .hw-sp-bd .badge{width:22px;height:22px}
+#app .home-workspace .hw-sx-st{display:grid;gap:1px;margin:0;width:100%;font-size:11px;line-height:1.35;text-align:center}
+#app .home-workspace .hw-sx-st>div{display:flex;justify-content:center;flex-wrap:wrap;gap:0 4px;min-width:0}
+#app .home-workspace .hw-sx-st dt{color:var(--muted);font-weight:500}
+#app .home-workspace .hw-sx-st dd{margin:0;font-variant-numeric:tabular-nums}
+#app .home-workspace .hw-sx-st .l3 dd{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
+#app .home-workspace .hw-sx-vs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 12px;width:100%;font-size:11px;color:var(--muted)}
+#app .home-workspace .hw-sx-vs b{color:var(--ink)}
+#app .home-workspace .hw-sx-vs .f{display:flex;align-items:center;gap:6px}
+#app .home-workspace .hw-sx-vs .f>span{display:inline-flex;align-items:center;gap:3px}
+#app .home-workspace .hw-sx-vs i{font-style:normal}
+@media(min-width:1100px){#app .home-workspace .hw-sx-tm>em{flex-basis:auto}}
+@media(min-width:1100px) and (max-height:820px){#app .home-workspace .hw-sx .hw-sp-face,#app .home-workspace .hw-sx .hw-sp-face .av{width:54px!important;height:54px!important}#app .home-workspace .hw-sx .hw-sp-face em{font-size:11px!important;right:1px;bottom:1px}#app .home-workspace .hw-sx-st .l3{display:none}}

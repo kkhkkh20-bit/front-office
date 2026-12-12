@@ -211,20 +211,23 @@ function prepImg(){ if(!G)return null; const C=_imgC; let n=0; for(const k of IM
   if(!same){ const o={}; let t=''; for(const k of IMG_KS){ const M=G[k]; if(M===undefined)continue; o[k]=M&&typeof M==='object'?{...M}:M; t+=','+JSON.stringify(k)+':'+JSON.stringify(M); } _imgC={g:G,v:C.v+1,o,s:t}; }
   const R={}; for(const k in G)if(!IMG_KS.includes(k))R[k]=G[k]; return {rest:JSON.stringify(R),img:_imgC.s,iv:_imgC.v}; }
 function prepJoin(P){ return P.rest.length>2?P.rest.slice(0,-1)+P.img+'}':'{'+P.img.slice(1)+'}'; } /* 무적 선수의 기용 기록(use·l10)도 지우지 않는다: 시상·기록에 쓰인다(검수 11-06) */
-function packJ(j){ if(ZOK){ try{ return z15(fflate.deflateSync(new TextEncoder().encode(j),{level:6})); }catch(e){ ZERR=String(e&&e.message||e); } } return LZString.compressToUTF16(j); } /* deflate가 실패하면 예전 LZ로 저장 */
+/* 12-12 save size: the deflated text is the column layout of 00z_save_pack (svcPack, lossless, about a third smaller); the LZ fallback stays plain */
+const svcJ=j=>typeof svcPack==='function'?svcPack(j):j;
+function packJ(j){ if(ZOK){ try{ return z15(fflate.deflateSync(new TextEncoder().encode(svcJ(j)),{level:6})); }catch(e){ ZERR=String(e&&e.message||e); } } return LZString.compressToUTF16(j); } /* deflate가 실패하면 예전 LZ로 저장 */
 /* 자동 저장 압축은 별도 스레드(Worker)에서: 큰 세이브(JSON 수십 MB)를 UTF-8로 바꾸고 deflate한 뒤 15비트 글자로 담는 일이 화면 스레드를 0.5초 넘게 막았다(성능 11-18). 같은 알고리즘(deflate-raw + z15)이라 결과 문자열은 같다. 못 쓰면 예전처럼 화면 스레드에서 */
 let _zW=null, _zN=0; const _zP=new Map();
 function zWorker(){ if(_zW!==null)return _zW; _zW=false; try{ if(typeof Worker==='undefined'||typeof CompressionStream==='undefined'||typeof URL==='undefined'||!URL.createObjectURL)return false;
-    const src='const ZMK='+JSON.stringify(ZMK)+';\n'+z15.toString()+'\nlet IV=-1,IMG="";onmessage=async e=>{ let {id,j,rest,img,iv}=e.data; try{ if(rest!=null){ if(img!=null){ IMG=img; IV=iv; } else if(iv!==IV)throw new Error("img"); j=rest.length>2?rest.slice(0,-1)+IMG+"}":"{"+IMG.slice(1)+"}"; } const cs=new Blob([j]).stream().pipeThrough(new CompressionStream("deflate-raw")); const u=new Uint8Array(await new Response(cs).arrayBuffer()); postMessage({id,s:z15(u)}); }catch(err){ postMessage({id,err:String(err&&err.message||err)}); } };';
+    const svcF=typeof svcPack==='function'?[svcBad,svcPO,svcTab,svcCol,svcEnc,svcUn,svcDec,svcOpen,svcPack].map(f=>f.toString()).join('\n')+'\n':'function svcPack(j){ return j; }\n';
+    const src='const ZMK='+JSON.stringify(ZMK)+';\n'+z15.toString()+'\n'+svcF+'let IV=-1,IMG="";onmessage=async e=>{ let {id,j,rest,img,iv}=e.data; try{ if(rest!=null){ if(img!=null){ IMG=img; IV=iv; } else if(iv!==IV)throw new Error("img"); j=rest.length>2?rest.slice(0,-1)+IMG+"}":"{"+IMG.slice(1)+"}"; } j=svcPack(j,true); const cs=new Blob([j]).stream().pipeThrough(new CompressionStream("deflate-raw")); const u=new Uint8Array(await new Response(cs).arrayBuffer()); postMessage({id,s:z15(u)}); }catch(err){ postMessage({id,err:String(err&&err.message||err)}); } };';
     const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
     w.onmessage=e=>{ const r=_zP.get(e.data&&e.data.id); if(!r)return; _zP.delete(e.data.id); if(e.data.err!=null)r.rej(new Error(e.data.err)); else r.res(e.data.s); };
     w.onerror=()=>{ _zW=false; for(const r of _zP.values())r.rej(new Error('worker')); _zP.clear(); try{ w.terminate(); }catch(x){} };
     _zW=w; }catch(e){ _zW=false; } return _zW; }
 let _zIV=-1; /* Worker가 들고 있는 사진 묶음 판번호: 같으면 사진 JSON을 다시 보내지 않는다 */
 function packJWorker(j,P){ const w=zWorker(); if(!w)return null; return new Promise((res,rej)=>{ const id=++_zN; _zP.set(id,{res,rej}); try{ if(P&&P.rest!=null){ const send=P.iv!==_zIV; w.postMessage({id,rest:P.rest,img:send?P.img:null,iv:P.iv}); _zIV=P.iv; } else w.postMessage({id,j}); }catch(e){ _zP.delete(id); _zIV=-1; rej(e); } }); }
-async function packJAsync(j,parts){ if(!ZOK||typeof CompressionStream==='undefined')return packJ(j); { const P=packJWorker(j,parts); if(P)try{ const s=await P; if(typeof s==='string'&&s[0]===ZMK)return s; }catch(e){ _zIV=-1; } } const cs=new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw')); return z15(new Uint8Array(await new Response(cs).arrayBuffer())); }
+async function packJAsync(j,parts){ if(!ZOK||typeof CompressionStream==='undefined')return packJ(j); { const P=packJWorker(j,parts); if(P)try{ const s=await P; if(typeof s==='string'&&s[0]===ZMK)return s; }catch(e){ _zIV=-1; } } const cs=new Blob([svcJ(j)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return z15(new Uint8Array(await new Response(cs).arrayBuffer())); }
 function packG(){ return packJ(prepG()); }
-function unpack(s){ if(!s)return null; try{ const txt=s[0]==='{'?s:s[0]===ZMK?new TextDecoder().decode(fflate.inflateSync(unz15(s))):LZString.decompressFromUTF16(s); const g=JSON.parse(txt); return g&&!saveCheck(g)?g:null; }catch(e){ return null; } }
+function unpack(s){ if(!s)return null; try{ const txt=s[0]==='{'?s:s[0]===ZMK?new TextDecoder().decode(fflate.inflateSync(unz15(s))):LZString.decompressFromUTF16(s); const g=typeof svcOpen==='function'?svcOpen(JSON.parse(txt)):JSON.parse(txt); return g&&!saveCheck(g)?g:null; }catch(e){ return null; } }
 let SAVE_ERR='';
 /* 저장은 몰아서 한다: 저장 한 번에 압축(LZ)이 수백 ms 걸리고 시즌이 쌓일수록 길어져, 하루 진행·버튼마다 바로 저장하면 게임이 굼떠졌다.
    save()는 0.7초 안에 들어온 요청을 한 번으로 묶고, 슬롯 바꾸기·내보내기·처음 화면 같은 곳은 saveNow()로 바로 저장한다.

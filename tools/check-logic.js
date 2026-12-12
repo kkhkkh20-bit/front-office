@@ -21447,6 +21447,41 @@ T('[고교3단계 투수 피로] 공식 투구 기록, 휴식·부상·스카우
   }finally{ hs3InjRisk=risk; }
 });
 
+T('[12-12p 잠재력 추정] 빈 잠재력은 나이·능력치·최근 성적으로 추정(선수마다 다름), 넣은 값은 그대로, 같은 파일은 같은 값, 주 난수 그대로(구단주 12-12)',()=>{
+  const names=['윤가람','온새결','채나루','마루한'], P=n=>Object.values(G.players).find(p=>p.name===n&&p.team===0);
+  globalThis.__seed(121201); buildWorld({lite:true,year:2027});
+  const rng=__rngCalls(), r=rosterSetApply(rosterSetSimpleTemplate());
+  ok(__rngCalls()===rng&&!r.errors.length,'주 난수 그대로 '+r.errors.slice(0,3));
+  ok(rosterSetSimpleTemplate()['선수'][0].includes('잠재력'),'간단 양식에 잠재력 열');
+  ok(P('하별솔').pot===64,'넣은 잠재력은 그대로 '+P('하별솔').pot);
+  ok(names.every(n=>P(n)&&P(n).pot>=ovr(P(n))&&P(n).pot<=80),'빈 잠재력은 지금 능력 이상 '+names.map(n=>P(n).pot+'/'+ovr(P(n)).toFixed(1)));
+  ok(P('마루한').pot-ovr(P('마루한'))>8,'18세는 여유가 큼 '+P('마루한').pot+'/'+ovr(P('마루한')).toFixed(1));
+  const pots=names.map(n=>P(n).pot).join();
+  globalThis.__seed(121201); buildWorld({lite:true,year:2027}); rosterSetApply(rosterSetSimpleTemplate());
+  ok(names.map(n=>P(n).pot).join()===pots,'같은 파일을 두 번 올리면 같은 값 '+pots);
+  // 100 synthetic 21-year-olds with the same ratings: spread by the name+birth hash, not one number
+  const base=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!p.isP&&!p.prospect), o=ovr(base), rng2=__rngCalls(), xs=[];
+  for(let i=0;i<100;i++){ const q=structuredClone(base); q.age=21; delete q.potS; xs.push(exlDefPot(q,'가상'+i,'2006-0'+(1+i%9)+'-1'+(i%10))); }
+  const m=xs.reduce((a,b)=>a+b,0)/100, sd=Math.sqrt(xs.reduce((a,b)=>a+(b-m)**2,0)/100);
+  ok(__rngCalls()===rng2,'추정은 주 난수를 쓰지 않음');
+  ok(new Set(xs).size>=30&&sd>=1&&xs.every(v=>v>=o&&v<=80)&&m-o>3&&m-o<20,'21세 100명 분포: 값 '+new Set(xs).size+'종, 평균 여유 '+(m-o).toFixed(1)+', 표준편차 '+sd.toFixed(2));
+  const q0=structuredClone(base); q0.age=21; delete q0.potS; ok(exlDefPot(q0,'가상0','2006-01-10')===xs[0],'같은 이름·생일은 같은 값');
+  const q1=structuredClone(base); q1.age=30; ok(exlDefPot(q1,'가상','1997-01-01')===Math.min(80,edrR1(o)),'27세 이상은 지금 능력');
+  // recent trend: improving -> higher, flat or declining -> lower, capped
+  const tr=(a,b)=>{ const q=structuredClone(base); q.pot=edrR1(o+10); const L=(y,h)=>({...ZB,y,lvl:'1군',src:'import',g:130,pa:500,ab:450,h,d:20,hr:10,bb:45}); q.hist=[L(2025,a),L(2026,b)]; return exlPotTrend(q); };
+  const up=tr(110,150), flat=tr(130,130), down=tr(150,110);
+  ok(up>0&&flat<0&&down<flat&&Math.abs(up)<=EXL_POT_TR+1e-9&&Math.abs(down)<=EXL_POT_TR+1e-9,'성적 추세 보정 '+[up,flat,down]);
+  const q2=structuredClone(base); q2.hist=[]; ok(exlPotTrend(q2)===0,'기록 없으면 그대로');
+  // single add (editor Excel): blank -> the same estimate, typed -> kept
+  fresh();
+  const t=G.teams.find(t=>rosterN(t.id)<=ROSTER_MAX-2), y=G.year;
+  const p=exlPreview({'선수':[exlHead(EXL_PLAY),exlRow(EXL_PLAY,{name:'잠재솔',team:tfull(t),pos:'CF',birth:(y-21)+'-04-02'}),exlRow(EXL_PLAY,{name:'잠재결',team:tfull(t),pos:'CF',birth:(y-21)+'-04-03',pot:58})]});
+  ok(!p.errors.length&&exlApply(p).n===2,'등록 '+p.errors);
+  const a=Object.values(G.players).find(q=>q.name==='잠재솔'), b=Object.values(G.players).find(q=>q.name==='잠재결');
+  const c=structuredClone(a); delete c.potS;
+  ok(a.pot===exlDefPot(c,'잠재솔',(y-21)+'-04-02')&&a.potS===1,'한 명 등록도 같은 추정 '+a.pot);
+  ok(b.pot===58,'넣은 잠재력 유지 '+b.pot);
+});
 T('[고교3단계][리뷰5 고교] 전학 뒤 마감일 육성 대체와 옛 저장 이관',()=>{
   fresh(); const y=G.year;
   G.day=dnum(y,1,15); resignGM(); const own=hsDirOpenings()[0]; ok(hsDirTake(own)==='','부임');
@@ -21702,6 +21737,52 @@ T('[기록 출처 12-12] 선수 기록 표: 능력으로 뽑아 만든 줄(시�
   const tot=rows.find(r=>r.includes('1군 합계')); ok(tot&&tot.includes('st-est'),'생성 시즌을 포함한 통산에 추정 표시 없음');
   p.prev={...ZB,lvl:'트리플A',g:100,pa:400,ab:360,h:100,bb:40}; const r2=F.statTable0(p).split('<tr').slice(2).filter(r=>r.includes('트리플A')||r.includes('미국')); ok(r2.length&&r2.every(r=>r.includes('st-est')),'외국인 이전 리그 줄에 추정 표시 없음');
   ok(!F.statTable0({...p,hist:[{...ZB,y:G.year,t,lvl:'1군',g:2,pa:8,ab:8,h:2}],prev:null}).includes('st-est'),'실제 기록만 있는 선수에 추정 표시'); });
+T('[장기 12-12] 구단주 연봉 기준선은 지난 결산의 자체 수입·지원 한도로 감당할 만큼만(최소 상한 70%), 첫 결산 전·창단 유예·부자 구단은 그대로, 주 난수 없음',()=>{ fresh();
+  const t=G.teams.find(x=>x.id!==G.user&&!x.indie), fy=G.year+1, cap=capOf(fy), L0=G.last, s0=G.startY, b0=t.born;
+  try{ G.startY=G.year; G.last={y:G.year-1}; const base=b3PayLine(t,fy); ok(base>cap*.9,'준비: 기본 기준선 '+base);
+    const fin=own=>({ownRev:own,exp:[['국내 선수 연봉',15000],['외국인 선수 연봉',5000],['구단 운영비',26000],['FA·다년 계약금',3000],['하한 미달 발전기금',4000],['감독 경질 정산금',2000],['스카우트 운영',1300]]});
+    G.last={y:G.year,fins:{[t.id]:fin(30000)}}; const r0=__rngState(), j=JSON.stringify(G); const poor=b3PayLine(t,fy); ok(__rngState()===r0&&JSON.stringify(G)===j,'기준선 계산이 난수·상태를 바꿈');
+    const want=Math.round(Math.max(cap*.7,30000+supportCap(t)*.9-27300-5000-cap*.1)); ok(poor===Math.min(base,want)&&poor<base,'적자 구단 기준선 '+poor+' 기대 '+Math.min(base,want)+' 기본 '+base);
+    G.last={y:G.year,fins:{[t.id]:fin(5000)}}; ok(b3PayLine(t,fy)===Math.min(base,Math.round(cap*.7)),'바닥은 상한 70%');
+    G.last={y:G.year,fins:{[t.id]:fin(90000)}}; ok(b3PayLine(t,fy)===base,'수입이 충분한 구단까지 깎음');
+    G.last={y:G.year,fins:{[t.id]:fin(30000)}}; G.startY=G.year+1; ok(b3PayLine(t,fy)===base,'실제로 치른 첫 결산 전(새 세계)에 적용');
+    G.startY=G.year; t.born=fy; ok(b3PayLine(t,fy)===base,'창단 유예 구단에 적용'); ok(b3Restrained(t,fy)===false,'창단 유예 구단을 부채 전액 정리 대상으로 봄');
+    if(b0==null)delete t.born; else t.born=b0; G.last={y:G.year,fins:{[t.id]:fin(90000)}}; ok(b3Restrained(t,fy)===(capPay(t.id)<=b3PayAfford(t,fy)),'연봉이 감당 기준 안이면 부채 정리 대상');
+    G.last={y:G.year,fins:{[t.id]:fin(5000)}}; ok(b3Restrained(t,fy)===(capPay(t.id)<=Math.round(cap*.7)),'감당 기준을 넘는 연봉이면 45% 규칙 유지');
+    G.startY=G.year+1; ok(b3Restrained(t,fy)===false,'첫 결산 전(새 세계)에 부채 전액 정리');
+  }finally{ G.last=L0; G.startY=s0; if(b0==null)delete t.born; else t.born=b0; } });
+T('[장기 12-12] 신생 구단: 창단 때 내년 도전 계획, 유예 세 시즌 모기업 창단 지원이 지원 한도에 더해지고 다른 구단은 0',()=>{ const tid=expMake(false), t=team(tid);
+  ok(t.plan&&t.plan.k==='next'&&t.mode==='mid','창단 계획 '+JSON.stringify(t.plan)+' '+t.mode);
+  const E=ecoIdx; ok(expFundOf(t,t.born)===Math.round(6000*E(t.born))&&expFundOf(t,t.born+1)===Math.round(5000*E(t.born+1))&&expFundOf(t,t.born+2)===Math.round(4000*E(t.born+2))&&expFundOf(t,t.born+3)===0&&expFundOf(t,t.born-1)===0,'연차별 창단 지원');
+  ok(G.teams.filter(x=>x.id!==tid).every(x=>expFundOf(x)===0),'기존 구단에 창단 지원');
+  const b=t.born, s=sponSeason(); try{ t.born=s+10; const c0=supportCap(t); t.born=s; const r0=__rngState(); const c1=supportCap(t); ok(__rngState()===r0,'난수 사용'); ok(c1-c0===expFundOf(t,s)&&c1>c0,'지원 한도 '+c0+'→'+c1); }finally{ t.born=b; } });
+T('[장기 12-12] 신생 구단 특별지명 선수는 첫 시즌이 끝날 때까지 트레이드할 수 없다(유저·AI 같음, 다른 구단으로 옮기면 풀림, 기록 없는 예전 저장은 그대로)',()=>{ fresh();
+  const p=domestic(G.teams.find(x=>x.id!==G.user).id).find(q=>tradeEligible(q)), tid=p.team, y=G.year;
+  ok(!expSdLock(p)&&tradeEligible(p),'준비: 기록 없는 선수는 트레이드 가능');
+  p.expSd={t:tid,y}; ok(expSdLock(p)&&sdLock(p)&&!tradeEligible(p),'첫 시즌 중 트레이드 가능'); ok(/특별지명/.test(sdLockWhy(p)),'안내 문구');
+  p.expSd={t:tid,y:y+1}; ok(!tradeEligible(p),'창단 겨울(첫 시즌 전) 트레이드 가능');
+  p.expSd={t:tid,y:y-1}; ok(tradeEligible(p),'첫 시즌 뒤에도 묶임');
+  p.expSd={t:tid===0?1:0,y}; ok(tradeEligible(p),'다른 구단 소속인데 묶임');
+  const u=domestic(G.user).find(q=>tradeEligible(q)); u.expSd={t:G.user,y}; ok(!tradeEligible(u),'유저 구단 특별지명 선수도 같은 규칙'); delete u.expSd; delete p.expSd; });
+T('[장기 12-12] 신생 구단 특별지명은 연봉을 비용으로 보지 않고 즉시 전력 순(expSdVal)으로 고르며 주 난수를 쓰지 않는다',()=>{ fresh(); expPropose(); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false;
+  const tid0=G.teams.length, ot=G.teams.find(x=>x.id!==G.user); const p=domestic(ot.id).find(x=>!x.prospect); const s0=p.sal, r0=__rngState();
+  const v1=expSdVal(ot,p); p.sal=s0+5000; const v2=expSdVal(ot,p); p.sal=s0; ok(v1===v2&&__rngState()===r0,'연봉이 지명 가치에 들어감/난수 사용');
+  const tid=expDraft(); try{ expSdFin(); }catch(e){} const t=team(tid); ok(tid===tid0,'준비: 신생 구단 번호');
+  ok((E.sdL||[]).length===G.teams.length-1,'구단마다 1명 지명: '+(E.sdL||[]).length);
+  const pool=expSdPool(tid); ok(pool.every(x=>x.c.every((id,i)=>i===0||expSdVal(t,G.players[id])<=expSdVal(t,G.players[x.c[i-1]]))),'추천 순서가 expSdVal 내림차순이 아님'); });
+T('[장기 12-12] 적자로 시즌을 마치고 연봉이 감당 기준의 105%를 넘는 AI 구단은 긴축 계획으로 연봉을 줄인다(첫 결산 전·흑자면 아님)',()=>{ fresh();
+  const c={rk:5,rkL:5,age:28,cash:500,owner:'win',tr:null,mid:false,arms:0,desp:0};
+  ok(aiPlanChoose({...c,over:true},'next',1,false)==='tight'&&aiPlanChoose({...c,over:true},'tight',1,false)==='tight','초과 구단이 긴축으로 안 감');
+  ok(aiPlanChoose({...c,over:false},'next',1,false)!=='tight','초과 아닌 구단이 긴축');
+  const t=G.teams.find(x=>x.id!==G.user&&!x.indie), L0=G.last, s0=G.startY; const fy=sponSeason();
+  try{ G.startY=fy-1; const fin=(cash)=>({ownRev:20000,cash,exp:[['국내 선수 연봉',15000],['외국인 선수 연봉',5000],['구단 운영비',26000]]});
+    G.last={y:fy-1,fins:{[t.id]:fin(-2000)}}; const A=b3PayAfford(t,fy); ok(Number.isFinite(A),'준비: 감당 기준');
+    const over=capPay(t.id)>A*1.05; ok(aiPlanCtx(t,false).over===over,'적자 결산 초과 판정 '+capPay(t.id)+'/'+A);
+    G.last={y:fy-1,fins:{[t.id]:fin(500)}}; ok(aiPlanCtx(t,false).over===false,'흑자 결산인데 긴축 신호');
+    G.startY=fy; G.last={y:fy-1,fins:{[t.id]:fin(-2000)}}; ok(aiPlanCtx(t,false).over===false,'첫 결산 전 긴축 신호');
+  }finally{ G.last=L0; G.startY=s0; } });
+
+
 T('[리뷰7 기록 출처] 시작 전 생성 시즌은 리그 백분위·분석 런 밸류에서 빠지고 분석 화면에 추정으로 표시',()=>{ fresh();
   const y0=simY0(); ok(Number.isFinite(y0)&&y0<G.year,'준비: 첫 시뮬 시즌 '+y0);
   const p=Object.values(G.players).find(q=>!q.isP&&(q.hist||[]).some(h=>h.pre===1&&h.lvl==='1군'&&h.pa>=50)); ok(p,'준비: 시작 전 생성 1군 시즌이 있는 타자');
@@ -22298,6 +22379,294 @@ T('[투구 지표 12-12] 투구 엔진 경기: 타자 합계 = 투수 합계, �
     const t0=JSON.stringify(G.batPY); const post=simGame(day,h,a,true); ok(!post.batPitch&&JSON.stringify(G.batPY)===t0,'포스트시즌 유입');
     G=JSON.parse(saved); globalThis.__seed(1212); const s2=simGame(day,h,a,false,{pitchRecords:false}); ok(globalThis.__rngCalls()===calls&&JSON.stringify(s2.batPitch)===JSON.stringify(g.batPitch),'중계 옵션이 집계·주 난수를 바꿈');
   }finally{ PITCH_ENGINE=0; PE_SEQ=null; } });
+T('[저장 크기 12-12] 저장 칸 압축 배치는 손실 없이 같은 세이브로 돌아오고 다시 적용해도 그대로다',()=>{
+  fresh();
+  const j=JSON.stringify(G), e=svcPack(j), back=JSON.stringify(svcOpen(JSON.parse(e)));
+  ok(e!==j&&e.length<j.length,'세이브가 열 배치로 바뀌고 글자 수가 줄어든다');
+  ok(back===j,'풀면 원래 세이브 글자열과 정확히 같다(키 순서 포함)');
+  ok(svcPack(e)===e,'이미 압축 배치인 글자열은 그대로 둔다(멱등)');
+  ok(svcOpen(G)===G,'예전 평문 세이브는 그대로 통과');
+  const g2=svcOpen(JSON.parse(e)); ok(Object.keys(g2.players).length===Object.keys(G.players).length&&JSON.stringify(g2.arch)===JSON.stringify(G.arch)&&JSON.stringify(g2.clubHist)===JSON.stringify(G.clubHist),'선수·은퇴 보관·구단 연표가 같다');
+  const probe={b:2,a:1,'10':[{y:1,x:{q:[1,2]}},{x:{q:[]},y:2},{y:3},{y:4,z:null},{}],n:{'3':{k:1},'1':{k:2}},m:{}};
+  for(let i=0;i<25;i++)probe.m['p'+i]={id:i,rows:i%3?[{y:2026,h:i,dz:{SS:[1,0,i]}},{y:2027,h:i+1,war:-0.36295712882475195}]:[],...(i%2?{t:i}:{})};
+  probe.g={a:[{k:1},{k:2}],b:[{k:3}],c:[],d:[{k:4,s:'x'},{s:'y',k:5},{k:6},{k:7},{k:8}]};
+  probe.arr=[[{a:1}],[{a:2},{b:3}],[],[{a:4},{a:5},{a:6},{a:7},{a:8}]]; probe.mix=[1,'s',null,{a:1},[2],true];
+  const pj=JSON.stringify(probe), pe=svcPack(pj); ok(pe!==pj&&JSON.stringify(svcOpen(JSON.parse(pe)))===pj,'키 순서가 다른 행·숫자 키·빈 배열·섞인 배열도 정확히 복원');
+  const bad=JSON.stringify({a:[{'\\u0001A':1},{x:2},{x:3},{x:4}]}); ok(svcPack(bad)===bad,'표시 문자와 겹치는 키가 있으면 평문 유지');
+  const proto='{"m":{"__proto__":{"x":1},"b":{"x":2},"c":{"x":3},"d":{"x":4}}}'; ok(svcPack(proto)===proto,'__proto__ 키는 평문 유지');
+  ok(JSON.stringify(svcOpen(JSON.parse(svcPack(j,true))))===j,'검산 모드도 같은 결과');
+});
+T('[아시아쿼터 유형 12-12] 새 아시아쿼터 후보는 강점 하나·약점이 뚜렷한 유형과 국내 주전급 수준, 첫 프리시즌 꺼짐·본 난수 0회·풀 보존',()=>{ fresh();
+  const y0=G.startY; G.startY=G.year; G.day=dnum(G.year,2,1); ok(!aqCapOn(),'첫 프리시즌 조건');
+  const q0=newForeign('아시아',{market:true}); ok(!q0.aqTy,'첫 프리시즌(새 세계와 같게)에는 유형 없음');
+  G.startY=G.year-1; G.day=dnum(G.year,1,10); ok(aqCapOn(),'겨울 조건');
+  const L=[]; for(let i=0;i<220;i++)L.push(newForeign('아시아',{market:true}));
+  const by=k=>L.filter(p=>p.aqTy===k), mean=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);
+  ok(L.every(p=>AQ_TY[p.aqTy]),'모든 후보에 유형'); for(const k of Object.keys(AQ_TY))ok(by(k).length>=5,k+' 유형이 나온다 '+by(k).length);
+  const o=L.map(ovr).sort((a,b)=>a-b); ok(o[o.length>>1]>=49.5&&o[o.length>>1]<=53,'중앙값 국내 주전 근처 '+o[o.length>>1].toFixed(1)); ok(o[o.length-1]<=AQ_HARD+.01,'상한 '+o[o.length-1].toFixed(1));
+  ok(by('pen').every(p=>p.isP&&p.role==='RP'&&p.r.stf-p.r.sta>=12),'불펜 투수: 구위 강점·체력 약점');
+  ok(by('heat').every(p=>p.isP&&p.r.stf-p.r.ctl>=12),'강속구: 구위 > 제구');
+  ok(by('glove').every(p=>!p.isP&&['SS','2B','C','CF'].includes(p.pos)&&p.r.def-p.r.pow>=12),'수비형: 수비 포지션·수비 강점·장타 약점');
+  ok(by('tbl').every(p=>!p.isP&&p.r.con-p.r.pow>=10&&p.r.spd-p.r.pow>=10),'컨택·주루: 장타 약점');
+  ok(by('pros').every(p=>p.age>=21&&p.age<=23&&p.pot>=ovr(p)+5&&['NPB 2군','CPBL'].includes(p.prevLvl)),'유망주: 21~23세·성장 여지·2군/CPBL');
+  ok(mean(by('pros').map(ovr))<mean(by('pen').map(ovr)),'유망주는 지금 덜 완성');
+  ok(L.every(p=>p.ask>=MIN_SAL&&p.ask<=asiaCap()),'요구액은 상한 안');
+  const hi=L.filter(p=>p.aqTy!=='pros').sort((a,b)=>ovr(b)-ovr(a)), lo=hi.slice(-20), top=hi.slice(0,20); ok(mean(top.map(p=>p.ask))>mean(lo.map(p=>p.ask)),'강할수록 비싸다');
+  const q=q0; const c0={n:0}, or=FO_RNG; FO_RNG=()=>{ c0.n++; return or(); }; let t1,t2; try{ t1=aqShape(q,'jp','NPB 2군'); t2=aqShape(q,'jp','NPB 2군'); }finally{ FO_RNG=or; }
+  ok(c0.n===0,'본 난수 호출 '+c0.n); ok(t1&&t2==='','한 번만(멱등)');
+  const e=ovpE(L[0],[]); ok(e.aq===L[0].aqTy,'해외 후보군에 유형 보존');
+  const ty=L[0].aqTy, r0=JSON.stringify(L[0].r); delete G.players[L[0].id]; G.ovp=G.ovp||{v:1,L:[]}; G.ovp.L.push(e); const p2=ovpP(e); ok(p2.aqTy===ty&&JSON.stringify(p2.r)===r0,'후보군에서 다시 나와도 같은 유형·능력');
+  G.startY=y0; });
+T('[아시아쿼터 유망주 12-12] 어린 유망주는 2시즌 계약으로 들어오고 다음 겨울 재계약 협상이 없다(모든 구단 같게)',()=>{ fresh();
+  G.startY=G.year-1; G.day=dnum(G.year,1,10); let p=null; for(let i=0;i<400&&!p;i++){ const q=newForeign('아시아',{market:true}); if(q.aqTy==='pros'&&q.age<=24)p=q; }
+  ok(p,'유망주 후보'); if(!p)return; G.fmarket=(G.fmarket||[]).concat(p.id);
+  const ai=G.teams.find(t=>t.id!==G.user&&!fStayOf(t.id).some(x=>x.foreign==='아시아'))||G.teams.find(t=>t.id!==G.user);
+  for(const x of fStayOf(ai.id).filter(x=>x.foreign==='아시아')){ x.team=null; }
+  p.ask=MIN_SAL; const err=signForeign(ai.id,p.id); ok(!err,'AI 영입 '+err); ok(p.fMulti===p.fy+1,'2시즌 계약 '+p.fy+'~'+p.fMulti);
+  const q=newForeign('아시아',{market:true}); q.aqTy='pen'; G.fmarket.push(q.id); q.ask=MIN_SAL; for(const x of fStayOf(G.user).filter(x=>x.foreign==='아시아'))x.team=null; const e2=signForeign(G.user,q.id); ok(!e2,'우리 영입 '+e2); ok(!q.fMulti,'다른 유형은 1년'); });
+T('[에이전시 소개 12-12] 에이전시는 리그 외국인 중앙값 근처 이상으로 보는 고객을 소개하고, 계약에 묶인 고객은 이적 동의를 주선한다(본 난수 0회·AI 같게)',()=>{ fresh();
+  const y0=G.startY; G.startY=G.year; G.day=dnum(G.year,4,10); ok(!agcNewOn(),'첫 시즌은 예전 방식(새 세계와 같게)'); const sy=G.startY, H=G.history; G.startY=undefined; G.history=(H||[]).filter(h=>h.d==null); ok(!agcNewOn()&&!fWinterOn(),'창단 드래프트가 아닌 새 게임도 첫 시즌은 꺼짐'); G.history=G.history.concat([{y:G.year,d:G.day,order:[]}]); ok(fWinterOn(),'게임 안에서 시즌을 마치면 켜짐(startY 없이도)'); G.history=H; G.startY=sy; G.startY=G.year-1; G.day=dnum(G.year,12,2); ok(agcNewOn(),'첫 겨울부터');
+  const rows=rfRowsAll(); ok(rows.length>100,'해외 고객 '+rows.length);
+  const tid=G.teams.find(t=>t.id!==G.user).id, need={kind:'용병',isP:null};
+  for(const k of ['ns','bl','cb']){ const st=agcState(k,tid); st.rel=100; }
+  const c0={n:0}, or=FO_RNG; FO_RNG=()=>{ c0.n++; return or(); }; let A=[]; const kops=new Map(rows.map(e=>[e.i,JSON.stringify(e.kop||null)]));
+  try{ for(const k of ['ns','bl','cb'])A=A.concat(agcIntro(k,3,tid,agcClients(k),need).map(e=>({k,e}))); }finally{ FO_RNG=or; }
+  ok(c0.n===0,'본 난수 호출 '+c0.n);
+  ok(A.length>0,'소개 '+A.length+' · 주선 '+A.filter(({e})=>e.kop&&e.kop.agc).length);
+  const bar=agcBar('용병'); ok(A.every(({k,e})=>agcEst(k,e)>=bar-AGC_SLACK[agcDef(k).tier]),'모두 에이전시 추정이 리그 중앙값 근처 이상');
+  ok(A.every(({e})=>!ovqRosterWhy(e)),'소개받은 선수는 바로 문의할 수 있다');
+  const chosen=new Set(A.map(x=>x.e.i)); ok(rows.every(e=>chosen.has(e.i)||JSON.stringify(e.kop||null)===kops.get(e.i)),'소개하지 않은 고객의 계약 상태는 그대로');
+  const br=A.filter(({e})=>e.kop&&e.kop.agc); ok(br.every(({k,e})=>e.kop.agc===k&&e.kop.end-e.kop.start===21),'주선 기간 21일');
+  const g=rows.find(e=>e.lg==='CPBL'&&e.ct&&e.ct.y>0&&!e.ct.mi&&!e.fa&&e.a<=OVQ.ageMax);
+  if(g){ const w0=ovqRosterContractWhy(g); const old=g.kop; g.kop=agcWin('fm',g); const w1=ovqRosterContractWhy(g); if(old)g.kop=old; else delete g.kop; ok(/보장 계약/.test(w0)&&!/보장 계약/.test(w1),'보장 계약도 에이전시 주선 기간에는 풀린다 '+w0+' / '+w1); }
+  const t2=G.user; for(const k of ['ns'])agcState(k,t2).rel=100; const U=agcIntro('ns',3,t2,agcClients('ns'),need); ok(U.every(e=>agcEst('ns',e)>=bar-AGC_SLACK[3]),'우리 구단도 같은 기준');
+});
+T('[투구 보정 12-12] 기본·세계 생성 경로는 원래 확률을 쓰고 전면 엔진만 카운트별 접촉과 체이스를 조정한다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP), p=playersOf(G.user).find(q=>q.isP), prof={pitches:[{name:'직구',value:50},{name:'슬라이더',value:50}],velo:145,max:150};
+  b.r={...b.r,pow:50,con:50,eye:50}; p.r={...p.r,ctl:50}; const calls=__rngCalls(), rng=__rngState(), wb=WORLD_BUILD;
+  try{ PITCH_ENGINE=0; const off=peSetup(b,p,prof); PITCH_ENGINE=1; const on=peSetup(b,p,prof);
+    for(let c=0;c<12;c++){ const x=pePitch(off,c,0,0,0),y=pePitch(on,c,0,0,0); ok(y.sz===x.sz&&Math.abs(y.so/x.so-PE_CALIB.chase)<1e-12,'스윙 보정 '+c); ok(Math.abs(y.wz/x.wz-PE_CALIB.whiff[c%3])<1e-12&&Math.abs(y.wo/x.wo-PE_CALIB.whiff[c%3])<1e-12,'존 안팎 접촉 보정 '+c); }
+    WORLD_BUILD=1; const world=peSetup(b,p,prof); for(let c=0;c<12;c++)ok(JSON.stringify(pePitch(world,c,0,0,0))===JSON.stringify(pePitch(off,c,0,0,0)),'새 세계 확률이 바뀜 '+c);
+    ok(__rngCalls()===calls&&__rngState()===rng,'확률 계산이 본 난수 사용');
+  }finally{ WORLD_BUILD=wb; PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 선구안·컨택·구종의 차이와 사용자·AI 동등 규칙을 유지한다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50},{name:'포크',value:50}],velo:145,max:150};
+  b.r={...b.r,pow:50,con:50,eye:50};p.r={...p.r,ctl:50};const calls=__rngCalls(),rng=__rngState();PITCH_ENGINE=1;
+  try{ const base=peSetup(b,p,prof), eye=peSetup({...b,r:{...b.r,eye:75}},p,prof),con=peSetup({...b,r:{...b.r,con:75}},p,prof);
+    const q=S=>pePitch(S,0,0,0,0);ok(q(eye).so<q(base).so&&q(con).wz<q(base).wz&&q(con).wo<q(base).wo,'능력 방향');
+    ok(pePitch(base,0,1,0,0).wo>q(base).wo,'같은 등급의 포크가 직구보다 덜 헛돌음');
+    const other=G.teams.find(t=>t.id!==G.user).id,ai=peSetup({...b,team:other},{...p,team:other},prof);
+    for(let c=0;c<12;c++)for(let t=0;t<2;t++)ok(JSON.stringify(pePitch(base,c,t,0,0))===JSON.stringify(pePitch(ai,c,t,0,0)),'사용자·AI 차별');
+    ok(__rngCalls()===calls&&__rngState()===rng,'능력·구종 확률이 본 난수 사용');
+  }finally{ PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 보정 후에도 볼넷·삼진·사구 목표와 인플레이 품질 정규화를 지킨다',()=>{
+  fresh(); const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:55},{name:'슬라이더',value:50},{name:'체인지업',value:45}],velo:145,max:150}; PITCH_ENGINE=1;
+  try{ for(const eye of [35,50,65])for(const [bb,k,hbp] of [[.083,.198,.0125],[.13,.15,.009],[.05,.27,.015]]){
+    const S=peSetup({...b,r:{...b.r,pow:50,con:50,eye}},p,prof),K=peSolve(S,bb,k,hbp),v=peChain(S,K.dz,K.mw,K.h),N=peCQNorm(S,K,PE.cq.hr);
+    ok(K.ok&&Math.abs(v[0]-bb)<PE.tol&&Math.abs(v[1]-k)<PE.tol&&Math.abs(v[2]-hbp)<PE.tol,'타석 앵커 이탈 '+JSON.stringify([eye,bb,k,K]));
+    ok(Math.abs(N.P-v[3])<1e-8&&Math.abs(v[0]+v[1]+v[2]+v[3]-1)<1e-9,'접촉 품질이 다른 확률식을 씀');
+  }}finally{ PITCH_ENGINE=0; }
+});
+T('[투구 보정 12-12] 모드를 바꿔도 이전 쌍 캐시를 섞지 않고 보정 전후 타석 본 난수 호출·상태가 같다',()=>{
+  fresh();const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50}],velo:145,max:150},fs={};
+  const saved={chase:PE_CALIB.chase,whiff:PE_CALIB.whiff},phys=BPH;
+  try{ PITCH_ENGINE=0; const a=pePair(b,p,fs,prof);PITCH_ENGINE=1;const z=pePair(b,p,fs,prof);PITCH_ENGINE=0;const back=pePair(b,p,fs,prof);
+    ok(a!==z&&back===a&&a.S.wc===null&&z.S.wc!==null,'다른 모드의 쌍 캐시 혼용');
+    const side=gameSide(p.team,G.cal.open,false);let observed=0;
+    for(const physics of [0,1])for(let seed=1;seed<=40;seed++){
+      const run=setting=>{Object.assign(PE_CALIB,setting);PITCH_ENGINE=1;BPH=physics;PE_SEQ=null;__seed(seed);const n=__rngCalls();outcome(b,p,50,0,{...side});observed+=PE_SEQ?.length||0;const result=[__rngCalls()-n,__rngState()];PE_SEQ=null;PE_BAB=0;return result;};
+      const old=run({chase:1,whiff:[1,1,1]}),tuned=run(saved);ok(JSON.stringify(old)===JSON.stringify(tuned),'타석 본 난수 호출 또는 순서 변경 '+physics+'/'+seed);
+    }
+    ok(observed>200,'실제 투구 경로를 충분히 지나야 함');
+  }finally{ Object.assign(PE_CALIB,saved);PITCH_ENGINE=0;PE_SEQ=null;PE_BAB=0;BPH=phys; }
+});
+T('[stats tables 1212] wRC+ and FIP use the full recorded season',()=>{
+  const old=G, C=stx1212Fixture(), y=2027, lvl='1군';
+  const bat=(t,pa,h,r)=>({y,t,lvl,pa,ab:pa,h,r,bb:0});
+  const arm=(t,outs,er,hr,so)=>({y,t,lvl,outs,er,hr,so,h:12,bb:2,bf:outs+16});
+  const p={id:1,isP:false,hist:[bat(0,100,30,15),{...bat(0,100,100,99),src:'import'}]};
+  const q={id:2,isP:false,hist:[bat(1,100,20,7)]};
+  const a={id:3,isP:true,hist:[arm(0,60,12,2,16)]}, b={id:4,isP:true,hist:[arm(1,120,15,1,36)]};
+  G={year:y,players:{1:p,2:q,3:a,4:b},arch:{},sea:{y,tl:{0:[[0,6,6,true],[0,4,4,false]]}}};
+  try{
+    const L=C.stxLeague(C.stxSeason([p,q,a,b],y,lvl),y,lvl), close=(x,v)=>Math.abs(x-v)<1e-9;
+    const A=p.hist[0], B=q.hist[0], both={ab:200,pa:200,h:50};
+    ok(close(L.rpa,.11)&&close(L.woba,wobaOf(both))&&close(C.stxWrc(both,L),100),'wRC+ equals 100 for the actual league batting line');
+    ok(close((C.stxWrc(A,L)+C.stxWrc(B,L))/2,100)&&close(C.stxPark(0,y,lvl),1.25),'same league baseline with a recorded home/road park factor');
+    ok(close(C.stxWrc(A,L)-C.stxWrc(A,L,C.stxPark(0,y,lvl)),25),'park correction uses the measured run environment');
+    const f1=C.stxArm(a.hist[0],L).fip, f2=C.stxArm(b.hist[0],L).fip;
+    ok(close(L.era,27*27/180)&&close((f1*60+f2*120)/180,L.era),'innings-weighted FIP equals actual league ERA');
+  }finally{G=old;}
+});
+T('[stats tables 1212] plate discipline uses only recorded pitches and empty cells use a dash',()=>{
+  const C=stx1212Fixture(), empty=C.stxPitch(null,['직구']);
+  ok(Object.values(empty).every(v=>C.stxDisplay(v,'pct')==='-'),'no pitches means every field is a dash');
+  const game={}, gameB={}, pitches=[{t:'직구',x:.5,y:.5,res:'스트라이크',v:148,rpm:2200},{t:'직구',x:1.2,y:.5,res:'헛스윙',v:146,rpm:2200},{t:'슬라이더',x:.5,y:.5,res:'타격',v:131,rpm:2400}];
+  pitchStatsPA(game,1,pitches,'OUT',false); batPitchPA(gameB,2,pitches);
+  const p=C.stxPitch(game[1],['직구','커브']), b=C.stxPitch(gameB[2],[]);
+  ok(p.n===3&&p.whiff===.5&&p.chase===1&&p.zone===2/3&&p.csw===2/3,'actual sequence denominators');
+  ok(p['usage:직구']===2/3&&p['speed:직구']===147&&p['speed:커브']===null&&b.zone===p.zone,'observed pitch type and batter samples');
+  const old=G; G={pitchY:{2027:{1:game[1]}}};
+  try{
+    ok(C.stxLedger({id:1,isP:true},2027,'1군',0,[{t:0},{t:1}])===null,'combined ledger cannot be assigned to one stint');
+    ok(C.stxLedger({id:1,isP:true},2027,'퓨처스',null,[{t:0}])===null,'ledger is first team only');
+  }finally{G=old;}
+});
+
+T('[선수협 12-03 선거] 정기 선거: 국내 현역 선수 표를 세고, 과반 없으면 결선, 당선자 임기는 2년 뒤 12월까지. 결과 기사와 우리 단장 메일(팝업 없음), 주 난수 없음',()=>{ fresh(); const S=KPA1203(); G.day=KD(11,20); S.pres.until=G.year; const st0=(G.stops||[]).length; const r0=__rngCalls();
+  const E=kpaElCall('reg'); ok(E&&E.c.length>=2&&E.c.length<=3&&E.day===KD(12,1),'후보·투표일 '+(E&&E.c.length)); ok(E.c.every(c=>{ const p=G.players[c.pid]; return p&&!p.foreign&&p.age>=30; }),'후보가 고참 국내 선수가 아님');
+  G.day=KD(12,1); const rec=kpaElect(); ok(rec&&G.kpa.el==null,'선거 안 끝남'); /* Old→new: newly announced elections count active members rather than club representatives. */ const n=Object.values(G.players).filter(kpaActive).length; ok(rec.member&&n>G.teams.length,'현역 회원 투표 아님'); const c1=Object.values(rec.rounds[0].cn).reduce((a,b)=>a+b,0); ok(c1===n&&rec.n===n,'표 수 '+c1+' / '+n);
+  const last=rec.rounds[rec.rounds.length-1].cn; ok(rec.rounds.length===1?last[rec.win]>=Math.floor(n/2)+1||E.c.length===2:rec.rounds.length===2&&Object.keys(last).length===2,'결선 규칙');
+  ok(G.kpa.pres.pid===rec.win&&G.kpa.pres.until===G.year+2&&G.kpa.pres.since===G.year,'임기 '+G.kpa.pres.until); ok(G.news.some(x=>/선수협/.test(x.t)&&/(당선|연임)/.test(x.t)),'기사 없음'); ok(G.mail.some(x=>/선거 결과/.test(x.subj)),'메일 없음'); ok((G.stops||[]).length===st0,'멈춤 생김'); ok(__rngCalls()===r0,'주 난수'); });
+T('[선수협 확대 1212] 구단과 무관하게 같은 확정 연봉 삭감 기준과 여론 하락을 적용한다',()=>{
+  fresh(); const S=KPA1203(), me=G.user, ai=G.teams.find(t=>t.id!==me).id;
+  G.pr={fan:55,press:50,hist:[]}; (G.clubT??={})[ai]={fy:G.year,pr:{fan:55,press:50,hist:[]}};
+  const calls=__rngCalls(), rng=__rngState(), y=G.year;
+  for(const tid of [me,ai]){
+    const p=domestic(tid).find(kpaActive); p.sal=100; delete p.faC; delete p.ext; delete p.ctEnd;
+    applyRenewalPay(p,76,y); ok(kpaRel(tid)===50,'기준 미달 '+tid);
+    p.sal=100; applyRenewalPay(p,75,y);
+    ok(p.sal===75&&kpaRel(tid)===45&&prOf(tid).fan===53&&prOf(tid).press===48,'확정 삭감 효과 '+tid);
+    ok(G.news.some(x=>x.tid===tid&&x.t.includes('연봉 25% 삭감')),'성명 누락 '+tid);
+    p.sal=100; applyRenewalPay(p,70,y);
+    ok(kpaRel(tid)===45&&S.log.filter(x=>x.k==='salary'&&x.tid===tid).length===1,'중복 성명 '+tid);
+  }
+  ok(__rngCalls()===calls&&__rngState()===rng,'주 난수 변경');
+});
+T('[선수협 확대 1212] 실제 양쪽 등판과 단기 연투만 혹사 성명을 내고 재처리는 한 번이다',()=>{
+  fresh(); const S=KPA1203(), day=G.day, a=G.user, b=G.teams.find(t=>t.id!==a).id, c=__rngCalls();
+  const side=(tid,starter)=>{
+    const p=domestic(tid).find(p=>p.isP&&kpaActive(p));
+    p.ld=starter?[[day,124,1,[[124,1]]]]:[-3,-2,-1,0].map(d=>[day+d,19,1,[[19,0]]]); p.lsD=starter?[day]:[];
+    return {tid,pitchers:[p.id],sp:starter?p:null,box:new Map([[p.id,{pc:starter?124:19}]])};
+  };
+  const h=side(a,true), away=side(b,false), g={S:{h,a:away}};
+  kpaGameLoad(day,g); ok(kpaRel(a)===50&&kpaRel(b)===45,'정상 선발 또는 4연투');
+  h.box.values().next().value.pc=125; kpaGameLoad(day,g); kpaGameLoad(day,g);
+  ok([a,b].every(tid=>kpaRel(tid)===45&&S.log.filter(x=>x.k==='workload'&&x.tid===tid).length===1),'같은 기준과 중복 방지');
+  ok(__rngCalls()===c,'주 난수 사용');
+});
+T('[선수협 확대 1212] 면담이 대표 관계와 사기를 바꾸고 이적 뒤 대표를 찾는다',()=>{
+  fresh(); const S=KPA1203(), a=G.user, b=G.teams.find(t=>t.id!==a).id;
+  G.day=KD(7,1); const z=__rngCalls(); const movers=[a,b].map(t=>domestic(t)[0]);
+  movers.forEach(p=>{p.mor=60;}); S.rel[b]=30; kpaLog('workload','최근 등판 논란',b);
+  kpaClubMeetings(G.day,'summer');
+  ok(S.meet[a].score===55&&S.meet[b].score===35,'면담 관계값');
+  ok(movers[0].mor===61&&movers[1].mor===59,'양 구단 선수단 사기');
+  const first=JSON.stringify(S.meet); kpaClubMeetings(G.day,'summer');
+  ok(JSON.stringify(S.meet)===first&&movers[0].mor===61&&movers[1].mor===59,'면담 중복');
+  const old=S.reps[a]; G.players[old].team=null; G.day=KD(11,25); kpaClubMeetings(G.day,'winter');
+  ok(S.meet[a].pid!==old&&G.players[S.meet[a].pid].team===a,'떠난 대표');
+  ok(__rngCalls()===z,'주 난수 사용');
+});
+T('[선수협 확대 1212][11-09b] 구형 선거를 보존하고 선택 필드 이관은 멱등이며 세계 생성에서 새 동작을 막는다',()=>{
+  fresh(); delete G.kpa; const z=__rngCalls(); kpaMigrate(); ok(G.kpa==null,'빈 저장에 상태 생성');
+  const S=KPA1203(); G.day=KD(11,20); kpaElCall('reg'); delete S.el.member;
+  S.meet=[]; S.presHist={}; S.award={}; S.concern=[];
+  kpaMigrate(); const j=JSON.stringify(S); kpaMigrate();
+  ok(JSON.stringify(S)===j&&!S.el.member,'멱등 또는 진행 중 선거 변경');
+  const p=domestic(G.user).find(kpaActive); p.sal=50;
+  WORLD_BUILD++; try{ kpaSalarySettled(p,100,G.year); kpaGameLoad(G.cal.open,{}); kpaClubMeetings(G.day,'winter'); kpaWinterAward(G.year,{winners:[]}); }finally{WORLD_BUILD--;}
+  ok(JSON.stringify(S)===j&&__rngCalls()===z,'세계 생성에서 상태 또는 주 난수 변경');
+});
+T('[선수협 확대 1212] 기존 겨울 선수 시상식의 수상 기록을 한 번만 연결한다',()=>{
+  fresh(); const S=KPA1203(), p=domestic(G.user).find(kpaActive), z=__rngCalls();
+  const A={y:G.year,days:{mvp:G.day-1,gg:G.day+5},winter:[{key:'union',day:G.day,winners:[{id:p.id,name:p.name,t:p.team,label:'선수협 글러브(포수)'}]}]};
+  winterAwardsDaily(A,G.year); winterAwardsDaily(A,G.year);
+  ok(S.award.y===G.year&&S.award.winners[0].id===p.id&&S.log.filter(r=>r.k==='award').length===1,'기존 시상식 연결 누락 또는 중복');
+  ok(__rngCalls()===z,'시상식이 주 난수 사용');
+});
+T('리그 행사 12-12 관중·세계생성·옛저장 멱등',()=>{ fresh(); const d=G.cal.open; ok(lcalEventAtt(d)===1,'initial forecast'); G.day=d; ok(lcalEventAtt(d)===1.02,'opening'); ok(lcalEventAtt(KD(5,5))===1.04,'children'); ok(lcalEventAtt(KD(6,6))===1.02,'memorial'); ok(lcalEventAtt(KD(8,15))===1.02,'liberation'); WORLD_BUILD++; ok(lcalEventAtt(d)===1,'world'); WORLD_BUILD--; G.day=d; delete G.lcal; lcalEvents(d); const a=JSON.stringify(G.lcal), n=G.mail.length; lcalEvents(d); ok(JSON.stringify(G.lcal)===a&&G.mail.length===n,'idempotent'); });
+T('리그 행사 12-12 AI 공통 관중 상한',()=>{ fresh(); const d=KD(5,5); G.day=d; for(const t of G.teams){const a=G.teams.find(x=>x.id!==t.id).id; const n=attOf(t.id,a,d,null); ok(n<=stadCap(t.id,d),'cap');} G.day=G.cal.end-14; lcalEvents(G.day); ok(G.lcal.events.race===G.day,'race'); G.ps={cur:{round:'spo',hi:0,lo:1,days:[G.day+1]}}; lcalEvents(G.day); ok(Object.keys(G.lcal.events).some(k=>k.startsWith('ps:')),'ps'); });
+T('[부상률 1212] 내구성과 누적 피로가 같은 체크의 위험을 나누고 주 난수를 보존한다',()=>{
+  fresh();
+  const p=actOf(G.user).find(p=>!p.isP), day=G.day;
+  const compare=(inj,fat)=>{
+    p.inj=inj; p.fat=fat;
+    return inj*injGameDurF(inj)*fatigueGameRisk(p,60);
+  };
+  const sturdy=compare(.09,45), fragile=compare(.22,45), rested=compare(.22,15);
+  const clubs=[G.user,otherT()];
+  for(const tid of clubs){
+    G.teams[tid].restPolicy='active';
+    ok(!fatigueBatterRest(tid,{fat:29,inj:.09},'LF',day)&&fatigueBatterRest(tid,{fat:29,inj:.22},'LF',day),'적극 휴식은 실제 내구성에 따라 양 구단에 같은 기준');
+  }
+  const nextDraws=[];
+  ok(fragile>=2*sturdy&&rested<fragile*.35,'같은 피로의 내구성과 같은 내구성의 휴식 효과');
+  for(const rate of [rested,fragile,100]){
+    __seed(121202); const state=__rngState();
+    const a=injHit(p,day,rate,'g1212','start'), next=R(); nextDraws.push(next);
+    __seed(121202);
+    ok(injHit(p,day,rate,'g1212','start')===a&&R()===next&&__rngCalls()===2&&__rngState()!==state,'재시도 같은 진단 판정과 본 난수 한 자리 보존');
+  }
+  ok(nextDraws.every(x=>x===nextDraws[0]),'위험 변화에도 다음 본 난수 일치');
+  WORLD_BUILD++; try{ok(injGameDurF(.3)===1,'사전 세계는 기존 내구성 경로');}finally{WORLD_BUILD--;}
+});
+T('[부상률 1212] 선수 화면 위험은 내구성·나이·피로·최근 기록을 같은 모델로 읽는다',()=>{
+  fresh();
+  const p=actOf(G.user).find(p=>!p.isP), day=G.day;
+  const snapshot=()=>JSON.stringify(p);
+  p.inj=.08; p.age=24; p.fat=10; p.injHist=[];
+  const low=injRiskOf(p,day);
+  ok(injProfileRisk(p)==='낮음','회복된 튼튼한 선수의 낮은 위험');
+  p.inj=.22; p.age=36; p.fat=70;
+  p.injHist=[{d:day-42,bk:day-4,days:38,k:'ham2'}];
+  const before=snapshot(), calls=__rngCalls(), high=injRiskOf(p,day);
+  ok(high.f.inj>low.f.inj&&high.f.age>low.f.age&&high.f.fat>low.f.fat&&high.f.hist>1,'네 근거 모두 위험에 반영');
+  ok(injProfileRisk(p)==='높음'&&injProfileRisk(p)==='높음'&&before===snapshot()&&__rngCalls()===calls,'선수 화면은 세 단계로 조회하며 기록과 주 난수를 보존');
+});
+
+T('[수비 전술판] 복합 조건은 모두 맞을 때 우선순위대로 적용하고 저장은 멱등',()=>{
+  const {U}=gpSetup(), id=playersOf(U).find(p=>!p.isP).id;
+  const calls=__rngCalls(), state=__rngState();
+  const inRule=gpFieldRule('custom',{...gpFieldPreset('in'),when:GP_FIELD_EXAMPLE},{[id]:{d:1,a:-1}});
+  const shift=gpFieldRule('custom',{...gpFieldPreset('pull'),when:{hitter:'pull'}});
+  const base=gpFieldRule('base',gpFieldPreset('base'));
+  const F=gpFieldFix({rules:[inRule,shift,base]},U);
+  const C={inn:7,outs:1,base:[0,0,1],lead:-1,side:'R',spray:()=>({known:true,n:40,pull:25})};
+  const choose=(extra={})=>gpFieldResolve(F,1,{...C,...extra});
+  ok(choose().index===0&&choose().guardHome&&choose().players[id].d===1,'복합 규칙과 개인 위치');
+  for(const x of [{inn:6},{outs:2},{base:[1,0,0]},{lead:0},{lead:2}])
+    ok(choose(x).index===1&&choose(x).axes.ia==='right','조건 하나가 달라지면 다음 규칙');
+  ok(choose({base:[1,0,0],side:'L'}).axes.ia==='left','타석에 맞춰 반대 방향 시프트');
+  for(const sample of [{known:true,n:29,pull:29},{known:true,n:40,pull:10},{known:false,n:40,pull:40}])
+    ok(choose({lead:0,spray:()=>sample}).index===2,'실제 당김 표본 부족');
+  const two=gpFieldRule('custom',{...gpFieldPreset('in'),when:{...GP_FIELD_EXAMPLE,runners:5}});
+  ok(!gpFieldWhenMatches(two.when,C,1)&&gpFieldWhenMatches(two.when,{...C,base:[1,1,1]},1),'선택한 모든 누상 조건');
+  ok(!gpFieldWhenMatches(gpFieldWhen({}),C,1),'조건 없는 규칙이 평소를 가리지 않음');
+  for(const ctx of [C,{...C,base:[1,0,0]},{...C,base:[0,0,0]}])
+    ok(gpFieldResolve(null,2,ctx).pick===gpFieldResolve(GP_FIELD_MANAGER[2],2,ctx).pick,'사용자와 AI가 같은 감독 규칙을 사용');
+  G.gplan={tid:U,L:{field:F}}; const before=JSON.stringify(G.gplan);
+  gpFieldMigrate(); gpFieldMigrate();
+  ok(JSON.stringify(G.gplan)===before,'복합 규칙과 개인 위치를 여러 번 읽어도 보존');
+  ok(__rngCalls()===calls&&__rngState()===state,'규칙 적용과 이관에서 주 난수 유지');
+});
+T('[수비 전술판] 같은 실제 땅볼에서 전진과 시프트의 수비 범위 득실',()=>{
+  const {U,ai}=gpSetup(), s=gameSide(U,G.day,false), b=gameSide(ai,G.day,false).order[0];
+  const D={lf:99,cf:122,rf:99};
+  const C={inn:8,outs:1,base:[0,0,1],lead:1,side:'R',spray:()=>({known:true,n:40,pull:25})};
+  const pos=shape=>gpFieldResolve({rules:[gpFieldRule('base',gpFieldPreset(shape))]},1,C);
+  const fields=Object.fromEntries(['base','in','right','left'].map(shape=>[shape,{...s,gpPosition:pos(shape)}]));
+  const calls=__rngCalls(), state=__rngState();
+  const totals={base:0,in:0,rightPull:0,rightAway:0,basePull:0,baseAway:0,leftPull:0,leftAway:0};
+  for(let angle=-42;angle<=42;angle+=2)for(const ev of [28,34,40,46])for(let seed=0;seed<4;seed++){
+    const a=angle, B={a,ev,la:4};
+    const ball=shape=>withRng(rngHash('def-board-contact',seed,a,ev),()=>{
+      const r=bpResolveBall(B,'GB',b,fields[shape],D,fenceAt(D,a),'R',()=>R(),()=>R()-.5,1);
+      return +(!r.out);
+    });
+    const base=ball('base'), fw=ball('in'); totals.base+=base; totals.in+=fw;
+    if(a< -15){ totals.basePull+=base; totals.rightPull+=ball('right'); totals.leftPull+=ball('left'); }
+    if(a>15){ totals.baseAway+=base; totals.rightAway+=ball('right'); totals.leftAway+=ball('left'); }
+  }
+  ok(totals.in>totals.base,'전진의 땅볼 손실 '+JSON.stringify(totals));
+  ok(totals.rightPull<totals.basePull&&totals.rightAway>totals.baseAway,'우타 시프트의 반대쪽 빈 공간 '+JSON.stringify(totals));
+  ok(totals.leftAway<totals.baseAway&&totals.leftPull>totals.basePull,'좌타 시프트의 반대쪽 빈 공간 '+JSON.stringify(totals));
+  ok(__rngCalls()===calls&&__rngState()===state,'같은 타구에서 전술별 판정은 별도 난수');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
