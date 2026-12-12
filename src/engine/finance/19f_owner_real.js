@@ -35,7 +35,7 @@ function ownerTransferCheck(tid,from,to,amt){
   const left=from==='x'?ownerCapitalLeft(tid,true):b3Left(tid,from);
   return left==null||amt>left?'지출·약정했거나 용도가 지정된 금액은 옮길 수 없습니다.':'';
 }
-function ownerMoveCap(r){ return Math.round((r.sign+r.D+r.cx.base)*OWNER_MOVE_SHARE); }
+function ownerMoveCap(r){ return Math.round((r.sign+r.D)*OWNER_MOVE_SHARE); }
 function ownerTransfer(tid,from,to,amt){
   if(WORLD_BUILD)return '시즌 예산이 아직 없습니다.';
   const why=ownerTransferCheck(tid,from,to,amt); if(why)return why;
@@ -97,12 +97,13 @@ function ownerSeasonStatus(tid,rank,fin,attendance,projection,y=G.year){
     finance:{target:t.indie?0:p.support,value:money,ok:money!=null&&(t.indie?money>=0:money<=p.support)}
   };
 }
+function ownerGoalsMet(goals){ return Object.values(goals).filter(x=>x.ok).length; }
 function ownerGoalTrust(delta){ return Math.min(delta,4); }
 function ownerSeasonSettle(t,y,rank,fin,attendance){
   if(!ownerRealOn()||t.ownerPlan?.y!==y)return null;
   if(t.ownerResult?.y===y)return t.ownerResult;
   const goals=ownerSeasonStatus(t.id,rank,fin,attendance,null,y);
-  const met=Object.values(goals).filter(x=>x.ok).length, earned=met>=OWNER_GOAL_MIN;
+  const met=ownerGoalsMet(goals), earned=met>=OWNER_GOAL_MIN;
   const bonus=earned&&!t.indie?Math.round(OWNER_GOAL_BONUS*ecoIdx(y+1)):0;
   if(bonus)b3GiftNext(t,bonus,'s');
   return t.ownerResult={y,goals,met,earned,bonus,delta:OWNER_GOAL_DELTA[met]};

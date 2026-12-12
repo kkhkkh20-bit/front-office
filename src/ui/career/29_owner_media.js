@@ -85,7 +85,7 @@ function ownerGoalsPanel(t,b){
   if(!goals)return '<p class="small muted keep">시범경기를 시작할 때 시즌 목표를 받습니다.</p>';
   const pct=n=>Math.round(n*100)+'%', show=(x,f)=>x.value==null?'기록 대기':f(x.value);
   const {rank,crowd,youth,finance}=goals;
-  const met=Object.values(goals).filter(x=>x.ok).length;
+  const met=ownerGoalsMet(goals);
   const lines=[
     ['정규시즌 순위',rank.target+'위 이내',show(rank,v=>v+'위'),rank],
     ['홈 관중 점유율',pct(crowd.target)+' 이상',show(crowd,pct),crowd],

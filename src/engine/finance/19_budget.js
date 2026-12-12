@@ -148,8 +148,15 @@ function ownerTrustWatch(){ if(G.unemp||G.gameOver||(G.fd&&!G.fd.done))return; c
 function ownerTrustOutlook(){ const u=team(G.user); const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; if(!u||!r||r.w+r.l<40)return null; const y=G.year, wp=r.w/(r.w+r.l);
   const w=OWNER[(G.goals&&G.goals.y===y&&G.goals.owner)||u.owner].w; const rk=rankOf(G.user); let perf=(wp-(u.expW??.5))*150*w[0]; if(G.goals&&G.goals.y===y&&rk<=G.goals.rank)perf=Math.max(perf,0); if(G.startY===y)perf=clamp(perf,-3,6); if(expYr(G.user))perf=clamp(perf,-2,6); /* 결산식과 같게(08_season_events) */
   const ps=(rk<=5?2:expYr(G.user)?0:-1)*w[1]; let b=null; try{ b=budget(); }catch(e){} const fin=b?(clamp((b.I+b.support-b.E)/2500,-8,5)-(b.cap?(b.support/b.cap-.5)*4:0))*w[2]:0;
-  let gy=0; try{ gy=goalYearEnd(rk,b?{support:b.support,supCap:b.cap}:null).d; }catch(e){} const pz=G.pr?(G.pr.press-50)/10:0;
+  let gy=0, goals=null;
+  try{
+    const projection=b?(u.indie?b.I-b.E:projSupport()):null;
+    goals=ownerSeasonStatus(u.id,rk,null,null,projection);
+    gy=goals?OWNER_GOAL_DELTA[ownerGoalsMet(goals)]:goalYearEnd(rk,b?{support:b.support,supCap:b.cap}:null).d;
+  }catch(e){}
+  const pz=G.pr?(G.pr.press-50)/10:0;
   let d=perf+ps+fin+gy+pz; if(HARD()&&d<0)d*=1.3; if(SOFT()&&d<0)d*=.8; d=Math.round(d);
+  if(goals&&d>0)d=ownerGoalTrust(Math.round(d*trustResDim(u.trust)));
   const parts=[['성적',perf],['포스트시즌',ps],['수지',fin],['구단주 목표',gy],['언론',pz]].filter(x=>Math.abs(x[1])>=1).sort((a,b)=>a[1]-b[1]).map(([l,v])=>`${l} ${v>=0?'+':''}${Math.round(v)}`).join(' · ');
   return {d,end:clamp(u.trust+d,0,100),why:parts||'없음'}; }
 function ownerMonth(m,rk){ const t=team(G.user); const g=G.goals; if(!g)return; const ow=g.owner||t.owner; const w=OWNER[ow].w;
