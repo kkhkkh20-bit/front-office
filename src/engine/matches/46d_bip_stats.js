@@ -34,7 +34,7 @@ function bxPA(fs,bs,b,p,o,dp,eRun,moves,L){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!b
   const cp=out||eRun||ph[12]?xp:(z||xp), fq=fielderAt(fs,cp); /* the fielder who made the play (or erred / allowed the infield hit) is credited; a ball that gets through is the zone owner's */
   if(fq&&!fq.flTemp){ const s0=st(cp), qv=gb?Math.abs(s0[0]*dir[1]-s0[1]*dir[0])*ev/130:dist2(s0,Lp)/Math.max(.6,ph[3]/10), bk=(gb?0:6)+bxBk(qv,gb?BX_GBQ:BX_AQ);
     const dzo=bxOf(fs,fq.id), D0=dzo.dz||(dzo.dz={}), r=D0[cp]||(D0[cp]=new Array(DZN).fill(0)); r[bk]++;
-    if(out){ r[12]++; if(z&&cp!==z)r[13]++; if(ct===BCT.DIVING||ct===BCT.STOP)r[14]++; else if(ct===BCT.RUNNING)r[15]++; else if(ct===BCT.WALL||ct===BCT.ROBBED)r[16]++; r[18]+=Math.round(dist2(s0,Lp)); if(bk%6>=3)r[19]++; }
+    if(out){ if(ct===BCT.DIVING)dzo.dive=(dzo.dive||0)+1; /* traits 12-12: diving outs alone (fatigue, play record) */ r[12]++; if(z&&cp!==z)r[13]++; if(ct===BCT.DIVING||ct===BCT.STOP)r[14]++; else if(ct===BCT.RUNNING)r[15]++; else if(ct===BCT.WALL||ct===BCT.ROBBED)r[16]++; r[18]+=Math.round(dist2(s0,Lp)); if(bk%6>=3)r[19]++; }
     if(ph[12])r[17]++;
     const ld=LG.d[cp]||(LG.d[cp]=new Array(24).fill(0)); ld[bk]++; if(out)ld[12+bk]++; }
   if(BP_OF[xp]&&L.rn&&L.rn.length){ const tq=fielderAt(fs,xp); if(tq&&!tq.flTemp){ const to=bxOf(fs,tq.id), D1=to.dz||(to.dz={}), r=D1[xp]||(D1[xp]=new Array(DZN).fill(0));

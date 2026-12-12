@@ -199,6 +199,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]'); if(!el)return;
   const a=el.dataset.a;
   if(UI.advRun&&a!=='adv'&&a!=='advStop'){e.preventDefault(); const now=Date.now(); if(!(UI._advTapT>now-1500)){ UI._advTapT=now; toast(`${dmd(G.day)} 날짜를 진행하는 중이라 다른 버튼은 멈춘 뒤에 됩니다. 위의 "진행 멈추기"를 누르세요.`); } return;} /* 진행 중 누른 버튼이 말없이 무시돼 고장처럼 보였다(제보 11-15) */
+  if(e.target.closest('.trait-preview'))return;
   if(a==='start'&&el.matches('.tmk.open')&&!e.target.closest('.tp-h'))return;
   /* 값을 고르는 칸(선택 상자·슬라이더·파일·글상자)은 클릭이 아니라 아래 change/input 처리(selApply)가 맡는다. 클릭 쪽은 태그로만 거른다.
      (예전 이름 목록 19개는 이제 optRow 버튼(data-a="opt")으로 바뀌었거나 슬라이더·파일 칸이라 이 줄과 같은 일을 했다) */

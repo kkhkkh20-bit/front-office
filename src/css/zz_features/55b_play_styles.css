@@ -1,1 +1,41 @@
-.play-styles{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0;margin-top:6px;font-size:12px}.play-styles>b{margin-right:3px}.play-style{min-width:0;max-width:100%;border:1px solid #485968;border-radius:6px;background:#1d2b34}.play-style summary{cursor:pointer;padding:4px 7px;color:#e6ce94;overflow-wrap:anywhere}.play-style p{margin:0;padding:4px 8px 7px;max-width:26em;white-space:normal;overflow-wrap:anywhere}.play-style[open]{flex-basis:100%}.play-style-obs{font-size:11px}.play-style-stats{margin-top:10px;min-width:0;white-space:normal}.play-style-stats dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:5px;margin:7px 0}.play-style-stats dl>div{display:flex;justify-content:space-between;gap:7px;background:var(--bg2,#18252d);padding:5px}.play-style-stats dt{font-size:11px}.play-style-stats dd{margin:0;font-variant-numeric:tabular-nums}.gpm-trait-warn{color:#ebc486;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.play-style-stats{margin-top:10px;min-width:0;white-space:normal}.play-style-stats dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:5px;margin:7px 0}.play-style-stats dl>div{display:flex;justify-content:space-between;gap:7px;background:var(--bg2,#18252d);padding:5px}.play-style-stats dt{font-size:11px}.play-style-stats dd{margin:0;font-variant-numeric:tabular-nums}.gpm-trait-warn{color:#ebc486;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+
+.traits-player,.trait-body,.trait-book-card{min-width:0;overflow-wrap:anywhere}
+.traits-player header,.trait-book-card header{margin-bottom:8px}
+.traits-player h3,.trait-book h3{margin:0;font-size:var(--ui-heading,16px)}
+.trait-body{font-size:var(--ui-body,14px);line-height:1.45}
+.trait-body p,.trait-body ul{margin:0}
+.trait-line,.trait-log{border-top:1px solid var(--line);padding-block:4px}
+.trait-line summary,.trait-log summary,.trait-preview summary{cursor:pointer;color:var(--txt,var(--text))}
+.trait-line[open] summary{color:var(--accent)}
+.trait-body .trait-effect{margin:4px 0 8px}
+.trait-guide{margin:0 0 8px;display:grid;gap:4px;font-size:var(--ui-caption,12px)}
+.trait-guide>div{display:grid;grid-template-columns:6em minmax(0,1fr);gap:4px}
+.trait-guide dt{color:var(--muted)}
+.trait-guide dd{margin:0}
+.trait-log ul,.trait-preview ul{padding-inline-start:16px}
+.pf-state>.traits-player{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+.tw[data-tw-scroll]{min-width:0;max-width:100%;overflow:auto}
+.rtc-traits{min-inline-size:8rem;font-size:var(--ui-caption,12px)}
+.trait-preview{max-inline-size:18rem;white-space:normal}
+.trait-preview ul{margin:4px 0 0}
+.trait-badge{display:inline-flex;gap:4px;max-inline-size:100%;font-size:var(--ui-caption,12px);background:var(--panel);color:var(--warn);border:1px solid var(--line);border-radius:4px;padding-inline:4px;white-space:nowrap;line-height:1.2}
+.trait-badge-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.trait-order-name{display:flex;align-items:center;gap:4px;min-width:0}
+.trait-order-name .trait-badge{flex:0 1 auto;max-inline-size:50%}
+.trait-book{display:flex;flex-direction:column;min-height:0;min-width:0}
+.trait-book-heading{display:flex;flex-wrap:wrap;align-items:baseline;flex:none;gap:4px 12px;margin-bottom:8px}
+.trait-book-heading h2{margin:0;font-size:var(--ui-heading,16px)}
+.trait-book-heading p{margin:0;font-size:var(--ui-caption,12px)}
+.trait-book-body{min-height:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:start;gap:8px;overflow-y:auto}
+.trait-book-card{margin:0;padding:12px}
+.trait-book-card header,.trait-owners{display:flex;justify-content:space-between;align-items:flex-start;gap:4px 8px;flex-wrap:wrap}
+.trait-owners{justify-content:flex-start;border-top:1px solid var(--line);padding-top:8px;font-size:var(--ui-caption,12px)}
+@media(min-width:1100px){
+  .trait-book{flex:1;overflow:hidden}
+}
+@media(max-width:600px){
+  #app .tw[data-tw-scroll] .rt .rtc-name{inline-size:10rem;min-inline-size:10rem;max-inline-size:10rem}
+  #app .tw[data-tw-scroll] .rt .rtc-name .pn>span{min-inline-size:0;white-space:normal;overflow-wrap:anywhere}
+  #app .tw[data-tw-scroll] .rt .rtc-traits{min-inline-size:10rem}
+}

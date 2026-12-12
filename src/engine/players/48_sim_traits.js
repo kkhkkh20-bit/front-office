@@ -42,13 +42,13 @@ function arsenalK(p){ const key=p.r.stf+':'+isSPr(p)+':'+(p.velo||0)+':'+(p.hsCh
 const _pn=new Map();
 function pitchN(p){ const k=(p.addP||[]).length+':'+isSPr(p)+(p.pitchDn?JSON.stringify(p.pitchDn):''); /* 구종 수는 isSPr(선발형) 기준이라 캐시 키도 같게(검수 11-07) */ const c=_pn.get(p.id); if(c&&c.k===k)return c.v; const v=arsenal(p,p.r.stf).length; _pn.set(p.id,{k,v}); return v; }
 function ttoPenalty(n,bf){ if(!(bf>=9))return 0; return (bf>=27?2.4:bf>=18?1.4:.6)*(WORLD_BUILD>0?1:3)*clamp(1.6-.3*(n-2),.4,1.6); }
-function ttoPen(p,bf){ return bf>=9?ttoPenalty(pitchN(p),bf):0; } /* engine audit 11-30: 측정 출루율 .325/.329/.335(타순 바퀴)로 약했고 1.7배에서도 .326/.328/.333 → 3배 */ /* 11-15 투수 감사: 두 바퀴째에 불이익이 없어 타순 첫·두 바퀴 성적이 같았다(실제는 바퀴마다 wOBA 약 +.010). 두 바퀴째 0.6배, 세 바퀴째 1.4배, 네 바퀴째 2.4배 */
+function ttoPen(p,bf){ return bf>=9?ttoPenalty(pitchN(p),bf)*playStyleTto(p):0; } /* engine audit 11-30: 측정 출루율 .325/.329/.335(타순 바퀴)로 약했고 1.7배에서도 .326/.328/.333 → 3배 */ /* 11-15 투수 감사: 두 바퀴째에 불이익이 없어 타순 첫·두 바퀴 성적이 같았다(실제는 바퀴마다 wOBA 약 +.010). 두 바퀴째 0.6배, 세 바퀴째 1.4배, 네 바퀴째 2.4배 */
 /* 좌우 상대: 타자 쪽 절반, 투수 쪽 절반을 반영해 같은 손 대결이 불리해진다 */
 function platB(b,p){ const vsL=p.th==='좌'; const L=b.bt==='좌'?-4:b.bt==='양'?0:2, Rr=b.bt==='좌'?2:b.bt==='양'?0:-1; return vsL?L+trt(b,'vl',3):Rr+trt(b,'vr',3); }
 function platP(p,b){ const side=b.bt==='양'?(p.th==='좌'?'우':'좌'):b.bt; const Lp=p.th==='좌'?3:-2; return side==='좌'?Lp+trt(p,'vl',3):-Lp/2+trt(p,'vr',3); }
 /* 수비 쪽 세부 값 */
 const holdOf=p=>50+trt(p,'hold',8);
-function catArm(c){ return c?c.r.def+(DEF_SPLIT?dsubRel(c,'C','arm'):trt(c,'arm')):50; } /* 도루 저지는 포수 송구(어깨). 11-15 전에는 블로킹 값(cat)을 썼는데 화면의 '송구(어깨)'는 경기에 안 쓰였다. 블로킹은 포수 리드(catLead)에 15% */
+function catArm(c){ return c?c.r.def+(DEF_SPLIT?dsubRel(c,'C','arm'):trt(c,'arm'))+playStyleCArm(c):50; } /* 도루 저지는 포수 송구(어깨). 11-15 전에는 블로킹 값(cat)을 썼는데 화면의 '송구(어깨)'는 경기에 안 쓰였다. 블로킹은 포수 리드(catLead)에 15% */
 const OF0=50, CA0=55, IF0=52;
 /* ===== 멘탈·기복·포수 리드 (2026-11-02) — 모두 리그 평균이 0이라 리그 전체 성적은 그대로 두고 선수 사이 차이만 만든다 =====
    멘탈(승부처 집중): 득점권·경기 후반 접전·포스트시즌에서만 능력에 더해진다. 해결사 타자·위기에 강한 투수. 프로의식이 높고 기질이 안정될수록 조금 높다.
@@ -66,7 +66,7 @@ function chemOf(p,cid){ if(!p||cid==null||!p.chem)return 0; const n=p.chem[cid]|
 let CLUTCH=0, SIMDAY=null; /* 지금 타석의 승부처 정도(0~1.1), 지금 시뮬 중인 경기 날짜 */
 function sideTraits(fs){ let c=null, of=[], inf=[]; for(const q of fs.order){ const k=fs.posOf[q.id]; if(k==='C')c=q; else if(k==='LF'||k==='CF'||k==='RF')of.push(defBase(q,k)+(k==='RF'?3:0)+(DEF_SPLIT?dsubRel(q,k,'arm')+DSUB_OFARM:trt(q,'arm'))); else if(k==='SS'||k==='2B')inf.push(dpV(q,k)); }
   fs.cArm=catArm(c); fs.cLead=catLead(c); fs.cId=c?c.id:null; fs.ofArm=of.length?sum(of)/of.length:OF0; fs.ifD=inf.length?sum(inf)/inf.length:IF0; }
-function stealTry(fs){ return clamp(1-((fs.cArm??CA0)-CA0)*.012,.6,1.4); }
+function stealTry(fs){ return clamp(1-((fs.cArm??CA0)-CA0)*.012,.6,1.4)*playStylePick(fs.cur); }
 function stealAdj(r,fs){ return trt(r,'sb')*.004-((fs.cArm??CA0)-CA0)*.006-(holdOf(fs.cur)-50)*.003; }
 function runAdj(r,fs){ return trt(r,'br')*.004-((fs.ofArm??OF0)-OF0)*.005; }
 function dpF(b,p,fs){ return clamp(1+(50-b.r.spd)*.012+gbT(p)*.18+((fs.ifD??IF0)-IF0)*.008,.35,2); }

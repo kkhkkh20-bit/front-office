@@ -13,7 +13,7 @@ function cvacOk(c,tid,k,win){ if(!c||c.role!==k)return false; if(typeof schMarke
   return coachCanHire(tid,c,{auto:true,cur:null})&&cmCanPay(team(tid),c,null); }
 const cvacSeed=(...a)=>rngHash('cvac',G.year,G.day,G.nextId,...a);
 /* tid 구단의 k 자리에 데려올 코치(시장 후보, 없으면 새 후보를 시장에 올려서). 고르기만 하고 계약은 cvacHire */
-function cvacPick(tid,k,win){ const L=(G.cmarket||[]).filter(c=>cvacOk(c,tid,k,win)).map(c=>[c,cvacVal(c,tid)]).sort((a,b)=>b[1]-a[1]||(a[0].sal||0)-(b[0].sal||0)).map(x=>x[0]); /* 값은 후보마다 한 번만(정렬 비교마다 effC 두 번을 다시 계산하던 것, 카페 11-17 렉). 순서는 같다 */
+function cvacPick(tid,k,win){ const L=(G.cmarket||[]).filter(c=>cvacOk(c,tid,k,win)).map(c=>[c,cvacVal(c,tid)+(cpFarmRole(k)&&cpMarketExtra(c)&&c.cpListed===G.year?12:0)]).sort((a,b)=>b[1]-a[1]||(a[0].sal||0)-(b[0].sal||0)).map(x=>x[0]); /* 값은 후보마다 한 번만(정렬 비교마다 effC 두 번을 다시 계산하던 것, 카페 11-17 렉). 순서는 같다 */
   if(L.length)return L[0];
   let c=null; withRng(cvacSeed('new',tid,k),()=>{ for(let i=0;i<6&&!c;i++){ const x=mkCandCoach(k); if(x&&x.role===k&&cmCanPay(team(tid),x,null))c=x; } if(!c){ c=mkCoach(k,{boost:-ri(2,6)}); c.sal=round5(Math.min(c.sal,140)); } }); /* 형편 안 새 후보가 끝내 없으면 젊은 지도자 수준(시장의 낮은 쪽) */
   (G.cmarket=G.cmarket||[]).push(c); return c; }
@@ -21,14 +21,39 @@ function cvacYears(tid,c){ return withRng(cvacSeed('yrs',tid,c.id),()=>coachCont
 /* 계약: 우리 구단은 단장이 누르는 영입과 같은 hireCoach, AI는 월간 시장 영입과 같은 처리 */
 function cvacHire(tid,c,why,start){ const yrs=cvacYears(tid,c), k=c.role;
   if(!coachCanHire(tid,c,{years:yrs,auto:true,cur:null})||!cmCanPay(team(tid),c,null))return null;
-  if(tid===ME()){ const e=hireCoach(c.id,yrs,{vac:true}); if(e)return null; if(start!=null&&start!==c.cs)staffCt(c,yrs,start); return c; }
+  if(tid===ME()){ const e=hireCoach(c.id,yrs,{vac:true}); if(e)return null; if(start!=null&&start!==c.cs){ staffCt(c,yrs,start); if(c.cpTrack&&cpFarmRole(k)&&!cpFarmDone(c.cpTrack))c.cpTrack={...c.cpTrack,farm:start}; } return c; }
   const C=G.coach[tid]; G.cmarket=G.cmarket.filter(x=>x!==c); c.clan=null; delete c.res; delete c.folM; delete c.gmFol;
   staffCt(c,yrs,start??ctStartS()); C[k]=c; staffHistory('coach',c,'영입',tid,`${why||'코치진 공백 보강'} · ${yrs}년 · 연 ${money(c.sal)}`); stAttr(c); c.loy=20;
   if(typeof schStaffJoined==='function')schStaffJoined(c,tid); try{ if(c.ob)obTaken(c.ob,c); }catch(e){}
   if(c.star)try{ wire('코치',`${tshort(tid)}, ${CROLE[k].l}(으)로 ${c.name} 영입 (스타 코치)`,{tid}); }catch(e){} return c; }
+/* A first-team vacancy can be filled by a qualified internal futures coach before going to market. */
+function cpVacPromotion(tid,to,win){
+  if(!cpOn()||CROLE[to]?.g!==1)return null;
+  const C=G.coach[tid];
+  if(!C||C[to])return null;
+  const options=Object.entries(C).filter(([role,c])=>PROMO[role]===to&&cpFarmRole(role)&&c?.cpTrack&&
+    !cpFirstWhy(c,to)&&coachActiveNow(c)&&c.prY!==G.year&&c.yrs>0&&cmCanPay(team(tid),{sal:round5(c.sal*1.15)},c));
+  const entry=options.sort((a,b)=>cvacVal(b[1],tid)-cvacVal(a[1],tid))[0];
+  if(!entry)return null;
+  const [from,c]=entry, value=cvacVal(c,tid);
+  if((G.cmarket||[]).some(x=>cvacOk(x,tid,to,win)&&cvacVal(x,tid)>value+12))return null;
+  staffAttach(c,'coach');
+  c.sal=round5(c.sal*1.15); c.prY=G.year; c.role=to; coachSync(c);
+  C[to]=c; C[from]=null;
+  staffHistory('coach',c,'보직 승격',tid,`${CROLE[from].l}에서 ${CROLE[to].l}`);
+  return {c,from};
+}
 /* 한 구단의 빈자리 채우기. why: 문자열 또는 자리별 {k:문자열}. start: 합류 시즌(겨울 정리 때 다음 시즌). 채운 코치 목록 */
 function coachVacFill(tid,why,roles,start){ if(!G.coach||!G.coach[tid]||!team(tid))return []; if(tid===ME()&&G.unemp)return []; const C=G.coach[tid], got=[];
-  for(const k of roles||CKEYS){ if(C[k])continue; const w=why&&typeof why==='object'?why[k]:why; const c=cvacPick(tid,k,start!=null); const h=c&&cvacHire(tid,c,w,start); if(h)got.push(h); }
+  for(const k of roles||CKEYS){
+    if(C[k])continue;
+    const p=cpVacPromotion(tid,k,start!=null);
+    if(p)got.push(p.c);
+    const w=p?'2군 코치 승격에 따른 후임 선임':why&&typeof why==='object'?why[k]:why;
+    const c=cvacPick(tid,p?p.from:k,start!=null);
+    const h=c&&cvacHire(tid,c,w,start);
+    if(h)got.push(h);
+  }
   return got; }
 /* 리그 한 바퀴: AI 구단과 (맡겼으면) 우리 구단을 따로 씨앗을 둔 무작위 순서로. 매달 1일·겨울 정리 뒤 */
 function coachVacRound(why,start){ if(!G.coach)return []; const ids=G.teams.map(t=>t.id).filter(id=>id!==ME()||autoOn('cvac')||cvac2On());
@@ -37,8 +62,13 @@ function coachVacRound(why,start){ if(!G.coach)return []; const ids=G.teams.map(
 /* 맡긴 우리 구단: 같은 함수로 채우고 '위임에 따라 처리한 일'·소식함에 남긴다 */
 function coachVacUser(why,start){ if(G.unemp||!G.coach||!G.coach[G.user])return []; const got=coachVacFill(G.user,why,null,start); if(!got.length)return got;
   const t=got.map(c=>`${CROLE[c.role].l} ${c.name}(지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))} · ${c.yrs}년 · 연 ${money(c.sal)})`);
+  if(got.some(c=>c.cpTrack&&c.prY===G.year)){
+  autoLogAdd('코치 빈자리 보강(운영팀)',`${got.length}자리 보강`,t.join(', '));
+  mail('운영팀',`코치 빈자리 보강 · ${got.length}자리`,`맡기신 대로 빈 코치 자리를 채웠습니다.\n${t.join('\n')}\n\nAI 구단과 같은 기준으로, 1군 공석이 생기면 2군 경력을 쌓은 코치도 승격 후보로 봅니다. 시장에서 영입할 때는 연봉 여력과 지도·육성 능력을 봅니다. 설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다.`,{kind:'코치',acts:[{l:'코치진 보기',a:'go',v:'staff:coach'}]});
+  }else{
   autoLogAdd('코치 빈자리 보강(운영팀)',`${got.length}명 영입`,t.join(', '));
   mail('운영팀',`코치 빈자리 보강: ${got.length}명 영입`,`맡기신 대로 빈 코치 자리를 코치 시장에서 채웠습니다.\n${t.join('\n')}\n\nAI 구단과 같은 기준입니다. 그 자리 후보 가운데 연봉 여력 안에서 종합(지도+육성)이 가장 높은 코치를 골랐고, 후보가 없으면 새 후보를 데려왔습니다. 설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다.`,{kind:'코치',acts:[{l:'코치진 보기',a:'go',v:'staff:coach'}]});
+  }
   return got; }
 /* owner 12-08 (rival game idea): '2군 코치진 구성을 퓨처스 감독에게 위임'. Off by default (G.auto.cvac2). Only the user's empty 2군·잔류군 posts
    other than the 2군 감독 himself, filled by the same coachVacFill the AI clubs use (same candidates, same pay check cmCanPay, same pick cvacVal).

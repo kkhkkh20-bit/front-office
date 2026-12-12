@@ -80,11 +80,11 @@ function coachRunAdj(tid){if(tid==null||!G.coach?.[tid])return 0;const f=c=>{if(
 /* 진루는 보내기/정지와 송구 승부를 분리한다. 강제 진루·홈런에는 적용하지 않는다. */
 function runAdvance0(r,fs,ctx,roll){
   /* 사전 기록 생성처럼 코치진 구성 전인 단계는 검증된 중립 진루 모형을 유지한다. */
-  const ra=(ctx.phys?trt(r,'br')*.004:runAdj(r,fs))+(playStyleHas(r,'run')?.025:0)-(playStyleHas(fielderAt(fs,ctx.pos),'arm')?.025:0); /* physics (46c): speed and the fielder's arm are already in ctx.base */
+  const ra=(ctx.phys?trt(r,'br')*.004:runAdj(r,fs))+(playStyleHas(r,'run')?.025:0)+(ctx.tag&&playStyleHas(r,'tagup')?.04:0)+playStyleHomeThrow(fielderAt(fs,ctx.pos),ctx.to)-(!ctx.noArm&&playStyleHas(fielderAt(fs,ctx.pos),'arm')?.025:0); /* physics (46c): speed and the fielder's arm are already in ctx.base */
   if(!G.coach){const chance=ctx.phys?ctx.base+ra:ctx.from===3?ctx.base+ra:ctx.from===2&&ctx.to===3?ctx.base:ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra;return {send:(roll||R)()<chance,safe:true};}
   const next=roll||R,op=clamp(ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra+(ctx.outs===2&&ctx.to===4?.015:0),0,1),coach=coachRunAdj(r.team);
   /* 유리한 송구 승부를 읽고 보낸다. 낮은 판단력은 불리한 기회도 드물게 잘못 보낸다. */
-  const favourable=next()<op,send=next()<clamp(favourable?.97+coach:.025-coach+(playStyleHas(r,'run')?.045:0),.002,.995);
+  const favourable=next()<op,send=next()<clamp(favourable?.97+coach:.025-coach+(playStyleHas(r,'run')?.045:0)+(ctx.tag&&playStyleHas(r,'tagup')?.05:0),.002,.995);
   if(!send)return {send:false,safe:false};
   return {send:true,safe:next()<clamp((favourable?.97:.35)+coach*.3-(ctx.ifIn?.45:0),.1,.995)}; /* 12-06g2 infield in (06_game advanceRunner): the drawn-in infield throws home */
 }
@@ -93,15 +93,22 @@ function runAdvance0(r,fs,ctx,roll){
    if a newly sent runner needs a success draw, it is drawn on a keyed side stream. */
 function runAdvance(r,fs,ctx,roll,record=true){
   if(!playStylesOn())return runAdvance0(r,fs,ctx,roll);
-  const arm=fielderAt(fs,ctx.pos), changed=playStyleHas(r,'run')||playStyleHas(arm,'arm');
+  const arm=fielderAt(fs,ctx.pos), changed=playStyleHas(r,'run')||playStyleHas(arm,'arm')||ctx.tag&&playStyleHas(r,'tagup')||playStyleHas(arm,'homeThrow');
   let result, prior;
   if(changed){
     const draws=[],next=roll||R; _playStyleLegacy++;
     try{ prior=runAdvance0(r,fs,ctx,()=>{ const v=next(); draws.push(v); return v; }); }finally{ _playStyleLegacy--; }
     let i=0;result=withRng(rngHash('style-run1211',r.id,SIMDAY,ctx.from,ctx.to,...draws),()=>runAdvance0(r,fs,ctx,()=>i<draws.length?draws[i++]:R()));
-    if(record&&playStyleHas(arm,'arm')&&prior.send&&!result.send)playStyleEvent(fs,arm,'armHold');
+    /* review 12-12: an advance 강견 prevented = the same draws and runner traits with only the 강견 correction removed (also from the physics throw, ctx.base0) */
+    if(record&&playStyleHas(arm,'arm')&&!result.send){ let j=0; const cf=withRng(rngHash('style-armcf1212',r.id,SIMDAY,ctx.from,ctx.to,...draws),()=>runAdvance0(r,fs,{...ctx,base:ctx.base0??ctx.base,noArm:true},()=>j<draws.length?draws[j++]:R())); if(cf.send)playStyleEvent(fs,arm,'armHold'); }
   }else result=runAdvance0(r,fs,ctx,roll);
   if(record)playStyleEvent(fs,r,'runChances');
+  if(record&&ctx.tag&&result.send)playStyleEvent(fs,r,result.safe?'tagSafe':'tagOut');
+  if(record&&ctx.to===4&&result.send&&!result.safe&&playStyleHas(arm,'homeThrow'))playStyleEvent(fs,arm,'homeOut');
   if(record&&result.send){playStyleEvent(fs,r,'runTry');playStyleEvent(fs,r,result.safe?'runExtra':'runOut');}
   return result;
 }
+
+/* 홈 보살 선호 (traits 12-12): throws home more. A strong arm (psFit) cuts down runners at home, a weak one gives the base away;
+   the trailing runner takes an extra base on the throw either way. With 강견 과시 the home throw is stronger still. */
+function playStyleHomeThrow(q,to){ if(!playStyleHas(q,'homeThrow'))return 0; return to===4?-.03*psFit(q,'homeThrow')-(playStyleHas(q,'arm')?.02:0):.03; }

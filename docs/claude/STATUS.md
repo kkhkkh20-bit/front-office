@@ -2,6 +2,11 @@
 
 Updated 2026-12-12.
 
+## staff-world-1212-ready
+
+- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
+- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
+
 ## editor-bulk-1212-ready
 
 - Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
@@ -17,6 +22,12 @@ Updated 2026-12-12.
 - Delivery: named ready branch only. No main push, PR or Actions.
 
 - prospect-1212-ready: [prospect report](prospect-1212.md).
+
+- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
+
+## trait-show-1212-ready
+
+- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
 
 ## Working constraints
 

@@ -7,7 +7,7 @@
  - 장타: 뜬공·라인드라이브 안타가 2루타·3루타가 되기 쉽고 땅볼 안타는 대부분 단타. 타자의 장타 성향(d2·d3)과 투수 장타 억제(x2) 평균은 그대로 */
 let LBIP=null; const BIP_K=.995; /* 실제 주전 수비 평균이 자리별 보통 수준(ERRN)보다 조금 낮아 생기는 차이를 되돌려 리그 BABIP를 예전과 같게 */
 const BIP_TF={GB:.24,LD:.68,FB:.14,PU:.02}, BIP_XB={GB:.07,LD:.26,FB:.40,PU:0}, BIP_FK={GB:.0075,LD:.003,FB:.0065,PU:.001};
-function bipMix(b,p){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0); const gb=clamp(.43-(pw-.5)*.10+hn('bgb',b.id)*.03+gbT(p)*.05,.25,.62), ld=clamp(.21+(cn-.5)*.05,.14,.28);
+function bipMix(b,p){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0); const gb=clamp(.43-(pw-.5)*.10+hn('bgb',b.id)*.03+gbT(p)*.05-playStyleLa(b,p)*.012,.25,.62), ld=clamp(.21+(cn-.5)*.05,.14,.28);
   const fa=Math.max(.1,1-gb-ld), pu=fa*clamp(.24-(pw-.5)*.10+hn('bpu',b.id)*.03,.1,.36); return {GB:gb,LD:ld,FB:fa-pu,PU:pu}; }
 function bipSide(b,p){ return b.bt==='양'?(p.th==='좌'?'R':'L'):(b.bt==='좌'?'L':'R'); }
 function bipDir(b,preference=0){
