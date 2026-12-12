@@ -76,6 +76,14 @@ Quality (ovr of new agency offers in the window, 3 seeds pooled):
 
 The early offers are not weaker than the Dec 1 batch they replace. The pooled regular-import mean moved −0.9, with a standard error of about 0.9 for the difference. That change comes from the post-Dec 15 weeks, where the runs have diverged.
 
-## 4. Checks
+## 4. Checks (merged with origin/main 74c5699b)
 
-See the "ready" report in STATUS.md for the exact results: build, static, the foreign group (`ONLY="외국인"`), `ONLY="fgn-guide"`, `ONLY="12-11"`, `ONLY="11-09b"`, check-same-output, and screenshots at 1366×768 and 390px.
+| Check | Result |
+|---|---|
+| build, check-static | pass |
+| `ONLY="fgn-guide"` | 3/3 pass |
+| `ONLY="외국인"` (294) | 281 pass, 13 fail. All 13 fail on main 74c5699b with the same message (11-18 #825, P2 11-19 store, 해외 리그 estimate, 3-3 pool return, 카페 11-21 Asia slot, 11-24 in-season direct signing, 11-25 MLB FA, 12-09 Asia ask, 4× 외국인 OB 12-12 `fob1212Pl is not defined`, ovs-league1-1212 `ovsPlateFixture is not defined`). 11-09f failed on this branch first (the weekly bundle had replaced the strong-candidate mail) and passes after restoring that mail. The group was run as 206 + the remaining 88 because the first run hit the 30-minute limit. |
+| `ONLY="12-11"` (130) | 128 pass; 2 fail on main too (도루 견제 RNG, `playStylesVisible is not defined`) |
+| `ONLY="11-09b"` (34) | 33 pass; 1 fails on main too (`ovsPlateFixture is not defined`) |
+| check-same-output | The stored baseline is stale against main (it fails on main too). Against the main engine (`BASE_ENGINE=<main dist/engine.js>`) with `STRIP=tools/same-output-strip-fgn-1212.cjs`: **PASS** (3 seeds × 5 stages). Main R() calls are identical at every stage. Without STRIP the hashes differ only by the new inbox mails (fgA alerts, weekly bundle) and the mail-id renumbering that follows. This harness starts in January and ends at open+40, so it never reaches Nov 15. The winter-start divergence is measured in section 3: main R() per day is identical through Dec 14 (seed 11), and from Dec 15 the market contents differ (intended). |
+| Screenshots | `docs/claude/fgn-guide-1212/` (`tools/capture-fgn-guide-1212.cjs`), 7 states × 1366×768 / 390px: no page scroll on PC, no horizontal overflow at 390px, no page errors. The calendar card takes about 80px on PC; the market list and "우리 외국인 선수" table scroll inside their own wrappers (visible height 108px → 67px for the latter at 1366×768, Nov 20). |

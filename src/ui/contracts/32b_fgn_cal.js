@@ -9,8 +9,8 @@ function fgnCalBar(){ if(G.unemp||!G.cal)return ''; let Ls; try{ Ls=fgnCal(); }c
   const md=d=>{ const o=dobj(d); return `${o.m}/${o.d}`; };
   const segs=Ls.map((x,i)=>{ const st=i<N.i?'past':i===N.i?'cur':'next'; const mk=i===cur?`<i class="fgc-now" style="left:${N.i<0?0:Math.round(N.frac*100)}%" aria-hidden="true"></i>`:'';
     return `<button type="button" class="fgc-s ${st}${i===sel?' on':''}" data-a="fgSeg" data-v="${i}" aria-pressed="${i===sel}" title="${esc(x.l+' '+dmd(x.d))}"><b>${md(x.d)}</b><span>${esc(x.s)}</span>${mk}</button>`; }).join('');
-  const when=N.i<0&&sel===0?`${dmd(s.d)}부터`:sel===N.i?'지금':sel>N.i?`${dmd(s.d)}부터`:`${dmd(s.d)} 지남`;
-  const line=N.i<0&&sel===0?`${dmd(s.d)}부터 에이전트 제안이 매주 옵니다. 그 전에는 보류 명단과 FA 시장을 먼저 정리하세요.`:s.now;
+  const when=sel===N.i?'지금':sel>N.i?`${dmd(s.d)} · D-${s.d-G.day}`:`${dmd(s.d)} 지남`;
+  const line=N.i<0&&sel===0?`${dmd(s.d)}부터 에이전트 제안이 매주 옵니다. 그 전에는 보류 명단과 FA 시장을 먼저 정리하세요.`:sel>N.i?(s.fut||s.now):s.now;
   return `<div class="fgc" role="group" aria-label="외국인 영입 일정 · 오늘 ${esc(dmd(G.day))}"><div class="fgc-bar">${segs}</div>
     <p class="fgc-line"><b class="fgc-when${sel===N.i?' cur':''}">${esc(s.l)} · ${esc(when)}</b> ${esc(line)}</p>
     <p class="fgc-st">${fgnCountsTxt().map(t=>`<span>${esc(t)}</span>`).join('')}</p></div>`; }

@@ -19,8 +19,8 @@ const VIEW={pc:{width:1366,height:768},m:{width:390,height:844}}; const wait=ms=
       await page.evaluate(()=>{ UI.fgSeg=null; }); await adv([12,2]); await page.evaluate(()=>{ A.go('transfer:foreign'); }); await wait(600); await chk('3-foreign-dec2','.fgc');
       await page.evaluate(()=>{ const m=G.mail.find(x=>x.fgA==='open'); UI.tab='inbox'; render(); if(m)A.mailJump(m.id); }); await wait(500); await chk('4-inbox-open-alert');
       await page.evaluate(()=>{ const m=G.mail.find(x=>x.fgA==='wk'); if(m)A.mailJump(m.id); }); await wait(400); await chk('5-inbox-weekly-bundle');
-      await page.evaluate(()=>{ closeSheets(); A.go('league:ovs'); }); await wait(800); await chk('6-ovs-inquiry','.ovq-left');
-      await page.evaluate(()=>{ G.ovsInq={k:ovqKey(),n:{[G.user]:3},L:[]}; render(); }); await wait(500); await chk('7-ovs-inquiry-used','.ovq-left');
+      await page.evaluate(()=>{ closeSheets(); UI.it={...(UI.it||{}),ovlv:'top'}; A.go('league:ovs'); }); await wait(800); await page.evaluate(()=>{ const b=[...document.querySelectorAll('button,[role=button]')].find(x=>x.offsetParent&&(/다음/.test(x.getAttribute('aria-label')||'')||x.textContent.trim()==='▶'||/next/i.test(x.className))); if(b)b.click(); }); await wait(600); await page.evaluate(()=>{ const e=document.querySelector('.ovq-left'); if(e)e.scrollIntoView({block:'center',inline:'center'}); }); await wait(300); await chk('6-ovs-inquiry','.ovq-left');
+      await page.evaluate(()=>{ G.ovsInq={k:ovqKey(),n:{[G.user]:3},L:[]}; render(); }); await wait(500); await page.evaluate(()=>{ const e=document.querySelector('.ovq-left'); if(e)e.scrollIntoView({block:'center',inline:'center'}); }); await wait(300); await chk('7-ovs-inquiry-used','.ovq-left');
       rep.push({dev,errors:errs,day:await page.evaluate(()=>dmd(G.day)+' '+G.year)}); await page.close(); } }
   finally{ await browser.close(); await server.close(); }
   fs.writeFileSync(path.join(outDir,'report.json'),JSON.stringify(rep,null,1)); console.log(JSON.stringify(rep,null,0)); })().catch(e=>{ console.error(e); process.exit(1); });

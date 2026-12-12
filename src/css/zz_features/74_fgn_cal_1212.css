@@ -15,3 +15,4 @@
 .tf-top>.fgc{order:-1}
 .ovq-left{font-size:var(--ui-caption);color:var(--muted);white-space:normal}.ovq-left.bad{color:var(--bad)}
 .agc-r{flex-wrap:wrap}.agc-r .ovq-left{flex:1 1 100%}
+@media (min-width:1024px){ .fgc-card{padding:4px 12px}.fgc-s{min-height:28px;padding:4px 4px 5px}.fgc{gap:4px} }
