@@ -23411,7 +23411,7 @@ T('[12-12 roster-easy 모기업·영구결번] 어느 구단이든 모기업 이
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; const ai=G.teams.find(t=>t.id!==G.user&&!t.indie).id, rng=__rngCalls();
   ok(edrTeam(ai,{pName:'a'}).err&&edrTeam(ai,{pHealth:99}).err&&!isEdited(),'모기업 범위 검사');
   ok(!edrTeam(ai,{pName:'새빛전자',pHealth:40}).err&&ownershipView(ai).parent==='새빛전자'&&G.ownership.clubs[ai].parent.health===40&&isEdited(),'모기업 이름·재무 저장');
-  const q=Object.values(G.players).find(x=>x.team===ai&&x.no!=null), no=q.no;
+  const q=Object.values(G.players).find(x=>x.team===ai); if(q.no==null||q.noT!==ai){ const used=teamNos(ai,q); q.no=[...Array(99).keys()].find(n=>n>0&&!used.has(n)); q.noT=ai; } const no=q.no; /* AI players get a number when first shown: give one */
   ok(edrRetNo(ai,{no:100,name:'홍길동'}).err&&edrRetNo(ai,{no,name:''}).err,'번호·이름 검사');
   const r=edrRetNo(ai,{no,name:'홍길동'}); ok(!r.err&&playerReservedNos(ai).some(x=>x.no===no&&x.ed)&&q.no!==no&&teamNos(ai).has(no),'지정 → 쓰던 선수 번호 바뀜: '+JSON.stringify([r,q.no,no]));
   ok(edrRetNo(ai,{no,name:'홍길동'}).err,'같은 번호 중복 지정 거절');
