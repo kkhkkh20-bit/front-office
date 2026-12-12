@@ -169,4 +169,4 @@ function b3Settle(t,y,snap){ const x=snap&&snap[t.id]; if(!x||!x.s||!x.p||!x.o)r
 function b3TrustLine(tid,y){ const L=team(tid).b3last; if(!L||L.y!==y||!L.pen)return null; const nm=[L.cutS?'영입':'',L.cutP?'연봉':'',L.cutO||L.penO?'운영':''].filter(Boolean).join('·'); if(!nm&&L.mo)return ['영입 예산 운영비 전용',L.pen]; if(L.mo)return [`예산 초과(${nm}) · 영입 예산 운영비 전용`,L.pen]; return [`예산 초과(${nm})`,L.pen]; }
 /* header and finance texts */
 function b3Txt(tid=G.user){ const s=b3Left(tid,'s'), p=b3Left(tid,'p'), o=b3Left(tid,'o'); if(s==null)return `가용 자금 ${money(Math.max(0,spendable(tid)))}`; const m=v=>v<0?'-'+money(-v):money(v); return `영입 예산 ${m(s)} 남음 · 연봉 예산 ${m(p)} 남음 · 운영비 ${m(o)} 남음`; }
-function capexTxt(tid=G.user){ const t=team(tid); return `시설 공사 가용 자금 ${money(Math.max(0,spendable(tid)))}${t.indie&&newStadDue(tid)?'(신구장 분담금 제외)':''} · 보유 현금 ${money(Math.max(0,t.cash||0))}`; }
+function capexTxt(tid=G.user){ const t=team(tid); return `시설 공사 가용 자금 ${money(Math.max(0,spendable(tid)))}${t.indie&&newStadDue(tid)?'(신구장 분담금 제외)':''} · 보유 현금 ${(t.cash||0)<0?'-'+money(-(t.cash||0)):money(t.cash||0)}`; } /* cash-display 12-12: negative cash shown as is (was clamped to 0원) */

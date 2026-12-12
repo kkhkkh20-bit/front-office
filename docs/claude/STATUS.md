@@ -4,7 +4,15 @@ Updated 2026-12-12.
 
 ## main-green-1212
 
-- Baseline 2c87fde4a. [Regression report](main-green-1212.md). Earned-run reporting, home budget and comparison fixes are verified. The 12-11 rerun and 11-09b pass. Full contract and FA checks are pending.
+- [Regression report](main-green-1212.md). Contract and UI repairs verified. FA checks in progress.
+
+## long-save-crash-1212-ready
+
+- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+
+## cash-display-1212-ready
+
+- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
 
 ## rest-rule-fix-1212-ready
 
@@ -12,7 +20,7 @@ Updated 2026-12-12.
 
 ## review89-fix-1212-ready
 
-- Review 8+9 fixes (20 tests), restored fob1212Pl/winGame. Main 2c87fde4a includes trait-market integration; review89, builds and static passed. Earlier migration/12-11 and RNG results remain in HANDOFF.md.
+- Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
 
 ## scout-lock-1212-ready
 

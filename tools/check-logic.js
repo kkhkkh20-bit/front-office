@@ -23990,6 +23990,30 @@ T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선�
   }
   ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
+T('[긴 세이브 12-12] 20시즌 지난 투구 장부·30시즌 지난 연대기 정리는 멱등이고 본 난수를 쓰지 않으며, 정리한 옛 저장이 불러와 진행된다',()=>{ fresh();
+  const y=G.year, row=()=>({n:10,swings:3,whiffs:1,outside:4,chases:1,called:2,types:{'직구':{n:10,velo:1450,rpm:22000,ab:2,h:1}}});
+  G.pitchY=G.pitchY||{}; G.batPY=G.batPY||{}; for(const yy of [y-45,y-21,y-20,y-1]){ G.pitchY[yy]={1:row()}; G.batPY[yy]={2:{n:5,swings:2,whiffs:1}}; }
+  const L=(G.clubHist=G.clubHist||{})[G.user]=(G.clubHist[G.user]||[]); for(let i=0;i<3;i++)L.push({id:'cht'+i,y:y-40,d:null,tid:G.user,k:'coach',t:'김코치'+i+' 보조 투수코치 계약 종료',ref:null,gm:0});
+  const calls=__rngCalls(), st=__rngState();
+  G=JSON.parse(JSON.stringify(G)); migrateDraft(); /* an old save as loaded */
+  ok(!((y-45) in G.pitchY)&&!((y-21) in G.pitchY)&&!((y-45) in G.batPY)&&!((y-21) in G.batPY),'20시즌 넘은 투구 장부가 남음 '+Object.keys(G.pitchY));
+  ok(G.pitchY[y-20]&&G.pitchY[y-1]&&G.batPY[y-20]&&G.batPY[y-1],'최근 20시즌 투구 장부가 지워짐');
+  const S=G.clubHist[G.user].filter(x=>x.y===y-40&&x.k==='coach'); ok(S.length===1&&S[0].sumN===3,'30시즌 지난 코치 변동이 요약되지 않음 '+JSON.stringify(S).slice(0,200));
+  const once=JSON.stringify(G); migrateDraft(); ok(JSON.stringify(G)===once,'두 번째 불러오기에서 세이브가 또 바뀜'); ok(pitchLedgerTrim()===0&&chronSummarize()===0,'정리가 멱등이 아님');
+  ok(__rngCalls()===calls&&__rngState()===st,'정리가 본 난수를 씀');
+  const d0=G.day; simTo(()=>G.day>=d0+3); ok(G.day>=d0+3&&!G.pitchY[y-21],'정리한 저장이 진행되지 않음');
+});
+T('[cash-display 12-12 재정] spendableParts 합 = spendable(우리·AI·독립), 거절 문구에 현금·예산 여유, 상단 칩에 현금, 본 난수 불변',()=>{ fresh(); const st=__rngState(), calls=__rngCalls();
+  const chk=tag=>{ for(const t of G.teams){ const P=spendableParts(t.id), s=P.reduce((a,x)=>a+x.v,0); ok(s===spendable(t.id),tag+' '+t.id+': 합 '+s+' != spendable '+spendable(t.id)); } };
+  chk('기본'); const u=team(G.user), c0=u.cash; u.cash=-17844; chk('현금 음수');
+  const w=spendWhy(); ok(/^쓸 수 있는 돈 0원/.test(w)&&w.includes('보유 현금 -178.44억')&&w.includes('예산 여유')&&w.includes('유보금'),'거절 설명: '+w);
+  ok(capexTxt().includes('보유 현금 -178.44억'),'capexTxt가 음수 현금을 0원으로 숨김: '+capexTxt());
+  if(typeof metaChips==='function'&&b3Of(G.user)){ const h=metaChips(); ok(/현금 <b[^>]*>-178[.]44억/.test(h)&&h.includes('예산은 올해 쓰기로 정한 한도'),'상단 칩 현금·설명'); }
+  const k=FACK.find(x=>!facCanStart(G.user,x)); if(k){ const before=JSON.stringify(G.fac); const m=buildFacItem(k); ok(/쓸 수 있는 돈 0원/.test(m)&&m.includes('보유 현금 -178.44억'),'시설 공사 거절 문구: '+m); ok(JSON.stringify(G.fac)===before,'거절은 상태 불변'); }
+  if(typeof spendHelp==='function')ok(spendHelp(1000).includes('시설 공사 가용 자금')&&spendHelp(1000).includes('구단주'),'공사 화면 안내·구단주 요청');
+  const ai=G.teams.find(t=>t.id!==G.user); const i0=ai.indie, ui0=u.indie; ai.indie=true; u.indie=true; chk('독립'); ai.indie=i0; u.indie=ui0; u.cash=c0; chk('복원');
+  ok(__rngState()===st&&__rngCalls()===calls,'본 난수 불변');
+});
 T('[스카우트 12-12] 웨이버 공시 목록은 다른 구단 선수의 실제 종합 대신 소식함과 같은 스카우트 추정을 보인다',()=>{ fresh(); G.day=G.cal.open+30;
   const calls=__rngCalls(), st=__rngState();
   const cand=G.teams.map(t=>t.id).filter(t=>t!==G.user).flatMap(t=>domestic(t).filter(q=>!q.foreign&&!q.ys&&!q.prospect));
