@@ -91,5 +91,15 @@ function comparison(before, after) {
     const absent=[before, after].map(data=>data.rows.filter(row=>row.seed===seed&&(!row.own||row.interrupted)).length).join('/');
     lines.push('| '+[seed,...counts,absent].join(' | ')+' |');
   }
+  const sameKey = row => [row.seed,row.year,row.own.tid,row.control.tid].join(':');
+  const finalByKey = new Map(datasets[1].map(row=>[sameKey(row),row]));
+  const initialMatched = datasets[0].filter(row=>finalByKey.has(sameKey(row)));
+  const finalMatched = initialMatched.map(row=>finalByKey.get(sameKey(row)));
+  const matched = [initialMatched, finalMatched].flatMap(rows=>['own','control'].map(k=>rows.map(row=>row[k])));
+  lines.push('', '### 같은 시드·연도·구단이 유지된 시즌 ('+initialMatched.length+'쌍)', '',
+    '| 지표 | 전 위임 | 전 AI | 후 위임 | 후 AI |', '| --- | ---: | ---: | ---: | ---: |');
+  for(const [name,fn,digits] of metrics.filter(([name])=>/승률|진출률|외국인 선수 수|평균 사기/.test(name))) {
+    lines.push('| '+[name,...matched.map(L=>fn(L)?.toFixed(digits)??'·')].join(' | ')+' |');
+  }
   return lines.join('\n');
 }

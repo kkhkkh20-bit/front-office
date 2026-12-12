@@ -543,3 +543,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
 - [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
+
+## 2026-12-12 — Delegate-check
+
+- Branch `delegate-check-1212-ready`, source commit `07b070f72` on `b73cd6d1d`, merged main `c3cf0f216`. The two new authority switches call the AI import and player meeting decisions on separate RNG streams.
+- Both 3×10-season runs completed. The [report](delegate-check-1212.md) includes the audit, matched-club comparison, benchmarks and authority captures. Foreign vacancies narrowed. Domestic FA and trade negotiation still require direct decisions, and measured postseason rates remain below the control.
+- Build, static, own 3/3, 11-09b 34/34, direct same-output and full initial-world equality pass. The two 12-11 failures were identical on main.
