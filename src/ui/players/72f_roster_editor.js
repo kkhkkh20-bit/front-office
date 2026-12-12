@@ -231,12 +231,15 @@ if(typeof document!=='undefined'){
       const u=document.querySelector('[data-a="rseUndo"]'); if(u)u.disabled=false;
       if(s.tab==='m')render(); return; }
     if(el.matches('[data-rse-img]')){ const file=el.files&&el.files[0]; if(!file)return; const [i,c]=el.dataset.rseImg.split(':').map(Number), k=rseKey(s.tab), sh=s.sheets[k], row=sh&&sh[i]; if(!row)return;
-      try{ const src=await patchNormalizeImage(file,s.tab==='c'); if(UI.rse!==s)return;
-        const name=(s.tab==='c'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
-        s.images[name]=src; s.undo.push({k,t:s.tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
-        while(row.length<c)row.push(''); row[c]=name; rseTouched(s); s.msg=(s.tab==='c'?'로고':'사진')+'을 넣었습니다. 저장하면 사진과 함께 .zip 파일로 남습니다.'; s.bad=false; }
+      const tab=s.tab, put=src=>{ if(UI.rse!==s||s.sheets[k]!==sh)return;
+        const name=(tab==='c'?'logo-':'photo-')+Date.now().toString(36)+(s.imgN=(s.imgN||0)+1)+(/^data:image\/png/.test(src)?'.png':'.webp');
+        s.images[name]=src; s.undo.push({k,t:tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
+        while(row.length<c)row.push(''); row[c]=name; rseTouched(s); s.msg=(tab==='c'?'로고':'사진')+'을 넣었습니다. 저장하면 사진과 함께 .zip 파일로 남습니다.'; s.bad=false; };
+      try{ el.value=''; }catch(x){}
+      /* club logos: shared crop + logo touch-up step (logoCrop, 71b_photo_edit.js); the 64px list copy is rebuilt when the set is loaded */
+      if(tab==='c'){ logoCrop(file,{pair:false,title:(exlText(row[rseHead(sh).indexOf('구단명')])||'구단')+' 로고 자르기',done:src=>{ put(src); render(); }}); return; }
+      try{ put(await patchNormalizeImage(file,false)); }
       catch(err){ s.msg=err.message||'그림을 읽지 못했습니다.'; s.bad=true; }
-      finally{ try{ el.value=''; }catch(x){} }
       render(); return; }
     if(el.matches('[data-rse-sel]')){ s.sel[el.dataset.rseSel]=el.checked; rseSelUi(s); return; }
     if(el.matches('[data-rse-all]')){ const {idx}=rseRows(s); for(const i of idx.slice(s.page*RSE_PAGE,(s.page+1)*RSE_PAGE))s.sel[i]=el.checked; document.querySelectorAll('[data-rse-sel]').forEach(x=>{ x.checked=el.checked; }); rseSelUi(s); return; }

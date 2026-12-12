@@ -56,7 +56,8 @@ function foreignView(){
     <details class="candidate-help"><summary class="small muted">예상 능력·조사 단계 읽는 법</summary><p class="small muted">카드의 <b>예상</b>은 지난 리그 기록(리그 수준과 그 리그 기록이 믿을 만한지 감안)·미국 프로야구 경력·스카우트 평가를 합친 예상 능력이고, <b>예상 능력순</b>은 이 숫자 순서입니다. <b>범위</b>는 실제 능력이 10명 중 8명꼴로 들어가는 폭입니다. 조사 단계가 <b>조사 전 → 기초 조사 → 정밀 조사 → 확인 완료</b>로 오를수록 범위가 좁아집니다. 조사 전 후보는 추정보다 지난 리그 기록을 더 믿으세요(리그 수준 차이는 감안). <b>관찰</b>을 누르면 매주 조사가 쌓이고, 지역 스카우트망을 넓혀도 정확해집니다. 영입하면 코치진이 정확히 파악합니다.</p></details>
     ${UI.fview2==='c'?`<div class="tgrid">${PG.items.join('')||'<p class="small muted">후보 없음</p>'}</div>${PG.bar}`:fRows(market,open,mid)}</section>`;
   const ftb=fTmpBox(market);
-  return tabs+(ftb?`<section class="card">${ftb}</section>`:'')+ft.bar+(ft.cur==='center'?scgBox(false):ft.cur==='net'?intlView():ft.cur==='market'?mkS:ft.cur==='mine'?mineS:ft.cur==='watch'?(fwatchBox(asia)||'<section class="card"><p class="small muted">관찰 명단 없음 · 후보 목록에서 관찰을 눌러 담습니다.</p></section>'):summary);
+  const fgc=fgnCalBar(); /* fgn-guide 12-12: signing calendar */
+  return (fgc?`<section class="card fgc-card">${fgc}</section>`:'')+tabs+(ftb?`<section class="card">${ftb}</section>`:'')+ft.bar+(ft.cur==='center'?scgBox(false):ft.cur==='net'?intlView():ft.cur==='market'?mkS:ft.cur==='mine'?mineS:ft.cur==='watch'?(fwatchBox(asia)||'<section class="card"><p class="small muted">관찰 명단 없음 · 후보 목록에서 관찰을 눌러 담습니다.</p></section>'):summary);
 }
 
 function intlView(){
@@ -82,7 +83,7 @@ function contractPage(){
 /* PC 외국인(FM 선수 검색처럼): 위 한도 요약, 왼쪽 후보 표(능력은 스카우트가 아는 만큼 범위로), 오른쪽 우리 외국인 · 관찰 명단 · 해외 스카우트망 */
 function foreignFM(o){ const {asia,yb,as,tot,capT,mid,open,ff,regs,used,max,market,fchips,rule,fbar}=o, b=budget(), mine=asia?as:yb, cap=asia?1:3, fsU=sum(fStayOf(G.user).map(p=>p.sal));
   const tabs=`<div class="tf-q" role="tablist" aria-label="외국인 구분"><button role="tab" aria-selected="${!asia}" data-a="ffset" data-v="t:yb" class="tf-qb${!asia?' on':''}"><span>외국인 선수</span><b class="${yb.length<fMaxYB(G.user)?'warn':'good'}">${yb.length}<i>/${fMaxYB(G.user)}</i></b></button><button role="tab" aria-selected="${asia}" data-a="ffset" data-v="t:asia" class="tf-qb${asia?' on':''}"><span>아시아쿼터</span><b class="${as.length?'good':'warn'}">${as.length}<i>/1</i></b></button></div>`;
-  const top=tfKpi([tabs,...(asia?[['연봉 상한',`신규 ${Math.round(mvAdj(asiaCap())/USD)}만 달러`,'',`재계약은 직전 연봉 +10만 달러/년 · 총액 한도 밖`],['대상','일본·대만·호주']]
+  const top=tfKpi([fgnCalBar(),tabs,...(asia?[['연봉 상한',`신규 ${Math.round(mvAdj(asiaCap())/USD)}만 달러`,'',`재계약은 직전 연봉 +10만 달러/년 · 총액 한도 밖`],['대상','일본·대만·호주']]
       :[...(fNewBonus(G.user)?[['신생 구단 혜택','외국인 4명','',`1군 첫 ${EXP_GRACE}시즌 · 총액 +100만 달러`]]:[]),['투수 · 타자',`${yb.filter(p=>p.isP).length} · ${yb.filter(p=>!p.isP).length}`,'','3명 모두 한쪽은 불가'],['총액 / 한도',`${Math.round(mvAdj(tot)/USD)}만 / ${Math.round(mvAdj(capT)/USD)}만 달러`,tot>capT?'bad':'',`신규 계약 1인 ${Math.round(mvAdj(fNewCap())/USD)}만 달러까지`]]),
     mid?[`시즌 중 ${asia?'아시아쿼터':'일반 외국인'}`,`교체 ${used}/${max}회`,used>=max?'bad':'','영입하면 남은 경기 비율만큼 연봉']:null,['영입 기간',open?'열림':'닫힘',open?'good':'warn',open?'8월 15일까지 · 매달 1일 후보 교체':'12월~8월 15일'],b.fR?['외국인 배정 예산 남음',money(b.fRoom),b.fRoom<0?'bad':'',`${money(b.fR)} 중 ${money(fsU)} 사용`]:null]);
   const rows=market.map(({p,rp,fs})=>{ const err=open?foListErr(p):'영입 기간이 아닙니다.', repl=mid&&fReplLeft(G.user,p.foreign)<=0&&!foYBOk(p), pay=mid?Math.round(p.ask*remainFrac()):p.ask, n=fInterest(p), now=ovsPlatePublicNow(p), h=now?.y===G.year?now:p.prev, fn=fFindNote(p,rp);

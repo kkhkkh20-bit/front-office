@@ -81,7 +81,7 @@ function twPagerFocusRestore(m){
  const tw=[...document.querySelectorAll('.roster-list .tw')].find(t=>{const p=t._twpg?._pagerContext;return p&&p.game===G&&p.view===m.view&&p.key===m.key;});
  if(tw)twPagerFocus(tw,m.dir);
 }
-if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ twPager(); }catch(e){} },150); }); }
+if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ if(textEntryHold('twPager',()=>{ try{ twPager(); }catch(e){} }))return; try{ twPager(); }catch(e){} },150); }); }
 
 /* 가로로 넘치는 탭·버튼 줄 전부(플레이 테스트 11-13: 휴대폰에서 넘침 표시가 없고, 연 탭이 화면 밖에 있어 '협상'을 눌러도 반응이 없는 것처럼 보였다):
    고른 탭을 보이는 자리로 옮기고, 옆에 더 있으면 가장자리를 흐린다 */

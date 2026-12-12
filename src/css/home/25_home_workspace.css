@@ -288,3 +288,17 @@
 .me-brief>.me-note{text-align:center;margin:0}
 @media (max-width:900px){.me-grid{grid-template-columns:minmax(0,1fr)}.me-grid>.me-mid{order:-1}.me-hero{gap:6px;padding:8px}.me-tm{gap:6px}.me-tm .badge{width:34px;height:34px}.me-tm b{font-size:15px}.me-vs b{font-size:18px}}
 @media (max-width:520px){.me-hero{grid-template-columns:1fr;justify-items:stretch}.me-hero>.me-tm:last-child{flex-direction:row;text-align:left}.me-vs{grid-auto-flow:column;justify-content:center;gap:8px}}
+/* 첫 겨울 할 일(owner 12-12 onboarding): status, deadline and buttons stay visible; 390px moves the buttons under the text */
+.hw-win .hw-wn>li{grid-template-columns:20px minmax(0,1fr) auto;align-items:start}
+.hw-win .hw-wn-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
+.hw-win .hw-wn-t>b{word-break:keep-all}
+.hw-win .hw-wn-st{font-size:var(--ui-caption);font-weight:600;color:var(--muted)}
+.hw-win li.hw-wn-doing .hw-wn-st{color:var(--warn)}.hw-win li.hw-wn-done .hw-wn-st{color:var(--good)}
+.hw-win .hw-wn-dl{font-size:var(--ui-caption);color:var(--muted)}
+.hw-win .hw-wn>li>.hw-ck-why{grid-column:2/-1}
+.hw-win.fold .hw-wn>li{grid-template-columns:20px minmax(0,1fr);padding-block:2px}
+.hw-win li.hw-wn-done .hw-ck-m{background:var(--good,#3fae6a);border-color:var(--good,#3fae6a);color:#fff}
+.hw-win li.hw-wn-done .hw-wn-t>b{color:var(--muted);font-weight:500}
+.hw-win .hw-wn-b{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.hw-win>p.hw-wn-foot{margin:8px 0 0;padding-inline:var(--hw-in,4px);font-size:var(--ui-caption);color:var(--muted)}
+@media(max-width:600px){.hw-win .hw-wn>li{grid-template-columns:20px minmax(0,1fr)}.hw-win .hw-wn-b{grid-column:2;justify-content:flex-start}}

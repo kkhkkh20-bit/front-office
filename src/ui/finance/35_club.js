@@ -398,7 +398,7 @@ function contractView(){
   salTalkInit(); const raise=sum(ended.map(p=>{ const n=C.neg&&C.neg[p.id]; return (n?(n.st==='ok'?p.newSal:(n.cur??n.off)):p.newSal)-p.sal; }));
   return `
   <section class="card hero" data-k="연봉협상">
-    <div class="eyebrow">연봉 협상 · 1월 10일 연봉조정 신청 · 1월 31일 마감</div>
+    <div class="eyebrow">연봉 협상</div><div class="lim-line">${limChip({...limDl(limWinter(1,10),{l:'연봉조정 신청 마감'})})}${limChip({...limDl(limWinter(1,31),{l:'연봉 계약 마감'})})}</div>
     <p>국내 선수 ${ended.length}명은 직전 시즌 성적으로 구단이 산정한 연봉안을 단장이 제시하고, 외국인 ${fEnd.length}명은 재계약 여부를 정합니다. 1월 31일까지 계약하지 못한 선수는 구단의 마지막 제시액에 사인합니다. 다만 요구액과 차이가 크게 남은 선수는 사인하지 않고 미계약으로 남아 훈련·경기에 나갈 수 없습니다.</p>
     <p class="small">국내 선수 인상 총액(현재 합의·제시 기준) <b class="num">${raise>=0?'+':''}${money(raise)}</b></p>
     ${UI.ctMsg?`<div class="note ${/넘습니다|거절/.test(UI.ctMsg)?'bad':''}">${esc(UI.ctMsg)}</div>`:''}

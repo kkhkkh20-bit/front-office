@@ -46,7 +46,7 @@ function mail(from,subj,body,o){ o=o||{}; if(G._away)return {read:true,acts:[]};
   /* 외국인 스카우팅 잔소식(새 후보·관찰 명단·정보 유출 등, 중요 표시 없는 것)은 한 주 동안 소식 하나로 묶는다(플레이 테스트 11-13: 안 읽은 소식 170건) */
   const dg=!o.imp&&o.kind==='외국인'&&/^스카우트팀/.test(from)&&/^새 외국인 후보|관찰 명단/.test(subj)?'fscout':null; /* 공개 임박·정보 유출처럼 시점이 중요한 소식은 따로 둔다 */
   if(dg){ const d=G.mail.slice(0,80).find(x=>x.dg===dg&&!x.read&&G.day-(x.dg0??x.day)<=7); if(d){ d.dgN=(d.dgN||1)+1; d.body=`${d.body}\n\n· ${subj}\n${body}`; d.subj=`외국인 스카우팅 소식 ${d.dgN}건`; const A=[...(d.acts||[]),...(o.acts||[])], seen=new Set(); d.acts=A.filter(x=>{ const k=x.a+':'+x.v; if(seen.has(k))return false; seen.add(k); return true; }).slice(0,4); d.day=G.day; const i=G.mail.indexOf(d); if(i>0){ G.mail.splice(i,1); G.mail.unshift(d); } return d; } }
-  const m={id:'m'+(G.mailSeq=(G.mailSeq||0)+1),day:G.day,from,subj,body,read:archived,imp:!archived&&!!o.imp,acts:o.acts||[],ref:o.ref??null,kind:o.kind||'일반',face:o.face??null,ctx:mailContext(subj,o.acts)};
+  const m={id:o.id||'m'+(G.mailSeq=(G.mailSeq||0)+1), /* o.id: deadline alerts (07l_limits) keep their own id so other mail ids stay as before */day:G.day,from,subj,body,read:archived,imp:!archived&&!!o.imp,acts:o.acts||[],ref:o.ref??null,kind:o.kind||'일반',face:o.face??null,ctx:mailContext(subj,o.acts)};
   if(archived){ m.injArchived=true; injKeep(m); if(o.injSummary)(G.injWeek=G.injWeek||[]).push({tid:G.user,day:G.day,kind:o.kind,text:o.injSummary}); }
   if(o.cat)m.cat=o.cat; if(o.easyOk)m.easyOk=true; if(dg){ m.dg=dg; m.dg0=G.day; m.body=`· ${subj}\n${body}`; } G.mail.unshift(m); mailPrune(); if(m.imp&&stopOn(m))G.stops.push(m); return m; }
 /* 12-11 meddeleg fix: delegated injury/return originals are stored read, so mailPrune may drop them from G.mail at once. A separate bounded list keeps them for the 전체 tab and the medical screen */
@@ -93,8 +93,33 @@ const TUT_W=[
   {k:'fa',title:'FA 시장',subj:'FA 시장을 살펴보세요',body:'FA 자격 선수는 11월 초에 공시되고 며칠 뒤 협상이 열립니다. 다른 구단 FA 영입과 우리 FA 잔류 협상은 단장님이 직접 정합니다. 관심 있는 선수가 없으면 지나쳐도 됩니다. FA를 데려오면 원소속 구단에 보상 선수나 보상금을 내야 합니다.',btn:'FA 시장 보기',go:['goWork','FA시장'],check:()=>tutWPast()||!!(G.tutFlags&&G.tutFlags.fa)||G.day>=KD(12,1)},
   {k:'foreign',title:'외국인·아시아쿼터',subj:'외국인 선수 재계약과 새 영입',body:'12월부터 외국인 선수 시장이 열립니다. 지금 외국인 선수와 재계약할지 먼저 정하고, 빈자리는 새 후보로 채웁니다. 외국인 3명(투수와 타자를 섞어서)과 아시아쿼터 1명까지 둘 수 있습니다. 감독실에서 어떤 유형이 필요한지 물어보세요.',btn:'외국인 선수 보기',go:['goWork','외국인선수'],auto:['fre'],check:()=>tutWPast()||!!(G.tutFlags&&G.tutFlags.foreign&&foreignOpen())||autoOn('fre')||!!(G.contract&&G.contract.done)},
   {k:'sal',title:'연봉 협상',subj:'국내 선수 연봉 협상',body:'12월 1일에 국내 선수 연봉 협상이 시작되고 1월 31일까지 계약해야 합니다. 직접 하시면 산정안에 더 가깝게 맞출 수 있고, 맡기시면 운영팀이 산정안과 요구액의 중간쯤에서 1월 5일에 확정합니다.',btn:'연봉 협상 보기',go:['goWork','연봉협상'],auto:['sal'],check:()=>autoOn('sal')||!!(G.contract&&(G.contract.done||G.tutFlags&&G.tutFlags.sal))},
-  {k:'go',title:'캠프 준비',subj:'다음은 스프링캠프입니다',body:'겨울 업무 안내는 여기까지입니다. 1월 말에 스프링캠프가 시작되면 훈련 방향을 정해 주셔야 합니다. 캠프 장소는 스태프·육성 › 스프링캠프에서 미리 고를 수 있습니다. 개막 전까지 감독, 의무 운영안, 스카우트 배치도 한 번씩 확인하세요.',btn:'스프링캠프 보기',go:['goWork','스프링캠프'],check:()=>tutWPast()&&!!G.cal&&G.day>=G.cal.camp},
+  {k:'go',title:'캠프 준비',subj:'다음은 스프링캠프입니다',body:'겨울 업무 안내는 여기까지입니다. 1월 말에 스프링캠프가 시작되면 훈련 방향을 정해 주셔야 합니다. 캠프 장소는 스태프·육성 › 스프링캠프에서 미리 고를 수 있습니다. 개막 전까지 감독, 의무 운영안, 스카우트 배치도 한 번씩 확인하세요.',btn:'스프링캠프 보기',go:['goWork','스프링캠프'],check:()=>tutWPast()&&!!G.cal&&G.cal.y>=G.tut.win&&G.day>=G.cal.open}, /* owner 12-12 onboarding: the winter guide (home card included) runs to opening day, was camp start */
+  /* in-season steps of the classic guide continue after opening day (post: skipped without mail when already done then) */
+  ...['med','dev','lineup'].map(k=>{ const s=TUT.find(x=>x.k===k); return k==='lineup'?{...s,post:1,check:()=>!!(G.tutFlags&&G.tutFlags.lineupS)||(G.cal&&G.day>G.cal.open+7)}:{...s,post:1}; }),
 ];
+/* ===== first winter card (owner 12-12 onboarding): the eight stove-league jobs of a winter-start game, in this order, each with the deadline of the rule
+   that runs it: 보류 명단 11/25 (TUT_W hold) · 외국인 재계약 12/1 contractStart → 1/31 confirmContracts · FA openDay → 1/25 faClose · 외국인 영입 12/1 foreignOpen → opening
+   · 연봉 12/1 → 1/31 (맡기면 1/5 autoConfirm) · 스태프 → opening · 2차 드래프트 SD_OPEN → sd2.exp-1 (odd years only) · 캠프 장소 11/1 sprcOpen → camp-1 (sprcAutoUser).
+   deleg: existing hand-offs only (winHoldAuto, AUTO_AREAS keys). Read only, no RNG. */
+function winOn(){ const t=G&&G.tut; if(!t||!t.win||t.done||G.unemp||!G.cal)return false; return G.year===t.win-1||(G.year===t.win&&(G.cal.y!==t.win||G.day<G.cal.open)); }
+function winSteps(){ const W=G.tut.win, Y=W-1, d=G.day, F=G.tutFlags||{}, hard=!!(G.cfg&&G.cfg.hard), past=G.year>=W;
+  const C=G.contract&&G.contract.y===Y?G.contract:null, fa=G.fa&&(G.fa.y0??Y)===Y?G.fa:null, open=G.cal&&G.cal.y===W?G.cal.open:null, dec1=dnum(Y,12,1);
+  const pend=new Set(C&&!C.done?fRePending():[]), fl=(()=>{ try{ return fReRoster(G.user,W,G.contract); }catch(e){ return foreignOf(G.user); } })().filter(p=>!pend.has(p.id)), /* undecided re-signs are not signed yet */ yb=fl.filter(p=>p.foreign==='용병').length, as=fl.filter(p=>p.foreign==='아시아').length;
+  const cm=coachesOf(G.user), cv=CKEYS.filter(k=>!cm[k]).length, sw=(()=>{ try{ return scoutWorkStatus(); }catch(e){ return {needs:false,shortage:0}; } })(), mgr=!!(G.mgr&&G.mgr[G.user]);
+  const sdOn=sdYear(Y), S=G.sd2&&G.sd2.y===Y?G.sd2:null, sdDl=(S?S.exp:dnum(Y,...SD_DAY))-1;
+  const P=G.scp&&G.scp.y===W&&G.scp.t?G.scp.t[G.user]:null;
+  const L=[
+    {k:'hold',t:'보류 명단·방출',why:'내년에 함께할 선수를 정하고 나머지는 내보냅니다. 11월 25일에 명단이 확정됩니다.',start:G.winS&&G.winS.d!=null?G.winS.d:d,dl:dnum(Y,11,25),ok:!!F.hold||d>=dnum(Y,11,25)||past,go:['tab','roster'],dAct:hard?null:'winHold'},
+    {k:'fre',t:'외국인 재계약 결정',why:'지금 외국인 선수와 재계약할지 정합니다. 정하지 않은 선수는 1월 31일 마감에 제시안대로 처리됩니다.',start:dec1,dl:dnum(W,1,31),ok:!!C&&(C.done||!fRePending().length),go:['goWork','연봉협상'],deleg:['fre']},
+    {k:'fa',t:'FA 시장',why:'FA 영입과 우리 FA 잔류 협상은 단장이 직접 합니다. 관심 있는 선수가 없으면 시장을 살펴보기만 해도 됩니다.',start:fa&&fa.openDay!=null?fa.openDay:dnum(Y,11,6),dl:dnum(W,1,25),ok:!!F.fa||!!(fa&&fa.closed)||d>dnum(W,1,25),go:['goWork','FA시장']},
+    {k:'fsign',t:'외국인 영입',why:'빈자리를 새 외국인 후보로 채웁니다. 외국인 3명(투수와 타자를 섞어서)과 아시아쿼터 1명까지입니다.',start:dec1,dl:open,ok:d>=dec1&&yb>=3&&as>=1,prog:`외국인 ${yb}/3 · 아시아쿼터 ${as}/1`,go:['goWork','외국인선수']},
+    {k:'sal',t:'연봉 협상',why:'국내 선수 연봉을 계약합니다. 맡기면 운영팀이 산정안과 요구액 중간쯤에서 1월 5일에 확정합니다.',start:dec1,dl:dnum(W,1,31),ok:!!C&&!!C.done,go:['goWork','연봉협상'],deleg:['sal']},
+    {k:'staff',t:'스태프 점검',why:'감독은 개막 전까지 반드시 있어야 합니다. 코치 빈자리와 스카우트 공백도 채웁니다.',start:G.winS&&G.winS.d!=null?G.winS.d:d,dl:open,ok:mgr&&!cv&&!sw.needs,prog:[mgr?'':'감독 없음',cv?`코치 빈자리 ${cv}`:'',sw.needs?'스카우트 공백':''].filter(Boolean).join(' · '),go:['goWork',mgr?'코치진':'감독'],deleg:[cv?'cvac':'',sw.shortage?'svac':'',sw.needs?'scout':''].filter(Boolean)},
+    {k:'sd2',t:'2차 드래프트',why:sdOn?'보호선수 최대 35명을 냅니다. 내지 않으면 마감 다음 날 운영팀 기준으로 명단이 나갑니다. 지명 차례가 오면 지명하거나 건너뜁니다.':'2차 드래프트는 홀수 해 겨울에만 열립니다. 이번 겨울은 할 일이 없습니다.',na:!sdOn,start:dnum(Y,...SD_OPEN),dl:sdOn?sdDl:null,ok:!sdOn||past||!!S&&(S.stage==='done'||S.stage==='protect'&&sdSubd(G.user)),go:['go','transfer:kbo']},
+    {k:'camp',t:'캠프 준비',why:'스프링캠프 1차·2차 장소를 고릅니다. 1월 24일까지 정하지 않으면 운영팀이 남은 곳 중 비용이 적은 곳으로 잡습니다.',start:dnum(Y,11,1),dl:dnum(W,1,24),ok:!!(P&&P.s1&&P.s2),prog:P&&(P.s1||P.s2)?`${P.s1?'1차 정함':'1차 미정'} · ${P.s2?'2차 정함':'2차 미정'}`:'',go:['goWork','스프링캠프']}];
+  for(const x of L){ x.deleg=(hard?[]:(x.deleg||[])).filter(k=>!autoOn(k)); x.by=!x.ok&&(x.k==='fre'&&autoOn('fre')||x.k==='sal'&&autoOn('sal'))?'운영팀':'';
+    x.st=x.ok?'done':d>=x.start?'doing':'todo'; /* doing: its window is open now */ x.dlT=x.na?'이번 겨울 없음':x.dl!=null?`${dmd(x.dl)}까지`:'개막 전까지'; }
+  return L; }
 function tutList(){ return G&&G.tut&&G.tut.win?TUT_W:TUT; }
 function sendTut(){ const L=tutList(), s=L[G.tut.step]; if(!s)return; const hard=!!(G.cfg&&G.cfg.hard), acts=s.btn?[{l:s.btn,a:s.go[0],v:s.go[1]}]:[]; if(s.hold&&!hard)acts.push({l:'운영팀에 맡기기',a:'winHold',v:G.user+':'+G.year}); /* review9 12-12: the request names its club and season */
   const m=mail(s.from||`비서 ${SEC}`,s.subj,s.body,{kind:'업무',acts,face:s.from?null:'sec'}); if(s.auto&&!hard&&m){ const need=s.auto.filter(k=>!autoOn(k)); if(need.length)m.auto=need; } }
@@ -116,7 +141,7 @@ function tutTick(){
   let guard=0;
   while(guard++<12&&!t.done){ const s=TUT[t.step]; if(!s.check())break;
     if(s.k!=='welcome'&&s.k!=='go'){ const m=mail(`비서 ${SEC}`,`완료: ${s.title}`,`${s.title} 업무가 끝났습니다. 다음 업무를 안내해 드리겠습니다.`,{kind:'업무',face:'sec'}); m.read=true; }
-    t.step++; if(t.step>=TUT.length){ t.done=true; mail(`비서 ${SEC}`,'업무 안내를 마칩니다','기본 업무 안내를 모두 마쳤습니다. 앞으로도 중요한 소식은 이곳으로 보내 드리겠습니다. 좋은 시즌 되십시오.',{kind:'업무',face:'sec'}); break; }
+    t.step++; while(TUT[t.step]&&TUT[t.step].post&&TUT[t.step].check())t.step++; /* in-season steps already done at opening: no mail */ if(t.step>=TUT.length){ t.done=true; mail(`비서 ${SEC}`,'업무 안내를 마칩니다','기본 업무 안내를 모두 마쳤습니다. 앞으로도 중요한 소식은 이곳으로 보내 드리겠습니다. 좋은 시즌 되십시오.',{kind:'업무',face:'sec'}); break; }
     sendTut(); }
 }
 function tutSkip(){ const t=G.tut, TUT=tutList(); if(!t||t.done)return; t.step++; if(t.step>=TUT.length){t.done=true;return;} sendTut(); }

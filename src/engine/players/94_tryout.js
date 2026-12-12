@@ -59,7 +59,7 @@ function trySd(p,tid){ const T=G.tryout, k=tryKindOf(p); let sd={vet:3.5,indie:6
   let f; if(tid===G.user){ const sk=(G.scouts||[]).reduce((a,s)=>Math.max(a,s.skill||0),0); f=SCOUT_SD[clamp(sk,0,5)]/SCOUT_SD[3]; } else f=((team(tid)||{}).scoutSd||6)/SCOUT_SD[3];
   sd*=clamp(f,.7,1.6); if(T&&T.att&&T.att[tid])sd*=.55; if(!(T&&T.ran))sd*=1.2; return sd; }
 function tryEst(p,tid){ const sd=trySd(p,tid), y=(G.tryout&&G.tryout.y)||G.year; const cur=ovr(p)+hn('tryc'+tid+':'+y,p.id)*sd*.6, pot=Math.max(cur,p.pot+hn('tryp'+tid+':'+y,p.id)*sd);
-  const cw=cur>=45?'1군 백업감':cur>=40?'1.5군':cur>=34?'2군 주전급':'2군 하위', g=pot-cur, pw=p.age<=25&&g>=10?'크게 클 여지':g>=5?'조금 더 클 여지':'지금이 거의 완성';
+  const cw=curBand(cur) /* owner 12-12: shared band table (was a tryout-only 4-step table) */, g=pot-cur, pw=p.age<=25&&g>=10?'크게 클 여지':g>=5?'조금 더 클 여지':'지금이 거의 완성';
   return {cur,pot,sd,cw,pw,conf:sdConf(sd)}; }
 const tryVal=(e,p)=>e.cur*.55+e.pot*.45-Math.max(0,p.age-27)*1.2;
 /* 조직(1·2군·육성·내년 합류)의 포지션별 인원 → 모자란 자리 */

@@ -135,15 +135,15 @@ function postEst(p){ const o=ovr(p)+hn('post'+G.year,p.id)*1.2, A=ovsAgeT(p.age)
   return {pM,n,amt,yrs:Y,fee:[postFee(amt[0]*Y[0]),postFee(amt[1]*Y[1])],lv:pM>=.6?'높음':pM>=.4?'보통':pM>=.2?'낮음':'거의 없음'}; }
 const postUsd=(a,b)=>{ const f=m=>{ m=Math.round(m/10)*10; return m>=10000?`${Math.floor(m/10000)}억${m%10000?' '+(m%10000).toLocaleString('ko-KR')+'만':''}`:m.toLocaleString('ko-KR')+'만'; }; return `${f(a)}~${f(b)} 달러`; }; /* 예상 범위(만 달러): 870만~1,400만 달러 */
 function postEstTxt(E){if(E?.none)return '스카우트 예상: 현재 나이에는 MLB·NPB 응찰 가능성이 없어 계약 예상액을 산정하지 않습니다.';return E?`스카우트 예상: MLB 관심 ${E.lv}(${E.n[0]}~${E.n[1]}개 구단) · 보장 연 ${postUsd(E.amt[0],E.amt[1])} · ${E.yrs[0]===E.yrs[1]?E.yrs[0]:E.yrs[0]+'~'+E.yrs[1]}년 · 포스팅 비용 약 ${postUsd(E.fee[0],E.fee[1])}.`:''; }
-/* MLB scout grade (owner 11-28: let the GM feel MLB is two levels above). One absolute ability scale; the 20-80 grade just moves its anchor:
-   KBO grade 50 = KBO regular average (dvKbo, internal 52), MLB grade 50 = MLB regular average (LEAGUE_LV MLB st, internal 63). A AAA player is graded on the same MLB scale (about 40-45).
-   Same public noise as postEst, so we and AI clubs see the same value. No RNG, no state */
-function mlbGradeOf(p){ const o=ovr(p)+hn('post'+G.year,p.id)*1.2; return Math.max(20,Math.min(80,Math.round(50+o-LEAGUE_LV.MLB.st))); }
-function mlbRoleTxt(g,p){ const sp=p.isP&&isSPr(p); return g>=60?'올스타급 주전':g>=55?'좋은 주전':g>=50?'평균 주전':g>=46?(p.isP?(sp?'4~5선발':'불펜 필승조'):'플래툰·백업'):g>=42?'트리플A · 40인 경계':'마이너리그'; }
-function mlbScoutTxt(p){ const g=mlbGradeOf(p); return `메이저 스카우트 평가: 메이저 기준 ${g}/80(${mlbRoleTxt(g,p)}) · 국내 기준 ${dvKbo(ovr(p))}/80. 같은 실력을 메이저 주전 평균을 50으로 다시 매긴 값입니다.`; }
+/* MLB scout report (owner 11-28; owner 12-12: one absolute scale for every evaluation). The old per-league grade ('메이저 기준 n/80' = 50+ovr-MLB st, 1:1)
+   is gone: scouts now show the shared absolute number and band (absEvalTxt, 65_cur_eval), so the same number means the same skill in any league.
+   Same public noise as postEst (we and AI clubs see the same value). Display only: no decision ever read the old grade. No RNG, no state */
+const mlbScoutO=p=>ovr(p)+hn('post'+G.year,p.id)*1.2;
+const mlbBandTxt=()=>`메이저 주전 평균 ${dv(LEAGUE_LV.MLB.st)}, 올스타 ${dv(76)}, MVP급 ${dv(79)} 이상`;
+function mlbScoutTxt(p){ return `메이저 스카우트 평가: ${absEvalTxt(mlbScoutO(p))}(${mlbBandTxt()}). 모든 리그를 같은 척도로 매긴 값입니다.`; }
 /* Nov 1 (posting window opens): MLB scouts send grades for our players they watched. Mail only, user club */
 function mlbScoutMail(){ if(G.unemp||WORLD_BUILD>0)return; const L=Object.values(G.players).filter(p=>p.team===G.user&&!p.foreign&&!milServing(p)&&ovr(p)>=POST_T.o-1).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4); if(!L.length)return;
-  mail('스카우트팀',`메이저 스카우트 평가: 우리 선수 ${L.length}명`,`이번 시즌 우리 경기를 본 메이저 스카우트들의 평가입니다. 메이저는 우리 리그보다 두 단계쯤 위(사이에 트리플A)라, 국내 정상급도 메이저에서는 평균 주전이나 백업으로 봅니다.\n\n`+L.map(p=>`${p.name}(${posLabel(p)}, ${p.age}세): 메이저 기준 ${mlbGradeOf(p)}/80 · ${mlbRoleTxt(mlbGradeOf(p),p)} · 국내 기준 ${dvKbo(ovr(p))}/80`).join('\n')+`\n\n메이저 기준 50이 메이저 주전 평균, 42 아래는 마이너리그입니다.`,{kind:'해외'}); }
+  mail('스카우트팀',`메이저 스카우트 평가: 우리 선수 ${L.length}명`,`이번 시즌 우리 경기를 본 메이저 스카우트들의 평가입니다. 메이저는 우리 리그보다 두 단계쯤 위(사이에 트리플A)라, 국내 정상급도 메이저에서는 평균 주전이나 백업으로 봅니다.\n\n`+L.map(p=>`${p.name}(${posLabel(p)}, ${p.age}세): ${absEvalTxt(mlbScoutO(p))}`).join('\n')+`\n\n모든 리그를 같은 척도로 매긴 값입니다. ${mlbBandTxt()}입니다.`,{kind:'해외'}); }
 /* 포스팅 결과: 능력이 높을수록 MLB 계약 가능성이 크다 */
 function postFee(amtTot){ const a=amtTot; const f=Math.min(a,2500)*.2+Math.max(0,Math.min(a,5000)-2500)*.175+Math.max(0,a-5000)*.15; return Math.round(f); }
 /* 해외 복귀 협상 정리: 우리 구단 몫이 아니거나(이직·야인) 결정할 이벤트가 없이 기한이 지난 선수는 원소속 구단(AI) 판단으로 끝낸다(예전에 꼬여 저장된 선수 복구 포함) */

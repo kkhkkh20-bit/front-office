@@ -64,7 +64,7 @@ function peProfile(p,fs){ let M=fs&&_peProf.get(fs); if(fs&&!M){ M=new Map(); _p
 /* pitch mix by count (pitcher only, kept on the per-game profile) */
 function peMix(P){ const T=P.length, W=[];
   for(let c=0;c<12;c++){ const bb=(c/3)|0, s=c%3, behind=bb>s, ahead=s>bb, two=s===2, first=c===0; let sum=0; const w=new Float64Array(T);
-    for(let t=0;t<T;t++){ const v=Math.max(.15,(P[t].value??50)/50), fb=PE_FBK.test(P[t].name); w[t]=Math.pow(v,1.6)*(fb?(behind||bb===3?1.7:first?1.3:two?.75:1):(two?1.5:ahead?1.2:behind?.55:1)); sum+=w[t]; } /* same count mix as core/pitches.mjs pickPitch */
+    for(let t=0;t<T;t++){ const v=Math.max(.15,(P[t].value??50)/50), fb=PE_FBK.test(P[t].name); w[t]=(P[t].use!=null?Math.max(.5,P[t].use)/20:1)*Math.pow(v,1.6)*(fb?(behind||bb===3?1.7:first?1.3:two?.75:1):(two?1.5:ahead?1.2:behind?.55:1)); sum+=w[t]; } /* same count mix as core/pitches.mjs pickPitch */
     for(let t=0;t<T;t++)w[t]/=sum; W.push(w); }
   return W; }
 function peOwnMix(S){ if(S.W===S.W0)S.W=S.W0.map(w=>Float64Array.from(w)); return S.W; } /* a setup hook copies the shared per-pitcher mix before changing it */

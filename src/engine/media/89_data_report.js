@@ -2,7 +2,9 @@
  정규시즌 경기 기록(G.sea.tl: [승패 부호, 득점, 실점, 홈, 상대, 날짜])과 선수 시즌 기록·공개 트래킹만 쓴다(숨은 능력은 쓰지 않음) */
 function teamRuns(tid){ const L=((G.sea&&G.sea.tl)||[])[tid]||[]; const rs=sum(L.map(x=>x[1])), ra=sum(L.map(x=>x[2])); const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length, t=L.length-w-l;
   const py=rs+ra?Math.pow(rs,1.83)/(Math.pow(rs,1.83)+Math.pow(ra,1.83)):.5; return {L,g:L.length,rs,ra,w,l,t,py,exW:py*(w+l)}; }
-const PCT_B=[['ops','OPS',1],['obp','출루율',1],['iso','순수 장타(ISO)',1],['bbp','볼넷%',1],['kp','삼진%',-1],['ev','평균 타구속도',1,0,1],['hh','강한 타구%',1,0,1],['whiffR','헛스윙%',-1,0,2],['chaseR','볼 스윙%',-1,0,2],['zc','존 안 컨택%',1,0,2],['whiff','헛스윙%',-1,1],['chase','볼 스윙%',-1,1],['run','1루 도달(초)',-1,1]];
+const PCT_B=[['ops','OPS',1],['obp','출루율',1],['iso','순수 장타(ISO)',1],['bbp','볼넷%',1],['kp','삼진%',-1],['ev','평균 타구속도',1,0,1],['hh','강한 타구%',1,0,1],['whiffR','헛스윙%',-1,0,2],['chaseR','볼 스윙%',-1,0,2],['zc','존 안 컨택%',1,0,2],['oaa','OAA',1,0,3],['drs','DRS',1,0,3],['whiff','헛스윙%',-1,1],['chase','볼 스윙%',-1,1],['run','1루 도달(초)',-1,1]];
+/* DRS 12-12: index 4 = 3 marks the tracked-defense rows (46d dzSeason of the same season line). Null below 40 chances (catchers: 10 steal attempts), so a DH stays out of the pool */
+function pctDef(h){ const d=h&&!h.pre?dzSeason(h):null; if(!d||!(d.ch>=40||d.sb+d.cs>=10))return {oaa:null,drs:null}; return {oaa:d.oaa,drs:d.drs}; }
 const PCT_P=[['era','ERA',-1],['whip','WHIP',-1],['kpp','K%',1],['bbpp','BB%',-1],['k9','K/9',1],['bb9','BB/9',-1],['hr9','HR/9',-1]];
 /* stat-source 12-12: EV and hard-hit% come from the season's tracked balls in play (46d qb: [n, sum EV, max EV, LA, EV>=152, ...]), not from ratings.
    Index 4 of a PCT row marks these recorded-tracking rows; whiff/chase/run (index 3) stay rating-based estimates. Seasons without tracking give null. */
@@ -12,7 +14,7 @@ function pctQb(h,i){ const q=h&&h.qb; if(!q||!(q[0]>=PCT_QB_MIN))return null; re
    Index 4 = 2 marks these rows. Below the sample minimum they are null, and the card falls back to the rating-based estimate (whiff/chase). */
 function pctPt(p,h){ const id=p.id??p.arch?.id, row=h&&h.y!=null&&id!=null?batPitchRow(id,h.y):null, v=k=>{ const x=batPitchValue(row,k); return x==null?null:x*100; }; return {whiffR:v('whiff'),chaseR:v('chase'),zc:v('zc')}; }
 function pctVals(p,h){ const T=(p.arch?null:trackOf(p))||{}; if(p.isP){ const r=h&&h.outs?pRate(h):null; return {era:r&&r.era,whip:r&&r.whip,kpp:h&&h.bf?h.so/h.bf*100:null,bbpp:h&&h.bf?h.bb/h.bf*100:null,k9:r&&r.k9,bb9:r&&r.bb9,hr9:h&&h.outs?(h.hr||0)*27/h.outs:null,velo:T.velo,rpm:T.rpm,whiff:T.whiff,csw:T.csw,gb:T.gb}; }
-  const r=h&&h.pa?bRate(h):null; return {ops:r&&r.ops,obp:r&&r.obp,iso:r&&r.slg-r.avg,bbp:h&&h.pa?h.bb/h.pa*100:null,kp:h&&h.pa?h.so/h.pa*100:null,ev:pctQb(h,1),hh:pctQb(h,4),...pctPt(p,h),whiff:T.whiff,chase:T.chase,run:T.run}; }
+  const r=h&&h.pa?bRate(h):null; return {ops:r&&r.ops,obp:r&&r.obp,iso:r&&r.slg-r.avg,bbp:h&&h.pa?h.bb/h.pa*100:null,kp:h&&h.pa?h.so/h.pa*100:null,ev:pctQb(h,1),hh:pctQb(h,4),...pctPt(p,h),...pctDef(h),whiff:T.whiff,chase:T.chase,run:T.run}; }
 let _pctC={k:null};
 const pctQual=(isP,h)=>!!h&&(isP?(h.outs||0)>=60:(h.pa||0)>=50);
 /* 비교 집단: 그 시즌 1군 기준을 채운 선수(지금 소속·현역 여부와 상관없이). 리그를 떠난 선수는 보관 기록으로 넣는다(기록 항목만, 측정값 없음) */
