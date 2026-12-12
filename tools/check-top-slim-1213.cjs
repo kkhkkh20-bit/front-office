@@ -94,6 +94,12 @@ const screens=[
         assert.deepEqual(metrics.menu,prior.menu,key+' navigation');
         assert.deepEqual(metrics.columns,prior.columns,key+' column order');
         assert.ok(metrics.top<prior.top&&metrics.count>=prior.count,key+' density');
+        if(['roster','stats','profile','finance'].includes(name)){
+          assert.ok(metrics.heights.length && metrics.heights.every(h=>h<=32),key+' compact rows');
+        }
+        if(width===1366 && ['roster','stats','finance'].includes(name)){
+          assert.ok(metrics.top<=120,key+' table start');
+        }
         if(name==='roster'){
           if(width===1366){
             assert.ok(metrics.headerEnd<=120,key+' header end');
