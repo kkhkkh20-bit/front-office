@@ -4,6 +4,16 @@
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-12-trait-style',d:'12월 12일',t:'선수마다 다른 스타일, 특성 40가지',items:[
+    '같은 75점 유격수라도 한 명은 몸을 던지고, 한 명은 송구가 정확합니다. 능력치 숫자만으로는 이 차이가 보이지 않아서, 선수마다 다른 플레이 스타일을 특성으로 보여 드리기로 했습니다.',
+    '좋기만 한 특성은 없습니다. 몸을 날리는 수비수는 먼 타구를 더 잡지만 실책과 부상 위험이 늘고, 초구부터 치는 타자는 홈런을 조금 더 노리는 대신 볼넷이 줄어듭니다. 어떤 스타일을 모아 팀을 만들지가 단장님의 선택입니다.',
+    {img:'assets/pn/2026-12-12-trait-style/1-player-box.webp',t:'선수 화면의 특성 상자입니다. 한 줄을 누르면 경기 효과, 필요한 능력, 잘 맞는 자리와 운영 방침을 확인합니다.',w:720,h:617},
+    {img:'assets/pn/2026-12-12-trait-style/2-roster.webp',t:'선수 명단에도 특성 열이 생겼습니다. 라인업을 짤 때 누가 어떤 스타일인지 바로 보입니다.',w:720,h:420},
+    '다른 구단 선수의 특성은 처음에 가려져 있습니다. 스카우트 관찰, 맞대결, 트레이드 문의, 컴바인으로 하나씩 발견하고, 발견한 날짜와 경로가 특성 관찰 보고에 남습니다.',
+    {img:'assets/pn/2026-12-12-trait-style/3-discovery.webp',t:'다른 구단 선수의 특성입니다. 세 가지를 발견했고 하나는 아직 가려져 있습니다.',w:720,h:461},
+    '특성은 고정되어 있지 않습니다. 시즌을 마치면 베테랑과의 멘토링, 큰 경기 경험, 부진, 부상 복귀, 나이에 따라 특성을 얻거나 잃고, 그 사유가 특성 이력에 남습니다. 선수단의 특성 도감에서는 40가지 효과와 우리 구단 보유자, 리그에서 확인된 보유자 수를 살펴봅니다.',
+    {img:'assets/pn/2026-12-12-trait-style/4-trait-book.webp',t:'특성 도감입니다. 다른 구단 선수는 발견한 특성만 리그 보유자 수에 들어갑니다.',w:720,h:522}
+  ]},
   {id:'2026-12-12-contract-window',d:'12월 12일',t:'모든 계약을 하나의 계약 창에서',items:[
     'FA, 비FA 다년계약, 연봉 협상, 해외 복귀, 외국인 영입·재계약, 신인 계약을 같은 3칸 계약 창에서 합니다. 지금까지는 계약마다 화면이 달라 같은 정보를 찾기 어려웠습니다.',
     '왼쪽에는 선수와 에이전트의 말, 관심도 막대, 우리 팀에서의 예상 역할이 나옵니다. 예상 역할은 같은 자리 경쟁자와 우리 스카우트가 보는 능력으로 순위를 매기고, 예상 출전 시간을 보여 줍니다.',
@@ -32,12 +42,6 @@ const PATCH=[
     '시나리오마다 맡을 구단이 하나로 정해져 있어, 해 보고 싶은 이야기를 고르면 구단은 고를 수 없었습니다. 이제 시나리오로 시작에서 과제 카드(제목, 한 줄 이야기, 난이도, 목표)를 먼저 고릅니다.',
     '과제를 고르면 그 이야기에 맞는 구단만 보여 드리고, 구단마다 맞는 이유를 함께 적습니다. 꼴찌 재건은 지난 시즌 최하위권 구단, 모기업 위기는 연봉 부담이 큰 모기업 구단, 왕조 지키기는 우승·준우승 구단, 스타 잔류는 첫 시즌 뒤 FA가 되는 간판 선수가 있는 구단입니다.',
     '출발 조건과 목표 판정은 고른 구단에만 적용되고, 다른 구단은 평소 규칙 그대로입니다.'
-  ]},
-  {id:'2026-12-12-roster-origin',d:'12월 12일',t:'로스터 파일에 국적·출신 학교·지난 시즌 승패를 넣습니다',items:[
-    '외국인 선수의 국적이 무작위로 정해져 실제와 다른 나라 선수가 되곤 했습니다. 이제 선수 시트의 국적 열에 미국, 도미니카공화국, 일본처럼 적으면 그 나라 선수로 등록합니다. 비운 선수만 게임이 정합니다.',
-    '국내 선수는 출신 학교와 학력(고졸·대졸) 열을 적으면 선수 정보의 출신 소개에 그대로 나옵니다. 게임 안에서도 선수 화면의 편집에서 국적·출신 학교·학력을 고칠 수 있습니다.',
-    '구단 시트에 지난 시즌 승·무·패 열을 넣었습니다. 적은 기록이 지난 시즌 순위표에 나오고, 비운 구단은 순위에 맞는 기록을 받습니다. 지난 시즌 우승 구단을 적지 않으면 순위로 포스트시즌을 치러 우승 구단을 정하고, 구단 연혁과 역대 우승에도 남깁니다.',
-    '등번호를 비운 선수는 시트에 적힌 번호를 모두 먼저 준 뒤 그 구단에 남은 번호를 받습니다. 적은 번호를 다른 선수가 가져가지 않습니다.'
   ]},
   {id:'2026-12-12-staff-world',d:'12월 12일',t:'고교와 프로 지도자가 경력을 이어 갑니다',items:[
     '미지명 선수와 은퇴 선수 일부가 1~2년간 연수하고 고교 코치로 일합니다. 좋은 대회 성적을 낸 지도자는 프로 2군에 지원하며, 2군에서 한 시즌을 마치면 1군 보직을 맡을 수 있습니다. 프로를 떠난 코치는 다시 고교로 갈 수 있습니다.',
@@ -3703,7 +3707,9 @@ function patchIsNew(x){ const S=patchSeenSet(); return !!S&&!S.has(x.id); }
 function patchMark(){ const v=JSON.stringify(PATCH.map(x=>x.id)); try{ localStorage.setItem(PATCH_KEY,v); }catch(e){} UI.patchSeenMem=v; }
 function patchUnseen(){ const S=patchSeenSet(); return S?PATCH.filter(x=>!S.has(x.id)):PATCH.slice(0,2); }
 /* 업데이트 한 건: 제목·날짜 머리줄, 항목은 문장 앞부분(첫 쉼표·마침표 전)을 굵게 해 훑어보기 쉽게. 오래된 것은 접어 둔다 */
-function pnItem(t){ if(t&&typeof t==='object')return `<figure class="pn-fig"><img src="${esc(t.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${t.t?`<figcaption>${esc(t.t)}</figcaption>`:''}</figure>`; /* 12-07 usage pictures: site-only files (build-site guideFiles); the caption stays if the picture is missing */ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
+/* picture items (owner 12-12): {img,t,w,h}. WebP, width <= 720px, <= 80KB, under assets/pn/<patch id>/ (site files, never inlined).
+   The <img> exists only while a notice is open and is loading=lazy, so pictures never add to the first load; w/h reserve the space. */
+function pnItem(t){ if(t&&typeof t==='object')return `<figure class="pn-fig"><img src="${esc(t.img)}" alt="${esc(t.alt||'')}"${t.w&&t.h?` width="${+t.w}" height="${+t.h}"`:''} loading="lazy" decoding="async" onerror="this.remove()">${t.t?`<figcaption>${esc(t.t)}</figcaption>`:''}</figure>`; /* 12-07 usage pictures: site-only files (build-site guideFiles); the caption stays if the picture is missing */ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
 function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.filter(t=>typeof t==='string').length}건</span>`;
   return fold?`<details class="pn-i"><summary class="pn-h">${head}</summary>${body}</details>`:`<div class="pn-i"><div class="pn-h">${head}</div>${body}</div>`; }
 /* 공지 창 아래 지난 패치노트(구단주 11-26): 새 글 다음 것부터 전부, 접어서. 514건 본문을 매번 그리지 않도록 펼칠 때 채운다(UI.pnPast=펼친 id) */

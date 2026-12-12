@@ -39,6 +39,8 @@ globalThis.__tr644UiSrc=()=>{
 };
 
 globalThis.__src1205k=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
+globalThis.__bytes1212=rel=>fs.readFileSync(path.join(__dirname,'..',rel)); /* patch-note picture files (12-12) */
+globalThis.__siteTitle1212=()=>require('./lib/site-title.cjs'); /* title-page update popup builder (the [패치 12-12] test used it but the helper was missing on main) */
 globalThis.__obsUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/staff/33d_obs_watch.js'),'utf8');return s.slice(s.indexOf('function obsWatchPage('),s.indexOf('Object.assign(A,'));};
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
 globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=()=>''; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf})";};
@@ -23396,6 +23398,20 @@ T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 
   ok(run(JSON.stringify(ids))===0,'다 본 배열 기록은 창 없음');
   const ui=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
   ok(/function updChip\\(/.test(ui)&&!/location\\.reload\\(\\)[^}]*setInterval/.test(ui)&&/setInterval\\(\\(\\)=>updCheck\\(true\\),600000\\)/.test(ui),'열린 탭 새 배포 칩: 10분 확인, 자동 새로고침 없음');
+});
+T('[패치 사진 12-12] 사진 항목은 게임·첫 화면 공지 모두 지연 로딩 그림과 설명으로 나오고, 파일은 WebP 720px·80KB 이하이며 글 항목 수에 들어가지 않는다',()=>{
+  const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), a=src.indexOf('function pnItem('), b=src.indexOf('\\nfunction patchPast(',a);
+  const {pnItem,patchBlock,PATCH}=new Function('esc',src.slice(src.indexOf('const PATCH=['),src.indexOf('const PATCH_KEY='))+src.slice(a,b)+';return {pnItem,patchBlock,PATCH};')(x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
+  const fig=pnItem({img:'assets/pn/x/1.webp',t:'설명',w:720,h:400}); ok(/<img [^>]*loading="lazy"/.test(fig)&&fig.includes('width="720" height="400"')&&fig.includes('<figcaption>설명</figcaption>'),'게임 사진 항목: '+fig);
+  ok(!/<img/.test(pnItem('글 항목입니다. 설명')),'글 항목에 그림이 생김');
+  const P=PATCH.find(x=>x.items.some(i=>i&&typeof i==='object'&&/^assets\\/pn\\//.test(i.img))); ok(P,'사진 패치노트 없음');
+  ok(patchBlock(P).includes(P.items.filter(i=>typeof i==='string').length+'건'),'사진이 항목 수에 들어감');
+  for(const i of P.items.filter(i=>typeof i==='object')){ const b=globalThis.__bytes1212(i.img); ok(b.slice(0,4).toString()==='RIFF'&&b.slice(8,12).toString()==='WEBP','WebP 아님 '+i.img); ok(b.length<=80*1024,'80KB 초과 '+i.img+' '+b.length); ok(i.w<=720&&i.h>0,'크기 '+i.img); }
+  const {titlePatchNew}=globalThis.__siteTitle1212(), code=titlePatchNew(src);
+  let html=''; const doc={createElement:()=>({className:'',innerHTML:'',textContent:'',querySelector:()=>({}),remove(){}}),head:{appendChild(){}},body:{appendChild(e){ html=e.innerHTML; }},addEventListener(){}};
+  new Function('localStorage','document',code)({getItem:()=>null,setItem(){}},doc);
+  ok(/class="tpn-f"><img src="assets\\/pn\\/[^"]+\\.webp" alt="" width="720" height="\\d+" loading="lazy"/.test(html),'첫 화면 공지 사진 없음');
+  ok(!html.includes('<li>assets/pn/'),'사진 경로가 글 항목으로 나옴');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
