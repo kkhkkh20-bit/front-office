@@ -19,11 +19,7 @@ Updated 2026-12-12.
 
 - Base main 7a5c7d85b; source/tools commit a4ad8b6b2. Report and actual measurements: `pitch-calib-1212.md`, `pitch-calib-1212-before.json`, `pitch-calib-1212-after.json`.
 - Full-engine mode only: chase x1.10, whiff by strikes x[1.25,1,.80]. Draw, transition and contact-quality expectation use the same probabilities; original BB/K/HBP solve and pitch/eye/contact gradients retained. Pair cache separates engine modes. Global default0, selective preference path and world-build probabilities remain exact. No new main draw sites, UI, storage migration or patch note.
-- Before/after: three real 720-game seasons per version, all raw/role/type/standings audits pass, zero fallback or errors. Pooled whiff 20.53->23.73%, chase25.76->28.50%, swing46.03->47.01%, AVG .2684->.2712, OPS .7497->.7593, K20.06->19.95%, BB9.06->9.16%, P/IP17.544->17.961 (+2.38%). All three seeds meet whiff/chase targets. Individual seed11 OPS+.0152 slightly exceeds the declared .015 stability band; pooled stability passes. Zone48.83 is .17pp below the approximate reference; report discloses both limits.
-- Serial checks: both builds; static14,252; pitch54/55 then failed old fixture1/1; own4/4 included; 12-11 129/129; migration 29/29; fresh-world and RAW direct same-output PASS against rebuilt main (3seeds5stages through open+40, no fields excluded or baseline rewrite). Identical per-PA main calls/state checked for old/new formula. Full ON-season RNG totals may differ with the game path; JSON records them.
-- Old infield-in test produced4 opportunities with120games on unchanged main too. Increased ONLY that fixture to360 fixed seeds, retaining all sample/effect/IBB assertions; no defense source changes. Passed checks were not restarted.
-- Repro: measure-pitch-calib-1212.cjs [public.json] [optional-private-pair-dir] --resume; ENGINE selects pristine baseline. Private probability samples stay outside git. Existing pitch metrics tool omitted the preference argument; the new collector preserves all arguments. No forced dates or fabricated records.
-- Delivery: named ready branch only. No main push, PR or Actions.
+- Before/after numbers, serial checks, repro and limits: `pitch-calib-1212.md`. Ready branch only, no main push.
 
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
@@ -32,6 +28,10 @@ Updated 2026-12-12.
 ## trait-show-1212-ready
 
 - Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+
+## pn-images-1212-ready
+
+- Patch-note items take one picture `{s,img,t,w,h}` (game popup/list + title popup, lazy). New top note 2026-12-12-trait-guide with 4 captures in assets/guide/pn-traits. How-to: `patch-note-images.md`; cafe post: `pn-traits-cafe.md`. Also removed the duplicated roster-origin entry and defined the missing `__siteTitle1212` test helper (12-12 patch rule failed on main).
 
 ## Working constraints
 
