@@ -22,14 +22,19 @@
   const readable=name=>['구단','선수','기록','로스터'].includes(name);
   const hasStatKind=(head=[])=>head.some(h=>/^(구분|kind)$/i.test(String(h??'').trim()));
 
-  function write(sheets){
+  /* opts.lists {key:[values]} (12-13): a hidden 목록 sheet holds each list; header cells equal to the key or key+digit get an in-cell dropdown.
+     errorStyle warning: other text is still allowed (old comma-separated cells keep working). */
+  function write(sheets,opts){
+    const lists=Object.entries(opts&&opts.lists||{}).filter(([k,v])=>k&&Array.isArray(v)&&v.length);
+    if(lists.length&&!Object.hasOwn(sheets,'목록'))sheets={...sheets,'목록':(()=>{ const n=Math.max(...lists.map(([,v])=>v.length)); return Array.from({length:n+1},(_,r)=>lists.map(([k,v])=>r?v[r-1]??'':k)); })()};
+    const listOf=h=>{ const t=String(h??'').trim(); return lists.findIndex(([k])=>t===k||(t.startsWith(k)&&/^\d+$/.test(t.slice(k.length)))); };
     const names=Object.keys(sheets), parts={};
     const put=(path,xml)=>{parts[path]=fflate.strToU8(XML+xml);};
     const overrides=names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${MIME}.worksheet+xml"/>`).join('');
     put('[Content_Types].xml',`<Types xmlns="${TYPES}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${MIME}.sheet.main+xml"/>${overrides}</Types>`);
     put('_rels/.rels',`<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
     put('xl/workbook.xml',`<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${names.map((name,i)=>
-      `<sheet name="${esc(name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+      `<sheet name="${esc(name)}" sheetId="${i+1}"${lists.length&&name==='목록'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
     put('xl/_rels/workbook.xml.rels',`<Relationships xmlns="${PKG}">${names.map((_,i)=>
       `<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`);
     names.forEach((name,i)=>{
@@ -42,7 +47,10 @@
         return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(val)}</t></is></c>`;
       }).join('')}</row>`).join('');
       const readOnly=name==='기록'&&!hasStatKind(rows[0])?'<sheetProtection sheet="1" objects="1" scenarios="1"/>':'';
-      put(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${NS}">${cols}<sheetData>${data}</sheetData>${readOnly}</worksheet>`);
+      const dv=name==='목록'||!lists.length?[]:(rows[0]||[]).map((h,c)=>[c,listOf(h)]).filter(([,j])=>j>=0).map(([c,j])=>{ const L=column(j), n=lists[j][1].length, last=Math.max(rows.length+300,1000);
+        return `<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorStyle="warning" sqref="${column(c)}2:${column(c)}${last}"><formula1>'목록'!$${L}$2:$${L}$${n+1}</formula1></dataValidation>`; });
+      const valid=dv.length?`<dataValidations count="${dv.length}">${dv.join('')}</dataValidations>`:'';
+      put(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${NS}">${cols}<sheetData>${data}</sheetData>${readOnly}${valid}</worksheet>`);
     });
     return fflate.zipSync(parts,{level:3});
   }

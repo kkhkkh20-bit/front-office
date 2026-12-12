@@ -274,12 +274,13 @@ function rsBaseKey(){ return G.year+'-'+(rngHash(G.year,...rsListed().map(p=>p.i
 const RS_MIL=['군필','미필','면제','상무 복무 중','현역 복무 중'];
 const RS_MIL_COLS=[['mil','병역',`${RS_MIL.join(', ')} 중 하나. 빈칸이면 게임이 나이에 맞게 정합니다. 외국인 선수는 비웁니다.`],['milY','전역 연도','상무·현역 복무 중일 때만. 시작 시즌 또는 다음 해(6월 전역).']];
 /* 특성 (cafe 12-13): same names as the editor Excel. Blank keeps the game's traits; '없음' clears; stored in p.sty once at apply (no RNG). */
-const RS_STY_COL=['sty','특성','선수 특성 이름을 쉼표로 구분(예: 어퍼스윙, 도루 선호). 숨은 타격 성향으로 정해지는 고정 특성(초구 공략·끈질긴 타석·당겨치기·밀어치기)을 포함해 4개까지. 고정 특성은 적어도 되고 빼도 됩니다. 없음이면 고정 특성만, 빈칸이면 게임이 정합니다.'];
+const RS_STY_COL=['sty','특성','엑셀에서는 특성1~특성4 칸마다 목록에서 하나씩 고릅니다(한 칸에 쉼표로 적어도 됩니다. 예: 어퍼스윙, 도루 선호). 숨은 타격 성향으로 정해지는 고정 특성(초구 공략·끈질긴 타석·당겨치기·밀어치기)을 포함해 4개까지. 고정 특성은 적어도 되고 빼도 됩니다. 없음이면 고정 특성만, 빈칸이면 게임이 정합니다.'];
 function rsStyCell(p){ const f=p.isP?[]:playStyleFixed(p), k=Array.isArray(p.sty)?p.sty:playStyles(p).filter(x=>!f.includes(x)); return k.filter(x=>PLAY_STYLE[x]).map(x=>PLAY_STYLE[x].l).join(', ')||'없음'; }
 function rsStySet(p,v){
   const fixed=p.isP?[]:playStyleFixed(p), raw=String(v??'').split(/[,·\/;]/).map(t=>t.trim()).filter(t=>t&&!fixed.some(k=>k===t||PLAY_STYLE[k].l===t));
-  const r=edrStyParse(p,raw.length?raw:'없음'); if(r.err)return {err:r.err};
-  const cur=Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!fixed.includes(k)); const same=cur.join()===r.keys.join(); p.sty=r.keys; return same?{}:{ch:true};
+  const room=Math.max(0,(typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4)-fixed.length), cut=raw.length>room?raw.slice(room):[];
+  const r=edrStyParse(p,raw.length?raw.slice(0,room):'없음'); if(r.err)return {err:r.err};
+  const cur=Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!fixed.includes(k)); const same=cur.join()===r.keys.join(); p.sty=r.keys; return {...(same?{}:{ch:true}),...(cut.length?{cut}:{})};
 }
 function rsMilCells(p){
   const m=p.mil, o=(mil,milY='')=>({mil,milY});
@@ -302,6 +303,7 @@ function rsMilSet(p,v,y){
   p.mil=v==='미필'?null:v==='면제'?{exempt:true}:{done:true}; return {ch:true};
 }
 function rosterSetApply(sheets,images=null){
+  sheets=exlStyJoin(sheets);
   const res={clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],edited:new Set()};
   const set=rsSettings(sheets);
   const baseKey=rsBaseKey(), baseIds=new Set(rsListed().map(p=>p.id)), baseStats=set.base===baseKey?rsBaseStats():null;
@@ -402,6 +404,7 @@ function rosterSetApply(sheets,images=null){
     const p=find(o); if(!p)continue;
     const r=rsStySet(p,o.v);
     if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err} 이 선수는 게임이 정한 특성을 씁니다.`); else if(r.ch)res.edited.add('선수 '+o.line+'행');
+    if(r.cut)res.notes.push(`선수 ${o.line}행(${o.name}): 고정 특성이 붙어 ${r.cut.join(', ')}은(는) 넣지 못했습니다(특성은 고정 특성 포함 4개까지).`);
   }
   apDirty();
   // last season's champion and the first rookie draft order (both only from the file)
