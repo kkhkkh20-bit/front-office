@@ -22927,6 +22927,60 @@ T('[단장 사비 12-12] 에이전트 친분과 구단주 결재 동등식',()=>
 T('[단장 사비 12-12] AI 결산 연봉 잔액 성과급과 친밀도 감쇠 공통',()=>{fresh();const t=G.teams.find(t=>t.id!==G.user),S=aiPersonalState(t.id),sal=gmCon(t.gm,t.id).sal;G.day=dnum(G.year,4,1);aiPersonalPay(t.id);const b=aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);ok(b===gmPersonalBonus(sal,t.id,{champ:t.id},[{tid:t.id}]),'성과급 식 다름');ok(S.cash===sal+b,'연봉 잔액 누락');const cash=S.cash;aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);G.day=dnum(G.year,12,1);aiPersonalPay(t.id);ok(S.cash===cash,'결산 또는 월급 중복');G.day=G.cal.open+90;for(const tid of [G.user,t.id]){const x=cwRapP('own',tid);x.rap=40;x.rapD=G.day-70;cwRapWeek(tid);ok(x.rap===39.5,'친밀도 감쇠 차이');}});
 
 T('[단장 사비 12-12] 야인일 때 전 소속 구단도 AI 개인 지갑과 관계만 사용',()=>{fresh();const tid=G.user,userCash=personalState().cash;G.unemp={from:tid};if(!team(tid).gm)team(tid).gm=mkGM(tid);G.day=dnum(G.year,4,1);const S=aiPersonalState(tid),r=__rngState();aiPersonalPay(tid);const cash=S.cash;withRng(11,()=>personalActivity('owner',null,tid,true));ok(S.cash===cash-2&&G.personal.cash===userCash,'야인 지갑을 AI가 사용');ok(S.contacts['own:'+tid]?.bond>30&&!G.personal.contacts['own:'+tid],'야인 관계를 AI가 사용');ok(__rngState()===r,'야인 AI 처리 난수');});
+T('[지도자 세계] 미지명·프로 은퇴 연수는 1~2년이고 선수 능력과 성향을 계승한다',()=>{
+  fresh(); G.cptr=[]; const sn=Object.keys(schList())[0], y=G.year;
+  const base={name:'연수 지원자',school:sn,age:23,isP:true,pers:{pro:13,temp:8,amb:12},r:{stf:42,ctl:45,sta:52}};
+  const r=__rngState(), calls=__rngCalls(), saved=JSON.stringify(base);
+  let picked=null;
+  for(let id=990000;id<991000&&!picked;id++)if(cpTrainee({...base,id}))picked=id;
+  ok(picked!=null&&G.cptr[0].t>=1&&G.cptr[0].t<=2,'미지명 선수 선발과 연수 기간');
+  const row=G.cptr[0]; ok(!cpTrainee({...base,id:picked}),'같은 사람을 중복 등록하지 않음');
+  G.cptr=[];
+  ok(cpTrainee({...base,id:picked,r:{stf:75,ctl:75,sta:75},pers:{...base.pers,pro:17}}),'같은 개인 추첨');
+  ok(G.cptr[0].sk>row.sk&&G.cptr[0].dv>row.dv,'선수 능력과 성향이 지도력과 육성력에 반영');
+  for(let id=991000;id<992000&&!G.cptr.some(x=>x.track.src==='ret');id++)cpTrainee({...base,id,age:36,team:G.user},true);
+  ok(G.cptr.some(x=>x.track.src==='ret'&&x.track.from===G.user&&x.y===y),'은퇴 선수도 같은 연수');
+  WORLD_BUILD++; try{ok(!cpTrainee({...base,id:992123},true)&&!cpYear(),'새 세계에서는 연수·이동 안 함');}finally{WORLD_BUILD--;}
+  const fd=G.fd; G.fd={done:false}; ok(!cpTrainee({...base,id:992123,fdPool:true},true),'창단 드래프트 은퇴자도 출발 세계를 바꾸지 않음'); G.fd=fd;
+  ok(JSON.stringify(base)===saved&&__rngState()===r&&__rngCalls()===calls,'원래 선수 자료와 주 난수 불변');
+});
+T('[지도자 세계] 실제 고교 순위가 좋은 코치는 프로 2군 후보가 되고 한 시즌 뒤 1군을 맡을 수 있다',()=>{
+  fresh(); const schools=Object.values(schList()).slice(0,3), y=G.year, tid=G.teams[1].id;
+  G.cpool=[]; G.cptr=schools.slice(0,2).map((s,i)=>({id:'test'+i,nm:'연수생'+i,s:s.n,a:21,y:y-1,t:1,P:1,sk:63,dv:65,track:{src:'draft'}}));
+  G.day=dnum(y,11,10); const r=__rngState(), calls=__rngCalls();
+  cpYear();
+  ok(schools[0].cpAssist?.id==='test0'&&schools[1].cpAssist?.id==='test1'&&G.cptr.length===0,'연수 후 모교에 첫 부임');
+  ok(!G.cmarket.some(x=>x.cp==='test0'),'고교 성적이 나기 전 프로 진출 차단');
+  G.year=y+1; G.day=dnum(y+1,11,10);
+  G.hs5={years:{[y+1]:{rank:schools.map(s=>[s.n])}}};
+  cpYear();
+  const c=G.cmarket.find(x=>x.cp==='test0');
+  ok(c?.role==='fp'&&c.ch.some(e=>e[2]==='a'&&e[3]===schools[0].n&&e[1]===y+1),'상위 학교 코치의 실제 학교·연도와 2군 보직');
+  ok(!G.cmarket.some(x=>x.cp==='test1'),'같은 조건의 하위 학교 코치는 프로 영입 대상이 아님');
+  ok(coachHireWhy(tid,c,{to:'pc'})===coachHireWhy(G.user,c,{to:'pc'})&&!!coachHireWhy(tid,c,{to:'pc'}),'유저·AI 모두 첫 프로 보직은 2군');
+  staffCt(c,2,y+2); cpProHistory(c,'영입',tid);
+  G.year=y+2; G.day=dnum(y+2,7,1);
+  ok(!!cpFirstWhy(c,'pc'),'2군 경력 한 시즌을 마치기 전에는 막음');
+  G.day=dnum(y+2,11,10);
+  ok(!cpFirstWhy(c,'pc'),'시즌을 마치면 승격 자격');
+  G.cmarket=G.cmarket.filter(x=>x.role!=='pc');
+  G.coach[tid].fp=c; G.coach[tid].pc=null;
+  ok(cpVacPromotion(tid,'pc',true)?.c===c&&G.coach[tid].pc===c&&!G.coach[tid].fp,'1군 빈자리에 실제로 내부 승격');
+  ok(cpHistTxt(c.ch)[0].includes('1군 투수코치')&&c.ch.some(e=>e[4]==='fp'),'2군·1군 이력 모두 보존');
+  ok(__rngState()===r&&__rngCalls()===calls,'학교 배치, 프로 등록, 경력 기록은 주 난수 불변');
+});
+T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 이관을 반복해도 한 명이다 [11-09b]',()=>{
+  fresh(); const S=Object.values(schList())[0], y=G.year, t=G.teams[1].id;
+  G.day=dnum(y,11,10); G.cpool=[]; G.cptr=[];
+  const c={id:'cw-pro',cp:'cw-pro',cpTrack:{src:'ret',farm:y-2,qual:y-3},cpSchool:S.n,name:'학교로 복귀',age:33,sk:66,dv:72,role:'pc',from:t,fromY:y,ch:[[y-2,y-1,'p',t,'fp']]};
+  const before=__rngState(), calls=__rngCalls();
+  ok(cpCatchGone([c])===1&&cpCatchGone([c])===0,'시장을 떠난 같은 프로 인물을 한 번만 회수');
+  cpYear(); ok(S.cpAssist?.id===c.cp&&G.cpool.length===0,'학교에 한 자리만 부임');
+  G.cpool=[{...S.cpAssist}]; cpMigrate();
+  const once=JSON.stringify(G); cpMigrate();
+  ok(!G.cpool.length&&JSON.stringify(G)===once,'재직 중복 제거와 이관 멱등');
+  ok(S.cpAssist.ch.some(e=>e[3]===t)&&__rngState()===before&&__rngCalls()===calls,'이전 구단이 보존되며 주 난수 그대로');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
