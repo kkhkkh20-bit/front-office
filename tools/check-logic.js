@@ -13514,6 +13514,7 @@ T('[스카우트 배치판 11-30] 해외는 리그 단위·현지 이해도, 타
   const k0=wkKnow(G.user,'NPB'); ok(!sbAssign(s.id,'intl','NPB'),'NPB 배치 실패'); ok(s.role==='intl'&&s.region==='jp'&&sbLg(s)==='NPB','NPB 배치 값'); G.day+=120; const k1=wkKnow(G.user,'NPB'); ok(k1>k0,'NPB 담당 120일인데 지식이 그대로 '+k0+'→'+k1);
   ok(!sbAssign(s2.id,'intl','MLB'),'MLB 배치 실패'); s2.since=G.day-120; const kM=wkKnow(G.user,'MLB'), kA=wkKnow(G.user,'AAA'); ok(kM>kA,'MLB 담당이 트리플A를 MLB만큼 봄 '+kM+'/'+kA); const b=sbLgScout('AAA'); ok(b&&!b.own,'트리플A는 같은 나라 다른 리그 담당(절반)');
   const f0=scFam(s,'jp'); ok(f0>=40,'일본 120일인데 이해도 '+f0); sbAssign(s.id,'am',REG[0]); ok(scFam(s,'jp')===f0,'배치를 바꾸면 쌓은 이해도가 사라짐'); ok((s.famD||{}).jp>=120,'지난 파견 날 저장');
+  G.day+=SC_REASSIGN_DAYS; /* 12-12 old→new: an assignment is eligible again after eight weeks. */
   const t=G.teams.find(x=>x.id!==G.user); ok(!sbAssign(s.id,'pro','c:'+t.id),'구단 전담 실패'); ok(s.role==='pro'&&s.club===t.id&&s.region===teamScoutReg(t.id),'구단 전담 값'); s.since=-999; const cv=coverOf(t.id); ok(cv.club&&cv.sc.skill===Math.min(5,effSkill(s)+1),'전담 스카우트 +1');
   while(G.scouts.length>=scoutMax())G.scouts.pop(); const r0=__rngState(), n0=G.scouts.length; ok(!sbLocalHire('jp'),'현지인 고용 실패'); ok(__rngState()===r0,'현지인 고용이 본게임 난수를 씀'); const L=G.scouts[n0]; ok(L&&L.nat==='jp'&&L.region==='jp'&&L.role==='intl'&&scFam(L,'jp')>=85,'현지인 값'); L.since=-999; ok(sbAssign(L.id,'am',REG[0])!==''&&L.role==='intl'&&L.region==='jp','현지인은 국내로 옮길 수 없음') /* old: 국내 임무 -1 → new: 현지 계약 스카우트는 그 나라 리그만(owner 12-01) */;
   ok(/지원하지/.test(sbAssign(s.id,'intl','XX')),'잘못된 리그'); });
@@ -13532,8 +13533,8 @@ T('[owner 12-01 코치 보직 변경] 계약 중인 코치: 좋아함은 그대�
   ok(p==='ok'?c.sal===round5(s0*1.1):c.sal===s0,'연봉 규칙'); ok(coachMoveTerms(r,k).why.includes('올해 이미'),'한 해 한 번'); });
 T('[owner 12-01 스카우트 지역 이해도] 고향 55에서 시작해 근무 3일에 1씩 오르고, 75 이상이면 그 지역 업무 능력 +1, 같은 능력이면 익숙한 사람을 쓴다',()=>{ fresh(); const s=G.scouts.find(x=>(x.role||'am')==='am'&&!x.nat); ok(s,'스카우트 준비'); const home=scHomeReg(s); ok(REG.includes(home),'고향 지역');
   for(const r of REG){ const v=scFam(s,r); ok(r===home||(v>=15&&v<=30+((s.famD&&s.famD[r])||0)/3+(s.region===r?scStint(s)/3:0)+1),'다른 지역 시작값 '+r+' '+v); }
-  assignScout(s.id,'am',home); s.skill=3; s.since=G.day-40; ok(scFam(s,home)>=55+13&&scFam(s,home)<=55+14,'근무 40일 = 55+13: '+scFam(s,home)); s.since=G.day-120; ok(scFam(s,home)>=SC_FAM_HI,'120일이면 75 이상'); ok(effSkill(s)===4,'이해도 75 이상 +1: '+effSkill(s));
-  const other=REG.find(r=>r!==home); assignScout(s.id,'am',other); ok((s.famD||{})[home]>=120,'옮겨도 쌓은 근무일이 남음'); ok(scFam(s,home)>=SC_FAM_HI,'옮긴 뒤에도 이해도 유지'); s.since=G.day-40; ok(effSkill(s)===3||scFam(s,other)>=SC_FAM_HI,'낯선 지역은 +1 없음');
+  assignScout(s.id,'am',home); G.day+=SC_REASSIGN_DAYS; /* 12-12: done with assignment adaptation and cooldown. */ s.skill=3; s.since=G.day-40; ok(scFam(s,home)>=55+13&&scFam(s,home)<=55+14,'근무 40일 = 55+13: '+scFam(s,home)); s.since=G.day-120; ok(scFam(s,home)>=SC_FAM_HI,'120일이면 75 이상'); ok(effSkill(s)===4,'이해도 75 이상 +1: '+effSkill(s));
+  const other=REG.find(r=>r!==home); assignScout(s.id,'am',other); ok((s.famD||{})[home]>=120,'옮겨도 쌓은 근무일이 남음'); ok(scFam(s,home)>=SC_FAM_HI,'옮긴 뒤에도 이해도 유지'); G.day+=SC_ADAPT_DAYS; s.since=G.day-40; ok(effSkill(s)===3||scFam(s,other)>=SC_FAM_HI,'낯선 지역은 +1 없음');
   const t=G.scouts.find(x=>x!==s&&!x.nat); if(t){ t.role='am'; t.region=other; t.since=G.day-40; t.skill=3; delete t.famD; s.famD=Object.assign({},s.famD,{[other]:300}); const b=scoutOf('am',other); ok(b&&b.id===s.id,'같은 지역에서는 이해도가 높은 스카우트를 먼저 씀'); } });
 T('[owner 12-01 현지 계약 스카우트] 일반 정원 밖·나라마다 1명·모두 3명·그 나라 리그만',()=>{ fresh(); const n0=scCount(); while(G.scouts.length<scoutMax())G.scouts.push(mkScout(2)); const full=scCount(); ok(full>=scoutMax(),'정원 채움');
   ok(sbLocalHire('us')==='','정원이 차도 현지 스카우트는 고용'); ok(scCount()===full,'현지 스카우트는 정원에 안 셈'); const u=G.scouts.find(x=>x.nat==='us'); ok(u&&u.skill>=2&&u.skill<=3,'능력 2~3'); ok(u.sal<SCOUT_SAL[u.skill],'일반보다 싼 연봉');
@@ -13820,8 +13821,8 @@ T('[미국 동부·서부 12-01] 미국 두 리그는 구단 15개씩 동부·�
   for(const lg of ['MLB','AAA']){ const h=OVL_C[lg].map((c,i)=>wkHalfOf(lg,i)); ok(h.filter(x=>x==='E').length===15&&h.filter(x=>x==='W').length===15,lg+' 15개씩'); } ok(wkHalfOf('NPB',0)===null,'다른 리그는 나누지 않는다');
   ok(OVL_C.AAA.every((c,i)=>wkHalfOf('AAA',i)===wkHalfOf('MLB',i)),'트리플A는 모구단을 따른다');
   const s=G.scouts[0], K=(l,h)=>wkKnow(G.user,l,h); const n0=[K('MLB','E'),K('MLB','W'),K('NPB')]; ok(n0[0]===n0[1],'스카우트가 없으면 양쪽 같다');
-  ok(sbAssign(s.id,'intl','MLB')===''&&s.half==null,'리그 키만 주면 쪽 없음(예전 방식)'); s.since=G.day-240; const L=[K('MLB','E'),K('MLB','W')]; ok(L[0]===L[1]&&L[0]>n0[0],'예전 배치는 양쪽 그대로: '+L);
-  ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.lg==='MLB'&&s.since===G.day-240,'동부 배치(머문 날 유지)'); const E=[K('MLB','E'),K('MLB','W'),K('AAA','E'),K('AAA','W')];
+  ok(sbAssign(s.id,'intl','MLB')===''&&s.half==null,'리그 키만 주면 쪽 없음(예전 방식)'); G.day+=SC_REASSIGN_DAYS; s.since=G.day-360; const L=[K('MLB','E'),K('MLB','W')]; ok(L[0]===L[1]&&L[0]>n0[0],'예전 배치는 양쪽 그대로: '+L);
+  ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.lg==='MLB'&&s.since===G.day-360,'동부 배치(머문 날 유지)'); G.day+=SC_REASSIGN_DAYS; const E=[K('MLB','E'),K('MLB','W'),K('AAA','E'),K('AAA','W')];
   ok(E[0]===L[0],'맡은 쪽은 그대로'); ok(E[1]<E[0]&&E[1]>n0[1],'반대쪽은 덜 알지만 없는 것보다 낫다: '+E); ok(E[2]>E[3],'다른 리그도 같은 쪽을 더 안다'); ok(K('MLB')===Math.round((E[0]+E[1])/2),'리그 통째 값은 평균'); ok(K('NPB')===n0[2],'일본 그대로');
   const eE=G.wps.L.find(e=>e.lg==='MLB'&&wkHalfE(e)==='E'), eW=G.wps.L.find(e=>e.lg==='MLB'&&wkHalfE(e)==='W'); ok(wkView(G.user,eE).K===E[0]&&wkView(G.user,eW).K===E[1],'선수 보기는 그 선수 구단 쪽 지식');
   const ai=G.teams.find(t=>t.id!==G.user).id; ok(wkKnow(ai,'MLB','E')===wkKnow(ai,'MLB','W')&&wkKnow(ai,'MLB')===wkKnow(ai,'MLB','E'),'AI 구단은 양쪽 같다');
@@ -13832,7 +13833,7 @@ T('[스카우트팀장 위임 12-01] 팀장은 현지 계약 스카우트를 옮
   ok(!scoutPlan().some(x=>x.s.id===loc.id),'팀장 배치안에 현지 스카우트 없음');
   const keep=G.day; G.day=dnum(G.year,11,20); G.scoutAuto=true; scoutPlanApply(true); const us=G.scouts.filter(x=>!x.nat&&x.role==='intl'&&x.region==='us'); ok(us.length>=1,'겨울에는 미국에 보낸다'); ok(us.every(x=>x.lg&&(x.half==='E'||x.half==='W')),'리그·동서를 정해 준다: '+us.map(x=>x.lg+':'+x.half));
   ok(!us.some(x=>x.lg===sbLg(loc)&&x.half===loc.half),'이미 맡은 곳과 겹치지 않게'); ok(loc.role==='intl'&&loc.region==='us'&&loc.half==='E','현지 스카우트는 그대로');
-  const s=us[0]; assignScout(s.id,'am',REG[0]); ok(s.lg==null&&s.half==null,'국내로 옮기면 리그·동서 표시 지움'); G.day=keep;
+  const s=us[0]; G.day+=SC_REASSIGN_DAYS; /* 12-12: wait for the reassignment lock. */ assignScout(s.id,'am',REG[0]); ok(s.lg==null&&s.half==null,'국내로 옮기면 리그·동서 표시 지움'); G.day=keep;
 });
 /* ---- 12-02 verification pass: rule tests for the review fixes made on top of the 12-01 features (terr pick numbering, council abstention, school-director credit farming, agency cash check, overseas catch-up, east/west flip) ---- */
 T('[검증 12-02 1차 지명 순번] 시행 중이면 연고 권역이 있는 구단마다 1차 지명 1번이 1라운드 앞에 오고, 첫 지명 안내는 1라운드부터. 끝까지 돌려도 연고 후보만 뽑히고 전체 순번이 겹치지 않는다',()=>{ const L=revPool();
@@ -13887,15 +13888,16 @@ T('[검증 12-02 해외 몰아 치르기] 경기 단위 시즌판이 있으면 �
     const gp=gm.W.map((w,i)=>w+gm.Lo[i]); if(n%2===0)ok(gp.every(x=>x===OVL_G[lg]),lg+' 구단마다 경기 수 '+Math.min(...gp)+'~'+Math.max(...gp)+' (기대 '+OVL_G[lg]+')'); else ok(Math.max(...gp)<=OVL_G[lg]&&Math.min(...gp)>0,lg+' 경기 수 범위');
     ok(sum(gm.W)===sum(gm.Lo),lg+' 승패 합 불일치'); const w0=JSON.stringify(gm.W); ovgFinish(lg,L); ok(JSON.stringify(gm.W)===w0&&G.day===d0,lg+' 두 번 불러 경기가 더 치러짐'); }
   G.day=keep; });
-T('[검증 12-02 동부·서부 바꾸기] 미국으로 새로 보내면 한쪽을 맡는다. 쪽을 바꾼 날은 새 쪽도 덜 알고 적응 기간이 지나야 제대로 안다. 같은 날 되돌리면 없던 일',()=>{ fresh(); const K=(l,h)=>wkKnow(G.user,l,h);
+T('[검증 12-02 동부·서부 바꾸기] 미국으로 새로 보내면 한쪽을 맡는다. 쪽을 바꾼 날은 새 쪽도 덜 알고 적응 기간이 지나야 제대로 안다. 재배정 8주 잠금',()=>{ fresh(); const K=(l,h)=>wkKnow(G.user,l,h);
   for(const x of G.scouts)if(x.role==='intl'&&x.region==='us'){ x.role='am'; x.region=REG[0]; delete x.lg; delete x.half; } /* isolate: no other scout covers the US */
   const s=G.scouts[0]; assignScout(s.id,'intl','us'); ok(s.role==='intl'&&s.region==='us'&&(s.half==='E'||s.half==='W'),'미국으로 새로 보내면 한쪽을 맡음: '+s.half);
-  ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.hd==null,'동부 배치'); s.since=G.day-240; const E0=K('MLB','E'), W0=K('MLB','W'); ok(E0>W0,'준비: 맡은 쪽을 더 안다 '+E0+'/'+W0);
+  G.day+=SC_REASSIGN_DAYS; ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.hd==null,'동부 배치'); G.day+=SC_REASSIGN_DAYS; s.since=G.day-240; const E0=K('MLB','E'), W0=K('MLB','W'); ok(E0>W0,'준비: 맡은 쪽을 더 안다 '+E0+'/'+W0);
   const d0=G.day; ok(sbAssign(s.id,'intl','MLB:W')===''&&s.half==='W'&&s.hd===d0&&s.hp==='E'&&s.since===d0-240,'서부로 바꿈(바꾼 날·전에 맡던 쪽 기록)'); const Wnow=K('MLB','W'), Enow=K('MLB','E');
   ok(Enow<E0,'바꾼 날 예전 쪽은 덜 안다'); G.day=d0+SB_FLIP; const Wlater=K('MLB','W'); G.day=d0; ok(Wnow<Wlater,'바꾼 날 새 쪽 '+Wnow+' 이(가) 적응 뒤 '+Wlater+' 보다 낮아야 함'); ok(Wnow<E0,'바꾼 날 양쪽을 다 제대로 볼 수 없다');
-  ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.hd==null&&s.hp==null,'같은 날 되돌리면 기록을 지움'); ok(K('MLB','E')===E0&&K('MLB','W')===W0,'되돌린 뒤 값이 처음과 다름: '+K('MLB','E')+'/'+K('MLB','W')+' (처음 '+E0+'/'+W0+')');
+  /* 12-12 old→new: an immediate reverse is refused and preserves the public assignment. */
+  ok(!!sbAssign(s.id,'intl','MLB:E')&&s.half==='W'&&s.hd===d0,'같은 날 되돌리지 못함'); ok(K('MLB','E')===Enow&&K('MLB','W')===Wnow,'거절하면 보이는 지식 그대로');
   /* a real switch that outlives the adaptation window starts a new adaptation when switched again */
-  sbAssign(s.id,'intl','MLB:W'); G.day=d0+SB_FLIP; ok(sbAssign(s.id,'intl','MLB:E')===''&&s.hd===G.day&&s.hp==='W','적응이 끝난 뒤 다시 바꾸면 새로 적응'); G.day=d0;
+  G.day=d0+SC_REASSIGN_DAYS; ok(sbAssign(s.id,'intl','MLB:E')===''&&s.hd===G.day&&s.hp==='W','적응이 끝난 뒤 다시 바꾸면 새로 적응'); G.day=d0;
 });
 T('[검증 12-02 고향 꾸미기 공정성] 고향을 다른 구단 권역으로 꾸며도 그 구단의 고향 팀 선호는 생기지 않고, 처음 고향 구단의 선호는 그대로다',()=>{ fresh();
   const p=Object.values(G.players).find(q=>!q.foreign&&!q.prospect&&q.team!=null&&!(q.draft&&q.draft.y===G.year)&&G.teams.some(t=>teamArea(t.id)===areaOf(q))); ok(!!p,'준비: 고향 구단이 있는 국내 선수'); if(!p)return;
@@ -22927,6 +22929,49 @@ T('[단장 사비 12-12] 에이전트 친분과 구단주 결재 동등식',()=>
 T('[단장 사비 12-12] AI 결산 연봉 잔액 성과급과 친밀도 감쇠 공통',()=>{fresh();const t=G.teams.find(t=>t.id!==G.user),S=aiPersonalState(t.id),sal=gmCon(t.gm,t.id).sal;G.day=dnum(G.year,4,1);aiPersonalPay(t.id);const b=aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);ok(b===gmPersonalBonus(sal,t.id,{champ:t.id},[{tid:t.id}]),'성과급 식 다름');ok(S.cash===sal+b,'연봉 잔액 누락');const cash=S.cash;aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);G.day=dnum(G.year,12,1);aiPersonalPay(t.id);ok(S.cash===cash,'결산 또는 월급 중복');G.day=G.cal.open+90;for(const tid of [G.user,t.id]){const x=cwRapP('own',tid);x.rap=40;x.rapD=G.day-70;cwRapWeek(tid);ok(x.rap===39.5,'친밀도 감쇠 차이');}});
 
 T('[단장 사비 12-12] 야인일 때 전 소속 구단도 AI 개인 지갑과 관계만 사용',()=>{fresh();const tid=G.user,userCash=personalState().cash;G.unemp={from:tid};if(!team(tid).gm)team(tid).gm=mkGM(tid);G.day=dnum(G.year,4,1);const S=aiPersonalState(tid),r=__rngState();aiPersonalPay(tid);const cash=S.cash;withRng(11,()=>personalActivity('owner',null,tid,true));ok(S.cash===cash-2&&G.personal.cash===userCash,'야인 지갑을 AI가 사용');ok(S.contacts['own:'+tid]?.bond>30&&!G.personal.contacts['own:'+tid],'야인 관계를 AI가 사용');ok(__rngState()===r,'야인 AI 처리 난수');});
+T('[정보망 확정] 시즌 중 국내·해외 정보망 인하 불가, 증액은 남은 기간 몫, 겨울에는 다음 시즌만 변경',()=>{
+  fresh(); const t=G.user, r=__rngCalls(); G.last=null; G.day=dnum(G.year,4,15); delete G.scNet;
+  G.intl.us=2; scNetMigrate(); const y=G.year, c0=scNetSeasonCost(t,y);
+  ok(!!scNetSet(t,'us',1)&&intlNet('us')===2&&scNetSeasonCost(t,y)===c0,'인하 거절과 확정비 유지');
+  ok(!scNetSet(t,'us',3),'시즌 증액');
+  ok(scNetSeasonCost(t,y)===c0+Math.round((INET[3].c-INET[2].c)*clamp((finYearEnd()-G.day)/365,0,1)),'남은 기간의 차액');
+  scNetSet(t,'dom',1); const d=scNetSeasonCost(t,y,true);
+  ok(d>0&&!!scNetSet(t,'dom',0)&&scNetSeasonCost(t,y,true)===d,'국내도 같은 규칙');
+  const bill=scNetSeasonCost(t,y); G.day=dnum(y,11,2); ok(!scNetSet(t,'us',0)&&intlNet('us')===0,'겨울에 다음 시즌만 인하');
+  ok(scNetSeasonCost(t,y)===bill&&scNetRecord(t,y+1).cost.us===0,'지난 비용 보존');
+  ok(!scNetSet(t,'jp',3)&&!!scNetSet(t,'jp',0)&&scNetRecord(t,y+1).cost.jp===INET[3].c&&__rngCalls()===r,'겨울에 이용한 단계도 그 시즌 비용 확정, 주 난수 보존');
+});
+T('[정보망 확정] 스카우트 적응 4주, 배정 간격 8주, 떠난 지역의 기존 보고서 보관',()=>{
+  fresh(); const t=G.user, d=G.day, s=G.scouts[0];
+  const p=(G.fmarket||[]).map(id=>G.players[id]).find(p=>p&&p.foreign&&p.team==null);
+  ok(p,'후보 준비');
+  const region=origOf(p), other=Object.keys(IREG).find(x=>x!==region);
+  s.role='intl'; s.region=region; s.since=d-100; delete s.moveD; G.scouts=[s];
+  const before=fScout(p).band, tools=JSON.stringify(scoutReport(p).tools), calls=__rngCalls();
+  ok(!assignScout(s.id,'intl',other)&&scAdapting(s),'새 지역 적응 시작');
+  ok(fScout(p).band===before&&JSON.stringify(scoutReport(p).tools)===tools&&fwatchRate(p)===0&&!scNewForeignInfo(t,region),'이미 공개된 범위 보관, 새 보고 중단');
+  G.day=d+27; ok(scAdapting(s)&&!!assignScout(s.id,'intl',region),'27일에는 적응 중');
+  G.day=d+28; ok(!scAdapting(s)&&!!assignScout(s.id,'intl',region),'28일에는 적응 종료');
+  G.day=d+55; ok(!!assignScout(s.id,'intl',region),'55일 재배정 거절');
+  G.day=d+56; ok(!assignScout(s.id,'intl',region)&&!scNewForeignInfo(t,region),'56일 재배정, 다시 적응 중');
+  G.day=d+84; ok(scNewForeignInfo(t,region)&&__rngCalls()===calls,'새 보고 재개와 주 난수 보존');
+});
+T('[정보망 확정] AI도 겨울에 한 해 비용을 정하고 시즌 인하와 빠른 재배정은 막는다',()=>{
+  fresh(); const t=G.teams.find(t=>t.id!==G.user), y=G.year, calls=__rngCalls(); G.day=dnum(y,11,15); G.last=null;
+  G.lgStaff=G.lgStaff||{}; const s={id:'lock-ai-test',name:'시험 스카우트',role:'am',region:REG[0],skill:3,since:G.day-100};
+  G.lgStaff[t.id]={...(G.lgStaff[t.id]||{}),sc:[s]};
+  scNetTick(); const a=scNetRecord(t.id,y+1);
+  ok(a.ai&&Object.keys(a.cost).length===6,'AI 구단 겨울 약정');
+  ok(!scNetSet(t.id,'jp',3)&&!assignScout(s.id,'am',REG[1],t.id),'같은 설정 함수 사용');
+  const snap=JSON.stringify(a); scNetTick(); ok(JSON.stringify(a)===snap,'같은 겨울 자동 계획 한 번');
+  G.year=y+1; G.day=dnum(G.year,1,1); ok(!!assignScout(s.id,'am',REG[0],t.id),'AI도 8주 잠금');
+  G.day=dnum(G.year,4,5); ok(!!scNetSet(t.id,'jp',1)&&intlNet('jp',t.id)===3&&__rngCalls()===calls,'AI도 시즌 인하 차단, 주 난수 없음');
+});
+T('[정보망 확정] 옛 저장 이관은 현재 단계를 확정하고 멱등이다 [11-09b]',()=>{
+  fresh(); delete G.scNet; G.intl.jp=3; const rng=__rngState();
+  scNetMigrate(); const first=JSON.stringify(G.scNet);
+  scNetMigrate(); ok(first===JSON.stringify(G.scNet)&&__rngState()===rng&&scNetRecord(G.user,G.year).lv.jp===3,'이관 멱등, 주 난수 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -131,11 +131,96 @@ const INET=[{l:'에이전트 자료',c:0,sd:9.5,d:'에이전트가 보낸 영상
   {l:'전담 스카우트',c:150,sd:4.5,d:'전담 스카우트가 상주합니다. 오차가 작고 한국 적응력(성격·생활)까지 확인합니다. 좋은 후보를 더 많이 찾습니다.'},
   {l:'현지 사무소',c:320,sd:3,d:'현지 사무소와 구단 네트워크로 거의 정확하게 봅니다. 숨은 후보를 가장 먼저, 가장 많이 확보합니다.'}];
 const origOf=p=>p.orig||({'미국':'us','도미니카공화국':'la','베네수엘라':'la','일본':'jp','대만':'tw','호주':'au'}[p.nat]||'us');
-const intlLv=r=>Math.min(3,((G.intl&&G.intl[r])||0)+(G&&G.scouts&&G.scouts.some(s=>s.role==='intl'&&s.region===r&&G.day-(s.since??-999)>=30)?1:0)); /* 파견 스카우트는 30일 적응 뒤부터 해외망 단계에 더한다(검수 11-07) */
+const SC_ADAPT_DAYS=28, SC_REASSIGN_DAYS=56, SC_NET_DOM_STEP=6, SC_ADAPT_SD=1.20;
+const scRulesOn=()=>!!G&&!(WORLD_BUILD>0);
+const scNetWinter=()=>dobj(G.day).m>=11;
+const scNetYear=()=>Math.max(sponSeason(),G.year+(scNetWinter()?1:0));
+const scNetRecord=(tid,y)=>scRulesOn()?G.scNet?.[tid]?.[y]:null;
+const scNetKeys=()=>['dom',...Object.keys(IREG)];
+const scNetNum=n=>clamp(Math.round(Number(n)||0),0,3);
+const scClubScouts=tid=>tid===ME()?(G.scouts||[]):(G.lgStaff?.[tid]?.sc||[]);
+const scAdapting=s=>scRulesOn()&&s?.moveD!=null&&G.day<s.moveD+SC_ADAPT_DAYS;
+const scMoveWhy=s=>scRulesOn()&&s?.moveD!=null&&G.day<s.moveD+SC_REASSIGN_DAYS?`다음 배정 변경은 ${dmd(s.moveD+SC_REASSIGN_DAYS)}부터 가능합니다.`:'';
+function scNetDefault(tid,r){
+  if(r==='dom')return 0;
+  if(tid===ME())return scNetNum(G.intl?.[r]);
+  const old=G.orgT?.[tid]?.intl?.[r];
+  return old==null?Math.min(2,Math.floor(fScoutLv(tid)||0)):scNetNum(old);
+}
+const intlNet=(r,tid=G.user)=>r==='dom'||scRulesOn()
+  ?scNetRecord(tid,scNetYear())?.lv[r]??scNetDefault(tid,r)
+  :scNetNum(G.intl?.[r]);
+const intlLv=(r,tid=G.user)=>Math.min(3,intlNet(r,tid)+(scClubScouts(tid).some(s=>s.role==='intl'&&s.region===r&&
+  (s.moveD==null?G.day-(s.since??-999)>=30:!scAdapting(s)))?1:0)); /* 파견 스카우트는 30일 적응 뒤부터 해외망 단계에 더한다(검수 11-07) */
 /* 단장이 정한 투자 단계(0~3, 파견 스카우트 몫 제외). 비용은 이 단계로만 낸다: 스카우트 파견 +1단계는 스카우트 연봉으로 이미 낸다.
    예전에는 비용·선택 버튼이 파견 몫을 더한 단계(intlLv)를 써서, 파견 지역은 0단계를 골라도 1단계로 보이고 1단계 비용이 계속 나갔다(카페 제보 11-19) */
-const intlNet=r=>clamp(Math.round(+((G&&G.intl&&G.intl[r])||0)),0,3);
-const intlCost=()=>sum(Object.keys(IREG).map(r=>INET[intlNet(r)].c));
+const intlCost=(tid=G.user)=>sum(Object.keys(IREG).map(r=>INET[intlNet(r,tid)].c));
+function scNetEnsure(tid,y){
+  const book=(G.scNet=G.scNet||{});
+  const years=(book[tid]=book[tid]||{});
+  if(years[y])return years[y];
+  const prev=Object.keys(years).map(Number).filter(n=>n<y).sort((a,b)=>b-a)[0];
+  const lv=Object.fromEntries(scNetKeys().map(r=>[r,years[prev]?.lv[r]??scNetDefault(tid,r)]));
+  return years[y]={lv,cost:Object.fromEntries(scNetKeys().map(r=>[r,INET[lv[r]].c]))};
+}
+function scNetWhy(tid,r,lv){
+  if(!team(tid)||!scNetKeys().includes(r)||!Number.isInteger(lv)||!(lv>=0&&lv<=3))return '고를 수 없는 단계입니다.';
+  if(lv<intlNet(r,tid)){
+    if(!scNetWinter())return '정보망을 내리려면 11~12월에 다음 시즌 단계를 정하세요.';
+    if(scNetRecord(tid,scNetYear())?.fixed?.[r])return '이미 이 시즌 단계를 확정했습니다. 다음 겨울에 내릴 수 있습니다.';
+  }
+  return '';
+}
+function scNetSet(tid,r,lv){
+  const why=scNetWhy(tid,r,lv);
+  if(why||!scRulesOn())return why;
+  scNetEnsure(tid,G.year);
+  const y=scNetYear(), obj=scNetEnsure(tid,y), prev=obj.lv[r];
+  if(prev===lv)return '';
+  const base=INET[lv].c-INET[prev].c;
+  const end=finYearEnd(), frac=clamp((end-G.day)/365,0,1);
+  obj.cost[r]=scNetWinter()?INET[lv].c:obj.cost[r]+Math.round(base*frac);
+  obj.lv[r]=lv;
+  if(scNetWinter())(obj.fixed=obj.fixed||{})[r]=1;
+  if(tid===ME()){ obj.manual=1; if(r!=='dom')(G.intl=G.intl||{})[r]=lv; }
+  return '';
+}
+function scNetTick(){
+  if(!scRulesOn())return;
+  const y=scNetYear();
+  for(const t of G.teams){
+    scNetEnsure(t.id,G.year);
+    const L=scNetEnsure(t.id,y);
+    for(const prev of Object.keys(G.scNet[t.id]))if(+prev<G.year-1)delete G.scNet[t.id][prev];
+    if(t.id===ME()||!scNetWinter()||L.ai||L.manual)continue;
+    const base=Math.min(2,Math.floor(fScoutLv(t.id)||0));
+    const available=Math.max(0,t.cash||0);
+    for(const r of scNetKeys()){
+      const lv=r==='dom'?(available>=4000?1:0):available>=2500?base:Math.min(1,base);
+      scNetSet(t.id,r,lv);
+    }
+    const staff=scClubScouts(t.id).filter(s=>!s.nat&&(!s.role||s.role==='am'));
+    for(const r of REG){
+      if(staff.some(s=>s.region===r))continue;
+      const s=staff.find(s=>!scMoveWhy(s)&&staff.filter(x=>x.region===s.region).length>1);
+      if(s)assignScout(s.id,'am',r,t.id);
+    }
+    const foreign=scClubScouts(t.id).filter(s=>s.role==='intl');
+    const region=Object.keys(IREG).filter(r=>L.lv[r]>=2&&!foreign.some(s=>s.region===r)).sort((a,b)=>L.lv[b]-L.lv[a])[0];
+    const spare=staff.find(s=>!scMoveWhy(s)&&staff.filter(x=>x.region===s.region).length>1);
+    if(region&&spare)assignScout(spare.id,'intl',region,t.id);
+    L.ai=1;
+  }
+}
+function scNetSeasonCost(tid,y,dom=false){
+  const L=scNetRecord(tid,y);
+  if(!L)return null;
+  return dom?L.cost.dom:sum(Object.keys(IREG).map(r=>L.cost[r]));
+}
+function scNetMigrate(){
+  if(!scRulesOn())return;
+  for(const t of G.teams)scNetEnsure(t.id,G.year);
+}
 
 /* 국내 이름: 현역·은퇴 선수(OB) 이름과 겹치지 않게(하루 단위로 이름 목록을 모아 둔다) */
 let _nmSet=null, _nmDay=null;

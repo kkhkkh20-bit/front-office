@@ -24,7 +24,7 @@ function wkData(tid,lg){ if(WORLD_BUILD>0)return 0; const me=tid==null||tid===G.
   return hq+Math.round((Math.min(6,t)*1.2+Math.min(6,v)*.8)*(WK_DAT[lg]||.7)*10)/10; }
 /* 구단이 그 리그를 보는 값(우리: 해외망·파견 스카우트 / AI: 스카우트진 수준을 망 단계로) */
 function wkIn(tid,lg,half){ const r=WK.reg[lg]; if(tid==null||tid===G.user){ const b=sbLgScout(lg,half), s=b?b.s:null; return {lg,r,net:intlNet(r),days:s?Math.max(0,G.day-(s.since??G.day)):0,sk:s?effSkill(s):0,isc:s||null,tag:'',fm:s?scFamF(s,r)*(b.own?1:.5)*(b.hf??1):1,own:!!(b&&b.own),hf:b?b.hf??1:1,dat:wkData(G.user,lg)}; } /* 배치판(35h): 그 리그 담당 스카우트, 현지 이해도·다른 리그 담당은 절반 */
-  return {lg,r,net:Math.min(2,Math.floor(fScoutLv(tid)||0)),days:0,sk:0,isc:null,tag:'t'+tid,dat:wkData(tid,lg)}; }
+  return {lg,r,net:scRulesOn()?intlNet(r,tid):Math.min(2,Math.floor(fScoutLv(tid)||0)),days:0,sk:0,isc:null,tag:'t'+tid,dat:wkData(tid,lg)}; }
 /* 지식 % (우리와 AI 같은 식) */
 function wkPctOf(I){ const sc=I.days>0?Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk)*(I.fm??1):0; return clamp(Math.round(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc+Math.min(Math.max(0,WK.tight-1-(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc)),I.dat||0)),0,100); } /* 영상·데이터(dat)는 좁은 범위 직전까지만 */
 const wkKnow=(tid,lg,half)=>half==null&&WK_HALF[lg]&&(tid==null||tid===G.user)?Math.round((wkPctOf(wkIn(tid,lg,'E'))+wkPctOf(wkIn(tid,lg,'W')))/2):wkPctOf(wkIn(tid,lg,half)); /* 미국 리그를 통째로 물으면 동부·서부 평균 */
@@ -63,7 +63,7 @@ function wkTarget(e){ const sl=wpsFlags(e).some(f=>f[0]==='부상 후 부진'||f
 function wkRecs(tid){ const W=G.wps; if(!W||!W.L)return []; const rc=W.rc||{}, out=[], N=wkNeeds(tid), K={}; for(const lg of WPS_LGS)K[lg]=wkKnow(tid,lg);
   for(const nd of N)for(const e of W.L){ if(!wkFits(e,nd.k)||rc[e.i]!=null&&G.day-rc[e.i]<WK.rcGap||ovwOn(e.i)||!wkTarget(e))continue; const v=wkView(tid,e,wkKnowE(tid,e)); if(v.s!=='rough'&&v.s!=='tight')continue; if(v.m<nd.v+2)continue; out.push({e,v,nd,g:v.m-nd.v,s:Math.min(8,v.m-nd.v)+(e.lg!=='MLB'?2:0)+(wpsFlags(e).some(f=>f[0]==='부상 후 부진')?1:0)}); } /* 보강 폭은 8까지만 치고 MLB 밖·부상 뒤 반등 후보를 조금 앞에(모두 MLB 간판으로 채워지지 않게) */
   const seen=new Set(); return out.sort((a,b)=>b.s-a.s||b.g-a.g||a.e.i-b.e.i).filter(x=>!seen.has(x.e.i)&&seen.add(x.e.i)).slice(0,WK.rcN); }
-const wkDigOn=()=>!(G.cfg&&G.cfg.wkDig===false)&&!G.unemp&&((G.scouts||[]).some(s=>s.role==='intl')||Object.values(G.intl||{}).some(v=>v>=2));
+const wkDigOn=()=>!(G.cfg&&G.cfg.wkDig===false)&&!G.unemp&&((G.scouts||[]).some(s=>s.role==='intl')||Object.keys(IREG).some(r=>intlNet(r)>=2));
 /* 주간(aiWeekly → ovqWeek): 해외 스카우트 추천 한 통. 본게임 난수 없음 */
 function wkDigestWeek(){ if(!G.wps||!wkDigOn())return 0; const W=G.wps; if(W.rcY&&W.rcY.y===G.year&&W.rcY.n>=WK.rcYr)return 0; const L=wkRecs(G.user).slice(0,W.rcY&&W.rcY.y===G.year?WK.rcYr-W.rcY.n:WK.rcN); if(!L.length)return 0; W.rc=W.rc||{}; for(const x of L)W.rc[x.e.i]=G.day; W.rcY=W.rcY&&W.rcY.y===G.year?W.rcY:{y:G.year,n:0}; W.rcY.n+=L.length;
   for(const id in W.rc)if(G.day-W.rc[id]>=WK.rcGap*2)delete W.rc[id];
