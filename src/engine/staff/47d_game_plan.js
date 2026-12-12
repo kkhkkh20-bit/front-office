@@ -28,18 +28,33 @@ const GP_FIELD_ROWS={
 };
 
 const GP_FIELD_CONDITIONS={
-  base:'평소',in:'3루 주자·2아웃 전·접전',dp:'1루 주자·2아웃 전',
+  base:'평소',custom:'직접 설정',in:'3루 주자·2아웃 전·접전',dp:'1루 주자·2아웃 전',
   deep:'9회(후반) 1점 차 리드',bunt:'번트 예상 타자',left:'당겨치는 좌타자',
   right:'당겨치는 우타자',fast:'발 빠른 타자',power:'장타자',walk:'끝내기 위기'
 };
 const GP_FIELD_AXES={
   id:['내야 깊이',{auto:'감독 판단',normal:'보통',in:'전진',corners:'코너만 전진',dp:'병살 대형',back:'후진'}],
-  ia:['내야 좌우',{auto:'감독 판단',normal:'정상',left:'좌타 시프트',right:'우타 시프트',partial:'부분 시프트',five:'5인 내야'}],
+  ia:['내야 좌우',{auto:'감독 판단',normal:'정상',left:'좌타 시프트',right:'우타 시프트',pull:'타석 맞춤 시프트',partial:'부분 시프트',five:'5인 내야'}],
   od:['외야 깊이',{auto:'감독 판단',normal:'보통',in:'전진',deep:'후진(장타 방지)'}],
-  oa:['외야 좌우',{auto:'감독 판단',normal:'정상',left:'좌측으로',right:'우측으로'}],
+  oa:['외야 좌우',{auto:'감독 판단',normal:'정상',left:'좌측으로',right:'우측으로',pull:'당겨치는 쪽으로'}],
   sp:['특수',{none:'없음',line:'라인 수비',bunt:'번트 수비',hold:'견제 강화'}]
 };
 const GP_FIELD_MAX=12;
+const GP_FIELD_WHEN={
+  outs:['아웃',{any:'무관',lt2:'2아웃 전',0:'무사',1:'1아웃',2:'2아웃'}],
+  score:['수비 팀 점수 차',{any:'무관',one:'1점 차',within1:'1점 차 이내',tie:'동점',lead1:'1점 리드',trail1:'1점 열세'}],
+  hitter:['타자',{any:'무관',pull:'당겨치는 타자',left:'좌타석',right:'우타석',bunt:'번트 예상',fast:'발 빠른 타자',power:'장타자'}]
+};
+const GP_FIELD_INNING=[1,5,6,7,8,9,10];
+const GP_FIELD_EXAMPLE={runners:4,inn:7,outs:'lt2',score:'one',hitter:'any'};
+function gpFieldWhen(value){
+  const runners=value?.runners, inn=value?.inn;
+  const when={runners:Number.isInteger(runners)&&runners>=0&&runners<=7?runners:0,inn:GP_FIELD_INNING.includes(inn)?inn:1};
+  for(const [k,[,opts]] of Object.entries(GP_FIELD_WHEN))
+    when[k]=typeof value?.[k]==='string'&&Object.hasOwn(opts,value[k])?value[k]:'any';
+  return when;
+}
+const gpFieldWhenActive=w=>!!(w.runners||w.inn>1||w.outs!=='any'||w.score!=='any'||w.hitter!=='any');
 function gpFieldLegacyAxes(pick){
   switch(pick){
     case 'in': case 'dp': return {id:pick};
@@ -55,7 +70,13 @@ function gpFieldRule(condition,axes={},bands={}){
     rule[axis]=Object.hasOwn(options,axes[axis])?axes[axis]:axis==='sp'?'none':'auto';
   }
   rule.bands=bands;
+  if(condition==='custom')rule.when=gpFieldWhen(axes.when);
   return rule;
+}
+function gpFieldPreset(name){
+  if(name==='auto')return gpFieldRule('base');
+  const shift=name==='pull'?{ia:'pull',oa:'pull'}:gpFieldLegacyAxes(name);
+  return gpFieldRule('base',{...gpFieldLegacyAxes('base'),...shift});
 }
 const GP_FIELD_AUTO={rules:[gpFieldRule('base')]};
 function gpFieldFix(v,tid){
@@ -140,8 +161,23 @@ function gpFieldLegacyMatches(condition,style,{inn,outs,base,lead,side,spray}){
 }
 const GP_FIELD_MANAGER=[0,1,2].map(style=>({rules:['in','dp','deep','left','right','base']
   .filter(condition=>style>0||condition==='dp'||condition==='base')
-  .map(condition=>({...gpFieldRule(condition),legacy:{condition,pick:'auto'}}))}));
-function gpFieldMatches(condition,C,style){
+  .map(condition=>{
+    const rule={...gpFieldRule(condition),legacy:{condition,pick:'auto'}};
+    if(condition==='in')rule.when=gpFieldWhen({runners:4,outs:'lt2',inn:style===2?7:8,score:'within1'});
+    if(condition==='dp')rule.when=gpFieldWhen({runners:1,outs:'lt2'});
+    return rule;
+  })}));
+function gpFieldWhenMatches(w,C,style){
+  if(!w||!gpFieldWhenActive(w)||C.inn<w.inn)return false;
+  for(let i=0;i<3;i++)if((w.runners&(1<<i))&&!C.base[i])return false;
+  if(w.outs!=='any'&&(w.outs==='lt2'?C.outs>=2:C.outs!==Number(w.outs)))return false;
+  const score=C.lead;
+  if(w.score==='one'&&Math.abs(score)!==1||w.score==='within1'&&Math.abs(score)>1
+    ||w.score==='tie'&&score!==0||w.score==='lead1'&&score!==1||w.score==='trail1'&&score!==-1)return false;
+  if(w.hitter==='pull')return gpFieldShift(C.spray(),C.side,Math.max(1,style))!=='base';
+  return w.hitter==='any'||gpFieldMatches(w.hitter,C,style,true);
+}
+function gpFieldMatches(condition,C,style,handOnly=false){
   const {inn,outs,base,lead,side,batter,isBot,buntLikely,spray}=C;
   switch(condition){
     case 'in': return !!base[2]&&outs<2&&Math.abs(lead)<=1;
@@ -149,7 +185,7 @@ function gpFieldMatches(condition,C,style){
     case 'deep': return inn>=9&&lead===1;
     case 'bunt': return buntLikely;
     case 'left': case 'right':
-      return condition===(side==='R'?'right':'left')&&gpFieldShift(spray(),side,Math.max(1,style))===condition;
+      return condition===(side==='R'?'right':'left')&&(handOnly||gpFieldShift(spray(),side,Math.max(1,style))===condition);
     case 'fast': return (batter?.r.spd??0)>=68;
     case 'power': return (batter?.r.pow??0)>=68;
     case 'walk': return isBot&&inn>=9&&lead>=0&&base.filter(Boolean).length>lead;
@@ -163,8 +199,9 @@ function gpFieldContext(batter,p,inn,outs,base,lead,isBot,buntLikely){
 }
 function gpFieldResolve(F,style,C,previewIndex){
   const {inn,outs,base,lead,spray,side}=C;
-  F=F||GP_FIELD_AUTO;
+  F=F||GP_FIELD_MANAGER[style]||GP_FIELD_AUTO;
   const index=previewIndex??F.rules.findIndex(r=>{
+    if(r.when||r.condition==='custom')return gpFieldWhenMatches(r.when,C,style);
     const legacy=r.legacy?.condition===r.condition?r.legacy:null;
     return legacy?gpFieldLegacyMatches(r.condition,legacy.pick==='auto'?style:Math.max(1,style),C)
       :gpFieldMatches(r.condition,C,style);
@@ -182,6 +219,11 @@ function gpFieldResolve(F,style,C,previewIndex){
   const pick=legacyPick??gpFieldChoice(null,style,inn,outs,base,lead,spray,side).pick;
   const auto=gpFieldLegacyAxes(pick), axes={};
   for(const axis in GP_FIELD_AXES)axes[axis]=rule?.[axis]&&rule[axis]!=='auto'?rule[axis]:auto[axis]||'normal';
+  if(axes.ia==='pull'||axes.oa==='pull'){
+    const shift=previewIndex!=null?(side==='R'?'right':'left'):gpFieldShift(spray(),side,Math.max(1,style));
+    if(axes.ia==='pull')axes.ia=shift==='base'?'normal':shift;
+    if(axes.oa==='pull')axes.oa=shift==='base'?'normal':shift==='right'?'left':'right';
+  }
   axes.sp=rule?.sp||'none';
   return {axes,players:gpFieldBands(F,index),pick,index,guardHome:rule?.id==='in'&&rule.id!==original?.id&&!!base[2]&&outs<2,
     active:Object.keys(GP_FIELD_AXES).some(k=>rule&&rule[k]!== (k==='sp'?'none':'auto'))};
