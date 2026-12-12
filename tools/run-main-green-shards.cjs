@@ -5,12 +5,21 @@ const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,
 const libs=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?libs(dir+'/'+e.name):/\.(cjs|mjs|js|json)$/.test(e.name)?[dir+'/'+e.name]:[]).sort();
 const digestLibs=()=>crypto.createHash('sha256').update(libs('tools/lib').map(f=>f+':'+hash(f)).join('\n')).digest('hex');
 const fingerprint={engine:hash('dist/engine.js'),rules:hash('tools/check-logic.js'),helpers:digestLibs(),timings:hash('tools/data/rule-test-seconds.json')};
-const listing=()=>{const r=spawnSync(process.execPath,['tools/check-logic.js'],{cwd:root,env:{...process.env,ONLY:'',RULE_SHARD:'1/1',RULE_SHARD_LIST:'1'},encoding:'utf8',maxBuffer:16*1024*1024});if(r.status!==0)throw Error('could not list all rules: '+r.stderr+r.stdout);return r.stdout.trim().split(/\r?\n/).filter(Boolean);};
+// A real file descriptor is synchronous: console.log followed by process.exit can truncate a large pipe listing.
+const listing=(shard='1/1')=>{const file=path.join(out,'list-'+shard.replace('/','-')+'.txt');fs.mkdirSync(out,{recursive:true});const fd=fs.openSync(file,'w');let r;try{r=spawnSync(process.execPath,['tools/check-logic.js'],{cwd:root,env:{...process.env,ONLY:'',RULE_SHARD:shard,RULE_SHARD_LIST:'1'},stdio:['ignore',fd,fd]});}finally{fs.closeSync(fd);}const value=fs.readFileSync(file,'utf8');if(r.status!==0)throw Error('could not list rules: '+value);return value.trim().split(/\r?\n/).filter(Boolean);};
 require('./check-rule-harness.cjs')(root);fs.mkdirSync(out,{recursive:true});
 const expected=listing();let summary={base:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),fingerprint,started:new Date().toISOString(),shards:[],revisions:[]};
 if(process.argv.includes('--resume')&&fs.existsSync(summaryFile)){
  summary=JSON.parse(fs.readFileSync(summaryFile));for(const row of summary.shards)if(!row.fingerprint)row.fingerprint=summary.fingerprint;if(summary.running)throw Error('a shard is still marked running; inspect its process and log first');
- const oldNames=JSON.parse(fs.readFileSync(path.join(out,'all-tests.json')));if(JSON.stringify(oldNames)!==JSON.stringify(expected))throw Error('rule universe/order changed; existing shard coverage cannot be reused');
+ const oldNames=JSON.parse(fs.readFileSync(path.join(out,'all-tests.json')));
+ if(JSON.stringify(oldNames)!==JSON.stringify(expected)){
+  const prefix=oldNames.length<expected.length&&oldNames.slice(0,-1).every((n,i)=>n===expected[i])&&expected[oldNames.length-1].startsWith(oldNames.at(-1).replace(/\uFFFD.*$/,''));
+  if(!process.argv.includes('--repair-truncated-listing')||!prefix||JSON.stringify(summary.fingerprint)!==JSON.stringify(fingerprint))throw Error('rule universe/order changed; existing shard coverage cannot be reused');
+  // Reuse a completed shard only after comparing its entire executed order to a fresh, complete native shard listing.
+  for(const row of summary.shards)if(row.exit===0){const names=listing(row.shard+'/32');if(JSON.stringify(names)!==JSON.stringify(row.cases.map(c=>c.name)))throw Error('completed shard does not match complete listing: '+row.shard);}
+  fs.writeFileSync(path.join(out,'all-tests-truncated.json'),JSON.stringify(oldNames,null,2));
+  (summary.listingRepairs||=[]).push({at:new Date().toISOString(),oldCount:oldNames.length,newCount:expected.length,reason:'synchronous file capture replaces truncated pipe; code and native shard lists unchanged'});
+ }
  if(JSON.stringify(summary.fingerprint)!==JSON.stringify(fingerprint)){
   if(!process.argv.includes('--accept-fixture-updates'))throw Error('source changed; review the repair then explicitly accept fixture updates');
   if(summary.fingerprint.engine!==fingerprint.engine)throw Error('engine changed; fixture-only continuation is not permitted');
@@ -21,6 +30,7 @@ if(process.argv.includes('--resume')&&fs.existsSync(summaryFile)){
 }else if(fs.existsSync(summaryFile))throw Error('run exists; use --resume or a new RULE_RUN_DIR');
 const save=()=>{fs.writeFileSync(summaryFile+'.tmp',JSON.stringify(summary,null,2));fs.renameSync(summaryFile+'.tmp',summaryFile);};
 fs.writeFileSync(path.join(out,'all-tests.json'),JSON.stringify(expected,null,2));save();
+if(process.argv.includes('--verify-manifest-only')){console.log('PASS complete rule manifest: '+expected.length+' tests');process.exit(0);}
 const valid=s=>s.exit===0&&s.cases?.length>0&&s.cases.every(c=>c.pass);
 for(let i=1;i<=32;i++){
  const old=summary.shards.find(s=>s.shard===i);if(old&&valid(old))continue;
