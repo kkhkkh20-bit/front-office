@@ -23122,6 +23122,10 @@ T('[특성 아마추어] 학교에서 관찰한 특성과 지명 후보의 특�
   const candidate=amMat(trained);
   ok(JSON.stringify(playStyles(candidate))===expected&&traitKnown(candidate,G.user)[0]===observed[0],'지명 후보로 올라오면 구단 보고와 실제 특성을 함께 승계');
 });
+T('[특성 창단] 창단 자동 배치·보강은 다른 구단의 사전 특성 보고를 만들지 않는다',()=>{
+  fresh();
+  ok(Object.values(G.players).every(p=>!p.styIntel),'초기 세계 구성 중 나온 이적은 관찰·재적 보고가 아님');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

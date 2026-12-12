@@ -65,7 +65,7 @@ function amGenEntry(gy,col,lvAdj){ const ageS=col?22:18; const T=clamp(N(43,8)+(
   if(T<56&&R()<.07){ const h=ri(6,12); e.pot=Math.min(78,e.pot+h); e.hidT=h; }
   if(tmp.inj>.22&&R()<.65){ e.ai=pick(tmp.isP?AM_INJ_P:AM_INJ_B); e.ig=gy-ri(0,W); } /* 부상 이력: 그 학년 시즌 전반을 쉰다 */
   bodyFitAm(e,rS,tot); /* position build + tools toward the body (22e_body, RNG-free; off during world build) */
-  if(!WORLD_BUILD&&!HSD_REPLAY)e.sty=playStyleRoll({id:e.id,isP:!!e.P,pos:e.pos,r:e.r});
+  if(traitIntelOn()&&!HSD_REPLAY)e.sty=playStyleRoll({id:e.id,isP:!!e.P,pos:e.pos,r:e.r});
   return e; }
 function amGenCohort(gy,col,n){ const U=amPipe(); const lv=draftLevelAdj(); for(let i=0;i<n;i++){ const e=amGenEntry(gy,col,lv); U.L[e.id]=e; } } /* 12-08: callers add the extra entrants (amTopUp/amExpTopUp) after the base cohorts, so the base draws stay as they were */
 /* 12-08 (cafe: a 14-club draft had no 3-star prospects; 140 seniors for 154 picks). Each class grows with the league: base n x clubs/10.
@@ -398,7 +398,7 @@ function amLeaders(y,lvl,isP,k,n,gr){ const L=amYearRows(y,lvl).filter(x=>x.isP=
   const asc=isP&&k==='era'; return L.map(x=>Object.assign({v:val(x)},x)).filter(x=>x.v!=null&&(asc||x.v>0)).sort((a,b)=>asc?a.v-b.v:b.v-a.v).slice(0,n||10); }
 /* ---------- 드래프트 후보로(졸업 학년 1월 1일) ---------- */
 function amMat(e){ const ageS=e.c?22:18; const p=newPlayer({age:ageS,base:clamp(amOvr(!!e.P,e.r),20,60),pot:e.pot,college:!!e.c,isP:!!e.P,pos:e.pos,name:e.n});
-  if(!WORLD_BUILD&&!HSD_REPLAY){
+  if(traitIntelOn()&&!HSD_REPLAY){
     p.sty=traitSubject(e).sty;
     if(e.styIntel)p.styIntel=e.styIntel;
   }

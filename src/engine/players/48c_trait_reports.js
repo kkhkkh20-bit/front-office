@@ -1,6 +1,13 @@
 /* Intel lives with the player. A report is private to its club and records one trait. */
 const TRAIT_SOURCE={scout:'스카우트 관찰',game:'맞대결 출전',trade:'트레이드 문의',combine:'컴바인',club:'구단 재적'};
 const TRAIT_CHANCE={scout:.72,game:.035,trade:1,combine:1};
+let _traitSetup=0;
+const traitIntelOn=()=>!(WORLD_BUILD||_traitSetup);
+function withoutTraitIntel(fn){
+  _traitSetup++;
+  try{ return fn(); }
+  finally{ _traitSetup--; }
+}
 function traitSubject(p){
   if(p?.P==null||p.isP!=null)return p;
   const subject={id:p.id,isP:!!p.P,pos:p.pos};
@@ -35,7 +42,7 @@ function traitRecord(p,tid,report){
   (intel[tid]||=[]).push(report);
 }
 function traitObserve(p,tid,source,day=G.day,event=day){
-  if(WORLD_BUILD||!p||!team(tid)||traitOwn(p,tid)||!TRAIT_CHANCE[source])return null;
+  if(!traitIntelOn()||!p||!team(tid)||traitOwn(p,tid)||!TRAIT_CHANCE[source])return null;
   const reports=traitLearned(p,tid);
   if(reports.some(r=>r.s===source&&r.d===day))return null;
   const subject=traitSubject(p), known=traitKnown(p,tid);
@@ -47,7 +54,7 @@ function traitObserve(p,tid,source,day=G.day,event=day){
   return id;
 }
 function traitDeparture(p,tid){
-  if(WORLD_BUILD||tid==null||p.prospect)return;
+  if(!traitIntelOn()||tid==null||p.prospect)return;
   const reports=traitLearned(p,tid);
   for(const k of playStyles(p))if(!reports.some(r=>r.k===k&&!r.old))traitRecord(p,tid,{k,d:G.day,s:'club'});
 }
@@ -60,7 +67,7 @@ function traitScoutGame(g,day){
 }
 /* The same visible trait and manager preference produce the same value for any club. */
 function traitMarketMul(p,tid){
-  if(WORLD_BUILD)return 1;
+  if(!traitIntelOn())return 1;
   const known=traitKnown(p,tid);
   if(!known.length)return 1;
   const mgr=G.mgr?.[tid], mode=G.gplan;
