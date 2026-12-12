@@ -14645,9 +14645,9 @@ T('[선수협 12-03 생성] 첫 진행일에 선수협(회장·사무총장·구
   for(const t of G.teams){ const p=G.players[S.reps[t.id]]; ok(p&&p.team===t.id&&!p.foreign,'선수 대표가 그 구단 국내 선수가 아님 '+t.id); }
   const P=G.players[S.pres.pid]; ok(P&&P.age>=30&&!P.foreign&&(P.svc||0)>=8,'회장이 고참 국내 선수가 아님'); ok(S.pres.until>=G.year&&S.pres.until<=G.year+1,'임기 '+S.pres.until);
   const noSg=x=>JSON.stringify(Object.assign({},x,{sg:null})); /* the generated secretary-general name skips names used today */ const j=noSg(S); const S2=KPA1203(); ok(noSg(S2)===j&&S2.sg&&S2.sg.name,'같은 입력인데 다른 결과'); kpaDaily(G.day+1); ok(G.kpa.v===1,'둘째 날 처리'); });
-T('[선수협 12-03 선거] 정기 선거: 선수 대표 표만 세고, 과반 없으면 결선, 당선자 임기는 2년 뒤 12월까지. 결과 기사와 우리 단장 메일(팝업 없음), 주 난수 없음',()=>{ fresh(); const S=KPA1203(); G.day=KD(11,20); S.pres.until=G.year; const st0=(G.stops||[]).length; const r0=__rngCalls();
+T('[선수협 12-03 선거] 정기 선거: 국내 현역 선수 표를 세고, 과반 없으면 결선, 당선자 임기는 2년 뒤 12월까지. 결과 기사와 우리 단장 메일(팝업 없음), 주 난수 없음',()=>{ fresh(); const S=KPA1203(); G.day=KD(11,20); S.pres.until=G.year; const st0=(G.stops||[]).length; const r0=__rngCalls();
   const E=kpaElCall('reg'); ok(E&&E.c.length>=2&&E.c.length<=3&&E.day===KD(12,1),'후보·투표일 '+(E&&E.c.length)); ok(E.c.every(c=>{ const p=G.players[c.pid]; return p&&!p.foreign&&p.age>=30; }),'후보가 고참 국내 선수가 아님');
-  G.day=KD(12,1); const rec=kpaElect(); ok(rec&&G.kpa.el==null,'선거 안 끝남'); const n=G.teams.filter(t=>S.reps[t.id]!=null).length; const c1=Object.values(rec.rounds[0].cn).reduce((a,b)=>a+b,0); ok(c1===n&&rec.n===n,'표 수 '+c1+' / '+n);
+  G.day=KD(12,1); const rec=kpaElect(); ok(rec&&G.kpa.el==null,'선거 안 끝남'); /* Old→new: newly announced elections count active members rather than club representatives. */ const n=Object.values(G.players).filter(kpaActive).length; ok(rec.member&&n>G.teams.length,'현역 회원 투표 아님'); const c1=Object.values(rec.rounds[0].cn).reduce((a,b)=>a+b,0); ok(c1===n&&rec.n===n,'표 수 '+c1+' / '+n);
   const last=rec.rounds[rec.rounds.length-1].cn; ok(rec.rounds.length===1?last[rec.win]>=Math.floor(n/2)+1||E.c.length===2:rec.rounds.length===2&&Object.keys(last).length===2,'결선 규칙');
   ok(G.kpa.pres.pid===rec.win&&G.kpa.pres.until===G.year+2&&G.kpa.pres.since===G.year,'임기 '+G.kpa.pres.until); ok(G.news.some(x=>/선수협/.test(x.t)&&/(당선|연임)/.test(x.t)),'기사 없음'); ok(G.mail.some(x=>/선거 결과/.test(x.subj)),'메일 없음'); ok((G.stops||[]).length===st0,'멈춤 생김'); ok(__rngCalls()===r0,'주 난수'); });
 T('[선수협 12-03 보궐] 활동비 논란 사퇴: 선수 대표가 직무대행, 14일 뒤 보궐선거로 남은 임기만, 사퇴한 회장은 후보에서 빠지고 사무총장도 바뀐다',()=>{ fresh(); const S=KPA1203(); const old=S.pres.pid, until=S.pres.until, sg=S.sg.name; kpaVacate('scandal');
@@ -22205,6 +22205,64 @@ T('[에이전시 소개 12-12] 에이전시는 리그 외국인 중앙값 근처
   const g=rows.find(e=>e.lg==='CPBL'&&e.ct&&e.ct.y>0&&!e.ct.mi&&!e.fa&&e.a<=OVQ.ageMax);
   if(g){ const w0=ovqRosterContractWhy(g); const old=g.kop; g.kop=agcWin('fm',g); const w1=ovqRosterContractWhy(g); if(old)g.kop=old; else delete g.kop; ok(/보장 계약/.test(w0)&&!/보장 계약/.test(w1),'보장 계약도 에이전시 주선 기간에는 풀린다 '+w0+' / '+w1); }
   const t2=G.user; for(const k of ['ns'])agcState(k,t2).rel=100; const U=agcIntro('ns',3,t2,agcClients('ns'),need); ok(U.every(e=>agcEst('ns',e)>=bar-AGC_SLACK[3]),'우리 구단도 같은 기준');
+});
+T('[선수협 확대 1212] 구단과 무관하게 같은 확정 연봉 삭감 기준과 여론 하락을 적용한다',()=>{
+  fresh(); const S=KPA1203(), me=G.user, ai=G.teams.find(t=>t.id!==me).id;
+  G.pr={fan:55,press:50,hist:[]}; (G.clubT??={})[ai]={fy:G.year,pr:{fan:55,press:50,hist:[]}};
+  const calls=__rngCalls(), rng=__rngState(), y=G.year;
+  for(const tid of [me,ai]){
+    const p=domestic(tid).find(kpaActive); p.sal=100; delete p.faC; delete p.ext; delete p.ctEnd;
+    applyRenewalPay(p,76,y); ok(kpaRel(tid)===50,'기준 미달 '+tid);
+    p.sal=100; applyRenewalPay(p,75,y);
+    ok(p.sal===75&&kpaRel(tid)===45&&prOf(tid).fan===53&&prOf(tid).press===48,'확정 삭감 효과 '+tid);
+    ok(G.news.some(x=>x.tid===tid&&x.t.includes('연봉 25% 삭감')),'성명 누락 '+tid);
+    p.sal=100; applyRenewalPay(p,70,y);
+    ok(kpaRel(tid)===45&&S.log.filter(x=>x.k==='salary'&&x.tid===tid).length===1,'중복 성명 '+tid);
+  }
+  ok(__rngCalls()===calls&&__rngState()===rng,'주 난수 변경');
+});
+T('[선수협 확대 1212] 실제 양쪽 등판과 단기 연투만 혹사 성명을 내고 재처리는 한 번이다',()=>{
+  fresh(); const S=KPA1203(), day=G.day, a=G.user, b=G.teams.find(t=>t.id!==a).id, c=__rngCalls();
+  const side=(tid,starter)=>{
+    const p=domestic(tid).find(p=>p.isP&&kpaActive(p));
+    p.ld=starter?[[day,124,1,[[124,1]]]]:[-3,-2,-1,0].map(d=>[day+d,19,1,[[19,0]]]); p.lsD=starter?[day]:[];
+    return {tid,pitchers:[p.id],sp:starter?p:null,box:new Map([[p.id,{pc:starter?124:19}]])};
+  };
+  const h=side(a,true), away=side(b,false), g={S:{h,a:away}};
+  kpaGameLoad(day,g); ok(kpaRel(a)===50&&kpaRel(b)===45,'정상 선발 또는 4연투');
+  h.box.values().next().value.pc=125; kpaGameLoad(day,g); kpaGameLoad(day,g);
+  ok([a,b].every(tid=>kpaRel(tid)===45&&S.log.filter(x=>x.k==='workload'&&x.tid===tid).length===1),'같은 기준과 중복 방지');
+  ok(__rngCalls()===c,'주 난수 사용');
+});
+T('[선수협 확대 1212] 면담이 대표 관계와 사기를 바꾸고 이적 뒤 대표를 찾는다',()=>{
+  fresh(); const S=KPA1203(), a=G.user, b=G.teams.find(t=>t.id!==a).id;
+  G.day=KD(7,1); const z=__rngCalls(); const movers=[a,b].map(t=>domestic(t)[0]);
+  movers.forEach(p=>{p.mor=60;}); S.rel[b]=30; kpaLog('workload','최근 등판 논란',b);
+  kpaClubMeetings(G.day,'summer');
+  ok(S.meet[a].score===55&&S.meet[b].score===35,'면담 관계값');
+  ok(movers[0].mor===61&&movers[1].mor===59,'양 구단 선수단 사기');
+  const first=JSON.stringify(S.meet); kpaClubMeetings(G.day,'summer');
+  ok(JSON.stringify(S.meet)===first&&movers[0].mor===61&&movers[1].mor===59,'면담 중복');
+  const old=S.reps[a]; G.players[old].team=null; G.day=KD(11,25); kpaClubMeetings(G.day,'winter');
+  ok(S.meet[a].pid!==old&&G.players[S.meet[a].pid].team===a,'떠난 대표');
+  ok(__rngCalls()===z,'주 난수 사용');
+});
+T('[선수협 확대 1212][11-09b] 구형 선거를 보존하고 선택 필드 이관은 멱등이며 세계 생성에서 새 동작을 막는다',()=>{
+  fresh(); delete G.kpa; const z=__rngCalls(); kpaMigrate(); ok(G.kpa==null,'빈 저장에 상태 생성');
+  const S=KPA1203(); G.day=KD(11,20); kpaElCall('reg'); delete S.el.member;
+  S.meet=[]; S.presHist={}; S.award={}; S.concern=[];
+  kpaMigrate(); const j=JSON.stringify(S); kpaMigrate();
+  ok(JSON.stringify(S)===j&&!S.el.member,'멱등 또는 진행 중 선거 변경');
+  const p=domestic(G.user).find(kpaActive); p.sal=50;
+  WORLD_BUILD++; try{ kpaSalarySettled(p,100,G.year); kpaGameLoad(G.cal.open,{}); kpaClubMeetings(G.day,'winter'); kpaWinterAward(G.year,{winners:[]}); }finally{WORLD_BUILD--;}
+  ok(JSON.stringify(S)===j&&__rngCalls()===z,'세계 생성에서 상태 또는 주 난수 변경');
+});
+T('[선수협 확대 1212] 기존 겨울 선수 시상식의 수상 기록을 한 번만 연결한다',()=>{
+  fresh(); const S=KPA1203(), p=domestic(G.user).find(kpaActive), z=__rngCalls();
+  const A={y:G.year,days:{mvp:G.day-1,gg:G.day+5},winter:[{key:'union',day:G.day,winners:[{id:p.id,name:p.name,t:p.team,label:'선수협 글러브(포수)'}]}]};
+  winterAwardsDaily(A,G.year); winterAwardsDaily(A,G.year);
+  ok(S.award.y===G.year&&S.award.winners[0].id===p.id&&S.log.filter(r=>r.k==='award').length===1,'기존 시상식 연결 누락 또는 중복');
+  ok(__rngCalls()===z,'시상식이 주 난수 사용');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
