@@ -64,3 +64,5 @@ section.club-page-body.ov-club-card .ov-club-scroll{overflow:auto;overscroll-beh
 .riv-mk{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;border:1px solid var(--bad);color:var(--bad);font-size:var(--ui-caption,12px);line-height:16px;vertical-align:middle;white-space:nowrap}
 .aff-line .aff-l{margin:4px 0 8px;font-size:var(--ui-body,14px);overflow-wrap:anywhere}
 .edr-aff p{margin:4px 0;font-size:var(--ui-body,14px);overflow-wrap:anywhere}
+
+.riv-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}.riv-list li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:var(--ui-body)}.riv-list li span{font-size:var(--ui-caption);color:var(--muted)}

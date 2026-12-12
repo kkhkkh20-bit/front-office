@@ -197,7 +197,7 @@ function clubBody(s){
         const it=inTabs('setg',[['run','진행'],['rule','경기·규칙'],['view','표시']],'run');
         return wrap(`<div class="setc">${{run,rule,view}[it.cur]}</div>`,'set-tabs',it.bar); }
       return wrap(col('진행',run)+col('경기·규칙',rule)+col('표시·구단 이름',view)); },
-    setsave:()=>H0.set('save'), setuld:()=>H0.set('uld'), setinfo:()=>H0.set('info')}; if(s==='info')return fmOn()?clubFm():ownershipCard(G.user)+prestigeCard()+(G.unemp?'':csec('구단 운영',`<div class="fx-gos">${clubOpsLinks(G.user,true)}</div>`))+clubLoreView(G.user)+csec('구단 인물',figColsBlock(G.user))+csec('구단 레전드',legendsBlock(G.user,!G.unemp))+csec('우승 트로피 진열장',trophyCase(G.user))+(uniRow(G.user)?csec('유니폼',uniRow(G.user)):''); /* UI audit 12-10: the stadium view lives in 시설(구장) and is linked above; */ /* 구단 정보: 하위 메뉴로 따로(사용자 11-08). 휴대폰은 FM 배치 대신 카드로 */
+    setsave:()=>H0.set('save'), setuld:()=>H0.set('uld'), setinfo:()=>H0.set('info')}; if(s==='info')return fmOn()?clubFm():ownershipCard(G.user)+prestigeCard()+(typeof rivCardH==='function'?rivCardH(G.user):'')+(G.unemp?'':csec('구단 운영',`<div class="fx-gos">${clubOpsLinks(G.user,true)}</div>`))+clubLoreView(G.user)+csec('구단 인물',figColsBlock(G.user))+csec('구단 레전드',legendsBlock(G.user,!G.unemp))+csec('우승 트로피 진열장',trophyCase(G.user))+(uniRow(G.user)?csec('유니폼',uniRow(G.user)):''); /* UI audit 12-10: the stadium view lives in 시설(구장) and is linked above; */ /* 구단 정보: 하위 메뉴로 따로(사용자 11-08). 휴대폰은 FM 배치 대신 카드로 */
   const h=mergedBody('club',s,H0);
   return h;
 }

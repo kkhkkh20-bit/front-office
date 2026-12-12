@@ -9,6 +9,10 @@ function affLineH(key){ if(!key||typeof affLikes!=='function')return ''; let A; 
 /* club page fact */
 function rivFactH(tid){ if(typeof rivalsOf!=='function')return ''; let L=[]; try{ L=rivalsOf(tid,2); }catch(e){} const v=L.length?L.map(x=>`<button class="lnk" data-a="lteamGo" data-v="${x.tid}">${esc(tshort(x.tid))}</button>${x.sc>=RIV_HOT?' <small>숙적</small>':''}`).join(', '):'아직 없음';
   return fxFact(`라이벌${hiI(RIV_TIP)}`,v); }
+/* club info (non-FM layout): the same rivals with the reasons */
+function rivCardH(tid){ if(typeof rivalsOf!=='function'||tid==null)return ''; let L=[]; try{ L=rivalsOf(tid,2); }catch(e){}
+  const body=L.length?`<ul class="riv-list">${L.map(x=>`<li><button class="lnk" data-a="lteamGo" data-v="${x.tid}">${esc(tshort(x.tid))}</button>${x.sc>=RIV_HOT?' <b>숙적</b>':''} <span>${esc(rivWhy(tid,x.tid).join(' · '))}</span></li>`).join('')}</ul>`:'<p>아직 라이벌 구단이 없습니다. 같은 연고, 막판 순위 경쟁, 가을야구 맞대결이 쌓이면 생깁니다.</p>';
+  return csec(`라이벌 구단${hiI(RIV_TIP)}`,body); }
 /* standings: a mark next to our rivals */
 function rivMarkH(tid){ if(G.unemp||G.user==null||tid===G.user||typeof rivalsOf!=='function')return ''; let L=[]; try{ L=rivalsOf(G.user,2); }catch(e){ return ''; } const x=L.find(r=>r.tid===tid); if(!x)return '';
   let why=''; try{ why=rivWhy(G.user,tid).join(' · '); }catch(e){} return `<span class="riv-mk" title="${esc(why)}">라이벌</span>`; }
