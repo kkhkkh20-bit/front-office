@@ -153,7 +153,7 @@ function facRefurbCommit(t,S,k,c){const box=facAgeBox(t.id),id=k+':'+G.day+':'+S
 function facRefurb(k){ if(G.unemp)return '맡은 구단이 없습니다.'; const box=G.fac, a=k==='hq'?facHqAge(G.user,box):null;
   if(a)(box.age=box.age||{}).hq=a;
   const S=k==='hq'?(a?{it:box.it,A:box.age,bld:box.bld||{}}:null):facAgeStore(team(G.user)); if(!S||!FACI[k])return '없는 시설입니다.'; if((S.it[k]||0)<(k==='hq'?1:2)||!S.A[k])return '보수할 시설이 없습니다.'; if(S.bld[k])return '공사 중입니다.';
-  const id=k+':'+G.day+':'+S.it[k];if((G.fac.refurbs||[]).some(r=>r.id===id))return '오늘 이 시설의 보수 공사를 이미 마쳤습니다.';const c=facRefurbCost(k); if(spendable(G.user)<c)return `자금이 부족합니다(${capexTxt()}). 보수비 ${money(c)}이 필요합니다.`;return facRefurbCommit(team(G.user),S,k,c)?'':OWNER_CAPITAL_SHORT; }
+  const id=k+':'+G.day+':'+S.it[k];if((G.fac.refurbs||[]).some(r=>r.id===id))return '오늘 이 시설의 보수 공사를 이미 마쳤습니다.';const c=facRefurbCost(k); if(spendable(G.user)<c)return `자금이 부족합니다. 보수비 ${money(c)}이 필요합니다. ${spendWhy()}.`;return facRefurbCommit(team(G.user),S,k,c)?'':OWNER_CAPITAL_SHORT; }
 function facAgeYear(){ for(const t of G.teams){ const S=facAgeStore(t); if(!S)continue;
   for(const k of [...FACK,...(S.A.hq&&!WORLD_BUILD?['hq']:[])]){ const lv=S.it[k]||0; if(lv<(k==='hq'?1:3)||S.bld[k])continue; const age=G.year-S.A[k].y;
     const raw=FACI[k].c[Math.min(lv,FACI[k].c.length-1)]*FAC_AGE.fix,wasRepair=!S.mine&&age>=FAC_AGE.warn&&(t.cash||0)>Math.max(3000,raw*2),oldRoll=k!=='hq'&&age>=FAC_AGE.old&&!wasRepair,candidate=t.id!==ME()&&age>=FAC_AGE.warn,c=candidate?facRefurbCost(k,t.id):0,repair=candidate&&(t.cash||0)>Math.max(3000,c*2);let draw;if(oldRoll)draw=R();if(repair&&facRefurbCommit(t,S,k,c))continue; /* 사임 뒤 전 구단도 AI가 보수한다. 옛 노후 굴림 슬롯은 그대로 소비한다. */

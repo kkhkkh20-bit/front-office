@@ -216,15 +216,18 @@ function stxModel(sources,y,lvl,tab,side,tid,qual,dpos){
   return {rows,league,cols:STX_COLS[tab].concat(extra),clubs:[...new Set(S.flatMap(x=>x.lines.map(h=>h.t)))].filter(t=>t!=null).sort((a,b)=>a-b)};
 }
 function stxTable(tab,cols,rows){
+  const available=[['club','구단','club'],...cols], id='stats:'+tab+(tab==='pitch'?':'+(UI.stx?.side==='bat'?'bat':'pit'):''), defaults=available.map(c=>c[0]);
+  const control=rcolControl(id,available,defaults,'선수 이름');
+  cols=rcolResolve(id,available,defaults).map(k=>available.find(c=>c[0]===k));
   const state=UI.ls?.[tab]||{k:STX_DEFAULT[tab],dir:STX_LOW.has(STX_DEFAULT[tab])?1:-1};
-  const all=[['name','선수'],['club','구단'],...cols];
+  const all=[['name','선수'],...cols];
   const k=all.some(c=>c[0]===state.k)?state.k:STX_DEFAULT[tab];
   const sorted=stxSortRows(rows,k,state.dir);
   const heads=all.map(([key,label])=>`<th scope="col"${key===k?` aria-sort="${state.dir>0?'ascending':'descending'}"`:''}>
     <button type="button" data-a="stxSort" data-v="${esc(key)}">${esc(label)}${key===k?(state.dir>0?' ▲':' ▼'):''}</button></th>`).join('');
   const body=sorted.map(r=>`<tr><th scope="row"><button class="lnk" data-a="player" data-v="${r.id}">${esc(r.name)}</button></th>
-    <td>${esc(r.club)}</td>${cols.map(([key,,fmt])=>`<td class="${key===k?'stx-key':''}">${fmt==='wl'?r.wlText:stxDisplay(r[key],fmt)}</td>`).join('')}</tr>`).join('');
-  return `<div class="stx-scroll" tabindex="0" role="region" aria-label="${STX_TABS[tab]} 표"><table class="stx-table"><thead><tr>${heads}</tr></thead>
+    ${cols.map(([key,,fmt])=>`<td class="${key===k?'stx-key':''}">${fmt==='club'?esc(r.club):fmt==='wl'?r.wlText:stxDisplay(r[key],fmt)}</td>`).join('')}</tr>`).join('');
+  return `<div class="row between rcol-toolbar"><span></span>${control}</div><div class="stx-scroll" tabindex="0" role="region" aria-label="${STX_TABS[tab]} 표"><table class="stx-table"><thead><tr>${heads}</tr></thead>
     <tbody>${body||`<tr><td colspan="${all.length}" class="stx-empty">선택한 조건에 해당하는 경기 기록이 없습니다.</td></tr>`}</tbody></table></div>`;
 }
 function statsTableView(tab){
