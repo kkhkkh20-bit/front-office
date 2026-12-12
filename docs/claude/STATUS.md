@@ -2,6 +2,12 @@
 
 Updated 2026-12-12.
 
+## longrun-fix-1212-ready
+
+- 창원 chronic deficit: payroll line capped by last settlement's affordability (b3PayAfford), AI 'tight' on deficit+overpay, full debt relief from unused support room once payroll is within the line. Expansion: 'next' plan, founding fund 60/50/40억, special-draft value expSdVal, special-draft picks untradeable through the first season. Report and tables: [longrun-fix-1212.md](longrun-fix-1212.md).
+- 3 seeds x 20: 창원 negative seasons 9/10/15 -> 2/2/6; expansion yrs 1-3 .434/.448/.389 (was .388/.333); yrs 4-6 still weak (.316-.420), open follow-up.
+- Passed: static, 장기 12-12 (5), 11-09b (29), 12-11 (129), same-output vs main 0bca6578. 창단 4 failures = same 4 on main.
+
 ## Team meetings
 
 - meetings-1212-ready is based on main e6082bbe6. Season review, pre-FA and draft briefs are recorded in the inbox. See [verification and captures](meetings-1212.md).
@@ -28,16 +34,6 @@ Updated 2026-12-12.
 
 - Ready branch: hsl-stage4-1212-ready, based on main 0b3ae2c9b.
 - High-school senior careers, college returnees, school prestige and the two candidate views are described in hs-league4-1212.md. Calibration applies a 44-player varsity limit and records general college entrants separately.
-
-## High-school league stage 3
-
-- Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
-- Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
-
-## Expansion nicknames ready
-
-- exp-nick-1212-ready is based on main 1ee9b38ac. Ten new names and marks preserve the stored names and art of existing clubs. Evidence and captures are in [exp-nick-1212.md](exp-nick-1212.md).
-- Build, static, badges, 12-11, 11-09b and three-seed initial world/RNG checks passed. Founding tests passed 55/58, with all three failures reproduced on unchanged main.
 
 ## Other handoffs from main
 
