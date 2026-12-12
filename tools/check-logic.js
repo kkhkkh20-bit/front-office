@@ -5482,7 +5482,7 @@ T('[검수 11-09e] 학교·정보망 기록은 구단별: 후원·귀띔·관전
   G.day=dnum(G.year,10,1); schDaily(); ok(schRel(S2,ai[1].id)===Math.min(100,rA+5)&&schRel(S2,ai[2].id)===rB,'지명 친분이 지명 구단이 아니라 '+schRel(S2,ai[1].id)+'/'+rA+' '+schRel(S2,ai[2].id)+'/'+rB); });
 T('[검수 11-09e] 스카우트 배치·보고서: 오차가 가장 작은 담당, 해외 파견자는 국내 선수를 안 보고, 메일 승인은 적힌 사람만, 기한 지나면 다시 제안, 한도까지 배치안, 실제 한도 안내, 같은 확신도 경계',()=>{ fresh();
   const p=(G.draftClass||[]).map(id=>G.players[id]).find(q=>q&&q.prospect&&q.region); const mk=(sk,spec,role,reg)=>Object.assign(mkScout(sk),{spec,role,region:reg,since:-999});
-  const A=mk(3,null,'am',p.region), B=mk(3,p.isP?'P':'B','am',p.region); G.scouts=[A,B]; ok(bestScout(p.region,p).id===B.id,'오차가 큰 담당을 고름'); const r=scoutReport(p); ok(r.who.includes(B.name)&&Math.abs(r.sd-prosSd(Object.assign({},B,{skill:effSkill(B)}),p))<1e-9,'보고서 오차가 최소 담당 기준이 아님');
+  const A=mk(3,null,'am',p.region), B=mk(3,p.isP?'P':'B','am',p.region); A.area=B.area=areaOf(p); B.staff={...A.staff,identity:B.id}; /* Hold familiarity and profile fixed so the fixture isolates the specialty advantage. */ G.scouts=[A,B]; ok(bestScout(p.region,p).id===B.id,'오차가 큰 담당을 고름'); const r=scoutReport(p); ok(r.who.includes(B.name)&&Math.abs(r.sd-prosSd(Object.assign({},B,{skill:effSkill(B)}),p))<1e-9,'보고서 오차가 최소 담당 기준이 아님');
   G.scouts=[mk(5,null,'intl','us')]; const own=playersOf(G.user).find(q=>!q.foreign); ok(!scoutReport(own).who.includes(G.scouts[0].name),'미국 파견 스카우트가 국내 선수 평가');
   G.scouts=REG.map(rg=>mk(3,null,'pro',rg)); G.scoutAuto=false; G.unemp=false; G.day=dnum(G.year,4,1); const P=scoutPlan().filter(x=>x.move); ok(P.length>0,'시험 준비: 제안 없음'); const m0=G.mail.length; scoutSuggest(); const m=G.mail.find(x=>x.subj.includes('배치 제안')); ok(m&&G.mail.length===m0+1,'제안 메일 없음'); const v=m.acts[0].v; ok(v.split('|').length===P.length&&P.every(x=>v.includes(x.s.id+':'+x.role+':'+x.key)),'메일 승인값이 메일 목록과 다름');
   scoutSuggest(); ok(G.mail.length===m0+1,'같은 달 같은 제안이 중복'); G.day=dnum(G.year,5,1); scoutSuggest(); ok(G.mail.length===m0+1,'다음 달 같은 제안을 다시 보냄'); /* 같은 제안은 다시 보내지 않고 지난 메일로 그대로 적용한다(플레이 리뷰 11-12) */
@@ -22216,6 +22216,7 @@ T('[scenarios 12-12] 기본 새 게임은 시나리오와 무관: G.scn 없음, 
   const L=__src1122('src/ui/shell/01_layout.js'); ok(L.includes('data-a="scnMode"')&&L.includes('시나리오로 시작')&&L.includes("if(st==='scn')return scnPickView();"),'새 게임 화면 카드와 단계');
   const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v);')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
 });
+function fob1212Pl(pred){ const L=Object.values(G.players).filter(p=>p.foreign&&p.team!=null&&!p.isP===!p.isP); for(const p of L){ if(pred&&!pred(p))continue; p.hist=(p.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=6;k++)p.hist.push({y:G.year-k,lvl:'1군',t:p.team,war:2,pa:400,g:120}); return p; } return null; }
 T('[외국인 OB 12-12] 은퇴한 외국인 선수는 고국 리그 코치·스카우트·에이전트 기록을 얻고, 해외 구단 주요 인물과 경력 줄에 나온다(주 난수 없음, 두 번 불러도 하나)',()=>{ fresh(); G.fob=[];
   const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); ok(p,'후보 선수'); const t=p.team; p.retY=G.year; p.team=null;
   const r0=__rngCalls(); const f=fobRetire(p); ok(__rngCalls()===r0,'주 난수 그대로');
