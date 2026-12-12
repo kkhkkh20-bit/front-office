@@ -52,7 +52,7 @@ function pfReportTab(p){ let rp; try{ rp=rpOwnView(p,scoutReport(p)); }catch(e){
   return `<div class="pfr"><section class="card pfr-head"><div class="pfr-vd ${V.c}">${esc(V.t)}</div><div class="small muted">${esc(rp.who||'스카우트')} · 정확도 ${esc(rp.conf||'-')}</div>
    <div class="pfr-stars"><div><span class="pfr-k">현재 능력</span>${hideOvr(p)&&rp.cur==null?'?':pfStarOf(rp.cur)}<span class="pfr-tx">${rp.cur!=null?esc(curBand(rp.cur)):'판단 불가'}</span></div><div><span class="pfr-k">잠재력</span>${T?potStars(T.st):'?'}<span class="pfr-tx">${T?esc(T.l):'담당 스카우트가 없어 판단할 수 없습니다'}</span></div></div></section>
    ${prospectReviewView(p,true)}
-   <div class="pfr-grid"><section class="card"><h3>장점</h3>${li(PC.pro,'pro')}</section><section class="card"><h3>단점</h3>${li(PC.con,'con')}</section>
+   <div class="pfr-grid panel-flow"><section class="card"><h3>장점</h3>${li(PC.pro,'pro')}</section><section class="card"><h3>단점</h3>${li(PC.con,'con')}</section>
    <section class="card pfr-role"><h3>역할 · 포지션</h3><dl class="pfr-kv"><dt>최적 역할</dt><dd>${rp.role?esc(rp.role):'판단 불가'}</dd><dt>지금 역할</dt><dd>${esc(role||'-')}</dd><dt>포지션</dt><dd>${esc(posLabel(p))}${!p.isP&&subsOf(p).length?` (${subsOf(p).map(k=>POSK[k]||k).join('·')} 가능)`:''}</dd><dt>유형</dt><dd>${esc(rp.arch||'-')}</dd></dl></section>
    ${p.prospect||p.fdPool?'':pfPosCmp(p)}</div></div>`; }
 /* ---------- 계약 frame + actions menu ---------- */

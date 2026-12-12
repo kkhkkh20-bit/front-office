@@ -456,6 +456,7 @@
       "src/ui/career/49b_bonds.js",
       "src/ui/market/50_offer_consult.js",
       "src/ui/components/51_table_pager.js",
+      "src/ui/components/52_panel_flow.js",
       "src/ui/components/52_more_menu.js",
       "src/ui/components/53_person_card.js",
       "src/ui/components/54_list_tools.js",
@@ -690,7 +691,8 @@
       "src/css/zz_features/66_face_pick_stars_1210.css",
       "src/css/zz_features/71_ui_fix_1211.css",
       "src/css/zz_features/72_roster_table_1212.css",
-      "src/css/zz_features/73_stats_tables_1212.css"
+      "src/css/zz_features/73_stats_tables_1212.css",
+      "src/css/components/80_panel_flow.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

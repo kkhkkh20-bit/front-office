@@ -208,7 +208,7 @@ function ulView(){ if(!G)return ''; ulProbe(); const U=ulDisplayState(uld()), pg
   { const ed=ulEdited(); if(ed&&cols&&cols.length)cols[0]=`<div class="note bad ul-edited" role="status">${esc(ed)}</div>`+(cols[0]||''); } /* 편집된 저장: 래더 등록을 막은 이유(22d_edited). 편집 안 한 저장에는 아무것도 보이지 않는다 */
   if((pg==='lobby'||pg==='rank')&&cols&&cols.length&&typeof ulNickNudge==='function'){ const nk=ulNickNudge(); if(nk)cols[0]=nk+(cols[0]||''); } /* 닉네임 권유(구단주 11-19): 자동 이름 그대로일 때만, 로비·순위 */
   const top=fmOn()?'':subTabs('uld'), body=wide?`<div class="setc ul-c2">${cols[0]}</div><div class="setc">${cols[1]||''}</div>`:cols.map(c=>`<div class="setc">${c||''}</div>`).join('');
-  return `${top}${pg==='data'?UL._dbar:''}<div class="setx ws-own ulx ul-p-${pg}${wide?' ul-wide2':''}">${body}</div>`; }
+  return `${top}${pg==='data'?UL._dbar:''}<div class="setx panel-flow ws-own ulx ul-p-${pg}${wide?' ul-wide2':''}">${body}</div>`; }
 Object.assign(A,{
   ulGoPg(v){ ulGo(v); render(); try{ scrollTo(0,0); }catch(e){} },
   async ulStartGo(){ ulGo('league'); render(); await ulStart(); },
