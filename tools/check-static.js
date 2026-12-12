@@ -87,6 +87,10 @@ parsed.forEach((P,gi)=>{ const lexPos={}, fnBody={}; for(const d of decls)if(d.g
   parsed.forEach((P,gi)=>{ if(GROUPS[gi].name!=='engine')return; walk.simple(P.ast,{
     AssignmentExpression(n){ if(isGP(n.left)&&!/apDirty\(\)/.test(P.text.slice(n.end,n.end+40)))errors.push(`[선수 목록 캐시] ${P.fileOf(n.start)}: G.players[...] 쓰기 뒤에 apDirty(); 가 없습니다 (01_rules apList)`); },
     UnaryExpression(n){ if(n.operator==='delete'&&isGP(n.argument)&&!/apDirty\(\)/.test(P.text.slice(n.end,n.end+40)))errors.push(`[선수 목록 캐시] ${P.fileOf(n.start)}: delete G.players[...] 뒤에 apDirty(); 가 없습니다 (01_rules apList)`); } }); }); }
+/* 패치 노트 id 중복 (12-13): 병합 때 같은 항목이 다시 붙으면 팝업 본 기록이 꼬인다. 2026-11-17-photo는 서로 다른 두 공지라 예외 */
+{ const PN_DUP_OK=new Set(['2026-11-17-photo']), t=fs.readFileSync(path.join(ROOT,'src/ui/media/75_patch_notes.js'),'utf8'), a=t.indexOf('const PATCH=['), b=t.indexOf('const PATCH_KEY=',a);
+  if(a<0||b<0)errors.push('[패치 노트] PATCH 배열을 찾지 못했습니다.'); else { const n={}; for(const m of t.slice(a,b).matchAll(/\{id:'([^']+)'/g))n[m[1]]=(n[m[1]]||0)+1;
+    const d=Object.entries(n).filter(([k,c])=>c>1&&!PN_DUP_OK.has(k)); if(d.length)errors.push('[패치 노트 id 중복] '+d.map(([k,c])=>k+' x'+c).join(', ')+' — 병합 때 다시 붙은 항목입니다. 첫 항목만 남기세요.'); } }
 /* 결과 */
 const nDecl=decls.length;
 if(warns.length)console.log(warns.join('\n'));
