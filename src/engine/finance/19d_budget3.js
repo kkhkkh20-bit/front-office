@@ -26,6 +26,8 @@ function b3PayLine(t,fy){ if(t.indie)return 0; const m=(t.owner==='profit'?.92:t
    player salaries, signing bonuses, options and one-offs: surplus sweep, floor levy, luxury tax, firing/release settlements) - foreign salaries - a 10% cap allowance for bonuses; never below 70% of the cap. Every parent-company club (user and AI alike),
    only after a played settlement (G.startY), so new worlds and the first season are unchanged. Read only, no RNG */
 const B3_AFF_SUP=.9, B3_AFF_BON=.1, B3_AFF_MIN=.7, B3_AFF_PAY={'국내 선수 연봉':1,'외국인 선수 연봉':1,'FA·다년 계약금':1,'계약 옵션 지급':1}, B3_AFF_ONE=/^모기업 광고·후원 조정|^하한 미달|^경쟁균형세|경질 정산금$|^방출 정산금/; /* one-offs and lines that follow the payroll itself */
+/* Settlement debt relief (08_season_events, longrun 12-12): payroll is within the affordable line from the last settlement. False before the first played settlement, for independent clubs and in grace seasons (b3PayAfford is Infinity there) */
+function b3Restrained(t,y){ try{ const A=b3PayAfford(t,y); return Number.isFinite(A)&&capPay(t.id)<=A; }catch(e){ return false; } }
 function b3PayAfford(t,fy){ const H=G.last, f=H&&H.y===fy-1&&G.startY!=null&&H.y>=G.startY&&H.fins?H.fins[t.id]:null; if(!f||t.indie||!Array.isArray(f.exp)||!(f.ownRev>0)||fNewBonus(t.id,fy))return Infinity; /* a new club in its grace seasons keeps the founding owner's line */
   const cap=capOf(fy), run=sum(f.exp.filter(x=>!B3_AFF_PAY[x[0]]&&!B3_AFF_ONE.test(x[0])).map(x=>x[1]||0)), fp=(f.exp.find(x=>x[0]==='외국인 선수 연봉')||[])[1]||0;
   return Math.round(Math.max(cap*B3_AFF_MIN,f.ownRev+supportCap(t)*B3_AFF_SUP-run-fp-cap*B3_AFF_BON)); }

@@ -21518,7 +21518,10 @@ T('[장기 12-12] 구단주 연봉 기준선은 지난 결산의 자체 수입·
     G.last={y:G.year,fins:{[t.id]:fin(5000)}}; ok(b3PayLine(t,fy)===Math.min(base,Math.round(cap*.7)),'바닥은 상한 70%');
     G.last={y:G.year,fins:{[t.id]:fin(90000)}}; ok(b3PayLine(t,fy)===base,'수입이 충분한 구단까지 깎음');
     G.last={y:G.year,fins:{[t.id]:fin(30000)}}; G.startY=G.year+1; ok(b3PayLine(t,fy)===base,'실제로 치른 첫 결산 전(새 세계)에 적용');
-    G.startY=G.year; t.born=fy; ok(b3PayLine(t,fy)===base,'창단 유예 구단에 적용');
+    G.startY=G.year; t.born=fy; ok(b3PayLine(t,fy)===base,'창단 유예 구단에 적용'); ok(b3Restrained(t,fy)===false,'창단 유예 구단을 부채 전액 정리 대상으로 봄');
+    if(b0==null)delete t.born; else t.born=b0; G.last={y:G.year,fins:{[t.id]:fin(90000)}}; ok(b3Restrained(t,fy)===(capPay(t.id)<=b3PayAfford(t,fy)),'연봉이 감당 기준 안이면 부채 정리 대상');
+    G.last={y:G.year,fins:{[t.id]:fin(5000)}}; ok(b3Restrained(t,fy)===(capPay(t.id)<=Math.round(cap*.7)),'감당 기준을 넘는 연봉이면 45% 규칙 유지');
+    G.startY=G.year+1; ok(b3Restrained(t,fy)===false,'첫 결산 전(새 세계)에 부채 전액 정리');
   }finally{ G.last=L0; G.startY=s0; if(b0==null)delete t.born; else t.born=b0; } });
 T('[장기 12-12] 신생 구단: 창단 때 내년 도전 계획, 유예 세 시즌 모기업 창단 지원이 지원 한도에 더해지고 다른 구단은 0',()=>{ const tid=expMake(false), t=team(tid);
   ok(t.plan&&t.plan.k==='next'&&t.mode==='mid','창단 계획 '+JSON.stringify(t.plan)+' '+t.mode);
