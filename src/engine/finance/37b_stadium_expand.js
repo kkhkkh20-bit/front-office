@@ -56,7 +56,7 @@ function stadXpWhy(tid,k){ const X=STADX_K[k]; if(!X)return '없는 공사입니
   const D=stadXpDem(tid); if(!D)return '증설 명분이 될 관중 기록이 아직 없습니다(홈 36경기 이상 또는 지난 시즌 기록).';
   if(!stadXpDemOk(D))return `좌석 점유율 ${stadXpPct(D.occ)}%, 매진 ${D.so}회로는 시가 증설을 검토하지 않습니다. 점유율 85% 이상이거나 매진이 잦아야 합니다.`;
   if(t.trust<STADX_RULE.trust)return `구단주 신뢰(${t.trust})가 ${STADX_RULE.trust} 이상이어야 구단주가 증설을 허락합니다.`;
-  const cc=stadXpCost(k).club; if(spendable(tid)<cc)return `구단 부담분 ${money(cc)}을(를) 낼 여력이 없어 구단주가 미룹니다(쓸 수 있는 돈 ${money(Math.max(0,spendable(tid)))}).`;
+  const cc=stadXpCost(k).club; if(spendable(tid)<cc)return `구단 부담분 ${money(cc)}을(를) 낼 여력이 없어 구단주가 미룹니다(${tid===ME()?spendWhy(tid):'쓸 수 있는 돈 '+money(Math.max(0,spendable(tid)))}).`;
   return ''; }
 function stadXpOdds(tid){ const t=team(tid), D=stadXpDem(tid)||{occ:.8,so:0,n:1}; return clamp(.3+(cityRel(tid)-50)/100+((t.trust??50)-50)/150+((t.market||1)-1)*.4+(D.occ-STADX_RULE.occ)*2+Math.min(.5,D.so/Math.max(1,D.n))*.3,.1,.85); }
 /* 1) 시에 협의 제안 */
@@ -71,7 +71,7 @@ function stadXpExpire(tid){ const S=stadOf(tid), q=S.xq; if(!q||q.stage!=='ok'||
   if(tid===ME())mail('운영팀','관중석 증설 합의 만료',`공사 기간 안에 착공하지 않아 ${X?X.l:'증설'} 합의가 끝났습니다. 다시 하려면 시와 새로 협의해야 합니다.`,{kind:'구장'}); return true; }
 /* 2) 합의 뒤 착공: 구단 몫을 내고 인허가를 신청한다 */
 function stadXpStart(tid){ const S=stadOf(tid), q=S.xq; if(!q||q.stage!=='ok')return '시와 합의한 증설이 없습니다.'; if(stadXpExpire(tid))return '증설 합의의 착공 기한이 지났습니다. 시와 다시 협의해야 합니다.'; if(!stadWindow())return '증설 공사는 시즌이 끝난 뒤(10월~2월)에만 시작할 수 있습니다.'; if(S.proj)return '신구장 사업 중에는 옛 구장을 늘리지 않습니다.';
-  const X=STADX_K[q.k], C=stadXpCost(q.k), t=team(tid), me=tid===ME(); if((q.esc||0)<C.club&&spendable(tid)+(q.esc||0)<C.club)return `구단 부담분 ${money(C.club)}이 필요합니다(${me?capexTxt():'쓸 수 있는 돈 '+money(Math.max(0,spendable(tid)))}).`;
+  const X=STADX_K[q.k], C=stadXpCost(q.k), t=team(tid), me=tid===ME(); if((q.esc||0)<C.club&&spendable(tid)+(q.esc||0)<C.club)return `구단 부담분 ${money(C.club)}이 필요합니다(${me?spendWhy(tid):'쓸 수 있는 돈 '+money(Math.max(0,spendable(tid)))}).`;
   if(!ownerCapitalOK(tid,C.club,!me))return OWNER_CAPITAL_SHORT; const fy=ownerCapitalUse(tid,C.club); if(fy!=null)q.b3fy=fy;
   const esc=Math.min(C.club,q.esc||0), due=C.club-esc; /* AI가 협의 때 떼어 둔 몫은 이미 낸 돈 */
   let sup=0; if(me){ const k0=due>0?spendPay(due,1):0; sup=due-k0; ledgerMe('stad',k0); } else ledger(tid,'stad',due,{me:false}); if(esc<(q.esc||0))t.cash+=(q.esc-esc); q.esc=0;

@@ -4,7 +4,11 @@ Updated 2026-12-12.
 
 ## long-save-crash-1212-ready
 
-- Cafe 12-12: iPhone Safari tab killed on each inbox decision in a ~75-season save. Cause: autosave held the whole old save text + new text + Worker copy + svcPack's two whole parses. Fix: streamed per-key Worker packing, fingerprint instead of old text, per-render linkMap/mailStatus memo, pitchY/batPY keep 20 seasons (load + year turn). 68 MB save at 4x: spike 701-796 -> 248-268 MB, click 270-376 -> 204-261 ms. Same-output PASS. See: `long-save-crash-1212.md`.
+- Cafe 12-12 iPhone crash on inbox decisions in ~75-season saves: autosave no longer holds whole-save texts (streamed Worker packing, fingerprint), per-render linkMap/mailStatus memo, pitchY/batPY keep 20 seasons. 68 MB save, 4x: spike 701-796 -> 248-268 MB, click 270-376 -> 204-261 ms. `long-save-crash-1212.md`.
+
+## cash-display-1212-ready
+
+- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
 
 ## rest-rule-fix-1212-ready
 
