@@ -7083,7 +7083,7 @@ T('[창단 구단] 유예 중에는 단기 승률 지시가 없고, 신뢰가 �
   for(let i=0;i<25;i++){ gmTurnover(); mgrFireOff(); } ok((t.gm.id||t.gm.name)===gid,'AI 신생 구단 단장이 유예 중 경질'); ok(G.mgr[ai].id===mid,'AI 신생 구단 감독이 유예 중 경질');
   t.born=G.year-5; let fired=false; for(let i=0;i<25&&!fired;i++){ gmTurnover(); fired=(t.gm.id||t.gm.name)!==gid; } ok(fired,'유예가 끝난 꼴찌 구단 단장도 바뀌지 않음(점검이 무의미)'); });
 T('[창단 단장] 수락 뒤 11월 20일 전에는 취소할 수 있고, 취소하면 원래 구단에 남는다',()=>{ const go=cancel=>{ fresh(); G.rep=70; expPropose(); const E=G.exp; E.stage='approved'; E.ay=G.year; G.mail=[]; expGmOffer(); const e=G.evs.find(x=>x.k==='expGm'&&!x.done); ok(e,'준비 실패: 창단 단장 제안 없음');
-    ok(e.opts[0].fx.includes('11월 20일 부임 뒤에는 되돌릴 수 없습니다'),'수락 안내에 되돌릴 수 없는 시점 없음'); const old=G.user, rep0=G.rep; evPick(e.id,0); ok(E.userGm&&expGmCanCancel(),'수락했는데 취소할 수 없음');
+    /* old: '11월 20일 부임 뒤에는 되돌릴 수 없습니다' → new (12-12 GM takes office the day after the KS): */ ok(e.opts[0].fx.includes('한국시리즈가 끝난 다음 날')&&e.opts[0].fx.includes('부임한 뒤에는 되돌릴 수 없습니다'),'수락 안내에 되돌릴 수 없는 시점 없음'); const old=G.user, rep0=G.rep; evPick(e.id,0); ok(E.userGm&&expGmCanCancel(),'수락했는데 취소할 수 없음');
     const m=G.mail.find(x=>x.id===e.mid); ok(m&&(m.acts||[]).some(a=>a.a==='expGmCancel'),'소식함 결과에 수락 취소 버튼 없음');
     if(cancel){ const r=expGmCancel(); ok(!E.userGm&&!expGmCanCancel()&&r.includes('취소'),'취소 처리 안 됨: '+r); ok(G.rep===rep0-1,'모기업 관계 비용(명성 -1) 없음 '+G.rep); ok(G.mail.some(x=>(x.subj||'').includes('수락 취소 확인')),'취소 확인 메일 없음'); }
     const tid=expDraft(); return {old,tid,E}; };
@@ -23517,6 +23517,37 @@ T('[12-10 양대 리그] 결정전: 리그별 1위·3위 동률은 그 리그 �
   __seed(1214); fresh(); LG2ADD(14); G.cal=buildCalendar(G.year); ok(!lg2Split(),'14구단 단일 리그');
   G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:50+i*2,l:94-i*2,t:0}; }); st=standingsNow(); G.sea.rec[st[5].tid]={...G.sea.rec[st[4].tid]}; G.day=G.cal.end+1; G.ps=null; seasonEnd();
   ok(G.ps&&G.ps.round==='tb'&&G.ps.cur.regularTie.place===5&&!G.ps.lg2Pend,'14구단 5위 결정전'); });
+const EXP1212=userGm=>{ fresh(); const C=(expManCands()[0])||popExpScores().sort((a,b)=>b.score-a.score)[0]; expPropose(C,{man:true}); const E=G.exp; delete E.vd; E.stage='approved'; E.ay=G.year; E.userGm=!!userGm; const ps0=G.ps; G.ps={...(G.ps||{}),done:true,finDay:G.day-1}; return {E,restore:()=>{ G.ps=ps0; }}; };
+T('[창단 12-12 취임일] 신생 구단 단장은 한국시리즈가 끝난 다음 날 부임하고 그날 구단이 리그에 들어오며, 부임 뒤에는 수락을 되돌릴 수 없다',()=>{ const {E,restore}=EXP1212(true); try{ const n0=G.teams.length, u0=G.user; ok(G.day<dnum(G.year,11,20),'시험 날짜');
+    G.ps.finDay=G.day; ok(expFound()===null&&G.teams.length===n0&&G.user===u0,'한국시리즈 당일에는 부임하지 않음'); ok(expGmCanCancel(),'부임 전에는 취소 가능');
+    G.ps.finDay=G.day-1; const tid=expFound(); ok(tid===n0&&G.teams.length===n0+1,'다음 날 창단 '+tid);
+    ok(G.user===tid&&G.gmSinceD===G.day&&E.gmD===G.day&&E.pre===tid,'사용자 단장 부임일'); ok(!G.mgr[tid]&&(G.mmarket||[]).length>0,'감독은 단장이 뽑는다(창단 감독은 시장에서 대기)');
+    ok(domestic(tid).length>=50-n0-2,'선수단 '+domestic(tid).length); ok(!expGmCanCancel()&&/부임한 뒤/.test(expGmCancel()),'부임 뒤 취소 불가');
+    ok(JSON.stringify(G.mail||[]).includes('창단 단장 부임'),'부임 메일'); ok(expFound()===null&&G.teams.length===n0+1,'두 번 창단하지 않음'); } finally{ restore(); } });
+T('[창단 12-12 드래프트 전 FA] 11월 20일 특별지명은 그날 로스터로 보호 명단을 정하고, 신생 구단이 그 전에 FA로 데려온 선수는 지명 대상이 아니며 구단은 하나만 생긴다',()=>{ const {E,restore}=EXP1212(false); try{ const tid=expFound(); const X=G.teams.find(t=>t.id!==tid&&domestic(t.id).length>25).id;
+    const q=domestic(X).sort((a,b)=>ovr(b)-ovr(a))[0]; q.team=tid; /* signed by the new club before the draft */
+    const Y=G.teams.find(t=>t.id!==tid&&t.id!==X).id; const r=domestic(Y).sort((a,b)=>ovr(a)-ovr(b))[0]; r.team=X; /* moved before the draft: belongs to X on draft day */
+    const P=expSdPool(tid); ok(P.every(x=>x.c.every(id=>G.players[id].team===x.o)),'보호 명단은 특별지명 날 로스터 기준'); ok(P.every(x=>!x.c.includes(q.id)),'FA 영입 선수가 지명 후보');
+    const n=G.teams.length, mine=domestic(tid).length; expDraft(); ok(G.teams.length===n&&E.tid===tid&&E.pre==null,'특별지명이 구단을 또 만듦'); ok(q.team===tid,'FA 영입 선수가 남음');
+    ok(domestic(tid).length>=mine+P.length-1&&domestic(tid).length>=50,'지명 선수 합류 '+domestic(tid).length); ok(E.stage==='idle'&&E.last===G.year,'창단 마감'); } finally{ restore(); } });
+T('[창단 12-12 AI 동일 규칙] AI가 맡는 신생 구단도 같은 날 단장이 정해지고 같은 선수단으로 시작해 FA 시장에 참여하며, 세계 생성 중에는 앞당기지 않는다',()=>{ let nU, nA, tidA;
+  { const {restore}=EXP1212(true); try{ const t=expFound(); nU=domestic(t).length; } finally{ restore(); } }
+  { const {E,restore}=EXP1212(false); try{ const u0=G.user; WORLD_BUILD=1; try{ ok(expFound()===null,'세계 생성 중 창단'); }finally{ WORLD_BUILD=0; }
+      tidA=expFound(); nA=domestic(tidA).length; const t=team(tidA); ok(G.user===u0,'사용자는 그대로'); ok(t.gm&&t.gm.name,'AI 단장 선임'); ok(E.gmD===G.day,'같은 날');
+      ok(JSON.stringify(G.news||[]).includes('창단 단장 선임'),'선임 소식'); ok(!t.indie&&t.cash>=0&&tidA!==ME(),'AI FA 참가 조건');
+      const fa=Object.values(G.players).find(p=>!p.isP&&p.team!=null&&p.team!==tidA&&ovr(p)>=55); ok(Number.isFinite(needScore(tidA,fa)),'FA 수요 계산'); } finally{ restore(); } }
+  ok(nU===nA,'사용자·AI 신생 구단 선수단 '+nU+'/'+nA); });
+T('[12-10 확장 12-12 취임일] 양대 리그 두 구단 창단도 한국시리즈 다음 날 둘 다 리그에 들어오고(리그마다 하나), 11월 20일 특별지명은 구단을 더 만들지 않으며 본 난수는 한 구단 창단과 같다 [양대리그]',()=>{
+  const run=pair=>{ __seed(1216); fresh(); LG2ADD(16); LG2ON(); G.unemp=true; const cand=popExpPick(true), c2=expPairOf(cand,0); expPropose(cand,{pair:pair?c2:null}); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false;
+    const ps0=G.ps, d0=G.day; if(G.day>=dnum(G.year,11,20))G.day=dnum(G.year,11,1); G.ps={...(G.ps||{}),done:true,finDay:G.day-1}; try{ ok(G.day<dnum(G.year,11,20),'시험 날짜'); const c0=__rngCalls(), t=expFound(), n1=G.teams.length, pre2=E.pre2; const a=domestic(t).length, b=pre2!=null?domestic(pre2).length:null;
+      const a0=G.teams.filter(x=>x.id<16).map(x=>domestic(x.id).length); expDraft(); const n2=G.teams.length;
+      return {calls:__rngCalls()-c0,t,n1,n2,pre2,a,b,tid2:E.tid2,lost:G.teams.filter(x=>x.id<16).map((x,i)=>a0[i]-domestic(x.id).length),fin:[t,E.tid2].filter(x=>x!=null).map(x=>domestic(x).length),L:G.teams.filter(x=>x.id>=16).map(x=>G.lg2.L[x.id])}; } finally{ G.ps=ps0; G.day=d0; } };
+  const one=run(false), two=run(true);
+  ok(one.n1===17&&one.n2===17&&one.pre2==null,'한 구단: 다음 날 17구단, 특별지명 뒤에도 17');
+  ok(two.n1===18&&two.n2===18&&two.pre2===17&&two.tid2===17,'두 구단: 다음 날 18구단, 특별지명 뒤에도 18');
+  ok(two.a===two.b&&two.a===one.a,'두 구단 같은 선수단으로 시작 '+one.a+'/'+two.a+'/'+two.b);
+  ok(two.L.sort().join()==='0,1','리그마다 하나씩 '+two.L.join()); ok(two.lost.every(x=>x===2),'기존 구단마다 2명: '+two.lost.join()); ok(two.fin.every(x=>x>=50),'특별지명 뒤 선수단 '+two.fin.join());
+  ok(one.calls===two.calls,'본 난수 '+one.calls+'/'+two.calls); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
