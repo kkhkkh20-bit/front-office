@@ -8,7 +8,7 @@ Updated 2026-12-12.
 
 ## scout-lock-1212-ready
 
-- Merge 33e31a6b9 includes main 2c87fde4a, assignment locks and trait observations. Builds/static pass; scout 117/119 plus two corrected fixtures 1/1 each, network 5/5, migration 35/35 and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
+- Merge b6b4396cb includes main d56850554 and fgn-guide217fb7af1; inquiry counts and assignment locks coexist. Builds/static pass; scout121/121, foreign296/297 plus inherited onboarding fixture rerun1/1, migration35/35, network5/5, both UI sizes and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
