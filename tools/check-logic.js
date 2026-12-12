@@ -23453,6 +23453,41 @@ T('[창단 12-12 AI 동일 규칙] AI가 맡는 신생 구단도 같은 날 단�
       ok(JSON.stringify(G.news||[]).includes('창단 단장 선임'),'선임 소식'); ok(!t.indie&&t.cash>=0&&tidA!==ME(),'AI FA 참가 조건');
       const fa=Object.values(G.players).find(p=>!p.isP&&p.team!=null&&p.team!==tidA&&ovr(p)>=55); ok(Number.isFinite(needScore(tidA,fa)),'FA 수요 계산'); } finally{ restore(); } }
   ok(nU===nA,'사용자·AI 신생 구단 선수단 '+nU+'/'+nA); });
+T('[마감 표시 12-12] 횟수 칩은 실제 규칙 한도와 같고 읽기만 한다',()=>{ fresh(); G.day=G.cal.open+20; const p=playersOf(G.user).find(q=>!q.foreign);
+  const st0=JSON.stringify(G), r0=__rngState(), n0=__rngCalls();
+  const A=LIM_CNT.ownAsk(), P=LIM_CNT.promo(), L=LIM_CNT.legCer(), Q=LIM_CNT.poach(), F=LIM_CNT.fence(), K=LIM_CNT.talk(p,'praise');
+  ok(A.max===OWN_ASK_N&&OWN_ASK_N===3&&P.max===PROMO_MAX&&L.max===LEG_CER_MAX&&Q.max===POACH_MAX&&F.max===1&&K.max===1,'칩 한도가 규칙 상수와 다름');
+  ok(JSON.stringify(G)===st0&&__rngState()===r0&&__rngCalls()===n0,'칩 계산이 저장 상태나 주 난수를 바꿈');
+  ok(A.left===(ownAskLeft()?A.left:0)&&!A.out,'첫 요청 전 구단주 요청 칩이 막힘');
+  const sy=sponSeason(); for(let i=0;i<3;i++)grants().push({y:sy,d:G.day-200-i*50,amt:1000,ok:true,by:'gm',tid:G.user});
+  const A2=LIM_CNT.ownAsk(); ok(A2.out&&A2.left===0&&!ownAskLeft()&&/다음 시즌/.test(A2.txt),'구단주 요청 3번 뒤 칩과 규칙이 다름 '+A2.txt);
+  grants().length=0; grants().push({y:sy,d:G.day-10,amt:1000,ok:true,by:'gm',tid:G.user}); const A3=LIM_CNT.ownAsk();
+  ok(!ownAskLeft()&&A3.why&&A3.gapDay===G.day-10+OWN_ASK_GAP&&A3.txt.includes('남은 2/3'),'45일 쉼이 칩에 없음 '+A3.txt);
+  const wk=limWeekReset(); ok(wk>G.day&&wk-G.day<=7&&Math.floor(wk/7)===Math.floor(G.day/7)+1,'면담 초기화 날짜가 다음 주 첫날이 아님');
+  talk(p.id,'praise'); const K2=LIM_CNT.talk(p,'praise'); ok(K2.out&&K2.reset===wk&&K2.txt==='남은 0/1 · 초기화 '+dmdA(wk),'면담 뒤 칩 '+K2.txt);
+  ok(/이미 했습니다/.test(talk(p.id,'push').msg),'규칙은 막는데 칩과 어긋남');
+  G.day=wk; ok(!LIM_CNT.talk(p,'praise').out,'초기화 날짜에 면담 칩이 풀리지 않음');
+});
+T('[마감 표시 12-12] D-day 계산과 다가오는 마감 목록은 날짜순이고 30일 안만 담는다',()=>{ fresh(); G.day=KD(7,1);
+  ok(period()==='season','준비: 시즌 중이 아님');
+  ok(limDl(G.day+12).txt==='마감 '+dmdA(G.day+12)+' (D-12)'&&limDl(G.day).txt.endsWith('(D-day)')&&limDl(G.day-1).past&&limDl(G.day-1).txt.endsWith('지남'),'D-day 문구');
+  ok(limDday(KD(7,31))===30&&limDlById('trade').d===tradeDL()-G.day&&limDlById('trade').day===KD(7,31),'트레이드 마감 D-day');
+  const U=limUpcoming(30); ok(U.length&&U.every((x,i)=>x.d>=0&&x.d<=30&&(!i||U[i-1].day<=x.day))&&U.some(x=>x.id==='trade'),'다가오는 마감 정렬·범위 '+JSON.stringify(U.map(x=>[x.id,x.d])));
+  ok(!U.some(x=>x.id==='fdl'),'45일 뒤 외국인 마감이 30일 목록에 들어감'); ok(limUpcoming(60).some(x=>x.id==='fdl'),'60일 목록에 외국인 마감 없음');
+  ok(U.every(x=>typeof x.go==='string'&&x.go.includes(':')),'목록 항목에 이동할 화면이 없음');
+  const c=limCnt(1,3,G.day+5); ok(c.left===2&&!c.out&&c.txt==='남은 2/3 · 초기화 '+dmdA(G.day+5)&&limCnt(5,3).left===0&&limCnt(3,3).out,'횟수 문구');
+});
+T('[마감 표시 12-12] 마감 알림은 7일·1일 전에 한 번씩만 오고 옛 알림과 겹치지 않는다',()=>{ fresh(); const r0=__rngState(), n0=__rngCalls(); const dl=tradeDL();
+  const sent=()=>G.mail.filter(m=>String(m.id).startsWith('dl:trade@'));
+  G.day=dl-7; limDaily(); ok(sent().length===0,'트레이드 7일 전은 옛 알림(07_daily)이 있는데 또 보냄');
+  G.day=dl-1; limDaily(); limDaily(); ok(sent().length===1&&sent()[0].id==='dl:trade@'+dl+':1','1일 전 알림이 한 번이 아님 '+sent().length);
+  G.mail.forEach(m=>m.read=true); limDaily(); ok(sent().length===1,'읽은 뒤 다시 보냄');
+  G.day=foreignDL()-7; limDaily(); G.day=foreignDL()-1; limDaily(); limDaily(); const f=G.mail.filter(m=>String(m.id).startsWith('dl:fdl@')); ok(f.length===1,'외국인 마감 알림 수 '+f.length);
+  G.day=foreignDL()-3; ok(limDaily()===0,'7일·1일 전이 아닌 날 알림');
+  ok(__rngState()===r0&&__rngCalls()===n0,'마감 알림이 주 난수를 씀');
+  const s0=G.mailSeq; G.day=dl-1; G.limAl=[]; G.mail=G.mail.filter(m=>!String(m.id).startsWith('dl:')); limDaily(); ok(G.mailSeq===s0,'마감 알림이 다른 소식 번호를 밀어냄');
+  const keep=G.limAl.length; G.day=dl+60; limDaily(); ok(G.limAl.length<keep||keep===0,'지난 알림 기록이 정리되지 않음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

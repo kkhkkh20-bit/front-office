@@ -307,7 +307,8 @@
       "src/engine/uladder/01_uladder.js",
       "src/engine/uladder/02_uladder_series.js",
       "src/engine/uladder/03_uladder_auto.js",
-      "src/engine/uladder/04_uladder_mgr.js"
+      "src/engine/uladder/04_uladder_mgr.js",
+      "src/engine/progression/07l_limits.js"
     ],
     "ui": [
       "src/ui/runtime/00_core.js",
@@ -467,6 +468,7 @@
       "src/ui/components/55_interface_help.js",
       "src/ui/components/57_fit_pages.js",
       "src/ui/components/58_lineup_field.js",
+      "src/ui/components/59_limit_chip.js",
       "src/ui/career/52_champion.js",
       "src/ui/career/53_meeting.js",
       "src/ui/career/53b_team_meeting.js",
@@ -636,6 +638,7 @@
       "src/css/components/52_more_menu.css",
       "src/css/components/54_list_tools.css",
       "src/css/components/58_lineup_field.css",
+      "src/css/components/59_limit_chip.css",
       "src/css/career/86_photo_edit.css",
       "src/css/ladder/01_ladder.css",
       "src/css/cup/01_cup.css",
