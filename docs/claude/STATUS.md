@@ -29,6 +29,10 @@ Updated 2026-12-12.
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
+## trait-show-1212-ready
+
+- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+
 ## Working constraints
 
 Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.

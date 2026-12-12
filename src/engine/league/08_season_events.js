@@ -41,6 +41,10 @@ function regularSeasonNeedsClose(day){
 }
 function closeRegularSeason(day){
   if(WORLD_BUILD>0){ if(day===G.cal.end+1)seasonEnd(); return; }
+  if(day===G.cal.end&&!G.ps&&G.sea?.y===G.year&&!(G.last?.y>=G.year)){
+    const order=standingsNow();
+    regularTieNotice(order,regularTiePlan(order),day+1);
+  }
   if(!regularSeasonNeedsClose(day))return;
   const year=G.year, pending=G.pendingSeasonEnd?.y===year?G.pendingSeasonEnd:null;
   try{
@@ -50,7 +54,15 @@ function closeRegularSeason(day){
 }
 function seasonEnd(){ try{ bxSeasonEnd(); }catch(e){ console.error(e); } for(const p of Object.values(G.players))if(p.team==null&&p.gl)delete p.gl; /* 소속 없는 선수의 경기별 기록은 지운다(저장 크기, 코드 리뷰 11-13) */
   updateLg(G.year); try{ rainSeasonEnd(); }catch(e){} try{ warFreeze(G.year); }catch(e){} /* 정규시즌 끝: 시상·기록과 같은 WAR로 고정(마무리캠프 능력 변화로 바뀌지 않게, 검수 11-08) */ try{ _pjC={}; projFit(true); projFit(false); }catch(e){} /* 올 시즌 능력→성적 식을 시즌 끝 상태로 남긴다(다음 시즌 초 예측용) */ try{ cOptAsk(); }catch(e){} /* 구단 연장 옵션 결정(스토브리그 전) */
-  const st=standingsNow(); const s=st.map(x=>x.tid); const two0=pctEq(st[0],st[1])&&!(st[2]&&pctEq(st[1],st[2]));
+  const st=standingsNow();
+  if(!WORLD_BUILD){
+    const queue=regularTiePlan(st);
+    if(queue.length||G.cal.postseasonPlaces!=null||G.cal.postseasonGroups?.length){
+      regularPostseasonStart(st,queue);
+      return;
+    }
+  }
+  const s=st.map(x=>x.tid); const two0=pctEq(st[0],st[1])&&!(st[2]&&pctEq(st[1],st[2]));
   stop('일정',`정규시즌이 끝났습니다. 우리 구단 ${tieRank(st,G.user)}위. ${two0?`1위는 ${tname(s[0])}·${tname(s[1])} 결정전으로 정합니다.`:`1위 ${tname(s[0])}.`}`); /* 공동 1위면 결정전 전에 1위를 발표하지 않는다(검수 11-07) */
   if(!WORLD_BUILD)teamMeetingReview(G.year,st);
   G.ps={y:G.year,names:psNameSnapshot(G.year),seeds:s.slice(0,5),order:st,res:{},round:'wc',done:false};
@@ -66,7 +78,12 @@ function seasonEnd(){ try{ bxSeasonEnd(); }catch(e){ console.error(e); } for(con
   try{ if(G.ps.round==='wc')psSeriesEntry(G.ps,G.ps.cur,true); }catch(e){ console.error(e); }
 }
 /* 순위 결정전이 남아 있으면 그 자리 시드는 아직 비운다(잠정 순위 팀을 진출팀처럼 보이지 않게, 검수 11-09l. 스폰서 전망·구단 화면도 같은 기준, 11-09zn) */
-function psSeedsNow(P){ const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return (P.seeds||[]).map((t,i)=>c.some(k=>i===k||i===k+1)?null:t); }
+function psSeedsNow(P){
+  if(P.cur?.regularTie){
+    const pending=new Set([P.cur.hi,P.cur.lo,...P.tbq.flatMap(q=>[P.order[q[0]].tid,P.order[q[3].b].tid])]);
+    return P.seeds.map(t=>pending.has(t)?null:t);
+  }
+  const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return (P.seeds||[]).map((t,i)=>c.some(k=>i===k||i===k+1)?null:t); }
 /* 대진 기록은 시즌 연도와 당시 명칭을 보관한다. 1월 순연도 다음 시즌 기록으로 옮기지 않는다. */
 function psNameSnapshot(y){const out={};for(const t of G.teams||[]){const L=(G.tnames&&G.tnames[t.id])||[],h=L.filter(x=>x.y0<=y&&(x.y1==null||x.y1>=y)).slice(-1)[0]||t;out[t.id]={city:h.city,nick:h.nick,...(h.disp?{disp:h.disp}:{}),...(h.abbr?{abbr:h.abbr}:{})};}return out;}
 function psArchiveSnapshot(P,y){const r=P.res||P;return JSON.parse(JSON.stringify({y:P.y??y,names:P.names||psNameSnapshot(y),wc:r.wc,spo:r.spo,po:r.po,ks:r.ks,days:P.days||{},resD:P.resD||{},tbRes:P.tbRes||[],rain:P.rain||[]}));}
@@ -78,10 +95,10 @@ function mkSeries(round,hi,lo,start){
   return {round,hi,lo,wh:0,wl:0,days:off.map(x=>start+x),homes,need,gi:0};
 }
 const PS_MAXG=40;
-function psOursOn(d){ const P=G.ps; const s=P&&!P.done&&P.cur; return !!(!G.unemp&&s&&s.days[s.gi]===d&&(s.hi===G.user||s.lo===G.user)); }
+function psOursOn(d){ const P=G.ps,s=P&&!P.done&&P.cur; return !G.unemp&&(!!(s&&s.days[s.gi]===d&&[s.hi,s.lo].includes(G.user))||!!regularTieUpcoming(d)); }
 /* 앞으로 열릴 우리 포스트시즌 경기(지금 시리즈의 남은 날짜). 시리즈가 일찍 끝나면 그 뒤 날짜는 빠진다. 반환: {home, op, n(차전)} */
-function psOursAt(d){ const P=G.ps; const s=P&&!P.done&&P.cur; if(G.unemp||!s||!(s.hi===G.user||s.lo===G.user)||!s.days)return null; const i=s.days.indexOf(d); if(i<s.gi||i<0)return null; const h=s.homes?s.homes[i]:s.hi; return {home:h===G.user,op:s.hi===G.user?s.lo:s.hi,n:i+1,round:s.round}; }
-function psOursTxt(){ const s=G.ps&&G.ps.cur; if(!s)return '우리 경기'; const op=s.hi===G.user?s.lo:s.hi; return `${ROUNDK[s.round]} ${s.gi+1}차전(${tshort(op)}전)`; }
+function psOursAt(d){ const P=G.ps; const s=P&&!P.done&&P.cur; if(G.unemp)return null; const match=s&&[s.hi,s.lo].includes(G.user)?s:regularTieUpcoming(d); if(!match?.days)return null; const i=match.days.indexOf(d); if(i<match.gi||i<0)return null; const h=match.homes?match.homes[i]:match.hi; return {home:h===G.user,op:match.hi===G.user?match.lo:match.hi,n:i+1,round:match.round,...(match.regularTie?{label:regularTieName(match.regularTie)}:{})}; }
+function psOursTxt(){ const next=psOursAt(G.day+1); if(next?.label)return `${next.label}(${tshort(next.op)}전)`; const s=G.ps&&G.ps.cur; if(!s)return '우리 경기'; const op=s.hi===G.user?s.lo:s.hi; return `${ROUNDK[s.round]} ${s.gi+1}차전(${tshort(op)}전)`; }
 const ROUNDK={tb:'순위 결정전',wc:'와일드카드 결정전',spo:'준플레이오프',po:'플레이오프',ks:'한국시리즈'};
 /* 정규시즌 일정과 분리된 가을 우천 이력. 취소일은 그대로 두고 재편성일만 뒤따라 옮긴다(검수 11-18 #547). */
 function psRainEntries(completed=false){const L=[],seen=new Set(),add=(P,y)=>{if(!P)return;for(const r of Array.isArray(P.rain)?P.rain:[]){if(!r||!Number.isFinite(r.d)||!Number.isFinite(r.rd))continue;const pair=r.hi!=null&&r.lo!=null?[r.hi,r.lo]:r.h!=null&&r.a!=null?[r.h,r.a]:[],key=JSON.stringify([y,r.d,r.round,r.n,pair.slice().sort((a,b)=>a-b)]);if(seen.has(key))continue;seen.add(key);L.push({y,r});}};if(G.ps&&(!completed||G.ps.done))add(G.ps,G.ps.y??G.sea?.y??G.year);if(G.last)add(G.last.ps,G.last.y);for(const h of [...(G.history||[])].reverse())add(h.ps,h.y);return L;}
@@ -122,14 +139,22 @@ function psCatchUp(day){if(G.ps?.done){const r=G.champEvents?.[G.ps.champ+':'+(G
   if(s&&s.need&&s.gi>0&&(psSeriesWinner(s)||s.gi>=s.days.length)){ const d=s.days[s.gi-1]??day-1; withRng(G.year*1000003+d*31+s.hi*997+s.lo*37,()=>psFinishSeries(d,s)); } /* 저장 수리는 경기 난수를 쓰지 않고 같은 결과로 복구한다. */
   s=G.ps&&!G.ps.done&&G.ps.cur; if(s&&s.days&&s.days[s.gi]<day&&!psGameRetry())psShiftDays(s,day-s.days[s.gi]); }
 function psDay(day){psCatchUp(day);const P=G.ps,s=P&&!P.done&&P.cur,q=psGameRetry(P),d=q?q.d:day;if(!s||s.days[s.gi]!==d||d>day)return;const after=[],old=PS_AFTER;PS_AFTER=after;
-  try{postAtomic('ps:'+G.year+':'+s.round+':'+s.hi+':'+s.lo+':'+s.gi+':'+d,()=>psDayCore(d),q,(v,native)=>{G.ps.pendingGame={d,i:s.gi,hi:s.hi,lo:s.lo,rd:s.round,...(native?{v}:{})};});delete P.pendingGame;}finally{PS_AFTER=old;}for(const f of after)f();}
+  try{
+    const run=()=>postAtomic('ps:'+G.year+':'+s.round+':'+s.hi+':'+s.lo+':'+s.gi+':'+d,()=>psDayCore(d),q,(v,native)=>{G.ps.pendingGame={d,i:s.gi,hi:s.hi,lo:s.lo,rd:s.round,...(native?{v}:{})};});
+    if(s.regularTie)withRng(rngHash('regular-tie',P.y,d,s.hi,s.lo),run);else run();
+    delete P.pendingGame;
+  }finally{PS_AFTER=old;}
+  for(const f of after)f();
+  const next=P.cur;
+  if(s.regularTie&&next!==s&&next?.regularTie&&next.days[next.gi]===day)psDay(day);
+}
 /* cafe 12-09 (할거없어요): a postseason game whose sim keeps throwing was postponed every day forever (entries are locked mid-series, so the retry changed nothing).
    After PS_FAIL_MAX postponements both clubs get the default auto entry (setEntry, lock lifted for this call) and the game runs without the agreed game plan.
    If even that fails, psForcedResult decides it: a club that cannot field 9 healthy position players and a pitcher forfeits (9-0); otherwise a keyed coin flip.
    Same rules for every club; all draws on a keyed stream (no main R()). */
 const PS_FAIL_MAX=2;
 function psFallbackGame(day,h,a,gx,s){ const y=G.ps?.y??G.year; return withRng(rngHash('psFallback',y,s.round,s.hi,s.lo,s.gi,day),()=>{ PS_ENTRY_FORCE++; try{ for(const t of [h,a])try{ setEntry(t); }catch(e){ console.error(e); } }finally{ PS_ENTRY_FORCE--; }
-  try{ return gpNatRun(()=>simGame(day,h,a,gx)); }catch(e){ console.error('포스트시즌 대체 경기 실패',dmd(day),h,a,e); return null; } }); }
+  try{ return gpNatRun(()=>psSimMatch(day,h,a,gx,s)); }catch(e){ console.error('포스트시즌 대체 경기 실패',dmd(day),h,a,e); return null; } }); }
 function psCanField(t){ const E=playersOf(t).filter(p=>p.e1&&healthy(p)&&!isAway(p)); return E.filter(p=>!p.isP).length>=9&&E.some(p=>p.isP); }
 function psForcedResult(day,h,a,s){ const P=G.ps, y=P.y??G.year, ch=psCanField(h), ca=psCanField(a), ff=ch!==ca, win=ff?(ch?h:a):withRng(rngHash('psForced',y,s.round,s.hi,s.lo,s.gi,day),()=>R()<.5?h:a), los=win===h?a:h, n=s.gi+1;
   const score=win===h?{h:ff?9:1,a:0}:{h:0,a:ff?9:1};
@@ -137,7 +162,16 @@ function psForcedResult(day,h,a,s){ const P=G.ps, y=P.y??G.year, ch=psCanField(h
   (P.forced=P.forced||[]).push({d:day,round:s.round,n,h,a,w:win,ff});
   const t=ff?`${ROUNDK[s.round]} ${n}차전: ${tshort(los)}이(가) 경기에 나설 선수를 채우지 못해 ${tshort(win)}의 몰수승(9-0)`:`${ROUNDK[s.round]} ${n}차전: 경기를 치르지 못해 리그 판정으로 ${tshort(win)} 승리`;
   try{ wire('포스트시즌',t,{}); }catch(e){} if(!G.unemp&&(h===G.user||a===G.user))try{ note('포스트시즌',t+'. 연기가 계속돼 일정을 더 미루지 않고 결과를 확정했습니다.'); }catch(e){}
+  if(s.regularTie){
+    const r=G.sea.rec, tl=G.sea.tl||(G.sea.tl=G.teams.map(()=>[])), sign=win===h?1:-1;
+    r[win].w++; r[los].l++;
+    tl[h].push([sign,score.h,score.a,1,a,day,0,0]);
+    tl[a].push([-sign,score.a,score.h,0,h,day,0,0]);
+  }
   psFinishSeries(day,s,{score},null); }
+function psSimMatch(day,h,a,gx,s){
+  return s.regularTie?simGame(day,h,a,false,{deciding:true}):simGame(day,h,a,gx);
+}
 function psGameContext(s){
   const hiL=s.need[0]-s.wh, loL=s.need[1]-s.wl;
   return {elim:hiL===1||loL===1,fin:hiL===1&&loL===1,elimT:[...(hiL===1?[s.lo]:[]),...(loL===1?[s.hi]:[])],noTie:s.round!=='wc'&&s.gi+hiL+loL-1>=PS_MAXG};
@@ -146,18 +180,18 @@ function psDayCore(day){
   psCatchUp(day); const P=G.ps, s=P&&!P.done&&P.cur; if(!s||s.days[s.gi]!==day)return;
   const h=s.homes[s.gi], a=h===s.hi?s.lo:s.hi;
   const hiL=s.need[0]-s.wh, loL=s.need[1]-s.wl; /* 남은 승수: 한쪽이 1승만 남으면 다른 쪽은 탈락 위기, 둘 다 1승이면 최종전 */
-  const gx=psGameContext(s); /* 남은 경기를 모두 승부로 치러도 40경기를 넘을 수 있으면 이 경기부터 무승부 없이: 필요한 승수(한국시리즈 4승)를 채운 팀만 이기고 40경기 안에서 끝난다(검수 11-09zo) */ /* 탈락 위기는 팀마다(검수 11-07) */ { let wet=false; try{ wet=rainPS(day,h,s); }catch(e){} if(wet){ (P.rain=P.rain||[]).push({d:day,rd:day,h,a,round:s.round,n:s.gi+1,hi:s.hi,lo:s.lo}); psShiftDays(s,1); wire('포스트시즌',`${ROUNDK[s.round]} ${s.gi+1}차전 우천 취소 · ${dmd(s.days[s.gi])}로`,{}); if((h===G.user||a===G.user)&&!G.unemp)note('포스트시즌',`${ROUNDK[s.round]} ${s.gi+1}차전이 비로 취소돼 ${dmd(s.days[s.gi])}에 열립니다. 남은 차전도 하루씩 밀립니다.`); return; } } /* 포스트시즌 비(93_rain): 하루씩 민다 */ if(!G.unemp&&(h===G.user||a===G.user))try{ spoilSnapTake(day,[h,a]); }catch(e){} /* 중계 전 선수 화면은 경기 직전 기록으로(정규시즌과 같게, 검수 11-09zo) */ let g; try{ g=simGame(day,h,a,gx); }catch(e){ try{ for(const t of [h,a])entryManage(t,false); g=simGame(day,h,a,gx); }catch(e2){ console.error('포스트시즌 경기 처리 실패',dmd(day),h,a,e2); const pf=s.pf&&s.pf.i===s.gi?s.pf:(s.pf={i:s.gi,n:0}); if(pf.n>=PS_FAIL_MAX||dobj(day).y>(P.y??G.year)){ g=psFallbackGame(day,h,a,gx,s); if(!g){ psForcedResult(day,h,a,s); return; } } else { pf.n++; psShiftDays(s,1); if(h===G.user||a===G.user)note('포스트시즌',`${ROUNDK[s.round]} ${s.gi+1}차전이 사정으로 하루 미뤄져 ${dmd(s.days[s.gi])}에 열립니다.`); return; } } } delete s.pf; /* cafe 12-09: after PS_FAIL_MAX postponements (or once the series spills into the next year) the game is played with rebuilt entries, never postponed again */ /* 한 경기 오류로 시리즈가 멈추지 않게: 등록을 다시 맞춰 한 번 더, 그래도 안 되면 남은 차전을 하루씩 미룬다(검수 11-09k) */ { const back=boxSnap(g); try{ applyGame(day,h,a,g,true); }catch(e){ back(); psShiftDays(s,1); console.error('포스트시즌 경기 반영 실패, 되돌리고 하루 미룸',dmd(day),h,a,e); return; } } try{ rivalAfterGame(day,h,a,g,true); }catch(e){ console.error(e); } /* 반영 실패: 등판 부하를 되돌린 뒤 다음 날 같은 차전을 다시(검수 11-09zn) */
+  const gx=psGameContext(s); /* 남은 경기를 모두 승부로 치러도 40경기를 넘을 수 있으면 이 경기부터 무승부 없이: 필요한 승수(한국시리즈 4승)를 채운 팀만 이기고 40경기 안에서 끝난다(검수 11-09zo) */ /* 탈락 위기는 팀마다(검수 11-07) */ { let wet=false; try{ wet=rainPS(day,h,s); }catch(e){} if(wet){ (P.rain=P.rain||[]).push({d:day,rd:day,h,a,round:s.round,n:s.gi+1,hi:s.hi,lo:s.lo}); psShiftDays(s,1); wire('포스트시즌',`${ROUNDK[s.round]} ${s.gi+1}차전 우천 취소 · ${dmd(s.days[s.gi])}로`,{}); if((h===G.user||a===G.user)&&!G.unemp)note('포스트시즌',`${ROUNDK[s.round]} ${s.gi+1}차전이 비로 취소돼 ${dmd(s.days[s.gi])}에 열립니다. 남은 차전도 하루씩 밀립니다.`); return; } } /* 포스트시즌 비(93_rain): 하루씩 민다 */ if(!G.unemp&&(h===G.user||a===G.user))try{ spoilSnapTake(day,[h,a]); }catch(e){} /* 중계 전 선수 화면은 경기 직전 기록으로(정규시즌과 같게, 검수 11-09zo) */ let g; try{ g=psSimMatch(day,h,a,gx,s); }catch(e){ try{ for(const t of [h,a])entryManage(t,false); g=psSimMatch(day,h,a,gx,s); }catch(e2){ console.error('포스트시즌 경기 처리 실패',dmd(day),h,a,e2); const pf=s.pf&&s.pf.i===s.gi?s.pf:(s.pf={i:s.gi,n:0}); if(pf.n>=PS_FAIL_MAX||dobj(day).y>(P.y??G.year)){ g=psFallbackGame(day,h,a,gx,s); if(!g){ psForcedResult(day,h,a,s); return; } } else { pf.n++; psShiftDays(s,1); if(h===G.user||a===G.user)note('포스트시즌',`${ROUNDK[s.round]} ${s.gi+1}차전이 사정으로 하루 미뤄져 ${dmd(s.days[s.gi])}에 열립니다.`); return; } } } delete s.pf; /* cafe 12-09: after PS_FAIL_MAX postponements (or once the series spills into the next year) the game is played with rebuilt entries, never postponed again */ /* 한 경기 오류로 시리즈가 멈추지 않게: 등록을 다시 맞춰 한 번 더, 그래도 안 되면 남은 차전을 하루씩 미룬다(검수 11-09k) */ { const back=boxSnap(g); try{ applyGame(day,h,a,g,!s.regularTie); }catch(e){ back(); psShiftDays(s,1); console.error('포스트시즌 경기 반영 실패, 되돌리고 하루 미룸',dmd(day),h,a,e); return; } } try{ rivalAfterGame(day,h,a,g,!s.regularTie); }catch(e){ console.error(e); } /* 반영 실패: 등판 부하를 되돌린 뒤 다음 날 같은 차전을 다시(검수 11-09zn) */
   try{ cheerGame(day,h); }catch(e){} /* 포스트시즌 홈경기도 응원단 무대(검수 11-09zza) */
   PSH=0; PSCY=null; if(!(WORLD_BUILD>0)){ P.ld=P.ld||{}; for(const t of [h,a])(P.ld[t]=P.ld[t]||[]).push(day); } /* 가을야구 치른 경기 날짜(시리즈 앞 소식 psLoadWire) */
   let win=g.score.h>g.score.a?h:g.score.a>g.score.h?a:null;
   if(win===s.hi)s.wh++; else if(win===s.lo)s.wl++;
   if(!s.gi)s.pts=[]; if(s.pts)s.pts.push([g.score.h,g.score.a]); /* 차전별 점수(홈:원정, 대진표). 1차전부터 센 시리즈만 남겨 옛 저장과 어긋나지 않게 */
   s.gi++;
-  psRec(s.round,g); /* 양 팀 누계도 경기 박스와 함께 확정한다. 실패를 삼켜 일부 선수만 남기지 않는다. */
-  if(!WORLD_BUILD&&!G.sea.fanRegular)G.sea.fanRegular=fanAttendanceRows();
+  if(!s.regularTie)psRec(s.round,g); /* 양 팀 누계도 경기 박스와 함께 확정한다. 실패를 삼켜 일부 선수만 남기지 않는다. */
+  if(!WORLD_BUILD&&!s.regularTie&&!G.sea.fanRegular)G.sea.fanRegular=fanAttendanceRows();
   let st=null; try{ st=stadGame(day,h,a); }catch(e){ console.error(e); } /* 실제 열린 가을 홈경기도 같은 구장 장부와 당시 관중·좌석을 남긴다(검수 11-18 #549). */
-  let rec=null, ownRec=null; if(h===G.user||a===G.user){ rec=gameRecord(day,h,a,g,`${ROUNDK[s.round]} ${s.gi}차전`); rec.season=P.y??G.year; if(!G.unemp)ownRec=rec; if(st){ rec.att=st.att;rec.so=st.so;rec.cap=st.cap; } try{ gmTenTick(); }catch(e){} /* 포스트시즌 경기도 단장 재임 경기(검수 148) */ keepGame(rec); ulog(rec); if(!G.unemp)G.res={i:0}; }
-  try{ psMvpGame(s.round,s.gi,g,day,rec); }catch(e){ console.error(e); } /* 경기 MVP: 모든 구단 경기, 기록만 보고(93_award_race) */
+  let rec=null, ownRec=null; if(h===G.user||a===G.user){ rec=gameRecord(day,h,a,g,s.regularTie?regularTieName(s.regularTie):`${ROUNDK[s.round]} ${s.gi}차전`); rec.season=P.y??G.year; if(!G.unemp)ownRec=rec; if(st){ rec.att=st.att;rec.so=st.so;rec.cap=st.cap; } try{ gmTenTick(); }catch(e){} /* 포스트시즌 경기도 단장 재임 경기(검수 148) */ keepGame(rec); ulog(rec); if(!G.unemp)G.res={i:0}; }
+  try{ if(!s.regularTie)psMvpGame(s.round,s.gi,g,day,rec); }catch(e){ console.error(e); } /* 경기 MVP: 모든 구단 경기, 기록만 보고(93_award_race) */
   try{ if(rec){ try{ prAfterGame(rec); }catch(e){ console.error(e); } try{ gmAttendResult(rec); }catch(e){} } }
   finally{ psFinishSeries(day,s,g,ownRec); } /* 정상 경기의 난수 호출 순서는 유지하고, 후속 보도 실패와 무관하게 진출·우승·결산일을 확정한다(검수 11-18 #548). */
 }
@@ -182,6 +216,7 @@ function psFinishSeries(day,s,g,ownRec){ const P=G.ps; if(!s||!s.need||!P||P.don
   const done=psSeriesWinner(s); /* 와일드카드: 5위가 남은 경기를 다 이겨도 2승이 안 되면(무승부 포함) 1승을 안고 시작한 4위가 올라간다 */
   if(!done&&s.gi>=s.days.length){ /* 무승부로 일정이 끝났는데 아무도 필요한 승수에 못 닿으면: 와일드카드는 1승을 안고 시작한 상위 팀이 올라가고, 나머지 시리즈는 다음 날 한 경기 더 한다(무승부는 승수에 넣지 않는다) */
     const first=s.n0==null; if(first)s.n0=s.days.length; const ties=s.gi-s.wh-s.wl; s.days.push(s.days[s.days.length-1]+(first&&ties>=2?2:1)); s.homes.push(s.homes[s.homes.length-1]); /* KBO 포스트시즌 규정: 무승부 재경기는 시리즈 최종전 뒤 같은 구장에서 이동일 없이 연전, 한 시리즈 무승부가 2경기 이상이면 하루 쉬고 연전 */ if(h===G.user||a===G.user)note('포스트시즌',`${ROUNDK[s.round]}: ${win==null?'무승부로 ':'앞선 무승부 때문에 '}${s.wh}승 ${s.wl}패. ${dmd(s.days[s.days.length-1])}에 ${s.gi+1}차전을 더 합니다.`); }
+  if(done&&s.regularTie){ regularTieFinish(P,day,s,g,ownRec); return; }
   if(done){if(s.round!=='tb'||P.tbPos===4)histManagerFinish(s.round==='ks'?done:[done[1]],day,P.y??G.year);psSeriesPlansDone(s,ownRec?.gid); P.res[s.round]=[done[0],done[1],done[0]===s.hi?s.wh:s.wl,done[0]===s.hi?s.wl:s.wh]; (P.resD=P.resD||{})[s.round]=day; (P.days=P.days||{})[s.round==='tb'?'tb'+P.tbPos:s.round]={d:s.days.slice(0,s.gi),h:s.homes.slice(0,s.gi),...(s.pts?{p:s.pts.slice(0,s.gi)}:{})}; /* 치른 차전 날짜·홈(대진표) */ /* 시리즈가 끝난 날(팬 게시판 등) */
     const msg=s.round==='wc'&&!P.res.wc[2]&&!P.res.wc[3]?`${ROUNDK.wc}: 무승부로 끝나 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:s.round==='wc'&&P.res.wc[2]<=P.res.wc[3]?`${ROUNDK.wc}: ${P.res.wc[2]}승 ${P.res.wc[3]}패${s.gi-s.wh-s.wl?` ${s.gi-s.wh-s.wl}무`:''}로 맞서 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:`${ROUNDK[s.round]}: ${tname(done[0])}이(가) ${P.res[s.round][2]}승 ${P.res[s.round][3]}패로 이겼습니다.`; /* 와일드카드 무승부 진출(검수 11-07) */
     let resultMail=null; try{ resultMail=(!G.unemp&&done.includes(G.user)?stop:note)('포스트시즌',s.round==='tb'?`${P.tbPos+1}위 결정전: ${tname(done[0])}이(가) 이겨 ${P.tbPos+1}위, ${tname(done[1])}은(는) ${P.tbPos+2}위입니다.${P.tbPos===4&&done[1]===G.user?' 우리 구단은 가을야구에 나가지 못합니다.':''}`:msg+(done[1]===G.user?' 우리 구단의 포스트시즌은 여기서 끝났습니다.':done[0]===G.user&&s.round!=='ks'?' 우리 구단이 다음 시리즈에 올랐습니다.':'')); }catch(e){ console.error(e); } if(ownRec&&resultMail)resultMail.sgid=ownRec.gid;
@@ -412,6 +447,7 @@ function settlementCore(){
   else if(!G.unemp&&!lateGM)try{ myCSeasonEnd(y,ps,evaluation); }catch(e){} /* 계약 마지막 해: 재계약 제안 또는 결별, 다른 구단 제의 */
   const sm=stop('결산',`${y}시즌 결산이 나왔습니다. ${uo.w}승 ${uo.l}패 ${rank}위, 구단주 신뢰 ${before}→${u.trust}. 신뢰 변화 내역: ${why.filter(x=>Math.abs(x[1])>=.5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>`${x[0]} ${x[1]>0?'+':''}${Math.round(x[1])}`).join(', ')||'변화 없음'}.${(()=>{ const f=fins&&fins[G.user]; return f&&(f.back>0||f.sweep>0)?` 흑자 조정 ${money(f.back||0)}·유보금 회수 ${money(f.sweep||0)}: ${FIN_RET_NOTE}`:''; })()}`);
   try{ ciPendApply(); }catch(e){ console.error(e); } /* 시즌 중 정한 이름 변경·연고 이전은 결산 뒤에(87_club_identity, 검수 11-17 #202) */
+  traitWinter(y);
   clubRescue(y); /* 전임 구단주의 시즌 결산·평가를 마친 뒤 새 사건을 판정한다. */
 }
 

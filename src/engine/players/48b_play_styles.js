@@ -121,13 +121,6 @@ function playStyleConflict(p,x){
   if(x.ap===0&&playStyles(p).includes('free'))return '적극 스윙 · 신중한 접근과 성향이 다릅니다';
   return '';
 }
-/* Read visibility is independent of the true simulation traits; never changes the save. */
-function playStylesVisible(p,rp,own){
-  const all=playStyles(p); if(own)return {known:true,all:true,styles:all};
-  if(!rp||rp.unseen||rp.historical||!rp.sc)return {known:false,all:false,styles:[]};
-  const skill=rp.sc.skill??0;
-  return {known:skill>=1,all:skill>=4,styles:all.slice(0,skill>=4?PLAY_STYLE_MAX:skill>=3?2:skill>=2?1:0)};
-}
 
 /* Per-game counters are committed only with applyGame, alongside the existing box.
    Queries and simulations not applied to the league never write player saves. */
