@@ -51,7 +51,7 @@ function amGenR(isP,base,pos){ const g=()=>N(base,7); let r;
     if(['SS','CF','2B'].includes(pos)){r.def+=6;r.spd+=5;r.pow-=4} if(['1B','LF','RF'].includes(pos)){r.pow+=5;r.def-=5} if(pos==='C'){r.spd-=8;r.def+=9;r.con-=3;r.pow-=2} }
   const o=isP?r.stf*.44+r.ctl*.44+r.sta*.12:r.con*.3+r.pow*.25+r.eye*.15+r.spd*.1+r.def*.2; for(const k in r)r[k]=Math.round(clamp(r[k]+base-o,2,80)*10)/10; return r; }
 const amOvr=(isP,r)=>isP?r.stf*.44+r.ctl*.44+r.sta*.12:r.con*.3+r.pow*.25+r.eye*.15+r.spd*.1+r.def*.2;
-function amPickSchool(a,col,T){ const L=col?a.un:a.hs; const f=clamp(.5+(T-43)/16,.3,1.8); let tot=0; const w=L.map(n=>{ const v=Math.exp(((amLvOf(n)-55)/20+amRvPrW(n))*f); tot+=v; return v; }); let x=R()*tot; for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0)return L[i]; } return L[L.length-1]; } /* 강한 학교일수록 좋은 신입생이 온다(재목일수록 더) */
+function amPickSchool(a,col,T){ const L=col?a.un:a.hs; const f=clamp(.5+(T-43)/16,.3,1.8); let tot=0; const w=L.map(n=>{ const v=Math.exp(((amLvOf(n)-55)/20+amRvPrW(n)+(col?0:hs5RecruitWeight(n)))*f); tot+=v; return v; }); let x=R()*tot; for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0)return L[i]; } return L[L.length-1]; } /* 강한 학교일수록 좋은 신입생이 온다(재목일수록 더) */
 /* 졸업 학년(gy) 기준 한 명: 졸업 학년 능력을 먼저 정하고(예전 드래프트 후보와 같은 분포), 남은 겨울 성장분만큼 빼서 지금(1학년) 능력을 둔다 */
 function amGenEntry(gy,col,lvAdj){ const ageS=col?22:18; const T=clamp(N(43,8)+(R()<.04?rnd(3,8):0)-lvAdj-(col&&!WORLD_BUILD?COL_POT_D:0),26,77); /* COL_POT_D: 10_draft (cafe 12-03) */ const curS=T-(27-ageS)*rnd(2.2,3.4);
   const tmp=newPlayer({age:ageS,base:clamp(curS,20,60),pot:T,college:col}); delete G.players[tmp.id]; apDirty();
@@ -131,7 +131,7 @@ const AM_NH=()=>Math.round(DRAFT_POOL*.7), AM_NC=()=>DRAFT_POOL-AM_NH();
 /* 겨울 성장: 계획분 + 개인 편차 + 감독 성향(육성형이 가장 크다) */
 /* head coach's development skill (91d_coach_pool cpHsDv): +-0.2 a winter at most; off in world build/replay */
 function amCoachGrow(n){ if(!cpOn())return 0; const S=(G.schools||{})[n]; return S&&S.coach?Math.round((cpHsDv(S.coach)-55)*.008*1000)/1000:0; }
-function amGrowAll(){ const U=amPipe(), FM=schFacMaps(), Yg=(U.yr??G.year)+1; /* facility profile, zero-mean over schools (91b_school_rules; null in world build/replay) */ for(const e of Object.values(U.L)){ const sty=e.c?null:amSty(e.s); const inc=(e.gp.shift()||0)+N(0,.9)*(sty==='자율형'?1.35:1)+(AM_STY_GROW[sty]||0)+(e.c?0:schSponGrow(e.s)+hsdGrow(e.s,FM)+schTieGrow(e.s)+amCoachGrow(e.s)+hspGrow(e,Yg)); hspInj(e,Yg); if(FM&&!e.c&&FM.j[e.s])e.inj=Math.round(clamp(e.inj-FM.j[e.s],.01,.6)*10000)/10000; /* weight room / turf: injury proneness eases a little */ /* 운영 이사 시설·전지훈련(13c_hs_dir, 맡지 않으면 시설 0) */
+function amGrowAll(){ const U=amPipe(), FM=schFacMaps(), Yg=(U.yr??G.year)+1; /* facility profile, zero-mean over schools (91b_school_rules; null in world build/replay) */ for(const e of Object.values(U.L)){ if(e.hs4School){ hs4GrowCollege(e,Yg); continue; } const sty=e.c?null:amSty(e.s); const inc=(e.gp.shift()||0)+N(0,.9)*(sty==='자율형'?1.35:1)+(AM_STY_GROW[sty]||0)+(e.c?0:schSponGrow(e.s)+hsdGrow(e.s,FM)+schTieGrow(e.s)+amCoachGrow(e.s)+hspGrow(e,Yg)); hspInj(e,Yg); if(FM&&!e.c&&FM.j[e.s])e.inj=Math.round(clamp(e.inj-FM.j[e.s],.01,.6)*10000)/10000; /* weight room / turf: injury proneness eases a little */ /* 운영 이사 시설·전지훈련(13c_hs_dir, 맡지 않으면 시설 0) */
     for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+inc+N(0,.6)+(e.c?0:hsfTilt(e,k)),2,80)*10)/10; /* director's training plan tilt (13f_hs_season; 0 for every other school) */
     if(e.ht<(e.P?190:186)&&R()<.5){ e.ht+=1; e.wt+=1; } e.wt+=ri(0,2); } }
 /* 해마다 1월 1일(makeDraftClass): 지난 시즌 정리(학교 전력 변화) → 겨울 성장 → 새 1학년 입학. 같은 해에 두 번 불러도 한 번만 */
@@ -186,9 +186,9 @@ function amRosters(y){ const key=y+':'+(G.draftClass||[]).length+':'+Object.keys
   const m={}; const add=(sch,lvl,u)=>{ const R0=m[sch]||(m[sch]={lvl,B:[],P:[]}); (u.isP?R0.P:R0.B).push(u); };
   const known=n=>AREA.some(a=>a.hs.includes(n)||a.un.includes(n));
   for(const e of Object.values(amPipe().L)){ const g=amGrade(e,y); if(g<1||g>(e.c?4:3)||!known(e.s))continue; add(e.s,e.c?'col':'hs',amUnit(e,'e',e.s,e.c?'col':'hs',y)); }
-  if(y===G.year)for(const id of G.draftClass||[]){ const p=G.players[id]; if(!amPlayable(p,y)||p.ovsRet||!p.school||!known(p.school))continue; const lvl=p.college?'col':'hs'; add(p.school,lvl,amUnit(p,'p',p.school,lvl,y)); }
+  if(y===G.year)for(const id of G.draftClass||[]){ const p=G.players[id]; if(!amPlayable(p,y)||p.ovsRet||p.hs4Campus||!p.school||!known(p.school))continue; const lvl=p.college?'col':'hs'; add(p.school,lvl,amUnit(p,'p',p.school,lvl,y)); }
   const all=[...AREA.flatMap(a=>a.hs.map(n=>[n,'hs'])),...AREA.flatMap(a=>a.un.map(n=>[n,'col']))];
-  for(const [n,lvl] of all){ const R0=m[n]||(m[n]={lvl,B:[],P:[]}); for(const f of amFill(n,y,lvl,amLvOf(n),false,true))(f.isP?R0.P:R0.B).push(amUnit(f,'f',n,lvl,y)); }
+  for(const [n,lvl] of all){ const R0=m[n]||(m[n]={lvl,B:[],P:[]}); for(const f of amFill(n,y,lvl,amLvOf(n),false,true))(f.isP?R0.P:R0.B).push(amUnit(f,'f',n,lvl,y)); if(lvl==='col'&&G.hs4&&!WORLD_BUILD&&!HSD_REPLAY)hs4LimitRoster(R0); }
   const pu=[]; for(const n in m)for(const u of m[n].B.concat(m[n].P))if(u.kind==='p')pu.push(u);
   _amRos={k:key,g:G,m,pu}; return m; }
 /* ---------- 시즌 상태 ---------- */
@@ -334,7 +334,9 @@ function amRecord(S,g,d,meta){ const y=S.y, live=S.live, work=live&&meta.lvl==='
   if(AM_TRACE)AM_TRACE.push({y,d,h:g.h,a:g.a,hs:g.hs,as:g.as,inn:g.inn,line:g.line,box:[...g.M.values()].map(b=>Object.assign({id:b.u.id,kind:b.u.kind,isP:b.u.isP,sch:b.u.sch,gr:b.u.gr},b,{u:undefined}))}); }
 function amBoxTxt(b,isP){ return isP?`${ipStr(b.outs)}이닝 ${b.r}실점 ${b.so}탈삼진 (${b.np}구)`:`${b.ab}타수 ${b.h}안타${b.hr?` ${b.hr}홈런`:''}${b.rbi?` ${b.rbi}타점`:''}${b.bb?` ${b.bb}볼넷`:''}`; }
 /* 하루 경기(시즌 상태 S). 진행 중 시즌이면 대회 다음 라운드 대진까지 */
-function amPlayDay(S,d){ if(d<=S.last||d<S.from)return 0; S.last=d; if(S.live&&S.y===G.year)hs3Advance(d); const L=amDayGames(S,d); if(!L.length)return 0; const R0=amRosters(S.y); const res=[];
+function amPlayDay(S,d){ if(d<=S.last||d<S.from)return 0; S.last=d; if(S.live&&S.y===G.year)hs3Advance(d);
+  const L=amDayGames(S,d); if(!L.length)return 0; const R0=amRosters(S.y); const res=[];
+  if(L.some(m=>m.lvl==='hs'))hs5Intake(S,R0);
   for(const m of L){ const g=amGame(S,m,d,R0); if(!g)continue; amRecord(S,g,d,m); res.push(Object.assign({t:m.t,i:m.i},{w:g.w,hs:g.hs,as:g.as,inn:g.inn})); }
   for(const t of AM_TOURS().concat([AM_COLT]))amTourAdvance(S,t,res); return res.length; }
 /* 지난 시즌을 처음부터 끝까지(처음 세계 만들 때) */
@@ -361,7 +363,7 @@ function amHistPush(S){ const H=G.amH=G.amH||[]; const i=H.findIndex(x=>x.y===S.
 function amEnvWord(y,lvl){ const H=(G.amH||[]), L=G.amL&&G.amL.y===y?G.amL:null; const cur=L&&!L.done?{y,hs:amEnvSum(L.tot.hs),col:amEnvSum(L.tot.col)}:H.find(x=>x.y===y); if(!cur)return null; /* 진행 중 시즌은 지금까지 경기로 */ const P=H.filter(x=>x.y<y&&x.y>=y-6&&x[lvl].g>50&&!x.boot); const c=cur[lvl]; if(!P.length||c.g<50)return {w:'평년',c};
   const m=k=>P.reduce((a,x)=>a+x[lvl][k],0)/P.length; const dA=c.avg-m('avg'), dE=c.era-m('era'), dH=c.hr-m('hr'); const s=dA/.012+dE/.35+dH/.25;
   return {w:s>=2.2?'타고투저':s<=-2.2?'투고타저':s>=1?'타격이 조금 셈':s<=-1?'투수가 조금 셈':'평년',c,m:{avg:m('avg'),era:m('era'),hr:m('hr')}}; }
-function amSeasonEnd(S){ if(S.done)return; S.done=1; amHistPush(S); S.rest={}; _amRos=null; try{ amRvSeasonEnd(S); }catch(e){ console.error(e); }
+function amSeasonEnd(S){ if(S.done)return; S.done=1; amHistPush(S); hs5Close(S); S.rest={}; _amRos=null; try{ amRvSeasonEnd(S); }catch(e){ console.error(e); }
   try{ const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&(p.prospect||p.amV)); amZSet(L); pressRank(G.draftClass||[]); }catch(e){}
   try{ const w=amEnvWord(S.y,'hs'); if(w&&!G.unemp){ const c=w.c; const top=amLeaders(S.y,'hs',false,'avg',1)[0], tp=amLeaders(S.y,'hs',true,'era',1)[0];
       wire('아마',`${S.y} 고교야구 결산: ${w.w==='평년'?'예년 수준':w.w} · 타율 ${fmt3(c.avg)} · 평균자책점 ${c.era.toFixed(2)}${top?` · 타율 1위 ${top.n}(${top.sch}) ${fmt3(top.v)}`:''}${tp?` · 평균자책점 1위 ${tp.n} ${tp.v.toFixed(2)}`:''}`);
@@ -405,7 +407,7 @@ function amMat(e){ const ageS=e.c?22:18; const p=newPlayer({age:ageS,base:clamp(
 /* 지명 준비가 끝난(완성형 등) 뒤: 1군 능력이 바뀐 항목은 아마 능력도 맞춘다(바닥 20 아래는 아마 능력 그대로) */
 function amSyncR(p){ if(!p.amR)return; for(const k in p.r){ if(k==='vit'||p.amR[k]==null)continue; if(p.r[k]>20.05)p.amR[k]=p.r[k]; else p.amR[k]=Math.min(20,p.amR[k]); } }
 function amSeniors(Y){ if(!amOn())return []; const U=amPipe(); if(U.yr==null)amBoot(Y); else amYearStart(Y);
-  let L=Object.values(U.L).filter(e=>e.gy===Y);
+  let L=Object.values(U.L).filter(e=>e.gy===Y&&!e.hs4School);
   if(!L.length){ /* 같은 해에 다시 부르면(예전 저장·점검): 이 학년만 3~4년 전부터 경기를 돌려 만든다 */ const keep=U.L, yr0=U.yr; U.L={}; HSD_REPLAY++; /* replay = history before the school director: hsdGrow returns 0 (13c_hs_dir), RNG use unchanged */
     try{ for(let y=Y-3;y<Y;y++){ if(y>Y-3)amGrowAll(); if(y===Y-3){ amGenCohort(Y,true,AM_NC()); amTopUp(Y,true,AM_NC()); } if(y===Y-2){ amGenCohort(Y,false,AM_NH()); amTopUp(Y,false,AM_NH()); } amSimYear(y,true); } amGrowAll(); L=Object.values(U.L); } finally { HSD_REPLAY--; U.L=keep; U.yr=yr0; } }
   const out=L.map(amMat); for(const e of L)delete U.L[e.id]; _amRos=null; try{ amFollowCarry(out); }catch(e){ console.error(e); } return out; }

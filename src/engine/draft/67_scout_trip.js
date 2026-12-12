@@ -78,7 +78,7 @@ function tripSet(sid,k){ const s=clubAmScouts(G.user).find(x=>String(x.id)===Str
 function tripWatchDaily(d){ if(!amTodayOk(d)||!_amToday.L.length)return; const games={}; for(const x of _amToday.L){ if(!x.ev)continue; (games[x.ev+'|'+x.gk]=games[x.ev+'|'+x.gk]||{ev:x.ev,L:[]}).L.push(x); }
   const GL=Object.values(games); if(!GL.length)return;
   for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; const F=obsFollowSet(tid), P=obsPriL(tid); const seenBy={};
-    for(const s of clubAmScouts(tid)){ const k=tripOf(s); if(k==='sch'||k==='camp')continue; const mine=GL.filter(g=>g.ev===k); if(!mine.length)continue;
+    for(const s of clubAmScouts(tid)){ if(combineBusy(tid,s.id,d))continue; const k=tripOf(s); if(k==='sch'||k==='camp')continue; const mine=GL.filter(g=>g.ev===k); if(!mine.length)continue;
       const pick=mine.map(g=>({g,v:g.L.reduce((a,x)=>a+(F.has(x.id)?OBS_W[P[x.id]??1]:0),0)+u01('tg'+d+':'+tid+':'+s.id,g.L[0].id)*.1})).sort((a,b)=>b.v-a.v).slice(0,TRIP_GAMES);
       for(const {g} of pick)for(const x of g.L){ const o=x.kind==='e'?amPipe().L[x.id]:G.players[x.id]; if(!o)continue; const f=F.has(x.id); const key=s.id+':'+x.id; if(seenBy[key])continue; seenBy[key]=1;
         obsAdd(o,tid,f?1+TRIP_PB[P[x.id]??1]:TRIP_OTHER); obsByAdd(o,tid,s.id,s);

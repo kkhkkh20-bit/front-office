@@ -37,7 +37,7 @@ function rsApplyData(data,w){
   const base=G, ns=_nmSet, nd=_nmDay;
   try{
     G=JSON.parse(w.j); worldReset(); _nmSet=ns; _nmDay=nd;
-    delete G.realSw; delete G.previewTake;
+    delete G.realSw; delete G.previewTake; delete G.win;
     const {sheets,patch}=data, errors=[], notes=[];
     G.rosterSet={y:G.year,title:'',author:'',clubs:[]};
     if(patch){

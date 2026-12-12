@@ -9,6 +9,7 @@ const SQP_COLS=[['nm','선수'],['ag','동의한 위상'],['act','실제 위상'
 const sqpCls=k=>k==='key'?'good':k==='reg'?'good':k==='rot'?'mid':k==='none'?'bad':'';
 function sqpGames(p){ const h=seasonTotalT(p,G.year,'1군',p.team)||{}; return p.isP?{n:h.g||0,t:`${h.g||0}경기${h.gs?` · 선발 ${h.gs}`:''}`,sub:h.outs?`${ipStr(h.outs)}이닝`:''}:{n:h.g||0,t:`${h.g||0}경기`,sub:h.pa?`${h.pa}타석`:''}; }
 function sqpForm(p){ const h=seasonTotalT(p,G.year,'1군',p.team); if(!h)return '1군 기록 없음'; if(p.isP)return h.outs?`ERA ${pRate(h).era.toFixed(2)}`:'1군 기록 없음'; return h.pa?`OPS ${fmt3(bRate(h).ops)}`:'1군 기록 없음'; }
+const sqpBelow=({I})=>!!I.al&&I.k!=='pro'&&sqLv(I.act)<sqLv(I.k);
 function sqpRow(p){ const I=sqInfo(p); if(!I)return null; const G1=sqpGames(p), T=I.tgt;
   return {p,I,G1,T,v:{nm:p.name,ag:sqLv(I.k)*100+ovr(p)/100,act:I.share==null?-1:I.share,g:G1.n,sat:I.sat.v,tgt:T?sqLv(T.k):-1,fut:I.fut?sqLv(I.fut):-1}}; }
 function ptView(){ if(G.unemp)return ''; const tid=G.user, seg=UI.ptSeg||'all', S=UI.ptSort||{k:'ag',d:-1};
@@ -16,12 +17,17 @@ function ptView(){ if(G.unemp)return ''; const tid=G.user, seg=UI.ptSeg||'all', 
   R.sort((a,b)=>{ const x=a.v[S.k], y=b.v[S.k]; const c=typeof x==='string'?x.localeCompare(y,'ko'):x-y; return c*S.d||ovr(b.p)-ovr(a.p)||a.p.id-b.p.id; });
   const cell=(t,c,sub)=>`<td><span class="sat-c ${c||'mid'}">${esc(t)}</span>${sub?`<span class="sqp-sub">${esc(sub)}</span>`:''}</td>`;
   const th=([k,l])=>`<th aria-sort="${S.k===k?(S.d>0?'ascending':'descending'):'none'}"><button class="sqp-sort${S.k===k?(S.d>0?' on up':' on'):''}" data-a="sqSort" data-v="${k}">${l}</button></th>`;
-  const row=({p,I,G1,T})=>`<tr class="sat-r" data-a="player" data-v="${p.id}" tabindex="0"><td class="sat-nm"><button class="sqp-more" type="button" data-a="sqRowMenu" data-v="${p.id}" aria-label="${esc(p.name)} 출전 시간 조정" aria-haspopup="dialog">⋯</button><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${p.age}세</span></td>
-   ${cell(I.l+(I.fix?' · 약속':''),sqpCls(I.k),I.src==='gm'?'단장이 정함':'')}${I.al?cell(I.al,sqpCls(I.act),I.share!=null?`최근 ${I.share}%`:''):cell('판단 전','')}<td class="sqp-g">${esc(G1.t)}${G1.sub?`<span class="sqp-sub">${esc(G1.sub)}</span>`:''}</td>
+  const row=({p,I,G1,T})=>`<tr class="sat-r${sqpBelow({I})?' sqp-below':''}" data-a="player" data-v="${p.id}" tabindex="0"><td class="sat-nm"><button class="sqp-more" type="button" data-a="sqRowMenu" data-v="${p.id}" aria-label="${esc(p.name)} 출전 시간 조정" aria-haspopup="dialog">⋯</button><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${p.age}세</span></td>
+   ${cell(I.l+(I.fix?' · 약속':''),sqpCls(I.k),I.src==='gm'?'단장이 정함':'')}${I.al?cell(I.al,sqpCls(I.act),(sqpBelow({I})?'▼ ':'')+(I.share!=null?`최근 ${I.share}%`:'')):cell('판단 전','')}<td class="sqp-g">${esc(G1.t)}${G1.sub?`<span class="sqp-sub">${esc(G1.sub)}</span>`:''}</td>
    ${cell(I.sat.l,I.sat.c)}${T?cell(T.l,sqpCls(T.k)):cell('-','')}${I.fl?cell(I.fl,'good'):'<td><span class="muted">-</span></td>'}</tr>`;
   const bad=R.filter(r=>r.I.sat.v<=-2).length, talks=R.filter(r=>r.p.sqMt0&&dobj(r.p.sqMt0.d).y===G.year).length;
+  /* owner 12-12: summary of promise vs actual (UI only; same sqInfo values as the rows) */
+  const below=R.filter(sqpBelow).length, wait=R.filter(r=>!r.I.al).length, met=R.length-below-wait;
   const segB=[['all','전체'],['bat','야수'],['pit','투수']].map(([k,l])=>`<button data-a="ptSeg" data-v="${k}" class="${seg===k?'on':''}">${l}</button>`).join('');
-  return `<section class="card sat sqp"><div class="row between sat-h"><h2 class="sec">출전 시간</h2><div class="row sqp-tools"><div class="seg">${segB}</div>${bad?`<span class="pill warn">출전 불만 ${bad}명</span>`:''}<span class="small muted">올해 감독 면담 ${talks}명</span></div></div>
+  const st=(n,l,c,t)=>`<div class="sqs-st ${c}" title="${esc(t)}"><b class="num">${n}</b><span>${esc(l)}</span></div>`;
+  return `<section class="card sat sqp"><div class="row between sat-h"><h2 class="sec">약속 대비 실제 출전</h2><div class="row sqp-tools"><div class="seg">${segB}</div></div></div>
+   <p class="sqs-why">약속한 위상만큼 실제로 뛰고 있는지 보는 화면입니다. 약속보다 덜 뛰는 선수는 ⋯ 버튼으로 위상을 조정하거나 다음 5경기 출전을 늘리세요.</p>
+   <div class="sqs-sum">${st(below,'▼ 약속보다 적게 뜀',below?'bad':'','실제 위상이 동의한 위상보다 낮은 선수')}${st(met,'약속대로 뜀','good','실제 위상이 동의한 위상 이상인 선수')}${st(wait,'판단 전','','최근 1군 출전이 적어 아직 실제 위상을 판단하지 않은 선수')}${st(bad,'출전 불만',bad?'warn':'','출전 시간 만족도가 불만 이하인 선수')}${st(talks,'올해 감독 면담','','올해 감독이 출전 문제로 면담한 선수')}</div>
    <div class="sat-tw"><table class="sat-t sqp-t"><thead><tr>${SQP_COLS.map(th).join('')}</tr></thead><tbody>${R.map(row).join('')}</tbody></table></div>
    <div id="sqp-actions" popover role="dialog" aria-label="출전 시간 조정" style="position:fixed;inset:auto;margin:0;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto"></div>${UI.sqMsg?.row&&R.some(r=>r.p.id===UI.sqMsg.id)?`<div role="status" class="small ${UI.sqMsg.ok?'good':'warn'}">${esc(UI.sqMsg.msg)}</div>`:''}<p class="small muted keep">동의한 위상만큼 뛰지 못하는 일이 몇 주 이어지면 불만이 쌓입니다. 먼저 감독이 면담하고, 풀리지 않으면 단장에게 면담을 요청합니다. 실제 위상은 최근 1군 출전(타석·이닝·등판)으로, 목표는 감독의 다음 5경기 구상(라인업·로테이션·불펜 순서)으로 정합니다. 줄을 누르면 선수 상황판이 열립니다.</p></section>`; }
 /* ---------- player 상황판 ---------- */
