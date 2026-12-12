@@ -132,5 +132,5 @@ window.addEventListener('resize',()=>{if(LIST_SHEET&&LIST_SHEET.phone!==(innerWi
    Entries are plain labels with an optional count. Filters remain separate. */
 function panelTabs(cls,label,action,entries,current,extra=''){
   const buttons=entries.map(([key,text,count])=>`<button type="button" data-a="${esc(action)}" data-v="${esc(key)}"${key===current?' class="on" aria-current="page"':''}>${esc(text)}${count==null?'':` <i>${esc(count)}</i>`}</button>`).join('');
-  return `<nav class="ui-tabs tabs no-hoist ${cls}" aria-label="${esc(label)}">${buttons}${extra}</nav>`;
+  return `<nav class="ui-switch ui-tabs tabs no-hoist ${cls}" aria-label="${esc(label)}">${buttons}${extra}</nav>`;
 }

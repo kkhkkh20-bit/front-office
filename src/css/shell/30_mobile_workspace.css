@@ -86,7 +86,7 @@
 /* 스스로 스크롤하는 칸 안의 표 머리는 칸 맨 위에 붙는다(화면 머리 높이만큼 내려 붙어 줄 사이에 뜨던 문제, 사용자 11-08 연봉 순위) */
 #app main.ws-frame :is(.ws-scroll,.ws-own,.tw) :is(.tw,.fdt-w).twp thead th,#app main.ws-frame :is(.tw,.fdt-w).twp thead th{top:0}
 /* 휴대폰: 목록 칸 전체가 옆으로 밀리지 않게(넓은 표는 열 묶음 넘기기·표 자체 가로 스크롤로 본다, 사용자 11-08 연봉 순위) */
-@media(max-width:699px){ #app main.ws-frame .ws-scroll{overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:auto} /* 높이가 내용만큼인 안쪽 칸이 contain이면 바깥 main으로 스크롤이 안 넘어감(감독 후보 목록, 카페 11-09) */ #app main.ws-frame .ws-scroll .tw{overflow-x:auto;max-width:100%} }
+@media(max-width:699px){ #app main.ws-frame .ws-scroll:not(.ui-table-scroll){overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:auto} /* 높이가 내용만큼인 안쪽 칸이 contain이면 바깥 main으로 스크롤이 안 넘어감(감독 후보 목록, 카페 11-09) */ #app main.ws-frame .ws-scroll .tw{overflow-x:auto;max-width:100%} }
 @media(max-width:699px){ #app main.ws-frame .ws-scroll table.sal-t{width:100%;min-width:0}#app main.ws-frame .ws-scroll table.sal-t td.small{white-space:normal}#app main.ws-frame .ws-scroll table.sal-t .candidate-name{min-width:0} }
 .fin-stack>.card+.card{margin-top:12px}
 
@@ -111,7 +111,7 @@
  #app .shell:is(:has(.ws-frame),:has(.home-workspace),:has(.inbox-workspace)){height:calc(100vh / var(--z,1));height:calc(100dvh / var(--z,1));height:calc(var(--app-h,100dvh) / var(--z,1));padding-bottom:var(--bnav-real,calc(58px + env(safe-area-inset-bottom,0px)))}
  #app .shell:is(:has(.ws-frame),:has(.home-workspace),:has(.inbox-workspace)) .bnav{bottom:var(--vv-gap,0px)}
  /* 고정 머리(제목·필터·안내)가 칸보다 길어지면 칸 안 목록·페이지 넘김 줄이 잘려 숨던 것: 잘라 버리지 않고 칸째 스크롤한다 */
- #app main.ws-frame>.ws-own,#app main.ws-frame .ws-panels>.ws-panel{overflow:hidden auto}
+ #app main.ws-frame>.ws-own:not(:has(>.ui-table-scroll)),#app main.ws-frame .ws-panels>.ws-panel{overflow:hidden auto}
 }
 
 /* 휴대폰: 상단 캘린더 아이콘과 진행 ▾ 메뉴의 '날짜 지정'이 같은 동작이라 메뉴 쪽은 숨긴다(UI 3단계 3-9) */

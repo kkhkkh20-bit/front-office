@@ -1,8 +1,8 @@
 /* Keep routine controls compact and consistent across content workspaces. */
 :root{--content-control-height:32px;--content-control-font:13px}
 #app main.content :is(.btn,.tc-i),#sheet :is(.btn,.tc-i),
-#app main.content :is(.seg,.chips,.subtabs) button,#sheet :is(.seg,.chips,.subtabs) button,
-#app :is(.fm-sub,.fm2,.club-profile-tabs) button{
+#app main.content :is(.seg,.chips,.subtabs):not(.ui-switch) button,#sheet :is(.seg,.chips,.subtabs):not(.ui-switch) button,
+#app :is(.fm-sub,.fm2,.club-profile-tabs) button:not(.ui-switch button){
  min-height:var(--content-control-height)!important;box-sizing:border-box;
  padding:5px 10px!important;font-size:var(--content-control-font)!important;line-height:1.25!important;border-radius:4px
 }
@@ -15,7 +15,7 @@
 @media(max-width:699px){
  :root{--content-control-height:34px;--content-control-font:13px}
  #app main.content :is(.btn,.tc-i),#sheet :is(.btn,.tc-i),
- #app main.content :is(.seg,.chips,.subtabs) button,#sheet :is(.seg,.chips,.subtabs) button{padding:5px 8px!important}
+ #app main.content :is(.seg,.chips,.subtabs):not(.ui-switch) button,#sheet :is(.seg,.chips,.subtabs):not(.ui-switch) button{padding:5px 8px!important}
  #app main.content select,#sheet select{padding-left:8px!important;padding-right:23px!important}
 }
 
@@ -23,19 +23,15 @@
 .ui-tabs,.ui-controls,.ui-disclosure{--panel-target:var(--ui-control);--panel-pad:12px}
 .ui-dense{--panel-target:var(--ui-control-compact);--panel-pad:8px}
 .ui-inline{--panel-target:var(--ui-control-compact);--panel-pad:4px}
-.ui-tabs{display:flex;flex:none;align-items:stretch;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line);gap:4px}
-.ui-tabs>button,.ui-controls>button,.ui-disclosure,.ui-tabs summary,.ui-tabs details button{
+.ui-controls>button,.ui-disclosure,.ui-tabs summary,.ui-tabs details button{
  flex:none;min-height:var(--panel-target);min-width:var(--panel-target);box-sizing:border-box;
  padding:4px var(--panel-pad);font:inherit;font-size:var(--ui-body);line-height:var(--ui-line);
  cursor:pointer;white-space:nowrap;color:var(--muted);background:none;border:0
 }
 .ui-disclosure,.ui-tabs summary{align-content:center;font-size:var(--ui-caption)}
-.ui-tabs>button{border-bottom:2px solid transparent}
-.ui-tabs>button.on{border-bottom-color:var(--acc);font-weight:700;color:var(--ink)}
 .ui-tabs button:hover,.ui-controls button:hover{background:var(--panel2);color:var(--ink)}
 .ui-controls>button{border:1px solid var(--line2);border-radius:4px;color:var(--ink);background:var(--panel2)}
 .ui-controls>button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--panel));font-weight:700}
-.ui-tabs button:focus-visible{outline-offset:-3px}
 @media(max-width:700px),(pointer:coarse){
  .ui-tabs,.ui-controls,.ui-disclosure{--panel-target:44px;--panel-pad:8px}
 }

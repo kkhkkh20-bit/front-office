@@ -4,7 +4,7 @@ Updated 2026-12-13.
 
 ## ui-rules-sweep-1213-ready
 
-- UI fff974c3b on 75ad16263. Six workspaces, 56 overrides removed. [Checks and 27 capture pairs](ui-rules-sweep-1213.md). Direct main comparison passes. The old JSON baseline differs. No menu changes.
+- UI fff974c3b on 75ad16263. Merged with cb9f458a2 (five other views). [Checks and 37 capture pairs](ui-rules-sweep-1213.md). Direct main comparison passes. The old JSON baseline differs. No menu changes.
 
 ## affinity-1212-ready
 

@@ -572,3 +572,12 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - UI fff974c3b, merged main 75ad16263. Shared panelTabs and ui-scroll for home standings, statistics, gallery, hub, medical and staff market. Keep the shell menu untouched. See ui-rules-sweep-1213.md for 56 removed overrides and all 27 screenshot pairs.
 - Final serial build/static and browser checks passed, including 8 home sizes, five stats tabs, medical seats and gallery. Home now verifies sticky header and last-row reach instead of hiding rows. Medical test enters the site before waiting for game readiness. Rules 12-08 news/community, 12-08b gallery, staff market, 12-06i, 12-09 medical, 12-11 (133) and 11-09b (36) passed. Engine matches main byte for byte. Stored JSON mismatches at newGame, unmodified. BASE_ENGINE from 75ad16263 passes all 15 stages and the full initial-world comparison.
+
+
+
+- Implementation `ef4468e6e` on origin/main `75ad16263`. Shared underline tabs, explicit sorting help, adaptive rows, common control sizing and a shared sticky table wrapper across the roster, player detail, foreign recruiting, domestic free agents and GM calendar. [Audit and 20 captures](ui-rules-sweep-1213.md).
+- Target UI groups passed. The old roster pager scenario also timed out on pristine main, which uses horizontal roster scrolling. The broader menu suite returned the same 22 failures out of 716 on both builds. The paired captures check menu labels and ordering.
+- Build and static passed. `12-11` passed 133/133 and `11-09b` passed 36/36. `check-same-output.cjs` passed against the pinned main engine for three seeds and five stages each. Full new-game state, main RNG and engine file SHA-256 matched.
+
+## 2026-12-13 · combined UI sweep
+- Preserved cb9f458a2 and fff974c3b on 75ad16263. Single ui-switch appearance, 75 removed declarations across 11 views, 37 pairs. No changes relative to cb9f458a2 in shell/nav files. Combined build, static, engine cmp, sweep, home, stats, medical, gallery, mobile columns, player tabs (system Chromium), calendar, foreign and free agents passed serially. Both parents ran the rule groups against the same engine and check-logic. The combined engine matches the main and tested file byte for byte.
