@@ -132,7 +132,7 @@ function traitCandidates(p){
   return cands;
 }
 function traitWinter(y){
-  if(WORLD_BUILD||G.styWinter===y||G.cal?.y!==y)return;
+  if(!traitIntelOn()||G.styWinter===y||G.cal?.y!==y)return;
   G.styWinter=y;
   const pros=Object.values(G.players).filter(p=>p.team!=null&&team(p.team)&&!p.prospect&&!isAway(p)&&!(p.joinY>y));
   const full=p=>{
