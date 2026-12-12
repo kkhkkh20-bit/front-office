@@ -22247,6 +22247,39 @@ T('[투구 보정 12-12] 모드를 바꿔도 이전 쌍 캐시를 섞지 않고 
     ok(observed>200,'실제 투구 경로를 충분히 지나야 함');
   }finally{ Object.assign(PE_CALIB,saved);PITCH_ENGINE=0;PE_SEQ=null;PE_BAB=0;BPH=phys; }
 });
+T('[stats tables 1212] wRC+ and FIP use the full recorded season',()=>{
+  const old=G, C=stx1212Fixture(), y=2027, lvl='1군';
+  const bat=(t,pa,h,r)=>({y,t,lvl,pa,ab:pa,h,r,bb:0});
+  const arm=(t,outs,er,hr,so)=>({y,t,lvl,outs,er,hr,so,h:12,bb:2,bf:outs+16});
+  const p={id:1,isP:false,hist:[bat(0,100,30,15),{...bat(0,100,100,99),src:'import'}]};
+  const q={id:2,isP:false,hist:[bat(1,100,20,7)]};
+  const a={id:3,isP:true,hist:[arm(0,60,12,2,16)]}, b={id:4,isP:true,hist:[arm(1,120,15,1,36)]};
+  G={year:y,players:{1:p,2:q,3:a,4:b},arch:{},sea:{y,tl:{0:[[0,6,6,true],[0,4,4,false]]}}};
+  try{
+    const L=C.stxLeague(C.stxSeason([p,q,a,b],y,lvl),y,lvl), close=(x,v)=>Math.abs(x-v)<1e-9;
+    const A=p.hist[0], B=q.hist[0], both={ab:200,pa:200,h:50};
+    ok(close(L.rpa,.11)&&close(L.woba,wobaOf(both))&&close(C.stxWrc(both,L),100),'wRC+ equals 100 for the actual league batting line');
+    ok(close((C.stxWrc(A,L)+C.stxWrc(B,L))/2,100)&&close(C.stxPark(0,y,lvl),1.25),'same league baseline with a recorded home/road park factor');
+    ok(close(C.stxWrc(A,L)-C.stxWrc(A,L,C.stxPark(0,y,lvl)),25),'park correction uses the measured run environment');
+    const f1=C.stxArm(a.hist[0],L).fip, f2=C.stxArm(b.hist[0],L).fip;
+    ok(close(L.era,27*27/180)&&close((f1*60+f2*120)/180,L.era),'innings-weighted FIP equals actual league ERA');
+  }finally{G=old;}
+});
+T('[stats tables 1212] plate discipline uses only recorded pitches and empty cells use a dash',()=>{
+  const C=stx1212Fixture(), empty=C.stxPitch(null,['직구']);
+  ok(Object.values(empty).every(v=>C.stxDisplay(v,'pct')==='-'),'no pitches means every field is a dash');
+  const game={}, gameB={}, pitches=[{t:'직구',x:.5,y:.5,res:'스트라이크',v:148,rpm:2200},{t:'직구',x:1.2,y:.5,res:'헛스윙',v:146,rpm:2200},{t:'슬라이더',x:.5,y:.5,res:'타격',v:131,rpm:2400}];
+  pitchStatsPA(game,1,pitches,'OUT',false); batPitchPA(gameB,2,pitches);
+  const p=C.stxPitch(game[1],['직구','커브']), b=C.stxPitch(gameB[2],[]);
+  ok(p.n===3&&p.whiff===.5&&p.chase===1&&p.zone===2/3&&p.csw===2/3,'actual sequence denominators');
+  ok(p['usage:직구']===2/3&&p['speed:직구']===147&&p['speed:커브']===null&&b.zone===p.zone,'observed pitch type and batter samples');
+  const old=G; G={pitchY:{2027:{1:game[1]}}};
+  try{
+    ok(C.stxLedger({id:1,isP:true},2027,'1군',0,[{t:0},{t:1}])===null,'combined ledger cannot be assigned to one stint');
+    ok(C.stxLedger({id:1,isP:true},2027,'퓨처스',null,[{t:0}])===null,'ledger is first team only');
+  }finally{G=old;}
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
