@@ -48,6 +48,18 @@ function batPitchPA(game,id,seq){
   const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,zone:0,zswings:0,zwhiffs:0,fouls:0,inplay:0});
   for(const pitch of seq)pitchCount(row,pitchClass(pitch));
 }
+/* review9 12-12 #1: a suspended game stopped before the 12-12 metrics resumes with pitcher rows that lack the new keys (row.zone++ would give NaN).
+   Once, without RNG: the missing counters start at 0 and the stored engine pitch lists of the rows before the stoppage (pbp[15], simulated)
+   fill only the new pitcher/type keys and the batter rows; the original keys were already counted. A snapshot with the new keys is left as it is. */
+function pitchResumeFix(RS){ const P=RS&&RS.pitchStats; if(!P||typeof P!=='object')return false; const rows=Object.values(P).filter(r=>r&&typeof r==='object');
+  if(!rows.some(r=>r.zone==null||Object.values(r.types||{}).some(t=>t&&t.zone==null)))return false;
+  for(const r of rows){ for(const k of PITCH_ROW_K)if(r[k]==null)r[k]=0; r.types=r.types||{}; for(const t of Object.values(r.types))if(t)for(const k of PITCH_TYPE_K)if(t[k]==null)t[k]=0; }
+  const newBat=!RS.batPitch, B=RS.batPitch||{};
+  for(const row of RS.pbp||[]){ const rec=row&&row[15]; if(!rec||!rec.simulated||typeof row[1]!=='number')continue; let seq=null; try{ seq=storedPitchSequence(row); }catch(e){} if(!seq||!seq.length)continue;
+    const r=P[row[2]]; if(r)for(const pitch of seq){ const c=pitchClass(pitch); if(c.out){} else { r.zone++; if(c.swing)r.zswings++; if(c.whiff)r.zwhiffs++; } if(c.foul)r.fouls++; if(c.inplay)r.inplay++;
+      const t=r.types[pitch.t]; if(t){ if(c.swing)t.swings++; if(c.whiff)t.whiffs++; if(c.out){ t.outside++; if(c.swing)t.chases++; } else t.zone++; } }
+    if(newBat)batPitchPA(B,row[1],seq); }
+  if(newBat&&Object.keys(B).length)RS.batPitch=B; return true; }
 function batPitchCommit(year,game){
   if(!game||!Object.keys(game).length)return;
   const ledger=G.batPY??(G.batPY={}), season=ledger[year]??(ledger[year]={});
