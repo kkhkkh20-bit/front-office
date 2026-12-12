@@ -23940,6 +23940,27 @@ T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선�
   }
   ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
+T('[휴식 규칙 12-12 계획 라인업] 휴식 규칙 행과 경기의 규칙 판정은 경기 운영에 합의한 라인업의 주전을 따른다(감독 기본 라인업이 아니라)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
+  const U=G.user, ai=G.teams.find(t=>t.id!==U&&!t.indie).id, m=G.mgr[U]; m.ego=0; m.rel=100; G.teams[U].restPolicy='minimal'; /* stamina 60%: under the rule's 80%, above the manager's own fatigue rest */ const d=depth(U), N=gpNat(U);
+  const B=d.bench.filter(q=>!q.isP&&!isC(q)&&healthy(q)); ok(B.length>=2,'준비 실패: 벤치 야수 '+B.length);
+  const ln=N.lnR.map(x=>[...x]), iS=ln.findIndex(x=>x[1]==='SS'), iR=ln.findIndex(x=>x[1]==='RF'), iD=ln.findIndex(x=>x[1]==='DH'); ok(iS>=0&&iR>=0&&iD>=0,'준비 실패: 자리');
+  const M=d.ln.SS, X=B[0], bk=B[1], Y=d.ln.RF; ln[iS][0]=X.id; ln[iR][0]=ln[iD][0]; ln[iD][0]=Y.id; /* plan: bench X at SS, the manager's RF Y at DH, the manager's DH at RF */
+  G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,L:{lnR:ln.map(x=>[...x]),lnL:ln.map(x=>[...x])},ev:{d:G.day,w:0,l:0,y:G.year}}; ok(gpCur(U),'준비 실패: 합의 계획');
+  setRestRule('SS','fat',80); setRestRule('SS',undefined,undefined,bk.id); setRestRule('RF','fat',80);
+  const S=gpShowDepth(U); ok(S.ln.SS===X&&S.ln.DH===Y,'준비 실패: 배치도 라인업');
+  const UI={}, esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])), hiI=()=>''; const restLogView=()=>''; const rrPanel=eval(__w1202Src('src/ui/market/44d_ootp2_1202.js',['RR_OPTS','rrPanel'])+';rrPanel');
+  const html=rrPanel(U), row=k=>(html.split('<div class="rr-r">').find(r=>r.includes('>'+esc(POSS[k])+'<'))||'');
+  for(const k of ORDER)if(S.ln[k])ok(row(k).includes('data-v="'+S.ln[k].id+'"'),k+' 휴식 규칙 행이 배치도 주전과 다름');
+  ok(!row('SS').includes('data-a="player" data-v="'+M.id+'"'),'유격수 행이 감독 기본 주전');
+  ok(rrKey(U,false,'SS',X)&&!rrKey(U,false,'SS',M)&&!rrKey(U,false,'RF',Y)&&rrKey(U,false,'DH',Y),'규칙 주인 판정');
+  ok(rrKey(ai,false,'SS',depth(ai).ln.SS),'AI 구단 판정이 바뀜');
+  let xRest=0,bkSS=0,yDH=0,mLog=0,n=8;
+  for(let i=0;i<n;i++){ for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } X.fat=40; Y.fat=40; M.fat=40; G.restLog=[];
+    __seed(1212+i); const home=i%2===0, g=simGame(G.day,home?U:ai,home?ai:U,false), s=g.S[home?'h':'a'], st=s.start||[], at=k=>{ const x=st.find(r=>r.pos===k); return x?G.players[x.id]:null; }; /* starting lineup (s.order also holds late subs) */
+    if(!st.some(r=>r.id===X.id))xRest++; if(at('SS')===bk)bkSS++; if(at('DH')===Y)yDH++; if(G.restLog.some(x=>x.p===M.id&&x.pos==='SS'))mLog++; }
+  ok(xRest>=n-1,'체력 60%인 계획 유격수가 규칙대로 쉬지 않음 '+xRest+'/'+n); ok(bkSS>=xRest-1,'계획 유격수가 쉴 때 정한 백업이 안 나옴 '+bkSS+'/'+xRest);
+  ok(yDH>=n-1,'우익수 규칙이 계획상 지명타자에게 적용됨 '+yDH+'/'+n); ok(mLog<=1,'계획에 없는 감독 유격수에게 유격수 규칙이 적용됨 '+mLog);
+  setRestRule('SS',undefined,undefined,X.id); const r2=rrPanel(U).split('<div class="rr-r">').find(r=>r.includes('>'+esc(POSS.SS)+'<'))||''; ok(/지금 주전/.test(r2),'백업이 지금 주전과 같음 표시 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -3,11 +3,11 @@
 /* rest rules: one compact row per lineup slot = 자리 · 오늘 주전(체력) · 백업 칩/선택 · 규칙 선택 · 다음 경기 표시 */
 const RR_OPTS=[['','감독에게 맡김'],...RR_FAT.map(v=>['fat:'+v,`체력 ${v}%↓ 휴식`]),...RR_N.map(v=>['n:'+v,`${v}연속 출장 뒤 휴식`]),['never','휴식 없음']];
 function rrPanel(tid){ if(tid!==G.user||G.unemp)return '';
-  let d=null; try{ d=depth(tid); }catch(e){ return ''; } const bench=d.bench.filter(p=>!p.isP);
+  let d=null; try{ d=gpShowDepth(tid); }catch(e){ return ''; } /* cafe 12-12: the same starters as 포지션 배치도 and the game (agreed game-plan lineup when there is one) */ const bench=d.bench.filter(p=>!p.isP);
   const sel=(cls,act,pos,cur,opts,lab)=>`<select class="${cls}" data-list-action="${act}" data-pos="${pos}" aria-label="${esc(lab)}"${UI.advRun?' disabled':''}>${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(cur)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const rows=ORDER.filter(pos=>d.ln[pos]).map(pos=>{ const p=d.ln[pos], r=rrOf(pos)||{}, cur=r.k?(r.k==='never'?'never':r.k+':'+r.v):'';
     const bq=r.b!=null?G.players[r.b]:null; const bOpts=[['','백업: 감독 선택'],...bench.filter(q=>q.id!==p.id&&(pos!=='C'||q.pos==='C')).map(q=>[q.id,`${q.name} · ${POSS[q.pos]||q.pos}`])];
-    if(bq&&!bOpts.some(o=>o[0]===bq.id))bOpts.push([bq.id,`${bq.name} · ${bq.team!==G.user?'이적':!healthy(bq)?'부상':!bq.e1&&entryOn()?'2군':'벤치 아님'}`]);
+    if(bq&&!bOpts.some(o=>o[0]===bq.id))bOpts.push([bq.id,`${bq.name} · ${bq.id===p.id?'지금 주전 · 다시 고르세요':bq.team!==G.user?'이적':!healthy(bq)?'부상':!bq.e1&&entryOn()?'2군':'벤치 아님'}`]);
     const st=rrSta(p), t=rrToday(pos,p), stc=st<50?'bad':st<65?'warn':'good';
     const flag=t==='rest'?'<span class="rr-f rest" data-tip="규칙대로면 다음 경기는 백업이 나갑니다">휴식</span>':t==='keep'?'<span class="rr-f keep" data-tip="체력이 바닥나지 않으면 계속 나갑니다">고정</span>':t==='ok'?`<span class="rr-f ok" data-tip="${r.k==='n'?'연속 선발 '+rrStreak(p,G.day)+'경기째':'체력 기준 위'}">출전</span>`:'';
     return `<div class="rr-r"><span class="rr-pos">${esc(POSS[pos]||pos)}</span><button class="rr-p lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><i class="${stc}" title="체력 ${st}%">${st}%</i></button>${sel('rr-b','rrBack',pos,bq?bq.id:'',bOpts,POSS[pos]+' 백업')}${sel('rr-k','rrRule',pos,cur,RR_OPTS,POSS[pos]+' 휴식 규칙')}${flag}</div>`; }).join('');
