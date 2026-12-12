@@ -314,3 +314,9 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 @media (hover:none),(pointer:coarse),(max-width:699px){#app nav.sec-row button .sec-dd{display:none}}
 /* top-bar editor lock (owner 12-12, 72f_editor_lock.js): closed lock on hard / ladder screens is a tooltip only */
 .fm-i.edr-lock.shut,.edr-lock-m.shut{opacity:.55;cursor:help}
+
+.sc-net-state{font-size:var(--ui-body);overflow-wrap:anywhere}
+.sc-net-state h3{font-size:var(--ui-heading);margin:4px 0 8px}
+.sc-net-state p{margin:8px 0}
+.sc-net-state .chips{gap:4px;flex-wrap:wrap}
+.scm-l>.sc-net-state{margin-bottom:8px}
