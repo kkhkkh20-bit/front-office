@@ -11,6 +11,9 @@ const EXL_PLAY=[
   ['wt','몸무게','kg 정수 50~150. 표시용(능력치에는 영향 없음).'],
   ['no','등번호','구단 내에서 사용 중이거나 영구결번이 아닌 0~99.'],
   ['foreign','외국인','용병·아시아·빈칸. 기존 선수는 확인용. 새 선수는 소속 구단과 함께 넣으면 외국인 선수로 등록합니다.'],
+  ['nat','국적','외국인 선수만. 미국, 도미니카공화국, 일본처럼 12자 이내. 비우면 게임이 정합니다.'],
+  ['school','출신 학교','국내 선수만. 20자 이내(예: 별마루고, 은하대). 비우면 그대로, 없음이면 지웁니다.'],
+  ['edu','학력','국내 선수만. 고졸 또는 대졸. 비우면 그대로(새 선수는 고졸).'],
   ...Object.entries(EDR_RL).map(([k,l])=>['r.'+k,l,'능력치 원값 20~80. 소수 첫째 자리까지.']),
   ['pot','잠재력','20~80. 넣기를 권장합니다. 비우면 나이·능력치·최근 성적으로 추정합니다(선수마다 조금씩 다름).'],
   ...Object.entries(EDR_RL).map(([k,l])=>['twr.'+k,'겸업 '+l,'겸업 반대 역할의 능력치 원값 20~80.']),
@@ -256,7 +259,7 @@ const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
   return {id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',
-    birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',pot:p.pot,twpot:p.tw?.pot,
+    birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',nat:p.foreign?p.nat||'':'',school:p.foreign?'':p.school||'',edu:p.foreign||p.prospect?'':p.college?'대졸':'고졸',pot:p.pot,twpot:p.tw?.pot,
     sal:signed?p.sal:'',yrs:signed&&!foreign?(p.yrs??0):'',multi:signed&&!foreign?(p.faC?'Y':'N'):'',
     svc:foreign?'':p.svc??0,rsy:signed&&foreign?p.rsy??0:'',fEnd:signed&&foreign?edrFEnd(p):'',
     ...Object.fromEntries(Object.keys(EDR_RL).flatMap(k=>[['r.'+k,p.r?.[k]],['twr.'+k,p.tw?.r?.[k]]]))};
@@ -602,6 +605,24 @@ function exlPotTrend(p){
   const v=clamp(edrR1(Math.max(ovr(p),p.pot+d)),20,80), ch=v-p.pot; p.pot=v; return ch;
 }
 let exlPotAuto=new Set();
+/* 등번호 (cafe 12-12): numbers typed in the sheet win. A new player with a blank number takes a free number of his club now,
+   skipping every number another row of the same sheet claims for that club (exlNoClaim, read before the 선수 rows run), so a later
+   row's typed number is never taken. Hash start like jno(); no RNG. */
+let exlNoClaim=new Map();
+function exlNoClaims(rows,clubs){
+  const out=new Map(); if(!Array.isArray(rows)||rows.length<2)return out;
+  const head=rows[0].map(x=>exlText(x).replace(/^\uFEFF/,'')), ti=head.indexOf('구단'), ni=head.indexOf('등번호');
+  if(ti<0||ni<0)return out;
+  for(const r of rows.slice(1)){ const t=clubs.get(exlText(r?.[ti])), n=exlText(r?.[ni]); if(t==null||!/^\d{1,2}$/.test(n))continue; if(!out.has(t))out.set(t,new Set()); out.get(t).add(+n); }
+  return out;
+}
+function exlFreeNo(p,tid){
+  const used=teamNos(tid,p), claim=exlNoClaim.get(tid)||new Set();
+  let n=1+Math.floor(u01('jno',p.id)*99);
+  for(let g=0;g<100&&(used.has(n)||claim.has(n));g++)n=(n+1)%100;
+  if(used.has(n)||claim.has(n))return false;
+  p.no=n; p.noT=tid; return true;
+}
 function exlPlayerNew(v,clubs){
   const miss=EXL_NEW_NEED.filter(k=>v[k]==null);
   if(miss.length)return {err:'새 선수 등록에는 '+miss.map(k=>EXL_PLAY.find(c=>c[0]===k)[1]).join('·')+' 열이 필요합니다.'};
@@ -658,7 +679,9 @@ function exlPlayerNew(v,clubs){
     G.nextId=nextId;
   };
   const p=withRng(rngHash('xlnew',G.year,G.day,id,name,v.birth,v.team),()=>{
-    const q=foreign?newForeign(foreign,{isP,pos:isP?undefined:pos,age}):
+    // 국적 (cafe 12-12): a known country also picks the import's home region (its league and level); other text is shown as given
+    const reg=foreign&&v.nat?EDR_NAT_ORIG[String(v.nat).trim()]:null, regOk=reg&&(foreign==='아시아'?['jp','tw','au']:['us','la']).includes(reg);
+    const q=foreign?newForeign(foreign,{isP,pos:isP?undefined:pos,age,...(regOk?{reg}:{})}):
       newPlayer({name,age,isP,pos,base:ovr({isP,r:D}),team:null});
     q.name=name; q.age=age;
     if(q.flaw==='age')delete q.flaw;
@@ -677,6 +700,10 @@ function exlPlayerNew(v,clubs){
   });
   if(p.id!==id){undo();return {err:'선수를 만들지 못했습니다.'};}
   const fail=err=>{undo();return {err};};
+  if(v.nat!=null){ const e=edrNatErr(p,v.nat); if(e)return fail(e); p.nat=String(v.nat).trim(); if(EDR_NAT_ORIG[p.nat])p.orig=EDR_NAT_ORIG[p.nat]; }
+  for(const k of ['school','edu'])if(v[k]!=null){ const e=edrSchoolErr(p,v[k],k); if(e)return fail(e); }
+  if(v.school!=null){ const s=String(v.school).trim(); if(s==='없음')delete p.school; else p.school=s; }
+  if(v.edu!=null)p.college=EDR_EDU[String(v.edu).trim()];
   const e1=cosmBdErr(p,d[2],d[3]);
   if(e1)return fail(e1);
   let ht,wt;
@@ -696,6 +723,7 @@ function exlPlayerNew(v,clubs){
   p.bd=+d[2]*100+ +d[3];
   if(ht!=null)cosmSetBody(id,ht,wt);
   if(v.no!=null)setPlayerNo(id,v.no);
+  else if(tid!=null)exlFreeNo(p,tid);
   const club=tid==null?'소속 없음(자유계약)':tfull(tid);
   story(p,tid==null?'에디터로 자유계약 선수 등록':`에디터로 ${tname(tid)} 입단`,'move');
   if(tid!=null)mvLog('에디터 등록',p,null,tid,'에디터');
@@ -822,6 +850,7 @@ function exlPreview(sheets,images=null){
       id=>G.teams[id]&&exlClubCells(G.teams[id]),exlClubEdit,()=>true,null,{col:'logo',label:'로고',key:id=>'club:'+id});
     const clubs=clubNames();
     for(const [name,id] of clubIds)if(!clubs.has(name))clubs.set(name,id);
+    exlNoClaim=exlNoClaims(sheets['선수'],clubs);
     run('선수',EXL_PLAY,({values:v,hasId})=>{
       if(hasId&&v.id!=null)return /^\d+$/.test(v.id)?+v.id:null;
       const tid=v.team==='소속 없음'?null:clubIds.get(v.team);

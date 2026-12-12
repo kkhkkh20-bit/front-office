@@ -22391,6 +22391,44 @@ T('[선수협 확대 1212] 기존 겨울 선수 시상식의 수상 기록을 �
 });
 T('리그 행사 12-12 관중·세계생성·옛저장 멱등',()=>{ fresh(); const d=G.cal.open; ok(lcalEventAtt(d)===1,'initial forecast'); G.day=d; ok(lcalEventAtt(d)===1.02,'opening'); ok(lcalEventAtt(KD(5,5))===1.04,'children'); ok(lcalEventAtt(KD(6,6))===1.02,'memorial'); ok(lcalEventAtt(KD(8,15))===1.02,'liberation'); WORLD_BUILD++; ok(lcalEventAtt(d)===1,'world'); WORLD_BUILD--; G.day=d; delete G.lcal; lcalEvents(d); const a=JSON.stringify(G.lcal), n=G.mail.length; lcalEvents(d); ok(JSON.stringify(G.lcal)===a&&G.mail.length===n,'idempotent'); });
 T('리그 행사 12-12 AI 공통 관중 상한',()=>{ fresh(); const d=KD(5,5); G.day=d; for(const t of G.teams){const a=G.teams.find(x=>x.id!==t.id).id; const n=attOf(t.id,a,d,null); ok(n<=stadCap(t.id,d),'cap');} G.day=G.cal.end-14; lcalEvents(G.day); ok(G.lcal.events.race===G.day,'race'); G.ps={cur:{round:'spo',hi:0,lo:1,days:[G.day+1]}}; lcalEvents(G.day); ok(Object.keys(G.lcal.events).some(k=>k.startsWith('ps:')),'ps'); });
+T('[12-12q 로스터 보완] 지난 시즌 우승·승무패, 외국인 국적, 출신 학교·학력, 비운 등번호는 적힌 번호 뒤에(카페 뚜땅 12-12)',()=>{
+  const P=n=>Object.values(G.players).find(p=>p.name===n&&p.team===0);
+  globalThis.__seed(121202); buildWorld({lite:true,year:2027});
+  const t=rosterSetSimpleTemplate(), C=t['구단'], CH=C[0], N=C.length-1;
+  ok(['지난 시즌 승','지난 시즌 무','지난 시즌 패'].every(h=>CH.includes(h))&&['국적','출신 학교','학력'].every(h=>t['선수'][0].includes(h)),'양식에 새 열');
+  C.slice(1).forEach((r,i)=>{ r[CH.indexOf('지난 시즌 순위')]=String(N-i); });
+  const top=C.findIndex((r,i)=>i&&r[CH.indexOf('지난 시즌 순위')]==='1'); C[top][CH.indexOf('지난 시즌 승')]=88; C[top][CH.indexOf('지난 시즌 무')]=2; C[top][CH.indexOf('지난 시즌 패')]=54;
+  // numbers: 25 blank-number rows first, then typed numbers 10..24 (cafe 12-12: blanks took typed numbers)
+  const H=t['선수'][0], row=o=>H.map(h=>o[h]??''), club=tfull(0);
+  for(let i=0;i<25;i++)t['선수'].splice(1,0,row({'이름':'번호없음'+i,'구단':club,'포지션':'LF','투타':'우투우타','생년월일':(1995+i%8)+'-03-0'+(1+i%9)}));
+  for(let i=1;i<=15;i++)t['선수'].push(row({'이름':'번호있음'+i,'구단':club,'포지션':'RF','투타':'우투우타','생년월일':'1998-04-1'+(i%10),'등번호':9+i}));
+  const rng=__rngCalls(), r=rosterSetApply(t);
+  ok(__rngCalls()===rng,'주 난수 그대로');
+  ok(!r.errors.length,'오류 없음 '+r.errors.slice(0,4));
+  const h=G.history.find(x=>x.y===2026), o0=h.order[0];
+  ok(h.champ!=null&&h.runner!=null&&h.ps&&h.ps.ks,'순위만 넣어도 지난 시즌 우승·준우승·대진 '+h.champ);
+  ok(o0.w===88&&o0.t===2&&o0.l===54,'적은 승·무·패 '+JSON.stringify(o0));
+  ok(h.order.every(o=>o.w+o.l>0)&&h.order.every((o,i)=>!i||o.w/(o.w+o.l)<=h.order[i-1].w/(h.order[i-1].w+h.order[i-1].l)+1e-9),'빈 승패는 순위에 맞게 채움');
+  ok(histChamp(h)===h.champ&&histList().find(x=>x.y===2026).champ===h.champ,'연혁·역대 우승에 2026 우승');
+  ok(P('로아 델').nat==='도미니카공화국'&&origOf(P('로아 델'))==='la','국적 열 '+P('로아 델').nat);
+  ok(P('하별솔').school==='별마루고'&&!P('하별솔').college&&P('윤가람').school==='은하대'&&P('윤가람').college===true,'출신 학교·학력');
+  const L=Object.values(G.players).filter(p=>p.team===0), nos=L.map(p=>jno(p));
+  ok(new Set(nos).size===nos.length,'구단 안 등번호 중복 없음');
+  ok([...Array(15)].every((_,i)=>jno(P('번호있음'+(i+1)))===i+10)&&jno(P('하별솔'))===42,'적은 번호는 그대로');
+  // same file again: same champion
+  const c1=h.champ; globalThis.__seed(121202); buildWorld({lite:true,year:2027}); rosterSetApply(t); ok(G.history.find(x=>x.y===2026).champ===c1,'같은 파일은 같은 우승 구단');
+  // editor: 국적 is cosmetic, 출신 학교·학력 are real edits; domestic players take no 국적
+  fresh();
+  const fp=Object.values(G.players).find(p=>p.foreign&&p.team!=null), dp=Object.values(G.players).find(p=>!p.foreign&&p.team!=null&&!p.prospect);
+  ok(!edrPlayer(fp.id,{nat:'쿠바'}).err&&fp.nat==='쿠바'&&!G.edited,'국적 편집은 편집 표시 없음');
+  ok(edrPlayer(dp.id,{nat:'미국'}).err.includes('외국인'),'국내 선수 국적 막음');
+  ok(edrPlayer(dp.id,{edu:'중졸'}).err.includes('고졸'),'학력 값 확인');
+  ok(!edrPlayer(dp.id,{school:'새벽고',edu:'대졸'}).err&&dp.school==='새벽고'&&dp.college===true&&G.edited,'출신 학교·학력 편집');
+  ok(!edrPlayer(dp.id,{school:'없음'}).err&&dp.school==null,'없음이면 지움');
+  // single add (editor Excel): 국적 for an import
+  const tt=G.teams.find(x=>rosterN(x.id)<=ROSTER_MAX-2&&fStayOf(x.id).filter(q=>q.foreign==='아시아').length===0);
+  if(tt){ const pv=exlPreview({'선수':[exlHead(EXL_PLAY),exlRow(EXL_PLAY,{name:'하루 사토',team:tfull(tt),pos:'SP',birth:(G.year-27)+'-05-05',foreign:'아시아',nat:'일본'})]}); ok(!pv.errors.length&&exlApply(pv).n===1,'한 명 등록 '+pv.errors); const q=Object.values(G.players).find(x=>x.name==='하루 사토'); ok(q&&q.nat==='일본'&&origOf(q)==='jp','한 명 등록 국적 '+(q&&q.nat)); }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
