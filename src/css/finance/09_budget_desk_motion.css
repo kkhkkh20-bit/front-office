@@ -195,7 +195,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .ownership-card .ownership-next{padding:7px 9px;border:1px solid var(--line2);border-left:3px solid var(--warn);border-radius:3px;font-size:12px;line-height:1.5;margin:8px 0}.ownership-detail{font-size:12px;line-height:1.6;margin:7px 0}.ownership-continuity{font-size:var(--ui-caption);line-height:1.5;color:var(--muted);margin:8px 0}
 .ownership-history>summary{cursor:pointer;font-size:12px;padding:6px 0}.ownership-history-list{list-style:none;padding:0 3px 0 0;margin:4px 0 0;max-height:240px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.ownership-history-list>li{padding:9px 0;border-bottom:1px solid var(--line2)}.ownership-history-list time{display:block;color:var(--muted);font-size:var(--ui-micro);margin-bottom:4px}.ownership-history-list b{display:block;font-size:12px;line-height:1.5}.ownership-history-list p{font-size:12px;line-height:1.6;margin:4px 0}.ownership-history-list .ownership-capital{color:var(--good)}
 .ownership-card.compact{border-top:1px solid var(--line2);padding-top:8px;margin-top:8px}.ownership-card.compact>header h3{font-size:12px}.ownership-card.compact .ownership-facts{gap:6px 10px}.ownership-card.compact .ownership-facts dd{font-size:12px}.ownership-card.compact .ownership-facts dt{font-size:var(--ui-micro)}.ownership-card.compact .ownership-next{padding:5px 7px;font-size:var(--ui-caption)}
-.own-fb>.ownership-card{flex:none;padding:10px;border:1px solid var(--line2);background:var(--panel2)}.club-profile-grid>.ownership-card{margin:0}
+.club-profile-grid>.ownership-card{margin:0}
 @media(max-width:699px){.ownership-card>header h3{font-size:13px}.ownership-facts{gap:8px 10px}.ownership-facts dd{font-size:12px}.ownership-history-list{max-height:220px}}
 .ownership-parties{color:var(--muted)}.ownership-goal-note{flex:none;font-size:12px;line-height:1.6;padding:8px 10px;margin:6px 0;border-left:3px solid var(--warn);background:var(--panel2);overflow-wrap:anywhere}
 
@@ -219,12 +219,14 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 /* 구단주 화면(PC) 한 화면에(UI 3단계 3-0): 두 구역으로 나눠 상자 안 스크롤 없이 */
 .own-views{margin:0 0 8px}
 @media(min-width:1100px){
- .own-d.v-main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"goal fb" "adj fb"}
+ .own-d.v-main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"goal goal" "adj fb" "profile fb"}
+ .own-d>.ownership-card{grid-area:profile}
+ .own-d.v-main .own-fb>.fmd-k{break-after:avoid-column}
  .own-d.v-main>:is(.own-plan,.own-fin,.own-req,.own-dat){display:none!important}
  .own-d.v-rec{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"plan plan req" "fin dat req"}
  .own-d.v-rec:not(:has(.own-req .rql)){grid-template-areas:"plan plan plan" "fin dat dat"}
  .own-d.v-rec:not(:has(.own-req .rql))>.own-req{display:none}
- .own-d.v-rec>:is(.own-goal,.own-fb,.own-adj){display:none!important}
+ .own-d.v-rec>:is(.own-goal,.own-fb,.own-adj,.ownership-card){display:none!important}
  .own-d .own-adj .row{flex-wrap:wrap}
  .own-d .own-fin .fmd-kv{font-size:var(--ui-caption);gap:1px 10px}
  .own-d>.card{padding:8px 12px}
@@ -260,7 +262,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .b3no{position:absolute;top:-3px;bottom:-3px;z-index:1;pointer-events:none;border-radius:3px;background:repeating-linear-gradient(135deg,rgba(13,18,23,.55) 0 3px,rgba(13,18,23,.12) 3px 7px);box-shadow:inset 0 0 0 1px rgba(227,180,76,.35)}.b3pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}.b3pt th,.b3pt td{padding:3px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}.b3pt thead th{color:var(--muted);font-weight:600}.b3pt th[scope=row]{text-align:left;font-weight:600}.b3pt thead th:first-child{width:30%}.b3sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}.b3sw-p{background:var(--b3p,#4f7394)}.b3sw-s{background:var(--b3s,#5a8a62)}.b3sw-o{background:var(--b3o,#937c4f)}.b3pop{--b3p:#4f7394;--b3s:#5a8a62;--b3o:#937c4f}
 
 /* owner 12-04 (phone): the same two views as PC (목표·요청 / 평가 기록·재정) in the one section row, instead of the section name repeated as a tab */
-@media(max-width:1099px){ .own-d.v-main>:is(.own-plan,.own-fin,.own-req,.own-dat){display:none!important} .own-d.v-rec>:is(.own-goal,.own-fb,.own-adj){display:none!important} }
+@media(max-width:1099px){ .own-d.v-main>:is(.own-plan,.own-fin,.own-req,.own-dat){display:none!important} .own-d.v-rec>:is(.own-goal,.own-fb,.own-adj,.ownership-card){display:none!important} }
 /* owner 12-04 ("초록색 두꺼운 바 뭐야?"): 구단주 신뢰 한 줄은 색 상자가 아니라 글자 한 줄로 (신뢰 숫자는 바로 위에 있다) */
 #app .own-sum{background:none!important;color:var(--muted)!important;padding:2px 0!important;font-size:12.5px;border-radius:0;min-height:0;height:auto}
 #app .own-sum b{color:var(--warn)}#app .own-sum.good b{color:var(--good)}#app .own-sum.bad b{color:var(--bad)}
