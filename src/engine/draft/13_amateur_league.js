@@ -396,6 +396,7 @@ function amLeaders(y,lvl,isP,k,n,gr){ const L=amYearRows(y,lvl).filter(x=>x.isP=
   const asc=isP&&k==='era'; return L.map(x=>Object.assign({v:val(x)},x)).filter(x=>x.v!=null&&(asc||x.v>0)).sort((a,b)=>asc?a.v-b.v:b.v-a.v).slice(0,n||10); }
 /* ---------- 드래프트 후보로(졸업 학년 1월 1일) ---------- */
 function amMat(e){ const ageS=e.c?22:18; const p=newPlayer({age:ageS,base:clamp(amOvr(!!e.P,e.r),20,60),pot:e.pot,college:!!e.c,isP:!!e.P,pos:e.pos,name:e.n});
+  if(!WORLD_BUILD&&!HSD_REPLAY&&e.styIntel){ p.styIntel=e.styIntel; p.sty=e.sty; }
   if(e.obsBy)p.obsBy=JSON.parse(JSON.stringify(e.obsBy));if(e.obsView)p.obsView=JSON.parse(JSON.stringify(e.obsView));
   delete G.players[p.id]; apDirty(); p.id=e.id; G.players[p.id]=p; apDirty(); p.th=e.t; p.bt=e.b; p.velo=e.v; p.inj=e.inj;
   if(!WORLD_BUILD&&!HSD_REPLAY){ if(e.hsWork)p.hsWork=1; if(e.hsChange)p.hsChange=e.hsChange; }

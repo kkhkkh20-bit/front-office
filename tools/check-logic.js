@@ -21183,15 +21183,15 @@ T('[12-11 선수 특성2] 숨은 값에서 읽고 옛 저장 조회가 멱등·R
   ok(Object.values(G.players).filter(p=>p.isP).some(p=>playStyles(p).length>=1),'투수 특성 생성');
   ok(JSON.stringify(G)===before&&__rngState()===rng&&__rngCalls()===calls,'저장·주 난수 보존');
 });
-T('[12-11 선수 특성2] 낮은 스카우트는 일부만 보고 같은 선수의 실제 특성은 구단·관찰 수준과 무관',()=>{
-  fresh(); const p=Object.values(G.players).find(p=>playStyles(p).length===3); ok(p,'세 특성 표본');
+/* old -> new: general scout skill no longer identifies private traits. */
+T('[12-11 선수 특성2] 스카우트 등급과 관계없이 특성은 구단의 실제 관찰 기록으로만 공개한다',()=>{
+  fresh();
+  const p=Object.values(G.players).find(q=>q.team!=null&&q.team!==G.user&&playStyles(q).length===3);
+  ok(p,'세 특성 표본');
   const all=playStyles(p), save=JSON.stringify(p), calls=__rngCalls();
-  ok(playStylesVisible(p,{sc:{skill:2}},false).styles.length===1,'낮은 관찰 일부');
-  ok(JSON.stringify(playStylesVisible(p,{sc:{skill:4}},false).styles)===JSON.stringify(all),'충분한 관찰 전체');
-  ok(!playStylesVisible(p,{unseen:true,sc:{skill:5}},false).styles.length,'미관찰 숨김');
-  ok(!playStylesVisible(p,{historical:true,sc:{skill:5}},false).styles.length,'과거 관찰이 현재 특성을 누설하지 않음');
-  ok(playStylesVisible(p,{},true).all&&playStylesVisible(p,{},true).styles.length===3,'우리 선수 전체');
-  ok(JSON.stringify(p)===save&&__rngCalls()===calls,'표시는 읽기만');
+  ok(traitVisibility(p,G.user).styles.length===0,'다른 구단은 관찰 전 개수만');
+  ok(traitVisibility(p,p.team).styles.length===3,'소속 구단 전체 공개');
+  ok(JSON.stringify(p)===save&&__rngCalls()===calls&&playStyles(p)===all,'표시는 실제 특성과 저장·난수에 무관');
 });
 T('[12-11 선수 특성2] 적극 주루는 같은 본 난수 기회를 쓰고 새 진루의 성공 난수는 별도 흐름을 쓴다',()=>{
   fresh(); const r=Object.values(G.players).find(p=>playStyles(p).includes('run')), F={order:[],posOf:{},ofArm:50}; ok(r,'적극 주루 표본');
@@ -23046,6 +23046,67 @@ T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 �
   const once=JSON.stringify(G); cpMigrate();
   ok(!G.cpool.length&&JSON.stringify(G)===once,'재직 중복 제거와 이관 멱등');
   ok(S.cpAssist.ch.some(e=>e[3]===t)&&__rngState()===before&&__rngCalls()===calls,'이전 구단이 보존되며 주 난수 그대로');
+});
+T('[특성 공개] 우리 구단 선수와 새로 합류한 선수의 특성을 모두 열며 옛 저장도 읽기만 한다',()=>{
+  fresh();
+  const own=playersOf(G.user).find(p=>playStyles(p).length>=2);
+  const other=Object.values(G.players).find(p=>p.team!=null&&p.team!==G.user&&playStyles(p).length>=2);
+  const p={...other}, before=JSON.stringify(p), rng=__rngState(), calls=__rngCalls();
+  ok(traitVisibility(own,G.user).hidden===0&&traitKnown(own,G.user).length===playStyles(own).length,'우리 선수 공개');
+  ok(!traitKnown(p,G.user).length&&traitVisibility(p,G.user).hidden===playStyles(p).length,'상대 선수는 개수만');
+  ok(JSON.stringify(p)===before&&__rngState()===rng&&__rngCalls()===calls,'읽기 전용');
+  p.team=null; ok(!traitKnown(p,G.user).length,'FA 미확인');
+  p.team=G.user; ok(traitKnown(p,G.user).length===playStyles(p).length,'합류 직후 전부 공개');
+});
+T('[특성 발견] 세 사건의 발견이 저장 후에도 결정적이며 하루 한 사건에서 한 개만 연다',()=>{
+  fresh();
+  const p=Object.values(G.players).find(q=>q.team!=null&&q.team!==G.user&&playStyles(q).length===4);
+  const old=JSON.stringify(p), day=G.cal.open, rng=__rngState(), calls=__rngCalls();
+  const run=q=>{
+    const a=traitObserve(q,G.user,'trade',day);
+    ok(a&&!traitObserve(q,G.user,'trade',day),'문의 한 건에 한 개만 발견');
+    q=JSON.parse(JSON.stringify(q));
+    const b=traitObserve(q,G.user,'combine',day+1);
+    for(let d=day+2;d<day+60&&traitKnown(q,G.user).length<3;d++)traitObserve(q,G.user,'scout',d);
+    ok(b&&traitKnown(q,G.user).length===3,'컴바인과 관찰로 하나씩 추가');
+    return JSON.stringify(traitLearned(q,G.user));
+  };
+  ok(run(JSON.parse(old))===run(JSON.parse(old)),'같은 사건 순서와 재로드 뒤 동일한 보고');
+  ok(__rngState()===rng&&__rngCalls()===calls,'본 난수 불변');
+});
+T('[특성 변동] 습득과 소실이 효과와 이력에 반영되고 본 난수는 그대로다',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>!q.isP&&playStyles(q).length<4&&!playStyles(q).includes('iron'));
+  const rng=__rngState(), calls=__rngCalls(), y=G.year, old=playStyles(p).length;
+  ok(traitChange(p,G.user,y,'iron',true,'mentor')&&playStyles(p).length===old+1,'습득 즉시 경기 특성 갱신');
+  ok(traitChange(p,G.user,y,'iron',false,'age')&&playStyles(p).length===old,'소실 즉시 경기 특성 갱신');
+  ok(!traitChange(p,G.user,y,'iron',true,'mentor')&&p.styHistory.length===2,'재시도 중복 이력 없음');
+  ok(G.mail.filter(m=>m.ref===p.id&&m.subj.includes('특성')).length===2&&G.wire.filter(m=>m.ref===p.id&&m.t.includes('특성')).length===2,'메일과 뉴스에 기록');
+  ok(__rngState()===rng&&__rngCalls()===calls,'변동 전후 본 난수 상태와 횟수 동일');
+});
+T('[특성 정보 동등] AI와 사용자에게 같은 맞대결 발견 규칙과 구단별 가치 정보를 적용한다',()=>{
+  fresh();
+  const me=G.user, ai=G.teams.find(t=>t.id!==me).id, third=G.teams.find(t=>t.id!==me&&t.id!==ai).id;
+  const a=playersOf(me).find(p=>playStyles(p).length>=2), b=playersOf(ai).find(p=>playStyles(p).length>=2);
+  const g={S:{h:{tid:me,box:new Map([[a.id,{}]])},a:{tid:ai,box:new Map([[b.id,{}]])}}};
+  ok(traitMarketMul(a,ai)===1&&traitMarketMul(b,me)===1,'미확인 특성은 양쪽 거래 평가에 미반영');
+  for(let d=G.cal.open;d<G.cal.open+144;d++)traitScoutGame(g,d);
+  ok(traitLearned(a,ai).every(row=>row.s==='game')&&traitKnown(a,ai).length>0,'AI도 상대 경기 관찰');
+  ok(traitLearned(b,me).every(row=>row.s==='game')&&traitKnown(b,me).length>0,'우리도 상대 경기 관찰');
+  ok(!traitKnown(a,third).length&&!traitKnown(b,third).length,'제삼 구단과 보고를 공유하지 않음');
+  traitDeparture(a,me); a.team=ai;
+  ok(traitKnown(a,me).length===playStyles(a).length&&traitKnown(a,ai).length===playStyles(a).length,'합류·출신 구단의 실제 재적 정보');
+});
+T('[특성 구단 보고] 다른 구단 영입 평가가 알려진 특성에만 반응한다',()=>{
+  fresh();
+  const t=G.teams.find(q=>q.id!==G.user), p=playersOf(G.user).find(q=>!q.isP&&tval(t,q,'in')>0);
+  ok(p,'positive trade value fixture');
+  p.sty=['argue'];
+  const before=tval(t,p,'in'), fc=traitMarketMul(p,t.id);
+  ok(fc===1&&before>0,'외부에서 보이지 않으면 중립');
+  traitRecord(p,t.id,{k:'argue',d:G.day,s:'trade'});
+  ok(traitMarketMul(p,t.id)<1&&tval(t,p,'in')<before,'공개된 항의 습관은 해당 구단의 가치에 반영');
+  ok(traitMarketMul(p,G.teams.find(q=>q.id!==t.id&&q.id!==G.user).id)===1,'다른 구매 구단에는 비공개');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

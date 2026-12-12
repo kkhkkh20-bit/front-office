@@ -599,6 +599,7 @@ function applyGame(day,hid,aid,g,ps){
     }
     if(manageFatigue)club.fatGame={year:y,seq,day,park:hid,trip};
   }
+  traitScoutGame(g,day);
   if(!ps)bxFlush(g,y,'1군',(p,s)=>lineFor(twAs(s,p),y,s.tid,'1군')); /* 2nd-order defense + contact quality (46d) */
   if(ps)hypePostGame(g); /* 공개 띄우기 평가는 포스트시즌 실전 기록도 포함 */
   for(const [f,...a] of g.W||[])f(...a); for(const k of ['h','a'])if(g.S[k].rot!=null)team(g.S[k].tid).rot=g.S[k].rot; /* 좌우·타구 기록과 선발 순번은 선수 반영이 끝난 뒤: 반영 중 오류로 미룬 경기(boxSnap 되돌림)에 남지 않게(검수 11-09zt) */
