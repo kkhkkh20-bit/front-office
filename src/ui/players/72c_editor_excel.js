@@ -6,7 +6,7 @@ function exlLoad(){
     script.src='./assets/vendor/frontoffice-xlsx-v3.js';
     const done=()=>{ const c=globalThis.fflate?globalThis.FrontOfficeXlsx||null:null;
       /* 12-13: 특성 becomes 특성1~4 with dropdown lists on write; read joins them back (old one-column files still work) */
-      if(c&&!c.foSty){ const w=c.write, rd=c.read; c.write=(s,o)=>w(exlStySplit(s),{lists:{'특성':edrStyLabels()},...(o||{})}); c.read=b=>exlStyJoin(rd(b)); c.foSty=1; }
+      if(c&&!c.foSty){ const w=c.write, rd=c.read; c.write=(s,o)=>w(exlStySplit(s),{...exlXlsxRules(),...(o||{})}); c.read=b=>exlStyJoin(rd(b)); c.foSty=1; }
       resolve(c); };
     script.onload=done;
     script.onerror=done;

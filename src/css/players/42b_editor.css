@@ -197,3 +197,11 @@
 .sty-rv{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
 .sty-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.sty-help{margin:0;font-size:var(--ui-caption)}.sty-acts{gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .rse-sty{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* editor table bulk (12-13): filters, selection, one change for many */
+.edt-fb{gap:8px 12px;flex-wrap:wrap;align-items:center;margin:8px 0}.edt-fb label,.edt-fr,.edt-bkr label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.edt-fn{width:5em;min-height:32px;box-sizing:border-box}.edt-bv{width:8em}
+.edt-bk{border:1px solid var(--line,#2a3540);border-radius:6px;padding:8px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.edt-bkh,.edt-bkr{gap:8px;flex-wrap:wrap;align-items:center}.edt-bk>summary{cursor:pointer;min-height:28px;line-height:28px}.edt-bk:not([open]){padding:4px 8px}.edt-bk select{max-width:100%;min-height:32px}
+.edt-ck1{width:28px;text-align:center}.edt-ck1 input,.edt-card header>.edt-ck1{width:18px;height:18px;margin:0}
+.edt-t tr.edt-on td{background:color-mix(in srgb,var(--acc,#2f81f7) 10%,transparent)}
+@media (max-width:560px){.edt-fb label,.edt-fr,.edt-bkr label{white-space:normal;flex-wrap:wrap}.edt-bkr label{flex:1 1 100%}.edt-bk select{flex:1;min-width:0}}

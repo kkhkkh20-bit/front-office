@@ -82,6 +82,21 @@ function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets;
       if(base>=0){ const b=base-idx.filter(j=>j<base).length; if(i){ const all=[String(keep[b]??'').trim(),...v].filter(Boolean); keep[b]=all.length>1?all.filter(x=>x!=='없음').join(', '):all[0]||''; } return keep; }
       keep.splice(idx[0],0,i?(v.length>1?v.filter(x=>x!=='없음').join(', '):v[0]||''):'특성'); return keep; }); }
   return out; }
+/* Excel helpers (owner 12-13 bulk): dropdown lists, number ranges and one-line notes keyed by the column header, for every xlsx download */
+function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='undefined'&&G&&G.teams?G.teams.map(t=>exlTeamName(t.id)):TEAM_DEF.filter(d=>!d.exp).map(d=>tfull(d)); }catch(e){ return []; } })();
+  L['특성']=edrStyLabels(); if(team.length){ L['구단']=[...team,'소속 없음']; L['그해 구단']=team; }
+  Object.assign(L,{'포지션':['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'],'투타':['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],'외국인':['용병','아시아'],
+    '국적':['미국','도미니카공화국','베네수엘라','쿠바','멕시코','푸에르토리코','콜롬비아','파나마','니카라과','캐나다','일본','대만','호주'],'학력':['고졸','대졸'],
+    '병역':['군필','미필','면제','상무 복무 중','현역 복무 중'],'등록':['정식','육성'],'다년 계약':['Y','N'],'역할':['타자','투수'],'리그':['1군','퓨처스'],'삭제':['Y']});
+  const rg=(l,min,max,dec)=>{ (R[l]??={}).min=min; R[l].max=max; R[l].dec=!!dec; };
+  try{ for(const l of Object.values(EDR_RL)){ rg(l,20,80,1); rg('겸업 '+l,20,80,1); } }catch(e){}
+  rg('잠재력',20,80,1); rg('겸업 잠재력',20,80,1); rg('키',150,215); rg('몸무게',50,150); rg('등번호',0,99); rg('나이',16,45); rg('사기',0,100); rg('피로',0,100);
+  rg('FA 연수',0,20); rg('외국인 재계약 연차',0,20); rg('계약 남은 연수',1,8); rg('구단 옵션',0,3); rg('지난 시즌 순위',1,20);
+  try{ rg('부상 체질',EDR_INJ_MIN,EDR_INJ_MAX); for(const [l,,lo,hi] of Object.values(EDR_PERS))rg(l,lo,hi); }catch(e){}
+  const help=[]; try{ help.push(...EXL_BULK,...EXL_PLAY,...RS_MIL_COLS,RS_STY_COL,...EXL_CLUB); }catch(e){}
+  for(const c of help){ const [,l,h]=c||[]; if(l&&h&&!(R[l]&&R[l].note))(R[l]??={}).note=h; }
+  (R['특성']??={}).note='목록에서 특성을 하나 고릅니다. 특성1~특성4 칸에 하나씩, 고정 특성 포함 4개까지. 비우면 게임이 정하고, 없음이면 고정 특성만 남습니다.';
+  return {lists:L,rules:R}; }
 const EDR_STY_MAX=()=>typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4;
 /* personality without writing it (initPers fills a missing one from a hash; same values) */
 const edrPersOf=p=>{ if(p.pers)return p.pers; const q={id:p.id,mor:0}; initPers(q); return q.pers; };

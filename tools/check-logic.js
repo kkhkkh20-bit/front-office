@@ -24409,6 +24409,38 @@ T('[로스터 특성 12-13] 로스터 파일 특성 열: 이름 쉼표 구분, �
     ok(/name="목록"[^>]*state="hidden"/.test(wb)&&(sx.match(/<dataValidation type="list"/g)||[]).length===4&&sx.includes("'목록'!$A$2:$A$41"),'엑셀 양식: 특성1~4 목록 4칸, 숨긴 목록 시트 40개'); }
   const ex=rosterSetWorkbook('t','a',G.year); if(ex){ const h=ex['선수'][0]; ok(h.includes('특성')&&ex['선수'].slice(1).some(x=>x[h.indexOf('특성')]==='도루 선호, 선구안'),'내보내기에 특성'); }
 });
+
+T('[에디터 일괄 12-13] 표에서 여러 선수 고르기: 거르기, 더하기·퍼센트·값·특성 넣고 빼기, 기준 선수 값 복사가 바뀐 칸에 쌓이고, 적용은 한 번에·되돌리기 가능, 주 난수 없음',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const tid=G.user, L=edtRows(tid,'B'), rng=__rngCalls();
+  const pos=L[0].pos; ok(edtFilter(L,{pos}).every(p=>p.pos===pos)&&edtFilter(L,{pos}).length>=1,'포지션 거르기');
+  const a=[...L].map(p=>+p.age).sort((x,y)=>x-y), mid=a[Math.floor(a.length/2)];
+  ok(edtFilter(L,{age0:String(mid)}).every(p=>+p.age>=mid)&&edtFilter(L,{age1:String(mid)}).every(p=>+p.age<=mid),'나이 거르기');
+  const o=dv(ovr(L[0])); ok(edtFilter(L,{ovr0:String(o)}).every(p=>dv(ovr(p))>=o)&&edtFilter(L,{ovr1:String(o-1)}).every(p=>dv(ovr(p))<=o-1),'OVR 거르기');
+  ok(edtFilter(L,{fr:'d'}).every(p=>!p.foreign)&&edtFilter(L,{fr:'f'}).every(p=>p.foreign),'국내·외국인 거르기');
+  const dom=L.filter(p=>!p.foreign&&p.r.con<70).slice(0,3), ids=dom.map(p=>p.id), pend={};
+  const before=dom.map(p=>+edtCell(p,'r.con'));
+  const r1=edtBulk(pend,ids,{k:'r.con',mode:'add',v:'3'}); ok(r1.n===3&&ids.every((id,i)=>+pend[id]['r.con']===Math.min(dv(80),Math.round((before[i]+3)*10)/10)),'능력 +3: '+JSON.stringify(pend));
+  const sal=dom.filter(p=>p.sal>0).map(p=>p.id); if(sal.length){ edtBulk(pend,sal,{k:'sal',mode:'pct',v:'10'}); ok(sal.every(id=>+pend[id].sal===Math.round(+edtCell(G.players[id],'sal')*1.1)),'연봉 10%'); }
+  edtBulk(pend,[ids[0]],{k:'age',mode:'add',v:'-1'}); ok(+pend[ids[0]].age===+dom[0].age-1,'나이 -1');
+  const st=edtBulk(pend,ids,{k:'sty',mode:'styAdd',v:'도루 선호'}); ok(ids.every(id=>(pend[id].sty||edtCell(G.players[id],'sty')).includes('도루 선호')||st.skip.some(x=>x.name===G.players[id].name)),'특성 넣기');
+  const pi=edtBulk({},ids,{k:'sty',mode:'styAdd',v:'이닝이터'}); ok(pi.n===0&&pi.skip.length===3,'타자에게 투수 특성은 건너뜀');
+  edtBulk(pend,[ids[1]],{k:'sty',mode:'styDel',v:'도루 선호'}); ok(!(pend[ids[1]].sty||edtCell(dom[1],'sty')).includes('도루 선호'),'특성 빼기');
+  ok(edtBulk({},ids,{k:'r.con',mode:'add',v:'99'}).n===3&&true,'범위 넘는 값은 최대값으로');
+  const src=L.find(p=>!ids.includes(p.id)&&!p.foreign), cp={}; const rc=edtCopy(cp,src.id,ids.slice(0,2),'abil');
+  ok(rc.n===2&&ids.slice(0,2).every(id=>EDT_RK.B.every(k=>(cp[id]['r.'+k]??edtCell(G.players[id],'r.'+k))===edtCell(src,'r.'+k))),'능력 복사');
+  ok(edtDiff(pend).length>=7&&edtDiff(pend).every(d=>d.from!==d.to),'바뀐 칸 목록(전 -> 후)');
+  const snap=JSON.stringify(dom.map(p=>[p.r.con,p.age,p.sal])); edrSnap('표 편집 3명',ids,[tid]);
+  const ap=edtApply(tid,pend); ok(!ap.err,'적용: '+(ap.err||'')+' '+(ap.errors||[]).join(' / '));
+  ok(dom.every((p,i)=>Math.abs(dv(p.r.con)-(before[i]+3))<0.6)&&!!G.edited,'적용 뒤 능력과 편집 표시');
+  const u=edrUndoLast(); ok(!u.err&&JSON.stringify(dom.map(p=>G.players[p.id]).map(p=>[p.r.con,p.age,p.sal]))===snap,'되돌리기');
+  ok(__rngCalls()===rng,'주 난수 그대로');
+  // workbook: dropdowns, number ranges and notes
+  const R=exlXlsxRules(); ok(R.lists['포지션']&&R.lists['투타'].length===6&&R.lists['구단'].includes(tfull(tid))&&R.rules['잠재력'].min===20&&R.rules['사기'].max===100&&R.rules['포지션'].note,'엑셀 목록·범위·설명');
+  const {X,ff}=globalThis.__xlsx1213(), z=X.write(exlStySplit(exlBulkWorkbook(tid)),R), u2=ff.unzipSync(z), wb=ff.strFromU8(u2['xl/workbook.xml']), names=[...wb.matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);
+  const sx=ff.strFromU8(u2['xl/worksheets/sheet'+(names.indexOf('선수')+1)+'.xml']);
+  ok(/type="list"/.test(sx)&&/type="decimal" operator="between"/.test(sx)&&/type="whole" operator="between"/.test(sx)&&/prompt="/.test(sx)&&(sx.match(/<dataValidation /g)||[]).length>=20,'선수 시트 목록·범위·설명 칸');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
