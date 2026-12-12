@@ -19078,7 +19078,8 @@ T('[12-10r 병역 열] 간단 양식: 병역·전역 연도·계약 열, 빈칸�
   ok(f('하별솔').mil===null&&f('하별솔').sal===180&&f('하별솔').svc===5,'미필·연봉·FA 연수 '+JSON.stringify([f('하별솔').mil,f('하별솔').sal,f('하별솔').svc,r.errors.slice(0,3)]));
   ok(f('윤가람').mil&&f('윤가람').mil.done&&f('채나루').mil&&f('채나루').mil.unit==='상무'&&f('마루한').mil===undefined,'군필·상무·빈칸');
   ok(f('로아 델').mil===undefined,'외국인 병역 없음');
-  const t2=rosterSetSimpleTemplate(); t2['선수'].find(x=>x[0]==='채나루')[H.indexOf('전역 연도')]=2031;
+  /* old->new: 555c6a353 prepends a photo number; locate the existing sample by the actual name column. */
+  const t2=rosterSetSimpleTemplate(); t2['선수'].find(x=>x[H.indexOf('이름')]==='채나루')[H.indexOf('전역 연도')]=2031;
   buildWorld({lite:true,year:2027}); const r2=rosterSetApply(t2);
   ok(r2.errors.some(e=>e.includes('전역 연도')),'전역 연도 범위 오류');
 });
@@ -24375,14 +24376,16 @@ T('[로스터 특성 12-13] 로스터 파일 특성 열: 이름 쉼표 구분, �
   ok(rosterSetTemplate()['선수'][0].includes('특성')&&rosterSetTemplate()['설명'].some(r=>r[1]==='특성'),'전체 양식에 특성 열과 설명');
   const t=rosterSetSimpleTemplate(), H=t['선수'][0]; ok(H.includes('특성'),'간단 양식에 특성 열');
   const row=o=>H.map(h=>o[h]??''), club=tfull(0);
-  t['선수'].push(row({'이름':'특성둘','구단':club,'포지션':'CF','투타':'우투우타','생년월일':'1998-04-11','특성':'도루 선호, 선구안'}));
+  t['선수'].push(row({'이름':'특성둘','구단':club,'포지션':'CF','투타':'우투우타','생년월일':'1998-04-11','특성':'도루 선호, 선구안','병역':'면제'}));
   t['선수'].push(row({'이름':'특성없음','구단':club,'포지션':'LF','투타':'우투우타','생년월일':'1998-04-12','특성':'없음'}));
   t['선수'].push(row({'이름':'특성오타','구단':club,'포지션':'RF','투타':'우투우타','생년월일':'1998-04-13','특성':'날개 달린 발'}));
   t['선수'].push(row({'이름':'투수특성','구단':club,'포지션':'SP','투타':'우투우타','생년월일':'1998-04-14','특성':'이닝이터'}));
   t['선수'].push(row({'이름':'특성빈칸','구단':club,'포지션':'1B','투타':'우투우타','생년월일':'1998-04-15'}));
-  const rng=__rngCalls(), r=rosterSetApply(t);
+  const newRows=t['선수'].length-1, rng=__rngCalls(), r=rosterSetApply(t);
+  ok(r.players===newRows&&r.edit===0,'새 선수의 특성·병역을 기존 수정에 중복 집계 '+JSON.stringify([r.players,r.edit,newRows]));
   ok(__rngCalls()===rng,'주 난수 그대로');
   const a=P('특성둘'), b=P('특성없음'), c=P('특성오타'), d=P('투수특성'), e=P('특성빈칸');
+  ok(a&&a.mil&&a.mil.exempt,'새 선수의 병역 적용 누락');
   ok(a&&a.sty&&a.sty.join()==='steal,eye'&&playStyles(a).includes('steal')&&playStyles(a).includes('eye'),'적은 특성 저장: '+(a&&a.sty));
   ok(b&&Array.isArray(b.sty)&&!b.sty.length&&playStyles(b).every(k=>playStyleFixed(b).includes(k)),'없음은 고정 특성만');
   ok(c&&c.sty===undefined&&r.errors.some(x=>x.includes('특성오타')&&x.includes('날개 달린 발')),'모르는 이름은 행 오류: '+r.errors.join(' / '));
