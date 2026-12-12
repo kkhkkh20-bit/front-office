@@ -23047,6 +23047,42 @@ T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 �
   ok(!G.cpool.length&&JSON.stringify(G)===once,'재직 중복 제거와 이관 멱등');
   ok(S.cpAssist.ch.some(e=>e[3]===t)&&__rngState()===before&&__rngCalls()===calls,'이전 구단이 보존되며 주 난수 그대로');
 });
+T('[fgn-guide 12-12 외국인 일정] 일정 막대 날짜는 실제 규칙(12월 1일 시장·1월 25일 캠프·1월 31일 재계약 마감·8월 15일 교체 마감·문의 3번)과 같고 조회는 난수·저장을 바꾸지 않는다',()=>{ fresh();
+  const y=G.year, L=fgnCal(), at=k=>L.find(x=>x.k===k).d, r0=__rngCalls(), j=JSON.stringify(G);
+  ok(L.map(x=>x.k).join()==='eo,open,camp,re,dl','구간 순서 '+L.map(x=>x.k).join());
+  ok(at('eo')===dnum(y-1,11,15)&&at('open')===dnum(y-1,12,1),'제안 시작·시장 개장 날짜');
+  ok(at('camp')===G.cal.camp&&G.cal.camp===dnum(y,1,25),'캠프 합류 = 캠프 시작일');
+  ok(at('re')===dnum(y,1,31)&&at('dl')===foreignDL()&&foreignDL()===dnum(y,8,15),'재계약 마감·교체 마감');
+  ok(L.every((x,i)=>!i||x.d>L[i-1].d),'날짜가 차례대로');
+  ok(foreignOpen()&&period()==='pre'&&fgnNow(L).i===1,'시즌 준비(1월 2일)는 시장 개장 구간 '+fgnNow(L).i);
+  const q=ovqLimitInfo(); ok(q.max===OVQ.per&&OVQ.per===3&&q.left===3-ovqUsed(G.user)&&/개막/.test(q.reset),'문의 횟수 표시 '+JSON.stringify(q));
+  ok(fReplMax('용병')===F_REPL_MAX&&fReplMax('아시아')===ASIA_REPL_MAX,'교체 횟수 표시 기준');
+  ok(__rngCalls()===r0&&JSON.stringify(G)===j,'일정 조회가 난수·저장을 바꿈');
+});
+T('[fgn-guide 12-12 외국인 일정 알림] 시장 개장·캠프 2주 전(빈자리)·교체 마감 1주 전·주간 에이전트 제안 알림은 각각 한 번만 오고 난수를 쓰지 않는다',()=>{ fresh();
+  for(const p of fStayOf(G.user).filter(p=>p.foreign==='용병'))releaseForeign(p.id); /* 빈자리 */
+  const cnt=k=>G.mail.filter(m=>m.fgA===k).length, r0=__rngCalls(), d0=G.day;
+  fgnAlertDaily(); fgnAlertDaily(); ok(cnt('open')===1,'시장 개장 알림 '+cnt('open'));
+  G.day=G.cal.camp-14; fgnAlertDaily(); G.day++; fgnAlertDaily(); ok(cnt('camp')===1,'캠프 2주 전 알림 '+cnt('camp'));
+  const b0=fgnCal()[0].d, wd=b0+Math.ceil((G.day-b0)/7)*7; G.day=wd; const f0=G.fmarket.slice(); const q=newForeign('용병',{market:true}); G.fmarket.push(q.id); fgnAlertDaily(); fgnAlertDaily(); ok(cnt('wk')===1,'주간 제안 묶음 '+cnt('wk')); G.fmarket=f0; delete G.players[q.id];
+  const r1=__rngCalls(); G.day=foreignDL()-7; ok(period()==='season','교체 마감 전은 시즌'); fgnAlertDaily(); G.day=foreignDL()-2; fgnAlertDaily(); G.day=foreignDL(); fgnAlertDaily(); ok(cnt('repl')===1,'교체 마감 1주 전 알림 '+cnt('repl'));
+  ok(cnt('open')===1&&cnt('camp')===1&&cnt('wk')===1,'다른 알림이 다시 옴');
+  ok(__rngCalls()===r1,'알림이 난수를 씀'); G.day=d0; void r0;
+});
+T('[fgn-guide 12-12 외국인 일정 제안 시점] 11월 15·22·29일에 에이전트 제안 6명씩 먼저 오고(12월 1일 전 계약 불가), 선수 번호·이름 카운터·본게임 난수는 그대로이며 12월 1일 보충분에서 같은 수만큼 빠진다',()=>{ DEMO.on=false; const W=worldForPick(); G=W.win; const rs=G.realSw; delete G.realSw; delete G.previewTake; delete G.scnPick; if(rs)realSwApply(rs); claimTeam(3,0); try{ ovsWorldStart(); }catch(e){} G.tut={done:true,step:99}; G.medSet=true;
+  const y=G.year, D=dnum(y,11,15); ok(period()==='off'&&G.day<D,'겨울 시작 '+dmd(G.day));
+  simTo(()=>G.day>=D-1); ok(!(G.fmarket||[]).some(id=>G.players[id]&&G.players[id].fge),'11월 15일 전에는 미리 온 제안 없음');
+  const r0=__rngCalls(), n0=G.nextId, k0=G.nmK, f0=G.fmarket.length; G.day=D; const n=fgnEarlyWeek(); const E=G.fmarket.filter(id=>G.players[id]&&G.players[id].fge);
+  ok(n===FGE.n&&E.length===FGE.n&&G.fmarket.length===f0+FGE.n,'11월 15일 제안 '+n);
+  ok(__rngCalls()===r0&&G.nextId===n0&&G.nmK===k0,'본게임 난수·선수 번호·이름 카운터가 바뀜');
+  ok(E.every(id=>+id>=FGE_ID0&&G.players[id].fsrc==='agent'&&G.players[id].team==null),'별도 번호·에이전트 제안');
+  ok(fgnEarlyWeek()===0,'같은 날 두 번 만들지 않음'); ok(!foreignOpen()&&/12월/.test(signForeign(G.user,E[0])||''),'12월 1일 전에 계약됨');
+  G.day=D-1; simTo(()=>G.day>=dnum(y,12,1)); const left=E.filter(id=>(G.fmarket||[]).includes(id));
+  ok(left.length===E.length,'12월 1일 전에 미리 온 제안이 빠짐 '+left.length);
+  ok(!(G.fmarket||[]).some(id=>G.players[id]&&G.players[id].fge),'12월 1일 뒤 표시가 남음');
+  ok(G.fmarket.filter(id=>{ const q=G.players[id]; return q&&+id>=FGE_ID0; }).length===3*FGE.n,'11월 제안 세 번 '+G.fmarket.filter(id=>+id>=FGE_ID0).length);
+  ok(G.mail.filter(m=>m.fgA==='wk').length>=3&&G.mail.filter(m=>m.fgA==='open').length===1,'주간 묶음·개장 알림');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

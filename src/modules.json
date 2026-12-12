@@ -209,6 +209,7 @@
       "src/engine/contracts/71_foreign_neg.js",
       "src/engine/contracts/72_foreign_temp.js",
       "src/engine/contracts/73_foreign_drama.js",
+      "src/engine/contracts/73b_fgn_guide.js",
       "src/engine/progression/72_delegate.js",
       "src/engine/staff/73_firings.js",
       "src/engine/media/74_press_play.js",
@@ -509,6 +510,7 @@
       "src/ui/staff/84_overseas_details.js",
       "src/ui/contracts/70_neg_window.js",
       "src/ui/league/16c_ovs_act.js",
+      "src/ui/contracts/32b_fgn_cal.js",
       "src/ui/league/16d_world_view.js",
       "src/ui/league/16e_overseas_cards.js",
       "src/ui/league/16g_club_home.js",
@@ -688,7 +690,8 @@
       "src/css/zz_features/66_face_pick_stars_1210.css",
       "src/css/zz_features/71_ui_fix_1211.css",
       "src/css/zz_features/72_roster_table_1212.css",
-      "src/css/zz_features/73_stats_tables_1212.css"
+      "src/css/zz_features/73_stats_tables_1212.css",
+      "src/css/zz_features/74_fgn_cal_1212.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
