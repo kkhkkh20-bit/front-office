@@ -23,6 +23,8 @@ Updated 2026-12-12.
 
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
+- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
+
 ## Working constraints
 
 Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
