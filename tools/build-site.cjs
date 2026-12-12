@@ -1,7 +1,7 @@
 /* Cloudflare Workers has a 25 MiB per-asset limit. Keep downloadable HTML self-contained,
  * but publish same-origin, versioned GLBs for the website; fetch only on opening a match. */
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const {splitWebsite}=require('./lib/site-runtime.cjs');
+const {splitWebsite}=require('./lib/site-runtime.cjs'),{checkPnImage}=require('./lib/pn-images.cjs');
 const {build}=require('./build.cjs'),{modelFiles,audioFiles}=require('./match3d-assets.cjs');
 const MAX_ASSET_BYTES=25*1024*1024;
 /* v14 장면 사진(응원 무대·행사·스카우트 출장): HTML에 넣지 않고 같은 경로로 따로 올린다. 화면은 받아지면 그리고 못 받으면 생략(77_assets_ui.js sceneImg) */
@@ -50,7 +50,8 @@ function champFiles(root){ const b='assets/v16/champ/', M=JSON.parse(fs.readFile
  return L.map(p=>({filename:b+p,data:fs.readFileSync(path.join(root,b,p))})); }
 /* 운영·육성 사진만 배포한다. 시안·문서·검수 자료는 런타임에 포함하지 않는다. */
 /* 패치 노트 사용법 사진(12-07): 앱 HTML에는 넣지 않고 사이트에서만 받는다(75_patch_notes.js pnItem, 못 받으면 사진만 빠진다) */
-function guideFiles(root){ const b='assets/guide/'; return fs.readdirSync(path.join(root,b)).flatMap(d=>fs.readdirSync(path.join(root,b,d)).filter(f=>/\.(jpg|webp|png)$/.test(f)).map(f=>({filename:b+d+'/'+f,data:fs.readFileSync(path.join(root,b,d,f))}))); }
+/* 12-12 patch-note pictures: hashed WebP names are checked (≤720px, ≤80KB, hash = content), tools/lib/pn-images.cjs */
+function guideFiles(root){ const b='assets/guide/'; return fs.readdirSync(path.join(root,b)).flatMap(d=>fs.readdirSync(path.join(root,b,d)).filter(f=>/\.(jpg|webp|png)$/.test(f)).map(f=>{ const data=fs.readFileSync(path.join(root,b,d,f)); checkPnImage(f,data); return {filename:b+d+'/'+f,data}; })); }
 function operationsPhotos(root){ const base='assets/design-review/2026-11-10/', m=JSON.parse(fs.readFileSync(path.join(root,base,'manifest.json'),'utf8'));
  return m.assets.flatMap(a=>Object.values(a.variants).map(v=>({filename:base+v.path,data:fs.readFileSync(path.join(root,base,v.path))}))); }
 /* 제보용 정보에 실을 커밋(검수 11-17 #19): Workers Builds·GitHub Actions가 주는 값, 없으면 로컬 git. 못 찾으면 비운다 */

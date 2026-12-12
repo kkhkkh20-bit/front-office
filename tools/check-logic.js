@@ -39,6 +39,7 @@ globalThis.__tr644UiSrc=()=>{
 };
 
 globalThis.__src1205k=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
+globalThis.__siteTitle1212=()=>require(path.join(__dirname,'lib/site-title.cjs')); globalThis.__pnImages1212=()=>require(path.join(__dirname,'lib/pn-images.cjs')); globalThis.__bin1212=rel=>{ const f=path.join(__dirname,'..',rel); return fs.existsSync(f)?fs.readFileSync(f):null; };
 globalThis.__obsUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/staff/33d_obs_watch.js'),'utf8');return s.slice(s.indexOf('function obsWatchPage('),s.indexOf('Object.assign(A,'));};
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
 globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=()=>''; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf})";};
@@ -23396,6 +23397,31 @@ T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 
   ok(run(JSON.stringify(ids))===0,'다 본 배열 기록은 창 없음');
   const ui=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
   ok(/function updChip\\(/.test(ui)&&!/location\\.reload\\(\\)[^}]*setInterval/.test(ui)&&/setInterval\\(\\(\\)=>updCheck\\(true\\),600000\\)/.test(ui),'열린 탭 새 배포 칩: 10분 확인, 자동 새로고침 없음');
+});
+T('[패치 12-12 그림] 항목마다 그림 한 장(WebP 720px·80KB 이하, 해시 이름)과 설명, 그림 없는 옛 항목은 그대로, 첫 화면 창도 같은 그림을 늦게 받는다',()=>{
+  const src0=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), cut=src0.slice(src0.indexOf('const PATCH=['),src0.indexOf('function patchBlock('));
+  const {PATCH,pnItem,pnN}=new Function('const esc=s=>String(s);\\n'+cut+'\\nreturn {PATCH,pnItem,pnN};')();
+  const old=pnItem('기존 항목은, 그대로 보입니다.');
+  ok(old==='<b>기존 항목은</b>, 그대로 보입니다.','글만 있는 항목 출력 불변: '+old);
+  const h=pnItem({s:'특성 상자에서 시작합니다. 누르면 펼쳐집니다.',img:'assets/guide/pn-x/a.12345678.webp',t:'설명',w:440,h:832});
+  ok(h.startsWith('<b>특성 상자에서 시작합니다</b>')&&h.includes('<figure class="pn-fig"><img src="assets/guide/pn-x/a.12345678.webp"')&&h.includes('width="440" height="832"')&&h.includes('loading="lazy"')&&h.includes('<figcaption>설명</figcaption>'),'글+그림 항목: '+h);
+  const g=pnItem({img:'assets/guide/gameplan/gp_guide1.jpg',t:'수비'});
+  ok(g.startsWith('<figure class="pn-fig">')&&!g.includes('width='),'12-07 그림만 항목은 예전처럼');
+  ok(pnN({items:['가',{img:'x',t:'c'},{s:'나',img:'y'}]})===2,'항목 수는 글이 있는 항목만');
+  const {checkPnImage,webpSize,MAX_W,MAX_BYTES}=globalThis.__pnImages1212(); let n=0;
+  for(const x of PATCH)for(const it of x.items){ if(!it||typeof it!=='object'||!/\\.[0-9a-f]{8}\\.webp$/.test(it.img))continue; n++;
+    const data=globalThis.__bin1212(it.img); ok(!!data,'그림 파일 없음: '+it.img);
+    let err=''; try{ checkPnImage(it.img.split('/').pop(),data); }catch(e){ err=e.message; } ok(!err,err);
+    const z=webpSize(data); ok(z.w===it.w&&z.h===it.h&&z.w<=MAX_W&&data.length<=MAX_BYTES,'크기 표기 '+it.img+' '+z.w+'x'+z.h);
+    ok(typeof it.s==='string'&&it.s.length>20&&typeof it.t==='string'&&it.t.length>5,'그림 항목은 설명 글과 캡션이 있다: '+it.img); }
+  ok(n>=4,'특성 패치노트 그림 '+n+'장');
+  const bad=Buffer.from(globalThis.__bin1212(PATCH.find(x=>x.id==='2026-12-12-trait-guide').items[1].img)); let e2=''; try{ checkPnImage('trait-x.00000000.webp',bad); }catch(e){ e2=e.message; } ok(/hash/.test(e2),'해시가 내용과 다르면 빌드가 멈춘다');
+  const {titlePatchNew}=globalThis.__siteTitle1212();
+  const code=titlePatchNew(globalThis.__src1205k('src/ui/media/75_patch_notes.js')); let html='';
+  const el=()=>({className:'',innerHTML:'',textContent:'',querySelector:()=>({}),remove(){}});
+  new Function('localStorage','document',code)({getItem:()=>null,setItem(){}},{createElement:el,head:{appendChild(){}},body:{appendChild(e){ html=e.innerHTML; }},addEventListener(){}});
+  ok(PATCH[0].id==='2026-12-12-trait-guide'&&html.includes('<figure><img src="assets/guide/pn-traits/')&&html.includes('loading="lazy"')&&html.includes('<figcaption>'),'첫 화면 창이 그림을 그린다');
+  ok((html.match(/<li>/g)||[]).length===PATCH[0].items.length+PATCH[1].items.length,'첫 화면 창 항목 수');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

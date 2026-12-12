@@ -4,6 +4,14 @@
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-12-trait-guide',d:'12월 12일',t:'같은 75점이라도 같은 선수는 아닙니다: 특성 보는 법',items:[
+    '같은 75점 유격수라도 한 명은 몸을 던지고, 한 명은 송구가 정확합니다. 능력치가 선수의 수준이라면 특성은 선수가 경기하는 방식입니다. 특성마다 장점과 단점이 함께 있어서, 누구를 어느 자리에 어떤 감독 아래 쓰느냐에 따라 결과가 달라집니다.',
+    {s:'선수 화면의 특성 상자에서 시작합니다. 특성 이름을 누르면 경기에서 실제로 바뀌는 수치, 필요한 능력, 잘 맞는 자리, 감독 운영 방침과의 궁합이 펼쳐집니다.',img:'assets/guide/pn-traits/trait-sheet.1252386d.webp',t:'3루수 옥건욱의 특성 상자. 초구부터 적극적으로 치는 타자가 같은 포지션 베테랑에게 배워 장타 스윙을 새로 익혔습니다.',w:440,h:832},
+    {s:'선수 명단의 특성 칸에서 선수단 전체를 훑습니다. 대표 특성 두 개와 나머지 개수(+1)가 보이고, 칸을 누르면 화면을 옮기지 않고 전부 펼쳐집니다.',img:'assets/guide/pn-traits/trait-roster.cb536c6f.webp',t:'주전 9명의 특성. 초구 공략형이 몇 명인지, 누가 당겨 치는지 타순을 짤 때 참고합니다.',w:720,h:409},
+    {s:'선수단 메뉴의 특성 도감에서 40가지 특성을 한 번에 봅니다. 특성마다 효과와 궁합, 우리 구단 보유자, 리그에서 확인된 보유자 수가 나옵니다.',img:'assets/guide/pn-traits/trait-book.c4ddc677.webp',t:'특성 도감. 우리 팀에 번트를 잘 대는 선수가 한 명도 없다는 것도 여기서 바로 보입니다.',w:720,h:535},
+    {s:'다른 구단 선수의 특성은 처음에 "? 특성 2개"처럼 개수만 보입니다. 스카우트 관찰, 맞대결 출전, 트레이드 문의, 컴바인을 거치며 하나씩 드러나고, 언제 어떤 경로로 알았는지가 특성 관찰 보고에 남습니다. 영입하기 전에 오래 지켜볼수록 더 많이 압니다.',img:'assets/guide/pn-traits/trait-scout.1ed28da3.webp',t:'다른 구단 타자를 스카우트가 두 번 관찰해 특성 두 개를 확인했습니다. 남은 두 개는 아직 모릅니다.',w:440,h:518},
+    '특성은 경력 내내 그대로가 아닙니다. 시즌을 마치면 같은 포지션 베테랑의 멘토링이나 포스트시즌 활약으로 새 특성을 익히고, 긴 부진이나 큰 부상 뒤 복귀, 나이 때문에 기존 특성을 잃기도 합니다. 선수 화면의 특성 이력에서 연도와 이유를 확인합니다.'
+  ]},
   {id:'2026-12-12-contract-window',d:'12월 12일',t:'모든 계약을 하나의 계약 창에서',items:[
     'FA, 비FA 다년계약, 연봉 협상, 해외 복귀, 외국인 영입·재계약, 신인 계약을 같은 3칸 계약 창에서 합니다. 지금까지는 계약마다 화면이 달라 같은 정보를 찾기 어려웠습니다.',
     '왼쪽에는 선수와 에이전트의 말, 관심도 막대, 우리 팀에서의 예상 역할이 나옵니다. 예상 역할은 같은 자리 경쟁자와 우리 스카우트가 보는 능력으로 순위를 매기고, 예상 출전 시간을 보여 줍니다.',
@@ -32,12 +40,6 @@ const PATCH=[
     '시나리오마다 맡을 구단이 하나로 정해져 있어, 해 보고 싶은 이야기를 고르면 구단은 고를 수 없었습니다. 이제 시나리오로 시작에서 과제 카드(제목, 한 줄 이야기, 난이도, 목표)를 먼저 고릅니다.',
     '과제를 고르면 그 이야기에 맞는 구단만 보여 드리고, 구단마다 맞는 이유를 함께 적습니다. 꼴찌 재건은 지난 시즌 최하위권 구단, 모기업 위기는 연봉 부담이 큰 모기업 구단, 왕조 지키기는 우승·준우승 구단, 스타 잔류는 첫 시즌 뒤 FA가 되는 간판 선수가 있는 구단입니다.',
     '출발 조건과 목표 판정은 고른 구단에만 적용되고, 다른 구단은 평소 규칙 그대로입니다.'
-  ]},
-  {id:'2026-12-12-roster-origin',d:'12월 12일',t:'로스터 파일에 국적·출신 학교·지난 시즌 승패를 넣습니다',items:[
-    '외국인 선수의 국적이 무작위로 정해져 실제와 다른 나라 선수가 되곤 했습니다. 이제 선수 시트의 국적 열에 미국, 도미니카공화국, 일본처럼 적으면 그 나라 선수로 등록합니다. 비운 선수만 게임이 정합니다.',
-    '국내 선수는 출신 학교와 학력(고졸·대졸) 열을 적으면 선수 정보의 출신 소개에 그대로 나옵니다. 게임 안에서도 선수 화면의 편집에서 국적·출신 학교·학력을 고칠 수 있습니다.',
-    '구단 시트에 지난 시즌 승·무·패 열을 넣었습니다. 적은 기록이 지난 시즌 순위표에 나오고, 비운 구단은 순위에 맞는 기록을 받습니다. 지난 시즌 우승 구단을 적지 않으면 순위로 포스트시즌을 치러 우승 구단을 정하고, 구단 연혁과 역대 우승에도 남깁니다.',
-    '등번호를 비운 선수는 시트에 적힌 번호를 모두 먼저 준 뒤 그 구단에 남은 번호를 받습니다. 적은 번호를 다른 선수가 가져가지 않습니다.'
   ]},
   {id:'2026-12-12-staff-world',d:'12월 12일',t:'고교와 프로 지도자가 경력을 이어 갑니다',items:[
     '미지명 선수와 은퇴 선수 일부가 1~2년간 연수하고 고교 코치로 일합니다. 좋은 대회 성적을 낸 지도자는 프로 2군에 지원하며, 2군에서 한 시즌을 마치면 1군 보직을 맡을 수 있습니다. 프로를 떠난 코치는 다시 고교로 갈 수 있습니다.',
@@ -3703,12 +3705,16 @@ function patchIsNew(x){ const S=patchSeenSet(); return !!S&&!S.has(x.id); }
 function patchMark(){ const v=JSON.stringify(PATCH.map(x=>x.id)); try{ localStorage.setItem(PATCH_KEY,v); }catch(e){} UI.patchSeenMem=v; }
 function patchUnseen(){ const S=patchSeenSet(); return S?PATCH.filter(x=>!S.has(x.id)):PATCH.slice(0,2); }
 /* 업데이트 한 건: 제목·날짜 머리줄, 항목은 문장 앞부분(첫 쉼표·마침표 전)을 굵게 해 훑어보기 쉽게. 오래된 것은 접어 둔다 */
-function pnItem(t){ if(t&&typeof t==='object')return `<figure class="pn-fig"><img src="${esc(t.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${t.t?`<figcaption>${esc(t.t)}</figcaption>`:''}</figure>`; /* 12-07 usage pictures: site-only files (build-site guideFiles); the caption stays if the picture is missing */ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
-function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.filter(t=>typeof t==='string').length}건</span>`;
+function pnText(t){ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
+/* 12-07 usage pictures; 12-12 one picture per item: {s:text, img, t:caption, w, h}. Files are site-only (build-site guideFiles, hashed WebP ≤720px ≤80KB);
+   <img> exists only once the notes are drawn, so nothing loads before they open. The caption stays if the picture is missing (standalone HTML) */
+function pnItem(t){ if(t&&typeof t==='object'){ const wh=t.w&&t.h?` width="${+t.w}" height="${+t.h}"`:''; return `${t.s?pnText(t.s):''}<figure class="pn-fig"><img src="${esc(t.img)}" alt="${esc(t.t||'')}"${wh} loading="lazy" decoding="async" onerror="this.remove()">${t.t?`<figcaption>${esc(t.t)}</figcaption>`:''}</figure>`; } return pnText(t); }
+const pnN=x=>x.items.filter(t=>typeof t==='string'||(t&&t.s)).length;
+function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${pnN(x)}건</span>`;
   return fold?`<details class="pn-i"><summary class="pn-h">${head}</summary>${body}</details>`:`<div class="pn-i"><div class="pn-h">${head}</div>${body}</div>`; }
 /* 공지 창 아래 지난 패치노트(구단주 11-26): 새 글 다음 것부터 전부, 접어서. 514건 본문을 매번 그리지 않도록 펼칠 때 채운다(UI.pnPast=펼친 id) */
 function patchPast(n){ const U=new Set(patchUnseen().map(x=>x.id)), P=PATCH.filter(x=>!U.has(x.id)); if(!P.length)return ''; const op=UI.pnPast||{};
-  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.filter(t=>typeof t==='string').length}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
+  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${pnN(x)}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
 function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; }
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
   else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
@@ -3726,7 +3732,7 @@ const pnYmL=k=>{ const m=/^(\d{4})-(\d{2})$/.exec(k); return m?`${m[1]}년 ${+m[
 const pnDate=x=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.id||''); return m?`${m[1]}.${m[2]}.${m[3]}`:x.d; };
 function pnNewN(){ return PATCH.filter(patchIsNew).length; } /* 마지막으로 확인한 공지보다 새 글 */
 function pnList(){ const q=(UI.pnQ||'').trim(), mo=UI.pnMo||'all'; let L=PATCH.map((x,i)=>({x,i,no:PATCH.length-i}));
-  if(mo!=='all')L=L.filter(r=>pnYm(r.x)===mo); if(q)L=L.filter(r=>(r.x.t+' '+r.x.items.map(t=>typeof t==='string'?t:t.t||'').join(' ')).toLowerCase().includes(q.toLowerCase())); return L; }
+  if(mo!=='all')L=L.filter(r=>pnYm(r.x)===mo); if(q)L=L.filter(r=>(r.x.t+' '+r.x.items.map(t=>typeof t==='string'?t:(t.s||'')+' '+(t.t||'')).join(' ')).toLowerCase().includes(q.toLowerCase())); return L; }
 function pnView(id){ const i=PATCH.findIndex(x=>x.id===id); if(i<0)return ''; const x=PATCH[i], nw=patchIsNew(x); const prev=PATCH[i+1], next=PATCH[i-1];
   const nav=(r,lab)=>r?`<button class="pnb-nav" data-a="pnOpen" data-v="${esc(r.id)}"><span class="small muted">${lab}</span><span class="pnb-navt">${esc(r.t)}</span></button>`:'';
   return `<article class="pnb-post"><div class="pnb-ph"><button class="btn small" data-a="pnBack">‹ 목록</button><span class="small muted">No.${PATCH.length-i} · ${esc(pnDate(x))}</span></div>
@@ -3736,7 +3742,7 @@ function patchCard(){ if(!PATCH.length)return '';
   if(UI.pnOpen&&PATCH.some(x=>x.id===UI.pnOpen))return `<section class="card pn-card pnb">${pnView(UI.pnOpen)}</section>`;
   const L=pnList(), pages=Math.max(1,Math.ceil(L.length/PN_PER)), pg=Math.min(Math.max(1,UI.pnPg||1),pages), rows=L.slice((pg-1)*PN_PER,pg*PN_PER), nn=pnNewN();
   const months=[]; for(const x of PATCH){ const k=pnYm(x); if(!months.includes(k))months.push(k); }
-  const row=r=>`<button class="pnb-r${patchIsNew(r.x)?' is-new':''}" data-a="pnOpen" data-v="${esc(r.x.id)}"><span class="pnb-no">${r.no}</span><span class="pnb-t" title="${esc(r.x.t)}">${patchIsNew(r.x)?'<em class="pnb-new">NEW</em>':''}${esc(r.x.t)}</span><span class="pnb-d">${esc(pnDate(r.x))}</span><span class="pnb-n">${r.x.items.filter(t=>typeof t==='string').length}건</span></button>`;
+  const row=r=>`<button class="pnb-r${patchIsNew(r.x)?' is-new':''}" data-a="pnOpen" data-v="${esc(r.x.id)}"><span class="pnb-no">${r.no}</span><span class="pnb-t" title="${esc(r.x.t)}">${patchIsNew(r.x)?'<em class="pnb-new">NEW</em>':''}${esc(r.x.t)}</span><span class="pnb-d">${esc(pnDate(r.x))}</span><span class="pnb-n">${pnN(r.x)}건</span></button>`;
   const win=[]; const a=Math.max(1,Math.min(pg-2,pages-4)); for(let p=a;p<=Math.min(pages,a+4);p++)win.push(p);
   const pager=pages>1?`<div class="pnb-pg"><button class="btn small" data-a="pnPg" data-v="${pg-1}"${pg<=1?' disabled':''}>‹</button>${win.map(p=>`<button class="btn small${p===pg?' primary':''}" data-a="pnPg" data-v="${p}">${p}</button>`).join('')}<button class="btn small" data-a="pnPg" data-v="${pg+1}"${pg>=pages?' disabled':''}>›</button><span class="small muted">${pg} / ${pages}쪽</span></div>`:'';
   return `<section class="card pn-card pnb"><div class="pnb-top"><h2 class="sec">패치 노트 <small class="muted">${PATCH.length}건${nn?` · 새 글 ${nn}`:''}</small></h2>

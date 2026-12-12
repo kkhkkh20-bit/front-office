@@ -1,0 +1,34 @@
+[
+ {
+  "name": "trait-sheet",
+  "file": "trait-sheet.1252386d.webp",
+  "w": 440,
+  "h": 832,
+  "bytes": 35882,
+  "q": 0.9
+ },
+ {
+  "name": "trait-roster",
+  "file": "trait-roster.cb536c6f.webp",
+  "w": 720,
+  "h": 409,
+  "bytes": 31076,
+  "q": 0.9
+ },
+ {
+  "name": "trait-book",
+  "file": "trait-book.c4ddc677.webp",
+  "w": 720,
+  "h": 535,
+  "bytes": 44110,
+  "q": 0.9
+ },
+ {
+  "name": "trait-scout",
+  "file": "trait-scout.1ed28da3.webp",
+  "w": 440,
+  "h": 518,
+  "bytes": 18744,
+  "q": 0.9
+ }
+]
