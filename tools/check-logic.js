@@ -23488,6 +23488,53 @@ T('[마감 표시 12-12] 마감 알림은 7일·1일 전에 한 번씩만 오고
   const s0=G.mailSeq; G.day=dl-1; G.limAl=[]; G.mail=G.mail.filter(m=>!String(m.id).startsWith('dl:')); limDaily(); ok(G.mailSeq===s0,'마감 알림이 다른 소식 번호를 밀어냄');
   const keep=G.limAl.length; G.day=dl+60; limDaily(); ok(G.limAl.length<keep||keep===0,'지난 알림 기록이 정리되지 않음');
 });
+T('[onboard-winter 1212] 첫 겨울 할 일: 8단계 순서와 마감이 규칙 날짜와 같다',()=>{
+  winGame(); const W=G.tut.win, Y=W-1, L=winSteps(), by=k=>L.find(x=>x.k===k);
+  ok(JSON.stringify(L.map(x=>x.k))===JSON.stringify(['hold','fre','fa','fsign','sal','staff','sd2','camp']),'단계 순서 '+L.map(x=>x.k).join(','));
+  ok(winOn()&&L.every(x=>x.go&&x.dlT&&['done','doing','todo'].includes(x.st)),'모든 단계에 마감·상태·이동 버튼');
+  ok(by('hold').dl===dnum(Y,11,25),'보류 명단 11월 25일');
+  ok(by('fre').start===dnum(Y,12,1)&&by('fre').dl===dnum(W,1,31)&&by('sal').start===dnum(Y,12,1)&&by('sal').dl===dnum(W,1,31),'재계약·연봉: 12월 1일 contractStart ~ 1월 31일 confirmContracts');
+  ok(by('fa').dl===dnum(W,1,25)&&by('fa').start===(G.fa&&G.fa.openDay!=null?G.fa.openDay:dnum(Y,11,6)),'FA: 협상 시작일 ~ 1월 25일 faClose');
+  ok(by('fsign').start===dnum(Y,12,1)&&by('fsign').dl==null&&by('fsign').dlT==='개막 전까지','외국인 영입: 12월 1일 foreignOpen ~ 개막');
+  ok(by('camp').start===dnum(Y,11,1)&&by('camp').dl===dnum(W,1,25)-1&&(simTo(()=>dobj(G.day).m>=11),sprcCal().camp)===dnum(W,1,25)&&sprcOpen(),'캠프 장소: 11월 1일 예약 시작 ~ 캠프 전날(sprcAutoUser) 전까지');
+  ok(sdYear(Y)===!by('sd2').na,'2차 드래프트는 홀수 해만');
+  if(sdYear(Y)){ ok(by('sd2').start===dnum(Y,...SD_OPEN)&&by('sd2').dl===dnum(Y,...SD_DAY)-1,'2차 드래프트 열리기 전: 보호명단 마감 전날');
+    simTo(()=>G.sd2&&G.sd2.y===Y); ok(winSteps().find(x=>x.k==='sd2').dl===G.sd2.exp-1,'2차 드래프트: 실제 보호명단 마감 전날(sd2.exp-1)'); }
+  ok(by('fre').st===(G.day>=dnum(Y,12,1)?'doing':'todo')&&(G.day<dnum(Y,12,1)?by('fre').st==='todo':true),'12월 전 재계약은 아직');
+  simTo(()=>G.day>=dnum(Y,12,1)&&G.contract&&G.contract.y===Y); const L2=winSteps();
+  ok(L2.find(x=>x.k==='sal').st==='doing'&&L2.find(x=>x.k==='hold').st==='done','12월 1일: 연봉 진행 중, 보류 명단 마감 지나 끝');
+});
+T('[onboard-winter 1212] 첫 겨울 할 일: 완료 판정과 직원에게 맡기기(기존 위임만)',()=>{
+  winGame(); const W=G.tut.win, Y=W-1, st=k=>winSteps().find(x=>x.k===k);
+  G.cfg=Object.assign({},G.cfg,{hard:false}); G.tutFlags={};
+  ok(!st('hold').ok&&st('hold').dAct==='winHold','보류 명단은 winHoldAuto로 맡김');
+  winHoldAuto(); ok(st('hold').ok&&st('hold').st==='done','보류 명단 맡기면 끝');
+  ok(!st('fa').ok,'FA 시장 안 봄'); G.tutFlags.fa=true; ok(st('fa').ok,'FA 시장을 보면 끝');
+  ok(!st('fa').deleg.length&&!st('fsign').deleg.length&&!st('sd2').deleg.length&&!st('camp').deleg.length&&!st('fsign').dAct,'FA·외국인 영입·2차 드래프트·캠프는 맡기기 없음');
+  const m0=G.mgr[G.user]; G.mgr[G.user]=null; ok(!st('staff').ok&&/감독 없음/.test(st('staff').prog),'감독이 없으면 스태프 점검 미완'); G.mgr[G.user]=m0;
+  const cm=coachesOf(G.user), ck=CKEYS.find(k=>cm[k]), c0=cm[ck]; delete cm[ck]; ok(!st('staff').ok&&st('staff').deleg.includes('cvac'),'코치 빈자리는 코치 빈자리 보강 위임'); cm[ck]=c0;
+  simTo(()=>G.day>=dnum(Y,12,1)&&G.contract&&G.contract.y===Y);
+  const P=sprcPlan(G.user); ok(G.scp.y===W,'캠프 계획은 첫 시즌 것'); P.s1=null; P.s2=null; ok(!st('camp').ok&&st('camp').st==='doing','캠프 장소 미정');
+  P.s1=Object.keys(SPRC1)[0]; ok(!st('camp').ok&&/2차 미정/.test(st('camp').prog),'1차만'); P.s2=Object.keys(SPRC2)[0]; ok(st('camp').ok,'1차·2차 장소를 정하면 끝');
+  ok(!st('sal').ok&&st('sal').deleg.includes('sal'),'연봉 협상 맡기기 가능'); const r=handOff('sal'); ok(typeof r==='string'&&autoOn('sal')&&st('sal').by==='운영팀'&&!st('sal').deleg.length&&st('sal').st==='doing','맡기면 운영팀이 진행 중');
+  G.contract.done=true; ok(st('sal').ok&&st('fre').ok,'계약 확정이면 연봉·재계약 끝');
+  G.cfg.hard=true; ok(!st('hold').dAct&&!st('staff').deleg.length,'어려움은 맡기기 없음');
+});
+T('[onboard-winter 1212] 예전 저장·안내를 마친 저장·개막 뒤에는 첫 겨울 카드가 없다',()=>{
+  fresh(); ok(!winOn(),'창단·1월 시작 저장(겨울 안내 아님)');
+  winGame(); ok(winOn(),'겨울 시작 새 게임은 켜짐');
+  const t0=G.tut; G.tut={done:true,step:99}; ok(!winOn(),'안내를 마친 예전 저장(win 없음)'); G.tut={...t0,done:true}; ok(!winOn(),'겨울 안내를 마친 저장'); delete G.tut; ok(!winOn(),'안내 기록이 없는 저장'); G.tut=t0;
+  const y0=G.year, c0=G.cal; G.year=G.tut.win; G.cal={...c0,y:G.tut.win,open:G.day}; ok(!winOn(),'개막일부터 없음'); G.cal={...c0,y:G.tut.win,open:G.day+1}; ok(winOn(),'개막 전날까지 있음'); G.year=y0; G.cal=c0;
+});
+T('[onboard-winter 1212] 기존 시즌 안내(의무·육성·배치)는 개막 뒤 이어지고, 이미 끝난 단계는 소식 없이 넘긴다',()=>{
+  winGame(); const L=tutList(), gi=L.findIndex(s=>s.k==='go'); ok(gi===5&&L.slice(gi+1).every(s=>s.post),'개막 뒤 단계');
+  const y0=G.year, c0=G.cal; G.tut.step=gi; G.year=G.tut.win; G.cal={...c0,y:G.tut.win,open:G.day,camp:G.day-40,end:G.day+200};
+  G.medSet=true; G.trn={x:1}; G.tutFlags={...(G.tutFlags||{}),lineupS:true}; G.mail=[]; tutTick();
+  ok(G.tut.done&&!G.mail.some(m=>/부상 방지|훈련 방향|배치를 확인/.test(m.subj)),'모두 끝났으면 소식 없이 마침');
+  G.tut.done=false; G.tut.step=gi; G.medSet=false; G.mail=[]; tutTick();
+  ok(!G.tut.done&&L[G.tut.step].k==='med'&&G.mail.some(m=>/부상 방지/.test(m.subj)),'남은 단계는 개막 뒤 안내 '+(L[G.tut.step]||{}).k);
+  G.year=y0; G.cal=c0;
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
