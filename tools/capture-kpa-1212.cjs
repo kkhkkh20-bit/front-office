@@ -57,7 +57,7 @@ function setup(){
       await page.goto(server.url);
       await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
       await page.evaluate(setup);
-      await page.getByRole('button',{name:'선수협회',exact:true}).click();
+      await page.evaluate(()=>A.itab('mg_league_assoc:kpa'));
       const panel=page.locator('.kpa-grid');
       await panel.waitFor({state:'visible'});
       for(const heading of ['프로야구선수협회','이사회 · 구단별 선수 대표','최근 성명·소식','역대 회장','겨울 선수 투표 시상식'])

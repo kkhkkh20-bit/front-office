@@ -41,6 +41,7 @@ Updated 2026-12-12.
 
 ## Other handoffs from main
 
+- kpa-1212-ready. [Checks](kpa-1212.md).
 - carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
 - fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
 - postreview-fix-1211-ready: four post-deploy fixes and rule tests.
