@@ -78,7 +78,7 @@ The early offers are not weaker than the Dec 1 batch they replace. The pooled re
 
 ## 4. Checks
 
-Full group runs were on the merge with origin/main 74c5699b. After merging origin/main 2c87fde4 and then b73cd6d1: build, static, `ONLY="fgn-guide"` 3/3, `ONLY="11-09b"` 34/34 (main fixed `ovsPlateFixture`), same-output with STRIP vs the 2c87fde4 and b73cd6d1 engines PASS, and screenshots retaken on 2c87fde4 (b73cd6d1 changed only the expansion-GM flow).
+Full group runs were on the merge with origin/main 74c5699b. After merging origin/main 2c87fde4 and then b73cd6d1 and 52fd9594 (UI-only IME guard; build, static, fgn-guide rerun): build, static, `ONLY="fgn-guide"` 3/3, `ONLY="11-09b"` 34/34 (main fixed `ovsPlateFixture`), same-output with STRIP vs the 2c87fde4 and b73cd6d1 engines PASS, and screenshots retaken on 2c87fde4 (b73cd6d1 changed only the expansion-GM flow).
 
 
 | Check | Result |
