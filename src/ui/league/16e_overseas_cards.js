@@ -228,7 +228,7 @@ function ovClubSchedPage(lg,c,y){ const V=`data-ov-club="${lg}:${c}" data-ov-clu
   const gp=gm?gm.W[c]+gm.Lo[c]:null, tot=OVL_G[lg]||null;
   const sum=`<section class="card"><h3>올해 성적 <span class="small muted">${G.year}년</span></h3><dl class="club-profile-facts">${F('성적',r?`${r.w}승 ${r.l}패`:null)}${F('순위',r?`${esc(r.dn)} ${r.rk}위${r.live?' · 진행 중':''}`:null)}${F('치른 경기',gp!=null?`${gp}${tot?' / '+tot:''}경기`:null)}${F('남은 경기',gp!=null&&tot?Math.max(0,tot-gp)+'경기':null)}${F('득점',gm?String(gm.RS[c]):null)}${F('실점',gm?String(gm.RA[c]):null)}</dl><p class="small muted">해외 리그는 경기일마다 대진을 정해 남은 경기의 상대는 공개되지 않습니다. 정규 시즌은 3월 27일~9월 28일입니다.</p>${y!==G.year?`<p class="small muted">${y}년 시즌 성적은 역사 탭에 있습니다.</p>`:''}</section>`;
   const res=`<section class="card"><h3>최근 경기</h3>${games?`<div class="ch-tw"><table class="tbl"><thead><tr><th>날짜</th><th>장소</th><th>상대</th><th>결과</th><th>선발</th></tr></thead><tbody>${games}</tbody></table></div><p class="small muted">최근 경기일 결과만 보관됩니다.</p>`:chNone(gm?'최근 경기 기록이 없습니다.':'이번 시즌 경기 기록이 없습니다.')}</section>`;
-  return `<section class="club-page-body ws-own ov-club-card" ${V}><div class="ov-club-scroll"><div class="ch-sched">${sum}${res}</div></div></section>`; }
+  return `<section class="club-page-body ws-own ov-club-card" ${V}><div class="ov-club-scroll"><div class="ch-sched panel-flow">${sum}${res}</div></div></section>`; }
 function ovClubPageBody(value,tab){
   const [lg,rawC,rawY]=String(value).split(':'),c=Number(rawC),years=OVL_C[lg]&&G.ovl?.[lg]?ovlYears(lg):[];
   if(!OVL_C[lg]||!Number.isInteger(c)||c<0||c>=OVL_C[lg].length)return emptyState('구단을 찾을 수 없습니다.');
