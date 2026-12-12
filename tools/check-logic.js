@@ -24405,6 +24405,33 @@ T('[로스터 특성 12-13] 로스터 파일 특성 열: 이름 쉼표 구분, �
   const ex=rosterSetWorkbook('t','a',G.year); if(ex){ const h=ex['선수'][0]; ok(h.includes('특성')&&ex['선수'].slice(1).some(x=>x[h.indexOf('특성')]==='도루 선호, 선구안'),'내보내기에 특성'); }
 });
 function stx1212Fixture(){ return eval(globalThis.__src1205k('src/ui/league/16i_stats_tables.js')+';({stxLeague,stxSeason,stxWrc,stxArm,stxPitch,stxDisplay,stxLedger,stxPark})'); }
+// Restore the original shared fixture lost in deployment merges.
+function tie1212World(){
+  fresh(); G.day=G.cal.end; G.noRain=true; G.entryY=G.year;
+  const ids=G.teams.map(t=>t.id), order=[G.user,...ids.filter(t=>t!==G.user)];
+  order.forEach((tid,i)=>{G.sea.rec[tid]={w:90-i*4,l:54+i*4,t:0};setEntry(tid);});
+  G.sea.tl=ids.map(()=>[]);
+  return order;
+}
+function tie1212Equal(first,other){G.sea.rec[other]={...G.sea.rec[first]};}
+function tie1212Win(win,loss){
+  G.sea.tl[win].push([1,4,1,1,loss,G.day-1]);
+  G.sea.tl[loss].push([-1,1,4,0,win,G.day-1]);
+}
+
+// Restore the original shared fixture lost in deployment merges.
+const EXP1212=userGm=>{ fresh(); const C=(expManCands()[0])||popExpScores().sort((a,b)=>b.score-a.score)[0]; expPropose(C,{man:true}); const E=G.exp; delete E.vd; E.stage='approved'; E.ay=G.year; E.userGm=!!userGm; const ps0=G.ps; G.ps={...(G.ps||{}),done:true,finDay:G.day-1}; return {E,restore:()=>{ G.ps=ps0; }}; };
+
+// Restore the original shared fixture lost in deployment merges.
+const ownerRealFixture=()=>{
+  fresh();
+  G.day=G.cal.open;
+  for(const t of G.teams)t.trust=55;
+  b3Daily();
+  ownerSeasonStart(G.day,true);
+  return [team(G.user),G.teams.find(t=>t.id!==G.user&&!t.indie)];
+};
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
