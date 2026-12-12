@@ -2,16 +2,17 @@
 
 Updated 2026-12-12.
 
-## pitch-calib-1212-ready
+## aigm-money-1212-ready
 
-- Base main 7a5c7d85b; source/tools commit a4ad8b6b2. Report and actual measurements: `pitch-calib-1212.md`, `pitch-calib-1212-before.json`, `pitch-calib-1212-after.json`.
-- Full-engine mode only: chase x1.10, whiff by strikes x[1.25,1,.80]. Draw, transition and contact-quality expectation use the same probabilities; original BB/K/HBP solve and pitch/eye/contact gradients retained. Pair cache separates engine modes. Global default0, selective preference path and world-build probabilities remain exact. No new main draw sites, UI, storage migration or patch note.
-- Before/after: three real 720-game seasons per version, all raw/role/type/standings audits pass, zero fallback or errors. Pooled whiff 20.53->23.73%, chase25.76->28.50%, swing46.03->47.01%, AVG .2684->.2712, OPS .7497->.7593, K20.06->19.95%, BB9.06->9.16%, P/IP17.544->17.961 (+2.38%). All three seeds meet whiff/chase targets. Individual seed11 OPS+.0152 slightly exceeds the declared .015 stability band; pooled stability passes. Zone48.83 is .17pp below the approximate reference; report discloses both limits.
-- Serial checks: both builds; static14,252; pitch54/55 then failed old fixture1/1; own4/4 included; 12-11 129/129; migration 29/29; fresh-world and RAW direct same-output PASS against rebuilt main (3seeds5stages through open+40, no fields excluded or baseline rewrite). Identical per-PA main calls/state checked for old/new formula. Full ON-season RNG totals may differ with the game path; JSON records them.
-- Old infield-in test produced4 opportunities with120games on unchanged main too. Increased ONLY that fixture to360 fixed seeds, retaining all sample/effect/IBB assertions; no defense source changes. Passed checks were not restarted.
-- Repro: measure-pitch-calib-1212.cjs [public.json] [optional-private-pair-dir] --resume; ENGINE selects pristine baseline. Private probability samples stay outside git. Existing pitch metrics tool omitted the preference argument; the new collector preserves all arguments. No forced dates or fabricated records.
-- Delivery: named ready branch only. No main push, PR or Actions.
+- Implementation ab8dfa430 is based on main 284746033. AI GMs retain personal wallets on the person, receive monthly salary/year-end remainder and the shared bonus calculation, and use the shared PERSONAL_ACT dispatcher weekly by trait. New decisions/effects use hashed RNG; world build is gated off. Owner rapport is per AI person; owner/agent menus are shared. Trade/FA use existing club-relative formulas; owner investment approval uses the same rapport formula.
+- Report, real 3-seed x 5-season observations and captures: aigm-money-1212.md,aigm-money-1212-data.json,aigm-money-1212-ui/. All 15 seasons complete, zero warnings/errors. AI feature time median 293.4 ms / max 452.7 ms per season, 0.2% of engine time. Recommend keeping KRW 1bn salary cap: no observed salary hit it, and career salary/termination paths still differ. Cap unchanged.
+- Serial checks: both builds; static 14345; feature 6/6; 12-11 initial 127/129 plus both failed fixture scenarios rerun 1/1 each after reproducing the failures on pristine main and fixing only setup; 11-09b 30/30. Complete fresh save/main RNG match plus 3-seed newGame guard PASS. Full direct same-output matches through setup, then intentionally differs at opening (main calls delta -15/0/-3); no baseline rewrite. Details in report.
+- 1366x768 root is 1366x768; 390x844 root is 390x844. NPC activity records visible. Shared human owner/agent actions deduct 4 total and show status at both sizes. UI-only follow-up leaves engine SHA unchanged.
+
+## Previous main work
+
+- Pitch calibration source a4ad8b6b2: pitch-calib-1212.md and before/after JSON. Prior handoffs remain in HANDOFF.md.
 
 ## Working constraints
 
-Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
+Do not switch/reset/stash/clean other checkouts. Do not commit index.html,dist/,site/,node_modules,private checkpoints,artifacts/,long11old.txt,long22.txt or notice-draft-1129.md. Merge main,never rebase/force. No PR/Actions or main deployment in this task. Run heavy checks serially.
