@@ -23062,6 +23062,25 @@ T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 �
   ok(!G.cpool.length&&JSON.stringify(G)===once,'재직 중복 제거와 이관 멱등');
   ok(S.cpAssist.ch.some(e=>e[3]===t)&&__rngState()===before&&__rngCalls()===calls,'이전 구단이 보존되며 주 난수 그대로');
 });
+T('[해외 12-12 단일 척도] 메이저 스카우트 평가는 리그별 n/80 대신 공통 100점 수치·구간을 쓴다(내부 80 = 96 · MVP급)',()=>{fresh(); G.cfg=G.cfg||{}; G.cfg.scale='100';
+  ok(curBand(80)==='메이저 MVP급'&&curBand(LEAGUE_LV.MLB.st)==='메이저 주전급'&&curBand(76)==='메이저 올스타급','MLB 구간: 85 주전·90 올스타·95+ MVP');
+  ok(curBand(62)==='국내 최정상급'&&curBand(49)==='주전'&&curBand(44)==='1군 후보','국내 구간');
+  ok(absEvalTxt(80)==='100점 96 · 메이저 MVP급','내부 80 = 100점 96 · 메이저 MVP급: '+absEvalTxt(80));
+  ok(absEvalTxt(73)==='100점 85 · 메이저 주전급','MLB 주전 평균 = 100점 85: '+absEvalTxt(73));
+  const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign); for(const k of ['con','pow','eye','spd','def'])p.r[k]=80;
+  const t=mlbScoutTxt(p); ok(t.includes(absEvalTxt(ovr(p)+hn('post'+G.year,p.id)*1.2))&&!t.includes('/80'),'공개 잡음을 더한 같은 수치, 리그별 n/80 없음: '+t);
+  G.cfg.scale='2080'; ok(absEvalTxt(80)==='20-80 '+dvKbo(80)+' · 메이저 MVP급','20-80 표기도 같은 함수(dv)'); G.cfg.scale='100';
+  const T0={cur:44}; ok(curBand(T0.cur)==='1군 후보','트라이아웃 추정 문구도 공통 구간');
+});
+T('[해외 12-12 단일 척도] 포스팅 판단(관심·금액·기간)과 주 난수는 평가 문구와 무관하다',()=>{fresh();
+  const L=playersOf(G.user).filter(q=>!q.foreign).slice(0,8); for(const [i,q] of L.entries()){ const ks=q.isP?['stf','ctl','sta']:['con','pow','eye','spd','def']; for(const k of ks)q.r[k]=60+i*3; }
+  const snap=()=>JSON.stringify(L.map(q=>[postEst(q),postPm(ovr(q)),postAmt0(ovr(q)),postYrs(ovr(q)),mlbOf(q)]));
+  L.forEach(q=>mlbOf(q)); const a=snap(); const keep=[absEvalTxt,curBand];
+  absEvalTxt=()=>'x'; curBand=()=>'x'; let b; try{ b=snap(); }finally{ absEvalTxt=keep[0]; curBand=keep[1]; }
+  ok(a===b,'평가 문구 함수를 바꿔도 포스팅 예상·확률·금액·기간이 같다');
+  ok(typeof mlbGradeOf==='undefined'&&typeof mlbRoleTxt==='undefined','리그별 상대 등급 함수 제거');
+  const r0=__rngCalls(); L.forEach(q=>{ mlbScoutTxt(q); tryEst(q,G.user); }); ok(__rngCalls()===r0,'평가 문구·트라이아웃 추정은 주 난수를 쓰지 않는다');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
