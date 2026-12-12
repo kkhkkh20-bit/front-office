@@ -34,7 +34,7 @@ function b3PayAfford(t,fy){ const H=G.last, f=H&&H.y===fy-1&&G.startY!=null&&H.y
 /* owner's normal FA backing (owner 12-02 follow-up: real winters have big FA deals funded by the parent company): a share of the support cap on top of the pool, by owner type. Spent money still lands in the season's books and the owner covers it only up to the support cap at settlement */
 const B3_FA_BACK={win:.3,pr:.25,profit:.2};
 function b3FaBack(t){ if(t.indie)return 0; return Math.round(supportCap(t)*(B3_FA_BACK[t.owner]??.25)); }
-let _b3Busy=0;
+let _b3Busy=0, _b3Migrating=0;
 function b3On(){ return !(WORLD_BUILD>0)&&!!G&&Array.isArray(G.teams); }
 function b3MeRun(tid){ return tid===G.user&&!G.unemp; }
 function b3ShareOf(t){ return t.id===G.user&&!G.unemp?B3_SIGN:(B3_PLAN_SH[planOf(t)]??B3_SIGN); }
@@ -68,6 +68,8 @@ function b3Make(t,fy,src){ const tid=t.id, EI=ecoIdx(fy), T=Math.max(0,Math.roun
   if(N&&N.lean>0){ r.lean0=N.lean; r.leanU=N.leanU||0; r.lean=Math.min(r.lean0,b3LeanCap(r)); } if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid)){ r.oMe=b3OpsNow(tid); try{ r.oL=b3OpsLines(); }catch(e){} } return r; }
 /* the record for the current fiscal year; made on first use (daily tick right after settlement, or on load for old saves) */
 function b3Of(tid){ if(!b3On()||_b3Busy)return null; const t=team(tid); if(!t)return null; const fy=sponSeason(); if(t.b3&&t.b3.fy===fy)return t.b3;
+  /* Loading must not roll a pending sponsor book through budget(); ordinary use keeps the original initialization. */
+  if(_b3Migrating&&b3MeRun(tid)&&(!G.spon||G.spon.initPending))return null;
   _b3Busy=1; try{ return b3Make(t,fy,t.b3?'new':'mig'); }catch(e){ return null; }finally{ _b3Busy=0; } }
 /* owner 12-05 old saves: a 운영비 cut already applied to this year by the old rule is given back once for parent clubs (the parent covered it). Idempotent (r.cutO0 marks it), RNG-free */
 function b3OpsCutMig(t){ if(t.indie)return; const r=t.b3; if(r&&r.cutO>0&&r.cutO0==null){ r.cutO0=r.cutO; r.cutO=0; } const N=t.b3n; if(N&&N.cutO>0&&N.cutO0==null){ N.cutO0=N.cutO; N.cutO=0; } }
@@ -78,7 +80,7 @@ function b3NsMig(t){ const r=t.b3; if(!r||r.oMe==null)return; if(r.nsx==null){ l
   if(r.lix==null){ let li=0; try{ const L=loanList(t.id).filter(l=>(l.d??0)<=r.d), end=finYearEnd(); for(const l of L)li+=(l.accI||0)+l.bal*l.rate*Math.max(0,end-l.from)/365; }catch(e){} li=Math.round(li); r.lix=li; if(li)r.oMe=Math.round(r.oMe-li); } }
 function b3Daily(migrate=false){ if(!b3On())return; for(const t of G.teams){ const r=b3Of(t.id); if(r)ownerCapitalInit(t,r); b3OpsCutMig(t); b3NsMig(t); if(migrate&&r?.cx)continue; if(t.indie)try{ b3IndieCover(t.id); }catch(e){} if(G.day%7===0)try{ b3AiOps(t); }catch(e){} } }
 /* old saves: derive this season's budgets from the current (locked) budget. Idempotent (only when missing), no RNG */
-function b3Migrate(){ if(!b3On()||!G.teams.length)return; try{ b3Daily(true); ownerSeasonStart(G.day); }catch(e){} }
+function b3Migrate(){ if(!b3On()||!G.teams.length)return; _b3Migrating++; try{ b3Daily(true); ownerSeasonStart(G.day); }catch(e){}finally{ _b3Migrating--; } }
 function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; } return r.oMe; } return r.R0; }
 function b3OpsUsed(tid,r){ return b3MeRun(tid)?b3OpsNow(tid):r.R0+r.uO; }
 function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-(r.cx?r.cx.base+r.cx.net:0), p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
