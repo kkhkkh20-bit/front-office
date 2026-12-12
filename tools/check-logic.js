@@ -24174,6 +24174,23 @@ T('[도전과제 감사] 모든 ID에 테스트가 있고 편집 뒤에는 새 �
   ok(achHas('fWin')&&achHasMeta('fWin')&&achHasMeta('fTrade'),'기존 저장·계정 해금이 사라짐');
   ok(!achHas('fTrade')&&!achHas('rep80')&&!achHasMeta('rep80'),'편집한 저장에서 새 해금');
 });
+const grv1212=()=>{ const {A,pu,pa}=wo1206(); const prep=p=>{ p.svc=Math.max(p.svc||0,faSvc(p)); p.faC=false; p.ext=false; delete p.extNext; p.sal=MIN_SAL; p.grv={}; delete p.wantOut; p.inj=null; initPers(p); };
+  prep(pu); prep(pa); const wk=(tid,n)=>{ const L=playersOf(tid), reg=new Set(L.map(p=>p.id)); for(let i=0;i<n;i++){ G.day+=7; woWeek(team(tid),L,reg); } };
+  const mv=p=>marketSal(ovr(p)+pvShift(p)); return {A,pu,pa,wk,mv}; };
+T('[12-12 연장 불만] 큰 비FA 다년계약에 합의한 선수는 다음 시즌 시작 전이라도 연봉 불만이 새로 생기지 않는다(사용자·AI 같은 규칙), 연장이 없으면 그대로 생긴다',()=>{ const {A,pu,pa,wk,mv}=grv1212();
+  ok(ovr(pu)>=56&&ovr(pa)>=56,'시험 선수 종합이 56 미만 '+ovr(pu)+'/'+ovr(pa));
+  const c0=__rngCalls(); wk(G.user,3); wk(A,3); ok(pu.grv.sal>0&&pa.grv.sal>0,'연장 없는 저연봉 핵심 선수에게 연봉 불만이 생기지 않음 '+JSON.stringify([pu.grv,pa.grv]));
+  for(const p of [pu,pa]){ p.grv={}; p.extNext={annual:round5(mv(p)),years:4}; } wk(G.user,4); wk(A,4);
+  ok(!(pu.grv.sal>0),'사용자 구단: 큰 연장 합의 뒤에도 연봉 불만 '+JSON.stringify(pu.grv)); ok(!(pa.grv.sal>0),'AI 구단: 큰 연장 합의 뒤에도 연봉 불만 '+JSON.stringify(pa.grv));
+  ok(__rngCalls()===c0,'주 난수를 씀'); ok(woSalNow(pu)===pu.extNext.annual,'합의 연봉을 보지 않음');
+  const s0=JSON.stringify(pu.grv); woSalShort(pu,pu.extNext.annual*3,pu.sal); ok(JSON.stringify(pu.grv)===s0,'연장 합의한 선수에게 연봉 협상 불만을 더함'); });
+T('[12-12 연장 불만] 요구를 채운 다년계약은 쌓인 연봉 불만을 지우고, 근접하면 절반으로, 크게 모자라면 그대로 둔다. 사용자·AI 계약 모두 연결',()=>{ const {pu,pa}=grv1212();
+  for(const p of [pu,pa]){ p.grv={sal:8,pt:3}; woExtDeal(p,1000,1000); ok(p.grv.sal===0&&p.grv.pt===3,'요구를 채웠는데 연봉 불만이 남음 '+JSON.stringify(p.grv));
+    p.grv={sal:8}; woExtDeal(p,900,1000); ok(p.grv.sal===4,'근접한 계약에 절반이 아님 '+p.grv.sal); p.grv={sal:8}; woExtDeal(p,600,1000); ok(p.grv.sal===8,'크게 모자란 계약에 불만이 줄어듦 '+p.grv.sal); }
+  ok(offerExtension0.toString().includes('woExtDeal(p,pay,d)'),'사용자 다년계약에 연결되지 않음');
+  ok((aiExtensions.toString()+aiExtEarly.toString()+aiExtYoung.toString()).split('woExtDeal(').length-1===3,'AI 다년계약 세 경로에 연결되지 않음');
+  delete pu.extNext; pu.faC=false; ok(/계약 연장으로 대우를 올려 주면/.test(woSalHint(pu,'sal')),'연장 없는 연봉 불만 메일에 안내가 없음');
+  pu.extNext={annual:1000,years:3}; ok(woSalHint(pu,'sal')===''&&woSalHint(pa,'pt')==='','연장 합의 선수·다른 불만에도 안내'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

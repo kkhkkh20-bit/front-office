@@ -18,7 +18,7 @@ function woCore(p){ if(!p||p.foreign||p.ys)return false; return pdCore(p)||((p.p
 function woEvent(k,p){ return k; } /* counting hook for tools (check-dynasty-1206) */
 function woMark(p,k){ if(!p||p.team==null||p.foreign||!woOn())return; const w=p.wantOut; if(w&&w.tid===p.team)w.d=G.day; else p.wantOut={tid:p.team,d:G.day,k}; woEvent(k,p); }
 /* a core player who settled well below his ask remembers it */
-function woSalShort(p,ask,v){ if(!woOn()||!p||p.foreign||!(v>0)||!(ask>v*1.05))return; let war=0; try{ const h=seasonTotal(p,G.contract&&G.contract.y!=null?G.contract.y:G.year-1,'1군'); war=h?warOf(h,p):0; }catch(e){} if(war<2)return;
+function woSalShort(p,ask,v){ if(!woOn()||!p||p.foreign||p.extNext||!(v>0)||!(ask>v*1.05))return; let war=0; try{ const h=seasonTotal(p,G.contract&&G.contract.y!=null?G.contract.y:G.year-1,'1군'); war=h?warOf(h,p):0; }catch(e){} if(war<2)return;
   try{ grvAdd(p,'sal',clamp(Math.round((ask/v-1)*250)/10,1,5)); }catch(e){} }
 /* weekly (pdWeek, season): heal or clear marks, add the contract and direction grievances, and the dressing-room drag */
 function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); }catch(e){} const row=S&&S.find(x=>x.tid===t.id), g=row?row.w+row.l:0, rk=S?S.indexOf(row)+1:9;
@@ -30,10 +30,19 @@ function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); 
     if(p.foreign||p.ys||!reg.has(p.id)||!healthy(p)||(p.joinY>G.year))continue; const o=ovr(p); if(!(o>=54))continue; initPers(p);
     if(w&&!(p.boy>G.day))drag++;
     if((p.svc||0)>=3&&!p.faC){ let mv=0; try{ mv=marketSal(o+pvShift(p)); }catch(e){} const room=(p.svc||0)>=faSvc(p)||p.sal<preCap(p)*.9;
-      if(o>=56&&room&&p.sal<mv*.35)grvAdd(p,'sal',(rk>0&&rk<=2?1.1:.5)*(p.pers.amb>=13?1.2:1)); /* 12-06d review: top-2 .75 -> 1.1 so a very ambitious underpaid star can reach a formal demand on this alone (plateau ~11, x1.8 temperament ~20 >= 16) */ }
+      if(o>=56&&room&&woSalNow(p)<mv*.35)grvAdd(p,'sal',(rk>0&&rk<=2?1.1:.5)*(p.pers.amb>=13?1.2:1)); /* 12-06d review: top-2 .75 -> 1.1 so a very ambitious underpaid star can reach a formal demand on this alone (plateau ~11, x1.8 temperament ~20 >= 16) */ }
     if(out&&p.age>=27&&p.pers.amb>=11)grvAdd(p,'dir',p.pers.amb>=14?.8:.6); }
   if(drag){ const cap=(()=>{ try{ return captainOf(t.id); }catch(e){ return null; } })(); const damp=cap&&cap.pers&&cap.pers.pro>=14?.5:1;
     for(const q of L){ if(q.wantOut||!q.pers||q.pers.amb<12||q.ys)continue; q.mor=clamp((q.mor??60)-.3*Math.min(2,drag)*damp,0,100); } } }
+/* cafe 12-12 (스탱): salary he is owed for the 'sal' check. An agreed extension that starts next season (extNext) counts now,
+ so a player who just signed a big raise is not 'underpaid' for the rest of this season. */
+function woSalNow(p){ const x=p&&p.extNext; return x&&x.annual>0?Math.max(p.sal||0,x.annual):(p.sal||0); }
+/* extension signed (user offerExtension0 and AI aiExtensions/aiExtEarly/aiExtYoung, same rule): meeting the ask clears the 'sal'
+ grievance, coming close halves it, a deal well below the ask leaves it. ask: the club's view of his demand for that deal. RNG-free */
+function woExtDeal(p,annual,ask){ if(!woOn()||!p||!p.grv||!(p.grv.sal>0)||!(annual>0))return; const r=ask>0?annual/ask:1;
+  if(r>=.97)p.grv.sal=0; else if(r>=.85)grvCut(p,.5,'sal'); }
+/* grievance mail hint: an underpaid player with no extension yet */
+function woSalHint(p,k){ return k==='sal'&&p&&!p.foreign&&!p.extNext&&!p.faC?'\n\n계약 연장으로 대우를 올려 주면 불만이 줄어듭니다.':''; }
 /* FA: a player who wanted out leaves for another club */
 function woFaLeft(p,from,to){ if(!woActive(p,from)||to===from)return; woEvent('faLeft',p); const core=woCore(p)||ovr(p)>=54; delete p.wantOut;
   if(core)news('선수',`${p.name}, 끝내 ${tshort(from)}와 결별`,`트레이드를 요구했던 ${p.name}이(가) FA 시장에서 ${tshort(from)}의 잔류 제안을 뿌리치고 ${tshort(to)} 유니폼을 입었습니다.`,from===G.user&&!G.unemp?-2:0,{ref:p.id,tid:from}); }
