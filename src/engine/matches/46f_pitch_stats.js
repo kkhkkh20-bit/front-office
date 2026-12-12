@@ -60,6 +60,14 @@ function pitchResumeFix(RS){ const P=RS&&RS.pitchStats; if(!P||typeof P!=='objec
       const t=r.types[pitch.t]; if(t){ if(c.swing)t.swings++; if(c.whiff)t.whiffs++; if(c.out){ t.outside++; if(c.swing)t.chases++; } else t.zone++; } }
     if(newBat)batPitchPA(B,row[1],seq); }
   if(newBat&&Object.keys(B).length)RS.batPitch=B; return true; }
+/* 12-12 long save (cafe: iPhone tab killed in a ~75-season save): the pitch ledgers grow ~150 KB a season with no end. Only the last
+   PITCH_KEEP_Y seasons keep them; older seasons read as "no pitch data" like seasons before the 12-12 ledgers (pitch-type tables and
+   the percentile card fall back as they already do). Display-only data: no game rule reads a past season's ledger.
+   Runs on load (migrateDraft) and at each year turn. RNG-free, idempotent; a new world has nothing that old. */
+const PITCH_KEEP_Y=20;
+function pitchLedgerTrim(){ if(!G||!Number.isInteger(G.year))return 0; const cut=G.year-PITCH_KEEP_Y; let n=0;
+  for(const L of [G.pitchY,G.batPY])if(L&&typeof L==='object')for(const y of Object.keys(L))if(/^\d+$/.test(y)&&+y<cut){ delete L[y]; n++; }
+  return n; }
 function batPitchCommit(year,game){
   if(!game||!Object.keys(game).length)return;
   const ledger=G.batPY??(G.batPY={}), season=ledger[year]??(ledger[year]={});
