@@ -383,11 +383,11 @@ function fwAiWeek(){ const W=G.fwAI=G.fwAI||{}, me=ME(); delete W[me]; const M=n
       else if(sea&&fReplLeft(t.id,'용병')>0){ const w=foreignOf(t.id).filter(x=>x.foreign==='용병').sort((a,b)=>ovr(a)-ovr(b))[0]; /* 시즌 중: 가장 약한 용병보다 나아 보이는 같은 유형 후보(aiForeignReview와 같은 비교) */
         if(w)C=(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===w.isP&&fKnows(t.id,x)&&!foHeld(x)&&fScoreBy(t.id,x)>ovr(w)+3).sort((a,b)=>fScoreBy(t.id,b)-fScoreBy(t.id,a)).slice(0,2); } }
     const ids=[...new Set(C.map(x=>x.id))].slice(0,FW_AI.max), lv=Math.min(2,Math.floor(fScoutLv(t.id)||0));
-    const L=ids.map(id=>{ const w=old.find(x=>x.id===id); if(w){ w.k=clamp(w.k+3+lv*3,0,100); return w; } return {id,since:G.day,k:0}; }); /* 관심에서 빠진 후보는 명단에서도 빠진다 */
+    const L=ids.map(id=>{ const w=old.find(x=>x.id===id); if(w){ w.k=clamp(w.k+3+lv*3,0,100); traitObserve(G.players[id],t.id,'scout'); return w; } return {id,since:G.day,k:0}; }); /* 관심에서 빠진 후보는 명단에서도 빠진다 */
     if(L.length)W[t.id]=L; else delete W[t.id]; if(Object.prototype.hasOwnProperty.call(G.fwatchT||{},t.id))G.fwatchT[t.id]=L.map(w=>({...w})); } }
 function fwatchWeek(){ G.fwatch=G.fwatch||[]; const out=[]; try{ fwAiWeek(); }catch(e){}
   for(const w of G.fwatch){ const p=G.players[w.id]; if(!p||p.team!=null){ if(p&&p.team!=null&&p.team!==G.user)out.push(`${p.name}은(는) ${tshort(p.team)}와(과) 계약했습니다`); w.gone=true; continue; }
-    const k0=w.k; w.k=clamp(w.k+fwatchRate(p),0,100); w.dk=w.k-k0; /* 이번 주 파악도 증가(관찰 명단 표시, 스카우트 1단계) */ if(!w.rum&&fRumorN(p,G.user)){ w.rum=1; out.push(`${p.name}: 다른 구단 스카우트도 3주 넘게 지켜본다는 소문입니다(몸값이 오를 수 있습니다)`); } /* 사용자 11-17: AI 관찰 소문 */
+    const k0=w.k; w.k=clamp(w.k+fwatchRate(p),0,100); w.dk=w.k-k0; traitObserve(p,G.user,'scout'); /* 이번 주 파악도 증가(관찰 명단 표시, 스카우트 1단계) */ if(!w.rum&&fRumorN(p,G.user)){ w.rum=1; out.push(`${p.name}: 다른 구단 스카우트도 3주 넘게 지켜본다는 소문입니다(몸값이 오를 수 있습니다)`); } /* 사용자 11-17: AI 관찰 소문 */
   }
   /* 시즌 중 MLB 콜업·NPB 계약으로 후보가 빠진다: 시장의 모든 후보가 같은 확률(해외 활성화 1-2: 예전에는 우리가 관찰하는 후보만 빠져 관찰할수록 후보를 잃었다). 해외 기록은 관찰 후보만 남긴다(저장 크기) */
   if(period()==='season')for(const id of [...(G.fmarket||[])]){ const p=G.players[id]; if(!p||p.team!=null||!p.foreign||foHeld(p))continue; /* 답을 기다려 주는 기한에는 해외로 빠지지 않는다(검수 11-09b) */

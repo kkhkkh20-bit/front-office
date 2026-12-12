@@ -162,6 +162,7 @@
       "src/engine/staff/47d_game_plan.js",
       "src/engine/players/48_sim_traits.js",
       "src/engine/players/48b_play_styles.js",
+      "src/engine/players/48c_trait_reports.js",
       "src/engine/finance/49_sponsors.js",
       "src/engine/market/50_moves.js",
       "src/engine/staff/51_staff_league.js",
