@@ -8,11 +8,15 @@ function ownerCapitalInit(t,r){
   if(!ownerRealOn()||!G.cal||G.year===G.startY&&G.day<G.cal.open||r.cx)return;
   const available=Math.max(0,r.sign+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-r.uS);
   const base=Math.max(0,Math.round(Math.min(available*.10,2500*ecoIdx(r.fy),Math.max(0,t.cash-b3Hold(t)))));
-  r.cx={base,net:0,used:0,moves:[]};
+  r.cx={d:G.day,base,net:0,used:0,moves:[]};
 }
-function ownerCapitalLeft(tid){
-  const x=team(tid)?.b3?.cx;
-  return x?x.base+x.net-x.used:null;
+function ownerCapitalLeft(tid,transferable=false){
+  const t=team(tid), r=t?.b3, x=r?.cx;
+  if(!x)return null;
+  const dedicated=sum((G.grants||[]).filter(g=>g.ok&&g.pur?.k==='fac'&&(g.tid??G.user)===tid&&g.y===r.fy&&
+    (g.st==='open'||g.st==='done'&&g.until>=x.d)).map(g=>g.amt||0));
+  const total=x.base+x.net+dedicated-x.used;
+  return transferable?Math.min(x.base+x.net,total):total;
 }
 function ownerCapitalUse(tid,amount){
   const r=team(tid)?.b3;
@@ -28,8 +32,8 @@ function ownerTransferCheck(tid,from,to,amt){
   if(x.moves.length>=OWNER_MOVE_LIMIT)return '올해 예산 전용 승인 횟수를 모두 사용했습니다.';
   if((t.trust??55)<OWNER_MOVE_TRUST)return '구단주 신뢰가 35 미만입니다.';
   if(amt>ownerMoveCap(r))return '한 번에 옮길 수 있는 금액을 넘겼습니다.';
-  const left=from==='x'?ownerCapitalLeft(tid):b3Left(tid,from);
-  return left==null||amt>left?'이미 지출하거나 확정한 금액은 옮길 수 없습니다.':'';
+  const left=from==='x'?ownerCapitalLeft(tid,true):b3Left(tid,from);
+  return left==null||amt>left?'지출·약정했거나 용도가 지정된 금액은 옮길 수 없습니다.':'';
 }
 function ownerMoveCap(r){ return Math.round((r.sign+r.D+r.cx.base)*OWNER_MOVE_SHARE); }
 function ownerTransfer(tid,from,to,amt){

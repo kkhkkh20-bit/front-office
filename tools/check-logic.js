@@ -22734,6 +22734,21 @@ T('[구단주 재정 현실화 1212] 옛 회계 기록에는 시설 칸을 한 �
   ownerSeasonStart(G.day);
   ok(JSON.stringify(G)===state&&__rngCalls()===rng,'옛 저장 이중이관 또는 주 난수 변경');
 });
+T('[구단주 재정 현실화 1212] 시설 목적 지원금은 구매에 쓰되 다른 예산으로 전용할 수 없다',()=>{
+  const clubs=ownerRealFixture(), rng=__rngCalls();
+  for(const t of clubs){
+    const tid=t.id, left=ownerCapitalLeft(tid), amt=500;
+    const grant={tid,y:G.year,d:G.day,until:G.day+60,ok:true,st:'open',pur:{k:'fac'},amt};
+    (G.grants=G.grants||[]).push(grant);
+    ok(ownerCapitalLeft(tid)===left+amt&&ownerCapitalLeft(tid,true)===left,'목적 지원금이 시설 전용 가능액에 섞임');
+    ownerCapitalUse(tid,200);
+    grant.st='done';
+    ok(ownerCapitalLeft(tid)===left+300&&ownerCapitalLeft(tid,true)===left,'공사 비용이 시설 지원금에서 먼저 나가지 않음');
+    grant.st='back';
+    ok(ownerCapitalLeft(tid)===left-200,'반납한 지원금이 여전히 시설 예산에 남음');
+  }
+  ok(__rngCalls()===rng,'지원금 장부 조회가 난수 사용');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

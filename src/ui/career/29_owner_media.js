@@ -102,7 +102,7 @@ function ownerBudgetPanel(t){
   const opts=k=>Object.entries(labels).map(([id,l])=>`<option value="${id}"${id===k?' selected':''}>${l}</option>`).join('');
   const value=n=>n==null?'확정 대기':money(n);
   return `<dl class="owner-buckets">${Object.entries(labels).map(([k,l])=>`<div><dt>${l}</dt><dd class="num">${value(k==='x'?ownerCapitalLeft(t.id):b3Left(t.id,k))}</dd></div>`).join('')}</dl>
-    ${x?`<p class="small muted keep owner-transfer-terms">전용 승인 ${x.moves.length}/${OWNER_MOVE_LIMIT}회 사용 · 신뢰 ${OWNER_MOVE_TRUST} 이상 · 건당 ${money(ownerMoveCap(r))} 이내</p>
+    ${x?`<p class="small muted keep owner-transfer-terms">전용 승인 ${x.moves.length}/${OWNER_MOVE_LIMIT}회 사용 · 신뢰 ${OWNER_MOVE_TRUST} 이상 · 건당 ${money(ownerMoveCap(r))} 이내. 시설 지정 지원금은 전용할 수 없습니다.</p>
     <div class="owner-move">
       <label>보낼 예산<select id="ownerMoveFrom">${opts('s')}</select></label>
       <label>받을 예산<select id="ownerMoveTo">${opts('x')}</select></label>
