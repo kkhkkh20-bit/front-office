@@ -1,3 +1,8 @@
+# Regular-season tiebreaks
+
+- Branch `tiebreak-1212-ready`, based on main `ca82ed02e`. To configure independent eligibility pools, pass `{name,teams,places}` entries in `G.cal.postseasonGroups`. Main currently uses a single domestic ladder.
+- [Rules, regression results and captures](tiebreak-1212.md). Reproduce the captures with `node tools/capture-tiebreak-1212.cjs` after building the page.
+
 # Expansion nicknames handoff
 
 - Branch: exp-nick-1212-ready, based on main 1ee9b38ac. The nickname draw and its main RNG boundary stay in 89_league_expansion.js.

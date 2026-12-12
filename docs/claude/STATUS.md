@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## tiebreak-1212-ready
+
+- Based on main `ca82ed02e`. Single-game tiebreaks count toward regular-season records and use their own RNG stream. The pool adapter supports per-league qualification cutoffs once the calendar provides them. [Rules, checks and captures](tiebreak-1212.md).
+
 ## editor-bulk-1212-ready
 
 - Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
