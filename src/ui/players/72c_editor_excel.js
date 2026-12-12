@@ -257,3 +257,88 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
     exlMessage(S,'');
   }catch(e){if(current())exlMessage(S,e.message||'파일을 읽을 수 없습니다.',true);}
 });
+
+const exlBulkTeamOf=S=>G.teams[S.bulkTid]?.id??G.teams[S.tid]?.id??G.teams[0]?.id;
+const exlBulkActive=S=>!!S&&UI.edr===S&&S.v==='bulk'&&!!G.cfg?.edrAck&&!edrWhy();
+function exlBulkView(S){
+  const tid=exlBulkTeamOf(S), p=S.bulkPreview;
+  return `<section class="edr-bulk">
+    <div class="edr-bulk-tools">
+      <label>선수단 <select aria-label="선수단 구단" data-list-action="exlBulkTeam">${G.teams.map(t=>`<option value="${t.id}"${t.id===tid?' selected':''}>${esc(tfull(t))}</option>`).join('')}</select></label>
+      <div class="row edr-foot">
+        <button class="btn" data-a="exlBulkExport" data-v="xlsx">엑셀 내보내기</button>
+        <button class="btn" data-a="exlBulkExport" data-v="csv">CSV 내보내기</button>
+      </div>
+    </div>
+    <p class="edr-bulk-help">내보낸 파일에서 선수 ID를 유지한 채 값을 바꾸세요. 빈칸은 기존 값을 유지합니다. 적용한 저장은 편집됨으로 표시되며 래더에 등록할 수 없습니다.</p>
+    <label class="exl-file">수정한 파일 <input type="file" data-exl-bulk-file accept=".xlsx,.csv" aria-label="수정한 선수단 파일"></label>
+    ${isEdited()?edrStatus():''}
+    ${p?`<section class="exl-preview edr-bulk-preview" aria-label="변경 미리보기">
+      <div class="edr-bulk-top"><h3 class="edr-h">${esc(p.club)} 변경 미리보기</h3><strong>${p.errors.length?'오류 '+p.errors.length+'건':'변경 '+p.rows.length+'명'}</strong></div>
+      <div class="row edr-foot">
+        <button class="btn primary" data-a="exlBulkApply"${p.errors.length||!p.delta.length?' disabled':''}>이 변경 적용</button>
+        <button class="btn" data-a="exlBulkCancel">취소</button>
+      </div>
+      ${p.errors.length?`<ul class="edr-bulk-errors">${p.errors.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:p.rows.length?
+        `<div class="edr-bulk-changes">${p.rows.map(r=>`<article><h4>${esc(r.name)} <small>${esc(r.label)} · ID ${r.id}</small></h4><ul>${r.changes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></article>`).join('')}</div>`
+        :'<p class="small">변경된 값이 없습니다.</p>'}
+    </section>`:''}
+  </section>`;
+}
+function exlBulkMessage(S,msg,bad=false){
+  if(!exlBulkActive(S))return;
+  S.msg=msg; S.bad=bad; edrRedraw();
+}
+Object.assign(A,{
+  exlBulkTeam(v){
+    const S=UI.edr, tid=Number(v);
+    if(!exlBulkActive(S)||!Number.isInteger(tid)||!G.teams[tid])return;
+    S.bulkTid=tid; S.bulkPreview=null; S.bulkRequest=null;
+    exlBulkMessage(S,'');
+  },
+  async exlBulkExport(format){
+    const S=UI.edr, g=G;
+    if(!exlBulkActive(S)||!['csv','xlsx'].includes(format))return;
+    const tid=exlBulkTeamOf(S);
+    try{
+      if(format==='csv'){
+        exlDownload(exlCsv(exlBulkWorkbook(tid).선수),'프런트야구-선수단-'+tid+'.csv','text/csv;charset=utf-8');
+        return;
+      }
+      const codec=await exlLoad();
+      if(G!==g||!exlBulkActive(S)||tid!==exlBulkTeamOf(S))return;
+      if(!codec){ exlBulkMessage(S,EXL_FALLBACK,true); return; }
+      exlDownload(codec.write(exlBulkWorkbook(tid)),'프런트야구-선수단-'+tid+'.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }catch(e){ exlBulkMessage(S,e.message||'파일을 만들지 못했습니다.',true); }
+  },
+  exlBulkCancel(){
+    const S=UI.edr;
+    if(!exlBulkActive(S))return;
+    S.bulkPreview=null; S.bulkRequest=null; exlBulkMessage(S,'');
+  },
+  exlBulkApply(){
+    const S=UI.edr;
+    if(!exlBulkActive(S)||S.bulkPreview?.tid!==exlBulkTeamOf(S))return;
+    const r=exlBulkApply(S.bulkPreview);
+    if(!r.err)S.bulkPreview=null;
+    edrSay(r,`${r.n||0}명의 변경을 적용했습니다.`);
+  }
+});
+if(typeof document!=='undefined')document.addEventListener('change',async e=>{
+  const S=UI.edr, input=e.target;
+  if(!input?.matches?.('[data-exl-bulk-file]')||!input.files?.[0]||!exlBulkActive(S))return;
+  const file=input.files[0], g=G, tid=exlBulkTeamOf(S), request={};
+  S.bulkRequest=request; S.bulkPreview=null;
+  exlBulkMessage(S,'파일을 확인하고 있습니다.');
+  const current=()=>G===g&&exlBulkActive(S)&&S.bulkRequest===request&&exlBulkTeamOf(S)===tid;
+  try{
+    if(!/\.(xlsx|csv)$/i.test(file.name))throw Error('엑셀(.xlsx) 또는 CSV 파일을 골라 주세요.');
+    const {sheets}=await exlReadBundle(file);
+    if(!current())return;
+    const p=exlBulkPreview(sheets,tid);
+    if(p.err)throw Error(p.err);
+    S.bulkPreview=p;
+    exlBulkMessage(S,'');
+  }catch(e){ if(current())exlBulkMessage(S,e.message||'파일을 읽을 수 없습니다.',true); }
+});

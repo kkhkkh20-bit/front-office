@@ -22606,6 +22606,52 @@ T('[부상] [12-12 경기 중 부상] 같은 사건 확률이면 피로가 쌓�
   E.p=.02; try{ const run=f=>{ p.fat=f; let n=0; for(let i=0;i<400;i++)for(let d=0;d<20;d++)if(injScenePick(p,G.day+d,'gF','foul',i))n++; return n; }; const lo=run(0), hi=run(90); ok(hi>lo*1.4,'피로 차이가 부상에 반영 안 됨 '+lo+'/'+hi);
     p.fat=40; const a=[], b=[]; for(let i=0;i<300;i++){ a.push(injScenePick(p,G.day,'gS','hbp',i)); b.push(injScenePick(p,G.day,'gS','hbp',i)); } ok(JSON.stringify(a)===JSON.stringify(b),'같은 사건 판정이 달라짐'); }
   finally{ E.p=p0; } ok(injSceneOf({},1)===null&&injSceneOf({injS:[{id:1}]},1),'옛 경기 기록 읽기'); });
+T('[에디터 엑셀 일괄] 구단 내보내기, ID 기준 미리보기, 등번호 교환, 국적·학교와 계약을 원자적으로 적용',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  for(const t of [G.user,G.teams.find(t=>t.id!==G.user).id]){
+    const roster=exlBulkRoster(t), [p,q]=roster.filter(p=>!p.isP&&!p.foreign&&!p.faC&&p.age<40).slice(0,2);
+    const [pn,qn]=[jno(p),jno(q)]; ok(pn!==qn,'서로 다른 번호의 선수');
+    const calls=__rngCalls(), rng=__rngState(), save=JSON.stringify(G), count=Object.keys(G.players).length;
+    const exported=exlBulkWorkbook(t).선수;
+    ok(exported.length===roster.length+1&&exported.slice(1).every(row=>G.players[row[0]].team===t),'고른 구단의 선수만 내보냄');
+    ok(!exlBulkPreview({선수:exported},t).delta.length&&JSON.stringify(G)===save,'수정 없이 내보낸 파일은 변경 없음');
+    const legacy=exlBulkPreview({선수:[exlHead(EXL_PLAY),exlRow(EXL_PLAY,exlPlayerCells(p))]},t);
+    ok(!legacy.errors.length&&!legacy.delta.length,'기존 선수 시트의 확인용 열도 그대로 읽음');
+    const name=p.name, age=p.age, pos=p.pos==='CF'?'LF':'CF', sal=MIN_SAL+10, rating=p.r.con===61.2?62.1:61.2;
+    const book={선수:[['id','이름','나이','등번호','포지션','컨택','잠재력','국적','출신 학교','연봉','다년 계약','계약 남은 연수'],
+      [q.id,'','',pn],[p.id,'온별찬',age+1,qn,pos,rating,67,'캐나다','새벽고',sal,'Y',3]]};
+    const pv=exlBulkPreview(book,t);
+    ok(!pv.errors.length&&pv.rows.length===2&&pv.rows.some(r=>r.name===name&&r.changes.includes('국적 한국 → 캐나다')),
+      '행 순서나 이름이 달라도 ID를 사용하고 변경 전후를 표시: '+JSON.stringify(pv.errors));
+    ok(JSON.stringify(G)===save&&__rngState()===rng&&__rngCalls()===calls,'내보내기와 미리보기는 저장·주 난수 불변');
+    const r=exlBulkApply(pv);
+    ok(r.n===2&&!r.err&&p.name==='온별찬'&&p.age===age+1&&p.pos===pos&&p.no===qn&&q.no===pn&&p.r.con===rating&&p.pot===67,'신상·능력·번호 반영');
+    ok(p.nat==='캐나다'&&!p.foreign&&p.school==='새벽고'&&p.sal===sal&&p.faC&&p.yrs===3,'국적·학교 및 기존 계약 검증 적용');
+    ok(Object.keys(G.players).length===count&&isEdited()&&editedBlock()&&!G.excelUndo,'선수 수 유지, 편집 표시, 래더 차단');
+    ok(exlBulkApply(pv).err&&__rngState()===rng&&__rngCalls()===calls,'적용은 한 번만 가능하고 주 난수를 바꾸지 않음');
+  }
+});
+T('[에디터 엑셀 일괄] 잘못된 줄·다른 구단·중복 ID·어려움·오래된 미리보기는 거부',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const t=G.user, p=exlBulkRoster(t).find(p=>!p.isP&&!p.foreign), q=Object.values(G.players).find(p=>p.team!=null&&p.team!==t);
+  const head=['id','이름','나이'], teammate=exlBulkRoster(t).find(a=>a.id!==p.id);
+  jno(p); const occupied=jno(teammate), base=JSON.stringify(G);
+  const bad=exlBulkPreview({선수:[head,[p.id,'가람결',29],[p.id,'가람결',30],[q.id,'가람결',29],['','가람결',29]]},t);
+  ok(bad.errors.length===3&&[3,4,5].every(i=>bad.errors.some(s=>s.includes(i+'행')))&&exlBulkApply(bad).err,'잘못된 ID의 파일 행 번호');
+  const invalid=exlBulkPreview({선수:[head,[p.id,'가람결',101]]},t);
+  ok(invalid.errors.some(e=>e.includes('2행')&&e.includes('나이'))&&!invalid.delta.length,'범위 밖 값은 보정하지 않고 거절');
+  const release=exlBulkPreview({선수:[['id','삭제'],[p.id,'Y']]},t);
+  ok(release.errors.some(e=>e.includes('2행')&&e.includes('삭제'))&&!release.delta.length,'기존 선수 시트의 방출 명령은 거절');
+  ok(exlBulkPreview({선수:[['id','등번호'],[p.id,occupied]]},t).errors.some(e=>e.includes('2행')&&e.includes('겹칩니다')),'같은 등번호 거절');
+  ok(JSON.stringify(G)===base,'실패한 파일은 일부도 쓰지 않음');
+  const book={선수:[head,[p.id,'가람결',29]]}, pv=exlBulkPreview(book,t);
+  ok(pv.delta.length>0,'유효한 미리보기');
+  G.cfg.hard=true;
+  ok(exlBulkPreview(book,t).err&&exlBulkApply(pv).err,'어려움에서 가져오기와 적용 차단');
+  delete G.cfg.hard; G.mvN=(G.mvN||0)+1;
+  ok(exlBulkApply(pv).err&&!isEdited(),'저장 상태 변경 후 적용 차단');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
