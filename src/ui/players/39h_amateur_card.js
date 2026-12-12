@@ -25,7 +25,7 @@ function amOverview(p,rp){
   const row=([l,v])=>`<div class="pf-attribute-row" title="${esc(attrHelp(l))}"><span>${esc(l)}</span><b class="pf-score pf-rg" style="color:${rcol(v)}">${rg(v)}</b></div>`;
   const attrs=`<section class="card pf-attributes am-attrs"><div class="pf-section-title"><h3>세부 능력 추정 <button class="tc-i" data-a="attrHelp" aria-label="능력치 설명" title="능력치마다 어디에 영향을 주는지">i</button></h3></div><div class="am-attr-grid">${G2.length?G2.map(g=>`<section class="pf-attribute-group"><h3>${g[0]}</h3>${g[1].map(row).join('')}</section>`).join(''):'<p class="small muted keep">평가 자료가 없습니다. 스카우트 관찰이 필요합니다.</p>'}</div>${UI.attrHelpOpen?`<div class="note">${attrHelpList()}</div>`:''}</section>`;
   const radar=d?`<section class="card pf-radar am-radar"><h3>능력 차트</h3>${radarSVG(d.radar,false,true,SS.rg&&!rp.exact?rg:null,d.exact)}<p class="small keep pf-rd-key"><i class="k1"></i>추정 <i class="k3"></i>1군 평균</p></section>`:'';
-  return `<div class="am-ov"><aside class="am-side">${card}${prof}</aside><main class="am-main">${core}${attrs}</main><aside class="am-ins">${radar}</aside></div>`;
+  return `<div class="am-ov"><aside class="am-side">${card}${prof}</aside><main class="am-main">${core}${attrs}</main><aside class="am-ins">${traitPlayerBox(p)}${radar}</aside></div>`;
 }
 /* 보고서: scout opinion (outlook, risk, confidence, evidence). Tags appear only here. */
 function amReportTab(p){ const rp=rpOwnView(p,scoutReport(p)); const V=draftView(p,rp), R=amRisk(p,rp), C=amConf(p,rp), n=obsCount(p,G.user), cl=draftClaim(p);

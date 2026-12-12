@@ -122,7 +122,7 @@ function ovsRow(mc){ const it=UI.it||{}, v=it.ovlv&&it.ovlv!=='avail'?it.ovlv:'s
    Clicking a folder label opens its last-used (else first) page; clicking ▾, or the active folder's label, opens the menu. Exactly one top tab is lit. */
 const SP=(l,s,a='',v='')=>({l,s,a,v}), SF=(l,m)=>({l,m}), SR=(l,s)=>({l,r:s});
 const SEC_FOLD={
- roster:()=>[SP('선수 명단','','itab','roster:list'),...(wide()?[]:[SP('경기 운영','','itab','roster:gplan')]), /* owner 12-11: on phones the game plan has no side entry; it sits in the 선수단 row */SP('엔트리 관리','','itab','roster:ent'),SF('전력',[SP('포지션 진단','','itab','roster:diag'),SP('전력 구성','','itab','roster:depth'),SP('출전 시간','','itab','roster:ptime')]),SF('선수단 관리',[SP('선수단 계획','','itab','roster:plan'),SP('만족도','','itab','roster:sat'),SP('병역','','itab','roster:mil')])],
+ roster:()=>[SP('선수 명단','','itab','roster:list'),SP('특성 도감','','itab','roster:traits'),...(wide()?[]:[SP('경기 운영','','itab','roster:gplan')]), /* owner 12-11: on phones the game plan has no side entry; it sits in the 선수단 row */SP('엔트리 관리','','itab','roster:ent'),SF('전력',[SP('포지션 진단','','itab','roster:diag'),SP('전력 구성','','itab','roster:depth'),SP('출전 시간','','itab','roster:ptime')]),SF('선수단 관리',[SP('선수단 계획','','itab','roster:plan'),SP('만족도','','itab','roster:sat'),SP('병역','','itab','roster:mil')])],
  transfer:()=>[SF('FA·자유계약',[SP('FA 시장','fa'),SP('무적 선수','free'),SP('트라이아웃','tryout'),SP('웨이버·2차','kbo')]),SP('외국인','foreign'),SP('신인 드래프트','draft'),SF('계약',[SP('계약','contract'),SP('에이전트','agents')]),SP('이적 현황','moves')],
  'staff:scouts':()=>[SP('영입 집중','scouts','itab','scoutpg:focus'),SP('관찰 명단','scouts','itab','scoutpg:watch'),SF('스카우트 운영',[SP('스카우트 배치','scouts','itab','scoutpg:board'),SP('스카우트 팀','scouts','itab','scoutpg:team'),SP('스카우트 센터','scouts','itab','scoutpg:center')]),SP('지역 정보망','scouts','itab','scoutpg:map'),SF('해외',[SP('해외 에이전시','scouts','itab','scoutpg:agc'),SP('해외 구단 교류','scouts','itab','scoutpg:ovs'),...(fmOn()?[]:[SP('아마추어 야구','scouts','itab','scoutpg:am')])])],
  'staff:train':()=>[SP('코치 배정','train','itab','mg_staff_train:tc'),SF('훈련',[SP('훈련장','train','itab','mg_staff_train:camp'),SP('스프링캠프','train','itab','mg_staff_train:sc')]),SP('육성','train','itab','mg_staff_train:dev'),SP('리더십','train','itab','mg_staff_train:lead')],
@@ -273,7 +273,7 @@ function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=
       <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(G.unemp?`야인 · 명성 ${G.rep}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
   </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div><div class="fm-meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div></header>
   <div class="fmbody">${fmSide(unread)}<div class="fmmain">${UI.meet?'':topBlocks(b)}
-  <div class="gut"><div class="wrap fmwrap"><main class="content">${tabBody()}</main>${UI.stamp?stampView():''}${patchPop()}</div></div></div></div>
+  <div class="gut"><div class="wrap fmwrap"><main class="content">${tabBody()}</main>${UI.stamp?stampView():''}${patchPop()}${updChip()}</div></div></div></div>
   </div>`; }
 /* ---------- PC 단축키(FM 기본 단축키를 우리 화면에 맞춤) ----------
    FM24 기본: F1 도움말 · F2 홈 · F3 선수단 · F4 받은 편지함 · F5 선수 검색 · F6 관심 명단 · F7 스카우트 · F8 스태프 · F9 이적 · F10 일정(우리는 캘린더), Space 계속, Backspace·←/→ 뒤로/앞으로,

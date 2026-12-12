@@ -43,7 +43,7 @@ function campView(){ const ct=inTabs('cmap',[['home','1군 홈구장'],['farm','
   return ct.bar+`<p class="small muted campnote">${ct.cur==='farm'?'1·2군이 함께 쓰는 훈련 단지입니다. 실내 연습장·웨이트·재활·랩·숙소를 갖춥니다. 2군 구장과 숙소는 주로 2군·젊은 선수에게 효과가 있습니다.':'홈구장에서는 경기장·클럽하우스·원정 버스를 관리합니다. 성장·부상 관련 시설은 훈련 단지에서 관리하세요.'}</p><section class="card campc"><div class="row between"><h2 class="sec">${ct.cur==='farm'?`${esc(team(G.user).city)} 구단 훈련 단지`:esc(stadName(G.user))}</h2></div>
     <div class="cpchips"><span class="chip">1군 <b>${c('main')+c('club')}</b></span><span class="chip">2군 <b>${c('fut')}</b></span><span class="chip">훈련·연수 <b>${c('indoor')+c('weight')+c('lab')}</b></span><span class="chip r">부상 <b>${inj}</b></span><span class="chip y">피로 <b>${tired}</b></span><span class="chip g">상승세 <b>${hot}</b></span>${B}</div>
     ${UI.cz?'<button class="btn small" data-a="campZoom" data-v="">전체 보기</button>':''}
-    <div class="cpwrap"><div class="campst" id="campst">${renderCampus(S)}</div>${cpPanel(S,ct.cur)}</div>
+    <div class="cpwrap panel-flow"><div class="campst" id="campst">${renderCampus(S)}</div>${cpPanel(S,ct.cur)}</div>
     ${cpLegend(ct.cur)}
     <p class="small muted">${ct.cur==='farm'?'2군 선수와 재활·연수 선수가 지내는 훈련장입니다. 실제 구단처럼 홈구장과 떨어져 있습니다.':'1군 엔트리 선수는 홈구장에서 훈련합니다.'} 버스는 원정 경기 피로에 영향을 줍니다(${BUS[busLv()].l}).</p></section>`; }
 function leadCard(){if(G.unemp)return '';const cl=climateOf(G.user),c=cl.cap,m=G.mgr[G.user],ld=c?leadOf(c):null,adj=leadAdjOf(G.user);

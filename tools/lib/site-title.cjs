@@ -86,9 +86,13 @@ function titlePatchNew(ui) {
   return `(()=>{
     const L=${JSON.stringify(L)}, ALL=${JSON.stringify(all)}, K=${JSON.stringify(key[1])};
     let s='';try{s=localStorage.getItem(K)||'';}catch(e){}
-    if(!s||s[0]!=='[')return;
-    let seen;try{seen=new Set(JSON.parse(s));}catch(e){return;}
-    const n=L.filter(x=>!seen.has(x[0])).slice(0,6);
+    /* same rules as the game's patchSeenSet: no record -> newest 2; old single-id record -> that id and every older-dated id count as seen */
+    const day=i=>/^\\d{4}-\\d{2}-\\d{2}/.test(i||'')?i.slice(0,10):'';
+    let seen=null;
+    if(s&&s[0]==='['){try{seen=new Set(JSON.parse(s));}catch(e){seen=null;}}
+    else if(s){const d=day(s);seen=new Set(ALL.filter(i=>i===s||(d&&day(i)&&day(i)<d)));}
+    const n=seen?L.filter(x=>!seen.has(x[0])).slice(0,6):L.slice(0,2);
+    if(!seen)seen=new Set();
     if(!n.length)return;
     const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const w=document.createElement('div'); w.className='tpn-w';
