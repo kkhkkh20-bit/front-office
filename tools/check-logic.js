@@ -24522,6 +24522,55 @@ T('[sal-grv 1212 계약] AI 인상 합의에 같은 감점 · 확정 인상 뒤 
     delete p.extNext; woWeek(t,[p],reg); ok(p.grv.sal>before,'연장 합의가 없으면 저연봉 불만이 쌓여야 함'); }
   finally{ marketSal=mv0; p.extNext=agreement; }
 });
+T('[inbox-1213] 중요도는 기한과 요청부터 보고 일반 보고는 참고로 분류한다',()=>{
+  fresh();
+  const r=(kind,subj,extra={})=>mailImportance({kind,subj,...extra});
+  ok(r('구단주','구단주 신뢰 하락 경고')==='important','구단주 경고');
+  ok(r('부상','선수 부상',{body:'핵심 선수'})==='important','핵심 선수 부상');
+  ok(r('연봉','연봉 요구')==='important'&&r('선수','출전 불만')==='important','계약·불만');
+  ok(r('트레이드','상대 제안',{oid:'o1'})==='important'&&r('경력','새 구단',{acts:[{a:'jobYes'}]})==='important','기한 있는 제안');
+  ok(r('월간','월간 보고',{deadline:G.day+2})==='important','기한이 보고 유형보다 먼저');
+  ok(r('리그','리그 결과')==='reference'&&r('기록','월간 기록')==='reference'&&r('일반','취임 축하')==='normal','참고·보통');
+});
+T('[inbox-1213][11-09b] 구형 소식 중요도 이관은 보관 소식까지 한 번만 적용하고 난수를 쓰지 않는다',()=>{
+  fresh();
+  G.mail=[{id:'hist1',kind:'월간',subj:'보고',body:''},{id:'hist2',kind:'연봉',subj:'계약 요구',body:''}];
+  G.injKept=[{id:'hist3',kind:'부상',subj:'부상',body:'핵심 선수'}];
+  const c=__rngCalls(), rng=__rngState();
+  mailImportanceMigrate();
+  ok(G.mail[0].importance==='reference'&&G.mail[1].importance==='important'&&G.injKept[0].importance==='important','이관 분류');
+  const s=JSON.stringify(G);
+  mailImportanceMigrate();
+  ok(JSON.stringify(G)===s&&__rngCalls()===c&&__rngState()===rng,'두 번 실행 또는 난수 변경');
+});
+T('[inbox-1213] 분야를 가리지 않고 같은 날짜의 위임 결과만 소식 한 통으로 묶는다',()=>{
+  fresh();
+  G.mail=[]; G.stops=[];
+  const first=mail('운영팀','계약 처리 완료','잔류 계약',{kind:'연봉',delegated:true,acts:[{a:'go',v:'transfer:fa'}]});
+  const second=mail('부단장','영입 처리 완료','신규 계약',{kind:'FA',delegated:true});
+  const normal=mail('운영팀','월간 조사','스카우트 보고',{kind:'월간'});
+  const state=JSON.stringify(G.mail), rows=mailDailyRows(G.mail);
+  ok(rows.length===2&&rows.includes(normal)&&rows.find(m=>m.items)?.items.length===2,'같은 날 요약이 하나가 아님');
+  ok(rows.find(m=>m.items).items.includes(first)&&rows.find(m=>m.items).items.includes(second)&&JSON.stringify(G.mail)===state,'원본이나 링크 손실');
+  G.day++;
+  mail('스카우트팀','출장 처리 완료','답사',{kind:'위임'});
+  ok(mailDailyRows(G.mail).filter(m=>m.items).length===2,'다른 날 요약과 합쳐짐');
+});
+T('[inbox-1213] 중요 위임 소식은 요약에 숨기지 않고 독립적으로 남긴다',()=>{
+  fresh();
+  G.mail=[]; G.stops=[];
+  const result=mail('운영팀','본계약 체결','업무 처리',{kind:'운영',delegated:true});
+  const offer=mail('운영팀','회신 기다리는 제안','처리 필요',{kind:'운영',delegated:true,acts:[{a:'jobYes',v:1}]});
+  const key=mail('의무팀','핵심 선수 부상','핵심 선수 이탈',{kind:'부상',delegated:true});
+  const rows=mailDailyRows(G.mail);
+  ok(rows.includes(offer)&&rows.includes(key)&&rows.find(m=>m.items)?.items[0]===result,'중요 소식이 묶이거나 참고가 분리됨');
+});
+T('[inbox-1213] 중요도 조회와 위임 요약은 진행 상태와 주 난수를 건드리지 않는다',()=>{
+  fresh();
+  const c=__rngCalls(), rng=__rngState(), snapshot=JSON.stringify(G);
+  mailDailyRows(G.mail).forEach(mailImportance);
+  ok(JSON.stringify(G)===snapshot&&__rngCalls()===c&&__rngState()===rng,'저장 또는 주 난수 변경');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
