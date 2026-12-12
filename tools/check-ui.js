@@ -356,7 +356,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
       const remaining=cap.over?'초과 '+money(cap.over):'여유 '+money(cap.cap-cap.pay);
       chip.click(); A.itab('fin:bud');
       const finance=UI.tab==='club'&&UI.sub.club==='fin';
-      const cashText=document.querySelector('#app .fmd-cash .fmd-big')?.innerText||
+      const cashText=document.querySelector('#app .fin-cash span:first-child .num, #app .fmd-cash .fmd-big')?.innerText||
         [...document.querySelectorAll('#app p.b3-n')].find(p=>p.innerText.includes('보유 현금'))?.innerText||'';
       const hasCash=cashText.includes(cash);
       A.itab('fin:lim');
