@@ -63,6 +63,17 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   await page.locator('.public-domestic-roster table.rt').waitFor();await open('public:bat');
   for(const k of ['mor','cond','fat','arm','org'])assert.equal(await page.locator(`dialog input[data-v="${k}"]`).count(),0,'public disclosure '+k);
   await toggle('t_pow');await close();await fit('phone other club');
+  await page.locator('select[data-list-action="publicRosterPreset"]:visible').selectOption('pay');
+  assert.equal(await page.evaluate(()=>publicRosterState(1).preset.bat),'pay');
+  const publicPhone=await page.evaluate(()=>rcolLoad()['public:bat'].slice());
+  await page.setViewportSize({width:1366,height:768});await page.evaluate(()=>render());
+  assert.equal(await page.evaluate(()=>publicRosterState(1).preset.bat),'base','phone preset preserves untouched PC default');
+  await page.locator('select[data-list-action="publicRosterPreset"]:visible').selectOption('ability');
+  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>render());
+  assert.deepEqual(await page.evaluate(()=>rcolLoad()['public:bat']),publicPhone,'PC preset preserves phone saved columns');
+  assert.equal(await page.locator('select[data-list-action="publicRosterPreset"]').inputValue(),'pay');
+  await open('public:bat');await page.locator('dialog [data-cpick="reset"]').click();await close();
+  assert.equal(await page.locator('select[data-list-action="publicRosterPreset"]').inputValue(),'base','public reset restores initial defaults and label');
   assert.equal(await page.locator('.public-domestic-roster .rtc-cond').count(),0);
   for(const tab of ['bat','pit','def','run','pitch']){
    await page.evaluate(tab=>{A.go('league:rec');UI.lrec=tab;render();},tab);
