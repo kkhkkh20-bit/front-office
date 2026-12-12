@@ -24325,6 +24325,33 @@ T('[12-11 선수 특성2] 관찰 기록별 공개는 일부·전체·과거를 �
   ok(samples.every(q=>JSON.stringify(playStyles(q))===JSON.stringify(all)),'실제 특성은 관찰·구단과 무관');
   ok(JSON.stringify(samples)===save&&__rngCalls()===calls&&__rngState()===rng,'표시는 읽기만');
 });
+
+T('[로스터 특성 12-13] 로스터 파일 특성 열: 이름 쉼표 구분, 없음은 고정 특성만, 모르는 이름은 행 오류, 빈칸은 게임이 정한 특성, 주 난수 없음',()=>{
+  const P=n=>Object.values(G.players).find(p=>p.name===n&&p.team===0);
+  globalThis.__seed(121301); buildWorld({lite:true,year:2027});
+  ok(rosterSetTemplate()['선수'][0].includes('특성')&&rosterSetTemplate()['설명'].some(r=>r[1]==='특성'),'전체 양식에 특성 열과 설명');
+  const t=rosterSetSimpleTemplate(), H=t['선수'][0]; ok(H.includes('특성'),'간단 양식에 특성 열');
+  const row=o=>H.map(h=>o[h]??''), club=tfull(0);
+  t['선수'].push(row({'이름':'특성둘','구단':club,'포지션':'CF','투타':'우투우타','생년월일':'1998-04-11','특성':'도루 선호, 선구안'}));
+  t['선수'].push(row({'이름':'특성없음','구단':club,'포지션':'LF','투타':'우투우타','생년월일':'1998-04-12','특성':'없음'}));
+  t['선수'].push(row({'이름':'특성오타','구단':club,'포지션':'RF','투타':'우투우타','생년월일':'1998-04-13','특성':'날개 달린 발'}));
+  t['선수'].push(row({'이름':'투수특성','구단':club,'포지션':'SP','투타':'우투우타','생년월일':'1998-04-14','특성':'이닝이터'}));
+  t['선수'].push(row({'이름':'특성빈칸','구단':club,'포지션':'1B','투타':'우투우타','생년월일':'1998-04-15'}));
+  const rng=__rngCalls(), r=rosterSetApply(t);
+  ok(__rngCalls()===rng,'주 난수 그대로');
+  const a=P('특성둘'), b=P('특성없음'), c=P('특성오타'), d=P('투수특성'), e=P('특성빈칸');
+  ok(a&&a.sty&&a.sty.join()==='steal,eye'&&playStyles(a).includes('steal')&&playStyles(a).includes('eye'),'적은 특성 저장: '+(a&&a.sty));
+  ok(b&&Array.isArray(b.sty)&&!b.sty.length&&playStyles(b).every(k=>playStyleFixed(b).includes(k)),'없음은 고정 특성만');
+  ok(c&&c.sty===undefined&&r.errors.some(x=>x.includes('특성오타')&&x.includes('날개 달린 발')),'모르는 이름은 행 오류: '+r.errors.join(' / '));
+  ok(d&&d.sty&&d.sty.join()==='workhorse','투수 특성');
+  ok(e&&e.sty===undefined,'빈칸은 게임이 정함');
+  ok(P('하별솔')&&P('하별솔').sty&&P('하별솔').sty.includes('steal'),'양식 예시 특성');
+  // a fixed trait written in the file is accepted and not stored twice
+  const q=Object.values(G.players).find(p=>!p.isP&&playStyleFixed(p).length&&!playStyleFixed(p).includes('steal'));
+  if(q){ const f0=playStyleFixed(q)[0], x=rsStySet(q,PLAY_STYLE[f0].l+', 도루 선호'); ok(!x.err&&q.sty.join()==='steal','고정 특성을 적어도 오류 없음: '+(x.err||q.sty)); }
+  const hit=Object.values(G.players).find(p=>!p.isP); ok(rsStySet(hit,'이닝이터').err,'타자에게 투수 특성은 오류');
+  const ex=rosterSetWorkbook('t','a',G.year); if(ex){ const h=ex['선수'][0]; ok(h.includes('특성')&&ex['선수'].slice(1).some(x=>x[h.indexOf('특성')]==='도루 선호, 선구안'),'내보내기에 특성'); }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
