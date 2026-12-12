@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## inbox-1213-ready
+
+- Inbox priority filter/badge and daily delegated-result view. Future producers can set `delegated: true`. [Rules, captures and checks](inbox-1213.md).
+
 ## main-green-1212-ready
 
 - Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
@@ -57,5 +61,4 @@ Updated 2026-12-13.
 
 ## fgn-guide-1212-ready
 
-- On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
-- Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
+- On main 52fd9594. Early agent offers, foreign calendar and inquiry counts; main RNG unchanged. [Rules, measurements and baseline checks](fgn-guide-1212.md).
