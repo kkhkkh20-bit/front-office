@@ -22233,7 +22233,7 @@ T('[prospect-1212 성장] 낮은 잠재력의 늦깎이 경로는 24~27세 한 �
 });
 T('[prospect-1212 드래프트] 컴바인·관찰은 어린 선수의 잠재력 오차를 좁힌다',()=>{
   fresh(); const p=draftBoardPool().find(p=>clubScoutFor(G.user,p)), tid=G.user;
-  ok(p,'드래프트 후보'); const la=youngPotSd({...p,age:18}), oa=youngPotSd({...p,age:23});
+  ok(p,'드래프트 후보'); ok(youngPotSd({...p,age:18})===1,'창단 추정 보존'); G.aiTruth=1; const la=youngPotSd({...p,age:18}), oa=youngPotSd({...p,age:23});
   const s=clubScoutFor(tid,p), state=__rngState(); G.day=combineDay();
   const prior=prosSd(s,p); combineMigrate(); const after=prosSd(s,p);
   ok(la>oa&&oa>1,'나이별 추정 폭');
