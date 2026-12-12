@@ -71,7 +71,7 @@ function obsWatchPage(){ if(G.unemp)return '<section class="card"><p class="smal
     <div class="chips">${OBS_F.map(([k,l])=>`<button data-a="obsF" data-v="${k}" class="${f===k?'on':''}">${l} ${cnt(k)}</button>`).join('')}</div>${focusWarn}${warn}
     ${!wide()?`<div class="obs-mlist">${rows.map(rowM).join('')||'<p class="small muted">명단이 비었습니다.</p>'}</div>`:''}<div class="tw obs-scroll${wide()?'':' hide'}"><table class="sqt candidate-table obs-tbl"><thead><tr><th>선수</th><th>구분</th><th>능력</th><th>잠재력</th><th>우선순위</th><th class="num">관찰</th><th>마지막</th><th>신뢰도</th><th>평가</th><th title="관심 해제">행동</th></tr></thead><tbody>${rows.map(row).join('')||`<tr><td colspan="10" class="small muted">명단이 비었습니다 ${hiI("아마추어 야구 › 선수에서 ☆, 드래프트 후보 ☆, 외국인 시장 '관찰', 선수 화면 '관심 선수'로 담습니다.")}</td></tr>`}</tbody></table></div>
     ${obsCapLine(f)}<p class="small muted">집중은 담당 스카우트가 그 학교를 먼저 찾고 경기도 더 챙겨 봅니다. 관찰이 쌓일수록 평가 범위가 좁아집니다. 다른 구단도 같은 상한으로 봅니다.</p></section>`;
-  return `<div class="obsw">${left}${obsDetail(sel)}</div>`; }
+  return `<div class="obsw panel-flow">${left}${obsDetail(sel)}</div>`; }
 /* 12-06y 관찰명단: list caps in one line, counted from the same lists the table shows. The overseas cap grows with the 외국인 › 스카우트망 levels */
 function obsCapLine(f){ try{ const n=ovwCount(), m=ovwMax(), lv=ovwNetN(), fw=(G.fwatch||[]).length;
   const ovTip=`해외 관찰 한도 = 15명 + 해외 스카우트망 투자 단계 합 × 5명(최대 40명). 지금 단계 합 ${lv}${m<40?`, ${Math.ceil((40-15)/5)-lv}단계 더 올리면 40명`:''}. 외국인 › 스카우트망에서 지역별로 올립니다. 은퇴·이적으로 기록만 남은 선수는 한도에 들지 않습니다.`;

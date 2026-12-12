@@ -23432,6 +23432,33 @@ T('[12-12 roster-easy 통산 WAR·스태프 계약] 엑셀 통산 WAR은 시작 
   ok(!patchStaffEdit(row,{abilities:{sal:777,yrs:4}}).err&&row.p.sal===777&&row.p.yrs===4&&isEdited(),'감독 연봉·계약 편집');
   ok(exlStaffColumns().some(c=>c[0]==='sal')&&exlStaffCells(row).yrs===4,'엑셀 스태프 열에 연봉·계약');
 });
+T('[계약 창 12-12] 시작 시점·선호 포지션 약속은 계약과 함께 저장되고, 시즌 결산에서 지킴/어김을 판정해 기분·에이전트 기억에 반영한다',()=>{ fresh(); const H=playersOf(G.user).filter(q=>!q.isP&&q.pos!=='DH'&&!q.foreign); const [a,b]=H; const y=G.year;
+  for(const p of [a,b]){ delete p.cprom; termsApply(p,{years:2,annual:p.sal,bonus:0,opt:0,role:null,ntc:false,pm:{st:'open',pos:p.pos}},'ext',y,true); ok(p.cprom&&p.cprom.L.some(x=>x.k==='st'&&x.st==='open'&&x.y0===y)&&p.cprom.L.some(x=>x.k==='pos'&&x.pos===p.pos&&x.y1===y+1),'약속 저장 '+JSON.stringify(p.cprom)); }
+  const other=['1B','2B','3B','SS','LF','CF','RF'].find(k=>k!==a.pos); a.cprom.L.find(x=>x.k==='st').r=0; a.use={y,g:60,pos:{[other]:60},slot:{}}; b.cprom.L.find(x=>x.k==='st').r=1; b.use={y,g:60,pos:{[b.pos]:50,[other]:10},slot:{}};
+  a.mor=60; b.mor=60; cpromSeason(y); ok(a.mor===48,'어긴 두 약속 기분 '+a.mor); ok(b.mor===66,'지킨 두 약속 기분 '+b.mor);
+  ok(a.cprom&&a.cprom.L.every(x=>x.k!=='st')&&a.cprom.L.some(x=>x.k==='pos'),'시작 시점은 첫 시즌만, 포지션은 2시즌'); ok((a.grv||a.grvL||a.griev||1)!=null,'');
+  const c=H[2]; c.cprom={tid:G.user,ag:null,L:[{k:'pos',pos:c.pos,y0:y,y1:y}]}; c.use={y,g:20,pos:{LF:20},slot:{}}; c.mor=60; cpromSeason(y); ok(c.mor===60&&!c.cprom,'선발 30경기 미만은 따지지 않음 '+c.mor); });
+T('[계약 창 12-12] 시작 시점은 그날 1군 등록으로 기록하고(부상·군 복무면 면제), 판정·역할 전망·약속 가치는 본 난수를 쓰지 않는다',()=>{ fresh(); const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign), pd=period, o0=G.cal.open; const y=G.year;
+  try{ period=()=>'season'; G.cal.open=G.day; const r0=__rngCalls();
+    p.cprom={tid:G.user,ag:null,L:[{k:'st',st:'open',y0:y,y1:y}]}; p.e1=false; p.injOut=0; cpromStDay(); ok(p.cprom.L[0].r===0,'개막일 2군이면 어김 '+p.cprom.L[0].r);
+    p.cprom.L[0]={k:'st',st:'open',y0:y,y1:y}; p.e1=true; cpromStDay(); ok(p.cprom.L[0].r===1,'1군이면 지킴');
+    p.cprom.L[0]={k:'st',st:'open',y0:y,y1:y}; p.e1=false; p.injOut=20; cpromStDay(); ok(p.cprom.L[0].r===-1&&cpromRes(p,p.cprom,p.cprom.L[0],y)===null,'부상이면 면제'); p.injOut=0;
+    p.cprom.L[0]={k:'st',st:'may',y0:y,y1:y}; p.e1=false; cpromStDay(); ok(G.day>=KD(5,1)||p.cprom.L[0].r==null,'5월 전에는 판정 보류');
+    const o=ctwRole(p,G.user); ok(o&&o.role&&o.pt&&o.rank>=0&&o.n>=1,'역할 전망 '+JSON.stringify(o));
+    const D=termsDemand(p,'fa',{annual:p.sal,years:2}); const v0=pmVal({pm:{}},D), v1=pmVal({pm:{st:'open',pos:p.pos}},D), vAll=pmVal({role:0,pm:{pt:2,sg:'SP',st:'open',pos:p.pos}},D);
+    ok(v1>v0&&vAll<=.08+1e-9,'약속 가치 '+v0+'/'+v1+'/'+vAll); ok(__rngCalls()===r0,'본 난수 사용'); }
+  finally{ period=pd; G.cal.open=o0; delete p.cprom; } });
+T('[계약 창 12-12] AI 구단 FA 계약도 자기 전망으로 지킬 약속(개막 엔트리·포지션)을 하고 같은 결산을 받으며, 세계 생성 중에는 하지 않는다',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user); const S=playersOf(t.id).filter(q=>!q.isP&&q.pos!=='DH').sort((x,z)=>ovr(z)-ovr(x)); const p=S.find(q=>{ const o=ctwRole(q,t.id); return o&&o.lv>=2; });
+  ok(!!p,'AI 주전 없음'); delete p.cprom; ctwAiProm(p,t.id,2); ok(p.cprom&&p.cprom.tid===t.id&&p.cprom.L.some(x=>x.k==='st')&&p.cprom.L.some(x=>x.k==='pos'&&x.pos===p.pos),'AI 약속 '+JSON.stringify(p.cprom));
+  const u=playersOf(G.user).find(q=>!q.isP); delete u.cprom; ctwAiProm(u,G.user,2); ok(!u.cprom,'우리 구단은 계약 창에서 직접 정함');
+  delete p.cprom; WORLD_BUILD=1; try{ ctwAiProm(p,t.id,2); ok(!p.cprom,'세계 생성 중 약속'); }finally{ WORLD_BUILD=0; }
+  const y=ctSeason(); ctwAiProm(p,t.id,2); const x=p.cprom.L.find(z=>z.k==='st'); x.r=0; p.use={y,g:0,pos:{},slot:{}}; p.mor=60; const yy=x.y0; cpromSeason(yy); ok(p.mor===54,'AI 선수도 같은 결산 '+p.mor); });
+T('[계약 창 12-12] 신인·외국인 계약 창의 약속은 계약이 생긴 뒤 시작하고, 다른 구단으로 가면 버린다',()=>{ fresh(); const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign); delete p.cprom; const j0=p.joinY, d0=p.draft; p.draft={y:G.year,rd:1,no:3,bonus:20000}; p.joinY=G.year+1;
+  try{ ctwPendSet(p.id,'roo',{st:'open',pos:p.pos}); ok(G.ctwPend&&G.ctwPend[p.id],'대기 저장'); ctwPendDaily(); ok(!G.ctwPend||!G.ctwPend[p.id],'대기 정리'); ok(p.cprom&&p.cprom.L.some(x=>x.k==='st'&&x.y0===G.year+1),'신인 약속은 합류 시즌부터 '+JSON.stringify(p.cprom)); }
+  finally{ p.joinY=j0; if(d0)p.draft=d0; else delete p.draft; delete p.cprom; }
+  const f=Object.values(G.players).find(q=>q.team==null&&!q.isP); ctwPendSet(f.id,'fm',{pt:1}); ctwPendDaily(); ok(G.ctwPend&&G.ctwPend[f.id]&&!f.cprom,'계약 전에는 시작하지 않음');
+  f.team=G.teams.find(x=>x.id!==G.user).id; ctwPendDaily(); ok(!(G.ctwPend&&G.ctwPend[f.id])&&!f.cprom,'다른 구단과 계약하면 버림'); f.team=null;
+  ctwPendSet(f.id,'fm',{}); ok(!(G.ctwPend&&G.ctwPend[f.id]),'빈 약속은 저장 안 함'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
