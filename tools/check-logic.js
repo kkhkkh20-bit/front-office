@@ -23416,6 +23416,36 @@ T('[창단 12-12 AI 동일 규칙] AI가 맡는 신생 구단도 같은 날 단�
       ok(JSON.stringify(G.news||[]).includes('창단 단장 선임'),'선임 소식'); ok(!t.indie&&t.cash>=0&&tidA!==ME(),'AI FA 참가 조건');
       const fa=Object.values(G.players).find(p=>!p.isP&&p.team!=null&&p.team!==tidA&&ovr(p)>=55); ok(Number.isFinite(needScore(tidA,fa)),'FA 수요 계산'); } finally{ restore(); } }
   ok(nU===nA,'사용자·AI 신생 구단 선수단 '+nU+'/'+nA); });
+T('[delegate-check-1212] 외국인 영입 위임은 빈자리를 AI 보강 경로로 채우고 본 난수를 쓰지 않는다',()=>{
+  fresh(); G.day=KD(2,1); G.unemp=null;
+  for(const p of foreignOf(G.user))releaseForeign(p.id);
+  const bits=__rngState(), calls=__rngCalls();
+  delegatedForeignRun('fill',aiForeignFillAll);
+  ok(!foreignOf(G.user).length,'기본 설정에서 영입함');
+  autoSet('fhire',true);
+  delegatedForeignRun('fill',aiForeignFillAll);
+  const imports=foreignOf(G.user);
+  ok(imports.filter(p=>p.foreign==='용병').length===fMaxYB(G.user)&&imports.some(p=>p.foreign==='아시아'),'같은 공석 보강 경로를 적용하지 않음');
+  ok(__rngState()===bits&&__rngCalls()===calls,'위임 영입이 본 난수를 씀');
+});
+T('[delegate-check-1212] 세계 생성과 직접 진행 중인 외국인 협상에서는 운영팀에 넘기지 않는다',()=>{
+  fresh(); G.day=KD(2,1); G.unemp=null; autoSet('fhire',true);
+  const q=G.players[G.fmarket.find(id=>G.players[id]?.team==null)];
+  ok(q,'준비 실패: 시장 후보');
+  let actions=0;
+  const act=()=>{actions++; return R();};
+  const calls=__rngCalls();
+  WORLD_BUILD++;
+  try{delegatedForeignRun('fill',act);} finally{WORLD_BUILD--;}
+  q.fneg={last:G.day,dl:G.day+3};
+  delegatedForeignRun('fill',act);
+  ok(!actions&&__rngCalls()===calls,'직접 협상이나 세계 생성에서 실행됨');
+  G.day+=4;
+  ok(delegatedForeignRun('fill',act)===delegatedForeignRun('fill',act)&&actions===2&&__rngCalls()===calls,'기한 뒤에는 고정된 곁 난수로 처리');
+  takeBack('fhire');
+  delegatedForeignRun('fill',act);
+  ok(actions===2,'권한을 다시 가져와도 실행됨');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
