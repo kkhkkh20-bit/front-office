@@ -17,7 +17,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
   const isFA=p.team==null&&G.fa&&G.fa.open&&!G.fa.closed&&G.fa.pool.includes(p.id);
   const statAction=label=>{ const k=({OPS:'ops',WAR:'war','wRC+':'wrc',타율:'avg',홈런:'hr',타점:'rbi',ERA:'era',이닝:'ip',탈삼진:'so',세이브:'sv',홀드:'hld',승:'w'})[label]; return k?` data-a="recGo" data-v="${p.isP?'pit':'bat'}:${k}" role="button" tabindex="0" title="리그 순위 보기"`:''; };
   const tools=keys.map(k=>{const t=(rp.tools||[]).find(t=>t.k===k);return t?{...t,cur:rp.exact?p.r[k]:t.cur}:null;}).filter(Boolean);
-  const shown={...rp,tools}, d=tools.length?detailOf(p,shown):null;
+  const shown={...rp,tools}, d=tools.length?detailOf(p,shown,true):null;
   /* 능력 변화(FM '최근 능력치 변화'처럼, 사용자 11-08): 우리 선수만. 기준 시점의 핵심 능력으로 세부 능력도 같은 식으로 다시 계산해 차이를 보인다 */
   const cmpM=own&&rp.exact&&!p.prospect?'1y' /* 능력 변화 고르기·흐름 막대는 뺐다(사용자 11-16). 세부 능력 옆 화살표와 증감 숫자는 1년 전 기록 기준(카페 11-18: 지난 시즌 대비 증감) */:'off', dl=cmpM!=='off'?rmDelta(p,cmpM):null;
   const dOld=dl&&d?detailOf(p,{...shown,tools:tools.map(t=>({...t,cur:dl.r[t.k]??t.cur}))}):null; const oldV=new Map(); if(dOld)for(const g of dOld.groups)for(const r of g[1])oldV.set(g[0]+'|'+r[0],r[1]);

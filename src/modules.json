@@ -200,6 +200,7 @@
       "src/engine/career/67_cowatch.js",
       "src/engine/league/68_assoc.js",
       "src/engine/league/68b_kpa.js",
+      "src/engine/league/68c_kpa_clubs.js",
       "src/engine/draft/10b_terr_pick.js",
       "src/engine/career/69_ach.js",
       "src/engine/career/70_gm_contract.js",
@@ -509,6 +510,7 @@
       "src/ui/league/16e_overseas_cards.js",
       "src/ui/league/16g_club_home.js",
       "src/ui/league/16h_club_page.js",
+      "src/ui/league/16i_stats_tables.js",
       "src/ui/league/16f_kbo_news.js",
       "src/ui/media/12b_news_hub.js",
       "src/ui/media/12c_gallery.js",
@@ -682,7 +684,8 @@
       "src/css/zz_features/65_mobile_chrome_1210.css",
       "src/css/zz_features/66_face_pick_stars_1210.css",
       "src/css/zz_features/71_ui_fix_1211.css",
-      "src/css/zz_features/72_roster_table_1212.css"
+      "src/css/zz_features/72_roster_table_1212.css",
+      "src/css/zz_features/73_stats_tables_1212.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

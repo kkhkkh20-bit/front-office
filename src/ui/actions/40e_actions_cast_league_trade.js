@@ -60,6 +60,16 @@ Object.assign(A,{
   ptab(v){ UI.ptab=v; renderSheet(); const sh=document.querySelector('#sheet .sheet'); if(sh)sheetScrollTo(0); },
   lsort(v){ const [id,k]=v.split(':'); UI.ls=UI.ls||{}; const c=UI.ls[id]; const asc=['era','whip','ra','hra','bb','so','name','tm','pos','role'].includes(k)&&!(id==='bat'&&k==='bb')&&!(id==='pit'&&k==='so')&&!(id==='team'&&k==='so'); UI.ls[id]={k,dir:c&&c.k===k?-c.dir:(asc?1:-1)}; render(); },
   lrec(v){ UI.lrec=v; render(); },
+  stxQual(){ UI.stx={...UI.stx,qual:!UI.stx?.qual}; render(); },
+  stxSort(k){
+    const tab=UI.lrec||'bat', old=UI.ls?.[tab]||
+      {k:STX_DEFAULT[tab],dir:STX_LOW.has(STX_DEFAULT[tab])?1:-1};
+    (UI.ls??={})[tab]={k,dir:old.k===k?-old.dir:STX_LOW.has(k)?1:-1};
+    const left=document.querySelector('.stx-scroll')?.scrollLeft||0;
+    render();
+    const table=document.querySelector('.stx-scroll');
+    if(table)table.scrollLeft=left;
+  },
   fuF(v){ UI.fuF=v; render(); }, fuAll(){ UI.fuAll=!UI.fuAll; render(); },
   lrfQ(){ UI.lrf=Object.assign({q:true,t:'all'},UI.lrf); UI.lrf.q=!UI.lrf.q; render(); },
   sbd(v){ if(v==='')return; UI.sbd=+v; render(); },
