@@ -489,3 +489,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Both builds, static (14,033 declarations), the two stage 5 regressions, high-school rules (94/94), and 11-09b (28/28) passed. Playwright checked school history and recruiting odds at 1366×768 and 390×844. PC document height and phone horizontal fit passed.
 - Full new-game state matched rebuilt main b078df67c, including 1,511,169 main draws and next value 0.45699127251282334. Three seeds also matched all pre-play hashes and main RNG through opening +40. New live history snapshots are intentionally present in the save during play.
 - 12-11 passed 128/129. The directed-steal versus hold test failed with three uncancelled attempts on both this branch and a clean main b078df67c on targeted reruns.
+
+## 2026-12-12 — Injury frequency and player risk
+
+- Feature commit `742fac8de` on `injury-rate-1212-ready`, based on main `7a5c7d85b`. Stronger first-team durability scaling and accumulated-fatigue exposure use the existing keyed injury draws. The active rest policy adjusts thresholds by durability for both user and AI. Player abilities show the relative injury risk beside durability.
+- Controlled regular-season runs covered three seeds and two seasons. Normal policy averaged 10.62 IL entries per club, active policy 8.00, and under normal policy the lowest durability quintile had 5.80 times the highest quintile's appearance-adjusted injury rate. The full-calendar seed 11 pilot and the historical minor-band experiment are documented in the report.
+- Build, static, both new injury rules, `12-11` (129), and `11-09b` (29) passed. Three broad injury-filter failures reproduced on main. Direct same-output matched through opening and diverged at opening+40 as lineup and injury changes propagated. The initial save and RNG matched main exactly. Both viewport checks passed. [Measurements and captures](injury-rate-1212.md).
