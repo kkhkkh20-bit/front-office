@@ -5,6 +5,7 @@
    - 경기 MVP는 포스트시즌 경기 MVP와 같은 박스 점수(psGameMvpBox), 이긴 진영에서.
    - 홈런 더비: 시즌 홈런 상위 8명 대진표(93c_all_star_derby), 따로 씨앗을 둔 난수. 옛 저장은 4명(예선·결승) 결과 그대로. */
 const ASG_SIDES=['나눔','드림'];
+const ASG_REG_PITCHERS=9;
 function asgSeed(y,k){ return rngHash('asg',y,k)|0; }
 /* 팬 투표 중간 발표: 진영·자리별 1위와 득표 */
 function asgVoteBoard(y,frac){ const pool=allStarPool(y), out={}; for(const side of ASG_SIDES){ const P=pool.filter(x=>allStarSide(x.p.team)===side), used=new Set(), L=[];
@@ -60,7 +61,7 @@ function asgFillPending(A,pool,ev){for(const old of A.withdrawn||[]){if(old.repl
     else {const F=f=>pool.find(x=>allStarSide(x.p.team)===side&&!used.has(x.p.id)&&asgCanPlay(x.p,side,ev,A.y)&&f(x)),rep=!L.some(x=>x.t===old.t),x=(rep&&(F(x=>x.p.team===old.t&&x.slot===old.slot)||F(x=>x.p.team===old.t&&!!x.p.isP===old.isP)||F(x=>x.p.team===old.t)))||F(x=>x.slot===old.slot)||F(x=>!!x.p.isP===old.isP);if(x)next=allStarSnapshot(x,old.starter,'출전 불가 선수의 대체 추천',old.slot,G.day);}
     if(!next)continue;old.replacement=next.id;old.pending=false;L.push(next);const q=G.players[next.id],label=`${A.y} 올스타(${side})`;if(q&&!(q.aw||[]).includes(label))addAward(q,label);}
   /* Fill with eligible alternates so each side can use one pitcher per regulation inning. */
-  const used=new Set([...Object.values(A.teams).flat(),...(A.withdrawn||[])].map(x=>x.id));for(const side of ASG_SIDES){const L=A.teams[side]||[];for(const [isP,min] of [[false,9],[true,9]])while(L.filter(x=>{const p=G.players[x.id];return asgCanPlay(p,side,ev,A.y)&&!!p.isP===isP;}).length<min){const x=pool.find(x=>!used.has(x.p.id)&&!!x.p.isP===isP&&asgCanPlay(x.p,side,ev,A.y));if(!x)break;const next=allStarSnapshot(x,false,'경기 편성을 위한 추가 추천',null,G.day);L.push(next);used.add(next.id);(A.extra||(A.extra=[])).push({id:next.id,side,d:G.day});const label=`${A.y} 올스타(${side})`;if(!(x.p.aw||[]).includes(label))addAward(x.p,label);}}}
+  const used=new Set([...Object.values(A.teams).flat(),...(A.withdrawn||[])].map(x=>x.id));for(const side of ASG_SIDES){const L=A.teams[side]||[];for(const [isP,min] of [[false,9],[true,ASG_REG_PITCHERS]])while(L.filter(x=>{const p=G.players[x.id];return asgCanPlay(p,side,ev,A.y)&&!!p.isP===isP;}).length<min){const x=pool.find(x=>!used.has(x.p.id)&&!!x.p.isP===isP&&asgCanPlay(x.p,side,ev,A.y));if(!x)break;const next=allStarSnapshot(x,false,'경기 편성을 위한 추가 추천',null,G.day);L.push(next);used.add(next.id);(A.extra||(A.extra=[])).push({id:next.id,side,d:G.day});const label=`${A.y} 올스타(${side})`;if(!(x.p.aw||[]).includes(label))addAward(x.p,label);}}}
 
 function asgEvent(A){if(A?.evDone&&A.game&&A.hrd)return true;if(!A||!asgRetryDue(A))return false;A.evAttempt=A.evAttempt??G.day;if(!A.game)A.played=false;delete A.evDone;const y=A.y;let H=null,gm=null;
   try{H=asgDerby(A);}catch(e){console.error(e);}try{gm=asgPlayGame(A);}catch(e){console.error(e);}A.played=!!A.game;
