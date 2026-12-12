@@ -1,0 +1,5902 @@
+[
+  {
+    "screen": "home",
+    "gaps": [
+      {
+        "container": "home-priority home-dashboard home-grid",
+        "column": 1,
+        "gap": 91,
+        "ratio": 11.885579427083332
+      },
+      {
+        "container": "home-priority home-dashboard home-grid",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "home-priority home-dashboard home-grid",
+        "column": 3,
+        "gap": 26,
+        "ratio": 3.4220377604166665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "inbox",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "roster",
+    "gaps": [
+      {
+        "container": "row between roster-caption",
+        "column": 1,
+        "gap": 5,
+        "ratio": 0.6510416666666667
+      },
+      {
+        "container": "row between roster-caption",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "row between roster-caption",
+        "column": 3,
+        "gap": 6,
+        "ratio": 0.78125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "trade",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "trade:market",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "trade:sell",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "trade:block",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "trade:block--blkv:mine",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "trade:hist",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 207,
+        "ratio": 26.934814453125
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:fa",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 207,
+        "ratio": 26.934814453125
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:free",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:tryout",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:foreign",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:foreign--fview:market",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:foreign--fview:center",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:draft",
+    "gaps": [
+      {
+        "container": "drf ws-own",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "drf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:contract",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 7,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:agents",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:kbo",
+    "gaps": [
+      {
+        "container": "sd-out",
+        "column": 1,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      },
+      {
+        "container": "sd-out",
+        "column": 2,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      },
+      {
+        "container": "sd-out",
+        "column": 3,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "transfer:moves",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff",
+    "gaps": [
+      {
+        "container": "pcx pcx2",
+        "column": 2,
+        "gap": 96,
+        "ratio": 12.445068359375
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff--mgrv:rel",
+    "gaps": [
+      {
+        "container": "mgfm mgfm2",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "mgfm mgfm2",
+        "column": 2,
+        "gap": 226,
+        "ratio": 29.427083333333332
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:mgr",
+    "gaps": [
+      {
+        "container": "mgfm mgfm2",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "mgfm mgfm2",
+        "column": 2,
+        "gap": 226,
+        "ratio": 29.427083333333332
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:coach",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:train",
+    "gaps": [
+      {
+        "container": "tc-groups panel-flow",
+        "column": 1,
+        "gap": 12,
+        "ratio": 1.5625
+      },
+      {
+        "container": "tc-groups panel-flow",
+        "column": 2,
+        "gap": 12,
+        "ratio": 1.5625
+      },
+      {
+        "container": "tc-groups panel-flow",
+        "column": 3,
+        "gap": 12,
+        "ratio": 1.5625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:train--mg_staff_train:dev",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:scouts",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:data",
+    "gaps": [
+      {
+        "container": "dh ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "dh ws-own",
+        "column": 2,
+        "gap": 146,
+        "ratio": 19.053141276041664
+      },
+      {
+        "container": "dh ws-own",
+        "column": 3,
+        "gap": 156,
+        "ratio": 20.3125
+      },
+      {
+        "container": "dh-lb",
+        "column": 2,
+        "gap": 171,
+        "ratio": 22.265625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:anl",
+    "gaps": [
+      {
+        "container": "tgrid",
+        "column": 1,
+        "gap": 99,
+        "ratio": 12.890625
+      },
+      {
+        "container": "tgrid",
+        "column": 2,
+        "gap": 99,
+        "ratio": 12.890625
+      },
+      {
+        "container": "tgrid",
+        "column": 3,
+        "gap": 99,
+        "ratio": 12.890625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:smkt",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "staff:med",
+    "gaps": [
+      {
+        "container": "mo",
+        "column": 1,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 2,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 3,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 5,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 6,
+        "gap": 15,
+        "ratio": 1.953125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league--stand:ps",
+    "gaps": [
+      {
+        "container": "bk-sum",
+        "column": 1,
+        "gap": 4,
+        "ratio": 0.5208333333333333
+      },
+      {
+        "container": "bk-sum",
+        "column": 2,
+        "gap": 4,
+        "ratio": 0.5208333333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league--stand:map",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:stand",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:score",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-sch nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:score--sres:mine",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-sch nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:score--sres:day",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:score--sres:cal",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:rec",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:stat",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:wire",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-wire nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:world",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:assoc",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-as nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-fit fmx-as nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fx-facts",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.78125
+      },
+      {
+        "container": "fx-facts",
+        "column": 2,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:nt",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-nt nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-fit fmx-nt nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:am",
+    "gaps": [
+      {
+        "container": "am-sum am-sum3 am-sum2 am-sum-x",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "am-sum am-sum3 am-sum2 am-sum-x",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "am-lg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:am--amhub:ply",
+    "gaps": [
+      {
+        "container": "am-ply",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "am-ply",
+        "column": 2,
+        "gap": 16,
+        "ratio": 2.083333333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:asg",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:hist",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-hi nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-fit fmx-hi nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:hist--histv:aw",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:hist--histv:ldr",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "league:hist--histv:hof",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "overseas",
+    "gaps": [
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 2,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 3,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "overseas--ovlyMLB:2026",
+    "gaps": [
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 2,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 3,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "overseas--ovlyMLB:2025",
+    "gaps": [
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 2,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 3,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "uld",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "uld:lobby",
+    "gaps": [
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-lobby",
+        "column": 1,
+        "gap": 58,
+        "ratio": 7.552083333333333
+      },
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-lobby",
+        "column": 2,
+        "gap": 211,
+        "ratio": 27.473958333333332
+      },
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-lobby",
+        "column": 3,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "uld:league",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "uld:deck",
+    "gaps": [
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-deck",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-deck",
+        "column": 2,
+        "gap": 199,
+        "ratio": 25.911458333333332
+      },
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-deck",
+        "column": 3,
+        "gap": 143,
+        "ratio": 18.619791666666664
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "uld:data",
+    "gaps": [
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-data ul-wide2",
+        "column": 1,
+        "gap": 103,
+        "ratio": 13.411458333333334
+      },
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-data ul-wide2",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "uld:rank",
+    "gaps": [
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-rank",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "setx panel-flow ws-own ulx ul-p-rank",
+        "column": 2,
+        "gap": 17,
+        "ratio": 2.213541666666667
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "uld:rec",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club--clubppl:ppl",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club--clubppl:fig",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club--clubppl:leg",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club--clubppl:pr",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:info",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:info--clubppl:ppl",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:info--clubppl:fig",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:info--clubppl:leg",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:info--clubppl:pr",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:charts",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:owner",
+    "gaps": [
+      {
+        "container": "fmd own-d v-main",
+        "column": 1,
+        "gap": 47,
+        "ratio": 6.119791666666666
+      },
+      {
+        "container": "fmd own-d v-main",
+        "column": 2,
+        "gap": 179,
+        "ratio": 23.307291666666664
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:fans",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:fin",
+    "gaps": [
+      {
+        "container": "fmd fin-d",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "fmd fin-d",
+        "column": 2,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:fin--fin:flow",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:fin--fin:lim",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "bud-u",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "bud-u",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:fin--fin:star",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:spon",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:inv",
+    "gaps": [
+      {
+        "container": "fvx ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 3,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:chron",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:share",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "tcd-g",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "tcd-g",
+        "column": 2,
+        "gap": 83,
+        "ratio": 10.807291666666668
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club:cup",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--home",
+    "gaps": [
+      {
+        "container": "home-priority home-dashboard home-grid",
+        "column": 1,
+        "gap": 91,
+        "ratio": 11.885579427083332
+      },
+      {
+        "container": "home-priority home-dashboard home-grid",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "home-priority home-dashboard home-grid",
+        "column": 3,
+        "gap": 26,
+        "ratio": 3.4220377604166665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--inbox",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--roster",
+    "gaps": [
+      {
+        "container": "row between roster-caption",
+        "column": 1,
+        "gap": 5,
+        "ratio": 0.6510416666666667
+      },
+      {
+        "container": "row between roster-caption",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "row between roster-caption",
+        "column": 3,
+        "gap": 6,
+        "ratio": 0.78125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:list",
+    "gaps": [
+      {
+        "container": "row between roster-caption",
+        "column": 1,
+        "gap": 5,
+        "ratio": 0.6510416666666667
+      },
+      {
+        "container": "row between roster-caption",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "row between roster-caption",
+        "column": 3,
+        "gap": 6,
+        "ratio": 0.78125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:ent",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:diag",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "dgrid2",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.78125
+      },
+      {
+        "container": "dgrid2",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.78125
+      },
+      {
+        "container": "dgrid2",
+        "column": 3,
+        "gap": 6,
+        "ratio": 0.78125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:depth",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:ptime",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:plan",
+    "gaps": [
+      {
+        "container": "spn spn2 ws-own",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "spn spn2 ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:sat",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--roster||itab|roster:mil",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--roster:gplan",
+    "gaps": [
+      {
+        "container": "gp gp-def",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "gp gp-def",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--trade",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|market||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|sell||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|block||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--trade|hist||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--transfer",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|fa||",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 207,
+        "ratio": 26.934814453125
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|free||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|tryout||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|kbo||",
+    "gaps": [
+      {
+        "container": "sd-out",
+        "column": 1,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      },
+      {
+        "container": "sd-out",
+        "column": 2,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      },
+      {
+        "container": "sd-out",
+        "column": 3,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|foreign||",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|draft||",
+    "gaps": [
+      {
+        "container": "drf ws-own",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "drf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|contract||",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 7,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|agents||",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--transfer|moves||",
+    "gaps": [
+      {
+        "container": "tf ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "tf ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "card tf-top",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "card tf-top",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 3,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 5,
+        "gap": 13,
+        "ratio": 1.6276041666666667
+      },
+      {
+        "container": "card tf-top",
+        "column": 6,
+        "gap": 9,
+        "ratio": 1.171875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--staff:scouts",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:focus",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:watch",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:board",
+    "gaps": [
+      {
+        "container": "sb-grid",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "rf-cov",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "rf-cov",
+        "column": 2,
+        "gap": 146,
+        "ratio": 19.010416666666664
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:team",
+    "gaps": [
+      {
+        "container": "scn ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "scn ws-own",
+        "column": 2,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "scn ws-own",
+        "column": 3,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "scn-st",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.78125
+      },
+      {
+        "container": "scn-st",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.78125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:center",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:map",
+    "gaps": [
+      {
+        "container": "scm ws-own",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:agc",
+    "gaps": [
+      {
+        "container": "rf-grid agc-md",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "rf-grid agc-md",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|scouts|itab|scoutpg:ovs",
+    "gaps": [
+      {
+        "container": "scm ws-own sis-md",
+        "column": 1,
+        "gap": 136,
+        "ratio": 17.671712239583336
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--staff:coach",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr||",
+    "gaps": [
+      {
+        "container": "mgfm mgfm2",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "mgfm mgfm2",
+        "column": 2,
+        "gap": 226,
+        "ratio": 29.427083333333332
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr|itab|mgrv:cur",
+    "gaps": [
+      {
+        "container": "pcx pcx2",
+        "column": 2,
+        "gap": 96,
+        "ratio": 12.445068359375
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr|itab|mgrv:rel",
+    "gaps": [
+      {
+        "container": "mgfm mgfm2",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "mgfm mgfm2",
+        "column": 2,
+        "gap": 226,
+        "ratio": 29.427083333333332
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|mgr|itab|mgrv:cand",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|coach||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|anl||",
+    "gaps": [
+      {
+        "container": "tgrid",
+        "column": 1,
+        "gap": 99,
+        "ratio": 12.890625
+      },
+      {
+        "container": "tgrid",
+        "column": 2,
+        "gap": 99,
+        "ratio": 12.890625
+      },
+      {
+        "container": "tgrid",
+        "column": 3,
+        "gap": 99,
+        "ratio": 12.890625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|smkt||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--staff:train",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:tc",
+    "gaps": [
+      {
+        "container": "tc-groups panel-flow",
+        "column": 1,
+        "gap": 12,
+        "ratio": 1.5625
+      },
+      {
+        "container": "tc-groups panel-flow",
+        "column": 2,
+        "gap": 12,
+        "ratio": 1.5625
+      },
+      {
+        "container": "tc-groups panel-flow",
+        "column": 3,
+        "gap": 12,
+        "ratio": 1.5625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:camp",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:sc",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:dev",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|train|itab|mg_staff_train:lead",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--staff:med",
+    "gaps": [
+      {
+        "container": "mo",
+        "column": 1,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 2,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 3,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 5,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 6,
+        "gap": 15,
+        "ratio": 1.953125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|med||",
+    "gaps": [
+      {
+        "container": "mo",
+        "column": 1,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 2,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 3,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 5,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 6,
+        "gap": 15,
+        "ratio": 1.953125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|med|mdTab|ov",
+    "gaps": [
+      {
+        "container": "mo",
+        "column": 1,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 2,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 3,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 5,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "mo",
+        "column": 6,
+        "gap": 15,
+        "ratio": 1.953125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|med|mdTab|inj",
+    "gaps": [
+      {
+        "container": "md-bt imt-on md-inj",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "md-bt imt-on md-inj",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|med|mdTab|staff",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|med|mdTab|dept",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--staff:data",
+    "gaps": [
+      {
+        "container": "dh ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "dh ws-own",
+        "column": 2,
+        "gap": 146,
+        "ratio": 19.053141276041664
+      },
+      {
+        "container": "dh ws-own",
+        "column": 3,
+        "gap": 156,
+        "ratio": 20.3125
+      },
+      {
+        "container": "dh-lb",
+        "column": 2,
+        "gap": 171,
+        "ratio": 22.265625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--staff|data||",
+    "gaps": [
+      {
+        "container": "dh ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "dh ws-own",
+        "column": 2,
+        "gap": 146,
+        "ratio": 19.053141276041664
+      },
+      {
+        "container": "dh ws-own",
+        "column": 3,
+        "gap": 156,
+        "ratio": 20.3125
+      },
+      {
+        "container": "dh-lb",
+        "column": 2,
+        "gap": 171,
+        "ratio": 22.265625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--cal",
+    "gaps": [
+      {
+        "container": "sch ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "sch ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--league",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:tbl",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:pwr",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:last",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:map",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stand|itab|stand:ps",
+    "gaps": [
+      {
+        "container": "bk-sum",
+        "column": 1,
+        "gap": 4,
+        "ratio": 0.5208333333333333
+      },
+      {
+        "container": "bk-sum",
+        "column": 2,
+        "gap": 4,
+        "ratio": 0.5208333333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|score||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|rec||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:lrep",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:tdata",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:dist",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:park",
+    "gaps": [
+      {
+        "container": "fx-facts",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.78125
+      },
+      {
+        "container": "fx-facts",
+        "column": 2,
+        "gap": 6,
+        "ratio": 0.78125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|stat|itab|mg_league_stat:fanrank",
+    "gaps": [
+      {
+        "container": "cch-grid",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "cch-grid",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|wire||",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-wire nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|world||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|assoc|itab|mg_league_assoc:assoc",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-as nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-fit fmx-as nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fx-facts",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.78125
+      },
+      {
+        "container": "fx-facts",
+        "column": 2,
+        "gap": 7,
+        "ratio": 0.9114583333333334
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|assoc|itab|mg_league_assoc:kpa",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|assoc|itab|mg_league_assoc:city",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|nt||",
+    "gaps": [
+      {
+        "container": "fmx fmx-fit fmx-nt nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-fit fmx-nt nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|asg||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|hist|itab|mg_league_hist:hist",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|hist|itab|mg_league_hist:feat",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "sbbest",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "sbbest",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "sbbest",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|hist|itab|mg_league_hist:retp",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--overseas",
+    "gaps": [
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 2,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 3,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:stand",
+    "gaps": [
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 2,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      },
+      {
+        "container": "am-grid am-g3 ovh-sg",
+        "column": 3,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:games",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:ps",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:clubs",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:pl",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:world",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:top",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:rec",
+    "gaps": [
+      {
+        "container": "am-lg ovh-lg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg ovh-lg",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg ovh-lg",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg ovh-lg",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg ovh-lg",
+        "column": 5,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|h:hist",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:alum",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--overseas||ovGo|v:moves",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--league:am",
+    "gaps": [
+      {
+        "container": "am-ply",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "am-ply",
+        "column": 2,
+        "gap": 16,
+        "ratio": 2.083333333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:sum",
+    "gaps": [
+      {
+        "container": "am-sum am-sum3 am-sum2 am-sum-x",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "am-sum am-sum3 am-sum2 am-sum-x",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "am-lg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:lg",
+    "gaps": [
+      {
+        "container": "am-grid am-g4",
+        "column": 1,
+        "gap": 45,
+        "ratio": 5.859375
+      },
+      {
+        "container": "am-grid am-g4",
+        "column": 2,
+        "gap": 28,
+        "ratio": 3.6458333333333335
+      },
+      {
+        "container": "am-grid am-g4",
+        "column": 3,
+        "gap": 45,
+        "ratio": 5.859375
+      },
+      {
+        "container": "am-grid am-g4",
+        "column": 4,
+        "gap": 53,
+        "ratio": 6.901041666666667
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:tour",
+    "gaps": [
+      {
+        "container": "am-grid am-g3",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g3",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g3",
+        "column": 3,
+        "gap": 101,
+        "ratio": 13.151041666666666
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:rec",
+    "gaps": [
+      {
+        "container": "row between",
+        "column": 1,
+        "gap": 15,
+        "ratio": 1.953125
+      },
+      {
+        "container": "row between",
+        "column": 2,
+        "gap": 51,
+        "ratio": 6.640625
+      },
+      {
+        "container": "row between",
+        "column": 3,
+        "gap": 51,
+        "ratio": 6.640625
+      },
+      {
+        "container": "am-lg",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-lg",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:aw",
+    "gaps": [
+      {
+        "container": "am-grid am-g2",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "am-grid am-g2",
+        "column": 2,
+        "gap": 173,
+        "ratio": 22.489420572916664
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:ply",
+    "gaps": [
+      {
+        "container": "am-ply",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "am-ply",
+        "column": 2,
+        "gap": 16,
+        "ratio": 2.083333333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:sch",
+    "gaps": [
+      {
+        "container": "am-grid am-g3",
+        "column": 1,
+        "gap": 45,
+        "ratio": 5.859375
+      },
+      {
+        "container": "am-grid am-g3",
+        "column": 2,
+        "gap": 78,
+        "ratio": 10.15625
+      },
+      {
+        "container": "am-grid am-g3",
+        "column": 3,
+        "gap": 153,
+        "ratio": 19.921875
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:col",
+    "gaps": [
+      {
+        "container": "am-grid am-g3",
+        "column": 1,
+        "gap": 28,
+        "ratio": 3.6458333333333335
+      },
+      {
+        "container": "am-grid am-g3",
+        "column": 2,
+        "gap": 169,
+        "ratio": 22.005208333333336
+      },
+      {
+        "container": "am-grid am-g3",
+        "column": 3,
+        "gap": 149,
+        "ratio": 19.401041666666664
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--league|am|itab|amhub:dir",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--club:owner",
+    "gaps": [
+      {
+        "container": "fmd own-d v-main",
+        "column": 1,
+        "gap": 47,
+        "ratio": 6.119791666666666
+      },
+      {
+        "container": "fmd own-d v-main",
+        "column": 2,
+        "gap": 179,
+        "ratio": 23.307291666666664
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|owner|ownGo|main",
+    "gaps": [
+      {
+        "container": "fmd own-d v-main",
+        "column": 1,
+        "gap": 47,
+        "ratio": 6.119791666666666
+      },
+      {
+        "container": "fmd own-d v-main",
+        "column": 2,
+        "gap": 179,
+        "ratio": 23.307291666666664
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|owner|ownGo|rec",
+    "gaps": [
+      {
+        "container": "fmd own-d v-rec",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "fmd own-d v-rec",
+        "column": 2,
+        "gap": 12,
+        "ratio": 1.5625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|owner|ownGo|rel",
+    "gaps": [
+      {
+        "container": "rel-text ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "rel-text ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "rel-text ws-own",
+        "column": 3,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:hub",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:fans",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:ops",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "fo-evs",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fo-evs",
+        "column": 2,
+        "gap": 45,
+        "ratio": 5.859375
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:crew",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "crew-g",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "crew-g",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:news",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fans|itab|mg_club_fans:media",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|cup||",
+    "gaps": [
+      {
+        "container": "setx panel-flow ws-own cupx",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "setx panel-flow ws-own cupx",
+        "column": 2,
+        "gap": 23,
+        "ratio": 2.994791666666667
+      },
+      {
+        "container": "setx panel-flow ws-own cupx",
+        "column": 3,
+        "gap": 87,
+        "ratio": 11.328125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--club:fin",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:bud",
+    "gaps": [
+      {
+        "container": "fmd fin-d",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "fmd fin-d",
+        "column": 2,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:out",
+    "gaps": [
+      {
+        "container": "fo panel-flow ws-own",
+        "column": 1,
+        "gap": 124,
+        "ratio": 16.145833333333336
+      },
+      {
+        "container": "fo panel-flow ws-own",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:rep",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:flow",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:last",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:lim",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "bud-u",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "bud-u",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:fut",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:cmt",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:loan",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|fin|itab|fin:star",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|spon||",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--club:info",
+    "gaps": [
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club fmx-club-own nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:flow",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:pct",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:bat",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:pit",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:roster",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:opp",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|charts|itab|cchart:hist",
+    "gaps": [
+      {
+        "container": "cch-grid",
+        "column": 1,
+        "gap": 181,
+        "ratio": 23.514811197916664
+      },
+      {
+        "container": "cch-grid",
+        "column": 2,
+        "gap": 35,
+        "ratio": 4.557291666666666
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:build",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 6,
+        "ratio": 0.78125
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:result",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:ob",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:log",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:ach",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|chron|itab|mg_club_chron:legacy",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|share||",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "tcd-g",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "tcd-g",
+        "column": 2,
+        "gap": 83,
+        "ratio": 10.807291666666668
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--club:inv",
+    "gaps": [
+      {
+        "container": "fvx ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 3,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|inv||",
+    "gaps": [
+      {
+        "container": "fvx ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 3,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|inv|itab|inv:train",
+    "gaps": [
+      {
+        "container": "fvx ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "fvx ws-own",
+        "column": 3,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--club|inv|itab|inv:new",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--staff",
+    "gaps": [
+      {
+        "container": "dh ws-own",
+        "column": 1,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "dh ws-own",
+        "column": 2,
+        "gap": 146,
+        "ratio": 19.053141276041664
+      },
+      {
+        "container": "dh ws-own",
+        "column": 3,
+        "gap": 156,
+        "ratio": 20.3125
+      },
+      {
+        "container": "dh-lb",
+        "column": 2,
+        "gap": 171,
+        "ratio": 22.265625
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--uld",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--club",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--trade:report",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--go--trade:hist",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--cfg",
+    "gaps": [
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 3,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|set||",
+    "gaps": [
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 1,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 2,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      },
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 3,
+        "gap": 11,
+        "ratio": 1.4322916666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|auth||",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|save||",
+    "gaps": [
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 1,
+        "gap": 19,
+        "ratio": 2.473958333333333
+      },
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 2,
+        "gap": 183,
+        "ratio": 23.828125
+      },
+      {
+        "container": "setx panel-flow setp ws-own",
+        "column": 3,
+        "gap": 159,
+        "ratio": 20.703125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|uld||",
+    "gaps": [
+      {
+        "container": "setx panel-flow setp setp-uld ws-own",
+        "column": 1,
+        "gap": 67,
+        "ratio": 8.723958333333332
+      },
+      {
+        "container": "setx panel-flow setp setp-uld ws-own",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "setx panel-flow setp setp-uld ws-own",
+        "column": 3,
+        "gap": 93,
+        "ratio": 12.109375
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--secgo--cfg|info||",
+    "gaps": [
+      {
+        "container": "setx panel-flow setp setp-info ws-own",
+        "column": 1,
+        "gap": 180,
+        "ratio": 23.4375
+      },
+      {
+        "container": "setx panel-flow setp setp-info ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "screen--tab--me",
+    "gaps": [
+      {
+        "container": "ws-panels",
+        "column": 1,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      },
+      {
+        "container": "ws-panels",
+        "column": 2,
+        "gap": 1,
+        "ratio": 0.13020833333333331
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--abil",
+    "gaps": [
+      {
+        "container": "pf-overview",
+        "column": 1,
+        "gap": 22,
+        "ratio": 2.838134765625
+      },
+      {
+        "container": "pf-overview",
+        "column": 2,
+        "gap": 32,
+        "ratio": 4.227701822916666
+      },
+      {
+        "container": "pf-overview",
+        "column": 3,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      },
+      {
+        "container": "pf-overview",
+        "column": 4,
+        "gap": 10,
+        "ratio": 1.3020833333333335
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--sit",
+    "gaps": [
+      {
+        "container": "sqb panel-flow",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "sqb panel-flow",
+        "column": 2,
+        "gap": 27,
+        "ratio": 3.4525553385416665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--dev",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--report",
+    "gaps": [
+      {
+        "container": "pfr-grid panel-flow",
+        "column": 1,
+        "gap": 228,
+        "ratio": 29.624430338541668
+      },
+      {
+        "container": "pfr-grid panel-flow",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--rec",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--inj",
+    "gaps": [
+      {
+        "container": "card itts",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "card itts",
+        "column": 2,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "card itts",
+        "column": 3,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "card itts",
+        "column": 4,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "itab-m",
+        "column": 1,
+        "gap": 9,
+        "ratio": 1.171875
+      },
+      {
+        "container": "itab-m",
+        "column": 2,
+        "gap": 190,
+        "ratio": 24.782307942708336
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--analysis",
+    "gaps": [
+      {
+        "container": "an-grid panel-flow",
+        "column": 2,
+        "gap": 62,
+        "ratio": 8.009847005208332
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--story",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--bio",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player--mgmt",
+    "gaps": [
+      {
+        "container": "pf-mgmt",
+        "column": 1,
+        "gap": 101,
+        "ratio": 13.151041666666666
+      },
+      {
+        "container": "pf-mgmt",
+        "column": 2,
+        "gap": 27,
+        "ratio": 3.515625
+      },
+      {
+        "container": "pf-mgmt",
+        "column": 3,
+        "gap": 63,
+        "ratio": 8.203125
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "player-pitcher--sit",
+    "gaps": [
+      {
+        "container": "sqb panel-flow",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "sqb panel-flow",
+        "column": 2,
+        "gap": 27,
+        "ratio": 3.4525553385416665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--overview",
+    "gaps": [
+      {
+        "container": "fmx fmx-club nolink ws-own",
+        "column": 1,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club nolink ws-own",
+        "column": 2,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club nolink ws-own",
+        "column": 3,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club nolink ws-own",
+        "column": 4,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      },
+      {
+        "container": "fmx fmx-club nolink ws-own",
+        "column": 5,
+        "gap": 8,
+        "ratio": 1.0416666666666665
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--roster",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--lineup",
+    "gaps": [
+      {
+        "container": "public-roster-depth panel-flow",
+        "column": 1,
+        "gap": 14,
+        "ratio": 1.7985026041666667
+      },
+      {
+        "container": "public-roster-depth panel-flow",
+        "column": 2,
+        "gap": 22,
+        "ratio": 2.840169270833333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--staff",
+    "gaps": [
+      {
+        "container": "club-profile-grid panel-flow",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--sched",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--stats",
+    "gaps": [
+      {
+        "container": "cch-grid",
+        "column": 1,
+        "gap": 181,
+        "ratio": 23.514811197916664
+      },
+      {
+        "container": "cch-grid",
+        "column": 2,
+        "gap": 35,
+        "ratio": 4.557291666666666
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--moves",
+    "gaps": [
+      {
+        "container": "club-profile-grid panel-flow",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "club-profile-grid panel-flow",
+        "column": 2,
+        "gap": 37,
+        "ratio": 4.817708333333334
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--fin",
+    "gaps": [
+      {
+        "container": "club-profile-grid panel-flow",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      },
+      {
+        "container": "club-profile-grid panel-flow",
+        "column": 2,
+        "gap": 115,
+        "ratio": 14.973958333333334
+      },
+      {
+        "container": "club-profile-grid panel-flow",
+        "column": 3,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--honors",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "club-detail--chron",
+    "gaps": [],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "stress--long-name-sit",
+    "gaps": [
+      {
+        "container": "sqb panel-flow",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "screen": "stress--open-menu",
+    "gaps": [
+      {
+        "container": "sqb panel-flow",
+        "column": 1,
+        "gap": 13,
+        "ratio": 1.6927083333333333
+      }
+    ],
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  }
+]

@@ -96,10 +96,17 @@ const TUT_W=[
   {k:'go',title:'캠프 준비',subj:'다음은 스프링캠프입니다',body:'겨울 업무 안내는 여기까지입니다. 1월 말에 스프링캠프가 시작되면 훈련 방향을 정해 주셔야 합니다. 캠프 장소는 스태프·육성 › 스프링캠프에서 미리 고를 수 있습니다. 개막 전까지 감독, 의무 운영안, 스카우트 배치도 한 번씩 확인하세요.',btn:'스프링캠프 보기',go:['goWork','스프링캠프'],check:()=>tutWPast()&&!!G.cal&&G.day>=G.cal.camp},
 ];
 function tutList(){ return G&&G.tut&&G.tut.win?TUT_W:TUT; }
-function sendTut(){ const L=tutList(), s=L[G.tut.step]; if(!s)return; const hard=!!(G.cfg&&G.cfg.hard), acts=s.btn?[{l:s.btn,a:s.go[0],v:s.go[1]}]:[]; if(s.hold&&!hard)acts.push({l:'운영팀에 맡기기',a:'winHold',v:'1'});
+function sendTut(){ const L=tutList(), s=L[G.tut.step]; if(!s)return; const hard=!!(G.cfg&&G.cfg.hard), acts=s.btn?[{l:s.btn,a:s.go[0],v:s.go[1]}]:[]; if(s.hold&&!hard)acts.push({l:'운영팀에 맡기기',a:'winHold',v:G.user+':'+G.year}); /* review9 12-12: the request names its club and season */
   const m=mail(s.from||`비서 ${SEC}`,s.subj,s.body,{kind:'업무',acts,face:s.from?null:'sec'}); if(s.auto&&!hard&&m){ const need=s.auto.filter(k=>!autoOn(k)); if(need.length)m.auto=need; } }
 /* 보류 명단 hand-off: the AI clubs' weekly rule (aiDeadwood list) once for our club, down to ROSTER_MAX-aiRoom() (at most 5). No RNG */
-function winHoldAuto(){ if(!G||G.unemp)return ''; const tid=G.user, n=Math.min(5,rosterN(tid)-(ROSTER_MAX-aiRoom())); G.tutFlags=G.tutFlags||{}; G.tutFlags.hold=true;
+/* review9 12-12: the hand-off runs once, for the club and season of its mail (v 'tid:year'; old mails '1' = now), before the Nov 25 deadline of the
+   winter-start guide and never on hard. Every other press is refused with the reason, and the button leaves the mail */
+function winHoldClose(){ for(const m of G.mail||[])if(m&&Array.isArray(m.acts)&&m.acts.some(a=>a&&a.a==='winHold'))m.acts=m.acts.filter(a=>!(a&&a.a==='winHold')); }
+function winHoldWhy(v){ if(G.cfg&&G.cfg.hard)return '어려움 난이도에서는 보류 명단을 운영팀에 맡길 수 없습니다.'; const W=G.tut&&G.tut.win;
+  if(!W||G.year!==W-1)return '보류 명단 위임은 취임한 첫 겨울에만 쓸 수 있습니다.'; const [t,y]=String(v??'1').includes(':')?String(v).split(':').map(Number):[G.user,G.year];
+  if(t!==G.user||y!==G.year)return '다른 구단·시즌의 요청이라 처리하지 않습니다.'; if(G.day>=KD(11,25))return '보류 명단 마감(11월 25일)이 지났습니다.';
+  if(G.tutFlags&&G.tutFlags.hold)return '보류 명단은 이미 운영팀에 맡겼습니다.'; return ''; }
+function winHoldAuto(v){ if(!G||G.unemp)return ''; { const why=winHoldWhy(v); if(why){ winHoldClose(); return why; } } winHoldClose(); const tid=G.user, n=Math.min(5,rosterN(tid)-(ROSTER_MAX-aiRoom())); G.tutFlags=G.tutFlags||{}; G.tutFlags.hold=true;
   if(n<=0)return `정원 여유(${ROSTER_MAX-rosterN(tid)}자리)가 있어 운영팀이 내보낼 선수는 없습니다. 보류 명단은 지금 선수단 그대로 냅니다.`;
   const out=[]; for(const p of deadwoodList(tid).slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); out.push(p.name); }
   try{ tutTick(); }catch(e){}

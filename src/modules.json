@@ -187,6 +187,7 @@
       "src/engine/career/59_devtools.js",
       "src/engine/staff/60_mgr_visit.js",
       "src/engine/contracts/61_contract_terms.js",
+      "src/engine/contracts/61b_contract_promise.js",
       "src/engine/draft/62_fd_eval.js",
       "src/engine/draft/63_draft_claim.js",
       "src/engine/draft/64_scout_obs.js",
@@ -457,6 +458,7 @@
       "src/ui/career/49b_bonds.js",
       "src/ui/market/50_offer_consult.js",
       "src/ui/components/51_table_pager.js",
+      "src/ui/components/52_panel_flow.js",
       "src/ui/components/52_more_menu.js",
       "src/ui/components/53_person_card.js",
       "src/ui/components/54_list_tools.js",
@@ -470,6 +472,7 @@
       "src/ui/career/53b_team_meeting.js",
       "src/ui/contracts/53_money_input.js",
       "src/ui/contracts/54_contract_neg.js",
+      "src/ui/contracts/54b_contract_window.js",
       "src/ui/draft/55_fd_eval.js",
       "src/ui/draft/56_offseason_prep.js",
       "src/ui/career/57_play_review.js",
@@ -652,6 +655,7 @@
       "src/css/zz_features/15_scout_world_map.css",
       "src/css/zz_features/16_agencies.css",
       "src/css/zz_features/17_contract_neg3.css",
+      "src/css/zz_features/17b_contract_window.css",
       "src/css/zz_features/18_standings_full.css",
       "src/css/zz_features/20_hs_league.css",
       "src/css/zz_features/21_hs_director.css",
@@ -693,7 +697,8 @@
       "src/css/zz_features/71_ui_fix_1211.css",
       "src/css/zz_features/72_roster_table_1212.css",
       "src/css/zz_features/73_stats_tables_1212.css",
-      "src/css/zz_features/74_fgn_cal_1212.css"
+      "src/css/zz_features/74_fgn_cal_1212.css",
+      "src/css/components/80_panel_flow.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
