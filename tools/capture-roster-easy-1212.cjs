@@ -163,10 +163,10 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
       await page.evaluate(()=>{ closeSheets(); A.edrMenuGo('team'); UI.edr.tid=G.teams.find(t=>t.id!==G.user).id; renderSheet(); });
       await page.locator('[data-edr="tpop"]').waitFor(); await fit('club-popup'); await shot('club-popup');
       /* cafe 12-12: parent company + retired number in the club popup */
-      await page.locator('[data-edr="pName"]').scrollIntoViewIfNeeded(); await shot('club-parent');
+      await page.evaluate(()=>document.querySelector('[data-edr="pName"]').scrollIntoView({block:'center'})); await shot('club-parent');
       { const rn=await page.evaluate(()=>{ const tid=UI.edr.tid, u=teamNos(tid); return [...Array(99).keys()].find(n=>n>0&&!u.has(n)); });
         await page.locator('[data-rn="no"]').fill(String(rn)); await page.locator('[data-rn="name"]').fill('홍길동'); await page.locator('[data-a="edrRnAdd"]').click();
-        await page.waitForFunction(n=>playerReservedNos(UI.edr.tid).some(r=>r.no===n),rn); await page.locator('.edr-rn').scrollIntoViewIfNeeded(); await shot('club-retno'); }
+        await page.waitForFunction(n=>playerReservedNos(UI.edr.tid).some(r=>r.no===n),rn,{timeout:5000}).catch(async e=>{ console.log('RN DEBUG',await page.evaluate(()=>JSON.stringify({msg:UI.edr.msg,v:UI.edr.v,tid:UI.edr.tid,inSheet:!!document.querySelector('#sheet [data-rn="no"]'),val:(document.querySelector('[data-rn="no"]')||{}).value}))); throw e; }); await page.waitForTimeout(300); await page.evaluate(()=>{ const e=document.querySelector('.edr-rn'); if(e)e.scrollIntoView({block:'center'}); }); await shot('club-retno'); }
       /* 구종 tab on a pitcher */
       { const pid=await page.evaluate(()=>{ closeSheets(); const p=edtRows(G.user,'P').find(x=>!x.foreign)||Object.values(G.players).find(x=>x.team===G.user&&x.isP); A.player(p.id); A.edrPP(p.id); return p.id; });
         await page.locator('#edr-pp .edr-pp').waitFor(); await page.locator('#edr-pp [data-a="ppTab"][data-v="pit"]').click();

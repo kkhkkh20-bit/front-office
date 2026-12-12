@@ -184,3 +184,7 @@
 .edr-pp .pp-f{display:flex;gap:8px;align-items:center;padding-top:8px;border-top:1px solid var(--line,#2a3440)}.edr-pp .pp-sp{flex:1}
 @media (max-width:560px){.edr-ppw{padding:0}.edr-pp{width:100%;height:100%;max-height:none;border-radius:0}.edr-pp .pp-h{flex-wrap:wrap}.edr-pp .pp-row input.edt-c:not(.num){width:9em}}
 .edr-pp .pp-h{padding-right:44px}.edr-pp .pp-h>.x{position:absolute;top:8px;right:8px}
+/* 구종 rows: name keeps one line, the value block never wraps (390px) */
+.edr-pp .pp-ars>span:first-child{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.edr-pp .pp-arsv{display:flex;align-items:center;gap:4px;flex:none;flex-wrap:nowrap}
+@media (max-width:560px){.edr-pp .pp-arsv input.edt-c{width:3.6em}}
