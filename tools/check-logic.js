@@ -20471,6 +20471,9 @@ T('[12-11 코치 풀] 미지명 일부는 지도자 연수 뒤 풀로, 겨울에
   let tries=0; for(let i=0;i<2000&&G.cptr.length<3;i++){ tries++; cpTrainee({id:880000+i,name:'연수생'+i,school:sn,area:'서울',age:18,isP:i%2===0}); }
   ok(G.cptr.length===3&&tries>=6,'일부만 연수: '+tries); const n=G.cptr.length; cpTrainee({id:G.cptr[0].id.slice(1)*1,name:'x',age:18}); ok(G.cptr.length===n,'같은 사람 두 번 안 받음');
   let okId=null; for(let i=0;i<500&&!okId;i++){ const id='t77'+i; if(cpU('cptrOk',id)<.7)okId=id; } G.cptr=[{id:okId,nm:'김연수',s:sn,ar:'서울',a:19,y:G.year-6,t:6,P:1,c:0}];
+  /* The new school appointments get first choice of former pro coaches. Fill those places before testing the pro market. */
+  for(let i=0;i<CP_SCH_BACK;i++)G.cpool.push({id:'school-back-'+i,nm:'학교 지도자'+i,a:44,sk:61,dv:63,r:'pc',y:G.year,ch:[[G.year-4,G.year-1,'p',G.teams[2].id,'pc']],src:'p'});
+  cpSchoolYear(G.cpool); ok(cpSchoolBackN()===CP_SCH_BACK&&G.cpool.length===0,'준비: 프로 출신의 고교 복귀 자리가 모두 찼음');
   let backId=null; for(let i=0;i<500&&!backId;i++){ const id='c55'+i; if(cpU('cpback',id+':'+G.year)<.35)backId=id; } G.cpool.push({id:backId,nm:'박복귀',a:45,sk:62,dv:60,r:'pc',y:G.year-3,ch:[[G.year-8,G.year-3,'p',G.teams[2].id,'pc']],src:'p'});
   const m0=G.cmarket.length, st=globalThis.__rngState(); const out=cpYear(); ok(globalThis.__rngState()===st,'겨울 처리에 주 난수 없음');
   ok(out.tr===1&&G.cpool.some(x=>x.id===okId&&x.ch[0][2]==='t'&&x.ch[0][3]===sn&&x.a===25),'연수 마친 사람이 풀에');
