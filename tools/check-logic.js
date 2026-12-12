@@ -4935,8 +4935,8 @@ T('[검수 11-08 스카우팅] 아마추어 오차는 관찰 횟수로 줄고, �
   s.since=G.day; const sd0=scoutReport0(p).sd; s.since=dnum(G.year,3,1)-1; const sd1=scoutReport0(p).sd; ok(sd0>sd1+.3,'관찰 0회와 여러 번의 오차가 같음 '+sd0+' '+sd1);
   const m1=draftClaims(); s.role='pro'; const m2=draftClaims(); ok(m1!==m2,'역할을 바꿨는데 캐시된 주장을 그대로 씀'); });
 T('[검수 11-08 전력분석] 최근 10경기 요약에 무승부를 적는다',()=>{ fresh(); G.sea=G.sea||{}; G.sea.tl=G.teams.map(()=>[]); const L=G.sea.tl[G.user]; for(let i=0;i<10;i++)L.push([i<4?1:i<8?-1:0,3,3,true,1,i]); const D=dataLines(); ok(D.some(x=>x.includes('최근 10경기 4승 4패 2무')),'무승부 빠짐 '+D.join('/')); });
-T('[검수 11-08 가을야구] 세 팀 공동 1위면 결정전 없이 상대 전적으로, 두 팀 동률은 맞대결 득점으로 순서를 정한다',()=>{ fresh(); const T=G.teams.map(t=>t.id); const r=G.sea.rec; T.forEach((id,i)=>{ r[id].w=80-i*3; r[id].l=60+i*3; r[id].t=0; }); for(const id of T.slice(0,3)){ r[id].w=80; r[id].l=60; } G.sea.tl=T.map(()=>[]);
-  seasonEnd(); ok(G.ps.round!=='tb','세 팀 동률인데 결정전 '+G.ps.round);
+T('[검수 11-08 가을야구] 세 팀 공동 1위도 상위 두 팀 결정전, 두 팀 동률은 맞대결 득점으로 순서를 정한다',()=>{ fresh(); const T=G.teams.map(t=>t.id); const r=G.sea.rec; T.forEach((id,i)=>{ r[id].w=80-i*3; r[id].l=60+i*3; r[id].t=0; }); for(const id of T.slice(0,3)){ r[id].w=80; r[id].l=60; } G.sea.tl=T.map(()=>[]);
+  seasonEnd(); /* old→new: three tied teams now narrow to two, even if head-to-head records are empty. */ ok(G.ps.cur?.regularTie?.place===1&&G.ps.cur.hi===T[0]&&G.ps.cur.lo===T[1],'세 팀 동률 상위 두 팀 결정전 누락');
   fresh(); const r2=G.sea.rec; T.forEach((id,i)=>{ r2[id].w=80-i*3; r2[id].l=60+i*3; r2[id].t=0; }); const a=T[1], b=T[0]; r2[a].w=r2[b].w; r2[a].l=r2[b].l; G.sea.tl=T.map(()=>[]);
   G.sea.tl[a].push([1,9,1,1,b,1]); G.sea.tl[b].push([-1,1,9,0,a,1]); G.sea.tl[b].push([1,2,1,1,a,2]); G.sea.tl[a].push([-1,1,2,0,b,2]); G.sea.tl[b].push([1,30,0,1,T[5],3]); const st=standingsNow(); ok(st[0].tid===a,'맞대결 득점이 많은 팀이 앞이 아님'); });
 T('[검수 11-08 경기] 연장 구원이 안타를 맞으면 노히트노런 알림이 없고, 혹사 금지면 선발이 100구 뒤 새 타석을 받지 않는다, 동률 순위는 공동 순위로',()=>{ fresh(); const sp=domestic(G.user).find(p=>p.isP), rp=domestic(G.user).filter(p=>p.isP)[1]; const op=G.teams.find(t=>t.id!==G.user).id; const ob=domestic(op).find(p=>!p.isP);
@@ -22927,6 +22927,79 @@ T('[단장 사비 12-12] 에이전트 친분과 구단주 결재 동등식',()=>
 T('[단장 사비 12-12] AI 결산 연봉 잔액 성과급과 친밀도 감쇠 공통',()=>{fresh();const t=G.teams.find(t=>t.id!==G.user),S=aiPersonalState(t.id),sal=gmCon(t.gm,t.id).sal;G.day=dnum(G.year,4,1);aiPersonalPay(t.id);const b=aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);ok(b===gmPersonalBonus(sal,t.id,{champ:t.id},[{tid:t.id}]),'성과급 식 다름');ok(S.cash===sal+b,'연봉 잔액 누락');const cash=S.cash;aiPersonalSettle(t.id,G.year,{champ:t.id},[{tid:t.id}]);G.day=dnum(G.year,12,1);aiPersonalPay(t.id);ok(S.cash===cash,'결산 또는 월급 중복');G.day=G.cal.open+90;for(const tid of [G.user,t.id]){const x=cwRapP('own',tid);x.rap=40;x.rapD=G.day-70;cwRapWeek(tid);ok(x.rap===39.5,'친밀도 감쇠 차이');}});
 
 T('[단장 사비 12-12] 야인일 때 전 소속 구단도 AI 개인 지갑과 관계만 사용',()=>{fresh();const tid=G.user,userCash=personalState().cash;G.unemp={from:tid};if(!team(tid).gm)team(tid).gm=mkGM(tid);G.day=dnum(G.year,4,1);const S=aiPersonalState(tid),r=__rngState();aiPersonalPay(tid);const cash=S.cash;withRng(11,()=>personalActivity('owner',null,tid,true));ok(S.cash===cash-2&&G.personal.cash===userCash,'야인 지갑을 AI가 사용');ok(S.contacts['own:'+tid]?.bond>30&&!G.personal.contacts['own:'+tid],'야인 관계를 AI가 사용');ok(__rngState()===r,'야인 AI 처리 난수');});
+function tie1212World(){
+  fresh(); G.day=G.cal.end; G.noRain=true; G.entryY=G.year;
+  const ids=G.teams.map(t=>t.id), order=[G.user,...ids.filter(t=>t!==G.user)];
+  order.forEach((tid,i)=>{G.sea.rec[tid]={w:90-i*4,l:54+i*4,t:0};setEntry(tid);});
+  G.sea.tl=ids.map(()=>[]);
+  return order;
+}
+function tie1212Equal(first,other){G.sea.rec[other]={...G.sea.rec[first]};}
+function tie1212Win(win,loss){
+  G.sea.tl[win].push([1,4,1,1,loss,G.day-1]);
+  G.sea.tl[loss].push([-1,1,4,0,win,G.day-1]);
+}
+T('[tiebreak-1212] 공동 1위는 다음 날 상대 전적 우위 팀 홈에서 정규시즌 기록으로 단판을 치른다',()=>{
+  const [a,b]=tie1212World(), end=G.day, y=G.year;
+  tie1212Equal(a,b);tie1212Win(b,a);
+  closeRegularSeason(end);
+  ok(psOursAt(end+1)?.label==='1위 결정전'&&!psOursAt(end+1).home&&psOursOn(end+1),'일정/중계에 결정전 없음');
+  ok(teamGames(a,end+1,1)[0]?.ps==='1위 결정전'&&G.mail.some(m=>m.subj.includes('1위 결정전')),'다음 경기나 메일 누락');
+  G.day++;closeRegularSeason(G.day);
+  const R0=__rngState(),C0=__rngCalls(), before=G.sea.rec[a].w+G.sea.rec[a].l;
+  const gp=()=>domestic(a).filter(p=>!p.isP).reduce((n,p)=>n+(seasonTotal(p,y,'1군')?.pa||0),0), pa=gp();
+  psDay(G.day);
+  const res=G.ps.tbRes[0], card=G.games[0];
+  ok(res.h===b&&res.d===end+1&&res.regular&&G.ps.cur.days[0]>res.d,'홈, 날짜 또는 포스트시즌 순서 오류');
+  ok(gp()>pa&&G.sea.rec[a].w+G.sea.rec[a].l===before+1&&G.sea.tl[a].length===2,'선수 및 구단 정규 기록 누락');
+  ok(!G.ps.res.tb&&card.kind==='1위 결정전'&&card.day===end+1&&G.res,'포스트시즌 기록 분류 또는 중계 오류');
+  ok(rankOf(res.w)===1&&rankOf(res.l)===2&&__rngState()===R0&&__rngCalls()===C0,'확정 순위 또는 주 난수 변경');
+  const state=JSON.stringify(G);psDay(G.day);ok(JSON.stringify(G)===state,'이미 끝난 경기 중복');
+});
+T('[tiebreak-1212] 마지막 진출 자리는 진출 정원으로 찾고 결정전 뒤 시드를 확정한다',()=>{
+  const ids=tie1212World(), a=ids[3],b=ids[4];
+  G.cal.postseasonPlaces=4;tie1212Equal(a,b);tie1212Win(b,a);
+  G.day++;closeRegularSeason(G.day);const P=G.ps;
+  ok(P.cur.regularTie.place===4&&P.cur.hi===b&&psSeedsNow(P)[3]===null,'정원과 홈이 대진에 들어가지 않음');
+  psDay(G.day);
+  ok(P.tbRes[0].pos===4&&P.seeds.length===4&&P.seeds[3]===P.tbRes[0].w&&P.cur.round==='spo','4번째 진출 팀이나 다음 라운드 오류');
+});
+T('[tiebreak-1212] 세 팀 동률은 동률 팀 사이 상대 전적으로 두 팀을 고른다',()=>{
+  const [a,b,c]=tie1212World();
+  tie1212Equal(a,b);tie1212Equal(a,c);tie1212Win(c,a);tie1212Win(c,b);tie1212Win(b,a);
+  G.day++;closeRegularSeason(G.day);
+  ok(G.ps.cur.regularTie.place===1&&G.ps.cur.hi===c&&G.ps.cur.lo===b,'세 팀 동률 축소에 상대 전적이 반영되지 않음');
+});
+T('[tiebreak-1212] 리그별 정원과 동률을 서로 섞지 않고 판단한다',()=>{
+  const rows=Array.from({length:20},(_,tid)=>({tid,w:[80,80,70,66,66,60,59,58,57,50][tid%10],l:100-[80,80,70,66,66,60,59,58,57,50][tid%10]})).sort((a,b)=>b.w-a.w);
+  const groups=[{name:'북부',teams:Array.from({length:10},(_,i)=>i),places:4},{name:'남부',teams:Array.from({length:10},(_,i)=>i+10),places:2}];
+  const fixtures=regularTiePlan(rows,groups).map(q=>[q[1],q[2],q[3].place,q[3].group]);
+  ok(JSON.stringify(fixtures)===JSON.stringify([[0,1,1,'북부'],[3,4,4,'북부'],[10,11,1,'남부']]),'리그 자체 순위나 마지막 진출 정원 혼합');
+});
+T('[tiebreak-1212] 두 곳의 별개 결정전을 같은 날 모두 치르고 가장 나중에 포스트시즌을 연다',()=>{
+  const ids=tie1212World(), [a,b]=ids, c=ids[4],d=ids[5];
+  tie1212Equal(a,b);tie1212Equal(c,d);tie1212Win(a,b);tie1212Win(d,c);
+  G.day++;closeRegularSeason(G.day);
+  const p=G.ps, r=__rngCalls();
+  ok(p.tbq[0][3].place===5,'두 번째 결정전 누락');
+  psDay(G.day);
+  ok(p.tbRes.length===2&&p.tbRes.every(x=>x.d===G.day)&&p.cur.round==='wc'&&p.cur.days[0]>G.day,'같은 날 결정전이 하나만 끝남');
+  ok(__rngCalls()===r,'두 경기에서 주 난수 사용');
+});
+T('[tiebreak-1212] 실제 리그별 대진은 다른 리그 상대의 전적을 동률 축소에 쓰지 않는다',()=>{
+  const ids=tie1212World(), [a,b,c,,,,d]=ids;
+  G.cal.postseasonGroups=[{name:'북부',teams:ids.slice(0,5),places:2},{name:'남부',teams:ids.slice(5),places:2}];
+  tie1212Equal(a,b);tie1212Equal(a,c);tie1212Equal(a,d);
+  tie1212Win(a,b);tie1212Win(a,c);tie1212Win(b,c);
+  for(let i=0;i<5;i++)tie1212Win(c,d);
+  G.day++;closeRegularSeason(G.day);
+  const P=G.ps;
+  ok(P.cur.regularTie.group==='북부'&&P.cur.hi===a&&P.cur.lo===b,'다른 리그 상대 전적이 북부 1위 동률을 바꿈');
+  psDay(G.day);
+  ok(P.cur?.regularTie?.place===2&&P.cur.days[0]===G.day+1,'한 팀이 겹치는 결정전을 같은 날 배정');
+  G.day++;psDay(G.day);
+  ok(P.tbRes.some(x=>x.group==='북부'&&x.pos===1)&&P.tbRes.some(x=>x.group==='북부'&&x.pos===2)&&P.seeds.length===4&&P.cur.round==='spo','실제 리그별 포스트시즌 정원을 잃음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
