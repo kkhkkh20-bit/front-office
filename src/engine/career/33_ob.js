@@ -31,7 +31,7 @@ function obMake(o){ G.obSeq=(G.obSeq||0)+1; const pers=o.pers||{pro:ri(4,20),amb
     sc:clamp(Math.round(1.5+pers.pro/8+R()),1,5),readyY:o.retY+(path==='media'?ri(2,5):path==='coach'?(R()<.5?0:1):0),cy:0,sy:0,fy:0,my:0,bond:o.team===G.user?10:0,log:[],pr:o.pr||null};
   G.ob.push(ob); return ob; }
 function obFromPlayer(p,rec){ if(!G.ob)obInit(); const pc=p.stfOf?null:typeof pcLive==='function'?pcLive(p):null; /* agreed staff job wins over the playing-coach path (01c_staff_offer) */ /* 플레잉코치: 길을 다시 정하지 않고 그 구단 코치로(99c_playing_coach) */ const O=obCareer(p,rec), c=O.c, fm=O.fm; let war=O.war, seasons=O.seasons, ys=O.ys;
-  if(!pc&&!p.stfOf&&seasons<5&&war<5&&!(p.team===G.user&&ys>=3)&&!obMinorOk(p))return null; /* 짧은 경력도 일부는 야구계에 남는다(33b_ob_cycle) */ initPers(p);
+  if(!pc&&!p.stfOf&&seasons<5&&war<5&&!(p.team===G.user&&ys>=3)&&!obMinorOk(p)){ if(ys<3)cpTrainee(p,true); return null; } /* 짧은 경력도 일부는 야구계에 남는다(33b_ob_cycle) */ initPers(p);
   const ob=obMake({fid:p.id,name:p.name,isP:p.isP,pos:posLabel(p),team:p.team,ys,war,seasons,age:p.age,retY:G.year,awards:(p.aw||[]).length,hof:rec&&rec.hof,cat:!p.isP&&p.pos==='C',pers:{...p.pers},pr:{...p.r},path:pc?'coach':null}); if(pc)ob.pc=1;
   if(typeof stfOn==='function'&&stfOn())try{ const S=stfProf(p); ob.sk=S.sk; ob.dv=S.dv; ob.sc=S.scout.sc; ob.fa=S.front.fa; ob.abKey='sf'+p.id; }catch(e){} /* 지도자 자질 카드와 같은 정해진 값(01c stfProf): 카드의 추정 범위가 실제 은퇴 후 능력을 담는다. 주 난수 소비는 그대로 */
   /* 은퇴 심사 때 먼저 지정된 AI 구단 결번을 새 OB 인물에 연결한다. */

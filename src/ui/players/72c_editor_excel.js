@@ -103,13 +103,14 @@ async function exlBundleImages(sheets,files,alias={}){
   let size=0;
   for(const [k,n] of pick){
     const logo=[...want].some(([v,l])=>l&&exlImageRef(v)===k);
-    if(done.has(n+'|'+logo)){ map[k]=done.get(n+'|'+logo); continue; }
+    if(done.has(n+'|'+logo)){ const v=done.get(n+'|'+logo); map[k]=v.src; if(v.small)map[k+':small']=v.small; continue; }
     const ext=EXL_IMG_RE.exec(n)[1].toLowerCase();
     const type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
     try{
-      const src=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true);
-      if((size+=src.length)>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
-      map[k]=src; done.set(n+'|'+logo,src);
+      const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+      const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
+      if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
+      map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo,{src,small});
     }catch(e){errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.'));}
   }
   return {map,errors,size};
@@ -131,9 +132,11 @@ async function exlReadBundle(file,opts={}){
     const photos=[], errors=[]; let size=0;
     for(const n of pics.slice(0,3000)){
       const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
-      try{ const src=await patchNormalizeImage(new Blob([files[n]],{type}),exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d)),true);
-        if((size+=src.length)>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
-        photos.push({path:n,src}); }
+      try{ const logo=exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d));
+        const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+        const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
+        if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
+        photos.push({path:n,src,small}); }
       catch(e){ errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); }
     }
     if(pics.length>3000)errors.push('그림은 한 번에 3000장까지 읽습니다.');

@@ -34,6 +34,7 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 10. 390px: titles and toolbars wrap (no global nowrap); only wide tables/charts/tabs scroll horizontally inside their wrapper.
 11. Overlays use the shared sheet/dialog (position, layer, max height, focus return).
 12. Check changed screens at 1366x768 and 390px with long names, many tabs, wide tables and open modals; check both page scroll and clipped content.
+13. No dead space: on PC no panel may leave empty space below its content taller than 30% of the viewport; detail pages pack panels by content height (shared layout class), merge tiny panels, no fixed 3-column grids with uneven content.
 
 ## Git / deploy (owner 12-11, replaces PR/CI flow)
 - No PRs, no GitHub Actions/CI (account was suspended for CI). Pushing to main deploys. No force-push/rebase; bring main in with `git merge origin/main`.

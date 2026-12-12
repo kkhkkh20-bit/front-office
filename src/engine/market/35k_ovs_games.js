@@ -20,9 +20,10 @@ const ovgStr=T=>T.off*.5+(avg(T.rot)*.6+T.pen*.4)*.5;
 function ovgPois(l){ const L=Math.exp(-Math.max(.2,l)); let k=0,p=1; do{ k++; p*=R(); }while(p>L&&k<30); return k-1; }
 /* 새 시즌을 경기 단위로 시작: 개막 전(또는 개막일)에 그 시즌 기록판을 만든다 */
 function ovgStart(){ const O=G.ovl; if(!O)return; for(const lg of OVL_LGS){ const L=O[lg]; if(!L||!L.cur||L.cur.y!==G.year||L.cur.gm||G.day>ovgWin()[0])continue; const n=OVL_C[lg].length, z=()=>Array(n).fill(0);
-  L.cur.gm={W:z(),Lo:z(),RS:z(),RA:z(),sp:z(),last:[],d:-1}; } }
+  L.cur.gm={W:z(),Lo:z(),RS:z(),RA:z(),sp:z(),last:[],d:-1};
+  if(!WORLD_BUILD&&!ovsPlateHold&&G.ovr&&G.wps){L.cur.gm.stat=1;L.cur.gm.tot=Array.from({length:n},()=>Array(15).fill(0));} } }
 let _ovgIdx=null; /* perf 12-05f: {lg,m} while one league's games of a day are played (no roster moves in between) */
-function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,G.day,L.cur.y))return 0; gm.d=G.day; const n=OVL_C[lg].length, base=OVG_RPG[lg]||4.5, out=[];
+function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,G.day,L.cur.y))return 0; if(gm.stat===1&&!WORLD_BUILD&&!ovsPlateHold)return ovsPlateDay(lg,L); gm.d=G.day; const n=OVL_C[lg].length, base=OVG_RPG[lg]||4.5, out=[];
   const idx0=_ovgIdx; _ovgIdx={lg,m:null}; try{ withRng(rngHash('ovg',lg,L.cur.y,G.day),()=>{ const ord=[...Array(n).keys()]; for(let i=n-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [ord[i],ord[j]]=[ord[j],ord[i]]; }
     for(let i=0;i+1<n;i+=2){ const h=ord[i], a=ord[i+1], Th=ovgTeam(lg,h), Ta=ovgTeam(lg,a); const spH=Th.rot[gm.sp[h]%Th.rot.length], spA=Ta.rot[gm.sp[a]%Ta.rot.length];
       const spIdH=(Th.rotIds||[])[gm.sp[h]%Math.max(1,(Th.rotIds||[]).length)], spIdA=(Ta.rotIds||[])[gm.sp[a]%Math.max(1,(Ta.rotIds||[]).length)]; gm.sp[h]++; gm.sp[a]++;
