@@ -24626,6 +24626,11 @@ T('[sal-grv 1212 계약] AI 인상 합의에 같은 감점 · 확정 인상 뒤 
     delete p.extNext; woWeek(t,[p],reg); ok(p.grv.sal>before,'연장 합의가 없으면 저연봉 불만이 쌓여야 함'); }
   finally{ marketSal=mv0; p.extNext=agreement; }
 });
+function dfa1213World(){
+  buildWorld({lite:true}); claimTeam(6);
+  G.day=KD(11,6); G.mail=[]; G.stops=[]; G.fa=null;
+  return team(G.user);
+}
 T('[delegate-fa-1213] 새 게임의 기본 권한과 옛 저장 이관은 난수 없이 같고 직접 고른 값은 보존한다 [11-09b]',()=>{
   dfa1213World(); delete G.auto;
   ok(autoOn('domfa')&&autoOn('ownct')&&!autoOn('aitrade'),'기본값');
