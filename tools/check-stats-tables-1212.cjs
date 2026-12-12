@@ -6,7 +6,7 @@ const { startHtmlServer } = require('./lib/ui-server.cjs');
 
 async function main() {
   const root = path.resolve(__dirname, '..');
-  const server = await startHtmlServer(path.join(root, 'index.html'));
+  const server = await startHtmlServer(process.env.STATS_BASE_HTML || path.join(root, 'index.html'));
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium' });
@@ -68,11 +68,57 @@ async function main() {
         await header.click();
         assert.notEqual(await header.locator('..').getAttribute('aria-sort'), order);
         await scroller.evaluate(el => { el.scrollLeft = 0; el.scrollTop = 0; });
+        const density = await scroller.evaluate(s => {
+          const rect = e => e.getBoundingClientRect();
+          const main = rect(document.querySelector('#app main'));
+          const header = rect(s.querySelector('thead'));
+          const rows = [...s.querySelectorAll('tbody tr')].map(rect);
+          const tabs = [...document.querySelectorAll('.stx-tabs > button')];
+          const extra = tabs.map(b => {
+            const range = document.createRange();
+            range.selectNodeContents(b);
+            return rect(b).width - rect(range).width;
+          });
+          const items = [...document.querySelectorAll('.stx-page :is(.stx-select, .stx-tabs > button, [data-a=rcolPick], [data-a=stxQual])')];
+          const alone = items.filter(b => b.matches('button') && !items.some(other =>
+            other !== b && Math.min(rect(b).bottom, rect(other).bottom) > Math.max(rect(b).top, rect(other).top)));
+          return {top:header.top-rect(s.closest(".stx-page")).top, mainTop:header.top-main.top, head:header.height, row:Math.max(...rows.map(r=>r.height)),
+            visible:rows.filter(r=>r.top>=header.bottom-0.5 && r.bottom<=Math.min(main.bottom,rect(s).bottom)).length,
+            tabPadding:Math.max(...extra), alone:alone.map(b => b.textContent)};
+        });
+        console.log(width, tab, JSON.stringify(density));
+        if (!process.env.STATS_BASE_HTML) {
+          assert.ok(density.top <= 120 && density.head <= 32 && density.row <= 32, JSON.stringify(density));
+          if (width===1366) assert.ok(density.mainTop <= 120);
+          assert.ok(density.visible >= (width===1366 ? 16 : 13), 'complete rows in viewport');
+          assert.ok(density.tabPadding <= 20, 'tabs follow label width');
+          assert.deepEqual(density.alone, []);
+        }
         if (process.env.SHOT) {
           fs.mkdirSync(process.env.SHOT, {recursive:true});
           await page.locator('#toast').evaluateAll(nodes => nodes.forEach(node => { node.style.display = 'none'; }));
           await page.screenshot({ path:path.join(process.env.SHOT,`${tab}-${width}x${height}.png`) });
         }
+      }
+      if (!process.env.STATS_BASE_HTML) {
+        await table.locator('tbody th button').first().evaluate(b => { b.textContent = '알렉산더 로드리게스'; });
+        const sticky = await scroller.evaluate(s => {
+          const header = s.querySelector('thead th'), row = s.querySelector('tbody tr');
+          const y = header.getBoundingClientRect().top;
+          s.scrollTop = 180;
+          const delta = Math.abs(header.getBoundingClientRect().top-y);
+          s.scrollTop = 0;
+          return delta <= 1 && row.getBoundingClientRect().height <= 32 &&
+            s.getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth;
+        });
+        assert.ok(sticky, 'long names, fixed header and contained panel');
+        await page.locator('.stx-other summary').click();
+        await page.locator('.stx-other button').last().scrollIntoViewIfNeeded();
+        await page.locator('.stx-other summary').click();
+        await page.locator('.stx-page [data-a=rcolPick]').click();
+        await page.locator('dialog.list-sheet').waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('dialog.list-sheet').waitFor({state:'detached'});
       }
       await page.getByLabel('선수', {exact:true}).selectOption('bat');
       assert.equal(await table.getByRole('columnheader', {name:/구속/}).count(),0,'batter ledger has no pitch-type cells');
