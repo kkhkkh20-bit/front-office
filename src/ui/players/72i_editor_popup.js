@@ -52,10 +52,13 @@ const PP_RANGE=k=>k.startsWith('r.')||k==='pot'?[dv(20),dv(80)]:k.startsWith('pe
 function ppRow(P,p,k){ const l=edtLabel(k), h=edtHint(k), R=PP_RANGE(k); let inp=edtInput(P,p,k,l);
   if(R)inp=inp.replace('<input class="edt-c',`<input type="number" min="${R[0]}" max="${R[1]}" class="edt-c`);
   return `<div class="pp-row" data-hint="${esc(h)}"><span title="${esc(h)}">${esc(l)}</span>${inp}</div>`; }
-function ppStyHtml(P,p){ const id=p.id, cur=(P.pend[id]&&Object.hasOwn(P.pend[id],'sty')?P.pend[id].sty:edtCell(p,'sty'))||'', on=new Set(cur==='없음'?[]:cur.split(/\s*,\s*/).filter(Boolean)), fixed=p.isP?[]:playStyleFixed(p);
-  const all=Object.keys(PLAY_STYLE).filter(k=>!!PS_PIT[k]===!!p.isP&&!fixed.includes(k)), chg=!!(P.pend[id]&&Object.hasOwn(P.pend[id],'sty')), err=chg?edtErr(p,'sty',cur):'';
-  return `<div class="pp-g">${esc(edtHint('sty'))} 최대 ${PLAY_STYLE_MAX}개(고정 특성 포함).</div>${fixed.map(k=>`<div class="pp-row"><span>${esc(PLAY_STYLE[k].l)}</span><span class="pp-ro">고정</span></div>`).join('')}
-    ${all.map(k=>{ const l=PLAY_STYLE[k].l, o=on.has(l); return `<div class="pp-row${o!==(new Set((edtCell(p,'sty')||'').split(/\s*,\s*/))).has(l)?' chg':''}" data-hint="${esc(PLAY_STYLE[k].d||'')}"><span>${esc(l)}</span><button class="pp-tg${o?' on':''}" data-a="ppSty" data-v="${k}" aria-pressed="${o}" aria-label="${esc(l)}">${o?'있음':'없음'}</button></div>`; }).join('')}${err?`<div class="pp-g bad">${esc(err)}</div>`:''}`; }
+/* Trait chips (owner 12-13): every trait on one screen in groups; one click applies at once (undo via 되돌리기). Also used by the roster editor. */
+function styPickHtml(o){ const on=new Set(o.on||[]), fx=new Set(o.fixed||[]), n=on.size+fx.size, full=n>=PLAY_STYLE_MAX;
+  return `<div class="sty-pick"><p class="sty-cnt">${n}/${PLAY_STYLE_MAX}개 골랐습니다${full?' · 가득 찼습니다. 하나를 빼야 다른 특성을 고를 수 있습니다.':''}</p>${EDR_STY_GROUPS.map(([g,L])=>`<div class="sty-g"><div class="sty-gh">${esc(g)}${EDR_STY_NOTE[g]?` <span class="sty-gn">${esc(EDR_STY_NOTE[g])}</span>`:''}</div><div class="sty-cs">${L.filter(k=>PLAY_STYLE[k]).map(k=>{ const f=fx.has(k), a=on.has(k), role=o.isP==null||!!PS_PIT[k]===!!o.isP, dis=f||!role||(!a&&full);
+    return `<button type="button" class="sty-c${a||f?' on':''}${f?' fx':''}" data-a="${o.act}" data-v="${k}" aria-pressed="${a||f}"${dis?' disabled':''} title="${esc((f?'고정 특성 · ':!role?(PS_PIT[k]?'투수 특성 · ':'타자 특성 · '):'')+(PLAY_STYLE[k].d||''))}">${esc(PLAY_STYLE[k].l)}${f?' · 고정':''}</button>`; }).join('')}</div></div>`).join('')}</div>`; }
+const ppStyOn=p=>{ const fixed=p.isP?[]:playStyleFixed(p); return (Array.isArray(p.sty)?p.sty:playStyles(p)).filter(k=>PLAY_STYLE[k]&&!fixed.includes(k)); };
+function ppStyHtml(P,p){ const fixed=p.isP?[]:playStyleFixed(p);
+  return `<div class="pp-g">특성을 누르면 바로 적용하고, 다시 누르면 뺍니다. 고정 특성은 숨은 타격 성향으로 정해져 바꿀 수 없습니다. 되돌리기로 되돌릴 수 있습니다.</div>${styPickHtml({on:ppStyOn(p),fixed,isP:p.isP,act:'ppSty'})}`; }
 /* 구종 tab: draft {velo,fbU,list:[{k,g,u}]} in display grades; applied with edrArsenal on 확인 */
 function ppArsDraft(P,p){ if(!P.ars){ const a=edrArsenalOf(p); P.ars={velo:a.velo,fbU:a.fbU,list:a.list.map(x=>({k:x.k,g:dv(Math.round((p.r.stf+x.q)*10)/10),u:x.u}))}; } return P.ars; }
 function ppArsReal(P,p){ const A=P.ars; return {velo:A.velo,fbU:A.fbU,list:A.list.map(x=>({k:x.k,q:Math.round((edtUnDv(x.g)-p.r.stf)*10)/10,u:x.u}))}; }
@@ -121,9 +124,13 @@ Object.assign(A,{
     A.list.push({k,g:dv(Math.round(p.r.stf)),u:Math.round(100/(A.list.length+2))}); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
   ppArsDel(i){ const P=UI.edrPP; if(!P||!P.ars)return; P.ars.list.splice(+i,1); P.arsChg=true; ppDraw(); },
   ppArsUp(i){ const P=UI.edrPP; if(!P||!P.ars||!(+i>0))return; const L=P.ars.list, x=L.splice(+i,1)[0]; L.splice(+i-1,0,x); P.arsChg=true; ppDraw(); },
-  ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id], cur=(P.pend[p.id]&&Object.hasOwn(P.pend[p.id],'sty')?P.pend[p.id].sty:edtCell(p,'sty'))||'';
-    const L=cur==='없음'?[]:cur.split(/\s*,\s*/).filter(Boolean), l=PLAY_STYLE[k].l, i=L.indexOf(l); if(i>=0)L.splice(i,1); else L.push(l);
-    edtSet(P.pend,p.id,'sty',L.length?L.join(', '):'없음'); P.hint=PLAY_STYLE[k].d||''; ppDraw(); },
+  ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id]; if(!p)return; const fixed=p.isP?[]:playStyleFixed(p), cur=ppStyOn(p), had=cur.includes(k);
+    const L=had?cur.filter(x=>x!==k):[...cur,k];
+    if(L.length+fixed.length>PLAY_STYLE_MAX){ P.msg=`특성은 고정 특성 포함 ${PLAY_STYLE_MAX}개까지입니다. 하나를 빼고 고르세요.`; P.bad=true; ppDraw(); return; }
+    edrSnap(`${p.name} 특성`,[p.id]); const r=edrPlayer(p.id,{sty:L.length?L.map(x=>PLAY_STYLE[x].l).join(', '):'없음'});
+    if(r.err){ EDR_UNDO.shift(); P.msg=r.err; P.bad=true; ppDraw(); return; }
+    if(P.pend[p.id])delete P.pend[p.id].sty;
+    P.msg=`${PLAY_STYLE[k].l} 특성을 ${had?'뺐습니다':'넣었습니다'}.`; P.bad=false; P.hint=PLAY_STYLE[k].d||''; save(); render(); ppDraw(); },
   ppRevert(){ const P=UI.edrPP; if(!P)return; if(edtCount(P.pend)||P.arsChg){ P.pend={}; P.cell={}; P.ars=null; P.arsChg=false; P.msg='바꾼 칸을 모두 되돌렸습니다.'; P.bad=false; ppDraw(); return; }
     const r=edrUndoLast(); P.msg=r.err||`되돌렸습니다: ${r.label}`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },
   ppPreset(k){ const P=UI.edrPP; if(!P)return; const r=edrPreset(P.id,k); P.msg=r.err||`${EDR_PRESETS[k]}: ${r.txt||''} (되돌리기로 되돌릴 수 있습니다)`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },

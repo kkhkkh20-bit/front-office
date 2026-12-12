@@ -60,6 +60,28 @@ function edrHidden(p){ const pe=edrPersOf(p), fixed=p.isP?[]:playStyleFixed(p), 
     sty:all.filter(k=>PLAY_STYLE[k]).map(k=>({k,l:PLAY_STYLE[k].l,fixed:fixed.includes(k)})),adapt:p.foreign&&p.adapt!=null?Math.round(p.adapt):null}; }
 const EDR_PERS={pro:['프로의식','훈련 성장 속도·자율 훈련, 기복과 승부처 집중, 사고(지각·논란) 위험',3,20],amb:['야망','큰 계약·주전 욕심, 불만과 이적 요구, 성장 의지',3,20],
   loy:['충성심','재계약·잔류 의지, 팀 분위기(케미)',3,20],temp:['다혈질','불화·논란·항의, 승부처 집중(높을수록 흔들림)',3,20]};
+/* trait picker groups (owner 12-13: all traits on one screen; Excel dropdown order). Every PLAY_STYLE key is in exactly one group. */
+const EDR_STY_GROUPS=[['타격',['first','cut','pull','oppo','upper','level','contact','free','eye','spray','guess','take']],['작전·주루',['bunt','buntPref','run','slide','steal','headfirst','tagup','rattle']],
+  ['수비',['dive','arm','homeThrow']],['포수',['block','cthrow','hiball','outside','weakspot','chatter']],['투수',['gbp','fbp','nibble','attack','workhorse','pickoff','mix','kArtist','fbPref']],['체력·성격',['iron','argue']]];
+const EDR_STY_NOTE={'포수':'포수로 나설 때 효과가 납니다.','투수':'투수만 가질 수 있습니다.'};
+/* all trait names in picker order (Excel lists) */
+const edrStyLabels=()=>EDR_STY_GROUPS.flatMap(([,L])=>L).filter(k=>typeof PLAY_STYLE!=='undefined'&&PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l);
+/* Excel (owner 12-13): one 특성 cell in the game, four dropdown cells 특성1~4 in downloaded workbooks. Split on write, join on read; old files with one comma-separated 특성 column still read. */
+const EXL_STY_N=4;
+function exlStySplit(sheets){ const out={}; for(const [n,rows] of Object.entries(sheets||{})){ const h=n!=='설명'&&Array.isArray(rows)&&Array.isArray(rows[0])?rows[0]:null, c=h?h.findIndex(x=>String(x??'').trim()==='특성'):-1;
+    if(c<0){ out[n]=rows; continue; }
+    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r.slice():[]; while(row.length<=c)row.push('');
+      if(!i){ row.splice(c,1,...Array.from({length:EXL_STY_N},(_,k)=>'특성'+(k+1))); return row; }
+      const t=String(row[c]??'').trim(), P=t==='없음'?['없음']:t?t.split(/[,·\/;]/).map(x=>x.trim()).filter(Boolean):[];
+      row.splice(c,1,...Array.from({length:EXL_STY_N},(_,k)=>k<EXL_STY_N-1?P[k]??'':P.slice(k).join(', '))); return row; }); }
+  return out; }
+function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets; const out={...sheets};
+  for(const [n,rows] of Object.entries(sheets)){ if(!Array.isArray(rows)||!Array.isArray(rows[0]))continue; const h=rows[0].map(x=>String(x??'').trim()), idx=h.map((x,i)=>/^특성\d$/.test(x)?i:-1).filter(i=>i>=0); if(!idx.length)continue;
+    const base=h.indexOf('특성');
+    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r:[], v=idx.map(j=>String(row[j]??'').trim()).filter(Boolean), keep=row.filter((x,j)=>!idx.includes(j));
+      if(base>=0){ const b=base-idx.filter(j=>j<base).length; if(i){ const all=[String(keep[b]??'').trim(),...v].filter(Boolean); keep[b]=all.length>1?all.filter(x=>x!=='없음').join(', '):all[0]||''; } return keep; }
+      keep.splice(idx[0],0,i?(v.length>1?v.filter(x=>x!=='없음').join(', '):v[0]||''):'특성'); return keep; }); }
+  return out; }
 const EDR_STY_MAX=()=>typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4;
 /* personality without writing it (initPers fills a missing one from a hash; same values) */
 const edrPersOf=p=>{ if(p.pers)return p.pers; const q={id:p.id,mor:0}; initPers(q); return q.pers; };
