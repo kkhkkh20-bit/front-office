@@ -567,3 +567,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 ## 2026-12-12 kit-crest-1212-ready
 - 6ba6f7d6d on 525e42ea7. Eight SVG shield and home/away shirt variants for expansion and renamed clubs. Preserves explicit images and selected symbols. Portrait compositing unchanged.
 - HTML +7,205 bytes, gzip -1,545. Build, static, 로고 9/9, 11-09b 35/35, newGame vs main and check-kit-crest-1212.cjs passed. Captures in kit-crest-1212/. Extra 12-11 130/133 with the known hold, coach pool and obsolete playStylesVisible failures. Engine byte-identical to main and rule files unchanged.
+
+## 2026-12-13 · ui-rules-sweep-1213-ready
+
+- Implementation `ef4468e6e` on origin/main `75ad16263`. Shared underline tabs, explicit sorting help, adaptive rows, common control sizing and a shared sticky table wrapper across the roster, player detail, foreign recruiting, domestic free agents and GM calendar. [Audit and 20 captures](ui-rules-sweep-1213.md).
+- Target UI groups passed. The old roster pager scenario also timed out on pristine main, which uses horizontal roster scrolling. The broader menu suite returned the same 22 failures out of 716 on both builds. The paired captures check menu labels and ordering.
+- Build and static passed. `12-11` passed 133/133 and `11-09b` passed 36/36. `check-same-output.cjs` passed against the pinned main engine for three seeds and five stages each. Full new-game state, main RNG and engine file SHA-256 matched.
