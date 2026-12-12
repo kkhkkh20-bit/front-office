@@ -408,6 +408,7 @@
       "src/ui/league/37_league_tab.js",
       "src/ui/finance/38_finance_tab.js",
       "src/ui/finance/38c_fin_outlook.js",
+      "src/ui/finance/38d_spend_help.js",
       "src/ui/finance/38b_fin_report.js",
       "src/ui/players/38_player_analysis.js",
       "src/ui/players/37_player_readout.js",
@@ -709,6 +710,7 @@
       "src/css/zz_features/73_stats_tables_1212.css",
       "src/css/zz_features/74_fgn_cal_1212.css",
       "src/css/zz_features/75_ui_1366_1212.css",
+      "src/css/zz_features/75_cash_display_1212.css",
       "src/css/components/80_panel_flow.css"
     ],
     "graphics": [

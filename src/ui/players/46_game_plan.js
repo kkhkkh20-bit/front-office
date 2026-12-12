@@ -332,6 +332,7 @@ function gpMenuPos(e){
   if(!gpMenuPos.listening){
     gpMenuPos.listening=true;
     window.addEventListener('resize',gpMenuPos);
+    window.visualViewport?.addEventListener('resize',gpMenuPos); /* cafe 12-12 (phone): the browser toolbar shrinks the visible height */
     document.addEventListener('scroll',gpMenuPos,true);
   }
   const id=menu.dataset.gpmenu;
@@ -341,7 +342,7 @@ function gpMenuPos(e){
   const bar=menu.parentElement.querySelector(':scope > .gp-mbar');
   const header=document.querySelector('header.top');
   const nav=document.querySelector('.bnav');
-  const z=uiZ(), vw=innerWidth/z, vh=innerHeight/z;
+  const vv=window.visualViewport, z=uiZ(), vw=innerWidth/z, vh=Math.min(innerHeight,vv?vv.height+vv.offsetTop:innerHeight)/z;
   const top=Math.max(0,(header?.getBoundingClientRect().bottom||0)/z)+4;
   const bottom=Math.min(vh,bar?bar.getBoundingClientRect().top/z:vh,
     nav?.offsetHeight?nav.getBoundingClientRect().top/z:vh)-4;
@@ -460,6 +461,7 @@ Object.assign(A,{
   /* 12-07 v5 player menu: open from the bar under a face; options save to the draft (plan line 'pi', position swap, bullpen role) */
   gpMenu(v,el){ const id=+v; UI.gpMenuSlot=el?.closest('[data-gpm]')?.dataset.gpd ?? (el?'':null); UI.gpMenu=UI.gpMenu===id?null:id; UI.gpSel=null; UI.gpTacOpen=false; render(); },
   gpTacOpen(){ UI.gpTacOpen=!UI.gpTacOpen; UI.gpMenu=null; render(); },
+  gpPopClose(){ if(UI.gpMenu==null&&!UI.gpTacOpen)return false; UI.gpMenu=null; UI.gpTacOpen=false; render(); return true; },
 
   gpFieldRow(v,el){ if(!gpDraft().field.rules[+v])return; UI.gpFieldRow=+v; UI.gpMenu=null; gpRenderFieldRule(el); },
   gpFieldPreview(){
@@ -563,3 +565,10 @@ Object.assign(A,{
   gpSend(){ if(UI.advRun){ toast('진행을 먼저 멈춰 주세요.'); return; } const D=gpNorm(gpDraft()); const r=gpSubmit(D,G.user); UI.gpRes=r; if(r.res!=='err'&&r.res!=='none'){ UI.gpD=null; const m=G.mgr[G.user]; note('감독',`경기 운영 계획: ${m?m.name+' 감독 ':''}${GP_RES_T[r.res]||r.res} (${r.lines.length}항목)`); try{ roleSync(G.user); }catch(e){} save(); } render(); },
   gpClearAll(){ if(UI.advRun)return; const msg=gpClear(); UI.gpD=null; UI.gpRes={res:'none',err:[],lines:[],msg}; try{ roleSync(G.user); }catch(e){} save(); render(); }
 });
+
+/* cafe 12-12 (쌉싸코, phone): the player menu and 팀 작전 popovers close like the shared sheets: Esc / phone back (foAppBack sends Esc) and a tap outside them. */
+if(typeof document!=='undefined'){
+  const gpPopOpen=()=>(UI.gpMenu!=null||UI.gpTacOpen)&&!!document.querySelector('.gpm,.gpt-pop')&&!document.querySelector('#sheet .sheet,#sheet .cast');
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&gpPopOpen()){ e.preventDefault(); e.stopImmediatePropagation(); A.gpPopClose(); } },true);
+  document.addEventListener('click',e=>{ if(!gpPopOpen()||!e.target.closest)return; if(e.target.closest('.gpm,.gpt-pop,[data-a="gpMenu"],[data-a="gpTacOpen"]'))return; if(e.target.closest('[data-a]')){ UI.gpMenu=null; UI.gpTacOpen=false; return; } A.gpPopClose(); },true);
+}

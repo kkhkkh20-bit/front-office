@@ -1,6 +1,18 @@
 # Status
 
-Updated 2026-12-12.
+Updated 2026-12-13.
+
+## job-offer-toggle-1212-ready
+
+- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
+
+## long-save-crash-1212-ready
+
+- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+
+## cash-display-1212-ready
+
+- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
 
 ## rest-rule-fix-1212-ready
 
@@ -8,7 +20,11 @@ Updated 2026-12-12.
 
 ## review89-fix-1212-ready
 
-- Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
+- Review 8+9 fixes (20 tests), restored fob1212Pl/winGame. Main 2c87fde4a includes trait-market integration; review89, builds and static passed. Earlier migration/12-11 and RNG results remain in HANDOFF.md.
+
+## scout-lock-1212-ready
+
+- Merge b6b4396cb includes main d56850554 and fgn-guide217fb7af1; inquiry counts and assignment locks coexist. Builds/static pass; scout121/121, foreign296/297 plus inherited onboarding fixture rerun1/1, migration35/35, network5/5, both UI sizes and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
@@ -35,11 +51,3 @@ Updated 2026-12-12.
 
 - On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
 - Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
-
-## ui-1366-fix-1212-ready
-
-- 1366 layout fix (CSS/markup only): home 다음 경기 side = face|stats on PC <=900px tall; draft candidate list fits 1366/1280/390 (스카 abbreviation + title, 구분 under 학교). Check `tools/check-ui-1366-1212.cjs`; shots in docs/claude/ui-1366-1212. 12-11: 127/130, the 3 failures (수비 규칙, 코치 풀, 선수 특성2) also fail on main 74e017c6.
-
-## Working constraints
-
-Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.

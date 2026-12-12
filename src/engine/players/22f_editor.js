@@ -60,6 +60,43 @@ function edrHidden(p){ const pe=edrPersOf(p), fixed=p.isP?[]:playStyleFixed(p), 
     sty:all.filter(k=>PLAY_STYLE[k]).map(k=>({k,l:PLAY_STYLE[k].l,fixed:fixed.includes(k)})),adapt:p.foreign&&p.adapt!=null?Math.round(p.adapt):null}; }
 const EDR_PERS={pro:['프로의식','훈련 성장 속도·자율 훈련, 기복과 승부처 집중, 사고(지각·논란) 위험',3,20],amb:['야망','큰 계약·주전 욕심, 불만과 이적 요구, 성장 의지',3,20],
   loy:['충성심','재계약·잔류 의지, 팀 분위기(케미)',3,20],temp:['다혈질','불화·논란·항의, 승부처 집중(높을수록 흔들림)',3,20]};
+/* trait picker groups (owner 12-13: all traits on one screen; Excel dropdown order). Every PLAY_STYLE key is in exactly one group. */
+const EDR_STY_GROUPS=[['타격',['first','cut','pull','oppo','upper','level','contact','free','eye','spray','guess','take']],['작전·주루',['bunt','buntPref','run','slide','steal','headfirst','tagup','rattle']],
+  ['수비',['dive','arm','homeThrow']],['포수',['block','cthrow','hiball','outside','weakspot','chatter']],['투수',['gbp','fbp','nibble','attack','workhorse','pickoff','mix','kArtist','fbPref']],['체력·성격',['iron','argue']]];
+const EDR_STY_NOTE={'포수':'포수로 나설 때 효과가 납니다.','투수':'투수만 가질 수 있습니다.'};
+/* all trait names in picker order (Excel lists) */
+const edrStyLabels=()=>EDR_STY_GROUPS.flatMap(([,L])=>L).filter(k=>typeof PLAY_STYLE!=='undefined'&&PLAY_STYLE[k]).map(k=>PLAY_STYLE[k].l);
+/* Excel (owner 12-13): one 특성 cell in the game, four dropdown cells 특성1~4 in downloaded workbooks. Split on write, join on read; old files with one comma-separated 특성 column still read. */
+const EXL_STY_N=4;
+function exlStySplit(sheets){ const out={}; for(const [n,rows] of Object.entries(sheets||{})){ const h=n!=='설명'&&Array.isArray(rows)&&Array.isArray(rows[0])?rows[0]:null, c=h?h.findIndex(x=>String(x??'').trim()==='특성'):-1;
+    if(c<0){ out[n]=rows; continue; }
+    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r.slice():[]; while(row.length<=c)row.push('');
+      if(!i){ row.splice(c,1,...Array.from({length:EXL_STY_N},(_,k)=>'특성'+(k+1))); return row; }
+      const t=String(row[c]??'').trim(), P=t==='없음'?['없음']:t?t.split(/[,·\/;]/).map(x=>x.trim()).filter(Boolean):[];
+      row.splice(c,1,...Array.from({length:EXL_STY_N},(_,k)=>k<EXL_STY_N-1?P[k]??'':P.slice(k).join(', '))); return row; }); }
+  return out; }
+function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets; const out={...sheets};
+  for(const [n,rows] of Object.entries(sheets)){ if(!Array.isArray(rows)||!Array.isArray(rows[0]))continue; const h=rows[0].map(x=>String(x??'').trim()), idx=h.map((x,i)=>/^특성\d$/.test(x)?i:-1).filter(i=>i>=0); if(!idx.length)continue;
+    const base=h.indexOf('특성');
+    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r:[], v=idx.map(j=>String(row[j]??'').trim()).filter(Boolean), keep=row.filter((x,j)=>!idx.includes(j));
+      if(base>=0){ const b=base-idx.filter(j=>j<base).length; if(i){ const all=[String(keep[b]??'').trim(),...v].filter(Boolean); keep[b]=all.length>1?all.filter(x=>x!=='없음').join(', '):all[0]||''; } return keep; }
+      keep.splice(idx[0],0,i?(v.length>1?v.filter(x=>x!=='없음').join(', '):v[0]||''):'특성'); return keep; }); }
+  return out; }
+/* Excel helpers (owner 12-13 bulk): dropdown lists, number ranges and one-line notes keyed by the column header, for every xlsx download */
+function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='undefined'&&G&&G.teams?G.teams.map(t=>exlTeamName(t.id)):TEAM_DEF.filter(d=>!d.exp).map(d=>tfull(d)); }catch(e){ return []; } })();
+  L['특성']=edrStyLabels(); if(team.length){ L['구단']=[...team,'소속 없음']; L['그해 구단']=team; }
+  Object.assign(L,{'포지션':['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'],'투타':['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],'외국인':['용병','아시아'],
+    '국적':['미국','도미니카공화국','베네수엘라','쿠바','멕시코','푸에르토리코','콜롬비아','파나마','니카라과','캐나다','일본','대만','호주'],'학력':['고졸','대졸'],
+    '병역':['군필','미필','면제','상무 복무 중','현역 복무 중'],'등록':['정식','육성'],'다년 계약':['Y','N'],'역할':['타자','투수'],'리그':['1군','퓨처스'],'삭제':['Y']});
+  const rg=(l,min,max,dec)=>{ (R[l]??={}).min=min; R[l].max=max; R[l].dec=!!dec; };
+  try{ for(const l of Object.values(EDR_RL)){ rg(l,20,80,1); rg('겸업 '+l,20,80,1); } }catch(e){}
+  rg('잠재력',20,80,1); rg('겸업 잠재력',20,80,1); rg('키',150,215); rg('몸무게',50,150); rg('등번호',0,99); rg('나이',16,45); rg('사기',0,100); rg('피로',0,100);
+  rg('FA 연수',0,20); rg('외국인 재계약 연차',0,20); rg('계약 남은 연수',1,8); rg('구단 옵션',0,3); rg('지난 시즌 순위',1,20);
+  try{ rg('부상 체질',EDR_INJ_MIN,EDR_INJ_MAX); for(const [l,,lo,hi] of Object.values(EDR_PERS))rg(l,lo,hi); }catch(e){}
+  const help=[]; try{ help.push(...EXL_BULK,...EXL_PLAY,...RS_MIL_COLS,RS_STY_COL,...EXL_CLUB); }catch(e){}
+  for(const c of help){ const [,l,h]=c||[]; if(l&&h&&!(R[l]&&R[l].note))(R[l]??={}).note=h; }
+  (R['특성']??={}).note='목록에서 특성을 하나 고릅니다. 특성1~특성4 칸에 하나씩, 고정 특성 포함 4개까지. 비우면 게임이 정하고, 없음이면 고정 특성만 남습니다.';
+  return {lists:L,rules:R}; }
 const EDR_STY_MAX=()=>typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4;
 /* personality without writing it (initPers fills a missing one from a hash; same values) */
 const edrPersOf=p=>{ if(p.pers)return p.pers; const q={id:p.id,mor:0}; initPers(q); return q.pers; };
