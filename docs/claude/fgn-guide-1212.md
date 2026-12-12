@@ -76,7 +76,10 @@ Quality (ovr of new agency offers in the window, 3 seeds pooled):
 
 The early offers are not weaker than the Dec 1 batch they replace. The pooled regular-import mean moved −0.9, with a standard error of about 0.9 for the difference. That change comes from the post-Dec 15 weeks, where the runs have diverged.
 
-## 4. Checks (merged with origin/main 74c5699b)
+## 4. Checks
+
+Full group runs were on the merge with origin/main 74c5699b. After merging origin/main 2c87fde4: build, static, `ONLY="fgn-guide"` 3/3, `ONLY="11-09b"` 34/34 (main fixed `ovsPlateFixture`), same-output with STRIP vs the 2c87fde4 engine PASS, and screenshots retaken.
+
 
 | Check | Result |
 |---|---|
