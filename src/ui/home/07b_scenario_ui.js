@@ -1,14 +1,19 @@
 /* ===== 시나리오로 시작 (scenarios 12-12): picker on the new-game screen, home goal strip, owner screen section. Engine: 28c_scenarios.js ===== */
-function scnPickView(){ ensureWorld(); const W=UI.world, P=W&&W.scnPick, prev=W&&(W.previewTake||W.preview)||[];
-  const head=`<div class="gut"><div class="wrap" style="max-width:980px"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button><h2 class="ts-h">시나리오로 시작 · 과제를 고르세요</h2>
-    <p class="small muted scn-lead">단장 취임과 같이 지난 시즌 한국시리즈 다음 날 시작합니다. 시나리오마다 맡을 구단과 출발 조건이 정해져 있고, 구단주가 기한 안에 이룰 목표를 줍니다. 다른 구단은 평소 규칙 그대로입니다.</p>`;
+function scnPickView(){ ensureWorld(); const W=UI.world, P=W&&W.scnPick, prev=W&&(W.previewTake||W.preview)||[], sel=UI.scnSel&&SCN[UI.scnSel]?UI.scnSel:null;
+  const head=`<div class="gut"><div class="wrap" style="max-width:980px">${sel?'<button class="lnk tsback" data-a="scnPick" data-v="">← 다른 시나리오</button>':'<button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>'}<h2 class="ts-h">${sel?`「${esc(SCN[sel].t)}」 · 맡을 구단을 고르세요`:'시나리오로 시작 · 과제를 고르세요'}</h2>
+    ${sel?'':'<p class="small muted scn-lead">단장 취임과 같이 지난 시즌 한국시리즈 다음 날 시작합니다. 먼저 과제를 고르면, 그 이야기에 맞는 구단만 보여 드립니다. 구단주가 기한 안에 이룰 목표를 주고, 다른 구단은 평소 규칙 그대로입니다.</p>'}`;
   if(UI.worldErr)return head+'<div class="note">리그를 만들지 못해 시나리오를 고를 수 없습니다. 시작 방식에서 단장 취임으로 시작하세요.</div></div></div>';
-  if(!W||!P){ const pc=Math.max(1,Math.min(99,Math.round((UI.worldPct||0)*100))); return head+`<div class="worldload wl-run" role="status"><span class="spin"></span><div><p>리그를 만드는 중입니다 <b data-wpct="txt">${pc}%</b>. 다 만들면 시나리오별 구단이 정해집니다.</p><i class="wl-bar"><b data-wpct="bar" style="width:${pc}%"></b></i></div></div></div></div>`; }
-  const card=id=>{ const D=SCN[id], k=P[id]; if(!k||!TEAM_DEF[k.tid])return `<div class="scn-c off"><em>${esc(D.tag)}</em><b>${esc(D.t)}</b><p class="small muted">이 리그에는 조건에 맞는 구단이 없습니다.</p></div>`;
-    const x=prev.find(r=>r.tid===k.tid)||{}, goal=id==='star'?`첫 시즌 뒤 FA가 되는 ${k.name}(${k.pos}, ${k.age}세)을 붙잡고 2년 차 시즌 5위 안`:D.goal;
-    return `<div class="scn-c" role="button" tabindex="0" data-a="scnPick" data-v="${id}"><div class="scn-h"><em>${esc(D.tag)}</em><b>${esc(D.t)}</b><span class="scn-n">${D.n}시즌</span></div>
-      <div class="scn-t">${badge(k.tid,26)}<b>${esc(tfull(TEAM_DEF[k.tid]))}</b>${x.prev?`<span class="muted">지난 시즌 ${x.prev}위${k.tid===(W.win&&W.win.winS&&W.win.winS.ks[0])?' · 우승':''}</span>`:''}</div>
-      <p class="scn-s">${esc(D.sum)}</p><div class="scn-g"><span class="scn-gk">목표</span>${esc(goal)}</div><button class="btn small primary" data-a="scnPick" data-v="${id}">이 과제로 시작</button></div>`; };
+  if(!W||!P){ const pc=Math.max(1,Math.min(99,Math.round((UI.worldPct||0)*100))); return head+`<div class="worldload wl-run" role="status"><span class="spin"></span><div><p>리그를 만드는 중입니다 <b data-wpct="txt">${pc}%</b>. 다 만들면 시나리오마다 맞는 구단이 정해집니다.</p><i class="wl-bar"><b data-wpct="bar" style="width:${pc}%"></b></i></div></div></div></div>`; }
+  const lv=D=>`<span class="scn-lv" title="난이도">난이도 ${['','쉬움','보통','어려움'][D.lv]||'보통'} <i>${'★'.repeat(D.lv||2)}${'☆'.repeat(3-(D.lv||2))}</i></span>`;
+  const top=(id,D)=>`<div class="scn-h"><em>${esc(D.tag)}</em><b>${esc(D.t)}</b><span class="scn-n">${D.n}시즌</span></div>`;
+  if(sel){ const D=SCN[sel], L=(P[sel]&&P[sel].list||[]).filter(c=>TEAM_DEF[c.tid]);
+    const row=c=>{ const x=prev.find(r=>r.tid===c.tid)||{}, goal=sel==='star'?`${c.name}(${c.pos}, ${c.age}세)을 붙잡고 2년 차 시즌 5위 안`:'';
+      return `<div class="scn-club" role="button" tabindex="0" data-a="scnClub" data-v="${c.tid}">${badge(c.tid,30)}<div class="scn-ci"><b>${esc(tfull(TEAM_DEF[c.tid]))}</b><span class="scn-why">${esc(D.t)}: ${esc(c.why)}</span>${x.prev?`<span class="small muted">지난 시즌 ${x.prev}위</span>`:''}${goal?`<span class="small">목표 ${esc(goal)}</span>`:''}</div><button class="btn small primary" data-a="scnClub" data-v="${c.tid}">이 구단으로 시작</button></div>`; };
+    return head+`<div class="scn-c scn-sel">${top(sel,D)}${lv(D)}<p class="scn-s">${esc(D.sum)}</p><div class="scn-g"><span class="scn-gk">목표</span>${esc(D.goal)}</div></div>
+      ${L.length?`<div class="scn-clubs">${L.map(row).join('')}</div>`:'<div class="note">이 리그에는 조건에 맞는 구단이 없습니다. 다른 시나리오를 고르세요.</div>'}<p class="small muted">출발 조건(예산·빚·신뢰 등)은 고른 구단에만 적용됩니다. 목표를 이루면 구단주 신뢰가 크게 오르고, 기한 안에 이루지 못하면 경질됩니다.</p></div></div>`; }
+  const card=id=>{ const D=SCN[id], L=(P[id]&&P[id].list||[]).filter(c=>TEAM_DEF[c.tid]); if(!L.length)return `<div class="scn-c off">${top(id,D)}<p class="small muted">이 리그에는 조건에 맞는 구단이 없습니다.</p></div>`;
+    return `<div class="scn-c" role="button" tabindex="0" data-a="scnPick" data-v="${id}">${top(id,D)}${lv(D)}
+      <p class="scn-s">${esc(D.sum)}</p><div class="scn-g"><span class="scn-gk">목표</span>${esc(D.goal)}</div><div class="scn-t">${L.map(c=>badge(c.tid,22)).join('')}<span class="muted">맞는 구단 ${L.length}곳</span></div><button class="btn small primary" data-a="scnPick" data-v="${id}">이 과제 고르기</button></div>`; };
   return head+`<div class="scn-grid">${SCN_IDS.map(card).join('')}</div><p class="small muted">목표를 이루면 구단주 신뢰가 크게 오르고, 기한 안에 이루지 못하면 경질됩니다. 경질 뒤에는 평소처럼 야인으로 다른 구단 제의를 기다립니다.</p></div></div>`; }
 /* home: one line above the cards (PC keeps the fixed grid; the strip takes the same 34px as the decision strip) */
 function scnStrip(){ if(typeof scnOn!=='function'||!scnOn())return ''; const s=scnStatus(); if(!s)return ''; if(s.st!=='run'&&G.year>s.ry)return '';

@@ -21857,7 +21857,22 @@ T('[scenarios 12-12] 기본 새 게임은 시나리오와 무관: G.scn 없음, 
   DEMO.on=false; newGame(null,{real:true,scn:'dynasty'}); ok(G.scn&&G.scn.id==='dynasty'&&G.user===G.winS.ks[0]&&G.scn.tid===G.user,'newGame(scn)은 시나리오 구단으로 시작');
   const U=__src1122('src/ui/home/07b_scenario_ui.js'); ok(U.includes("if(typeof scnOn!=='function'||!scnOn())return '';"),'홈 목표 줄은 시나리오 게임에서만');
   const L=__src1122('src/ui/shell/01_layout.js'); ok(L.includes('data-a="scnMode"')&&L.includes('시나리오로 시작')&&L.includes("if(st==='scn')return scnPickView();"),'새 게임 화면 카드와 단계');
-  const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v);')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
+  const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v,scnFit(sc,+v,UI.scnPk||undefined));')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
+});
+T('[scenarios 12-12] 시나리오 먼저: 시나리오마다 맞는 구단이 하나 이상, 이유가 붙고, 고른 구단이 시나리오를 받는다(안 맞는 구단은 거절)',()=>{
+  scnWorld(); const c0=__rngCalls(), j0=JSON.stringify(G), P=scnPicks(); ok(__rngCalls()===c0&&JSON.stringify(G)===j0,'후보 목록은 세계를 바꾸지 않고 주 난수를 쓰지 않음');
+  for(const id of SCN_IDS){ const L=scnClubs(id,P); ok(L.length>=1,id+': 맞는 구단 없음'); ok(L[0].tid===P[id].tid,id+': 첫 후보 = 기존 대표 구단');
+    ok(L.every(c=>team(c.tid)&&typeof c.why==='string'&&c.why.length>3&&!/KBO/.test(c.why)),id+': 이유 '+JSON.stringify(L.map(c=>c.why)));
+    ok(new Set(L.map(c=>c.tid)).size===L.length,id+': 같은 구단이 두 번');
+    for(const c of L){ scnWorld(); claimTeam(c.tid); const c1=__rngCalls(), S=scnStart(id,c.tid); ok(__rngCalls()===c1,id+': 주 난수 사용');
+      ok(S&&G.scn===S&&S.id===id&&S.tid===c.tid&&G.user===c.tid&&scnOn(),id+' '+c.tid+': 고른 구단이 시나리오를 받지 못함');
+      if(id==='star')ok(S.pid===c.pid&&G.players[S.pid].team===c.tid,'스타: 그 구단의 간판'); }
+    const bad=G.teams.find(t=>!L.some(c=>c.tid===t.id)); if(bad){ scnWorld(); claimTeam(bad.id); ok(scnStart(id,bad.id)===null&&!G.scn,id+': 안 맞는 구단도 시나리오를 받음'); } }
+  const H=G.history.find(h=>h.y===G.year); ok(scnClubs('rebuild',P).every(c=>c.rk>=H.order.length-2),'꼴찌 재건 = 최하위권');
+  const two=SCN_IDS.find(id=>scnClubs(id,P).length>1); if(two){ const t2=scnClubs(two,P)[1].tid; DEMO.on=false; newGame(t2,{real:true,scn:two}); ok(G.scn&&G.scn.id===two&&G.user===t2&&G.scn.tid===t2,'newGame: 고른 둘째 후보 구단으로 시작'); }
+  DEMO.on=false; const nf=G.teams.length; newGame(null,{real:true,scn:'dynasty'}); ok(G.scn&&G.user===G.winS.ks[0],'구단 없이 고르면 첫 후보');
+  const U=__src1122('src/ui/home/07b_scenario_ui.js'); ok(U.includes('data-a="scnClub"')&&U.includes('scn-why')&&U.includes('난이도'),'구단 고르기 화면: 이유와 난이도');
+  const A=__src1122('src/ui/actions/40a_actions_core.js'); ok(A.includes('scnClub(v)')&&A.includes('scnFit(id,tid,P)'),'맞는 구단만 고를 수 있음');
 });
 T('[외국인 OB 12-12] 은퇴한 외국인 선수는 고국 리그 코치·스카우트·에이전트 기록을 얻고, 해외 구단 주요 인물과 경력 줄에 나온다(주 난수 없음, 두 번 불러도 하나)',()=>{ fresh(); G.fob=[];
   const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); ok(p,'후보 선수'); const t=p.team; p.retY=G.year; p.team=null;
