@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## ui-rules-sweep-1213-ready
+
+- UI fff974c3b on 75ad16263. Six workspaces, 56 overrides removed. [Checks and 27 capture pairs](ui-rules-sweep-1213.md). Direct main comparison passes. The old JSON baseline differs. No menu changes.
+
 ## affinity-1212-ready
 
 - ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
@@ -12,8 +16,11 @@ Updated 2026-12-13.
 
 ## job-offer-toggle-1212-ready
 
-- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
+- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link.
 
+## Earlier work
+
+See HANDOFF.md and the feature reports in this directory.
 ## long-save-crash-1212-ready
 
 - Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
@@ -24,11 +31,11 @@ Updated 2026-12-13.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts.
 
 ## war-drs-1212-ready
 
-- Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
+- Base main a6948ceb, branch HEAD after report.
 
 ## rest-rule-fix-1212-ready
 
@@ -40,7 +47,7 @@ Updated 2026-12-13.
 
 ## delegate-check-1212-ready
 
-- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
+- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions.
 
 ## review89-fix-1212-ready
 
@@ -56,11 +63,11 @@ Updated 2026-12-13.
 
 ## editor-bulk-1212-ready
 
-- Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
+- Based on main 284746033, implementation 898159ef1.
 
 ## pitch-calib-1212-ready
 
-- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
+- Base main 7a5c7d85b; source/tools a4ad8b6b2.
 
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
