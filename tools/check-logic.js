@@ -22749,6 +22749,18 @@ T('[구단주 재정 현실화 1212] 시설 목적 지원금은 구매에 쓰되
   }
   ok(__rngCalls()===rng,'지원금 장부 조회가 난수 사용');
 });
+T('[구단주 재정 현실화 1212] 늦은 결산도 겨울 계약 심사 전에 모든 구단 목표 결과를 확정한다',()=>{
+  const [u,a]=ownerRealFixture();
+  const others=G.teams.filter(t=>t.id!==u.id).map(t=>t.id);
+  FN26end(u.id,others);
+  const y=G.year;
+  settlement();
+  ok(G.last?.y===y&&G.teams.every(t=>t.ownerResult?.y===y),'같은 결산에서 AI 목표 결과가 빠짐');
+  ok(u.ownerResult.goals.rank.value===rankOf(u.id)&&a.ownerResult.goals.rank.value===rankOf(a.id),'사용자·AI 순위 목표 평가 기준이 다름');
+  const prior=a.ownerResult;
+  aiOwnerYear(G.history.at(-1));
+  ok(a.ownerResult===prior,'겨울 AI 평가에서 목표 포상을 중복 계산');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

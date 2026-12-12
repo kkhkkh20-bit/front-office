@@ -338,6 +338,9 @@ function settlementCore(){
   { const pen=loanTrustPen(fin.debt||0,fin.ownRev||0); if(pen){ delta+=pen; why.push(['부채 부담(대출 잔액)',pen]); } } { const L=b3TrustLine(G.user,y); if(L){ delta+=L[1]; why.push(L); } } /* same rule for AI owners (57_club_econ aiOwnerYear) */
   { const pen=capOverOwner(u,y); if(pen){ delta+=pen; why.push([`샐러리캡 초과(${Math.round(capInfo(G.user).over/capInfo(G.user).cap*100)}%)`,pen]); } }
   const evaluation=ownerSeasonSettle(u,y,rkNow,fin,fanSeason?.[G.user]);
+  if(ownerRealOn())for(const t of G.teams){
+    if(t!==u)ownerSeasonSettle(t,y,rankOf(t.id),fins[t.id],fanSeason?.[t.id]);
+  } // Save every club’s result before the winter contract review can begin.
   const gy=lateGM?{d:0,lines:['시즌 종료 뒤 부임해 당해 평가는 전임 단장에게 귀속됩니다.']}:evaluation?{d:evaluation.delta,lines:[`시즌 목표 4개 중 ${evaluation.met}개 달성`,...(evaluation.bonus?[`다음 시즌 영입 예산 ${money(evaluation.bonus)} 포상`]:[])]}:goalYearEnd(rkNow,fin); delta+=gy.d; why.push(['구단주 시즌 목표',gy.d]); if(!G.unemp&&!lateGM)try{ const op=opPromSettle(G.user,y,rkNow); if(op){ delta+=op; why.push(['다시 설득하며 한 성적 약속',op]); } }catch(e){} /* 94_owner_push */ const pz=(G.pr?(G.pr.press-50)/10:0); delta+=pz; why.push(['언론 논조',pz]);
   if(ex&&delta<-5){ const cap=-5-(u.cash<0?5:0); if(delta<cap){ why.push([`창단 ${ex}년차 유예(감점 한도)`,cap-delta]); delta=cap; } } /* 유예 중 결산 감점은 -5까지(자금 마이너스면 -10까지) */
   if(lateGM){delta=0;why.splice(0,why.length,['시즌 종료 뒤 부임(당해 평가 제외)',0]);}delta=Math.round(HARD()&&delta<0?delta*1.3:SOFT()&&delta<0?delta*.8:delta); if(delta>0){ const adj=Math.round(delta*trustResDim(u.trust))-delta; if(adj){ why.push(['신뢰가 높을수록 더 오르기 어려움',adj]); delta+=adj; } } /* owner 12-03 */ if(evaluation&&!lateGM&&delta>4){ why.push(['시즌 결산 신뢰 상승 한도',ownerGoalTrust(delta)-delta]); delta=ownerGoalTrust(delta); } const before=u.trust; u.trust=clamp(u.trust+delta,0,100);
