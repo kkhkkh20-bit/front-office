@@ -36,3 +36,25 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 /* 낮은 가로 화면(568×320): 창 높이가 모자라면 격자 줄이 줄어 자르기 칸(정사각형)이 아래 [적용] 버튼을 덮었다(11-17). 줄은 내용 높이 그대로 두고 창 안에서 스크롤, 자르기 칸은 화면 높이에 맞춰 줄인다 */
 .ph-box{grid-auto-rows:max-content}
 @media (max-height:599px){.phc-stage{width:min(320px,100%,calc(100dvh - 80px))}}
+/* 구단 로고 자르기(12-12): 왼쪽 자르기 칸, 오른쪽 손질·실제 크기 미리보기. 600px 아래는 한 줄로 쌓고 창 안에서 스크롤 */
+.ph-box.ph-logo{width:min(760px,100%)}
+.lgc-note{margin:0;font-size:var(--ui-caption);color:var(--muted)}
+.lgc-body{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;align-items:start}
+.lgc-l{display:grid;gap:8px;min-width:0}
+.lgc-stage{background-color:#cfd5dc;background-image:linear-gradient(45deg,#9aa4ae 25%,transparent 25%,transparent 75%,#9aa4ae 75%),linear-gradient(45deg,#9aa4ae 25%,transparent 25%,transparent 75%,#9aa4ae 75%);background-size:16px 16px;background-position:0 0,8px 8px;outline:1px dashed rgba(255,255,255,.5);outline-offset:-1px}
+.lgc-r{display:grid;gap:12px;min-width:0}
+.lgc-opt{margin:0;padding:4px 12px 8px;border:1px solid var(--line);border-radius:8px;display:grid;gap:4px;min-width:0}
+.lgc-opt legend{padding:0 4px;font-size:var(--ui-body);font-weight:700}
+.lgc-opt label.chk{display:flex;align-items:center;gap:8px;min-height:28px;font-size:var(--ui-body)}
+.lgc-opt .lgc-note{padding-left:24px;overflow-wrap:anywhere}
+.lgc-sw{display:inline-block;width:12px;height:12px;border:1px solid var(--line);border-radius:2px;vertical-align:-2px}
+.lgc-tol{display:flex;align-items:center;gap:8px;font-size:var(--ui-body);margin-top:4px}.lgc-tol input{flex:1;min-width:0;min-height:32px}.lgc-tol output{min-width:3ch;text-align:right}
+.lgc-prev{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.lgc-prev>.lgc-note{grid-column:1/-1}
+.lgc-pv{display:grid;justify-items:center;gap:8px;padding:8px;border-radius:8px;border:1px solid var(--line);min-width:0}
+.lgc-sm{display:flex;flex-wrap:wrap;justify-content:center;align-items:end;gap:8px}
+.lgc-pv>span,.lgc-sm>span{display:grid;justify-items:center;gap:4px;font-size:var(--ui-caption)}
+.lgc-pv canvas{display:block}
+.lgc-dark{background:#141c24;color:#c9d3dc}
+.lgc-light{background:#f4f6f8;color:#3a4652;border-color:#d5dbe1}
+.lgc-sb{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;font-style:normal;font-weight:700;font-size:var(--ui-body);background:rgba(127,140,153,.18)}
+@media (max-width:699px){.lgc-body{grid-template-columns:minmax(0,1fr)}.lgc-l .phc-stage{width:min(320px,100%)}}

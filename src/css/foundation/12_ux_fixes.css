@@ -314,6 +314,7 @@ body:has(#sheet .scrim) #dtick:not(.on){display:none}
 @media (max-width:360px){.gmcard .gmc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 도전과제 */
+.ach-edited{margin:8px 0;font-size:var(--ui-body);color:var(--warn);overflow-wrap:anywhere}
 .achtt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:var(--ui-caption);font-weight:600;background:var(--acc,#3b82f6);color:#fff;vertical-align:middle}
 .achts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .achteams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
@@ -773,6 +774,7 @@ header.ibm-h>.av,header.ibm-h>.ob-av{width:76px;height:76px;border-radius:10px}
 .fence-l{display:flex;flex-direction:column;font-size:13px}.fence-l i{font-style:normal;color:var(--muted,#9aa7b4);font-size:var(--ui-caption)}.fence-l em{font-style:normal;color:#4f9dff;font-weight:600}
 .fence-seg{display:flex;flex-wrap:wrap;gap:4px}.fc-b{min-width:38px;height:28px;padding:0 6px;border:1px solid var(--line,#2f3a46);border-radius:6px;background:var(--panel2,#1b2129);color:inherit;font-size:13px;cursor:pointer}.fc-b.on{background:#3b82f6;border-color:#3b82f6;color:#fff;font-weight:600}.fc-b:disabled{opacity:.3;cursor:default}
 @media(max-width:600px){.fence-r{grid-template-columns:1fr}}
+.fence-eff{margin:6px 0;font-size:var(--ui-body);line-height:1.45;overflow-wrap:anywhere}.fence-eff b{font-weight:700}.fence-eff b.good{color:var(--good)}.fence-eff b.bad{color:var(--bad)}.fence-why{font-size:var(--ui-caption);color:var(--muted,#9aa7b4)}
 /* 등번호 한 번에 바꾸기 */
 .ne-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 10px;max-height:60vh;overflow-y:auto;margin:8px 0}
 .ne-h{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--muted,#9aa7b4);margin-top:6px}

@@ -359,18 +359,21 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
       }
     }catch(err){if(current())patchStatus(err.message,true);}
   }else if(S&&el.dataset.patchImage&&!edrWhy()){
-    const key=el.dataset.patchImage, base=G;
-    try{
-      const club=key.startsWith('club:');
-      const src=await patchNormalizeImage(file,!key.startsWith('staff:'),false,club);
+    const key=el.dataset.patchImage, base=G, club=key.startsWith('club:'), staff=key.startsWith('staff:');
+    const put=src=>{
       if(UI.edr!==S||G!==base||edrWhy())return;
-      const row=key.startsWith('staff:')&&patchStaffRows().find(r=>patchPhotoPath(r.p.id)===key);
+      const row=staff&&patchStaffRows().find(r=>patchPhotoPath(r.p.id)===key);
       const err=club?patchImageSet(key,src.large,src.small):patchImageSet(key,src);
       if(!err){
         if(row)patchRecord('staff',row.key,{photo:true});
         edrCommit('cosm','패치 이미지 변경',false);
       }
       edrSay({err,n:err?0:1},'이미지를 적용했습니다.');
-    }catch(err){if(UI.edr===S&&G===base)patchStatus(err.message,true);}
+    };
+    try{ el.value=''; }catch(x){}
+    /* club and league logos go through the shared crop + logo touch-up step (logoCrop, 71b_photo_edit.js) */
+    if(!staff){ logoCrop(file,{pair:club,title:club?(tfull(G.teams[+key.slice(5)])||'구단')+' 로고 자르기':'리그 로고 자르기',done:put}); return; }
+    try{ put(await patchNormalizeImage(file,false,false,false)); }
+    catch(err){if(UI.edr===S&&G===base)patchStatus(err.message,true);}
   }
 });
