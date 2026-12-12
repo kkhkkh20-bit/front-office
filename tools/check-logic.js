@@ -22671,6 +22671,69 @@ T('[에디터 엑셀 일괄] 잘못된 줄·다른 구단·중복 ID·어려움�
   ok(exlBulkApply(pv).err&&!isEdited(),'저장 상태 변경 후 적용 차단');
 });
 
+const ownerRealFixture=()=>{
+  fresh();
+  G.day=G.cal.open;
+  for(const t of G.teams)t.trust=55;
+  b3Daily();
+  ownerSeasonStart(G.day);
+  return [team(G.user),G.teams.find(t=>t.id!==G.user&&!t.indie)];
+};
+T('[구단주 재정 현실화 1212] 세 예산 잔액 총합과 전용 승인 횟수는 사용자·AI가 같은 규칙으로 적용한다',()=>{
+  const clubs=ownerRealFixture(), rng=__rngCalls();
+  for(const t of clubs){
+    const id=t.id, r=t.b3, total=()=>b3Left(id,'s')+b3Left(id,'o')+ownerCapitalLeft(id);
+    const s=b3Left(id,'s'), o=b3Left(id,'o'), x=ownerCapitalLeft(id), all=total();
+    ok(x>0&&s>=100&&o>=100,'시설·영입·운영 잔액 준비 실패');
+    ok(!ownerTransfer(id,'s','x',100)&&ownerCapitalLeft(id)===x+100&&b3Left(id,'s')===s-100,'영입→시설 차변·대변 실패');
+    ok(!ownerTransfer(id,'x','o',100)&&b3Left(id,'o')===o+100&&total()===all,'시설→운영 총합 보존 실패');
+    ok(!!ownerTransfer(id,'o','s',50)&&r.cx.moves.length===2&&total()===all,'3회차가 장부를 변경함');
+  }
+  ok(__rngCalls()===rng,'예산 전용이 주 난수 사용');
+});
+T('[구단주 재정 현실화 1212] 약정된 잔액과 승인 한도, 신뢰 심사를 시설 구매에도 적용한다',()=>{
+  const [u,a]=ownerRealFixture(), id=u.id, rng=__rngCalls();
+  u.trust=34;
+  ok(!!ownerTransfer(id,'s','x',1),'낮은 신뢰로 승인');
+  u.trust=55;
+  ok(!!ownerTransfer(id,'s','x',ownerMoveCap(u.b3)+1),'건당 상한을 넘겨 승인');
+  u.b3.cx.used=u.b3.cx.base;
+  ok(!!ownerTransfer(id,'x','o',1)&&!ownerCapitalOK(id,1)&&u.b3.cx.moves.length===0,'이미 확정한 시설비를 다른 곳에 사용');
+  a.b3.cx.used=a.b3.cx.base;
+  ok(ownerCapitalOK(a.id,100,true)&&a.b3.cx.moves.length===1&&ownerCapitalLeft(a.id)===100,'AI가 같은 승인으로 부족분을 전용하지 못함');
+  ownerCapitalUse(a.id,100);
+  ok(ownerCapitalLeft(a.id)===0&&__rngCalls()===rng,'전용·시설 지출 뒤 잔액 또는 주 난수 변경');
+});
+T('[구단주 재정 현실화 1212] 공통 시즌 목표가 예산 포상과 계약 연장 자격을 결정한다',()=>{
+  const [u,a]=ownerRealFixture(), y=G.year, rng=__rngCalls();
+  const good={supCap:100,support:0}, bad={supCap:100,support:200};
+  ok(u.ownerPlan.y===y&&a.ownerPlan.y===y,'개막에 목표 없음');
+  const no=ownerSeasonSettle(u,y,G.teams.length+1,bad,{att:0,cap:100});
+  const yes=ownerSeasonSettle(a,y,1,good,{att:100,cap:100});
+  ok(no.met<3&&!no.earned&&!no.bonus&&no.delta<0,'미달인데 포상 지급');
+  ok(yes.met>=3&&yes.earned&&yes.bonus>0&&yes.delta>0&&a.b3pre?.s===yes.bonus,'달성인데 다음 시즌 영입비 미반영');
+  ok(!no.goals.crowd.ok&&yes.goals.crowd.ok&&yes.goals.crowd.value===1,'관중률은 좌석 대비 정규시즌 관중으로 계산');
+  ok(ownerSeasonSettle(a,y,1,good,{att:100,cap:100})===yes&&a.b3pre.s===yes.bonus&&__rngCalls()===rng,'다시 결산할 때 포상 중복 또는 난수 변경');
+  ok(OWNER_GOAL_DELTA.join(',')==='-5,-3,-1,1,2'&&ownerGoalTrust(12)===4&&ownerGoalTrust(-12)===-12,'신뢰 상승 상한 또는 하락폭 변경');
+});
+T('[구단주 재정 현실화 1212] 옛 회계 기록에는 시설 칸을 한 번만 붙이며 세계 생성에는 적용하지 않는다',()=>{
+  const [u]=ownerRealFixture(), r=u.b3, rng=__rngCalls(), world=WORLD_BUILD;
+  delete r.cx;
+  delete u.ownerPlan;
+  try{
+    WORLD_BUILD=1;
+    ownerCapitalInit(u,r);
+    ownerSeasonStart(G.day);
+    ok(!r.cx&&!u.ownerPlan,'세계 생성 중 신설 제도 작동');
+  }finally{ WORLD_BUILD=world; }
+  b3Migrate();
+  ownerSeasonStart(G.day);
+  ok(r.cx?.base>0&&u.ownerPlan?.y===G.year,'옛 저장에 시설비·현 시즌 목표 없음');
+  const state=JSON.stringify(G);
+  b3Migrate();
+  ownerSeasonStart(G.day);
+  ok(JSON.stringify(G)===state&&__rngCalls()===rng,'옛 저장 이중이관 또는 주 난수 변경');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

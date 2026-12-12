@@ -1,0 +1,105 @@
+/* Capital authority is separate from cash, payroll and already committed construction. */
+const OWNER_MOVE_LIMIT=2, OWNER_MOVE_TRUST=35, OWNER_MOVE_SHARE=.20;
+const OWNER_OCC={win:.62,pr:.68,profit:.60}, OWNER_SUPPORT={win:1,pr:.90,profit:.80};
+const OWNER_GOAL_DELTA=[-5,-3,-1,1,2], OWNER_GOAL_MIN=3, OWNER_GOAL_BONUS=500;
+
+function ownerRealOn(){ return !WORLD_BUILD&&Number.isFinite(G?.startY); }
+function ownerCapitalInit(t,r){
+  if(!ownerRealOn()||!G.cal||G.year===G.startY&&G.day<G.cal.open||r.cx)return;
+  const available=Math.max(0,r.sign+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-r.uS);
+  const base=Math.max(0,Math.round(Math.min(available*.10,2500*ecoIdx(r.fy),Math.max(0,t.cash-b3Hold(t)))));
+  r.cx={base,net:0,used:0,moves:[]};
+}
+function ownerCapitalLeft(tid){
+  const x=team(tid)?.b3?.cx;
+  return x?x.base+x.net-x.used:null;
+}
+function ownerCapitalUse(tid,amount){
+  const r=team(tid)?.b3;
+  if(WORLD_BUILD||!r?.cx)return null;
+  r.cx.used=Math.max(0,Math.round(r.cx.used+amount));
+  return r.fy;
+}
+function ownerTransferCheck(tid,from,to,amt){
+  const t=team(tid), r=t?.b3, x=r?.cx;
+  if(!x||r.fy!==sponSeason())return '시설 예산은 개막일부터 확정합니다.';
+  if(!['s','o','x'].includes(from)||!['s','o','x'].includes(to)||from===to)return '서로 다른 예산을 선택하세요.';
+  if(!Number.isSafeInteger(amt)||amt<=0)return '전용할 금액을 입력하세요.';
+  if(x.moves.length>=OWNER_MOVE_LIMIT)return '올해 예산 전용 승인 횟수를 모두 사용했습니다.';
+  if((t.trust??55)<OWNER_MOVE_TRUST)return '구단주 신뢰가 35 미만입니다.';
+  if(amt>ownerMoveCap(r))return '한 번에 옮길 수 있는 금액을 넘겼습니다.';
+  const left=from==='x'?ownerCapitalLeft(tid):b3Left(tid,from);
+  return left==null||amt>left?'이미 지출하거나 확정한 금액은 옮길 수 없습니다.':'';
+}
+function ownerMoveCap(r){ return Math.round((r.sign+r.D+r.cx.base)*OWNER_MOVE_SHARE); }
+function ownerTransfer(tid,from,to,amt){
+  if(WORLD_BUILD)return '시즌 예산이 아직 없습니다.';
+  const why=ownerTransferCheck(tid,from,to,amt); if(why)return why;
+  const r=team(tid).b3;
+  r.mo=(r.mo||0)+(to==='o'?amt:0)-(from==='o'?amt:0);
+  r.cx.net+=(to==='x'?amt:0)-(from==='x'?amt:0);
+  r.cx.moves.push({d:G.day,from,to,amt});
+  return '';
+}
+function ownerOpsMove(tid,delta){
+  if(!delta||!team(tid)?.b3?.cx)return '';
+  return ownerTransfer(tid,delta>0?'s':'o',delta>0?'o':'s',Math.abs(delta));
+}
+const OWNER_CAPITAL_SHORT='시설 예산 잔액이 부족합니다. 구단주 화면에서 전용을 요청할 수 있습니다.';
+function ownerCapitalOK(tid,amount,auto=false){
+  const left=ownerCapitalLeft(tid);
+  if(WORLD_BUILD||left==null||left>=amount)return true;
+  return auto&&!ownerTransfer(tid,'s','x',Math.ceil(amount-left));
+}
+
+function ownerSeasonStart(day,announce=false){
+  if(!ownerRealOn()||!G.cal)return;
+  const start=Math.min(G.cal.open,G.cal.exh??G.cal.open);
+  if(day<start||G.last?.y===G.year||G.teams.every(t=>t.ownerPlan?.y===G.year))return;
+  if(!G.proj?.length&&announce)projSet();
+  for(const t of G.teams){
+    if(t.ownerPlan?.y===G.year)continue;
+    const existing=t.id===ME()&&G.goals?.y===G.year?G.goals:null;
+    t.ownerPlan={y:G.year,owner:t.owner,rank:existing?.rank??goalRankOf(t.id),
+      crowd:OWNER_OCC[t.owner]??.62, support:OWNER_SUPPORT[t.owner]??.90, youth:1};
+    if(announce&&t.id===ME()){
+      const p=t.ownerPlan, fin=t.indie?'구단 수지 적자 없이':`모기업 지원 한도의 ${Math.round(p.support*100)}% 이하 사용`;
+      mail('구단주실',`${p.y}시즌 결산 목표와 보상`,
+        `정규시즌 ${p.rank}위 이내 · 홈 관중 점유율 ${Math.round(p.crowd*100)}% 이상 · 국내 24세 이하 선수 1명 이상(223타석 또는 80이닝) · ${fin}. 네 가지 중 ${OWNER_GOAL_MIN}개를 달성하면 계약 연장 심사${t.indie?'를 받습니다.':' 자격과 다음 시즌 추가 영입 예산을 받습니다.'}`,
+        {kind:'구단주',acts:[{l:'목표 보기',a:'go',v:'club:owner'}]});
+    }
+  }
+}
+function ownerYouthCount(tid,y){
+  const rows=p=>seasonTotalT(p,y,'1군',tid);
+  const P=Object.values(G.players).filter(p=>!p.foreign&&p.age<=24&&(p.hist||[]).some(h=>h.y===y&&h.t===tid&&h.lvl==='1군'));
+  const n=P.filter(p=>{const h=rows(p);return h&&(p.isP?h.outs>=240:h.pa>=223);}).length;
+  return n+Object.values(G.arch||{}).filter(p=>p&&!G.players[p.id]&&!p.foreign&&p.age<=24&&p.y===y).filter(p=>{
+    const rows=(p.rows||[]).filter(h=>h.y===y&&h.t===tid);
+    return p.isP?sum(rows.map(h=>h.outs||0))>=240:sum(rows.map(h=>h.pa||0))>=223;
+  }).length;
+}
+function ownerSeasonStatus(tid,rank,fin,attendance,projection,y=G.year){
+  const t=team(tid), p=t?.ownerPlan;
+  if(!p||p.y!==y)return null;
+  const g=tid===ME()&&G.goals?.y===p.y?G.goals:null;
+  const rankGoal=g?.rank??p.rank, A=attendance??G.sea?.att?.[tid], occ=A?.cap>0?(A.att??A.sum)/A.cap:null;
+  const money=fin?t.indie?fin.net+(fin.back||0)-(fin.capital||0):fin.supCap>0?fin.support/fin.supCap:0:projection??null;
+  const youth=ownerYouthCount(tid,p.y);
+  return {
+    rank:{target:rankGoal,value:rank??null,ok:rank!=null&&rank<=rankGoal},
+    crowd:{target:p.crowd,value:Number.isFinite(occ)?occ:null,ok:Number.isFinite(occ)&&occ>=p.crowd},
+    youth:{target:p.youth,value:youth,ok:youth>=p.youth},
+    finance:{target:t.indie?0:p.support,value:money,ok:money!=null&&(t.indie?money>=0:money<=p.support)}
+  };
+}
+function ownerGoalTrust(delta){ return Math.min(delta,4); }
+function ownerSeasonSettle(t,y,rank,fin,attendance){
+  if(!ownerRealOn()||t.ownerPlan?.y!==y)return null;
+  if(t.ownerResult?.y===y)return t.ownerResult;
+  const goals=ownerSeasonStatus(t.id,rank,fin,attendance,null,y);
+  const met=Object.values(goals).filter(x=>x.ok).length, earned=met>=OWNER_GOAL_MIN;
+  const bonus=earned&&!t.indie?Math.round(OWNER_GOAL_BONUS*ecoIdx(y+1)):0;
+  if(bonus)b3GiftNext(t,bonus,'s');
+  return t.ownerResult={y,goals,met,earned,bonus,delta:OWNER_GOAL_DELTA[met]};
+}

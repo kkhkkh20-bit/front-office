@@ -76,12 +76,12 @@ function b3OpsCutMig(t){ if(t.indie)return; const r=t.b3; if(r&&r.cutO>0&&r.cutO
 function b3NsMig(t){ const r=t.b3; if(!r||r.oMe==null)return; if(r.nsx==null){ let due=0; try{ const N=newStadAcct(t.id); if(N&&((N.paid||0)>0||r.src==='mig'))due=Math.round(newStadDue(t.id)||0); }catch(e){} r.nsx=due; if(due)r.oMe=Math.round(r.oMe-due); }
   /* same for loan interest (r.lix): the interest the base projected for loans that already existed when the record was made (taken on or before r.d) */
   if(r.lix==null){ let li=0; try{ const L=loanList(t.id).filter(l=>(l.d??0)<=r.d), end=finYearEnd(); for(const l of L)li+=(l.accI||0)+l.bal*l.rate*Math.max(0,end-l.from)/365; }catch(e){} li=Math.round(li); r.lix=li; if(li)r.oMe=Math.round(r.oMe-li); } }
-function b3Daily(){ if(!b3On())return; for(const t of G.teams){ b3Of(t.id); b3OpsCutMig(t); b3NsMig(t); if(t.indie)try{ b3IndieCover(t.id); }catch(e){} if(G.day%7===0)try{ b3AiOps(t); }catch(e){} } }
+function b3Daily(migrate=false){ if(!b3On())return; for(const t of G.teams){ const r=b3Of(t.id); if(r)ownerCapitalInit(t,r); b3OpsCutMig(t); b3NsMig(t); if(migrate&&r?.cx)continue; if(t.indie)try{ b3IndieCover(t.id); }catch(e){} if(G.day%7===0)try{ b3AiOps(t); }catch(e){} } }
 /* old saves: derive this season's budgets from the current (locked) budget. Idempotent (only when missing), no RNG */
-function b3Migrate(){ if(!b3On()||!G.teams.length)return; try{ b3Daily(); }catch(e){} }
+function b3Migrate(){ if(!b3On()||!G.teams.length)return; try{ b3Daily(true); ownerSeasonStart(G.day); }catch(e){} }
 function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; } return r.oMe; } return r.R0; }
 function b3OpsUsed(tid,r){ return b3MeRun(tid)?b3OpsNow(tid):r.R0+r.uO; }
-function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0), p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
+function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-(r.cx?r.cx.base+r.cx.net:0), p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
 /* allowance / used / left for 's' (영입), 'p' (연봉), 'o' (운영) */
 function b3Row(tid,k){ const r=b3Of(tid); if(!r)return null; const A=b3Allow(tid,r), a=Math.round(A[k]), u=Math.round(k==='s'?r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0):k==='p'?capInfo(tid).pay:b3OpsUsed(tid,r)); return {a,u,left:a-u}; }
 function b3Left(tid,k){ const x=b3Row(tid,k); return x?x.left:null; }
@@ -110,17 +110,18 @@ function b3Set(tid,v){ const R0=b3MoveRange(tid); if(!R0)return '올해 예산�
 const B3_MO_R=.2, B3_MO_TR=35, B3_MO_PEN=-1;
 function b3MoBase(r){ return Math.max(0,r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain); }
 function b3OpsRange(tid){ const r=b3Of(tid); if(!r)return null; const t=team(tid), mo=r.mo||0, s=Math.max(0,b3Left(tid,'s')), o=Math.max(0,b3Left(tid,'o'));
+  if(r.cx)return {lo:mo-o,hi:mo+s,mo,cap:ownerMoveCap(r),no:(t.trust??55)<OWNER_MOVE_TRUST};
   if(t.indie)return {lo:mo-o,hi:mo+s,mo,free:true};
-  const cap=Math.round(b3MoBase(r)*B3_MO_R), no=(t.trust??50)<B3_MO_TR; return {lo:Math.max(0,mo-o),hi:no?mo:Math.max(mo,Math.min(mo+s,cap)),mo,cap,no}; }
-function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; if(R0.no&&(+v||0)>R0.mo)return '구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.'; const r=b3Of(tid); r.mo=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); return r; }
+  const cap=Math.round(b3MoBase(r)*B3_MO_R), no=(t.trust??50)<B3_MO_TR; return {lo:Math.min(mo,Math.max(0,mo-o)),hi:no?mo:Math.max(mo,Math.min(mo+s,cap)),mo,cap,no}; }
+function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; if(R0.no&&(+v||0)>R0.mo)return '구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.'; const r=b3Of(tid), next=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); if(r.cx){ if(+v===R0.mo)return r; const why=ownerOpsMove(tid,next-R0.mo); if(why)return why; } else r.mo=next; return r; }
 function b3AiOps(t){ if(b3MeRun(t.id))return; const o=b3Left(t.id,'o'); if(o==null||o>=0)return; const R0=b3OpsRange(t.id); if(!R0||R0.hi<=R0.mo)return; b3OpsSet(t.id,R0.mo+Math.ceil(-o/100)*100); }
 /* cafe 12-04 (고양): an independent club's three budgets are all its own cash, so a 운영비 shortfall is covered from the 영입 money left (r.mo, the same move the
    예산 조정 panel makes). Every independent club, user and AI, every day and right when a camp is booked; parent clubs keep the owner's limit. Returns the amount moved. No RNG */
 function b3IndieCover(tid,need=0){ const t=team(tid); if(!t||!t.indie)return 0; const r=b3Of(tid); if(!r)return 0; const o=b3Left(tid,'o'); if(o==null)return 0;
-  const short=Math.max(0,(+need||0)-o); if(short<=0)return 0; const s=Math.max(0,b3Left(tid,'s')), mv=Math.min(Math.ceil(short/100)*100,Math.floor(s/100)*100); if(mv<=0)return 0;
-  r.mo=Math.round((r.mo||0)+mv); return mv; }
+  const short=Math.max(0,(+need||0)-o); if(short<=0)return 0; const s=Math.max(0,b3Left(tid,'s')), approved=r.cx?Math.min(s,ownerMoveCap(r)):s, mv=Math.min(Math.ceil(short/100)*100,Math.floor(approved/100)*100); if(mv<=0)return 0;
+  if(r.cx)return ownerTransfer(tid,'s','o',mv)?0:mv; r.mo=Math.round((r.mo||0)+mv); return mv; }
 /* 운영비 an independent club can still spend: 운영비 left + 영입 money left (fungible). Others: 운영비 left */
-function b3OpsFungible(tid){ const o=b3Left(tid,'o'); if(o==null)return null; const t=team(tid); return t&&t.indie?o+Math.max(0,b3Left(tid,'s')):o; }
+function b3OpsFungible(tid){ const o=b3Left(tid,'o'); if(o==null)return null; const t=team(tid); if(!t?.indie)return o; const s=Math.max(0,b3Left(tid,'s')); const r=t.b3; if(!r?.cx)return o+s; const extra=Math.floor(Math.min(s,ownerMoveCap(r))/100)*100; return o+(extra&&!ownerTransferCheck(tid,'s','o',extra)?extra:0); }
 function b3Move(tid,amt){ const r=b3Of(tid); if(!r)return '올해 예산이 아직 없습니다.'; return b3Set(tid,r.mv+(+amt||0)); }
 /* owner 12-04 (FM 100분위): the unspent money of the three budgets (each line's 남음, floored at 0) is ONE pool the GM splits 연봉 | 영입 | 운영 (FM wage/transfer adjuster).
    연봉 ↔ 영입 is free (no cash-room / 영입-left limit beyond the pool). No line can go below what it already spent or committed (share >= 0; 연봉 used = committed payroll, winter = agreed next-season payroll).
@@ -137,7 +138,12 @@ function b3SplitFit(S,p,o){ o=clamp(Math.round(+o||0),S.oLo,S.oHi); p=clamp(Math
 function b3SplitPct(S,a,b){ return b3SplitFit(S,Math.round(S.pool*clamp(Math.round(a),0,100)/100),S.pool-Math.round(S.pool*clamp(Math.round(b),0,100)/100)); }
 function b3SplitSet(tid,w){ const S=b3Split(tid); if(!S)return '올해 예산이 아직 없습니다.'; const r=b3Of(tid), x=b3SplitFit(S,w&&w.p!=null?w.p:S.p,w&&w.o!=null?w.o:S.o);
   if(S.no&&x.o>S.o)return `구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.`;
-  r.mv=Math.round(r.mv+(x.p-S.p)); r.mo=Math.round((r.mo||0)+(x.o-S.o)); return r; }
+  const old=r.mv;
+  r.mv=Math.round(old+x.p-S.p);
+  if(r.cx){ const why=ownerOpsMove(tid,x.o-S.o); if(why){ r.mv=old; return why; } }
+  else r.mo=Math.round((r.mo||0)+(x.o-S.o));
+  return r;
+}
 /* parent-company event (Nov 12) after the record was made: scale the owner's money the same way */
 function b3PcEv(t,m,cm){ const r=t.b3; if(!r||r.fy!==sponSeason()||!(m>0))return; r.sign=Math.round(r.sign*m); if(r.fab)r.fab=Math.round(r.fab*m); r.room=Math.round(r.room*m); r.D=Math.round(r.D*m); if(cm>0&&r.line)r.line=Math.round(r.line*cm); r.pcm=m; }
 /* settlement: snapshot every club before the books move, then carry/cut into next year */
