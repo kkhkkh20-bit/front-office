@@ -21,7 +21,7 @@ const y0=G.year; const out={y0,seasons:[]};
 const dump=y=>{ const P=[]; const rpw=warLeague(y,'1군').rpw; for(const p of Object.values(G.players)){ if(p.isP)continue; const h=seasonTotal(p,y,'1군'); if(!h||!(h.dz||h.fd&&h.fd.C))continue;
   const raw=dzSeason(h,true), shown=dzSeason(h); if(!raw)continue; let war=null; try{ war=warOf(h,p); }catch(e){}
   const rows=raw.rows.map((r,i)=>({pos:r.pos,ch:r.ch,ex:r.dm+r.e-r.xo-r.xe,oaaRaw:r.oaa,oaa:shown.rows[i].oaa,e:r.e,xe:r.xe,dpo:r.dpo,dpm:r.dpm,dpr1:r.dpo?r.dpr/BX_DPV:0,arm:r.arm,cr:r.cr,sb:r.sb,cs:r.cs,runs:r.runs}));
-  P.push({id:p.id,name:p.name,t:p.team,pa:h.pa||0,g:h.g||0,war,fieldRaw:raw.runs,rows,def:p.r&&p.r.def}); }
+  P.push({id:p.id,name:p.name,t:p.team,pa:h.pa||0,g:h.g||0,war,fieldRaw:raw.runs,drsT:shown.drs,pos:shown.pos,rows,def:p.r&&p.r.def}); }
   out.seasons.push({y,rpw,P}); };
 runTo('season1',()=>G.ps&&G.ps.done,600); dump(y0);
 return out;`;

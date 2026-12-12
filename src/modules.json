@@ -284,6 +284,7 @@
       "src/engine/career/84c_person_rels_pl.js",
       "src/engine/career/84d_family.js",
       "src/engine/career/84d_bonds.js",
+      "src/engine/career/84e_affinity.js",
       "src/engine/draft/13g_am_rival.js",
       "src/engine/market/93_waivers.js",
       "src/engine/draft/94_second_draft.js",
@@ -313,6 +314,7 @@
       "src/engine/progression/07l_limits.js"
     ],
     "ui": [
+      "src/ui/assets/78b_club_vectors.js",
       "src/ui/runtime/00_core.js",
       "src/ui/runtime/52_reading_state.js",
       "src/ui/runtime/53_context_navigation.js",
@@ -460,6 +462,7 @@
       "src/ui/media/48_interview.js",
       "src/ui/career/49_person_cards.js",
       "src/ui/career/49b_bonds.js",
+      "src/ui/career/49c_affinity.js",
       "src/ui/market/50_offer_consult.js",
       "src/ui/components/51_table_pager.js",
       "src/ui/components/52_panel_flow.js",
