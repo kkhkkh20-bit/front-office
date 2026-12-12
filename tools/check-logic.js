@@ -23652,6 +23652,93 @@ T('[패치 사진 12-12] 사진 항목은 게임·첫 화면 공지 모두 지�
   ok(/class="tpn-f"><img src="assets\\/pn\\/[^"]+\\.webp" alt="" width="720" height="\\d+" loading="lazy"/.test(html),'첫 화면 공지 사진 없음');
   ok(!html.includes('<li>assets/pn/'),'사진 경로가 글 항목으로 나옴');
 });
+T('[review4 1212] 고교 기존 카드 재사용은 다음 본 난수도 보존하고 새 카드만 후보 난수를 쓴다(review6 반영)',()=>{
+  fresh(); const S=Object.values(schList())[0], c=S.coach;
+  c.age=53; c.sh={age:66,rep:78,ob:null};
+  const make=schNewCoach0;
+  try{schNewCoach0=()=>({age:51,rep:77,ob:null}); schShadowNext(S,c);}finally{schNewCoach0=make;}
+  const shadow=JSON.stringify(c.sh), ca=G.cmarket, sa=G.scoutMarket, old=G.schOut, names=_nmSet, nameDay=_nmDay;
+  const existing={id:'c'+c.id,hs:S.n,hsCoach:c.id,name:c.name,role:'fm'};
+  const run=keep=>{
+    c.sh=JSON.parse(shadow); G.cmarket=keep?[existing]:[]; G.scoutMarket=[]; G.schOut=keep?[{id:existing.id,k:'c',n:S.n}]:[];
+    _nmSet=null; _nmDay=null; // Start both comparisons with the same name availability.
+    __seed(1212); const card=schToMarket(S), calls=__rngCalls(); const next=R();
+    ok([...(G.cmarket||[]),...(G.scoutMarket||[])].filter(x=>schPerson(x)===c.id).length===1,'시장 후보 중복 없음');
+    if(keep)ok(card===existing,'이미 공개된 카드 재사용');
+    const before=__rngCalls(); ok(schToMarket(S)===card&&__rngCalls()===before,'같은 그림자의 같은 카드 재조회에는 추가 추첨 없음');
+    return {calls,next};
+  };
+  // Old: review4 expected a discarded new-card draw even on reuse. New: deployed review6 restores zero draws; also verify the next main value.
+  try{__seed(1212);const expected=R(),a=run(false),b=run(true);ok(a.calls>0&&b.calls===0&&b.next===expected,'새 카드만 난수를 쓰고 기존 카드의 다음 본 난수 보존 '+JSON.stringify([a,b,expected]));}
+  finally{G.cmarket=ca;G.scoutMarket=sa;G.schOut=old;_nmSet=names;_nmDay=nameDay;}
+});
+T('[지도자 세계2] 일반 프로 코치도 고교로 복귀하고 연수 출신과 제한된 보조 자리를 나눈다',()=>{
+  fresh(); G.cpool=[]; G.cptr=[];
+  for(const S of Object.values(schList()))delete S.cpAssist;
+  for(let i=0;i<24;i++)G.cpool.push({id:'sw2-'+i,nm:'지도자'+i,a:36,sk:60,dv:66,y:G.year,ch:i<6?[[G.year-2,G.year-1,'p',G.user,'fp']]:[],src:i<6?'p':'t',...(i<6?{}:{track:{src:'draft'}})});
+  const calls=__rngCalls(), rng=__rngState(); cpSchoolYear(G.cpool);
+  const placed=Object.values(G.schools).map(s=>s.cpAssist).filter(Boolean);
+  ok(placed.length===CP_SCH_N&&placed.filter(x=>x.src==='p').length===CP_SCH_BACK,'프로 복귀와 전체 보조 자리 한도');
+  ok(new Set(placed.concat(G.cpool).map(x=>x.id)).size===24&&placed.length+G.cpool.length===24,'복제·소실 없음');
+  cpSchoolYear(G.cpool); ok(Object.values(G.schools).filter(s=>s.cpAssist).length===CP_SCH_N,'재호출로 자리 증가 없음');
+  ok(__rngCalls()===calls&&__rngState()===rng,'배치 본 난수 불변');
+});
+T('[지도자 세계2] 고교 실무 경력은 지도 능력을 키우며 일반 프로 출신을 연수 출신으로 바꾸지 않는다',()=>{
+  fresh(); const schools=Object.values(schList()).slice(0,2), y=G.year;
+  for(const S of Object.values(G.schools))delete S.cpAssist;
+  G.cpool=[]; G.hs5={years:{[y]:{rank:schools.map(s=>[s.n])}}};
+  schools[0].cpAssist={id:'sw2-trained',nm:'연수 지도자',a:25,sk:54,dv:60,y,ch:[],src:'t',track:{src:'draft'}};
+  schools[1].cpAssist={id:'sw2-pro',nm:'프로 지도자',a:40,sk:80,dv:82,y,ch:[[y-2,y-1,'p',G.user,'pc']],src:'p'};
+  const calls=__rngCalls(), rng=__rngState(); cpSchoolFinish(G.cpool);
+  const [a,b]=G.cpool; ok(a.sk===62&&a.dv===66&&a.track.qual===y,'완료한 고교 경력과 실제 순위');
+  ok(!b.track&&b.sk===80&&b.dv===82,'프로 복귀를 연수 출신으로 잘못 세지 않음');
+  const saved=JSON.stringify(G.cpool); cpSchoolFinish(G.cpool); ok(JSON.stringify(G.cpool)===saved,'완료 경력 재적용 없음');
+  ok(__rngCalls()===calls&&__rngState()===rng,'경력 성장 본 난수 불변');
+});
+T('[지도자 세계2] 사용자·AI의 2군 지도자 성장은 동일하며 겨울 재호출·세계 생성에 안전하다',()=>{
+  fresh(); const y=G.year, tid=G.teams.find(t=>t.id!==G.user).id;
+  G.day=dnum(y,11,10); G.cpool=[];
+  for(const S of Object.values(schList()))delete S.cpAssist;
+  const ability={...cAb(G.coach[G.user].fp)};
+  for(const id of [G.user,tid]){const c=G.coach[id].fp; c.cpTrack={src:'draft',farm:y}; c.ab={...ability};for(const d of CDOM.fp)c.ab[d]=65;c.ab.yng=68;c.ab.ana=65;coachSync(c);delete c.cpGrowY;}
+  const calls=__rngCalls(), rng=__rngState();
+  WORLD_BUILD++;try{cpPrepareYear();ok(!G.coach[tid].fp.cpGrowY,'세계 생성 중 성장 꺼짐');}finally{WORLD_BUILD--;}
+  cpPrepareYear(); const a=G.coach[G.user].fp,b=G.coach[tid].fp;
+  ok(JSON.stringify(a.ab)===JSON.stringify(b.ab)&&a.sk===b.sk&&a.dv===b.dv,'두 구단 같은 입력 같은 성장');
+  const saved=JSON.stringify([a.ab,b.ab]); cpPrepareYear();ok(JSON.stringify([a.ab,b.ab])===saved,'겨울 성장 멱등');
+  ok(__rngCalls()===calls&&__rngState()===rng,'성장 본 난수 불변');
+});
+T('[지도자 세계2] 고교 후보의 지도·육성 능력을 프로 변환에서 보존하고 다양한 2군 보직을 연다',()=>{
+  fresh(); G.cmarket=[];
+  const calls=__rngCalls(), rng=__rngState(), roles=new Set();
+  for(let i=0;i<30;i++){
+    const c=cpToMarket({id:'sw2-market'+i,nm:'학교 지도자'+i,a:29,sk:66,dv:70,y:G.year,ch:[[G.year-1,G.year-1,'a','시험고',null]],src:'h',track:{src:'draft',qual:G.year},P:0});
+    ok(cvacYears(G.user,c)===3&&cvacYears(G.teams.find(t=>t.id!==G.user).id,c)===3,'두 구단 자동 육성 계약은 같은 3년');
+    roles.add(c.role);ok(cpFarmRole(c.role)&&!!cpFirstWhy(c,'bc'),'첫 프로 보직은 2군이며 1군 직행 불가');
+    ok(Math.abs(c.sk-66)<=2&&Math.abs(c.dv-70)<=1,'표시 능력이 무관한 생성 후보 능력으로 희석되지 않음');
+  }
+  ok(roles.size>=4,'타격 한 보직에만 몰리지 않음');
+  ok(__rngCalls()===calls&&__rngState()===rng,'후보 변환 본 난수 불변');
+});
+T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선호·연봉·이동 함수로 채운다',()=>{
+  fresh(); const y=G.year, ids=[G.user,G.teams.find(t=>t.id!==G.user).id]; G.cmarket=[];
+  for(const tid of ids){
+    const c={...G.coach[tid].fp,id:'sw2-role-'+tid,cp:'sw2-role-'+tid,name:'공용 보직 지도자',age:33,role:'fp',clan:null,sal:100,cpTrack:{src:'draft',farm:y},ch:[[y,y,'p',tid,'fp']],ab:Object.fromEntries(Object.keys(CAB).map(k=>[k,72]))};
+    delete c.prY;delete c.rmY;c.sisAway=0;staffCt(c,2,y);coachSync(c);G.coach[tid].fp=c;G.coach[tid].bp=null;
+  }
+  const state=__rngState(), calls=__rngCalls(); G.day=dnum(y,7,1);
+  for(const tid of ids)ok(coachMoveTerms('fp','bp',tid).why&&cpVacPromotion(tid,'bp',true)===null,'두 구단 모두 2군 한 시즌 전에는 막음');
+  G.day=dnum(y,11,10);
+  for(const tid of ids){
+    const c=G.coach[tid].fp, T=coachMoveTerms('fp','bp',tid), expected=cRoleSkDv(c,'bp');
+    ok(!T.why&&!T.old,'같은 메뉴의 빈자리 이동 조건');
+    const out=cpVacPromotion(tid,'bp',true);
+    ok(out?.c===c&&G.coach[tid].bp===c&&!G.coach[tid].fp,'정해진 pc가 차 있어도 실제 bp 공석으로 이동');
+    ok(c.sal===T.sal&&c.sk===expected.sk&&c.dv===expected.dv&&c.rmY===y,'같은 비용·능력·횟수 제한');
+    ok(c.ch.some(e=>e[4]==='fp')&&c.ch.some(e=>e[4]==='bp'),'실제 2군·1군 경력');
+  }
+  ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
