@@ -4,7 +4,7 @@
 .lim-chip.lim-bad{border-color:var(--bad);color:var(--bad)}
 .lim-line{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:100%}
 .lim-why{margin:0;font-size:var(--ui-caption,12px);color:var(--bad)}
-.lim-up .lim-sub{font-size:var(--ui-caption,12px);font-weight:400;opacity:.8}
+.lim-up .lim-sub{margin-left:8px;font-size:var(--ui-caption,12px);font-weight:400;opacity:.8}
 .lim-list{display:flex;flex-direction:column;gap:4px}
 .lim-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;width:100%;min-height:36px;padding:4px 8px;border:1px solid var(--line,#2c3a4a);border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font-size:var(--ui-body,13px)}
 .lim-row b{flex:1 1 auto;min-width:0}

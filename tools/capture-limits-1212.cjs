@@ -34,7 +34,7 @@ async function frame(page){ return page.evaluate(()=>({vw:innerWidth,sw:document
       await page.evaluate(setup);
       const shots=[
         ['schedule',()=>A.calOpen(),'.lim-up'],
-        ['trade',()=>A.go('trade:table'),'.dlb .lim-chip'],
+        ['trade',()=>A.go('trade:table'),'.dlb'],
         ['talk',()=>A.meetOpen('pl:'+window.__limP),'.mt-opts .lim-chip'],
         ['owner',()=>A.go('club:owner'),'.lim-chip'],
       ];
