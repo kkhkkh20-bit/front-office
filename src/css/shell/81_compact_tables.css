@@ -1,0 +1,154 @@
+/* The frame reserves the same space as the two header tracks. */
+@media(min-width:1100px){
+ #app .fm-context{gap:0;padding:0}
+ #app .fm1 .fm-context strong{font-size:var(--ui-heading);line-height:20px}
+ #app .fm1 .gsearch{flex:0 0 36px;margin:0}
+ #app .fm1 .gsearch-toggle{padding:4px;justify-content:center}
+ #app .fm1 .gsearch-toggle :is(span,kbd){display:none}
+ #app .fm1 .fm-meta{gap:4px}
+ #app .fm1 .fm-meta .chipn{padding-inline:6px}
+ #app .fm2 .fm-sub :is(.subtabs,button,.fm-ttl){min-height:0;padding-block:0;line-height:24px}
+ #app .fm2 .fm-sub nav.subtabs>button{padding-block:0;min-height:0;line-height:22px;height:auto}
+ #app .fm2 .fm-sub{align-self:center}
+ #app main.ws-frame:has(.roster-list,.stx-page,.tf,.free-workspace,.try-t,.fin-rep,.sch){padding-block:4px}
+ #app main.ws-frame:has(.roster-list){padding-block:0}
+}
+@media(min-width:1100px) and (max-width:1240px){
+ #app .fm1 .fm-meta .chipn.bud>.bud-f{display:none}
+ #app .fm1 .fm-meta .chipn.bud>.bud-m{display:inline}
+ #app .fm1 .fm-r{gap:1px}
+}
+/* A compact filter uses the same dialog, selection and reset handlers as a full filter. */
+#app .fbar-compact .fbar-row{align-items:center;gap:4px}
+#app .fbar-compact .fbar-body .fbar-g{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#app .fbar-compact .fbar-body select{flex:0 1 65%;min-width:0}
+#app .fbar-compact .fbar-row select{padding-inline:8px;min-width:0}
+#app .roster-list .roster-caption .roster-tools{display:flex;flex:0 0 auto;order:0;margin-right:auto}
+#app .roster-list .roster-caption .rseg-cap{margin:0;order:-1;padding:0;border:0;background:none}
+#app .roster-list .rseg-cap button.on{box-shadow:inset 0 -2px var(--acc);background:var(--panel);border-color:transparent}
+#app .roster-list .roster-caption .roster-fbar{margin:0}
+#app .roster-caption :is(.rcnt-cap,.rh-cap,.roster-stat-basis){order:1}
+#app .roster-list table.rt td{height:auto;padding-block:1px}
+#app .roster-list table.rt .p-state-cond,#app .roster-list table.rt .p-state-cond svg{width:28px;height:28px}
+#sheet .pfh-t :is(th,td){padding-block:2px}
+@media(max-width:1099px){
+ #app .roster-list table.rt .pn{display:flex;max-width:none;gap:4px}
+ #app .roster-list table.rt .pn>span{display:flex;align-items:center;gap:0 2px;flex-wrap:wrap;line-height:14px}
+ #app .roster-list table.rt .pn>span>*{white-space:nowrap;line-height:14px;margin:0}
+ #app .roster-list table.rt .rt-player-name{max-width:6em;overflow:hidden;text-overflow:ellipsis}
+ #app .roster-list table.rt td{white-space:nowrap;padding-block:0}
+}
+#app .roster-list table.rt .trait-preview:not([open]){max-inline-size:8em}
+#app .roster-list .trait-preview summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .roster-list table.rt .rt-ext{cursor:pointer;align-items:center;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:4px;min-height:var(--ui-control-compact);display:inline-flex;margin:0 0 0 4px;vertical-align:middle}
+#app .roster-list table.rt :is(th,td):is(.rtc-cur,.rtc-fut,.rtc-ops,.rtc-era,.rtc-war,.rtc-sal,.rtc-ct){
+ font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);
+ background-image:linear-gradient(rgb(100 170 255/.06),rgb(100 170 255/.06))
+}
+#app .roster-list table.rt :is(.rtc-cur,.rtc-g,.rtc-sal){border-left:1px solid var(--line2)}
+#app .roster-list table.rt tr:hover>td:not(:first-child){background-color:var(--panel2)}
+@media(min-width:1100px){
+ #app .roster-page .card.roster-list{padding:0 4px 4px;gap:0;border-radius:0}
+ #app .roster-list.card.ws-panel>.roster-caption.row{margin:0;padding:0 4px;gap:4px;min-height:0;flex-wrap:wrap}
+ #app .roster-list .roster-caption .rseg-cap button{padding:0 8px;min-height:28px}
+ #app .roster-list .roster-caption :is(.btn,select){min-height:28px;padding-block:0}
+ #app .roster-list .roster-caption .rh-act .btn{padding-inline:6px}
+ #app .roster-list .fbar-row select[data-list-action=rscope]{width:94px}
+ #app .roster-list .fbar-row select[data-list-action=rpos]{width:124px}
+ #app .roster-list .roster-caption .rcnt-cap{padding-inline:4px}
+ #app .roster-list table.rt th{height:auto;padding-block:0;line-height:17px}
+ #app .roster-list table.rt .grp td{height:auto;line-height:18px}
+ #app .roster-list table.rt .pn{display:flex;white-space:nowrap}
+ #app .roster-list table.rt .rtc-traits{min-inline-size:0}
+ #app .roster-list>.r2link{margin-top:4px}
+}
+/* Reports: keep context beside controls and let the list take remaining space. */
+#app :is(.free-workspace,.tf,.tf-l,.tf-fa,.foreign-candidates,.sch,.sch-wk,.sch-list){gap:4px}
+#app :is(.free-workspace,.tf-top,.sch-wk,.sch-list,.tf-fa,.foreign-candidates,.fin-rep>.ws-scroll>.card:first-child,.ws-panel:has(.try-t)){padding-block:4px}
+#app :is(.tf-fa,.foreign-candidates,.sch-list,.sch-wk,.fin-rep .card,.ws-panel:has(.try-t))>.row:first-child,
+#sheet .pfh>.row:first-child{min-height:0;margin-block:-4px 4px;padding-block:4px}
+#app .free-heading>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+#app .free-heading p,#app .foreign-candidates .fo-links{margin:0}
+#app .free-table :is(th,td),#app .fr-t :is(th,td){padding-block:4px}
+#app :is(.tf-fa,.foreign-candidates,.sch-list) .sf-t :is(td,th){padding-block:3px}
+#app .sch-d{min-height:0;padding:4px;gap:4px}
+#app .sch-g{padding:4px}
+#app .tf-top .tf-k{padding:4px 8px;gap:0}
+#app .tf-top .tf-k b{font-size:var(--ui-heading);line-height:20px}
+#app .tf-top .tf-k :is(i,span){line-height:16px}
+#app .tf-top .fgc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+#app .tf-top .fgc :is(.fgc-st,.fgc-line){margin:0}
+#sheet .pf-screen.detail-page{gap:4px;padding-block:4px}
+#sheet .pf-screen .pfh{padding-block:4px}
+@media(min-width:1100px){
+ #app .free-workspace{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr) auto}
+ #app .free-workspace>:is(.free-list,.free-pages,.free-rules){grid-column:1/-1}
+ #app .tf .tf-fa>.fbar,#app .tf .foreign-candidates>.fbar{margin-block:0}
+ #app .tf .tf-k{min-height:0}
+ #app .tf .tf-k:has(>i){display:flex;flex-flow:row wrap;align-items:center;align-content:center;gap:0 8px}
+ #app .tf .tf-k>i{flex-basis:100%}
+}
+@media(max-width:699px){
+ #app .shell .top .tbar{min-height:0;padding-block:2px}
+ #app main.ws-frame .subtabs.ph-hoist{padding-block:0;min-height:0}
+ #app .roster-page.ws-page{gap:4px}
+ #app .roster-page .roster-heading{margin:0;gap:4px}
+ #app .roster-list .roster-caption .roster-tools{margin:0 0 0 auto}
+ #app .roster-list .roster-caption .rseg-cap button{padding-inline:6px}
+ #app .roster-list .roster-tools .fbar-row select{max-width:94px}
+ #app .fbar-compact .fbar-row select{min-height:40px}
+ #app .roster-list .tw[data-tw-scroll] .rt .rtc-traits{min-inline-size:0}
+ #app .roster-list .rt .trait-preview:not([open]){max-inline-size:7em}
+ #app main.ws-frame .fahero.live{padding:4px 8px;margin:0;gap:0}
+ #app .fahero.live span{line-height:16px;font-size:var(--ui-caption)}
+ #app .ws-panel>.market-tools{flex-wrap:wrap;gap:4px}
+ #app .ws-panel>.market-tools .fbar{margin:0}
+ #sheet .pf-topnav .pf-masthead{padding-block:4px;gap:4px}
+ #sheet .pf-topnav .pf-name{gap:8px}
+ #sheet .pf-topnav .pf-name img.av.big{width:64px;height:64px;min-width:0}
+ #sheet .pf-topnav .pf-name h2.sec{font-size:var(--ui-heading);line-height:20px}
+ #sheet .pf-topnav .pf-contract-head{padding-block:0}
+ #sheet .pf-topnav .pf-contract-head>span{padding:0;gap:0}
+ #sheet .pf-topnav .pf-toolbar{padding-block:0}
+}
+#app .free-workspace .free-list{flex:1;overflow:auto;min-height:0}
+#app .free-workspace .free-table{min-width:850px}
+#app .free-table :is(th,td){display:table-cell}
+#app .free-table th:first-child{position:sticky;left:0}
+#app .free-workspace .free-table .free-player{position:sticky;left:0}
+#app .roster-caption .roster-fbar>.fbar-row{flex:none;min-width:0}
+#app .roster-list .roster-fbar .fbar-p{white-space:normal}
+@media(min-width:1100px){
+ #app .market-tools{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+ #app .market-tools .fo-links{width:auto;flex:none}
+ #app .market-tools .fo-fbar{margin-left:auto}
+ #app .tf .tf-fa>.row:first-child{margin-bottom:0}
+ #app .roster-list .rt .rtc-name .pn>span{display:flex;align-items:center;gap:2px;white-space:nowrap;min-width:0}
+ #app .roster-list .rt .rtc-name .pn>span>:not(.rt-player-name){flex:none}
+ #app .roster-list .rt .rtc-name .pn .jn{margin:0}
+ #app .roster-list .rt .rtc-sal .rt-ext{padding-inline:4px}
+ #app .roster-list table.rt td.rtc-traits .trait-preview:not([open]){max-inline-size:6em}
+ #app .roster-list .rt-player-name{display:inline-block;vertical-align:bottom;max-width:6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app .roster-list table.rt :is(td,th):not(.rtc-name,.rtc-cur){padding-inline:2px}
+ #app .roster-list table.rt .rtc-name{padding-inline:6px}
+ #app .roster-list table.rt .rtc-ct{max-width:none}
+ #app .roster-list .rt .rtc-name .pn{min-width:156px;max-width:168px;gap:4px}
+}
+@media(max-width:700px){
+ #app .free-workspace .free-table .free-player{min-width:112px;max-width:128px;width:128px}
+ #app .free-workspace .free-table :is(th,td):last-child{position:static}
+}
+/* Preserve the header when the scrolling element is the panel, not the table. */
+#app .roster-list .rt thead th{position:sticky;top:0;background-color:var(--head)}
+#app .free-workspace .free-table>thead{position:sticky;top:0;z-index:5;background:var(--panel2)}
+#app .free-workspace .free-table th:first-child{background:var(--panel2)}
+@media(min-width:1100px){
+ #app .fin-rep .fr-tw,#sheet .pf-screen .pfh-tw{overflow:visible}
+ #app .fin-rep .fr-t thead th,#sheet .pf-screen .pfh-t thead th{position:sticky;top:0;z-index:3;background:var(--head)}
+ #app .roster-caption .rh-cap .rh-act{gap:4px}
+ #app .roster-list .roster-caption .rh-cap{gap:4px}
+}
+@media(max-width:699px){
+ #app .ws-panel:has(.try-t)>.chips{margin-block:4px;gap:4px}
+ #app .ws-panel:has(.try-t)>.chips button{padding-inline:6px}
+}

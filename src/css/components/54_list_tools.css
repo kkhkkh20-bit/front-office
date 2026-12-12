@@ -132,7 +132,7 @@
 .fbar-selects>.fbar-row>.fbar-b,.fbar-selects>.fbar-row>.fbar-chips,.fbar-selects>.fbar-p{display:none!important}
 .fbar-selects>.fbar-row:empty{display:none}
 .fbar-selects .fbar-ig{display:inline-flex;align-items:center;gap:6px;min-width:0}
-.fbar-selects select{min-height:32px;max-width:190px;width:auto;padding:4px 26px 4px 9px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer}
+:is(.fbar-compact,.fbar-selects) select{min-height:32px;max-width:190px;width:auto;padding:4px 26px 4px 9px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer}
 @media(max-width:700px){.fbar-selects .fbar-ig{flex:1 1 42%}.fbar-selects select{flex:1;min-width:0;max-width:100%;min-height:var(--content-control-height,44px)}.fbar-selects .fbar-gl{font-size:12px}}
 
 .gsearch{position:relative;flex:0 1 290px;min-width:36px;margin-inline:auto}

@@ -82,14 +82,14 @@ async function main() {
           const items = [...document.querySelectorAll('.stx-page :is(.stx-select, .stx-tabs > button, [data-a=rcolPick], [data-a=stxQual])')];
           const alone = items.filter(b => b.matches('button') && !items.some(other =>
             other !== b && Math.min(rect(b).bottom, rect(other).bottom) > Math.max(rect(b).top, rect(other).top)));
-          return {top:header.top-rect(s.closest(".stx-page")).top, mainTop:header.top-main.top, head:header.height, row:Math.max(...rows.map(r=>r.height)),
+          return {viewportTop:header.top, top:header.top-rect(s.closest(".stx-page")).top, mainTop:header.top-main.top, head:header.height, row:Math.max(...rows.map(r=>r.height)),
             visible:rows.filter(r=>r.top>=header.bottom-0.5 && r.bottom<=Math.min(main.bottom,rect(s).bottom)).length,
             tabPadding:Math.max(...extra), alone:alone.map(b => b.textContent)};
         });
         console.log(width, tab, JSON.stringify(density));
         if (!process.env.STATS_BASE_HTML) {
           assert.ok(density.top <= 120 && density.head <= 32 && density.row <= 32, JSON.stringify(density));
-          if (width===1366) assert.ok(density.mainTop <= 120);
+          if (width===1366) assert.ok(density.viewportTop <= 120);
           assert.ok(density.visible >= (width===1366 ? 16 : 13), 'complete rows in viewport');
           assert.ok(density.tabPadding <= 20, 'tabs follow label width');
           assert.deepEqual(density.alone, []);

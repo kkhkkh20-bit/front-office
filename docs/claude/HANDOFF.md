@@ -578,3 +578,13 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - Code 8cd014039 from origin/main e1ab1bc21. Five league statistics tabs only. No separate brief found. See [density measurements and captures](top-slim-1213.md) for panel vs shell offsets. No deployment.
 - Both builds, static, stats and column browser checks, full newGame, 12-11 (133), 11-09b (37), and direct same-output (3×5) passed. Restored the missing stats fixture from 4daf36b6e and reran stats tables 1212 (2 passed).
+
+## 2026-12-13 top-slim-1213-ready
+- UI 5384181c7 based on main 75ad16263. No merge of ui-rules-sweep. Same navigation and table columns. See [matched captures and density](top-slim-1213/README.md).
+- Serial build, static, paired browser comparison, mobile columns, player tabs, free market, finance, stats, foreign market and calendar passed. Updated selectors for filter dialogs and section navigation. Finance now verifies the parent club restriction before exercising the independent club loan form.
+- 12-11 passed 133/133, 11-09b passed 36/36. Engine SHA-256 identical. Direct main comparison passed 3 seeds × 5 stages through open+40. Full newGame and main RNG check passed.
+
+### Combined top-slim branch
+
+- Merged 93e470552 and concurrent fc238b31d. League statistics start at 114px on PC, 31px rows. Roster rows 29-31px, history 29-30px. See the paired report for over-budget market lists and mobile shell offsets.
+- Rebuilt and verified static, byte-identical engine, column controls and paired screens after integration. Engine comparisons and logic groups above ran before the UI merge. No deploy.
