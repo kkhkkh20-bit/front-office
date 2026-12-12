@@ -518,6 +518,7 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 ## 2026-12-12 — scout-lock-1212-ready
 
-- Base main `ca82ed02e`, source implementation `29eb8170c`. Both scouting networks use club commitments in projected and settled expenses. Current and next-season terms carry through club changes. The domestic network shares the foreign network fee bands and uses the existing regional score.
+- Initial main `ca82ed02e`, integrated main `b05a85ce3`. Source implementation `29eb8170c` and overseas follow-up `b7e5bfadc`. Both scouting networks use club commitments in projected and settled expenses. Current and next-season terms carry through club changes. The domestic network shares the foreign network fee bands and uses the existing regional score.
 - User and AI assignment changes share the adaptation and reassignment dates. Former posts retain published reports and suspend weekly observation. Old saves backfill commitments deterministically. The scouting and fan operations screens use shared engine values.
+- Serial checks, counting targeted reruns after fixture repairs: rules 5/5, scouting 117/117, foreign 291/291, finance 92/92, `12-11` 129/129, `11-09b` 35/35. The foreign shortlist now uses the already published current-club range (`8a104595b`).
 - [Reproduction, comparison and captures](scout-lock-1212.md). The direct three-seed comparison matches through founding and setup. During pre-opening delegated play, the new assignment lock changes whether existing market-capped discovery runs, so the raw comparison and main draw totals diverge.
