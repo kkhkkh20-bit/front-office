@@ -20,7 +20,11 @@ async function run() {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', msg => {
-        if (msg.type() === 'error' && !msg.text().includes('net::ERR_FAILED')) errors.push([msg.text(), msg.location().url].join(' '));
+        const url = msg.location().url, message = msg.text();
+        const noCupWorker = message.includes('404') && /\/api\/cup(?:\/pub)?$/.test(url);
+        if (msg.type() === 'error' && !noCupWorker && !message.includes('net::ERR_FAILED')) {
+          errors.push([message, url].join(' '));
+        }
       });
       await page.route('https://**/*', route => route.abort());
       await page.goto(server.url);
