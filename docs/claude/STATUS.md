@@ -2,6 +2,11 @@
 
 Updated 2026-12-12.
 
+## ach-audit-1212-ready
+
+- Audited all 56 achievement IDs and repaired discretionary jersey retirement, award retries, draft-day GM attribution and association votes resolved after leaving office. [Audit and verification](ach-audit-1212.md).
+- Compared directly with merged main `74e017c69`. Same output and initial world matched. The three 12-11 failures also reproduced on that main.
+
 ## review89-fix-1212-ready
 
 - Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.

@@ -543,3 +543,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
 - [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
+
+
+## 2026-12-12 — ach-audit-1212-ready
+
+- Implementation `be5516684`, merged main `74e017c69` in `18526292c`. Audited all achievement IDs, added an edited-save notice and a seeded two-season audit runner. See [the audit](ach-audit-1212.md).
+- Build, static, 도전 (37/37), 11-09b (34/34), direct same-output (3 seeds, 5 stages) and full initial-world comparison passed. 12-11 (127/130) reproduced all three failures on the same main engine.
+- Seed 11 unlocked three achievements over 2026–2027. Chromium checks passed at 1366×768 and 390×844, with local captures in `artifacts/ach-audit-1212/`.
