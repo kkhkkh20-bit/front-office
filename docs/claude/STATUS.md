@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## mlb-grade-1212-ready
+
+- One evaluation scale: MLB scout grade (was 1:1 per-league n/80) and tryout label now use shared `absEvalTxt` (dv + curBand). Display only. Patch note on top. [Report](mlb-grade-1212.md). Main itself fails 14 해외 / 1 12-11 / 1 11-09b tests and same-output vs the stored baseline; branch results identical to main.
+
 ## staff-world-1212-ready
 
 - Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
