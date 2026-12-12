@@ -103,6 +103,7 @@ function regularTieFinish(P,day,s,g,ownRec){
   warFreeze(P.y);
   G.sea.fanRegular=fanAttendanceRows();
   P.upg=P.seeds.slice();
+  teamMeetingReview(P.y,P.order);
   histManagerFinish(G.teams.filter(t=>!P.seeds.includes(t.id)).map(t=>t.id),day,P.y);
   regularStartPlayoffs(P,day+2);
 }
@@ -111,17 +112,17 @@ function regularPostseasonStart(order,queue){
   const day=Math.max(G.day,G.cal.end+1), pending=queue.length>0;
   regularTieNotice(order,queue,day);
   stop('일정',pending?'정규 일정이 끝났습니다. 결정전을 치른 뒤 포스트시즌 대진을 확정합니다.':`정규시즌이 끝났습니다. 1위 ${tname(order[0].tid)}.`);
-  teamMeetingReview(G.year,order);
+  if(!pending)teamMeetingReview(G.year,order);
   const seeds=regularSeeds(order);
   const upg=[...new Set([...seeds,...queue.flatMap(q=>[q[1],q[2]])])];
   const P=G.ps={y:G.year,names:psNameSnapshot(G.year),seeds,order,res:{},done:false,upg,tbq:queue.slice(),regularTieOrder:true};
   for(const tid of upg)try{ entryUpgrade(tid,playersOf(tid).filter(canUp),'포스트시즌 최정예'); }catch(e){}
   for(const t of G.teams)try{ entryManage(t.id,false,true); }catch(e){}
+  histManagerFinish(G.teams.filter(t=>!upg.includes(t.id)).map(t=>t.id),G.day,G.year);
   if(pending){
     const q=P.tbq.shift();
     P.round='tb'; P.tbPos=q[0]; P.cur=regularTieSeries(order,q,day);
   }else{
-    histManagerFinish(G.teams.filter(t=>!seeds.includes(t.id)).map(t=>t.id),G.day,G.year);
     regularStartPlayoffs(P,G.day+2,true);
   }
 }
