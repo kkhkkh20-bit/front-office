@@ -25,6 +25,11 @@ Updated 2026-12-12.
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
+## ui-gaps-1212-ready
+
+- Base main b05a85ce3. Shared ordered panel packing; engine/save sources untouched. [Report and captures](ui-gaps-1212.md).
+- Before: 29 routes / 55 columns above 30%. After: desktop 269 and mobile 248 routes pass; situation 58.9% -> 3.5%. Builds, static, observer/state and full new-world guards pass. RAW same-output matches main for 3 seeds through open+40. Existing main failures: UI 10; 12-11 1/129; 11-09b 1/34 (missing fixture). No PR/Actions.
+
 ## Working constraints
 
 Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.

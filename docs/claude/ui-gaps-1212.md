@@ -84,7 +84,8 @@ PC 267개 메뉴·펼침 메뉴·상세 탭 경로에서 29개 경로·55개 열
 
 공백 측정은 별도 브라우저 컨텍스트로 격리했습니다. 기존 검사에서 1920px 점검 후 높이를 860px로 복원하던 부분은 지정한 768px로 복원하도록 고쳤습니다. 앞선 기능 검사의 확인창과 필터 상태도 최종 캡처에 이어받지 않습니다.
 
-- 빌드(HTML·엔진), check-static 통과했습니다.
+- 빌드(HTML·엔진), check-static(최상위 선언 14,498개) 통과했습니다.
+- 새 게임 전체 상태·주 난수 동일성 검사를 통과했습니다. `BASE_ENGINE=/tmp/ui-gaps-main-engine.js node tools/check-same-output.cjs`도 시드 11·22·33의 개막 후 40일까지 5단계 저장 해시·주 난수 호출 수·다음 값이 모두 같아 `PASS same output`을 출력했습니다. 제외 필드 추가나 기준 파일 재작성은 없습니다.
 - 전체 check-ui 최초 실행의 14건 중 기존 기능 오류 10건은 변경 전 main에서도 같은 검사 항목으로 재현됐습니다. 나머지 공백 4건은 보완 후 전용 재검사로 확인했습니다. 전체 기존 기능 검사는 반복하지 않았습니다.
 - `UI_GAPS_ONLY=1 W=1366 H=768 CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node tools/check-ui.js`: 269경로 통과했습니다.
 - `UI_GAPS_ONLY=1 W=390 CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node tools/check-ui.js`: 248경로 통과했습니다.
