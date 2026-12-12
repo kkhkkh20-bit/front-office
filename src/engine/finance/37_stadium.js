@@ -42,7 +42,8 @@ function stadDim(tid){ const S=stadOf(tid); return S.dim||STAD_DIM[tid]||STAD_DI
    리그 10개 구장 평균이 1이 되게 나눈다(리그 전체 홈런 수는 그대로, 구장 사이 차이만). 오른쪽 타석은 당기면 좌익, 왼쪽 타석은 우익 */
 const PK_DREF={lf:98.7,cf:122.1,rf:98.4}, PK_WREF={l:3.37,c:3.37,r:3.84};
 function parkSideF(D,s){ const d=s==='l'?D.lf:s==='c'?D.cf:D.rf, w=s==='l'?D.wl:s==='c'?D.wc:D.wr; return Math.exp(-(d-PK_DREF[s==='l'?'lf':s==='c'?'cf':'rf'])/27)*Math.exp(-(w-PK_WREF[s])/24); }
-function parkRaw(tid,side){ const D=stadDim(tid); const pl=side==='R'?'l':'r', op=side==='R'?'r':'l'; return .6*parkSideF(D,pl)+.28*parkSideF(D,'c')+.12*parkSideF(D,op); }
+function parkRawD(D,side){ const pl=side==='R'?'l':'r', op=side==='R'?'r':'l'; return .6*parkSideF(D,pl)+.28*parkSideF(D,'c')+.12*parkSideF(D,op); }
+function parkRaw(tid,side){ return parkRawD(stadDim(tid),side); }
 let _pkN={k:null}; function parkNorm(){ const T=G.teams; if(_pkN.k!=null&&_pkN.g===G&&_pkN.D&&_pkN.D.length===T.length&&T.every((t,i)=>stadDim(t.id)===_pkN.D[i]))return _pkN.v; /* 성능: 타석마다 열 구단 구장 크기를 문자열로 만들었다. 구장 크기는 늘 새 객체로 바뀌므로(담장 공사·확장) 같은 객체면 같은 값 */ const k=T.map(t=>JSON.stringify(stadDim(t.id))).join('|'); if(_pkN.k===k){ _pkN.g=G; _pkN.D=T.map(t=>stadDim(t.id)); return _pkN.v; } const v=G.teams.reduce((a,t)=>a+(parkRaw(t.id,'R')+parkRaw(t.id,'L'))/2,0)/G.teams.length; _pkN={k,v,g:G,D:T.map(t=>stadDim(t.id))}; return v; }
 function parkHRM(tid,side){ if(tid==null||!G||!G.teams)return 1; return parkRaw(tid,side)/parkNorm(); }
 /* 홈런 방향: 기본 비중에 그 구장 방향별 홈런 쉬움을 곱해 고른다 */
@@ -108,6 +109,41 @@ const FENCE_LIM={lf:[95,105],cf:[115,128],rf:[95,105],wl:[2,8],wc:[2,8],wr:[2,8]
 function fenceNorm(d){ const o={}; for(const k in FENCE_LIM){ const v=+d[k]; if(!Number.isFinite(v))return null; o[k]=Math.round(clamp(v,FENCE_LIM[k][0],FENCE_LIM[k][1])*10)/10; } return o; }
 function fenceCost(from,to){ let c=1000; for(const k of ['lf','cf','rf'])c+=Math.abs(to[k]-from[k])*100; for(const k of ['wl','wc','wr'])c+=Math.abs(to[k]-from[k])*150; return Math.round(c*ecoIdx()/10)*10; } /* 기본 10억 + 거리 1m당 1억, 높이 1m당 1.5억 */
 function fenceIdx(tid,D){ const S=stadOf(tid), keep=S.dim; S.dim=D; _pkN={k:null}; const r={R:parkHRM(tid,'R'),L:parkHRM(tid,'L')}; if(keep)S.dim=keep; else delete S.dim; _pkN={k:null}; return r; }
+/* Fence preview "expected effect" (12-12, display only; no AI fence logic exists, so UI only). Built on the engine's own HR rule (06_game outcome):
+   HR band = base*pm*hrK, and when pm<1 the band base*(1-pm) becomes a wall double; pm = parkHRM(park,side)*ball. A player's recorded 1군 HR (or HR allowed)
+   is split into home/away by the park factors he played under (equal home/away PA); the new fence changes our home pm and, through the league
+   normalisation, the away average. Run values: league wOBA weights of the base season (HR / 2B vs the average non-HR ball in play) / wOBA scale;
+   runs per win = the WAR formula (rpg*4/1.83). No R(), no writes to G (stadOf/stadHG/lgrInit are not called). */
+function fencePF(tid,D){ const A=G.teams.map(t=>{ const d=t.id===tid&&D?D:stadDim(t.id); return {id:t.id,R:parkRawD(d,'R'),L:parkRawD(d,'L')}; });
+  const n=A.reduce((a,x)=>a+(x.R+x.L)/2,0)/A.length, me=A.find(x=>x.id===tid), O=A.filter(x=>x.id!==tid), av=s=>O.length?O.reduce((a,x)=>a+x[s],0)/O.length/n:1;
+  return {h:{R:me.R/n,L:me.L/n},a:{R:av('R'),L:av('L')}}; }
+/* core (rule-tested). X={bats|arms:[{hr (per season),mix:{R,L}}],O,N (fencePF before/after),ball,K,rHR,r2B,rpw} */
+function fenceEffCore(X){ const grp=L=>{ const o={hr:0,d2:0,runs:0,v:0,side:{R:0,L:0}};
+    for(const x of L)for(const s of ['R','L']){ const H=(x.hr||0)*(x.mix[s]||0); if(!(H>0))continue; const ho=X.O.h[s], ao=X.O.a[s], hH=H*ho/(ho+ao), aH=H-hH;
+      const dh=hH*(X.N.h[s]/ho-1), da=aH*(X.N.a[s]/ao-1), dd=hH/(ho*X.ball*X.K)*(Math.max(0,1-X.N.h[s]*X.ball)-Math.max(0,1-ho*X.ball));
+      o.hr+=dh+da; o.d2+=dd; o.runs+=(dh+da)*X.rHR+dd*X.r2B; o.side[s]+=hH; o.v+=hH*Math.pow((X.N.h[s]/ho-1)*X.rHR+dd/hH*X.r2B,2)+aH*Math.pow((X.N.a[s]/ao-1)*X.rHR,2); }
+    return o; };
+  const b=grp(X.bats||[]), p=grp(X.arms||[]); return {bat:b,pit:p,runs:b.runs-p.runs,wins:(b.runs-p.runs)/X.rpw,sd:Math.sqrt(b.v+p.v)/X.rpw}; }
+/* the club's real records: current season first, last season added when the current one is thin */
+function fenceEffData(tid){ const y=G.year, lines=(p,yy)=>(p.hist||[]).filter(h=>h.y===yy&&h.lvl==='1군'&&!h.y2&&!h.pre&&h.src!=='import');
+  const lgPA=yy=>{ let n=0; for(const z of y1Rows(yy))if(!z.isP)n+=z.h.pa||0; return n; }, p0=lgPA(y), p1=lgPA(y-1), full=p1>0?Math.max(p1,p0):p0; if(!full)return null;
+  const fr=yy=>Math.min(1,(yy===y?p0:p1)/full), yb=p0>=full*.5?y:y-1;
+  let ab=0,hh=0,d=0,tr=0,hr=0,so=0,sf=0,r=0,gs=0,bfR=0,bfA=0; const hS={R:0,L:0,S:0};
+  for(const z of y1Rows(yb)){ const h=z.h; if(z.isP){ gs+=h.gs||0; continue; } ab+=h.ab||0; hh+=h.h||0; d+=h.d||0; tr+=h.tr||0; hr+=h.hr||0; so+=h.so||0; sf+=h.sf||0; r+=h.r||0; }
+  for(const p of Object.values(G.players))for(const h of lines(p,yb)){ if(p.isP){ bfA+=h.bf||0; if(p.th!=='좌')bfR+=h.bf||0; } else hS[p.bt==='양'?'S':p.bt==='좌'?'L':'R']+=h.hr||0; }
+  const bip=ab-so-hr+sf, wB=bip>0?(.89*(hh-d-tr-hr)+1.27*d+1.62*tr)/bip:null, L=lgBat(yb,'1군'), sc=L&&L.scale>0?L.scale:null, rpg=gs?r/gs:0;
+  const rv=wB!=null&&sc?{rHR:(2.10-wB)/sc,r2B:(1.27-wB)/sc,lw:1}:{rHR:1.4,r2B:.75,lw:0}, rpw=rpg>0?rpg*4/1.83:10;
+  const rhp=bfA?bfR/bfA:.7, hT=hS.R+hS.L+hS.S, mixP=th=>hT?(th==='좌'?{R:(hS.R+hS.S)/hT,L:hS.L/hT}:{R:hS.R/hT,L:(hS.L+hS.S)/hT}):{R:.55,L:.45};
+  const team=Object.values(G.players).filter(p=>p.team===tid&&!p.retired), last={n:0};
+  const take=(p,k)=>{ let n=0,x=0,s=0,yl=null; for(const yy of [y,y-1]){ const f=fr(yy); if(!(f>0))continue; let got=0; for(const h of lines(p,yy)){ n+=h[k]||0; x+=h.hr||0; got=1; } if(!got)continue; s+=f; if(yl==null)yl=yy; if(n>=150)break; } if(n<30||!(s>0))return null; if(yl!==y||s>fr(y))last.n++; return {n:n/s,hr:x/s}; };
+  const pack=(isP,k)=>{ const L=[]; for(const p of team){ if(!!p.isP!==isP)continue; const t=take(p,k); if(t)L.push({id:p.id,n:t.n,hr:t.hr,mix:isP?mixP(p.th):p.bt==='양'?{R:1-rhp,L:rhp}:p.bt==='좌'?{R:0,L:1}:{R:1,L:0}}); }
+    const cap=full/Math.max(1,G.teams.length), tot=L.reduce((a,x)=>a+x.n,0), k2=tot>cap?cap/tot:1; for(const x of L){ x.hr*=k2; x.n*=k2; } return {L,cov:Math.min(1,tot/cap)}; };
+  const B=pack(false,'pa'), P=pack(true,'bf'); const pc=PARK, ball=(G.lgr?lgRuleOf(sponSeason()).ball:1)||1;
+  return {bats:B.L,arms:P.L,cov:Math.min(B.cov,P.cov),last:last.n,yb,ball,K:CAL.phys?BP.hrK:1,rpw,...rv}; }
+function fenceEff(tid,T){ const X=fenceEffData(tid); if(!X||!X.bats.length&&!X.arms.length)return null; const r=fenceEffCore({...X,O:fencePF(tid,null),N:fencePF(tid,T)}); r.X=X; return r; }
+/* who gains: our home HR minus HR allowed at home, by batter side (per season, from the same records) */
+function fenceLean(tid){ const X=fenceEffData(tid); if(!X)return null; const O=fencePF(tid,null), sum=L=>{ const o={R:0,L:0}; for(const x of L)for(const s of ['R','L'])o[s]+=(x.hr||0)*(x.mix[s]||0)*O.h[s]/(O.h[s]+O.a[s]); return o; };
+  return {bat:sum(X.bats),pit:sum(X.arms),cov:X.cov}; }
 function fenceSet(d){ const tid=G.user, S=stadOf(tid); const to=fenceNorm(d); if(!to)return '숫자로 입력하세요.'; const from=stadDim(tid); if(Object.keys(to).every(k=>to[k]===from[k]))return '바뀐 치수가 없습니다.';
   if(!stadWindow())return '담장 공사는 시즌이 끝난 뒤(10월~2월)에만 할 수 있습니다.'; if(S.fenceY===sponSeason())return '담장 공사는 한 해에 한 번만 할 수 있습니다.';
   const c=fenceCost(from,to); if(spendable(tid)<c)return `자금이 부족합니다(${capexTxt()}). 공사비 ${money(c)}이 필요합니다.`;

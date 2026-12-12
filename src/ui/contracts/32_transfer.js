@@ -60,19 +60,37 @@ function foreignView(){
   return (fgc?`<section class="card fgc-card">${fgc}</section>`:'')+tabs+(ftb?`<section class="card">${ftb}</section>`:'')+ft.bar+(ft.cur==='center'?scgBox(false):ft.cur==='net'?intlView():ft.cur==='market'?mkS:ft.cur==='mine'?mineS:ft.cur==='watch'?(fwatchBox(asia)||'<section class="card"><p class="small muted">관찰 명단 없음 · 후보 목록에서 관찰을 눌러 담습니다.</p></section>'):summary);
 }
 
+function scNetButtons(r){
+  const nv=intlNet(r);
+  return `<span class="chips tf-lv">${INET.map((x,i)=>{
+    const why=scNetWhy(G.user,r,i), title=why||x.l;
+    return `<button data-a="setIntl" data-v="${r}:${i}" class="${nv===i?'on':''}" aria-label="${r==='dom'?'국내':IREG[r].l} 정보망 ${i}단계" aria-pressed="${nv===i}" title="${esc(title)}"${why||G.unemp?' disabled':''}>${i}</button>`;
+  }).join('')}</span>`;
+}
+function intlEffectText(r){
+  const lv=intlLv(r), best=intlScoutFor(r);
+  const I={lv,r,k:0,isc:best,isc0:scAdapting(best)?null:best,weak:scAdapting(best)};
+  const band=dvSd(50,fCandSd(null,I)*.9);
+  const discover=scFindChance(lv,best);
+  const delta=discover-scFindChance(0,null);
+  return `미관찰 후보 도구 오차 기준 ±${band} · 주간 발굴 ${Math.round(discover*100)}% (기본 대비 +${Math.round(delta*100)}%p)`;
+}
+function scNetStateLine(){
+  return `${scNetYear()}시즌 확정 · ${scNetWinter()?'다음 시즌 단계 선택 가능':'올리기만 가능 · 11~12월에 다음 시즌 조정'}`;
+}
 function intlView(){
-  const tot=intlCost();
+  const tot=scNetSeasonCost(G.user,scNetYear())??intlCost();
   const cnt=r=>(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null&&origOf(G.players[id])===r).length;
   const card=r=>{ const lv=intlLv(r), nv=intlNet(r); return `<div class="tcard" style="cursor:default"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start;gap:8px"><div style="min-width:0"><b style="font-size:16px">${IREG[r].l}</b><div class="small muted">${IREG[r].lg} · ${IREG[r].asia?'아시아쿼터':'외국인'} 후보</div></div><span class="pill net${lv}" style="flex:none">${INET[lv].l}</span></div>
-    <div class="seg">${INET.map((x,i)=>`<button data-a="setIntl" data-v="${r}:${i}" class="${nv===i?'on':''}" aria-pressed="${nv===i}">${i}</button>`).join('')}</div>${lv!==nv?`<p class="small muted">정보 수준 ${lv}단계 (투자 ${nv} + 파견 1)</p>`:''}
-    <p class="dnote">${esc(INET[lv].d)}</p>
+    ${scNetButtons(r)}${lv!==nv?`<p class="small muted">정보 수준 ${lv}단계 (투자 ${nv} + 파견 1)</p>`:''}
+    <p class="dnote">${intlEffectText(r)}</p>
     <label class="small">찾을 포지션 <select data-a="intlFocus" data-r="${r}" aria-label="${IREG[r].l} 찾을 포지션">${FFOC.map(([k,l])=>`<option value="${k}" ${((G.intlFocus||{})[r]||'all')===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <div class="tc-ft"><b class="num">${INET[nv].c?'연 '+money(INET[nv].c):'무료'}</b><span>현재 후보 ${cnt(r)}명</span>${G.scouts.some(s=>s.role==='intl'&&s.region===r)?'<span class="pill good">스카우트 파견 +1단계</span>':''}</div></div>`; };
-  return csec('해외 스카우트망',`<p class="small muted">외국인 후보는 그 나라에 우리 정보망이 얼마나 있느냐에 따라 보이는 정도가 다릅니다. 단계를 올리면 그 지역 후보의 리포트가 바로 정확해지고, 다음 달 1일 후보 교체부터 그 지역에서 더 많고 좋은 후보가 들어옵니다. 비용은 하루 단위로 쌓여 시즌 결산 때 나갑니다.</p>
-    <dl class="tsum"><div><dt>연간 비용</dt><dd class="num">${money(tot)}</dd></div><div><dt>지난 결산 이후</dt><dd class="num">${money(G.spend.intl||0)}</dd></div><div><dt>외국인 후보</dt><dd class="num">${(G.fmarket||[]).length}명</dd></div></dl>
+  return csec('해외 스카우트망',`<p class="sc-net-state">${scNetStateLine()}. 겨울에 1년 비용을 확정합니다. 확정 뒤에는 다음 겨울까지 인상만 가능하며 시즌 중에는 남은 기간 차액을 더합니다.</p>
+    <dl class="tsum"><div><dt>연간 비용</dt><dd class="num">${money(tot)}</dd></div><div><dt>최고 단계 도구 기준</dt><dd class="num">±${dvSd(50,INET[3].sd*.9)}</dd></div><div><dt>외국인 후보</dt><dd class="num">${(G.fmarket||[]).length}명</dd></div></dl>
     <div class="eyebrow">외국인 시장</div><div class="tgrid">${['us','la'].map(card).join('')}</div>
     <div class="eyebrow">아시아쿼터 시장</div><div class="tgrid">${['jp','tw','au'].map(card).join('')}</div>
-    <p class="small muted">찾을 포지션을 정하면 그 지역에서 우리 스카우트가 새로 발굴하는 후보의 약 4분의 3이 그 포지션입니다(이미 시장에 있는 후보는 그대로). 단계: 0 에이전트 자료 · 1 현지 통신원 · 2 전담 스카우트(적응력 확인) · 3 현지 사무소. 스카우트 팀에서 스카우트를 해외 담당으로 보내면 그 나라 정보 수준이 한 단계 더 올라갑니다(최대 3).</p>`);
+    <p class="small muted">찾을 포지션을 정하면 그 지역에서 우리 스카우트가 새로 발굴하는 후보의 약 4분의 3이 그 포지션입니다(이미 시장에 있는 후보는 그대로). 단계: 0 에이전트 자료 · 1 현지 통신원 · 2 전담 스카우트(적응력 확인) · 3 현지 사무소. 스카우트 적응이 끝나면 정보 수준에 1단계를 더합니다(최대 3). 오차 기준은 능력 50에 해당하며 선수별 범위에는 기록과 관찰이 더해집니다.</p>`);
 }
 function contractPage(){
   if(fmOn())return contractFM();
@@ -101,8 +119,8 @@ function foreignFM(o){ const {asia,yb,as,tot,capT,mid,open,ff,regs,used,max,mark
   const W=(G.fwatch||[]).map(w=>({w,p:G.players[w.id]})).filter(x=>x.p&&(x.p.foreign==='아시아')===asia);
   const watch=tfBox('tf-watch','관찰 명단',`${(G.fwatch||[]).length}/8명`,tfT(['선수','추정','현장 관찰',''],W.map(({w,p})=>{ const f=fScout(p); return `<tr><td>${tfP(p,`${esc(p.nat)} · ${esc(posLabel(p))} · ${money(p.ask)}`)}${w.auto?' <span class="pill">스카우트 발굴</span>':''}</td><td>${f.mid!=null?`${f.lo}~${f.hi}`:'평가 전'}</td><td><span class="scn-pg"><i class="scn-k"><u style="width:${w.k}%"></u></i>${w.k}%</span>${w.dk?`<small class="block good">이번 주 +${w.dk}%${fwatchEta(w)?` · 약 ${fwatchEta(w)}주 남음`:''}</small>`:''}</td><td><button class="tc-i" data-a="fwatch" data-v="${p.id}">빼기</button></td></tr>`; }),'관찰 중인 후보가 없습니다.'));
   const cnt=r=>(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null&&origOf(G.players[id])===r).length;
-  const net=tfBox('tf-net','해외 스카우트망',`연 ${money(intlCost())}`,tfT(['지역 · 후보 · 찾을 포지션','단계','비용'],regs.map(r=>{ const lv=intlLv(r), nv=intlNet(r), sp=G.scouts.some(s=>s.role==='intl'&&s.region===r); return `<tr><td title="${esc(IREG[r].lg)}${sp?' · 스카우트 파견 +1단계':''}">${IREG[r].l} <span class="muted">${cnt(r)}명</span>${lv!==nv?` <span class="muted" title="투자 ${nv}단계 + 스카우트 파견 1단계(파견 몫은 비용 없음)">· 정보 ${lv}단계</span>`:''}<br><select class="tf-focus" style="max-width:9em;margin-top:2px" data-a="intlFocus" data-r="${r}" aria-label="${IREG[r].l} 찾을 포지션" title="그 지역 우리 발굴의 약 4분의 3이 이 포지션">${FFOC.map(([k,l])=>`<option value="${k}" ${((G.intlFocus||{})[r]||'all')===k?'selected':''}>${l}</option>`).join('')}</select></td><td><span class="chips tf-lv">${INET.map((x,i)=>`<button data-a="setIntl" data-v="${r}:${i}" class="${nv===i?'on':''}" aria-pressed="${nv===i}" title="${esc(x.l)}">${i}</button>`).join('')}</span></td><td title="${esc(INET[lv].l)}">${INET[nv].c?money(INET[nv].c):'무료'}</td></tr>`; }))
-+'<p class="small muted tipme">단계: 0 에이전트 자료 · 1 현지 통신원 · 2 전담 스카우트 · 3 현지 사무소. 올리면 그 지역 후보 평가가 바로 정확해지고, 다음 달 1일 후보 교체부터 더 많고 좋은 후보가 들어옵니다. 비용은 하루 단위로 쌓여 시즌 결산 때 나갑니다.</p>');
+  const net=tfBox('tf-net','해외 스카우트망',`연 ${money(intlCost())}`,tfT(['지역 · 후보 · 찾을 포지션','단계','비용'],regs.map(r=>{ const lv=intlLv(r), nv=intlNet(r), sp=G.scouts.some(s=>s.role==='intl'&&s.region===r); return `<tr><td title="${esc(IREG[r].lg)}${sp?' · 스카우트 파견 +1단계':''}">${IREG[r].l} <span class="muted">${cnt(r)}명</span>${lv!==nv?` <span class="muted" title="투자 ${nv}단계 + 스카우트 파견 1단계(파견 몫은 비용 없음)">· 정보 ${lv}단계</span>`:''}<br><select class="tf-focus" style="max-width:9em;margin-top:2px" data-a="intlFocus" data-r="${r}" aria-label="${IREG[r].l} 찾을 포지션" title="그 지역 우리 발굴의 약 4분의 3이 이 포지션">${FFOC.map(([k,l])=>`<option value="${k}" ${((G.intlFocus||{})[r]||'all')===k?'selected':''}>${l}</option>`).join('')}</select></td><td>${scNetButtons(r)}</td><td>${money(scNetRecord(G.user,scNetYear())?.cost[r]??INET[nv].c)}<br><small>${intlEffectText(r)}</small></td></tr>`; }))
++`<p class="sc-net-state">${scNetStateLine()}. 시즌 중 인상에는 남은 기간 차액을 더합니다.</p>`);
   const ctr=(UI.it||{}).fview==='center', sw=`<div class="seg scg-sw"><button data-a="itab" data-v="fview:market" class="${ctr?'':'on'}">외국인 후보 ${market.length}</button><button data-a="itab" data-v="fview:center" class="${ctr?'on':''}">스카우트 센터</button></div>`; /* owner 11-30: the left pane switches between the market and the scout center */
   return tfWrap(top,`<div class="scg-pane">${sw}${ctr?scgBox(false):cand}</div>`,our+watch+net,'','minmax(0,auto) minmax(110px,1fr) minmax(0,auto)'); }
 /* 스카우트 센터(owner 11-30): 목표 → 매주 스카우트가 관찰 명단에 후보를 올리고, 조사도(1/3~3/3)가 쌓인다. 집중 스카우트는 한 명 두 배 빠르게 */
