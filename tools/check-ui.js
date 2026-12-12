@@ -360,8 +360,9 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
         [...document.querySelectorAll('#app p.b3-n')].find(p=>p.innerText.includes('보유 현금'))?.innerText||'';
       const hasCash=cashText.includes(cash);
       A.itab('fin:lim');
-      const capTitle=[...document.querySelectorAll('#app h2')].find(h=>h.textContent.trim()==='샐러리캡');
-      const capText=capTitle?.parentElement.querySelector('.pill')?.textContent||'';
+      const capCard=[...document.querySelectorAll('#app section.card')].find(card=>
+        card.innerText.includes('상위 40명 합계 '+money(cap.pay))&&card.innerText.includes('상한 '+money(cap.cap)));
+      const capText=capCard?.querySelector('.pill')?.textContent.trim()||'';
       A.go('home');
       return {gap:/선발 대체 필요/.test(h),bud:finance&&hasCash&&capText===remaining,
         budgetResult:{finance,cashText,cash,capText,remaining}}; });
