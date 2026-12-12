@@ -206,10 +206,10 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(day>=KD(11,2)&&G.rolled===G.year&&G.fa&&!G.fa.open&&!G.fa.closed&&G.faAnnY!==G.year){ G.faAnnY=G.year; faAnnounce(); } /* 결산(스토브리그 시작)이 11월 2일보다 늦어도 공시한다 */
   teamMeetingDaily(day);
   if(G.fa&&G.fa.open&&!G.fa.closed&&day>=G.fa.openDay)faDay(day);
-  if(day===KD(12,1)){ contractStart(); aiCapAll(); try{ aiDebtDump(); }catch(e){} capWarnUser(); }
+  if(day===KD(12,1)){ contractStart(); try{ fgnEarlySwap(); }catch(e){ console.error(e); } aiCapAll(); try{ aiDebtDump(); }catch(e){} capWarnUser(); }
   try{ salTalkDaily(day); }catch(e){} try{ holdDaily(day); }catch(e){}
   if(day===KD(12,10)){ try{ capCouncil(); }catch(e){} }
-  try{ assocDaily(day); }catch(e){} try{ kpaDaily(day); }catch(e){} /* players' association (68b_kpa) */ try{ lgrDaily(day); }catch(e){} try{ plogDaily(); }catch(e){} try{ expDaily(day); }catch(e){} try{ pwatchDaily(); }catch(e){} try{ devQDaily(); }catch(e){} try{ devRemindDaily(); }catch(e){} try{ gmHofDaily(day); }catch(e){} { const od=dobj(day); if(od.m===9&&od.d===1)try{ retireNotice(); }catch(e){} if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }catch(e){} try{ retConsiderDaily(day); }catch(e){} } try{ tabDaily(day); }catch(e){} try{ ppDaily(); }catch(e){} try{ aiPressDaily(); }catch(e){} { const od=dobj(day); if(od.d===1&&od.m>=6&&od.m<=8)try{ mgrMidSeason(); }catch(e){} if(od.d===1)try{ unempStaff(); }catch(e){} if(od.d===1)try{ mplMonth(); }catch(e){} } try{ autoDaily(day); }catch(e){} /* 업무 맡기기 */ /* 협회: 협회장 선거 후보 발표(11/10)·실행위원회 소집(12/3)·이사회 선거(12/15) */
+  try{ assocDaily(day); }catch(e){} try{ kpaDaily(day); }catch(e){} /* players' association (68b_kpa) */ try{ lgrDaily(day); }catch(e){} try{ plogDaily(); }catch(e){} try{ expDaily(day); }catch(e){} try{ pwatchDaily(); }catch(e){} try{ devQDaily(); }catch(e){} try{ devRemindDaily(); }catch(e){} try{ limDaily(); }catch(e){ console.error(e); } /* deadline alerts D-7/D-1 (07l_limits) */ try{ gmHofDaily(day); }catch(e){} { const od=dobj(day); if(od.m===9&&od.d===1)try{ retireNotice(); }catch(e){} if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }catch(e){} try{ retConsiderDaily(day); }catch(e){} } try{ tabDaily(day); }catch(e){} try{ ppDaily(); }catch(e){} try{ aiPressDaily(); }catch(e){} { const od=dobj(day); if(od.d===1&&od.m>=6&&od.m<=8)try{ mgrMidSeason(); }catch(e){} if(od.d===1)try{ unempStaff(); }catch(e){} if(od.d===1)try{ mplMonth(); }catch(e){} } try{ autoDaily(day); }catch(e){} /* 업무 맡기기 */ /* 협회: 협회장 선거 후보 발표(11/10)·실행위원회 소집(12/3)·이사회 선거(12/15) */
   if(day===KD(12,15)){ try{ milWarn(); }catch(e){} }
   if(day===KD(1,31)||day===G.cal.open-2)aiCapAll();
   if(o.w===0){ try{ pwrWeek(); }catch(e){} } /* 주간 파워랭킹 */
@@ -224,6 +224,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(o.w===0)injWeekMail();
   lateYearTurn();
   obsWatchFix(); /* 하루 중 채용·이직·은퇴로 줄어든 집중 관찰 정원도 즉시 반영(#654) */
+  try{ fgnDaily(); }catch(e){ console.error(e); } /* fgn-guide 12-12: early agent offers, inbox alerts (73b, no main RNG) */
   try{ watchListPrune(); }catch(e){} /* 12-06y 관찰명단: retired/deleted/signed ids leave the watch lists (RNG-free) */
 }
 function specialKind(day,hid,aid){
@@ -271,9 +272,9 @@ function playDay(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length&&!((G.suspG|
     const short=()=>[h,a].some(t=>t!==G.user&&actOf(t).filter(p=>!p.isP&&healthy(p)).length<9); /* AI 구단 건강한 야수 9명 미만이면 2군에서 채우고, 그래도 안 되면 미룬다(검수 11-09zn) */
     if(!SU&&short()){ for(const t of [h,a])if(t!==G.user)try{ entryManage(t,false,true); }catch(e){} if(short()){ later('야수 9명 미만'); continue; } }
     const HP=SU?null:incHaltPlan(day,h,a), GO=SU?{resume:SU.snap}:HP?{halt:HP}:undefined; /* 93b_incidents: rain halt plan (hash, no main R) */
-    let g; try{ g=simGame(day,h,a,false,GO); }catch(e){ if(SU){ console.error('서스펜디드 재개 실패, 다음 날 다시',dmd(day),h,a,e); SU.to=day+1; continue; } try{ for(const t of [h,a])entryManage(t,false); g=simGame(day,h,a,false,GO); }catch(e2){ later(e2); continue; } }
+    let g; try{ g=simGame(day,h,a,false,GO); }catch(e){ if(SU){ console.error('서스펜디드 재개 실패, 다음 날 다시',dmd(day),h,a,e); suspRetry(SU,day); continue; } try{ for(const t of [h,a])entryManage(t,false); g=simGame(day,h,a,false,GO); }catch(e2){ later(e2); continue; } }
     if(g&&g.susp){ try{ suspPark(day,h,a,g); }catch(e){ console.error(e); } doneDay[key]='susp'; removeRetry(); try{ cheerGame(day,h); }catch(e){} try{ fanPlansGame(h,day,a); }catch(e){} let st0=null; try{ st0=stadGame(day,h,a); }catch(e){} try{ promoGame(day,h,a,st0); }catch(e){} continue; } /* fans came that day: gate, cheer squad and promotion stay on the stoppage day */ /* 한 경기 오류로 같은 날 다른 경기·날짜만 반영되고 이 경기가 사라지지 않게: 등록을 다시 맞춰 한 번 더, 그래도 안 되면 다음 경기일에 치른다(검수 11-08) */
-    { const r=G.sea.rec, n=t=>r[t].w+r[t].l+(r[t].t||0), n0=n(h), n1=n(a), l0=(G.sea.tl?.[h]||[]).length, l1=(G.sea.tl?.[a]||[]).length; let back; try{ back=boxSnap(g); applyGame(day,h,a,g,false); }catch(e){ const committed=n(h)===n0+1&&n(a)===n1+1&&(G.sea.tl?.[h]||[]).length===l0+1&&(G.sea.tl?.[a]||[]).length===l1+1; if(!committed){ back?.(); if(SU){ SU.to=day+1; continue; } later(e); continue; } console.error(e); } } /* 양쪽 승패와 경기 로그까지 완료한 뒤 생긴 부가 오류는 완료 경기를 보존한다. 부분 반영은 모두 되돌린다. */
+    { const r=G.sea.rec, n=t=>r[t].w+r[t].l+(r[t].t||0), n0=n(h), n1=n(a), l0=(G.sea.tl?.[h]||[]).length, l1=(G.sea.tl?.[a]||[]).length; let back; try{ back=boxSnap(g); applyGame(day,h,a,g,false); }catch(e){ const committed=n(h)===n0+1&&n(a)===n1+1&&(G.sea.tl?.[h]||[]).length===l0+1&&(G.sea.tl?.[a]||[]).length===l1+1; if(!committed){ back?.(); if(SU){ suspRetry(SU,day); continue; } later(e); continue; } console.error(e); } } /* 양쪽 승패와 경기 로그까지 완료한 뒤 생긴 부가 오류는 완료 경기를 보존한다. 부분 반영은 모두 되돌린다. */
     doneDay[key]='played'; removeRetry(); dropSusp(); try{ kpaGameLoad(day,g); }catch(e){ console.error(e); } try{ incGameEv(day,h,a,g); incCalled(day,h,a,g); }catch(e){ console.error(e); } const played=G.cal.playedDh=G.cal.playedDh||{}, today=played[day]=played[day]||{}; today[gk]=(today[gk]||0)+1;
     if(rgi.dh)(dhRes[gk]=dhRes[gk]||[]).push([g.score.h,g.score.a]);
     if(h!==G.user&&a!==G.user)try{ others.push({h,a,lh:(g.line&&g.line.h||[]).slice(),la:(g.line&&g.line.a||[]).slice()}); }catch(e){}

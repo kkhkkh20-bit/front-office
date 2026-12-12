@@ -32,8 +32,11 @@ function hsdMsEst(e){ const sd=9/(1+(e.v||0)*.6); return {v:Math.round((e.pot-(e
 function hsdVisLeft(){ const J=hsDir(); if(!J)return 0; const k=G.year*12+dobj(G.day).m; J.vm=J.vm||{}; for(const x in J.vm)if(+x<k)delete J.vm[x]; return Math.max(0,HSD_VIS-(J.vm[k]||0)); }
 const hsdVisUse=()=>{ const J=hsDir(), k=G.year*12+dobj(G.day).m; J.vm=J.vm||{}; J.vm[k]=(J.vm[k]||0)+1; };
 /* our appeal vs the kid's other options and the resulting odds (shown on screen; the Dec 31 draw uses the same) */
+/* review9 12-12: school prestige already chose the natural school (amPickSchool, hs5RecruitWeight), the same draw every area gets; the final
+   choice here compares the natural, rival and our school without prestige again (it was counted twice in the director's area only).
+   Visits and the fee waiver stay our school's own terms. neutralPrestige is kept for old callers and changes nothing now. */
 function hsdMsOdds(e,neutralPrestige=false){ const J=hsDir(); if(!J)return null; const M=J.ms, Y=M?M.y:G.year; const C={};
-  const add=(n,o)=>{ if(!n||!(G.schools||{})[n])return; const a=hsdAppeal(n,e,Object.assign({Y,nat:n===e.nat,neutralPrestige:neutralPrestige&&n===J.n},o)); C[n]=Math.max(C[n]??-99,a.tot); };
+  const add=(n,o)=>{ if(!n||!(G.schools||{})[n])return; const a=hsdAppeal(n,e,Object.assign({Y,nat:n===e.nat,neutralPrestige:true},o)); C[n]=Math.max(C[n]??-99,a.tot); };
   add(e.nat,{}); add(e.rv,{rv:e.rvE+Math.min(.3,(e.v||0)*.1)}); /* phase 2: the rival school answers our visits */ if(e.v>0||e.off||e.nat===J.n)add(J.n,{vis:e.v,off:!!e.off,dis:J.dis});
   const ks=Object.keys(C).sort(), ex=ks.map(k=>Math.exp(C[k])), s=ex.reduce((a,b)=>a+b,0); const out={}; ks.forEach((k,i)=>out[k]=ex[i]/s); return out; }
 function hsdMsVisit(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';

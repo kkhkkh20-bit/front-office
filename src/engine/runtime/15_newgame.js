@@ -183,7 +183,7 @@ function newGameShuffle(seed=G.players[1]?.name){
     for(const h of p.hist||[])if(remap.has(h.t))h.t=remap.get(h.t);
     for(const h of p.tLog||[])if(remap.has(h.t))h.t=remap.get(h.t);
   }
-  for(const h of G.history)for(const row of h.order)row.tid=remap.get(row.tid);
+  shuffleSeasonRemap(id=>remap.get(id));
   G.proj=G.proj.map(id=>remap.get(id));
   G.lineup={};
   G.newGameShuffled=true;
@@ -193,6 +193,22 @@ function newGameShuffle(seed=G.players[1]?.name){
   for(const t of G.teams)t.expW=clamp(.5+(rates[t.id]-mean)*.03,.36,.64);
   updateModes();
 }
+/* review9 12-12: the season records follow the rosters with one mapping: standings rows, champion and runner-up, the postseason bracket
+   (results, series days and homes, tiebreakers, rain-outs, seeds, the live series) in the history, G.last, the live G.ps and the winter marker.
+   Each object is mapped once even when shared. Club names (names: by club id) stay with the club. No RNG */
+function shuffleSeasonRemap(f){ const seen=new Set(), once=o=>o&&typeof o==='object'&&!seen.has(o)&&(seen.add(o),true), T=x=>Number.isInteger(x)&&G.teams[x]?f(x):x;
+  const rows=L=>{ for(const r of L||[])if(once(r))r.tid=T(r.tid); };
+  const pair=a=>{ if(Array.isArray(a)&&once(a)){ a[0]=T(a[0]); a[1]=T(a[1]); } };
+  const ps=P=>{ if(!once(P))return; const R=P.res&&typeof P.res==='object'?P.res:P; for(const k of ['tb','wc','spo','po','ks'])pair(R[k]);
+    for(const d of Object.values(P.days||{}))if(once(d)&&Array.isArray(d.h))d.h=d.h.map(T);
+    for(const t of P.tbRes||[])if(once(t)){ t.h=T(t.h); t.w=T(t.w); t.l=T(t.l); }
+    for(const r of P.rain||[])if(once(r))for(const k of ['hi','lo','h','a'])if(r[k]!=null)r[k]=T(r[k]);
+    if(Array.isArray(P.seeds))P.seeds=P.seeds.map(T); if(Array.isArray(P.upg))P.upg=P.upg.map(T); rows(P.order);
+    if(once(P.cur)){ P.cur.hi=T(P.cur.hi); P.cur.lo=T(P.cur.lo); if(Array.isArray(P.cur.homes))P.cur.homes=P.cur.homes.map(T); }
+    for(const q of P.tbq||[])if(once(q)){ q[1]=T(q[1]); q[2]=T(q[2]); }
+    for(const k of ['champ','runner','poLose'])if(P[k]!=null)P[k]=T(P[k]); };
+  for(const h of G.history||[]){ rows(h.order); for(const k of ['champ','runner'])if(h[k]!=null)h[k]=T(h[k]); ps(h.ps); }
+  if(G.last){ rows(G.last.order); ps(G.last.ps); } ps(G.ps); if(G.winS&&Array.isArray(G.winS.ks))G.winS.ks=G.winS.ks.map(T); }
 function newGameShufflePreview(world){
   const previous=G;
   try{
@@ -220,13 +236,16 @@ function pickCards(W,tick,t0,t1){ let js=null; try{ js=JSON.stringify(W); W.prev
 /* 단장 취임 cards: rosters after the real-standings rebalance (no main RNG; first-year budget room shifted by the payroll change) */
 function realCards(W,js){ try{ const P0=new Map(W.preview.map(x=>[x.tid,x])); G=JSON.parse(js); const sw=realStartApply(); W.realSw=sw; try{ W.scnPick=scnPicks(); }catch(e){ delete W.scnPick; } /* scenarios 12-12: each scenario's club in the take-mode world (read only) */
     W.previewTake=worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; } }
+/* review9 12-12: the winter cards (claimTeam per club draws morale with N) run on a world-keyed side stream, so worldForPick's main R() count
+   matches the build before the winter preview came back (it threw and skipped pickCards). G is restored by the caller (worldForPick) */
+function winCards(WW,tick){ withRng(rngHash('wincards1212',WW.winS&&WW.winS.y,WW.players[1]&&WW.players[1].name),()=>{ const js=pickCards(WW,tick,.87,.98); realCards(WW,js); }); }
 /* Default world (winter-start 12-12): the Y1 regular season is simulated once; the January world W (창단 드래프트, unchanged) and the November world
    W.win (단장 취임, worldWinter) both continue from it. W.realSw / W.previewTake belong to W.win (the take-mode pick screen reads them from W) */
 function worldForPick(tick,year){ const G0=G; try{ const def=!year||year===NEW_GAME_YEAR;
     if(!def){ buildWorld({tick:tick?f=>tick(f*.85):null,year}); /* year: roster mode start season */ const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} pickCards(W,tick,.85,1); return W; }
     buildWorld({pre:true,tick:tick?f=>tick(f*.55):null}); const S=JSON.stringify(G); worldJan(NEW_GAME_YEAR); const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} /* 창단 드래프트 순서는 구단을 고르기 전에 한 번 정해 두고(구단 카드와 실제가 같고 겹치지 않게) 시작 때 그대로 쓴다 */
     pickCards(W,tick,.55,.62);
-    try{ G=JSON.parse(S); worldReset(); worldWinter(NEW_GAME_YEAR,tick?f=>tick(.62+.25*f):null); const WW=G, js=pickCards(WW,tick,.87,.98); realCards(WW,js); W.realSw=WW.realSw; W.previewTake=WW.previewTake; if(WW.scnPick)W.scnPick=WW.scnPick; W.win=WW; }
+    try{ G=JSON.parse(S); worldReset(); worldWinter(NEW_GAME_YEAR,tick?f=>tick(.62+.25*f):null); const WW=G; winCards(WW,tick); W.realSw=WW.realSw; W.previewTake=WW.previewTake; if(WW.scnPick)W.scnPick=WW.scnPick; W.win=WW; }
     catch(e){ console.error(e); delete W.win; delete W.realSw; delete W.previewTake; }
     return W; } finally{ G=G0; } }
 /* ===== 단장 취임: real previous-season standings set the starting strength (owner 11-27, cafe request). Default in take mode only; 창단 드래프트
@@ -256,7 +275,7 @@ function realStartApply0(){ if(!realOk())return []; const T=realTarget(), sw=[],
 function realPin(){ const T=realTarget(), a=T[0], z=T[T.length-1]; G.proj=[a,...G.proj.filter(t=>t!==a&&t!==z),z]; } /* the champion and the real last place hold the ends of the projected order; noise only reorders the middle */
 /* the same rebalance from the list the pick screen computed (same world, so the same result without recomputing) */
 function realSwApply(sw){ if(!realOk()||!Array.isArray(sw))return; for(const [a,b] of sw){ const p=G.players[a], q=G.players[b]; if(p&&q)swapPair(p,q); } const ns=_nmSet, nd=_nmDay; worldReset(); _nmSet=ns; _nmDay=nd; projRecalc(REAL_NZ); realPin(); G.realPrev={y:REAL_PREV.y,n:sw.length}; }
-function claimTeam(userTid,austK){ const W=G.winS&&G.winS.y===G.year+1?G.winS:null, pred=W?team(userTid).gm:null; /* winter start: the club keeps its foreign players and manager (like any appointment, switchTeam); its GM is replaced */ G.user=userTid; G.gmSince=G.year; G.gmSinceD=G.day; G.myC=null; delete G.preview; G.lineup={}; team(userTid).cash=mktCash(userTid,G.newGameShuffled?team(userTid):undefined); if(austK)fdAustApply(userTid,austK);
+function claimTeam(userTid,austK){ const W=G.winS&&G.winS.y===G.year+1?G.winS:null, pred=W?team(userTid).gm:null; /* winter start: the club keeps its foreign players and manager (like any appointment, switchTeam); its GM is replaced */ G.user=userTid; G.gmSince=G.year; G.gmSinceD=G.day; G.myC=null; delete G.preview; G.lineup={}; if(!W)team(userTid).cash=mktCash(userTid,G.newGameShuffled?team(userTid):undefined); /* review9 12-12: a winter start keeps the club's settled balance (every club's season was closed the same way) */ if(austK)fdAustApply(userTid,austK);
   if(G.scouts[2])G.scouts[2].region=TEAM_DEF[userTid].region==='수도권'?'영남':'수도권';
   if(!W)for(const p of foreignOf(userTid)) delete G.players[p.id]; apDirty();
   G.r68=true; for(const p of Object.values(G.players)){ delete p.story; delete p.cum; delete p.fl; cumInit(p); } if(!W)G.mgr[userTid]=null; else { const m=G.mgr[userTid]; if(m&&m.act){ m.interim=true; m.sal=m.sal||150; } } refreshMgrMarket(); G.coach=null; coachInit(); for(const t of G.teams)if(!W||t.id===userTid)delete t.gm; G.rep=50; G.jobs=[]; G.lgTrades=[]; G.gmc={}; gmInit(); G.ob=null; G.obFace={}; try{ obInit(); refreshCoachMarket(); refreshScoutMarket(); }catch(e){} G.mail=[]; G.stops=[]; G.spend={mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0}; G.intl={us:1,la:0,jp:0,tw:0,au:0}; G.fac={lv:(d=>d.market>=1.15?4:d.market<=.9||d.indie?1:2)(G.newGameShuffled?team(userTid):TEAM_DEF[userTid]||{}),build:null}; /* 시설도 구단 형편대로: 큰 시장은 개발된 상태, 작은 시장·독립 구단은 낮게(사용자 11-08) */ G.pr=null; G.news=[]; G.ownerLog=[]; prInit(); for(const p of Object.values(G.players))milInit(p);

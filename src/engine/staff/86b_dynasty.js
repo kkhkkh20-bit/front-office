@@ -45,7 +45,7 @@ const DOM_KMAX=.2, DOM_REFUSE=2;
 function domTradeTax(t,dtid,starter,bench){ const s=domOf(dtid); if(s<DOM_TH*.6)return {k:0,k0:0,refuse:false}; const rk=rivalK(t,dtid); const m=Math.min(2,s); const k0=(.04+.16*rk)*m;
   return {k:bench&&!starter?k0*DOM_BENCH:Math.min(DOM_KMAX,k0),k0,refuse:!!starter&&rk>=.8&&s>=DOM_REFUSE,s,rk}; }
 /* FA 견제: 독주 구단의 FA이거나 독주 구단이 노리는(제안했거나 구단주가 찍은) FA면 경쟁 구단의 지불 의사가 오른다 */
-function domFaMul(t,p){ if(!t||!p||t.id===ME())return 1; const L=domLead(); if(!L||L.tid===t.id)return 1; const D=team(L.tid); const F=G.fa;
+function domFaMul(t,p,ai){ if(!t||!p||t.id===ME()&&!ai)return 1; const L=domLead(); if(!L||L.tid===t.id)return 1; const D=team(L.tid); const F=G.fa;
   const hit=p.faFrom===L.tid||(F&&F.tgt&&F.tgt[L.tid]===p.id)||(F&&L.tid===G.user&&!G.unemp&&F.offers&&F.offers[p.id])||(F&&F.ai&&F.ai[p.id]&&F.ai[p.id][L.tid]); if(!hit||!D)return 1;
   const rk=rivalK(t,L.tid); return 1+.12*rk*Math.min(2,L.s); }
 /* 우승 프리미엄: 독주 구단 선수의 연봉 인상·FA 요구액이 오른다 */
@@ -80,7 +80,7 @@ function gmFireCheck(t,g,ten){ if(expYr(t.id))return g.age>=64&&R()<.35?{age:1}:
 /* 개혁 단장: 못한 기간이 길수록 구단주가 능력을 더 따지고 돈을 더 쓴다. 후보는 새 인물·내부 승격·다른 구단에서 물러난 단장·OB */
 function gmReformPick(t,run){ const C=[]; const n=3+Math.min(3,run||0); for(let i=0;i<n;i++)C.push(mkGM(t.id)); try{ C[0]=ipGM(t,C[0]); }catch(e){}
   for(const x of (G.exGM||[]).filter(x=>x.tid!==t.id&&x.g.age<63).slice(0,3))C.push(x.g);
-  let ob=null; try{ const L=obGMCands(); if(L.length&&R()<.6){ ob=L.sort((a,b)=>(b.fy+b.sy+b.fame/10)-(a.fy+a.sy+a.fame/10))[0]; C.push(obGM(ob,t.id)); } }catch(e){ ob=null; }
+  let ob=null; try{ const L=obGMCands(); if(obGMCands(true).length&&R()<.6&&L.length){ /* review8 12-12 #1: R() gate as before stage 2 (abroad OBs counted, not hired) */ ob=L.sort((a,b)=>(b.fy+b.sy+b.fame/10)-(a.fy+a.sy+a.fame/10))[0]; C.push(obGM(ob,t.id)); } }catch(e){ ob=null; }
   const w=.5+.3*Math.min(4,run||0); const sc=g=>{ const a=gmAbil(g); return (a?(a.eye+a.neg+a.plan+a.money)/4:50)*w+R()*12; };
   let b=C[0], bs=-1e9; for(const g of C){ const s=sc(g); if(s>bs){ bs=s; b=g; } }
   if(ob&&b.ob===ob.id){ try{ obAiGMTake(ob,b,t.id); }catch(e){} }

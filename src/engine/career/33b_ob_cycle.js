@@ -19,8 +19,8 @@ function obCycle(ob,p){ if(!ob)return ob;
   if(ob.path==='front'){ const L=G.teams.filter(t=>t.id!==G.user).map(t=>t.id); const tid=ob.team!==G.user&&R()<.6?ob.team:pick(L); ob.alt={k:'front',tid,t:`${tshort(tid)} ${R()<.65?'전력분석원':'운영팀'}`}; }
   ob.log.push({y:G.year,t:ob.alt?ob.alt.t:ob.am||'스카우트의 길'}); return ob; }
 /* 코치 후보의 '젊은 지도자' 자리: 자리를 찾는 짧은 경력 OB가 있으면 그 사람을(우리 구단 출신 먼저) */
-function obYoungCoach(k){ try{ if(!G.ob)return null; const L=obCands('coach',true).filter(o=>o.minor&&o.age>=27&&!(G.cmarket||[]).some(c=>c.ob===o.id)); if(!L.length)return null;
-  const ob=L.find(obMine)||pick(L); const c=obCoach(ob); c.role=k; c.ab=obAb(ob,k); coachSync(c); c.car=`${tshort(ob.team)} ${ob.pos} 출신 · ${ob.am||'은퇴 뒤 지도자 연수'}`; c.sal=round5(Math.max(40,c.sal*.7)); return c; }catch(e){ return null; } }
+function obYoungCoach(k){ try{ if(!G.ob)return null; const L=obCands('coach',true,true).filter(o=>o.minor&&o.age>=27&&!(G.cmarket||[]).some(c=>c.ob===o.id)); if(!L.length)return null;
+  const ob=L.find(obMine)||pick(L); if(obAbroad(ob))return null; /* review8 12-12 #1: same pick() as before stage 2, abroad OBs not posted */ const c=obCoach(ob); c.role=k; c.ab=obAb(ob,k); coachSync(c); c.car=`${tshort(ob.team)} ${ob.pos} 출신 · ${ob.am||'은퇴 뒤 지도자 연수'}`; c.sal=round5(Math.max(40,c.sal*.7)); return c; }catch(e){ return null; } }
 /* 겨울 정리: 5년 넘게 자리를 못 찾은 짧은 경력 OB는 야구계를 떠난다. 그래도 150명을 넘으면 오래 쉰 사람부터 */
 function obMinorPrune(){ if(!G.ob)return; const idle=o=>{ const k=obWhere(o).k; return k==='free'||k==='wait'; };
   const gone=new Set(G.ob.filter(o=>o.minor&&idle(o)&&G.year-o.retY>=OB_MINOR_WAIT&&!obMine(o)).map(o=>o.id));

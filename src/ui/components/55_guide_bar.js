@@ -5,12 +5,11 @@
    3) 단계가 바뀌는 때(개막·드래프트 준비·연봉 협상)에 비서가 소식 한 통을 보낸다. 소식의 '위임하기' 버튼으로 그 업무를 맡길 수 있다(m.auto).
    4) '쉬운 진행': 맡길 수 있는 반복 업무를 한 번에 비서·팀장에게(autoAll). 새 게임 화면과 이 카드에서 켠다. 큰 결정(드래프트·FA·외국인 영입)은 계속 단장이 한다.
    5) 경험자를 붙잡지 않는다: 카드 '숨기기'·설정 '첫 시즌 안내'로 끄고(G.cfg.guideOff), 첫 시즌의 스토브리그(다음 해 캠프 전)가 끝나면 저절로 꺼진다. 홍보·카페 안내는 넣지 않는다. */
-const GUIDE_WP={hold:()=>'11월 25일까지',fa:()=>G.fa&&G.fa.openDay&&!G.fa.closed&&G.day<G.fa.openDay?`${dmd(G.fa.openDay)}부터`:'',foreign:()=>foreignOpen()?'':'12월부터',sal:()=>G.contract?(guideAuto('sal')?'1월 5일 자동 확정':'1월 31일 마감'):'12월 1일 시작',go:()=>'1월 말'};
 const GUIDE_HINT={hold:'내년에 함께할 선수를 정하고 나머지는 내보냅니다.',fa:'FA 영입과 우리 FA 잔류 협상은 단장이 직접 합니다.',sal:'국내 선수 연봉을 1월 31일까지 계약합니다.',go:'캠프 장소와 훈련 방향을 정합니다.',mgr:'감독 후보를 비교하고 한 명을 고릅니다.',foreign:'외국인 3명과 아시아쿼터 1명을 채웁니다.',med:'부상 방지 단계와 병원 제휴를 정합니다.',dev:'훈련 방향과 해외 연수를 확인합니다.',scout:'빈 지역에 스카우트를 배치합니다.',lineup:'감독이 정한 배치를 확인합니다.',camp:'1차·2차 캠프 장소를 고릅니다.'};
-const GUIDE_PH={win:'겨울 준비',pre:'시즌 준비',season:'정규시즌',post:'포스트시즌',off:'스토브리그'};
+const GUIDE_PH={win:'첫 겨울',pre:'시즌 준비',season:'정규시즌',post:'포스트시즌',off:'스토브리그'};
 /* 첫 시즌 해: 창단 드래프트는 G.startY, 단장 취임은 새 게임 때 G.guideY. 둘 다 없는 예전 저장은 첫해 업무 안내가 진행 중일 때만 그해 */
 function guideY(){ if(!G)return null; if(G.startY!=null)return G.startY; if(G.guideY==null)G.guideY=G.tut&&!G.tut.done?G.year:-1; return G.guideY; }
-function guidePhase(){ const y=guideY(); if(y==null||y<0||!G.cal)return null; if(G.tut&&G.tut.win===y&&G.year===y-1)return 'win'; /* winter start: the stove league before the first season */ if(G.year===y)return period(); if(G.year===y+1&&G.day<G.cal.camp)return 'off'; return null; } /* 1월 연봉 확정까지는 첫 스토브리그 */
+function guidePhase(){ const y=guideY(); if(y==null||y<0||!G.cal)return null; if(G.tut&&G.tut.win===y&&(G.year===y-1||G.year===y&&G.day<G.cal.open))return winOn()?'win':null; /* winter start: the first winter card runs to opening day; a finished guide shows nothing (owner 12-12) */ if(G.year===y)return period(); if(G.year===y+1&&G.day<G.cal.camp)return 'off'; return null; } /* 1월 연봉 확정까지는 첫 스토브리그 */
 function guideOn(){ return !!(G&&!G.unemp&&!(G.cfg&&G.cfg.guideOff)&&G.tut&&G.cal&&guidePhase()); }
 const guideAuto=k=>typeof autoOn==='function'&&autoOn(k);
 const guideEasy=()=>typeof AUTO_AREAS!=='undefined'&&AUTO_AREAS.filter(([k])=>!AUTO_OPTIN.has(k)).every(([k])=>guideAuto(k));
@@ -19,8 +18,7 @@ function guideItems(){ const ph=guidePhase(); let L=[];
   if(ph==='pre'||ph==null){ try{ L=TUT.filter(s=>s.k!=='welcome'&&s.k!=='go').map(s=>({k:s.k,t:s.title,why:GUIDE_HINT[s.k]||'',ok:!!s.check(),go:s.go,prog:s.prog?s.prog():''})); }catch(e){ return []; }
     try{ const P=G.scp&&G.scp.t&&G.scp.t[G.user]; L.push({k:'camp',t:'스프링캠프 계획',why:GUIDE_HINT.camp,ok:!!(P&&P.s1&&P.s2),go:['go','staff:sc'],prog:P&&P.s1&&P.s2?'':'1차·2차 장소'}); }catch(e){}
     for(const x of L)if(x.k==='scout'&&!x.ok)x.deleg=['scout']; return L; }
-  if(ph==='win'){ const hard=!!(G.cfg&&G.cfg.hard); L=TUT_W.filter(s=>s.k!=='welcome').map(s=>({k:s.k,t:s.title,why:GUIDE_HINT[s.k]||'',ok:!!s.check(),go:s.go,prog:GUIDE_WP[s.k]?GUIDE_WP[s.k]():'',deleg:!hard&&s.auto?s.auto.slice():undefined}));
-    for(const x of L)if(x.deleg)x.deleg=x.deleg.filter(k=>!guideAuto(k)); return L; }
+  if(ph==='win'){ try{ return winSteps().map(x=>({...x,prog:[x.st==='todo'&&!x.na?`${dmd(x.start)} 시작`:'',x.dlT,x.prog||''].filter(Boolean).join(' · ')})); }catch(e){ console.error(e); return []; } }
   const c=G.cal, C=G.contract, gy=guideY(), d=G.day;
   if(ph==='season'){ const dr=(G.dlog&&G.dlog[G.year])||(G.draft&&G.draft.done&&G.draft.y===G.year);
     L=[{k:'ev',t:'결정·요청에 답하기',why:'감독·선수 요청과 결정은 소식함으로 옵니다. 답하지 않으면 기한이 지나 기본안으로 정해집니다.',ok:(guideAuto('ev')&&guideAuto('mgr'))||d>=c.open+21,go:['tab','inbox'],deleg:['ev','mgr']},
@@ -42,7 +40,7 @@ function guideEasyLine(){ if(typeof AUTO_AREAS==='undefined')return ''; const on
 /* '하기'로 간 화면 맨 위 한 줄 띠 */
 function guideBar(){ const g=UI.guide; if(!g||!guideOn()||UI.sheet!=null||UI.person||UI.teamSh!=null)return ''; if(typeof draftFocusOn==='function'&&draftFocusOn())return ''; /* 드래프트 집중 모드(카페 11-19) */ if(g.route!==guideRoute())return '';
   const L=guideItems(), x=L.find(i=>i.k===g.k); if(!x)return ''; const next=L.find(i=>!i.ok&&i.k!==x.k);
-  return `<div class="guide-bar" role="status" aria-label="이번 시즌 할 일"><b>이번 시즌 할 일</b><span>${x.ok?`<i class="good">✓</i> ${esc(x.t)} 끝`:`${esc(x.t)} · ${esc(x.why||'')}`}</span>${next?`<button type="button" class="btn text" data-a="guideGo" data-v="${esc(next.k)}">다음: ${esc(next.t)} ›</button>`:`<button type="button" class="btn text" data-a="tab" data-v="home">홈으로 ›</button>`}<button type="button" class="guide-x" data-a="guideClose" aria-label="안내 닫기">×</button></div>`; }
+  return `<div class="guide-bar" role="status" aria-label="${guidePhase()==='win'?'첫 겨울 할 일':'이번 시즌 할 일'}"><b>${guidePhase()==='win'?'첫 겨울 할 일':'이번 시즌 할 일'}</b><span>${x.ok?`<i class="good">✓</i> ${esc(x.t)} 끝`:`${esc(x.t)} · ${esc(x.why||'')}`}</span>${next?`<button type="button" class="btn text" data-a="guideGo" data-v="${esc(next.k)}">다음: ${esc(next.t)} ›</button>`:`<button type="button" class="btn text" data-a="tab" data-v="home">홈으로 ›</button>`}<button type="button" class="guide-x" data-a="guideClose" aria-label="안내 닫기">×</button></div>`; }
 function guideMount(){ if(typeof document==='undefined')return; document.querySelectorAll('#app .guide-bar').forEach(e=>e.remove()); const h=guideBar(); if(!h)return; const main=document.querySelector('#app main.content'); if(!main)return; main.insertAdjacentHTML('afterbegin',h); }
 /* 비서 소식: 단계가 바뀌는 때 한 번씩(첫 시즌, 안내를 켰을 때만). m.auto로 소식함의 '위임하기' 버튼이 붙는다(72_delegate.js mailDelegOpts) */
 const GUIDE_MAIL=[
@@ -59,11 +57,12 @@ function bdayCfgCard(){ const off=!!(G.cfg&&G.cfg.bdayOff); return `<section cla
 function trHintCfgCard(){ const off=!!(G.cfg&&G.cfg.trHintOff); return `<section class="card"><h2 class="sec">트레이드 선수별 반응 힌트</h2><div class="chips">${[['0','보기'],['1','숨기기']].map(([v,l])=>`<button data-a="trHintOff" data-v="${v}" class="${(off?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">트레이드 협상 선수 목록에 상대 구단의 태도(내주기 아까워함·협상 가능·정리하고 싶어함)와 우리 선수를 원하는 정도(크게 원함·관심·무관심), 지금 안에 넣으면 성사 쪽인지(▲·—·▼)를 단계로만 보여 줍니다. 스카우트의 대략적인 판단이라 정확한 값은 아닙니다.</p></section>`; }
 function guideCfgCard(){ const off=!!(G.cfg&&G.cfg.guideOff); return `<section class="card"><h2 class="sec">첫 시즌 안내</h2><div class="chips">${[['0','보기'],['1','숨기기']].map(([v,l])=>`<button data-a="guideOff" data-v="${v}" class="${(off?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">홈 맨 위 '이번 시즌 할 일' 카드, 할 일 화면의 안내 띠, 단계마다 오는 비서 안내 소식을 보이거나 숨깁니다. 첫 시즌의 스토브리그가 끝나면 저절로 꺼집니다.</p></section>`; }
 Object.assign(A,{
-  winHold(){ const r=winHoldAuto(); if(r)toast(r); save(); render(); },
+  winHold(v){ const r=winHoldAuto(v); if(r)toast(r); save(); render(); },
   guideGo(v){ const x=guideItems().find(i=>i.k===v); if(!x||!x.go)return; if(x.k==='review'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.review=true; } UI.guide={k:x.k}; A[x.go[0]]?.(x.go[1]); UI.guide={k:x.k,route:guideRoute()}; render(); },
-  guideDeleg(v){ const x=guideItems().find(i=>i.k===v); if(!x||!x.deleg||!x.deleg.length)return; const L=x.deleg.map(k=>handOff(k)); toast(L.length>1?`${x.t}: ${x.deleg.length}가지 업무를 맡겼습니다. 설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다.`:L[0]); save(); render(); },
+  guideDeleg(v){ const x=guideItems().find(i=>i.k===v); if(x&&!x.ok&&x.dAct&&A[x.dAct]){ A[x.dAct]('1'); return; } if(!x||!x.deleg||!x.deleg.length)return; const L=x.deleg.map(k=>handOff(k)); toast(L.length>1?`${x.t}: ${x.deleg.length}가지 업무를 맡겼습니다. 설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다.`:L[0]); save(); render(); },
   easyMode(v){ const on=v==='1'; autoAll(on); toast(on?'쉬운 진행을 켰습니다. 연봉·재계약·일상 결정·감독 요청·스카우트 배치·받은 트레이드 제안·코치 빈자리 보강은 비서와 팀장이 맡습니다. 설정 › 업무 권한 또는 스태프 화면에서 하나씩 되돌릴 수 있습니다.':'맡긴 업무를 모두 다시 직접 합니다.'); save(); render(); },
   guideClose(){ UI.guide=null; render(); },
+  winFold(v){ G.cfg=G.cfg||{}; G.cfg.winFold=v==='1'; save(); render(); },
   bdayOff(v){ G.cfg=G.cfg||{}; G.cfg.bdayOff=v==='1'; save(); render(); },
   trHintOff(v){ G.cfg=G.cfg||{}; G.cfg.trHintOff=v==='1'; save(); render(); },
   guideOff(v){ G.cfg=G.cfg||{}; G.cfg.guideOff=v==='1'; if(G.cfg.guideOff)UI.guide=null; save(); render(); },
