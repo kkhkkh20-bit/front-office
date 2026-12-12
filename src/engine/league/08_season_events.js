@@ -300,7 +300,7 @@ function settlementCore(){
     let flo=0; if(G.year>=2027){ const under=ci.floor-ci.pay; if(under>0){ const n=(t.floorUnder||0)+1; flo=Math.round(under*floorRate(n)); t.floorUnder=n; } else t.floorUnder=0; }
     const ownerBasis=financeSeasonOwner(t.id,y),capital=financeCapitalYear(t.id,y);
     const champBonus=(ps.champ===t.id&&!t.indie)?Math.round(pool*.5*(ownerBasis.owner==='profit'?.6:1)):0;
-    const EI=ecoIdx(y); const inc=[['입장 수입',SPj.att?SPj.ticket:Math.round(att*TICKET*EI*PRICE[S.price].m)] /* 경기마다 그때 가격으로 쌓은 수입(stadGame) */ /* 경기별로 그때 시설 단계로 쌓은 값(예산 전망 stadProj와 같은 장부, 검수 11-07). 돔구장 비시즌 대관(예산 전망 stadProj와 같은 값: 6단계 이상은 stadPower로 체감) */,['중계권 배분',broadcastShare(t.id,y)],]; const AM=adMerch(t.id,(2200*EI+mkt*1.6)*t.market*t.pop*adM,{wp,...merchResOf(t.id,ps)}); inc.push(['광고 수입',AM.ad],['유니폼·상품 판매',AM.merch]); try{ merchSettle(t.id,AM.merch,y); merchFanNudge(t.id); }catch(e){ console.error(e); } /* cafe 11-28: the merch line split by player (19c), every club */ /* owner 11-26: '광고·상품' split, merchandise follows stars, fans and results (19b) */ { const sx=Math.max(0,SPj.att?SPj.fnb:Math.round(att*.0003*(S.lv.fnb-2)))+SPj.prem+SPj.ad; if(sx>0)inc.splice(1,0,['구장 부대 수입',sx]); } /* 기본 시설(매점·프리미엄석·전광판 2단계)은 추가 수입이 없다: 0원 줄을 결산에 남기지 않는다(플레이 테스트 3차) */ { const si=starIncome(t.id); if(si>0)inc.push(['스타 마케팅',si]); } { const ct=G.sea.cut&&G.sea.cut[t.id]; if(ct>0)inc.push(['연봉 감액(고액 연봉 선수 2군 체류)',Math.round(ct)]); } /* KBO: 연봉 3억 이상 선수가 1군에 없으면 하루 1/600 감액 */
+    const EI=ecoIdx(y); const inc=[['입장 수입',SPj.att?SPj.ticket:Math.round(att*TICKET*EI*PRICE[S.price].m)] /* 경기마다 그때 가격으로 쌓은 수입(stadGame) */ /* 경기별로 그때 시설 단계로 쌓은 값(예산 전망 stadProj와 같은 장부, 검수 11-07). 돔구장 비시즌 대관(예산 전망 stadProj와 같은 값: 6단계 이상은 stadPower로 체감) */,['중계권 배분',broadcastShare(t.id,y)],]; const AM=adMerch(t.id,(2200*EI+mkt*MARKETING_REVENUE_M)*t.market*t.pop*adM,{wp,...merchResOf(t.id,ps)}); inc.push(['광고 수입',AM.ad],['유니폼·상품 판매',AM.merch]); try{ merchSettle(t.id,AM.merch,y); merchFanNudge(t.id); }catch(e){ console.error(e); } /* cafe 11-28: the merch line split by player (19c), every club */ /* owner 11-26: '광고·상품' split, merchandise follows stars, fans and results (19b) */ { const sx=Math.max(0,SPj.att?SPj.fnb:Math.round(att*.0003*(S.lv.fnb-2)))+SPj.prem+SPj.ad; if(sx>0)inc.splice(1,0,['구장 부대 수입',sx]); } /* 기본 시설(매점·프리미엄석·전광판 2단계)은 추가 수입이 없다: 0원 줄을 결산에 남기지 않는다(플레이 테스트 3차) */ { const si=starIncome(t.id); if(si>0)inc.push(['스타 마케팅',si]); } { const ct=G.sea.cut&&G.sea.cut[t.id]; if(ct>0)inc.push(['연봉 감액(고액 연봉 선수 2군 체류)',Math.round(ct)]); } /* KBO: 연봉 3억 이상 선수가 1군에 없으면 하루 1/600 감액 */
     { const me=t.id===ME(), S0=me?(G.spon||null):sponLeft(t.id); /* 스폰서: 사용자 구단·떠난 구단·AI 구단 모두 sponPay 하나로(계약은 계약대로, 빈자리는 AI 기본 후원, 하드 모드 감액은 지금 맡은 구단만, 검수 11-17 #277~#283) */
       const sp=S0?sponSettle(y,ps,t.id,me?undefined:S0):sponPay(t.id,y,{S:null,ps,settle:true});
       if(sp.base)inc.push(['스폰서 계약',sp.base]); if(sp.ai)inc.push(['스폰서',sp.ai]); if(sp.main)inc.push(['메인 스폰서',sp.main]); { const b=(sp.bonus||0)+(sp.aiBonus||0); if(b)inc.push(['스폰서 성과 보너스',b]); }
@@ -321,7 +321,10 @@ function settlementCore(){
     if(t.id!==ME()&&WORLD_BUILD<=0){const gb=aiPersonalSettle(t.id,y,ps,order);if(gb>0)exp.push(['단장 성과급',gb]);}
     if(t.id===G.user&&G.unemp){ G.spEp=(G.spEp||0)+1; G.spend={mgr:0,coach:0,med:0,hosp:0,dev:0,intl:0,fac:0,etc:0,scout:0}; } /* 야인 기간: 전 소속 구단은 AI 구단처럼 운영비 안에서 스태프·감독 비용을 처리한다(따로 더 내지 않는다) */
     if(t.id!==G.user){ const o=optSettle(t.id)+((G.sea.optPd||{})[t.id]||0); if(o>0)exp.push(['계약 옵션 지급',o]); } /* AI도 달성한 옵션을 낸다 */
-    if(t.id===G.user){ const S=G.spend; [['감독 연봉',S.mgr],['코치진 연봉',S.coach||0],['부상 방지 프로그램',S.med],['병원 제휴',S.hosp],['해외 연수',S.dev],['해외 스카우트망',S.intl||0],['전력분석원 연봉',S.data||0],['훈련 시설 유지비',S.fac||0],['단장 결정 지출',S.etc||0],['팬 마케팅·구단 이벤트',S.fan||0],['FA 보상금·양도금',S.comp||0],['방출 정산금',S.rel||0],['FA·다년 계약금',S.faB||0],['계약 옵션 지급',optSettle(t.id)+((G.sea.optPd||{})[t.id]||0)]].forEach(x=>{ if(x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0)exp.push([x[0],Math.round(x[1])]); }); if(S.compIn>0)inc.push(['보상금·양도금 수령',Math.round(S.compIn)]); if(S.coachCompIn>0)inc.push(['코치 보상금',Math.round(S.coachCompIn)]); if(S.tradeIn>0)inc.push(['트레이드 현금 수령',Math.round(S.tradeIn)]); { for(const r of fanInRows(S))if(r[1]>0)inc.push(r); } /* 콜라보·레트로 유니폼은 상품 판매(검수 11-17 #294) */ if(S.postIn>0)inc.push(['포스팅 수입',Math.round(S.postIn)]); if(S.devRef>0)inc.push(['연수비 환급',Math.round(S.devRef)]); G.spEp=(G.spEp||0)+1; G.spend={mgr:0,coach:0,med:0,hosp:0,dev:0,intl:0,fac:0,etc:0,scout:0}; }
+    if(t.id===G.user){ const S=G.spend; [['감독 연봉',S.mgr],['코치진 연봉',S.coach||0],['부상 방지 프로그램',S.med],['병원 제휴',S.hosp],['해외 연수',S.dev],['해외 스카우트망',scNetSeasonCost(t.id,y)??S.intl??0],['전력분석원 연봉',S.data||0],['훈련 시설 유지비',S.fac||0],['단장 결정 지출',S.etc||0],['팬 마케팅·구단 이벤트',S.fan||0],['FA 보상금·양도금',S.comp||0],['방출 정산금',S.rel||0],['FA·다년 계약금',S.faB||0],['계약 옵션 지급',optSettle(t.id)+((G.sea.optPd||{})[t.id]||0)]].forEach(x=>{ if(x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0)exp.push([x[0],Math.round(x[1])]); }); if(S.compIn>0)inc.push(['보상금·양도금 수령',Math.round(S.compIn)]); if(S.coachCompIn>0)inc.push(['코치 보상금',Math.round(S.coachCompIn)]); if(S.tradeIn>0)inc.push(['트레이드 현금 수령',Math.round(S.tradeIn)]); { for(const r of fanInRows(S))if(r[1]>0)inc.push(r); } /* 콜라보·레트로 유니폼은 상품 판매(검수 11-17 #294) */ if(S.postIn>0)inc.push(['포스팅 수입',Math.round(S.postIn)]); if(S.devRef>0)inc.push(['연수비 환급',Math.round(S.devRef)]); G.spEp=(G.spEp||0)+1; G.spend={mgr:0,coach:0,med:0,hosp:0,dev:0,intl:0,fac:0,etc:0,scout:0}; }
+    const scDom=scNetSeasonCost(t.id,y,true), scIntl=scNetSeasonCost(t.id,y);
+    if(scDom>0)exp.push(['국내 스카우트망',scDom]);
+    if(t.id!==G.user&&scIntl>0)exp.push(['해외 스카우트망',scIntl]);
     try{ promoSettle(t.id,inc,exp); }catch(e){} /* 프로모션 데이 장부(38_promotions, 모든 구단 같은 식) */
     try{ for(const [l,v] of aiOpsDue(t,y)){ const r=exp.find(x=>x[0]===l); if(r)r[1]+=v; else exp.push([l,v]); } }catch(e){} /* 그해 AI가 맡은 기간의 운영 비용(99_ai_parity): 지금 우리 구단이어도 부임 전 몫은 이 구단이 낸다 */
     if(HO){ const add=(A,o)=>{ for(const [l,v] of Object.entries(o)){ const r=A.find(x=>x[0]===l); if(r)r[1]+=v; else A.push([l,v]); } }; add(inc,HO.inc); add(exp,HO.exp); }
@@ -378,11 +381,25 @@ function settlementCore(){
   if(u.cash<0){ delta-=5; why.push(['자금 마이너스',-5]); }
   { const pen=loanTrustPen(fin.debt||0,fin.ownRev||0); if(pen){ delta+=pen; why.push(['부채 부담(대출 잔액)',pen]); } } { const L=b3TrustLine(G.user,y); if(L){ delta+=L[1]; why.push(L); } } /* same rule for AI owners (57_club_econ aiOwnerYear) */
   { const pen=capOverOwner(u,y); if(pen){ delta+=pen; why.push([`샐러리캡 초과(${Math.round(capInfo(G.user).over/capInfo(G.user).cap*100)}%)`,pen]); } }
-  const gy=lateGM?{d:0,lines:['시즌 종료 뒤 부임해 당해 평가는 전임 단장에게 귀속됩니다.']}:goalYearEnd(rkNow,fin); delta+=gy.d; why.push(['구단주 목표(순위·재정·여론)',gy.d]); if(!G.unemp&&!lateGM)try{ const op=opPromSettle(G.user,y,rkNow); if(op){ delta+=op; why.push(['다시 설득하며 한 성적 약속',op]); } }catch(e){} /* 94_owner_push */ const pz=(G.pr?(G.pr.press-50)/10:0); delta+=pz; why.push(['언론 논조',pz]);
+  const evaluation=ownerSeasonSettle(u,y,rkNow,fin,fanSeason?.[G.user]);
+  if(ownerRealOn())for(const t of G.teams){
+    if(t!==u)ownerSeasonSettle(t,y,rankOf(t.id),fins[t.id],fanSeason?.[t.id]);
+  } // Save every club’s result before the winter contract review can begin.
+  const gy=lateGM?{d:0,lines:['시즌 종료 뒤 부임해 당해 평가는 전임 단장에게 귀속됩니다.']}:evaluation?{d:evaluation.delta,lines:[`시즌 목표 4개 중 ${evaluation.met}개 달성`,...(evaluation.bonus?[`다음 시즌 영입 예산 ${money(evaluation.bonus)} 포상`]:[])]}:goalYearEnd(rkNow,fin); delta+=gy.d; why.push(['구단주 시즌 목표',gy.d]); if(!G.unemp&&!lateGM)try{ const op=opPromSettle(G.user,y,rkNow); if(op){ delta+=op; why.push(['다시 설득하며 한 성적 약속',op]); } }catch(e){} /* 94_owner_push */ const pz=(G.pr?(G.pr.press-50)/10:0); delta+=pz; why.push(['언론 논조',pz]);
   if(ex&&delta<-5){ const cap=-5-(u.cash<0?5:0); if(delta<cap){ why.push([`창단 ${ex}년차 유예(감점 한도)`,cap-delta]); delta=cap; } } /* 유예 중 결산 감점은 -5까지(자금 마이너스면 -10까지) */
-  if(lateGM){delta=0;why.splice(0,why.length,['시즌 종료 뒤 부임(당해 평가 제외)',0]);}delta=Math.round(HARD()&&delta<0?delta*1.3:SOFT()&&delta<0?delta*.8:delta); if(delta>0){ const adj=Math.round(delta*trustResDim(u.trust))-delta; if(adj){ why.push(['신뢰가 높을수록 더 오르기 어려움',adj]); delta+=adj; } } /* owner 12-03 */ const before=u.trust; u.trust=clamp(u.trust+delta,0,100);
+  if(lateGM){delta=0;why.splice(0,why.length,['시즌 종료 뒤 부임(당해 평가 제외)',0]);}delta=Math.round(HARD()&&delta<0?delta*1.3:SOFT()&&delta<0?delta*.8:delta); if(delta>0){ const adj=Math.round(delta*trustResDim(u.trust))-delta; if(adj){ why.push(['신뢰가 높을수록 더 오르기 어려움',adj]); delta+=adj; } } const legacyDelta=evaluation?ownerGoalTrust(delta):delta;
+  if(evaluation&&!lateGM){
+    const rated=ownerSeasonDelta(evaluation,delta);
+    if(rated!==delta)why.push(['시즌 목표에 따른 결산 조정',rated-delta]);
+    delta=rated;
+    if(evaluation.v===2&&ex&&delta<-5){
+      const protectedDelta=Math.max(delta,-5-(u.cash<0?5:0));
+      if(protectedDelta!==delta)why.push([`창단 ${ex}년차 유예(감점 한도)`,protectedDelta-delta]);
+      delta=protectedDelta;
+    }
+  } const before=u.trust; u.trust=clamp(u.trust+delta,0,100);
   let scnX=null; if(G.scn&&!G.unemp&&!lateGM)try{ scnX=scnSettle(y,rkNow,ps,fin,uo); if(scnX){ if(scnX.d){ u.trust=clamp(u.trust+scnX.d,0,100); why.push(scnX.line); delta=u.trust-before; } if(scnX.patient&&u.trust<15&&before>=15){ why.push(['재건 기간 구단주 인내',15-u.trust]); u.trust=15; delta=u.trust-before; } } }catch(e){ console.error(e); } /* scenarios 12-12 (28c_scenarios): only a scenario game has G.scn */
-  const grace=ex&&!expFinDisaster(G.user); { const fl=Math.min(15,before); if(grace&&u.trust<fl){ why.push([`창단 ${ex}년차 유예(성적 경질 없음)`,fl-u.trust]); u.trust=fl; delta=u.trust-before; } } /* 유예 중에는 경질선(12) 위에서 멈춘다. 재정 사고(현금 -80억 아래)는 예외 */
+  const grace=ex&&!expFinDisaster(G.user); { const fl=Math.min(ownerFireFloor(u,y)+3,before); if(grace&&u.trust<fl){ why.push([`창단 ${ex}년차 유예(성적 경질 없음)`,fl-u.trust]); u.trust=fl; delta=u.trust-before; } } /* 유예 중에는 경질선 위에서 멈춘다. 재정 사고(현금 -80억 아래)는 예외 */
   const notes=[];
   for(const tr of G.trades.filter(x=>x.y===y&&!x.revealed)){ tr.revealed=true; if(tr.diff>7&&(tr.me??G.user)===ME()){ /* 전 구단에서 한 거래는 지금 구단 관계·결산에 넣지 않는다(검수 11-09h) */ const t=team(tr.with); t.rel=clamp(t.rel-6,0,100); notes.push(`${tname(tr.with)} 단장이 지난 트레이드에서 손해를 봤다고 판단해 관계가 나빠졌습니다.`);} }
   for(const tr of G.trades.filter(x=>x.y===y-1&&!x.re)){ try{ if(tradeReeval(tr,y))tradeReevalNews(tr); }catch(e){} } /* 1년 뒤 트레이드 재평가(카페 11-28) */
@@ -426,8 +443,12 @@ function settlementCore(){
   teamMeetingReview(y,order);
   if(!lateGM)try{ ownerTrustWatch(); }catch(e){}
   if(scnX&&scnX.fail){ why.push(scnX.line); withRng(rngHash('scnFire',y,G.user),()=>firedFlow(y,scnX.msg)); }
-  else if(u.trust<12&&!G.unemp&&!grace&&!lateGM){ firedFlow(y,`구단주 신뢰가 ${u.trust}까지 떨어져 ${y}시즌을 끝으로 경질되었습니다.`); }
-  else if(!G.unemp&&!lateGM)try{ myCSeasonEnd(y,ps); }catch(e){} /* 계약 마지막 해: 재계약 제안 또는 결별, 다른 구단 제의 */
+  else if(u.trust<ownerFireFloor(u,y)&&!G.unemp&&!grace&&!lateGM){
+    const message=`구단주 신뢰가 ${u.trust}까지 떨어져 ${y}시즌을 끝으로 경질되었습니다.`;
+    if(evaluation?.v===2&&before+legacyDelta>=12)withRng(rngHash('owner-rating-fire',y,u.id),()=>firedFlow(y,message));
+    else firedFlow(y,message);
+  }
+  else if(!G.unemp&&!lateGM)try{ myCSeasonEnd(y,ps,evaluation); }catch(e){} /* 계약 마지막 해: 재계약 제안 또는 결별, 다른 구단 제의 */
   const sm=stop('결산',`${y}시즌 결산이 나왔습니다. ${uo.w}승 ${uo.l}패 ${rank}위, 구단주 신뢰 ${before}→${u.trust}. 신뢰 변화 내역: ${why.filter(x=>Math.abs(x[1])>=.5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>`${x[0]} ${x[1]>0?'+':''}${Math.round(x[1])}`).join(', ')||'변화 없음'}.${(()=>{ const f=fins&&fins[G.user]; return f&&(f.back>0||f.sweep>0)?` 흑자 조정 ${money(f.back||0)}·유보금 회수 ${money(f.sweep||0)}: ${FIN_RET_NOTE}`:''; })()}`);
   try{ ciPendApply(); }catch(e){ console.error(e); } /* 시즌 중 정한 이름 변경·연고 이전은 결산 뒤에(87_club_identity, 검수 11-17 #202) */
   traitWinter(y);

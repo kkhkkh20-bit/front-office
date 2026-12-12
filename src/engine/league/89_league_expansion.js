@@ -128,7 +128,7 @@ function expManGo(city,y){ const w=expManWhy(city,y); if(w)return w; y=+y; const
   expGmOffer(); expProtectAsk(); return `${E.city} 창단을 정했습니다. ${y}시즌 1군 진입.`; }
 function expManCancel(){ const E=expInit(); if(!(E.stage==='approved'&&E.man)||E.pre!=null||(E.ay===G.year&&G.day>=dnum(G.year,11,20)))return '취소할 수 있는 창단 계획이 없습니다.'; const c=E.city; expProtectClose('창단이 취소되어 특별지명이 열리지 않습니다.'); E.stage='idle'; for(const k of ['protection','protectAsked','ay','man','userGm','gmAsk'])delete E[k];
   news('리그',`${c} 신생 구단 창단 계획 취소`,`${ASSOC.s}가 ${c} 창단 계획을 거둬들였습니다.`,0,{}); return `${c} 창단 계획을 취소했습니다.`; }
-function expGmOffer(){ const E=expInit(); if(G.gameOver||!(G.unemp||(G.rep??50)>=60))return; E.gmAsk=G.year; if(hsNoPro()){ E.userGm=false; return; } /* 12-06h: 'no pro offers' = the default decline, without the event */
+function expGmOffer(){ const E=expInit(); if(G.gameOver||!(G.unemp||(G.rep??50)>=60))return; E.gmAsk=G.year; if(hsNoPro()||jobMuted()){ E.userGm=false; return; } /* 12-06h: 'no pro offers' = the default decline, without the event */
   evNew('expGm',`신생 구단 ${tfull(E)}의 창단 단장 제안`,`${E.parent}: "새 구단의 첫 단장을 맡아 주십시오. 특별지명부터 코칭스태프 구성까지 처음부터 함께 만들고 싶습니다."
 수락하면 다른 구단 단장처럼 한국시리즈가 끝난 다음 날 부임합니다. 그날부터 FA 협상과 감독·코치진 선임(12월 1일까지)을 하고, 11월 20일 특별지명에서 기존 구단마다 보호선수 20명 밖 1명을 직접 지명합니다(11월 30일까지). 기한까지 정하지 않은 것은 구단이 대신 정합니다.`,[{l:'창단 단장 수락',fx:`한국시리즈가 끝난 다음 날 ${tfull(E)} 단장으로 부임해 FA 협상, 감독·코치진 선임, 11월 20일 특별지명을 직접 합니다. 지금 구단은 그때 떠납니다. 부임 전에는 수락을 취소할 수 있고, 부임한 뒤에는 되돌릴 수 없습니다.`},{l:'정중히 거절',fx:'지금 자리에 남습니다.'}],{def:1,exp:30,data:{},from:E.parent}); }
 EVH.expGm={ pick(e,i){ const E=expInit(); if(i===0){ E.userGm=true; expProtectClose('창단 단장을 맡기로 해 기존 구단의 보호 명단 결정이 끝났습니다.'); return `${tfull(E)} 창단 단장으로 가기로 했습니다. 한국시리즈가 끝난 다음 날 부임합니다.`; } E.userGm=false; return '제안을 거절했습니다.'; },
@@ -216,7 +216,7 @@ function expSdPool(tid){ const t=team(tid), E=G.exp, out=[]; for(const o of G.te
     const eligible=new Set(pool.map(p=>p.id)), saved=E?.stage==='approved'&&E.ay===G.year&&!E.userGm?E.protection?.[o.id]:null;
     const ranked=expProtectRank(o.id,pool).map(p=>p.id); const prot=new Set([...new Set([...(saved||[]).filter(id=>eligible.has(id)),...ranked])].slice(0,EXP_PROTECT_N)); const c=pool.filter(p=>!prot.has(p.id)).sort((a,b)=>expSdVal(t,b)-expSdVal(t,a)||a.id-b.id); if(c.length)out.push({o:o.id,c:c.map(p=>p.id)}); } return out; }
 function expSdTake(tid,oid,pid){ const p=G.players[pid], o=team(oid), E=expInit(); if(!p||!o||p.team!==oid)return ''; mvLog('특별지명',p,oid,tid); p.team=tid; delete p.listed; delete p.aiListed; { const nt=team(tid); if(nt&&nt.born!=null)p.expSd={t:tid,y:nt.born}; } /* trade lock through the first season (94 expSdLock) */ o.cash+=1000; E.comp=(E.comp||0)+1000;
-  const s=`${tshort(oid)} ${p.name}(${posLabel(p)}, ${dv(ovr(p))})`; (E.sdL=E.sdL||[]).push(s); return s; }
+  const s=`${tshort(oid)} ${p.name}(${posLabel(p)}, ${dvSeen(p)})`; (E.sdL=E.sdL||[]).push(s); return s; }
 /* 나머지: 독립리그·신인급으로 국내 선수 n명까지 */
 function expFill(tid,n){ const bpos=['C','C','C','1B','2B','2B','3B','SS','SS','LF','CF','CF','RF']; let i=0; while(domestic(tid).length<n&&i<80){ const isP=domestic(tid).filter(p=>p.isP).length<26; const age=ri(20,31), b=clamp(N(41,5),28,56);
     const p=newPlayer({age,isP,pos:isP?undefined:bpos[i%bpos.length],base:b,pot:b+ri(0,age<=25?12:4),team:tid,svc:clamp(age-20,0,8)}); p.sal=round5(Math.max(MIN_SAL,marketSal(ovr(p))*.5)); i++; } }
@@ -233,7 +233,7 @@ function expDraft(){ const E=expInit(); const pre=E.pre!=null&&team(E.pre)?E.pre
     E.sd={tid,end:dnum(G.year,11,30),left:Object.fromEntries(pool.map(x=>[x.o,x.c])),mgr:m?m.id:null,mgrO:m||null};
     for(const x of pool){ const top=x.c.slice(0,8).map(id=>G.players[id]).filter(Boolean); if(!top.length)continue;
       evNew('expPick',`특별지명: ${tshort(x.o)} 보호선수 밖에서 1명`,`${tshort(x.o)}이(가) 보호선수 20명을 정했습니다. 그 밖의 선수 가운데 1명을 지명합니다(보상금 10억은 ${E.parent} 창단 출자금). 구단 추천 순서로 8명까지 보여 줍니다. ${dmd(E.sd.end)}까지 고르지 않으면 구단 추천 1순위를 지명합니다.`,
-        top.map(p=>({l:`${p.name} ${posLabel(p)} ${p.age}세 ${dv(ovr(p))}`,fx:`${p.name}을(를) 지명합니다.`})).concat([{l:'구단 추천대로',fx:`${top[0].name}을(를) 지명합니다.`}]),{def:top.length,exp:Math.max(1,E.sd.end-G.day),data:{oid:x.o,ids:top.map(p=>p.id)},from:E.parent}); }
+        top.map(p=>({l:`${p.name} ${posLabel(p)} ${p.age}세 ${dvSeen(p)}`,fx:`${p.name}을(를) 지명합니다.`})).concat([{l:'구단 추천대로',fx:`${top[0].name}을(를) 지명합니다.`}]),{def:top.length,exp:Math.max(1,E.sd.end-G.day),data:{oid:x.o,ids:top.map(p=>p.id)},from:E.parent}); }
     if(arrived&&G.user===tid)mail(E.parent,`${tshort(tid)} 특별지명 시작`,`오늘 특별지명이 열렸습니다. 기존 ${pool.length}개 구단이 오늘 로스터로 보호선수 20명을 정했고, 구단마다 결정 메일이 왔습니다. ${dmd(E.sd.end)}까지 고르지 않은 구단은 구단 추천 1순위를 지명합니다. 그동안 FA로 데려온 선수는 이미 우리 선수라 지명과 상관없습니다.${G.mgr[tid]?'':` 감독·코치진은 12월 1일까지 정하지 않으면 구단이 감독(${m?m.name:'후보'})과 코치를 대신 선임합니다.`}`,{kind:'구단',imp:true}); else
     mail(E.parent,`${tshort(tid)} 창단 단장 부임`,`${tfull(E)} 창단 단장으로 부임했습니다. 첫 일은 두 가지입니다.\n\n1. 특별지명: 기존 ${pool.length}개 구단에서 보호선수 20명 밖 1명씩. 구단마다 결정 메일이 왔습니다. ${dmd(E.sd.end)}까지 고르지 않은 구단은 구단 추천 1순위를 지명합니다.\n2. 감독·코치진 선임: 지금 비어 있습니다. 12월 1일까지 정하지 않으면 구단이 감독(${m?m.name:'후보'})과 코치를 대신 선임합니다.\n\n당장 성적을 바라지는 않습니다. ${G.year+1}~${G.year+EXP_GRACE}시즌(창단 ${EXP_GRACE}년차까지)은 순위보다 선수 육성과 팬 기반을 보겠습니다. 첫해 순위 목표는 두지 않고, 2년차 탈꼴찌, 3년차부터 조금씩 올려 가겠습니다.`,{kind:'구단',imp:true}); }catch(e){ console.error(e); }
   return tid; }

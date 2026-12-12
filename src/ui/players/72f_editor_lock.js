@@ -10,7 +10,7 @@ function edrLockWhy(){ if(typeof G==='undefined'||!G||!G.players)return EDR_LOCK
 const EDR_LOCK_HOME='이 화면에 맞는 편집 칸이 없어 에디터 첫 화면(선수 능력 표)을 열었습니다. 위 탭에서 구단·스태프·리그·구단 이름 편집으로 옮길 수 있습니다.';
 /* screen -> editor section. v: an edrOpen value; tid: team shown on the grid; note: shown at the top of the sheet */
 function edrLockTarget(){ const t=UI.tab; let sub=''; try{ sub=SUBS[t]?curSub(t):''; }catch(e){}
-  if(UI.sheet!=null&&G.players[UI.sheet])return {v:'p:'+UI.sheet,note:''}; /* player sheet / full profile open */
+  if(UI.sheet!=null&&G.players[UI.sheet])return {v:'pp:'+UI.sheet,note:''}; /* player sheet / full profile open -> one-modal player editor (owner 12-12 FM-style) */
   if(t==='roster'){ const tid=UI.rosterTeam??G.user; return {v:'grid',tid:G.teams[tid]?tid:G.user,note:''}; }
   if(t==='club'){ if(['fin','spon','inv','owner'].includes(sub))return {v:'team',note:''};
     if(['info','share'].includes(sub))return {v:'identity',note:''}; return {v:'team',note:'구단 화면에 맞춰 구단 편집(자금·예산·구단주 신뢰·티켓 가격)을 열었습니다.'}; }
@@ -18,18 +18,23 @@ function edrLockTarget(){ const t=UI.tab; let sub=''; try{ sub=SUBS[t]?curSub(t)
   if(t==='trade'||t==='transfer')return {v:'grid',note:'선수 이름을 누르면 그 선수의 능력·계약·소속을 고칠 수 있습니다.'};
   if(t==='league')return {v:'identity',note:''};
   return {v:'grid',note:EDR_LOCK_HOME}; }
-const EDR_LOCK_ICO={open:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>',
-  shut:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'};
+/* owner 12-12: the editor entry is a pencil (FM-style top bar); shut = pencil with a slash */
+const EDR_LOCK_ICO={open:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  shut:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M3 3l18 18"/></svg>'};
 /* PC top bar icon (same look as the other .fm-i icons) */
 function edrLockIco(){ const why=edrLockWhy(), on=!!UI.edr;
-  const l=why?EDR_LOCK_MSG:'에디터 · 지금 화면에 맞는 편집 열기 (Shift+E)';
+  const l=why?EDR_LOCK_MSG:'에디터 · 이 화면 편집 메뉴 (Shift+E)';
   return `<button class="fm-i edr-lock${why?' shut':''}${on?' on':''}" data-a="edrLock" aria-label="${l}" title="${l}"${why?' aria-disabled="true"':''}>${why?EDR_LOCK_ICO.shut:EDR_LOCK_ICO.open}</button>`; }
 /* phone menu row */
 function edrLockMenuBtn(){ const why=edrLockWhy();
-  return `<button class="btn block edr-lock-m${why?' shut':''}" data-a="edrLock" style="margin-top:8px"${why?` title="${EDR_LOCK_MSG}" aria-disabled="true"`:''}>${why?EDR_LOCK_ICO.shut:EDR_LOCK_ICO.open} ${why?EDR_LOCK_MSG:'에디터 · 지금 화면에 맞는 편집 열기'}</button>`; }
+  return `<button class="btn block edr-lock-m${why?' shut':''}" data-a="edrLock" style="margin-top:8px"${why?` title="${EDR_LOCK_MSG}" aria-disabled="true"`:''}>${why?EDR_LOCK_ICO.shut:EDR_LOCK_ICO.open} ${why?EDR_LOCK_MSG:'에디터 · 이 화면 편집 메뉴'}</button>`; }
 Object.assign(A,{
-  edrLock(){ if(edrLockWhy())return; /* closed lock: tooltip only */
-    const g=edrLockTarget(), ret={sheet:UI.sheet!=null&&G.players[UI.sheet]?UI.sheet:null};
+  /* owner 12-12 FM-style: the pencil drops a context menu right under it (72i edrMenuDraw); its first item is this screen's editor (edrMenuGo) */
+  edrLock(e){ if(edrLockWhy())return; /* closed pencil: tooltip only */
+    UI.edrMenu=UI.edrMenu?null:{at:Date.now()}; if(typeof edrMenuDraw==='function')edrMenuDraw(); },
+  edrMenuGo(v){ if(edrLockWhy())return; UI.edrMenu=null; if(typeof edrMenuDraw==='function')edrMenuDraw();
+    const g=v&&v!=='main'?{v:String(v),note:''}:edrLockTarget(), ret={sheet:UI.sheet!=null&&G.players[UI.sheet]?UI.sheet:null};
+    if(g.v.startsWith('pp:')&&typeof A.edrPP==='function'){ A.edrPP(+g.v.slice(3)); return; } /* player: modal over the player sheet (72i) */
     if(UI.menu)UI.menu=false;
     A.edrOpen(g.v); const E=UI.edr; if(!E)return;
     if(g.tid!=null&&E.v==='grid')E.tid=g.tid;

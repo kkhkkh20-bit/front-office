@@ -144,7 +144,14 @@ function achProg(){ if(!G||G.user==null)return; const T=achT(); for(const a of A
 function achPostingMine(x,U){ if(x.from!==U||x.foreign||!/포스팅/.test(x.how||''))return false; if(Object.prototype.hasOwnProperty.call(x,'gmK'))return x.gmK===legMeK(); const d0=Math.max(achJoinD(),G.gmP?.d0??-Infinity), successor=G.gmP?.d0===d0&&(G.gmLine||[]).length>0; if(x.d!=null)return x.d>d0||x.d===d0&&!successor; return x.y>dobj(d0).y; } /* 출국일이 없는 부임 연도 기록은 전임·현직을 가를 수 없으므로 추측하지 않는다. */
 /* 부임 시점: 첫 시즌·데뷔 기준을 남긴다 */
 function achJoinMark(tid){ const T=achT(); (T.fy=T.fy||{})[tid]=achFirstY(); G.achDebB={y:G.year,tid,ids:playersOf(tid).filter(q=>{ const h=seasonTotalT(q,G.year,'1군',tid); return !!h&&((h.pa||0)+(h.outs||0)+(h.bf||0)+(h.g||0))>0; }).map(q=>q.id)}; }
-/* ctx.k: season(결산 직후), award(시상식), retNo(영구결번), switch(구단 이동), assoc(협회 결과) */
+/* ctx.k: season(결산 직후), award(시상식), retNo(영구결번), switch(구단 이동), election/council(협회 결과) */
+function achDraftedInOffice(p,tid,T){
+  const y=p?.draft?.y;
+  if(y==null||p.draft.tid!==tid)return false;
+  // Draft-day attribution survives in the club history even if the GM did not finish that season.
+  const pick=G.clubHist?.[tid]?.find(e=>e.k==='draft'&&e.y===y&&e.ref===p.id&&e.source?.startsWith('draft:'));
+  return pick?.gm!=null?pick.gm!==0:((T.own||{})[y]??achSeasonOwner(y)?.tid)===tid;
+}
 function achCheck(ctx){ if(!G||G.user==null)return; ctx=ctx||{}; const T=achT();
   if(ctx.k==='switch'){ if(G.unemp&&(G.unemp.k||'fired')==='fired'){T.fired=true;T.firedFrom=G.unemp.from??G.user;} /* 자진 사임·재계약 고사·계약 만료는 경질이 아니다(검수 11-06) */ if(ctx.to!=null&&!T.teams.includes(ctx.to))T.teams.push(ctx.to); return; } /* 구단 수 과제는 취임한 뒤(achSwitched)에 판정한다: 달성 구단이 새 구단으로 남게(검수 157) */
   if(ctx.k==='season'){ const L=G.last; if(!L||!L.ps)return; const y=L.y; if(T.seaY!=null&&y<=T.seaY)return; const prevY=T.seaY; T.seaY=y; /* 이 해 결산을 판정했다: 시상은 아래 주인 기록만 본다 */ const O=achSeasonOwner(y); if(!O){T.psRun=0;return;} /* 완주한 시즌이 없는 해도 가을야구 연속 기록은 끊는다(검수 11-18 #577). */ const U=O.tid; (T.own=T.own||{})[y]=U; const ps=L.ps; const t=team(U); const fin=L.fins&&L.fins[U];
@@ -160,7 +167,7 @@ function achCheck(ctx){ if(!G||G.user==null)return; ctx=ctx||{}; const T=achT();
     { const w=O.w!=null?O.w:rec?rec.w:0; if(w>=90)achUnlock('w90',`${w}승.`); } /* 부임 뒤 내 승수만(검수 137) */
     { const big=achSeasonMine(U,y).find(x=>{ const h=x.h; return x.p.isP?((h.w||0)>=20||(h.sv||0)>=40):((h.hr||0)>=50||(h.h||0)>=200); }); if(big)achUnlock('sea50',`${y} ${big.p.name}`); } /* 공식 1군 시즌 기록으로(검수 141) */
     { let tg=144; try{ tg=tgp(U,y)||144; }catch(e){} const n=achSeasonMine(U,y).filter(x=>!x.p.isP&&x.p.draft&&x.p.draft.tid===U&&(achSeasonT(x.p,y,U).pa||0)>=Math.round(tg*3.1/2)).length; if(n>=5)achUnlock('youth5',`${y} 우리 지명 선수 ${n}명이 규정타석 절반 이상 출전.`); } /* 결산 날 라인업이 아니라 그 시즌 실제 출전(검수 140) */
-    { const m=G.mgr[U], ob=m&&m.ob&&(G.ob||[]).find(o=>o.id===m.ob), id=ob&&ob.fid, p=id!=null&&(G.players[id]||(G.arch&&G.arch[id]&&archP(G.arch[id]))), dy=p&&p.draft&&p.draft.y; if(p&&p.draft&&p.draft.tid===U&&dy!=null&&((T.own||{})[dy]??achSeasonOwner(dy)?.tid)===U)achUnlock('pupilHire',`${m.name} 감독(${dy}년 지명).`); } /* owner 12-02: a player I drafted (I ran this club that season) now manages it; pupilMgr also needs a title */
+    { const m=G.mgr[U], ob=m&&m.ob&&(G.ob||[]).find(o=>o.id===m.ob), id=ob&&ob.fid, p=id!=null&&(G.players[id]||(G.arch&&G.arch[id]&&archP(G.arch[id]))), dy=p&&p.draft&&p.draft.y; if(achDraftedInOffice(p,U,T))achUnlock('pupilHire',`${m.name} 감독(${dy}년 지명).`); } /* owner 12-02: a player I drafted (I ran this club that season) now manages it; pupilMgr also needs a title */
     { const m=G.mgr[U], ob=m&&m.ob&&(G.ob||[]).find(o=>o.id===m.ob); if(ob&&ob.team===U)achUnlock('legendMgr',`${m.name} 감독.`); }
     if(inPs&&fy!=null&&y<=fy+1){ const H=(G.history||[]).find(h=>h.y===fy-1); const i=H&&H.order?H.order.findIndex(o=>(o.tid??o)===U):-1; if(i>=7)achUnlock('turn',`${fy-1}년 ${i+1}위 → ${y}년 가을야구.`); }
     if(fin&&t.cash>=20000)achUnlock('cash200');
@@ -169,10 +176,10 @@ function achCheck(ctx){ if(!G||G.user==null)return; ctx=ctx||{}; const T=achT();
   if(ctx.k==='award'){ const y=ctx.y??G.year, A=G.awards&&G.awards[y]; if(!A)return; const U=(T.own||{})[y]??(T.seaY!=null&&T.seaY>=y||G.unemp?null:G.user); if(U==null)return; /* 결산 판정 기록이 없는 옛 저장만 지금 구단으로 본다 */ /* 그 시즌을 마친 구단 기준: 시상식 전에 떠나도 내 몫, 시즌이 끝난 뒤 맡은 구단의 수상은 전임 몫(검수 128·129) */ const mine=x=>x&&x.t===U; const drafted=x=>{ const p=x&&(G.players[x.id]||(G.arch&&G.arch[x.id]&&archP(G.arch[x.id]))); /* 보관 기록으로 옮겨진 수상자도(검수 11-06) */ return !!(p&&p.draft&&p.draft.tid===U); };
     if(ctx.a==='mvp'){ if(mine(A.mvp)&&drafted(A.mvp))achUnlock('draftMvp',`${y} MVP ${A.mvp.name}.`); if(mine(A.roy)&&drafted(A.roy))achUnlock('draftRoy',`${y} 신인왕 ${A.roy.name}.`); }
     if(ctx.a==='gg'){ const L=Object.values(A.gg||{}).filter(mine); if(L.length>=3)achUnlock('gg3',`${y} 골든글러브 ${L.map(x=>x.name).join(', ')}.`); T.ggMine+=L.filter(drafted).length; } }
-  if(G.unemp){ achProg(); return; } /* 결산에서 물러나도 마친 시즌 누계(10시즌 등)는 그날(검수 126) */
-  if(ctx.k==='retNo')achUnlock('retNo');
-  if(ctx.k==='assoc'){ const A=G.assoc; if(!A)return; const E=A.els&&A.els[0]; if(E&&E.uv!=null&&E.win===E.uv&&E.y===G.year)achUnlock('asWin',`${E.c[E.win].name} 협회장 당선.`);
-    const C=A.cmt&&A.cmt[0]; if(C&&C.held&&C.uv!=null&&C.uv===C.fin&&C.y===G.year+1)achUnlock('cmtWin'); }
+  if(ctx.k==='retNo'&&!G.unemp)achUnlock('retNo');
+  // A vote already cast remains the player's vote after a change of club or loss of office.
+  if(ctx.k==='election'){ const E=G.assoc?.els?.[0]; if(E?.uv!=null&&(E.uvT!=null||!G.unemp)&&E.win===E.uv&&E.y===G.year)achUnlock('asWin',`${E.c[E.win].name} 협회장 당선.`); }
+  if(ctx.k==='council'){ const C=G.assoc?.cmt?.[0]; if(C?.held&&C.uv!=null&&(C.uvT!=null||!G.unemp)&&C.uv===C.fin&&C.y===G.year+1)achUnlock('cmtWin'); }
   /* 진행도형 과제는 언제 확인해도 된다 */
   achProg(); }
 /* 그 구단에서 y시즌 1군 기록이 있는 선수(떠났거나 보관된 선수도) */
@@ -197,15 +204,20 @@ function achSetTitle(t){ const M=achMeta(); M.title=t&&achTitles().includes(t)?t
   /* 결산 직후(우승·성적·재정) */
   wrap('settlementCore',()=>achCheck({k:'season'}));
   /* 시상식(MVP·신인왕, 골든글러브) */
-  wrap('awardCeremony',(r,args,pend)=>{ if(pend)achCheck({k:'award',a:args[0],y:args[1]??G.year}); },(k,y=G.year)=>{ const A=G.awards&&G.awards[y]; return !!(A&&A.pend&&A.pend[k]); });
-  /* 영구결번 */
-  wrap('retireNumber',(r,a,n0)=>{ if((G.retNos||[]).length>n0)achCheck({k:'retNo'}); },()=>(G.retNos||[]).length); /* 실제로 결번이 늘었을 때만(거절 문구로는 열지 않는다, 검수 11-09zz) */
+  const awardDone=(k,y=G.year)=>G.awards?.[y]?.delivery?.[k]?.done===true;
+  wrap('awardCeremony',(r,[k,y],done)=>{ if(!done&&awardDone(k,y))achCheck({k:'award',a:k,y}); },awardDone);
+  /* Both designation paths award credit only when the club register grows. */
+  for(const name of ['retireNumber','retireNumberDisc']){
+    wrap(name,(r,a,n0)=>{ if((G.retNos||[]).length>n0)achCheck({k:'retNo'}); },()=>(G.retNos||[]).length);
+  }
   /* 구단 이동: 옮기기 전에 기록한다(야인이었는지) */
   wrap('switchTeam',(r,args,b)=>achSwitched(args[0],b.fired,b.from),(tid)=>{ const b={fired:!!G.unemp&&(G.unemp.k||'fired')==='fired',from:G.unemp?.from??G.user}; achCheck({k:'switch',to:tid}); return b; }); /* 물러난 사유·출발 구단을 취임 전에 보존한다(검수 11-18 #579). */
   wrap('claimTeam',(r,args)=>achJoinMark(args[0]));
   /* 그날 경기를 치른 뒤에도 첫걸음을 본다: 정규시즌 마지막 날 데뷔·선두(검수 143) */
   wrap('playDay',()=>achFirstDaily());
   /* 협회: 선거·상한 표결 결과 */
-  wrap('asElect',()=>achCheck({k:'assoc'})); wrap('capCouncil',()=>achCheck({k:'assoc'}));
+  const assocResult=book=>G.assoc?.[book]?.[0];
+  wrap('asElect',(r,a,prev)=>{ if(assocResult('els')!==prev)achCheck({k:'election'}); },()=>assocResult('els'));
+  wrap('capCouncil',(r,a,prev)=>{ if(assocResult('cmt')!==prev)achCheck({k:'council'}); },()=>assocResult('cmt'));
   wrap('migrateDraft',()=>achStadMigrate());
 })();

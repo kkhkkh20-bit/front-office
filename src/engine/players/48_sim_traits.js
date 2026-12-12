@@ -23,24 +23,28 @@ function kAvoidV(p){ return p.r.con*.7+p.r.eye*.3+trt(p,'k'); }
 /* 구종: 상세 화면과 같은 규칙으로 고른다 */
 /* 구종: 선수마다 보유 구종(직구 + 변화구 3~4개)과 완성도는 고정이고, 보직은 '쓰는 구종'만 정한다.
    선발은 보유 구종을 모두 쓰고, 계투는 주로 쓰는 1~2개만 던진다(나머지는 보유로 남아 선발로 돌아가면 다시 쓴다). 쓰는 구종 수가 경기 계산(타순 세 바퀴째)에 들어간다 */
-function pitchOwnK(p){
+/* editor arsenal override (owner 12-12 구종 tab): p.ars=[{k,q,u}] replaces the hash-drawn pitches (q = grade offset vs 구위, u = usage share), p.fbU = fastball share. Absent = unchanged. */
+const pitchArsE=(p,k)=>Array.isArray(p.ars)?p.ars.find(x=>x.k===k):null;
+function pitchUseOf(p,name){ if(!Array.isArray(p.ars))return null; const d=100/(p.ars.length+1); if(name==='직구')return Number.isFinite(p.fbU)?p.fbU:d; const e=pitchArsE(p,name); return e&&Number.isFinite(e.u)?e.u:d; }
+function pitchQ(p,k,stfV){ const e=pitchArsE(p,k); return e?stfV+(+e.q||0)+pitchDnOf(p,k):stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k); }
+function pitchOwnK(p){ if(Array.isArray(p.ars))return p.ars.map(x=>x.k);
   const id=p.id, own=[...PITCHES].sort((a,b)=>hn('pt'+a,id)-hn('pt'+b,id)).slice(0,3+(u01('np',id)>.5?1:0));
   if(p.hsChange&&!own.includes('체인지업'))own[own.length-1]='체인지업';
   return own;
 }
 const pitchHsGain=(p,k)=>k==='체인지업'?(p.hsChange||0):0;
 function pitchUseN(p){ return isSPr(p)?99:1+(u01('np',p.id)>.4?1:0); }
-function arsenalAll(p,stfV){ const velo=veloSim(p); const own=pitchOwnK(p); const add=(p.addP||[]).filter(x=>!own.includes(x.k)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...own.map(k=>[k,stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k)]),...add]; } /* 보유 구종 전체 */
+function arsenalAll(p,stfV){ const velo=veloSim(p); const own=pitchOwnK(p); const add=Array.isArray(p.ars)?[]:(p.addP||[]).filter(x=>!own.includes(x.k)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...own.map(k=>[k,pitchQ(p,k,stfV)]),...add]; } /* 보유 구종 전체 */
 function arsenal(p,stfV){ const id=p.id; const velo=veloSim(p); const n=pitchUseN(p);
   const pool=pitchOwnK(p).filter(k=>!(pitchDnOf(p,k)<=AGCL_LOST)).slice(0,n); /* cafe 12-02: a pitch that collapsed with age (04c_age_cliff) leaves the used repertoire */
-  const add=(p.addP||[]).filter(x=>!pool.includes(x.k)&&!(pitchDnOf(p,x.k)<=AGCL_LOST)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); /* 캠프에서 새로 익힌 구종 */
-  return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...pool.map(k=>[k,stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k)]),...add]; }
+  const add=Array.isArray(p.ars)?[]:(p.addP||[]).filter(x=>!pool.includes(x.k)&&!(pitchDnOf(p,x.k)<=AGCL_LOST)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); /* 캠프에서 새로 익힌 구종 */
+  return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...pool.map(k=>[k,pitchQ(p,k,stfV)]),...add]; }
 const _ak=new Map();
-function arsenalK(p){ const key=p.r.stf+':'+isSPr(p)+':'+(p.velo||0)+':'+(p.hsChange||0)+':'+JSON.stringify(p.addP||[])+(p.pitchDn?JSON.stringify(p.pitchDn):''); const c=_ak.get(p.id); if(c&&c.k===key)return c.v;
+function arsenalK(p){ const key=p.r.stf+':'+isSPr(p)+':'+(p.velo||0)+':'+(p.hsChange||0)+':'+JSON.stringify(p.addP||[])+(p.pitchDn?JSON.stringify(p.pitchDn):'')+(p.ars?JSON.stringify(p.ars):''); const c=_ak.get(p.id); if(c&&c.k===key)return c.v;
   const best=Math.max(...arsenal(p,p.r.stf).map(x=>x[1])); const v=clamp((best-p.r.stf-4)*.0016,-.012,.025); _ak.set(p.id,{k:key,v}); return v; }
 /* 구종 수: 타순이 돌수록 타자가 공에 익숙해진다. 구종이 많을수록 덜하다(기본 2구종 1.6 → 6구종 0.4, 두 바퀴째 0.6배 · 세 바퀴째 1.4배 · 네 바퀴째 2.4배) */
 const _pn=new Map();
-function pitchN(p){ const k=(p.addP||[]).length+':'+isSPr(p)+(p.pitchDn?JSON.stringify(p.pitchDn):''); /* 구종 수는 isSPr(선발형) 기준이라 캐시 키도 같게(검수 11-07) */ const c=_pn.get(p.id); if(c&&c.k===k)return c.v; const v=arsenal(p,p.r.stf).length; _pn.set(p.id,{k,v}); return v; }
+function pitchN(p){ const k=(p.addP||[]).length+':'+isSPr(p)+(p.pitchDn?JSON.stringify(p.pitchDn):'')+(p.ars?JSON.stringify(p.ars):''); /* 구종 수는 isSPr(선발형) 기준이라 캐시 키도 같게(검수 11-07) */ const c=_pn.get(p.id); if(c&&c.k===k)return c.v; const v=arsenal(p,p.r.stf).length; _pn.set(p.id,{k,v}); return v; }
 function ttoPenalty(n,bf){ if(!(bf>=9))return 0; return (bf>=27?2.4:bf>=18?1.4:.6)*(WORLD_BUILD>0?1:3)*clamp(1.6-.3*(n-2),.4,1.6); }
 function ttoPen(p,bf){ return bf>=9?ttoPenalty(pitchN(p),bf)*playStyleTto(p):0; } /* engine audit 11-30: 측정 출루율 .325/.329/.335(타순 바퀴)로 약했고 1.7배에서도 .326/.328/.333 → 3배 */ /* 11-15 투수 감사: 두 바퀴째에 불이익이 없어 타순 첫·두 바퀴 성적이 같았다(실제는 바퀴마다 wOBA 약 +.010). 두 바퀴째 0.6배, 세 바퀴째 1.4배, 네 바퀴째 2.4배 */
 /* 좌우 상대: 타자 쪽 절반, 투수 쪽 절반을 반영해 같은 손 대결이 불리해진다 */
@@ -120,7 +124,7 @@ function pitchProfile(p,stf){
   if(!p||!p.isP)return null; const v={...p,r:{...p.r,stf:stf??p.r.stf}}, a=arsenal(v,v.r.stf), used=new Map(a);
   const all=arsenalAll(v,v.r.stf), best=Math.max(...a.map(x=>x[1]));
   return {velo:veloOf(v),max:veloMax(v),activeCount:a.length,third:ttoPenalty(a.length,18), /* 세 바퀴째 불이익(ttoPen과 같은 식) */bonus:clamp((best-v.r.stf-4)*.0016,-.012,.025),
-    pitches:all.map(([name,value])=>({name,value:used.has(name)?used.get(name):value,active:used.has(name)})),tendency:gbT(v)};
+    pitches:all.map(([name,value])=>({name,value:used.has(name)?used.get(name):value,active:used.has(name),...(Array.isArray(p.ars)?{use:pitchUseOf(p,name)}:{})})),tendency:gbT(v)};
 }
 /* 저장된 현재 상태만 읽는다. depth()를 호출해 보직을 새로 배정하지 않는다. */
 function playerState(p){

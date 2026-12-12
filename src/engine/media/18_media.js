@@ -70,7 +70,7 @@ function goalRankOf(tid){ const N=G.teams.length, ow=team(tid).owner; const L=G.
   let r=ow==='win'?proj-(gapUp<=1.2?1:0):ow==='profit'?proj+1:proj; r=clamp(r,1,N); const gr=expGraceRank(tid); return gr!=null?Math.max(r,gr):r; } /* 창단 유예 중이면 낮은 쪽(89_league_expansion) */
 /* 시범경기 시작 날 구단주가 올 시즌 목표를 먼저 제시한다(커뮤니티 11-12: 개막일에 정해져 준비할 시간이 없었다). 그때 전력으로 예상 순위를 매기고, 개막 전까지 순위 목표를 한 번 상의할 수 있다 */
 function projSet(){ const A=G.teams.map(x=>({id:x.id,r:projRating(x.id)+hn('proj'+G.year,x.id)*.7})).sort((p,q)=>q.r-p.r); G.proj=A.map(x=>x.id); G.projR=Object.fromEntries(A.map(x=>[x.id,x.r])); } /* 시즌 전 예상 순위(홈 projNow와 같은 식) */
-function goalsPreseason(intro){ if(G.unemp||G.user==null)return; if(G.goals&&G.goals.y===G.year)return; projSet(); setGoals(intro||'시범경기를 앞두고 구단주께서 올 시즌 목표를 먼저 제시하셨습니다.',false,true); }
+function goalsPreseason(intro){ if(G.unemp||G.user==null)return; if(G.goals&&G.goals.y===G.year)return; projSet(); if(ownerRealOn())ownerSeasonStart(G.day,true); setGoals(intro||'시범경기를 앞두고 구단주께서 올 시즌 목표를 먼저 제시하셨습니다.',false,true); }
 /* 목표 상의: ok 수락, up 한 계단 높여 제안, down 한 계단 낮춰 요청. 한 해 한 번, 개막 전까지. 하향 수락 여부는 그해·구단으로 고정(다시 불러와도 같은 답) */
 function goalTalk(k){ const g=G.goals, t=team(G.user); if(!g||g.y!==G.year||!g.pre)return '지금은 목표를 상의할 수 없습니다.'; if(g.talk)return '올해 목표는 이미 구단주와 상의를 마쳤습니다.'; if(period()!=='pre')return '개막 뒤에는 목표를 바꿀 수 없습니다.';
   if(k==='ok'){ g.talk='ok'; return `구단주 목표(${g.rank}위 이내)를 그대로 받아들였습니다.`; }
@@ -79,7 +79,8 @@ function goalTalk(k){ const g=G.goals, t=team(G.user); if(!g||g.y!==G.year||!g.p
   return ''; }
 function setGoals(intro,first,pre){ prInit(); delete G.bLock; if(G.bLocks)delete G.bLocks[G.user]; /* 목표가 정해지면 시즌 예산을 다시 확정한다 */ const t=team(G.user); const proj=G.proj?G.proj.indexOf(G.user)+1:5; const ow=t.owner;
   /* 창단 첫해는 구단주도 기대를 낮춘다: 예상 순위 기준으로 성적 우선 그대로, 홍보 우선 1계단 아래, 수익 우선 2계단 아래(최대 8위) */
-  const rank=first?Math.min(8,ow==='win'?proj:ow==='profit'?proj+2:proj+1):goalRankOf(G.user);
+  const rank=ownerRealOn()&&t.ownerPlan?.y===G.year&&t.ownerPlan.v===2?t.ownerPlan.rank:
+    first?Math.min(8,ow==='win'?proj:ow==='profit'?proj+2:proj+1):goalRankOf(G.user);
   const base=projSupport(); const sup=G.supPlan&&G.supPlan.y===G.year?Math.round(G.supPlan.gf*100)/100:Math.round(clamp(base*(ow==='profit'?.85:ow==='pr'?1:1.15)+.05,.2,1)*100)/100; /* 1월에 정한 지원 목표를 그대로 쓴다 */ const fan=ow==='pr'?60:ow==='win'?45:50;
   const ex=expYr(G.user); /* 창단 유예: 재정은 모기업 지원 한도 안, 여론 50, 육성 목표는 늘 */
   const youth=ex||t.mode==='rebuild'||ow==='profit'?1:0;

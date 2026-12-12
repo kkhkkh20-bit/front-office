@@ -50,7 +50,7 @@ function champFiles(root){ const b='assets/v16/champ/', M=JSON.parse(fs.readFile
  return L.map(p=>({filename:b+p,data:fs.readFileSync(path.join(root,b,p))})); }
 /* 운영·육성 사진만 배포한다. 시안·문서·검수 자료는 런타임에 포함하지 않는다. */
 /* 패치 노트 사용법 사진(12-07): 앱 HTML에는 넣지 않고 사이트에서만 받는다(75_patch_notes.js pnItem, 못 받으면 사진만 빠진다) */
-function guideFiles(root){ const b='assets/guide/'; return fs.readdirSync(path.join(root,b)).flatMap(d=>fs.readdirSync(path.join(root,b,d)).filter(f=>/\.(jpg|webp|png)$/.test(f)).map(f=>({filename:b+d+'/'+f,data:fs.readFileSync(path.join(root,b,d,f))}))); }
+function guideFiles(root){ /* usage guides and patch-note pictures (assets/pn/<patch id>/, owner 12-12): site files fetched only when a notice shows them */ return ['assets/guide/','assets/pn/'].filter(b=>fs.existsSync(path.join(root,b))).flatMap(b=>fs.readdirSync(path.join(root,b)).flatMap(d=>fs.readdirSync(path.join(root,b,d)).filter(f=>/\.(jpg|webp|png)$/.test(f)).map(f=>({filename:b+d+'/'+f,data:fs.readFileSync(path.join(root,b,d,f))})))); }
 function operationsPhotos(root){ const base='assets/design-review/2026-11-10/', m=JSON.parse(fs.readFileSync(path.join(root,base,'manifest.json'),'utf8'));
  return m.assets.flatMap(a=>Object.values(a.variants).map(v=>({filename:base+v.path,data:fs.readFileSync(path.join(root,base,v.path))}))); }
 /* 제보용 정보에 실을 커밋(검수 11-17 #19): Workers Builds·GitHub Actions가 주는 값, 없으면 로컬 git. 못 찾으면 비운다 */
