@@ -1,3 +1,7 @@
+/* Club pick screens (owner 12-11): a patch or roster-mode start shows that world's names and logos; any other start shows the
+   built-in clubs, never the logos of a save that happens to be loaded. */
+function pickWorld(){ return (UI.patchStart||UI.rsStart)&&UI.world&&UI.world.teams?UI.world:null; }
+function pickTeam(tid){ const w=pickWorld(); return (w&&w.teams[tid])||TEAM_DEF[tid]; }
 /* ===== 구단 고르기 비교표 (owner 12-08) =====
    Every number comes from the built world: last season (preview.prev/w/l), the analysts' projection (proj), money from fdFin (fin: expected
    income I, parent support limit sup, available avail, cap) and the first-year budget room (room), and clubCmpOf (engine 15_newgame: expected
@@ -23,7 +27,7 @@ function clubCmpUse(L,cols){ return cols.filter(c=>{ const V=L.map(c.v).filter(v
 function clubCmpTable(L,fd,fin){ if(!L||!L.length||!L.some(x=>x.cmp||x.fin))return ''; const cols=clubCmpUse(L,clubCmpCols(fd,fin)); if(!cols.length)return '';
   const best=cols.map(c=>{ const V=L.map(c.v).filter(v=>v!=null); return c.lo?Math.min(...V):Math.max(...V); }); const open=!UI.tpCmpOff;
   return `<details class="tpcmp"${open?' open':''} ontoggle="UI.tpCmpOff=!this.open"><summary><b>구단 비교표</b><span class="small muted">${cols.map(c=>c.l).join(' · ')}</span></summary>
-    <div class="tw tpcmp-w"><table class="tpcmp-t"><thead><tr><th>구단</th>${cols.map(c=>`<th title="${esc(c.tip)}">${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${L.map(x=>`<tr${UI.fdTid===x.tid?' class="on"':''}><td class="tpcmp-n">${badge(x.tid,18)} <b>${esc(tnick(TEAM_DEF[x.tid]))}</b></td>${cols.map((c,i)=>`<td class="num${c.v(x)===best[i]?' top':''}">${c.s(x)}</td>`).join('')}<td><button class="btn small" data-a="start" data-v="${x.tid}">선택</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="tw tpcmp-w"><table class="tpcmp-t"><thead><tr><th>구단</th>${cols.map(c=>`<th title="${esc(c.tip)}">${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${L.map(x=>`<tr${UI.fdTid===x.tid?' class="on"':''}><td class="tpcmp-n">${badge(x.tid,18,pickWorld())} <b>${esc(tnick(pickTeam(x.tid)))}</b></td>${cols.map((c,i)=>`<td class="num${c.v(x)===best[i]?' top':''}">${c.s(x)}</td>`).join('')}<td><button class="btn small" data-a="start" data-v="${x.tid}">선택</button></td></tr>`).join('')}</tbody></table></div>
     <p class="small muted">모두 시작 리그에서 계산한 값입니다. 모든 구단이 같은 값인 항목(새 리그의 인기·여론 등)은 표에서 뺐습니다. 굵은 칸이 그 항목 1위입니다.</p></details>`; }
 /* 창단: money with the picked founding slot's support change and starting cash (same as the founding cards) */
 function cmpFdAdj(x){ const f=x.fin||{}, A=UI.fdPk&&typeof FD_SLOT!=='undefined'?fdSlotA(UI.fdPk,!!UI.fdStr):null; if(!A)return f; const ds=TEAM_DEF[x.tid].indie?0:Math.round((f.sup||0)*A.d); return {...f,sup:(f.sup||0)+ds,avail:(f.avail||0)+ds,cash:A.cash}; }
@@ -31,4 +35,4 @@ function cmpFdAdj(x){ const f=x.fin||{}, A=UI.fdPk&&typeof FD_SLOT!=='undefined'
 function clubCmpCard(tid){ const W=UI.world; if(!W||!W.preview)return ''; const fd=UI.smode!=='take', L=fd?W.preview:(W.previewTake||W.preview); const x=L.find(y=>y.tid===tid); if(!x)return '';
   const fin=fd?cmpFdAdj:(y=>y.fin||{}); const cols=clubCmpUse(L,clubCmpCols(fd,fin)); if(!cols.length)return '';
   const rk=c=>{ const V=L.map(c.v).filter(v=>v!=null).sort((a,b)=>c.lo?a-b:b-a); const v=c.v(x); return v==null?null:V.indexOf(v)+1; };
-  return `<section class="card tpcmp-me"><h2 class="sec">${badge(tid,20)} ${esc(tfull(TEAM_DEF[tid]))} 한눈에 보기</h2><div class="tpcmp-g">${cols.map(c=>{ const r=rk(c); return `<span title="${esc(c.tip)}"><i>${c.l}</i><b>${c.s(x)}</b>${r&&!['prev','proj'].includes(c.k)?`<em>리그 ${r}위</em>`:''}</span>`; }).join('')}</div>${fd&&UI.fdPk?`<p class="small muted">돈은 고른 창단 ${UI.fdPk}순위 조건을 반영한 값입니다.</p>`:''}</section>`; }
+  return `<section class="card tpcmp-me"><h2 class="sec">${badge(tid,20,pickWorld())} ${esc(tfull(pickTeam(tid)))} 한눈에 보기</h2><div class="tpcmp-g">${cols.map(c=>{ const r=rk(c); return `<span title="${esc(c.tip)}"><i>${c.l}</i><b>${c.s(x)}</b>${r&&!['prev','proj'].includes(c.k)?`<em>리그 ${r}위</em>`:''}</span>`; }).join('')}</div>${fd&&UI.fdPk?`<p class="small muted">돈은 고른 창단 ${UI.fdPk}순위 조건을 반영한 값입니다.</p>`:''}</section>`; }

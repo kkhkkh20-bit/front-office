@@ -20,7 +20,7 @@ export async function topDecks(url,db,now){const s=await currentSeason(db,now);i
   const rows=R.map((r,i)=>{const e=publicDeck(parse(r.body)),meta=e?ulDeckMeta(e):null;return {rank:i+1,pid:r.pid,nickname:r.nickname,tier:r.tier,points:r.points,leagues:r.leagues,firsts:r.wins,team:e?.name||null,deckAt:r.deckAt||null,available:!!e,meta,resultsAvailable:stats.has(r.pid),stats:stats.get(r.pid)||summary()};});
   const pooled=summary(rows.reduce((a,r)=>{for(const k of ['leagues','w','l','d','firsts'])a[k]=(a[k]||0)+r.stats[k];return a;},{}));
   return pub({ok:true,at:now,season:{id:s.id,starts:s.starts,ends:s.ends},tier,limit:TOP_DECKS_N,sample:rows.length,deckSample:rows.filter(r=>r.available).length,resultSample:rows.filter(r=>r.resultsAvailable).length,rows,composition:ulMetaAgg(rows.map(r=>r.meta).filter(Boolean)),stats:pooled},120);
- });
+ },db);
 }
 export async function deckPerformance(url,db,now,pid){
  /* Reuse the exact public visibility gate; no account or past hidden-deck bypass. */
@@ -33,5 +33,5 @@ export async function deckPerformance(url,db,now,pid){
    const e=sn?publicDeck(parse(sn.body)):null;rows.push({season:r.season,tier:r.tier,rank:r.rank,teams:r.teams,w:r.w,l:r.l,d:r.d,points:r.delta,at:r.at,snapshot:e?{e,at:sn.at,edits:sn.edits,source:'submitted-final'}:null});}
   let team=null,players=[];if(rec&&recent.length){const key=recent[0].lkey;team=await db.prepare('SELECT team,rs,ra,hr,ps FROM ladder_teams WHERE player_id=? AND lkey=?').bind(pid,key).first();players=(await db.prepare('SELECT kind,name,g,pa,ab,h,hr,rbi,outs,er,so,sv,w FROM ladder_lines WHERE player_id=? AND lkey=? ORDER BY kind,id LIMIT 22').bind(pid,key).all()).results||[];}
   return pub({ok:true,at:now,season:{id:s.id,starts:s.starts,ends:s.ends},nickname:visible.nickname,team:visible.name,resultsAvailable:number(total?.leagues)>0,stats:summary(total),recent:rows,latestRecords:{at:recent[0]?.at||null,team,players}},120);
- });
+ },db);
 }

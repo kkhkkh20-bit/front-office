@@ -1,7 +1,7 @@
 /* Contract drafts use integer millions of won; 0.01억 is exactly one unit. */
 function contractMoneyInput(scope,field,label,value,foreign=false){
   const id=`money-${scope}-${field}`;
-  return `<span class="money-edit"><span class="money-box"><input id="${id}" class="num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${(value/100).toFixed(2)}" data-money="${scope}:${field}" aria-label="${label} (억 원)" aria-describedby="${id}-hint ${id}-error" aria-invalid="false"><span>억 원</span></span><span id="${id}-hint" class="small muted">${foreign?`<output data-money-convert="${field}">${usdT(value)}</output> · `:''}0.01억 = 100만원</span><span id="${id}-error" class="money-error small" aria-live="polite"></span></span>`;
+  return `<span class="money-edit"><span class="money-box"><input id="${id}" class="num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${(value/100).toFixed(2)}" data-money="${scope}:${field}" aria-label="${label} (억 원)" title="${moneyRealPref()?'입력칸은 그해 금액(명목)입니다':''}" aria-describedby="${id}-hint ${id}-error" aria-invalid="false"><span>억 원</span></span><span id="${id}-hint" class="small muted">${foreign?`<output data-money-convert="${field}">${usdT0(value)}</output> · `:''}0.01억 = 100만원${moneyRealPref()?' · 입력은 그해 금액':''}</span><span id="${id}-error" class="money-error small" aria-live="polite"></span></span>`;
 }
 function contractMoneyRead(text,min,max=Number.MAX_SAFE_INTEGER/16){
   const raw=String(text).trim().replace(/,/g,'');
@@ -58,7 +58,7 @@ function contractMoneyPreview(scope){
     host.querySelectorAll('[data-ngr]').forEach(el=>{const v=UI.ngt.T[el.dataset.ngr];el.max=Math.max(+el.max,v);el.value=v;});
   }else {
     for(const selector of ['.fo-total','.fo-cmp','.fo-error'])replace(selector);
-    host.querySelectorAll('[data-money-convert]').forEach(el=>el.textContent=usdT(UI.fo[el.dataset.moneyConvert]));
+    host.querySelectorAll('[data-money-convert]').forEach(el=>el.textContent=usdT0(UI.fo[el.dataset.moneyConvert]));
     const next=template.content.querySelector('[data-a="foGo"]'),old=host.querySelector('[data-a="foGo"]');if(old&&next)old.disabled=next.disabled;
   }
 }

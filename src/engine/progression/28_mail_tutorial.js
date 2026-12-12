@@ -16,6 +16,18 @@ function easyStopsOff(){ try{ return typeof guideEasy==='function'&&!!guideEasy(
 function stopOn(m){ const c=stopCat(m); if(easyStopsOff()&&(m&&m.easyOk||c!=='must'&&c!=='trade'&&c!=='inj'))return false; if(c==='must')return true; const S=(typeof G!=='undefined'&&G&&G.stopCfg)||{}; return S[c]!=null?!!S[c]:STOP_DEF[c]; }
 /* 결정(G.evs)이 진행을 멈추게 하는가: 그 결정을 알린 소식의 분류로 본다 */
 function evStops(e){ if(e&&EV_GM.has(e.k))return true; const m=e&&e.mid!=null&&G.mail?G.mail.find(x=>x.id===e.mid):null; return stopOn(m||{kind:'결정',from:e&&e.from}); } /* 소식이 지워져도 같은 분류로 본다(검수 11-09za) */
+function injDelegOn(){ return !WORLD_BUILD&&!G.unemp&&G.injDeleg===true; }
+function injWeekMail(){
+  if(WORLD_BUILD||!G.injWeek?.length)return;
+  const rows=G.injWeek.filter(r=>r.tid===G.user);
+  delete G.injWeek;
+  if(!rows.length||G.unemp)return;
+  const section=(kind,label)=>{
+    const entries=rows.filter(r=>r.kind===kind).map(r=>`· ${dmd(r.day)} ${r.text}`);
+    return label+(entries.length?'\n'+entries.join('\n'):' 없음');
+  };
+  mail(FROM.부상,'이번 주 부상·복귀 요약',section('부상','새 부상')+'\n\n'+section('복귀','복귀'),{kind:'의무',acts:[{l:'의무 화면',a:'go',v:'staff:med'}]});
+}
 /* 소식이 가리킨 구단·회차를 보존한다. 다음 제안/시즌의 상태로 옛 버튼이 살아나지 않게 한다. */
 function mailContext(subj,acts){ const c={tid:G.user},has=k=>(acts||[]).some(a=>k.includes(a.a));
   if(has(['renewMgr','pactKeep','pactEnd'])){c.mid=G.mgr?.[G.user]?.id;c.pact=G.pact?.day;}
@@ -29,16 +41,25 @@ function mailContext(subj,acts){ const c={tid:G.user},has=k=>(acts||[]).some(a=>
   if(has(['faOpen','faMatch','faLL','agPitchOk','faInt','faRaise','faQuit'])||/FA 승인 선수|FA 협상이 열립니다|스토브리그가 시작/.test(subj))c.fa=G.fa?.y0;
   return c; }
 function mail(from,subj,body,o){ o=o||{}; if(G._away)return {read:true,acts:[]}; /* 떠난 구단 대리 처리 중(fanAway) */ if(G.unemp&&o.kind!=='경력'&&from!=='야인')return {read:true,acts:[]}; /* 야인일 때는 전 소속 구단 업무 메일을 받지 않는다 */
-  { const d=G.mail.slice(0,60).find(x=>!x.read&&x.subj===subj&&x.body===body&&G.day-x.day<=7&&JSON.stringify(x.acts||[])===JSON.stringify(o.acts||[])); if(d){ if(o.imp&&!d.imp){ d.imp=true; if(stopOn(d))G.stops.push(d); } return d; } } /* 같은 소식이 안 읽힌 채 있으면 다시 보내지 않고, 중요 경고면 기존 소식을 중요로 올린다(검수 11-09za). 버튼이 다른(다른 결정) 소식은 따로(검수 11-09z) */
+  const archived=injDelegOn()&&(o.kind==='부상'||o.kind==='복귀');
+  if(!archived){ const d=G.mail.slice(0,60).find(x=>!x.read&&x.subj===subj&&x.body===body&&G.day-x.day<=7&&JSON.stringify(x.acts||[])===JSON.stringify(o.acts||[])); if(d){ if(o.imp&&!d.imp){ d.imp=true; if(stopOn(d))G.stops.push(d); } return d; } } /* 같은 소식이 안 읽힌 채 있으면 다시 보내지 않고, 중요 경고면 기존 소식을 중요로 올린다(검수 11-09za). 버튼이 다른(다른 결정) 소식은 따로(검수 11-09z) */
   /* 외국인 스카우팅 잔소식(새 후보·관찰 명단·정보 유출 등, 중요 표시 없는 것)은 한 주 동안 소식 하나로 묶는다(플레이 테스트 11-13: 안 읽은 소식 170건) */
   const dg=!o.imp&&o.kind==='외국인'&&/^스카우트팀/.test(from)&&/^새 외국인 후보|관찰 명단/.test(subj)?'fscout':null; /* 공개 임박·정보 유출처럼 시점이 중요한 소식은 따로 둔다 */
   if(dg){ const d=G.mail.slice(0,80).find(x=>x.dg===dg&&!x.read&&G.day-(x.dg0??x.day)<=7); if(d){ d.dgN=(d.dgN||1)+1; d.body=`${d.body}\n\n· ${subj}\n${body}`; d.subj=`외국인 스카우팅 소식 ${d.dgN}건`; const A=[...(d.acts||[]),...(o.acts||[])], seen=new Set(); d.acts=A.filter(x=>{ const k=x.a+':'+x.v; if(seen.has(k))return false; seen.add(k); return true; }).slice(0,4); d.day=G.day; const i=G.mail.indexOf(d); if(i>0){ G.mail.splice(i,1); G.mail.unshift(d); } return d; } }
-  const m={id:'m'+(G.mailSeq=(G.mailSeq||0)+1),day:G.day,from,subj,body,read:false,imp:!!o.imp,acts:o.acts||[],ref:o.ref??null,kind:o.kind||'일반',face:o.face??null,ctx:mailContext(subj,o.acts)};
+  const m={id:'m'+(G.mailSeq=(G.mailSeq||0)+1),day:G.day,from,subj,body,read:archived,imp:!archived&&!!o.imp,acts:o.acts||[],ref:o.ref??null,kind:o.kind||'일반',face:o.face??null,ctx:mailContext(subj,o.acts)};
+  if(archived){ m.injArchived=true; injKeep(m); if(o.injSummary)(G.injWeek=G.injWeek||[]).push({tid:G.user,day:G.day,kind:o.kind,text:o.injSummary}); }
   if(o.cat)m.cat=o.cat; if(o.easyOk)m.easyOk=true; if(dg){ m.dg=dg; m.dg0=G.day; m.body=`· ${subj}\n${body}`; } G.mail.unshift(m); mailPrune(); if(m.imp&&stopOn(m))G.stops.push(m); return m; }
+/* 12-11 meddeleg fix: delegated injury/return originals are stored read, so mailPrune may drop them from G.mail at once. A separate bounded list keeps them for the 전체 tab and the medical screen */
+const INJ_KEPT_MAX=60;
+function injKeep(m){ const L=G.injKept=G.injKept||[]; if(L.some(x=>x.id===m.id))return; L.push(m); L.sort((a,b)=>(b.day??0)-(a.day??0)); if(L.length>INJ_KEPT_MAX)L.length=INJ_KEPT_MAX; }
+function mailById(id){ return (G.mail||[]).find(x=>x.id===id)||(G.injKept||[]).find(x=>x.id===id)||null; }
+/* G.mail plus kept originals no longer in it, merged by day (newest first) without reordering G.mail */
+function mailAllList(){ const K=G.injKept; if(!K||!K.length)return G.mail; const ids=new Set(G.mail.map(m=>m.id)), X=K.filter(m=>!ids.has(m.id)); if(!X.length)return G.mail;
+  const out=[]; let j=0; for(const m of G.mail){ while(j<X.length&&(X[j].day??0)>(m.day??0))out.push(X[j++]); out.push(m); } while(j<X.length)out.push(X[j++]); return out; }
 /* 이미 보낸 소식을 다시 알릴 때: 새 소식을 만들지 않고 원래 소식을 오늘로 끌어올려 안 읽음으로 되돌린다 */
 function mailBump(m,warn){ const i=G.mail.indexOf(m); if(i<0)return null; G.mail.splice(i,1); G.mail.unshift(m); if(m.day0==null)m.day0=m.day; m.day=G.day; m.read=false; m.imp=true; m.warn=warn||m.warn||''; if(stopOn(m))G.stops.push(m); return m; }
 /* 소식함 한도: 160건을 넘으면 오래된 '읽은' 소식부터 지운다. 안 읽은 소식은 남기고, 그래도 240건을 넘을 때만 가장 오래된 것을 지운다 */
-function mailPrune(){ for(const m of G.mail)if(!m.read&&G.day-(m.day??G.day)>14&&!m.imp&&!m.oid&&!(m.acts||[]).length)m.read=true; /* 2주 지난 일반 보고는 읽은 것으로 접는다(사용자 피드백 11-05: 안 읽은 소식 200건 이상). 중요·답할 일은 남긴다 */ if(G.mail.length<=160)return; const live=new Set((G.evs||[]).filter(e=>!e.done&&e.mid!=null).map(e=>e.mid)), offs=new Set((G.offers||[]).map(o=>o.id)); const hard=m=>live.has(m.id)||(m.oid!=null&&offs.has(m.oid)), keep=m=>hard(m)||(m.acts||[]).some(a=>mailLiveAct(m,a)); /* 아직 정하지 않은 결정·제안(단장직 제의·직원 영입 제안 포함) 소식은 읽었어도 지우지 않는다(검수 11-07·11-09za) */ for(let i=G.mail.length-1;i>=0&&G.mail.length>160;i--)if(G.mail[i].read&&!keep(G.mail[i]))G.mail.splice(i,1);
+function mailPrune(){ for(const m of G.mail)if(!m.read&&G.day-(m.day??G.day)>14&&!m.imp&&!m.oid&&!(m.acts||[]).length)m.read=true; /* 2주 지난 일반 보고는 읽은 것으로 접는다(사용자 피드백 11-05: 안 읽은 소식 200건 이상). 중요·답할 일은 남긴다 */ if(G.mail.length<=160)return; for(let i=G.mail.length-1;i>=0;i--)if(G.mail[i].injArchived&&G.mail[i].read&&!(G.injKept||[]).some(k=>k.id===G.mail[i].id))injKeep(G.mail[i]); /* 12-11 meddeleg fix: delegated originals survive in G.injKept (covers saves made before it existed) */ const live=new Set((G.evs||[]).filter(e=>!e.done&&e.mid!=null).map(e=>e.mid)), offs=new Set((G.offers||[]).map(o=>o.id)); const hard=m=>live.has(m.id)||(m.oid!=null&&offs.has(m.oid)), keep=m=>hard(m)||(m.acts||[]).some(a=>mailLiveAct(m,a)); /* 아직 정하지 않은 결정·제안(단장직 제의·직원 영입 제안 포함) 소식은 읽었어도 지우지 않는다(검수 11-07·11-09za) */ for(let i=G.mail.length-1;i>=0&&G.mail.length>160;i--)if(G.mail[i].read&&!keep(G.mail[i]))G.mail.splice(i,1);
   for(const f of [keep,hard])for(let i=G.mail.length-1;i>=0&&G.mail.length>240;i--)if(!f(G.mail[i]))G.mail.splice(i,1); } /* 240건 한도도 오래된 일반 소식부터. 미결 결정·제안 소식은 지우지 않는다(검수 11-09za) */
 /* 답을 기다리는 직원·코치 영입 제안, 단장직 제의 버튼인가(엔진 판정, 소식함 보관용) */
 function mailLiveAct(m,a){ const c=m.ctx||{}, id=String(a.v??'').split(':')[0];
@@ -49,7 +70,7 @@ function mailLiveAct(m,a){ const c=m.ctx||{}, id=String(a.v??'').split(':')[0];
 function headline(t){ const i=t.search(/[.!?](\s|$)/); return i>0&&i<46?t.slice(0,i):t.length>40?t.slice(0,38)+'…':t; }
 function kindActs(kind,ref){ const a=[]; if(ref!=null&&G.players[ref])a.push({l:'선수 보기',a:'player',v:ref}); if(GOTO[kind])a.push({l:'해당 화면으로',a:'goWork',v:GOTO[kind]}); return a; }
 function stop(kind,t,ref){ return mail(FROM[kind]||'프런트',headline(t),t,{imp:true,ref,kind,acts:kindActs(kind,ref),face:ref!=null&&kind!=='부상'?ref:null}); }
-function note(kind,t,ref){ return mail(FROM[kind]||'프런트',headline(t),t,{ref,kind,acts:kindActs(kind,ref)}); }
+function note(kind,t,ref,injSummary){ return mail(FROM[kind]||'프런트',headline(t),t,{ref,kind,acts:kindActs(kind,ref),injSummary}); }
 
 /* ===== 비서 업무 안내(튜토리얼) ===== */
 const TUT=[

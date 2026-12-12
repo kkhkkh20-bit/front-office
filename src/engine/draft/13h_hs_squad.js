@@ -31,7 +31,7 @@ const hsqGrp=x=>hsqIsP(x)?'P':x.o.pos==='C'?'C':['1B','2B','3B','SS'].includes(x
 const hsqOvr=x=>x.k==='e'?amOvr(!!x.o.P,x.o.r):amOvr(!!x.o.isP,amSimR(x.o));
 const hsqGr=x=>x.k==='e'?amGrade(x.o,G.year):3;
 const hsqCl=v=>Math.round(clamp(v,0,100));
-const hsqWon=c=>{ const w=Math.round((c||0)*100); return w%100===0?money(w/100):`${w.toLocaleString()}만 원`; }; /* money() rounds to 1백만; practice-game costs are in 10만 steps */
+const hsqWon=c=>{ const w=Math.round(mvAdj(c||0)*100); return w%100===0?money0(w/100):`${w.toLocaleString()}만 원`; }; /* money() rounds to 1백만; practice-game costs are in 10만 steps */
 const hsqStore=()=>G.hsq||(G.hsq={p:{},s:{},tin:null});
 const hsqHs=()=>{ const SL=G.schools||{}; return AREA.flatMap(a=>a.hs).filter(n=>SL[n]); };
 /* members of every high school (pipeline grades 1~3 and senior prospects; same rule as 13f hsfMembers), memo per day, reset on moves */

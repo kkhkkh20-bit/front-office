@@ -332,7 +332,9 @@ function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1
  Fan opinion tilts supportive vs critical; form and rank add their own lines. Lines a recent article of the same kind already showed are pushed down. */
 function fanCtxState(tid){ if(tid==null||!team(tid)||!G.sea||!G.sea.rec)return null; const L=((G.sea.tl||[])[tid]||[]).slice(-10); if(L.length<5)return null;
   const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length, n=L.length; /* n: games looked at, draws included (Codex 12-06 #8) */ let s=0; const s0=L[L.length-1][0]; for(let i=L.length-1;i>=0&&s0!==0&&Math.sign(L[i][0])===Math.sign(s0);i--)s+=Math.sign(s0);
-  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l+(r.t||0)>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s,n}; if(rk)o.rk=rk; if(tid===G.user&&G.pr&&Number.isFinite(G.pr.fan))o.f=Math.round(G.pr.fan); return o; }
+  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l+(r.t||0)>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s,n}; if(rk)o.rk=rk; const pr=prOf(tid), cap=G.legend?.cap?.[tid];
+  if(Number.isFinite(pr?.fan))o.f=Math.round(pr.fan);
+  else if(cap?.y===G.year&&cap.p!==cap.n)o.f=Math.round(clamp(50+(team(tid).pop-1)*30+cap.p-cap.n,0,100)); return o; }
 const NEWS_FORM={
   hot:{pos:['최근 {g10}경기 {w10}승이면 지금 리그에서 제일 뜨겁다','!요즘 {T} 경기는 질 것 같지가 않다','분위기 탔을 때 최대한 승수 쌓자','최근 {w10}승 {l10}패, 이 흐름 놓치지 말자','요즘 덕아웃 분위기 보면 이길 팀 표정이다'],mix:['~최근 {w10}승이라도 상대 일정 운도 있었다','좋을 때 부상 관리가 제일 중요하다','상승세일 때 약점 보강해야 한다'],fun:['최근 {g10}경기 {w10}승이라 출근길 발걸음이 가볍다 ㅋㅋ','요즘 {T} 경기 보는 맛에 산다'],wor:['이렇게 잘 나갈 때 꼭 한 번 꺾이더라','불펜 많이 썼는데 여름에 탈 날까 걱정']},
   cold:{neg:['!최근 {g10}경기 {l10}패면 변명할 게 없다','~요즘 경기력은 1군 팀이 맞나 싶다','최근 {w10}승 {l10}패, 이대로면 순위 금방 내려간다','타선이고 마운드고 다 같이 처졌다','~이 흐름 끊을 카드가 프런트에 있긴 하냐'],wor:['최근 {l10}패... 선수들 자신감까지 떨어질까 걱정','요즘 경기 보면 더그아웃이 너무 조용하다','이러다 시즌 통째로 꺾일까 무섭다','분위기 반전할 계기가 필요한데 안 보인다'],pos:['그래도 응원한다 한 번 이기면 또 달라진다','안 될 때일수록 팬이라도 버텨야지'],fun:['최근 {g10}경기 {l10}패라 유니폼 빨래만 늘었다 ㅋㅋ']},

@@ -45,7 +45,10 @@ function staffTalk(kind,id,topic){
   const msg=s.name+' 직원과 '+(topic==='listen'?'업무·희망 보직을 논의했습니다. 단장 관계 개선.':'감독과의 업무 조율을 진행했습니다. 단장 관계 조금 개선 · 감독 관계 개선.');addLog(msg);return msg;
 }
 function bulkTalkResult(kind,topic,expectedTid,rows){const success=rows.filter(r=>r.ok),skipped=rows.filter(r=>!r.ok);return {kind,topic,day:G.day,tid:G.user,expectedTid,rows,results:rows,success,skipped,counts:{selected:rows.length,success:success.length,skipped:skipped.length},cost:0};}
-function bulkTalkRecord(result){const id='bulkTalk'+(G.bulkTalkSeq=(G.bulkTalkSeq||0)+1);result.id=id;const row={id,kind:result.kind,topic:result.topic,day:G.day,y:G.year,tid:G.user,expectedTid:result.expectedTid,counts:{...result.counts},cost:result.cost,results:result.results.map(r=>({...r}))};(G.bulkTalkHistory=G.bulkTalkHistory||[]).push(row);return result;}
+/* perf 12-10 (cafe 16-club 2103 save: 3024 rows, 13.6 MB): the bulk-meeting ledger has no reader in the game; keep the latest BULK_TALK_CAP rows. bulkTalkTrim runs on load (idempotent, no RNG). */
+const BULK_TALK_CAP=60;
+function bulkTalkTrim(){ const L=G&&G.bulkTalkHistory; if(Array.isArray(L)&&L.length>BULK_TALK_CAP)L.splice(0,L.length-BULK_TALK_CAP); }
+function bulkTalkRecord(result){const id='bulkTalk'+(G.bulkTalkSeq=(G.bulkTalkSeq||0)+1);result.id=id;const row={id,kind:result.kind,topic:result.topic,day:G.day,y:G.year,tid:G.user,expectedTid:result.expectedTid,counts:{...result.counts},cost:result.cost,results:result.results.map(r=>({...r}))};(G.bulkTalkHistory=G.bulkTalkHistory||[]).push(row);bulkTalkTrim();return result;}
 function staffTalkBulkView(targets,topic,expectedTid=G.user){const seen=new Set(),rows=(Array.isArray(targets)?targets:[]).map((t,index)=>{const kind=t?.kind,id=t?.id,key='staff:'+kind+':'+id,L=kind==='coach'?Object.values(G.coach?.[G.user]||{}).concat(G.coachX||[]):kind==='scout'?G.scouts||[]:kind==='analyst'?G.analysts||[]:[],s=L.find(s=>s&&s.id===id);let reason='';if(!t||id==null||!['coach','scout','analyst'].includes(kind))reason='면담 대상을 다시 선택하세요.';else if(seen.has(id))reason='중복 선택한 직원은 한 번만 면담합니다.';else {seen.add(id);reason=staffTalkCheck(kind,id,topic,t.tid??expectedTid);if(expectedTid!==G.user)reason='선택한 뒤 소속 구단이 바뀌었습니다. 명단을 다시 선택하세요.';}const talk=s?.staff?.talk;return {key,kind,id:id??null,tid:t?.tid??expectedTid,name:s?.name||t?.name||'선택한 직원',topic,ok:!reason,reason,msg:reason,cost:0,...(talk?.tid===G.user&&G.day-talk.day<14?{nextDay:talk.day+14}:{})};});return bulkTalkResult('staff',topic,expectedTid,rows);}
 function staffTalkBulk(targets,topic,expectedTid=G.user){const rows=staffTalkBulkView(targets,topic,expectedTid).rows;for(const row of rows){if(!row.ok)continue;const why=staffTalkCheck(row.kind,row.id,topic,row.tid);if(why){row.ok=false;row.reason=row.msg=why;continue;}try{row.msg=staffTalk(row.kind,row.id,topic);}catch(e){row.ok=false;row.reason=row.msg='이 직원의 면담을 처리하지 못했습니다. 다른 대상은 계속 처리했습니다.';}}return bulkTalkRecord(bulkTalkResult('staff',topic,expectedTid,rows));}
 
@@ -75,13 +78,30 @@ function coachToolMult(p,k){return clamp(1+(coachToolV(p,k)-55)/200,.85,1.18);}
 function coachBatteryPlan(tid){if(tid==null||!G.coach)return 0;const c=coachesOf(tid).cc;if(!coachActiveNow(c))return -.2;const a=cAb(c);return clamp(((a.cat*.6+a.ana*.25+a.ctl*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid)-55)*.025,-.75,.75);}
 function coachRunAdj(tid){if(tid==null||!G.coach?.[tid])return 0;const f=c=>{if(!coachActiveNow(c))return 45;const a=cAb(c);return (a.spd*.65+a.ana*.2+a.com*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid);};const C=coachesOf(tid);return clamp((f(C.rc)*.8+f(C.r1)*.2-55)*.0012,-.035,.035);}
 /* 진루는 보내기/정지와 송구 승부를 분리한다. 강제 진루·홈런에는 적용하지 않는다. */
-function runAdvance(r,fs,ctx,roll){
+function runAdvance0(r,fs,ctx,roll){
   /* 사전 기록 생성처럼 코치진 구성 전인 단계는 검증된 중립 진루 모형을 유지한다. */
-  const ra=ctx.phys?trt(r,'br')*.004:runAdj(r,fs); /* physics (46c): speed and the fielder's arm are already in ctx.base */
+  const ra=(ctx.phys?trt(r,'br')*.004:runAdj(r,fs))+(playStyleHas(r,'run')?.025:0)-(playStyleHas(fielderAt(fs,ctx.pos),'arm')?.025:0); /* physics (46c): speed and the fielder's arm are already in ctx.base */
   if(!G.coach){const chance=ctx.phys?ctx.base+ra:ctx.from===3?ctx.base+ra:ctx.from===2&&ctx.to===3?ctx.base:ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra;return {send:(roll||R)()<chance,safe:true};}
   const next=roll||R,op=clamp(ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra+(ctx.outs===2&&ctx.to===4?.015:0),0,1),coach=coachRunAdj(r.team);
   /* 유리한 송구 승부를 읽고 보낸다. 낮은 판단력은 불리한 기회도 드물게 잘못 보낸다. */
-  const favourable=next()<op,send=next()<clamp(favourable?.97+coach:.025-coach,.002,.995);
+  const favourable=next()<op,send=next()<clamp(favourable?.97+coach:.025-coach+(playStyleHas(r,'run')?.045:0),.002,.995);
   if(!send)return {send:false,safe:false};
   return {send:true,safe:next()<clamp((favourable?.97:.35)+coach*.3-(ctx.ifIn?.45:0),.1,.995)}; /* 12-06g2 infield in (06_game advanceRunner): the drawn-in infield throws home */
+}
+
+/* Consume exactly the old decision's draws. Reuse them for changed decisions;
+   if a newly sent runner needs a success draw, it is drawn on a keyed side stream. */
+function runAdvance(r,fs,ctx,roll,record=true){
+  if(!playStylesOn())return runAdvance0(r,fs,ctx,roll);
+  const arm=fielderAt(fs,ctx.pos), changed=playStyleHas(r,'run')||playStyleHas(arm,'arm');
+  let result, prior;
+  if(changed){
+    const draws=[],next=roll||R; _playStyleLegacy++;
+    try{ prior=runAdvance0(r,fs,ctx,()=>{ const v=next(); draws.push(v); return v; }); }finally{ _playStyleLegacy--; }
+    let i=0;result=withRng(rngHash('style-run1211',r.id,SIMDAY,ctx.from,ctx.to,...draws),()=>runAdvance0(r,fs,ctx,()=>i<draws.length?draws[i++]:R()));
+    if(record&&playStyleHas(arm,'arm')&&prior.send&&!result.send)playStyleEvent(fs,arm,'armHold');
+  }else result=runAdvance0(r,fs,ctx,roll);
+  if(record)playStyleEvent(fs,r,'runChances');
+  if(record&&result.send){playStyleEvent(fs,r,'runTry');playStyleEvent(fs,r,result.safe?'runExtra':'runOut');}
+  return result;
 }

@@ -41,7 +41,7 @@ const planConv=(p,pos)=>{ const OF=['LF','CF','RF'], IF=['2B','SS','3B']; return
 function planCol(k){ const Y=G.year, EX=new Set(G.plEx&&G.plEx.y===Y?G.plEx.ids:[]); const av=Object.values(G.players).filter(p=>p.team===G.user&&!(p.joinY>Y+k)&&(k===0||!EX.has(p.id))&&!milOut(p,Y+k));
     const leave=p=>p.foreign?(k>=1?'재계약':''):k>=ctrlYears(p)?'FA':planDueY(p)===Y+k?'입대 기한':''; const v=p=>projPlan(p,k);
     const bats=av.filter(p=>!p.isP), pits=av.filter(p=>p.isP); const used=new Set(), ln={}, bk={};
-    if(k===0){ let D=null; try{ D=depth(G.user).ln; }catch(e){} for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ const q=D&&D[pos], p=q&&bats.find(x=>x.id===q.id); if(p&&!used.has(p.id)){ ln[pos]=p; used.add(p.id); } } } /* this year starts from today's lineup: a converted outfielder playing CF is the CF (Codex review 12-02: current CF missing from the plan) */
+    if(k===0){ let D=null; try{ D=gpShowDepth(G.user).ln; }catch(e){} for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ const q=D&&D[pos], p=q&&bats.find(x=>x.id===q.id); if(p&&!used.has(p.id)){ ln[pos]=p; used.add(p.id); } } } /* this year starts from today's lineup: a converted outfielder playing CF is the CF (Codex review 12-02: current CF missing from the plan) */
     for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ if(ln[pos])continue; const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>(v(b)-(b.pos===pos?0:2))-(v(a)-(a.pos===pos?0:2))); if(el[0]){ ln[pos]=el[0]; used.add(el[0].id); } }
     { const r=bats.filter(p=>!used.has(p.id)).sort((a,b)=>v(b)-v(a)); if(r[0]){ ln.DH=r[0]; used.add(r[0].id); } }
     for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF']){ const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>v(b)-v(a)); if(el[0])bk[pos]=el[0]; }
@@ -136,7 +136,7 @@ function planFM(){ const Y=G.year; if(!G.plEx||G.plEx.y!==Y)G.plEx={y:Y,ids:[]};
       <td>${planRng(p,sk)} ${tag(c,p)}</td><td>${T?potStars(T.st):'-'}</td><td title="${esc(ctText(p))}">${money(p.sal)} · ${p.foreign?`${Y} 뒤 재계약`:`${Y+ctrlYears(p)-1} 뒤 FA`}</td><td title="${esc(milText(p))}">${milShort(p)}</td>
       <td>${sk?`<button class="pl-x" data-a="plEx" data-v="${p.id}" title="${Y+1}년 이후 계획에서 빼기" aria-label="${esc(p.name)} 계획에서 빼기">×</button>`:''}</td></tr>`; };
   /* 리그 비교: 포지션 진단(posDiag)과 같은 기준, 지금 주전 능력으로 10개 구단 순위 */
-  const LD=G.teams.map(t=>depth(t.id)), lgv=(d,k)=>k==='SP'?avg(d.sp.slice(0,5).map(spV)):k==='RP'?avg(d.pen.slice(0,5).map(penV)):d.ln[k]?posScore(d.ln[k],k):0;
+  const LD=G.teams.map(t=>gpShowDepth(t.id)), lgv=(d,k)=>k==='SP'?avg(d.sp.slice(0,5).map(spV)):k==='RP'?avg(d.pen.slice(0,5).map(penV)):d.ln[k]?posScore(d.ln[k],k):0;
   const lg=sfChart(`지금 주전 전력 · 리그 ${G.teams.length}개 구단`,PSLOTS.map(k=>({l:SLOTS_S[k]+(k===pos?' ◀':''),v:lgv(LD[G.teams.findIndex(t=>t.id===G.user)],k),all:LD.map(d=>lgv(d,k))})),0,0,v=>dv(v));
   const det=`<section class="card spn-pos"><h3 title="프런트 예상 배치입니다. 감독의 실제 기용과 다를 수 있습니다.${sk?' ×로 내년 이후 계획에서 빼면 빈자리와 연봉 전망이 다시 계산됩니다(실제 기용·기분에는 영향 없음).':''}">${SLOTS_S[pos]} 후보 <em>${Y+sk} ${YL[sk]}</em>${wtag(W0)}</h3>
     <div class="sf-tw"><table class="sf-t spn-dt"><thead><tr><th>역할</th><th>선수</th><th>그해 예상</th><th>잠재력</th><th>연봉 · FA</th><th>병역</th><th></th></tr></thead><tbody>${R.length?R.map(row).join(''):'<tr><td colspan="7" class="muted">이 자리를 볼 선수가 없습니다.</td></tr>'}</tbody></table></div>
@@ -167,8 +167,8 @@ function glanceRow(p,lab,own,lvl){ const rp=scoutReport(p); const y=G.year; cons
 /* 1군 투수진(선발 로테이션·불펜 보직)과 벤치: 전력 구성 화면에서 배치도 옆에 붙인다 */
 /* Bullpen role label (cafe 노르디 11-27): same default as the other pitching views (1st closer, 2nd-4th setup, rest mop-up) plus the GM's requested role (bproleOf). */
 function penRoleLab(tid,p,i){ const k=typeof bproleOf==='function'?bproleOf(tid,p):null; return k==='lr'?'롱릴리프':k==='mr'?'추격조':k==='su'&&i>0?'필승조':i===0?'마무리':i<4?'필승조':'추격조'; }
-function glancePitch(tid){ const own=tid===G.user; const d=depth(tid); const R=(p,lab)=>glanceRow(p,lab,own,'1');
-  const order=orderList(d.start,tid), posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; /* 1군 야수도 목록으로(사용자 피드백 11-07: 전력 구성에 1군 야수가 안 보임) */
+function glancePitch(tid){ const own=tid===G.user; const d=gpShowDepth(tid); const R=(p,lab)=>glanceRow(p,lab,own,'1'); /* agreed game-plan lineup (cafe 12-12) */
+  const order=d.order||orderList(d.start,tid), posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; /* 1군 야수도 목록으로(사용자 피드백 11-07: 전력 구성에 1군 야수가 안 보임) */
   /* 야수 백업(벤치)은 타순 바로 아래: 스크롤하지 않고 주전과 백업을 함께 본다(카페 11-18). PC는 줄을 낮춰 한 칸에 담는다 */
   return `<div class="gl1"><div class="eyebrow">1군 타순</div>${order.map((p,i)=>R(p,`${i+1} ${SLK[posOf[p.id]]||''}`)).join('')}${d.bench.length?`<div class="eyebrow">벤치 · 야수 백업 ${d.bench.length}명</div><div class="gl-chips gl-bench">${d.bench.map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}<i>${SLK[pSlot(p)]||posLabel(p)} ${rchipRep(scoutReport(p))}</i></button>`).join('')}</div>`:''}<div class="eyebrow">선발 로테이션</div>${d.sp.map((p,i)=>R(p,`${i+1}선발`)).join('')}<div class="eyebrow">불펜 ${d.pen.length}명</div>${d.pen.map((p,i)=>R(p,penRoleLab(tid,p,i))).join('')}</div>`; } /* every 1군 bullpen arm (cafe 노르디 11-27: slice(0,7) hid the 8th+ arms, usually 추격조) */
 /* 빠진 선수: 부상·징계와 대표팀 차출(playersOf는 차출 선수를 빼므로 따로 더한다, 검수 11-09zi) */
@@ -188,7 +188,7 @@ function teamGrowCard(){ const T=(G.tgrow||[]).slice(-24); if(T.length<2)return 
     <div class="row between small"><span>${a.y}.${a.m}</span><span>${b.y}.${b.m}</span></div>
     <p class="small"><b style="color:var(--tc,#e0564f)">1군 전력</b> ${dvRaw(a.r1).toFixed(1)} → <b>${dvRaw(b.r1).toFixed(1)}</b> · <b style="color:var(--good)">유망주 상위 10명 잠재</b> ${dvRaw(a.pot).toFixed(1)} → <b>${dvRaw(b.pot).toFixed(1)}</b></p>`); }
 function lineupCard(tid){
-  const d=depth(tid); const order=orderList(d.start,tid); const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; const m=G.mgr[tid];
+  const d=gpShowDepth(tid); const order=d.order||orderList(d.start,tid); const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; const m=G.mgr[tid];
   const row=(p,i)=>{ const pos=posOf[p.id]; const off=pos!=='DH'&&pos!==p.pos;
     return `<div class="lu" data-a="player" data-v="${p.id}" role="button" tabindex="0"><span class="lu-n">${i+1}</span>${avImg(p)}<div class="lu-m"><b>${esc(p.name)}${condChip(p)}</b><span class="lu-p"><span class="pp main${off?' off':''}">${POSS[pos]}</span>${off?`<i>본래 ${POSS[p.pos]}</i>`:''} <i>${hand(p)}</i></span><span class="lu-s">${bLine(p)}</span><span class="lu-u">${l10Text(p)?l10Text(p)+' · ':''}${useText(p)}</span></div>${tid===G.user?fatBar(p):(()=>{const r=scoutReport(p); return r.cur!=null?rchipG(r.cur,r.exact):'<span></span>';})()}</div>`; };
   const bench=d.bench.map(p=>`<div class="lu sm" data-a="player" data-v="${p.id}" role="button" tabindex="0">${avImg(p)}<div class="lu-m"><b>${esc(p.name)}${condChip(p)}</b><span class="lu-p">${posChips(p)}</span><span class="lu-s">${bLine(p)}</span><span class="lu-u">${useText(p)}</span></div></div>`).join('');

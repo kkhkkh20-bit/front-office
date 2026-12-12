@@ -65,6 +65,7 @@ function scoutReport(p){ const past=scoutFormerReport(p);if(past)return past;let
     else if(original){const dk=Number.isFinite(d.ofp)&&d.sd<50,ce=!dk&&ownCampEval(p,d),known=dk||!!ce,o=dk?Math.max(r.cur??0,d.ofp):ce?Math.max(r.cur??0,ce.ofp):null,c0=r.cur??Math.round(ovr(p)),sd0=dk?d.sd:ce?ce.sd:99;r={...r,ofp:o,sd:sd0,conf:known?sdConf(sd0):'미확인',who:ce?`코치진 스프링캠프 평가(지명 당시 자료 없음 · 오차 큼)`:`${d.who||'평가자 미상'} · ${source} ${date} 평가(현재 관찰과 구분)`,role:known?roleOf(o,p):null,risk:known?r.risk:'판단 불가',tools:(r.tools||[]).map(t=>({...t,fut:known&&p.age<=26?clamp(Math.round(t.cur+(o-c0)*.9),t.cur,80):t.cur})),notes:[...(r.notes||[]).filter(n=>!/다 자라지|자랄 여지/.test(n)),...(known&&p.age<=26&&o-c0>=10?[`지명 당시에는 ${roleOf(o,p)}까지 기대했습니다. 실전 기록이 쌓이면 코치진이 다시 평가합니다.`]:[]),...(known?[]:[`지명 당시 잠재력을 판단할 자료가 없었습니다(해외 경력 등). 우리 팀에서 한 시즌 ${p.isP?'30이닝':'100타석'} 이상 뛰면(1군·2군 모두) 코치진이 바로 잠재력을 평가합니다.`])]};} /* cafe 11-28 고양스톰: say how an unknown draft-day estimate gets resolved (ownObs) */
     else r={...r,notes:[...(r.notes||[]),`과거 지명 평가 · ${source} · ${date} · ${d.who||'평가자 미상'} · 잠재력 추정 ${dvG(d.ofp)}점. 당시 자료이며 현재 구단의 관찰 판단과 다릅니다.`]};
   }
+  if(p.prospect&&p.isP&&p.hsWork)r={...r,notes:[...(r.notes||[]),HS3_SCOUT_NOTE]};
   return r; }
 function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 정확히 보여 준다. 잠재력은 우리 선수, 또는 프로 담당 스카우트가 있는 지역 구단 선수만
   const past=scoutFormerReport(p);if(past)return past;
@@ -132,7 +133,20 @@ function scoutReport0(p){
 }
 
 /* ===== 표시 도구 ===== */
-function money(v){ const neg=v<0; v=Math.abs(Math.round(v)); if(v===0)return '0원'; let s; if(v>=100)s=(v/100).toFixed(2).replace(/\.?0+$/,'')+'억'; else s=(v*100).toLocaleString('ko-KR')+'만'; return (neg?'-':'')+s; }
+/* owner 12-11 (설정 › 금액 표시): 'real' shows money in 2026 prices (value / cumulative price index ecoIdx). Display only: applies while a view is
+   being built (mvRun depth > 0: render, sheet, confirm dialogs), so mail/news text written into the save stays in that year's money. Per device (localStorage). */
+const MONEY_VIEW_KEY='fronttime-money-view', MV_BASE_Y=2026; let _mvD=0, _mvPref=null;
+function moneyRealPref(){ if(_mvPref==null){ try{ _mvPref=typeof localStorage!=='undefined'&&localStorage.getItem(MONEY_VIEW_KEY)==='real'?'real':'nominal'; }catch(e){ _mvPref='nominal'; } } return _mvPref==='real'; }
+function moneyRealSet(on){ _mvPref=on?'real':'nominal'; try{ localStorage.setItem(MONEY_VIEW_KEY,_mvPref); }catch(e){} }
+function mvRun(f){ _mvD++; try{ return f(); } finally{ _mvD--; } }
+function moneyRealOn(){ return _mvD>0&&moneyRealPref()&&typeof G!=='undefined'&&!!G; }
+/* read-only mirror of ecoIdx (ecoCap writes G.ecoFix the first time; a view must never write the save) */
+function mvIdx(y){ try{ if(y==null)y=typeof sponSeason==='function'?sponSeason():G.year; const c=!(y>2028)?capOf(Math.min(y,2028)):G.ecoFix!=null?G.ecoFix:capOf(Math.max(2028,Math.min(G.year,y))); return Math.max(1,c/14397); }catch(e){ return 1; } }
+function mvAdj(v,y){ return moneyRealOn()&&Number.isFinite(v)?v/mvIdx(y):v; }
+/* money of a known season (records, history): deflated by that season's index */
+function moneyY(v,y){ return money0(mvAdj(v,y)); }
+function money(v){ return money0(mvAdj(v)); }
+function money0(v){ const neg=v<0; v=Math.abs(Math.round(v)); if(v===0)return '0원'; let s; if(v>=100)s=(v/100).toFixed(2).replace(/\.?0+$/,'')+'억'; else s=(v*100).toLocaleString('ko-KR')+'만'; return (neg?'-':'')+s; }
 const fmt3=x=>x.toFixed(3).replace(/^0/,'');
 function curLine(p){ // 이번 시즌 합계(1군 우선), 없으면 지난 시즌
   const y=period()==='pre'?G.year-1:G.year;

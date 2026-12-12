@@ -28,6 +28,35 @@ test('영결 공통 기본 기준·AI와 유저 실제 WAR60/10시즌·우승 �
 test('영결 설정 WAR40/8시즌을 유저와 AI에 같은 기준 적용',()=>{G.fd=null;G.cfg={...G.cfg,retWar:40};G.history=[];G.champEvents={};G.ps=null;assert.deepEqual(retNoRule(),{war:40,seasons:8});let p=retFixture(0,8,40);retireRecord(p);const r=retNosOf(0).find(r=>r.pid===p.id);assert.ok(r);assert.deepEqual(r.rule,{war:40,seasons:8});p=retFixture(G.user,8,40);assert.equal(retireRecord(p).canRetNo,true);});
 test('영결 심사에서 누락 연차 추정 WAR를 AI와 유저 모두 배제',()=>{G.fd=null;G.cfg={...G.cfg,retWar:60};for(const tid of [0,G.user]){const p=retFixture(tid,10,59);p.svc=30;p.pot=80;const rec=retireRecord(p);assert.ok(rec.est&&rec.war>60);near(retNoStats(p,tid).war,59);if(tid===G.user)assert.notEqual(rec.canRetNo,true);else assert.equal(retNosOf(tid).some(r=>r.pid===p.id),false);}});
 test('영결 심사에서 창단 이전·타 구단·퓨처스 기록 제외',()=>{G.cfg={...G.cfg,retWar:60};G.fd={done:true};G.startY=G.year-5;const p=retFixture(0,10,100);const other=bat(G.year-1,1,400,120,20),futures={...bat(G.year-1,0,400,120,20),lvl:'퓨처스'};p.hist.push(other,futures);p.pw[warKey(other)]=90;p.pw[warKey(futures)]=90;assert.deepEqual(retNoStats(p,0),{kwar:50,ovs:0,war:50,ys:5,years:Array.from({length:5},(_,i)=>G.year-5+i)});retireRecord(p);assert.equal(retNosOf(0).some(r=>r.pid===p.id),false);});
+test('[리뷰5 WAR] 보관 이도류 기록에 투수·타자별 로스터 덮어쓰기',()=>{
+  const y=G.year, pid=990001;
+  const pitch=(t,war)=>({y,t,g:20,gs:20,outs:330,bf:440,er:40,war});
+  const hit=(t,war)=>({...bat(y,t,400,120,30),war});
+  const impP={...pitch(0,0),src:'import',lvl:'1군',outs:201};
+  const impB={...hit(0,0),src:'import',pa:301};
+  for(const mainPitch of [true,false]){
+    const Pitch=[pitch(0,4),pitch(1,2)], Bat=[hit(0,3),hit(1,1)];
+    const p={id:pid,name:'보관 이도류',isP:mainPitch,pos:mainPitch?'선발':'DH',age:40,
+      rows:mainPitch?Pitch:Bat,tw:{isP:!mainPitch,rows:mainPitch?Bat:Pitch}};
+    const rows=(tid=null)=> (tid==null?playerRows(y,true):playerRowsT(y,tid,true)).filter(x=>x.p.id===pid);
+    const archive=()=>{G.arch={[pid]:p}; _prC=null;};
+    const both=(a,n,w)=>{assert.equal(a.length,n); assert.ok(a.every(x=>x.w===w));};
+    archive(); both(rows(),2,10); both(rows(0),2,7); both(rows(1),2,3);
+    p.preStats=[mainPitch?impP:impB]; archive();
+    both(rows(),2,mainPitch?4:6); both(rows(0),2,mainPitch?3:4); both(rows(1),1,mainPitch?1:2);
+    const r=rows().find(x=>x.p.isP===mainPitch);
+    assert.equal(mainPitch?r.h.outs:r.h.pa,mainPitch?201:301);
+    delete p.preStats; p.tw.preStats=[mainPitch?impB:impP]; archive();
+    both(rows(),2,mainPitch?6:4); both(rows(0),2,mainPitch?4:3); both(rows(1),1,mainPitch?2:1);
+    p.preStats=[mainPitch?impP:impB]; archive();
+    both(rows(),2,0); both(rows(0),2,0); both(rows(1),0,0);
+  }
+  const q=fixture(true); q.hist=[{...pitch(0,4),lvl:'1군'},impP];
+  q.tw={hist:[hit(0,3),impB],pos:'DH'};
+  archPlayer(q);
+  assert.deepEqual(G.arch[q.id].tw.preStats,[impB]);
+  assert.equal(G.arch[q.id].tw.rows.length,1);
+});
 console.log(checks+' club record checks, '+failed+' failed');if(failed)throw new Error(failed+' club record checks failed');
 `)(assert);
 }finally{Math.random=random;}

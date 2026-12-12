@@ -43,18 +43,19 @@ function mgrProfileView(m,o){ o=o||{}; mgrFix(m); const ty=mgrType(m), v=MV[mgrV
 }
 
 /* 코치: 기본 지도·육성과 세부 지도 능력(모두 화면 숫자) */
-function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사진 유니폼 구단(후보) */ o=o||{}; const a=cAb(c)||{}, D=CDOM[c.role]||[];
+function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사진 유니폼 구단(후보) */ o=o||{}; const a=coachUiAb(c), D=CDOM[c.role]||[];
   const role=(c.ax?'보조 ':'')+(CROLE[c.role]?.l||'코치'), S=cStrong(c), W=cWeak(c);
-  const hero=personHero({av:{persona:'coach',pid:c.id,name:c.name,age:c.age,team:o.avTeam!==undefined?o.avTeam:o.tid??G.user},tid:o.tid,eyebrow:o.eyebrow||role,name:c.name,sub:`${ageT(c)}${c.car?' · '+esc(c.car):''}`,pills:(typeof coachTag==='function'?coachTag(c):'')+(c.ob?obTag(c.ob):''),
+  const hero=personHero({av:{persona:'coach',pid:c.id,name:c.name,age:c.age,team:o.avTeam!==undefined?o.avTeam:o.tid??G.user},tid:o.tid,eyebrow:o.eyebrow||role,name:c.name,sub:`${ageT(c)}${c.car?' · '+esc(c.car):''}${(()=>{ const o=c.ob&&typeof obOf==='function'?obOf(c.ob):null, l=o&&typeof lifeLine==='function'?lifeLine(o.fid):''; return l?' · '+esc(l):''; })()}`,pills:(typeof coachTag==='function'?coachTag(c):'')+(c.ob?obTag(c.ob):''),
     keys:[['기본 지도',rchip(c.sk),''],['기본 육성',rchip(c.dv),'']],sum:{t:`연 ${money(c.sal||0)}${c.ce?` · ${c.ce}년까지`:''}`,d:c.ax?'선수 육성을 돕는 보조 코치입니다.':(CROLE[c.role]?.d||'')}});
-  const groups=typeof CAB_GROUPS!=='undefined'?CAB_GROUPS:[['투구 지도',['stf','ctl','mech','pitch']],['타격·주루',['con','pow','eye','bnt','spd']],['수비',['def','ifd','ofd','cat']],['육성·관리',['sta','yng','vet','teach','com','ana','rehab']]];
+  const groups=coachAbGroups();
   const hint=k=>`${D.includes(k)?'보직 중점 능력 · ':''}${typeof COACH_AB_HELP!=='undefined'?COACH_AB_HELP[k]||'':''}`;
-  const sections=groups.map(([label,keys],i)=>({h:label,html:`<div class="coach-attribute-group" data-cab-group="${i}">${keys.filter(k=>CAB[k]).map(k=>`<div class="pf-attribute-row${D.includes(k)?' dom':''}" data-cab="${k}" title="${esc(hint(k))}"><span>${D.includes(k)?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${CAB[k]}</span><b class="pf-score" style="color:${rcol(a[k])}">${dv(a[k])}</b></div>`).join('')}</div>`}));
+  const sections=groups.map(([label,keys],i)=>({h:label,html:`<div class="coach-attribute-group" data-cab-group="${i}">${keys.map(k=>`<div class="pf-attribute-row${D.includes(k)?' dom':''}" data-cab="${k}" title="${esc(hint(k))}"><span>${D.includes(k)?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${coachAbLabel(k)}</span><b class="pf-score" style="color:${rcol(a[k])}">${coachAbValue(k,a[k])}</b></div>`).join('')}</div>`}));
   const cols=[[...sections.slice(0,2),...(o.more&&o.more.length?[{h:'성격·관계',rows:o.more.map(([l,w,d])=>[l,w,'w',d])}]:[])],[...sections.slice(2),{h:'계산 기준',html:'<p class="pc-note">기본 지도·육성은 세부 능력을 종합한 값입니다. 현재 근무 값에는 감독 사단·궁합이 반영됩니다.</p>'}]];
   if(c.aw?.length)cols[1].push({h:'수상 이력',rows:c.aw.map(x=>[x.slice(0,4),x.slice(5),'w'])});
+  if(c.ch?.length)cols[1].push({h:'거쳐 온 자리',rows:cpHistTxt(c.ch).slice(0,4).map(t=>{ const m=/^(.*) \((.*)\)$/.exec(t); return m?[m[2],m[1],'w']:['',t,'w']; })}); /* shared coach pool history (91d_coach_pool) */
   const tags=`${S.map(k=>`<span class="pill good" title="${esc(hint(k))}">${CAB[k]} 강점</span>`).join('')}${W.map(k=>`<span class="pill warn">${CAB[k]} 약함</span>`).join('')}`;
   const foot=`<p class="pc-note coach-attribute-legend">● ${esc(role)}의 중점 능력 · 숫자는 보정 전 기본 능력입니다. 집중 항목과 선수 연령에 맞는 지도·육성 능력이 훈련에 반영됩니다.</p>${tags?`<div class="pc-tags">${tags}</div>`:''}`;
-  return personGrid(hero,'',personAttrs(`세부 기본 능력 ${Object.keys(CAB).length}개 · 100점 척도`,cols,foot).replace('pc-attrs','pc-attrs coach-attributes'))+staffCareerBlock(c,'coach');
+  return personGrid(hero,'',personAttrs(`세부 기본 능력 ${Object.keys(CAB).length+1}개 · 100점 척도`,cols,foot).replace('pc-attrs','pc-attrs coach-attributes'))+staffCareerBlock(c,'coach');
 }
 
 /* 인물 창(personSheet)에서 쓰는 큰 카드. 없으면 null(옛 카드 그대로). rest: 카드 아래에 이어 붙일 면담·관계 상자 */
@@ -83,7 +84,7 @@ const traitPos=v=>v>=78?86:v>=62?70:v>=42?52:v>=28?35:22; /* staffTraitWord 구�
 function staffJob(s,kind){ if(kind!=='scout')return AROLE[s.role]?.l||''; return s.role==='intl'?`해외 ${IREG[s.region]?IREG[s.region].l:s.region||''}`:`${SROLE[s.role||'am']}${s.region?' · '+s.region:''}`; }
 function staffProfileView(s,kind,o){ o=o||{}; stAttr(s); const P=staffProfile(s,kind), F=STAFF_OF[kind], sc=kind==='scout', tid=o.tid===undefined?G.user:o.tid;
   const sumD=sc?(s.role==='intl'?'해외 리그 선수를 봅니다.':s.role==='pro'?'다른 구단 선수를 봅니다.':'아마추어 선수를 봅니다.'):(AROLE[s.role]?.d||'');
-  const hero=personHero({av:{persona:'staff',role:sc?'scout':'ana',pid:s.id,team:tid,age:s.age,name:s.name},tid,eyebrow:o.eyebrow,name:s.name,sub:`${ageT(s)}${s.car?' · '+esc(s.car):''}`,pills:sc&&s.spec?`<span class="pill acc">${esc(SC_SPEC[s.spec])}</span>`:'',
+  const hero=personHero({av:{persona:'staff',role:sc?'scout':'ana',pid:s.id,team:tid,age:s.age,name:s.name},tid,eyebrow:o.eyebrow,name:s.name,sub:`${ageT(s)}${s.car?' · '+esc(s.car):''}${(()=>{ const o=s.ob&&typeof obOf==='function'?obOf(s.ob):null, l=o&&typeof lifeLine==='function'?lifeLine(o.fid):''; return l?' · '+esc(l):''; })()}`,pills:sc&&s.spec?`<span class="pill acc">${esc(SC_SPEC[s.spec])}</span>`:'',
     keys:[['능력',pcStars(s.skill),''],[tid==null?'요구 연봉':'연봉',money(s.sal||0),'1년']],sum:{t:staffJob(s,kind),d:sumD}}).replace('pc-hero','pc-hero nolink');
   const radar=personRadar([...F.map(([k,,l])=>{ const v=staffOfficeV(s,kind,k); return [l,v,v]; }),...Object.entries(STAFF_MENTAL).map(([k,l])=>wordAx(l,traitPos(P.mental[k]),staffTraitWord(P.mental[k])))],'프로의식·인내심·적응력은 말로만 봅니다.');
   const duty=[['보직',staffJob(s,kind),'w'],...(sc&&s.spec?[['특기',SC_SPEC[s.spec],'w',(s.skill||0)<5?`${s.spec==='P'?'투수':'타자'}를 볼 때 한 단계 정확합니다(${s.spec==='P'?'투수':'타자'} 평가에 반영)`:'능력이 이미 최고 단계라 특기로 더 정확해지지는 않습니다']]:[]),...(sc&&typeof scHomeTxt==='function'?[['고향',scHomeTxt(s),'w']]:[]),...(sc&&typeof scFam==='function'?(()=>{ const R=[...Object.keys(typeof IREG==='object'?IREG:{}),...(typeof REG!=='undefined'?REG:[])], L=R.map(r=>[r,scFam(s,r)]).filter(x=>x[1]>=30).sort((a,b)=>b[1]-a[1]).slice(0,4); return [['현지 이해도',L.length?L.map(([r,v])=>`${IREG&&IREG[r]?IREG[r].l:r} ${v}`).join(' · '):'익숙한 지역 없음','w']]; })():[]), /* cafe 12-05 (다다고): show which regions (incl. overseas) a scout knows */['소속',tid==null?'무소속 · 채용 후보':tname(tid),'w']];

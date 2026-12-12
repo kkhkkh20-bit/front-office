@@ -1,0 +1,21 @@
+/* cafe 12-10 A: face picker. Faces other players use carry a 사용 중 badge; a click selects (.sel) and opens the
+   now -> picked preview with 적용 / 취소 (72_cosmetic cosmFacePrev) */
+.pe-face.sel{border-color:var(--warn,#f0b429)}
+.pe-face .pe-used{position:absolute;left:2px;top:2px;padding:0 3px;border-radius:3px;background:rgba(160,40,40,.88);color:#fff;font-size:10px;font-style:normal;font-weight:700;line-height:14px;pointer-events:none}
+.pe-face.used img{opacity:.72}
+.cosm-prev{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0;padding:8px;border:1px solid var(--warn,#f0b429);border-radius:8px;background:color-mix(in srgb,var(--warn,#f0b429) 8%,transparent)}
+.cosm-pv{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted)}
+.cosm-pv.on{color:var(--ink)}
+.cosm-pv>img,.cosm-pv>.av{width:72px!important;height:72px!important;border-radius:8px;object-fit:cover;flex:none}
+.cosm-pv>.av.ini{display:flex;align-items:center;justify-content:center;background:var(--panel2)}
+.cosm-arr{font-size:20px;color:var(--muted)}
+.cosm-pvt{flex:1 1 180px;min-width:0}
+.cosm-pvt p{margin:0 0 6px;overflow-wrap:anywhere}
+.cosm-pvt .row{gap:6px;flex-wrap:wrap}
+@media(max-width:699px){.cosm-pvt{flex-basis:100%}.cosm-pvt .btn{min-height:40px}}
+
+/* cafe 12-10 B: potential stars read at a glance. Filled = saturated gold with a thin dark-amber edge (stays a clear
+   star on light cards too); empty = dim outline. Same look in every list (player card, squad, draft, FA) */
+:is(#app,#sheet,body) .pst{color:#56616f!important;font-size:13px!important;letter-spacing:1px}
+:is(#app,#sheet,body) .pst>.pst-fill,:is(#app,#sheet,body) .pst>i{color:#ffb300!important;-webkit-text-stroke:.5px #8a5800;paint-order:stroke fill;opacity:1;filter:none}
+:is(#app,#sheet,body) .prl .pr-pot .pst-fill{color:#ffb300!important}

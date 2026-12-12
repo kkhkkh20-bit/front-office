@@ -1,3 +1,9 @@
+# Expansion nicknames handoff
+
+- Branch: exp-nick-1212-ready, based on main 1ee9b38ac. The nickname draw and its main RNG boundary stay in 89_league_expansion.js.
+- Regenerate nickname and fallback imagery with tools/gen-badges-v23.py. The eight illustrated kits accept every new and legacy nickname; first two kits retain their approved marks.
+- [Designs, captures and check results](exp-nick-1212.md).
+
 # Balance harness handoff
 
 - Worktree branch: `codex-balance`, based on local `main` at `7fca2e7`.
@@ -368,3 +374,95 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Code commits `6a523b704` and `eccebc7af` on `deploy-1209b` (`355631671`). Added foreign-veteran retirement notices, suggestions and ceremonies with overseas retirement closure, plus save-backed expansion draft protection for existing-club GMs.
 - PASS static, full starting save/main RNG (1,511,372 calls), `12-09 요청` 4/4, `11-09b` 20/20, same-output against the rebuilt deploy engine (three seeds through opening +40), and Chromium at 1366×768 and 390×844. Report and screenshots are under untracked `artifacts/req-1209/`.
 - Sandbox blocked standard esbuild ancestor reads and the linked index lock. Used the unchanged embedded core/3D bundles for the build and a workspace index to write the commits and update the actual branch. No deployment.
+
+## 2026-12-10 — qafix2-1210
+
+- Uncommitted per owner request. Fixed expansion-ready pitcher velocity RNG, tournament eligibility for postseason-deferred players, and legacy trade recovery by logged trade ID through the retained cutoff date.
+- Static and syntax checks passed. In an isolated source harness, all three `12-10 QA` cases failed before and passed after. The full initial-world/main RNG comparison and engine rule filters `12-10 QA` and `11-09b` require the missing `dist/engine.js`. See `artifacts/qafix-1210.md`.
+
+## 2026-12-11 — drules-1211-ready
+
+- Source `ec43a0d458aa`; merged origin/main `acd247e2142a` using git merge, merge commit `bab71fda33e6`. No rebase or main/PR/Actions.
+- Patch notes: exact main file plus only defense-rules entry at the top (formal Korean, feature only, no forbidden league name). The pre-existing main duplicate legacy id `2026-11-17-photo` is unchanged; no new duplicate ids. Both conflicting rule-test blocks retained.
+- PASS both builds, static, ONLY="12-11" 37/37, ONLY="11-09b" 24/24, ONLY="수비 규칙" 7/7. No failed checks or engine fixes.
+- PASS gameplan browser checks and screenshots at 1366x768, 390x844, 844x390; no card clipping or overlap. PASS complete newGame state and main RNG against rebuilt origin/main (1,511,372 draws and same next value). Local logs/screenshots are under /workspace/work, uncommitted.
+- Delivery target: drules-1211-ready only.
+
+## 2026-12-11 — cx-light-1211-ready
+
+- Continued `6ab2fcf86` and merged `origin/main` at `461314179` in `0c9826d6`. Implementation `989ba0c1`.
+- The site serves a small title page and loads the game bundles on a menu action. The renderer and GLBs load at match entry. The standalone HTML packs the renderer and large image tables in inert templates. Portrait catalogs append their generated data in the original order on first access. The game engine is byte-for-byte identical to the merged main.
+- Built site and standalone HTML sizes and cold headless Chrome 159 measurements follow. Each timing is a single local, unthrottled run per viewport, from navigation to enabled title with decoded artwork and to the first played regular-season game (March 28). The script selected takeover and Gwangju through the UI, then applied repeatable routine decisions and advanced real game days. External fonts and telemetry were stubbed and the optional cup APIs returned empty local responses.
+
+| Build | Standalone HTML | Site document | First title requests, raw |
+| --- | ---: | ---: | ---: |
+| Main `461314179` | 77,589,589 B | 10,847 B | 11,398,900 B |
+| Resumed branch after merging main `0c9826d6` | 72,119,759 B | 18,619 B | 212,827 B |
+| Ready | 71,689,324 B | 7,552 B | 211,838 B |
+
+| Viewport | Title, main → ready | First game day, main → ready |
+| --- | ---: | ---: |
+| 1366×768 | 0.460 → 0.271 s | 19.595 → 16.892 s |
+| 390×844 | 0.385 → 0.154 s | 19.272 → 17.293 s |
+
+The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1366×768.
+
+- PASS both builds, static, `ONLY=12-11` (47 passed initially and the stale stadium notice index passed on its isolated retry), `ONLY=11-09b` (24), and all three site tests. The stadium notice check identifies its existing entry by ID because the subsequent roster release moved it out of the first slot. The notice text passed its existing assertions.
+- PASS `check-same-output.cjs` with a rebuilt main as `BASE_ENGINE`, including all three seeds, five stages and the next main RNG value. The separate initial-world comparison matched the entire state and 1,511,372 main draws. PASS the eleven portrait checks and the startup, progress and retry checks.
+- Chrome rendered the first game's stadium in both viewport sizes with no console errors or failed responses. The browser requested the renderer and all five GLBs only upon match entry. The standalone HTML kept the data packed at the title and rendered WebGL from its embedded payload over local HTTP. The configured Chromium's headless graphics returned blank screenshots, so the measurements and rendered screenshots use a locally unpacked Google Chrome.
+
+## 2026-12-11 — savant-pitch-1211-ready
+
+- Started at `a61c1ce7` (pitch-engine2-1211-ready), source `03f69b3a`, tested integration `2815419b`. Merged the stage-2 deployment `004a6529` and used `c1bae7d8` as the main comparison.
+- Player Analysis records first-team regular-season pitching percentiles from simulated deliveries at game commit. Spin is recorded at delivery. Legacy traces are excluded. Stage 2 remains off by default per the deployed engine.
+- PASS builds, static, `세이번트 투구` 2/2, `12-11` 82/82, `11-09b` 26/26, `투구 엔진` 6/6, and pitch broadcast checks. Final rebuilt engine matched the tested engine byte for byte. Full newGame state and main RNG matched the rebuilt main engine (1,511,372 calls, identical next value).
+- PASS Playwright at 1366×768 and 390×844 with actual game-generated samples, no PC root scroll and no mobile horizontal overflow. Screenshots are in Cloud shared downloads. See `docs/reviews/savant-pitch-1211.md` for the 720-game and real league distributions.
+
+## 2026-12-11 — savant-pitch-1211-ready, traits and legends merge
+
+- Merged origin/main `06d4050e` (including traits `42c9c3d4` and the legends deployment) in `c2ebba7a`. Preserved plate preference in the solve and its cache key. Spin is sampled from the same PA seed without an additional main RNG draw. The default selective engine path now contributes only its real pitches.
+- PASS build and static, `세이번트 투구` 3/3, `11-09b` 26/26, and `투구 엔진` 6/6. Full fresh-world parity and a direct 24-game comparison with the rebuilt main engine passed across three seeds and both engine settings. Compared main calls, state and next draw, game records, and saves with the new pitch-only fields excluded.
+- `12-11` passed 89/94. The five failures all reproduced with identical messages on main: team meeting development focus, meeting FA bidding RNG, photo patch player matching, injury-risk club parity, and winter-awards FA cap fixture.
+
+## 2026-12-11 — fix-1211-tests-ready
+
+- Based on current main `50f6f814`. The original five checks all passed at first-parent Deploy `ad96e48c` and failed at the next Deploy `06d4050e` (squad size). Fixture causes: growth-phase candidate selection, missing offseason FA-market initialization, a starting slot retired in the patch target draft, different medical recurrence conditions, and a winter award candidate already subject to the veteran salary cap. Existing assertions retained.
+- Full coverage also found four stadium/hold checks that passed at `37679436` and failed at Deploy `e81fde13`. Kept legacy pending stadium reviews under test and added coverage for concurrent 30k fallback and its main draw. The hold check now observes the real cancellation side stream. Restored both finance-test host helpers dropped by Deploy `37679436`.
+- Build and static checks passed. Rebuilt engine bytes match the pre-fix main engine exactly (SHA-256 `3e0f8009c9376aba7cfe702e8141f024b739a6554e7a8eb09c7cbfdfd16a03f8`). All fixes are in test code.
+- Final sequential rule checks: ONLY="12-11" 110/110 and ONLY="11-09b" 26/26.
+
+## 2026-12-11 — main-fails-1211-ready follow-up
+
+- Built on main `372378f70`. The fixture fixes from `80b07c6d8` were already in merged main. See the `fix-1211-tests-ready` entry for the five failures first seen at `06d4050e` after `ad96e48c`.
+- FA meetings `77119fdeb` put bonus bid draws on a side stream but could initialize the shared yearly market-price random value before the main stream reached it. That also changed the sequence of ordinary bids. Publish bonus bids after the ordinary daily pass and isolate preliminary price reads from the shared market draw. Restored the originally failing FA test byte for byte, including its uninitialized market.
+- `#961` passed on `0a293f873` and failed on its direct child `f179496be`. The 9th-inning save substitution now runs ahead of the generic hook. The replay golden moved from `1927950885` to `3532069512`, and the RNG golden stayed `-1172709443`.
+- The `12-05` defense comparison passed on `b40f3c4a4` and failed on the next first-parent commit, the `2540225da` batch merge. The test expected viable positional choices, and two active lineups in the current failing fixture had no natural first baseman. Prepare credible, distinct qualified fielders for the preference comparison. All-club batting-order checks still use the original rosters, and the original unfamiliar-position limit and RNG checks remain.
+- `21f4dc71` routed ordinary games through the tactics board, and `eac4bc6c8` continues that path without populating the existing per-PA alignment field. Restore the depth markers consumed by the broadcast. The test checks actual infield-in events for the defending user club, since the board also logs other moves and opponent events.
+- After the upstream merge, two other defense fixtures still replayed the schedule without the normal day loop or expected the old OAA values. Advance the actual schedule for the league aggregate check, and restore the OAA fixture's separate raw WAR and displayed OAA/FRV assertions from `0422255a`.
+- Build, static and direct fresh-world/main RNG comparison against `372378f70` passed. `ONLY=12-11` passed 111/111 and `ONLY=11-09b` passed 26/26.
+- The original FA fixture passed for all six seeds. Main calls in sequence were identical with and without the bonus (146, 143, 137, 137, 137 and 140).
+- `ONLY=수비` passed 71/73 on the full run. After repairing the two remaining fixtures, their targeted reruns both passed.
+
+## 2026-12-11 — player styles, latest-main completion
+
+- Ready branch: `traits2-1211-ready`; source integration `2b958f0446b64f08f30e7e1e35721e9ffda56ec3`, merging main `33495467`. Final evidence is in the following documentation commit. Original `traits-1211-ready` remains unchanged.
+- Keep main's deployed first/cut/pull/oppo implementation exact. Add six hidden-value-derived styles, scoped physical/run/steal/bunt/DP/contact effects, profile chips/scouting visibility, instruction warnings and real regular-season counters. The new third-base steal's follow-on draws also stay on the side stream; original/manual steals retain main draws. No pitcher styles, camp learning or persistent trait migration.
+- Main review2 `mailById` injury handling, pitch velocity adjustment and Savant/OAA code remain. Exact-source guard covers the original four, PA outcome, physical spray, pitch engine, Savant files and injure0. `check-logic.js` is official main plus ten complete owned tests; all 4,425 T blocks parse at top level. Patch notes are exact main plus one unique styles2 entry. Four historical duplicate note IDs already exist on main (five extra occurrences); none were introduced here, and deployed entries were retained.
+- Latest validation, sequential: both builds; static 13,921 declarations; feature 12/12; ONLY=12-11 127/127; ONLY=11-09b 27/27; full direct new-world/main-RNG match (1,511,372 calls, next .6247502127662301); active-style new worlds match main for seeds 11/22/33. Compatibility engine differs only by appended PLAYER_STYLES=0: main's four effects remain active, and all three seeds reach all five stages through open+40 with identical save hashes, RNG calls and next value. No errors, exclusions or baseline rewrite. Active six-effect game records intentionally change; per-decision draw preservation has feature tests.
+- Fresh UI at 1366x768 and 390x844 passes chips, visibly expanded explanation, actual-match records, opposing instruction, PC page height and mobile width. Eight screenshots were regenerated; explanation/records were visually inspected.
+- Paired 720-fixture comparison uses production full buildWorld, fixed initial ratings/fatigue and starter rotation, without applying results to the season. Initial league: 671 players, zero injured, 171 with nonzero fatigue. Eligible hitters 328; 0/1/2/3 styles = 156/64/68/40. OPS .78762 -> .78818; BB 9.087% -> 9.062%; K 19.600% -> 19.655%; SB/CS 665/191 -> 674/193. Steal-style attempts 19 -> 35; running-style sends 51.59% -> 55.45%; DP connections prevented 20; arm holds 9. Cohort ratings/opportunities differ; do not infer causality from with/without cohorts or long-season injury balance from this fixed-roster sample.
+- Korean report, all ten prevalence rates, raw measurements and fresh screenshots: `docs/claude/player-traits2-report-1211.md`, `player-traits2-sample-1211.json`, `player-traits2-1211-ui/`. Reproduce UI with `tools/check-play-styles-1211.cjs`, calibration with `tools/measure-play-styles-1211.cjs 720 <file>`. Source tests and engine have not changed since validation; only evidence/docs follow. Push ready2 only; no main/PR/Actions.
+
+## 2026-12-11 — main-fails-1211-ready remerge and 11-09zx
+
+- Merge `a292d8e2` combines ready `63771bbe9` and main `4911fa01`. Kept the player-style bunt effect and the branch's per-PA broadcast depth markers. The three defense fixes are the branch's original implementations.
+- `11-09zx` passed 2/2 on `ad96e48c` and failed on deploy `06d4050e` with 24 developmental players counted. The scenario already supplied 15 players and excluded one on military leave. The deployment added ten developmental players during world setup. Detach the pre-existing cohort from the test club, leaving the quota and military/duty assertions intact.
+- The first defense run passed 73/74. The tracking fixture's sum left out archived and two-way rows. Read the league's regular-season record set and keep the same tolerance. The targeted rerun passed.
+- Sequential build, static, 11-09zx (2/2), 12-11 (128/128, including six seeded FA comparisons) and 11-09b (27/27) passed. The fresh world matched the rebuilt latest main including 1,511,372 main calls and next draw. Across 30 paired games with both pitch engine settings, main RNG calls, state, next draw and scores matched. The broadcast gained 2,373 alignment rows. Main player-style source guard passed.
+
+## 2026-12-12 — review4-fix-1212-ready
+
+- Source fix `64f234c74`, integrated with tested main `0b3ae2c9b` in `d9c26af38`. Both sides' rule tests and the main broadcast alignment update were retained.
+- Replay the original PA follow-up decisions with scratch state on the main RNG, then apply the changed PA from a keyed stream. A renewed school shadow rolls its candidate even when the current director's published market card is reused. Freeze the overseas total at regular and injury-replacement signing. Legacy careers read stored observations and confirmed records without a migration or RNG.
+- After merging main, both builds and static passed, along with review4 (3/3), `ONLY=12-11` (128/128), and `ONLY=11-09b` (28/28). Fresh-world comparison passed for seeds 11, 22 and 33, plus the full-world check (1,511,372 main calls, next 0.6247502127662301).
+- The checked-in same-output baseline differs at setup for 11 and 22 and at foundingDraft for 33. Rebuilt main already has the seed-33 foundingDraft hash. Against rebuilt main all three first diverge at setup. Removing the four new `ovpSigned` snapshots per seed makes the setup save hashes identical, and the main calls and next draw already match. Opening and open+40 hashes differ with the saved snapshots and corrected game decisions. The baseline was left intact.

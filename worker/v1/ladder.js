@@ -11,6 +11,7 @@ import { ensureRec, recParse, recStmts, PS_BONUS } from './records.js';
 import { ensureAuto, regGet, regCheck, regStmt, leagueStmts } from './ladauto.js';
 import { deckGuard, guardStatus } from './guard.js';
 import { publicDeck, ensureSnapshots, snapshotStmts } from './deck-public.js';
+import { cachedJson } from './apicache.js';
 
 export const DECK_MAX = 40 * 1024, OPP_MAX = 9, BOARD_N = 50, FEED_N = 30, STALE = 45 * 86400e3;
 /* 순위 규칙 하나(srv2 #36): 포인트 많은 순 → 우승(리그 1위) 많은 순 → 그 점수에 먼저 도달한 순(updated 이른 순) → 플레이어 id.
@@ -202,12 +203,12 @@ export async function leaderboard(url, db, now) {
   if (url.searchParams.get('tier') === 'all') return cached(url, `board/g${g}/${season}/all`, 60, async () => { /* 전체 순위(래더 v2): 높은 단계 먼저, 같은 단계는 RANK_ORDER */
     const r = await db.prepare(`SELECT e.player_id AS pid, p.nickname, e.tier, e.points, e.leagues, e.wins, e.best_tier, d.name AS team, d.ovr ${B} ORDER BY e.tier DESC, ${RANK_ORDER} LIMIT ?`).bind(season, BOARD_N).all();
     return pub({ ok: true, season, tier: 'all', current: season === s.id, ends: season === s.id ? s.ends : null, cap: BOARD_N, rows: (r.results || []).map((x, i) => Object.assign({ rank: i + 1 }, x)) }, 60);
-  });
+  }, db, true);
   const tier = qInt(url.searchParams.get('tier'), 0, 0, TOP);
   return cached(url, `board/g${g}/${season}/${tier}`, 60, async () => {
     const r = await db.prepare(`SELECT e.player_id AS pid, p.nickname, e.points, e.leagues, e.wins, e.best_tier, d.name AS team, d.ovr ${BOARD_TIER}`).bind(season, tier, BOARD_N).all();
     return pub({ ok: true, season, tier, current: season === s.id, ends: season === s.id ? s.ends : null, cap: BOARD_N, rows: (r.results || []).map((x, i) => Object.assign({ rank: i + 1 }, x)) }, 60);
-  });
+  }, db, true);
 }
 
 /* 내 순위 둘레(구단주 11-19 "다른 유저들 리그 순위"): 순위표(상위 BOARD_N명)에 못 든 유저가 자기 자리 위·아래 NEAR_N명을 본다.
@@ -249,7 +250,7 @@ export async function deckView(url, db, now, pid) {
     if (!e) return err(404, 'not_found');
     return pub({ ok: true, pid, nickname: r.nickname, name: r.name, year: r.year, tier: r.tier, ovr: ovr || { t: r.ovr }, at: r.at, season: s.id,
       entry: { points: r.points, leagues: r.leagues, wins: r.wins, best_tier: r.best_tier }, e }, DECK_SEC);
-  });
+  }, db, true);
 }
 
 /* 소식: 캐시는 늘 FEED_N개 하나(세대별)만 두고, n이 더 작으면 잘라서 준다(srv2: n마다 캐시가 따로 생기지 않게) */
@@ -258,7 +259,7 @@ export async function feed(url, db, now) {
   const res = await cached(url, `feed/g${g}`, 30, async () => {
     const r = await db.prepare("SELECT e.id, e.season, e.kind, e.player_id AS pid, e.nickname, e.tier_from, e.tier_to, e.info, e.at FROM events e JOIN players p ON p.id = e.player_id WHERE p.hidden = 0 AND e.kind IN ('promo', 'crown', 'season_top') ORDER BY e.id DESC LIMIT ?").bind(FEED_N).all();
     return pub({ ok: true, items: (r.results || []).map(x => Object.assign(x, { info: x.info ? JSON.parse(x.info) : null })) }, 30);
-  });
+  }, db);
   if (n >= FEED_N || res.status !== 200) return res;
   const j = await res.json(); j.items = (j.items || []).slice(0, n); return pub(j, 30);
 }
@@ -300,7 +301,7 @@ export async function h2hWith(db, me, pid) {
 /* ===== 래더 v2 덱 구성(메타, 사용자 11-17 "래더 선수 구성"): 덱마다 작은 요약(deck_meta, 약 300바이트)을 덱 등록 때 적고,
    GET /ladder/meta?tier=N|all 은 최근 45일 덱 요약을 최대 META_N개만 읽어 공용 집계(ulMetaAgg)로 묶는다. 10분 캐시(Cache API, 무료).
    요약이 없는 예전 덱은 요청 한 번에 META_FILL개까지만 본문에서 만들어 채운다(읽는 줄·CPU를 작게: 무료 플랜 요청당 10ms) */
-export const META_N = 400, META_FILL = 20, META_SEC = 600;
+export const META_N = 400, META_FILL = 20, META_SEC = 1800, META_TIERS_SEC = 3 * 3600; /* 12-11: 600s → 1800s, and the per-tier counts (same for every tier key) are cached 3h on their own */
 export const META_SQL = 'CREATE TABLE IF NOT EXISTS deck_meta (player_id TEXT PRIMARY KEY, sum TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID';
 let metaOk = false; export function _metaReset() { metaOk = false; }
 /* 표가 없으면(0002 SQL을 아직 안 돌린 서버) 한 번 만든다. 같은 문장(IF NOT EXISTS)이라 여러 번 해도 안전 */
@@ -309,7 +310,7 @@ export async function metaPut(db, pid, e, now) { try { if (!(await ensureMeta(db
   await db.prepare(`INSERT INTO deck_meta (player_id, sum, at) SELECT ?, ?, ? WHERE ${live} AND EXISTS (SELECT 1 FROM decks WHERE player_id = ? AND h = ?) ON CONFLICT (player_id) DO UPDATE SET sum = excluded.sum, at = excluded.at`).bind(pid, JSON.stringify(m), now, pid, pid, cupEntryHash(e)).run(); } catch (x) {} }
 export async function meta(url, db, now) {
   const q = url.searchParams.get('tier'), all = q == null || q === 'all', tier = all ? null : qInt(q, 0, 0, TOP), since = now - STALE, g = await cacheGen(db, now);
-  return cached(url, `meta/g${g}/${all ? 'all' : tier}/${Math.floor(now / (META_SEC * 1000))}`, META_SEC, async () => {
+  return cached(url, `meta/g${g}/${all ? 'all' : tier}`, META_SEC, async () => {
     await ensureMeta(db);
     const r = await db.prepare(`SELECT d.player_id AS pid, d.tier, m.sum FROM decks d JOIN players p ON p.id = d.player_id LEFT JOIN deck_meta m ON m.player_id = d.player_id WHERE p.hidden = 0 AND d.at >= ?${all ? '' : ' AND d.tier = ?'} ORDER BY d.at DESC LIMIT ?`).bind(...(all ? [since, META_N] : [since, tier, META_N])).all();
     const rows = r.results || [], list = [], miss = rows.filter(x => !x.sum).slice(0, META_FILL).map(x => x.pid);
@@ -317,8 +318,9 @@ export async function meta(url, db, now) {
       const put = []; for (const x of b) { try { const m = ulDeckMeta(JSON.parse(x.body)); if (!m) continue; const row = rows.find(y => y.pid === x.pid); if (row) row.sum = JSON.stringify(m); put.push(db.prepare('INSERT OR REPLACE INTO deck_meta (player_id, sum, at) VALUES (?, ?, ?)').bind(x.pid, row.sum, now)); } catch (e) {} }
       if (put.length) { try { await db.batch(put); } catch (e) {} } }
     for (const x of rows) { if (!x.sum) continue; try { list.push(Object.assign(JSON.parse(x.sum), { tier: x.tier })); } catch (e) {} }
-    const tr = (await db.prepare('SELECT d.tier, COUNT(*) AS n, AVG(d.ovr) AS avg FROM decks d JOIN players p ON p.id = d.player_id WHERE p.hidden = 0 AND d.at >= ? GROUP BY d.tier').bind(since).all()).results || [];
+    /* hidden filter via players_hidden1 (partial index) instead of a join: about half the rows of the old JOIN players (decks always have a player row) */
+    const tr = await cachedJson(db, `metatiers/g${g}`, META_TIERS_SEC, async () => (await db.prepare('SELECT tier, COUNT(*) AS n, AVG(ovr) AS avg FROM decks WHERE at >= ? AND player_id NOT IN (SELECT id FROM players WHERE hidden = 1) GROUP BY tier').bind(since).all()).results || []);
     const tiers = UL_TIERS.map((name, t) => { const x = tr.find(y => y.tier === t); return { tier: t, name, n: x ? x.n : 0, avg: x && x.avg ? Math.round(x.avg * 10) / 10 : 0 }; });
     return pub({ ok: true, tier: all ? 'all' : tier, at: now, n: list.length, of: rows.length, agg: ulMetaAgg(list), tiers }, META_SEC);
-  });
+  }, db, true);
 }

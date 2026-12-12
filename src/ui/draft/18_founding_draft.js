@@ -1,4 +1,6 @@
 /* 창단 드래프트 화면의 선수 칩: 지명된 선수도 실제 능력 대신 우리 스카우트 추정 등급만 보여 준다 */
+/* stat-source 12-12: tracking columns of the founding draft come from ratings (11_founding_draft trackOf/evOf). The pre-start seasons ran with ball physics off, so no tracked balls exist to show. */
+const FD_EST_TIP='경기에서 잰 값이 아니라 선수 능력으로 추정한 값입니다(게임 시작 전 시즌은 타구 추적 기록이 없습니다).';
 function fdChip(p){ if(p&&p.team!=null&&!p.fdPool)return `<b class="rc fde-g fde-real" style="--c:${rcolG(ovr(p))}" title="실제 현재 능력(지명되면 공개). 잠재력은 추정입니다">${GRD(ovr(p))}</b>`; return fdEstChip(fdEstOf(p)); }
 /* ---------- 창단 드래프트: 우리 팀 빈자리 보드 ---------- */
 const FDPOS={C:[50,90],'1B':[85,62],'2B':[68,36],SS:[32,36],'3B':[15,62],LF:[14,14],CF:[50,10],RF:[86,14]};
@@ -98,15 +100,15 @@ function fdView(){ const F=G.fd; const pk=F.picks[F.cur]; const pre=F.open===fal
       c('dh','피홈런/9',x=>D(x)?-D(x).hr9:-99,x=>td(D(x)?n2(D(x).hr9):'-'),'9이닝당 피홈런(3년)'),
       c('df','FIP',x=>D(x)?.fip==null?-99:-D(x).fip,x=>td(D(x)?n2(D(x).fip):'-'),'수비·운을 뺀 실점 지표(3년). 낮을수록 좋음'),
       c('dg','ERA−FIP',x=>D(x)&&D(x).gap!=null?D(x).gap:0,x=>{ const g=D(x)&&D(x).gap; return td(g==null?'-':`${g>0?'+':''}${n2(g)}`,g==null?'':g<=-.6?'lk':g>=.6?'ul':''); },`${ly} ERA에서 FIP를 뺀 값. −면 평균자책점이 FIP 기대보다 낮았고 +면 높았음. 수비·타구 결과 영향을 함께 확인`),
-      ...(dOK?[c('dwh','헛스윙%',x=>trackOf(x.p).whiff,x=>td(pc(trackOf(x.p).whiff)),'트래킹 측정(지난해)'),c('dcsw','CSW%',x=>trackOf(x.p).csw,x=>td(pc(trackOf(x.p).csw)),'루킹+헛스윙 스트라이크 비율'),c('drpm','회전수',x=>trackOf(x.p).rpm,x=>td(trackOf(x.p).rpm),'직구 회전수')]:[]),
+      ...(dOK?[c('dwh','헛스윙% 추정',x=>trackOf(x.p).whiff,x=>td(pc(trackOf(x.p).whiff)),FD_EST_TIP),c('dcsw','CSW% 추정',x=>trackOf(x.p).csw,x=>td(pc(trackOf(x.p).csw)),'루킹+헛스윙 스트라이크 비율. '+FD_EST_TIP),c('drpm','회전수 추정',x=>trackOf(x.p).rpm,x=>td(trackOf(x.p).rpm),'직구 회전수. '+FD_EST_TIP)]:[]),
       c('dop','데이터팀 의견',x=>0,x=>`<td class="op">${esc(fdDataLine(x.p,ly))}</td>`)]
     :[
       c('dk','삼진%',x=>D(x)?-D(x).k:-99,x=>td(D(x)?pc(D(x).k):'-'),'타석 중 삼진 비율(3년)'),
       c('db','볼넷%',x=>D(x)?D(x).bb:-1,x=>td(D(x)?pc(D(x).bb):'-'),'볼넷 비율(3년)'),
       c('di','순장타',x=>D(x)?D(x).iso:-1,x=>td(D(x)?f3(D(x).iso):'-'),'장타율−타율(3년). 장타 힘'),
-      c('dxh','기대 홈런',x=>{ const e=fdHrExp(x.p,ly); return e?e.hr-e.exp:-99; },x=>{ const e=fdHrExp(x.p,ly); return td(e?`${e.exp}<i class="sm"> 실제 ${e.hr}</i>`:'-',e&&e.k==='bub'?'lk':e&&e.k==='low'?'ul':''); },`${ly} 타석에서 나왔어야 할 홈런(지난 2년 기록·타구 질). 실제와 차이가 크면 표시(유지·회복 여부는 기록만으로 확정하기 어려움). 정렬은 실제−기대`),
+      c('dxh','기대 홈런 추정',x=>{ const e=fdHrExp(x.p,ly); return e?e.hr-e.exp:-99; },x=>{ const e=fdHrExp(x.p,ly); return td(e?`${e.exp}<i class="sm"> 실제 ${e.hr}</i>`:'-',e&&e.k==='bub'?'lk':e&&e.k==='low'?'ul':''); },`${ly} 타석에서 나왔어야 할 홈런(지난 2년 기록 + 능력으로 추정한 타구 질). 실제와 차이가 크면 표시(유지·회복 여부는 기록만으로 확정하기 어려움). 정렬은 실제−기대`),
       c('dbp','BABIP',x=>D(x)&&D(x).babip!=null?D(x).babip:-1,x=>{ const v=D(x)&&D(x).babip; return td(v==null?'-':f3(v),v==null?'':v>=.345?'lk':v<=.265?'ul':''); },`${ly} 인플레이 타구 안타 비율. .340 이상·.265 이하는 리그 평균과 차이가 큼. 타구 특성·주력·표본을 함께 확인`),
-      ...(dOK?[c('dev','타구속도',x=>evOf(x.p),x=>td(evOf(x.p)),'평균 타구속도 km(지난해)'),c('dhh','강한타구%',x=>trackOf(x.p).hh,x=>td(pc(trackOf(x.p).hh)),'150km 이상 타구 비율'),c('dwh','헛스윙%',x=>-trackOf(x.p).whiff,x=>td(pc(trackOf(x.p).whiff)),'스윙 중 헛스윙'),c('dch','볼 스윙%',x=>-trackOf(x.p).chase,x=>td(pc(trackOf(x.p).chase)),'볼에 방망이가 나간 비율'),c('drun','1루 도달',x=>-trackOf(x.p).run,x=>td(n2(trackOf(x.p).run)),'초')]:[]),
+      ...(dOK?[c('dev','타구속도 추정',x=>evOf(x.p),x=>td(evOf(x.p)),'평균 타구속도 km. '+FD_EST_TIP),c('dhh','강한타구% 추정',x=>trackOf(x.p).hh,x=>td(pc(trackOf(x.p).hh)),'150km 이상 타구 비율. '+FD_EST_TIP),c('dwh','헛스윙% 추정',x=>-trackOf(x.p).whiff,x=>td(pc(trackOf(x.p).whiff)),'스윙 중 헛스윙. '+FD_EST_TIP),c('dch','볼 스윙% 추정',x=>-trackOf(x.p).chase,x=>td(pc(trackOf(x.p).chase)),'볼에 방망이가 나간 비율. '+FD_EST_TIP),c('drun','1루 도달 추정',x=>-trackOf(x.p).run,x=>td(n2(trackOf(x.p).run)),'초. '+FD_EST_TIP)]:[]),
       c('dop','데이터팀 의견',x=>0,x=>`<td class="op">${esc(fdDataLine(x.p,ly))}</td>`)]; }
   COL={rec:CR,sc:CS,dt:CD}[V]; const ALLC=[...CR,...CS,...CD]; const so2=ALLC.some(z=>z.k===so&&z.k!=='sop'&&z.k!=='dop')?so:'war';
   /* 능력 필터(스카우트 툴 60 이상) · 빈자리 */

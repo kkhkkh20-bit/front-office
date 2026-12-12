@@ -16,7 +16,10 @@ function clubLoreFor(tid,preview=false){
      and title/series events for those years are never shown, so lore and standings cannot disagree. */
   const simRes=e=>e&&e.y>=CLUB_LORE_SIM_FROM&&/우승|준우승|한국시리즈|포스트시즌|가을야구|정규시즌/.test(e.text||'');
   const dc=histDerivedChampOf(CLUB_LORE_SIM_FROM), dt=dc&&dc.champ===id?[{y:CLUB_LORE_SIM_FROM,kind:'ks',der:1}]:[]; /* 12-04: the derived 2025 title (histPsDerived) */
-  return {...D,titles:(D.titles||[]).filter(x=>x.y<CLUB_LORE_SIM_FROM).concat(dt),events:(D.events||[]).filter(e=>!simRes(e)),tid:id,cutoff:CLUB_LORE_CUTOFF};
+  /* roster files (cafe 12-11): 우승 연도 for seasons before the stored history; a year the file gives to another club drops the static title */
+  const RT=typeof G!=='undefined'&&G&&G.rosterSet&&G.rosterSet.titles||null, own=RT&&(RT[id]||[]).map(y=>({y,kind:'ks',der:1})), taken=new Set(RT?Object.values(RT).flat():[]);
+  const base=(D.titles||[]).filter(x=>x.y<CLUB_LORE_SIM_FROM&&!(taken.has(x.y)&&!(own||[]).some(o=>o.y===x.y))).concat(dt), titles=own?base.concat(own.filter(o=>!base.some(x=>x.y===o.y))).sort((a,b)=>a.y-b.y):base;
+  return {...D,titles,events:(D.events||[]).filter(e=>!simRes(e)&&!(taken.has(e.y)&&!(own||[]).some(o=>o.y===e.y)&&/우승|준우승|한국시리즈/.test(e.text||''))),tid:id,cutoff:CLUB_LORE_CUTOFF};
 }
 function clubLorePerson(id){
   if(typeof id!=='string'||!id.startsWith('lore:'))return null;
@@ -81,6 +84,22 @@ function histPsDerived(h){ if(!h||h.y!==CLUB_LORE_SIM_FROM||h.champ!=null||h.ps|
   const ser=(hi,lo,k)=>{ const f=F[k]; let a=0,b=0,i=0; while(a<f.need[0]&&b<f.need[1]){ if(game(hi,lo,f.home[i]??1))a++; else b++; i++; } return a>=f.need[0]?{w:hi,r:[hi.tid,lo.tid,a,b]}:{w:lo,r:[lo.tid,hi.tid,b,a]}; };
   const wc=ser(O[3],O[4],'wc'), spo=ser(O[2],wc.w,'spo'), po=ser(O[1],spo.w,'po'), ks=ser(O[0],po.w,'ks');
   const v={y:h.y,champ:ks.r[0],runner:ks.r[1],ps:{wc:wc.r,spo:spo.r,po:po.r,ks:ks.r},der:1}; HIST_PSD_C.k=key; HIST_PSD_C.v=v; return v; }
+/* Roster files (cafe 12-11) name last season's champion and runner-up: the same ladder as histPsDerived, but the named clubs win their
+   series. Needs the champion in the top 5 and one of the two finalists at seed 1 (the 1st seed goes straight to the 한국시리즈); null otherwise.
+   Pure (hash-seeded local generator, no main RNG); the caller stores the result once. */
+function histPsFixed(h,champ,runner){ if(!h||!Array.isArray(h.order)||h.order.length<5||champ==null)return null;
+  const O=h.order.slice(0,5).map(o=>({tid:o.tid,w:o.w||0,l:o.l||0,t:o.t||0,rs:o.rs,ra:o.ra})), seed=t=>O.findIndex(o=>o.tid===t);
+  const c=seed(champ), r=runner==null?-1:seed(runner); if(c<0||(runner!=null&&r<0))return null;
+  let L; if(c===0)L=runner==null?null:O[r]; else{ if(runner!=null&&r!==0)return null; L=O[c]; }
+  const rnd=mulberry(rngHash('ps-fixed',h.y,champ,runner??'',O.map(o=>[o.tid,o.w,o.l,o.t].join(':')).join('|'))), str=o=>{ const g=o.w+o.l; return Math.min(.75,Math.max(.25,g?o.w/g:.5)); };
+  const game=(a,b,home)=>{ const pa=str(a),pb=str(b), p=pa*(1-pb)/(pa*(1-pb)+pb*(1-pa))+(home?.03:-.03); return rnd()<p; };
+  const F={wc:{need:[1,2],home:[1,1]},spo:{need:[3,3],home:[1,1,0,0,1]},po:{need:[3,3],home:[1,1,0,0,1]},ks:{need:[4,4],home:[1,1,0,0,0,1,1]}};
+  const ser=(hi,lo,k,force)=>{ const f=F[k];
+    if(force){ const hw=force===hi, b=Math.floor(rnd()*f.need[hw?1:0]); return hw?{w:hi,r:[hi.tid,lo.tid,f.need[0],b]}:{w:lo,r:[lo.tid,hi.tid,f.need[1],b]}; }
+    let a=0,b=0,i=0; while(a<f.need[0]&&b<f.need[1]){ if(game(hi,lo,f.home[i]??1))a++; else b++; i++; } return a>=f.need[0]?{w:hi,r:[hi.tid,lo.tid,a,b]}:{w:lo,r:[lo.tid,hi.tid,b,a]}; };
+  const fz=(x,y)=>L&&(L===x||L===y)?L:null;
+  const wc=ser(O[3],O[4],'wc',fz(O[3],O[4])), spo=ser(O[2],wc.w,'spo',fz(O[2],wc.w)), po=ser(O[1],spo.w,'po',fz(O[1],spo.w)), ks=ser(O[0],po.w,'ks',O[c]);
+  return {wc:wc.r,spo:spo.r,po:po.r,ks:ks.r}; }
 /* display copy of a history entry: the start season gets the derived champion/runner/series (marked psD); every other entry is returned as is */
 function histDisp(h){ const D=histPsDerived(h); return D?{...h,champ:D.champ,runner:D.runner,ps:D.ps,psD:1}:h; }
 function histList(){ return (typeof G!=='undefined'&&G&&G.history||[]).map(histDisp); }

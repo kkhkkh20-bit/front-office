@@ -348,3 +348,31 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 .fms-sub button:hover{color:var(--ink,#e8edf2)!important}
 .fms-sub button.on{color:var(--ink,#e8edf2)!important;font-weight:700!important}
 .fms-sub button.on::before{content:"";position:absolute;left:26px;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--team-hi,#e03a3e)}
+/* 은퇴 선수 탭(27_history retiredView): the table scrolls inside the card; phones hide minor columns */
+.ret-page{display:flex;flex-direction:column;gap:8px;min-width:0}.ws-frame>.ret-page{flex:1 1 auto;min-height:0;overflow:hidden}
+.ret-page>.ret-tw{flex:1 1 auto;min-height:120px;overflow:auto;scrollbar-width:thin}.ret-t thead th{position:sticky;top:0;z-index:1;background:var(--panel,#16202a)}
+.ret-t td{white-space:nowrap}.ret-t .ret-nm b{font-weight:600}.ret-more{justify-content:center;padding:8px 0}
+@media(max-width:699px){.ret-t .ret-mn{display:none}.ret-t .ret-tn{display:none}.ret-t td,.ret-t th{padding-left:4px;padding-right:4px}.ret-tw{overflow-x:hidden}}
+/* 12-11 simplified save screen (01_layout slotsCard / exportCardSimple, 35_club save tab): one main action per slot, the rest under ⋯; folds for code transfer and restore points */
+.slot .slot-act{flex-wrap:nowrap;align-items:center;gap:6px;position:relative}
+.slot-more{position:relative}.slot-more>summary{list-style:none;cursor:pointer;min-width:36px;height:32px;display:grid;place-items:center;border:1px solid var(--line,#ffffff26);border-radius:6px;font-weight:700;letter-spacing:1px;user-select:none}
+.slot-more>summary::-webkit-details-marker{display:none}.slot-more[open]>summary{background:#ffffff14}
+.slot-more>.slot-menu{position:absolute;left:0;top:calc(100% + 4px);z-index:40;display:grid;gap:6px;min-width:220px;max-width:min(300px,calc(100vw - 32px));padding:8px;border:1px solid var(--line,#ffffff26);border-radius:8px;background:var(--bg2,#151b24);box-shadow:0 10px 24px #000a}
+.slot-menu .btn{width:100%;justify-content:flex-start}.slot-menu .slot-memo{width:100%;margin:0}
+.sv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}.sv-two .btn{min-height:52px;font-size:15px;justify-content:center}
+.sv-fold{margin:8px 0 0}.sv-fold>summary{cursor:pointer;padding:8px 2px;font-weight:600;color:var(--muted)}.sv-fold[open]>summary{color:inherit}
+.sv-fold.sv-rp{border:1px solid var(--line,#ffffff1a);border-radius:8px;padding:0 10px}.sv-fold.sv-rp>.rp-card{border:0;padding:0 0 8px;margin:0;background:none}
+/* 12-11 top summary strip (00_core sumStrip, in the meta row): rank · record · run difference · streak */
+#app .chipn.sumst,.chipn.sumst{display:inline-flex;align-items:center;gap:0;padding:0;overflow:hidden;white-space:nowrap}
+.sumst>*{padding:0 7px;line-height:22px}.sumst>*+*{border-left:1px solid #ffffff1f}
+.sumst .ss-rk{font-weight:800}.sumst .ss-rd.pos{color:var(--good)}.sumst .ss-rd.neg{color:var(--bad)}
+.sumst .ss-sk{font-weight:700}.sumst .ss-sk.w{color:var(--good)}.sumst .ss-sk.l{color:var(--bad)}
+@media (max-width:600px){.sumst>*{padding:0 5px}.sumst .ss-rd{display:none}}
+/* 12-11 left menu groups (01b fmSide, opt-in 묶음 접기): small group headers that fold only their own group */
+.fmside .fms-h{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:22px;padding:2px 10px 2px 12px;margin:2px 0 0;border:0;background:none;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer;text-align:left}
+.fmside .fms-h:hover{color:var(--ink)}.fmside .fms-h i{font-style:normal;font-size:10px;opacity:.8}.fmside .fms-h.shut{color:var(--ink)}
+@media(max-width:1000px){#app .subhead.notitle>.meta>.sumst{height:26px;font-size:12px}#app .subhead.notitle>.meta>.sumst>*{line-height:24px}}
+.slot .slot-act{position:relative}.slot .slot-act>.slot-more{position:static}.slot-more>.slot-menu{width:min(260px,100%)}
+/* cafe 12-11: one-tap 우리 구단 filter next to the 필터 row (retired players, all-time records) */
+:is(#app,#sheet) .fbar .hist-our{flex:none;white-space:nowrap}
+:is(#app,#sheet) .fbar .hist-our.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}

@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const esbuild = require('esbuild');
 const { loadManifest, validateManifest } = require('./lib/sources.cjs');
 const { buildMatch3d } = require('./build-match3d.cjs');
+const { packEmbeddedAssets } = require('./lib/embedded-assets.cjs');
 
 function build({ root = path.resolve(__dirname, '..'), manifest = loadManifest(root), write = true, engineOut, embedded3d = true } = {}) {
   validateManifest(root, manifest);
@@ -18,11 +19,13 @@ function build({ root = path.resolve(__dirname, '..'), manifest = loadManifest(r
   if (JSON.stringify(actual) !== JSON.stringify([...manifest.bundles.core].sort())) throw new Error('공용 번들의 실제 입력과 소스 목록이 다름');
   const core = bundled.outputFiles[0].text;
   const engine = "'use strict';\n" + core + concatenate(manifest.bundles.engine);
-  const ui = concatenate([...manifest.bundles.graphics, ...manifest.bundles.ui]);
+  const uiFiles = [...manifest.bundles.graphics, ...manifest.bundles.ui];
+  const match3d = buildMatch3d(root, manifest, {embedded:embedded3d});
+  const packed = embedded3d ? packEmbeddedAssets(uiFiles, read, match3d) : null;
+  const ui = packed ? packed.ui : concatenate(uiFiles);
   new vm.Script(engine, { filename: 'dist/engine.js' });
   new vm.Script(ui, { filename: '화면 번들' });
   const vendor = manifest.vendor;
-  const match3d = buildMatch3d(root, manifest, {embedded:embedded3d});
   /* 서드파티 라이선스 전문: 단일 HTML 배포판에도 함께 실리게 넣는다. 게임 크레딧의 '라이선스 전문 보기'가 읽는다 */
   const licenses = fs.readdirSync(path.join(root, 'docs/licenses')).filter(f => f.endsWith('.txt')).sort()
     .map(f => `===== ${f} =====\n\n` + read(`docs/licenses/${f}`)).join('\n\n').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -33,9 +36,9 @@ function build({ root = path.resolve(__dirname, '..'), manifest = loadManifest(r
     + read(vendor.faces) + '</script>\n<script id="lz">\n'
     + '/* 저장 압축: lz-string (c) 2013 pieroxy, MIT License — https://github.com/pieroxy/lz-string */\n'
     + read(vendor.lz) + '\n/* 저장 압축(deflate): fflate 0.8.2 (c) 2020 Arjun Barrett, MIT License — https://github.com/101arrowz/fflate */\n'
-    + read(vendor.fflate) + '</script>\n<script id="match3d">\n'
+    + read(vendor.fflate) + '</script>\n' + (packed ? packed.html : '<script id="match3d">\n'
     + '/* three.js MIT; Claudeball models / field look Copyright (c) 2026 Taylor Beeston, MIT. Full notices: assets/match3d/LICENSE.txt and docs/licenses/match3d.txt. */\n'
-    + match3d + '</script>\n<script id="engine">\n'
+    + match3d + '</script>\n') + '<script id="engine">\n'
     + engine + '</script>\n<script>\n' + ui + '</script>\n</body>\n</html>\n';
   new vm.Script([...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]).join('\n'), { filename: 'index.html의 스크립트' });
   if (write) {

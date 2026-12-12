@@ -6,7 +6,7 @@ Object.assign(A,{
   /* 기록·선수단 화면은 뒤로 가기(휴대폰 뒤로 제스처·Esc·'중계 화면' 버튼)로 경기 화면에 돌아온다 */
   castView(v,fromPop){if(UI.cast&&['field','data','teams'].includes(v)){const prev=UI.cast.view||'field';UI.cast.view=v;const el=document.querySelector('.match-dashboard');if(el){el.dataset.view=v;castHudPlace(el);}el?.removeAttribute('data-more');el?.querySelector('.md-more-btn')?.setAttribute('aria-expanded','false');document.querySelectorAll('[data-a="castView"]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
     try{ if(v!=='field'&&prev==='field'&&!(history.state&&history.state.foCastView))history.pushState({...(history.state||{}),foCastView:1},''); else if(v==='field'&&!fromPop&&history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } /* our own pop: the back-button handler must not treat it as the user's back (41_guard_boot) */ }catch(e){} }},
-  castPitchDetail(){const detail=document.getElementById('md-pitch-detail');if(detail){detail.open=!detail.open;detail.querySelector('summary').focus();}},
+  castPitchDetail(){const detail=document.getElementById('md-pitch-detail');if(detail){detail.dataset.user='1';detail.open=!detail.open;detail.querySelector('summary').focus();}},
   castTeam(v){if(UI.cast&&['a','h'].includes(v)){UI.cast.team=v;const g=G.games[UI.cast.g];castDashboardRoster(g,castDashboardSnapshot(g,UI.cast.k));}},
   castSeek(v){if(UI.cast)castJump(+v,false);},
   castInning(){
@@ -35,6 +35,7 @@ Object.assign(A,{
   attrCmp(v){ UI.attrCmp=v; render(); },
   champSceneClose(){ const C=G.champScene; if(C){ C.seen=true; save(); } document.getElementById('champScene')?.remove(); if(C)A.champMoment(C.y); }, /* 우승 장면을 닫으면 우승 순간 사진(사이트에서만) */
   psOpen(){ UI.it=UI.it||{}; UI.it.stand='ps'; A.go('league:stand'); },
+  homeChamp(v){ const y=+v; UI.it=UI.it||{}; if(typeof bkYears==='function'&&bkYears().includes(y)){ UI.it.stand='ps'; UI.psY=y; UI.psSel='ks'; A.go('league:stand'); } else { UI.it.histv='champs'; A.go('league:hist'); } }, /* home recent champions (12-11): that year's bracket, else the champions history */
   castSnd(){ const on=!sndPref(); try{ localStorage.setItem('fo_snd',on?'1':'0'); }catch(e){} if(!on)sndStopAll(); else { sndInit(); if(UI.cast&&UI.cast.play)sndLoop('amb','amb',.4,1.2); } const b=document.getElementById('cs-snd'); if(b){ b.textContent=on?'소리 켬':'소리 끔'; b.setAttribute('aria-pressed',on); } },
   castSpd(){ const c=UI.cast; if(!c)return; const L=[1,1.5,2,3]; c.spd=L[(L.indexOf(c.spd)+1)%L.length]; UI.castSpd=c.spd; const b=document.getElementById('cs-spd'); if(b)b.textContent=c.spd+'배속'; if(c.play)castRestart(); },
   castMode(v){ const c=UI.cast; if(!c)return; c.mode=v; UI.castMode=v; document.querySelectorAll('.cs-mode button').forEach(b=>{ b.classList.toggle('on',b.dataset.v===v); b.setAttribute('aria-pressed',b.dataset.v===v); }); if(c.play)castRestart(); },

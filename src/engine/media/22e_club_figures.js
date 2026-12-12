@@ -18,13 +18,16 @@ const DIS_MIN=3, DIS_FADE=12;
 function figHistAt(p,tid){ const Y=[...new Set((p&&p.hist||[]).filter(h=>h&&h.lvl==='1군'&&h.t===tid&&!h.y2).map(h=>h.y))].sort((a,b)=>a-b); return Y; }
 function figPl(id){ const p=G.players&&G.players[id]; if(p)return {p,src:'pl'}; const a=G.arch&&G.arch[id]; if(a){ let q=null; try{ q=archP(a); }catch(e){} return {p:q||a,src:'arch'}; } return {p:null,src:'gone'}; }
 function figBottom(tid,y){ for(const yy of [y,y-1]){ const h=(G.history||[]).find(h=>h&&h.y===yy&&Array.isArray(h.order)); if(h){ const i=h.order.findIndex(o=>o&&o.tid===tid); if(i>=0&&i>=h.order.length-3)return true; } } return false; }
-function clubDisliked(tid){ const out={}, T=tshort(tid), age=y=>G.year-(y??G.year);
+/* mvFrom (perf 12-10, from figCache): Map tid -> person keys (ledger order) with a move away from tid; other keys add nothing below */
+function figMvFrom(L){ const M=new Map(); for(const key in L){ if(!key.startsWith('pl:'))continue; for(const e of L[key]||[])if(e&&e.k==='move'&&e.f!=null){ let A=M.get(e.f); if(!A)M.set(e.f,A=[]); if(A[A.length-1]!==key)A.push(key); } } return M; }
+function clubDisliked(tid,mvFrom){ const out={}, T=tshort(tid), age=y=>G.year-(y??G.year);
   const add=(key,ev)=>{ if(age(ev.y)>DIS_FADE&&!ev.sev)return; const x=out[key]=out[key]||{key,ev:[],s:0,sev:false,y:ev.y}; x.ev.push(ev); x.s+=ev.v; x.sev=x.sev||!!ev.sev; x.y=Math.max(x.y,ev.y); };
   const L=G.plog&&G.plog.p||{}, RV=(G.rivalries&&G.rivalries.pairs)||{};
   let fa=null; const faMv=()=>{ if(fa)return fa; fa=new Map(); for(const m of G.moves||[])if(m&&m.t==='FA'&&m.from===tid){ const k=m.pid+'|'+m.y; if(!fa.has(k))fa.set(k,m); } return fa; }; /* perf 12-04: first FA move per player-year, built once instead of a scan of every move per FA departure */
-  for(const key in L){ if(!key.startsWith('pl:'))continue; const id=+key.slice(3), E=L[key]||[]; let back=false;
+  for(const key of mvFrom?(mvFrom.get(tid)||[]):Object.keys(L)){ if(!key.startsWith('pl:'))continue; const id=+key.slice(3), E=L[key]||[]; let back=false;
+    let fp; const pOf=()=>fp||(fp=figPl(id)); /* perf 12-10: the player (archP for retired ones) is built only for FA/trade departures, once per person */
     E.forEach((e,i)=>{ if(!e||e.k!=='move'||e.f!==tid||e.t==null||e.t===tid)return; if(E.slice(i+1).some(q=>q&&q.k==='move'&&q.t===tid))back=true;
-      const {p}=figPl(id), ys=figHistAt(p,tid).filter(y=>y<=e.y).length;
+      if(e.why!=='FA'&&e.why!=='트레이드')return; const {p}=pOf(), ys=figHistAt(p,tid).filter(y=>y<=e.y).length;
       if(e.why==='FA'){ const rv=RV[rivalPair(tid,e.t)]; if(rv&&rv.label)add(key,{v:4,sev:true,y:e.y,t:`라이벌 ${tshort(e.t)}(으)로 FA 이적`});
         else { const m=faMv().get(id+'|'+e.y); const o=m?m.o:(p&&typeof ovr==='function'&&p.r?ovr(p):0); if(ys>=5&&o>=68)add(key,{v:3,y:e.y,t:`${ys}시즌 뛴 뒤 ${tshort(e.t)}(으)로 FA 이적`}); } }
       else if(e.why==='트레이드'&&p&&(p.treqN||0)>0)add(key,{v:3,y:e.y,t:'트레이드를 요구해 떠남'}); });
@@ -74,7 +77,7 @@ function figStaffTier(R,g){ if(!R)return null; if(g==='mgr'){ const S=R.ys*4+R.t
   const S=R.ys*2+R.ti*3; const tier=R.ys>=14?'sym':R.ys>=8?'fav':null; return tier?{tier,S}:null; }
 let _figC=null;
 function figCache(){ const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
-  if(!_figC||_figC.g!==G||_figC.k!==key)_figC={g:G,k:key,m:{},staff:null}; return _figC; }
+  if(!_figC||_figC.g!==G||_figC.k!==key)_figC={g:G,k:key,m:{},staff:null,mvFrom:null}; return _figC; }
 /* all figures of a club, grouped order (tier, then score), capped per tier. Read-only: never creates state. */
 function clubFigures(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const C=figCache(); if(C.m[tid])return C.m[tid];
   const L=[], T=tshort(tid);
@@ -96,12 +99,13 @@ function clubFigures(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))
       const ob=byKey[key]; if(ob){ ob.role='선수·'+role; ob.years+=` · ${yrs}`; ob.sum=[ob.sum,`${role} ${sum}`].filter(Boolean).join(' · '); if(FIG_RANK[f.tier]<FIG_RANK[ob.tier])ob.tier=f.tier; ob.score+=f.S; continue; }
       L.push({id:'fig:'+key+':'+g,src:'staff',key,name:P.n,role,pos:role,tier:f.tier,years:yrs,sum,no:null,retNo:false,hof:false,ys:R.ys,war:null,ti:R.ti,retY:R.now?null:R.y1,score:f.S,now:R.now}); } }
   /* 싫어하는 인물: a severe case replaces a liked tier of the same person; a mild one yields to it */
-  let D=[]; try{ D=clubDisliked(tid); }catch(e){}
-  for(const d of D){ const k=d.key; const i=L.findIndex(x=>x.src==='ob'&&(G.ob||[]).some(o=>o.id===x.ob&&'pl:'+o.fid===k)||(x.src==='staff'&&x.key===k));
+  let D=[]; try{ if(!C.mvFrom)C.mvFrom=figMvFrom(G.plog&&G.plog.p||{}); D=clubDisliked(tid,C.mvFrom); }catch(e){}
+  const obId=new Map(); for(const o of G.ob||[]){ const A=obId.get(o.id); if(A)A.push(o); else obId.set(o.id,[o]); } /* perf 12-10: retired players by id (was a scan of G.ob per row and per disliked person) */
+  for(const d of D){ const k=d.key; const i=L.findIndex(x=>x.src==='ob'&&(obId.get(x.ob)||[]).some(o=>'pl:'+o.fid===k)||(x.src==='staff'&&x.key===k));
     if(i>=0){ if(!d.sev)continue; L.splice(i,1); } L.push(d); }
   /* where they are now */
   let seat={}; try{ const S=typeof plSeats==='function'?plSeats():{}; for(const s in S){ const x=S[s]; if(x&&x.key&&!String(x.key).startsWith('me:'))seat[x.key]=`${tshort(+s.split(':')[0])} ${plRoleL(s)}`; } }catch(e){}
-  for(const x of L){ if(x.src==='ob'){ const o=(G.ob||[]).find(q=>q.id===x.ob); let w=null; try{ w=o&&typeof obWhere==='function'?obWhere(o):null; }catch(e){} if(w&&['mgr','gm','coach','scout','front'].includes(w.k))x.busy=w.t; else if(w&&w.t)x.now=w.t; }
+  for(const x of L){ if(x.src==='ob'){ const o=(obId.get(x.ob)||[])[0]; let w=null; try{ w=o&&typeof obWhere==='function'?obWhere(o):null; }catch(e){} if(w&&['mgr','gm','coach','scout','front'].includes(w.k))x.busy=w.t; else if(w&&w.t)x.now=w.t; }
     else if(x.src==='staff'){ x.busy=seat[x.key]||null; x.now=null; }
     else if(x.src==='pl'){ const p=G.players[x.pid]; x.now=p&&p.team!=null?tshort(p.team)+' 소속':null; } }
   L.sort((a,b)=>FIG_RANK[a.tier]-FIG_RANK[b.tier]||b.score-a.score||String(a.id).localeCompare(String(b.id)));

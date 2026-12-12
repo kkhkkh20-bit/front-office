@@ -95,7 +95,7 @@ function foCutIn(tid,q,up){ if(G.unemp||!q||q.team!=null||q.fcut!=null||!fwatchO
 function foHeld(q){ return q&&q.fneg&&q.fneg.dl&&q.fneg.dl>=G.day; }
 /* 기다려 주는 기한: 사흘 뒤, 시즌 중에는 등록 마감 전날까지(그다음 날 처리가 마감일 안에 돌게, 검수 11-09zl: 8월 15일 기한이 16일에 처리돼 아무도 계약 못 함) */
 function foDL(){ return period()==='season'?Math.min(G.day+3,foreignDL()-1):G.day+3; }
-const usdT=v=>`${(v/USD).toFixed(2).replace(/\.?0+$/,'')}만 달러`;
+const usdT=v=>usdT0(mvAdj(v)), usdT0=v=>`${(v/USD).toFixed(2).replace(/\.?0+$/,'')}만 달러`;
 
 /* ===== 우리 외국인 선수 재계약과 보류권 =====
  실제 규정(외국인 선수 고용 규정 '독점 교섭 기간: 보류권'): 원소속 구단이 재계약을 제안했는데 선수가 받아들이지 않으면 5년 동안 국내 다른 구단에 입단할 수 없다.

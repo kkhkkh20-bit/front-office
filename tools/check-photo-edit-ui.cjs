@@ -42,7 +42,7 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
  const inDlg=()=>p.evaluate(()=>{ const d=document.getElementById('phdlg'), a=document.activeElement; return !!d&&d.contains(a)&&a!==d; });
  const focusDesc=()=>p.evaluate(()=>{ const a=document.activeElement; return a?(a.dataset.a||a.tagName)+'|'+(a.textContent||'').trim().slice(0,20):''; });
  assert.ok(await inDlg(),'열면 창 안에 초점');
- const nf=await p.locator('#phdlg [data-a="cosmFace"]').count();assert.ok(nf>0,'템플릿 얼굴 칸');await p.waitForTimeout(1500);assert.equal(await p.locator('#phdlg [data-a="cosmFace"]').count(),nf,'사진을 받는 동안 다시 그려도 템플릿 얼굴 칸이 비지 않음');
+ const nf=await p.locator('#phdlg [data-a="cosmFaceSel"]').count();assert.ok(nf>0,'템플릿 얼굴 칸');await p.waitForTimeout(1500);assert.equal(await p.locator('#phdlg [data-a="cosmFaceSel"]').count(),nf,'사진을 받는 동안 다시 그려도 템플릿 얼굴 칸이 비지 않음');
  const seen=[];let pick=-1,face=-1;
  for(let i=0;i<60;i++){ const f=await focusDesc(); seen.push(f); assert.ok(await inDlg(),'Tab이 창 밖으로 나가지 않음: '+i+' '+f); if(f.startsWith('phPick')&&pick<0)pick=i; if(f.startsWith('cosmFace')&&face<0)face=i; await p.keyboard.press('Tab'); }
  assert.ok(pick>=0,'Tab으로 갤러리에서 고르기 버튼에 닿음 '+seen.slice(0,6).join(','));assert.ok(face>=0,'Tab으로 템플릿 얼굴에 닿음');
@@ -53,7 +53,7 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
    for(let i=0;i<12;i++){ await p.keyboard.press('Tab'); assert.ok(await inDlg(),'자르기 창 Tab도 창 안'); }
    await p.keyboard.press('Escape');await p.waitForSelector('#phdlg .ph-acts'); }
  // 템플릿 얼굴을 Enter로 고르면 창이 다시 그려져도 초점은 창 안
- const f2=p.locator('#phdlg [data-a="cosmFace"]').nth(1);const fv=await f2.getAttribute('data-v');await f2.focus();await p.keyboard.press('Enter');await p.waitForTimeout(200);
+ const f2=p.locator('#phdlg [data-a="cosmFaceSel"]').nth(1);const fv=await f2.getAttribute('data-v');await f2.focus();await p.keyboard.press('Enter');await p.waitForTimeout(200);
  assert.ok(await inDlg(),'템플릿 고른 뒤에도 창 안에 초점');assert.equal(await p.evaluate(()=>document.activeElement.dataset.v),fv,'고른 얼굴 버튼에 초점 유지');
  // 닫으면 연필 버튼으로 초점
  await p.keyboard.press('Escape');await p.waitForTimeout(500);assert.equal(await p.locator('#phdlg').count(),0);assert.equal(await p.evaluate(k=>{ const a=document.activeElement; return a&&a.dataset.a==='phMenu'&&a.dataset.v===k; },key),true,'닫으면 연 버튼으로 초점 '+await p.evaluate(()=>document.activeElement.outerHTML.slice(0,150)));

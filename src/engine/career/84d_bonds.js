@@ -93,14 +93,14 @@ function bondEvTake(kind,me,pk){ const E=bondEv(); if(pk&&E.seen.includes(pk))re
 const bondWa=w=>w+(jB(w)?'과':'와');
 /* mvLog hook (50_moves): a move to a club where his 동기/스승/제자 already plays */
 function bondMove(type,p,from,to){ if(!bondOn()||!p||to==null||from===to||p.foreign||p.prospect||/지명|드래프트/.test(type||''))return;
-  const B=bondAt(p,to,['dong','tch','pup','fam']).filter(b=>b.pid!=null); if(!B.length)return; const b=B[0], q=G.players[b.pid];
+  const nl=_bdNoLink; _bdNoLink=true; let B; try{ B=bondAt(p,to,['dong','tch','pup','fam']).filter(b=>b.pid!=null); } finally{ _bdNoLink=nl; } if(!B.length)return; const b=B[0], q=G.players[b.pid]; /* perf 12-10: only player bonds are used here, so coach links (relWho re-signs every player and archived player) are not built */
   for(const x of [p,q]){ const m0=x.mor??60; x.mor=clamp(m0+BD_REU,0,100); try{ morLog(x,'bdr',x.mor-m0); }catch(e){} }
   if(bondHas(b,'dong'))try{ relAdd('pl:'+p.id,'pl:'+q.id,4,'bdd'); }catch(e){}
   const me=to===G.user&&!G.unemp; if(!me&&Math.max(ovr(p),ovr(q))<58)return; if(!bondEvTake('reu',me,'r'+relPK('pl:'+p.id,'pl:'+q.id)))return;
   const lab=bondShort(b), t=`${p.name}, ${lab} ${bondWa(q.name)} 한솥밥`;
   withRng(rngHash('bdreu',p.id,q.id,G.day),()=>{ if(me)news('선수',t,`${tshort(to)}에 합류한 ${p.name}(${posLabel(p)})이(가) ${b.why} ${bondWa(q.name)} 다시 한 팀이 됐습니다. "${bondHas(b,'tch')?'다시 배울 수 있어 든든합니다.':bondHas(b,'pup')?'이번엔 제가 옆에서 돕겠습니다.':'학교 다닐 때처럼 같이 웃고 싶습니다.'}"`,1,{ref:p.id,tid:to}); else wire('이적',t,{tid:to,ref:p.id}); }); }
 /* storyGame wrap: a pupil's 1군 debut, told from his teacher */
-function bondDebut(p,day,opp){ if(!bondOn()||!p||p.team==null||p.foreign||period()!=='season')return; const T=bonds(p).filter(b=>bondHas(b,'tch')); if(!T.length)return;
+function bondDebut(p,day,opp){ if(!bondOn()||!p||p.team==null||p.foreign||period()!=='season')return; const nl=_bdNoLink; _bdNoLink=true; let T; try{ T=bonds(p).filter(b=>bondHas(b,'tch')); } finally{ _bdNoLink=nl; } if(!T.length)return; /* perf 12-10: links are not used here */
   const b=T.find(x=>x.why.includes('2군'))||T[0], me=p.team===G.user&&!G.unemp; if(!bondEvTake('deb',me,'d'+p.id))return;
   const t=`${p.name} 1군 데뷔… ${bondShort(b)} ${b.n} "기다렸습니다"`;
   withRng(rngHash('bddeb',p.id,day),()=>{ if(me)news('선수',t,`${p.name}(${posLabel(p)})이(가) ${dmd(day)} ${tshort(opp)}전에서 1군 데뷔전을 치렀습니다. ${b.why} ${b.n}이(가) 누구보다 먼저 축하를 전했습니다.`,1,{ref:p.id,tid:p.team}); else wire('선수',t,{tid:p.team,ref:p.id}); }); }

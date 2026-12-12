@@ -22,7 +22,7 @@ function lineupField(o){ const tid=o.tid, col=o.col||(tid!=null&&typeof cTeamCol
   const ovs=(o.rows||[]).map(r=>lfOvr(r.p)).filter(v=>v!=null), avg=ovs.length===(o.rows||[]).length&&ovs.length?Math.round(ovs.reduce((a,b)=>a+b,0)/ovs.length):null;
   return `<div class="lf" style="--tc:${col}"><div class="lf-box">${lfParkSVG()}<div class="lf-hd">${o.badge!=null?o.badge:badge(tid,30)}<span><b>${esc(o.name||tname(tid))}</b>${o.sub?`<small>${esc(o.sub)}</small>`:''}</span></div>${avg!=null?`<div class="lf-avg" title="선발 타자 9명 현재 능력 평균"><span>야수 평균</span>${rchip(avg)}</div>`:''}${cards}${o.note?`<div class="lf-note">${o.note}</div>`:''}</div></div>`; }
 /* 다음 경기 기준 감독 라인업(전력 구성): 타순·수비 위치(depth)와 예상 선발(projStarters) */
-function lineupFieldTeam(tid,act){ const d=depth(tid), order=orderList(d.start,tid), posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
+function lineupFieldTeam(tid,act){ const d=gpShowDepth(tid), order=d.order||orderList(d.start,tid), posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
   let sp=null; try{ sp=(projStarters(tid,1)[0]||{}).sp||null; }catch(e){}
   return lineupField({tid,act,sub:`${G.mgr[tid]?G.mgr[tid].name+' 감독 · ':''}${tid===G.user?'감독 라인업':'예상 라인업'}`,rows:order.map((p,i)=>({p,pos:posOf[p.id]||p.pos,no:i+1,me:false})),sp:sp?{p:sp}:null}); }
 /* 벤치·투수진 요약(경기장 보기 아래): 이름 + 자리 + 능력 칩 */

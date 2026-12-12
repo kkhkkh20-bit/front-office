@@ -70,7 +70,7 @@ const SHOTS=process.env.SHOTS||'';
    await p.evaluate(m=>{UI.meet=null;const q=playersOf(G.user).find(x=>!x.e1&&!x.prospect&&!x.ys&&futReqAvailable(x)&&!x.futReq&&!cpIds(G.user).includes(x.id)&&x.id!==m);q.futReq={until:G.day+FUTREQ_DAYS,d:G.day,tid:G.user,up:q.upDay??null,seq:9e9};A.meetOpen('pl:'+m);},m); await p.waitForTimeout(400);
    const full=await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/2군 주전 기용 요청 \(/.test(x.textContent));return b?{t:b.textContent,dis:b.disabled}:null;});
    full&&!full.dis&&/모두 쓰는 중/.test(full.t+await p.evaluate(()=>document.body.innerText))?good(w+' full: option enabled and explains the limit'):bad(w+' full option '+JSON.stringify(full));
-   await p.evaluate(()=>{UI.meet=null;UI.it=UI.it||{};UI.it.roster='depth';A.tab('roster');}); await p.waitForTimeout(500);
+   await p.evaluate(()=>{UI.meet=null;A.go('roster:depth');}); await p.waitForTimeout(500);
    const bx=await p.evaluate(()=>{const b=document.querySelector('.frq-box');if(b)b.scrollIntoView({block:'center'});return b?b.innerText:null;});
    bx&&bx.includes('/'+(await p.evaluate(()=>FUTREQ_MAX))+')')&&/일 남음/.test(bx)?good(w+' 2군 card lists active requests'):bad(w+' 2군 request box '+bx);
    (await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))?good(w+' 2군 card no horizontal overflow'):bad(w+' 2군 card overflow');

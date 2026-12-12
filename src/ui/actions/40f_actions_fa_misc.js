@@ -36,6 +36,8 @@ Object.assign(A,{
   owGo(){ const S=UI.ow; if(!S||!S.k)return; const r=ownerAskWhy(S.k,S.amt,S.pid); S.res={ok:r.ok,said:r.said,msg:r.msg}; note('구단주',r.msg); save(); render(); }, /* 사유를 고르는 구단주 자금 요청 */
   ownAsk(v){ const [k,x]=v.split(':'); let r; if(k==='gen')r=ownerAsk(+x,null); else if(k==='fa'){ const p=G.players[+x]; r=ownerAsk(p.ask.annual,{k:'fa',pid:+x}); } else { const p=G.players[+x]; r=ownerAsk(round5(Math.max(500,p.sal*.6)),{k:'frep',pid:+x}); } UI.ownMsg=r; note('구단주',r); save(); render(); },
   featF(v){ UI.ftf=v; render(); },
+  atM(v){ UI.atv=Object.assign(UI.atv||{},{m:v,n:20}); render(); }, atP(v){ UI.atv=Object.assign(UI.atv||{},{p:v,k:'war',n:20}); render(); }, atK(v){ UI.atv=Object.assign(UI.atv||{},{k:v,n:20}); render(); }, atF(v){ UI.atv=Object.assign(UI.atv||{},{f:v,n:20}); render(); }, atT(v){ UI.atv=Object.assign(UI.atv||{},{t:v,n:20}); render(); }, atMore(){ UI.atv=Object.assign(UI.atv||{},{n:50}); render(); }, /* 통산·단일 시즌 기록 순위(27_history allTimeView) */
+  retF(v){ UI.retv=Object.assign(UI.retv||{},{f:v,n:100}); render(); }, retT(v){ UI.retv=Object.assign(UI.retv||{},{t:v,n:100}); render(); }, retP(v){ UI.retv=Object.assign(UI.retv||{},{p:v,n:100}); render(); }, retS(v){ UI.retv=Object.assign(UI.retv||{},{s:v,n:100}); render(); }, retMore(){ UI.retv=Object.assign(UI.retv||{},{n:((UI.retv||{}).n||100)+100}); render(); }, /* 은퇴 선수 탭(27_history retiredView) */
   abf(v){ UI.abf=v; render(); },
   fwatch(v){ UI.fmsg2=null; const r=fwatchToggle(+v); UI.fwMsg=r; save(); render(); if(r&&typeof toast==='function')toast(r,watchFullAct(r)); }, /* 후보 줄 '관찰' 단추(카페 11-17)도 결과를 바로 알린다 */
   featY(v){ UI.fy=v==='all'?'all':+v; render(); },
@@ -72,7 +74,7 @@ Object.assign(A,{
   jobNo(v){ jobAnswer(v,false); save(); render(); },
   toTrade(v,el){const p=G.players[+v]; if(UI.trade.tid!==p.team)UI.trade={tid:p.team,give:UI.trade.give||[],get:[],msg:'',sort:UI.trade.sort||'cur'}; else if(el&&el.closest&&el.closest('.bk-c'))UI.trade.get=[]; /* 매물 목록에서 누르면 새로 시작 */ if(!UI.trade.get.includes(p.id))UI.trade.get.push(p.id); UI.trade.seg=p.isP?'pit':'bat'; UI.trade.side='give'; UI.trade.msg=''; closeSheets(); A.go('trade:table');},
   toTradeGive(v){const p=G.players[+v]; if(p&&hasNtc(p))toast(`${p.name}은(는) 트레이드 거부권이 있습니다(${p.ntc}년까지). 상대 구단을 고른 뒤 선수에게 동의를 구해야 보낼 수 있습니다.`); if(!UI.trade.give.includes(p.id))UI.trade.give.push(p.id);UI.trade.seg=p.isP?'pit':'bat';UI.trade.side='get';closeSheets(); A.go('trade:table');},
-  anF(v){ UI.anF=v; render(); },
+  anF(v){ UI.anF=v; render(); }, medF(v){ UI.medF=v; render(); },
   ctF(v){ UI.ctF=v; render(); },
   signFree(v){ const r=signFree(+v); if(r){ if(UI._cfmPass)UI._cfmWhy=r; try{ toast(r); }catch(e){} } save(); render(); },
   trySign(v){ const [id,ys,quoted]=String(v).split(':'), p=G.players[+id], developing=ys==='1'; const changed=p&&quoted!=null&&Number.isFinite(+quoted)&&+quoted!==trySal(p,developing)&&!tryWhy(p,G.user,developing); const r=changed?'요구 연봉이 달라졌습니다. 새 금액을 확인한 뒤 다시 계약해 주세요.':trySign(+id,G.user,developing); try{ toast(r||'계약했습니다.'); }catch(e){} save(); render(); },
@@ -122,7 +124,8 @@ Object.assign(A,{
   lgEmb(v){ const i=v.indexOf(':'); const tid=+v.slice(0,i), k=v.slice(i+1); lgApply(tid,{emb:k},''); },
   lgImgDel(v){ lgApply(+v,{img:null},'로고 이미지를 지웠습니다.'); },
   lgReset(v){ lgApply(+v,null,'기본 로고로 되돌렸습니다.'); },
-  stopTg(v){ if(!STOP_DEF.hasOwnProperty(v))return; G.stopCfg=G.stopCfg||{}; const cur=G.stopCfg[v]!=null?!!G.stopCfg[v]:STOP_DEF[v]; G.stopCfg[v]=!cur; save(); render(); },
+  injDelegTg(){ G.injDeleg=G.injDeleg!==true; UI.mf='default'; save(); render(); },
+ stopTg(v){ if(!STOP_DEF.hasOwnProperty(v))return; G.stopCfg=G.stopCfg||{}; const cur=G.stopCfg[v]!=null?!!G.stopCfg[v]:STOP_DEF[v]; G.stopCfg[v]=!cur; save(); render(); },
   tnSave(){ const r=applyTeamNames(tnRead()); if(!r)UI.tnDraft=null; UI.tnMsg=r||'구단 이름을 바꿨습니다.'; if(!r){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); },
   tnReset(){ resetTeamNames(); UI.tnDraft=null; UI.tnMsg='기본 이름으로 되돌렸습니다.'; let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); render(); },
   tnPre(){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on){ tnStore(false); UI.tnMsg='새 게임에는 기본 이름을 씁니다.'; } else { tnStore(true); UI.tnMsg='새 게임에도 지금 이름을 씁니다.'; } render(); },

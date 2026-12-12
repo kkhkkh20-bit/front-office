@@ -1,0 +1,73 @@
+/* Bulk roster photos (owner 12-11): '양식 받기' gives a zip with the Excel, empty club photo folders, 로고/ and 사용법.txt;
+   a zip of the Excel plus pictures named by 번호 / club folder / name attaches them and the roster screen lists what attached,
+   what is ambiguous (same name) and what matched nobody; a zip of pictures only matches current players by name; the
+   '만드는 법' guide opens over the page. PC 1366x768 no page scroll, 390x844 no horizontal overflow. SHOT=<dir> saves screenshots. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-server.cjs');
+(async()=>{
+ const root=path.resolve(__dirname,'..');
+ let server,browser;
+ try{
+  server=await startSiteServer(root);
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
+  for(const [width,height] of [[1366,768],[390,844]]){
+   const context=await browser.newContext({viewport:{width,height},isMobile:width<1100,hasTouch:width<1100}),page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message)); page.on('dialog',d=>d.accept());
+   await page.route('https://**/*',r=>r.abort());await page.goto(server.url);
+   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   const shot=async n=>{ if(process.env.SHOT){ fs.mkdirSync(process.env.SHOT,{recursive:true}); await page.screenshot({path:path.join(process.env.SHOT,`bulk-${width}-${n}.png`)}); } };
+   const fit=async w=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
+     assert.ok(m.sw<=m.cw+1,`${w} ${width}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${w} ${width}: PC page scroll ${m.sh}>${m.ch}`); };
+   await page.evaluate(()=>A.rsOpen());
+   await page.waitForFunction(()=>RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j,null,{timeout:300000});
+   /* ---- 양식 받기 ---- */
+   await page.evaluate(()=>{ window.__dl=null; exlDownload=(b,n)=>{ window.__dl={b:Array.from(b),n}; }; });
+   await page.click('[data-a="rsSimple"]');
+   await page.waitForFunction(()=>window.__dl,null,{polling:250});
+   const tpl=await page.evaluate(()=>{ const z=globalThis.fflate.unzipSync(Uint8Array.from(window.__dl.b)); return {n:window.__dl.n,keys:Object.keys(z),txt:new TextDecoder().decode(z['사용법.txt'])}; });
+   const clubDirs=tpl.keys.filter(k=>/^사진\/[^/]+\/$/.test(k));
+   assert.ok(tpl.n==='로스터-양식.zip'&&tpl.keys.includes('로스터-양식.xlsx')&&tpl.keys.includes('로고/')&&clubDirs.length>=10&&/1\. 양식 받기/.test(tpl.txt),`template zip ${JSON.stringify(tpl.keys.slice(0,6))} ${clubDirs.length}`);
+   /* ---- Excel + pictures: 번호, club folder, name, same name, unknown, logo ---- */
+   const zip=await page.evaluate(async ()=>{
+    const codec=await exlLoad(), z=globalThis.fflate.unzipSync(Uint8Array.from(window.__dl.b)), book=codec.read(z['로스터-양식.xlsx']);
+    const P=book['선수'], h=P[0], ni=h.indexOf('이름'), ti=h.indexOf('구단'), C=book['구단'], c0=C[1][1], c1=C[2][1];
+    P[2][ni]=P[1][ni]; P[2][ti]=c1; /* row 2: same name as row 1, other club */
+    const pic=async (color,sq)=>{ const c=document.createElement('canvas'); c.width=sq?400:640; c.height=sq?400:480; const x=c.getContext('2d'); x.fillStyle=color; x.fillRect(0,0,c.width,c.height); return new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.9))).arrayBuffer()); };
+    const files={'로스터.xlsx':codec.write(book)};
+    files['사진/'+c1+'/'+P[1][ni]+'.jpg']=await pic('#c33',false);
+    files['사진/'+P[1][ni]+'.jpg']=await pic('#3c3',false);
+    files['사진/3.jpg']=await pic('#33c',true);
+    files['사진/'+c0+'/'+P[4][ni]+'.jpg']=await pic('#cc3',false);
+    files['사진/모르는사람.jpg']=await pic('#333',true);
+    files['로고/'+c0+'.png']=await pic('#fff',true);
+    return {b:Array.from(globalThis.fflate.zipSync(files)),dup:P[1][ni],n:P.length-1};
+   });
+   await page.setInputFiles('[data-rs-file]',{name:'사진-로스터.zip',mimeType:'application/zip',buffer:Buffer.from(zip.b)});
+   await page.waitForFunction(()=>UI.rs&&UI.rs.preview&&document.querySelector('[data-rs-photo]'),null,{timeout:300000,polling:500});
+   const res=await page.evaluate(()=>({txt:document.querySelector('[data-rs-photo]').innerText,ph:UI.rs.preview.photo,W:(()=>{ const W=JSON.parse(UI.rs.preview.j); return {photos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('p:')).length,logos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('club:')).length}; })()}));
+   assert.ok(res.ph.linked===3&&res.ph.logos===1&&res.ph.ambiguous.length===1&&res.ph.unknown.length===1&&res.ph.noPhoto===zip.n-3,`photo report ${JSON.stringify(res.ph)}`);
+   assert.ok(/사진 3장 연결/.test(res.txt)&&/이름이 겹쳐 못 붙인 사진 1장/.test(res.txt)&&/구단 폴더/.test(res.txt)&&/사진 없는 선수/.test(res.txt),`result text ${res.txt}`);
+   assert.ok(res.W.photos===3&&res.W.logos===1,`world pictures ${JSON.stringify(res.W)}`);
+   await page.evaluate(()=>{ const d=document.querySelector('[data-rs-photo]'); if(d)d.scrollIntoView(); });
+   await shot('result'); await fit('result');
+   /* ---- pictures only ---- */
+   const only=await page.evaluate(()=>{ const W=JSON.parse(RS_WORLDS[RS_Y0].j), L=Object.values(W.players).filter(p=>p.team!=null), p=L.find(q=>L.filter(x=>x.name===q.name).length===1);
+     const c=document.createElement('canvas'); c.width=c.height=300; c.getContext('2d').fillRect(0,0,300,300);
+     return new Promise(r=>c.toBlob(async b=>{ const u=new Uint8Array(await b.arrayBuffer()); r({b:Array.from(globalThis.fflate.zipSync({['사진/'+p.name+'.png']:u})),name:p.name}); },'image/png')); });
+   await page.setInputFiles('[data-rs-file]',{name:'사진만.zip',mimeType:'application/zip',buffer:Buffer.from(only.b)});
+   await page.waitForFunction(()=>UI.rs&&UI.rs.preview&&UI.rs.preview.photo&&UI.rs.preview.photo.linked===1,null,{timeout:300000,polling:500});
+   await shot('photos-only'); await fit('photos-only');
+   /* ---- guide ---- */
+   await page.click('[data-a="rsGuide"]');
+   const g=await page.evaluate(()=>({n:document.querySelectorAll('.rs-guide-ov li').length,first:document.querySelector('.rs-guide-ov li b').textContent}));
+   assert.ok(g.n===6&&g.first==='양식 받기',`guide ${JSON.stringify(g)}`);
+   await shot('guide'); await fit('guide');
+   await page.click('.rs-guide-ov [data-a="rsGuide"]');
+   assert.ok(!(await page.$('.rs-guide-ov')),'guide closes');
+   assert.deepEqual(errors,[],`page errors ${width}`);
+   await context.close();
+  }
+  console.log('roster photos bulk 1211: PASS');
+ }catch(e){ console.error(e); process.exitCode=1; }
+ finally{ if(browser)await browser.close(); if(server)await server.close(); }
+})();

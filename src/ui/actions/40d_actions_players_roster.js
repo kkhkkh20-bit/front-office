@@ -6,7 +6,7 @@ Object.assign(A,{
   posSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
   tposSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
   seg(v){UI.seg=v;render();},
-  rviewMode(v){if(!['table','card','entry','growth'].includes(v))return;if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;UI.rlayout=v;render();},
+  rviewMode(v){if(!['table','rate','card','entry','growth'].includes(v))return;if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;UI.rlayout=v;render();},
   rcntMore(){ UI.rcntMore=!UI.rcntMore; render(); }, /* 낮은 화면에서 접힌 정원 내역 펼치기(11-20) */
   fview2(v){ UI.fview2=v; render(); }, mdTab(v){ UI.mdTab=v; render(); }, cmkView(v){ UI.cmkView=v; render(); }, cmkOpen(v){ v=String(v); UI.cmkOpen=String(UI.cmkOpen)===v?null:v; render(); }, cslotOpen(v){ UI.cslotOpen=UI.cslotOpen===v?null:v; render(); },
   sfCards(){ UI.coachCards=!UI.coachCards; render(); }, sfPost(v){ UI.sfPost=UI.sfPost===v?null:v; render(); }, cvac2(){ const m=cvac2Set(!cvac2On()); UI.cMsg=m; toast(m); save(); render(); }, /* owner 12-08 (34b, 89c) */ sfCoach(v){ UI.coachCards=1; A.coachSlot(v); },

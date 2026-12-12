@@ -19,7 +19,7 @@
   };
   const index=s=>Array.from(s).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
 
-  const readable=name=>['구단','선수','기록'].includes(name);
+  const readable=name=>['구단','선수','기록','로스터'].includes(name);
   const hasStatKind=(head=[])=>head.some(h=>/^(구분|kind)$/i.test(String(h??'').trim()));
 
   function write(sheets){

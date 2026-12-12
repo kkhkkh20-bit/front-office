@@ -32,6 +32,13 @@ function decQueue(){ if(!G||G.unemp||G.gameOver||G.demoEnd||G.user==null)return 
   try{ for(const m of (typeof ibDecideList==='function'?ibDecideList():[])){ if(seenMail.has(m.id)||L.length>=DEC_MAX+4)continue; let due=null; try{ due=ibDue(m); }catch(e){}
     L.push({k:'mail',t:m.subj,w:(m.from||'소식')+' · 답이 필요한 소식',dd:due!=null?due-D:null,go:{a:'openMail',v:m.id,l:'열기'}}); } }catch(e){}
   return L.map((x,i)=>({...x,i})).sort((a,b)=>(b.block?1:0)-(a.block?1:0)||(a.dd??999)-(b.dd??999)||a.i-b.i).slice(0,DEC_MAX); }
-function decStrip(){ let Q=[]; try{ Q=decQueue(); }catch(e){ return ''; } if(!Q.length)return '';
+/* alerts beside the decisions (UI audit 12-10 item 4, clean home): injured players and our FA-to-be. Read only, no RNG. The inbox count stays on the side menu badge only (audit C4) */
+function decAlerts(){ if(!G||G.unemp||G.gameOver||G.demoEnd||G.user==null)return []; const P=playersOf(G.user), L=[];
+  const inj=P.filter(p=>p.injOut>0).sort((a,b)=>b.injOut-a.injOut);
+  if(inj.length)L.push({k:'inj',l:'부상',t:inj.length===1?`${inj[0].name} ${inj[0].injOut}일`:`${inj.length}명 · ${inj[0].name} ${inj[0].injOut}일 외`,w:inj.slice(0,8).map(p=>`${p.name} ${p.injOut}일`).join(', '),go:{a:'go',v:'staff:med',l:'의료'}});
+  try{ const per=period(); if(per==='season'||per==='pre'){ const fa=P.filter(p=>!p.foreign&&faLeft(p)<=1); if(fa.length)L.push({k:'fa',l:'FA',t:`올 시즌 뒤 FA 예정 ${fa.length}명`,w:fa.slice(0,8).map(p=>p.name).join(', '),go:{a:'go',v:'transfer:contract',l:'계약'}}); } }catch(e){}
+  return L; }
+function decStrip(){ let Q=[],AL=[]; try{ Q=decQueue(); }catch(e){ return ''; } try{ AL=decAlerts(); }catch(e){} if(!Q.length&&!AL.length)return '';
   const chip=x=>`<button class="hw-dec-i${x.block?' blk':x.dd!=null&&x.dd<=1?' soon':''}" data-a="${x.go.a}" data-v="${esc(String(x.go.v))}" title="${esc(x.t+(x.w?' · '+x.w:''))}">${x.dd!=null||x.block?`<em>${x.block?'막힘':decDday(x.dd)}</em>`:''}<b>${esc(x.t)}</b><span>${esc(x.go.l)} ›</span></button>`;
-  return `<section class="hw-dec" aria-label="먼저 처리할 결정"><h2>먼저 처리할 결정 <i>${Q.length}</i></h2><div class="hw-dec-l">${Q.map(chip).join('')}</div><span class="hw-dec-k" title="스페이스바: 다음 안 읽은 소식 열기(다 읽었으면 진행)">Space 다음 소식</span></section>`; }
+  const al=x=>`<button class="hw-dec-i al" data-a="${x.go.a}" data-v="${esc(String(x.go.v))}" title="${esc(x.w)}"><em>${x.l}</em><b>${esc(x.t)}</b><span>${esc(x.go.l)} ›</span></button>`;
+  return `<section class="hw-dec" aria-label="${Q.length?'먼저 처리할 결정':'알림'}"><h2>${Q.length?`먼저 처리할 결정 <i>${Q.length}</i>`:'알림'}</h2><div class="hw-dec-l">${Q.map(chip).join('')}${AL.map(al).join('')}</div><span class="hw-dec-k" title="스페이스바: 다음 안 읽은 소식 열기(다 읽었으면 진행)">Space 다음 소식</span></section>`; }

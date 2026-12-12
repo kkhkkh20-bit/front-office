@@ -247,9 +247,17 @@ function treqCands(){ if(G.unemp||!G.mgr[G.user])return []; const per=period(), 
     const f=seasonTotal(p,y,'퓨처스'); const farm=f&&(p.isP?f.outs>=60&&f.er*27/f.outs<=3.6:f.pa>=60&&bRate(f).ops>=.8);
     return farm||rv(p).some(q=>q.id!==p.id&&ovr(p)>=ovr(q)-3); }); }
 function treqWeek(){ const per=period(), L=(G.treqLog||{}).last; if(per==='season'||per==='post'||G.gameOver||(L!=null&&G.day-L<90)||evOpen().some(e=>e.k==='treq')||R()>.3)return; /* 시즌 밖은 석 달에 한 번까지(같은 해 시즌 몫을 캠프 때 다 쓰지 않게) */ const p=EVH.treq.check(); if(p)EVH.treq.make(p); }
+function treqRealLog(T){ return {ry:T.ry===undefined?T.y??null:T.ry,rn:T.rn??T.n??0,rl:T.rl===undefined?T.last??null:T.rl}; }
 EVH.treq={ w:.7, check(){ const T=G.treqLog||{}; if(T.last!=null&&G.day-T.last<30)return null; if(T.y===G.year&&T.n>=3)return null;
-    const L=treqCands(); if(!L.length)return null; const w=L.map(p=>(p.pers.amb-6)*(p.pers.temp>=14?1.4:1)*(p.age>=26&&p.age<=31?1.5:1)*(p.pers.loy>=15?.5:1)); let x=R()*sum(w); for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0)return L[i]; } return L[0]; },
-  make(p,hard){ const T=G.treqLog=G.treqLog||{}; if(T.y!==G.year){ T.y=G.year; T.n=0; } T.n++; T.last=G.day; p.treq={day:G.day,ev:1}; p.treqN=(p.treqN||0)+1;
+    const L=treqCands(); if(!L.length)return null; const w=L.map(p=>(p.pers.amb-6)*(p.pers.temp>=14?1.4:1)*(p.age>=26&&p.age<=31?1.5:1)*(p.pers.loy>=15?.5:1)); let x=R()*sum(w); let pk=L[0]; for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0){ pk=L[i]; break; } }
+    return pk; },
+  make(p,hard){ const T=G.treqLog||{}; const {ry,rn,rl}=treqRealLog(T);
+    const capped=(ry===G.year&&rn>=1)||(rl!=null&&G.day-rl<120);
+    if(hard&&capped)return false;
+    /* Keep the legacy lottery slot for a selected request, even when the meeting is capped. */
+    G.treqLog=T; if(T.y!==G.year){ T.y=G.year; T.n=0; } T.n++; T.last=G.day;
+    if(capped){ Object.assign(T,{ry,rn,rl}); return false; }
+    T.ry=G.year; T.rn=1; T.rl=G.day; p.treq={day:G.day,ev:1}; p.treqN=(p.treqN||0)+1;
     const per=period(), live=per==='season', young=live&&p.age<=24; const h=seasonTotal(p,live||per==='off'?G.year:G.year-1,'1군')||{}; const pt=p.isP?`${ipStr(h.outs||0)}이닝`:`${h.pa||0}타석`;
     const say=hard?'지난번에 감독님께 말씀해 주신다고 해서 기다렸습니다. 그런데 달라진 게 없었습니다. 이번에는 정말 부탁드립니다. 저를 보내 주십시오.'
       :live?`바쁘신데 시간 내 주셔서 감사합니다. 돌려 말하지 않겠습니다. 올해 1군에서 ${pt}밖에 못 나갔습니다. 몸은 준비돼 있는데 벤치에만 있으니 감이 자꾸 떨어집니다. 저를 쓰려는 팀이 있으면 거기서 뛰고 싶습니다. 트레이드를 생각해 주셨으면 합니다.`
@@ -258,7 +266,7 @@ EVH.treq={ w:.7, check(){ const T=G.treqLog||{}; if(T.last!=null&&G.day-T.last<3
       ['promise','감독에게 기회를 더 주라고 말하겠다',`기분이 조금 오르고 감독 관계가 조금 내려갑니다. ${live?'한 달':'개막 뒤 한 달'} 안에 출전이 늘지 않으면 더 강하게 다시 요청합니다.`],
       ...(young?[['farm','2군에서 꾸준히 뛰게 해 주겠다','기분이 조금 오릅니다. 한 달 뒤 2군 출전을 확인하고, 거의 못 뛰었으면 실망합니다.']]:[]),
       ['wait','지금은 팀에 필요하다, 기다려 달라','기분이 내려갑니다. 불만이 바깥으로 새어 나갈 수 있고, 거듭 거절하면 다른 후보 선수들도 동요합니다.']];
-    evNew('treq',`${p.name}${hard?'의 두 번째 트레이드 요청':' 트레이드 요청 면담'}`,`${p.name}(${posLabel(p)}, ${p.age}세, ${squadRole(p)||'후보'})이(가) 단장실을 찾아왔습니다.\n\n"${say}"\n\n${live?'올해':'최근'} 기록: ${evLine(p)}`,O.map(o=>({l:o[1],fx:o[2]})),{ref:p.id,face:p.id,from:p.name,data:{pid:p.id,ks:O.map(o=>o[0]),hard:!!hard},def:O.length-1,exp:5}); },
+    evNew('treq',`${p.name}${hard?'의 두 번째 트레이드 요청':' 트레이드 요청 면담'}`,`${p.name}(${posLabel(p)}, ${p.age}세, ${squadRole(p)||'후보'})이(가) 단장실을 찾아왔습니다.\n\n"${say}"\n\n${live?'올해':'최근'} 기록: ${evLine(p)}`,O.map(o=>({l:o[1],fx:o[2]})),{ref:p.id,face:p.id,from:p.name,data:{pid:p.id,ks:O.map(o=>o[0]),hard:!!hard},def:O.length-1,exp:5}); return true; },
   pick(e,i){ const p=evP(e.data.pid); if(!p||p.team!==G.user)return '이미 팀을 떠난 선수입니다.'; initPers(p); const k=e.data.ks[i]; const m=G.mgr[G.user];
     if(k==='list'){ listPlayer(p.id); return `${p.name}: "들어주셔서 감사합니다. 가기 전까지는 여기서 최선을 다하겠습니다." 기분 상승, 트레이드 명단 등록.`; }
     if(p.treq)p.treq.done=true;
@@ -269,7 +277,8 @@ EVH.treq={ w:.7, check(){ const T=G.treqLog||{}; if(T.last!=null&&G.day-T.last<3
     evFollow(21,'treq',{pid:p.id,ev:e.id,c:k,hard:!!e.data.hard}); return `${p.name}: "...알겠습니다." 기분 하락.${x}`; },
   follow(d,tid){ if(G.unemp||tid!==G.user)return; const p=evP(d.pid); if(!p||p.team!==G.user)return;
     if(d.c==='promise'){ if(p.promise){ evFollow(7,'treq',d); return; } /* 약속 판정(moraleWeek)이 끝난 뒤에 본다 */
-      if(playPromKept(p,{b:d.b}))evResult(d.ev,`${p.name}은(는) 약속대로 출전 기회를 얻었습니다.`); else { evResult(d.ev,`${p.name}은(는) 기회를 얻지 못해 다시 트레이드를 요청했습니다.`); if(!p.listed&&healthy(p))EVH.treq.make(p,true); } return; }
+      if(playPromKept(p,{b:d.b}))evResult(d.ev,`${p.name}은(는) 약속대로 출전 기회를 얻었습니다.`); else { const requested=!p.listed&&healthy(p)&&EVH.treq.make(p,true);
+        evResult(d.ev,requested?`${p.name}은(는) 기회를 얻지 못해 다시 트레이드를 요청했습니다.`:`${p.name}은(는) 약속한 출전 기회를 얻지 못했습니다.`); } return; }
     if(d.c==='farm'){ const g=(seasonTotal(p,G.year,'퓨처스')||{}).g||0; if(g-d.g>=8||period()!=='season'){ evResult(d.ev,`${p.name}은(는) 2군에서 꾸준히 뛰고 있습니다.`); return; } p.mor=clamp(p.mor-5,0,100); const t=`${p.name}: "2군에서도 못 뛰면 저는 어디서 뛰어야 합니까." 2군 ${g-d.g}경기 출전, 기분 하락.`; evResult(d.ev,t); note('면담',t,p.id); return; }
     if(p.listed||(p.mor??60)>=45){ evResult(d.ev,`${p.name}은(는) 묵묵히 훈련하고 있습니다.`); return; }
     if(R()<(d.hard||p.pers.temp>=13?.6:.35)){ prLeak('p',p); evResult(d.ev,`${p.name}의 불만이 기사로 새어 나갔습니다.`); } else evResult(d.ev,`${p.name}은(는) 아직 불만이 있지만 말을 아끼고 있습니다.`); } };

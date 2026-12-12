@@ -55,7 +55,19 @@ function hsdStaffView(J,S){ const c=S.coach, cands=hsDirCands(), canHire=J.hired
     ${c?`<div class="hsd-coach"><b>${esc(c.name)}</b>${c.tmp?' <span class="pill">대행</span>':''} <span class="small muted">${c.age}세 · ${esc(c.car||'')}</span> <span class="pill acc">${esc(c.sty)}</span> <span class="small">명성 ${c.rep} · 연봉 ${hsdM(c.sal||0)} · ${c.cy||G.year}년 계약</span></div>`:''}
     ${rn?`<div class="hsd-row"><span class="small">재계약 요구 <b>${hsdM(rn.dem)}</b></span><span class="row gap"><button class="btn small primary" data-a="hsdRenew" data-v="1">재계약</button><button class="btn small" data-a="hsdRenew" data-v="0">결별</button></span></div>`:J.rn&&J.rn.y===G.year&&J.rn.st===1?`<p class="small">재계약 합의 · 1월 1일 ${hsdM(J.rn.dem)}</p>`:''}
     <h4 class="hsd-sub">이번 달 후보${canHire?'':' <span class="small muted">· 올해는 이미 바꿈</span>'}</h4><div class="list">${cands.map(x=>`<div class="item hsd-c"><span><b>${esc(x.name)}</b> <span class="small muted">${x.age}세 · ${esc(x.car)}</span></span><span class="pill">${esc(x.sty)}</span><span class="small">명성 ${x.rep}</span><span class="num">${hsdM(x.sal)}</span><button class="btn small" data-a="hsdHire" data-v="${esc(x.id)}"${canHire&&J.bud>=Math.round(x.sal/4)?'':' disabled'}>선임</button></div>`).join('')||'<p class="small muted">후보 없음</p>'}</div></section>
-    <section class="card"><h2 class="sec">이력</h2><p class="small">${esc((J.log||[]).slice(-10).reverse().map(x=>x.y+' '+x.t).join(' · '))}</p></section></div>`; }
+    <div class="hsd-col">${hspView(J,S)}<section class="card"><h2 class="sec">이력</h2><p class="small">${esc((J.log||[]).slice(-10).reverse().map(x=>x.y+' '+x.t).join(' · '))}</p></section></div></div>`; }
+/* ---------- stage 2: operating policy agreed with the coach (13j_hs_policy) ---------- */
+const HSP_D={ace:'선발 투수가 기준에 도달하면 타석이 끝난 뒤 교체합니다. 진행 중인 타석에서는 90구 또는 105구를 넘길 수 있습니다. 시즌 중 90구 방침으로 250구 이상 던진 투수는 겨울에 부상 경향이 조금 줄어듭니다.',fr:'1학년을 라인업과 투수진에 얼마나 앞세울지 정합니다.',pri:'주말리그: 주말리그에서도 선발을 길게 끕니다. 전국대회: 에이스는 주말리그 선발로 나서지 않고 전국대회에 아껴 둡니다(구원은 가능). 단판 대회는 언제나 길게 끕니다.',bal:'승리 우선: 상급생을 앞세웁니다. 육성 우선: 저학년을 앞세우고, 이 방침으로 30타석 또는 10이닝 이상 뛴 1·2학년이 겨울에 조금 더 자랍니다.'};
+function hspView(J,S){ const c=S.coach; if(!c)return ''; const cur=amPol(J.n), sty=hspSty(S), ask=Object.assign({},cur,UI.hspAsk&&UI.hspAsk.n===J.n?UI.hspAsk.v:{}), why=hspWhy(), P=J.pol&&J.pol.cid===c.id?J.pol:null;
+  const row=k=>`<div class="hsp-row"><span class="small"><b>${HSP_N[k]}</b> ${hiI(HSP_D[k])}</span><div class="seg hsd-seg" role="group">${HSP_OPT[k].map(v=>{ const no=sty&&hspRefuses(sty,k,v); return `<button data-a="hspSel" data-v="${k}:${v}" class="${ask[k]===v?'on':''}${no?' hsp-no':''}"${no?` title="${esc(c.sty)} 감독은 받아들이지 않습니다"`:''}>${HSP_V[k][v]}${no?' ✕':''}</button>`; }).join('')}</div></div>`;
+  const diff=HSP_K.some(k=>ask[k]!==cur[k]);
+  const area=hspArea(), cnt=(k,v)=>area.filter(x=>x.P[k]===v).length;
+  return `<section class="card hsp"><h2 class="sec">운영 방침 <small class="muted">${esc(c.name)} 감독(${esc(c.sty)})과 합의</small> ${hiI('경기와 라인업은 감독이 맡습니다. 운영 이사는 방침을 제안하고 감독이 받아들인 것만 바뀝니다. 한 달에 한 번 협의할 수 있고, 감독이 바뀌면 새 감독의 방침으로 돌아갑니다.\n다른 학교도 감독 성향에 따라 같은 항목을 정합니다(엄격형 105개·1학년 적게·주말리그·승리 우선, 육성형 90개·1학년 많이·균형·육성 우선, 데이터형 90개·보통·전국대회·균형, 자율형 105개·보통·균형·균형).')}</h2>
+    ${HSP_K.map(row).join('')}
+    <div class="row between wrap gap"><span class="small muted">${sty?esc(HSP_STY[sty].why):''}</span><button class="btn small primary" data-a="hspGo"${why||!diff?` disabled${why?` title="${esc(why)}"`:''}`:''}>감독과 협의</button></div>
+    ${why&&P?`<p class="small muted">${esc(why)}</p>`:''}${P&&P.ref&&P.ref.length?`<p class="small warn">지난 협의에서 거절: ${P.ref.map(k=>`${HSP_N[k]} ${HSP_V[k][P.ask[k]]}`).join(' · ')}</p>`:''}
+    <p class="small">지금 방침: <b>${esc(hspTxt(cur))}</b></p>
+    ${area.length?`<p class="small">같은 권역 다른 학교 ${area.length}곳: 에이스 90개 ${cnt('ace',90)}곳 · 전국대회 우선 ${cnt('pri','nat')}곳 · 주말리그 우선 ${cnt('pri','lg')}곳 · 육성 우선 ${cnt('bal','dev')}곳 · 승리 우선 ${cnt('bal','win')}곳</p>`:''}</section>`; }
 /* ---------- facility tab ---------- */
 function hsdFacView(J,S){ const fc=schFac(S), P=J.prj||{bld:[]};
   const st=k=>{ const b=(P.bld||[]).find(x=>x.k===k); if(b)return `<span class="pill acc">공사 중 ~${dmd(b.dd)}</span>`; const f=fc[k]; if(!f)return '<span class="muted">없음</span>'; return schFacOld(S,k)?`<span class="bad">노후</span> <span class="small muted">${f.b}</span>`:`<span class="good">있음</span> <span class="small muted">${f.b}</span>`; };
@@ -75,8 +87,59 @@ function hsdRecView(J,S){ const M=hsdMs(), m=dobj(G.day).m;
   const TL=hsdTrList(), T=J.trY&&J.trY.y===G.year?J.trY.n:0;
   const tr=`<section class="card"><h2 class="sec">전학 영입 <small class="muted">${T}/2</small> ${hiI('같은 권역에서 자기 학교 같은 포지션에 선배·동기가 많아 출전이 어려운 1·2학년. 설득 한 번에 방문 1번. 전학이 승인되면 6개월 동안 경기에 나갈 수 없습니다(창단 1년 안의 팀은 예외).')}</h2>${TL.length?TL.map(({e,est})=>`<div class="hsd-row"><span class="small"><button class="lnk" data-a="amP" data-v="${e.id}">${esc(e.n)}</button> <span class="muted">${esc(e.s)} ${amGrade(e,G.year)}학년 · ${e.P?'투수':POSK[e.pos]||e.pos}</span> · ${amTierOf(est.v)}</span><span class="row gap"><span class="small">${Math.round(hsdTrOdds(e)*100)}%</span><button class="btn small" data-a="hsdTr" data-v="${e.id}"${e.trA===G.year||T>=2||!hsdVisLeft()?' disabled':''}>설득</button></span></div>`).join(''):'<p class="small muted">대상 없음</p>'}</section>`;
   return `<div class="hsd-grid2 hsd-rec"><section class="card"><h2 class="sec">신입생 영입 ${hiI('중학교 3학년(같은 권역). 확률은 연고 학교·경쟁 학교와 견준 우리 학교 몫입니다.\n출전 기회(같은 포지션 선배 수), 학교 명성, 시설, 감독 명성, 3년 지명 실적, 학교 전력, 회비(9~12월 받은 회비 평균), 학부모 불만이 들어갑니다. 방문(선수당 3번, 한 달 '+HSD_VIS+'번)하면 오르고 그 선수가 중시하는 것을 알게 됩니다.\n회비 감면: 2학년까지 회비 절반, 한 해 3명. 금품 제공은 없습니다.')}</h2>${top}</section>${hsfWoView(J,S)}${tr}</div>`; }
-function hsdGameView(J,S){ const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, res=L&&L.res&&L.res[n]?L.res[n].slice().reverse():[]; const tn=k=>((AM_TOURS().find(t=>t.k===k)||{}).n)||'주말리그';
-  const rv=hsdRvCard(J); return (rv?`<div class="hsd-grid2">`:``)+`<section class="card"><h2 class="sec">최근 경기</h2>${res.length?`<div class="list">${res.slice(0,10).map(([d,op,rs,ra,tag,inn])=>`<div class="hsj-g"><span class="small muted">${dsh(d)} ${esc(tn(tag))}</span><span>${esc(op)}</span><b class="${rs>ra?'good':rs<ra?'bad':''}">${rs>ra?'승':rs<ra?'패':'무'} ${rs}:${ra}${inn&&inn<9?` <i class="small muted">${inn}회</i>`:''}</b></div>`).join('')}</div>`:'<p class="small muted">아직 경기가 없습니다. 주말리그는 3월 둘째 주말에 열립니다.</p>'}</section>`+(rv?rv+`</div>`:``); }
+function hsdOfficialSeason(){ return G.amL?.y===G.year?G.amL:null; }
+function hsdGameSummary(box){
+  if(!box)return '';
+  const {burst,hitter,starter}=box, lines=[];
+  if(burst)lines.push(`${burst[1]}회${burst[3]==='h'?'말':'초'} ${esc(burst[0])} ${burst[2]}득점`);
+  if(hitter)lines.push(`${esc(hitter[0])} ${hitter[1]}타점${hitter[2]?` · ${hitter[2]}홈런`:''}`);
+  if(starter)lines.push(`선발 ${esc(starter[0])} ${ipStr(starter[1])}이닝 ${starter[2]}실점 · ${starter[3]}탈삼진 · ${starter[4]}구`);
+  return lines.length?`<details><summary>박스스코어 요약</summary><ul class="small">${lines.map(s=>`<li>${s}</li>`).join('')}</ul></details>`:'';
+}
+function hsdGameView(J){
+  const L=hsdOfficialSeason(), res=(L?.res?.[J.n]||[]).slice().reverse();
+  const rv=hsdRvCard(J);
+  const results=res.slice(0,10).map(([d,op,rs,ra,tag,inn,box])=>{
+    const name=AM_TOURS().find(t=>t.k===tag)?.n||'주말리그';
+    const result=box?.winner?box.winner===J.n?'승':'패':rs>ra?'승':rs<ra?'패':'무';
+    return `<div><div class="hsj-g"><span class="small muted">${dsh(d)} ${esc(name)}</span><span>${esc(op)}</span><b class="${result==='승'?'good':result==='패'?'bad':''}">${result} ${rs}:${ra}${inn!==9?` <i class="small muted">${inn}회</i>`:''}</b></div>${hsdGameSummary(box)}</div>`;
+  });
+  const recent=`<section class="card"><h2 class="sec">최근 경기</h2>${results.length?`<div class="list">${results.join('')}</div>`:'<p class="small muted">아직 경기가 없습니다.</p>'}</section>`;
+  return `<div class="hsd-grid2"><div class="hsd-col">${recent}${rv||''}</div>${hsdPitchView(J,L)}</div>`;
+}
+function hs3TaskView(name,edit){
+  const D=hs3View(name), title=D.phase?'여름':'겨울';
+  const body=D.rows.map(x=>`<label class="hs3-task"><span><b>${esc(x.name)}</b> <small class="muted">${x.gr}학년</small></span>${edit&&D.open?
+    `<select class="am-fsel" data-a="hs3Task" data-v="${esc(x.id)}" aria-label="${esc(x.name)} 육성 과제">${x.options.map(k=>`<option value="${k}"${k===x.k?' selected':''}>${HS3_TASK[k]}</option>`).join('')}</select>`:
+    `<span>${HS3_TASK[x.k]}</span>`}</label>`).join('');
+  return `<section class="card hs3-tasks"><h2 class="sec">육성 과제 <small class="muted">${title}</small></h2>
+    <p class="small muted">${D.open&&edit?`감독 기본안을 ${dsh(hs3Due(G.year,D.phase)-1)}까지 바꿀 수 있습니다.`:'감독이 정한 개인 과제입니다.'} 집중 능력의 성장 폭이 커지고 다른 능력의 성장 폭은 조금 줄어듭니다.</p>
+    ${body||'<p class="small muted">이번 계절에 등록된 과제가 없습니다.</p>'}</section>`;
+}
+function hsdPitchView(J,L){
+  const rows=hsdPitchBoard(J.n,G.year,L,G.day), stage=hs3On()||!!L?.hsLoad;
+  if(stage)rows.sort((a,b)=>b.fatigue-a.fatigue||(b.last?.[0]||0)-(a.last?.[0]||0));
+  return `<section class="card"><h2 class="sec">투수 상태판</h2><p class="small muted">공식 경기 기준${stage?' · 쉬는 날에는 피로가 줄어듭니다.':''}</p>
+    <table class="tbl small hs3-pitch"><thead><tr><th>투수</th><th>최근 투구</th><th>등판 가능</th><th>누적 이닝</th>${stage?'<th>투수 피로</th>':''}</tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.name)} <small class="muted">${p.gr}학년</small></td><td>${p.last?`${dsh(p.last[0])} · ${p.last[1]}구`:'—'}</td><td class="${p.ready>G.day?'bad':'good'}">${p.ready>G.day?dsh(p.ready):'오늘'}${p.injured>G.day?' <small>부상</small>':''}</td><td>${ipStr(p.outs)}</td>${stage?`<td class="${p.fatigue>=45?'bad':''}">${p.fatigue}/100${p.work?' <small class="bad">혹사 우려</small>':''}</td>`:''}</tr>`).join('')}</tbody></table></section>`;
+}
+function hs4CareersView(name){
+  const rows=hs4Rows(name);
+  const summary=['pro','college','indie','mil','retire','overseas'].map(k=>[k,rows?.filter(r=>r[2]===k).length||0])
+    .filter(([k,n])=>n||k==='pro'||k==='college').map(([k,n])=>`${HS4_PATH[k]} ${n}명`).join(' · ');
+  return `<section class="card hs4-careers"><h2 class="sec">${G.year}년 졸업생 진로</h2>
+    ${rows?.length?`<div class="small muted hs4-summary">${summary}</div><table class="tbl small"><thead><tr><th>선수</th><th>진로</th><th>소속 · 이력</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[1])}</td><td>${HS4_PATH[r[2]]}</td><td>${esc(r[3]||'—')}${r[5]?` <small>${r[5]==='team'?'야구부':'일반 진학'}</small>`:''}${r[4]?` <small>${r[4]}년 지명</small>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="small muted hs4-summary">기록 없음</div>'}</section>`;
+}
+function hsdCompView(J){
+  const C=hsdCompetition(J.n,G.year,hsdOfficialSeason(),G.day);
+  const match=m=>`${dsh(m.d)} · ${esc(m.op)}`;
+  const league=[1,2].map(h=>{
+    const games=C.league.filter(m=>m.half===h);
+    return `<details><summary>주말리그 ${h===1?'전반기':'후반기'} ${games.length?`· ${dsh(games[0].d)}~${dsh(games[games.length-1].d)}`:''}</summary><ul class="small">${games.map(m=>`<li>${match(m)}</li>`).join('')}</ul></details>`;
+  });
+  const standings=C.standings.map((rows,i)=>`<details${i===0||rows.some(r=>r.w+r.l+r.d)?' open':''}><summary>${i===0?'전반기':'후반기'}</summary><table class="tbl small" style="width:100%"><thead><tr><th>순위</th><th>학교</th><th>승</th><th>패</th><th>무</th><th>승률</th></tr></thead><tbody>${rows.map((r,j)=>`<tr class="${r.n===J.n?'good':''}"><td>${r.w+r.l+r.d?j+1:'—'}</td><td>${esc(r.n)}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${r.w+r.l?r.p.toFixed(3):'—'}</td></tr>`).join('')}</tbody></table></details>`);
+  const brackets=C.tours.map(t=>`<details${t.active?' open':''}><summary class="${t.active?'good':''}">${esc(t.n)} · ${t.ch?`우승 ${esc(t.ch)}`:t.active?'진행 중':G.day>t.b?'기간 종료':'대진 발표 전'}</summary>${t.rounds.map((r,i)=>`<details${r.pending||i===t.rounds.length-1?' open':''}><summary>${dsh(r.d)} · ${r.size===2?'결승':r.size===4?'준결승':r.size+'강'}${r.pending?' · 다음 라운드':''}</summary><div class="list small">${r.games.map(([a,b,x,y])=>`<div class="hsj-g ${a===J.n||b===J.n?'good':''}"><span>${esc(a||b||'')}</span><span>${a&&b?esc(b):'부전승'}</span><b>${x!=null?`${x}:${y}`:''}</b></div>`).join('')}</div></details>`).join('')}</details>`);
+  return `<div class="hsd-grid2"><div class="hsd-col"><section class="card"><h2 class="sec">시즌 달력</h2><p>우리 학교 다음 확정 경기 <b>${C.next?`${match(C.next)} · ${esc(C.next.n)}`:'없음'}</b></p>${league.join('')}${C.tours.map(t=>`<div class="hsj-g"><span>${dsh(t.a)}~${dsh(t.b)}</span><span>${esc(t.n)}</span></div>`).join('')}</section><section class="card"><h2 class="sec">권역 순위표 <small class="muted">${esc(C.group||'')}</small></h2>${standings.join('')}</section></div><section class="card"><h2 class="sec">전국대회 대진표</h2>${brackets.join('')}</section></div>`;
+}
 /* ---------- training / season events tab (13f_hs_season) ---------- */
 function hsfTrainView(J,S){ const P=hsfPlan(), k=hsfMk(), locked=!!(J.tp&&J.tp.mk===k), Y=G.year;
   const btn=(f,h)=>`<button data-a="hsfPlan" data-v="${f}:${h}" class="${P.f===f&&P.h===h?'on':''}"${locked&&!(P.f===f&&P.h===h)?' disabled':''}>${HSF_TP[f].n}${h?' 고강도':''}</button>`;
@@ -94,7 +157,7 @@ function hsfTrainView(J,S){ const P=hsfPlan(), k=hsfMk(), locked=!!(J.tp&&J.tp.m
     ${pend.map(E=>{ const D=HSF_EVT[E.k]; return `<div class="hsf-ev"><b>${esc(D.t)}</b>${D.o.map((o,i)=>`<div class="hsd-row"><span class="small">${esc(o[0])} <span class="muted">${esc(o[1])}</span></span><button class="btn small${i===0?' primary':''}" data-a="hsfAns" data-v="${esc(E.id)}:${i}">${esc(o[0])}</button></div>`).join('')}</div>`; }).join('')}
     ${(J.evL||[]).length?`<div class="list">${J.evL.slice(0,10).map(x=>`<div class="item row between"><span class="small">${esc(x.t)}</span><span class="small muted ${x.tone>0?'good':x.tone<0?'bad':''}">${dsh(x.d)}</span></div>`).join('')}</div>`:'<p class="small muted">아직 없습니다.</p>'}
     ${G.hsfCt&&G.hsfCt.y===Y?`<p class="small">전국체전 대표 ${G.hsfCt.reps.length}개교${G.hsfCt.reps.some(x=>x.n===J.n)?' · <b>우리 학교 출전</b>':''}${G.hsfCt.w?` · 금메달 ${esc(G.hsfCt.w)}`:''}</p>`:''}</section>`;
-  return `<div class="hsd-grid2"><div class="hsd-col">${plan}${hsfYearPlanView(J)}</div>${ev}</div>`; }
+  return `<div class="hsd-grid2"><div class="hsd-col">${hs3TaskView(J.n,true)}${plan}${hsfYearPlanView(J)}</div>${ev}</div>`; }
 /* 12-month plan (13i hsfPlanSet): this month (change once by hand) and the next 11, applied on each 1st. '이어서' keeps the month before */
 function hsfYearPlanView(J){ const L=hsfPlanMonths(), opt=[['bal',0],['fit',0],['tech',0],['game',0],['fit',1],['tech',1],['game',1]], locked=!!(J.tp&&J.tp.mk===hsfMk());
   const cell=(c,i)=>{ const sel=`<select class="am-fsel hsy-s" data-a="hsfPlanM" aria-label="${c.m}월 훈련"${i===0&&locked?' disabled':''}>${i?`<option value="${c.k}::0"${c.set?'':' selected'}>이어서</option>`:''}${opt.map(([f,h])=>`<option value="${c.k}:${f}:${h}"${c.set&&c.f===f&&c.h===h?' selected':''}>${HSF_TP[f].n}${h?' 고강도':''}</option>`).join('')}</select>`;
@@ -160,8 +223,8 @@ function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
   const S=hsDirSchool(); if(!S)return ''; const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, rec=L?hsDirRec(L,n):null, tours=L?hsDirTours(L,n):[];
   const head=`<section class="card hsj-h"><div class="row between"><h2 class="sec">${esc(n)} 야구부 <small class="muted">${esc(S.area)} · 전력 ${S.lv} · 운영 이사</small></h2><span class="row gap"><button class="btn small" data-a="amSch" data-v="${esc(n)}">학교 전체</button><button class="btn small" data-a="hsdQuit">사임</button></span></div>
     <div class="hsj-kpi"><div><span>계좌</span><b class="${J.bud<0?'bad':''}">${hsdM(J.bud)}</b></div><div><span>학부모 불만 ${hiI('회비·분담금·적자로 오르고 우승·지명으로 내려갑니다. 75 이상이면 학교운영위원회 경고, 88 이상이 두 달 이어지면 회비를 강제로 내립니다. 영입에도 불리합니다.')}</span><b class="${J.dis>=75?'bad':J.dis<=30?'good':''}">${J.dis}</b></div><div><span>올해</span><b>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}${tours.filter(t=>t.res!=='탈락').length?' · '+tours.filter(t=>t.res!=='탈락').map(t=>`${esc(t.n)} ${t.res}`).join(' · '):''}</b></div><div><span>학교 명성 ${hiI('학교 전력, 최근 5년 전국대회 우승·준우승, 프로 졸업생 수와 수준, 최근 3년 지명으로 정해집니다. 신입생 선호·동문회 후원·후원 제안에 들어갑니다. 내 명성(단장 개인) '+Math.round(G.rep??40)+'.')}</span><b>${hsPrestige(n)} <small class="muted">${hsPrestigeLbl(hsPrestige(n))}</small></b></div></div>${hsNoProLine()}</section>`;
-  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['sq','부원'],['tr','훈련·행사'],['pg','일정'],['game','경기']]);
-  const body=it.cur==='sq'?hsqSquadView(J,S):it.cur==='pg'?hsqSchedView(J,S):it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J,S):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
+  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['sq','부원'],['tr','훈련·행사'],['pg','일정'],['comp','대회'],['game','경기'],['career','진로']]);
+  const body=it.cur==='career'?hs4CareersView(n):it.cur==='sq'?hsqSquadView(J,S):it.cur==='pg'?hsqSchedView(J,S):it.cur==='comp'?hsdCompView(J):it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
   return `<div class="hsj">${head}${it.bar}${body}</div>`; }
 /* school screen card: facilities, league support, pro farm support, donations (every school, 91b_school_rules) */
 function schSupportBody(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);
@@ -195,6 +258,9 @@ Object.assign(A,{
   hsNoPro(){ hsNoProSet(!G.hsNoPro); toast(G.hsNoPro?'프로 구단 단장 제의를 받지 않습니다.':'프로 구단 단장 제의를 다시 받습니다.'); save(); render(); },
   hsdQuit(){ const e=hsDirQuit(); toast(e||'운영 이사에서 물러났습니다.'); save(); render(); },
   hsdHire(v){ const e=hsDirHire(v); toast(e||'감독을 선임했습니다.'); save(); render(); },
+  hs3Task(v,el){ const err=hs3Set(el.dataset.v,v); if(err)toast(err); else save(); render(); },
+  hspSel(v){ const J=hsDir(); if(!J)return; const s=String(v), i=s.indexOf(':'), k=s.slice(0,i); let x=s.slice(i+1); if(k==='ace')x=+x; if(!HSP_OPT[k]||!HSP_OPT[k].includes(x))return; if(!UI.hspAsk||UI.hspAsk.n!==J.n)UI.hspAsk={n:J.n,v:{}}; UI.hspAsk.v[k]=x; render(); },
+  hspGo(){ const J=hsDir(); if(!J)return; const r=hspPropose(Object.assign({},amPol(J.n),UI.hspAsk&&UI.hspAsk.n===J.n?UI.hspAsk.v:{})); if(r.err){ toast(r.err); return; } UI.hspAsk=null; toast(r.msg); save(); render(); },
   hsdFee(v){ const e=hsdSetFee(v); if(e)toast(e); save(); render(); },
   hsdAst(v){ const e=hsdSetAst(v); if(e)toast(e); save(); render(); },
   hsdCampB(v){ const e=hsdCamp(v,'bud'); toast(e||'전지훈련을 정했습니다(학교 부담).'); save(); render(); },

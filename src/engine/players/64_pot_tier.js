@@ -20,6 +20,7 @@ function offScoutNote(o){ const L=[]; for(const id of (o.give||[])){ const p=G.p
   return L.join('\n'); }
 /* 그대로 크지 못할 수 있는 이유: 실제 상태(부상 이력·출전·시설·코치·나이)를 근거로 든다 */
 function potRisks(p){ const R0=[]; if(!p)return R0;
+  { let g=null; try{ g=injGlass(p); }catch(e){} if(g&&g.lv>=2)R0.push(g.chr.length?`${g.chr.join('·')} 부상이 만성이라 제대로 뛰는 시간이 짧을 수 있음`:'부상이 잦아 제대로 뛰는 시간이 짧을 수 있음'); } /* 12-10 glass body first */
   const big=(p.injHist||[]).filter(i=>(i.days||0)>=120).length; if(big)R0.push(`큰 부상 이력(${big}번)이 있어 회복 정도가 변수`);
   else if(p.injOut>=60)R0.push('지금의 장기 부상에서 어떻게 돌아오느냐가 변수');
   if(p.team!=null&&p.age<=25){ try{ const ps=playShare(p); if(ps<=.92)R0.push('1군·2군 출전 기회가 적으면 크는 속도가 늦어짐'); }catch(e){}

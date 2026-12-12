@@ -48,7 +48,7 @@ test('명단: 시드 순(OVR), 세계 id는 공개하지 않음, HTML 페이지,
  await H('POST','/api/cup/entry',JSON.stringify(entry({wid:WID2,name:'제이지',year:2031,ovr:{t:66,p:60,b:70}})));
  const L=await (await H('GET','/api/cup/entries',null,{Origin:'https://cafe.example'})).json(); assert.equal(L.n,2); assert.equal(L.entries[0].name,'제이지'); assert.equal(L.entries[0].seed,1);
  assert.ok(!JSON.stringify(L).includes(WID)&&!JSON.stringify(L).includes(WID2),'세계 id 비공개');
- const h=await H('GET','/api/cup/entries.html'); assert.equal(h.status,200); assert.match(await h.text(),/제이지 2031[\s\S]*66\|60 70/);
+ const h=await H('GET','/api/cup/entries.html'); assert.equal(h.status,200); assert.match(await h.text(),/제이지 2031[\s\S]*55\|47 59/); /* 66|60 70 -> 55|47 59: stored deck OVR (pre-11-28 curve) is shown on the current display scale via dvLtoN in cupOvrTxt (11-30 e284b4b34) */
  assert.equal((await H('GET','/api/cup/admin/entries')).status,401);
  const A=await (await H('GET','/api/cup/admin/entries',null,{Authorization:'Bearer s3cret',Origin:''})).json(); assert.equal(A.entries.length,2); assert.ok(A.entries[0].P.length>=20);
  assert.equal((await H('PUT','/api/cup/admin/results',JSON.stringify({v:1,cups:[]}),{Authorization:'Bearer s3cret',Origin:''})).status,200);

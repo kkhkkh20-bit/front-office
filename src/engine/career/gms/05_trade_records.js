@@ -40,7 +40,7 @@ function tradeGrade(tid,give,get,cash,pk){ const U=team(G.user); pk=pkNorm(pk); 
    produced for the other club, over the trade year (after the deal: team-filtered lines) and the following season.
    Deterministic, no RNG; only the GM's own trades (G.trades), so AI parity is unaffected. Stored as tr.re = {y, g, wi, wo}. */
 function tradeWarFor(id,tid,ys){ const p=G.players[id]; let w=0; for(const y of ys){ let h=null; if(p)h=seasonTotalT(p,y,'1군',tid); else { const a=(G.arch||{})[id]; try{ const x=a&&archSeason(a,y); if(x&&(x.t==null||x.t===tid))h=x; }catch(e){} } if(h)w+=warOf(h,p||{id,arch:(G.arch||{})[id],isP:(G.arch||{})[id]?.isP,r:{}})||0; } return w; }
-const reGrade=d=>d>=3?'A':d>=1?'B':d>=-1?'C':d>=-3?'D':'F';
+const reGrade=d=>d>=2?'A':d>=.5?'B':d>-.5?'C':d>-2?'D':'F'; /* net WAR over about 1.5 seasons: +2 is a clear win (cafe 12-12 마스터쉐프: +2.8 vs 0.0 was graded B) */
 function tradeReeval(tr,y){ if(!tr||tr.re||tr.y!==y-1)return null; const U=tr.me??G.user, ys=[y-1,y];
   const wi=Math.round(sum((tr.gi||[]).map(id=>tradeWarFor(id,U,ys)))*10)/10, wo=Math.round(sum((tr.go||[]).map(id=>tradeWarFor(id,tr.with,ys)))*10)/10;
   tr.re={y,d:G.day,g:reGrade(wi-wo),wi,wo}; return tr.re; }

@@ -111,7 +111,7 @@ function gmPersonalReply(tid,topic){const t=team(tid);if(!t||tid===G.user)return
 PERSONAL_ACT.press={l:'기자 접대',cost:3,days:21,fx:{press:5}}; PERSONAL_ACT.ob={l:'OB 후원',cost:10,days:90,fx:{ob:5,rep:1}};
 /* 기자 접대가 들켰을 때 직접 효과(기사 영향은 따로 더해진다) */
 const PRESS_CAUGHT={trust:-3,fan:-2};
-const pmoney=v=>{const m=Math.round(Math.abs(v)*100);return m%100===0?money(v):(v<0?'-':'')+(m>=10000?Math.floor(m/10000)+'억 ':'')+(m%10000).toLocaleString('ko-KR')+'만';}; /* 개인 지갑은 만 원 단위까지: 2만 원이 0원으로 보이던 문제(검수 11-09zc) */
+const pmoney=v=>{v=mvAdj(v);const m=Math.round(Math.abs(v)*100);return m%100===0?money0(v):(v<0?'-':'')+(m>=10000?Math.floor(m/10000)+'억 ':'')+(m%10000).toLocaleString('ko-KR')+'만';}; /* 개인 지갑은 만 원 단위까지: 2만 원이 0원으로 보이던 문제(검수 11-09zc) */
 function personalLog(S,text,amount){S.history.unshift({day:G.day,text,amount});S.history.length=Math.min(S.history.length,40);}
 /* 기자 접대: 1년 안에 접대한 횟수마다 들킬 확률이 8%p씩 오른다(첫 번째 8%, 최대 60%) */
 function pressRisk(){const L=G.personal?.pressLog||[];return Math.min(.6,.08+.08*L.filter(d=>G.day-d<365).length);}

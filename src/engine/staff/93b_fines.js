@@ -19,7 +19,7 @@ function fineOff(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
 function fineTier(tid,k){ const r=G.fineR&&G.fineR[tid], v=r&&r[k]; return v===1||v===2?v:0; }
 function fineAny(tid){ return FINE_R.some(x=>fineTier(tid,x.k)>0); }
 function fineAmt(k,t){ const x=FINE_R.find(r=>r.k===k); return x?x.amt[t]||0:0; }
-function fineWon(m){ m=Math.round(m||0); if(m>=10000){ const e=Math.floor(m/10000), r=m%10000; return e+'억'+(r?' '+r.toLocaleString('ko-KR')+'만원':'원'); } return m.toLocaleString('ko-KR')+'만원'; }
+function fineWon(m){ m=Math.round(mvAdj(m||0)); if(m>=10000){ const e=Math.floor(m/10000), r=m%10000; return e+'억'+(r?' '+r.toLocaleString('ko-KR')+'만원':'원'); } return m.toLocaleString('ko-KR')+'만원'; }
 function fineCanEdit(){ if(G.unemp)return false; const p=period(); return p==='pre'||p==='off'; }
 /* 기강 지수 가산: 지각·규율 2점/단계, 사생활 1점/단계(최대 +6). climateOf가 타석마다 부르므로 가볍게 */
 function fineAdjS(tid){ const r=G.fineR&&G.fineR[tid]; if(!r)return 0; return 2*fineTier(tid,'late')+fineTier(tid,'priv'); }

@@ -3,7 +3,7 @@
 function lsegFix(s){ if(s==='board'||!s)return 'stand'; if(s==='sched'){ UI.it=UI.it||{}; UI.it.sres='cal'; return 'score'; } if(s==='games')return 'score'; if(s==='lead')return 'rec'; return s; }
 function leagueView(){ UI.lseg=lsegFix(UI.lseg); UI.lseg=ALIAS.league[UI.lseg]||UI.lseg; if(!SUBS.league.some(x=>x[0]===UI.lseg))UI.lseg='stand';
   const s=UI.lseg;
-  return ((G.patchLeagueName||patchImage('league'))?'<div class="row">'+(patchImage('league')?'<img width="36" height="36" alt="" src="'+esc(patchImage('league'))+'">':'')+'<b>'+esc(G.patchLeagueName||'리그')+'</b></div>':'')+subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,fanrank:leagueFanView,lrep:lrView,park:parkView,assoc:assocView,kpa:kpaView,city:cityView,asg:asgHubView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
+  return ((G.patchLeagueName||patchImage('league'))?'<div class="row">'+(patchImage('league')?'<img width="36" height="36" alt="" src="'+esc(patchImage('league'))+'">':'')+'<b>'+esc(G.patchLeagueName||'리그')+'</b></div>':'')+subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,retp:retiredView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,fanrank:leagueFanView,lrep:lrView,park:parkView,assoc:assocView,kpa:kpaView,city:cityView,asg:asgHubView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
 }
 /* 리그 스코어 줄(owner 12-01, 농구 FM류 리그 홈 참고): 최근 경기일 점수 + 오늘 예정 경기. 우리 경기 강조, 누르면 박스스코어. 날짜는 ‹ › 로 */
 function lgStrip(){ try{ const days=[...new Set(G.teams.flatMap(t=>tlOf(t.id).map(x=>x[5])))].sort((a,b)=>a-b); const today=(typeof dayGames==='function'?dayGames(G.day):[]).filter(x=>x[0]!=null&&x[1]!=null);
@@ -141,6 +141,24 @@ function teamsView(){
 }
 
 
+/* League attendance by season (owner 12-11): regular-season home totals from saved season rows only (G.history[].fanSeason, live rows for this season).
+   Seasons with no games are left out; a change in the number of clubs with home games is flagged. Read-only. */
+function leagueAttYears(H,cur){
+  const L=Object.keys(H||{}).map(Number).sort((a,b)=>a-b).map(y=>{ const R=Object.values(H[y]||{}).filter(r=>r&&r.g>0&&Number.isFinite(r.att)), inc=Object.values(H[y]||{}).some(r=>r&&r.unk); /* post-review 12-11: a club's regular-season share is unknown -> no league total for that season */
+    const att=R.reduce((a,r)=>a+r.att,0), g=R.reduce((a,r)=>a+r.g,0); return inc?{y,att:null,g:0,n:R.length,avg:null,live:y===cur,inc:true}:{y,att,g,n:R.length,avg:g?att/g:null,live:y===cur}; }).filter(r=>r.g>0||r.inc);
+  L.forEach((r,i)=>{ const p=L[i-1]; if(!p||r.live||r.inc||p.inc)return; if(p.n!==r.n)r.n0=p.n; /* a season in progress is partial: no change or club-count flag yet */ if(p.y===r.y-1){ r.d=r.att-p.att; r.pct=p.att?r.d/p.att*100:null; } });
+  return L;
+}
+function leagueAttTrend(H){
+  const live=!(G.history||[]).some(h=>h.y===G.year), L=leagueAttYears(H,live?G.year:null);
+  if(!L.length)return '';
+  const fmt=v=>Math.round(v).toLocaleString('ko-KR'), sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
+  /* review 12-11: at most the last 10 seasons as bars (older ones stay in the table); with more than 6 bars the year label is two digits and bar values move to the tooltip, so 390px labels never overlap */
+  const B=L.filter(r=>!r.inc).slice(-10), narrow=B.length>6;
+  const chart=!B.length?"":cchCols(B.map(r=>({l:(narrow?"'"+String(r.y).slice(-2):String(r.y))+(r.n0!=null?'*':''),v:[r.att],t:[`${r.y}${r.live?' (진행 중)':''} ${fmt(r.att)}명 · ${r.n}개 구단`],c:[r.live?'var(--muted)':CCH_C1]})),[CCH_C1],{val:!narrow,fmt:v=>Math.round(v/10000).toLocaleString('ko-KR')+'만',aria:'리그 연도별 정규시즌 총관중'});
+  const rows=[...L].reverse().map(r=>`<tr><th scope="row">${r.y}${r.live?' <span class="muted small">진행 중</span>':''}${r.n0!=null?` <span class="pill warn" title="홈경기를 치른 구단 수가 바뀐 해입니다">구단 ${r.n0}→${r.n}</span>`:''}${r.inc?' <span class="pill warn" title="포스트시즌 중 불러온 예전 저장이라 일부 구단의 정규시즌 관중을 나눌 수 없습니다">집계 불완전</span>':''}</th><td>${r.inc?'–':fmt(r.att)}</td><td class="${r.d>0?'pos':r.d<0?'neg':''}">${r.d!=null?sg(r.d)+(r.pct!=null?` (${r.pct>0?'+':''}${r.pct.toFixed(1)}%)`:''):'–'}</td><td>${r.avg!=null?fmt(r.avg):'–'}</td></tr>`).join('');
+  return `<h3>리그 연도별 총관중${L.filter(r=>!r.inc).length>B.length?` <span class="small muted">그래프는 최근 ${B.length}시즌 · 이전 시즌은 아래 표</span>`:''}</h3><div class="lg-att-chart">${chart}</div><div class="tw"><table class="sqt lg-att-trend"><thead><tr><th>연도</th><th>총관중</th><th>전년 대비</th><th>경기당 평균</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">시뮬레이션으로 치른 정규시즌 홈경기만 셉니다. 기록이 없는 해는 빠지고, 전년 기록이 없으면 증감은 –로 둡니다. *는 구단 수가 바뀐 해입니다.</p>`;
+}
 function leagueFanView(){
   const H=Object.fromEntries((G.history||[]).map(h=>[h.y,h.fanSeason]));
   if(!Object.hasOwn(H,G.year))H[G.year]=fanSeasonRows();
@@ -169,5 +187,5 @@ function leagueFanView(){
     return cchCard(title,'',line);
   }).join('');
   return `<div class="ws-scroll fan-league" tabindex="0">${csec('관중·팬 현황',ctl+chart+table+
-    `<p class="small muted">${fans?'연고 도시 팬 규모와 같은 연고지 구단 수로 추정합니다. 순위 변화의 +는 상승입니다.':'정규시즌 홈경기 집계입니다. 점유율은 경기 당시 좌석 수 합계로 계산합니다.'}</p><h3>우리 구단 연도별 추이</h3><div class="cch-grid">${trend}</div>`)}</div>`;
+    `<p class="small muted">${fans?'연고 도시 팬 규모와 같은 연고지 구단 수로 추정합니다. 순위 변화의 +는 상승입니다.':'정규시즌 홈경기 집계입니다. 점유율은 경기 당시 좌석 수 합계로 계산합니다.'}</p><h3>우리 구단 연도별 추이</h3><div class="cch-grid">${trend}</div>${fans?'':leagueAttTrend(H)}`)}</div>`;
 }

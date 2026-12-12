@@ -1,0 +1,55 @@
+/* UI audit 12-10 (artifacts/ui-audit-1210/REPORT.md). Layout-only fixes; no game state touched. */
+
+/* #1 소식함: the 결정할 일 / 모두 읽음 / 옵션 pills floated over the first list header and squeezed "안 읽은 소식" into one
+   character per line. They now sit in their own thin row above the list; the header gets the full width again. */
+.ibx-lw:has(>.ibx-og){display:flex;flex-direction:column;min-height:0}
+.ibx-lw>.ibx-og{position:static;flex:none;justify-content:flex-end;flex-wrap:wrap;max-width:none;padding:4px 6px;border-bottom:1px solid var(--line,#ffffff22)}
+#app .ibx-lw:has(>.ibx-og)>.ibx-list{flex:1 1 auto;min-height:0;height:auto}
+#app .ibx-lw>.ibx-list>.ibx-pinh:first-child,#app .ibx-lw>.ibx-list>:first-child>.ibx-pinh:first-child,#app .ibx-lw>.ibx-list>:first-child>button.ibx-day:first-child{padding-right:10px}
+.ibx-pinh{flex-wrap:wrap;row-gap:2px}
+.ibx-pinh>.ibx-dn{white-space:nowrap}
+
+/* #2 리그 순위(PC): the standings box was a third of the width and cut 연속/최근 5 and rows 8-12. Wider first column,
+   compact rows, table on top; footer buttons never wrap ("구단 전력 ›" broke onto two lines). */
+@media(min-width:1100px){
+ #app .fmx-league{grid-template-columns:minmax(0,1.9fr) minmax(0,1.1fr) minmax(0,.95fr) minmax(0,1.05fr)}
+ #app .fmx-league .fx-st th,#app .fmx-league .fx-st td{padding:3px 3px}
+ #app .fmx-league .fx-st td{font-size:12.5px;line-height:1.25}
+ #app .fmx-league .fx-reg .fx-tw{flex:none!important}
+ #app .fmx-league .fx-reg .fx-exp{margin-top:4px;padding-top:6px;border-top:1px solid var(--line)}
+ #app .fmx-league .psl-t{flex-wrap:wrap;row-gap:0}
+ #app .fmx-league .psl-t i{white-space:nowrap;flex:none}
+ #app .fmx-league .fx-ld{grid-template-columns:50px 28px minmax(0,1fr) auto;gap:6px}
+ #app .fmx-league .fx-ld b i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ #app .fx-f{gap:4px}
+ #app .fmx-league .fx-f .btn{padding-inline:4px}
+ #app .fx-f .btn{white-space:nowrap;min-width:0;padding-inline:6px;font-size:12px;justify-content:center;gap:3px;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* #3 charts: the top y label sat on the box title / legend; give the plot a little head room (labels themselves are thinned by fmcDeclutter) */
+#app .fmc{margin-top:12px}
+
+/* #5 cut boxes: "전체 보기" strip (ovfAllMark) replaces the bare fade, and the popup that shows the whole box */
+#app .ovf-all-on{position:relative;-webkit-mask-image:none!important;mask-image:none!important}
+#app .ovf-all-w{position:sticky;bottom:0;z-index:2;display:flex;justify-content:flex-end;flex:none!important;margin-top:-22px;padding:18px 4px 2px;background:linear-gradient(to bottom,transparent,var(--panel,#1b2229) 62%);pointer-events:none}
+#app .ovf-all{pointer-events:auto;height:24px;padding:0 10px;border:1px solid var(--line,#ffffff22);border-radius:12px;background:var(--panel2,#222a33);color:var(--ink,#e8ecf3);font-size:12px;cursor:pointer;white-space:nowrap}
+#app .ovf-all:hover{border-color:var(--team-hi,#4fa3ff)}
+.ovf-full{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+.ovf-full .ovf-in{display:flex;flex-direction:column;width:min(720px,92vw);max-height:86vh;background:var(--panel,#1b2229);border:1px solid var(--line,#ffffff22);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.ovf-full .ovf-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:2px solid var(--team-hi,#4fa3ff);background:var(--panel2,#222a33)}
+.ovf-full .ovf-hd b{font-size:16px}
+.ovf-full .ovf-bd{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 14px}
+.ovf-full .ovf-bd :is(.ovf-anc,.ovf-all-src){height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;width:auto!important;grid-area:auto!important;position:static!important;-webkit-mask-image:none!important;mask-image:none!important;border:0!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important}
+.ovf-full .ovf-bd .ovf-anc{display:block!important}
+
+/* #7 신인 드래프트 후보 표: headers broke one syllable per line (스/카/우/트, 언/론) and 남을 확률 wrapped. Headers stay on one line. */
+#app .candidate-table th{white-space:nowrap;word-break:keep-all;font-size:12px;padding-inline:5px}
+#app .candidate-table td{padding-inline:5px}
+
+/* #8 PC sub-tab row vs record/budget chips (fmSubFit adds the classes only when the row does not fit) */
+@media(min-width:1100px){
+ #app .fm2.fm-tight .fm-sub nav.subtabs button,#app .fm2.fm-tight .fm-sub>.ws-pages>.ws-page{padding:6px 7px;font-size:13px}
+ #app .fm2.fm-tight2 .fm-meta .chipn.bud>.bud-f{display:none}
+ #app .fm2.fm-tight2 .fm-meta .chipn.bud>.bud-m{display:inline;white-space:nowrap}
+ #app .fm2.fm-cut .fm-sub{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+}

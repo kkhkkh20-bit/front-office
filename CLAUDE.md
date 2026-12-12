@@ -19,13 +19,16 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 - Old-save migrations: idempotent, RNG-free. `ONLY="11-09b"` must pass.
 - Never weaken tests. Fix scenario setup, or update a world-dependent baseline with an old→new comment.
 - UI: PC has no page scroll; 390px has no horizontal overflow.
-- Patch notes (src/ui/media/75_patch_notes.js): Korean, new features only; no bug-fix lines and no minor numeric/balance tweaks (owner 11-05, 11-27); never the string "KBO". New entries go ABOVE every already-deployed entry (the popup shows entries above the last-seen one).
+- Patch notes (src/ui/media/75_patch_notes.js): Korean 합니다체; state what was added and how to use it, no "의견이 많았습니다/제보가 있었습니다" openers; new features only; no bug-fix lines and no minor numeric/balance tweaks (owner 11-05, 11-27); never the string "KBO". New entries go ABOVE every already-deployed entry (the popup shows entries above the last-seen one).
 
-## Git / deploy
-- Branch per change, draft PR, CI = 32 `rules` shards + 6 `browser-and-sim` (~25-30 min, mostly runner queue). Refresh shard timings from CI logs with `node tools/rule-timings-update.cjs [--browser] <job logs>` when shards drift. No force-push/rebase; bring main in with `git merge origin/main`.
-- Merge only when all 32 rules shards pass and browser failures are known ones (see STATUS). Set draft→ready before merge.
-- Deploy = merge to main; verify `https://fronttime.kkhkkh-20.workers.dev/release.json` `"commit"`.
-- No model IDs in commits/PRs/code. Never commit secrets; never change/hardcode the CUP_ADMIN secret.
+## Git / deploy (owner 12-11, replaces PR/CI flow)
+- No PRs, no GitHub Actions/CI (account was suspended for CI). Pushing to main deploys. No force-push/rebase; bring main in with `git merge origin/main`.
+- Builder checks its own branch before saying "ready": merge origin/main, build, check-static, its feature rule group, ONLY="12-11", ONLY="11-09b", one at a time (never parallel heavy runs); UI changes: screenshot at 1366x768 and 390px. Then push the branch and report "ready <hash>".
+- Orchestrator does not re-review (no Codex reviews). It merges origin/main, builds, runs static + 11-09b + the feature group, pushes to main, verifies `https://fronttime.kkhkkh-20.workers.dev/release.json` "commit". One branch at a time; the owner-named top priority (now: roster) always goes first.
+- On a failure fix only the failed step and rerun from that step; never restart checks that passed. A feature bug goes back to its builder; move on to the next branch.
+- Patch-note merge conflicts: rebuild 75_patch_notes.js as the origin/main file plus only the entries the branch added, on top (never git union: it duplicates entries).
+- Non-critical review leftovers ship in the next deploy; only save breakage, crashes or main R() changes block a deploy.
+- No model IDs in commits/code. Never commit secrets; never change/hardcode the CUP_ADMIN secret.
 - Ladder/transfer responses never expose account ids, tokens, device ids, emails or IPs.
 
 ## Token discipline

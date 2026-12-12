@@ -73,7 +73,7 @@ export async function ensureRec(db) { if (recOk) return true; try { await db.bat
   return recOk; }
 
 /* 한 리그에서 받는 줄 수·값 한도(팀당 정규 27경기 + 포스트시즌 최대 8경기라 넉넉히) */
-export const REC_B = 12, REC_P = 10, REC_G = 40, REC_SEC = 120, REC_N = 10, REC_CH = 12;
+export const REC_B = 12, REC_P = 10, REC_G = 40, REC_SEC = 1800, REC_PAST_SEC = 6 * 3600, /* 12-11: 120s → 30min (current season), finished seasons 6h */ REC_N = 10, REC_CH = 12;
 /* 시즌 순위 자격(사용자 11-18 "27경기에 맞춘 규정"): 리그 하나(27경기)의 규정 타석 3.1 × 27 ≈ 84, 규정 이닝 1 × 27 = 27이닝(81아웃) */
 export const REC_MIN_PA = 84, REC_MIN_OUTS = 81;
 /* 포스트시즌 보너스(사용자 11-18 "우승·준우승 시즌 포인트 조금"): 승강 규칙(정규 순위)은 그대로, 시즌 포인트만 더한다 */
@@ -144,16 +144,16 @@ export function recBoards(B, P) {
 }
 /* GET /api/v1/ladder/records?season=N&tier=N|all&scope=season|league|career
    scope: season(시즌 합, 기본) · league(한 리그 최고 기록, 그 시즌) · career(모든 시즌 합). career는 모든 줄을 읽으므로 캐시를 길게(REC_CAREER_SEC) */
-export const REC_SCOPES = Object.freeze(['season', 'league', 'career']), REC_CAREER_SEC = 3600;
+export const REC_SCOPES = Object.freeze(['season', 'league', 'career']), REC_CAREER_SEC = 3 * 3600;
 export async function records(url, db, now, s, gen) {
   const season = url.searchParams.has('season') ? int(url.searchParams.get('season'), 1, 1e6) : s.id; if (!season) return err(400, 'bad_json');
   const q = url.searchParams.get('tier'), all = q == null || q === '' || q === 'all', tier = all ? null : qInt(q, 0, 0, UL_TIERS.length - 1);
-  const sc = REC_SCOPES.includes(url.searchParams.get('scope')) ? url.searchParams.get('scope') : 'season', sec = sc === 'career' ? REC_CAREER_SEC : REC_SEC;
+  const sc = REC_SCOPES.includes(url.searchParams.get('scope')) ? url.searchParams.get('scope') : 'season', sec = sc === 'career' ? REC_CAREER_SEC : season === s.id ? REC_SEC : REC_PAST_SEC;
   return cached(url, `rec/g${gen}/${sc}/${sc === 'career' ? 0 : season}/${all ? 'all' : tier}`, sec, async () => {
     if (!(await ensureRec(db))) return err(503, 'schema_missing');
     const R = await recData(db, season, all, tier, sc);
     return pub({ ok: true, season, scope: sc, tier: all ? 'all' : tier, current: season === s.id, at: now, leagues: R.leagues, min: { pa: REC_MIN_PA, ip: REC_MIN_OUTS / 3 }, boards: R.boards, champs: R.champs }, sec);
-  });
+  }, db, true);
 }
 /* 시즌 기록 계산(기록실·관리자 한눈 보기 '서버 기록 1위'가 같이 쓴다). all이면 단계를 넘어 합한다. sc: season | league | career */
 export async function recData(db, season, all, tier, sc) {

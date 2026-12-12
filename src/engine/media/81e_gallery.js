@@ -87,7 +87,7 @@ function galBul(tid,g){ if(!g||!g.line)return null; const me=g.home===tid?'h':g.
 /* 팀 기록(tl): [승패부호, 득, 실, 홈, 상대, 날짜] */
 function galTl(tid){ return ((G.sea&&G.sea.tl)||[])[tid]||[]; }
 function galStreak(tid){ const L=galTl(tid); if(!L.length)return 0; const s=Math.sign(L[L.length-1][0]); if(!s)return 0; let n=0; for(let i=L.length-1;i>=0&&Math.sign(L[i][0])===s;i--)n++; return s*n; }
-function galHotCold(tid){ const out=[]; for(const p of playersOf(tid)){ if(p.isP||!p.l10||p.l10.length<6)continue; const a=p.l10; const S=i=>a.reduce((s,x)=>s+(+x[i]||0),0); const ab=S(0),h=S(1),bb=S(3),xb=S(5),sf=S(6); if(!ab)continue; out.push({p,ops:(h+bb)/(ab+bb+sf)+(h+xb)/ab}); }
+function galHotCold(tid){ const out=[]; for(const p of playersOf(tid)){ if(p.isP||!p.l10||p.l10.length<6)continue; const a=p.l10; const S=i=>a.reduce((s,x)=>s+(+x[i]||0),0); const ab=S(0),h=S(1),bb=S(3),xb=S(5),sf=S(6),hp=S(7); if(!ab)continue; out.push({p,ops:obpOf({ab,h,bb,sf,hbp:hp})+(h+xb)/ab}); }
   out.sort((a,b)=>b.ops-a.ops); return {hot:out[0]&&out[0].ops>=.95?out[0]:null,cold:out.length>1&&out[out.length-1].ops<.55?out[out.length-1]:null}; }
 function galClubPosts(tid,P){ const me=G.user, mine=tid===me, wk=Math.floor(G.day/7), T=tnick(tid), O=tnick(galRivalTid(tid)??tid), yr=G.year, seas=period()==='season';
   const say=(k,sit,v,key)=>galSay(tid,k,sit,{T,O,y:yr,...v},key);

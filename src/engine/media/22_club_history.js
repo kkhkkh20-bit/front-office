@@ -1,7 +1,7 @@
 /* ===== 시상·통산 기록·명예의 전당 ===== */
 const careerPlayed=h=>!!h&&['g','pa','ab','outs','bf','er','h','hr','r','rbi','sb','w','l','sv','hld','bb','so'].some(k=>(h[k]||0)>0);
-function careerOf(p,includeImported=false){ const c={seasons:new Set(),teams:new Set(),pa:0,h:0,hr:0,rbi:0,sb:0,outs:0,w:0,sv:0,hld:0,so:0,war:0,byTeam:{}};
-  for(const h of p.hist||[]){ if((h.src==='import'&&!includeImported)||h.lvl!=='1군'||!careerPlayed(h))continue; c.seasons.add(h.y); c.teams.add(h.t); const w=warOf(h,p); c.war+=w; c.byTeam[h.t]=c.byTeam[h.t]||{war:0,ys:new Set()}; c.byTeam[h.t].war+=w; c.byTeam[h.t].ys.add(h.y);
+function careerOf(p,includeImported=false){ const c={seasons:new Set(),teams:new Set(),pa:0,h:0,hr:0,rbi:0,sb:0,outs:0,w:0,sv:0,hld:0,so:0,war:0,byTeam:{}}, cov=includeImported?impCover(p.hist):()=>false;
+  for(const h of p.hist||[]){ if((h.src==='import'&&!includeImported)||cov(h)||h.lvl!=='1군'||!careerPlayed(h))continue; if(!h.y2)c.seasons.add(h.y); if(h.t!=null||!h.y2)c.teams.add(h.t); const w=warOf(h,p); c.war+=w; c.byTeam[h.t]=c.byTeam[h.t]||{war:0,ys:new Set()}; c.byTeam[h.t].war+=w; c.byTeam[h.t].ys.add(h.y);
     if(p.isP){ c.outs+=h.outs||0; c.w+=h.w||0; c.sv+=h.sv||0; c.hld+=h.hld||0; c.so+=h.so||0; } else { c.pa+=h.pa||0; c.h+=h.h||0; c.hr+=h.hr||0; c.rbi+=h.rbi||0; c.sb+=h.sb||0; } }
   return c; }
 /* review 12-06t: both sides of a two-way career (pitching + batting WAR, seasons, clubs). Same as careerOf for everyone else. HOF / retired-number checks use this. */
@@ -9,10 +9,12 @@ function careerOfAll(p){ const c=careerOf(p), q=twOther(p); if(!q)return c; cons
   d.seasons.forEach(y=>c.seasons.add(y)); d.teams.forEach(t=>c.teams.add(t)); for(const t in d.byTeam){ const B=c.byTeam[t]=c.byTeam[t]||{war:0,ys:new Set()}; B.war+=d.byTeam[t].war; d.byTeam[t].ys.forEach(y=>B.ys.add(y)); } return c; }
 /* 통산 순위 대상은 한곳에서: 기록이 있는 모든 선수(현역·FA 협상·무적·해외·은퇴, 외국인 포함). 리그에 있으면 선수 기록, 떠났으면 보관 기록(G.arch)의 실제 1군 기록만.
  보관 기록이 없는 옛 은퇴 기록은 추정치를 뺀 값을 쓰고, 뺄 수 없으면 '추정 포함'으로 밝힌다(검수 11-09zp) */
+/* an archived player's 1군 career lines: game rows (minus seasons a roster file replaced) plus the imported ones (review 12-11) */
+function archCareerRows(a){ const pre=(a.preStats||[]).filter(h=>(h.lvl||'1군')==='1군'), cov=impCover(pre); return [...(a.rows||[]).filter(r=>!cov(r)),...pre].filter(careerPlayed); }
 function careerBoard(){ const L=[], seen=new Set(), A=G.arch||{}; let ix=null;
-  for(const p of Object.values(G.players)){ if(p.fdPool)continue; const c=careerOf(p);if(!c.seasons.size)continue;seen.add(String(p.id));
+  for(const p of Object.values(G.players)){ if(p.fdPool)continue; const c=careerOf(p,true);if(!c.seasons.size&&!c.pa&&!c.outs)continue;seen.add(String(p.id)); /* owner 12-11: seasons imported from a roster file count in the career records */
     L.push({name:p.name,id:p.id,by:Number.isFinite(+p.age)?G.year-p.age:null,t:p.team,isP:!!p.isP,war:c.war,h:c.h,hr:c.hr,w:c.w,sv:c.sv,act:p.team!=null,lab:p.team!=null?'':p.retY!=null?`${p.retY} 은퇴`:p.faFrom!=null?'FA':'무적'}); }
-  for(const id in A){ const a=A[id]; if(seen.has(id)||!a||!a.rows)continue;const rows=a.rows.filter(careerPlayed);if(!rows.length)continue; seen.add(id); const s=k=>rows.reduce((t,r)=>t+(r[k]||0),0),ry=a.retY!=null?a.retY:retiredYearOf(a,ix=ix||retiredYearIx());
+  for(const id in A){ const a=A[id]; if(seen.has(id)||!a||!a.rows)continue;const rows=archCareerRows(a);if(!rows.length)continue; seen.add(id); const s=k=>rows.reduce((t,r)=>t+(r[k]||0),0),ry=a.retY!=null?a.retY:retiredYearOf(a,ix=ix||retiredYearIx());
     L.push({name:a.name,id:a.id,by:Number.isFinite(+a.age)?(a.y??G.year)-a.age:null,isP:!!a.isP,war:s('war'),h:s('h'),hr:s('hr'),w:s('w'),sv:s('sv'),act:false,lab:ry!=null?`${ry} 은퇴`:(G.abroad||[]).some(r=>r.id===a.id&&!r.back&&r.end==null)?'해외':'소속 미확인'}); }
   for(const r of (G.legends||[]).concat(G.hof||[])){ const id=String(r.pid??r.id); if(seen.has(id))continue; /* 옛 저장의 G.hof에만 남은 헌액자도(hofList와 같은 대상, 검수 11-09zz) */ seen.add(id); const est=!!r.est&&r.warA==null;
     L.push({name:r.name,id:r.pid??r.id,isP:!!r.isP,war:r.warA??r.war,h:r.h,hr:r.hr,w:r.w,sv:r.sv,act:false,lab:`${r.y} 은퇴${est?' · 추정 포함':''}`}); }

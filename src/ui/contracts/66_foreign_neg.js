@@ -23,14 +23,14 @@ function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&
   const room=foRoom(p), atTop=F.g+F.i>=room;
   const step=(k,d,l)=>`<button class="btn small" data-a="foStep" data-v="${k}:${d}"${d>0&&atTop?` disabled title="${esc(foRoomWhy(p,room))}"`:''}>${l} 달러</button>`;
   const err=!open?'지금은 외국인 선수를 영입할 수 없습니다.':repl?'이번 시즌 외국인 교체 횟수를 다 썼습니다.':(()=>{ const a0=p.ask; p.ask=F.g+F.i; const e=foreignCheck(G.user,p); p.ask=a0; return e; })();
-  return `<section class="card fo"><div class="row between"><h2 class="sec">계약 협상</h2><span class="small muted">상한 ${Math.round(cap/USD)}만 달러</span></div>${slotH}
+  return `<section class="card fo"><div class="row between"><h2 class="sec">계약 협상</h2><span class="small muted">상한 ${Math.round(mvAdj(cap)/USD)}만 달러</span></div>${slotH}
     <p class="small">요구 총액 <b>${usdT(p.ask)}</b>(${money(p.ask)}) · 보장 85% + 인센티브 15% 선호${mid?` · 남은 기간분 ${Math.round(remainFrac()*100)}%만 지급`:''} ${hiI(`보통 보장 85% + 인센티브 15%로 받기를 원합니다. 선수는 인센티브를 보장의 절반 정도 가치로 봅니다.${mid?` 시즌 중 계약이라 남은 기간분 ${Math.round(remainFrac()*100)}%만 지급합니다.`:''}`)}</p>
     ${p.ovRecruit?`<p class="small keep">${esc(ovlNm(p.ovRecruit.lg,p.ovRecruit.c))}에서 직접 문의 · ${p.ovRecruit.mode==='fa'?'FA':'원 구단 무상 방출 동의'} · 이적료 없음. 보장액에는 계약금이 포함됩니다.${p.ovRecruit.rf!=null?` ${dmd(p.ovRecruit.rf)} 원 구단 계약이 바뀌어 현재 계약 기준으로 조건을 다시 맞췄습니다.`:""}${p.ovRecruit.will!=null?` 문의 때 한국행 의향 ${p.ovRecruit.will}${p.ovRecruit.will<30?' · 의향이 낮아 요구 총액 기준이 높습니다':p.ovRecruit.will>=70?' · 의향이 높아 요구 총액 기준이 조금 낮습니다':''}.`:''}</p>`:''}
     <div class="fo-in">
       <div><span class="muted small">보장 연봉</span>${contractMoneyInput('fo','g','보장 연봉',F.g,true)}<div class="row">${step('g',-5,'-5만')}${step('g',-1,'-1만')}${step('g',1,'+1만')}${step('g',5,'+5만')}</div></div>
       <div><span class="muted small">인센티브(규정 출전 시)</span>${contractMoneyInput('fo','i','인센티브',F.i,true)}<div class="row">${step('i',-5,'-5만')}${step('i',5,'+5만')}</div></div>
     </div>${atTop?`<p class="small muted fo-room">더 올릴 수 없습니다: ${esc(foRoomWhy(p,room))}</p>`:''}
-    <p class="small">선수 성향: <b>${esc(FO_PREF[me.pref]||'')}</b></p>
+    <p class="small">선수 성향: <b>${esc(FO_PREF[me.pref]||'')}</b>${(()=>{ const a=fAdaptView(p); return ` · 한국 적응: ${a.known?`<b class="${a.worry?'bad':''}">${a.l}</b>${a.worry?' (첫 두 달 성적이 기대보다 낮을 수 있습니다)':''}`:'<b class="muted">적응 미확인</b> (스카우트 조사가 더 필요합니다)'}`; })()}</p>
     <div class="row small" style="gap:6px;align-items:center"><button class="btn small${F.rel?' on':''}" data-a="foRel" aria-pressed="${!!F.rel}">${F.rel?'보류권 해제 조항 넣음':'보류권 해제 조항 넣기'}</button>${hiI('재계약하지 않으면 보류권을 풀어 국내 다른 구단과 계약할 수 있게 합니다. 선수의 선호도가 높고, 1년 뒤 자유를 원하는 선수에게는 효과가 두 배입니다. 재계약 때 다른 구단과 경쟁하거나 선수를 내줄 수 있습니다.')}</div>
     <p class="small fo-total">총액 ${usdT(F.g+F.i)} · 선수가 느끼는 가치 ${usdT(foVal(F.g,F.i))} x 우리 구단 매력 ${pct(me.f)}</p>
     <details class="small"${UI.foOpen?' open':''}><summary>우리 구단 매력 ${pct(me.f)} 근거</summary>${parts||'<p class="small muted">특별한 장단점이 없습니다.</p>'}</details>
@@ -57,7 +57,7 @@ function foRePanel(p){ const C=G.contract; const N=(C.fre||{})[p.id]; let F=UI.f
   const step=(k,d,l)=>`<button class="btn small" data-a="foStep" data-v="${k}:${d}">${l} 달러</button>`; const h=seasonTotal(p,C.y,'1군');
   return `<section class="card fo"><div class="row between"><h2 class="sec">재계약 협상</h2><span class="small muted">보류권 · 국내 경쟁 없음</span></div>
     <p class="small">지금 ${usdT(p.sal)} · 요구 ${usdT(p.newSal)}(${money(p.newSal)}) · 지난 시즌 ${h?statLine(h,p):'기록 없음'}${h?` · WAR ${warOf(h,p).toFixed(1)}`:''}</p>
-    ${p.foreign==='아시아'?`<p class="small">아시아쿼터 재계약 상한 <b>${usdT(asiaReCap(p))}</b> ${hiI(`신규 계약은 ${Math.round(asiaCap()/USD)}만 달러까지입니다. 재계약 상한은 국내 리그에서 뛴 시즌마다 10만 달러씩 늘고, 직전 연봉보다 10만 달러 더 주는 것도 됩니다.`)}</p>`:''}
+    ${p.foreign==='아시아'?`<p class="small">아시아쿼터 재계약 상한 <b>${usdT(asiaReCap(p))}</b> ${hiI(`신규 계약은 ${Math.round(mvAdj(asiaCap())/USD)}만 달러까지입니다. 재계약 상한은 국내 리그에서 뛴 시즌마다 10만 달러씩 늘고, 직전 연봉보다 10만 달러 더 주는 것도 됩니다.`)}</p>`:''}
     ${p.foreign==='아시아'?(()=>{ const e=fReYBErr(G.user,p,C.y+1,fReRoster(G.user,C.y+1,C)); return `<div class="fo-slot fo-re-slot"><button class="btn small" data-a="foReYB" data-v="${p.id}"${e?` disabled title="${esc(e)}"`:''}>외국인 슬롯으로 재계약</button></div><p class="small muted keep fo-slot-d">${e?esc(e):`일반 외국인 규정(정원·총액 한도)으로 바꾸면 아시아쿼터 상한이 없어지고 요구액이 ${usdT(fYBReAsk(p))}(으)로 다시 정해집니다. 아시아쿼터 자리는 비어 다른 선수를 영입할 수 있습니다.`}</p>`; })():p.fAsiaRe===C.y?`<div class="fo-slot fo-re-slot"><button class="btn small on" data-a="foReYB" data-v="${p.id}" aria-pressed="true">외국인 슬롯으로 재계약 중 · 아시아쿼터로 되돌리기</button></div><p class="small muted keep fo-slot-d">일반 외국인 규정으로 재계약합니다. 아시아쿼터 자리는 비어 있습니다.</p>`:''}
     <p class="small">보류권 때문에 국내 다른 구단은 이 선수와 협상할 수 없습니다. 경쟁 상대는 해외 제안뿐입니다: <b>${O&&!O.none?`${O.k} 구단 ${usdT(O.v)} 수준`:'해외 제안 없음'}</b></p>
     <div class="fo-in">

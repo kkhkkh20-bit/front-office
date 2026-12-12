@@ -3,12 +3,13 @@ function amShort(p){ const h=p.am; if(!h)return ''; if(p.isP){ const o=h.outs||0
 const hideOvr=p=>!!(p&&(p.prospect||p.fdPool||(p.foreign&&p.team==null)||fdHideNow(p))); /* 창단 드래프트 중 지명된 선수도 드래프트가 끝날 때까지 감춘다 */
 function statCells(p){ // 신인·외국인 후보: 능력치 대신 기록 5칸
   const h=p.prospect?p.am:p.prev; if(!h)return '';
-  const c=(l,v,cls)=>`<div><span>${l}</span><b class="${cls||''}">${v}</b></div>`;
+  const est=p.prospect?(!p.amSim||(p.amY||[]).some(r=>r&&r.syn)):true; /* stat-source 12-12: foreign/overseas lines and amateur rows made without the amateur league are drawn from ratings (39_player_sheet stEst) */
+  let first=est; const c=(l,v,cls)=>{ const t=first?` <span class="st-est" title="${ST_EST_TIP}">추정</span>`:''; first=false; return `<div><span>${l}${t}</span><b class="${cls||''}">${v}</b></div>`; };
   if(p.isP){ const o=h.outs||0; const k9=o?h.so*27/o:0, b9=o?h.bb*27/o:0, era=o?(h.er||0)*27/o:0;
     return `<div class="tc-tools sc5">${c('ERA',o?era.toFixed(2):'-')}${c('K/9',o?k9.toFixed(1):'-',k9>=9?'gd':k9<6?'bd':'')}${c('BB/9',o?b9.toFixed(1):'-',b9<=3?'gd':b9>=5?'bd':'')}${c('이닝',ipStr(o))}${p.prospect?c('최고 구속',amVmax(p)+''):c('WHIP',o?((h.h+h.bb)*3/o).toFixed(2):'-')}</div>`; }
   const r=bRate(h); const bk=h.so?h.bb/h.so:0;
   const ev=evOf(p)-(p.prospect?(p.college?2:5):0);
-  return `<div class="tc-tools sc5">${c('타구속도',ev+'',ev>=140?'gd':ev<130?'bd':'')}${c('OPS',fmt3(r.ops),r.ops>=.9?'gd':r.ops<.65?'bd':'')}${c('홈런',h.hr)}${c('볼삼비',h.so?bk.toFixed(2):'-',bk>=.8?'gd':bk<=.3?'bd':'')}${p.prospect?c('1루',(p.amRun||runOf(p))+''):(()=>{ const w=wrcPlus(h,h.y); return c('wRC+',w==null?'-':w+'',w>=130?'gd':w!=null&&w<80?'bd':''); })()}</div>`; }
+  return `<div class="tc-tools sc5">${c('추정 타구속도',ev+'',ev>=140?'gd':ev<130?'bd':'')}${c('OPS',fmt3(r.ops),r.ops>=.9?'gd':r.ops<.65?'bd':'')}${c('홈런',h.hr)}${c('볼삼비',h.so?bk.toFixed(2):'-',bk>=.8?'gd':bk<=.3?'bd':'')}${p.prospect?c('1루',(p.amRun||runOf(p))+''):(()=>{ const w=wrcPlus(h,h.y); return c('wRC+',w==null?'-':w+'',w>=130?'gd':w!=null&&w<80?'bd':''); })()}</div>`; }
 /* 선수 카드: 능력치와 성적이 핵심, 나머지는 한 줄 */
 function pcRec(p,hid){ // 성적 블록: 큰 숫자 하나 + 보조 한 줄
   let h, tag='', kt='';
@@ -50,5 +51,17 @@ function l10Text(p){ const L=p.l10||[]; if(!L.length)return '';
   const ops=(h+bb+hbp)/(ab+bb+hbp+sf)+(h+xb)/ab; /* HBP is on base (cafe review 11-22: .331 shown for .352) */ const s=seasonTotal(p,G.year,'1군'); const so=s&&s.pa?bRate(s).ops:null;
   const tr=so==null?'':ops>so+.08?' <span class="trend up">상승</span>':ops<so-.08?' <span class="trend dn">하락</span>':'';
   return `최근 ${L.length}경기 ${fmt3(h/ab)} ${hr?hr+'홈런 ':''}OPS <b style="color:${ops>=.9?'var(--good)':ops<.6?'var(--bad)':'inherit'}">${fmt3(ops)}</b>${tr}`; }
-function fatBar(p){ const f=Math.round(p.fat||0); const c=f>=70?'var(--bad)':f>=45?'var(--warn)':'var(--good)'; return `<span class="fat" title="피로 ${f}"><i style="width:${Math.max(4,f)}%;background:${c}"></i></span>`; }
+function fatigueTip(p){
+  const why=[], club=G.teams[p.team]?.fatGame, last=p.fatPlayed, st=p.fatStart;
+  if(st&&st.year===G.year&&st.tid===p.team&&st.game===club?.seq&&st.n>1)why.push(`${st.n}경기 연속 선발`);
+  if(p.isP&&last?.day>=G.day-2&&p.prevApp===p.lastApp-1)why.push('연투');
+  if(last?.tid===p.team&&last.day>=G.day-2){
+    if(last.travel)why.push('원정 이동');
+    if(last.extra)why.push('연장 경기');
+    if(last.dh)why.push('더블헤더');
+  }
+  let rk=''; try{ if(p.team!=null&&G.teams[p.team]&&!(p.injOut>0))rk=` · ${INJR_LABEL} ${injRiskWordOf(p)}`; }catch(e){} /* 12-11 stage 2 */
+  return `피로 ${Math.round(p.fat||0)}${why.length?' · '+why.join(' · '):''}${rk}`;
+}
+function fatBar(p){ const f=Math.round(p.fat||0); const c=f>=70?'var(--bad)':f>=45?'var(--warn)':'var(--good)'; return `<span class="fat" title="${esc(fatigueTip(p))}"><i style="width:${Math.max(4,f)}%;background:${c}"></i></span>`; }
 function fatText(p){ const f=p.fat||0; return f>=70?'많이 지침':f>=45?'피로 누적':f>=20?'보통':'좋음'; }

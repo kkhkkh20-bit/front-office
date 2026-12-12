@@ -36,3 +36,5 @@ svg.campus.iso .cpn{font-size:var(--ui-tiny)}
 
 /* cafe 11-30: stadium rename row (club > stadium) */
 .stad-rn{gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.stad-rn-in{flex:1 1 180px;min-width:0;max-width:280px}
+/* owner 12-10: building picture in the PC facility detail */
+.fvx-dpic{margin:2px 0 6px}.fvx-dpic>.isoth{width:100%;max-width:240px;height:auto;aspect-ratio:146/112}

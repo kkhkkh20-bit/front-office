@@ -29,7 +29,7 @@ function pfAwardsY(p,y){ const L=(p.aw||[]).filter(a=>String(a).startsWith(Strin
 /* cafe 12-02 aging notes for a season row: a skill that collapsed the winter before, the arrival medical for an overseas veteran */
 function pfAgeTags(p,r){ const T=[]; for(const e of (p.agCl||[]))if(e.y+1===r.y)T.push('노쇠: '+agClTxt(e)); const a=p.arrD; if(a&&a.d>=4&&a.tid===r.t&&(a.fy??a.y)===r.y)T.push('입국 후 기량 하락'); return T; }
 function pfHistRows(p){ if(!p)return [];
-  const H=(p.hist||[]).filter(h=>h&&h.y!=null&&h.src!=='import'), rows=[];
+  const cov=impCover(p.hist), H=(p.hist||[]).filter(h=>h&&h.y!=null&&h.src!=='import'&&!cov(h)), rows=[];
   const keys=[]; for(const h of H){ const k=h.y2?`${h.y}~${h.y2}:${h.t}`:`${h.y}:${h.t}`; if(!keys.includes(k))keys.push(k); }
   for(const k of keys){ const [ys,ts]=k.split(':'), t=ts==='null'||ts==='undefined'?null:+ts, multi=ys.includes('~'), y=parseInt(ys,10);
     const L=H.filter(h=>(h.y2?`${h.y}~${h.y2}`:String(h.y))===ys&&String(h.t)===ts); const one=L.filter(h=>h.lvl==='1군'), two=L.filter(h=>h.lvl==='퓨처스');

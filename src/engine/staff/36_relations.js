@@ -14,6 +14,15 @@ function mgrBackIn(p){ if(!p||p.joinY>G.year)return Infinity; let d=0; const up=
 function mgrSoonBack(p,h=45){ const d=mgrBackIn(p); return d>0&&d<=h&&!mgrLeaving(p,h); }
 /* 그 자리 주전감(지금 그 자리보다 3 이상 나은 선수)이 h일 안에 돌아오는지. 소속 선수 전체에서 찾는다(playersOf는 차출·복무 선수를 뺀다) */
 function mgrSlotBack(tid,sk,v,h=45){ return Object.values(G.players).find(p=>p.team===tid&&!p.ys&&!p.prospect&&pSlot(p)===sk&&ovr(p)>=v+3&&mgrSoonBack(p,h))||null; }
+/* cafe 12-12: a starter out 7 days made the manager ask for a LF upgrade ('리그 10위'), because the slot rank only saw today's lineup. For this request
+   the slot is valued with the lineup the manager would field once players back within MGR_SLOT_BACK days return (entry players plus those returning,
+   same 14-day lens as projected strength), never lower than today. Ranked against other clubs as they stand. Batting slots; read-only, no RNG */
+const MGR_SLOT_BACK=14;
+function mgrSlotNow(tid,sk){ const L=leagueSlots(), cur=L[tid]&&L[tid][sk]; if(!cur)return null; let v=cur.v;
+  if(sk!=='SP'&&sk!=='RP'){ try{ const pool=actOf(tid).slice(), ids=new Set(pool.map(p=>p.id)); let add=0;
+    for(const p of Object.values(G.players))if(p.team===tid&&!p.isP&&!p.ys&&!p.prospect&&!ids.has(p.id)&&mgrSoonBack(p,MGR_SLOT_BACK)){ pool.push(p); add++; }
+    if(add){ let ln; PROJ_LENS=1; try{ ln=makeLineup(tid,pool); } finally { PROJ_LENS=0; } const q=ln&&ln[sk]; if(q)v=Math.max(v,posScore(q,sk)); } }catch(e){} }
+  return {rank:L.filter((s,i)=>i!==tid&&s[sk].v>v).length+1,v,v0:cur.v}; }
 /* 감독 요청 시기: 기한(트레이드·외국인 등록 마감)까지 일주일은 남아야 부탁한다 */
 const MREQ_MIN_DAYS=7;
 function mreqOpen(k){ return mreqs().filter(r=>r.st==='open'&&(!k||r.k===k)); }
@@ -46,7 +55,7 @@ function mreqGate(k,d,r){
     if(k!=='frep'&&rosterN(G.user)>=ROSTER_MAX)return '정식 선수 정원이 찼습니다. 선수단 정리 후 보강을 의논하겠습니다.';
   }
   if(k==='fit'){const role=d&&(d.role||d.k);G._rg=null;if(!MROLE[role]||roleGap(G.user,role)<=0)return '필요한 역할을 이미 갖추고 있습니다.';if(!(per==='season'&&tradeOpen()||G.fa&&G.fa.open&&!G.fa.closed))return '지금은 선수 보강을 약속할 수 있는 시기가 아닙니다.';}
-  if(k==='slot'){const sk=d&&(d.sk||d.k);if(per!=='season'||!tradeOpen()||!PSLOTS.includes(sk)||sk==='DH')return '지금은 트레이드로 이 자리를 보강할 수 없습니다.';const w=slotRanks(G.user)[sk];if(!w||w.rank<8)return '이 자리는 아직 보강을 조를 만큼 약하지 않습니다.';if(mgrSlotBack(G.user,sk,w.v))return '같은 자리의 주전이 곧 돌아옵니다(부상·대표팀·연수·전역).';}
+  if(k==='slot'){const sk=d&&(d.sk||d.k);if(per!=='season'||!tradeOpen()||!PSLOTS.includes(sk)||sk==='DH')return '지금은 트레이드로 이 자리를 보강할 수 없습니다.';const w=mgrSlotNow(G.user,sk);if(!w||w.rank<8)return '이 자리는 아직 보강을 조를 만큼 약하지 않습니다.';if(mgrSlotBack(G.user,sk,w.v0))return '같은 자리의 주전이 곧 돌아옵니다(부상·대표팀·연수·전역).';}
   if(k==='frep'){const p=d&&G.players[d.pid||d.id];if(per!=='season'||!foreignOpen()||!p||p.team!==G.user||!p.foreign||fReplLeft(G.user,p.foreign)<=0)return '지금은 외국인 선수를 교체할 수 없습니다.';}
   if(k==='fa'){const F=G.fa;if(!F||!F.open||F.closed)return 'FA 시장이 닫혀 있습니다.';if(d&&d.pid){const p=G.players[d.pid];if(!mreqFaReady(p)||p.team!=null||!(F.pool||[]).includes(p.id)||faOutBlocked(G.user,p)||!p.ask||p.ask.annual>capOf(sponSeason())-capPayNext(G.user)||(p.relBan&&p.relBan[G.user]>G.day))return '지금 계약할 수 있는 FA가 아닙니다.';const w=slotRanks(G.user)[pSlot(p)];if(w&&w.rank<7)return '이 FA가 맡을 자리는 이미 갖춰져 있습니다.';}}
   if(k==='out'){const p=d&&G.players[d.pid||d.id];if(per!=='season'||!tradeOpen()||!p||p.team!==G.user||p.ys||!p.e1)return '지금은 트레이드나 말소로 정리할 수 없는 선수입니다.';}
@@ -75,7 +84,7 @@ function mreqWeek(){ const m=G.mgr[G.user]; if(!m||m.interim||G.gameOver||G.unem
   const recent=mine.filter(r=>r.day>G.day-28).length; if(recent)return;
   const C=[];
   const tradeT=per==='season'&&tradeOpen()&&tradeDL()-G.day>=MREQ_MIN_DAYS; /* 트레이드 마감 직전에는 트레이드 보강을 조르지 않는다 */
-  if(tradeT&&!open.some(r=>r.k==='slot')&&!mine.some(r=>r.k==='slot'&&r.day>G.day-50)){ const rk=slotRanks(G.user); const w=PSLOTS.filter(k=>k!=='DH').map(k=>({k,r:rk[k].rank})).sort((a,b)=>b.r-a.r)[0];
+  if(tradeT&&!open.some(r=>r.k==='slot')&&!mine.some(r=>r.k==='slot'&&r.day>G.day-50)){ const rk=slotRanks(G.user); const w0=PSLOTS.filter(k=>k!=='DH').map(k=>({k,r:rk[k].rank})).sort((a,b)=>b.r-a.r)[0]; const wn=w0&&w0.r>=8?mgrSlotNow(G.user,w0.k):null; const w=w0&&{k:w0.k,r:wn?wn.rank:w0.r}; /* 곧 돌아올 주전을 넣은 순위(cafe 12-12) */
     const back=w&&mgrSlotBack(G.user,w.k,rk[w.k].v); /* 그 자리 주전이 곧 돌아오면(부상·대표팀 차출·자매구단 연수·상무 전역 임박) 보강을 조르지 않는다(커뮤니티 11-07·11-16 중견수). 곧 입대할 선수는 답이 아니다 */ if(w&&w.r>=8&&!back)C.push(['slot',w,1.2+(m.ego-50)/60]); }
   if(tradeT&&G.day>G.cal.open+25&&!open.some(r=>r.k==='out')){ const bad=domestic(G.user).filter(p=>{ if(p.ys||p.age<29||!p.e1||!mgrOutFair(p))return false; const h=seasonTotal(p,G.year,'1군'); if(!h)return false; return p.isP?(h.outs>=60&&pRate(h).era>6):(h.pa>=90&&bRate(h).ops<posOpsBar(p,.600)); }).sort((a,b)=>b.sal-a.sal) /* owner 11-29: a good defender at C/SS/2B/CF is not called dead weight for a low OPS */.find(p=>!mine.some(r=>r.k==='out'&&r.data&&r.data.pid===p.id)); if(bad)C.push(['out',bad,.8+(m.disc-50)/80]); }
   if(per==='season'&&foreignDL()-G.day>=MREQ_MIN_DAYS&&!open.some(r=>r.k==='frep')){ const f=foreignOf(G.user).find(p=>mgrFrepWhy(p)); if(f)C.push(['frep',f,1]); }

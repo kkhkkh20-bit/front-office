@@ -17,7 +17,7 @@ const setup=()=>{ DEMO.on=false; newGame(6); fdStart(); fdAdvance(false); let n=
       const box=await page.evaluate(()=>({abil:!!document.querySelector('#pe-age,#pe-pot,[id^="pe-r-"]'),faces:document.querySelectorAll('#sheet .pe-box .pe-face').length,imgs:document.querySelectorAll('#sheet .pe-box .pe-face img').length,up:!!document.querySelector('#sheet .pe-box [data-a="phMenu"]')}));
       assert.equal(box.abil,false,'능력·나이 입력칸이 남아 있음'); assert.ok(box.faces>=12,'얼굴 후보 '+box.faces); assert.ok(box.up,'직접 사진 넣기 버튼');
       await page.screenshot({path:path.join(OUT,`${w}-player-edit.png`)});
-      const pick=await page.evaluate(id=>{ const b=[...document.querySelectorAll('#sheet .pe-box .pe-face:not(.on)')][2]; const n=+b.dataset.v.split(':')[1]; b.click(); return {n,cur:face6Idx(G.players[id])}; },pid); assert.equal(pick.cur,pick.n,'고른 얼굴이 적용되지 않음');
+      const pick=await page.evaluate(id=>{ const b=[...document.querySelectorAll('#sheet .pe-box .pe-face:not(.on)')][2]; const n=+b.dataset.v.split(':')[1]; b.click(); /* cafe 12-10 old->new: select, then 적용 */ document.querySelector('#sheet .pe-box .cosm-prev [data-a="cosmFace"]').click(); return {n,cur:face6Idx(G.players[id])}; },pid); assert.equal(pick.cur,pick.n,'고른 얼굴이 적용되지 않음');
       await page.fill('#pe-nm','바뀐이름'); await page.click('#sheet [data-a="pEditSave"]'); assert.equal(await page.evaluate(id=>G.players[id].name,pid),'바뀐이름');
       await page.fill('#pe-nm','x').catch(()=>{});
       await page.evaluate(id=>{ A.pEditOpen(id); },pid); await page.fill('#pe-nm','시발놈'); await page.click('#sheet [data-a="pEditSave"]'); assert.match(await page.locator('#sheet .pe-box .bad').innerText(),/쓸 수 없는 말/); assert.equal(await page.evaluate(id=>G.players[id].name,pid),'바뀐이름');

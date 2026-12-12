@@ -1,40 +1,52 @@
 # Status
 
-Updated 2026-12-10.
+Updated 2026-12-12.
 
-User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
+## review6-fix-1212-ready
 
-## Two leagues (12-10)
-- `expand20-1210`: 20 clubs, two-league vote at 14-16 (old saves get it next Dec), 144-game schedules, stage 3 at 10+10: east/west divisions, wildcard(3)/championship(5)/한국시리즈 per league, per-league MVP/신인왕/GG. Single-league 11-15 clubs now 140-144 games ending after the draft. Staff pools (mgr/coach/scout/analyst/medical) scale clubs/10 (extra candidates px, side RNG). Not merged. Code 89b_two_leagues.js; tests ONLY="양대리그", "12-10", "스태프풀"; UI tools/check-two-leagues-1210-ui.cjs. Known: postseason series run one after another (ends ~mid Nov at 20 clubs); amateur pool does not scale with clubs (report only).
+- 5 main-RNG fixes (schools card, draft rdy0 velocity, claim morale, usHs full-roster click, foreign fpt counts). Tests `ONLY="review6 12-12"` (5); updated postreview3 #1/#2, review4 school, 12-11 usHs tests with old->new notes.
+- Passed: build, static, review6, postreview3, review4 1212, foreign 12-12, 12-11 (129), 11-09b (28).
+- Same-output: fix vs origin/main differs only at newGame by item 3 (+158/+302/+239 calls, seeds 11/22/33); newGame call count equals 009161aa. Items 1,2,4,5: PASS 5 stages vs main+item3 only. Baseline NOT rewritten: origin/main already fails it at "setup" (same calls, different hash).
 
-## Medical dept (12-09)
+## postreview3-1212-ready
 
-- `medical-staff-1209` on `injury-1209`, draft PR to `injury-1209`; ships with it. Code `24m_med_staff.js`/`34e_med_staff.js`.
+- 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
+- Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
 
-## Cafe requests
+## Review 5 fixes
 
-`cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
+- Ready branch review5-fix-1212-ready starts at 0b3ae2c9b and includes main 009161aa9.
+- FA meeting quotes stay out of ordinary bid and raise state. The regular signing roll and candidate draws run before any supplementary quote is compared on its own stream.
+- High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
+- Verification details are in HANDOFF.md.
 
-## Working mode
-- GitHub suspended: local checks and commits only; no push/PR/CI.
-- Deploy only when owner asks, from the designated front-office checkout. Never deploy a worktree or a branch missing current main. Other agents share this PC; do not switch/reset/stash/clean their folders.
-- Do not commit artifacts/, long11old.txt, long22.txt or notice-draft-1129.md.
+## High-school league stage 4
 
-## Save restoration
-- `codex/fix-save-1206` starts at main `5c7433b`. Implementation `00a1725` fixes deterministic legacy r68 roster fill, preservation of opening foreign quotes, and one-pass retired pitcher postseason restoration.
-- See `FIX-SAVE-2026-12-06.md` for verification and `HANDOFF.md` for handoff. The owner explicitly requested a push of this branch.
+- Ready branch: hsl-stage4-1212-ready, based on main 0b3ae2c9b.
+- High-school senior careers, college returnees, school prestige and the two candidate views are described in hs-league4-1212.md. Calibration applies a 44-player varsity limit and records general college entrants separately.
+- Push only the ready branch. Keep the game build artifacts local.
 
-## Previous Codex branch
-- codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
-- Reviewed 366 school sources (including 300 AM_FACES) and 260 amateur FACE21 sources. New exclusions: 32 school/pro + 86 amateur; existing 27 duplicate exclusions retained. Stable source indexes, only excluded saved slots repaired, drafted identities and kits preserved. No staff-route leak found.
-- PASS: static 11357; full initial-world/main-RNG baseline 1511372 calls; ONLY="11-09b" 15/15; portrait tests 11/11; both builds. Actual Chrome before/after captures 58 schools/1512 roster entries/all 255 draft candidates; all after contact sheets visually inspected; zero excluded slots, errors or staff-route calls. PC 1366x768 and 390x844 fit checks pass.
-- Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
-- Prior 56 review findings: REVIEW-LADDER-BOUNDARIES-2026-12-02.md.
+## High-school league stage 3
 
-## Other checkouts
-- front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
-- fo-scout, fo-cap and codex-balance may have independent uncommitted work. Verify live status; do not switch or clean them.
+- Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
+- Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
+- Push only the ready branch. Keep the game build artifacts local.
 
-## Verification and cautions
-- Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
-- Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
+## Expansion nicknames ready
+
+- exp-nick-1212-ready is based on main 1ee9b38ac. Ten new names and marks preserve the stored names and art of existing clubs. Evidence and captures are in [exp-nick-1212.md](exp-nick-1212.md).
+- Build, static, badges, 12-11, 11-09b and three-seed initial world/RNG checks passed. Founding tests passed 55/58, with all three failures reproduced on unchanged main.
+
+## Other handoffs from main
+
+- carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
+- fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
+- postreview-fix-1211-ready: four post-deploy fixes and rule tests.
+- cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.
+- drules-1211-ready: merge bab71fda33e6, requested local checks passed.
+- ui-fix-1211: items 5, 7, 8, 15, 18; screenshots in ui-fix-1211/. Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
+- bmap-1210, medical-staff-1209, cx-req-1209, cx-batch2-1208 and save restoration have their prior entries in HANDOFF.md.
+
+## Working constraints
+
+Other checkouts can contain independent work; do not switch/reset/stash/clean them. Never commit index.html, dist/, site/, node_modules, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Follow the owner's explicit ready-branch push instruction; no PR/CI or main deployment in this task. Run heavy checks one at a time. Preserve main R() calls, full start-world identity and RNG-free idempotent old-save behavior.

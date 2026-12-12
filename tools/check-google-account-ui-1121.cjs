@@ -19,7 +19,7 @@ for(const width of [1366,390])for(const mode of ['disabled','old-server','cancel
   });
   await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);assert.equal(gisRequests,0,'GIS loaded without an explicit click');
   if(mode==='guest-queue-cancel')await p.evaluate(()=>ulNet().enqueue({key:'guest-cancel-result',rank:1}));
-  await p.locator('[data-a="accountOpen"]').click();await p.locator('[data-a="accountGoogle"]').click();
+  await p.locator('[data-a="tsGo"][data-v="slots"]').click();await p.locator('[data-a="accountGoogle"]').first().click(); /* owner 12-10: account moved from the title menu into 불러오기 */
   if(mode==='disabled'||mode==='old-server'){await p.waitForFunction(()=>!GAUTH.busy&&/준비 중/.test(GAUTH.msg));assert.equal(gisRequests,0);assert.ok(!calls.some(x=>x.endsWith('/player')));}
   else if(mode==='gis-fail'||mode==='nonce-switch'){await p.waitForFunction(()=>!GAUTH.busy);assert.ok(!calls.some(x=>x.endsWith('/google/login')));if(mode==='nonce-switch')assert.equal(gisRequests,0);}
   else{await p.locator('#mock-google-button').waitFor();assert.equal(await p.evaluate(()=>mockGisOptions.nonce),'a'.repeat(64));

@@ -1,4 +1,5 @@
 /* v1 공용: JSON 응답·오류 문구·CORS·본문 읽기·Cache API. 게임 화면과 앱(안드로이드·스팀 포장)이 같이 쓴다 */
+import { cacheOn, memGet, memPut, d1Get, d1Put } from './apicache.js';
 export const MSG = {
   not_configured: '서버 데이터베이스가 아직 연결되지 않았습니다.',
   schema_missing: '데이터베이스 표가 아직 없습니다. 설정 안내(docs/server-setup.md)의 SQL을 실행해 주세요.',
@@ -93,14 +94,21 @@ export async function readJson(req, max = BODY_MAX) {
 /* 주소의 정수 값(srv2: ?n=1.2 → 500이던 것): 숫자가 아니면 def, 소수는 버림, lo~hi로 맞춘다 */
 export function qInt(v, def, lo, hi) { if (v == null || v === '') return def; const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; }
 
-/* Cache API(caches.default): 무료. 같은 데이터센터 안에서만 공유된다. 노드 점검에는 caches가 없어서 그냥 건너뛴다 */
-export async function cached(url, key, sec, make) {
-  const C = typeof caches !== 'undefined' && caches.default;
-  const ck = C ? new Request(url.origin + '/api/v1/_cache/' + key) : null;
-  if (C) { try { const hit = await C.match(ck); if (hit) return hit; } catch (e) {} }
+/* Cache API(caches.default): 무료. 같은 데이터센터 안에서만 공유된다. 노드 점검에는 caches가 없어서 그냥 건너뛴다.
+   workers.dev에서는 Cache API가 아무 일도 하지 않는다 → db를 넘기면 isolate memory, d1도 참이면 D1 api_cache 한 줄(모든 isolate 공유)을 함께 쓴다(apicache.js, 12-11) */
+export async function cached(url, key, sec, make, db, d1) {
+  if (!cacheOn()) return make();
+  const C = caches.default, now = Date.now(), ck = new Request(url.origin + '/api/v1/_cache/' + key);
+  const m = db ? memGet(db, key, now) : null; if (m) return new Response(m.body, { status: 200, headers: m.h });
+  try { const hit = await C.match(ck); if (hit) return hit; } catch (e) {}
+  const d = d1 ? await d1Get(db, key, now) : null; if (d) { memPut(db, key, { body: d.body, h: d.h }, Math.min(d.exp, now + sec * 1000)); return new Response(d.body, { status: 200, headers: d.h }); }
   const res = await make();
-  if (C && res.status === 200) { try { await C.put(ck, res.clone()); } catch (e) {} }
-  return res;
+  if (res.status !== 200) return res;
+  const body = await res.text(), h = Object.fromEntries(res.headers), exp = now + sec * 1000;
+  if (db) memPut(db, key, { body, h }, exp);
+  try { await C.put(ck, new Response(body, { status: 200, headers: h })); } catch (e) {}
+  if (d1) await d1Put(db, key, body, h, exp, now);
+  return new Response(body, { status: 200, headers: h });
 }
 export const KST = 9 * 3600e3;
 export const kstDay = ms => new Date(ms + KST).toISOString().slice(0, 10);

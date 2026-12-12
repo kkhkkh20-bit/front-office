@@ -14,8 +14,8 @@ function facU(a,b){ let h=2166136261>>>0; const s=a+'|'+b; for(let i=0;i<s.lengt
   h=Math.imul(h^(h>>>15),2246822507)>>>0; h=Math.imul(h^(h>>>13),3266489909)>>>0; return ((h^(h>>>16))>>>0)/4294967296; }
 /* 세계마다 다른 구단 성향이 나오게 하는 열쇠(공용 난수를 쓰지 않으려고 창단 때 정해진 값을 쓴다) */
 function facWK(){ const t=G.teams&&G.teams[0]; return t?String(Math.round((t.scoutSd||5)*1e6)):'0'; }
-function facCalcLv(it){ const a=sum(FACK.map(k=>it[k]||0))/FACK.length; return clamp(Math.round(1+a*4/3),1,5); }
-function facUpOf(it){ return sum(FACKA.map(k=>FACI[k].up[it[k]||0])); }
+function facCalcLv(it){ const a=sum(FACK.map(k=>facLvN(it[k],k)))/FACK.length; return clamp(Math.round(1+a*4/3),1,5); }
+function facUpOf(it){ return sum(FACKA.map(k=>FACI[k].up[facLvN(it[k],k)])); }
 /* 종합 등급에서 시설별 단계를 나눈다. 합계는 종합 등급에 맞추고, 어느 시설에 먼저 투자했는지는 구단 성향으로 정한다(랩은 새 장비라 조금 늦게) */
 function facAlloc(t,lv){ const W=facWK(); const pf={}; for(const k of FACK)pf[k]=.75+facU('fpf'+W+':'+t.id,k)*.5;
   const ord=[...FACK].sort((a,b)=>(pf[b]-(b==='lab'?.3:0))-(pf[a]-(a==='lab'?.3:0)));
@@ -49,7 +49,7 @@ function facMoveTeam(oldTid,newTid){ if(oldTid===newTid)return; const ot=team(ol
   const N=aiFacInit(nt); delete nt.fi; N.build=null; G.fac=N; G.bus=nt.bus!=null?nt.bus:1; delete nt.bus; facInit(); }
 /* 완공과 투자 결정(매일). 야인일 때 전 소속 구단 시설도 그 구단(AI)이 운영한다 */
 /* 다른 구단 공사 완공: 우리 구단(facDaily)과 같은 판정(facDue) */
-function aiFacDone(t,S){ for(const k of Object.keys(S.bld)){ const b=S.bld[k]; if(!FACI[k]){ delete S.bld[k]; continue; } if(!facDue(b))continue; const old=S.it[k]||0,lv=Math.min(facMax(k),b.lv>0?b.lv:old+1); S.it[k]=Math.max(old,lv); S.dn[k]=G.day; if(S.it[k]>old)facAgeComplete(t.id,k,S.it[k]); delete S.bld[k]; S.lv=facCalcLv(S.it); t.fac=S.lv;
+function aiFacDone(t,S){ for(const k of Object.keys(S.bld)){ const b=S.bld[k]; if(!FACI[k]){ delete S.bld[k]; continue; } if(!facDue(b))continue; const old=facLvN(S.it[k],k),lv=facLvN(Math.min(facMax(k),b.lv>0?b.lv:old+1),k); S.it[k]=Math.max(old,lv); S.dn[k]=G.day; if(S.it[k]>old)facAgeComplete(t.id,k,S.it[k]); delete S.bld[k]; S.lv=facCalcLv(S.it); t.fac=S.lv;
   clubFacilityHistory('fac',t.id,FACI[k].l,'완공',b); wire('시설',`${t.city} ${FAC_NEWS[k][lv]} ${lv>=4?'개관':'완공'}`,{tid:t.id}); } }
 /* 불러오기 수리(제보 11-16): 완공일이 지났는데 남은 공사는 우리·다른 구단 모두 바로 완공한다 */
 function facOverdueFix(){ try{ facDaily(); }catch(e){} for(const t of G.teams||[]){ if(t.id===G.user)continue; const S=t.fi&&t.fi.it?aiFacInit(t):null; if(S)try{ aiFacDone(t,S); }catch(e){} } }
@@ -124,6 +124,16 @@ function facStateMigrate(){
   const total=sum(rows.map(r=>r.c));if(!total||B.fac<total)return;
   B.fac-=total;B.facB=(B.facB||0)+total;for(const r of rows){const id='legacy:'+r.k+':'+r.l.d+':'+r.i;r.l.facRefurb=id;r.l.tid=G.user;r.l.paid=r.c;(S.refurbs=S.refurbs||[]).push({id,tid:G.user,d:r.l.d,y:r.l.y,fy:fyNow(),k:r.k,lv:r.lv,c:r.c,paid:r.c,sup:0,account:'facB',bookEp:G.spEp||0,legacy:true});}
 }
+/* cafe 12-11 load repair: a facility level that is not a whole step (NaN, 1.5, junk) breaks the facility drawings and upkeep sums.
+   Fractions are floored; a non-number takes the level its age record (age/ageProof) or open construction (bld lv-1) proves, else 0. RNG-free and idempotent; clean saves are untouched. */
+function facLvBoxFix(S){ if(!S||!S.it||typeof S.it!=='object')return false; let ch=false;
+  for(const k of new Set([...Object.keys(S.it),...Object.keys(S.age||{}),...Object.keys(S.ageProof||{}),...Object.keys(S.bld||{})])){ if(!FACI[k])continue; const v=S.it[k]; if(Number.isInteger(v)&&v>=0&&v<=facMax(k))continue; let n=v==null?NaN:Number(v);
+    if(!Number.isFinite(n)){ const ok=x=>Number.isInteger(x)&&x>=0&&x<=facMax(k); const a=S.age&&S.age[k], p=S.ageProof&&S.ageProof[k], b=S.bld&&S.bld[k]; n=a&&ok(a.lv)?a.lv:p&&ok(p.lv)?p.lv:b&&ok(b.lv-1)?b.lv-1:0; }
+    S.it[k]=facLvN(n,k); ch=true; }
+  for(const k of Object.keys(S.bld||{})){ const b=S.bld[k]; if(b==null||typeof b!=="object"){ delete S.bld[k]; ch=true; continue; } if(!FACI[k]||b.lv==null||(Number.isInteger(b.lv)&&b.lv>=1&&b.lv<=facMax(k)))continue; b.lv=Math.min(facMax(k),facLvN(S.it[k],k)+1); ch=true; }
+  return ch; }
+function facLvRepair(){ if(!G)return; if(G.fac&&facLvBoxFix(G.fac)||G.fac&&G.fac.it&&!Number.isFinite(G.fac.lv)){ try{ facRecalc(); }catch(e){} }
+  for(const t of G.teams||[]){ const S=t.fi; if(facLvBoxFix(S)||S&&S.it&&!Number.isFinite(S.lv)){ S.lv=facCalcLv(S.it); t.fac=S.lv; } } }
 function facAgeStore(t){ const mine=t.id===G.user; const it=mine?(G.fac&&G.fac.it):(t.fi&&t.fi.it); if(!it)return null; const box=mine?G.fac:t.fi; const A=box.age=box.age||{};
   for(const k of FACK){ const lv=it[k]||0; if(!A[k]){const fallback=G.year-ri(0,6),d=facAgeAnchor(t.id,box,k,lv);A[k]=d==null?{lv,y:fallback}:{lv,y:dobj(d).y,d,why:'build'};}else if(A[k].lv!==lv){const d=facAgeAnchor(t.id,box,k,lv);A[k]=d==null?{lv,y:G.year}:{lv,y:dobj(d).y,d,why:'build'};} }
   if(!WORLD_BUILD&&it.hq)A.hq=facHqAge(t.id,box);
