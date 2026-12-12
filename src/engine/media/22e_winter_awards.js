@@ -152,6 +152,7 @@ function winterAwardsDaily(A,y){
     const mine=winners.filter(x=>x.id!=null&&x.t===ME());
     if(mine.length)mail('홍보팀',y+' '+title+' 수상 소식',mine.map(line).join(String.fromCharCode(10)),{kind:'기록',imp:true});
     E.done=G.day;
+    if(E.key==='union')kpaWinterAward(y,E);
   }
   awardCopySync(A,y);
 }

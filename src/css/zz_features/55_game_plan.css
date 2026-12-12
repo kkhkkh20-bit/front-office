@@ -548,7 +548,14 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
   #app .gp-board-controls select{width:100%!important;max-width:none!important;min-width:0;text-overflow:ellipsis}
 }
 
-.gp-field-rules{display:grid;gap:6px;min-width:0;margin:4px 0 9px}
+.gp-field-rules{display:grid;gap:7px;min-width:0;margin:4px 0 9px;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.gp-rules-head,.gp-formation-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.gp-formation-head{font-size:12px;margin:4px 0}
+.gp-formation-head span{color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.gp-formations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:4px}
+.gp-formations button,.gp-runners button{min-width:0;padding:4px 3px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font-size:11px;line-height:1.25;cursor:pointer}
+.gp-formations button[aria-pressed=true],.gp-runners button[aria-pressed=true]{border-color:#f2c14e;background:#493814;color:#ffe298}
+.gp-tradeoff{font-size:11px;color:var(--muted);margin:0 0 3px}
 .gp-field-chips{display:grid;gap:3px;max-height:150px;overflow:auto;scrollbar-width:thin}
 .gp .gp-field-chips button{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;padding:5px 7px;text-align:left;border:1px solid #64758a;border-radius:5px;background:#223043;color:#f1f5f9;cursor:pointer}
 .gp-field-chips b{font-size:12px}
@@ -556,11 +563,24 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
 .gp .gp-field-chips button[aria-pressed=true]{border-color:#f2c14e;background:#493814;color:#ffe298}
 .gp-field-chips button[aria-pressed=true] small{color:inherit}
 .gp-rule-actions{display:flex;flex-wrap:wrap;gap:4px}
-.gp-rule-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}
-.gp-rule-editor label{display:grid;gap:2px;min-width:0;font-size:11px;color:var(--muted)}
-.gp-rule-editor .gp-sel{width:100%;min-width:0}
-.gp-rule-editor label:first-child{grid-column:1/-1}
-.gp-field-rules>small{font-size:11px}
+.gp-rule-editor,.gp-when{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px;min-width:0}
+.gp-when{grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 0;border-block:1px solid var(--line)}
+.gp-rule-editor label,.gp-when label,.gp-condition{display:grid;gap:2px;min-width:0;font-size:11px;color:var(--muted)}
+.gp-rule-editor .gp-sel,.gp-when .gp-sel,.gp-condition .gp-sel{width:100%;min-width:0}
+.gp-runners{display:flex;align-items:center;flex-wrap:wrap;gap:4px;grid-column:1/-1;color:var(--muted);font-size:11px}
+.gp-runners button{min-width:36px;min-height:24px}
+.gp-runners span{margin-right:4px}
+.gp-field-details summary{cursor:pointer;font-size:12px;margin:3px 0}
+.gp-spray{min-width:0;border-top:1px solid var(--line);padding-top:6px;font-size:11px}
+.gp-spray-head{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.gp-spray-head b{color:var(--ink)}
+.gp-spray-head select{min-width:0;max-width:100%}
+.gp-spray p{margin:3px 0;font-size:11px}
+.gp-spray-chart{display:flex;gap:2px;min-width:0;margin-top:6px;height:5px;overflow:hidden;border-radius:3px;background:var(--bg)}
+.gp-spray-chart i{min-width:0;background:#a7b5c2}
+.gp-spray-chart i:first-child{background:#63bac7}
+.gp-spray-chart i:last-child{background:#edb76b}
+@media (min-width:901px){.gp-rule-preview{display:none}}
 .gp-v5 .gp-def .fmp-box{--fmw:52px}
 .gp-v5 .gp-def .fmp-at .fmc-ph{height:44px!important}
 .gp-v5 .gp-def .fmp-at .fmc-bar{height:13px;line-height:13px;font-size:9px}
@@ -570,13 +590,13 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
 .gp-v5 .gp-def .fmp-at{left:clamp(calc(var(--fmw)/2),calc(var(--gp-x,50%) + var(--gp-dx,0%)),calc(100% - var(--fmw)/2))}
 .gp-v5 .gp-def .fp-P{--gp-x:50%;--gp-y:65%}
 .gp-v5 .gp-def .fp-CF{--gp-y:18%}
-.gp-v5 .gp-def .fp-C{--gp-y:88%}
-.gp-v5 .gp-def .fp-DH{--gp-y:88%}
+.gp-v5 .gp-def .fp-C,.gp-v5 .gp-def .fp-DH{--gp-y:85%}
 .gp-v5 .gp-def .fp-SS,.gp-v5 .gp-def .fp-2B{--gp-y:43%}
 @media (max-width:520px){
   .gp-v5 .gp-def .fmp-box{--fmw:45px;aspect-ratio:3/4}
   .gp-v5 .gp-def .fmp-at .fmc-ph{height:39px!important}
   .gp-rule-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gp-formations button{min-height:34px}
 }
 @media (min-width:901px){.gp-v5 .gp-def>.gp-tcol{overflow:auto}}
 
