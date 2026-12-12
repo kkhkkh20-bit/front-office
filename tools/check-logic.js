@@ -22206,6 +22206,26 @@ T('[에이전시 소개 12-12] 에이전시는 리그 외국인 중앙값 근처
   if(g){ const w0=ovqRosterContractWhy(g); const old=g.kop; g.kop=agcWin('fm',g); const w1=ovqRosterContractWhy(g); if(old)g.kop=old; else delete g.kop; ok(/보장 계약/.test(w0)&&!/보장 계약/.test(w1),'보장 계약도 에이전시 주선 기간에는 풀린다 '+w0+' / '+w1); }
   const t2=G.user; for(const k of ['ns'])agcState(k,t2).rel=100; const U=agcIntro('ns',3,t2,agcClients('ns'),need); ok(U.every(e=>agcEst('ns',e)>=bar-AGC_SLACK[3]),'우리 구단도 같은 기준');
 });
+T('[부상] [12-12 경기 중 부상] 접촉 사건은 그 타석 직후 판정되고 트레이너·교체·중계 줄이 남으며, 경기 뒤에는 같은 부상을 한 번만 기록하고 박스 판정은 하지 않는다',()=>{ fresh(); const h=G.user, a=G.teams.find(t=>t.id!==h).id; const E=INJ_CONTACT.foul, p0=E.p, t0=E.t, c0=injContact; let nC=0;
+  E.p=1e3; E.t={footFx:1}; for(const t of G.teams)t.restPolicy='active';
+  try{ const g=simGame(G.day,h,a,false); ok(g.injOn===1,'경기 중 판정이 꺼짐'); ok(g.injS.length>=4,'파울 타구 부상 장면이 없음 '+g.injS.length);
+    ok(g.injS.every(e=>/트레이너/.test(e.t)&&g.ev.some(v=>v.inj&&v.t.includes(e.t))&&e.at>=0&&e.at<g.pbp.length),'중계·경기 기록 줄이 없음');
+    const side=e=>g.S[g.S.h.tid===e.tid?'h':'a']; const R=g.injS.filter(e=>e.rep!=null); ok(R.length>0&&R.every(e=>side(e).out.some(q=>q.id===e.id)&&side(e).box.has(e.rep)&&(side(e).changes||[]).length>0),'다친 선수가 교체되지 않음');
+    ok(g.injS.some(e=>e.rep==null&&/바꿀 선수가 없어|확인했습니다/.test(e.t)),'벤치가 비면 그대로 뛰는 경우가 없음'); ok(new Set(g.injS.map(e=>e.id)).size===g.injS.length,'한 선수를 두 번 판정');
+    const n0=new Map(g.injS.map(e=>[e.id,(G.players[e.id].injHist||[]).length])); injContact=(...x)=>{ nC++; return c0(...x); };
+    applyGame(G.day,h,a,g,false); ok(nC===0,'경기 중 판정한 경기에서 박스 판정을 또 함');
+    ok(g.injS.every(e=>{ const H=G.players[e.id].injHist||[], x=H[H.length-1]; return H.length===n0.get(e.id)+1&&x.cz==='foul'&&x.k==='footFx'; }),'경기 뒤 부상 기록이 장면과 다름'); }
+  finally{ E.p=p0; E.t=t0; injContact=c0; } });
+T('[부상] [12-12 경기 중 부상] 타박상은 감독 휴식 방침(최소)이면 그대로 뛰고, 판정은 본 난수를 쓰지 않으며 세계 생성·퓨처스·특수 경기는 예전 판정',()=>{ fresh(); const h=G.user, a=G.teams.find(t=>t.id!==h).id; const E=INJ_CONTACT.foul, p0=E.p, t0=E.t;
+  E.p=1e3; E.t={contus:1}; for(const t of G.teams)t.restPolicy='minimal';
+  try{ const g=simGame(G.day,h,a,false); ok(g.injS.length>0&&g.injS.every(e=>e.stay&&e.rep==null&&/그대로 경기를 이어/.test(e.t)),'최소 방침 타박상인데 교체'); } finally{ E.p=p0; E.t=t0; }
+  const p=domestic(G.user).find(q=>!q.isP), r0=__rngCalls(); for(let i=0;i<200;i++)injScenePick(p,G.day,'gT','foul',i); ok(__rngCalls()===r0,'판정이 본 난수를 씀');
+  ok(!injSceneOn({h:{farm:true},a:{}},null)&&!injSceneOn({h:{},a:{fest:1}},null)&&!injSceneOn({h:{},a:{}},{sides:{}}),'퓨처스·올스타·특수 경기에서 켜짐');
+  WORLD_BUILD=1; try{ ok(!injSceneOn({h:{},a:{}},null),'세계 생성 중 켜짐'); }finally{ WORLD_BUILD=0; } ok(injSceneOn({h:{},a:{}},null),'정규 경기에서 꺼짐'); });
+T('[부상] [12-12 경기 중 부상] 같은 사건 확률이면 피로가 쌓인 선수가 더 자주 다치고, 같은 경기·사건 번호는 늘 같은 판정이다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP); const E=INJ_CONTACT.foul, p0=E.p;
+  E.p=.02; try{ const run=f=>{ p.fat=f; let n=0; for(let i=0;i<400;i++)for(let d=0;d<20;d++)if(injScenePick(p,G.day+d,'gF','foul',i))n++; return n; }; const lo=run(0), hi=run(90); ok(hi>lo*1.4,'피로 차이가 부상에 반영 안 됨 '+lo+'/'+hi);
+    p.fat=40; const a=[], b=[]; for(let i=0;i<300;i++){ a.push(injScenePick(p,G.day,'gS','hbp',i)); b.push(injScenePick(p,G.day,'gS','hbp',i)); } ok(JSON.stringify(a)===JSON.stringify(b),'같은 사건 판정이 달라짐'); }
+  finally{ E.p=p0; } ok(injSceneOf({},1)===null&&injSceneOf({injS:[{id:1}]},1),'옛 경기 기록 읽기'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
