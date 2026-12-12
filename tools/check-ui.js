@@ -87,7 +87,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
     { const r=await ev(()=>{const sh=document.querySelector('#sheet .sheet'),box=sh.getBoundingClientRect(),groups=[...sh.querySelectorAll('.pf-attribute-group')],core=[...sh.querySelectorAll('.pf-core-cell strong')].map(x=>+x.textContent),p=G.players[UI.sheet];return {width:box.width,left:box.left,w:document.querySelector('#sheet').clientWidth,hostLeft:document.querySelector('#sheet').getBoundingClientRect().left,board:!!sh.querySelector('.pf-overview'),groups:groups.length,core:core.join(',')===['con','pow','eye','spd','def','vit'].map(k=>dv(p.r[k])).join(','),overflow:sh.scrollWidth>sh.clientWidth+2,last:groups.length?Math.max(...groups.map(g=>g.getBoundingClientRect().bottom)):Infinity,h:innerHeight,season:!!sh.querySelector('.pf-season')};});if(r&&(Math.abs(r.width-r.w)>2||Math.abs(r.left-r.hostLeft)>2||!r.board||r.groups<4||!r.core||r.overflow||!r.season||(W>=1280&&r.last>r.h-12)))add('전체 화면 프로필','화면 폭·핵심 능력·첫 화면 배치 실패 '+JSON.stringify(r)); }
     { const previous=await ev(()=>UI.tab); await pg.keyboard.press('Escape'); const closed=await ev(()=>({n:document.querySelectorAll('#sheet .pf-screen').length,tab:UI.tab})); if(closed&&(closed.n||closed.tab!==previous))add('프로필 닫기','Escape 후 선수 창 또는 기존 탭 복원 실패'); }
     where=`${label} · 선수 분석`;
-    await ev(()=>{ const p=playersOf(G.user).find(p=>!p.isP&&!p.prospect); if(!p)throw new Error('분석 대상 타자 없음'); A.player(p.id); A.ptab('analysis'); });
+    await ev(()=>{ const p=playersOf(G.user).find(p=>!p.isP&&!p.prospect); if(!p)throw new Error('분석 대상 타자 없음'); A.player(p.id); UI.analysisY=G.year; A.ptab('analysis'); });
     { const r=await ev(()=>{ const root=document.querySelector('#sheet'); return {cards:root.querySelectorAll('.an-grid>.card').length,sel:!!root.querySelector('[data-k="analysisY"]'),bad:/NaN|Infinity/.test(root.innerText)}; }); if(r&&(r.cards!==4||!r.sel||r.bad))add('선수 분석','4개 분석 카드·시즌 선택·유효 숫자 검사 실패: '+JSON.stringify(r)); }
     { const visible=await ev(()=>{ const p=[...document.querySelectorAll('#sheet .an-grid p')].find(p=>p.textContent.includes('투구 코스는 경기')); return !!p&&getComputedStyle(p).display!=='none'; }); if(!visible)add('선수 분석','실제 기록의 범위 설명이 기본 화면에서 숨겨짐'); }
     { const years=await ev(()=>[...document.querySelectorAll('#sheet [data-k="analysisY"]')].map(o=>o.dataset.v)); if(years&&years.length>1){ const y=years[years.length-1]; await pg.click(`#sheet [data-k="analysisY"][data-v="${y}"]`); await pg.waitForTimeout(120); const text=await pg.locator('#sheet .an-grid h3').first().innerText(); if(!text.includes(y))add('선수 분석','실제 시즌 선택이 화면에 반영되지 않음'); } }
@@ -107,7 +107,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
     for(const t of list){ for(let i=0;i<per;i++){ await ev(t=>{ closeSheets(); UI.cfm=null; A.go(t); },t);
         const r=rnd(); where=`${label} · ${t} · 누름`; const hit=await ev(([NO,r])=>{ const L=[...document.querySelectorAll('#app [data-a]')].filter(x=>!x.disabled&&x.offsetParent!==null&&!NO.includes(x.dataset.a)&&typeof A[x.dataset.a]==='function'); if(!L.length)return null; const x=L[Math.floor(r*L.length)]; const info=[x.dataset.a,x.dataset.v||'']; if(x.click)x.click(); else x.dispatchEvent(new MouseEvent('click',{bubbles:true})); return info; },[[...NO],r]);
         if(!hit)break; clicks++; where=`${label} · ${t} · 누름 ${hit[0]}(${hit[1]})`; await pg.waitForTimeout(40); await ev(()=>{ if(UI.cfm){ UI.cfm=null; } }); await blank(5); } } await ev(()=>{ closeSheets(); UI.cfm=null; render(); }); };
-  /* 계약 협상 결과가 눈에 보이는지: 선수단 화면에서 연 다년계약 협상. 거절은 결과 줄(.ng-res)과 다음 제안 가능일, 합의는 도장이 맨 위에 떠야 한다 */
+  /* 계약 협상 결과가 눈에 보이는지: 선수단 화면에서 연 다년계약 협상. 거절은 결과 줄(.ng-res)과 다음 제안 가능일, 합의는 계약 창이 닫히고 선수명과 조건을 알림으로 보여 준다 */
   const negResult=async label=>{ where=`${label} · 다년계약 결과`;
     const r=await ev(()=>{ const out={}; closeSheets(); A.tab('roster'); const L=playersOf(G.user).filter(p=>canExtend(p)).sort((a,b)=>ovr(b)-ovr(a)); if(L.length<2)return {skip:true};
       const a=L[0], b=L[1]; G.agRel=G.agRel||{};
@@ -118,16 +118,22 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
       out.again=out.noRes;
       closeSheets(); A.player(b.id); A.ngtOpen('ext:'+b.id); const d=ngtExtDem(b,UI.ngt.T.years); UI.ngt.T.annual=round5(d*1.5); UI.ngt.T.bonus=0; UI.ngt.T.opt=0; renderSheet(); A.ngtSubmit();
       if(UI.ngt&&b.extCounter){ A.ngtCounter(); }
-      out.done=!!b.extNext||(b.ext&&b.faC); const st=document.querySelector('.stamp-w'); out.stamp=!!st;
-      if(st){ const r=st.getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); out.top=!!(e&&e.closest('.stamp-w')); }
+      out.done=!!b.extNext||(b.ext&&b.faC);
+      const notice=document.querySelector('#toast.on[role="status"]');
+      const years=b.extNext?.years??b.yrs;
+      const text=notice?.innerText||'';
+      out.notice=!!notice&&notice.getClientRects().length>0&&text.includes('다년계약 합의')&&text.includes(b.name)&&text.includes(years+'년');
+      out.closed=!document.querySelector('#sheet .sheet.ngt');
       out.log=(b.extLast||{}).st||''; out.why=[(b.extLast||{}).t||'',b.agId,a.agId,!!b.extCounter,(document.querySelector('#sheet .ng-res')||{}).innerText||''].join(' | '); return out; });
     if(!r||r.skip)return;
     if(!/거절|안 됩니다|시장/.test(r.first))add('협상 결과','낮은 다년계약 제안 뒤 결과 줄이 없음: '+JSON.stringify(r.first));
     if(!/접었|\d+\/\d+/.test(r.noRes))add('협상 결과','라운드 한도 뒤 다시 제안할 수 있는 날이 안 보임: '+JSON.stringify(r.noRes));
     if(r.noBtn==='on')add('협상 결과','에이전트가 협상을 접었는데 제안하기 버튼이 그대로 켜져 있음');
     if(!r.done)add('협상 결과','요구의 1.5배 제안에도 합의되지 않음(시나리오 준비 실패): '+r.why);
-    else if(!r.stamp)add('협상 결과','다년계약 합의 도장이 선수단 화면에 안 뜸');
-    else if(!r.top)add('협상 결과','합의 도장이 선수 정보 창에 가려짐');
+    else{
+      if(!r.notice)add('협상 결과','다년계약 합의 알림에 선수명과 계약 기간이 안 보임');
+      if(!r.closed)add('협상 결과','다년계약 합의 뒤 계약 창이 닫히지 않음');
+    }
     await ev(()=>{ UI.stamp=null; closeSheets(); render(); }); };
   /* 경기 결과 정리 창: '다음 일까지'로 경기를 넘기면 결과 창이 떠야 하고, 박스스코어를 닫으면 결과 창으로 돌아오고, 스페이스바로 닫힌다 */
   /* 기록 순위: 홈런·타점 같은 누적 기록으로 정렬하면 규정 타석을 못 채운 선수도 나와야 한다(20홈런 80타점인데 안 보이던 문제). 타율·OPS 같은 비율 기록은 규정 기준 이상만 */
@@ -147,19 +153,22 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   /* 패치 노트: 안 본 업데이트가 있으면 게임 화면에서 한 번 띄우고, 확인하면 다시 뜨지 않는다. 게임 설정에서 다시 볼 수 있다 */
   const patchCheck=async()=>{ where='패치 노트'; const r=await ev(()=>{ if(typeof PATCH==='undefined')return {none:true}; const k='fronttime-patch-seen'; const keep=localStorage.getItem(k); localStorage.setItem(k,PATCH[Math.min(6,PATCH.length-1)].id); UI.patchTest=true; UI.patchClosed=false; UI.tab='home'; render();
       const pop=!!document.querySelector('.pn-w'); const box=document.querySelector('.rv.pn'); if(box)box.style.animation='none'; const _x=0, foot=document.querySelector('.pn-foot'), body=document.querySelector('.pn-body'); const vw=innerWidth, vh=innerHeight;
-      const lay=!!(box&&foot&&body&&document.querySelector('.pn-top')&&document.querySelector('.pn-h')); const bw=box?box.getBoundingClientRect().width:0; const wide=vw<700||bw>=Math.min(820,vw*.9); const fb=foot?foot.getBoundingClientRect():null; const footIn=!!fb&&fb.bottom<=vh+1&&fb.top>=0; const scroll=!!body&&/auto|scroll/.test(getComputedStyle(body).overflowY); const fold=document.querySelectorAll('.pn-body details').length>0||patchUnseen().length<=3; A.patchOk(); const gone=!document.querySelector('.pn-w'); const seen=localStorage.getItem(k)===PATCH[0].id; UI.patchClosed=false; render(); const again=!!document.querySelector('.pn-w');
-      UI.tab='cfg'; UI.sub=Object.assign({},UI.sub||{},{cfg:'info'}); /* 패치 노트는 설정 › 정보(사용자 11-17) */ render(); const cfg=/패치 노트/.test((document.querySelector('#app')||document.body).innerText); UI.patchTest=false; UI.tab='home'; if(keep!=null)localStorage.setItem(k,keep); render(); return {pop,gone,seen,again,cfg,lay,wide,footIn,scroll,fold,bw:Math.round(bw)}; });
+      const lay=!!(box&&foot&&body&&document.querySelector('.pn-top')&&document.querySelector('.pn-h')); const bw=box?box.getBoundingClientRect().width:0; const wide=vw<700||bw>=Math.min(820,vw*.9); const fb=foot?foot.getBoundingClientRect():null; const footIn=!!fb&&fb.bottom<=vh+1&&fb.top>=0; const scroll=!!body&&/auto|scroll/.test(getComputedStyle(body).overflowY); const fold=document.querySelectorAll('.pn-body details').length>0||patchUnseen().length<=3; A.patchOk(); const gone=!document.querySelector('.pn-w'); const stored=JSON.parse(localStorage.getItem(k)||'null'); const seen=Array.isArray(stored)&&PATCH.every(({id})=>stored.includes(id)); UI.patchClosed=false; render(); const again=!!document.querySelector('.pn-w');
+      UI.tab='cfg'; UI.sub=Object.assign({},UI.sub||{},{cfg:'info'}); /* 패치 노트는 설정 › 정보(사용자 11-17) */ render(); const cfg=/패치 노트/.test((document.querySelector('#app')||document.body).innerText); UI.patchTest=false; UI.tab='home'; if(keep!=null)localStorage.setItem(k,keep); else localStorage.removeItem(k); render(); return {pop,gone,seen,again,cfg,lay,wide,footIn,scroll,fold,bw:Math.round(bw)}; });
     if(r){ if(r.none)add('패치 노트','패치 노트가 없음'); else { if(!r.pop)add('패치 노트','안 본 업데이트가 있는데 띄우지 않음'); if(!r.gone||!r.seen)add('패치 노트','확인해도 닫히지 않거나 기록되지 않음'); if(r.again)add('패치 노트','확인한 뒤에도 다시 뜸'); if(!r.cfg)add('패치 노트','게임 설정에 패치 노트가 없음'); if(r.pop){ if(!r.lay)add('패치 노트','제목줄·본문·확인 영역 구분이 없음'); if(!r.wide)add('패치 노트','PC에서 창이 좁게 열림(폭 '+r.bw+')'); if(!r.footIn)add('패치 노트','확인 버튼이 화면 밖으로 밀림'); if(!r.scroll)add('패치 노트','본문만 스크롤되지 않음'); if(!r.fold)add('패치 노트','오래된 업데이트를 접지 않음'); } } } };
   /* 국가대표 탭: 상비군(지금 뽑는다면) 명단, 최종 명단이 나오면 우리 선수 옆에 차출 거부 버튼 */
   const ntCheck=async()=>{ where='국가대표'; const r=await ev(()=>{ if(typeof ntView==='undefined')return {none:true}; const keep={nt:G.nt,tab:UI.tab,l:UI.lseg}; UI.tab='league'; UI.lseg='nt'; render(); const txt=(document.querySelector('#app')||document.body).innerText; const proj=/상비군|예비 명단|최종 명단/.test(txt)&&document.querySelectorAll('#app table tr').length>20;
       const S=ntSquad('ag'); const ids=S.map(x=>x.id); const mine=domestic(G.user).find(p=>!ids.includes(p.id)); if(mine)ids[0]=mine.id; G.nt={k:'ag',y:G.year,ids,wild:[],ref:[],res:null}; const d0=G.day; G.day=Math.min(G.day,KD(9,1)); render(); const btn=!!document.querySelector('[data-a="ntRefuse"]'); G.day=d0; G.nt=keep.nt; UI.tab=keep.tab; UI.lseg=keep.l; render(); return {proj,btn}; });
     if(r){ if(r.none)add('국가대표','국가대표 화면이 없음'); else { if(!r.proj)add('국가대표','상비군 명단이 안 보임'); if(!r.btn)add('국가대표','최종 명단의 우리 선수에게 차출 거부 버튼이 없음'); } } };
   const recCheck=async label=>{ where=`${label} · 기록 순위`;
-    const r=await ev(()=>{ closeSheets(); const y=G.year; const B=playerRows(y).filter(x=>!x.p.isP&&x.h.hr>0&&!isQual(x,y)).sort((a,b)=>b.h.hr-a.h.hr); const p=B[0]; if(!p)return null;
-      UI.lrf={q:true,t:'all'}; UI.lrec='bat'; UI.lrAll=true; UI.ls=UI.ls||{}; const has=()=>!!document.querySelector(`#app table [data-a="player"][data-v="${p.p.id}"]`);
-      UI.ls.bat={k:'hr',dir:-1}; A.go('league:rec'); const hr=has(); UI.ls.bat={k:'rbi',dir:-1}; render(); const rbi=has(); UI.ls.bat={k:'ops',dir:-1}; render(); const ops=has(); UI.lrAll=false; UI.ls.bat={k:'ops',dir:-1};
-      return {name:p.p.name,hr,rbi,ops}; });
-    if(!r)return; if(!r.hr||!r.rbi)add('기록 순위',`규정 타석 미달 ${r.name}이(가) 홈런${r.hr?'':'·'}${r.rbi?'':'타점'} 정렬에 안 나옴`); if(r.ops)add('기록 순위',`규정 타석 미달 ${r.name}이(가) OPS 정렬(규정 이상)에 나옴`); };
+    const r=await ev(()=>{ closeSheets(); const y=G.year; const B=playerRows(y).filter(x=>!x.p.isP&&x.h.hr>0&&!isQual(x,y)).sort((a,b)=>b.h.hr-a.h.hr); const p=B.find(x=>x.h.rbi>0); if(!p)throw new Error('규정 미달 홈런·타점 선수 준비 실패');
+      const old=UI.stx; UI.stx={y,lvl:'1군',team:'all',qual:false}; UI.lrec='bat';
+      const has=()=>!!document.querySelector(`#app .stx-table [data-a="player"][data-v="${p.p.id}"]`);
+      try{ A.go('league:rec'); A.stxSort('hr'); const hr=has(); A.stxSort('rbi'); const rbi=has();
+        A.stxSort('ops'); const unfiltered=has(); A.stxQual(); const ops=has();
+        return {name:p.p.name,hr,rbi,unfiltered,ops};
+      }finally{ UI.stx=old; } });
+    if(!r)return; if(!r.hr||!r.rbi)add('기록 순위',`규정 타석 미달 ${r.name}이(가) 홈런${r.hr?'':'·'}${r.rbi?'':'타점'} 정렬에 안 나옴`); if(!r.unfiltered)add('기록 순위','규정 필터를 켜기 전 OPS 표에 비교 대상이 없음'); if(r.ops)add('기록 순위',`규정 타석 미달 ${r.name}이(가) OPS 정렬(규정 이상)에 나옴`); };
   /* 신인 드래프트(드래프트 시즌): 홈 타일과 드래프트 화면에 남은 날과 우리 1라운드 순위(지난 시즌 역순)가 보여야 한다. 드래프트 화면이 현재 순위로 계산하던 문제 */
   const draftCheck=async label=>{ where=`${label} · 신인 드래프트 안내`;
     const r=await ev(()=>{ if(!(G.day>=KD(3,1)&&G.day<G.cal.draft)||G.unemp)return null; const h=[...G.history].reverse().find(x=>x.y<G.year); const F=G.dr1F&&G.dr1F.y===G.year&&Array.isArray(G.dr1F.ord)?G.dr1F.ord:null; const n=F?G.teams.length-F.indexOf(G.user):[...h.order].reverse().findIndex(o=>o.tid===G.user)+1; /* 11-21: 예전엔 지난 시즌 순위의 역순만. 창단 게임 첫 시즌은 창단 지명 순번의 역순(창단 k순위 → 신인 n+1-k순위) */
@@ -304,7 +313,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
     if(r){ if(!r.dec)add('결정할 일','읽은 트레이드 제안이 결정할 일에서 빠짐'); if(r.stale)add('지난 기한','9일 전 소식에 아직 기한 내일 표시'); if(r.one)add('기록표','지난 시즌 기록 구단 칸에 숫자 1'); } }
   /* 표시 의미(외부 리뷰): 훈련 방향의 코치진 권장 표시는 '코치안'으로 분명히, 비서 처리 내역에는 처리 경로, 관계도 숫자에는 무슨 수치인지 */
   { where='표시 의미'; const r=await ev(()=>{ closeSheets(); const html=trnListBody(); const rec=/trn-rec">코치안/.test(html); (G.autoLog=G.autoLog||[]).unshift({d:G.day,t:'점검 결정',c:'기본안',r:'',k:'x',why:'exp'}); UI.tab='cfg'; UI.sub=Object.assign({},UI.sub||{},{cfg:'auth'}); render(); const why=/응답 기한이 지나 기본안/.test((document.querySelector('#app')||{}).textContent||''); G.autoLog.shift();
-      UI.it=Object.assign({},UI.it||{},{relv:'map'}); const svg=relView(); const rl=/>신뢰 \d+</.test(svg); UI.tab='home'; render(); return {rec,why,rl}; });
+      UI.it=Object.assign({},UI.it||{},{relv:'map'}); const map=document.createElement('div'); map.innerHTML=relView(); const rl=map.querySelector('[data-v=own] .rt-l')?.textContent==='신뢰'&&map.querySelector('[data-v=fan] .rt-l')?.textContent==='여론 '+Math.round(G.pr.fan)&&map.querySelector('[data-v=press] .rt-l')?.textContent==='논조 '+Math.round(G.pr.press); UI.tab='home'; render(); return {rec,why,rl}; });
     if(r){ if(!r.rec)add('훈련 방향','코치진 권장 표시가 점(·)뿐이라 선택처럼 보임'); if(!r.why)add('비서 처리','처리 경로(기한 만료 기본안 등)가 없음'); if(!r.rl)add('관계도','관계도 숫자에 신뢰·관계·기분 같은 이름이 없음'); } }
   /* 판단에 필요한 연결 정보(외부 리뷰 B): 부상 관리 첫머리에 지금 부상자, 받은 트레이드 제안에 거래 뒤 요약, 국가대표에 우리 팀 영향, 달력에 대표 소집 */
   { where='연결 정보'; const r=await ev(()=>{ const p=domestic(G.user).find(q=>!q.ys); const k0=p.injOut; p.injOut=11; const med=medBody(); p.injOut=k0; const inj=new RegExp(p.name+'[\\s\\S]*복귀까지 11일').test(med);
@@ -340,8 +349,19 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='드래프트 추천 순번'; const r=await ev(()=>{ if(typeof draftCenter!=='function'||typeof mockDraft!=='function')return null; const mk=mockDraft(12); if(!mk.some(m=>m.mine))return null; const all=(G.draftClass||[]).map(id=>G.players[id]).filter(Boolean).map(p=>({p,rp:scoutReport(p)})); if(!all.length)return null; const h=draftCenter(all,false); return {grp:/까지 남을 확률/.test(h)&&/우리 차례에도 남을 듯|반반|앞에서 데려갈 듯/.test(h)}; }); /* 스카우트 1단계(11-16): 순번 기준 묶음이 '우리 차례까지 남을 확률' 구간으로 바뀜 */
     if(r&&!r.grp)add('드래프트 추천','추천이 우리 지명 순번을 고려하지 않음'); }
   /* 추천 트레이드의 다른 자리 공백·예산 이름(외부 리뷰 B) */
-  { where='트레이드 공백·예산'; const r=await ev(()=>{ const d=depth(G.user); const sp=d.sp[4]||d.sp[0]; const o=G.teams.find(t=>t.id!==G.user); const q=domestic(o.id).find(x=>!x.isP); const h=typeof dealSide==='function'?dealSide([sp.id],[q.id]):''; UI.tab='home'; let tx=''; const p0=UI.homePage||0; for(let i=0;i<8;i++){ UI.homePage=i; render(); tx+=(document.querySelector('#app')||{}).textContent||''; } UI.homePage=p0; render(); /* 휴대폰 홈은 카드를 장으로 나눠 예산 카드가 뒷장에 있다(사용자 11-06): 모든 장을 본다 */ return {gap:/선발 대체 필요/.test(h),bud:/상한 잔여|연봉 여유|연봉 상한까지/.test(tx)}; });
-    if(r){ if(!r.gap)add('추천 트레이드','선발을 내주는 거래에 선발 공백 안내가 없음'); if(!r.bud)add('예산','홈 예산 여유 타일에 연봉 상한 잔여·현금이 없음'); } }
+  { where='트레이드 공백·예산'; const r=await ev(()=>{ const d=depth(G.user); const sp=d.sp[4]||d.sp[0]; const o=G.teams.find(t=>t.id!==G.user); const q=domestic(o.id).find(x=>!x.isP); const h=typeof dealSide==='function'?dealSide([sp.id],[q.id]):''; A.go('home');
+      const chip=[...document.querySelectorAll('#app .chipn.bud[data-v="club:fin"]')].find(x=>x.getClientRects().length);
+      if(!chip)return {gap:/선발 대체 필요/.test(h),bud:false};
+      const cap=capInfo(G.user), cash='보유 현금 '+money(team(G.user).cash);
+      const remaining=cap.over?'초과 '+money(cap.over):'여유 '+money(cap.cap-cap.pay);
+      chip.click(); A.itab('fin:bud');
+      const hasCash=[...document.querySelectorAll('#app p.b3-n')].some(p=>p.innerText.includes(cash));
+      A.itab('fin:lim');
+      const capTitle=[...document.querySelectorAll('#app h2')].find(h=>h.textContent==='샐러리캡');
+      const hasCap=capTitle?.parentElement.querySelector('.pill')?.textContent===remaining;
+      A.go('home');
+      return {gap:/선발 대체 필요/.test(h),bud:hasCash&&hasCap}; });
+    if(r){ if(!r.gap)add('추천 트레이드','선발을 내주는 거래에 선발 공백 안내가 없음'); if(!r.bud)add('예산','홈 예산 칩에서 재정의 보유 현금 또는 샐러리캡 여유·초과를 확인할 수 없음'); } }
   /* 선수단 계획 합계·캡 여유, 코치 후보 성격(외부 리뷰 B) */
   { where='계획·코치'; const r=await ev(()=>{ const tx=plannerCard().replace(/<[^>]+>/g,' '); UI.tab='staff'; UI.sub=Object.assign({},UI.sub||{},{staff:'coach'}); UI.it=Object.assign({},UI.it||{},{mg_staff_coach:'coach'}); render(); const tc=(document.querySelector('#app')||{}).textContent||''; UI.tab='home'; render(); return {plan:/캡 여유/.test(tx),coach:/후보$|후보 ·|강한 후보|메우는 후보/.test(tc)}; });
     if(r){ if(!r.plan)add('선수단 계획','내년 연봉 합계·캡 여유가 없음'); } }
@@ -511,7 +531,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='데이터 출처·분석 문구'; const r=await ev(()=>{ const BAD=/운이 따름|불운|운이 좋았|반등 여지|반등 후보|운이 섞였/; const out={};
       const fns=['fdView','recent3','pctCard','fdDataLine','statNotes'].filter(n=>typeof window[n]==='function'||typeof globalThis[n]==='function'); out.bad=fns.filter(n=>BAD.test(String(globalThis[n])));
       const y=statY(); const p=Object.values(G.players).find(q=>!q.isP&&q.team===G.user&&seasonTotal(q,y,'1군')&&seasonTotal(q,y,'1군').pa>=100)||Object.values(G.players).find(q=>!q.isP&&seasonTotal(q,y,'1군')&&seasonTotal(q,y,'1군').pa>=100);
-      const h=p&&typeof pctCard==='function'?pctCard(p):''; out.pct=!h||(/경기 기록/.test(h)&&/능력[^<]{0,12}측정/.test(h)&&/표본|타석/.test(h)); out.has=!!h; return out; });
+      const h=p&&typeof pctCard==='function'?pctCard(p):''; const card=document.createElement('div'); card.innerHTML=h; const labels=[...card.querySelectorAll('.pct-g')].map(x=>x.textContent); out.pct=!!h&&labels.some(t=>/경기 기록.*실제 누적.*타석/.test(t))&&labels.some(t=>/추정값.*능력 기반 추정/.test(t)); out.has=!!h; return out; });
     if(r){ if(r.bad.length)add('분석 문구','화면 설명에 운·불운·반등 단정이 남음: '+r.bad.join(', ')); if(!r.pct)add('데이터 출처','백분위가 경기 기록과 능력 기반 측정값을 나눠 적지 않음'); } }
   /* 구단 로고 바꾸기(사용자 2026-11-01 21:15): 설정의 구단 카드에서 상징·색·글자·이미지를 고르고, 배지에 바로 반영된다 */
   { where='구단 로고'; const r=await ev(()=>{ if(typeof setTeamLogo!=='function')return {none:true}; const keep=JSON.stringify(G.teams[2].logo||null); const out={};
@@ -644,8 +664,9 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   const {audit}=require('./lib/ui-gap-audit.cjs');
   const gapContext=await b.newContext({viewport:{width:W,height:W<600?844:(+process.env.H||768)},isMobile:W<600,hasTouch:W<600});
   const gapPage=await gapContext.newPage();await gapPage.route('https://**/*',r=>r.abort());await gapPage.goto(serving.url);await gapPage.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
-  const rows=await audit(gapPage,{root:path.resolve(__dirname,'..'),phase:'after',mobile:W<600});await gapContext.close();
-  fs.writeFileSync(path.join(__dirname,'../docs/claude/ui-gaps-1212',W<600?'after-390.json':'after.json'),JSON.stringify(rows,null,2));
+  const rows=await audit(gapPage,{root:path.resolve(__dirname,'..'),phase:'after',mobile:W<600,capture:process.env.CAPTURE!=='0'});await gapContext.close();
+  const outDir=path.join(__dirname,'../docs/claude/ui-gaps-1212'); fs.mkdirSync(outDir,{recursive:true});
+  fs.writeFileSync(path.join(outDir,W<600?'after-390.json':'after.json'),JSON.stringify(rows,null,2));
   for(const r of rows){for(const g of r.gaps)if(g.ratio>30)add('패널 공백',r.screen+' '+g.container+' '+g.column+'열 '+g.ratio+'%');if(r.dimensions[0]>r.dimensions[1]+1)add('가로 넘침',r.screen+' '+r.dimensions);if(W>=700&&r.dimensions[2]>r.dimensions[3]+1)add('페이지 스크롤',r.screen+' '+r.dimensions);}
   console.log('  패널 순회 '+rows.length+'화면');
   console.log(`  막 누르기 ${clicks}번`);
