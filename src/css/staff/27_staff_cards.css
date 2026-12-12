@@ -124,6 +124,7 @@
   .dh-ri b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dh-ri span{flex:none;color:var(--muted);font-size:var(--ui-caption)}.dh-ri.new b{font-weight:700}
   .scn{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(290px,.62fr);grid-template-rows:minmax(0,1fr) minmax(0,1.15fr)}
   .scn-t td{vertical-align:middle}.scn-job td:nth-child(2){white-space:normal;min-width:150px}.scn-job td:nth-child(3){white-space:normal;min-width:170px;text-align:left}.scn-cp{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}.scn-s{display:block;font-size:var(--ui-caption);color:var(--muted);font-weight:400}.scn-s.warn,.scn .small.warn{color:var(--warn)}
+  .scn-asg .scn-t td:is(:first-child,:nth-child(3)){white-space:normal;min-width:76px}.scn-asg .scn-t td:last-child{white-space:nowrap} /* 12-12: 배정 표가 칸 안에 들어오게 담당은 줄바꿈 */
   .scn-t tr.sel td{background:color-mix(in srgb,var(--team-hi,#4fa3ff) 16%,transparent)}.scn-t+.scn-t{margin-top:10px}
   .scn-know{gap:6px;overflow:auto!important;scrollbar-width:thin}.scn-g{flex:1 0 auto;display:grid;grid-template-columns:58px repeat(3,minmax(0,1fr));gap:6px}.scn-g5{grid-template-columns:58px repeat(5,minmax(0,1fr))}
   .scn-g>i{font-style:normal;font-size:12px;color:var(--muted);align-self:center}
