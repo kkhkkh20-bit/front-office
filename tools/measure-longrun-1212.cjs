@@ -9,7 +9,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {parseArgs}=require('node:util'),{performance}=require('node:perf_hooks');
 const root=path.resolve(__dirname,'..');
 const {values:opt}=parseArgs({options:{seeds:{type:'string',default:'11,22,33,44,55'},seasons:{type:'string',default:'20'},team:{type:'string',default:'6'},out:{type:'string',default:'docs/claude/longrun-1212-data.json'},engine:{type:'string',default:'dist/engine.js'},extension:{type:'string',default:''},checkpoints:{type:'string',default:''},'owner-track':{type:'boolean'},'seed-worker':{type:'string'},help:{type:'boolean'}}});
-if(opt.help){console.log('node tools/measure-longrun-1212.cjs [--seeds 11,22,33,44,55] [--seasons 20] [--team 6] [--out file.json] [--checkpoints DIR] [--owner-track]');process.exit(0);}
+if(opt.help){console.log('node tools/measure-longrun-1212.cjs [--seeds 11,22,33,44,55] [--seasons 20] [--team 6] [--out file.json] [--checkpoints DIR] [--extension FILE] [--owner-track]');process.exit(0);}
 const seeds=opt.seeds.split(',').map(Number),seasons=Number(opt.seasons),teamId=Number(opt.team);
 if(!seeds.length||new Set(seeds).size!==seeds.length||seeds.some(n=>!Number.isInteger(n)||n<0||n>0xffffffff)||!Number.isInteger(seasons)||seasons<1||!Number.isInteger(teamId))throw Error('Invalid seeds/seasons/team');
 const engineFile=path.resolve(root,opt.engine),engine=fs.readFileSync(engineFile,'utf8')+(opt.extension?'\n'+fs.readFileSync(path.resolve(root,opt.extension),'utf8'):''),outFile=path.resolve(root,opt.out);
