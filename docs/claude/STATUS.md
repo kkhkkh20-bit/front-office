@@ -8,7 +8,7 @@ Updated 2026-12-13.
 
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- ready f4b2304c (build, static, affinity 6/6, 11-09b 36/36, 12-11 133/133; 트레이드 211/215, the 4 fails also fail on main 36a5e466). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
 
 ## main-green-1212-ready
 
