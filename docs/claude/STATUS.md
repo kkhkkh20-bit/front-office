@@ -18,6 +18,10 @@ Updated 2026-12-13.
 
 - On main 74e017c6. Rest-rule rows and the engine's slot rule follow the agreed game-plan lineup (cafe 뤼롱). [Report](rest-rule-fix-1212.md). Checks: build, static, new test, 11-09b 34/34; 휴식 43/46 and 12-11 127/130, and every failure fails identically on main; same-output hashes identical to main (baseline on main is stale, FAIL on main too).
 
+## sal-grv-ext-1212-ready
+
+- Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
+
 ## review89-fix-1212-ready
 
 - Review 8+9 fixes (20 tests), restored fob1212Pl/winGame. Main 2c87fde4a includes trait-market integration; review89, builds and static passed. Earlier migration/12-11 and RNG results remain in HANDOFF.md.
