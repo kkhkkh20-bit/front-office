@@ -39,13 +39,14 @@ function readExperiment(file) {
     if (!control || (user != null && (!own || own === control))) {
       throw Error('Invalid comparison pair: ' + run.seed + '/' + row.year);
     }
-    return {seed: run.seed, year: row.year, own, control};
+    const interrupted = !!(row.timing.unemployedDays || row.actions['job-accept']);
+    return {seed: run.seed, year: row.year, own, control, interrupted};
   }));
   return {seeds: data.seeds, seasons: data.seasons, rows};
 }
 
 function comparison(before, after) {
-  const datasets = [before, after].map(run => run.rows.filter(row => row.own));
+  const datasets = [before, after].map(run => run.rows.filter(row => row.own && !row.interrupted));
   const groups = datasets.flatMap(rows => ['own', 'control'].map(k => rows.map(row => row[k])));
   const rate = (n, d) => d ? 100 * n/d : null;
   const sum = xs => xs.reduce((acc, n) => acc+n, 0);
@@ -78,7 +79,7 @@ function comparison(before, after) {
     '| --- | ---: | ---: | ---: | ---: |',
     ...metrics.map(([name,fn,digits])=>'| '+[name,...groups.map(L=>fn(L)?.toFixed(digits)??'·')].join(' | ')+' |'),
     '',
-    '| 시드 | 전 위임/AI 진출 | 후 위임/AI 진출 | 전/후 무직 결산 |',
+    '| 시드 | 전 위임/AI 진출 | 후 위임/AI 진출 | 전/후 무직·이직으로 제외한 시즌 |',
     '| --- | ---: | ---: | ---: |',
   ];
   for (const seed of before.seeds) {
@@ -87,7 +88,7 @@ function comparison(before, after) {
       const wins=k=>season.filter(row=>row[k].postseason).length;
       return wins('own')+'/'+wins('control')+' ('+season.length+'시즌)';
     });
-    const absent=[before, after].map(data=>data.rows.filter(row=>row.seed===seed&&!row.own).length).join('/');
+    const absent=[before, after].map(data=>data.rows.filter(row=>row.seed===seed&&(!row.own||row.interrupted)).length).join('/');
     lines.push('| '+[seed,...counts,absent].join(' | ')+' |');
   }
   return lines.join('\n');
