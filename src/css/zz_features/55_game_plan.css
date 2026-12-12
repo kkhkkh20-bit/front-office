@@ -340,7 +340,10 @@
 .fmp-at .fmc{max-width:none}
 .fmp-at .fmc-ph{height:14cqw}
 /* striped turf panels (공격 / 투수 sockets) */
-.fm-turf{container-type:inline-size;border-radius:4px;padding:10px 8px;background:radial-gradient(ellipse at 50% 40%,transparent 50%,#0000005c 100%),repeating-linear-gradient(180deg,#3e7a33 0 22px,#346c2b 22px 44px)}
+.fm-turf{container-type:inline-size;border-radius:4px;padding:10px 8px;}
+/* owner 12-12: shared mowed-grass surface for card boards (one class): low-contrast mow stripes, soft edge vignette, dirt edge + chalk line at the top; calm enough for card text */
+.fm-grass{background:linear-gradient(180deg,#6f5236 0,#7d5e3e 4px,#e8e2d0a6 4px,#e8e2d0a6 5px,#00000026 5px,transparent 9px) no-repeat,radial-gradient(ellipse 115% 95% at 50% 42%,transparent 58%,#00000047 100%),repeating-linear-gradient(180deg,#ffffff09 0 28px,#0000000f 28px 56px),linear-gradient(180deg,#3a7333,#30632c)}
+.gp-v5 .fm-turf.fm-grass{padding-top:11px}
 .fm-turf.g3,.fm-turf .fm-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
 .fm-turf.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;padding-inline:20%}
 .fm-turf .fm-g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px;margin-bottom:12px}
@@ -460,7 +463,8 @@
 .gp-v5 .fm-turf.gpit{flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:6px}
 .fm-lane{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding:3px 6px 5px;border-radius:5px;background:#0d10144d;box-shadow:inset 0 0 0 1px #ffffff14;min-width:0}
 .fm-ll{font-size:11.5px;font-weight:700;color:#ffffffe0;line-height:1.2;white-space:nowrap}
-.fm-lanes{display:contents}
+/* owner 12-12: each bullpen row starts on its own line (game-flow order); lanes still wrap inside a row on narrow screens */
+.fm-prow{flex:1 0 100%;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;min-width:0}.gp-v5 .fm-turf.gpit>.fm-lane,.fm-prow>.fm-lane{max-width:100%}
 .gp-v5 .fm-lane .fmc{width:var(--fmw)!important;flex:0 0 auto}
 .gp-v5 .fm-lane .fmc .fmc-ph{width:var(--fmw)!important;height:var(--fmw)!important}
 /* the manager bar stays visible: the middle column scrolls inside itself when warnings push it down (no page scroll) */
