@@ -543,3 +543,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
 - [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
+
+## 2026-12-12 test-speed-1212-ready
+
+- Runner commit `461bf5f25` on baseline `2c87fde4a`. The local rule runner reuses default fresh-world snapshots with private copies and supports `JOBS=2`.
+- Ordered pass/fail lists match for `계약` (589/601), `FA` (285/291), `12-11` (128/130), and `11-09b` (34/34). Failures reproduce on the original runner. Build, static, shard tests, start-world identity, and 40-day same-output checks passed.
+- [Timing and profiling report](test-speed-1212.md).
