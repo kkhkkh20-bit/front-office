@@ -106,6 +106,7 @@ function rseGrid(s){
   const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row);
     if(rseImgCol(s,h)){ const src=rseImg(s,v), who=esc((ni>=0?exlText(row[ni]):exlText(row[rseHead(sh).indexOf('구단명')]))+' '+h);
       return `<td class="rse-img"><label class="rse-ph" title="${src?h+' 바꾸기':String(v)?esc(String(v))+' 파일 없음':h+' 올리기'}">${src?`<img src="${src}" width="28" height="28" alt="">`:String(v)?'<span>?</span>':s.tab==='c'&&/^\d+$/.test(exlText(row[head.indexOf('id')]))?`<span class="rse-def">${badge(+exlText(row[head.indexOf('id')]),24,null)}</span>`:'<span>+</span>'}<input type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml" data-rse-img="${i}:${c}" aria-label="${who} 올리기"></label>${String(v)?`<button class="lnk small rse-imgx" data-a="rseImgDel" data-v="${i}:${c}" aria-label="${who} 지우기">×</button>`:''}</td>`; }
+    if(s.tab==='p'&&h==='특성')return `<td><button type="button" class="btn small rse-sty" data-a="rseSty" data-v="${i}:${c}" aria-label="${esc((ni>=0?exlText(row[ni]):'')+' 특성 고르기')}">${esc(String(v))||'고르기'}</button></td>`;
     const au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='f'?h!=='사진':s.tab==='m'?c===0||exlText(row[0])===RS_KEYS.base:s.tab==='c'?RSE_CLUB_LOCK.includes(h):s.tab==='p'&&h==='id';
     return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}"${au?' class="rse-auto" title="기록으로 정한 능력치(고칠 수 있음)"':''} value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
   const allOn=view.length&&view.every(i=>s.sel[i]);
@@ -138,6 +139,14 @@ function rseSide(s){
     ${!c.warnings.length&&!c.errors.length?'<p class="small good">문제가 없습니다.</p>':''}`}
     <p class="small muted">저장하면 이 브라우저의 로스터 목록에 들어가 로스터 모드에서 바로 고를 수 있습니다. 나눌 때는 ‘내보내기’로 받은 파일(사진·로고가 있으면 .zip)을 카페나 드라이브에 올리세요.</p></aside>`;
 }
+/* 특성 picker (owner 12-13): the chip picker writes the cell, so a roster maker never types trait names */
+const rseStyKeys=v=>{ const t=exlText(v); if(!t||t==='없음')return []; return t.split(/[,·\/;]/).map(x=>x.trim()).map(x=>Object.keys(PLAY_STYLE).find(k=>k===x||PLAY_STYLE[k].l===x)).filter(Boolean); };
+function rseStyView(s){ const x=s.sty; if(!x)return ''; const sh=s.sheets['선수']||[], row=sh[x.i]||[], hd=rseHead(sh), name=exlText(row[hd.indexOf('이름')]), pos=exlText(row[hd.indexOf('포지션')]).toUpperCase(), isP=['P','SP','RP'].includes(pos)?true:pos?false:null, v=exlText(row[x.c]);
+  return `<div class="rv-w"><div class="rv sty-rv" role="dialog" aria-modal="true" aria-label="${esc(name||'선수')} 특성"><div class="sty-top"><b>${esc(name||'선수')} 특성</b><span class="small">${v?'지금: '+esc(v):'빈칸 · 게임이 정합니다'}</span></div>
+    <p class="sty-help">누르면 바로 칸에 들어가고, 다시 누르면 뺍니다. 리그를 만들 때 숨은 타격 성향으로 고정 특성(초구 공략·끈질긴 타석·당겨치기·밀어치기)이 붙는 선수는 그만큼 자리를 쓰고, 넘치는 특성은 뒤에서부터 뺍니다.</p>
+    ${s.styMsg?`<p class="bad" role="status">${esc(s.styMsg)}</p>`:''}${styPickHtml({on:rseStyKeys(v),fixed:[],isP,act:'rseStyT'})}
+    <div class="row sty-acts"><button class="btn small" data-a="rseStySet" data-v="">비우기(게임이 정함)</button><button class="btn small" data-a="rseStySet" data-v="없음">특성 없음</button><button class="btn small primary" data-a="rseStyX">완료</button></div></div></div>`; }
+function rseStyPut(s,v){ const x=s.sty, sh=s.sheets['선수'], row=sh&&sh[x.i]; if(!row)return; if(String(row[x.c]??'')===v)return; s.undo.push({k:'선수',t:'p',i:x.i,c:x.c,v:row[x.c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift(); while(row.length<x.c)row.push(''); row[x.c]=v; rseTouched(s); }
 function rseView(){
   const s=UI.rse;
   const back=s&&s.back==='roster'?['roster','로스터 모드']:['main','시작 화면'];
@@ -150,7 +159,7 @@ function rseView(){
     <div class="row rse-top"><div class="chips" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
       <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small primary" data-a="rseSave">저장</button><button class="btn small" data-a="rseExport">내보내기</button><button class="btn small" data-a="rsGuide">만드는 법</button><label class="btn small">엑셀로 한꺼번에 고치기<input type="file" data-rse-file accept=".xlsx,.zip" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
-    <div class="rse-body"><section class="rse-main">${rseBar(s)}${s.tab==='c'?'<p style="font-size:var(--ui-caption)">'+PATCH_LOGO_HINT+'</p>':''}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>${rsGuideView()}`);
+    <div class="rse-body"><section class="rse-main">${rseBar(s)}${s.tab==='c'?'<p style="font-size:var(--ui-caption)">'+PATCH_LOGO_HINT+'</p>':''}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>${rseStyView(s)}${rsGuideView()}`);
 }
 function rseSnap(s){ s.undo.push({k:rseKey(s.tab),t:s.tab,rows:rseSheet(s).map(r=>Array.isArray(r)?r.slice():r)}); if(s.undo.length>RSE_UNDO)s.undo.shift(); }
 function rseTouched(s){ s.dirty=true; s.stale=!!s.check; }
@@ -165,6 +174,13 @@ const rseFileName=(s,zip)=>(rsSettings(s.sheets).title.replace(/[\\/:*?"<>|]/g,'
 async function rseFileBytes(s,codec){ const sheets=rseOut(s), used=rseUsedImages(s), zip=Object.keys(used).length>0;
   return {sheets,zip,bytes:zip?await exlZip(sheets,used,'로스터.xlsx'):codec.write(sheets)}; }
 Object.assign(A,{
+  rseSty(v){ const s=UI.rse; if(!s)return; const [i,c]=String(v).split(':').map(Number); s.sty={i,c}; s.styMsg=''; render(); },
+  rseStyT(k){ const s=UI.rse; if(!s||!s.sty||!PLAY_STYLE[k])return; const row=(s.sheets['선수']||[])[s.sty.i]; if(!row)return; const L=rseStyKeys(row[s.sty.c]), had=L.includes(k), N=had?L.filter(x=>x!==k):[...L,k];
+    if(N.length>PLAY_STYLE_MAX){ s.styMsg=`특성은 ${PLAY_STYLE_MAX}개까지입니다. 하나를 빼고 고르세요.`; render(); return; }
+    for(const [a,b] of [['upper','level'],['contact','free'],['gbp','fbp'],['nibble','attack']])if(N.includes(a)&&N.includes(b)){ s.styMsg=`${PLAY_STYLE[a].l}과(와) ${PLAY_STYLE[b].l}은(는) 함께 가질 수 없습니다.`; render(); return; }
+    s.styMsg=''; rseStyPut(s,N.length?N.map(x=>PLAY_STYLE[x].l).join(', '):'없음'); render(); },
+  rseStySet(v){ const s=UI.rse; if(!s||!s.sty)return; s.styMsg=''; rseStyPut(s,String(v||'')); render(); },
+  rseStyX(){ const s=UI.rse; if(!s)return; s.sty=null; s.styMsg=''; render(); },
   rseHome(){ if(UI.rse&&(UI.rse.sheets||!UI.rse.fail)){ UI.rse.back='main'; UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0); } else rseOpen({back:'main'}); },
   rseNew(){ rseOpen({back:'roster'}); },
   async rseLib(id){
