@@ -26,7 +26,7 @@ function regularTieStandOrder(P,restoreStats=true){
   if(restoreStats)for(const k of [i,j])order[k]={...order[k],...G.sea.rec[order[k].tid]};
   return order;
 }
-function stRank(order,tid){ const T=(G.ps&&G.ps.tbRes)||[], id=o=>o.tid??o, i=order.findIndex(o=>id(o)===tid); if(i<0)return 0; if(G.ps?.regularTieOrder&&!G.ps.cur?.regularTie&&!hiddenRegularTie(G.ps,spoilG()))return i+1; let j=i; while(j>0&&tieOf(order[j-1],order[i])&&!T.some(x=>[x.w,x.l].includes(id(order[j-1]))&&[x.w,x.l].includes(tid)))j--; return j+1; }
+function stRank(order,tid){ const T=(G.ps&&G.ps.tbRes)||[], id=o=>o.tid??o, i=order.findIndex(o=>id(o)===tid); if(i<0)return 0; if(G.ps?.order?.length&&G.ps.cur?.round!=='tb'&&!G.ps.tbq?.length&&!hiddenRegularTie(G.ps,spoilG()))return i+1; let j=i; while(j>0&&tieOf(order[j-1],order[i])&&!T.some(x=>[x.w,x.l].includes(id(order[j-1]))&&[x.w,x.l].includes(tid)))j--; return j+1; }
 const gbOf=(top,o)=>((top.w-o.w)-(top.l-o.l))/2;
 const gbStr=v=>v<=0?'-':v.toFixed(1);
 function strkPill(tid){ const s=streakOf(tid); if(!s)return ''; return `<span class="strk ${s.includes('승')?'w':s.includes('패')?'l':''}" data-a="go" data-v="league:stand">${s}</span>`; }
