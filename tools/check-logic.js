@@ -23423,6 +23423,25 @@ T('[패치 12-12 그림] 항목마다 그림 한 장(WebP 720px·80KB 이하, �
   ok(PATCH[0].id==='2026-12-12-trait-guide'&&html.includes('<figure><img src="assets/guide/pn-traits/')&&html.includes('loading="lazy"')&&html.includes('<figcaption>'),'첫 화면 창이 그림을 그린다');
   ok((html.match(/<li>/g)||[]).length===PATCH[0].items.length+PATCH[1].items.length,'첫 화면 창 항목 수');
 });
+T('[창단 12-12 취임일] 신생 구단 단장은 한국시리즈가 끝난 다음 날 부임하고 그날 구단이 리그에 들어오며, 부임 뒤에는 수락을 되돌릴 수 없다',()=>{ const {E,restore}=EXP1212(true); try{ const n0=G.teams.length, u0=G.user; ok(G.day<dnum(G.year,11,20),'시험 날짜');
+    G.ps.finDay=G.day; ok(expFound()===null&&G.teams.length===n0&&G.user===u0,'한국시리즈 당일에는 부임하지 않음'); ok(expGmCanCancel(),'부임 전에는 취소 가능');
+    G.ps.finDay=G.day-1; const tid=expFound(); ok(tid===n0&&G.teams.length===n0+1,'다음 날 창단 '+tid);
+    ok(G.user===tid&&G.gmSinceD===G.day&&E.gmD===G.day&&E.pre===tid,'사용자 단장 부임일'); ok(!G.mgr[tid]&&(G.mmarket||[]).length>0,'감독은 단장이 뽑는다(창단 감독은 시장에서 대기)');
+    ok(domestic(tid).length>=50-n0-2,'선수단 '+domestic(tid).length); ok(!expGmCanCancel()&&/부임한 뒤/.test(expGmCancel()),'부임 뒤 취소 불가');
+    ok(JSON.stringify(G.mail||[]).includes('창단 단장 부임'),'부임 메일'); ok(expFound()===null&&G.teams.length===n0+1,'두 번 창단하지 않음'); } finally{ restore(); } });
+T('[창단 12-12 드래프트 전 FA] 11월 20일 특별지명은 그날 로스터로 보호 명단을 정하고, 신생 구단이 그 전에 FA로 데려온 선수는 지명 대상이 아니며 구단은 하나만 생긴다',()=>{ const {E,restore}=EXP1212(false); try{ const tid=expFound(); const X=G.teams.find(t=>t.id!==tid&&domestic(t.id).length>25).id;
+    const q=domestic(X).sort((a,b)=>ovr(b)-ovr(a))[0]; q.team=tid; /* signed by the new club before the draft */
+    const Y=G.teams.find(t=>t.id!==tid&&t.id!==X).id; const r=domestic(Y).sort((a,b)=>ovr(a)-ovr(b))[0]; r.team=X; /* moved before the draft: belongs to X on draft day */
+    const P=expSdPool(tid); ok(P.every(x=>x.c.every(id=>G.players[id].team===x.o)),'보호 명단은 특별지명 날 로스터 기준'); ok(P.every(x=>!x.c.includes(q.id)),'FA 영입 선수가 지명 후보');
+    const n=G.teams.length, mine=domestic(tid).length; expDraft(); ok(G.teams.length===n&&E.tid===tid&&E.pre==null,'특별지명이 구단을 또 만듦'); ok(q.team===tid,'FA 영입 선수가 남음');
+    ok(domestic(tid).length>=mine+P.length-1&&domestic(tid).length>=50,'지명 선수 합류 '+domestic(tid).length); ok(E.stage==='idle'&&E.last===G.year,'창단 마감'); } finally{ restore(); } });
+T('[창단 12-12 AI 동일 규칙] AI가 맡는 신생 구단도 같은 날 단장이 정해지고 같은 선수단으로 시작해 FA 시장에 참여하며, 세계 생성 중에는 앞당기지 않는다',()=>{ let nU, nA, tidA;
+  { const {restore}=EXP1212(true); try{ const t=expFound(); nU=domestic(t).length; } finally{ restore(); } }
+  { const {E,restore}=EXP1212(false); try{ const u0=G.user; WORLD_BUILD=1; try{ ok(expFound()===null,'세계 생성 중 창단'); }finally{ WORLD_BUILD=0; }
+      tidA=expFound(); nA=domestic(tidA).length; const t=team(tidA); ok(G.user===u0,'사용자는 그대로'); ok(t.gm&&t.gm.name,'AI 단장 선임'); ok(E.gmD===G.day,'같은 날');
+      ok(JSON.stringify(G.news||[]).includes('창단 단장 선임'),'선임 소식'); ok(!t.indie&&t.cash>=0&&tidA!==ME(),'AI FA 참가 조건');
+      const fa=Object.values(G.players).find(p=>!p.isP&&p.team!=null&&p.team!==tidA&&ovr(p)>=55); ok(Number.isFinite(needScore(tidA,fa)),'FA 수요 계산'); } finally{ restore(); } }
+  ok(nU===nA,'사용자·AI 신생 구단 선수단 '+nU+'/'+nA); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
