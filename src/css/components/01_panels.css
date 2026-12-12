@@ -91,6 +91,8 @@ tr.click{cursor:pointer}
 @keyframes sl{from{transform:translateX(24px)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){.sheet{animation:none}}
 .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-inline:calc(-1 * max(12px,env(safe-area-inset-left,0px))) calc(-1 * max(12px,env(safe-area-inset-right,0px)));padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px));background:var(--pt,var(--team-dk));border-bottom:2px solid var(--pt2,var(--team-hi))}
+/* cafe 12-12 (phone): a popup sheet never runs past the visible screen (browser toolbar, notch) and its header with × stays on top while the body scrolls */
+@media (max-width:900px){.scrim:not(.detail-page-wrap){height:100vh;height:100dvh;bottom:auto}.scrim:not(.detail-page-wrap)>.sheet{max-height:100vh;max-height:100dvh}.scrim:not(.detail-page-wrap)>.sheet:not(.pf-screen)>.sheet-head{position:sticky;top:0;z-index:6}}
 .sheet-head .eyebrow{color:#d5dee6}
 .sheet-head h2{font-size:20px!important}
 .x{border:0;background:#00000030;color:#fff;border-radius:3px;width:36px;height:36px;font-size:16px;cursor:pointer;flex:none}
