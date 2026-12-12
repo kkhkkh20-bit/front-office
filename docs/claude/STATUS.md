@@ -14,9 +14,17 @@ Updated 2026-12-13.
 
 - Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
 
+## kit-crest-1212-ready
+
+- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Requested checks passed. Extra 12-11 has three known failures.
+
 ## cash-display-1212-ready
 
 - Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+
+## war-drs-1212-ready
+
+- Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
 
 ## rest-rule-fix-1212-ready
 

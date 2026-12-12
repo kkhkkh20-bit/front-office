@@ -313,6 +313,7 @@
       "src/engine/progression/07l_limits.js"
     ],
     "ui": [
+      "src/ui/assets/78b_club_vectors.js",
       "src/ui/runtime/00_core.js",
       "src/ui/runtime/52_reading_state.js",
       "src/ui/runtime/53_context_navigation.js",
