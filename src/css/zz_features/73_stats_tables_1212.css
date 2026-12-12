@@ -1,0 +1,31 @@
+/* The statistics table owns its scroll in both directions. */
+#app .stx-page{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;max-width:100%;overflow:hidden}
+#app .stx-page .stx-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+#app .stx-head .sec{margin:0}
+#app .stx-tabs,#app .stx-filters{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+#app .stx-tabs button{white-space:nowrap}
+#app .stx-other{position:relative;padding-inline:6px;flex:none}
+#app .stx-other summary{cursor:pointer;font-size:12px}
+#app .stx-other[open]{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#app .stx-select{display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:var(--muted)}
+#app .stx-select select{max-width:144px;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);font:inherit}
+#app .stx-note{margin:0}
+#app .stx-scroll{flex:1;min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:6px;scrollbar-width:thin}
+#app .stx-table{width:max-content;min-width:100%;border-spacing:0;border-collapse:separate;font-size:12px;font-variant-numeric:tabular-nums}
+#app .stx-table :is(th,td){padding:7px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+#app .stx-table :is(th,td):nth-child(2){text-align:left}
+#app .stx-table thead th{position:sticky;top:0;z-index:2;background:var(--panel2,var(--panel));color:var(--muted)}
+#app .stx-table th button{padding:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit;font-weight:700;white-space:nowrap}
+#app .stx-table th[aria-sort]{color:var(--ink)}
+#app .stx-table tr>th:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--panel);min-width:74px}
+#app .stx-table thead tr>th:first-child{z-index:3}
+#app .stx-table .stx-key{font-weight:700}
+#app .stx-table .stx-empty{text-align:left;color:var(--muted)}
+@media(min-width:1100px){
+  #app main.ws-frame>.stx-page{flex:1;min-height:0;overflow:hidden}
+  #app .stx-scroll{max-height:calc(100dvh / var(--z,1) - 240px)}
+}
+@media(max-width:699px){
+  #app .stx-page{width:100%;box-sizing:border-box;gap:8px}
+  #app .stx-scroll{max-height:calc(100dvh - 340px);min-height:190px}
+}

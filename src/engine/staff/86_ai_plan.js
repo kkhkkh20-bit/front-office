@@ -17,7 +17,7 @@ function aiPlanBase(rk,age,owner,cash){ if(cash<-5000)return 'rebuild'; if(rk<=3
 function aiPlanChoose(c,cur,yrs,free,prev){ const tr=c.tr, ow=c.owner; if(free)cur=null;
   /* 긴축: 시즌 뒤에 정한다(시즌 중에는 빚이 40억을 넘을 때만). 빚을 다 갚거나 네 시즌이 지나면 푼다(빚이 30억 넘게 남았으면 계속) */
   const tightIn=c.mid?c.cash<-4000:c.cash<-3000||((ow==='profit'||tr==='miser'||c.allInY)&&c.cash<-1500); /* 올인 뒤 빚이 남으면 긴축이 빨리 온다 */
-  if(cur==='tight'?(c.mid||c.cash<-3000||(c.cash<0&&yrs<4)):tightIn)return 'tight';
+  if(cur==='tight'?(c.mid||c.cash<-3000||(c.cash<0&&yrs<4)||c.over):tightIn||c.over)return 'tight'; /* longrun 12-12: a club over its affordable payroll after a losing season cuts payroll (aiPlanCtx over) */
   const winIn=3.2+(ow==='win'?1:ow==='profit'?-.4:0)+(tr==='gambler'?1.2:tr==='data'||tr==='prospect'?-.6:tr==='miser'?-.4:0)+(c.arms||0)+(c.desp||0)*1.2; /* 군비 경쟁(독주 구단이 있으면 상위권이 우승 도전을 앞당김)·벼랑 끝 단장의 승부수(86b_dynasty) */
   const bldIn=7.6+(ow==='pr'?.9:ow==='win'?.5:0)+(tr==='gambler'?1.2:tr==='data'||tr==='prospect'?-1.1:0)+(c.age>=30?-.6:c.age<=26.5?.8:0);
   const soft=()=>ow==='pr'&&c.cash>1500?'star':'next';
@@ -56,7 +56,9 @@ function aiPlanCtx(t,mid,rate){ const n=G.teams.length; rate=rate||G.teams.map(x
   /* 구단 설계가 서툰 단장은 자기 전력을 실제보다 높게 본다(무리한 우승 도전·늦은 리빌딩). 구단·연도로 고정된 값이라 난수 흐름을 건드리지 않는다 */
   const ab=t.gm?gmAbil(t.gm):null; if(ab&&!mid&&u01('plm'+G.year,t.id*13+7)<(1-ab.plan/100)*.35)rk-=2;
   let arms=0, desp=0; try{ arms=domArms(t,rk); desp=despOf(t); }catch(e){}
-  return {rk,rkL,rkS,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
+  /* longrun 12-12: over budget = the season closed with negative cash and the payroll is over 105% of what last season's books can carry (19d b3PayAfford). Off before the first played settlement */
+  let over=false; if(!mid&&!t.indie)try{ const f=G.last&&G.last.fins&&G.last.fins[t.id], A=b3PayAfford(t,sponSeason()); over=!!(f&&f.cash<0&&Number.isFinite(A)&&capPay(t.id)>A*1.05); }catch(e){}
+  return {rk,rkL,rkS,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,over,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
 /* owner 11-29 ("AI does not spend = does not really play"): long runs had 5 of 9 AI clubs rebuilding at once from the 2030s, each holding payroll at 42-64% of the cap.
    At most AI_BUILD_MAX AI clubs may START a rebuild while others are in one; a club already in its first three rebuild seasons keeps going. A club refused a new rebuild
    takes the 'next' plan (or 'star') and its title window moves to two seasons out, so the window does not push it back into a rebuild next year. Our club is not counted.

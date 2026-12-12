@@ -20,7 +20,17 @@ function b3LeanOf(t,x,r){ if(t.indie||!x)return {u:0,sh:0,v:0}; const s=Math.max
   const sh=(B3_LEAN_SH[t.owner]??.5)*((t.trust??50)<B3_MO_TR?.5:1); return {u,sh,v:Math.round(u*sh)}; }
 function b3LeanCap(r){ return Math.round(Math.max(0,(r.sign||0)+(r.fab||0))*B3_LEAN_CAP); }
 /* owner's payroll line: the payroll the parent company funds without asking (share of the salary cap by owner type and trust, parent-company events). Independent clubs have none: payroll comes from cash */
-function b3PayLine(t,fy){ if(t.indie)return 0; const m=(t.owner==='profit'?.92:t.owner==='pr'?.96:1)+((t.trust??50)>=70?.03:(t.trust??50)<35?-.03:0)+capOwnerLim(t); return Math.round(capOf(fy)*m*pcCapMul(t)); } /* + the overrun the owner already allows over the cap (capOwnerLim; the tax and the cap approval still apply) */
+function b3PayLine(t,fy){ if(t.indie)return 0; const m=(t.owner==='profit'?.92:t.owner==='pr'?.96:1)+((t.trust??50)>=70?.03:(t.trust??50)<35?-.03:0)+capOwnerLim(t); const L=Math.round(capOf(fy)*m*pcCapMul(t)); return Math.min(L,b3PayAfford(t,fy)); } /* + the overrun the owner already allows over the cap (capOwnerLim; the tax and the cap approval still apply) */
+/* longrun 12-12 (창원 16/20 seasons of negative settlement cash): the owner's payroll line ignored what the club earns, so the smallest market paid like the richest and the parent's
+   capped deficit support could never close the gap. The line now stops at what last season's books can carry: own revenue + 90% of the support cap - running costs (everything except
+   player salaries, signing bonuses, options and one-offs: surplus sweep, floor levy, luxury tax, firing/release settlements) - foreign salaries - a 10% cap allowance for bonuses; never below 70% of the cap. Every parent-company club (user and AI alike),
+   only after a played settlement (G.startY), so new worlds and the first season are unchanged. Read only, no RNG */
+const B3_AFF_SUP=.9, B3_AFF_BON=.1, B3_AFF_MIN=.7, B3_AFF_PAY={'국내 선수 연봉':1,'외국인 선수 연봉':1,'FA·다년 계약금':1,'계약 옵션 지급':1}, B3_AFF_ONE=/^모기업 광고·후원 조정|^하한 미달|^경쟁균형세|경질 정산금$|^방출 정산금/; /* one-offs and lines that follow the payroll itself */
+/* Settlement debt relief (08_season_events, longrun 12-12): payroll is within the affordable line from the last settlement. False before the first played settlement, for independent clubs and in grace seasons (b3PayAfford is Infinity there) */
+function b3Restrained(t,y){ try{ const A=b3PayAfford(t,y); return Number.isFinite(A)&&capPay(t.id)<=A; }catch(e){ return false; } }
+function b3PayAfford(t,fy){ const H=G.last, f=H&&H.y===fy-1&&G.startY!=null&&H.y>=G.startY&&H.fins?H.fins[t.id]:null; if(!f||t.indie||!Array.isArray(f.exp)||!(f.ownRev>0)||fNewBonus(t.id,fy))return Infinity; /* a new club in its grace seasons keeps the founding owner's line */
+  const cap=capOf(fy), run=sum(f.exp.filter(x=>!B3_AFF_PAY[x[0]]&&!B3_AFF_ONE.test(x[0])).map(x=>x[1]||0)), fp=(f.exp.find(x=>x[0]==='외국인 선수 연봉')||[])[1]||0;
+  return Math.round(Math.max(cap*B3_AFF_MIN,f.ownRev+supportCap(t)*B3_AFF_SUP-run-fp-cap*B3_AFF_BON)); }
 /* owner's normal FA backing (owner 12-02 follow-up: real winters have big FA deals funded by the parent company): a share of the support cap on top of the pool, by owner type. Spent money still lands in the season's books and the owner covers it only up to the support cap at settlement */
 const B3_FA_BACK={win:.3,pr:.25,profit:.2};
 function b3FaBack(t){ if(t.indie)return 0; return Math.round(supportCap(t)*(B3_FA_BACK[t.owner]??.25)); }
