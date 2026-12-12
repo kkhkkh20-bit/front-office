@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## editor-bulk-1212-ready
+
+- Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
+
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools commit a4ad8b6b2. Report and actual measurements: `pitch-calib-1212.md`, `pitch-calib-1212-before.json`, `pitch-calib-1212-after.json`.
