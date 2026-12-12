@@ -37,21 +37,25 @@ function fatigueStartStreak(p,previousGame){
 function fatigueWeekRest(p,day){
   return fatigueOn()&&p.fatRest?.tid===p.team&&p.fatRest.until>=day;
 }
+/* An active policy rests susceptible players before they reach the ordinary threshold. */
+function fatigueRestLimit(key,p,limit){
+  return key==='active'?limit*clamp(1/Math.sqrt(injGameDurF(p.inj)),.75,1):limit;
+}
 function fatigueBatterRest(tid,p,pos,day){
   if(!fatigueOn())return false;
-  const policy=FAT_REST_POLICY[fatiguePolicy(tid)];
-  const limit=pos==='C'?policy.catcher:policy.bat;
+  const key=fatiguePolicy(tid), policy=FAT_REST_POLICY[key];
+  const limit=fatigueRestLimit(key,p,pos==='C'?policy.catcher:policy.bat);
   return (p.fat||0)>=limit-(rainDh2(tid,day)?8:0);
 }
 function fatigueReliefRest(p,day){
   if(!fatigueOn())return false;
-  const policy=FAT_REST_POLICY[fatiguePolicy(p.team)];
+  const key=fatiguePolicy(p.team), limit=fatigueRestLimit(key,p,FAT_REST_POLICY[key].pen);
   const recent=p.lastApp===day-1;
-  return (p.fat||0)>=policy.pen || (recent&&(p.lastPc||0)>=policy.pen);
+  return (p.fat||0)>=limit || (recent&&(p.lastPc||0)>=limit);
 }
 function fatigueGameRisk(p,legacy,exposure=p.fat||0){
   if(!fatigueOn())return 1+Math.max(0,(p.fat||0)-60)/legacy;
-  return .23+2*Math.min(1.55,Math.max(0,exposure)/64)**2;
+  return .16+1.85*Math.min(1.30,Math.max(0,exposure)/56)**2.5;
 }
 /* Hard rest rules also apply to reserve searches. A long outing six days ago
    alone does not make a rested pitcher unavailable for another whole week. */
@@ -568,7 +572,7 @@ function applyGame(day,hid,aid,g,ps){
         const exposure=(p.fat||0)+addedFat*.35;
         p.fat=clamp((p.fat||0)+addedFat,0,100); /* 체력이 좋으면 같은 투구 수에도 덜 지친다 */ if(!ps)p.wear=(p.wear||0)+xpc/15; if(!ps){ (p.l10=p.l10||[]).push([x.outs,x.er,x.h,x.bb,x.so]); if(p.l10.length>10)p.l10.shift(); }
         if(!ps){ const h=lineFor(p,y,s.tid,'1군'); const o={g:1,gs:id===s.sp?.id?1:0,outs:x.outs,h:x.h,hr:x.hr,bb:x.bb,hbp:x.hbp||0,so:x.so,er:x.er,w:g.dec.w===id?1:0,l:g.dec.l===id?1:0,sv:g.dec.sv===id?1:0,hld:(g.dec.hld||[]).includes(id)?1:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0}; addTo(h,o); fdHist(h,s.fd&&s.fd.get(id),new Set(['P']),x.outs||0); /* 실책 출루도 시즌 기록에(수비 타구 처리율, 검수 11-08) */ glAdd(p,day,x,g.S[k==='h'?'a':'h'].tid,glDecOf(g,id),id===s.sp?.id); }
-        /* 부상 빈도: KBO 구단당 시즌 부상 이탈 7~10건 수준. 부상 병동(체질 .3 이상)은 해마다 한두 번 빠진다 */ const risk=p.inj*(id===s.sp?.id?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*staI(p)*turfM*fatigueGameRisk(p,50,exposure)*(id===s.sp?.id?1+Math.max(0,(x.pc||0)-100)/60:1)*lm/LOAD_NORM, gtag=injGameTag(hid,aid,day,ps), hit=injHit(p,day,risk,gtag,id===s.sp?.id?'sp':'rp'); const gi={o:g.S[k==='h'?'a':'h'].tid,f:g.score[k],a:g.score[k==='h'?'a':'h'],ps:ps?1:0}; if(injGameRisk(p,day)||hit)injure(p,day,{sp:id===s.sp?.id,pc:x.pc||0,load:lm,tag:gtag,st:id===s.sp?.id?'sp':'rp',gi}); else if(injNewOn())injContact(p,day,x,{P:1,tag:gtag,gi}); if(p.injFx&&!(p.injOut>0)){ p.injPlay=day; injRecover(p,x.outs||0); } /* 포스트시즌도 실전량이다. 결장 요청 강행 위험은 실제 등판 때만 적용하고 기존 난수 호출은 보존한다. */
+        /* Apply the same constitution curve to starters, relievers and hitters. */ const risk=p.inj*injGameDurF(p.inj)*(id===s.sp?.id?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*staI(p)*turfM*fatigueGameRisk(p,50,exposure)*(id===s.sp?.id?1+Math.max(0,(x.pc||0)-100)/60:1)*lm/LOAD_NORM, gtag=injGameTag(hid,aid,day,ps), hit=injHit(p,day,risk,gtag,id===s.sp?.id?'sp':'rp'); const gi={o:g.S[k==='h'?'a':'h'].tid,f:g.score[k],a:g.score[k==='h'?'a':'h'],ps:ps?1:0}; if(injGameRisk(p,day)||hit)injure(p,day,{sp:id===s.sp?.id,pc:x.pc||0,load:lm,tag:gtag,st:id===s.sp?.id?'sp':'rp',gi}); else if(injNewOn())injContact(p,day,x,{P:1,tag:gtag,gi}); if(p.injFx&&!(p.injOut>0)){ p.injPlay=day; injRecover(p,x.outs||0); } /* 포스트시즌도 실전량이다. 결장 요청 강행 위험은 실제 등판 때만 적용하고 기존 난수 호출은 보존한다. */
       } else {
         if(!ps){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); { const ps0=s.posOf[id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; } fdHist(h,s.fd&&s.fd.get(id),FP&&FP.get(id)); /* 포지션별 타석을 쌓고 대표 포지션은 가장 많이 뛴 자리 */ glAdd(p,day,x,g.S[k==='h'?'a':'h'].tid); }
         /* 선발 출장: 수비 강화로 빠진 선수는 선발로 치고, 교체로 들어온 선수는 선발이 아니다 */
@@ -579,7 +583,7 @@ function applyGame(day,hid,aid,g,ps){
         const catchLoad=manageFatigue&&(s.posOf[id]==='C'||FP?.get(id)?.has('C'))?1.5:0;
         const batterLoad=manageFatigue?1+Math.min(4,Math.max(0,streak-1)*.6)+catchLoad+travel+extra*.8+(dh?4:0):0;
         if(sOut||s.order.some(q=>q.id===id)){ p.fat=clamp((p.fat||0)+((s.posOf[id]==='C'?15:s.posOf[id]==='DH'?6:10)-(p.r.vit||52)*.04+batterLoad+playStyleFatigue(s,p))*bm*(sIn?.3:sOut?.85:1),0,100); if(!ps&&!sIn)p.wear=(p.wear||0)+1; if(!ps&&(!sIn||(x.pa||0)>0)){ (p.l10=p.l10||[]).push([x.ab,x.h,x.hr,x.bb,x.rbi,x.d+x.tr*2+x.hr*3,x.sf||0,x.hbp||0]); if(p.l10.length>10)p.l10.shift(); } } /* 교체 출전도 타석에 섰으면 최근 경기에 넣는다 */
-        const bst=sIn?'sub':sOut?'out':'start', gtag=injGameTag(hid,aid,day,ps), injured=injHit(p,day,p.inj*.026*injMult(p)*turfM*fatigueGameRisk(p,60)*(sIn?.3:sOut?.85:1)*(injNewOn()?.82:1),gtag,bst), gi={o:g.S[k==='h'?'a':'h'].tid,f:g.score[k],a:g.score[k==='h'?'a':'h'],ps:ps?1:0}; /* 12-06i: .82 because contusions/fractures from pitches and slides now come from injContact */ if(injGameRisk(p,day)||injured)injure(p,day,{hbp:x.hbp||0,tag:gtag,st:bst,gi});
+        const bst=sIn?'sub':sOut?'out':'start', gtag=injGameTag(hid,aid,day,ps), injured=injHit(p,day,p.inj*injGameDurF(p.inj)*.026*injMult(p)*turfM*fatigueGameRisk(p,60)*(sIn?.3:sOut?.85:1)*(injNewOn()?.82:1),gtag,bst), gi={o:g.S[k==='h'?'a':'h'].tid,f:g.score[k],a:g.score[k==='h'?'a':'h'],ps:ps?1:0}; /* 12-06i: .82 because contusions/fractures from pitches and slides now come from injContact */ if(injGameRisk(p,day)||injured)injure(p,day,{hbp:x.hbp||0,tag:gtag,st:bst,gi});
         else if(injNewOn()&&injContact(p,day,x,{tag:gtag,gi,pos:s.posOf[id],start:!sIn})){}
         else if(p.injFx){ p.injPlay=day; injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); } /* 사구·희생타도 실전 타석(검수 11-06) */
         try{ hfGame(p,day,x,s.tid,hid+':'+aid); }catch(e){ console.error(e); } /* 헤드퍼스트 슬라이딩(구단 내규, 따로 씨앗) */
