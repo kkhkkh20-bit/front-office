@@ -88,6 +88,10 @@
     2,
     "editor"
   ],
+  "src/ui/players/72g_editor_easy.js": [
+    1,
+    "editor"
+  ],
   "src/ui/players/73_team_build.js": [
     2,
     "our team-build page (players we acquired)"

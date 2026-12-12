@@ -5,7 +5,7 @@ Updated 2026-12-12.
 ## ovr-leak-1212-ready
 
 - Cafe 12-12 (마스터쉐프): waiver list showed other clubs' TRUE overall. Shared dvSeen/ovrSeen/ovrSeenTxt (12_foreign.js, scoutShow mid; own players true). Fixed waiver list+sort, signFree, trade find sort/history, home SP duel, national team, expansion picks, AI trade-request/2차 복귀/해외 복귀 mails, posValLine and growth graph (exact report only). True-value sites allowlisted in tools/data/ovr-true-ok.json, enforced by test [스카우트 12-12]. Not changed: 93_waivers wire gate ovr>=40, sorts of public KBO players (exact by scoutReport1 rule).
-- Checks: build, static, [스카우트 12-12] 2/2, 스카우트 118/120, 12-11 127/130, 11-09b 34/34; all failures identical on main 187a92b6. same-output: all 15 hashes equal main (stored baseline is stale on main too).
+- Checks: build, static, [스카우트 12-12] 2/2, 스카우트 118/120, 12-11 127/130, 11-09b 34/34; all failures identical on main 187a92b6. same-output: all 15 hashes equal main (stored baseline is stale on main too). Merged main 0708dabc (allowlisted new 72g_editor_easy.js); after merge build/static/[스카우트 12-12]/11-09b pass.
 
 ## review89-fix-1212-ready
 
