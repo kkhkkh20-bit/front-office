@@ -46,7 +46,7 @@ function fobNews(f){ if(!f.j||G.unemp)return; const tag=f.t!=null&&team(f.t)?`${
 /* a foreign player retires here (short career: no G.ob person) */
 function fobRetire(p){ if(!fobOn()||!p||!p.foreign)return null; const K=fobKbo(p.id);
   return fobMake({id:p.id,name:p.name,nat:p.nat,foreign:p.foreign,isP:p.isP,pos:posLabel(p),age:p.age,ry:p.retY??G.year,t:K.t??p.team,ys:K.ys,war:K.war}); }
-function fobMake(o,quiet){ G.fob=G.fob||[]; const i='f'+o.id; if(G.fob.some(f=>f.i===i))return null;
+function fobMake(o,quiet){ G.fob=G.fob||[]; const i='f'+o.id; if(G.fob.some(f=>f.i===i)||(G.fobDone||[]).includes(o.id))return null;
   const k=fobNat(o.nat,o.foreign), lg=fobHomeLg(k,o.id), pJob=Math.min(.85,.35+(o.ys||0)*.08+Math.max(0,o.war||0)*.01);
   if(!o.ob&&(!(o.ys>=1)||fobU('job',o.id)>=pJob||o.age>=62))return null; /* leaves baseball: nothing stored */
   const f={i,p:o.id,n:o.name,k,lg,P:o.isP?1:0,ps:o.pos||'',t:o.t??null,ys:o.ys||0,w:+(+o.war||0).toFixed(1),ry:o.ry,a:o.age,j:null,h:[]}; if(o.ob)f.o=o.ob;
@@ -74,10 +74,12 @@ function fobYear(){ if(!fobOn()||!G.fob||G.fobY===G.year)return; G.fobY=G.year;
   for(const f of G.fob){ const ob=fobOb(f); if(ob&&ob.alt&&ob.alt.k==='abroad'&&f.j&&f.j.r!=='kr')ob.alt.t=fobJobTxt(f.j); }
   fobTrim(); }
 /* save size: drop the oldest records that are no longer working and not tied to a G.ob person */
-function fobTrim(){ const L=G.fob||[]; if(L.length<=FOB_MAX)return; const idle=L.filter(f=>!f.j&&!fobOb(f)).sort((a,b)=>a.ry-b.ry); const drop=new Set(idle.slice(0,L.length-FOB_MAX).map(f=>f.i)); G.fob=L.filter(f=>!drop.has(f.i)); }
+function fobTrim(){ const L=G.fob||[]; if(L.length<=FOB_MAX)return; const idle=L.filter(f=>!f.j&&!fobOb(f)).sort((a,b)=>a.ry-b.ry); const drop=new Set(idle.slice(0,L.length-FOB_MAX).map(f=>f.i));
+  /* review8 12-12 #2: remember the players whose record was dropped, so fobMigrate on a later load does not give the same person a new job */
+  if(drop.size){ const D=G.fobDone=G.fobDone||[]; for(const f of L)if(drop.has(f.i)&&!D.includes(f.p))D.push(f.p); } G.fob=L.filter(f=>!drop.has(f.i)); }
 /* old saves: foreigners who retired here since the game started get their record, with the job they would have taken (fixed hashes, idempotent); old foreign G.ob people get the language mark */
 function fobMigrate(){ if(!G||!G.players||!Number.isFinite(G.startY))return 0; let n=0;
-  for(const p of Object.values(G.players)){ if(!p.foreign||p.team!=null||p.retY==null||p.retY<G.startY||p.retY>G.year)continue; if((G.fob||[]).some(f=>f.i==='f'+p.id)||(G.ob||[]).some(o=>String(o.fid)===String(p.id)))continue;
+  for(const p of Object.values(G.players)){ if(!p.foreign||p.team!=null||p.retY==null||p.retY<G.startY||p.retY>G.year)continue; if((G.fob||[]).some(f=>f.i==='f'+p.id)||(G.fobDone||[]).includes(p.id)||(G.ob||[]).some(o=>String(o.fid)===String(p.id)))continue;
     const K=fobKbo(p.id); const f=fobMake({id:p.id,name:p.name,nat:p.nat,foreign:p.foreign,isP:p.isP,pos:posLabel(p),age:p.age,ry:p.retY,t:K.t,ys:K.ys,war:K.war},true); if(f){ if(f.j)f.j.y=Math.min(f.j.y,p.retY+1); n++; } }
   return n; }
 /* foreign origin of an OB, derived (no stored marker, so new worlds and old saves stay identical) */

@@ -29,7 +29,7 @@
 .am-tr{white-space:nowrap}.am-tr.up{color:var(--good)}.am-tr.dn{color:var(--bad)}
 .am-star{background:none;border:0;padding:0 2px;font-size:16px;line-height:1;color:var(--muted);cursor:pointer}.am-star.on{color:var(--warn)}
 /* 스카우트 › 관찰 명단(스카우트 1단계): 왼쪽 표·오른쪽 리포트. PC는 칸 안에서만 스크롤 */
-.obsw{display:flex;flex-direction:column;gap:12px}
+.obsw{gap:12px}
 .obsw>.card{margin:0;min-width:0}
 .obs-list{display:flex;flex-direction:column;gap:6px}
 .obs-list .chips{margin:0}
