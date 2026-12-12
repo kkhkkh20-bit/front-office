@@ -39,6 +39,7 @@ function aiExtensions(all){ const done=[];
       const AT=aiExtTerms(p,t,d,years); p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); room-=p.extNext.annual-p.sal; n++; if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years); /* 사용자 다년계약과 같은 친분·실적·기억 */ story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } }
   if(!WORLD_BUILD)try{ aiExtEarly(all,done); }catch(e){}
   if(!WORLD_BUILD&&!SOFT())try{ aiExtYoung(all,done); }catch(e){}
+  if(!WORLD_BUILD)try{ aiExtVet(all,done); }catch(e){}
   for(const x of done.filter(x=>x.d>=800).slice(0,4))wire('계약',`${tname(x.t.id)}, ${x.p.name}와(과) 비FA 다년계약 ${x.years}년 총 ${money(x.d*x.years)}`,{tid:x.t.id,ref:x.p.id});
   return done.length; }
 /* owner 11-26: AI clubs lock up good players early with long multi-year deals (2nd pass, after the unchanged pass above so its R() order stays).
@@ -75,3 +76,15 @@ function aiExtYoung(all,done){ const got=new Set(done.map(x=>x.p.id));
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); room-=p.extNext.annual-p.sal; lim--; got.add(p.id);
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`유망주 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,young:1}); } }); } /* helpers (initPers, agent terms) may draw randomness: seeded per club/year, never the main R() */
+/* cafe 12-13 (마인2라): the 34-age cap on 비FA 다년계약 is gone for every club. AI clubs may extend a 34+ pre-FA core player by the same
+   judgement as the main pass (aiExtWant: core and not dearer than his expected FA price) and the same talks (aiExtNeg); at most one a club a year,
+   2 years (agent minimum kept). Veteran economics stay in the shared functions (extDec/extFloor/extWill), so few deals happen. Separate pass after
+   the unchanged ones so the main R() order stays; seeded per club/year; off in world build */
+function aiExtVet(all,done){ const got=new Set(done.map(x=>x.p.id));
+  for(const t of G.teams)withRng(rngHash('aiExtVet',G.year,t.id),()=>{ if(t.id===ME()||t.cash<-3000)return; const pl=planOf(t); if(pl==='build')return; let room=capOf(G.year+1)*(t.mode==='contend'?1.0:.96)*aiCapMul(t)-capPay(t.id);
+    const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age>=34&&ovr(p)>=56&&faSvc(p)-(p.svc||0)<=1&&faSvc(p)-(p.svc||0)>=0).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id);
+    for(const p of C){ const ytf=faSvc(p)-(p.svc||0), years=Math.max(extMinY(p),2); const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1))));
+      if(d0-p.sal>room||(pl==='tight'&&d0>=500)||!aiExtWant(t,p,ytf,d0,years))continue; const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+      p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); got.add(p.id);
+      if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
+      story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,vet:1}); break; } }); }
