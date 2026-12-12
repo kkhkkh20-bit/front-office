@@ -102,11 +102,13 @@ function facDoneNews(tid,k,b){ const t=team(tid), nm=FAC_NEWS[k][b.lv]||FACI[k].
 
 /* --- 우리 구단 재원 경로(명명권·지자체) --- */
 function facFund(k,route){ if(G.unemp)return '맡은 구단이 없습니다.'; facInit(); const tid=G.user, t=team(tid); const e=facCanStart(tid,k); if(e)return e;
-  const I=facRouteInfo(tid,k)[route]; if(!I)return '없는 방법입니다.'; if(!I.ok)return I.why; (t.facAsk=t.facAsk||{})[route]=G.day; const lv=G.fac.it[k]||0, c=FACI[k].c[lv+1];
+  const I=facRouteInfo(tid,k)[route]; if(!I)return '없는 방법입니다.'; if(!I.ok)return I.why; const lv=G.fac.it[k]||0, c=FACI[k].c[lv+1];
+  if(!ownerCapitalOK(tid,facOwnPart(route,c)))return OWNER_CAPITAL_SHORT; (t.facAsk=t.facAsk||{})[route]=G.day;
   if(R()>=I.p)return route==='spon'?'명명권을 살 기업을 찾지 못했습니다. 성적이나 관중이 오르면 관심이 생깁니다.':`${t.city}시가 올해는 예산을 잡기 어렵다고 합니다. 지역 관계가 좋아지면 잘 됩니다.`;
   return facFundGo(tid,k,route,c); }
 function facFundGo(tid,k,route,c){ const t=team(tid), me=tid===G.user&&!G.unemp, share=route==='spon'?FAC_SPON.share:FAC_CITY.share, help=Math.round(c*share), own=facOwnPart(route,c), up=c-own; /* 명명권은 첫해 몫(up)만 먼저 받는다 */
-  let k0=ledgerPay(tid,'facB',own,{me});
+  if(!ownerCapitalOK(tid,own,!me))return OWNER_CAPITAL_SHORT;
+  ledgerPay(tid,'facB',own,{me});
   const o={src:route,help}; if(route==='spon'){ { const L=facSponCo(); o.sponN=L[Math.floor(facU('spn'+G.year,tid+k)*L.length)]; } t.facSpon={k,n:o.sponN,y0:sponSeason(),y1:sponSeason()+FAC_SPON.yrs-1,help,paid:up,miss:0}; }
   else (t.cityOb=t.cityOb||[]).push({k,city:t.city,y0:sponSeason(),d:G.day,y1:sponSeason()+FAC_CITY.yrs-1,prog:Math.round(c*FAC_CITY.prog),help,miss:0});
   const S=facSt(tid), b=facStartBuild(tid,k,o); S.inv=(S.inv||0)+c; (S.hist=S.hist||[]).push({y:G.year,d:G.day,k,lv:b.lv,c,src:route}); if(S.hist.length>40)S.hist.shift();
@@ -141,23 +143,38 @@ function facDealsYear(t){ const me=t.id===G.user&&!G.unemp, y=G.last&&G.last.y; 
 /* ===== AI 구단 구단주(모기업): 신뢰·우승 포상·운영비 절감·단장 경질 압박 =====
    우리 구단의 결산 평가를 줄인 식: 계획에 맞는 기대 순위 대비 성적, 수지, 모기업 지원을 얼마나 썼는지. 신뢰는 지원 한도(supportCap)·모기업 투자 승인에 그대로 쓰인다 */
 const AI_OWN_EXP={win:3,next:5,star:5,build:8,tight:8};
+function aiOwnerFire(t,y,legacyTrust=null){
+  const g=gmOf(t.id);
+  if(!g||g.interim)return;
+  const rankRule=t.ownerPlan?.v===2&&t.ownerPlan.y===y;
+  const grace=expYr(t.id,y)&&!expFinDisaster(t.id);
+  const legacyEligible=legacyTrust!=null&&legacyTrust<22&&G.year-(g.since??G.year)>=2&&!expYr(t.id);
+  if(rankRule?(t.trust>=ownerFireFloor(t,y)||grace):!legacyEligible)return;
+  t.trust=45;
+  const replace=()=>gmReplace(t,g,{chron:`${g.name} 단장 경질 · 구단주 신뢰 하락`,why:'구단주의 신뢰를 잃었다는 평가입니다'});
+  if(rankRule&&!legacyEligible)withRng(rngHash('owner-rating-fire',y,t.id),replace);
+  else replace();
+}
 function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
-  for(const t of G.teams){ if(t.id===ME()||t.indie)continue; const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1;
+  for(const t of G.teams){ if(t.id===ME()||t.id===G.last?.tid&&t.ownerResult?.y===h.y)continue; if(t.indie){ const rank=G.year===h.y?rankOf(t.id):ord.findIndex(o=>(o.tid??o)===t.id)+1, e=ownerSeasonSettle(t,h.y,rank||null,h.fins?.[t.id],h.fanSeason?.[t.id]); if(e)t.trust=clamp((t.trust??55)+(e.v===2?ownerSeasonDelta(e,e.delta):e.delta),0,100); if(e?.v===2)aiOwnerFire(t,h.y); continue; } const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1;
     const basis=financeHistoryOwner(t.id,h),owner=basis.owner,exp=AI_OWN_EXP[basis.plan||planOf(t)]||5, w=owner==='win'?1.3:owner==='profit'?.7:1; let d=clamp((exp-rk)*1.1*w,-6,6);
     if(h.champ===t.id)d+=5; else if(h.runner===t.id)d+=2;
     if(f){ d+=clamp((f.net+(f.back||0)-(f.capital||0))/2500,-3,3)*(owner==='profit'?1.5:1); if(f.supCap)d-=(f.support/f.supCap-.5)*3; }
     if((t.cash||0)<0)d-=3;
     if(f&&f.debt)d+=loanTrustPen(f.debt,f.ownRev||0); /* heavy loan debt, same rule as our settlement (19b) */
     try{ d+=opPromSettle(t.id,h.y,rk); }catch(e){} /* 다시 설득하며 한 성적 약속(우리와 같은 +2/-8, 94_owner_push) */
+    const evaluation=ownerSeasonSettle(t,h.y,G.year===h.y&&t.ownerPlan?.y===h.y?rankOf(t.id):rk,f,h.fanSeason?.[t.id]); if(evaluation)d+=evaluation.delta;
     if(!WORLD_BUILD&&d>0)d*=trustResDim(t.trust??55); /* owner 12-03: result gains shrink near the top (same rule as our settlement) */
-    t.trust=clamp(Math.round((t.trust??55)+d+(55-(t.trust??55))*.1),5,95);
+    const old=t.trust??55, next=Math.round(old+d+(55-old)*.1);
+    const legacyTrust=clamp(evaluation?old+ownerGoalTrust(next-old):next,5,95);
+    t.trust=evaluation?.v===2?clamp(old+ownerSeasonDelta(evaluation,next-old),0,100):legacyTrust;
     /* 우승 포상: 우리 구단과 같은 champGiftPlan(owner 12-03). 새 게임 세계 생성 중에는 예전 규칙 그대로 */
     if(h.champ===t.id){ if(WORLD_BUILD){ if(owner==='win'||owner==='pr'){ const g=Math.round(2000*EI); t.cash+=g; wire('구단',`${tfull(t)} 구단주, ${h.y}시즌 우승 포상으로 FA 영입 자금 ${money(g)} 지원`,{tid:t.id}); } } else champGiftAi(t,h.y,basis); }
     /* 적자가 나고 지원을 많이 쓴 구단에 신뢰가 낮으면 운영비 절감 지시(다음 시즌 지원 한도 축소) */
     if(f&&f.net<0&&f.supCap&&f.support>=f.supCap*.8&&t.trust<45){ const amt=Math.round(800*EI/10)*10; t.ownCut={y:sponSeason(),amt}; wire('구단',`${tfull(t)} 모기업, 운영비 절감 지시`,{tid:t.id}); }
-    /* 신뢰가 바닥이면 구단주가 단장을 바꾼다(성적 경질과 별개, 재임 2년 이상) */
-    const g=gmOf(t.id); if(g&&!g.interim&&t.trust<22&&G.year-(g.since??G.year)>=2&&!expYr(t.id)){ t.trust=45; /* 성적 경질과 같은 길: 물러난 단장 후보 명단·내부 승격·사용자 단장직 제의(검수 11-14) */
-      gmReplace(t,g,{chron:`${g.name} 단장 경질 · 구단주 신뢰 하락`,why:'구단주의 신뢰를 잃었다는 평가입니다'}); } } }
+    aiOwnerFire(t,h.y,legacyTrust);
+  }
+}
 
 /* ===== AI 구단 지출 정책: 상대 게임이라 돈을 쌓아 두지 않고 계획에 맞게 쓴다 =====
    겨울(11월 20일)과 여름(7월 1일)에 남는 돈(현금 - 완충액)을 계획별 비율로 나눠 시설·구장·스태프·팬 행사에 쓴다. 비용과 규칙은 우리 구단과 같다 */
@@ -172,14 +189,14 @@ function stadAiOrder(t,pl){ if(pl==='tight')return {L:[],n:0}; const R0=[]; for(
   R0.sort((a,b)=>a.pb-b.pb||a.c-b.c); const L=R0.map(r=>r.k), n=L.length; for(const k of AI_STAD_PREF[pl]||[])if(!L.includes(k))L.push(k); return {L,n,hi:R0.filter(r=>r.pb<=4).slice(0,2)}; }
 /* Upgrades that pay back within 4 seasons are worth dipping into part of the reserve (keeps 60% of it), as a careful GM would. City cost sharing first, same as below */
 function aiStadHi(t,pl,buf){ const St=stadOf(t.id), lo=Math.round(buf*.6); let paid=0; for(const r of stadAiOrder(t,pl).hi){ if((St.build||[]).some(b=>b.k===r.k))continue;
-    let pay=t.cash-Math.round(r.c/2)>=lo?stadCityAI(t,r.k,r.c):null; if(pay==null){ if(t.cash-r.c<lo)continue; pay=r.c; } paid+=pay; stadStartAI(t,r.k,r.c,pay); } return paid; }
+    let pay=t.cash-Math.round(r.c/2)>=lo?stadCityAI(t,r.k,r.c):null; if(pay==null){ if(t.cash-r.c<lo)continue; pay=r.c; } if(stadStartAI(t,r.k,r.c,pay))paid+=pay; } return paid; }
 function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'next', W=AI_SPEND[pl]||AI_SPEND.next; const buf=WORLD_BUILD?aiBuffer(t):aiDevReserve(t)+aiDevHold(t); let ex=(t.cash||0)-buf-(WORLD_BUILD?stadXpHold(t.id):0)-loanHold(t.id); /* loan principal due next settlement stays (19b) */ /* 시와 협의 중인 관중석 증설 구단 부담분은 남겨 둔다(37b) */
   let ops=null; if(winter){ try{ ops=aiOpsPlan(t,ex,W); ex-=ops.cash; }catch(e){} } /* 겨울: 사람 단장이 쓰는 운영 수단(부상 방지·병원·육성 방침·아카데미·응원단·버스)부터 같은 값으로 정한다(99_ai_parity) */
   const hiPay=winter&&!(WORLD_BUILD>0)&&pl!=='tight'&&stadWindow()?aiStadHi(t,pl,buf):0; ex-=hiPay;
   if(ex<800||pl==='tight')return null;
   if(!winter)ex*=.5; /* 시즌 중에는 절반만 */ const L={y:G.year,w:winter?1:0,ex:Math.round(ex),fac:0,stad:0,st:0,fan:0,ops:ops?Math.round(ops.cash):0};
   /* 시설: 계획 비중만큼, 많아야 두 건 */ const S=t.id===G.user?facSt(t.id):aiFacInit(t); /* 야인 기간 전 구단 시설은 G.fac에 있다(66_fac_ai): 따로 t.fi를 만들면 공사가 성장에 안 쓰이고 불러올 때 지워졌다(안정화 점검) */ let fb=ex*W.fac; for(let i=0;i<2&&fb>300;i++){ const c0=t.cash; const k=aiFacPlan(t,S,!winter,{force:true,budget:fb,reserve:buf}); if(!k)break; const used=Math.max(0,c0-t.cash); L.fac+=used||(S.bld[k]?S.bld[k].c-(S.bld[k].help||0):0); /* 계획 목록 밖 시설(보수 등)이면 쓴 돈만(숨은 오류 'reading c', 11-15 장기 시뮬) */ fb-=Math.max(used,300); }
-  /* 구장: 겨울에만, 계획에 맞는 항목 */ if(winter&&stadWindow()){ const St=stadOf(t.id), O=WORLD_BUILD>0?null:stadAiOrder(t,pl); let sb=ex*Math.max(W.stad,O&&O.n?.4:0); L.stad+=hiPay; for(const k of O?O.L:AI_STAD_PREF[pl]||[]){ const lv=St.lv[k]; if(lv>=STAD_MAX||(St.build||[]).some(b=>b.k===k))continue; const c=STAD_COST[lv+1], half=Math.round(c/2); if(half>sb*2||t.cash-half<buf)continue; /* 몫의 두 배까지는 한 건(먼저 구단 부담분 기준) */ let pay=stadCityAI(t,k,c); /* 우리처럼 지자체 분담부터 협의(55_capex, AI 규칙 동등 11-19) */ if(pay==null){ if(c>sb*2||t.cash-c<buf)continue; pay=c; } sb-=pay; L.stad+=pay; stadStartAI(t,k,c,pay); } }
+  /* 구장: 겨울에만, 계획에 맞는 항목 */ if(winter&&stadWindow()){ const St=stadOf(t.id), O=WORLD_BUILD>0?null:stadAiOrder(t,pl); let sb=ex*Math.max(W.stad,O&&O.n?.4:0); L.stad+=hiPay; for(const k of O?O.L:AI_STAD_PREF[pl]||[]){ const lv=St.lv[k]; if(lv>=STAD_MAX||(St.build||[]).some(b=>b.k===k))continue; const c=STAD_COST[lv+1], half=Math.round(c/2); if(half>sb*2||t.cash-half<buf)continue; /* 몫의 두 배까지는 한 건(먼저 구단 부담분 기준) */ let pay=stadCityAI(t,k,c); /* 우리처럼 지자체 분담부터 협의(55_capex, AI 규칙 동등 11-19) */ if(pay==null){ if(c>sb*2||t.cash-c<buf)continue; pay=c; } if(stadStartAI(t,k,c,pay)){ sb-=pay; L.stad+=pay; } } }
   /* 스태프: 다음 시즌 스카우트·분석원 인건비 여유(stAiPlan이 읽는다). 겨울에 다시 정한다 */ if(winter){ t.stBoost=Math.round(clamp(ex*W.st/2,0,800)); L.st=t.stBoost; }
   /* 팬 행사·지역 공헌: 인기 조금, 지역 관계 조금 */ const fb2=Math.round(Math.min(ex*W.fan-(ops?ops.fanY:0),1500)); /* 응원단 운영비로 쓴 만큼 뺀다 */ if(fb2>=200){ t.cash-=fb2; t.pop=clamp((t.pop||1)+fb2/60000,.7,1.45); cityRelAdd(t.id,fb2/500); L.fan=fb2; }
   (t.spendLog=t.spendLog||[]).push(L); if(t.spendLog.length>12)t.spendLog.shift(); return L; }
