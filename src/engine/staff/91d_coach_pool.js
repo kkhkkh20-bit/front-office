@@ -142,7 +142,7 @@ function cpSchoolFinish(P){
 function cpSchoolYear(P){
   const schools=Object.values(G.schools||{}).filter(s=>s.coach);
   const C=P.filter(x=>x.track&&x.a<CP_AGE&&(x.track.qual==null||x.src==='p'));
-  C.sort((a,b)=>Number(cpHasSchool(a))-Number(cpHasSchool(b))||b.dv-a.dv||a.id.localeCompare(b.id));
+  C.sort((a,b)=>Number(b.src==='p')-Number(a.src==='p')||Number(cpHasSchool(a))-Number(cpHasSchool(b))||b.dv-a.dv||a.id.localeCompare(b.id));
   for(const x of C.slice(0,Math.max(0,CP_SCH_N-schools.filter(s=>s.cpAssist).length))){
     const S=schools.filter(s=>!s.cpAssist).sort((a,b)=>cpTie(x,b)-cpTie(x,a)||
       cpU('cpSchool',x.id+':'+b.n+':'+G.year)-cpU('cpSchool',x.id+':'+a.n+':'+G.year))[0];

@@ -1,13 +1,17 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const {chromium} = require('playwright');
-const {startHtmlServer} = require('./lib/ui-server.cjs');
+const {buildSite} = require('./build-site.cjs');
+const {startSiteServer} = require('./lib/site-server.cjs');
 
 async function run() {
-  const server = await startHtmlServer(path.join(__dirname, '../index.html'));
-  let browser;
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'staff-world-site-'));
+  let server, browser;
   try {
+    buildSite({root:path.join(__dirname, '..'), out});
+    server = await startSiteServer(out);
     browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium'});
     for (const [width, height] of [[1366, 768], [390, 844]]) {
       const mobile = width === 390;
@@ -16,7 +20,7 @@ async function run() {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', msg => {
-        if (msg.type() === 'error' && !msg.text().includes('net::ERR_FAILED')) errors.push(msg.text());
+        if (msg.type() === 'error' && !msg.text().includes('net::ERR_FAILED')) errors.push([msg.text(), msg.location().url].join(' '));
       });
       await page.route('https://**/*', route => route.abort());
       await page.goto(server.url);
@@ -60,7 +64,10 @@ async function run() {
       await page.getByRole('button', {name:'연수·경력', exact:true}).click();
       const career = page.locator('.cp-career');
       await career.getByRole('heading', {name:/연수 중인 예비 지도자/}).waitFor();
-      assert.equal(await page.getByRole('navigation', {name:'스태프 시장'}).getByRole('button').count(), 6);
+      const tabs = page.getByRole('navigation', {name:'스태프 시장'});
+      for (const label of ['감독', '코치', '스카우트', '분석원', '연수·경력']) {
+        assert.equal(await tabs.getByRole('button', {name:label, exact:true}).count(), 1);
+      }
       const body = await career.innerText();
       for (const label of ['프로 은퇴', '드래프트 미지명', '정태건', '최성윤', '2군 투수코치', '학교·프로 재직']) {
         assert.ok(body.includes(label), `${width}px missing ${label}`);
@@ -81,7 +88,8 @@ async function run() {
     }
   } finally {
     await browser?.close();
-    await server.close();
+    await server?.close();
+    fs.rmSync(out, {recursive:true, force:true});
   }
 }
 

@@ -22707,7 +22707,9 @@ T('[지도자 세계] 실제 고교 순위가 좋은 코치는 프로 2군 후�
   ok(!!cpFirstWhy(c,'pc'),'2군 경력 한 시즌을 마치기 전에는 막음');
   G.day=dnum(y+2,11,10);
   ok(!cpFirstWhy(c,'pc'),'시즌을 마치면 승격 자격');
-  c.role='pc'; cpProHistory(c,'보직 승격',tid);
+  G.cmarket=G.cmarket.filter(x=>x.role!=='pc');
+  G.coach[tid].fp=c; G.coach[tid].pc=null;
+  ok(cpVacPromotion(tid,'pc',true)?.c===c&&G.coach[tid].pc===c&&!G.coach[tid].fp,'1군 빈자리에 실제로 내부 승격');
   ok(cpHistTxt(c.ch)[0].includes('1군 투수코치')&&c.ch.some(e=>e[4]==='fp'),'2군·1군 이력 모두 보존');
   ok(__rngState()===r&&__rngCalls()===calls,'학교 배치, 프로 등록, 경력 기록은 주 난수 불변');
 });
