@@ -23577,6 +23577,48 @@ T('[DRS 12-12 수비 기록] 리그 시즌: 포지션별 DRS·구성 리그 합 
   const fld=Object.values(G.players).filter(p=>!p.isP).map(p=>[p,seasonTotal(p,y,'1군')]).filter(([,h])=>h&&dzSeason(h)?.ch>=40);
   ok(fld.length>=15,'준비 실패: 기회 40 이상 야수 '+fld.length); const v=pctVals(fld[0][0],fld[0][1]); ok(Math.abs(v.drs-dzSeason(fld[0][1]).drs)<1e-9&&Math.abs(v.oaa-dzSeason(fld[0][1]).oaa)<1e-9,'백분위 값이 시즌 기록과 다름');
   const D=dzSeason(fld[0][1]); ok(Math.abs(D.drs-D.rows.reduce((s,r)=>s+r.drs,0))<1e-9&&Math.abs(D.oaa-D.rows.reduce((s,r)=>s+r.oaa,0))<1e-9,'시즌 합계가 포지션 행 합과 다름'); });
+T('[에디터 로고 자르기 12-12] 여백 자동 맞춤: 투명·단색 테두리를 잘라 네 변 여백이 같다',()=>{
+  const L=new Function(__w1202Src('src/ui/career/71b_photo_edit.js',['logoBg','logoBox','logoFit'])+';return {logoBg,logoBox,logoFit};')();
+  const mk=(w,h,bg,R)=>{ const px=new Uint8ClampedArray(w*h*4); for(let y=0;y<h;y++)for(let x=0;x<w;x++){ const j=(y*w+x)*4, inR=x>=R[0]&&x<R[0]+R[2]&&y>=R[1]&&y<R[1]+R[3], c=inR?[200,20,30,255]:bg; px[j]=c[0]; px[j+1]=c[1]; px[j+2]=c[2]; px[j+3]=c[3]; } return px; };
+  const V=300, m=.06;
+  for(const [bg,label] of [[[0,0,0,0],'투명'],[[250,250,246,255],'단색']]){
+    const w=120, h=90, px=mk(w,h,bg,[20,30,50,24]), b0=L.logoBg(px,w,h);
+    ok(b0&&b0.a===bg[3],label+' 배경 판정 '+JSON.stringify(b0));
+    const b=L.logoBox(px,w,h,b0,32); ok(b&&b.x===20&&b.y===30&&b.w===50&&b.h===24,label+' 내용 네모 '+JSON.stringify(b));
+    const f=L.logoFit(b,V,m), left=f.x+b.x*f.s, right=V-(f.x+(b.x+b.w)*f.s), top=f.y+b.y*f.s, bottom=V-(f.y+(b.y+b.h)*f.s);
+    ok(Math.abs(left-right)<1e-6&&Math.abs(top-bottom)<1e-6,label+' 좌우·위아래 여백이 같아야 함: '+[left,right,top,bottom].join());
+    ok(Math.abs(left-V*m)<1e-6&&top>left,label+' 긴 변(가로) 여백 '+left+' 기대 '+V*m+', 짧은 변은 더 넓게 '+top);
+  }
+  const px=mk(8,8,[10,10,10,255],[0,0,0,0]), set=(x,y,c)=>{ const j=(y*8+x)*4; px[j]=c[0]; px[j+1]=c[1]; px[j+2]=c[2]; };
+  set(7,0,[255,0,0]); set(0,7,[0,255,0]); set(7,7,[0,0,255]);
+  ok(L.logoBg(px,8,8)===null,'모서리 색이 제각각이면 지울 배경색이 없다');
+});
+T('[에디터 로고 자르기 12-12] 투명 배경 유지: 배경 지우기 결과는 알파로 남고 저장은 WebP 또는 PNG만 쓴다',()=>{
+  const F='src/ui/career/71b_photo_edit.js', L=new Function(__w1202Src(F,['logoBg','logoClearBg','logoEncode'])+';return {logoBg,logoClearBg,logoEncode};')();
+  const w=40, h=40, px=new Uint8ClampedArray(w*h*4).fill(255);
+  for(let y=10;y<30;y++)for(let x=10;x<30;x++)if(x<13||x>26||y<13||y>26){ const j=(y*w+x)*4; px[j]=210; px[j+1]=20; px[j+2]=40; }
+  const bg=L.logoBg(px,w,h); ok(bg&&bg.a===255&&bg.r===255,'흰 모서리 배경 '+JSON.stringify(bg));
+  const n=L.logoClearBg(px,w,h,bg,32), A=(x,y)=>px[(y*w+x)*4+3];
+  ok(n>0&&A(0,0)===0&&A(39,39)===0&&A(5,20)===0,'바깥 흰 배경은 투명: '+[n,A(0,0),A(39,39),A(5,20)].join());
+  ok(A(11,11)===255&&A(28,20)===255,'로고 테두리는 불투명 그대로');
+  ok(A(20,20)===255,'테두리 안쪽의 흰 부분(바깥과 이어지지 않음)은 지우지 않는다');
+  const fake=webp=>{ const calls=[]; return {calls,toDataURL(t){ calls.push(t); return t==='image/webp'&&webp?'data:image/webp;base64,AAAA':t==='image/webp'?'data:image/png;base64,BBBB':'data:'+t+';base64,CCCC'; }}; };
+  const a=fake(true), b=fake(false), big={calls:[],toDataURL(t){ this.calls.push(t); return 'data:'+t+';base64,'+'A'.repeat(100); }};
+  ok(L.logoEncode(a,.88,64000).startsWith('data:image/webp'),'WebP를 만들 수 있으면 WebP');
+  ok(L.logoEncode(b,.88,64000).startsWith('data:image/png'),'WebP를 못 만들면 PNG(투명 유지)');
+  ok(L.logoEncode(big,.88,50)==='','한도를 넘으면 빈 값(오류 안내)');
+  ok(![...a.calls,...b.calls,...big.calls].some(t=>t.includes('jpeg')),'JPEG를 요청하지 않는다: '+[...a.calls,...b.calls,...big.calls].join());
+  const src=__w1202Src(F,['lgcRender','lgcApply']);
+  ok(!src.includes('imgEnc')&&!src.includes('jpeg'),'로고 적용은 사진용 JPEG 대체(imgEnc)를 쓰지 않는다');
+  ok(src.includes('if(!c.lg.alpha){ g.fillStyle'),'바탕을 채우는 것은 투명 배경 유지를 끈 때뿐');
+});
+T('[에디터 로고 자르기 12-12] 구단·리그 로고 올리기는 모두 같은 자르기 단계(logoCrop)를 거친다',()=>{
+  const lay=__src1205k('src/ui/shell/01_layout.js'), pat=__src1205k('src/ui/players/72d_patch.js'), rse=__src1205k('src/ui/players/72f_roster_editor.js');
+  const cut=(s,a,b)=>{ const i=s.indexOf(a); return i<0?'':s.slice(i,s.indexOf(b,i+a.length)); };
+  ok(cut(lay,'function lgImgFile(','\\n}').includes('logoCrop(file,{pair:true'),'설정 로고 편집');
+  ok(cut(pat,'el.dataset.patchImage&&!edrWhy()','patchNormalizeImage(file,false').includes('if(!staff){ logoCrop(file,{pair:club'),'에디터 구단·리그 로고');
+  ok(cut(rse,"if(el.matches('[data-rse-img]'))",'patchNormalizeImage(file,false)').includes("if(tab==='c'){ logoCrop(file,{pair:false"),'로스터 에디터 구단 로고');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
