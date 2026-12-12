@@ -33,7 +33,7 @@ function relPlNote(p,b,a,code){ if(G.unemp)return; const star=ovr(p)>=56||(p.sal
   if(b>-REL_LIKE&&a<=-REL_LIKE)note('선수',`${p.name}이(가) 단장님을 싫어하는 인물로 꼽기 시작했습니다. (${why}) 다음 계약 협상에서 더 많이 요구하고, 사이가 더 나빠지면 재계약 자체를 거부합니다.`,p.id);
   else if(b<REL_LIKE&&a>=REL_LIKE&&ovr(p)>=60)note('선수',`${p.name}이(가) 단장님을 좋아하는 인물로 꼽습니다. (${why})`,p.id); }
 /* contract talks outcome for (player, club). c: ok|kept|fold|low|close|broke|home; annual/years for 'ok' */
-function relNegOut(p,tid,c,annual,years){ if(!p)return; if(c==='ok'||c==='home'){ const big=(annual||0)>=500||(annual||0)*(years||1)>=3000; return relPlGm(p,tid,c==='home'?'rtn':big?'big':'sgn'); }
+function relNegOut(p,tid,c,annual,years){ if(!p)return; if(c==='ok'||c==='home')try{ affSignCheck(p,tid,annual); }catch(e){} /* pay cut news (84e) */ if(c==='ok'||c==='home'){ const big=(annual||0)>=500||(annual||0)*(years||1)>=3000; return relPlGm(p,tid,c==='home'?'rtn':big?'big':'sgn'); }
   const k={kept:'kpt',fold:'fld',low:'low',close:'brk',broke:'brp'}[c]; if(k)relPlGm(p,tid,k); }
 /* did the player ask to leave (so a trade honours him)? */
 function relPlWantedOut(p){ return !!((p.treq&&p.treq.day!=null&&G.day-p.treq.day<365)||(p.pd&&p.pd.st>=1&&G.day-(p.pd.d||-1e9)<365)||p.aiWhy==='mood'||(p.grv&&grvHeat(p)>=12)); }

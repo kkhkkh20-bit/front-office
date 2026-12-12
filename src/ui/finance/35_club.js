@@ -130,7 +130,7 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
   const info=fxBox('fxc-info',fxHead(esc(tname(tid)),`구단 명성 ${pv}점 · 리그 ${prk}위`),
     `<div class="fx-id">${F('연고지',esc(t.patchIdentity?.displayCity||t.city)+(()=>{ const x=popClubTxt(tid,true); return t.region||x?`<small>${[t.region?esc(t.region):'',x].filter(Boolean).join(' · ')}</small>`:''; })())}${badge(tid,104)}${F('리그 순위',rk?`${rk}위<small>${ibdRec(tid)}</small>`:'-')}</div><div class="fx-facts">${F('구단 명성',`<em class="stars-t">${starTxt(prestigeStars(pv))}</em>`)}${F('구단주 성향',OWNER[t.owner]?OWNER[t.owner].label:'-')}${F('운영 방침',modeLabel(t))}${F('홈 평균 관중',A.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':'-')}</div>
     
-    <div class="fx-facts">${F('홈구장',esc(stadName(tid)))}${F('구단주 신뢰',t.trust??'-')}${F('팬 여론',pubFan)}${F('연고 시장 규모',`리그 ${mrk}위`)}</div>${noOwn?'':ownershipCard(tid,true)}${clubLoreView(tid,true)}`);
+    <div class="fx-facts">${F('홈구장',esc(stadName(tid)))}${typeof rivFactH==='function'?rivFactH(tid):''}${F('구단주 신뢰',t.trust??'-')}${F('팬 여론',pubFan)}${F('연고 시장 규모',`리그 ${mrk}위`)}</div>${noOwn?'':ownershipCard(tid,true)}${clubLoreView(tid,true)}`);
   const stars=lv=>`<em class="stars-t" title="${lv}/${FAC_MAX}단계">${starTxt(clamp(Math.round(lv/FAC_MAX*5),0,5))}</em>`;
   const fac=fxBox('fxc-fac',fxHead('훈련 시설',FAC[facLv(tid)]?FAC[facLv(tid)].l:''),FACK.map(k=>`<div class="fx-fac"><span>${FACI[k].l}</span>${stars(facLvK(tid,k))}<i>${esc(FACI[k].lv[facLvK(tid,k)]||'')}</i></div>`).join('')+`<div class="fx-fac"><span>구단 버스</span><em></em><i>${BUS[busLv(tid)]?BUS[busLv(tid)].l:'-'}</i></div>`,fb('go','club:inv','시설 투자'));
   const ci=capInfo(tid), mo=v=>`<span class="${v<0?'neg':''}">${v<0?'-'+money(-v):money(v)}</span>`;

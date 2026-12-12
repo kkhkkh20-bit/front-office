@@ -173,7 +173,7 @@ function faAppeal(p,tid,o){ const C=faCtx(); const P=[]; const t=team(tid);
   { const st=typeof schTieFa==='function'?schTieFa(p,tid):null; if(st)P.push(st); } /* alma mater close to this club (91c_school_ties) */
   { const bp=typeof bondFaParts==='function'?bondFaParts(p,tid):[]; for(const x of bp)P.push(x); } /* 동기·스승 at the club, rival the regular there (84d) */
   { const fv=ppFond(p,tid); if(fv)P.push(['단장의 공개 구애',fv/250]); }
-  { const rp=typeof relFaPart==='function'?relFaPart(p,tid):null; if(rp)P.push(rp); }
+  { const rp=typeof relFaPart==='function'?relFaPart(p,tid):null; if(rp)P.push(rp); } { const ap=typeof affFaPart==='function'?affFaPart(p,tid):null; if(ap)P.push(ap); } /* favoured/disliked club by history (84e) */
   { const fp=typeof famFaPart==='function'?famFaPart(p,tid):null; if(fp)P.push(fp); } /* 12-04: father/uncle/brother's club (84d), every club the same */ /* 12-03: favoured/disliked GM and manager of that club (84c), every club the same */
   { const lk=facXLv(tid,'locker'); if(lk)P.push(['선수 라커룸·클럽하우스',lk*FACX_FX.lockFa]); } /* 모든 구단 같은 식(39_facilities) */
   { const ft=typeof foundTie==='function'?foundTie(p,tid):0; if(ft)P.push(['단장 장학재단과의 인연',ft]); } /* 오래 운영한 장학재단은 연고 출신 FA에게 조금 끌린다(11-13) */

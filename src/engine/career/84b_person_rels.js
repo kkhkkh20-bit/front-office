@@ -75,9 +75,9 @@ function relTradeLog(tr){ if(!tr||tr.rl)return; tr.rl=1; const a=relGmKey(tr.a),
 /* 그 시즌 거래와 지난 결산 뒤 겨울 거래(연도가 하나 앞)를 모두 본다: 비시즌 거래도 한 번은 평가받는다 */
 const relTrDue=(tr,y)=>tr.y<=y&&tr.y>=y-1;
 function relTradeYear(y){ for(const tr of G.lgTrades||[]){ if(!relTrDue(tr,y)||tr.rv||!tr.ka||!tr.kb)continue; tr.rv=1; const d=tr.dv||0;
-    if(Math.abs(d)>7){ const win=d>0?tr.ka:tr.kb, lose=d>0?tr.kb:tr.ka; relAdd(win,lose,-20,'flc',win); } else relAdd(tr.ka,tr.kb,4,'fair'); }
+    if(Math.abs(d)>7){ const win=d>0?tr.ka:tr.kb, lose=d>0?tr.kb:tr.ka; relAdd(win,lose,-20,'flc',win); try{ rivEv(tr.a,tr.b,'lop'); }catch(e){} /* lopsided trade feeds the club rivalry (84e) */ } else relAdd(tr.ka,tr.kb,4,'fair'); }
   /* 우리 거래: 값은 t.rel(손해 보면 -6, 08_season_events)이고 사유만 */
-  for(const tr of G.trades||[]){ if(!relTrDue(tr,y)||tr.rlv)continue; tr.rlv=1; const g=relGmById(tr.gw); const k=g&&relKeyOf(g,'gm'); if(!k)continue; relNoteMe(k,tr.diff>7?'flc':'trd',tr.diff>7?'me':null); } }
+  for(const tr of G.trades||[]){ if(!relTrDue(tr,y)||tr.rlv)continue; tr.rlv=1; if(tr.diff>7)try{ for(const [a,b] of trPairs(tr))rivEv(a,b,'lop'); }catch(e){} const g=relGmById(tr.gw); const k=g&&relKeyOf(g,'gm'); if(!k)continue; relNoteMe(k,tr.diff>7?'flc':'trd',tr.diff>7?'me':null); } }
 function relGmById(id){ if(id==null)return null; for(const t of G.teams)if(t.gm&&t.gm.id===id)return t.gm; const x=(G.exGM||[]).find(x=>x.g&&x.g.id===id); return x?x.g:null; }
 
 /* ----- 시즌 뒤(새해 첫날, 연도가 넘어가기 전): 함께 일함·출전 기회·멘토·트레이드 평가·되돌림·정리 ----- */
@@ -119,7 +119,7 @@ function relsYear(){ if(!G.teams)return; const y=G.year; const R0=relsG();
   for(const k in R0){ const e=R0[k]; e.v=Math.round(e.v*relYearK(plIdle(e.d,/(^|\|)me(\||$)/.test(k)))*10)/10; } /* gmRelYear와 같은 식(마지막으로 바뀐 날부터 지난 날수)으로 0 쪽으로 */
   try{ relWorkYear(); }catch(e){} relSyncMe(); relPrune(); }
 /* 시즌 결산 직후(감독이 바뀌기 전): 출전 기회·멘토·트레이드 평가 */
-function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} try{ bondSeason(y); }catch(e){} }
+function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} try{ bondSeason(y); }catch(e){} try{ affSeason(y); }catch(e){} /* rivalry events + club affinity (84e) */ }
 function relsMonth(){ try{ relNetMonth(); }catch(e){} try{ gmInvMonth(); }catch(e){} relSyncMe(); }
 
 /* ----- 다른 구단 단장이 우리 단장을 부른다: 사이가 좋거나 거래하고 싶을 때 더 자주. 리그 전체에서 한 시즌 몇 번 ----- */

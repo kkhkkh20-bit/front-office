@@ -60,3 +60,7 @@ section.club-page-body.ov-club-card .ov-club-scroll{overflow:auto;overscroll-beh
 .hs5-season{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .hs5-season:last-child{border-bottom:0}
 .hs5-page p{margin:5px 0}
+/* club rivals (84e): standings mark next to our rivals, profile affinity line, editor hidden values */
+.riv-mk{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;border:1px solid var(--bad);color:var(--bad);font-size:var(--ui-caption,12px);line-height:16px;vertical-align:middle;white-space:nowrap}
+.aff-line .aff-l{margin:4px 0 8px;font-size:var(--ui-body,14px);overflow-wrap:anywhere}
+.edr-aff p{margin:4px 0;font-size:var(--ui-body,14px);overflow-wrap:anywhere}

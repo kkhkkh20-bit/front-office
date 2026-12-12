@@ -54,7 +54,7 @@ function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small mut
     <label>던지는 손${edrSel('th',p.th,EDR_TH.map(x=>[x,x]))}</label>${p.isP?'':`<label>치는 손${edrSel('bt',p.bt,EDR_BT.map(x=>[x,x]))}</label><label>주 포지션${edrSel('pos',p.pos,EDR_POS.map(k=>[k,POSK[k]||k]))}</label>`}
     <label>사기<input data-edr="mor" inputmode="numeric" value="${Math.round(p.mor??50)}" data-o="${Math.round(p.mor??50)}" autocomplete="off"></label></div>
     ${subs}<h3 class="edr-h">능력치 <span class="small muted">(${dv20()?'20-80':'100점'} 표기, ${edrDvS(20)}~${edrDvS(80)})</span></h3><div class="edr-grid2 edr-rat">${rat}</div>${p.tw&&p.tw.r?`<h3 class="edr-h">${p.isP?'타자':'투수'} 능력치 <span class="small muted">(투타겸업·이도류의 다른 쪽)</span></h3><div class="edr-grid2 edr-rat">${(p.isP?EDR_BK:EDR_PK).filter(k=>p.tw.r[k]!=null).map(k=>`<label>${esc(EDR_RL[k]||k)}<input data-edr="twr.${k}" inputmode="numeric" value="${edrDvS(p.tw.r[k])}" data-o="${edrDvS(p.tw.r[k])}" autocomplete="off"></label>`).join('')}<label>잠재력<input data-edr="twpot" inputmode="numeric" value="${edrDvS(p.tw.pot||20)}" data-o="${edrDvS(p.tw.pot||20)}" autocomplete="off"></label></div>`:''}
-    ${edrInjView(p)}
+    ${edrInjView(p)}${typeof affEditorH==='function'?affEditorH(p):''}
     <h3 class="edr-h">계약</h3><div class="edr-grid2">${ct}</div>
     <h3 class="edr-h">소속</h3>${mv}</div>`; }
 function edrGridView(S){ const tid=S.tid??G.user, g=S.g==='P'?'P':'B', K=g==='P'?EDR_PK:EDR_BK;
