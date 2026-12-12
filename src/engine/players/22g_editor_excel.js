@@ -244,9 +244,9 @@ function exlImagePut(key,cell,images){
   const off=EXL_IMAGE_OFF.includes(exlText(cell));
   const src=off?null:exlImageGet(cell,images);
   if(!off&&!src)return `그림 파일 ‘${exlText(cell)}’을 찾을 수 없습니다. 엑셀과 그림 파일을 zip 하나로 묶어 올려 주세요.`;
-  const err=patchImageSet(key,src);
+  const err=patchImageSet(key,src,images?.[exlImageRef(cell)+':small']);
   if(err)return err;
-  if(key.startsWith('club:')){ const t=G.teams[+key.slice(5)]; if(t?.logo?.img)delete t.logo.img; }
+  if(key.startsWith('club:')){ const t=G.teams[+key.slice(5)]; if(t?.logo?.img){delete t.logo.img; delete t.logo.imgSmall;} }
   else if(G.cimg){ delete G.cimg[key]; if(G.cimgO)delete G.cimgO[key]; }
   edrCommit('cosm',(key.startsWith('club:')?tfull(+key.slice(5))+' 로고':(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
   return '';
