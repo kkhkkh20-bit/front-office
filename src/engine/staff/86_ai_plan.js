@@ -9,7 +9,7 @@
  관성: 시즌이 끝나고 FA 시장이 열리기 전에 한 번, 7월 1일에 한 번만 다시 본다. 유망주 수집은 세 시즌은 이어 가고(뜻밖에 우승권이면 예외), 우승 도전은 순위가 두 계단 넘게 밀려야 접는다.
  계획은 t.plan={k,y(시작 시즌),d,prev}에 두고 t.mode(contend/mid/rebuild)·t.stance(win/next/rebuild)를 거기서 맞춘다. 화면에는 수치로 보이지 않고 리그 소식·단장 대화·트레이드 답변으로만 드러난다 */
 const AIPLAN={win:{l:'우승 도전',mode:'contend',st:'win'},next:{l:'내년 도전',mode:'mid',st:'next'},build:{l:'유망주 수집',mode:'rebuild',st:'rebuild'},tight:{l:'긴축',mode:'rebuild',st:'rebuild'},star:{l:'흥행',mode:'mid',st:'next'}};
-function planOf(t){ if(!t||t.id===ME())return null; if(t.plan&&AIPLAN[t.plan.k])return t.plan.k; return t.mode==='rebuild'?'build':t.mode==='contend'?'win':'next'; }
+function planOf(t,ai){ if(!t||t.id===ME()&&!ai)return null; /* ai: the AI rule for any club (review9 12-12 meeting quotes) */ if(t.plan&&AIPLAN[t.plan.k])return t.plan.k; return t.mode==='rebuild'?'build':t.mode==='contend'?'win':'next'; }
 function planYears(t){ return t&&t.plan?Math.max(0,sponSeason()-t.plan.y):0; }
 /* 예전 판단(순위·나이·구단주·현금 → contend/mid/rebuild). 계획이 없는 예전 저장과 점검에서 쓴다 */
 function aiPlanBase(rk,age,owner,cash){ if(cash<-5000)return 'rebuild'; if(rk<=3||(rk<=5&&owner==='win'))return 'contend'; if(rk>=8&&(age>=29.5||cash<-2000))return 'rebuild'; return 'mid'; }
@@ -130,7 +130,7 @@ function planStar(t,p){ try{ return !!p&&!p.foreign&&(starPower(p)>=15||(!!t.reg
 /* 지명권 값 배율: 우승 도전 구단도 지명권을 헐값에 넘기지 않는다(사용자 11-13: 지명권을 소중히). 싸게 내주는 건 올인·벼랑 끝 구단뿐이다 */
 const planPickMul=t=>{ const m={build:1.5,tight:1.3,win:.9,next:1,star:.95}[planOf(t)]; if(!m)return null; return t.allIn===sponSeason()?Math.min(m,.7):despOf(t)>=.5?Math.min(m,.8):m; };
 /* FA 평가액 배율 */
-function planFaMul(t,p){ const pl=planOf(t); return pl==='star'&&planStar(t,p)?1.18:pl==='build'&&p.age>=29?.85:pl==='tight'?.8:pl==='win'&&ovr(p)>=58?1.05:1; }
+function planFaMul(t,p,ai){ const pl=planOf(t,ai); return pl==='star'&&planStar(t,p)?1.18:pl==='build'&&p.age>=29?.85:pl==='tight'?.8:pl==='win'&&ovr(p)>=58?1.05:1; }
 /* 구단 카드의 운영 방침 표시(예전부터 보이던 큰 갈래만: 세부 계획은 보여 주지 않는다). 예전에는 전력 정비(mid) 구단도 '리빌딩'으로 나왔다 */
 function modeLabel(t){ return t.mode==='contend'?'우승 경쟁':t.mode==='rebuild'?'리빌딩':'전력 정비'; }
 /* 단장 대화·트레이드 센터의 '구단 사정' 한마디 */

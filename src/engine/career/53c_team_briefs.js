@@ -51,7 +51,7 @@ function tmFaBrief(tid,y,wish,choice){
     const war=h&&(h.pa||h.outs)?tmWar(warOf(h,p)):null;
     const form=f&&(f.pa||f.outs)?tmWar(warOf(f,p)):null;
     const past=prev&&(prev.pa||prev.outs)?tmWar(warOf(prev,p)):null;
-    const amount=faWorth(t,p,p.ask.years), fit=teamMeetingMarketFit(p,choice);
+    const amount=faWorthAll(t,p,p.ask.years), fit= /* review9 12-12: the same quote whether or not the user runs the club */teamMeetingMarketFit(p,choice);
     const score=(mine?warOf(mine,p):0)+fit+(slot===wish?4:0)+clamp(amount/Math.max(MIN_SAL,p.ask.annual),0,1.5);
     const miss=own?promiseInjDays(p,G.cal?.open??dnum(y,3,25),(G.cal?.end??G.day)+1):0;
     const active=depth.find(r=>r.slot===slot)?.active??0;
