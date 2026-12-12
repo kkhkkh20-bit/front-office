@@ -11626,7 +11626,8 @@ T('[카페 11-23 FA 경쟁 가격] 입찰 구단이 있으면 주간 요구액�
   const q=sntFx({grade:'C',prev:MIN_SAL,base:55}); const tq=faAsk(q).annual; q.ask.annual=q.ask0=round5(tq*1.2); G.fa.ai[q.id]={[b.t.id]:{annual:round5(b.w*.5),years:2}}; ok(faAiOk(b.t.id,q,G.fa.ai[q.id][b.t.id]),'one bidder live'); const q1=q.ask.annual; faWeek(35); ok(q.ask.annual>=q1,'1 bidder: ask never lowered '+q1+' -> '+q.ask.annual);
   const s=__fnSrc1122('src/engine/contracts/09_stoveleague.js','faWeek'); ok(s.includes('Math.max(p.ask.annual,mid)')&&s.includes('WORLD_BUILD'),'live: only up, gated in buildWorld'); });
 T('[카페 11-23 FA 수요 없음] 찾는 구단이 없으면 3주 뒤부터 예전 하한(최초 요구 40~75%) 아래로 계속 낮춰 자존심 하한(max 최저 연봉, faResv)까지 내려가고, 낮아진 값에 관심 구단이 늘어난다',()=>{
-  const p=sntFx({grade:'C',prev:MIN_SAL,base:55,age:31}); const F=G.fa; p.ask.annual=p.ask0=round5(faAsk(p).annual); const a0=p.ask0, fl=clamp(.4+(ovr(p)-52)*.04,.4,.75), old=round5(Math.max(a0*fl,MIN_SAL)), lo=Math.max(MIN_SAL,faResv(p));
+  /* Use a C-grade regular whose starting ask leaves room for demand to respond below the old floor. */
+  const p=sntFx({grade:'C',prev:MIN_SAL,base:57,age:31}); const F=G.fa; p.ask.annual=p.ask0=round5(faAsk(p).annual); const a0=p.ask0, fl=clamp(.4+(ovr(p)-52)*.04,.4,.75), old=round5(Math.max(a0*fl,MIN_SAL)), lo=Math.max(MIN_SAL,faResv(p));
   const want=()=>sum(G.teams.filter(t=>t.id!==G.user&&t.id!==p.faFrom).map(t=>faInterest(t,p))); /* daily bid chance is faInterest-driven: a cheaper ask raises it (faBargain, room checks) */ const xs=[];
   for(let s=7;s<=77;s+=7){ F.ai[p.id]={}; const a=p.ask.annual; faWeek(s); ok(p.ask.annual<=a,'no demand: ask never rises '+a+' -> '+p.ask.annual); xs.push(p.ask.annual); if(s===21){ ok(F.dry[p.id]===3,'3 dry weeks'); } }
   ok(p.ask.annual<old,'drops past the old floor '+old+' (a0 '+a0+'): '+xs.join(','));
