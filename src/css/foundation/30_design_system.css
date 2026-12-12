@@ -47,18 +47,18 @@
 /* 홈의 요약표만 12px/18px의 고정 행을 사용한다. */
 #app .home-workspace{grid-template-rows:40px 64px minmax(0,1fr) 36px;gap:var(--ui-space)}
 #app .hw-panel>header{min-height:var(--ui-panel-head);padding:4px 12px;gap:var(--ui-space)}
-#app .hw-panel>header .tc-i{min-height:var(--ui-control);font-size:var(--ui-caption);padding:5px 8px}
+
 #app .hw-panel :is(.small,.hw-hint,.hw-kicker,.hw-news-art small,.hw-news-art b,.hw-todo .td>div>span,.hw-upcoming .ug-d,.hw-upcoming .ug-o,.hw-recent){font-size:var(--ui-caption);line-height:var(--ui-caption-line)}
 #app .hw-panel :is(.hw-todo .td>div>b,.hw-finance dt,.hw-news article>p,.hw-match-teams b){font-size:var(--ui-body);line-height:var(--ui-line)}
 #app .hw-news h3{font-size:var(--ui-heading);line-height:24px}
 #app .hw-finance dd{font-family:var(--f-ui);font-size:var(--ui-title);line-height:28px;letter-spacing:0}
-#app .hw-stand :is(th,td){font-family:var(--f-ui);font-size:var(--ui-caption);line-height:16px;height:18px;padding:0 6px;vertical-align:middle}
-#app .hw-stand td button{font-size:var(--ui-caption);line-height:16px;min-height:0;height:16px;padding:0}
+#app .hw-stand :is(th,td){font-family:var(--f-ui);font-size:var(--ui-caption);line-height:16px;padding:0 6px;vertical-align:middle}
+#app .hw-stand td button{font-size:var(--ui-caption);line-height:16px;min-height:0;padding:0}
 #app .hw-metrics>div,#app .hw-metrics>.hw-record{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:24px 16px;align-content:center;align-items:center;gap:0 8px;padding:8px 12px}
 #app .hw-metrics :is(span,small){font-size:var(--ui-caption);line-height:16px}
 #app .hw-metrics b{font-family:var(--f-ui);font-size:var(--ui-title);line-height:24px;letter-spacing:0}
 #app .hw-metrics small{grid-column:1/-1}
-#app .hw-pager>.btn{height:32px;min-height:32px;line-height:20px;padding:5px 10px}
+
 #app .hw-todo .todo .td{padding-block:8px;gap:var(--ui-space)}
 
 /* 선택한 선수·계약 창도 같은 단계의 글꼴을 사용한다. */
@@ -108,7 +108,7 @@
 #app .ibm-s{font-size:var(--ui-heading);line-height:24px}
 #app .ibm .mailbody{font-size:var(--ui-body);line-height:var(--ui-line)}
 #app .hw-match-teams b{font-size:var(--ui-body);line-height:var(--ui-line)}
-#app .hw-stand :is(td,th){height:17px}
+
 #sheet .pno{font-size:var(--ui-body);line-height:20px}
 #sheet .sheet-head h2.sec{font-size:var(--ui-title)!important;line-height:28px}
 

@@ -26,19 +26,19 @@ function homePsPanel(){ const D=bkData(psYearOf(G.ps)); const nm={wc:'와일드�
   const rows=BK_R.map(r=>{ const S=bkSeries(D,r); const cur=!!S.c; const st=S.win!=null?'종료':cur?'진행 중':'대기'; const t=x=>x!=null?`${badge(x,17)}<b>${esc(tshort(x))}</b>`:'<b class="muted">미정</b>';
     return `<tr class="${cur?'own':''}${S.hi===G.user||S.lo===G.user?' me':''}"><td>${nm[r[0]]}</td><td><span class="hw-ps-t${S.win!=null&&S.win!==S.hi?' lose':''}">${t(S.hi)}</span></td><td class="num">${S.wh??0}-${S.wl??0}</td><td><span class="hw-ps-t${S.win!=null&&S.win!==S.lo?' lose':''}">${t(S.lo)}</span></td><td class="muted">${st}</td></tr>`; }).join('');
   const c=BK_R.map(r=>bkSeries(D,r).c).find(Boolean)||D.cur; const head=c&&c.round==='tb'?'순위 결정전':c?`${nm[c.round]||''} ${c.gi+1}차전 예정`:'';
-  return `<section class="hw-panel hw-stand hw-ps"><header><h2>${psYearOf(G.ps)} 포스트시즌 <small class="muted">${esc(head)}</small></h2><button class="tc-i" data-a="psOpen">대진표</button></header><table><thead><tr><th>라운드</th><th>상위</th><th>전적</th><th>하위</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`; }
+  return `<section class="hw-panel hw-stand hw-ps"><header><h2>${psYearOf(G.ps)} 포스트시즌 <small class="muted">${esc(head)}</small></h2><button class="tc-i" data-a="psOpen">대진표</button></header><div class="ui-scroll"><table><thead><tr><th>라운드</th><th>상위</th><th>전적</th><th>하위</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`; }
 /* 노트북 홈: 오늘 할 일·기사·순위·다음 경기를 고정된 본문 안에 배치한다. */
 function homeStandingPanel(){
   if(G.ps&&!G.ps.done&&typeof bkData==='function')try{ return homePsPanel(); }catch(e){} /* 가을야구 중에는 순위 대신 대진(사용자 11-08) */
   { const py=preSeasonY(); if(py){ /* 결산 뒤·개막 전: 새 시즌 0승 0패와 예상 순위(사용자 11-09) */
     const rows=projNow().map((x,i)=>`<tr class="${x.tid===G.user?'own':''}${i===4?' cut':''}"><td>${i+1}</td><td><button data-a="lteamGo" data-v="${x.tid}">${badge(x.tid,17)}<b>${esc(tnick(x.tid))}</b></button></td><td>0-0</td></tr>`).join('');
-    return `<section class="hw-panel hw-stand"><header><h2>${py} 시즌 <small class="muted">예상 순위</small></h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><table><thead><tr><th>예상</th><th style="text-align:left">구단</th><th>승-패</th></tr></thead><tbody>${rows}</tbody></table></section>`; } }
+    return `<section class="hw-panel hw-stand"><header><h2>${py} 시즌 <small class="muted">예상 순위</small></h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><div class="ui-scroll"><table><thead><tr><th>예상</th><th style="text-align:left">구단</th><th>승-패</th></tr></thead><tbody>${rows}</tbody></table></div></section>`; } }
   /* 리그 순위 + 팀 지표(득실·최근 5경기). 시즌 중엔 올해, 비시즌엔 지난 시즌 최종(사용자 11-06: 리그 팀 지표를 홈으로) */
   let {order,live,y}=standOrder(); if(!live&&!(order&&order.length)){ order=standingsNow(); live=true; } const ranks=[], L=order.map((x,i)=>{ ranks[i]=live&&i&&tieOf(order[i-1],x)?ranks[i-1]:i+1; return {...x,rank:ranks[i]}; });
   const FS0=finalStandSrc(), FS=FS0&&(FS0.cur||!live)?FS0:null; /* 한국시리즈가 끝나면 KBO 최종 순위(우승 1위·준우승 2위, 나머지는 정규시즌 순서, 카페 11-21) */
-  if(FS){ const R=finalStandRows(FS); return `<section class="hw-panel hw-stand"><header><h2>${FS.y} 최종 순위</h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><table><thead><tr><th>순위</th><th>구단</th><th>승-패</th><th>비고</th></tr></thead><tbody>${R.map(r=>`<tr class="${r.tid===G.user?'own':''}${r.rank===5?' cut':''}"><td>${r.rank}</td><td><button data-a="lteamGo" data-v="${r.tid}">${badge(r.tid,17)}<b>${esc(tnick(r.tid))}</b></button></td><td>${r.o.w!=null?`${r.o.w}-${r.o.l}${r.o.t?'-'+r.o.t:''}`:'-'}</td><td>${FS.champ===r.tid?'우승':FS.runner===r.tid?'준우승':'정규 '+r.reg+'위'}</td></tr>`).join('')}</tbody></table></section>`; }
+  if(FS){ const R=finalStandRows(FS); return `<section class="hw-panel hw-stand"><header><h2>${FS.y} 최종 순위</h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><div class="ui-scroll"><table><thead><tr><th>순위</th><th>구단</th><th>승-패</th><th>비고</th></tr></thead><tbody>${R.map(r=>`<tr class="${r.tid===G.user?'own':''}${r.rank===5?' cut':''}"><td>${r.rank}</td><td><button data-a="lteamGo" data-v="${r.tid}">${badge(r.tid,17)}<b>${esc(tnick(r.tid))}</b></button></td><td>${r.o.w!=null?`${r.o.w}-${r.o.l}${r.o.t?'-'+r.o.t:''}`:'-'}</td><td>${FS.champ===r.tid?'우승':FS.runner===r.tid?'준우승':'정규 '+r.reg+'위'}</td></tr>`).join('')}</tbody></table></div></section>`; }
   const rows=L.map((x,i)=>{ const sp=live?splitOf(x.tid):null, d=sp?sp.rs-sp.ra:null; return `<tr class="${x.tid===G.user?'own':''}${i===4?' cut':''}"><td>${x.rank}</td><td><button data-a="lteamGo" data-v="${x.tid}">${badge(x.tid,17)}<b>${esc(tnick(x.tid))}</b></button></td><td>${x.w}-${x.l}${x.t?'-'+x.t:''}</td><td>${i?gbStr(gbOf(L[0],x)):'-'}</td><td class="${d>0?'pos':d<0?'neg':''}">${sp&&sp.n?(d>0?'+':'')+d:'-'}</td><td>${live?strkPill(x.tid):'-'}</td><td>${live?fxForm(tlOf(x.tid).slice(-5)):''}</td></tr>`; }).join('');
-  return `<section class="hw-panel hw-stand"><header><h2>${live?'리그 순위':y+' 최종 순위'}</h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><table><thead><tr><th>순위</th><th>구단</th><th>승-패</th><th>차</th><th>득실</th><th title="연승·연패">연속</th><th>최근 5</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  return `<section class="hw-panel hw-stand"><header><h2>${live?'리그 순위':y+' 최종 순위'}</h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><div class="ui-scroll"><table><thead><tr><th>순위</th><th>구단</th><th>승-패</th><th>차</th><th>득실</th><th title="연승·연패">연속</th><th>최근 5</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 /* 경기 일정·결과: 지난 3경기 결과 + 다음 4경기(장소·상대 순위·우리 예상 선발). 중계로 볼 경기 결과는 숨긴다 */
 /* team form (UI audit 12-10): last 10 games + home/away split. Record, rank, streak and run differential are already on our standings row, so they are not repeated here */
@@ -142,7 +142,10 @@ function homeWorkspace(){
   const scn=typeof scnStrip==='function'?scnStrip():''; /* scenarios 12-12: goal strip */
   return `<div class="home-workspace hw-clean${dec?' has-dec':''}${scn?' has-scn':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${scn}${dec}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
 }
-/* 홈 리그 순위 칸(PC)이 줄을 다 담지 못하면 아래 순위부터 줄인다(우리 구단 줄은 남긴다). 전체는 칸 머리의 '전체'(UI 3단계 3-4: 앞 N줄 + 전체 보기) */
-function homeStandFit(){ if(typeof document==='undefined')return; const s=document.querySelector('#app .home-workspace .hw-stand'); if(!s)return; const rows=[...s.querySelectorAll('tbody tr')]; rows.forEach(r=>r.classList.remove('hw-cut')); if(innerWidth<1100)return;
-  const ch=s.querySelector('.hw-champs'), over=()=>{ const v=rows.filter(r=>!r.classList.contains('hw-cut')); const last=v[v.length-1]; return last&&last.getBoundingClientRect().bottom>s.getBoundingClientRect().bottom-(ch?ch.offsetHeight:0)+1; }; /* 12-11: leave room for the champions footer */
-  for(let i=rows.length-1;i>=1&&over();i--){ const r=rows[i]; if(r.classList.contains('own')||r.classList.contains('me'))continue; r.classList.add('hw-cut'); } }
+/* Reveal the current club on first layout without dropping lower-ranked clubs. */
+function homeStandFit(){
+  const box=document.querySelector('.hw-stand>.ui-scroll');
+  if(!box||box.scrollTop||innerWidth<1100)return;
+  const own=box.querySelector('tr.own,tr.me');
+  if(own)box.scrollTop=Math.max(0,own.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom);
+}

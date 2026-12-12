@@ -227,7 +227,7 @@ function stxTable(tab,cols,rows){
     <button type="button" data-a="stxSort" data-v="${esc(key)}">${esc(label)}${key===k?(state.dir>0?' ▲':' ▼'):''}</button></th>`).join('');
   const body=sorted.map(r=>`<tr><th scope="row"><button class="lnk" data-a="player" data-v="${r.id}">${esc(r.name)}</button></th>
     ${cols.map(([key,,fmt])=>`<td class="${key===k?'stx-key':''}">${fmt==='club'?esc(r.club):fmt==='wl'?r.wlText:stxDisplay(r[key],fmt)}</td>`).join('')}</tr>`).join('');
-  return `<div class="row between rcol-toolbar"><span></span>${control}</div><div class="stx-scroll" tabindex="0" role="region" aria-label="${STX_TABS[tab]} 표"><table class="stx-table"><thead><tr>${heads}</tr></thead>
+  return `<div class="row between rcol-toolbar"><span></span>${control}</div><div class="stx-scroll ui-scroll ui-pin" tabindex="0" role="region" aria-label="${STX_TABS[tab]} 표"><table class="stx-table"><thead><tr>${heads}</tr></thead>
     <tbody>${body||`<tr><td colspan="${all.length}" class="stx-empty">선택한 조건에 해당하는 경기 기록이 없습니다.</td></tr>`}</tbody></table></div>`;
 }
 function statsTableView(tab){
@@ -267,9 +267,7 @@ function statsTableView(tab){
   </section>`;
 }
 function statsTableTabs(tab){
-  return `<nav class="seg stx-tabs" aria-label="통계 분류">${Object.entries(STX_TABS).map(([k,l])=>
-    `<button type="button" data-a="lrec" data-v="${k}"${tab===k?' class="on" aria-current="page"':''}>${l}</button>`).join('')}
-    <details class="stx-other"><summary>더 보기</summary>${[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']].map(([k,l])=>
-      `<button type="button" data-a="lrec" data-v="${k}">${l}</button>`).join('')}</details>
-  </nav>`;
+  const extra=`<details class="stx-other"><summary>더 보기</summary>${[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']].map(([k,l])=>
+      `<button type="button" data-a="lrec" data-v="${k}">${l}</button>`).join('')}</details>`;
+  return panelTabs('stx-tabs','통계 분류','lrec',Object.entries(STX_TABS),tab,extra);
 }

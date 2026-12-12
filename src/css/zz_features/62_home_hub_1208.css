@@ -17,7 +17,7 @@
 /* ---- news hub ---- */
 @media(min-width:1100px){.fmx-hub{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .fmx-hub .fx-b{display:flex;flex-direction:column;min-height:0}
-.hub-l{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.hub-l{display:flex;flex-direction:column;min-height:0}
 .hub-it{display:flex;align-items:flex-start;gap:8px;width:100%;padding:7px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;min-width:0}
 .hub-it>div{min-width:0;flex:1}
 .hub-it b{display:block;font-size:13px;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
@@ -26,7 +26,7 @@
 .hub-s{display:block;margin-top:2px;color:var(--muted);font-size:var(--ui-caption,11px);line-height:1.4}.hub-s b{display:inline;font-size:inherit;font-weight:700;color:var(--ink)}
 .hub-rk{flex:none;width:18px;font-style:normal;font-weight:800;color:var(--acc);text-align:center;line-height:1.6}
 .hub-sns p{margin:2px 0 0;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.hub-m .hub-tabs{margin-bottom:6px}.hub-m .hub-l{max-height:none;overflow:visible}.hub-f{margin-top:8px}
+.hub-m .hub-tabs{margin-bottom:8px}.hub-m .hub-l{max-height:none;overflow:visible}.hub-f{margin-top:8px}
 /* ---- club comparison (new game) ---- */
 .tpcmp{margin:10px 0;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel)}
 .tpcmp>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}

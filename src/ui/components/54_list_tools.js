@@ -127,3 +127,10 @@ function listSheetOpen(title,html,onAction,returnTo){
 }
 window.addEventListener('keydown',e=>{if(!LIST_SHEET||e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();listSheetClose();},true);
 window.addEventListener('resize',()=>{if(LIST_SHEET&&LIST_SHEET.phone!==(innerWidth<=TWP_W))listSheetClose();});
+
+/* Local screen switches stay with their own panel, including on phones.
+   Entries are plain labels with an optional count. Filters remain separate. */
+function panelTabs(cls,label,action,entries,current,extra=''){
+  const buttons=entries.map(([key,text,count])=>`<button type="button" data-a="${esc(action)}" data-v="${esc(key)}"${key===current?' class="on" aria-current="page"':''}>${esc(text)}${count==null?'':` <i>${esc(count)}</i>`}</button>`).join('');
+  return `<nav class="ui-tabs tabs no-hoist ${cls}" aria-label="${esc(label)}">${buttons}${extra}</nav>`;
+}

@@ -6,7 +6,10 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
  const server=await startSiteServer(path.join(root,'site'));let browser;
  try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});const errors=[];
   for(const width of [1440,1366,390]){const context=await browser.newContext({viewport:{width,height:width===390?844:width===1366?768:900},isMobile:width<1100,hasTouch:width<1100});const page=await context.newPage();
-   page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());await page.goto(server.url);
+   await page.evaluate(()=>window.fronttimeOpen());
+   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   if(await page.locator('.tpn-ok').count())await page.locator('.tpn-ok').click();
    await page.evaluate(()=>{DEMO.on=false;newGame(1);fdStart();fdAdvance(false);let i=0;while(G.fd&&!G.fd.done&&i++<500)fdAdvance(true);G.tut={done:true,step:99};G.medSet=true;G.day=dnum(G.year,6,15);medInit();UI.title=false;UI.mdTab='staff';A.go('staff:med');}); /* 12-10: PC medical page is tabbed; the staff seats live on the 의무실 tab (phones ignore UI.mdTab) */
    const fit=async w=>{const L=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight}));assert.ok(L.sw<=L.w+1,w+' 가로 넘침 '+JSON.stringify(L));if(width>=1100)assert.ok(L.sh<=L.h+1,w+' PC 페이지 스크롤 '+JSON.stringify(L));};
    assert.equal(await page.locator('.mdp-r').count(),5,'의무 파트 다섯 자리');assert.ok((await page.locator('.mdp').innerText()).includes('팀닥터'));await fit('의무실');

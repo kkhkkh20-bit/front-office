@@ -176,10 +176,12 @@ function staffMarketView(){ const k=UI.smkK||'mgr'; const src=UI.smkSrc||'free';
   const fb=k==='sc'?filterBar({id:'smk-sc',inline:true,groups:[{l:'후보',a:'smkSrc',cur:src,def:'free',opts:[['free','자유 계약 후보'],['oth','다른 구단 소속']]},src==='free'&&{l:'특기',a:'scF',cur:UI.scF||'all',def:'all',opts:[['all','전체'],['P','투수 감별'],['B','타자 감별'],['hi','능력 4 이상']]}]})
     :k==='med'?filterBar({id:'smk-med',inline:true,groups:[{l:'자리',a:'medF',cur:UI.medF||'all',def:'all',opts:[['all','전체'],...MEDKEYS.map(x=>[x,MEDROLE[x].l+(medSeat(G.user,x)?'':' · 빈자리')])]}]})
     :k==='an'?filterBar({id:'smk-an',inline:true,groups:[{l:'역할',a:'anF',cur:UI.anF||'all',def:'all',opts:[['all','전체'],...Object.entries(AROLE).map(([x,v])=>[x,v.l]),['hi','능력 4 이상']]}]}):'';
-  const chips=`<div class="staff-market-toolbar"><nav class="subtabs staff-station-tabs" aria-label="스태프 시장">${K.map(([v,l])=>`<button data-a="smkK" data-v="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</nav>${fb}</div>`;
+  const chips=`<div class="staff-market-toolbar">${panelTabs('staff-station-tabs','스태프 시장','smkK',K,k)}${fb}</div>`;
   UI._smk=true; UI._smkFb=!!fb; let h=''; try{ h=k==='mgr'?mgrBody():k==='coach'?coachView():k==='sc'?scoutBody():k==='med'?medMktHtml(UI.medF&&MEDROLE[UI.medF]?UI.medF:'all'):k==='career'?cpCareerView():dataPage(); }finally{ UI._smk=false; UI._smkFb=false; }
   if((k==='sc'||k==='an')&&src==='free')h=`<div class="cmk-split">${stMineAside(k)}<div class="cmk-list">${h}</div></div>`; /* 여러 명인 스카우트·분석원도 지금 우리 인원을 옆에 두고 비교(사용자 11-08) */
   if(k==='coach'||k==='sc')h=smkPulse(k)+h;
+  const split=((k==='sc'||k==='an')&&src==='free')||(k==='coach'&&UI.crole!=='med'&&!!CROLE[UI.crole]);
+  if(fmOn()&&!split&&k!=='career')h=`<div class="ui-scroll">${h}</div>`;
   const out=csec('스태프 시장',chips+h,`<span class="small muted">${esc(stPrestigeLine().split(' · ')[0])}</span>`); return fmOn()?`<div class="ws-own sfw anl-fit smkt-fit">${out}</div>`:out; } /* PC: 자동 칸 나누기가 버튼 줄을 카드 아래로 보내던 문제. 버튼 위, 카드는 칸 안 스크롤 */
 /* 감독 후보의 사단 */
 function clanBox(x){ const L=x.clan||[]; if(!L.length)return '<p class="small muted">사단 없음 · 코치진은 그대로 유지됩니다.</p>';
@@ -213,4 +215,4 @@ function smkPulse(k){ const raids=k==='coach'?(G.cmRaid||[]).filter(cmOurs).map(
   if(!raids.length&&!news.length)return '';
   const rv=raids.map(({r,c})=>`<div class="smk-raid"><b>${badge(r.tid,14)} ${esc(tshort(r.tid))} → 우리 ${esc(CROLE[r.role].l)} ${esc(c.name)}</b><span class="small muted">${r.to!==r.role?`${esc(CROLE[r.to].l)} 승격 · `:''}연 ${money(r.sal)}(현재 ${money(c.sal)}) · ${dmd(r.exp)}까지</span><div class="row"><button class="btn small primary" data-a="cmKeep" data-v="${esc(cmRaidValue(r,'1'))}">연봉 맞춰 붙잡기</button><button class="btn small" data-a="cmKeep" data-v="${esc(cmRaidValue(r,'0'))}">+10% 설득</button><button class="btn small" data-a="cmLet" data-v="${esc(cmRaidValue(r))}">보내 주기</button></div></div>`).join('');
   const li=w=>`<li><span class="small muted">${dmd(w.d)}</span> ${esc(w.t)}</li>`, nv=news.slice(0,2).map(li).join(''), nm=news.slice(2).map(li).join(''); /* 최근 이동은 두 줄만, 나머지는 접어 목록이 더 보이게(제보 11-17) */
-  return `<div class="smk-pulse">${rv?`<div class="eyebrow">우리 코치를 노리는 제안</div>${rv}`:''}${nv?`<details class="smk-news-fold"><summary>최근 스태프 이동 ${news.length}건</summary><ul class="smk-news">${nv}${nm}</ul></details>`:''}</div>`; }
+  return `<div class="smk-pulse">${rv?`<div class="eyebrow">우리 코치를 노리는 제안</div>${rv}`:''}${nv?`<details class="smk-news-fold"><summary class="ui-disclosure">최근 스태프 이동 ${news.length}건</summary><ul class="smk-news">${nv}${nm}</ul></details>`:''}</div>`; }
