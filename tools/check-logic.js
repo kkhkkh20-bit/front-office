@@ -3,6 +3,10 @@
  사용: node tools/check-logic.js   (dist/engine.js 필요: bash build.sh). 일부만: ONLY=감사 node tools/check-logic.js
  주의: 시나리오는 큰 백틱 문자열 안에 있다. 안쪽에서 백틱을 쓰지 말고, 정규식의 \[ 같은 역슬래시는 두 번 써야 한다(한 번이면 사라져 엉뚱한 정규식이 된다). 가능하면 includes·startsWith를 쓴다. */
 const fs=require('fs'), path=require('path');
+const {compileFunction}=require('node:vm');
+const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads');
+const {runRules}=require('./lib/rule-runner.cjs');
+const {freshCache}=require('./lib/rule-world-cache.cjs');
 globalThis.__contactCoach1122Ui=()=>require('./lib/contact-coach-1122-ui.cjs')(path.join(__dirname,'..'));
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
@@ -30,8 +34,8 @@ globalThis.__domestic1057Ui=()=>require(path.join(__dirname,'lib','domestic-cont
 
 globalThis.__camp1071UiSrc=()=>require(path.join(__dirname,'lib','camp-schedule-1071-ui.cjs'))(path.join(__dirname,'..'));
 
-const ENGINE=path.join(__dirname,'..','dist','engine.js'); if(!fs.existsSync(ENGINE)){ console.error('dist/engine.js가 없습니다. bash build.sh를 먼저 실행하세요.'); process.exit(2); }
-{ let a=11,mainCalls=0; globalThis.__seed=v=>{ a=v; mainCalls=0; }; globalThis.__rngState=()=>a; globalThis.__rngCalls=()=>mainCalls; /* 통계 시나리오가 같은 난수로 비교할 수 있게 */ Math.random=()=>{ mainCalls++; a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const ENGINE=path.join(__dirname,'..','dist','engine.js'); if(isMainThread&&!fs.existsSync(ENGINE)){ console.error('dist/engine.js가 없습니다. bash build.sh를 먼저 실행하세요.'); process.exit(2); }
+{ let a=11,mainCalls=0; globalThis.__seed=v=>{ a=v; mainCalls=0; }; globalThis.__rngRestore=(state,calls)=>{ a=state; mainCalls=calls; }; globalThis.__rngState=()=>a; globalThis.__rngCalls=()=>mainCalls; /* 통계 시나리오가 같은 난수로 비교할 수 있게 */ Math.random=()=>{ mainCalls++; a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 /* check-logic.js host preamble; __dirname there is the repository tools directory. */
 globalThis.__tr644UiSrc=()=>{
   const s=fs.readFileSync(path.join(__dirname,'..','src/ui/staff/33e_scout_trip.js'),'utf8');
@@ -142,14 +146,57 @@ globalThis.__co501Actions=()=>__readSrc(path.join(__dirname,'..'),'src/ui/action
 globalThis.__bk529ActionsSrc=()=>__readSrc(path.join(__dirname,'..'),'src/ui/actions/40_actions.js');
 globalThis.__schedCalSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/league/27_calendar.js'),'utf8');return 'const UI={};const spoilG=()=>null;const esc=s=>String(s);const badge=()=>"";\n'+s.slice(0,s.indexOf('function calView('))+'\n'+s.slice(s.indexOf('function calDetail('),s.indexOf('/* 다가오는 주요 일정'))+'\n;({calGame,calDetail'+(s.includes('function calGames(')?',calGames':'')+'})';};
 const oe=console.error; console.error=()=>{};
-const env=new Function('T',fs.readFileSync(ENGINE,'utf8')+`
+const scenarios=`
 const ok=(c,msg)=>{ if(!c)throw new Error(msg); };
 /* 100구는 새 타석을 받는 경계다. 마지막 타석의 공을 자르거나 실제 투구수를 숨기지 않는다. */
 const armBoundary100=(g,k)=>{const S=g.S[k],id=S.sp.id,exceptions=(S.armEmergency||[]).filter(e=>e.id===id);let pc=0;for(const row of g.pbp.filter(r=>typeof r[1]==='number'&&r[2]===id)){if(pc>=100)ok(exceptions.some(e=>Number.isFinite(e.startPc)&&e.startPc<=pc),'예외 기록 전 100구 뒤 새 타석 시작 '+pc);pc+=row[15]?row[15].pitches.length:0;} /* an intentional walk has no pitch record (no pitches) */ok(S.box.get(id).pc===pc,'실제 공 수와 박스스코어 불일치');return true;};
 const evOK=f=>{ const e0=evalTrade; evalTrade=(...a)=>Object.assign(e0(...a),{ok:true}); try{ return f(); } finally{ evalTrade=e0; } }; /* 다른 규칙을 보는 시나리오의 준비용: 받은 제안이 값 판정(공략 방지 3)에 막히지 않게 */
 const NT_FILL=()=>Array.from({length:24},(_,i)=>({id:-1-i,o:60,isP:i<11,pos:i<13?'C':i<20?'2B':'CF'})); /* 대표팀 결과 점검용 해외파 24명(투수 11·포수 2·내야 7·외야 4): 국내 명단 몇 명만으로도 대회를 치를 수 있게 */
-const fresh=()=>{ DEMO.on=false; _achMem=achMetaFix(null); _achChamp0={}; /* 계정 도전과제(새 게임 보상: 명성·신뢰·창단 자금)는 시나리오마다 비운다: 앞 시나리오가 깬 과제가 뒤 시나리오 세계를 바꿔 순서에 따라 결과가 달랐다 */ newGame(6); fdStart(); fdAdvance(false); let g=0; while(G.fd&&!G.fd.done&&g++<500)fdAdvance(true); G.tut={done:true,step:99}; hireMgr(G.mmarket[0].id,3); G.medSet=true;
+const buildFresh=()=>{ DEMO.on=false; _achMem=achMetaFix(null); _achChamp0={}; /* 계정 도전과제(새 게임 보상: 명성·신뢰·창단 자금)는 시나리오마다 비운다: 앞 시나리오가 깬 과제가 뒤 시나리오 세계를 바꿔 순서에 따라 결과가 달랐다 */ newGame(6); fdStart(); fdAdvance(false); let g=0; while(G.fd&&!G.fd.done&&g++<500)fdAdvance(true); G.tut={done:true,step:99}; hireMgr(G.mmarket[0].id,3); G.medSet=true;
   for(const id of [...(G.fmarket||[])]){ const p=G.players[id]; try{ if(p&&!foreignCheck(G.user,p))signForeign(G.user,id); }catch(e){} } };
+/* Only direct, first-statement fresh() calls use the cache. Custom fixtures still run the initializer. */
+const freshConfig=()=>[FO_RNG===null, WORLD_BUILD, MIL_SOC_OFF, _achTxn===null,
+  PITCH_ENGINE, PLAYER_STYLES, _playStyleLegacy, DEF_SPLIT, DR_ELITE, HOME_ADV, AM_DEP_ON, CAL];
+const freshDefaults=JSON.stringify(freshConfig());
+const freshHooks=()=>[Date.now,newGame,buildWorld,buildWorld0,worldReset,fdStart,fdAdvance,
+  simGame,simGame0,outcome,applyGame,hireMgr,signForeign,foreignCheck].concat(
+  typeof localStorage==='undefined'?[]:[localStorage]
+);
+const freshOriginalHooks=freshHooks();
+const snapshotFresh=()=>({
+  G, _achMem, _achChamp0, _nmSet, _nmDay, _franC, _warLeague, _pvC, RSP0, PARK, LRULE,
+  _lkC, _tcC, _stC, _chronGame, _chronIds, _chronSources, _ldC, _slC, _intC, _pkN, _saC,
+  BIP_X, _ak, _pn, SIMDAY, _trnAiC, _tpC, _rkC, _rkD, _rkG, _domC, _domSeen, _bdG, _promoVC
+});
+const restoreFresh=s=>{
+  worldReset();
+  ({G,_achMem,_achChamp0,_nmSet,_nmDay,_franC,_warLeague,RSP0,PARK,LRULE,_lkC,_tcC,_stC,
+    _chronGame,_chronIds,_chronSources,_slC,_intC,_pkN,_saC,BIP_X,SIMDAY,_trnAiC,_tpC,
+    _rkC,_rkD,_rkG,_domC,_domSeen,_bdG,_promoVC}=s);
+  for(const [map,entries] of [[_pvC,s._pvC],[_ldC,s._ldC],[_ak,s._ak],[_pn,s._pn]]){
+    for(const [key,value] of entries)map.set(key,value);
+  }
+  DEMO.on=false;
+  _psSeen.clear();
+  // Rebuild identity-based lookups. The relationship memo can still point to a previous scenario.
+  FAME_M=null;
+  _relGk=null;
+  amNewSync();
+  syncMinSal();
+};
+const fresh=()=>{
+  if(!ruleWorld?.take()||JSON.stringify(freshConfig())!==freshDefaults||
+     freshHooks().some((hook,index)=>hook!==freshOriginalHooks[index]))return buildFresh();
+  const seed=__rngState();
+  const snapshot=ruleWorld.load(seed);
+  if(snapshot){
+    restoreFresh(snapshot.state);
+    __rngRestore(snapshot.rng,snapshot.calls);
+    return;
+  }
+  buildFresh();
+  ruleWorld.save(seed,()=>({state:snapshotFresh(),rng:__rngState(),calls:__rngCalls()}));
+};
 /* Simulate an explicit GM reply at each required report; never skip the guard
    by forcing the calendar. Hold the submitted maximum, withdraw invalid bids. */
 const replyFA=()=>{for(let i=0;i<(G.fa?.pool?.length||0)*2+2;i++){const x=faFinalWait();if(x){const turn=x.q.turn||0;faFinalAnswer(x.p.id,'keep');const after=faFinalRecord(x.p.id);if(after&&(after.q.turn||0)===turn)faFinalAnswer(x.p.id,'drop');continue;}const ll=faLastLookWait();if(ll){faLastLookDrop(ll.p.id);continue;}break;}};
@@ -23397,31 +23444,98 @@ T('[패치 12-12] 패치 id는 중복이 없고, 첫 화면 업데이트 창은 
   const ui=globalThis.__src1205k('src/ui/media/75_patch_notes.js');
   ok(/function updChip\\(/.test(ui)&&!/location\\.reload\\(\\)[^}]*setInterval/.test(ui)&&/setInterval\\(\\(\\)=>updCheck\\(true\\),600000\\)/.test(ui),'열린 탭 새 배포 칩: 10분 확인, 자동 새로고침 없음');
 });
-`);
-try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
-/* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
-const shard=process.env.RULE_SHARD;
-if(shard){
-  const m=/^(\d+)\/(\d+)$/.exec(shard);
-  const index=Number(m?.[1]), count=Number(m?.[2]);
-  if(!m||index<1||index>count||count>results.length){
-    console.log('실패  RULE_SHARD: 1부터 시작하는 번호/전체 조각 수가 필요합니다. 예: 1/8');
-    process.exit(1);
+`;
+async function main(){
+  const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
+  const entry=path.join(__dirname,'check-logic.js');
+  const standalone=typeof __filename==='string'&&__filename===entry;
+  const world=standalone&&process.env.RULE_CACHE!=='0'?freshCache(engine,scenarios,ENGINE):null;
+  const env=compileFunction(engine+scenarios,['T','ruleWorld'],isMainThread
+    ? {produceCachedData:standalone&&process.env.JOBS==='2',filename:entry}
+    : {cachedData:workerData.cachedData,filename:entry});
+  env(T,world);
+  results.forEach((test,index)=>{ test.index=index; });
+
+  if(!isMainThread){
+    parentPort.postMessage(runRules(workerData.indexes.map(i=>results[i]),{buffer:true,world}));
+    return;
   }
-  /* Balance by measured seconds (tools/data/rule-test-seconds.json, keyed by the FNV hash of the test name; refresh with tools/rule-timings-update.cjs):
-     longest first onto the lightest shard (ties: lower shard), then run each shard's tests in their original order. Unknown tests count as the median.
-     Every test still runs in exactly one shard; only the grouping changes (old: i%count round robin, 21 min worst shard vs 14 min balanced). */
-  let secs={}; try{ secs=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'data','rule-test-seconds.json'),'utf8')); }catch(e){}
-  const fnv=n=>{ let h=2166136261>>>0; for(let i=0;i<n.length;i++){ h^=n.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h.toString(16); };
-  const known=Object.values(secs).sort((a,b)=>a-b), med=known.length?known[known.length>>1]:6;
-  const order=results.map((t,i)=>({i,s:secs[fnv(String(t&&t.name!=null?t.name:t))]??med})).sort((a,b)=>b.s-a.s||a.i-b.i);
-  const load=Array(count).fill(0), own=new Array(results.length);
-  for(const o of order){ let k=0; for(let j=1;j<count;j++)if(load[j]<load[k])k=j; load[k]+=o.s; own[o.i]=k; }
-  const selected=results.filter((_,i)=>own[i]===index-1);
-  results.splice(0,results.length,...selected);
-  if(process.env.RULE_SHARD_LIST){ console.log(results.map(t=>t.name).join('\n')); process.exit(0); } /* list this shard's tests without running them (coverage check) */
+
+  const shard=process.env.RULE_SHARD;
+  function balanceRules(tests,count){
+    // Longest first onto the lightest shard, then restore registration order in each shard.
+    let seconds={};
+    try{
+      seconds=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'data','rule-test-seconds.json'),'utf8'));
+    }catch{}
+    const known=Object.values(seconds).sort((a,b)=>a-b);
+    const median=known.length?known[known.length>>1]:6;
+    const key=name=>{
+      let hash=2166136261;
+      for(let i=0;i<name.length;i++)hash=Math.imul(hash^name.charCodeAt(i),16777619);
+      return (hash>>>0).toString(16);
+    };
+    const order=tests.map((test,index)=>({index,seconds:seconds[key(String(test?.name??test))]??median}));
+    order.sort((a,b)=>b.seconds-a.seconds||a.index-b.index);
+    const load=Array(count).fill(0), assigned=new Array(tests.length);
+    for(const entry of order){
+      let next=0;
+      for(let i=1;i<count;i++)if(load[i]<load[next])next=i;
+      load[next]+=entry.seconds;
+      assigned[entry.index]=next;
+    }
+    const groups=Array.from({length:count},()=>[]);
+    tests.forEach((test,index)=>groups[assigned[index]].push(test));
+    return groups;
+  }
+  if(shard){
+    const match=/^(\d+)\/(\d+)$/.exec(shard);
+    const index=Number(match?.[1]), count=Number(match?.[2]);
+    if(!match||index<1||index>count||count>results.length){
+      console.log('실패  RULE_SHARD: 1부터 시작하는 번호/전체 조각 수가 필요합니다. 예: 1/8');
+      process.exit(1);
+    }
+    const selected=balanceRules(results,count)[index-1];
+    results.splice(0,results.length,...selected);
+    if(process.env.RULE_SHARD_LIST){ console.log(results.map(test=>test.name).join('\n')); process.exit(0); }
+  }
+  let fail=0;
+  const only=process.env.ONLY;
+  const selected=only?results.filter(test=>test.name.includes(only)):results;
+  if(!selected.length){
+    console.log('실패  ONLY='+only+' 에 해당하는 시나리오가 없습니다(0개 실행은 통과가 아님)');
+    process.exitCode=1;
+    return;
+  }
+  const jobs=standalone?(process.env.JOBS??'1'):'1';
+  if(jobs!=='1'&&jobs!=='2'){
+    console.log('실패  JOBS: 1 또는 2를 지정하세요.');
+    process.exitCode=1;
+    return;
+  }
+
+  let report;
+  if(jobs==='2'&&selected.length>1){
+    const [local,remote]=balanceRules(selected,2);
+    // One worker plus the caller. Share V8's code cache, but keep engine state in separate isolates.
+    const worker=new Worker(entry,{workerData:{engine,cachedData:env.cachedData,indexes:remote.map(t=>t.index)}});
+    const remoteReport=new Promise((resolve,reject)=>{
+      worker.once('message',resolve);
+      worker.once('error',reject);
+      worker.once('exit',code=>reject(new Error('규칙 점검 작업자 종료 ('+code+')')));
+    });
+    const localReport=runRules(local,{buffer:true,world});
+    report=[...localReport,...await remoteReport].sort((a,b)=>a.index-b.index);
+    for(const result of report)process.stdout.write(result.output);
+  }else{
+    report=runRules(selected,{world});
+  }
+  fail=report.filter(x=>x.failed).length;
+  console.log(fail?`규칙 점검: ${selected.length}개 중 ${fail}개 실패`:`규칙 점검: ${selected.length}개 모두 통과`);
+  process.exitCode=fail?1:0;
 }
-let fail=0; const ONLY=process.env.ONLY; if(ONLY){ const L=results.filter(t=>t.name.includes(ONLY)); results.length=0; results.push(...L); if(!L.length){ console.log('실패  ONLY='+ONLY+' 에 해당하는 시나리오가 없습니다(0개 실행은 통과가 아님)'); process.exit(1); } } /* ONLY=문구: 이름에 그 문구가 든 시나리오만 */ const nameSeed=n=>{ let h=2166136261>>>0; for(let i=0;i<n.length;i++){ h^=n.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h|0; }; /* 시나리오마다 이름으로 난수 시작점을 정한다: 앞에 시나리오를 더해도 뒤 시나리오의 세계가 바뀌지 않게 */
-for(const t of results){ try{ globalThis.__seed(nameSeed(t.name)); t.fn(); console.log('통과  '+t.name); }catch(e){ fail++; console.log('실패  '+t.name+'\n      → '+(process.env.STK?String(e.stack).slice(0,600):'')+String(e.message).slice(0,300)); } }
-console.error=oe;
-console.log(fail?`규칙 점검: ${results.length}개 중 ${fail}개 실패`:`규칙 점검: ${results.length}개 모두 통과`); process.exit(fail?1:0);
+main().catch(e=>{
+  if(!isMainThread)throw e;
+  console.log('준비 실패: '+String(e.stack).slice(0,400));
+  process.exitCode=1;
+}).finally(()=>{console.error=oe;});
