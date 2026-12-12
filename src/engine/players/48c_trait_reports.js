@@ -158,7 +158,7 @@ function traitWinter(y){
     const returned=(p.injHist||[]).some(h=>h.days>=45&&h.bk>=G.cal.open&&(p.gl?.y===y&&p.gl.g?.at(-1)?.[0]>=h.bk));
     if(returned&&(loss=check('recovery',.27,physical)))reason='recovery';
     else if(p.age>=34&&(loss=check('age',.16+Math.min(.12,(p.age-34)*.025),physical)))reason='age';
-    else if(rolled.length&&traitSlump(p,y)&&(loss=check('slump',.16,rolled)))reason='slump';
+    else if(rolled.length&&traitSlump(p,y)&&(loss=check('slump',.18,rolled)))reason='slump';
     if(loss){ traitChange(p,tid,y,loss,false,reason); continue; }
     if(current.length>=PLAY_STYLE_MAX)continue;
     const cands=traitCandidates(p);

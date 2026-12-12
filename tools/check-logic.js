@@ -23126,6 +23126,22 @@ T('[특성 창단] 창단 자동 배치·보강은 다른 구단의 사전 특�
   fresh();
   ok(Object.values(G.players).every(p=>!p.styIntel),'초기 세계 구성 중 나온 이적은 관찰·재적 보고가 아님');
 });
+T('[특성 겨울] 큰 부상 복귀와 30대 중반의 신체 특성 소실을 겨울에 같은 규칙으로 기록한다',()=>{
+  fresh();
+  const y=G.year, opening=G.cal.open; G.day=G.cal.end+20;
+  const players=Object.values(G.players).filter(p=>!p.isP&&!p.prospect&&p.team!=null&&!isAway(p));
+  const draw=(p,c)=>withRng(rngHash('trait-winter',y,p.id,p.team,c),R);
+  const injured=players.find(p=>draw(p,'recovery')<.27);
+  const aging=players.find(p=>p!==injured&&p.team!==injured?.team&&draw(p,'age')<.16);
+  ok(injured&&aging,'복귀·노화 판정 표본');
+  injured.age=25; injured.sty=['iron']; injured.injHist=[{days:60,bk:opening+60}]; injured.gl={y,g:[[opening+61]]};
+  aging.age=34; aging.sty=['iron']; aging.injHist=[];
+  const rng=__rngState(), calls=__rngCalls();
+  traitWinter(y); traitWinter(y);
+  ok(injured.styHistory.length===1&&injured.styHistory[0].c==='recovery'&&!playStyles(injured).includes('iron'),'큰 부상에서 복귀한 뒤 체력 특성 소실');
+  ok(aging.styHistory.length===1&&aging.styHistory[0].c==='age'&&!playStyles(aging).includes('iron'),'나이에 따른 신체 특성 소실');
+  ok(__rngState()===rng&&__rngCalls()===calls,'겨울 재실행은 중복 이력이나 본 난수를 만들지 않음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
