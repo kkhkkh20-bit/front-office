@@ -21859,6 +21859,8 @@ T('[scenarios 12-12] 기본 새 게임은 시나리오와 무관: G.scn 없음, 
   const L=__src1122('src/ui/shell/01_layout.js'); ok(L.includes('data-a="scnMode"')&&L.includes('시나리오로 시작')&&L.includes("if(st==='scn')return scnPickView();"),'새 게임 화면 카드와 단계');
   const N=__src1122('src/ui/actions/40b_actions_inbox_nav.js'); ok(N.includes('delete G.scnPick;')&&N.includes('if(sc)scnStart(sc,+v);')&&N.includes('UI.scn=null;'),'시작 동작: 미리 보기 필드는 지우고 시나리오만 적용');
 });
+/* review89 12-12: helper restored from fb89e42b3 (lost in a later merge; the four foreign-OB tests threw ReferenceError on main) */
+function fob1212Pl(pred){ const L=Object.values(G.players).filter(p=>p.foreign&&p.team!=null&&!p.isP===!p.isP); for(const p of L){ if(pred&&!pred(p))continue; p.hist=(p.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=6;k++)p.hist.push({y:G.year-k,lvl:'1군',t:p.team,war:2,pa:400,g:120}); return p; } return null; }
 T('[외국인 OB 12-12] 은퇴한 외국인 선수는 고국 리그 코치·스카우트·에이전트 기록을 얻고, 해외 구단 주요 인물과 경력 줄에 나온다(주 난수 없음, 두 번 불러도 하나)',()=>{ fresh(); G.fob=[];
   const p=fob1212Pl(q=>fobU('job',q.id)<.85&&q.age<62); ok(p,'후보 선수'); const t=p.team; p.retY=G.year; p.team=null;
   const r0=__rngCalls(); const f=fobRetire(p); ok(__rngCalls()===r0,'주 난수 그대로');
@@ -21936,6 +21938,8 @@ T('[12-12 incidents 서스펜디드] 비로 중단된 경기는 같은 상태(�
   ok(JSON.stringify(g2.pbp.slice(0,g.pbp.length))===JSON.stringify(g.pbp),'중단 전 문자 중계가 바뀜'); ok(g2.S.h.box.get(spH.id).pc===pc1,'며칠 뒤 같은 선발이 다시 던짐'); ok(g2.ev.some(x=>x.susp),'재개 문구 없음');
   const tl0=(G.sea.tl[h]||[]).length; simTo(()=>G.day>e.to); ok(!(G.suspG||[]).some(x=>x.id===e.id),'재개 뒤에도 대기 목록에 남음'); const row=(G.sea.tl[h]||[]).filter(x=>x[5]===e.to&&x[4]===a); ok(row.length===1,'재개 경기가 정규 경기로 한 번 반영되지 않음 '+row.length);
   const hp=G.players[spH.id]; ok(hp.lastStart!==e.to,'재개일에 던지지 않은 선발이 그날 선발로 기록됨'); });
+/* review89 12-12: helper restored from d0c9a96b2 (lost in a later merge; the winter-start tests threw ReferenceError on main) */
+let _winJ=null; const winGame=()=>{ DEMO.on=false; _achMem=achMetaFix(null); _achChamp0={}; if(_winJ){ G=JSON.parse(_winJ); worldReset(); return; } newGame(3,{real:true}); _winJ=JSON.stringify(G); };
 T('[winter-start 12-12] 단장 취임 새 게임은 지난 시즌 한국시리즈 다음 날 시작: 우승·시상·기록·결산이 있고 창단 드래프트는 1월 그대로',()=>{
   winGame(); const Y1=NEW_GAME_YEAR-1, H=G.history.find(h=>h.y===Y1);
   ok(G.year===Y1&&G.winS&&G.winS.y===NEW_GAME_YEAR,'시작 연도는 지난 시즌, 첫 시즌 표시');
@@ -22019,7 +22023,7 @@ T('[팀 회의 1212] FA 개장 전 내부 의견과 외부 견적은 스태프 �
   teamMeetingMarket('fa',y);
   const M=teamMeetingFind('fa',y), b=M.brief;
   ok(b.own.length===1&&b.own[0].ask===400&&b.own[0].manager&&b.own[0].coach,'내부 실제 FA 요구·의견');
-  ok(b.external.length===5&&b.external.every(x=>x.id!==b.own[0].id&&x.quote===faWorth(team(tid),G.players[x.id],x.years)),'외부 후보 5명과 기존 시장 견적');
+  ok(b.external.length===5&&b.external.every(x=>x.id!==b.own[0].id&&x.quote===faWorthAll(team(tid),G.players[x.id],x.years)),'외부 후보 5명과 공통 산식 견적'); /* review9 12-12 old->new: was faWorth (the user's branch differs from the AI one); meeting quotes now use faWorthAll for every club */
   ok(G.teams.every(t=>teamMeetingFind('fa',y,t.id).brief.own.length===1),'AI도 같은 잔류·외부 자료');
   ok(teamMeetingDecision(M)===M.staff&&teamMeetingChoose(M.id,'pitch')&&teamMeetingDecision(M)==='pitch','위임 기본과 단장 선택');
   G.fa.closed=true; G.fa.pool=[]; teamMeetingMarket('fa',y);
