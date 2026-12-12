@@ -30,6 +30,7 @@ function ourGameOn(day){return !G.unemp&&(dayGames(day).some(pair=>pair.includes
 function advance(mode,options={}){ const it=advanceSteps(mode,options); let r; do{r=it.next();}while(!r.done);return r.value; }
 function* advanceSteps(mode,options={}){
   G.matchAwait=null; // 이전 버전에서 모든 경기마다 남긴 대기는 이어받지 않는다.
+  playStyleFill(); /* traits 12-12: players created since the last advance (draft, signings, editor) get theirs once */
   const start=G.day; const o=dobj(start);
   const essential=!!options.essential, untilFA=mode==='fa';
   let target=options.target??(mode==='day'?start+1:mode==='week'?start+7:mode==='month'?dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1):start+400);
@@ -48,7 +49,7 @@ function* advanceSteps(mode,options={}){
     if(/^건강한/.test(blocker()))try{ entryManage(G.user,false); }catch(e){} /* 부족하면 감독이 먼저 2군에서 채운다 */
     if(blocker())break;
     /* 포스트시즌: 다른 팀 경기를 넘기다가 우리 경기까지 한 번에 지나치지 않게, 우리 경기 전날에 멈춘다(바로 다음 날이 우리 경기면 그 경기를 진행) */
-    if(!essential&&days>0&&(!weekly||period()==='post')&&mode!=='day'&&mode!=='watch'&&psOursOn(G.day+1)){ if(G.ps.cur.gi===0)stop('포스트시즌',`내일 ${psOursTxt()}입니다. 라인업과 선발을 확인한 뒤 진행하세요.`); break; }
+    if(!essential&&days>0&&(!weekly||period()==='post')&&mode!=='day'&&mode!=='watch'&&psOursOn(G.day+1)){ if(!G.ps?.cur?.gi||psOursAt(G.day+1)?.label)stop(psOursAt(G.day+1)?.label?'일정':'포스트시즌',`내일 ${psOursTxt()}입니다. 라인업과 선발을 확인한 뒤 진행하세요.`); break; }
     const planned=gmPlanAt(G.day+1); if(G.simPlanned&&G.simPlanned.day<=G.day)G.simPlanned=null;
     if(!options.skipMatchStop&&mode!=='watch'&&ourGameOn(G.day+1)&&(G.watchPlanned?.day===G.day+1||G.simPlanned?.day===G.day+1||(planned?.k==='attend'&&!planned.done&&gmPlanLive(G.day+1,planned))||(!essential&&typeof document!=='undefined'&&!G.unemp&&!(G.cfg&&G.cfg.psNoCast)&&psOursOn(G.day+1)))){G.matchAwait={day:G.day+1,mode,ps:psOursOn(G.day+1)};break;}
     if(evLastWarn())break; /* 관전 포함(검수 11-09z). 날짜를 넘기기 전에: 경기일이 겹쳐도 핵심 결정 마감 전 재알림이 빠지지 않게(검수 11-08) */
@@ -89,7 +90,7 @@ function seriesGames(d){const L=[],ids=new Set(),legacy=new Set(),key=g=>[g.day,
 function seriesEnd(d){const L=seriesGames(d),g=L.at(-1);let cur=g&&g.day>=d-1?[g.home,g.away]:null;for(let k=d;k>=d-1&&!cur;k--)cur=dayGames(k).find(x=>x.includes(G.user))||null;if(!cur)return true;for(let k=d+1;k<=d+5;k++){const m=dayGames(k).find(x=>x.includes(G.user));if(m)return m[0]!==cur[0]||m[1]!==cur[1];}return true;}
 function userRank(){ try{ return rankOf(G.user); }catch(e){ return 0; } }
 /* 공식 순위: 공동 순위, 순위 결정전을 치른 뒤에는 그 결과(결정전 전에는 공동 그대로, 검수 11-09zn) */
-function rankOf(tid){ const P=G.ps; if(P&&P.order){ const i=P.order.findIndex(x=>x.tid===tid); if(i>=0){ for(const x of P.tbRes||[]){ if(x.w===tid)return x.pos; if(x.l===tid)return x.pos+1; } const r=tieRank(P.order,tid); return (r===1||r===5)&&P.order.filter(x=>tieRank(P.order,x.tid)===r).length===2?r:i+1; } } return tieRank(standingsNow(),tid); } /* 정규시즌이 끝나면 공식 순위(KBO: 1·5위 동률은 결정전, 그 외는 상대 전적 → 다득점 → 전년 순위 = 결산 order와 같음). 시즌 중과 결정전(1·5위 두 팀 동률)을 치르기 전에는 공동 순위(검수 11-09zzd) */ /* 공동 순위 기준(검수 11-08: 같은 순위인데 3위 → 1위로 보임) */
+function rankOf(tid){ const P=G.ps; if(P&&P.order){ const i=P.order.findIndex(x=>x.tid===tid); if(i>=0){ if(P.regularTieOrder&&!P.cur?.regularTie)return i+1; for(const x of P.tbRes||[]){ if(x.w===tid)return x.pos; if(x.l===tid)return x.pos+1; } const r=tieRank(P.order,tid); return (r===1||r===5)&&P.order.filter(x=>tieRank(P.order,x.tid)===r).length===2?r:i+1; } } return tieRank(standingsNow(),tid); } /* 정규시즌이 끝나면 공식 순위(KBO: 1·5위 동률은 결정전, 그 외는 상대 전적 → 다득점 → 전년 순위 = 결산 order와 같음). 시즌 중과 결정전(1·5위 두 팀 동률)을 치르기 전에는 공동 순위(검수 11-09zzd) */ /* 공동 순위 기준(검수 11-08: 같은 순위인데 3위 → 1위로 보임) */
 /* 시즌 제한(현재 꺼 둠): 켜면 첫 시즌을 마치고 스토브리그 직전에서 멈춘다 */
 const GAME_VER='0.9'; const DEMO={on:false,seasons:1}; /* 무료 정식 공개: 시즌 제한 없음 */
 function demoOver(){ return DEMO.on&&G.year>=(G.startY||2026)+DEMO.seasons-1&&!G.unemp; }
@@ -176,6 +177,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(day===tradeDL())stop('일정','오늘 자정 트레이드가 마감됩니다. 남은 제안과 협상을 오늘 안에 정리하세요.');
   if(day===KD(6,1))try{ declApply(); }catch(e){} if(day===KD(8,8)){ const n=foreignOf(G.user).filter(p=>p.foreign==='용병'&&!p.ftmp&&healthy(p)).length; (n<fMaxYB(G.user,G.year)?stop:note)('일정',`외국인 선수 포스트시즌 등록 마감(8월 15일)까지 7일 남았습니다. 건강한 외국인 선수 ${n}명.`); }
   if(o.d===1&&o.m>=5&&o.m<=9&&period()==='season'){ try{ futuresReport(); }catch(e){} }
+  aiPersonalDaily();
   if(o.d===1){ try{ if(o.y===G.year)personalMonthlyPay(); }catch(e){} try{ personalMonth(); }catch(e){ console.error(e); } try{ growSnap(); }catch(e){} } /* 미결산으로 새해가 늦으면 1월 급여도 새해 처리 뒤 지급한다. */
   allStarDaily(); ggVotingDaily();
   if(day===KD(3,1)&&day<c.draft)try{ draftSeasonMail(); }catch(e){}
@@ -345,7 +347,17 @@ function seasonStandingsOrder(rows,heads,losses,runs,prev=[]){ const pct=x=>x.w/
     out.push(...grp.sort((a,b)=>(gp(b)-gp(a))||(gr(b)-gr(a))||(pr(a.tid)-pr(b.tid))||(a.tid-b.tid))); i=j; }
   return out; }
 function standingsNow(){ const r=G.sea.rec, heads=[], losses=[], runs=[]; for(const t of G.teams){ heads[t.id]=[]; losses[t.id]=[]; runs[t.id]=[]; for(const x of ((G.sea&&G.sea.tl)||[])[t.id]||[]){ if(x[0]>0)heads[t.id][x[4]]=(heads[t.id][x[4]]||0)+1; else if(x[0]<0)losses[t.id][x[4]]=(losses[t.id][x[4]]||0)+1; runs[t.id][x[4]]=(runs[t.id][x[4]]||0)+(x[1]||0); } }
-  return seasonStandingsOrder(seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0})),heads,losses,runs,(G.last&&G.last.order)||[]); } /* 실제 순위와 진출 확률이 같은 동률 규칙을 쓴다(검수 11-18 #552). 11월 신생 구단은 다음 시즌부터(검수 11-17 #161) */
+  const rows=seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0}));
+  const prev=G.last?.order||[], ordered=seasonStandingsOrder(rows,heads,losses,runs,prev);
+  if(!WORLD_BUILD)for(const group of G.cal?.postseasonGroups||[]){
+    const teams=new Set(group.teams);
+    const inGroup=ordered.filter(o=>teams.has(o.tid));
+    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev);
+    let i=0;
+    for(let j=0;j<ordered.length;j++)if(teams.has(ordered[j].tid))ordered[j]=sorted[i++];
+  }
+  return ordered;
+} /* 실제 순위와 진출 확률이 같은 동률 규칙을 쓴다(검수 11-18 #552). 11월 신생 구단은 다음 시즌부터(검수 11-17 #161) */
 const pctEq=(a,b)=>Math.abs(a.w/Math.max(1,a.w+a.l)-b.w/Math.max(1,b.w+b.l))<1e-12;
 
 

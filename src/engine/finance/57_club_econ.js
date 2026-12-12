@@ -63,9 +63,9 @@ function facDis(S,k){ const b=S&&S.bld&&S.bld[k]; return b&&!(b.pm>G.day)?FAC_DI
 const CAPEX_CD=120;
 function capexLastFin(tid){ const H=G.history||[], h=H[H.length-1]; return h&&h.fins&&h.fins[tid]; }
 function capexOddsT(tid,c){ const t=team(tid); if(!t||t.indie)return 0; const me=tid===G.user&&!G.unemp;
-  const bond=me?((G.personal&&G.personal.contacts&&G.personal.contacts['own:'+G.user]||{}).bond??30):30;
+  const bond=(me?G.personal:team(tid).gm?.personal)?.contacts?.['own:'+tid]?.bond??30;
   const f=capexLastFin(tid), deficit=f&&f.net<0?.12:0, debt=(t.cash||0)<0?.1:0;
-  let p=.38+((t.trust??55)-50)/55+(bond-30)/120+({win:.12,pr:.05,profit:-.15}[t.owner]||0)-(austOn(t)?.strict?.15:0)-c/30000-deficit-debt+(me?cwRapMod():0);
+  let p=.38+((t.trust??55)-50)/55+(bond-30)/120+({win:.12,pr:.05,profit:-.15}[t.owner]||0)-(austOn(t)?.strict?.15:0)-c/30000-deficit-debt+cwRapMod(tid);
   if(t.capexY===sponSeason())p-=.25; /* 한 시즌 두 번째 모기업 투자는 어렵다 */
   return clamp(p,.05,.9); }
 function capexWait(tid){ const t=team(tid), d=t&&t.capexD; return d!=null&&G.day-d<CAPEX_CD?d+CAPEX_CD:0; }

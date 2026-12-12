@@ -100,7 +100,8 @@ function roleFactor(t,p,dir){ const L=leagueSlots()[t.id]; if(!L)return 1;
 /* 구단 상위 6명(국내, 육성 제외): 성능을 위해 AI 작업 하나(slotsHold) 동안은 구단마다 한 번만 고른다. 그 사이 트레이드·이동(mvN)이 있으면 다시(26_trade_ai leagueSlots와 같은 기준) */
 function tvCore6(tid){ const pick6=()=>new Set(domestic(tid).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id)); const H=typeof _slHold!=='undefined'?_slHold:null; if(!H)return pick6();
   const k0=G.year+':'+G.day+':'+(G.trades||[]).length+':'+(G.mvN||0); if(!H.c6||H.c6.k0!==k0||H.c6.g!==G)H.c6={k0,g:G,m:{}}; return H.c6.m[tid]||(H.c6.m[tid]=pick6()); }
-function tval(t,p,dir){ return _slHold?tvalM(t,p,dir):slotsHold(()=>tvalM(t,p,dir)); } /* 성능(외부 검수 11-20 ①): 평가 하나 동안 리그 자리표 열쇠는 한 번만(읽기 전용) */
+function tval(t,p,dir){ const value=_slHold?tvalM(t,p,dir):slotsHold(()=>tvalM(t,p,dir));
+  return value>0&&t?value*traitMarketMul(p,t.id):value; } /* 성능(외부 검수 11-20 ①): 평가 하나 동안 리그 자리표 열쇠는 한 번만(읽기 전용) */
 function tvalM(t,p,dir){ if(!_rosM||!p||!t||!_rosM.get('tvOK')||t.id===G.user||(dir==='in'&&(_evOut||_evRole)&&!_evKey))return tval0(t,p,dir); /* 거래 평가 중(evalTrade의 _evOut·_evRole)에는 값이 그 거래 묶음에 따라 달라 묶음 열쇠(_evKey)까지 붙여 기억한다(묶음 없이 기억하면 다른 묶음 값이 쓰여 기억을 끈 계산과 결과가 달랐다, AI 규칙 동등 11-19) */ let W=_rosM.get('tv'); if(!W){ W=new WeakMap(); _rosM.set('tv',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const k=p.id+':'+dir+(dir==='in'&&(_evOut||_evRole)?'|'+_evKey:''); /* perf 12-10: 'out' values do not read the package (roleFactor 'out' returns before _evRole/_evOut) */ let v=M.get(k); if(v===undefined){ v=tval0(t,p,dir); M.set(k,v); } return v; } /* AI끼리 트레이드 평가 구간(aiTradeTryRun)에서만 같은 구단·선수·방향 값을 한 번만 계산(성능 11-18). 우리 구단이 끼는 평가(묶음 찾기)는 계산 중 값이 바뀔 수 있어 기억하지 않는다 */
 /* perf 12-10: tval0 split. tvalPre0 (projection over the years) does not depend on the trade package; only roleFactor('in') reads _evOut/_evRole.
    Inside the AI trade search (tvOK) the projection is computed once per club, player and direction; roleFactor and the factors after it stay per package, in the same order. */
@@ -332,6 +333,8 @@ function proposeTrade(tid,give,get,cash,pk,opt){
   { const ob=tradeOwnBlock(tid,get,cash,pk); if(ob)return {ok:false,msg:ob,ownCap:true}; }
   if(!isCtr&&!ni.left)return {ok:false,msg:`${gmn}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.${ni.free?'':' (우리와 맞대결하는 기간에는 경기장에서 따로 만날 수 있습니다)'}`,closed:true};
   for(const id of get){ const q=G.players[id]; if(q&&q.team===tid&&ntcFor(q,G.user)&&!ntcAskAI(q,G.user))return {ok:false,ntcNo:q.id,msg:`${gmn}: ${q.name} 선수가 트레이드 거부권을 행사했습니다. ${tshort(G.user)}행에 동의하지 않습니다(30일 뒤 다시 물을 수 있습니다).`}; } /* 상대 거부권 선수: AI 구단끼리와 같은 동의 절차·확률(ntcAskAI, 따로 된 난수) */
+  for(const id of give)traitObserve(G.players[id],tid,'trade');
+  for(const id of get)traitObserve(G.players[id],G.user,'trade');
   const e=evalTrade(tid,give,get,cash,pk);
   if(!tradeSizeOk(e))return {ok:false,msg:e.theirN>ROSTER_MAX?`${tfull(t)} 로스터가 ${ROSTER_MAX}명을 넘게 됩니다(지금 ${e.theirN0}명 → ${e.theirN}명). 받을 선수를 늘리거나 보낼 선수를 줄여 주세요.`:`${tfull(t)} 로스터가 ${ROSTER_MIN}명 아래로 내려갑니다(지금 ${e.theirN0}명 → ${e.theirN}명).`};
   if(e.capT&&e.capT.hard)return {ok:false,cap:true,msg:aiCapMsg(t,e.capT)};

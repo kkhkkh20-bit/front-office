@@ -78,6 +78,7 @@ function combineFinish(day){
       }
       ledger(tid,'etc',COMBINE_COST,{ho:'드래프트 개인 테스트'});
       t.result={...combineImpression(p,tid),who:sc.name};
+      traitObserve(p,tid,'combine',day);
       _dcc=null;
     }
   }
