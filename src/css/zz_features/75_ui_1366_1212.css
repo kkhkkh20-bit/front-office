@@ -30,6 +30,12 @@
   #app .draft-candidates .candidate-table td.cn-sch small{display:block;font-size:var(--ui-micro);color:var(--muted);line-height:1.3}
   #app .draft-candidates .candidate-table :is(th,td){padding-inline:4px}
 }
+/* PC narrower than 1366 (1280): the record column gives 16px so row content can vary without spilling */
+@media(min-width:700px) and (max-width:1365px){
+  #app .draft-candidates .candidate-table td.candidate-note{min-width:110px;max-width:110px}
+  #app .draft-candidates .candidate-table td.candidate-note .cn-l2{max-width:110px}
+  #app .draft-candidates .candidate-table .candidate-name>span{max-width:132px}
+}
 @media(max-width:699px){
   #app .draft-candidates .candidate-table td.cn-sch small{display:block;font-size:var(--ui-micro);color:var(--muted)}
   /* phone: the 관심 button sat 40-50px past the table box; the estimate cell may wrap its star range under the stars */

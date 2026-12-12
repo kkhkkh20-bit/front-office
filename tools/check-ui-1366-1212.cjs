@@ -90,10 +90,10 @@ function measureDraft(){
           if(!phone){ m.page[1]<=1?good(tag+' no page scroll'):bad(tag+' page scrolls '+m.page[1]); }
           if(vp==='1366x768'){ /* sorting still works: 언론 순위 orders the 언론 column, 스카우트 순위 the 스카 column */
             const col=async(btn,head)=>{ await page.evaluate(b=>{ document.querySelector(`[data-a="dset"][data-v="sort:${b}"]`).click(); },btn); await page.waitForTimeout(400);
-              return page.evaluate(h=>{ const t=document.querySelector('.candidate-table'); const i=[...t.tHead.rows[0].cells].findIndex(c=>c.textContent.trim()===h); return [...t.tBodies[0].rows].slice(0,8).map(r=>parseInt(r.cells[i].textContent,10)); },head); };
+              return page.evaluate(h=>{ const t=document.querySelector('.candidate-table'); const i=[...t.tHead.rows[0].cells].findIndex(c=>c.textContent.trim()===h); const R=[...t.tBodies[0].rows].slice(0,8); return {v:R.map(r=>parseInt(r.cells[i].textContent,10)), id:R.map(r=>r.querySelector('.candidate-name')?.dataset.v).join()}; },head); };
             const asc=a=>a.length>2&&a.every((v,i)=>i===0||v>=a[i-1]);
             const pr=await col('press','언론'), sc=await col('rk','스카');
-            asc(pr)&&asc(sc)&&pr.join()!==sc.join()?good(tag+' sort buttons reorder rows (언론 '+pr.slice(0,4)+' / 스카 '+sc.slice(0,4)+')'):bad(tag+' sort broken '+JSON.stringify({pr,sc})); }
+            asc(pr.v)&&asc(sc.v)&&pr.id!==sc.id?good(tag+' sort buttons reorder rows (언론 '+pr.v.slice(0,4)+' / 스카 '+sc.v.slice(0,4)+')'):bad(tag+' sort broken '+JSON.stringify({pr,sc})); }
         }
         if(SHOTS){ await page.evaluate(()=>document.querySelectorAll('#toast').forEach(n=>n.style.display='none'));
           await page.screenshot({path:path.join(SHOTS,`${screen}-${vp}-${TAG}.png`)}); }
