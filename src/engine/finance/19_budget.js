@@ -196,9 +196,13 @@ const PC_EV={cut:{p:.09,m:.7,cap:.92,t:'모기업 실적 악화',txt:'모기업 
 function pcEvOf(t,y){ const e=t&&t.pcEv; return e&&e.y===(y??sponSeason())?e:null; }
 function pcSupMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].m:1; }
 function pcCapMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].cap:1; }
+/* review9 12-12: one way to put a parent-company event on a club (the yearly draw below and the crisis scenario, 28c): the event, then the cut
+   or raise on the budget already made for that season (b3PcEv). b3 marks that the budget took it; a scenario event set before the budget was
+   made gets it on Nov 12 (pcEvYear) instead, once */
+function pcEvApply(t,y,k){ t.pcEv={y,k,d:G.day}; const E=PC_EV[k]; try{ return !!b3PcEv(t,E.m,E.cap); }catch(e){ return false; } }
 function pcEvYear(){ if(WORLD_BUILD||!G||!G.teams)return; const y=G.year+1;
-  for(const t of G.teams){ if(t.indie||(t.pcEv&&t.pcEv.y===y))continue; const r=withRng(rngHash('pcEv',y,t.id),()=>R()); let acc=0,k=null; for(const [kk,v] of Object.entries(PC_EV)){ acc+=v.p; if(r<acc){ k=kk; break; } } if(!k)continue;
-    t.pcEv={y,k,d:G.day}; const E=PC_EV[k]; try{ b3PcEv(t,E.m,E.cap); }catch(e){}
+  for(const t of G.teams){ if(t.indie||(t.pcEv&&t.pcEv.y===y)){ const e=!t.indie&&t.pcEv; if(e&&e.y===y&&e.sc&&!e.b3){ try{ if(b3PcEv(t,PC_EV[e.k].m,PC_EV[e.k].cap))e.b3=1; }catch(x){} } continue; } const r=withRng(rngHash('pcEv',y,t.id),()=>R()); let acc=0,k=null; for(const [kk,v] of Object.entries(PC_EV)){ acc+=v.p; if(r<acc){ k=kk; break; } } if(!k)continue;
+    pcEvApply(t,y,k); const E=PC_EV[k];
     if(t.id===G.user&&!G.unemp){ try{ mail('구단주',`${E.t}: ${y}시즌 지원 ${E.m<1?'축소':'확대'}`,`${E.txt}(구단주 지원 한도 약 ${Math.round((E.m-1)*100)}%).\n\n이 변화는 ${y}시즌 한 해 동안 적용됩니다. 영입 예산과 구단주 지원 요청에 그대로 반영되니 FA·연장 계획을 다시 점검하세요.`,{kind:'재정',imp:true}); }catch(e){} }
     else { try{ wire('구단',`${tshort(t.id)}, ${E.t}로 ${y}시즌 ${E.m<1?'씀씀이를 줄일 듯':'지갑을 열 듯'}`,{tid:t.id}); }catch(e){} } } }
 

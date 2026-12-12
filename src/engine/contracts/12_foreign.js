@@ -399,7 +399,7 @@ function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='�
   if(tid!==ME()&&period()!=='season'&&period()!=='post'&&yb.length>=fMaxYB(tid)&&team(tid).cash>-2000){ const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b))[0]; if(w&&ovr(w)<54)return {kind:'용병',isP:w.isP,up:w.id,upO:ovr(w)}; }
   return null; }
 /* 후보 점수: 자기 추정과 몸값만 본다. 예전에는 우리 관찰 후보에 +2점을 얹어 관찰할수록 후보를 먼저 빼앗겼다(해외 활성화 1-2: AI 관찰은 우리에게 같은 효과가 없어 한쪽만이었다) */
-function fScoreBy(tid,q){ return fAiEst(tid,q)-q.ask/(fAiHard()?800:600)+fPosNeed(tid,q)+teamMeetingAiBonus('foreign',tid,q)*2; } /* foreign meeting direction (53b) */ /* owner 11-26: hard AI pays more readily for a better foreign player */
+function fScoreBy(tid,q){ return fAiEst(tid,q)+(traitMarketMul(q,tid)-1)*50-q.ask/(fAiHard()?800:600)+fPosNeed(tid,q)+teamMeetingAiBonus('foreign',tid,q)*2; } /* foreign meeting direction (53b) */ /* owner 11-26: hard AI pays more readily for a better foreign player */
 /* Owner 12-05 (positional holes): a batter who plays a premium spot (C, SS, 2B, CF, 3B) where the club's current starter is weak scores up to +4
    (when a position dries up league-wide, clubs look abroad for it). Same for every club and our delegated pick; no RNG; off while the world is built */
 const F_POS_NEED=new Set(['C','SS','2B','CF','3B']);

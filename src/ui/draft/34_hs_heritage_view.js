@@ -47,5 +47,5 @@ function hs5CoachView(S){
   return csec('역대 감독',`<div class="hs5-list" tabindex="0" aria-label="역대 감독">${rows||emptyState('보관된 감독 기록이 없습니다.')}</div>`);
 }
 function hs5SchoolView(S,attrs){
-  return `<section class="club-page-body ws-own sch-page hs5-page" ${attrs}><div class="club-profile-grid">${hs5PrestigeView(S)}${hs5FinalRankView(S.n)}${hs5SeasonView(S.n)}${hs5AlumniView(S.n)}${hs5CoachView(S)}</div></section>`;
+  return `<section class="club-page-body ws-own sch-page hs5-page" ${attrs}><div class="club-profile-grid panel-flow">${hs5PrestigeView(S)}${hs5FinalRankView(S.n)}${hs5SeasonView(S.n)}${hs5AlumniView(S.n)}${hs5CoachView(S)}</div></section>`;
 }

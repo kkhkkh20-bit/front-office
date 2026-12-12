@@ -387,6 +387,7 @@ function fwAiWeek(){ const W=G.fwAI=G.fwAI||{}, me=ME(); delete W[me]; const M=n
       const r=origOf(G.players[id]);
       if(scNewForeignInfo(t.id,r)){
         w.k=clamp(w.k+3+(scRulesOn()?intlLv(r,t.id):lv)*3,0,100);
+        traitObserve(G.players[id],t.id,'scout');
         const p=G.players[id]; if(p.scRanges)delete p.scRanges[t.id];
       }
       return w;
@@ -397,7 +398,7 @@ function fwatchWeek(){ G.fwatch=G.fwatch||[]; const out=[]; try{ fwAiWeek(); }ca
     const k0=w.k, fresh=scNewForeignInfo(G.user,origOf(p));
     w.k=clamp(w.k+fwatchRate(p),0,100);
     w.dk=w.k-k0;
-    if(fresh&&p.scRanges)delete p.scRanges[G.user]; /* 이번 주 파악도 증가(관찰 명단 표시, 스카우트 1단계) */ if(!w.rum&&fRumorN(p,G.user)){ w.rum=1; out.push(`${p.name}: 다른 구단 스카우트도 3주 넘게 지켜본다는 소문입니다(몸값이 오를 수 있습니다)`); } /* 사용자 11-17: AI 관찰 소문 */
+    if(fresh){ if(p.scRanges)delete p.scRanges[G.user]; traitObserve(p,G.user,'scout'); } /* 이번 주 파악도 증가(관찰 명단 표시, 스카우트 1단계) */ if(!w.rum&&fRumorN(p,G.user)){ w.rum=1; out.push(`${p.name}: 다른 구단 스카우트도 3주 넘게 지켜본다는 소문입니다(몸값이 오를 수 있습니다)`); } /* 사용자 11-17: AI 관찰 소문 */
   }
   /* 시즌 중 MLB 콜업·NPB 계약으로 후보가 빠진다: 시장의 모든 후보가 같은 확률(해외 활성화 1-2: 예전에는 우리가 관찰하는 후보만 빠져 관찰할수록 후보를 잃었다). 해외 기록은 관찰 후보만 남긴다(저장 크기) */
   if(period()==='season')for(const id of [...(G.fmarket||[])]){ const p=G.players[id]; if(!p||p.team!=null||!p.foreign||foHeld(p))continue; /* 답을 기다려 주는 기한에는 해외로 빠지지 않는다(검수 11-09b) */

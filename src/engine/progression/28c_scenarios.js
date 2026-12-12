@@ -7,11 +7,11 @@
    scnDaily: milestone mails (July 1 progress, star FA status, crisis parent-company cut for the second season). The default new game never sets G.scn. */
 const SCN_IDS=['rebuild','crisis','dynasty','expansion','star'];
 const SCN={
-  rebuild:{t:'꼴찌 재건',n:3,tag:'재건',goal:'3시즌 안에 가을야구(정규시즌 5위 안)',sum:'지난 시즌 꼴찌 구단입니다. 예산은 적지만 구단주가 기다려 줍니다.'},
-  crisis:{t:'모기업 위기',n:3,tag:'재정',goal:'두 시즌 연속 현금 흑자(시즌 손익에서 빚 상환을 뺀 금액), 그동안 정규시즌 7위 안 유지',sum:'모기업이 구조조정에 들어가 지원을 크게 줄였고, 구단에는 은행 빚이 있습니다.'},
-  dynasty:{t:'왕조 지키기',n:2,tag:'우승',goal:'2시즌 안에 한국시리즈 우승, 해마다 연봉 총액은 구단주 상한 아래',sum:'지난 시즌 우승 구단입니다. 주축은 나이가 들고 계약이 끝나 가는데, 구단주는 연봉 총액을 더 늘리지 않겠다고 합니다.'},
-  expansion:{t:'신생 구단',n:2,tag:'창단 지원',goal:'2년 차 시즌 승률 .450 이상',sum:'예상 전력이 하위권인 구단에 창단 지원 패키지(두 시즌 모기업 지원 증액, 추가 자금)를 줍니다.'},
-  star:{t:'스타 잔류',n:2,tag:'간판',goal:'첫 시즌 뒤 FA가 되는 간판 선수를 붙잡고 2년 차 시즌 5위 안',sum:'구단 간판 선수가 첫 시즌을 마치면 FA 자격을 얻습니다.'}
+  rebuild:{t:'꼴찌 재건',n:3,lv:2,tag:'재건',goal:'3시즌 안에 가을야구(정규시즌 5위 안)',sum:'지난 시즌 꼴찌 구단입니다. 예산은 적지만 구단주가 기다려 줍니다.'},
+  crisis:{t:'모기업 위기',n:3,lv:3,tag:'재정',goal:'두 시즌 연속 현금 흑자(시즌 손익에서 빚 상환을 뺀 금액), 그동안 정규시즌 7위 안 유지',sum:'모기업이 구조조정에 들어가 지원을 크게 줄였고, 구단에는 은행 빚이 있습니다.'},
+  dynasty:{t:'왕조 지키기',n:2,lv:3,tag:'우승',goal:'2시즌 안에 한국시리즈 우승, 해마다 연봉 총액은 구단주 상한 아래',sum:'지난 시즌 우승 구단입니다. 주축은 나이가 들고 계약이 끝나 가는데, 구단주는 연봉 총액을 더 늘리지 않겠다고 합니다.'},
+  expansion:{t:'신생 구단',n:2,lv:1,tag:'창단 지원',goal:'2년 차 시즌 승률 .450 이상',sum:'예상 전력이 하위권인 구단에 창단 지원 패키지(두 시즌 모기업 지원 증액, 추가 자금)를 줍니다.'},
+  star:{t:'스타 잔류',n:2,lv:2,tag:'간판',goal:'첫 시즌 뒤 FA가 되는 간판 선수를 붙잡고 2년 차 시즌 5위 안',sum:'구단 간판 선수가 첫 시즌을 마치면 FA 자격을 얻습니다.'}
 };
 const SCN_TRUST_OK=12, SCN_CRISIS_LOAN=6000, SCN_REB_D=-.12, SCN_EXP_D=.2, SCN_EXP_CASH=3000, SCN_DYN_LIM=1.05;
 function scnY0(){ return G.winS&&G.winS.y===G.year+1?G.winS.y:G.year; }
@@ -21,15 +21,23 @@ function scnOn(){ const S=G&&G.scn; return !!(S&&S.tid===G.user&&!G.unemp); }
 function scnStarCands(){ const Y1=scnY0()-1; return Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.faC&&!p.ext&&!p.extNext&&p.lastFA==null&&p.age>=24&&p.age<=33&&faSvc(p)-(p.svc||0)===2&&(()=>{ try{ return G.year===Y1?faSvcOk(p):true; }catch(e){ return false; } })()&&team(p.team)&&!team(p.team).indie).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); }
 /* the club of each scenario in this world (pure, no RNG). Called on the take-mode world after the real-standings rebalance */
 function scnPicks(){ const out={}; try{ const Y0=scnY0(), H=[...(G.history||[])].reverse().find(h=>h.y===Y0-1&&h.order)||null;
-  const ord=H?H.order.map(o=>o.tid):(G.proj||G.teams.map(t=>t.id)), par=id=>team(id)&&!team(id).indie;
-  const champ=H&&H.champ!=null?H.champ:ord[0], last=ord[ord.length-1];
-  out.rebuild={tid:last,rk:ord.length}; out.dynasty={tid:champ};
-  const pay=id=>{ try{ return capInfo0(id).pay; }catch(e){ return 0; } };
-  const cr=ord.filter(id=>par(id)&&id!==champ&&id!==last).sort((a,b)=>pay(b)-pay(a)||a-b)[0]; if(cr!=null)out.crisis={tid:cr};
-  const born=G.teams.filter(t=>t.born!=null&&!t.indie&&Y0-t.born<=3).sort((a,b)=>b.born-a.born||a.id-b.id)[0];
-  const ex=born?born.id:[...(G.proj||ord)].reverse().find(id=>par(id)&&id!==last&&id!==champ&&id!==cr); if(ex!=null)out.expansion={tid:ex,born:!!born};
-  const st=scnStarCands()[0]; if(st)out.star={tid:st.team,pid:st.id,name:st.name,pos:st.pos,age:st.age};
+  const ord=H?H.order.map(o=>o.tid):(G.proj||G.teams.map(t=>t.id)), par=id=>team(id)&&!team(id).indie, N=ord.length, rkOf=id=>ord.indexOf(id)+1;
+  const champ=H&&H.champ!=null?H.champ:ord[0], last=ord[N-1], runner=H&&H.runner!=null?H.runner:null;
+  /* scenario-first picker (12-12): each scenario lists every club that fits (first entry = the original single pick), with the reason it fits */
+  const set=(id,L)=>{ if(L.length)out[id]=Object.assign({},L[0],{list:L}); };
+  set('rebuild',[...ord].reverse().slice(0,3).filter(id=>id!==champ&&team(id)).map((id,i)=>({tid:id,rk:rkOf(id),why:`지난 시즌 ${rkOf(id)}위${i===0?' · 꼴찌':' · 최하위권'}`})));
+  set('dynasty',[champ,runner].filter((id,i,a)=>id!=null&&team(id)&&a.indexOf(id)===i).map(id=>({tid:id,why:id===champ?'지난 시즌 한국시리즈 우승':'지난 시즌 한국시리즈 준우승'})));
+  const pay=id=>{ try{ return capInfo0(id).pay; }catch(e){ return 0; } }, payRk=[...ord].sort((a,b)=>pay(b)-pay(a)||a-b);
+  const crL=ord.filter(id=>par(id)&&id!==champ&&id!==last).sort((a,b)=>pay(b)-pay(a)||a-b).slice(0,3); set('crisis',crL.map(id=>({tid:id,why:`연봉 총액 ${payRk.indexOf(id)+1}위(${money(pay(id))}) · 모기업 지원 의존`})));
+  const born=G.teams.filter(t=>t.born!=null&&!t.indie&&Y0-t.born<=3).sort((a,b)=>b.born-a.born||a.id-b.id), proj=G.proj||ord, pjRk=id=>proj.indexOf(id)+1;
+  const exL=born.length?born.map(t=>({tid:t.id,born:true,why:`창단 ${Math.max(1,Y0-t.born)}년 차 구단`})):[...proj].reverse().filter(id=>par(id)&&id!==last&&id!==champ&&id!==crL[0]).slice(0,3).map(id=>({tid:id,born:false,why:`예상 전력 ${pjRk(id)}위 · 하위권`}));
+  set('expansion',exL);
+  const seen=new Set(), stL=[]; for(const p of scnStarCands()){ if(seen.has(p.team))continue; seen.add(p.team); stL.push({tid:p.team,pid:p.id,name:p.name,pos:p.pos,age:p.age,why:`간판 ${p.name}(${p.pos}, ${p.age}세) 첫 시즌 뒤 FA`}); if(stL.length>=3)break; }
+  set('star',stL);
   }catch(e){ console.error(e); } return out; }
+/* the clubs a scenario offers (scenario-first picker), and whether a club fits */
+function scnClubs(id,P){ const k=(P||scnPicks())[id]; return k&&k.list||[]; }
+function scnFit(id,tid,P){ return scnClubs(id,P).find(c=>c.tid===tid)||null; }
 /* facts for the picker card and the intro mail (read only) */
 function scnFacts(id,tid){ const L=[]; try{ const Y1=scnY0()-1, H=G.history.find(h=>h.y===Y1), rk=H&&H.order?H.order.findIndex(o=>o.tid===tid)+1:0, ci=capInfo0(tid), dom=domestic(tid);
   if(rk)L.push(`지난 시즌 ${rk}위${H.champ===tid?' · 한국시리즈 우승':H.runner===tid?' · 준우승':''}`);
@@ -37,7 +45,7 @@ function scnFacts(id,tid){ const L=[]; try{ const Y1=scnY0()-1, H=G.history.find
   if(id==='dynasty'){ const reg=dom.filter(p=>ovr(p)>=50); const old=reg.filter(p=>p.age>=31).length, exp=reg.filter(p=>{ try{ return ctrlYears(p)<=2; }catch(e){ return false; } }).length; L.push(`주전급 중 31세 이상 ${old}명 · 두 시즌 안에 계약이 끝나는 선수 ${exp}명`); }
   }catch(e){} return L; }
 /* after claimTeam: the chosen club's conditions, the scenario record and the owner's scenario letter */
-function scnStart(id,tid){ const D=SCN[id]; if(!D||tid==null||!team(tid))return null; const t=team(tid), Y0=scnY0(), pk=scnPicks()[id]||{}, S={id,tid,y0:Y0,dl:Y0+D.n-1,st:'run',d:G.day,log:[]};
+function scnStart(id,tid,fit){ const D=SCN[id]; fit=fit||scnFit(id,tid); if(!D||tid==null||!team(tid)||!fit||fit.tid!==tid)return null; /* only a club the scenario offers (fit: its picker entry, computed on the preview world) */ const t=team(tid), Y0=scnY0(), pk=fit, S={id,tid,y0:Y0,dl:Y0+D.n-1,st:'run',d:G.day,log:[]};
   const own=(()=>{ try{ return bossOf(tid).own.name; }catch(e){ return '구단주'; } })(); let cond=[];
   if(id==='rebuild'){ if(!t.indie){ t.aust={k:0,d:SCN_REB_D,strict:false,y0:Y0,y1:Y0+2,scn:1}; cond.push(`세 시즌 동안 모기업 지원 한도 ${Math.round(-SCN_REB_D*100)}% 감액`); }
     t.cash=Math.round(t.cash*.75/10)*10; cond.push(`시작 자금 ${money(t.cash)}`); t.trust=Math.max(t.trust,70); S.patient=1; cond.push('구단주 신뢰 70에서 시작, 마지막 시즌 전에는 성적만으로 경질하지 않음');
@@ -83,7 +91,7 @@ function scnSettle(y,rk,ps,fin,uo){ const S=G.scn; if(!S||S.st!=='run'||S.tid!==
 /* the star scenario fails as soon as the star signs with another club (or leaves the league): dismissal through the normal path */
 function scnFail(msg){ const S=G.scn; if(!S||S.st!=='run')return; S.st='fail'; S.ry=G.year; S.log.push({y:G.year,res:'fail',txt:msg}); withRng(rngHash('scnFire',G.year,G.day,S.tid),()=>firedFlow(G.year,`시나리오 「${SCN[S.id].t}」 목표를 이루지 못해 경질되었습니다. ${msg}`)); }
 function scnDaily(o){ const S=G.scn; if(!S||S.st!=='run'||S.tid!==G.user||G.unemp)return; const D=SCN[S.id]; o=o||dobj(G.day);
-  if(S.id==='crisis'&&S.pcNext&&G.year===S.y0&&o.m===11&&o.d<=11&&G.day>=G.cal.end){ const t=team(S.tid); t.pcEv={y:S.y0+1,k:'cut',d:G.day}; S.pcNext=0;
+  if(S.id==='crisis'&&S.pcNext&&G.year===S.y0&&o.m===11&&o.d<=11&&G.day>=G.cal.end){ const t=team(S.tid); const on=pcEvApply(t,S.y0+1,'cut'); t.pcEv.sc=1; if(on)t.pcEv.b3=1; S.pcNext=0; /* review9 12-12: the second-year budget takes the cut like any parent-company event (19_budget pcEvApply) */
     mail('구단주실',`${PC_EV.cut.t}: ${S.y0+1}시즌 지원 축소`,`그룹 사정이 아직 나아지지 않았습니다. ${S.y0+1}시즌 모기업 지원 한도도 약 ${Math.round((1-PC_EV.cut.m)*100)}% 줄입니다. 흑자 목표는 그대로입니다.`,{kind:'재정',imp:true}); }
   if(S.id==='star'){ const p=G.players[S.pid];
     if(!p||(p.team!=null&&p.team!==G.user)){ const where=p&&p.team!=null?`${tname(p.team)}와(과) 계약했습니다`:(G.abroad||[]).some(a=>a.id===S.pid)?'해외 리그로 떠났습니다':'리그를 떠났습니다'; try{ news('구단',`${tshort(S.tid)} 간판 ${S.name}, 결국 이적`,`${S.name}이(가) ${where}. 구단은 간판을 지키지 못했습니다.`,-2,{tid:S.tid}); }catch(e){} return scnFail(`${S.name}이(가) ${where}.`); }

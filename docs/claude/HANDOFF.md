@@ -1,3 +1,8 @@
+# Regular-season tiebreaks
+
+- Branch `tiebreak-1212-ready`, based on main `ca82ed02e`. To configure independent eligibility pools, pass `{name,teams,places}` entries in `G.cal.postseasonGroups`. Main currently uses a single domestic ladder.
+- [Rules, regression results and captures](tiebreak-1212.md). Reproduce the captures with `node tools/capture-tiebreak-1212.cjs` after building the page.
+
 # Expansion nicknames handoff
 
 - Branch: exp-nick-1212-ready, based on main 1ee9b38ac. The nickname draw and its main RNG boundary stay in 89_league_expansion.js.
@@ -515,6 +520,29 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Main had a missing foreign retirement scenario helper, restored verbatim from `fb89e42b3` in `f4c66219e`. It also contained an obsolete school-shadow assertion duplicated alongside its approved replacement from `35e5638fa`. `a76c3c9c0` removes the obsolete copy and retains both current assertions.
 - Serial checks passed on the retained cases: app and engine builds, static (14,400 declarations), new staff world rules (3/3), staff (34 passed initially and the outstanding case passed in the 4/4 foreign-retirement rerun), high-school (102 retained cases and both shadow reruns), 12-11 (129/129), and 11-09b (31/31). Both fixture failures were reproduced against pristine main. Direct same-output matched raw hashes and main RNG for all three seeds through opening +40, and the independent full newGame guard passed.
 - [Desktop](staff-world-1212-ui/staff-world-1366.png) and [mobile](staff-world-1212-ui/staff-world-390.png) captures use the built site. The test covers layout bounds with long labels and page errors; the standalone static server returns the expected missing-worker 404 on its two public cup probes.
+
+## 2026-12-12 — logo-hd-1212-ready
+
+- Source `9e0b5f811`, merged and validated against main `b1506a586` in `5795ec079`. Club uploads use 256px at WebP 0.88 and a 64px derivative at 0.84 for badges up to 32 CSS px. The existing single-image save fields still work, and no migration is needed. Patch and spreadsheet archives regenerate the thumbnail at import.
+- See `logo-hd-1212.md` for the 12-crest storage comparison and captured club screens. Chromium covered direct editor and settings uploads, legacy fallbacks, the shared editor dialog, the standings, and patch archive re-import at both viewport sizes.
+- Both builds, static, roster 31/31, editor 16/16, and direct full initial-world guard passed. `12-11` 128/129 and `11-09b` 33/34, with the respective pickoff RNG comparison and missing overseas test helper reproducing on unchanged main.
+
+## 2026-12-12 — trait-show-1212-ready
+
+- Verified implementation 4246b55a2 with origin/main a918327c1 merged. All 40 traits have a sentence and a quantitative guide. Player cards, roster rows, tactics and the trait book reuse club-specific visibility. Trade and free-agent valuations read the acting club's known traits. School traits stay stable across observation and promotion. Founding setup and the simulated winter before real-club appointment run with trait discovery and valuation suspended.
+- Both builds and static validation passed (14,524 declarations). The final eight new rule checks passed. Standard and real-club winter starts matched the entire normalized main save and the following main draw. The standard start consumed 1,511,372 main draws and the real winter start consumed 1,399,496 for the verification seeds.
+- The full trait filter ran before the last initialization guards. Its one fixture failure was corrected by selecting a player with a positive trade value, and the focused rerun passed. The scout filter ran before the school-trait stability follow-up (114/116). The date filters returned 128/129 for 12-11 and 33/34 for 11-09b. The scout assignment, `fob1212Pl` undefined, defensive hold/steal draw comparison and `ovsPlateFixture` undefined failures all reproduced on pristine main 160c460ce. The final school, founding, loss and no-main-draw checks passed on a918327c1 plus the feature.
+- The direct 40-day comparison matched all three seeds through founding and initial setup. Opening hashes differed once after-start scouting began. The opening main-draw counts matched for seeds 11 and 22. Seed 33 first selected a different AI trade package on day 741, when both builds still had 1,561,688 main draws. The different rosters were followed by the first main draw divergence on day 748. At opening there were 1,683,118 draws on main and 1,677,776 on the feature branch. Trait event draws stay on their keyed stream. The full gameplay trajectories and their cumulative RNG counts can diverge when AI decisions change.
+- Final measurements ran three full 720-game regular seasons plus 15, 19 and 15 postseason games for seeds 11, 22 and 33. The winter trait step consumed zero main draws in each run.
+
+| Seed | Gains | Losses | Mentoring | Postseason | Slump | Injury return | Aging |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 11 | 34 | 11 | 32 | 2 | 11 | 0 | 0 |
+| 22 | 37 | 11 | 35 | 2 | 11 | 0 | 0 |
+| 33 | 30 | 15 | 27 | 3 | 15 | 0 | 0 |
+
+- The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
+- [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
 
 ## 2026-12-12 — scout-lock-1212-ready
 

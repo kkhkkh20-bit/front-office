@@ -119,17 +119,18 @@ function pmPtC(p,c){ const K=PM_PT[pmKind(p)]; return K[c]?c:Object.keys(K)[0]; 
 function pmPtN(p,c,lv){ const L=PM_PT[pmKind(p)][pmPtC(p,c)]; return lv>0?L[Math.min(lv,2)-1]:0; }
 function pmPtTxt(c,n){ return c==='outs'?`${Math.round(n/3)}이닝`:`${n}${PM_PTL[c]||''}`; }
 function pmGrp(q){ if(q.isP)return isSPr(q)?'SP':'RP'; const ps=q.pos; return ps==='C'?'C':['1B','2B','3B','SS'].includes(ps)?'IF':['LF','CF','RF'].includes(ps)?'OF':'DH'; }
-function pmKey(t){ const P=t&&t.pm||{}; return `${P.pt||0}|${P.pt?P.ptc||'':''}|${P.sg||''}|${P.po||0}`; }
+function pmKey(t){ const P=t&&t.pm||{}; return `${P.pt||0}|${P.pt?P.ptc||'':''}|${P.sg||''}|${P.po||0}|${P.st||''}|${P.pos||''}`; }
 /* 선수가 약속을 얼마나 쳐 주나(요구 대비 비율). 출전량은 주전이 아니거나 야망 큰 선수가, 보강은 야망 큰 선수가, 포스팅은 해외 진출 의지가 큰 선수가 크게 본다. 난수를 쓰지 않는다 */
 function pmVals(p,kind){ initPers(p); const a=p.pers.amb; let reg=false; try{ reg=isRegular(p); }catch(e){}
   const k=(reg?.6:1.2)*(a>=13?1.25:1); let po=0; if(kind==='ext'&&p.mlb!=null){ try{ const w=p.mlb+postPull(p); po=w>=52?.05:w>=44?.02:.004; }catch(e){} }
-  const r3=v=>Math.round(v*1000)/1000; return {pt:[r3(.015*k),r3(.03*k)],sg:r3(clamp(.01+(a-10)*.002,.004,.025)),po,rl:kind==='ext'?.02:0}; }
-function pmVal(t,d){ const P=t&&t.pm, V=d&&d.pv; if(!V)return 0; let v=0; if(P){ if(P.pt>0)v+=V.pt[Math.min(P.pt,2)-1]||0; if(P.sg&&PM_SG[P.sg])v+=V.sg; if(P.po>0)v+=V.po*(P.po<=2?1:P.po===3?.75:.5); } if(t.role===0&&d.role==null)v+=V.rl||0; return Math.min(.08,v); }
-function pmCount(t){ const P=t&&t.pm||{}; return (P.pt>0?1:0)+(P.sg?1:0)+(P.po>0?1:0)+(t&&t.role===0?1:0); }
-function pmTxt(t){ const P=t&&t.pm; if(!P)return ''; const L=[]; if(P.pt>0)L.push(P.n?`출전 ${pmPtTxt(P.ptc,P.n)}`:'출전량'); if(P.sg&&PM_SG[P.sg])L.push(`${PM_SG[P.sg]} 보강`); if(P.po>0)L.push(`${P.po}년 뒤 포스팅 허락`); return L.join(', '); }
+  const r3=v=>Math.round(v*1000)/1000; return {pt:[r3(.015*k),r3(.03*k)],sg:r3(clamp(.01+(a-10)*.002,.004,.025)),po,rl:kind==='ext'?.02:0,...pmValsMore(p,reg,a)}; } /* st/pos: 61b_contract_promise (12-12) */
+function pmVal(t,d){ const P=t&&t.pm, V=d&&d.pv; if(!V)return 0; let v=0; if(P){ if(P.pt>0)v+=V.pt[Math.min(P.pt,2)-1]||0; if(P.sg&&PM_SG[P.sg])v+=V.sg; if(P.po>0)v+=V.po*(P.po<=2?1:P.po===3?.75:.5); v+=pmValMore(P,V); } if(t.role===0&&d.role==null)v+=V.rl||0; return Math.min(.08,v); }
+function pmCount(t){ const P=t&&t.pm||{}; return (P.pt>0?1:0)+(P.sg?1:0)+(P.po>0?1:0)+(P.st?1:0)+(P.pos?1:0)+(t&&t.role===0?1:0); }
+function pmTxt(t){ const P=t&&t.pm; if(!P)return ''; const L=[]; if(P.pt>0)L.push(P.n?`출전 ${pmPtTxt(P.ptc,P.n)}`:'출전량'); if(P.sg&&PM_SG[P.sg])L.push(`${PM_SG[P.sg]} 보강`); if(P.po>0)L.push(`${P.po}년 뒤 포스팅 허락`); if(P.st&&PM_ST[P.st])L.push(PM_ST[P.st]); if(P.pos&&PM_POSL[P.pos])L.push(`${PM_POSL[P.pos]} 기용`); return L.join(', '); }
 function pmApply(p,t,sy,y){ const P=t&&t.pm; if(!P)return; const L=[];
   if(P.pt>0){ const c=pmPtC(p,P.ptc); L.push({k:'pt',c,n:pmPtN(p,c,P.pt),y0:sy,y1:sy+Math.min(y,2)-1}); }
   if(P.sg&&PM_SG[P.sg])L.push({k:'sg',g:P.sg,y0:sy,y1:sy,d:P.d??G.day,seq:G.mvN||0});
+  pmApplyMore(p,P,sy,y,L); /* st/pos (61b) */
   if(L.length){ let ag=null; try{ ag=agentOf(p); }catch(e){} p.cprom={tid:p.team,ag:ag?ag.id:null,L}; }
   if(P.po>0){ p.postPromise=sy+P.po-1; p.postPromiseT=p.team; p.postPromiseC=p.postPromise; } } /* postPromiseC: 계약서 조항으로 넣은 포스팅 허용(그해 거절·연기 불가, 트레이드해도 계약과 함께 승계) */
 const postClause=p=>!!p&&p.postPromiseC!=null&&p.postPromiseC===p.postPromise&&p.postPromiseT===p.team;
@@ -145,9 +146,9 @@ function cpromMoveGroup(m){if(m.pg)return m.pg;const pos=Object.keys(POSK).find(
 /* 이행 근거를 해당 약속의 구단·시작일·이동 순번에 묶는다. 나중에 떠나도 이미 한 영입은 사라지지 않는다. */
 function cpromAcquire(q,from,to){if(from===to||q.joinY>G.year)return;const group=pmGrp(q),value=ovr(q);if(value<PM_SG_MIN)return;for(const p of Object.values(G.players)){const C=p.cprom;if(!C||p.team!==C.tid||p.id===q.id||C.tid!==to&&C.tid!==from)continue;const incoming=C.tid===to,d=incoming?G.day:q.mvD,seq=incoming?(G.mvN||0)+1:(G.moves||[]).find(m=>m.pid===q.id&&m.to===from&&m.d===d)?.seq;/* 옛 영입 장부가 압축됐어도 실제 이탈 직전 소속·합류일로 확인되는 이행은 보관한다. */for(const x of C.L||[])if(x.k==='sg'&&x.g===group&&x.y0<=G.year&&x.y1>=G.year&&cpromAfter(x,d,seq)&&x.sgKept?.key!==cpromSgKey(C,x))x.sgKept={key:cpromSgKey(C,x),pid:q.id,tid:C.tid,d,seq:seq??null,g:group,o:value,y:G.year,observed:G.day};}}
 function cpromSg(p,C,x,year=G.year){const key=cpromSgKey(C,x);if(x.sgKept?.key===key)return true;for(const m of G.moves||[]){if(!cpromAfter(x,m.d,m.seq))continue;const y=Number.isInteger(m.y)?m.y:dobj(m.d).y;if(m.pid===p.id||m.to!==C.tid||m.from===m.to||y<x.y0||y>x.y1||y>year||!(m.o>=PM_SG_MIN)||cpromMoveGroup(m)!==x.g)continue;const q=G.players[m.pid],available=m.joinY!=null?m.joinY<=y:q&&!(q.joinY>y);if(available)return true;}return Object.values(G.players).some(q=>q.team===C.tid&&q.id!==p.id&&!(q.joinY>year)&&q.mvD>x.d&&dobj(q.mvD).y<=year&&ovr(q)>=PM_SG_MIN&&pmGrp(q)===x.g);}
-function cpromLab(p,x){ return x.k==='pt'?`출전 ${pmPtTxt(x.c,x.n)}`:`${PM_SG[x.g]} 보강`; }
+function cpromLab(p,x){ return x.k==='pt'?`출전 ${pmPtTxt(x.c,x.n)}`:x.k==='st'||x.k==='pos'?cpromLabMore(x):`${PM_SG[x.g]} 보강`; }
 function cpromSeason(y){ for(const p of Object.values(G.players)){ const C=p.cprom; if(!C)continue; if(p.team!==C.tid||!ctOn(p)){ delete p.cprom; continue; }
-    const res=[]; for(const x of C.L){ if(x.y0>y||x.y1<y)continue; const r=x.k==='pt'?cpromPt(p,x,y):cpromSg(p,C,x,y); if(r!=null)res.push([x,r]); }
+    const res=[]; for(const x of C.L){ if(x.y0>y||x.y1<y)continue; const r=cpromRes(p,C,x,y); /* pt · sg · st · pos (61b) */ if(r!=null)res.push([x,r]); }
     C.L=C.L.filter(x=>x.y1>y); if(!C.L.length)delete p.cprom; if(!res.length)continue;
     const ag=C.ag!=null?agById(C.ag):null; const me=C.tid===G.user&&!G.unemp; const bad=res.filter(r=>!r[1]), good=res.filter(r=>r[1]);
     for(const [x] of good){ p.mor=clamp((p.mor??60)+3,0,100); if(ag)agRelAdd(ag,1,`${p.name} 약속 이행`,C.tid); }

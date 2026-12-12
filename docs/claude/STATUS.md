@@ -2,9 +2,13 @@
 
 Updated 2026-12-12.
 
+## review89-fix-1212-ready
+
+- Review 8+9 fixes (20 tests), restored fob1212Pl/winGame. Main 2c87fde4a includes trait-market integration; review89, builds and static passed. Earlier migration/12-11 and RNG results remain in HANDOFF.md.
+
 ## scout-lock-1212-ready
 
-- Based on main b05a85ce3. Both scouting networks carry annual club commitments. Assignment changes use a 28-day adaptation and a 56-day lock for user and AI clubs. [Numbers, checks and screenshots](scout-lock-1212.md).
+- Merged main 2c87fde4a into scout-lock after b05a85ce3. Both scouting networks carry annual club commitments. Assignment changes use a 28-day adaptation and a 56-day lock for user and AI clubs. [Numbers, checks and screenshots](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
@@ -28,6 +32,10 @@ Updated 2026-12-12.
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
+
+## trait-show-1212-ready
+
+- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
 
 ## Working constraints
 
