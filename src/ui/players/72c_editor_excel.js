@@ -267,13 +267,12 @@ function exlBulkView(S){
   const tid=exlBulkTeamOf(S), p=S.bulkPreview;
   return `<section class="edr-bulk">
     <div class="edr-bulk-tools">
-      <label>선수단 <select aria-label="선수단 구단" data-list-action="exlBulkTeam">${G.teams.map(t=>`<option value="${t.id}"${t.id===tid?' selected':''}>${esc(tfull(t))}</option>`).join('')}</select></label>
       <div class="row edr-foot">
         <button class="btn" data-a="exlBulkExport" data-v="xlsx">엑셀 내보내기</button>
         <button class="btn" data-a="exlBulkExport" data-v="csv">CSV 내보내기</button>
       </div>
     </div>
-    <p class="edr-bulk-help">내보낸 파일에서 선수 ID를 유지한 채 값을 바꾸세요. 빈칸은 기존 값을 유지합니다. 적용한 저장은 편집됨으로 표시되며 래더에 등록할 수 없습니다.</p>
+    <p class="edr-bulk-help keep">${esc(tfull(tid))} 선수단 파일입니다. 적용한 저장은 편집됨으로 표시되며 래더에 등록할 수 없습니다.</p>
     <label class="exl-file">수정한 파일 <input type="file" data-exl-bulk-file accept=".xlsx,.csv" aria-label="수정한 선수단 파일"></label>
     ${isEdited()?edrStatus():''}
     ${p?`<section class="exl-preview edr-bulk-preview" aria-label="변경 미리보기">

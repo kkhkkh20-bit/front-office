@@ -1,0 +1,245 @@
+{
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "seasonsPerSeed": 5,
+  "startTeam": 6,
+  "engineSha256": "96f24a277c33549b2c7933769661260fbf09a044d6aab85a5085003623d53512",
+  "completed": 15,
+  "managedAtSettlement": 15,
+  "careerExits": {
+    "fire": 1,
+    "expire": 1,
+    "leave": 0
+  },
+  "regularSeasonTrust": {
+    "days": 2873,
+    "min": 15.5,
+    "p25": 55,
+    "median": 58,
+    "p75": 64.6,
+    "max": 73.3,
+    "counts": {
+      "0–19": 61,
+      "20–39": 323,
+      "40–59": 1394,
+      "60–79": 1095,
+      "80–100": 0
+    }
+  },
+  "elapsedEngineSeconds": 2930,
+  "warnings": [
+    {
+      "seed": 11,
+      "warnings": 0
+    },
+    {
+      "seed": 22,
+      "warnings": 0
+    },
+    {
+      "seed": 33,
+      "warnings": 0
+    }
+  ],
+  "perSeason": [
+    {
+      "seed": 11,
+      "season": 2026,
+      "tid": 6,
+      "before": 58,
+      "after": 62,
+      "rank": 7,
+      "earned": true,
+      "goals": 4,
+      "bonus": 525,
+      "exits": []
+    },
+    {
+      "seed": 11,
+      "season": 2027,
+      "tid": 6,
+      "before": 65.9,
+      "after": 66.9,
+      "rank": 8,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 11,
+      "season": 2028,
+      "tid": 6,
+      "before": 68.9,
+      "after": 72.9,
+      "rank": 10,
+      "earned": true,
+      "goals": 4,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 11,
+      "season": 2029,
+      "tid": 6,
+      "before": 71.9,
+      "after": 71.9,
+      "rank": 10,
+      "earned": true,
+      "goals": 4,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 11,
+      "season": 2030,
+      "tid": 6,
+      "before": 50.7,
+      "after": 49.7,
+      "rank": 10,
+      "earned": true,
+      "goals": 4,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 22,
+      "season": 2026,
+      "tid": 6,
+      "before": 59.3,
+      "after": 63.3,
+      "rank": 5,
+      "earned": true,
+      "goals": 4,
+      "bonus": 525,
+      "exits": []
+    },
+    {
+      "seed": 22,
+      "season": 2027,
+      "tid": 6,
+      "before": 55.5,
+      "after": 33.5,
+      "rank": 10,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 22,
+      "season": 2028,
+      "tid": 6,
+      "before": 11.5,
+      "after": 6.5,
+      "rank": 10,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": [
+        {
+          "day": 1762,
+          "tid": 6,
+          "trust": 6.5,
+          "kind": "fire",
+          "msg": "구단주 신뢰가 6.5까지 떨어져 2028시즌을 끝으로 경질되었습니다."
+        }
+      ]
+    },
+    {
+      "seed": 22,
+      "season": 2029,
+      "tid": 9,
+      "before": 56.5,
+      "after": 58.5,
+      "rank": 9,
+      "earned": true,
+      "goals": 4,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 22,
+      "season": 2030,
+      "tid": 9,
+      "before": 58.3,
+      "after": 57.3,
+      "rank": 10,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 33,
+      "season": 2026,
+      "tid": 6,
+      "before": 55,
+      "after": 59,
+      "rank": 3,
+      "earned": true,
+      "goals": 4,
+      "bonus": 525,
+      "exits": []
+    },
+    {
+      "seed": 33,
+      "season": 2027,
+      "tid": 6,
+      "before": 56.9,
+      "after": 60.9,
+      "rank": 5,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 33,
+      "season": 2028,
+      "tid": 6,
+      "before": 62.599999999999994,
+      "after": 43.599999999999994,
+      "rank": 10,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": [
+        {
+          "day": 1762,
+          "tid": 6,
+          "trust": 43.599999999999994,
+          "kind": "expire",
+          "msg": "2028시즌으로 계약이 끝났고, 구단주가 재계약하지 않기로 했습니다(구단주 신뢰 43.599999999999994)."
+        }
+      ]
+    },
+    {
+      "seed": 33,
+      "season": 2029,
+      "tid": 7,
+      "before": 42.7,
+      "after": 32.7,
+      "rank": 7,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": []
+    },
+    {
+      "seed": 33,
+      "season": 2030,
+      "tid": 7,
+      "before": 29.7,
+      "after": 25.7,
+      "rank": 5,
+      "earned": true,
+      "goals": 3,
+      "bonus": 551,
+      "exits": []
+    }
+  ]
+}

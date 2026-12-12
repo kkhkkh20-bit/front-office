@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## rest-rule-fix-1212-ready
+
+- On main 74e017c6. Rest-rule rows and the engine's slot rule follow the agreed game-plan lineup (cafe 뤼롱). [Report](rest-rule-fix-1212.md). Checks: build, static, new test, 11-09b 34/34; 휴식 43/46 and 12-11 127/130, and every failure fails identically on main; same-output hashes identical to main (baseline on main is stale, FAIL on main too).
+
 ## review89-fix-1212-ready
 
 - Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
@@ -31,6 +35,10 @@ Updated 2026-12-12.
 
 - On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
 - Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
+
+## ui-1366-fix-1212-ready
+
+- 1366 layout fix (CSS/markup only): home 다음 경기 side = face|stats on PC <=900px tall; draft candidate list fits 1366/1280/390 (스카 abbreviation + title, 구분 under 학교). Check `tools/check-ui-1366-1212.cjs`; shots in docs/claude/ui-1366-1212. 12-11: 127/130, the 3 failures (수비 규칙, 코치 풀, 선수 특성2) also fail on main 74e017c6.
 
 ## Working constraints
 
