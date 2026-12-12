@@ -24,6 +24,7 @@ async function run() {
       });
       await page.route('https://**/*', route => route.abort());
       await page.goto(server.url);
+      await page.evaluate(() => window.fronttimeOpen());
       await page.waitForFunction(() => performance.getEntriesByName('fronttime-menu-ready').length > 0);
       await page.evaluate(() => {
         FO_RNG = seededRand('staff-world-ui');
