@@ -172,6 +172,9 @@ html:has(.ws-frame),body:has(.ws-frame){height:100%;overflow:hidden;overscroll-b
  .fx-tro{display:grid;justify-items:center;align-content:center;gap:2px;flex:1;min-width:0;text-align:center}.fx-tro img,.fx-tro svg{width:44px;height:44px;object-fit:contain}.fx-tro b{font:700 18px var(--f-num)}.fx-tro span{font-size:var(--ui-caption)}.fx-tro i{font-style:normal;font-size:var(--ui-micro);color:var(--muted);min-height:14px}.fx-tro.none{opacity:.45}
  .fx-no{display:grid;place-items:center;width:44px;height:44px;border:2px solid var(--line);border-radius:50%;font:700 16px var(--f-num)}
  .fxc-uni .uni-row{display:flex;justify-content:space-around;gap:6px;flex:1 0 auto}.fxc-uni .uni-row figure{margin:0;display:grid;justify-items:center}.fxc-uni .uni-row img{width:100%;max-width:104px;height:auto}.fxc-uni .uni-row figcaption{font-size:var(--ui-caption);color:var(--muted)}
+ .fxc-uni .uni-vector{margin:0;flex:1 1 auto;min-height:0;align-items:stretch;flex-wrap:nowrap}
+ .fxc-uni .uni-vector figure{grid-template-rows:minmax(0,1fr) auto;min-height:0;gap:4px}
+ .fxc-uni .uni-vector img{height:100%;min-height:0;max-height:120px;align-self:center}
  .fx-gs{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:4px;align-items:stretch}.fx-gs>h4{margin:0;align-self:center;writing-mode:vertical-rl;letter-spacing:2px}.fx-gs>.fx-none{grid-column:span 5;align-self:center}
  .fx-g{display:grid;justify-items:center;gap:0;padding:1px 2px;line-height:1.25;background:var(--panel2);border:0;border-radius:3px;color:inherit;font:inherit;text-align:center;min-width:0}button.fx-g{cursor:pointer}
  .fx-g b{font-size:var(--ui-caption);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-g span{font-size:var(--ui-micro);color:var(--muted)}.fx-g em{font:600 12px var(--f-num);font-style:normal}.fx-g.w em{color:var(--good)}.fx-g.l em{color:var(--bad)}
