@@ -1,0 +1,90 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright');
+const {startHtmlServer} = require('./lib/ui-server.cjs');
+
+async function run() {
+  const server = await startHtmlServer(path.join(__dirname, '../index.html'));
+  let browser;
+  try {
+    browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium'});
+    for (const [width, height] of [[1366, 768], [390, 844]]) {
+      const mobile = width === 390;
+      const context = await browser.newContext({viewport: {width, height}, isMobile: mobile, hasTouch: mobile});
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('console', msg => {
+        if (msg.type() === 'error' && !msg.text().includes('net::ERR_FAILED')) errors.push(msg.text());
+      });
+      await page.route('https://**/*', route => route.abort());
+      await page.goto(server.url);
+      await page.waitForFunction(() => performance.getEntriesByName('fronttime-menu-ready').length > 0);
+      await page.evaluate(() => {
+        FO_RNG = seededRand('staff-world-ui');
+        DEMO.on = false;
+        newGame(6);
+        fdStart();
+        fdAdvance(false);
+        while (G.fd && !G.fd.done) fdAdvance(true);
+        hireMgr(G.mmarket[0].id, 3);
+        G.tut = {done: true, step: 99};
+        G.medSet = true;
+        UI.title = false;
+        const schools = Object.values(schList());
+        const y = G.year;
+        G.cptr = [];
+        G.cpool = [];
+        const player = {age:20, isP:true, r:{stf:50, ctl:54, sta:60}, pers:{pro:15, temp:7, amb:11}};
+        const wanted = [['정태건', false, y-2], ['하진후', true, y], ['장준하', false, y]];
+        for (const [index, [name, retired, year]] of wanted.entries()) {
+          G.year = year;
+          for (let i = 0; i < 300; i++) {
+            if (cpTrainee({...player, id:910000 + index*300 + i, name, school:schools[index].n,
+              age:retired ? 33 : 20, team:retired ? G.user : null}, retired)) break;
+          }
+        }
+        G.year = y;
+        G.day = dnum(y, 11, 10);
+        cpYear();
+        const x = {...schools[0].cpAssist, id:'ui-hired', nm:'최성윤'};
+        x.ch = cpChAdd(x.ch, [y-1,y-1,'a',schools[0].n,null]);
+        const c = cpToMarket(x);
+        staffCt(c, 2, y);
+        G.cmarket = G.cmarket.filter(row => row !== c);
+        G.coach[G.user][c.role] = c;
+        cpProHistory(c,'영입',G.user);
+        A.smkGo('coach');
+      });
+      await page.getByRole('button', {name:'연수·경력', exact:true}).click();
+      const career = page.locator('.cp-career');
+      await career.getByRole('heading', {name:/연수 중인 예비 지도자/}).waitFor();
+      const body = await career.innerText();
+      for (const label of ['프로 은퇴', '드래프트 미지명', '정태건', '최성윤', '2군 투수코치', '학교·프로 재직']) {
+        assert.ok(body.includes(label), `${width}px missing ${label}`);
+      }
+      const dim = await page.evaluate(() => {
+        const root = document.documentElement;
+        return {width:root.clientWidth, scrollWidth:root.scrollWidth, height:root.clientHeight, scrollHeight:root.scrollHeight};
+      });
+      assert.ok(dim.scrollWidth <= dim.width + 1, `Horizontal overflow at ${width}px ${JSON.stringify(dim)}`);
+      if (!mobile) assert.ok(dim.scrollHeight <= dim.height + 1, `Desktop page scroll ${JSON.stringify(dim)}`);
+      if (process.env.SHOT) {
+        fs.mkdirSync(process.env.SHOT, {recursive:true});
+        await page.screenshot({path:path.join(process.env.SHOT, `staff-world-${width}.png`)});
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+      console.log(`PASS staff world ${width}×${height}`);
+    }
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+}
+
+run().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

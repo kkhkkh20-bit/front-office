@@ -13,7 +13,7 @@ function cvacOk(c,tid,k,win){ if(!c||c.role!==k)return false; if(typeof schMarke
   return coachCanHire(tid,c,{auto:true,cur:null})&&cmCanPay(team(tid),c,null); }
 const cvacSeed=(...a)=>rngHash('cvac',G.year,G.day,G.nextId,...a);
 /* tid 구단의 k 자리에 데려올 코치(시장 후보, 없으면 새 후보를 시장에 올려서). 고르기만 하고 계약은 cvacHire */
-function cvacPick(tid,k,win){ const L=(G.cmarket||[]).filter(c=>cvacOk(c,tid,k,win)).map(c=>[c,cvacVal(c,tid)]).sort((a,b)=>b[1]-a[1]||(a[0].sal||0)-(b[0].sal||0)).map(x=>x[0]); /* 값은 후보마다 한 번만(정렬 비교마다 effC 두 번을 다시 계산하던 것, 카페 11-17 렉). 순서는 같다 */
+function cvacPick(tid,k,win){ const L=(G.cmarket||[]).filter(c=>cvacOk(c,tid,k,win)).map(c=>[c,cvacVal(c,tid)+(cpFarmRole(k)&&cpMarketExtra(c)?12:0)]).sort((a,b)=>b[1]-a[1]||(a[0].sal||0)-(b[0].sal||0)).map(x=>x[0]); /* 값은 후보마다 한 번만(정렬 비교마다 effC 두 번을 다시 계산하던 것, 카페 11-17 렉). 순서는 같다 */
   if(L.length)return L[0];
   let c=null; withRng(cvacSeed('new',tid,k),()=>{ for(let i=0;i<6&&!c;i++){ const x=mkCandCoach(k); if(x&&x.role===k&&cmCanPay(team(tid),x,null))c=x; } if(!c){ c=mkCoach(k,{boost:-ri(2,6)}); c.sal=round5(Math.min(c.sal,140)); } }); /* 형편 안 새 후보가 끝내 없으면 젊은 지도자 수준(시장의 낮은 쪽) */
   (G.cmarket=G.cmarket||[]).push(c); return c; }
@@ -21,7 +21,7 @@ function cvacYears(tid,c){ return withRng(cvacSeed('yrs',tid,c.id),()=>coachCont
 /* 계약: 우리 구단은 단장이 누르는 영입과 같은 hireCoach, AI는 월간 시장 영입과 같은 처리 */
 function cvacHire(tid,c,why,start){ const yrs=cvacYears(tid,c), k=c.role;
   if(!coachCanHire(tid,c,{years:yrs,auto:true,cur:null})||!cmCanPay(team(tid),c,null))return null;
-  if(tid===ME()){ const e=hireCoach(c.id,yrs,{vac:true}); if(e)return null; if(start!=null&&start!==c.cs)staffCt(c,yrs,start); return c; }
+  if(tid===ME()){ const e=hireCoach(c.id,yrs,{vac:true}); if(e)return null; if(start!=null&&start!==c.cs){ staffCt(c,yrs,start); if(c.cpTrack&&cpFarmRole(k)&&!cpFarmDone(c.cpTrack))c.cpTrack={...c.cpTrack,farm:start}; } return c; }
   const C=G.coach[tid]; G.cmarket=G.cmarket.filter(x=>x!==c); c.clan=null; delete c.res; delete c.folM; delete c.gmFol;
   staffCt(c,yrs,start??ctStartS()); C[k]=c; staffHistory('coach',c,'영입',tid,`${why||'코치진 공백 보강'} · ${yrs}년 · 연 ${money(c.sal)}`); stAttr(c); c.loy=20;
   if(typeof schStaffJoined==='function')schStaffJoined(c,tid); try{ if(c.ob)obTaken(c.ob,c); }catch(e){}
