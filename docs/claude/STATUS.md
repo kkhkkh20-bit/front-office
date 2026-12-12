@@ -8,7 +8,7 @@ Updated 2026-12-12.
 
 ## scout-lock-1212-ready
 
-- Merged main 2c87fde4a into scout-lock after b05a85ce3. Both scouting networks carry annual club commitments. Assignment changes use a 28-day adaptation and a 56-day lock for user and AI clubs. [Numbers, checks and screenshots](scout-lock-1212.md).
+- Merge 33e31a6b9 includes main 2c87fde4a, assignment locks and trait observations. Builds/static pass; scout 117/119 plus two corrected fixtures 1/1 each, network 5/5, migration 35/35 and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
