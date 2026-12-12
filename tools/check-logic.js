@@ -22478,6 +22478,53 @@ T('[수비 전술판] 같은 실제 땅볼에서 전진과 시프트의 수비 �
   ok(__rngCalls()===calls&&__rngState()===state,'같은 타구에서 전술별 판정은 별도 난수');
 });
 
+function ovsPlateFixture(){
+  DEMO.on=false;buildWorld({lite:true});ovlInit();wpsMigrate();ovsWorldStart();
+  G.day=ovgWin()[0]-1;return G;
+}
+T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기록이 일치하고 같은 날은 재처리하지 않는다',()=>{
+  ovsPlateFixture();const state=__rngState(), calls=__rngCalls(), [a,b]=ovgWin(), old=JSON.stringify(G.ovr.L[0].L);
+  for(let day=a-1;day<=b;day++){G.day=day;ovgDaily();}
+  const all=[...G.ovr.L,...G.wps.L].map(p=>p.cu).concat(G.abroad.map(p=>p.plate),G.ovp.L.map(p=>p.plate),(G.fmarket||[]).map(id=>G.players[id]?.ovPlateLive)).filter(p=>p?.sim);
+  for(const lg of OVL_LGS){
+    const gm=G.ovl[lg].cur.gm;
+    ok(gm.stat===1&&gm.W.every((w,c)=>w+gm.Lo[c]===OVL_G[lg]),lg+' 경기 수');
+    ok(sum(gm.W)===sum(gm.Lo)&&sum(gm.RS)===sum(gm.RA),lg+' 승패 또는 득실점');
+    gm.tot.forEach((t,c)=>{
+      const L=all.filter(p=>ovlKey(p.l||p.lvl)===lg&&p.c===c),B=L.filter(p=>p.pa),P=L.filter(p=>p.bf);
+      ok(sum(B.map(p=>p.r))===gm.RS[c]&&sum(P.map(p=>p.er))===gm.RA[c],lg+' 타자 득점·투수 자책 '+c);
+      ok(sum(B.map(p=>p.pa))===t[0]&&sum(P.map(p=>p.outs))===t[12],lg+' 타석·이닝 합 '+c);
+      ok(t[0]===t[1]+t[6]+t[7]+t[11]&&t[2]>=t[3]+t[4]+t[5],lg+' 타석 분류 '+c);
+    });
+  }
+  const raw=JSON.stringify(G.ovl);ok(ovgDaily()===0&&JSON.stringify(G.ovl)===raw,'같은 날 중복');
+  ok(__rngState()===state&&__rngCalls()===calls&&JSON.stringify(G.ovr.L[0].L)===old,'본 난수 또는 옛 기록 변경');
+});
+T('[ovs-league1-1212 외국인 시장] 관측 줄은 실제 경기만 사용하며 구단 이동 뒤 이전 재임 기록을 보존한다',()=>{
+  ovsPlateFixture();const [a]=ovgWin();ovgDaily();
+  const club=G.wps.L.find(p=>p.lg==='MLB'&&!p.P)?.c;
+  const members=G.wps.L.filter(p=>p.lg==='MLB'&&p.c===club&&!p.P);
+  ok(members.length&&members.every(p=>ovrObserved(p).pa===0),'개막 전 예측치 노출');
+  for(let i=0;i<23;i++){G.day=a+i;ovgDaily();}
+  const p=members.find(p=>p.cu?.sim&&p.cu.pa);
+  ok(p,'실제 경기 기록 부족');
+  const start=ovrObserved(p), n=JSON.stringify(start), r=__rngState(), view={id:p.i,isP:false,ovRecruit:{},team:null};
+  ok(ovsPlatePublicNow(view).pa===start.pa&&ovsStatRows(view).some(h=>h.pa===start.pa),'시장 또는 선수 표 누계 불일치');
+  const next=(club+1)%OVL_C.MLB.length;
+  ok(ovrMove(p,'MLB',next,'검수')&&JSON.stringify(p.L.find(l=>l.y===G.year&&l.c===club))===JSON.stringify({...start,stint:0}),'이동 때 관측 줄 변경');
+  ok(ovrObserved(p).pa===0&&ovrObserved(p).c===next&&JSON.stringify(start)===n,'새 구단이 전 구단 누계를 물려받음');
+  ok(__rngState()===r,'읽기 또는 이적에 본 난수 사용');
+});
+T('[ovs-league1-1212 해외 리그] 경기 규칙은 구단 선택과 무관하며 옛 저장은 시즌 중 전환하지 않는다 [11-09b]',()=>{
+  ovsPlateFixture();migrateDraft();const start=JSON.stringify(G),[a]=ovgWin(), calls=__rngCalls(), rng=__rngState();
+  const sample=tid=>{G=JSON.parse(start);worldReset();G.user=tid;ovgDaily();for(let i=0;i<9;i++){G.day=a+i;ovgDaily();}return JSON.stringify(G.ovl);};
+  ok(sample(0)===sample(1),'사용자·AI 구단의 같은 경기 결과 불일치');
+  G=JSON.parse(start);worldReset();ovsPlateHold++;try{ovgDaily();}finally{ovsPlateHold--;}
+  const projection=JSON.stringify(G.ovr.L[0].cu);G.day=a+12;ovgDaily();
+  ok(!G.ovl.MLB.cur.gm.stat&&JSON.stringify(G.ovr.L[0].cu)===projection,'진행 중 옛 시즌 전환');
+  const before=JSON.stringify(G.ovl);migrateDraft();migrateDraft();
+  ok(JSON.stringify(G.ovl)===before&&__rngCalls()===calls&&__rngState()===rng,'마이그레이션이 일정·기록판 또는 난수 변경');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

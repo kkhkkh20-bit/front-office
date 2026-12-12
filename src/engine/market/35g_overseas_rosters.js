@@ -52,14 +52,14 @@ function ovrFill(y,used=ovrNames(),ids=ovrIds()){
   for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){
     const group=clubs.get(lg+':'+c)||[],have={};for(const e of group){const k=ovrRole(e);have[k]=(have[k]||0)+1;}
     for(const [role,n] of OVR_SLOTS)for(let k=have[role]||0;k<n;k++){
-      const e=ovrMake(lg,c,role,used,ids);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);have[role]=(have[role]||0)+1;count++;
+      const e=ovrMake(lg,c,role,used,ids),earlier=ovrLine(e,y,1);if(!ovsPlateOn(lg,y))e.L.push(earlier);if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);have[role]=(have[role]||0)+1;count++;
     }
     /* Spotlight position turnover must not grow every club forever. Surplus
        supplemental people leave the active roster; their real history remains. */
     let excess=group.length-34;
     for(const e of group.filter(e=>e.rr).sort((a,b)=>(a.dp===2)-(b.dp===2)||wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){ /* deep-league prospects (dp 2) leave last */
       if(excess<=0)break;const role=ovrRole(e);if((have[role]||0)<=(target[role]||0))continue;
-      have[role]--;excess--;e.out=G.year;delete e.cu;S.A.push(e);remove.add(e.i);
+      have[role]--;excess--;e.out=G.year;if(e.cu?.sim)ovrSaveObserved(e);delete e.cu;S.A.push(e);remove.add(e.i);
     }
   }
   if(remove.size)S.L=S.L.filter(e=>!remove.has(e.i));
@@ -104,9 +104,9 @@ function ovrDepth(y,used=ovrNames(),ids=ovrIds(),rebuild=false,seasonEnd=false){
   for(const lg of WPS_LGS){if(!OVR_DEEP[lg])continue;for(let c=0;c<OVL_C[lg].length;c++){
     const group=clubs.get(lg+':'+c)||[];
     if(seasonEnd&&group.length>OVR_DN.trim){const have={};for(const e of group){const k=ovrRole(e);have[k]=(have[k]||0)+1;}let excess=group.length-OVR_DN.trim;
-      for(const e of group.filter(e=>!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(excess<=0)break;const r=ovrRole(e);if((have[r]||0)<=(target[r]||0))continue;have[r]--;excess--;e.out=G.year;delete e.cu;S.A.push(e);removed.add(e);n++;}
+      for(const e of group.filter(e=>!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(excess<=0)break;const r=ovrRole(e);if((have[r]||0)<=(target[r]||0))continue;have[r]--;excess--;e.out=G.year;if(e.cu?.sim)ovrSaveObserved(e);delete e.cu;S.A.push(e);removed.add(e);n++;}
       const left=group.filter(e=>!removed.has(e)).length; if(!WORLD_BUILD&&left>OVR_DN.max){let over=left-OVR_DN.max; /* owner 11-28 step 2b: the role-safe pass can leave a club above the hard max (raised leagues move more people between MLB/AAA); drop the weakest non-spotlight veterans past max */
-        for(const e of group.filter(e=>!removed.has(e)&&!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(over<=0)break;over--;e.out=G.year;delete e.cu;S.A.push(e);removed.add(e);n++;}}
+        for(const e of group.filter(e=>!removed.has(e)&&!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(over<=0)break;over--;e.out=G.year;if(e.cu?.sim)ovrSaveObserved(e);delete e.cu;S.A.push(e);removed.add(e);n++;}}
       if(removed.size)for(let k=group.length-1;k>=0;k--)if(removed.has(group[k]))group.splice(k,1);}
     const add=k=>{const e=ovrMakeDepth(lg,c,k,used,ids);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);n++;};
     const reg0=ovrTiers(lg,c,group);let pros=group.filter(e=>e.a<=23&&!reg0.has(e.i)).length;const nP=ovrDeepN(lg,c);
@@ -142,8 +142,8 @@ function ovrSeasonEnd(){
       // A newly demoted spotlight already closed this year in its original loop.
       if(e.ovrY===G.year){delete e.ovrY;ovrRenewContract(e);delete e.fa;active.push(e);continue;}
       delete e.ovrY;
-      const l=e.cu?.y===G.year?ovrObserved(e,1):ovrLine(e,G.year,1);delete e.cu;delete e.osf;delete e.osn;delete e.ose;
-      if(!e.L.some(h=>ovrLineKey(h)===ovrLineKey(l)))e.L.push(l);ovrKeepLines(e);wpsWatchLog(e,l);
+      const l=ovsPlateCompact(e)||(e.cu?.y===G.year?ovrObserved(e,1):ovrLine(e,G.year,1));delete e.cu;delete e.osf;delete e.osn;delete e.ose;
+      ovrCommitSeasonLine(e,l);ovrKeepLines(e);
       if(e.ct)e.ct.y--;
       const retire=e.a>=40?1:e.a>=38?.55:e.a>=36?.2:0;
       if(R()<retire){e.ret=G.year;S.A.push(e);changes++;continue;}
@@ -203,10 +203,17 @@ function ovrOpportunityWeek(){
    projection is generated once on the actual move, never on a screen read. */
 const ovrLineKey=l=>[l.y,ovlKey(l.l||l.lvl),l.c??'',l.stint??0].join(':');
 /* 12-05 review #83: a released player's stint ends at release (e.ose, season fraction): nothing accrues while he is unsigned, and the next club's stint starts at signing (ovrMove clears it) */
-function ovrObserved(e,f=ovlFrac(G.year)){if(!e?.cu||e.cu.y!==G.year)return null;const end=e.ose!=null?Math.min(f,e.ose):f;return ovsPart(e.cu,clamp(end-(e.osf??0),0,1));}
+function ovrObserved(e,f=ovlFrac(G.year)){if(!e)return null;const actual=ovsPlateCompact(e);if(actual)return actual;if(!e.cu||e.cu.y!==G.year)return null;const end=e.ose!=null?Math.min(f,e.ose):f;return ovsPart(e.cu,clamp(end-(e.osf??0),0,1));}
+function ovrCommitSeasonLine(e,line){
+  if(line.sim&&!ovsPlatePlayed(line))return;
+  const i=e.L.findIndex(h=>ovrLineKey(h)===ovrLineKey(line));
+  if(i<0)e.L.push(line);
+  else if(line.sim&&e.L[i].sim&&(line.pa||line.outs||0)>(e.L[i].pa||e.L[i].outs||0))e.L[i]=line;
+  wpsWatchLog(e,line);
+}
 function ovrKeepLines(e){const min=G.year-OVR.keep+1,kept=e.L.filter(l=>l.y>=min);ovqKeepMlbProof(e,kept);e.L=kept;}
 function ovrSaveObserved(e,f=ovlFrac(G.year)){
-  const raw=ovrObserved(e,f);if(!raw||!((raw.pa||0)+(raw.outs||0)))return null;const L={...raw,stint:e.osn??0};delete L.live;
+  const raw=ovrObserved(e,f);if(!raw||!(raw.sim?ovsPlatePlayed(raw):((raw.pa||0)+(raw.outs||0))))return null;const L={...raw,stint:e.osn??0};delete L.live;
   const key=ovrLineKey(L),i=e.L.findIndex(l=>ovrLineKey(l)===key);if(i<0)e.L.push(L);else e.L[i]=L;ovrKeepLines(e);wpsWatchLog(e,L);return L;
 }
 /* 12-05 review #82: a player in DFA waivers (e.dfa) moves only through the waiver resolution (35l r40Resolve sets OVR_WAIVER_MOVE), never by a promotion, swap or trade */

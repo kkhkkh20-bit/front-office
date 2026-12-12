@@ -184,8 +184,8 @@ function ovqWhy(tid,id){ const t=ovqTarget(id); if(!t)return '지금 해외에�
   if(ovqUsed(tid)>=OVQ.per)return `이번 ${period()==='season'?'시즌 교체 기간':'겨울 시장'}에는 해외 영입 문의를 ${OVQ.per}번 모두 했습니다. ${period()==='season'?'12월 1일 겨울 시장':'시즌 중 교체 기간(개막 뒤)'}에 다시 문의할 수 있습니다.`;
   return ''; }
 /* 현재까지 공개된 성적의 고정 사본. 미리 계산한 시즌 전체(cur)를 그대로 기록으로 옮기지 않는다. */
-function ovqCurrent(a){ if(!a||a.cur?.y!==G.year||ovlFrac(G.year)<=0)return null;
-  const clean=L=>{ const {o,aw0,live,x,...r}=L; if(x)r.x=clean(x); return r; }; return clean(JSON.parse(JSON.stringify(ovsCurPart(a,ovlFrac(G.year))))); }
+function ovqCurrent(a){ if(!a||ovlFrac(G.year)<=0||a.cur?.y!==G.year&&!a.plate)return null;
+  const clean=L=>{ const {o,aw0,live,x,...r}=L; if(x)r.x=clean(x); return r; }; const seen=ovsCurPart(a,ovlFrac(G.year));return !seen||seen.sim&&!ovsPlatePlayed(seen)?null:clean(JSON.parse(JSON.stringify(seen))); }
 /* 첫 해외 시즌 문의가 l.lvl에서 중단된 옛 저장만 식별한다. 계약·시장·새 KBO 기록이 있는 같은 번호의 선수는 건드리지 않는다. */
 function ovsInquiryOrphan(a,p){ const fr=a&&a.fr; if(!fr||!a.foreign||a.back||a.end!=null||(a.lines||[]).length||!p||p.team!=null||(G.fmarket||[]).some(id=>String(id)===String(p.id)))return false;
   if(p.name!==a.name||p.foreign!==a.foreign||!!p.isP!==!!fr.isP||p.age!==fr.age||JSON.stringify(p.r)!==JSON.stringify(fr.r)||p.yrs!==0||p.sal!==MIN_SAL||p.svc||p.faC||p.ext||p.draft||p.lastFA!=null)return false;

@@ -91,7 +91,8 @@ function worldPay(Y0,Y1){
    from the world (withRng), so building it never moves the main R() stream, and the same pre world always gives the same winter world.
    G.winS marks the world: {y: first season, ks: [champion, runner-up], d: start day}. */
 const WIN_MAX_DAYS=150;
-function worldWinter(Y0,tick){ Y0=Y0||NEW_GAME_YEAR; const Y1=Y0-1; if(!G||G.year!==Y1||G.winS)return false; const seed=rngHash('winter1212',Y0,G.players[1]&&G.players[1].name);
+function worldWinter(Y0,tick){ ovsPlateHold++; try{return worldWinter0(Y0,tick);}finally{ovsPlateHold--;} }
+function worldWinter0(Y0,tick){ Y0=Y0||NEW_GAME_YEAR; const Y1=Y0-1; if(!G||G.year!==Y1||G.winS)return false; const seed=rngHash('winter1212',Y0,G.players[1]&&G.players[1].name);
   withRng(seed,()=>{ worldPay(Y0,Y1); sqDepthFill(Y0); G.unemp={y:Y1,msg:'',since:G.day,from:G.user,k:'world'}; let n=0;
     try{ while(n++<WIN_MAX_DAYS){ if(tick&&!(n%4))try{ tick(Math.min(1,n/45)); }catch(e){} try{ psCatchUp(G.day+1); }catch(e){} unempAuto(); processDay(); if(G.last&&G.last.y===Y1&&G.ps&&G.ps.done&&G.ps.finDay!=null&&G.day>G.ps.finDay)break; } }
     finally{ G.unemp=null; delete G._unD; G.mail=[]; G.stops=[]; G.evs=[]; G.offers=[]; G.res=null; G.live=null; G.matchAwait=null; G.dig=null; } });
