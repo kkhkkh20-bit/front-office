@@ -159,7 +159,7 @@ const AG_OPTV={hard:.8,auction:.9,fast:1,rel:1};
 function agOptV(ag){ return ag?AG_OPTV[ag.style]??1:1; }
 function agRelLab(r){ return r>=75?'각별함':r>=60?'친함':r>=40?'보통':r>=25?'서먹함':'불편함'; }
 /* 친분이 요구 기준에 주는 영향: 친하면 덜 부르고, 불편하면 더 부른다. 관계형은 두 배, 대형은 1.5배 */
-function agWantMul(ag,tid){ if(!ag||ag.self)return AG_STYLE.self.want; const r=agRel(ag,tid); const k=(ag.style==='rel'?2:1)*(ag.size==='big'?1.5:1); return (AG_STYLE[ag.style]||AG_STYLE.rel).want*(1-(r-50)/50*.035*k)*(1+(agRepOf(ag)-60)/1500)*agMemWant(ag,tid); } /* 지난 협상 기억(계약 2단계): 좋게 끝났으면 덜, 나쁘게 끝났으면 더 부른다(최대 ±2%) */ /* 평판 높은 회사는 조금 더 부른다(평판 84면 +1.6%) */
+function agWantMul(ag,tid){ if(!ag||ag.self)return AG_STYLE.self.want; const r=agRel(ag,tid); const k=(ag.style==='rel'?2:1)*(ag.size==='big'?1.5:1); return (AG_STYLE[ag.style]||AG_STYLE.rel).want*(1-(r-50)/50*.035*k)*(1+(agRepOf(ag)-60)/1500)*agMemWant(ag,tid)*(typeof affAgentMul==='function'?affAgentMul(ag,tid):1); } /* 지난 협상 기억(계약 2단계): 좋게 끝났으면 덜, 나쁘게 끝났으면 더 부른다(최대 ±2%) */ /* 평판 높은 회사는 조금 더 부른다(평판 84면 +1.6%) */
 /* 시장 확인 라운드 수: 대어일수록 많다(타구단 제시를 받아 보고 다시 묻는 과정) */
 function agTier(p){ const o=ovr(p), a=(p.ask0||(p.ask&&p.ask.annual)||0); return o>=60||a>=1200?'star':o>=55||a>=600?'big':'normal'; }
 function agShopN(p){ const t=agTier(p); if(t==='normal')return 0; const ag=agentOf(p); if(!ag)return 0; /* 본인 협상은 시장 확인 라운드 없이 바로 결정 */ return Math.max(1,(t==='star'?3:2)+(AG_STYLE[ag.style]||{}).shop); }
@@ -174,7 +174,7 @@ function agDealAdd(p,tid,amt){ const ag=agentOf(p); if(!ag)return; ag.deals=ag.d
    결과: ok 합의 · kept 약속 이행 · fold 협상 접음 · low 무리한 제안 · close 결렬 · broke 약속 위반. 다음 협상의 첫 분위기(FA)·요구 기준·첫마디에 쓰인다.
    사용자·AI 구단 같은 규칙. 2년 지나면 효과 절반, 3년 지나면 잊는다. [분위기 가감, 요구 배수 가감] */
 const AG_MEM={ok:[4,-.005],kept:[8,-.012],fold:[-4,.005],low:[-6,.01],close:[-10,.015],broke:[-12,.02]};
-function agMemSet(ag,tid,c,pid){ if(!ag||ag.self||tid==null||!AG_MEM[c])return; (ag.mem=ag.mem||{})[tid]=[G.year,c,pid??-1]; }
+function agMemSet(ag,tid,c,pid){ if(!ag||ag.self||tid==null||!AG_MEM[c])return; (ag.mem=ag.mem||{})[tid]=[G.year,c,pid??-1]; try{ affAgentDeal(ag,tid,c); }catch(e){} /* agent<->GM relation (84e) */ }
 function agMemOf(ag,tid){ const x=ag&&!ag.self&&ag.mem&&ag.mem[tid??G.user]; if(!x||!AG_MEM[x[1]])return null; const age=G.year-x[0]; if(age>=3)return null; return {y:x[0],c:x[1],pid:x[2],f:age>=2?.5:1}; }
 function agMemMood(ag,tid){ const m=agMemOf(ag,tid); return m?Math.round(AG_MEM[m.c][0]*m.f):0; }
 function agMemWant(ag,tid){ const m=agMemOf(ag,tid); return m?1+AG_MEM[m.c][1]*m.f:1; }
