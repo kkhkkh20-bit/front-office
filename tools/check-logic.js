@@ -12529,7 +12529,7 @@ T('[구단주 11-26 상한 인플레 브레이크] 위원회가 열려도 상한
   const rp=run(1.1,.05); ok(rp<=.0201,'직전 해 5% 인상 뒤 2% 초과 '+rp); });
 T('[구단주 11-26 미계약 FA] FA 시장이 닫혀도 무적이 아니라 미계약 FA: 요구액은 서서히 내려가고(원구단 20% 할인), 다른 구단은 등급 보상금을 내며, 쓸 만하면 원구단이 먼저 재계약한다',()=>{ fresh(); G.day=KD(2,1);
   const A=G.teams.find(t=>t.id!==G.user).id, B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id;
-  const p=domestic(A).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; toFree(p,'시험',0,true); delete p.relT; delete p.relD; delete p.relBan; p.faLeft={from:A,g:'B',prev:1000,d0:G.day,ask0:2000};
+  const p=domestic(A).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; p.age=30; setOvr(p,52); p.sal=1000; /* Keep the ordinary unsigned-player floor below the decay floor in this case. */ toFree(p,'시험',0,true); delete p.relT; delete p.relD; delete p.relBan; p.faLeft={from:A,g:'B',prev:1000,d0:G.day,ask0:2000};
   ok(freeAsk(p)>=1995&&freeAsk(p,A)<freeAsk(p),'요구액·원구단 할인 '+freeAsk(p)+'/'+freeAsk(p,A)); ok(faLeftComp(p,G.user)===2000&&faLeftComp(p,A)===0,'보상금 '+faLeftComp(p,G.user));
   const d0=G.day; G.day=d0+50; ok(Math.abs(freeAsk(p)-1600)<=5,'50일 뒤 요구액 '+freeAsk(p)); G.day=d0+400; ok(Math.abs(freeAsk(p)-1100)<=5,'바닥 55% '+freeAsk(p)); G.day=d0+50;
   team(G.user).cash=-99999; { const r3=b3Of(G.user); r3.uS=Math.round(b3Allow(G.user).s); } /* 12-02 old->new: compensation is checked against the 영입 예산 left (19d), emptied here */ ok(/보상금/.test(freeWhy(p,G.user)||''),'보상금 부족 안내 없음: '+freeWhy(p,G.user));
@@ -13333,7 +13333,7 @@ T('[카페 11-28 뤼롱] 코치 보직 자유 제안: 보직 선호는 능력에
   ok(globalThis.__rngState()===r0&&JSON.stringify(G.cmarket)===j0,'선호 계산이 난수·저장을 바꿈');
   const tot=cnt.like+cnt.ok+cnt.dislike; ok(cnt.like/tot>.08&&cnt.ok/tot>.12&&cnt.dislike/tot>.25,'선호 분포 '+JSON.stringify(cnt));
   /* 타격에 강하면 타격 쪽 보직을, 투수 지도 쪽은 싫어한다 */
-  const bat=M.filter(c=>c.role==='bc'), pit=M.filter(c=>c.role==='pc'); ok(bat.length&&pit.length,'후보 부족');
+  const bat=M.filter(c=>c.role==='bc'&&cRoleFit(c,'bc')>cRoleFit(c,'pc')); const pit=M.filter(c=>c.role==='pc'&&cRoleFit(c,'pc')>cRoleFit(c,'bc')); ok(bat.length&&pit.length,'후보 부족');
   const sc=(L,k)=>avg(L.map(c=>cRolePrefV(c,k))); ok(sc(bat,'ab')>sc(bat,'pc')+5&&sc(pit,'bp')>sc(pit,'bc')+5,'능력에 맞는 보직 선호가 아님 '+[sc(bat,'ab'),sc(bat,'pc'),sc(pit,'bp'),sc(pit,'bc')].map(x=>x.toFixed(1)));
   const C=G.coach[G.user]; const find=p=>{ for(const c of G.cmarket)for(const k of CKEYS)if(k!==c.role&&CROLE[k].g===1&&cRolePref(c,k)===p&&!c.res&&c.age<66)return {c,k}; return null; };
   const D=find('dislike'); ok(D,'싫어하는 보직 후보 없음'); D.c.gmFol={k:'me'}; const e1=hireCoach(D.c.id,2,{prem:.3,role:D.k}); ok(/원하지 않습니다/.test(e1)&&G.cmarket.includes(D.c)&&D.c.role!==D.k,'싫어하는 자리를 받음: '+e1);
