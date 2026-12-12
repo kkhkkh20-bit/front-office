@@ -1,6 +1,10 @@
 # Status
 
-Updated 2026-12-12.
+Updated 2026-12-13.
+
+## job-offer-toggle-1212-ready
+
+- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
 
 ## long-save-crash-1212-ready
 
@@ -47,11 +51,3 @@ Updated 2026-12-12.
 
 - On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
 - Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
-
-## ui-1366-fix-1212-ready
-
-- 1366 layout fix (CSS/markup only): home 다음 경기 side = face|stats on PC <=900px tall; draft candidate list fits 1366/1280/390 (스카 abbreviation + title, 구분 under 학교). Check `tools/check-ui-1366-1212.cjs`; shots in docs/claude/ui-1366-1212. 12-11: 127/130, the 3 failures (수비 규칙, 코치 풀, 선수 특성2) also fail on main 74e017c6.
-
-## Working constraints
-
-Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
