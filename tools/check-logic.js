@@ -24675,6 +24675,46 @@ T('[inbox-1213] 중요도 조회와 위임 요약은 진행 상태와 주 난수
   mailDailyRows(G.mail).forEach(mailImportance);
   ok(JSON.stringify(G)===snapshot&&__rngCalls()===c&&__rngState()===rng,'저장 또는 주 난수 변경');
 });
+T('[review 12-13 #1 자동저장] 압축 Worker 없이 자동 저장: 앞 IndexedDB 쓰기가 확정되길 기다렸다 쓰고, 더 새 저장이 오면 넘기며, 실패는 한 번 알린다',()=>{
+  const F=n=>__fnSrc1122('src/ui/runtime/00_core.js',n); const src=[F('svSyncSave'),F('svAfter'),F('saveStoreAsync')].join('\\n').replace(/function (svSyncSave|saveStoreAsync)\\(/g,'function* $1(').replace(/await /g,'yield ').replace(/return svSyncSave\\(\\)/g,'return yield* svSyncSave()');
+  ok(src.includes('function* saveStoreAsync('),'함수 추출');
+  const mk=()=>new Function('env','let G=env.G,_svSeq=0,_svBusy=false,_svFail=false,_svWarn=false,_svCost=0,_zIV=0,SAVE_ERR="",SAVE_CONFL=false; const ZOK=env.ZOK, ZMK="Z"; const curSlot=()=>1, SB_PEND=env.P, sbSettle=n=>"settle", saveStore=()=>{ ++_svSeq; return env.store(G); }, zWorker=()=>env.W, packPartsWorker=()=>null, prepSides=()=>{}, slotInfo=()=>({}), toast=m=>env.toasts.push(m), performance={now:()=>0}, svSame=()=>false, writeSlot=()=>false, svDone=()=>{}, rpAfterSave=()=>{}; '+src+'; return {start:()=>saveStoreAsync(), setG:g=>{G=g;}, st:()=>({fail:_svFail,busy:_svBusy,warn:_svWarn,seq:_svSeq})};');
+  const step=g=>{ const r=g.next(); return r; };
+  for(const W of [false,true]){ const env={G:{x:1},ZOK:W,W,P:new Set([1]),toasts:[],disk:[],okW:true}; env.store=g=>{ if(env.P.has(1)||!env.okW)return false; env.disk.push(g.x); return true; };
+    const M=mk()(env); M.setG(env.G); env.G.x=2; const a=M.start(); const r1=step(a);
+    ok(!r1.done&&r1.value==='settle'&&!env.disk.length&&!M.st().fail&&!env.toasts.length,'앞 쓰기가 확정되지 않았는데 쓰거나 실패함 W='+W+' '+JSON.stringify([r1,env.disk,M.st()])); /* old: one write attempt now, false, no retry or notice */
+    ok(M.st().busy,'기다리는 동안 저장 중 표시(탭을 닫으면 saveFlush가 다시 저장) W='+W);
+    env.P.delete(1); const r2=step(a); ok(r2.done&&r2.value===true&&env.disk.join()==='2'&&!M.st().fail&&!M.st().busy,'확정 뒤 두 번째 상태를 씀 W='+W+' '+JSON.stringify([r2,env.disk]));
+    env.P.add(1); env.G.x=3; const b=M.start(); step(b); env.G.x=4; const c=M.start(); step(c); env.P.delete(1);
+    ok(step(b).done&&env.disk.join()==='2','더 새 저장이 오면 앞 자동 저장은 쓰지 않음 W='+W+' '+env.disk); ok(step(c).value===true&&env.disk.join()==='2,4','마지막 상태를 씀 W='+W+' '+env.disk);
+    env.okW=false; env.P.add(1); const d=M.start(); step(d); env.P.delete(1); const r4=step(d); ok(r4.value===false&&M.st().fail&&env.toasts.length===1,'실패를 알리고 다음 마감 때 다시 시도 W='+W+' '+JSON.stringify(M.st()));
+    const e=M.start(); step(e); ok(env.toasts.length===1,'실패가 이어지면 한 번만 알림'); }
+});
+T('[review 12-13 #2 FA 시장] 시즌 키(fa.y0) 없는 옛 열린 시장의 요구액 이전: 분위기가 아직 없으면 요구액을 그대로 두고 주 난수 0, 멱등',()=>{
+  fresh(); const p=Object.values(G.players).find(q=>!q.foreign&&!q.prospect&&q.team!=null&&!q.ys&&!q.isP); p.team=null; p.ask={annual:300,years:2}; p.ask0=300;
+  const mkt=y0=>{ G.fa={pool:[p.id],closed:false,offers:{},neg:{}}; if(y0!=null)G.fa.y0=y0; delete G.faMkt; delete G.faMkR; p.ask={annual:300,years:2}; p.ask0=300; };
+  for(const y0 of [undefined,G.year]){ mkt(y0); const r=__rngCalls(); const n=faAskMigrate(); ok(__rngCalls()===r&&n===0&&p.ask.annual===300&&p.ask0===300&&G.fa.askV===2,'분위기 없는 시장 요구액 보존 y0='+y0+' '+[__rngCalls()-r,p.ask.annual]); ok(G.faMkR==null||G.faMkR[G.year]==null,'시장 분위기 난수를 새로 뽑음');
+    const r2=__rngCalls(); ok(faAskMigrate()===0&&__rngCalls()===r2&&p.ask.annual===300,'두 번째 이전 멱등'); }
+  mkt(undefined); G.faMkt={[G.year]:1.05}; const r3=__rngCalls(); const n3=faAskMigrate(); ok(n3===1&&__rngCalls()===r3&&p.ask.annual===faAsk(p).annual,'저장된 분위기가 있으면 새 식으로 매김 '+[n3,__rngCalls()-r3]);
+});
+T('[review 12-13 #3 구단 애정] 연봉 깎고 남은 소식이 첫 기사로 기자단을 만들어도 주 난수 0, 기사는 나간다',()=>{
+  fresh(); const p=domestic(G.user).find(q=>!q.foreign&&!q.ys); delete G.reporters; delete G.affCut; const r=__rngCalls();
+  affCutNews(p,G.user,30000,25000); ok(__rngCalls()===r,'주 난수 '+(__rngCalls()-r)); ok(Array.isArray(G.reporters)&&G.reporters.length===8,'기자 8명 '+(G.reporters&&G.reporters.length));
+  ok((G.news||[]).some(n=>(n.t||n.title||'').includes(p.name)&&(n.t||n.title||'').includes('연봉 깎고')),'기사 없음');
+});
+T('[review 12-13 #4 외국인 경쟁] 위임 중인 우리 구단은 AI가 연 정상급 후보 경쟁에도 같은 자격으로 들어가고, 직접 협상 중이면 빠지며, 우리 계약은 위임 스트림',()=>{
+  fresh(); const me=G.user, ai=otherT(); const q=Object.values(G.players).find(x=>x.foreign==='용병'&&x.team!=null); const o={foRivals,aiForeignSign,delegatedForeign,foreignOpen,foEliteOn};
+  const seen=[], signed=[]; let mainAtSign=null;
+  try{ foEliteOn=()=>true; foreignOpen=()=>true; delegatedForeign=()=>true;
+    foRivals=(x,inc)=>{ seen.push(inc); return (inc?[{tid:me},{tid:ai}]:[{tid:ai}]); };
+    aiForeignSign=(tid,x)=>{ signed.push(tid); mainAtSign=FO_RNG===null||FO_RNG===undefined; x.team=tid; return ''; };
+    const run=opener=>{ q.team=null; delete q.fneg; seen.length=0; signed.length=0; G.fmarket=[q.id]; const r=__rngCalls(); foAiContest(opener,q); return {inc:seen[0],who:signed[0],main:__rngCalls()-r}; };
+    const A=run(ai), U=run(me); ok(A.inc===true&&U.inc===true,'AI가 열어도 위임 구단을 같은 자격으로 '+JSON.stringify([A,U])); ok(A.who===me&&U.who===me,'1위 위임 구단이 계약 '+JSON.stringify([A,U]));
+    q.team=null; q.fneg={last:G.day,dl:G.day+2}; seen.length=0; foAiContest(ai,q); ok(seen[0]===false,'직접 협상 중이면 위임 구단 제외');
+    delete q.fneg; delegatedForeign=()=>false; const B=run(ai); ok(B.inc===false&&B.who===ai,'위임하지 않으면 예전대로 AI만');
+  }finally{ Object.assign(globalThis,{}); foRivals=o.foRivals; aiForeignSign=o.aiForeignSign; delegatedForeign=o.delegatedForeign; foreignOpen=o.foreignOpen; foEliteOn=o.foEliteOn; }
+  const src=foAiContest.toString(); ok(/r\\.tid===G\\.user&&tid!==G\\.user\\)withRng\\(rngHash\\('delegated-foreign'/.test(src),'AI가 연 경쟁의 우리 계약은 위임 스트림');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

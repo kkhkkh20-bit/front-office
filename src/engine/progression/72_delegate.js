@@ -59,12 +59,16 @@ function autoSet(k,v){ G.auto=G.auto||{}; if(AUTO_SCOPE[k]){ G.auto[k]=v===true?
     G.tripAuto=!!v; if(v)try{ const w0=tripPendNow()?G.tripPend.w0:tripWk0(G.day); tripApply(G.user,tripPlanWeek(G.user,w0),w0); delete G.tripPend; }catch(e){ console.error(e); } } } /* 출장도 함께: 맡기면 걸린 출장 안을 (바뀐 배치로 다시 짜서) 바로 보내고, 가져오면 출장 안 메일로 직접 정한다(사용자 11-17). 해시만 써서 난수 소비 없음 */
 function autoAll(v){ for(const [k] of AUTO_AREAS)if(!AUTO_OPTIN.has(k)||!v)autoSet(k,v); G.autoMode=v?'easy':'self'; }
 function delegatedForeign(){ return !WORLD_BUILD&&!G.unemp&&autoOn('fhire'); }
-function delegatedForeignRun(action,run){
-  if(!delegatedForeign()||!foreignOpen())return;
-  const manual=(G.fmarket||[]).some(id=>{
+/* the GM is negotiating by hand (an offer in the last 3 days or a live deadline): delegated foreign actions wait */
+function delegatedForeignManual(){ return (G.fmarket||[]).some(id=>{
     const q=G.players[id], n=q?.fneg;
     return q?.team==null&&n?.last!=null&&Math.max(n.dl??0,n.last+3)>=G.day;
-  });
+  }); }
+/* review 12-13: an active delegated club (no manual hold) is a club like the AI ones in every foreign contest */
+function delegatedForeignActive(){ return delegatedForeign()&&foreignOpen()&&!delegatedForeignManual(); }
+function delegatedForeignRun(action,run){
+  if(!delegatedForeign()||!foreignOpen())return;
+  const manual=delegatedForeignManual();
   if(!manual)return withRng(rngHash('delegated-foreign',action,G.year,G.day,G.user),()=>run(G.user));
 }
 function autoLogAdd(t,c,r,work){ (G.autoLog=G.autoLog||[]).unshift({d:G.day,t,c,r:r||'',k:'auto',tid:G.user,...(work&&work.length?{work}: {})}); if(G.autoLog.length>20)G.autoLog.length=20; }
