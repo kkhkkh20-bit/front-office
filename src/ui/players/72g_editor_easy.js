@@ -1,0 +1,155 @@
+/* ===== Editor home, table and roster wizard (owner 12-12 roster-easy) =====
+ - Home (UI.edr.v 'home'): three paths as big cards: 'tbl' in-game table, Excel ('bulk' one club / 'excel' whole league, one flow with a
+   scope select), 'patch' file from someone else. Advanced screens (능력 표 'grid', 구단 'team', 스태프, 리그·구단 'identity', 편집 기록 'log',
+   player form 'p') live under 더 보기 ('more').
+ - Table ('tbl'): engine 22g_editor_table holds the rules; this file only draws cells and routes keys. Pending edits live in UI.edr.tb.pend
+   and are written only by 적용 (edtApply: bulk transaction, edited flag, ladder block). Typing never re-renders the sheet: the cell's own
+   classes and the change panel (#edt-diff, outside the table) update in place, and nothing runs while an IME is composing.
+ - Wizard ('wiz'): 구단 -> 시작점 -> 고치기 -> 미리보기 -> 적용, one guidance line per step. Starting empty uses the club template and the
+   league import (exlPreview, new players / 삭제 Y), but any row error blocks the apply (whole-file reject, like the club sheet).
+ - Shortcuts: edrPen(p) on the player sheet and roster table opens 'tbl:<id>' scrolled to that row. */
+const EDR_MORE=[['grid','선수 능력 표','구단 선수의 능력치·잠재력을 한 표에서 고칩니다.'],['team','구단 재정','자금·예산·구단주 신뢰·티켓 가격과 구단 이름·색을 고칩니다.'],
+  ['staff','스태프','감독·코치·스카우트를 고칩니다.'],['identity','리그·구단 이름','리그 이름과 구단 이름·약칭·로고를 바꿉니다.'],['log','편집 기록','지금까지 바꾼 내용과 편집 표시 상태를 봅니다.']];
+const EDR_GROUP=v=>v==='home'||v==='wiz'?'home':v==='tbl'?'tbl':v==='excel'||v==='bulk'?'xl':v==='patch'?'patch':'more';
+function edrNav(S){ const g=EDR_GROUP(S.v);
+  const top=[['home','처음'],['tbl','게임 안에서 고치기'],['xl','엑셀로 고치기'],['patch','파일 받기'],['more','더 보기']];
+  const sub=g==='more'?`<div class="chips edr-more-row" role="group" aria-label="더 보기">${EDR_MORE.map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`:'';
+  return `<nav class="subtabs edr-nav" aria-label="에디터">${top.map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${g===v?'on':''}"${g===v?' aria-current="page"':''}>${l}</button>`).join('')}</nav>${sub}`; }
+function edrHomeView(){
+  const card=(v,n,t,d,b)=>`<button class="card edr-path" data-a="edrOpen" data-v="${v}"><span class="edr-pn">${n}</span><b>${t}</b><span class="edr-pd">${d}</span><span class="btn edr-pb">${b}</span></button>`;
+  return `<div class="edr-home"><div class="edr-paths">${card('tbl','1','게임 안에서 바로 고치기','구단을 고르고 이름·나이·등번호·포지션·학교·능력치·연봉을 표에서 바로 고칩니다. 엑셀에서 복사한 칸을 붙여 넣을 수 있습니다.','표 열기')}
+    ${card('xl','2','엑셀로 한꺼번에 고치기','고른 구단의 선수단이 채워진 엑셀 파일을 받아 고친 뒤 올리면, 바뀌는 내용을 미리 보고 적용합니다.','엑셀 열기')}
+    ${card('patch','3','다른 사람이 만든 파일 받기','카페 등에서 받은 패치 파일(.fopatch)을 불러와 선수·구단·스태프를 한 번에 바꿉니다.','파일 열기')}</div>
+    <div class="card edr-wz-cta"><div><b>처음이라면: 우리 팀 선수단 만들기</b><div class="edt-g">구단 고르기부터 적용까지 다섯 단계로 안내합니다.</div></div><button class="btn primary" data-a="edrOpen" data-v="wiz">시작하기</button></div>
+    ${edrStatus()}</div>`; }
+function edrMoreView(S){ return `<div class="edr-more">${EDR_MORE.map(([v,l,d])=>`<button class="card edr-mi" data-a="edrOpen" data-v="${v}"><b>${l}</b><span class="edt-g">${d}</span></button>`).join('')}</div>${edrStatus()}`; }
+/* Excel hub: one scope select over the club sheet ('bulk') and the whole-league workbook ('excel') */
+function edrXlHead(S){ const cur=S.v==='excel'?'all':String(exlBulkTeamOf(S));
+  return `<div class="edr-xlh"><ol class="edr-steps-s"><li>범위 고르기</li><li>파일 받기</li><li>엑셀에서 고치기</li><li>올려서 미리보기</li><li>적용</li></ol>
+    <label class="edr-xls">고칠 범위 <select data-edr="xls" aria-label="고칠 범위">${G.teams.map(t=>`<option value="${t.id}"${String(t.id)===cur?' selected':''}>${esc(tfull(t))} 선수단</option>`).join('')}<option value="all"${cur==='all'?' selected':''}>리그 전체(새 선수·기록·구단·스태프 포함)</option></select></label>
+    <div class="edt-g">${S.v==='excel'?'리그 전체 파일은 id를 비운 행으로 새 선수를 등록하고, 삭제 열에 Y를 넣으면 방출합니다.':'받은 파일에서 id는 그대로 두고 값만 고치세요. 빈칸은 원래 값을 유지합니다. 한 칸이라도 틀리면 파일 전체를 적용하지 않고 몇 행이 틀렸는지 알려 줍니다.'}</div></div>`; }
+
+/* ---------- table ---------- */
+function edtSt(S){ const T=S.tb??={tid:S.tid??G.user,g:'B',pend:{},cell:{},row:{}}; if(!G.teams[T.tid])T.tid=G.user; return T; }
+const edtNarrow=()=>typeof matchMedia==='function'&&matchMedia('(max-width:560px)').matches;
+const EDT_LISTS={hand:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],edu:['고졸','대졸'],pos:EDR_POS};
+function edtInput(T,p,k,label){ const lock=edtLocked(p,k), id=p.id, key=id+'|'+k, has=T.pend[id]&&Object.hasOwn(T.pend[id],k), v=has?T.pend[id][k]:edtCell(p,k);
+  if(lock)return `<span class="edt-ro" title="${esc(EDT_LOCK_WHY[k]||'고칠 수 없는 칸')}">${esc(edtCell(p,k)||'-')}</span>`;
+  const err=T.cell[key]||(has?edtErr(p,k,v):''), cls='edt-c'+(has?' chg':'')+(err?' bad':'')+(edtIsR(k)||['age','no','sal','yrs'].includes(k)?' num':'');
+  return `<input class="${cls}" data-tc="${key}" value="${esc(v)}"${EDT_LISTS[k]?` list="edt-l-${k}"`:''}${['age','no','sal','yrs'].includes(k)||edtIsR(k)?' inputmode="decimal"':''} aria-label="${esc(p.name+' '+label)}"${err?` aria-invalid="true" title="${esc(err)}"`:''} autocomplete="off" spellcheck="false">`; }
+function edtDiffHtml(S,T){ const D=edtDiff(T.pend), n=D.length;
+  const rows=D.map(d=>{ const e=T.cell[d.id+'|'+d.k]||d.err; return `<li class="${e?'bad':''}"><span><b>${esc(d.name)}</b> ${esc(d.label)} ${esc(d.from||'빈칸')} → ${esc(d.to||'빈칸')}${e?` <em>${esc(e)}</em>`:''}</span><button class="btn small" data-a="edtUndo" data-v="${d.id}|${esc(d.k)}" aria-label="${esc(d.name+' '+d.label)} 되돌리기">되돌리기</button></li>`; }).join('');
+  const rowE=Object.entries(T.row).filter(([id])=>G.players[id]).map(([id,m])=>`<li class="bad"><span><b>${esc(G.players[id].name)}</b> <em>${esc(m)}</em></span></li>`).join('');
+  return `<div class="edt-dh"><b>바뀐 칸 ${n}개</b>${n?`<button class="btn small" data-a="edtUndoAll">모두 되돌리기</button>`:''}</div>${n||rowE?`<ul class="edt-dl">${rowE}${rows}</ul>`:'<div class="edt-g">칸을 고치면 여기에 바뀐 내용이 쌓입니다. ‘적용’을 눌러야 게임에 들어갑니다.</div>'}`; }
+function edtView(S,o){ o=o||{}; const T=edtSt(S); if(o.tid!=null)T.tid=o.tid; const tid=T.tid, g=T.g, cols=edtCols(g), L=edtRows(tid,g); T.ids=L.map(p=>p.id); T.cols=cols.map(c=>c[0]);
+  const scale=dv20()?'20-80':'100점';
+  const bar=`<div class="row edr-bar edt-bar">${o.lockClub?`<b>${esc(tfull(tid))}</b>`:`<label class="edt-club">구단 <select data-edr="tbt" aria-label="구단">${G.teams.map(t=>`<option value="${t.id}"${t.id===tid?' selected':''}>${esc(tfull(t))}</option>`).join('')}</select></label>`}
+    <div class="chips" role="group" aria-label="타자·투수">${[['B','타자'],['P','투수']].map(([v,l])=>`<button data-a="edtG" data-v="${v}" class="${g===v?'on':''}" aria-pressed="${g===v}">${l}</button>`).join('')}</div>
+    <span class="edt-g">${L.length}명 · 능력치 ${scale} 표기 · Enter 아래 칸, Tab 옆 칸 · 엑셀에서 복사한 칸 붙여 넣기 가능</span></div>`;
+  const lists=Object.entries(EDT_LISTS).map(([k,a])=>`<datalist id="edt-l-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('');
+  const detail=p=>`<button class="lnk edt-more" data-a="edrOpen" data-v="p:${p.id}" title="부상·계약 조건·소속 이동 등 자세히 고치기">자세히</button>`;
+  const meta=p=>`${esc(p.isP?(p.role||'투수'):(POSK[p.pos]||p.pos))} · OVR ${dv(ovr(p))}${T.row[p.id]?` · <em class="bad">${esc(T.row[p.id])}</em>`:''}`;
+  const body=edtNarrow()
+    ?`<div class="edt-cards">${L.map(p=>`<article class="edt-card${T.row[p.id]?' bad':''}" data-row="${p.id}"><header>${avImg(p)}<div><b>${esc(p.name)}</b><span class="edt-g">${meta(p)}</span></div>${detail(p)}</header><div class="edt-cg">${cols.map(([k,l])=>`<label><span>${esc(l)}</span>${edtInput(T,p,k,l)}</label>`).join('')}</div></article>`).join('')}</div>`
+    :`<div class="tw edt-tw"><table class="tbl edt-t"><thead><tr>${cols.map(([k,l])=>`<th class="${k==='name'?'edt-pin':''}">${esc(l)}</th>`).join('')}<th>정보</th></tr></thead><tbody>${L.map(p=>`<tr data-row="${p.id}" class="${T.row[p.id]?'bad':''}">${cols.map(([k,l])=>`<td class="${k==='name'?'edt-pin':''}">${edtInput(T,p,k,l)}</td>`).join('')}<td class="edt-meta">${meta(p)} ${detail(p)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="edt">${bar}${lists}${L.length?body:'<div class="edt-g">이 구단에 선수가 없습니다.</div>'}<section class="edt-diff" id="edt-diff" aria-live="polite">${edtDiffHtml(S,T)}</section></div>`; }
+const edtFoot=S=>{ const T=edtSt(S), n=edtCount(T.pend); return `<div class="row edr-foot edt-foot"><button class="btn primary" data-a="edtApply"${n?'':' disabled'}>적용(${n}칸)</button><span class="edt-g">바뀐 칸을 한 번에 적용합니다. 틀린 칸이 하나라도 있으면 아무것도 바꾸지 않습니다.</span></div>`; };
+function edtRefresh(S){ const T=edtSt(S), d=document.getElementById('edt-diff'); if(d)d.innerHTML=edtDiffHtml(S,T); const b=edrQ('[data-a="edtApply"]'); if(b){ const n=edtCount(T.pend); b.disabled=!n; b.textContent=`적용(${n}칸)`; } const wb=edrQ('[data-a="wzNext"][data-v="4"]'); if(wb)wb.disabled=!edtCount(T.pend); }
+/* typed cell -> pending (no sheet re-render) */
+function edtTyped(el){ const S=UI.edr; if(!S||!el.dataset.tc)return; const T=edtSt(S), [id,k]=el.dataset.tc.split('|'), p=G.players[+id]; if(!p)return;
+  edtSet(T.pend,+id,k,el.value); delete T.cell[el.dataset.tc]; delete T.row[+id];
+  const has=!!(T.pend[+id]&&Object.hasOwn(T.pend[+id],k)), e=has?edtErr(p,k,el.value):'';
+  el.classList.toggle('chg',has); el.classList.toggle('bad',!!e); if(e){ el.title=e; el.setAttribute('aria-invalid','true'); } else { el.removeAttribute('title'); el.removeAttribute('aria-invalid'); }
+  edtRefresh(S); }
+function edtFocus(key,sel){ const el=edrQ(`[data-tc="${CSS.escape(key)}"]`); if(!el)return false; el.focus({preventScroll:true}); try{ el.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(e){} if(sel)try{ el.select(); }catch(e){} return true; }
+/* Enter: same column next row (Shift: up). Tab: next cell (Shift: back). Cards: next input in order. Read-only cells are skipped. */
+function edtMove(el,dir,down){ const S=UI.edr, T=edtSt(S), [id,k]=el.dataset.tc.split('|');
+  if(down&&!edtNarrow()){ let i=T.ids.indexOf(+id); for(;;){ i+=dir; if(i<0||i>=T.ids.length)return false; if(edtFocus(T.ids[i]+'|'+k,true))return true; } }
+  const all=[...document.querySelectorAll('#sheet [data-tc]')], i=all.indexOf(el), n=all[i+dir]; if(!n)return false; n.focus({preventScroll:true}); try{ n.scrollIntoView({block:'nearest',inline:'nearest'}); n.select(); }catch(e){} return true; }
+
+/* ---------- wizard ---------- */
+const WZ_STEPS=['구단 고르기','시작점 고르기','고치기','미리보기','적용'];
+const WZ_GUIDE=['선수단을 만들 구단을 고르세요. 우리 구단이 아니어도 됩니다.','지금 선수들에서 고칠지, 빈 양식에 선수를 새로 적을지 고르세요.','표나 엑셀에서 선수 정보를 고치세요. 아직 게임에는 들어가지 않습니다.','바뀌는 내용을 확인하세요. 틀린 칸이 있으면 적용할 수 없습니다.','적용했습니다. 이 저장에는 편집 표시가 붙어 래더에 등록할 수 없습니다.'];
+function wzSt(S){ return S.wz??={step:1,tid:G.user,start:'cur',how:'tbl'}; }
+function wzView(S){ const W=wzSt(S), st=W.step;
+  const steps=`<ol class="edr-steps">${WZ_STEPS.map((l,i)=>`<li class="${i+1===st?'on':i+1<st?'done':''}"${i+1===st?' aria-current="step"':''}><span>${i+1}</span>${l}</li>`).join('')}</ol><div class="edr-wz-g">${WZ_GUIDE[st-1]}</div>`;
+  const nav=(back,next,nextL,dis)=>`<div class="row edr-foot">${back?`<button class="btn" data-a="wzGo" data-v="${back}">이전</button>`:''}${next?`<button class="btn primary" data-a="wzNext" data-v="${next}"${dis?' disabled':''}>${nextL}</button>`:''}</div>`;
+  let body='';
+  if(st===1)body=`<label class="edr-xls">구단 <select data-edr="wzt" aria-label="구단">${G.teams.map(t=>`<option value="${t.id}"${t.id===W.tid?' selected':''}>${esc(tfull(t))}${t.id===G.user?' (우리 구단)':''}</option>`).join('')}</select></label>${nav(0,2,'다음')}`;
+  else if(st===2){ const opt=(v,t,d)=>`<button class="card edr-path${W.start===v?' on':''}" data-a="wzStart" data-v="${v}" aria-pressed="${W.start===v}"><b>${t}</b><span class="edr-pd">${d}</span></button>`;
+    body=`<div class="edr-paths two">${opt('cur','지금 선수단에서 시작',`${esc(tfull(W.tid))} 선수 ${exlBulkRoster(W.tid).length}명의 값을 보면서 고칩니다. 표나 엑셀 중 편한 쪽을 씁니다.`)}${opt('empty','빈 양식에서 시작','새 선수를 엑셀에 직접 적어 등록하고, 빼는 선수는 삭제 칸에 Y를 씁니다. 엑셀로만 할 수 있습니다.')}</div>${nav(1,3,'다음')}`; }
+  else if(st===3){ const how=W.start==='empty'?'xl':W.how;
+    const pick=W.start==='empty'?'':`<div class="chips" role="group" aria-label="고치는 방법">${[['tbl','표에서 고치기'],['xl','엑셀로 고치기']].map(([v,l])=>`<button data-a="wzHow" data-v="${v}" class="${how===v?'on':''}" aria-pressed="${how===v}">${l}</button>`).join('')}</div>`;
+    if(how==='tbl')body=pick+edtView(S,{tid:W.tid,lockClub:true})+nav(2,4,'다음: 미리보기',!edtCount(edtSt(S).pend));
+    else body=`${pick}<div class="edr-wz-xl"><div class="row edr-foot"><button class="btn" data-a="wzDl" data-v="xlsx">엑셀 파일 받기</button><button class="btn" data-a="wzDl" data-v="csv">CSV 받기</button></div>
+      <div class="edt-g">${W.start==='empty'?'받은 파일에는 지금 선수의 id·이름만 있습니다. 아래 빈 행에 새 선수(이름·구단·포지션·생년월일)를 적고, 뺄 선수는 삭제 칸에 Y를 넣으세요.':'받은 파일에 지금 선수단이 채워져 있습니다. id는 그대로 두고 값을 고치세요.'}</div>
+      <label class="exl-file">고친 파일 올리기 <input type="file" data-wz-file accept=".xlsx,.csv${W.start==='empty'?',.zip':''}" aria-label="고친 파일 올리기"></label></div>${nav(2,0)}`; }
+  else if(st===4)body=wzPreview(S,W);
+  else body=`<div class="edr-wz-done"><b>${esc(tfull(W.tid))} 선수 ${W.n||0}명을 바꿨습니다.</b></div><div class="row edr-foot"><button class="btn" data-a="edrOpen" data-v="home">에디터 처음으로</button><button class="btn" data-a="wzMore">표에서 더 고치기</button><button class="btn primary" data-a="edrClose">닫기</button></div>`;
+  return `<div class="edr-wz">${steps}${body}</div>`; }
+function wzPreview(S,W){ const pv=W.pv, list=a=>`<ul class="edr-wz-pl">${a.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+  if(!pv)return '<div class="edt-g">미리볼 내용이 없습니다.</div><div class="row edr-foot"><button class="btn" data-a="wzGo" data-v="3">이전</button></div>';
+  const errs=pv.errors||[], rows=pv.rows||[];
+  return `<div class="exl-preview"><h3 class="edr-h">${esc(tfull(W.tid))} 변경 미리보기 · ${errs.length?`<span class="bad">오류 ${errs.length}건</span>`:`변경 ${rows.length}명`}</h3>
+    ${errs.length?list(errs.map(e=>`<span class="bad">${esc(e)}</span>`)):''}
+    ${rows.length?list(rows.map(r=>`<b>${esc(r.name)}</b> ${esc([...(r.changes||[]),...(r.clamped||[]).map(t=>'보정 '+t)].join(' · '))}`)):errs.length?'':'<div class="edt-g">바뀐 값이 없습니다.</div>'}</div>
+    <div class="row edr-foot"><button class="btn" data-a="wzGo" data-v="3">이전: 고치기</button><button class="btn primary" data-a="wzApply"${errs.length||!rows.length?' disabled':''}>적용</button></div>`; }
+async function wzDownload(S,fmt){ const W=wzSt(S), g=G;
+  try{ const book=W.start==='empty'?exlClubTemplate(W.tid):exlBulkWorkbook(W.tid), base='프런트야구-'+(W.start==='empty'?'새선수단-':'선수단-')+W.tid;
+    if(fmt==='csv'){ exlDownload(exlCsv(book.선수),base+'.csv','text/csv;charset=utf-8'); return; }
+    const codec=await exlLoad(); if(G!==g||UI.edr!==S)return; if(!codec){ S.msg=EXL_FALLBACK; S.bad=true; edrRedraw(); return; }
+    exlDownload(codec.write(book),base+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+  catch(e){ S.msg=e.message||'파일을 만들지 못했습니다.'; S.bad=true; edrRedraw(); } }
+
+Object.assign(A,{
+  edtG(v){ const S=UI.edr; if(!S)return; edtSt(S).g=v==='P'?'P':'B'; edrRedraw(); },
+  edtUndo(v){ const S=UI.edr; if(!S)return; const T=edtSt(S), i=String(v).indexOf('|'), id=+String(v).slice(0,i), k=String(v).slice(i+1); edtUndo(T.pend,id,k); delete T.cell[id+'|'+k]; delete T.row[id]; edrRedraw(); },
+  edtUndoAll(){ const S=UI.edr; if(!S)return; const T=edtSt(S); T.pend={}; T.cell={}; T.row={}; S.msg='바꾼 칸을 모두 되돌렸습니다.'; S.bad=false; edrRedraw(); },
+  edtApply(){ const S=UI.edr; if(!S)return; const T=edtSt(S), r=edtApply(T.tid,T.pend); T.cell=r.cell||{}; T.row=r.row||{};
+    if(r.err){ S.msg=r.err; S.bad=true; edrRedraw(); return; } T.pend={}; S.msg=`선수 ${r.n}명의 변경을 적용했습니다.`; S.bad=false; save(); render(); edrRedraw(); },
+  wzGo(v){ const S=UI.edr; if(!S)return; const W=wzSt(S); W.step=clamp(+v||1,1,5); if(W.step<4)W.pv=null; S.msg=''; edrRedraw(); },
+  wzStart(v){ const S=UI.edr; if(!S)return; wzSt(S).start=v==='empty'?'empty':'cur'; edrRedraw(); },
+  wzHow(v){ const S=UI.edr; if(!S)return; wzSt(S).how=v==='xl'?'xl':'tbl'; edrRedraw(); },
+  wzNext(v){ const S=UI.edr; if(!S)return; const W=wzSt(S), n=+v; S.msg='';
+    if(n===3){ const T=edtSt(S); if(T.tid!==W.tid){ T.tid=W.tid; T.pend={}; T.cell={}; T.row={}; } }
+    if(n===4){ const T=edtSt(S), c=edtCheck(W.tid,T.pend); T.cell=c.cell||{}; T.row=c.row||{}; if(c.err){ S.msg=c.err; S.bad=true; edrRedraw(); return; }
+      W.pv={errors:c.errors,rows:c.pv?c.pv.rows:[]}; W.kind='tbl'; }
+    W.step=n; edrRedraw(); },
+  wzDl(v){ const S=UI.edr; if(S)wzDownload(S,v==='csv'?'csv':'xlsx'); },
+  wzApply(){ const S=UI.edr; if(!S)return; const W=wzSt(S); let r;
+    if(W.kind==='tbl'){ const T=edtSt(S); r=edtApply(W.tid,T.pend); T.cell=r.cell||{}; T.row=r.row||{}; if(!r.err)T.pend={}; }
+    else if(W.kind==='bulk')r=exlBulkApply(W.pv);
+    else if(W.kind==='league')r=W.pv.errors.length?{err:'오류가 있는 파일은 적용하지 않습니다. 고친 뒤 다시 올려 주세요.'}:exlApply(W.pv);
+    else return;
+    if(r.err){ S.msg=r.err; S.bad=true; if(W.kind==='tbl'){ W.step=3; } edrRedraw(); return; }
+    W.n=r.n||0; W.step=5; W.pv=null; S.msg=''; S.bad=false; save(); render(); edrRedraw(); },
+  wzMore(){ const S=UI.edr; if(!S)return; const W=wzSt(S); edtSt(S).tid=W.tid; S.wz=null; A.edrOpen('tbl'); }
+});
+if(typeof document!=='undefined'){
+  document.addEventListener('input',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr)return; if(e.isComposing)return; edtTyped(el); });
+  document.addEventListener('compositionend',e=>{ const el=e.target; if(el&&el.dataset&&el.dataset.tc&&UI.edr)edtTyped(el); });
+  document.addEventListener('keydown',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr)return; if(e.isComposing||e.keyCode===229)return; /* IME: Enter commits the syllable */
+    if(e.key==='Enter'){ e.preventDefault(); edtTyped(el); edtMove(el,e.shiftKey?-1:1,true); }
+    else if(e.key==='Tab'){ if(edtMove(el,e.shiftKey?-1:1,false))e.preventDefault(); } });
+  document.addEventListener('paste',e=>{ const el=e.target; if(!el||!el.dataset||!el.dataset.tc||!UI.edr)return; const t=e.clipboardData&&e.clipboardData.getData('text/plain'); if(!t||!/[\t\n]/.test(t.replace(/\r?\n$/,'')))return;
+    e.preventDefault(); const S=UI.edr, T=edtSt(S), [id,k]=el.dataset.tc.split('|'), r=edtPaste(T.pend,{ids:T.ids,cols:T.cols},+id,k,t); for(const c of r.set){ delete T.cell[c.id+'|'+c.k]; delete T.row[c.id]; }
+    S.msg=`${r.set.length}칸을 붙여 넣었습니다.${r.skip?` 표 밖이거나 고칠 수 없는 ${r.skip}칸은 건너뛰었습니다.`:''}`; S.bad=false; edrRedraw(); edtFocus(el.dataset.tc); });
+  document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.edr)return; const k=el.dataset.edr, S=UI.edr;
+    if(k==='tbt'){ const T=edtSt(S); if(edtCount(T.pend)){ el.value=String(T.tid); S.msg='바꾼 칸을 적용하거나 되돌린 뒤 구단을 바꿔 주세요.'; S.bad=true; edrRedraw(); return; } T.tid=+el.value; T.cell={}; T.row={}; S.msg=''; edrRedraw(); }
+    else if(k==='xls'){ S.msg=''; S.bad=false; if(el.value==='all'){ S.v='excel'; edrRedraw(); if(G.cfg?.edrAck)exlLoad(); } else { S.v='bulk'; S.bulkTid=+el.value; S.bulkPreview=null; S.bulkRequest=null; edrRedraw(); } }
+    else if(k==='wzt'){ wzSt(S).tid=+el.value; }
+    else if(el.matches('[data-wz-file]')&&el.files&&el.files[0])wzUpload(S,el.files[0]); });
+}
+async function wzUpload(S,file){ const W=wzSt(S), g=G, req=W.req={};
+  S.msg='파일을 확인하고 있습니다.'; S.bad=false; edrRedraw();
+  const cur=()=>G===g&&UI.edr===S&&S.wz===W&&W.req===req&&!edrWhy();
+  try{ if(file.size>24*1024*1024)throw Error('파일은 24MB까지 불러올 수 있습니다.');
+    const {sheets,images,imageErrors}=await exlReadBundle(file); if(!cur())return;
+    if(!Object.hasOwn(sheets,'선수'))throw Error('선수 시트가 필요합니다.');
+    let pv;
+    if(W.start==='empty'){ pv=exlPreview({선수:sheets.선수},images); if(pv.err)throw Error(pv.err); pv.errors.push(...(imageErrors||[])); W.kind='league'; }
+    else { pv=exlBulkPreview({선수:sheets.선수},W.tid); if(pv.err)throw Error(pv.err); W.kind='bulk'; }
+    W.pv=pv; W.step=4; S.msg=''; edrRedraw(); }
+  catch(e){ if(cur()){ S.msg=e.message||'파일을 읽을 수 없습니다.'; S.bad=true; edrRedraw(); } } }
+/* pencil shortcut: player sheet and roster table -> that player in the editor table */
+function edrPen(p){ if(!p||!G||!G.players[p.id]||p.team==null||edrWhy())return ''; return `<button class="edr-pen" data-a="edrOpen" data-v="tbl:${p.id}" title="에디터 표에서 고치기" aria-label="${esc(p.name)} 에디터 표에서 고치기">✎</button>`; }

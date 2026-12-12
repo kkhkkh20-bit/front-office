@@ -23047,6 +23047,60 @@ T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 �
   ok(!G.cpool.length&&JSON.stringify(G)===once,'재직 중복 제거와 이관 멱등');
   ok(S.cpAssist.ch.some(e=>e[3]===t)&&__rngState()===before&&__rngCalls()===calls,'이전 구단이 보존되며 주 난수 그대로');
 });
+T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여 넣으면 고른 칸부터 맞는 선수·항목에 들어가고, 적용 전에는 저장이 그대로다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B').map(c=>c[0])};
+  ok(L.length>3&&view.cols.join()==='name,age,no,pos,hand,school,edu,r.con,r.pow,r.eye,r.spd,r.def,pot,sal,yrs','표 열 순서: '+view.cols.join());
+  const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
+  const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
+  ok(r.set.length===6&&r.skip===0,'6칸 붙여 넣기: '+JSON.stringify(r));
+  ok(pend[a.id].age===String(a.age+1)&&pend[a.id].no==='7'&&pend[a.id].pos===pa&&pend[b.id].age===String(b.age+2)&&pend[b.id].no==='8'&&pend[b.id].pos===pb,'행·열이 맞는 선수·항목에 들어감: '+JSON.stringify(pend));
+  const r2=edtPaste(pend,view,a.id,'r.con','61\\t62\\t63');
+  ok(r2.set.length===3&&pend[a.id]['r.con']==='61'&&pend[a.id]['r.pow']==='62'&&pend[a.id]['r.eye']==='63','능력치 열 연속 붙여 넣기');
+  const last=view.ids[view.ids.length-1], r3=edtPaste(pend,view,last,'yrs','1\\t2\\n3\\t4');
+  ok(r3.skip>=3,'표 밖·고칠 수 없는 칸은 건너뜀: '+JSON.stringify(r3));
+  ok(edtParse('1\\t2\\r\\n3\\t4\\n').length===2&&edtParse('').length===0,'TSV 줄 나누기');
+  ok(JSON.stringify(G)===save&&__rngState()===rng&&__rngCalls()===calls,'붙여 넣기는 저장·주 난수를 바꾸지 않음');
+});
+T('[12-12 roster-easy 에디터 표] 틀린 칸이 하나라도 있으면 아무것도 적용하지 않고 칸별 이유를 돌려주며, 고친 뒤에는 한 번에 적용되고 편집 표시가 붙는다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const tid=G.user, L=edtRows(tid,'B').filter(p=>!p.foreign), [p,q]=L; jno(p); const taken=jno(q);
+  const save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
+  edtSet(pend,p.id,'age','101'); edtSet(pend,q.id,'name','새별찬');
+  ok(/16~45/.test(edtErr(p,'age','101'))&&edtErr(q,'name','새별찬')==='','칸 검사');
+  const bad=edtApply(tid,pend);
+  ok(bad.err&&bad.cell[p.id+'|age']&&!bad.cell[q.id+'|name']&&JSON.stringify(G)===save&&!isEdited(),'범위 밖 나이 하나로 전체 거절: '+JSON.stringify(bad.cell));
+  edtSet(pend,p.id,'age',String(p.age+1)); edtSet(pend,p.id,'no',String(taken));
+  const dup=edtApply(tid,pend);
+  ok(dup.err&&dup.cell[p.id+'|no']&&/겹칩니다/.test(dup.cell[p.id+'|no'])&&JSON.stringify(G)===save&&!isEdited(),'겹치는 등번호(일괄 미리보기 오류)가 그 칸에 표시되고 전체 거절: '+JSON.stringify(dup));
+  edtUndo(pend,p.id,'no');
+  const age=p.age, ok1=edtApply(tid,pend);
+  ok(!ok1.err&&ok1.n===2&&p.age===age+1&&q.name==='새별찬','고친 뒤 한 번에 적용: '+JSON.stringify(ok1.errors));
+  ok(isEdited()&&editedBlock()&&__rngState()===rng&&__rngCalls()===calls,'편집 표시·래더 차단, 주 난수 불변');
+  G.cfg.hard=true; const h={}; edtSet(h,p.id,'age',String(age)); ok(edtApply(tid,h).err,'어려움에서 표 적용 차단'); delete G.cfg.hard;
+});
+T('[12-12 roster-easy 에디터 표] 되돌리기는 그 칸만 원래 값으로 돌리고, 원래 값을 다시 넣으면 변경에서 빠진다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const p=edtRows(G.user,'B')[0], pend={}, age0=edtCell(p,'age'), con0=edtCell(p,'r.con');
+  edtSet(pend,p.id,'age',String(p.age+3)); edtSet(pend,p.id,'r.con',String(+con0+1));
+  ok(edtCount(pend)===2&&edtDiff(pend).some(d=>d.k==='age'&&d.from===age0&&d.to===String(p.age+3)),'변경 목록에 전·후 값');
+  ok(edtUndo(pend,p.id,'age')&&!Object.hasOwn(pend[p.id],'age')&&pend[p.id]['r.con']===String(+con0+1)&&edtCell(p,'age')===age0,'나이만 되돌림, 능력치는 그대로');
+  edtSet(pend,p.id,'r.con',con0); ok(edtCount(pend)===0&&!pend[p.id],'원래 값을 다시 넣으면 변경에서 빠짐');
+  ok(!edtUndo(pend,p.id,'age'),'없는 변경 되돌리기는 아무 일도 없음');
+});
+T('[12-12 roster-easy 에디터 표] 투타·학력·포지션 칸 검사, 표시 척도 능력치를 내부 값으로 바꿔 적용, 빈 양식은 변경 없음',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const tid=G.user, p=edtRows(tid,'B').find(x=>!x.foreign);
+  ok(edtErr(p,'hand','좌투양타')===''&&edtErr(p,'hand','양투우타')&&edtErr(p,'edu','중졸')&&edtErr(p,'pos','XX')&&edtErr(p,'pos','SS')==='','투타·학력·포지션 검사');
+  ok(edtErr(p,'r.con','abc')&&edtErr(p,'r.con',String(dv(80)+1))&&edtErr(p,'name',''),'능력치 범위·빈칸 거절');
+  const want=dv(60), edu=p.college?'고졸':'대졸', pend={};
+  edtSet(pend,p.id,'r.con',String(want)); edtSet(pend,p.id,'hand','좌투양타'); edtSet(pend,p.id,'edu',edu);
+  const r=edtApply(tid,pend);
+  ok(!r.err&&dv(p.r.con)===want&&Math.abs(p.r.con-60)<1&&p.th==='좌'&&p.bt==='양'&&p.college===(edu==='대졸'),'표시 값→내부 값, 투타·학력 적용: '+JSON.stringify(r.errors)+' '+p.r.con);
+  const bk=exlBulkWorkbook(tid).선수; ok(bk[0].includes('투타')&&bk[0].includes('학력')&&!exlBulkPreview({선수:bk},tid).delta.length,'선수단 파일에 투타·학력 열, 그대로 올리면 변경 없음');
+  const tpl=exlClubTemplate(tid), pv=exlPreview({선수:tpl.선수});
+  ok(tpl.선수.length===exlBulkRoster(tid).length+1&&!pv.errors.length&&!pv.delta.length,'빈 양식은 그대로 올리면 변경·오류 없음: '+JSON.stringify(pv.errors.slice(0,3)));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

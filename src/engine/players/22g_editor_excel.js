@@ -919,10 +919,11 @@ function exlUndo(){
 
 /* Current-save edits have an ID-only workbook and an all-or-nothing transaction. */
 const EXL_BULK=[
-  ...EXL_PLAY.filter(([k])=>['id','name','team','pos','no'].includes(k)),
+  ...EXL_PLAY.filter(([k])=>['id','name','team','pos','hand','no'].includes(k)),
   ['age','나이','16~45세 정수.'],
   ['nat','국적','국적 이름. 외국인 등록 구분은 유지합니다.'],
   ['school','출신 학교','14자 이내.'],
+  ['edu','학력','국내 선수만. 고졸 또는 대졸.'], /* roster-easy 12-12: hand and edu join the club sheet (editor table path) */
   ...EXL_PLAY.filter(([k])=>k.startsWith('r.')||k.startsWith('twr.')||
     ['pot','twpot','sal','yrs','multi','fEnd'].includes(k))
 ];
@@ -954,6 +955,9 @@ function exlBulkValueErr(p,k,v){
       return `${low}~${high}${decimal?'(소수 첫째 자리까지)':' 정수'}로 넣어 주세요.`;
   }
   if(k==='no')return playerNoValueErr(p,v);
+  if(k==='hand'&&!/^[우좌]투[우좌양]타$/.test(v))return '우투우타, 좌투좌타처럼 넣어 주세요(투: 우·좌, 타: 우·좌·양).';
+  if(k==='edu'&&!Object.hasOwn(EDR_EDU,v))return '고졸 또는 대졸로 넣어 주세요.';
+  if(k==='pos'&&!p.isP&&!EDR_POS.some(x=>x===v.toUpperCase()||POSK[x]===v))return 'C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나로 넣어 주세요.';
   if(k==='name')return cosmNameClean(v)===v?cosmNameErr(v):'이름에 쓸 수 없는 기호가 있습니다.';
   if(k==='nat'||k==='school'){
     const max=k==='nat'?24:14;
