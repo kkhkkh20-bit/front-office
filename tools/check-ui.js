@@ -351,7 +351,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   /* 추천 트레이드의 다른 자리 공백·예산 이름(외부 리뷰 B) */
   { where='트레이드 공백·예산'; const r=await ev(()=>{ const d=depth(G.user); const sp=d.sp[4]||d.sp[0]; const o=G.teams.find(t=>t.id!==G.user); const q=domestic(o.id).find(x=>!x.isP); const h=typeof dealSide==='function'?dealSide([sp.id],[q.id]):''; A.go('home');
       const chip=[...document.querySelectorAll('#app .chipn.bud[data-v="club:fin"]')].find(x=>x.getClientRects().length);
-      if(!chip)return {gap:/선발 대체 필요/.test(h),bud:false};
+      if(!chip)return {gap:/선발 대체 필요/.test(h),bud:false,budgetResult:'예산 칩이 보이지 않음'};
       const cap=capInfo(G.user), cash=money(team(G.user).cash);
       const remaining=cap.over?'초과 '+money(cap.over):'여유 '+money(cap.cap-cap.pay);
       chip.click(); A.itab('fin:bud');

@@ -20,7 +20,7 @@
  .fms-g{background:none;border-radius:0;padding:3px 0;border-bottom:1px solid var(--line)}
  .fmside button{min-height:36px;padding:8px 12px;border-radius:3px;font-size:13px}
  .fmside button.on{box-shadow:inset 3px 0 var(--team-hi)}
- .fm-home .fm-meta .chipn{display:none}
+ .fm-home .fm-meta .chipn:not(.bud){display:none}
  .fmsh main.content{padding-bottom:12px}
  .cast-page-open .fmsh>.fmbody{grid-template-columns:minmax(0,1fr)}
  .detail-page-open #sheet{overflow:hidden;scrollbar-gutter:auto}
