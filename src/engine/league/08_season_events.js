@@ -225,11 +225,15 @@ function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||t
     for(const k of ['arch','moves','history','awards','psSer','allStars','dlog','cupAlb'])shelf(game[k],0);/* id-keyed maps (players, plog.p): copy every entry key (a 4-digit id is not a year), then shelve inside each entry */
     const byId=(o,depth)=>{if(!o||typeof o!=='object'||Array.isArray(o)||nodes.has(o)||o instanceof Map||o instanceof Set)return;const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(!x||typeof x!=='object')continue;shelf(x,depth);if(!nodes.has(x))take(x);}};
     shelf(game.clubHist,1);if(game.plog)byId(game.plog.p,0);
-    /* Players are copied whole (take below): a rollback must restore in-place edits to old career rows too (cross review 12-05 P3). */}
+    /* Players are copied whole (JSON copy below): a rollback must restore in-place edits to old career rows too (cross review 12-05 P3). */}
+  /* Perf 12-12 (perf-late): players are still restored whole, but as one JSON copy each (like boxSnap) instead of a node per career row:
+     long saves carry 15+ seasons of rows per veteran and this copy ran on every FA signing. The player object itself keeps its identity. */
+  {const PS=game&&game.players;if(PS&&typeof PS==='object'&&!Array.isArray(PS)&&!(PS instanceof Map)){const ks=Object.keys(PS),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=PS[ks[i]];nodes.set(PS,{type:'obj',ks,vs});for(let i=0;i<n;i++){const p=vs[i];if(p&&typeof p==='object'&&!Array.isArray(p)&&!nodes.has(p))nodes.set(p,{type:'json',j:JSON.stringify(p)});}}}
   take(game);
   const clear=o=>{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];};
   return ()=>{G=game;apDirty();for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
     else if(s.type==='array'){clear(o);const v=s.v;for(let i=0;i<v.length;i++)if(o[i]!==v[i]||!Object.hasOwn(o,i))o[i]=v[i];if(o.length!==s.len)o.length=s.len;}
+    else if(s.type==='json'){clear(o);Object.assign(o,JSON.parse(s.j));}
     else if(s.type==='obj'){clear(o);const{ks,vs}=s;for(let i=0;i<ks.length;i++){const k=ks[i],v=vs[i];if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;}}
     else{clear(o);for(const[k,v]of s.v)if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;if(s.len!=null)o.length=s.len;}}}; }
 const SETTLEMENT_RETRY=new WeakMap();
@@ -278,6 +282,7 @@ function settlementCore(){
     if(t.id!==ME()){ const fu=aiFacUpExtra(t); if(fu>0)exp.push(['훈련 시설 유지비(증설분)',fu]); } /* 부상 방지·병원·보조 코치·응원단은 아래에서 AI가 맡은 날수만큼(aiOpsDue) */
     if(flo)exp.push(['하한 미달 발전기금',flo]);
     if(t.id===ME()){ const gs=myCPay(); if(gs>0)exp.push(['단장 연봉',gs]); const gb=myCBonus(ps,order); if(gb>0)exp.push(['단장 성과급',gb]); }
+    if(t.id!==ME()&&WORLD_BUILD<=0){const gb=aiPersonalSettle(t.id,y,ps,order);if(gb>0)exp.push(['단장 성과급',gb]);}
     if(t.id===G.user&&G.unemp){ G.spEp=(G.spEp||0)+1; G.spend={mgr:0,coach:0,med:0,hosp:0,dev:0,intl:0,fac:0,etc:0,scout:0}; } /* 야인 기간: 전 소속 구단은 AI 구단처럼 운영비 안에서 스태프·감독 비용을 처리한다(따로 더 내지 않는다) */
     if(t.id!==G.user){ const o=optSettle(t.id)+((G.sea.optPd||{})[t.id]||0); if(o>0)exp.push(['계약 옵션 지급',o]); } /* AI도 달성한 옵션을 낸다 */
     if(t.id===G.user){ const S=G.spend; [['감독 연봉',S.mgr],['코치진 연봉',S.coach||0],['부상 방지 프로그램',S.med],['병원 제휴',S.hosp],['해외 연수',S.dev],['해외 스카우트망',S.intl||0],['전력분석원 연봉',S.data||0],['훈련 시설 유지비',S.fac||0],['단장 결정 지출',S.etc||0],['팬 마케팅·구단 이벤트',S.fan||0],['FA 보상금·양도금',S.comp||0],['방출 정산금',S.rel||0],['FA·다년 계약금',S.faB||0],['계약 옵션 지급',optSettle(t.id)+((G.sea.optPd||{})[t.id]||0)]].forEach(x=>{ if(x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0)exp.push([x[0],Math.round(x[1])]); }); if(S.compIn>0)inc.push(['보상금·양도금 수령',Math.round(S.compIn)]); if(S.coachCompIn>0)inc.push(['코치 보상금',Math.round(S.coachCompIn)]); if(S.tradeIn>0)inc.push(['트레이드 현금 수령',Math.round(S.tradeIn)]); { for(const r of fanInRows(S))if(r[1]>0)inc.push(r); } /* 콜라보·레트로 유니폼은 상품 판매(검수 11-17 #294) */ if(S.postIn>0)inc.push(['포스팅 수입',Math.round(S.postIn)]); if(S.devRef>0)inc.push(['연수비 환급',Math.round(S.devRef)]); G.spEp=(G.spEp||0)+1; G.spend={mgr:0,coach:0,med:0,hosp:0,dev:0,intl:0,fac:0,etc:0,scout:0}; }

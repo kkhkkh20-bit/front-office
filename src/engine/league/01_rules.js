@@ -290,7 +290,7 @@ function wvCapAmt(wc,s,nx){ const x=nx&&wc.extNext, b=x&&x.terms&&x.terms.bonus;
 function capPayAs(tid,inIds,outIds){ return _rosM?rosterMemo('C'+tid+'|'+(inIds||[]).join(',')+'|'+(outIds||[]).join(','),()=>capPayAs0(tid,inIds,outIds)):capPayAs0(tid,inIds,outIds); } /* 평가 구간에서는 같은 거래 합계를 한 번만(성능 11-18) */
 function capPayAs0(tid,inIds,outIds){ const y=sponSeason(), nx=y>G.year||preSeason(y), inS=new Set(inIds||[]), out=new Set(outIds||[]); /* 겨울(개막 전 1월 포함)은 다음 시즌 기준(확정한 다음 시즌 연봉 포함, 검수 11-06·11-08) */
   const amt=(p,inn=inS.has(p.id))=>{ const wc=inn&&p.wv&&p.team==null?p.wv.c:null; /* 웨이버 양수: 승계하는 계약과 계약금 반영액(검수 11-06·11-07·11-08) */ if(nx)return wc?wvCapAmt(wc,y,true):inn?salNext(p):salNext(p)+capBAt(p,y); return wc?wvCapAmt(wc,G.year):inn?p.newSal??p.sal:p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0); }; /* 받는 선수는 옛 계약 조건의 상한 반영액이 끝난다. 재계약 합의 연봉은 이적 때 확정(mvLog) */
-  const fid=franId(tid,outIds,inIds,amt,nx?y:null); /* 예외 대상도 합계와 같은 금액으로 고른다(웨이버 양수 선수가 방출 뒤 연봉으로 뽑혔다, 검수 11-09zzb) */
+  const fid=franIdAs(tid,outIds,inIds,amt,nx?y:null); /* 예외 대상도 합계와 같은 금액으로 고른다(웨이버 양수 선수가 방출 뒤 연봉으로 뽑혔다, 검수 11-09zzb) */
   const L=(nx?domPayNext(tid,y).filter(p=>!(p.draft&&p.draft.y===y-1)):domPayOf(tid).filter(p=>!isRookie(p))).filter(p=>!out.has(p.id)).map(p=>capAmt(p,tid,amt(p,false),fid));
   L.push(...capDeadA(tid,nx?y:G.year));
   /* 보내는 선수의 선지급 계약금은 실제 이적 뒤에도 원구단 캡에 남는다. */
@@ -329,6 +329,17 @@ function franSelOf(tid,s){ if(tid!==G.user||G.unemp)return null; const L=G.franS
 /* 그 시즌 프랜차이즈 예외를 이미 쓴 방출 선수(남은 연봉이 절반으로 상한에 남는다): 한 구단 한 시즌 1명이라 다른 선수는 예외가 아니다(검수 11-17 #190) */
 function franDeadOf(tid,s){ const D=G.capDead; if(D&&D.y===s&&D.L)for(const x of D.L)if(x.t===tid&&x.fr)return x.pid; for(const x of G.capDeadF||[])if(x.t===tid&&x.y===s&&x.fr)return x.pid; return null; }
 let _franC={k:null}; function franId(tid,outIds,inIds,sf,s){ const sv=p=>sf?sf(p):p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0); /* 상한 반영액(연봉+계약금 연 반영액)이 가장 큰 선수(검수 11-09y). sf: 다음 시즌 합계는 다음 시즌 금액으로(검수 11-07) */ if(G.year<FRAN_Y)return null; const out=new Set(outIds||[]); const pool=(sf&&s!=null?domPayNext(tid,s):domPayOf(tid)).filter(p=>!out.has(p.id)); /* 다음 시즌 전망은 그 시즌 연봉을 받는 선수 중에서(개막 전 전역 포함, 검수 11-09zk) */ for(const id of inIds||[]){ const p=G.players[id]; if(p&&!p.foreign&&!pool.includes(p)&&!(sf&&s!=null?milCapOut(p,s):milServing(p)))pool.push(p); } /* 데려올 선수도 예외 대상 후보(예상 계산이 실제 소속 뒤 계산과 같게) */ const ss=sf&&s!=null?s:G.year, sel=franSelOf(tid,ss), dp=franDeadOf(tid,ss); if(_rosM){ if(dp!=null)return dp; let b=null; if(sel){ const q=pool.find(p=>p.id===sel.pid); if(q&&franOk(q,tid))b=q; } if(!b)for(const p of pool){ if(!franOk(p,tid))continue; if(!b||sv(p)>sv(b))b=p; } return b?b.id:null; } /* 성능(외부 검수 11-20 ①): 평가 구간(명단 고정)에서는 긴 캐시 열쇠를 만들지 않고 바로 고른다(같은 결과) */ const k=(sf?'n'+s:'c')+G.year+':'+G.day+':'+tid+':'+(sel?sel.pid:'')+':'+dp+':'+pool.map(p=>p.id+':'+sv(p)+':'+[...franYrsSet(p,tid)].join(',')).join(';'); if(_franC.k===k)return _franC.v; if(dp!=null){ _franC={k,v:dp}; return dp; } let b=null; if(sel){ const q=pool.find(p=>p.id===sel.pid); if(q&&franOk(q,tid))b=q; } /* 구단이 지정한 선수(떠났거나 자격이 없으면 자동) */ if(!b)for(const p of pool){ if(!franOk(p,tid))continue; if(!b||sv(p)>sv(b))b=p; } _franC={k,v:b?b.id:null}; return _franC.v; }
+/* Perf 12-12 (perf-late): inside a frozen-roster evaluation scope (_rosM) the trade search asks for the exception player once per package.
+   The club's eligible pool and its amounts are kept per club and season kind; each package only drops the outgoing players and tries the incoming
+   ones in the same order as franId (same strict '>' so ties keep the earlier player). Falls back to franId when a designation exists or an incoming
+   player already sits in the pool (its amount would use the incoming-player rule). */
+function franIdAs(tid,outIds,inIds,sf,s){ if(!_rosM||!sf||G.year<FRAN_Y)return franId(tid,outIds,inIds,sf,s); const nx=s!=null, ss=nx?s:G.year; if(franSelOf(tid,ss))return franId(tid,outIds,inIds,sf,s); const dp=franDeadOf(tid,ss); if(dp!=null)return dp;
+  const k='fA'+tid+':'+(nx?s:'c'); let M=_rosM.get(k); if(M===undefined){ const base=nx?domPayNext(tid,s):domPayOf(tid), ids=new Set(), E=[]; for(const p of base){ ids.add(p.id); if(franOk(p,tid))E.push(p); } M={ids,E,V:null}; _rosM.set(k,M); }
+  for(const id of inIds||[])if(M.ids.has(id))return franId(tid,outIds,inIds,sf,s);
+  if(!M.V)M.V=M.E.map(p=>sf(p)); const out=new Set(outIds||[]); let b=null,bv=0;
+  for(let i=0;i<M.E.length;i++){ const p=M.E[i]; if(out.has(p.id))continue; const v=M.V[i]; if(!b||v>bv){ b=p; bv=v; } }
+  const seen=new Set(); for(const id of inIds||[]){ const p=G.players[id]; if(!p||p.foreign||seen.has(p)||(nx?milCapOut(p,s):milServing(p)))continue; seen.add(p); if(!franOk(p,tid))continue; const v=sf(p); if(!b||v>bv){ b=p; bv=v; } }
+  return b?b.id:null; }
 /* 지금 상한 표시(capInfo)와 같은 기준의 예외 선수: 겨울(개막 전)은 다음 시즌 기준 */
 function franNow(tid){ const y=sponSeason(); return preSeason(y)?franId(tid,null,null,p=>salNext(p)+capBAt(p,y),y):franId(tid); }
 /* 지정할 수 있는 선수(지금 상한 기준 시즌의 소속 국내 선수 중 7시즌 이상) */

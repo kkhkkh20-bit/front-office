@@ -54,6 +54,12 @@ function allStarSelect(){
       add(x,true,'팬·선수 평가를 합친 베스트12',x&&x.slot!==slot?slot:null); /* 다른 자리로 채우면 맡은 역할로 기록(지명타자 검수 11-08, 투수 검수 11-09zq) */
     });
     for(const t of G.teams.filter(t=>allStarSide(t.id)===side))if(!L.some(x=>x.t===t.id))add(P.find(x=>x.p.team===t.id&&!used.has(x.p.id)),false,'구단 대표 추천');
+    /* Reserve a pitcher for each regulation inning inside the normal 26-player roster. */
+    let pitchers=L.filter(x=>x.isP).length;
+    for(const x of P){
+      if(L.length>=26||pitchers>=ASG_REG_PITCHERS)break;
+      if(x.p.isP&&!used.has(x.p.id)){add(x,false,'전반기 기록을 바탕으로 추천'); pitchers++;}
+    }
     for(const x of P){if(L.length>=26)break;add(x,false,'전반기 기록을 바탕으로 추천');}
     A.teams[side]=L;
   }

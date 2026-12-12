@@ -41,8 +41,8 @@ function cRoleSet(c,r){ if(!c||!CROLE[r]||r===c.role)return; c.role=r; coachSync
    한 코치는 한 해 한 번(c.rmY, 승격 prY와 별개). 일하지 않는 코치(연수·합류 전)는 옮길 수 없다. 난수 없음. AI 구단은 시장 영입 때 같은 선호로 다른 보직을 제의한다(cmAiMonthly) */
 function coachMoveTerms(role,to){ const C=coachesOf(G.user), c=C[role]; if(!c)return null; if(!CROLE[to]||to===role)return {c,to,why:'옮길 보직을 고르세요.'};
   const old=C[to]||null, p=cRolePref(c,to), po=old?cRolePref(old,role):null, up=x=>round5(x.sal*(1+CRP_OK_PREM));
-  const why=c.rmY===G.year?`${c.name} 코치는 올해 이미 보직을 옮겼습니다.`:old&&old.rmY===G.year?`${CROLE[to].l} ${old.name} 코치는 올해 이미 보직을 옮겨 맞바꿀 수 없습니다.`:!coachActiveNow(c)?`${c.name} 코치는 지금 팀에서 일하고 있지 않아(교육·연수 또는 합류 전) 보직을 옮길 수 없습니다.`:old&&staffPending(old)?`${CROLE[to].l}에는 합류 전인 ${old.name} 코치가 계약돼 있습니다.`:old&&!coachActiveNow(old)?`${CROLE[to].l} ${old.name} 코치가 교육·연수 중이라 맞바꿀 수 없습니다.`:
-    p==='dislike'?`${c.name} 코치는 ${CROLE[to].l} 자리를 원하지 않습니다.`:po==='dislike'?`${CROLE[to].l} ${old.name} 코치가 ${CROLE[role].l} 자리로 가기를 원하지 않아 맞바꿀 수 없습니다.`:'';
+  const why=cpFirstWhy(c,to)||cpFirstWhy(old,role)||(c.rmY===G.year?`${c.name} 코치는 올해 이미 보직을 옮겼습니다.`:old&&old.rmY===G.year?`${CROLE[to].l} ${old.name} 코치는 올해 이미 보직을 옮겨 맞바꿀 수 없습니다.`:!coachActiveNow(c)?`${c.name} 코치는 지금 팀에서 일하고 있지 않아(교육·연수 또는 합류 전) 보직을 옮길 수 없습니다.`:old&&staffPending(old)?`${CROLE[to].l}에는 합류 전인 ${old.name} 코치가 계약돼 있습니다.`:old&&!coachActiveNow(old)?`${CROLE[to].l} ${old.name} 코치가 교육·연수 중이라 맞바꿀 수 없습니다.`:
+    p==='dislike'?`${c.name} 코치는 ${CROLE[to].l} 자리를 원하지 않습니다.`:po==='dislike'?`${CROLE[to].l} ${old.name} 코치가 ${CROLE[role].l} 자리로 가기를 원하지 않아 맞바꿀 수 없습니다.`:'');
   return {c,to,old,p,po,sal:p==='ok'?up(c):c.sal,osal:old?(po==='ok'?up(old):old.sal):0,why}; }
 function coachMove(role,to){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const C=G.coach&&G.coach[G.user]; if(!C||!C[role])return '그 자리에 코치가 없습니다.'; const T=coachMoveTerms(role,to); if(!T)return '그 자리에 코치가 없습니다.'; if(T.why)return T.why;
   const {c,old}=T; staffAttach(c,'coach'); if(old)staffAttach(old,'coach'); c.sal=T.sal; c.rmY=G.year; c.role=to; coachSync(c); C[to]=c; C[role]=null; let note='';
