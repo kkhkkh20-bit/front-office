@@ -6,7 +6,7 @@ function regularTiePlan(order, groups=G.cal.postseasonGroups?.length?G.cal.posts
     const ids=new Set(group.teams), rows=order.filter(o=>ids.has(o.tid));
     for(const place of [...new Set([1,group.places])]){
       const i=place-1, first=rows[i], second=rows[i+1];
-      if(!Number.isInteger(place)||place<1||!tieOf(first,second))continue;
+      if(!Number.isInteger(place)||place<1||!tieOf(first,second)||!first.w&&!first.l||!second.w&&!second.l)continue;
       const a=indices.get(first.tid), b=indices.get(second.tid);
       out.push([a,first.tid,second.tid,{b,place,group:group.name||''}]);
     }
