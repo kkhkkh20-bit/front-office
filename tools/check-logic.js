@@ -22671,6 +22671,19 @@ T('[에디터 엑셀 일괄] 잘못된 줄·다른 구단·중복 ID·어려움�
   ok(exlBulkApply(pv).err&&!isEdited(),'저장 상태 변경 후 적용 차단');
 });
 
+T('[perf-late 12-12] 트레이드 평가 구간의 프랜차이즈 예외 선수는 기존 계산과 같고, 결산 원복은 선수 전체(옛 기록 줄 포함)를 그대로 되돌린다',()=>{ fresh();
+  const A=G.teams.find(t=>t.id!==G.user), B=G.teams.find(t=>t.id!==G.user&&t.id!==A.id), y=G.year, nx=y+1;
+  const pa=domPayOf(A.id), pb=domestic(B.id); ok(pa.length>5&&pb.length>5,'rosters');
+  pa.slice(0,3).concat(pb.slice(0,2)).forEach((p,j)=>{ const tid=j<3?A.id:B.id; p.hist=(p.hist||[]).concat(Array.from({length:8},(_,k)=>({y:y-1-k,t:tid,lvl:'1군'}))); p.sal=(p.sal||1)+j*3; });
+  let n=0,nn=0; for(const sx of [null,nx])for(let r=0;r<30;r++){ const out=pa.filter((p,i)=>(i*7+r)%5===0).map(p=>p.id), inn=pb.filter((p,i)=>(i*3+r)%4===0).map(p=>p.id), inS=new Set(inn);
+    const sf=p=>sx!=null?(inS.has(p.id)?salNext(p):salNext(p)+capBAt(p,sx)):(inS.has(p.id)?p.newSal??p.sal:p.sal);
+    const plain=franId(A.id,out,inn,sf,sx); rosterMemoOn(); let fast; try{ fast=franIdAs(A.id,out,inn,sf,sx); fast=franIdAs(A.id,out,inn,sf,sx); } finally{ rosterMemoOff(); }
+    ok(fast===plain,'same exception player '+r+' '+sx+': '+fast+' vs '+plain); n++; if(plain!=null)nn++; }
+  ok(nn>10,'cases with an eligible player: '+nn+'/'+n);
+  const before=JSON.stringify(G), p0=pa[0], keep=G.players[p0.id], undo=settlementUndo();
+  p0.hist[p0.hist.length-1].t='ZZ'; p0.sal+=9; p0.tmpX={a:1}; delete p0.name; G.players['9999991']={id:9999991,name:'x'}; undo();
+  ok(JSON.stringify(G)===before,'rollback restores every player field and old career row'); ok(G.players[p0.id]===keep,'player object keeps its identity');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
