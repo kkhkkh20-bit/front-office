@@ -96,3 +96,34 @@ window.addEventListener('scroll',()=>{ if(UI.fbarOpen!=null&&innerWidth>700)fbar
 /* 목록 안 ⋯(mm-fixed): 칸(ws-panel)이 넘침을 잘라 PC 펼침이 가려지지 않게 화면 기준으로 띄운다 */
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('.mm-fixed>[data-mmenu]'); if(!b||innerWidth<=700)return; const m=b.closest('.mmenu'), p=m.querySelector('.mmenu-p'); if(!m.classList.contains('open')||!p)return;
   const Z=uiZ()||1, r=zRect(b), w=p.offsetWidth, h=p.offsetHeight, up=r.bottom+h+8>innerHeight/Z; p.style.position='fixed'; p.style.top=Math.round(up?Math.max(8,r.top-h-4):r.bottom+4)+'px'; p.style.bottom='auto'; p.style.left=Math.round(Math.max(8,Math.min(r.right-w,innerWidth/Z-w-8)))+'px'; p.style.right='auto'; });
+
+/* Shared list settings dialog: native modal focus containment, body scrolling and focus return. */
+let LIST_SHEET=null;
+function listSheetClose(){
+  const state=LIST_SHEET; if(!state)return; LIST_SHEET=null;
+  state.dialog.close(); state.dialog.remove(); document.documentElement.classList.remove('list-sheet-open');
+  const target=state.returnTo?.(); if(target)target.focus({preventScroll:true});
+}
+function listSheetBody(html){
+  const dialog=LIST_SHEET?.dialog; if(!dialog)return;
+  const body=dialog.querySelector('.list-sheet-body'), scroll=body.scrollTop, focus=document.activeElement;
+  const action=focus?.dataset?.cpick, value=focus?.dataset?.v;
+  body.innerHTML=html; body.scrollTop=scroll;
+  if(action){ const target=[...body.querySelectorAll('[data-cpick]')].find(e=>e.dataset.cpick===action&&e.dataset.v===value&&!e.disabled); (target||body.querySelector('input,button'))?.focus({preventScroll:true}); }
+}
+function listSheetOpen(title,html,onAction,returnTo){
+  listSheetClose(); if(typeof fbarClose==='function')fbarClose();
+  const dialog=document.createElement('dialog'); dialog.className='list-sheet'; dialog.setAttribute('aria-label',title); dialog.setAttribute('aria-modal','true');
+  dialog.innerHTML=`<header class="list-sheet-head"><h2>${esc(title)}</h2><button type="button" class="btn" data-list-sheet-close>닫기</button></header><div class="list-sheet-body"></div>`;
+  LIST_SHEET={dialog,onAction,returnTo,phone:innerWidth<=TWP_W}; document.body.append(dialog); listSheetBody(html);
+  dialog.addEventListener('cancel',e=>{e.preventDefault();listSheetClose();});
+  dialog.addEventListener('click',e=>{
+    if(e.target.closest('[data-list-sheet-close]'))return listSheetClose();
+    if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return listSheetClose();}
+    const button=e.target.closest('button[data-cpick]'); if(button)onAction(button.dataset.cpick,button.dataset.v);
+  });
+  dialog.addEventListener('change',e=>{if(e.target.matches('input[data-cpick]'))onAction(e.target.dataset.cpick,e.target.dataset.v);});
+  document.documentElement.classList.add('list-sheet-open'); dialog.showModal(); dialog.querySelector('[data-list-sheet-close]').focus();
+}
+window.addEventListener('keydown',e=>{if(!LIST_SHEET||e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();listSheetClose();},true);
+window.addEventListener('resize',()=>{if(LIST_SHEET&&LIST_SHEET.phone!==(innerWidth<=TWP_W))listSheetClose();});
