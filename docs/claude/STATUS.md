@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## onboard-winter-1212-ready
+
+- Home card 첫 겨울 할 일 (8 steps, rule deadlines, status, 하기, existing hand-offs, fold). Winter guide now ends on opening day; med/dev/lineup follow. Details and no-delegation list: [onboard-winter-1212.md](onboard-winter-1212.md). UI check: tools/check-onboard-winter-ui-1212.cjs.
+
 ## staff-world-1212-ready
 
 - Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
