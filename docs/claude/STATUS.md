@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## owner-real2-1212-ready
+
+- Owner goals and trust calibrated from ready base `67a743436`. The 45-season automated run recorded 50.0% goal success, 15.6% perfect seasons and 15.6% dismissals. [Results and verification](owner-real2-1212.md).
+
 ## staff-world-1212-ready
 
 - Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
