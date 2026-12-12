@@ -100,13 +100,17 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       assert.ok((await rect()).y-beforePreset.y>=beforePreset.h*.25,'formation preset moves the shortstop');
       if(process.env.SHOT&&[1366,390].includes(width)){
         fs.mkdirSync(process.env.SHOT,{recursive:true});
-        await page.evaluate(()=>{
+        await page.evaluate(phone=>{
           const w=document.querySelector('.gp-wrap'), col=document.querySelector('.gp-def>.gp-tcol');
           w.scrollTop=0; col.scrollTop=0;
-        });
+          if(phone)w.scrollTop=document.querySelector('.gp-def .fmp-box').getBoundingClientRect().top-220;
+        },phone);
         await page.screenshot({path:path.join(process.env.SHOT,`board-${width}.png`),animations:'disabled'});
         if(phone){
-          await page.locator('.gp-rules-head').scrollIntoViewIfNeeded();
+          await page.evaluate(()=>{
+            const w=document.querySelector('.gp-wrap'), rules=document.querySelector('.gp-rules-head');
+            w.scrollTop+=rules.getBoundingClientRect().top-w.getBoundingClientRect().top-60;
+          });
           await page.screenshot({path:path.join(process.env.SHOT,`rules-${width}.png`),animations:'disabled'});
         }
       }

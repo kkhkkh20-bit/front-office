@@ -590,8 +590,7 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
 .gp-v5 .gp-def .fmp-at{left:clamp(calc(var(--fmw)/2),calc(var(--gp-x,50%) + var(--gp-dx,0%)),calc(100% - var(--fmw)/2))}
 .gp-v5 .gp-def .fp-P{--gp-x:50%;--gp-y:65%}
 .gp-v5 .gp-def .fp-CF{--gp-y:18%}
-.gp-v5 .gp-def .fp-C{--gp-y:88%}
-.gp-v5 .gp-def .fp-DH{--gp-y:88%}
+.gp-v5 .gp-def .fp-C,.gp-v5 .gp-def .fp-DH{--gp-y:85%}
 .gp-v5 .gp-def .fp-SS,.gp-v5 .gp-def .fp-2B{--gp-y:43%}
 @media (max-width:520px){
   .gp-v5 .gp-def .fmp-box{--fmw:45px;aspect-ratio:3/4}

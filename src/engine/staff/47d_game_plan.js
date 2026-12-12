@@ -55,6 +55,9 @@ function gpFieldWhen(value){
   return when;
 }
 const gpFieldWhenActive=w=>!!(w.runners||w.inn>1||w.outs!=='any'||w.score!=='any'||w.hitter!=='any');
+// Keep default predicates outside stored plans and suspended-game snapshots.
+const GP_FIELD_AUTO_IN=[8,7].map(inn=>gpFieldWhen({runners:4,outs:'lt2',inn,score:'within1'}));
+const GP_FIELD_AUTO_DP=gpFieldWhen({runners:1,outs:'lt2'});
 function gpFieldLegacyAxes(pick){
   switch(pick){
     case 'in': case 'dp': return {id:pick};
@@ -136,9 +139,10 @@ function gpFieldShift(spray,side,style){
 }
 function gpFieldChoice(rules,style,inn,outs,base,lead,readSpray,side){
   const level=row=>rules?.[row]&&rules[row]!=='auto'?Math.max(1,style):style;
+  const C={inn,outs,base,lead,side,spray:readSpray};
   let row='base';
-  if(level('in')>0&&base[2]&&outs<2&&inn>=(level('in')===2?7:8)&&Math.abs(lead)<=1)row='in';
-  else if(base[0]&&outs<2)row='dp';
+  if(gpFieldLegacyMatches('in',level('in'),C))row='in';
+  else if(gpFieldLegacyMatches('dp',style,C))row='dp';
   else if(level('deep')>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2])row='deep';
   else {
     const shift=side==='R'?'right':'left', lv=level(shift);
@@ -149,10 +153,11 @@ function gpFieldChoice(rules,style,inn,outs,base,lead,readSpray,side){
 }
 
 // Legacy rows and manager defaults keep the six-row table's thresholds.
-function gpFieldLegacyMatches(condition,style,{inn,outs,base,lead,side,spray}){
+function gpFieldLegacyMatches(condition,style,C){
+  const {inn,base,lead,side,spray}=C;
   switch(condition){
-    case 'in': return style>0&&!!base[2]&&outs<2&&inn>=(style===2?7:8)&&Math.abs(lead)<=1;
-    case 'dp': return !!base[0]&&outs<2;
+    case 'in': return style>0&&gpFieldWhenMatches(GP_FIELD_AUTO_IN[style===2?1:0],C,style);
+    case 'dp': return gpFieldWhenMatches(GP_FIELD_AUTO_DP,C,style);
     case 'deep': return style>0&&inn>=8&&lead>=1&&lead<=3&&!base[1]&&!base[2];
     case 'left': case 'right':
       return style>0&&condition===(side==='R'?'right':'left')&&gpFieldShift(spray(),side,style)===condition;
@@ -161,12 +166,7 @@ function gpFieldLegacyMatches(condition,style,{inn,outs,base,lead,side,spray}){
 }
 const GP_FIELD_MANAGER=[0,1,2].map(style=>({rules:['in','dp','deep','left','right','base']
   .filter(condition=>style>0||condition==='dp'||condition==='base')
-  .map(condition=>{
-    const rule={...gpFieldRule(condition),legacy:{condition,pick:'auto'}};
-    if(condition==='in')rule.when=gpFieldWhen({runners:4,outs:'lt2',inn:style===2?7:8,score:'within1'});
-    if(condition==='dp')rule.when=gpFieldWhen({runners:1,outs:'lt2'});
-    return rule;
-  })}));
+  .map(condition=>({...gpFieldRule(condition),legacy:{condition,pick:'auto'}}))}));
 function gpFieldWhenMatches(w,C,style){
   if(!w||!gpFieldWhenActive(w)||C.inn<w.inn)return false;
   for(let i=0;i<3;i++)if((w.runners&(1<<i))&&!C.base[i])return false;
@@ -199,9 +199,9 @@ function gpFieldContext(batter,p,inn,outs,base,lead,isBot,buntLikely){
 }
 function gpFieldResolve(F,style,C,previewIndex){
   const {inn,outs,base,lead,spray,side}=C;
-  F=F||GP_FIELD_MANAGER[style]||GP_FIELD_AUTO;
+  F=F||GP_FIELD_AUTO;
   const index=previewIndex??F.rules.findIndex(r=>{
-    if(r.when||r.condition==='custom')return gpFieldWhenMatches(r.when,C,style);
+    if(r.condition==='custom')return gpFieldWhenMatches(r.when,C,style);
     const legacy=r.legacy?.condition===r.condition?r.legacy:null;
     return legacy?gpFieldLegacyMatches(r.condition,legacy.pick==='auto'?style:Math.max(1,style),C)
       :gpFieldMatches(r.condition,C,style);

@@ -22224,7 +22224,8 @@ T('[수비 전술판] 복합 조건은 모두 맞을 때 우선순위대로 적�
   const two=gpFieldRule('custom',{...gpFieldPreset('in'),when:{...GP_FIELD_EXAMPLE,runners:5}});
   ok(!gpFieldWhenMatches(two.when,C,1)&&gpFieldWhenMatches(two.when,{...C,base:[1,1,1]},1),'선택한 모든 누상 조건');
   ok(!gpFieldWhenMatches(gpFieldWhen({}),C,1),'조건 없는 규칙이 평소를 가리지 않음');
-  ok(gpFieldResolve(null,2,C).index===gpFieldResolve(GP_FIELD_MANAGER[2],2,C).index,'사용자와 AI가 같은 감독 규칙을 사용');
+  for(const ctx of [C,{...C,base:[1,0,0]},{...C,base:[0,0,0]}])
+    ok(gpFieldResolve(null,2,ctx).pick===gpFieldResolve(GP_FIELD_MANAGER[2],2,ctx).pick,'사용자와 AI가 같은 감독 규칙을 사용');
   G.gplan={tid:U,L:{field:F}}; const before=JSON.stringify(G.gplan);
   gpFieldMigrate(); gpFieldMigrate();
   ok(JSON.stringify(G.gplan)===before,'복합 규칙과 개인 위치를 여러 번 읽어도 보존');
