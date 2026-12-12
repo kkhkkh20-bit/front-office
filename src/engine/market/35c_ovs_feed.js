@@ -33,7 +33,7 @@ function ovfCum(a,L,t){ const P=ovfPlan(a,L), nw=OVF.nw; if(t>=nw)return L;
   if(L.x&&!((M.pa||0)+(M.outs||0))&&M.x){ const X=M.x; delete M.x; return Object.assign(X,{y:L.y,live:1}); } /* 아직 본 수준에서 뛰지 않았다: 지금 뛰는 수준을 앞에 */
   return M; }
 /* 진행 중인 해외파 기록(화면용, ovsPart 대신): f = 해외 리그 진행 비율 */
-function ovsCurPart(a,f){ const L=a&&a.cur; if(!L)return null; const M=f>=1?L:ovfCum(a,L,f*OVF.nw); /* 해외 활성화 5: KBO 출신 외국인·관찰했던 후보도 같은 주별 값(소식과 화면이 같은 숫자) */ return a.asY===L.y?Object.assign({},M,{aw:[...new Set([...(M.aw||[]),'AS'])]}):M; } /* 7월에 뽑힌 올스타는 100% 마감 직전에도 유지한다. 조회는 원본을 바꾸지 않는다. */
+function ovsCurPart(a,f){ const live=a&&ovsPlateAbroad(a),L=live||a&&a.cur; if(!L)return null; const M=live?{...live,...(f<1?{live:1}:{})}:f>=1?L:ovfCum(a,L,f*OVF.nw); /* 해외 활성화 5: KBO 출신 외국인·관찰했던 후보도 같은 주별 값(소식과 화면이 같은 숫자) */ return a.asY===L.y?Object.assign({},M,{aw:[...new Set([...(M.aw||[]),'AS'])]}):M; } /* 7월에 뽑힌 올스타는 100% 마감 직전에도 유지한다. 조회는 원본을 바꾸지 않는다. */
 /* 올스타(빅리그만): 시즌 기록 가치로 정한다. 확률은 시즌 뒤 시상(ovsAwards)과 같은 식, 뽑기는 해시. 7월 초에 발표하고 시즌 뒤 시상도 그 결과를 따른다 */
 function ovsAsP(L,isP){ if(!L||!ovsBig(L.lvl))return 0; const v=ovsVal(L,isP); return isP&&L.rp?(v>=1.6?clamp((v-1.4)/2.5,0,.5):0):clamp((v-3)/3,0,.85); }
 const ovsKr=a=>a&&!a.foreign&&!a.cand&&!a.back&&a.end==null;
@@ -45,7 +45,8 @@ const ovfClub=(a,q)=>{ const c=ovsClubNm(q)||a.club||a.lg; return String(c).spli
 /* 매주(aiWeekly): 지난번부터 이번 주까지 해외파의 눈에 띄는 일. 주 4건까지, 중요한 것부터(우리 구단 출신 우선) */
 function ovsFeedWeek(){ const d1=G.day, d0=G.ovfD!=null&&G.ovfD<d1&&d1-G.ovfD<=21?G.ovfD:d1-7; G.ovfD=d1; const t0=ovfWeek(d0), t1=ovfWeek(d1); if(t1<=t0)return;
   const out=[], y=G.year, asD=KD(7,6);
-  for(const a of G.abroad||[]){ const fo=ovsFoF(a); if(!(ovsKr(a)||fo)||!a.cur||a.cur.y!==y)continue; const L=a.cur, P=ovfPlan(a,L), A=ovfCum(a,L,t0), B=ovfCum(a,L,t1), nm=fo?(a.cand?'관찰했던 후보 ':'KBO 출신 ')+a.name:a.name;
+  for(const a of G.abroad||[]){ const fo=ovsFoF(a); if(!(ovsKr(a)||fo)||!a.cur||a.cur.y!==y)continue; const actual=ovsPlateAbroad(a), L=actual||a.cur, P=actual?{ev:[]}:ovfPlan(a,L), A=actual?(a.plateWeek?.y===y?a.plateWeek:{lvl:L.lvl}):ovfCum(a,L,t0), B=actual||ovfCum(a,L,t1), nm=fo?(a.cand?'관찰했던 후보 ':'KBO 출신 ')+a.name:a.name;
+    if(actual){const {g,pa,ab,h,hr,so,outs,er,lvl}=actual;a.plateWeek={y,g,pa,ab,h,hr,so,outs,er,lvl};}
     if(fo){ const adj=ovfFoAdj(a); for(const e of P.ev)if(e.k==='up'&&e.j>t0&&e.j<=t1)out.push({a,pr:7+adj,t:`${nm}(${ovfClub(a,B)}) ${e.t}`}); /* 외국인은 콜업·홈런 고지·무실점·탈삼진 고지만 */
       if(!a.isP){ const H=ovsParts(B).reduce((s,q)=>s+(q.hr||0),0), H0=ovsParts(A).reduce((s,q)=>s+(q.hr||0),0), ms=[10,20,30,40].find(m=>H>=m&&H0<m); if(ms)out.push({a,pr:4+adj+(ovsBig(B.lvl)?1:0),t:`${nm}(${ovfClub(a,B)}), 시즌 ${ms}호 홈런`}); }
       else { const K=ovsParts(B).reduce((s,q)=>s+(q.so||0),0), K0=ovsParts(A).reduce((s,q)=>s+(q.so||0),0), ms=[100,150,200].find(m=>K>=m&&K0<m), o=ovsParts(B).reduce((s,q)=>s+(q.outs||0),0)-ovsParts(A).reduce((s,q)=>s+(q.outs||0),0), er=ovsParts(B).reduce((s,q)=>s+(q.er||0),0)-ovsParts(A).reduce((s,q)=>s+(q.er||0),0);

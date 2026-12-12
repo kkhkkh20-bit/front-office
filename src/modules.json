@@ -124,6 +124,7 @@
       "src/engine/market/35i_rec_focus.js",
       "src/engine/market/35j_agencies.js",
       "src/engine/market/35k_ovs_games.js",
+      "src/engine/market/35p_ovs_plate.js",
       "src/engine/market/35g_overseas_rosters.js",
       "src/engine/market/35h_kbo_will.js",
       "src/engine/market/35l_forty_man.js",
