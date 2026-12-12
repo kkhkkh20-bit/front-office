@@ -23535,6 +23535,48 @@ T('[onboard-winter 1212] 기존 시즌 안내(의무·육성·배치)는 개막 
   ok(!G.tut.done&&L[G.tut.step].k==='med'&&G.mail.some(m=>/부상 방지/.test(m.subj)),'남은 단계는 개막 뒤 안내 '+(L[G.tut.step]||{}).k);
   G.year=y0; G.cal=c0;
 });
+T('[DRS 12-12 수비 기록] DRS = 범위+실책+병살+송구+도루 저지, 같은 포지션 리그 합 0, 예전 줄은 실책·병살 0, WAR 입력(원시 수비 점수)과 OAA 그대로, 골든글러브 수비 점수는 구단 무관',()=>{
+  fresh(); const y=G.year, d=new Array(38).fill(0); d[0]=20; d[12]=12; d[24]=2; d[3]=20; d[15]=8; d[36]=10; d[37]=4;
+  G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{'3B':d},a:new Array(9).fill(0),c:[0,0]}};
+  try{
+    const line=(made,e,dpo,dpm)=>{ const r=new Array(26).fill(0); r[0]=r[3]=10; r[12]=made; r[23]=e; r[24]=dpo; r[25]=dpm; return {y,lvl:'1군',dz:{'3B':r}}; };
+    const a=line(7,1,5,3), b=line(13,1,5,1), A=dzSeason(a), B=dzSeason(b), rawA=dzSeason(a,true);
+    for(const x of [A,B])for(const r of x.rows.concat([x]))ok(Math.abs(r.drs-(r.rng+r.err+r.dpr+r.darm+r.cr))<1e-9,'DRS가 구성 합과 다름 '+r.drs);
+    ok(Math.abs(A.xe-1)<1e-9&&A.e===1&&A.dpo===5&&A.dpm===3,'실책·병살 집계 읽기 오류');
+    ok(Math.abs(A.rng-BX_RPO*BX_DRS_RK['3B']*(7+1-10-1))<1e-9,'범위 득점 식(실책은 잡은 타구로 셈) 오류 '+A.rng);
+    ok(Math.abs(A.dpr-BX_DPV*(3-5*.4))<1e-9&&Math.abs(A.err)<1e-9,'병살·실책 득점 식 오류');
+    for(const k of ['rng','err','dpr','drs','oaa'])ok(Math.abs(A[k]+B[k])<1e-9,'같은 포지션 리그 합이 0이 아님 '+k+' '+(A[k]+B[k]));
+    ok(Math.abs(rawA.runs-BX_RPO*(7-10))<1e-9&&Math.abs(A.oaa-BX_OAA_K['3B']*(7-10))<1e-9,'OAA·원시 수비 점수 정의가 바뀜');
+    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{}}; ok(Math.abs(warBatAbove(a,wl)-rawA.runs)<1e-9,'WAR 수비 입력이 바뀜 '+warBatAbove(a,wl));
+    const old={y,lvl:'1군',dz:{'3B':line(7,0,0,0).dz['3B'].slice(0,23)}}; G.bxLg[y]['1군'].d['3B']=d.slice(0,24); const O=dzSeason(old);
+    ok(O&&O.e===0&&O.err===0&&O.dpr===0&&isFinite(O.drs)&&Math.abs(O.drs-O.rng)<1e-9,'예전 저장 줄(23칸)·리그 표(24칸)에서 DRS 오류');
+    G.bxLg[y]['1군'].d['3B']=d; const g=ggDefense(a,'3B'); ok(g&&Math.abs(g.v-clamp((A.oaa+A.drs)/2/12,-1.2,1.8))<1e-9,'골든글러브 수비 점수 식');
+    ok(ggDefense(a,'DH')===null&&ggDefense(a,'P')===null&&ggDefense(a,'SS')===null,'다른 포지션·지명타자에 수비 점수');
+    ok(!/G\.user|\.team\b|tid/.test(String(ggDefense)),'골든글러브 수비 점수가 구단을 봄');
+  }finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; } });
+T('[DRS 12-12 수비 기록] 실제 경기: 실책·병살 집계가 pbp와 같고 리그 표와 선수 줄 합이 같으며, 본 난수 호출과 경기 결과는 그대로',()=>{ fresh();
+  simTo(()=>period()==='season'&&((G.sea.tl||[])[G.user]||[]).length>=3); const pr=(G.cal.sched[G.day]||G.cal.sched[G.day-1]||[])[0]; ok(pr,'준비 실패: 경기 없음');
+  const hashOf=g=>JSON.stringify([g.score,[...g.S.h.box],[...g.S.a.box],g.pbp.length]);
+  let tot={dpo:0,dpm:0,e:0,lo:0,lm:0,le:0,pbpDp:0,pbpE:0}, n=0;
+  for(const [seed,i] of [[1212,0],[1213,1],[1214,2]]){ const q=(G.cal.sched[G.day]||[])[i]||pr;
+    __seed(seed); let r0=__rngCalls(); const g=simGame(G.day,q[0],q[1],false); const c1=__rngCalls()-r0, h1=hashOf(g);
+    const keepB=bxPA; let c0,h0; bxPA=(...A)=>keepB(...A.slice(0,9)); try{ __seed(seed); r0=__rngCalls(); const g0=simGame(G.day,q[0],q[1],false); c0=__rngCalls()-r0; h0=hashOf(g0); } finally{ bxPA=keepB; }
+    ok(c1===c0,'DRS 집계가 본 난수 호출 수를 바꿈 '+c0+' → '+c1); ok(h1===h0,'DRS 집계가 경기 결과를 바꿈');
+    for(const s of [g.S.h,g.S.a]){ for(const [,o] of s.bx||[])for(const pos in o.dz||{}){ const a=o.dz[pos]; tot.e+=a[23]||0; tot.dpo+=a[24]||0; tot.dpm+=a[25]||0; }
+      for(const pos in (s.bxL||{d:{}}).d){ const L=s.bxL.d[pos]; for(let i=24;i<36;i++)tot.le+=L[i]||0; tot.lo+=L[36]||0; tot.lm+=L[37]||0; } }
+    for(const r of g.pbp.filter(r=>Array.isArray(r)&&Array.isArray(r[20]))){ const ph=r[20]; if(r[3]==='DP'&&ph[1]<10&&ph[6]>=1&&ph[6]<=6&&!(r[18]&&r[18].error))tot.pbpDp++; } n++; }
+  ok(tot.dpo===tot.lo&&tot.dpm===tot.lm&&tot.e===tot.le,'선수 줄 합과 리그 표 합이 다름 '+JSON.stringify(tot));
+  ok(tot.dpm===tot.pbpDp,'병살 처리 수가 pbp 땅볼 병살과 다름 '+tot.dpm+'/'+tot.pbpDp); ok(tot.dpo>=tot.dpm&&tot.dpo>0,'병살 기회 집계 없음 '+JSON.stringify(tot)); });
+T('[DRS 12-12 수비 기록] 리그 시즌: 포지션별 DRS·구성 리그 합 0(보관 선수 포함), 백분위 카드에 OAA·DRS',()=>{
+  fresh(); const games=()=>sum(G.teams.map(t=>(G.sea.tl[t.id]||[]).length))/2; simTo(()=>period()==='season'&&games()>=80); const y=G.year; ok(games()>=60,'준비 실패: 경기 '+games());
+  const S={}; let rows=0; for(const {h} of y1Rows(y))for(const r of dzSeason({...h,lvl:'1군'})?.rows||[]){ rows++; ok(Math.abs(r.drs-(r.rng+r.err+r.dpr+r.darm+r.cr))<1e-9,'DRS가 구성 합과 다름');
+    for(const k of ['drs','rng','err','dpr','darm','cr']){ const K=r.pos+':'+k; S[K]=(S[K]||0)+r[k]; } }
+  ok(rows>=80,'준비 실패: 수비 행 '+rows); for(const k in S)ok(Math.abs(S[k])<.05,'포지션 리그 합이 0이 아님 '+k+' '+S[k].toFixed(3));
+  const T=G.bxLg[y]['1군'].d; ok(Object.keys(T).some(p=>(T[p][36]||0)>0&&(T[p][37]||0)>0),'리그 병살 기준 없음'); ok(Object.keys(T).some(p=>T[p].slice(24,36).some(v=>v>0)),'리그 실책 기준 없음');
+  const M=Object.fromEntries(PCT_B.map(x=>[x[0],x])); ok(M.oaa&&M.drs&&M.oaa[4]===3&&M.drs[4]===3&&!M.drs[3],'백분위 정의에 OAA·DRS 없음');
+  const fld=Object.values(G.players).filter(p=>!p.isP).map(p=>[p,seasonTotal(p,y,'1군')]).filter(([,h])=>h&&dzSeason(h)?.ch>=40);
+  ok(fld.length>=15,'준비 실패: 기회 40 이상 야수 '+fld.length); const v=pctVals(fld[0][0],fld[0][1]); ok(Math.abs(v.drs-dzSeason(fld[0][1]).drs)<1e-9&&Math.abs(v.oaa-dzSeason(fld[0][1]).oaa)<1e-9,'백분위 값이 시즌 기록과 다름');
+  const D=dzSeason(fld[0][1]); ok(Math.abs(D.drs-D.rows.reduce((s,r)=>s+r.drs,0))<1e-9&&Math.abs(D.oaa-D.rows.reduce((s,r)=>s+r.oaa,0))<1e-9,'시즌 합계가 포지션 행 합과 다름'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
