@@ -543,3 +543,11 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
 - [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
+
+## 2026-12-12 · sal-grv-ext-1212-ready
+
+- Feature commit `0aaf65ad9` on origin/main `187a92b6b`. Successful raises reduce only the salary grievance immediately, including future-start deals. All three AI extension passes apply the same rule to the agreed guaranteed annual pay. The weekly test of underpayment takes a pending raise into account.
+- The public salary grievance mail tells the GM about the extension option. User extensions for guaranteed contracts open in their final season. The new tests cover salary grievance creation, the mail, user agreements in both start windows, AI agreements, and the weekly check.
+- Build, engine export, static checks, feature 3/3 and old-save 34/34 passed. The main engine comparison matched three seeds at all five stages through opening plus 40 days. The full new-game state and main RNG also matched.
+- `ONLY="계약"` passed 593/606 and `ONLY="12-11"` passed 127/130. Every failure reproduced with the same error on the pinned main. The date group failures cover pickoff RNG, coaching progression and scout visibility. The contract group failures cover #825, #852, #881, #1060, AI coach rollover and role offers, foreign re-signing, domestic recruitment queries and save compatibility, veteran overseas return and free agency, unsigned free-agent asks, and military editor input.
+- Chromium showed the advice in the actual inbox at 1366×768 and 390×844. The document fit the desktop height and both viewport widths.
