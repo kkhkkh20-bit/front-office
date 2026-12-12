@@ -217,7 +217,7 @@ function c3DWipe(){ const el=document.getElementById('cs-bn'), host=el&&el.paren
 async function cHlOpen(g,total){ const el=document.getElementById('cs-bn'); if(!el)return; const sp=sd=>{ const q=(g.box[sd].pit||[])[0]; return q?esc(pNmAny(q.id,g)):''; };
   el.innerHTML=`<div class="cs-hlo"><small>하이라이트 · 주요 장면 ${total}개</small><p>${badge(g.away,44)}<b>${esc(tshort(g.away))}</b><i>vs</i><b>${esc(tshort(g.home))}</b>${badge(g.home,44)}</p><span>${esc(stadName(g.home))} · ${dstr(g.day)}</span><span>선발 ${sp('a')} · ${sp('h')}</span></div>`;
   el.className='cs-bn on vs'; sfx('bong',.55); try{ await cSleep(2600); }finally{ el.className='cs-bn'; } await cSleep(200); }
-function cKeep(g,k,mode){ if((g.incidents||[]).some(e=>e.k===k))return true;if(mode==='all'||pcRecords(g,k).length)return true; if(mode==='hl')return cHlSegs(g).keep.has(k); const L=g.pbp; const x=L[k]; if(typeof x[1]!=='number')return false; const b=cBefore(g,k); const risp=!!(b.bases[1]||b.bases[2]);
+function cKeep(g,k,mode){ if((g.incidents||[]).some(e=>e.k===k)||(g.injS||[]).some(e=>e.at===k))return true;if(mode==='all'||pcRecords(g,k).length)return true; if(mode==='hl')return cHlSegs(g).keep.has(k); const L=g.pbp; const x=L[k]; if(typeof x[1]!=='number')return false; const b=cBefore(g,k); const risp=!!(b.bases[1]||b.bases[2]);
   if(mode==='risp')return risp; return x[6]>0||['HR','3B','2B','DP','HBP'].includes(x[3])||(x[3]==='K'&&risp)||k===L.length-1||(x[4]>=3&&b.half>=16&&Math.abs(x[7]-x[8])<=1); }
 /* 상황별 수비 위치(사용자 11-17: 실제 야구 수비처럼). 기록은 바꾸지 않는 화면 연출. 반환: 포지션→자리(기본은 CFP) */
 /* ladder 3D command shift (owner 12-03): the engine moves the infield toward the pull side (46c bpStart, 12 deg per unit); the broadcast stands them there too */
@@ -472,7 +472,7 @@ async function castLoop(){ const host=document.getElementById('cs-3d');if(CT.run
       cDraw(c.k,md==='all'?300:0); await cSleep(md==='all'?260:200);
       if(md!=='all'){ const P=cHlSegs(g), sg=P.start.get(c.k); if(!c.hlOpen){ c.hlOpen=1; if(c.k<=(P.scenes[0]?.s??0))await cHlOpen(g,P.scenes.length); } if(sg){ c.lastHalf=x[0]; c3DWipe(); await cHlCard(g,sg,P.scenes.length); } else if(c.lastHalf!==x[0]){ c.lastHalf=x[0]; cHalfCue(); } }
       else if(c.lastHalf!==x[0]){ c.lastHalf=x[0]; cHalfCue(); await cDefense(g,c.k,x[0]); }
-      await cAnim(k); if(my!==CT.tok||UI.cast!==c)break; c.k=k+1; } }
+      await cAnim(k); if(my!==CT.tok||UI.cast!==c)break; await cInjScene(g,k); /* 12-12 trainer scene (21c_inj_scene) */ if(my!==CT.tok||UI.cast!==c)break; c.k=k+1; } }
   catch(e){if(e!=='stop')console.error('중계 재생 오류',e);} finally{ if(my===CT.tok)CT.run=false; } }
 function castMount(){ const c=UI.cast; if(!c)return; castFit(); CT.tok++; CT.run=false; setTimeout(()=>castStart2D(c),12000); requestAnimationFrame(async()=>{if(UI.cast!==c)return; const host=document.getElementById('cs-3d'); if(host&&typeof foLoadEmbedded3D==='function')foLoadEmbedded3D(); cDraw(c.k,0); const ok=host&&typeof Match3D!=='undefined'&&await Match3D.mount(host,{day:[0,6].includes(dobj(G.games[c.g].day).w)}); if(UI.cast!==c||!host?.isConnected)return; cPrepDone(ok); cDraw(c.k,0); if(c.play&&!CT.run){castResumePitch();castLoop();} }); }
 /* 결승점: 이긴 팀이 마지막으로 앞서기 시작한 타석(그 뒤로 다시 따라잡히지 않음) */

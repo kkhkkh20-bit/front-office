@@ -100,7 +100,8 @@ function roleFactor(t,p,dir){ const L=leagueSlots()[t.id]; if(!L)return 1;
 /* 구단 상위 6명(국내, 육성 제외): 성능을 위해 AI 작업 하나(slotsHold) 동안은 구단마다 한 번만 고른다. 그 사이 트레이드·이동(mvN)이 있으면 다시(26_trade_ai leagueSlots와 같은 기준) */
 function tvCore6(tid){ const pick6=()=>new Set(domestic(tid).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id)); const H=typeof _slHold!=='undefined'?_slHold:null; if(!H)return pick6();
   const k0=G.year+':'+G.day+':'+(G.trades||[]).length+':'+(G.mvN||0); if(!H.c6||H.c6.k0!==k0||H.c6.g!==G)H.c6={k0,g:G,m:{}}; return H.c6.m[tid]||(H.c6.m[tid]=pick6()); }
-function tval(t,p,dir){ return _slHold?tvalM(t,p,dir):slotsHold(()=>tvalM(t,p,dir)); } /* 성능(외부 검수 11-20 ①): 평가 하나 동안 리그 자리표 열쇠는 한 번만(읽기 전용) */
+function tval(t,p,dir){ const value=_slHold?tvalM(t,p,dir):slotsHold(()=>tvalM(t,p,dir));
+  return value>0&&t?value*traitMarketMul(p,t.id):value; } /* 성능(외부 검수 11-20 ①): 평가 하나 동안 리그 자리표 열쇠는 한 번만(읽기 전용) */
 function tvalM(t,p,dir){ if(!_rosM||!p||!t||!_rosM.get('tvOK')||t.id===G.user||(dir==='in'&&(_evOut||_evRole)&&!_evKey))return tval0(t,p,dir); /* 거래 평가 중(evalTrade의 _evOut·_evRole)에는 값이 그 거래 묶음에 따라 달라 묶음 열쇠(_evKey)까지 붙여 기억한다(묶음 없이 기억하면 다른 묶음 값이 쓰여 기억을 끈 계산과 결과가 달랐다, AI 규칙 동등 11-19) */ let W=_rosM.get('tv'); if(!W){ W=new WeakMap(); _rosM.set('tv',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const k=p.id+':'+dir+(dir==='in'&&(_evOut||_evRole)?'|'+_evKey:''); /* perf 12-10: 'out' values do not read the package (roleFactor 'out' returns before _evRole/_evOut) */ let v=M.get(k); if(v===undefined){ v=tval0(t,p,dir); M.set(k,v); } return v; } /* AI끼리 트레이드 평가 구간(aiTradeTryRun)에서만 같은 구단·선수·방향 값을 한 번만 계산(성능 11-18). 우리 구단이 끼는 평가(묶음 찾기)는 계산 중 값이 바뀔 수 있어 기억하지 않는다 */
 /* perf 12-10: tval0 split. tvalPre0 (projection over the years) does not depend on the trade package; only roleFactor('in') reads _evOut/_evRole.
    Inside the AI trade search (tvOK) the projection is computed once per club, player and direction; roleFactor and the factors after it stay per package, in the same order. */
@@ -249,7 +250,13 @@ function trBenchOnly(tid,ids){ if(!ids||!ids.length)return false; const S=starte
 /* 같은 후보 탐색 안에서 변하지 않는 구단 기준값만 보관한다. 실제 묶음의 상위 40명은 capPayAs가 매번 다시 고른다. */
 function tradeHoldState(){ const H=typeof _slHold!=='undefined'?_slHold:null; if(!H)return null;
   const sl=leagueSlots(), k=G.year+':'+G.day+':'+(G.trades||[]).length+':'+(G.lgTrades||[]).length+':'+(G.mvN||0)+':'+(G.acqSeq||0);
-  if(!H.ev||H.ev.g!==G||H.ev.ps!==G.players||H.ev.k!==k||H.ev.sl!==sl)H.ev={g:G,ps:G.players,k,sl,base:new Map(),count:new Map()}; return H.ev; }
+  if(!H.ev||H.ev.g!==G||H.ev.ps!==G.players||H.ev.k!==k||H.ev.sl!==sl)H.ev={g:G,ps:G.players,k,sl,base:new Map(),count:new Map(),core:new Map(),pros:new Map(),trN:new Map()}; return H.ev; }
+/* trade-cadence 12-12 (perf, result-identical): evalTrade0 parts that depend only on the club (and the proposing club), not on the package.
+   Kept for one search (tradeHoldState key: day, both trade ledgers, moves, acquisitions); computed exactly as before when no search is held. */
+function trCore3(tid){ const f=()=>new Set(domestic(tid).filter(q=>!q.ys&&!q.aiListed).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(q=>q.id)); const H=tradeHoldState(); if(!H)return f(); let v=H.core.get(tid); if(!v){ v=f(); H.core.set(tid,v); } return v; }
+function trProsCoreH(t){ const H=tradeHoldState(); if(!H||!t)return trProsCore(t); let v=H.pros.get(t.id); if(!v){ v=trProsCore(t); H.pros.set(t.id,v); } return v; }
+function trPairCounts(tid,actor){ const f=()=>{ const trades=[...(G.trades||[]).flatMap(x=>trPairs(x).map(([a,b])=>({y:x.y,d:x.d,a,b}))),...(G.lgTrades||[])], mine=x=>x.y===G.year&&(x.a===actor||x.b===actor), mine365=x=>(x.a===actor||x.b===actor)&&(WORLD_BUILD?x.y===G.year:(x.d!=null?x.d>G.day-365:x.y===G.year)); return {nT:trades.filter(x=>mine(x)&&(x.a===tid||x.b===tid)).length,nA:trades.filter(mine365).length}; };
+  const H=tradeHoldState(); if(!H)return f(); const k=tid+':'+actor+':'+(WORLD_BUILD?1:0); let v=H.trN.get(k); if(!v){ v=f(); H.trN.set(k,v); } return v; }
 function tradeBaseOf(tid){ const H=tradeHoldState(); if(H&&H.base.has(tid))return H.base.get(tid); const v={n:rosterN(tid),pay:capInfo(tid).pay}; if(H)H.base.set(tid,v); return v; }
 function tradeActorCount(tid){ const H=tradeHoldState(); if(H&&H.count.has(tid))return H.count.get(tid); const n=Object.values(G.players).filter(p=>p.team===tid).length; if(H)H.count.set(tid,n); return n; }
 function evalTrade(tid,give,get,cash,pk,actorTid,relOv){ return _slHold?evalTrade0(tid,give,get,cash,pk,actorTid,relOv):slotsHold(()=>evalTrade0(tid,give,get,cash,pk,actorTid,relOv)); }
@@ -268,14 +275,14 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
   const capT=tid!==actor?aiCapTake(tid,theirPay,base.pay):null; if(capT&&!capT.hard)need+=cashCost(t,-capT.tax); /* 상한을 넘겨 떠안으면 낼 세금만큼 값을 더 요구한다(소프트캡, 13_roster aiCapTake) */
   const c=actor===G.user?((G.gmc||{})[tid]||{}):{}; let anc=0; for(const id of get){ if(tradeUrgent(tid,P(id)))continue; const a=c.ask&&c.ask[id]; if(a&&a.until>=G.day)anc+=a.m; } need+=Math.max(0,premiumV)*Math.min(.25,anc)+hn('gmday'+tid,G.day)*(lstOnly?TR_TUNE.lstDay*Math.max(1,outV):.06*Math.max(3,outV));
   /* 같은 구단과 올해 거래를 반복할수록, 상대 핵심 선수를 데려갈수록 웃돈을 요구한다 */
-  if(tid!==actor){ const trades=[...(G.trades||[]).flatMap(x=>trPairs(x).map(([a,b])=>({y:x.y,d:x.d,a,b}))),...(G.lgTrades||[])], mine=x=>x.y===G.year&&(x.a===actor||x.b===actor), mine365=x=>(x.a===actor||x.b===actor)&&(WORLD_BUILD?x.y===G.year:(x.d!=null?x.d>G.day-365:x.y===G.year)); /* 지금 구단이 한 거래만(이직 전 구단 거래 제외, 검수 11-08c) */ const nT=trades.filter(x=>mine(x)&&(x.a===tid||x.b===tid)).length; const urgentOnly=get.length&&get.every(id=>tradeUrgent(tid,P(id)))&&!pk.get.length&&cash>=0, repeatedV=urgentOnly||lstOnly?0:Math.max(1.5,premiumV); const rk=bench?TR_BENCH.rep:1; if(nT){ need+=repeatedV*.25*rk*nT; parts.repV+=repeatedV*.25*rk*nT; if(repeatedV)parts.rep+=.25*rk*nT; }
+  if(tid!==actor){ const TPC=trPairCounts(tid,actor); /* 지금 구단이 한 거래만(이직 전 구단 거래 제외, 검수 11-08c) */ const nT=TPC.nT; const urgentOnly=get.length&&get.every(id=>tradeUrgent(tid,P(id)))&&!pk.get.length&&cash>=0, repeatedV=urgentOnly||lstOnly?0:Math.max(1.5,premiumV); const rk=bench?TR_BENCH.rep:1; if(nT){ need+=repeatedV*.25*rk*nT; parts.repV+=repeatedV*.25*rk*nT; if(repeatedV)parts.rep+=.25*rk*nT; }
     /* 리그 전체 눈치: 한 시즌에 우리가 트레이드를 많이 할수록(세 번째부터) 다른 단장들도 값을 올린다. KBO는 구단당 한 해 트레이드가 몇 건 안 된다 */
-    { const nA=trades.filter(mine365).length, rA=WORLD_BUILD?rk:1; if(nA>=2){ need+=repeatedV*.12*rA*(nA-1); parts.repV+=repeatedV*.12*rA*(nA-1); if(repeatedV)parts.rep+=.12*rA*(nA-1); } } /* owner 11-26 (trade spam): the per-club count is the last 365 days (was the calendar year, reset on Jan 1) and bench-only deals pay it in full (was x.25). Same for every proposing club; old rule while the world is built */
+    { const nA=TPC.nA, rA=WORLD_BUILD?rk:1; if(nA>=2){ need+=repeatedV*.12*rA*(nA-1); parts.repV+=repeatedV*.12*rA*(nA-1); if(repeatedV)parts.rep+=.12*rA*(nA-1); } } /* owner 11-26 (trade spam): the per-club count is the last 365 days (was the calendar year, reset on Jan 1) and bench-only deals pay it in full (was x.25). Same for every proposing club; old rule while the world is built */
     if(HARD())need+=Math.max(1.5,outV)*.4; /* 하드 모드: 다른 단장들이 40% 더 요구한다(구단주 11-26: 25%→40%) */
     if(SOFT()&&actor===G.user)need-=Math.max(1.5,outV)*.15; /* 쉬움: 우리와의 거래만 15% 덜 요구한다. 아래 최소 이득(plainV 3%)·관문·독주 견제는 그대로라 공짜 거래는 안 된다 */
     { const S=startersOf(tid); const D=domTradeTax(t,actor,get.some(id=>S.has(id)&&!(P(id)&&P(id).aiListed)),bench); if(D.k>0&&!lstOnly){ const dv=trDomBase(premiumV,bench)*D.k*(fit?TR_TUNE.fitDom:1); need+=dv; domX={k:D.k,refuse:D.refuse,v:dv}; parts.dom=D.k; parts.domV=dv; } } /* 독주 견제(86b_dynasty): 우리가 독주 구단이면 경쟁 구단은 값을 올리고, 우승 경쟁 중인 구단은 주전을 내주지 않는다. 리빌딩 구단은 팔되 비싸게 */
-    const core=new Set(domestic(tid).filter(q=>!q.ys&&!q.aiListed).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(q=>q.id)); if(get.some(id=>core.has(id))){ need+=Math.max(1,outV)*.2; parts.core=true; }
-    { const PC=trProsCore(t); if(PC.size&&get.some(id=>PC.has(id))){ need+=Math.max(1,outV)*(.12+.18*aiGrowW(t)); parts.core=true; parts.pros=true; } } } /* owner 12-05: the club's core prospects are not for sale unless clearly overpaid (more so for rebuilding clubs) */
+    const core=trCore3(tid); if(get.some(id=>core.has(id))){ need+=Math.max(1,outV)*.2; parts.core=true; }
+    { const PC=trProsCoreH(t); if(PC.size&&get.some(id=>PC.has(id))){ need+=Math.max(1,outV)*(.12+.18*aiGrowW(t)); parts.core=true; parts.pros=true; } } } /* owner 12-05: the club's core prospects are not for sale unless clearly overpaid (more so for rebuilding clubs) */
   /* 한 명의 주축을 여러 명의 B급과 바꾸지 않는다: 받는 선수 중 가장 좋은 선수가 내주는 주축의 75%는 돼야 한다 */
   { const outs=get.map(id=>tval(t,P(id),'out')).filter(x=>x>0); const ins=give.map(id=>tval(t,P(id),'in')); const topO=outs.length?Math.max(...outs):0, topI=ins.length?Math.max(...ins):0;
     if(topO>=3&&give.length>get.length&&topI<topO*.75)need+=(topO*.75-topI)*1.3; }
@@ -332,6 +339,8 @@ function proposeTrade(tid,give,get,cash,pk,opt){
   { const ob=tradeOwnBlock(tid,get,cash,pk); if(ob)return {ok:false,msg:ob,ownCap:true}; }
   if(!isCtr&&!ni.left)return {ok:false,msg:`${gmn}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.${ni.free?'':' (우리와 맞대결하는 기간에는 경기장에서 따로 만날 수 있습니다)'}`,closed:true};
   for(const id of get){ const q=G.players[id]; if(q&&q.team===tid&&ntcFor(q,G.user)&&!ntcAskAI(q,G.user))return {ok:false,ntcNo:q.id,msg:`${gmn}: ${q.name} 선수가 트레이드 거부권을 행사했습니다. ${tshort(G.user)}행에 동의하지 않습니다(30일 뒤 다시 물을 수 있습니다).`}; } /* 상대 거부권 선수: AI 구단끼리와 같은 동의 절차·확률(ntcAskAI, 따로 된 난수) */
+  for(const id of give)traitObserve(G.players[id],tid,'trade');
+  for(const id of get)traitObserve(G.players[id],G.user,'trade');
   const e=evalTrade(tid,give,get,cash,pk);
   if(!tradeSizeOk(e))return {ok:false,msg:e.theirN>ROSTER_MAX?`${tfull(t)} 로스터가 ${ROSTER_MAX}명을 넘게 됩니다(지금 ${e.theirN0}명 → ${e.theirN}명). 받을 선수를 늘리거나 보낼 선수를 줄여 주세요.`:`${tfull(t)} 로스터가 ${ROSTER_MIN}명 아래로 내려갑니다(지금 ${e.theirN0}명 → ${e.theirN}명).`};
   if(e.capT&&e.capT.hard)return {ok:false,cap:true,msg:aiCapMsg(t,e.capT)};

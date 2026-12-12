@@ -1,7 +1,7 @@
 /* ===== 시상·통산 기록·명예의 전당 ===== */
 const careerPlayed=h=>!!h&&['g','pa','ab','outs','bf','er','h','hr','r','rbi','sb','w','l','sv','hld','bb','so'].some(k=>(h[k]||0)>0);
 function careerOf(p,includeImported=false){ const c={seasons:new Set(),teams:new Set(),pa:0,h:0,hr:0,rbi:0,sb:0,outs:0,w:0,sv:0,hld:0,so:0,war:0,byTeam:{}}, cov=includeImported?impCover(p.hist):()=>false;
-  for(const h of p.hist||[]){ if((h.src==='import'&&!includeImported)||cov(h)||h.lvl!=='1군'||!careerPlayed(h))continue; if(!h.y2)c.seasons.add(h.y); if(h.t!=null||!h.y2)c.teams.add(h.t); const w=warOf(h,p); c.war+=w; c.byTeam[h.t]=c.byTeam[h.t]||{war:0,ys:new Set()}; c.byTeam[h.t].war+=w; c.byTeam[h.t].ys.add(h.y);
+  for(const h of p.hist||[]){ if((h.src==='import'&&!includeImported)||cov(h)||h.lvl!=='1군'||!careerPlayed(h))continue; if(!h.y2)c.seasons.add(h.y); if(h.t!=null||!h.y2)c.teams.add(h.t); const w=h.src==='import'?(Number.isFinite(h.impWar)?h.impWar:0):warOf(h,p); c.war+=w; c.byTeam[h.t]=c.byTeam[h.t]||{war:0,ys:new Set()}; c.byTeam[h.t].war+=w; c.byTeam[h.t].ys.add(h.y);
     if(p.isP){ c.outs+=h.outs||0; c.w+=h.w||0; c.sv+=h.sv||0; c.hld+=h.hld||0; c.so+=h.so||0; } else { c.pa+=h.pa||0; c.h+=h.h||0; c.hr+=h.hr||0; c.rbi+=h.rbi||0; c.sb+=h.sb||0; } }
   return c; }
 /* review 12-06t: both sides of a two-way career (pitching + batting WAR, seasons, clubs). Same as careerOf for everyone else. HOF / retired-number checks use this. */
@@ -377,9 +377,11 @@ function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null
 /* 등번호 고치기(유저 편집). 0~99, 같은 구단 선수와 겹치면 안 되고 그 구단 영구결번은 쓸 수 없다. 이름은 22c_cosmetic.js(setPlayerName). 능력·잠재력·나이 에디터는 없앴다(구단주 결정 11-17) */
 function playerNoPermit(p,r){ const a=p.retNoPermit; return !!(a&&a.tid===p.team&&a.no===r.no&&a.ob===p.father&&sonRetOwn(r,fatherOf(p))); }
 /* 등번호 검사만(바꾸지 않는다). 쓸 수 있으면 '' — 여러 칸을 한꺼번에 저장할 때 먼저 검사(외부 검수 11-17) */
-function playerNoErr(id,v){ const p=G.players[id]; if(!p)return '선수를 찾을 수 없습니다.'; const s=String(v??'').trim(); if(!/^\d{1,2}$/.test(s))return '등번호는 0~99 숫자로 입력하세요.'; const n=+s; if(p.team==null)return '소속 구단이 있는 선수만 등번호를 정할 수 있습니다.'; if(playerReservedNos(p.team).some(r=>r.no===n&&!playerNoPermit(p,r)))return `${n}번은 ${p.team===G.user?'우리 구단':tshort(p.team)} 영구결번입니다.`;
+function playerNoValueErr(p,v){ if(!p)return '선수를 찾을 수 없습니다.'; const s=String(v??'').trim(); if(!/^\d{1,2}$/.test(s))return '등번호는 0~99 숫자로 입력하세요.'; const n=+s; if(p.team==null)return '소속 구단이 있는 선수만 등번호를 정할 수 있습니다.'; if(playerReservedNos(p.team).some(r=>r.no===n&&!playerNoPermit(p,r)))return `${n}번은 ${p.team===G.user?'우리 구단':tshort(p.team)} 영구결번입니다.`; return ''; }
+function playerNoErr(id,v){ const p=G.players[id], err=playerNoValueErr(p,v); if(err)return err; const n=+v;
   const o=Object.values(G.players).find(q=>q!==p&&q.team===p.team&&jno(q)===n); if(o)return `${n}번은 ${o.name} 선수가 쓰고 있습니다.`; return ''; }
-function setPlayerNo(id,v,track=true){ const e=playerNoErr(id,v); if(e)return e; const p=G.players[id], n=+String(v??'').trim(); jno(p); /* 옛 구단 번호를 noBy에 남긴 뒤 바꾼다 */ if(track&&!WORLD_BUILD&&(p.no!==n||p.noT!==p.team||p.noLk!==p.team))patchRecord('players',patchPlayerKey(p),{no:n}); p.no=n; p.noT=p.team; p.noLk=p.team; /* 직접 정한 번호: 시즌 초 선호 번호 맞추기가 건드리지 않는다(11-25) */ return ''; }
+function playerNoWrite(p,n,track=true){ if(track&&!WORLD_BUILD&&(p.no!==n||p.noT!==p.team||p.noLk!==p.team))patchRecord('players',patchPlayerKey(p),{no:n}); p.no=n; p.noT=p.team; p.noLk=p.team; /* 직접 정한 번호: 시즌 초 선호 번호 맞추기가 건드리지 않는다(11-25) */ }
+function setPlayerNo(id,v,track=true){ const e=playerNoErr(id,v); if(e)return e; const p=G.players[id]; jno(p); /* 옛 구단 번호를 noBy에 남긴 뒤 바꾼다 */ playerNoWrite(p,+String(v??'').trim(),track); return ''; }
 /* 등번호 한 번에 바꾸기(커뮤니티 피드백 11-11): 바꿀 번호를 모두 받아, 바꾼 뒤 모습 전체로 겹침·영구결번을 확인하고 한꺼번에 적용한다(서로 맞바꾸기 가능) */
 function setPlayerNos(M,tid=G.user){ if(tid==null||(G.unemp&&tid===G.user))return {err:'맡은 구단이 없습니다.'}; const L=playersOf(tid); const fin=new Map(L.map(p=>[p.id,jno(p)])); const errs=[]; let n=0;
   for(const k in M){ const p=G.players[k]; if(!p||p.team!==tid)continue; const s=String(M[k]??'').trim(); if(s==='')continue; if(!/^\d{1,2}$/.test(s)){ errs.push(`${p.name}: 0~99 숫자로 입력하세요.`); continue; } const v=+s; if(v===jno(p))continue;

@@ -18,9 +18,9 @@ function ownFundView(){ const t=team(G.user); if(t.indie||G.unemp)return ''; con
     const w=ownWhy(S.k,S.amt,S.pid); const F=w.f.filter(x=>x[0]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,4);
     body+=pick+`<div class="ow-box">${w.block?`<p class="small warn">${esc(w.block)}</p>`:`<p class="ow-odds"><b>가능성: ${ownChance(ownAskP(w.amt??0,w.pur||null,w))}</b><span class="small muted">${esc(W.d)}</span></p>
       ${F.length?`<ul class="small ow-f">${F.map(x=>`<li class="${x[0]>0?'good':'bad'}">${x[0]>0?'+':'−'} ${esc(x[1])}</li>`).join('')}</ul>`:''}
-      <p class="small ow-my">내 말: "${esc(w.my)}"</p><button class="btn primary block" data-a="owGo"${left?'':' disabled'}>${left?`${esc(W.l)} 자금 ${money(w.amt)} 요청하기`:'지금은 요청할 수 없습니다'}</button>`}</div>`; }
+      <p class="small ow-my">내 말: "${esc(w.my)}"</p><button class="btn primary block" data-a="owGo"${left?'':' disabled'}>${left?`${esc(W.l)} 자금 ${money(w.amt)} 요청하기`:'지금은 요청할 수 없습니다'}</button>${limWhy(LIM_CNT.ownAsk())}`}</div>`; }
   const R0=S.res; if(R0)body+=`<div class="note ${R0.ok?'good':R0.said?'bad':''}" role="status">${R0.said?`${esc(B.own.name)} 회장: "${esc(R0.said)}"<br>`:''}${esc(R0.msg)}</div>`;
-  return `<div class="ow-fund"><div class="eyebrow">자금 요청</div>${body}</div>`; }
+  return `<div class="ow-fund"><div class="eyebrow">자금 요청 ${limChip(LIM_CNT.ownAsk())}</div>${body}</div>`; }
 function ownerAskView(){ const t=team(G.user); if(t.indie)return csec('구단주에게 요청','<p class="small muted">독립구단이라 모기업 지원이 없습니다. 스폰서와 자체 수익으로 운영합니다.</p>');
   const left=ownAskLeft(); const b=budget(); const amts=[1000,2000,3000];
   const faL=G.fa&&G.fa.open&&!G.fa.closed?G.fa.pool.map(id=>G.players[id]).filter(p=>p&&p.team==null).sort((a,c)=>ovr(c)-ovr(a)).slice(0,4):[];
@@ -29,7 +29,7 @@ function ownerAskView(){ const t=team(G.user); if(t.indie)return csec('구단주
   const H=grants().slice(0,8);
   return csec(`구단주에게 요청 ${hiI(`승인 여부는 구단주 신뢰, 성향(${OWNER[t.owner].label}), 순위, 요청 금액과 목적에 따라 달라집니다. 반려되면 신뢰 조금 하락, 한 해에 자주 요청할수록 승인이 어려워집니다. 목적을 정해 받은 돈은 그 목적을 이루면 신뢰가 오르고, 못 이루면 깎입니다. 구단주가 먼저 스타 FA 영입이나 7월 우승 보강을 주문하며 돈을 내놓기도 합니다.`)}`,`<p class="small">지금 예산 여유 <b>${money(b.roomGoal)}</b> · 올해 추가 지원 ${money(grantAmt())}${b.extra>0?` · 예상보다 더 들어온 수입 <b class="ok">${money(b.extra)}</b>(요청 근거)`:''} · 구단주 신뢰 ${t.trust}</p>
     ${ownFundView()}${opPushView()}${meetDoor('own')}
-    <p class="small muted keep">${left?'한 시즌 세 번까지, 시간을 두고 요청할 수 있습니다.':ownAskNote()}</p>
+    <p class="lim-line">구단주 자금 요청은 한 시즌 ${OWN_ASK_N}번까지, 요청 뒤 ${OWN_ASK_GAP}일은 쉽니다. ${limChip(LIM_CNT.ownAsk())}</p>
     ${H.length?`<div class="eyebrow" style="margin-top:8px">요청·지원 기록</div><div class="rql">${H.map(grantLine).join('')}</div>`:''}`); }
 function reqHomeCard(){ const M=mreqs().filter(r=>r.st==='open'); const O=grants().filter(g=>g.st==='open'&&g.pur); if(!M.length&&!O.length)return '';
   return `<section class="card"><div class="row between"><h2 class="sec">약속한 일</h2><button class="btn small" data-a="go" data-v="staff:mgr">감독 요청</button></div><div class="rql">${M.map(reqLine).join('')}${O.map(grantLine).join('')}</div></section>`; }

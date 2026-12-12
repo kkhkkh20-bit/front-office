@@ -6,7 +6,7 @@ function bondCard(p){
   <p class="small">${esc(moraleWhy(p))}</p>${p.team===G.user&&sqInfo(p)?`<p class="small muted sq-line">${esc(sqLine(p))}</p>`:''}${moraleBox(p)}${p.team===G.user?roleLines(p):''}
   <div class="player-personality"><div class="eyebrow">코치진이 본 성격</div>${[['pro','프로의식'],['amb','야망'],['temp','예민도']].map(([k,l])=>`<p class="small"><b>${l}</b> · ${esc(mentalRead(p,k).t)}</p>`).join('')}<p class="small muted keep">${esc(mentalRead(p,'pro').src)} · 관찰에 따른 추정입니다.</p></div>
   <p class="small muted">성향: ${esc(mentalSum(p))}${p.promise?` · 출전 약속 ${dmd(p.promise.until)}까지`:''}${p.listed?' · 트레이드 명단':''}${G.med.hosp==='a'?` · 정밀 검진: 부상 체질 ${p.inj>.24?'취약':p.inj>.15?'보통':'튼튼'}`:''}</p>
-  ${p.team===G.user?`<button class="btn small mt-go" data-a="meetOpen" data-v="pl:${p.id}">${avImg(p)}<span><b>개인 면담</b><i>${talkUsed(p,'praise')?'이번 주 칭찬·분발 촉구는 했습니다 · 고민은 언제든':'칭찬, 분발 촉구, 출전 기회, 계약, 고민'}</i></span></button>`:''}
+  ${p.team===G.user?`<button class="btn small mt-go" data-a="meetOpen" data-v="pl:${p.id}">${avImg(p)}<span><b>개인 면담</b><i>${talkUsed(p,'praise')?`이번 주 칭찬·분발 촉구는 했습니다 · ${dmd(limWeekReset())}부터 다시 · 고민은 언제든`:'칭찬, 분발 촉구, 출전 기회, 계약, 고민'}</i></span></button>`:''}
   ${UI.talkMsg&&UI.talkMsg.id===p.id?`<div class="note ${UI.talkMsg.d>0?'good':UI.talkMsg.d<0?'bad':''}">${esc(UI.talkMsg.msg)}</div>${UI.talkMsg.ext?extTalkBtn(p,'btn small primary'):''}`:''}
   </section>`;
 }
@@ -65,8 +65,9 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; save(); toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
   /* owner 11-26: difficulty can only go up during a game (easy -> normal -> hard); lowering hard was removed. Two taps arm then apply (irreversible). */
   hardOn(){ if(!G||HARD())return; if(!UI.hardArm){ UI.hardArm=1; render(); return; } UI.hardArm=0; G.cfg=G.cfg||{}; if(G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; } G.cfg.hard=true; G.cfg.hardOnY=G.year; save(); toast('난이도를 어려움으로 올렸습니다. 이 게임에서는 다시 낮출 수 없습니다.'); render(); },
-  scnMode(){ UI.smode='take'; UI.scn=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
-  scnPick(v){ const k=UI.world&&UI.world.scnPick&&UI.world.scnPick[v]; if(!k||!SCN[v])return; UI.smode='take'; UI.scn=v; UI.weakS=false; UI.shuffleS=false; UI.pickT=k.tid; UI.gp=UI.gp||gpDefault(); UI.gpMsg=''; UI.sstep='prof'; render(); window.scrollTo(0,0); },
+  scnMode(){ UI.smode='take'; UI.scn=null; UI.scnSel=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
+  scnPick(v){ UI.scnSel=v&&SCN[v]?v:null; render(); window.scrollTo(0,0); }, /* scenario-first (12-12): pick the story, then a club that fits it */
+  scnClub(v){ const id=UI.scnSel, tid=+v, P=UI.world&&UI.world.scnPick; if(!id||!SCN[id]||!P||!scnFit(id,tid,P))return; UI.smode="take"; UI.scn=id; UI.weakS=false; UI.shuffleS=false; UI.pickT=tid; UI.gp=UI.gp||gpDefault(); UI.gpMsg=""; UI.sstep="prof"; render(); window.scrollTo(0,0); },
   smode(v){ UI.scn=null; if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
   tsGo(v){ if(v!=='prof'&&v!=='scn')UI.scn=null; if(UI.patchStart&&(v==='main'||v==='mode')){UI.world=UI.patchStart.original;UI.worldJ=UI.patchStart.originalJ;UI.patchStart=null;} if(UI.rsStart&&(v==='main'||v==='mode'||v==='roster'))rsRestore(); if(v==='main'||v==='mode')rsClear(); UI.sstep=v; if(v==='main'){ UI.newSlot=null; UI.slotMsg=''; } render(); window.scrollTo(0,0); },
   toTitle(){ if(G&&!saveOK()){ toast(`지금 게임(${dstr(G.day)})을 저장하지 못해 처음 화면으로 가지 않았습니다. 그대로 닫으면 마지막 저장 이후 진행이 사라집니다. ${SAVE_ERR||''}`.trim()); return; } if(saveHold(()=>A.toTitle(),'처음 화면으로 가지'))return; /* 보조 저장소에 쓰는 중이면 확정을 기다린다(외부 검수 11-17) */ /* 검수 11-07 */ closeSheets(); UI.slotMsg=''; UI.title=true; UI.sstep='main'; render(); window.scrollTo(0,0); },

@@ -34,3 +34,18 @@ function tapAnchorKeep(host,context){const T=UI._tapAnchor;if(!T||T.host!==host.
  const d=Math.round(el.getBoundingClientRect().top-T.top);if(Math.abs(d)<2)return;
  let s=el.parentElement;while(s&&s!==host&&!(s.scrollHeight>s.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(s).overflowY)))s=s.parentElement;
  if(s&&s!==host&&host.contains(s))s.scrollTop+=d;}
+/* Text entry guard (cafe 12-12, Samsung Korean keyboard): the on-screen keyboard resizes the window while typing, the resize
+   handler redrew the page, the editor's 이름/출신 학교 field was rebuilt on every keystroke and the IME spilled reversed jamo
+   ("서울고" -> "ㅗㄱㄹㅜㅇㅓㅅ"). Shared rule for every text field: redraws not caused by the player wait while a text field is
+   focused (layout work on resize) or an IME composition is open (render/renderSheet); held work runs on compositionend/blur. */
+const TEXT_ENTRY_SEL='input:not([type=button],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=submit],[type=reset],[type=image],[type=hidden]),textarea,[contenteditable]:not([contenteditable="false"])';
+let _teComp=false; const _teHeld=new Map();
+function textEntryActive(){ if(typeof document==='undefined')return false; if(_teComp)return true; const a=document.activeElement; return !!(a&&a!==document.body&&a.matches&&a.matches(TEXT_ENTRY_SEL)); }
+function textComposing(){ return _teComp; }
+/* hold fn under key while typing; composingOnly: only during an open IME composition. true = held, caller must not run now */
+function textEntryHold(key,fn,composingOnly){ if(composingOnly?!_teComp:!textEntryActive())return false; _teHeld.set(key,[fn,!!composingOnly]); return true; }
+function textEntryFlush(){ for(const [k,[fn,c]] of [..._teHeld]){ if(c?_teComp:textEntryActive())continue; _teHeld.delete(k); try{ fn(); }catch(e){} } }
+if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){
+  addEventListener('compositionstart',()=>{ _teComp=true; },true);
+  addEventListener('compositionend',()=>{ _teComp=false; setTimeout(textEntryFlush,0); },true);
+  addEventListener('focusout',()=>{ _teComp=false; setTimeout(textEntryFlush,0); },true); }

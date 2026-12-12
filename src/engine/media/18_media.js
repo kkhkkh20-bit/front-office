@@ -15,7 +15,7 @@ function news(kind,title,body,tone,o){ if(G._away)return null; /* 떠난 구단 
   if(o.by)it.by=o.by; else { const rp0=kind==='팬'?null:outletRep(outlet); if(rp0)it.by=rp0.name; }
   G.news.unshift(it); if(G.news.length>80)G.news.length=80;
   const om=kind==='팬'?1:outletMul(outlet,tone); /* 비판 매체는 나쁜 소식을, 우호 매체는 좋은 소식을 키운다. 영향력이 클수록 크게 */
-  if(!it.oth){ G.pr.press=clamp(G.pr.press+tone*1.7*om,0,100); G.pr.fan=clamp(G.pr.fan+tone*(o.fanW??1)*om,0,100); } /* 다른 구단 기사는 우리 여론을 바꾸지 않는다 */
+  if(!it.oth){ personalNewsTone(G.pr,tone,om,o.fanW??1); } /* 다른 구단 기사는 우리 여론을 바꾸지 않는다 */
   if(o.mail)mail('홍보팀',`[${outlet}] ${title}`,`${body}\n\n홍보팀 의견: ${tone>=2?'구단에 우호적인 기사입니다. 팬 반응도 좋습니다.':tone<=-2?'부정적인 기사입니다. 여론이 나빠지고 구단주실도 이 기사를 봤을 것입니다.':'참고하실 기사입니다.'}`,{kind:'언론',ref:o.ref??null});
   return it; }
 function prDaily(won,lost){ prInit(); const P=G.pr;
@@ -70,7 +70,7 @@ function goalRankOf(tid){ const N=G.teams.length, ow=team(tid).owner; const L=G.
   let r=ow==='win'?proj-(gapUp<=1.2?1:0):ow==='profit'?proj+1:proj; r=clamp(r,1,N); const gr=expGraceRank(tid); return gr!=null?Math.max(r,gr):r; } /* 창단 유예 중이면 낮은 쪽(89_league_expansion) */
 /* 시범경기 시작 날 구단주가 올 시즌 목표를 먼저 제시한다(커뮤니티 11-12: 개막일에 정해져 준비할 시간이 없었다). 그때 전력으로 예상 순위를 매기고, 개막 전까지 순위 목표를 한 번 상의할 수 있다 */
 function projSet(){ const A=G.teams.map(x=>({id:x.id,r:projRating(x.id)+hn('proj'+G.year,x.id)*.7})).sort((p,q)=>q.r-p.r); G.proj=A.map(x=>x.id); G.projR=Object.fromEntries(A.map(x=>[x.id,x.r])); } /* 시즌 전 예상 순위(홈 projNow와 같은 식) */
-function goalsPreseason(intro){ if(G.unemp||G.user==null)return; if(G.goals&&G.goals.y===G.year)return; projSet(); setGoals(intro||'시범경기를 앞두고 구단주께서 올 시즌 목표를 먼저 제시하셨습니다.',false,true); }
+function goalsPreseason(intro){ if(G.unemp||G.user==null)return; if(G.goals&&G.goals.y===G.year)return; projSet(); if(ownerRealOn())ownerSeasonStart(G.day,true); setGoals(intro||'시범경기를 앞두고 구단주께서 올 시즌 목표를 먼저 제시하셨습니다.',false,true); }
 /* 목표 상의: ok 수락, up 한 계단 높여 제안, down 한 계단 낮춰 요청. 한 해 한 번, 개막 전까지. 하향 수락 여부는 그해·구단으로 고정(다시 불러와도 같은 답) */
 function goalTalk(k){ const g=G.goals, t=team(G.user); if(!g||g.y!==G.year||!g.pre)return '지금은 목표를 상의할 수 없습니다.'; if(g.talk)return '올해 목표는 이미 구단주와 상의를 마쳤습니다.'; if(period()!=='pre')return '개막 뒤에는 목표를 바꿀 수 없습니다.';
   if(k==='ok'){ g.talk='ok'; return `구단주 목표(${g.rank}위 이내)를 그대로 받아들였습니다.`; }
@@ -79,7 +79,8 @@ function goalTalk(k){ const g=G.goals, t=team(G.user); if(!g||g.y!==G.year||!g.p
   return ''; }
 function setGoals(intro,first,pre){ prInit(); delete G.bLock; if(G.bLocks)delete G.bLocks[G.user]; /* 목표가 정해지면 시즌 예산을 다시 확정한다 */ const t=team(G.user); const proj=G.proj?G.proj.indexOf(G.user)+1:5; const ow=t.owner;
   /* 창단 첫해는 구단주도 기대를 낮춘다: 예상 순위 기준으로 성적 우선 그대로, 홍보 우선 1계단 아래, 수익 우선 2계단 아래(최대 8위) */
-  const rank=first?Math.min(8,ow==='win'?proj:ow==='profit'?proj+2:proj+1):goalRankOf(G.user);
+  const rank=ownerRealOn()&&t.ownerPlan?.y===G.year&&t.ownerPlan.v===2?t.ownerPlan.rank:
+    first?Math.min(8,ow==='win'?proj:ow==='profit'?proj+2:proj+1):goalRankOf(G.user);
   const base=projSupport(); const sup=G.supPlan&&G.supPlan.y===G.year?Math.round(G.supPlan.gf*100)/100:Math.round(clamp(base*(ow==='profit'?.85:ow==='pr'?1:1.15)+.05,.2,1)*100)/100; /* 1월에 정한 지원 목표를 그대로 쓴다 */ const fan=ow==='pr'?60:ow==='win'?45:50;
   const ex=expYr(G.user); /* 창단 유예: 재정은 모기업 지원 한도 안, 여론 50, 육성 목표는 늘 */
   const youth=ex||t.mode==='rebuild'||ow==='profit'?1:0;
@@ -94,3 +95,5 @@ function goalStatus(){ const g=G.goals; if(!g||g.y!==G.year)return null; const t
   const rk=per==='season'||per==='post'?rankOf(G.user)||null:(G.last&&G.last.y===G.year&&G.last.order?G.last.order.findIndex(o=>o.tid===G.user)+1||null:null); /* 시즌이 끝난 뒤에는 최종 순위 */
   const proj=projSupport(); const yc=Object.values(G.players).filter(p=>!p.foreign&&p.age<=24&&(p.hist||[]).some(h=>h.y===G.year&&h.t===G.user)).filter(p=>{ const h=seasonTotalT(p,G.year,'1군',G.user); /* 우리 팀에서 쌓은 기록: 트레이드로 떠나도 달성은 남는다(검수 11-06) */ return h&&(p.isP?h.outs>=240:h.pa>=223); }).length+Object.values(G.arch||{}).filter(a=>a&&!G.players[a.id]&&!a.foreign&&a.age<=24&&a.y===G.year).filter(a=>{ const R=(a.rows||[]).filter(r=>r.y===G.year&&r.t===G.user), s=k=>sum(R.map(r=>r[k]||0)); return a.isP?s('outs')>=240:s('pa')>=223; }).length; /* 올해 은퇴해 보관된 선수도 우리 팀 기록으로 센다(검수 11-09zzd) */
   return {rank:{t:g.rank,cur:rk,ok:rk!=null&&rk<=g.rank},sup:{t:g.sup,cur:proj,ok:proj<=g.sup},fan:{t:g.fan,cur:Math.round(G.pr.fan),ok:Math.round(G.pr.fan)>=g.fan} /* 화면에 보이는 정수와 같은 기준 */,youth:g.youth?{t:1,cur:yc,ok:yc>=1}:null}; }
+
+function personalNewsTone(pr,tone,om,fanW=1){pr.press=clamp(pr.press+tone*1.7*om,0,100);pr.fan=clamp(pr.fan+tone*fanW*om,0,100);}

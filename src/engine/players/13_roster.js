@@ -33,7 +33,7 @@ function aiYsPrune(tid){ if(tid===ME())return 0; const ys=ysList(tid).filter(p=>
 const SC_SPEC={P:'투수 감별',B:'타자 감별'};
 const SC_CAR=['전 프로 투수','전 프로 포수','전 프로 내야수','전 프로 외야수','고교 감독 출신','대학 코치 출신','전력분석원 출신','야구 기자 출신','해외 리그 코치 출신','독립리그 감독 출신'];
 function mkScout(skill){ const region=pick(REG); const x=R(); const spec=x<.4?'P':x<.75?'B':null; return staffAttach({id:'s'+Math.floor(R()*1e9),name:genName(),skill,region,role:'am',since:-999,sal:SCOUT_SAL[skill],spec,car:pick(SC_CAR),age:ri(31,63)},'scout'); }
-function scSd(sc,p){ if(!sc)return SCOUT_SD[0]*netSdM(p); const b=sc.spec&&p&&((sc.spec==='P')===!!p.isP)?1:0; return SCOUT_SD[clamp(sc.skill+b,0,5)]*staffScoutFactor(sc,p)*netSdM(p)*(!WORLD_BUILD&&HARD()?1.35:1); } /* owner 11-26: hard mode scouts read potential less precisely (x1.35 error), while AI clubs now see true potential */ /* 아마추어 후보는 권역 정보망만큼 오차가 줄거나 는다(12_scout_area) */
+function scSd(sc,p){ if(!sc)return SCOUT_SD[0]*netSdM(p); const b=sc.spec&&p&&((sc.spec==='P')===!!p.isP)?1:0; return SCOUT_SD[clamp(sc.skill+b,0,5)]*staffScoutFactor(sc,p)*netSdM(p)*(scAdapting(sc)?SC_ADAPT_SD:1)*(!WORLD_BUILD&&HARD()?1.35:1); } /* owner 11-26: hard mode scouts read potential less precisely (x1.35 error), while AI clubs now see true potential */ /* 아마추어 후보는 권역 정보망만큼 오차가 줄거나 는다(12_scout_area) */
 /* 스카우트 업무: 아마추어(지역) · 프로(지역 연고 구단) · 해외(나라) 중 하나를 맡는다. 바꾸면 30일 적응 기간 동안 능력이 1 낮다. */
 const SCOUT_MAX=8;
 /* 스카우트 한도: 피칭·타격 랩(데이터 시설) 4단계부터 1명, 6단계에 1명 더(커뮤니티 요청 11-07) */
@@ -41,14 +41,25 @@ function scCount(){ return (G.scouts||[]).filter(s=>!s.nat).length; } /* 정원�
 function scoutMax(){ const l=typeof facOf==='function'?facOf('lab'):0; return SCOUT_MAX+(l>=4?1:0)+(l>=6?1:0); }
 const SROLE={am:'아마추어',pro:'프로',intl:'해외'};
 function effSkill(s){ const r=s.role||'am', dom=r!=='intl'; let b=0; if(dom&&!s.nat&&!(WORLD_BUILD>0)&&REG.includes(s.region))try{ if(scFam(s,s.region)>=SC_FAM_HI)b=1; }catch(e){} /* 지역 이해도 75 이상 +1(35h) */
-  return Math.max(1,Math.min(5,s.skill+b)-(G.day-(s.since??-999)<30?1:0)-(s.nat&&dom?1:0)); } /* 현지인 스카우트(35h)는 국내 임무에서 -1 */
+  return Math.max(1,Math.min(5,s.skill+b)-((s.moveD==null?G.day-(s.since??-999)<30:scAdapting(s))?1:0)-(s.nat&&dom?1:0)); } /* 현지인 스카우트(35h)는 국내 임무에서 -1 */
 function scoutOf(role,key){ const fam=x=>{ try{ return scFam(x,x.region); }catch(e){ return 0; } }; const s=G.scouts.filter(x=>(x.role||'am')===role&&x.region===key).sort((a,b)=>effSkill(b)-effSkill(a)||fam(b)-fam(a))[0]; return s?Object.assign({},s,{skill:effSkill(s)}):null; }
-function assignScout(id,role,key){ const s=G.scouts.find(x=>x.id===id); if(!s)return; if(!SROLE[role]||(role==='intl'&&!IREG[key]))return '지원하지 않는 배치입니다.'; /* 값 검사를 먼저 해 기존 담당을 잃지 않게(검수 11-07) */ if((s.role||'am')===role&&s.region===key)return; if(s.nat&&(role!=='intl'||key!==s.nat))return '현지 계약 스카우트는 그 나라 리그만 맡습니다.'; /* 팀장 위임 배치도 현지 스카우트를 옮기지 않는다(owner 12-01) */ staffAttach(s,'scout');try{ scFamBank(s); }catch(e){} s.role=role; s.region=key; s.since=G.day; delete s.lg; delete s.half; delete s.hd; delete s.hp; /* 지역을 옮기면 예전 리그·동서 표시는 지운다 */ if(role==='intl'&&!(WORLD_BUILD>0))try{ const L0=(SB_LG[key]||[])[0]; if(L0&&WK_HALF[L0]){ const tk=new Set(G.scouts.filter(x=>x!==s&&x.role==='intl'&&x.region===key&&x.half&&sbLg(x)===L0).map(x=>x.half)); s.lg=L0; s.half=tk.has('E')&&!tk.has('W')?'W':'E'; } }catch(e){} /* 미국으로 새로 보내면 한쪽(동부·서부)을 맡는다: 쪽 없음(양쪽 그대로)은 나누기 전에 배치한 스카우트만. 배치판·팀장이 바로 다시 정한다 */ delete s.trip; try{obsFocusFix(G.user);}catch(e){} addLog(`${s.name} 스카우트를 ${SROLE[role]} ${role==='intl'?IREG[key].l:key} 담당으로 바꿨습니다.`); }
+/* One gate for the user's board, delegated assignments and club staff. */
+function scMoveMark(s,tid){
+  if(!scRulesOn())return;
+  if(s.role==='intl')scHoldForeign(tid,s.region);
+  if(s.role==='pro')scHoldDomestic(tid,s.region);
+  s.moveD=G.day;
+}
+function assignScout(id,role,key,tid=G.user){
+  const own=tid===ME(), scouts=scClubScouts(tid), s=scouts.find(x=>x.id===id);
+  if(!s)return '스카우트를 찾을 수 없습니다.';
+  const why=scMoveWhy(s);
+  if((s.role||'am')!==role||s.region!==key){ if(why)return why; } if(!SROLE[role]||((role==='intl'?!IREG[key]:!REG.includes(key))))return '지원하지 않는 배치입니다.'; /* 값 검사를 먼저 해 기존 담당을 잃지 않게(검수 11-07) */ if((s.role||'am')===role&&s.region===key)return; if(s.nat&&(role!=='intl'||key!==s.nat))return '현지 계약 스카우트는 그 나라 리그만 맡습니다.'; /* 팀장 위임 배치도 현지 스카우트를 옮기지 않는다(owner 12-01) */ scMoveMark(s,tid); staffAttach(s,'scout');try{ scFamBank(s); }catch(e){} s.role=role; s.region=key; s.since=G.day; delete s.lg; delete s.half; delete s.hd; delete s.hp; /* 지역을 옮기면 예전 리그·동서 표시는 지운다 */ if(own&&role==='intl'&&!(WORLD_BUILD>0))try{ const L0=(SB_LG[key]||[])[0]; if(L0&&WK_HALF[L0]){ const tk=new Set(scouts.filter(x=>x!==s&&x.role==='intl'&&x.region===key&&x.half&&sbLg(x)===L0).map(x=>x.half)); s.lg=L0; s.half=tk.has('E')&&!tk.has('W')?'W':'E'; } }catch(e){} /* 미국으로 새로 보내면 한쪽(동부·서부)을 맡는다: 쪽 없음(양쪽 그대로)은 나누기 전에 배치한 스카우트만. 배치판·팀장이 바로 다시 정한다 */ delete s.trip; try{obsFocusFix(tid);}catch(e){} if(own)addLog(`${s.name} 스카우트를 ${SROLE[role]} ${role==='intl'?IREG[key].l:key} 담당으로 바꿨습니다.`); }
 function scoutLoad(){ const c={}; for(const s of G.scouts)c[(s.role||'am')+':'+s.region]=(c[(s.role||'am')+':'+s.region]||0)+1; return c; }
 /* 스카우트 후보 12명. 매달 일부가 다른 구단으로 가고 새 후보가 들어온다 */
 const SC_MKT=12; function scSkillRoll(){ return clamp(Math.round(N(2.45,1.0)),1,5); }
 function scoutMkt(){ const mk=G.year*100+dobj(G.day).m; if(!G.scoutMarket)G.scoutMarket=[]; if(G.scoutMarketM!==mk){ G.scoutMarket=G.scoutMarket.filter(s=>s.ob||s.acc||(s.bid&&s.bid.exp>=G.day)||loyWait(s)||R()<.6); /* 재제안 기한이 남은 후보는 월초 교체에서 빼지 않는다 */ while(G.scoutMarket.length<SC_MKT)G.scoutMarket.push(mkScout(scSkillRoll())); G.scoutMarketM=mk; } return G.scoutMarket; }
-function refreshScoutMarket(){ const keep=(G.scoutMarket||[]).filter(s=>(s.res!=null&&s.res===G.user)||s.acc||(s.bid&&s.bid.exp>=G.day)||loyWait(s)); /* 단장을 따라 나와 기다리는 사람(89b_staff_loyalty) */ /* 재제안 기한이 남은 후보는 새해 교체에도 남긴다(검수 11-07) */ G.scoutMarket=keep.concat(Array.from({length:Math.max(0,SC_MKT-keep.length)},()=>mkScout(scSkillRoll()))); G.scoutMarketM=G.year*100+dobj(G.day).m; try{ if(G.ob)G.scoutMarket=obCands('scout').filter(o=>!G.scoutMarket.some(x=>x.ob===o.id)).slice(0,2).map(obScout).concat(G.scoutMarket); /* 남겨 둔 우선 후보(res)와 같은 사람을 또 올리지 않는다 */ }catch(e){} }
+function refreshScoutMarket(){ const keep=(G.scoutMarket||[]).filter(s=>(s.res!=null&&s.res===G.user)||s.acc||(s.bid&&s.bid.exp>=G.day)||loyWait(s)); /* 단장을 따라 나와 기다리는 사람(89b_staff_loyalty) */ /* 재제안 기한이 남은 후보는 새해 교체에도 남긴다(검수 11-07) */ G.scoutMarket=keep.concat(Array.from({length:Math.max(0,SC_MKT-keep.length)},()=>mkScout(scSkillRoll()))); G.scoutMarketM=G.year*100+dobj(G.day).m; try{ if(G.ob)G.scoutMarket=obCands('scout',false,true).filter(o=>!G.scoutMarket.some(x=>x.ob===o.id)).slice(0,2).map(o=>{ const ab=obAbroad(o), had=G.obFace&&('s'+o.id) in G.obFace, s=obScout(o); if(!ab)return s; if(!had&&G.obFace)delete G.obFace[s.id]; return null; }).filter(Boolean).concat(G.scoutMarket); /* review8 12-12 #1: an OB working abroad still makes his card (mkScout main R() as before stage 2) but is not listed */ /* 남겨 둔 우선 후보(res)와 같은 사람을 또 올리지 않는다 */ }catch(e){} }
 function offerMailDone(oid){ for(const m of G.mail) if(m.oid===oid)m.read=true; }
 /* 거래로 소속이 바뀐 선수가 걸린 받은 제안은 성사될 수 없으니 메일과 함께 닫는다 */
 function offerDropMoved(ids){ G.offers=(G.offers||[]).filter(x=>{ if(![...x.give,...x.get].some(id=>ids.includes(id)))return true; offerMailDone(x.id); return false; }); }

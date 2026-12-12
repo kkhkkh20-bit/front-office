@@ -7,6 +7,9 @@ function toolLv(v){ return (TOOL_LV.find(t=>v>=t[0])||TOOL_LV[TOOL_LV.length-1])
    95 MLB MVP · 90 MLB all-star · 85 MLB regular · 80 MLB challenger (domestic once in ~20 years) · 70 domestic top · 65 elite · 60 upper · 55 solid regular · 50 regular · 46 rotation/platoon · 40 bench · 33 1군/2군 edge */
 const CUR_TIERS=[[79,'메이저 MVP급'],[76,'메이저 올스타급'],[73,'메이저 주전급'],[70.2,'메이저 도전급 · 국내 역대급'],[62,'국내 최정상급'],[59.2,'특급'],[56.25,'상급 주전'],[52.75,'확실한 주전'],[49,'주전'],[47,'로테이션 · 플래툰'],[44,'1군 후보'],[39.5,'1군과 2군 경계'],[35.5,'2군 주전'],[-99,'육성 단계']];
 function curBand(c){ for(const [v,t] of CUR_TIERS)if(c>=v)return t; return '육성 단계'; }
+/* owner 12-12: the one shared evaluation text. Number on the user's display scale (dv: 100-point absolute, or the 20-80 setting from the same function) plus the shared band.
+   Every scout-style text (MLB scouts, tryout estimates) uses this; no per-league relative grade. Display only */
+function absEvalTxt(c){ return `${dv20()?'20-80':'100점'} ${dv(Math.round(c*10)/10)} · ${curBand(c)}`; }
 let _pjC={};
 function projFit(isP){ const key=G.year+':'+Math.floor(G.day/14)+':'+(isP?1:0); if(_pjC.g===G&&_pjC[key]!==undefined)return _pjC[key]; /* 다른 세이브면 같은 날짜라도 다시 계산(검수 11-06) */
   const fit=y=>{ const X=[],Y=[]; for(const p of Object.values(G.players)){ if(p.team==null||!!p.isP!==!!isP)continue; const h=seasonTotal(p,y,'1군'); if(!h)continue;
@@ -84,3 +87,56 @@ function curExplain(p,rp){ rp=rp||scoutReport(p); const fsx=p.foreign&&p.team==n
   /* 외국인 후보의 조사 단계·추정 범위는 선수 화면 위쪽 상자(fsBox)에 따로 보인다 */ if(!(p.foreign&&p.team==null))L.push(sd?`평가 오차 약 ±${dvSd(c,sd)}(정확도 ${rp.conf}). 담당 스카우트 능력과 트래킹 분석원이 좋을수록 줄어듭니다.`:'');
   if(p.foreign){ if(p.adapt!=null&&rp.sd!=null&&rp.sd<=7.5)L.push(p.adapt>=62?'적응: 생활 적응력이 좋아 첫해부터 제 실력을 낼 것으로 봅니다.':p.adapt<45?'적응: 한국 생활 적응이 변수입니다. 첫 두 달 성적이 기대보다 낮을 수 있습니다.':'적응: 보통입니다.'); if(p.team==null&&rp.sd!=null&&rp.sd<=8)L.push(fFitHint(p,rp.sd)); L.push('외국인 선수는 올해 성적을 보고 뽑습니다. 장래 성장은 평가에 넣지 않았습니다.'); }
   return L.filter(Boolean); }
+
+function prospectSeasonEvidence(){
+  const evidence=new Map();
+  if(WORLD_BUILD)return evidence;
+  const fits=potFits('per');
+  for(const p of Object.values(G.players)){
+    if(p.team==null||p.prospect||p.joinY>G.year||p.age>27||!Number.isFinite(p.pot)||milServing(p))continue;
+    const form=p.age<=25?potPerfZ(p,fits):null;
+    const training=p.trI?.y===G.year&&p.trI.n>=12?clamp((p.trI.s/p.trI.n-.9)*2,0,.7):0;
+    const prior=(p.oh||[]).find(h=>h.y===G.year-1);
+    evidence.set(p.id,{age:p.age,form,training,flat:!!prior&&ovr(p)-prior.o<.75});
+  }
+  return evidence;
+}
+
+const PROSPECT_LATE_CHANCE=.08;
+function prospectLateRise(p,age){
+  if(WORLD_BUILD||p.prospect||p.team==null||milServing(p)||p.prospectBloomY!=null||age<24||age>27||p.pot>54)return 0;
+  const [chance,when,amount]=withRng(rngHash('prospectLate1212',p.id),()=>[R(),R(),R()]);
+  if(chance>=PROSPECT_LATE_CHANCE||age!==24+Math.floor(when*4))return 0;
+  const old=p.pot;
+  p.pot=Math.min(64,Math.round((old+5+amount*3)*10)/10);
+  p.realK=Math.max(p.realK??0,.86);
+  if(p.potB==null)p.potB=ovr(p);
+  p.prospectBloomY=G.year;
+  return p.pot-old;
+}
+
+function prospectYearReview(p,evidence){
+  if(WORLD_BUILD||!evidence||p.prospectReviews?.at(-1)?.y===G.year)return;
+  const {age,form,training,flat}=evidence;
+  if(form){
+    const scale=1+(25-age)*.10, enough=form.n>=120;
+    const merit=enough?clamp((form.z-.35)*.9,0,1.65):0;
+    const stagnant=enough&&flat&&form.z<.15;
+    const last=p.prospectStall;
+    const streak=stagnant?(last?.y===G.year-1?last.n+1:1):0;
+    if(streak)p.prospectStall={y:G.year,n:streak};
+    else delete p.prospectStall;
+    const delta=scale*(merit+training-(streak>=2?Math.min(1.2,.65+(streak-2)*.2):0));
+    if(Math.abs(delta)>=.1){
+      const next=delta>0?Math.min(p.pot+delta,Math.max(p.pot,68)):p.pot+delta;
+      p.pot=clamp(Math.max(ovr(p),Math.round(next*10)/10),20,80);
+    }
+  }
+  prospectLateRise(p,age);
+  const cur=Math.round(ovr(p)), tid=p.team;
+  const sd=clamp(((team(tid)||{}).scoutSd||6)*youngPotSd(p,age)*(1-.12*Math.min(3,ownObs(p,tid))),1.5,12);
+  const ofp=clamp(Math.max(cur,r5(p.pot-hidPen(p,null)+clamp(hn('pz'+tid,p.id),-2.2,2.2)*sd)),20,80);
+  const reviews=p.prospectReviews||=[];
+  reviews.push({y:G.year,tid,age,cur,ofp,sd:Math.round(sd*10)/10});
+  if(reviews.length>12)reviews.shift();
+}

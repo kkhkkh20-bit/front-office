@@ -4,6 +4,7 @@ const combineDay=()=>G.cal?.draft==null?null:G.cal.draft-COMBINE_LEAD;
 const combineOf=()=>!WORLD_BUILD&&G.combine?.y===G.year?G.combine:null;
 const combineTests=tid=>combineOf()?.tests[tid]||{};
 const combineReport=(p,tid)=>p&&combineTests(tid)[p.id]?.result||null;
+const combinePublicFactor=p=>{ const row=p&&combineOf()?.rows?.[p.id]; return row&&!row.absent ? .9 : 1; };
 const combineFactor=(p,tid)=>combineReport(p,tid)?COMBINE_SD:1;
 const combineLimit=tid=>{ const n=clubAmScouts(tid).length; return n?Math.min(5,n+1):0; };
 const combineBusy=(tid,sid,d)=>Object.values(combineTests(tid)).some(t=>t.sid===sid&&t.due===d);
@@ -30,6 +31,9 @@ function combineMigrate(){
   // Seed a late legacy save once, from its remaining class. No draws or financial actions.
   const day=combineDay();
   if(WORLD_BUILD||combineOf()||day==null||G.day<day||G.draft?.done||dobj(G.day).y!==G.year)return;
+  /* review9 12-12 #2: a save first opened after the combine day has no record of that day; it shows the season as "no record" (none) instead of
+     measuring today's injuries and ratings as if three weeks earlier. Personal tests stay available in the window. Idempotent, no RNG */
+  if(G.day>day){ G.combine={y:G.year,day,rows:{},tests:{},none:1}; return; }
   const pool=draftBoardPool();
   if(!pool.length)return;
   G.combine={y:G.year,day,rows:Object.fromEntries(pool.map(p=>[p.id,combineMeasure(p,G.year,day)])),tests:{}};
@@ -74,6 +78,7 @@ function combineFinish(day){
       }
       ledger(tid,'etc',COMBINE_COST,{ho:'드래프트 개인 테스트'});
       t.result={...combineImpression(p,tid),who:sc.name};
+      traitObserve(p,tid,'combine',day);
       _dcc=null;
     }
   }

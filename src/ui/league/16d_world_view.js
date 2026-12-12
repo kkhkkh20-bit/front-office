@@ -2,7 +2,7 @@
    엔진: 35e_world_players(G.wps), 35f_world_scout(지식·추정·추천). 화면은 읽기만 한다(관찰 등록은 기존 ovwT). */
 /* Public identity and records are independent of scouting knowledge. Only ability estimates are gated. */
 function ovPublicRows(){const M=new Map();for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out)M.set(String(e.i),e);return [...M.values()];}
-function ovPublicView(e,K){K=K??wkKnowE(G.user,e);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(K<WK.rough||!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
+function ovPublicView(e,K){K=K??wkKnowE(G.user,e);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
 const WPS_TAB=[['MLB',lgName('MLB',1)],['AAA','트리플A'],['NPB',lgName('NPB',1)],['CPBL',lgName('CPBL',1)],['LMB','멕시코']];
 const wpsPos=e=>e.P?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]||'';
 /* 40-man status pill (owner 12-02): 26인·40인·마이너·DFA·방출, explanation in the title */

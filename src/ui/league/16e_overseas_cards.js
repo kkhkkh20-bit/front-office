@@ -30,7 +30,7 @@ function ovPlayerData(id){
   if(t.k==='wps'){const raw=t.w,e=Array.isArray(raw.L)?raw:{...raw,L:[]},K=wkKnowE(G.user,e),v=ovPublicView(e,K);return {t,e,isP:!!e.P,K,v,lines:wpsLines(e),lg:e.lg,c:e.c,pos:wpsPos(e)};}
   if(t.k==='abr'){const a=t.a;let p=G.players[a.id]||a.fr||null;if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(x){}p=p||{};const lg=ovlKey(a.lg),e={i:a.id,n:a.name,P:a.isP?1:0,a:p.age??a.age,r:p.r||{},ps:p.pos,ro:p.role,na:p.nat||a.nat||(!a.foreign&&!a.cand?'대한민국':undefined),o:p.orig||(!a.foreign&&!a.cand?'kr':'us'),th:p.th,bt:p.bt,bd:p.bd,lg,c:a.ci,L:[],ct:{y:Math.max(0,(a.yrs||0)-Math.max(0,G.year-(a.y1??a.y+1))),amt:a.amt}};if(a.end!=null)e.ret=a.end;else if(a.back)e.out=a.backY||G.year;const lines=[...(a.lines||[])];const cur=!a.back&&a.end==null?ovqLine(a):null;if(cur&&cur.live&&!lines.some(l=>l.y===cur.y))lines.push(cur);const K=OVL_C[lg]?(a.ci!=null?wkKnowE(G.user,e):wkKnow(G.user,lg)):0; /* per-player East/West side (club index known) instead of the league average */ return {t,e,isP:!!e.P,K,v:ovPublicView(e,K),lines,lg,c:a.ci,pos:a.pos||wpsPos(e)};}
   const p=t.k==='mkt'?t.p:null,raw=p?{i:p.id,n:p.name,P:p.isP?1:0,a:p.age,r:p.r,ps:p.pos,ro:p.role,na:p.nat,o:origOf(p),th:p.th,bt:p.bt,L:[],l:p.now?.y===G.year?p.now.lvl:p.prevLvl,sx:p.sx,m:p.mlbG}:t.e;
-  if(!raw)return null;const e=Array.isArray(raw.L)?raw:{...raw,L:[]},isP=!!e.P,lines=p?[p.prev2,p.prev,p.now].filter(Boolean).map((h,i)=>({...h,y:h.y??G.year-(p.prev2?2:1)+i,lvl:h.lvl||p.prevLvl})):(e.L||[]).map(l=>wpsH(l,isP)),fr=ovlFrac(G.year);
+  if(!raw)return null;const e=Array.isArray(raw.L)?raw:{...raw,L:[]},isP=!!e.P,lines=p?[p.prev2,p.prev,ovsPlatePublicNow(p)].filter(Boolean).map((h,i)=>({...h,y:h.y??G.year-(p.prev2?2:1)+i,lvl:h.lvl||p.prevLvl})):(e.L||[]).map(l=>wpsH(l,isP)),fr=ovlFrac(G.year);
   if(!p&&e.cur&&e.cur.y===G.year&&fr>0){const l=wpsH(ovpCurrent(e,fr),isP);l.live=fr<1?1:0;lines.push(l);}
   const lg=ovlKey(e.l),last=lines.filter(l=>ovlKey(l.lvl)===lg).slice(-1)[0];return {t,e,isP,lines,lg,c:e.c??last?.c,pos:isP?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]||'타자'};
 }
@@ -55,8 +55,9 @@ function ovPortrait(e,big){
 function ovScoutData(d){
   const {e,t,isP}=d,keys=isP?[['stf','구위'],['ctl','제구'],['sta','스태미나']]:[['con','컨택'],['pow','파워'],['eye','선구안'],['spd','주루'],['def','수비']],known=keys.every(([k])=>Number.isFinite(e.r?.[k]))&&(!d.v||!['stat','hide'].includes(d.v.s));
   if(!known)return {known:false,keys,tools:[],overall:null};
-  const p={...wpsFr(e),foreign:t.kind||'용병',orig:e.o,nat:e.na,sx:e.sx||0,mlbG:e.m||0},I=d.v?wkInfo(G.user,e,d.K):fInfo(G.user,p),sd=fCandSd(p,I),bias=fCandBias(p,I),key='intl'+I.r+I.lv+(I.tag||'')+G.year+halfK();
-  const tools=keys.map(([k,l])=>{const cur=clamp(r5(e.r[k]+hn('t'+k+key,e.i)*sd*.8+bias),20,80),mid=dv(cur),band=Math.max(2,dvSd(cur,sd*1.3));return {k,l,cur,lo:Math.max(dv(20),mid-band),hi:Math.min(dv(80),mid+band)};});
+  const p={...wpsFr(e),foreign:t.kind||'용병',orig:e.o,nat:e.na,sx:e.sx||0,mlbG:e.m||0},I=d.v?wkInfo(G.user,e,d.K):fInfo(G.user,p);
+  const model=wkSaved(G.user,e)?.tools||wkToolModel(e,p,I), sd=model.sd;
+  const tools=keys.map(([k,l])=>{const cur=model.cur[k],mid=dv(cur),band=Math.max(2,dvSd(cur,sd*1.3));return {k,l,cur,lo:Math.max(dv(20),mid-band),hi:Math.min(dv(80),mid+band)};});
   const estimate=d.v||(()=>{const x=fCandMix(p,I,sd,fCandCur(p,I,sd)),mid=dv(x.m),band=dvSd(x.m,x.ms*1.3);return {lo:Math.max(dv(20),mid-band),hi:Math.min(dv(80),mid+band)};})();return {known:true,keys,tools,overall:estimate,sd};
 }
 function ovAbilityCard(d,report){
@@ -164,7 +165,7 @@ function ovClubPlayers(lg,c,y){
   return [...rows.values()].sort((a,b)=>Number(a.isP)-Number(b.isP)||a.name.localeCompare(b.name,'ko'));
 }
 /* Preserve missing public fields as missing; the player-card normalizer pads them with zero. */
-function ovClubPublicLines(e){const out=(e.L||[]).map(l=>({...l,lvl:l.lvl??l.l})),f=ovlFrac(G.year);if(e.cu&&e.cu.y===G.year&&f>0){const h=ovrObserved(e,f);out.push({...h,y:e.cu.y,lvl:h.lvl??h.l});}return out;}
+function ovClubPublicLines(e){const out=(e.L||[]).map(l=>({...l,lvl:l.lvl??l.l})),f=ovlFrac(G.year);if(e.cu&&e.cu.y===G.year&&f>0){const h=ovrObserved(e,f);if(h&&(!h.sim||ovsPlatePlayed(h)))out.push({...h,y:e.cu.y,lvl:h.lvl??h.l});}return out;}
 function ovReturnActions(d){if(d.t.k==='wps'&&d.e.toKbo!=null&&G.players[d.e.i])return `<button class="btn" data-a="player" data-v="${d.e.i}">국내 리그 선수 정보</button>`;if(d.t.k!=='abr')return '';const a=d.t.a,p=G.players[a.id];let buttons=typeof pgRecBtn==='function'?pgRecBtn(a.id,p?'국내 선수 정보':'국내 시절 기록'):'';if(!a.back||a.foreign||a.cand||!p||p.team!=null)return buttons;if(p.retAsk&&p.retFrom===G.user){const e=(G.evs||[]).find(e=>e.k==='ovsback'&&!e.done&&e.data?.pid===p.id);if(e?.mid!=null)buttons+=`<button class="btn" data-a="openMail" data-v="${e.mid}">복귀 협상</button>`;}else if(!p.retAsk&&p.freeSince!=null)buttons+='<button class="btn" data-a="go" data-v="transfer:free">영입 협상</button>';return buttons;}
 /* Public coach roles never reveal hidden fitness, morale or potential. */
 function ovClubRosterPerson(p,y){
@@ -228,7 +229,7 @@ function ovClubSchedPage(lg,c,y){ const V=`data-ov-club="${lg}:${c}" data-ov-clu
   const gp=gm?gm.W[c]+gm.Lo[c]:null, tot=OVL_G[lg]||null;
   const sum=`<section class="card"><h3>올해 성적 <span class="small muted">${G.year}년</span></h3><dl class="club-profile-facts">${F('성적',r?`${r.w}승 ${r.l}패`:null)}${F('순위',r?`${esc(r.dn)} ${r.rk}위${r.live?' · 진행 중':''}`:null)}${F('치른 경기',gp!=null?`${gp}${tot?' / '+tot:''}경기`:null)}${F('남은 경기',gp!=null&&tot?Math.max(0,tot-gp)+'경기':null)}${F('득점',gm?String(gm.RS[c]):null)}${F('실점',gm?String(gm.RA[c]):null)}</dl><p class="small muted">해외 리그는 경기일마다 대진을 정해 남은 경기의 상대는 공개되지 않습니다. 정규 시즌은 3월 27일~9월 28일입니다.</p>${y!==G.year?`<p class="small muted">${y}년 시즌 성적은 역사 탭에 있습니다.</p>`:''}</section>`;
   const res=`<section class="card"><h3>최근 경기</h3>${games?`<div class="ch-tw"><table class="tbl"><thead><tr><th>날짜</th><th>장소</th><th>상대</th><th>결과</th><th>선발</th></tr></thead><tbody>${games}</tbody></table></div><p class="small muted">최근 경기일 결과만 보관됩니다.</p>`:chNone(gm?'최근 경기 기록이 없습니다.':'이번 시즌 경기 기록이 없습니다.')}</section>`;
-  return `<section class="club-page-body ws-own ov-club-card" ${V}><div class="ov-club-scroll"><div class="ch-sched">${sum}${res}</div></div></section>`; }
+  return `<section class="club-page-body ws-own ov-club-card" ${V}><div class="ov-club-scroll"><div class="ch-sched panel-flow">${sum}${res}</div></div></section>`; }
 function ovClubPageBody(value,tab){
   const [lg,rawC,rawY]=String(value).split(':'),c=Number(rawC),years=OVL_C[lg]&&G.ovl?.[lg]?ovlYears(lg):[];
   if(!OVL_C[lg]||!Number.isInteger(c)||c<0||c>=OVL_C[lg].length)return emptyState('구단을 찾을 수 없습니다.');

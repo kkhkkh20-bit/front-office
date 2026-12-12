@@ -42,7 +42,7 @@ function myCEnd(how,y){ const C=G.myC; if(!C||C.tid==null)return; myCClose(how);
 function myCPay(){ const C=myCInit(),J=G.gmJoin; if(!C||G.unemp||C.y0>fyNow()||C.y1<fyNow()||J?.psDone&&J.tid===C.tid&&J.y===fyNow())return 0; /* 한국시리즈 뒤 부임해 다음 시즌부터 시작하는 계약은 올해 결산에 연봉이 없다(검수 11-09h). 옛 9월 취임 계약도 같은 판정. */ if(personalState().settled[fyNow()])return 0; /* 같은 회계연도 두 번째 정산: 지갑·경력 수입·구단 지출 모두 한 번만(검수 11-06) */C.earn+=C.sal;personalSettle(C.sal); return C.sal; }
 /* 결산 지출: 단장 성과급(우승 30%·준우승 15%·가을야구 5%). 구단이 내고 개인 지갑으로 들어온다. 한 해 한 번 */
 function myCBonus(ps,order,dry){ /* dry: 금액만 계산(예산 전망) */ const C=myCInit(); if(!C||G.unemp||C.tid!==G.user||C.bonusY===G.year||C.y0>G.year)return 0; { const J=G.gmJoin; if(J&&J.y===G.year&&J.tid===G.user&&J.psDone)return 0; } /* 가을야구가 끝난 뒤 부임했으면 그해 성과는 전임 단장 몫(경력 기록과 같은 기준, 검수 11-09h) */ const rk=(order||[]).findIndex(o=>o.tid===G.user)+1;
-  const k=ps&&ps.champ===G.user?'우승':ps&&ps.runner===G.user?'준우승':rk&&rk<=5?'가을야구':null; if(!k)return 0; const b=Math.round(C.sal*{우승:.3,준우승:.15,가을야구:.05}[k]/10)*10; if(dry)return b;
+  const k=ps&&ps.champ===G.user?'우승':ps&&ps.runner===G.user?'준우승':rk&&rk<=5?'가을야구':null; if(!k)return 0; const b=gmPersonalBonus(C.sal,G.user,ps,order); if(dry)return b;
   C.bonusY=G.year; C.earn+=b; personalSalary(b,`${k} 성과급`); return b; }
 /* 시즌 기록(경질 판정 전에 남긴다) */
 function myCRecord(y,rank,ps,uo){ const C=myCInit(); if(!C||G.unemp)return; const J=G.gmJoin&&G.gmJoin.y===y&&G.gmJoin.tid===G.user?G.gmJoin:null; if(J&&J.psDone)return; /* 시즌이 끝난 뒤 부임: 그해는 이 단장 시즌이 아니다(검수 11-09zb) */ /* 시즌 중 부임: 전임 단장 때 승패는 빼고 부임 뒤 승패만(검수 11-06) */ C.seas.push({y,tid:G.user,rank,w:uo.w-(J?J.w:0),l:uo.l-(J?J.l:0),t:(uo.t||0)-(J?J.t||0:0),ch:ps.champ===G.user?1:ps.runner===G.user?2:0}); if(C.seas.length>120)C.seas.splice(0,C.seas.length-120); }
@@ -53,13 +53,16 @@ function myCFired(y){ const C=G.myC; if(!C||C.tid==null)return ''; const left=Ma
 function myCOffer(tid,fired){ const b=myCBase(tid); let sal=Math.round(b*(fired?rnd(1,1.12):rnd(1.08,1.25))/10)*10; const cur=!G.unemp&&G.myC&&G.myC.tid!=null?G.myC.sal||0:0; if(cur)sal=Math.max(sal,Math.round(cur*rnd(1.15,1.35)/10)*10); sal=gmSalCap(sal); /* 현직 단장 빼 오기: 지금 연봉보다 높게 */ return {sal,yrs:G.rep>=70?3:R()<.5?3:2}; }
 
 /* 계약 마지막 해 결산 뒤: 구단주의 재계약 의사, 다른 구단 제의 */
-function myCSeasonEnd(y,ps){ const C=myCInit(); if(!C||G.unemp||C.y1!==y)return; const t=team(G.user); const tr=t.trust, rep=G.rep??50;
+function myCSeasonEnd(y,ps,evaluation){ const C=myCInit(); if(!C||G.unemp||C.y1!==y)return; const t=team(G.user); const tr=t.trust, rep=G.rep??50;
   const champ=ps.champ===G.user, recent=(C.seas||[]).filter(s=>s.y>y-3&&s.ch===1).length;
   /* 명성이 높으면 다른 구단이 먼저 연락해 온다 */
   if(rep>=58){ const cands=G.teams.filter(x=>x.id!==G.user&&!(G.jobs||[]).some(j=>!j.done&&j.tid===x.id)).map(x=>({x,rk:G.last&&G.last.order?G.last.order.findIndex(o=>o.tid===x.id)+1:5,g:gmOf(x.id)})).sort((a,b)=>b.rk-a.rk+(b.g&&b.g.age>=60?2:0)-(a.g&&a.g.age>=60?2:0));
     for(const c of cands.slice(0,rep>=75?2:1)){ if(R()<.25)continue; jobOffer(c.x.id,false,myCOffer(c.x.id,false),true); } }
   const will=tr>=45||(tr>=35&&rep>=60)||(!!expYr(G.user,y+1)&&!expFinDisaster(G.user)); /* 창단 유예 중에는 성적으로 재계약을 끊지 않는다(89_league_expansion) */
   if(!will){ firedFlow(y,`${y}시즌으로 계약이 끝났고, 구단주가 재계약하지 않기로 했습니다(구단주 신뢰 ${tr}).`,'expire'); return; }
+  if(evaluation&&!evaluation.earned){
+    withRng(rngHash('owner-goal-expire',y,G.user),()=>firedFlow(y,`시즌 목표를 ${evaluation.met}개 달성해 계약 연장 기준인 ${OWNER_GOAL_MIN}개에 미치지 못했습니다.`,'expire')); return;
+  }
   const yrs=champ||recent>=2?4:tr>=70?3:2; const raise=(tr>=70?.15:tr>=55?.08:0)+(champ?.1:0)+(rep>=70?.05:0);
   const sal=gmSalCap(Math.round(Math.max(GMC_MIN,Math.min(Math.max(C.sal,myCBase(G.user))*(1+raise),C.sal*1.35))/10)*10); /* 한 번에 35%까지만 오른다. 7억 상한은 기본 연봉에만: 영입 제안처럼 지금 연봉 위로 오른다(검수 11-09zb) */ const B=bossOf(G.user);
   C.offer={y,sal,yrs};
@@ -78,7 +81,7 @@ EVH.gmRenew={ pick(e,i){ const C=G.myC; const O=C&&C.offer; if(!O||G.unemp)retur
   firedFlow(O.y,`${O.y}시즌으로 계약이 끝나 재계약을 고사했습니다.`,'leave'); return '재계약을 고사했습니다. 이제 다른 구단 제의를 기다립니다.'; } };
 EV_KEY.add('gmRenew');
 /* 새해: 계약 마지막 해 알림 */
-function myCNewYear(){ const C=myCInit(); if(!C||G.unemp)return; if(C.y1===G.year)note('구단주',`올해가 단장 계약 마지막 해입니다(연봉 ${money(C.sal)}). 시즌이 끝나면 구단주가 재계약 여부를 정합니다. 구단주 신뢰 45 이상이면 재계약 제안이 오고, 명성 58 이상이면 다른 구단 제의도 올 수 있습니다.`); }
+function myCNewYear(){ const C=myCInit(); if(!C||G.unemp)return; if(C.y1===G.year)note('구단주',`올해가 단장 계약 마지막 해입니다(연봉 ${money(C.sal)}). 시즌이 끝나면 구단주가 재계약 여부를 정합니다. 구단주 신뢰와 시즌 목표 달성 여부를 함께 보며, 명성 58 이상이면 다른 구단 제의도 올 수 있습니다.`); }
 /* 단장 카드용 통산 */
 function myCStats(){ const C=myCInit()||G.myC; if(!C)return null; const A=C.seas||[], done=G.rolled===G.year||!!(G.last&&G.last.y>=G.year), fin=s=>!s.part||s.y<G.year||done; /* 시즌 중 떠난 구단 승패는 그 시즌 결산 뒤에 통산으로(검수 11-09zc). 결산이 끝나면 스토브리그 처리 전이어도 통산(검수 146) */ const S=A.filter(fin); const w=sum(S.map(s=>s.w)), l=sum(S.map(s=>s.l)), t=sum(S.map(s=>s.t||0));
   let now=null; if(!done){ const P=A.filter(s=>!fin(s)), J=G.gmJoin&&G.gmJoin.y===G.year&&G.gmJoin.tid===G.user?G.gmJoin:null, r=!G.unemp&&C.tid===G.user&&C.y0<=G.year&&!(J&&J.psDone)&&G.sea&&G.sea.rec&&G.sea.rec[G.user]; now={w:sum(P.map(s=>s.w))+(r?(r.w||0)-(J?J.w:0):0),l:sum(P.map(s=>s.l))+(r?(r.l||0)-(J?J.l:0):0),t:sum(P.map(s=>s.t||0))+(r?(r.t||0)-(J?J.t||0:0):0)}; if(!(now.w+now.l+now.t))now=null; } /* 올해 내가 치른 승패(떠난 구단 몫 포함, 결산 전까지) */
@@ -86,3 +89,5 @@ function myCStats(){ const C=myCInit()||G.myC; if(!C)return null; const A=C.seas
 
 /* owner 11-27: old saves whose GM salary already passed the 10억 ceiling are brought down to it once (idempotent, RNG-free); pending offers too */
 function gmSalCapFix(){ const C=G&&G.myC; if(!C)return 0; let n=0; if((C.sal||0)>GMC_CAP){ const old=C.sal; C.sal=GMC_CAP; n++; if(!G.unemp)try{ mail('구단주실','단장 연봉 상한 적용',`단장 연봉에 상한(연 ${money(GMC_CAP)})이 생겨 지금 연봉 ${money(old)}이 ${money(GMC_CAP)}로 조정됐습니다. 남은 계약 기간도 같은 연봉입니다.`,{kind:'구단주'}); }catch(e){} } if(C.offer&&(C.offer.sal||0)>GMC_CAP){ C.offer.sal=GMC_CAP; n++; } return n; }
+
+function gmPersonalBonus(sal,tid,ps,order){const rk=(order||[]).findIndex(o=>o.tid===tid)+1,k=ps&&ps.champ===tid?'우승':ps&&ps.runner===tid?'준우승':rk&&rk<=5?'가을야구':null;return k?Math.round(sal*{우승:.3,준우승:.15,가을야구:.05}[k]/10)*10:0;}

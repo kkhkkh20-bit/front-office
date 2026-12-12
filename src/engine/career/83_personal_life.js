@@ -1,27 +1,32 @@
 /* 개인 지갑은 구단 재정과 분리한다. 월급 선지급은 결산 때 중복 지급하지 않는다. */
 /* fx: 활동 효과 수치. 엔진 계산과 화면 효과 칩이 함께 읽는다(이름은 PL_FX_L) */
 const PL_FX_L={bond:'친밀도',mor:'선수 기분',mgr:'감독 관계',fan:'팬 여론',loy:'스카우트 충성도',press:'언론 논조',ob:'OB 친분',rep:'명성',rel:'거래 관계',study:'실무 교육',sch:'고교 감독 친분',own:'구단주 친밀도',trust:'구단주 신뢰'};
-const PERSONAL_ACT={chat:{l:'차 한잔·안부',cost:0,days:7,bond:1,fx:{mor:.5}},meal:{l:'선수와 식사',cost:2,days:7,bond:4,fx:{mor:1}},rehab:{l:'재활 선수 방문',cost:1,days:7,bond:3,fx:{mor:1}},study:{l:'단장 실무 교육',cost:15,days:30,fx:{study:1}},community:{l:'지역 야구 봉사·기부',cost:5,days:60,fx:{rep:1}},network:{l:'다른 단장과 식사',cost:4,days:14,bond:3,fx:{rel:1}},
+const PERSONAL_ACT={chat:{l:'차 한잔·안부',cost:0,days:7,bond:1,fx:{mor:.5}},meal:{l:'선수와 식사',cost:1,days:7,bond:4,fx:{mor:1}},rehab:{l:'재활 선수 방문',cost:1,days:7,bond:3,fx:{mor:1}},study:{l:'단장 실무 교육',cost:15,days:30,fx:{study:1}},community:{l:'지역 야구 봉사·기부',cost:5,days:60,fx:{rep:1}},network:{l:'다른 단장과 식사',cost:2,days:14,bond:3,fx:{rel:1}},
   team:{l:'선수단 회식(사비)',cost:8,days:45,fx:{mor:2,mgr:1}},fan:{l:'팬 이벤트 사비 후원',cost:15,days:90,fx:{fan:2}},scout:{l:'스카우트 출장비 보태기',cost:5,days:30,fx:{loy:3}}}; /* 봉사 60일·회식 45일·팬 후원 90일(11-13 조절) */
+/* owner 12-12 (cafe): cost unit is 100만원 (money0). network 4->2 (400만->200만), player meal 2->1 (200만->100만), team dinner 8 (800만) kept.
+   Cheaper meals stay unspammable: 14-day cooldown, 45 days per GM, 2 paid acts a week, plDim per GM (365 days), and PL_MEAL_REL_CAP relation from GM meals per season.
+   AI GMs run the same personalActivity, so the same costs and limits apply (parity). */
+const PL_MEAL_REL_CAP=8;
+function plMealY(S){ const y=G.year; if(!S.mealY||S.mealY.y!==y)S.mealY={y,n:0}; return S.mealY; }
 /* 생활 등급(집·차): 한 번 올리면 내려가지 않는다. 효과는 체면뿐(구단주와 친밀도 +1, 단장 카드 표시). 매달 유지비·야인 생활비는 LIVE_UP·LIVE_UNEMP(11-09) */
 const LIFE_FX={own:1};
 const PERSONAL_LIFE=[{l:'원룸 · 대중교통'},{l:'전세 아파트 · 중형차',cost:30},{l:'신축 아파트 · 대형 세단',cost:100},{l:'한강뷰 아파트 · 수입차',cost:300}];
 function personalLifeUp(){ if(G.unemp)return '지금은 할 수 없습니다.'; const S=personalState(), lv=S.life||0, N=PERSONAL_LIFE[lv+1]; if(!N)return '이미 가장 높은 생활 등급입니다.'; if(S.cash<N.cost)return `개인 잔액이 부족합니다(${money(N.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
   S.cash-=N.cost; S.spent+=N.cost; S.life=lv+1; const ind=team(G.user).indie; if(!ind)cwRapAdd('own',LIFE_FX.own); const text=`생활 등급: ${N.l}.${ind?' 모기업이 없는 구단이라 구단주 친밀도는 그대로입니다.':` 구단주가 "단장이 체면은 서야지" 합니다. 구단주 친밀도 상승.`}`; /* 독립구단은 친밀도를 올리지 않으므로 안내도 빼기(검수 11-09zc) */ S.history.unshift({day:G.day,text,amount:-N.cost}); S.history.length=Math.min(S.history.length,40); return text; }
-function personalState(){if(!G.personal)G.personal={cash:Math.max(0,G.myC?.earn||0),spent:0,advance:{},settled:{},months:{},last:{},contacts:{},history:[],study:0};const S=G.personal;for(const k of ['advance','settled','months','last','contacts'])S[k]=S[k]||{};S.history=S.history||[];return S;}
+function personalState(tid=G.user){if(tid!==G.user)return aiPersonalState(tid);if(!G.personal)G.personal={cash:Math.max(0,G.myC?.earn||0),spent:0,advance:{},settled:{},months:{},last:{},contacts:{},history:[],study:0};const S=G.personal;for(const k of ['advance','settled','months','last','contacts'])S[k]=S[k]||{};S.history=S.history||[];return S;}
 function personalSalary(amount,why){const S=personalState();S.cash+=amount;S.history.unshift({day:G.day,text:why,amount});S.history.length=Math.min(S.history.length,40);}
 function personalMonthlyPay(){if(G.unemp)return;const C=myCInit();if(!C||C.tid!==G.user)return;const S=personalState(),o=dobj(G.day),month=o.y+':'+o.m,key=month+':'+C.tid,year=fyNow(),ak=year+':'+C.tid;
   if(S.settled[year]||year<C.y0||year>C.y1)return;const paid=S.advance[ak]??S.advance[year]??0;
   if(S.months[key]||S.months[month]&&paid>0)return;const amount=Math.max(0,Math.min(Math.round(C.sal/12),C.sal-paid));if(amount){S.months[key]=amount;S.advance[ak]=paid+amount;delete S.advance[year];personalSalary(amount,'단장 월급');}}
 function personalSettle(amount){const S=personalState(),year=fyNow();if(S.settled[year])return;const ak=year+':'+(myCInit()||{}).tid,advance=S.advance[ak]??S.advance[year]??0;S.settled[year]=true;personalSalary(Math.max(0,amount-advance),'단장 연봉 잔액 정산');for(const k in S.advance)if(k===String(year)||k.startsWith(year+':'))delete S.advance[k];}
-function friendshipScore(p){return G.personal?.contacts?.['pl:'+p.id]?.bond??30;}
-function friendshipLabel(p){const n=friendshipScore(p);return n>=75?'각별한 사이':n>=55?'마음을 여는 사이':n>=40?'친근한 사이':n>=25?'알아가는 중':'거리를 두는 사이';}
+function friendshipScore(p,tid=G.user){return (tid===G.user?G.personal:team(tid)?.gm?.personal)?.contacts?.['pl:'+p.id]?.bond??30;}
+function friendshipLabel(p,tid=G.user){const n=friendshipScore(p,tid);return n>=75?'각별한 사이':n>=55?'마음을 여는 사이':n>=40?'친근한 사이':n>=25?'알아가는 중':'거리를 두는 사이';}
 function personalAdvice(p,kind){const lv=G.personal?.study||0;if(!lv||p.team!==G.user)return [];const lines=[];
  if(kind==='contract'){lines.push(`현재 연봉은 ${money(p.sal)}입니다. 연장 계약은 한 시즌 성적과 남은 보유 기간을 함께 보세요.`);if(lv>=2){const peers=Object.values(G.players).filter(q=>q.team!=null&&!q.prospect&&q.isP===p.isP&&Math.abs(q.age-p.age)<=2&&q.sal>0).map(q=>q.sal).sort((a,b)=>a-b);const n=peers.length,med=n%2?peers[(n-1)/2]:(peers[n/2-1]+peers[n/2])/2;/* 짝수면 가운데 두 값의 평균(검수 11-09zc) */if(n)lines.push(`같은 투타 구분·비슷한 나이 선수 ${n}명의 연봉 중앙값은 ${money(med)}입니다. 성적과 역할이 같다는 뜻은 아닙니다.`);}if(lv>=3)lines.push(p.age>=31?'장기 계약은 후반부 기량 하락과 방출 비용까지 검토하세요.':'주전 기회가 제한되면 보유 기간이 길어도 육성 계획을 먼저 세우세요.');if(lv>=4)lines.push(p.injOut>0?`현재 ${p.injOut}일 재활이 남았습니다. 복귀 이후 상태를 보고 계약 규모를 판단하세요.`:'부상 이력과 최근 출장량을 계약 화면에서 함께 확인하세요.');if(lv>=5)lines.push('같은 포지션의 대체 선수와 다음 시즌 고정 지출을 비교한 뒤, 필요한 역할에 맞는 기간과 연봉을 제안하세요.');}
  else {lines.push('해외연수는 프로그램마다 목표 능력이 다릅니다. 현재 약점과 다음 시즌 맡길 역할에 맞춰 고르세요.');if(lv>=2)lines.push('선수당 비용에 프로그램 공통 비용이 더해집니다. 여러 명을 보낼 때도 공통 비용은 프로그램별로 계산합니다.');if(lv>=3)lines.push('개별 연수 화면의 성장·부상 확률은 이 선수와 담당 코치 기준입니다. 높은 확률도 성공을 보장하지는 않습니다.');if(lv>=4)lines.push(p.injOut>0?'현재 부상 중이므로 연수 신청보다 재활을 먼저 마쳐야 합니다.':'연수 출발·귀국 날짜와 시즌 준비 일정을 함께 확인하세요.');if(lv>=5)lines.push('귀국 기록의 전후 능력과 비용을 비교하세요. 다음 연수는 이전 결과를 보고 계속할지 결정할 수 있습니다.');}
  return lines;}
-function contactRecord(key){const S=personalState();return S.contacts[key]||(S.contacts[key]={bond:30,history:[],talk:{}});}
-function personalOwnerContact(tid=G.user){const person=bossOf(tid).own.id,S=personalState(),key='own:'+tid,old=S.contacts[key];if(old&&(!old.person||old.person===person)){old.person=person;return old;}if(old?.person)S.contacts['own-person:'+old.person]=old;const C=S.contacts['own-person:'+person]||{bond:30,history:[],talk:{}};C.person=person;S.contacts[key]=C;return C;}
+function contactRecord(key,tid=G.user,store){const S=store||personalState(tid);return S.contacts[key]||(S.contacts[key]={bond:30,history:[],talk:{}});}
+function personalOwnerContact(tid=G.user,actor=G.user,store){const person=bossOf(tid).own.id,S=store||personalState(actor),key='own:'+tid,old=S.contacts[key];if(old&&(!old.person||old.person===person)){old.person=person;return old;}if(old?.person)S.contacts['own-person:'+old.person]=old;const C=S.contacts['own-person:'+person]||{bond:30,history:[],talk:{}};C.person=person;S.contacts[key]=C;return C;}
 /* JSON separates contact aliases. Rebind the newest observed record, never the largest bond. */
 function personalGMContactSync(person){const S=G.personal;if(!S)return null;const C=S.contacts=S.contacts||{},pk='gm-person:'+person,live=(G.teams||[]).find(t=>t.gm&&String(t.gm.id)===String(person));
   const keys=[...(live?['gm:'+live.id]:[]),pk,...Object.keys(C).filter(k=>k.startsWith('gm:'))],seen=new Set(),rows=[];
@@ -44,34 +49,38 @@ function plDim(L){ return 1/(1+PL_DIM*(L||[]).filter(d=>G.day-d<365).length); }
 function plUse(o,k){ o.uses=o.uses||{}; o.uses[k]=[G.day,...(o.uses[k]||[]).filter(d=>G.day-d<365)].slice(0,12); }
 const plRound=x=>{ const f=Math.floor(x); return f+(R()<x-f?1:0); };
 /* 사비로 올리는 명성: 한 해 상한을 넘으면 더 오르지 않는다. 실제로 오른 만큼 돌려준다 */
-function plRepAdd(S,x){ const y=G.year; if(!S.repY||S.repY.y!==y)S.repY={y,n:0}; const v=Math.max(0,Math.min(PL_REP_CAP-S.repY.n,x)); if(v>0){ S.repY.n+=v; G.rep=clamp((G.rep??50)+v,0,100); } return v; }
+function plRepAdd(S,x,tid=G.user,mine=true){ const y=G.year; if(!S.repY||S.repY.y!==y)S.repY={y,n:0}; const v=Math.max(0,Math.min(PL_REP_CAP-S.repY.n,x)); if(v>0){ S.repY.n+=v; if(mine)G.rep=clamp((G.rep??50)+v,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)+v,0,100);} } return v; }
 /* 효과 크기를 말로만(수치는 보여 주지 않는다) */
 const plWord=(d,full)=>d<=0?'그대로입니다':d<full*.45?'조금 올랐습니다':d<full*1.1?'올랐습니다':'크게 올랐습니다';
 function plWeek(S){ const w=Math.floor(G.day/7); if(!S.wk||S.wk.w!==w)S.wk={w,n:0}; return S.wk; }
 function plHeat(S,k,x){ S.heat=Math.round(((S.heat||0)+(x??PL_HEAT[k]??0))*10)/10; }
-function personalActivity(kind,target){const A=PERSONAL_ACT[kind];if(!A||G.unemp)return '지금 할 수 없는 활동입니다.';const S=personalState(),last=S.last[kind];if(last!=null&&G.day-last<A.days)return `${A.l}: ${A.days-(G.day-last)}일 뒤 다시 할 수 있습니다.`;if(S.cash<A.cost)return `개인 잔액이 부족합니다(${money(A.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
+function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.user&&!ai;const A=PERSONAL_ACT[kind];if(!A||mine&&G.unemp)return '지금 할 수 없는 활동입니다.';const S=mine?personalState():aiPersonalState(tid),last=S.last[kind];if(last!=null&&G.day-last<A.days)return `${A.l}: ${A.days-(G.day-last)}일 뒤 다시 할 수 있습니다.`;if(S.cash<A.cost)return `개인 잔액이 부족합니다(${money(A.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
  if(S.trip&&G.day<S.trip.to)return `${S.trip.l} 출장 중입니다(${dmd(S.trip.to)} 귀국).`;
  if(A.cost>0&&plWeek(S).n>=PL_WEEK)return '이번 주 개인 일정이 꽉 찼습니다. 구단 일이 먼저입니다. 다음 주에 다시 잡으세요.';
  if(kind==='study'&&(S.study||0)>=5)return '실무 교육을 모두 마쳤습니다.';let text='',contact=null,p=null;const m=plDim(S.uses&&S.uses[kind]);
- if(kind==='press')text=pressDinner(S,m);
- if(kind==='ob'){text=obSupport(S,m);if(!text)return '우리 구단 출신 OB가 아직 없습니다.';}
- if(['chat','meal','rehab'].includes(kind)){p=G.players[+target];if(!p||p.team!==G.user)return '우리 구단 선수를 골라 주세요.';if(kind==='rehab'&&!(p.injOut>0))return '현재 재활 중인 선수가 아닙니다.';contact=contactRecord('pl:'+p.id);const mc=plDim(contact.uses&&contact.uses.meet);plUse(contact,'meet');contact.bond=clamp(contact.bond+A.bond*mc,0,100);p.mor=clamp((p.mor??60)+A.fx.mor*mc,0,100);text=`${p.name} · ${A.l}: ${friendshipLabel(p)}.${mc<.6?' 자주 만나 새로운 이야기는 줄었습니다.':''} 능력치·출전은 바꾸지 않습니다.`;}
- if(kind==='network'){const t=G.teams.find(t=>t.id===+target&&t.id!==G.user);if(!t)return '다른 구단 단장을 골라 주세요.';contact=personalGMContact(t.id);if(contact.meal!=null&&G.day-contact.meal<45)return `${gmOf(t.id).name} 단장과는 ${dmd(contact.meal+45)}부터 다시 식사할 수 있습니다.`;
-  const mc=plDim(contact.uses&&contact.uses.meal);plUse(contact,'meal');contact.meal=G.day;contact.bond=clamp(contact.bond+A.bond*mc,0,100);const r0=t.rel??50;t.rel=gmTalkRel(r0,plRound(A.fx.rel*mc));
-  /* 최근 거래한 구단 단장과 잦은 식사는 뒷말이 더 붙는다 */ const traded=(G.trades||[]).some(x=>x.with===t.id&&x.d!=null&&G.day-x.d<90);plHeat(S,'network',PL_HEAT.network+(traded?2:0));
+ if(kind==='press')text=pressDinner(S,m,tid,mine);
+ if(kind==='ob'){text=obSupport(S,m,tid,mine);if(!text)return '우리 구단 출신 OB가 아직 없습니다.';}
+ if(['chat','meal','rehab'].includes(kind)){p=G.players[+target];if(!p||p.team!==tid)return '우리 구단 선수를 골라 주세요.';if(kind==='rehab'&&!(p.injOut>0))return '현재 재활 중인 선수가 아닙니다.';contact=contactRecord('pl:'+p.id,tid,S);const mc=plDim(contact.uses&&contact.uses.meet);plUse(contact,'meet');contact.bond=clamp(contact.bond+A.bond*mc,0,100);p.mor=clamp((p.mor??60)+A.fx.mor*mc,0,100);text=`${p.name} · ${A.l}: ${friendshipLabel(p,tid)}.${mc<.6?' 자주 만나 새로운 이야기는 줄었습니다.':''} 능력치·출전은 바꾸지 않습니다.`;}
+ if(kind==='network'){const t=G.teams.find(t=>t.id===+target&&t.id!==tid);if(!t)return '다른 구단 단장을 골라 주세요.';contact=mine?personalGMContact(t.id):contactRecord('gm-person:'+(t.id===ME()?'user':t.gm?.id),tid,S);if(contact.meal!=null&&G.day-contact.meal<45)return `${(t.id===ME()?G.gmP:t.gm)?.name} 단장과는 ${dmd(contact.meal+45)}부터 다시 식사할 수 있습니다.`;
+  const mc=plDim(contact.uses&&contact.uses.meal);plUse(contact,'meal');contact.meal=G.day;contact.bond=clamp(contact.bond+A.bond*mc,0,100);const MY=plMealY(S),r0=personalTradeRelation(tid,t.id),dr=Math.min(plRound(A.fx.rel*mc),Math.max(0,PL_MEAL_REL_CAP-MY.n)),r1=gmTalkRel(r0,dr);MY.n+=Math.max(0,r1-r0); /* plRound draws before the cap: same R() count capped or not */if(mine)t.rel=r1;else if(t.id===ME())team(tid).rel=r1;else relAdd(relGmKey(t.id),relGmKey(tid),(r1-r0)*2,'meal',null,true);
+  /* 최근 거래한 구단 단장과 잦은 식사는 뒷말이 더 붙는다 */ const traded=(mine?(G.trades||[]):(G.lgTrades||[])).some(x=>(x.with===t.id||x.a===tid&&x.b===t.id||x.b===tid&&x.a===t.id)&&x.d!=null&&G.day-x.d<90);plHeat(S,'network',PL_HEAT.network+(traded?2:0));
   const N=teamNeeds(t.id),rumor=N.weak.length?`식사 자리에서 ${SLOTK[N.weak[0]]} 보강을 고민한다는 이야기를 들었습니다.`:N.money==='tight'?'연봉 부담을 덜고 싶어 한다는 눈치입니다.':'급한 자리는 없다며 말을 아꼈습니다.';
-  text=`${tname(t.id)} ${gmOf(t.id).name} 단장과 식사했습니다. ${rumor} 관계는 ${plWord(t.rel-r0,1)}.`;}
+  text=`${tname(t.id)} ${(t.id===ME()?G.gmP:t.gm)?.name} 단장과 식사했습니다. ${rumor} 관계는 ${plWord(personalTradeRelation(tid,t.id)-r0,1)}.${MY.n>=PL_MEAL_REL_CAP?' 올해는 식사만으로 관계가 더 오르지 않습니다.':''}`;}
  if(kind==='study'){S.study=Math.min(5,(S.study||0)+A.fx.study);text=`실무 교육 ${S.study}/5: 선수 정보의 관리(계약)·육성(연수) 탭에서 판단 참고를 확인할 수 있습니다.`;}
- if(kind==='team'){const P=playersOf(G.user);if(!P.length)return '선수단이 없습니다.';for(const q of P)q.mor=clamp((q.mor??60)+A.fx.mor*m,0,100);const mg=G.mgr[G.user];let md=0;if(mg&&!mg.interim){md=plRound(A.fx.mgr*m);mg.rel=clamp(mg.rel+md,0,100);}const say=mySay('treat');text=`${say?`"${say}" `:''}선수단 회식: 분위기가 ${m<.6?'조금 풀렸습니다. 회식이 잦아 예전만큼 반기지는 않습니다':'좋아졌습니다'}${md?'. 감독도 고마워합니다':''}. 구단 예산은 쓰지 않았습니다.`;}
- if(kind==='fan'){prInit();const f0=G.pr.fan;G.pr.fan=clamp(G.pr.fan+A.fx.fan*m,0,100);text=`팬 이벤트 사비 후원: 팬 여론이 ${plWord(G.pr.fan-f0,A.fx.fan)}. "단장이 자기 돈으로 쐈다"는 글이 커뮤니티에 올라옵니다.`;}
- if(kind==='scout'){const L=(G.scouts||[]);if(!L.length)return '우리 구단 스카우트가 없습니다.';for(const s of L)s.loy=clamp((s.loy??50)+A.fx.loy*m,0,100);text=`스카우트 ${L.length}명 출장비 보태기: 다른 구단 제안에 ${m<.6?'조금 덜':'덜'} 흔들립니다.`;}
- if(kind==='community'){const v=plRepAdd(S,plRound(A.fx.rep*m));cityRelAdd(G.user,1.5*m);if(!team(G.user).indie)cwRapAdd('own',m>=.6?1:0);text=`지역 야구 봉사·기부: 지역에서 좋게 봅니다${v?'. 단장 평판도 조금 올랐습니다':''}. 구단 예산은 사용하지 않았습니다.`;}
+ if(kind==='team'){const P=playersOf(tid);if(!P.length)return '선수단이 없습니다.';for(const q of P)q.mor=clamp((q.mor??60)+A.fx.mor*m,0,100);const mg=G.mgr[tid];let md=0;if(mg&&!mg.interim){md=plRound(A.fx.mgr*m);mg.rel=clamp(mg.rel+md,0,100);}const say=mine?mySay('treat'):'';text=`${say?`"${say}" `:''}선수단 회식: 분위기가 ${m<.6?'조금 풀렸습니다. 회식이 잦아 예전만큼 반기지는 않습니다':'좋아졌습니다'}${md?'. 감독도 고마워합니다':''}. 구단 예산은 쓰지 않았습니다.`;}
+ if(kind==='fan'){const pr=personalPR(tid);const f0=pr.fan;pr.fan=clamp(pr.fan+A.fx.fan*m,0,100);text=`팬 이벤트 사비 후원: 팬 여론이 ${plWord(personalPR(tid).fan-f0,A.fx.fan)}. "단장이 자기 돈으로 쐈다"는 글이 커뮤니티에 올라옵니다.`;}
+ if(kind==='scout'){const L=(mine?G.scouts:G.lgStaff?.[tid]?.sc)||[];if(!L.length)return '우리 구단 스카우트가 없습니다.';for(const s of L)s.loy=clamp((s.loy??50)+A.fx.loy*m,0,100);text=`스카우트 ${L.length}명 출장비 보태기: 다른 구단 제안에 ${m<.6?'조금 덜':'덜'} 흔들립니다.`;}
+ if(kind==='community'){const v=plRepAdd(S,plRound(A.fx.rep*m),tid,mine);cityRelAdd(tid,1.5*m);if(!team(tid).indie)cwRapAdd('own',m>=.6?1:0,tid);text=`지역 야구 봉사·기부: 지역에서 좋게 봅니다${v?'. 단장 평판도 조금 올랐습니다':''}. 구단 예산은 사용하지 않았습니다.`;}
+
+ if(kind==='owner'){if(team(tid).indie)return '모기업이 없는 구단입니다.';const own=bossOf(tid).own;contact=personalOwnerContact(tid,tid,S);const v=cwRapAdd('own',A.fx.own*m,tid);contact.bond=cwRap('own',tid);text=own.name+' 구단주와 식사했습니다. 친밀도가 '+plWord(v,A.fx.own)+'.';}
+ if(kind==='agent'){const ag=(G.agents||[]).find(x=>String(x.id)===String(target)&&!x.self);if(!ag)return '에이전트를 골라 주세요.';contact=contactRecord('ag:'+ag.id,tid,S);agRelAdd(ag,A.fx.rel*m,'단장 사비 식사',tid);contact.bond=agRel(ag,tid);text=ag.name+' 에이전트와 식사했습니다.';}
  plUse(S,kind);if(A.cost>0)plWeek(S).n++;if(PL_HEAT[kind]&&kind!=='network'&&kind!=='press')plHeat(S,kind);
  S.cash-=A.cost;S.spent+=A.cost;S.last[kind]=G.day;S.history.unshift({day:G.day,text,amount:-A.cost});S.history.length=Math.min(S.history.length,40);if(contact){personNetworkNote(contact,{day:G.day,kind,text});contact.history.unshift({day:G.day,kind,text});contact.history.length=Math.min(contact.history.length,12);}return text;
 }
 /* 뒷말이 쌓이면 구설: 매달 1일 확인(구단주 경고·평판 하락). 뒷말은 매달 20%씩 사그라든다 */
-function plHeatMonth(S){ const h=S.heat||0; if(h<=0)return; if(!G.unemp&&h>=6&&R()<(h-5)*.08){ const t=team(G.user); t.trust=clamp(t.trust-2,0,100); G.rep=clamp((G.rep??50)-1,0,100); if(!t.indie)cwRapAdd('own',-1);
-   news('언론',`${meCall()} 사적 모임 잦다는 뒷말`,`기자·다른 구단 관계자와의 잦은 사적 자리를 두고 "구단 일을 개인 인맥으로 푼다"는 말이 나옵니다. 구단주실도 자제를 당부했습니다.`,-1,{fanW:1});
+function plHeatMonth(S,tid=G.user,ai=false){const mine=!ai; const h=S.heat||0; if(h<=0)return; if((!mine||!G.unemp)&&h>=6&&R()<(h-5)*.08){ const t=team(tid); t.trust=clamp(t.trust-2,0,100); if(mine)G.rep=clamp((G.rep??50)-1,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)-1,0,100);} if(!t.indie)cwRapAdd('own',-1,tid);
+   if(mine)news('언론',`${meCall()} 사적 모임 잦다는 뒷말`,`기자·다른 구단 관계자와의 잦은 사적 자리를 두고 "구단 일을 개인 인맥으로 푼다"는 말이 나옵니다. 구단주실도 자제를 당부했습니다.`,-1,{fanW:1});
+   if(!mine)personalNewsTone(personalPR(tid),-1,outletMul(outletPick(team(tid).gm.name+' 사적 모임 잦다는 뒷말'),-1),1);
    personalLog(S,'사적 모임이 잦다는 뒷말에 구단주가 자제를 당부했습니다.',0); S.heat=Math.round(h*.4*10)/10; return; }
   S.heat=Math.round(h*.8*10)/10; }
 /* 친분은 만나지 않으면 천천히 식는다(커뮤니티 11-17: 프리시즌을 다녀오면 전부 한꺼번에 떨어졌다).
@@ -84,7 +93,7 @@ function plDutyDays(a,b,mine=true){ if(!(b>a))return 0; const L=[];for(let y=dob
 function plIdle(last,mine=true){ if(!Number.isFinite(last)||G.day-last>3650)return 1e9; return Math.max(0,G.day-last-plDutyDays(last,G.day,mine)); } /* mine=false: AI끼리는 우리 단장 출장을 빼지 않는다 */
 function plContactLast(C){ let d=-1e9; for(const L of [C.history,C.networkTalk,Object.values(C.talk||{})])for(const x of Array.isArray(L)?L:[])if(x&&Number.isFinite(x.day))d=Math.max(d,x.day); if(Number.isFinite(C.seen))d=Math.max(d,C.seen); return d; }
 function plDecayRate(idle){ return idle<=PL_GRACE?0:PL_DECAY*Math.min(1,(idle-PL_GRACE)/PL_RAMP); }
-function plBondDecay(S){ const done=new Set(); for(const k in S.contacts){ const C=S.contacts[k]; if(!C||typeof C.bond!=='number'||done.has(C))continue; done.add(C); const r=plDecayRate(plIdle(plContactLast(C))); if(r>0)C.bond=Math.round((C.bond+(30-C.bond)*r)*10)/10; } }
+function plBondDecay(S,mine=true){ const done=new Set(); for(const k in S.contacts){ const C=S.contacts[k]; if(!C||typeof C.bond!=='number'||done.has(C))continue; done.add(C); const r=plDecayRate(plIdle(plContactLast(C),mine)); if(r>0)C.bond=Math.round((C.bond+(30-C.bond)*r)*10)/10; } }
 function playerTalkContext(p){return JSON.stringify([squadRole(p),p.injOut||0,p.promise?.until,p.promise?playPromKept(p):null,p.sal,p.yrs,p.listed,Math.floor((p.mor??60)/20),talkEvent(p)?.t]);}
 function personalTalkReply(p,kind,line){const C=contactRecord('pl:'+p.id),last=C.talk[kind],key=playerTalkContext(p);if(last&&last.key===key&&last.day===G.day)return `앞서 말씀드린 상황은 그대로입니다. ${last.line}`;
  /* 첫마디·약속·보직 덧말은 매번 같은 문장이 붙어 반복이 심했다(사용자 11-14): 첫마디는 말투별로 가끔만, 본문이 이미 말한 약속·보직은 다시 붙이지 않는다 */
@@ -114,18 +123,19 @@ const PRESS_CAUGHT={trust:-3,fan:-2};
 const pmoney=v=>{v=mvAdj(v);const m=Math.round(Math.abs(v)*100);return m%100===0?money0(v):(v<0?'-':'')+(m>=10000?Math.floor(m/10000)+'억 ':'')+(m%10000).toLocaleString('ko-KR')+'만';}; /* 개인 지갑은 만 원 단위까지: 2만 원이 0원으로 보이던 문제(검수 11-09zc) */
 function personalLog(S,text,amount){S.history.unshift({day:G.day,text,amount});S.history.length=Math.min(S.history.length,40);}
 /* 기자 접대: 1년 안에 접대한 횟수마다 들킬 확률이 8%p씩 오른다(첫 번째 8%, 최대 60%) */
-function pressRisk(){const L=G.personal?.pressLog||[];return Math.min(.6,.08+.08*L.filter(d=>G.day-d<365).length);}
-function pressRiskWord(){ const r=pressRisk(); return r<.15?'낮음':r<.3?'보통':'높음'; }
-function pressDinner(S,m=1){prInit();const risk=pressRisk();(S.pressLog=S.pressLog||[]).unshift(G.day);S.pressLog.length=Math.min(S.pressLog.length,12);plHeat(S,'press');
- if(R()<risk){const t=team(G.user),say=mySay('down','press');t.trust=clamp((t.trust??50)+PRESS_CAUGHT.trust,0,100);G.pr.fan=clamp(G.pr.fan+PRESS_CAUGHT.fan,0,100);plHeat(S,'press',2);
-  news('언론',`${meCall()}, 기자들과 사적 술자리 구설`,`${meCall()}이(가) 출입 기자들에게 사비로 식사를 대접했다는 이야기가 퍼졌습니다. "언론을 관리하려 한다"는 비판과 함께 팬들 사이에서도 말이 나옵니다.${say?` 단장은 "${say}"라고만 했습니다.`:''}`,-2,{fanW:1});
+function pressRisk(S=G.personal){const L=S?.pressLog||[];return Math.min(.6,.08+.08*L.filter(d=>G.day-d<365).length);}
+function pressRiskWord(S=G.personal){ const r=pressRisk(S); return r<.15?'낮음':r<.3?'보통':'높음'; }
+function pressDinner(S,m=1,tid=G.user,mine=tid===G.user){const pr=personalPR(tid);const risk=pressRisk(S);(S.pressLog=S.pressLog||[]).unshift(G.day);S.pressLog.length=Math.min(S.pressLog.length,12);plHeat(S,'press');
+ if(R()<risk){const t=team(tid),say=mine?mySay('down','press'):'';t.trust=clamp((t.trust??50)+PRESS_CAUGHT.trust,0,100);pr.fan=clamp(pr.fan+PRESS_CAUGHT.fan,0,100);plHeat(S,'press',2);
+  if(mine)news('언론',`${meCall()}, 기자들과 사적 술자리 구설`,`${meCall()}이(가) 출입 기자들에게 사비로 식사를 대접했다는 이야기가 퍼졌습니다. "언론을 관리하려 한다"는 비판과 함께 팬들 사이에서도 말이 나옵니다.${say?` 단장은 "${say}"라고만 했습니다.`:''}`,-2,{fanW:1});
+  if(!mine)personalNewsTone(pr,-2,outletMul(outletPick(team(tid).gm.name+' 기자들과 사적 술자리 구설'),-2),1);
   return '기자 접대가 새어 나갔습니다. 구설 기사가 나 언론 논조와 팬 여론이 나빠졌고, 구단주도 불쾌해합니다.';}
- const p0=G.pr.press;G.pr.press=clamp(G.pr.press+PERSONAL_ACT.press.fx.press*m,0,100);
- return `기자 접대: 논조가 ${plWord(G.pr.press-p0,PERSONAL_ACT.press.fx.press)}${m<.6?' 자주 만나 예전만 못합니다':''}. 날마다 조금씩 원래대로 돌아갑니다. 다음 접대가 들킬 위험: ${pressRiskWord()}.`;}
+ const p0=pr.press;pr.press=clamp(pr.press+PERSONAL_ACT.press.fx.press*m,0,100);
+ return `기자 접대: 논조가 ${plWord(pr.press-p0,PERSONAL_ACT.press.fx.press)}${m<.6?' 자주 만나 예전만 못합니다':''}. 날마다 조금씩 원래대로 돌아갑니다. 다음 접대가 들킬 위험: ${pressRiskWord(S)}.`;}
 /* OB 후원: 우리 구단 출신 OB 친분 +5, 명성 +1. 아직 자리가 없는 우리 레전드가 친분에 따라 코치로 돕겠다고 나선다(은퇴식 '구단에 남기기'와 같은 우선 협상·20% 할인) */
-function obSupport(S=personalState(),m=1){obInit();const L=G.ob.filter(obMine); /* 우리 구단에서 뛰다 다른 구단에서 은퇴한 OB도 후원 대상(OB 명단과 같은 기준, 검수 11-22) */if(!L.length)return null;const X=PERSONAL_ACT.ob.fx;for(const o of L)o.bond=(o.bond||0)+X.ob*m;const rv=plRepAdd(S,plRound(X.rep*m));
- const C=obCands('coach').filter(o=>obMine(o)&&!(G.cmarket||[]).some(c=>c.ob===o.id&&c.res===G.user)).sort((a,b)=>b.fame-a.fame)[0];let extra='';
- if(C&&R()<clamp(.15+C.bond/200,.15,.6)){const c=obCoach(C);c.sal=round5(c.sal*.8);c.res=G.user;G.cmarket=(G.cmarket||[]).filter(x=>x.ob!==C.id);G.cmarket.unshift(c);extra=` ${C.name}: "단장님이 이렇게까지 챙기시는데 저도 돕겠습니다." 코치 후보 맨 앞에 올라왔습니다(${CROLE[c.role].l}, 연 ${money(c.sal)}, 몸값을 낮춰 줌).`;}
+function obSupport(S=personalState(),m=1,tid=G.user,mine=tid===G.user){const belongs=o=>o.tys?!!o.tys[tid]?.ys:o.team===tid;obInit();const L=G.ob.filter(belongs); /* 우리 구단에서 뛰다 다른 구단에서 은퇴한 OB도 후원 대상(OB 명단과 같은 기준, 검수 11-22) */if(!L.length)return null;const X=PERSONAL_ACT.ob.fx;for(const o of L){if(mine)o.bond=(o.bond||0)+X.ob*m;else {o.bonds=o.bonds||{};o.bonds[tid]=(o.bonds[tid]||0)+X.ob*m;}}const rv=plRepAdd(S,plRound(X.rep*m),tid,mine);
+ const C=obCands('coach').filter(o=>belongs(o)&&!(G.cmarket||[]).some(c=>c.ob===o.id&&c.res===tid)).sort((a,b)=>b.fame-a.fame)[0];let extra='';
+ if(C&&R()<clamp(.15+(mine?C.bond:C.bonds?.[tid]||0)/200,.15,.6)){const c=obCoach(C);c.sal=round5(c.sal*.8);c.res=tid;G.cmarket=(G.cmarket||[]).filter(x=>x.ob!==C.id);G.cmarket.unshift(c);extra=` ${C.name}: "단장님이 이렇게까지 챙기시는데 저도 돕겠습니다." 코치 후보 맨 앞에 올라왔습니다(${CROLE[c.role].l}, 연 ${money(c.sal)}, 몸값을 낮춰 줌).`;}
  return `OB회 후원: 우리 구단 출신 OB ${L.length}명과 가까워졌습니다${rv?'. 단장 평판도 조금 올랐습니다':''}.${extra}`;}
 /* 해외 프런트 견학: 스토브리그에 1년 한 번, 2주 출장. 실무 교육을 한 단계 올린다(이미 5단계면 명성 +2) */
 /* 견학 공통 효과: 실무 교육 +study, 이미 5단계면 대신 명성 +done */
@@ -236,3 +246,22 @@ function personalMonth(){const S=personalState(),o=dobj(G.day);if(S.inv)plMarket
 /* 단체 안부는 기존 gmContact('call')의 무료 통화·인당 14일 조건을 그대로 쓴다. */
 function gmContactBulkView(targets,expectedTid=G.user){const seen=new Set(),rows=(Array.isArray(targets)?targets:[]).map(t=>{const tid=t?.tid,id=t?.id,T=(G.teams||[]).find(T=>T.id===tid),g=T?.gm,c=gmContactView(tid),key='gm:'+tid+':'+id;let reason='';if(G.unemp)reason='구단을 맡고 있지 않습니다.';else if(expectedTid!==G.user)reason='선택한 뒤 소속 구단이 바뀌었습니다. 명단을 다시 선택하세요.';else if(!T||tid===G.user||id==null)reason='다른 구단의 현재 단장을 선택하세요.';else if(!g||g.id!==id)reason='선택한 단장이 바뀌었거나 더 이상 재직 중이 아닙니다.';else if(g.interim||!relKeyOf(g,'gm'))reason='현재 정식 단장을 선택하세요.';else if(seen.has(id))reason='중복 선택한 단장에게는 한 번만 연락합니다.';else {seen.add(id);reason=gmContactWhy(tid,'call');if(!reason&&c?.call!=null&&c.call>G.day-14)reason=g.name+' 단장과는 '+dmd(c.call+14)+'부터 다시 연락할 수 있습니다.';}return {key,kind:'gm',id:id??null,tid:tid??null,name:g?.id===id?g.name:t?.name||'선택한 단장',topic:'call',ok:!reason,reason,msg:reason,cost:0,...(c?.call!=null&&c.call>G.day-14?{nextDay:c.call+14}:{})};});return bulkTalkResult('gm','call',expectedTid,rows);}
 function gmContactBulk(targets,expectedTid=G.user){const rows=gmContactBulkView(targets,expectedTid).rows;for(const row of rows){if(!row.ok)continue;const check=gmContactBulkView([{tid:row.tid,id:row.id}],expectedTid).rows[0];if(!check.ok){Object.assign(row,check);continue;}try{const result=gmContact(row.tid,'call');row.ok=!!result.ok;row.msg=result.msg||'';row.reason=row.ok?'':row.msg||'안부 연락을 마치지 못했습니다.';}catch(e){row.ok=false;row.reason=row.msg='이 단장에게 연락하지 못했습니다. 다른 대상은 계속 처리했습니다.';}}return bulkTalkRecord(bulkTalkResult('gm','call',expectedTid,rows));}
+
+/* Personal relationship menu uses the same dispatcher, prices, diminishing returns and weekly limits for every actor. */
+PERSONAL_ACT.owner={l:'구단주와 사비 식사',cost:2,days:30,fx:{own:1}};
+PERSONAL_ACT.agent={l:'에이전트와 사비 식사',cost:2,days:30,fx:{rel:1}};
+function personalPR(tid){if(tid===G.user){prInit();return G.pr;}return fanAwayPr(tid,G.clubT?.[tid]);}
+function aiPersonalState(tid){const g=team(tid)?.gm;if(!g||g.interim)return null;return g.personal||(g.personal={cash:0,spent:0,advance:{},settled:{},months:{},last:{},contacts:{},history:[],study:0});}
+function aiPersonalPay(tid){if(WORLD_BUILD>0)return;const g=team(tid)?.gm,S=aiPersonalState(tid);if(!S)return;const c=gmCon(g,tid),o=dobj(G.day),k=o.y+':'+o.m;if(S.months[k]!=null||S.settled[o.y]||o.y!==G.year||g.recordY>o.y)return;const y=o.y,paid=S.advance[y]||0,amount=Math.max(0,Math.min(o.m===12?c.sal-paid:Math.round(c.sal/12),c.sal-paid));S.months[k]=amount;S.advance[y]=paid+amount;S.cash+=amount;personalLog(S,'단장 월급',amount);}
+function aiPersonalWeek(tid,actor){if(WORLD_BUILD>0)return;const g=actor||team(tid)?.gm;if(!g||g.interim)return;const S=actor?personalState(tid):aiPersonalState(tid),w=Math.floor(G.day/7);if(S.decisionWeek===w)return;S.decisionWeek=w;if(!actor)cwRapWeek(tid);
+ return withRng(rngHash('aiPersonalWeek',g.id,G.year,w),()=>{const rate=g.trait==='loyal'?.9:g.trait==='miser'?.2:.55;if(R()>rate)return;const acts=Object.keys(PERSONAL_ACT);const kind=acts[Math.floor(R()*acts.length)];let target;
+ if(kind==='agent'){const L=(G.agents||[]).filter(a=>!a.self);target=L[Math.floor(R()*L.length)]?.id;}
+ if(kind==='network'){const L=G.teams.filter(t=>t.id!==tid);target=L[Math.floor(R()*L.length)]?.id;}
+ if(['chat','meal','rehab'].includes(kind)){const L=playersOf(tid).filter(p=>kind!=='rehab'||p.injOut>0);target=L[Math.floor(R()*L.length)]?.id;}
+ return personalActivity(kind,target,tid,!actor);});}
+function aiPersonalDaily(){if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0||!G?.teams)return;const o=dobj(G.day);for(const t of G.teams){if(t.id===G.user&&!G.unemp)continue;if(!t.gm||t.gm.interim)continue;if(o.d===1){aiPersonalPay(t.id);const S=aiPersonalState(t.id);withRng(rngHash('aiPersonalMonth',t.gm.id,o.y,o.m),()=>{plHeatMonth(S,t.id,true);plBondDecay(S,false);});}if(G.day%7===0)aiPersonalWeek(t.id);}}
+
+function personalTradeRelation(a,b){const u=ME();return a===u?(team(b).rel??50):b===u?(team(a).rel??50):relAsRel(a,b);}
+
+/* Salary is already in AI operating costs; only the personal remainder is credited here. */
+function aiPersonalSettle(tid,y,ps,order){if(WORLD_BUILD>0)return 0;const g=team(tid)?.gm;if(!g||g.interim||g.recordY>y)return 0;const snap=G.gmSeasonPay?.y===y?G.gmSeasonPay.by[tid]:null;if(snap&&snap.id!==g.id)return 0;const S=aiPersonalState(tid);if(S.settled[y])return 0;const sal=gmSeasonAIPay(tid,y),paid=S.advance[y]||0;S.settled[y]=true;const rest=Math.max(0,sal-paid);S.cash+=rest;personalLog(S,'단장 연봉 잔액 정산',rest);delete S.advance[y];const bonus=gmPersonalBonus(sal,tid,ps,order);if(bonus){S.cash+=bonus;personalLog(S,'단장 성과급',bonus);}return bonus;}

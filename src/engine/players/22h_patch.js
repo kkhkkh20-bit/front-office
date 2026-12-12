@@ -5,8 +5,8 @@ const patchImagesSize=(g=G)=>Object.values(g?.patchImages||{}).reduce((n,s)=>n+s
 const PATCH_PLAYER_FIELDS=['age','th','bt','pos','subs','r','pot','mor','injClear','inj','sal','yrs','multi','copt','poutOff','svc','rsy','fEnd','twr','twpot'];
 const PATCH_RATINGS=['r','pot','twr','twpot'];
 const PATCH_STAFF={
-  mgr:{age:'나이',tac:'전술',youth:'육성',disc:'규율',small:'작전',pen:'불펜 운용',ego:'고집',fame:'스타성',rest:'휴식',arm:'투수 혹사',dfn:'수비',eye:'선수 평가'},
-  coach:{age:'나이'},
+  mgr:{age:'나이',tac:'전술',youth:'육성',disc:'규율',small:'작전',pen:'불펜 운용',ego:'고집',fame:'스타성',rest:'휴식',arm:'투수 혹사',dfn:'수비',eye:'선수 평가',sal:'연봉(백만 원)',yrs:'남은 계약(년)'},
+  coach:{age:'나이',sal:'연봉(백만 원)',yrs:'남은 계약(년)'},
   scout:{age:'나이',skill:'등급',pitch:'투수 평가 보정',bat:'타자 평가 보정',potential:'잠재력 평가 보정'}
 };
 function patchPlayerKey(p){
@@ -80,7 +80,7 @@ function patchStaffEdit(row,v,cosmeticOnly=false){
       if(!Object.hasOwn(PATCH_STAFF[kind],k)&&!isCoachDetail)return {err:'편집할 수 없는 스태프 능력입니다.'};
       const n=edrNum(value);
       if(!Number.isFinite(n))return {err:'스태프 능력에 숫자를 넣어 주세요.'};
-      const bound=k==='age'?[25,80]:k==='skill'?[1,5]:kind==='scout'&&PATCH_SCOUT_DETAIL.includes(k)?[-20,20]:[0,100];
+      const bound=k==='sal'?[30,3000]:k==='yrs'?[0,5]:k==='age'?[25,80]:k==='skill'?[1,5]:kind==='scout'&&PATCH_SCOUT_DETAIL.includes(k)?[-20,20]:[0,100];
       const val=clamp(Math.round(n),...bound);
       if(val!==patchStaffValue(row,k))(next.abilities??={})[k]=val;
     }
@@ -108,27 +108,29 @@ function patchStaffWrite(row,next){
 }
 const PATCH_FACE_COUNT=40;
 function patchPhotoPath(key){return 'staff:'+key;}
-function patchImageSet(key,image){
-  if(image!=null&&(typeof image!=='string'||image.length>PATCH_IMAGE_MAX||
-      !/^data:image\/(png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)))return 'PNG 또는 WebP 이미지 용량을 확인해 주세요.';
+function patchImageSet(key,image,small){
+  const entries=[[key,image]];
+  if(key.startsWith('club:')&&(small!==undefined||image!==patchImage(key)))entries.push([key+':small',image==null?null:small]);
+  if(entries.some(([,src])=>src!=null&&(typeof src!=='string'||src.length>PATCH_IMAGE_MAX||
+      !/^data:image\/(png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src))))return 'PNG 또는 WebP 이미지 용량을 확인해 주세요.';
   const existing=G.patchImages||{};
   const owners={...G.patchImageOwners};
-  const old=owners[key]?existing[owners[key]]:null;
-  if((image??null)===(old??null))return '';
-  delete owners[key];
+  if(entries.every(([k,src])=>(src??null)===(existing[owners[k]]??null)))return '';
+  for(const [k] of entries)delete owners[k];
   const used=new Set(Object.values(owners));
-  const images=Object.fromEntries(Object.entries(existing).filter(([k])=>used.has(k)));
-  if(image!=null){
-    let id=Object.keys(images).find(k=>images[k]===image);
+  const images=Object.fromEntries(Object.entries(existing).filter(([id])=>used.has(id)));
+  for(const [k,src] of entries){
+    if(src==null)continue;
+    let id=Object.keys(images).find(id=>images[id]===src);
     if(!id){
-      if(Object.values(images).reduce((n,s)=>n+s.length,image.length)>PATCH_IMAGES_MAX)
+      if(Object.values(images).reduce((n,s)=>n+s.length,src.length)>PATCH_IMAGES_MAX)
         return '패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다. 사용 중인 이미지를 줄여 주세요.';
       let n=1;
       while(Object.hasOwn(images,'i'+n))n++;
       id='i'+n;
-      images[id]=image;
+      images[id]=src;
     }
-    owners[key]=id;
+    owners[k]=id;
   }
   G.patchImageOwners=owners;
   G.patchImages=images;
@@ -263,7 +265,7 @@ function patchPreview(payload,faceApi=null,options={}){
     const image=(key,path)=>{
       if(path===undefined)return '';
       if(!Object.hasOwn(images,path))return '이미지 파일을 찾을 수 없습니다.';
-      return patchImageSet(key,images[path]);
+      return patchImageSet(key,images[path],payload.imageSmalls?.[path]);
     };
     const league=payload.identity.league;
     if(league.name!=null)problem('리그',patchLeagueName(league.name));

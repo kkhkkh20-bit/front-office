@@ -14,7 +14,7 @@ const BX_POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
 const BX_GBQ=[1.5,3,4.5,6,8], BX_AQ=[1,2.5,3.8,5,6.2]; /* bucket edges: GB lateral metres x EV/130, air metres per second needed */
 const BX_EV=[100,120,135,145,152,160,170], BX_LA=[-10,5,12,20,28,36,50];
 const BX_TB={'1B':1,'2B':2,'3B':3,HR:4}, BX_W={'1B':890,'2B':1270,'3B':1620,HR:2100}; /* wOBA weights x1000 (BB .69, HBP .72) */
-const DZN=23, QBN=14;
+const DZN=23, QBN=14, BX_DPP={P:1,C:1,'1B':1,'2B':1,'3B':1,SS:1};
 const bxBk=(v,E)=>{ let i=0; while(i<E.length&&v>=E[i])i++; return i; };
 const bxCell=(ev,la)=>bxBk(ev,BX_EV)*8+bxBk(la,BX_LA);
 function bxBarrel(ev,la){ if(ev<158)return false; const w=(ev-158)*1.1; return la>=Math.max(8,26-w)&&la<=Math.min(50,30+w); } /* 158 km/h (98 mph) at 26-30 deg, the band widens with EV */
@@ -23,7 +23,7 @@ function bxArr(o,k,n){ return o[k]||(o[k]=new Array(n).fill(0)); }
 function bxQ(o,k,gk,ph,side,gi){ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=152)q[4]++; if(bxBarrel(ev,la))q[5]++; if(la>=8&&la<=32)q[6]++;
   q[la<10?7:la<25?8:la<50?9:10]++; const pull=side==='R'?a<-15:a>15, oppo=side==='R'?a>15:a<-15; q[pull?11:oppo?13:12]++; bxArr(o,gk,64)[gi]++; }
 /* one ball in play (06_game, after the PA and the walk-off correction). fs fielding side, bs batting side */
-function bxPA(fs,bs,b,p,o,dp,eRun,moves,L){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
+function bxPA(fs,bs,b,p,o,dp,eRun,moves,L,dpo){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
   const ph=L.ph, ev=ph[0], la=ph[1], a=ph[2], ct=ph[7], gi=bxCell(ev,la), tb=BX_TB[o]||0;
   bxQ(bxOf(bs,b.id),'qb','qg',ph,L.side,gi); bxQ(bxOf(fs,p.id),'qp','qh',ph,L.side,gi);
   const LG=fs.bxL||(fs.bxL={d:{},g:new Array(256).fill(0),a:new Array(9).fill(0)}); LG.g[gi*4]++; if(tb){ LG.g[gi*4+1]++; LG.g[gi*4+2]+=tb; LG.g[gi*4+3]+=BX_W[o]; }
@@ -34,9 +34,14 @@ function bxPA(fs,bs,b,p,o,dp,eRun,moves,L){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!b
   const cp=out||eRun||ph[12]?xp:(z||xp), fq=fielderAt(fs,cp); /* the fielder who made the play (or erred / allowed the infield hit) is credited; a ball that gets through is the zone owner's */
   if(fq&&!fq.flTemp){ const s0=st(cp), qv=gb?Math.abs(s0[0]*dir[1]-s0[1]*dir[0])*ev/130:dist2(s0,Lp)/Math.max(.6,ph[3]/10), bk=(gb?0:6)+bxBk(qv,gb?BX_GBQ:BX_AQ);
     const dzo=bxOf(fs,fq.id), D0=dzo.dz||(dzo.dz={}), r=D0[cp]||(D0[cp]=new Array(DZN).fill(0)); r[bk]++;
-    if(out){ r[12]++; if(z&&cp!==z)r[13]++; if(ct===BCT.DIVING||ct===BCT.STOP)r[14]++; else if(ct===BCT.RUNNING)r[15]++; else if(ct===BCT.WALL||ct===BCT.ROBBED)r[16]++; r[18]+=Math.round(dist2(s0,Lp)); if(bk%6>=3)r[19]++; }
+    if(out){ if(ct===BCT.DIVING)dzo.dive=(dzo.dive||0)+1; /* traits 12-12: diving outs alone (fatigue, play record) */ r[12]++; if(z&&cp!==z)r[13]++; if(ct===BCT.DIVING||ct===BCT.STOP)r[14]++; else if(ct===BCT.RUNNING)r[15]++; else if(ct===BCT.WALL||ct===BCT.ROBBED)r[16]++; r[18]+=Math.round(dist2(s0,Lp)); if(bk%6>=3)r[19]++; }
     if(ph[12])r[17]++;
-    const ld=LG.d[cp]||(LG.d[cp]=new Array(24).fill(0)); ld[bk]++; if(out)ld[12+bk]++; }
+    const ld=LG.d[cp]||(LG.d[cp]=new Array(24).fill(0)); ld[bk]++; if(out)ld[12+bk]++;
+    /* DRS 12-12 (appended slots, only written when they happen, so rows of other players keep their length): r[23] reached-on-error balls,
+       r[24]/r[25] double-play chances (ground ball fielded with a runner on 1st and <2 out) / double plays turned; league ld[24+bk] errors by bucket, ld[36]/ld[37] the same DP pair */
+    const inc=(A,i)=>{ for(let j=A.length;j<i;j++)A[j]=0; A[i]=(A[i]||0)+1; };
+    if(eRun){ inc(r,23); inc(ld,24+bk); }
+    if(dpo&&gb&&(out||eRun)&&BX_DPP[cp]){ inc(r,24); inc(ld,36); if(dp&&out){ inc(r,25); inc(ld,37); } } }
   if(BP_OF[xp]&&L.rn&&L.rn.length){ const tq=fielderAt(fs,xp); if(tq&&!tq.flTemp){ const to=bxOf(fs,tq.id), D1=to.dz||(to.dz={}), r=D1[xp]||(D1[xp]=new Array(DZN).fill(0));
     const ai=(BX_POS.indexOf(xp)-6)*3; for(const [f,t] of L.rn){ r[20]++; LG.a[ai]++; const m=(moves||[]).find(m=>m.from===f&&m.to===t); if(m){ r[21]++; LG.a[ai+1]++; if(m.result==='out'){ r[22]++; LG.a[ai+2]++; } } } } }
   }catch(e){ console.error(e); } }
@@ -68,18 +73,25 @@ const BX_RPO=.8, BX_KR=.8, BX_HR=.2, BX_CSR=.65; /* runs: out instead of a hit, 
    converted here with one factor per position (raw spread of regulars -> a real-league spread). One factor per position keeps every
    position's league sum at 0. WAR still takes the raw runs (dzSeason(h,true)): it feeds club, salary and award decisions. */
 const BX_OAA_K={'1B':.55,'2B':.85,'3B':.58,SS:.8,LF:.72,CF:.85,RF:.62}, BX_OAA_K0=.8;
+/* DRS run values (12-12, tuned on 3 seeds x 1 season, docs/claude/drs-1212.md): range factor per position (BX_OAA_K x1.35), runs per error over the
+   league rate, per double play over the league rate, and the share of the FRV arm runs. Best fielder per season +16 to +17, median regular |DRS| 4.6 */
+const BX_DRS_RK={C:1.08,P:1.08,'1B':.74,'2B':1.15,'3B':.78,SS:1.08,LF:.97,CF:1.15,RF:.84}, BX_ERV=.5, BX_DPV=.45, BX_DRS_ARM=.75;
 function dzLgRates(T,pos){ const i=Math.max(0,BX_POS.indexOf(pos)-6)*3, a=(T&&T.a||[]).slice(i,i+3), c=T&&T.c||[0,0]; return {s:a[0]?a[1]/a[0]:0,k:a[1]?a[2]/a[1]:0,cs:c[0]+c[1]?c[1]/(c[0]+c[1]):0}; } /* outfield send / kill rates of the same position */
 /* one position on a season line: r = dz[pos], fd = classic fielding row (catcher steals) */
 function dzCalc(r,pos,y,lvl,fd,raw){ if(!r)return null; const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y][lvl||'1군'], d=T&&T.d&&T.d[pos], rates=dzLgRates(T,pos);
-  let ch=0,xo=0,hc=0;
-  for(let i=0;i<12;i++){ const c=r[i]||0; ch+=c; if(d&&d[i])xo+=c*d[12+i]/d[i]; if(i%6>=3)hc+=c; }
+  let ch=0,xo=0,hc=0,xe=0;
+  for(let i=0;i<12;i++){ const c=r[i]||0; ch+=c; if(d&&d[i]){ xo+=c*d[12+i]/d[i]; xe+=c*(d[24+i]||0)/d[i]; } if(i%6>=3)hc+=c; }
   const dm=r[12]||0, excess=dm-xo, oaa=raw?excess:d?(BX_OAA_K[pos]??BX_OAA_K0)*excess:0;
   const ad=r[20]||0, as=r[21]||0, ak=r[22]||0, arm=ad?BX_KR*(ak-as*rates.k)+BX_HR*(ad*rates.s-as):0;
   const sb=pos==='C'&&fd?fd.sb||0:0, cs=pos==='C'&&fd?fd.cs||0:0, cr=pos==='C'&&sb+cs?BX_CSR*(cs-(sb+cs)*rates.cs):0;
-  return {pos,ch,dm,xo,oaa,pm:ch?dm/ch:null,xpm:ch?xo/ch:null,hc,ho:r[19]||0,gp:(r[14]||0)+(r[15]||0)+(r[16]||0),dv:r[14]||0,rn:r[15]||0,wl:r[16]||0,oz:r[13]||0,ih:r[17]||0,rg:dm?(r[18]||0)/dm:null,ad,as,ak,hold:ad?1-as/ad:null,arm,sb,cs,cr,runs:BX_RPO*oaa+arm+cr}; }
+  const e=r[23]||0, dpo=r[24]||0, dpm=r[25]||0, lgDp=d&&d[36]?(d[37]||0)/d[36]:0, rk=raw?1:BX_DRS_RK[pos]??1.08;
+  /* DRS 12-12 (display only, never in WAR): range = plays made with errors counted as made (the error is charged once, in err), err = league-rate errors minus own,
+     dp = double plays turned minus the same season's league rate on the same chances, darm = BX_DRS_ARM x arm, steals as above. Each part sums to 0 per position over the league. */
+  const rng=d?BX_RPO*rk*(dm+e-xo-xe):0, err=d?BX_ERV*(xe-e):0, dpr=d&&dpo?BX_DPV*(dpm-dpo*lgDp):0, darm=BX_DRS_ARM*arm, drs=rng+err+dpr+darm+cr;
+  return {pos,ch,dm,xo,oaa,e,xe,dpo,dpm,rng,err,dpr,darm,drs,pm:ch?dm/ch:null,xpm:ch?xo/ch:null,hc,ho:r[19]||0,gp:(r[14]||0)+(r[15]||0)+(r[16]||0),dv:r[14]||0,rn:r[15]||0,wl:r[16]||0,oz:r[13]||0,ih:r[17]||0,rg:dm?(r[18]||0)/dm:null,ad,as,ak,hold:ad?1-as/ad:null,arm,sb,cs,cr,runs:BX_RPO*oaa+arm+cr}; }
 function dzSeason(h,raw=false){ const fc=h&&h.fd&&h.fd.C, cOk=fc&&(fc.sb||0)+(fc.cs||0)>0&&G.bxLg&&G.bxLg[h.y]; if(!h||!h.dz&&!cOk)return null; const D=Object.assign({},h.dz); if(cOk&&!D.C)D.C=new Array(DZN).fill(0); /* a catcher with no tracked ball still has steals to judge */
   const L=Object.keys(D).filter(k=>BX_POS.includes(k)).sort((a,b)=>BX_POS.indexOf(a)-BX_POS.indexOf(b)).map(pos=>dzCalc(D[pos],pos,h.y,h.lvl,h.fd&&h.fd[pos],raw)).filter(Boolean);
-  if(!L.length)return null; const t={pos:L.slice().sort((a,b)=>b.ch+(b.sb+b.cs)*3-a.ch-(a.sb+a.cs)*3)[0].pos,rows:L}; for(const k of ['ch','dm','xo','oaa','hc','ho','gp','dv','rn','wl','oz','ih','ad','as','ak','arm','sb','cs','cr','runs'])t[k]=L.reduce((s,x)=>s+(x[k]||0),0);
+  if(!L.length)return null; const t={pos:L.slice().sort((a,b)=>b.ch+(b.sb+b.cs)*3-a.ch-(a.sb+a.cs)*3)[0].pos,rows:L}; for(const k of ['ch','dm','xo','oaa','e','xe','dpo','dpm','rng','err','dpr','darm','drs','hc','ho','gp','dv','rn','wl','oz','ih','ad','as','ak','arm','sb','cs','cr','runs'])t[k]=L.reduce((s,x)=>s+(x[k]||0),0);
   t.pm=t.ch?t.dm/t.ch:null; t.xpm=t.ch?t.xo/t.ch:null; const rg=L.reduce((s,x)=>s+(x.rg||0)*x.dm,0); t.rg=t.dm?rg/t.dm:null; t.hold=t.ad?1-t.as/t.ad:null; return t; }
 /* contact quality of a line: batter (isP false: qb) or allowed (pitcher: qp) */
 function bxStats(h,isP){ const q=h&&h[isP?'qp':'qb']; if(!q||!q[0])return null; const n=q[0], x=bxXOf(h,isP);

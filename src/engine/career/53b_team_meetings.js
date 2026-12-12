@@ -51,6 +51,8 @@ function teamMeetingPre(tid,y){ /* old saves kept one club: {tid,y,rank,rows} */
   if(P.teams)return P.teams[tid]||null;
   return P.tid===tid?P:null;
 }
+/* meeting ids that a mail (inbox or kept minutes, G.teamMinutes) still opens with its button */
+function tmMeetingRefs(){ const S=new Set(); for(const m of [...(G.mail||[]),...(G.teamMinutes||[])])for(const a of (m&&m.acts)||[])if(a&&a.a==='teamMeetingOpen'&&a.v!=null)S.add(String(a.v)); return S; }
 function teamMeetingFind(kind,y,tid=G.user){
   return G.teamMeetings?.[tid+':'+y+':'+kind]||null;
 }
@@ -59,7 +61,7 @@ function teamMeetingCreate(kind,y,extra={},tid=G.user){
   const id=tid+':'+y+':'+kind, m=G.mgr?.[tid];
   const M={id,kind,y,tid,day:G.day,mgr:m?.id??m?.name,manager:m?.name||'감독실',...extra};
   const all=G.teamMeetings=G.teamMeetings||{};
-  for(const key of Object.keys(all))if(all[key].y<y-2)delete all[key];
+  { const keep=tmMeetingRefs(); for(const key of Object.keys(all))if(all[key].y<y-2&&!keep.has(key))delete all[key]; } /* review9 12-12: a meeting a kept mail or minutes entry still opens stays */
   all[id]=M;
   if(tid===ME()){
     const keep=TM_MINUTE_KINDS.has(kind);

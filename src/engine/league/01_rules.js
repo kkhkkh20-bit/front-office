@@ -131,11 +131,97 @@ const INET=[{l:'에이전트 자료',c:0,sd:9.5,d:'에이전트가 보낸 영상
   {l:'전담 스카우트',c:150,sd:4.5,d:'전담 스카우트가 상주합니다. 오차가 작고 한국 적응력(성격·생활)까지 확인합니다. 좋은 후보를 더 많이 찾습니다.'},
   {l:'현지 사무소',c:320,sd:3,d:'현지 사무소와 구단 네트워크로 거의 정확하게 봅니다. 숨은 후보를 가장 먼저, 가장 많이 확보합니다.'}];
 const origOf=p=>p.orig||({'미국':'us','도미니카공화국':'la','베네수엘라':'la','일본':'jp','대만':'tw','호주':'au'}[p.nat]||'us');
-const intlLv=r=>Math.min(3,((G.intl&&G.intl[r])||0)+(G&&G.scouts&&G.scouts.some(s=>s.role==='intl'&&s.region===r&&G.day-(s.since??-999)>=30)?1:0)); /* 파견 스카우트는 30일 적응 뒤부터 해외망 단계에 더한다(검수 11-07) */
+const SC_ADAPT_DAYS=28, SC_REASSIGN_DAYS=56, SC_NET_DOM_STEP=6, SC_ADAPT_SD=1.20;
+const scRulesOn=()=>!!G&&!(WORLD_BUILD>0);
+const scNetWinter=()=>dobj(G.day).m>=11;
+const scNetYear=()=>Math.max(sponSeason(),G.year+(scNetWinter()?1:0));
+const scNetRecord=(tid,y)=>scRulesOn()?G.scNet?.[tid]?.[y]:null;
+const scNetKeys=()=>['dom',...Object.keys(IREG)];
+const scNetNum=n=>clamp(Math.round(Number(n)||0),0,3);
+const scClubScouts=tid=>tid===ME()?(G.scouts||[]):(G.lgStaff?.[tid]?.sc||[]);
+const scAdapting=s=>scRulesOn()&&s?.moveD!=null&&G.day<s.moveD+SC_ADAPT_DAYS;
+const scMoveWhy=s=>scRulesOn()&&s?.moveD!=null&&G.day<s.moveD+SC_REASSIGN_DAYS?`다음 배정 변경은 ${dmd(s.moveD+SC_REASSIGN_DAYS)}부터 가능합니다.`:'';
+function scNetDefault(tid,r){
+  if(r==='dom')return 0;
+  if(tid===ME())return scNetNum(G.intl?.[r]);
+  const old=G.orgT?.[tid]?.intl?.[r];
+  return old==null?Math.min(2,Math.floor(fScoutLv(tid)||0)):scNetNum(old);
+}
+const intlNet=(r,tid=G.user)=>r==='dom'||scRulesOn()
+  ?scNetRecord(tid,scNetYear())?.lv[r]??scNetDefault(tid,r)
+  :scNetNum(G.intl?.[r]);
+const intlLv=(r,tid=G.user)=>Math.min(3,intlNet(r,tid)+(scClubScouts(tid).some(s=>s.role==='intl'&&s.region===r&&
+  (s.moveD==null?G.day-(s.since??-999)>=30:!scAdapting(s)))?1:0)); /* 파견 스카우트는 30일 적응 뒤부터 해외망 단계에 더한다(검수 11-07) */
 /* 단장이 정한 투자 단계(0~3, 파견 스카우트 몫 제외). 비용은 이 단계로만 낸다: 스카우트 파견 +1단계는 스카우트 연봉으로 이미 낸다.
    예전에는 비용·선택 버튼이 파견 몫을 더한 단계(intlLv)를 써서, 파견 지역은 0단계를 골라도 1단계로 보이고 1단계 비용이 계속 나갔다(카페 제보 11-19) */
-const intlNet=r=>clamp(Math.round(+((G&&G.intl&&G.intl[r])||0)),0,3);
-const intlCost=()=>sum(Object.keys(IREG).map(r=>INET[intlNet(r)].c));
+const intlCost=(tid=G.user)=>sum(Object.keys(IREG).map(r=>INET[intlNet(r,tid)].c));
+function scNetEnsure(tid,y){
+  const book=(G.scNet=G.scNet||{});
+  const years=(book[tid]=book[tid]||{});
+  if(years[y])return years[y];
+  const prev=Object.keys(years).map(Number).filter(n=>n<y).sort((a,b)=>b-a)[0];
+  const lv=Object.fromEntries(scNetKeys().map(r=>[r,years[prev]?.lv[r]??scNetDefault(tid,r)]));
+  return years[y]={lv,cost:Object.fromEntries(scNetKeys().map(r=>[r,INET[lv[r]].c]))};
+}
+function scNetWhy(tid,r,lv){
+  if(!team(tid)||!scNetKeys().includes(r)||!Number.isInteger(lv)||!(lv>=0&&lv<=3))return '고를 수 없는 단계입니다.';
+  if(lv<intlNet(r,tid)){
+    if(!scNetWinter())return '정보망을 내리려면 11~12월에 다음 시즌 단계를 정하세요.';
+    if(scNetRecord(tid,scNetYear())?.fixed?.[r])return '이미 이 시즌 단계를 확정했습니다. 다음 겨울에 내릴 수 있습니다.';
+  }
+  return '';
+}
+function scNetSet(tid,r,lv){
+  const why=scNetWhy(tid,r,lv);
+  if(why||!scRulesOn())return why;
+  scNetEnsure(tid,G.year);
+  const y=scNetYear(), obj=scNetEnsure(tid,y), prev=obj.lv[r];
+  if(prev===lv)return '';
+  const base=INET[lv].c-INET[prev].c;
+  const end=finYearEnd(), frac=clamp((end-G.day)/365,0,1);
+  obj.cost[r]=scNetWinter()?INET[lv].c:obj.cost[r]+Math.round(base*frac);
+  obj.lv[r]=lv;
+  if(scNetWinter())(obj.fixed=obj.fixed||{})[r]=1;
+  if(tid===ME()){ obj.manual=1; if(r!=='dom')(G.intl=G.intl||{})[r]=lv; }
+  return '';
+}
+function scNetTick(){
+  if(!scRulesOn())return;
+  scWorldTrim();
+  const y=scNetYear();
+  for(const t of G.teams){
+    scNetEnsure(t.id,G.year);
+    const L=scNetEnsure(t.id,y);
+    for(const prev of Object.keys(G.scNet[t.id]))if(+prev<G.year-1)delete G.scNet[t.id][prev];
+    if(t.id===ME()||!scNetWinter()||L.ai||L.manual)continue;
+    const base=Math.min(2,Math.floor(fScoutLv(t.id)||0));
+    const available=Math.max(0,t.cash||0);
+    for(const r of scNetKeys()){
+      const lv=r==='dom'?(available>=4000?1:0):available>=2500?base:Math.min(1,base);
+      scNetSet(t.id,r,lv);
+    }
+    const staff=scClubScouts(t.id).filter(s=>!s.nat&&(!s.role||s.role==='am'));
+    for(const r of REG){
+      if(staff.some(s=>s.region===r))continue;
+      const s=staff.find(s=>!scMoveWhy(s)&&staff.filter(x=>x.region===s.region).length>1);
+      if(s)assignScout(s.id,'am',r,t.id);
+    }
+    const foreign=scClubScouts(t.id).filter(s=>s.role==='intl');
+    const region=Object.keys(IREG).filter(r=>L.lv[r]>=2&&!foreign.some(s=>s.region===r)).sort((a,b)=>L.lv[b]-L.lv[a])[0];
+    const spare=staff.find(s=>!scMoveWhy(s)&&staff.filter(x=>x.region===s.region).length>1);
+    if(region&&spare)assignScout(spare.id,'intl',region,t.id);
+    L.ai=1;
+  }
+}
+function scNetSeasonCost(tid,y,dom=false){
+  const L=scNetRecord(tid,y);
+  if(!L)return null;
+  return dom?L.cost.dom:sum(Object.keys(IREG).map(r=>L.cost[r]));
+}
+function scNetMigrate(){
+  if(!scRulesOn())return;
+  for(const t of G.teams)scNetEnsure(t.id,G.year);
+}
 
 /* 국내 이름: 현역·은퇴 선수(OB) 이름과 겹치지 않게(하루 단위로 이름 목록을 모아 둔다) */
 let _nmSet=null, _nmDay=null;
@@ -290,7 +376,7 @@ function wvCapAmt(wc,s,nx){ const x=nx&&wc.extNext, b=x&&x.terms&&x.terms.bonus;
 function capPayAs(tid,inIds,outIds){ return _rosM?rosterMemo('C'+tid+'|'+(inIds||[]).join(',')+'|'+(outIds||[]).join(','),()=>capPayAs0(tid,inIds,outIds)):capPayAs0(tid,inIds,outIds); } /* 평가 구간에서는 같은 거래 합계를 한 번만(성능 11-18) */
 function capPayAs0(tid,inIds,outIds){ const y=sponSeason(), nx=y>G.year||preSeason(y), inS=new Set(inIds||[]), out=new Set(outIds||[]); /* 겨울(개막 전 1월 포함)은 다음 시즌 기준(확정한 다음 시즌 연봉 포함, 검수 11-06·11-08) */
   const amt=(p,inn=inS.has(p.id))=>{ const wc=inn&&p.wv&&p.team==null?p.wv.c:null; /* 웨이버 양수: 승계하는 계약과 계약금 반영액(검수 11-06·11-07·11-08) */ if(nx)return wc?wvCapAmt(wc,y,true):inn?salNext(p):salNext(p)+capBAt(p,y); return wc?wvCapAmt(wc,G.year):inn?p.newSal??p.sal:p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0); }; /* 받는 선수는 옛 계약 조건의 상한 반영액이 끝난다. 재계약 합의 연봉은 이적 때 확정(mvLog) */
-  const fid=franId(tid,outIds,inIds,amt,nx?y:null); /* 예외 대상도 합계와 같은 금액으로 고른다(웨이버 양수 선수가 방출 뒤 연봉으로 뽑혔다, 검수 11-09zzb) */
+  const fid=franIdAs(tid,outIds,inIds,amt,nx?y:null); /* 예외 대상도 합계와 같은 금액으로 고른다(웨이버 양수 선수가 방출 뒤 연봉으로 뽑혔다, 검수 11-09zzb) */
   const L=(nx?domPayNext(tid,y).filter(p=>!(p.draft&&p.draft.y===y-1)):domPayOf(tid).filter(p=>!isRookie(p))).filter(p=>!out.has(p.id)).map(p=>capAmt(p,tid,amt(p,false),fid));
   L.push(...capDeadA(tid,nx?y:G.year));
   /* 보내는 선수의 선지급 계약금은 실제 이적 뒤에도 원구단 캡에 남는다. */
@@ -329,6 +415,17 @@ function franSelOf(tid,s){ if(tid!==G.user||G.unemp)return null; const L=G.franS
 /* 그 시즌 프랜차이즈 예외를 이미 쓴 방출 선수(남은 연봉이 절반으로 상한에 남는다): 한 구단 한 시즌 1명이라 다른 선수는 예외가 아니다(검수 11-17 #190) */
 function franDeadOf(tid,s){ const D=G.capDead; if(D&&D.y===s&&D.L)for(const x of D.L)if(x.t===tid&&x.fr)return x.pid; for(const x of G.capDeadF||[])if(x.t===tid&&x.y===s&&x.fr)return x.pid; return null; }
 let _franC={k:null}; function franId(tid,outIds,inIds,sf,s){ const sv=p=>sf?sf(p):p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0); /* 상한 반영액(연봉+계약금 연 반영액)이 가장 큰 선수(검수 11-09y). sf: 다음 시즌 합계는 다음 시즌 금액으로(검수 11-07) */ if(G.year<FRAN_Y)return null; const out=new Set(outIds||[]); const pool=(sf&&s!=null?domPayNext(tid,s):domPayOf(tid)).filter(p=>!out.has(p.id)); /* 다음 시즌 전망은 그 시즌 연봉을 받는 선수 중에서(개막 전 전역 포함, 검수 11-09zk) */ for(const id of inIds||[]){ const p=G.players[id]; if(p&&!p.foreign&&!pool.includes(p)&&!(sf&&s!=null?milCapOut(p,s):milServing(p)))pool.push(p); } /* 데려올 선수도 예외 대상 후보(예상 계산이 실제 소속 뒤 계산과 같게) */ const ss=sf&&s!=null?s:G.year, sel=franSelOf(tid,ss), dp=franDeadOf(tid,ss); if(_rosM){ if(dp!=null)return dp; let b=null; if(sel){ const q=pool.find(p=>p.id===sel.pid); if(q&&franOk(q,tid))b=q; } if(!b)for(const p of pool){ if(!franOk(p,tid))continue; if(!b||sv(p)>sv(b))b=p; } return b?b.id:null; } /* 성능(외부 검수 11-20 ①): 평가 구간(명단 고정)에서는 긴 캐시 열쇠를 만들지 않고 바로 고른다(같은 결과) */ const k=(sf?'n'+s:'c')+G.year+':'+G.day+':'+tid+':'+(sel?sel.pid:'')+':'+dp+':'+pool.map(p=>p.id+':'+sv(p)+':'+[...franYrsSet(p,tid)].join(',')).join(';'); if(_franC.k===k)return _franC.v; if(dp!=null){ _franC={k,v:dp}; return dp; } let b=null; if(sel){ const q=pool.find(p=>p.id===sel.pid); if(q&&franOk(q,tid))b=q; } /* 구단이 지정한 선수(떠났거나 자격이 없으면 자동) */ if(!b)for(const p of pool){ if(!franOk(p,tid))continue; if(!b||sv(p)>sv(b))b=p; } _franC={k,v:b?b.id:null}; return _franC.v; }
+/* Perf 12-12 (perf-late): inside a frozen-roster evaluation scope (_rosM) the trade search asks for the exception player once per package.
+   The club's eligible pool and its amounts are kept per club and season kind; each package only drops the outgoing players and tries the incoming
+   ones in the same order as franId (same strict '>' so ties keep the earlier player). Falls back to franId when a designation exists or an incoming
+   player already sits in the pool (its amount would use the incoming-player rule). */
+function franIdAs(tid,outIds,inIds,sf,s){ if(!_rosM||!sf||G.year<FRAN_Y)return franId(tid,outIds,inIds,sf,s); const nx=s!=null, ss=nx?s:G.year; if(franSelOf(tid,ss))return franId(tid,outIds,inIds,sf,s); const dp=franDeadOf(tid,ss); if(dp!=null)return dp;
+  const k='fA'+tid+':'+(nx?s:'c'); let M=_rosM.get(k); if(M===undefined){ const base=nx?domPayNext(tid,s):domPayOf(tid), ids=new Set(), E=[]; for(const p of base){ ids.add(p.id); if(franOk(p,tid))E.push(p); } M={ids,E,V:null}; _rosM.set(k,M); }
+  for(const id of inIds||[])if(M.ids.has(id))return franId(tid,outIds,inIds,sf,s);
+  if(!M.V)M.V=M.E.map(p=>sf(p)); const out=new Set(outIds||[]); let b=null,bv=0;
+  for(let i=0;i<M.E.length;i++){ const p=M.E[i]; if(out.has(p.id))continue; const v=M.V[i]; if(!b||v>bv){ b=p; bv=v; } }
+  const seen=new Set(); for(const id of inIds||[]){ const p=G.players[id]; if(!p||p.foreign||seen.has(p)||(nx?milCapOut(p,s):milServing(p)))continue; seen.add(p); if(!franOk(p,tid))continue; const v=sf(p); if(!b||v>bv){ b=p; bv=v; } }
+  return b?b.id:null; }
 /* 지금 상한 표시(capInfo)와 같은 기준의 예외 선수: 겨울(개막 전)은 다음 시즌 기준 */
 function franNow(tid){ const y=sponSeason(); return preSeason(y)?franId(tid,null,null,p=>salNext(p)+capBAt(p,y),y):franId(tid); }
 /* 지정할 수 있는 선수(지금 상한 기준 시즌의 소속 국내 선수 중 7시즌 이상) */

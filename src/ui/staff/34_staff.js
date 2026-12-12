@@ -80,7 +80,7 @@ function coachOther(role,srt){ const C=coachesOf(G.user); const SF={tot:c=>-(c.s
       <div class="csl-n">${avImg({persona:'coach',pid:c.id,name:c.name,age:c.age,team:t.id})}${esc(c.name)} <span class="small muted">${c.age}세</span>${c.star?' <span class="pill acc">스타 코치</span>':''}${obTag(c.ob)}${clan?` <span class="pill warn">${esc(m.name)} 감독 사단</span>`:''}</div><div class="csl-s">${coachStats({...c,clan:null},G.user)}</div>
       <div class="small muted">${esc(c.car)} · 현재 연 ${money(c.sal)} · ${ctLeftTxt(c)}</div>
       ${coachAbBox(c)}${staffBioBox(c,'coach',t.id)}<div class="pcb">${b(T1,'같은 자리로 영입')}${T2?b(T2,`${CROLE[pr].l}(으)로 승격 제의`):''}${pending?'<p class="small muted keep csl-note">아직 합류 전인 코치는 합류 시즌부터 영입을 제의할 수 있습니다.</p>':''}${why?`<p class="small muted keep csl-note">${esc(why)}</p>`:''}${cd?`<p class="small muted keep csl-note">${dmd(G.poachCd[c.id])}까지 다시 만나 주지 않습니다.</p>`:''}</div></div>`; };
-  return `<p class="small muted tipme">다른 구단 코치는 연봉을 올려 주거나 한 단계 높은 자리를 주면 옮겨 옵니다. 높은 자리 제안이 더 잘 통합니다. ${poachOff()?'포스트시즌 종료일~12월 31일에는 다른 구단 코치에게 제의할 수 있습니다. 잔여 계약이 1년 이하면 보상금이 없습니다. 올해 계약한 코치는 제외됩니다.':esc(STAFF_MOVE_WHY)+' 다른 구단도 포스트시즌 종료일~12월 31일에만 우리 코치에게 제의합니다. 무소속 후보는 언제든 영입할 수 있습니다.'} 감독 사단 코치는 감독 곁을 잘 떠나지 않고, 우리 구단 출신은 잘 돌아옵니다. 빼 오면 그 구단 단장과 친분이 떨어집니다. 거절당하면 30일 동안 다시 제의할 수 없습니다.</p>
+  return `<p class="lim-line">코치 빼 오기 ${limChip(LIM_CNT.poach())}${poachOff()?limChip(limDl(dnum(dobj(G.day).y,12,31),{l:'제의 기간 마감'})):''}</p><p class="small muted tipme">다른 구단 코치는 연봉을 올려 주거나 한 단계 높은 자리를 주면 옮겨 옵니다. 높은 자리 제안이 더 잘 통합니다. ${poachOff()?'포스트시즌 종료일~12월 31일에는 다른 구단 코치에게 제의할 수 있습니다. 잔여 계약이 1년 이하면 보상금이 없습니다. 올해 계약한 코치는 제외됩니다.':esc(STAFF_MOVE_WHY)+' 다른 구단도 포스트시즌 종료일~12월 31일에만 우리 코치에게 제의합니다. 무소속 후보는 언제든 영입할 수 있습니다.'} 감독 사단 코치는 감독 곁을 잘 떠나지 않고, 우리 구단 출신은 잘 돌아옵니다. 빼 오면 그 구단 단장과 친분이 떨어집니다. 거절당하면 30일 동안 다시 제의할 수 없습니다.</p>
     ${(()=>{ const P=pager('cpo',L.slice(0,40),cardPageSize()); return `<div class="cgrid" data-pg="cpo">${P.items.map(card).join('')}</div>${P.bar}`; })()}`; }
 /* 코치 시장 후보 목록(보직·이름·정렬). 비교 표는 이 목록을 CMK_ROWS명씩 쪽으로 나눠 보여 준다(순서는 그대로) */
 const CMK_ROWS=20, CMK_SF={tot:c=>-(c.sk+c.dv),sk:c=>-c.sk,dv:c=>-c.dv,sal:c=>c.sal};
@@ -148,13 +148,36 @@ function coachView(){ if(fmOn()&&!UI.coachCards&&!UI._smk)return staffFM(); /* P
 function smkLink(k,l){ return `<div class="row" style="margin:8px 0"><button class="btn small" data-a="smkGo" data-v="${k}">${l}</button></div>`; }
 /* 분석원 관리(사용자 11-06: 전력분석원 채용·해지가 데이터 화면 오른쪽 좁은 칸에 묻혀 있었다): 우리 분석원·역할·해지와 채용 후보를 한 화면에 크게 */
 function anlView(){ UI._smk=true; let mine=''; try{ UI._anlMine=true; mine=dataPage(); }finally{ UI._smk=false; UI._anlMine=false; } const cnt=`<span class="small muted">${anaList().length}/${ANA_MAX}명 · 연 ${money(anaSal())}</span>`; /* owner 12-10: the candidate tab here was the same list as 스태프 시장 > 분석원, so hiring lives only there; this page keeps our team plus a link */ const go=`<div class="row between anl-go"><span class="small muted">새 분석원은 스태프 시장에서 찾습니다 · 자유 계약 후보 ${anaMarket().length}명</span><button class="btn" data-a="smkGo" data-v="an">스태프 시장 · 분석원 보기</button></div>`; return `<div class="${fmOn()?'ws-own sfw ':''}anl-fit v-mine">${csec('우리 전력분석팀 · 역할·해지',go+mine,cnt)}</div>`; }
-function staffMarketView(){ const k=UI.smkK||'mgr'; const src=UI.smkSrc||'free'; const K=[['mgr','감독'],['coach','코치'],['sc','스카우트'],['an','분석원'],...(typeof medOn==='function'&&medOn()?[['med',(MEDKEYS.some(x=>!medSeat(G.user,x))?'의료진 · 빈자리':'의료진')]]:[])]; /* owner 12-10: medical staff (team doctor, trainer) get their own market tab */
+function cpCareerView(){
+  const trainees=(G.cptr||[]).slice().sort((a,b)=>(a.y+a.t)-(b.y+b.t)||a.nm.localeCompare(b.nm,'ko'));
+  const cards=(name,sub,ch=[])=>`<li><strong>${esc(name)}</strong><div class="small muted">${esc(sub)}</div>${ch.length?`<ul>${ch.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}</li>`;
+  const heading=(title,L,empty)=>`<section class="cp-career-section"><h3>${title} <span class="muted">${L.length}명</span></h3>${L.length?`<ul class="cp-career-list">${L.join('')}</ul>`:`<p class="small muted">${empty}</p>`}</section>`;
+  const training=trainees.map(x=>{
+    const from=x.track?.from!=null&&team(x.track.from)?tshort(x.track.from):x.s;
+    const source=x.track?.src==='ret'?'프로 은퇴':'드래프트 미지명';
+    const years=x.t===1?`${x.y+1}`:`${x.y+1}~${x.y+x.t}`;
+    return cards(x.nm,[source,from&&`${from} 출신`,`${years}년 연수`].filter(Boolean).join(' · '));
+  });
+  const jobs=[];
+  for(const S of Object.values(G.schools||{})){
+    if(S.cpAssist){
+      const x=S.cpAssist, when=x.y>G.year?' 부임 예정':' 부임';
+      jobs.push(cards(x.nm,`${S.n} 코치 · ${x.y}년${when}`,cpHistTxt(x.ch)));
+    }
+    if(S.coach?.cp)jobs.push(cards(S.coach.name,`${S.n} 감독 · ${S.coach.y0||G.year}년 부임`,cpHistTxt(S.coach.ch)));
+  }
+  for(const t of G.teams)for(const c of Object.values(G.coach?.[t.id]||{})){
+    if(c&&(c.cp||c.ch?.length))jobs.push(cards(c.name,`${tshort(t.id)} ${CROLE[c.role].g===1?'1군 ':''}${CROLE[c.role].l}${staffPending(c)?` · ${c.cs}년 합류 예정`:''}`,cpHistTxt(c.ch)));
+  }
+  return `<div class="cp-career">${heading('연수 중인 예비 지도자',training,'현재 연수 중인 예비 지도자가 없습니다.')}${heading('학교·프로 재직',jobs,'현재 공용 풀 출신 재직자가 없습니다.')}</div>`;
+}
+function staffMarketView(){ const k=UI.smkK||'mgr'; const src=UI.smkSrc||'free'; const K=[['mgr','감독'],['coach','코치'],['sc','스카우트'],['an','분석원'],...(typeof medOn==='function'&&medOn()?[['med',(MEDKEYS.some(x=>!medSeat(G.user,x))?'의료진 · 빈자리':'의료진')]]:[]),['career','연수·경력']]; /* owner 12-10: medical staff (team doctor, trainer) get their own market tab */
   const sq='';
   const fb=k==='sc'?filterBar({id:'smk-sc',inline:true,groups:[{l:'후보',a:'smkSrc',cur:src,def:'free',opts:[['free','자유 계약 후보'],['oth','다른 구단 소속']]},src==='free'&&{l:'특기',a:'scF',cur:UI.scF||'all',def:'all',opts:[['all','전체'],['P','투수 감별'],['B','타자 감별'],['hi','능력 4 이상']]}]})
     :k==='med'?filterBar({id:'smk-med',inline:true,groups:[{l:'자리',a:'medF',cur:UI.medF||'all',def:'all',opts:[['all','전체'],...MEDKEYS.map(x=>[x,MEDROLE[x].l+(medSeat(G.user,x)?'':' · 빈자리')])]}]})
     :k==='an'?filterBar({id:'smk-an',inline:true,groups:[{l:'역할',a:'anF',cur:UI.anF||'all',def:'all',opts:[['all','전체'],...Object.entries(AROLE).map(([x,v])=>[x,v.l]),['hi','능력 4 이상']]}]}):'';
-  const chips=`<div class="staff-market-toolbar"><div class="chips staff-market-modes" style="margin:4px 0 8px">${K.map(([v,l])=>`<button data-a="smkK" data-v="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>${fb}</div>`;
-  UI._smk=true; UI._smkFb=!!fb; let h=''; try{ h=k==='mgr'?mgrBody():k==='coach'?coachView():k==='sc'?scoutBody():k==='med'?medMktHtml(UI.medF&&MEDROLE[UI.medF]?UI.medF:'all'):dataPage(); }finally{ UI._smk=false; UI._smkFb=false; }
+  const chips=`<div class="staff-market-toolbar"><nav class="subtabs staff-station-tabs" aria-label="스태프 시장">${K.map(([v,l])=>`<button data-a="smkK" data-v="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</nav>${fb}</div>`;
+  UI._smk=true; UI._smkFb=!!fb; let h=''; try{ h=k==='mgr'?mgrBody():k==='coach'?coachView():k==='sc'?scoutBody():k==='med'?medMktHtml(UI.medF&&MEDROLE[UI.medF]?UI.medF:'all'):k==='career'?cpCareerView():dataPage(); }finally{ UI._smk=false; UI._smkFb=false; }
   if((k==='sc'||k==='an')&&src==='free')h=`<div class="cmk-split">${stMineAside(k)}<div class="cmk-list">${h}</div></div>`; /* 여러 명인 스카우트·분석원도 지금 우리 인원을 옆에 두고 비교(사용자 11-08) */
   if(k==='coach'||k==='sc')h=smkPulse(k)+h;
   const out=csec('스태프 시장',chips+h,`<span class="small muted">${esc(stPrestigeLine().split(' · ')[0])}</span>`); return fmOn()?`<div class="ws-own sfw anl-fit smkt-fit">${out}</div>`:out; } /* PC: 자동 칸 나누기가 버튼 줄을 카드 아래로 보내던 문제. 버튼 위, 카드는 칸 안 스크롤 */

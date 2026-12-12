@@ -1,17 +1,53 @@
 # Status
 
-Updated 2026-12-12.
+Updated 2026-12-13.
+
+## job-offer-toggle-1212-ready
+
+- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
+
+## long-save-crash-1212-ready
+
+- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+
+## cash-display-1212-ready
+
+- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+
+## rest-rule-fix-1212-ready
+
+- On main 74e017c6. Rest-rule rows and the engine's slot rule follow the agreed game-plan lineup (cafe 뤼롱). [Report](rest-rule-fix-1212.md). Checks: build, static, new test, 11-09b 34/34; 휴식 43/46 and 12-11 127/130, and every failure fails identically on main; same-output hashes identical to main (baseline on main is stale, FAIL on main too).
+
+## review89-fix-1212-ready
+
+- Review 8+9 fixes (20 tests), restored fob1212Pl/winGame. Main 2c87fde4a includes trait-market integration; review89, builds and static passed. Earlier migration/12-11 and RNG results remain in HANDOFF.md.
+
+## scout-lock-1212-ready
+
+- Merge b6b4396cb includes main d56850554 and fgn-guide217fb7af1; inquiry counts and assignment locks coexist. Builds/static pass; scout121/121, foreign296/297 plus inherited onboarding fixture rerun1/1, migration35/35, network5/5, both UI sizes and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
+
+## staff-world-1212-ready
+
+- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
+- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
+
+## editor-bulk-1212-ready
+
+- Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
 
 ## pitch-calib-1212-ready
 
-- Base main 7a5c7d85b; source/tools commit a4ad8b6b2. Report and actual measurements: `pitch-calib-1212.md`, `pitch-calib-1212-before.json`, `pitch-calib-1212-after.json`.
-- Full-engine mode only: chase x1.10, whiff by strikes x[1.25,1,.80]. Draw, transition and contact-quality expectation use the same probabilities; original BB/K/HBP solve and pitch/eye/contact gradients retained. Pair cache separates engine modes. Global default0, selective preference path and world-build probabilities remain exact. No new main draw sites, UI, storage migration or patch note.
-- Before/after: three real 720-game seasons per version, all raw/role/type/standings audits pass, zero fallback or errors. Pooled whiff 20.53->23.73%, chase25.76->28.50%, swing46.03->47.01%, AVG .2684->.2712, OPS .7497->.7593, K20.06->19.95%, BB9.06->9.16%, P/IP17.544->17.961 (+2.38%). All three seeds meet whiff/chase targets. Individual seed11 OPS+.0152 slightly exceeds the declared .015 stability band; pooled stability passes. Zone48.83 is .17pp below the approximate reference; report discloses both limits.
-- Serial checks: both builds; static14,252; pitch54/55 then failed old fixture1/1; own4/4 included; 12-11 129/129; migration 29/29; fresh-world and RAW direct same-output PASS against rebuilt main (3seeds5stages through open+40, no fields excluded or baseline rewrite). Identical per-PA main calls/state checked for old/new formula. Full ON-season RNG totals may differ with the game path; JSON records them.
-- Old infield-in test produced4 opportunities with120games on unchanged main too. Increased ONLY that fixture to360 fixed seeds, retaining all sample/effect/IBB assertions; no defense source changes. Passed checks were not restarted.
-- Repro: measure-pitch-calib-1212.cjs [public.json] [optional-private-pair-dir] --resume; ENGINE selects pristine baseline. Private probability samples stay outside git. Existing pitch metrics tool omitted the preference argument; the new collector preserves all arguments. No forced dates or fabricated records.
-- Delivery: named ready branch only. No main push, PR or Actions.
+- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
 
-## Working constraints
+- prospect-1212-ready: [prospect report](prospect-1212.md).
 
-Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
+- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
+
+## trait-show-1212-ready
+
+- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+
+## fgn-guide-1212-ready
+
+- On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
+- Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.

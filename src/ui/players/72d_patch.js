@@ -8,8 +8,10 @@ function patchFileBytes(src){
   if(!ext)throw Error('패치 이미지에는 PNG 또는 WebP가 필요합니다.');
   return {ext,bytes:Uint8Array.from(atob(data),c=>c.charCodeAt(0))};
 }
-async function patchNormalizeImage(file,logo,keep=false){
-  if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 4MB까지 올릴 수 있습니다.');
+const PATCH_LOGO_EDGE=256, PATCH_LOGO_SMALL=64;
+const PATCH_LOGO_HINT='권장 형식은 512px 이상의 정사각형 PNG이며, 배경은 투명하게 저장해 주세요.';
+async function patchNormalizeImage(file,logo,keep=false,pair=false){
+  if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 20MB까지 올릴 수 있습니다.');
   if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type))throw Error('그림은 PNG·JPG·WebP·SVG로 올려 주세요.');
   const url=URL.createObjectURL(file);
   try{
@@ -21,23 +23,27 @@ async function patchNormalizeImage(file,logo,keep=false){
     if((!w||!h)&&file.type==='image/svg+xml')w=h=512;
     if(!w||!h||w*h>24000000)throw Error('이미지 해상도가 너무 큽니다.');
     const edge=logo?Math.max(w,h):Math.min(w,h);
-    // owner 12-11: logos 128px (contain), photos 160px (centre square crop) keep saves small
-    const out=Math.min(edge,logo?128:160);
+    const out=Math.min(edge,logo?PATCH_LOGO_EDGE:160);
+    const encode=(n,quality)=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=n;
+      const g=canvas.getContext('2d');
+      g.imageSmoothingQuality='high';
+      const scale=n/edge;
+      g.drawImage(im,(n-w*scale)/2,(n-h*scale)/2,w*scale,h*scale);
+      let src=canvas.toDataURL('image/webp',quality);
+      if(!/^data:image\/webp/.test(src))src=canvas.toDataURL('image/png');
+      if(src.length>PATCH_IMAGE_MAX)src=canvas.toDataURL('image/webp',.68);
+      if(src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
+      return src;
+    };
+    let large;
     if(keep&&w===h&&w===out&&/^image\/(png|webp)$/.test(file.type)&&file.size*4/3+32<=PATCH_IMAGE_MAX){
       const bytes=new Uint8Array(await file.arrayBuffer());
-      return 'data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+      large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
     }
-    const canvas=document.createElement('canvas');
-    canvas.width=canvas.height=out;
-    const g=canvas.getContext('2d');
-    g.imageSmoothingQuality='high';
-    const scale=out/edge;
-    g.drawImage(im,(out-w*scale)/2,(out-h*scale)/2,w*scale,h*scale);
-    let src=canvas.toDataURL('image/webp',logo?.88:.82);
-    if(!/^data:image\/webp/.test(src))src=canvas.toDataURL('image/png');
-    if(src.length>PATCH_IMAGE_MAX)src=canvas.toDataURL('image/webp',.68);
-    if(src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
-    return src;
+    large??=encode(out,logo?.88:.82);
+    return pair?{large,small:out<=PATCH_LOGO_SMALL?large:encode(PATCH_LOGO_SMALL,.84)}:large;
   }finally{URL.revokeObjectURL(url);}
 }
 async function patchWriteFile(payload,workbook){
@@ -109,6 +115,8 @@ async function patchReadFile(file){
   };
   const p={manifest:read('manifest.json'),identity:read('identity.json'),players:read('players.json'),staff:read('staff.json'),images:{}};
   patchValidate(p);
+  const clubImages=new Set(p.identity.clubs.map(c=>c?.image));
+  p.imageSmalls={};
   let size=0;
   const references=new Set([p.identity.league,...p.identity.clubs,...p.players.map(r=>r.values),...p.staff.map(r=>r.values)].map(o=>o?.image).filter(s=>typeof s==='string'));
   for(const name of references){
@@ -116,8 +124,14 @@ async function patchReadFile(file){
     const ext=/\.(png|webp)$/.exec(name)?.[1];
     if(!bytes||!ext||!name.includes('/'))continue;
     try{
-      const src=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true);
+      const club=clubImages.has(name);
+      const img=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true,club);
+      const src=club?img.large:img;
       if(!Object.values(p.images).includes(src))size+=src.length;
+      if(club&&img.small!==src){
+        if(!Object.values(p.imageSmalls).includes(img.small))size+=img.small.length;
+        p.imageSmalls[name]=img.small;
+      }
       if(size>PATCH_IMAGES_MAX)throw Error('패치 이미지 저장 한도('+PATCH_IMAGES_MAX/1e6+'MB)를 넘었습니다.');
       p.images[name]=src;
     }catch(e){
@@ -161,7 +175,7 @@ function patchClubView(S){
     '<div class="row">'+badge(t.id,48)+'<b>'+esc(tfull(t))+'</b></div><div class="edr-grid2">'+
     fields.map(f=>patchInput(...f)).join('')+'</div><button class="btn primary" data-a="patchClubSave">구단 정보 적용</button>'+
     patchImageField('club:'+t.id,'구단 로고')+
-    '<p class="small muted">PNG·JPG·WebP·SVG를 올릴 수 있습니다. 자르지 않고 투명 여백을 더해 128px 정사각형으로 맞춥니다. 구단명·약칭·로고는 순위표, 일정, 경기 화면 등 구단이 나오는 모든 곳에 바로 보입니다.</p>'+
+
     '<h3 class="edr-h">리그</h3>'+patchInput('league','리그 이름',G.patchLeagueName||'')+
     '<button class="btn" data-a="patchLeagueSave">리그 이름 적용</button>'+patchImageField('league','리그 로고');
 }
@@ -174,9 +188,10 @@ function exlImageNote(){
 function patchImageField(key,label){
   const img=patchImage(key)||(key.startsWith('club:')?G.teams[+key.slice(5)]?.logo?.img:'');
   return '<div class="row">'+(img?'<img src="'+esc(img)+'" width="40" height="40" alt="">':'')+
-    '<label class="btn small">'+label+(img?' 바꾸기':' 올리기')+'<input type="file" hidden data-patch-image="'+esc(key)+'" accept="'+
+    '<label class="btn">'+label+(img?' 바꾸기':' 올리기')+'<input type="file" hidden data-patch-image="'+esc(key)+'" accept="'+
     (key.startsWith('staff:')?'image/*':'image/png,image/jpeg,image/webp,image/svg+xml')+'"></label>'+
-    (img?'<button class="btn small" data-a="patchImageRemove" data-v="'+esc(key)+'">이미지 지우기</button>':'')+'</div>';
+    (img?'<button class="btn" data-a="patchImageRemove" data-v="'+esc(key)+'">이미지 지우기</button>':'')+'</div>'+
+    (key.startsWith('club:')?'<p style="font-size:var(--ui-caption)">'+PATCH_LOGO_HINT+'</p>':'');
 }
 function patchStaffView(S){
   const t=G.teams[S.tid]||G.teams[0], rows=patchStaffRows().filter(row=>row.club===t.id);
@@ -344,17 +359,21 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
       }
     }catch(err){if(current())patchStatus(err.message,true);}
   }else if(S&&el.dataset.patchImage&&!edrWhy()){
-    const key=el.dataset.patchImage, base=G;
-    try{
-      const src=await patchNormalizeImage(file,!key.startsWith('staff:'));
+    const key=el.dataset.patchImage, base=G, club=key.startsWith('club:'), staff=key.startsWith('staff:');
+    const put=src=>{
       if(UI.edr!==S||G!==base||edrWhy())return;
-      const row=key.startsWith('staff:')&&patchStaffRows().find(r=>patchPhotoPath(r.p.id)===key);
-      const err=patchImageSet(key,src);
+      const row=staff&&patchStaffRows().find(r=>patchPhotoPath(r.p.id)===key);
+      const err=club?patchImageSet(key,src.large,src.small):patchImageSet(key,src);
       if(!err){
         if(row)patchRecord('staff',row.key,{photo:true});
         edrCommit('cosm','패치 이미지 변경',false);
       }
       edrSay({err,n:err?0:1},'이미지를 적용했습니다.');
-    }catch(err){if(UI.edr===S&&G===base)patchStatus(err.message,true);}
+    };
+    try{ el.value=''; }catch(x){}
+    /* club and league logos go through the shared crop + logo touch-up step (logoCrop, 71b_photo_edit.js) */
+    if(!staff){ logoCrop(file,{pair:club,title:club?(tfull(G.teams[+key.slice(5)])||'구단')+' 로고 자르기':'리그 로고 자르기',done:put}); return; }
+    try{ put(await patchNormalizeImage(file,false,false,false)); }
+    catch(err){if(UI.edr===S&&G===base)patchStatus(err.message,true);}
   }
 });

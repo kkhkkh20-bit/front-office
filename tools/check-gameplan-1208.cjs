@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
@@ -87,7 +88,34 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       const rect=()=>ss.evaluate(e=>({x:e.offsetLeft,y:e.offsetTop,h:e.offsetHeight}));
       const depth=page.getByLabel('내야 깊이',{exact:true}), shift=page.getByLabel('내야 좌우',{exact:true});
       await page.getByRole('button',{name:'+ 상황 추가',exact:true}).click();
+      const formations=page.getByRole('group',{name:'팀 대형'});
+      await formations.getByRole('button',{name:'내야 전진',exact:true,pressed:true}).waitFor();
+      await page.getByLabel('이닝',{exact:true}).selectOption('8');
+      await page.getByLabel('수비 팀 점수 차',{exact:true}).selectOption('lead1');
+      await page.getByRole('button',{name:'1루',exact:true}).click();
+      assert.match(await page.locator('.gp-field-chips [aria-pressed=true]').innerText(),/1루 주자.*3루 주자.*8회 이후.*1점 리드/);
+      await formations.getByRole('button',{name:'기본',exact:true}).click();
+      const beforePreset=await rect();
+      await formations.getByRole('button',{name:'내야 전진',exact:true}).click();
+      assert.ok((await rect()).y-beforePreset.y>=beforePreset.h*.25,'formation preset moves the shortstop');
+      if(process.env.SHOT&&[1366,390].includes(width)){
+        fs.mkdirSync(process.env.SHOT,{recursive:true});
+        await page.evaluate(phone=>{
+          const w=document.querySelector('.gp-wrap'), col=document.querySelector('.gp-def>.gp-tcol');
+          w.scrollTop=0; col.scrollTop=0;
+          if(phone)w.scrollTop=document.querySelector('.gp-def .fmp-box').getBoundingClientRect().top-220;
+        },phone);
+        await page.screenshot({path:path.join(process.env.SHOT,`board-${width}.png`),animations:'disabled'});
+        if(phone){
+          await page.evaluate(()=>{
+            const w=document.querySelector('.gp-wrap'), rules=document.querySelector('.gp-rules-head');
+            w.scrollTop+=rules.getBoundingClientRect().top-w.getBoundingClientRect().top-60;
+          });
+          await page.screenshot({path:path.join(process.env.SHOT,`rules-${width}.png`),animations:'disabled'});
+        }
+      }
       await page.getByLabel('조건',{exact:true}).selectOption('in');
+      await page.locator('.gp-field-details summary').click();
       await depth.selectOption('normal');
       await shift.selectOption('normal');
       const plain=await rect();
@@ -121,8 +149,18 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       assert.ok((await rect()).x<beforePlayer-1,'player shades toward pull side');
       await page.getByRole('dialog').getByRole('button',{name:'닫기'}).click();
       assert.match(await page.locator('.gp-spray').textContent(),/40타구.*100%/);
+      await page.getByRole('button',{name:'+ 상황 추가',exact:true}).click();
+      await page.getByRole('button',{name:'3루',exact:true}).click();
+      await page.getByLabel('이닝',{exact:true}).selectOption('1');
+      await page.getByLabel('수비 팀 점수 차',{exact:true}).selectOption('any');
+      await page.getByLabel('아웃',{exact:true}).selectOption('any');
+      await page.getByLabel('타자',{exact:true}).selectOption('pull');
+      await formations.getByRole('button',{name:'타석 맞춤 시프트',exact:true}).click();
       await page.getByRole('button',{name:'합의',exact:true}).click();
       assert.equal(await page.evaluate(()=>gpCur(G.user).L.field.rules.at(-1).id),'normal');
+      const agreed=await page.evaluate(()=>gpCur(G.user).L.field.rules.find(r=>r.condition==='custom'));
+      assert.equal(agreed?.ia,'pull');
+      assert.deepEqual(agreed?.when,{runners:0,inn:1,outs:'any',score:'any',hitter:'pull'});
       await checkLayout('tactics board');
       await page.evaluate(()=>A.gpTab('off'));
       const policy=page.getByRole('group',{name:'휴식 정책'});
@@ -192,7 +230,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       const cdp=phone?await page.context().newCDPSession(page):null;
       const drag=async(from,to,opt={})=>{
         const src=page.locator(from).first(), dst=page.locator(to).first();
-        await src.evaluate(e=>e.scrollIntoView({block:'center'}));
+        if(opt.dstTop)await dst.evaluate(e=>e.scrollIntoView({block:'start'})); else await src.evaluate(e=>e.scrollIntoView({block:'center'}));
         const a2=await src.boundingBox(), b=await dst.boundingBox();
         const ax=a2.x+a2.width/2, ay=a2.y+Math.min(a2.height/2,30), bx=b.x+b.width/2, by=b.y+Math.min(b.height/2,30);
         const mid=()=>page.evaluate(sel=>({st:gpDndState(),tg:document.querySelectorAll('[data-gst=tgt][data-dnd]').length,over:!!document.querySelector(sel+'.over'),ghost:!!document.querySelector('.gp-ghost')}),to);
@@ -238,7 +276,8 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       assert.deepEqual([pos1[fa],pos1[fb]],[pos0[fb],pos0[fa]],'drag swaps defensive positions');
       await page.evaluate(()=>A.gpTab('pit'));
       const pen0=await page.evaluate(()=>{ const D=gpDraft(); return {r0:D.rot[0],pen:document.querySelector('.fmc[data-gpd^="pen:"]').dataset.gpd}; });
-      m=await drag(`.fmc[data-gpd="${pen0.pen}"]`,'.fmc[data-gpt="r:0"]');
+      /* owner 12-12 pen order: relievers now start one row below the rotation (old: 마무리 sat beside 선발), so on 844x390 a centered source pushed r:0 under the header; scroll r:0 to the top of the board instead (both cards stay visible) */
+      m=await drag(`.fmc[data-gpd="${pen0.pen}"]`,'.fmc[data-gpt="r:0"]',{dstTop:true});
       assert.ok(m.over,'pitcher drag highlights the rotation slot '+JSON.stringify(m));
       const pen1=await page.evaluate(()=>{ const D=gpDraft(); return {r0:D.rot[0],}; });
       assert.equal(pen1.r0,+pen0.pen.slice(4),'reliever dragged into the rotation');
