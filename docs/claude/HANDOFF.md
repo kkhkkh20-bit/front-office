@@ -573,3 +573,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Main base `68b7c32b2`, final main merge `75ad16263`, implementation `3e4beaf81`. Inbox rows use three priorities; summaries aggregate the day's nonimportant delegated mail without modifying the original mail IDs or stop behavior.
 - Delegated-work features can use the generic `mail(..., {delegated: true})` option. Explicit `importance: 'important'` and actionable/deadline messages retain their individual rows. [Integration details, captures and verification](inbox-1213.md).
 - Serial build, static, feature 5/5, 12-11 133/133, 11-09b 37/37 and both viewport checks passed. The recorded same-output baseline differs equally on pristine main and this branch; direct comparison passed all 5 stages on 3 seeds. Full new-game state and main RNG match.
+
+## 2026-12-13 top-slim-1213-ready
+
+- Code 8cd014039 from origin/main e1ab1bc21. Five league statistics tabs only. No separate brief found. See [density measurements and captures](top-slim-1213.md) for panel vs shell offsets. No deployment.
+- Both builds, static, stats and column browser checks, full newGame, 12-11 (133), 11-09b (37), and direct same-output (3×5) passed. Restored the missing stats fixture from 4daf36b6e and reran stats tables 1212 (2 passed).
