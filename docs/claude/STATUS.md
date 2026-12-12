@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## long-save-crash-1212-ready
+
+- Cafe 12-12: iPhone Safari tab killed on each inbox decision in a ~75-season save. Cause: autosave held the whole old save text + new text + Worker copy + svcPack's two whole parses. Fix: streamed per-key Worker packing, fingerprint instead of old text, per-render linkMap/mailStatus memo, pitchY/batPY keep 20 seasons (load + year turn). 68 MB save at 4x: spike 701-796 -> 248-268 MB, click 270-376 -> 204-261 ms. Same-output PASS vs main. Details: `long-save-crash-1212.md`.
+
 ## review89-fix-1212-ready
 
 - Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
