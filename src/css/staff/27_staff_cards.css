@@ -427,3 +427,7 @@ button.st-n:hover b{text-decoration:underline}
 .cp-career-list>li{border-top:1px solid var(--line);padding:8px 4px;overflow-wrap:anywhere}
 .cp-career-list ul{font-size:var(--ui-caption);margin-top:4px}
 @media(max-width:700px){.cp-career{grid-template-columns:minmax(0,1fr)}}
+/* staff renew (12-12): per-row button with the blocking reason kept visible; one bar on top for every contract ending this year */
+.st-rw{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-left:8px;vertical-align:middle}.st-rw-why{font-size:var(--ui-caption);color:var(--warn);white-space:normal}
+.sf-t td .st-rw{display:flex;margin:4px 0 0}.st-act .st-rw{margin:0}
+.st-rwall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:8px 12px;border:1px solid var(--line,rgba(127,127,127,.3));border-radius:8px;font-size:var(--ui-body)}
