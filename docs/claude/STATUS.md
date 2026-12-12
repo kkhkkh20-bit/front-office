@@ -2,29 +2,15 @@
 
 Updated 2026-12-12.
 
-## staff-world-1212-ready
+## staff-world2-1212-ready
 
-- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
-- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
-
-## editor-bulk-1212-ready
-
-- Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
-
-## pitch-calib-1212-ready
-
-- Base main 7a5c7d85b; source/tools commit a4ad8b6b2. Report and actual measurements: `pitch-calib-1212.md`, `pitch-calib-1212-before.json`, `pitch-calib-1212-after.json`.
-- Full-engine mode only: chase x1.10, whiff by strikes x[1.25,1,.80]. Draw, transition and contact-quality expectation use the same probabilities; original BB/K/HBP solve and pitch/eye/contact gradients retained. Pair cache separates engine modes. Global default0, selective preference path and world-build probabilities remain exact. No new main draw sites, UI, storage migration or patch note.
-- Before/after: three real 720-game seasons per version, all raw/role/type/standings audits pass, zero fallback or errors. Pooled whiff 20.53->23.73%, chase25.76->28.50%, swing46.03->47.01%, AVG .2684->.2712, OPS .7497->.7593, K20.06->19.95%, BB9.06->9.16%, P/IP17.544->17.961 (+2.38%). All three seeds meet whiff/chase targets. Individual seed11 OPS+.0152 slightly exceeds the declared .015 stability band; pooled stability passes. Zone48.83 is .17pp below the approximate reference; report discloses both limits.
-- Serial checks: both builds; static14,252; pitch54/55 then failed old fixture1/1; own4/4 included; 12-11 129/129; migration 29/29; fresh-world and RAW direct same-output PASS against rebuilt main (3seeds5stages through open+40, no fields excluded or baseline rewrite). Identical per-PA main calls/state checked for old/new formula. Full ON-season RNG totals may differ with the game path; JSON records them.
-- Old infield-in test produced4 opportunities with120games on unchanged main too. Increased ONLY that fixture to360 fixed seeds, retaining all sample/effect/IBB assertions; no defense source changes. Passed checks were not restarted.
-- Repro: measure-pitch-calib-1212.cjs [public.json] [optional-private-pair-dir] --resume; ENGINE selects pristine baseline. Private probability samples stay outside git. Existing pitch metrics tool omitted the preference argument; the new collector preserves all arguments. No forced dates or fabricated records.
-- Delivery: named ready branch only. No main push, PR or Actions.
-
-- prospect-1212-ready: [prospect report](prospect-1212.md).
-
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
+- Based on deployed staff-world main b1506a586, merged main ed6711bf6. Implementation a4e7efbbfa. [Report](staff-world2-1212.md), raw data and two UI captures are committed with the ready branch.
+- Shared school/futures experience, preserved conversion abilities, diverse futures roles, three-year novice automatic offers, 16 school assistants and four development listings. Actual first-team vacancies can use the same human role-move terms/action; no forced vacancies or initial cohort inflation.
+- Corrected three-seed x ten-year control: 13 futures entries / 0 promotions / 108 pro-to-school returns. After: 66 / 38 / 115 (league-season means 2.20 / 1.27 / 3.83). The original tool omitted school head appointments and retained the first-year calendar.
+- Owner prioritizes annual movements. Year-10 training-origin share 5.77–6.54%; none reaches 15% in the conditional 30-year extension. No defensible finite arrival year beyond that horizon. Pro game results/standings are fixed; report discloses the limitation. All 90 pool capacity checks pass.
+- Serial final checks PASS: both builds, static 14,486, staff35, school106, 12-11 129, migration34, full newGame/main RNG and direct raw same-output (3 seeds x 5 stages). Feature8 and role37 also PASS. Foreign OB4/overseas3 fixture checks PASS. PC1366x768 and mobile390x844 fit with long names/capacity fixture, last career row accessible. No UI/CSS or patch-note changes.
+- Preserve restored fob1212Pl and ovsPlateFixture test helpers and corrected stale scenario expectations on integration; details in HANDOFF.md.
 
 ## Working constraints
 
-Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
+Push named ready branch only; no main push, PR, Actions or deployment. Do not switch/reset/stash/clean other checkouts. Never commit index.html, dist/, site/, node_modules, artifacts/ or private samples. Merge main, no rebase/force; heavy checks serially. Prior handoffs remain in HANDOFF.md.
