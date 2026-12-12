@@ -352,16 +352,20 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='트레이드 공백·예산'; const r=await ev(()=>{ const d=depth(G.user); const sp=d.sp[4]||d.sp[0]; const o=G.teams.find(t=>t.id!==G.user); const q=domestic(o.id).find(x=>!x.isP); const h=typeof dealSide==='function'?dealSide([sp.id],[q.id]):''; A.go('home');
       const chip=[...document.querySelectorAll('#app .chipn.bud[data-v="club:fin"]')].find(x=>x.getClientRects().length);
       if(!chip)return {gap:/선발 대체 필요/.test(h),bud:false};
-      const cap=capInfo(G.user), cash='보유 현금 '+money(team(G.user).cash);
+      const cap=capInfo(G.user), cash=money(team(G.user).cash);
       const remaining=cap.over?'초과 '+money(cap.over):'여유 '+money(cap.cap-cap.pay);
       chip.click(); A.itab('fin:bud');
-      const hasCash=[...document.querySelectorAll('#app p.b3-n')].some(p=>p.innerText.includes(cash));
+      const finance=UI.tab==='club'&&UI.sub.club==='fin';
+      const cashText=document.querySelector('#app .fmd-cash .fmd-big')?.innerText||
+        [...document.querySelectorAll('#app p.b3-n')].find(p=>p.innerText.includes('보유 현금'))?.innerText||'';
+      const hasCash=cashText.includes(cash);
       A.itab('fin:lim');
-      const capTitle=[...document.querySelectorAll('#app h2')].find(h=>h.textContent==='샐러리캡');
-      const hasCap=capTitle?.parentElement.querySelector('.pill')?.textContent===remaining;
+      const capTitle=[...document.querySelectorAll('#app h2')].find(h=>h.textContent.trim()==='샐러리캡');
+      const capText=capTitle?.parentElement.querySelector('.pill')?.textContent||'';
       A.go('home');
-      return {gap:/선발 대체 필요/.test(h),bud:hasCash&&hasCap}; });
-    if(r){ if(!r.gap)add('추천 트레이드','선발을 내주는 거래에 선발 공백 안내가 없음'); if(!r.bud)add('예산','홈 예산 칩에서 재정의 보유 현금 또는 샐러리캡 여유·초과를 확인할 수 없음'); } }
+      return {gap:/선발 대체 필요/.test(h),bud:finance&&hasCash&&capText===remaining,
+        budgetResult:{finance,cashText,cash,capText,remaining}}; });
+    if(r){ if(!r.gap)add('추천 트레이드','선발을 내주는 거래에 선발 공백 안내가 없음'); if(!r.bud)add('예산','홈 예산 칩에서 재정의 보유 현금 또는 샐러리캡 여유·초과를 확인할 수 없음: '+JSON.stringify(r.budgetResult)); } }
   /* 선수단 계획 합계·캡 여유, 코치 후보 성격(외부 리뷰 B) */
   { where='계획·코치'; const r=await ev(()=>{ const tx=plannerCard().replace(/<[^>]+>/g,' '); UI.tab='staff'; UI.sub=Object.assign({},UI.sub||{},{staff:'coach'}); UI.it=Object.assign({},UI.it||{},{mg_staff_coach:'coach'}); render(); const tc=(document.querySelector('#app')||{}).textContent||''; UI.tab='home'; render(); return {plan:/캡 여유/.test(tx),coach:/후보$|후보 ·|강한 후보|메우는 후보/.test(tc)}; });
     if(r){ if(!r.plan)add('선수단 계획','내년 연봉 합계·캡 여유가 없음'); } }
@@ -378,7 +382,18 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='리더십 이력'; const r=await ev(()=>{ team(G.user).cap=null; electCaptain(G.user,'점검'); const h=leadCard(); return {hist:/리더십 변화/.test(h),cl:/기강 \d+→\d+/.test(h)}; });
     if(r&&(!r.hist||!r.cl))add('리더십','리더십 화면에 주장 교체 이력·기강 변화가 없음: '+JSON.stringify(r)); }
   /* 감독·코치 중도 재계약, 코치 승격 버튼 */
-  { where='감독·코치 계약'; const r=await ev(()=>{ const C=G.coach[G.user]; if(!C.pc){ C.pc=mkCoach('pc'); C.pc.yrs=2; } const h=coachSlot('pc'); const mb=mgrBody(); return {pro:/수석코치(\(으\))?로 승격/.test(h),ext:/연장/.test(h),mext:/연장/.test(mb)}; });
+  { where='감독·코치 계약'; const r=await ev(()=>{
+      const C=G.coach[G.user], coach=C.pc, head=C.hc, prev=UI.cprom, mgrv=UI.it?.mgrv;
+      try{
+        const candidate=coach||withRng(rngHash('ui-coach-contract',G.year,G.user),()=>mkCoach('pc'));
+        C.pc={...candidate,age:45,yrs:2,jy:G.year,cs:G.year,prY:null,extY:null,sisAway:null,
+          cpTrack:candidate.cpTrack?{...candidate.cpTrack,farm:G.year-1}:null};
+        C.hc=null; UI.cprom=null; UI.it={...UI.it,mgrv:'cur'};
+        const h=coachSlot('pc'), mb=mgrBody();
+        return {pro:/data-a="cpromAsk" data-v="pc"/.test(h)&&/수석코치(\(으\))?로 승격/.test(h),
+          ext:/data-a="extCoach" data-v="pc:1"/.test(h),mext:/연장/.test(mb)};
+      }finally{ C.pc=coach; C.hc=head; UI.cprom=prev; UI.it.mgrv=mgrv; }
+    });
     if(!r||!r.pro||!r.ext||!r.mext)add('감독·코치 계약','코치 승격·연장 또는 감독 연장 버튼이 없음: '+JSON.stringify(r)); }
   /* 야인이어도 단장 탭(경력·재임 기간 결산)은 볼 수 있다 */
   { where='야인 경력'; const r=await ev(()=>{ const u0=G.unemp, t0=UI.tab, c0=G.myC; G.unemp={y:G.year,msg:'점검',since:G.day,from:G.user}; G.myC=Object.assign({},c0||{},{tid:null,stints:[{tid:G.user,y0:G.year-1,y1:G.year,how:'경질'}],seas:[{y:G.year-1,tid:G.user,rank:4,w:75,l:64,ch:0}]}); UI.tab='me'; let h=''; try{ h=tabBody(); }finally{ G.unemp=u0; UI.tab=t0; G.myC=c0; } return {blk:/야인입니다/.test(h),car:/시즌별 경력/.test(h)}; });
