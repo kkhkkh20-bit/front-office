@@ -36,7 +36,7 @@ Updated 2026-12-13.
 
 ## rest-rule-fix-1212-ready
 
-- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
+- Rest rule = game-plan lineup. [Report](rest-rule-fix-1212.md).
 
 ## sal-grv-ext-1212-ready
 
@@ -56,7 +56,7 @@ Updated 2026-12-13.
 
 ## staff-world-1212-ready
 
-- Shared staff pool (training, school coaching, futures, promotions). [Report](staff-world-1212.md).
+- Shared staff pool. [Report](staff-world-1212.md).
 
 ## editor-bulk-1212-ready
 
