@@ -4,7 +4,7 @@ Updated 2026-12-12.
 
 ## long-save-crash-1212-ready
 
-- Cafe 12-12 iPhone crash on inbox decisions in ~75-season saves: autosave no longer holds whole-save texts (streamed Worker packing, fingerprint), per-render linkMap/mailStatus memo, pitchY/batPY keep 20 seasons. 68 MB save, 4x: spike 701-796 -> 248-268 MB, click 270-376 -> 204-261 ms. `long-save-crash-1212.md`.
+- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
 
 ## cash-display-1212-ready
 
