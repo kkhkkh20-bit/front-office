@@ -53,3 +53,17 @@
  #app .fm2.fm-tight2 .fm-meta .chipn.bud>.bud-m{display:inline;white-space:nowrap}
  #app .fm2.fm-cut .fm-sub{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 }
+
+/* Draft combine */
+.cb-view,.cb-card,.cb-grid{min-width:0}
+.cb-head,.cb-name{flex-wrap:wrap;gap:4px 10px}
+.cb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cb-card{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.cb-data{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px;margin:5px 0 0;font-size:12px}
+.cb-data dt{color:var(--muted);line-height:1.15}
+.cb-data dd{margin:1px 0 0;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.cb-data div:last-child{grid-column:span 2}
+.cb-result{margin:4px 0 0}
+.cb-status{display:block;font-size:10px}
+.cb-link{white-space:nowrap}
+@media(max-width:699px){.cb-grid{grid-template-columns:minmax(0,1fr)}}

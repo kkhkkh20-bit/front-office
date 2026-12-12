@@ -13,7 +13,7 @@ const hsdGrp=e=>e.P?'P':e.pos==='C'?'C':['1B','2B','3B','SS'].includes(e.pos)?'I
 function hsdDepth(n,e,Y){ Y=Y??G.year; const g=hsdGrp(e); let d=0; for(const x of Object.values(amPipe().L))if(x!==e&&x.id!==e.id&&!x.c&&x.s===n&&(x.gy===Y+1||x.gy===Y+2)&&hsdGrp(x)===g)d++; return d; }
 const schAppealFee=n=>{ const J=hsDir(); if(J&&J.n===n){ const M=J.lg&&J.lg.y===G.year?J.lg.m:{}; const f=[9,10,11,12].map(m=>M[m]&&M[m].f).filter(x=>x>0); return f.length?f.reduce((a,b)=>a+b,0)/f.length:(J.fee||45); } const S=(G.schools||{})[n]; return S?schFeeOf(S):45; }; /* recruiting uses the fee actually charged Sep~Dec */
 function hsdAppeal(n,e,o){ o=o||{}; const S=(G.schools||{})[n]; if(!S)return {tot:-9,p:{}}; const Y=o.Y??G.year, d=hsdDepth(n,e,Y);
-  const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,pres:(hsPrestige(n)-45)/20,fee:(45-schAppealFee(n))/12};
+  const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,pres:o.neutralPrestige?0:(hsPrestige(n)-45)/20,fee:(45-schAppealFee(n))/12};
   { const pr=amRvPride(n); if(pr)p.rvp=pr*AMRV_HSD; }
   { const a=hsqProN(n); if(a)p.alum=Math.round(Math.min(.8,a*.04)*100)/100; const X=hsqAppealX(n); if(X){ if(X.dir!=null)p.dir=X.dir; if(X.exp)p.exp=X.exp; } } /* phase 2 (13h): pro alumni and practice-game exposure for every school; director fame for the school that has a director */ /* school pride from last season's rival games (13g_am_rival), every school alike */
   if(o.off)p.fee+=.8; if(e.w&&p[e.w]!=null)p[e.w]*=2; let tot=0; for(const k in p)tot+=p[k];
@@ -32,17 +32,30 @@ function hsdMsEst(e){ const sd=9/(1+(e.v||0)*.6); return {v:Math.round((e.pot-(e
 function hsdVisLeft(){ const J=hsDir(); if(!J)return 0; const k=G.year*12+dobj(G.day).m; J.vm=J.vm||{}; for(const x in J.vm)if(+x<k)delete J.vm[x]; return Math.max(0,HSD_VIS-(J.vm[k]||0)); }
 const hsdVisUse=()=>{ const J=hsDir(), k=G.year*12+dobj(G.day).m; J.vm=J.vm||{}; J.vm[k]=(J.vm[k]||0)+1; };
 /* our appeal vs the kid's other options and the resulting odds (shown on screen; the Dec 31 draw uses the same) */
-function hsdMsOdds(e){ const J=hsDir(); if(!J)return null; const M=J.ms, Y=M?M.y:G.year; const C={};
-  const add=(n,o)=>{ if(!n||!(G.schools||{})[n])return; const a=hsdAppeal(n,e,Object.assign({Y,nat:n===e.nat},o)); C[n]=Math.max(C[n]??-99,a.tot); };
+function hsdMsOdds(e,neutralPrestige=false){ const J=hsDir(); if(!J)return null; const M=J.ms, Y=M?M.y:G.year; const C={};
+  const add=(n,o)=>{ if(!n||!(G.schools||{})[n])return; const a=hsdAppeal(n,e,Object.assign({Y,nat:n===e.nat,neutralPrestige:neutralPrestige&&n===J.n},o)); C[n]=Math.max(C[n]??-99,a.tot); };
   add(e.nat,{}); add(e.rv,{rv:e.rvE+Math.min(.3,(e.v||0)*.1)}); /* phase 2: the rival school answers our visits */ if(e.v>0||e.off||e.nat===J.n)add(J.n,{vis:e.v,off:!!e.off,dis:J.dis});
-  const ks=Object.keys(C).sort(), ex=ks.map(k=>Math.exp(C[k])), s=ex.reduce((a,b)=>a+b,0); const out={}; ks.forEach((k,i)=>out[k]=Math.round(ex[i]/s*1000)/1000); return out; }
+  const ks=Object.keys(C).sort(), ex=ks.map(k=>Math.exp(C[k])), s=ex.reduce((a,b)=>a+b,0); const out={}; ks.forEach((k,i)=>out[k]=ex[i]/s); return out; }
 function hsdMsVisit(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
   const e=hsdMsE(id); if(!e)return '없는 선수입니다.'; if(e.v>=3)return '이미 세 번 만났습니다.'; if(!hsdVisLeft())return `이번 달 방문(${HSD_VIS}번)을 다 썼습니다.`; hsdVisUse(); e.v++; return ''; }
 function hsdMsOffer(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
   const e=hsdMsE(id); if(!e)return '없는 선수입니다.'; if(e.off){ e.off=0; M.off--; return ''; } if(M.off>=3)return '회비 감면은 한 해 3명까지입니다.'; e.off=1; M.off++; return ''; }
+/* Use the same normalized odds as the UI and a uniform draw on the recruit's own stream. */
+function hsdMsChoice(odds,id,y){
+  let roll=withRng(rngHash('hs5MsD',id,y),()=>R()), last;
+  for(const [name,pr] of Object.entries(odds)){
+    last=name;
+    roll-=pr;
+    if(roll<0)return name;
+  }
+  return last;
+}
 /* Dec 31: decisions + result mail */
 function hsdMsDecide(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return 0; const M=J.ms; if(!M||M.y!==G.year||M.dec)return 0; M.dec=1; let ours=[];
-  for(const e of M.L){ const O=hsdMsOdds(e); const ks=Object.keys(O); let x=u01('hsdMsD',e.id+':'+M.y), pick=ks[ks.length-1]; for(const k of ks){ x-=O[k]; if(x<=0){ pick=k; break; } } e.dec=pick; if(pick===J.n)ours.push(e); }
+  for(const e of M.L){
+    e.dec=hsdMsChoice(hsdMsOdds(e),e.id,M.y);
+    if(e.dec===J.n)ours.push(e);
+  }
   const top=M.L.slice().sort((a,b)=>b.pot-a.pot).slice(0,3).filter(e=>e.dec&&e.dec!==J.n&&(e.v>0||e.off));
   try{ mail(S.n,`${M.y+1} 신입생 영입 결과`,ours.length?`${ours.length}명이 우리 학교로 옵니다: ${ours.map(e=>`${e.n}(${e.P?'투수':POSK[e.pos]||e.pos})`).join(', ')}.${top.length?` 놓친 선수: ${top.map(e=>e.n+'→'+e.dec).join(', ')}.`:''}`:'올해는 우리 학교를 고른 중학생이 없습니다. 방문과 출전 기회·시설·회비가 결정에 들어갑니다.',{kind:'경력'}); }catch(e){}
   if(ours.length)J.log.push({y:M.y,t:`신입생 ${ours.length}명 영입`}); return ours.length; }

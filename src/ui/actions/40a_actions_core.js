@@ -65,8 +65,10 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; save(); toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
   /* owner 11-26: difficulty can only go up during a game (easy -> normal -> hard); lowering hard was removed. Two taps arm then apply (irreversible). */
   hardOn(){ if(!G||HARD())return; if(!UI.hardArm){ UI.hardArm=1; render(); return; } UI.hardArm=0; G.cfg=G.cfg||{}; if(G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; } G.cfg.hard=true; G.cfg.hardOnY=G.year; save(); toast('난이도를 어려움으로 올렸습니다. 이 게임에서는 다시 낮출 수 없습니다.'); render(); },
-  smode(v){ if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
-  tsGo(v){ if(UI.patchStart&&(v==='main'||v==='mode')){UI.world=UI.patchStart.original;UI.worldJ=UI.patchStart.originalJ;UI.patchStart=null;} if(UI.rsStart&&(v==='main'||v==='mode'||v==='roster'))rsRestore(); if(v==='main'||v==='mode')rsClear(); UI.sstep=v; if(v==='main'){ UI.newSlot=null; UI.slotMsg=''; } render(); window.scrollTo(0,0); },
+  scnMode(){ UI.smode='take'; UI.scn=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; UI.fdTid=null; UI.sstep='scn'; render(); window.scrollTo(0,0); }, /* scenarios 12-12 */
+  scnPick(v){ const k=UI.world&&UI.world.scnPick&&UI.world.scnPick[v]; if(!k||!SCN[v])return; UI.smode='take'; UI.scn=v; UI.weakS=false; UI.shuffleS=false; UI.pickT=k.tid; UI.gp=UI.gp||gpDefault(); UI.gpMsg=''; UI.sstep='prof'; render(); window.scrollTo(0,0); },
+  smode(v){ UI.scn=null; if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
+  tsGo(v){ if(v!=='prof'&&v!=='scn')UI.scn=null; if(UI.patchStart&&(v==='main'||v==='mode')){UI.world=UI.patchStart.original;UI.worldJ=UI.patchStart.originalJ;UI.patchStart=null;} if(UI.rsStart&&(v==='main'||v==='mode'||v==='roster'))rsRestore(); if(v==='main'||v==='mode')rsClear(); UI.sstep=v; if(v==='main'){ UI.newSlot=null; UI.slotMsg=''; } render(); window.scrollTo(0,0); },
   toTitle(){ if(G&&!saveOK()){ toast(`지금 게임(${dstr(G.day)})을 저장하지 못해 처음 화면으로 가지 않았습니다. 그대로 닫으면 마지막 저장 이후 진행이 사라집니다. ${SAVE_ERR||''}`.trim()); return; } if(saveHold(()=>A.toTitle(),'처음 화면으로 가지'))return; /* 보조 저장소에 쓰는 중이면 확정을 기다린다(외부 검수 11-17) */ /* 검수 11-07 */ closeSheets(); UI.slotMsg=''; UI.title=true; UI.sstep='main'; render(); window.scrollTo(0,0); },
   async tsCont(){const n=G?(slotHas(curSlot())?curSlot():contSlot()):contSlot();if(n==null){UI.slotMsg='이어 할 저장이 없습니다.';render();return false;}if(meta().slots[n]?.lock)return A.slotLoadNew(n);if(G&&!SAVE_CONFL&&n===curSlot()&&slotHas(n)&&revOf(meta(),n)===SLOT_REV){UI.title=false;render();return true;}return A.slotLoad(n);},
   fdPick(v){ const pk0=G.fd&&G.fd.picks[G.fd.cur]; const id=+v; const n0=G.fd?G.fd.cur+1:0; const g0=fdGrade(G.players[id]); const r=fdPick(id); UI.sheet=null; renderSheet(); if(!r&&pk0){ dlFeedAdd('fd',pk0,id); UI.rev=revMake(id,pk0,n0); if(UI.rev&&g0)UI.rev.g0=g0.g; } UI.fdMsg=r; save(); render(); },
@@ -108,7 +110,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   rqGo(){ const c=Object.assign({k:'SS',type:'now',age:'',sal:''},UI.rec||{}); const R=recruitReport({k:c.k,type:c.type,age:+c.age||0,sal:+c.sal||0}); UI._rec=Object.assign(R,{k:c.k,type:c.type}); render(); },
   plEx(v){ const id=+v; if(!G.plEx||G.plEx.y!==G.year)G.plEx={y:G.year,ids:[]}; if(!G.plEx.ids.includes(id))G.plEx.ids.push(id); save(); render(); },
   plExClear(){ if(G.plEx)G.plEx.ids=[]; save(); render(); },
-  planPick(v){ const [k,p]=String(v).split(':'); if(k!=='')UI.planK=+k; if(p)UI.planPos=p; render(); },
+  planPick(v){ const [k,p]=String(v).split(':'); if(k!=='')UI.planK=+k; if(p){ UI.planPos=p; UI.it=UI.it||{}; UI.it.spnc='pos'; } render(); }, /* UI audit 12-12 item 13: picking a position opens its candidate card */
   evDelegOff(){ G.deleg={}; save(); render(); try{ toast('일상 결정도 다시 직접 정합니다.'); }catch(err){} },
   fdAutoN(v){ const F=G.fd; if(!F||F.done)return; const c0=fdAutoRun(+v||5); if(c0==null)return;
     for(const x of F.picks.slice(c0,F.cur))if(x.pid)dlFeedAdd('fd',x,x.pid); /* 상황판 최근 지명도 맡긴 지명까지(검수 11-09zd) */

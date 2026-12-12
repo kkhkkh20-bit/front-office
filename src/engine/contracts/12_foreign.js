@@ -80,6 +80,46 @@ const FFLAW={inj:'부상 이력',age:'나이 많음',adapt:'적응 우려'};
    기준(능력 60, 고치기 전 수치): 타자 OPS 트리플A .85 · 더블A .92 · MLB .72(MLE 더블A→MLB 약 0.78배), 투수 ERA 트리플A 3.6 · 더블A 2.9 · MLB 5.2 안팎. 멕시코리그·CPBL은 타고투저, NPB 2군은 투고타저 */
 const AQ_SOFT=52.5, AQ_HARD=56.5, AQ_POT=58, AQ_K=.25, AQ_PAY_X=3; /* Asian-quota ceiling (cafe 11-23; cafe 11-27 tomseaver: 75+ Asian-quota players on a 15만 달러 deal are unrealistic, display 70+ must be very rare). old 57/61/62 x.35 */
 function aqCapOn(){ return !WORLD_BUILD&&!(G.year===(G.startY??G.year)&&period()==='pre'); } /* off while the new game is built and through its first preseason, so new worlds (and their first preseason) match main */
+/* owner + cafe 12-12 ("아시아 용병도 너무 약하고 매력 없는 경우가 많다"): measured on 3 seeds the rostered Asia-quota median was internal 50 (display ~51)
+   vs 용병 57.5 (62) and a domestic regular ~52 (54); candidates were plain, evenly weak players. Every new Asia-quota candidate (fresh agency/scout draw
+   and the resident overseas pool) now gets one role type with one clear strength and one or two clear weaknesses, and a level near a domestic regular:
+   pen 불펜 투수 (stuff, short stamina) · heat 호주 강속구 (velocity/stuff, poor control; ABL/일본 독립리그) · glove 수비형 (SS/C/2B/CF glove, weak bat)
+   · tbl 컨택·주루 (contact + speed, no power) · pros 2군 유망주 (21~23, NPB farm / CPBL, lower now, real growth room, signs a 2-season deal).
+   The ask follows the (higher) overall through aqAsk, still inside the Asia cap. Seeded by person (withRng), no main R() calls. Off in world build and
+   through the first season (aqCapOn + fWinterOn), so new worlds and their first season match main. Same for every club; AI teams sign from the same market. */
+const AQ_TY={pen:{l:'불펜 투수',d:'구위가 강점, 긴 이닝은 어렵습니다'},heat:{l:'강속구',d:'빠른 공과 구위가 강점, 제구가 불안합니다'},
+  glove:{l:'수비형',d:'수비가 강점, 타격이 약합니다'},tbl:{l:'컨택·주루',d:'정확한 타격과 빠른 발이 강점, 장타가 없습니다'},
+  pros:{l:'유망주',d:'어리고 성장 여지가 큽니다. 지금은 덜 완성됐고, 2시즌 계약으로 들어옵니다'}};
+const AQ_LV={'NPB 1군':2,'NPB 2군':0,'일본 독립리그':-1.5,'CPBL':-.5,'ABL':-.5};
+const AQ_MU={pen:53,heat:52.5,glove:53,tbl:53,pros:48.5}, AQ_TOP=54.5, AQ_PROS_POT=62; /* ceiling stays AQ_HARD (cafe 11-27: display 70+ very rare; 11-23: potential <= 62), so the best Asia-quota player stays a bit below the median 용병 */
+/* 12-12 changes start from the first winter: an in-game season has ended (G.history rows written at season end carry d; the world-build row does not),
+   or, in a founding-draft game (G.startY), from Oct of the start year. The first season, like the new world itself, matches main. G.startY alone is
+   not enough: normal new games never set it. */
+const fWinterOn=()=>!WORLD_BUILD&&((G.startY!=null&&(G.year>G.startY||G.day>=dnum(G.startY,10,1)))||(G.history||[]).some(h=>h&&h.d!=null));
+function aqTyOf(p){ return p&&p.foreign==='아시아'&&AQ_TY[p.aqTy]?p.aqTy:''; }
+function aqTyLabel(p){ const k=aqTyOf(p); if(!k)return ''; if(k==='glove'&&!p.isP)return '수비형 '+({SS:'유격수',C:'포수','2B':'2루수',CF:'중견수'}[p.pos]||''); return AQ_TY[k].l; }
+function aqShape(p,reg,lv,fixAge){
+  if(!p||p.foreign!=='아시아'||!aqCapOn()||!fWinterOn()||p.aqTy)return '';
+  return withRng(rngHash('aq-type',p.id,p.name,p.age),()=>{
+    const young=(lv==='NPB 2군'||lv==='CPBL')&&!fixAge&&p.age<33&&!p.flaw, u=R(); /* fixAge: a scout focus asked for an age band; 33+ is an age-flaw draw */
+    let ty;
+    if(p.isP)ty=reg==='au'||lv==='ABL'?(u<.75?'heat':'pen'):lv==='일본 독립리그'?(u<.4?'heat':'pen'):young&&u<.15?'pros':'pen';
+    else { const prem=['SS','2B','C','CF'].includes(p.pos); ty=young&&u<.12?'pros':prem?(R()<.62?'glove':'tbl'):(R()<.75?'tbl':'glove'); }
+    const r=p.r, b=(k,d)=>{ if(r[k]!=null)r[k]=clamp(r[k]+d,20,80); };
+    if(!p.isP&&(ty==='glove'||ty==='tbl')){ const ok=ty==='glove'?['SS','2B','C','CF']:['2B','SS','CF','LF','RF'];
+      if(!ok.includes(p.pos)){ p.pos=ty==='glove'?(R()<.6?'SS':R()<.6?'C':'2B'):(R()<.5?'CF':R()<.5?'LF':'RF'); if(['C','2B','SS'].includes(p.pos))p.th='우'; delete p.dsb; dsubBase(p); } }
+    if(ty==='pen'){ p.role='RP'; b('stf',9); b('sta',-12); b('ctl',-2); }
+    else if(ty==='heat'){ if(R()<.6)p.role='RP'; b('stf',12); b('ctl',-9); p.velo=Math.round(((p.velo||0)+1.5+R())*100)/100; }
+    else if(ty==='glove'){ b('def',12); b('pow',-8); b('con',-3); }
+    else if(ty==='tbl'){ b('con',8); b('spd',8); b('pow',-10); }
+    else { p.age=ri(21,23); if(p.isP){ b('stf',7); b('ctl',-6); } else { b('pow',7); b('con',-5); b('eye',-3); } }
+    const gap=(a,w,d)=>{ if(r[a]-r[w]<d){ const m=(r[a]+r[w])/2; r[a]=clamp(m+d/2,20,80); r[w]=clamp(m-d/2,20,80); } }; /* the strength stays clearly above the weakness whatever the base draw */
+    if(ty==='pen')gap('stf','sta',16); else if(ty==='heat')gap('stf','ctl',14); else if(ty==='glove')gap('def','pow',15); else if(ty==='tbl'){ gap('con','pow',12); gap('spd','pow',12); }
+    roundR(p); if(p.isP){ delete p.delivery; p.delivery=pitchDelivery(p); }
+    let T=clamp(N(AQ_MU[ty]+(AQ_LV[lv]||0),3),44,66)+(p.sx||0); /* p.sx (hidden game sense) rides on top of the tools, as in newForeign */ if(T>AQ_TOP)T=AQ_TOP+(T-AQ_TOP)*.5;
+    setOvr(p,Math.min(ty==='pros'?52:AQ_HARD-.05,T)); 
+    p.pot=ty==='pros'?Math.min(AQ_PROS_POT,ovr(p)+ri(7,11)):Math.max(ovr(p),Math.min(p.pot,ovr(p)+1));
+    p.aqTy=ty; return ty; }); }
 function newForeign(kind,opts){
   opts=opts||{};
   const asia=kind==='아시아'; const src=opts.src||(opts.market?'agent':null); const flv=opts.flv||0; const mineFind=src==='scout'&&opts.finder===G.user;
@@ -108,7 +148,8 @@ function newForeign(kind,opts){
   /* 실전 감각(숨은 값): 툴(능력치 측정)로는 안 보이고 경기 기록에만 묻어나는 부분. 스카우트는 툴을 보고, 기록은 실전을 보여 준다.
      그래서 스카우트 평가만 믿으면 '툴은 좋은데 실전에서 약한 선수'를 고르기도 하고, 기록을 잘 읽으면 스카우트가 낮게 본 진짜를 건진다 */
   { const sx=Math.round(clamp(N(0,3.2),-6,6)*10)/10; if(sx){ for(const k in p.r)p.r[k]=clamp(p.r[k]+sx,20,80); p.pot=clamp(p.pot+sx,20,80); roundR(p); } p.sx=sx; }
-  if(asia&&aqCapOn()){ const o=ovr(p); if(o>AQ_SOFT)setOvr(p,Math.min(AQ_HARD,AQ_SOFT+(o-AQ_SOFT)*AQ_K)); p.pot=Math.min(p.pot,Math.max(ovr(p)+1,AQ_POT)); } /* cafe 11-23 (owner): Asian-quota players are mostly 50~60 on the 20-80 scale, but scouting found Golden-Glove-level ones (scout lv6: 1 in 8 above 60, max 67). Above AQ_SOFT is squeezed hard and capped at AQ_HARD (display ~72), potential at AQ_POT; same for user and AI. No RNG; off through the first preseason (aqCapOn) so new worlds match */
+  if(asia&&aqShape(p,reg,lvl[0],opts.age!=null)){} /* 12-12 role type (from the first winter); otherwise the plain cap below */
+  else if(asia&&aqCapOn()){ const o=ovr(p); if(o>AQ_SOFT)setOvr(p,Math.min(AQ_HARD,AQ_SOFT+(o-AQ_SOFT)*AQ_K)); p.pot=Math.min(p.pot,Math.max(ovr(p)+1,AQ_POT)); } /* cafe 11-23 (owner): Asian-quota players are mostly 50~60 on the 20-80 scale, but scouting found Golden-Glove-level ones (scout lv6: 1 in 8 above 60, max 67). Above AQ_SOFT is squeezed hard and capped at AQ_HARD (display ~72), potential at AQ_POT; same for user and AI. No RNG; off through the first preseason (aqCapOn) so new worlds match */
   if(!isP&&!asia)fSpdShape(p); /* import bats: speed by position, not by the overall (22e_body; cafe 11-25, RNG-free, off while the world is built) */
   p.orig=reg; p.adapt=Math.round(clamp(N(50,13),20,80)); if(flaw==='adapt')p.adapt=ri(16,30); if(flaw==='inj')p.inj=clamp(.3+R()*.12,.3,.42); if(flaw)p.flaw=flaw;
   p.prevLvl=lvl[0];
@@ -233,7 +274,7 @@ function fFocusMatch(p,f){ if(!p||!f||f==='all')return true; if(f==='P')return !
 function fFocusOpts(f){ if(!f||f==='all'||R()>=.75)return {}; if(f==='P'||f==='SP'||f==='RP')return {isP:true,_f:f}; return {isP:false,pos:f==='IF'?pick(['1B','2B','3B','SS']):f==='OF'?pick(['LF','CF','RF']):f}; }
 function setIntlFocus(r,f){ if(!IREG[r]||!FFOC.some(x=>x[0]===f))return; (G.intlFocus=G.intlFocus||{})[r]=f; if(f==='all')delete G.intlFocus[r]; }
 /* 매주 스카우트 발굴: 우리는 스카우트망 지역에서, 다른 구단은 스카우트 수준에 따라 */
-function scoutFindWeek(silent){ const o=dobj(G.day); if(!(foreignOpen()||o.m===10||o.m===11))return; G.fmarket=G.fmarket||[]; if(G.fmarket.length>=70)return; const found=[];
+function scoutFindWeek(silent){ const o=dobj(G.day); if(!(foreignOpen()||o.m===10||o.m===11))return; G.fmarket=G.fmarket||[]; if(G.fmarket.filter(id=>!(G.players[id]&&G.players[id].fpt)).length>=70)return; /* review6 12-12 (main RNG): winter top-up candidates (fpt, keyed stream) are not counted, so the weekly main draws run as before carry-foreign */ const found=[];
   if(!G.unemp){ for(const r of Object.keys(IREG)){ const lv=intlLv(r); const isc=intlScoutFor(r); const ch=lv>=1?.13*lv+(isc?isc.skill*.04:0):.03; if(R()<ch){ const asia=IREG[r].asia; const fo=fFocusOpts((G.intlFocus||{})[r]); const q=newForeign(asia?'아시아':'용병',{src:'scout',finder:G.user,flv:lv+(isc?isc.skill/3:0),reg:r,...(fo.isP!=null?{isP:fo.isP}:{}),...(fo.pos?{pos:fo.pos}:{})}); if(fo._f==='SP'){ q.r.sta=Math.max(q.r.sta,60); q.role='SP'; } else if(fo._f==='RP'){ q.r.sta=Math.min(q.r.sta,44); q.role='RP'; } G.fmarket.push(q.id); found.push(q); } } try{ sisLeadWeek(found); }catch(e){} }
   for(const t of G.teams){ if(t.id===G.user)continue; const lv=fScoutLv(t.id); if(R()<.12+lv*.05){ const q=newForeign(R()<.25?'아시아':'용병',{src:'scout',finder:t.id,flv:lv}); G.fmarket.push(q.id); } }
   void silent; /* 발굴 소식은 보내지 않는다: 외국인 시장에서 '우리 스카우트 발굴'로 표시하고 관찰 메모를 자세히 보여 준다 */
@@ -242,7 +283,7 @@ function refreshFMarket(n,drop){
   /* 에이전트 공용 후보를 최소 인원으로 유지하고, 오래 팔리지 않은 후보는 시장을 떠난다(관찰 중이면 남김) */
   G.fmarket=(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null); const W=new Set((G.fwatch||[]).concat(...Object.values(G.fwatchT||{})).map(w=>String(w&&w.id)));for(const w of G.ovw||[])if(!(G.fwNo||[]).some(id=>String(id)===String(w.id)))W.add(String(w.id)); /* 이직 전 구단에 남겨 둔 관찰 명단도 보호(검수 11-09b) */ for(const id of G.fmarket){ const q=G.players[id]; if(q&&((q.fneg&&q.fneg.dl)||q.fExitD===G.day))W.add(String(id)); } /* 우리 답을 기다리는(협상 기한이 남았거나, 지났지만 아직 결과를 처리하지 않은) 후보도 정리·교체에서 뺀다(검수 11-09zl: 월초 정리가 마감 처리보다 먼저 돌아 삭제) */
   for(const id of [...G.fmarket]){ const q=G.players[id]; if(q.fday==null)q.fday=G.day; if(!W.has(String(id))&&G.day-q.fday>80){ G.fmarket=G.fmarket.filter(x=>x!==id); try{ ovpBack(q); }catch(e){} dropP(id); } } /* 팔리지 않은 후보는 해외 후보군으로 돌아간다(해외 활성화 3-3) */
-  const ag=()=>G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.fsrc!=='scout');
+  const ag=()=>G.fmarket.map(id=>G.players[id]).filter(q=>q&&q.fsrc!=='scout'&&!q.fpt); /* review6 12-12 (main RNG): top-up candidates (fpt) are outside the agency counts and drops, so fCandNew() main draws are as before carry-foreign */
   for(let i=0;i<(drop||0);i++){ const old=ag().filter(q=>!W.has(String(q.id))).sort((a,b)=>a.fday-b.fday)[0]; if(!old)break; G.fmarket=G.fmarket.filter(x=>x!==old.id); try{ ovpBack(old); }catch(e){} dropP(old.id); }
   /* 비시즌에는 후보가 넉넉해야 고르는 재미가 있다. 창단 첫해 겨울은 10개 구단이 한꺼번에 찾으므로 더 많이 */
   const fd0=G.startY===G.year&&period()!=='season'; const min=period()==='season'?12:fd0?54:32; /* 풀을 넉넉히(사용자 피드백 11-09f) */ let g=0;
@@ -298,7 +339,7 @@ function signForeign(tid,id){
   foreignSigningLine(p);
   if(p.ovRecruit)ovqRosterJoin(p,tid);
   { const h=foResFor(p); if(!(h&&h.tid===tid))p.rsy=0; } /* 재계약 연차는 그 구단에서 쌓은 것만: 다른 구단이 새로 데려오면 한도 가산 없음(검수 11-06) */
-  story(p,`${tname(tid)} 입단 (${p.foreign==='아시아'?'아시아쿼터':'외국인 선수'}, ${money(p.ask)})`,'move'); p.team=tid; p.sal=p.ask; p.yrs=1; p.fjD=G.day; delete p.fMulti; /* 새 구단 계약은 1년부터. shortcut: 2년 계약 도중 방출해도 다음 해 보장분은 따로 물리지 않는다, 방출 정산을 다년으로 넓힐 때 함께 */ if(G.formY===G.year&&!(p.sf&&p.sf.y===G.year))p.sf={y:G.year,v:clamp(N(0,3),-5,5),m:0}; p.fy=dobj(G.day).m>=10?G.year+1:G.year; if(p.adapt==null)p.adapt=Math.round(clamp(N(50,13),20,80)); try{ arrivalDecline(p,tid); }catch(e){ console.error(e); } /* cafe 12-02: a 30+ overseas veteran's real shape shows after the medical (04c_age_cliff, hash-seeded, off in world build) */
+  story(p,`${tname(tid)} 입단 (${p.foreign==='아시아'?'아시아쿼터':'외국인 선수'}, ${money(p.ask)})`,'move'); p.team=tid; p.sal=p.ask; p.yrs=1; p.fjD=G.day; delete p.fMulti; /* 새 구단 계약은 1년부터. shortcut: 2년 계약 도중 방출해도 다음 해 보장분은 따로 물리지 않는다, 방출 정산을 다년으로 넓힐 때 함께 */ if(G.formY===G.year&&!(p.sf&&p.sf.y===G.year))p.sf={y:G.year,v:clamp(N(0,3),-5,5),m:0}; p.fy=dobj(G.day).m>=10?G.year+1:G.year; if(aqTyOf(p)==='pros'&&p.age<=24&&!mid)p.fMulti=p.fy+1; /* 12-12: a young Asia-quota prospect signs for two seasons at this salary (no re-sign talk next winter); same for every club */ if(p.adapt==null)p.adapt=Math.round(clamp(N(50,13),20,80)); try{ arrivalDecline(p,tid); }catch(e){ console.error(e); } /* cafe 12-02: a 30+ overseas veteran's real shape shows after the medical (04c_age_cliff, hash-seeded, off in world build) */
   const cost=Math.round(p.ask*remainFrac(tid));
   if(mid||G.day>=G.cal.open){ G.sea.fspend[tid]=(G.sea.fspend[tid]||0)+cost; }
   if(mid){ const key=p.foreign==='아시아'?'asiaRepl':'repl'; G.sea[key]=G.sea[key]||{}; G.sea[key][tid]=(G.sea[key][tid]||0)+1; try{ gmInc(tid,'fRep'); }catch(e){} }

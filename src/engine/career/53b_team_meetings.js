@@ -61,25 +61,33 @@ function teamMeetingCreate(kind,y,extra={},tid=G.user){
   const all=G.teamMeetings=G.teamMeetings||{};
   for(const key of Object.keys(all))if(all[key].y<y-2)delete all[key];
   all[id]=M;
-  if(tid===ME())mail('운영팀',TEAM_MEETING_NAMES[kind],'감독실·전력분석팀·스카우트팀이 참석합니다. 방향을 정하지 않으면 스태프 추천대로 진행합니다.',{
-    kind:'회의',imp:true,acts:[{l:'회의 열기',a:'teamMeetingOpen',v:id}]
-  });
+  if(tid===ME()){
+    const keep=TM_MINUTE_KINDS.has(kind);
+    const m=mail('운영팀',keep?'[회의록] '+TEAM_MEETING_NAMES[kind]:TEAM_MEETING_NAMES[kind],
+      keep?tmMinutesBody(M):'감독실·전력분석팀·스카우트팀이 참석합니다. 방향을 정하지 않으면 스태프 추천대로 진행합니다.',{
+        kind:keep?'회의록':'회의',imp:!keep,acts:[{l:keep?'회의록 열기':'회의 열기',a:'teamMeetingOpen',v:id}]
+      });
+    if(keep&&m.id)tmKeepMinutes(m);
+  }
   return M;
 }
 /* the direction in force: the GM's choice, else the staff recommendation */
 function teamMeetingDecision(M){ return M?(M.choice??M.staff??null):null; }
 function teamMeetingReview(y,order){
   if(WORLD_BUILD)return;
-  for(const tid of teamMeetingTeams())teamMeetingReviewFor(y,order,tid);
+  const ids=teamMeetingTeams().filter(tid=>!teamMeetingFind('review',y,tid));
+  if(!ids.length)return;
+  const positions=tmReviewPositions(y);
+  for(const tid of ids)teamMeetingReviewFor(y,order,tid,positions[tid]);
 }
-function teamMeetingReviewFor(y,order,tid){
+function teamMeetingReviewFor(y,order,tid,positions){
   if(teamMeetingFind('review',y,tid))return;
   const pre=teamMeetingPre(tid,y);
   const rows=[];
   if(pre)for(const [id,expected] of Object.entries(pre.rows)){
     const p=G.players[id]||(G.arch?.[id]&&archP(G.arch[id]));
     if(!p)continue;
-    const h=seasonTotal(p,y,'1군');
+    const h=seasonTotalT(p,y,'1군',tid);
     if(!h||(h.pa||0)+(h.outs||0)===0)continue;
     const war=warOf(h,p);
     rows.push({id:p.id,name:p.name,war,expected,delta:war-expected});
@@ -90,10 +98,10 @@ function teamMeetingReviewFor(y,order,tid){
     const h=seasonTotal(p,y,'퓨처스'); /* 2nd-team lines are stored as '퓨처스' */
     return h?[{id:p.id,name:p.name,slot:pSlot(p),war:warOf(h,p)}]:[];
   }).sort((a,b)=>b.war-a.war||a.id-b.id).slice(0,5);
-  const rank=order.findIndex(x=>x.tid===tid)+1;
+  const rank=order.findIndex(x=>x.tid===tid)+1, brief=tmReviewBrief(tid,y,order[rank-1],positions);
   const forecast=pre?pre.rank:(G.proj||[]).indexOf(tid)+1;
   teamMeetingCreate('review',y,{rank,forecast,depth,dev,over:rows.filter(x=>x.delta>0).slice(0,3),
-    under:rows.filter(x=>x.delta<0).reverse().slice(0,3),staff:dev[0]?.id??null},tid);
+    under:rows.filter(x=>x.delta<0).reverse().slice(0,3),staff:dev[0]?.id??null,brief},tid);
 }
 function teamMeetingStaffMarket(tid,wish){
   const t=team(tid);
@@ -108,7 +116,10 @@ function teamMeetingMarket(kind,y){
     const slots=(m?.pen??50)>=63?thin.filter(x=>x.slot==='SP'||x.slot==='RP'):thin;
     const wish=slots[0].slot;
     const end=kind==='fa'?dnum(y+1,1,25):null;
-    teamMeetingCreate(kind,y,{wish,end,staff:teamMeetingStaffMarket(tid,wish)},tid);
+    const staff=teamMeetingStaffMarket(tid,wish);
+    const extra={wish,end,staff};
+    if(kind==='fa'&&G.fa)extra.brief=tmFaBrief(tid,y,wish,staff);
+    teamMeetingCreate(kind,y,extra,tid);
   }
 }
 /* the meeting's direction is in force (any club) */
@@ -132,11 +143,13 @@ function teamMeetingChoose(id,value){
     const pid=+value;
     if(!(M.dev||[]).some(x=>x.id===pid))return false;
     M.choice=pid;
+    tmWriteMinutes(M);
     return true;
   }
   const choices=M.kind==='draft'?TEAM_DRAFT_DIRECTIONS:TEAM_MARKET_DIRECTIONS;
   if(!Object.hasOwn(choices,value))return false;
   M.choice=value;
+  tmWriteMinutes(M);
   return true;
 }
 /* shared lookup for every club (the user's former club keeps its meeting while AI runs it); unemployment only gates the user's UI */
@@ -206,12 +219,15 @@ function teamMeetingStaffDraft(tid){
 }
 function teamMeetingDraft(y){
   if(WORLD_BUILD)return;
-  for(const tid of teamMeetingTeams())if(!teamMeetingFind('draft',y,tid))teamMeetingCreate('draft',y,{staff:teamMeetingStaffDraft(tid)},tid);
+  for(const tid of teamMeetingTeams())if(!teamMeetingFind('draft',y,tid)){
+    const staff=teamMeetingStaffDraft(tid);
+    teamMeetingCreate('draft',y,{staff,brief:tmDraftBrief(tid,y,staff)},tid);
+  }
 }
 function teamMeetingDaily(day){
   if(WORLD_BUILD)return;
   const y=G.year, w=sponSeason()-1;
-  if(day===G.cal.draft-7)teamMeetingDraft(y);
+  if(day>=G.cal.draft-14&&day<G.cal.draft&&!G.draft?.done)teamMeetingDraft(y);
   if(G.last?.y===w&&day>=dnum(w,11,28)&&day<teamMeetingForeignEnd(w))teamMeetingMarket('foreign',w);
   if(G.fa?.closed||day>=dnum(w+1,1,25))for(const tid of teamMeetingTeams())teamMeetingMarketFinish(teamMeetingFind('fa',w,tid));
   if(day===G.cal.open)for(const tid of teamMeetingTeams())teamMeetingMarketFinish(teamMeetingFind('foreign',y-1,tid));

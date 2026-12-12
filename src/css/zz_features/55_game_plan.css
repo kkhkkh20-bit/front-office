@@ -334,7 +334,8 @@
 /* pitch */
 .gp-lf.fmp{margin:4px 0}
 .fmp-box{position:relative;container-type:inline-size;aspect-ratio:4/5;width:min(100%,calc((100vh - var(--fmp-off,292px))*.8));width:min(100%,calc((100dvh - var(--fmp-off,292px))*.8));margin:0 auto;border-radius:4px;overflow:hidden;background:#346c2b}
-.fmp-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fmp-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.fmp-accent{fill:color-mix(in srgb,var(--tc,#58747b) 74%,#a4b7b9);opacity:.43}
 .fmp-at{position:absolute;width:19cqw;transform:translate(-50%,-50%);z-index:1}
 .fmp-at .fmc{max-width:none}
 .fmp-at .fmc-ph{height:14cqw}
@@ -480,7 +481,7 @@
 .gav-s{display:inline-block;padding:0 6px;border-radius:3px;font-size:11px;font-weight:700}.gav-s.ok{background:#1f3a2a;color:#8fe0a9}.gav-s.no{background:#3a2a1f;color:#f0b98f}
 @media (max-width:520px){.gp-nxr,.gp-hrow{flex-wrap:wrap}.fmr-hb{width:30px}.gp-v5 .fmr-b{grid-template-columns:minmax(0,1fr) 30px auto auto}}
 /* 12-07 v6 (owner ref 77): perspective stadium field, wide box on PC, tall box on phones; card centers follow the fielders' arc */
-.gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100vh - var(--fmp-off,334px))*4/3));width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#2b3644}
+.gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100vh - var(--fmp-off,334px))*4/3));width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#203832}
 .gp-v5 .fmp-at{--gp-x:50%;--gp-y:50%}
 .gp-v5 .fp-CF{--gp-x:50%;--gp-y:15%}.gp-v5 .fp-LF{--gp-x:16%;--gp-y:23%}.gp-v5 .fp-RF{--gp-x:84%;--gp-y:23%}
 .gp-v5 .fp-SS{--gp-x:33%;--gp-y:38%}.gp-v5 .fp-2B{--gp-x:67%;--gp-y:38%}.gp-v5 .fp-P{--gp-x:50%;--gp-y:52%}
@@ -539,6 +540,11 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
   .gp-board-controls .gp-fatigue-policy{gap:4px}
   .gp-board-controls .gp-fatigue-policy .seg button{padding-inline:6px}
   .gp-board-controls [data-list-action="gpFieldHand"]{grid-column:1/-1}
+  /* UI audit 12-12 item 5: rest policy gets its own row so 적극/보통/최소 stay on one line */
+  #app .gp-board-controls .gp-fatigue-policy{grid-column:1/-1;min-width:0}
+  #app .gp-board-controls .gp-fatigue-policy>small{white-space:nowrap;font-size:12px}
+  #app .gp-board-controls .gp-fatigue-policy .seg{flex:1 1 auto;display:flex}
+  #app .gp-board-controls .gp-fatigue-policy .seg button{flex:1 1 0;white-space:nowrap;font-size:13px}
   #app .gp-board-controls select{width:100%!important;max-width:none!important;min-width:0;text-overflow:ellipsis}
 }
 
@@ -573,3 +579,7 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
   .gp-rule-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:901px){.gp-v5 .gp-def>.gp-tcol{overflow:auto}}
+
+/* UI audit 12-12 item 16: no manager -> reason + shortcut to manager hiring */
+#app .empty-state.gp-nomgr{flex-direction:column;align-items:flex-start;gap:8px;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+#app .empty-state.gp-nomgr>p{color:var(--ink)}

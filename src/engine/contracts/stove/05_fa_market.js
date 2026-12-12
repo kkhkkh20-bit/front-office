@@ -126,7 +126,12 @@ function faMeetingRoll(seed,fn){
     if(marks)G.faMkR=marks; else delete G.faMkR;
   }
 }
-function faDayRun(day){if(faDecisionBlock())return;
+/* review 7: a meeting quote that wins a signing is applied after every normal-market decision of the day (faDayRun), on its own seeded stream,
+   so which club's quote won never changes later FAs' interest rolls, bids or signing draws that day (main R() order). */
+let _faMeetQ=null;
+function faMeetFlush(day){ const Q=_faMeetQ; _faMeetQ=null; for(const q of Q||[]){ const p=G.players[q.id]; if(!p||p.team!=null||!(G.fa.pool||[]).includes(q.id))continue; withRng(rngHash('faMeetSign',G.year,day,q.id),()=>faSign(p,q.offers,null,q.best)); } }
+function faDayRun(day){if(faDecisionBlock())return; _faMeetQ=WORLD_BUILD>0?null:[]; try{ faDayRun0(day); faMeetFlush(day); }finally{ _faMeetQ=null; } }
+function faDayRun0(day){
   const F=G.fa; const since=day-F.openDay; if(!(WORLD_BUILD>0)&&day>=F.openDay&&F.aiRoom!==F.y0){ F.aiRoom=F.y0; for(const t of G.teams){ if(t.id===G.user&&!G.unemp)continue; withRng(rngHash('faAiRoom',F.y0,t.id),()=>{ try{ aiFaRoom(t.id); }catch(e){} }); } } /* seeded: trims may start waivers; main R() order unchanged. Markets already open run it on the next day */
   /* 우리 구단 이름의 AI 제안은 없어야 한다: 이직해 온 구단의 전임 단장이 낸 제안이 남아 있으면, 단장 모르게 그 조건으로 계약돼 버린다 */
   if(!G.unemp&&F.ai)for(const id in F.ai){ if(F.ai[id]&&F.ai[id][G.user])delete F.ai[id][G.user]; }
@@ -155,8 +160,8 @@ function faDayRun(day){if(faDecisionBlock())return;
     // Supplemental quotes can compete when the ordinary market is ready to sign.
     // They never enter bid/interest state or create a signing-roll slot on a later day.
     const po=ovr(p), meeting=[];
-    // Protect the user's negotiations and the ordinary departure-interview draw.
-    const canMeet=!WORLD_BUILD&&p.faFrom!==ME()&&!faOfferLive(id);
+    // Protect the user's live negotiation. FAs from every club, ours included, get rival quotes on the same terms (parity, review 7).
+    const canMeet=!WORLD_BUILD&&!faOfferLive(id);
     for(const t of G.teams){ if((t.id===G.user&&!G.unemp)||ai[t.id]||rz&&rzI[t.id])continue; const own=t.id===p.faFrom;
       /* 애매한 선수는 원소속 구단도 서두르지 않는다: 시장 반응을 본 뒤(협상 50일 이후) 낮춰 부른다 */
       if(own&&po<50&&since<50)continue;
