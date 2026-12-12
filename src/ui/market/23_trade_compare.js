@@ -141,11 +141,24 @@ function markHints(root){ if(!root)return; root.querySelectorAll('p.small.muted,
   root.querySelectorAll('section.card').forEach(sec=>{ const H=[...sec.querySelectorAll('.hint')].filter(h=>h.closest('section.card')===sec); if(!H.length)return;
     const rest=[...sec.children].filter(c=>!c.matches('h2,h3,.eyebrow,.hint,.hi-i')&&!(c.matches('.row.between')&&!c.querySelector('button:not(.hi-i),input,select,b,.pill,.num')));
     if(rest.length)return; H.forEach(h=>h.classList.remove('hint')); sec.querySelectorAll('.hi-i').forEach(i=>{ if(i.closest('section.card')===sec)i.remove(); }); });
-  mergeHints(root); }
+  hqSweep(root); mergeHints(root); }
+/* help-q 12-13 (owner: '설명은 빼고 물음표로'): an explanatory sentence sitting under/next to a label moves into a '?' on that label.
+   Kept visible: values (no sentence ending), warnings that need action now (deadline, over cap, blocked reason), demands, anything with controls */
+const HQ_SEL='.ngl>i, .ngl>small, div.small.muted, span.small.muted, div.muted.small, span.muted.small, small.muted, i.muted, .sub.muted, .sdesc, .dnote';
+function hqKeep(t){ return /기한|마감|까지 (결정|답|제출)|되돌릴 수 없|취소할 수 없|복구할 수 없|넘었|넘습니다|초과|모자랍니다|부족합니다|할 수 없|수 없습니다|막혀|요구/.test(t); }
+function hqSweep(root){ if(!root)return; root.querySelectorAll(HQ_SEL).forEach(el=>{ if(el.dataset.hk||el.classList.contains('keep'))return;
+    if(el.closest('.mailbody,.news,table,.mrow,.ibr,.fdt,.dl-empty,.td,.quote,[role=alert],[role=status],#tipb,.toast,.warn,.bad'))return;
+    if(el.querySelector('button,input,select,a,table,svg,b,strong,.pill,.num,img'))return;
+    const t=(el.textContent||'').replace(/\s+/g,' ').trim(); if(t.length<16||!/(니다|세요|됩니다|합니다)[.)]?$/.test(t)||hqKeep(t))return;
+    let host=el.previousElementSibling; if(!(host&&host.matches('b,strong,label,h3,h4,.lbl,.ttl,.nm,.sec,.eyebrow')&&!host.querySelector('input,select')))host=null;
+    if(!host){ const par=el.parentElement; const f=par&&par.firstElementChild; if(f&&f!==el&&f.matches('b,strong,label,.lbl,.ttl')&&!f.querySelector('input,select'))host=f; }
+    if(!host)return; el.dataset.hk='1'; el.classList.add('hint');
+    let ic=host.querySelector(':scope>.hi-i'); if(ic){ if(!(ic.dataset.tip||'').includes(t))ic.dataset.tip=(ic.dataset.tip?ic.dataset.tip+'\n\n':'')+t; return; }
+    host.insertAdjacentHTML('beforeend',hq(t,(host.textContent||'').trim().slice(0,20))); }); }
 /* 도움말 ⓘ 줄이기(UI 검수 2026-11-15 1-4): 한 구역(가장 바깥 카드, 설정은 묶음 칸) 안에 ⓘ가 여러 개면 맨 위 하나로 합친다.
    지운 ⓘ의 설명은 남는 ⓘ 말풍선에 차례로 붙여 내용은 그대로 둔다. 표 머리글 안의 ⓘ는 그 열 설명이라 그대로 둔다 */
 function hintGroup(el,root){ const g=el.closest('[data-hgrp],.setc'); if(g&&root.contains(g))return g; let c=el.closest('section.card,.card'), up=c; while(up&&up!==root){ up=up.parentElement&&up.parentElement.closest('section.card,.card'); if(up&&root.contains(up)&&up!==root&&!up.matches('.sheet'))c=up; else break; } return c&&root.contains(c)?c:null; }
-function mergeHints(root){ if(!root)return; const G2=new Map(); root.querySelectorAll('.hi-i').forEach(i=>{ if(i.closest('table,.mailbody'))return; const g=hintGroup(i,root); if(!g)return; if(!G2.has(g))G2.set(g,[]); G2.get(g).push(i); });
+function mergeHints(root){ if(!root)return; const G2=new Map(); root.querySelectorAll('.hi-i').forEach(i=>{ if(i.closest('table,.mailbody')||i.classList.contains('hq'))return; /* help-q: a label's own '?' stays on its label */ const g=hintGroup(i,root); if(!g)return; if(!G2.has(g))G2.set(g,[]); G2.get(g).push(i); });
   G2.forEach((L,g)=>{ if(L.length<2)return; const keep=L[0], nz=s=>s.replace(/[\d.,]+/g,'#'); let tips=(keep.dataset.tip||keep.getAttribute('title')||'').split('\n\n').filter(Boolean);
     L.slice(1).forEach(i=>{ (i.dataset.tip||i.getAttribute('title')||'').split('\n\n').filter(Boolean).forEach(t=>{ if(!tips.map(nz).includes(nz(t)))tips.push(t); }); i.remove(); });
     keep.dataset.tip=tips.join('\n\n'); keep.removeAttribute('title'); const gh=g.querySelector(':scope>.set-g'); if(gh){ keep.classList.remove('solo'); gh.appendChild(keep); } /* 설정 묶음은 묶음 제목(진행·저장·구단·기록) 옆에 */ keep.setAttribute('aria-label','이 구역 설명 보기'); }); }
@@ -154,8 +167,14 @@ function tipShow(el){ let b=document.getElementById('tipb'); if(!b){ b=document.
   if(b._for===el&&b.classList.contains('on')){ tipHide(); return; } b._for=el; b._y=scrollY; b.textContent=el.dataset.tip||el.getAttribute('title')||''; b.classList.add('on');
   const z=uiZ(); const r=el.getBoundingClientRect(); const W=Math.min(320,innerWidth/z-24); b.style.maxWidth=W+'px'; const bw=Math.min(W,b.offsetWidth)*z,bh=b.offsetHeight*z; let x=r.left+r.width/2-bw/2; x=Math.max(12,Math.min(innerWidth-bw-12,x)); const below=r.bottom+bh+16<innerHeight; /* 화면 좌표는 확대 배율로 나눠 스타일 px로 */
   b.style.left=(x+scrollX)/z+'px'; b.style.top=((below?r.bottom+8:r.top-bh-8)+scrollY)/z+'px'; b.classList.toggle('up',!below); b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px'); }
+/* help-q 12-13 (owner): labels stay the bare term; the explanation goes into a small '?' (hover on PC, tap on phone). hqLab sub: string = all in the tip, {v,t} = v stays visible (values, warnings that need action) */
+function hq(t,l){ t=String(t==null?'':t).replace(/<[^>]*>/g,'').trim(); return t?`<button type="button" class="hi-i hq" data-tip="${esc(t)}" aria-label="${l?esc(l)+' ':''}설명 보기">?</button>`:''; }
+function hqLab(l,sub){ const o=!sub?{}:typeof sub==='object'?sub:{t:sub}; return `<b>${l}${hq(o.t,String(l).replace(/<[^>]*>/g,''))}</b>${o.v?`<i>${o.v}</i>`:''}`; }
 function tipHide(){ const b=document.getElementById('tipb'); if(b){ b.classList.remove('on'); b._for=null; } }
-if(typeof document!=='undefined'){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]'); if(t){ e.preventDefault(); e.stopPropagation(); tipShow(t); return; } if(!(e.target.closest&&e.target.closest('#tipb')))tipHide(); },true); addEventListener('scroll',()=>{ const b=document.getElementById('tipb'); if(b&&b.classList.contains('on')&&Math.abs(scrollY-(b._y||0))>40)tipHide(); },{passive:true}); }
+if(typeof document!=='undefined'){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]'); if(t){ e.preventDefault(); e.stopPropagation(); if(!t._hov)tipShow(t); return; } if(!(e.target.closest&&e.target.closest('#tipb')))tipHide(); },true); { const hv=()=>typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches; /* PC: hover opens the same bubble */
+  document.addEventListener('mouseover',e=>{ if(!hv())return; const t=e.target.closest&&e.target.closest('.hi-i'); if(!t||t._hov)return; const b=document.getElementById('tipb'); t._hov=1; if(!(b&&b._for===t&&b.classList.contains('on')))tipShow(t); });
+  document.addEventListener('mouseout',e=>{ const t=e.target.closest&&e.target.closest('.hi-i'); if(!t||!t._hov||(e.relatedTarget&&t.contains(e.relatedTarget)))return; t._hov=0; const b=document.getElementById('tipb'); if(b&&b._for===t)tipHide(); }); }
+  addEventListener('scroll',()=>{ const b=document.getElementById('tipb'); if(b&&b.classList.contains('on')&&Math.abs(scrollY-(b._y||0))>40)tipHide(); },{passive:true}); }
 
 /* ---------- 화면 안 탭 ---------- */
 function inTabs(key,tabs,def){ const cur=(UI.it||{})[key]||def||tabs[0][0]; const ok=tabs.some(t=>t[0]===cur)?cur:tabs[0][0];
