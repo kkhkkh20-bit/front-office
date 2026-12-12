@@ -21528,6 +21528,14 @@ T('[장기 12-12] 신생 구단: 창단 때 내년 도전 계획, 유예 세 시
   const E=ecoIdx; ok(expFundOf(t,t.born)===Math.round(6000*E(t.born))&&expFundOf(t,t.born+1)===Math.round(5000*E(t.born+1))&&expFundOf(t,t.born+2)===Math.round(4000*E(t.born+2))&&expFundOf(t,t.born+3)===0&&expFundOf(t,t.born-1)===0,'연차별 창단 지원');
   ok(G.teams.filter(x=>x.id!==tid).every(x=>expFundOf(x)===0),'기존 구단에 창단 지원');
   const b=t.born, s=sponSeason(); try{ t.born=s+10; const c0=supportCap(t); t.born=s; const r0=__rngState(); const c1=supportCap(t); ok(__rngState()===r0,'난수 사용'); ok(c1-c0===expFundOf(t,s)&&c1>c0,'지원 한도 '+c0+'→'+c1); }finally{ t.born=b; } });
+T('[장기 12-12] 신생 구단 특별지명 선수는 첫 시즌이 끝날 때까지 트레이드할 수 없다(유저·AI 같음, 다른 구단으로 옮기면 풀림, 기록 없는 예전 저장은 그대로)',()=>{ fresh();
+  const p=domestic(G.teams.find(x=>x.id!==G.user).id).find(q=>tradeEligible(q)), tid=p.team, y=G.year;
+  ok(!expSdLock(p)&&tradeEligible(p),'준비: 기록 없는 선수는 트레이드 가능');
+  p.expSd={t:tid,y}; ok(expSdLock(p)&&sdLock(p)&&!tradeEligible(p),'첫 시즌 중 트레이드 가능'); ok(/특별지명/.test(sdLockWhy(p)),'안내 문구');
+  p.expSd={t:tid,y:y+1}; ok(!tradeEligible(p),'창단 겨울(첫 시즌 전) 트레이드 가능');
+  p.expSd={t:tid,y:y-1}; ok(tradeEligible(p),'첫 시즌 뒤에도 묶임');
+  p.expSd={t:tid===0?1:0,y}; ok(tradeEligible(p),'다른 구단 소속인데 묶임');
+  const u=domestic(G.user).find(q=>tradeEligible(q)); u.expSd={t:G.user,y}; ok(!tradeEligible(u),'유저 구단 특별지명 선수도 같은 규칙'); delete u.expSd; delete p.expSd; });
 T('[장기 12-12] 신생 구단 특별지명은 연봉을 비용으로 보지 않고 즉시 전력 순(expSdVal)으로 고르며 주 난수를 쓰지 않는다',()=>{ fresh(); expPropose(); const E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false;
   const tid0=G.teams.length, ot=G.teams.find(x=>x.id!==G.user); const p=domestic(ot.id).find(x=>!x.prospect); const s0=p.sal, r0=__rngState();
   const v1=expSdVal(ot,p); p.sal=s0+5000; const v2=expSdVal(ot,p); p.sal=s0; ok(v1===v2&&__rngState()===r0,'연봉이 지명 가치에 들어감/난수 사용');
