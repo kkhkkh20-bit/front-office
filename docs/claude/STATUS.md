@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## League statistics
+
+- `stats-tables-1212-ready`: [checks and captures](stats-tables-1212/README.md).
+
 ## Team meetings
 
 - meetings-1212-ready is based on main e6082bbe6. Season review, pre-FA and draft briefs are recorded in the inbox. See [verification and captures](meetings-1212.md).

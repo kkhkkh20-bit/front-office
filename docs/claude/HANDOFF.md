@@ -489,3 +489,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Both builds, static (14,033 declarations), the two stage 5 regressions, high-school rules (94/94), and 11-09b (28/28) passed. Playwright checked school history and recruiting odds at 1366×768 and 390×844. PC document height and phone horizontal fit passed.
 - Full new-game state matched rebuilt main b078df67c, including 1,511,169 main draws and next value 0.45699127251282334. Three seeds also matched all pre-play hashes and main RNG through opening +40. New live history snapshots are intentionally present in the save during play.
 - 12-11 passed 128/129. The directed-steal versus hold test failed with three uncancelled attempts on both this branch and a clean main b078df67c on targeted reruns.
+
+## 2026-12-12 — stats-tables-1212-ready
+
+- Source commit `4daf36b6e` on main `4968efef3`. Five sortable, filterable regular-season records tables. Uses actual league totals, observed park effects where available, and the pitch and batting ledgers for pitch details. No engine or save changes.
+- Build, static, statistics regression (2/2), `12-11` (129/129), `11-09b` (29/29), three-seed direct same-output and full fresh-world identity passed. The built engines matched byte-for-byte. See [validation and ten captures](stats-tables-1212/README.md).
