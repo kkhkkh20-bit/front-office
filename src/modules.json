@@ -24,6 +24,7 @@
       "src/engine/matches/09_broadcast_context.js",
       "src/engine/progression/07_daily.js",
       "src/engine/league/08_season_events.js",
+      "src/engine/league/08a_regular_ties.js",
       "src/engine/contracts/08_market_engine.js",
       "src/engine/contracts/stove/01_retirement.js",
       "src/engine/contracts/stove/01c_staff_offer.js",
