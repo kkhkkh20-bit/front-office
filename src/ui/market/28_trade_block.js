@@ -29,7 +29,7 @@ function blockCenter(view){ const open=tradeOpen(); const OS=(G.offers||[]);
     ${mineRows||emptyState('내놓은 선수가 없습니다.',['선수단에서 고르기','tab','roster'])}</section>`;
   const secLg=`<section class="card bk-sec"><div class="row between bk-head"><h2 class="sec"><span class="bk-long">다른 구단 </span>매물 ${ai.length}명<button type="button" class="hi-i" data-tip="매물로 나온 선수는 그 구단이 정리하고 싶은 선수라 시세보다 싸게 거래됩니다. 급매는 더 쌉니다. 매물 등록은 최대 6주 동안 유지됩니다.">i</button></h2><div class="chips">${[['all','전체'],['urg','급매'],['p','투수'],['b','야수']].map(([k,l])=>`<button data-a="blkF" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div></div>
     ${PGb.items.join('')||'<p class="small muted">매물 없음</p>'}${PGb.bar}</section>`;
-  const top=!open?'<div class="note">트레이드 기간 아님 · 매물 정리는 미리 가능</div>':deadlineBanner();
+  const top=!open?'<div class="note">트레이드 기간 아님 · 매물 정리는 미리 가능</div>':deadlineBanner(1);
   if(view==='off')return top+secOff; if(view==='mine')return top+secMine; if(view==='lg')return top+secLg;
   if(fmOn())return top+`<div class="fmcols bk-pc">${secLg}<div class="bk-side">${secOff}${secMine}</div></div>`; /* PC: 세 칸을 탭 없이 나란히 */
   const bt=inTabs('blkv',[['off',`받은 제안 ${OS.length}`],['mine',`우리 매물 ${mine.length}`],['lg',`다른 구단 매물 ${ai.length}`]],OS.length?'off':'lg');
