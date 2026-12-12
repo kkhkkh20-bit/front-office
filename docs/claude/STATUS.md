@@ -2,36 +2,15 @@
 
 Updated 2026-12-12.
 
-## review89-fix-1212-ready
+## mobile-cols-1212-ready
 
-- Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
-
-## staff-world-1212-ready
-
-- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
-- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
-
-## editor-bulk-1212-ready
-
-- Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
-
-## pitch-calib-1212-ready
-
-- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
-
-- prospect-1212-ready: [prospect report](prospect-1212.md).
-
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
-
-## trait-show-1212-ready
-
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
-
-## fgn-guide-1212-ready
-
-- On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
-- Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
+- Based on main 187a92b6b. UI implementation 6ad2af563 + device-local public presets 5c9ced156; test fixture restores 87b82bcc1 / 1171b7e40. [Report and captures](mobile-cols-1212.md).
+- At <=600px, the roster column button stays outside the compact filter strip and opens the shared native list-settings bottom sheet. Checkboxes, 44px arrow buttons, reset, modal focus containment/return. Desktop roster inline settings remain intact. Public rosters retain scouting disclosure; all five statistic tables share the picker.
+- Desktop danjang-rcols is preserved; phone uses danjang-rcols-phone, separate caches and named views. Public presets derive from each device's persisted columns, including reset and reload. Statistics use tab-specific profiles and separate pitcher/batter pitch detail.
+- Serial final checks PASS: both builds; static 14,693; roster33; 12-11 130; migration34; complete newGame/main RNG. Column UI covers390/600/601/1366, presets, touch, persistence, focus, disclosure and unchanged game/main RNG. Actual four-day statistic UI check passes both requested sizes and all five tabs.
+- Engine/core/module sources are byte-identical to base main. Preserve EXP1212 helper (d1532a7e5), native hold/steal and pro-market return setup (a4e7efbbf), and the current traitVisibility partial/full/history/own/privacy assertions when integrating. Report records initial failures and repairs; no weakened assertions or game-rule fixes.
+- Top patch note and screenshots committed. No PR, Actions, main push or deployment in this task.
 
 ## Working constraints
 
-Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
+Own worktrees only; never switch/reset/stash/clean another checkout. No index.html, dist/, site/, node_modules, artifacts/ or private samples in commits. Merge main, no rebase/force. Heavy checks serially. Prior handoffs remain in HANDOFF.md.
