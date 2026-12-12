@@ -22206,6 +22206,41 @@ T('[에이전시 소개 12-12] 에이전시는 리그 외국인 중앙값 근처
   if(g){ const w0=ovqRosterContractWhy(g); const old=g.kop; g.kop=agcWin('fm',g); const w1=ovqRosterContractWhy(g); if(old)g.kop=old; else delete g.kop; ok(/보장 계약/.test(w0)&&!/보장 계약/.test(w1),'보장 계약도 에이전시 주선 기간에는 풀린다 '+w0+' / '+w1); }
   const t2=G.user; for(const k of ['ns'])agcState(k,t2).rel=100; const U=agcIntro('ns',3,t2,agcClients('ns'),need); ok(U.every(e=>agcEst('ns',e)>=bar-AGC_SLACK[3]),'우리 구단도 같은 기준');
 });
+T('[prospect-1212 성장] 성적·훈련·정체에 따른 육성과 옛 저장 이력, 주 난수 보존',()=>{
+  fresh(); const src=playersOf(G.user).find(p=>!p.foreign&&!p.isP), other=G.teams.find(t=>t.id!==G.user).id;
+  const p={...src,age:19,pot:62}, q={...p,team:other}, old={...p,age:25}, flat={...p,prospectStall:{y:G.year-1,n:1}};
+  for(const x of [p,q,old,flat]){delete x.prospectReviews; delete x.prospectBloomY;}
+  const state=__rngState(), calls=__rngCalls(), evidence={age:19,form:{z:2,n:200},training:.4,flat:false};
+  WORLD_BUILD++; try{prospectYearReview(p,evidence); ok(p.pot===62&&!p.prospectReviews,'세계 생성 변경');}finally{WORLD_BUILD--;}
+  prospectYearReview(p,evidence); prospectYearReview(q,evidence); prospectYearReview(old,{...evidence,age:25});
+  prospectYearReview(flat,{...evidence,form:{z:-1,n:200},training:0,flat:true});
+  ok(p.pot===q.pot&&p.pot>old.pot&&flat.pot<62,'구단 공통, 나이와 정체 반영');
+  const saved=JSON.stringify(p); prospectYearReview(p,evidence);
+  ok(JSON.stringify(p)===saved&&p.prospectReviews.length===1,'같은 시즌 중복');
+  ok(__rngState()===state&&__rngCalls()===calls,'주 난수 변경');
+});
+T('[prospect-1212 성장] 낮은 잠재력의 늦깎이 경로는 24~27세 한 번, 주 난수 없이 적용한다',()=>{
+  fresh(); const src=playersOf(G.user).find(p=>!p.foreign&&!p.isP), state=__rngState(), calls=__rngCalls();
+  let hit=0;
+  for(let i=0;i<400;i++){
+    const p={...src,id:100000+i,pot:49,realK:.4}; delete p.prospectBloomY;
+    for(let age=24;age<=27;age++)if(prospectLateRise(p,age)){
+      hit++; ok(p.pot>=54&&p.pot<=57&&p.realK>=.86&&!prospectLateRise(p,age),'상승 폭·한 번만');
+    }
+  }
+  ok(hit>=15&&hit<=52,'400명 중 늦깎이 '+hit);
+  ok(__rngState()===state&&__rngCalls()===calls,'주 난수 변경');
+});
+T('[prospect-1212 드래프트] 컴바인·관찰은 어린 선수의 잠재력 오차를 좁힌다',()=>{
+  fresh(); const p=draftBoardPool().find(p=>clubScoutFor(G.user,p)), tid=G.user;
+  ok(p,'드래프트 후보'); const la=youngPotSd({...p,age:18}), oa=youngPotSd({...p,age:23});
+  const s=clubScoutFor(tid,p), state=__rngState(); G.day=combineDay();
+  const prior=prosSd(s,p); combineMigrate(); const after=prosSd(s,p);
+  ok(la>oa&&oa>1,'나이별 추정 폭');
+  ok(after<=prior&&Math.abs(after/prior-combinePublicFactor(p))<1e-9,'컴바인 범위');
+  ok(__rngState()===state,'주 난수 변경');
+});
+
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
