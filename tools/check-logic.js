@@ -20042,8 +20042,10 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
     stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs); };
     // old to new: keep the fielders in the same spots in this steal-RNG fixture.
     bpTacticsStart=(pos,r,a,axes,x,side)=>start(pos,r,a,axes?.sp==='hold'?{...axes,sp:'none'}:axes,x,side);
-    try{ __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
-    finally{ mgSt=st; stealAdj=adj; bpTacticsStart=start; rngHash=rh; withRng=wr; }
+    const styles=PLAYER_STYLES;
+    // old→new: isolate ordinary steal draws from new trait-generated attempts, whose success draw is keyed.
+    try{ PLAYER_STYLES=0; __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
+    finally{ PLAYER_STYLES=styles; mgSt=st; stealAdj=adj; bpTacticsStart=start; rngHash=rh; withRng=wr; }
     return T;
   };
   let cancels=0;
@@ -22942,6 +22944,10 @@ T('[perf-late 12-12] 트레이드 평가 구간의 프랜차이즈 예외 선수
   p0.hist[p0.hist.length-1].t='ZZ'; p0.sal+=9; p0.tmpX={a:1}; delete p0.name; G.players['9999991']={id:9999991,name:'x'}; undo();
   ok(JSON.stringify(G)===before,'rollback restores every player field and old career row'); ok(G.players[p0.id]===keep,'player object keeps its identity');
 });
+function ovsPlateFixture(){
+  DEMO.on=false;buildWorld({lite:true});ovlInit();wpsMigrate();ovsWorldStart();
+  G.day=ovgWin()[0]-1;return G;
+}
 T('[ovs-league1-1212 해외 리그] 5개 리그 경기 합과 타자·투수 기록이 일치하고 같은 날은 재처리하지 않는다',()=>{
   ovsPlateFixture();const state=__rngState(), calls=__rngCalls(), [a,b]=ovgWin(), old=JSON.stringify(G.ovr.L[0].L);
   for(let day=a-1;day<=b;day++){G.day=day;ovgDaily();}
