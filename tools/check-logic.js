@@ -20023,7 +20023,7 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
   const D=gplDefault(); D.field.rules=[gpFieldRule('base',{sp:'hold'})];
   ok(gpSubmit(D).lines.some(x=>x.k==='field'),'견제 강화 합의');
   for(const q of playersOf(ai).filter(q=>!q.isP))q.r.spd=95;
-  const save=JSON.stringify(G), st=mgSt, adj=stealAdj, start=bpTacticsStart, rh=rngHash, wr=withRng;
+  const save=JSON.stringify(G), st=mgSt, adj=stealAdj, start=bpTacticsStart, rh=rngHash, wr=withRng, styles=PLAYER_STYLES;
   /* Observe the real cancellation side stream. Post-review hold no longer checks whether the order was manual. */
   const run=(hold,seed)=>{
     G=JSON.parse(save);
@@ -20042,8 +20042,9 @@ T('[12-11 수비 규칙] 견제 강화는 도루 시도·성공의 주 난수 �
     stealAdj=(r,fs)=>{ T.after[T.starts.length-1]=__rngCalls(); return adj(r,fs); };
     // old to new: keep the fielders in the same spots in this steal-RNG fixture.
     bpTacticsStart=(pos,r,a,axes,x,side)=>start(pos,r,a,axes?.sp==='hold'?{...axes,sp:'none'}:axes,x,side);
-    try{ __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
-    finally{ mgSt=st; stealAdj=adj; bpTacticsStart=start; rngHash=rh; withRng=wr; }
+    // Old: the fixture had only native steals. New: rolled steal traits can create extra side-stream successes; isolate native hold cancellation here (the traits-specific cases remain below).
+    try{ PLAYER_STYLES=0; __seed(seed); simGame(G.day,U,ai,false,{pitchRecords:false}); }
+    finally{ mgSt=st; stealAdj=adj; bpTacticsStart=start; rngHash=rh; withRng=wr; PLAYER_STYLES=styles; }
     return T;
   };
   let cancels=0;
@@ -20459,6 +20460,8 @@ T('[12-11 코치 풀] 미지명 일부는 지도자 연수 뒤 풀로, 겨울에
   ok(G.cptr.length===3&&tries>=6,'일부만 연수: '+tries); const n=G.cptr.length; cpTrainee({id:G.cptr[0].id.slice(1)*1,name:'x',age:18}); ok(G.cptr.length===n,'같은 사람 두 번 안 받음');
   let okId=null; for(let i=0;i<500&&!okId;i++){ const id='t77'+i; if(cpU('cptrOk',id)<.7)okId=id; } G.cptr=[{id:okId,nm:'김연수',s:sn,ar:'서울',a:19,y:G.year-6,t:6,P:1,c:0}];
   let backId=null; for(let i=0;i<500&&!backId;i++){ const id='c55'+i; if(cpU('cpback',id+':'+G.year)<.35)backId=id; } G.cpool.push({id:backId,nm:'박복귀',a:45,sk:62,dv:60,r:'pc',y:G.year-3,ch:[[G.year-8,G.year-3,'p',G.teams[2].id,'pc']],src:'p'});
+  // Old: no school-assistant return path. New: reserve its existing posts so this case still exercises the independent pro-market return, with the original assertions intact.
+  Object.values(G.schools).slice(0,CP_SCH_N).forEach((S,i)=>{S.cpAssist={id:'occupied-'+i,nm:'재직 지도자'+i,a:40,sk:55,dv:60,y:G.year+1,ch:[],src:'h'};});
   const m0=G.cmarket.length, st=globalThis.__rngState(); const out=cpYear(); ok(globalThis.__rngState()===st,'겨울 처리에 주 난수 없음');
   ok(out.tr===1&&G.cpool.some(x=>x.id===okId&&x.ch[0][2]==='t'&&x.ch[0][3]===sn&&x.a===25),'연수 마친 사람이 풀에');
   const k=G.cmarket.find(c=>c.cp===backId); ok(out.pro===1&&G.cmarket.length===m0+1&&k&&k.name==='박복귀'&&k.id===backId&&CROLE[k.role].g===2&&k.ch.length===1&&/프로 복귀/.test(k.car),'프로 시장으로 복귀(2군 자리)');
@@ -21183,15 +21186,23 @@ T('[12-11 선수 특성2] 숨은 값에서 읽고 옛 저장 조회가 멱등·R
   ok(Object.values(G.players).filter(p=>p.isP).some(p=>playStyles(p).length>=1),'투수 특성 생성');
   ok(JSON.stringify(G)===before&&__rngState()===rng&&__rngCalls()===calls,'저장·주 난수 보존');
 });
-T('[12-11 선수 특성2] 낮은 스카우트는 일부만 보고 같은 선수의 실제 특성은 구단·관찰 수준과 무관',()=>{
-  fresh(); const p=Object.values(G.players).find(p=>playStyles(p).length===3); ok(p,'세 특성 표본');
-  const all=playStyles(p), save=JSON.stringify(p), calls=__rngCalls();
-  ok(playStylesVisible(p,{sc:{skill:2}},false).styles.length===1,'낮은 관찰 일부');
-  ok(JSON.stringify(playStylesVisible(p,{sc:{skill:4}},false).styles)===JSON.stringify(all),'충분한 관찰 전체');
-  ok(!playStylesVisible(p,{unseen:true,sc:{skill:5}},false).styles.length,'미관찰 숨김');
-  ok(!playStylesVisible(p,{historical:true,sc:{skill:5}},false).styles.length,'과거 관찰이 현재 특성을 누설하지 않음');
-  ok(playStylesVisible(p,{},true).all&&playStylesVisible(p,{},true).styles.length===3,'우리 선수 전체');
-  ok(JSON.stringify(p)===save&&__rngCalls()===calls,'표시는 읽기만');
+T('[12-11 선수 특성2] 관찰 기록별 공개는 일부·전체·과거를 구분하고 실제 특성은 구단과 무관',()=>{
+  // Old: scout-grade visibility API. New (trait-show 12-12): actual club reports; retain partial/full/history/own/privacy/read-only assertions.
+  fresh(); const p=Object.values(G.players).find(q=>q.team!=null&&q.team!==G.user&&playStyles(q).length===3); ok(p,'세 특성 표본');
+  const all=playStyles(p), tid=G.user, other=G.teams.find(t=>t.id!==tid&&t.id!==p.team).id;
+  const report=k=>({k,d:G.day,s:'scout'});
+  const one={...p,sty:all.slice(),styIntel:{[tid]:[report(all[0])]}};
+  const full={...p,sty:all.slice(),styIntel:{[tid]:all.map(report)}};
+  const past={...p,sty:all.slice(),styIntel:{[tid]:all.map(k=>({...report(k),old:true}))}};
+  const unseen={...p,sty:all.slice(),styIntel:{}};
+  const samples=[p,one,full,past,unseen], save=JSON.stringify(samples), calls=__rngCalls(), rng=__rngState();
+  ok(traitVisibility(one,tid).styles.length===1&&traitVisibility(one,tid).hidden===2,'관찰 한 건 일부 공개');
+  ok(JSON.stringify(traitVisibility(full,tid).styles)===JSON.stringify(all),'관찰 기록 전체 공개');
+  ok(!traitVisibility(one,other).styles.length&&!traitVisibility(unseen,tid).styles.length,'다른 구단 기록·미관찰 비공개');
+  ok(!traitVisibility(past,tid).styles.length,'과거 관찰이 현재 특성을 누설하지 않음');
+  ok(traitVisibility(unseen,p.team).styles.length===3&&traitVisibility(unseen,p.team).hidden===0,'우리 선수 전체');
+  ok(samples.every(q=>JSON.stringify(playStyles(q))===JSON.stringify(all)),'실제 특성은 관찰·구단과 무관');
+  ok(JSON.stringify(samples)===save&&__rngCalls()===calls&&__rngState()===rng,'표시는 읽기만');
 });
 T('[12-11 선수 특성2] 적극 주루는 같은 본 난수 기회를 쓰고 새 진루의 성공 난수는 별도 흐름을 쓴다',()=>{
   fresh(); const r=Object.values(G.players).find(p=>playStyles(p).includes('run')), F={order:[],posOf:{},ofArm:50}; ok(r,'적극 주루 표본');
