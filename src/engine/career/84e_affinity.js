@@ -98,7 +98,7 @@ function affAgentDeal(ag,tid,c){ if(!affOn()||!ag||ag.self||tid==null||!AFF_AG[c
 function affAgentMul(ag,tid){ if(!ag||ag.self||tid==null||!G.rels||typeof relGmKeyC!=='function')return 1; const gk=relGmKeyC(tid); const e=gk&&G.rels[relPK('ag:'+ag.id,gk)]; const v=e?e.v:0; return Math.abs(v)<REL_LIKE?1:1-clamp(v,-60,60)/2000; }
 
 /* ===== club rivalry score ===== */
-const RIV_MIN=40, RIV_HOT=70, RIV_K=.8;
+const RIV_MIN=45, RIV_LITE=30, RIV_HOT=70, RIV_K=.8; /* measured 12-12: 40 gave some clubs 4-5 rivals; LITE = a club with none still names its closest one */
 const RIV_EV={race:8,ps:12,bc:5,mv:8,lop:6};
 const RIV_L={race:'순위 경쟁',ps:'가을야구 맞대결',bc:'벤치 클리어링',mv:'스타 이적',lop:'일방적인 트레이드'};
 function rivPairObj(a,b){ const S=G.rivalries=G.rivalries||{pairs:{}}, k=rivalPair(a,b); return S.pairs[k]=S.pairs[k]||{a:Math.min(a,b),b:Math.max(a,b),label:'',games:0,close:0,post:0,seasons:[],wins:{},seen:[]}; }
@@ -106,14 +106,15 @@ function rivEv(a,b,code,pts){ if(!affOn()||a==null||b==null||a===b||!team(a)||!t
 function rivGeo(a,b){ const ta=team(a), tb=team(b); if(!ta||!tb)return 0; return ta.city&&ta.city===tb.city?25:ta.region&&ta.region===tb.region?8:0; }
 function rivScore(a,b){ if(a==null||b==null||a===b||!G||!G.teams)return 0; let s=rivGeo(a,b); const r=G.rivalries&&G.rivalries.pairs&&G.rivalries.pairs[rivalPair(a,b)];
   if(r){ if(r.label)s+=20; for(const e of r.ev||[])s+=e[2]*Math.pow(RIV_K,Math.max(0,G.year-e[0])); } return Math.round(clamp(s,0,100)); }
-/* a club's rivals: score >= RIV_MIN, top two */
-function rivalsOf(tid,n){ if(tid==null||!G||!G.teams)return []; return G.teams.filter(t=>t.id!==tid).map(t=>({tid:t.id,sc:rivScore(tid,t.id)})).filter(x=>x.sc>=RIV_MIN).sort((a,b)=>b.sc-a.sc||a.tid-b.tid).slice(0,n||2); }
+/* a club's rivals: score >= RIV_MIN, top two; a club with none shows its top club when >= RIV_LITE (display only, no trade effect) */
+function rivalsOf(tid,n){ if(tid==null||!G||!G.teams)return []; const A=G.teams.filter(t=>t.id!==tid).map(t=>({tid:t.id,sc:rivScore(tid,t.id)})).sort((a,b)=>b.sc-a.sc||a.tid-b.tid);
+  const L=A.filter(x=>x.sc>=RIV_MIN).slice(0,n||2); return L.length?L:A.filter(x=>x.sc>=RIV_LITE).slice(0,1); }
 function rivWhy(a,b){ const r=G.rivalries&&G.rivalries.pairs&&G.rivalries.pairs[rivalPair(a,b)], W=[]; const ta=team(a), tb=team(b);
   if(ta&&tb&&ta.city===tb.city)W.push('같은 연고 도시'); else if(ta&&tb&&ta.region===tb.region)W.push('같은 권역'); if(r&&r.label)W.push(r.label);
   const c={}; for(const e of (r&&r.ev)||[])if(G.year-e[0]<=4)c[e[1]]=(c[e[1]]||0)+1; for(const k of Object.keys(RIV_L))if(c[k])W.push(RIV_L[k]+(c[k]>1?` ${c[k]}번`:'')); return W; }
 /* trade premium between rivals (evalTrade0, every proposing club the same). Strong rivals refuse minor deals */
 function rivTradeAdj(tid,actor,outV,bench){ if(!affOn()||tid==null||actor==null||tid===actor)return null; const sc=rivScore(tid,actor); if(sc<RIV_MIN)return null;
-  const v=Math.max(.3,outV)*Math.min(.25,(sc-30)/200); return {sc,v,refuse:sc>=RIV_HOT&&(!!bench||outV<1.5)}; }
+  const v=Math.max(.3,outV)*Math.min(.25,(sc-35)/200); return {sc,v,refuse:sc>=RIV_HOT&&(!!bench||outV<1.5)}; }
 /* season end: close pennant races (title race and the last postseason spot) and postseason series */
 function rivSeason(y){ if(!affOn())return; const H=(G.history||[]).find(h=>h&&h.y===y), O=H&&H.order||[]; const gb=(a,b)=>((a.w-b.w)+(b.l-a.l))/2;
   for(const i of [0,4]){ const a=O[i], b=O[i+1]; if(a&&b&&gb(a,b)<=3)rivEv(a.tid,b.tid,'race'); }
