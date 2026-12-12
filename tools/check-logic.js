@@ -20264,7 +20264,8 @@ T('[12-11 부상 2단계] 주간 의무팀 보고는 시즌 중 우리 1군 고�
   fresh();
   G.day=G.cal.open+10;
   const L=actOf(G.user).filter(q=>!q.isP&&!(q.injOut>0));
-  for(const q of actOf(G.user)){ q.fat=0; delete q.fatRest; }
+  /* Old: fatigue 0 alone was a low-risk fixture. With stronger durability, use recovered average-health players to isolate fatigue. */
+  for(const q of actOf(G.user)){ q.fat=0; q.inj=.15; q.age=29; q.injHist=[]; delete q.fatRest; }
   const n0=G.mail.length, rng=globalThis.__rngState();
   ok(injRiskWeekly()===null&&G.mail.length===n0,'고위험 선수가 없는데 보고가 옴');
   const p=L[0]; p.fat=80;
@@ -20725,6 +20726,8 @@ T('[postreview2 12-11 #1] 주간 부상 위험 휴식: AI 구단도 같은 처�
   fresh(); G.day=G.cal.open+10; const me=G.user, a=otherT(), r0=__rngCalls();
   for(const t of G.teams)for(const q of actOf(t.id)){ q.fat=0; delete q.fatRest; }
   const pa=actOf(a).find(q=>!q.isP&&!(q.injOut>0)), pu=actOf(me).find(q=>!q.isP&&!(q.injOut>0)); pa.fat=80; pu.fat=80;
+  /* Old: a random constitution could reach high at 80 fatigue. Pin identical average health to isolate the delegation rule. */
+  for(const p of [pa,pu]){ p.inj=.15; p.age=29; p.injHist=[]; }
   ok(injRiskOf(pa).t>=2&&injRiskOf(pu).t>=2,'준비: 고위험 '+injRiskOf(pa).t+'/'+injRiskOf(pu).t);
   G.teams[a].restPolicy='active'; const n=injRiskAiRest();
   ok(n>=1&&pa.fatRest&&pa.fatRest.tid===a&&pa.fatRest.until===G.day+7&&fatigueWeekRest(pa,G.day+1),'AI 고위험 선수 7일 휴식');
