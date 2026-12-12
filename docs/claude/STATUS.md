@@ -2,6 +2,10 @@
 
 Updated 2026-12-12.
 
+## Defensive tactics board
+
+- def-board-1212-ready adds compound rules, moving formation cards and spray evidence. See [season comparison and captures](def-board-1212.md).
+
 ## Team meetings
 
 - meetings-1212-ready is based on main e6082bbe6. Season review, pre-FA and draft briefs are recorded in the inbox. See [verification and captures](meetings-1212.md).
@@ -10,7 +14,7 @@ Updated 2026-12-12.
 
 - 5 main-RNG fixes (schools card, draft rdy0 velocity, claim morale, usHs full-roster click, foreign fpt counts). Tests `ONLY="review6 12-12"` (5); updated postreview3 #1/#2, review4 school, 12-11 usHs tests with old->new notes.
 - Passed: build, static, review6, postreview3, review4 1212, foreign 12-12, 12-11 (129), 11-09b (28).
-- Same-output: fix vs origin/main differs only at newGame by item 3 (+158/+302/+239 calls, seeds 11/22/33); newGame call count equals 009161aa. Items 1,2,4,5: PASS 5 stages vs main+item3 only. Baseline NOT rewritten: origin/main already fails it at "setup" (same calls, different hash).
+- Same-output: item 3 restores the 009161aa RNG count. The other four fixes matched the five stages against main with item 3. The baseline was retained.
 
 ## postreview3-1212-ready
 
