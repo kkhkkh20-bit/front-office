@@ -81,6 +81,17 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
       await page.locator('#sheet .edr-b:visible').first().click();
       await page.locator(`tr[data-row="${pid}"].edt-hit, article[data-row="${pid}"].edt-hit`).waitFor();
       assert.equal(await page.evaluate(()=>UI.edr.tb.g),'P');
+      /* owner addition: injury and 소속 cells for another club, then the free-agent list */
+      const inj=await page.evaluate(()=>{ A.edrClose(); const ai=G.teams.find(t=>t.id!==G.user).id, L=edtRows(ai,'B').filter(p=>!p.foreign); L[0].injOut=9; A.edrOpen('tbl:'+L[0].id); return {ai,a:L[0].id,b:L[1].id}; });
+      await page.locator(`[data-tc="${inj.a}|injClear"]`).check();
+      await page.locator(`[data-tc="${inj.b}|team"]`).selectOption('fa');
+      await page.locator(`[data-tc="${inj.b}|inj"]`).fill('20');
+      await fit('table-injury'); await shot('table-injury');
+      await page.locator('[data-a="edtApply"]').click(); await page.locator('.edr-msg.good').waitFor();
+      assert.deepEqual(await page.evaluate(o=>[G.players[o.a].injOut,G.players[o.b].team,G.players[o.b].inj],inj),[0,null,.2]);
+      await page.locator('[data-edr="tbt"]').selectOption('fa');
+      await page.locator(`[data-row="${inj.b}"]`).waitFor(); await fit('table-fa');
+      await page.evaluate(()=>A.edrOpen('home')); assert.ok(await page.locator('[data-edr="homeT"] option[value="fa"]').count()===1,'home club picker with 자유계약');
       /* Excel path: one scope select over club / league */
       await page.evaluate(()=>A.edrOpen('xl')); await page.getByRole('combobox',{name:'고칠 범위'}).waitFor(); await fit('excel'); await shot('excel');
       assert.deepEqual(errors,[]);

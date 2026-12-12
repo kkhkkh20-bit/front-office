@@ -6,7 +6,7 @@
 const EDR_BK=['con','pow','eye','spd','def','vit'], EDR_PK=['stf','ctl','sta'];
 function edrUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); const C=FrontOfficeCore; let lo=20,hi=80; if(v<=C.dvRaw(lo))return lo; if(v>=C.dvRaw(hi))return hi; for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(C.dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
 const edrDvS=x=>String(dv(x));
-function edrBtn(p){ if(!p||!G||!G.players[p.id]||edrWhy())return ''; const t=p.team!=null; /* roster-easy 12-12: club players open their row in the editor table */
+function edrBtn(p){ if(!p||!G||!G.players[p.id]||edrWhy())return ''; const t=p.team!=null||isFree(p); /* roster-easy 12-12: club players open their row in the editor table */
   return `<button class="pe-b edr-b" data-a="edrOpen" data-v="${t?'tbl:':'p:'}${p.id}" title="${t?'에디터 표에서 이 선수 고치기':'능력·계약·소속 편집(에디터)'}">✎ 편집</button>`; }
 function edrLogHtml(n){ const L=Array.isArray(G.editLog)?G.editLog:[]; if(!L.length)return '<p class="small muted">아직 편집 기록이 없습니다.</p>'; return `<ol class="edr-log">${L.slice(0,n||L.length).map(x=>`<li><span class="ticker">${String(x.y).slice(2)}년 ${typeof dsh==='function'?dsh(x.d):x.d}</span> ${x.k==='cosm'?'<em class="muted">(편집 표시 없음)</em> ':''}${esc(x.t)}</li>`).join('')}</ol>`; }
 function edrStatus(){ const e=G&&G.edited; if(!e)return '<p class="small">이 저장은 편집 기록이 없습니다. 래더 등록·프런트컵 신청을 할 수 있습니다.</p>'; return `<p class="small bad">이 저장은 ${e.y?e.y+'년 ':''}${typeof dsh==='function'&&e.d!=null?dsh(e.d)+'에 ':''}처음 편집했습니다(편집 ${e.n|0}회). ${esc(EDITED_MSG)}</p>`; }
@@ -86,8 +86,8 @@ function edrSay(r,okMsg){ const S=edrSt(); S.bad=!!r.err||!!(r.warn&&r.warn.leng
 Object.assign(A,{
   edrOpen(v){ if(edrWhy()&&v!=='patch'){ toast(edrWhy()); return; } const s=String(v||'home'); const S=edrSt(); const keep=UI.edr; if(UI.sheet!=null||UI.menu)closeSheets(); UI.edr=keep||S; const E=UI.edr; E.msg=''; E.bad=false;
     if(s.startsWith('p:')){ E.v='p'; E.id=+s.slice(2); const p=G.players[E.id]; if(p&&p.team!=null)E.tid=p.team; }
-    else if(s.startsWith('tbl:')){ /* pencil shortcut: that player's row in the table */ const p=G.players[+s.slice(4)]; E.v='tbl'; if(p&&p.team!=null){ const T=edtSt(E); if(T.tid!==p.team&&edtCount(T.pend)){ E.msg='표에 적용하지 않은 칸이 있어 그 구단 표를 그대로 열었습니다. 적용하거나 되돌린 뒤 다시 눌러 주세요.'; E.bad=true; } else { T.tid=p.team; T.g=p.isP?'P':'B'; T.focus=p.id; } } }
-    else if(s==='xl'){ E.v='bulk'; if(E.bulkTid==null)E.bulkTid=E.tid??G.user; }
+    else if(s.startsWith('tbl:')){ /* pencil shortcut: that player's row in the table */ const p=G.players[+s.slice(4)]; E.v='tbl'; if(p&&(p.team!=null||isFree(p))){ const T=edtSt(E), to=p.team??EDT_FA; if(T.tid!==to&&edtCount(T.pend)){ E.msg='표에 적용하지 않은 칸이 있어 그 구단 표를 그대로 열었습니다. 적용하거나 되돌린 뒤 다시 눌러 주세요.'; E.bad=true; } else { T.tid=to; T.g=p.isP?'P':'B'; T.focus=p.id; T.hit=p.id; } } }
+    else if(s==='xl'){ E.v='bulk'; const t=E.tb&&E.tb.tid; if(E.bulkTid==null||(t!=null&&t!==EDT_FA))E.bulkTid=t!=null&&t!==EDT_FA?t:E.tid??G.user; }
     else if(s==='wiz'){ E.v='wiz'; E.wz=null; }
     else E.v=['home','more','tbl','grid','team','log','excel','bulk','staff','identity','patch'].includes(s)?s:'home'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet();
     if(E.v==='tbl'&&E.tb&&E.tb.focus!=null){ const id=E.tb.focus; E.tb.focus=null; const row=document.querySelector(`#sheet [data-row="${id}"]`); if(row){ try{ row.scrollIntoView({block:'center'}); }catch(e){} row.classList.add('edt-hit'); const c=row.querySelector('[data-tc]'); if(c)c.focus({preventScroll:true}); } }

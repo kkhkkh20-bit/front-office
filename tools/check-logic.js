@@ -23065,7 +23065,7 @@ T('[지도자 세계] 프로를 떠난 코치가 다른 고교에서 일하고 �
 T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여 넣으면 고른 칸부터 맞는 선수·항목에 들어가고, 적용 전에는 저장이 그대로다',()=>{
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
   const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B').map(c=>c[0])};
-  ok(L.length>3&&view.cols.join()==='name,age,no,pos,hand,school,edu,r.con,r.pow,r.eye,r.spd,r.def,pot,sal,yrs','표 열 순서: '+view.cols.join());
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,hand,school,edu,r.con,r.pow,r.eye,r.spd,r.def,pot,sal,yrs,injNow,injDays,injClear,inj','표 열 순서: '+view.cols.join()); /* owner addition 12-12: 소속 and injury columns */
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
   ok(r.set.length===6&&r.skip===0,'6칸 붙여 넣기: '+JSON.stringify(r));
@@ -23115,6 +23115,26 @@ T('[12-12 roster-easy 에디터 표] 투타·학력·포지션 칸 검사, 표�
   const bk=exlBulkWorkbook(tid).선수; ok(bk[0].includes('투타')&&bk[0].includes('학력')&&!exlBulkPreview({선수:bk},tid).delta.length,'선수단 파일에 투타·학력 열, 그대로 올리면 변경 없음');
   const tpl=exlClubTemplate(tid), pv=exlPreview({선수:tpl.선수});
   ok(tpl.선수.length===exlBulkRoster(tid).length+1&&!pv.errors.length&&!pv.delta.length,'빈 양식은 그대로 올리면 변경·오류 없음: '+JSON.stringify(pv.errors.slice(0,3)));
+});
+T('[12-12 roster-easy 에디터 표] 부상(남은 일·회복·체질)과 소속 이동(구단↔자유계약)을 모든 구단·자유계약 표에서 고치고, 틀린 칸이 있으면 하나도 적용하지 않는다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const ai=G.teams.find(t=>t.id!==G.user).id, L=edtRows(ai,'B').filter(p=>!p.foreign&&!p.prospect), [p,r,m]=L;
+  p.injOut=12; /* setup: an injured player on another club */
+  ok(edtCell(p,'injDays')==='12'&&!edtLocked(p,'injDays')&&!edtLocked(p,'injClear')&&edtLocked(r,'injDays')&&edtLocked(p,'injNow'),'부상 칸 잠금');
+  ok(edtCols('B',EDT_FA).every(c=>!['no','sal','yrs'].includes(c[0]))&&edtCols('B',ai).some(c=>c[0]==='team')&&edtCols('P',ai).some(c=>c[0]==='inj'),'열 구성(자유계약은 등번호·연봉·계약 없음)');
+  ok(edtErr(p,'injDays','0')&&edtErr(r,'inj','99')&&edtErr(r,'inj','30')===''&&edtErr(m,'team','999'),'부상·소속 칸 검사');
+  const f=Object.values(G.players).find(x=>x.foreign&&x.team!=null); ok(f&&edtLocked(f,'team'),'외국인은 표에서 옮길 수 없음');
+  const save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls();
+  const bad={}; edtSet(bad,r.id,'inj','99'); edtSet(bad,m.id,'team',EDT_FA);
+  ok(edtApply(ai,bad).err&&JSON.stringify(G)===save&&!isEdited(),'틀린 체질 하나로 이동도 적용 안 됨');
+  const pend={}; edtSet(pend,p.id,'injClear','1'); edtSet(pend,r.id,'inj','30'); edtSet(pend,m.id,'team',EDT_FA);
+  ok(edtPaste({},{ids:[m.id],cols:['team']},m.id,'team','1').set.length===0,'소속 칸은 붙여 넣기로 채우지 않음');
+  const res=edtApply(ai,pend);
+  ok(!res.err&&res.n===3&&p.injOut===0&&r.inj===.3&&m.team==null&&isFree(m)&&isEdited()&&editedBlock(),'회복·체질·자유계약 이동 적용: '+JSON.stringify(res.errors)+res.err);
+  ok(__rngState()===rng&&__rngCalls()===calls,'주 난수 불변');
+  ok(edtRows(EDT_FA,'B').some(x=>x.id===m.id),'자유계약 표에 나옴');
+  const fa={}, age=m.age; edtSet(fa,m.id,'age',String(age+1)); edtSet(fa,m.id,'team',String(ai));
+  const r2=edtApply(EDT_FA,fa); ok(!r2.err&&m.age===age+1&&m.team===ai,'자유계약 선수 나이 수정과 구단 복귀: '+r2.err+JSON.stringify(r2.errors));
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

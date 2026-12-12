@@ -22,7 +22,9 @@ Overlap: `excel` and `bulk` both export/import players; first-timers had no star
 - EXL_BULK gains 투타 (`hand`) and 학력 (`edu`); exlBulkValueErr checks hand/edu/pos.
 - Wizard `wiz`: 구단 -> 시작점 (current roster | empty template `exlClubTemplate`) -> 고치기 (table or Excel) -> 미리보기 -> 적용. Empty template uses exlPreview but blocks apply on any row error.
 - Shortcuts: `edrBtn` (player sheet) and `edrPen` (roster table name cell) open `tbl:<id>`, row highlighted `.edt-hit`.
+- Owner addition (via app session): club picker (home `homeT`, table `tbt`) defaults to the user's club and includes 자유계약 (`tid 'fa'`, isFree players). Columns 소속 (`team`, edrMove), 부상/부상 남은 일/회복/부상 체질 (`injNow` read-only, `injDays`, `injClear`, `inj`, edrPlayer). Club bulk keys go through the bulk sheet, the rest through edrPlayer/edrMove; all checks run on draft copies (exlDraft) first, so a bad cell blocks everything. Free agents have no 등번호/연봉/계약 columns.
+- 51_table_pager skips `.edt-tw` (input grid scrolls sideways; column paging hid cells from Enter/Tab/paste).
 - Lock mapping (72f_editor_lock) unchanged.
 
 ## Checks
-Rule tests `[12-12 roster-easy 에디터 표]` x4. Browser: `tools/capture-roster-easy-1212.cjs` (SHOT=dir), `tools/check-editor-bulk-1212.cjs` updated for the scope select.
+Rule tests `[12-12 roster-easy 에디터 표]` x5. Browser: `tools/capture-roster-easy-1212.cjs` (SHOT=dir), `tools/check-editor-bulk-1212.cjs` updated for the scope select.
