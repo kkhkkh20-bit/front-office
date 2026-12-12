@@ -12,6 +12,8 @@ Updated 2026-12-12.
 - Repro: measure-pitch-calib-1212.cjs [public.json] [optional-private-pair-dir] --resume; ENGINE selects pristine baseline. Private probability samples stay outside git. Existing pitch metrics tool omitted the preference argument; the new collector preserves all arguments. No forced dates or fabricated records.
 - Delivery: named ready branch only. No main push, PR or Actions.
 
+- prospect-1212-ready: [prospect report](prospect-1212.md).
+
 ## Working constraints
 
 Do not switch/reset/stash/clean other checkouts. Do not commit index.html, dist/, site/, node_modules, private samples, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Merge main, never rebase/force. Run heavy checks serially. Prior handoffs remain in HANDOFF.md.
