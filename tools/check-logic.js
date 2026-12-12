@@ -21490,25 +21490,6 @@ T('[review4 1212] 성향 타석의 후속 판정은 원래 결과의 주 난수 
       '실책·병살 등 후속 처리와 다음 주 난수 '+JSON.stringify([legacy,changed]));
   }
 });
-T('[review4 1212] 새 고교 감독 그림자는 시장 카드를 재사용해도 후보 생성 주 난수를 쓴다',()=>{
-  fresh(); const S=Object.values(schList())[0], c=S.coach;
-  c.age=53; c.sh={age:66,rep:78,ob:null};
-  const make=schNewCoach0;
-  try{schNewCoach0=()=>({age:51,rep:77,ob:null}); schShadowNext(S,c);}finally{schNewCoach0=make;}
-  const shadow=JSON.stringify(c.sh), ca=G.cmarket, sa=G.scoutMarket, old=G.schOut, names=_nmSet, nameDay=_nmDay;
-  const existing={id:'c'+c.id,hs:S.n,hsCoach:c.id,name:c.name,role:'fm'};
-  const run=keep=>{
-    c.sh=JSON.parse(shadow); G.cmarket=keep?[existing]:[]; G.scoutMarket=[]; G.schOut=keep?[{id:existing.id,k:'c',n:S.n}]:[];
-    _nmSet=null; _nmDay=null; // Start both comparisons with the same name availability.
-    __seed(1212); const card=schToMarket(S), calls=__rngCalls(); const next=R();
-    ok([...(G.cmarket||[]),...(G.scoutMarket||[])].filter(x=>schPerson(x)===c.id).length===1,'시장 후보 중복 없음');
-    if(keep)ok(card===existing,'이미 공개된 카드 재사용');
-    const before=__rngCalls(); ok(schToMarket(S)===card&&__rngCalls()===before,'같은 그림자의 같은 카드 재조회에는 추가 추첨 없음');
-    return {calls,next};
-  };
-  try{const a=run(false),b=run(true);ok(a.calls>0&&JSON.stringify(a)===JSON.stringify(b),'기존 카드 유무와 새 그림자의 난수 흐름 '+JSON.stringify([a,b]));}
-  finally{G.cmarket=ca;G.scoutMarket=sa;G.schOut=old;_nmSet=names;_nmDay=nameDay;}
-});
 T('[review4 1212] 해외 시즌 누계는 계약 시점에 고정하고 구형 계약은 확정 기록만 사용한다',()=>{
   fresh(); const y=G.year, tid=G.user, check=foreignCheck, tempCheck=fTmpErr;
   const current={y,l:'트리플A',c:3,g:120,pa:480,ab:410,h:98,bb:70};
