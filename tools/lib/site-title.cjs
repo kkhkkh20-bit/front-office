@@ -79,10 +79,12 @@ function titlePatchNew(ui) {
   const src = ui.slice(from, from + 400000);
   const heads = [...src.matchAll(/\{id:'([^']+)',d:'([^']*)',t:'([^']*)',items:\[/g)].slice(0, 15);
   if (!heads.length) throw new Error('Website title patch ids are missing');
+  /* every game patch id, so closing the title popup marks the whole list seen (the in-game popup compares all ids) */
+  const end0 = ui.indexOf('\n];', from); const all = [...ui.slice(from, end0 > from ? end0 : undefined).matchAll(/\{id:'([^']+)',d:'/g)].map(m => m[1]);
   /* owner 12-12: the update popup shows on the title itself (no game bundle download first); entries keep the game's id/date/title/items */
   const L = heads.map((m, k) => { const end = k + 1 < heads.length ? heads[k + 1].index : src.indexOf(']}', m.index) + 2; const body = src.slice(m.index + m[0].length, end); const items = [...body.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(x => x[1].replace(/\\'/g, "'")).slice(0, 8); return [m[1], m[2], m[3], items]; });
   return `(()=>{
-    const L=${JSON.stringify(L)}, K=${JSON.stringify(key[1])};
+    const L=${JSON.stringify(L)}, ALL=${JSON.stringify(all)}, K=${JSON.stringify(key[1])};
     let s='';try{s=localStorage.getItem(K)||'';}catch(e){}
     if(!s||s[0]!=='[')return;
     let seen;try{seen=new Set(JSON.parse(s));}catch(e){return;}
@@ -92,7 +94,7 @@ function titlePatchNew(ui) {
     const w=document.createElement('div'); w.className='tpn-w';
     w.innerHTML='<div class="tpn"><div class="tpn-h">업데이트 소식</div><div class="tpn-b">'+n.map(x=>'<div class="tpn-e"><div class="tpn-d">'+e(x[1])+'</div><div class="tpn-t">'+e(x[2])+'</div><ul>'+x[3].map(i=>'<li>'+e(i)+'</li>').join('')+'</ul></div>').join('')+'</div><button type="button" class="tpn-ok">확인</button></div>';
     const st=document.createElement('style'); st.textContent='.tpn-w{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}.tpn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:12px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box}.tpn-h{font-weight:700;font-size:17px;padding:14px 16px;border-bottom:1px solid #30363d}.tpn-b{overflow:auto;padding:8px 16px}.tpn-e{padding:10px 0;border-bottom:1px solid #21262d}.tpn-d{font-size:12px;color:#8b949e}.tpn-t{font-weight:700;margin:2px 0 6px;word-break:keep-all}.tpn ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c9d1d9}.tpn li{margin:3px 0;word-break:keep-all;overflow-wrap:anywhere}.tpn-ok{margin:12px 16px 14px;padding:10px;border-radius:8px;border:0;background:#2f81f7;color:#fff;font-weight:700;font-size:15px;cursor:pointer}';
-    const close=()=>{ for(const x of L)seen.add(x[0]); try{localStorage.setItem(K,JSON.stringify([...seen]));}catch(e){} w.remove(); };
+    const close=()=>{ for(const x of L)seen.add(x[0]); for(const i of ALL)seen.add(i); try{localStorage.setItem(K,JSON.stringify([...seen]));}catch(e){} w.remove(); };
     w.querySelector('.tpn-ok').onclick=close; w.onclick=ev=>{ if(ev.target===w)close(); };
     const add=()=>{ document.head.appendChild(st); document.body.appendChild(w); };
     if(document.body)add(); else document.addEventListener('DOMContentLoaded',add);
