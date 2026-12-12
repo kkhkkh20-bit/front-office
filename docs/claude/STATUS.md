@@ -4,7 +4,11 @@ Updated 2026-12-13.
 
 ## inbox-1213-ready
 
-- Inbox priority filter/badge and daily delegated-result view. Future producers can set `delegated: true`. [Rules, captures and checks](inbox-1213.md).
+- Inbox priorities, important unread badge and grouped delegated mail. [Report and captures](inbox-1213.md).
+
+## affinity-1212-ready
+
+- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
 
 ## main-green-1212-ready
 
@@ -18,13 +22,21 @@ Updated 2026-12-13.
 
 - Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
 
+## kit-crest-1212-ready
+
+- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Requested checks passed. Extra 12-11 has three known failures.
+
 ## cash-display-1212-ready
 
 - Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
 
+## war-drs-1212-ready
+
+- Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
+
 ## rest-rule-fix-1212-ready
 
-- On main 74e017c6. Rest-rule rows and the engine's slot rule follow the agreed game-plan lineup (cafe 뤼롱). [Report](rest-rule-fix-1212.md). Checks: build, static, new test, 11-09b 34/34; 휴식 43/46 and 12-11 127/130, and every failure fails identically on main; same-output hashes identical to main (baseline on main is stale, FAIL on main too).
+- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
 
 ## sal-grv-ext-1212-ready
 
@@ -36,12 +48,11 @@ Updated 2026-12-13.
 
 ## scout-lock-1212-ready
 
-- Merge b6b4396cb includes main d56850554 and fgn-guide217fb7af1; inquiry counts and assignment locks coexist. Builds/static pass; scout121/121, foreign296/297 plus inherited onboarding fixture rerun1/1, migration35/35, network5/5, both UI sizes and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
+- Inquiry counts + assignment locks. [Report](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
-- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
-- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
+- Shared staff pool (training, school coaching, futures, promotions). [Report](staff-world-1212.md).
 
 ## editor-bulk-1212-ready
 
@@ -61,4 +72,4 @@ Updated 2026-12-13.
 
 ## fgn-guide-1212-ready
 
-- On main 52fd9594. Early agent offers, foreign calendar and inquiry counts; main RNG unchanged. [Rules, measurements and baseline checks](fgn-guide-1212.md).
+- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).

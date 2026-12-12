@@ -23423,6 +23423,48 @@ T('[특성 겨울] 큰 부상 복귀와 30대 중반의 신체 특성 소실을 
   ok(aging.styHistory.length===1&&aging.styHistory[0].c==='age'&&!playStyles(aging).includes('iron'),'나이에 따른 신체 특성 소실');
   ok(__rngState()===rng&&__rngCalls()===calls,'겨울 재실행은 중복 이력이나 본 난수를 만들지 않음');
 });
+const AF1212=()=>{ fresh(); delete G.caf; affReset(); const p=domestic(G.user).filter(q=>!q.isP&&!q.foreign&&!q.prospect&&!q.ys).sort((a,b)=>a.id-b.id)[0]; initPers(p); p.pers.loy=10; p.pers.pro=10; p.pers.amb=10; delete p.affDev;
+  p.hist=[]; for(let y=G.year-5;y<=G.year;y++)p.hist.push(Object.assign({},ZB,{y,t:G.user,lvl:'1군',pa:400,ab:350,g:120})); p.draft={y:G.year-6,tid:G.user,rd:1,no:1}; return p; };
+T('[호감 12-12] 구단 호감은 실제 이력에서 생긴다: 오래 뛴 구단·지명 구단·우승은 좋아하고, 방출한 구단은 싫어한다 [affinity]',()=>{ const p=AF1212(), y=otherT(), P0=G.plog, H0=G.history;
+  try{ const v=affClub(p,G.user); ok(v>=80,'6년 주전·지명 구단 호감이 낮음 '+v); ok(affLikes('pl:'+p.id).like.some(x=>x.tid===G.user),'좋아하는 구단에 없음');
+    p.hist.unshift(Object.assign({},ZB,{y:G.year-7,t:y,lvl:'1군',pa:40,g:20})); p.draft={y:G.year-8,tid:y,rd:3,no:5}; G.plog={p:{['pl:'+p.id]:[{k:'move',f:y,t:G.user,why:'방출',y:G.year-1}]},n:{},seat:null}; affReset();
+    const w=affClub(p,y); ok(w<=-10,'방출한 구단이 싫어하는 구단이 아님 '+w); ok(affLikes('pl:'+p.id).dis.some(x=>x.tid===y),'싫어하는 구단 목록에 없음');
+    G.plog.p['pl:'+p.id][0].why='트레이드'; affReset(); ok(affClub(p,y)>w,'트레이드가 방출보다 덜 나쁘지 않음');
+    const b=affClub(p,G.user); G.history=(H0||[]).concat([{y:G.year-1,champ:G.user,order:[]}]); affReset(); ok(affClub(p,G.user)>=b,'우승이 호감을 올리지 않음');
+  } finally{ G.plog=P0; G.history=H0; affReset(); } });
+T('[호감 12-12] 구단 호감은 해마다 옅어지고, 저장된 값은 그해에만 쓴다 [affinity]',()=>{ const p=AF1212(), y=otherT(), Y0=G.year;
+  p.hist=[1,2,3,4].map(k=>Object.assign({},ZB,{y:Y0-k,t:y,lvl:'1군',pa:400,g:120})); p.draft={y:Y0-5,tid:y,rd:1,no:1};
+  try{ affReset(); const v0=affClub(p,y); G.year=Y0+3; affReset(); const v3=affClub(p,y); G.year=Y0+8; affReset(); const v8=affClub(p,y);
+    ok(v0>v3&&v3>v8,'세월이 지나도 그대로 '+[v0,v3,v8]); G.year=Y0; affReset(); affStoreAll(); ok(G.caf&&G.caf.y===Y0&&G.caf.m['pl:'+p.id],'저장 안 됨'); G.caf.m['pl:'+p.id].m[y]=77; affReset(); ok(affClub(p,y)===77,'그해 저장 값을 안 씀');
+    G.year=Y0+1; affReset(); ok(affClub(p,y)!==77,'지난해 저장 값을 그대로 씀');
+  } finally{ G.year=Y0; delete G.caf; affReset(); } });
+T('[호감 12-12] 연봉 양보: 충성심·프로의식·호감이 모두 높고 한도에 걸릴 때만, 외국인 총액 한도에 걸린 AI 구단 선수도 같은 규칙 [affinity] [외국인]',()=>{ fresh(); delete G.caf; affReset();
+  const t=otherT(), q=foreignOf(t).find(x=>x.foreign==='용병')||domestic(t).filter(x=>!x.prospect&&!x.ys).sort((a,b)=>a.id-b.id)[0]; if(!q.foreign){ q.foreign='용병'; q.nat='미국'; } ok(q&&foreignOf(t).includes(q),'준비: AI 외국인'); initPers(q); q.pers.loy=16; q.pers.pro=15; q.hist=[]; for(let y=G.year-6;y<=G.year;y++)q.hist.push(Object.assign({},ZB,{y,t,lvl:'1군',pa:500,outs:500,g:130}));
+  affReset(); ok(affClub(q,t)>=AFF_CUT_AFF,'준비: 7년 주전 외국인 호감 '+affClub(q,t)); const k=affPayCutK(q,t); ok(k>=.15&&k<=.25,'양보 폭 '+k);
+  q.pers.loy=AFF_CUT_LOY-1; ok(affPayCutK(q,t)===0,'충성심이 낮아도 양보'); q.pers.loy=16; q.pers.pro=AFF_CUT_PRO-1; ok(affPayCutK(q,t)===0,'프로의식이 낮아도 양보'); q.pers.pro=15;
+  q.hist=q.hist.slice(-3); affReset(); ok(affClub(q,t)<AFF_CUT_AFF&&affPayCutK(q,t)===0,'호감이 기준 아래인데 양보 '+affClub(q,t));
+  q.hist=[]; for(let y=G.year-6;y<=G.year;y++)q.hist.push(Object.assign({},ZB,{y,t,lvl:'1군',pa:500,outs:500,g:130})); affReset();
+  const sy=G.year+1, s0=q.sal=3000; q.fCtY=sy; delete q.affCutY; const r0=__rngCalls(), n0=(G.news||[]).length; const did=fAiReCut(t,sy,200); ok(did&&q.sal===round5(Math.max(s0*(1-affForeignCutK(q,t)),s0-200)),'AI 구단 양보 금액 '+q.sal);
+  ok(__rngCalls()===r0,'주 난수 사용'); ok((G.affCut||[]).some(x=>x.pid===q.id),'양보 기록 없음'); ok(!fAiReCut(t,sy,200),'같은 해 두 번 양보');
+  const p=AF1212(); p.pers.loy=16; p.pers.pro=15; affReset(); ok(affPayCutK(p,G.user)>0,'우리 국내 선수는 같은 조건에서 양보하지 않음'); ok(affWantMul(p,G.user,1e9)<=1,'우리 선수 배수 이상'); });
+T('[라이벌 12-12] 라이벌 점수가 쌓이면 트레이드 웃돈을 요구하고, 뜨거운 라이벌은 작은 거래를 하지 않는다. 우리와 AI 구단 같은 규칙 [affinity] [트레이드]',()=>{ fresh(); const t=otherT(), o=G.teams.find(x=>x.id!==G.user&&x.id!==t&&rivGeo(x.id,t)===rivGeo(G.user,t)).id, R0=G.rivalries;
+  try{ G.rivalries={pairs:{}}; ok(rivScore(G.user,t)===rivGeo(G.user,t),'준비: 사건 없는 점수');
+    const A0=rivTradeAdj(t,G.user,4,false), B0=rivTradeAdj(t,o,4,false); ok((A0==null)===(B0==null),'준비: 같은 지리');
+    for(let i=0;i<4;i++){ rivEv(G.user,t,'ps'); rivEv(o,t,'ps'); } const s=rivScore(G.user,t); ok(s>=RIV_MIN,'포스트시즌 맞대결 네 번에도 라이벌 아님 '+s); ok(rivalsOf(t).some(x=>x.tid===G.user),'라이벌 목록에 없음');
+    const A=rivTradeAdj(t,G.user,4,false), B=rivTradeAdj(t,o,4,false); ok(A&&A.v>0&&B&&Math.abs(A.v-B.v)<1e-9,'우리와 AI 구단 웃돈이 다름 '+JSON.stringify([A,B]));
+    const give=domestic(G.user).filter(q=>!q.foreign).slice(-1).map(q=>q.id), get=domestic(t).filter(q=>!q.foreign).slice(-1).map(q=>q.id); const e=evalTrade(t,give,get,0,null,G.user); ok(e.parts.rivV>0,'거래 평가에 라이벌 웃돈 없음 '+JSON.stringify(e.parts));
+    for(let i=0;i<4;i++)rivEv(G.user,t,'ps'); ok(rivScore(G.user,t)>=RIV_HOT,'준비: 뜨거운 라이벌'); const H=rivTradeAdj(t,G.user,1,true); ok(H&&H.refuse,'작은 거래를 받아 줌'); ok(!rivTradeAdj(t,G.user,6,false).refuse,'큰 거래까지 거부');
+    const Y0=G.year; G.year+=10; ok(rivScore(G.user,t)<s,'라이벌 열기가 식지 않음'); G.year=Y0;
+  } finally{ G.rivalries=R0; } });
+T('[호감 12-12] 옛 저장: 구단 호감은 이력만으로 만들고, 두 번 해도 같으며 난수를 쓰지 않는다 [affinity] [11-09b]',()=>{ fresh(); delete G.caf; affReset(); const r0=__rngCalls(), mv=G.mvN;
+  affMigrate(); const j=JSON.stringify(G.caf); ok(G.caf&&Object.keys(G.caf.m).length>50,'호감 값이 만들어지지 않음'); affMigrate(); ok(JSON.stringify(G.caf)===j,'두 번째에 바뀜');
+  delete G.caf; affReset(); affMigrate(); ok(JSON.stringify(G.caf)===j,'다시 만들면 다름'); ok(__rngCalls()===r0,'주 난수 사용'); ok(G.mvN===mv,'다른 상태를 건드림');
+  const w0=WORLD_BUILD; WORLD_BUILD=1; try{ delete G.caf; affMigrate(); ok(!G.caf,'세계를 만드는 중에 저장'); rivEv(G.user,otherT(),'ps'); ok(!(G.rivalries&&G.rivalries.pairs[rivalPair(G.user,otherT())]||{}).ev,'세계를 만드는 중에 라이벌 사건'); } finally{ WORLD_BUILD=w0; } });
+T('[호감 12-12] 같은 이력이면 우리 구단과 AI 구단에 같은 요구 배수·FA 매력이 붙는다 [affinity] [FA]',()=>{ const p=AF1212(), t=otherT(); const q=domestic(t).filter(x=>!x.isP&&!x.foreign&&!x.prospect&&!x.ys).sort((a,b)=>a.id-b.id)[0];
+  initPers(q); Object.assign(q.pers,p.pers); q.hist=p.hist.map(h=>Object.assign({},h,{t})); q.draft={y:G.year-6,tid:t,rd:1,no:1}; q.age=p.age; affReset();
+  ok(affClub(p,G.user)===affClub(q,t),'같은 이력 다른 호감 '+[affClub(p,G.user),affClub(q,t)]); ok(affPriceMul(p,G.user)===affPriceMul(q,t)&&affPriceMul(p,G.user)<1,'요구 배수가 다름');
+  const a=affFaPart(p,G.user), b=affFaPart(q,t); ok(a&&b&&a[1]===b[1]&&a[1]>0,'FA 매력이 다름 '+JSON.stringify([a,b]));
+  p.pers.amb=18; p.pers.loy=8; p.hist=[]; p.draft=null; affReset(); ok(affPriceMul(p,t)>1,'시장을 아는 야심가가 웃돈을 부르지 않음'); });
 T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여 넣으면 고른 칸부터 맞는 선수·항목에 들어가고, 적용 전에는 저장이 그대로다',()=>{
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
   const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B',tid).map(c=>c[0])};
@@ -23800,7 +23842,7 @@ T('[onboard-winter 1212] 기존 시즌 안내(의무·육성·배치)는 개막 
   ok(!G.tut.done&&L[G.tut.step].k==='med'&&G.mail.some(m=>/부상 방지/.test(m.subj)),'남은 단계는 개막 뒤 안내 '+(L[G.tut.step]||{}).k);
   G.year=y0; G.cal=c0;
 });
-T('[DRS 12-12 수비 기록] DRS = 범위+실책+병살+송구+도루 저지, 같은 포지션 리그 합 0, 예전 줄은 실책·병살 0, WAR 입력(원시 수비 점수)과 OAA 그대로, 골든글러브 수비 점수는 구단 무관',()=>{
+T('[DRS 12-12 수비 기록] DRS = 범위+실책+병살+송구+도루 저지, 같은 포지션 리그 합 0, 예전 줄은 실책·병살 0, WAR 수비 입력은 DRS, OAA 그대로, 골든글러브 수비 점수는 구단 무관',()=>{
   fresh(); const y=G.year, d=new Array(38).fill(0); d[0]=20; d[12]=12; d[24]=2; d[3]=20; d[15]=8; d[36]=10; d[37]=4;
   G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{'3B':d},a:new Array(9).fill(0),c:[0,0]}};
   try{
@@ -23812,7 +23854,8 @@ T('[DRS 12-12 수비 기록] DRS = 범위+실책+병살+송구+도루 저지, �
     ok(Math.abs(A.dpr-BX_DPV*(3-5*.4))<1e-9&&Math.abs(A.err)<1e-9,'병살·실책 득점 식 오류');
     for(const k of ['rng','err','dpr','drs','oaa'])ok(Math.abs(A[k]+B[k])<1e-9,'같은 포지션 리그 합이 0이 아님 '+k+' '+(A[k]+B[k]));
     ok(Math.abs(rawA.runs-BX_RPO*(7-10))<1e-9&&Math.abs(A.oaa-BX_OAA_K['3B']*(7-10))<1e-9,'OAA·원시 수비 점수 정의가 바뀜');
-    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{}}; ok(Math.abs(warBatAbove(a,wl)-rawA.runs)<1e-9,'WAR 수비 입력이 바뀜 '+warBatAbove(a,wl));
+    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{}}; // old (drs-1212): WAR took the raw runs rawA.runs. new (war-drs-1212, owner): a season with DRS counters puts DRS into WAR.
+    ok(Math.abs(warBatAbove(a,wl)-A.drs)<1e-9,'WAR 수비 입력이 DRS가 아님 '+warBatAbove(a,wl));
     const old={y,lvl:'1군',dz:{'3B':line(7,0,0,0).dz['3B'].slice(0,23)}}; G.bxLg[y]['1군'].d['3B']=d.slice(0,24); const O=dzSeason(old);
     ok(O&&O.e===0&&O.err===0&&O.dpr===0&&isFinite(O.drs)&&Math.abs(O.drs-O.rng)<1e-9,'예전 저장 줄(23칸)·리그 표(24칸)에서 DRS 오류');
     G.bxLg[y]['1군'].d['3B']=d; const g=ggDefense(a,'3B'); ok(g&&Math.abs(g.v-clamp((A.oaa+A.drs)/2/12,-1.2,1.8))<1e-9,'골든글러브 수비 점수 식');
@@ -23842,6 +23885,20 @@ T('[DRS 12-12 수비 기록] 리그 시즌: 포지션별 DRS·구성 리그 합 
   const fld=Object.values(G.players).filter(p=>!p.isP).map(p=>[p,seasonTotal(p,y,'1군')]).filter(([,h])=>h&&dzSeason(h)?.ch>=40);
   ok(fld.length>=15,'준비 실패: 기회 40 이상 야수 '+fld.length); const v=pctVals(fld[0][0],fld[0][1]); ok(Math.abs(v.drs-dzSeason(fld[0][1]).drs)<1e-9&&Math.abs(v.oaa-dzSeason(fld[0][1]).oaa)<1e-9,'백분위 값이 시즌 기록과 다름');
   const D=dzSeason(fld[0][1]); ok(Math.abs(D.drs-D.rows.reduce((s,r)=>s+r.drs,0))<1e-9&&Math.abs(D.oaa-D.rows.reduce((s,r)=>s+r.oaa,0))<1e-9,'시즌 합계가 포지션 행 합과 다름'); });
+T('[WAR DRS 12-12 수비 기록] WAR 수비 몫은 DRS 집계가 있는 시즌만 DRS, 이전 시즌은 원래 값 유지·표시, 포지션 보정 그대로, 난수·저장 변경 없음',()=>{
+  fresh(); const y=G.year, d=new Array(38).fill(0); d[0]=20; d[12]=12; d[24]=2; d[3]=20; d[15]=8; d[36]=10; d[37]=4;
+  G.bxLg=G.bxLg||{}; const keep=G.bxLg[y], keep0=G.bxLg[y-1];
+  try{ G.bxLg[y]={'1군':{d:{'3B':d},a:new Array(9).fill(0),c:[0,0]}}; G.bxLg[y-1]={'1군':{d:{'3B':d.slice(0,24)},a:new Array(9).fill(0),c:[0,0]}};
+    const r=new Array(26).fill(0); r[0]=r[3]=10; r[12]=7; r[23]=1; r[24]=5; r[25]=3;
+    const now={y,lvl:'1군',pa:100,pp:{'3B':100},dz:{'3B':r.slice()}}, old={y:y-1,lvl:'1군',pa:100,pp:{'3B':100},dz:{'3B':r.slice(0,23)}};
+    const wl={woba:.32,scale:1.2,sbValue:0,csCost:0,stealMean:0,pos:{'3B':.01}}, snap=JSON.stringify([now,old,G.bxLg[y],G.bxLg[y-1]]), c0=__rngCalls();
+    ok(warFieldSrc(now)==='drs'&&warFieldSrc(old)==='old'&&warFieldSrc({y,lvl:'1군',pa:5})===null,'시즌 구분 오류');
+    ok(Math.abs(warFieldRuns(now)-dzSeason(now).drs)<1e-9,'DRS 시즌의 WAR 수비 몫이 DRS가 아님');
+    ok(Math.abs(warFieldRuns(old)-dzSeason(old,true).runs)<1e-9,'이전 시즌 값이 바뀜 '+warFieldRuns(old));
+    ok(Math.abs(warBatAbove(now,wl)-warBatRuns(now,wl)-warFieldRuns(now)-100*.01)<1e-9,'포지션 보정이 바뀜');
+    const w1=warBatAbove(now,wl), w2=warBatAbove(now,wl); ok(w1===w2&&__rngCalls()===c0&&JSON.stringify([now,old,G.bxLg[y],G.bxLg[y-1]])===snap,'계산이 난수를 쓰거나 기록을 바꿈(멱등 아님)');
+    ok(warFieldRuns({y,lvl:'1군',pa:50})===0,'수비 기록 없는 줄에 수비 몫');
+  }finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; if(keep0)G.bxLg[y-1]=keep0; else delete G.bxLg[y-1]; } });
 T('[에디터 로고 자르기 12-12] 여백 자동 맞춤: 투명·단색 테두리를 잘라 네 변 여백이 같다',()=>{
   const L=new Function(__w1202Src('src/ui/career/71b_photo_edit.js',['logoBg','logoBox','logoFit'])+';return {logoBg,logoBox,logoFit};')();
   const mk=(w,h,bg,R)=>{ const px=new Uint8ClampedArray(w*h*4); for(let y=0;y<h;y++)for(let x=0;x<w;x++){ const j=(y*w+x)*4, inR=x>=R[0]&&x<R[0]+R[2]&&y>=R[1]&&y<R[1]+R[3], c=inR?[200,20,30,255]:bg; px[j]=c[0]; px[j+1]=c[1]; px[j+2]=c[2]; px[j+3]=c[3]; } return px; };
