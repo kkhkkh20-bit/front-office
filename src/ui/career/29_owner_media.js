@@ -46,7 +46,7 @@ function milView(){
     return '<tr data-mil-player="'+p.id+'"><td><button class="lnk mil-roster-player" data-a="player" data-v="'+p.id+'">'+avImg(p)+'<span><b>'+esc(p.name)+'</b><small>'+esc(posLabel(p))+' · '+p.age+'세</small></span></button></td><td class="mil-cur abtd" data-mil-cur="'+(rpv(p).cur==null?'':dvG(rpv(p).cur,rpv(p).exact))+'">'+abilCell(p,rpv(p))+'</td><td class="mil-pot" data-mil-pot="'+(rpv(p).ofp==null?'':potTierP(rpv(p),p).st)+'">'+potChip(rpv(p),p)+'</td><td class="mil-st"><span class="'+(k==='free'&&p.age>=27?'bad':'')+'">'+esc(milText(p))+'</span>'+note+'</td><td class="mil-when">'+esc(when)+'</td><td class="mil-roster-actions">'+actions(p)+'</td></tr>';
   }).join('');
   const periodText=W.open?'상무 접수 중 · '+dmdY(W.end)+' 마감 · '+dmdY(W.from)+' 입대':'다음 상무 접수 '+dmdY(W.start)+'~'+dmd(W.end)+' · '+dmdY(W.from)+' 입대';
-  return '<section class="card mil-roster-page"><div class="row between wrapr"><h2 class="sec">병역 관리</h2><span class="small muted">'+shown.length+' / '+all.length+'명</span></div><div class="mil-roster-summary"><b class="'+(count('urgent')?'bad':'')+'">올해 입대 필요 '+count('urgent')+'명</b><span>상무 지원 '+count('applied')+'명</span><span>입대 예정 '+count('pending')+'명</span><span>복무 중 '+count('serving')+'명</span></div><p class="small mil-roster-window">'+periodText+'</p>'+(UI.milMsg&&UI.milMsgD===G.day?'<div class="note" role="status">'+esc(UI.milMsg)+'</div>':'')+'<div class="mil-roster-filters">'+controls+'</div><div class="mil-roster-scroll" tabindex="0" role="region" aria-label="병역 선수 명단"><table class="sqt mil-roster-table"><thead><tr><th>선수</th><th>현재</th><th>잠재력</th><th>병역 상태·검토 의견</th><th>입대·전역 일정</th><th>조치</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="6" class="muted">조건에 맞는 선수가 없습니다.</td></tr>')+'</tbody></table></div><details class="mil-roster-rules"><summary>복무·상무 지원·국가대표 특례 안내</summary><p>상무는 1년 6개월 동안 퓨처스리그에서 뛰며, 현역은 야구 훈련이 어려워 기량이 떨어집니다. 상무 접수는 3월 1일~4월 14일, 9월 1일~10월 14일이며 입대 연도 27세까지 지원할 수 있습니다. 한 기수 '+SANGMU_SLOTS+'명 선발이며, 28세가 되는 해까지 입대하지 않으면 현역으로 갑니다.</p><p>복무 중에는 정식 로스터에서 빠지고 전역하면 복귀합니다. 단장이 예약한 현역 입대는 입대 전 취소할 수 있습니다. 큰 수술에 따른 사회복무요원 복무는 재활과 함께 진행됩니다.</p><p>'+ (G.agExOff?'올림픽 3위 이내 병역 특례 적용 · 아시안게임 금메달 특례는 현재 불인정':'아시안게임 금메달·올림픽 3위 이내 병역 특례 적용')+'</p><p>'+esc(agExTxt())+'</p><button class="btn small" data-a="go" data-v="league:nt">국가대표 보기</button></details></section>';
+  return '<section class="card mil-roster-page"><div class="row between wrapr"><h2 class="sec">병역 관리</h2><span class="small muted">'+shown.length+' / '+all.length+'명</span></div><div class="mil-roster-summary"><b class="'+(count('urgent')?'bad':'')+'">올해 입대 필요 '+count('urgent')+'명</b><span>상무 지원 '+count('applied')+'명</span><span>입대 예정 '+count('pending')+'명</span><span>복무 중 '+count('serving')+'명</span></div><p class="small mil-roster-window">'+periodText+(W.open?' '+limChip(limDl(W.end,{l:'상무 지원 마감'})):'')+'</p>'+(UI.milMsg&&UI.milMsgD===G.day?'<div class="note" role="status">'+esc(UI.milMsg)+'</div>':'')+'<div class="mil-roster-filters">'+controls+'</div><div class="mil-roster-scroll" tabindex="0" role="region" aria-label="병역 선수 명단"><table class="sqt mil-roster-table"><thead><tr><th>선수</th><th>현재</th><th>잠재력</th><th>병역 상태·검토 의견</th><th>입대·전역 일정</th><th>조치</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="6" class="muted">조건에 맞는 선수가 없습니다.</td></tr>')+'</tbody></table></div><details class="mil-roster-rules"><summary>복무·상무 지원·국가대표 특례 안내</summary><p>상무는 1년 6개월 동안 퓨처스리그에서 뛰며, 현역은 야구 훈련이 어려워 기량이 떨어집니다. 상무 접수는 3월 1일~4월 14일, 9월 1일~10월 14일이며 입대 연도 27세까지 지원할 수 있습니다. 한 기수 '+SANGMU_SLOTS+'명 선발이며, 28세가 되는 해까지 입대하지 않으면 현역으로 갑니다.</p><p>복무 중에는 정식 로스터에서 빠지고 전역하면 복귀합니다. 단장이 예약한 현역 입대는 입대 전 취소할 수 있습니다. 큰 수술에 따른 사회복무요원 복무는 재활과 함께 진행됩니다.</p><p>'+ (G.agExOff?'올림픽 3위 이내 병역 특례 적용 · 아시안게임 금메달 특례는 현재 불인정':'아시안게임 금메달·올림픽 3위 이내 병역 특례 적용')+'</p><p>'+esc(agExTxt())+'</p><button class="btn small" data-a="go" data-v="league:nt">국가대표 보기</button></details></section>';
 }
 /* 소유권은 구단별 순수 API에서만 읽는다. 현재 인물로 과거 사건을 다시 쓰지 않는다. */
 function ownershipDate(e){ return e.d!=null?`${dobj(e.d).y}년 ${dmd(e.d)}`:e.y!=null?`${e.y}년 · 일자 기록 없음`:'일자 기록 없음'; }
@@ -72,18 +72,51 @@ function ownerView(){
     ${s.youth?row('육성',`${s.youth.cur}명`,'24세 이하 주전급 1명 이상',s.youth.ok,s.youth.cur*100,'규정 타석의 절반(223타석) 또는 80이닝 이상'):''}`
     :'<p class="small muted">시즌 목표는 개막일에 구단주가 정합니다.</p>';
   const log=(G.ownerLog||[]).map(x=>`<div class="olog"><span class="pill ${x.mood==='만족'?'good':x.mood==='관망'?'':'bad'}">${x.m}월 ${x.mood}</span><p class="small">${esc(x.txt)}</p><span class="small muted">신뢰 ${x.trust} (${x.delta>=0?'+':''}${x.delta})</span></div>`).join('');
-  return (typeof scnOwnerSec==='function'?scnOwnerSec():'')+ownershipCard(G.user)+csec('구단주와 시즌 목표',`<div class="row between"><div><b>이번 시즌 평가 기준: ${ow.label}</b><p class="small muted">${ow.msg}</p></div><div class="trustbox"><span class="small muted">구단주 신뢰</span><b class="num">${t.trust}</b>${gauge(t.trust,25,60)}</div></div>
-    ${t.trust<25&&!expYr(G.user)?'<div class="note bad">구단주 신뢰가 바닥입니다. 시즌이 끝날 때 12 아래로 떨어지면 경질됩니다.</div>':''}
+  return csec('시즌 목표와 보상',ownerGoalsPanel(t,budget()))+csec('예산 잔액과 전용',ownerBudgetPanel(t))+(typeof scnOwnerSec==='function'?scnOwnerSec():'')+ownershipCard(G.user)+csec('구단주 신뢰와 월간 보고',`<div class="row between"><div><b>이번 시즌 평가 기준: ${ow.label}</b><p class="small muted">${ow.msg}</p></div><div class="trustbox"><span class="small muted">구단주 신뢰</span><b class="num">${t.trust}</b>${gauge(t.trust,25,60)}</div></div>
+    ${t.trust<25&&!expYr(G.user)?`<div class="note bad">구단주 신뢰가 바닥입니다. 시즌이 끝날 때 ${ownerFireFloor(t)} 아래로 떨어지면 경질됩니다.</div>`:''}
     ${ownershipGoalNote()}<div class="goals">${goals}</div>
-    <p class="small muted">구단주는 매달 말 보고를 받고 순위·여론·언론·재정을 함께 봅니다. 시즌이 끝나면 목표 달성 여부와 언론 논조가 신뢰에 크게 반영됩니다. 성향에 따라 무엇을 더 중시하는지가 다릅니다.</p>`)
+    <p class="small muted">구단주는 매달 말 순위·여론·언론·재정 보고를 받고, 시즌 결산 때는 위의 네 가지 목표를 평가합니다.</p>`)
    +(log?csec('월간 보고 기록',`<div class="ologs">${log}</div>`):'');
 }
 /* PC 구단주·목표(FM 구단 비전처럼): 왼쪽 목표 줄·평가 기록, 오른쪽 구단주 피드백, 아래 재정·요청 기록·요청 통계·예산 조정 */
-function ownerDash(){ prInit(); const t=team(G.user), currentOw=OWNER[t.owner], ow=OWNER[G.goals&&G.goals.y===G.year&&G.goals.owner||t.owner], w=ow.w, s=goalStatus(), b=budget(), OL=G.ownerLog||[];
+function ownerGoalsPanel(t,b){
+  const tid=t.id, ended=t.ownerResult?.y===G.year?t.ownerResult:null, rec=G.sea?.rec?.[tid];
+  const operating=t.ownerPlan?.v===2, cashGoal=operating||t.indie;
+  const projected=operating?b.I-b.E-(b.capital||0):t.indie?b.I-b.E:projSupport();
+  const goals=ended?.goals??ownerSeasonStatus(tid,rec&&(rec.w+rec.l+(rec.t||0))>0?rankOf(tid):null,null,null,projected);
+  if(!goals)return '<p class="small muted keep">시범경기를 시작할 때 시즌 목표를 받습니다.</p>';
+  const pct=n=>Math.round(n*100)+'%', show=(x,f)=>x.value==null?'기록 대기':f(x.value);
+  const {rank,crowd,youth,finance}=goals;
+  const met=ownerGoalsMet(goals);
+  const level={easy:'쉬움',normal:'보통',hard:'어려움'};
+  const lines=[
+    ['정규시즌 순위',rank.target+'위 이내',show(rank,v=>v+'위'),rank],
+    ['홈 관중 점유율',pct(crowd.target)+' 이상',show(crowd,pct),crowd],
+    ['24세 이하 선수',youth.target+'명 이상',show(youth,v=>v+'명'),youth],
+    [operating?'구단 수지 (지원·출자 제외)':t.indie?'구단 수지':'모기업 지원 비율',operating?money(finance.target)+' 이상':t.indie?'흑자 또는 균형':pct(finance.target)+' 이하',show(finance,cashGoal?money:pct)+(ended?'':' 예상'),finance]
+  ];
+  return `<ul class="owner-goal-list">${lines.map(([l,target,current,g])=>`<li><b>${l}${g.difficulty?` <span class="pill" aria-label="난이도 ${level[g.difficulty]}">${level[g.difficulty]}</span>`:''}</b><span class="muted">${target}</span><span class="num ${g.ok?'good':''}">${current}${g.ok?' · 달성':''}</span></li>`).join('')}</ul>
+    <p class="small"><b>${met}/4개 달성${ended?'':' 중'}</b> · ${OWNER_GOAL_MIN}개 이상 달성 시 계약 연장 심사${t.indie?'':' 및 다음 시즌 영입 예산 포상'}${ended?.bonus?' '+money(ended.bonus):''}</p>
+    <p class="small muted keep">육성은 팀에서 223타석 또는 80이닝 이상 뛴 국내 선수를 셉니다.</p>`;
+}
+function ownerBudgetPanel(t){
+  const r=b3Of(t.id), x=r?.cx;
+  const labels={s:'영입',o:'운영',x:'시설'};
+  const opts=k=>Object.entries(labels).map(([id,l])=>`<option value="${id}"${id===k?' selected':''}>${l}</option>`).join('');
+  const value=n=>n==null?'확정 대기':money(n);
+  return `<dl class="owner-buckets">${Object.entries(labels).map(([k,l])=>`<div><dt>${l}</dt><dd class="num">${value(k==='x'?ownerCapitalLeft(t.id):b3Left(t.id,k))}</dd></div>`).join('')}</dl>
+    ${x?`<p class="small muted keep owner-transfer-terms">전용 승인 ${x.moves.length}/${OWNER_MOVE_LIMIT}회 사용 · 신뢰 ${OWNER_MOVE_TRUST} 이상 · 건당 ${money(ownerMoveCap(r))} 이내. 시설 지정 지원금은 전용할 수 없습니다.</p>
+    <div class="owner-move">
+      <label>보낼 예산<select id="ownerMoveFrom">${opts('s')}</select></label>
+      <label>받을 예산<select id="ownerMoveTo">${opts('x')}</select></label>
+      <label>금액 (억원)<input id="ownerMoveAmount" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+      <button type="button" class="btn small" data-a="ownerBudgetMove"${x.moves.length>=OWNER_MOVE_LIMIT?' disabled':''}>전용 요청</button>
+    </div>`:'<p class="small muted keep">첫 시즌 시설 예산은 개막일부터 확정합니다.</p>'}`;
+}
+function ownerDash(){ prInit(); const t=team(G.user), currentOw=OWNER[t.owner], ow=OWNER[G.goals&&G.goals.y===G.year&&G.goals.owner||t.owner], w=ow.w, b=budget(), OL=G.ownerLog||[];
   const pill=ok=>ok==null?'<span class="pill">시즌 전</span>':`<span class="pill ${ok?'good':'bad'}">${ok?'달성 중':'미달'}</span>`, pct=v=>Math.round(v*100)+'%';
   const gr=(l,cat,wt,ok,cur)=>{ const [il,ik]=wt>=1.3?['필수 사항','must']:wt>=.8?['선호 사항','pref']:['희망 사항','hope']; return `<div class="og-r ${ik}"><b>${l}</b><span>${il}</span><span>${cat}</span><span>${cur}</span>${pill(ok)}</div>`; }; /* 중요도 = 구단주 성향의 평가 가중치 */
   const hd=l=>`<div class="og-r og-h"><span>${l}</span><span>중요도</span><span>분류</span><span>현재</span><span>상태</span></div>`;
-  const goals=s?hd('올 시즌 목표')+gr(s.rank.t>=G.teams.length?'순위 목표 없음: 창단 첫해 경험을 쌓아라':`정규시즌 ${s.rank.t}위 안에 들어라${G.goals&&G.goals.exp&&s.rank.t===G.teams.length-1?'(탈꼴찌)':''}`,'성적',w[0],s.rank.cur?s.rank.ok:null,s.rank.cur?s.rank.cur+'위':'-')+gr(`모기업 적자 보전을 ${pct(s.sup.t)} 이하로 줄여라`,'재정',w[2],s.sup.ok,'예상 '+pct(s.sup.cur))+gr(`팬 여론을 ${s.fan.t} 이상으로 지켜라`,'여론',w[3],s.fan.ok,s.fan.cur)+(s.youth?gr('24세 이하 주전급을 1명 이상 키워라','육성',.8,s.youth.ok,s.youth.cur+'명'):''):'<p class="small muted">시즌 목표는 개막일에 구단주가 정합니다.</p>';
   const info=hd('월간 보고 때 함께 보는 것')+gr('언론 논조를 38 아래로 떨어뜨리지 마라','언론',w[3]*.6+.4,G.pr.press>=38,Math.round(G.pr.press));
   const H=(G.history||[]).filter(h=>h.user).slice(-4).reverse(), it=inTabs('own5',[['cur','현재 시즌'],...H.map(h=>[String(h.y),h.y+'년'])]);
   const olog=L=>L.map(x=>`<div class="olog"><span class="pill ${x.mood==='만족'?'good':x.mood==='관망'?'':'bad'}">${x.m}월 ${x.mood}</span><p class="small">${esc(x.txt)}</p><span class="small muted">신뢰 ${x.trust} (${x.delta>=0?'+':''}${x.delta})</span></div>`).join('');
@@ -98,10 +131,11 @@ function ownerDash(){ prInit(); const t=team(G.user), currentOw=OWNER[t.owner], 
   const good=[...OL.filter(x=>x.mood==='만족').slice(0,4).map(x=>`${x.m}월 보고: ${x.txt}`),...LG.filter(g=>/달성/.test(g)&&!/미달/.test(g))], bad=[...OL.filter(x=>x.mood==='불만'||x.mood==='격노').slice(0,4).map(x=>`${x.m}월 보고: ${x.txt}`),...LG.filter(g=>/미달/.test(g))];
   const GM=grants().filter(g=>g.by==='gm'), ok=GM.filter(g=>g.ok).length, n=GM.length||1, GR=grants().slice(0,10);
   const ov=UI.ownView==='rec'?'rec':'main', ovBar=`<div class="chips own-views" role="tablist" aria-label="구단주 화면 구역">${[['main','목표·요청'],['rec','평가 기록·재정']].map(([k,l])=>`<button type="button" role="tab" data-a="ownView" data-v="${k}" class="${k===ov?'on':''}" aria-selected="${k===ov}">${l}</button>`).join('')}</div>`; /* PC 한 화면에(UI 3단계 3-0): 목표·피드백·예산 조정과 평가 기록·재정을 나눠 본다. 휴대폰은 위아래로 모두 */
-  return `${UI._ownMerged?'':ovBar}<div class="fmd own-d v-${ov}"><section class="card own-goal"><h3 class="fmd-h">구단주 목표${hiI('구단주가 정한 올 시즌 목표입니다. 매달 말 보고와 시즌 결산 때 평가합니다.')}</h3>${typeof scnOwnerBlock==='function'?scnOwnerBlock():''}${ownershipGoalNote()}${goals}${info}</section>
+  return `${UI._ownMerged?'':ovBar}<div class="fmd own-d v-${ov}"><section class="card own-goal"><h3 class="fmd-h">구단주 목표${hiI('시즌 결산에 쓰는 목표입니다. 월간 보고 기준은 아래에서 확인할 수 있습니다.')}</h3>${typeof scnOwnerBlock==='function'?scnOwnerBlock():''}${ownerGoalsPanel(t,b)}<details><summary class="small">월간 보고 기준</summary>${ownershipGoalNote()}${info}</details></section>
+    <section class="card own-adj"><h3 class="fmd-h">예산 잔액과 전용</h3>${ownerBudgetPanel(t)}<details><summary class="small">추가 지원 요청</summary>${t.indie?'<p class="small muted">독립구단(모기업 지원 없음)</p>':`${ownFundView()}${fmOn()?'':meetDoor('own')}<p class="small">예산 여유 <b>${money(b.roomGoal)}</b>${b.extra>0?` · 수입 +<b class="good">${money(b.extra)}</b>`:''}</p><p class="fmd-note">시즌 3회까지 요청 ${hiI(`승인 여부는 구단주 신뢰, 성향(${currentOw.label}), 순위, 요청 금액과 목적에 따라 달라지고, 반려되면 신뢰가 조금 떨어집니다.`)}</p>`}</details></section>
     <section class="card own-plan"><h3 class="fmd-h">구단주 평가 기록</h3>${it.bar}${plan}</section>
     <section class="card own-fb">${fmOn()?meetDoor('own'):''}${ownershipCard(G.user)}${(()=>{ const g=G.goals; if(!g||g.y!==G.year||!g.pre||g.talk||period()!=='pre')return ''; return `<div class="note"><b>시즌 목표 상의</b> · 구단주 제시 ${g.rank}위 이내. 개막(${dmd(G.cal.open)}) 전까지 한 번 상의할 수 있습니다.<div class="row" style="margin-top:6px"><button class="btn small" data-a="goalTalk" data-v="ok">그대로 수락</button>${g.rank>1?`<button class="btn small" data-a="goalTalk" data-v="up">${g.rank-1}위로 높여 제안</button>`:''}<button class="btn small" data-a="goalTalk" data-v="down"${g.rank>=8?' disabled':''}>${Math.min(8,g.rank+1)}위로 낮춰 요청</button></div></div>`; })()}<div class="fmd-top"><div><h3 class="fmd-h">구단주 피드백</h3><p class="small">이번 시즌 평가 기준 <b>${ow.label}</b> ${hiI(ow.msg)}</p></div><div class="fmd-st"><span>구단주 신뢰</span><b class="fmd-big">${t.trust}</b>${gauge(t.trust,25,60)}</div></div>
-      <div class="own-sum ${band[1]}">구단주 신뢰 <b>${band[0]}</b>${OL[0]?` · ${OL[0].m}월 보고 ${OL[0].mood}`:''}${t.trust<25?' · 시즌 말 12 아래면 경질':''}</div>
+      <div class="own-sum ${band[1]}">구단주 신뢰 <b>${band[0]}</b>${OL[0]?` · ${OL[0].m}월 보고 ${OL[0].mood}`:''}${t.trust<25?` · 시즌 말 ${ownerFireFloor(t)} 아래면 경질`:''}</div>
       <h4 class="fmd-k">구단 명성 <span class="stars-t">${starTxt(prestigeStars(pv))}</span> ${pv}점 · 리그 ${PL.indexOf(pv)+1}위</h4><div class="own-pr">${parts.map(x=>`<span><i>${esc(x[0])}</i><b class="${x[1]>=0?'good':'bad'}">${x[1]>=0?'+':''}${Math.round(x[1])}</b></span>`).join('')||'<p class="small muted">기본 점수만</p>'}</div>
       <h4 class="fmd-k">주요 사건</h4>${ev(good,'good','▲')}<h4 class="fmd-k">주요 비판점</h4>${ev(bad,'bad','▼')}
       <h4 class="fmd-k">이번 시즌 합의한 평가 비중 (${ow.label})</h4><div class="own-w">${[['정규시즌 순위',w[0]],['재정(적자 보전)',w[2]],['팬 여론',w[3]],['언론 논조',w[3]*.6+.4]].map(([l,v])=>`<span>${l}</span>${fmBar(v,1.8)}<b>${v.toFixed(1)}</b>`).join('')}</div>
@@ -110,7 +144,7 @@ function ownerDash(){ prInit(); const t=team(G.user), currentOw=OWNER[t.owner], 
     <section class="card own-req"><h3 class="fmd-h">구단주 요청 기록</h3>${GR.length?`<div class="rql">${GR.map(grantLine).join('')}</div>`:'<p class="small muted">요청·주문 기록 없음</p>'}</section>
     <section class="card own-dat"><h3 class="fmd-h">요청 통계</h3><p class="small">역대 단장 요청</p><svg class="fmd-bar big" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="8" fill="var(--panel2)"/><rect width="${(ok/n*100).toFixed(1)}" height="8" fill="var(--good)"/><rect x="${(ok/n*100).toFixed(1)}" width="${((GM.length-ok)/n*100).toFixed(1)}" height="8" fill="var(--bad)"/></svg>
       <p class="small"><b class="good">승인 ${ok}건(${Math.round(ok/n*100)}%)</b> · <b class="bad">반려 ${GM.length-ok}건(${Math.round((GM.length-ok)/n*100)}%)</b></p>${kv([['올해 단장 요청',GM.filter(g=>g.y===G.year).length+'건'],['재임 기간 단장 요청',GM.length+'건'],['구단주 먼저 주문',grants().filter(g=>g.by!=='gm').length+'건'],['올해 추가 지원',money(grantAmt())],['지원 요청',ownAskLeft()?'가능':'쉬는 중']])}</section>
-    <section class="card own-adj"><h3 class="fmd-h">예산 조정</h3>${t.indie?'<p class="small muted">독립구단(모기업 지원 없음)</p>':`${ownFundView()}${fmOn()?'':meetDoor('own')}<p class="small">예산 여유 <b>${money(b.roomGoal)}</b>${b.extra>0?` · 수입 +<b class="good">${money(b.extra)}</b>`:''}</p><p class="fmd-note">시즌 3회까지 요청 ${hiI(`승인 여부는 구단주 신뢰, 성향(${currentOw.label}), 순위, 요청 금액과 목적에 따라 달라지고, 반려되면 신뢰가 조금 떨어집니다.`)}</p>`}</section></div>`; }
+</div>`; }
 function mediaView(){
   prInit(); const P=G.pr; const f=Math.round(P.fan), pr=Math.round(P.press);
   const hist=P.hist.slice(-12);

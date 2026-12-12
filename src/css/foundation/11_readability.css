@@ -571,7 +571,7 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 
 /* owner 12-05: fixed layout takes widths from the first row (thead), so the label column was a full third on phones */
 .pl-t tr>th:first-child{width:44px}
-.pn-fig{margin:6px 0 4px;display:grid;gap:6px}.pn-fig img{width:100%;max-width:640px;height:auto;border-radius:8px;border:1px solid var(--line,#333);display:block}.pn-fig figcaption{font-size:12.5px;line-height:1.55;color:var(--ink2,inherit)}.pn-l li:has(>.pn-fig){list-style:none;margin-left:-18px}
+.pn-fig{margin:6px 0 4px;display:grid;gap:6px;min-width:0;max-width:100%}.pn-fig img{width:100%;max-width:720px;height:auto;border-radius:8px;border:1px solid var(--line,#333);display:block}.pn-fig figcaption{font-size:12.5px;line-height:1.55;color:var(--ink2,inherit)}.pn-l li:has(>.pn-fig){list-style:none;margin-left:-18px}
 /* Roster editor (72f): grid scrolls inside its box, so PC has no page scroll and 390px has no page overflow */
 .rs-top{display:flex;gap:6px;flex-wrap:wrap}.rs-ed{margin-left:auto;align-self:center}
 .rse-wrap{max-width:1320px;display:grid;gap:8px}.rse-head{gap:10px;align-items:baseline;flex-wrap:wrap}.rse-head .ts-h{margin:0}
