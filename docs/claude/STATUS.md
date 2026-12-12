@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## affinity-1212-ready
+
+- Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+
 ## job-offer-toggle-1212-ready
 
 - Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
@@ -20,7 +24,7 @@ Updated 2026-12-13.
 
 ## review89-fix-1212-ready
 
-- Review 8+9 fixes (20 tests), restored fob1212Pl/winGame. Main 2c87fde4a includes trait-market integration; review89, builds and static passed. Earlier migration/12-11 and RNG results remain in HANDOFF.md.
+- Review 8+9 fixes (20 tests). Details in HANDOFF.md.
 
 ## scout-lock-1212-ready
 
