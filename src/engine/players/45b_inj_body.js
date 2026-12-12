@@ -42,6 +42,11 @@ function injPartRisk(p,part,day=G.day){ const E=injPartEps(p,part,day); if(!E.le
 function injHistMult(p,day=G.day){ if(!(p.injHist&&p.injHist.length))return 1; const seen=new Set(); let add=0;
   for(const h of p.injHist){ if(!h||h.d==null||h.k==='contus'||injPartInferred(h))continue; const pt=injPartOf(h,p); if(seen.has(pt))continue; seen.add(pt); add+=(injPartRisk(p,pt,day)-1)*.3; }
   return clamp(1+add,1,1.8); }
+/* Extra first-team susceptibility on top of the existing linear constitution term.
+   The floor and ceiling keep outliers bounded. World construction keeps the legacy input. */
+function injGameDurF(inj){
+  return injNewOn()?clamp((inj??.15)/.15,.40,2.35)**.8:1;
+}
 function injAgeF(p){ return clamp(1+((p.age||27)-29)*.025,.88,1.3); }
 /* extra probability factors used only in the new path (age, injury history) */
 function injExtraM(p,day){ return injAgeF(p)*injHistMult(p,day); }
@@ -112,12 +117,12 @@ function injCz(ctx,p){ if(ctx.cz)return ctx.cz; const t=ctx.tag||''; return t===
    contusions, then hand/finger and head), catcher foul tips (concussion/finger), slides (ankle/thumb/knee), foul balls off the foot,
    comebackers and fielding collisions. Same rule for every club. */
 const INJ_CONTACT={hbp:{p:.012,t:{contus:.55,handFx:.2,finger:.1,wrist:.06,concus:.05,face:.04}},slide:{p:.004,t:{ankle:.45,thumb:.25,thumbS:.05,knee:.15,shDis:.1}},
-  foul:{p:3e-5,t:{footFx:1}},tip:{p:.003,t:{concus:.55,finger:.45}},coll:{p:1.5e-4,t:{concus:.35,shDis:.25,knee:.2,ankle:.2}},liner:{p:5e-5,t:{liner:.7,handFx:.2,concus:.1}}};
+  foul:{p:3e-5,t:{footFx:1}},tip:{p:.003,t:{concus:.55,finger:.45}},coll:{p:1.5e-4,t:{concus:.35,shDis:.25,knee:.2,ankle:.2}},hfSlide:{p:.004,t:{finger:.35,thumb:.25,shDis:.25,wrist:.15}},liner:{p:5e-5,t:{liner:.7,handFx:.2,concus:.1}}};
 function injContactU(p,day,tag,kind,i){ return rngHash('inj1206c',kind,G.year,p.id,day,tag||'',i)/4294967296; }
 function injContact(p,day,x,o){ if(!injNewOn()||!p||!x||p.injOut>0)return false; o=o||{};
-  const pa=x.pa??((x.ab||0)+(x.bb||0)+(x.hbp||0)), L=p.isP&&o.P?[['liner',x.bf||0]]:[['hbp',x.hbp||0],['slide',(x.sb||0)+(x.cs||0)+(playStylesOn()?x.roughSlides||0:0)],['foul',pa],...(o.start&&o.pos==='C'?[['tip',1]]:[]),...(o.start&&o.pos&&o.pos!=='DH'?[['coll',1]]:[])];
+  const pa=x.pa??((x.ab||0)+(x.bb||0)+(x.hbp||0)), L=p.isP&&o.P?[['liner',x.bf||0]]:[['hbp',x.hbp||0],['slide',(x.sb||0)+(x.cs||0)+(playStylesOn()?x.roughSlides||0:0)],['foul',pa],...(o.start&&o.pos==='C'?[['tip',1]]:[]),...(o.start&&o.pos&&o.pos!=='DH'?[['coll',1]]:[]),...(playStylesOn()&&x.hfSlides?[['hfSlide',x.hfSlides]]:[])]; /* traits stage 3: head-first slides, riskier when tired */
   let clubF;
-  for(const [kind,n] of L){ const E=INJ_CONTACT[kind], risk=E.p*INJ_RATE_F*(kind==='slide'&&playStyleHas(p,'slide')?1.04:1); for(let i=0;i<Math.min(n,400);i++){ const u=injContactU(p,day,o.tag,kind,i); if(u>=risk||u>=risk*(clubF??=injClubF(p.team)))continue;
+  for(const [kind,n] of L){ const E=INJ_CONTACT[kind], risk=E.p*INJ_RATE_F*(kind==='slide'&&playStyleHas(p,'slide')?1.04:1)*(kind==='hfSlide'?1+clamp(p.fat||0,0,100)/50:1)*(kind==='coll'&&playStyleHas(p,'dive')?1.25:1); for(let i=0;i<Math.min(n,400);i++){ const u=injContactU(p,day,o.tag,kind,i); if(u>=risk||u>=risk*(clubF??=injClubF(p.team)))continue;
       let v=injContactU(p,day,o.tag,kind+'k',i), k=null; for(const [t,w] of Object.entries(E.t)){ k=t; v-=w; if(v<0)break; }
       injure(p,day,{k,tag:o.tag,st:kind+i,cz:kind,gi:o.gi,hbp:kind==='hbp'?1:x.hbp||0}); return true; } }
   return false; }

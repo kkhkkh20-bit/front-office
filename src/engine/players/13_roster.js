@@ -18,9 +18,10 @@ function trimRoster(tid,max){
    Same release accounting as trimRoster. Keeps room for trades, waivers and imports. No RNG; off in world build. */
 const AI_ROOM=6;
 const aiRoom=()=>typeof G!=='undefined'&&G&&G.sq1211?SQ_AI_ROOM:AI_ROOM; /* 12-11: worlds made with the real-size squads keep 3 open spots (65 registered, like real clubs); older saves keep 6 */
+function deadwoodList(tid){ const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
+  return all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200); }
 function aiDeadwood(tid){ if(WORLD_BUILD||tid===ME()||period()==='post')return 0; let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-aiRoom())); if(n<=0)return 0;
-  const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
-  const C=all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200); let k=0;
+  const C=deadwoodList(tid); let k=0;
   for(const p of C.slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); k++; }
   return k; }
 /* AI 구단 겨울 정리: 육성선수는 25세가 넘거나 한도를 넘으면 내보낸다(실제 구단도 해마다 10명 안팎을 정리한다).
@@ -61,7 +62,7 @@ function updateModes(){ const rs=G.teams.map(t=>({id:t.id,r:teamRating(t.id)})).
     const rk=(i+1)*10/G.teams.length; aiPlanSet(t,aiPlanChoose({rk,rkL:rk,age:28,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:false},null,0,true),'',true); }); }
 /* AI 운영 방향: win 우승 도전(연봉을 상한 근처까지 실제 전력으로), next 내년 도전(25~30세 주전급·유망주), rebuild 리빌딩(유망주, 비싼 베테랑 정리). mode(contend/rebuild)를 잘게 나눈 것 */
 function stanceOf(t){ return t.mode==='rebuild'?'rebuild':t.stance||'win'; }
-function supportCap(t){ return t.indie?0:Math.max(0,Math.round(16000*ecoIdx(sponSeason())*ownershipSupportPct(t,sponSeason())/100*(.5+t.trust/100)*(1+((austOn(t)||{}).d||0))*pcSupMul(t)*pcStrMul(t))-(t.supCut&&t.supCut.y===sponSeason()?t.supCut.amt:0)-(t.ownCut&&t.ownCut.y===sponSeason()?t.ownCut.amt:0))+(t.grant&&t.grant.y===sponSeason()?t.grant.amt:0)+(t.supBoost&&t.supBoost.y===sponSeason()?t.supBoost.amt:0); } /* pcStrMul: parent-company strength grade (19b_fin_report, owner 11-26) */ /* 재정 성과 증액(supBoost, 19_budget): 신뢰와 무관하게 지난 결산 흑자만큼 */ /* 지원금은 그 시즌 몫(결산 뒤 겨울에 받으면 다음 시즌) */ /* 쌓인 현금이 많으면 그만큼 지원 한도가 줄어든다(supCut) */
+function supportCap(t){ return t.indie?0:Math.max(0,Math.round(16000*ecoIdx(sponSeason())*ownershipSupportPct(t,sponSeason())/100*(.5+t.trust/100)*(1+((austOn(t)||{}).d||0))*pcSupMul(t)*pcStrMul(t))-(t.supCut&&t.supCut.y===sponSeason()?t.supCut.amt:0)-(t.ownCut&&t.ownCut.y===sponSeason()?t.ownCut.amt:0))+(t.grant&&t.grant.y===sponSeason()?t.grant.amt:0)+(t.supBoost&&t.supBoost.y===sponSeason()?t.supBoost.amt:0)+(typeof expFundOf==='function'?expFundOf(t):0); } /* founding parent fund in the grace seasons (89_league_expansion, longrun 12-12) */ /* pcStrMul: parent-company strength grade (19b_fin_report, owner 11-26) */ /* 재정 성과 증액(supBoost, 19_budget): 신뢰와 무관하게 지난 결산 흑자만큼 */ /* 지원금은 그 시즌 몫(결산 뒤 겨울에 받으면 다음 시즌) */ /* 쌓인 현금이 많으면 그만큼 지원 한도가 줄어든다(supCut) */
 /* 상한 초과 제재(2025년 개정 규정): 1회 초과분 30%, 2회 연속 50%, 3회 연속 100% + 다음 해 1라운드 지명권 9단계 하락 */
 /* 경쟁균형세(KBO 2025-09 개정, 2026~): 초과분 1회 30%·2회 연속 50%·3회 연속 100% + 3회 연속이면 다음 해 1라운드 지명 9단계 하락.
    AI 구단의 상한 감각: 지난해 넘은 구단은 2회 연속을 피하려고 더 아낀다(실제로 초과 다음 해 FA 영입을 포기한 사례가 있다). 가끔 한 구단은 세금을 감수하고 우승에 올인한다 */

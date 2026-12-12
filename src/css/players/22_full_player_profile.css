@@ -578,3 +578,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .potx-s{color:var(--muted);flex:0 1 auto;min-width:0;overflow-wrap:anywhere}.potx-r .num{font:700 14px var(--f-num)}.potx-r em{font-style:normal;flex:1 1 100%;color:var(--ink)}
 .potx-r u{text-decoration:none;font-size:11px;padding:0 6px;border-radius:8px;background:var(--acc);color:#0b1014;margin-left:auto}
 .potx p{margin:0}
+
+.pf-prospect-review summary{cursor:pointer;font-weight:700}
+.pf-prospect-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
+.pf-prospect-row span{color:var(--muted)}

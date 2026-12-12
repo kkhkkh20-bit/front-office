@@ -44,8 +44,10 @@ function hs3PlanMigrate(){
 }
 function hs3Edits(P,name,T){
   if(!P?.legacy?.[name])return P?.edits?.[name];
-  const defaults=new Map(hs3Default(T,G.schools?.[name]));
-  return P.legacy[name].filter(([id,k])=>defaults.has(id)&&defaults.get(id)!==k);
+  const defaults=new Map(hs3Default(T,G.schools?.[name])), members=new Map([...T.P,...T.B].map(u=>[u.id,u]));
+  /* review 7: a stored row stays while the player is still at this school and the task fits his position, even if a rating-rank shift moved him out of
+     the current default top 2. A row equal to today's default is not an edit. hs3Tasks keeps at most two per group, stored rows first */
+  return P.legacy[name].filter(([id,k])=>{ const u=members.get(id); return !!u&&hs3Options(u).includes(k)&&defaults.get(id)!==k; });
 }
 function hs3View(name,day=G.day){
   const {y,m}=dobj(day), phase=m<7?0:1, P=hs3Phase(y,phase), T=amRosters(y)[name];

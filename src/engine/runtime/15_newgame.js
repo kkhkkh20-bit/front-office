@@ -2,7 +2,7 @@ const NEW_GAME_YEAR=2026;
 /* ===== 새 게임 ===== */
 /* 시작 세계(지난 시즌 2025 사전 경기 포함)를 만드는 동안에는 경기 후반 불 끄기 교체(06_game lateFire)와 사회복무요원 전환(20_military milSocOk)을 쓰지 않는다: 새 게임 시작 세계와 난수 흐름이 두 규칙 추가 전과 같게 */
 let WORLD_BUILD=0;
-function buildWorld(opts){ WORLD_BUILD++; MIL_SOC_OFF++; try{ return buildWorld0(opts); } finally{ WORLD_BUILD--; MIL_SOC_OFF--; } }
+function buildWorld(opts){ _psSeen.clear(); /* traits 12-12: forget rolls shown in the previous world */ WORLD_BUILD++; MIL_SOC_OFF++; try{ return buildWorld0(opts); } finally{ WORLD_BUILD--; MIL_SOC_OFF--; } }
 function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.year||NEW_GAME_YEAR, Y1=Y0-1; /* Y0: first season (roster mode may start later); the default stays NEW_GAME_YEAR */ /* lite: 지난 시즌(2025) 경기를 치르지 않은 가벼운 세계(대회·유저 래더 경기장용. 커리어는 쓰지 않음) */ const userTid=0; worldReset();
   G={ver:4,year:Y0,day:0,user:userTid,teams:[],players:{},nextId:1,history:[],log:[],lg:{},lineup:{},mail:[],stops:[],games:[],offers:[],mgr:{},mmarket:[],med:{prev:1,hosp:'none'},spend:{scout:0,mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0},intl:{us:1,la:0,jp:0,tw:0,au:0},fac:{lv:2,build:null},devProg:[],ovs:[],tut:{step:0,done:false},tutFlags:{},
      scouts:[],scoutMarket:[],marketing:2000,draft:null,fa:null,trades:[],last:null,gameOver:null,contract:null,fmarket:[],live:null}; try{ amNewSync(); }catch(e){} /* school list back to base (a previous save may have added programs) */ syncMinSal(); /* 최저 연봉은 연도에 따른 전역 값: 2027년 이후 저장을 불러온 뒤 새 게임을 만들면 33(2027년 값)이 남아 2026년 세계의 연봉·생성이 달라졌다 */
@@ -43,7 +43,11 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.
   G.stops=[]; rollForm(); /* 2025 시즌도 컨디션·타구 운이 걸린 채로 치른다 */
   let pd=null; const tick=opts&&typeof opts.tick==='function'?opts.tick:null, DS=Object.keys(G.cal.sched).map(Number).sort((a,b)=>a-b); let di=0; /* tick: 진행률 알림(화면 표시용, 난수 안 씀) */
   if(!lite)for(const d of DS){ if(tick&&!(di++%8))try{ tick(di/DS.length); }catch(e){} if(pd!=null)recoverAll(d-pd); pd=d; G.day=d; for(const p of Object.values(G.players))if(p.injOut>0)p.injOut--; for(const [h,a] of G.cal.sched[d]){ const g=simGame(d,h,a,false,{pitchRecords:false}); applyGame(d,h,a,g,false);} if(dobj(d).w===0){ G.flHist=1; futuresWeek(); delete G.flHist; } } /* 과거 시즌은 빠른 주간 2군 기록 */
-  updateLg(Y1); if(!lite){ try{ featSeason(Y1); }catch(e){} try{ genPastSeasons(); }catch(e){ console.error(e); } } const st=standingsNow();
+  updateLg(Y1); if(!lite){ try{ featSeason(Y1); }catch(e){} try{ genPastSeasons(); }catch(e){ console.error(e); } }
+  if(opts&&opts.pre)return; worldJan0(Y0,Y1,lite); }
+/* winter-start 12-12: the old start (January 2 of Y0) after the simulated Y1 regular season. 창단 드래프트 worlds keep it unchanged; buildWorld({pre:true}) stops before it so worldForPick can also make the November world (worldWinter) from the same season */
+function worldJan(Y0){ WORLD_BUILD++; MIL_SOC_OFF++; try{ return worldJan0(Y0,Y0-1,false); } finally{ WORLD_BUILD--; MIL_SOC_OFF--; } }
+function worldJan0(Y0,Y1,lite){ const st=standingsNow();
   G.history.push({y:Y1,order:st,champ:null,runner:null}); /* 시작용 2025시즌은 정규시즌만 치렀다: 1·2위를 한국시리즈 우승·준우승으로 세지 않는다(검수 11-09zz) */ G.iv=null;
   for(const p of Object.values(G.players)){ p.svc++; p.injOut=0; /* 사전 시뮬의 진행 중 부상 상태는 지운다(부상 이력 injHist만 남긴다) */ delete p.injFx; delete p.injK; delete p.reInj; delete p.ld; delete p.armw; delete p.lsS; develop(p); delete p.lastStart; delete p.lastApp; delete p.prevApp; }
   /* 시작 시점에는 'FA 자격을 채웠지만 신청하지 않고 남은 선수' 같은 특수한 경우를 만들지 않는다: FA 계약이 없는 선수는 많아야 예비 FA(올 시즌 뒤 자격) */
@@ -52,16 +56,7 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.
   for(const p of Object.values(G.players)){ if(p.foreign||p.faC)continue;
     if(p.svc>=faSvc(p)){ if(R()<.75){ p.faC=true; p.yrs=ri(1,4); p.cyrs=4; p.lastFA=Y1-(4-p.yrs)-ri(0,1); p.faN=1; } else p.svc=faSvc(p)-1; }
     if(!p.faC&&p.svc===faSvc(p)-1&&R()<.45)p.svc=faSvc(p)-1-ri(1,2); }
-  // 시즌을 치르고 나이 든 뒤의 능력으로 연봉을 다시 매긴다. FA 계약 선수는 계약 당시 웃돈이 조금 남아 있다
-  for(const p of Object.values(G.players)){ if(p.foreign||p.team==null)continue; const f=nonFaF(p,!p.faC&&p.svc>=faSvc(p)); let v=marketSal(ovr(p)+pvShift(p))*f; if(p.faC)v*=rnd(1,1.3)*(p.yrs>=3?1.05:1); p.sal=round5(clamp(v,MIN_SAL,2500)); }
-  for(const t of G.teams){ const target=(t.indie?9200:7800*Math.pow(t.market,.8))*rnd(.94,1.05); /* 창단 드래프트로 빠져나갈 몫까지 감안 */ const ps=domestic(t.id); const cur=sum(ps.map(p=>p.sal)); const k=clamp(target/Math.max(1,cur),.7,1.35); ps.forEach(p=>p.sal=round5(Math.min(2600,p.sal*(p.faC?k:1+(k-1)*.4))));
-    const fl=floorOf(G.year)*1.1, now=sum(ps.map(p=>p.sal)); if(now<fl){ const top=[...ps].sort((a,b)=>ovr(b)-ovr(a)).slice(0,10); const ts=sum(top.map(p=>p.sal)); const kk=(ts+fl-now)/Math.max(1,ts); top.forEach(p=>p.sal=round5(p.sal*kk)); } }
-  /* 보류권 선수 연봉 상한(연차별 KBO 최고 수준). 넘친 몫은 FA 계약 선수에게 돌려 팀 연봉 규모는 유지한다 */
-  for(const t of G.teams){ const ps=domestic(t.id); let over=0; for(const p of ps){ if(!p.faC){ const c=p.svc<faSvc(p)?preCap(p):700; if(p.sal>c){ over+=p.sal-c; p.sal=c; } } } const fc=ps.filter(p=>p.faC); const fs=sum(fc.map(p=>p.sal)); if(fs>0&&over>0)fc.forEach(p=>p.sal=round5(Math.max(p.sal,Math.min(p.sal*(1+over/fs),marketSal(ovr(p))*1.3,2500)))); }
-  /* 오래 한 팀에서 뛴 간판 선수는 처음부터 프랜차이즈 스타 */
-  for(const t of G.teams){ const L=domestic(t.id).filter(p=>p.svc>=6&&p.age>=28&&ovr(p)>=55&&(!p.faC||hn("frc",p.id)>-.2)).sort((a,b)=>ovr(b)-ovr(a)); L.slice(0,L[1]&&ovr(L[1])>=62?2:1).forEach(p=>p.fr={tid:t.id,y:Y1}); }
-  /* 실제 2025년처럼 대부분 구단은 상한 아래(상위권 89~96%)에 있다 */
-  for(const t of G.teams){ const cap=capOf(Y0), cp=capPay(t.id); const lim=cap*rnd(.88,.96); if(cp>lim){ const ps=domestic(t.id); const k=lim/cp; ps.forEach(p=>p.sal=round5(Math.max(MIN_SAL,p.sal*(p.sal>200?k:1)))); } }
+  worldPay(Y0,Y1);
   // 2026년 1월 2일에서 시작
   G.year=Y0; G.cal=buildCalendar(Y0); G.day=dnum(Y0,1,2); G.ps=null;
   G.sea={y:Y0,rec:G.teams.map(()=>({w:0,l:0,t:0})),months:[],fspend:{},repl:{},asiaRepl:{},mark:null};
@@ -73,6 +68,78 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.
   if(!lite)sqDepthFill(Y0); /* 12-11 real-league squad size: depth + 육성선수 (seeded stream, no main R()) */
   try{ G.preview=worldPreview(); }catch(e){ G.preview=null; }
 }
+/* next-season payroll shape of the start world (moved out of worldJan0 unchanged; worldWinter runs it at the end of the Y1 regular season so the
+   winter starts from the same payroll levels as the January start) */
+function worldPay(Y0,Y1){
+  // 시즌을 치르고 나이 든 뒤의 능력으로 연봉을 다시 매긴다. FA 계약 선수는 계약 당시 웃돈이 조금 남아 있다
+  for(const p of Object.values(G.players)){ if(p.foreign||p.team==null)continue; const f=nonFaF(p,!p.faC&&p.svc>=faSvc(p)); let v=marketSal(ovr(p)+pvShift(p))*f; if(p.faC)v*=rnd(1,1.3)*(p.yrs>=3?1.05:1); p.sal=round5(clamp(v,MIN_SAL,2500)); }
+  for(const t of G.teams){ const target=(t.indie?9200:7800*Math.pow(t.market,.8))*rnd(.94,1.05); /* 창단 드래프트로 빠져나갈 몫까지 감안 */ const ps=domestic(t.id); const cur=sum(ps.map(p=>p.sal)); const k=clamp(target/Math.max(1,cur),.7,1.35); ps.forEach(p=>p.sal=round5(Math.min(2600,p.sal*(p.faC?k:1+(k-1)*.4))));
+    const fl=floorOf(G.year)*1.1, now=sum(ps.map(p=>p.sal)); if(now<fl){ const top=[...ps].sort((a,b)=>ovr(b)-ovr(a)).slice(0,10); const ts=sum(top.map(p=>p.sal)); const kk=(ts+fl-now)/Math.max(1,ts); top.forEach(p=>p.sal=round5(p.sal*kk)); } }
+  /* 보류권 선수 연봉 상한(연차별 KBO 최고 수준). 넘친 몫은 FA 계약 선수에게 돌려 팀 연봉 규모는 유지한다 */
+  for(const t of G.teams){ const ps=domestic(t.id); let over=0; for(const p of ps){ if(!p.faC){ const c=p.svc<faSvc(p)?preCap(p):700; if(p.sal>c){ over+=p.sal-c; p.sal=c; } } } const fc=ps.filter(p=>p.faC); const fs=sum(fc.map(p=>p.sal)); if(fs>0&&over>0)fc.forEach(p=>p.sal=round5(Math.max(p.sal,Math.min(p.sal*(1+over/fs),marketSal(ovr(p))*1.3,2500)))); }
+  /* 오래 한 팀에서 뛴 간판 선수는 처음부터 프랜차이즈 스타 */
+  for(const t of G.teams){ const L=domestic(t.id).filter(p=>p.svc>=6&&p.age>=28&&ovr(p)>=55&&(!p.faC||hn("frc",p.id)>-.2)).sort((a,b)=>ovr(b)-ovr(a)); L.slice(0,L[1]&&ovr(L[1])>=62?2:1).forEach(p=>p.fr={tid:t.id,y:Y1}); }
+  /* 실제 2025년처럼 대부분 구단은 상한 아래(상위권 89~96%)에 있다 */
+  for(const t of G.teams){ const cap=capOf(Y0), cp=capPay(t.id); const lim=cap*rnd(.88,.96); if(cp>lim){ const ps=domestic(t.id); const k=lim/cp; ps.forEach(p=>p.sal=round5(Math.max(MIN_SAL,p.sal*(p.sal>200?k:1)))); } }
+}
+/* ===== winter start (owner 12-12, FM-style): the default 단장 취임 game starts the day after last season's Korean Series, before the stove league.
+   From a pre world (buildWorld({pre:true}): Y1 regular season simulated) the same daily engine every later year uses runs the Y1 postseason, settlement
+   (history with champion, awards, finances) and the autumn days, with no human GM: G.unemp makes every club an AI club (ME() is -99), so all clubs
+   follow one rule set. It stops on the first day after the Korean Series final (G.ps.finDay+1); claimTeam then hands the user the club, and the
+   stove league (offseason on 11/1: retirements, FA declarations, service-time credit; FA market, salary talks, camp) runs on the normal code path.
+   The squad-size depth players (sqDepthFill) join first so the winter roster rules see the real head count. The whole run draws from a stream seeded
+   from the world (withRng), so building it never moves the main R() stream, and the same pre world always gives the same winter world.
+   G.winS marks the world: {y: first season, ks: [champion, runner-up], d: start day}. */
+const WIN_MAX_DAYS=150;
+function worldWinter(Y0,tick){ Y0=Y0||NEW_GAME_YEAR; const Y1=Y0-1; if(!G||G.year!==Y1||G.winS)return false; const seed=rngHash('winter1212',Y0,G.players[1]&&G.players[1].name);
+  withRng(seed,()=>{ worldPay(Y0,Y1); sqDepthFill(Y0); G.unemp={y:Y1,msg:'',since:G.day,from:G.user,k:'world'}; let n=0;
+    try{ while(n++<WIN_MAX_DAYS){ if(tick&&!(n%4))try{ tick(Math.min(1,n/45)); }catch(e){} try{ psCatchUp(G.day+1); }catch(e){} unempAuto(); processDay(); if(G.last&&G.last.y===Y1&&G.ps&&G.ps.done&&G.ps.finDay!=null&&G.day>G.ps.finDay)break; } }
+    finally{ G.unemp=null; delete G._unD; G.mail=[]; G.stops=[]; G.evs=[]; G.offers=[]; G.res=null; G.live=null; G.matchAwait=null; G.dig=null; } });
+  const H=G.history.find(h=>h.y===Y1); if(H){ delete H.user; delete H.mgrFinish; } /* the Y1 season was run by AI clubs only: no human record in it */
+  G.winS={y:Y0,ks:H?[H.champ,H.runner]:[],d:G.day}; worldReset(); apDirty();
+  { const P0=G.proj; try{ if(!Array.isArray(P0))G.proj=G.teams.map(x=>({id:x.id,r:projRating(x.id)+hn('proj'+G.year,x.id)*.7})).sort((p,q)=>q.r-p.r).map(x=>x.id); G.preview=worldPreview(); }catch(e){ G.preview=null; } finally{ if(!Array.isArray(P0))delete G.proj; } } /* scenarios 12-12 fix: the pre world has no projected order yet, so worldPreview threw and the pick screen lost W.win's cards (previewTake). A temporary order (same formula as worldJan0, no RNG) is used for the preview only and removed again; realStartApply sets the real one */
+  return true; }
+/* Day 1 of a winter start (claimTeam, G.winS). No RNG: wording varies by the owner type, last season's result, the budget and the roster.
+   The predecessor (the club's AI GM persona) leaves because of the appointment and joins the former-GM pool (gmExAdd) like any fired GM.
+   The new GM's own Y1 record stays empty (G.gmJoin: joined after the postseason), and the GM contract covers three seasons like the January start. */
+function winPrev(tid){ const Y1=G.winS.y-1, H=G.history.find(h=>h.y===Y1)||{}, rk=(H.order||[]).findIndex(o=>o.tid===tid)+1; return {Y1,H,rk,champ:H.champ===tid,runner:H.runner===tid,ps:rk>0&&rk<=5}; }
+function winPredWhy(tid){ const P=winPrev(tid);
+  if(P.champ)return '지난 시즌 우승을 이끌었지만 계약 기간이 끝나 구단이 새 체제를 택했습니다.';
+  if(P.runner)return '한국시리즈 준우승에 그치자 구단이 우승을 위한 쇄신을 택했습니다.';
+  if(P.ps)return `정규시즌 ${P.rk}위로 가을야구에 나갔지만 포스트시즌에서 탈락해 책임을 물었습니다.`;
+  return P.rk>0?`정규시즌 ${P.rk}위로 가을야구에 나가지 못한 책임을 물었습니다.`:'구단이 운영 쇄신을 택했습니다.'; }
+function winterArrive(tid,pred){ const W=G.winS, P=winPrev(tid), t=team(tid), r=G.sea&&G.sea.y===P.Y1&&G.sea.rec&&G.sea.rec[tid]||{};
+  G.gmJoin={y:P.Y1,tid,w:r.w||0,l:r.l||0,t:r.t||0,psDone:true}; /* Y1 results and titles are not the new GM's */
+  try{ const C=myCInit(); if(C&&C.y1<W.y+2)C.y1=W.y+2; }catch(e){}
+  if(!pred||pred.interim)pred=withRng(rngHash('winPred',G.year,tid),()=>mkGM(tid)); t.gm=null; try{ gmExAdd(pred,tid); }catch(e){}
+  const soft=P.champ||P.runner, nm=meName()||'새 단장', why=winPredWhy(tid), head=`${tshort(tid)}, ${pred.name} 단장 ${soft?'교체':'경질'}… 후임에 ${nm} 선임`;
+  wire('단장',head,{tid}); chron('fired',`${pred.name} 단장 ${soft?'퇴임':'경질'} · ${why}`,null,tid);
+  const it=news('구단',head,`${tname(tid)}이(가) ${pred.name} 단장${soft?'과 결별하고':'을 경질하고'} ${meName()?meName()+' 단장':'새 단장'}을 새로 선임했습니다. ${why} 새 단장은 곧바로 스토브리그 준비에 들어갑니다.`,0,{tid});
+  W.pred={name:pred.name,id:pred.id,nid:it&&it.id,d:G.day};
+  if(P.H.champ!=null)news('리그',`${P.Y1} 한국시리즈 우승 ${tshort(P.H.champ)}`,`${tname(P.H.champ)}이(가) 한국시리즈에서 ${P.H.runner!=null?tname(P.H.runner)+'을(를) 꺾고 ':''}${P.Y1} 시즌 정상에 올랐습니다. 이제 스토브리그가 시작됩니다.`,0,{tid:P.H.champ});
+  if(G.rolled!==G.year)try{ cOptAsk(); }catch(e){} /* the stove league has not opened: our club's pending club options are asked again (switchTeam) */ }
+/* the GM's name is chosen after claimTeam (gpStart): put it into the day-1 appointment news */
+function winterNameFix(){ const W=G&&G.winS, P=W&&W.pred, nm=meName(); if(!P||!nm||P.named)return; P.named=1; const f=x=>typeof x==='string'?x.split('후임에 새 단장').join('후임에 '+nm).split(' 새 단장을 새로').join(` ${nm} 단장을 새로`):x;
+  for(const n of G.news||[])if(n.id===P.nid){ n.t=f(n.t); n.b=f(n.b); }
+  for(const w of G.wire||[])if(w.k==='단장'&&w.d===P.d)w.t=f(w.t); }
+function winterOwnerMail(tid){ const t=team(tid), P=winPrev(tid), own=bossOf(tid).own.name, ty=t.owner||'win', L=[];
+  L.push(`${own} 회장입니다. ${tname(tid)} 단장을 맡아 주셔서 고맙습니다. 한국시리즈가 끝났고, 이제 겨울 준비가 단장님 몫입니다.`);
+  L.push(P.champ?`지난 시즌 우리는 우승했습니다. 쉽게 얻은 결과가 아니니 이 전력을 지키는 일이 먼저입니다.`:P.runner?`지난 시즌 한국시리즈까지 갔지만 마지막에 졌습니다. 한 걸음이 모자랐습니다.`:P.ps?`지난 시즌 정규시즌 ${P.rk}위로 가을야구에 나갔지만 일찍 끝났습니다.`:P.rk>0?`지난 시즌 정규시즌 ${P.rk}위에 그쳐 가을야구에 나가지 못했습니다.`:'');
+  const top=P.champ||P.runner||(P.ps&&P.rk<=2);
+  L.push(ty==='win'?(top?'올해도 우승 경쟁을 기대합니다. 가을야구는 기본으로 보겠습니다.':P.ps?'올해는 가을야구에서 더 높이 올라가 주길 바랍니다.':'올해는 가을야구 복귀를 첫 목표로 봅니다.')
+    :ty==='profit'?`성적만큼 수지를 봅니다. 큰돈이 드는 영입은 결과가 확실할 때만 하시고, 적자가 나면 그 책임도 함께 보겠습니다.${P.ps?'':' 순위는 지난해보다 나아지면 충분합니다.'}`
+    :`관중과 구단 인기가 그룹 홍보와 바로 이어집니다. 팬이 야구장을 찾을 이유를 만들어 주세요.${P.ps?'':' 성적이 오르면 관중도 따라옵니다.'}`);
+  let b=null; try{ b=budget(); }catch(e){}
+  if(b&&Number.isFinite(b.roomGoal))L.push(b.roomGoal<0?`예산 이야기도 하겠습니다. 지금 계획대로면 내년 지출이 그룹 지원 한도를 ${money(-b.roomGoal)} 넘습니다. 연봉부터 정리해 주세요. 추가 지원은 약속하기 어렵습니다.`
+    :b.roomGoal<1500?`예산은 넉넉하지 않습니다. 지원 한도 안에 남은 여유는 약 ${money(b.roomGoal)}입니다. 쓰는 만큼 성과를 보여 주세요.`
+    :`지원 한도 안에서 약 ${money(b.roomGoal)}의 여유가 있습니다. 다만 쓰는 돈에는 결과가 따라야 합니다. 그 이상은 그때 가서 이야기합시다.`);
+  const W=[]; try{ const N=teamNeeds(tid), fp=foreignOf(tid).filter(p=>p.isP), fpWeak=fp.length<2||fp.some(p=>ovr(p)<55);
+    if(N.weak.includes('SP')||fpWeak)W.push(N.weak.includes('SP')?'선발진이 약하다는 말이 많습니다. 외국인 투수 보강을 먼저 봐 주세요.':'외국인 투수 가운데 믿음이 덜 가는 선수가 있습니다. 재계약만 보지 말고 새 얼굴도 찾아봐 주세요.');
+    const k=N.weak.find(x=>x!=='SP'); if(k&&W.length<2)W.push(`${SLOTK[k]||k} 자리가 아쉽습니다. FA나 트레이드로 메울 수 있다면 좋겠습니다.`);
+    if(ty==='pr'&&W.length<2)W.push('팬들이 이름을 아는 선수가 한 명 더 있으면 좋겠습니다.'); }catch(e){}
+  if(W.length)L.push('제가 바라는 것은 이렇습니다.\n· '+W.slice(0,2).join('\n· '));
+  L.push('결정은 단장님께 맡기겠습니다. 결과는 시즌을 마치고 함께 보겠습니다.');
+  mail('구단주실','구단주 서신: 겨울 준비를 부탁합니다',L.filter(Boolean).join('\n\n'),{kind:'구단주'}); }
 /* ===== 12-11 squad size (owner 12-11): the generated club matches a real club's head count. Real clubs open the season with about 63-66
    registered players (limit 68 from 2026, ROSTER_MAX) and 10-20 육성선수 (game cap YS_MAX 15); the old world had 58 domestic + 4 foreign = 62
    and no 육성선수. Every club (user and AI alike) gets SQ_REG_ADD registered depth players (fringe pitchers and a spare catcher/infielder,
@@ -147,10 +214,19 @@ function mktCash(tid,d=TEAM_DEF[tid]||{}){ return Math.round(4000*Math.pow(d.ind
    sub: official channel subscribers the club starts with (fanOps: 30000 x popularity), ops: yearly operating costs outside player pay (budget rows 'ops') */
 function clubCmpOf(tid){ const t=team(tid); let att=0, ops=0; try{ att=stadProj(tid).avg||0; }catch(e){} try{ ops=sum(budget().exp.filter(x=>x[2]==='ops').map(x=>x[1])); }catch(e){}
   return {pop:Math.round((t.pop||1)*100),fan:Math.round(G.pr?G.pr.fan:55),att,seats:stadCap(tid)||0,sub:Math.round(30000*(t.pop||1)),ops:Math.round(ops)}; }
-function worldForPick(tick,year){ const G0=G; try{ buildWorld({tick:tick?f=>tick(f*.85):null,...(year?{year}:{})}); /* year: roster mode start season (default world unchanged) */ const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} /* 창단 드래프트 순서는 구단을 고르기 전에 한 번 정해 두고(구단 카드와 실제가 같고 겹치지 않게) 시작 때 그대로 쓴다 */
-    let js=null; try{ js=JSON.stringify(W); W.preview.forEach((x,i)=>{ if(tick)try{ tick(.85+.15*i/W.preview.length); }catch(e){} G=JSON.parse(js); claimTeam(x.tid); x.room=Math.round(budget().roomGoal); try{ x.fin=fdFin(x.tid); x.ownN=bossOf(x.tid).own.name; }catch(e){} try{ x.cmp=clubCmpOf(x.tid); }catch(e){} }); }catch(e){ console.error(e); }
-    if(!year||year===NEW_GAME_YEAR)try{ const P0=new Map(W.preview.map(x=>[x.tid,x])); G=JSON.parse(js); const sw=realStartApply(); W.realSw=sw; /* 단장 취임 cards: rosters after the real-standings rebalance (no main RNG; first-year budget room shifted by the payroll change) */
-      W.previewTake=worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; }
+/* club cards for the pick screen: claimTeam on a copy of the world for each club (budget room, finances, owner name, comparison). Returns the world JSON */
+function pickCards(W,tick,t0,t1){ let js=null; try{ js=JSON.stringify(W); W.preview.forEach((x,i)=>{ if(tick)try{ tick(t0+(t1-t0)*i/W.preview.length); }catch(e){} G=JSON.parse(js); claimTeam(x.tid); x.room=Math.round(budget().roomGoal); try{ x.fin=fdFin(x.tid); x.ownN=bossOf(x.tid).own.name; }catch(e){} try{ x.cmp=clubCmpOf(x.tid); }catch(e){} }); }catch(e){ console.error(e); } return js; }
+/* 단장 취임 cards: rosters after the real-standings rebalance (no main RNG; first-year budget room shifted by the payroll change) */
+function realCards(W,js){ try{ const P0=new Map(W.preview.map(x=>[x.tid,x])); G=JSON.parse(js); const sw=realStartApply(); W.realSw=sw; try{ W.scnPick=scnPicks(); }catch(e){ delete W.scnPick; } /* scenarios 12-12: each scenario's club in the take-mode world (read only) */
+    W.previewTake=worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; } }
+/* Default world (winter-start 12-12): the Y1 regular season is simulated once; the January world W (창단 드래프트, unchanged) and the November world
+   W.win (단장 취임, worldWinter) both continue from it. W.realSw / W.previewTake belong to W.win (the take-mode pick screen reads them from W) */
+function worldForPick(tick,year){ const G0=G; try{ const def=!year||year===NEW_GAME_YEAR;
+    if(!def){ buildWorld({tick:tick?f=>tick(f*.85):null,year}); /* year: roster mode start season */ const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} pickCards(W,tick,.85,1); return W; }
+    buildWorld({pre:true,tick:tick?f=>tick(f*.55):null}); const S=JSON.stringify(G); worldJan(NEW_GAME_YEAR); const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} /* 창단 드래프트 순서는 구단을 고르기 전에 한 번 정해 두고(구단 카드와 실제가 같고 겹치지 않게) 시작 때 그대로 쓴다 */
+    pickCards(W,tick,.55,.62);
+    try{ G=JSON.parse(S); worldReset(); worldWinter(NEW_GAME_YEAR,tick?f=>tick(.62+.25*f):null); const WW=G, js=pickCards(WW,tick,.87,.98); realCards(WW,js); W.realSw=WW.realSw; W.previewTake=WW.previewTake; if(WW.scnPick)W.scnPick=WW.scnPick; W.win=WW; }
+    catch(e){ console.error(e); delete W.win; delete W.realSw; delete W.previewTake; }
     return W; } finally{ G=G0; } }
 /* ===== 단장 취임: real previous-season standings set the starting strength (owner 11-27, cafe request). Default in take mode only; 창단 드래프트
    worlds and plain newGame(tid) are unchanged. Clubs map to their real inspirations (docs/data/club-lore-sources-1124.json): 0 LG, 1 Doosan,
@@ -178,17 +254,17 @@ function realStartApply(){ if(!realOk())return []; const T=realTarget(), sw=[], 
 function realPin(){ const T=realTarget(), a=T[0], z=T[T.length-1]; G.proj=[a,...G.proj.filter(t=>t!==a&&t!==z),z]; } /* the champion and the real last place hold the ends of the projected order; noise only reorders the middle */
 /* the same rebalance from the list the pick screen computed (same world, so the same result without recomputing) */
 function realSwApply(sw){ if(!realOk()||!Array.isArray(sw))return; for(const [a,b] of sw){ const p=G.players[a], q=G.players[b]; if(p&&q)swapPair(p,q); } const ns=_nmSet, nd=_nmDay; worldReset(); _nmSet=ns; _nmDay=nd; projRecalc(REAL_NZ); realPin(); G.realPrev={y:REAL_PREV.y,n:sw.length}; }
-function claimTeam(userTid,austK){ G.user=userTid; G.gmSince=G.year; G.gmSinceD=G.day; G.myC=null; delete G.preview; G.lineup={}; team(userTid).cash=mktCash(userTid,G.newGameShuffled?team(userTid):undefined); if(austK)fdAustApply(userTid,austK);
+function claimTeam(userTid,austK){ const W=G.winS&&G.winS.y===G.year+1?G.winS:null, pred=W?team(userTid).gm:null; /* winter start: the club keeps its foreign players and manager (like any appointment, switchTeam); its GM is replaced */ G.user=userTid; G.gmSince=G.year; G.gmSinceD=G.day; G.myC=null; delete G.preview; G.lineup={}; team(userTid).cash=mktCash(userTid,G.newGameShuffled?team(userTid):undefined); if(austK)fdAustApply(userTid,austK);
   if(G.scouts[2])G.scouts[2].region=TEAM_DEF[userTid].region==='수도권'?'영남':'수도권';
-  for(const p of foreignOf(userTid)) delete G.players[p.id]; apDirty();
-  G.r68=true; for(const p of Object.values(G.players)){ delete p.story; delete p.cum; delete p.fl; cumInit(p); } G.mgr[userTid]=null; refreshMgrMarket(); G.coach=null; coachInit(); for(const t of G.teams)delete t.gm; G.rep=50; G.jobs=[]; G.lgTrades=[]; G.gmc={}; gmInit(); G.ob=null; G.obFace={}; try{ obInit(); refreshCoachMarket(); refreshScoutMarket(); }catch(e){} G.mail=[]; G.stops=[]; G.spend={mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0}; G.intl={us:1,la:0,jp:0,tw:0,au:0}; G.fac={lv:(d=>d.market>=1.15?4:d.market<=.9||d.indie?1:2)(G.newGameShuffled?team(userTid):TEAM_DEF[userTid]||{}),build:null}; /* 시설도 구단 형편대로: 큰 시장은 개발된 상태, 작은 시장·독립 구단은 낮게(사용자 11-08) */ G.pr=null; G.news=[]; G.ownerLog=[]; prInit(); for(const p of Object.values(G.players))milInit(p);
+  if(!W)for(const p of foreignOf(userTid)) delete G.players[p.id]; apDirty();
+  G.r68=true; for(const p of Object.values(G.players)){ delete p.story; delete p.cum; delete p.fl; cumInit(p); } if(!W)G.mgr[userTid]=null; else { const m=G.mgr[userTid]; if(m&&m.act){ m.interim=true; m.sal=m.sal||150; } } refreshMgrMarket(); G.coach=null; coachInit(); for(const t of G.teams)if(!W||t.id===userTid)delete t.gm; G.rep=50; G.jobs=[]; G.lgTrades=[]; G.gmc={}; gmInit(); G.ob=null; G.obFace={}; try{ obInit(); refreshCoachMarket(); refreshScoutMarket(); }catch(e){} G.mail=[]; G.stops=[]; G.spend={mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0}; G.intl={us:1,la:0,jp:0,tw:0,au:0}; G.fac={lv:(d=>d.market>=1.15?4:d.market<=.9||d.indie?1:2)(G.newGameShuffled?team(userTid):TEAM_DEF[userTid]||{}),build:null}; /* 시설도 구단 형편대로: 큰 시장은 개발된 상태, 작은 시장·독립 구단은 낮게(사용자 11-08) */ G.pr=null; G.news=[]; G.ownerLog=[]; prInit(); for(const p of Object.values(G.players))milInit(p);
   for(const p of Object.values(G.players)){ if(p.team!=null){ p.mor=clamp(Math.round(N(62,9)),30,88);} } /* review6 12-12 (main RNG): one main N(62,9) per rostered player in the old order, squad-size players included (postreview3 had moved theirs to a keyed stream) */
   addLog(`${tname(userTid)} 단장에 취임했습니다. ${OWNER[team(userTid).owner].msg}`); chron('join','단장 취임',null,userTid);
-  mail('구단주실','구단주 서신',`${tname(userTid)}의 새 단장을 맡아 주셔서 감사합니다. ${OWNER[team(userTid).owner].msg} 기대 승률은 약 ${fmt3(team(userTid).expW)}입니다. 구단 운영을 믿고 맡기겠습니다.`,{kind:'구단주'});
+  if(W)winterOwnerMail(userTid); else mail('구단주실','구단주 서신',`${tname(userTid)}의 새 단장을 맡아 주셔서 감사합니다. ${OWNER[team(userTid).owner].msg} 기대 승률은 약 ${fmt3(team(userTid).expW)}입니다. 구단 운영을 믿고 맡기겠습니다.`,{kind:'구단주'});
   planSup(); try{ ovrSnap(); growSnap(); rhSnap(); rmSnap(true); }catch(e){}
   try{ const b=budget(); const ci=capInfo(userTid); if(b.roomGoal<0||ci.over>0){ team(userTid).tight=G.year;
-    mail('운영팀','재정 압박 구단입니다',`올해 예상 지출이 구단주가 정한 지원 한도를 ${money(-Math.min(0,b.roomGoal))} 넘습니다.${ci.over>0?` 연봉 총액(${money(ci.pay)})이 샐러리캡(${money(ci.cap)})도 ${money(ci.over)} 넘어 경쟁균형세가 붙습니다.`:''}\n\n이 구단의 첫 과제는 연봉 정리입니다. 고액 연봉 선수를 트레이드하거나, 외국인 선수 몸값을 낮추거나, 구단주에게 지원을 요청할 수 있습니다. 한도를 넘긴 채 시즌을 마치면 구단주 신뢰가 떨어집니다.`,{kind:'재정',acts:[{l:'재정 보기',a:'go',v:'club:fin'}]}); } }catch(e){}
-  sendTut(); tutTick(); G.stops=[];
+    mail('운영팀','재정 압박 구단입니다',`${W?'다음 시즌':'올해'} 예상 지출이 구단주가 정한 지원 한도를 ${money(-Math.min(0,b.roomGoal))} 넘습니다.${ci.over>0?` 연봉 총액(${money(ci.pay)})이 샐러리캡(${money(ci.cap)})도 ${money(ci.over)} 넘어 경쟁균형세가 붙습니다.`:''}\n\n이 구단의 첫 과제는 연봉 정리입니다. 고액 연봉 선수를 트레이드하거나, 외국인 선수 몸값을 낮추거나, 구단주에게 지원을 요청할 수 있습니다. 한도를 넘긴 채 시즌을 마치면 구단주 신뢰가 떨어집니다.`,{kind:'재정',acts:[{l:'재정 보기',a:'go',v:'club:fin'}]}); } }catch(e){}
+  if(W){ G.tut={step:0,done:false,win:W.y}; G.guideY=W.y; try{ winterArrive(userTid,pred); }catch(e){ console.error(e); } sendTut(); } else { sendTut(); tutTick(); } G.stops=[];
 }
 /* ===== 꼴찌팀으로 시작 (owner 11-27, cafe request): opt-in for 단장 취임 (take over). Off by default, so the default new game is unchanged.
    Story: last winter the club sold its stars. Before claimTeam the chosen club swaps its best regulars 1-for-1 with clearly weaker players of the
@@ -219,8 +295,8 @@ function weakStartApply(tid){ const me=team(tid); if(!me)return null; for(const 
 /* after claimTeam (it sets fan mood and cash): colder fans, less cash, and an owner letter that names the rebuild */
 function weakStartAfter(tid){ const W=G.weakS; if(!W||W.tid!==tid)return; prInit(); G.pr.fan=Math.min(G.pr.fan,45); const t=team(tid); t.cash=Math.round(t.cash*.85/10)*10;
   const n=W.swaps.length, top=W.swaps.slice(0,3).map(x=>G.players[x.out]).filter(Boolean).map(p=>`${p.name}(${tshort(p.team)})`).join(', ');
-  mail('구단주실','꼴찌에서 다시 시작합니다',`지난겨울 구단이 주축 선수 ${n}명을 다른 구단으로 보내고 그보다 약한 선수를 받았습니다${top?`(${top} 등)`:''}. 전력분석팀은 올해 우리 구단을 리그 ${W.rank}위 전력으로 봅니다. 팬 여론이 차갑고 시작 자금도 넉넉하지 않습니다.\n\n당장 성적보다 팀을 다시 세우는 과정을 보겠습니다. 기대 승률은 약 ${fmt3(t.expW)}입니다.`,{kind:'구단주'}); }
-function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&o.shuffle)newGameShuffle(o.seed); if(o&&o.weak)weakStartApply(userTid); claimTeam(userTid); if(o&&o.weak)weakStartAfter(userTid); G.moves=[]; try{ stInit(); }catch(e){} try{ ovlInit(); }catch(e){} try{ lgTopBase(lgTopDom()); }catch(e){} try{ delete team(G.user).fi; facInit(); }catch(e){} try{ ovsWorldStart(); }catch(e){} try{ wpsMigrate(); }catch(e){} /* 세계 주목 선수(세계척도 P2): 씨앗 난수라 시작 세계는 그대로 */ try{ agInit(); }catch(e){ console.error(e); } try{ bdMigrate(); }catch(e){} } /* 에이전트·담당자와 누가 에이전트를 두는지(42_agents, 난수 안 씀) */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */ /* ovsWorldStart: 시작 해외파·외국인 후보군(해외 활성화 3-1·3-3). 따로 씨앗을 둔 난수라 시작 세계는 그대로 */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */
+  mail('구단주실','꼴찌에서 다시 시작합니다',`${G.winS?'시즌이 끝나자 구단이':'지난겨울 구단이'} 주축 선수 ${n}명을 다른 구단으로 보내고 그보다 약한 선수를 받았습니다${top?`(${top} 등)`:''}. 전력분석팀은 올해 우리 구단을 리그 ${W.rank}위 전력으로 봅니다. 팬 여론이 차갑고 시작 자금도 넉넉하지 않습니다.\n\n당장 성적보다 팀을 다시 세우는 과정을 보겠습니다. 기대 승률은 약 ${fmt3(t.expW)}입니다.`,{kind:'구단주'}); }
+function newGame(userTid,o){ if(o&&o.real&&!o.jan){ buildWorld({pre:true}); worldWinter(); } else buildWorld(); /* 단장 취임 (real): winter start; o.jan keeps the old January start */ if(o&&o.real)realStartApply(); if(o&&o.scn){ const pk=scnPicks()[o.scn]; if(pk)userTid=pk.tid; } /* scenarios 12-12: the scenario fixes the club */ if(o&&o.shuffle)newGameShuffle(o.seed); if(o&&o.weak)weakStartApply(userTid); claimTeam(userTid); if(o&&o.weak)weakStartAfter(userTid); if(o&&o.scn)scnStart(o.scn,userTid); G.moves=[]; try{ stInit(); }catch(e){} try{ ovlInit(); }catch(e){} try{ lgTopBase(lgTopDom()); }catch(e){} try{ delete team(G.user).fi; facInit(); }catch(e){} try{ ovsWorldStart(); }catch(e){} try{ wpsMigrate(); }catch(e){} /* 세계 주목 선수(세계척도 P2): 씨앗 난수라 시작 세계는 그대로 */ try{ agInit(); }catch(e){ console.error(e); } try{ bdMigrate(); }catch(e){} playStyleFill(true); /* traits 12-12: stored after real-roster/shuffle/weak-start/scenario ratings are final */ } /* 에이전트·담당자와 누가 에이전트를 두는지(42_agents, 난수 안 씀) */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */ /* ovsWorldStart: 시작 해외파·외국인 후보군(해외 활성화 3-1·3-3). 따로 씨앗을 둔 난수라 시작 세계는 그대로 */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */
 
 /* ===== 구단 이름 바꾸기 =====
    기본은 가상 구단이다. 플레이어가 별칭을 직접 바꿀 수 있다(연고지는 고정). 표시 이름 disp(14자)·약칭 abbr(6자)은 선택: 있으면 화면에 '연고지 별칭' 대신 보인다(tfull·tnick). 실제 구단명처럼 바꾸는 것도 플레이어 몫. 엠블럼·구단색은 원래 구단 기준 그대로.

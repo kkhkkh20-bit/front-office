@@ -5,7 +5,7 @@
 .kpa-box .item{padding:4px 0}.kpa-box .item.me{background:var(--panel2)}
 .kpa-reps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .kpa-rep{display:grid;grid-template-columns:minmax(62px,auto) minmax(0,1fr) 28px;gap:6px;align-items:center;font-size:12px;padding:4px 2px;border-bottom:1px solid var(--line)}
-.kpa-rep.me{background:var(--panel2)}.kpa-rep em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.kpa-rep-meeting{grid-column:2/-1;overflow-wrap:anywhere}.kpa-rep.me{background:var(--panel2)}.kpa-rep em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .kpa-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kpa-nm .lnk{padding:0}
 @media(max-width:899px){.kpa-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.kpa-reps{grid-template-columns:minmax(0,1fr)}}

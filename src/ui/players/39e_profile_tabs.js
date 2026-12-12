@@ -51,6 +51,7 @@ function pfReportTab(p){ let rp; try{ rp=rpOwnView(p,scoutReport(p)); }catch(e){
   const li=(L,c)=>L.length?`<ul class="pfr-pc ${c}">${L.map(t=>`<li><i aria-hidden="true">${c==='pro'?'+':'−'}</i><span>${esc(t)}</span></li>`).join('')}</ul>`:'<p class="small muted keep">눈에 띄는 항목이 없습니다.</p>';
   return `<div class="pfr"><section class="card pfr-head"><div class="pfr-vd ${V.c}">${esc(V.t)}</div><div class="small muted">${esc(rp.who||'스카우트')} · 정확도 ${esc(rp.conf||'-')}</div>
    <div class="pfr-stars"><div><span class="pfr-k">현재 능력</span>${hideOvr(p)&&rp.cur==null?'?':pfStarOf(rp.cur)}<span class="pfr-tx">${rp.cur!=null?esc(curBand(rp.cur)):'판단 불가'}</span></div><div><span class="pfr-k">잠재력</span>${T?potStars(T.st):'?'}<span class="pfr-tx">${T?esc(T.l):'담당 스카우트가 없어 판단할 수 없습니다'}</span></div></div></section>
+   ${prospectReviewView(p,true)}
    <div class="pfr-grid"><section class="card"><h3>장점</h3>${li(PC.pro,'pro')}</section><section class="card"><h3>단점</h3>${li(PC.con,'con')}</section>
    <section class="card pfr-role"><h3>역할 · 포지션</h3><dl class="pfr-kv"><dt>최적 역할</dt><dd>${rp.role?esc(rp.role):'판단 불가'}</dd><dt>지금 역할</dt><dd>${esc(role||'-')}</dd><dt>포지션</dt><dd>${esc(posLabel(p))}${!p.isP&&subsOf(p).length?` (${subsOf(p).map(k=>POSK[k]||k).join('·')} 가능)`:''}</dd><dt>유형</dt><dd>${esc(rp.arch||'-')}</dd></dl></section>
    ${p.prospect||p.fdPool?'':pfPosCmp(p)}</div></div>`; }
@@ -88,15 +89,23 @@ function satWhy(p){ let M=[]; try{ M=moraleList(p)||[]; }catch(e){} const g=p.gr
   W.mgr=[txt(by(PF_SAT_K.mgr)),(g.crit||0)>=4?'· 감독의 공개 비판에 서운합니다':'',(g.demo||0)>=4?'· 2군 강등에 불만입니다':''].filter(Boolean).join('\n')||'감독에 특별한 의견이 없습니다';
   let I=null; try{ I=sqInfo(p); }catch(e){} W.pt=p.injOut>0?'부상으로 쉬고 있습니다':milServing(p)?'군 복무 중입니다':I&&I.share!=null?`기대 출전 ${Math.round(I.exp)}% · 실제 ${Math.round(I.share)}%${(g.pt||0)>=1?`\n출전 불만이 쌓이는 중입니다`:''}`:'아직 출전 기록이 부족합니다';
   const top=M.filter(x=>x.v).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,4); W.all=txt(top)||'특별히 기쁘거나 서운한 일이 없습니다'; return W; }
+/* owner 12-12: overall happiness first, then its reasons (출전 시간 · 대우 · 구단 · 감독 · 훈련), summary counts and main causes at the top. UI only. */
+const SAT_WHY=[['pt','출전 시간'],['pay','대우'],['club','구단'],['mgr','감독'],['trn','훈련']];
 function satView(){ if(G.unemp)return ''; const tid=G.user, M=pfHier(tid), L=pfSquad(tid); const c=clubChem(tid);
   const cell=(x,w)=>`<td${w?` title="${esc(w)}"`:''}><span class="sat-c ${x[1]||'mid'}"${w?` aria-label="${esc(x[0]+': '+w)}"`:''}>${esc(x[0])}</span></td>`;
   const grp=[0,1,2,3].map(k=>({k,L:L.filter(q=>M.get(q.id)===k).sort((a,b)=>(b.isP?0:1)-(a.isP?0:1)||ovr(b)-ovr(a)||a.id-b.id)})).filter(g=>g.L.length);
-  const row=q=>{ const S=pfSat(q), W=satWhy(q); return `<tr class="sat-r" data-a="player" data-v="${q.id}" tabindex="0"><td class="sat-nm"><b>${esc(q.name)}</b><span class="small muted">${esc(posLabel(q))} · ${q.age}세</span></td><td class="sat-pr">${S.prom.length?S.prom.map(t=>`<span class="pill">${esc(t)}</span>`).join(''):'<span class="muted">-</span>'}</td>${cell(S.mor,W.mor)}${cell(S.trn,W.trn)}${cell(S.pay,W.pay)}${cell(S.club,W.club)}${cell(S.mgr,W.mgr)}${cell(S.pt,W.pt)}${cell(S.all,W.all)}</tr>`; };
-  const bad=L.filter(q=>{ try{ return sqGrade(q)>=2; }catch(e){ return false; } }).length;
-  return `<section class="card sat"><div class="row between sat-h"><h2 class="sec">선수단 만족도</h2><div class="row" style="gap:8px"><span class="small">라커룸 분위기</span>${chemLine(tid)}${bad?`<span class="pill warn">불만 ${bad}명</span>`:''}</div></div>
-   <div class="sat-tw"><table class="sat-t"><thead><tr><th>선수</th><th>약속</th><th>사기</th><th>훈련</th><th>대우</th><th>구단</th><th>감독</th><th>출전 시간</th><th>종합 만족도</th></tr></thead>
-   ${grp.map(g=>`<tbody><tr class="sat-g"><th colspan="9">${PF_HIER_L[g.k]} <span class="small muted">${g.L.length}명</span></th></tr>${g.L.map(row).join('')}</tbody>`).join('')}</table></div>
-   <p class="small muted keep">팀 리더는 주장과 선수단이 따르는 고참, 영향력은 리더십·함께한 시즌·선수단 위치·나이·연봉으로 정합니다. 칸에 마우스를 올리면 그렇게 느끼는 이유가 나옵니다. 줄을 누르면 선수 화면이 열립니다.</p></section>`; }
+  const SS=new Map(L.map(q=>[q.id,pfSat(q)])), sev=x=>x&&x[1]==='bad'?2:x&&x[1]==='warn'?1:0;
+  const main=S=>SAT_WHY.filter(([k])=>sev(S[k])).sort((a,b)=>sev(S[b[0]])-sev(S[a[0]])).map(([,l])=>l).slice(0,2);
+  const row=q=>{ const S=SS.get(q.id), W=satWhy(q), mw=main(S); return `<tr class="sat-r${(S.g||0)>=2?' sat-bad':''}" data-a="player" data-v="${q.id}" tabindex="0"><td class="sat-nm"><b>${esc(q.name)}</b><span class="small muted">${esc(posLabel(q))} · ${q.age}세</span></td>${cell(S.all,W.all)}<td class="sat-mw">${mw.length?esc(mw.join(' · ')):'<span class="muted">-</span>'}</td>${SAT_WHY.map(([k])=>cell(S[k],W[k])).join('')}${cell(S.mor,W.mor)}<td class="sat-pr">${S.prom.length?S.prom.map(t=>`<span class="pill">${esc(t)}</span>`).join(''):'<span class="muted">-</span>'}</td></tr>`; };
+  const all=[...SS.values()], nG=k=>all.filter(S=>k===2?(S.g||0)>=2:(S.g||0)===k).length;
+  const cause=SAT_WHY.map(([k,l])=>[l,all.filter(S=>sev(S[k])).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const st=(n,l,c,t)=>`<div class="sqs-st ${c}" title="${esc(t)}"><b class="num">${n}</b><span>${esc(l)}</span></div>`;
+  return `<section class="card sat sats"><div class="row between sat-h"><h2 class="sec">선수단 만족도 <span class="sqs-k">구단 생활 전반</span></h2><div class="row" style="gap:8px"><span class="small">라커룸 분위기</span>${chemLine(tid)}</div></div>
+   <p class="sqs-why">선수들이 구단 생활 전반에 얼마나 만족하는지와 그 이유를 보는 화면입니다. 불편한 점을 확인하고, 줄을 눌러 선수 화면에서 면담·계약으로 풀어 주세요.</p>
+   <div class="sqs-sum">${st(nG(2),'불만',nG(2)?'bad':'','종합 만족도가 불만 이상인 선수')}${st(nG(1),'아쉬움',nG(1)?'warn':'','종합 만족도가 아쉬움인 선수')}${st(nG(0),'만족','good','종합 만족도가 만족인 선수')}<div class="sqs-cause"><span class="small muted">불편한 점</span>${cause.length?cause.map(([l,n])=>`<span class="pill">${esc(l)} ${n}명</span>`).join(''):'<span class="small muted">없음</span>'}</div></div>
+   <div class="sat-tw"><table class="sat-t sats-t"><thead><tr><th>선수</th><th>종합 만족도</th><th>불편한 점</th>${SAT_WHY.map(([,l])=>`<th>${l}</th>`).join('')}<th>사기</th><th>약속</th></tr></thead>
+   ${grp.map(g=>`<tbody><tr class="sat-g"><th colspan="10">${PF_HIER_L[g.k]} <span class="small muted">${g.L.length}명</span></th></tr>${g.L.map(row).join('')}</tbody>`).join('')}</table></div>
+   <p class="small muted keep">대우는 연봉·계약, 구단은 구단 운영과 약속, 감독은 감독의 기용과 관계입니다. 칸에 마우스를 올리면 그렇게 느끼는 이유가 나옵니다. 팀 리더는 주장과 선수단이 따르는 고참입니다. 줄을 누르면 선수 화면이 열립니다.</p></section>`; }
 Object.assign(A,{
   pfHy(v){ const [id,y]=String(v).split(':'); UI.pfHy=y==='x'||(UI.pfHy&&UI.pfHy.id===+id&&UI.pfHy.y===+y)?null:{id:+id,y:+y}; renderSheet(); },
   pfExt(){ if(UI.open)UI.open.pfcMenu=false; A.jump('ext'); },

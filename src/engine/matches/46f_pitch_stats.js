@@ -1,22 +1,40 @@
 /* First-team regular-season totals. The game hands this code peResolve's pitches directly.
    The season ledger preserves traded and archived pitchers under the same player ID. */
+/* 12-12 pitch metrics: besides the original pitcher fields (n, swings, whiffs, outside, chases, called; per type n, velo, rpm, ab, h),
+   the pitcher row counts in-zone pitches, zone swings/whiffs, fouls and balls put in play, and each type row its own swings, whiffs,
+   out-of-zone pitches, chases and in-zone pitches. Batters get the same per-pitch counts in a separate season ledger (G.batPY).
+   Only game totals are kept; the pitch list itself is never saved. New keys come after the original ones, and old saves without them add from 0. */
+const PITCH_ROW_K=['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay'];
+const PITCH_TYPE_K=['n','velo','rpm','ab','h','swings','whiffs','outside','chases','zone'];
+const BAT_PITCH_K=['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay'];
+function pitchClass(pitch){
+  const whiff=pitch.res==='헛스윙'||pitch.res==='헛스윙 삼진';
+  const swing=whiff||pitch.res==='파울'||pitch.res==='타격';
+  const out=pitch.x<0||pitch.x>1||pitch.y<0||pitch.y>1;
+  return {whiff,swing,out,called:pitch.res==='스트라이크'||pitch.res==='루킹 삼진',foul:pitch.res==='파울',inplay:pitch.res==='타격'};
+}
+function pitchCount(row,c){
+  row.n++;
+  if(c.swing)row.swings++;
+  if(c.whiff)row.whiffs++;
+  if(c.called)row.called++;
+  if(c.out){ row.outside++; if(c.swing)row.chases++; }
+  else{ row.zone++; if(c.swing)row.zswings++; if(c.whiff)row.zwhiffs++; }
+  if(c.foul)row.fouls++;
+  if(c.inplay)row.inplay++;
+}
 function pitchStatsPA(game,id,seq,outcome,sacFly){
-  const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,types:{}});
+  const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,types:{},zone:0,zswings:0,zwhiffs:0,fouls:0,inplay:0});
   for(const pitch of seq){
-    const type=row.types[pitch.t]??(row.types[pitch.t]={n:0,velo:0,rpm:0,ab:0,h:0});
-    row.n++;
+    const type=row.types[pitch.t]??(row.types[pitch.t]={n:0,velo:0,rpm:0,ab:0,h:0,swings:0,whiffs:0,outside:0,chases:0,zone:0});
+    const c=pitchClass(pitch);
+    pitchCount(row,c);
     type.n++;
     type.velo+=pitch.v;
     type.rpm+=pitch.rpm;
-    const whiff=pitch.res==='헛스윙'||pitch.res==='헛스윙 삼진';
-    const swing=whiff||pitch.res==='파울'||pitch.res==='타격';
-    if(swing)row.swings++;
-    if(whiff)row.whiffs++;
-    if(pitch.res==='스트라이크'||pitch.res==='루킹 삼진')row.called++;
-    if(pitch.x<0||pitch.x>1||pitch.y<0||pitch.y>1){
-      row.outside++;
-      if(swing)row.chases++;
-    }
+    if(c.swing)type.swings++;
+    if(c.whiff)type.whiffs++;
+    if(c.out){ type.outside++; if(c.swing)type.chases++; } else type.zone++;
   }
   // AVG against: ending pitch of an official at-bat, including strikeouts and errors.
   if(!sacFly&&['K','OUT','1B','2B','3B','HR'].includes(outcome)){
@@ -25,17 +43,31 @@ function pitchStatsPA(game,id,seq,outcome,sacFly){
     if(outcome!=='K'&&outcome!=='OUT')type.h++;
   }
 }
+/* the batter's side of the same pitches (no pitch types: the batter card shows plate discipline only) */
+function batPitchPA(game,id,seq){
+  const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,zone:0,zswings:0,zwhiffs:0,fouls:0,inplay:0});
+  for(const pitch of seq)pitchCount(row,pitchClass(pitch));
+}
+function batPitchCommit(year,game){
+  if(!game||!Object.keys(game).length)return;
+  const ledger=G.batPY??(G.batPY={}), season=ledger[year]??(ledger[year]={});
+  for(const [id,delta] of Object.entries(game)){
+    const row=season[id];
+    if(!row){ season[id]={...delta}; continue; }
+    for(const key of BAT_PITCH_K)row[key]=(row[key]||0)+(delta[key]||0);
+  }
+}
 function pitchStatsCommit(year,game){
   if(!Object.keys(game).length)return;
   const ledger=G.pitchY??(G.pitchY={}), season=ledger[year]??(ledger[year]={});
   for(const [id,delta] of Object.entries(game)){
     const row=season[id];
     if(!row){ season[id]=structuredPitchStats(delta); continue; }
-    for(const key of ['n','swings','whiffs','outside','chases','called'])row[key]+=delta[key];
+    for(const key of PITCH_ROW_K)row[key]=(row[key]||0)+(delta[key]||0); /* old saves: the 12-12 keys start from 0 */
     for(const [name,added] of Object.entries(delta.types)){
       const type=row.types[name];
       if(!type)row.types[name]={...added};
-      else for(const key of ['n','velo','rpm','ab','h'])type[key]+=added[key];
+      else for(const key of PITCH_TYPE_K)type[key]=(type[key]||0)+(added[key]||0);
     }
   }
 }
@@ -59,3 +91,18 @@ function pitchStatPercentile(rows,key,value,name){
   const values=rows.map(row=>pitchStatValue(name?row.types[name]:row,key)).filter(v=>v!=null);
   return leaguePercentile(values,value,dir);
 }
+/* 12-12 batter plate discipline from the batter ledger: [numerator, denominator, minimum, direction]. Null below the minimum. */
+const BAT_PITCH_METRICS={
+  whiff:[r=>r.whiffs,r=>r.swings,50,-1], chase:[r=>r.chases,r=>r.outside,100,-1], zc:[r=>r.zswings-r.zwhiffs,r=>r.zswings,50,1]
+};
+function batPitchRow(id,y){ return G.batPY?.[y]?.[id]||null; }
+function batPitchValue(row,key){ const M=BAT_PITCH_METRICS[key]; if(!row||!M)return null; const d=M[1](row)||0; return d>=M[2]?M[0](row)/d:null; }
+/* 12-12 per pitch type of a pitcher (Savant card): [numerator, denominator, minimum, direction]. Each ratio takes both counts from
+   the same generation of keys (velo and usage from the original n/velo, the rest from the 12-12 keys), so a season begun on an old
+   save never divides new counts by old ones. */
+const PITCH_TYPE_METRICS={
+  usage:[(t,r)=>t.n,(t,r)=>r.n,200,1], velo:[(t,r)=>t.velo,(t,r)=>t.n,50,1], whiff:[(t,r)=>t.whiffs||0,(t,r)=>t.swings||0,40,1],
+  chase:[(t,r)=>t.chases||0,(t,r)=>t.outside||0,60,1], zone:[(t,r)=>t.zone||0,(t,r)=>(t.zone||0)+(t.outside||0),100,1]
+};
+function pitchTypeValue(row,name,key){ const t=row?.types?.[name], M=PITCH_TYPE_METRICS[key]; if(!t||!M)return null; const d=M[1](t,row)||0; return d>=M[2]?M[0](t,row)/d:null; }
+function pitchTypePercentile(rows,name,key,value){ if(value==null)return null; const vals=rows.map(r=>pitchTypeValue(r,name,key)).filter(v=>v!=null); return leaguePercentile(vals,value,PITCH_TYPE_METRICS[key][3]); }
