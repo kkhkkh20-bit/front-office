@@ -71,6 +71,7 @@
       "src/engine/finance/19c_merch_players.js",
       "src/engine/finance/19d_budget3.js",
       "src/engine/finance/19e_fin_outlook.js",
+      "src/engine/finance/19f_owner_real.js",
       "src/engine/players/20_military.js",
       "src/engine/market/21_block_agents.js",
       "src/engine/market/21b_block_want.js",
@@ -85,6 +86,7 @@
       "src/engine/players/22f_editor.js",
       "src/engine/players/22g_real_est.js",
       "src/engine/players/22g_editor_excel.js",
+      "src/engine/players/22g_editor_table.js",
       "src/engine/players/22h_patch.js",
       "src/engine/players/22i_roster_set.js",
       "src/engine/players/22e_body.js",
@@ -532,6 +534,9 @@
       "src/ui/players/72b_editor.js",
       "src/ui/players/72c_editor_excel.js",
       "src/ui/players/72d_patch.js",
+      "src/ui/players/72g_editor_easy.js",
+      "src/ui/players/72h_editor_reveal.js",
+      "src/ui/players/72i_editor_popup.js",
       "src/ui/players/72e_roster_mode.js",
       "src/ui/players/72f_editor_lock.js",
       "src/ui/players/72f_roster_editor.js",
@@ -701,6 +706,7 @@
       "src/css/zz_features/72_roster_table_1212.css",
       "src/css/zz_features/73_stats_tables_1212.css",
       "src/css/zz_features/74_fgn_cal_1212.css",
+      "src/css/zz_features/75_ui_1366_1212.css",
       "src/css/components/80_panel_flow.css"
     ],
     "graphics": [

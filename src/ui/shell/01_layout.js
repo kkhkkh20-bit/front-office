@@ -420,19 +420,15 @@ function lgEditor(t){ const P=tpal(t); const L=t.logo||{}; const cur=L.emb||(TEA
     <div class="row wrapr lg-col"><label class="btn">이미지 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lgimg="${t.id}" hidden></label>${L.img?`<button class="btn" data-a="lgImgDel" data-v="${t.id}">이미지 지우기</button>`:''}<button class="btn" data-a="lgReset" data-v="${t.id}">기본 로고로</button></div>
     ${UI.lgMsg?`<p class="small">${esc(UI.lgMsg)}</p>`:''}<p style="font-size:var(--ui-caption)">${PATCH_LOGO_HINT}</p></div>`; }
 function lgApply(tid,patch,msg){ tnKeep(); const r=setTeamLogo(tid,patch); UI.lgMsg=r||msg||''; if(!r){ if(patch===null||Object.hasOwn(patch||{},'img'))patchImageSet('club:'+tid,null); if(tid===G.user)setTeamVars(team(G.user)); let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); }
-async function lgImgFile(tid,file){
+/* 이미지 올리기는 자르기·로고 손질 단계(logoCrop, 71b_photo_edit.js)를 거친다. 자르는 사이 다른 게임으로 바뀌면 버린다 */
+function lgImgFile(tid,file){
   if(!file)return;
-  const world=G;
-  try{
-    const {large,small}=await patchNormalizeImage(file,true,false,true);
-    if(G===world)lgApply(tid,{img:large,imgSmall:small},'로고 이미지를 바꿨습니다.');
-  }catch(e){
-    if(G===world){ UI.lgMsg=e.message||'이미지를 읽지 못했습니다.'; render(); }
-  }
+  const world=G, t=G.teams[tid];
+  logoCrop(file,{pair:true,title:(t?tfull(t)+' ':'')+'로고 자르기',done:({large,small})=>{ if(G===world)lgApply(tid,{img:large,imgSmall:small},'로고 이미지를 바꿨습니다.'); }});
 }
 if(typeof document!=='undefined')document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset)return;
   if(el.dataset.lg){ const [tid,k]=el.dataset.lg.split(':'); lgApply(+tid,{[k]:el.value},k==='code'?'로고 글자를 바꿨습니다.':'로고 색을 바꿨습니다.'); }
-  else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); } });
+  else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); try{ el.value=''; }catch(x){} } });
 function tnKeep(){ if(typeof document==='undefined'||!document.querySelector('input[data-tn]'))return; const L=tnRead(), D={}; for(const r of L)D[r.id]=r; UI.tnDraft=D; } /* 다시 그리기 전에 저장 전 이름 입력을 기억 */
 function tnRead(){ const L={}; document.querySelectorAll('input[data-tn]').forEach(el=>{ const id=+el.dataset.tn; (L[id]=L[id]||{id})[el.dataset.k]=el.value; }); return Object.values(L); }
 function tnStore(on){ try{ if(on===false){ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null')||{}; o.on=false; localStorage.setItem(TN_KEY,JSON.stringify(o)); return; } localStorage.setItem(TN_KEY,JSON.stringify({on:true,L:G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||'',logo:t.logo||null}))})); }catch(e){} }
