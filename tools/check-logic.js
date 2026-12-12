@@ -23960,6 +23960,53 @@ T('[해외 12-12 단일 척도] 포스팅 판단(관심·금액·기간)과 주 
   ok(typeof mlbGradeOf==='undefined'&&typeof mlbRoleTxt==='undefined','리그별 상대 등급 함수 제거');
   const r0=__rngCalls(); L.forEach(q=>{ mlbScoutTxt(q); tryEst(q,G.user); }); ok(__rngCalls()===r0,'평가 문구·트라이아웃 추정은 주 난수를 쓰지 않는다');
 });
+T('[delegate-check-1212] 외국인 영입 위임은 빈자리를 AI 보강 경로로 채우고 본 난수를 쓰지 않는다',()=>{
+  fresh(); G.day=KD(2,1); G.unemp=null;
+  for(const p of foreignOf(G.user))releaseForeign(p.id);
+  const bits=__rngState(), calls=__rngCalls();
+  delegatedForeignRun('fill',aiForeignFillAll);
+  ok(!foreignOf(G.user).length,'기본 설정에서 영입함');
+  autoSet('fhire',true);
+  delegatedForeignRun('fill',aiForeignFillAll);
+  const imports=foreignOf(G.user);
+  ok(imports.filter(p=>p.foreign==='용병').length===fMaxYB(G.user)&&imports.some(p=>p.foreign==='아시아'),'같은 공석 보강 경로를 적용하지 않음');
+  ok(__rngState()===bits&&__rngCalls()===calls,'위임 영입이 본 난수를 씀');
+});
+T('[delegate-check-1212] 세계 생성과 직접 진행 중인 외국인 협상에서는 운영팀에 넘기지 않는다',()=>{
+  fresh(); G.day=KD(2,1); G.unemp=null; autoSet('fhire',true);
+  const q=G.players[G.fmarket.find(id=>G.players[id]?.team==null)];
+  ok(q,'준비 실패: 시장 후보');
+  let actions=0;
+  const act=()=>{actions++; return R();};
+  const calls=__rngCalls();
+  WORLD_BUILD++;
+  try{delegatedForeignRun('fill',act);} finally{WORLD_BUILD--;}
+  q.fneg={last:G.day,dl:G.day+3};
+  delegatedForeignRun('fill',act);
+  ok(!actions&&__rngCalls()===calls,'직접 협상이나 세계 생성에서 실행됨');
+  G.day+=4;
+  ok(delegatedForeignRun('fill',act)===delegatedForeignRun('fill',act)&&actions===2&&__rngCalls()===calls,'기한 뒤에는 고정된 곁 난수로 처리');
+  takeBack('fhire');
+  delegatedForeignRun('fill',act);
+  ok(actions===2,'권한을 다시 가져와도 실행됨');
+});
+T('[delegate-check-1212] 선수단 위임 면담은 AI 면담을 공유하고 직접 한 면담을 반복하지 않는다',()=>{
+  fresh(); G.day=G.cal.open+30; G.unemp=null; G.mgr[G.user] ||= {id:-1};
+  const q=domestic(G.user).find(p=>!p.ys&&!isRegular(p)), plan=aiTalkPlan, calls=__rngCalls();
+  ok(q,'준비 실패: 후보 선수'); delete q.tk; delete q.promise; q.mor=50;
+  aiTalkPlan=tid=>tid===G.user?[{p:q,k:'promise'}]:[];
+  try{
+    aiTalkWeek(); ok(q.mor===50,'면담을 맡기지 않아도 사기가 바뀜');
+    autoSet('ptalk',true);
+    WORLD_BUILD++;
+    try{aiTalkWeek();}finally{WORLD_BUILD--;}
+    ok(q.mor===50,'세계 생성 중 위임 면담이 적용됨');
+    ok(aiTalkWeek()===1&&q.mor===58&&G.aiTalkLog.n[G.user].promise===1,'위임 면담이 기존 AI 효과와 다름');
+    ok(aiTalkWeek()===0&&q.mor===58,'같은 주에 면담을 반복');
+    G.day+=7; talkMark(q,'promise');
+    ok(aiTalkWeek()===0&&q.mor===58&&__rngCalls()===calls,'직접 한 면담을 반복하거나 본 난수를 씀');
+  }finally{aiTalkPlan=plan;}
+});
 T('[패치 사진 12-12] 사진 항목은 게임·첫 화면 공지 모두 지연 로딩 그림과 설명으로 나오고, 파일은 WebP 720px·80KB 이하이며 글 항목 수에 들어가지 않는다',()=>{
   const src=globalThis.__src1205k('src/ui/media/75_patch_notes.js'), a=src.indexOf('function pnItem('), b=src.indexOf('\\nfunction patchPast(',a);
   const {pnItem,patchBlock,PATCH}=new Function('esc',src.slice(src.indexOf('const PATCH=['),src.indexOf('const PATCH_KEY='))+src.slice(a,b)+';return {pnItem,patchBlock,PATCH};')(x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));

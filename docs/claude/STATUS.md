@@ -42,6 +42,10 @@ Updated 2026-12-13.
 
 - Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
 
+## delegate-check-1212-ready
+
+- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
+
 ## review89-fix-1212-ready
 
 - Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
