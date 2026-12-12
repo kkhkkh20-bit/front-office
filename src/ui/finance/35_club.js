@@ -214,6 +214,7 @@ function tradeMood(tid,give,get,cash,pk){
   { const m=sdLockMsg([...give,...get]); if(m)return {k:'no',l:'트레이드 불가',s:m,c:'var(--bad)',w:3,sd:0}; }
   if(faLockMsg([...give,...get]))return {k:'no',l:'트레이드 불가',s:[...give,...get].some(id=>faSignLock(G.players[id]))?'FA로 계약한 선수는 다음 시즌 개막 전까지 트레이드할 수 없습니다':'FA 신청을 앞둔 선수는 FA 공시 전까지 트레이드할 수 없습니다',c:'var(--bad)',w:3,sd:0};
   const e=evalTrade(tid,give,get,cash,pk);
+  if(e.pkLim)return {k:'no',l:'지명권 장수',s:e.pkGate,c:'var(--bad)',w:3,sd:0}; /* cafe 12-12: 4장째 지명권을 넣으면 상위 지명권 문구가 나왔다 */
   if(e.pkGate)return {k:'no',l:'상위 지명권',s:'1라운드 1~5순번 지명권은 리그 A급 선수(1순위는 특급)를 받고 그 자리가 필요할 때만 검토합니다',c:'var(--bad)',w:3,sd:0};
   if(e.capT&&e.capT.hard)return {k:'no',l:'연봉 한도',s:'상대 구단 연봉이 구단주 허용 한도를 넘습니다',c:'var(--bad)',w:3,sd:0};
   const {x,sd}=trMoodRead(tid,e); /* 관계가 좋을수록 상대 속내를 정확히 읽는다. 읽기 오차는 구단마다 하나라 선수를 넣고 빼도 막대가 실제 평가만큼만 움직인다(카페 11-25 마스터쉐프: 힌트와 막대가 반대로 움직임) */
