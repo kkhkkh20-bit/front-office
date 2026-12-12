@@ -24162,6 +24162,18 @@ T('[담장효과 12-12] 오른손 당겨치기 타선은 좌측을 당기면 홈
   const pi=fenceEffCore({...base,N,bats:[],arms:[{hr:20,mix:{R:1,L:0}}]}),po=fenceEffCore({...base,N:F,bats:[],arms:[{hr:20,mix:{R:1,L:0}}]});ok(pi.pit.hr>0&&pi.wins<0,'좌측 당김: 피홈런 증가가 승수를 깎아야 함 '+pi.pit.hr+' '+pi.wins);ok(po.pit.hr<0&&po.wins>0,'좌측 밂: 피홈런 감소가 승수를 더해야 함 '+po.pit.hr+' '+po.wins);
   const same=fenceEffCore({...base,N:O,bats:[{hr:30,mix:{R:1,L:0}}],arms:[{hr:20,mix:{R:.5,L:.5}}]});ok(same.wins===0&&same.sd===0,'같은 구장인데 0 아님');
   const hi=fenceEffCore({...base,N:fencePF(tid,{...D,wl:D.wl+2}),bats:[{hr:30,mix:{R:1,L:0}}],arms:[]});ok(hi.bat.hr<0&&hi.bat.d2>=0,'좌측을 높였는데 홈런이 줄고 담장 2루타가 줄면 안 됨 '+hi.bat.hr+' '+hi.bat.d2);});
+T('[도전과제 감사] 모든 ID에 테스트가 있고 편집 뒤에는 새 해금만 차단한다',()=>{
+  const tested=achAuditCases.flatMap(([ids])=>ids.split(' ')).sort();
+  ok(JSON.stringify(tested)===JSON.stringify(Object.keys(ACH_BY).sort())&&tested.length===ACH.length,'누락·중복 도전과제 ID');
+  fresh();
+  G.sea.rec[G.user].w=1; achFirstDaily();
+  ok(achHas('fWin')&&achHasMeta('fWin'),'편집 전 해금');
+  achMeta().u.fTrade={y:G.year-1};
+  markEdited('rating'); G.rep=80; G.trades=[{gi:[]}];
+  achFirstDaily();
+  ok(achHas('fWin')&&achHasMeta('fWin')&&achHasMeta('fTrade'),'기존 저장·계정 해금이 사라짐');
+  ok(!achHas('fTrade')&&!achHas('rep80')&&!achHasMeta('rep80'),'편집한 저장에서 새 해금');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

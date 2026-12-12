@@ -314,6 +314,7 @@ body:has(#sheet .scrim) #dtick:not(.on){display:none}
 @media (max-width:360px){.gmcard .gmc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 도전과제 */
+.ach-edited{margin:8px 0;font-size:var(--ui-body);color:var(--warn);overflow-wrap:anywhere}
 .achtt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:var(--ui-caption);font-weight:600;background:var(--acc,#3b82f6);color:#fff;vertical-align:middle}
 .achts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .achteams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
