@@ -63,6 +63,7 @@ function balances(){
       assert.equal(view.width,width);
       assert(view.scrollWidth<=width,JSON.stringify(view));
       if(width===1366)assert(view.scrollHeight<=height,JSON.stringify(view));
+      await page.locator('#toast.on').waitFor({state:'hidden'});
       await page.screenshot({path:path.join(out,'owner-'+width+'.png')});
       const before=await page.evaluate(balances);
       await page.locator('#ownerMoveFrom').selectOption('s');
