@@ -14,6 +14,7 @@ Object.assign(A,{
   ibNeedGo(){ const n=ibNeedList(); if(!n.length)return; UI.mf='default'; A.mailJump(n[0].id); },
   psSel(v){ UI.psSel=v; render(); },
   loanSet(v){ const i=v.indexOf(':'), k=v.slice(0,i), x=v.slice(i+1); UI.loanF=Object.assign({src:'bank',amt:3000,yrs:3},UI.loanF||{}); UI.loanF[k]=k==='src'?x:+x; render(); }, /* 대출 양식(38b_fin_report) */
+  spendLoan(){ UI.it=UI.it||{}; UI.it.fin='loan'; A.go('club:fin'); }, /* cash-display 12-12: way out from a construction refusal (38d) */
   loanGo(){ const F=UI.loanF||{src:'bank',amt:3000,yrs:3}; const r=loanTake(G.user,F.src,F.amt,F.yrs); toast(typeof r==='string'?r:`${money(r.amt)}을(를) 빌렸습니다. ${r.y1}시즌 결산부터 ${r.n}년 동안 나눠 갚습니다.`); save(); render(); },
   loanPay(v){ const [id,a]=v.split(':'); const l=loanList(G.user).find(x=>x.id===+id); const r=loanRepay(G.user,+id,a==='all'?(l?l.bal:0):+a); toast(typeof r==='string'?r:'대출을 미리 갚았습니다. 그동안 쌓인 이자는 결산 때 냅니다.'); save(); render(); },
   franSet(v){ toast(franSet(v===''||v==null?null:+v)); save(); render(); }, /* 프랜차이즈 예외 지정(38_finance_tab) */

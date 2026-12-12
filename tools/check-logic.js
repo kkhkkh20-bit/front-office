@@ -23739,6 +23739,17 @@ T('[지도자 세계2] 1군 공석의 다른 보직도 사용자와 같은 선�
   }
   ok(__rngState()===state&&__rngCalls()===calls,'자동 보직 이동은 본 난수 불변');
 });
+T('[cash-display 12-12 재정] spendableParts 합 = spendable(우리·AI·독립), 거절 문구에 현금·예산 여유, 상단 칩에 현금, 본 난수 불변',()=>{ fresh(); const st=__rngState(), calls=__rngCalls();
+  const chk=tag=>{ for(const t of G.teams){ const P=spendableParts(t.id), s=P.reduce((a,x)=>a+x.v,0); ok(s===spendable(t.id),tag+' '+t.id+': 합 '+s+' != spendable '+spendable(t.id)); } };
+  chk('기본'); const u=team(G.user), c0=u.cash; u.cash=-17844; chk('현금 음수');
+  const w=spendWhy(); ok(/^쓸 수 있는 돈 0원/.test(w)&&w.includes('보유 현금 -178.44억')&&w.includes('예산 여유')&&w.includes('유보금'),'거절 설명: '+w);
+  ok(capexTxt().includes('보유 현금 -178.44억'),'capexTxt가 음수 현금을 0원으로 숨김: '+capexTxt());
+  if(typeof metaChips==='function'&&b3Of(G.user)){ const h=metaChips(); ok(/현금 <b[^>]*>-178[.]44억/.test(h)&&h.includes('예산은 올해 쓰기로 정한 한도'),'상단 칩 현금·설명'); }
+  const k=FACK.find(x=>!facCanStart(G.user,x)); if(k){ const before=JSON.stringify(G.fac); const m=buildFacItem(k); ok(/쓸 수 있는 돈 0원/.test(m)&&m.includes('보유 현금 -178.44억'),'시설 공사 거절 문구: '+m); ok(JSON.stringify(G.fac)===before,'거절은 상태 불변'); }
+  if(typeof spendHelp==='function')ok(spendHelp(1000).includes('시설 공사 가용 자금')&&spendHelp(1000).includes('구단주'),'공사 화면 안내·구단주 요청');
+  const ai=G.teams.find(t=>t.id!==G.user); const i0=ai.indie, ui0=u.indie; ai.indie=true; u.indie=true; chk('독립'); ai.indie=i0; u.indie=ui0; u.cash=c0; chk('복원');
+  ok(__rngState()===st&&__rngCalls()===calls,'본 난수 불변');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -81,7 +81,7 @@ function facCityOdds(tid){ const t=team(tid); return clamp(.15+(cityRel(tid)-50)
 function facRouteWait(tid,r){ const t=team(tid); if(t&&r==='city')c476CityAsk(t); const d=t&&t.facAsk&&t.facAsk[r]; return d!=null&&G.day-d<CAPEX_CD?d+CAPEX_CD:0; }
 /* 고를 수 있는 길과 막힌 까닭: 화면 버튼과 AI 결정이 함께 쓴다 */
 function facRouteInfo(tid,k){ const t=team(tid), S=facSt(tid), lv=(S.it[k]||0), c=FACI[k].c[lv+1]; const R0={};
-  R0.cash={ok:spendable(tid)>=c,why:spendable(tid)>=c?'':'자금이 부족합니다.'};
+  R0.cash={ok:spendable(tid)>=c,why:spendable(tid)>=c?'':`시설 공사 가용 자금이 공사비 ${money(c)}보다 적습니다.`};
   R0.cap=t.indie?{ok:false,why:'모기업이 없습니다.'}:capexWait(tid)?{ok:false,why:`${dmd(capexWait(tid))}부터 다시 요청할 수 있습니다.`}:{ok:true,p:capexOddsT(tid,c)};
   R0.spon=!FAC_SPON.k.includes(k)?{ok:false,why:'명명권을 붙일 시설이 아닙니다.'}:t.facSpon?{ok:false,why:'이미 명명권 계약이 있습니다.'}:facRouteWait(tid,'spon')?{ok:false,why:`${dmd(facRouteWait(tid,'spon'))}부터 다시 찾을 수 있습니다.`}:spendable(tid)<facOwnPart('spon',c)?{ok:false,why:'구단 부담분이 부족합니다.'}:{ok:true,p:facSponOdds(tid)};
   R0.city=!FAC_CITY.k.includes(k)?{ok:false,why:'지역과 함께 쓸 시설이 아닙니다.'}:(t.cityOb||[]).length>=2?{ok:false,why:'지자체와 맺은 약속이 이미 많습니다.'}:facRouteWait(tid,'city')?{ok:false,why:`${dmd(facRouteWait(tid,'city'))}부터 다시 협의할 수 있습니다.`}:spendable(tid)<facOwnPart('city',c)?{ok:false,why:'구단 부담분이 부족합니다.'}:{ok:true,p:facCityOdds(tid)};
