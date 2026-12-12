@@ -91,7 +91,7 @@ function worldPay(Y0,Y1){
    from the world (withRng), so building it never moves the main R() stream, and the same pre world always gives the same winter world.
    G.winS marks the world: {y: first season, ks: [champion, runner-up], d: start day}. */
 const WIN_MAX_DAYS=150;
-function worldWinter(Y0,tick){ ovsPlateHold++; try{return worldWinter0(Y0,tick);}finally{ovsPlateHold--;} }
+function worldWinter(Y0,tick){ ovsPlateHold++; try{return withoutTraitIntel(()=>worldWinter0(Y0,tick));}finally{ovsPlateHold--;} }
 function worldWinter0(Y0,tick){ Y0=Y0||NEW_GAME_YEAR; const Y1=Y0-1; if(!G||G.year!==Y1||G.winS)return false; const seed=rngHash('winter1212',Y0,G.players[1]&&G.players[1].name);
   withRng(seed,()=>{ worldPay(Y0,Y1); sqDepthFill(Y0); G.unemp={y:Y1,msg:'',since:G.day,from:G.user,k:'world'}; let n=0;
     try{ while(n++<WIN_MAX_DAYS){ if(tick&&!(n%4))try{ tick(Math.min(1,n/45)); }catch(e){} try{ psCatchUp(G.day+1); }catch(e){} unempAuto(); processDay(); if(G.last&&G.last.y===Y1&&G.ps&&G.ps.done&&G.ps.finDay!=null&&G.day>G.ps.finDay)break; } }
@@ -242,7 +242,8 @@ function realOk(){ return !!G&&G.teams.length===10&&G.teams.every((t,i)=>t.code=
 function swapPair(a,b){ const ta=a.team, tb=b.team; for(const [x,to] of [[a,tb],[b,ta]]){ x.team=to; if(x.ctT!=null)x.ctT=to; delete x.fr; delete x.sqFix; delete x.roleProm; delete x.cprom; delete x.role; } const e=a.e1; a.e1=b.e1; b.e1=e; }
 function projRecalc(nz=.7){ const A=G.teams.map(t=>teamRating(t.id)), av=avg(A); for(const t of G.teams)t.expW=clamp(.5+(A[t.id]-av)*.03,.36,.64);
   G.proj=G.teams.map(x=>({id:x.id,r:projRating(x.id)+hn('proj'+G.year,x.id)*nz})).sort((p,q)=>q.r-p.r).map(x=>x.id); }
-function realStartApply(){ if(!realOk())return []; const T=realTarget(), sw=[], tried=new Set(); let R0=weakRates();
+function realStartApply(){ return withoutTraitIntel(realStartApply0); }
+function realStartApply0(){ if(!realOk())return []; const T=realTarget(), sw=[], tried=new Set(); let R0=weakRates();
   const need=(i,j)=>(j-i)*REAL_M+(i===0?REAL_M0-REAL_M:0)+(j===T.length-1?REAL_ML-REAL_M:0); /* required lead of target rank i over rank j (champion and last place by more) */
   const worst=()=>{ let b=null; for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){ const v=R0[T[j]]+need(i,j)-R0[T[i]]; if(v>1e-9&&!tried.has('p'+i+':'+j)&&(!b||v>b.v+1e-9))b={i,j,v}; } return b; };
   for(let it=0;it<REAL_MAX*4&&sw.length<REAL_MAX;it++){ const B=worst(); if(!B)break; const hi=T[B.i], lo=T[B.j]; let d=null; try{ d=depth(lo); }catch(e){ break; } let moved=false;

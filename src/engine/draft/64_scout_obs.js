@@ -10,7 +10,7 @@ const OBS_MAX=60, OBS_W=[.5,1,1.5], OBS_SP=[.1,.2,.3], OBS_VB=[0,.25,.5], OBS_PR
 const obsRaw=(x,tid)=>(x&&x.amObs&&x.amObs[tid??G.user])||0;
 /* 화면·판단이 함께 쓰는 관찰 횟수: 방문·경기장 관찰 + (우리 구단이면) 단장 직접 관전 */
 function obsCount(x,tid){ tid=tid??G.user; return Math.round((obsRaw(x,tid)+(tid===G.user&&x&&x.prospect?gmObsCount(x):0))*100)/100; }
-function obsAdd(x,tid,w){ if(!x||!(w>0))return; if(!G.obsLogV)obsLogMigrate(); x.amObs=x.amObs||{}; x.amObs[tid]=Math.min(OBS_MAX,Math.round(((x.amObs[tid]||0)+w)*100)/100); (x.obsDT=x.obsDT||{})[tid]=G.day; if(tid===G.user){x.obsD=G.day;x.obsDTid=tid;} }
+function obsAdd(x,tid,w){ if(!x||!(w>0))return; if(!G.obsLogV)obsLogMigrate(); x.amObs=x.amObs||{}; x.amObs[tid]=Math.min(OBS_MAX,Math.round(((x.amObs[tid]||0)+w)*100)/100); (x.obsDT=x.obsDT||{})[tid]=G.day; if(tid===G.user){x.obsD=G.day;x.obsDTid=tid;} traitObserve(x,tid,'scout'); }
 /* 관찰 횟수가 오차에 주는 배수(모든 구단 같은 식): 0회 1.2배 → 6회 이상 0.9배 */
 const obsF=n=>1.2-.3*Math.min(1,(n||0)/6);
 /* 마지막으로 본 날(우리 구단): 방문 보고 줄 또는 관찰 기록 날짜 */

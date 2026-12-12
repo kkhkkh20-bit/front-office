@@ -397,7 +397,7 @@ function renderSheet0(){
    ${fullProfile?'</div>':''}
    ${T==='abil'&&typeof edrHiddenCard==='function'?edrHiddenCard(p):''}
    ${T==='abil'?`${twBar(p)}${twSecOn(p)?twAbilCard(p):fullProfile?(p.prospect?amOverview(p,rp):playerProfileOverview(p,rp,h,tiles,injBox)):`
-   ${playStyleChips(p,rp)}${injBox}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${p.isP?'':trackCard(p)}${reportCard(p)}
+   ${traitPlayerBox(p)}${injBox}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${p.isP?'':trackCard(p)}${reportCard(p)}
    ${tiles?`<section class="card pf-candidate-season"><h3>${h.y} ${h.lvl==='퓨처스'?'2군':'1군'} 공개 성적</h3><div class="pf-season-grid">${tiles.map(t=>`<div${statAction(t[0])}><span>${t[0]}</span><b>${t[1]}</b></div>`).join('')}</div></section>`:''}
    ${!p.isP?posCard(p,true):''}
    ${hasM?'':growthCard(p)}
