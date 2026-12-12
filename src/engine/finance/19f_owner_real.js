@@ -29,12 +29,14 @@ function ownerTransferCheck(tid,from,to,amt){
   if(!x||r.fy!==sponSeason())return '시설 예산은 개막일부터 확정합니다.';
   if(!['s','o','x'].includes(from)||!['s','o','x'].includes(to)||from===to)return '서로 다른 예산을 선택하세요.';
   if(!Number.isSafeInteger(amt)||amt<=0)return '전용할 금액을 입력하세요.';
-  if(x.moves.length>=OWNER_MOVE_LIMIT)return '올해 예산 전용 승인 횟수를 모두 사용했습니다.';
-  if((t.trust??55)<OWNER_MOVE_TRUST)return '구단주 신뢰가 35 미만입니다.';
-  if(amt>ownerMoveCap(r))return '한 번에 옮길 수 있는 금액을 넘겼습니다.';
+  const free=!!t.indie; /* cafe 12-13: an independent club's budgets are all its own money, so moving between them needs no owner approval: no count, trust gate or per-move cap (user and AI alike). Spent/committed money still cannot move */
+  if(!free&&ownerMovesUsed(x)>=OWNER_MOVE_LIMIT)return '올해 예산 전용 승인 횟수를 모두 사용했습니다.';
+  if(!free&&(t.trust??55)<OWNER_MOVE_TRUST)return '구단주 신뢰가 35 미만입니다.';
+  if(!free&&amt>ownerMoveCap(r))return `한 번에 최대 ${money(ownerMoveCap(r))}까지 옮길 수 있습니다.`; /* checked before anything is recorded: a refused request never uses a count */
   const left=from==='x'?ownerCapitalLeft(tid,true):b3Left(tid,from);
   return left==null||amt>left?'지출·약정했거나 용도가 지정된 금액은 옮길 수 없습니다.':'';
 }
+function ownerMovesUsed(x){ return ((x&&x.moves)||[]).filter(m=>!m.free).length; } /* approvals used this year (independent clubs' free moves are not approvals) */
 function ownerMoveCap(r){ return Math.round((r.sign+r.D)*OWNER_MOVE_SHARE); }
 function ownerTransfer(tid,from,to,amt){
   if(WORLD_BUILD)return '시즌 예산이 아직 없습니다.';
@@ -42,7 +44,7 @@ function ownerTransfer(tid,from,to,amt){
   const r=team(tid).b3;
   r.mo=(r.mo||0)+(to==='o'?amt:0)-(from==='o'?amt:0);
   r.cx.net+=(to==='x'?amt:0)-(from==='x'?amt:0);
-  r.cx.moves.push({d:G.day,from,to,amt});
+  r.cx.moves.push({d:G.day,from,to,amt,...(team(tid).indie?{free:1}:{})});
   return '';
 }
 function ownerOpsMove(tid,delta){
