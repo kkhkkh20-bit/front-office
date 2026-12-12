@@ -2,9 +2,13 @@
 
 Updated 2026-12-12.
 
+## main-green-1212
+
+- Baseline 2c87fde4a. [Regression report](main-green-1212.md). Earned-run reporting, home budget and comparison fixes are verified. The 12-11 rerun and 11-09b pass. Full contract and FA checks are pending.
+
 ## review89-fix-1212-ready
 
-- Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
+- Landed in 2c87fde4a. The review fixes, serial checks and pre-opening comparison are recorded in HANDOFF.md.
 
 ## staff-world-1212-ready
 
