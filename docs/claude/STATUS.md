@@ -2,7 +2,7 @@
 
 Updated 2026-12-13.
 
-- UI `a2ab7cd57` on `95d5053c5`. Renewals, mobile, skins, profiles, front office and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
+- UI `644ddf7b8` on `13f05b221`. Renewals, mobile, skins, profiles, front office and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
 
 ## hs-improve-1213-ready
 
