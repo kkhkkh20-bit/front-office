@@ -34,7 +34,7 @@ function hspRefuses(sty,k,v){ const D=HSP_STY[sty]; return !!(D&&D.no[k]&&D.no[k
 function amPol(n){ const S=(G.schools||{})[n]; if(!S)return Object.assign({},HSP_D0); const d=hspDef(S), J=hsDir();
   if(J&&J.n===n&&J.pol&&S.coach&&J.pol.cid===S.coach.id){ const o={}; for(const k of HSP_K)o[k]=HSP_OPT[k].includes(J.pol[k])?J.pol[k]:d[k]; return o; } return d; }
 function hspTxt(P){ return HSP_K.map(k=>`${HSP_N[k]} ${HSP_V[k][P[k]]}`).join(' · '); }
-function hspWhy(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; if(!S.coach)return '감독이 없습니다.';
+function hspWhy(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; if(!S.coach)return '감독이 없습니다.';
   if(J.pol&&J.pol.cid===S.coach.id&&J.pol.mk===hsfMk())return '운영 방침은 한 달에 한 번 협의할 수 있습니다.'; return ''; }
 /* propose: each item is accepted unless the coach's style refuses it; refused items keep the current value */
 function hspPropose(ask){ const w=hspWhy(); if(w)return {err:w}; const J=hsDir(), S=hsDirSchool(), sty=hspSty(S), cur=amPol(J.n), out={}, ref=[], ok=[];

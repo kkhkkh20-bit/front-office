@@ -45,10 +45,18 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   for(let i=0;i<5;i++)await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>!!document.activeElement.closest('dialog.list-sheet')),true,'modal focus containment');
   await page.evaluate(()=>{window._colSave=JSON.stringify(G);window._colRng=FO_RNG;window._colCalls=0;FO_RNG=()=>{_colCalls++;return _colRng();};});
   await toggle('age');await toggle('t_pow');
-  for(let i=0;i<3;i++)await page.locator('dialog button[data-cpick="move"][data-v="pos:-1"]').tap();
+  // 12-13 old position at index 3 -> position starts first on phones. Exercise
+  // all three moves in both directions, including the disabled first boundary.
+  const movePos=async step=>page.locator('dialog button[data-cpick="move"][data-v="pos:'+step+'"]').tap();
   assert.equal(await page.evaluate(()=>rcolKeys(false)[0]),'pos');
-  // The name and trait preview columns are fixed by the existing roster renderer.
-  assert.equal(await page.locator('.roster-list table thead th:not(.rtc-name):not(.rtc-traits)').first().getAttribute('data-v'),'pos');
+  for(let i=0;i<3;i++)await movePos(1);
+  assert.equal(await page.evaluate(()=>rcolKeys(false)[3]),'pos');
+  for(let i=0;i<3;i++)await movePos(-1);
+  assert.ok(await page.locator('dialog button[data-cpick="move"][data-v="pos:-1"]').isDisabled());
+  assert.equal(await page.evaluate(()=>rcolKeys(false)[0]),'pos');
+  // Old name-only prefix -> four fixed columns, then the user-defined order.
+  const headings=await page.locator('.roster-list table thead th').evaluateAll(cells=>cells.map(c=>[...c.classList].find(k=>k.startsWith('rtc-')).slice(4)));
+  assert.deepEqual(headings,['slot','name','no','st',...await page.evaluate(()=>rcolKeys(false)),'traits']);
   assert.equal(await page.locator('.roster-list .rtc-age').count(),0);
   assert.ok(await page.locator('.roster-list .rtc-t_pow').count()>1);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('danjang-rcols')).bat),['pos','cur','age','sal']);

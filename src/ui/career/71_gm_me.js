@@ -42,7 +42,7 @@ function meCareerSeasons(C){ const S=(C&&C.seas||[]).slice().reverse(); if(!S.le
 function meLastFin(C){ const st=(C&&C.stints||[]).find(x=>x.fin); if(!st)return ''; const F=st.fin; return csec(`${F.y} ${tshort(st.tid)} 결산(물러나기 전 마지막 시즌)`,`<p class="small muted">${F.rank?`${F.rank}위`:''}${F.w!=null?` · ${F.w}승 ${F.l}패${F.t?` ${F.t}무`:''}`:''} · ${esc(st.how)}</p>${finTable(F.f)}`); }
 function meView(){ const P=G.gmP; let C=G.myC; try{ if(!G.unemp)C=myCInit(); }catch(e){} const nick=meNick(); const age=meAge();
   const head=UI.gpEdit||!P?`<section class="card"><h2 class="sec">${P?'단장 정보 고치기':'단장 정보를 정해 주세요'}</h2>${gpForm('gpSave',P?'저장':'정하기')}${P?'<button class="btn block" data-a="gpEdit" style="margin-top:6px">취소</button>':''}</section>`
-    :`<section class="me-pc"><h2 class="sec">단장 정보</h2>${meProfileView()}</section>`; void nick; void age; /* 다른 인물과 같은 틀: 큰 사진(사진 넣기·고치기)·실적 차트·세부 정보(53_person_card) */
+    :`<section class="card me-pc"><div class="row between"><h2 class="sec">단장 정보</h2></div>${meProfileView()}</section>`; void nick; void age; /* 다른 인물과 같은 틀: 큰 사진(사진 넣기·고치기)·실적 차트·세부 정보(53_person_card) */
   const card=G.unemp?gmProfileView():gmCardView();
   const stints=G.unemp&&C&&C.stints&&C.stints.length?csec('지난 경력',C.stints.map(x=>`<div class="row between small"><span>${badge(x.tid,16)} ${esc(tshort(x.tid))} · ${x.y0}~${x.y1}</span><span class="muted">${esc(x.how)}</span></div>`).join(''))+meCareerSeasons(C)+meLastFin(C):'';
   const left=C&&C.tid!=null?Math.max(0,C.y1-G.year):0; const mid=period()==='season'||period()==='post'; const pen=(left>0?2:0)+(mid?3:0);

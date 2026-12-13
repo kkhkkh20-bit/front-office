@@ -192,8 +192,10 @@ a.tl,.lnk{text-decoration:none}a.tl:hover,.lnk:hover{text-decoration:underline}
 .agl{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .faroom .agl{margin:3px 0}
 /* 컨디션 화살표 */
-.cnd.ca{display:inline-flex;align-items:center;justify-content:center;color:var(--cc);margin-left:4px;vertical-align:-1px;width:14px;height:14px}
-.cnd.ca svg{display:block;transition:none}
+.cnd.ca{display:inline-flex;flex:none;align-items:center;justify-content:center;margin-left:4px;vertical-align:middle;width:var(--h-icon);height:var(--h-icon)}
+.cnd.ca svg{display:block;width:100%;height:100%;transition:none}
+.pm .pm-o{justify-items:center;row-gap:2px}
+.pm .pm-o .cnd.ca{margin:0}
 /* 선수 표 열 설정 */
 .rcp-bar{margin:-4px 0 6px}
 .rcp{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;display:flex;flex-direction:column;gap:8px}

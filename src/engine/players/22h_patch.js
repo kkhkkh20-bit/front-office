@@ -369,6 +369,7 @@ function patchPreview(payload,faceApi=null,options={}){
     result.clubs=G.teams.map(t=>({id:t.id,name:tfull(t),image:patchImage('club:'+t.id)||t.logo?.img||'',colors:tpal(t),short:tnick(t)}));
     result.league={name:G.patchLeagueName,image:patchImage('league')};
     result.delta=exlDelta(base,G);
+    result.bal=rosterBal(G); result.bal0=rosterBal(base); /* roster balance vs the league before the patch (22j_roster_bal) */
     return result;
   });
 }

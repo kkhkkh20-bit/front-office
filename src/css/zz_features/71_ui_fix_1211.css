@@ -16,7 +16,9 @@
  #app .chips button::after{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-2px}
  #app label.chk{position:relative}
  #app label.chk::after{content:"";position:absolute;left:0;right:0;top:-1px;bottom:-1px}
- #app label.chk .hi-i{z-index:1} /* the i button stays on top of its row's extension */
+ /* Keep native controls and inline help above the row's extended tap area. */
+ #app label.chk>input:is([type=checkbox],[type=radio]){position:relative;z-index:1}
+ #app label.chk .hi-i{z-index:1}
  /* injury body map: the parts as a text list under the figure (each 44px tall) */
  .bmap:has(>.bmap-parts){flex-wrap:wrap}
  .bmap-parts{display:grid;flex:1 0 100%;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:4px;margin-top:2px}

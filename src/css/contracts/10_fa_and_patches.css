@@ -180,7 +180,7 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
   .tf-r>.card>.agdir,.tf-r>.card>.tf-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
   .tf-r h2.sec{margin:0 0 6px!important;font-size:13px!important;color:var(--team-hi,#4fa3ff)}
   .tf-t td.wrap{white-space:normal}.tf-t td.wrap .pill{white-space:normal;display:inline-block;line-height:1.35}
-  @media(min-width:1600px){.foreign-candidates .tf-t td:nth-child(3){white-space:normal;min-width:220px;max-width:290px}.foreign-candidates .tf-t td:nth-child(4){max-width:150px}.foreign-candidates .tf-t td:nth-child(5){white-space:normal;width:180px;min-width:160px}} /* 기록·연봉·영입 경쟁 칸을 조금 줄여 '관찰' 단추 자리(카페 11-17) */.foreign-candidates .tf-t .scn-s .pill{font-size:var(--ui-micro)}
+  @media(min-width:1600px){.foreign-candidates .tf-t td:nth-child(6){white-space:normal;min-width:220px;max-width:290px}.foreign-candidates .tf-t td:nth-child(7){max-width:150px}.foreign-candidates .tf-t td:nth-child(8){white-space:normal;width:180px;min-width:160px}} /* 기록·연봉·영입 경쟁 칸을 조금 줄여 '관찰' 단추 자리(카페 11-17) */.foreign-candidates .tf-t .scn-s .pill{font-size:var(--ui-micro)}
   .foreign-candidates .tf-t td:last-child{width:1%}.foreign-candidates .fo-watch.on{color:var(--team-hi,#4fa3ff);border-color:currentColor}.foreign-candidates .tf-t td:last-child .tc-i{display:block;width:100%;margin:2px 0!important}
   .tf-pay .tf-t td{padding-block:3px}
   /* 신인 드래프트 */
@@ -195,7 +195,7 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
   .drf .tf-r>.drf-hd{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;scrollbar-width:thin}.drf .drf-hd>*{flex:none;margin:0} /* 드래프트 오른쪽 첫 칸: 머리 카드와 안내 줄을 한 칸에(줄 배치 밀림으로 버튼이 가려지던 문제) */.drf .tf-r>.dhead,.drf .drf-hd>.dhead{overflow:auto;scrollbar-width:thin}.drf .dhead .dnow{font-size:20px}.drf .dhead .row{flex-wrap:wrap;gap:6px}.drf .dhead .cap-line{display:block;font-size:12px}
 }
 /* 좁은 PC(1100~1599px): 외국인 후보 표는 칸 안에서 줄바꿈해 버튼 열까지 한 화면에 */
-@media(min-width:1100px) and (max-width:1599px){ .foreign-candidates .tf-t td:nth-child(n+2):not(:last-child){white-space:normal;min-width:110px}.foreign-candidates .tf-t td:nth-child(3){max-width:230px}.foreign-candidates .tf-t td:nth-child(4){max-width:160px}.foreign-candidates .tf-t td:nth-child(5){max-width:170px} }
+@media(min-width:1100px) and (max-width:1599px){ .foreign-candidates .tf-t td:nth-child(n+5):not(:last-child){white-space:normal;min-width:110px}.foreign-candidates .tf-t td:nth-child(6){max-width:230px}.foreign-candidates .tf-t td:nth-child(7){max-width:160px}.foreign-candidates .tf-t td:nth-child(8){max-width:170px} }
 /* 창단 드래프트 구단 고르기: 오른쪽 자금 칸. 굵은 숫자가 위 설명과 겹치던 것을 줄 간격을 두고 세 줄로 */
 .tp-r.tp-rf{display:flex;flex-direction:column;align-items:flex-end;gap:4px;line-height:1.2;min-width:0;flex:none;text-align:right;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.04)}
 .tp-r.tp-rf i{font-size:var(--ui-caption);color:var(--muted)}.tp-r.tp-rf b{font-size:20px;line-height:1.1;font-family:'Black Han Sans',sans-serif;letter-spacing:.3px}.tp-r.tp-rf span{font-size:var(--ui-caption);color:var(--muted)!important;white-space:nowrap}
@@ -260,7 +260,7 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* 모바일 무적 선수(커뮤니티 11-13 꺼끼꺼): 검색·필터를 접고, 표는 나이·상태 열을 빼서 잠재력까지 한 화면에 보이게. 계약 버튼 열은 고정하지 않는다 */
 .free-flt{flex:none;display:grid;gap:8px}.free-flt>summary{cursor:pointer;font-size:13px;color:var(--muted)}
 @media(min-width:701px){.free-flt[open]>summary{display:none}} /* 접힌 채 넓은 화면으로 돌리면 펼칠 단추가 보이게 */
-@media(max-width:700px){.free-table{min-width:0;width:100%;font-size:12px}.free-table th:nth-child(4),.free-table td:nth-child(4),.free-table th:nth-child(6),.free-table td:nth-child(6){display:none}.free-table th:last-child,.free-table td:last-child{position:static}.free-table .free-player{min-width:104px;max-width:112px;width:auto}.free-table .pm-n .av{width:24px;height:24px}.free-table th,.free-table td{padding:7px 4px}.free-action .btn{min-width:0;white-space:nowrap;font-size:var(--ui-caption);padding:5px}.free-table td.free-action{width:auto;min-width:58px}.free-table td.free-action .btn{white-space:nowrap;word-break:keep-all}} /* 병합 때 겹친 세 블록을 하나로(UI 리뷰 11-13) */
+@media(max-width:700px){.free-table{min-width:0;width:100%;font-size:12px}.free-table th:nth-child(5),.free-table td:nth-child(5),.free-table th:nth-child(7),.free-table td:nth-child(7){display:none}.free-table th:last-child,.free-table td:last-child{position:static}.free-table .free-player{min-width:104px;max-width:112px;width:auto}.free-table .pm-n .av{width:24px;height:24px}.free-table th,.free-table td{padding:7px 4px}.free-action .btn{min-width:0;white-space:nowrap;font-size:var(--ui-caption);padding:5px}.free-table td.free-action{width:auto;min-width:58px}.free-table td.free-action .btn{white-space:nowrap;word-break:keep-all}} /* 병합 때 겹친 세 블록을 하나로(UI 리뷰 11-13) */
 /* 플레이 테스트 11-13: FA 예정자 '자격' 열이 글자마다 줄바꿈되고 '신청 전망'이 잘림, 외국인 후보 관찰·협상 버튼이 오른쪽에서 잘림 */
 #app .tf-up .tf-t td.wrap{min-width:6em;white-space:normal;word-break:keep-all}
 #app .tf-up .tf-t td:last-child,#app .tf-up .tf-t th:last-child{white-space:nowrap}
@@ -270,10 +270,10 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* 플레이 테스트 11-13: 스폰서 표가 가로로 밀려 '자리' 열이 잘림 → 자리 열 고정, 좁은 화면은 줄바꿈 */
 #app .spt-w .spt th:first-child,#app .spt-w .spt td:first-child{position:sticky;left:0;z-index:1;background:var(--panel,var(--bg));min-width:7.5em}
 #app .spt-w .spt td{white-space:normal;word-break:keep-all}
-#app .tf-up .tf-t td:nth-child(5){max-width:9em;white-space:normal;word-break:keep-all}
-@media(max-width:1440px){#app .foreign-candidates .tf-t td:nth-child(3),#app .foreign-candidates .tf-t td:nth-child(5){max-width:9em;white-space:normal;word-break:keep-all}}
+#app .tf-up .tf-t td:nth-child(7){max-width:9em;white-space:normal;word-break:keep-all}
+@media(max-width:1440px){#app .foreign-candidates .tf-t td:nth-child(6),#app .foreign-candidates .tf-t td:nth-child(8){max-width:9em;white-space:normal;word-break:keep-all}}
 #app .foreign-candidates .tf-t td:first-child{min-width:11em;word-break:keep-all}
-#app .foreign-candidates .tf-t td:nth-child(5) *{white-space:normal!important}
+#app .foreign-candidates .tf-t td:nth-child(8) *{white-space:normal!important}
 /* 해외 스카우트망 표: '찾을 포지션'을 지역 칸 아래로 옮긴 뒤에도 1366에서 비용 열이 잘리지 않게 촘촘히(UI 리뷰 11-13) */
 #app .tf-net .tf-t{font-size:12px}#app .tf-net .tf-t td,#app .tf-net .tf-t th{padding-left:4px;padding-right:4px}
 #app .tf-net .tf-lv button{min-width:0;padding:2px 6px}#app .tf-net .tf-focus{max-width:7.5em;font-size:12px}
@@ -408,3 +408,19 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
  #app .tf-news .tf-t{font-size:12px;width:100%}#app .tf-news .tf-t td,#app .tf-news .tf-t th{padding-left:4px;padding-right:4px}
  #app .tf-news .tf-t td:nth-child(3),#app .tf-news .tf-t td:nth-child(4){white-space:normal;word-break:keep-all}
  #app .tf-news .tf-t td:nth-child(1),#app .tf-news .tf-t td:nth-child(2){white-space:nowrap}}
+
+/* cafe 12-13 마스터쉐프: tryout list. The summary line and filter chips stay put; only the table box scrolls (both ways), with a sticky header,
+   so on a phone the sideways scrollbar sits at the bottom of the visible box instead of under the last of 36 rows. */
+#app .try-wrap>.ws-scroll{display:flex;flex-direction:column;overflow:hidden!important}
+#app .try-wrap>.ws-scroll>.card:first-child{flex:1 1 0;min-height:0}
+#app .try-wrap>.ws-scroll>.card:not(:first-child){flex:none;max-height:30%;overflow:auto}
+#app .try-wrap .card>:not(.m4-w){flex:none}
+#app .try-wrap .card>.m4-w.try-t{flex:1 1 0!important;min-height:160px;overflow:auto!important}
+#app .try-t>table>thead th{position:sticky;top:0;z-index:2;background:var(--head,var(--panel))}
+#app .try-t>table>thead th:is(.m4-n,.m4-s,.m4-nm,.m4-h0,.m4-h1,.m4-h2){z-index:4}
+@media(max-width:699px){
+  #app .ws-panels.ws-stack>.ws-panel.try-wrap{flex:none!important;height:100%!important;overflow:auto!important}
+  #app .ws-panels.ws-stack>.ws-panel.try-wrap>.card:first-child{flex:none!important;height:100%!important;box-sizing:border-box;min-height:0;display:flex;flex-direction:column}
+}
+/* cafe 12-13 다다고: tryout applicants sign only through the tryout until it closes */
+.free-held{font-size:var(--ui-caption);color:var(--muted);margin:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}

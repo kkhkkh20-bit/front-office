@@ -96,7 +96,7 @@ function playStyleFill(reset){ if(reset)_psSeen.clear(); if(!G||!G.players||WORL
 const _playStyleCache=new WeakMap();
 /* first/cut/pull/oppo stay derived from the hidden values their batting/spray effects read (batterPlatePreference/batterSprayPreference). */
 function playStyleFixed(p){
-  const out=[],patience=trt(p,'approach',1),pull=hn('pull',p.id);
+  const out=[],patience=trt(p,'approach',1),pull=pullOf(p);
   if(Math.abs(patience)>=1.15)out.push(patience<0?'first':'cut');
   if(Math.abs(pull)>=1.15)out.push(pull>0?'pull':'oppo');
   return out;

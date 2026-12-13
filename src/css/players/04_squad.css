@@ -46,7 +46,7 @@ div.dg{cursor:default}.dg:hover{border-color:var(--line2);border-left-color:var(
 .trend{font-size:var(--ui-caption);font-weight:700;padding:0 4px;border-radius:2px}.trend.up{color:var(--good);background:#4fc27c1c}.trend.dn{color:var(--bad);background:#ef6b5e1c}
 
 .mailbody{font-size:16px;line-height:1.75;max-width:68ch}.mailbody p{margin:0 0 .8em}
-.field .ovt{font:700 11px var(--f-num);fill:#071014}
+.field .ovt{font:700 12px var(--f-num)}
 select[data-a=rosterTeam]{max-width:100%;font-size:13px;padding:7px 10px}
 .covc p{margin:0}
 
@@ -244,7 +244,12 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 @media(max-width:699px) and (min-height:600px){#app .roster-tools{position:relative}#app .roster-tools .fbar-inl>.tc-i{position:absolute;right:0;bottom:1px;min-height:32px}#app .roster-tools>.twpg{margin-left:0!important;margin-right:auto}}
 /* Small status assets keep actual game scales and labels. */
 .p-state{display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;color:var(--state-c);white-space:nowrap;line-height:1}
-.p-state b{font:700 12px var(--f-num,inherit);color:var(--state-c)}.p-state svg{flex:none;overflow:visible}.p-state-cond{width:32px;height:32px}.p-state-fat{flex-direction:column;gap:3px;min-width:40px}.p-state-unknown{color:var(--muted)}
+.p-state b{font:var(--state-weight) var(--fs-ctl)/1 var(--f-num,inherit);color:var(--ink)}
+:root[data-fo-skin=classic] .p-state-fat b{color:var(--state-c)}
+.p-state svg{flex:none;overflow:visible}.p-state-mor,.p-state-cond{gap:4px;color:var(--ink);font-variant-numeric:tabular-nums}
+.p-state-mor b,.p-state-cond b{min-width:2ch;color:var(--ink);text-align:center}
+.p-state .state-glyph{width:var(--h-tag);height:var(--h-tag);display:block}
+.p-state-fat{flex-direction:column;gap:3px;min-width:40px}.p-state-unknown{color:var(--muted)}
 .player-state-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 0}
 .player-state-strip>div{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--panel2)}
 .player-state-strip>div>span:first-child{font-size:12px;color:var(--muted)}

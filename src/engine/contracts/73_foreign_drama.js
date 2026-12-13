@@ -16,7 +16,7 @@ function fFitHint(p,sd){ if(!p||!p.foreign)return ''; const k=fKfit(p); const e=
 function fAdaptMonthly(){ const per=period(); if(per!=='season'&&per!=='pre')return;
   for(const p of Object.values(G.players)){ if(!p.foreign||p.team==null||p.adapt==null)continue; fPers(p);
     const mates=foreignOf(p.team).filter(q=>q!==p&&q.orig&&q.orig===p.orig).length;
-    let d=N(.8,1.6)+(p.pers.temp<=8?.6:p.pers.temp>=14?-.9:0)+(mates?.5:0)+clamp(((p.mor??60)-60)/25,-1.2,.6)-(p.fhome&&p.fhome>G.day?1.5:0);
+    let d=N(.8,1.6)+(p.pers.temp<=8?.6:p.pers.temp>=14?-.9:0)+(mates?.5:0)+clamp(((p.mor??60)-60)/25,-1.2,.6)-(p.fhome&&p.fhome>G.day?1.5:0)+frtIntlAd(p.team); /* 12-13 국제업무팀 (95_front_office) */
     p.adapt=Math.round(clamp(p.adapt+d,15,85)); fKfit(p); if(p.kfit<0)p.kfit=Math.round((p.kfit+Math.min(.2,-p.kfit*.04)*(p.adapt/60))*10)/10; } }
 /* ===== 사건 ===== */
 const FD_T={home:'향수병',clash:'불화',slack:'태업 의혹',fake:'몸 상태 호소'};

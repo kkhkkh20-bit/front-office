@@ -70,7 +70,7 @@ function stxBat(h,L,lines,parks){
   const r=bRate(h), q=bxStats(h,false);
   const pa=sum(lines.map(x=>x.pa||0));
   const park=pa?sum(lines.map(x=>(x.pa||0)*(parks.get(x.t)||1)))/pa:1;
-  return {g:h.g||0,pa:h.pa||0,avg:h.ab?r.avg:null,obp:stxObpDen(h)?r.obp:null,slg:h.ab?r.slg:null,
+  return {g:h.g||0,pa:h.pa||0,ab:h.ab||0,avg:h.ab?r.avg:null,obp:stxObpDen(h)?r.obp:null,slg:h.ab?r.slg:null,
     ops:h.ab&&stxObpDen(h)?r.ops:null,hr:h.hr||0,rbi:h.rbi||0,sb:h.sb||0,woba:wobaOf(h),
     wrc:stxWrc(h,L,park),iso:h.ab?r.slg-r.avg:null,
     babip:stxRatio((h.h||0)-(h.hr||0),(h.ab||0)-(h.so||0)-(h.hr||0)+(h.sf||0)),
@@ -140,7 +140,7 @@ function stxQualified(h,p,lines,tid,y,lvl){
 }
 
 const STX_COLS={
-  bat:[['g','G'],['pa','PA'],['avg','AVG','r3'],['obp','OBP','r3'],['slg','SLG','r3'],['ops','OPS','r3'],
+  bat:[['g','G'],['pa','PA'],['ab','AB'],['avg','AVG','r3'],['obp','OBP','r3'],['slg','SLG','r3'],['ops','OPS','r3'],
     ['hr','HR'],['rbi','RBI'],['sb','SB'],['woba','wOBA','r3'],['wrc','wRC+','int'],['iso','ISO','r3'],
     ['babip','BABIP','r3'],['kPct','K%','pct'],['bbPct','BB%','pct'],['ev','타구속도','velo'],
     ['la','발사각','angle'],['hard','강한 타구%','pct']],
@@ -271,9 +271,11 @@ function statsTableView(tab){
   </section>`;
 }
 function statsTableTabs(tab){
-  return `<nav class="${Object.hasOwn(STX_TABS,tab)?'':'seg '}stx-tabs" aria-label="통계 분류">${Object.entries(STX_TABS).map(([k,l])=>
-    `<button type="button" data-a="lrec" data-v="${k}"${tab===k?' class="on" aria-current="page"':''}>${l}</button>`).join('')}
-    <details class="stx-other"><summary>더 보기</summary>${[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']].map(([k,l])=>
-      `<button type="button" data-a="lrec" data-v="${k}">${l}</button>`).join('')}</details>
+  const extra=[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']];
+  const current=extra.find(([k])=>k===tab);
+  const item=([k,l])=>`<button type="button" data-a="lrec" data-v="${k}"${tab===k?' class="on" aria-current="page"':''}>${l}</button>`;
+  return `<nav class="${Object.hasOwn(STX_TABS,tab)?'':'seg '}stx-tabs" aria-label="통계 분류">
+    ${Object.entries(STX_TABS).map(item).join('')}
+    <details class="stx-other${current?' on':''}"><summary>${current?current[1]:'더 보기'}</summary>${extra.map(item).join('')}</details>
   </nav>`;
 }

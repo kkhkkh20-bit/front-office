@@ -70,14 +70,10 @@ const RS_CLUB_HIST=[['rank','지난 시즌 순위'],['w','지난 시즌 승'],['
 const RS_CLUB_HIST_HELP=[['지난 시즌 순위','시작 직전 시즌 정규시즌 순위(1~구단 수). 모든 구단에 한 번씩 넣으면 지난 시즌 순위표·포스트시즌 대진·첫 신인 드래프트 순서가 이 순위를 따릅니다. 비우면 게임이 치른 순위입니다.'],
   ['지난 시즌 승·패·무','그 시즌 승·패·무. 비우면 순위에 맞는 기록을 게임이 채웁니다.'],
   ['우승 연도','한국시리즈 우승 연도. 2023, 2025처럼 쉼표로 여러 해. 기본 구단 역사에 더해지고, 다른 구단에 적은 해는 그 구단 우승으로 바뀝니다. 지난 시즌 연도를 적으면 지난 시즌 우승으로도 씁니다.']];
-/* .fopatch data.xlsx (owner 12-11): the last stored season travels with the patch so a roster start from it keeps the standings and champion */
-function rsSeasonBook(book){
-  if(!book||!Array.isArray(book['구단']))return book;
-  const h=[...(G.history||[])].reverse().find(x=>Array.isArray(x.order)&&x.order.length), last=h?h.y:G.year-1, c=typeof histDisp==='function'&&h?histDisp(h):h;
-  const cb=book['구단'], cid=cb[0].map(exlText).indexOf('id'); if(cid<0)return book;
-  return {...book,[RS_SHEET]:[['항목','값'],[RS_KEYS.champ,c&&c.champ!=null?tfull(c.champ):''],[RS_KEYS.runner,c&&c.runner!=null?tfull(c.runner):'']],
-    '구단':cb.map((r,i)=>i?[...r,...rsSeasonCells(+exlText(r[cid]),last)]:[...r,...RS_CLUB_HIST.map(x=>x[1])])};
-}
+/* .fopatch data.xlsx (owner 12-11; fopatch-skip 12-13): the editor's patch file carries the roster-mode workbook of the current league
+   (clubs' players with 등록·병역·특성, last season's standings and champion, staff photos) so a roster start from it rebuilds the same rosters
+   with nothing skipped. The editor's Excel import reads the same workbook back (ids kept). Season = the next one, inside the roster-mode range. */
+function rsPatchBook(title,author){ const y=Math.min(RS_YMAX,Math.max(RS_YMIN,RS_Y0>G.year?RS_Y0:G.year+1)); return rosterSetWorkbook(title,author,y,{ids:true}); }
 /* the 구단 sheet's season columns from the world (export): last season's stored standings and the file's extra title years */
 function rsSeasonCells(tid,last){
   const h=(G.history||[]).find(x=>x.y===last&&Array.isArray(x.order)), i=h?h.order.findIndex(o=>(o.tid??o)===tid):-1, o=i>=0?h.order[i]:null;
@@ -273,14 +269,31 @@ function rsBaseKey(){ return G.year+'-'+(rngHash(G.year,...rsListed().map(p=>p.i
    (sangmuFrom) MIL_DAYS before it, like an in-game enlistment. A label equal to the player's current one changes nothing. */
 const RS_MIL=['군필','미필','면제','상무 복무 중','현역 복무 중'];
 const RS_MIL_COLS=[['mil','병역',`${RS_MIL.join(', ')} 중 하나. 빈칸이면 게임이 나이에 맞게 정합니다. 외국인 선수는 비웁니다.`],['milY','전역 연도','상무·현역 복무 중일 때만. 시작 시즌 또는 다음 해(6월 전역).']];
+/* Roster-mode staff rows [이름,구단,보직,사진] (fopatch-skip 12-13): only rows with a photo are used. A file from another world names
+   staff this world does not have, so a row whose name does not match takes the staff member in the same slot (same club and role,
+   same order among that club's staff of that role, the order the export writes). */
+function rsStaffPhotoRows(rows,names){
+  const R=patchStaffRows(), seen=new Map(), out=[];
+  for(const r of rows){
+    const [nm,club,role,ph]=r.map(exlText), tid=names.get(club)??G.teams.findIndex(t=>tfull(t)===club), k=tid+'|'+role, n=seen.get(k)||0; seen.set(k,n+1);
+    if(!ph)continue;
+    if(R.some(x=>x.p.name===nm&&x.club===tid&&x.role===role)){ out.push(r); continue; }
+    const L=R.filter(x=>x.club===tid&&x.role===role), t=L.length===1?L[0]:L[n];
+    out.push(t?[t.p.name,...r.slice(1)]:r);
+  }
+  return out;
+}
 /* 특성 (cafe 12-13): same names as the editor Excel. Blank keeps the game's traits; '없음' clears; stored in p.sty once at apply (no RNG). */
 const RS_STY_COL=['sty','특성','엑셀에서는 특성1~특성4 칸마다 목록에서 하나씩 고릅니다(한 칸에 쉼표로 적어도 됩니다. 예: 어퍼스윙, 도루 선호). 숨은 타격 성향으로 정해지는 고정 특성(초구 공략·끈질긴 타석·당겨치기·밀어치기)을 포함해 4개까지. 고정 특성은 적어도 되고 빼도 됩니다. 없음이면 고정 특성만, 빈칸이면 게임이 정합니다.'];
 function rsStyCell(p){ const f=p.isP?[]:playStyleFixed(p), k=Array.isArray(p.sty)?p.sty:playStyles(p).filter(x=>!f.includes(x)); return k.filter(x=>PLAY_STYLE[x]).map(x=>PLAY_STYLE[x].l).join(', ')||'없음'; }
 function rsStySet(p,v){
-  const fixed=p.isP?[]:playStyleFixed(p), raw=String(v??'').split(/[,·\/;]/).map(t=>t.trim()).filter(t=>t&&!fixed.some(k=>k===t||PLAY_STYLE[k].l===t));
+  const fixed=p.isP?[]:playStyleFixed(p), kOf=t=>Object.keys(PLAY_STYLE).find(x=>x===t||PLAY_STYLE[x].l===t);
+  /* a new player gets his own fixed traits (hidden values by id): a trait that clashes with them is left out (note), not a row error */
+  const all=String(v??'').split(/[,·\/;]/).map(t=>t.trim()).filter(t=>t&&!fixed.some(k=>k===t||PLAY_STYLE[k].l===t)), clash=all.filter(t=>{ const k=kOf(t); return k&&playStyleClash(fixed,k); });
+  const raw=all.filter(t=>!clash.includes(t));
   const room=Math.max(0,(typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4)-fixed.length), cut=raw.length>room?raw.slice(room):[];
   const r=edrStyParse(p,raw.length?raw.slice(0,room):'없음'); if(r.err)return {err:r.err};
-  const cur=Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!fixed.includes(k)); const same=cur.join()===r.keys.join(); p.sty=r.keys; return {...(same?{}:{ch:true}),...(cut.length?{cut}:{})};
+  const cur=Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!fixed.includes(k)); const same=cur.join()===r.keys.join(); p.sty=r.keys; return {...(same?{}:{ch:true}),...(cut.length?{cut}:{}),...(clash.length?{clash}:{})};
 }
 function rsMilCells(p){
   const m=p.mil, o=(mil,milY='')=>({mil,milY});
@@ -302,6 +315,12 @@ function rsMilSet(p,v,y){
   }
   p.mil=v==='미필'?null:v==='면제'?{exempt:true}:{done:true}; return {ch:true};
 }
+/* 육성 rows of a roster file, set only while rosterSetApply runs: exlPlayerNew registers them outside the 정식 cap (ROSTER_MAX counts
+   정식 only) and the ysRows pass below makes them 육성. keys: name|club|birth of the 육성 rows; ids: players created from them so far. */
+let RS_YS=null;
+const rsYsKey=(n,c,b)=>exlText(n)+'|'+exlText(c)+'|'+exlDate(exlText(b));
+function rsYsRow(v){ return !!RS_YS&&RS_YS.keys.has(rsYsKey(v.name,v.team,v.birth)); }
+function rsYsPend(tid){ if(!RS_YS)return 0; let n=0; for(const id of RS_YS.ids){ const p=G.players[id]; if(p&&p.team===tid&&!p.ys)n++; } return n; }
 function rosterSetApply(sheets,images=null){
   sheets=exlStyJoin(sheets);
   const res={clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],edited:new Set()};
@@ -373,11 +392,12 @@ function rosterSetApply(sheets,images=null){
   // 스태프 (owner 12-11): roster mode takes only the staff photos, matched by name + club + role (or the only one of that club and role)
   if(Array.isArray(sheets['스태프'])&&sheets['스태프'].length>1){
     const st=sheets['스태프'], hd=(st[0]||[]).map(exlText), keep=['이름','구단','보직','사진'].map(k=>hd.indexOf(k));
-    if(keep[3]>=0)input['스태프']=st.map(r=>keep.map(i=>i<0?'':r?.[i]??''));
+    if(keep[3]>=0){ const rows=rsStaffPhotoRows(st.slice(1).map(r=>keep.map(i=>i<0?'':r?.[i]??'')),names); if(rows.length)input['스태프']=[keep.map((i,j)=>['이름','구단','보직','사진'][j]),...rows]; }
     if(hd.some((h,i)=>h&&!keep.includes(i)&&h!=='id'&&st.slice(1).some(r=>exlText(r?.[i]))))res.notes.push('스태프 시트는 로스터 모드에서 사진만 씁니다.');
   }
   if(Object.keys(input).length){
-    const p=exlPreview(input,images);
+    RS_YS=ysRows.length?{keys:new Set(ysRows.map(o=>rsYsKey(o.name,o.club,o.birth))),ids:new Set()}:null;
+    let p; try{ p=exlPreview(input,images); }finally{ RS_YS=null; }
     if(p.err){ res.errors.push(p.err); }
     else{
       if(p.delta.length)exlDeltaWrite(p.delta,2);
@@ -404,6 +424,7 @@ function rosterSetApply(sheets,images=null){
     const p=find(o); if(!p)continue;
     const r=rsStySet(p,o.v);
     if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err} 이 선수는 게임이 정한 특성을 씁니다.`); else if(r.ch)res.edited.add('선수 '+o.line+'행');
+    if(r.clash)res.notes.push(`선수 ${o.line}행(${o.name}): ${r.clash.join(', ')}은(는) 이 선수의 고정 특성과 맞지 않아 넣지 않았습니다.`);
     if(r.cut)res.notes.push(`선수 ${o.line}행(${o.name}): 고정 특성이 붙어 ${r.cut.join(', ')}은(는) 넣지 못했습니다(특성은 고정 특성 포함 4개까지).`);
   }
   apDirty();

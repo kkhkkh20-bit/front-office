@@ -7,7 +7,7 @@ function gmTurnover(){ gmInit(); const st=G.last&&G.last.order?G.last.order:null
   for(const t of G.teams){ if(t.id===ME())continue; /* 야인일 때 전 소속 구단도 새 단장이 성적으로 평가받는다 */ const g=gmOf(t.id); if(!g)continue; g.age++; const rk=st?st.findIndex(o=>o.tid===t.id)+1:5; const ten=G.year-g.since;
     const fx=gmFireCheck(t,g,ten); const fire=!!fx; /* 구단주 인내심·기대치로 판정(86b_dynasty). 창단 유예 중인 신생 구단 단장은 성적으로 경질하지 않는다(89_league_expansion) */ if(!fire){
       const evaluation=t.ownerResult, expired=gmCon(g)?.y1<=G.year;
-      if(expired&&evaluation?.y===G.last?.y&&evaluation?.earned===false){
+      if(expired&&evaluation?.y===G.last?.y&&evaluation?.earned===false&&!ownerTitleSeason(evaluation,t.id,G.last?.ps?.champ)){ /* same title rule as ours (19f ownerTitleSeason) */
         withRng(rngHash('owner-goal-expire',evaluation.y,t.id),()=>gmReplace(t,g,{expired:true,rk,ten,why:'시즌 목표를 3개 이상 달성하지 못해 계약이 만료됐습니다'}));
       } else gmConRenew(g,rk,!!(G.last&&G.last.ps&&G.last.ps.champ===t.id));
       continue;
@@ -44,6 +44,13 @@ function jobMigrate(){
   if(closed.size)G.stops=(G.stops||[]).filter(m=>!closed.has(m.id));
   try{myCStartMigrate();}catch(e){}
 }
+/* audit 12-13 (owner "역할 경계 하나로"): one role rule for user-only actions. 'pro' = runs a pro club; 'hs' = out of a pro job and running a
+   high-school program (13c); 'none' = out of a job. G.user keeps pointing at the old club while unemployed (AI runs it), so user-only pro actions
+   (release, trade, contracts, talks, UI 98_pro_lock) ask userRole()==='pro' and HS director actions ask userRole()==='hs'. AI/auto paths that name
+   a club explicitly (signFree(id,tid), trims in unempAuto) are not user actions and stay unaffected. */
+function userRole(){ if(typeof G==='undefined'||!G)return 'none'; if(!G.unemp)return 'pro'; return G.hsDir?'hs':'none'; }
+const USER_ROLE_MSG='맡은 프로 구단이 없어 할 수 없습니다. 고교 운영 이사·야인 동안에는 프로 구단 선수와 계약을 다룰 수 없습니다.';
+function proRoleWhy(){ return userRole()==='pro'?'':USER_ROLE_MSG; }
 function jobOffer(tid,fired,terms,exp0){ jobMigrate();const t=team(tid); terms={...(terms||myCOffer(tid,fired))}; if(personalBroke()){ const s=Math.max(GMC_MIN,Math.round(terms.sal*.9/10)*10); if(s<terms.sal)terms={...terms,sal:s,broke:terms.sal}; } /* 하한에 걸려 그대로면 낮췄다고 하지 않는다(검수 11-09zc). broke=원래 금액 */ /* 야인 생활비가 바닥나면 구단이 사정을 알고 10% 낮춰 부른다(11-09) */for(const old of G.jobs||[])if(old.tid===tid&&!old.done)jobClose(old,'새 조건의 제의가 와 이전 제의는 종료됐습니다.');const j={id:'job:'+(G.jobSeq=(G.jobSeq||0)+1),tid,day:G.day,exp:G.day+(fired?20:exp0?20:12),fired:!!fired,done:false,terms,exp0:!!exp0,who:legMeK()};G.jobs.push(j);
   if(hsNoPro()){ j.hid=1; return j; } /* cafe 12-06h review: 'no pro offers' (13c hsNoPro) only hides the offer; firing, interim GM, terms draws and the expiry (= an ignored offer) stay as they are */
   if(jobMuted()){ j.hid=1; j.muted=1; return j; } /* owner 12-12 setting: same hide-only pattern for an employed GM */
@@ -61,6 +68,6 @@ function jobUnmute(){ if(hsNoPro())return; for(const j of G.jobs||[])if(!j.done&
 function jobsDaily(){ jobMigrate();for(const j of G.jobs||[]){ if(j.done||G.day<j.exp)continue; jobAnswer(jobRef(j),false,true); } }
 function jobAnswer(ref,yes,auto){ jobMigrate();const j=jobGet(ref,auto); if(!j||j.done)return '제의가 없습니다.';if(yes&&j.hid)return '제의가 없습니다.';if(j.who!=null&&j.who!==legMeK()&&(yes||!auto))return '전임 단장에게 온 제의라 답할 수 없습니다.';const tid=j.tid;if(yes&&G.day>=j.exp){ jobAnswer(jobRef(j),false,true); return '제의 기한이 지났습니다.'; }if(yes&&typeof gmRetired==='function'&&gmRetired())return '정년이 지난 단장은 새로 취임할 수 없습니다. 후임 단장으로 이어 가세요.'; /* 일일 처리 전에 눌러도 만료 제의는 받지 않는다(검수 11-06) */jobClose(j); const t=team(tid);
   if(yes){ const wasU=!!G.unemp, old=G.user; let loyL=[]; if(!wasU)try{ loyL=meLoyalLeave(old,'move'); }catch(e){} /* 단장을 좋아하던 직원은 따라 나온다(89b_staff_loyalty) */ if(!G.unemp&&G.myC&&G.myC.tid!=null){ myCEnd('이직'); myCRenewClose(); }
-    G.gmSince=G.year; G.gmSinceD=G.day; switchTeam(tid); if(loyL.length)try{ aiCoachFill(old,'단장을 따라 떠난 코치 후임',loyRoles(loyL)); }catch(e){} try{ meLoyalOffer(tid); }catch(e){} try{ myCStart(tid,j.terms,wasU?'':'이직'); }catch(e){}if(G.gmP?.bgOnJoin)try{gmBgApply();delete G.gmP.bgOnJoin;}catch(e){} for(const o of [...G.jobs])if(!o.done&&o.tid!==tid)jobAnswer(jobRef(o),false,true); return `${tname(tid)} 단장으로 취임했습니다. 연봉 ${money(G.myC.sal)}, ${G.myC.y0}~${G.myC.y1}년.`; }
+    G.gmSince=G.year; G.gmSinceD=G.day; switchTeam(tid); if(G.hsDir)try{ hsDirLeave('pro'); }catch(e){ console.error(e); } /* audit 12-13: no day holding both jobs (hsDirDaily still heals old saves) */ if(loyL.length)try{ aiCoachFill(old,'단장을 따라 떠난 코치 후임',loyRoles(loyL)); }catch(e){} try{ meLoyalOffer(tid); }catch(e){} try{ myCStart(tid,j.terms,wasU?'':'이직'); }catch(e){}if(G.gmP?.bgOnJoin)try{gmBgApply();delete G.gmP.bgOnJoin;}catch(e){} for(const o of [...G.jobs])if(!o.done&&o.tid!==tid)jobAnswer(jobRef(o),false,true); return `${tname(tid)} 단장으로 취임했습니다. 연봉 ${money(G.myC.sal)}, ${G.myC.y0}~${G.myC.y1}년.`; }
   if(t.gm&&t.gm.interim){ t.gm=mkGM(tid); t.rel=50;chron('join',`${t.gm.name} 단장 취임 · 정식 후임 선임`,null,tid); wire('단장',`${tfull(t)}, ${t.gm.name} 단장 선임 (${GMT[t.gm.trait].l})`,{tid}); }
   return auto?'':`${tfull(t)}의 제의를 거절했습니다.`; }

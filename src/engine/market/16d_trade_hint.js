@@ -28,7 +28,8 @@ function trHintTierFn(tid,kind){ const t=team(tid);
   return p=>trHintTier('stance',tval(t,p,'out'),{listed:!!p.aiListed,core:core.has(p.id),starter:S.has(p.id)}); }
 /* three-way screen (16c/44b, cafe 11-27 랄프111112): tiers per AI club, no direction arrow (a player's destination can be either club).
    our player: want tier from both AI clubs; an AI club's player: its own club's stance + the other AI club's want. Returns {id:[{tid,t}]} */
-function triHintsFor(a,b,ids){ if(!trHintOn()||a==null||b==null||!ids.length)return {}; const U=G.user, out={};
+function triHintsFor(a,b,ids){ return triPreview(()=>triHintsCore(a,b,ids)); }
+function triHintsCore(a,b,ids){ if(!trHintOn()||a==null||b==null||!ids.length)return {}; const U=G.user, out={};
   const F={}; const fn=(tid,k)=>F[tid+k]||(F[tid+k]=trHintTierFn(tid,k));
   for(const tid of [a,b])trHintSafe(tid,()=>{ for(const id of ids){ const p=G.players[id]; if(!p)continue; const own=p.team===tid; if(p.team!==U&&p.team!==a&&p.team!==b)continue;
     (out[id]=out[id]||[]).push({tid,t:own?fn(tid,'stance')(p):fn(tid,'want')(p),own}); } });
