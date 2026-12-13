@@ -24744,7 +24744,7 @@ function review2MoneyLoanHtml(){
   return eval('(function(){ const UI={}, esc=x=>String(x), csec=(title,body)=>"<h2>"+title+"</h2>"+body; '+view+'; return finLoanView(); })()');
 }
 T('[review2-money 12-13] F1 대출 번호 충돌은 기존 정상 번호를 보존하며 한 번만 이관한다 [11-09b]',()=>{
-  fresh(); const a=team(G.user), b=G.teams.find(t=>t!==a), loan={bal:1000,rate:.05,d:G.day};
+  fresh(); const [a,b]=G.teams, loan={bal:1000,rate:.05,d:G.day};
   G.loanSeq=2; a.loans=[{...loan,id:7},{...loan,id:7},{...loan}]; b.loans=[{...loan,id:8},{...loan,id:7}];
   const rng=__rngCalls();
   loanMigrate();
@@ -24824,7 +24824,7 @@ T('[review2-money 12-13] D1 외국인 재계약을 한 번 거절당하면 위�
   G.contract={y,tid:G.user,foreignEnd:[p.id],foreignDrop:[],fre:{},ended:[],done:false}; G.mail=[];
   const result=handOff('fre'), mail=G.mail.find(m=>m.body.includes(p.name));
   ok(fRePending().includes(p.id)&&G.contract.freFail[p.id]===1,'준비: 실제로 재계약 보류');
-  ok(result.includes('다음 날')&&!result.includes('처리했습니다')&&mail?.body.includes('진행 중')&&!mail.body.includes('처리했습니다'),'대기 중 완료 안내 '+result);
+  ok(result.includes('다음 날')&&!result.includes('처리했습니다')&&mail?.body.includes('진행 중')&&!mail.body.includes('처리했습니다')&&mailWasDelegated(mail),'대기 중 완료 안내 '+result);
   const result2=handOff('fre'); ok(result2.includes('다음 날')&&G.contract.freFail[p.id]===1,'같은 날 재위임은 중복 제시 없음');
   G.contract.fre[p.id].ok=true;
   ok(handOff('fre').includes('처리했습니다')&&!fRePending().length,'실제 합의 뒤 완료');
