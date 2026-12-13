@@ -79,7 +79,7 @@ function frtCandidatePanel([d,r]){
         <div class="fdp-who"><small>현재 ${role}</small><b>${esc(cur.name)}</b> ${rchip(frtAb(cur,d))} <small>${cur.age}세 · ${cur.yrs}년 남음</small>
         <span>연 ${money(cur.sal)} · 교체 정산금 ${money(frtSev(cur))}</span></div>
         <button type="button" class="btn small danger" data-a="foFireAsk" data-v="${d}:${r}">해임</button>`:
-       `${frtSign(d)}<div class="fdp-who"><b>${role} 공석</b><span>${esc(FRT_D[d].d)}</span></div>`}</div>
+       `<span class="fdp-empty" aria-hidden="true">${frtSign(d)}</span><div class="fdp-who"><b>${role} 공석</b><span>${esc(FRT_D[d].d)}</span></div>`}</div>
     <div class="fdp-table-head"><span>이름 · 출신</span>
         ${[['ability','능력'],['cost','연봉']].map(([k,label])=>{const on=k===(UI.foOrder||'ability');return `<button type="button" data-a="foOrder" data-v="${k}" aria-pressed="${on}">${label}${on?(k==='cost'?' ↑':' ↓'):''}</button>`;}).join('')}<span>계약</span></div>
     ${choices?`<ul class="fdp-options" aria-label="${esc(title)} 채용 후보">${choices}</ul>`:'<p class="fdp-opening">지금 후보가 없습니다. 매달 초 새 후보가 들어옵니다.</p>'}

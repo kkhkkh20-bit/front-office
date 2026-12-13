@@ -214,7 +214,7 @@ function anlView(){
         <button class="btn" data-a="smkGo" data-v="an" title="분석원 자유 계약 후보 ${available}명">스태프 시장 ${available}명</button>
       </div>
     </header>
-    ${UI.anReport?anlReports():`<div class="an-jump seg" role="group" aria-label="담당 분야로 이동">${fields.map(([k])=>`<button type="button" data-a="anlJump" data-v="${k}">${AROLE[k].l} ${team.filter(a=>a.role===k).length}</button>`).join('')}</div>
+    ${UI.anReport?anlReports():`<nav class="an-jump seg" aria-label="담당 분야로 이동">${fields.map(([k])=>`<button type="button" data-a="anlJump" data-v="${k}">${AROLE[k].l} ${team.filter(a=>a.role===k).length}</button>`).join('')}</nav>
     <div class="an-columns">${columns}</div>`}
   </div>`;
 }

@@ -84,6 +84,12 @@ async function exercise(app,width){
     await act('[data-a=foOrder][data-v=ability]');
     await act('[data-a=foYrs][data-v="3"]');
     await take('vacancy');
+    const mark=page.locator('.fdp-current .fdp-empty svg');
+    assert(await mark.isVisible(),'vacancy missing department icon');
+    assert(await mark.evaluate(el=>{
+      const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+      return r.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)>=12;
+    }),'department icon lost to padding');
     const list=page.locator('.fdp-options'),box=await list.boundingBox();
     assert(box&&box.height>=50,'unreachable list');
     if(phone){
@@ -127,6 +133,7 @@ async function exercise(app,width){
     const first=await people.first().getAttribute('data-ana');
     const role=()=>page.evaluate(id=>anaList().find(a=>a.id===id)?.role,first);
     if(phone){
+      assert.equal(await page.locator('.ws-filter-controls .an-jump').count(),0,'analyst navigation in filter menu');
       await act('[data-a=anlJump][data-v=vid]');
       assert.equal(await page.evaluate(()=>document.activeElement.dataset.anrole),'vid');
       await act('.an-person[data-ana="'+first+'"] .an-roles [data-v=trk]');

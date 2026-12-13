@@ -66,7 +66,7 @@
  #app .fdp .fdp-links button{justify-content:flex-start;gap:var(--space-2)}
  #app .fdp .fdp-links button span{margin-left:auto}
  #app .fdp .fdp-current{padding:var(--space-2) var(--space-3);gap:var(--space-2);background:var(--sf0);flex:none}
- #app .fdp .fdp-current>.ico{width:var(--fdp-face);height:var(--fdp-face);padding:var(--space-2);color:var(--muted)}
+ #app .fdp .fdp-current>.fdp-empty{background:var(--panel2)}
  #app .fdp .fdp-current b{margin-right:var(--space-1)}
  #app .fdp .fdp-back{display:none!important}
  #app .fdp :is(.fdp-table-head,.fdp-candidate){
