@@ -8,14 +8,15 @@
  - 능력치 지문(G.rdg): 정상 저장(화면 prepG·가져오기 savePrepareGame)이 문자열로 만들기 직전에 모든 선수 능력치(r)·잠재력(pot)의 가벼운 해시를 적는다.
    불러올 때(saveCheck: 이주 전 원본) 지문이 있는데 능력치가 다르면 markEdited('external'). 지문이 없는 예전 저장은 보지 않는다.
    지문을 모르는 예전 판 게임(다른 탭·내려받은 게임)이 지문을 그대로 실은 채 진행해 저장하면 능력치가 바뀌어도 지문이 그대로다: 진행 표(날짜·경기·소식 수)가 지문을 적을 때와 다르면 판단하지 않는다(헛표시 방지). */
-const EDITED_KINDS=['rating','contract','roster','funds','player','external','legacy'];
+const EDITED_KINDS=['rating','contract','roster','funds','player','external','legacy','patch']; /* patch: new game started from a .fopatch roster file (owner 12-13, roster hub) */
 function markEdited(kind,g){ g=g||G; if(!g||typeof g!=='object')return null; const k=EDITED_KINDS.includes(kind)?kind:'other'; let e=g.edited;
   if(!e||typeof e!=='object'||Array.isArray(e)){ const was=!!e; e={d:Number.isFinite(g.day)?g.day:0,y:Number.isFinite(g.year)?g.year:0,k:was?['legacy']:[],n:was?1:0}; g.edited=e; }
   if(!Array.isArray(e.k))e.k=[]; if(!e.k.includes(k))e.k.push(k); e.n=(e.n|0)+1; return e; }
 function isEdited(g){ g=g===undefined?G:g; return !!(g&&g.edited); }
 const EDITED_MSG='에디터를 사용한 저장은 래더에 등록할 수 없습니다. 이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
 /* 래더·대회·서버 기록을 막을 이유(편집 안 한 저장은 빈 문자열) */
-function editedBlock(g){ return isEdited(g)?EDITED_MSG:''; }
+const EDITED_PATCH_MSG='로스터 파일(.fopatch)로 시작한 게임은 래더 등록과 프런트컵 신청을 할 수 없습니다.';
+function editedBlock(g){ g=g===undefined?G:g; if(!isEdited(g))return ''; const k=g.edited&&Array.isArray(g.edited.k)?g.edited.k:[]; return k.includes('patch')?EDITED_PATCH_MSG:EDITED_MSG; }
 
 /* 에디터 공통 입구(예전 이름 유지): 선수 능력치(r.키)·잠재력(pot)·연봉(sal) 한 칸. 22f_editor edrPlayer로 보낸다(난이도 검사·범위·로그·편집 표시) */
 function editorSet(id,field,v){ const f=String(field||''); const P=f==='pot'?{pot:v}:f==='sal'?{sal:v}:{r:{[f.replace(/^r\./,'')]:v}}; return edrPlayer(id,P).err; }

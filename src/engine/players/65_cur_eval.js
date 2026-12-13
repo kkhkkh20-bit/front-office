@@ -79,6 +79,7 @@ function curExplain(p,rp){ rp=rp||scoutReport(p); const fsx=p.foreign&&p.team==n
   if(top.length)L.push(`강점: ${top.map(t=>`${TOOLK[t.k]} ${dvG(t.cur,rp.exact)}(${toolLv(t.cur)})`).join(', ')}. ${GOOD[top[0].k]||''}`);
   else if(ts.length)L.push(`뚜렷한 강점은 없습니다. 가장 나은 툴은 ${TOOLK[ts[0].k]} ${dvG(ts[0].cur,rp.exact)}(${toolLv(ts[0].cur)})입니다.`);
   if(low.length)L.push(`약점: ${low.map(t=>`${TOOLK[t.k]} ${dvG(t.cur,rp.exact)}(${toolLv(t.cur)})`).join(', ')}. ${BAD[low[0].k]||''}`); }
+  if(!soft){ const t=pfamTxt(p,sd); if(t)L.push(t); } /* ratings-1213: pitch-type matchups (48r) */
   const pj=projKBO(p,c,sd); if(pj)L.push(`올해 리그 예상: ${pj.txt}${soft?'':`, 가운데 ${pj.mid}`}. ${pj.y}시즌 1군 ${pj.n}명의 실제 기록에서 같은 능력대 선수들이 낸 범위${sd?'에 평가 오차를 더한 폭':''}입니다.`);
   if(p.team!==G.user){ try{ const k=p.isP?(isSPr(p)?'SP':'RP'):pSlot(p); const d=depth(G.user); const mine=k==='SP'?d.sp:k==='RP'?d.pen.slice(0,4):[d.ln[k]].filter(Boolean); const w=mine.filter(Boolean).sort((a,b)=>ovr(a)-ovr(b))[0];
       if(w){ const df=dvG(c,rp.exact)-dvo(w); /* 화면에 보이는 점수(100점 척도)끼리 뺀다 */ const who=`우리 ${SLOTK[k]||posLabel(p)} ${k==='SP'||k==='RP'?'가장 약한 투수':'주전'} ${w.name}`;

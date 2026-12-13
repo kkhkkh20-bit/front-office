@@ -49,3 +49,22 @@ if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){
   addEventListener('compositionstart',()=>{ _teComp=true; },true);
   addEventListener('compositionend',()=>{ _teComp=false; setTimeout(textEntryFlush,0); },true);
   addEventListener('focusout',()=>{ _teComp=false; setTimeout(textEntryFlush,0); },true); }
+
+/* 12-13 owner (iPhone): dragging pulled whole regions away (rubber-band) incl. tab strips.
+   On touch start, the touched element's scroll ancestors stop vertical bounce; strips that only
+   overflow vertically by a hair stop scrolling vertically so the drag goes to the page. */
+function osbTouchFix(e){
+  try{ let el=e&&e.target; while(el&&el.nodeType===1&&el!==document.documentElement){
+    if(!el.__osb){ el.__osb=1; const cs=getComputedStyle(el), oy=cs.overflowY, d=el.scrollHeight-el.clientHeight;
+      if(/auto|scroll/.test(oy)){ if(d>4) el.style.overscrollBehaviorY='none'; else if(el.scrollWidth-el.clientWidth>4) el.style.overflowY='hidden'; } }
+    el=el.parentElement; } }catch(_){}
+}
+if(typeof document!=='undefined'&&document.addEventListener) document.addEventListener('touchstart',osbTouchFix,{passive:true,capture:true});
+/* 12-13b: the first drag after a render still bounced (style set too late) and tables bounced sideways.
+   After each render, mark vertical scrollers up front; horizontal bounce is off via CSS. */
+let osbT=0;
+function osbScan(){ osbT=0; try{ const root=document.getElementById('app'); if(!root)return; for(const el of root.querySelectorAll('*')){
+  if(el.__osb||el.scrollHeight<=el.clientHeight+4)continue; const oy=getComputedStyle(el).overflowY; if(/auto|scroll/.test(oy)){ el.style.overscrollBehaviorY='none'; el.__osb=1; } } }catch(_){} }
+if(typeof document!=='undefined'&&typeof MutationObserver!=='undefined'&&typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches){
+  const osbGo=()=>{ const a=document.getElementById('app'); if(!a)return setTimeout(osbGo,500); new MutationObserver(()=>{ if(!osbT)osbT=setTimeout(osbScan,250); }).observe(a,{childList:true,subtree:true}); osbScan(); };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',osbGo); else osbGo(); }

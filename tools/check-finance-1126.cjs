@@ -18,7 +18,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    worldReset();UI.title=false;UI.trimHidden=true;UI.patchClosed=true;closeSheets();});
   const t=async(name,fn)=>{try{await fn();console.log('PASS '+width+' '+name);}catch(e){fails++;console.error('FAIL '+width+' '+name+': '+e.message.split('\n')[0]);}};
   const fit=async()=>{ if(!mobile)assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),'PC has no page scroll'); else assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'390: no horizontal overflow'); };
-  const tab=async k=>{ await page.evaluate(k=>{UI.it=UI.it||{};UI.it.fin=k;A.go('club:fin');},k); await page.locator(`.itabs>button.on[data-v="fin:${k}"]`).first().waitFor({state:'visible'}); };
+  const tab=async k=>{ await page.evaluate(k=>{UI.it=UI.it||{};UI.it.fin=k;A.go('club:fin');},k); await page.locator(`.itabs>button.on[data-v="fin:${k}"],nav button.on[data-a="secgo"][data-v="club|fin|itab|fin:${k}"]`).first().waitFor({state:'visible'}); };
   await t('재정 보고서: categories, totals equal budget(), parent strength, monthly',async()=>{
    await tab('rep'); await page.locator('.fr-t').first().waitFor({state:'visible'});
    const v=await page.evaluate(()=>{ const b=budget(),B=finBreak(b.inc,b.exp),txt=document.querySelector('.fin-rep').innerText; return {ok:B.I===sum(b.inc.map(x=>x[1]))&&B.E===sum(b.exp.map(x=>x[1])),I:money(B.I),E:money(B.E),txt}; });
@@ -27,6 +27,9 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.ok(v.txt.includes(v.I)&&v.txt.includes(v.E),'totals shown '+v.I+' '+v.E);
    await fit(); await page.screenshot({path:path.join(OUT,`report-${width}.png`)});});
   await t('대출: take a bank loan through the form, loan row and cash update',async()=>{
+   // 12-02: parent clubs -> independent clubs only. Verify both cases.
+   assert.equal(await page.evaluate(()=>loanTerms(G.user,'bank').ok),false);
+   await page.evaluate(()=>{team(G.user).indie=true;worldReset();});
    await tab('loan'); const c0=await page.evaluate(()=>team(G.user).cash);
    await page.locator('[data-a="loanSet"][data-v="src:bank"]').click(); await page.locator('[data-a="loanSet"][data-v="amt:1000"]').click(); await page.locator('[data-a="loanSet"][data-v="yrs:2"]').click();
    await fit(); await page.screenshot({path:path.join(OUT,`loan-form-${width}.png`)});

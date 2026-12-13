@@ -38,8 +38,8 @@ if(typeof document!=='undefined'){
   document.addEventListener('keydown',e=>{ if(UI.edrMenu&&e.key==='Escape'){ e.stopPropagation(); UI.edrMenu=null; edrMenuDraw(); const b=edrMenuAnchor(); if(b)b.focus(); } },true);
   addEventListener('resize',()=>{ if(UI.edrMenu)edrMenuDraw(); }); }
 /* ---------- player popup: centered modal over the dimmed player sheet (FM "Edit Player Attribute Details" look) ---------- */
-const PP_TABS=[['basic','기본'],['abil','능력'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
-const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],
+const PP_TABS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
+const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),
   pers:p=>['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:p=>['injNow','injDays','injClear','inj','fat'],
   pos:p=>p.isP?[]:['pos',...FIELDK.filter(k=>k!==p.pos).map(k=>'px.'+k)],ct:p=>['sal','yrs','multi','copt','svc','rsy','fEnd','mil','milY']};
 function ppClone(p,pend){ const q={...p,r:{...p.r},pers:{...edrPersOf(p)}};
@@ -48,14 +48,19 @@ function ppClone(p,pend){ const q={...p,r:{...p.r},pers:{...edrPersOf(p)}};
   return q; }
 function ppNums(P){ const p=G.players[P.id], q=ppClone(p,P.pend[p.id]); const o=Math.round(ovr(q));
   return {ovr:dv(o),pot:dv(Math.max(o,Math.round(q.pot??o))),men:mentalRt(q),con:consRt(q)}; }
-const PP_RANGE=k=>k.startsWith('r.')||k==='pot'?[dv(20),dv(80)]:k.startsWith('pers.')?[EDR_PERS[k.slice(5)][2],EDR_PERS[k.slice(5)][3]]:{mor:[0,100],fat:[0,100],pop:[0,100],inj:[EDR_INJ_MIN,EDR_INJ_MAX],age:[16,45],no:[0,99],svc:[0,20],rsy:[0,20],copt:[0,3]}[k]||(k.startsWith('px.')?[0,100]:null);
+const PP_RANGE=k=>k.startsWith('r.')||k.startsWith('rx.')||k==='pot'?[dv(20),dv(80)]:k.startsWith('pers.')?[EDR_PERS[k.slice(5)][2],EDR_PERS[k.slice(5)][3]]:{mor:[0,100],fat:[0,100],pop:[0,100],inj:[EDR_INJ_MIN,EDR_INJ_MAX],age:[16,45],no:[0,99],svc:[0,20],rsy:[0,20],copt:[0,3]}[k]||(k.startsWith('px.')?[0,100]:null);
 function ppRow(P,p,k){ const l=edtLabel(k), h=edtHint(k), R=PP_RANGE(k); let inp=edtInput(P,p,k,l);
   if(R)inp=inp.replace('<input class="edt-c',`<input type="number" min="${R[0]}" max="${R[1]}" class="edt-c`);
+  if(k.startsWith('px.')){ const pv=P.pend[p.id]&&Object.hasOwn(P.pend[p.id],k)?+P.pend[p.id][k]:+edtCell(p,k)||0, on=pv>=50; /* 12-13: secondary position add/remove = experience 60 / 0 (same field) */
+    inp=`<span class="pp-arsv">${inp}<button class="btn small" data-a="ppPx" data-v="${esc(k)}|${on?0:60}" aria-label="${esc(POSK[k.slice(3)]||'')} 서브 포지션 ${on?'빼기':'추가'}">${on?'빼기':'추가'}</button></span>`; }
   return `<div class="pp-row" data-hint="${esc(h)}"><span title="${esc(h)}">${esc(l)}</span>${inp}</div>`; }
-function ppStyHtml(P,p){ const id=p.id, cur=(P.pend[id]&&Object.hasOwn(P.pend[id],'sty')?P.pend[id].sty:edtCell(p,'sty'))||'', on=new Set(cur==='없음'?[]:cur.split(/\s*,\s*/).filter(Boolean)), fixed=p.isP?[]:playStyleFixed(p);
-  const all=Object.keys(PLAY_STYLE).filter(k=>!!PS_PIT[k]===!!p.isP&&!fixed.includes(k)), chg=!!(P.pend[id]&&Object.hasOwn(P.pend[id],'sty')), err=chg?edtErr(p,'sty',cur):'';
-  return `<div class="pp-g">${esc(edtHint('sty'))} 최대 ${PLAY_STYLE_MAX}개(고정 특성 포함).</div>${fixed.map(k=>`<div class="pp-row"><span>${esc(PLAY_STYLE[k].l)}</span><span class="pp-ro">고정</span></div>`).join('')}
-    ${all.map(k=>{ const l=PLAY_STYLE[k].l, o=on.has(l); return `<div class="pp-row${o!==(new Set((edtCell(p,'sty')||'').split(/\s*,\s*/))).has(l)?' chg':''}" data-hint="${esc(PLAY_STYLE[k].d||'')}"><span>${esc(l)}</span><button class="pp-tg${o?' on':''}" data-a="ppSty" data-v="${k}" aria-pressed="${o}" aria-label="${esc(l)}">${o?'있음':'없음'}</button></div>`; }).join('')}${err?`<div class="pp-g bad">${esc(err)}</div>`:''}`; }
+/* Trait chips (owner 12-13): every trait on one screen in groups; one click applies at once (undo via 되돌리기). Also used by the roster editor. */
+function styPickHtml(o){ const on=new Set(o.on||[]), fx=new Set(o.fixed||[]), n=on.size+fx.size, full=n>=PLAY_STYLE_MAX;
+  return `<div class="sty-pick"><p class="sty-cnt">${n}/${PLAY_STYLE_MAX}개 골랐습니다${full?' · 가득 찼습니다. 하나를 빼야 다른 특성을 고를 수 있습니다.':''}</p>${EDR_STY_GROUPS.map(([g,L])=>`<div class="sty-g"><div class="sty-gh">${esc(g)}${EDR_STY_NOTE[g]?` <span class="sty-gn">${esc(EDR_STY_NOTE[g])}</span>`:''}</div><div class="sty-cs">${L.filter(k=>PLAY_STYLE[k]).map(k=>{ const f=fx.has(k), a=on.has(k), role=o.isP==null||!!PS_PIT[k]===!!o.isP, dis=f||!role||(!a&&full);
+    return `<button type="button" class="sty-c${a||f?' on':''}${f?' fx':''}" data-a="${o.act}" data-v="${k}" aria-pressed="${a||f}"${dis?' disabled':''} title="${esc((f?'고정 특성 · ':!role?(PS_PIT[k]?'투수 특성 · ':'타자 특성 · '):'')+(PLAY_STYLE[k].d||''))}">${esc(PLAY_STYLE[k].l)}${f?' · 고정':''}</button>`; }).join('')}</div></div>`).join('')}</div>`; }
+const ppStyOn=p=>{ const fixed=p.isP?[]:playStyleFixed(p); return (Array.isArray(p.sty)?p.sty:playStyles(p)).filter(k=>PLAY_STYLE[k]&&!fixed.includes(k)); };
+function ppStyHtml(P,p){ const fixed=p.isP?[]:playStyleFixed(p);
+  return `<div class="pp-g">특성을 누르면 바로 적용하고, 다시 누르면 뺍니다. 고정 특성은 숨은 타격 성향으로 정해져 바꿀 수 없습니다. 되돌리기로 되돌릴 수 있습니다.</div>${styPickHtml({on:ppStyOn(p),fixed,isP:p.isP,act:'ppSty'})}`; }
 /* 구종 tab: draft {velo,fbU,list:[{k,g,u}]} in display grades; applied with edrArsenal on 확인 */
 function ppArsDraft(P,p){ if(!P.ars){ const a=edrArsenalOf(p); P.ars={velo:a.velo,fbU:a.fbU,list:a.list.map(x=>({k:x.k,g:dv(Math.round((p.r.stf+x.q)*10)/10),u:x.u}))}; } return P.ars; }
 function ppArsReal(P,p){ const A=P.ars; return {velo:A.velo,fbU:A.fbU,list:A.list.map(x=>({k:x.k,q:Math.round((edtUnDv(x.g)-p.r.stf)*10)/10,u:x.u}))}; }
@@ -69,24 +74,25 @@ function ppArsHtml(P,p){ if(!p.isP)return '<div class="pp-g">타자는 구종이
     <div class="pp-row pp-arsh"><span>구종</span><span class="pp-g">완성도 · 비율(%)</span></div>${A.list.map((x,i)=>row(i,x)).join('')}
     ${A.list.length<EDR_ARS_MAX&&left.length?`<div class="pp-row"><span>구종 추가</span><span class="pp-arsv"><select data-ars="add" aria-label="추가할 구종">${left.map(k=>`<option>${esc(k)}</option>`).join('')}</select><button class="btn small" data-a="ppArsAdd">추가</button></span></div>`:`<div class="pp-g">변화구는 최대 ${EDR_ARS_MAX}개입니다.</div>`}
     <div class="pp-g bad" id="pp-arserr">${esc(err)}</div>`; }
+const ppSubPos=(P,p)=>{ const d=P.pend[p.id]||{}; return FIELDK.filter(k=>k!==p.pos).map(k=>[k,Object.hasOwn(d,'px.'+k)?+d['px.'+k]:+(pexpOf(p)[k]||0)]).filter(([,v])=>v>=50).map(([k])=>POSK[k]).join('·'); };
 const ppArsN=P=>P&&P.arsChg?1:0;
-function ppHtml(){ const P=UI.edrPP, p=P&&G.players[P.id]; if(!p)return ''; const n=ppNums(P), tab=P.tab||'basic', last=EDR_UNDO[0], c=edtCount(P.pend)+ppArsN(P);
+function ppHtml(){ const P=UI.edrPP, p=P&&G.players[P.id]; if(!p)return ''; const n=ppNums(P), tab=P.tab||'basic', last=edrStack()[0], c=edtCount(P.pend)+ppArsN(P);
   const D=edtDiff(P.pend).filter(d=>d.err||P.cell[d.id+'|'+d.k]);
-  const body=tab==='pit'?ppArsHtml(P,p):tab==='sty'?ppStyHtml(P,p):tab==='pos'&&p.isP?'<div class="pp-g">투수는 포지션 경험이 없습니다. 보직은 선수단 화면에서 정합니다.</div>'
+  const body=tab==='pit'?ppArsHtml(P,p):tab==='sty'?ppStyHtml(P,p):tab==='pos'&&p.isP?'<div class="pp-g">투수는 포지션 경험이 없습니다. 보직은 선수단 화면에서 정합니다.</div>':tab==='pos'?`<div class="pp-g">서브 포지션: <b>${esc(ppSubPos(P,p)||'없음')}</b> · 경험 50 이상인 자리를 맡을 수 있습니다. 추가는 60, 빼기는 0으로 맞춥니다.</div>${PP_KEYS.pos(p).map(k=>ppRow(P,p,k)).join('')}`
     :`${tab==='basic'?`<div class="pp-row"><span>실제 종합</span><b class="pp-ro" id="pp-ovr2">${n.ovr}</b></div><div class="pp-row"><span>실제 잠재력</span><b class="pp-ro" id="pp-pot2">${n.pot}</b></div>`:''}${PP_KEYS[tab](p).map(k=>ppRow(P,p,k)).join('')}${tab==='pers'?`<div class="pp-row"><span>멘탈(계산)</span><b class="pp-ro" id="pp-men">${n.men}</b></div><div class="pp-row"><span>꾸준함(계산)</span><b class="pp-ro" id="pp-con">${n.con}</b></div>`:''}`;
-  return `<div class="edr-ppw"><div class="edr-pp" role="dialog" aria-modal="true" aria-label="${esc(p.name)} 편집" data-stop="1">
-    <header class="pp-h"><div><div class="eyebrow">에디터 · 선수 값 편집 <span class="pill edr-badge">숨은 값</span></div><h2 class="sec">${esc(p.name)} <span class="pp-g">${p.age}세 · ${esc(p.isP?(p.role||'투수'):(POSK[p.pos]||p.pos))} · ${esc(p.team!=null?tnick(p.team):'자유계약')}</span></h2></div>
-      <div class="pp-big"><span>종합 <b id="pp-ovr">${n.ovr}</b></span><span>잠재력 <b id="pp-pot">${n.pot}</b></span></div><button class="x" data-a="ppClose" aria-label="닫기">×</button></header>
+  return `<div class="edr-ppw edr-fw"><div class="edr-pp" role="dialog" aria-modal="false" aria-label="${esc(p.name)} 편집" data-stop="1">
+    <header class="pp-h" data-drag="1"><div><div class="eyebrow">에디터 · 선수 값 편집 <span class="pill edr-badge">숨은 값</span></div><h2 class="sec">${esc(p.name)} <span class="pp-g">${p.age}세 · ${esc(p.isP?(p.role||'투수'):(POSK[p.pos]||p.pos))} · ${esc(p.team!=null?tnick(p.team):'자유계약')}</span></h2></div>
+      <div class="pp-big"><span>종합 <b id="pp-ovr">${n.ovr}</b></span><span>잠재력 <b id="pp-pot">${n.pot}</b></span></div><button class="btn small pp-more" data-a="edrMenuOpen" aria-label="에디터 메뉴(숨은 값 보기·선수단 한꺼번에 고치기·편집 기록)" title="에디터 메뉴">⋯</button><button class="x" data-a="ppClose" aria-label="닫기">×</button></header>
     <div class="row pp-pre">${Object.entries(EDR_PRESETS).map(([k,l])=>`<button class="btn small" data-a="ppPreset" data-v="${k}">${l}</button>`).join('')}</div>
     <nav class="subtabs pp-tabs" aria-label="항목">${PP_TABS.map(([k,l])=>`<button data-a="ppTab" data-v="${k}" class="${tab===k?'on':''}"${tab===k?' aria-current="page"':''}>${l}</button>`).join('')}</nav>
     ${Object.entries(EDT_LISTS).map(([k,a])=>`<datalist id="edt-l-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('')}
     <div class="pp-body">${body}</div>
     ${P.msg?`<div class="pp-msg${P.bad?' bad':''}">${esc(P.msg)}</div>`:''}${D.length?`<ul class="pp-err">${D.map(d=>`<li>${esc(d.label)}: ${esc(P.cell[d.id+'|'+d.k]||d.err)}</li>`).join('')}</ul>`:''}
     <div class="pp-hint" id="pp-hint" aria-live="polite">${esc(P.hint||'칸을 누르면 그 값이 게임에 주는 영향이 여기 나옵니다.')}</div>
-    <footer class="pp-f"><button class="btn" data-a="ppRevert"${c||last?'':' disabled'}>${c?'바꾼 칸 되돌리기':last?'되돌리기: '+esc(last.label):'되돌리기'}</button><span class="pp-sp"></span><button class="btn" data-a="ppClose">취소</button><button class="btn primary" data-a="ppApply" id="pp-apply"${c?'':' disabled'}>확인${c?`(${c}칸)`:''}</button></footer></div></div>`; }
+    <footer class="pp-f"><button class="btn" data-a="ppRevert"${c||last?'':' disabled'}>${c?'바꾼 칸 되돌리기':last?'되돌리기: '+esc(last.label):'되돌리기'}</button><span class="pp-sp"></span><button class="btn" data-a="ppClose">닫기</button><button class="btn primary" data-a="ppApply" id="pp-apply"${c?'':' disabled'}>적용${c?`(${c}칸)`:''}</button></footer></div></div>`; }
 function ppDraw(focusKey){ if(typeof document==='undefined')return; let el=document.getElementById('edr-pp');
   if(!UI.edrPP){ if(el)el.remove(); return; } if(!el){ el=document.createElement('div'); el.id='edr-pp'; document.body.appendChild(el); }
-  const a=document.activeElement, k=focusKey||(a&&el.contains(a)&&a.dataset&&a.dataset.tc); el.innerHTML=ppHtml();
+  const a=document.activeElement, k=focusKey||(a&&el.contains(a)&&a.dataset&&a.dataset.tc); const sc=el.querySelector('.pp-body'), y=sc&&UI.edrPP&&sc.dataset.tab===(UI.edrPP.tab||'basic')?sc.scrollTop:0; el.innerHTML=ppHtml(); { const b=el.querySelector('.pp-body'); if(b){ b.dataset.tab=UI.edrPP.tab||'basic'; b.scrollTop=y; } } if(typeof edrFlPlace==='function')edrFlPlace(el); /* 12-13 floating window (72k) */
   const f=k&&el.querySelector(`[data-tc="${CSS.escape(k)}"]`)||el.querySelector('.pp-tabs .on'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
 function ppTyped(el){ const P=UI.edrPP; if(!P)return; const [id,k]=el.dataset.tc.split('|'), p=G.players[+id]; if(!p)return;
   edtSet(P.pend,+id,k,el.type==='checkbox'?(el.checked?'1':''):el.value); delete P.cell[el.dataset.tc];
@@ -95,10 +101,10 @@ function ppTyped(el){ const P=UI.edrPP; if(!P)return; const [id,k]=el.dataset.tc
   const row=el.closest('.pp-row'); if(row)row.classList.toggle('chg',has); const hint=document.getElementById('pp-hint'); if(hint)hint.textContent=e||row&&row.dataset.hint||'';
   ppLive(); }
 function ppLive(){ const P=UI.edrPP; if(!P)return; const n=ppNums(P); for(const [i,k] of [['pp-ovr','ovr'],['pp-pot','pot'],['pp-ovr2','ovr'],['pp-pot2','pot'],['pp-men','men'],['pp-con','con']]){ const el=document.getElementById(i); if(el)el.textContent=n[k]; }
-  const c=edtCount(P.pend)+ppArsN(P), b=document.getElementById('pp-apply'); if(b){ b.disabled=!c; b.textContent=c?`확인(${c}칸)`:'확인'; } }
+  const c=edtCount(P.pend)+ppArsN(P), b=document.getElementById('pp-apply'); if(b){ b.disabled=!c; b.textContent=c?`적용(${c}칸)`:'적용'; } }
 function ppClose(){ const r=UI.edrPP&&UI.edrPP.ret; UI.edrPP=null; ppDraw(); try{ renderSheet(); }catch(e){} if(r&&r.isConnected)try{ r.focus(); }catch(e){} }
 if(typeof document!=='undefined'){
-  document.addEventListener('click',e=>{ if(UI.edrPP&&e.target.classList&&e.target.classList.contains('edr-ppw'))ppClose(); }); /* dimmed backdrop */
+  /* 12-13: no dimmed backdrop any more (floating window, 72k); the page underneath stays usable */
   document.addEventListener('input',e=>{ const el=e.target; if(!el||!el.dataset||el.dataset.ars==null||el.dataset.ars==='add'||!UI.edrPP)return; const P=UI.edrPP, p=G.players[P.id], A=ppArsDraft(P,p), [i,f]=el.dataset.ars.split('|');
     if(i==='velo'||i==='fbU')A[i]=el.value; else if(A.list[+i])A.list[+i][f]=el.value; P.arsChg=true; el.classList.add('chg');
     const er=document.getElementById('pp-arserr'); if(er)er.textContent=edrArsenalErr(p,ppArsReal(P,p)); ppLive(); });
@@ -106,6 +112,7 @@ if(typeof document!=='undefined'){
   document.addEventListener('keydown',e=>{ if(UI.edrPP&&e.key==='Escape'&&!UI.edrMenu){ e.stopPropagation(); e.preventDefault(); ppClose(); } },true); }
 Object.assign(A,{
   edrMenuClose(){ UI.edrMenu=null; edrMenuDraw(); },
+  edrMenuOpen(){ if(edrLockWhy())return; UI.edrMenu=UI.edrMenu?null:{at:Date.now()}; edrMenuDraw(); },
   edrMenuAck(){ G.cfg=G.cfg||{}; G.cfg.edrAck=true; save(); edrMenuDraw(); },
   edrMenuPick(v){ v=String(v); if(v.startsWith('team:')){ const tid=+v.slice(5); A.edrMenuGo('team'); if(UI.edr){ UI.edr.tid=G.teams[tid]?tid:G.user; renderSheet(); } return; } A.edrMenuGo(v==='main'?'main':v); },
   edrMenuRev(v){ if(v==='ask'){ UI.edrMenu={...UI.edrMenu,rev:true}; }
@@ -114,23 +121,37 @@ Object.assign(A,{
     else UI.edrMenu={...UI.edrMenu,rev:false};
     edrMenuDraw(); },
   edrPP(id){ if(edrWhy()){ toast(edrWhy()); return; } const p=G.players[id]; if(!p)return; if(!(G.cfg&&G.cfg.edrAck)){ UI.edrMenu={at:Date.now()}; edrMenuDraw(); return; }
-    UI.edrPP={id,pend:{},cell:{},row:{},tab:'basic',ret:document.activeElement}; ppDraw(); },
+    if(UI.edrFl&&typeof flClose==='function')flClose(); UI.edrMenu=null; edrMenuDraw();
+    const keep=UI.edrPP&&UI.edrPP.id!==id?UI.edrPP.tab:null; /* switching player keeps the open tab */
+    UI.edrPP={id,pend:{},cell:{},row:{},tab:keep||'basic',ret:UI.edrPP?UI.edrPP.ret:document.activeElement}; ppDraw(); },
   ppClose(){ ppClose(); },
   ppTab(v){ const P=UI.edrPP; if(!P||!PP_TABS.some(([k])=>k===v))return; P.tab=v; P.hint=''; ppDraw(); const t=document.querySelector('#edr-pp .pp-tabs .on'); if(t)try{ t.scrollIntoView({block:'nearest',inline:'center'}); }catch(e){} },
   ppArsAdd(){ const P=UI.edrPP; if(!P)return; const p=G.players[P.id], A=ppArsDraft(P,p), sel=document.querySelector('#edr-pp [data-ars="add"]'); const k=sel&&sel.value; if(!k||A.list.some(x=>x.k===k)||A.list.length>=EDR_ARS_MAX)return;
     A.list.push({k,g:dv(Math.round(p.r.stf)),u:Math.round(100/(A.list.length+2))}); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
   ppArsDel(i){ const P=UI.edrPP; if(!P||!P.ars)return; P.ars.list.splice(+i,1); P.arsChg=true; ppDraw(); },
   ppArsUp(i){ const P=UI.edrPP; if(!P||!P.ars||!(+i>0))return; const L=P.ars.list, x=L.splice(+i,1)[0]; L.splice(+i-1,0,x); P.arsChg=true; ppDraw(); },
-  ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id], cur=(P.pend[p.id]&&Object.hasOwn(P.pend[p.id],'sty')?P.pend[p.id].sty:edtCell(p,'sty'))||'';
-    const L=cur==='없음'?[]:cur.split(/\s*,\s*/).filter(Boolean), l=PLAY_STYLE[k].l, i=L.indexOf(l); if(i>=0)L.splice(i,1); else L.push(l);
-    edtSet(P.pend,p.id,'sty',L.length?L.join(', '):'없음'); P.hint=PLAY_STYLE[k].d||''; ppDraw(); },
+  ppPx(v){ const P=UI.edrPP; if(!P)return; const [k,n]=String(v).split('|'), p=G.players[P.id]; if(!p||!k.startsWith('px.'))return; edtSet(P.pend,p.id,k,String(+n)); delete P.cell[p.id+'|'+k]; P.hint=edtHint(k); ppDraw(); },
+  ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id]; if(!p)return; const fixed=p.isP?[]:playStyleFixed(p), cur=ppStyOn(p), had=cur.includes(k);
+    const L=had?cur.filter(x=>x!==k):[...cur,k];
+    if(L.length+fixed.length>PLAY_STYLE_MAX){ P.msg=`특성은 고정 특성 포함 ${PLAY_STYLE_MAX}개까지입니다. 하나를 빼고 고르세요.`; P.bad=true; ppDraw(); return; }
+    const r=edrWithUndo(`${p.name} 특성`,[p.id],[],()=>edrPlayer(p.id,{sty:L.length?L.map(x=>PLAY_STYLE[x].l).join(', '):'없음'}));
+    if(r.err){ P.msg=r.err; P.bad=true; ppDraw(); return; }
+    if(P.pend[p.id])delete P.pend[p.id].sty;
+    P.msg=`${PLAY_STYLE[k].l} 특성을 ${had?'뺐습니다':'넣었습니다'}.`; P.bad=false; P.hint=PLAY_STYLE[k].d||''; save(); render(); ppDraw(); },
   ppRevert(){ const P=UI.edrPP; if(!P)return; if(edtCount(P.pend)||P.arsChg){ P.pend={}; P.cell={}; P.ars=null; P.arsChg=false; P.msg='바꾼 칸을 모두 되돌렸습니다.'; P.bad=false; ppDraw(); return; }
     const r=edrUndoLast(); P.msg=r.err||`되돌렸습니다: ${r.label}`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },
   ppPreset(k){ const P=UI.edrPP; if(!P)return; const r=edrPreset(P.id,k); P.msg=r.err||`${EDR_PRESETS[k]}: ${r.txt||''} (되돌리기로 되돌릴 수 있습니다)`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },
   ppApply(){ const P=UI.edrPP; if(!P)return; const p=G.players[P.id]; if(!p||!(edtCount(P.pend)||P.arsChg))return;
     if(P.arsChg){ const e=edrArsenalErr(p,ppArsReal(P,p)); if(e){ P.tab='pit'; P.msg=e; P.bad=true; ppDraw(); return; } }
-    edrSnap(`${p.name} 편집`,[p.id]); const r=edtCount(P.pend)?edtApply(p.team??EDT_FA,P.pend):{};
-    if(r.err){ EDR_UNDO.shift(); P.cell=r.cell||{}; P.msg=r.err; P.bad=true; ppDraw(); return; }
-    if(P.arsChg){ const a=edrArsenal(p.id,ppArsReal(P,p)); if(a.err){ P.msg=a.err; P.bad=true; P.pend={}; ppDraw(); save(); render(); return; } }
-    save(); render(); toast(`${p.name}: 적용했습니다. 다시 열어 되돌리기로 되돌릴 수 있습니다.`); ppClose(); }
+    const r=edrWithUndo(`${p.name} 편집`,[p.id],[],()=>{
+      const applied=edtCount(P.pend)?edtApply(p.team??EDT_FA,P.pend):{};
+      if(applied.err||!P.arsChg)return applied;
+      const a=edrArsenal(p.id,ppArsReal(P,p));
+      if(a.err){ P.pend={}; save(); render(); }
+      return a;
+    });
+    if(r.err){ P.cell=r.cell||{}; P.msg=r.err; P.bad=true; ppDraw(); return; }
+    /* 12-13: the window stays open (FM editor); the screen underneath re-renders in place */
+    P.pend={}; P.cell={}; P.ars=null; P.arsChg=false; P.msg=`적용했습니다. 되돌리기로 되돌릴 수 있습니다.`; P.bad=false;
+    save(); render(); try{ renderSheet(); }catch(e){} ppDraw(); }
 });

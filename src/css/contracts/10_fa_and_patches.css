@@ -400,3 +400,27 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 .fm-sub nav button>b.warn{color:var(--warn)}.fm-sub nav button>b.good{color:var(--good)}
 /* fan board insider rumours (cafe 12-05k) */
 .fcat.lk{background:#5a4513;color:#ffe9b3}.fleak{font-style:normal;font-size:var(--ui-caption);font-weight:700;border-radius:3px;padding:0 4px;margin-left:4px;background:#2a333e;color:#c9d1dc}.fleak.hit{background:#1d5a33;color:#c9f5d6}
+/* cafe 12-12 (마스터쉐프): FA 계약 소식 needed a horizontal scrollbar. On PC the bottom row gives the news table most of the width,
+   the 무적 선수 panel sits narrow on the right, and the move/contract cells wrap instead of widening the table */
+@media(min-width:1100px){#app .tf-split:has(>.tf-news){grid-auto-flow:row;grid-template-columns:minmax(0,1.32fr) minmax(0,1.68fr) 150px}
+ #app .tf-split:has(>.tf-news)>:last-child>:first-child{flex-wrap:wrap;gap:6px}#app .tf-split:has(>.tf-news)>:last-child h2{white-space:nowrap}#app .tf-split:has(>.tf-news) [data-v="transfer:free"]{white-space:nowrap;width:100%}
+ #app .tf-neg .tf-t{font-size:12px}#app .tf-neg .tf-t td:nth-child(2){white-space:normal;word-break:keep-all}#app .tf-neg .tf-t td,#app .tf-neg .tf-t th{padding-left:4px;padding-right:4px}
+ #app .tf-news .tf-t{font-size:12px;width:100%}#app .tf-news .tf-t td,#app .tf-news .tf-t th{padding-left:4px;padding-right:4px}
+ #app .tf-news .tf-t td:nth-child(3),#app .tf-news .tf-t td:nth-child(4){white-space:normal;word-break:keep-all}
+ #app .tf-news .tf-t td:nth-child(1),#app .tf-news .tf-t td:nth-child(2){white-space:nowrap}}
+
+/* cafe 12-13 마스터쉐프: tryout list. The summary line and filter chips stay put; only the table box scrolls (both ways), with a sticky header,
+   so on a phone the sideways scrollbar sits at the bottom of the visible box instead of under the last of 36 rows. */
+#app .try-wrap>.ws-scroll{display:flex;flex-direction:column;overflow:hidden!important}
+#app .try-wrap>.ws-scroll>.card:first-child{flex:1 1 0;min-height:0}
+#app .try-wrap>.ws-scroll>.card:not(:first-child){flex:none;max-height:30%;overflow:auto}
+#app .try-wrap .card>:not(.m4-w){flex:none}
+#app .try-wrap .card>.m4-w.try-t{flex:1 1 0!important;min-height:160px;overflow:auto!important}
+#app .try-t>table>thead th{position:sticky;top:0;z-index:2;background:var(--head,var(--panel))}
+#app .try-t>table>thead th:is(.m4-n,.m4-s,.m4-nm,.m4-h0,.m4-h1,.m4-h2){z-index:4}
+@media(max-width:699px){
+  #app .ws-panels.ws-stack>.ws-panel.try-wrap{flex:none!important;height:100%!important;overflow:auto!important}
+  #app .ws-panels.ws-stack>.ws-panel.try-wrap>.card:first-child{flex:none!important;height:100%!important;box-sizing:border-box;min-height:0;display:flex;flex-direction:column}
+}
+/* cafe 12-13 다다고: tryout applicants sign only through the tryout until it closes */
+.free-held{font-size:var(--ui-caption);color:var(--muted);margin:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}

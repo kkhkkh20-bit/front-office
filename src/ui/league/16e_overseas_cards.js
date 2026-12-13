@@ -55,8 +55,9 @@ function ovPortrait(e,big){
 function ovScoutData(d){
   const {e,t,isP}=d,keys=isP?[['stf','구위'],['ctl','제구'],['sta','스태미나']]:[['con','컨택'],['pow','파워'],['eye','선구안'],['spd','주루'],['def','수비']],known=keys.every(([k])=>Number.isFinite(e.r?.[k]))&&(!d.v||!['stat','hide'].includes(d.v.s));
   if(!known)return {known:false,keys,tools:[],overall:null};
-  const p={...wpsFr(e),foreign:t.kind||'용병',orig:e.o,nat:e.na,sx:e.sx||0,mlbG:e.m||0},I=d.v?wkInfo(G.user,e,d.K):fInfo(G.user,p),sd=fCandSd(p,I),bias=fCandBias(p,I),key='intl'+I.r+I.lv+(I.tag||'')+G.year+halfK();
-  const tools=keys.map(([k,l])=>{const cur=clamp(r5(e.r[k]+hn('t'+k+key,e.i)*sd*.8+bias),20,80),mid=dv(cur),band=Math.max(2,dvSd(cur,sd*1.3));return {k,l,cur,lo:Math.max(dv(20),mid-band),hi:Math.min(dv(80),mid+band)};});
+  const p={...wpsFr(e),foreign:t.kind||'용병',orig:e.o,nat:e.na,sx:e.sx||0,mlbG:e.m||0},I=d.v?wkInfo(G.user,e,d.K):fInfo(G.user,p);
+  const model=wkSaved(G.user,e)?.tools||wkToolModel(e,p,I), sd=model.sd;
+  const tools=keys.map(([k,l])=>{const cur=model.cur[k],mid=dv(cur),band=Math.max(2,dvSd(cur,sd*1.3));return {k,l,cur,lo:Math.max(dv(20),mid-band),hi:Math.min(dv(80),mid+band)};});
   const estimate=d.v||(()=>{const x=fCandMix(p,I,sd,fCandCur(p,I,sd)),mid=dv(x.m),band=dvSd(x.m,x.ms*1.3);return {lo:Math.max(dv(20),mid-band),hi:Math.min(dv(80),mid+band)};})();return {known:true,keys,tools,overall:estimate,sd};
 }
 function ovAbilityCard(d,report){
@@ -88,7 +89,7 @@ function ovDetailH(d,S,base){
   if(!D)return '<p class="small muted keep ov-detail-none">세부 능력 자료가 없습니다.</p>';
   const rg=ovRg(S), cols=d.isP?[['투구','체력·몸'],['구종','투구 정보']]:[['타격','주루'],['수비','체력·몸']];
   /* 내구성 is a hidden body trait (not public for overseas players); a batter's 체력 has no overseas scout tool */
-  const row=([label,v,type])=>{ if(label==='내구성')return ''; const num=!type; if(num&&!Number.isFinite(v))return ''; return `<div class="pf-attribute-row${num?'':' text'}" title="${esc(attrHelp(label))}"><span>${esc(label)}</span><b class="pf-score${num?' pf-rg':''}" style="color:${num?rcol(v):'var(--ink)'}">${esc(String(num?rg(v):v))}</b></div>`; };
+  const row=([label,v,type])=>{ if(label==='내구성'||label==='회복력')return ''; const num=!type; if(num&&!Number.isFinite(v))return ''; return `<div class="pf-attribute-row${num?'':' text'}" title="${esc(attrHelp(label))}"><span>${esc(label)}</span><b class="pf-score${num?' pf-rg':''}" style="color:${num?rcol(v):'var(--ink)'}">${esc(String(num?rg(v):v))}</b></div>`; };
   return cols.map(col=>`<div class="pf-attribute-column">${col.map(name=>{ const g=D.groups.find(g=>g[0]===name), rows=g?g[1].map(row).join(''):''; return rows?`<section class="pf-attribute-group" data-group="${name}"><h3>${name}</h3>${rows}</section>`:''; }).join('')}</div>`).join(''); }
 /* Season lines in the domestic season-table columns; a mid-season move (l.x) is one row with both clubs. */
 const OV_SUMK=['g','gs','pa','ab','h','d','tr','hr','r','rbi','sb','cs','bb','hbp','sf','so','outs','er','w','l','sv','hld'];

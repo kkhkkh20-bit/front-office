@@ -9,11 +9,11 @@ function scnPickView(){ ensureWorld(); const W=UI.world, P=W&&W.scnPick, prev=W&
   if(sel){ const D=SCN[sel], L=(P[sel]&&P[sel].list||[]).filter(c=>TEAM_DEF[c.tid]);
     const row=c=>{ const x=prev.find(r=>r.tid===c.tid)||{}, goal=sel==='star'?`${c.name}(${c.pos}, ${c.age}세)을 붙잡고 2년 차 시즌 5위 안`:'';
       return `<div class="scn-club" role="button" tabindex="0" data-a="scnClub" data-v="${c.tid}">${badge(c.tid,30)}<div class="scn-ci"><b>${esc(tfull(TEAM_DEF[c.tid]))}</b><span class="scn-why">${esc(D.t)}: ${esc(c.why)}</span>${x.prev&&!/지난 시즌/.test(c.why)?`<span class="small muted">지난 시즌 ${x.prev}위</span>`:''}${goal?`<span class="small">목표 ${esc(goal)}</span>`:''}</div><button class="btn small primary" data-a="scnClub" data-v="${c.tid}">이 구단으로 시작</button></div>`; };
-    return head+`<div class="scn-c scn-sel">${top(sel,D)}${lv(D)}<p class="scn-s">${esc(D.sum)}</p><div class="scn-g"><span class="scn-gk">목표</span>${esc(D.goal)}</div></div>
+    return head+`<div class="scen-c scn-sel">${top(sel,D)}${lv(D)}<p class="scen-s">${esc(D.sum)}</p><div class="scen-g"><span class="scen-gk">목표</span>${esc(D.goal)}</div></div>
       ${L.length?`<div class="scn-clubs">${L.map(row).join('')}</div>`:'<div class="note">이 리그에는 조건에 맞는 구단이 없습니다. 다른 시나리오를 고르세요.</div>'}<p class="small muted">출발 조건(예산·빚·신뢰 등)은 고른 구단에만 적용됩니다. 목표를 이루면 구단주 신뢰가 크게 오르고, 기한 안에 이루지 못하면 경질됩니다.</p></div></div>`; }
-  const card=id=>{ const D=SCN[id], L=(P[id]&&P[id].list||[]).filter(c=>TEAM_DEF[c.tid]); if(!L.length)return `<div class="scn-c off">${top(id,D)}<p class="small muted">이 리그에는 조건에 맞는 구단이 없습니다.</p></div>`;
-    return `<div class="scn-c" role="button" tabindex="0" data-a="scnPick" data-v="${id}">${top(id,D)}${lv(D)}
-      <p class="scn-s">${esc(D.sum)}</p><div class="scn-g"><span class="scn-gk">목표</span>${esc(D.goal)}</div><div class="scn-t">${L.map(c=>badge(c.tid,22)).join('')}<span class="muted">맞는 구단 ${L.length}곳</span></div><button class="btn small primary" data-a="scnPick" data-v="${id}">이 과제 고르기</button></div>`; };
+  const card=id=>{ const D=SCN[id], L=(P[id]&&P[id].list||[]).filter(c=>TEAM_DEF[c.tid]); if(!L.length)return `<div class="scen-c off">${top(id,D)}<p class="small muted">이 리그에는 조건에 맞는 구단이 없습니다.</p></div>`;
+    return `<div class="scen-c" role="button" tabindex="0" data-a="scnPick" data-v="${id}">${top(id,D)}${lv(D)}
+      <p class="scen-s">${esc(D.sum)}</p><div class="scen-g"><span class="scen-gk">목표</span>${esc(D.goal)}</div><div class="scen-t">${L.map(c=>badge(c.tid,22)).join('')}<span class="muted">맞는 구단 ${L.length}곳</span></div><button class="btn small primary" data-a="scnPick" data-v="${id}">이 과제 고르기</button></div>`; };
   return head+`<div class="scn-grid">${SCN_IDS.map(card).join('')}</div><p class="small muted">목표를 이루면 구단주 신뢰가 크게 오르고, 기한 안에 이루지 못하면 경질됩니다. 경질 뒤에는 평소처럼 야인으로 다른 구단 제의를 기다립니다.</p></div></div>`; }
 /* home: one line above the cards (PC keeps the fixed grid; the strip takes the same 34px as the decision strip) */
 function scnStrip(){ if(typeof scnOn!=='function'||!scnOn())return ''; const s=scnStatus(); if(!s)return ''; if(s.st!=='run'&&G.year>s.ry)return '';

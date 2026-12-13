@@ -81,7 +81,7 @@ function facCityOdds(tid){ const t=team(tid); return clamp(.15+(cityRel(tid)-50)
 function facRouteWait(tid,r){ const t=team(tid); if(t&&r==='city')c476CityAsk(t); const d=t&&t.facAsk&&t.facAsk[r]; return d!=null&&G.day-d<CAPEX_CD?d+CAPEX_CD:0; }
 /* 고를 수 있는 길과 막힌 까닭: 화면 버튼과 AI 결정이 함께 쓴다 */
 function facRouteInfo(tid,k){ const t=team(tid), S=facSt(tid), lv=(S.it[k]||0), c=FACI[k].c[lv+1]; const R0={};
-  R0.cash={ok:spendable(tid)>=c,why:spendable(tid)>=c?'':'자금이 부족합니다.'};
+  R0.cash={ok:spendable(tid)>=c,why:spendable(tid)>=c?'':`시설 공사 가용 자금이 공사비 ${money(c)}보다 적습니다.`};
   R0.cap=t.indie?{ok:false,why:'모기업이 없습니다.'}:capexWait(tid)?{ok:false,why:`${dmd(capexWait(tid))}부터 다시 요청할 수 있습니다.`}:{ok:true,p:capexOddsT(tid,c)};
   R0.spon=!FAC_SPON.k.includes(k)?{ok:false,why:'명명권을 붙일 시설이 아닙니다.'}:t.facSpon?{ok:false,why:'이미 명명권 계약이 있습니다.'}:facRouteWait(tid,'spon')?{ok:false,why:`${dmd(facRouteWait(tid,'spon'))}부터 다시 찾을 수 있습니다.`}:spendable(tid)<facOwnPart('spon',c)?{ok:false,why:'구단 부담분이 부족합니다.'}:{ok:true,p:facSponOdds(tid)};
   R0.city=!FAC_CITY.k.includes(k)?{ok:false,why:'지역과 함께 쓸 시설이 아닙니다.'}:(t.cityOb||[]).length>=2?{ok:false,why:'지자체와 맺은 약속이 이미 많습니다.'}:facRouteWait(tid,'city')?{ok:false,why:`${dmd(facRouteWait(tid,'city'))}부터 다시 협의할 수 있습니다.`}:spendable(tid)<facOwnPart('city',c)?{ok:false,why:'구단 부담분이 부족합니다.'}:{ok:true,p:facCityOdds(tid)};
@@ -156,7 +156,7 @@ function aiOwnerFire(t,y,legacyTrust=null){
   else replace();
 }
 function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
-  for(const t of G.teams){ if(t.id===ME()||t.id===G.last?.tid&&t.ownerResult?.y===h.y)continue; if(t.indie){ const rank=G.year===h.y?rankOf(t.id):ord.findIndex(o=>(o.tid??o)===t.id)+1, e=ownerSeasonSettle(t,h.y,rank||null,h.fins?.[t.id],h.fanSeason?.[t.id]); if(e)t.trust=clamp((t.trust??55)+(e.v===2?ownerSeasonDelta(e,e.delta):e.delta),0,100); if(e?.v===2)aiOwnerFire(t,h.y); continue; } const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1;
+  for(const t of G.teams){ if(t.id===ME()||t.id===G.last?.tid&&t.ownerResult?.y===h.y)continue; if(t.indie){ const rank=G.year===h.y?rankOf(t.id):ord.findIndex(o=>(o.tid??o)===t.id)+1, e=ownerSeasonSettle(t,h.y,rank||null,h.fins?.[t.id],h.fanSeason?.[t.id]); if(e)t.trust=clamp((t.trust??55)+(e.v===2?ownerSeasonDelta(e,e.delta,ownerTitleSeason(e,t.id,h.champ)):e.delta),0,100); if(e?.v===2)aiOwnerFire(t,h.y); continue; } const f=h.fins&&h.fins[t.id]; const i=ord.findIndex(o=>(o.tid??o)===t.id), rk=i<0?5.5:i+1;
     const basis=financeHistoryOwner(t.id,h),owner=basis.owner,exp=AI_OWN_EXP[basis.plan||planOf(t)]||5, w=owner==='win'?1.3:owner==='profit'?.7:1; let d=clamp((exp-rk)*1.1*w,-6,6);
     if(h.champ===t.id)d+=5; else if(h.runner===t.id)d+=2;
     if(f){ d+=clamp((f.net+(f.back||0)-(f.capital||0))/2500,-3,3)*(owner==='profit'?1.5:1); if(f.supCap)d-=(f.support/f.supCap-.5)*3; }
@@ -167,7 +167,7 @@ function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
     if(!WORLD_BUILD&&d>0)d*=trustResDim(t.trust??55); /* owner 12-03: result gains shrink near the top (same rule as our settlement) */
     const old=t.trust??55, next=Math.round(old+d+(55-old)*.1);
     const legacyTrust=clamp(evaluation?old+ownerGoalTrust(next-old):next,5,95);
-    t.trust=evaluation?.v===2?clamp(old+ownerSeasonDelta(evaluation,next-old),0,100):legacyTrust;
+    t.trust=evaluation?.v===2?clamp(old+ownerSeasonDelta(evaluation,next-old,ownerTitleSeason(evaluation,t.id,h.champ)),0,100):legacyTrust;
     /* 우승 포상: 우리 구단과 같은 champGiftPlan(owner 12-03). 새 게임 세계 생성 중에는 예전 규칙 그대로 */
     if(h.champ===t.id){ if(WORLD_BUILD){ if(owner==='win'||owner==='pr'){ const g=Math.round(2000*EI); t.cash+=g; wire('구단',`${tfull(t)} 구단주, ${h.y}시즌 우승 포상으로 FA 영입 자금 ${money(g)} 지원`,{tid:t.id}); } } else champGiftAi(t,h.y,basis); }
     /* 적자가 나고 지원을 많이 쓴 구단에 신뢰가 낮으면 운영비 절감 지시(다음 시즌 지원 한도 축소) */
@@ -211,11 +211,11 @@ function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; con
   if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} } }
   /* 매달 1일: 우리처럼 언제든 찾아갈 수 있다(같은 달력이 횟수를 막는다). 목적 있는 지원금은 그때 판정 */
   if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } }
-  if(!aiWB())for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
+  if(!aiWB())for(const t of G.teams){ if(t.id===ME()&&!finDlg(t))continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
 /* Owner 11-24: parent companies back other clubs a little more generously than the rules a user must ask through ("slightly favourable" by request).
    Negative cash: the parent company clears it at once and adds 30% of the reserve. 1st of each month: tops up half of what is missing below half the reserve.
    In-season debt is cleared up to 6000 a year (bigger debts go to the settlement's debt relief); the cushion and monthly top-ups share a yearly cap of 4000 (economy index). Independent clubs have no parent company. Off during world building; no randomness */
 function aiWB(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
-function aiOwnerBail(t,month){ if(!t||t.indie||t.id===ME())return 0; const EI=ecoIdx(sponSeason()), buf=aiBuffer(t), cash=t.cash||0, B=t.bail&&t.bail.y===G.year?t.bail:(t.bail={y:G.year,amt:0}), room=Math.max(0,Math.round(4000*EI)-B.amt), droom=Math.max(0,Math.round(6000*EI)-(B.debt||0));
+function aiOwnerBail(t,month){ if(!t||t.indie||(t.id===ME()&&!finDlg(t)))return 0; const EI=ecoIdx(sponSeason()), buf=aiBuffer(t), cash=t.cash||0, B=t.bail&&t.bail.y===G.year?t.bail:(t.bail={y:G.year,amt:0}), room=Math.max(0,Math.round(4000*EI)-B.amt), droom=Math.max(0,Math.round(6000*EI)-(B.debt||0));
   let amt=0, dpart=0; if(cash<0){ dpart=Math.min(-cash,droom); amt=dpart+(dpart>=-cash?Math.min(Math.round(buf*.3),room):0); } /* in-season debt is cleared up to its own yearly cap; anything bigger is left to the settlement's debt relief (부채 정리) */ else if(month&&cash<buf*.5)amt=Math.min(Math.round((buf*.5-cash)*.5),room); amt=Math.round(amt); if(amt<=0)return 0;
-  ledger(t.id,'sup',amt,{inc:true,ho:'모기업 운영자금 지원'}); B.debt=(B.debt||0)+dpart; B.amt+=amt-dpart; if(cash<0)try{ wire('구단',`${tfull(t)} 모기업, 운영자금 ${money(amt)} 긴급 지원`,{tid:t.id}); }catch(e){} return amt; }
+  ledger(t.id,'sup',amt,{inc:true,ho:'모기업 운영자금 지원',me:false}); /* me:false: a delegated user club gets the cash itself, booked on the settlement statement like an AI club */ B.debt=(B.debt||0)+dpart; B.amt+=amt-dpart; if(cash<0)try{ wire('구단',`${tfull(t)} 모기업, 운영자금 ${money(amt)} 긴급 지원`,{tid:t.id}); }catch(e){} return amt; }

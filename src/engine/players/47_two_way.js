@@ -11,8 +11,10 @@
    one-way rate (total ~1.2x, each side slower). One-way: the other skill rusts every winter. Seeded RNG only.
  - Games (06_game gameSide/applyGame): DH on days he does not start, not the day after a start, not when tired; batting adds fatigue to the same arm.
    Injury risk x TW_INJ. Same for every club (parity).
- - Switching: age <= TW_SW_AGE within TW_SW_YRS seasons of the first choice, once per year, off-season only (AI re-checks on Jan 10 with twRule). */
-const TW_SPLIT=.6, TW_INJ=1.12, TW_DH_FAT=50, TW_DH_EDGE=.5, TW_SW_AGE=24, TW_SW_YRS=2, TW_ELITE=51, TW_GAP=6, TW_PBIAS=1;
+ - Switching (owner 12-13, cafe suggestion): after the first choice a player may convert to pitcher or batter once, any day, irreversibly (T.sw = year).
+   AI clubs use the same rule: on Jan 10 they convert when twRule picks a one-way side different from the current one.
+ - Rarity (owner 12-13): only elite amateurs (current >= TW_GEN_OVR and potential >= TW_GEN_POT) can be two-way, and both sides are strong. */
+const TW_SPLIT=.75, TW_INJ=1.12, TW_DH_FAT=50, TW_DH_EDGE=.5, TW_ELITE=51, TW_GAP=6, TW_PBIAS=1, TW_GEN_OVR=40, TW_GEN_POT=55;
 const TW_POS=['SS','CF','3B','RF','1B','LF','2B','SS','CF'];
 const twOn=()=>!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!!G&&!!G.aiTruth;
 const twMode=p=>p&&p.tw?p.tw.m:null;
@@ -69,8 +71,9 @@ function twReg(p){ const L=G.twIds=G.twIds||[]; if(!L.includes(p.id))L.push(p.id
 /* ---- amateur generation (makeDraftClass, after start only) ---- */
 function twGenClass(cls){ if(!twOn())return 0; let n=0;
   for(const id of cls||[]){ const p=G.players[id]; if(!p||!p.prospect||p.tw||p.foreign||p.ovsRet||(!p.isP&&p.pos==='C'))continue;
-    const t=withRng(rngHash('tw',G.year,p.id),()=>{ const base=p.college?.025:.06, m=p.pot>=58?2.2:p.pot>=52?1.5:p.pot>=46?1:.6; if(R()>=base*m)return null;
-      const pot2=clamp(p.pot-N(p.pot>=55?3.5:7,5),25,78) /* top amateurs are often good at both (HS aces who bat cleanup); the rest lean one way */, cur2=clamp(pot2-Math.max(0,p.pot-ovr(p))-Math.abs(N(1.5,2)),20,pot2), pos2=p.isP?pick(TW_POS):null;
+    if(ovr(p)<TW_GEN_OVR||p.pot<TW_GEN_POT)continue; /* owner 12-13: elite amateurs only (about 1-2 a class instead of ~9) */
+    const t=withRng(rngHash('tw',G.year,p.id),()=>{ const base=p.college?.15:.3, m=p.pot>=60?1.2:1; if(R()>=base*m)return null;
+      const pot2=clamp(p.pot-Math.abs(N(1.5,3)),25,78) /* elite at both (HS aces who bat cleanup) */, cur2=clamp(pot2-Math.max(0,p.pot-ovr(p))-Math.abs(N(1,1.5)),20,pot2), pos2=p.isP?pick(TW_POS):null;
       const q={isP:!p.isP,r:genRatings(!p.isP,cur2,pos2||'P')}; setOvr(q,cur2); return {r:q.r,pot:Math.round(pot2*10)/10,potB:Math.round(ovr(q)*10)/10,pos:pos2}; });
     if(!t)continue; p.tw={m:'am',r:t.r,pot:Math.max(t.pot,t.potB),potB:t.potB,pos:t.pos,y0:G.year,hist:[]}; twReg(p); n++; }
   if(n)twStat(G.year).am=n; return n; }
@@ -95,25 +98,43 @@ function twSwap(p){ const T=p.tw; const r=p.r, pot=p.pot, pb=p.potB; p.r=T.r; p.
 function twApply(p,c,by){ const T=p.tw; if(!T||!TW_CL[c])return false; if((c==='B'&&p.isP)||(c!=='B'&&!p.isP))twSwap(p);
   const first=!T.ch; if(first)twStat(G.year)[c]++; T.m=c==='two'?'two':'one'; T.ch={y:first?G.year:T.ch.y,d:G.day,c,by}; if(!first)T.sw=G.year; delete T.ask;
   story(p,`${G.year} ${first?'프로 입단 진로':'진로 변경'}: ${TW_CL[c]}${c==='two'?'(투타 겸업)':''}`); return true; }
-function twTxt(p){ const v=twVals(p), o=p.isP?{P:ovr(p),B:twOvr2(p)}:{P:twOvr2(p),B:ovr(p)}, pt=p.isP?{P:p.pot,B:p.tw.pot}:{P:p.tw.pot,B:p.pot};
-  return `· 투수: 종합 ${dv(o.P)} · 잠재력 ${dv(pt.P)}\n· 타자: 종합 ${dv(o.B)} · 잠재력 ${dv(pt.B)}${p.isP?` (${POSK[p.tw.pos]||p.tw.pos||'야수'})`:''}\n· 평가 점수 투수 ${v.P.toFixed(1)} · 타자 ${v.B.toFixed(1)}`; }
+/* A saved report belongs to the role that was actually scouted. Do not apply the
+   primary's draft potential, frozen pro evaluation or departure snapshot to the other side.
+   twFlat owns its copy of r and hist is read only. This view never mutates the player. */
+function twScout(p){
+  const f=twFlat(p), keys=f.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
+  if(!Number.isFinite(f.pot)||keys.some(k=>!Number.isFinite(f.r[k])))return null;
+  if(f.dEst)f.dEst={...f.dEst,ofp:null,sd:99};
+  const rp=scoutReport(f);
+  if(!rp||rp.unseen||rp.cur==null||(!rp.reveal&&(rp.historical||(f.team!==G.user&&scRulesOn()&&f.scProHold?.[G.user]))))return null;
+  const S=scoutShow(f,rp), tools=keys.map(k=>S.tools.find(t=>t.k===k));
+  if(!Number.isFinite(S.cur?.v)||tools.some(t=>!Number.isFinite(t?.v)))return null;
+  return {f,rp,S,tools}; }
+function twPotLabel(p,rp){ return rp?.reveal?String(dv(p.pot)):potTierP(rp,p)?.s||'?'; }
+function twTxt(p){ const a=scoutReport(p), b=twScout(p);
+  const line=(cur,pot)=>`종합 ${cur} · 잠재력 ${pot}`;
+  const main=line(dvSeen(p),twPotLabel(p,a)), other=b?line(dvSeen(b.f),twPotLabel(b.f,b.rp)):'평가 없음';
+  return `· 투수: ${p.isP?main:other}\n· 타자: ${p.isP?other:main}${p.isP?` (${POSK[p.tw.pos]||p.tw.pos||'야수'})`:''}`; }
 function twAsk(p){ const T=p.tw, rec=twRule(p); T.m='pend'; T.ask={d:G.day,exp:G.day+14,rec};
-  const m=mail('스카우트팀',`진로 결정: ${p.name}(투타겸업)`,`${p.name}은(는) 아마추어 시절 투수와 타자를 함께 했습니다. 프로에서 어느 쪽을 맡길지 정해 주세요.\n${twTxt(p)}\n\n· 투수/타자: 한쪽에 성장을 모읍니다. 다른 쪽 능력은 해마다 녹슬지만 24세 전후 첫 2년 안에는 바꿀 수 있습니다.\n· 이도류: 선발로 던지고 다른 날 지명타자로 나섭니다. 성장을 양쪽에 나눠 먹어 각각 ${Math.round(TW_SPLIT*100)}% 속도로 크고, 피로·부상 위험이 큽니다. 양쪽 모두 특급 재능이어야 버팁니다.\n\n스카우트팀 추천: ${TW_CL[rec]}. ${dmd(T.ask.exp)}까지 정하지 않으면 추천대로 합니다.`,{kind:'육성',ref:p.id,face:p.id,acts:[{l:'투수',a:'twPick',v:p.id+':P'},{l:'타자',a:'twPick',v:p.id+':B'},{l:'이도류',a:'twPick',v:p.id+':two'}]});
+  const m=mail('스카우트팀',`진로 결정: ${p.name}(투타겸업)`,`${p.name}은(는) 아마추어 시절 투수와 타자를 함께 했습니다. 프로에서 어느 쪽을 맡길지 정해 주세요.\n${twTxt(p)}\n\n· 투수/타자: 한쪽에 성장을 모읍니다. 다른 쪽 능력은 해마다 녹습니다.\n· 정한 뒤에도 투수나 타자로 언제든 한 번 바꿀 수 있습니다(되돌릴 수 없음).\n· 이도류: 선발로 던지고 다른 날 지명타자로 나섭니다. 성장을 양쪽에 나눠 먹어 각각 ${Math.round(TW_SPLIT*100)}% 속도로 크고, 피로·부상 위험이 큽니다. 양쪽 모두 특급 재능이어야 버팁니다.\n\n스카우트팀 추천: ${TW_CL[rec]}. ${dmd(T.ask.exp)}까지 정하지 않으면 추천대로 합니다.`,{kind:'육성',ref:p.id,face:p.id,acts:[{l:'투수',a:'twPick',v:p.id+':P'},{l:'타자',a:'twPick',v:p.id+':B'},{l:'이도류',a:'twPick',v:p.id+':two'}]});
   if(m&&m.id)T.ask.mid=m.id; }
 function twMailClose(mid,t){ const m=(G.mail||[]).find(x=>x.id===mid); if(!m||!(m.acts||[]).length)return; m.acts=[]; m.read=true; m.body+=`\n\n[결정] ${t}`; }
 function twPick(id,c,auto){ const p=G.players[id]; const T=p&&p.tw; if(!T||T.m!=='pend')return '이미 진로가 정해졌습니다.'; if(!TW_CL[c])return '알 수 없는 선택입니다.';
   if(p.team!==G.user||G.unemp){ const r=twRule(p), mid0=T.ask&&T.ask.mid; twApply(p,r,'ai'); if(mid0)twMailClose(mid0,'구단을 떠나 그 구단이 정했습니다.'); /* review 13 (12-02, #48): twApply deletes T.ask, so read the mail id first */ return '우리 선수가 아닙니다.'; }
   const mid=T.ask&&T.ask.mid; twApply(p,c,auto?'auto':'gm'); const r=`${p.name}: ${TW_CL[c]}${auto?'(기한이 지나 스카우트팀 추천대로)':''}로 정했습니다.`; if(mid)twMailClose(mid,r); return r; }
-function twCanSwitch(p){ const T=p&&p.tw; if(!T||!T.ch||T.m==='am'||T.m==='pend')return false; const per=period(); return p.age<=TW_SW_AGE&&G.year-T.ch.y<=TW_SW_YRS&&T.sw!==G.year&&(per==='off'||per==='pre'); }
-function twSwitch(id,c){ const p=G.players[id]; if(!p||p.team!==G.user||G.unemp)return '우리 선수가 아닙니다.'; if(!TW_CL[c])return '알 수 없는 선택입니다.'; if(!twCanSwitch(p))return '진로는 24세 이하, 첫 결정 뒤 2년 안의 비시즌에 한 해 한 번만 바꿀 수 있습니다.';
-  const cur=p.tw.m==='two'?'two':p.isP?'P':'B'; if(cur===c)return '지금과 같은 진로입니다.'; twApply(p,c,'gm'); return `${p.name}: ${TW_CL[c]}로 바꿨습니다.`; }
+/* owner 12-13: one conversion to pitcher or batter, any day, irreversible (T.sw marks it used; saves that switched under the old rule have used it) */
+const twCur=p=>p.tw.m==='two'?'two':p.isP?'P':'B';
+function twCanSwitch(p){ const T=p&&p.tw; return !!T&&!!T.ch&&(T.m==='two'||T.m==='one')&&T.sw==null&&!p.retired; }
+const twSwTo=p=>twCanSwitch(p)?['P','B'].filter(c=>c!==twCur(p)):[];
+function twSwitch(id,c){ const p=G.players[id]; if(!p||p.team!==G.user||G.unemp)return '우리 선수가 아닙니다.'; if(c!=='P'&&c!=='B')return '투수나 타자로만 바꿀 수 있습니다.'; if(!twCanSwitch(p))return '진로 전환은 한 번만 할 수 있고 이미 썼습니다.';
+  if(twCur(p)===c)return '지금과 같은 진로입니다.'; twApply(p,c,'gm'); return `${p.name}: ${TW_CL[c]}로 바꿨습니다. 다시 바꿀 수 없습니다.`; }
 /* daily (07_daily processDay): AI clubs decide the day after signing; our pending choices default at the deadline; Jan 10 AI re-check of young players */
 function twDaily(){ if(!twOn()||!G.twIds||!G.twIds.length)return; const jan10=G.day===KD(1,10);
   for(const id of G.twIds.slice()){ const p=G.players[id]; if(!p||!p.tw){ G.twIds=G.twIds.filter(x=>x!==id); continue; } const T=p.tw;
     if(T.m==='am'){ if(p.team!=null&&!p.prospect){ if(p.team===G.user&&!G.unemp)twAsk(p); else twApply(p,twRule(p),'ai'); } continue; }
     if(T.m==='pend'){ if(p.team!==G.user||G.unemp)twPick(id,twRule(p),true); else if(T.ask&&G.day>T.ask.exp)twPick(id,T.ask.rec,true); continue; }
-    if(jan10&&p.team!=null&&p.team!==G.user&&twCanSwitch(p)){ const c=twRule(p), cur=T.m==='two'?'two':p.isP?'P':'B'; if(c!==cur)twApply(p,c,'ai'); }
-    if(T.m==='one'&&p.age>TW_SW_AGE+3&&twOvr2(p)<32&&!(T.hist||[]).length)G.twIds=G.twIds.filter(x=>x!==id); /* long one-way: stop scanning (data kept) */ } }
+    if(jan10&&p.team!=null&&p.team!==G.user&&twCanSwitch(p)){ const c=twRule(p); if(c!=='two'&&c!==twCur(p))twApply(p,c,'ai'); } /* same rule as ours: one conversion, to a one-way side */
+    if(T.m==='one'&&p.age>27&&twOvr2(p)<32&&!(T.hist||[]).length)G.twIds=G.twIds.filter(x=>x!==id); /* long one-way: stop scanning (data kept) */ } }
 
 /* ---- growth (04_growth develop, before the potential tidy) ---- */
 function twDevelop(p,r0,T,age,svc){ const W=p.tw; if(!W||W.m==='am')return; const two=W.m==='two';

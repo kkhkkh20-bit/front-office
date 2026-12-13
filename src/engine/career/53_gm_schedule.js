@@ -32,7 +32,7 @@ function calNoteDelete(id){ const L=G.calNotes||[],i=L.findIndex(n=>n.id===id); 
 function calNotesDaily(){
   if(G._away)return;
   for(const n of calNotesAt(G.day)){ if(n.sent===G.day)continue; n.sent=G.day;
-    const m=mail(G.unemp?'야인':`비서 ${SEC}`,`메모 알림: ${n.text.slice(0,35)}`,`${dstr(G.day)}의 메모입니다.\n\n${n.text}${n.repeat?'\n\n매년 반복하는 메모입니다.':''}`,{imp:true,cat:'must',kind:'일정',acts:[{l:'캘린더에서 보기',a:'calJump',v:G.day}]});m.calNote=n.id;
+    const m=mail(G.unemp?'야인':`비서 ${secName()}`,`메모 알림: ${n.text.slice(0,35)}`,`${dstr(G.day)}의 메모입니다.\n\n${n.text}${n.repeat?'\n\n매년 반복하는 메모입니다.':''}`,{imp:true,cat:'must',kind:'일정',acts:[{l:'캘린더에서 보기',a:'calJump',v:G.day}]});m.calNote=n.id;
   }
 }
 /* 예약은 실제 편성 순서의 한 경기에 붙인다. 조회는 난수·저장 상태를 바꾸지 않는다. */

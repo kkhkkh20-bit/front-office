@@ -166,18 +166,19 @@ function draftBoard(){
   const sorts={rk:(a,b)=>a.rk-b.rk,press:(a,b)=>(a.p.press||999)-(b.p.press||999),stat:(a,b)=>amScore(b.p)-amScore(a.p),fut:(a,b)=>(b.rp.ofp??0)-(a.rp.ofp??0),cur:(a,b)=>b.rp.cur-a.rp.cur};
   if(f.seg==='mine'){const order=new Map((G.shortlist||[]).map((id,i)=>[id,i]));list.sort((a,b)=>order.get(a.p.id)-order.get(b.p.id));}else list.sort(sorts[f.sort]||sorts.rk);
   const chips=(k,opts)=>`<div class="chips">${opts.map(([v,l])=>`<button data-a="dset" data-v="${k}:${v}" class="${f[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
-  const filt=`<section class="card dfilt">
-    ${chips('pos',Object.entries(DPOS))}
-    <div class="row wrapr">${chips('typ',[['all','고졸·대졸'],['hs','고졸'],['col','대졸']])}${chips('reg',[['all','전 지역'],...REG.map(r=>[r,r])])}</div>
-    <div class="row between wrapr"><span class="small muted">${f.seg==='mine'?'정렬: 내 보드 순서':'정렬'}</span>${f.seg==='mine'?'':chips('sort',[['rk','스카우트 순위'],['press','언론 순위'],['stat','아마 성적']])}<button class="btn small" data-a="dreset">필터 초기화</button></div>
-    <p class="small muted">${list.length}명 표시 · 남은 참가자 ${pool.length}명${typeof dUsLine==='function'?dUsLine(pool):''}</p></section>`;
+  /* screens-1213 (owner): filters as a 'label | control' grid so every control starts on one line; the column help sits by the panel title */
+  const dTip=`목록 칸: 선수(이름·포지션·나이) · 스카우트 순위(우리 평가) · 언론 순위 · 구분·학교·투타 · 아마 기록(학년 흐름 포함) · 잠재력 추정(별, 경계 후보는 4~5성처럼 범위 · 우리 추정 기준 올해 잠재력 순위 · 확신도 · 위험) · 남을 확률(우리 차례까지) · 관찰 횟수 · ${mine?'지명':'관심'} 버튼`;
+  const cnt=`${list.length}명 표시 · 남은 참가자 ${pool.length}명${typeof dUsLine==='function'?dUsLine(pool):''}`;
+  const grid=`<div class="dfg"><span class="dfg-l">포지션</span>${chips('pos',Object.entries(DPOS))}<span class="dfg-l">구분</span>${chips('typ',[['all','고졸·대졸'],['hs','고졸'],['col','대졸']])}<span class="dfg-l">지역</span>${chips('reg',[['all','전 지역'],...REG.map(r=>[r,r])])}<span class="dfg-l">정렬</span><div class="dfg-c">${f.seg==='mine'?'<span class="small muted">내 보드 순서</span>':chips('sort',[['rk','스카우트 순위'],['press','언론 순위'],['stat','아마 성적']])}<button class="btn small" data-a="dreset">필터 초기화</button></div></div>`;
+  const filt=`<section class="card dfilt"><div class="dfg-h"><h3 class="sec">후보 필터 ${hiI(dTip)}</h3><span class="small muted">${cnt}</span></div>${grid}</section>`;
   /* 휴대폰·태블릿: 필터 칩이 첫 화면을 다 차지하지 않게 요약 한 줄로 접는다(PC는 그대로) */
   const lab=(k,opts)=>(opts.find(o=>o[0]===f[k])||[,''])[1];
-  const filtM=fmOn()?filt:`<details class="card dfilt dfilt-d" data-k="draftFilters" ${UI.open?.draftFilters?'open':''}><summary class="small">필터 · ${[lab('pos',Object.entries(DPOS)),f.typ==='all'?'':lab('typ',[['hs','고졸'],['col','대졸']]),f.reg==='all'?'':f.reg,f.seg==='mine'?'내 보드 순서':lab('sort',[['rk','스카우트 순위'],['press','언론 순위'],['stat','아마 성적']])].filter(Boolean).join(' · ')} · ${list.length}/${f.seg==='mine'?(G.shortlist||[]).filter(id=>all.some(x=>x.p.id===id)).length:pool.length}명</summary>${filt.replace(/^<section class="card dfilt">|<\/section>$/g,'')}</details>`;
+  const filtM=fmOn()?filt:`<details class="card dfilt dfilt-d" data-k="draftFilters" ${UI.open?.draftFilters?'open':''}><summary class="small">필터 · ${[lab('pos',Object.entries(DPOS)),f.typ==='all'?'':lab('typ',[['hs','고졸'],['col','대졸']]),f.reg==='all'?'':f.reg,f.seg==='mine'?'내 보드 순서':lab('sort',[['rk','스카우트 순위'],['press','언론 순위'],['stat','아마 성적']])].filter(Boolean).join(' · ')} · ${list.length}/${f.seg==='mine'?(G.shortlist||[]).filter(id=>all.some(x=>x.p.id===id)).length:pool.length}명</summary><div class="dfg-h"><h3 class="sec">후보 필터 ${hiI(dTip)}</h3><span class="small muted">${cnt}</span></div>${grid}</details>`;
+  const filtB=fmOn()?filt:`<div class="dfilt-bar">${filtM}</div>`; /* phone: full-width bar; help sits beside the 후보 필터 title inside it */
   const dvw=UI.dview||'list'; const pk2='dr'+f.seg+f.pos+f.typ+f.reg+f.sort+dvw; const PG=pager(pk2,list,dvw==='list'?15:(wide()?6:4));
-  const vt=`<div class="row between dvt"><span></span>${hiI(`목록 칸: 선수(이름·포지션·나이) · 스카우트 순위(우리 평가) · 언론 순위 · 구분·학교·투타 · 아마 기록(학년 흐름 포함) · 잠재력 추정(별, 경계 후보는 4~5성처럼 범위 · 우리 추정 기준 올해 잠재력 순위 · 확신도 · 위험) · 남을 확률(우리 차례까지) · 관찰 횟수 · ${mine?'지명':'관심'} 버튼`)}</div>`; /* 카페 11-19: 회색 안내 글 대신 ⓘ 도움말 */
+  const vt='';
   const empty=f.seg==='mine'&&!(G.shortlist||[]).some(id=>G.players[id]&&G.players[id].prospect)?'<p class="small muted">관심 선수 없음 · ☆로 담기</p>':'<p class="small muted">선수 없음</p>';
-  return frame((f.seg==='mine'?myBoard(all,mine)+filtM+vt:`<div class="dtools">${filtM}${vt}</div>`)+(dvw==='list'?`<section class="card candidate-list draft-candidates" data-pg="${pk2}">${draftCandidateTable(PG.items,mine)}${PG.bar}</section>`:`<div class="tgrid dgrid" data-pg="${pk2}">${PG.items.map(x=>dcard(x.p,x.rp,x.rk,mine)).join('')||empty}</div>${PG.bar}`));
+  return frame((f.seg==='mine'?myBoard(all,mine)+filtB:`<div class="dtools">${filtB}</div>`)+(dvw==='list'?`<section class="card candidate-list draft-candidates" data-pg="${pk2}">${draftCandidateTable(PG.items,mine)}${PG.bar}</section>`:`<div class="tgrid dgrid" data-pg="${pk2}">${PG.items.map(x=>dcard(x.p,x.rp,x.rk,mine)).join('')||empty}</div>${PG.bar}`));
 }
 function draftResults(){
   const d=G.draft; if(!d)return csec('지명 현황','<p class="small muted">드래프트 시작 후 지명 결과 표시</p>');

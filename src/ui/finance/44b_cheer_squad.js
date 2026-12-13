@@ -50,6 +50,7 @@ function cheerView(){ if(G.unemp)return ''; if(!(G.fanOps&&G.fanOps.cs))return `
   return `${sceneImg(sceneOf(['cheer_basic','cheer_expanded','cheer_large'][lv],G.user+':'+G.year),'응원 무대')}
     <p class="small muted">응원단은 대행사와 계약합니다(실제 구단들도 외주). 대행사마다 수수료와 단원 실력이 다르고, 바꾸면 단원이 모두 바뀝니다(시즌 중에는 못 바꿈). 홈경기마다 ${CHEER_STAGE[lv]}명이 무대에 서고, 무대에 서면 피로가 쌓입니다. 지친 단원을 계속 세우면 부상·슬럼프가 옵니다(체력·성실성이 높으면 덜함). 무대 힘(댄스·팬서비스·인기)이 홈 관중을 조금 늘리고, 팬서비스는 팬 여론, 인기 단원은 상품 수입과 화제 기사를 만듭니다. 응원단 단계를 올리면 단원이 늘어납니다. 신규 단원 배정 전 최대 월 수수료 기준으로 운영 자금을 확보해야 하며, 실제 단원 요금만 청구합니다.</p>
     <div class="chips">${ag}</div><p class="small muted">${esc(CHEER_AG[S.ag].d)}</p>
+    <p class="sc-net-state">다음 무대 조의 홈 관중 보정 ${fanEffectNum(cheerAtt()*100)}% · 홈 승률 직접 보정 0%p</p>
     <div class="fo-sum small"><span>단원 <b>${S.L.length}명</b></span><span>무대 <b>${up.size}/${CHEER_STAGE[lv]}명</b></span><span>무대 힘 <b>${pw.toFixed(1)}</b></span><span>홈 관중 <b style="color:${att>=0?'var(--good)':'var(--bad)'}">${att>=0?'+':''}${(att*100).toFixed(1)}%</b></span><span>월 수수료 <b>${money(cheerPay())}</b></span></div>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small${S.auto?' primary':''}" data-a="cheerAuto">${S.auto?'자동 순환 중':'직접 정하는 중'}</button><button class="btn small" data-a="cheerMeet"${ml?' disabled':''}>${ml?esc(ml):'치어리더 팬 사인회 '+money(5)}</button></div>
     <p class="small muted">${S.auto?'자동 순환: 덜 지친 단원부터 무대에 섭니다. 단원 버튼을 누르면 직접 정하기로 바뀝니다.':'직접 정하기: 선발 단원 중 피로가 적은 순서로 출연합니다. 선발이 부족하면 무대 힘이 줄어듭니다.'}</p>

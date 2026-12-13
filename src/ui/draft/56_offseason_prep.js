@@ -4,11 +4,11 @@ function offPrepOn(){ if(!G||G.unemp||G.demoEnd||G.gameOver||(G.fd&&!G.fd.done)|
 /* 다음 스폰서 제안일(비시즌 정기 제안) */
 function opzSponNext(){ const per=period(); const y=G.year; const L=per==='off'?[KD(11,10),KD(12,1),dnum(y+1,1,10),dnum(y+1,2,1),dnum(y+1,3,1)]:[KD(1,10),KD(2,1),KD(3,1)]; return L.find(d=>d>G.day)??null; }
 function opzSpon(){ const S=sponInit(); const t=team(G.user); const y=sponSeason();
-  const ks=Object.keys(SPON_SLOT).filter(k=>!(SPON_SLOT[k].indie&&!t.indie));
+  const ks=sponKeys().filter(k=>!(sponDef(k).indie&&!t.indie));
   const open=ks.filter(k=>sponOpen(k)); const prev=S.paid&&S.paid.y===y-1?S.paid.v:Math.round(sum(Object.values(S.c).filter(c=>c.y0<=y-1&&c.until>=y-1).map(c=>c.amt))); /* 결산에서 실제 받은 금액(해지 전 몫 포함, 검수 11-09i). 옛 저장은 계약서로 */
   const lost=Math.round(sum(open.map(k=>S.c[k]&&S.c[k].until===y-1?S.c[k].amt:0))); const inc=sponIncome(y); const off=(S.off||[]).filter(x=>x.exp>=G.day).length; const nx=opzSponNext();
   const d=[`${y}시즌 확정 ${money(inc)}`,prev?`지난 시즌 ${money(prev)}`:'',open.length?`빈자리 ${open.length}곳${lost?`(만료로 연 ${money(lost)} 빠짐)`:''}`:'모든 자리 계약',off?`받은 제안 ${off}건`:open.length&&nx?`다음 제안 ${dmd(nx)}`:''].filter(Boolean);
-  return {k:'spon',l:'스폰서',st:open.length?(off?'act':'warn'):'ok',d:d.join(' · '),sub:open.length?open.map(k=>SPON_SLOT[k].l).join(', '):'',b:[['go','club:spon','스폰서']]}; }
+  return {k:'spon',l:'스폰서',st:open.length?(off?'act':'warn'):'ok',d:d.join(' · '),sub:open.length?open.slice(0,5).map(k=>sponDef(k).l).join(', ')+(open.length>5?` 외 ${open.length-5}곳`:''):'',b:[['go','club:spon','스폰서']]}; }
 function opzCoach(){ const C=coachesOf(G.user); const pre11=period()==='off'&&G.day<KD(11,1);
   const vac=CKEYS.filter(k=>!C[k]); const exp=pre11?CKEYS.filter(k=>C[k]&&C[k].yrs<=1):[];
   const med=k=>{ const L=(G.cmarket||[]).filter(c=>c.role===k).map(c=>c.sal).sort((a,b)=>a-b); return L.length?L[Math.floor(L.length/2)]:150; };
@@ -49,12 +49,12 @@ function ctMoneyKv(p){ const o=ctOn(p)&&p.opt&&p.opt.until>=ctSeason()?p.opt:nul
 
 /* ---------- 시즌 회고 메일: 선수별 후속 조치(유지 · 재계약 검토 · 대체 후보 찾기) ---------- */
 function rvExt(p,y){ if(canExtend(p))return {a:'ngtOpen',v:'ext:'+p.id};
-  if(p.foreign){ const C=G.contract; if(C&&!C.done&&(C.foreignEnd||[]).includes(p.id))return {a:'go',v:'transfer:contract'}; if(C&&C.done&&C.y!=null&&C.y>=y)return {why:'이번 겨울 외국인 재계약을 이미 마쳤습니다'}; return {why:'외국인 선수는 12월 1일 재계약안이 올라온 뒤 계약 화면에서 정합니다'}; }
+  if(p.foreign){ if(p.fMulti>y)return {why:`${p.fMulti}시즌까지 계약되어 이번 겨울 재계약 대상이 아닙니다`}; const C=G.contract; if(C&&!C.done&&(C.foreignEnd||[]).includes(p.id))return {a:'go',v:'transfer:contract'}; if(C&&C.done&&C.y!=null&&C.y>=y)return {why:'이번 겨울 외국인 재계약을 이미 마쳤습니다'}; return {why:'외국인 선수는 12월 1일 재계약안이 올라온 뒤 계약 화면에서 정합니다'}; }
   if(p.extNext)return {why:'이미 다년계약에 합의했습니다'}; if(p.faC&&p.yrs>1)return {why:`계약이 ${p.yrs}시즌 남아 있어 아직 재계약을 논의할 수 없습니다`};
   if(p.age>34)return {why:'34세가 넘어 다년계약을 제안할 수 없습니다'}; return {why:'지금은 다년계약을 제안할 수 없습니다'}; }
 function rvActsH(m){ const R=m.rv; const L=(R.L||[]).map(x=>({...x,p:G.players[x.id]})).filter(x=>x.p&&x.p.team===G.user); if(!L.length)return ''; const K=G.rvKeep||{};
   return `<div class="rva"><div class="eyebrow">선수별 후속 조치</div>${L.map(x=>{ const p=x.p; const e=rvExt(p,R.y); const kept=K[p.id]===R.y; const slot=pSlot(p);
-    return `<div class="rva-r"><button class="rva-n lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${esc(x.k)} · WAR ${(+x.w).toFixed(1)} · ${esc(p.foreign?'1년 계약':ctText(p))}</span></button>
+    return `<div class="rva-r"><button class="rva-n lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${esc(x.k)} · WAR ${(+x.w).toFixed(1)} · ${esc(ctText(p))}</span></button>
       <div class="rva-b"><button class="btn small${kept?' primary':''}" data-a="rvKeep" data-v="${p.id}:${R.y}" aria-pressed="${kept}">${kept?'유지 확정':'유지'}</button>${e.a?`<button class="btn small" data-a="${e.a}" data-v="${e.v}">재계약 검토</button>`:`<button class="btn small" disabled title="${esc(e.why)}">재계약 검토</button>`}<button class="btn small" data-a="rvFind" data-v="${p.id}" title="${p.foreign?'외국인 선수 시장 보기':esc(SLOTK[slot]||'')+' 자리 다른 구단 선수 보기'}">대체 후보 찾기</button></div>
       ${!e.a?`<div class="rva-w small muted">${esc(e.why)}</div>`:''}</div>`; }).join('')}</div>`; }
 

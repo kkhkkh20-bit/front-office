@@ -23,7 +23,7 @@ function rebuildOn(){ return !!(G.dline&&G.dline.y===G.year&&G.dline.mode==='sel
 function rebuildCard(){ if(!rebuildOn()||!(period()==='season'||period()==='post'))return ''; const y=G.year;
   const young=playersOf(G.user).filter(p=>!p.foreign&&p.age<=24).map(p=>{ const h=seasonTotal(p,y,'1군'); return {p,h,n:h?(p.isP?h.outs/3:h.pa):0}; }).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,4);
   const pact=G.pact&&G.pact.y===y&&G.pact.on?G.pact.t.map(t=>G.players[t.id]).filter(Boolean):[];
-  const ending=playersOf(G.user).filter(p=>p.foreign||(p.faC&&(p.yrs||0)<=1)||(!p.faC&&(p.svc||0)>=faSvc(p)-1&&!p.extNext));
+  const ending=playersOf(G.user).filter(p=>p.foreign?!(p.fMulti>y||p.fCtY>y||p.fy>y):(p.faC?(p.yrs||0)<=1:(p.svc||0)>=faSvc(p)-1&&!p.extNext));
   const keep=playersOf(G.user).filter(p=>!ending.includes(p)); const committed=sum(keep.filter(p=>!p.foreign).map(p=>p.extNext?p.extNext.annual:p.sal));
   const room=capOf(y+1)-committed; const d=depth(G.user);
   const holes=PSLOTS.filter(k=>k!=='DH'&&k!=='SP'&&k!=='RP').filter(k=>{ const p=d.ln[k]; return !p||ending.includes(p)||p.age>=34; });
@@ -56,7 +56,7 @@ function rviewBar(pit){ const cur=UI.rview&&UI.rview[pit?'pit':'bat']||'base',U=
 Object.assign(A,{
   rosterPreset(v){if(v.startsWith('u:'))A.rvUse(v.slice(2));else if(v.startsWith('p:')&&RVIEW[v.slice(2)])A.rview(v.slice(2));},
   autoSeen(){ G.autoSeen=G.day; save(); render(); },
-  rview(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; UI.rview=UI.rview||{}; UI.rview[k]=v; rcolLoad(); const P=RVIEW[v]&&RVIEW[v][1]; if(P)UI.rcols[k]=P[k].slice(); else delete UI.rcols[k]; rcolSave(); render(); }
+  rview(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; rcolLoad(); UI.rview=UI.rview||{}; UI.rview[k]=v; const P=RVIEW[v]&&RVIEW[v][1]; if(P)UI.rcols[k]=P[k].slice(); else delete UI.rcols[k]; rcolSave(); render(); }
 });
 /* 창단 직후 예산 설명: 구단 선택 화면(모기업 지원 한도), 드래프트(연봉 상한), 창단 후(지원 목표 안 여유)의 숫자가 서로 다른 기준이라는 것을 한 번 이어 준다 */
 function fdBudgetCard(){ if(!(G.fd&&G.fd.done)||G.fdBud||G.startY!==G.year||!(G.cal&&G.day<G.cal.open))return ''; /* 창단 첫 개막 전까지만 */ let b=null; try{ b=budget(); }catch(e){} if(!b)return ''; const ci=capInfo(G.user); const fsU=sum(foreignOf(G.user).map(p=>p.sal));

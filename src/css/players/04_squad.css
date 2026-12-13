@@ -210,8 +210,6 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
  #app .roster-heading .rcnt{padding:3px 8px}
  #app .roster-heading .rcnt-top{align-items:center;min-height:28px}
  #app .roster-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
- #app .roster-fbar>.fbar-row{flex:0 1 210px;min-width:160px}
- #app .roster-fbar>.fbar-row:not(:has(.fbar-q)){display:none}
  #app .roster-fbar>.fbar-inl{display:contents}
  #app .roster-fbar>.fbar-inl>.fbar-ig:nth-child(3){flex:1 1 auto}
  #app .roster-fbar .roster-filter-body{margin-left:auto}

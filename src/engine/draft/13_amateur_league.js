@@ -517,5 +517,9 @@ function amProLeakFix(){ if(!G||!G.players)return 0; let n=0;
     const cut=amProY(p); if(cut==null)continue; const L=p.amY.filter(r=>!(r&&r.y!=null&&+r.y>cut)); if(L.length===p.amY.length)continue; p.amY=L; amTotFix(p); n++; }
   _amRos=null; return n; }
 /* ---------- 예전 저장: 저학년 파이프라인을 만들고(지난 3년 경기 실제로), 올해 후보의 옛 기록은 그대로 둔다 ---------- */
-function amLeagueMigrate(){ if(!G||!G.teams||!amOn())return; const U=amPipe(); if(U.yr!=null)return; amBoot(G.year,G.year+1);
+function amLeagueMigrate(){
+  // The initial winter has no amateur pipeline yet. January's amSeniors()
+  // must see the same empty state with or without an intervening load.
+  if(!G||!G.teams||!amOn()||G.winS?.y===G.year+1||G.amU?.yr!=null)return;
+  withRng(rngHash('legacyAmBoot',G.year,G.nextId,G.teams.length),()=>amBoot(G.year,G.year+1));
   for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.amY&&!p.amSim)for(const r of p.amY)r.syn=1; } /* 시뮬레이션 전에 만든 기록(합성)임을 표시 */ }

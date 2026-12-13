@@ -67,3 +67,11 @@
 .cb-status{display:block;font-size:10px}
 .cb-link{white-space:nowrap}
 @media(max-width:699px){.cb-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Inbox importance controls and per-day staff results. */
+.ibx-priority{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;flex:none;gap:6px;padding:4px 6px;min-width:0}
+.ibx-priority .chips{display:flex;flex-wrap:wrap;min-width:0}
+.ibr-top .ib-priority-label{flex:none;padding:1px 5px;font-size:10px}
+.ibx-summary-items{display:grid;gap:12px;padding-inline-start:20px;min-width:0;overflow-wrap:anywhere}
+.ibx-summary-items li{padding-block:4px}
+.ibx-summary-items p{margin-block:4px}

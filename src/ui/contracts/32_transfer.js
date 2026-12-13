@@ -46,8 +46,8 @@ function foreignView(){
       foot:`<b class="num">${money(p.ask)}</b><span>${Math.round(mvAdj(p.ask)/USD)}만 달러${mid?` · 실지급 ${money(pay)}`:''}</span>${err||repl?`<span class="pill bad" title="${esc(repl?'교체 횟수 소진':err)}">${repl?'교체 소진':fErrShort(err)}</span>`:''}${fBudgetTag(pay)}<span class="tc-bt">${fwatchOn(p.id)?`<span class="pill acc">관찰 ${fwatchK(p.id)}%</span>`:''}<button class="tc-i" data-a="negOpen" data-v="fm:${p.id}" ${(err&&!foRefuse(err))||repl?'disabled':''}>협상</button></span>`}); });
   const nMine=(G.fmarket||[]).filter(id=>{ const q=G.players[id]; return q&&q.team==null&&(q.foreign==='아시아')===asia&&fMineFind(q); }).length;
   const fchips=[['all','전체'],...(!asia?[['p','투수'],['b','타자']]:[]),...regs.map(r=>[r,IREG[r].l]),...(nMine?[['mine',`우리 발굴 ${nMine}`]]:[])];
-  const fbar=side=>filterBar({id:'foreign',cls:'fo-fbar',side,groups:[{l:'구분',a:'ffset',vp:'r:',cur:ff.r,def:'all',opts:fchips},{l:'포지션',k:'ffpos',cur:ff.pp||'all',def:'all',opts:FFOC.map(([k,l])=>[k,k==='all'?'모든 포지션':l])},{l:'정렬',a:'ffset',vp:'s:',cur:ff.s,def:'rk',nochip:true,opts:[['rk','예상 능력순'],['stat','지난 리그 기록순'],['ask','연봉 낮은순'],['age','어린 순']]}]});
-  if(fmOn())return foreignFM({asia,yb,as,tot,capT,mid,open,ff,regs,used,max,market,fchips,rule,fbar});
+  const fbar=side=>filterBar({id:'foreign',quick:fmOn()?2:0,cls:'fo-fbar',side,groups:[{l:'구분',a:'ffset',vp:'r:',cur:ff.r,def:'all',opts:fchips},{l:'포지션',k:'ffpos',cur:ff.pp||'all',def:'all',opts:FFOC.map(([k,l])=>[k,k==='all'?'모든 포지션':l])},{l:'정렬',a:'ffset',vp:'s:',cur:ff.s,def:'rk',nochip:true,opts:[['rk','예상 능력순'],['stat','지난 리그 기록순'],['ask','연봉 낮은순'],['age','어린 순']]}]});
+  if(fmOn())return scDraftBar()+scDraftView(()=>foreignFM({asia,yb,as,tot,capT,mid,open,ff,regs,used,max,market,fchips,rule,fbar}));
   const full=asia?as.length>=1:yb.length>=3; const ft=inTabs('fview',[['center','스카우트 센터'],['market',`후보 ${market.length}`],['mine',`우리 선수 ${asia?as.length+'/1':yb.length+'/'+fMaxYB(G.user)}`],['watch','관찰 명단'],['net','스카우트망'],['rule','규정']],full?'mine':'market');
   const mineS=`<section class="card"><div class="row between"><h2 class="sec">우리 ${asia?'아시아쿼터':'외국인 선수'}</h2><span class="small muted">${asia?as.length+'/1':yb.length+'/'+fMaxYB(G.user)}</span></div>${mine?`<div class="tgrid">${mine}</div>`:'<p class="small muted">아직 없습니다.</p>'}</section>`;
   const PG=pager('fm'+(asia?'a':'')+ff.r+ff.s,cards,cardPageSize());
@@ -60,19 +60,37 @@ function foreignView(){
   return (fgc?`<section class="card fgc-card">${fgc}</section>`:'')+tabs+(ftb?`<section class="card">${ftb}</section>`:'')+ft.bar+(ft.cur==='center'?scgBox(false):ft.cur==='net'?intlView():ft.cur==='market'?mkS:ft.cur==='mine'?mineS:ft.cur==='watch'?(fwatchBox(asia)||'<section class="card"><p class="small muted">관찰 명단 없음 · 후보 목록에서 관찰을 눌러 담습니다.</p></section>'):summary);
 }
 
-function intlView(){
-  const tot=intlCost();
+function scNetButtons(r){
+  const nv=intlNet(r);
+  return `<span class="chips tf-lv">${INET.map((x,i)=>{
+    const why=scNetWhy(G.user,r,i), title=why||x.l;
+    return `<button data-a="setIntl" data-v="${r}:${i}" class="${nv===i?'on':''}" aria-label="${r==='dom'?'국내':IREG[r].l} 정보망 ${i}단계" aria-pressed="${nv===i}" title="${esc(title)}"${why||G.unemp?' disabled':''}>${i}</button>`;
+  }).join('')}</span>`;
+}
+function intlEffectText(r){
+  const lv=intlLv(r), best=intlScoutFor(r);
+  const I={lv,r,k:0,isc:best,isc0:scAdapting(best)?null:best,weak:scAdapting(best)};
+  const band=dvSd(50,fCandSd(null,I)*.9);
+  const discover=scFindChance(lv,best);
+  const delta=discover-scFindChance(0,null);
+  return `미관찰 후보 도구 오차 기준 ±${band} · 주간 발굴 ${Math.round(discover*100)}% (기본 대비 +${Math.round(delta*100)}%p)`;
+}
+function scNetStateLine(){
+  return `${scNetYear()}시즌 확정 · ${scNetWinter()?'다음 시즌 단계 선택 가능':'올리기만 가능 · 11~12월에 다음 시즌 조정'}`;
+}
+function intlViewBody(){
+  const tot=scNetSeasonCost(G.user,scNetYear())??intlCost();
   const cnt=r=>(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null&&origOf(G.players[id])===r).length;
   const card=r=>{ const lv=intlLv(r), nv=intlNet(r); return `<div class="tcard" style="cursor:default"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start;gap:8px"><div style="min-width:0"><b style="font-size:16px">${IREG[r].l}</b><div class="small muted">${IREG[r].lg} · ${IREG[r].asia?'아시아쿼터':'외국인'} 후보</div></div><span class="pill net${lv}" style="flex:none">${INET[lv].l}</span></div>
-    <div class="seg">${INET.map((x,i)=>`<button data-a="setIntl" data-v="${r}:${i}" class="${nv===i?'on':''}" aria-pressed="${nv===i}">${i}</button>`).join('')}</div>${lv!==nv?`<p class="small muted">정보 수준 ${lv}단계 (투자 ${nv} + 파견 1)</p>`:''}
-    <p class="dnote">${esc(INET[lv].d)}</p>
+    ${scNetButtons(r)}${lv!==nv?`<p class="small muted">정보 수준 ${lv}단계 (투자 ${nv} + 파견 1)</p>`:''}
+    <p class="dnote">${intlEffectText(r)}</p>
     <label class="small">찾을 포지션 <select data-a="intlFocus" data-r="${r}" aria-label="${IREG[r].l} 찾을 포지션">${FFOC.map(([k,l])=>`<option value="${k}" ${((G.intlFocus||{})[r]||'all')===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <div class="tc-ft"><b class="num">${INET[nv].c?'연 '+money(INET[nv].c):'무료'}</b><span>현재 후보 ${cnt(r)}명</span>${G.scouts.some(s=>s.role==='intl'&&s.region===r)?'<span class="pill good">스카우트 파견 +1단계</span>':''}</div></div>`; };
-  return csec('해외 스카우트망',`<p class="small muted">외국인 후보는 그 나라에 우리 정보망이 얼마나 있느냐에 따라 보이는 정도가 다릅니다. 단계를 올리면 그 지역 후보의 리포트가 바로 정확해지고, 다음 달 1일 후보 교체부터 그 지역에서 더 많고 좋은 후보가 들어옵니다. 비용은 하루 단위로 쌓여 시즌 결산 때 나갑니다.</p>
-    <dl class="tsum"><div><dt>연간 비용</dt><dd class="num">${money(tot)}</dd></div><div><dt>지난 결산 이후</dt><dd class="num">${money(G.spend.intl||0)}</dd></div><div><dt>외국인 후보</dt><dd class="num">${(G.fmarket||[]).length}명</dd></div></dl>
+  return csec('해외 스카우트망',`<p class="sc-net-state">${scNetStateLine()}. 겨울에 1년 비용을 확정합니다. 확정 뒤에는 다음 겨울까지 인상만 가능하며 시즌 중에는 남은 기간 차액을 더합니다.</p>
+    <dl class="tsum"><div><dt>연간 비용</dt><dd class="num">${money(tot)}</dd></div><div><dt>최고 단계 도구 기준</dt><dd class="num">±${dvSd(50,INET[3].sd*.9)}</dd></div><div><dt>외국인 후보</dt><dd class="num">${(G.fmarket||[]).length}명</dd></div></dl>
     <div class="eyebrow">외국인 시장</div><div class="tgrid">${['us','la'].map(card).join('')}</div>
     <div class="eyebrow">아시아쿼터 시장</div><div class="tgrid">${['jp','tw','au'].map(card).join('')}</div>
-    <p class="small muted">찾을 포지션을 정하면 그 지역에서 우리 스카우트가 새로 발굴하는 후보의 약 4분의 3이 그 포지션입니다(이미 시장에 있는 후보는 그대로). 단계: 0 에이전트 자료 · 1 현지 통신원 · 2 전담 스카우트(적응력 확인) · 3 현지 사무소. 스카우트 팀에서 스카우트를 해외 담당으로 보내면 그 나라 정보 수준이 한 단계 더 올라갑니다(최대 3).</p>`);
+    <p class="small muted">찾을 포지션을 정하면 그 지역에서 우리 스카우트가 새로 발굴하는 후보의 약 4분의 3이 그 포지션입니다(이미 시장에 있는 후보는 그대로). 단계: 0 에이전트 자료 · 1 현지 통신원 · 2 전담 스카우트(적응력 확인) · 3 현지 사무소. 스카우트 적응이 끝나면 정보 수준에 1단계를 더합니다(최대 3). 오차 기준은 능력 50에 해당하며 선수별 범위에는 기록과 관찰이 더해집니다.</p>`);
 }
 function contractPage(){
   if(fmOn())return contractFM();
@@ -93,7 +111,7 @@ function foreignFM(o){ const {asia,yb,as,tot,capT,mid,open,ff,regs,used,max,mark
       <td>${Math.round(mvAdj(p.ask)/USD)}만 달러<span class="scn-s">${money(p.ask)}${mid?` · 실지급 ${money(pay)}`:''}${p.ask0&&p.ask>p.ask0?` · 몸값 +${Math.round((p.ask/p.ask0-1)*100)}%`:''}</span></td>
       <td class="wrap">${n?`<b class="${n>=2?'bad':''}">${n}개 구단 관심</b>`:'<span class="muted">관심 구단 없음</span>'}${fRumPill(p)}<span class="scn-s">${err||repl?`<span class="pill bad" title="${esc(repl?'교체 횟수 소진':err)}">${repl?'교체 소진':fErrShort(err)}</span>`:fBudgetTag(pay)}</span></td>
       <td class="fo-act"><button class="tc-i fo-watch${fwatchIntent(p.id)?' on':''}" data-a="fwatch" data-v="${p.id}" aria-pressed="${fwatchIntent(p.id)}" title="${fwatchOn(p.id)?`스카우트 현장 관찰 ${fwatchK(p.id)}% · 누르면 관찰 명단에서 뺍니다`:fwatchIntent(p.id)?'시장 관찰 이전을 기다리고 있습니다. 누르면 관찰을 그만둡니다':'관찰 명단에 올리면 매주 스카우트 조사가 쌓입니다(8명까지)'}">${fwatchOn(p.id)?`관찰 ${fwatchK(p.id)}%`:fwatchIntent(p.id)?'이전 대기':'관찰'}</button><button class="tc-i" data-a="negOpen" data-v="fm:${p.id}" ${(err&&!foRefuse(err))||repl?'disabled':''}>협상</button></td></tr>`; });
-  const cand=tfBox('foreign-candidates',asia?'아시아쿼터 후보':'외국인 후보',`${market.length}명`,`${foFullNote()}<p class="small keep fo-links"><button class="btn small" data-a="rfOpen" data-v="1">영입 집중 ›</button><button class="btn small" data-a="go" data-v="league:ovs">해외 리그 ›</button>${hiI('이 목록은 FA·무상 방출에 동의한 선수입니다. 에이전트·스카우트·직접 관찰 후보는 영입 집중에서, 해외 리그 구단 선수는 해외 리그에서 직접 찾습니다.')}</p>${fbar('')}`
+  const cand=tfBox('foreign-candidates',asia?'아시아쿼터 후보':'외국인 후보',`${market.length}명`,`${foFullNote()}<div class="market-tools"><p class="small keep fo-links"><button class="btn small" data-a="rfOpen" data-v="1">영입 집중 ›</button><button class="btn small" data-a="go" data-v="league:ovs">해외 리그 ›</button>${hiI('이 목록은 FA·무상 방출에 동의한 선수입니다. 에이전트·스카우트·직접 관찰 후보는 영입 집중에서, 해외 리그 구단 선수는 해외 리그에서 직접 찾습니다.')}</p>${fbar('')}</div>`
     +(t=>t?`<div class="tf-tmp">${t}</div>`:'')(fTmpBox(market))+(UI.fmsg2?`<div class="note bad">${esc(UI.fmsg2)}</div>`:'')+tfT(['선수','예상 능력 · 조사','해외 리그 기록','요구 연봉','영입 경쟁 · 예산',''],rows,'후보 없음')
     +'<p class="small muted tipme">예상 능력은 지난 리그 기록(리그 수준 감안)·미국 프로야구 경력·스카우트 평가를 합친 값이고, 옆 범위에 실제 능력이 10명 중 8명꼴로 들어갑니다. 조사 단계가 오를수록 범위가 좁아집니다. 후보 줄을 눌러 선수 화면에서 관찰을 켜면 매주 조사가 쌓입니다.</p>');
   const our=tfBox('tf-our',`우리 ${asia?'아시아쿼터':'외국인 선수'}`,`${mine.length}/${cap}`,tfT(['선수','종합','연봉','계약',''],[...mine.map(p=>`<tr><td>${tfP(p,`${esc(posLabel(p))} · ${esc(p.nat)} · ${p.age}세`)}</td><td>${rchipRep(scoutReport(p))}</td><td>${Math.round(mvAdj(p.sal)/USD)}만 달러<span class="scn-s">${money(p.sal)}</span></td><td>${p.rsy?`재계약 ${p.rsy}년차`:'첫 계약'}${p.fy===G.year||p.fy===G.year+1?'<span class="scn-s">리그 첫 시즌</span>':''}</td><td><button class="tc-i" data-a="relNow" data-v="${p.id}">방출</button></td></tr>`),...Array(Math.max(0,cap-mine.length)).fill(`<tr class="miss"><td colspan="4">빈자리</td><td></td></tr>`)])
@@ -101,8 +119,8 @@ function foreignFM(o){ const {asia,yb,as,tot,capT,mid,open,ff,regs,used,max,mark
   const W=(G.fwatch||[]).map(w=>({w,p:G.players[w.id]})).filter(x=>x.p&&(x.p.foreign==='아시아')===asia);
   const watch=tfBox('tf-watch','관찰 명단',`${(G.fwatch||[]).length}/8명`,tfT(['선수','추정','현장 관찰',''],W.map(({w,p})=>{ const f=fScout(p); return `<tr><td>${tfP(p,`${esc(p.nat)} · ${esc(posLabel(p))} · ${money(p.ask)}`)}${w.auto?' <span class="pill">스카우트 발굴</span>':''}</td><td>${f.mid!=null?`${f.lo}~${f.hi}`:'평가 전'}</td><td><span class="scn-pg"><i class="scn-k"><u style="width:${w.k}%"></u></i>${w.k}%</span>${w.dk?`<small class="block good">이번 주 +${w.dk}%${fwatchEta(w)?` · 약 ${fwatchEta(w)}주 남음`:''}</small>`:''}</td><td><button class="tc-i" data-a="fwatch" data-v="${p.id}">빼기</button></td></tr>`; }),'관찰 중인 후보가 없습니다.'));
   const cnt=r=>(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null&&origOf(G.players[id])===r).length;
-  const net=tfBox('tf-net','해외 스카우트망',`연 ${money(intlCost())}`,tfT(['지역 · 후보 · 찾을 포지션','단계','비용'],regs.map(r=>{ const lv=intlLv(r), nv=intlNet(r), sp=G.scouts.some(s=>s.role==='intl'&&s.region===r); return `<tr><td title="${esc(IREG[r].lg)}${sp?' · 스카우트 파견 +1단계':''}">${IREG[r].l} <span class="muted">${cnt(r)}명</span>${lv!==nv?` <span class="muted" title="투자 ${nv}단계 + 스카우트 파견 1단계(파견 몫은 비용 없음)">· 정보 ${lv}단계</span>`:''}<br><select class="tf-focus" style="max-width:9em;margin-top:2px" data-a="intlFocus" data-r="${r}" aria-label="${IREG[r].l} 찾을 포지션" title="그 지역 우리 발굴의 약 4분의 3이 이 포지션">${FFOC.map(([k,l])=>`<option value="${k}" ${((G.intlFocus||{})[r]||'all')===k?'selected':''}>${l}</option>`).join('')}</select></td><td><span class="chips tf-lv">${INET.map((x,i)=>`<button data-a="setIntl" data-v="${r}:${i}" class="${nv===i?'on':''}" aria-pressed="${nv===i}" title="${esc(x.l)}">${i}</button>`).join('')}</span></td><td title="${esc(INET[lv].l)}">${INET[nv].c?money(INET[nv].c):'무료'}</td></tr>`; }))
-+'<p class="small muted tipme">단계: 0 에이전트 자료 · 1 현지 통신원 · 2 전담 스카우트 · 3 현지 사무소. 올리면 그 지역 후보 평가가 바로 정확해지고, 다음 달 1일 후보 교체부터 더 많고 좋은 후보가 들어옵니다. 비용은 하루 단위로 쌓여 시즌 결산 때 나갑니다.</p>');
+  const net=tfBox('tf-net','해외 스카우트망',`연 ${money(intlCost())}`,tfT(['지역 · 후보 · 찾을 포지션','단계','비용'],regs.map(r=>{ const lv=intlLv(r), nv=intlNet(r), sp=G.scouts.some(s=>s.role==='intl'&&s.region===r); return `<tr><td title="${esc(IREG[r].lg)}${sp?' · 스카우트 파견 +1단계':''}">${IREG[r].l} <span class="muted">${cnt(r)}명</span>${lv!==nv?` <span class="muted" title="투자 ${nv}단계 + 스카우트 파견 1단계(파견 몫은 비용 없음)">· 정보 ${lv}단계</span>`:''}<br><select class="tf-focus" style="max-width:9em;margin-top:2px" data-a="intlFocus" data-r="${r}" aria-label="${IREG[r].l} 찾을 포지션" title="그 지역 우리 발굴의 약 4분의 3이 이 포지션">${FFOC.map(([k,l])=>`<option value="${k}" ${((G.intlFocus||{})[r]||'all')===k?'selected':''}>${l}</option>`).join('')}</select></td><td>${scNetButtons(r)}</td><td>${money(scNetRecord(G.user,scNetYear())?.cost[r]??INET[nv].c)}<br><small>${intlEffectText(r)}</small></td></tr>`; }))
++`<p class="sc-net-state">${scNetStateLine()}. 시즌 중 인상에는 남은 기간 차액을 더합니다.</p>`);
   const ctr=(UI.it||{}).fview==='center', sw=`<div class="seg scg-sw"><button data-a="itab" data-v="fview:market" class="${ctr?'':'on'}">외국인 후보 ${market.length}</button><button data-a="itab" data-v="fview:center" class="${ctr?'on':''}">스카우트 센터</button></div>`; /* owner 11-30: the left pane switches between the market and the scout center */
   return tfWrap(top,`<div class="scg-pane">${sw}${ctr?scgBox(false):cand}</div>`,our+watch+net,'','minmax(0,auto) minmax(110px,1fr) minmax(0,auto)'); }
 /* 스카우트 센터(owner 11-30): 목표 → 매주 스카우트가 관찰 명단에 후보를 올리고, 조사도(1/3~3/3)가 쌓인다. 집중 스카우트는 한 명 두 배 빠르게 */
@@ -149,3 +167,5 @@ function fRows(market,open,mid){ if(!market.length)return '<p class="small muted
       <span class="fr-act"><button class="btn small fo-watch${fwatchIntent(p.id)?' on':''}" data-a="fwatch" data-v="${p.id}" aria-pressed="${fwatchIntent(p.id)}">${fwatchOn(p.id)?'관찰 중':fwatchIntent(p.id)?'이전 대기':'관찰'}</button>${!open?'':err||repl?`<button class="btn small" data-a="negOpen" data-v="fm:${p.id}" ${repl||!foRefuse(err)?'disabled':''} title="${esc(repl?'교체 횟수 소진':err)}">${repl?'교체 소진':esc(fErrShort(err))}</button>`:`<button class="btn small primary" data-a="negOpen" data-v="fm:${p.id}">협상</button>`}</span>
       <span class="fr-rec">${aqTyPill(p)?aqTyPill(p)+' ':''}<b>${Math.round(mvAdj(p.ask)/USD)}만$</b>${n?` · <span class="${n>=2?'bad':''}">관심 ${n}구단</span>`:''}${fRumorN(p,G.user)?' · <span class="warn">다른 구단 관찰</span>':''}${p.fkbo?` · ${esc(fKboTxt(p))}`:''}${p.fopt?` · 옵트아웃 ${dmd(p.fopt)}`:''} · ${foreignMarketClub(p)}${foreignCareerSum(p)?` · <span class="foreign-career-sum">${esc(foreignCareerSum(p))}</span>`:''} · ${h?.sim?'누적 · ':''}${lineTxt(h,p.isP)}${p.mlbG?` · 빅리그 ${p.mlbG}경기`:''}${aRiskPill(p)?' '+aRiskPill(p):''}${glassPill(p)?' '+glassPill(p):''}${p.flaw?` <span class="pill bad">${FFLAW[p.flaw]}</span>`:''}${fAdaptPill(p,rp)?' '+fAdaptPill(p,rp):''}</span></div>`; }; /* 12-11: flaw tag (as on PC rows and cards) + scout-known adaptation */
   return `${open?'':'<p class="small muted fr-off">영입 기간 아님(12월~8월 15일) · 관찰하면 조사가 쌓입니다</p>'}<div class="fr-list">${market.map(row).join('')}</div>`; }
+
+function intlView(){return scDraftBar()+scDraftView(intlViewBody);}
