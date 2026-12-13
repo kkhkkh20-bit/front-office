@@ -24908,6 +24908,21 @@ T('[delegate-fa-1213] 위임 영입 자리 정리는 마무리캠프 뒤에 곁 
   ok(roster()!==before&&G.fa.delegateRoom===t.id&&rosterProj(t.id)<=ROSTER_MAX-3,'캠프 뒤 자리 정리 미실행');
   ok(G.fa.results.length===0&&__rngCalls()===calls&&__rngState()===rng,'자리 정리에 주 난수를 사용하거나 계약을 기록함');
 });
+T('[스폰서 12-13] 업종 20개 이상·업종당 가상 회사 8개 이상, 실제 기업 이름 없음, 시작 계약은 예전 목록 그대로이고 새 제안은 덜 쓰인 이름부터 같은 구단 연속 없이 고르며 본 난수는 그대로다',()=>{
+  const inds=Object.keys(SPON_CO2), all=Object.values(SPON_CO2).flat(); ok(inds.length>=20,'업종 수 '+inds.length); ok(inds.every(k=>SPON_CO2[k].length>=8),'8개 미만 업종: '+inds.filter(k=>SPON_CO2[k].length<8));
+  ok(new Set(all).size===all.length,'같은 이름이 두 업종에 있음'); ok(Object.values(SPON_IND2).flat().every(k=>SPON_CO2[k]),'자리 업종에 이름 목록 없음'); ok(Object.keys(SPON_IND2).sort().join()===Object.keys(SPON_SLOT).sort().join(),'자리 목록이 다름');
+  const REAL=['삼성','현대','LG','SK','롯데','한화','두산','기아','신한','국민','우리은행','하나','농협','KT','CJ','넥슨','넷마블','엔씨','오뚜기','농심','빙그레','해태','하이트','진로','GS','교보','메리츠','쿠팡','카카오','네이버','배민','이마트','홈플러스','대한항공','아시아나','셀트리온','유한','종근당','한미','대웅','코웨이','아모레','교촌','스타벅스','이디야','다이소','휠라','프로스펙스','금호','넥센','한국타이어','대우','포스코','키움','NC','SSG','KIA','한라','대명','라운드원','하나투어','모두투어','야놀자','토스','당근','한솥','파리바게','뚜레쥬르','맘스터치','미래에셋','한샘','쿠쿠','위니아','풀무원','동원','크라운','웅진','대교','에뛰드','미샤','진에어','티웨이','이스타'];
+  const bad=all.filter(n=>REAL.some(r=>n.includes(r))); ok(!bad.length,'실제 기업과 겹치는 이름: '+bad);
+  fresh(); const S=sponInit(); const legacy=new Set(Object.values(SPON_CO).flat()); ok(Object.values(S.c).every(c=>legacy.has(c.co)),'새 게임 시작 계약이 예전 목록 밖');
+  G.day=G.cal.open-20; const r0=__rngCalls(), s0=__rngState(); const q=sponPickCo('fence',S); ok(q&&SPON_CO2[q.ind].includes(q.co)&&SPON_IND2.fence.includes(q.ind),'고른 이름이 자리 업종 밖'); ok(__rngCalls()===r0&&__rngState()===s0,'이름 고르기가 본 난수를 씀');
+  const c1=__rngCalls(); sponMake('fence'); const c2=__rngCalls(); WORLD_BUILD++; try{ sponMake('fence'); }finally{ WORLD_BUILD--; } ok(__rngCalls()-c2===c2-c1,'새 규칙에서 본 난수 호출 수가 바뀜 '+(c2-c1)+' vs '+(__rngCalls()-c2));
+  S.c.fence={slot:'fence',co:'맑은맥주',ind:'주류',y0:G.year,until:G.year}; S.hist.push({slot:'fence',co:'톡톡음료',ind:'음료'}); S.off=[{slot:'fence',co:'바삭치킨',exp:G.day+5}];
+  const seen=new Set(); for(let d=0;d<60;d++){ G.day++; const x=sponPickCo('fence',S); ok(!['맑은맥주','톡톡음료','바삭치킨'].includes(x.co),'지금·직전 스폰서나 이미 제안한 회사를 다시 고름: '+x.co); seen.add(x.co); }
+  ok(seen.size>=30,'제안 이름이 다양하지 않음 '+seen.size);
+  const pool=SPON_IND2.back.flatMap(k=>SPON_CO2[k]), keep=pool[7]; S.c={}; S.off=[]; S.hist=pool.filter(n=>n!==keep).map(co=>({slot:'helmet',co}));
+  for(let d=0;d<5;d++){ G.day++; ok(sponPickCo('back',S).co===keep,'리그에서 덜 쓰인 이름을 먼저 고르지 않음'); }
+  const S2=G.sponT=G.sponT||{}; S2[3]={c:{},off:[],hist:[{slot:'back',co:keep}],nid:1}; S.hist.push({slot:'helmet',co:pool[0]}); const u=sponUse(); ok(u[keep]===1&&u[pool[0]]===2,'떠난 구단 장부까지 사용 횟수에 넣지 않음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

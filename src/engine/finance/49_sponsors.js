@@ -11,6 +11,37 @@ const SPON_SLOT={main:{l:'메인 스폰서(구단 명칭)',get b(){ return INDIE
 const SPON_IND={kit:['스포츠용품'],main:['금융','통신','건설','게임','유통'],sleeve:['금융','통신','자동차','제약','게임','식품'],fence:['주류','식품','편의점','보험','가전'],helmet:['보험','제약','식품','자동차'],back:['편의점','식품','게임','여행']};
 const SPON_CO={스포츠용품:['스트라이드','에이스기어','배터박스','루키스포츠'],금융:['한결은행','미래로카드','새벽증권','든든캐피탈'],통신:['하나로텔레콤','오로라모바일'],건설:['대명건설','한빛이앤씨'],게임:['픽셀웍스','넥스타게임즈','라운드원'],유통:['모아마트','하루몰'],
   자동차:['한라모터스','세븐타이어'],제약:['참좋은제약','바른약품'],식품:['고소한식품','새참푸드','한입제과'],주류:['맑은맥주','청춘소주'],편의점:['24스테이','바로마트24'],보험:['든든생명','온누리화재'],가전:['빛가람전자'],여행:['떠나요투어']};
+/* sponsor-tw-1213 (cafe: "always the same sponsors"): 28 industries x 8+ fictional names for contracts offered after the world build.
+   The SPON_IND/SPON_CO lists above stay as they were: the start-of-game contracts (base) and stadium naming (facSponCo) still use them, so a new world equals main.
+   Names are invented; none is a real company or a one-letter change of one. */
+const SPON_IND2={kit:['스포츠용품'],main:['금융','카드','증권','보험','통신','건설','게임','유통','자동차','항공','에너지','플랫폼'],
+  sleeve:['금융','카드','통신','자동차','제약','게임','식품','음료','화장품','플랫폼','물류','교육'],fence:['주류','식품','음료','편의점','보험','가전','외식','커피','가구','여행','숙박','증권'],
+  helmet:['보험','제약','식품','자동차','물류','에너지','교육','화장품'],back:['편의점','식품','게임','여행','외식','커피','패션','숙박','가구','음료']};
+const SPON_CO2={스포츠용품:['스트라이드','에이스기어','배터박스','루키스포츠','풀카운트','그린다이아','홈플레이트','슬라이딩랩','체인지업웨어'],
+  금융:['한결은행','든든캐피탈','새길은행','다온은행','너울저축은행','바른길뱅크','가람캐피탈','솔빛은행'],카드:['미래로카드','반짝카드','별빛카드','오롯카드','다솜카드','마루카드','늘봄카드','동그라미카드'],
+  증권:['새벽증권','높은산증권','큰바다투자증권','물결증권','한울타리증권','소나무증권','별자리투자','동트는증권'],보험:['든든생명','온누리화재','늘푸른생명','한마음손해보험','버팀목생명','지킴이화재','단단생명','우산화재'],
+  통신:['오로라모바일','이음텔레콤','누리망통신','별새모바일','파랑텔레콤','바람결모바일','잇다통신','한줄기텔레콤'],건설:['든바위건설','기둥건설','새터이앤씨','너른들건설','마루돌건설','반석이앤씨','높은집건설','주춧돌건설'],
+  게임:['픽셀웍스','넥스타게임즈','도트하트게임즈','별사탕스튜디오','퀘스트랩','무지개픽셀','레벨업공방','세이브포인트'],유통:['모아마트','하루몰','장바구니마트','골목상회몰','알뜰장터','바구니몰','오늘장','가득마트'],
+  자동차:['세븐타이어','질주모터스','바람개비자동차','은하모터스','쾌속오토','새날모빌리티','달림차','가온오토'],제약:['참좋은제약','바른약품','맑은숨제약','튼튼바이오','새살약품','소생바이오','숲속약품','고운손제약'],
+  식품:['고소한식품','새참푸드','한입제과','밥심식품','맛누리','들녘푸드','바삭제과','장독대식품','곳간푸드'],음료:['톡톡음료','시원샘물','별빛사이다','맑은물음료','산들보리차','퐁당음료','쿨링워터','이슬방울음료'],
+  주류:['맑은맥주','청춘소주','보리밭맥주','달빛막걸리','별헤는소주','들판양조','노을주조','한잔브루어리'],편의점:['24스테이','바로마트24','동네한바퀴24','골목24','별밤편의점','늘열림마트','반짝24','새벽편의점'],
+  가전:['빛가람전자','반딧불전자','소리샘오디오','따뜻한가전','시원바람전자','밝은집전자','새솔테크','둥근달가전'],여행:['떠나요투어','구름여행','바캉스로드','길동무투어','별따라여행','모험투어','섬마을여행','지도밖여행'],
+  항공:['하늘길항공','구름다리에어','날개항공','푸른하늘에어','철새항공','바람타기에어','은빛날개항공','높이항공'],물류:['빠른발택배','한걸음물류','짐꾼로지스','오늘도착','이어달리기물류','큰수레물류','다리놓기로지스','상자나라물류'],
+  에너지:['햇볕발전','바람개비발전','푸른불꽃가스','해돋이에너지','물레방아전력','들불에너지','별빛솔라','따순가스'],교육:['연필학원','공부방에듀','반딧불에듀','책가방에듀','생각나무교육','칠판스쿨','새싹러닝','지우개러닝'],
+  화장품:['맑은결코스메틱','이슬화장품','꽃잎뷰티','고운빛코스메틱','수분크림랩','달항아리뷰티','봄결화장품','살결공방'],가구:['나무결가구','편한쉼침대','책상공방','둥지가구','소파마을','단잠침대','들보가구','쉼표리빙'],
+  외식:['바삭치킨','숯불한마리','국밥대장','면사랑','떡볶이공장','화덕피자집','마당치킨','든든국밥'],커피:['원두골목','한모금커피','잔잔커피','쉼표로스터스','아침커피','볶은콩','커피골목길','라떼한잔'],
+  패션:['실과바늘','단추공방','옷장속','바람결웨어','무명옷','줄무늬상회','데님마을','새옷한벌'],숙박:['쉬어가호텔','별보는리조트','온돌스테이','바닷가호텔','솔숲리조트','하룻밤스테이','달빛호텔','산마루리조트'],
+  플랫폼:['한눈에앱','손안에','콕집어','뚝딱앱','모아보기','바로찾기','오늘뭐먹지','동네마당']};
+/* every sponsor book in the league (our club and clubs a GM left); AI clubs have no named contracts */
+function sponBooks(){ const L=[]; if(G.spon)L.push(G.spon); for(const k in (G.sponT||{}))if(G.sponT[k]&&G.sponT[k]!==G.spon)L.push(G.sponT[k]); return L; }
+/* how often each company was used league-wide (signed, past and open offers) */
+function sponUse(){ const u={}; const add=c=>{ if(c&&c.co)u[c.co]=(u[c.co]||0)+1; }; for(const S of sponBooks()){ for(const k in (S.c||{}))add(S.c[k]); (S.hist||[]).forEach(add); (S.off||[]).forEach(add); } return u; }
+/* new (non-renewal) offer: not a company this club has now, nor the one that last held this slot, nor one already offered for it; least-used names first. Own RNG stream */
+function sponPickCo(slot,S,tid){ const inds=SPON_IND2[slot]; if(!inds||!S)return null; const avoid=new Set(); for(const k in (S.c||{}))if(S.c[k])avoid.add(S.c[k].co);
+  const last=[...(S.hist||[])].reverse().find(h=>h.slot===slot); if(last)avoid.add(last.co); for(const x of S.off||[])if(x.slot===slot)avoid.add(x.co);
+  const use=sponUse(); let C=[]; for(const ind of inds)for(const co of SPON_CO2[ind]||[])if(!avoid.has(co))C.push({ind,co,n:use[co]||0}); if(!C.length)return null;
+  const m=Math.min(...C.map(c=>c.n)); C=C.filter(c=>c.n===m);
+  return withRng(rngHash('spon',G.day,slot,S.nid,tid??G.user,C.length),()=>{ const I=[...new Set(C.map(c=>c.ind))], ind=pick(I), L=C.filter(c=>c.ind===ind); return pick(L); }); }
 function sponInit(){ if(G.spon&&!G.spon.initPending)return G.spon; const S=G.spon=G.spon||{c:{},off:[],hist:[],nid:1}; delete S.initPending; const t=team(G.user);
   /* 시작 시 일부 자리는 이미 계약이 있다(지난 단장 때 맺은 계약) */
   for(const k of Object.keys(SPON_SLOT)){ const d=SPON_SLOT[k]; if(d.indie&&!t.indie)continue; if(k==='main'||R()<.6){ const o=sponMake(k,{base:true}); o.yrs=k==='main'?3:ri(1,2); sponSign(o,true); const y=sponFirstTerms().y0; Object.assign(S.c[k],{y0:y,until:y+o.yrs-1,first:1}); delete S.c[k].bf; delete S.c[k].psNo; delete S.c[k].d0; } /* 전임 단장 때 맺은 계약: 부임일이 아니라 그 시즌 처음부터(검수 11-09zza) */ }
@@ -28,7 +59,8 @@ function sponVal(tid){ tid=tid??G.user; const t=team(tid); let v=.45+t.market*.3
   return clamp(v,.55,1.9); }
 function sponValParts(){ const t=team(G.user); const h=G.history&&G.history.length?G.history[G.history.length-1]:null; const i=h?h.order.findIndex(o=>o.tid===G.user):-1; let st=0; try{ st=Math.min(.25,teamStar(G.user).v*.004); }catch(e){}
   return [['시장 규모',t.market*.3-.3],['구단 인기',clamp(t.pop,0,1.6)*.25-.25],['지난 시즌 성적',h&&i>=0?(4.5-i)*.03+(h.champ===G.user?.12:0):0],['팬 여론',G.pr?(G.pr.fan-55)/250:0],['언론 논조',G.pr?(G.pr.press-50)/400:0],['스타 선수',st]]; }
-function sponMake(slot,o){ o=o||{}; const S=o.S||G.spon; const ind=pick(SPON_IND[slot]); const co=pick(SPON_CO[ind]); const v=sponVal(o.tid);
+function sponMake(slot,o){ o=o||{}; const S=o.S||G.spon; let ind=pick(SPON_IND[slot]), co=pick(SPON_CO[ind]); const v=sponVal(o.tid);
+  if(!o.base&&!(WORLD_BUILD>0)){ const q=sponPickCo(slot,S,o.tid); if(q){ ind=q.ind; co=q.co; } } /* sponsor-tw-1213: the two picks above still run (same main draws); after the world build the name comes from the wider list */
   const style=o.base?'std':pick(['std','std','bonus','safe','long']); const yrs=style==='long'?3:style==='safe'?ri(1,2):ri(1,3);
   let amt=SPON_SLOT[slot].b*ecoIdx(o.y??sponFirstTerms().y0)*v*rnd(.85,1.15)*(style==='bonus'?.82:style==='safe'?1.06:style==='long'?.95:1)*(o.renew?1.05:1);
   const bon=style==='bonus'?[.35,.7]:style==='safe'?[0,.1]:[.12,.3];
