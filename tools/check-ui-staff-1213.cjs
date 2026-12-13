@@ -13,6 +13,10 @@ function frameIssues(){
     if(!el.offsetWidth)continue;
     if(el.scrollWidth>el.clientWidth+1)issues.push(el.className+' horizontally clipped by '+(el.scrollWidth-el.clientWidth));
     if(el.tagName==='BUTTON'&&el.scrollHeight>el.clientHeight+2)issues.push(el.textContent.trim()+' too short');
+    if(el.matches('.fdp-skill')&&innerWidth>=360&&el.querySelector('.ui-delta')){
+      const grade=el.querySelector('.rc').getBoundingClientRect(),delta=el.querySelector('.ui-delta').getBoundingClientRect();
+      if(Math.abs((grade.top+grade.bottom-delta.top-delta.bottom)/2)>3||grade.right>delta.left+0.5)issues.push('score and difference misaligned');
+    }
     if(el.matches('.fdp-candidate,.fdp-seat,.fdp-current,.fdp-summary,.ui-bar,.an-jump')){
       const children=Array.from(el.children).filter(c=>c.offsetWidth);
       children.forEach((c,i)=>{
@@ -69,8 +73,10 @@ async function exercise(app,width){
     assert(await page.locator(post('pr')).isDisabled(),'members need a head');
     const auto=()=>page.evaluate(()=>autoOn('fvac'));
     const init=await auto();
-    await act('[data-a=foAuto]');assert.equal(await auto(),!init);
-    await act('[data-a=foAuto]');assert.equal(await auto(),init);
+    // The shell rejects a replacement button at the same coordinates for 400ms after a redraw.
+    await act('[data-a=foAuto]');assert.equal(await auto(),!init,'change automatic staffing');
+    await page.waitForTimeout(425);
+    await act('[data-a=foAuto]');assert.equal(await auto(),init,'restore automatic staffing');
     await act(heading('pr'));
     await act('[data-a=foOrder][data-v=cost]');
     const wages=await page.evaluate(()=>Array.from(document.querySelectorAll('[data-a=frtHire]'),n=>frtCands(G.user,'pr','h',true).find(x=>x.c.id===n.dataset.v).sal));
@@ -138,7 +144,7 @@ async function exercise(app,width){
     assert.deepEqual(errors,[]);assert.deepEqual(issues,[]);
     console.log('PASS',width,'office, real scroll, cancellation, signed terms, promotion, assignment and reports');
   }catch(err){
-    console.log('FAIL',width,err.message.slice(0,520),errors.slice(0,5),issues.slice(0,12));
+    console.log('FAIL',width,String(err.stack||err).slice(0,570),errors.slice(0,5),issues.slice(0,12));
     if(out)await page.screenshot({path:path.join(out,`staff-failed-${width}.png`)});
     process.exitCode=1;
   }finally{await page.close();}

@@ -19,6 +19,12 @@
    display:flex;align-items:center;gap:var(--space-1);
  }
  #app .fdp .ui-bar{padding:var(--space-1) var(--space-2);min-height:var(--h-toolbar);flex-wrap:wrap;gap:var(--space-2)}
+ /* Use a real hit box inside flex headers so the help target cannot cover the title or toggle. */
+ @media(pointer:coarse),(max-width:1099px){
+   #app .fdp .ui-bar button.hi-i{width:var(--h-ctl)!important;height:var(--h-ctl)!important;margin:0!important}
+   #app .fdp .ui-bar button.hi-i::after{content:none!important}
+   #app .fdp .ui-bar .seg>[data-a=foYrs]{min-width:var(--h-compact-touch);min-height:var(--h-compact-touch)!important}
+ }
  #app .fdp .ui-bar h2{gap:var(--space-2);white-space:normal!important}
  #app .fdp .ui-bar :is(.seg,[data-a=foAuto]){margin-left:auto}
  #app .fdp .ui-bar small{font-size:var(--fs-ctl);color:var(--muted)}
@@ -76,7 +82,10 @@
  #app .fdp .fdp-table-head [aria-pressed=true]{color:var(--ink);font-weight:700}
  #app .fdp .fdp-candidate{border-bottom:1px solid var(--line)}
  #app .fdp .fdp-candidate>.btn{justify-content:center}
- #app .fdp .fdp-skill{justify-content:center;flex-wrap:wrap;align-items:baseline}
+ #app .fdp .fdp-skill{justify-content:center;align-items:baseline;gap:2px}
+ #app .fdp .fdp-skill .rc{min-width:0!important;width:3ch;justify-items:end}
+ #app .fdp .fdp-skill .rc:only-child{justify-items:center}
+ #app .fdp .fdp-skill .ui-delta{min-width:3.7ch!important;font-size:var(--fs-ctl)!important;padding-inline:2px!important}
  #app .fdp .fdp-sal{text-align:center;white-space:nowrap}
  #app .fdp.ws-own.fdp-preview{grid-template-columns:minmax(0,1fr);display:block;overflow-y:auto!important}
  #app .fdp .fdp-opening{padding:var(--space-3);line-height:1.7}
@@ -100,7 +109,7 @@
    #app .fdp .fdp-intro>div{grid-template-columns:1fr;gap:var(--space-1)}
  }
  @media(max-width:570px){
-   #app .fdp.ws-own{--fdp-action:64px;--fdp-face:30px;--fdp-score:54px;--fdp-salary:56px}
+   #app .fdp.ws-own{--fdp-action:64px;--fdp-face:30px;--fdp-score:58px;--fdp-salary:56px}
    #app .fdp :is(.fdp-table-head,.fdp-candidate,.fdp-dept,.fdp-current,.fdp-summary,.fdp-links){padding-inline:var(--space-2)}
    #app .fdp .fdp-candidate{grid-template-rows:auto auto;row-gap:var(--space-1)}
    #app .fdp .fdp-candidate .fdp-who{display:contents}
@@ -113,11 +122,16 @@
    #app .fdp .fdp-candidates>.ui-bar{gap:var(--space-1)}
    #app .fdp .fdp-table-head button{min-height:var(--h-compact-touch)}
  }
+ @media(max-width:374px){
+   #app .fdp .fdp-candidates>.ui-bar .seg{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ }
  @media(max-width:359px){
    #app .fdp.ws-own{--fdp-face:26px;--fdp-action:58px;--fdp-score:43px;--fdp-salary:50px}
    #app .fdp .fdp-candidate .fdp-who>small{grid-column:1/3}
    #app .fdp .fdp-pair{gap:var(--space-1)}
    #app .fdp .fdp-seat{gap:var(--space-1)}
    #app .fdp .fdp-skill{flex-direction:column;align-items:center;gap:0}
+   #app .fdp .fdp-skill .rc{justify-items:center}
+   #app .fdp .fdp-skill .ui-delta{align-self:center!important}
  }
 }
