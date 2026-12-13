@@ -115,6 +115,20 @@ const startIn=(t,slot,day)=>{ t.UI.smode='take'; t.UI.newSlot=slot; t.UI.newSlot
 /* 커뮤니티 제보 11-11: 쓰고 있는 다른 슬롯에 덮어 저장(두 번 눌러야), 진행은 지금 슬롯에서 계속 */
 { fresh(); const a=tab('A'); startIn(a,1,3); await a.A.slotCopy(); ok(body(2)&&body(2).day===dayN(3),'#over 준비'); a.G.day=dayN(9); ok(/여기에 덮어 저장/.test(a.slotsCard(false)),'#over 버튼 없음'); await a.A.slotOver(2); ok(body(2).day===dayN(3),'#over 한 번에 덮어씀'); await a.A.slotOver(2); ok(body(2)&&body(2).day===dayN(9),'#over 덮어쓰지 못함'); ok(a.curSlot()===1,'#over 진행 슬롯이 바뀜'); a.G.day=dayN(10); a.saveNow(); ok(body(1).day===dayN(10)&&body(2).day===dayN(9),'#over 뒤 자동 저장 위치'); }
 /* Only the current, still-visible confirmation can authorize losing a save. */
+{
+  fresh();const a=tab('A');startIn(a,1,3);await a.A.slotCopy();a.UI.slotAll=true;
+  const nearSecond=start=>{
+    const html=a.slotsCard(start),pos=html.indexOf(a.UI.slotMsg);
+    return pos>html.indexOf('슬롯 1')&&pos<html.indexOf('슬롯 3')&&html.lastIndexOf(a.UI.slotMsg)===pos&&html.includes('role="alert"');
+  };
+  await a.A.slotOver(2);ok(nearSecond(false),'the overwrite warning must be next to slot 2, above the rest of the list');
+  a.A.toTitle();a.A.tsGo('slots');await a.A.slotDel(2);
+  ok(nearSecond(true),'the delete warning must be next to slot 2, above the rest of the list');
+  const b=tab('B');b.G.day=dayN(10);b.saveNow();a.G.day=dayN(6);
+  a.A.slotNew(10);ok(a.G&&/한 번 더/.test(a.UI.slotMsg),'a conflict must warn on slot 10');
+  a.A.slotAll();a.A.slotAll();a.A.slotNew(10);
+  ok(a.G?.day===dayN(6)&&!body(10),'hiding and reopening the requested slot must require a new confirmation');
+}
 { fresh();const a=tab('A');startIn(a,1,3);const b=tab('B');b.G.day=dayN(10);b.saveNow();a.G.day=dayN(6);
   a.A.toTitle();a.A.tsGo('mode');
   ok(a.UI.sstep==='main'&&/한 번 더/.test(a.UI.slotMsg),'the title New Game button must warn on conflict');

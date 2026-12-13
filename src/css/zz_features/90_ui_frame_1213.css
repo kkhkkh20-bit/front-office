@@ -209,3 +209,8 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #save-status:not(:empty)+.fb-title .fb-wordmark{max-width:420px}
 #save-status:not(:empty)+.fb-title .fb-brand{margin-bottom:16px}
 .fb-title-content>.note{margin-top:10px;overflow-wrap:anywhere}
+.slots>[data-slot-warning]{margin:0;overflow-wrap:anywhere;border-left-color:var(--warn)}
+@media(min-width:1100px){
+  #app:has(>#save-status:not(:empty)+.gut){display:flex;flex-direction:column;height:calc(100dvh / var(--z,1))}
+  #app>#save-status:not(:empty)+.gut{flex:1;min-height:0}
+}

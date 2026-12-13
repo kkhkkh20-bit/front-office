@@ -130,6 +130,38 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await first.waitForFunction(()=>!UI.cfm);
       assert.deepEqual(await first.evaluate(()=>[curSlot(),G.slotProbe,meta().active,slotUsed(4,meta())]),
         [1,'unsaved',1,false],'cancelling an import must preserve the active game and leave slot 4 empty');
+      // With all ten slots listed, the confirmation must be readable at either end of the list.
+      await first.locator('[data-a=slotAll]').click();
+      const checkPrompt=async(label)=>{
+        const status=first.locator('.slots').locator('..').locator('.note').filter({hasText:'한 번 더'});
+        await status.waitFor({state:'visible'});
+        await first.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+        const visible=await status.evaluate(el=>{
+          const r=el.getBoundingClientRect(),de=document.scrollingElement;
+          return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1&&
+            de.scrollWidth<=innerWidth+1&&(innerWidth<700||de.scrollHeight<=innerHeight+1)&&
+            [r.top+3,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y)));
+        });
+        if(process.env.SHOT_DIR)await first.screenshot({path:path.join(process.env.SHOT_DIR,'slot-'+label+'-'+width+'.png')});
+        assert(visible,label+' confirmation must be fully visible without manually scrolling');
+        assert.equal(await status.getAttribute('role'),'alert');
+      };
+      const secondRow=first.locator('[data-continue-slot="2"]');
+      await secondRow.locator('.slot-more>summary').click();
+      await secondRow.locator('[data-a=slotDel]').click();
+      await checkPrompt('delete');
+      assert.equal(await first.evaluate(async()=>unpack((await sbCommitted(2)).body).slotProbe),'other');
+      await first.locator('[data-a=slotNew][data-v="10"]').click();
+      await first.waitForFunction(()=>UI.confDrop?.key==='new10');
+      await checkPrompt('new');
+      assert.deepEqual(await first.evaluate(()=>[UI.sstep,G.slotProbe,!!UI.delAsk,slotUsed(10,meta())]),
+        ['slots','unsaved',false,false],'switching warnings must cancel delete without opening the empty slot');
+      await first.getByRole('button',{name:'슬롯 2 이어하기',exact:true}).click();
+      await first.waitForFunction(()=>UI.confLoad?.key==='open:2');
+      await checkPrompt('load');
+      assert.deepEqual(await first.evaluate(()=>[UI.sstep,G.slotProbe,!!UI.confDrop]),['slots','unsaved',false]);
+      if(width===1366)assert(await first.locator('#app>.gut').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),
+        'the conflict banner must leave the entire slot scroll area within the desktop viewport');
       await first.evaluate(()=>A.tsGo('main'));
       assert.deepEqual(await attempt(),warned,'leaving and returning requires a new warning');
       assert.deepEqual((await attempt()).slice(0,4),[true,false,'latest',false],'a deliberate second click resumes the committed game');
