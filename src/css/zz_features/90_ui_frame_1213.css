@@ -188,3 +188,17 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 :is(#app,#sheet,#cfm,body) :is(button,.btn,.chips button,.seg button,.pill,.chipn,.rslot):not(#_){border-color:transparent!important;outline-color:transparent;box-shadow:none!important}
 :is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
 #app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
+
+/* sponsor-1213: grouped sponsor table (group column, group filter chips), company info list, no accent bars on offer groups */
+#app .sp-fr{gap:var(--sp-2,8px);align-items:center;flex-wrap:wrap;margin:0 0 var(--sp-1,4px)}
+#app .sp-f{gap:var(--sp-1,4px);flex-wrap:wrap}
+#app .sp-f>button:not(#_){height:var(--h-ctl);min-height:var(--h-ctl);padding:0 var(--sp-2,8px);font-size:var(--fs-ctl);border:0;background:transparent;color:var(--muted,#93a3b4)}
+#app .sp-f>button.on:not(#_){background:var(--fr-chip);color:#fff}
+#app .spt td.sp-g{white-space:nowrap;padding-left:var(--sp-1,4px);padding-right:var(--sp-1,4px);color:var(--muted,#93a3b4);font-size:var(--fs-ctl)}
+#app .spo-g{border-left:0;padding-left:0}
+@media (max-width:699px){#app .spt td.sp-g{display:inline-block;padding-right:var(--sp-2,8px)}}
+#app .spt td.sp-s b,#app .spt td.sp-n{white-space:nowrap}
+#app .spt td .spd{display:inline-block;margin:0 0 0 var(--sp-1,4px)}#app .spt td .spd[open]{display:block}
+#app .spt td{padding-top:var(--sp-1,4px);padding-bottom:var(--sp-1,4px)}
+@media (min-width:700px){#app .ws-panels:has(.spt){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+#app .spt td.num,#app .spt td.sp-e,#app .spt td .lnk{white-space:nowrap}
