@@ -267,7 +267,8 @@ function detailPageSync(el){
   if(active&&!was)UI._detailReturn={y:scrollY,tab:UI.tab,focus:document.activeElement};
   document.documentElement.classList.toggle('detail-page-open',active);
   document.documentElement.classList.toggle('cast-page-open',!!cast); if(typeof fmBackSync==='function')fmBackSync(); /* the top-left ‹ goes back from a detail page (owner 12-04) */
-  if(!cast&&typeof Match3D!=='undefined')Match3D.dispose();
+  // A responsive layout pass can run while the independent school modal is open.
+  if(!cast&&typeof Match3D!=='undefined'&&!document.querySelector('dialog.school-ground[open]'))Match3D.dispose();
   document.querySelectorAll('#app main.content,#app .subhead,#app .fmmain,#app .dshell>.gut').forEach(e=>{e.inert=active;});appFrameSync();
   if(active){
     const key=detailViewKey(sh);UI._detailKey=key;sh.dataset.detailKey=key;

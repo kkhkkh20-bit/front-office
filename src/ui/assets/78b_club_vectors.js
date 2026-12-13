@@ -2,8 +2,9 @@
 function clubVectorTeam(t,id){
   return !!t&&(!TEAM_DEF[id]||t.nick!==TEAM_DEF[id].nick||t.disp||t.abbr||t.patchIdentity||t.logo?.c1||t.logo?.c2||t.logo?.code||t.logo?.emb==='글자');
 }
+function clubUniformPattern(id){ return (Math.imul(Number.isInteger(+id)?+id:shash(id),5)+3)&7; }
 function clubVectorArt(t,id,kind){
-  const i=(Math.imul(Number.isInteger(+id)?+id:shash(id),5)+3)&7;
+  const i=clubUniformPattern(id);
   const hex=(v,f)=>/^#[a-f0-9]{6}$/i.test(v)?v:f, P=tpal(t);
   const p=hex(P[0],'#184564'), dark='#101c30', white='#fffdfa';
   const ink=c=>cLum(c)>.62?dark:white;

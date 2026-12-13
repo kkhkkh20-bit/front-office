@@ -238,7 +238,9 @@ function playStyleAfterPA(bs,b,o,bip,half,inn,n,ev,fs){
     playStyleEvent(bs,b,'argue');
     const q=u[1]<.08?playStyleEject(bs,b):null;
     if(ev&&ev.length<400)ev.push({h:half,t:q?`퇴장: ${b.name}, 삼진 판정에 거세게 항의하다 퇴장 명령을 받습니다. ${q.name}이(가) 대신 들어갑니다`:`판정 항의: ${b.name}, 삼진 판정에 불만을 드러냅니다`});
-    if(q){ playStyleEvent(bs,b,'eject'); bs.changes?.push({at:n,half,lineup:bs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:bs.posOf[p.id]}))}); }
+    // The disputed strikeout still belongs to this hitter. The replacement
+    // takes over only after that PA has been written to the play log.
+    if(q){ playStyleEvent(bs,b,'eject'); bs.changes?.push({at:n+1,half,lineup:bs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:bs.posOf[p.id]}))}); }
   }
 }
 /* Ejection = the same swap a pinch hitter uses (47_mgr_style phSub). No eligible bench player: a warning only. */

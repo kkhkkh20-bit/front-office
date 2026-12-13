@@ -1,0 +1,33 @@
+/* Give the team the whole field once the final play is official. */
+.cast.match-dashboard .md-field-body:has(.cs-stage[data-victory]) :is(.md-field-hud,.md-field-track,.cs-mgr,.cs-view-options,.cs-sit,.cs-bn,.cs-fx,.cs-flash,.cs-stand-info){visibility:hidden;pointer-events:none}
+.cast.match-dashboard .cs-victory{
+ position:absolute;inset:0;z-index:47;display:flex;align-items:flex-start;justify-content:space-between;
+ gap:6px;padding:14px;pointer-events:none;
+ background:linear-gradient(180deg,#06102080,transparent 23%,transparent 86%,#07152655);
+ box-shadow:inset 0 -3px #eec470;
+}
+.cast.match-dashboard .cs-victor{
+ display:flex;min-width:0;align-items:center;gap:11px;padding:7px 22px 8px 13px;
+ color:white;background:linear-gradient(105deg,var(--club) 0 22%,#0a172bed 22.4% 98%,#f6cf7d 98.3%);
+ border-top:1px solid #f1d8a1;border-bottom:2px solid #f2c36d;border-radius:3px;
+ box-shadow:0 2px 12px #06101e60;text-shadow:0 1px 3px #091224;
+}
+.cast.match-dashboard .cs-victor>div{min-width:0}
+.cast.match-dashboard .cs-victor b,.cast.match-dashboard .cs-victor small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cast.match-dashboard .cs-victor b{font-size:clamp(15px,1.65vw,26px);font-weight:850;line-height:1.26;letter-spacing:-.03em}
+.cast.match-dashboard .cs-victor small{font-size:13px;line-height:1.55;color:#ffda91;font-weight:700}
+.cast.match-dashboard .cs-victor .badge{flex:none;width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 2px #09122480)}
+.cast.match-dashboard .cs-stage[data-victory="card"] .cs-victory{align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#11233fbd,#081224ed)}
+.cast.match-dashboard .cs-stage[data-victory="card"] .cs-victor{flex-direction:column;gap:5px;text-align:center;padding:14px 26px;background:linear-gradient(15deg,#0b182e 20%,color-mix(in srgb,var(--club) 55%,#0b182e))}
+.cast.match-dashboard .cs-stage[data-victory="card"] .cs-victor .badge{height:clamp(48px,10vh,110px);width:auto}
+.cast.match-dashboard .cs-title-replay{color:#ffe1a2;border-color:#bd944e;background:#44321d}
+@media(max-width:1000px),(max-height:540px){
+ .cast.match-dashboard .cs-victory{padding:7px}
+ .cast.match-dashboard .cs-victor{padding:4px 12px 5px 6px;gap:6px}
+ .cast.match-dashboard .cs-victor .badge{width:36px;height:36px}
+ .cast.match-dashboard .cs-victor small{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .cast.match-dashboard .cs-victor{animation:cast-title-in .42s ease-out both}
+}
+@keyframes cast-title-in{from{transform:translateY(-9px);opacity:0}to{transform:none;opacity:1}}

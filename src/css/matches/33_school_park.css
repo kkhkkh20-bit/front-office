@@ -1,0 +1,52 @@
+/* School practice is separate from the user's career replay. */
+dialog.school-ground{
+ box-sizing:border-box;color:#eef5fb;background:#101c2c;border:1px solid #435366;padding:0;
+ border-radius:14px;box-shadow:0 18px 64px #040a16ac;width:min(1260px,96vw,155dvh);
+ max-width:96vw;max-height:96dvh;inset:0;margin:auto;overflow:auto;
+ font-variant-numeric:tabular-nums;overscroll-behavior:contain;
+}
+.school-ground::backdrop{background:#020912cb;backdrop-filter:blur(3px)}
+.school-ground>header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(101deg,color-mix(in srgb,var(--school) 52%,#121e2f),#132132 60%)}
+.school-ground>header img{width:46px;height:46px;object-fit:contain}
+.school-ground>header h2{margin:0;font-size:21px;color:#fff;font-weight:800}
+.school-ground>header p,.school-ground>footer span{margin:3px 0 0;color:#bdcada;font-size:13px}
+.school-ground button{background:#24354a;color:#eaf1fc;border-radius:7px;border:1px solid #44546b;padding:8px 14px;font:inherit;font-weight:650;font-size:14px;cursor:pointer;min-height:34px}
+.school-ground button:focus-visible,.school-ground summary:focus-visible{outline:2px solid #a1fff0;outline-offset:2px}
+.school-ground button:hover{background:#31475e}
+.school-ground button[aria-pressed=true]{color:#fff;background:#315176;border-color:#84a7ce}
+.school-ground .sp-close{margin-left:auto}
+.school-ground [data-throw]{background:#79e1c7;color:#08222b;border-color:#79e1c7}
+.school-ground [data-throw]:hover{background:#a3f6df}
+.school-ground button:disabled{opacity:.48;cursor:default}
+.sp-field{position:relative;width:100%;height:clamp(286px,53vw,65dvh);background:#0d1a24;overflow:hidden}
+.sp-model,.sp-plan{display:grid;position:absolute;inset:0;place-items:center}
+.sp-plan svg{max-width:100%;max-height:100%;width:100%;height:100%}
+.sp-model canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.sp-model .cs-3d-labels{position:absolute;inset:0;z-index:1;overflow:hidden}
+.sp-model>.cs-3d-status{padding:10px 16px;border-radius:9px;background:#101c2ced;color:#fff;z-index:2;font-size:14px}
+.school-ground[data-mode=plan] .sp-model,.school-ground[data-mode=ready] :is(.cs-3d-status,.sp-plan),
+.school-ground [hidden]{display:none}
+.sp-label{position:absolute;z-index:2;top:12px;left:12px;border-left:4px solid #72e7cf;border-radius:3px 6px 6px 3px;background:#101c2cdd;padding:7px 12px;font-size:13px;font-weight:770}
+.school-ground>nav,.school-ground>footer{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sp-lenses,.sp-practice{display:flex;gap:5px}
+.school-ground>footer{align-items:flex-start;background:#0b1524;border-top:1px solid #28394b;line-height:1.6;font-size:15px}
+.sp-team,.sp-record{display:grid;gap:2px}.sp-record{text-align:right}
+.sp-record summary{color:#79e1c7;cursor:pointer;font-size:13px}.sp-record ul{margin:5px 0;padding:0;list-style:none}
+@media(max-width:660px),(max-height:530px){
+ .school-ground>header{padding:9px 12px;gap:8px}.school-ground>header img{width:34px;height:34px}
+ .school-ground>header h2{font-size:16px}.school-ground>header p,.school-ground>footer span{font-size:12px}
+ .school-ground button{padding:7px 10px;font-size:13px;min-height:34px}
+ .school-ground>nav,.school-ground>footer{padding:9px 11px;gap:8px;font-size:13px}
+ .sp-label{top:8px;left:8px;padding:5px 8px;font-size:11px}
+ .sp-field{height:clamp(252px,48dvh,480px)}
+}
+@media(max-width:540px){
+ .sp-lenses,.sp-practice{width:100%}.sp-practice:empty{display:none}
+ .sp-lenses button,.sp-practice button{flex:auto}
+ .sp-record{text-align:left;border-top:1px solid #42516588;width:100%;padding-top:5px}
+}
+@media(max-height:530px){
+ dialog.school-ground{width:min(97vw,226dvh)}
+ .sp-field{height:64dvh}.school-ground>header{padding-block:6px}
+ .school-ground>nav{padding-block:6px}
+}

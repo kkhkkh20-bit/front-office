@@ -4,7 +4,7 @@ function mdLiveCount(){
  return `<div class="cs-bso" id="cs-bso" role="group" aria-labelledby="cs-count-summary" data-outs="0"><div class="md-count-lamps" aria-hidden="true"><b>B</b><span id="cs-B"><i></i><i></i><i></i></span></div><div class="md-count-lamps" aria-hidden="true"><b>S</b><span id="cs-S"><i></i><i></i></span></div><div class="md-count-numeric" aria-hidden="true"><b>카운트</b><strong id="md-count-short">0–0</strong></div><div aria-hidden="true"><b>O</b><span id="cs-Ob"><i></i><i></i><i></i></span></div><span class="md-hud-diamond" id="md-hud-diamond" role="img" aria-label="주자 없음">${[1,2,3].map(n=>`<i data-base="${n}"></i>`).join('')}</span><span id="cs-count-summary" class="md-sr">0볼 · 0스트라이크 · 0아웃</span></div>`;
 }
 function mdFieldTrack(){
- return '<section class="md-field-track" aria-label="투구와 타구 분석" hidden><div class="md-field-zone"><header><b>구속</b><span><strong id="md-track-speed"></strong> km/h</span></header><button type="button" class="md-hud-open" data-a="castPitchDetail" aria-controls="md-pitch-detail" title="이번 타석 투구 기록 열기" aria-label="이번 타석 투구 기록 열기"></button></div><div class="md-contact-card" id="md-contact-card" hidden></div></section>';
+ return '<section class="md-field-track" aria-label="투구와 타구 분석" hidden><div class="md-field-zone"><header><b id="md-track-type">구속</b><span><strong id="md-track-speed"></strong> km/h</span></header><button type="button" class="md-hud-open" data-a="castPitchDetail" aria-controls="md-pitch-detail" title="이번 타석 투구 기록 열기" aria-label="이번 타석 투구 기록 열기"></button></div><div class="md-contact-card" id="md-contact-card" hidden></div></section>';
 }
 function mdShowContact(row){
  const card=document.getElementById('md-contact-card');
@@ -41,6 +41,7 @@ function cPitchPanel(g,k,seq,shown){
   const x=g.pbp[k],q=seq[shown-1],saved=!!storedPitchSequence(x),source=document.getElementById('cs-pitch-source'),info=document.getElementById('cs-pitch');
   if(!info)return;
   if(source){source.textContent=!x?'경기 종료':typeof x[1]!=='number'?'투구 대기':saved?'투구 기록':'투구 재현';source.title=saved?'이 경기의 투구 기록입니다.':'이 경기는 공별 기록이 없어 타석 결과로 투구 순서와 위치를 추정해 그렸습니다.';}
+  mdSet('md-track-type',q?esc(q.t):'구속');
   mdSet('md-track-speed',Number.isFinite(q?.v)?String(q.v):'—');
   const list=seq.slice(0,shown),start=Math.max(0,list.length-6);
   mdSet('md-pitch-dots',list.slice(start).map((p,i)=>{
@@ -49,12 +50,23 @@ function cPitchPanel(g,k,seq,shown){
    return `<span class="md-pitch-dot ${cPitchClass(p)}${i===list.length-start-1?' latest':''}" style="left:${left}%;top:${top}%;--field-x:${p.res==='몸에 맞는 공'?(p.x<0?5:95):clamp(30+40*p.x,5,95)}%;--field-y:${clamp(28+43*p.y,5,95)}%" title="${esc(label)}" data-index="${start+i+1}" data-x="${p.x}" data-y="${p.y}">${start+i+1}</span>`;
   }).join(''));
   mdSet('md-pitch-history',list.map((p,i)=>`<li><i>${i+1}</i><b>${esc(p.t)}</b><span>${Number.isFinite(p.v)?p.v+'<small> km/h</small>':'구속 미기록'}</span><em class="${cPitchClass(p)}">${esc(p.res)}</em><small class="md-history-location">${esc(cPitchLocationText(p))}</small></li>`).join(''));
-  const history=document.getElementById('md-pitch-history');if(history)history.scrollTop=history.scrollHeight;
-  const map=document.querySelector('.md-zone-map');if(map)map.setAttribute('aria-label',q?`${shown}구 ${q.t} ${Number.isFinite(q.v)?q.v+'km/h':'구속 미기록'} · ${q.res} · ${cPitchLocationText(q)}`:'9칸 스트라이크존 · 투구 대기');
+  if(shown)castScrollTail(document.getElementById('md-pitch-history'));
+  const map=document.querySelector('.md-zone-map');
+  if(map){
+    // Leave the top lane clear for high pitches, including the preceding dots.
+    map.dataset.call=list.slice(start).some(p=>p.y<-.11)?'':q?q.res:'투구 대기';
+    map.dataset.callType=q?cPitchClass(q):'';
+  }
+  if(map)map.setAttribute('aria-label',q?`${shown}구 ${q.t} ${Number.isFinite(q.v)?q.v+'km/h':'구속 미기록'} · ${q.res} · ${cPitchLocationText(q)}`:'9칸 스트라이크존 · 투구 대기');
   info.innerHTML=q?cPitchTxt(q,shown-1):`<span class="md-pitch-wait">${x?typeof x[1]==='number'?'첫 공을 기다립니다':x[1]==='PC'?'투수 교체':'주루 상황':'경기 종료'}</span>`;info.className='cs-pitch'+(q?' on':'');
   if(q){const terminal=shown===seq.length,n=terminal?{b:q.b,s:q.s}:cCountAfter(q);cCount(n.b,n.s);if(c3DActive())Match3D.scoreboard({b:n.b,s:n.s,pitch:Number.isFinite(q.v)?{t:q.t,v:q.v}:null,playText:q.res});}
   else cCount(0,0);
-  const count=document.getElementById('cs-pitcher-count');if(count&&x&&typeof x[1]==='number'){const total=cPitchTotalBefore(g,k,x[2]);count.textContent=total==null?'투구 수 미기록':(total+shown)+'구';}
+  if(x&&typeof x[1]==='number'){
+    const total=cPitchTotalBefore(g,k,x[2]),text=total==null?'투구 수 미기록':(total+shown)+'구';
+    const count=document.getElementById('cs-pitcher-count'),side=document.getElementById('cs-face-pitches');
+    if(count)count.textContent=text;
+    if(side)side.textContent=text;
+  }
 }
 function cShowPitch(g,k,seq,index){if(!UI.cast)return;UI.cast.pitch={k,shown:index+1};cPitchPanel(g,k,seq,index+1);}
 function cPitchReset(g,k){const state=UI.cast?.pitch,seq=cPitchSeq(g,k);cPitchPanel(g,k,seq,state?.k===k?Math.min(seq.length,state.shown):0);}
