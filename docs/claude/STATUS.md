@@ -2,6 +2,9 @@
 
 Updated 2026-12-13.
 
+## roster-hub-1213-ready
+
+- 로스터 공유소: /api/v1/rosters on existing R2 SAVES (rosters/) + D1, no new binding. Hub tabs in roster mode and editor 파일 받기. [Report](roster-hub-1213.md).
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -46,10 +49,6 @@ Updated 2026-12-13.
 
 - Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
 
-## rest-rule-fix-1212-ready
-
-- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
-
 ## sal-grv-ext-1212-ready
 
 - Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
@@ -77,10 +76,6 @@ Updated 2026-12-13.
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
-
-- prospect-1212-ready: [prospect report](prospect-1212.md).
-
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
 ## screens-1213-ready
 
