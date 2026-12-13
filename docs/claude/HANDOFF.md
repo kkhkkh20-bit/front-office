@@ -628,3 +628,7 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 ## 2026-12-13 · codex-qc-1213 · floating editor isolation
 - `72f34fef2` stops an unapplied name in one slot from being applied to the same player ID in a different save. Editor windows and menus also close on title or a locked screen. In-game navigation keeps the draft. Reproduced before the fix on desktop. Verified after at 1366 and 390 with disposable slots. [QC history](qc-1213.md).
 - Earlier integration on `edc84bd11` passed static, world/RNG, cold first winter, 40 migration checks, four roster editor and three detailed rating cases, both roster screen sizes, save tabs and all 252 unit tests. See the latest checkpoint for later branches and publication.
+
+## 2026-12-13 · main merge 3eda8d40c
+- [QC history, first-parent revisions, repro steps and test results](qc-1213.md). Pushed and verified directly on main with parent `e79413516`. Both HTML and engine built, static and world parity passed. Latest draft, editor and profile cases passed. Local build `6e99a21894ba9936` verified. Public Worker version unavailable from this network.
+- Full rule run anchored to `3eda8d40c` with 4,808 registered cases. Reproduce with `RULE_SHARD=i/32 JOBS=2 STK=1 node tools/check-logic.js` using a number in place of i. Check the end of the QC history for results and any newer base.
