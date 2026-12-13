@@ -23,7 +23,7 @@ function rebuildOn(){ return !!(G.dline&&G.dline.y===G.year&&G.dline.mode==='sel
 function rebuildCard(){ if(!rebuildOn()||!(period()==='season'||period()==='post'))return ''; const y=G.year;
   const young=playersOf(G.user).filter(p=>!p.foreign&&p.age<=24).map(p=>{ const h=seasonTotal(p,y,'1군'); return {p,h,n:h?(p.isP?h.outs/3:h.pa):0}; }).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,4);
   const pact=G.pact&&G.pact.y===y&&G.pact.on?G.pact.t.map(t=>G.players[t.id]).filter(Boolean):[];
-  const ending=playersOf(G.user).filter(p=>p.foreign||(p.faC&&(p.yrs||0)<=1)||(!p.faC&&(p.svc||0)>=faSvc(p)-1&&!p.extNext));
+  const ending=playersOf(G.user).filter(p=>p.foreign?!(p.fMulti>y||p.fCtY>y||p.fy>y):(p.faC?(p.yrs||0)<=1:(p.svc||0)>=faSvc(p)-1&&!p.extNext));
   const keep=playersOf(G.user).filter(p=>!ending.includes(p)); const committed=sum(keep.filter(p=>!p.foreign).map(p=>p.extNext?p.extNext.annual:p.sal));
   const room=capOf(y+1)-committed; const d=depth(G.user);
   const holes=PSLOTS.filter(k=>k!=='DH'&&k!=='SP'&&k!=='RP').filter(k=>{ const p=d.ln[k]; return !p||ending.includes(p)||p.age>=34; });
