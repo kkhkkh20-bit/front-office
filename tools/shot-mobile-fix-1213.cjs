@@ -16,6 +16,16 @@ const page=()=>p.evaluate(()=>({sy:document.scrollingElement.scrollTop,ox:docume
 const ib=await p.evaluate(()=>{const C=coachesOf(G.user);const m=Object.values(G.mgr).find(Boolean);G.mgr[G.user]=G.mgr[G.user]||m;const L=['2군 감독','감독',`${(C.pc||C.hc).name} 코치`,`${G.mgr[G.user].name} 감독`,'구단주실','재무팀','스카우트팀'];L.forEach((f,i)=>G.mail.unshift({id:'mf'+i,day:G.day,from:f,subj:'점검 '+i,body:'x',read:false}));A.tab('inbox');render();
   const o={};document.querySelectorAll('.ibr').forEach(b=>{const f=b.querySelector('.ibr-from')?.textContent;if(!L.includes(f)||o[f])return;const av=b.querySelector('.av');o[f]=av&&av.tagName==='IMG'?'img':'ini';});return o;});
 console.log(vk,'inbox',JSON.stringify(ib)); for(const k in ib)if(ib[k]!=='img')fail(vk+' letter tile for '+k); await shot('inbox');
+// Simulate a late portrait and hold the original scrolling surface and row.
+const stable=await p.evaluate(()=>{
+  const list=document.querySelector('.ibx-list'),img=list?.querySelector('.ibr img[data-face-view]');
+  if(!img)return false;
+  const before=list.scrollTop;
+  img.removeAttribute('src');faceImageRefresh();
+  return list.isConnected&&img.isConnected&&!!img.getAttribute('src')&&list.scrollTop===before;
+});
+if(!stable)fail(vk+' late mail portrait replaced the scroll surface or failed to load');
+else console.log(vk,'late mail portrait updated in place');
 // 4/8/9 roster row + edit toggle
 const ro=await p.evaluate(()=>{A.tab('roster');A.itab('roster:list');render();const row=[...document.querySelectorAll('nav.sec-row button')].map(b=>b.textContent.trim());const pens=[...document.querySelectorAll('button')].filter(b=>/✎/.test(b.textContent)).length;const ed=document.querySelector('.r-edit');return {row,pens,ed:!!ed,edM:!!document.querySelector('.sec-row .r-edit-m')};});
 console.log(vk,'roster',JSON.stringify(ro)); if(ro.pens)fail(vk+' pencil left'); if(!ro.ed)fail(vk+' no 편집 toggle'); if(ro.row.some(x=>/특성 도감|경기 운영/.test(x)))fail(vk+' 특성 도감/경기 운영 still in 선수단 row'); if(mob&&!ro.edM)fail('m toggle not in tab row');

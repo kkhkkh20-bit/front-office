@@ -321,8 +321,14 @@ if(typeof addEventListener!=='undefined'){
     else if(st<=0&&st<last&&y>0){ wsSet(main,0); }
     wsSettleLater(main,el);  /* 목록 맨 위에 닿으면 위 줄을 모두 펼친다: 올라온 거리만큼만 내리면 짧은 목록·관성 스크롤에서 반쯤 접힌 채 남았다(검수 11-11) */ },{capture:true,passive:true});
   let tY=null, tEl=null;
-  addEventListener('touchstart',e=>{ const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ /* a finger on the page cancels a pending jump: wsStackJump listens for touchstart itself */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; tY=e.touches[0].clientY; },{passive:true});
-  addEventListener('touchend',()=>{ if(tEl){ const m=wsMain(tEl); if(m)wsSettleLater(m,tEl); } window._wsFinger=false; },{passive:true});
+  addEventListener('touchstart',e=>{ if(e.touches.length!==1)return; const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ /* a finger on the page cancels a pending jump: wsStackJump listens for touchstart itself */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; if(tEl)window._wsFinger=true; tY=e.touches[0].clientY; },{passive:true});
+  const finishTouch=e=>{
+    if(e.touches.length)return;
+    const el=tEl; tEl=null; tY=null; window._wsFinger=false;
+    const main=wsMain(el); if(main)wsSettleLater(main,el);
+  };
+  addEventListener('touchend',finishTouch,{passive:true});
+  addEventListener('touchcancel',finishTouch,{passive:true});
   addEventListener('touchmove',e=>{ window._wsFinger=true;  if(e.target.closest&&e.target.closest('.stk-jump'))return; window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
     if(dy>0&&tEl.scrollTop<=0&&y>0)wsSet(main,Math.max(0,y-dy)); },{passive:true}); }
 

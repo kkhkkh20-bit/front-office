@@ -454,8 +454,12 @@ function faceViewRefresh(){
 }
 function faceImageRefresh(){
   try{
-    const rosterList=UI.tab==='roster'&&!UI.person; /* Preserve bound row controls while a player thumbnail arrives. */
-    if(UI.sheet==null&&(UI.tab==='staff'||rosterList||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // A late face sheet must not detach the element under a scrolling finger
+    // or replace a pressed offer button. These lists use registered avatars.
+    const list=!UI.person&&!UI.meet&&(UI.tab==='roster'||
+      UI.tab==='inbox'&&document.querySelector('#app main.inbox-workspace')||
+      UI.tab==='trade'&&document.querySelector('#app .trade-workspace'));
+    if(UI.sheet==null&&(UI.tab==='staff'||list||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();
