@@ -161,7 +161,10 @@ const TRADE_MAX_SAME=2;
 /* 예외: 급매 매물만 받는 거래는 제한 없음(그쪽이 빨리 정리하고 싶다). 맞대결 기간(경기장에서 단장끼리 만난다)에는 30일 간격 없이 시즌 한 번 더(3번까지) */
 /* 거래로 한도(한 시즌 2번)나 30일 간격에 걸린 구단의 받은 제안은 수락할 수 없으니 닫는다(카페 11-09: 수락해도 계속 불발) */
 function offerDropCool(){ G.offers=(G.offers||[]).filter(x=>{ if(!tradeCool(x.from,x.give,x.cash||0,x.pk))return true; offerMailDone(x.id); return false; }); }
-function tradeRecentMsg(ids){ const L=ids.map(id=>G.players[id]).filter(p=>recentTr(p)); return L.length?`${L.map(p=>p.name).join(', ')}: 최근 트레이드 뒤 ${TRADE_COOL}일이 지나야 다시 거래할 수 있습니다.`:''; }
+function tradeRecentMsg(ids,days){
+  return ids.map(id=>G.players[id]).filter(p=>recentTr(p,days)).map(p=>
+    `${p.name}: 최근 트레이드 영입 · ${dmd(tradeHoldUntil(p,days)-1)}까지 이적 불가`).join(' / ');
+}
 /* me 구단과 tid 구단 사이의 지난 거래({y,d}) */
 function trPairs(x){ const me=x.me??G.user, L=[[me,x.with]]; if(x.tri&&x.tri.b!=null){ L.push([me,x.tri.b]); if(x.tri.ab)L.push([x.with,x.tri.b]); } return L; } /* club pairs one of our trade records covers: a three-way deal (16c_tri_trade) counts with both clubs, and between the two AI clubs when they swapped players */
 function tradesBetween(me,tid){ return (G.trades||[]).filter(x=>trPairs(x).some(([p,q])=>(p===me&&q===tid)||(p===tid&&q===me))).concat((G.lgTrades||[]).filter(t=>(t.a===me&&t.b===tid)||(t.a===tid&&t.b===me))); } /* 누가 운영하든 두 장부(우리 G.trades·AI끼리 G.lgTrades)를 함께 센다: 이직해 온 구단의 올해 AI 시절 거래도, 우리가 떠난 구단의 우리 시절 거래도 한도에 든다(AI 규칙 동등 11-19) */

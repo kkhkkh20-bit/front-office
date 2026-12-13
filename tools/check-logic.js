@@ -11398,7 +11398,7 @@ T('[카페 검수 11-22 #1] 투수 실책도 전광판 팀 실책에 들어가�
 T('[카페 검수 11-22 #2] 최근 10경기 OPS는 사구를 출루에 넣는다 [기록표시]',()=>{fresh();const p=Object.values(G.players).find(q=>!q.isP&&q.team===G.user);p.l10=[[34,4,0,3,0,1,1,1]];const f=new Function('p','sum','seasonTotal','bRate','fmt3','G',__fnSrc1122('src/ui/components/24_cards.js','l10Text')+';return l10Text(p);');const t=f(p,sum,seasonTotal,bRate,fmt3,G);ok(t.includes('.352'),'OPS .352 아님: '+t);});
 T('[카페 검수 11-22 #3] 최근 3년 BABIP는 엔진 babipOf와 같다(희생플라이 포함) [기록표시]',()=>{ok(Math.abs(babipOf({ab:400,h:100,hr:10,so:80,sf:7})-90/317)<1e-9,'babipOf 기준식');});
 T('[카페 검수 11-22 #4·#5] 대표팀 기록: 사구·희생플라이를 남기고 OPS에 넣으며, 타석 없는 대수비도 출장으로 센다 [대표팀]',()=>{fresh();const T0={st:{}};ntStatAdd(T0,'k1',false,{pa:4,ab:2,h:1,hbp:1,sf:1},{},{tid:1});const S=T0.st.k1;ok(S.hbp===1&&S.sf===1,'사구·희생플라이 버림 '+JSON.stringify(S));const ops=new Function('S',__fnSrc1122('src/ui/league/76b_nt_tour.js','ntOps')+';return ntOps(S);');ok(ops(S)==='1.000','OPS 1.000 아님: '+ops(S));ok(ops({h:1,bb:0,pa:4,ab:2})==='.750','옛 기록(사구 칸 없음) 식이 바뀜');ok(NT_BK.includes('hbp')&&NT_BK.includes('sf'),'통산에 사구·희생플라이 누락');});
-T('[카페 검수 11-22 재거래 제한] 영입 뒤 주간 집중 훈련 기록이 생겨도 30일 재거래 제한이 유지되고, 옛 저장의 숫자 거래일도 읽는다 [트레이드검수]',()=>{fresh();const p=domestic(G.user).find(q=>!q.foreign);tradeTerms(p,G.user);ok(recentTr(p),'영입 직후 제한');p.trD={y:G.year,f:'pow',s:0,by:{}};G.day+=2;ok(recentTr(p),'집중 훈련 기록 뒤 제한 풀림');G.day+=30;ok(!recentTr(p),'30일 뒤에도 제한');delete p.trDay;p.trD=G.day-5;ok(recentTr(p),'옛 저장 숫자 거래일 무시');});
+T('[카페 검수 11-22 재거래 제한] 영입 뒤 주간 집중 훈련 기록이 생겨도 30일 재거래 제한이 유지되고, 옛 저장의 숫자 거래일도 읽는다 [트레이드검수]',()=>{fresh();const p=domestic(G.user).find(q=>!q.foreign);tradeTerms(p,G.user);ok(recentTr(p),'영입 직후 제한');p.trD={y:G.year,f:'pow',s:0,by:{}};G.day+=2;ok(recentTr(p),'집중 훈련 기록 뒤 제한 풀림');G.day+=30;ok(recentTr(p),'기존 30일 뒤에도 새 제한 유지');G.day+=28;ok(!recentTr(p),'60일에 제한 해제');delete p.trDay;p.trD=G.day-5;ok(recentTr(p),'옛 저장 숫자 거래일 무시');});
 T('[카페 검수 11-22 스타 데이] 홍보로 이름값이 오른 날 스타 판정 캐시를 비워 바로 예약할 수 있다 [구단운영]',()=>{fresh();promoStar(G.user);_promoSC.v[G.user]=null;ok(promoStar(G.user)===null,'준비: 캐시된 스타 없음');promoStarReset();const x=promoStar(G.user),y=teamStar(G.user).L[0];ok(x===(y&&y.s>=15?y:null),'캐시를 비운 뒤 다시 판정하지 않음');});
 T('[수비 기록 11-22] 경기마다 아웃 하나에 PO 하나, 수비 이닝은 포지션마다 그 팀 아웃 수와 같고, 실책은 박스 실책과 같다 [수비기록]',()=>{fresh();const ts=G.teams.map(t=>t.id);let nG=0,nDP=0,nCS=0,nRO=0;for(let i=0;i<40;i++){const g=simGame(G.day,ts[i%10],ts[(i+1+(i%3))%10],false,{});for(const k of ['h','a']){const s=g.S[k];const outs=s.pitchers.reduce((a,id)=>a+(s.box.get(id).outs||0),0);let po=0,eF=0,eB=0;const posO={};for(const [id,d] of (s.fd||new Map())){for(const pos in d){po+=d[pos].po;eF+=d[pos].e;if(pos!=='P')posO[pos]=(posO[pos]||0)+d[pos].o;}}for(const [id,x] of s.box)eB+=x.e||0;{const C=[...(s.fd||new Map()).values()].reduce((a,d)=>{if(d.C){a.sb+=d.C.sb||0;a.cs+=d.C.cs||0;}return a;},{sb:0,cs:0});const O=g.S[k==='h'?'a':'h'];let sb=0,cs=0;for(const [,x] of O.box){sb+=x.sb||0;cs+=x.cs||0;}ok(C.sb===sb&&C.cs===cs,'포수 도루 허용/저지 '+[C.sb,C.cs]+' ≠ 상대 주자 '+[sb,cs]);}ok(po===outs,'PO 합 '+po+' ≠ 아웃 '+outs+' (경기 '+i+k+')');ok(eF===eB,'실책 '+eF+' ≠ 박스 '+eB);for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF'])ok(posO[pos]===outs,pos+' 수비 아웃 '+posO[pos]+' ≠ '+outs);nG++;}for(const r of g.pbp||[]){if(r[3]==='DP')nDP++;if(r[1]==='CS')nCS++;if(Array.isArray(r[14])&&r[14].some(m=>m.result==='out'))nRO++;}}ok(nG===80,'경기 수');ok(nDP>0&&nCS>0&&nRO>0,'병살·도루 실패·주자 아웃 표본 '+[nDP,nCS,nRO]);});
 T('[수비 기록 11-22] 정규시즌 1군 경기는 포지션별 수비 기록(경기·아웃·PO·A·E)을 시즌 줄에 쌓고, 여러 구단 줄은 합쳐 보이며, 새 게임 세계에는 기록하지 않는다 [수비기록]',()=>{fresh();const L=Object.values(G.players).filter(p=>p.team!=null&&(p.hist||[]).some(h=>h.fd));ok(L.length===0,'새 게임 세계(지난 시즌)에 수비 기록이 생김 '+L.length);simTo(()=>period()==='season'&&G.day>=G.cal.open+5);const n=Object.values(G.players).filter(p=>p.team===G.user&&(p.hist||[]).some(h=>h.y===G.year&&h.fd)).length;ok(n>0,'시즌 경기 뒤 수비 기록 없음');const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&(q.hist||[]).some(h=>h.y===G.year&&h.fd));const t=seasonTotal(p,G.year,'1군');const pos=Object.keys(t.fd)[0],r=t.fd[pos];ok(r.g>0&&r.o>0&&r.po+r.a+r.e>=0,'포지션 줄 '+JSON.stringify(r));const pc=fdPct({po:9,a:1,e:0});ok(pc===1&&fdPct({po:8,a:0,e:2})===.8&&fdPct({po:0,a:0,e:0})===null,'수비율 계산');ok(JSON.stringify(fdMerge([{SS:{g:1,o:27,po:2,a:3,e:1}},{SS:{g:2,o:30,po:1,a:1,e:0},'2B':{g:1,o:3,po:1,a:0,e:0}}]))===JSON.stringify({SS:{g:3,o:57,po:3,a:4,e:1},'2B':{g:1,o:3,po:1,a:0,e:0}}),'구단 줄 합치기');ok(JSON.stringify(fdMerge([{C:{g:1,o:27,po:9,a:1,e:0,sb:2,cs:1}},{C:{g:1,o:27,po:8,a:0,e:0,sb:1}}]).C)===JSON.stringify({g:2,o:54,po:17,a:1,e:0,sb:3,cs:1}),'포수 도루 합치기');});
@@ -24738,6 +24738,37 @@ T('[delegate-fa-1213] 켠 거래는 AI 거래 경로로 처리하고 소식함�
   }finally{ aiTradeTry=prior; }
   ok(G.lgTrades.length===1&&G.mail.some(m=>m.kind==='트레이드'&&m.subj.includes('위임 트레이드 성사')),'거래 알림 없음');
   ok(calls===__rngCalls()&&rng===__rngState()&&ME()===me,'난수·권한 복구');
+});
+T('[트레이드검수 trade-sanity-1213] 사용자·AI 재거래 제한과 옛 거래일은 60일 경계에서 난수 없이 같게 판정한다',()=>{
+  fresh();
+  const tid=otherT(), own=domestic(G.user).find(p=>tradeEligible(p)), other=domestic(tid).find(p=>tradeEligible(p));
+  const day=G.day;
+  delete own.trDay; own.trD=day; other.trDay=day;
+  const d={from:G.user,to:tid,give:[own.id],get:[other.id],cash:0};
+  G.day=day+59;
+  const count=__rngCalls(), before=JSON.stringify([own,other]);
+  for(let i=0;i<2;i++){
+    ok(!tradeLegal(d,{path:'user'}).ok,'사용자 직접 제출');
+    ok(offerBlockMsg({from:tid,get:d.give,give:d.get}),'받은 제안 수락');
+    ok(TRADE_RULE.eligible(d)?.ok===false&&TRADE_RULE.eligible({from:tid,to:G.user,give:d.get,get:d.give})?.ok===false,'양쪽 AI 자격');
+    ok(tradeHoldLabel(own).includes(dmd(day+59)),'마지막 제한 날짜');
+  }
+  ok(__rngCalls()===count&&before===JSON.stringify([own,other]),'순수 판정');
+  G.day=day+60;
+  ok(!tradeRecentMsg([own.id,other.id])&&!TRADE_RULE.eligible(d),'60일 경계');
+});
+T('[트레이드검수 trade-sanity-1213] 에이스와 불펜 제안은 AI 거래와 같은 묶음 평가로 거절한다',()=>{
+  fresh();
+  const tid=otherT(), ace=depth(G.user).sp[0], relief=depth(tid).pen[0];
+  ok(ace&&relief,'선발과 불펜');
+  setOvr(ace,67);setOvr(relief,58);
+  ace.age=26;relief.age=33;ace.sal=500;relief.sal=900;
+  const give=[relief.id], get=[ace.id], pk=pkNorm(null);
+  const draws=__rngCalls();
+  const side=evalTrade(G.user,give,get,0,pk,tid);
+  ok(!side.ok&&side.inV<side.outV*.8,'에이스 보직의 손실을 반영');
+  ok(!outgoingOfferAccepted({from:tid,give,get}),'정식 발송 관문');
+  ok(__rngCalls()===draws,'제안 수락 평가에 난수 없음');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

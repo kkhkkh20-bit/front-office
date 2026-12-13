@@ -33,7 +33,7 @@ function sntPlayerWhy(p,k){
   return '';
 }
 function sntYears(p){ return Math.max(1,Math.min((p.ask&&p.ask.years)||1,p.age<=31?3:2)); }
-function sntOk(p){ const F=G.fa, h=p&&p.faFrom!=null?team(p.faFrom):null; return !!(F&&!F.closed&&p&&p.team==null&&(F.pool||[]).includes(p.id)&&!p.foreign&&!p.prospect&&p.ask&&h&&!h.indie&&(p.faGrade==='A'||p.faGrade==='B')); }
+function sntOk(p){ if(!WORLD_BUILD&&recentTr(p))return false; const F=G.fa, h=p&&p.faFrom!=null?team(p.faFrom):null; return !!(F&&!F.closed&&p&&p.team==null&&(F.pool||[]).includes(p.id)&&!p.foreign&&!p.prospect&&p.ask&&h&&!h.indie&&(p.faGrade==='A'||p.faGrade==='B')); }
 /* price: the player's current ask or the buyer's worth, whichever is lower, never under his pride floor (faResv) */
 function sntPrice(p,w){ return round5(Math.max(MIN_SAL,faResv(p),Math.min(p.ask.annual,w==null?p.ask.annual:w))); }
 /* best AI buyer (tid: only that club) */
@@ -43,7 +43,7 @@ function sntPick(p,tid){ if(!sntOk(p))return null; const from=p.faFrom, U=ME(), 
     const o={tid:t.id,annual:an,years:sntYears(p)}; if(!faAiCapOk(t.id,p,o)||(t.cash||0)-ret<-2500||!WORLD_BUILD&&faFundsCheck(p,{...o,snt:{from,ret}},t.id))continue;
     const sc=it*w, k={...o,ret,sc}; if(!WORLD_BUILD&&(sntPlayerWhy(p,k)||(from!==ME()&&sntHomeWhy(p,k))))continue; if(!best||sc>best.sc)best=k; }
   return best; }
-function sntExec(p,k){ const from=p.faFrom; if(!WORLD_BUILD&&(sntPlayerWhy(p,k)||(from!==ME()&&sntHomeWhy(p,k))))return false; withRng(rngHash('snt1123',G.year,G.day,p.id,k.tid),()=>faSign(p,[{tid:k.tid,annual:k.annual,years:k.years,snt:{from,ret:k.ret}}])); return p.team===k.tid; }
+function sntExec(p,k){ if(!WORLD_BUILD&&recentTr(p))return false; const from=p.faFrom; if(!WORLD_BUILD&&(sntPlayerWhy(p,k)||(from!==ME()&&sntHomeWhy(p,k))))return false; withRng(rngHash('snt1123',G.year,G.day,p.id,k.tid),()=>faSign(p,[{tid:k.tid,annual:k.annual,years:k.years,snt:{from,ret:k.ret}}])); return p.team===k.tid; }
 /* called by faSignRun once the player is on the buyer: cash to the home club, trade record, lock */
 function sntAfter(p,from,best,rec){ const to=best.tid, ret=best.snt.ret||0, U=ME(); rec.kind='snt'; rec.snt={from,ret};
   tradeCashPay(to,from,ret); p.trDay=G.day; /* normal post-trade lock (recentTr) */ let snap=null; try{ snap=tradeSnap([p.id]); }catch(e){}

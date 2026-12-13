@@ -395,6 +395,7 @@ function renderSheet0(){
 `}
    ${tabBar}${ownP&&T==='abil'?playerStateStrip(p):''}
    ${fullProfile?'</div>':''}
+   ${p.team!=null&&recentTr(p)?`<p class="note warn" data-inline-help>${esc(tradeHoldLabel(p))}</p>`:''}
    ${T==='abil'&&typeof edrHiddenCard==='function'?edrHiddenCard(p):''}
    ${T==='abil'?`${twBar(p)}${twSecOn(p)?twAbilCard(p):fullProfile?(p.prospect?amOverview(p,rp):playerProfileOverview(p,rp,h,tiles,injBox)):`
    ${traitPlayerBox(p)}${injBox}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${p.isP?'':trackCard(p)}${reportCard(p)}

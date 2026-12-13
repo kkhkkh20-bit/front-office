@@ -37,7 +37,7 @@ const TRADE_RULES={
 };
 const TRADE_RULE={
   recent:d=>{ const msg=tradeRecentMsg([...d.give,...d.get]); if(msg)return {ok:false,msg}; },
-  recentOffer:d=>{ const msg=tradeRecentMsg([...(d.get||[]),...(d.give||[])]); if(msg)return {ok:false,msg}; },
+  recentOffer:(d,c)=>{ const msg=tradeRecentMsg([...(d.get||[]),...(d.give||[])],c.search?30:undefined); if(msg)return {ok:false,msg}; },
   sd2:d=>{ const msg=sdLockMsg([...(d.give||[]),...(d.get||[])]); if(msg)return {ok:false,msg}; },
   open:()=>{ if(!tradeOpen())return {ok:false,msg:'트레이드 마감(7월 31일)이 지났습니다. 포스트시즌이 끝난 뒤 다시 할 수 있습니다.'}; },
   empty:d=>{ if(!d.give.length&&!d.get.length)return {ok:false,msg:'주고받을 선수를 골라 주세요.'}; },
