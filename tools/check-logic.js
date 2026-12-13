@@ -24676,6 +24676,11 @@ T('[inbox-1213] 중요도 조회와 위임 요약은 진행 상태와 주 난수
   mailDailyRows(G.mail).forEach(mailImportance);
   ok(JSON.stringify(G)===snapshot&&__rngCalls()===c&&__rngState()===rng,'저장 또는 주 난수 변경');
 });
+function dfa1213World(){
+  buildWorld({lite:true}); claimTeam(6);
+  G.day=KD(11,6); G.mail=[]; G.stops=[]; G.fa=null;
+  return team(G.user);
+}
 T('[delegate-fa-1213] 새 게임의 기본 권한과 옛 저장 이관은 난수 없이 같고 직접 고른 값은 보존한다 [11-09b]',()=>{
   dfa1213World(); delete G.auto;
   ok(autoOn('domfa')&&autoOn('ownct')&&!autoOn('aitrade'),'기본값');
@@ -24738,6 +24743,23 @@ T('[delegate-fa-1213] 켠 거래는 AI 거래 경로로 처리하고 소식함�
   }finally{ aiTradeTry=prior; }
   ok(G.lgTrades.length===1&&G.mail.some(m=>m.kind==='트레이드'&&m.subj.includes('위임 트레이드 성사')),'거래 알림 없음');
   ok(calls===__rngCalls()&&rng===__rngState()&&ME()===me,'난수·권한 복구');
+});
+T('[delegate-fa-1213] 위임 영입 자리 정리는 마무리캠프 뒤에 곁 난수로 실행한다',()=>{
+  const t=dfa1213World();
+  fillRoster(t.id,ROSTER_MAX-2);
+  ok(rosterProj(t.id)>ROSTER_MAX-3,'정리할 선수가 있는 준비 상태');
+  G.fa={pool:[],offers:{},ai:{},open:true,closed:false,openDay:G.day,y0:G.year,results:[],outN:{},aiRoom:G.year,tgt:{}};
+  const roster=()=>JSON.stringify(domestic(t.id).map(p=>[p.id,p.ys,p.sal]));
+  const before=roster();
+  for(const day of [G.day,KD(11,24),KD(11,25)]){
+    G.day=day; faDayRun0(day);
+    ok(roster()===before&&G.fa.delegateRoom==null,'마무리캠프 완료 전 선수를 정리함');
+  }
+  G.day=KD(11,26);
+  const calls=__rngCalls(), rng=__rngState();
+  faDayRun0(G.day);
+  ok(roster()!==before&&G.fa.delegateRoom===t.id&&rosterProj(t.id)<=ROSTER_MAX-3,'캠프 뒤 자리 정리 미실행');
+  ok(G.fa.results.length===0&&__rngCalls()===calls&&__rngState()===rng,'자리 정리에 주 난수를 사용하거나 계약을 기록함');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

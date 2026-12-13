@@ -211,7 +211,9 @@ function faDayRun0(day){
     F.aiRoom=F.y0;
     for(const t of G.teams)if(t.id!==ME())withRng(rngHash('faAiRoom',F.y0,t.id),()=>{ try{ aiFaRoom(t.id); }catch(e){} });
   }
-  if(since>=0&&marketDelegated('domfa')&&F.delegateRoom!==G.user){
+  // Keep automatic releases out of the fall camp roster. Even a seeded release
+  // can otherwise skip that player's ordinary camp draws before any signing.
+  if(since>=0&&day>KD(11,25)&&marketDelegated('domfa')&&F.delegateRoom!==G.user){
     const tid=G.user;
     F.delegateRoom=tid;
     const moved=withRng(rngHash('faAiRoom',F.y0,tid),()=>withDelegateAiOffice(()=>aiFaRoom(tid)));
