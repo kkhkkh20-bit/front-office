@@ -471,6 +471,7 @@
       "src/ui/components/52_more_menu.js",
       "src/ui/components/53_person_card.js",
       "src/ui/components/54_list_tools.js",
+      "src/ui/components/54c_col_editor.js",
       "src/ui/components/55_guide_bar.js",
       "src/ui/components/56_states.js",
       "src/ui/components/55_interface_help.js",
