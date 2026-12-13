@@ -34,8 +34,11 @@ function fan30Rows(){ const F=G.fan30; if(!F||F.y!==G.year||F.d.length<2)return 
   const R=rows.filter(r=>r.pct!=null).sort((x,y)=>y.pct-x.pct||y.d-x.d||x.id-y.id); R.forEach((r,i)=>{ r.rk=i&&r.pct===R[i-1].pct&&r.d===R[i-1].d?R[i-1].rk:i+1; });
   return {rows:[...R,...rows.filter(r=>r.pct==null)],from:F.d[i0],to:F.d[n-1],days:n-1-i0}; }
 /* User club causes over the same window: share of the change by term (log split), and subscriber change. null when the user club changed in between. */
-function fan30Causes(){ const F=G.fan30; if(!F||F.y!==G.year||F.d.length<2)return null; const n=F.d.length, i0=Math.max(0,n-1-FAN30_N); let j=i0; while(j<n-1&&!(F.u[j]&&F.u[j][0]===G.user))j++;
-  const a=F.u[j], b=F.u[n-1]; if(!a||!b||j>=n-1||a[0]!==G.user||b[0]!==G.user)return null; const A=F.v[G.user]||[], fa=A[j], fb=A[n-1]; if(fa==null||fb==null)return null;
+function fan30Causes(){ const F=G.fan30; if(G.unemp||!F||F.y!==G.year||F.d.length<2)return null;
+  const n=F.d.length, j=Math.max(0,n-1-FAN30_N);
+  /* The ranking covers the full window. A shorter stint would give its breakdown a different total. */
+  for(let i=j;i<n;i++)if(F.u?.[i]?.[0]!==G.user)return null;
+  const a=F.u[j], b=F.u[n-1], A=F.v[G.user]||[], fa=A[j], fb=A[n-1]; if(fa==null||fb==null)return null;
   const keys=['pop','win','mood','star'], lr=keys.map((k,i)=>Math.log(b[i+1]/a[i+1])), tot=lr.reduce((s,x)=>s+x,0), d=fb-fa;
   const L=Math.abs(tot)>1e-6?d/tot:fa; /* log mean of the two values (LMDI): parts add up to the change and stay bounded when terms cancel */
   const parts=keys.map((k,i)=>({k,v:Math.round(L*lr[i])})); const other=d-parts.reduce((s,x)=>s+x.v,0); /* rounding and city base (year turn only) */

@@ -629,6 +629,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `72f34fef2` stops an unapplied name in one slot from being applied to the same player ID in a different save. Editor windows and menus also close on title or a locked screen. In-game navigation keeps the draft. Reproduced before the fix on desktop. Verified after at 1366 and 390 with disposable slots. [QC history](qc-1213.md).
 - Earlier integration on `edc84bd11` passed static, world/RNG, cold first winter, 40 migration checks, four roster editor and three detailed rating cases, both roster screen sizes, save tabs and all 252 unit tests. See the latest checkpoint for later branches and publication.
 
+## 2026-12-13 · main merge 3eda8d40c
+- [QC history, first-parent revisions, repro steps and test results](qc-1213.md). Pushed and verified directly on main with parent `e79413516`. Both HTML and engine built, static and world parity passed. Latest draft, editor and profile cases passed. Local build `6e99a21894ba9936` verified. Public Worker version unavailable from this network.
+- Full rule run anchored to `3eda8d40c` with 4,808 registered cases. Reproduce with `RULE_SHARD=i/32 JOBS=2 STK=1 node tools/check-logic.js` using a number in place of i. Check the end of the QC history for results and any newer base.
+
 ## 2026-12-13 codex-ready-merge-1213
 
 - Merged asst-renew-1212-ready e0ba945b4 at 294210714 from a295ceed2. Compared ONLY=코치 on both trees. All 189 results matched, including four existing errors in promotion, external offer 11-09zv item 13, playing-coach acceptance and high-school staff selection. ONLY=11-09b passed 39/39. All four individual checks passed on the later edc84bd11.
@@ -637,3 +641,18 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Both supplied browser scripts and Chromium checks of staff, roster, inbox, home and box scores passed at 1366×768 and 390×844. Exercised single/bulk renewal and emulated touch settling. No physical iOS or Android device. Captures stay out of Git.
 - Mobile merge 04407731c. Main 3eda8d40c brought a per-save floating player editor. Its opt-in flow, save isolation and hard/online locks are retained behind one roster toggle.
 - Rechecked both builds, static, the per-save floating editor scenario, full world/RNG identity and both phone and desktop scripts on this merge. Also checked first-use consent, editing the tapped player, turning off edit mode, extra swipes, long and short names, and box-score pagination.
+
+## 2026-12-13 · codex-qc-1213 through c85207f4d
+
+- [Reproductions, original merge hashes, tested revisions and commands](qc-1213.md). Based on `17801f3ca`. The league fan breakdown now requires the current club to span the full comparison window. The selected phone subtab, filter text and wide fan tables stay readable. Use `node tools/check-fan-window-1213.cjs` on the built game.
+- The first broad check found two failures in 151 titles on `3eda8d40c`. Focused replays passed for pitch calibration (4/4), sponsorship (7/7) and the separate high-school tournament identity check. Preserved all 4,814 incoming titles and added one. Also passed two builds, static, full new-game identity, the 252 Node tests and desktop/phone save and staff probes on the respective candidates. See the latest checkpoint in the log for wider coverage. Public Worker release lookup is still blocked from this environment.
+
+## 2026-12-13 · codex-qc-1213 · f268ccff5
+
+- The manual restore point now keeps its own verified body even if another tab saves next. Recheck state after async readback before any retry or change to the saved marker. See [the reproduction and verification log](qc-1213.md). Five receipt cases and both account guards passed. The earlier fan merge passed its five cases, 40 migration checks and the display checks at three widths.
+- Integrated the six new school cases from 63a0cf92b in order. Use the last entry of the linked log for combined QA and public version status.
+
+## 2026-12-13 · codex-qc-1213 · ec921621a and dc7529b0f
+
+- On top of 63a0cf92b, school decisions now retire stale renewal and transfer buttons by school and issue date. Kept all incoming tests plus two new regressions. The [QC log](qc-1213.md) records the red/green save and school cases, 257 passing Node tests, the three viewport checks and the exact engine comparison.
+- 183 distinct rule passes including 11-09b, 12-11 and the school and fan groups. Ladder save and rollback passed 76 browser assertions. The site package has 3,790 assets and five models. Public Worker version still unverified.

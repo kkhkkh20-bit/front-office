@@ -94,7 +94,7 @@ if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()
    고른 탭을 보이는 자리로 옮기고, 옆에 더 있으면 가장자리를 흐린다 */
 function tabRowHints(){
   if(typeof document==='undefined')return;
-  for(const row of document.querySelectorAll('.seg,.itabs,.ptabs,nav.subtabs,.tstrip,.ws-tab-row,.tabs,.chips,.pf-toolbar .qacts-all,.pf-toolbar .ps-actions')){
+  for(const row of document.querySelectorAll('.seg,.itabs,.ptabs,nav.subtabs,nav.sec-row2,.tstrip,.ws-tab-row,.tabs,.chips,.pf-toolbar .qacts-all,.pf-toolbar .ps-actions')){
     if(row.scrollWidth<=row.clientWidth+2){
       if(row.classList.contains('hrow'))row.classList.remove('hrow','more-l','more-r');
       continue;
