@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## gp-agree-1213-ready
+
+- Cafe: agreed SP5 swap snapped back before opening day. Plan screen now reads agreed rot/pen in any period (gpShowRun); games unchanged. Test `12-13 game plan`. 12-06g2 작전 공격 fails on main too.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
