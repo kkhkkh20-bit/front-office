@@ -14,7 +14,7 @@
  - Switching (sponsor-tw-1213, cafe): once in a career, to pitcher or batter only (never back to 이도류), at any age, off-season only. A switched player is final (T.sw set).
    AI clubs re-check on Jan 10 with twRule and switch only when it names the other one-way side or a one-way side for an 이도류. Same rule for every club. */
 const TW_SPLIT=.75, TW_INJ=1.12, TW_DH_FAT=50, TW_DH_EDGE=.5, TW_SCAN_AGE=27, TW_ELITE=51, TW_GAP=6, TW_PBIAS=1; /* sponsor-tw-1213 (cafe): split .6 -> .75; switching has no age/season limit but happens once */
-const TW_GEN_POT=52, TW_GEN_CUR=30, TW_GEN_POT2=48, TW_GEN_CUR2=24, TW_GEN_K=3; /* sponsor-tw-1213: amateur two-way tag only for elite talents on both sides (after the start only) */
+const TW_GEN_POT=52, TW_GEN_CUR=30, TW_GEN_POT2=48, TW_GEN_CUR2=24, TW_GEN_K=2; /* sponsor-tw-1213: amateur two-way tag only for elite talents on both sides (after the start only) */
 const TW_POS=['SS','CF','3B','RF','1B','LF','2B','SS','CF'];
 const twOn=()=>!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!!G&&!!G.aiTruth;
 const twMode=p=>p&&p.tw?p.tw.m:null;
