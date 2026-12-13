@@ -25715,6 +25715,45 @@ T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 
   ok(src.includes('data-tw-scroll')&&css.includes('.colx>table :is(th,td):first-child{position:sticky;left:0'),'첫 열 고정, 열 넘기기 없음');
 });
 
+T('[팬 30일 12-13] 정규시즌 경기일마다 활동 팬을 기록하고 60개로 자르며, 경기 없는 날·같은 날은 건너뛰고 난수를 쓰지 않는다',()=>{ fresh();
+  delete G.fan30; G.day=G.cal.open; for(const t of G.teams)G.sea.rec[t.id]={w:0,l:0,t:0}; prInit();
+  const c0=__rngCalls(), r0=JSON.stringify(G.sea.rec), pop0=G.teams.map(t=>t.pop);
+  fan30Daily(); ok(G.fan30&&G.fan30.y===G.year&&G.fan30.d.length===1,'개막일 기준값 1개');
+  fan30Daily(); ok(G.fan30.d.length===1,'같은 날 두 번 불러도 1개');
+  for(let k=1;k<=75;k++){ G.day++; if(k%7===0){ fan30Daily(); continue; } /* 경기 없는 날 */
+    G.teams.forEach((t,i)=>{ const r=G.sea.rec[t.id]; if((i+k)%3===0||i<2)r.w++; else r.l++; }); if(k%10===0)G.pr.fan=clamp(G.pr.fan+3,0,100); fan30Daily(); }
+  const F=G.fan30, n=F.d.length; ok(n===FAN30_CAP,'상한 60개: '+n); ok(G.teams.every(t=>F.v[t.id].length===n)&&F.u.length===n,'구단별 배열 길이 = 날짜 수');
+  ok(F.d.every((d,i)=>!i||d>F.d[i-1]),'날짜 오름차순'); ok(!F.d.some(d=>(d-G.cal.open)%7===0&&d!==G.cal.open),'경기 없는 날은 기록 안 함');
+  ok(__rngCalls()===c0,'난수 호출 없음'); ok(G.teams.every((t,i)=>t.pop===pop0[i]),'구단 인기 그대로');
+  const R=fan30Rows(); ok(R&&R.days===FAN30_N&&R.rows.length===G.teams.length,'최근 30경기일, 모든 구단'); ok(R.rows.every((r,i)=>!i||r.pct==null||R.rows[i-1].pct>=r.pct),'변화율 순으로 정렬');
+  const top=R.rows[0], bot=R.rows.filter(r=>r.pct!=null).at(-1); ok(top.pct>bot.pct,'이긴 구단과 진 구단의 변화가 다르다: '+top.pct+' / '+bot.pct);
+  const i0=n-1-FAN30_N; G.teams.forEach(t=>{ const r=R.rows.find(x=>x.id===t.id); ok(r.d===F.v[t.id][n-1]-F.v[t.id][i0],'변화 = 마지막 - 30경기일 전: '+t.id); });
+  const C=fan30Causes(); const me=R.rows.find(r=>r.id===G.user); ok(C&&C.d===me.d,'원인 합계 = 우리 변화'); ok(Math.abs(C.parts.reduce((s,x)=>s+x.v,0)+C.other-C.d)===0&&Math.abs(C.other)<=3,'요인 합 + 반올림 = 변화');
+  ok(C.parts.find(x=>x.k==='mood').v>0,'팬 여론이 오른 만큼 팬 여론 몫이 +');
+  G.year++; ok(fan30Rows()===null&&fan30Causes()===null,'새 시즌에는 지난 시즌 기록을 쓰지 않음'); G.year--;
+  const wb=WORLD_BUILD; try{ WORLD_BUILD=1; const s=JSON.stringify(G.fan30); G.day++; G.sea.rec[G.user].w++; fan30Daily(); ok(JSON.stringify(G.fan30)===s,'월드 생성 중에는 기록 안 함'); }finally{ WORLD_BUILD=wb; }
+});
+T('[팬 30일 12-13] 활동 팬은 모든 구단 같은 식(추정 팬 × 구단 인기 × 승률 × 팬 여론 × 스타)이고 관중 별 캐시를 건드리지 않는다',()=>{ fresh();
+  G.day=G.cal.open+20; const a=G.teams[0].id===G.user?G.teams[1].id:G.teams[0].id; G.sea.rec[a]={w:15,l:5,t:0};
+  const t=team(a), b=fan30Base(t), F0=fanSeasonRows()[a].fans; ok(Math.abs(b-F0)<=1,'기준 = 팬 현황 추정 팬');
+  const p=fan30Parts(a); ok(Math.abs(p.win-(.9+(20/30-.5)*1.3)/.9)<1e-9,'15승 5패: 승률 (15+5)/(20+10) 요인'); ok(Math.abs(p.pop-(.82+.3*(t.pop??1))/1.12)<1e-9,'구단 인기 요인');
+  const k0=JSON.stringify(_saC.k), v0=fan30Now(a); ok(JSON.stringify(_saC.k)===k0,'관중 스타 캐시 그대로'); t.pop+=.1; ok(fan30Now(a)>v0,'구단 인기가 오르면 활동 팬도 오른다'); t.pop-=.1;
+  G.sea.rec[a]={w:5,l:15,t:0}; ok(fan30Now(a)<v0,'승률이 내려가면 줄어든다');
+});
+T('[팬 30일 12-13] 예전 저장은 불러온 뒤부터 모으고(소급 없음) 화면은 기록 2개 전엔 안내, 탭·홈 단추·패치노트가 있다',()=>{ fresh();
+  delete G.fan30; G.day=G.cal.open+40; ok(fan30Rows()===null,'기록 없음'); fan30Daily(); ok(G.fan30.d.length===1&&G.fan30.d[0]===G.day,'불러온 날부터 1개'); ok(fan30Rows()===null,'1개로는 비교 안 함');
+  const ui=__src1205k('src/ui/league/37_league_tab.js'), home=__src1205k('src/ui/home/06_home_workspace.js'), pn=__src1205k('src/ui/media/75_patch_notes.js');
+  ok(ui.includes("['fan30','최근 30일']")&&ui.includes('fan-own'),'최근 30일 탭과 우리 구단 강조'); ok(home.includes('fan30Txt()'),'홈 관중 카드에 우리 변화');
+  ok(pn.indexOf("'2026-12-13-fan30'")>0&&pn.indexOf("'2026-12-13-fan30'")<pn.indexOf("{id:'2026-12-13-longrun-fix'"),'패치노트 맨 위');
+  const html=(()=>{ try{ return typeof fan30View==='function'?fan30View():''; }catch(e){ return 'ERR '+e.message; } })(); ok(!/^ERR/.test(html),'화면 함수 오류 없음 '+html.slice(0,80));
+});
+T('[팬 30일 12-13] 실제 진행: 개막 뒤 경기일마다 저절로 쌓이고, 구단마다 변화가 다르며 우리 구단 원인이 나온다',()=>{ fresh(); delete G.fan30;
+  simTo(()=>G.day>=G.cal.open+40); const F=G.fan30; ok(F&&F.y===G.year,'저절로 생김');
+  const games=new Set(); for(const t of G.teams)for(const z of (G.sea.tl[t.id]||[]))games.add(z[5]); const gd=[...games].filter(d=>d<G.day).length;
+  ok(F.d.length>=Math.min(FAN30_CAP,gd)-1&&F.d.length<=gd+1,'경기일 수만큼: '+F.d.length+' / '+gd);
+  const R=fan30Rows(); ok(R&&R.rows.every(r=>r.now>0),'모든 구단 값'); ok(new Set(R.rows.map(r=>r.pct.toFixed(3))).size>3,'구단마다 다른 변화');
+  const C=fan30Causes(); ok(C&&Math.abs(C.other)<=3,'우리 구단 원인 합계');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
