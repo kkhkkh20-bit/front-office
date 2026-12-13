@@ -103,6 +103,8 @@
    #sheet .pf-market-acts .pf-ask{margin:0 var(--space-2);font-style:normal;font-size:var(--fs-body);color:var(--muted)}
    #sheet .pf-market-acts .btn b{font-size:inherit}
    #sheet .pf-board{
+     --pf-map-min:96px;
+     --pf-map-row:calc(var(--pf-map-min) + var(--h-ctl) + var(--space-4));
      display:grid!important;align-items:stretch;height:auto!important;padding:0 0 var(--space-2)!important;
      grid-template-columns:minmax(12rem,1.12fr) minmax(0,2.6fr) minmax(0,1.1fr) minmax(0,1.3fr)!important;
      grid-template-rows:minmax(0,1.37fr) minmax(0,.9fr) minmax(0,.88fr)!important;
@@ -158,12 +160,12 @@
    #sheet .pf-board .trait-line:first-child{border:0}
    #sheet .pf-board .pf-radar .radar{min-height:0!important;flex:1 1 0;height:100%;max-height:none!important;width:100%}
    #sheet .pf-board .pf-rd-key{margin:0}
-   #sheet .pf-board .pf-posfield{height:100%;min-height:136px;gap:0;overflow:visible!important}
+   #sheet .pf-board .pf-posfield{height:100%;min-height:var(--pf-map-row);gap:0;overflow:visible!important}
    #sheet .pf-board .pf-posfield>.row.between{margin-bottom:var(--space-1)!important;gap:var(--space-1)}
    #sheet .pf-board .pf-posfield>.row.between>span{font-size:var(--fs-ctl)}
    #sheet .pf-board .pf-diamond{
      flex:1;position:relative;isolation:isolate;container:diamond/inline-size;
-     width:100%;min-height:96px;max-width:370px;align-self:center;font-variant-numeric:tabular-nums;
+     width:100%;min-height:var(--pf-map-min);max-width:370px;align-self:center;font-variant-numeric:tabular-nums;
    }
    #sheet .pf-board .pf-diamond svg{position:absolute;inset:0;width:100%;height:100%}
    #sheet .pf-board .pf-place{
@@ -176,7 +178,7 @@
    #sheet .pf-board .pf-place.is-main{outline:1.5px solid #f0faf7;font-weight:700}
    #sheet .pf-board .pf-place b{font-size:var(--fs-attribute);line-height:inherit}
    @container diamond (max-width:155px){
-     #sheet .pf-board .pf-place{padding-inline:2px;gap:2px;font-size:11px}
+     #sheet .pf-board .pf-place{padding-inline:var(--hairline);gap:var(--r-sm)}
      #sheet .pf-board .pf-place b{font-size:var(--fs-ctl)}
    }
    #sheet .pf-board .pf-posfield>.row{flex-shrink:0}
@@ -190,7 +192,7 @@
    #sheet .pf-board .pf-attribute-row{padding-inline:var(--r-sm)!important}
  }
  @media(min-width:1100px) and (min-height:675px) and (max-height:764px){
-   #sheet .pf-board{grid-template-rows:minmax(230px,1.4fr) minmax(136px,.9fr) minmax(0,.81fr)!important}
+   #sheet .pf-board{grid-template-rows:minmax(230px,1.4fr) minmax(var(--pf-map-row),.9fr) minmax(0,.81fr)!important}
  }
  @media(max-width:1099px){
    #sheet .pf-identity{display:contents!important}

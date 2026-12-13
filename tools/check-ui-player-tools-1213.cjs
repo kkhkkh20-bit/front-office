@@ -70,7 +70,7 @@ function inspectPositionMap(){
           issues.push(key+' marker overlap '+marker.textContent.trim()+' '+next.textContent.trim());
       }
       const rating=marker.querySelector('b');
-      if(parseFloat(getComputedStyle(marker).fontSize)<11||rating&&parseFloat(getComputedStyle(rating).fontSize)<12)
+      if(parseFloat(getComputedStyle(marker).fontSize)<12||rating&&parseFloat(getComputedStyle(rating).fontSize)<12)
         issues.push(key+' unreadable grade');
     }
     for(const n of field.querySelectorAll('[fill^="url("],[clip-path]')){
