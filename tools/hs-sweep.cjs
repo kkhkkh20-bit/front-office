@@ -24,7 +24,7 @@ const swSnapIf=tag=>{ if(SNAP)SNAP(tag,JSON.stringify(G)); };
 function swInv(){ const Y=G.year, o=dobj(G.day), J=G.hsDir;
   /* permissions */
   if(G.unemp){ if(!/G\.unemp/.test(String(releasePlayer)))swRec('PERM_PRO','wrong rule','releasePlayer has no G.unemp guard: an unemployed/HS-director user can still release players of the old club (team G.user='+G.user+')');
-    if(!/G\.unemp/.test(String(talk)))swRec('PERM_PRO','wrong rule','talk() has no G.unemp guard: 면담 with old-club players while unemployed');
+    { const p=Object.values(G.players).find(q=>q.team===G.user); const r=p?talk(p.id,'praise'):null; if(p&&!(r&&r.msg&&/없어/.test(r.msg)))swRec('PERM_PRO','wrong rule','talk() is not refused while unemployed: 면담 with old-club players'); }
     if(!/G\.unemp/.test(String(proposeTrade))&&!/G\.unemp/.test(String(tradePreflight)))swRec('PERM_PRO','wrong rule','proposeTrade/tradePreflight have no G.unemp guard');
   } else { const n=Object.keys(schList())[0]; const w=hsDirWhy(n); if(!w)swRec('PERM_HS','wrong rule','hsDirWhy allows taking a school while employed'); if(hsDirOpenings().length)swRec('PERM_HS','wrong rule','hsDirOpenings non-empty while employed');
     if(J)swRec('PERM_HS','save-breaker','G.hsDir set while employed as pro GM ('+J.n+')'); }
@@ -59,7 +59,7 @@ function swSaveLoad(){ const s=JSON.stringify(G), c0=calls; let g2; try{ g2=JSON
   const s1=JSON.stringify(G); try{ migrateDraft(); }catch(e){} const s2=JSON.stringify(G); if(s1!==s2){ let i=0; while(i<s1.length&&s1[i]===s2[i])i++; swRec('SAVE_IDEM','save-breaker','second load migration changes the save near: '+s1.slice(Math.max(0,i-80),i+40)); } }
 let swExN=0;
 function swDay(){ let ok=false; try{ ok=step(); swExN=0; }catch(e){ swExN++; swRec('EXC','crash','day step threw: '+(e.stack||e).toString().split('\n').slice(0,3).join(' | ')); try{ advance('day'); ok=true; }catch(e2){ } if(swExN>3)throw new Error('aborted after repeated exceptions'); }
-  if(!ok){ try{ if(/로스터가/.test(blocker()||'')){ rostDelegate(); ok=step(); } }catch(e){} }
+  if(!ok){ try{ if(/로스터가/.test(blocker()||'')){ (G.auto=G.auto||{}).rost=true; rostDelegate(); ok=step(); } }catch(e){} }
   if(!ok){ let b=null; try{ b=blocker(); }catch(e){} swRec('STALL','crash','swDay did not advance: '+(b||'no blocker text')); return false; }
   try{ swInv(); }catch(e){ swRec('INV_EXC','crash','invariant probe threw (engine helper crashed): '+(e.stack||e).toString().split('\n').slice(0,2).join(' | ')); }
   const o=dobj(G.day); if(o.d===1&&o.m%2===0)swSaveLoad(); return true; }
@@ -73,7 +73,7 @@ try{
   if(PATH==='a'||PATH==='c'){ const w=resignGM(); if(w)swRec('RESIGN','wrong rule','resignGM failed at start: '+w); swTakeHs();
     if(PATH==='a')swRunDays(()=>G.year>=swY0+2,800);
     else { swRunDays(()=>G.year===swY0+1&&dobj(G.day).m>=7,600); const tid=G.teams.map(t=>t.id).find(t=>t!==G.unemp.from)??G.teams[0].id; const j=jobOffer(tid,false); swSnapIf('beforePro'); const r=jobAnswer(jobRef(j),true); if(r&&!/이동|수락/.test(r)&&G.unemp)swRec('BACK_PRO','wrong rule','jobAnswer did not move the user: '+r);
-      if(G.hsDir)swRec('BACK_PRO','save-breaker','G.hsDir still set after taking a pro job'); if(G.unemp)swRec('BACK_PRO','save-breaker','G.unemp still set after taking a pro job'); swSnapIf('afterPro'); swRunDays(()=>G.year>=swY0+3,600); } }
+      swDay(); if(G.hsDir)swRec('BACK_PRO','save-breaker','G.hsDir still set the day after taking a pro job (hsDirDaily should leave)'); if(G.unemp)swRec('BACK_PRO','save-breaker','G.unemp still set after taking a pro job'); swSnapIf('afterPro'); swRunDays(()=>G.year>=swY0+3,600); } }
   else if(PATH==='e'||PATH==='f'){ const w=resignGM(); if(w)swRec('RESIGN','wrong rule','resignGM failed at start: '+w); swTakeHs();
     if(PATH==='e'){ /* stress: max fee, 3 assistants, deep deficit, monthly policy asks, a paid camp */ const J=G.hsDir; if(J){ hsdSetFee(70); hsdSetAst(3); J.bud=-3000; }
       const asks=[{ace:90,fr:'high',pri:'lg',bal:'dev'},{ace:105,fr:'low',pri:'nat',bal:'win'}]; let k=0;

@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## hs-audit-1213-ready
+
+- [HS sweep audit](hs-audit-1213.md): 12 runs, no HS crash/save-breaker; draft-day member cache fixed; 5 design problems + proposals for the owner.
+
 ## staff-ui-1213-ready
 
 - Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
@@ -86,14 +90,3 @@ Updated 2026-12-13.
 
 - Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
 
-## pitch-calib-1212-ready
-
-- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
-
-## screens-1213-ready
-
-- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
-
-## fgn-guide-1212-ready
-
-- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).
