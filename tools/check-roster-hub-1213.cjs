@@ -136,7 +136,7 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.evaluate(()=>{ UI.hub=null; A.tsGo('fopatch'); });
       assert.equal(await page.locator('[data-a=hubOpenTitle]').count(),1);
       /* ---- start a game from the downloaded .fopatch: ladder and Front Cup refuse it with a one-line reason ---- */
-      await page.evaluate(()=>{ UI.hub=null; A.rsOpen(); UI.rs.tab='lib'; });
+      await page.evaluate(async()=>{ UI.hub=null; A.rsOpen(); UI.rs.tab='lib'; await rsLibLoad(); const r=UI.rs.lib.find(x=>x.kind==='fopatch'); if(r)A.rsPick(r.id); });
       await page.waitForFunction(()=>UI.rs&&UI.rs.preview,null,{timeout:180000});
       const st=await page.evaluate(()=>{ A.rsGo(); const tid=UI.world.teams.find(t=>!t.indie).id; A.startGo(tid); return {k:G&&G.edited&&G.edited.k,ul:ulEdited(),cup:cupEdited(),msg:EDITED_PATCH_MSG}; });
       assert.ok(st.k&&st.k.includes('patch'),'started game marked '+JSON.stringify(st));
