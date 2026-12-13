@@ -651,7 +651,10 @@ function headerBudgetAlert(cash,over){
   const detail=over.length?over.join('·')+' 예산 초과':'';
   const label=(cash<0?'현금 -'+money(-cash):'예산 초과');
   const hint=[cash<0?label:'',detail,'예산은 올해 쓰기로 정한 한도입니다. 재정 화면에서 확인하세요.'].filter(Boolean).join(' · ');
-  return `<button class="chipn lk bud" data-a="go" data-v="club:fin" title="${esc(hint)}" aria-label="${esc(hint)}"><span class="bud-alert">${esc(label)}</span></button>`;
+  // Keep the full balance available to assistive tech and the finance link.
+  // Allow the debt caption and amount to stack beside the date on small phones.
+  const content=cash<0?`현금 <b>-${esc(wide()?money(-cash):moneyShort(-cash))}</b>`:esc(label);
+  return `<button class="chipn lk bud" data-a="go" data-v="club:fin" title="${esc(hint)}" aria-label="${esc(hint)}"><span class="bud-alert">${content}</span></button>`;
 }
 function metaChips(context=false){ const t=team(G.user); const per=period(); const ci=capInfo(G.user); const r=myRec(); const c=[];
   if((per==='season'||per==='post')&&!wide())c.push(sumStrip(r)); /* owner 12-13: PC top bar drops rank/record (home and standings show them); phones keep it. 12-11 owner (UI reference mockup 1): rank · record · run difference · streak strip (old: "w-l · n위" chip) */

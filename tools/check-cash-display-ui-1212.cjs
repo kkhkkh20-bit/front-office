@@ -16,6 +16,8 @@ async function phoneHeader(page) {
         const bar=document.querySelector('#app .top .tbar'), q=s=>bar.querySelector(s);
         const title=q('.club>div>b'), date=q('.club>div>span');
         const fits=e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth&&e.scrollHeight<=e.clientHeight+1;
+        // 12-13: always-on figures → full budget on money pages, actionable debt alert elsewhere.
+        const budget=q('.hbud :is(.bud-s,.bud-alert)');
         const controls=['.clubbtn','.hbud','.gsearch-toggle','.calbtn','.goset .continue','.advdrop'];
         const missed=controls.filter(sel=>{
           const e=q(sel), r=e?.getBoundingClientRect();
@@ -23,12 +25,16 @@ async function phoneHeader(page) {
             !e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
         });
         return {date:date.innerText, title:title.innerText, fits:fits(date)&&fits(title),
-          budget:q('.hbud .bud-s').innerText, missed, height:bar.offsetHeight,
+          budget:budget.innerText, budgetLabel:q('.hbud').getAttribute('aria-label'), budgetKind:budget.className,
+          fitsBudget:fits(q('.hbud'))&&fits(budget), missed, height:bar.offsetHeight,
           overflow:document.scrollingElement.scrollWidth-innerWidth};
       });
       const why=width+' '+tab+' '+JSON.stringify(state);
       assert.match(state.date,/10\/28/,why);
       assert.match(state.budget,/현금\s*-178억/,why);
+      assert.match(state.budgetLabel,/현금\s*-178\.44억/,why);
+      assert.equal(state.budgetKind,tab==='trade'?'bud-s':'bud-alert',why);
+      assert.ok(state.fitsBudget,why);
       assert.ok(state.fits&&state.height<=56&&state.overflow<=1,why);
       assert.deepEqual(state.missed,[],why);
       if(tab==='trade'){
@@ -37,10 +43,12 @@ async function phoneHeader(page) {
           const r=b.getBoundingClientRect(),text=document.createRange();
           text.selectNodeContents(b);
           const t=text.getBoundingClientRect();
-          return {label:b.innerText,ok:t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1&&
+          return {label:b.innerText,long:b.title||b.innerText,ok:t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1&&
             r.left>=0&&r.right<=innerWidth+1&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
         }));
-        assert.deepEqual(tabs.map(t=>t.label),['데려올 선수 찾기','내 선수를 제안하기','받은 제안 확인','거래 기록'],why);
+        // Full wording → equal-width short labels. Retain the original description on every tab.
+        assert.deepEqual(tabs.map(t=>t.label),['선수 찾기','선수 제안','받은 제안','거래 기록'],why);
+        assert.deepEqual(tabs.map(t=>t.long),['데려올 선수 찾기','내 선수를 제안하기','받은 제안 확인','거래 기록'],why);
         assert.ok(tabs.every(t=>t.ok),width+' trade '+JSON.stringify(tabs));
       }
       if(process.env.SHOT&&[320,360,390].includes(width)){
