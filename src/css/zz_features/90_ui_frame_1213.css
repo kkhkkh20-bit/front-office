@@ -118,6 +118,23 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app .seg:not(.itabs)>button:not(#_){border-right:0!important;border-radius:var(--r)!important}
 :is(#app,#sheet,#cfm) :is(.btn,.chips button,.seg>button,select,.pgr button):focus:not(:focus-visible){outline:none!important}
 :is(#app,#sheet,#cfm) :is(.btn,.chips button,.seg>button,select,.pgr button):focus-visible{outline:2px solid var(--focus,#6cb6ff)!important;outline-offset:1px}
+#app .rcp-bar .rcp-r{display:flex;gap:6px;align-items:center}
+/* 12-13 owner: L1 strip is one band; tabs exactly fill it (no cells sticking out) */
+#app .fm-sub{min-height:var(--h-bar)!important;padding-block:0!important;background:var(--fr-head)!important;align-items:stretch!important}
+#app .fm-sub nav.subtabs{margin:0!important;padding:0!important;height:var(--h-bar)!important;min-height:0!important}
+#app nav.subtabs button:not(#_){margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+/* 12-13 owner: blue ? looks odd -> neutral */
+#app .helpbtn,#app .tophelp{background:transparent!important;border:1px solid var(--fr-line2)!important;color:var(--muted,#9aa7b4)!important;box-shadow:none!important}
+#app .helpbtn.on,#app .tophelp.on{color:#fff!important;background:var(--fr-chip)!important}
+/* 12-13 owner: no tinted "key" columns (read as a filter); rating column centered */
+#app .roster-list table.rt :is(th,td):is(.rtc-cur,.rtc-fut,.rtc-ops,.rtc-era,.rtc-war,.rtc-sal,.rtc-ct){background-image:none!important}
+#app table.rt :is(th,td).rtc-cur{text-align:center!important;padding-left:6px!important;padding-right:6px!important}
+/* 12-13 owner: F?/연 symbols make names too long -> hidden in roster name cell (to become a filter option) */
+#app table.rt td.rtc-name .rsyms{display:none!important}
+#app .roster-list .rsym-leg,#app .roster-list .rt-symleg{display:none!important}
+#app .rcnt .rcnt-ed{margin-left:auto}
+#app .rcnt .rcnt-ed{white-space:nowrap;flex:0 0 auto}
+@media(max-width:700px){#app .rcnt .rcnt-ed .ed-t{display:none}#app .rcnt .rcnt-ed{min-width:var(--h-ctl)}}
 
 /* Keep the title slot surface and the other-actions menu usable at either width. */
 .save-slot{position:relative;overflow-wrap:anywhere}

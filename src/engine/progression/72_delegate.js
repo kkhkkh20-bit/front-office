@@ -100,9 +100,13 @@ function autoFre(){ const C=G.contract; if(!C||C.done)return; C.freTry=G.day; le
   const agreed=id=>!!(C.fre&&C.fre[id]&&C.fre[id].ok); let g=0; while(fReCapInfo().over>0&&g++<4){ const k=C.foreignEnd.map(id=>G.players[id]).filter(p=>p&&p.foreign==='용병'&&!C.foreignDrop.includes(p.id)).sort((a,b)=>agreed(a.id)-agreed(b.id)||ovr(a)-ovr(b))[0]; if(!k)break; C.foreignDrop.push(k.id);
     if(agreed(k.id)){ C.fre[k.id].ok=false; C.fre[k.id].cut=G.day; L.push(`${k.name}: 이미 합의했지만 총액 한도로 결별(합의 취소)`); } else L.push(`${k.name}: 총액 한도로 결별`); }
   if(!fail)C.freAuto=G.day; /* 실패한 선수가 있으면 다음 날 다시 시도(검수 11-07) */
-  if(L.length){ autoLogAdd('외국인 재계약(운영팀)',L.join(' · ')); note('연봉',`운영팀이 외국인 재계약을 처리했습니다.\n${L.join('\n')}`); } }
+  if(L.length){ autoLogAdd('외국인 재계약(운영팀)',L.join(' · ')); note('연봉',`운영팀이 ${autoFreStatus()}\n${L.join('\n')}`); } }
 /* 남은 외국인 재계약 결정(결별도 합의도 안 한 선수). 외국인 위임을 껐더라도 이게 없으면 국내 연봉 확정을 미루지 않는다(리뷰 2026-11-01) */
 function fRePending(){ const C=G.contract; if(!C||C.done)return []; return C.foreignEnd.filter(id=>{ const p=G.players[id]; return p&&p.team===G.user&&!C.foreignDrop.includes(id)&&!(C.fre&&C.fre[id]&&C.fre[id].ok); }); }
+function autoFreStatus(){
+  const pending=fRePending().length;
+  return pending?`외국인 재계약을 진행 중입니다. 남은 ${pending}명은 다음 날 다시 검토합니다`:'외국인 재계약을 처리했습니다';
+}
 function autoConfirm(){ const C=G.contract; if(!C||C.done)return; if(!autoOn('sal'))return; if(C.salR1&&!C.salR2&&C.salR1!==G.day){ try{ autoSalRound(false); }catch(e){} } /* 확정 전에 2차 제시를 빠뜨리지 않는다 */
   if((!C.salR1||!C.salR2)&&Object.values(C.neg||{}).some(n=>n.st==='open')){ C.autoWait={d:G.day,why:'연봉 협상 2차 제시를 한 뒤(다음 날) 확정합니다'}; return; } /* 오늘 1차를 했으면 2차를 건너뛰고 확정하지 않는다(검수 11-07) */
   if(autoOn('fre')&&fRePending().length&&C.freTry!==G.day)try{ autoFre(); }catch(e){} /* 외국인 위임: 실패한 선수는 다시 시도한 뒤에만 확정 */
@@ -163,7 +167,7 @@ function autoRaid(){ if(!autoOn('raid'))return; for(const r of [...(G.stRaid||[]
 const AUTO_WHO={domfa:'운영팀',ownct:'운영팀',aitrade:'운영팀',cvac:'운영팀',svac:'운영팀',sal:'운영팀',fre:'운영팀',fhire:'운영팀',ev:'비서',ptalk:'코칭스태프',mgr:'비서',inv:'비서',scout:'스카우트팀장',tro:'부단장',raid:'운영팀',schg:'운영팀',sisv:'운영팀',stalk:'운영팀'};
 function autoNow(k){ const C=G.contract; const out=[];
   if(k==='sal'&&C&&!C.done&&!C.salR1&&G.day>=dnum(C.y,12,5)){ autoSalRound(true); out.push('연봉 협상 1차 제시를 마쳤습니다'); } /* 1차는 한 번만(예약 처리와 겹치지 않게). 12월 5일 전에 맡기면 그날 제시 */ /* 맡기기를 반복해도 강제 제시는 주 1회 */
-  if(k==='fre'&&C&&!C.done){ const d0=C.foreignDrop.length; if(C.freTry!==G.day)autoFre(); /* 하루 한 번만 제시(가져왔다 다시 넘겨도 같은 날 재시도를 다 쓰지 않게, 검수 11-07) */ const cut=C.foreignDrop.slice(d0).map(id=>G.players[id]).filter(Boolean); out.push(`외국인 재계약을 처리했습니다${cut.length?`(결별: ${cut.map(p=>p.name).join(', ')})`:''}`); }
+  if(k==='fre'&&C&&!C.done){ const d0=C.foreignDrop.length; if(C.freTry!==G.day)autoFre(); /* 하루 한 번만 제시(가져왔다 다시 넘겨도 같은 날 재시도를 다 쓰지 않게, 검수 11-07) */ const cut=C.foreignDrop.slice(d0).map(id=>G.players[id]).filter(Boolean); out.push(`${C.foreignEnd.length?autoFreStatus():'지금은 외국인 재계약 대상이 없습니다'}${cut.length?` (결별: ${cut.map(p=>p.name).join(', ')})`:''}`); }
   if(k==='tro'){ for(const o of [...(G.offers||[])])autoTradeOffer(o); out.push('받은 트레이드 제안을 정리했습니다'); }
   if(k==='raid'){ autoRaid(); out.push('스태프 영입 제안에 대응했습니다'); }
   if(k==='cvac'){ const L=coachVacUser('코치진 공백 보강(위임)'); out.push(L.length?`빈 코치 자리 ${L.length}곳을 채웠습니다(${L.map(c=>`${CROLE[c.role].l} ${c.name}`).join(', ')})`:'지금은 빈 코치 자리가 없습니다'); }
