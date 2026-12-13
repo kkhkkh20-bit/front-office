@@ -184,6 +184,40 @@ function coveredMenuItems(menu){
       assert.deepEqual((await attempt()).slice(0,4),[true,false,'latest',false],'a deliberate second click resumes the committed game');
       assert.deepEqual(await first.evaluate(()=>[SAVE_CONFL,SAVE_ERR,!!document.querySelector('#save-status [role=alert]')]),
         [false,'',false],'opening the committed game must clear its retired conflict alert');
+      // Floating windows can follow navigation within one save. Player IDs can recur in other saves.
+      const editor=await first.evaluate(async()=>{
+        G.cfg=G.cfg||{}; G.cfg.edrAck=true;
+        const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&!q.prospect);
+        if(!p||!await saveCurrentConfirmed())throw Error(SAVE_ERR||'cannot prepare editor');
+        A.edrPP(p.id);
+        const name=document.querySelector('#edr-pp [data-tc$="|name"]');
+        if(!name)throw Error('player editor did not open');
+        name.value='임시변경'; name.dispatchEvent(new Event('input',{bubbles:true}));
+        A.go('roster:list');
+        const kept=!!(UI.edrPP?.pend[p.id]?.name==='임시변경'&&document.getElementById('edr-pp'));
+        await A.slotLoad(2);
+        const other=G.players[p.id],original=other?.name;
+        const stale=[!!UI.edrPP,!!document.getElementById('edr-pp')];
+        A.ppApply(); // A delayed click must not apply a draft from the previous save.
+        const moved=[curSlot(),G.slotProbe,!!other,!!original&&other.name===original];
+        G.cfg=G.cfg||{}; G.cfg.edrAck=true;
+        if(!await saveCurrentConfirmed())throw Error(SAVE_ERR);
+        // Keep the same save and move into a view where the editor is disabled.
+        const tab=UI.tab;
+        edrEntOpen('s:'+G.user);
+        const staff=!!(UI.edrFl&&document.getElementById('edr-fl'));
+        UI.tab='uld'; uiSaveSync();
+        const locked=[staff,!!UI.edrFl,!!document.getElementById('edr-fl')];
+        UI.tab=tab;
+        edrEntOpen('c:'+G.user); A.edrMenuOpen(); cxOpen('p:'+p.id,8,8);
+        const opened=!!(UI.edrFl&&UI.edrMenu&&UI.edrCx);
+        A.toTitle();
+        const title=[!!UI.title,!!UI.edrFl,!!UI.edrMenu,!!UI.edrCx,
+          !!document.querySelector('#edr-pp,#edr-fl,#edr-menu,#edr-cx')];
+        return {kept,stale,moved,locked,opened,title};
+      });
+      assert.deepEqual(editor,{kept:true,stale:[false,false],moved:[2,'other',true,true],
+        locked:[true,false,false],opened:true,title:[true,false,false,false,false]},'editor state must follow only its own game '+JSON.stringify(editor));
       assert.deepEqual(errors,[]);
       console.log(width+'×'+height+' PASS latest selected save across tabs');
       await context.close();
