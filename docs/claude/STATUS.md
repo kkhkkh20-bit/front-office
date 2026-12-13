@@ -2,6 +2,8 @@
 
 Updated 2026-12-13.
 
+- Staff renewals and mobile UI checks in HANDOFF.md.
+
 ## fopatch-skip-1213-ready
 
 - Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
