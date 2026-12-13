@@ -14,7 +14,7 @@
 }
 /* On narrow phones keep the current date beside the three budget lines. */
 @media(max-width:420px){
- #app .top .tbar:has(>.hbud)>.club b:has(.cb-hm){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:14px}
+ #app .top .tbar:has(>.hbud)>.club b:has(.cb-hm){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:16px}
  #app .top .tbar:has(>.hbud){gap:2px}
 }
 @media(max-width:380px){
