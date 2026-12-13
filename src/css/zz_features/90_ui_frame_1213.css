@@ -151,3 +151,13 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 /* Player cell (owner 12-13): face + name + tags; position and age sit in their own columns. */
 #app .pm-n .pm-tags{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
 #app td.tf-pos{white-space:nowrap}
+
+/* Roster (owner 12-13, FM squad list): 번호 | 상태 | 이름 (face + name only). 번호 and 이름 stay pinned when the table scrolls sideways. */
+#app table.rt :is(th,td).rtc-no{width:28px;min-width:28px;max-width:28px;padding-left:2px!important;padding-right:4px!important;text-align:right!important;color:var(--muted,#93a3b4);font-variant-numeric:tabular-nums}
+#app .tw table.rt :is(th,td).rtc-name{position:sticky;left:28px;z-index:2;background:var(--panel)}
+#app table.rt :is(th,td).rtc-st{white-space:nowrap;padding-left:2px!important;padding-right:2px!important}
+#app table.rt td.rtc-st .pill.rst{padding:0 2px!important;min-width:14px;justify-content:center;cursor:help;letter-spacing:-.04em}
+#app table.rt td.rtc-st .pill.rst+.pill.rst{margin-left:1px}
+#app table.rt td.rtc-name .pn{display:flex;align-items:center;gap:6px;min-width:0}
+#app .roster-list table.rt td.rtc-name .pn:not(#_){min-width:100px;max-width:132px}
+#app table.rt td.rtc-name .rt-player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
