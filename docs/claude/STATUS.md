@@ -50,9 +50,9 @@ Updated 2026-12-13.
 
 - Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
 
-## delegate-check-1212-ready
+## delegate-defaults-1213-ready
 
-- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
+- Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
 
 ## review89-fix-1212-ready
 
@@ -78,9 +78,9 @@ Updated 2026-12-13.
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
-## trait-show-1212-ready
+## screens-1213-ready
 
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
 
 ## fgn-guide-1212-ready
 
