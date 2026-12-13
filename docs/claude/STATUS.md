@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## stat-real-1213-ready
+
+- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+
 ## review2-records-1213-ready
 
 - [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
@@ -12,7 +16,7 @@ Updated 2026-12-13.
 
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
 
 ## main-green-1212-ready
 
