@@ -214,7 +214,21 @@ function wobaOf(h){ const ab=h.ab||0, bb=h.bb||0, sf=h.sf||0,hbp=h.hbp||0, den=a
 /* 개인 기록을 압축하거나 리그에서 떠날 때 빠지는 연도별 퓨처스 타격 합계를 보존한다.
    호출자는 실제로 없애는 원본 연도 행만 넘긴다. 여러 해 합산(y2)은 연도별로 추정 배분하지 않는다. */
 const FUT_LEAGUE_K=['ab','bb','hbp','sf','h','d','tr','hr','r'];
-function futLeagueCarry(p,rows){if(!p||p.isP)return;for(const x of rows||[]){if(x.lvl!=='퓨처스'||x.y2||!Number.isInteger(x.y))continue;const F=G.futGone=G.futGone||{},o=F[x.y]=F[x.y]||{};for(const k of FUT_LEAGUE_K)o[k]=(o[k]||0)+(x[k]||0);}_lgbC={k:'',m:{}};}
+// Old departed-player totals did not retain PA. Use only the events still present.
+function leaguePA(h){return h.pa??((h.ab||0)+(h.bb||0)+(h.hbp||0)+(h.sf||0));}
+function realBatYear(y){return !WORLD_BUILD&&y>=(G.startY??-Infinity);}
+function futLeagueCarry(p,rows){
+  if(!p||p.isP)return;
+  for(const x of rows||[]){
+    if(x.lvl!=='퓨처스'||x.y2||!Number.isInteger(x.y))continue;
+    const real=realBatYear(x.y);
+    if(real&&(x.pre||x.src==='import'))continue;
+    const F=G.futGone=G.futGone||{},o=F[x.y]=F[x.y]||{};
+    if(real)o.pa=leaguePA(o)+leaguePA(x);
+    for(const k of FUT_LEAGUE_K)o[k]=(o[k]||0)+(x[k]||0);
+  }
+  _lgbC={k:'',m:{}};
+}
 let _lgbC={k:'',m:{}};
 /* 2군 기록 압축(compactPlayers)의 여러 해 합산 줄(y2): 한 해 리그 기준으로 다시 계산하면 통산 WAR·wRC+가 압축만으로 바뀐다(검수 11-17 #209·#210).
    합칠 때 연도별 WAR 합과 wRC+×타석 합을 h.agg={war,ws,wn}에 남긴다. 객체라 addTo(숫자만 더함) 합계에 섞이지 않는다.
@@ -232,9 +246,44 @@ function futAggFix(){ if(!G||!G.players)return 0; let n=0;
       let ws=0, wn=0; if(!p.isP&&h.pa){ const w=wobaOf(h); let a=0,b=0,c=0,k=0; for(let y=h.y;y<=h.y2;y++){ const L=lgBat(y,'퓨처스'); if(!(L.rpa>0))continue; a+=L.woba; b+=L.scale; c+=L.rpa; k++; } if(w!=null&&k){ const v=Math.round(100*((w-a/k)/(b/k)+c/k)/(c/k)); ws=v*h.pa; wn=h.pa; } }
       h.agg={war,ws,wn,est:1}; n++; } }
   return n; }
-function lgBat(y,lvl,recorded){ lvl=lvl||'1군'; const L0=G.lg&&G.lg[y]; if(!recorded&&lvl==='1군'&&L0&&L0.woba&&y<G.year)return L0; const k=G.year+':'+G.day+':'+(G.games?G.games.length:0); if(_lgbC.k!==k||_lgbC.g!==G)_lgbC={k,m:{},g:G}; /* 세이브가 바뀌면 다시 계산(검수 11-07) */ const ck=y+':'+lvl; if(!recorded&&_lgbC.m[ck])return _lgbC.m[ck];
-  let ab=0,bb=0,hbp=0,sf=0,h=0,d=0,tr=0,hr=0,r=0; const add=x=>{ ab+=x.ab||0; bb+=x.bb||0;hbp+=x.hbp||0; sf+=x.sf||0; h+=x.h||0; d+=x.d||0; tr+=x.tr||0; hr+=x.hr||0; r+=x.r||0; }; if(recorded){ for(const x of recorded)add(x); } else if(lvl==='1군'){ for(const z of y1Rows(y))if(!z.isP)add(z.h); } else { for(const p of Object.values(G.players)){ if(p.isP||!p.hist)continue; for(const x of p.hist){ if(x.y!==y||x.lvl!==lvl||x.y2)continue; add(x); } } const g=lvl==='퓨처스'&&G.futGone&&G.futGone[y]; if(g)add(g); } /* 떠난 선수와 개인 기록 압축으로 빠진 연도 행도 리그 합계에 남긴다. */
-  const T={ab,bb,hbp,sf,h,d,tr,hr}; const pa=ab+bb+hbp+sf; const woba=pa?wobaOf(T):.32, obp=pa?(h+bb+hbp)/pa:.33; const o={woba,scale:Math.max(.8,woba/Math.max(.2,obp)),rpa:pa?r/pa:.12}; /* 표본이 없을 때만 기본값, 실제 0은 0(검수 11-07) */ if(!recorded)_lgbC.m[ck]=o; return o; }
+function lgBat(y,lvl,recorded){
+  lvl=lvl||'1군';
+  const real=realBatYear(y);
+  const frozen=!recorded&&lvl==='1군'&&y<G.year&&G.lg?.[y];
+  if(frozen?.woba&&(!real||frozen.pa!=null))return frozen;
+  const k=[G.year,G.day,G.games?.length,real].join(':');
+  if(_lgbC.k!==k||_lgbC.g!==G)_lgbC={k,m:{},g:G};
+  const ck=y+':'+lvl;
+  if(!recorded&&_lgbC.m[ck])return _lgbC.m[ck];
+  const T={};
+  let pa=0;
+  const add=x=>{
+    if(real&&(x.pre||x.src==='import'))return;
+    pa+=leaguePA(x);
+    for(const key of FUT_LEAGUE_K)T[key]=(T[key]||0)+(x[key]||0);
+  };
+  if(recorded){
+    for(const x of recorded)add(x);
+  }else if(lvl==='1군'){
+    for(const z of y1Rows(y))if(!z.isP)add(z.h);
+  }else{
+    for(const p of Object.values(G.players)){
+      if(p.isP||!p.hist)continue;
+      for(const x of p.hist)if(x.y===y&&x.lvl===lvl&&!x.y2)add(x);
+    }
+    const g=lvl==='퓨처스'&&G.futGone?.[y];
+    if(g)add(g);
+  }
+  // Sacrifice bunts count toward runs per PA, but not toward OBP or wOBA.
+  const den=(T.ab||0)+(T.bb||0)+(T.hbp||0)+(T.sf||0);
+  const woba=den?wobaOf(T):.32,obp=den?(T.h+T.bb+T.hbp)/den:.33;
+  const n=real?pa:den;
+  let o={pa,woba,scale:Math.max(.8,woba/Math.max(.2,obp)),rpa:n?T.r/n:real?null:.12};
+  // Correct old snapshots on read only when the surviving rows reproduce their baseline.
+  if(frozen?.woba)o=den&&frozen.rpa===T.r/den&&frozen.woba===woba?{...frozen,rpa:o.rpa}:frozen;
+  if(!recorded)_lgbC.m[ck]=o;
+  return o;
+}
 function wrcPlus(h,y){ if(!h||!h.pa)return null; const yy=y??h.y; if(typeof yy!=='number')return null; const w=wobaOf(h); if(w==null)return null; const L=lgBat(yy,h.lvl==='퓨처스'?'퓨처스':'1군'); if(!(L.rpa>0))return null; return Math.round(100*((w-L.woba)/L.scale+L.rpa)/L.rpa); } /* 퓨처스 기록은 퓨처스 리그 기준 */
 /* 여러 시즌 wRC+: 시즌별 값을 타석으로 가중 평균(통산·최근 3년 합계용) */
 function wrcMulti(L){ let a=0,n=0; for(const h of L){ if(h.src==='import')continue; if(h.y2){ const g=futAgg(h); if(g&&g.wn){ a+=g.ws; n+=g.wn; } continue; } /* 여러 해 합산 줄: 연도별 wRC+×타석 합(검수 11-17 #210) */ const w=wrcPlus(h,h.y); if(w==null)continue; a+=w*h.pa; n+=h.pa; } return n?Math.round(a/n):null; }
@@ -250,7 +299,7 @@ function updateLg(y){
   const ab=s(bl,'ab'),H=s(bl,'h'),bb=s(bl,'bb'),hbp=s(bl,'hbp'),pa=ab+bb+hbp+s(bl,'sf'),tb=s(bl,'h')+s(bl,'d')+2*s(bl,'tr')+3*s(bl,'hr');
   const outs=s(pl,'outs'),er=s(pl,'er');
   if(!G.lg)G.lg={};
-  G.lg[y]={ops:pa&&ab?(H+bb+hbp)/pa+tb/ab:.72, era:outs?er*27/outs:4.5}; try{ _lgbC={k:'',m:{}}; const W=lgBat(y); Object.assign(G.lg[y],{woba:W.woba,scale:W.scale,rpa:W.rpa}); }catch(e){} /* wRC+ 기준(시즌이 끝나면 고정) */ if(!WORLD_BUILD){ _warLeague.m?.delete(y+':1군'); G.lg[y].war=warLeague(y); } try{ archWarSync(y); }catch(e){}
+  G.lg[y]={ops:pa&&ab?(H+bb+hbp)/pa+tb/ab:.72, era:outs?er*27/outs:4.5}; try{ _lgbC={k:'',m:{}}; const W=lgBat(y); Object.assign(G.lg[y],{woba:W.woba,scale:W.scale,rpa:W.rpa}); if(realBatYear(y))G.lg[y].pa=W.pa; }catch(e){} /* wRC+ 기준(시즌이 끝나면 고정) */ if(!WORLD_BUILD){ _warLeague.m?.delete(y+':1군'); G.lg[y].war=warLeague(y); } try{ archWarSync(y); }catch(e){}
 }
 
 /* ===== 주간 파워랭킹(OOTP Power Rankings 참고): 정규시즌 매주 월요일. 시즌 승률·피타고리안 기대 승률(득실점)·최근 10경기·현재 전력(teamRating)을 섞고,
