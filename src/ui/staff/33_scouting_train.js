@@ -46,9 +46,9 @@ function campView(){ const ct=inTabs('cmap',[['home','1군 홈구장'],['farm','
   const note=ct.cur==='farm'?'1군과 2군이 함께 쓰는 훈련 단지입니다. 2군 구장과 숙소는 주로 2군과 젊은 선수에게 효과가 있습니다.':'홈구장과 클럽하우스, 원정 버스를 볼 수 있습니다. 성장과 부상에 영향을 주는 시설은 구단 훈련 단지에 있습니다.';
   return ct.bar+`<section class="card campc" data-ws-fixed><div class="row between cp-heading"><h2 class="sec">${ct.cur==='farm'?esc(team(G.user).city)+' 구단 훈련 단지':esc(stadName(G.user))} ${hiI(note)}</h2>
     ${UI.cz?'<button class="btn small" data-a="campZoom" data-v="">전체 보기</button>':''}</div>
-    <div class="cpwrap cp-stage"><div class="campst" id="campst">${renderCampus(S)}</div><div class="cp-info">${cpPanel(S,ct.cur)}${cpLegend(ct.cur)}</div>
+    <div class="cpwrap"><div class="cp-stage"><div class="campst" id="campst">${renderCampus(S)}</div><div class="cp-info">${cpPanel(S,ct.cur)}${cpLegend(ct.cur)}</div>
       <div class="cpchips" role="group" aria-label="선수단 및 공사 현황"><span class="chip">1군 <b>${c('main')+c('club')}</b></span><span class="chip">2군 <b>${c('fut')}</b></span><span class="chip">훈련·연수 <b>${c('indoor')+c('weight')+c('lab')}</b></span><span class="chip r">부상 <b>${inj}</b></span><span class="chip y">피로 <b>${tired}</b></span><span class="chip g">상승세 <b>${hot}</b></span>${B}</div></div>
-    <p class="small muted">${ct.cur==='farm'?'2군 선수와 재활·연수 선수가 지내는 훈련장입니다. 실제 구단처럼 홈구장과 떨어져 있습니다.':'1군 엔트리 선수는 홈구장에서 훈련합니다.'} 버스는 원정 경기 피로에 영향을 줍니다(${BUS[busLv()].l}).</p></section>`; }
+    <p class="small muted">${ct.cur==='farm'?'2군 선수와 재활·연수 선수가 지내는 훈련장입니다. 실제 구단처럼 홈구장과 떨어져 있습니다.':'1군 엔트리 선수는 홈구장에서 훈련합니다.'} 버스는 원정 경기 피로에 영향을 줍니다(${BUS[busLv()].l}).</p></div></section>`; }
 function leadCard(){if(G.unemp)return '';const cl=climateOf(G.user),c=cl.cap,m=G.mgr[G.user],ld=c?leadOf(c):null,adj=leadAdjOf(G.user);
   const band={loose:['bad','느슨함','집중력이 떨어지고 기행이 잦아집니다'],ok:['','보통','큰 영향은 없습니다'],good:['good','알맞음','선수들이 집중하고 분위기가 좋습니다'],rigid:['warn','너무 엄격','경직된 플레이가 나오고 젊은 선수 불만이 쌓입니다']}[cl.band];
     return `<section class="card"><div class="row between"><h2 class="sec">선수단 리더십</h2><span class="pill ${band[0]}">기강 ${cl.S} · ${band[1]}</span></div>

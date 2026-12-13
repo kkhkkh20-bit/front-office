@@ -285,7 +285,7 @@
  #app .campc .cp-stage :is(.campst,.cppanel){min-width:0;margin:0}
  #app .campc .campst{background:var(--fr-head)}
  #app .campc .cp-info{min-width:0}
- #app .campc .cp-stage>.cpchips{grid-column:1/-1;order:-1;min-width:0;margin:0}
+ #app .campc .cp-stage>.cpchips{display:flex;flex-wrap:wrap;gap:var(--space-1);grid-column:1/-1;order:-1;min-width:0}
  @media(min-width:1500px){
    /* Pair the existing counts with the legend. Keep the map and inspector aligned on top. */
    #app .campc .cp-stage{grid-template-rows:max-content 1fr}
@@ -330,7 +330,7 @@
    #app .campc>.ws-scroll:has(>.cp-stage)>*{flex:none}
    #app .campc>.ws-scroll>.cp-stage{order:-1;margin-top:0}
    #app .ws-stack>.campc>.cp-heading{order:-2}
-   #app .ws-stack>.campc>.cp-stage{order:-1}
+   #app .ws-stack>.campc>.cpwrap{order:-1}
  }
  @media(min-width:700px),(max-height:599px){
    /* Size the illustration against its real scrollport after the header,
