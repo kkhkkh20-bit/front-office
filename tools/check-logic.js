@@ -25558,6 +25558,12 @@ T('[QC 12-13 이도류] 진로 안내에는 역할별 스카우트 평가만 보
   ok(__rngCalls()===rng,'진로 안내가 주 난수를 사용함');
 });
 
+/* season-sweep 12-13: 3 seeds x 2 seasons found foreign returnees in G.players and G.arch at once (designed: readers skip the archive copy). The Excel export did not and listed their seasons twice. */
+T('[season-sweep 12-13] 엑셀 내보내기 기록 시트는 돌아온 선수(보관 기록이 남은 현역)의 시즌을 한 번만 적는다',()=>{ fresh();
+  const p=Object.values(G.players).find(q=>q.team!=null&&(q.hist||[]).some(h=>h.lvl==='1군'&&!h.y2&&h.src!=='import'&&(h.pa||h.outs)>0)); ok(p,'준비 실패: 1군 기록이 있는 선수 없음');
+  const rows=()=>exlWorkbook()['기록'].filter(r=>r[0]===p.name).length, n0=rows(); ok(n0>0,'준비 실패: 기록 행 없음');
+  archPlayer(p); ok(G.arch&&G.arch[p.id]&&G.players[p.id],'준비 실패: 보관과 현역이 동시에 있지 않음');
+  const c0=__rngCalls(); ok(rows()===n0,'돌아온 선수 기록 중복: '+n0+' → '+rows()); ok(__rngCalls()===c0,'RNG'); });
 T('[lastgame 12-13] 매일 처리에 실패하는 정규시즌 경기는 3번 미룬 뒤 몰수·무승부로 확정하고 주 난수를 쓰지 않는다',()=>{
   fresh(); const h=0, a=1, r=G.sea.rec, w0=r[h].w, l0=r[a].l, t0=r[h].t||0, n=__rngCalls();
   ok(!seasonForcedDue({retry:{tries:2}})&&seasonForcedDue({retry:{tries:3}})&&!seasonForcedDue({}),'시도 횟수 기준');
