@@ -165,7 +165,7 @@ function pcPlayBeats(g,k,turns){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number'
     add(!runs&&ph[10]===1&&ph[11]<=3&&!self?V('out-close',['간발의 차로 아웃!','한 발 늦었습니다. 아웃!']):outW(),false,runs?'attack':'defense'); return pcBeatLine(B,turns); }
   if(t==='LD'){ add(ct===PC_CT.DIVING?V('ld-dive',[`${fn(pos)}, 몸을 날려 잡아냅니다!`,`${fn(pos)}, 다이빙 캐치!`]):`${fn(pos)} 정면 직선타, 잡아냅니다.`); add(outW(),false,runs?'attack':'defense'); return pcBeatLine(B,turns); }
   if(t==='FB'||t==='PU'){ let c;
-    if(ct===PC_CT.ROBBED)c=`${fn(pos)}, 담장 앞에서 뛰어올라 홈런을 걷어냅니다!`;
+    if(ct===PC_CT.ROBBED)c=`${fn(pos)}, 점프! 담장을 넘어가는 공을 낚아챕니다!`;
     else if(pos==='C')c=`${fn(pos)}, 홈 앞에서 잡아냅니다.`;
     else if(!OF)c=`${fn(pos)}, 내야 뜬공을 잡습니다.`;
     else if(ct===PC_CT.WALL)c=V('fb-wall',[`${fn(pos)}, 펜스 앞까지 따라가 잡아냅니다!`,`${fn(pos)}, 펜스 앞에서 잡습니다!`]);
@@ -199,6 +199,18 @@ function pcHand(b,p){ if(!b||!p||b.bt==='양')return ''; return b.bt===p.th?(b.b
 /* 실책한 야수의 자리(기록에 남은 경우) */
 function pcFAt(g,half,pos,k){ const r=castLineup(g,half%2?'a':'h',k??g.pbp.length).find(z=>z.pos===pos); return r?G.players[r.id]:null; } /* 그 타석 시점의 수비수(경기 끝 배치가 아니라, 검수 11-08) */
 function pcErrPos(g,k){ const x=g.pbp[k]; if(!x||!x[9])return null; const sd=x[0]%2?'a':'h'; const f=castLineup(g,sd,k).find(z=>z.id===x[9])||(g.box[sd].bat||[]).find(z=>z.id===x[9]); if(f&&f.pos&&f.pos!=='DH')return f.pos; if(x[9]===cPit(g,k))return 'P'; return null; } /* 실책 당시 위치: 나중에 교체돼도(검수 11-08) */
+// Name the actual out rather than the intended destination of a rundown.
+// Each runner already described in the play-by-play gets one call.
+function pcRunFinish(x,name,called){
+  if(!Array.isArray(x[14]))return '';
+  const play=x[24];
+  return x[14].map(m=>{
+    const relay=play?.relay?.id===m.id?play.relay:null;
+    if(called&&(play?.triple||play?.extra?.id===m.id||relay&&['out','safe'].includes(relay.result)))return '';
+    if(relay?.trap)return ' '+name(m.id)+', 2루와 3루 사이에서 협살 아웃.';
+    return ' '+name(m.id)+', '+(m.to===4?'홈':m.to+'루')+(m.result==='out'?'에서 아웃.':'까지 진루.');
+  }).join('');
+}
 function pbpCallBase(g,k){ const L=g.pbp, x=L[k]; if(!x)return {c:'',a:''}; const nm=id=>pNmAny(id,g);
   const half=x[0], inn=Math.floor(half/2)+1, top=half%2===0, atT=top?g.away:g.home, dfT=top?g.home:g.away; const pk=(s,a)=>pcPick(g,k,s,a);
   if(x[1]==='PC'){ const p=G.players[x[2]]; const st=pbpState(g,k); const diff=top?st.sh-st.sa:st.sa-st.sh; /* 수비 팀 기준 */
@@ -255,5 +267,5 @@ function pbpCallBase(g,k){ const L=g.pbp, x=L[k]; if(!x)return {c:'',a:''}; cons
     else if(outsA===3&&risp&&runs===0)a=`득점권 주자를 두고 이닝이 끝납니다. ${tshort(atT)}로선 아쉬운 공격.`;
     else if(inn>=8&&Math.abs(lead1)<=1&&typeof x[1]==='number'&&pcH(g,k,'lt')<.35)a='한 타석 한 타석이 승부처입니다.'; }
   if(outsA===3&&!walkoff)c+=` 이닝 종료.`;
-  if(Array.isArray(x[14])&&x[14].length&&!x[16])c+=' '+x[14].map(m=>`${nm(m.id)}, ${m.to===4?'홈':m.to+'루'}${m.result==='out'?'에서 아웃.':'까지 진루.'}`).join(' ');
+  if(!x[16])c+=pcRunFinish(x,nm,false);
   return {c,a}; }

@@ -386,7 +386,7 @@ async function castMapPlay(g,k,card,fl,spot,b){
      await send(back,castChasePoint(r,.32),402);
      runner?.classList.add('gone');
      cCap(pcFielder(g,x[0],back,k)+'의 태그! 협살 아웃입니다.','bad','defense');
-     cFieldNotice(g,k);await cSleep(495);
+     cRundownBoard(g,k,b,true);await cSleep(495);
    }
    return true;
  }

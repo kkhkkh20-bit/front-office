@@ -31,8 +31,12 @@ module.exports=async function checkFieldPlay(page){
    }
    globalThis.__cover=null;globalThis.__runlog=[];
    const badge=document.getElementById('md-score-change');
-   let announcement;
+   let announcement,scoreAt;
    const watch=new MutationObserver(()=>{
+    if(!badge.hidden&&badge.dataset.kind==='run'&&!scoreAt){
+     const b=Match3D.info().board;
+     scoreAt={sa:b.sa,outs:b.outs,first:!announcement};
+    }
     if(!badge.hidden&&badge.dataset.kind==='field'&&!announcement){
      announcement={name:badge.textContent,outs:Match3D.info().board.outs,runner:__s.followRunner};
     }
@@ -49,7 +53,7 @@ module.exports=async function checkFieldPlay(page){
    const events=info.events.filter(e=>e.at>=now);
    const at=(phase,pos)=>events.findIndex(e=>e.phase===phase&&e.key==='d'+c3DFielder(g,k,pos).id);
    const phases=events.map(e=>e.phase),after=['SB','CS'].includes(row[1])?row[3]:row[4];
-   const [sa,sh]=row[1]==='SB'&&row[6]||[0,0];
+   const [sa,sh]=typeof row[1]==='number'?[row[7],row[8]]:row[1]==='SB'&&row[6]||[0,0];
    if(UI.cast.completed!==k||info.board.outs!==after||info.board.sa!==sa||info.board.sh!==sh)
      throw Error('Uncommitted result '+call+' '+JSON.stringify(info.board));
    const coverage=globalThis.__cover;
@@ -64,16 +68,21 @@ module.exports=async function checkFieldPlay(page){
       (live.teams.a.innings[0]||0)!==sa||sa&&event?.runs!==sa)throw Error('Stale dashboard '+call);
    const kind=row[24]?.triple?'삼중살':row[24]?.trap?'협살':row[24]?.extra?'태그 아웃':row[24]?.relay?.result==='out'?'보살':'';
    if(kind&&(event?.i!==k||!event.label.includes(kind)))throw Error('Missing play '+kind+' '+call);
-   return {stationed,at,call,phases,coverage,keep:cKeep(g,k,'key'),row,legs:globalThis.__runlog};
+   const wrap=pcFieldWrap(g,k,pbpCall(g,k,true),true);
+   return {stationed,at,call,phases,coverage,keep:cKeep(g,k,'key'),row,legs:globalThis.__runlog,scoreAt,wrap:wrap.turns};
   }
   try{
    UI.cast.mode='all';UI.cast.spd=4;
+   // A ball caught above the wall is an out, including in the radio call.
+   const robbed=hit('LF','OUT',1,{},[164,34,-27,51,-50,98,7,5,-42,79,0,0,0],'FB');
+   const overWall=pbpCall({...original,pbp:[robbed]},0,true).c;
+   checks.robbed=overWall.includes('담장')&&overWall.includes('아웃')&&!overWall.includes('홈런')||overWall;
    const third=hit('3B','OUT',3,{triple:[1.98,2.92,4.06],batterMs:4072},[156,-5,-33,11,-15,23,5,6,-15,23,1,18,0]);
    third[18].triple=true;
    third[14]=[{id:r2,from:2,to:3,result:'out'},{id:r1,from:1,to:2,result:'out'}];
    const tp=await replay([pa(r3,'BB',0,[r3,0,0]),pa(r2,'BB',0,[r2,r3,0]),pa(r1,'BB',0,[r1,r2,r3]),third]);
    const times=[tp.at('3루 포스아웃','3B'),tp.at('2루 포스아웃','2B'),tp.at('1루 아웃','1B')];
-   checks.triple=times[0]>=0&&times[1]>times[0]&&times[2]>times[1]&&tp.keep&&tp.legs.some(m=>m.base===1&&m.out&&m.diff>0)&&tp.call.includes('5-4-3 삼중살')&&paK(third)[0]==='삼중살'||{times,call:tp.call,phases:tp.phases,legs:tp.legs,label:paK(third)[0],key:tp.keep};
+   checks.triple=times[0]>=0&&times[1]>times[0]&&times[2]>times[1]&&tp.keep&&tp.legs.some(m=>m.base===1&&m.out&&m.diff===12)&&tp.wrap?.length===1&&tp.wrap[0].t.includes('만루')&&tp.call.includes('5-4-3 삼중살')&&paK(third)[0]==='삼중살'||{times,call:tp.call,phases:tp.phases,legs:tp.legs,label:paK(third)[0],key:tp.keep};
    checks.trailer=tp.coverage.jobs.some(j=>j.pos==='SS'&&j.role==='backupSecond');
    const line=hit('SS','OUT',3,{line:true,triple:[1.46,1.82,2.94],leads:[9.2,10.2],back:[1690,1780]},[132,12,-2,15,-1,38,6,1,-8,35,1,0,0],'LD');
    line[18].triple=true;
@@ -108,11 +117,16 @@ module.exports=async function checkFieldPlay(page){
     const sign=pos==='LF'?-1:1,ph=[137,tagUp?32:17,24*sign,tagUp?43:25,35*sign,67,pos==='LF'?7:9,tagUp?1:0,41*sign,78,0,0,0,[[from,3,-15]]];
     const row=hit(pos,tagUp?'OUT':'1B',tagUp?2:1,{relay},ph,tagUp?'FB':'LD',tagUp?empty:[batter,0,0]);
     row[14]=[{id,from,to:3,result:'out'}];
-    const m=await replay([prior,row]);
+    const score=pos==='LF'&&!tagUp;
+    if(score){prior[5][2]=r3;row[6]=row[7]=1;}
+    const m=await replay(score?[pa(r3,'3B',0,[0,0,r3]),prior,row]:[prior,row]);
+    if(score)checks.tagAfterRun=m.scoreAt?.first&&m.scoreAt.outs===0&&m.scoreAt.sa===1&&
+      m.wrap[0].play==='attack'&&m.wrap[0].t.includes('홈인')&&m.wrap[1].play==='defense'&&m.wrap[1].t.includes('보살')||
+      {scoreAt:m.scoreAt,wrap:m.wrap};
     const third=m.at(via?'3루 중계 송구':'3루 직접 송구','3B');
     const chased=m.at('협살 · 태그 아웃',back);
-    checks['cutoff'+pos+tagUp]=m.keep&&third>=0&&chased>third&&m.call.includes('협살')&&m.call.includes('보살')&&
-      m.coverage.busy.includes(back)&&m.call.includes(pcFielder(G.games[0],0,back,1))&&
+    checks['cutoff'+pos+tagUp]=m.keep&&third>=0&&chased>third&&m.call.includes('협살')&&m.call.includes('보살')&&!m.call.includes('3루에서 아웃')&&
+      m.coverage.busy.includes(back)&&m.call.includes(pcFielder(G.games[0],0,back,score?2:1))&&
       (m.at('중계 플레이',via||back)>=0)===!!via&&!m.phases.includes('3루 · 태그 아웃')&&
       pbpText(row,G.games[0]).includes('협살')||{call:m.call,phases:m.phases,coverage:m.coverage};
    }

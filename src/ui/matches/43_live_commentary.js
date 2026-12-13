@@ -103,7 +103,7 @@ function pbpCall(g,k,live=false){
  if(hit){const before=pcPitchingRun(g,k-1,x[0]%2);if(before.outs>=18&&!before.hits)c=`아, 여기서 안타가 나옵니다! 노히트 행진을 멈추는 한 방! `+c;}
  if(m.runs&&o!=='HR'&&o!=='BB'&&o!=='HBP'&&o!=='OUT')c+=` ${m.runs}점!`;
  if(o!=='OUT'||x[9]||x[5].includes(x[1]))c+=pcScoreFinish(g,k);
- if(Array.isArray(x[14])&&(o!=='OUT'||x[9]||x[5].includes(x[1])))c+=' '+x[14].map(r=>`${pcName(g,r.id)}, ${r.to===4?'홈':r.to+'루'}${r.result==='out'?'에서 아웃.':'까지 진루.'}`).join(' ');
+ if(o!=='OUT'||x[9]||x[5].includes(x[1]))c+=pcRunFinish(x,id=>pcName(g,id),!!pb);
  const beats=[c.trim()];
  if(o==='HR'&&form?.power){const team=g.broadcast?.teams?.[m.top?'a':'h']||tshort(m.team);beats.push(`역시 ${team}의 거포입니다! ${name}의 한 방!`);}
  const call={c:c.trim(),a:'',beats,records:pcRecords(g,k)};
@@ -111,8 +111,11 @@ function pbpCall(g,k,live=false){
   const offset=c.indexOf(pb);
   if(offset>=0){
    const before=c.slice(0,offset).trim(),after=c.slice(offset+pb.length).trim();
-   if(before)parts[0].t=before+' '+parts[0].t;
-   if(after)parts.at(-1).t+=' '+after;
+   if(before){parts[0].t=before+' '+parts[0].t;call.lead=before;}
+   if(after){
+     if(m.runs&&parts.at(-1).play==='defense')parts.push({play:'attack',t:after});
+     else parts.at(-1).t+=' '+after;
+   }
    call.turns=parts.concat(beats.slice(1).map(t=>({play:'result',t})));
   }
  }
@@ -172,6 +175,24 @@ function pcCaptionParts(text,limit){const words=String(text).split(/\s+/).filter
  const out=[];let line='';for(let k=0;k<units.length;k++){let word=units[k];if(line.length+word.length+1>limit&&line){out.push(line);line='';}while(word.length>limit){if(line){out.push(line);line='';}out.push(word.slice(0,limit));word=word.slice(limit);}line+=(line?' ':'')+word;
   const rest=units.slice(k+1).join(' ');if(rest&&/[,!?…]$/.test(word)&&line.length>=limit*.45&&line.length+rest.length+1>limit&&bare(rest).length>2){out.push(line);line='';}}
  if(line)out.push(line);return out;}
+// Keep full detail for the radio log. The camera and live captions have
+// already called each throw on these plays. Follow the tag with the outcome.
+function pcFieldWrap(g,k,call,scene3d){
+ const x=g.pbp[k],p=x[24];
+ if(!p?.relay?.trap&&!(scene3d&&p?.triple))return call;
+ const m=pcMoment(g,k),turns=[],def=tshort(m.top?g.home:g.away);
+ if(call.lead)turns.push({play:'attack',t:call.lead});
+ if(m.runs){
+   const run=m.runs===1&&m.pre.bases[2]?pcName(g,m.pre.bases[2])+', 그사이 홈인!':m.runs+'점 들어왔습니다!';
+   turns.push({play:'attack',t:run+pcScoreFinish(g,k)});
+ }
+ if(p.triple)turns.push({play:'defense',t:def+', 무사 '+(m.loaded?'만루':'1·2루')+' 위기를 넘깁니다!'});
+ else if(!m.walkoff){
+   const t=PC_POS[p.pos]+'의 보살입니다!'+(x[4]===3?' 이닝 종료!':'');
+   turns.push({play:'defense',t});
+ }
+ return {turns,records:call.records};
+}
 async function cResultCall(call,cls=''){
  const limit=castCallLimit();
  const turns=call.turns||(call.beats||[call.c]).map(t=>({t,play:'result'}));

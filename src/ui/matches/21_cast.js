@@ -197,9 +197,10 @@ function cScoreNotice(change,tid,kind,text){
  change.hidden=false;
  // Give the notice a full visible interval even on a slow first frame
  // of the landing shot. A seek or a new play still clears it immediately.
- const token=CT.tok,cast=UI.cast,k=cast?.k;
+ const token=CT.tok,cast=UI.cast,k=cast?.k,notice=change._notice={};
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  if(token===CT.tok&&UI.cast===cast&&cast?.k===k&&!change.hidden)castLater(cScoreClear,1900);
+  if(token===CT.tok&&UI.cast===cast&&cast?.k===k&&!change.hidden)
+   castLater(()=>{if(change._notice===notice)cScoreClear();},1900);
  }));
 }
 function cTrail(from,to,arc,ms,cls){ const sv=document.getElementById('cs-trail'); if(!sv)return; const cx=(from[0]+to[0])/2, cy=(from[1]+to[1])/2-(arc?cDist(from,to)*.28:0);
@@ -380,6 +381,19 @@ function cBench(g,targets){ try{ const on=new Set(targets.map(t=>t.id)); const s
     const staff=(G.mgr&&G.mgr[tid]?1:0)+Object.values(G.coach&&G.coach[tid]||{}).filter(Boolean).length; return {players,staff:Math.min(4,staff)}; };
   return {h:side(g.home,'h'),a:side(g.away,'a')}; }catch(e){ return null; } }
 function cAng(a,b){ return Math.round(Math.atan2((b[1]-a[1]),(b[0]-a[0]))*180/Math.PI); }
+// A run can cross before the defense tags a different runner. Update the
+// score and the out separately, without committing the rest of the play.
+function cRundownBoard(g,k,b,tag){
+ const x=g.pbp[k],r=x[24].relay;
+ if(!tag&&!x[6])return;
+ const bases=tag?(x[4]===3?[0,0,0]:x[5]):[x[5][0],r.id,0];
+ const st={...b,bases,outs:x[4]-Number(!tag),sa:x[7],sh:x[8]};
+ cBoard(g,st,false,true);
+ if(tag){
+   if(document.getElementById('md-score-change')?.dataset.kind==='run')cScoreClear();
+   cFieldNotice(g,k);
+ }else cScorePop(g,x[0]%2?'h':'a',x[6],false,st);
+}
 function cBoard(g,st,completed=false,intermediate=false){
   const c=UI.cast;
   if(completed)c.completed=c.k;
@@ -403,7 +417,7 @@ function cBoard(g,st,completed=false,intermediate=false){
    const scored=awayRuns>0||homeRuns>0,homer=g.pbp[c.k]?.[3]==='HR';
    if(scored)cScorePop(g,homeRuns>0?'h':'a',homeRuns>0?homeRuns:awayRuns,homer,st);
    else cFieldNotice(g,c.k);
-   castTurn(g,c.k,st,scored,homer);
+   castTurn(g,c.k,st,scored||!!(g.pbp[c.k]?.[24]?.relay?.trap&&g.pbp[c.k][6]),homer);
   }else if(intermediate&&st.outs===3&&g.pbp[c.k]?.[24]?.triple)cFieldNotice(g,c.k);
 }
 function cBall(from,to,ms,arc,gb){ if(typeof Match3D!=='undefined'&&Match3D.flight(from,to,ms/cSpd(),arc,gb,CT.pitch)){CT.pitch=null;return cSleep(ms);} const b=document.getElementById('cs-ball'); if(!b)return Promise.resolve(); const d=ms/cSpd(),token=CT.tok;
@@ -608,6 +622,7 @@ async function cAnim(k){ const c=UI.cast; const g=G.games[c.g]; const L=g.pbp; c
       }
       cPlace(el,CPATH[i],per);await cSleep(per);
     }
+    if(m.score&&chase?.trap)cRundownBoard(g,k,b,false);
     if(m.out||m.score)el.classList.add('gone');
   }));
   let cap='', cls='';
@@ -653,7 +668,7 @@ async function cAnim(k){ const c=UI.cast; const g=G.games[c.g]; const L=g.pbp; c
   const st2={sa:x[7],sh:x[8],outs:outsA,bases:outsA>=3?[0,0,0]:after,half:x[0]};
   if(runs){ cBurst(CHM,oc,12); if(!scene3d&&(o==='OUT'||o==='BB'||o==='HBP'))sfx('cheer_run',homeBat?.77:.52,1,x); }
   const finalCall=pbpCall(g,k,true);cBoard(g,st2,true);{const r=paK(x);cAbRes(r[0],r[1]);}if(scene3d){c3DCrowdResult(g,k,b);c3DPlayReaction(g,k,b,st2,fieldReaction);} { const prev=c.wp; const s3=outsA>=3?{...st2,half:x[0]+1,outs:0,bases:[0,0,0]}:st2; const w=k===L.length-1?(g.hs>g.as?1:0):wpHome(s3,wpMax(g)); c.wp=cWp(g,s3,prev)??w;  }
-  await cResultCall(finalCall,o==='HR'?'hr':runs?'good':'');cCap('');
+  await cResultCall(pcFieldWrap(g,k,finalCall,scene3d),o==='HR'?'hr':runs?'good':'');cCap('');
   if(scene3d&&c3DPartyKind(g,k)==='walkoff')await c3DParty(g,k);
   { const S=G.cwS; const z=UI.cwAfter&&S&&S.id===UI.cwAfter&&(S.live||[]).find(q=>q.k===k); if(z){ cCap(`${cwNm(S.who)} "${z.l}"`,'good',{tid:G.user}); await cSleep(1700); cCap(''); } } /* 함께 보는 구단주·사장 반응 */ }
 /* Pausing resets the pose; replay the terminal pitch so contact still has a swing. */
