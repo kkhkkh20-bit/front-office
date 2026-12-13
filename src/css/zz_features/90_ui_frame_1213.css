@@ -35,6 +35,8 @@
 #app .seg:not(.itabs)>button:last-child:not(#_){border-right:0!important}
 #app .seg:not(.itabs)>button.on:not(#_){background:#3a4856!important;color:#fff!important}
 
+/* The action that unlocks the founding draft uses the shared full touch target. */
+#app .fd-go .fd-gob{--h-ctl:var(--h-touch);--fs-ctl:var(--fs-title)}
 /* Buttons, chips, pagers, selects: one height. */
 :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-opt,.sec-row2>button,.stx-other>button):not(#_){height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;padding:0 9px!important;line-height:calc(var(--h-ctl) - 2px)!important;font-size:var(--fs-ctl)!important;font-weight:600;border-radius:var(--r)!important;box-shadow:none!important}
 :is(#app,#sheet,#cfm) :is(.chips,.sec-row2)>button.on:not(#_){background:var(--fr-open)!important;border-color:var(--fr-line2)!important;color:#fff!important}
@@ -56,6 +58,8 @@
 /* Toast: neutral panel with icon. */
 #toast{background:var(--panel3,#26323e)!important;border:1px solid var(--fr-line2)!important;border-left-width:1px!important;border-radius:var(--r)!important;box-shadow:0 6px 18px #0008!important;font-size:var(--fs-body)!important;padding:6px 10px!important}
 #toast::before{content:"✓";display:inline-grid;place-items:center;width:var(--h-icon);height:var(--h-icon);margin-right:8px;border-radius:50%;border:1px solid var(--fr-line2);background:var(--panel,#161d25);color:var(--good,#4cc27a);font-size:var(--fs-ctl);vertical-align:-3px}
+#toast.toast-error{width:max-content;max-width:min(44rem,calc(100% - 32px));overflow-wrap:anywhere}
+#toast.toast-error::before{content:"!";color:#371818;background:#ffb4aa;font-weight:700}
 
 /* Phone bottom bar: flat, active = lighter cell + white text, no coloured line. */
 @media (max-width:699px){
@@ -194,8 +198,23 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 .save-slot .slot-act{position:static}
 .save-slot[data-continue-slot]{cursor:pointer}
 .save-slot .slot-act>.slot-more{z-index:1}
+/* A later row's ellipsis used to intercept taps on the open menu. */
+.save-slot .slot-act>.slot-more[open]{z-index:2}
 .save-slot .slot-more>summary{min-width:var(--h-ctl);height:var(--h-ctl);font-size:var(--fs-ctl);border-radius:var(--r)}
 .save-slot .slot-more>.slot-menu{left:auto;right:0}
 .save-warning{font-size:var(--fs-body);overflow-wrap:anywhere}
 .save-warning>.wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .save-warning p{margin:0}
+.save-conflict>.wrap{gap:6px 12px}
+.save-conflict .row{flex-wrap:wrap}
+/* The title and a preceding alert share the viewport, including on a phone. */
+#app:has(>#save-status:not(:empty)+.fb-title){display:flex;flex-direction:column;min-height:calc(100svh / var(--z,1))}
+#save-status:not(:empty)+.fb-title{flex:1;min-height:auto;padding-top:calc(20px + env(safe-area-inset-top))}
+#save-status:not(:empty)+.fb-title .fb-wordmark{max-width:420px}
+#save-status:not(:empty)+.fb-title .fb-brand{margin-bottom:16px}
+.fb-title-content>.note{margin-top:10px;overflow-wrap:anywhere}
+.slots>[data-slot-warning]{margin:0;overflow-wrap:anywhere;border-left-color:var(--warn)}
+@media(min-width:1100px){
+  #app:has(>#save-status:not(:empty)+.gut){display:flex;flex-direction:column;height:calc(100dvh / var(--z,1))}
+  #app>#save-status:not(:empty)+.gut{flex:1;min-height:0}
+}

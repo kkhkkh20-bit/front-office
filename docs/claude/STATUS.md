@@ -5,13 +5,14 @@ Updated 2026-12-13.
 ## longrun-fix-1213-ready
 
 - Owner relief waives floor fee (cutoff -30억 nominal), delegated salary floor, old clubHist folded. 30 seasons: no club under -100억 two seasons running. [Report](longrun-fix-1213.md).
-## cash-flat-1213
 
-- [Combined cash audit and scout confirmation](cash-flat-1213.md).
+## codex-qc-1213
+
+- [QC history and repro steps](qc-1213.md).
 
 ## cash-flat-1213-ready
 
-- [User negative cash stuck](cash-flat-1213.md): debt relief now shared by all clubs. 11-08i/11-09j fail on main too.
+- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j fail on main too.
 
 ## stat-real-1213-ready
 
@@ -30,8 +31,7 @@ Updated 2026-12-13.
 
 ## affinity-1212-ready
 
-- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
-- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
+- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
 
 ## main-green-1212-ready
 
