@@ -10,9 +10,9 @@ function sponTerms(c,k,y){ const press=G.pr?(G.pr.press<30&&Math.round(G.pr.pres
   return `<details class="spd"><summary class="small">계약 조항</summary><dl>${L.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></details>`; }
 function sponView(){ sponInit(); const S=G.spon, t=team(G.user); const y=sponSeason(); const v=sponVal();
   const parts=sponValParts().filter(x=>Math.abs(x[1])>=.005).map(([l,d])=>`<span class="pill ${d>0?'good':'bad'}">${l} ${d>0?'+':''}${Math.round(d*100)}</span>`).join('');
-  /* sponsor-1213: slots in 5 groups (filter chips); v2 adds 27 slots after the first season. Helpers are optional so older test harnesses still render */
+  /* sponsor-1213: slots in groups (filter chips). 12-14: the legacy slots plus retired 12-13 slots only while their contract runs. Helpers are optional so older test harnesses still render */
   const SD=k=>typeof sponDef==='function'?sponDef(k):SPON_SLOT[k], GR=typeof SPON_GRP!=='undefined'?SPON_GRP:[], gOf=k=>typeof sponGrpOf==='function'?sponGrpOf(k):'main', gL=g=>(GR.find(x=>x[0]===g)||[0,''])[1];
-  const all=(typeof sponKeys==='function'?sponKeys():Object.keys(SPON_SLOT)).filter(k=>!SD(k).indie||t.indie), fG=UI.sponG&&GR.some(x=>x[0]===UI.sponG)?UI.sponG:'all';
+  const all=(typeof sponShowKeys==='function'?sponShowKeys(S,y):typeof sponKeys==='function'?sponKeys():Object.keys(SPON_SLOT)).filter(k=>!SD(k).indie||t.indie), fG=UI.sponG&&GR.some(x=>x[0]===UI.sponG)?UI.sponG:'all';
   const slots=all.filter(k=>fG==='all'||gOf(k)===fG), liveK=k=>S.c[k]&&S.c[k].until>=y;
   const filt=GR.length?`<div class="chips sp-f">${[['all','전체'],...GR].map(([g,l])=>{ const L=all.filter(k=>g==='all'||gOf(k)===g); return L.length?`<button data-a="sponG" data-v="${g}" class="${fG===g?'on':''}">${l} <span class="muted">${L.filter(liveK).length}/${L.length}</span></button>`:''; }).join('')}</div>`:'';
   const gS=g=>({main:'메인',uni:'유니폼',park:'구장',part:'파트너',dig:'디지털'})[g]||gL(g), base=k=>Math.round(SD(k).b*ecoIdx()*v);
