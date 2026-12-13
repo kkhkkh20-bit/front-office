@@ -654,8 +654,9 @@ function exlPlayerNew(v,clubs){
   const foreign=v.foreign??null;
   if(foreign!=null&&!['용병','아시아'].includes(foreign))return {err:'외국인은 용병, 아시아 또는 빈칸으로 넣어 주세요.'};
   if(foreign&&tid==null)return {err:'새 외국인 선수는 소속 구단을 함께 넣어 주세요.'};
+  const ysRow=!foreign&&tid!=null&&rsYsRow(v); /* roster file 육성 row (22i rosterSetApply): outside the 정식 cap, ysSet after the import */
   if(tid!=null){
-    if(rosterN(tid)>=ROSTER_MAX)return {err:`${tnick(tid)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`};
+    if(!ysRow&&rosterN(tid)-rsYsPend(tid)>=ROSTER_MAX)return {err:`${tnick(tid)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`};
     const fs=foreign?fStayOf(tid):[];
     if(foreign==='아시아'&&fs.some(x=>x.foreign==='아시아'))return {err:'아시아쿼터는 구단당 1명까지입니다.'};
     if(foreign==='용병'&&fs.filter(x=>x.foreign==='용병').length>=fMaxYB(tid))return {err:`외국인 선수(아시아쿼터 제외)는 ${fMaxYB(tid)}명까지입니다.`};
@@ -738,6 +739,7 @@ function exlPlayerNew(v,clubs){
   for(const [k,x] of Object.entries(P.r||{}))chk(EDR_RL[k],x,p.r[k]);
   chk('잠재력',P.pot,p.pot);
   chk('연봉',P.sal,p.sal);
+  if(ysRow)RS_YS.ids.add(p.id);
   return {p,changes:[`신규 등록 · ${club} · ${posLabel(p)} · ${p.age}세 · 종합 ${dv(ovr(p))}`],clamped};
 }
 
