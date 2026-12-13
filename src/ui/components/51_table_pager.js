@@ -35,18 +35,18 @@ function twPager(){ if(typeof document==='undefined')return; const focus=twPager
     const hr=tb.tHead.rows[tb.tHead.rows.length-1]; const H=[...hr.cells]; const n=H.length; if(n<3||H.some(c=>c.colSpan>1))return;
     tw.classList.add('twp'); /* 줄인 이름 칸 기준으로 폭을 잰다 */
     const rows=[...tb.rows].filter(r=>r.cells.length===n); /* 그룹 제목처럼 칸이 합쳐진 줄은 그대로 둔다 */
-    const w=H.map(c=>c.getBoundingClientRect().width), off=H.map(c=>getComputedStyle(c).display==='none'); /* owner 12-13 (mobile-fix 12): columns a phone rule hides take no page (a page labelled '~ 현재 시즌 ERA' showed no ERA) */ const marked=H.findIndex(c=>c.hasAttribute('data-tw-pin')),pin=marked>0?marked:H[n-1].textContent.trim()==='행동'?n-1:-1; /* 지명 같은 행동 버튼 열은 어느 쪽을 넘겨도 보이게 */ let avail=tw.clientWidth-w[0]-2-(pin>0?w[pin]:0), pages, key, pg;
+    const w=H.map(c=>c.getBoundingClientRect().width), off=H.map(c=>getComputedStyle(c).display==='none'), f0=off[0]?off.findIndex(x=>!x):0; /* first shown column stays on every page (box score '#' is phone-hidden, the name is next) */ /* owner 12-13 (mobile-fix 12): columns a phone rule hides take no page (a page labelled '~ 현재 시즌 ERA' showed no ERA) */ const marked=H.findIndex(c=>c.hasAttribute('data-tw-pin')),pin=marked>0?marked:H[n-1].textContent.trim()==='행동'?n-1:-1; /* 지명 같은 행동 버튼 열은 어느 쪽을 넘겨도 보이게 */ let avail=tw.clientWidth-w[0]-(f0>0?w[f0]:0)-2-(pin>0?w[pin]:0), pages, key, pg;
     /* 열을 숨기면 남은 열이 넓어져 표가 칸보다 넓어질 수 있다(옆으로 밀림). 넘친 만큼 묶음을 다시 나눈다 */
     /* named column groups (th data-twg, e.g. the phone roster 기본 · 추이 · 상태): one page per group, the pager shows the group's name */
     const GN=H.map(c=>c.dataset.twg||''), gnames=narrow&&GN.slice(1).some(Boolean)?[...new Set(GN.slice(1).filter(Boolean))]:null; let gl=null;
-    if(gnames){ pages=[]; gl=[]; for(const g of gnames){ const L=GN.map((x,i)=>i>0&&x===g&&!off[i]?i:-1).filter(i=>i>0); const parts=[]; let cur=[],sum=0; for(const i of L){ if(cur.length&&sum+w[i]>avail){ parts.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)parts.push(cur); parts.forEach((c,k)=>{ pages.push(c); gl.push(parts.length>1?g+' '+(k+1):g); }); } /* a group wider than the screen splits into 기록 1, 기록 2 … */ key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n+':g'; pg=Math.min(UI.twPg[key]||0,pages.length-1);
-      const show=new Set([0,...pages[pg],...(pin>0?[pin]:[])]); for(const r of rows)[...r.cells].forEach((c,i)=>{ if(!show.has(i))c.classList.add('twh'); });
+    if(gnames){ pages=[]; gl=[]; for(const g of gnames){ const L=GN.map((x,i)=>i>0&&x===g&&!off[i]&&i!==f0?i:-1).filter(i=>i>0); const parts=[]; let cur=[],sum=0; for(const i of L){ if(cur.length&&sum+w[i]>avail){ parts.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)parts.push(cur); parts.forEach((c,k)=>{ pages.push(c); gl.push(parts.length>1?g+' '+(k+1):g); }); } /* a group wider than the screen splits into 기록 1, 기록 2 … */ key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n+':g'; pg=Math.min(UI.twPg[key]||0,pages.length-1);
+      const show=new Set([0,...(f0>0?[f0]:[]),...pages[pg],...(pin>0?[pin]:[])]); for(const r of rows)[...r.cells].forEach((c,i)=>{ if(!show.has(i))c.classList.add('twh'); });
       for(const r of tb.rows){ const c=r.cells; if(c.length===2&&c[0].colSpan===1&&c[1].colSpan===n-1){ c[1].dataset.cs0=c[1].colSpan; c[1].colSpan=pages[pg].length+(pin>0?1:0); c[1].classList.add('twspan'); } } }
     else for(let k=0;k<=n;k++){ pages=[]; let cur=[],sum=0;
-    for(let i=1;i<n;i++){ if(i===pin||off[i])continue; if(cur.length&&sum+w[i]>avail){ pages.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)pages.push(cur);
+    for(let i=1;i<n;i++){ if(i===pin||off[i]||i===f0)continue; if(cur.length&&sum+w[i]>avail){ pages.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)pages.push(cur);
     if(pages.length<2){ tw.classList.remove('twp'); return; }
     key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n; pg=Math.min(UI.twPg[key]||0,pages.length-1);
-    const show=new Set([0,...pages[pg],...(pin>0?[pin]:[])]);
+    const show=new Set([0,...(f0>0?[f0]:[]),...pages[pg],...(pin>0?[pin]:[])]);
     tb.querySelectorAll('.twh').forEach(c=>c.classList.remove('twh')); tb.querySelectorAll('[data-cs0]').forEach(c=>{ c.colSpan=+c.dataset.cs0; c.classList.remove('twspan'); delete c.dataset.cs0; });
     for(const r of rows)[...r.cells].forEach((c,i)=>{ if(!show.has(i))c.classList.add('twh'); });
     /* '빈자리'처럼 이름 칸 뒤를 한 칸으로 합친 줄: 지금 보이는 열 수만큼만 차지하고 줄바꿈한다(표 밖으로 삐져나가지 않게) */
@@ -54,7 +54,7 @@ function twPager(){ if(typeof document==='undefined')return; const focus=twPager
     const over=tb.getBoundingClientRect().width-tw.clientWidth; if(over<=2||pages[pg].length<2)break;
     /* 열을 숨긴 뒤 행동 버튼·고정 이름 열이 넓어진 실제 폭으로 다시 묶는다. 세 번의 추측만으로는 휴대폰에서 마지막 버튼이 잘렸다. */
     for(const i of show)w[i]=Math.max(w[i],H[i].getBoundingClientRect().width);
-    avail=Math.min(avail-over,tw.clientWidth-w[0]-2-(pin>0?w[pin]:0)); }
+    avail=Math.min(avail-over,tw.clientWidth-w[0]-(f0>0?w[f0]:0)-2-(pin>0?w[pin]:0)); }
     tw.classList.add('twp');
     const hn0=c=>{ const e=c.querySelector('button')||c; const t=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); return (t||e.innerText.split('\n')[0]).replace(/[▲▼]/g,'').trim(); };
     const lab=i=>{ if(gl)return gl[i]; const a=hn0(H[pages[i][0]]), b=hn0(H[pages[i][pages[i].length-1]]); return a===b||!b?a:`${a} ~ ${b}`; };
