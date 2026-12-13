@@ -119,9 +119,9 @@ function draftGo(){ const mine=G.draft.picks[G.draft.cur].tid===G.user, on=!!(UI
   return `<div class="goset">${mine?'<button class="continue" data-a="autoPick" title="스카우트 추천 지명"><span class="cl"><b>추천 지명</b><i>스카우트 추천</i></span></button>':`<button class="continue" data-a="advDraft" ${on?'disabled':''}><span class="cl"><b>${on?'지명 중…':'지명 보기'}</b><i>다른 구단</i></span></button>`}</div>`; }
 function saveStatusBody(){
   if(!SAVE_ERR)return '';
-  const retry=G&&!UI.title?'<button class="btn small" data-a="saveRetry">다시 저장</button>':'';
+  const retry=G&&!UI.title?'<button class="btn small" data-a="expFile">파일로 내보내기</button><button class="btn small" data-a="saveRetry">다시 저장</button>':'';
   return `<div class="blk gut save-warning" role="alert"><div class="wrap">
-    <div><b>저장 실패</b> <span>${esc(SAVE_ERR)}</span><p>오래된 복원 지점을 정리한 뒤 다시 저장하세요. 필요하면 진행 중인 게임을 파일로 내보내세요.</p></div>
+    <div><b>저장 실패</b> <span>${esc(SAVE_ERR)}</span><p>공간이 부족하면 오래된 복원 지점을 정리한 뒤 다시 저장하세요.</p></div>
     <div class="row"><button class="btn small" data-a="rpClean">오래된 복원 지점 정리</button>${retry}</div>
   </div></div>`;
 }

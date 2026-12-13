@@ -291,7 +291,8 @@ function setSaveError(text){
 }
 function saveWriteMessage(e,where){
   const quota=e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED';
-  return (quota?'브라우저 저장 공간이 가득 차 저장하지 못했습니다.':where)+' 마지막 정상 저장은 그대로입니다.';
+  const backup=quota&&G?' 창을 닫기 전에 ‘파일로 내보내기’로 백업하세요.':'';
+  return (quota?'브라우저 저장 공간이 가득 차 저장하지 못했습니다.':where)+' 마지막 정상 저장은 그대로입니다.'+backup;
 }
 /* 저장은 몰아서 한다: 저장 한 번에 압축(LZ)이 수백 ms 걸리고 시즌이 쌓일수록 길어져, 하루 진행·버튼마다 바로 저장하면 게임이 굼떠졌다.
    save()는 0.7초 안에 들어온 요청을 한 번으로 묶고, 슬롯 바꾸기·내보내기·처음 화면 같은 곳은 saveNow()로 바로 저장한다.
