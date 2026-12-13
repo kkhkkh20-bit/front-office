@@ -5374,9 +5374,38 @@ T('[검수 11-08c] 선수 추가 협상은 상대 정원을 깨는 조건을 만
   const extra=domestic(t.id).filter(q=>!q.ys&&q.id!==a.id&&!q.foreign); let k=0; while(rosterN(t.id)>ROSTER_MIN&&k<extra.length)extra[k++].ys=true; ok(rosterN(t.id)===ROSTER_MIN,'준비 실패: 상대 정원 '+rosterN(t.id));
   let o=mk(); G.offers=[o]; ok(!offerBlockMsg(o),'준비 실패: 원래 제안이 막힘 '+offerBlockMsg(o)); offerMore('oM'); ok(o.give.length===1&&!offerBlockMsg(o),'정원을 깨는 선수 추가로 제안이 막힘');
   for(let i=0;i<k;i++)delete extra[i].ys; let added=false; for(let i=0;i<20&&!added;i++){ o=mk(); G.offers=[o]; offerMore('oM'); added=o.give.length>1; } ok(added,'준비 실패: 선수 추가가 안 됨'); ok(!o.adv&&o.pot==null,'선수 추가 뒤 옛 의견·메디컬이 남음'); });
-T('[검수 11-08c] 거래 간격 중인 구단은 매물 제안을 보내지 않는다',()=>{ fresh(); ok(tradeOpen(),'준비 실패: 트레이드 기간 아님'); const L=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!(q.joinY>G.year)&&healthy(q)).sort((a,b)=>ovr(b)-ovr(a)); for(const q of L.slice(4,10)){ blockAdd(q.id,'any'); q.urgent=true; }
-  const os=G.teams.filter(t=>t.id!==G.user).map(t=>t.id); G.trades=os.slice(0,6).map(tid=>({y:G.year,d:G.day-1,with:tid,me:G.user,give:[],get:[]})); let n=0;
-  for(let i=0;i<30;i++){ G.offers=[]; blockDaily(); for(const o of G.offers){ n++; ok(!tradeCool(o.from),tshort(o.from)+' 거래 간격 중 매물 제안'); } } ok(n>0,'준비 실패: 매물 제안이 하나도 없음'); });
+T('[검수 11-08c] 거래 간격 중인 구단은 매물 제안을 보내지 않는다',()=>{
+  fresh();
+  ok(tradeOpen(),'준비 실패: 트레이드 기간 아님');
+  const L=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!(q.joinY>G.year)&&healthy(q)).sort((a,b)=>ovr(b)-ovr(a));
+  for(const q of L.slice(4,10)){blockAdd(q.id,'any');q.urgent=true;}
+  const os=G.teams.filter(t=>t.id!==G.user).map(t=>t.id);
+  const sample=(blocked,repeats)=>{
+    G.trades=blocked.map(tid=>({y:G.year,d:G.day-1,with:tid,me:G.user,give:[],get:[]}));
+    ok(blocked.every(tid=>tradeCool(tid)),'준비 실패: 거래 간격');
+    const senders=new Set();
+    for(let i=0;i<repeats;i++){
+      G.offers=[];
+      blockDaily();
+      for(const o of G.offers){
+        ok(!blocked.includes(o.from)&&!tradeCool(o.from),tshort(o.from)+' 거래 간격 중 매물 제안');
+        ok(o.blk&&outgoingOfferAccepted(o),'실제 양 구단이 수락할 수 없는 제안');
+        senders.add(o.from);
+      }
+    }
+    return senders;
+  };
+  // 9f4181e47: the six prior deals also raise asking prices. All 15 former bids now fail the seller's evaluation.
+  // Keep the original 30 rounds, then isolate the cooldown with two interested clubs taking opposite turns.
+  const state=__rngState(),calls=__rngCalls();
+  sample(os.slice(0,6),30);
+  blockAdd(L[1].id,'any');
+  __rngRestore(state,calls);
+  const a=sample([os[0]],12);
+  __rngRestore(state,calls);
+  const b=sample([os[2]],12);
+  ok(a.has(os[2])&&b.has(os[0]),'두 구단 모두 거래 간격 밖에서 실제 제안이 있어야 함');
+});
 T('[검수 11-08c] 오늘 다른 구단만 경기하고 내일 우리가 경기하면 내일 상대를 맞대결로 본다',()=>{ fresh(); const os=G.teams.filter(t=>t.id!==G.user).map(t=>t.id), S=G.cal.sched, d=G.day, s0=S[d], s1=S[d+1];
   try{ S[d]=[[os[0],os[1]]]; S[d+1]=[[os[2],G.user]]; ok(seriesOpp()===os[2],'내일 상대를 못 찾음: '+seriesOpp()); S[d]=[[G.user,os[3]]]; ok(seriesOpp()===os[3],'오늘 상대가 우선이 아님'); } finally { S[d]=s0; S[d+1]=s1; } });
 T('[피드백 11-08b] 팬 댓글: 갤러리식 유동 닉·답글·비추가 나오고, 빈 칸 문구·중복·첫 줄 답글이 없으며 같은 시드는 같은 댓글',()=>{ fresh(); const me=G.user; const P=playersOf(me); const a=P.find(p=>!p.isP).name, b=P.find(p=>p.isP).name; let dc=0, re=0, total=0, bad=0, dupe=0, orphan=0;
@@ -6000,7 +6029,8 @@ T('[검수 11-09s] 계약·연봉: 다음 시즌 옵션은 지난 성적으로 �
 });
 T('[검수 11-09w] 매물: 다시 올리면 일반 매물, 받은 제안을 맡기면 매물 제안도 부단장이 정리, 복무 선수는 정식 인원이 아니다',()=>{ fresh(); ok(tradeOpen(),'준비 실패: 트레이드 기간 아님'); const L=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!(q.joinY>G.year)&&healthy(q)).sort((a,b)=>ovr(b)-ovr(a)); const p=L[4];
   blockAdd(p.id,'any'); p.urgent=true; blockRemove(p.id); ok(!p.urgent,'내렸는데 급매가 남음'); p.urgent=true; blockAdd(p.id,'any'); ok(!p.urgent,'다시 올렸는데 급매가 켜짐');
-  for(const q of L.slice(4,10)){ blockAdd(q.id,'any'); q.urgent=true; } autoSet('tro',true); G.trades=[]; G.offers=[]; G.autoLog=[]; const m0=(G.mail||[]).length; for(let i=0;i<30;i++)blockDaily();
+  // 9f4181e47 checks both clubs before sending. Keep the six previous listings and include a mutually acceptable pitcher.
+  for(const q of [L[0],...L.slice(4,10)]){ blockAdd(q.id,'any'); q.urgent=true; } autoSet('tro',true); G.trades=[]; G.offers=[]; G.autoLog=[]; const m0=(G.mail||[]).length; for(let i=0;i<30;i++)blockDaily();
   ok(!(G.offers||[]).some(o=>o.blk),'맡겼는데 매물 제안이 남음 '+(G.offers||[]).filter(o=>o.blk).length); ok(G.autoLog.some(x=>x.c==='부단장 거절'),'준비 실패: 매물 제안이 하나도 없음'); ok((G.mail||[]).length===m0,'매물 제안 거절마다 메일');
   const q=domestic(G.teams.find(t=>t.id!==G.user).id).find(x=>!x.foreign&&!x.ys); q.mil={from:G.day-10,until:G.day+300}; ok(!tradeCntN(q.id),'복무 선수가 정식 인원으로 셈'); });
 T('[검수 11-09w] 추천: 거부권 선수는 시장 가치 후보가 없고, 저장된 추천도 거부권·거래 간격을 다시 보고, 다친 선수는 즉시 전력 후보가 아니다',()=>{ fresh(); ok(tradeOpen(),'준비 실패');
