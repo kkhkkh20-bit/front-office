@@ -28,6 +28,16 @@ const out=process.env.CAPTURE_DIR||'/tmp/cash-flat/screenshots';
     const ok=(v,m)=>{if(!v)throw Error(m);};
     const s=G.scouts.find(s=>!s.nat);ok(s,'scout fixture');
     const before=JSON.stringify(G.scouts),net=JSON.stringify(G.scNet),cash=team(G.user).cash;
+    // The overseas board stages a league and an optional division, distinct from an IREG region.
+    for(const [key,title] of [['MLB:E','MLB 동부'],['MLB:W','MLB 서부'],['AAA:W','AAA 서부'],['NPB','NPB']]){
+      scDraftStage('sbRole',[s.id,'intl']);scDraftStage('sbWhere',[s.id,key]);
+      const d=scDraftCurrent(),p=d?.preview.copy.scouts.find(x=>x.id===s.id);
+      const [lg,half]=key.split(':');
+      ok(d?.ops.length===1&&p?.role==='intl'&&p.lg===lg&&(p.half||'')===(half||''),'wrong preview '+key);
+      ok(document.querySelector('.sc-draft')?.textContent.includes('해외 · '+title),'missing destination '+key);
+      ok(JSON.stringify(G.scouts)===before,'league already applied '+key);
+      A.scDraftUndo();ok(JSON.stringify(G.scouts)===before&&!scDraftCurrent(),'undo failed '+key);
+    }
     const reg=REG.find(r=>r!==s.region);
     scDraftStage('scMove',[s.id+':am:'+reg]);
     ok(JSON.stringify(G.scouts)===before,'assignment committed before confirmation');
