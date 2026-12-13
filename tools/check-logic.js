@@ -25440,6 +25440,29 @@ T('[위임 12-13] 감독 빈자리와 정원 초과는 AI와 같은 기준으로
   ok(mgrVacDelegate()&&G.mgr[G.user]&&G.mgr[G.user].yrs===2,'감독을 못 뽑음'); ok(G.mail.some(m=>(m.deleg||[]).includes('mvac')),'감독 보고 없음');
   for(const t of G.teams.filter(t=>t.id!==G.user))for(const p of domestic(t.id).filter(x=>!x.ys)){ if(rosterN(G.user)>ROSTER_MAX+2)break; p.team=G.user; }
   ok(rosterN(G.user)>ROSTER_MAX,'준비 실패: 정원 안'); ok(rostDelegate()>0&&rosterN(G.user)<=ROSTER_MAX,'정원을 못 맞춤'); ok(rostWeek()>0&&rosterN(G.user)<=ROSTER_MAX-3,'매주 정리가 AI처럼 3자리를 비우지 않음'); ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); ok(G.mail.some(m=>(m.deleg||[]).includes('rost')),'정원 보고 없음'); });
+T('[롱런 12-13 A] 현금이 -30억 아래인 구단(AI·하한 위임 사용자 구단)은 그 시즌 하한 미달 발전기금을 면제받고 모기업 적자 보전이 한도 없이 적자를 메운다. 직접 진행하는 사용자 구단은 그대로',()=>{
+  const run=(ai,cash,dlg)=>{ const tid=f486_setup(ai); G.year=Math.max(G.year,2028); G.auto=G.auto||{}; G.auto.flr=!!dlg; const t=team(tid); for(const p of domestic(tid))p.sal=Math.min(p.sal,5); t.cash=cash; const c0=t.cash; withRng(1213,()=>settlement()); const f=G.last.fins[tid]; return {f,c0,fee:f.exp.some(x=>x[0]==='하한 미달 발전기금'),dis:finDistress(t,G.year)}; };
+  const a=run(true,-8000); ok(!a.fee,'위기 AI 구단에 하한 발전기금 부과'); ok(a.f.cash>=a.c0-1,'위기 AI 구단 현금이 더 떨어짐: '+a.c0+'→'+a.f.cash);
+  const b=run(true,5000); ok(b.fee,'현금이 넉넉한 AI 구단은 하한 발전기금을 낸다');
+  const c=run(false,-8000,false); ok(c.fee,'직접 진행 사용자 구단은 하한 발전기금 그대로');
+  const d=run(false,-8000,true); ok(!d.fee,'하한을 맡긴 사용자 구단은 AI와 같이 면제'); ok(d.f.cash>=d.c0-1,'위임 사용자 구단 현금이 더 떨어짐: '+d.c0+'→'+d.f.cash);
+  fresh(); const t=G.teams.find(x=>x.id!==G.user&&!x.indie); t.cash=0; t.bail={y:G.year,amt:0,debt:500}; ok(finDistress(t,G.year),'시즌 중 긴급 지원(빚 정리)을 받은 구단은 위기 시즌'); t.bail=null; ok(!finDistress(t,G.year),'현금 0 구단은 위기 아님');
+  const u=team(G.user); u.cash=-20000; G.auto={...(G.auto||{}),flr:false}; ok(aiOwnerBail(u,false)===0,'직접 진행 사용자 구단에 AI 긴급 지원'); G.auto.flr=true; const before=u.cash; ok(aiOwnerBail(u,false)>0&&u.cash>before,'위임 사용자 구단은 AI와 같은 긴급 지원'); });
+T('[롱런 12-13 B] 연봉 하한 맞추기 위임: 쉬운 진행은 기본 켜짐·직접 진행은 꺼짐, 맡기면 AI와 같은 aiFloorFix로 하한을 맞추고 메인 난수는 그대로',()=>{ fresh(); G.year=Math.max(G.year,2028);
+  G.autoMode='easy'; delete (G.auto||{}).flr; ok(autoOn('flr'),'쉬운 진행 기본값 꺼짐'); G.autoMode='self'; ok(!autoOn('flr'),'직접 진행 기본값 켜짐'); G.autoMode='easy'; G.auto=G.auto||{}; G.auto.flr=false; ok(!autoOn('flr'),'따로 끈 설정 무시');
+  const tid=G.user; team(tid).cash=5000; for(const p of domestic(tid))p.sal=Math.min(p.sal,5); const p0=capPay(tid), fl=floorOf(G.year); ok(p0<fl,'시나리오: 하한 미달이어야 함 '+p0+'/'+fl);
+  ok(flrDelegate()===0&&capPay(tid)===p0,'맡기지 않았는데 연봉을 올림');
+  G.auto.flr=true; const r0=__rngCalls(), s0=__rngState(); const d=flrDelegate(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
+  ok(d>0&&capPay(tid)>p0,'위임했는데 연봉을 올리지 않음 '+d); ok(fl-capPay(tid)<(fl-p0)*.5,'하한 쪽으로 충분히 올리지 않음 '+p0+'→'+capPay(tid)+'/'+fl); /* like aiFloorFix: pre-FA players stop at preCap, the rest is the floor fee */
+  team(tid).cash=-5000; for(const p of domestic(tid))p.sal=Math.min(p.sal,5); const p1=capPay(tid); flrDelegate(); ok(capPay(tid)===p1,'빚이 큰 구단은 AI처럼 연봉을 올리지 않아야 함'); });
+T('[롱런 12-13 C] 구단 연대기: 10시즌보다 오래된 이적·코치 기록은 시즌별 요약 한 줄로 접히고(다른 기록·최근 10시즌은 그대로), 연대기 화면은 "이적 N건 · 코치 교체 N건" 한 줄. 멱등·난수 없음',()=>{ fresh(); chronArchiveInit();
+  const L=G.clubHist[0]=G.clubHist[0]||[], yo=G.year-12, yn=G.year-9, mk=(id,y,k,t)=>({id,y,d:100,tid:0,k,t,ref:null,gm:0});
+  L.push(mk('lf1',yo,'move','가이동 · 방출'),mk('lf2',yo,'move','나이동 · FA'),mk('lf3',yo,'move','다이동 · 트레이드'),mk('lf4',yo,'coach','라코치 수비코치 영입'),mk('lf5',yo,'coach','마코치 계약 종료'),mk('lf6',yo,'mil','바군인 현역 입대'),mk('lf7',yo,'mil','사군인 전역'),mk('lf8',yn,'move','아이동 · 방출'),mk('lf9',yn,'move','자이동 · FA'));
+  const r0=__rngCalls(); const a=chronSummarize(); const once=JSON.stringify(G.clubHist); const b=chronSummarize(); ok(__rngCalls()===r0,'난수 사용');
+  ok(a===5,'접힌 수 '+a); ok(b===0&&JSON.stringify(G.clubHist)===once,'멱등 아님');
+  const S=k=>G.clubHist[0].filter(x=>x.sumN&&x.y===yo&&x.k===k); ok(S('move').length===1&&S('move')[0].sumN===3&&S('coach').length===1&&S('coach')[0].sumN===2,'이적·코치 요약');
+  ok(G.clubHist[0].filter(x=>x.y===yo&&x.k==='mil'&&!x.sumN).length===2,'병역 기록은 30시즌 기준 그대로'); ok(G.clubHist[0].filter(x=>x.y===yn&&x.k==='move'&&!x.sumN).length===2,'최근 10시즌 이적 기록이 접힘');
+  const M=chronSumMerge(clubChron(0)).filter(x=>x.k==='chsum'&&x.y===yo); ok(M.length===1&&M[0].t==='이적 3건 · 코치 교체 2건','연대기 한 줄 '+JSON.stringify(M)); });
 T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초과도 AI 구단과 같은 기준(relKeep 낮은 순)으로 정리하고 진행이 막히지 않는다. 맡기지 않으면 그대로, 메인 난수 그대로',()=>{ fresh(); const tid=G.user;
   const cand=domestic(tid).filter(p=>!p.ys&&!p.foreign).sort((a,b)=>ovr(a)-ovr(b)); let k=0; while(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX&&k<cand.length){ cand[k].ys=true; k++; }
   const n0=ysList(tid).filter(p=>!(p.joinY>G.year)).length; ok(n0>YS_MAX,'시나리오: 육성 정원 초과여야 함 '+n0); G.auto=G.auto||{};
