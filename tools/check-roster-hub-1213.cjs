@@ -73,8 +73,11 @@ function fakeR2(){ const m=new Map(); return {m,
       const mine=await page.evaluate(()=>UI.hub.mine[0]);
       assert.equal(mine.photos,1,'custom photo packed'); assert.equal(mine.cover,true,'club badge cover by default'); assert.equal(mine.tag,'fiction'); assert.ok(mine.players>200&&mine.clubs===10,JSON.stringify(mine));
       assert.ok(!JSON.stringify(mine).match(/p[0-9a-f]{16}|ft1\./),'no account id/token in the item');
+      assert.ok(mine.bal&&mine.bal.a>0&&mine.bal.s>=0&&mine.bal.d>=0,'balance numbers stored '+JSON.stringify(mine.bal));
       await page.locator('.hub-bar .seg button',{hasText:'인기순'}).click();
       await page.waitForFunction(()=>UI.hub.items&&UI.hub.items.length>0&&!UI.hub.busy);
+      assert.ok(await page.locator('.hub-it .rb-tag').count()>=1,'balance badge on the hub card');
+      assert.ok(['표준 균형','강화됨','판타지'].includes((await page.locator('.hub-it .rb-tag').first().innerText()).trim()));
       await fit('editor hub list with item','.edr-body'); await shot('editor-hub-list');
       /* 받기 -> patch preview on this save */
       await page.locator('.hub-it .btn',{hasText:'받기'}).first().click();
@@ -82,6 +85,9 @@ function fakeR2(){ const m=new Map(); return {m,
       const pv=await page.evaluate(()=>({players:UI.edr.patchPreview.players,errs:UI.edr.patchPreview.errors.length,tab:UI.edr.hubTab,title:UI.edr.patchPreview.title}));
       assert.equal(pv.tab,'file'); assert.ok(pv.players>=1,'photo row matched '+JSON.stringify(pv));
       assert.equal(await page.locator('.exl-preview .btn',{hasText:'패치 적용'}).count(),1);
+      assert.equal(await page.locator('.exl-preview .rb .rb-tag').count(),1,'balance block in the patch preview');
+      assert.match(await page.locator('.exl-preview .rb').innerText(),/평균 종합[\s\S]*지금 리그[\s\S]*특급 선수[\s\S]*구단 전력 차/);
+      assert.equal(await page.locator('.exl-preview .rb-note').count(),0,'applying to the current save is not a new .fopatch start');
       await fit('editor preview','.edr-body'); await shot('editor-download-preview');
       /* report: own item refused; delete own (two taps) */
       await page.locator('.hub-tabs button',{hasText:'로스터 공유소'}).click();
@@ -107,6 +113,9 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.equal(await page.evaluate(()=>UI.rs.tab),'lib');
       assert.ok(await page.evaluate(()=>UI.rs.lib.some(r=>r.kind==='fopatch')),'kept in the roster library');
       assert.equal(await page.locator('[data-a=rsGo]:not([disabled])').count(),1,'new game from the downloaded roster');
+      assert.equal(await page.locator('.rs-prev .rb .rb-tag').count(),1,'balance block in the roster preview');
+      assert.match(await page.locator('.rs-prev .rb-note').innerText(),/래더 등록과 프런트컵 신청을 할 수 없습니다/);
+      assert.ok(await page.evaluate(()=>{ const g=JSON.parse(UI.rs.preview.j); return !!(g.edited&&g.edited.k.includes('patch')); }),'downloaded .fopatch world marked');
       await fit('title preview'); await shot('title-download-preview');
       await page.locator('.hub-tabs button',{hasText:'로스터 공유소'}).click();
       await page.locator('.hub-bar .btn',{hasText:'공유소에 올리기'}).click();
@@ -126,6 +135,20 @@ function fakeR2(){ const m=new Map(); return {m,
       /* ---- the 패치로 새 게임 step links to the hub ---- */
       await page.evaluate(()=>{ UI.hub=null; A.tsGo('fopatch'); });
       assert.equal(await page.locator('[data-a=hubOpenTitle]').count(),1);
+      /* ---- start a game from the downloaded .fopatch: ladder and Front Cup refuse it with a one-line reason ---- */
+      await page.evaluate(()=>{ UI.hub=null; A.rsOpen(); UI.rs.tab='lib'; });
+      await page.waitForFunction(()=>UI.rs&&UI.rs.preview,null,{timeout:180000});
+      const st=await page.evaluate(()=>{ A.rsGo(); const tid=UI.world.teams.find(t=>!t.indie).id; A.startGo(tid); return {k:G&&G.edited&&G.edited.k,ul:ulEdited(),cup:cupEdited(),msg:EDITED_PATCH_MSG}; });
+      assert.ok(st.k&&st.k.includes('patch'),'started game marked '+JSON.stringify(st));
+      assert.equal(st.ul,st.msg); assert.equal(st.cup,st.msg);
+      await page.evaluate(()=>{ G.tut={done:true,step:99}; closeSheets&&closeSheets(); A.go('uld'); });
+      await page.waitForTimeout(300);
+      assert.ok((await page.locator('.ul-edited').first().innerText()).includes('로스터 파일(.fopatch)로 시작한 게임'),'ladder reason line');
+      await fit('ladder blocked'); await shot('ladder-blocked');
+      await page.evaluate(()=>{ A.go('club:cup'); });
+      await page.waitForTimeout(300);
+      assert.ok((await page.locator('body').innerText()).includes('로스터 파일(.fopatch)로 시작한 게임은 래더 등록과 프런트컵 신청을 할 수 없습니다'),'cup reason line');
+      await fit('cup blocked'); await shot('cup-blocked');
       assert.deepEqual(errors,[],'page errors');
       first=false;
       await ctx.close();

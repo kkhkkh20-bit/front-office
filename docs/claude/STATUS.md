@@ -4,7 +4,7 @@ Updated 2026-12-13.
 
 ## roster-hub-1213-ready
 
-- 로스터 공유소: /api/v1/rosters on existing R2 SAVES (rosters/) + D1, no new binding. Hub tabs in roster mode and editor 파일 받기. [Report](roster-hub-1213.md).
+- 로스터 공유소: /api/v1/rosters on existing R2 SAVES (rosters/) + D1, no new binding. Hub tabs in roster mode and editor 파일 받기. .fopatch new games blocked from ladder/cup (`markEdited('patch')`), balance badge/preview (22j_roster_bal). [Report](roster-hub-1213.md).
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -23,7 +23,6 @@ Updated 2026-12-13.
 ## affinity-1212-ready
 
 - [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
-- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
 
 ## main-green-1212-ready
 

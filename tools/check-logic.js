@@ -24983,6 +24983,23 @@ T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌�
   q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
   const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
 
+T('[로스터 공유소 12-13] 전력 비교(rosterBal)는 난수·저장을 건드리지 않고 기본 리그는 표준 균형, 한 구단 강화는 강화됨, 리그 전체 대폭 강화는 판타지. .fopatch로 시작한 게임은 래더·프런트컵 사유가 따로 나온다',()=>{ fresh();
+  const s0=JSON.stringify(G), c0=__rngCalls(), b=rosterBal(G);
+  ok(b&&b.clubs===G.teams.filter(t=>!t.indie).length&&b.avg>0&&b.spread>=0&&b.stars>=0,'요약 '+JSON.stringify(b));
+  ok(JSON.stringify(G)===s0&&__rngCalls()===c0,'전력 비교가 저장이나 주 난수를 바꿈');
+  ok(rosterBalTag(b)==='std'&&rosterBalTag(b,b)==='std','기본 리그가 표준 균형이 아님 '+JSON.stringify(b)+' '+rosterBalTag(b));
+  const g=JSON.parse(s0), tid=g.teams.find(t=>!t.indie).id;
+  for(const p of Object.values(g.players))if(p.team===tid&&p.r)for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=Math.min(99,p.r[k]+12);
+  const one=rosterBal(g); ok(one.spread>b.spread+5&&rosterBalTag(one,b)==='boost','한 구단 강화 '+JSON.stringify(one)+' '+rosterBalTag(one,b));
+  for(const p of Object.values(g.players))if(p.r)for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=Math.min(99,p.r[k]+15);
+  const all=rosterBal(g); ok(rosterBalTag(all,b)==='fantasy'&&rosterBalTag(all)==='fantasy','리그 전체 강화 '+JSON.stringify(all));
+  ok(rosterBal({teams:[],players:{}})===null&&rosterBalTag(null)==='','빈 리그');
+  ok(editedBlock()==='','준비: 편집 안 한 저장');
+  markEdited('patch'); ok(isEdited()&&G.edited.k.join()==='patch'&&editedBlock()===EDITED_PATCH_MSG&&EDITED_PATCH_MSG.endsWith('니다.')&&!EDITED_PATCH_MSG.includes(String.fromCharCode(10)),'패치 시작 표시·한 줄 사유 '+editedBlock());
+  ok(typeof ulSetDeck==='function'?ulSetDeck({})===EDITED_PATCH_MSG:true,'래더 등록이 막히지 않음');
+  rdgStamp(G); G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(editedBlock()===EDITED_PATCH_MSG,'저장·불러오기 뒤 사라짐');
+  const g2=JSON.parse(s0); markEdited('rating',g2); ok(editedBlock(g2)===EDITED_MSG,'에디터 편집 사유가 바뀜');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

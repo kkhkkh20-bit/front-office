@@ -89,6 +89,7 @@
       "src/engine/players/22g_editor_table.js",
       "src/engine/players/22h_patch.js",
       "src/engine/players/22i_roster_set.js",
+      "src/engine/players/22j_roster_bal.js",
       "src/engine/players/22e_body.js",
       "src/engine/media/23_notes_odds.js",
       "src/engine/staff/24_coaches.js",

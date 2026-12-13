@@ -40,6 +40,7 @@ function rsApplyData(data,w){
     delete G.realSw; delete G.previewTake; delete G.win;
     const {sheets,patch}=data, errors=[], notes=[];
     G.rosterSet={y:G.year,title:'',author:'',clubs:[]};
+    const bal0=typeof rosterBal==='function'?rosterBal(G):null;
     if(patch){
       const sameVersion=String(patch.manifest.gameVersion)===String(GAME_VER);
       const p=patchPreview({...patch,players:sheets?[]:patch.players,staff:[]},COSM_F,{starting:true,sameVersion});
@@ -53,10 +54,10 @@ function rsApplyData(data,w){
     if(photo&&data.staffPhotos&&data.staffPhotos.length)rsStaffPhotos(data.staffPhotos,photo);
     if(photo&&photo.errors)errors.push(...photo.errors);
     if(data.imageErrors&&data.imageErrors.length)errors.push(...data.imageErrors);
-    if(patch){ G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||''); }
+    if(patch){ G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||''); markEdited('patch',G); } /* owner 12-13: .fopatch start is not ladder/cup eligible */
     G.previewTake=rosterSetPreview(G);
     return {...r,errors:[...errors,...r.errors],notes:[...notes,...r.notes],title:G.rosterSet.title,author:G.rosterSet.author,y:G.year,
-      photo,champ:G.rosterSet.champ!=null?tfull(G.rosterSet.champ):'',order:G.rosterSet.order||null,titleN:Object.values((r.set&&r.set.season&&r.set.season.titles)||{}).flat().length,j:JSON.stringify(G),nm:w.nm,nd:w.nd};
+      photo,champ:G.rosterSet.champ!=null?tfull(G.rosterSet.champ):'',order:G.rosterSet.order||null,titleN:Object.values((r.set&&r.set.season&&r.set.season.titles)||{}).flat().length,bal:typeof rosterBal==='function'?rosterBal(G):null,bal0,patch:!!patch,j:JSON.stringify(G),nm:w.nm,nd:w.nd};
   }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
 }
@@ -120,6 +121,7 @@ function rsPreviewView(p,file){
     <p class="small muted">${p.author?`만든 사람 ${esc(p.author)} · `:''}${p.y}시즌 시작</p>
     ${p.ids?`<p class="small rs-bulk">기본 선수 목록에서 고친 파일입니다 · 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명</p>`:''}
     <div class="rs-num"><span><b>${p.players}</b>명<i>${p.ids?'추가 선수':'선수'}</i></span><span><b>${p.clubs.length}</b>곳<i>바뀌는 구단</i></span><span><b>${p.stats}</b>명<i>시작 전 기록</i></span></div>
+    ${typeof rbView==='function'?rbView(p.bal,p.bal0,{base:'기본 리그',patch:p.patch}):''}
     ${p.auto?`<p class="small">능력치를 비운 선수 ${p.auto}명은 게임이 정했습니다(기록으로 추정 ${p.autoEst}명, 나머지는 나이·포지션 기준).</p>`:''}
     ${p.clubs.length?`<p class="rs-clubs">${p.clubs.map(c=>`<span class="pill">${esc(c.name)} ${c.n}명</span>`).join('')}</p>`:''}
     <p class="small">${champ?`지난 시즌 우승 ${esc(champ)} · `:''}지난 시즌 순위: ${p.set&&p.set.season&&p.set.season.rank?'파일에 적힌 순위':'게임이 치른 순위'} · 첫 신인 드래프트 순서: ${p.order?'파일에 적힌 순서':'지난 시즌 순위의 역순'}${p.titleN?` · 우승 연도 ${p.titleN}개`:''}</p>

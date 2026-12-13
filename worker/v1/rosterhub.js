@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS roster_hub (
   bytes INTEGER NOT NULL DEFAULT 0,
   cover TEXT,
   ver TEXT,
+  bal TEXT,
   downloads INTEGER NOT NULL DEFAULT 0,
   reports INTEGER NOT NULL DEFAULT 0,
   hidden INTEGER NOT NULL DEFAULT 0,
@@ -75,8 +76,17 @@ export function hubMeta(raw) {
   if (!tag) return { error: 'hub_tag' };
   const sy = Math.floor(Number(m.season));
   const ver = /^[0-9A-Za-z._-]{1,16}$/.test(String(m.ver || '')) ? String(m.ver) : '';
-  return { meta: { title, desc, tag, season: sy >= 1900 && sy <= 2200 ? sy : null, clubs: int(m.clubs, 0, 64), players: int(m.players, 0, 20000), ver } };
+  return { meta: { title, desc, tag, season: sy >= 1900 && sy <= 2200 ? sy : null, clubs: int(m.clubs, 0, 64), players: int(m.players, 0, 20000), ver, bal: hubBal(m.bal) } };
 }
+/* roster balance numbers the game computed at publish (avg club strength, star count, strongest-weakest spread; raw ratings).
+   Stored as "a,s,d"; the game turns them into the 표준 균형/강화됨/판타지 badge. Anything else -> null */
+export function hubBal(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  const n = (v, hi) => { const x = Number(v); return Number.isFinite(x) && x >= 0 && x <= hi ? Math.round(x * 10) / 10 : null; };
+  const a = n(b.a, 150), s = n(b.s, 20000), d = n(b.d, 150);
+  return a == null || s == null || d == null ? null : [a, Math.round(s), d].join(',');
+}
+const balOut = v => { const m = /^(\d+(?:\.\d)?),(\d+),(\d+(?:\.\d)?)$/.exec(String(v || '')); return m ? { a: +m[1], s: +m[2], d: +m[3] } : null; };
 /* zip central directory: names only (a .fopatch is a zip with manifest/identity/players/staff.json and logos/ photos/ images) -> {photos, names} | null */
 export function zipScan(u) {
   if (!(u instanceof Uint8Array) || u.length < 22 || u[0] !== 0x50 || u[1] !== 0x4b || u[2] !== 3 || u[3] !== 4) return null;
@@ -106,11 +116,11 @@ export function imageType(u) {
 /* the only fields that leave the server for an item */
 export function publicItem(r, mine) {
   const o = { id: r.id, title: r.title, desc: r.descr || '', season: r.season ?? null, tag: r.tag, author: r.nickname || '알 수 없음',
-    clubs: r.clubs | 0, players: r.players | 0, photos: r.photos | 0, bytes: r.bytes | 0, downloads: r.downloads | 0, created: r.created, cover: !!r.cover, ver: r.ver || '' };
+    clubs: r.clubs | 0, players: r.players | 0, photos: r.photos | 0, bytes: r.bytes | 0, downloads: r.downloads | 0, created: r.created, cover: !!r.cover, ver: r.ver || '', bal: balOut(r.bal) };
   if (mine) o.state = r.hidden === 2 ? 'removed' : r.hidden ? 'review' : 'shown';
   return o;
 }
-const COLS = 'h.id, h.title, h.descr, h.season, h.tag, h.clubs, h.players, h.photos, h.bytes, h.cover, h.ver, h.downloads, h.hidden, h.created, p.nickname';
+const COLS = 'h.id, h.title, h.descr, h.season, h.tag, h.clubs, h.players, h.photos, h.bytes, h.cover, h.ver, h.bal, h.downloads, h.hidden, h.created, p.nickname';
 const likeQ = q => '%' + q.replace(/[\\%_]/g, c => '\\' + c) + '%';
 const titleKey = t => t.toLowerCase().replace(/\s+/g, '');
 
@@ -202,8 +212,8 @@ async function upload(req, env, B, db, me, now) {
     if (cover) await B.put(coverKey(id), cover, { httpMetadata: { contentType: ctype } });
   } catch (e) { try { await B.delete([objKey(id), coverKey(id)]); } catch (x) {} return err(500, 'server'); }
   try {
-    await db.prepare('INSERT INTO roster_hub (id, player_id, title, title_key, descr, season, tag, clubs, players, photos, bytes, cover, ver, created) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM players WHERE id = ?)')
-      .bind(id, me.id, meta.title, titleKey(meta.title), meta.desc, meta.season, meta.tag, meta.clubs, meta.players, z.photos, file.length, ctype, meta.ver || null, now, me.id).run();
+    await db.prepare('INSERT INTO roster_hub (id, player_id, title, title_key, descr, season, tag, clubs, players, photos, bytes, cover, ver, bal, created) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM players WHERE id = ?)')
+      .bind(id, me.id, meta.title, titleKey(meta.title), meta.desc, meta.season, meta.tag, meta.clubs, meta.players, z.photos, file.length, ctype, meta.ver || null, meta.bal, now, me.id).run();
   } catch (e) { try { await B.delete([objKey(id), coverKey(id)]); } catch (x) {} return err(500, 'server'); }
   gen++;
   return json(201, { ok: true, item: publicItem(Object.assign({ id, descr: meta.desc, bytes: file.length, photos: z.photos, cover: ctype, downloads: 0, hidden: 0, created: now, nickname: me.nickname }, meta), true) });

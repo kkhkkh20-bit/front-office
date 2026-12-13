@@ -63,11 +63,25 @@ async function hubMine(){
 function hubCover(it){
   return it.cover?`<img class="hub-cvi" loading="lazy" alt="" src="/api/v1/rosters/${esc(it.id)}/cover">`:`<span class="hub-cv0" aria-hidden="true">${esc([...String(it.title||'?')][0]||'?')}</span>`;
 }
+/* roster balance (22j_roster_bal): download preview block and hub card badge. b/b0 are raw rosterBal results; shown on the display scale */
+function rbDv(v){ try{ return dv(v); }catch(e){ return Math.round(v); } }
+function rbSpread(b){ return Math.max(0,Math.round(rbDv(b.avg+b.spread/2)-rbDv(b.avg-b.spread/2))); }
+function rbBadge(t){ return t?`<span class="rb-tag rb-${t}">${esc(RB_TAG[t]||'')}</span>`:''; }
+function rbView(b,b0,o){
+  if(!b||typeof rosterBal!=='function')return '';
+  o=o||{}; const ref=b0||RB_REF, lbl=b0?(o.base||'기본 리그'):'기본 리그 평균', sg=x=>x>0?'+'+x:String(x);
+  const a=rbDv(b.avg), a0=rbDv(ref.avg), sp=rbSpread(b), sp0=rbSpread(ref);
+  const cell=(k,v,w)=>`<span><i>${k}</i><b>${v}</b><em>${lbl} ${w}</em></span>`;
+  return `<div class="rb"><div class="rb-h"><b>전력 비교</b>${rbBadge(rosterBalTag(b,b0))}<button type="button" class="hi-i" data-tip="${esc('평균 종합: 구단마다 종합이 높은 '+RB_TOP+'명의 평균을 다시 리그 평균으로 냅니다. 특급 선수: 종합 '+rbDv(RB_STAR)+' 이상. 구단 전력 차: 가장 강한 구단과 가장 약한 구단의 차이입니다. 표준 균형·강화됨·판타지는 이 세 값을 '+lbl+'와 비교해 자동으로 정합니다.')}" aria-label="전력 비교 설명">?</button></div>
+    <div class="rb-row">${cell('평균 종합',a,`${a0} (${sg(a-a0)})`)}${cell('특급 선수',b.stars+'명',ref.stars+'명')}${cell('구단 전력 차',sp,String(sp0))}</div>
+    ${o.patch?`<p class="rb-note">${esc(EDITED_PATCH_MSG)}</p>`:''}</div>`;
+}
+function hubBalBadge(it){ const b=it&&it.bal; if(!b||typeof rosterBalTag!=='function')return ''; return rbBadge(rosterBalTag({avg:b.a,stars:b.s,spread:b.d})); }
 function hubItem(it,mine){
   const s=hubSt(), state=mine&&it.state&&it.state!=='shown'?`<span class="hub-st">${it.state==='review'?'신고로 숨김 · 검토 대기':'운영자가 내림'}</span>`:'';
   const meta=[esc(it.author),it.season?it.season+'시즌':'',`구단 ${it.clubs}`,`선수 ${it.players}`,`사진 ${it.photos}`,`받기 ${it.downloads}`,hubDay(it.created),hubMB(it.bytes)].filter(Boolean).join(' · ');
   const rep=s.rep===it.id?`<div class="hub-rep" role="group" aria-label="신고 이유">${HUB_REASONS.map(([k,l])=>`<button class="btn" data-a="hubReport" data-v="${esc(it.id)}:${k}">${l}</button>`).join('')}<button class="btn" data-a="hubRepAsk" data-v="">취소</button></div>`:'';
-  return `<li class="hub-it"><span class="hub-cv">${hubCover(it)}</span><div class="hub-tx"><b class="hub-t">${esc(it.title)}</b><span class="hub-tag">${esc(hubTag(it.tag))}</span>${state}
+  return `<li class="hub-it"><span class="hub-cv">${hubCover(it)}</span><div class="hub-tx"><b class="hub-t">${esc(it.title)}</b><span class="hub-tag">${esc(hubTag(it.tag))}</span>${hubBalBadge(it)}${state}
     <span class="hub-m">${meta}</span>${it.desc?`<span class="hub-d">${esc(it.desc)}</span>`:''}</div>
     <div class="hub-act">${!it.state||it.state==='shown'?`<button class="btn primary" data-a="hubGet" data-v="${esc(it.id)}"${s.getting?' disabled':''}>${s.getting===it.id?'받는 중':'받기'}</button>`:''}${mine?`<button class="btn" data-a="hubDel" data-v="${esc(it.id)}">${s.delAsk===it.id?'정말 지우기':'지우기'}</button>`:`<button class="btn" data-a="hubRepAsk" data-v="${esc(it.id)}">신고</button>`}</div>${rep}</li>`;
 }
@@ -166,7 +180,7 @@ async function hubPack(f){
     const payload=patchPayload(f.title,f.nick,GAME_VER);
     const book=c.preview?rsSeasonBook(rosterSetWorkbook(f.title,f.nick,g.year,{ids:true})):rsSeasonBook(exlWorkbook());
     const coverSrc=f.cover.startsWith('club:')?hubBadgeSrc(+f.cover.slice(5),g):'';
-    return {payload,book,clubs:g.teams.length,players:typeof rsListed==='function'?rsListed().length:0,coverSrc};
+    return {payload,book,clubs:g.teams.length,players:typeof rsListed==='function'?rsListed().length:0,coverSrc,bal:typeof rosterBal==='function'?rosterBal(g):null};
   };
   const x=c.preview?hubWithPreview(c.preview,take):take(G);
   const codec=await exlLoad();
@@ -174,7 +188,7 @@ async function hubPack(f){
   let bytes=await patchWriteFile(structuredClone(x.payload),x.book); /* the writer renames image paths in place */
   if(bytes.length>HUB_MAX)bytes=await patchWriteFile(x.payload,null); /* without the workbook copy */
   if(bytes.length>HUB_MAX)throw Error('로스터 파일이 '+hubMB(bytes.length)+'입니다. 공유소에는 20MB까지 올릴 수 있습니다. 사진 수를 줄인 뒤 다시 올려 주세요.');
-  return {bytes,clubs:x.clubs,players:x.players,coverSrc:x.coverSrc};
+  return {bytes,clubs:x.clubs,players:x.players,coverSrc:x.coverSrc,bal:x.bal};
 }
 async function hubPublish(){
   const s=hubSt(), f=s.form; if(!f||f.busy)return;
@@ -192,7 +206,7 @@ async function hubPublish(){
     let cover=null;
     try{ cover=f.cover==='file'?await hubCoverBytes(f.coverSrc,false):await hubCoverBytes(pack.coverSrc,true); }catch(e){ cover=null; }
     const fd=new FormData();
-    fd.set('meta',JSON.stringify({title,desc:f.desc,season:+f.season||null,tag:f.tag,clubs:pack.clubs,players:pack.players,ver:String(GAME_VER)}));
+    fd.set('meta',JSON.stringify({title,desc:f.desc,season:+f.season||null,tag:f.tag,clubs:pack.clubs,players:pack.players,ver:String(GAME_VER),bal:pack.bal?{a:pack.bal.avg,s:pack.bal.stars,d:pack.bal.spread}:null}));
     fd.set('file',new Blob([pack.bytes],{type:'application/zip'}),'roster.fopatch');
     if(cover)fd.set('cover',new Blob([cover]),'cover');
     const r=await hubReq('POST','/rosters',{body:fd,auth:true});

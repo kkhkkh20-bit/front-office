@@ -15,6 +15,10 @@ Owner 12-13: publish/download `.fopatch` rosters inside the app.
 - 패치로 새 게임 links to the hub. Ladder admin page has a 로스터 공유소 검토 panel.
 - Offline/503/static file: message only; file export/import untouched.
 
+## .fopatch start block + balance (owner 12-13 follow-up)
+- New game started from any `.fopatch` (patch new-game `patchApplyUI` title branch, roster mode `rsApplyData` with `data.patch`) gets `markEdited('patch')`; `editedBlock()` then returns one-line `EDITED_PATCH_MSG` (ladder/cup screens already show editedBlock). Applying a patch to the current save is unchanged: cosmetic-only stays eligible, rating/contract edits mark as before. Old games started from a .fopatch before this change are not marked (no reliable marker).
+- `src/engine/players/22j_roster_bal.js`: `rosterBal(g)` (club strength = mean ovr of top 26; avg, stars ovr>=62, spread) and `rosterBalTag(b,ref)` std/boost/fantasy vs `RB_REF` (6 default worlds). `patchPreview` adds `bal/bal0`; roster preview adds `bal/bal0/patch`. Hub publish sends `meta.bal {a,s,d}` -> D1 `roster_hub.bal` ("a,s,d"; uploader-computed, display only). Rule test `ONLY="로스터 공유소"`.
+
 ## Checks
 - `node --test tools/test/roster-hub.test.cjs` (worker, fake D1/R2).
 - `CHROMIUM_EXECUTABLE_PATH=... node tools/check-roster-hub-1213.cjs` (needs `bash build.sh`; routes /api to the real worker in-process).

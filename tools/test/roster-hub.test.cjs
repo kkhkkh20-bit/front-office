@@ -46,7 +46,7 @@ async function setup(o = {}) {
   return { env, R2, DB, H, J, mk, up, clock, seen };
 }
 const dbTest = (name, fn) => test(name, { skip: hasSqlite ? false : 'node:sqlite missing (node 22.5+)' }, fn);
-const META = { title: '2027 리얼 로스터', desc: '사진 포함', season: 2027, tag: 'real', clubs: 10, players: 600, ver: '12.13a' };
+const META = { title: '2027 리얼 로스터', desc: '사진 포함', season: 2027, tag: 'real', clubs: 10, players: 600, ver: '12.13a', bal: { a: 52.34, s: 14, d: 9.2, extra: 'x' } };
 
 test('schema: migrations/0009_roster_hub.sql equals ROSTER_SQL; R2 binding reused', async () => {
   const { ROSTER_SQL, rosterStatements, hubBucket } = await HB;
@@ -58,7 +58,10 @@ test('sanitising: whitelist meta, strip markup/control/invisible, bad words, tag
   const { hubMeta, zipScan, imageType, publicItem } = await HB;
   const m = hubMeta({ title: '  <b>내\u0007 로스터</b>  ', desc: 'x'.repeat(500), tag: 'fantasy', season: '2031', clubs: 999, players: -4, ver: '<x>', player_id: 'p0123456789abcdef', email: 'a@b.c' }).meta;
   assert.equal(m.title, 'b 내 로스터 /b'); assert.equal(m.desc.length, 200); assert.equal(m.season, 2031); assert.equal(m.clubs, 64); assert.equal(m.players, 0); assert.equal(m.ver, '');
-  assert.deepEqual(Object.keys(m).sort(), ['clubs', 'desc', 'players', 'season', 'tag', 'title', 'ver']);
+  assert.deepEqual(Object.keys(m).sort(), ['bal', 'clubs', 'desc', 'players', 'season', 'tag', 'title', 'ver']); assert.equal(m.bal, null);
+  const { hubBal } = await HB; assert.equal(hubBal({ a: 49.66, s: 3.4, d: 5 }), '49.7,3,5'); assert.equal(hubBal({ a: -1, s: 3, d: 5 }), null); assert.equal(hubBal({ a: 'x', s: 3, d: 5 }), null);
+  assert.equal(hubBal({ a: 50, s: 3 }), null); assert.equal(hubBal([1, 2, 3]), null); assert.equal(hubBal({ a: 1e9, s: 3, d: 5 }), null);
+  assert.deepEqual(publicItem({ id: 'r000000000001', title: 't', tag: 'real', bal: '49.7,3,5' }).bal, { a: 49.7, s: 3, d: 5 }); assert.equal(publicItem({ id: 'r000000000001', title: 't', tag: 'real', bal: '1,<b>,2' }).bal, null);
   assert.equal(hubMeta({ title: 'a', tag: 'real' }).error, 'hub_title'); assert.equal(hubMeta({ title: '좋은 이름', tag: 'x' }).error, 'hub_tag');
   assert.equal(hubMeta({ title: '시1발 로스터', tag: 'real' }).error, 'hub_words'); assert.equal(hubMeta(null).error, 'hub_title');
   assert.equal(zipScan(patch(4)).photos, 4); assert.equal(zipScan(zip({ 'manifest.json': '{}' })), null, 'needs identity/players'); assert.equal(zipScan(new Uint8Array(100)), null);
@@ -74,7 +77,7 @@ dbTest('upload, list, item, cover and file: bytes round trip, author nickname on
   assert.equal(u._s, 201, JSON.stringify(u)); const id = u.item.id; assert.match(id, /^r[0-9a-f]{12}$/);
   assert.equal(u.item.author, '로스터장인'); assert.equal(u.item.photos, 5, 'photos counted by the server'); assert.equal(u.item.bytes, file.length); assert.equal(u.item.state, 'shown');
   assert.ok(R2.m.has('rosters/' + id + '.fopatch') && R2.m.has('rosters/' + id + '.cover'));
-  const l = await J('GET', '/api/v1/rosters'); assert.equal(l._s, 200); assert.equal(l.items.length, 1); assert.equal(l.items[0].title, META.title); assert.equal(l.items[0].cover, true);
+  const l = await J('GET', '/api/v1/rosters'); assert.equal(l._s, 200); assert.equal(l.items.length, 1); assert.equal(l.items[0].title, META.title); assert.equal(l.items[0].cover, true); assert.deepEqual(l.items[0].bal, { a: 52.3, s: 14, d: 9.2 }, 'balance numbers kept, extra keys dropped');
   assert.equal((await J('GET', '/api/v1/rosters/' + id)).item.clubs, 10);
   const c = await H('GET', '/api/v1/rosters/' + id + '/cover'); assert.equal(c.headers.get('Content-Type'), 'image/png'); assert.deepEqual(new Uint8Array(await c.arrayBuffer()), PNG);
   for (let i = 0; i < 2; i++) { const f = await H('GET', '/api/v1/rosters/' + id + '/file', null, { 'CF-Connecting-IP': '10.0.0.5' }); assert.equal(f.status, 200); assert.deepEqual(new Uint8Array(await f.arrayBuffer()), file, 'same bytes back'); }

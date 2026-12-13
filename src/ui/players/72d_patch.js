@@ -150,6 +150,7 @@ function patchPreviewView(p){
     '<p>'+logo(p.league.image)+esc(p.league.name||p.title||'리그')+'</p>'+
     '<p>선수 일치 '+p.players+'명 · 미일치 '+p.unmatchedPlayers+'명 / 스태프 일치 '+p.staff+'명 · 미일치 '+p.unmatchedStaff+'명</p>'+
     '<p>능력치 변경 '+p.ratings+'명 · 난이도로 제한 '+p.blocked+'명 · 오류 '+issue.length+'건</p>'+
+    (typeof rbView==='function'?rbView(p.bal,p.bal0,{base:UI.title?'기본 리그':'지금 리그',patch:!!UI.title}):'')+
     '<button class="btn primary" data-a="patchApplyUI">패치 적용</button>'+
     '<details><summary>구단 이름과 로고</summary><ul>'+p.clubs.map(t=>'<li>'+ (logo(t.image)||'<span class="pill" style="background:'+t.colors[0]+';color:white">'+esc(t.short||'')+'</span>')+' '+esc(t.name)+'</li>').join('')+'</ul></details>'+
     (issue.length?'<details><summary>오류 및 건너뛴 항목</summary><ul>'+issue.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></details>':'')+'</div>';
@@ -265,6 +266,7 @@ Object.assign(A,{
         G=p.base;
         const r=patchApply(p);
         if(r.err){patchStatus(r.err,true);return;}
+        markEdited('patch',G); /* owner 12-13: a game started from any .fopatch cannot join the ladder or Front Cup (22d_edited) */
         UI.patchStart={original:UI.world,originalJ:UI.worldJ};
         UI.world=G;
         UI.worldJ=true;
