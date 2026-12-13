@@ -43,7 +43,14 @@ globalThis.__calendar1054UiSrc=()=>require(path.join(__dirname,'lib','calendar-1
 
 globalThis.__mentor1046UiSrc=()=>require(path.join(__dirname,'lib','mentor-1046-ui.cjs'))(path.join(__dirname,'..'));
 
-globalThis.__overseas1063Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function statLvl('),s.indexOf('function keyBar('))+'\n;({statTable0})';};
+// The season table now uses the same historical team labels as the career
+// card. Load the real formatter. The engine harness has no embedded images.
+globalThis.__overseas1063Ui=()=>[
+  'const UI={},esc=x=>String(x),badge=id=>\'<img data-bt="\'+id+\'">\';',
+  __p2s1203('src/ui/components/53_person_card.js','function uiClubSeason(','function reportMark('),
+  __p2s1203('src/ui/players/39_player_sheet.js','function statLvl(','function keyBar('),
+  ';({statTable0})'
+].join('\n');
 
 globalThis.__domestic1057Ui=()=>require(path.join(__dirname,'lib','domestic-contracts-1057-ui.cjs'))(path.join(__dirname,'..'));
 
@@ -21002,6 +21009,7 @@ T('[12-11w 기록 표시] 선수 기록표 통산은 넣은 시즌으로 바뀐 
   const p=domestic(G.user).find(q=>!q.isP), y=G.year-1;
   p.hist=[{...ZB,y:y-1,lvl:'1군',t:p.team,g:20,pa:40,ab:35,h:7,bb:4},{...ZB,y,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40},{...ZB,y,lvl:'1군',t:p.team,g:110,pa:450,ab:400,h:120,hr:12,bb:45,src:'import'}];
   const html=ui.statTable0(p);
+  ok(html.includes('ui-club-season')&&html.includes('data-bt="'+p.team+'"')&&html.includes(tshort(p.team,y)),'시즌 구단 표시');
   ok(/>127</.test(html)&&!/>227</.test(html),'통산 안타는 7+120 '+(html.match(/>(1|2)27</g)||[]));
   const L=eval(__p2s1203('src/ui/league/04_league_helpers.js','function recordSideWar(','function qualOf(')+';({playerRowsT})');
   const q=domestic(G.user).filter(x=>!x.isP)[1];
