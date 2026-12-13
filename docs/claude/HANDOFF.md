@@ -617,9 +617,23 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - After the column editor merge, even listing rules failed with a syntax error. The new column scenario and an obsolete copy of the runner had landed inside the serial execution path. Kept the entire column scenario above the closing line of `const scenarios` and restored the working runner tail from `02977b7a0`. Fixed the obsolete insertion instructions in AGENTS.md.
 - Verified the syntax failure on `ec2b4e593`, then passed `node --check tools/check-logic.js`, the six command/shard tests, and a list comparison against all 4,774 previous registrations in order plus the new column case. No game source changed in this repair.
 
+## 2026-12-13 · codex-qc-1213 through 26a3a1957 on adb9d41a7
+- [QC history, reproduction and checks](qc-1213.md). Three-way help now matches the season trade hold. Approval mail retains the press grade and fan comments. Removed a duplicate in the toast. Repaired portrait fixtures, packaged-site startup, three-way selection and receipt checks.
+- Static, world/RNG, trade hold and sanity rules, the three long-career checks, column and at-bat checks, packaged WebGL retry, trade UI at 1920/1366/390 and Node 244/244 passed. Full-suite results and public release status are separate checks.
+
+## 2026-12-13 · codex-qc-1213 through 0127d11de
+- [Reproduction and verification history](qc-1213.md). `3652e8855` fixed truncated rule lists piped to other commands. The seven runner tests passed and all 4,784 names at that revision matched the file output.
+- `7cad9f8f9` cleared obsolete profile-table number conflicts and club color errors. Verified before/after typing and undo in Chromium. New roster, patch and ratings changes are included through `69fbc64a2`. See the last checkpoint in the QC log for the final revision and results.
+
+## 2026-12-13 · codex-qc-1213 · floating editor isolation
+- `72f34fef2` stops an unapplied name in one slot from being applied to the same player ID in a different save. Editor windows and menus also close on title or a locked screen. In-game navigation keeps the draft. Reproduced before the fix on desktop. Verified after at 1366 and 390 with disposable slots. [QC history](qc-1213.md).
+- Earlier integration on `edc84bd11` passed static, world/RNG, cold first winter, 40 migration checks, four roster editor and three detailed rating cases, both roster screen sizes, save tabs and all 252 unit tests. See the latest checkpoint for later branches and publication.
+
 ## 2026-12-13 codex-ready-merge-1213
 
 - Merged asst-renew-1212-ready e0ba945b4 at 294210714 from a295ceed2. Compared ONLY=코치 on both trees. All 189 results matched, including four existing errors in promotion, external offer 11-09zv item 13, playing-coach acceptance and high-school staff selection. ONLY=11-09b passed 39/39. All four individual checks passed on the later edc84bd11.
 - Synced main 1f86e02a8 in b707b402c, then integrated mobile-fix-1213-ready fdc205094. Preserved main plus one leading staff-renew patch entry. Both builds, static checks, byte-identical engines and newGame/RNG comparisons passed. ONLY=12-11 133/133 and ONLY=11-09b 40/40 passed.
 - The extra native swipe check reproduced report 916 on the 40-card trait book. Constrained its container at phone widths so the inner list owns scrolling. Rebuilt both outputs, checked static and engine identity and verified the last trait and player via touch. Home checks switch the desktop scoreboard to leaders and cover 2 columns plus the long-name fallback on mobile.
 - Both supplied browser scripts and Chromium checks of staff, roster, inbox, home and box scores passed at 1366×768 and 390×844. Exercised single/bulk renewal and emulated touch settling. No physical iOS or Android device. Captures stay out of Git.
+- Mobile merge 04407731c. Main 3eda8d40c brought a per-save floating player editor. Its opt-in flow, save isolation and hard/online locks are retained behind one roster toggle.
+- Rechecked both builds, static, the per-save floating editor scenario, full world/RNG identity and both phone and desktop scripts on this merge. Also checked first-use consent, editing the tapped player, turning off edit mode, extra swipes, long and short names, and box-score pagination.

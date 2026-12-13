@@ -511,6 +511,7 @@
       "src/ui/contracts/66_foreign_neg.js",
       "src/ui/staff/33b_scout_map.js",
       "src/ui/staff/33f_scout_board.js",
+      "src/ui/staff/34f_analyst_board.js",
       "src/ui/staff/33g_rec_focus.js",
       "src/ui/staff/33h_agencies.js",
       "src/ui/staff/33d_obs_watch.js",
@@ -558,6 +559,7 @@
       "src/ui/players/72e_roster_mode.js",
       "src/ui/players/72f_editor_lock.js",
       "src/ui/players/72f_roster_editor.js",
+      "src/ui/players/72k_editor_float.js",
       "src/ui/runtime/72_telemetry.js",
       "src/ui/players/73_team_build.js",
       "src/ui/matches/74_game_results.js",
@@ -734,7 +736,8 @@
       "src/css/zz_features/90_ui_frame_1213.css",
       "src/css/zz_features/91_screens_1213.css",
       "src/css/zz_features/92_front_office_1213.css",
-      "src/css/zz_features/92_roster_hub_1213.css"
+      "src/css/zz_features/92_roster_hub_1213.css",
+      "src/css/zz_features/93_staff_ui_1213.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

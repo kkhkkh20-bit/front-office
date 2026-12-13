@@ -4,13 +4,17 @@ Updated 2026-12-13.
 
 - Staff renewals and mobile UI checks in HANDOFF.md.
 
+## staff-ui-1213-ready
+
+- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+
 ## fopatch-skip-1213-ready
 
 - Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
 
 ## codex-qc-1213
 
-- [QC history and repro steps](qc-1213.md).
+- [Live QC, main merges and repro steps](qc-1213.md). See the last dated checkpoint for save, trade and editor fixes.
 
 ## cash-flat-1213-ready
 
@@ -57,7 +61,7 @@ Updated 2026-12-13.
 
 ## war-drs-1212-ready
 
-- Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
+- [WAR by DRS](war-drs-1212.md) on a6948ceb. Older seasons keep * values. Build/static, DRS 4/4 and 11-09b 34/34 passed. 기록/수비/12-11 failures shared with main. Only open+40 WAR news differed, equal RNG calls.
 
 ## rest-rule-fix-1212-ready
 
@@ -65,11 +69,11 @@ Updated 2026-12-13.
 
 ## sal-grv-ext-1212-ready
 
-- Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
+- 187a92b6b → 0aaf65ad9. A signed raise immediately eases salary grievance for both user and AI. Mail explains the effect. Checks in HANDOFF.md.
 
 ## delegate-defaults-1213-ready
 
-- Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
+- [Easy delegation](delegate-defaults-1213.md) for draft, vacant manager and roster/YS limits. AI rules and keyed RNG. Blocks 22→0 in 3×5 seasons. Same-output passed. Other failures shared with main.
 
 
 ## scout-lock-1212-ready
@@ -82,11 +86,11 @@ Updated 2026-12-13.
 
 ## editor-bulk-1212-ready
 
-- Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
+- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
 
 ## pitch-calib-1212-ready
 
-- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
+- [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
 
 ## screens-1213-ready
 

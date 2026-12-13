@@ -7,7 +7,7 @@ function scoutChiefBox(){ const c=scoutChief(); if(!c)return ''; const P=scoutPl
 Object.assign(A,{ scoutPlanGo(v){ if(v){ for(const x of String(v).split('|')){ const [id,r,k]=x.split(':'); assignScout(id,r,k); } } else scoutPlanApply(false); save(); render(); } /* 메일 승인은 메일에 적힌 사람만 옮긴다(검수 11-09e #21) */, scoutAuto(v,el){ autoSet('scout',!G.scoutAuto); save(); render(); }, /* 권한 화면과 같은 길: 배치와 출장을 함께(사용자 11-17) */
   /* PC 스카우팅 센터·데이터 허브(34b_staff_fm.js): 선택 상자 대신 버튼으로 배치·역할을 바꾼다 */
   scSel(v){ UI.scSel=UI.scSel===v?null:v; render(); }, scMove(v){ const [id,r,k]=String(v).split(':'); assignScout(id,r,k); UI.scSel=null; save(); render(); },
-  anaRoleB(v){ const [id,r]=String(v).split(':'); setAnaRole(id,r); save(); render(); } });
+  anaRoleB(v){ const [id,r]=String(v).split(':'); setAnaRole(id,r); UI.anlMenu=null; save(); render(); } });
 
 // Pending UI edits are bound to one save and day. Preview runs only existing deterministic setters.
 let scDraft=null,scDraftViewing=false;

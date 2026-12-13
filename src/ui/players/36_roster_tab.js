@@ -135,11 +135,12 @@ function rosterView(){
     ${own&&!G.unemp?`<div class="row rh-foot"><button class="btn small" data-a="noEditOpen">등번호 정리</button><button class="btn small" data-a="${UI.trimOn?'trimClose':'trimOn'}" aria-pressed="${!!UI.trimOn}">${UI.trimOn?'정리 종료':trimNeed()?'로스터 정리':'정리 모드'}</button></div>`:''}
     <p class="small muted">열 제목을 누르면 그 기준으로 정렬합니다(한 번 더 누르면 반대로). 현재는 정확한 능력, 잠재력은 코치진·스카우트 평가입니다.${own?' 사기는 방향 아이콘, 컨디션은 -5~+5 링, 피로는 0~100 막대로 표시합니다.':' 다른 구단 선수의 잠재력·기분·피로는 알 수 없습니다.'} 주전과 타순은 감독이 정합니다.</p></section></div>`;
 }
-/* owner 12-13 (mobile-fix 4): one 편집 toggle replaces the editor pencils (PC: next to 필터, phone: right end of the 선수단 tab row).
-   While on, tapping a player on our roster opens that player's editor. Only where the editor is open (edrWhy() empty, easy/normal). Pure UI state */
-function rEditOk(){ return !!(G&&!G.unemp&&UI.tab==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user)&&typeof edrWhy==='function'&&!edrWhy()); }
-function rEditOn(){ return !!UI.rEdit&&rEditOk()&&(UI.it&&UI.it.roster||'list')==='list'; }
-function rEditBtn(cls=''){ return rEditOk()?`<button type="button" class="btn small r-edit${cls}${UI.rEdit?' on':''}" data-a="rEditTog" aria-pressed="${!!UI.rEdit}" title="켜면 선수를 눌러 에디터에서 고칩니다">편집</button>`:''; }
+/* Use the same per-save edit toggle on both layouts. The mobile tab row
+   and the desktop toolbar are mutually exclusive. */
+function rEditBtn(cls=''){
+  const own=G&&!G.unemp&&UI.tab==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user);
+  return own&&!edrLockWhy()?edrRosBtn(cls):'';
+}
 function rosterLayoutOptions(){ return [['table','목록'],['rate','능력치'],['card','상세'],['growth','성장 추이']]; }
 /* 12-11 owner (UI reference mockup 8): ratings at a glance. Real rating keys only (batters 6, pitchers 3); the 현재 column (overall number + yearly change) is labelled 종합 here; 잠재력 and three season stats that follow the 시즌 filter */
 const RATE_KEYS={bat:['cur','pos','fut','age','cond','t_con','t_pow','t_eye','t_spd','t_def','t_vit','avg','hr','ops'],pit:['cur','pos','fut','age','cond','t_stf','t_ctl','t_sta','velo','era','ip','so']};
