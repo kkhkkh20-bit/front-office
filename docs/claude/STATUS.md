@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## review12-fix-1213-ready
+
+- ready (hash in commit). review-12-13: worker-less autosave waits on pending write; legacy FA ask kept (0 main R); affinity cut article keyed stream; active delegated club in AI foreign contest. 12-11/11-09b/review 12-13 pass; FA/외국인/위임 fails are all on main too. Same-output = main (main baseline stale at newGame).
+
 ## inbox-1213-ready
 
 - [Inbox priority and summaries](inbox-1213.md).
@@ -62,18 +66,3 @@ Updated 2026-12-13.
 
 - Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
 
-## pitch-calib-1212-ready
-
-- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
-
-- prospect-1212-ready: [prospect report](prospect-1212.md).
-
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
-
-## trait-show-1212-ready
-
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
-
-## fgn-guide-1212-ready
-
-- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).
