@@ -32,7 +32,7 @@ Full `node tools/check-logic.js` takes hours locally; run filtered sets instead.
 - Known failing tests unrelated to most work: #980, 자책 난수 호환, 자책 오류 난수, #864, #962, 대회 키트, 카페 11-25 선수 화면. Report any other failure.
 
 ## Writing tests
-- Rule tests live inside the big template string in `tools/check-logic.js`; insert right before the CRLF anchor "`);\r\ntry{ env(T); }"`. The file is CRLF: convert your `\n` to `\r\n`.
+- Append new rule tests inside the `const scenarios` template in `tools/check-logic.js`, immediately before its closing line above `async function main()`. Preserve the file's line endings. Verify with `node --check tools/check-logic.js` and a filtered run.
 - Inside the template string avoid `\n` in regexes/strings and backticks; helpers: `T(title,fn)`, `fresh()`, `ok(cond,msg)`.
 - The rule environment has the engine only: UI functions (`src/ui/...`) are not defined there; check UI in the browser.
 - Never weaken a test. If behavior changed on purpose, update the expectation with an `old→new` comment.
