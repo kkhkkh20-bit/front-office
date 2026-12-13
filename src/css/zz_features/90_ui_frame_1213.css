@@ -129,27 +129,22 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 /* 12-13 owner: no tinted "key" columns (read as a filter); rating column centered */
 #app .roster-list table.rt :is(th,td):is(.rtc-cur,.rtc-fut,.rtc-ops,.rtc-era,.rtc-war,.rtc-sal,.rtc-ct){background-image:none!important}
 #app table.rt :is(th,td).rtc-cur{text-align:center!important;padding-left:6px!important;padding-right:6px!important}
-/* 12-13 owner: F?/연 symbols make names too long -> hidden in roster name cell (to become a filter option) */
-#app table.rt td.rtc-name .rsyms{display:none!important}
-#app .roster-list .rsym-leg,#app .roster-list .rt-symleg{display:none!important}
 #app .rcnt .rcnt-ed{margin-left:auto}
 #app .rcnt .rcnt-ed{white-space:nowrap;flex:0 0 auto}
 @media(max-width:700px){#app .rcnt .rcnt-ed .ed-t{display:none}#app .rcnt .rcnt-ed{min-width:var(--h-ctl)}}
-/* name cell: name only (pills move to a status column/filter) */
-#app table.rt td.rtc-name .pill{display:none!important}
 /* 12-13 owner (FM squad list): 구분 chip column + stacked status chips; dense rows */
 #app table.rt.rt-slot :is(th,td).rtc-slot{width:46px;text-align:center;padding-inline:3px!important}
 #app table.rt.rt-slot :is(th,td).rtc-st{width:64px;padding-inline:3px!important;text-align:left}
-#app table.rt .rslot{display:inline-block;min-width:38px;height:18px;line-height:18px;border-radius:2px;font:700 var(--fs-ctl) var(--f-ui);color:#fff;background:#3d4c5a;text-align:center}
+#app table.rt .rslot{display:inline-block;min-width:38px;height:var(--h-tag);line-height:var(--h-tag);border-radius:var(--r-sm);font:700 var(--fs-ctl) var(--f-ui);color:#fff;background:#3d4c5a;text-align:center}
 #app table.rt .rslot.s0.pl-c{background:#7a3b3b}#app table.rt .rslot.s0.pl-if{background:#2f6b3f}#app table.rt .rslot.s0.pl-of{background:#2c5d7c}#app table.rt .rslot.s0.pl-dh{background:#6b5a2a}#app table.rt .rslot.s0.pl-p{background:#5b3f7a}
 #app table.rt .rslot.s1{background:#3d4c5a}#app table.rt .rslot.s2{background:transparent;color:var(--muted,#9aa7b4);border:1px solid var(--fr-line2,#3a4a5a)}
 #app table.rt tr.gstart>td{border-top:2px solid var(--fr-line2,#3a4a5a)!important}
 #app table.rt .stk{display:inline-flex;align-items:center}
-#app table.rt .stc{display:inline-block;height:16px;line-height:16px;padding:0 3px;border-radius:2px;font:700 11px var(--f-ui);background:#3d4c5a;color:#e6edf3;box-shadow:0 0 0 1px var(--panel,#11161d);white-space:nowrap}
+#app table.rt .stc{display:inline-block;height:var(--h-icon);line-height:var(--h-icon);padding:0 3px;border-radius:var(--r-sm);font:700 calc(var(--fs-ctl) - 1px) var(--f-ui);background:#3d4c5a;color:#e6edf3;box-shadow:0 0 0 1px var(--panel,#11161d);white-space:nowrap}
 #app table.rt .stc+.stc{margin-left:-4px}
 #app table.rt .stk:hover .stc+.stc{margin-left:2px}
 #app table.rt .stc.bad{background:#8a2f2f}#app table.rt .stc.warn{background:#8a6a1f}#app table.rt .stc.info{background:#2c5d7c}#app table.rt .stc.good{background:#2f6b3f}#app table.rt .stc.acc{background:#5b4a7a}#app table.rt .stc.muted{background:#2b3744;color:#b8c3ce}
-@media(min-width:1000px){#app table.rt>tbody>tr>td{padding-block:1px!important;height:22px}#app table.rt td.rtc-name .av,#app table.rt td.rtc-name img{width:20px!important;height:20px!important}}
+@media(min-width:1000px){#app table.rt>tbody>tr>td{padding-block:1px!important;height:calc(var(--h-ctl) - 2px)}#app table.rt td.rtc-name .av,#app table.rt td.rtc-name img{width:calc(var(--h-tag) + 2px)!important;height:calc(var(--h-tag) + 2px)!important}}
 @media(max-width:700px){#app table.rt.rt-slot :is(th,td).rtc-slot{width:40px}#app table.rt .rslot{min-width:34px}#app table.rt.rt-slot :is(th,td).rtc-st{width:auto;min-width:8px}}
 /* 12-13 owner: FM-narrow status column (one-letter chips, stacked); position chip for every row (starter filled, others outlined) */
 #app table.rt.rt-slot :is(th,td).rtc-st{width:40px!important;min-width:0!important;padding-inline:2px!important}
@@ -188,3 +183,51 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 :is(#app,#sheet,#cfm,body) :is(button,.btn,.chips button,.seg button,.pill,.chipn,.rslot):not(#_){border-color:transparent!important;outline-color:transparent;box-shadow:none!important}
 :is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
 #app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
+
+/* PC top bar ⋯ menu (owner 12-13): search, inbox and settings stay in the bar; the other tools live here. */
+#app .fm-more{position:relative;display:inline-flex}
+#app .fm-more>summary{list-style:none;cursor:pointer;display:grid;place-items:center;font-size:var(--fs-title);font-weight:700}
+#app .fm-more>summary::-webkit-details-marker{display:none}
+#app .fm-more[open]>summary{background:var(--fr-open)}
+#app .fm-more-m{position:absolute;right:0;top:calc(100% + 4px);z-index:80;min-width:240px;background:var(--panel3,#26323e);border-radius:var(--r);box-shadow:0 8px 24px #000a;padding:4px 0}
+#app .fm-mi{display:flex;align-items:center;gap:8px;width:100%;height:var(--h-bar);padding:0 12px;border:0;background:none;color:var(--ink,#e6edf3);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer;white-space:nowrap}
+#app .fm-mi:hover,#app .fm-mi.on{background:var(--fr-open)}
+#app .fm-mi.shut{color:var(--muted,#93a3b4)}
+#app .fm-mi :is(.fm-mi-i,svg){display:inline-grid;place-items:center;width:var(--h-icon);height:var(--h-icon);flex:none}
+#app .fm-mi kbd{margin-left:auto;font:inherit;font-size:var(--fs-ctl);color:var(--muted,#93a3b4)}
+
+/* Player cell (owner 12-13): face + name + tags; position and age sit in their own columns. */
+#app .pm-n .pm-tags{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+#app td.tf-pos{white-space:nowrap}
+
+/* Roster (owner 12-13, FM squad list): 번호 | 상태 | 이름 (face + name only). 번호 and 이름 stay pinned when the table scrolls sideways. */
+#app table.rt :is(th,td).rtc-no{width:28px;min-width:28px;max-width:28px;padding-left:2px!important;padding-right:4px!important;text-align:right!important;color:var(--muted,#93a3b4);font-variant-numeric:tabular-nums}
+#app table.rt :is(th,td).rtc-st{white-space:nowrap;padding-left:2px!important;padding-right:2px!important}
+#app table.rt td.rtc-name .pn{display:flex;align-items:center;gap:6px;min-width:0}
+#app .roster-list table.rt td.rtc-name .pn:not(#_){min-width:100px;max-width:132px}
+#app table.rt td.rtc-name .rt-player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Standings (owner 12-13, FM): postseason zone = faint row tint + tiny letter (K/P/J/W); form = small 승/패/무 cells. Bars elsewhere keep no text. */
+#app .fx-form i{font-size:0;color:transparent}
+#app :is(.fx-st,.stt) .fx-form{height:auto;align-items:center;gap:1px;white-space:nowrap}
+#app :is(.fx-st,.stt) .fx-form i:not(#_){width:calc(var(--h-icon) - 3px);height:var(--h-icon);line-height:var(--h-icon);font-size:calc(var(--fs-ctl) - 2px);letter-spacing:-.05em;font-style:normal;font-weight:700;color:#fff;text-align:center;border-radius:var(--r-sm);background:var(--sf2,#2b3744)}
+#app :is(.fx-st,.stt) .fx-form i.w:not(#_){background:color-mix(in srgb,var(--good) 70%,#000)}
+#app :is(.fx-st,.stt) .fx-form i.l:not(#_){background:color-mix(in srgb,var(--bad) 70%,#000)}
+#app :is(.fx-st,.stt) .fx-form i.t:not(#_){color:var(--ink,#e6edf3)}
+#app :is(.fx-st,.stt) tr.stz1>td{background-color:rgba(84,170,120,.17)}
+#app :is(.fx-st,.stt) tr.stz2>td{background-color:rgba(84,170,120,.12)}
+#app :is(.fx-st,.stt) tr.stz3>td{background-color:rgba(84,170,120,.09)}
+#app :is(.fx-st,.stt) tr.stz4>td{background-color:rgba(84,170,120,.06)}
+#app :is(.fx-st,.stt) tr.cut>td{border-top:0}
+#app .fx-st :is(th,td).stz-l{width:14px;padding-left:4px!important;padding-right:0!important;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4);text-align:left}
+#app .stt i.stz-l{display:inline-block;width:12px;font-style:normal;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4)}
+
+/* Player profile (owner 12-13): no team-colour frame or bars on the photo card; */
+#sheet .pf-fmcard:not(#_){border-color:var(--fr-line,#2c3845)!important;box-shadow:none!important}
+#sheet .pf-fm-stats>div:not(#_){border-top:0!important;background:var(--sf1,#222c37)}
+#sheet .pf-fm-key>div:not(#_){border:0!important;background:var(--sf1,#222c37)}
+:is(#app,#sheet) .pf-overview .pf-state:not(#_){border-top:1px solid var(--fr-line,#2c3845)!important}
+/* 구분 | # | 상태 | 선수: 구분 is the pinned first column; the name pins right after it */
+#app table.rt.rt-slot{--rt-slot-w:46px}
+#app .tw table.rt :is(th,td).rtc-name{position:sticky;left:var(--rt-slot-w,0px);z-index:2;background:var(--panel)}
+@media(max-width:700px){#app table.rt.rt-slot{--rt-slot-w:40px}}

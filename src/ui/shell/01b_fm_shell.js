@@ -258,6 +258,13 @@ function fmSubRow(){ if(UI.meet)return `<button class="fm-ib" data-a="meetClose"
   if(SUBS[tab])return back+subTabsRaw(tab);
   { const f=FM_SUBROW[tab], h=f&&f(); if(h)return back+h; } /* 화면이 자기 하위 탭(UI.it)을 이 줄에 건다(사용자 11-17: 선수단 탭이 본문 아래에 묻혔다) */
   return back+`<span class="fm-ttl">${esc(TITLE[tab]||'')}</span>`; }
+/* owner 12-13: the PC top bar keeps search, inbox and settings; the other tools (same actions) live in this ⋯ menu */
+function fmMoreMenu(){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]||'';
+  const mi=(a,v,i,l,on,kb)=>`<button class="fm-mi${on?' on':''}" data-a="${a}"${v?` data-v="${v}"`:''}><span class="fm-mi-i">${i?ic(i):''}</span><span>${l}</span>${kb?`<kbd>${kb}</kbd>`:''}</button>`;
+  const it=[G.unemp?'':mi('calOpen','','cal','캘린더 · 마감과 일정',false,'F10'), mi('tab','me','users','단장 프로필'+(G.gmP&&!G.unemp?` · ${esc(G.gmP.name)}`:''),UI.tab==='me','Shift+G'), G.unemp?'':mi('tab','uld','ladder','래더',UI.tab==='uld'),
+    G.unemp?'':edrLockIco().replace('class="fm-i edr-lock','class="fm-mi edr-lock').replace(/<\/button>$/,'<span>에디터 · 이 화면 편집</span><kbd>Shift+E</kbd></button>'),
+    fullOk()?mi('fullTg','','full','전체 화면 켜기·끄기',fullOn()):'', mi('fmKeysOpen','','','단축키 목록',false,'F1')].filter(Boolean).join('');
+  return `<details class="fm-more"><summary class="fm-i" aria-label="더 보기: 캘린더·프로필·래더·에디터·전체 화면·단축키" title="더 보기">⋯</summary><div class="fm-more-m" role="menu">${it}</div></details>`; }
 function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=UI.navH||[];
   const cpI=!UI.cast&&clubPageOn()?clubPageInfo():null; /* another club's page: the header names that club (badge, name, league · standing) */
   const location=UI.cast?'경기 중계':cpI?cpI.name:draftFocusOn()?'신인 드래프트':fmSecTitle()||TITLE[UI.tab]||NAV.find(x=>x[0]===UI.tab)?.[1]||'단장실';
@@ -270,7 +277,7 @@ function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=
     ${cpI?`<span class="fm-cp" aria-hidden="true">${cpI.badge}</span>`:''}<div class="fm-context" data-club="${esc(cpI?cpI.sub:G.unemp?'자유 계약 단장':tshort(G.user))}" data-loc="${esc(location)}"><small>${cpI?esc(cpI.sub):`${esc(G.unemp?'자유 계약 단장':tshort(G.user))}${G.gmP&&meAge()?`<span class="fm-age"> · ${esc(G.gmP.name)} 단장 ${meAge()}세</span>`:''}`}</small><strong>${esc(location)}</strong></div>
     <div class="fm-meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div>
     ${globalSearchHeader()}
-    <div class="fm-r">${G.unemp?'':ico('calOpen','','cal','캘린더 · 마감과 일정')}${ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread)}${ico('tab','me','users','단장 프로필'+(G.gmP&&!G.unemp?` · ${G.gmP.name} ${meAge()}세`:''),UI.tab==='me')}${G.unemp?'':ico('tab','uld','ladder','래더',UI.tab==='uld')}${G.unemp?'':edrLockIco()}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fullOk()?ico('fullTg','','full','전체 화면 켜기·끄기',fullOn()):''}<button class="fm-i fm-k" data-a="fmKeysOpen" aria-label="단축키 (F1)" title="단축키 (F1)">F1</button>
+    <div class="fm-r">${ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread)}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
       <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(G.unemp?`야인 · 명성 ${G.rep}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
   </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div></div></header>
   <div class="fmbody">${fmSide(unread)}<div class="fmmain">${UI.meet?'':topBlocks(b)}

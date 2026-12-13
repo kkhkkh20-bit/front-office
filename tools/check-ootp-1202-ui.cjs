@@ -20,9 +20,9 @@ const FIXTURE=`(()=>{ localStorage.clear(); DEMO.on=false; withRng(1202,()=>{ _a
       const noScroll=async w=>{ if(width>=1366)check(await p.evaluate(()=>document.scrollingElement.scrollHeight<=innerHeight+2),w+': PC 페이지 세로 스크롤 없음'); };
       const shot=async k=>{ if(SHOTS)await p.screenshot({path:path.join(SHOTS,'ootp1202-'+k+'-'+width+'.png')}); };
       /* roster symbols */
-      await p.evaluate(()=>{ closeSheets(); A.go('roster:list'); }); await p.locator('.rsym-leg').first().waitFor({state:'visible'});
-      const rs=await p.evaluate(()=>({n:document.querySelectorAll('.rt .rsym').length,nt:document.querySelectorAll('.rt .rsym.rs-nt').length,lst:document.querySelectorAll('.rt .rsym.rs-lst').length,leg:document.querySelector('.rsym-leg').innerText,tip:(document.querySelector('.rt .rsym')||{}).dataset?.tip||''}));
-      check(rs.n>0&&rs.nt===1&&rs.lst===1,width+': 이름 옆 기호 '+JSON.stringify(rs)); check(/트레이드 불가/.test(rs.leg)&&/매물/.test(rs.leg),width+': 기호 범례 '+rs.leg.replace(/\s+/g,' ').slice(0,80)); check(!!rs.tip,width+': 기호 설명');
+      await p.evaluate(()=>{ closeSheets(); A.go('roster:list'); }); await p.locator('.rt td.rtc-st').first().waitFor({state:'visible'}); /* owner 12-13: symbols moved to the 상태 column + 상태 filter (legend removed) */
+      const rs=await p.evaluate(()=>({n:document.querySelectorAll('.rt td.rtc-st .stc[data-tip]').length,nt:[...document.querySelectorAll('.rt td.rtc-st .stc[data-tip]')].filter(e=>/트레이드 불가/.test(e.dataset.tip)).length,lst:[...document.querySelectorAll('.rt td.rtc-st .stc[data-tip]')].filter(e=>/매물/.test(e.dataset.tip)).length,name:[...document.querySelectorAll('.rt td.rtc-name')].every(td=>!td.querySelector('.pill')),tip:(document.querySelector('.rt td.rtc-st .stc[data-tip]')||{}).dataset?.tip||''}));
+      check(rs.n>0&&rs.nt===1&&rs.lst===1,width+': 상태 칸 기호 '+JSON.stringify(rs)); check(rs.name,width+': 이름 칸에는 얼굴·이름만'); check(!!rs.tip,width+': 기호 설명');
       await noOver(width+' 로스터'); await noScroll(width+' 로스터'); await shot('roster');
       /* trade builder */
       await p.evaluate(x=>{ closeSheets(); const q=G.players[x.pid]; UI.trade={tid:x.tid,give:[],get:[x.pid],cash:0,msg:'',seg:q.isP?'pit':'bat',side:'give',sort:'cur',stage:'review'}; UI.trFit=null; A.go('trade:table'); },fx);
