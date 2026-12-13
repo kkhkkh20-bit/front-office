@@ -24908,6 +24908,37 @@ T('[delegate-fa-1213] 위임 영입 자리 정리는 마무리캠프 뒤에 곁 
   ok(roster()!==before&&G.fa.delegateRoom===t.id&&rosterProj(t.id)<=ROSTER_MAX-3,'캠프 뒤 자리 정리 미실행');
   ok(G.fa.results.length===0&&__rngCalls()===calls&&__rngState()===rng,'자리 정리에 주 난수를 사용하거나 계약을 기록함');
 });
+T('[cash-flat 12-13] negative cash receives the shared debt recovery for user and AI without RNG',()=>{
+  fresh();const a=team(G.user),b=G.teams.find(t=>t.id!==G.user&&!t.indie),old=b3Restrained,n=__rngCalls();
+  try{b3Restrained=()=>false;const x=financeDebtRelief(a,G.year,-2535,0,1000,5000),y=financeDebtRelief(b,G.year,-2535,0,1000,5000);ok(x===1141&&x===y,'debt recovery '+x+'/'+y);ok(financeDebtRelief(a,G.year,1000,0,1000,5000)===0,'positive cash');ok(__rngCalls()===n,'main RNG');}finally{b3Restrained=old;}
+});
+T('[cash-flat 12-13] actual settlement explanation reads old books idempotently',()=>{
+  fresh();const old=G.last,n=__rngCalls();try{G.last={y:G.year,fins:{[G.user]:{cash0:-2535,cash:-1394,inc:[['입장 수입',1000],['모기업 지원(적자 보전)',1000],['모기업 지원(부채 정리)',1141]],exp:[['구단 운영비',2000]]}}};const s=JSON.stringify(G),a=finOutSettlement(),b=finOutSettlement();ok(a.before===-2535&&a.after===-1394&&a.income===1000&&a.expense===2000&&a.parent===2141,'book totals');ok(JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify(G)===s&&__rngCalls()===n,'read changed state');delete G.last.fins[G.user].cash0;ok(finOutSettlement().before===null,'unknown old opening cash');}finally{G.last=old;}
+});
+T('[cash-flat 12-13] recovery caps, independent capital and world build preserve policy',()=>{
+  fresh();const a=team(G.user),old=b3Restrained,n=__rngCalls(),indie=a.indie,w=WORLD_BUILD;
+  try{
+    b3Restrained=()=>false;
+    ok(financeDebtRelief(a,G.year,-25000,-4000,5000,5000)===3000,'cap overflow');
+    b3Restrained=()=>true;
+    ok(financeDebtRelief(a,G.year,-2535,0,1000,5000)===2535,'restrained payroll');
+    a.indie=true;ok(financeDebtRelief(a,G.year,-25000,0,0,0)===6000,'independent capital cap');
+    WORLD_BUILD=1;ok(financeDebtRelief(a,G.year,-2535,0,1000,5000)===0,'founding world');
+    ok(__rngCalls()===n,'main RNG');
+  }finally{a.indie=indie;b3Restrained=old;WORLD_BUILD=w;}
+});
+T('[cash-flat 12-13] negative user cash is settled once and debt recovery enters the actual ledger',()=>{
+  fresh();simTo(()=>G.ps&&G.ps.done);const old=supportCap,restrained=b3Restrained,t=team(G.user);
+  try{
+    delete G.last;delete G.hoL;G.unemp=false;t.indie=false;t.trust=100;t.cash=-1000000;supportCap=()=>0;b3Restrained=()=>false;
+    settlement();const f=G.last.fins[t.id],row=f.inc.find(x=>x[0]==='모기업 지원(부채 정리)');
+    ok(row&&row[1]===3000,'user excluded from debt recovery');
+    ok(!G.unemp,'fixture must retain its GM through settlement');
+    ok(f.cash0===-1000000&&f.cash===t.cash,'cash history '+JSON.stringify({opening:f.cash0,closing:f.cash,actual:t.cash,tid:t.id,user:G.user,unemp:G.unemp}));
+    const s=JSON.stringify(G),n=__rngCalls();settlement();
+    ok(JSON.stringify(G)===s&&__rngCalls()===n,'double settlement');
+  }finally{supportCap=old;b3Restrained=restrained;}
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
