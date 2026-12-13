@@ -8,7 +8,9 @@
 @media(max-width:700px){
  #app .shell :is(.btn,.tc-i,.chips button,.seg button,select,input:not([type=range])):not(.home-workspace *){min-height:36px!important;box-sizing:border-box} /* 사용자 요청(화면 밀도): 44→36px. 버튼 사이 간격은 그대로 */
  #app .shell :is(.btn,.tc-i,.chips button,.seg button){touch-action:manipulation;line-height:1.3;max-width:100%;white-space:normal;overflow-wrap:anywhere}
- #app .shell .btn.small{padding:8px 10px;font-size:12px}.trade-workspace .subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;flex-wrap:nowrap}.trade-workspace .subtabs button{min-width:0;min-height:44px;padding:8px 3px;font-size:13px}
+ #app .shell .btn.small{padding:8px 10px;font-size:12px}
+ /* Trade now has four destinations. Reserve the full caption inside each button. */
+ .trade-workspace .subtabs{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));gap:0;flex-wrap:nowrap}.trade-workspace .subtabs button{min-width:0;min-height:44px;padding:8px 3px;font-size:13px}
  .trade-modes{gap:5px}.trade-modes button{font-size:12px;min-height:42px}.trade-search-main{grid-template-columns:90px minmax(0,1fr);align-items:end}.trade-find-filters{grid-template-columns:minmax(0,1fr)}.trade-find-filters input{grid-row:1}.trade-filter-more{align-self:start}.trade-find-filters select{font-size:12px}.trade-search-main>.trade-filter-more{grid-column:1/-1}
  .trade-workspace .flr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:8px 0}.trade-workspace .flr>.small{grid-column:1}.trade-workspace .flr>.tc-i{grid-column:2;grid-row:1/3;align-self:center}.trade-workspace .pmini{min-width:0}.trade-workspace .gmg{grid-template-columns:minmax(0,1fr)}
  .trade-partner{gap:6px}.trade-partner>label{display:grid;gap:3px}.trade-partner>.btn{align-self:end;flex:none}.trade-steps{justify-content:space-between;gap:4px;font-size:12px}.trade-basket{font-size:12px}.trade-workspace .tgm{align-items:center}.trade-workspace .tgm b{font-size:13px}.trade-workspace .tgm>div{min-width:0}.trade-workspace .tgm span{font-size:12px}
