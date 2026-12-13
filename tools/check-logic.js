@@ -26501,6 +26501,23 @@ T('[12-13 노장 연장] 나이 제한 없이 36세 선수에게도 비FA 다년
   const c0=__rngCalls(); aiExtVet(Object.values(G.players),[]); ok(__rngCalls()===c0,'AI 노장 연장이 주 난수를 씀');
   ok(aiExtensions.toString().includes('if(!WORLD_BUILD)try{ aiExtVet('),'AI 노장 연장이 세계 생성 중에도 돈다');
   ok(/p\.age<=34/.test(EVH.agent.check.toString()),'에이전트 연장 요구 사건의 나이 범위가 바뀜'); });
+T('[family-fix 12-13] 출산 스토리가 가족 관계 키를 덮어쓰지 않고, 이미 깨진 저장은 불러올 때 복구된다',()=>{ fresh(); slInit();
+  const ps=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.prospect);
+  const a=ps.find(p=>!famWho('pl:'+p.id+'1')&&!famWho('pl:'+p.id+'11')), b=ps.find(p=>p.team===G.user&&p!==a);
+  ok(a&&b,'fixture players');
+  b.fam={k:'pl:'+a.id,rel:'brother',m:G.year-1}; b.story=[]; slBaby(b);
+  ok(b.fam.k==='pl:'+a.id&&b.fam.kc===1,'birth keeps the tie key, child count in kc: '+JSON.stringify(b.fam));
+  const W=famWho(famOf(b).k); ok(W&&W.n===a.name,'relative still resolves after a birth');
+  ok(famKids('pl:'+a.id).some(c=>c.id===b.id),'relative still lists the youth');
+  slBaby(b); ok(b.fam.kc===2&&b.fam.k==='pl:'+a.id,'second birth counts in kc');
+  const c=ps.find(p=>p!==a&&p!==b&&!p.fam); c.fam={m:G.year-2}; slBaby(c); ok(c.fam.k===1&&c.fam.kc==null,'storyline-only record keeps numeric k');
+  b.fam={k:'pl:'+a.id+'11',rel:'brother',m:G.year-3,b:G.day}; famKeyFix();
+  ok(b.fam.k==='pl:'+a.id&&b.fam.kc===2,'old save: broken key restored at the first key that names a person: '+JSON.stringify(b.fam));
+  const snap=JSON.stringify(b.fam); famKeyFix(); ok(JSON.stringify(b.fam)===snap,'migration is idempotent');
+  const live=ps.find(p=>p!==a&&p!==b&&famWho('pl:'+p.id+'1')); if(live){ b.fam={k:'pl:'+live.id+'1',rel:'brother',m:G.year-3,b:G.day}; famKeyFix(); ok(b.fam.k==='pl:'+live.id+'1'&&b.fam.kc==null,'a key that names someone is never changed'); }
+  b.fam={k:'pl:99999991',rel:'brother',m:G.year-3,b:G.day}; famKeyFix(); ok(b.fam.k==='pl:99999991'&&b.fam.kc==null,'nothing resolves: key left as is');
+  const d=ps.find(p=>p!==a&&p!==b&&p!==c); d.fam={k:'pl:'+a.id,rel:'father'}; famKeyFix(); ok(d.fam.k==='pl:'+a.id&&d.fam.kc==null,'tie without a birth is untouched');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
