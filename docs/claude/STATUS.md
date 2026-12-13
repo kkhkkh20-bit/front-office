@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## staff-ui-1213-ready
+
+- Scout changes queue until 확정 (33i_scout_pend; leave guard in 41 click dispatcher), analyst role board (34f_analyst_board, css 92_staff_ui_1213). Build/static, [staff-ui 12-13] 2/2, 12-11 133/133, 11-09b 39/39. Scout board/map/center edits share one queue; mail approvals still apply at once.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
