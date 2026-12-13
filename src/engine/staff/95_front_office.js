@@ -117,7 +117,7 @@ function frtAutoTeam(tid){ const X=G.frt.t[tid]; if(!X)return []; const got=[];
 function frtDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const o=dobj(G.day);
   if(!G.frt){ if(o.m<11)return; frtInit(); } const S=G.frt; if(!S)return; for(const t of G.teams)if(!S.t[t.id])frtInit();
   const me=G.unemp?null:G.user;
-  if(S.ageY!==o.y){ S.ageY=o.y; for(const c of [...frtAll(),...S.mkt])if(c.ob==null)c.age++; S.mkt=S.mkt.filter(c=>c.age<FRT_RET); }
+  if(S.ageY!==o.y){ S.ageY=o.y; for(const c of [...frtAll(),...S.mkt])if(c.ob==null)c.age++; for(const c of frtAll())if(c.ob==null)c.exp=(c.exp||0)+1; /* a year in the job (OBs: ob.fy in obYear) */ S.mkt=S.mkt.filter(c=>c.age<FRT_RET); }
   for(const c of frtAll())if(c.ob!=null){ const ob=frtObOf(c); if(ob){ c.age=ob.age; c.name=ob.name; } }
   /* an OB seat is lost when he leaves the club's front (another club's GM, manager, ...) or the OB list */
   for(const t of G.teams){ const X=S.t[t.id]; for(const d of FRT_K)for(const r of ['h','s']){ const c=X[d]&&X[d][r]; if(!c||c.ob==null)continue; const ob=frtObOf(c); let w=null; try{ w=ob&&obWhere(ob); }catch(e){}
