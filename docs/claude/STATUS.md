@@ -6,7 +6,7 @@ Updated 2026-12-13.
 
 ## hs-improve-1213-ready
 
-- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Pre-existing fail on main: [고교 리그] 일반 부원 이름표.
+- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
 
 ## staff-ui-1213-ready
 
@@ -18,7 +18,7 @@ Updated 2026-12-13.
 
 ## codex-qc-1213
 
-- [Live QC, main merges and replays](qc-1213.md). Save, restore, trade, editor, fan window and rule coverage.
+- [Live QC, main merges and replays](qc-1213.md). Save, restore, trade, editor, fans, school mail and rule coverage.
 
 ## cash-flat-1213-ready
 

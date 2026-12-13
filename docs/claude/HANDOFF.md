@@ -651,3 +651,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - The manual restore point now keeps its own verified body even if another tab saves next. Recheck state after async readback before any retry or change to the saved marker. See [the reproduction and verification log](qc-1213.md). Five receipt cases and both account guards passed. The earlier fan merge passed its five cases, 40 migration checks and the display checks at three widths.
 - Integrated the six new school cases from 63a0cf92b in order. Use the last entry of the linked log for combined QA and public version status.
+
+## 2026-12-13 · codex-qc-1213 · ec921621a and dc7529b0f
+
+- On top of 63a0cf92b, school decisions now retire stale renewal and transfer buttons by school and issue date. Kept all incoming tests plus two new regressions. The [QC log](qc-1213.md) records the red/green save and school cases, 257 passing Node tests, the three viewport checks and the exact engine comparison.
+- 183 distinct rule passes including 11-09b, 12-11 and the school and fan groups. Ladder save and rollback passed 76 browser assertions. The site package has 3,790 assets and five models. Public Worker version still unverified.
