@@ -16,15 +16,18 @@
 @media(max-width:420px){
  #app .top .tbar:has(>.hbud)>.club b:has(.cb-hm){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:16px}
  #app .top .tbar:has(>.hbud){gap:2px}
+ #app .top .tbar:has(>.hbud)>.club{min-width:56px}
+ #app .top .tbar:has(>.hbud)>.club b{font-size:14px}
+ #app .top .tbar:has(>.hbud) .continue .cl i{max-width:66px}
 }
 @media(max-width:380px){
  #app .top>.gut:has(>.tbar>.hbud){padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
  #app .top .tbar:has(>.hbud) .continue>svg{display:none}
  #app .top .tbar:has(>.hbud) .continue{padding-inline:5px}
  #app .top .tbar:has(>.hbud) .continue .cl i{max-width:54px}
- #app .top .tbar:has(>.hbud)>.club b{font-size:14px}
 }
 @media(max-width:340px){
+ #app .top .tbar:has(>.hbud) .continue{padding-inline:3px}
  #app .top .tbar:has(>.hbud) .continue .cl i{max-width:50px}
  #app .top .tbar:has(>.hbud)>.club b{font-size:13px}
 }
