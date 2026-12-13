@@ -26449,6 +26449,9 @@ T('[QC 12-13 고교 결정] 지난 시즌·이전 학교의 재계약과 같은 
   const answer=now.acts[0]; ok(hsnAnswer(answer.a,answer.v)===''&&J.rn.st===1,'올해 메일로 재계약');
   ok(!now.acts.length&&move.acts.length===1&&__rngCalls()===rng,'재계약만 닫기');
 });
+T('[12-12 연장 불만] 다음 시즌 다년계약에 합의한 선수는 연봉 협상 결과로 연봉 불만이 더 생기지 않고, 공개 불만 안내는 연장이 없을 때만 붙는다',()=>{ fresh(); G.day=KD(5,10); const p=[...depth(G.user).start].filter(q=>!q.foreign&&!q.ys).sort((a,b)=>ovr(b)-ovr(a))[0];
+  p.grv={}; p.extNext={annual:p.sal*4,years:4}; woSalShort(p,p.sal*3,p.sal); ok(!(p.grv.sal>0),'연장 합의 선수에게 연봉 불만을 더함 '+JSON.stringify(p.grv));
+  ok(pdStatement.toString().includes("k==='sal'&&!p.extNext"),'연장 합의 선수에게도 연장 안내를 붙임'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -610,3 +610,4 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
 /* UI audit 12-12 item 16: no manager -> reason + shortcut to manager hiring */
 #app .empty-state.gp-nomgr{flex-direction:column;align-items:flex-start;gap:8px;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 #app .empty-state.gp-nomgr>p{color:var(--ink)}
+.gt td.gt-bo{width:28px;font-variant-numeric:tabular-nums;color:var(--muted,inherit)}

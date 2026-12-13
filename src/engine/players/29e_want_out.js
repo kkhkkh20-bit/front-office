@@ -18,7 +18,7 @@ function woCore(p){ if(!p||p.foreign||p.ys)return false; return pdCore(p)||((p.p
 function woEvent(k,p){ return k; } /* counting hook for tools (check-dynasty-1206) */
 function woMark(p,k){ if(!p||p.team==null||p.foreign||!woOn())return; const w=p.wantOut; if(w&&w.tid===p.team)w.d=G.day; else p.wantOut={tid:p.team,d:G.day,k}; woEvent(k,p); }
 /* a core player who settled well below his ask remembers it */
-function woSalShort(p,ask,v){ if(!woOn()||!p||p.foreign||!(v>0)||!(ask>v*1.05))return; let war=0; try{ const h=seasonTotal(p,G.contract&&G.contract.y!=null?G.contract.y:G.year-1,'1군'); war=h?warOf(h,p):0; }catch(e){} if(war<2)return;
+function woSalShort(p,ask,v){ if(!woOn()||!p||p.foreign||p.extNext|| /* cafe 12-12: a player who already agreed a next-season deal is not short-changed */!(v>0)||!(ask>v*1.05))return; let war=0; try{ const h=seasonTotal(p,G.contract&&G.contract.y!=null?G.contract.y:G.year-1,'1군'); war=h?warOf(h,p):0; }catch(e){} if(war<2)return;
   try{ grvAdd(p,'sal',clamp(Math.round((ask/v-1)*250)/10,1,5)); }catch(e){} }
 /* An agreed raise addresses salary complaints as soon as it is signed. */
 function woSalRaise(p,pay){
