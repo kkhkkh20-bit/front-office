@@ -60,3 +60,4 @@
 #app .anlb-rep>p{white-space:pre-line;font-size:var(--fs-ctl);margin:0 0 8px}
 @media (max-width:699px){#app .anlb-b{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:700px){#app .anlb-w>section.card>.anlb-b:not(#_){flex:1 1 auto!important;min-height:0!important}}
+@media (max-width:699px){#app .anlb-cmp{display:none}} /* phone: the league chart (sfChart) is PC-only layout; opted out per item */
