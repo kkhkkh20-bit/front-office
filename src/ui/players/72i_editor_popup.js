@@ -38,7 +38,7 @@ if(typeof document!=='undefined'){
   document.addEventListener('keydown',e=>{ if(UI.edrMenu&&e.key==='Escape'){ e.stopPropagation(); UI.edrMenu=null; edrMenuDraw(); const b=edrMenuAnchor(); if(b)b.focus(); } },true);
   addEventListener('resize',()=>{ if(UI.edrMenu)edrMenuDraw(); }); }
 /* ---------- player popup: centered modal over the dimmed player sheet (FM "Edit Player Attribute Details" look) ---------- */
-const PP_TABS=[['basic','기본'],['abil','능력'],['det','세부 능력'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
+const PP_TABS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
 const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),
   pers:p=>['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:p=>['injNow','injDays','injClear','inj','fat'],
   pos:p=>p.isP?[]:['pos',...FIELDK.filter(k=>k!==p.pos).map(k=>'px.'+k)],ct:p=>['sal','yrs','multi','copt','svc','rsy','fEnd','mil','milY']};

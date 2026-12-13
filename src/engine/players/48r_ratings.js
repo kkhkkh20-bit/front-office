@@ -56,7 +56,7 @@ function bigOf(p){ return RT2_ON()?clamp(hn('rt2big',p.id)*.8+(persV(p,'pro')-12
 const bigRt=p=>Math.round(clamp(50+bigOf(p)*12,20,85));
 function adaptRt(p){ if(p.foreign&&p.adapt!=null)return p.adapt; return Math.round(clamp(50+hn('rt2adp',p.id)*8+(persV(p,'pro')-12)*.8+rxD(p,'adp'),20,85)); }
 /* a new club: the first 30 days after a trade/FA move cost a player with low adaptability up to 2 points (foreign players use their own adaptation) */
-function adaptPen(p){ if(!RT2_ON()||!p||p.foreign||p.team==null||!p.acq||p.acq.tid!==p.team||p.acq.d==null||SIMDAY==null)return 0; const t=SIMDAY-p.acq.d; if(!(t>=0&&t<30))return 0;
+function adaptPen(p){ if(!RT2_ON()||!p||p.foreign||p.team==null||!p.acq||p.acq.tid!==p.team||p.acq.d==null||p.acq.k==='draft'||p.acq.k==='fd'||SIMDAY==null)return 0; const t=SIMDAY-p.acq.d; if(!(t>=0&&t<30))return 0;
   return Math.max(0,55-adaptRt(p))*.08*(1-t/30); }
 const leadRt=p=>{ const v=Math.round(clamp(20+(leadOf(p).cha-1)/19*60,20,80)); return Number.isFinite(v)?v:50; };
 /* --- physical --- */

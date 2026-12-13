@@ -12,6 +12,8 @@ const [file,out]=process.argv.slice(2);
         over:[...document.querySelectorAll('.pf-attribute-row')].filter(e=>e.scrollWidth>e.clientWidth+1).length, rows:document.querySelectorAll('.pf-attribute-row').length, groups:[...document.querySelectorAll('.pf-attribute-group h3')].map(e=>e.textContent)}));
       res[w+k]=m; await page.screenshot({path:path.join(out,`card-${k}-${w}.png`)});
       const g=page.locator('.pf-attributes').first(); if(await g.count())await g.screenshot({path:path.join(out,`attrs-${k}-${w}.png`)}); }
+    await page.evaluate(()=>{ closeSheets(); A.go('roster'); A.player(window.shB.id); (G.cfg??={}).edrAck=true; A.edrPP(window.shB.id); UI.edrPP.tab='det'; ppDraw(); }); await page.waitForTimeout(300);
+    res[w+'E']=await page.evaluate(()=>({rows:document.querySelectorAll('#edr-pp .pp-row').length,sw:document.documentElement.scrollWidth})); await page.screenshot({path:path.join(out,`editor-${w}.png`)});
     await page.close(); } }
   finally{ await browser.close(); server.close&&server.close(); }
   console.log(JSON.stringify({res,errors},null,1)); })();
