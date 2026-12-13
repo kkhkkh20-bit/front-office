@@ -558,7 +558,7 @@ T('[추천역제안검수] [검수 11-18 #799 대안] 가장 싼 추천 안이 �
 
 T('[추천역제안검수] [검수 11-18 #797 최소] 현금 역제안은 50백만원 격자로 예산 안 최소 성사액을 건너뛰지 않는다',()=>recCashCase(600,801,20,L=>ok(L.some(x=>x.cash===801),'백만원 단위 최소 성사액 누락')));
 T('[추천역제안검수] [검수 11-18 #797 순수성] 총액 이분 검색은 저장과 주 난수를 보존하며 경제성 검사를 16회 이하로 제한한다',()=>recCashCase(600,800,20,(L,s)=>{ok(L.length&&s.before===s.after&&s.rng===s.rngAfter,'현금 조회가 저장이나 난수를 변경');ok(s.calls<=16,'현금 탐색 선형 평가 '+s.calls);ok(s.checks<=10,'현금 외 최종 후보 포함 검사 과다 '+s.checks);}));
-T('[추천역제안검수] [검수 11-18 #800 실제최근] 최근 이적 선수 추천과 실제 제출은 같은 잠금 사유로 거절한다',()=>{fresh();G.day=G.cal.open+40;const tid=otherT(),p=domestic(tid)[0],q=domestic(G.user)[0];p.trD=G.day-5;const before=JSON.stringify(G),rng=__rngState();ok(!tsugValid({tid,id:p.id,give:[q.id]}),'실제 최근 잠금 추천 통과');const r=proposeTrade(tid,[q.id],[p.id]);ok(!r.ok&&r.msg.includes('최근 트레이드'),'실제 제출 잠금 사유 다름');ok(before===JSON.stringify(G)&&rng===__rngState(),'거절 조회가 저장 난수를 변경');});
+T('[추천역제안검수] [검수 11-18 #800 실제최근] 최근 이적 선수 추천과 실제 제출은 같은 잠금 사유로 거절한다',()=>{fresh();G.day=G.cal.open+40;const tid=otherT(),p=domestic(tid)[0],q=domestic(G.user)[0];p.trD=G.day-5;const before=JSON.stringify(G),rng=__rngState();ok(!tsugValid({tid,id:p.id,give:[q.id]}),'실제 최근 잠금 추천 통과');const r=proposeTrade(tid,[q.id],[p.id]);ok(!r.ok&&r.msg.includes(p.name)&&r.msg.includes('이번 시즌 재트레이드 불가'),'실제 제출 잠금 사유 다름: '+r.msg);ok(before===JSON.stringify(G)&&rng===__rngState(),'거절 조회가 저장 난수를 변경');});
 T('[추천역제안검수] [검수 11-18 #800 실제FA] FA 계약 선수 추천과 실제 제출은 개막 전 잠금을 함께 적용한다',()=>{fresh();G.day=G.cal.open-1;const tid=otherT(),p=domestic(tid)[0],q=domestic(G.user)[0];p.faTrY=G.year;delete p.trD;delete p.trDay;delete q.trD;delete q.trDay;const before=JSON.stringify(G),rng=__rngState();ok(!tsugValid({tid,id:p.id,give:[q.id]}),'실제 FA잠금 추천 통과');const r=proposeTrade(tid,[q.id],[p.id]);ok(!r.ok&&r.msg.includes('FA로 계약'),'실제 제출 FA잠금 사유 다름');ok(before===JSON.stringify(G)&&rng===__rngState(),'FA거절 조회가 저장 난수를 변경');});
 
 T('[추천역제안검수] [검수 11-18 #798 방향] 받을 현금을 포기하고 돈을 얹는 안은 실제 지급할 총액을 안내한다',()=>recCashCase(-450,250,20,L=>{const c=L.find(x=>x.cash===250);ok(c&&c.why.includes(money(250))&&!c.why.includes(money(700)),'받을 돈 포기분을 지급액으로 안내');}));
@@ -11508,7 +11508,24 @@ T('[카페 검수 11-22 #1] 투수 실책도 전광판 팀 실책에 들어가�
 T('[카페 검수 11-22 #2] 최근 10경기 OPS는 사구를 출루에 넣는다 [기록표시]',()=>{fresh();const p=Object.values(G.players).find(q=>!q.isP&&q.team===G.user);p.l10=[[34,4,0,3,0,1,1,1]];const f=new Function('p','sum','seasonTotal','bRate','fmt3','G',__fnSrc1122('src/ui/components/24_cards.js','l10Text')+';return l10Text(p);');const t=f(p,sum,seasonTotal,bRate,fmt3,G);ok(t.includes('.352'),'OPS .352 아님: '+t);});
 T('[카페 검수 11-22 #3] 최근 3년 BABIP는 엔진 babipOf와 같다(희생플라이 포함) [기록표시]',()=>{ok(Math.abs(babipOf({ab:400,h:100,hr:10,so:80,sf:7})-90/317)<1e-9,'babipOf 기준식');});
 T('[카페 검수 11-22 #4·#5] 대표팀 기록: 사구·희생플라이를 남기고 OPS에 넣으며, 타석 없는 대수비도 출장으로 센다 [대표팀]',()=>{fresh();const T0={st:{}};ntStatAdd(T0,'k1',false,{pa:4,ab:2,h:1,hbp:1,sf:1},{},{tid:1});const S=T0.st.k1;ok(S.hbp===1&&S.sf===1,'사구·희생플라이 버림 '+JSON.stringify(S));const ops=new Function('S',__fnSrc1122('src/ui/league/76b_nt_tour.js','ntOps')+';return ntOps(S);');ok(ops(S)==='1.000','OPS 1.000 아님: '+ops(S));ok(ops({h:1,bb:0,pa:4,ab:2})==='.750','옛 기록(사구 칸 없음) 식이 바뀜');ok(NT_BK.includes('hbp')&&NT_BK.includes('sf'),'통산에 사구·희생플라이 누락');});
-T('[카페 검수 11-22 재거래 제한] 영입 뒤 주간 집중 훈련 기록이 생겨도 30일 재거래 제한이 유지되고, 옛 저장의 숫자 거래일도 읽는다 [트레이드검수]',()=>{fresh();const p=domestic(G.user).find(q=>!q.foreign);tradeTerms(p,G.user);ok(recentTr(p),'영입 직후 제한');p.trD={y:G.year,f:'pow',s:0,by:{}};G.day+=2;ok(recentTr(p),'집중 훈련 기록 뒤 제한 풀림');G.day+=30;ok(!recentTr(p),'30일 뒤에도 제한');delete p.trDay;p.trD=G.day-5;ok(recentTr(p),'옛 저장 숫자 거래일 무시');});
+// 193290be7 changed the live lock from a fixed window to a season. The explicit 30-day search boundary still applies.
+T('[카페 검수 11-22 재거래 제한] 집중 훈련 뒤에도 시즌 말까지 잠기며 옛 숫자 거래일과 명시한 30일 검색 경계를 지킨다 [트레이드검수]',()=>{fresh();
+  const p=domestic(G.user).find(q=>!q.foreign),day=G.day=KD(4,5);
+  tradeTerms(p,G.user);ok(recentTr(p),'영입 직후 제한');
+  p.trD={y:G.year,f:'pow',s:0,by:{}};G.day=day+2;
+  ok(recentTr(p),'집중 훈련 기록 뒤 제한 풀림');
+  const calls=__rngCalls(),rng=__rngState();
+  for(const legacy of [false,true]){
+    if(legacy){delete p.trDay;p.trD=day;}
+    G.day=day+5;ok(recentTr(p),'옛 저장 숫자 거래일 무시');
+    G.day=day+29;ok(recentTr(p,30)&&recentTr(p),'30일 검색 기한 전 제한 풀림');
+    G.day=day+30;ok(!recentTr(p,30)&&recentTr(p),'30일 검색 경계와 실제 이적 잠금 혼동');
+    G.day=day+32;ok(!recentTr(p,30)&&recentTr(p),'기존 30일 뒤에도 같은 시즌 제한 유지');
+    G.day=KD(12,31);ok(recentTr(p)&&!recentTr(p,30),'12월 31일 제한');
+    G.day=dnum(G.year+1,1,1);ok(!recentTr(p)&&!tradeHoldLabel(p),'새 시즌에 제한 해제');
+  }
+  ok(__rngCalls()===calls&&__rngState()===rng,'재거래 제한 조회가 주 난수를 변경');
+});
 T('[카페 검수 11-22 스타 데이] 홍보로 이름값이 오른 날 스타 판정 캐시를 비워 바로 예약할 수 있다 [구단운영]',()=>{fresh();promoStar(G.user);_promoSC.v[G.user]=null;ok(promoStar(G.user)===null,'준비: 캐시된 스타 없음');promoStarReset();const x=promoStar(G.user),y=teamStar(G.user).L[0];ok(x===(y&&y.s>=15?y:null),'캐시를 비운 뒤 다시 판정하지 않음');});
 T('[수비 기록 11-22] 경기마다 아웃 하나에 PO 하나, 수비 이닝은 포지션마다 그 팀 아웃 수와 같고, 실책은 박스 실책과 같다 [수비기록]',()=>{fresh();const ts=G.teams.map(t=>t.id);let nG=0,nDP=0,nCS=0,nRO=0;for(let i=0;i<40;i++){const g=simGame(G.day,ts[i%10],ts[(i+1+(i%3))%10],false,{});for(const k of ['h','a']){const s=g.S[k];const outs=s.pitchers.reduce((a,id)=>a+(s.box.get(id).outs||0),0);let po=0,eF=0,eB=0;const posO={};for(const [id,d] of (s.fd||new Map())){for(const pos in d){po+=d[pos].po;eF+=d[pos].e;if(pos!=='P')posO[pos]=(posO[pos]||0)+d[pos].o;}}for(const [id,x] of s.box)eB+=x.e||0;{const C=[...(s.fd||new Map()).values()].reduce((a,d)=>{if(d.C){a.sb+=d.C.sb||0;a.cs+=d.C.cs||0;}return a;},{sb:0,cs:0});const O=g.S[k==='h'?'a':'h'];let sb=0,cs=0;for(const [,x] of O.box){sb+=x.sb||0;cs+=x.cs||0;}ok(C.sb===sb&&C.cs===cs,'포수 도루 허용/저지 '+[C.sb,C.cs]+' ≠ 상대 주자 '+[sb,cs]);}ok(po===outs,'PO 합 '+po+' ≠ 아웃 '+outs+' (경기 '+i+k+')');ok(eF===eB,'실책 '+eF+' ≠ 박스 '+eB);for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF'])ok(posO[pos]===outs,pos+' 수비 아웃 '+posO[pos]+' ≠ '+outs);nG++;}for(const r of g.pbp||[]){if(r[3]==='DP')nDP++;if(r[1]==='CS')nCS++;if(Array.isArray(r[14])&&r[14].some(m=>m.result==='out'))nRO++;}}ok(nG===80,'경기 수');ok(nDP>0&&nCS>0&&nRO>0,'병살·도루 실패·주자 아웃 표본 '+[nDP,nCS,nRO]);});
 T('[수비 기록 11-22] 정규시즌 1군 경기는 포지션별 수비 기록(경기·아웃·PO·A·E)을 시즌 줄에 쌓고, 여러 구단 줄은 합쳐 보이며, 새 게임 세계에는 기록하지 않는다 [수비기록]',()=>{fresh();const L=Object.values(G.players).filter(p=>p.team!=null&&(p.hist||[]).some(h=>h.fd));ok(L.length===0,'새 게임 세계(지난 시즌)에 수비 기록이 생김 '+L.length);simTo(()=>period()==='season'&&G.day>=G.cal.open+5);const n=Object.values(G.players).filter(p=>p.team===G.user&&(p.hist||[]).some(h=>h.y===G.year&&h.fd)).length;ok(n>0,'시즌 경기 뒤 수비 기록 없음');const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&(q.hist||[]).some(h=>h.y===G.year&&h.fd));const t=seasonTotal(p,G.year,'1군');const pos=Object.keys(t.fd)[0],r=t.fd[pos];ok(r.g>0&&r.o>0&&r.po+r.a+r.e>=0,'포지션 줄 '+JSON.stringify(r));const pc=fdPct({po:9,a:1,e:0});ok(pc===1&&fdPct({po:8,a:0,e:2})===.8&&fdPct({po:0,a:0,e:0})===null,'수비율 계산');ok(JSON.stringify(fdMerge([{SS:{g:1,o:27,po:2,a:3,e:1}},{SS:{g:2,o:30,po:1,a:1,e:0},'2B':{g:1,o:3,po:1,a:0,e:0}}]))===JSON.stringify({SS:{g:3,o:57,po:3,a:4,e:1},'2B':{g:1,o:3,po:1,a:0,e:0}}),'구단 줄 합치기');ok(JSON.stringify(fdMerge([{C:{g:1,o:27,po:9,a:1,e:0,sb:2,cs:1}},{C:{g:1,o:27,po:8,a:0,e:0,sb:1}}]).C)===JSON.stringify({g:2,o:54,po:17,a:1,e:0,sb:3,cs:1}),'포수 도루 합치기');});
@@ -11698,11 +11715,11 @@ T('[카페 11-27 삼각 트레이드 힌트] 두 상대 구단마다 지금 안�
   ok(JSON.stringify(triHintsFor(f.A,f.B,[...mineIds,...aIds]))===JSON.stringify(triHintsFor(f.A,f.B,[...mineIds,...aIds])),'같은 상황에서 단계가 흔들림');
   G.cfg=Object.assign({},G.cfg,{trHintOff:true}); ok(JSON.stringify(triHintsFor(f.A,f.B,mineIds))==='{}','힌트를 끄면 사라짐'); G.cfg.trHintOff=false;
   });
-T('[소유자 11-23 삼각 트레이드 규칙] 세 구단 밖 선수·원소속으로 보내기·세 구단 밖 행선지·같은 선수 두 번·우리 구단이 빠진 AI끼리 거래는 막고, 삼각 트레이드로 받은 선수도 30일 재트레이드 잠금을 지킨다',()=>{ const f=triFx(); const x=triFind(f); ok(x,'준비: 성사 가능한 안 없음'); const out=domestic(f.C).filter(f.el)[0]; const L=x.spec.legs;
+T('[소유자 11-23 삼각 트레이드 규칙] 세 구단 밖 선수·원소속으로 보내기·세 구단 밖 행선지·같은 선수 두 번·우리 구단이 빠진 AI끼리 거래는 막고, 삼각 트레이드로 받은 선수도 같은 시즌에는 다시 거래할 수 없다',()=>{ const f=triFx(); const x=triFind(f); ok(x,'준비: 성사 가능한 안 없음'); const out=domestic(f.C).filter(f.el)[0]; const L=x.spec.legs;
   const bad=(legs,word,o)=>{ const n=G.trades.length, s=JSON.stringify(legs.map(l=>G.players[l.pid].team)); const e=triTradeEval(Object.assign({a:f.A,b:f.B,legs},o||{})); const r=triTradeExec(Object.assign({a:f.A,b:f.B,legs},o||{})); ok(!e.ok&&e.invalid&&e.msg.includes(word)&&!r.ok&&G.trades.length===n&&JSON.stringify(legs.map(l=>G.players[l.pid].team))===s,'막아야 할 안 ('+word+'): '+e.msg); };
   bad(L.concat([{pid:out.id,to:f.U}]),'세 구단'); bad([{pid:L[0].pid,to:f.U}].concat(L.slice(1)),'지금 소속'); bad([{pid:L[0].pid,to:f.C}].concat(L.slice(1)),'세 구단 가운데'); bad(L,'서로 다른',{b:f.A}); bad(L.concat([{pid:L[0].pid,to:f.B}]),'두 번'); bad([{pid:x.q.id,to:f.B},{pid:x.r.id,to:f.A}],'우리 구단도');
-  ok(triTradeExec(x.spec).ok,'정상 안 실행 실패'); const back={a:f.B,b:f.A,legs:[{pid:x.r.id,to:f.B},{pid:domestic(f.B).filter(f.el)[0].id,to:f.A},{pid:domestic(f.A).filter(f.el)[0].id,to:f.U}]}; const e=triTradeEval(back); ok(!e.ok&&e.msg.includes('최근 트레이드'),'삼각으로 받은 선수를 바로 다시 삼각 트레이드 '+e.msg);
-  const g=domestic(f.B).filter(f.el)[0]; const r2=proposeTrade(f.B,[x.r.id],[g.id]); ok(!r2.ok&&r2.msg.includes('최근 트레이드'),'삼각으로 받은 선수를 바로 일반 트레이드 '+r2.msg); ok(!tradeEligible(x.q,{tid:f.B}),'AI 사이로 옮긴 선수도 잠금이 없음'); });
+  ok(triTradeExec(x.spec).ok,'정상 안 실행 실패'); const back={a:f.B,b:f.A,legs:[{pid:x.r.id,to:f.B},{pid:domestic(f.B).filter(f.el)[0].id,to:f.A},{pid:domestic(f.A).filter(f.el)[0].id,to:f.U}]}; const e=triTradeEval(back); ok(!e.ok&&e.msg.includes(x.r.name)&&e.msg.includes('이번 시즌 재트레이드 불가'),'삼각으로 받은 선수를 바로 다시 삼각 트레이드 '+e.msg);
+  const g=domestic(f.B).filter(f.el)[0]; const r2=proposeTrade(f.B,[x.r.id],[g.id]); ok(!r2.ok&&r2.msg.includes(x.r.name)&&r2.msg.includes('이번 시즌 재트레이드 불가'),'삼각으로 받은 선수를 바로 일반 트레이드 '+r2.msg); ok(!tradeEligible(x.q,{tid:f.B}),'AI 사이로 옮긴 선수도 잠금이 없음'); });
 T('[카페 11-23 초대형 구장 대구] 시장 1.05 이상(서울·부산·대구)은 초대형 신구장 시장 조건을 통과하고, 그보다 작은 구단(인천·광주 등)은 막힌다',()=>{fresh();const by=c=>G.teams.find(t=>t.city===c);const mkOk=t=>!String(newStadMegaWhy(t.id)).includes('연고 시장');let n=0;for(const c of ['서울','부산','대구']){const t=by(c);if(t){n++;ok(mkOk(t),c+' market passes');}}for(const c of ['광주','창원','대전']){const t=by(c);if(t)ok(!mkOk(t),c+' blocked');}ok(n>=3,'cities found');});
 T('[카페 11-23 신생 우선지명] 창단 첫 신인 드래프트: 신생 구단이 1라운드 앞에서 2명을 먼저 뽑고, 기존 구단 라운드 수·보통 드래프트는 그대로',()=>{
   fresh(); makeDraftClass(); const c0=__rngCalls(); const P0=draftPlan(); ok(__rngCalls()===c0,'순번표가 본게임 난수를 씀');
@@ -26130,7 +26147,8 @@ async function main(){
     }
     const selected=balanceRules(results,count)[index-1];
     results.splice(0,results.length,...selected);
-    if(process.env.RULE_SHARD_LIST){ console.log(results.map(test=>test.name).join('\n')); process.exit(0); }
+    // A full list exceeds a pipe buffer. Let Node drain stdout before exiting.
+    if(process.env.RULE_SHARD_LIST){ console.log(results.map(test=>test.name).join('\n')); return; }
   }
   let fail=0;
   const only=process.env.ONLY;

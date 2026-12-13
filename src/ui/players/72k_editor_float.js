@@ -75,6 +75,17 @@ function edrEntOpen(ref){ if(edrLockWhy()){ toast(edrLockWhy()); return false; }
     const f=document.querySelector('#edr-fl .pp-tabs .on'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} return true; }
   return false; }
 /* ---------- right-click / long-press menu ---------- */
+let edrPress=null;
+function edrPressOff(){ if(edrPress){ clearTimeout(edrPress.t); edrPress=null; } }
+// Player IDs and club IDs recur across saves. Detach the draft and the body-level windows
+// together, without restoring focus to the previous game or redrawing its sheet.
+function edrWindowSync(changed){
+  if(!UI.edrPP&&!UI.edrFl&&!UI.edrMenu&&!UI.edrCx&&!edrPress&&!UI._edrLpEat)return;
+  if(!changed&&G&&!UI.title&&!edrLockWhy())return;
+  edrPressOff();
+  UI.edrPP=null; UI.edrFl=null; UI.edrMenu=null; UI.edrCx=null; UI._edrLpEat=0;
+  if(typeof document!=='undefined')for(const id of ['edr-pp','edr-fl','edr-menu','edr-cx'])document.getElementById(id)?.remove();
+}
 function cxClose(){ UI.edrCx=null; const el=typeof document!=='undefined'&&document.getElementById('edr-cx'); if(el)el.remove(); }
 function cxOpen(ref,x,y){ if(typeof document==='undefined')return; cxClose(); UI.edrCx={ref}; const el=document.createElement('div'); el.id='edr-cx'; el.className='edr-dd edr-cx'; el.setAttribute('role','menu');
   const n=edrEntName(ref); el.innerHTML=`<button role="menuitem" class="edr-dd-i" data-a="edrCxGo" data-v="${esc(ref)}"><b>편집</b><span>${esc(n)}</span></button>`; document.body.appendChild(el);
@@ -83,11 +94,11 @@ function cxOpen(ref,x,y){ if(typeof document==='undefined')return; cxClose(); UI
 if(typeof document!=='undefined'){
   document.addEventListener('contextmenu',e=>{ if(!G||!G.players||UI.title||edrLockWhy()||e.shiftKey)return; const ref=edrElEnt(e.target); if(!ref)return; e.preventDefault(); cxOpen(ref,e.clientX,e.clientY); });
   /* long-press (touch): 550 ms without moving; the click that follows the lift is swallowed */
-  let lp=null; const lpOff=()=>{ if(lp){ clearTimeout(lp.t); lp=null; } };
-  document.addEventListener('touchstart',e=>{ lpOff(); if(!G||!G.players||UI.title||e.touches.length!==1||edrLockWhy())return; const ref=edrElEnt(e.target); if(!ref)return; const t=e.touches[0];
-    lp={x:t.clientX,y:t.clientY,t:setTimeout(()=>{ if(!lp)return; lp.fired=true; UI._edrLpEat=Date.now(); cxOpen(ref,lp.x,lp.y+12); try{ navigator.vibrate&&navigator.vibrate(10); }catch(x){} },550)}; },{passive:true});
-  document.addEventListener('touchmove',e=>{ const t=e.touches[0]; if(lp&&t&&Math.hypot(t.clientX-lp.x,t.clientY-lp.y)>10)lpOff(); },{passive:true});
-  document.addEventListener('touchend',()=>{ if(lp&&!lp.fired)lpOff(); else lp=null; },{passive:true});
+  document.addEventListener('touchcancel',edrPressOff,{passive:true});
+  document.addEventListener('touchstart',e=>{ edrPressOff(); if(!G||!G.players||UI.title||e.touches.length!==1||edrLockWhy())return; const ref=edrElEnt(e.target); if(!ref)return; const t=e.touches[0];
+    edrPress={x:t.clientX,y:t.clientY,t:setTimeout(()=>{ if(!edrPress)return; edrPress.fired=true; UI._edrLpEat=Date.now(); cxOpen(ref,edrPress.x,edrPress.y+12); try{ navigator.vibrate&&navigator.vibrate(10); }catch(x){} },550)}; },{passive:true});
+  document.addEventListener('touchmove',e=>{ const t=e.touches[0]; if(edrPress&&t&&Math.hypot(t.clientX-edrPress.x,t.clientY-edrPress.y)>10)edrPressOff(); },{passive:true});
+  document.addEventListener('touchend',()=>{ if(edrPress&&!edrPress.fired)edrPressOff(); else edrPress=null; },{passive:true});
   document.addEventListener('click',e=>{ if(UI._edrLpEat&&Date.now()-UI._edrLpEat<900&&!e.target.closest('#edr-cx')){ UI._edrLpEat=0; e.preventDefault(); e.stopPropagation(); } },true);
   document.addEventListener('pointerdown',e=>{ if(UI.edrCx&&!e.target.closest('#edr-cx'))cxClose(); },true);
   document.addEventListener('keydown',e=>{ if(e.key!=='Escape')return; if(UI.edrCx){ e.stopPropagation(); cxClose(); return; } if(UI.edrFl&&!UI.edrMenu){ e.stopPropagation(); e.preventDefault(); flClose(); } },true);

@@ -39,16 +39,23 @@ function clbView(S){ const C=clbSt(S); C.ids=G.teams.map(t=>t.id); C.cols=CLB_CO
   return `<div class="pft"><div class="row pft-bar"><b>${G.teams.length}개 구단</b>${hiI(CLB_HELP)}</div>
     <div class="tw edt-tw pft-tw" data-tw-scroll><table class="tbl edt-t pft-t"><thead><tr><th class="pft-ph">로고</th>${CLB_COLS.map(([k,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead>
     <tbody>${G.teams.map(t=>`<tr data-row="${t.id}"><td class="pft-ph">${badge(t.id,20)}</td>${CLB_COLS.map(([k])=>`<td>${clbInput(C,t,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    ${C.err?`<p class="small bad" role="status">${esc(C.err)}</p>`:''}<section class="edt-diff pft-diff" id="pft-diff" aria-live="polite">${prfDiffHtml(C,D,'clbUndo')}</section></div>`; }
+    ${C.err?`<p class="small bad pft-error" role="status">${esc(C.err)}</p>`:''}<section class="edt-diff pft-diff" id="pft-diff" aria-live="polite">${prfDiffHtml(C,D,'clbUndo')}</section></div>`; }
 const clbFoot=S=>prfFootH(edtCount(clbSt(S).pend),'clbApply','clbUndoLast',prfUndoLabel(CLB_UNDO));
+// A number or team change can fix a different row. The inputs and change list recalculate
+// number errors from the complete pending table. Keep preflight errors on unrelated cells.
+function prfEdited(S,T){
+  for(const key in T.cell)if(key.endsWith('|no'))delete T.cell[key];
+  if(S.bad){ S.msg=''; S.bad=false; prfQ('.edr-msg.bad')?.remove(); }
+  if(T.err){ T.err=''; prfQ('.pft-error')?.remove(); }
+}
 /* in-place refresh after typing */
 function prfRefresh(S){ const club=S.v==='clubs', T=club?clbSt(S):prfSt(S), d=document.getElementById('pft-diff'); if(d)d.innerHTML=prfDiffHtml(T,club?clbDiff(T.pend):prfDiff(T.pend),club?'clbUndo':'prfUndo');
   const b=prfQ(`[data-a="${club?'clbApply':'prfApply'}"]`); if(b){ const n=edtCount(T.pend); b.disabled=!n; b.textContent=`적용 (변경 ${n}건)`; } }
 function prfTyped(el){ const S=UI.edr; if(!S)return; const club=!!el.dataset.ck, raw=el.dataset.ck||el.dataset.pc, i=raw.indexOf('|'), id=+raw.slice(0,i), k=raw.slice(i+1);
-  if(club){ const C=clbSt(S), t=G.teams[id]; if(!t)return; clbSet(C.pend,id,k,el.value); delete C.cell[raw]; C.err=''; const has=!!(C.pend[id]&&Object.hasOwn(C.pend[id],k)), e=has?clbErr(t,k,C.pend[id][k]):'';
+  if(club){ const C=clbSt(S), t=G.teams[id]; if(!t)return; clbSet(C.pend,id,k,el.value); delete C.cell[raw]; prfEdited(S,C); const has=!!(C.pend[id]&&Object.hasOwn(C.pend[id],k)), e=has?clbErr(t,k,C.pend[id][k]):'';
     el.classList.toggle('chg',has); el.classList.toggle('bad',!!e); if(e){ el.title=e; el.setAttribute('aria-invalid','true'); } else { el.removeAttribute('title'); el.removeAttribute('aria-invalid'); }
     const sw=el.previousElementSibling; if(sw&&sw.classList.contains('pft-sw')){ const v=clbNorm(k,el.value); sw.style.background=/^#[0-9a-f]{6}$/i.test(v)?v:'transparent'; } prfRefresh(S); return; }
-  const T=prfSt(S), p=G.players[id]; if(!p)return; prfSet(T.pend,id,k,el.value); delete T.cell[raw];
+  const T=prfSt(S), p=G.players[id]; if(!p)return; prfSet(T.pend,id,k,el.value); delete T.cell[raw]; prfEdited(S,T);
   const dup=prfNoDup(T.pend);
   /* number duplicates can appear or clear on other rows: recheck every visible number cell */
   document.querySelectorAll('#sheet [data-pc$="|no"]').forEach(c=>{ const cid=+c.dataset.pc.split('|')[0], q=G.players[cid]; if(!q)return; const h=!!(T.pend[cid]&&Object.hasOwn(T.pend[cid],'no')), e=h?(prfErr(q,'no',T.pend[cid].no,T.pend)||dup[cid]||''):'';
@@ -62,8 +69,8 @@ function prfMove(el,dir,down){ const S=UI.edr, attr=el.dataset.ck?'data-ck':'dat
   const all=[...document.querySelectorAll(`#sheet [${attr}]`)], n=all[all.indexOf(el)+dir]; if(!n)return false; n.focus({preventScroll:true}); try{ n.scrollIntoView({block:'nearest',inline:'nearest'}); if(n.select)n.select(); }catch(e){} return true; }
 const prfCellEl=el=>!!(el&&el.dataset&&(el.dataset.pc||el.dataset.ck)&&UI.edr&&(UI.edr.v==='prof'||UI.edr.v==='clubs'));
 Object.assign(A,{
-  prfUndo(v){ const S=UI.edr; if(!S)return; const T=prfSt(S); if(!v){ T.pend={}; T.cell={}; } else { const i=String(v).indexOf('|'), id=+String(v).slice(0,i), k=String(v).slice(i+1); edtUndo(T.pend,id,k); delete T.cell[v]; } edrRedraw(); },
-  clbUndo(v){ const S=UI.edr; if(!S)return; const C=clbSt(S); C.err=''; if(!v){ C.pend={}; C.cell={}; } else { const i=String(v).indexOf('|'), id=+String(v).slice(0,i), k=String(v).slice(i+1); edtUndo(C.pend,id,k); delete C.cell[v]; } edrRedraw(); },
+  prfUndo(v){ const S=UI.edr; if(!S)return; const T=prfSt(S); prfEdited(S,T); if(!v){ T.pend={}; T.cell={}; } else { const i=String(v).indexOf('|'), id=+String(v).slice(0,i), k=String(v).slice(i+1); edtUndo(T.pend,id,k); delete T.cell[v]; } edrRedraw(); },
+  clbUndo(v){ const S=UI.edr; if(!S)return; const C=clbSt(S); prfEdited(S,C); if(!v){ C.pend={}; C.cell={}; } else { const i=String(v).indexOf('|'), id=+String(v).slice(0,i), k=String(v).slice(i+1); edtUndo(C.pend,id,k); delete C.cell[v]; } edrRedraw(); },
   prfApply(){ const S=UI.edr; if(!S)return; const T=prfSt(S), r=prfApply(T.pend,T.tid); T.cell=r.cell||{};
     if(r.err&&!r.n){ S.msg=r.err; S.bad=true; edrRedraw(); return; } if(r.err){ S.msg=r.err; S.bad=true; } else { S.msg=`선수 ${r.n}명의 정보를 바꿨습니다.${r.cosm?'':' 투타·포지션·소속을 바꿔 이 저장은 래더에서 빠집니다.'}`; S.bad=false; }
     T.pend={}; save(); render(); edrRedraw(); },
@@ -81,8 +88,9 @@ if(typeof document!=='undefined'){
   document.addEventListener('paste',e=>{ const el=e.target; if(!prfCellEl(el))return; const t=e.clipboardData&&e.clipboardData.getData('text/plain'); if(!t||!/[\t\n]/.test(t.replace(/\r?\n$/,'')))return;
     e.preventDefault(); const S=UI.edr, club=!!el.dataset.ck, raw=el.dataset.ck||el.dataset.pc, i=raw.indexOf('|'), id=+raw.slice(0,i), k=raw.slice(i+1), V=club?clbSt(S):prfSt(S);
     const r=club?clbPaste(V.pend,{ids:V.ids,cols:V.cols},id,k,t):prfPaste(V.pend,{ids:V.ids,cols:V.cols},id,k,t); for(const c of r.set)delete V.cell[c.id+'|'+c.k];
+    if(r.set.length)prfEdited(S,V);
     S.msg=`${r.set.length}칸을 붙여 넣었습니다.${r.skip?` 표 밖이거나 고칠 수 없는 ${r.skip}칸은 건너뛰었습니다.`:''}`; S.bad=false; edrRedraw(); prfFocus(club?'data-ck':'data-pc',raw); });
   document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.edr)return; const S=UI.edr;
     if(el.dataset.pf==='tid'){ const T=prfSt(S); if(edtCount(T.pend)){ el.value=String(T.tid); S.msg='바꾼 칸을 적용하거나 지운 뒤 구단을 바꿔 주세요.'; S.bad=true; edrRedraw(); return; } T.tid=el.value===EDT_FA?EDT_FA:+el.value; T.cell={}; S.msg=''; edrRedraw(); }
-    else if(el.dataset.pc&&el.tagName==='SELECT'){ const T=prfSt(S); prfSet(T.pend,+el.dataset.pc.split('|')[0],el.dataset.pc.split('|')[1],el.value); delete T.cell[el.dataset.pc]; edrRedraw(); } });
+    else if(el.dataset.pc&&el.tagName==='SELECT'){ const T=prfSt(S); prfSet(T.pend,+el.dataset.pc.split('|')[0],el.dataset.pc.split('|')[1],el.value); delete T.cell[el.dataset.pc]; prfEdited(S,T); edrRedraw(); } });
 }
