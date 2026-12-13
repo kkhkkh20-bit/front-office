@@ -7,7 +7,7 @@ function gmTurnover(){ gmInit(); const st=G.last&&G.last.order?G.last.order:null
   for(const t of G.teams){ if(t.id===ME())continue; /* 야인일 때 전 소속 구단도 새 단장이 성적으로 평가받는다 */ const g=gmOf(t.id); if(!g)continue; g.age++; const rk=st?st.findIndex(o=>o.tid===t.id)+1:5; const ten=G.year-g.since;
     const fx=gmFireCheck(t,g,ten); const fire=!!fx; /* 구단주 인내심·기대치로 판정(86b_dynasty). 창단 유예 중인 신생 구단 단장은 성적으로 경질하지 않는다(89_league_expansion) */ if(!fire){
       const evaluation=t.ownerResult, expired=gmCon(g)?.y1<=G.year;
-      if(expired&&evaluation?.y===G.last?.y&&evaluation?.earned===false){
+      if(expired&&evaluation?.y===G.last?.y&&evaluation?.earned===false&&!ownerTitleSeason(evaluation,t.id,G.last?.ps?.champ)){ /* same title rule as ours (19f ownerTitleSeason) */
         withRng(rngHash('owner-goal-expire',evaluation.y,t.id),()=>gmReplace(t,g,{expired:true,rk,ten,why:'시즌 목표를 3개 이상 달성하지 못해 계약이 만료됐습니다'}));
       } else gmConRenew(g,rk,!!(G.last&&G.last.ps&&G.last.ps.champ===t.id));
       continue;
