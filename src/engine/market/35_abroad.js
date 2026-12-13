@@ -219,7 +219,15 @@ function ovsRetYrsCap(p){ const b=ovr(p)+(p.foreign?0:pvShift(p)); return p.age<
    (club's last offer, at least the floor: last domestic salary and 75% of the ask, never above the ask), he stays, and his mood/loyalty drop with the gap. Only an explicit release
    (보류권 해제) frees him. Same rules for every club; no RNG. */
 const RET_POST_F=.5 /* = NONFA_F[3] (14_salary) */, RET_POST_CAP=.5, RET_IMP_F=.75, RET_FA_N=4;
-function ovsRetPostSal(p,a){ const ls=p.sal||MIN_SAL, d=ovsRetDom(p); return round5(clamp(Math.max(Math.min(ls,d),d*RET_POST_F*ovsAskMul(a)),MIN_SAL,salCeil()*RET_POST_CAP)); }
+function ovsRetPostSal(p,a){
+  const ls=p.sal||MIN_SAL;
+  let d=ovsRetDom(p);
+  if(!WORLD_BUILD&&!p.foreign&&p.age>=34){
+    const market=Math.max(faResv(p),mktPricePreview(p));
+    d=Math.min(d,market,vetValue(p,ovsRetYrsCap(p)));
+  }
+  return round5(clamp(Math.max(Math.min(ls,d),d*RET_POST_F*ovsAskMul(a)),MIN_SAL,salCeil()*RET_POST_CAP));
+}
 function ovsRetImpFloor(p){ const q=p&&p.retAsk; if(!q)return MIN_SAL; return round5(Math.min(q.sal,Math.max(MIN_SAL,q.ls??p.sal??MIN_SAL,q.sal*RET_IMP_F))); }
 function ovsRetImpSal(p){ const q=p&&p.retAsk; if(!q)return MIN_SAL; const L=(q.ng&&q.ng.log||[]).filter(x=>x&&x.w==='구단'&&Number.isFinite(x.a)), last=L.length?L[L.length-1].a:0; return round5(Math.min(q.sal,Math.max(ovsRetImpFloor(p),last))); }
 /* FA clock: ovsRetY = the offseason he came back; FA from the offseason 4 seasons later (same arithmetic as the re-FA gap after lastFA) */

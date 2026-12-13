@@ -40,7 +40,7 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
   if(UI.tab==='roster'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; if(G.cal&&G.cal.open!=null&&G.day>=G.cal.open&&period()==='season')G.tutFlags.lineupS=true; /* winter-start guide: 배치 확인 after opening */ } if(UI.tab==='transfer'&&G.tut&&G.tut.win&&!G.tut.done){ G.tutFlags=G.tutFlags||{}; try{ const sb=curSub('transfer'); if(sb==='fa')G.tutFlags.fa=true; else if(sb==='foreign')G.tutFlags.foreign=true; else if(sb==='contract'&&G.contract)G.tutFlags.sal=true; }catch(e){} } /* winter-start guide steps (TUT_W) */ if(G.tut&&!G.tut.done){ try{ tutTick(); }catch(e){} }
   const t=team(G.user); setTeamVars(t);
   if(!UI._vmOwn&&UI._rendering&&!(typeof UI.vmOff!=='undefined'&&UI.vmOff)&&viewMemoOn())UI._vmOwn=UI._rendering; /* perf (11-21): one read memo per screen draw (01_rules viewMemo); turned off at the end of render() */
-  const per=perShown(); const unread=G.mail.filter(mailNeeds).length; const b=blockNow();
+  const per=perShown(); const unread=ibImportantUnread(); const b=blockNow();
   /* 창단 드래프트 동안은 드래프트만: 날짜 진행·메뉴·예산 표시를 숨긴다 */
   if(((G.fd&&!G.fd.done)||G.fdWait)&&UI.tab!=='inbox'){ const F=G.fd; const pk=F&&F.picks[F.cur];
     const KS=['.fdt-w','#sheet .sheet']; const keep=KS.map(q=>{ const e=document.querySelector(q); return e?[e.scrollTop,e.scrollLeft]:null; });
@@ -220,7 +220,7 @@ function saveActionSame(s,withRev=true){ return !!s&&s.g===G&&s.slot===curSlot()
 function savePrepareGame(g){ const old=G,stage=_saveGStage; try{_saveGStage=true;G=g;migrateDraft();rdgStampSafe();return {g,data:packJ(JSON.stringify(g)),info:slotInfo()};}finally{G=old;_saveGStage=stage;try{worldReset();syncMinSal();}catch(e){}} }
 function saveOpenGame(g,n,m){ const old=G;try{G=old;closeSheets();}finally{G=g;}CUR_SLOT=n;slotRevSync(n,m);delete SLOT_BAD[n];delete SLOT_BAD_AT[n];try{worldReset();syncMinSal();}catch(e){}uiSaveSync();svMark();UI.overAsk=null;UI.confLoad=null;UI.title=false;UI.sstep='main';UI.tab='inbox';UI._ibFirst=true; }
 async function saveCanLeave(source,key){
- if(G&&!meta().slots[source.slot]?.lock&&!(source.j===_svJ&&_svN===source.slot&&!SAVE_CONFL)){const ok=await saveCurrentConfirmed();if(!saveActionSame(source,false)){UI.slotMsg='저장을 기다리는 사이 게임이 바뀌어 옮기지 않았습니다.';render();return false;}if(!ok&&!SAVE_CONFL){UI.slotMsg=`지금 게임을 저장하지 못해 옮기지 않았습니다. ${SAVE_ERR||''}`.trim();render();return false;}}
+ if(G&&!meta().slots[source.slot]?.lock&&!(source.j!=null&&svFp(source.j)===_svJ&&_svN===source.slot&&!SAVE_CONFL)){const ok=await saveCurrentConfirmed();if(!saveActionSame(source,false)){UI.slotMsg='저장을 기다리는 사이 게임이 바뀌어 옮기지 않았습니다.';render();return false;}if(!ok&&!SAVE_CONFL){UI.slotMsg=`지금 게임을 저장하지 못해 옮기지 않았습니다. ${SAVE_ERR||''}`.trim();render();return false;}}
  if(G&&SAVE_CONFL){const ask=UI.confLoad;if(!ask||ask.key!==key||!saveActionSame(ask.source)){UI.confLoad={key,source:saveActionSource()};UI.slotMsg=`이 탭의 진행(${dstr(G.day)})은 다른 탭과 겹쳐 저장되지 않았습니다. 열면 이 진행은 사라집니다. 남기려면 먼저 "빈 슬롯에 따로 저장"을 누르세요. 그래도 열려면 한 번 더 누르세요.`;render();return false;}}
  UI.confLoad=null;return true;
 }

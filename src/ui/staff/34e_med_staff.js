@@ -1,6 +1,6 @@
 /* 12-09 의무·트레이닝 파트 (24m_med_staff): the medical page's department block and the candidate list (also in the staff market under 보직 '의무·트레이닝').
    Read-only views plus hire/fire/extend actions. Numbers are the engine's own formulas (medFxTxt, cnFxTxt). */
-function medAbChips(c){ return MEDDOM[c.role].concat('com').map(k=>`<span class="mdp-ab"><i>${esc(MEDAB[k])}</i><b class="${c.ab[k]>=65?'good':c.ab[k]<45?'warn':''}">${c.ab[k]}</b></span>`).join(''); }
+function medAbChips(c,o){ return MEDDOM[c.role].concat('com').map(k=>{ const d=o&&o.ab?c.ab[k]-o.ab[k]:0; return `<span class="mdp-ab"><i>${esc(MEDAB[k])}</i><b class="${c.ab[k]>=65?'good':c.ab[k]<45?'warn':''}">${c.ab[k]}</b>${o&&o.ab?`<em class="mdp-d ${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d}</em>`:''}</span>`; }).join(''); } /* cafe 12-12: o = current staff in that seat, shows the per-rating gap */
 function medRowHtml(k){ const c=medSeat(G.user,k), R0=MEDROLE[k];
   if(!c)return `<div class="mdp-r vac"><div class="mdp-h"><b>${esc(R0.l)}</b><span class="pill warn">빈자리</span></div><p class="small muted">${esc(R0.d)} · 빈자리면 능력 45로 계산합니다.</p><button class="btn small primary" data-a="medMkt" data-v="${k}">후보 보기</button></div>`;
   const T=medExtTerms(k), fire=UI.medFire===k;
@@ -22,9 +22,10 @@ function medDeptHtml(){ if(!medOn())return '';
 function medMktHtml(k){ if(!medOn())return ''; const L=(G.medSt.mkt||[]).filter(c=>k==='all'||c.role===k).sort((a,b)=>a.role.localeCompare(b.role)||medDom(b)-medDom(a)||a.sal-b.sal);
   const yrs=UI.medYrs||2, cur=r=>medSeat(G.user,r);
   return `<div class="mdp-mkt"><div class="row between"><b>${k==='all'?'의무·트레이닝 후보':esc(MEDROLE[k].l)+' 후보'} ${L.length}명</b><span class="seg">${[1,2,3].map(y=>`<button data-a="medYrs" data-v="${y}" class="${yrs===y?'on':''}">${y}년</button>`).join('')}</span></div>
+    <div class="mdp-pin">${(k==='all'?MEDKEYS:[k]).map(r=>{ const o=cur(r); return o?`<div class="mdp-c mdp-cur">${avImg({persona:'staff',pid:o.id,age:o.age,name:o.name})}<div><span class="small muted">현재 ${esc(MEDROLE[r].l)}</span><b>${esc(o.name)}</b><span class="mdp-abs">${medAbChips(o)}</span></div><span class="small muted">연 ${money(o.sal||0)}</span></div>`:`<div class="mdp-c mdp-cur"><span></span><div><span class="small muted">현재 ${esc(MEDROLE[r].l)}</span><b class="bad">빈자리</b></div><span></span></div>`; }).join('')}</div>
     <p class="small muted">매달 초 새 후보가 들어오고 일부는 떠납니다. 은퇴한 선수 출신 트레이너도 나옵니다. 계약 만료·해임된 사람도 이 명단에 돌아옵니다.</p>
     ${L.length?L.map(c=>{ const o=cur(c.role), d=o?medDom(c)-medDom(o):null;
-      return `<div class="mdp-c">${avImg({persona:'staff',pid:c.id,age:c.age,name:c.name})}<div><b>${esc(c.name)}</b>${c.star?' <span class="pill">스타</span>':''} <span class="small muted">${c.age}세 · ${esc(MEDROLE[c.role].l)}</span><span class="small">${esc(c.car)}</span><span class="mdp-abs">${medAbChips(c)}</span><span class="small muted">연 ${money(c.sal)}${d!=null?` · 현 ${esc(o.name)} 대비 ${d>0?'+':''}${d}`:''}</span></div><button class="btn small primary" data-a="medHire" data-v="${c.id}">${yrs}년 계약</button></div>`; }).join(''):'<p class="small muted">지금 후보가 없습니다.</p>'}</div>`; }
+      return `<div class="mdp-c">${avImg({persona:'staff',pid:c.id,age:c.age,name:c.name})}<div><b>${esc(c.name)}</b>${c.star?' <span class="pill">스타</span>':''} <span class="small muted">${c.age}세 · ${esc(MEDROLE[c.role].l)}</span><span class="small">${esc(c.car)}</span><span class="mdp-abs">${medAbChips(c,o)}</span><span class="small muted">연 ${money(c.sal)}${d!=null?` · 현 ${esc(o.name)} 대비 종합 ${d>0?'+':''}${d}`:''}</span></div><button class="btn small primary" data-a="medHire" data-v="${c.id}">${yrs}년 계약</button></div>`; }).join(''):'<p class="small muted">지금 후보가 없습니다.</p>'}</div>`; }
 Object.assign(A,{
   medMkt(v){ UI.medMkt=UI.medMkt===v?null:v; render(); },
   medYrs(v){ UI.medYrs=+v||2; render(); },

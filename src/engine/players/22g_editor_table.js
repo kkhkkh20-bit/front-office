@@ -119,6 +119,48 @@ function edtApply(tid,pend){ const c=edtCheck(tid,pend); if(c.err)return c;
   const late=edtDirect(pend); /* passed on the draft; a failure here would only come from a rule that reads state the bulk edit changed */
   const n=Object.keys(pend).filter(id=>G.players[id]).length;
   return {...c,n,err:late.length?'일부 변경을 적용하지 못했습니다: '+late.map(e=>e.err).join(' / '):''}; }
+/* ===== Bulk edits (owner 12-13): filters, multi-select ops and copy write into the same pending set, so the diff panel is the
+   before -> after preview, 적용 runs the same all-or-nothing transaction and edrSnap (A.edtApply) undoes the last apply. No RNG. */
+const EDT_FPOS={B:EDR_POS,P:['SP','RP']};
+const edtNum=v=>{ const s=String(v??'').trim(); if(s==='')return null; const n=+s; return Number.isFinite(n)?n:null; };
+/* F {pos, age0, age1, ovr0, ovr1, fr:'f'|'d'|''}: OVR on the display scale */
+function edtFilter(L,F){ if(!F)return L; const a0=edtNum(F.age0), a1=edtNum(F.age1), o0=edtNum(F.ovr0), o1=edtNum(F.ovr1);
+  return L.filter(p=>{ if(F.pos){ if(p.isP){ if((F.pos==='SP')!==(p.role==='SP'))return false; } else if(p.pos!==F.pos)return false; }
+    const age=+p.age, o=dv(ovr(p)); if(a0!=null&&age<a0)return false; if(a1!=null&&age>a1)return false; if(o0!=null&&o<o0)return false; if(o1!=null&&o>o1)return false;
+    if(F.fr==='f'&&!p.foreign)return false; if(F.fr==='d'&&p.foreign)return false; return true; }); }
+/* numeric fields: add/subtract and percent apply to these */
+const edtIsNum=k=>edtIsR(k)||k.startsWith('pers.')||k.startsWith('px.')||['age','no','sal','yrs','mor','fat','inj','injDays','copt','svc','rsy','fEnd','milY','pop'].includes(k);
+const EDT_BULK_SKIP=new Set(['name','injNow','styFix','recNow']);
+const edtStyKeysOf=v=>{ const t=String(v??'').trim(); if(!t||t==='없음')return []; return t.split(/[,·\/;]/).map(x=>x.trim()).map(x=>Object.keys(PLAY_STYLE).find(k=>k===x||PLAY_STYLE[k].l===x)).filter(Boolean); };
+const edtStyText=L=>L.length?L.map(k=>PLAY_STYLE[k].l).join(', '):'없음';
+/* op {k, mode:'set'|'add'|'pct'|'styAdd'|'styDel', v}. Returns {n, skip:[{name,why}]}; the cells still pass edtErr/edtCheck before 적용. */
+function edtBulk(pend,ids,op){ const out={n:0,skip:[]}, k=op&&op.k, mode=op&&op.mode; if(!k||EDT_BULK_SKIP.has(k))return out;
+  for(const id of ids){ const p=G.players[id]; if(!p)continue; const no=why=>out.skip.push({name:p.name,why});
+    if(edtLocked(p,k)){ no(EDT_LOCK_WHY[k]||'고칠 수 없는 칸입니다.'); continue; }
+    const cur=pend[id]&&Object.hasOwn(pend[id],k)?pend[id][k]:edtCell(p,k); let v;
+    if(mode==='set')v=String(op.v??'').trim();
+    else if(mode==='add'||mode==='pct'){ if(!edtIsNum(k)){ no('숫자 칸이 아닙니다.'); continue; } const n=edtNum(cur), d=edtNum(op.v); if(n==null||d==null){ no('숫자가 아닙니다.'); continue; }
+      let x=mode==='add'?n+d:n*(1+d/100); x=edtIsR(k)?Math.round(x*10)/10:Math.round(x);
+      if(edtIsR(k))x=clamp(x,dv(20),dv(80)); else if(k==='age')x=clamp(x,16,45); else if(['mor','fat','pop'].includes(k)||k.startsWith('px.'))x=clamp(x,0,100); else if(k.startsWith('pers.')){ const R=EDR_PERS[k.slice(5)]; if(R)x=clamp(x,R[2],R[3]); } else x=Math.max(0,x);
+      v=String(x); }
+    else if(mode==='styAdd'||mode==='styDel'){ if(k!=='sty'){ no('특성 칸이 아닙니다.'); continue; } const t=edtStyKeysOf(op.v)[0]; if(!t){ no('특성을 골라 주세요.'); continue; }
+      if(!!PS_PIT[t]!==!!p.isP){ no(PS_PIT[t]?'투수 특성입니다.':'타자 특성입니다.'); continue; }
+      const fixed=p.isP?[]:playStyleFixed(p), L=edtStyKeysOf(cur).filter(x=>!fixed.includes(x));
+      if(mode==='styDel'){ if(!L.includes(t))continue; v=edtStyText(L.filter(x=>x!==t)); }
+      else { if(L.includes(t)||fixed.includes(t))continue; if(L.length+fixed.length>=PLAY_STYLE_MAX){ no(`특성이 ${PLAY_STYLE_MAX}개라 더 넣을 수 없습니다.`); continue; } v=edtStyText([...L,t]); } }
+    else return out;
+    if(edtSet(pend,id,k,v))out.n++; }
+  return out; }
+/* copy one player's values (groups abil / sty / pers) onto the targets; fixed traits stay each player's own */
+const EDT_COPY={abil:'능력',sty:'특성',pers:'성격'};
+function edtCopy(pend,srcId,ids,grp){ const src=G.players[srcId], out={n:0,skip:[]}; if(!src||!EDT_COPY[grp])return out;
+  const keys=edtCols(src.isP?'P':'B',src.team==null?EDT_FA:src.team,grp).map(c=>c[0]).filter(k=>!EDT_BULK_SKIP.has(k));
+  for(const id of ids){ const p=G.players[id]; if(!p||id===srcId)continue; if(!!p.isP!==!!src.isP){ out.skip.push({name:p.name,why:src.isP?'투수 값은 투수에게만 복사합니다.':'타자 값은 타자에게만 복사합니다.'}); continue; }
+    let n=0; for(const k of keys){ if(edtLocked(p,k)||edtLocked(src,k))continue; let v=edtCell(src,k);
+      if(k==='sty'){ const fx=p.isP?[]:playStyleFixed(p); v=edtStyText(edtStyKeysOf(v).filter(x=>!fx.includes(x)&&!playStyleClash(fx,x)).slice(0,Math.max(0,PLAY_STYLE_MAX-fx.length))); }
+      if(edtSet(pend,id,k,v))n++; }
+    if(n)out.n++; }
+  return out; }
 /* Wizard "빈 양식에서 시작": the full player sheet with the club's players as id/name/club rows only (blank = keep). New players go in
    rows with a blank id; 삭제 Y releases. Read through exlPreview (league path), which registers new players. */
 function exlClubTemplate(tid){ const why=edrWhy(); if(why)throw Error(why); if(!Number.isInteger(tid)||!G.teams[tid])throw Error('구단을 선택해 주세요.');

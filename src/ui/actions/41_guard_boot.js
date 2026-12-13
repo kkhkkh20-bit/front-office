@@ -187,7 +187,7 @@ function cfmBundle(s0){ const nw=(G.mail||[]).filter(m=>+String(m.id).slice(1)>s
    Back pops the guard -> run the in-game back (same as Esc: close sheet/meeting/negotiation; else the header ‹ history), then push the guard again.
    With nothing left to go back to, a toast asks for one more press, and that press leaves the page. The cast view keeps its own entry on top of the guard. */
 function foGuardPush(){ try{ if(!(history.state&&history.state.foGuard))history.pushState({...(history.state||{}),foGuard:1},''); }catch(e){} }
-function foBackSig(){ return JSON.stringify([UI.sheet,UI.person,UI.meet&&1,UI.negWin&&1,UI.ngt&&1,UI.cfm&&1,UI.matchPreview&&1,UI.cast&&1,UI.tab,UI.navI,UI.sub&&UI.sub[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]); }
+function foBackSig(){ return JSON.stringify([UI.gpMenu,!!UI.gpTacOpen,UI.sheet,UI.person,UI.meet&&1,UI.negWin&&1,UI.ngt&&1,UI.cfm&&1,UI.matchPreview&&1,UI.cast&&1,UI.tab,UI.navI,UI.sub&&UI.sub[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]); }
 function foAppBack(){ const s0=foBackSig(); try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); }catch(e){}
   if(foBackSig()!==s0)return true; try{ if(UI.navI>0&&A.fmBack){ A.fmBack(); if(foBackSig()!==s0)return true; } }catch(e){} return false; }
 window.addEventListener('pointerdown',()=>{ if(G&&!UI.title)foGuardPush(); },{capture:true});

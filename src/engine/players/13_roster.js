@@ -139,7 +139,8 @@ function capOwnerOk(c,what,tid){ if(!c||!c.ok)return; tid=tid??G.user; const t=t
 function floorRate(n){ return n>=3?1:n===2?.5:.3; } /* KBO 하한(2027~): 미달분의 1회 30%·2회 연속 50%·3회 연속 100%(유소년 발전기금) */
 /* AI 구단은 상한을 지킨다: 가성비가 낮은 고액 선수부터 여유 있는 구단으로 넘기고(연봉 덜어내기 트레이드), 받을 곳이 없으면 방출한다 */
 /* 야인일 때는 전 소속 구단도 AI가 운영한다 */
-const ME=()=>G.unemp?-99:G.user;
+let delegateAiOffice=false;
+const ME=()=>G.unemp||delegateAiOffice?-99:G.user;
 /* 정리 순서: 연봉 1원당 가치가 낮은 선수부터. 가치가 0 이하이면 나눗셈이 순서를 뒤집으므로(값 -5인 40억 선수가 값 -1인 3억 선수보다 뒤로 밀렸다) 그런 선수를 먼저, 연봉이 클수록 먼저 */
 const capCutKey=(t,p)=>{ const v=aiVal(t,p); return v>0?v/p.sal:v-p.sal/100; };
 function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())return 0; if((t.capOver||0)<2&&(t.allIn===sponSeason()||aiTitleShot(t))&&(t.cash||0)>0)return 0; /* 올인·우승 경쟁 구단은 세금을 내고 버틴다. owner 11-30 (return plan): after two straight overruns the third would cost the 1st-round pick (9 slots), so every club cuts back under the cap */ const cap=capOf(sponSeason())*(frac||.985)*Math.min(1,aiCapMul(t)); let n=0, guard=0;

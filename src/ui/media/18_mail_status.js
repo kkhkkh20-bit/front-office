@@ -71,7 +71,16 @@ function mailActionStatus(m,a){
   if(a.a==='fdBegin')return !G.fdWait?mailEnd('이미 창단 드래프트를 시작했습니다.'):null;
   return null;
 }
+/* 12-12 long save: inbox renders call mailStatus several times per mail (auto-read, row, open body, each button). Memo only inside one render pass (same UI._rN and G); outside a render it always recomputes. */
+let _msMemo={g:null,r:null,m:null};
 function mailStatus(m){
+  const r=typeof UI!=='undefined'&&UI._rendering?UI._rN:null;
+  if(r==null||!m||typeof m!=='object')return mailStatus0(m);
+  if(_msMemo.g!==G||_msMemo.r!==r)_msMemo={g:G,r,m:new WeakMap()};
+  const M=_msMemo.m;if(M.has(m))return M.get(m);
+  const v=mailStatus0(m);M.set(m,v);return v;
+}
+function mailStatus0(m){
   const H=(m.acts||[]).filter(mailHoldAction);
   if(m.closed&&m.closed.text!==MAIL_CLUB_TXT&&!(H.length&&m.closed.text===MAIL_CONTRACT_ENDED))return m.closed; /* 이전 저장에 잘못 캐시된 미계약 완료 상태도 실제 대상과 다시 대조한다. */
   if(m.done)return mailEnd('이미 처리한 소식입니다.');
@@ -107,4 +116,4 @@ function mailStatus(m){
   return null;
 }
 function mailButtonStatus(m,a){if(a.done)return mailActionStatus(m,a);const st=mailActionStatus(m,a);if(st)return st;return /^(player|fbOpen|cerOpen|wkOpen|leagueEvents|asgHub|asgWatch|fdEvalGo)$/.test(a.a)||/^mgr\|use:/.test(a.v)?null:mailStatus(m);} /* 선수 기용 건의는 양해를 구한 뒤에도 할 수 있다(11-09w) */
-function mailActionHTML(m,a,i){const st=mailButtonStatus(m,a);return `<span class="ibm-act${st?' ended':''}"><button class="btn${st?' ibm-act-done':i===0?' primary':''}" ${st?`disabled aria-disabled="true" title="${esc(st.text)}"`:`data-a="mailAct" data-v="${m.id}:${i}"`}>${esc(a.l)}</button>${st?`<span class="ibm-act-state">${esc(st.label)}</span>`:''}</span>`;}
+function mailActionHTML(m,a,i,plain=false){const st=mailButtonStatus(m,a);return `<span class="ibm-act${st?' ended':''}"><button class="btn${st?' ibm-act-done':plain?' small':i===0?' primary':''}" ${st?`disabled aria-disabled="true" title="${esc(st.text)}"`:`data-a="mailAct" data-v="${m.id}:${i}"`}>${esc(a.l)}</button>${st?`<span class="ibm-act-state">${esc(st.label)}</span>`:''}</span>`;}

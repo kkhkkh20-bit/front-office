@@ -49,3 +49,14 @@ if(typeof addEventListener!=='undefined'&&typeof document!=='undefined'){
   addEventListener('compositionstart',()=>{ _teComp=true; },true);
   addEventListener('compositionend',()=>{ _teComp=false; setTimeout(textEntryFlush,0); },true);
   addEventListener('focusout',()=>{ _teComp=false; setTimeout(textEntryFlush,0); },true); }
+
+/* 12-13 owner (iPhone): dragging pulled whole regions away (rubber-band) incl. tab strips.
+   On touch start, the touched element's scroll ancestors stop vertical bounce; strips that only
+   overflow vertically by a hair stop scrolling vertically so the drag goes to the page. */
+function osbTouchFix(e){
+  try{ let el=e&&e.target; while(el&&el.nodeType===1&&el!==document.documentElement){
+    if(!el.__osb){ el.__osb=1; const cs=getComputedStyle(el), oy=cs.overflowY, d=el.scrollHeight-el.clientHeight;
+      if(/auto|scroll/.test(oy)){ if(d>4) el.style.overscrollBehaviorY='none'; else if(el.scrollWidth-el.clientWidth>4) el.style.overflowY='hidden'; } }
+    el=el.parentElement; } }catch(_){}
+}
+if(typeof document!=='undefined'&&document.addEventListener) document.addEventListener('touchstart',osbTouchFix,{passive:true,capture:true});

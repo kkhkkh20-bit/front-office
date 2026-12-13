@@ -83,10 +83,10 @@
 #app :is(.goset .continue i,.goset .step,.ibr-d,.ibr-tag,.ibx-key,.ibx-day,.ibx-dn){font-size:var(--ui-caption);line-height:16px}
 #app :is(.ibr-subj,.ibm-body,.ibm-acts button){font-size:var(--ui-body);line-height:20px}
 @media(min-width:1100px){
- #app .fmsh{--fm-top-height:90px}
- #app .fm1{height:56px}
- #app .fm2{height:32px;padding-left:192px}
- #app .fm-sub .subtabs button{min-height:28px;padding:4px 12px}
+ #app .fmsh{--fm-top-height:68px}
+ #app .fm1{height:48px;gap:6px}
+ #app .fm2{height:24px;padding-left:192px}
+ #app .fm-sub .subtabs button{min-height:28px;padding:3px 12px}
  #app .fmsh .fmwrap{padding-inline:0}
  #app .fmsh main.content{padding:12px 0}
  #app .fm-home main.content{padding-block:8px}
