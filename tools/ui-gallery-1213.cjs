@@ -60,6 +60,7 @@ if(before==='--cache'){
       assert.deepEqual(cut,[],'clipped text '+name);
       assert.deepEqual(spills,[],'unexpected overflow '+name);
       assert.deepEqual(m.tabSpills,[],'tab text without clearance '+name);
+      if(process.env.WALL_AUDIT==='1')assert.deepEqual(m.wallpaper,[],'bare text on a custom background '+name);
       assert.deepEqual(m.touchConflicts,[],'neighbouring control intercepts touch '+name);
       row.pics[w]=[before,after].map(folder=>{
         const shot=pack(path.join(folder,name));

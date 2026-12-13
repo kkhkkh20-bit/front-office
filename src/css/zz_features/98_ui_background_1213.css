@@ -98,6 +98,16 @@
    background-color:var(--sf0)!important;color:var(--ink)!important;border-radius:var(--r-sm);
    text-indent:var(--space-2);
  }
+ /* These labels and controls sit between the cards. Give each strip one
+    shared backing, without changing text colour, row height or tap bounds. */
+ :root[data-fo-bg] #app main :is(
+   .ibx-priority,.ibx-tabs,.ls-nav,.ovh-hd,.asgh-top,.trade-history-tools,
+   .fbar-inl,.fa-sched,.trait-book-heading,.sv-fold>summary,.adm-link,
+   .club-archive-filters,.club-archive-pager
+ ),:root[data-fo-bg] #app main.ws-frame>p.small{
+   background-color:var(--sf0)!important;
+   border-radius:var(--r-sm);
+ }
  :root[data-fo-bg] #app main .roster-list.card{
    background-color:transparent!important;
  }

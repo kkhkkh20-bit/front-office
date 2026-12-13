@@ -471,7 +471,7 @@ async function capture(file,out){
     }
   }finally{await app.close();}
 }
-module.exports={seedReview,reviewBrowser,reviewRoutes,reviewMeasure,openReview,pageEdge};
+module.exports={seedReview,reviewBrowser,reviewRoutes,reviewMeasure,openReview,pageEdge,reviewWallpaper};
 if(require.main===module){
   const [file,out]=process.argv.slice(2);
   if(!file||!out)throw Error('Usage: node tools/ui-review-1213.cjs path/to/index.html output-directory');
