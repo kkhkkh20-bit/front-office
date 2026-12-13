@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## editor-pop-1213-ready
+
+- Floating editor (72k): pencil opens screen entity, right-click/long-press 편집, roster toggle G.cfg.edrRos; 서브 포지션 add/remove + table column. Tests `ONLY="12-13 에디터"`.
+
 ## codex-qc-1213
 
 - [QC history and repro steps](qc-1213.md).
@@ -85,11 +89,3 @@ Updated 2026-12-13.
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
-
-## screens-1213-ready
-
-- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
-
-## fgn-guide-1212-ready
-
-- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).
