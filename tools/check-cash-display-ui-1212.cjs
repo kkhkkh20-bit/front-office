@@ -3,6 +3,52 @@
    Checks: PC no page scroll, 390px no horizontal overflow, no page errors, rendering leaves G unchanged. SHOT=<dir> saves screenshots. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
+// A third budget line used to leave only 10px for both the date and the current page at 320px.
+async function phoneHeader(page) {
+  await page.evaluate(()=>{ G.day=dnum(G.year,10,28); });
+  for(const width of [320,340,341,360,375,380,381,390,420]){
+    await page.setViewportSize({width,height:844});
+    for(const tab of ['trade','home']){
+      await page.evaluate(tab=>{ A.go(tab); render(); },tab);
+      const state=await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const bar=document.querySelector('#app .top .tbar'), q=s=>bar.querySelector(s);
+        const title=q('.club>div>b'), date=q('.club>div>span');
+        const fits=e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth&&e.scrollHeight<=e.clientHeight+1;
+        const controls=['.clubbtn','.hbud','.gsearch-toggle','.calbtn','.goset .continue','.advdrop'];
+        const missed=controls.filter(sel=>{
+          const e=q(sel), r=e?.getBoundingClientRect();
+          return !r||r.width<24||r.height<24||r.left<0||r.right>innerWidth+1||
+            !e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        });
+        return {date:date.innerText, title:title.innerText, fits:fits(date)&&fits(title),
+          budget:q('.hbud .bud-s').innerText, missed, height:bar.offsetHeight,
+          overflow:document.scrollingElement.scrollWidth-innerWidth};
+      });
+      const why=width+' '+tab+' '+JSON.stringify(state);
+      assert.match(state.date,/10\/28/,why);
+      assert.match(state.budget,/현금\s*-178억/,why);
+      assert.ok(state.fits&&state.height<=56&&state.overflow<=1,why);
+      assert.deepEqual(state.missed,[],why);
+      if(tab==='trade'){
+        // No label should spill onto the adjacent tap target, even after the fourth tab was added.
+        const tabs=await page.locator('#app .trade-workspace nav.subtabs:visible > button').evaluateAll(buttons=>buttons.map(b=>{
+          const r=b.getBoundingClientRect(),text=document.createRange();
+          text.selectNodeContents(b);
+          const t=text.getBoundingClientRect();
+          return {label:b.innerText,ok:t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1&&
+            r.left>=0&&r.right<=innerWidth+1&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+        }));
+        assert.deepEqual(tabs.map(t=>t.label),['데려올 선수 찾기','내 선수를 제안하기','받은 제안 확인','거래 기록'],why);
+        assert.ok(tabs.every(t=>t.ok),width+' trade '+JSON.stringify(tabs));
+      }
+      if(process.env.SHOT&&[320,360,390].includes(width)){
+        await page.screenshot({path:path.join(process.env.SHOT,'cash-header-'+width+'-'+tab+'.png'),clip:{x:0,y:0,width,height:tab==='trade'?128:100}});
+      }
+    }
+  }
+}
 (async()=>{
  const root=path.resolve(__dirname,'..'); let server,browser;
  try{
@@ -31,6 +77,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.evaluate(()=>{ UI.facMsg=null; UI.it=Object.assign(UI.it||{},{fin:'bud'}); A.go('club:fin'); });
    const fin=await page.evaluate(()=>document.querySelector('.fin-cash')?.innerText||''); assert.match(fin,/보유 현금\s*-178\.44억/); assert.match(fin,/시설 공사 가용/);
    if(width<1100)await page.locator('.fin-cash').first().scrollIntoViewIfNeeded(); await fit('finance'); await shot('finance');
+   if(width===390)await phoneHeader(page);
    assert.deepEqual(errors,[],'page errors: '+errors.join(' | '));
    console.log(`ok ${width}: chip "${chip.t.replace(/\s+/g,' ')}"`); await context.close();
   }

@@ -182,7 +182,7 @@ function extWhy(p){ if(!p)return '선수가 없습니다.'; if(G.unemp||p.team!=
   return canExtend(p)?'':'지금은 다년계약을 제안할 수 없는 선수입니다.'; }
 /* 다년계약 제안 결과: st = ok(합의) · counter(역제안, 7일 안에 수락 가능) · no(거절) · market(FA 시장을 보겠다며 거절) · locked(이번 주 협상 끝) · na(대상 아님).
    결과는 선수에게 남겨(p.extLast) 협상 창을 닫았다 열어도, 선수 정보에서도 볼 수 있게 한다 */
-function offerExtension(id,annual,years,acc,T,lock){ if(G.unemp)return {ok:false,st:'na',msg:'맡은 프로 구단이 없습니다.'}; /* cafe 12-13 */ const r=offerExtension0(id,annual,years,acc,T,lock); const p=G.players[id];
+function offerExtension(id,annual,years,acc,T,lock){ if(userRole()!=='pro')return {ok:false,st:'na',msg:'맡은 프로 구단이 없습니다.'}; /* cafe 12-13 */ const r=offerExtension0(id,annual,years,acc,T,lock); const p=G.players[id];
   if(p&&!r.ok&&r.st&&r.st!=='na'&&r.st!=='owner'&&p.team===G.user){ const S=extNgOf(p); const L=S.log=S.log||[]; L.push({d:G.day,w:'구단',...(T?{tm:{...T,years}}:{a:annual,y:years}),...(acc?{acc:true}:{})},{d:G.day,w:'에이전트',t:r.msg.replace(/^[^:]+: /,'')}); if(L.length>12)L.splice(0,L.length-12); } /* 협상 대화 기록(계약 1단계): 합의하면 extNg째로 지운다 */
   if(p&&r.st&&r.st!=='na'&&r.st!=='locked'&&r.st!=='owner')p.extLast={d:G.day,st:r.st,t:r.msg.replace(/^[^:]+: /,''),next:r.st==='ok'||r.st==='counter'?null:extNextDay(p)};
   if(r.st==='locked'&&p)r.next=extNextDay(p); return r; }
@@ -324,7 +324,7 @@ const relSettled=()=>!!(G.last&&G.last.y>=G.year); /* 올해 결산을 마쳤다
 function relCurFrac(p){ if(relSettled())return 0; const per=period(); if(per==='pre'&&(trimUnsigned(p)||p.hold))return 0; if(per==='season'||per==='pre'){ const [a,b]=payWin(G.year), start=per==='season'?Math.max(a,G.day):a, m=milPeriod(p); const away=m?Math.max(0,Math.min(b,m.until)-Math.max(start,m.from)):0; return clamp((b-start-away)/(b-a),0,1); } return 0; }
 function relCost(p){ if(!p||p.foreign||(p.stfOf&&p.stfOf.tid===G.user))return {cur:0,next:0,fut:0,tot:0}; /* stfOf: 방출 대신 은퇴(stfRelease) */ const c0=Math.round((p.sal||0)*relCurFrac(p)); const left=(p.yrs||1)-(relSettled()&&G.rolled===G.year?0:1); /* 계약 넘김(rolled) 뒤 겨울에는 남은 연수가 모두 다음 시즌부터 */ const fut=p.faC?Math.round(p.sal*Math.max(0,left)*REL_FUT):0, next=p.extNext?Math.round(p.extNext.annual*p.extNext.years*REL_FUT):0; const cur=c0+fut; return {cur,next,fut,tot:cur+next}; }
 function releasePlayer(id){
-  const p=G.players[id]; if(!p||p.team!==G.user)return;
+  const p=G.players[id]; if(!p||p.team!==G.user||userRole()!=='pro')return; /* audit 12-13: not while out of a pro job */
   if(p.foreign){ releaseForeign(id); return; }
   if(p.stfOf&&p.stfOf.tid===G.user&&typeof stfRelease==='function'){ stfRelease(p); return; } /* 은퇴 후 스태프 합의 선수: 무적으로 풀지 않고 지금 은퇴해 합의한 자리로 */
   const c=relCost(p), cost=c.tot, cd=capDeadAmt(p,G.user); payOut(G.user,cost,'rel'); /* 상한에 남는 금액은 방출 전 계약으로 미리 잰다 */
