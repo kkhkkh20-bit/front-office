@@ -662,3 +662,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Main `f55605875` verified on GitHub. Compact headers now keep the date, club name and Trade readable with large negative cash. Cash and fan browser checks passed including 320, 390 and 1366. Node 257/257, build and static passed.
 - `1a219fb37` isolates the detailed ratings change in #864 and #980. Same engine, two reference modes. Cold `임시복귀검수` 11/11 and `래더덱검수` 17/17. See [the QC log](qc-1213.md) for the frozen `dc7529b0f` audit, verified merges and remaining work. Public Worker revision unverified.
 - `25770ee25` also fixes the four destinations in the old three-column Trade strip. The new cash display browser assertion turned green. Checked 52/52 real tab changes at 13 widths.
+
+## 2026-12-13 · codex-qc-1213 · 9d79d256c
+
+- Verified main `5c555d111` at 18:45. No engine changes since `dc7529b0f`. Public revision still unverified. Keep the [frozen audit and replays](qc-1213.md) separate.
+- `fa96f7b61` restored the real walk-off and both result controls. `PS원자` 8/8 and `PS우승원자` 4/4. `5e95c1d7f` and `9d79d256c` restored eligible two-club trade cases. Both cooldown and delegation passed, plus `매물 조건` 3/3 and `트레이드검수 trade-sanity-1213` 2/2. All cold, 19 distinct. The 4,822 titles are unchanged. Cash-only offers were rare in the first-day sample, with no balance adjustment.
