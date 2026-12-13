@@ -23627,7 +23627,8 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
   const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B',tid).map(c=>c[0])};
   /* old: name..edu,ratings,pot,sal,yrs,injury columns -> new (owner 12-12 "almost every value"): grouped columns 기본/능력/성격/몸/특성/계약/기록 */
-  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,mor,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
+  /* editor-pop 12-13: read-only 서브 포지션 column after 포지션; old 'name,team,age,no,pos,hand,school,...' -> new '...,pos,subPos,hand,...' */
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,mor,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
   ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
