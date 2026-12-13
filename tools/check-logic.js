@@ -25156,6 +25156,30 @@ T('[트레이드검수 trade-sanity-1213] 에이스와 불펜 제안은 AI 거�
   ok(!outgoingOfferAccepted({from:tid,give,get}),'정식 발송 관문');
   ok(__rngCalls()===draws,'제안 수락 평가에 난수 없음');
 });
+T('[타수 기록 12-13] 타수는 실제 경기 기록에서 나온다: 지난 시즌 1군 타자마다 타수 = 타석 - 볼넷 - 사구 - 희생번트 - 희생플라이, 타수 x 타율 = 안타, 선수단·선수 화면·기록 표에 타석 다음 열로 나온다',()=>{
+  fresh(); const y=G.year-1; let n=0, bad=[];
+  for(const p of Object.values(G.players)){ if(p.isP)continue; for(const h of p.hist||[]){ if(h.y!==y||h.lvl!=='1군'||h.src==='import'||h.y2||!h.pa)continue; n++;
+    const want=h.pa-(h.bb||0)-(h.hbp||0)-(h.sh||0)-(h.sf||0); if(h.ab!==want)bad.push(p.name+' ab '+h.ab+' want '+want+' '+JSON.stringify({pa:h.pa,bb:h.bb,hbp:h.hbp,sh:h.sh,sf:h.sf}));
+    if(h.ab&&Math.abs(bRate(h).avg*h.ab-h.h)>1e-6)bad.push(p.name+' avg'); } }
+  ok(n>=100,'지난 시즌 타자 기록 수 '+n); ok(!bad.length,'타수 불일치 '+bad.length+': '+bad.slice(0,3).join(' / '));
+  const rt=globalThis.__src1205k('src/ui/players/36_roster_tab.js'), ps=globalThis.__src1205k('src/ui/players/39_player_sheet.js'), st=globalThis.__src1205k('src/ui/league/16i_stats_tables.js');
+  ok(rt.includes("['pa','타석'],['ab','타수']")&&rt.includes("['g','pa','ab','avg'")&&rt.includes('ab:h.ab||0'),'선수단 열 순서·값');
+  ok(ps.includes('<th>타석</th><th>타수</th>')&&ps.includes('<td>$'+'{h.ab||0}</td>'),'선수 화면 시즌 표');
+  /* cafe follow-up 12-13: 통산 rows too (postseason 통산 row, departed-player table) */
+  ok(ps.includes('<td>$'+'{o.pa||0}</td><td>$'+'{o.ab||0}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>타점</th>'),'포스트시즌 통산 줄 타수');
+  ok(ps.includes('<td>$'+'{r.pa||0}</td><td>$'+'{ab}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th>'),'떠난 선수 기록 타수');
+  ok(st.includes("['pa','PA'],['ab','AB']")&&st.includes('ab:h.ab||0'),'기록 표 AB 열');
+});
+
+T('[통산 WAR 12-13] 로스터 파일로 넣은 시즌·통산 WAR이 선수 화면 1군 합계에 들어간다(타자·투수, careerOf와 같은 값)',()=>{
+  fresh(); const src=globalThis.__src1205k('src/ui/players/39_player_sheet.js'), i=src.indexOf('const stRowWar='), stRowWar=new Function('wOf','return '+src.slice(i+'const stRowWar='.length,src.indexOf(';',i)))(warPub);
+  for(const isP of [false,true]){ const p=Object.values(G.players).find(q=>!!q.isP===isP&&q.team===G.user&&!q.foreign); const y=G.year;
+    const mk=(yy,w,y2)=>Object.assign({},isP?ZP:ZB,{y:yy,lvl:'1군',t:p.team,src:'import',impWar:w,g:100},isP?{outs:300,bf:400}:{pa:400,ab:350,h:100},y2?{y2:1}:{});
+    p.hist=[mk(y-4,61.5,1),mk(y-3,3.4),mk(y-2,2.6),mk(y-1,1.7)];
+    const tot=sum(p.hist.map(h=>stRowWar(h,p))); ok(Math.abs(tot-69.2)<1e-9,(isP?'투수':'타자')+' 통산 '+tot);
+    ok(Math.abs(careerOf(p,true).war-tot)<1e-9,'careerOf와 같음 '+careerOf(p,true).war); }
+  ok(src.includes("h.L.every(x=>x.src==='import'&&!Number.isFinite(x.impWar))?'-'")&&src.split('war:sum(L.map(h=>stRowWar(h,p)))').length===3,'합계 줄이 넣은 WAR을 씀');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
