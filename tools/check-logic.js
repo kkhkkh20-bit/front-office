@@ -3297,7 +3297,20 @@ T('[고교 리그] 학교 선수단: 일반 부원도 이름·학년이 있고, 
   ok(!B.some(x=>x.ey===y-2),'졸업한 부원이 남음'); ok(A.every(f=>f.n&&f.n.length>=2&&f.ht>150),'이름·체격 없음');
   for(let d=dnum(y,3,1);d<=dnum(y,5,10);d++)amDaily(d); const fr=G.amL.fr&&G.amL.fr[sch]; ok(fr,'일반 부원 기록이 없음');
   const rows=A.map(f=>amFillRow(G.amL,sch,f.ey,f.isP,f.i)).filter(Boolean); ok(rows.some(r=>r.pa>0)&&rows.some(r=>r.outs>0),'일반 부원 타석·이닝 기록 없음');
-  const j=JSON.stringify(Object.assign({},G,{amL:Object.assign({},G.amL,{rest:null,sp:null,tp:null})})); ok(!A.some(f=>j.includes(f.id)),'일반 부원 이름표가 저장됨');
+  /* 66_am_public: a finished tournament now keeps up to ten leaders per category. Only their scalar id is a valid reference.
+     Check the compact record and the original member before omitting that one field from the full save scan. */
+  const cards=new Map(A.map(f=>[f.id,f])), leaders=new Set();
+  for(const t of Object.values(G.amL.tour||{}))for(const [stat,isP] of AM_TL_CATS){
+    const list=t.ld?.[stat]||[]; ok(Array.isArray(list)&&list.length<=10,'대회 순위 보관 수 초과 '+stat);
+    for(const row of list){
+      const f=cards.get(row.id); if(!f)continue;
+      ok(Object.keys(row).sort().join(',')==='P,g,id,kind,n,ref,s,v'&&Object.values(row).every(v=>v==null||typeof v!=='object'),'대회 순위에 일반 부원 상세 정보가 저장됨');
+      ok(row.kind==='f'&&row.ref===null&&row.n===f.n&&row.s===sch&&row.g===f.gr&&row.P===isP&&!!row.P===!!f.isP&&Number.isFinite(row.v),'대회 순위의 일반 부원 참조 불일치');
+      leaders.add(row);
+    }
+  }
+  const j=JSON.stringify(Object.assign({},G,{amL:Object.assign({},G.amL,{rest:null,sp:null,tp:null})}),function(k,v){ return k==='id'&&leaders.has(this)?undefined:v; });
+  ok(!A.some(f=>j.includes(f.id)),'일반 부원 이름표가 저장됨');
   /* 선발 돌려 쓰기(sp)는 번호만, 진행 중 대회 최우수 집계(tp, 부원도 후보 11-17)는 [점수·이름·학교·학년·투수·선수번호] 한 줄만 들고 대회가 끝나면 지운다: 능력·체격 등 부원 이름표 전체는 여전히 저장하지 않는다 */
   ok(Object.values(G.amL.sp||{}).every(v=>typeof v==='string'||typeof v==='number'),'선발 돌려 쓰기에 번호 말고 다른 것이 저장됨'); for(const T of Object.values(G.amL.tp||{}))for(const o of Object.values(T))ok(Array.isArray(o)&&o.length===6&&o.every(v=>v==null||typeof v!=='object'),'대회 최우수 집계에 부원 능력이 저장됨 '+JSON.stringify(o)); });
 T('[고교 부원] 졸업반 부원 중 프로 지원자가 드래프트 후보가 된다: 참가가 지명 수보다 훨씬 많고, 본 게임 난수·선수 번호를 쓰지 않으며, 부원 기록·관찰이 이어진다',()=>{ DEMO.on=false; newGame(6);
