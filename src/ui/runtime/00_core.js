@@ -132,7 +132,7 @@ function sbSet(n,data,c){let ls=false;const skip=_lsFail&&data.length>=_lsFail.n
       await sbPut(c.commit,JSON.stringify({saveCommit:1,n,rev:c.rev,key:c.key,info:finalInfo}));
       const mark=JSON.parse(await SaveStore.big.read(c.commit));if(mark.rev!==c.rev||mark.key!==c.key)throw Error('commit');
       if(!sbFinish(c,true))throw Error('changed');try{SaveStore.remove(slotKey(n));}catch(e){}ok=true;
-    }catch(e){const stale=c.options.valid&&!c.options.valid();sbUndo(c,!stale);try{await sbDrop(c.commit);}catch(x){}if(!stale){svDrop(n);setSaveError(saveWriteMessage(e,'보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다.'));try{toast(SAVE_ERR);}catch(x){}}}
+    }catch(e){const stale=c.options.valid&&!c.options.valid();sbUndo(c,!stale);try{await sbDrop(c.commit);}catch(x){}if(!stale){svDrop(n);setSaveError(saveWriteMessage(e,'보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다.'));try{toast(SAVE_ERR,{error:true});}catch(x){}}}
     finally{if(SB_CTX.get(n)===c){SB_PEND.delete(n);SB_CTX.delete(n);if(!ok&&SB_REV.get(n)===sbStamp(c.info))sbForget(n);}done(ok);if(ok){if(c.own&&SAVE_ERR===c.error0)setSaveError('');saveReserve();sbClean(n);if(!c.options.forceIDB)sbOffload(n);}}
   })();return true;}
 let SAVE_ERR_SB='';
@@ -343,7 +343,7 @@ function writeSlot(n,data,info,exp,options={}){
   finally{if(typeof saveStatusUpdate==='function')saveStatusUpdate();}
 }
 function writeSlotInner(n,data,info,exp,options){if(options.valid&&!options.valid())return false; const own=n===curSlot()&&exp==null; if(own)exp=SLOT_REV;
-  const confl=()=>{ if(own){ if(!SAVE_CONFL){ try{ toast('다른 탭(창)에서 이 슬롯을 더 최근에 저장했습니다. 이 탭의 진행은 저장하지 않습니다. 남기려면 설정의 "빈 슬롯에 따로 저장"을, 최신 저장을 보려면 처음 화면의 이어하기를 누르세요.'); }catch(e){} } SAVE_CONFL=true; SAVE_ERR='다른 탭(창)에서 이 슬롯을 더 최근에 저장해, 이 탭의 진행은 저장하지 않았습니다. 이 탭 진행을 남기려면 "빈 슬롯에 따로 저장"이나 파일로 내보내기를 하세요.'; } else SAVE_ERR=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 쓰지 않았습니다.`; return false; };
+  const confl=()=>{ if(own){ if(!SAVE_CONFL){ try{ toast('다른 탭(창)에서 이 슬롯을 더 최근에 저장했습니다. 이 탭의 진행은 저장하지 않습니다. 남기려면 설정의 "빈 슬롯에 따로 저장"을, 최신 저장을 보려면 처음 화면의 이어하기를 누르세요.',{error:true}); }catch(e){} } SAVE_CONFL=true; SAVE_ERR='다른 탭(창)에서 이 슬롯을 더 최근에 저장해, 이 탭의 진행은 저장하지 않았습니다. 이 탭 진행을 남기려면 "빈 슬롯에 따로 저장"이나 파일로 내보내기를 하세요.'; } else SAVE_ERR=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 쓰지 않았습니다.`; return false; };
   const full=e=>{setSaveError(saveWriteMessage(e,'브라우저 저장소에 기록하지 못했습니다.'));return false;};
   if(own&&SAVE_CONFL)return confl();
   try{ const m=meta(), old=m.slots[n]?{...m.slots[n]}:null, act0=m.active, b0=sbGet(n); if(old&&old.lock){ SAVE_ERR=`슬롯 ${n}은(는) 보관 슬롯이라 덮어쓰지 않습니다. 보관을 풀어야 쓸 수 있습니다.`; return false; } /* 보관 슬롯은 자동 저장·덮어쓰기가 절대 쓰지 않는다(플레이테스트 3) */ if(revOf(m,n)!==exp)return confl();
@@ -392,7 +392,7 @@ function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=f
 function saveAutoResult(ok){
   _svFail=!ok;
   if(ok)_svWarn=false;
-  else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`); }catch(e){} }
+  else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`,{error:true}); }catch(e){} }
   return ok;
 }
 async function saveStoreAsync(){ if(!G)return; if(!ZOK||!zWorker())return saveAutoResult(saveStore()); const t0=performance.now(); const n=curSlot(), seq=++_svSeq, g=G, info=slotInfo();

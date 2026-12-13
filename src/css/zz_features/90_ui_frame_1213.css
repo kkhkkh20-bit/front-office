@@ -56,6 +56,8 @@
 /* Toast: neutral panel with icon. */
 #toast{background:var(--panel3,#26323e)!important;border:1px solid var(--fr-line2)!important;border-left-width:1px!important;border-radius:var(--r)!important;box-shadow:0 6px 18px #0008!important;font-size:var(--fs-body)!important;padding:6px 10px!important}
 #toast::before{content:"✓";display:inline-grid;place-items:center;width:var(--h-icon);height:var(--h-icon);margin-right:8px;border-radius:50%;border:1px solid var(--fr-line2);background:var(--panel,#161d25);color:var(--good,#4cc27a);font-size:var(--fs-ctl);vertical-align:-3px}
+#toast.toast-error{width:max-content;max-width:min(44rem,calc(100% - 32px));overflow-wrap:anywhere}
+#toast.toast-error::before{content:"!";color:var(--bad,#ff7b72)}
 
 /* Phone bottom bar: flat, active = lighter cell + white text, no coloured line. */
 @media (max-width:699px){

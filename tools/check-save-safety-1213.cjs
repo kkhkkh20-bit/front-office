@@ -81,6 +81,8 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       assert(failure);
       const banner=p.locator('#save-status [role=alert]');
       assert((await banner.innerText()).includes('저장 공간이 가득'));
+      const toastIcon=()=>p.locator('#toast').evaluate(el=>getComputedStyle(el,'::before').content);
+      assert.equal(await toastIcon(),'"!"','save failure cannot use the green confirmation icon');
       await fit('save-error');
       // A recovery download must include the unsaved game, even when both local stores are unavailable.
       const [file]=await Promise.all([p.waitForEvent('download',{timeout:30000}),banner.getByRole('button',{name:'파일로 내보내기',exact:true}).click()]);
@@ -99,6 +101,8 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await p.evaluate(()=>SaveStore.use(SaveStore.web));
       await banner.getByRole('button',{name:'다시 저장'}).click();
       await p.waitForFunction(()=>!SAVE_ERR&&unpack(sbGet(1))?.safetyProbe==='quota');
+      await p.waitForFunction(()=>document.getElementById('toast')?.textContent.includes('진행 상황을 저장했습니다.'));
+      assert.equal(await toastIcon(),'"✓"','success clears error styling');
       const asynchronous=await p.evaluate(async()=>{
         const w=SaveStore.web;
         SaveStore.use({...w,set:(k,v)=>{if(k===slotKey(1))throw new DOMException('denied','SecurityError');w.set(k,v);},
