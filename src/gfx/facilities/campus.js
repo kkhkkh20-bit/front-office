@@ -6,16 +6,17 @@ function cpPlayer(p,x,y,o={}){ const id='cp'+(++CPID); const u=CAMP_UNI[o.uni||'
   const badge=p.inj?`<g transform="translate(9 -14)"><circle r="5.5" fill="#d6333f" stroke="#fff" stroke-width="1"/><path d="M-3 0h6M0 -3v6" stroke="#fff" stroke-width="1.8"/></g>`:p.tired?`<g transform="translate(9 -14)"><circle r="5.5" fill="#e0a100" stroke="#fff" stroke-width="1"/><text y="2.6" text-anchor="middle" font-size="7" font-weight="700" fill="#111">z</text></g>`:p.hot?`<g transform="translate(9 -14)"><circle r="5.5" fill="#1fa463" stroke="#fff" stroke-width="1"/><path d="M-2.5 1.5 0 -2 2.5 1.5" fill="none" stroke="#fff" stroke-width="1.6"/></g>`:'';
   const dev=p.dev?`<g transform="translate(-10 -14)"><rect x="-5" y="-5" width="10" height="10" rx="2" fill="#18a5b5" stroke="#fff" stroke-width="1"/><path d="M-2.5 2.5 0 -2.5 2.5 2.5" fill="none" stroke="#fff" stroke-width="1.5"/></g>`:'';
   const act=o.act?` ${o.act}`:''; const sty=o.act?` style="--ad:${o.dur||2.6}s;--dl:${o.dl!=null?o.dl:-((p.id*0.37)%2).toFixed(2)}s"`:'';
-  return `<g class="cpp${act}" data-pid="${p.id}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${p.name}"${sty}>
+  return `<g class="cpp${act}" data-pid="${p.id}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(p.name)}"${sty}>
     ${o.anim||''}<g transform="scale(${o.s||.62})"><ellipse cx="1" cy="2" rx="14" ry="12" fill="#0003"/><g transform="rotate(${o.rot||0})">${kPlayer({...u,v:p.v%5,rot:0,helm:o.helm?u.H:null,glove:o.glove,bat:o.bat,pose:o.pose})}</g></g>${dev}${badge}
-    <text class="cpn" y="${o.ny||19}">${p.name}</text></g>`; }
+    <text class="cpn" y="${o.ny||19}">${esc(p.name)}</text></g>`; }
 function cpWalk(path,dur,begin){ return `<animateMotion dur="${dur}s" begin="${begin||0}s" repeatCount="indefinite" rotate="auto" path="${path}"/>`; }
 function cpBob(d){ return `<animateTransform attributeName="transform" additive="sum" type="translate" values="0 0;0 -2;0 0" dur="${d||1.2}s" repeatCount="indefinite"/>`; }
 
 /* 투구와 타격이 맞물리는 공: 투수 손을 떠나(56%) 타자에게 닿고(72%), 맞은 공은 멀리 날아간다 */
 function cpPitchBall(px,py,hx,hy,fx,fy,dur,r){ const rr=r||3; return `<circle r="${rr}" fill="#fff" opacity="0"><animateMotion dur="${dur}s" repeatCount="indefinite" keyTimes="0;0.56;0.72;1" keyPoints="0;0;1;1" calcMode="linear" path="M${px} ${py} L${hx} ${hy}"/><animate attributeName="opacity" dur="${dur}s" repeatCount="indefinite" keyTimes="0;0.55;0.56;0.72;0.73;1" values="0;0;1;1;0;0"/></circle>`
   +(fx!=null?`<circle r="${rr}" fill="#fff" opacity="0"><animateMotion dur="${dur}s" repeatCount="indefinite" keyTimes="0;0.73;0.97;1" keyPoints="0;0;1;1" calcMode="linear" path="M${hx} ${hy} Q${(hx+fx)/2} ${Math.min(hy,fy)-120} ${fx} ${fy}"/><animate attributeName="opacity" dur="${dur}s" repeatCount="indefinite" keyTimes="0;0.72;0.73;0.96;0.97;1" values="0;0;1;1;0;0"/></circle>`:''); }
-function plotFrame(x,y,w,h,title,lv,max,bld,key){ const pips=[1,2,3].map(i=>`<rect x="${x+w-46+i*12}" y="${y+7}" width="9" height="4" rx="1" fill="${i<=lv?'#4fd27c':bld&&i===lv+1?'#e0a100':'#ffffff33'}"/>`).join('');
+function plotFrame(x,y,w,h,title,lv,max,bld,key){
+  const pips=Array.from({length:max},(_,i)=>`<rect class="cp-level" x="${x+w-8-(max-i)*10}" y="${y+7}" width="8" height="5" rx="1" fill="${i<lv?'#81cbf7':bld&&i+1===bld.lv?'#f2bf5b':'#ffffff35'}"/>`).join('');
   return `<g class="plot" data-k="${key}" data-b="${x},${y},${w},${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="none" stroke="#ffffff22"/>
     <rect x="${x}" y="${y}" width="${w}" height="18" rx="6" fill="#0b1218cc"/><text class="pt" x="${x+8}" y="${y+13}">${title}</text>${max?pips:''}</g>`; }
 
@@ -42,7 +43,7 @@ function renderFarm(S){ CPID=0; const P=S.players; const g=[];
     ${[...Array(12)].map((_,i)=>`<rect x="${40+i*16}" y="640" width="11" height="20" rx="2" fill="${['#c94b4b','#3b6fb6','#e7e7e7','#2e2e2e','#d9b440'][i%5]}"/>`).join('')}<rect x="28" y="632" width="210" height="36" fill="none" stroke="#ffffff44"/><text class="pl" x="250" y="656">2군 선수단 주차장</text>`);
 
   /* 2군 구장 */
-  { const x=16,y=16,w=560,h=322, lv=S.lv.fut; g.push(plotFrame(x,y,w,h,`2군 구장 · ${['낡은 공용 구장','천연잔디','조명·불펜 개선','퓨처스 전용 구장'][lv]}`,lv,3,S.bmap&&S.bmap.fut,'fut'));
+  { const x=16,y=16,w=560,h=322, lv=S.lv.fut; g.push(plotFrame(x,y,w,h,`2군 구장 · ${S.levels.fut.names[lv]}`,lv,S.levels.fut.max,S.bmap&&S.bmap.fut,'fut'));
     const cx=x+w/2, cy=y+h-30; const grass=lv>=1?'#2f8a45':'#7d8f4e', stripe=lv>=1?'#ffffff0c':'#6b5a3a40';
     if(lv>=3)g.push(`<path d="M${cx} ${cy+16} L${x+12} ${y+118} Q${cx} ${y-30} ${x+w-12} ${y+118} Z" fill="#5d6670"/>`);
     g.push(`<path d="M${cx} ${cy} L${x+34} ${y+124} Q${cx} ${y+16} ${x+w-34} ${y+124} Z" fill="${grass}"/>${lv>=1?[...Array(10)].map((_,i)=>`<path d="M${cx} ${cy} L${x+34+i*50} ${y+40} L${x+58+i*50} ${y+40} Z" fill="${stripe}"/>`).join(''):`<g fill="#8a7650" opacity=".55">${[...Array(18)].map((_,i)=>`<ellipse cx="${x+60+(i*53)%320}" cy="${y+70+(i*37)%180}" rx="${8+i%4*3}" ry="${4+i%3*2}"/>`).join('')}</g>`}
@@ -55,24 +56,26 @@ function renderFarm(S){ CPID=0; const P=S.players; const g=[];
     if(F[0]&&F[8]) g.push(cpPitchBall(cx+4,cy-58,cx-8,cy-8,cx+90,cy-190,2.8,2.6));
     if(lv>=3) g.push(`<rect x="${x+w-112}" y="${y+26}" width="90" height="22" fill="#0a0d10" stroke="#3a4652"/><text x="${x+w-67}" y="${y+41}" text-anchor="middle" class="sb">${S.futNote||'퓨처스 훈련'}</text>`);
     if(F.length>9) g.push(`<text class="pl" x="${x+16}" y="${y+h-10}">벤치 ${F.length-9}명</text>`);
-    if(S.bmap&&S.bmap.fut) g.push(bldBar(x+w*.62,y,w*.38,h,S.bmap.fut,['낡은 공용 구장','천연잔디','조명·불펜 개선','퓨처스 전용 구장'][lv+1]||'')); }
+    if(S.bmap&&S.bmap.fut) g.push(bldBar(x+w*.62,y,w*.38,h,S.bmap.fut,S.levels.fut.names[S.bmap.fut.lv])); }
 
   /* 아래 줄 시설들 */
-  const row=(key,x,w,title,lvNames,draw,Y,H)=>{ const y=Y||370,h=H||226, lv=S.lv[key], b=S.bmap&&S.bmap[key]; g.push(plotFrame(x,y,w,h,title,lv,3,b,key)); g.push(`<text class="pl" x="${x+8}" y="${y+h-4}">${lvNames[lv]}</text>`);
-    if(b&&lv===0){ g.push(construction(x,y,w,h,b.pct,`${lvNames[1]} 공사 ${Math.round(b.pct*100)}% · ${b.left}일 남음`)); return; }
+  const row=(key,x,w,title,draw,Y,H)=>{
+    const y=Y||370,h=H||226, lv=S.lv[key], b=S.bmap&&S.bmap[key], {max,names:lvNames}=S.levels[key];
+    g.push(plotFrame(x,y,w,h,title,lv,max,b,key)); g.push(`<text class="pl" x="${x+8}" y="${y+h-4}">${lvNames[lv]}</text>`);
+    if(b&&lv===0){ g.push(construction(x,y,w,h,b.pct,`${lvNames[b.lv]} 공사 ${Math.round(b.pct*100)}% · ${b.left}일 남음`)); return; }
     if(lv===0){ g.push(emptyLot(x,y,w,h,'빈 부지 · 눌러서 공사')); return; }
-    draw(x,y,w,h,lv); if(b)g.push(bldBar(x,y,w,h,b,lvNames[lv+1])); };
+    draw(x,y,w,h,lv); if(b)g.push(bldBar(x,y,w,h,b,lvNames[b.lv])); };
 
-  row('indoor',592,392,'실내 연습장',['없음','간이 연습장','실내 연습장','실내 훈련동'],(x,y,w,h,lv)=>{ const bw=lv===1?w-200:lv===2?w-60:w-20; g.push(bldg(x+10,y+28,bw,h-48,'#3f8f55'));
+  row('indoor',592,392,'실내 연습장',(x,y,w,h,lv)=>{ const bw=lv===1?w-200:lv===2?w-60:w-20; g.push(bldg(x+10,y+28,bw,h-48,'#3f8f55'));
     const cages=lv===1?2:lv===2?4:5; for(let i=0;i<cages;i++){ const cx=x+22+i*70, cy=y+40; g.push(`<rect x="${cx}" y="${cy}" width="52" height="${h-74}" fill="#00000022" stroke="#ffffff55" stroke-dasharray="3 2"/><rect x="${cx+20}" y="${cy+8}" width="12" height="8" fill="#555"/>`);
       const p=by('indoor')[i]; if(p){ const d=(1.6+i*.25).toFixed(2); g.push(cpPlayer(p,cx+22,cy+h-98,{bat:'R',helm:1,uni:p.uni||'a',act:'sw',dur:d,dl:0})); g.push(cpPitchBall(cx+26,cy+16,cx+26,cy+h-108,cx+26+(i%2?-14:14),cy+20,d,2.2)); } } },16,322);
 
-  row('weight',16,214,'웨이트·컨디셔닝',['없음','기본 웨이트장','컨디셔닝 센터','퍼포먼스 센터'],(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#39424c'));
+  row('weight',16,214,'웨이트·컨디셔닝',(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#39424c'));
     const n=2+lv*2; for(let i=0;i<n;i++){ const ex=x+28+(i%4)*40, ey=y+46+Math.floor(i/4)*58; g.push(`<rect x="${ex}" y="${ey}" width="26" height="8" rx="2" fill="#20262c"/><rect x="${ex-4}" y="${ey-2}" width="4" height="12" fill="#8b939b"/><rect x="${ex+26}" y="${ey-2}" width="4" height="12" fill="#8b939b"/>`); }
     by('weight').slice(0,4).forEach((p,i)=>g.push(`<rect x="${x+40+(i%2)*80-16}" y="${y+86+Math.floor(i/2)*60-2}" width="32" height="4" rx="2" fill="#8b939b"><animate attributeName="width" values="32;24;32" dur="${(1.5+i*.2).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="x" values="${x+40+(i%2)*80-16};${x+40+(i%2)*80-12};${x+40+(i%2)*80-16}" dur="${(1.5+i*.2).toFixed(1)}s" repeatCount="indefinite"/></rect>`+cpPlayer(p,x+40+(i%2)*80,y+86+Math.floor(i/2)*60,{rot:90,act:'lift',dur:(1.5+i*.2).toFixed(1),dl:0})));
     if(lv>=2)g.push(`<rect x="${x+w-50}" y="${y+40}" width="30" height="80" rx="4" fill="#2a6f97"/><text class="pl" x="${x+w-35}" y="${y+135}" text-anchor="middle">러닝 트랙</text>`); });
 
-  row('rehab',262,214,'재활·회복 센터',['없음','물리치료실','재활센터(수중)','회복 센터'],(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#e6ebef'));
+  row('rehab',262,214,'재활·회복 센터',(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#e6ebef'));
     if(lv>=2){ g.push(`<rect x="${x+22}" y="${y+40}" width="${w-44}" height="70" rx="10" fill="#4fa3d8"/><rect x="${x+22}" y="${y+40}" width="${w-44}" height="70" rx="10" fill="none" stroke="#bfe3f7" stroke-width="3"/>`); }
     g.push([0,1,2].map(i=>`<rect x="${x+24+i*46}" y="${y+130}" width="30" height="48" rx="3" fill="#cfd8de" stroke="#9aa4ad"/>`).join(''));
     if(lv>=3)g.push(`<circle cx="${x+w-36}" cy="${y+58}" r="12" fill="#9fd8f0" stroke="#fff"/><text class="pl dk" x="${x+w-36}" y="${y+84}" text-anchor="middle">냉각</text>`);
@@ -80,14 +83,14 @@ function renderFarm(S){ CPID=0; const P=S.players; const g=[];
     RH.slice(0,4).forEach((p,i)=>{ if(i===0&&lv>=2)g.push(`<g><circle cx="${x+70}" cy="${y+76}" r="10" fill="none" stroke="#fff" opacity=".6"><animate attributeName="r" values="8;22" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/></circle></g>`+cpPlayer(p,x+70,y+76,{uni:'r',rot:90,anim:`<animateTransform attributeName="transform" additive="sum" type="translate" values="0 0;30 0;0 0" dur="8s" repeatCount="indefinite"/>`,ny:20}));
       else g.push(cpPlayer(p,x+39+((i-(lv>=2?1:0))%3)*46,y+152,{uni:'r',rot:90,ny:28})); }); });
 
-  row('lab',508,214,'피칭·타격 랩',['없음','랩소도·영상','트래킹 랩','바이오메카닉스 랩'],(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#2c3440'));
+  row('lab',508,214,'피칭·타격 랩',(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#2c3440'));
     g.push(`<circle cx="${x+50}" cy="${y+110}" r="16" fill="#a9824f"/><rect x="${x+w-46}" y="${y+60}" width="10" height="100" fill="#00000055" stroke="#ffffff77"/>
       <rect x="${x+w-64}" y="${y+40}" width="40" height="14" rx="2" fill="#0b1218"/><rect x="${x+w-62}" y="${y+42}" width="36" height="10" fill="#4fd27c"><animate attributeName="opacity" values="1;.3;1" dur="1.4s" repeatCount="indefinite"/></rect>
       ${lv>=2?`<g fill="#e0a100">${[[x+20,y+40],[x+20,y+170],[x+90,y+40]].map(([a,b])=>`<rect x="${a}" y="${b}" width="8" height="6"/><circle cx="${a+4}" cy="${b+3}" r="1.6" fill="#d6333f"/>`).join('')}</g>`:''}`);
     const p=by('lab')[0]; if(p){ g.push(cpPlayer(p,x+50,y+110,{rot:0,pose:'set',glove:'L',act:'th',dur:2.2,dl:0})); g.push(cpPitchBall(x+60,y+108,x+w-42,y+110,null,null,2.2,2.4)); g.push(`<text class="pl" x="${x+w-41}" y="${y+170}" text-anchor="middle"><tspan>${140+(p.id%9)}km/h</tspan></text>`); }
     const q=by('lab')[1]; if(q)g.push(cpPlayer(q,x+60,y+170,{rot:-90,anim:cpBob(2)})); });
 
-  row('dorm',754,230,'선수 숙소·식당',['없음','기숙사','기숙사·식당','선수촌'],(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#d9c7a6'));
+  row('dorm',754,230,'선수 숙소·식당',(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#d9c7a6'));
     const rooms=lv*4; for(let i=0;i<rooms;i++)g.push(`<rect x="${x+18+(i%4)*28}" y="${y+36+Math.floor(i/4)*26}" width="22" height="20" fill="#c3ad86" stroke="#a48f6a"/>`);
     if(lv>=2)g.push(`<rect x="${x+20}" y="${y+130}" width="${w-40}" height="36" fill="#efe4cf"/><text class="pl dk" x="${x+w/2}" y="${y+182}" text-anchor="middle">식당</text>`);
     by('dorm').forEach((p,i)=>g.push(cpPlayer(p,0,0,{uni:'y',act:'ar',dur:.5,anim:cpWalk(`M${x+24+i*20} ${y+h-30} L${x+w-24} ${y+h-30} L${x+w-24} ${y+120} L${x+24+i*20} ${y+120} Z`,12+i*2,-i*3)}))); });
@@ -98,7 +101,7 @@ function renderFarm(S){ CPID=0; const P=S.players; const g=[];
 /* 1군 홈구장: 큰 구장 + 클럽하우스 + 구단 버스 */
 function renderHome(S){ CPID=0; const P=S.players; const g=[]; const by=k=>P.filter(p=>p.where===k);
   g.push(`<rect width="1000" height="690" fill="#3c8a4f"/><rect x="0" y="0" width="724" height="690" fill="#2a3138"/>`);
-  { const x=16,y=16,w=692,h=658; g.push(plotFrame(x,y,w,h,`${S.stadName||'홈구장'} · 1군 ${by('main').length+by('club').length}명`,0,0,null,'main'));
+  { const x=16,y=16,w=692,h=658; g.push(plotFrame(x,y,w,h,`${esc(S.stadName||'홈구장')} · 1군 ${by('main').length+by('club').length}명`,0,0,null,'main'));
     const cx=x+w/2, cy=y+h-60;
     const tc=S.teamCol||'#CE0E2D';
     g.push(`<path d="M${cx} ${cy+46} L${x+6} ${y+250} Q${cx} ${y-120} ${x+w-6} ${y+250} Z" fill="#5d6670"/>${[0,1,2,3,4,5].map(i=>`<path d="M${x+14+i*5} ${y+250-i*2} Q${cx} ${y-108+i*12} ${x+w-14-i*5} ${y+250-i*2}" fill="none" stroke="${i%2?tc:'#6f7a85'}" stroke-width="5" opacity="${i%2?.55:.7}"/>`).join('')}${[...Array(26)].map((_,i)=>{ const t=i/25, u=1-t; /* 관중석 바깥 곡선(2차 베지어) 위의 점까지만: 하늘로 튀어나가지 않게 */ const ex=u*u*(x+6)+2*u*t*cx+t*t*(x+w-6), ey=u*u*(y+250)+2*u*t*(y-120)+t*t*(y+250); return `<path d="M${cx} ${cy+46} L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#4c545c" stroke-width="1"/>`; }).join('')}
@@ -138,18 +141,26 @@ function renderHome(S){ CPID=0; const P=S.players; const g=[]; const by=k=>P.fil
     if(!by('club').length)g.push(`<text class="pl" x="${x+w/2}" y="${y+108}" text-anchor="middle">쉬는 선수 없음</text>`); }
   /* 구장 시설: 홈구장 투자 단계 + 1군도 함께 쓰는 훈련 시설 */
   { const x=740,y=242,w=244,h=226; g.push(plotFrame(x,y,w,h,'구장·1군 시설',0,0,null,'stadfac')); g.push(`<rect x="${x+8}" y="${y+24}" width="${w-16}" height="${h-32}" rx="4" fill="#1d242b"/>`);
-    const SL=S.stLv||{}; const rows=[['관람석',SL.seat,5],['식음료·굿즈',SL.fnb,5],['프리미엄석',SL.prem,5],['전광판',SL.vis,5],['그라운드',SL.turf,5]];
-    const L2=S.lv||{}; const sh=[['웨이트',L2.weight,3],['재활·회복',L2.rehab,3],['피칭·타격 랩',L2.lab,3]];
-    const pip=(v,m,yy)=>[...Array(m)].map((_,i)=>`<rect x="${x+w-18-(m-i)*12}" y="${yy-7}" width="9" height="7" rx="1.5" fill="${i<(v||0)?'#4fd27c':'#ffffff26'}"/>`).join('');
-    rows.forEach(([l,v,m],i)=>{ const yy=y+42+i*19; g.push(`<text class="pl" x="${x+16}" y="${yy}">${l}</text>${pip(v,m,yy)}`); });
-    g.push(`<line x1="${x+16}" y1="${y+140}" x2="${x+w-16}" y2="${y+140}" stroke="#ffffff22"/><text class="pl" x="${x+16}" y="${y+154}" fill="#9fb0bf">훈련 단지 · 1군도 함께 씀</text>`);
-    sh.forEach(([l,v,m],i)=>{ const yy=y+172+i*18; g.push(`<text class="pl" x="${x+16}" y="${yy}">${l}</text>${pip(v,m,yy)}`); }); }
-  /* 주차장·구단 버스 */
-  { const bl=S.bus||0; const x=740,y=480,w=244,h=194; g.push(plotFrame(x,y,w,h,'구단 버스',bl,2,null,'bus'));
-    g.push(`<rect x="${x+10}" y="${y+28}" width="${w-20}" height="${h-40}" fill="#59616a"/>${[...Array(3)].map((_,i)=>`<line x1="${x+10}" y1="${y+60+i*36}" x2="${x+60}" y2="${y+60+i*36}" stroke="#fff" stroke-width="2"/>`).join('')}`);
-    const col=bl>=2?'#1b2a44':bl>=1?'#3b4f6b':'#8a8f96', L=bl>=2?150:126, txt=['일반 버스 · 원정 피로 +10%','우등 버스 · 원정 피로 +2%','리무진 버스 · 원정 피로 -6%'][bl];
-    g.push(`<g transform="translate(${x+70} ${y+92})"><g><rect x="0" y="-15" width="${L}" height="30" rx="6" fill="${col}" stroke="#ffffff66"/><rect x="8" y="-11" width="${L-20}" height="8" rx="2" fill="#9fd8f0aa"/><rect x="4" y="4" width="${L-8}" height="4" fill="${S.teamCol||'#CE0E2D'}"/></g></g>
-      <text class="pl" x="${x+w/2}" y="${y+h-20}" text-anchor="middle">${txt}</text>`); }
+    const SL=S.stLv||{}, rows=[['관람석',SL.seat],['식음료·굿즈',SL.fnb],['프리미엄석',SL.prem],['전광판',SL.vis],['그라운드',SL.turf]];
+    const L2=S.lv||{}, sh=[['웨이트','weight'],['재활·회복','rehab'],['피칭·타격 랩','lab']];
+    // Use one fixed track width for both the 12-level park and 6-level rooms.
+    const metric=(label,v,max,yy)=>{
+      const step=96/max;
+      const bars=Array.from({length:max},(_,i)=>`<rect x="${x+94+i*step}" y="${yy-7}" width="${step-2}" height="6" rx="1.5" fill="${i<v?'#81cbf7':'#ffffff26'}"/>`).join('');
+      return `<g class="cp-metric"><text class="pl" x="${x+14}" y="${yy}">${label}</text>${bars}<text class="pl" x="${x+w-12}" y="${yy}" text-anchor="end">${v||0}/${max}</text></g>`;
+    };
+    rows.forEach(([label,v],i)=>g.push(metric(label,v,S.stadMax,y+42+i*19)));
+    g.push(`<line x1="${x+16}" y1="${y+132}" x2="${x+w-16}" y2="${y+132}" stroke="#ffffff22"/><text class="pl" x="${x+14}" y="${y+149}">1군 공용 훈련 시설</text>`);
+    sh.forEach(([label,key],i)=>g.push(metric(label,L2[key],S.levels[key].max,y+169+i*18)));
+  }
+  // Keep the map hotspot independent of the drawing's internal paths.
+  { const bl=S.bus||0, x=740,y=480,w=244,h=194;
+    g.push(plotFrame(x,y,w,h,'구단 버스',bl,S.busMax,null,'bus'));
+    const art=isoBusSvg(bl,{scope:'campus',col:S.acc,crest:S.crest});
+    g.push(`<rect x="${x+8}" y="${y+24}" width="${w-16}" height="${h-32}" rx="4" fill="#0b1626"/>
+      <svg class="cp-bus" x="${x+10}" y="${y+28}" width="224" height="125" viewBox="0 0 430 240" pointer-events="none">${art}</svg>
+      <text class="pl" x="${x+w/2}" y="${y+h-20}" text-anchor="middle">${S.trip}</text>`);
+  }
   return `<svg class="campus" viewBox="0 0 1000 690" xmlns="http://www.w3.org/2000/svg">${g.join('')}</svg>`; }
 
 function renderCampus(S){ return S.view==='farm'?renderFarm(S):renderHome(S); }

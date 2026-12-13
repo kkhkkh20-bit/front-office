@@ -82,7 +82,10 @@ function busView(){
 function invView(){ const sf=(f,l)=>{ try{ return f(); }catch(e){ console.error(e); return `<div class="note bad">${esc(l)}을(를) 그리지 못했습니다(${esc(e.message)}). 다른 시설 화면은 그대로 쓸 수 있습니다.</div>`; } }; /* 한 칸의 오류가 시설 탭 전체를 막지 않게(피드백 11-09j) */ if(fmOn()){ /* PC: 훈련 시설·버스·홈구장을 한 화면(invFM)으로, 신구장은 따로 */ UI.it=UI.it||{}; const m={bus:'bus',home:'stad:seat'}[UI.it.inv]; if(m){ UI.invSel=m; UI.it.inv='train'; }
     const it=inTabs('inv',[['train','시설 현황'],['new','신구장']],'train'); return it.bar+(it.cur==='new'?sf(()=>stadView('new'),'신구장'):sf(invFM,'시설 현황')); }
   /* 휴대폰도 PC와 같은 2단계(시설 현황/신구장). 훈련 시설·특수 아카데미·구단 버스·홈구장은 '시설 현황' 한 화면의 칸으로 두고, 칸 고르기 줄(휴대폰 작업 화면)로 오간다(UI 3단계 3-9). 예전 탭 값(bus/home)도 시설 현황으로 */
-  UI.it=UI.it||{}; if(UI.it.inv==='bus'||UI.it.inv==='home')UI.it.inv='train';
+  UI.it=UI.it||{}; if(UI.it.inv==='bus'||UI.it.inv==='home'){
+    UI.facFocus=UI.it.inv==='home'?'main':'bus';
+    UI.it.inv='train';
+  }
   const it=inTabs('inv',[['train','시설 현황'],['new','신구장']],'train');
   if(it.cur==='new')return it.bar+sf(()=>stadView('new'),'신구장');
   /* Keep the league panel a normal section. A top-level disclosure loses

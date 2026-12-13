@@ -59,8 +59,8 @@ function cpFacPanel(S,k){ const t=team(G.user);
   if(k==='stadfac'){ const SL=S.stLv||{}; const L2=S.lv||{};
     return `<div class="cpph"><span class="cpnm sm">구장·1군 시설</span><button class="cpx" data-a="cpSel" data-v="">닫기</button></div>
       <p class="small">홈구장 투자(관람석·식음료·프리미엄석·전광판·그라운드)는 관중·수입·홈경기 부상에 쓰이고, 웨이트·재활·랩은 훈련 단지에 있지만 1군도 함께 씁니다.</p>
-      <div class="cpstat"><span>홈구장</span>${STAD_ITEMS.map(x=>`${x.l} ${SL[x.k]||0}/5`).join(' · ')}</div>
-      <div class="cpstat"><span>함께 쓰는 훈련 시설</span>웨이트 ${L2.weight||0}/${FAC_MAX} · 재활 ${L2.rehab||0}/${FAC_MAX} · 랩 ${L2.lab||0}/${FAC_MAX}</div>
+      <div class="cpstat"><span>홈구장</span>${STAD_ITEMS.map(x=>`${x.l} ${SL[x.k]||0}/${STAD_MAX}`).join(' · ')}</div>
+      <div class="cpstat"><span>함께 쓰는 훈련 시설</span>웨이트 ${L2.weight||0}/${facMax('weight')} · 재활 ${L2.rehab||0}/${facMax('rehab')} · 랩 ${L2.lab||0}/${facMax('lab')}</div>
       <div class="row" style="gap:6px"><button class="btn small" data-a="cpFacGo" data-v="main">홈구장 시설 투자</button><button class="btn small" data-a="itab" data-v="cmap:farm">훈련 단지 보기</button></div>`; }
   if(k==='club'){ const C=S.players.filter(p=>p.where==='club');
     return `<div class="cpph"><span class="cpnm sm">클럽하우스</span><button class="cpx" data-a="cpSel" data-v="">닫기</button></div>
@@ -69,17 +69,17 @@ function cpFacPanel(S,k){ const t=team(G.user);
       ${C.length?`<div class="cpchipl">${C.map(q=>`<button class="chip" data-a="cpSel" data-v="p:${q.id}">${esc(G.players[q.id].name)}</button>`).join('')}</div>`:''}`; }
   if(k==='bus'){ const lv=busLv(), B=BUS[lv], nx=BUS[lv+1];
     return `<div class="cpph"><span class="cpnm sm">구단 버스</span><button class="cpx" data-a="cpSel" data-v="">닫기</button></div>
-      <div class="cplv">${cpPips(lv,2,null)} <span>${esc(B.l)}</span></div>
+      <div class="cplv">${cpPips(lv,BUS.length-1,null)} <span>${esc(B.l)}</span></div>
       <p class="small">원정 경기 피로 ${B.f>=0?'+':''}${Math.round(B.f*100)}%. 연 운영비 ${money(B.up)}.</p>
       ${nx?`<p class="small">다음: <b>${esc(nx.l)}</b> · ${money(nx.c)} · 원정 피로 ${nx.f>=0?'+':''}${Math.round(nx.f*100)}%</p>`:'<p class="small good">가장 좋은 버스입니다.</p>'}
       <div class="row" style="gap:6px"><button class="btn small" data-a="cpFacGo" data-v="bus">구단 버스 화면</button></div>`; }
-  const D=FACI[k]; if(!D)return cpIdle(S); const lv=facOf(k), b=S.bmap[k], nx=lv+1; const nb=Object.keys(S.bmap).length; const st=cpFacStat(k);
+  const D=FACI[k]; if(!D)return cpIdle(S); const lv=facOf(k), b=S.bmap[k], nx=lv+1, max=facMax(k); const nb=Object.keys(S.bmap).length; const st=cpFacStat(k);
   const act=b?`<div class="eyebrow">${b.pm>G.day?'인허가 중':'공사 중'}: ${esc(D.lv[b.lv])}</div>${cpBar(b)}`
-    :lv>=FAC_MAX?'<p class="small good">최고 단계입니다.</p>'
+    :lv>=max?'<p class="small good">최고 단계입니다.</p>'
     :`<dl class="cpdl"><div><dt>다음 단계</dt><dd><b>${esc(D.lv[nx])}</b></dd></div><div><dt>공사비</dt><dd class="num">${money(D.c[nx])}</dd></div><div><dt>기간</dt><dd>${D.days[nx]}일</dd></div><div><dt>유지비</dt><dd>연 ${money(D.up[nx])}</dd></div></dl>
       ${facRouteBtns(k)}`;
   return `<div class="cpph"><span class="cpnm sm">${esc(D.l)}</span><button class="cpx" data-a="cpSel" data-v="">닫기</button></div>
-    <div class="cplv">${cpPips(lv,FAC_MAX,b)} <span>${esc(D.lv[lv])}</span></div>
+    <div class="cplv">${cpPips(lv,max,b)} <span>${esc(D.lv[lv])}</span></div>
     <p class="small">${esc(D.d)} 4단계부터는 전문화 투자로 효과 증가폭이 완만해지고 공사 기간·유지비가 커집니다.</p>${(()=>{ const t=facGainTxt(k,lv); return t?`<p class="small"><b>${esc(t)}</b></p>`:''; })()}
     ${UI.facMsg?`<div class="note bad">${esc(UI.facMsg)}</div>`:''}
     ${act}
@@ -121,5 +121,11 @@ function cpPick(sel){ UI.cpSel=sel; UI.facMsg=null; const el=document.getElement
 
 Object.assign(A,{
   cpSel(v){ v=String(v||''); if(!v)return cpPick(null); const [t,x]=v.split(':'); cpPick(t==='p'?{t:'p',id:+x}:{t:'f',k:x}); },
-  cpFacGo(v){ if(v==='main')return A.go('club:stad'); if(v==='bus')return A.go('club:bus'); UI.facFocus=v; A.go('train:fac'); }
+  cpFacGo(v){
+    if(v==='main')return A.go('club:stad');
+    if(v==='bus')return A.go('club:bus');
+    if(!FACKA.includes(v))return;
+    UI.invSel='fac:'+v; UI.facFocus=v;
+    A.go('train:fac');
+  }
 });

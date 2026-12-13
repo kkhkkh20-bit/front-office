@@ -211,6 +211,70 @@ async function exercise(app,w){
       await act(page.locator('nav.bnav [data-a=tab][data-v=inbox]'));
       assert.equal(await page.evaluate(()=>UI.tab),'inbox','inbox unread counter blocked navigation');
     }
+    if(w===1366||w===390||w===844){
+      await page.evaluate(()=>{
+        for(const k of FACK)G.fac.it[k]=facMax(k);
+        G.fac.bld={};G.bus=2;UI.cz=null;UI.cpSel=null;UI.it.cmap='home';
+        const s=stadOf(G.user);s.build=[];s.name='광주 & 홈';s.lv.seat=STAD_MAX;
+      });
+      const map=page.locator('#campst svg.campus');
+      const openMap=async key=>{
+        const position=await map.evaluate((m,key)=>{
+          const g=m.querySelector('g.plot[data-k="'+key+'"]');
+          const [x,y,w,h]=g.dataset.b.split(',').map(Number),p=m.createSVGPoint();
+          p.x=x+w/2;p.y=key==='weight'?y+12:y+h/2;
+          const t=p.matrixTransform(m.getScreenCTM()),r=m.getBoundingClientRect();
+          return {x:t.x-r.x,y:t.y-r.y};
+        },key);
+        await actAt(map,position);
+        await page.waitForFunction(key=>UI.cpSel?.k===key&&document.querySelector('#cppanel [data-a=cpFacGo]'),key);
+        await settle(420);
+        await capture('map-'+key);
+      };
+      const checkLink=async (key,target)=>{
+        await act(page.locator('#cppanel [data-a=cpFacGo][data-v="'+key+'"]'));
+        await settle(375);
+        const selected=page.locator(phone?key==='main'?'.isostad':'#fci-'+key:'.fvx-t[aria-pressed=true]');
+        if(!phone)assert.equal(await selected.getAttribute('data-v'),target,'wrong desktop investment');
+        assert(await selected.evaluate(el=>{
+          const r=el.getBoundingClientRect(),deck=el.closest('.ws-scroll,.fvx-tiles')?.getBoundingClientRect();
+          return r.width>0&&r.height>0&&r.top<Math.min(innerHeight,deck?.bottom??innerHeight)&&r.bottom>Math.max(0,deck?.top??0);
+        }),'missed investment '+key);
+        await capture('map-link-'+key);
+      };
+      const actAt=async(loc,position)=>{
+        if(phone)await loc.tap({position});else await loc.click({position});
+      };
+      await go('train:camp');
+      assert.equal(await map.locator('.cp-metric').count(),8);
+      assert.equal(await map.locator('.cp-level').count(),2);
+      assert.equal(await map.locator('.cp-bus .venue-art image').count(),1);
+      assert.match(await map.textContent(),/12\/12/);
+      assert(await map.evaluate(m=>[...m.querySelectorAll('.cp-metric')].every(g=>{
+        const [label,number]=g.querySelectorAll('text'),bars=g.querySelectorAll('rect');
+        return label.getBoundingClientRect().right<bars[0].getBoundingClientRect().left&&
+          number.getBoundingClientRect().left>bars[bars.length-1].getBoundingClientRect().right;
+      })),'campus levels and labels overlap');
+      await openMap('bus');
+      await checkLink('bus','bus');
+      await go('train:camp');
+      if(await page.locator('[data-a=campZoom]:visible').count()){
+        await act(page.locator('[data-a=campZoom]:visible').first());await settle(490);
+      }
+      await openMap('stadfac');
+      assert.match(await page.locator('#cppanel').innerText(),/12\/12/);
+      await checkLink('main','stad:seat');
+      await go('train:camp');
+      await act(page.locator('[data-a=itab][data-v="cmap:farm"]:visible').first());
+      await settle(440);
+      assert.equal(await map.locator('.cp-level').count(),36);
+      assert.doesNotMatch(await map.textContent(),/undefined|NaN/);
+      assert.match(await map.textContent(),/선도 연구센터/);
+      await openMap('weight');
+      assert.match(await page.locator('#cppanel').innerText(),/6\/6/);
+      await checkLink('weight','fac:weight');
+      await check('campus links');
+    }
     assert.deepEqual(errors,[]);assert.deepEqual(faults,[]);
     console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase');
   }catch(e){

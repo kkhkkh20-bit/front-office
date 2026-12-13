@@ -141,3 +141,25 @@ function venueCrowdChart(tid,tids,attendance){
   ];
   return `<div class="venue-crowd">${sfChart('홈 관중 · 홈경기 치른 '+played.length+'개 구단',rows)}</div>`;
 }
+
+/* Deep links from the campus and club menu must select the real destination
+   after the shell has created stacked or paged panels. */
+function venueReveal(key){
+  UI.facFocus=null;
+  if(key!=='main'&&key!=='bus'&&!FACKA.includes(key))return;
+  const tile=document.querySelector('.fvx-t[aria-pressed=true]');
+  if(tile){
+    const detail=document.querySelector('.fvx-db');
+    if(detail)detail.scrollTop=0;
+    tile.focus({preventScroll:true});
+    tile.scrollIntoView({block:'nearest',inline:'nearest'});
+    return;
+  }
+  const selector=key==='main'?'.isostad':'#fci-'+key;
+  workspaceReveal(selector);
+  const el=document.querySelector(selector);
+  if(!el)return;
+  const target=key==='main'||key==='bus'?el.closest('.ws-panel')||el:el;
+  target.scrollIntoView({block:'start',inline:'nearest'});
+  el.classList.add('flash');
+}
