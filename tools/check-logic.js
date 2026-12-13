@@ -24899,6 +24899,14 @@ T('[inbox-1213] 중요도 조회와 위임 요약은 진행 상태와 주 난수
   mailDailyRows(G.mail).forEach(mailImportance);
   ok(JSON.stringify(G)===snapshot&&__rngCalls()===c&&__rngState()===rng,'저장 또는 주 난수 변경');
 });
+T('[카페 12-13 트라이아웃 신청자] 명단 공개부터 마감까지 신청자는 무적 선수 계약으로 못 데려가고 트라이아웃으로만(사람·AI 같음, 주 난수 그대로)',()=>{ fresh(); const y=G.year; G.day=tryAnnD(y); tryDaily(G.day); const T0=tryCur(); ok(T0&&T0.ann!=null,'준비 실패: 명단 공개');
+  const p=T0.ids.map(id=>G.players[id]).find(q=>q&&isFree(q)&&!q.faLeft&&!q.wv&&!retOwnMin(q,G.user)&&q.relT!==G.user); ok(p,'준비 실패: 무적 신청자'); ok(tryHeld(p),'신청자가 트라이아웃 전용이 아님');
+  const ai=G.teams.find(t=>t.id!==G.user&&p.relT!==t.id).id, r0=__rngCalls(); ok(/트라이아웃/.test(freeWhy(p,G.user)||''),'사람: 무적 계약이 열림 '+freeWhy(p,G.user)); ok(/트라이아웃/.test(freeWhy(p,ai)||''),'AI: 무적 계약이 열림 '+freeWhy(p,ai));
+  ok(signFree(p.id,G.user)&&p.team==null,'signFree로 계약됨'); ok(signFree(p.id,ai)&&p.team==null,'AI signFree로 계약됨'); ok(__rngCalls()===r0,'주 난수 소비 '+(__rngCalls()-r0));
+  ok(freeList().includes(p),'무적 명단(무적 은퇴·기록용)에서 빠짐');
+  G.day=tryDayD(y); tryDaily(G.day); ok(!/무적/.test(tryWhy(p,G.user,false)||'')&&T0.ran,'테스트 뒤 트라이아웃 계약 길이 막힘: '+tryWhy(p,G.user,false));
+  G.day=tryCloseD(y)+1; tryClose(); ok(!tryHeld(p),'마감 뒤에도 트라이아웃 전용'); ok(!/트라이아웃/.test(freeWhy(p,G.user)||''),'마감 뒤에도 무적 계약이 막힘: '+freeWhy(p,G.user));
+  const old=WORLD_BUILD; try{ G.tryout=null; G.day=tryAnnD(y+1); tryDaily(G.day); const q=tryCur().ids.map(id=>G.players[id]).find(x=>x&&isFree(x)); WORLD_BUILD=1; ok(!q||!tryHeld(q),'월드 생성 중에도 켜짐'); }finally{ WORLD_BUILD=old; } });
 function dfa1213World(){
   buildWorld({lite:true}); claimTeam(6);
   G.day=KD(11,6); G.mail=[]; G.stops=[]; G.fa=null;
