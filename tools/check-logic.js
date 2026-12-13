@@ -25117,6 +25117,37 @@ T('[에디터 안전 12-13] 옛 저장 불러오기: 소속 없는 선수의 1�
   migrateDraft(); ok(!fa.e1,'소속 없는 선수의 1군 표시가 남음'); const E=playersOf(a).filter(q=>q.e1&&healthy(q)); ok(E.filter(q=>!q.isP).length>=9&&E.some(q=>q.isP),'빈 1군을 채우지 않음');
   const snap=JSON.stringify(playersOf(a).map(q=>[q.id,!!q.e1])); migrateDraft(); ok(JSON.stringify(playersOf(a).map(q=>[q.id,!!q.e1]))===snap&&emgLoadFix()===0,'멱등이 아님'); ok(__rngCalls()===c0&&__rngState()===s0,'불러오기 정리가 주 난수를 씀');
   for(const p of playersOf(a))p.e1=false; globalThis._saveGStage=true; try{ emgLoadFix(); } finally{ delete globalThis._saveGStage; } ok(!playersOf(a).some(q=>q.e1),'저장할 때 1군을 바꿈'); });
+T('[트레이드검수 trade-sanity-1213] 사용자·AI 재거래 제한과 옛 거래일은 시즌 경계에서 난수 없이 같게 판정한다',()=>{
+  fresh();
+  const tid=otherT(), own=domestic(G.user).find(p=>tradeEligible(p)), other=domestic(tid).find(p=>tradeEligible(p));
+  const day=KD(1,2);
+  delete own.trDay; own.trD=day; other.trDay=day;
+  const d={from:G.user,to:tid,give:[own.id],get:[other.id],cash:0};
+  G.day=KD(12,31);
+  const count=__rngCalls(), before=JSON.stringify([own,other]);
+  for(let i=0;i<2;i++){
+    ok(!tradeLegal(d,{path:'user'}).ok,'사용자 직접 제출');
+    ok(offerBlockMsg({from:tid,get:d.give,give:d.get}),'받은 제안 수락');
+    ok(TRADE_RULE.eligible(d)?.ok===false&&TRADE_RULE.eligible({from:tid,to:G.user,give:d.get,get:d.give})?.ok===false,'양쪽 AI 자격');
+    ok(tradeHoldLabel(own)==='이번 시즌 재트레이드 불가','시즌 제한 문구');
+  }
+  ok(__rngCalls()===count&&before===JSON.stringify([own,other]),'순수 판정');
+  G.day=dnum(G.year+1,1,1);
+  ok(!tradeRecentMsg([own.id,other.id])&&!TRADE_RULE.eligible(d),'시즌 경계');
+});
+T('[트레이드검수 trade-sanity-1213] 에이스와 불펜 제안은 AI 거래와 같은 묶음 평가로 거절한다',()=>{
+  fresh();
+  const tid=otherT(), ace=depth(G.user).sp[0], relief=depth(tid).pen[0];
+  ok(ace&&relief,'선발과 불펜');
+  setOvr(ace,67);setOvr(relief,58);
+  ace.age=26;relief.age=33;ace.sal=500;relief.sal=900;
+  const give=[relief.id], get=[ace.id], pk=pkNorm(null);
+  const draws=__rngCalls();
+  const side=evalTrade(G.user,give,get,0,pk,tid);
+  ok(!side.ok&&side.inV<side.outV*.8,'에이스 보직의 손실을 반영');
+  ok(!outgoingOfferAccepted({from:tid,give,get}),'정식 발송 관문');
+  ok(__rngCalls()===draws,'제안 수락 평가에 난수 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
