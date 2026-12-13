@@ -349,15 +349,21 @@ function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=f
   prepSides(); const P=gParts(); { const H=svcH(); svcHAdd(H,'{'); for(let i=0;i<P.keys.length;i++){ svcHAdd(H,(i?',':'')+JSON.stringify(P.keys[i])+':'); svcHAdd(H,P.txt[i]); } svcHAdd(H,'}'); if(svSame(n,svcHEnd(H)))return same(); }
   let r=null; try{ r=packPartsSync(P); }catch(e){ ZERR=String(e&&e.message||e); } if(!r){ const j=prepG(); r={s:LZString.compressToUTF16(j),h:svFp(j)}; }
   const ok=writeSlot(n,r.s,slotInfo()); if(ok){ svDone(n,r.h); try{ rpAfterSave(n,r.s); }catch(e){} } _svFail=!ok; return ok; }
-async function saveStoreAsync(){ if(!G)return; if(!ZOK||!zWorker())return saveStore(); const t0=performance.now(); const n=curSlot(), seq=++_svSeq, g=G, info=slotInfo();
+function saveAutoResult(ok){
+  _svFail=!ok;
+  if(ok)_svWarn=false;
+  else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`); }catch(e){} }
+  return ok;
+}
+async function saveStoreAsync(){ if(!G)return; if(!ZOK||!zWorker())return saveAutoResult(saveStore()); const t0=performance.now(); const n=curSlot(), seq=++_svSeq, g=G, info=slotInfo();
   // Compression can finish on a different game day. Freeze restore keys with the slot header.
   const saved={day:info.day,year:info.y,name:info.name,user:info.tid,wid:info.wid,cal:{draft:g.cal?.draft},fa:{openDay:g.fa?.openDay}};
   prepSides(); _svBusy=true; let data=null, h=null;
-  const W=packPartsWorker(); let tm=performance.now()-t0; /* a piece that does not round-trip (or a Worker error) falls back to saveStore() below: packed or plain on this thread */ if(!W){ _svBusy=false; return saveStore(); } try{ const r=await W; if(r&&typeof r.s==='string'&&r.s[0]===ZMK){ data=r.s; h=r.h; } }catch(e){ _zIV=-1; }
+  const W=packPartsWorker(); let tm=performance.now()-t0; /* a piece that does not round-trip (or a Worker error) falls back to saveStore() below: packed or plain on this thread */ if(!W){ _svBusy=false; return saveAutoResult(saveStore()); } try{ const r=await W; if(r&&typeof r.s==='string'&&r.s[0]===ZMK){ data=r.s; h=r.h; } }catch(e){ _zIV=-1; }
   if(seq===_svSeq&&G===g&&h!=null&&svSame(n,h)){ _svBusy=false; _svFail=false; _svWarn=false; if(!SAVE_CONFL&&!SB_PEND.has(n))setSaveError(''); return true; } /* nothing changed since the last save */
   if(SB_PEND.has(n)){ try{ await sbSettle(n); }catch(e){} } /* 앞 저장(IndexedDB 확정)이 끝나길 기다렸다 쓴다: 겹치면 '확정되지 않았습니다'로 실패해 실패 안내와 동기 저장이 뒤따랐다(성능 11-18) */
   if(seq!==_svSeq||G!==g)return; _svBusy=false; let ok; const t1=performance.now(); if(data==null)ok=saveStore(); else if((ok=writeSlot(n,data,info))){ svDone(n,h); try{ rpAfterSave(n,data,saved); }catch(e){} } tm+=performance.now()-t1; _svCost=_svCost?_svCost*.5+tm*.5:tm; /* 화면 스레드에서 쓴 시간(문자열화·쓰기) */
-  _svFail=!ok; if(ok)_svWarn=false; else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`); }catch(e){} } } /* 자동 저장 실패를 바로 알린다(검수 11-09 #10). 실패가 이어지는 동안은 한 번만 */
+  return saveAutoResult(ok); } /* Notify once per failure streak, including on the synchronous fallback. */
 function slotRecover(n,g,body,m0){ if(m0.slots[n])return m0; try{ const m=meta(); if(m.slots[n]||sbGet(n)!==body)return m0;
   const r=revNext(0); m.slots[n]=Object.assign(slotInfoOf(g),{rev:r}); if(!slotHas(m.active))m.active=n;
   if(!setMeta(m))return m0;
