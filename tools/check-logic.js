@@ -24773,6 +24773,12 @@ T('[롱런 12-13 C] 구단 연대기: 10시즌보다 오래된 이적·코치 �
   const S=k=>G.clubHist[0].filter(x=>x.sumN&&x.y===yo&&x.k===k); ok(S('move').length===1&&S('move')[0].sumN===3&&S('coach').length===1&&S('coach')[0].sumN===2,'이적·코치 요약');
   ok(G.clubHist[0].filter(x=>x.y===yo&&x.k==='mil'&&!x.sumN).length===2,'병역 기록은 30시즌 기준 그대로'); ok(G.clubHist[0].filter(x=>x.y===yn&&x.k==='move'&&!x.sumN).length===2,'최근 10시즌 이적 기록이 접힘');
   const M=chronSumMerge(clubChron(0)).filter(x=>x.k==='chsum'&&x.y===yo); ok(M.length===1&&M[0].t==='이적 3건 · 코치 교체 2건','연대기 한 줄 '+JSON.stringify(M)); });
+T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초과도 AI 구단과 같은 기준(relKeep 낮은 순)으로 정리하고 진행이 막히지 않는다. 맡기지 않으면 그대로, 메인 난수 그대로',()=>{ fresh(); const tid=G.user;
+  const cand=domestic(tid).filter(p=>!p.ys&&!p.foreign).sort((a,b)=>ovr(a)-ovr(b)); let k=0; while(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX&&k<cand.length){ cand[k].ys=true; k++; }
+  const n0=ysList(tid).filter(p=>!(p.joinY>G.year)).length; ok(n0>YS_MAX,'시나리오: 육성 정원 초과여야 함 '+n0); G.auto=G.auto||{};
+  G.auto.rost=false; ok(ysDelegate()===0,'맡기지 않았는데 정리'); ok(/^육성선수가/.test(blocker()||''),'막힘이 없음: '+blocker());
+  G.auto.rost=true; const r0=__rngCalls(), s0=__rngState(); dlgStep(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
+  ok(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX,'정원 초과가 남음'); ok(!/^육성선수가/.test(blocker()||''),'아직 막힘: '+blocker()); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

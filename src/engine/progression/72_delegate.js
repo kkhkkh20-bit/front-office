@@ -89,6 +89,7 @@ function rostDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return null; c
 /* Delegated defaults run inside advanceSteps before each blocker check and after each day (owner 12-12). */
 function dlgStep(){ if(G.unemp||WORLD_BUILD)return; if(!G.mgr[G.user]&&autoOn('mvac'))try{ mgrVacDelegate(); }catch(e){ console.error(e); }
   if(autoOn('rost')&&/^(로스터가|내일 .*전역해 로스터가)/.test(blocker()||''))try{ rostDelegate(); }catch(e){ console.error(e); }
+  if(autoOn('rost')&&/^육성선수가/.test(blocker()||''))try{ ysDelegate(); }catch(e){ console.error(e); }
   if(G.draft&&!G.draft.done&&autoOn('draft'))try{ draftDelegate(); }catch(e){ console.error(e); } }
 /* Delegated weekly roster upkeep (owner 12-12): AI clubs keep ROSTER_MAX-3 and release deadwood every week (07_daily, 13_roster aiDeadwood);
    a fully delegated user club otherwise sits at the cap with no room for imports or waivers. Same calls, hashed stream. */
@@ -96,8 +97,12 @@ function dlgStep(){ if(G.unemp||WORLD_BUILD)return; if(!G.mgr[G.user]&&autoOn('m
 function flrDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('flr'))return 0; const tid=G.user, p0=capPay(tid);
   withRng(rngHash('dlgFlr',tid,G.year,G.day),()=>aiFloorFix(tid,true)); const d=Math.round(capPay(tid)-p0); if(d<=0)return 0;
   autoLogAdd('연봉 하한 맞추기(운영팀)',`연봉 ${money(d)} 인상`,'',[{k:'flr'}]); note('운영팀',`운영팀이 다른 구단과 같은 기준으로 연봉 하한을 맞췄습니다: 주축 선수 연봉 ${money(d)} 인상`); return d; }
+/* dev-roster cap (YS_MAX): same rule as AI clubs after military returns (20_military): release the lowest relKeep 육성선수 until within the cap; counted like blocker() */
+function ysDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return 0; const tid=G.user, L=()=>ysList(tid).filter(p=>!(p.joinY>G.year)), out=[];
+  withRng(rngHash('dlgYs',tid,G.day),()=>{ while(L().length>YS_MAX){ const p=L().sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0]; if(!p)break; out.push(p.name); toFree(p,'육성 정원 초과',0,true); if(p.team===tid)break; } });
+  if(!out.length)return 0; autoLogAdd('육성선수 정원 정리(운영팀)',`${out.length}명 정리`,'',[{k:'rost'}]); note('로스터',`운영팀이 다른 구단과 같은 기준으로 육성선수를 정원 ${YS_MAX}명에 맞췄습니다: ${out.join(', ')}`); return out.length; }
 function rostWeek(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return 0; const tid=G.user, ids0=new Set(playersOf(tid).filter(p=>!p.ys).map(p=>p.id));
-  withRng(rngHash('dlgRostW',tid,G.day),()=>{ if(rosterN(tid)>ROSTER_MAX-3)trimRoster(tid,ROSTER_MAX-3); aiDeadwood(tid,true); });
+  withRng(rngHash('dlgRostW',tid,G.day),()=>{ if(rosterN(tid)>ROSTER_MAX-3)trimRoster(tid,ROSTER_MAX-3); aiDeadwood(tid,true); }); ysDelegate();
   const gone=[...ids0].map(id=>G.players[id]).filter(p=>!p||p.team!==tid||p.ys); if(!gone.length)return 0; const c=gone.filter(Boolean).map(p=>`${p.name}${p.team===tid&&p.ys?'(육성 전환)':''}`).join(', ');
   autoLogAdd('로스터 정리(운영팀)',`${gone.length}명 정리`,'',[{k:'rost'}]); note('로스터',`운영팀이 다른 구단과 같은 기준으로 선수단을 정리했습니다(정원보다 3명 적게 유지): ${c}`); return gone.length; }
 function autoAll(v){ for(const [k] of AUTO_AREAS)if(!AUTO_OPTIN.has(k)||!v)autoSet(k,v); G.autoMode=v?'easy':'self'; }
