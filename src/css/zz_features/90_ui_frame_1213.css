@@ -240,3 +240,17 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 :is(#app,#sheet,#cfm,body) :is(button,.btn,.chips button,.seg button,.pill,.chipn,.rslot):not(#_){border-color:transparent!important;outline-color:transparent;box-shadow:none!important}
 :is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
 #app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
+/* Roster density (owner 12-13, FM ~22px rows): state icons on one line at icon size, tighter cells, secondary positions small and muted so traits fit at 1366. */
+#app table.rt .p-state:not(#_){display:inline-flex;flex-direction:row;align-items:center;gap:3px;line-height:1;vertical-align:middle}
+#app table.rt .p-state svg:not(#_){height:var(--h-icon);width:auto;max-width:none;margin:0}
+#app table.rt .p-state-fat svg:not(#_){height:calc(var(--h-icon) / 2)}
+#app table.rt .p-state :is(b,i,em):not(#_){font-size:var(--fs-ctl);line-height:1}
+#app .roster-list table.rt :is(th,td):not(.rtc-name):not(.rtc-slot):not(#_){padding-left:3px!important;padding-right:3px!important}
+#app table.rt td.rtpos{white-space:nowrap}
+#app table.rt td.rtpos i.f:not(#_){font-size:calc(var(--fs-ctl) - 1px);font-style:normal;color:var(--muted,#93a3b4)}
+#app table.rt td.abtd :is(.rc,b):not(#_){min-height:0}
+#app table.rt .p-state-cond:not(#_){height:calc(var(--h-icon) + 4px)!important;width:auto!important}
+#app table.rt .p-state-cond svg:not(#_){height:calc(var(--h-icon) + 4px)!important;width:calc(var(--h-icon) + 4px)!important}
+#app table.rt .rt-ext:not(#_){height:var(--h-tag)!important;min-height:0!important;line-height:var(--h-tag)!important;padding:0 4px!important}
+#app table.rt .ptier:not(#_){height:var(--h-tag)!important;min-height:0!important;line-height:var(--h-tag)!important;padding-block:0!important}
+#app table.rt :is(.abc,.pn .av,.pn img):not(#_){max-height:var(--h-tag)}
