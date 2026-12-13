@@ -547,6 +547,7 @@
       "src/ui/players/72e_roster_mode.js",
       "src/ui/players/72f_editor_lock.js",
       "src/ui/players/72f_roster_editor.js",
+      "src/ui/players/72k_editor_float.js",
       "src/ui/runtime/72_telemetry.js",
       "src/ui/players/73_team_build.js",
       "src/ui/matches/74_game_results.js",
