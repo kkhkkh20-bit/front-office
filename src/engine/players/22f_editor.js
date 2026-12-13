@@ -78,7 +78,7 @@ function exlStySplit(sheets){ const out={}; for(const [n,rows] of Object.entries
 function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets; const out={...sheets};
   for(const [n,rows] of Object.entries(sheets)){ if(!Array.isArray(rows)||!Array.isArray(rows[0]))continue; const h=rows[0].map(x=>String(x??'').trim()), idx=h.map((x,i)=>/^특성\d$/.test(x)?i:-1).filter(i=>i>=0); if(!idx.length)continue;
     const base=h.indexOf('특성');
-    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r:[], v=idx.map(j=>String(row[j]??'').trim()).filter(Boolean), keep=row.filter((x,j)=>!idx.includes(j));
+    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r:[], v=idx.map(j=>String(row[j]??'').trim()).filter(Boolean), keep=Array.from(row).filter((x,j)=>!idx.includes(j)); // Preserve empty XLSX cells skipped by filter on sparse arrays.
       if(base>=0){ const b=base-idx.filter(j=>j<base).length; if(i){ const all=[String(keep[b]??'').trim(),...v].filter(Boolean); keep[b]=all.length>1?all.filter(x=>x!=='없음').join(', '):all[0]||''; } return keep; }
       keep.splice(idx[0],0,i?(v.length>1?v.filter(x=>x!=='없음').join(', '):v[0]||''):'특성'); return keep; }); }
   return out; }

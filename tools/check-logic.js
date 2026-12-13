@@ -24796,6 +24796,11 @@ T('[review2-rec 12-13] P3 delayed compression uses the packed day for the restor
   const saved={...G}; G.day++; after(1,'packed',saved);
   ok(_rpState.join(',')==='101,101','saved day '+_rpState);
 });
+T('[review2-rec 12-13] XLSX sparse cells retain column positions when joining traits',()=>{
+  const row=[1,,32,'번트 선호',,'게스 히팅',,8];
+  const out=exlStyJoin({선수:[['id','등번호','나이','특성1','특성2','특성3','특성4','FA 연수'],row]}).선수[1];
+  ok(out.length===5&&out[1]==null&&out[2]===32&&out[3]==='번트 선호, 게스 히팅'&&out[4]===8,'sparse cells shifted '+JSON.stringify(out));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
