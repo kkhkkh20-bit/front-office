@@ -14,7 +14,7 @@ function titleMarkup(ui, engine) {
   const context = {
     UI: {}, G: null, meta: () => ({slots: {1: {name: '저장된 게임'}}}),
     NOT_AFFIL: '', LADDER_ON: ladder[1] === 'true', GAME_VER: version[1],
-    FEEDBACK_URL: feedback[1], contSlot: () => 1, worldEarly() {},
+    FEEDBACK_URL: feedback[1], titleResumeSlot: () => 1, slotIsLive: () => false, worldEarly() {},
     cupEventOn: () => false, inFrame: () => false, esc: value => value,
   };
   const source = cafe[0] + '\n' + ui.slice(first, next) + '}\nstartScreen0()';
