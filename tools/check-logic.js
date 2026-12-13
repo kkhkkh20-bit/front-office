@@ -23054,6 +23054,21 @@ T('[아시아쿼터 유형 12-12] 새 아시아쿼터 후보는 강점 하나·�
   ok(c0.n===0,'본 난수 호출 '+c0.n); ok(t1&&t2==='','한 번만(멱등)');
   const e=ovpE(L[0],[]); ok(e.aq===L[0].aqTy,'해외 후보군에 유형 보존');
   const ty=L[0].aqTy, r0=JSON.stringify(L[0].r); delete G.players[L[0].id]; G.ovp=G.ovp||{v:1,L:[]}; G.ovp.L.push(e); const p2=ovpP(e); ok(p2.aqTy===ty&&JSON.stringify(p2.r)===r0,'후보군에서 다시 나와도 같은 유형·능력');
+  /* Follow actual unsold returns twice, including old pool rows with a role but no cap marker. */
+  const usable=p=>p!==L[0]&&p.age<=34&&p.prev&&OVP_LV.has(p.prevLvl);
+  for(const candidate of [L.find(p=>usable(p)&&ovr(p)>AQ_SOFT),by('pros').find(p=>usable(p)&&p.pot>AQ_POT)]){
+    ok(candidate,'복귀 가능한 상위 후보와 고잠재 유망주가 필요함');
+    const before=JSON.stringify(candidate.r); let player=candidate;
+    for(let i=0;i<2;i++){
+      ok(ovpBack(player),'미계약 선수의 후보군 복귀 실패 '+i);
+      const row=G.ovp.L.find(x=>x.i===candidate.id);
+      ok(row&&row.aq===candidate.aqTy,'후보군에 유형 누락');
+      if(i===0)delete row.tc; else ok(row.tc===1,'후보군에 상한 적용 표시 누락');
+      delete G.players[player.id]; player=ovpP(row);
+      ok(player.id===candidate.id&&player.aqTy===candidate.aqTy&&JSON.stringify(player.r)===before,'재등장할 때 능력 재조정 '+i);
+      ok(Math.abs(player.pot-candidate.pot)<.051,'후보군의 0.1 단위 저장 이상으로 잠재력 변경 '+i);
+    }
+  }
   G.startY=y0; });
 T('[아시아쿼터 유망주 12-12] 어린 유망주는 2시즌 계약으로 들어오고 다음 겨울 재계약 협상이 없다(모든 구단 같게)',()=>{ fresh();
   G.startY=G.year-1; G.day=dnum(G.year,1,10); let p=null; for(let i=0;i<400&&!p;i++){ const q=newForeign('아시아',{market:true}); if(q.aqTy==='pros'&&q.age<=24)p=q; }
