@@ -53,3 +53,14 @@ test('local full checks propagate failures and rule shards cover the entire list
  for(const shard of matrix){const context={results:Array.from({length:2049},(_,i)=>i),process:{env:{RULE_SHARD:shard+'/32'},exit:()=>assert.fail('valid rule shard rejected')},console:{log:()=>{}}};require('node:vm').runInNewContext(source.slice(begin,end),context);selected.push(...context.results);}
  assert.deepEqual(selected.sort((a,b)=>a-b),Array.from({length:2049},(_,i)=>i));
 });
+
+test('the complete rule runner parses before selecting a shard',()=>{
+ // A partial selector check missed a scenario and a second template terminator pasted into the serial runner.
+ const filename=path.join(root,'tools/check-logic.js');
+ const source=fs.readFileSync(filename,'utf8');
+ const {Script}=require('node:vm');
+ new Script(source,{filename});
+ const cases=source.search(/^const\s+scenarios\s*=/m),main=source.search(/^async\s+function\s+main\s*\(/m);
+ assert.ok(cases>=0&&main>cases,'missing scenario template or runner');
+ assert.doesNotMatch(source.slice(main),/^\s*T\s*\(\s*['"]/m,'place new rules inside the scenarios template, above main');
+});
