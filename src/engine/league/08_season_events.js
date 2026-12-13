@@ -337,10 +337,10 @@ function settlementCore(){
     const selfC=finSelfCover(gap,t.cash,ear);
     if(!t.indie&&gap-selfC>0){ support=Math.min(gap-selfC,supCap); inc.push(['모기업 지원(적자 보전)',support]); }
     if(selfC>0)fins_self[t.id]=Math.round(selfC);
-    /* AI 구단 부채 정리: 지원이 적자만 메우면 FA 보상금·방출 위약금으로 생긴 마이너스 현금이 영영 회복되지 않는다.
+    /* 구단 부채 정리(우리·AI 같은 규칙, finDebtRelief 19_budget): 지원이 적자만 메우면 FA 보상금·방출 위약금으로 생긴 마이너스 현금이 영영 회복되지 않는다.
        모기업이 부채의 45%를 갚아 준다(남은 지원 한도 + 30억까지, 독립구단은 투자사 증자 60억까지). 빚이 깊으면 FA 영입을 끊고 고액 선수를 넘기므로(aiDebtDump) 2~4년이면 0 근처로 돌아온다 */
-    let relief=0; if(t.id!==ME()&&t.cash+sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-capital<0){ const debt=-(t.cash+sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-capital);
-      relief=Math.round(t.indie?Math.min(debt*.45,6000):Math.max(Math.min(debt*.45,Math.max(0,supCap-support)+3000),b3Restrained(t,y)?Math.min(debt,Math.max(0,supCap-support)):0)); /* longrun 12-12: a club whose payroll is already within what it can afford (b3PayAfford) gets the rest of its debt cleared from unused support room; others keep the 45% rule */ if(relief>0){ inc.push([t.indie?'투자사 증자(부채 정리)':'모기업 지원(부채 정리)',relief]); support+=t.indie?0:relief; } }
+    /* cash-flat 12-13: the user club follows the same rule (it was AI only, so support that exactly covered a deficit left the user's negative cash unchanged for seasons). Not while the world is built (new worlds unchanged) */
+    let relief=0; if(t.id!==ME()||WORLD_BUILD<=0){ relief=finDebtRelief(t,y,t.cash+sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-capital,support,supCap); if(relief>0){ inc.push([t.indie?'투자사 증자(부채 정리)':'모기업 지원(부채 정리)',relief]); support+=t.indie?0:relief; } }
     /* 흑자 조정(사용자 11-12, 실제 KBO: 구단 자체 수익이 늘면 모기업 광고·지원금을 줄인다. 2024년 9개 모기업 구단 지원금 2,312억→2,215억, 자체 매출 3,835억→4,610억).
        시즌 흑자가 나면 모기업이 그만큼 광고·후원을 덜 집행한다(수익 우선 60%·홍보 50%·성적 우선 40%). 독립구단은 흑자 조정 대신 아래 투자사 배당 하나만(12-04 indieDivCalc).
        예전에는 흑자가 모두 구단 현금으로 쌓여 수십 년 플레이에서 한 해 수백억 흑자·현금이 생겼다 */

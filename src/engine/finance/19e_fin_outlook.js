@@ -14,7 +14,7 @@ const FOUT_SPENT={'감독 연봉':S=>S.mgr,'코치진 연봉':S=>S.coach,'부상
 /* scheduled cash movements between today and the horizon: [{d,l,v,c}] (c: conditional, not in the total) */
 function finOutEvents(hz){ const t=team(G.user), b=budget(), L=[], settled=!!(G.last&&G.last.y>=G.year), sd=Math.max(G.day,finYearEnd());
   if(settled||sd>hz)return {L,set:null};
-  const rows=[['올해 예상 수입',Math.round(b.I)],['모기업 지원(적자 보전)',Math.round(b.support||0)],['올해 예상 지출',-Math.round(b.E)],['대출 원금 상환',-Math.round(b.loanRep||0)],
+  const rows=[['올해 예상 수입',Math.round(b.I)],['모기업 지원(적자 보전)',Math.round(b.support||0)],[t.indie?'투자사 증자(부채 정리)':'모기업 지원(부채 정리)',Math.round(b.relief||0)],['올해 예상 지출',-Math.round(b.E)],['대출 원금 상환',-Math.round(b.loanRep||0)],
     [t.indie?'투자사 흑자 배당':'모기업 흑자 조정',-Math.round(b.backEst||0)],['모기업 유보금 회수',-Math.round(b.sweepEst||0)],['투자사 배당',-Math.round(b.divEst||0)]].filter(x=>x[1]);
   const net=Math.round(b.endCash-(t.cash||0)), rest=net-sum(rows.map(x=>x[1])); if(rest)rows.push(['기타 결산 조정',rest]); /* the rows add up to endCash exactly */
   L.push({d:sd,l:`${G.year} 시즌 결산`,v:net,rows});

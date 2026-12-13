@@ -24935,6 +24935,20 @@ T('[stat-real 12-13] Futures league PA survives departure and legacy totals, imp
     ok(__rngCalls()===n,'RNG');
   }finally{ G=old; }
 });
+/* cash-flat 12-13 (player report: user cash stuck at -25.35억 for several seasons). Deficit support covers exactly the season gap, so without the
+   settlement debt relief negative cash never moves. The relief was AI only; it now applies to the user club with the same rule (finDebtRelief). */
+const cf1213=(ai,cash)=>{ const B=f1120Base(ai), g=f1120Gap(B,1213).g, due=Math.max(0,8000-g), P=f1120Run(B,false,cash,due,1213), v=(L,pre)=>(L.find(x=>x[0].startsWith(pre))||[0,0])[1];
+  return {...P,g:P.gap,sup:v(P.f.inc,'모기업 지원(적자'),rel:v(P.f.inc,'모기업 지원(부채 정리)')}; };
+T('[cash-flat 12-13 재현] 적자 시즌에 모기업 지원이 적자만 메우면 우리 구단 마이너스 현금이 결산 뒤에도 그대로였다 [결산 부채 정리]',()=>{
+  const R=cf1213(false,-25350); ok(R.f.cash0===-25350,'준비 실패: 결산 전 현금 '+R.f.cash0); ok(R.sup>0&&R.sup<R.f.supCap,'준비 실패: 적자 보전이 한도 안이 아님 '+R.sup+'/'+R.f.supCap);
+  ok(R.rel>0,'우리 구단 부채 정리금이 없음(현금이 '+R.f.cash0+' 그대로 남는 원인) '+JSON.stringify(R.f.inc));
+  ok(R.f.cash>R.f.cash0,'결산 뒤 현금이 그대로이거나 줄어듦: '+R.f.cash0+' → '+R.f.cash); });
+T('[cash-flat 12-13 수정] 부채 정리는 우리·AI 같은 식이고, 재정 전망(budget endCash)도 같은 금액을 미리 보여 준다 [결산 부채 정리]',()=>{
+  for(const ai of [false,true]){ const who=ai?'AI':'우리', R=cf1213(ai,-25350), t=team(R.tid), pre=R.f.cash0+sum(R.f.inc.map(x=>x[1]))-R.rel-sum(R.f.exp.map(x=>x[1]))+(R.f.back||0)-(R.f.capital||0);
+    ok(R.rel>0,who+' 부채 정리 없음'); ok(R.rel===finDebtRelief(t,G.year,pre,R.sup,R.f.supCap),who+' 부채 정리 금액이 공통 식과 다름 '+R.rel+' vs '+finDebtRelief(t,G.year,pre,R.sup,R.f.supCap));
+    if(!ai){ ok(R.b&&R.b.relief>0,'재정 전망에 부채 정리가 없음'); ok(Math.abs(R.b.relief-R.rel)<=Math.max(300,R.rel*.1),'전망 부채 정리 '+R.b.relief+' / 실제 '+R.rel); } }
+  /* positive cash: nothing changes */
+  const P=cf1213(false,1000); ok(P.rel===0,'플러스 현금인데 부채 정리 '+P.rel); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

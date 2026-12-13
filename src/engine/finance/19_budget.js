@@ -55,6 +55,11 @@ function indieDivCalc(t,y,available,operating,owner){ const EN=ecoIdx(y+1); let 
   const rate=Math.max(0,Math.min(INDIE_DIV_MAX,(INDIE_DIV_RATE[own]??INDIE_DIV_RATE.pr)+(t.id===ME()&&HARD()?.1:t.id===ME()&&SOFT()?-.05:0)));
   const avail=Math.round(available), ex=Math.max(0,avail-res), prof=Math.max(0,Math.round(operating)), raw=Math.round(ex*rate), div=Math.min(raw,prof);
   return {div,res,ops,camp,hold,avail,ex,rate,prof,capped:div<raw}; }
+/* Settlement debt relief (08_season_events; budget() uses it for endCash). pre: cash after the season's books with deficit support, before relief and loan principal.
+   Parent pays 45% of the debt (unused support room + 3000; independent: investor capital up to 6000); a club whose payroll is within b3PayAfford gets the rest cleared from unused room (longrun 12-12).
+   Same rule for the user and AI clubs (cash-flat 12-13). No RNG */
+function finDebtRelief(t,y,pre,support,supCap){ if(!(pre<0))return 0; const debt=-pre, room=Math.max(0,supCap-support);
+  return Math.round(t.indie?Math.min(debt*.45,6000):Math.max(Math.min(debt*.45,room+3000),b3Restrained(t,y)?Math.min(debt,room):0)); }
 /* 적자 자체 충당(결산·예산 전망 공통): 보유 현금 30억 초과분의 절반까지. 아직 쓰지 않은 우승 포상 FA 특별 자금(ear)은 보유 현금에서 뺀다(11-20) */
 function finSelfCover(gap,cash,ear=0){ return gap>0?Math.min(gap,Math.max(0,cash-(ear||0)-3000)*.5):0; }
 /* 다음 시즌 모기업 지원 한도 축소(결산): 현금(특별 자금 제외)이 50억(경제 지수)을 넘는 부분의 35~60%. 그해 구단 현금으로 적자를 메웠으면 그만큼 덜 줄인다(구단주 11-20 ①) */
@@ -98,8 +103,9 @@ function budget0(){ const EY=sponSeason(); /* 예산표 전체를 그 시즌 경
   /* 독립구단은 모기업이 없어 늘어난 수입이 곧 쓸 수 있는 돈이다: 스폰서 계약·관중 증가가 예산 여유에 바로 들어간다(플레이 테스트 11-13: 연 77억 스폰서 뒤에도 두 달 그대로) */
   const IL=t.indie?I:(lock?lock.I:I), capL=lock?lock.capB+grantNow:cap, goalL=t.indie?0:(lock?Math.round(lock.gf*lock.capB)+grantNow:goalSup);
   const gapL=E-IL, selfCL=finSelfCover(gapL,cash,ear), needL=gapL-selfCL;
-  const returns=financeCashReturns(G.user,EY,cash-LD.rep,I+support-E,{capital,ear,owner:financeSeasonOwner(G.user,EY).owner});
-  return {exp,inc,E,I,gap,cap,support,selfC,goalSup:goalL,goalFrac:lock?lock.gf:gfW,grant:t.indie?0:grantNow,cash:t.cash,endCash:returns.endCash,loanRep:LD.rep,loanInt:LD.int,ear,divEst:returns.div,sweepEst:returns.sweep,backEst:returns.back,capital, /* 결산과 같은 흑자 조정·유보금·배당을 거친 기말 현금이다. */
+  const relief=finDebtRelief(t,EY,cash+I+support-E-capital,support,cap); /* settlement debt relief, same rule as 08_season_events */
+  const returns=financeCashReturns(G.user,EY,cash-LD.rep,I+support+relief-E,{relief,capital,ear,owner:financeSeasonOwner(G.user,EY).owner});
+  return {exp,inc,E,I,gap,cap,support,selfC,goalSup:goalL,goalFrac:lock?lock.gf:gfW,grant:t.indie?0:grantNow,cash:t.cash,endCash:returns.endCash,relief,loanRep:LD.rep,loanInt:LD.int,ear,divEst:returns.div,sweepEst:returns.sweep,backEst:returns.back,capital, /* 결산과 같은 흑자 조정·유보금·배당을 거친 기말 현금이다. */
     lockI:IL, selfCL, extra:Math.round(I-IL), lockD:lock?lock.d:null, capLock:capL, goalLive:goalSup,
     roomGoal:goalL-needL, roomCap:capL-needL, roomMax:capL-gapL+Math.max(0,cash), rem, indie:!!t.indie, trust:t.trust,
     fR,fRoom:Math.max(0,fR-fs),fUsed:sum(fStayOf(G.user).filter(p=>p.foreign==='용병').map(p=>fRe(p)?p.newSal+(p.fInc||0):fCommit(p))), fCap:fCap(G.user), aUsed:sum(fStayOf(G.user).filter(p=>p.foreign==='아시아').map(p=>fRe(p)?p.newSal:p.sal)), ci}; }
