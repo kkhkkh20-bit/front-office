@@ -24791,9 +24791,10 @@ T('[review2-money 12-13] F3 모기업 구단은 기존 대출을 보되 새 대�
 T('[review2-money 12-13] C1 외국인 2년 계약은 공용 계약 문구와 상세 화면에 실제 두 시즌을 표시한다',()=>{
   fresh(); const p={...foreignOf(G.user)[0],team:G.user,foreign:'용병',sal:900,fMulti:G.year+1,faC:false,extNext:null};
   const view=globalThis.__w1202Src('src/ui/players/39_player_sheet.js',['ctKvHtml']);
-  const html=eval('(function(){const ctMoneyKv=()=>"",ctClauseTxt=()=>""; '+view+'; return ctKvHtml(p); })()');
+  const frame=globalThis.__w1202Src('src/ui/players/39e_profile_tabs.js',['pfContractFrame']);
+  const html=eval('(function(){const ctMoneyKv=()=>"",ctClauseTxt=()=>"",pfPayShare=()=>null,pfCtMenu=()=>"",hasAgent=()=>false; '+view+frame+'; return pfContractFrame(p); })()');
   const years=G.year+'~'+(G.year+1);
-  ok(ctText(p).includes('2년 계약')&&ctText(p).includes(years)&&html.includes(years),'실제 계약 기간 '+ctText(p));
+  ok(ctText(p).includes('2년 계약')&&ctText(p).includes(years)&&html.includes(years)&&html.includes('<span>계약 만료</span><b>'+(G.year+1)+'시즌'),'실제 계약 기간 '+ctText(p));
   const grid=globalThis.__w1202Src('src/ui/players/25_squad_glance.js',['cgCell']);
   const cell=eval('(function(){ '+grid+'; return cgCell(p,1,G.year); })()');
   ok(cell.t==='fix'&&cell.v===p.sal,'계약 표에서 2년차는 확정 연봉');
