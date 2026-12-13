@@ -31,6 +31,33 @@ function wsStackJump(deck,panel){ if(deck._wsJ)deck._wsJ.stop(true); let live=tr
   if(typeof ResizeObserver!=='undefined'){ ro=new ResizeObserver(()=>aim()); ro.observe(deck); [...deck.children].forEach(c=>ro.observe(c)); }
   ['touchstart','wheel','keydown','pointerdown'].forEach(t=>addEventListener(t,user,{capture:true,passive:true}));
   tEnd=setTimeout(()=>{ aim(); J.stop(); },1200); }
+// A pinned strip is a table of contents. Track the card that owns the
+// top of the deck even on a direct link or a manual swipe. Keep all cards in the DOM.
+function wsStackLocation(deck,nav,links){
+  let current,queued=false;
+  nav.classList.add('stk-track');
+  function update(){
+    queued=false;
+    if(!deck.isConnected||!deck.clientHeight)return;
+    const top=deck.getBoundingClientRect().top+8;
+    const end=deck.scrollTop>0&&deck.scrollHeight-deck.clientHeight-deck.scrollTop<2;
+    let index=end?links.length-1:0;
+    while(index+1<links.length&&links[index+1][0].getBoundingClientRect().top<=top)index++;
+    const button=links[index][1];
+    if(button===current)return;
+    if(current)current.removeAttribute('aria-current');
+    current=button;
+    button.setAttribute('aria-current','location');
+    if(nav.scrollWidth>nav.clientWidth){
+      const rect=button.getBoundingClientRect(),view=nav.getBoundingClientRect();
+      const distance=Math.min(0,rect.left-view.left)+Math.max(0,rect.right-view.right);
+      if(distance)nav.scrollLeft+=distance*(nav.clientWidth/view.width);
+    }
+  }
+  function schedule(){if(!queued){queued=true;requestAnimationFrame(update);}}
+  deck.addEventListener('scroll',schedule,{passive:true});
+  schedule();
+}
 function wsStackOn(host,root,main){ return !host&&root===main&&matchMedia('(max-width:699px)').matches; } /* phone stacked cards (owner 12-04) */
 function twPager(){ if(typeof document==='undefined')return; const focus=twPagerFocusKeep(),narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
   const TL=[]; /* 성능(11-18): 먼저 모든 표를 원래대로 되돌리고(쓰기), 넘치는지 한꺼번에 잰 뒤(읽기 한 번), 넘치는 표만 나눈다. 표마다 쓰기·읽기를 번갈아 화면 배치를 여러 번 다시 계산했다 */
@@ -160,9 +187,12 @@ function workspaceFit(host){
     if(panels.some(panel=>panel.hasAttribute('data-ws-fixed')))deck.setAttribute('data-ws-fixed','');
     deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
     { const pk=key+':stack', pos=positions[pk]; if(pos){ deck.scrollTop=pos[0]; wsPosRetry(deck,pos); } deck.addEventListener('scroll',()=>{ if(wsKeepPos())positions[pk]=[deck.scrollTop,deck.scrollLeft]; },{passive:true}); } /* back from a player/detail returns to the same place */
-    if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set();
-      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b); });
-      if(nav.children.length>1)deck.before(nav); }
+    if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set(),links=[];
+      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b);links.push([panel,b]); });
+      if(nav.children.length>1){
+        deck.before(nav);
+        if(deck.hasAttribute('data-ws-fixed'))wsStackLocation(deck,nav,links);
+      } }
     return; }
   panels.forEach((panel,index)=>{
     deck.append(panel);panel.classList.add('ws-panel');

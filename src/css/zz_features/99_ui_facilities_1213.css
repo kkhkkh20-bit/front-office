@@ -224,7 +224,7 @@
    background:var(--fr-open)!important;box-shadow:inset 3px 0 0 var(--venue-edge);font-weight:700;
  }
  #app .venue-bus-rows button+button{margin-top:var(--hairline)}
- #app #fci-bus .dnote{margin-block:var(--space-2) 0;line-height:1.5;word-break:keep-all}
+ #app #fci-bus .dnote{padding-block-start:var(--space-2);line-height:1.5;word-break:keep-all;text-wrap:pretty}
  #app .stadx .stadx-o>.row.between{
    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(72px,30%);
    gap:var(--space-2);align-items:center;

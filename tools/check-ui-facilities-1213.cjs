@@ -74,6 +74,7 @@ async function exercise(app,w){
           const deck=el.closest('.ws-stack'),panel=el.closest('.ws-panel');
           return Math.abs(panel.getBoundingClientRect().top-deck.getBoundingClientRect().top)<6;
         }),'jump chip missed '+title);
+        assert.equal(await jump.getAttribute('aria-current'),'location','active jump '+title);
       }
       if(await card.locator('.venue-mini-desc').count())await act(card.locator('.venue-expand'));
     }else{
@@ -174,6 +175,8 @@ async function exercise(app,w){
         const r=t.getBoundingClientRect(),d=t.closest('.ws-stack').getBoundingClientRect();
         return r.top<d.bottom&&r.bottom>d.top;
       }),'attendance jump missed the table');
+      assert.equal(await page.locator('nav.stk-jump [aria-current=location]').innerText(),'관중 비교');
+      if(w>=390)assert(await page.locator('nav.stk-jump').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'facility jump strip cut');
       await capture('attendance');
     }
     await page.evaluate(()=>{
