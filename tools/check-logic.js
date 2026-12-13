@@ -5364,7 +5364,7 @@ T('[피드백 11-08d] 구단주 자금 요청: 사유와 상황으로 가능성�
     ok(lo.lineNo.includes('9위'),'반려 대사에 순위 이유가 없음: '+lo.lineNo); ok(hi.pur&&hi.pur.k==='boost'&&hi.until===tradeDL(),'우승 보강 목적·기한');
   }finally{ uRank=u0; }
   const fa=ownWhy('fa',1000); ok(fa.block&&!fa.pur,'시즌 중 FA 영입 자금 요청이 열림 '+fa.p.toFixed(2)); /* 검수 11-09zzd: 낮은 확률이 아니라 요청 자체를 막는다 */
-  t.cash=5000; const df=ownWhy('deficit',1000); ok(df.p<.2,'적자도 아닌데 적자 보전이 쉬움 '+df.p.toFixed(2));
+  t.cash=5000; const df=ownWhy('deficit',1000); ok(df.block||df.p<.2,'적자도 아닌데 적자 보전이 쉬움 '+df.p.toFixed(2)); /* 12-13: was p<.2 (near-certain refusal that used a request); now blocked before asking, which is stricter */
   t.cash=-3000; t.trust=30; const df2=ownWhy('deficit',1000); t.trust=70; const df3=ownWhy('deficit',1000); ok(df3.p>df2.p+.25,'신뢰 낮을 때 적자 보전이 더 어려워야 함 '+df2.p.toFixed(2)+' '+df3.p.toFixed(2));
   G.day=KD(12,10); ok(!!ownWhy('frep',500).block,'비시즌 외국인 교체 자금이 열림');
   G.day=G.cal.open+40; t.trust=60; t.cash=1000; const r=ownerAskWhy('dev',1000); ok(/^(승인|반려)/.test(r.msg)&&r.said&&r.said.length>5,'대답 없음: '+JSON.stringify(r.msg)); const g=grants()[0]; ok(g.why==='dev'&&g.by==='gm','사유 기록');
@@ -24831,6 +24831,25 @@ T('[sal-grv 1212 계약] AI 인상 합의에 같은 감점 · 확정 인상 뒤 
     delete p.extNext; woWeek(t,[p],reg); ok(p.grv.sal>before,'연장 합의가 없으면 저연봉 불만이 쌓여야 함'); }
   finally{ marketSal=mv0; p.extNext=agreement; }
 });
+T('[12-13 적자 보전금] 재정 적자 메우기 승인금은 보유 현금에 바로 들어가고(구멍만큼), 다른 사유는 예산으로, AI도 같은 길 [deficit-cash-1213]',()=>{ fresh(); const t=team(G.user); ok(b3Of(G.user),'준비 실패: 예산 없음'); const oP=ownAskP; ownAskP=()=>1; try{
+  G.grants=[]; t.cash=-17844; t.trust=70; const b0=b3Row(G.user,'o').a, c0=t.cash, s0=supportCap(t);
+  const r=ownerAskWhy('deficit',3000); ok(r.ok,'승인 안 됨 '+r.msg); ok(t.cash===c0+3000,'적자 보전금이 현금에 안 들어감 '+c0+' -> '+t.cash); ok(b3Row(G.user,'o').a===b0,'적자 보전금이 운영비 예산으로 감'); ok(supportCap(t)===s0,'지원 한도까지 늘어 같은 구멍을 두 번 메움');
+  ok(r.msg.includes('보유 현금 +'+money(3000)),'승인 문구에 행선지 없음: '+r.msg); ok(grantCashIn()===3000,'수입·지출에 적자 보전금 없음'); ok(finOutlook().cash===t.cash,'재정 전망 보유 현금 다름');
+  G.grants=[]; t.cash=-1000; const b1=b3Row(G.user,'o').a; const r2=ownerAskWhy('deficit',3000); ok(r2.ok&&t.cash===0&&b3Row(G.user,'o').a===b1+2000,'구멍을 넘는 몫 처리 '+t.cash+' '+(b3Row(G.user,'o').a-b1)); ok(r2.msg.includes('운영비 예산 +'+money(2000)),'넘는 몫 문구 '+r2.msg);
+  G.grants=[]; t.cash=-17844; const b2=b3Row(G.user,'o').a; const r3=ownerAskWhy('dev',1000); ok(r3.ok&&t.cash===-17844&&b3Row(G.user,'o').a===b2+1000,'다른 사유는 예산 '+t.cash); ok(r3.msg.includes('운영비 예산 +'+money(1000)),'다른 사유 문구에 행선지 없음: '+r3.msg);
+ }finally{ ownAskP=oP; }
+  const a=G.teams.find(x=>x.id!==G.user&&!x.indie); let ar=null, ac=0; for(let i=0;i<40;i++){ a.ownAsk=[]; a.cash=-4000; a.trust=90; a.owner='pr'; delete a.grant; ar=aiOwnerAsk(a,'mid'); if(ar&&ar.ok)break; } ok(ar&&ar.ok,'AI 적자 요청 승인 안 됨');
+  ok(a.cash===-4000+ar.amt,'AI 적자 보전금이 현금에 안 들어감 '+a.cash); ok(!a.grant||a.grant.amt===0,'AI 적자 보전금이 지원 한도로 감'); ok(a.ownAsk[a.ownAsk.length-1].cash===ar.amt,'AI 기록 없음'); });
+T('[12-13 예산 전용 상한] 건당 최대를 넘는 전용·적자 없는 적자 보전 요청은 횟수를 쓰지 않고 막히며, 화면 손잡이는 건당 최대에서 멈추고, 독립구단 내부 전용은 승인·횟수가 없다(AI 같음) [budget-move-1213]',()=>{
+  const [u,a]=ownerRealFixture(), id=u.id, rng=__rngCalls(); u.trust=60; const cap=ownerMoveCap(u.b3), n0=ownerMovesUsed(u.b3.cx);
+  const why=ownerTransfer(id,'s','o',cap+100); ok(why&&why.includes(money(cap)),'건당 최대 안내 없음: '+why); ok(ownerMovesUsed(u.b3.cx)===n0,'거절된 전용이 횟수를 씀');
+  const R0=b3OpsRange(id); ok(R0.hi-R0.mo<=cap&&R0.mo-R0.lo<=cap,'운영비 범위가 건당 최대를 넘음');
+  const S=b3Split(id); if(S&&S.cx&&!S.cx.lock)ok(S.oHi-S.o<=cap&&S.o-S.oLo<=cap,'예산 조정 손잡이가 건당 최대를 넘음');
+  a.trust=60; a.b3.cx.moves=[]; ok(!ownerTransfer(a.id,'s','o',100)&&!ownerTransfer(a.id,'o','s',100)&&!!ownerTransfer(a.id,'s','o',100)&&ownerMovesUsed(a.b3.cx)===OWNER_MOVE_LIMIT,'AI 횟수 규칙 다름');
+  const R1=b3OpsRange(a.id); ok(R1.no&&R1.hi===R1.mo&&R1.lo===R1.mo,'횟수를 다 쓴 AI 범위가 열려 있음');
+  a.indie=true; a.trust=10; const s0=b3Left(a.id,'s'); ok(!ownerTransfer(a.id,'s','o',Math.min(s0,cap+100)),'독립구단 내부 전용이 막힘'); ok(ownerMovesUsed(a.b3.cx)===OWNER_MOVE_LIMIT,'독립구단 전용이 승인 횟수로 셈'); delete a.indie;
+  ok(__rngCalls()===rng,'주 난수 사용');
+  fresh(); const t=team(G.user); t.cash=5000; G.grants=[]; const n1=grants().length; const r=ownerAskWhy('deficit',1000); ok(!r.ok&&r.w&&r.w.block&&grants().length===n1&&ownAskLeft(),'적자 없는 적자 보전 요청이 횟수를 씀'); });
 T('[inbox-1213] 중요도는 기한과 요청부터 보고 일반 보고는 참고로 분류한다',()=>{
   fresh();
   const r=(kind,subj,extra={})=>mailImportance({kind,subj,...extra});
@@ -25127,6 +25146,37 @@ T('[delegate-fa-1213] 위임 영입 자리 정리는 마무리캠프 뒤에 곁 
   ok(roster()!==before&&G.fa.delegateRoom===t.id&&rosterProj(t.id)<=ROSTER_MAX-3,'캠프 뒤 자리 정리 미실행');
   ok(G.fa.results.length===0&&__rngCalls()===calls&&__rngState()===rng,'자리 정리에 주 난수를 사용하거나 계약을 기록함');
 });
+T('[cash-flat 12-13] negative cash receives the shared debt recovery for user and AI without RNG',()=>{
+  fresh();const a=team(G.user),b=G.teams.find(t=>t.id!==G.user&&!t.indie),old=b3Restrained,n=__rngCalls();
+  try{b3Restrained=()=>false;const x=financeDebtRelief(a,G.year,-2535,0,1000,5000),y=financeDebtRelief(b,G.year,-2535,0,1000,5000);ok(x===1141&&x===y,'debt recovery '+x+'/'+y);ok(financeDebtRelief(a,G.year,1000,0,1000,5000)===0,'positive cash');ok(__rngCalls()===n,'main RNG');}finally{b3Restrained=old;}
+});
+T('[cash-flat 12-13] actual settlement explanation reads old books idempotently',()=>{
+  fresh();const old=G.last,n=__rngCalls();try{G.last={y:G.year,fins:{[G.user]:{cash0:-2535,cash:-1394,inc:[['입장 수입',1000],['모기업 지원(적자 보전)',1000],['모기업 지원(부채 정리)',1141]],exp:[['구단 운영비',2000]]}}};const s=JSON.stringify(G),a=finOutSettlement(),b=finOutSettlement();ok(a.before===-2535&&a.after===-1394&&a.income===1000&&a.expense===2000&&a.parent===2141,'book totals');ok(JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify(G)===s&&__rngCalls()===n,'read changed state');delete G.last.fins[G.user].cash0;ok(finOutSettlement().before===null,'unknown old opening cash');}finally{G.last=old;}
+});
+T('[cash-flat 12-13] recovery caps, independent capital and world build preserve policy',()=>{
+  fresh();const a=team(G.user),old=b3Restrained,n=__rngCalls(),indie=a.indie,w=WORLD_BUILD;
+  try{
+    b3Restrained=()=>false;
+    ok(financeDebtRelief(a,G.year,-25000,-4000,5000,5000)===3000,'cap overflow');
+    b3Restrained=()=>true;
+    ok(financeDebtRelief(a,G.year,-2535,0,1000,5000)===2535,'restrained payroll');
+    a.indie=true;ok(financeDebtRelief(a,G.year,-25000,0,0,0)===6000,'independent capital cap');
+    WORLD_BUILD=1;ok(financeDebtRelief(a,G.year,-2535,0,1000,5000)===0,'founding world');
+    ok(__rngCalls()===n,'main RNG');
+  }finally{a.indie=indie;b3Restrained=old;WORLD_BUILD=w;}
+});
+T('[cash-flat 12-13] negative user cash is settled once and debt recovery enters the actual ledger',()=>{
+  fresh();simTo(()=>G.ps&&G.ps.done);const old=supportCap,restrained=b3Restrained,t=team(G.user);
+  try{
+    delete G.last;delete G.hoL;G.unemp=false;t.indie=false;t.trust=100;t.cash=-1000000;supportCap=()=>0;b3Restrained=()=>false;
+    settlement();const f=G.last.fins[t.id],row=f.inc.find(x=>x[0]==='모기업 지원(부채 정리)');
+    ok(row&&row[1]===3000,'user excluded from debt recovery');
+    ok(!G.unemp,'fixture must retain its GM through settlement');
+    ok(f.cash0===-1000000&&f.cash===t.cash,'cash history '+JSON.stringify({opening:f.cash0,closing:f.cash,actual:t.cash,tid:t.id,user:G.user,unemp:G.unemp}));
+    const s=JSON.stringify(G),n=__rngCalls();settlement();
+    ok(JSON.stringify(G)===s&&__rngCalls()===n,'double settlement');
+  }finally{supportCap=old;b3Restrained=restrained;}
+});
 T('[stat-real 12-13] wRC+ uses real PA including sacrifices, wOBA keeps its own denominator',()=>{
   const old=G,n=__rngCalls(),y=2026;
   try{
@@ -25154,6 +25204,20 @@ T('[stat-real 12-13] Futures league PA survives departure and legacy totals, imp
     ok(__rngCalls()===n,'RNG');
   }finally{ G=old; }
 });
+/* cash-flat 12-13 (player report: user cash stuck at -25.35억 for several seasons). Deficit support covers exactly the season gap, so without the
+   settlement debt relief negative cash never moves. The relief was AI only; it now applies to the user club with the same rule (finDebtRelief). */
+const cf1213=(ai,cash)=>{ const B=f1120Base(ai), g=f1120Gap(B,1213).g, due=Math.max(0,8000-g), P=f1120Run(B,false,cash,due,1213), v=(L,pre)=>(L.find(x=>x[0].startsWith(pre))||[0,0])[1];
+  return {...P,g:P.gap,sup:v(P.f.inc,'모기업 지원(적자'),rel:v(P.f.inc,'모기업 지원(부채 정리)')}; };
+T('[cash-flat 12-13 재현] 적자 시즌에 모기업 지원이 적자만 메우면 우리 구단 마이너스 현금이 결산 뒤에도 그대로였다 [결산 부채 정리]',()=>{
+  const R=cf1213(false,-25350); ok(R.f.cash0===-25350,'준비 실패: 결산 전 현금 '+R.f.cash0); ok(R.sup>0&&R.sup<R.f.supCap,'준비 실패: 적자 보전이 한도 안이 아님 '+R.sup+'/'+R.f.supCap);
+  ok(R.rel>0,'우리 구단 부채 정리금이 없음(현금이 '+R.f.cash0+' 그대로 남는 원인) '+JSON.stringify(R.f.inc));
+  ok(R.f.cash>R.f.cash0,'결산 뒤 현금이 그대로이거나 줄어듦: '+R.f.cash0+' → '+R.f.cash); });
+T('[cash-flat 12-13 수정] 부채 정리는 우리·AI 같은 식이고, 재정 전망(budget endCash)도 같은 금액을 미리 보여 준다 [결산 부채 정리]',()=>{
+  for(const ai of [false,true]){ const who=ai?'AI':'우리', R=cf1213(ai,-25350), t=team(R.tid), pre=R.f.cash0+sum(R.f.inc.map(x=>x[1]))-R.rel-sum(R.f.exp.map(x=>x[1]))+(R.f.back||0)-(R.f.capital||0);
+    ok(R.rel>0,who+' 부채 정리 없음'); ok(R.rel===finDebtRelief(t,G.year,pre,R.sup,R.f.supCap),who+' 부채 정리 금액이 공통 식과 다름 '+R.rel+' vs '+finDebtRelief(t,G.year,pre,R.sup,R.f.supCap));
+    if(!ai){ ok(R.b&&R.b.relief>0,'재정 전망에 부채 정리가 없음'); ok(Math.abs(R.b.relief-R.rel)<=Math.max(300,R.rel*.1),'전망 부채 정리 '+R.b.relief+' / 실제 '+R.rel); } }
+  /* positive cash: nothing changes */
+  const P=cf1213(false,1000); ok(P.rel===0,'플러스 현금인데 부채 정리 '+P.rel); });
 T('[위임 12-13] 쉬운 진행은 새 위임(드래프트·감독 빈자리·정원 정리)을 기본으로 켜고, 직접 진행이나 따로 끈 항목은 그대로 둔다',()=>{ fresh(); const K=['draft','mvac','rost'];
   G.auto={}; G.autoMode='easy'; ok(K.every(k=>autoOn(k)),'쉬운 진행 옛 저장에서 새 위임이 꺼짐'); autoSet('draft',false); ok(!autoOn('draft')&&autoOn('mvac'),'따로 끈 항목이 다시 켜짐');
   G.auto={}; G.autoMode='self'; ok(!K.some(k=>autoOn(k)),'직접 진행인데 새 위임이 켜짐'); autoAll(true); ok(K.every(k=>autoOn(k)),'모두 맡기기에서 빠짐');

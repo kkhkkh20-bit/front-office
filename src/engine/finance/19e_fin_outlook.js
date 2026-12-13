@@ -14,13 +14,20 @@ const FOUT_SPENT={'감독 연봉':S=>S.mgr,'코치진 연봉':S=>S.coach,'부상
 /* scheduled cash movements between today and the horizon: [{d,l,v,c}] (c: conditional, not in the total) */
 function finOutEvents(hz){ const t=team(G.user), b=budget(), L=[], settled=!!(G.last&&G.last.y>=G.year), sd=Math.max(G.day,finYearEnd());
   if(settled||sd>hz)return {L,set:null};
-  const rows=[['올해 예상 수입',Math.round(b.I)],['모기업 지원(적자 보전)',Math.round(b.support||0)],['올해 예상 지출',-Math.round(b.E)],['대출 원금 상환',-Math.round(b.loanRep||0)],
+  const rows=[['올해 예상 수입',Math.round(b.I)],['모기업 지원(적자 보전)',Math.round(b.operatingSupport??b.support??0)],[t.indie?'투자사 증자(부채 정리)':'모기업 지원(부채 정리)',Math.round(b.relief||0)],['올해 예상 지출',-Math.round(b.E)],['대출 원금 상환',-Math.round(b.loanRep||0)],
     [t.indie?'투자사 흑자 배당':'모기업 흑자 조정',-Math.round(b.backEst||0)],['모기업 유보금 회수',-Math.round(b.sweepEst||0)],['투자사 배당',-Math.round(b.divEst||0)]].filter(x=>x[1]);
   const net=Math.round(b.endCash-(t.cash||0)), rest=net-sum(rows.map(x=>x[1])); if(rest)rows.push(['기타 결산 조정',rest]); /* the rows add up to endCash exactly */
   L.push({d:sd,l:`${G.year} 시즌 결산`,v:net,rows});
   const y=G.year; for(const o of t.cityOb||[]){ if(facCityActive(o,y)&&!(o.lastY>=y)&&o.prog>0)L.push({d:sd,l:`${(typeof c476GrantCity==='function'&&c476GrantCity(t,o))||'지자체'} 시설 협약 분담금`,v:-Math.round(o.prog)}); }
   const D=t.facSpon; if(D&&y>D.y0&&!(D.lastY>=y)&&D.paid!=null&&D.paid<D.help){ const a=Math.min(D.help-D.paid,y>=D.y1&&!D.miss?D.help-D.paid:Math.round(D.help/FAC_SPON.yrs)); if(a>0)L.push({d:sd,l:`${D.n} 명명권 후원금(성적·관중 조건 충족 시)`,v:Math.round(a),c:1}); }
   return {L,set:sd}; }
+/* Most recent actual settlement, without changing either the ledger or an old save. */
+function finOutSettlement(tid=G.user){
+  const h=[G.last,...(G.history||[]).slice().reverse()].find(x=>x&&x.fins?.[tid]);
+  if(!h)return null;
+  const f=h.fins[tid],parent=sum((f.inc||[]).filter(x=>finCatI(x[0])==='par').map(x=>x[1]));
+  return {y:h.y,income:sum((f.inc||[]).map(x=>x[1]))-parent,expense:sum((f.exp||[]).map(x=>x[1])),parent,before:Number.isFinite(f.cash0)?f.cash0:null,after:Number.isFinite(f.cash)?f.cash:null};
+}
 function finOutlook(){ if(!G||G.unemp||!team(G.user))return null; const t=team(G.user), hz=finOutHorizon(G.day), cash=Math.round(t.cash||0), E=finOutEvents(hz);
   const months=[]; { const a=dobj(G.day); let y=a.y, m=a.m, run=cash; for(let i=0;i<14;i++){ const s=Math.max(G.day,dnum(y,m,1)), e=Math.min(hz,dnum(m===12?y+1:y,m===12?1:m+1,1)-1); if(s>hz)break;
     const ev=E.L.filter(x=>x.d>=s&&x.d<=e); run+=sum(ev.filter(x=>!x.c).map(x=>x.v)); months.push({y,m,ev,end:run}); m++; if(m>12){ m=1; y++; } } }
