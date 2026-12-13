@@ -22453,7 +22453,7 @@ T('[winter-start 12-12] 사람·AI 같은 겨울 규칙: 우리 구단도 감독
 T('[winter-start 12-12] 첫 시즌 안내는 겨울 순서(보류 명단 → FA → 외국인 → 연봉 → 캠프)로 시작하고, 쉬움·보통은 맡기기',()=>{
   winGame();
   ok(G.tut&&G.tut.win===NEW_GAME_YEAR&&!G.tut.done,'겨울 안내');
-  ok(JSON.stringify(tutList().map(s=>s.k))===JSON.stringify(['welcome','hold','fa','foreign','sal','go']),'단계 순서');
+  ok(JSON.stringify(tutList().map(s=>s.k))===JSON.stringify(['welcome','hold','fa','foreign','sal','go','med','dev','lineup']),'단계 순서'); /* old→new (onboarding 12-12): in-season steps med·dev·lineup continue after opening day */
   const w=G.mail.find(m=>m.subj==='단장님, 취임을 축하드립니다'); const ix=['보류 명단','FA 시장','외국인','연봉 협상','스프링캠프'].map(k=>w?w.body.indexOf(k):-1); ok(ix.every((v,i)=>v>=0&&(i===0||v>ix[i-1])),'첫 소식에 겨울 순서');
   tutTick(); ok(!G.tut.done&&G.tut.step===1,'정규시즌이 끝난 뒤여도 안내가 끝나지 않음');
   const h=G.mail.find(m=>m.subj==='먼저 보류 명단을 정리해 주세요'); ok(h&&h.acts.some(a=>a.a==='winHold'),'보류 명단 맡기기 버튼');
