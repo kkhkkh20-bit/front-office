@@ -1,7 +1,11 @@
 /* ===== 업무 맡기기: 반복 업무를 직접 할지 비서·팀장에게 맡길지 고른다 =====
  맡기면 스태프가 '무난한' 선택을 한다. 직접 하면 더 좋은 결과를 낼 수 있다(예: 맡긴 연봉 협상은 요구액과 산정안의 중간쯤에서 합의, 맡긴 외국인 재계약은 기준선보다 4% 더 주고 잡음).
  큰 결정(드래프트·트레이드 협상·FA·단장 계약·협회 표결)은 직접 한다. */
+const DELEGATE_MARKET_DEFAULTS={domfa:true, ownct:true, aitrade:false};
 const AUTO_AREAS=[
+  ['domfa','국내 FA 영입','운영팀이 다른 구단과 같은 예산과 한도로 국내 FA에 입찰합니다. 등록 자리가 부족하면 방출 또는 육성 전환으로 자리를 마련합니다. 직접 낸 제안은 단장이 결정합니다.'],
+  ['ownct','우리 선수 재계약·연장','운영팀이 다른 구단과 같은 기준으로 우리 FA의 잔류 조건을 제시하고 시즌 뒤 다년 연장을 협상합니다.'],
+  ['aitrade','트레이드','운영팀이 다른 구단과 동일한 거래 관문을 거쳐 선수를 교환하고, 성사 소식은 소식함에 보냅니다.'],
   ['sal','국내 연봉 협상','운영팀이 산정안과 요구액의 중간쯤을 제시하고 1월 5일에 확정합니다. 직접 하면 산정안에 더 가깝게 맞출 수 있습니다.'],
   ['fre','외국인 재계약','운영팀이 지난 시즌 WAR 1.5 이상이거나 종합 능력 {55} 이상(선수 화면과 같은 척도)인 선수만 잡습니다. 제시액은 선수가 받아들이는 재계약 하한보다 4% 더(보통 수만 달러)이고, 나머지는 보류권을 쥔 채 결별합니다. 외국인 총액 한도를 넘으면 능력이 낮은 선수부터 정리합니다.'],
   ['fhire','외국인 영입·교체','운영팀이 다른 구단과 같은 기준으로 외국인과 아시아쿼터를 영입하고 부상·부진에 따른 교체를 검토합니다. 직접 진행 중인 협상은 단장이 마무리합니다.'],
@@ -20,7 +24,7 @@ const AUTO_AREAS=[
   ['fall','가을 교육리그 자동 신청','신청 기간(9월 1일~10월 10일)에 아직 정하지 않았으면 육성팀이 참가를 신청합니다. 쓸 수 있는 돈 안에서 효과가 큰 일본 미야자키(3억)를, 모자라면 국내 울산(6천만)을 고르고, 25세 이하 참가 선수가 없거나 돈이 모자라면 신청하지 않습니다. AI 구단과 같은 기준이고 비용은 직접 할 때와 같습니다. 직접 정한 참가·불참은 바꾸지 않습니다.'],
   ['ovsb','해외 연수 일괄 신청','고른 연수가 신청 기간이면 월요일에 기본 선택(25세 이하·더 클 여지가 큰 순, 입대 예정·상무 지원·부상 제외)으로 남은 자리를 채웁니다. 프로그램마다 한 해 한 번이고 비용은 직접 할 때와 같습니다. 프로그램은 육성 > 해외연수에서 고릅니다.']];
 /* 국사왕 제안 자동화: 따로 켜야만 돈다(모두 맡기기에 넣지 않는다). 비용·횟수 제한·효과는 손으로 할 때와 같은 함수를 쓴다 */
-const AUTO_OPTIN=new Set(['schg','sisv','stalk','ovsb','fall']);
+const AUTO_OPTIN=new Set(['aitrade','schg','sisv','stalk','ovsb','fall']);
 const AUTO_SCOPE={schg:()=>[...new Set(Object.values(schList()).map(S=>S.area))],sisv:()=>Object.keys(OCN),ovsb:()=>OVSK};
 function autoScope(k){ const v=G&&G.auto&&G.auto[k]; return Array.isArray(v)?v.filter(x=>AUTO_SCOPE[k]().includes(x)):[]; }
 function autoScopeToggle(k,x){ if(!AUTO_SCOPE[k]||!AUTO_SCOPE[k]().includes(x))return ''; const L=autoScope(k), on=!L.includes(x); G.auto=G.auto||{}; G.auto[k]=on?L.concat([x]):L.filter(y=>y!==x); const nm=k==='schg'?`${x} 고교 후원`:k==='ovsb'?`${OVS[x].l} 일괄 신청`:`${OCN[x]} 교류 방문단`;
@@ -52,12 +56,25 @@ const STALK_T=[['listen','단장과 대화'],['coord','감독과 업무 조율']
 function stalkMode(){ const v=G&&G.auto&&G.auto.stalkT; return STALK_T.some(o=>o[0]===v)?v:'listen'; }
 /* 자동 판단: 감독이 있고 그 직원의 감독 관계가 단장 관계보다 낮으면 감독과 업무 조율, 아니면 단장과 대화. 감독이 없으면 조율할 수 없어 단장과 대화 */
 function stalkTopicFor(s){ const m=stalkMode(); if(m!=='auto')return m; if(!G.mgr||!G.mgr[G.user])return 'listen'; return staffRel(s,G.user,'mgr')<staffRel(s,G.user,'gm')?'coord':'listen'; }
-function autoOn(k){ if(!G)return false; if(k==='scout')return !!G.scoutAuto; if(AUTO_SCOPE[k])return autoScope(k).length>0; if(k==='ev')return !!(G.deleg&&Object.keys(EV_NAME).every(e=>evPolOf(e)||evDelegOn(e))); /* 비서 기준을 따로 정한 종류(멘토 제안)는 그 기준을 따른다 */ if(k==='inv'){ const v=G.auto&&G.auto.inv; return v!=null?!!v:autoOn('ev'); } /* 따로 정하지 않았으면 일상 결정을 따른다 */ return !!(G.auto&&G.auto[k]); }
+function autoOn(k){ if(!G)return false; if(k==='scout')return !!G.scoutAuto; if(AUTO_SCOPE[k])return autoScope(k).length>0; if(k==='ev')return !!(G.deleg&&Object.keys(EV_NAME).every(e=>evPolOf(e)||evDelegOn(e))); /* 비서 기준을 따로 정한 종류(멘토 제안)는 그 기준을 따른다 */ if(k==='inv'){ const v=G.auto&&G.auto.inv; return v!=null?!!v:autoOn('ev'); } /* 따로 정하지 않았으면 일상 결정을 따른다 */ return !!(G.auto?.[k]??(Object.hasOwn(DELEGATE_MARKET_DEFAULTS,k)&&DELEGATE_MARKET_DEFAULTS[k])); }
 function autoSet(k,v){ G.auto=G.auto||{}; if(AUTO_SCOPE[k]){ G.auto[k]=v===true?AUTO_SCOPE[k]():Array.isArray(v)?v:[]; return; } const prev=G.auto[k]; G.auto[k]=k==='tro'&&v==='good'?'good':k==='inv'&&v==='yes'?'yes':!!v; if(k==='tro'&&G.auto.tro&&prev!==G.auto.tro)for(const o of [...(G.offers||[])])try{ autoTradeOffer(o); }catch(e){} /* 새 필터는 이미 받은 제안에도 적용한다. */
+  if((k==='domfa'||k==='ownct')&&!v)faDelegateClean();
   if(k==='ev'){ G.deleg=G.deleg||{}; for(const e in EV_NAME)G.deleg[e]=!!v; }
   if(k==='scout'){ G.scoutAuto=!!v; G._scErr=null; if(v)try{ scoutPlanApply(true); }catch(e){ G._scErr=String(e&&e.message||e); }
     G.tripAuto=!!v; if(v)try{ const w0=tripPendNow()?G.tripPend.w0:tripWk0(G.day); tripApply(G.user,tripPlanWeek(G.user,w0),w0); delete G.tripPend; }catch(e){ console.error(e); } } } /* 출장도 함께: 맡기면 걸린 출장 안을 (바뀐 배치로 다시 짜서) 바로 보내고, 가져오면 출장 안 메일로 직접 정한다(사용자 11-17). 해시만 써서 난수 소비 없음 */
 function autoAll(v){ for(const [k] of AUTO_AREAS)if(!AUTO_OPTIN.has(k)||!v)autoSet(k,v); G.autoMode=v?'easy':'self'; }
+// Defaults are implicit at new-game construction to keep the initial world byte-identical.
+function marketDelegationMigrate(){
+  G.auto=G.auto||{};
+  for(const [key,value] of Object.entries(DELEGATE_MARKET_DEFAULTS))G.auto[key]??=value;
+}
+function marketDelegated(key){ return !!G&&!WORLD_BUILD&&!G.unemp&&autoOn(key); }
+// AI price, cap and roster routines use ME() to distinguish the manual front office.
+function withDelegateAiOffice(run){
+  const previous=delegateAiOffice;
+  delegateAiOffice=true;
+  try{ return run(); }finally{ delegateAiOffice=previous; }
+}
 function delegatedForeign(){ return !WORLD_BUILD&&!G.unemp&&autoOn('fhire'); }
 function delegatedForeignRun(action,run){
   if(!delegatedForeign()||!foreignOpen())return;
@@ -143,7 +160,7 @@ function autoRaid(){ if(!autoOn('raid'))return; for(const r of [...(G.stRaid||[]
 
 /* ===== 비서에게 넘기기: 알림마다 '비서에게 넘기기' 버튼. 누르면 그 업무를 앞으로 비서·팀장이 맡고, 지금 걸린 일도 바로 처리한다.
    설정 · 권한 탭에서 언제든 다시 가져올 수 있다 ===== */
-const AUTO_WHO={cvac:'운영팀',svac:'운영팀',sal:'운영팀',fre:'운영팀',fhire:'운영팀',ev:'비서',ptalk:'코칭스태프',mgr:'비서',inv:'비서',scout:'스카우트팀장',tro:'부단장',raid:'운영팀',schg:'운영팀',sisv:'운영팀',stalk:'운영팀'};
+const AUTO_WHO={domfa:'운영팀',ownct:'운영팀',aitrade:'운영팀',cvac:'운영팀',svac:'운영팀',sal:'운영팀',fre:'운영팀',fhire:'운영팀',ev:'비서',ptalk:'코칭스태프',mgr:'비서',inv:'비서',scout:'스카우트팀장',tro:'부단장',raid:'운영팀',schg:'운영팀',sisv:'운영팀',stalk:'운영팀'};
 function autoNow(k){ const C=G.contract; const out=[];
   if(k==='sal'&&C&&!C.done&&!C.salR1&&G.day>=dnum(C.y,12,5)){ autoSalRound(true); out.push('연봉 협상 1차 제시를 마쳤습니다'); } /* 1차는 한 번만(예약 처리와 겹치지 않게). 12월 5일 전에 맡기면 그날 제시 */ /* 맡기기를 반복해도 강제 제시는 주 1회 */
   if(k==='fre'&&C&&!C.done){ const d0=C.foreignDrop.length; if(C.freTry!==G.day)autoFre(); /* 하루 한 번만 제시(가져왔다 다시 넘겨도 같은 날 재시도를 다 쓰지 않게, 검수 11-07) */ const cut=C.foreignDrop.slice(d0).map(id=>G.players[id]).filter(Boolean); out.push(`외국인 재계약을 처리했습니다${cut.length?`(결별: ${cut.map(p=>p.name).join(', ')})`:''}`); }
