@@ -117,12 +117,18 @@ function prepareTitle(scripts, fontURL) {
   try {
     const meta = JSON.parse(localStorage.getItem('danjang-meta') || 'null');
     const slots = meta?.slots || {};
-    const slot = slots[meta?.active] || Object.values(slots).find(Boolean);
-    const saved = slot ||
-      Object.keys(localStorage).some(key => /^danjang-v4(?:-s(?:[1-9]|10))?$/.test(key));
-    if (saved) {
+    // Bind the displayed save before the game bundle loads. Reading storage keys
+    // avoids loading large slot bodies into the lightweight title page.
+    const keys = new Set(Object.keys(localStorage));
+    const ids = Array.from({length: 10}, (_, i) => i + 1);
+    const order = ids.includes(meta?.active) ? [meta.active, ...ids] : ids;
+    const id = order.find(n => keys.has('danjang-v4-s' + n) || (slots[n]?.idb && !slots[n].lost));
+    if (id || keys.has('danjang-v4')) {
+      const slot = slots[id];
       const label = [slot?.name, slot?.date].filter(x => typeof x === 'string' && x).join(' · ');
-      if (label) continueButton.querySelector('span').textContent = label;
+      if (id) continueButton.dataset.v = String(id);
+      else delete continueButton.dataset.v; // A legacy unnumbered save is assigned a slot at boot.
+      continueButton.querySelector('span').textContent = label || (id ? '슬롯 ' + id : '저장된 게임');
       continueButton.hidden = false;
     }
   } catch (error) { /* Save access is checked again by the game. */ }
@@ -176,7 +182,7 @@ function prepareTitle(scripts, fontURL) {
     const target = Array.from(document.querySelectorAll('#app [data-a]')).find(el =>
       el.dataset.a === action.a && el.dataset.v === action.v);
     if (target) target.click();
-    else if (action.a === 'tsCont') A.tsCont();
+    else if (action.a === 'tsCont') A.tsCont(action.v);
     else if (action.v === 'cuphof') A.tsGo('cuphof');
   }
   function open() {
