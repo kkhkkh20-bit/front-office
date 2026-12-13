@@ -61,7 +61,7 @@
  }
  :is(#app,#sheet) .roster-list>.tw:has(.rt-slot){
    margin:0!important;padding:0!important;width:100%!important;min-height:0!important;max-width:100%!important;
-   flex:0 1 auto!important;height:auto!important;overflow:auto!important;overscroll-behavior:contain;
+   flex:0 1 auto!important;height:auto!important;overflow:auto!important;overscroll-behavior-y:contain;
    border:0!important;border-radius:0!important;scrollbar-width:thin;scrollbar-gutter:auto!important;
  }
  :is(#app,#sheet) .roster-list>.r2link{
@@ -146,9 +146,9 @@
  }
  :is(#app,#sheet) table.rt-slot .trait-preview[open] :is(summary,ul,li){white-space:normal!important;overflow-wrap:anywhere;word-break:keep-all}
  @media(min-width:1100px){
-   #app .roster-caption .roster-fbar select[data-list-action=rviewMode]{width:78px!important;min-width:0!important}
+   #app .roster-caption .roster-fbar select[data-list-action=rviewMode]{width:calc(4.5em + 36px)!important;min-width:0!important;flex:none}
    #app .roster-caption .roster-fbar select[data-list-action=rscope]{width:80px!important;min-width:0!important}
-   #app .roster-caption .roster-fbar select[data-list-action=rpos]{width:108px!important;min-width:0!important}
+   #app .roster-caption .roster-fbar select[data-list-action=rpos]{width:calc(6em + 42px)!important;min-width:0!important;flex:none}
  }
  @media(min-width:1100px),(min-height:600px) and (max-width:699px){
    #app .roster-page .ws-panels:has(.rt-slot){align-content:start!important;grid-template-rows:minmax(0,max-content)!important}

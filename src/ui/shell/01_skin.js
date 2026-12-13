@@ -46,12 +46,13 @@ function foSkinPalette({main,bg},club){
   const hover=darkInk?mix(main,light(main)>.48?'#000000':white,.09):shade(mix(main,white,.08),.182);
   return {
     bg:back,panel:surface('#1a222c',.35,.014),panel2:surface('#222c38',.35,.021),
-    head:surface('#2a3746',.32,.035),'fr-head':club?shade(mix('#121820',bg,.68),.023):surface('#141b26',.52,.022),
+    head:surface('#2a3746',.32,.035),'fr-head':club?shade(mix('#121820',bg,.68),.023):back,
     'fr-line':surface('#35404e',.28,.056),'fr-line2':surface('#54647a',.22,.13),
     'fr-open':select('#364453',.35,.043),'fr-chip':select('#53657b',.44,.10),
     'fr-hover':select('#333e4b',.20,.039),sf0:surface('#161e29',.42,.024),
     sf1:surface('#324051',.32,.047),sf2:select('#45566b',.24,.077),
     go:main,'go-hi':hover,'go-ink':darkInk?'#000000':white,
+    'go-edge':light(main)<.08?mix(main,white,.46):'transparent',
     'acc-btn':shade(main,.16),'acc-btn-hi':shade(hover,.182),focus:warm?'#fff1d8':mix(main,white,.76)
   };
 }
