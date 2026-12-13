@@ -278,7 +278,10 @@ async function exercise(app,w){
         assert(await selected.evaluate(el=>{
           const r=el.getBoundingClientRect(),deck=el.closest('.ws-scroll,.fvx-tiles')?.getBoundingClientRect();
           return r.width>0&&r.height>0&&r.top<Math.min(innerHeight,deck?.bottom??innerHeight)&&r.bottom>Math.max(0,deck?.top??0);
-        }),'missed investment '+key);
+        }),'missed investment '+key+' '+await selected.evaluate(el=>{
+          const d=el.closest('.ws-scroll,.fvx-tiles'),r=el.getBoundingClientRect();
+          return JSON.stringify([r.top,r.height,d?.scrollTop,d?.clientHeight,d?.scrollHeight,d?.getBoundingClientRect().top,el.className,UI.facFocus]);
+        }));
         if(phone)assert(await selected.evaluate((el,key)=>{
           const scroll=el.closest('.ws-scroll');
           if(!scroll)return false;
@@ -348,6 +351,10 @@ async function exercise(app,w){
           return right<(i?166:220)&&bottom<(i?197:118);
         });
       })),'equipment overlaps the track, caption or dining room');
+      assert(await map.evaluate(m=>{
+        const scroll=m.closest('.ws-scroll');
+        return !scroll||scroll.scrollTop<=1;
+      }),'new training map retained the previous scroll offset');
       await capture('map-campus');
       assert.doesNotMatch(await map.textContent(),/undefined|NaN/);
       assert.match(await map.textContent(),/선도 연구센터/);

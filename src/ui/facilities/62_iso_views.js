@@ -168,13 +168,26 @@ function venueReveal(key){
   workspaceReveal(selector);
   const el=document.querySelector(selector);
   if(!el)return;
-  const panel=el.closest('.ws-panel');
-  const scroll=el.closest('.ws-scroll')||panel?.querySelector('.ws-scroll');
+  // The landscape picker moves between headers after the destination is
+  // shown. Its resize can give the panel a different scroll container.
   const whole=key==='main'||key==='bus';
-  if(scroll){
-    // A landscape page has an independent scroller inside each panel. On
-    // phones the panels themselves share the stacked deck.
-    wsTarget(scroll,whole?(scroll.classList.contains('ws-stack')?panel:null):el);
-  }else el.scrollIntoView({block:'start',inline:'nearest'});
+  const aim=()=>{
+    if(!el.isConnected)return;
+    const panel=el.closest('.ws-panel');
+    if(panel?.hidden)return;
+    const scroll=el.closest('.ws-scroll')||panel?.querySelector('.ws-scroll');
+    if(scroll)wsTarget(scroll,whole?(scroll.classList.contains('ws-stack')?panel:null):el);
+    else el.scrollIntoView({block:'start',inline:'nearest'});
+  };
+  aim();
+  // Yield to any new input, including a swipe or choosing another panel.
+  const pending=new AbortController();
+  const stop=()=>pending.abort();
+  for(const type of ['pointerdown','touchstart','wheel','keydown'])
+    window.addEventListener(type,stop,{passive:true,capture:true,signal:pending.signal});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!pending.signal.aborted)aim();
+    stop();
+  }));
   el.classList.add('flash');
 }
