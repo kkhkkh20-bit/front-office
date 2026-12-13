@@ -26061,6 +26061,22 @@ T('[staff-ui 12-13] analyst role board: moving a row changes the role with the 3
   G.day+=30; ok(anaNow(a)===a.skill,'still half after 30 days'); G.day-=30;
   ok(['opp','trk','vid'].every(k=>{ const v=staffOfficeV(a,'analyst',k); return v>=20&&v<=90; }),'ability chip out of range');
   ok(__rngCalls()===n,'RNG'); });
+T('[12-13 창단 세부 능력] 창단 드래프트 시작은 기존 외국인 후보와 메인 난수를 보존하고 이후 세부 능력을 다시 적용한다',()=>{
+  DEMO.on=false;
+  newGame(6);
+  const save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls();
+  const start=legacy=>{
+    G=JSON.parse(save); worldReset(); __rngRestore(rng,calls);
+    if(legacy)RT2_OFF++;
+    try{ fdStart(); }finally{ if(legacy)RT2_OFF--; }
+    ok(RT2_ON(),'창단 뒤 세부 능력이 다시 켜지지 않음');
+    return {state:JSON.stringify(G),calls:__rngCalls(),rng:__rngState()};
+  };
+  const expected=start(true), actual=start(false);
+  ok(actual.calls===expected.calls&&actual.rng===expected.rng,'창단 때 주 난수 변경 '+expected.calls+' → '+actual.calls);
+  ok(actual.state===expected.state,'창단 때 외국인 후보 또는 시작 세계가 달라짐');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
