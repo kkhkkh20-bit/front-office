@@ -26498,34 +26498,7 @@ T('[family-fix 12-13] 출산 스토리가 가족 관계 키를 덮어쓰지 않�
   b.fam={k:'pl:99999991',rel:'brother',m:G.year-3,b:G.day}; famKeyFix(); ok(b.fam.k==='pl:99999991'&&b.fam.kc==null,'nothing resolves: key left as is');
   const d=ps.find(p=>p!==a&&p!==b&&p!==c); d.fam={k:'pl:'+a.id,rel:'father'}; famKeyFix(); ok(d.fam.k==='pl:'+a.id&&d.fam.kc==null,'tie without a birth is untouched');
 });
-`);
-try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
-/* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
-const shard=process.env.RULE_SHARD;
-if(shard){
-  const m=/^(\d+)\/(\d+)$/.exec(shard);
-  const index=Number(m?.[1]), count=Number(m?.[2]);
-  if(!m||index<1||index>count||count>results.length){
-    console.log('실패  RULE_SHARD: 1부터 시작하는 번호/전체 조각 수가 필요합니다. 예: 1/8');
-    process.exit(1);
-  }
-  /* Balance by measured seconds (tools/data/rule-test-seconds.json, keyed by the FNV hash of the test name; refresh with tools/rule-timings-update.cjs):
-     longest first onto the lightest shard (ties: lower shard), then run each shard's tests in their original order. Unknown tests count as the median.
-     Every test still runs in exactly one shard; only the grouping changes (old: i%count round robin, 21 min worst shard vs 14 min balanced). */
-  let secs={}; try{ secs=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'data','rule-test-seconds.json'),'utf8')); }catch(e){}
-  const fnv=n=>{ let h=2166136261>>>0; for(let i=0;i<n.length;i++){ h^=n.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h.toString(16); };
-  const known=Object.values(secs).sort((a,b)=>a-b), med=known.length?known[known.length>>1]:6;
-  const order=results.map((t,i)=>({i,s:secs[fnv(String(t&&t.name!=null?t.name:t))]??med})).sort((a,b)=>b.s-a.s||a.i-b.i);
-  const load=Array(count).fill(0), own=new Array(results.length);
-  for(const o of order){ let k=0; for(let j=1;j<count;j++)if(load[j]<load[k])k=j; load[k]+=o.s; own[o.i]=k; }
-  const selected=results.filter((_,i)=>own[i]===index-1);
-  results.splice(0,results.length,...selected);
-  if(process.env.RULE_SHARD_LIST){ console.log(results.map(t=>t.name).join('\n')); process.exit(0); } /* list this shard's tests without running them (coverage check) */
-}
-let fail=0; const ONLY=process.env.ONLY; if(ONLY){ const L=results.filter(t=>t.name.includes(ONLY)); results.length=0; results.push(...L); if(!L.length){ console.log('실패  ONLY='+ONLY+' 에 해당하는 시나리오가 없습니다(0개 실행은 통과가 아님)'); process.exit(1); } } /* ONLY=문구: 이름에 그 문구가 든 시나리오만 */ const nameSeed=n=>{ let h=2166136261>>>0; for(let i=0;i<n.length;i++){ h^=n.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h|0; }; /* 시나리오마다 이름으로 난수 시작점을 정한다: 앞에 시나리오를 더해도 뒤 시나리오의 세계가 바뀌지 않게 */
-for(const t of results){ try{ globalThis.__seed(nameSeed(t.name)); t.fn(); console.log('통과  '+t.name); }catch(e){ fail++; console.log('실패  '+t.name+'\n      → '+(process.env.STK?String(e.stack).slice(0,600):'')+String(e.message).slice(0,300)); } }
-console.error=oe;
-console.log(fail?`규칙 점검: ${results.length}개 중 ${fail}개 실패`:`규칙 점검: ${results.length}개 모두 통과`); process.exit(fail?1:0);`;
+`;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
   const entry=path.join(__dirname,'check-logic.js');
