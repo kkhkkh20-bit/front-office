@@ -25541,6 +25541,12 @@ T('[QC 12-13 이도류] 진로 안내에는 역할별 스카우트 평가만 보
   ok(__rngCalls()===rng,'진로 안내가 주 난수를 사용함');
 });
 
+/* season-sweep 12-13: 3 seeds x 2 seasons found foreign returnees in G.players and G.arch at once (designed: readers skip the archive copy). The Excel export did not and listed their seasons twice. */
+T('[season-sweep 12-13] 엑셀 내보내기 기록 시트는 돌아온 선수(보관 기록이 남은 현역)의 시즌을 한 번만 적는다',()=>{ fresh();
+  const p=Object.values(G.players).find(q=>q.team!=null&&(q.hist||[]).some(h=>h.lvl==='1군'&&!h.y2&&h.src!=='import'&&(h.pa||h.outs)>0)); ok(p,'준비 실패: 1군 기록이 있는 선수 없음');
+  const rows=()=>exlWorkbook()['기록'].filter(r=>r[0]===p.name).length, n0=rows(); ok(n0>0,'준비 실패: 기록 행 없음');
+  archPlayer(p); ok(G.arch&&G.arch[p.id]&&G.players[p.id],'준비 실패: 보관과 현역이 동시에 있지 않음');
+  const c0=__rngCalls(); ok(rows()===n0,'돌아온 선수 기록 중복: '+n0+' → '+rows()); ok(__rngCalls()===c0,'RNG'); });
 T('[lastgame 12-13] 매일 처리에 실패하는 정규시즌 경기는 3번 미룬 뒤 몰수·무승부로 확정하고 주 난수를 쓰지 않는다',()=>{
   fresh(); const h=0, a=1, r=G.sea.rec, w0=r[h].w, l0=r[a].l, t0=r[h].t||0, n=__rngCalls();
   ok(!seasonForcedDue({retry:{tries:2}})&&seasonForcedDue({retry:{tries:3}})&&!seasonForcedDue({}),'시도 횟수 기준');
@@ -25744,6 +25750,23 @@ T('[로스터 파일 12-13] 에디터 패치 파일의 엑셀 사본(rsPatchBook
       const L=patchStaffRows().filter(x=>x.club===tid&&x.role===coach.role); ok(L[coach.n]&&patchImage(patchPhotoPath(L[coach.n].p.id))===PNG,'스태프 사진이 같은 자리로');
     }
   }
+});
+T('[로스터 공유소 12-13] 전력 비교(rosterBal)는 난수·저장을 건드리지 않고 기본 리그는 표준 균형, 한 구단 강화는 강화됨, 리그 전체 대폭 강화는 판타지. .fopatch로 시작한 게임은 래더·프런트컵 사유가 따로 나온다',()=>{ fresh();
+  const s0=JSON.stringify(G), c0=__rngCalls(), b=rosterBal(G);
+  ok(b&&b.clubs===G.teams.filter(t=>!t.indie).length&&b.avg>0&&b.spread>=0&&b.stars>=0,'요약 '+JSON.stringify(b));
+  ok(JSON.stringify(G)===s0&&__rngCalls()===c0,'전력 비교가 저장이나 주 난수를 바꿈');
+  ok(rosterBalTag(b)==='std'&&rosterBalTag(b,b)==='std','기본 리그가 표준 균형이 아님 '+JSON.stringify(b)+' '+rosterBalTag(b));
+  const g=JSON.parse(s0), tid=g.teams.find(t=>!t.indie).id;
+  for(const p of Object.values(g.players))if(p.team===tid&&p.r)for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=Math.min(99,p.r[k]+12);
+  const one=rosterBal(g); ok(one.spread>b.spread+5&&rosterBalTag(one,b)==='boost','한 구단 강화 '+JSON.stringify(one)+' '+rosterBalTag(one,b));
+  for(const p of Object.values(g.players))if(p.r)for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=Math.min(99,p.r[k]+15);
+  const all=rosterBal(g); ok(rosterBalTag(all,b)==='fantasy'&&rosterBalTag(all)==='fantasy','리그 전체 강화 '+JSON.stringify(all));
+  ok(rosterBal({teams:[],players:{}})===null&&rosterBalTag(null)==='','빈 리그');
+  ok(editedBlock()==='','준비: 편집 안 한 저장');
+  markEdited('patch'); ok(isEdited()&&G.edited.k.join()==='patch'&&editedBlock()===EDITED_PATCH_MSG&&EDITED_PATCH_MSG.endsWith('니다.')&&!EDITED_PATCH_MSG.includes(String.fromCharCode(10)),'패치 시작 표시·한 줄 사유 '+editedBlock());
+  ok(typeof ulSetDeck==='function'?ulSetDeck({})===EDITED_PATCH_MSG:true,'래더 등록이 막히지 않음');
+  rdgStamp(G); G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(editedBlock()===EDITED_PATCH_MSG,'저장·불러오기 뒤 사라짐');
+  const g2=JSON.parse(s0); markEdited('rating',g2); ok(editedBlock(g2)===EDITED_MSG,'에디터 편집 사유가 바뀜');
 });
 `;
 async function main(){
