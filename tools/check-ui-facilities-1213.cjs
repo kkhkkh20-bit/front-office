@@ -237,10 +237,14 @@ async function exercise(app,w){
         const box=await map.evaluate(m=>{
           const map=m.getBoundingClientRect(),viewport=m.closest('.ws-scroll').getBoundingClientRect();
           const panel=document.querySelector('#cppanel').getBoundingClientRect();
+          const view=m.viewBox.baseVal,side=innerWidth>=700||innerWidth>=520&&innerHeight<500;
           return {top:map.top-viewport.top,bottom:viewport.bottom-map.bottom,
+            surplus:Math.abs(map.width-map.height*view.width/view.height),
+            sideBySide:!side||panel.left>=map.right-1&&Math.abs(panel.top-map.top)<=2,
             inside:panel.top>=viewport.top-1&&panel.top<viewport.bottom-22,width:map.width,height:map.height};
         });
         assert(box.width>0&&box.height>0&&box.top>=-1&&box.bottom>=-1&&box.inside,'clipped map or caption '+key+' '+JSON.stringify(box));
+        assert(box.sideBySide&&box.surplus<2,'extra map content or displaced panel '+key+' '+JSON.stringify(box));
         await capture('map-'+key);
       };
       const checkLink=async (key,target)=>{

@@ -58,11 +58,17 @@ function leadCard(){if(G.unemp)return '';const cl=climateOf(G.user),c=cl.cap,m=G
     <div class="clbar"><i style="left:${cl.S}%"></i><span class="z l">느슨</span><span class="z g">알맞음</span><span class="z r">엄격</span></div>
     <p class="small">${band[2]}.${adj?` 최근 구단 징계로 기강이 ${adj.v>0?'잡혀 있습니다':'흐트러져 있습니다'} · ${dmd(adj.until)}까지`:''}</p>
     <p class="small muted">선수단 기강은 주장과 감독이 관리합니다. 단장이 할 수 있는 일은 세 가지입니다: 규율 성향이 맞는 감독을 고르는 것, 시즌 전에 구단 내규(벌금)를 정하는 것, 그리고 사고가 나면 구단 차원의 징계(벌금·출장 정지)를 정하는 것.</p>${(()=>{ const H=clubChron(G.user).filter(c=>c&&(c.k==='cap'||c.k==='mgr')).slice(-6).reverse(); return H.length?`<div class="small" style="margin:8px 0"><b>리더십 변화</b>${H.map(c=>`<div><span class="muted">${c.y} ${c.d==null?'일자 기록 없음':dsh(c.d)}</span> ${esc(c.t)}</div>`).join('')}</div>`:''; })()}<div class="row"><button class="btn small" data-a="go" data-v="staff:mgr">감독 장악력 보기</button></div></section>`; }
+// Match the SVG viewport to the selected lot. Letterboxing a narrow
+// viewBox in a wide viewport also exposes plots outside the selected area.
+function campBox(svg,box){
+  svg.setAttribute('viewBox',box.join(' '));
+  svg.style.setProperty('--cp-ratio',String(box[2]/box[3]));
+}
 function campAfter(){
   const svg=document.querySelector('#campst svg.campus');
   const jump=UI.cpJump;UI.cpJump=null;
   if(!svg)return;
-  if(UI.cz)svg.setAttribute('viewBox',UI.cz.join(' '));
+  campBox(svg,UI.cz||[0,0,1000,690]);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)svg.pauseAnimations?.();
   cpMark();
   if(jump){
@@ -75,7 +81,7 @@ function campAfter(){
   }
 }
 function campZoomTo(to){ const svg=document.querySelector('#campst svg.campus'); const fr=UI.cz||[0,0,1000,690]; UI.cz=to; if(!svg||matchMedia('(prefers-reduced-motion: reduce)').matches){ render(); return; } const t0=performance.now(); const tgt=to||[0,0,1000,690];
-  (function step(t){ const k=Math.min(1,(t-t0)/320), e=1-Math.pow(1-k,3); svg.setAttribute('viewBox',fr.map((a,i)=>a+(tgt[i]-a)*e).join(' ')); if(k<1)requestAnimationFrame(step); else render(); })(t0); }
+  (function step(t){ const k=Math.min(1,(t-t0)/320), e=1-Math.pow(1-k,3); campBox(svg,fr.map((a,i)=>a+(tgt[i]-a)*e)); if(k<1)requestAnimationFrame(step); else render(); })(t0); }
 /* 아이소 지도 클릭 판정: 앞쪽 구역부터, 건물 윤곽(data-hp)을 먼저 보고 바닥(data-poly)을 본다. 다각형이 없으면 data-b 사각형 */
 function campInPoly(s,x,y){ const v=s.trim().split(/\s+/).map(t=>t.split(',').map(Number)); let c=false; for(let i=0,j=v.length-1;i<v.length;j=i++){ const [xi,yi]=v[i],[xj,yj]=v[j]; if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c; } return c; }
 function campHit(svg,q){ const L=[...svg.querySelectorAll('.plot')].reverse();

@@ -301,11 +301,22 @@
  @media(min-width:700px){
    #app .campc .cp-stage{grid-template-columns:minmax(0,1fr) minmax(268px,35%)}
  }
+ @media(min-width:520px) and (max-height:499px){
+   #app .campc .cp-stage{grid-template-columns:minmax(0,1fr) minmax(238px,46%)}
+   /* In the paired workspace let the map and inspector lead. All the
+      counters and construction notices follow in the same scrollport. */
+   #app .campc>.ws-scroll:has(>.cp-stage){display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+   #app .campc>.ws-scroll>.cp-stage{grid-row:1;margin-top:0}
+ }
  @media(min-width:700px),(max-height:599px){
    /* Size the illustration against its real scrollport after the header,
       tab and toolbar rows are measured. Keep natural sizing on tall phones. */
    #app .campc>.ws-scroll,#app .ws-stack:has(>.campc){container-type:size}
-   #app .campc .campst>svg.campus{max-height:calc(100cqh - var(--space-4));width:100%;height:auto}
+   #app .campc .campst>svg.campus{
+     --cp-bound:calc(100cqh - var(--space-4));
+     max-height:var(--cp-bound);max-width:calc(var(--cp-bound) * var(--cp-ratio, calc(1000 / 690)));
+     margin-inline:auto;width:100%;height:auto;
+   }
  }
  @media(max-height:499px){
    #app .campc .cp-links .btn{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--space-1)!important}
