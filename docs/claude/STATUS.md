@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## cash-flat-1213-ready
+
+- [User negative cash stuck](cash-flat-1213.md): debt relief now shared by all clubs. 11-08i/11-09j fail on main too.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -54,9 +58,6 @@ Updated 2026-12-13.
 
 - Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
 
-## review89-fix-1212-ready
-
-- Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
 
 ## scout-lock-1212-ready
 
