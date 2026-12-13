@@ -276,7 +276,7 @@ function castAirRecord(row){
   // A changed or legacy row may have no matching flight record.
   if(homer!==(ph[7]===8)||distance>250||homer&&distance<60)return null;
   const seconds=tenths/10;
-  return {x:-x,z,ms:tenths*100,apex:Math.min(52,9.81*seconds*seconds/8),
+  return {speed,angle,distance,x:-x,z,ms:tenths*100,apex:Math.min(52,9.81*seconds*seconds/8),
     horizontal:speed/3.6*Math.cos(angle*Math.PI/180)*seconds};
 }
 

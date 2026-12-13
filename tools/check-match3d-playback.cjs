@@ -392,8 +392,10 @@ async function checkCrowd(page,homer){
     const values=[...card.querySelectorAll('dd')].map(e=>parseInt(e.textContent,10));
     const scored=+score.textContent===row[7]&&score.classList.contains('pop')&&!notice.hidden
       &&notice.textContent.includes('홈런 +'+row[6]+'점')&&board.sa===row[7];
+    // Old tracker (speed, angle, distance) → home-run graphic in reading order.
+    const labels=[...card.querySelectorAll('dt')].map(e=>e.textContent);
     const metrics=card.getBoundingClientRect().width>0&&getComputedStyle(card).visibility==='visible'&&!!card.querySelector('svg circle')&&document.querySelector('.md-field-zone').getBoundingClientRect().width===0
-      &&values[0]===ph[0]&&values[1]===ph[1]&&values[2]===Math.round(Math.hypot(ph[4],ph[5]));
+      &&labels.join('|')==='비거리|타구 속도|발사각'&&values[0]===Math.round(Math.hypot(ph[4],ph[5]))&&values[1]===ph[0]&&values[2]===ph[1];
     const landing=globalThis.__s.landing?.position;
     const gap=landing?Math.hypot(landing[0]+ph[4],landing[2]-ph[5]):Infinity;
     return {crowd,bench,mute:!sndPref(),scored,metrics,gap};
@@ -422,7 +424,25 @@ async function checkCrowd(page,homer){
   assert.equal(await page.evaluate(()=>Match3D.info().crowd.home),deepOut.home);
   await page.waitForFunction(k=>UI.cast.completed===k,deepOut.k);
   assert(await page.evaluate(()=>document.getElementById('md-contact-card').hidden&&document.querySelector('.md-field-zone').getBoundingClientRect().width>0));
-  console.log('Away home run, committed HUD score, defensive catch, muted crowd animation and reset on inning skip passed');
+  // The open phone pitch box stays open after rotation. On larger screens
+  // the same control becomes a pitch list, which also needs its own space.
+  for(const [width,height] of [[390,844],[640,360],[844,390],[1366,768]]){
+    await page.setViewportSize({width,height});
+    const frame=await page.evaluate(k=>{
+      castFit();castJump(k,false);
+      const g=G.games[0],seq=cPitchSeq(g,k),details=document.getElementById('md-pitch-detail');
+      details.open=true;cShowPitch(g,k,seq,seq.length-1);
+      cBoard(g,pbpState(g,k),true);
+      const card=document.getElementById('md-contact-card');
+      for(const a of card.getAnimations())a.finish();
+      const box=card.getBoundingClientRect(),dock=details.querySelector('.md-pitch-detail-body').getBoundingClientRect();
+      const field=document.querySelector('.md-field-body').getBoundingClientRect();
+      return {inside:box.width>0&&box.top>=field.top&&box.bottom<=field.bottom&&box.left>=field.left&&box.right<=field.right,
+        separate:!!dock.width&&(box.bottom<=dock.top||box.right<=dock.left),count:card.querySelectorAll('dd').length};
+    },homer);
+    assert.deepEqual(frame,{inside:true,separate:true,count:3},width+'px home run vs pitch detail');
+  }
+  console.log('Away home run, committed HUD score, defensive catch, muted crowd animation, inning skip and open pitch history passed');
 }
 
 async function checkBatting(page){

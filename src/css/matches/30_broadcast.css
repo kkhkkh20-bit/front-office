@@ -240,7 +240,7 @@
   box-shadow:0 2px 8px #0003;background:var(--cast-gold);color:#291c06;
  }
  .cast.match-dashboard[data-field-hud] .md-field-track{grid-template-columns:126px;right:12px;bottom:12px}
- .cast.match-dashboard .md-field-track :is(.md-field-zone,.md-contact-card){
+ .cast.match-dashboard .md-field-track .md-field-zone{
   background:linear-gradient(160deg,#081523ed,#0b1924b8);border:1px solid #d4e6ff52;
   border-radius:6px;box-shadow:0 3px 12px #0003;overflow:hidden;
  }
@@ -255,9 +255,6 @@
  .cast.match-dashboard .md-field-zone .md-pitch-dot{background:#182436e6;border-color:#b8c6d7;color:white;font-size:11px}
  .cast.match-dashboard .md-field-zone .md-pitch-dot.latest{background:var(--cast-gold);border-color:#fff;color:#141e29;box-shadow:0 0 0 2px #080f19b3}
  .cast.match-dashboard .md-field-zone .md-pitch-dot.latest.ball{background:var(--cast-accent)}
- .cast.match-dashboard .md-contact-card dl{padding:8px 8px 0;gap:6px}
- .cast.match-dashboard .md-contact-card dd{color:var(--cast-gold);font-size:var(--ui-caption,12px)}
- .cast.match-dashboard .md-contact-card svg{background:radial-gradient(ellipse at bottom,#27474466,transparent)}
 }
 .cast.match-dashboard #cs-B i.on{background:#53d9ae}
 .cast.match-dashboard #cs-S i.on{background:#ffbc4c}
@@ -421,7 +418,7 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock{
 }
 /* Keep the receiving base visible through the throw and close plays.
    Last pitch and velocity remain available in the pitch dock. */
-.cast.match-dashboard .md-field-body:has(.cs-3d[data-state="ready"]:is([data-shot="field"],[data-shot="hero"],[data-shot="flip"],[data-shot="incident"])) .md-field-track:not(:has(.md-contact-card:not([hidden]))){
+.cast.match-dashboard .md-field-body:has(.cs-3d[data-state="ready"]:is([data-shot="field"],[data-shot="hero"],[data-shot="flip"],[data-shot="incident"])) .md-field-track{
  visibility:hidden;pointer-events:none;
 }
 @media(max-width:370px){

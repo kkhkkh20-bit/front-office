@@ -214,7 +214,7 @@ function castClearTurn(){
   if(cap)delete cap.dataset.moment;
   if(impact){impact.className='cs-flash';delete impact.dataset.team;}
   if(swing){swing.hidden=true;swing.textContent='';}
-  document.querySelectorAll('#cs-stage .cs-fw').forEach(node=>node.remove());
+  document.querySelectorAll('#cs-stage .cs-fw,#cs-stage .md-clutch').forEach(node=>node.remove());
 }
 function castTurn(g,k,st,scored,homer){
   const shift=castOddsChange(g,k,st),strip=document.getElementById('cs-swing');

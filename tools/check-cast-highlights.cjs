@@ -64,19 +64,41 @@ async function modeControls(page){
 async function scoreView(page,k,reduce=false){
  await page.emulateMedia({reducedMotion:reduce?'reduce':'no-preference'});
  return page.evaluate(k=>{
-  const g=G.games[0],q=s=>document.querySelector(s);
+  const g=G.games[0],q=s=>document.querySelector(s),card=q('#md-contact-card');
+  const event=()=>q('#md-events [data-v="'+k+'"] .md-event-contact');
   castJump(k,false);
-  const ready=q('#cs-flash').classList.contains('homer')||!q('#cs-swing').hidden;
+  const ready=q('#cs-flash').classList.contains('homer')||!q('#cs-swing').hidden||!card.hidden||!!event();
   const x=g.pbp[k],st=pbpState(g,k),seq=cPitchSeq(g,k),tid=x[0]%2?g.home:g.away;
   cShowPitch(g,k,seq,seq.length-1);
+  cClutch(g,k);
   cBoard(g,st,true);
-  const swing=q('#cs-swing'),flash=q('#cs-flash'),card=q('#md-contact-card');
+  const swing=q('#cs-swing'),flash=q('#cs-flash'),ph=x[20];
+  const animation=getComputedStyle(card).animationName;
+  for(const el of [card,q('.md-clutch')])for(const a of el?.getAnimations()||[])a.finish();
+  const box=card.getBoundingClientRect(),field=q('.md-field-body').getBoundingClientRect();
+  const avoid=[...document.querySelectorAll('.cs-3d[data-state="fallback"],.md-clutch,.md-pitch-detail[open]>.md-pitch-detail-body')]
+    .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+  const expectedStats=[['비거리',Math.round(Math.hypot(ph[4],ph[5]))+'m'],['타구 속도',ph[0]+'km/h'],['발사각',ph[1]+'°']];
+  const fits=box.width>0&&box.height>0&&box.left>=field.left&&box.top>=field.top&&box.right<=field.right&&box.bottom<=field.bottom
+    &&avoid.every(r=>box.left>=r.right||box.right<=r.left||box.top>=r.bottom||box.bottom<=r.top)
+    &&[...card.querySelectorAll('dt,dd')].every(e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth+1);
   return {ready,tid,team:flash.dataset.team,headline:q('#md-score-change').textContent,
    impact:flash.style.getPropertyValue('--impact'),expected:castClub(tid).primary,
    effect:getComputedStyle(flash).animationName,fireworks:!!q('.cs-fw'),
    moment:q('#cs-cap').dataset.moment,trend:swing.dataset.trend,wp:swing.textContent,
-   contact:card.textContent,stats:x[20].slice(0,2).map(String)};
+   contact:card.textContent,stats:ph.slice(0,2).map(String),animation,fits,box:box.toJSON(),avoid:avoid.map(r=>r.toJSON()),
+   color:card.style.getPropertyValue('--club'),batter:card.querySelector('strong').textContent,name:pcName(g,x[1]),
+   labels:[...card.querySelectorAll('dl>div')].map(e=>[e.firstElementChild.textContent,e.lastElementChild.textContent]),expectedStats,
+   saved:[...event().children].map(e=>[e.firstChild.textContent.trim(),e.lastElementChild.textContent])};
  },k);
+}
+function checkHomeRun(view,width){
+ assert(!view.ready,'Revealed a homer on seek');
+ assert(view.fits,width+' homer out of bounds, clipped or behind another panel '+JSON.stringify([view.box,view.avoid]));
+ assert.equal(view.batter,view.name);
+ assert.equal(view.color,view.expected);
+ assert.deepEqual(view.labels,view.expectedStats);
+ assert.deepEqual(view.saved,view.expectedStats);
 }
 async function responsive(page,hr){
  for(const [width,height] of [[1366,768],[1280,720],[1100,720],[1024,720],[844,390],[390,844],[360,740]]){
@@ -100,7 +122,10 @@ async function responsive(page,hr){
    await nav.click({timeout:3500});
    assert.equal(await page.locator('.match-dashboard').getAttribute('data-view'),v,width+'px navigation');
   }
+  await page.evaluate(()=>{document.getElementById('md-pitch-detail').open=innerWidth<=699;});
   const home=await scoreView(page,hr);
+  checkHomeRun(home,width);
+  assert.equal(home.animation,'cast-slate');
   assert(!home.ready&&home.moment==='homer'&&home.team===String(home.tid)&&home.impact===home.expected);
   assert.match(home.headline,/역전 홈런 \+3점/);
   assert.equal(home.trend,'up');
@@ -115,12 +140,28 @@ async function responsive(page,hr){
    }
    castJump(0,false);
    const q=s=>document.querySelector(s);
-   if(q('.cs-fw')||q('#cs-flash.homer')||q('#cs-cap').dataset.moment||!q('#cs-swing').hidden||!q('#md-contact-card').hidden)problem.push('stale effects');
+   if(q('.cs-fw')||q('.md-clutch')||q('#cs-flash.homer')||q('#cs-cap').dataset.moment||!q('#cs-swing').hidden||!q('#md-contact-card').hidden||q('.md-event-contact'))problem.push('stale effects');
    return problem;
   });
   assert.deepEqual(clean,[],width+' live '+JSON.stringify(clean));
  }
  await page.setViewportSize({width:1366,height:768});
+}
+async function checkMissingFlight(page,k){
+ const issues=await page.evaluate(k=>{
+  const g=G.games[0],x=g.pbp[k],card=document.getElementById('md-contact-card'),issues=[];
+  const row=x.slice(),ph=x[20];
+  // Legacy saves, an invalid measurement and a catch over the wall.
+  for(const flight of [undefined,ph.slice(0,6),ph.with(0,0),ph.with(1,NaN),ph.with(4,Infinity),ph.with(7,5)]){
+   row[20]=flight;
+   mdShowContact(row,g);
+   if(!card.hidden||card.textContent||mdHomerStats(row))issues.push(flight);
+  }
+  mdShowContact(x,g);
+  if(card.hidden||!card.textContent)issues.push('restore');
+  return issues;
+ },k);
+ assert.deepEqual(issues,[]);
 }
 // Verify the same rare fielding plays on the fallback field. Track
 // actual throw destinations, not just a caption rendered after the play.
@@ -240,10 +281,13 @@ async function checkAudio(page){
   await responsive(page,reel.hr);
   const away=await scoreView(page,reel.away,true);
   assert(away.effect==='none'&&!away.fireworks&&away.trend==='down'&&away.team===String(away.tid));
+  checkHomeRun(away,1366);
+  assert.equal(away.animation,'none');
+  await checkMissingFlight(page,reel.away);
   await checkAudio(page);
   await checkMapRundowns(page);
   await require('./lib/recap-playback.cjs')(page);
   assert.deepEqual(errors,[]);
-  console.log('Three playback modes, score coverage, six viewports, saved mode and reduced motion passed');
+  console.log('Three playback modes, score and homer readouts, seven viewports, saved mode and reduced motion passed');
  }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

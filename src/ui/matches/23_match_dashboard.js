@@ -163,7 +163,7 @@ function mdStats(g,s){
 function mdEvents(g,s){
   const E=s.events.slice(-5).reverse();
   return E.length?E.map(e=>{
-    const row=g.pbp[e.i],play=row?.[24],finish=castFieldFinish(row);
+    const row=g.pbp[e.i],play=row?.[24],finish=castFieldFinish(row),homer=mdHomerStats(row);
     const defense=finish&&play.error!=='rundown';
     const pos=defense?(play.trap||play.relay?.trap?finish.path.at(-1):finish.path[0]):e.type==='CS'?play?.cover:null;
     const who=pos&&pcFielder(g,e.half,pos,e.i);
@@ -171,6 +171,7 @@ function mdEvents(g,s){
     const label=finish&&who?finish.code+' '+finish.title:e.type==='CS'&&who?'도루 저지':e.type==='PC'?'투수 교체':e.label||OUTK[e.type]||e.type;
     return `<button class="md-event" data-a="castEvent" data-v="${e.i}" style="${castClubStyle(tid)}">
       <i>${cHalfTxt(e.half)}</i><b>${esc(who||mdPlayer(g,e.id).name)}</b><span>${esc(label)}${e.runs?' · '+e.runs+'점':''}</span>
+      ${homer?`<span class="md-event-contact">${homer.stats.map(([label,n,unit])=>`<span>${label} <b>${n}${unit}</b></span>`).join('')}</span>`:''}
     </button>`;
   }).join(''):'<p class="md-empty">주요 장면이 생기면 여기에 표시됩니다.</p>';
 }

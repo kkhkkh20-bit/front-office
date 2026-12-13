@@ -4,20 +4,36 @@ function mdLiveCount(){
  return `<div class="cs-bso" id="cs-bso" role="group" aria-labelledby="cs-count-summary" data-outs="0"><div class="md-count-lamps" aria-hidden="true"><b>B</b><span id="cs-B"><i></i><i></i><i></i></span></div><div class="md-count-lamps" aria-hidden="true"><b>S</b><span id="cs-S"><i></i><i></i></span></div><div class="md-count-numeric" aria-hidden="true"><b>카운트</b><strong id="md-count-short">0–0</strong></div><div aria-hidden="true"><b>O</b><span id="cs-Ob"><i></i><i></i><i></i></span></div><span class="md-hud-diamond" id="md-hud-diamond" role="img" aria-label="주자 없음">${[1,2,3].map(n=>`<i data-base="${n}"></i>`).join('')}</span><span id="cs-count-summary" class="md-sr">0볼 · 0스트라이크 · 0아웃</span></div>`;
 }
 function mdFieldTrack(){
- return '<section class="md-field-track" aria-label="투구와 타구 분석" hidden><div class="md-field-zone"><header><b id="md-track-type">구속</b><span><strong id="md-track-speed"></strong> km/h</span></header><button type="button" class="md-hud-open" data-a="castPitchDetail" aria-controls="md-pitch-detail" title="이번 타석 투구 기록 열기" aria-label="이번 타석 투구 기록 열기"></button></div><div class="md-contact-card" id="md-contact-card" hidden></div></section>';
+ return '<section class="md-field-track" aria-label="투구 분석" hidden><div class="md-field-zone"><header><b id="md-track-type">구속</b><span><strong id="md-track-speed"></strong> km/h</span></header><button type="button" class="md-hud-open" data-a="castPitchDetail" aria-controls="md-pitch-detail" title="이번 타석 투구 기록 열기" aria-label="이번 타석 투구 기록 열기"></button></div></section><div class="md-contact-layer"><div class="md-contact-card" id="md-contact-card" role="status" aria-atomic="true" hidden></div></div>';
 }
-function mdShowContact(row){
+// Use the flight seen in the replay. The distance is from home to the recorded
+// landing point in metres, not the wall-relative depth or the last pitch speed.
+function mdHomerStats(row){
+ const air=row?.[3]==='HR'&&castAirRecord(row);
+ return air?{air,stats:[['비거리',Math.round(air.distance),'m'],['타구 속도',air.speed,'km/h'],['발사각',air.angle,'°']]}:null;
+}
+function mdShowContact(row,g){
  const card=document.getElementById('md-contact-card');
  if(!card)return;
- const ph=row?.[20];
- if(row?.[3]!=='HR'||!Array.isArray(ph)||![ph[0],ph[1],ph[4],ph[5]].every(Number.isFinite)){
-  card.hidden=true;mdSet(card.id,'');return;
- }
- const distance=Math.hypot(ph[4],ph[5]),scale=49/Math.max(125,distance);
- const x=(60+ph[4]*scale).toFixed(1),y=(69-ph[5]*scale).toFixed(1);
- const stat=(label,value,unit)=>`<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`;
- mdSet(card.id,`<dl>${stat('타구 속도',ph[0],'km/h')}${stat('발사각',ph[1],'°')}${stat('비거리',Math.round(distance),'m')}</dl>
-  <svg viewBox="0 0 120 76" role="img" aria-label="기록된 타구 위치"><path class="md-contact-field" d="M60 69 20 29Q60-5 100 29Z M60 69 71 58 60 47 49 58Z"/><path class="md-contact-vector" d="M60 69 ${x} ${y}"/><circle cx="${x}" cy="${y}" r="3.4"/></svg>`);
+ const homer=mdHomerStats(row);
+ if(!homer){card.hidden=true;mdSet(card.id,'');return;}
+ const {air,stats}=homer;
+ const tid=row[0]%2?g.home:g.away,name=pcName(g,row[1]);
+ const kind=['홈런','솔로 홈런','2점 홈런','3점 홈런','만루 홈런'][row[6]]||'홈런';
+ // Direction from home plate. The replay's 3D X axis points toward left field.
+ const r=59/air.distance,x=(54-air.x*r).toFixed(1),y=(68-air.z*r).toFixed(1);
+ const stat=([label,value,unit])=>`<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`;
+ card.style.cssText=castClubStyle(tid);
+ mdSet(card.id,`<div class="md-contact-title">${castBadge(tid,48)}
+   <span><b>${kind}</b><strong>${esc(name)}</strong></span>
+  </div>
+  <dl>${stats.map(stat).join('')}</dl>
+  <svg viewBox="0 0 108 74" role="img" aria-label="홈에서 본 타구 방향">
+   <path class="md-contact-field" d="M54 68 18 32Q54 1 90 32Z"/>
+   <path class="md-contact-base" d="M54 68 42 56 54 44 66 56Z"/>
+   <path class="md-contact-vector" d="M54 68 ${x} ${y}"/>
+   <circle cx="${x}" cy="${y}" r="4"/>
+  </svg>`);
  card.hidden=false;
 }
 /* owner 12-11: phones open the zone box by default as a small square docked bottom-right of the field; hiding it is remembered (fo_pitchbox) */

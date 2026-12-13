@@ -59,12 +59,30 @@
 @keyframes map-release{10%{transform:rotate(0)}42%{transform:rotate(115deg)}51%{transform:rotate(158deg)}66%{transform:rotate(315deg)}100%{transform:rotate(360deg)}}
 @keyframes map-bat{25%{transform:rotate(-7deg)}60%{transform:translateX(2px) rotate(9deg)}}
 @keyframes map-knock{22%{transform:rotate(-24deg)}57%{transform:rotate(135deg)}75%{transform:rotate(211deg)}}
+/* The retry panel stays accessible next to the home-run graphic. */
+.cast.match-dashboard .md-field-body{--map-retry-width:clamp(120px,19%,176px)}
+@media(min-width:1001px){
+ .md-field-body:has(.cs-3d[data-state="fallback"]) .md-contact-layer{left:calc(12px + var(--map-retry-width))}
+}
+/* On a short field the large moment card would sit on top of the numbers.
+   Only the headline is unique during this play. */
+@container (height < 340px) or (width < 530px){
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch{
+  top:calc((100% + var(--map-notice,0px) - 60px)/2);width:max-content;
+  border-width:1px;border-radius:6px;padding:4px 12px;
+ }
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch span{display:none}
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch b{font-size:clamp(16px,11cqh,24px);line-height:1.2}
+}
+@container (height < 110px){
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch{display:none}
+}
 /* A failed download may leave a WebGL canvas attached. Its intrinsic height
    must not push the retry action above the viewport. */
 .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"]>canvas{position:absolute;inset:0;visibility:hidden}
 .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"]{
  display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-end;gap:6px;
- inset:auto auto 12px 12px;width:clamp(120px,19%,176px);padding:9px;box-sizing:border-box;
+ inset:auto auto 12px 12px;width:var(--map-retry-width);padding:9px;box-sizing:border-box;
  color:#c8d7e6;background:#0a1729eb;border:1px solid #ffffff29;border-radius:6px;
 }
 .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"] .cs-3d-status{
@@ -87,9 +105,11 @@
  .cast.match-dashboard #cs-stage .cs-3d-acts>button{padding:4px 6px;font-size:var(--ui-tiny,11px)}
 }
 @media(max-width:1000px) and (orientation:landscape){
+ .cast.match-dashboard .md-field-body{--map-retry-width:26%}
+ .md-field-body:has(.cs-3d[data-state="fallback"]) .md-contact-layer{right:calc(5px + var(--map-retry-width))}
  html.cast-page-open #sheet .cast.match-dashboard .cs-stage>.cs-diamond{inset:4% 28% 6% 12%}
  html.cast-page-open #sheet .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"]{
-  inset:auto 5px 5px auto;padding:6px;gap:4px;width:26%;max-height:96%;
+  inset:auto 5px 5px auto;padding:6px;gap:4px;max-height:96%;
  }
  html.cast-page-open #sheet .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"] .cs-3d-status{
   font-size:var(--ui-tiny,11px);max-width:100%;overflow:auto;pointer-events:auto;min-height:0;

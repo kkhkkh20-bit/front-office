@@ -412,7 +412,7 @@ function cBoard(g,st,completed=false,intermediate=false){
   s('md-hud-diamond').setAttribute('aria-label','주자 '+(st.bases.map((id,i)=>id?(i+1)+'루':'').filter(Boolean).join(', ')||'없음'));
   CBS.forEach((b,i)=>{ const el=s('cs-b'+i); if(el)el.classList.toggle('on',!!st.bases[i]); });
   if(completed){
-   mdShowContact(g.pbp[c.k]);
+   mdShowContact(g.pbp[c.k],g);
    castDashboardUpdate(g,c.k);
    const scored=awayRuns>0||homeRuns>0,homer=g.pbp[c.k]?.[3]==='HR';
    if(scored)cScorePop(g,homeRuns>0?'h':'a',homeRuns>0?homeRuns:awayRuns,homer,st);
