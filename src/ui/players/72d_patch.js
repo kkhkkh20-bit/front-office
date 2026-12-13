@@ -150,6 +150,7 @@ function patchPreviewView(p){
     '<p>'+logo(p.league.image)+esc(p.league.name||p.title||'리그')+'</p>'+
     '<p>선수 일치 '+p.players+'명 · 미일치 '+p.unmatchedPlayers+'명 / 스태프 일치 '+p.staff+'명 · 미일치 '+p.unmatchedStaff+'명</p>'+
     '<p>능력치 변경 '+p.ratings+'명 · 난이도로 제한 '+p.blocked+'명 · 오류 '+issue.length+'건</p>'+
+    (typeof rbView==='function'?rbView(p.bal,p.bal0,{base:UI.title?'기본 리그':'지금 리그',patch:!!UI.title}):'')+
     '<button class="btn primary" data-a="patchApplyUI">패치 적용</button>'+
     '<details><summary>구단 이름과 로고</summary><ul>'+p.clubs.map(t=>'<li>'+ (logo(t.image)||'<span class="pill" style="background:'+t.colors[0]+';color:white">'+esc(t.short||'')+'</span>')+' '+esc(t.name)+'</li>').join('')+'</ul></details>'+
     (issue.length?'<details><summary>오류 및 건너뛴 항목</summary><ul>'+issue.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></details>':'')+'</div>';
@@ -158,11 +159,13 @@ function patchFileInput(){
   return '<label class="exl-file">패치 파일 불러오기 <input type="file" style="max-width:100%" data-patch-file accept=".fopatch" aria-label="패치 파일 불러오기"></label>';
 }
 function patchEditorView(S){
-  return patchFileInput()+patchPreviewView(S.patchPreview)+(edrWhy()?'':[
+  const tabs='<div class="seg itabs hub-tabs" role="group" aria-label="파일 받기"><button class="'+(S.hubTab==='hub'?'':'on')+'" data-a="edrHubTab" data-v="file">파일</button><button class="'+(S.hubTab==='hub'?'on':'')+'" data-a="edrHubTab" data-v="hub">로스터 공유소</button></div>';
+  if(S.hubTab==='hub'&&typeof hubView==='function')return tabs+hubView();
+  return tabs+patchFileInput()+patchPreviewView(S.patchPreview)+(edrWhy()?'':[
     '<div class="edr-grid2">',
     patchInput('title','패치 제목',S.patchTitle??'프런트야구 패치'),patchInput('author','제작자',S.patchAuthor??''),'</div>',
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0">','<label class="chk" style="position:static;width:auto;margin:0"><input type="checkbox" data-patch-workbook'+(S.patchWorkbook?' checked':'')+'> 엑셀 사본 포함</label>',
-    '<button class="btn" data-a="patchSaveUI">패치 파일로 저장</button></div>',
+    '<button class="btn" data-a="patchSaveUI">패치 파일로 저장</button><button class="btn" data-a="edrHubPub">공유소에 올리기</button></div>',
     '<p class="small muted">패치에는 에디터에서 바꾼 선수·스태프 값, 구단·리그 정보, 선수 사진과 구단 로고가 담깁니다.</p>'+exlImageNote()
   ].join(''));
 }
@@ -219,7 +222,7 @@ function patchTitleView(){
     '<h2 class="ts-h">패치로 새 게임</h2>'+
     (p?'':'<div class="card" style="margin:8px 0 12px;padding:10px 12px"><b>패치 파일(.fopatch)이 있으면 여기서 불러와 그 세계로 시작합니다.</b>'+
     '<ol class="small" style="margin:6px 0 0 18px;padding:0;line-height:1.7"><li>파일이 없다면 먼저 일반 새 게임을 쉬움·보통으로 시작하세요.</li><li>설정의 <b>에디터</b>에서 선수·구단·리그를 고칩니다. <b>엑셀</b> 탭에서 선수 목록을 받아 한꺼번에 고쳐 올릴 수 있습니다.</li><li>에디터의 <b>패치 파일</b>에서 <b>패치 파일로 저장</b>을 누르면 .fopatch 파일이 생깁니다.</li><li>이 화면에서 그 파일을 고르면 미리보기를 보고 시작합니다. 다른 사람이 만든 파일도 똑같이 쓸 수 있습니다.</li></ol></div>')+
-    patchFileInput()+
+    patchFileInput()+(p?'':'<p><button class="lnk" data-a="hubOpenTitle">로스터 공유소에서 받기</button></p>')+
     '<div class="sdiff-row">'+[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>
       '<button class="btn'+((UI.diff||'norm')===k?' primary':'')+'" data-a="patchDiff" data-v="'+k+'">'+l+'</button>').join('')+'</div>'+
     (UI.patchMsg?'<p class="small" role="status">'+esc(UI.patchMsg)+'</p>':'')+patchPreviewView(p)+'</div></div>';
@@ -263,6 +266,7 @@ Object.assign(A,{
         G=p.base;
         const r=patchApply(p);
         if(r.err){patchStatus(r.err,true);return;}
+        markEdited('patch',G); /* owner 12-13: a game started from any .fopatch cannot join the ladder or Front Cup (22d_edited) */
         UI.patchStart={original:UI.world,originalJ:UI.worldJ};
         UI.world=G;
         UI.worldJ=true;
@@ -327,14 +331,9 @@ if(typeof document!=='undefined')document.addEventListener('input',e=>{
   if(el.dataset.patchField==='author')S.patchAuthor=el.value;
   if(el.hasAttribute('data-patch-workbook'))S.patchWorkbook=el.checked;
 });
-if(typeof document!=='undefined')document.addEventListener('change',async e=>{
-  const el=e.target,S=UI.edr;
-  if(S&&el.dataset.edr==='patchClub'){S.tid=+el.value;S.patchStaffId=null;edrRedraw();return;}
-  if(S&&el.dataset.edr==='patchStaff'){S.patchStaffId=el.value;edrRedraw();return;}
-  const file=el.files?.[0];
-  if(!file)return;
-  if(el.matches('[data-patch-file]')){
-    const title=UI.title, base=G, token={};
+/* open a .fopatch for the patch preview: title screen 'fopatch' step or the editor's 파일 받기 tab (file input and roster hub) */
+async function patchOpenFile(file){
+    const S=UI.edr, title=UI.title, base=G, token={};
     const current=()=>UI.patchRequest===token&&(title?UI.title&&UI.sstep==='fopatch':!UI.title&&G===base&&UI.edr===S&&S?.v==='patch');
     UI.patchRequest=token;
     if(title){UI.patchPreview=UI.patchPayload=null;}else S.patchPreview=null;
@@ -358,6 +357,15 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
         patchStatus('');
       }
     }catch(err){if(current())patchStatus(err.message,true);}
+}
+if(typeof document!=='undefined')document.addEventListener('change',async e=>{
+  const el=e.target,S=UI.edr;
+  if(S&&el.dataset.edr==='patchClub'){S.tid=+el.value;S.patchStaffId=null;edrRedraw();return;}
+  if(S&&el.dataset.edr==='patchStaff'){S.patchStaffId=el.value;edrRedraw();return;}
+  const file=el.files?.[0];
+  if(!file)return;
+  if(el.matches('[data-patch-file]')){
+    await patchOpenFile(file);
   }else if(S&&el.dataset.patchImage&&!edrWhy()){
     const key=el.dataset.patchImage, base=G, club=key.startsWith('club:'), staff=key.startsWith('staff:');
     const put=src=>{
