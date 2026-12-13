@@ -553,3 +553,107 @@
    #sheet .sheet.ps-profile .ps-actions{--ctl-pad:var(--space-1)}
  }
 }
+
+/* GM profile. Use the whole first column for the portrait. The table has
+   its own row so that even a two-column workspace never leaves an empty track. */
+@layer frame{
+ #app main[data-tab=me] .me-pc .pcx.pcx2{
+   grid-template-columns:minmax(0,1fr)!important;align-items:start;gap:var(--space-2)!important;
+   padding:0!important;margin:0!important;width:100%!important;
+ }
+ #app main[data-tab=me] .me-pc .pc-hero{
+   display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+   width:100%!important;max-width:none!important;grid-auto-rows:max-content;align-items:center;
+   margin:0!important;border:0!important;
+ }
+ /* The phone staff card spans its small portrait over two rows. The GM
+    portrait occupies a row of its own at every width. */
+ #app main[data-tab=me] .me-pc .pc-hero>:is(.pf-fm-face,.pf-fm-name,.pc-keys){grid-row:auto!important}
+ #app main[data-tab=me] .me-pc .pc-hero .pf-fm-face{
+   grid-column:1/-1!important;aspect-ratio:6/5!important;max-width:none!important;
+   border-radius:var(--r)!important;
+ }
+ #app main[data-tab=me] .me-pc .pc-hero .pf-fm-face>.av{
+   width:100%!important;height:100%!important;aspect-ratio:auto!important;
+   object-fit:cover!important;object-position:50% 15%!important;
+ }
+ #app main[data-tab=me] .me-pc .pc-hero .pf-fm-name{grid-column:1!important;text-align:left!important;align-items:flex-start!important;padding:0!important}
+ #app main[data-tab=me] .me-pc .pc-hero .pc-keys{grid-column:2!important;padding:0!important;display:grid!important;align-self:stretch}
+ #app main[data-tab=me] .me-pc .pc-hero .pc-sum{grid-column:1/-1!important;display:block!important;justify-self:stretch;text-align:left!important;padding:0!important}
+ #app main[data-tab=me] .me-pc .pc-hero .pc-sum>b{display:none}
+ #app main[data-tab=me] .me-pc .pc-attrs{width:100%!important;grid-column:1/-1!important}
+ #app main[data-tab=me] .me-pc .pc-attrs .pc-grid2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #app main[data-tab=me] .me-pc .pc-attrs .pc-note{font-size:var(--fs-ctl)!important;line-height:var(--h-tag)!important;margin:var(--space-2) 0 0!important}
+ #app main[data-tab=me] .me-pc .pf-fm-face .cimg-b{display:flex;align-items:center;gap:var(--space-1);inset:auto auto var(--space-2) var(--space-2)}
+ #app main[data-tab=me] .me-pc .pf-fm-face .cimg-b>.btn{display:inline-flex!important;align-items:center;justify-content:center;margin:0!important}
+ #app main[data-tab=me] .me-pc .pc-hero .pc-keys>div{justify-content:center!important}
+ #app .fm-sub .gm-pages{flex:1 1 auto!important;gap:0!important;margin:0!important}
+ @container (max-width:340px){
+   #app main[data-tab=me] .me-pc .pc-hero .pf-fm-name,
+   #app main[data-tab=me] .me-pc .pc-hero .pc-keys{grid-column:1/-1!important}
+   #app main[data-tab=me] .me-pc .pc-attrs .pc-grid2{grid-template-columns:minmax(0,1fr)!important}
+ }
+}
+
+/* Fit GM figures to the width of the actual panel, including the two-column layout. */
+@layer frame{
+ #app main[data-tab=me] .me-tb .tbk{
+   grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:var(--space-1)!important;
+ }
+ #app main[data-tab=me] .me-tb .tbk>.tile{
+   display:flex;flex-direction:column;align-items:start;gap:var(--space-1);
+   min-width:0;container:gm-stat / inline-size;
+ }
+ #app main[data-tab=me] .me-tb .tbk>.tile>.g{
+   font-size:clamp(var(--fs-title),19cqi,var(--h-ctl))!important;
+   white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:0!important;
+ }
+ #app main[data-tab=me] .me-tb .tbk>.tile>:is(.l,.small){
+   line-height:1.4!important;word-break:keep-all;overflow-wrap:anywhere;
+ }
+ #app main[data-tab=me] .me-pc .pf-section-title>h3{display:inline-flex;align-items:center;gap:var(--space-1)}
+ @media(max-width:420px){
+   #app main[data-tab=me] .me-tb .tbk>.tile{padding-inline:var(--space-1)!important}
+ }
+}
+
+/* The person picker follows the same six-choice paging on phone and PC. */
+@layer frame{
+ #app .pl-contacts{min-width:0;container:pl-contacts / inline-size}
+ #app .pl-contacts .pl-current{
+   display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-1);
+   color:var(--muted);font-size:var(--fs-ctl);margin-top:var(--space-2);
+ }
+ #app .pl-contacts .pl-current b{color:var(--ink);overflow-wrap:anywhere}
+ #app .pl-contacts .pl-current .pgr{margin:0 0 0 auto!important;min-height:0;gap:var(--space-1);padding:0!important}
+ #app .pl-contacts .pl-pick.pl-who{
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   max-height:none!important;height:auto!important;overflow:visible!important;
+ }
+ #app .pl-contacts .pl-pick.pl-who>button{
+   padding:var(--space-1) var(--space-2)!important;align-content:start;text-align:start;
+ }
+ #app .pl-contacts .pl-pick.pl-who>button :is(span,b){
+   word-break:keep-all;overflow-wrap:anywhere;white-space:normal!important;
+ }
+ @container pl-contacts (min-width:355px){
+   #app .pl-contacts .pl-pick.pl-who{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ }
+}
+
+/* Each GM panel has a 12px inner margin. Put the desktop scrollbar in that
+   margin and centre the contents on the same line as the title. Overlay
+   scrollbars reserve no space, classic scrollbars reserve both edges. */
+@supports (width:1cqi) and (scrollbar-gutter:stable both-edges){
+ @layer frame{
+   #app main[data-tab=me] .ws-panels:not(.ws-stack)>.ws-panel:is(.me-pc,.me-tb,:has(.pl-stats)){
+     container-type:inline-size;
+   }
+   #app main[data-tab=me] .ws-panels:not(.ws-stack)>.ws-panel:is(.me-pc,.me-tb,:has(.pl-stats))>.ws-scroll{
+     scrollbar-gutter:stable both-edges!important;margin-inline:calc(-1 * var(--space-3))!important;
+   }
+   #app main[data-tab=me] .ws-panels:not(.ws-stack)>.ws-panel:is(.me-pc,.me-tb,:has(.pl-stats))>.ws-scroll>*{
+     margin-inline:auto!important;max-width:min(100%,100cqi)!important;
+   }
+ }
+}

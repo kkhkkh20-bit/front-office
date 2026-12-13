@@ -191,7 +191,8 @@ function workspaceFit(host){
     }
   });
   if(innerHeight<500){const panel=panels[0],scroll=panel?.querySelector(':scope > .ws-scroll'),notes=[...root.querySelectorAll(':scope > .note')];if(scroll&&notes.length){const body=document.createElement('div');body.className='ws-scroll';body.tabIndex=0;body.setAttribute('role','region');body.setAttribute('aria-label',label(panel)+' 내용');scroll.before(body);scroll.classList.remove('ws-scroll');scroll.classList.add('ws-flow');body.append(...notes,scroll);body.addEventListener('scroll',()=>{positions[key+':0']=[body.scrollTop,body.scrollLeft];},{passive:true});}}
-  const columns=Math.min(panels.length,innerWidth>=1600?3:innerWidth>=700?2:1) /* 넓은 PC는 세 칸까지 한 화면에 */;
+  const gmBar=!host&&UI.tab==='me'&&!UI.meet&&!UI.cast&&fmOn()?document.querySelector('#app .fm-sub'):null;
+  const columns=Math.min(panels.length,innerWidth>=1600||gmBar&&main.clientWidth>=1140?3:innerWidth>=700?2:1) /* 넓은 PC는 세 칸까지 한 화면에 */;
   /* 넓은 칸(data-wsw="2", 예: 선수 기록 탭 연도별 기록 표 — 국사왕 11-17): 칸 몇 개를 함께 쓴다. 쪽 나눔은 칸 너비를 더해 채운다 */
   const pageOf=[];{ let pg=0,used=0; panels.forEach((panel,i)=>{ const w=Math.max(1,Math.min(columns,+(panel.dataset&&panel.dataset.wsw)||1)); if(used&&used+w>columns){ pg++; used=0; } pageOf[i]=pg; used+=w; panel._wsPage=pg; panel._wsW=w; panel.style.gridColumn=w>1?`span ${w}`:''; }); }
   /* 넓은 칸이 쪽에 남는 칸이 있으면 그 칸까지 넓힌다(연도별 기록 표가 혼자 남은 쪽에서 가로 스크롤 없이 — 카페 11-18) */
@@ -224,7 +225,25 @@ function workspaceFit(host){
     bar.append(...buttons);const navigation=root.querySelector(':scope > .ws-navigation');
     /* owner 12-04 (탭 정리): the group switch is a compact select at the right end of the shown card's header, never a row of tabs (in the page or the shell row).
        The hidden button bar stays for workspaceReveal; the select drives the same buttons */
-    if(root.closest('#sheet')){ root.insertBefore(bar,deck);sync(); } else { /* player/person cards keep their own group buttons */
+    if(gmBar){
+      // The old native picker repeated all three long headings and displaced
+      // only the first card. The header has room for the actual destinations.
+      bar.classList.add('subtabs','gm-pages');
+      bar.setAttribute('aria-label','단장 프로필');
+      buttons.forEach((b,i)=>{
+        b.title=b.textContent;
+        b.textContent=i?panels.filter((_,k)=>pageOf[k]===i).map(p=>{
+          const t=label(p);
+          if(t.startsWith('단장 카드'))return '실적';
+          if(t.startsWith('개인 생활'))return '생활';
+          if(t.startsWith('세대 교체'))return '계보';
+          if(t==='단장 레거시')return '레거시';
+          return t;
+        }).join(' · '):'개요';
+      });
+      gmBar.replaceChildren(bar);
+      sync();
+    }else if(root.closest('#sheet')){ root.insertBefore(bar,deck);sync(); } else { /* player/person cards keep their own group buttons */
     const sel=document.createElement('select');sel.className='in-ctl ws-sel';sel.setAttribute('aria-label','표·보고 묶음');
     buttons.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.textContent;sel.append(o);});
     sel.onchange=()=>{buttons[+sel.value]&&buttons[+sel.value].click();};

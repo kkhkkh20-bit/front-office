@@ -203,7 +203,7 @@ function clubBody(s){
   return h;
 }
 /* 설정 · 권한: 구단 메뉴에서 빼서 톱니(사이드바 아래·전체 메뉴 아래)로 */
-function cfgView(){ const s=curSub('cfg'); return subTabs('cfg')+clubBody({auth:'auth',save:'setsave',uld:'setuld',info:'setinfo'}[s]||'set'); } /* 설정 하위 탭 넷(사용자 11-17) */
+function cfgView(){ const s=curSub('cfg'); if(s==='traits')return subTabs('cfg')+traitBook(); return subTabs('cfg')+clubBody({auth:'auth',save:'setsave',uld:'setuld',info:'setinfo'}[s]||'set'); } /* 설정 하위 탭 넷(사용자 11-17) */
 function gamesView(){
   if(!G.games.length)return csec('우리 경기','<p class="small muted">아직 치른 경기가 없습니다.</p>');
   return csec('우리 경기',`<div class="list">${G.games.slice(0,30).map((g,i)=>{ const home=g.home===G.user; const op=home?g.away:g.home; return `<button class="item wa" data-a="openGame" data-v="${i}">${badge(op,26)}<span class="nm"><span class="pill ${g.res==='승'?'good':g.res==='패'?'bad':''}">${g.res}</span> ${home?'vs':'@'} ${tname(op)}${g.kind?` <span class="small muted">${esc(g.kind)}</span>`:''}</span><span class="sub">${dmd(g.day)}${g.inn>9?` · 연장 ${g.inn}회`:''}</span><span class="rt num">${home?g.hs:g.as} : ${home?g.as:g.hs}</span></button>`; }).join('')}</div>`);

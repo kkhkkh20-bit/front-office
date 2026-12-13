@@ -19408,8 +19408,14 @@ T('[12-11 QA] 트레이드 요청 구형 y/n/last 기록',()=>{
 T('[12-11 QA] 역대 트레이드 현재 종합 능력 표시 척도',()=>{
   fresh();
   G.cfg={...G.cfg,scale:'2080'};
-  const esc=String;
-  const render=eval(__p2s1203('src/ui/market/14_trade_center.js','function trhItems(','function trhRow(')+';trhItems');
+  // Old inline text → shared person row. Use the real formatter and row with no image I/O.
+  const esc=String,avImg=()=>'';
+  const render=eval(
+    __p2s1203('src/ui/runtime/00_core.js','const FO_GRADES=','let _lk=')+
+    __p2s1203('src/ui/home/05_home.js','function pMiniLayout(','function pMiniBody(')+
+    __p2s1203('src/ui/components/54_list_tools.js','function rowTap(','function rowQuiet(')+
+    __p2s1203('src/ui/market/14_trade_center.js','function tradePersonLine(','function tradePlayerRow(')+
+    __p2s1203('src/ui/market/14_trade_center.js','function trhItems(','function trhRow(')+';trhItems');
   const p=playersOf(G.user).find(q=>q.r&&dv(ovr(q))!==Math.round(ovr(q)));
   ok(p,'need a player whose 20–80 OVR differs from raw OVR');
   ok(render({get:[{id:p.id,n:p.name}]}).includes('>'+dv(ovr(p))+'</b>'),'trade history ignored the display scale');

@@ -151,3 +151,257 @@
    #app .intl-summary :is(dt,dd){font-size:var(--fs-ctl)!important;line-height:var(--h-tag)!important}
  }
 }
+
+/* 트레이드 검색. 탭과 검색 방법, 각 필터 줄의 중심선을 맞춘다. */
+ #app .trade-workspace>:is(.trade-task-tools,.trade-history-tools){margin:0!important;flex:none;min-width:0}
+ #app .trade-task-tools>.trade-extra{min-width:0;margin:0}
+ #app .trade-task-tools>.trade-extra.open{z-index:65}
+ #app .trade-task-tools>.trade-extra>.mmenu-b{display:flex;align-items:center;justify-content:center;width:100%;gap:var(--space-1);margin:0}
+ @media(min-width:701px){
+   #app .trade-task-tools>.trade-extra>.mmenu-p{min-width:100%;width:100%}
+ }
+ #app .trade-workspace .of-assets .of-lab>span{display:flex;align-items:center;gap:var(--space-2)}
+ #app .trade-workspace .of-assets .of-lab>span svg{display:none}
+ @media(min-width:1100px){
+   #app .trade-workspace>:is(.trade-task-tools,.trade-history-tools){
+     display:flex!important;align-items:center;gap:var(--space-2);min-height:var(--h-toolbar)!important;
+     background:var(--head);padding:var(--space-1) var(--space-2)!important;border-radius:var(--r)
+   }
+   #app .trade-workspace>.trade-task-tools>.trade-mode-select{display:grid;grid-template-columns:80px 184px;gap:var(--space-2)}
+   #app .trade-workspace>.trade-task-tools>.btn{margin:0!important}
+   #app .trade-workspace>.trade-task-tools>:is(.btn,.trade-extra),
+   #app .trade-workspace>.trade-task-tools select{width:184px;min-height:var(--h-ctl)!important;justify-content:center}
+   #app .trade-workspace>.trade-history-tools>.btn{min-width:108px}
+   #app .trade-workspace .trade-finder{padding:var(--space-2)!important}
+   #app .trade-workspace .trade-finder .trade-fbar{margin:0!important;padding:0!important}
+   #app .trade-workspace .trade-finder .fnd-w{margin:0!important;min-width:0}
+   #app .trade-workspace .trade-finder .fnd-t td{height:var(--h-person-row);padding-block:3px!important}
+   #app .trade-workspace .trade-finder .fnd-t .av{width:var(--face-sm)!important;height:var(--face-sm)!important}
+   #app .trade-workspace .trade-finder .fnd-t th{padding-block:var(--space-1)!important}
+   #app .trade-workspace .of-card{
+     grid-template-columns:minmax(0,1fr) auto;align-items:center;border-radius:var(--r);
+     gap:var(--space-2);padding:var(--space-2);margin-bottom:var(--space-2)
+   }
+   #app .trade-workspace .of-card>:is(.of-h,.of-sides,.note,.of-btns:has(.bad)){grid-column:1/-1}
+   #app .trade-workspace .of-btns{gap:var(--space-1);justify-content:flex-end}
+   #app .trade-workspace .of-btns>.btn{width:104px;flex:0 0 104px;white-space:nowrap}
+   #app .trade-workspace .of-btns>.bad{flex:1}
+   #app .trade-workspace .of-side{border-radius:var(--r)}
+   #app .trade-workspace .of-assets .of-lab{display:grid;gap:2px;margin:0}
+   #app .trade-workspace .of-assets .of-lab>span{min-height:calc(var(--face-md) + var(--h-ctl) + var(--space-1));padding:var(--space-2);font-size:var(--fs-body);background:var(--panel)}
+   #app .trade-workspace .of-assets .of-lab>span svg{display:block;color:var(--muted);width:var(--face-sm);height:var(--face-sm)}
+ }
+@layer frame {
+ @media(max-width:1099px){
+   #app .shell main.content .trade-workspace>nav.subtabs:has(>button:nth-child(4):last-child){
+     display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;
+   }
+   #app .shell main.content .trade-workspace>nav.subtabs:has(>button:nth-child(4):last-child)>button{
+     min-width:0!important;width:100%!important;text-align:center!important;padding-inline:2px!important;white-space:nowrap!important;
+   }
+   #app .trade-workspace>.trade-task-tools,
+   #app main.content .trade-finder .trade-fbar .fbar-inl{
+     display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+     gap:var(--space-1) var(--space-2)!important;align-items:center!important;
+   }
+   #app .trade-workspace>.trade-task-tools .trade-mode-select{font-size:0!important;gap:0!important}
+   #app .trade-workspace>.trade-task-tools :is(.trade-mode-select,select,.btn),
+   #app main.content .trade-finder .trade-fbar .fbar-inl :is(.fbar-ig,select){
+     display:flex;box-sizing:border-box;min-width:0!important;width:100%!important;max-width:none!important;
+     margin:0!important;min-height:var(--h-ctl)!important;height:var(--h-ctl)!important;
+   }
+   #app .trade-workspace>.trade-task-tools :is(select,.btn),
+   #app main.content .trade-finder .trade-fbar select{
+     font-size:var(--fs-ctl)!important;padding-inline-start:var(--space-2)!important;
+   }
+   #app .trade-workspace>.trade-task-tools .trade-mode-select select{flex:1 1 0!important}
+   #app .trade-workspace>.trade-task-tools>.btn{justify-content:center;align-items:center;gap:var(--space-1)}
+   #app .trade-workspace>.trade-task-tools>.btn>.ico{width:var(--h-icon);height:var(--h-icon);flex:none}
+   #app .trade-finder .trade-fbar .fbar-inl .fbar-gl{display:none!important}
+   #app .trade-finder .trade-fbar{margin:0!important;padding:0!important}
+   #app main.content .trade-workspace .trade-finder{
+     padding:0!important;background:transparent!important;border:0!important;
+   }
+   #app main.content .trade-workspace .trade-finder>.ws-scroll{
+     padding:0!important;scrollbar-gutter:auto!important;
+   }
+   #app .trade-find-meta,#app .trade-find-meta>div{
+     display:flex;align-items:center;min-width:0;gap:var(--space-1);
+   }
+   #app .trade-find-meta{padding-block:var(--space-1);font-size:var(--fs-ctl);color:var(--muted)}
+   #app .trade-find-meta b{color:var(--ink)}
+   #app .trade-find-meta>div{margin-inline-start:auto}
+   #app .trade-find-meta .tc-i{margin:0!important;min-height:var(--h-ctl)!important;padding-inline:var(--space-2)!important}
+   #app .trade-find-meta .hi-i{margin:0!important}
+   #app .trade-finder .trade-results{gap:0!important;min-width:0}
+   #app .trade-finder .trade-brief{display:flex;align-items:center;gap:var(--space-1);margin-left:auto;color:var(--muted);font-size:var(--fs-ctl)}
+   #app .trade-finder .trade-brief b{color:var(--ink)}
+   #app .trade-finder .fbar-compact .fbar-row{padding-bottom:var(--space-1);margin:0}
+   #app .trade-workspace :is(.bk-sec,.trh-card){padding-inline:0!important}
+   #app .trade-workspace :is(.bk-sec,.trh-card)>.ws-scroll{scrollbar-gutter:auto!important}
+   #app .trade-workspace .bk-sec :is(.of-card,.of-side){padding-inline:0!important;border-inline:none!important}
+   #app .trade-workspace .trh-card :is(.trh-r,.trh-s){padding-inline:0!important}
+   #app .trade-workspace .trh-card :is(.trh-h,.trh-sh,.trh-x){padding-inline:var(--space-2)}
+   #app .trade-workspace .trh-card .trh-fbar .fbar-inl{
+     display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1) var(--space-2)!important
+   }
+   #app .trh-fbar .fbar-ig:nth-child(3):last-child{grid-column:1/-1}
+   #app .trh-fbar :is(.fbar-ig,select){width:100%!important;min-width:0!important}
+   #app .trh-fbar .fbar-gl{display:none!important}
+ }
+ @media(min-width:700px) and (max-width:899px){
+   #app:has(.trade-workspace) .subhead.notitle>.meta>.sumst{display:none!important}
+ }
+ @media(max-width:359px){
+   #app .shell main.content .trade-workspace>nav.subtabs>button{font-size:var(--fs-ctl)!important}
+   #app .trade-result .pm{gap:var(--space-1)!important}
+ }
+ #app .trade-workspace .trade-result .pm{
+   grid-template-columns:var(--face-md) minmax(0,1fr) auto!important;
+   margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+ }
+ #app .trade-result .pm .av{height:var(--face-md)!important;width:var(--face-md)!important}
+ #app .trade-result .pm>span:not(.pm-o) :is(b,i){white-space:normal!important;overflow:visible!important}
+ #app .trade-result .pm .trtag{margin:0!important}
+ #app .trade-listing.bk-r{grid-template-columns:minmax(0,1fr)!important;padding:0!important;gap:0!important}
+ #app .trade-listing .bk-act{flex-wrap:wrap!important}
+ #app .trade-workspace .trade-sell-actions>.btn{margin:0!important;min-height:var(--h-ctl)!important}
+}
+/* Suggestions, requested reports and market value use the same player gutter
+   as search. A proposal owns the inset for its text and actions only. */
+#app .trade-workspace .trade-packages :is(.deal,.mko,.deal-b>div,.mko-b){min-width:0}
+#app .trade-packages .trade-availability{font-size:var(--fs-ctl);color:var(--muted)}
+#app .trade-packages :is(.deal,.mko)>.row{justify-content:flex-end;gap:var(--space-2)}
+#app .trade-packages :is(.deal,.mko)>.row>.btn{margin:0;flex:0 1 120px;min-width:0}
+@layer frame {
+ @media(max-width:1099px){
+   #app main.content .trade-workspace .trade-packages{
+     padding:0!important;border:0!important;background:none!important;gap:var(--space-2)!important
+   }
+   #app .trade-workspace .trade-packages>.row.between:first-child{
+     margin:0!important;padding:var(--space-1) var(--space-2)!important;
+     min-height:var(--h-bar);background:var(--head)!important;gap:var(--space-1)
+   }
+   #app .trade-packages :is(.ws-scroll,.dealg){padding:0!important;margin:0!important;scrollbar-gutter:auto!important}
+   #app .trade-packages :is(.deal,.mko){
+     border:0!important;padding:0 0 var(--space-2)!important;
+     gap:var(--space-2);background:var(--panel)!important
+   }
+   #app .trade-packages :is(.deal-h,.mko-h,.deal-b .eyebrow){
+     padding:var(--space-1) var(--space-2)!important;background:var(--head)!important
+   }
+   #app .trade-packages :is(.deal,.mko)>:not(.deal-b,.mko-b,.deal-h,.mko-h),
+   #app .trade-packages .trade-result+:is(.row,p),
+   #app .trade-packages :is(.empty-state,.trade-availability,.trade-rec-form){
+     margin-inline:var(--space-2)!important
+   }
+   #app .trade-packages .trade-result+:is(.row,p){padding-block:var(--space-1)!important;flex-wrap:wrap}
+   #app .trade-packages :is(.deal,.mko)>.row:not(:empty){
+     display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+     gap:var(--space-1)!important;align-items:stretch!important
+   }
+   #app .trade-packages :is(.deal,.mko)>.row>.btn{margin:0!important;width:100%;min-width:0;padding-inline:var(--space-1)!important}
+   #app .trade-packages .dealg{grid-template-columns:minmax(0,1fr)!important}
+   #app .trade-packages .ws-filter-controls>summary{padding-inline:var(--space-2)!important}
+ }
+ @media(max-width:699px){
+   #app .trade-packages .deal-b{grid-template-columns:minmax(0,1fr)!important}
+   #app .trade-packages .trade-rec-form{
+     display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin:0 0 var(--space-2)!important
+   }
+   #app .trade-packages .trade-rec-form>.btn{grid-column:1/-1;margin:0!important}
+   #app .trade-packages .trade-rec-form select{width:100%!important;min-width:0!important}
+ }
+}
+/* One profile target per player. A comparison can contain several independent
+   players, so neither a management control nor an offer ever wraps a profile. */
+#app .trade-workspace .trade-result{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--space-1);min-width:0;
+ padding:var(--space-2);cursor:pointer;background:var(--panel);border-bottom:1px solid var(--fr-line)
+}
+#app .trade-workspace .trade-result:nth-child(even){background:var(--panel2)}
+#app .trade-workspace .trade-result:is(:hover,:focus-visible){background:var(--head)}
+#app .trade-workspace .trade-result .pm{display:grid;min-width:0;width:100%;gap:var(--space-2);text-align:left}
+#app .trade-result .pm :is(.pm-heading,.pm-record,.trade-result-club){
+ display:flex;align-items:center;min-width:0;flex-wrap:wrap;gap:2px var(--space-1)
+}
+#app .trade-result .pm .pm-heading{column-gap:var(--space-2)}
+#app .trade-result .pm .trade-result-club{
+ color:var(--muted);font-size:var(--fs-ctl);font-weight:400;flex-wrap:nowrap;overflow-wrap:anywhere
+}
+#app .trade-result .pm .trade-result-club :is(img,svg){flex:none}
+#app .trade-result .pm>span:not(.pm-o) :is(b,i){word-break:keep-all;overflow-wrap:anywhere}
+#app .trade-result .pm .pm-heading b{font-size:var(--fs-body);line-height:calc(var(--h-tag) + 2px)}
+#app .trade-result .pm>span:not(.pm-o) i{line-height:var(--h-tag);font-size:var(--fs-ctl)}
+#app .trade-result .pm-o{justify-items:center;min-width:26px}
+#app .trade-result .rt-go{color:var(--muted)}
+#app .trade-workspace .trade-sell-row{min-width:0;background:var(--panel);border-bottom:1px solid var(--fr-line)}
+#app .trade-workspace .trade-sell-row>.trade-result{border:0}
+#app .trade-workspace .trade-sell-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);
+ padding:0 var(--space-2) var(--space-2);align-items:center;
+}
+#app .trade-workspace .trade-sell-actions .btn{width:100%;justify-content:center;white-space:nowrap}
+/* A narrow desktop can still show both actions with the ten information
+   columns. The table pager pins actions if long names force a second page. */
+@layer frame {
+ @media(min-width:1100px) and (max-width:1239px){
+   #app .trade-workspace .fnd-t :is(td,th):not(:last-child){padding-inline:var(--space-1)!important}
+ }
+}
+#app .trade-workspace .trade-table-actions{min-width:164px}
+#app .trade-workspace .trade-table-actions .trade-sell-actions{padding:0;gap:var(--space-1)}
+#app .trade-workspace .trade-listing{min-width:0}
+#app .trade-workspace .trade-listing .bk-act{
+ display:flex;gap:var(--space-1);align-items:center;justify-content:space-between;min-width:0;padding:var(--space-1) var(--space-2)
+}
+#app .trade-workspace .of-sides{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .trade-workspace .of-side{min-width:0}
+@media(max-width:699px){#app .trade-workspace .of-sides{grid-template-columns:minmax(0,1fr)}}
+#app .trade-workspace .trh-g{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#app .trade-workspace .trh-sh .trh-l{font-size:var(--fs-ctl);font-weight:400;color:var(--muted)}
+#app .trade-workspace .of-h{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);align-items:center}
+#app .trade-workspace .of-h b{font-size:var(--fs-body);word-break:keep-all}
+#app .trade-workspace .of-lab{display:flex;align-items:baseline;gap:var(--space-2);word-break:keep-all;overflow-wrap:anywhere}
+#app .trade-workspace .of-lab span{color:var(--ink);font-weight:500;min-width:0}
+#app .trade-workspace .of-btns{flex-wrap:wrap;align-items:center}
+@media(max-width:1099px){
+ #app .trade-workspace .of-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app .trade-workspace .of-btns:is(:has(>button:nth-of-type(2):last-child),:has(>button:nth-of-type(4))){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .trade-workspace .of-btns>:is(.bad,button:only-of-type){grid-column:1/-1}
+ #app .trade-workspace .of-btns>.btn{min-width:0;width:100%;margin:0}
+}
+#app .trade-result .pm .pm-record i>span{display:inline}
+#app .trade-workspace .bk-sec .bk-act>.small{flex:1;text-align:left;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+#app .trade-workspace .bk-sec .bk-act>.btn{max-width:100%;white-space:normal}
+#app .trade-workspace .trh-sum{display:flex;align-items:center;gap:var(--space-2);padding-inline:var(--space-2)}
+#app .trade-workspace .trade-result .trh-po{margin:0}
+@layer frame {
+ #app .trade-workspace .dlb:not(.hot){
+   background:var(--panel)!important;color:var(--muted);font-size:var(--fs-ctl)!important;
+   border:0!important;padding:var(--space-1) var(--space-2)!important;margin:0!important;min-height:var(--h-bar)!important
+ }
+ #app .trade-workspace .dlb:not(.hot)>:only-child{margin:0!important;padding:0!important;border:0!important;background:none!important}
+ #app .trade-workspace .of-h b{font-size:var(--fs-body)!important}
+ #app .trade-workspace .trh-g{grid-template-columns:minmax(0,1fr)!important}
+ @media(max-width:1099px){
+   #app main.content .trade-workspace :is(.bk-sec,.trh-card){
+     border:0!important;background:transparent!important;padding:0!important;
+   }
+   #app .trade-workspace .bk-sec :is(.of-h,.of-chips,.of-btns,.of-lab,.empty-state,.row.between){
+     padding-inline:var(--space-2)!important
+   }
+   #app .trade-workspace .bk-sec .of-side{padding-block:var(--space-1)!important;border-radius:var(--r-sm)!important}
+   #app .trade-workspace .bk-sec .of-card{padding-block:var(--space-2)!important;background:var(--panel)!important}
+   #app .trade-workspace .trh-card :is(.trh-r,.trh-s){border-inline:none!important;padding-block:0!important}
+   #app .trade-workspace .trh-card :is(.trh-h,.trh-sh){min-height:var(--h-ctl);margin:0;background:var(--head)}
+   #app .trade-workspace .trh-card .trh-g{margin:0}
+   #app .trade-workspace .trh-card .trh-fbar{padding:0!important;margin:0!important}
+   #app .trade-workspace .trh-card .trh-sum{margin-block:var(--space-2)!important}
+ }
+ @media(max-width:359px){
+   #app .trade-workspace .of-h i{font-size:var(--fs-ctl)!important;white-space:normal!important}
+   #app .trade-workspace .bk-act>.bkw:has(select+select){width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+   #app .trade-workspace .bk-act>.bkw:has(select+select) select{width:100%!important;min-width:0!important}
+ }
+}

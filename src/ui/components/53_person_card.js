@@ -116,8 +116,9 @@ function ratingPanel(){
   return `<div class="grade-panel"><strong>능력치 · ${dv20()?'20–80':'100점'} 기준</strong>${ratingRanges().map(g=>`<span>${g.label}</span><b style="color:${g.ink}">${g.range}</b>`).join('')}</div>`;
 }
 function personAttrs(title,cols,foot){
+  const scores=cols.some(col=>col.some(g=>g.rows?.some(([,v,k])=>v!=null&&(k==='r'||k==='n'))));
   const row=([l,v,k,d])=>profileMetric(l,k==='r'?Math.round(v):k==='n'?dv(v):v,{absolute:k==='r',text:k!=='r'&&k!=='n',help:d});
-  return `<section class="card pf-attributes pc-attrs"><div class="ui-bar pf-section-title"><h3>${navIco('list')}${esc(title)}</h3>${ratingGuide()}</div><div class="pf-attribute-grid pc-grid${cols.length}">${cols.map(col=>`<div class="pf-attribute-column">${col.map(g=>`<section class="pf-attribute-group"><h3>${esc(g.h)}</h3>${(g.rows||[]).map(row).join('')}${g.html||''}</section>`).join('')}</div>`).join('')}</div>${foot||''}</section>`; }
+  return `<section class="card pf-attributes pc-attrs"><div class="ui-bar pf-section-title"><h3>${navIco('list')}${esc(title)}</h3>${scores?ratingGuide():''}</div><div class="pf-attribute-grid pc-grid${cols.length}">${cols.map(col=>`<div class="pf-attribute-column">${col.map(g=>`<section class="pf-attribute-group"><h3>${esc(g.h)}</h3>${(g.rows||[]).map(row).join('')}${g.html||''}</section>`).join('')}</div>`).join('')}</div>${foot||''}</section>`; }
 function personGrid(hero,radar,attrs){ return `<div class="pcx${radar?'':' pcx2'}">${hero}${radar}${attrs}</div>`; } /* 차트가 없으면(실제 축 3개 미만) 사진 카드 | 세부 표 두 칸 */
 /* 100점으로 보이던 값을 차트 안쪽 척도로(radarSVG는 dvRaw로 그린다) */
 function pcInv(v){ let lo=0, hi=120; for(let i=0;i<28;i++){ const m=(lo+hi)/2; if(dvRaw(m)<v)lo=m; else hi=m; } return (lo+hi)/2; }

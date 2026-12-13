@@ -4,13 +4,14 @@
 #app .stx-head .sec{margin:0}
 #app .stx-tabs,#app .stx-filters{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
 #app .stx-tabs button{white-space:nowrap}
-#app .stx-other{position:relative;padding-inline:6px;flex:none}
-#app .stx-other summary{cursor:pointer;font-size:12px}
+#app .stx-other{position:relative;flex:none}
+#app .stx-other summary{cursor:pointer;font-size:var(--fs-ctl);padding-inline:var(--space-2);min-height:var(--h-ctl);line-height:var(--h-ctl);border-radius:var(--r);white-space:nowrap}
+#app .stx-other.on summary{background:var(--fr-open);color:#fff;font-weight:600}
 #app .stx-other[open]{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 #app .stx-select{display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:var(--muted)}
 #app .stx-select select{max-width:144px;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);font:inherit}
 #app .stx-note{margin:0;order:1}
-#app .stx-scroll{flex:1;min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:6px;scrollbar-width:thin}
+#app .stx-scroll{flex:1;min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain;border:0;border-radius:var(--r);scrollbar-width:thin}
 #app .stx-table{width:max-content;min-width:100%;border-spacing:0;border-collapse:separate;font-size:12px;font-variant-numeric:tabular-nums}
 #app .stx-table :is(th,td){padding:0 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
 #app .stx-table :is(th,td):nth-child(2){text-align:left}

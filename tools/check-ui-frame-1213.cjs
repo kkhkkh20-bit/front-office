@@ -36,6 +36,42 @@ function inspectFrame([route,variant]){
     check(buttons.length>=4&&buttons.every(button=>box(button).top===box(buttons[0]).top),'trade navigation wraps');
     const bar=buttons[0].parentElement;
     check(bar.scrollWidth<=bar.clientWidth+1,'four trade tabs must fit the phone');
+    const near=(a,b)=>Math.abs(a-b)<=1;
+    check(buttons.length===4&&buttons.every(b=>near(box(b).width,box(buttons[0]).width)),'four equal trade tabs');
+    const tools=all('.trade-task-tools:has(.trade-mode-select) :is(select,.btn)');
+    if(tools.length){
+      const [a,b]=tools.map(box);
+      check(tools.length===2&&near(a.width,b.width)&&near(a.top,b.top)&&near(a.height,ctl)&&near(b.height,ctl),'trade method row');
+      separate(tools,'trade tools overlap');
+    }
+    const fields=all('.trade-finder .trade-fbar select');
+    const compact=innerHeight<500&&innerWidth>innerHeight;
+    const mainView=variant==='base'||variant==='more'||variant==='collapsed';
+    if(mainView){
+      check(fields.length===(compact?0:variant==='more'?8:4),'visible filters '+fields.length+' at '+variant);
+      check(tools.length===2,'missing method or negotiation action');
+      if(compact){
+        const filter=one('.trade-finder .fbar-b');
+        check(clickReady(filter)&&box(one('.trade-result')).top<box(one('.trade-finder .pgr')).top-34,'short viewport lacks results');
+      }
+    }
+    if(fields.length||mainView){
+      if(tools.length===2)fields.forEach((f,i)=>{
+        const r=box(f),target=box(tools[i%2]);
+        check(near(r.width,target.width)&&near(r.x,target.x)&&near(r.height,ctl),'trade grid '+i+': '+r.x+'/'+r.width+' vs '+target.x+'/'+target.width);
+      });
+      separate(fields,'filter overlap');
+      const rows=all('.trade-result');
+      check(rows.length>0,'trade search empty');
+      for(const row of rows){
+        const head=one('.pm-heading',row),name=one('b',head),club=one('.trade-result-club',head),score=one('.pm-o',row);
+        const mark=one('img,svg',club);
+        check(box(mark).width>=12&&club.textContent.trim().length>0,'missing club label');
+        check(!overlaps(box(name),box(club))&&box(club).right<=box(score).left+1,'name, club and rating overlap');
+        if(box(name).width+box(club).width+8<=box(head).width)check(near(box(name).top+box(name).height/2,box(club).top+box(club).height/2),'club below short name');
+        check(name.scrollWidth<=name.clientWidth+1&&box(score).right>=box(row).right-40,'trade name cut or empty rating column');
+      }
+    }
     const range=document.createRange();
     for(const b of buttons){
       range.selectNodeContents(b);
@@ -268,7 +304,7 @@ async function run(){
   const app=await reviewBrowser(process.argv[2]||'index.html');
   const issues=[];
   const widths=(process.env.WIDTHS||'1366,390,320,360,568,844,1100,1280,1600,1920').split(',').map(Number);
-  const heights={1366:768,390:844,320:667,360:780,568:320,844:390,1100:680,1280:720,1600:900,1920:1080};
+  const heights={1366:768,390:844,320:667,360:780,568:320,700:840,768:1024,844:390,1024:768,1099:760,1100:680,1280:720,1600:900,1920:1080};
   const routes=new RegExp(process.env.ROUTES||'.*');
   try{
     for(const phone of [false,true]){
@@ -294,7 +330,7 @@ async function run(){
                 await page.evaluate(k=>A.gpFieldPreset(k,document.querySelector('[data-a="gpFieldPreset"][data-v="'+k+'"]')),preset);
                 await settle(65);await measure(preset);
               }
-            }else await measure();
+            }else await measure('base');
             if(testActions&&route==='player:bat'){
               const flags=await page.evaluate(async()=>{
                 const missing=[...Object.keys(EDR_NAT_ORIG),...Object.values(NTN).map(t=>t.n)].filter(n=>!FO_NATIONS.has(n));
@@ -409,7 +445,38 @@ async function run(){
               await page.locator('.negw:visible').first().waitFor({timeout:5000});
               await page.keyboard.press('Escape');await settle();
             }
+            if((width===568||width===844)&&route==='trade:market'){
+              const filter=page.locator('.trade-finder .fbar-b');
+              if(process.env.SHOT_DIR)await page.screenshot({path:require('node:path').join(process.env.SHOT_DIR,'trade-'+width+'.png')});
+              await filter.tap({timeout:4000});await settle(450);
+              const menu=page.locator('.trade-finder .fbar-p');
+              assert.equal(await menu.locator('select:visible').count(),8,'short landscape keeps eight filter controls');
+              await menu.locator('[data-list-action=findAge]').selectOption('29',{timeout:4000});await settle(450);
+              assert.ok(await page.evaluate(()=>UI._findPool.length>0&&UI._findPool.every(p=>p.age<=29)));
+              await menu.locator('.fbar-clr').tap({timeout:4000});await settle(450);
+              if(await menu.isVisible())await menu.locator('.fbar-x').tap({timeout:4000});
+              await settle(450);
+              await measure('base');
+            }
             if((width===320||width===390)&&route==='trade:market'){
+              const more=page.locator('.trade-find-meta [data-a=findMore]');
+              const size=()=>page.evaluate(()=>UI._findPool.length);
+              const count=await size();
+              if(process.env.SHOT_DIR)await page.screenshot({path:require('node:path').join(process.env.SHOT_DIR,'trade-'+width+'.png')});
+              await more.tap({timeout:5000});await settle(450);await measure('more');
+              assert.ok(await page.locator('.trade-finder .ws-scroll').evaluate(e=>e.scrollTop<1),'opening advanced filters moved the first row off screen');
+              await page.locator('[data-list-action=findAge]').selectOption('29');await settle(450);
+              const narrowed=await size();assert.ok(narrowed>0&&narrowed<count,'age filter');
+              await more.tap({timeout:5000});await settle(450);await measure('collapsed');
+              assert.equal(await size(),narrowed,'collapsed condition stays active');
+              await page.locator('[data-a=fbarReset][data-v=tfind]').tap({timeout:5000});await settle(450);
+              assert.equal(await size(),count,'reset folded conditions');
+              const original=await page.evaluate(()=>{
+                const p=UI._findPool[0],old=p.name;p.name='라이넬 마르티네스';render();return old;
+              });
+              await settle();await measure('long name');
+              assert.equal(await page.locator('.trade-result .pm-heading b').first().evaluate(n=>n.firstChild.textContent.trim()),'라이넬 마르티네스');
+              await page.evaluate(name=>{UI._findPool[0].name=name;render();},original);await settle();
               for(const key of ['sell','block','hist','market']){
                 const item=page.locator('.trade-workspace>nav.subtabs [data-a=secgo][data-v^="trade|'+key+'|"]');
                 await item.tap({timeout:5000});await settle();

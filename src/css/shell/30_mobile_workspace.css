@@ -3,7 +3,7 @@
 .trade-back,.trade-basket,.trade-partner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}.trade-partner>label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-size:12px;color:var(--muted)}.trade-partner select{min-width:0;flex:1;max-width:420px}.trade-steps{display:flex;gap:12px;list-style:none;padding:0;margin:10px 0;font-size:12px;color:var(--muted)}.trade-steps .on{color:var(--ink);font-weight:700}
 .trade-basket{position:sticky;top:0;z-index:2;background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:8px 10px}.trade-basket b{color:var(--acc)}
 .trade-search-main{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:start}.trade-position{display:grid;gap:4px;font-size:12px;color:var(--muted)}.trade-find-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trade-find-filters input{width:100%;min-width:0!important}.trade-find-filters select,.trade-position select{width:100%;min-width:0}.trade-filter-more{grid-column:1/-1;font-size:12px}.trade-filter-more>summary{cursor:pointer;padding:7px 0;color:var(--muted)}.trade-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:6px 0 10px}.trade-filter-grid select{min-width:0;width:100%}
-.trade-extra,.trade-analysis,.trade-gm-details{margin:10px 0;font-size:12px}.trade-extra>summary,.trade-analysis>summary,.trade-gm-details>summary{cursor:pointer;min-height:36px;display:list-item;align-content:center;color:var(--muted)}.trade-extra .btn{margin:6px 6px 0 0}
+.trade-analysis,.trade-gm-details{margin:10px 0;font-size:12px}.trade-analysis>summary,.trade-gm-details>summary{cursor:pointer;min-height:36px;display:list-item;align-content:center;color:var(--muted)}
 .coach-slot-jump{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;margin-bottom:10px}.coach-slot-jump>button{flex:none;white-space:nowrap}.coach-role-buttons{flex-wrap:wrap!important;overflow:visible}.coach-role-buttons>button{flex:none;white-space:nowrap}@media(max-width:700px){.coach-role-buttons{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}} /* PC는 줄바꿈(20개 보직이 잘려 보이던 문제, 사용자 11-09), 휴대폰은 가로 넘김에 오른쪽 흐림으로 더 있음을 알린다 */.fbar-g .chips.coach-role-buttons{flex-wrap:wrap!important;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-right:0} /* 필터 시트 안에서는 보직 20개를 줄바꿈으로 모두 보인다(카페 11-23: 휴대폰 필터에서 수비코치 이후 보직이 흐림 마스크에 가려 안 보임) */.csl[data-selected="true"]{border-color:var(--acc)}
 @media(max-width:700px){
  #app .shell :is(.btn,.tc-i,.chips button,.seg button,select,input:not([type=range])):not(.home-workspace *){min-height:36px!important;box-sizing:border-box} /* 사용자 요청(화면 밀도): 44→36px. 버튼 사이 간격은 그대로 */
@@ -55,11 +55,10 @@
 .tp-rel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12px}.tp-rel i{font-style:normal;color:var(--muted)}
 @media(min-width:1100px){.tp-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(150px,1fr);flex:1}.tp-card{justify-content:space-between}.tp-card .tp-h b{font-size:16px}.tp-meta i{font-size:13px}}
 /* 선수 명단 휴대폰 세로: 제목 줄 하나에 야수/투수·목록/상세, 필터 줄 옆에 열 넘김, 2군 안내는 표 마지막 줄 */
-.roster-tools{display:contents}.roster-caption .rseg-cap,.r2tr{display:none}
+.roster-tools{display:contents}.roster-caption .rseg-cap{display:flex;flex:none}.r2tr{display:none}
 @media(max-width:699px) and (min-height:600px){
- #app .roster-navigation>.rseg{display:none}
  #app .roster-caption{flex-wrap:nowrap;gap:6px;margin-bottom:2px}
- #app .roster-caption .rseg-cap{display:flex;flex:none;margin:0}#app .roster-caption .rseg-cap button{padding-inline:10px;white-space:nowrap}
+ #app .roster-caption .rseg-cap button{padding-inline:10px;white-space:nowrap}
  #app .roster-caption>h2.sec{order:-1;flex:1;min-width:0;font-size:var(--ui-heading);margin:0}#app .roster-caption>h2.sec .hi-i{font-size:var(--ui-caption)}
  #app .roster-tools{display:flex;align-items:center;gap:6px;min-width:0;flex:none}
  #app .roster-tools>.roster-filters{flex:1 1 0;min-width:0}#app .roster-tools>.roster-filters[open]{flex-basis:100%}

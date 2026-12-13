@@ -3,7 +3,7 @@
 :root{
  --h-ctl:24px;--h-bar:30px;--h-tag:18px;--h-icon:16px;--h-touch:44px;
  --page-x:var(--space-3);--page-y:var(--space-2);--h-toolbar:32px;
- --h-person-row:32px;--face-sm:24px;--face-profile:96px;--h-identity:112px;--h-person-key:70px;
+ --h-person-row:32px;--face-sm:24px;--face-md:44px;--face-profile:96px;--h-identity:112px;--h-person-key:70px;
  --r:3px;--r-sm:2px;--fs-ctl:12px;--fs-body:13px;--fs-title:15px;
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
  --fr-head:#141a1f;--fr-open:#313d47;--fr-chip:#455764;--fr-hover:#29353f;
@@ -27,7 +27,7 @@
 @media(max-width:699px){:root{--h-ctl:28px;--fs-body:14px}}
 
 @media(min-width:380px) and (max-width:699px){:root{--face-profile:var(--h-identity)}}
-@media(max-width:359px){:root{--face-profile:72px}}
+@media(max-width:359px){:root{--face-profile:72px;--face-md:36px}}
 
 /* A panel heading is shared by tables, cards and split views. The wrapping
    toolbar grows with its contents. Only the body of a panel scrolls. */
@@ -93,6 +93,12 @@
    min-height:var(--h-ctl)!important;padding:0 var(--space-2)!important;line-height:var(--h-ctl)!important;
    font-size:var(--fs-ctl)!important;font-weight:600;border:0!important;border-radius:var(--r)!important;
  }
+ #sheet .ws-detail-body .ws-pages>.ws-page{
+   min-height:var(--h-ctl)!important;padding:0 var(--space-2)!important;line-height:var(--h-ctl)!important;
+   font-size:var(--fs-ctl)!important;border:0!important;border-radius:var(--r)!important;color:var(--muted)!important;
+   background:var(--panel2)!important
+ }
+ #sheet .ws-detail-body .ws-pages>.ws-page.on,
  :is(#app,#sheet,#cfm) :is(.seg.itabs,.ibx-tabs,.stx-tabs,.seg.ptabs)>button.on{background:var(--fr-open)!important;color:#fff!important}
  :is(#app,#sheet,#cfm) :is(.chips,.seg,.ibx-tabs,.stx-tabs)>button::after{content:none!important}
  :is(#app,#sheet,#cfm) :is(.pill,.chipn):not(button,.btn){
@@ -195,8 +201,6 @@
       to keep the next line's hit area outside the preceding link. */
    #app .kbn-m>b{line-height:calc(var(--h-icon) + var(--space-1))!important}
    #app .mgrc li button.hi-i{margin-block:calc((var(--h-ctl) - var(--h-tag)) / 2)!important}
-   #app .roster-heading .rcnt-tog::before{inset-inline:0!important}
-   #app .roster-list .rh-foot>.btn{--h-ctl:var(--h-touch)}
    :is(#app,#sheet) :is(.seg.ptabs,.seg.trn-seg,.seg.am-seg){overflow-y:hidden!important}
    #app .ws-stack>.row.ws-panel:has(>button.btn:only-child){overflow:visible!important}
  }
@@ -346,8 +350,6 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
    #app :is(.gpl,.gpl-mon,.gpl-bulk) .btn{
      --h-ctl:var(--h-touch);min-width:var(--h-touch);max-width:100%;white-space:normal;
    }
-   #app .shell .trade-workspace>nav.subtabs{display:flex!important;flex-wrap:nowrap!important}
-   #app .shell .trade-workspace>nav.subtabs>button{white-space:nowrap!important;flex:1 0 auto!important;min-width:max-content!important}
    #app .shell .trade-workspace>:is(.trade-back,.trade-draft-heading){margin-block:0!important}
    #app .shell main.content>nav.sec-row2{padding-block:0!important;margin-block:0!important}
    #sheet .sheet.detail-page>.detail-navigation{min-height:var(--h-touch)!important;padding:var(--space-1)!important}
@@ -507,3 +509,5 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  #app .cal-grid .cal-c:has(.cal-e + .cal-e) .cal-e{display:block;white-space:nowrap;text-overflow:ellipsis}
 }
 #app .mt-door>em,#app .trustbox .num{line-height:1.3}
+
+#app .bud-alert{color:var(--warn);font-weight:700;font-size:var(--fs-ctl);white-space:nowrap}

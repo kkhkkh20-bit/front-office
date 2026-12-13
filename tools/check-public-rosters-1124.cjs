@@ -188,10 +188,9 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    await page.evaluate(()=>A.go('trade:sell'));await page.locator('select[data-list-action="itab"]').filter({has:page.locator('option[value="tsv:value"]')}).selectOption('tsv:listed');
    assert.match(await page.locator('main.content').innerText(),/우리 매물/);
    await page.evaluate(()=>A.go('trade:block'));assert.match(await page.locator('main.content').innerText(),/받은 제안/);
-   // fmLiftLoneRow moves this menu below the card on desktop. The menu stays
-   // inside the trade workspace on both layouts.
-   await page.locator('.trade-workspace .trade-extra>summary').click();
-   await page.locator('.trade-extra-menu [data-v="trade:report"]').click();
+   // The report stays in the same toolbar on desktop and mobile.
+   await page.locator('.trade-workspace>.trade-task-tools>.trade-extra>[data-mmenu]').click();
+   await page.locator('.trade-extra .mmenu-p [data-v="trade:report"]').click();
    assert.match(await page.locator('main.content').innerText(),/우리 트레이드 성적표/,'compact history menu remains reachable');
    assert.equal(await page.evaluate(()=>JSON.stringify(UI.trade)),draft,'navigation preserves player/cash draft');
    await page.evaluate(()=>{UI.it.mkv='find';A.go('trade:market');});await fit('trade');await shot('trade');

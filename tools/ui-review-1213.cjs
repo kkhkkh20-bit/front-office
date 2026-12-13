@@ -42,8 +42,10 @@ function reviewRoutes(){
     ['inbox','소식함'],['gp:def','수비'],['gp:off','공격'],['gp:pit','투수'],
     ['club:info','구단 정보'],['league:stand','순위'],['home','홈'],['cal','일정'],['overseas','해외 리그']
   ];
-  const roster=rosterTabs().RT.filter(([k])=>!['gplan','list'].includes(k)).map(([k,l])=>['roster:'+k,l]);
-  const pages=Object.entries(SUBS).flatMap(([t,a])=>a.map(([k,l])=>[t+':'+k,l]));
+  const roster=rosterTabs().RT.filter(([k])=>!['gplan','list','traits'].includes(k)).map(([k,l])=>['roster:'+k,l]);
+  // The old club's book and the new Settings book share one comparison ID.
+  const pages=Object.entries(SUBS).flatMap(([t,a])=>a.flatMap(([k,l])=>
+    t==='cfg'&&k==='traits'?[]:t==='cfg'&&k==='info'?[['cfg:traits','특성 도감'],['cfg:info',l]]:[[t+':'+k,l]]));
   const extras=[
     ['transfer:net','해외 스카우트망'],['club:ops','마케팅·이벤트'],
     ['staff:posts','보직 관리'],['staff:coachCard','수석코치 인물 카드'],['staff:managerCard','감독 인물 카드'],
@@ -51,10 +53,11 @@ function reviewRoutes(){
     ['staff:scoutCard','스카우트 인물 카드'],['staff:analystCard','분석원 인물 카드'],
     ['staff:coachMarket','코치 후보 비교'],['staff:marketCards','코치 후보 카드'],['staff:otherCoach','다른 구단 코치'],
     ['staff:trainDefense','수비 훈련과 지원 코치'],['staff:scoutTeam','스카우트 팀'],['staff:map','국내 스카우트망'],['staff:scoutBoard','스카우트 배치'],['staff:anlMarket','분석원 후보'],
-    ['player:foreign','외국인 후보 프로필'],['roster:all','야수 전체'],['roster:end','선수 명단 맨 아래'],['roster:traitsEnd','특성 도감 맨 아래'],['staff:anl9','분석원 9명'],['staff:uneven','분석원 4·2·3명'],['staff:single','분석원 9·0·0명'],
+    ['player:foreign','외국인 후보 프로필'],['roster:all','야수 전체'],['roster:end','선수 명단 맨 아래'],['cfg:traitsEnd','특성 도감 맨 아래'],['staff:anl9','분석원 9명'],['staff:uneven','분석원 4·2·3명'],['staff:single','분석원 9·0·0명'],
     ['transfer:signed','계약 선수와 관찰 명단'],['roster:status','긴 이름·부상·복수 상태'],
     ['player:sit','상황판'],['player:dev','선수 육성'],['player:report','선수 보고서'],['player:rec','선수 기록'],
-    ['player:inj','부상 이력'],['player:bip','타구 분석'],['player:analysis','선수 분석'],['player:bio','일대기'],['player:mgmt','선수 계약']
+    ['player:inj','부상 이력'],['player:bip','타구 분석'],['player:analysis','선수 분석'],['player:bio','일대기'],['player:mgmt','선수 계약'],
+    ['me','단장 프로필'],['home:winter','첫 겨울 할 일'],['home:winterAll','첫 겨울 전체 보기'],['home:winterEmpty','지금 할 일이 없는 날']
   ];
   return [...new Map([...first,...roster,...pages,...extras])];
 }
@@ -71,7 +74,27 @@ function openReview(route){
   UI.coachCards=false;UI.cslotOpen=null;UI.cmkOpen=null;UI.crole='all';
   UI.cmkView='t';UI.psTab='main';UI.tcFocus=null;UI.tcPhone=null;UI.sfPost=null;
   if(typeof tipHide==='function')tipHide();
-  if(route.startsWith('player:')){
+  if(route==='me'){
+    const profile=G.gmP;
+    G.gmP={name:'황준형',bg:'corp',age:38,y0:G.year,face:'p8:0',bgDone:true,voice:null,female:false};
+    f.restore=()=>{G.gmP=profile;};
+    A.go('me');
+  }else if(route.startsWith('home:winter')){
+    // A separate winter-start game. Both builds get the same real occupied slots.
+    const old=G, rng=FO_RNG, all=UI.winAll;
+    if(!window.reviewWinter){
+      FO_RNG=seededRand('onboard-winter-ui'); newGame(3,{real:true});
+      G.cfg={...G.cfg,hard:false}; UI.title=false;
+      window.reviewWinter=G;
+    }
+    G=window.reviewWinter;
+    const flags=G.tutFlags;
+    if(route==='home:winterEmpty')G.tutFlags={...flags,hold:true};
+    UI.winAll=route==='home:winterAll'?G.tut.win:null;
+    f.restore=()=>{G.tutFlags=flags;G=old;FO_RNG=rng;UI.winAll=all;};
+    A.tab('home');
+    if(!document.querySelector('.hw-win'))throw Error('Missing winter guide');
+  }else if(route.startsWith('player:')){
     const international=route==='player:foreign';
     A.go(international?'transfer:foreign':'roster:list');
     const chosen=international?G.fmarket.map(id=>G.players[id]).find(p=>p&&!p.isP&&p.foreign==='용병'&&p.team==null).id:['player:pit','player:inj'].includes(route)?f.pit:f.bat;
@@ -81,8 +104,8 @@ function openReview(route){
     if(UI.ptab!==tab)throw Error('Player tab unavailable '+tab);
   }else if(route.startsWith('gp:')){
     UI.gpTab=route.slice(3);A.go('roster:gplan');
-  }else if(route==='roster:traitsEnd'){
-    A.go('roster:traits');
+  }else if(route==='cfg:traits'||route==='cfg:traitsEnd'){
+    A.go(SUBS.cfg.some(([key])=>key==='traits')?'cfg:traits':'roster:traits');
   }else if(['roster:all','roster:end','roster:pit','roster:status'].includes(route)){
     if(route==='roster:status'){
       const q=G.players[f.pit], before={...q}, list=G.shortlist;
@@ -199,9 +222,9 @@ async function reviewBrowser(file,{site=false}={}){
       await settle(/^(gp|player):|^transfer:/.test(route)?550:300);
       // These two pictures show the furthest position of the actual list.
       // check-mobile-scroll-1213 separately checks native touch input and back.
-      if(route==='roster:end'||route==='roster:traitsEnd'||route==='roster:all'){
+      if(route==='roster:end'||route==='cfg:traitsEnd'||route==='roster:all'){
         await page.evaluate(route=>{
-          const el=document.querySelector(route==='roster:traitsEnd'?'.trait-book-body':'.roster-list>.ws-scroll');
+          const el=document.querySelector(route==='cfg:traitsEnd'?'.trait-book-body':'.roster-list>.ws-scroll');
           if(!el)throw Error('list missing '+route);
           el.scrollTo(0,route==='roster:all'?0:el.scrollHeight);
         },route);

@@ -95,7 +95,7 @@ async function run(){
             assert.ok((await read(page,roster)).x>10,'table still pans horizontally');
             assert.equal(await page.locator('#sheet .pf-board:visible').count(),0,'dragging must not open a player');
           }
-          await go('roster:traits');
+          await go('cfg:traits');
           await checkList(page,cdp,book,label+'-book',width===390);
         }
         await go('staff:map');

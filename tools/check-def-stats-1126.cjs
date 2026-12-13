@@ -48,12 +48,20 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.match(await page.locator('#sheet .bx-tab').innerText(),/허용/); assert.equal(await page.locator('#sheet .bx-spray').count(),0,'no spray chart for pitchers'); await fit();
    await page.screenshot({path:path.join(OUT,`sheet-pit-${width}.png`)}); await page.evaluate(()=>closeSheets());});
   await t('league records: 수비 leaderboard',async()=>{ await page.evaluate(()=>{UI.lrec='def';A.go('league:rec');});await page.locator('#app button[data-a="lrec"][data-v="def"].on').waitFor({state:'attached'});
-   assert.ok(await page.locator('#app tr.click[data-a="player"]').count()>=10,'defense rows'); assert.match(await page.locator('#app').innerText(),/수비 기여/);
-   await inView('#app .sqt');await fit();await page.screenshot({path:path.join(OUT,`lead-def-${width}.png`)});});
-  await t('league records: 타구 분석 leaderboard (batters, pitchers)',async()=>{ await page.evaluate(()=>{UI.lrec='bbe';UI.bxSide='b';render();});await page.locator('#app button[data-a="lrec"][data-v="bbe"].on').waitFor({state:'attached'});
-   assert.ok(await page.locator('#app tr.click[data-a="player"]').count()>=10,'batter rows'); assert.match(await page.locator('#app').innerText(),/기대 wOBA/); await fit();await page.screenshot({path:path.join(OUT,`lead-bbe-${width}.png`)});
+   // The defensive table now has column selectors and a button in each row.
+   const leaders=page.locator('#app .stx-table');
+   assert.ok(await leaders.locator('tbody [data-a="player"]').count()>=10,'defense rows');
+   const head=await leaders.locator('thead').innerText();
+   assert.match(head,/OAA/);assert.match(head,/DRS/);
+   await inView('#app .stx-scroll');await fit();await page.screenshot({path:path.join(OUT,`lead-def-${width}.png`)});});
+  await t('league records: 타구 분석 leaderboard (batters, pitchers)',async()=>{
+   await page.locator('#app .stx-other summary').click();
+   await page.locator('#app .stx-other [data-a="lrec"][data-v="bbe"]').click();
+   await page.locator('#app button[data-a="lrec"][data-v="bbe"].on[aria-current="page"]').waitFor({state:'attached'});
+   assert.equal(await page.locator('#app .stx-other.on summary').innerText(),'타구 분석','current secondary tab remains visible');
+   assert.ok(await page.locator('#app tr[data-a="player"]').count()>=10,'batter rows'); assert.match(await page.locator('#app').innerText(),/기대 wOBA/); await fit();await page.screenshot({path:path.join(OUT,`lead-bbe-${width}.png`)});
    await page.locator('#app button[data-a="opt"][data-k="bxSide"][data-v="p"]').click();await page.locator('#app button[data-k="bxSide"][data-v="p"].on').waitFor({state:'attached'});
-   assert.ok(await page.locator('#app tr.click[data-a="player"]').count()>=5,'pitcher rows'); await fit();await page.screenshot({path:path.join(OUT,`lead-bbp-${width}.png`)});});
+   assert.ok(await page.locator('#app tr[data-a="player"]').count()>=5,'pitcher rows'); await fit();await page.screenshot({path:path.join(OUT,`lead-bbp-${width}.png`)});});
   await t('no page errors',async()=>{assert.deepEqual(errors,[]);});
   await ctx.close();
  }
