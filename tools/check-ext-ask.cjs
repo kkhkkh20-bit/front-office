@@ -49,6 +49,9 @@ for(const w of [1366,390]){
   assert.ok((await p.locator('.meet-page .mt-sys').allTextContents()).some(t=>t.includes('육성선수')),w+' 면담에 열 수 없는 이유가 없음');
   await p.evaluate(()=>{closeSheets();A.extNgt(_pid);});
   assert.equal(await p.evaluate(()=>!UI.ngt),true,w+' 열 수 없는 선수에게 협상 창');
+  const notice=p.locator('#toast');
+  assert.match(await notice.innerText(),/육성선수/);
+  assert.equal(await notice.evaluate(el=>getComputedStyle(el,'::before').content),'"!"',w+' 연장 협상 차단을 성공으로 표시');
   await p.evaluate(()=>{
     closeSheets();
     delete G.players[_pid].ys;
