@@ -178,7 +178,7 @@ async function hubPack(f){
   const c=hubPubCtx(); if(c.err)throw Error(c.err);
   const take=g=>{
     const payload=patchPayload(f.title,f.nick,GAME_VER);
-    const book=c.preview?rsSeasonBook(rosterSetWorkbook(f.title,f.nick,g.year,{ids:true})):rsSeasonBook(exlWorkbook());
+    const book=c.preview?rosterSetWorkbook(f.title,f.nick,g.year,{ids:true}):rsPatchBook(f.title,f.nick); /* roster-mode workbook either way (22i rsPatchBook) */
     const coverSrc=f.cover.startsWith('club:')?hubBadgeSrc(+f.cover.slice(5),g):'';
     return {payload,book,clubs:g.teams.length,players:typeof rsListed==='function'?rsListed().length:0,coverSrc,bal:typeof rosterBal==='function'?rosterBal(g):null};
   };

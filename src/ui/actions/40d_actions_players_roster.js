@@ -109,6 +109,7 @@ Object.assign(A,{
   rscope(v){ UI.rscope=v; render(); }, rsea(v){ UI.rsea=v==='cur'?null:v; render(); },
   rcolReset(){ const k=UI.seg==='pit'?'pit':'bat'; rcolLoad(); delete UI.rcols[k]; rcolSave(); render(); },
   sponAcc(v){ toast(sponAccept(+v)); save(); render(); },
+  sponG(v){ UI.sponG=v==='all'?null:v; render(); }, /* sponsor-1213 group filter */
   sponRej(v){ toast(sponReject(+v)); save(); render(); },
   sponCnt(v){ const [id,p]=String(v).split(':'); toast(sponCounter(+id,+p)); save(); render(); },
   mvF(v){ const [k,x]=String(v).split(':'); UI.mvf=UI.mvf||{}; if(k==='t')UI.mvf.t=x||null; else UI.mvf.tm=x===''?null:+x; render(); },

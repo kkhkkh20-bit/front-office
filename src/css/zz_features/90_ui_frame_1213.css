@@ -193,6 +193,19 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 :is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
 #app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
 
+/* sponsor-1213: grouped sponsor table (group column, group filter chips), company info list, no accent bars on offer groups */
+#app .sp-fr{gap:var(--sp-2,8px);align-items:center;flex-wrap:wrap;margin:0 0 var(--sp-1,4px)}
+#app .sp-f{gap:var(--sp-1,4px);flex-wrap:wrap}
+#app .sp-f>button:not(#_){height:var(--h-ctl);min-height:var(--h-ctl);padding:0 var(--sp-2,8px);font-size:var(--fs-ctl);border:0;background:transparent;color:var(--muted,#93a3b4)}
+#app .sp-f>button.on:not(#_){background:var(--fr-chip);color:#fff}
+#app .spt td.sp-g{white-space:nowrap;padding-left:var(--sp-1,4px);padding-right:var(--sp-1,4px);color:var(--muted,#93a3b4);font-size:var(--fs-ctl)}
+#app .spo-g{border-left:0;padding-left:0}
+@media (max-width:699px){#app .spt td.sp-g{display:inline-block;padding-right:var(--sp-2,8px)}}
+#app .spt td.sp-s b,#app .spt td.sp-n{white-space:nowrap}
+#app .spt td .spd{display:inline-block;margin:0 0 0 var(--sp-1,4px)}#app .spt td .spd[open]{display:block}
+#app .spt td{padding-top:var(--sp-1,4px);padding-bottom:var(--sp-1,4px)}
+@media (min-width:700px){#app .ws-panels:has(.spt){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+#app .spt td.num,#app .spt td.sp-e,#app .spt td .lnk{white-space:nowrap}
 /* Keep the title slot surface and the other-actions menu usable at either width. */
 .save-slot{position:relative;overflow-wrap:anywhere}
 .save-slot .slot-act{position:static}
@@ -218,3 +231,21 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
   #app:has(>#save-status:not(:empty)+.gut){display:flex;flex-direction:column;height:calc(100dvh / var(--z,1))}
   #app>#save-status:not(:empty)+.gut{flex:1;min-height:0}
 }
+
+/* ratings-1213: player attributes as three FM columns (기술 | 기술 | 정신·신체), compact rows; text values (hidden mental reads) sit right like numbers.
+   The grid scrolls inside its own panel when the panel is shorter than the list. */
+#sheet .pf-attributes .pf-attribute-grid:not(#_){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;min-height:0;overflow-y:auto}
+#sheet .pf-attributes .pf-attribute-grid.pit:not(#_){grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,.9fr)}
+#sheet .pf-attributes .pf-attribute-column:last-child:not(#_){display:block;grid-column:auto}
+#sheet .pf-attributes .pf-attribute-column[data-col]::before{content:attr(data-col);display:block;height:var(--h-tag);line-height:var(--h-tag);font-size:var(--fs-ctl);color:var(--muted);padding:0 4px}
+#sheet .pf-attributes .pf-attribute-group:not(#_){margin-bottom:8px}
+#sheet .pf-attributes .pf-attribute-group h3:not(#_){font-size:var(--fs-ctl);padding:0 4px 2px;margin:0;border-bottom:1px solid var(--fr-line2)}
+#sheet .pf-attributes .pf-attribute-row:not(#_){min-height:var(--h-tag);padding:1px 4px;font-size:var(--fs-ctl);gap:4px}
+#sheet .pf-attributes .pf-attribute-row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .pf-attributes .pf-attribute-row.text:not(#_){grid-template-columns:minmax(0,1fr) auto}
+#sheet .pf-attributes .pf-attribute-row.text .pf-score:not(#_){font-size:var(--fs-ctl);font-weight:600;text-align:right;white-space:nowrap}
+#sheet .pf-attributes .pf-score:not(#_){font-size:var(--fs-body)}
+@media (max-width:699px){#sheet .pf-attributes .pf-attribute-grid:not(#_){grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+ #sheet .pf-attributes .pf-attribute-column:last-child:not(#_){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #sheet .pf-attributes .pf-attribute-column:last-child::before{grid-column:1/-1}
+ #sheet .pf-attributes .pf-attribute-row:not(#_){min-height:var(--h-ctl)}}
