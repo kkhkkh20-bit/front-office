@@ -71,8 +71,9 @@ function campAfter(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)svg.pauseAnimations?.();
   cpMark();
   if(jump){
-    const scroll=svg.closest('.ws-scroll'),pair=svg.closest('.cp-stage');
-    if(scroll&&pair)wsTarget(scroll,UI.cz?pair:null);
+    // On smaller screens the counts precede the map. Anchor zoom to the drawing, keeping the inspector alongside it.
+    const scroll=svg.closest('.ws-scroll'),map=svg.closest('.campst');
+    if(scroll&&map)wsTarget(scroll,UI.cz?map:null);
     if(jump==='key'){
       const el=UI.cz?document.querySelector('#cppanel .cpx'):document.querySelector('#cppanel [data-a=cpLocate]');
       if(el)el.focus({preventScroll:true});
