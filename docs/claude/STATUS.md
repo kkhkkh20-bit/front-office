@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## fopatch-skip-1213-ready
+
+- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
+
 ## codex-qc-1213
 
 - [QC history and repro steps](qc-1213.md).
@@ -81,10 +85,6 @@ Updated 2026-12-13.
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
-
-- prospect-1212-ready: [prospect report](prospect-1212.md).
-
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
 ## screens-1213-ready
 
