@@ -25763,6 +25763,24 @@ T('[로스터 공유소 12-13] 전력 비교(rosterBal)는 난수·저장을 건
   rdgStamp(G); G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(editedBlock()===EDITED_PATCH_MSG,'저장·불러오기 뒤 사라짐');
   const g2=JSON.parse(s0); markEdited('rating',g2); ok(editedBlock(g2)===EDITED_MSG,'에디터 편집 사유가 바뀜');
 });
+T('[사진 묶음 12-13] 파일 이름(이름·등번호_이름·선수 ID·구단 폴더)으로 선수를 찾고, 같은 이름은 고른 구단 먼저, 그래도 여럿이면 중복으로 남기며 메인 난수는 그대로',()=>{ fresh(); const A=G.user, B=G.teams.find(t=>t.id!==A).id;
+  const inA=Object.values(G.players).filter(p=>p.team===A&&!p.retired), inB=Object.values(G.players).filter(p=>p.team===B&&!p.retired); ok(inA.length>2&&inB.length>1,'시나리오: 선수 부족');
+  const used=new Set(inA.map(p=>Number(p.no))), n=[90,91,92,93,94,95,96,97,98,99].find(x=>!used.has(x)); ok(n!=null,'시나리오: 빈 등번호 없음');
+  const pA=inA[0], pC=inA[1], pB=inB[0]; pA.name='사진테스트갑'; pA.no=n; pB.name='사진테스트갑'; pB.no=n===99?98:n+1; pC.name='사진테스트을';
+  const r0=__rngCalls(), s0=__rngState(), one=(f,o)=>pbMatch([f],o)[0];
+  let r=one('사진테스트갑.png',{scope:'all',pref:A}); ok(r.st==='ok'&&r.pid===pA.id&&r.how==='pref','고른 구단 먼저: '+JSON.stringify(r));
+  r=one('사진테스트갑.png',{scope:'all'}); ok(r.st==='dup'&&r.cands.length===2&&r.cands.includes(pA.id)&&r.cands.includes(pB.id),'구단 없이 같은 이름은 중복: '+JSON.stringify(r));
+  r=one('사진테스트갑.png',{scope:B,pref:B}); ok(r.st==='ok'&&r.pid===pB.id,'구단만: '+JSON.stringify(r));
+  r=one(n+'_사진테스트갑.jpg',{scope:'all'}); ok(r.st==='ok'&&r.pid===pA.id,'등번호_이름: '+JSON.stringify(r));
+  r=one(tnick(B)+'/사진테스트갑.png',{scope:'all',pref:A}); ok(r.st==='ok'&&r.pid===pB.id,'구단 폴더가 우선: '+JSON.stringify(r));
+  r=one('id'+pC.id+'.webp',{scope:'all'}); ok(r.st==='ok'&&r.pid===pC.id&&r.how==='id','id 접두: '+JSON.stringify(r));
+  r=one(pC.id+'.png',{scope:'all'}); ok(r.st==='ok'&&r.pid===pC.id,'숫자만(리그 전체)=선수 ID: '+JSON.stringify(r));
+  r=one(n+'.png',{scope:A,pref:A}); ok(r.st==='ok'&&r.pid===pA.id&&r.how==='no','숫자만(구단)=등번호: '+JSON.stringify(r));
+  r=one('사진 테스트을.png',{scope:'all'}); ok(r.st==='ok'&&r.pid===pC.id,'띄어쓰기 무시: '+JSON.stringify(r));
+  r=one('없는선수이름.png',{scope:'all'}); ok(r.st==='none'&&r.pid==null,'없음: '+JSON.stringify(r));
+  const two=pbMatch(['사진테스트을.png','폴더/사진테스트을.jpg'],{scope:A}); ok(two[0].st==='ok'&&two[1].st==='dup'&&two[1].same==='사진테스트을.png','같은 선수 두 파일: '+JSON.stringify(two));
+  const L=pbNameRows(A); ok(L[0][0]==='선수ID'&&L.length===inA.length+1,'이름 목록 행 수'); ok(L.some(x=>x[0]===pA.id&&x[5]===n+'_사진테스트갑.png'),'이름 목록 파일 이름 예시');
+  ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
