@@ -122,12 +122,16 @@ function withDelegateAiOffice(run){
   try{ return run(); }finally{ delegateAiOffice=previous; }
 }
 function delegatedForeign(){ return !WORLD_BUILD&&!G.unemp&&autoOn('fhire'); }
-function delegatedForeignRun(action,run){
-  if(!delegatedForeign()||!foreignOpen())return;
-  const manual=(G.fmarket||[]).some(id=>{
+/* the GM is negotiating by hand (an offer in the last 3 days or a live deadline): delegated foreign actions wait */
+function delegatedForeignManual(){ return (G.fmarket||[]).some(id=>{
     const q=G.players[id], n=q?.fneg;
     return q?.team==null&&n?.last!=null&&Math.max(n.dl??0,n.last+3)>=G.day;
-  });
+  }); }
+/* review 12-13: an active delegated club (no manual hold) is a club like the AI ones in every foreign contest */
+function delegatedForeignActive(){ return delegatedForeign()&&foreignOpen()&&!delegatedForeignManual(); }
+function delegatedForeignRun(action,run){
+  if(!delegatedForeign()||!foreignOpen())return;
+  const manual=delegatedForeignManual();
   if(!manual)return withRng(rngHash('delegated-foreign',action,G.year,G.day,G.user),()=>run(G.user));
 }
 function autoLogAdd(t,c,r,work){ (G.autoLog=G.autoLog||[]).unshift({d:G.day,t,c,r:r||'',k:'auto',tid:G.user,...(work&&work.length?{work}: {})}); if(G.autoLog.length>20)G.autoLog.length=20; }
