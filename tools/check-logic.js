@@ -25642,7 +25642,8 @@ T('[타수 기록 12-13] 타수는 실제 경기 기록에서 나온다: 지난 
   ok(n>=100,'지난 시즌 타자 기록 수 '+n); ok(!bad.length,'타수 불일치 '+bad.length+': '+bad.slice(0,3).join(' / '));
   const rt=globalThis.__src1205k('src/ui/players/36_roster_tab.js'), ps=globalThis.__src1205k('src/ui/players/39_player_sheet.js'), st=globalThis.__src1205k('src/ui/league/16i_stats_tables.js');
   ok(rt.includes("['pa','타석'],['ab','타수']")&&rt.includes("['g','pa','ab','avg'")&&rt.includes('ab:h.ab||0'),'선수단 열 순서·값');
-  ok(ps.includes('<th>타석</th><th>타수</th>')&&ps.includes('<td>$'+'{h.ab||0}</td>'),'선수 화면 시즌 표');
+  /* col-edit 12-13: season-table cells moved into column defs (ST_COLS_B); old check was '<th>타석</th><th>타수</th>' + '<td>h.ab||0</td>' in the template */
+  ok(ps.includes("['pa','타석',h=>h.pa],['ab','타수',h=>h.ab||0]"),'선수 화면 시즌 표');
   /* cafe follow-up 12-13: 통산 rows too (postseason 통산 row, departed-player table) */
   ok(ps.includes('<td>$'+'{o.pa||0}</td><td>$'+'{o.ab||0}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>타점</th>'),'포스트시즌 통산 줄 타수');
   ok(ps.includes('<td>$'+'{r.pa||0}</td><td>$'+'{ab}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th>'),'떠난 선수 기록 타수');
@@ -25799,6 +25800,49 @@ async function main(){
     for(const result of report)process.stdout.write(result.output);
   }else{
     report=runRules(selected,{world});
+
+
+T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 그려지고 기본값으로 돌아가며, 설정은 저장 파일이 아니라 기기(localStorage)에 남는다',()=>{
+  fresh();
+  const store={}, LS={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{ store[k]=String(v); }};
+  const src=__src1205k('src/ui/components/54c_col_editor.js');
+  const M=new Function('UI','localStorage','esc','document',src+';return {colKeys,colStep,colPick,colStore,colSave};')({},LS,x=>String(x),undefined);
+  const all=[['a','A'],['b','B'],['c','C']];
+  ok(M.colKeys('t',all,['a','b']).join()==='a,b','기본값');
+  let k=M.colStep(['a','b'],all,'toggle','c'); ok(k.join()==='a,b,c','열 추가');
+  k=M.colStep(k,all,'move','c:-1'); ok(k.join()==='a,c,b','앞으로');
+  k=M.colStep(k,all,'place','b>a'); ok(k.join()==='b,a,c','끌어 놓기');
+  k=M.colStep(k,all,'place','a>'); ok(k.join()==='b,c,a','맨 뒤로 끌기');
+  k=M.colStep(k,all,'toggle','c'); ok(k.join()==='b,a','숨기기');
+  ok(M.colStep(['a'],all,'toggle','a')===null,'마지막 열은 숨기지 않음');
+  ok(M.colStep(['a'],all,'toggle','zz')===null&&M.colStep(['a','b'],all,'move','a:-1')===null,'없는 열·범위 밖 이동은 무시');
+  M.colStore().t=['c','zz','a']; M.colSave(); ok(JSON.parse(store['fo-cols']).t.join()==='c,zz,a','기기에 저장');
+  ok(M.colKeys('t',all,['a']).join()==='c,a','없어진 열은 거름');
+  globalThis.wOf=globalThis.wOf||((h,p)=>warPub(h,p)); /* UI helper (src/ui/runtime/00_core.js) */
+  const p=domestic(G.user).find(q=>!q.isP); p.hist=[{...ZB,y:G.year-1,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40}];
+  globalThis.colPick=M.colPick;
+  try{
+    M.colStore()['pst-b']=['hr','pa','ab'];
+    const ui=eval(__overseas1063Ui()), html=ui.statTable0(p), head=html.split('</thead>')[0];
+    ok(head.includes('<th>시즌</th><th>구단</th><th>홈런</th><th>타석</th><th>타수</th></tr>'),'고른 열 순서: '+head);
+    ok(html.includes('<td>10</td><td>400</td><td>350</td></tr>'),'칸 값도 같은 순서');
+    delete M.colStore()['pst-b']; const h2=ui.statTable0(p).split('</thead>')[0];
+    ok(h2.includes('<th class="key">OPS</th>')&&h2.includes('<th>타석</th><th>타수</th><th>타율</th>'),'기본값으로: '+h2);
+  }finally{ delete globalThis.colPick; }
+  const sh=__src1205k('src/ui/players/39_player_sheet.js'), css=__src1205k('src/css/components/54_list_tools.css');
+  ok(sh.includes("colTableWrap(body,'st-colw')")&&sh.includes('colEditBtn(stColKey(p))'),'시즌 통계에 열 설정과 가로 스크롤');
+  ok(src.includes('data-tw-scroll')&&css.includes('.colx>table :is(th,td):first-child{position:sticky;left:0'),'첫 열 고정, 열 넘기기 없음');
+});
+`);
+try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
+/* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
+const shard=process.env.RULE_SHARD;
+if(shard){
+  const m=/^(\d+)\/(\d+)$/.exec(shard);
+  const index=Number(m?.[1]), count=Number(m?.[2]);
+  if(!m||index<1||index>count||count>results.length){
+    console.log('실패  RULE_SHARD: 1부터 시작하는 번호/전체 조각 수가 필요합니다. 예: 1/8');
+    process.exit(1);
   }
   fail=report.filter(x=>x.failed).length;
   console.log(fail?`규칙 점검: ${selected.length}개 중 ${fail}개 실패`:`규칙 점검: ${selected.length}개 모두 통과`);
