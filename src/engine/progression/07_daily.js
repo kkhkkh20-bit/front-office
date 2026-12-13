@@ -47,13 +47,14 @@ function* advanceSteps(mode,options={}){
     try{ psCatchUp(G.day+1); }catch(e){} /* 지난 포스트시즌 차전도 경기 전 확인·중계 대기를 거친다(검수 11-09zo) */
     if(G.unemp)unempAuto();
     if(/^건강한/.test(blocker()))try{ entryManage(G.user,false); }catch(e){} /* 부족하면 감독이 먼저 2군에서 채운다 */
+    dlgStep(); /* delegated manager vacancy / roster cap / draft (owner 12-12, 72_delegate) */
     if(blocker())break;
     /* 포스트시즌: 다른 팀 경기를 넘기다가 우리 경기까지 한 번에 지나치지 않게, 우리 경기 전날에 멈춘다(바로 다음 날이 우리 경기면 그 경기를 진행) */
     if(!essential&&days>0&&(!weekly||period()==='post')&&mode!=='day'&&mode!=='watch'&&psOursOn(G.day+1)){ if(!G.ps?.cur?.gi||psOursAt(G.day+1)?.label)stop(psOursAt(G.day+1)?.label?'일정':'포스트시즌',`내일 ${psOursTxt()}입니다. 라인업과 선발을 확인한 뒤 진행하세요.`); break; }
     const planned=gmPlanAt(G.day+1); if(G.simPlanned&&G.simPlanned.day<=G.day)G.simPlanned=null;
     if(!options.skipMatchStop&&mode!=='watch'&&ourGameOn(G.day+1)&&(G.watchPlanned?.day===G.day+1||G.simPlanned?.day===G.day+1||(planned?.k==='attend'&&!planned.done&&gmPlanLive(G.day+1,planned))||(!essential&&typeof document!=='undefined'&&!G.unemp&&!(G.cfg&&G.cfg.psNoCast)&&psOursOn(G.day+1)))){G.matchAwait={day:G.day+1,mode,ps:psOursOn(G.day+1)};break;}
     if(evLastWarn())break; /* 관전 포함(검수 11-09z). 날짜를 넘기기 전에: 경기일이 겹쳐도 핵심 결정 마감 전 재알림이 빠지지 않게(검수 11-08) */
-    processDay(); days=G.day-start;
+    processDay(); days=G.day-start; dlgStep(); /* a draft or vacancy that opens today is handled before the step ends, so Continue never stops on it */
     if(essential){
       G.res=null;
       G.stops=G.stops.filter(m=>(G.evs||[]).some(e=>!e.done&&e.mid===m.id&&(e.key||EV_KEY.has(e.k)||EV_GM.has(e.k))));
@@ -220,7 +221,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(day===KD(1,31)||day===G.cal.open-2)aiCapAll();
   if(o.w===0){ try{ pwrWeek(); }catch(e){} } /* 주간 파워랭킹 */
   if(o.w===1&&!WORLD_BUILD){ try{ injRiskWeekly(); }catch(e){ console.error(e); } try{ injRiskAiRest(); }catch(e){ console.error(e); } } /* 12-11 weekly 의무팀 risk report (46e), user club, no RNG */
-  if(o.w===0){ for(const t of G.teams){ if(t.id!==ME()&&rosterN(t.id)>ROSTER_MAX-3)trimRoster(t.id,ROSTER_MAX-3); if(t.id!==ME())try{ aiDeadwood(t.id); }catch(e){} } try{ scgdWeek(); }catch(e){} /* 국내 스카우트 센터(owner 11-30) */ /* AI는 군 제대·부상 대체 자리를 남기려고 한도보다 3명 적게 운영한다 */ for(const m of G.mail){ if(m.imp&&m.kind==='일정'&&G.day-m.day>=3)m.imp=false; } /* 날짜가 지난 일정 안내는 '중요'만 내린다. 소식을 저절로 읽음 처리하지 않는다(단장이 읽거나 '모두 읽음'을 눌러야 읽음) */ futuresWeek(); aiWeekly(); moraleWeek(); try{ aiTalkWeek(); aiChemWeek(); }catch(e){} try{ aiPressWeek(); }catch(e){} /* 다른 구단 면담·분위기 관리(99b_ai_people) */ try{ pdWeek(); }catch(e){} try{roleWeek();}catch(e){} try{ rpWeek(); }catch(e){} try{ gpWeek(); }catch(e){} /* 12-06g game plan review (47d_game_plan) */ try{ posWeek(); }catch(e){} try{ callWishWeek(); }catch(e){} try{relSnap();}catch(e){} if(G.coach)try{coachMarketMonth();}catch(e){} try{evWeek();}catch(e){} try{treqWeek();}catch(e){} devWeek(); try{ tpWeek(); }catch(e){} /* weekly team plan + special requests (76b) */ try{ trnBase(); }catch(e){} try{ trnWeek(); }catch(e){} if(period()==='season')updateLg(G.year); }
+  if(o.w===0){ for(const t of G.teams){ if(t.id!==ME()&&rosterN(t.id)>ROSTER_MAX-3)trimRoster(t.id,ROSTER_MAX-3); if(t.id!==ME())try{ aiDeadwood(t.id); }catch(e){} } try{ rostWeek(); }catch(e){ console.error(e); } /* delegated roster upkeep: the same weekly rule for the user club (owner 12-12) */ try{ scgdWeek(); }catch(e){} /* 국내 스카우트 센터(owner 11-30) */ /* AI는 군 제대·부상 대체 자리를 남기려고 한도보다 3명 적게 운영한다 */ for(const m of G.mail){ if(m.imp&&m.kind==='일정'&&G.day-m.day>=3)m.imp=false; } /* 날짜가 지난 일정 안내는 '중요'만 내린다. 소식을 저절로 읽음 처리하지 않는다(단장이 읽거나 '모두 읽음'을 눌러야 읽음) */ futuresWeek(); aiWeekly(); moraleWeek(); try{ aiTalkWeek(); aiChemWeek(); }catch(e){} try{ aiPressWeek(); }catch(e){} /* 다른 구단 면담·분위기 관리(99b_ai_people) */ try{ pdWeek(); }catch(e){} try{roleWeek();}catch(e){} try{ rpWeek(); }catch(e){} try{ gpWeek(); }catch(e){} /* 12-06g game plan review (47d_game_plan) */ try{ posWeek(); }catch(e){} try{ callWishWeek(); }catch(e){} try{relSnap();}catch(e){} if(G.coach)try{coachMarketMonth();}catch(e){} try{evWeek();}catch(e){} try{treqWeek();}catch(e){} devWeek(); try{ tpWeek(); }catch(e){} /* weekly team plan + special requests (76b) */ try{ trnBase(); }catch(e){} try{ trnWeek(); }catch(e){} if(period()==='season')updateLg(G.year); }
   tutTick();
   const nx=dobj(day+1); if(nx.d===1&&day>=c.open&&day<=c.end+1)monthReport(o.m); if(nx.d===1){ try{ finMonth(o.m); }catch(e){} }
   if(day===c.end){ const S=G.sea, r=S.rec[G.user], mk=S.mark||{w:0,l:0,t:0}; if(r&&r.w+r.l+(r.t||0)>mk.w+mk.l+(mk.t||0)){ S.months.push({m:dobj(c.end).m+'월',w:r.w-mk.w,l:r.l-mk.l,t:(r.t||0)-(mk.t||0)}); S.mark={w:r.w,l:r.l,t:r.t}; } } /* 정규시즌 마지막 날 남은 달을 바로 마감 */
