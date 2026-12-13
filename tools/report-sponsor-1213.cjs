@@ -5,7 +5,7 @@
 const fs=require('node:fs');
 const [bf,af]=process.argv.slice(2); if(!bf||!af)throw Error('usage: before.json after.json');
 const LAB=['스폰서 계약','스폰서','메인 스폰서','스폰서 성과 보너스'];
-const runs=f=>{ const j=JSON.parse(fs.readFileSync(f,'utf8')); const S=j.seeds||j.runs||j; return (Array.isArray(S)?S:Object.values(S)).map(s=>({seed:s.seed,rows:s.rows||s.seasons||[]})); };
+const runs=f=>{ const j=JSON.parse(fs.readFileSync(f,'utf8')); const S=j.runs||j; return (Array.isArray(S)?S:Object.values(S)).map(s=>({seed:s.seed,rows:s.rows||s.seasons||[]})); };
 const income=t=>{ const inc=t.settlement&&t.settlement.inc||[]; let v=0; for(const [l,x] of inc)if(LAB.includes(l))v+=x; return v; };
 function summary(f){ const out={years:{},clubs:[],user:{contracts:new Map()},ai:{contracts:new Map()}};
   for(const r of runs(f))for(const row of r.rows){ const T=row.finance&&row.finance.teams||[]; const idx=row.index; if(!T.length)continue;
