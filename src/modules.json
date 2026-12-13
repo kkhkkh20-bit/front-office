@@ -172,6 +172,7 @@
       "src/engine/players/48r_ratings.js",
       "src/engine/players/48c_trait_reports.js",
       "src/engine/finance/49_sponsors.js",
+      "src/engine/finance/49b_sponsor_v2.js",
       "src/engine/market/50_moves.js",
       "src/engine/staff/51_staff_league.js",
       "src/engine/staff/52_staff_profiles.js",
