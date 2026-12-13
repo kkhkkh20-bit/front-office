@@ -656,3 +656,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - On top of 63a0cf92b, school decisions now retire stale renewal and transfer buttons by school and issue date. Kept all incoming tests plus two new regressions. The [QC log](qc-1213.md) records the red/green save and school cases, 257 passing Node tests, the three viewport checks and the exact engine comparison.
 - 183 distinct rule passes including 11-09b, 12-11 and the school and fan groups. Ladder save and rollback passed 76 browser assertions. The site package has 3,790 assets and five models. Public Worker version still unverified.
+
+## 2026-12-13 · codex-qc-1213 · 5446732c0
+
+- Main `f55605875` verified on GitHub. Compact headers now keep the date, club name and Trade readable with large negative cash. Cash and fan browser checks passed including 320, 390 and 1366. Node 257/257, build and static passed.
+- `1a219fb37` isolates the detailed ratings change in #864 and #980. Same engine, two reference modes. Cold `임시복귀검수` 11/11 and `래더덱검수` 17/17. See [the QC log](qc-1213.md) for the frozen `dc7529b0f` audit, verified merges and remaining work. Public Worker revision unverified.
+- `25770ee25` also fixes the four destinations in the old three-column Trade strip. The new cash display browser assertion turned green. Checked 52/52 real tab changes at 13 widths.

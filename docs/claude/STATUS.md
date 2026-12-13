@@ -22,7 +22,7 @@ Updated 2026-12-13.
 
 ## cash-flat-1213-ready
 
-- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j fail on main too.
+- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j passed on dc7529b0f.
 
 ## stat-real-1213-ready
 
