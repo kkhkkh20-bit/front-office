@@ -151,3 +151,22 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app table.rt .stc.bad{background:#8a2f2f}#app table.rt .stc.warn{background:#8a6a1f}#app table.rt .stc.info{background:#2c5d7c}#app table.rt .stc.good{background:#2f6b3f}#app table.rt .stc.acc{background:#5b4a7a}#app table.rt .stc.muted{background:#2b3744;color:#b8c3ce}
 @media(min-width:1000px){#app table.rt>tbody>tr>td{padding-block:1px!important;height:22px}#app table.rt td.rtc-name .av,#app table.rt td.rtc-name img{width:20px!important;height:20px!important}}
 @media(max-width:700px){#app table.rt.rt-slot :is(th,td).rtc-slot{width:40px}#app table.rt .rslot{min-width:34px}#app table.rt.rt-slot :is(th,td).rtc-st{width:auto;min-width:8px}}
+/* 12-13 owner: FM-narrow status column (one-letter chips, stacked); position chip for every row (starter filled, others outlined) */
+#app table.rt.rt-slot :is(th,td).rtc-st{width:40px!important;min-width:0!important;padding-inline:2px!important}
+#app table.rt .stc{width:16px;padding:0;text-align:center}
+#app table.rt .stc+.stc{margin-left:-7px}
+#app table.rt .rslot.s1,#app table.rt .rslot.s2{background:transparent;border:1px solid currentColor}
+#app table.rt .rslot.s1.pl-c{color:#d98080}#app table.rt .rslot.s1.pl-if{color:#6fc08a}#app table.rt .rslot.s1.pl-of{color:#6fb0dc}#app table.rt .rslot.s1.pl-dh{color:#d0b060}#app table.rt .rslot.s1.pl-p{color:#b39ad8}
+/* 12-13 owner: FM has no vertical column lines */
+#app table.rt :is(th,td){border-left:0!important;border-right:0!important}
+/* 12-13 owner: controls under the L1 strip must not touch/overlap it */
+#app .fm-sub{margin-bottom:6px!important}
+#app .roster-tools{padding-top:2px}
+/* 12-13 owner (390): no empty space above/below the roster table */
+@media(max-width:700px){
+#app .rcnt{padding:2px 8px!important;margin:0 0 4px!important}
+#app .roster-list{display:block!important;min-height:0!important;padding-top:4px!important}
+#app .roster-list .tw{flex:0 0 auto!important;min-height:0!important;height:auto!important}
+#app .roster-list table.rt tr.r2tr:empty,#app .roster-list table.rt tr.r2tr>td:empty{display:none}
+#app .roster-list .rh-foot{margin:6px 0 4px!important}
+}
