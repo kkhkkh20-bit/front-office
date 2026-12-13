@@ -110,6 +110,7 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('.hub-it .btn',{hasText:'받기'}).first().click();
       await page.waitForFunction(()=>UI.rs&&UI.rs.preview,null,{timeout:180000});
       if(!phone)console.log('roster-mode skipped items from an editor upload:',JSON.stringify(await page.evaluate(()=>{ const e=UI.rs.preview.errors; const k={}; for(const x of e){ const t=x.replace(/\d+/g,'#').slice(0,60); k[t]=(k[t]||0)+1; } return {n:e.length,kinds:k}; })));
+      { const sk=await page.evaluate(()=>UI.rs.preview.errors); assert.equal(sk.length,0,'editor .fopatch opens in roster mode with nothing skipped: '+sk.slice(0,4).join(' / ')); }
       assert.equal(await page.evaluate(()=>UI.rs.tab),'lib');
       assert.ok(await page.evaluate(()=>UI.rs.lib.some(r=>r.kind==='fopatch')),'kept in the roster library');
       assert.equal(await page.locator('[data-a=rsGo]:not([disabled])').count(),1,'new game from the downloaded roster');
