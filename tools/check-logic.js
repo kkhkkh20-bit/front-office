@@ -25888,7 +25888,8 @@ async function main(){
     }
     const selected=balanceRules(results,count)[index-1];
     results.splice(0,results.length,...selected);
-    if(process.env.RULE_SHARD_LIST){ console.log(results.map(test=>test.name).join('\n')); process.exit(0); }
+    // A full list exceeds a pipe buffer. Let Node drain stdout before exiting.
+    if(process.env.RULE_SHARD_LIST){ console.log(results.map(test=>test.name).join('\n')); return; }
   }
   let fail=0;
   const only=process.env.ONLY;
