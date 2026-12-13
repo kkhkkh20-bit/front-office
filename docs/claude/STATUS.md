@@ -2,9 +2,9 @@
 
 Updated 2026-12-13.
 
-## editor-pop-1213-ready
+## staff-ui-1213-ready
 
-- Floating editor (72k): pencil opens screen entity, right-click/long-press 편집, roster toggle G.cfg.edrRos; 서브 포지션 add/remove + table column. Tests `ONLY="12-13 에디터"`.
+- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
 
 ## fopatch-skip-1213-ready
 
@@ -89,3 +89,11 @@ Updated 2026-12-13.
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
+
+## screens-1213-ready
+
+- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
+
+## fgn-guide-1212-ready
+
+- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).

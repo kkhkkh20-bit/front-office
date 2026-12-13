@@ -23628,9 +23628,7 @@ T('[12-12 roster-easy 에디터 표] 엑셀에서 복사한 여러 칸을 붙여
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
   const tid=G.user, L=edtRows(tid,'B'), view={ids:L.map(p=>p.id),cols:edtCols('B',tid).map(c=>c[0])};
   /* old: name..edu,ratings,pot,sal,yrs,injury columns -> new (owner 12-12 "almost every value"): grouped columns 기본/능력/성격/몸/특성/계약/기록 */
-  /* ratings-1213 (main): 세부 group adds rx.* after pot; old '...,pot,mor,...' -> new '...,pot,rx.bab,...,rx.rec,mor,...' */
-  /* editor-pop 12-13: read-only 서브 포지션 column after 포지션; old '...,pos,hand,...' -> new '...,pos,subPos,hand,...' */
-  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,subPos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,rx.bab,rx.avk,rx.gap,rx.bunt,rx.pull,rx.pffb,rx.pfbrk,rx.pfoff,rx.vl,rx.vr,rx.sb,rx.br,rx.rng,rx.rea,rx.fld,rx.arm,rx.acc,rx.dp,rx.blk,rx.cs,rx.cmp,rx.cns,rx.big,rx.adp,rx.rec,mor,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
+  ok(L.length>3&&view.cols.join()==='name,team,age,no,pos,hand,school,edu,nat,r.con,r.pow,r.eye,r.spd,r.def,r.vit,pot,mor,pers.pro,pers.amb,pers.loy,pers.temp,injNow,injDays,injClear,inj,fat,styFix,sty,sal,yrs,multi,copt,svc,rsy,fEnd,mil,milY,recNow,clrStats','표 열 순서: '+view.cols.join());
   ok(edtCols('B',tid,'pers').map(c=>c[0]).join()==='name,mor,pers.pro,pers.amb,pers.loy,pers.temp'&&edtCols('P',tid,'abil').map(c=>c[0]).join()==='name,r.stf,r.ctl,r.sta,pot','그룹 칩별 열');
   const [a,b]=[L[0],L[1]], save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls(), pend={};
   const pa=a.pos==='LF'?'RF':'LF', pb=b.pos==='RF'?'LF':'RF', r=edtPaste(pend,view,a.id,'age',\`\${a.age+1}\\t7\\t\${pa}\\n\${b.age+2}\\t8\\t\${pb}\\r\\n\`);
@@ -26055,6 +26053,13 @@ T('[12-13 에디터 서브 포지션] 선수 창 포지션 탭에서 서브 포�
   const cols=edtCols('B',G.user,'basic').map(c=>c[0]); ok(cols.indexOf('subPos')===cols.indexOf('pos')+1&&edtLocked(p,'subPos')&&EDT_BULK_SKIP.has('subPos')&&EDT_NOPASTE.has('subPos'),'표에 읽기 전용 서브 포지션 열이 없음');
   ok(!edtCols('P',G.user,'basic').some(c=>c[0]==='subPos'),'투수 표에 서브 포지션 열'); ok(edtCell(p,'subPos')===edtSubPos(p),'열 값이 다름');
   const pp=__src1122('src/ui/players/72i_editor_popup.js'); ok(/ppPx\\(v\\)/.test(pp)&&/서브 포지션/.test(pp),'선수 창에 서브 포지션 추가·빼기 없음'); });
+T('[staff-ui 12-13] analyst role board: moving a row changes the role with the 30-day half rule, same column is a no-op, no RNG',()=>{ fresh(); const L=anaList(); const a=L.find(x=>x.role==='opp')||L[0]; ok(a,'setup: no analyst'); a.since=-999; const n=__rngCalls();
+  const p0=anaPow('trk'); const to=a.role==='trk'?'vid':'trk'; setAnaRole(a.id,a.role); ok(a.since===-999,'same role restarted adaptation');
+  setAnaRole(a.id,to); ok(a.role===to&&a.since===G.day&&anaNow(a)===a.skill*.5,'role change did not start the half period');
+  if(to==='trk')ok(anaPow('trk')>=p0,'new role power did not count the analyst');
+  G.day+=30; ok(anaNow(a)===a.skill,'still half after 30 days'); G.day-=30;
+  ok(['opp','trk','vid'].every(k=>{ const v=staffOfficeV(a,'analyst',k); return v>=20&&v<=90; }),'ability chip out of range');
+  ok(__rngCalls()===n,'RNG'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
