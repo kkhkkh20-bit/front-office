@@ -113,7 +113,7 @@ Object.assign(A,{
   slotContinue(v){
     const n=+v;
     if(!UI.title||!SLOT_IDS.includes(n))return false;
-    return G&&curSlot()===n?A.tsCont():A.slotLoad(n);
+    return A.tsCont(n);
   },
   slotNew(v){
     const n=+v;

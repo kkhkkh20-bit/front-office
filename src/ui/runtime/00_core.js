@@ -177,6 +177,20 @@ function slotBad(n,why){ SLOT_BAD[n]=why; try{ SLOT_BAD_AT[n]={body:sbGet(n),rev
 function slotBadCurrent(n,m){ if(!SLOT_BAD[n])return false; const old=SLOT_BAD_AT[n]; try{ if(old&&(old.rev!==revOf(m,n)||old.body!==sbGet(n))){ delete SLOT_BAD[n]; delete SLOT_BAD_AT[n]; return false; } }catch(e){} return true; }
 /* 이어하기 대상: 활성 슬롯에 본문이 있으면 그것, 없으면(지워짐·첫 저장 실패·목록 유실) 본문이 남은 다른 슬롯(검수 11-09 #9·#11·#12) */
 function contSlot(m){ m=m||meta(); return [m.active,...SLOT_IDS].find(n=>SLOT_IDS.includes(n)&&!slotBadCurrent(n,m)&&slotHas(n))??null; }
+/* An IndexedDB write in another tab invalidates the cached body. The slot can still
+   be opened via slotLoad, which reads and verifies the new body before switching. */
+function slotCanOpen(n,m){
+  const it=m.slots[n];
+  return slotHas(n)||!!(it?.idb&&!it.pending&&!it.deleting&&!it.lost&&sbOk()&&!slotBadCurrent(n,m));
+}
+function titleResumeSlot(m){
+  if(G&&slotCanOpen(curSlot(),m))return curSlot();
+  if(SLOT_IDS.includes(m.active)&&!slotBadCurrent(m.active,m)&&slotCanOpen(m.active,m))return m.active;
+  return contSlot(m);
+}
+function slotIsLive(n,m){
+  return !!G&&!SAVE_CONFL&&n===curSlot()&&slotHas(n)&&revOf(m,n)===SLOT_REV&&sbTag(m.slots[n])===SLOT_TAG;
+}
 function setActive(n){ const m=meta(); m.active=n; return setMeta(m); } /* 목록을 새로 읽어 활성 번호만 바꾼다(검수 11-09 #4: 예전에 읽은 목록 전체를 다시 써 다른 탭 판번호를 되돌림) */
 function slotInfoOf(g){ const t=(g.teams||[]).find(x=>x.id===g.user); return {tid:g.user,name:t?`${tfull(t)}`:'',date:Number.isFinite(g.day)?dstr(g.day):'',day:g.day,y:g.year,at:Date.now(),...(g.wid?{wid:g.wid}:{})}; }
 /* 다른 탭과 겹쳐 저장하지 못한 진행을 버리기 전 한 번 묻는다(불러오기와 같은 방식). 같은 것을 다시 누르면 true(검수 11-09zr #5: 새 게임 준비만 열어도 진행이 사라짐) */
