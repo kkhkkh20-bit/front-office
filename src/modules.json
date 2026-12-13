@@ -749,7 +749,8 @@
       "src/css/zz_features/95_ui_game_plan_1213.css",
       "src/css/zz_features/96_ui_analysts_1213.css",
       "src/css/zz_features/97_ui_staff_1213.css",
-      "src/css/zz_features/98_ui_background_1213.css"
+      "src/css/zz_features/98_ui_background_1213.css",
+      "src/css/zz_features/99_ui_facilities_1213.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

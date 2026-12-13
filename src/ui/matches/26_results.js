@@ -68,7 +68,17 @@ function schedView(){
     <p class="small muted">월요일은 휴식일입니다. 결과를 누르면 박스스코어를 봅니다(최근 25경기 보관). ${hiI('정규시즌 1~5위가 와일드카드·준플레이오프·플레이오프·한국시리즈로 이어지는 가을야구에 나갑니다.')}</p>`)
    +(G.ps?csec('포스트시즌',psBody()):'');
 }
-function busView(){ const t=team(G.user); return csec('구단 버스',`<div class="tgrid">${(()=>{ const bl=busLv(); return `<div class="tcard fci" id="fci-bus" style="cursor:default"><div class="row between" style="flex-wrap:nowrap"><div><b>구단 버스</b><div class="small muted">${BUS[bl].l}</div></div><span class="fpip">${[1,2].map(i=>`<i class="${i<=bl?'on':''}"></i>`).join('')}<em>${bl}/2</em></span></div>${busIsoPic()}<p class="dnote">원정 이동 피로를 바꿉니다. 일반 버스는 피로가 꽤 늘고, 우등은 조금 늘고, 리무진은 조금 줄어듭니다. 다른 구단은 우등 버스를 씁니다.</p><div class="tc-ft">${bl>=2?'<span class="pill good">최고 등급</span>':`<span class="small">${BUS[bl+1].l} 구입 <b class="num">${money(BUS[bl+1].c)}</b> · 운영비 연 ${money(BUS[bl+1].up)}</span><button class="btn small primary" data-a="buyBus" data-v="${bl+1}" ${spendable(G.user)<BUS[bl+1].c?'disabled':''}>구입 · ${money(BUS[bl+1].c)}</button>`}</div></div>`; })()}</div>${UI.facMsg?`<div class="note bad">${esc(UI.facMsg)}</div>`:''}`); }
+function venueBusPurchase(lv,wrap){
+  if(lv>=BUS.length-1)return '<div class="note good">최고 등급입니다.</div>';
+  const next=lv+1,x=BUS[next],short=spendable(G.user)<x.c;
+  return `<div class="${wrap}"><button type="button" class="btn small primary" data-a="buyBus" data-v="${next}" ${short?'disabled':''}>${esc(x.l)} 구입 · ${money(x.c)}</button></div>
+    ${short?`<p class="small muted">구입에 쓸 수 있는 돈 ${money(Math.max(0,spendable(G.user)))}</p>`:''}`;
+}
+function busView(){
+  return csec('구단 버스',`<div id="fci-bus">${busIsoPic()}${venueBusPurchase(busLv(),'venue-buy')}
+    <p class="dnote">버스 등급을 누르면 모습을 볼 수 있습니다. 다른 구단은 우등 버스가 기본입니다.</p></div>
+    ${UI.facMsg?`<div class="note bad">${esc(UI.facMsg)}</div>`:''}`);
+}
 function invView(){ const sf=(f,l)=>{ try{ return f(); }catch(e){ console.error(e); return `<div class="note bad">${esc(l)}을(를) 그리지 못했습니다(${esc(e.message)}). 다른 시설 화면은 그대로 쓸 수 있습니다.</div>`; } }; /* 한 칸의 오류가 시설 탭 전체를 막지 않게(피드백 11-09j) */ if(fmOn()){ /* PC: 훈련 시설·버스·홈구장을 한 화면(invFM)으로, 신구장은 따로 */ UI.it=UI.it||{}; const m={bus:'bus',home:'stad:seat'}[UI.it.inv]; if(m){ UI.invSel=m; UI.it.inv='train'; }
     const it=inTabs('inv',[['train','시설 현황'],['new','신구장']],'train'); return it.bar+(it.cur==='new'?sf(()=>stadView('new'),'신구장'):sf(invFM,'시설 현황')); }
   /* 휴대폰도 PC와 같은 2단계(시설 현황/신구장). 훈련 시설·특수 아카데미·구단 버스·홈구장은 '시설 현황' 한 화면의 칸으로 두고, 칸 고르기 줄(휴대폰 작업 화면)로 오간다(UI 3단계 3-9). 예전 탭 값(bus/home)도 시설 현황으로 */
@@ -76,54 +86,65 @@ function invView(){ const sf=(f,l)=>{ try{ return f(); }catch(e){ console.error(
   const it=inTabs('inv',[['train','시설 현황'],['new','신구장']],'train');
   if(it.cur==='new')return it.bar+sf(()=>stadView('new'),'신구장');
   return it.bar+sf(facView,'훈련 시설')+sf(acadCard,'특수 아카데미')+sf(busView,'구단 버스')+sf(()=>stadView('now'),'홈구장')+sf(()=>stadView('fac'),'구장 시설')+`<details class="moreg"><summary><span>리그 관중 비교</span></summary><div class="moreb">${sf(()=>stadView('lg'),'리그 관중 비교')}</div></details>`; }
-/* PC 시설(FM '구단 정보'의 시설·구장 칸처럼): 왼쪽 위 훈련·육성 시설, 왼쪽 아래 구장 시설·구단 버스(별 + 단계 + 등급 이름 + 리그 순위),
-   가운데 위 구장 정보, 가운데 아래 리그 비교(항목당 한 줄 순위 막대), 오른쪽 고른 시설의 효과·다음 단계·투자 버튼. 값은 모두 실제 시설·구장 데이터 */
+/* PC. Left: choose a facility. Middle: compare and invest. Right: home park and league. */
 function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=team(tid), F=G.fac, S=stadOf(tid), nb=Object.keys(F.bld).length, tids=G.teams.map(x=>x.id);
-  const star=(lv,mx)=>`<span class="fvx-st">${'★'.repeat(lv)}<i>${'★'.repeat(Math.max(0,mx-lv))}</i></span>`;
   const rank=(v,all)=>all.filter(x=>x>v).length+1;
   const fAll=k=>tids.map(i=>{ const s=facSt(i); return s&&s.it?s.it[k]||0:0; }), sAll=k=>tids.map(i=>stadOf(i).lv[k]||0);
-  const sel=UI.invSel||('fac:'+FACK[0]);
+  const sel=UI.invSel==='bus'||FACKA.some(k=>UI.invSel==='fac:'+k)||STAD_ITEMS.some(i=>UI.invSel==='stad:'+i.k)?UI.invSel:'fac:'+FACK[0];
   /* UI audit 12-10 item 10: PC tiles use short names (full name in the tooltip and the detail card) */
   const FVX_SHORT={'웨이트·컨디셔닝':'웨이트장','재활·회복 센터':'재활센터','선수 숙소·식당':'숙소·식당','데이터 분석 장비':'분석 장비','라커룸·클럽하우스':'클럽하우스','스카우트 본부':'스카우트 본부'};
-  const tile=(key,name,lv,mx,grade,rk,bld,nx)=>`<button class="fvx-t${sel===key?' on':''}${bld?' bld':''}" data-a="invSel" data-v="${key}" title="${esc(name)}"><span class="fvx-n">${esc(FVX_SHORT[name]||name)}</span><b class="fvx-lv">${lv}<i>/${mx}</i></b>${star(lv,mx)}<span class="fvx-g">${esc(grade)}</span><em>${bld?esc(bld):`리그 ${rk}위${lv>=mx?' · 최고 단계':nx?' · 다음 '+nx:''}`}</em></button>`;
-  const trT=FACKA.map(k=>{ const lv=F.it[k]||0, b=F.bld[k], mx=facMax(k); return tile('fac:'+k,FACI[k].l,lv,mx,FACI[k].lv[lv],rank(lv,fAll(k)),b?`${FACI[k].lv[b.lv]} 공사 · ${dmdA(b.done)} 완공`:'',lv<mx?money(FACI[k].c[lv+1]):''); }).join('');
+  const tile=(key,name,lv,mx,grade,rk,bld,nx)=>{
+    const short=FVX_SHORT[name]||(key.startsWith('stad:')?STAD_SHORT[key.slice(5)]:name);
+    const standing=!lv&&grade==='없음'?'미보유':`리그 ${rk}위`;
+    const note=bld||`${standing} · ${lv>=mx?'최고 단계':nx?'다음 '+nx:grade}`;
+    return `<button type="button" class="fvx-t${sel===key?' on':''}${bld?' bld':''}"
+      aria-pressed="${sel===key}" data-a="invSel" data-v="${key}" title="${esc(name)} · ${esc(grade)} · ${esc(note)}">
+      <span class="fvx-n">${esc(short)}</span><b class="fvx-lv">${lv}<i>/${mx}</i></b>
+      <em>${esc(note)}</em>${venueMeter(lv,mx)}</button>`;
+  };
+  const trT=FACKA.map(k=>{ const lv=F.it[k]||0, b=F.bld[k], mx=facMax(k); return tile('fac:'+k,FACI[k].l,lv,mx,FACI[k].lv[lv],rank(lv,fAll(k)),b?`${b.pm>G.day?'인허가':'공사'} · ${dmdA(b.done)} 완공`:'',lv<mx?money(FACI[k].c[lv+1]):''); }).join('');
   const lgLv=tids.map(facLv), rkAll=rank(F.lv,lgLv);
-  const tr=`<section class="card fvx-box"><h3>훈련·육성 시설 <em>종합 ${F.lv}단계 · 리그 ${rkAll}위</em><span class="fvx-k">연 유지비 <b>${money(facUpkeep())}</b> · ${esc(capexTxt())} · 공사 <b>${nb}/2</b></span></h3><div class="fvx-tiles fvx-tiles9">${trT}</div></section>`;
+  const tr=`<section class="card fvx-box"><h3>${navIco('dumbbell')}훈련·육성 시설 <em>종합 ${F.lv}단계 · 리그 ${rkAll}위</em><span class="fvx-k" title="${esc(capexTxt())}"><span>연 유지비 <b>${money(facUpkeep())}</b></span><span>가용 자금 <b>${money(Math.max(0,spendable(G.user)))}</b></span><span>공사 <b>${nb}/2</b></span></span></h3><div class="fvx-tiles fvx-tiles9">${trT}</div></section>`;
   const bl=busLv();
   const sdT=STAD_ITEMS.map(it=>{ const lv=S.lv[it.k], b=(S.build||[]).find(x=>x.k===it.k); return tile('stad:'+it.k,it.l,lv,STAD_MAX,`${lv}단계`,rank(lv,sAll(it.k)),b?`${b.lv}단계 공사 · ${dmdA(b.done)} 완공`:'',lv<STAD_MAX?money(STAD_COST[lv+1]):''); }).join('')+tile('bus','구단 버스',bl,BUS.length-1,BUS[bl].l,rank(bl,tids.map(busLv)),'',BUS[bl+1]?money(BUS[bl+1].c):'');
-  const sd=`<section class="card fvx-box"><h3>구장 시설 · 구단 버스 <em>구장은 시 소유 · 구단 임대 운영</em></h3><div class="fvx-tiles">${sdT}</div></section>`;
+  const sd=`<section class="card fvx-box"><h3>${ICO4.f_stadium}구장·버스 <em>시 소유 구장 · 임대 운영</em></h3><div class="fvx-tiles">${sdT}</div></section>`;
   /* 구장 정보 */
   const cap=stadCap(tid), A=(G.sea.att&&G.sea.att[tid])||{n:0,sum:0,so:0}, P=stadProj(tid), D=stadDim(tid), age=G.year-stadBuilt(tid);
   const o=stadIsoOpts(tid); o.col=cTeamCol(tid);
   const kv=(k,v,w)=>`<div${w?' class="w"':''}><span>${k}</span><b>${v}</b></div>`; /* w: 긴 값은 한 줄을 다 쓴다(플레이테스트 3: 담장 거리·높이 겹침) */
-  const st=`<section class="card fvx-stad"><h3>${esc(stadName(tid))}</h3><div class="fvx-top">${kv('개장',stadBuilt(tid)+'년')}${kv('구장 상태',age>=30?`<span class="bad">노후(${age}년째) · 관중 수요 -4%</span>`:age<3?`<span class="good">새 구장(${age}년째)</span>`:`${age}년째`)}${kv('지붕',(S.dome?'돔구장':'개방형')+(S.giga?' · 메가 구장':S.mega?' · 초대형':''))}${stadEmptyM(tid)<1?kv('응원 분위기',`<span class="bad">빈자리가 많아 식음 · 관중 수요 -${Math.round((1-stadEmptyM(tid))*100)}%</span>`,1):''}</div>
-    <div class="fvx-pic">${isoStadiumSvg(o)}</div>
+  const st=`<section class="card fvx-stad"><h3>${badge(tid,20)}${esc(stadName(tid))}</h3><div class="fvx-top">${kv('개장',stadBuilt(tid)+'년')}${kv('구장 상태',age>=30?`<span class="bad">노후(${age}년째) · 관중 수요 -4%</span>`:age<3?`<span class="good">새 구장(${age}년째)</span>`:`${age}년째`)}${kv('지붕',(S.dome?'돔구장':'개방형')+(S.giga?' · 메가 구장':S.mega?' · 초대형':''))}${stadEmptyM(tid)<1?kv('응원 분위기',`<span class="bad">빈자리가 많아 식음 · 관중 수요 -${Math.round((1-stadEmptyM(tid))*100)}%</span>`,1):''}</div>
+    ${sel.startsWith('stad:')?venueAttendance(A,P,cap):`<div class="fvx-pic">${isoStadiumSvg({...o,crest:venueMark(tid),scope:'home'})}</div>`}${venueContracts(o)}
     <div class="fvx-kv">${kv('수용 인원',cap.toLocaleString('ko-KR')+'석')}${kv('올해 홈 평균',A.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':P.n?'예상 '+P.avg.toLocaleString('ko-KR')+'명':'-')}${kv('좌석 점유율',A.n?Math.min(100,Math.round(A.sum/(A.cap||A.n*cap)*100))+'%':'-') /* 경기 당시 좌석 수 합으로(구장이 바뀌어도 100%를 넘지 않게) */}${kv('매진',`${A.so||0}회 / ${A.n}경기`)}
       ${kv('담장 거리',`좌 ${D.lf} · 중 ${D.cf} · 우 ${D.rf}m`,1)}${kv('담장 높이',`좌 ${D.wl} · 중 ${D.wc} · 우 ${D.wr}m`,1)}${kv('홈런 지수',`우타 ${Math.round(parkHRM(tid,'R')*100)} · 좌타 ${Math.round(parkHRM(tid,'L')*100)}`)}${kv('시즌 예상 관중',P.att.toLocaleString('ko-KR')+'명')}
       ${kv('표값 수입',money(P.ticket))}${kv('구장 부대 수입',P.fnb+P.prem+P.ad>0?money(P.fnb+P.prem+P.ad):'<span class="muted">없음 · 매점·프리미엄석·전광판을 3단계 이상으로 올리면 생깁니다</span>')}</div>
     <div class="fvx-pr"><span>티켓 가격</span><div class="seg">${PRICE.map((x,i)=>`<button data-a="stadPrice" data-v="${i}" class="${S.price===i?'on':''}">${x.l}</button>`).join('')}</div></div><p class="fvx-note">가격 효과 ${hiI(PRICE[S.price].d+' 홈런 지수 100 = 리그 평균.')}</p>${fenceBox(tid)}${stadXpCard(tid)}</section>`; /* 관중석 증설(35c) */
   /* 리그 비교 */
   const att=i=>{ const x=(G.sea.att&&G.sea.att[i])||{n:0,sum:0}; return x.n?x.sum/x.n:0; }, occ=i=>{ const x=(G.sea.att&&G.sea.att[i])||{n:0,sum:0}; return x.n?Math.min(100,x.sum/(x.cap||x.n*stadCap(i))*100):0; }, sTot=i=>sum(STAD_ITEMS.map(x=>stadOf(i).lv[x.k]||0));
-  const cmp=`<section class="card fvx-cmp">${sfChart(`훈련 시설 · 리그 ${G.teams.length}개 구단`,[...FACK.map(k=>({l:FACI[k].l,v:F.it[k],all:fAll(k)})),{l:'종합 등급',v:F.lv,all:lgLv}],0,FAC_MAX)}
+  const cmp=`<section class="card fvx-cmp">${sfChart(`훈련 시설 · 리그 ${G.teams.length}개 구단`,[...FACK.map(k=>({l:FVX_SHORT[FACI[k].l]||FACI[k].l,v:F.it[k],all:fAll(k)})),{l:'종합 등급',v:F.lv,all:lgLv}],0,FAC_MAX)}
     ${sfChart(`구장 · 리그 ${G.teams.length}개 구단`,[{l:'수용 인원',v:cap,all:tids.map(stadCap)},{l:'홈 평균 관중',v:att(tid),all:tids.map(att)},{l:'좌석 점유율 %',v:occ(tid),all:tids.map(occ)},{l:'구장 시설 합계',v:sTot(tid),all:tids.map(sTot)},{l:'구단 버스',v:bl,all:tids.map(busLv)}],0,0,v=>Math.round(v).toLocaleString('ko-KR'))}</section>`;
   /* 오른쪽: 고른 시설 */
   const [kind,k]=sel.split(':'); let dh='';
   if(kind==='fac'&&FACI[k]){ const D0=FACI[k], lv=F.it[k]||0, b=F.bld[k], nx=lv+1, mx=facMax(k);
-    dh=`<h2>${esc(D0.l)}</h2>${(()=>{ try{ return `<div class="fvx-dpic">${facThumb(k)}</div>`; }catch(e){ return ""; } })()/* owner 12-10 (cafe): PC detail shows the building picture like the phone card */}${star(lv,mx)}<p class="fvx-cur"><b>${lv}단계</b> ${esc(D0.lv[lv])} · 리그 ${rank(lv,fAll(k))}위 · 유지비 연 ${money(D0.up[lv])} ${hiI(D0.d)}</p>${(()=>{ const t=facGainTxt(k,lv); return t?`<p class="small"><b>${esc(t)}</b></p>`:''; })()}
+    dh=`<h2>${esc(D0.l)} ${hiI(D0.d)}<small>연 유지비 ${money(D0.up[lv])} · ${!lv&&D0.lv[lv]==='없음'?'미보유':`리그 ${rank(lv,fAll(k))}위`}</small></h2>
+      ${venueFigure(sel)}${(()=>{ const t=facGainTxt(k,lv); return t?`<p class="small"><b>${esc(t)}</b></p>`:''; })()}
       ${b?`<div class="note warn">${esc(D0.lv[b.lv])} ${b.pm>G.day?`인허가 중 · ${dmdA(b.pm)} 착공 예정`:'공사 중'} · ${dmdA(b.done)} 완공</div>`:lv>=mx?'<div class="note good">최고 단계입니다.</div>':`<dl class="fvx-nx"><div><dt>다음 단계</dt><dd>${nx}단계 · ${esc(D0.lv[nx])}</dd></div><div><dt>공사비</dt><dd>${money(D0.c[nx])}</dd></div><div><dt>공사 기간</dt><dd>${D0.days[nx]}일</dd></div><div><dt>유지비</dt><dd>연 ${money(D0.up[nx])}</dd></div></dl>
       ${facRouteBtns(k,'fvx-btn')}${spendHelp(D0.c[nx],{hints:facSpendHints(k)})}`}
       ${(k==='hq'?lv>=1:lv>=2&&!FACX.includes(k))?(()=>{ const age=facAgeOf(G.user,k); return `<p class="small">시설 연식 <b>${age}년</b> · 10년이 넘으면 해마다 낡아 한 단계씩 내려갈 수 있습니다.${age>=6&&!b?` <button class="btn small" data-a="facRefurb" data-v="${k}">보수 공사 · ${money(facRefurbCost(k))}</button>`:''}</p>`; })():''}<p class="fvx-note">재원 안내 ${hiI('큰 시설 투자는 운영 예산이 아니라 구단 현금, 모기업 투자, 명명권 후원, 지자체 보조로 합니다. 모기업은 구단주 신뢰와 지난 결산을 보고, 한 시즌에 두 번은 잘 내주지 않습니다. 명명권은 성적·관중 조건이, 지자체 보조는 지역 교실·지역 채용 약속이 붙습니다. 높은 단계는 기반 시설과 그 시설을 쓸 사람이 먼저 있어야 하고, 큰 공사는 시 인허가를 거칩니다.')}</p>`; }
   else if(kind==='stad'&&STAD_ITEMS.find(x=>x.k===k)){ const it=STAD_ITEMS.find(x=>x.k===k), lv=S.lv[k], b=(S.build||[]).find(x=>x.k===k), nx=lv+1, can=stadWindow();
-    dh=`<h2>${esc(it.l)}</h2>${star(lv,STAD_MAX)}<p class="fvx-cur"><b>${lv}단계</b> · 리그 ${rank(lv,sAll(k))}위</p><p>${esc(it.d)}</p>
+    dh=`<h2>${esc(it.l)}<small>리그 ${rank(lv,sAll(k))}위</small></h2>
+      ${venueFigure(sel)}<p>${esc(it.d)}</p>
       ${b?`<div class="note warn">${b.lv}단계 공사 중 · ${dmdA(b.done)} 완공</div>`:lv>=STAD_MAX?'<div class="note good">최고 단계입니다.</div>':`<dl class="fvx-nx"><div><dt>다음 단계</dt><dd>${nx}단계</dd></div><div><dt>공사비</dt><dd>${money(STAD_COST[nx])}</dd></div><div><dt>공사 기간</dt><dd>${STAD_DAYS[nx]}일</dd></div><div><dt>유지비 증가</dt><dd>연 +${money(STAD_UP[nx]-STAD_UP[lv])}</dd></div></dl><p class="fvx-eff">효과: ${stadGainTxt(k)}</p>
       <div class="fvx-btn"><button class="btn small${can?' primary':''}" data-a="stadBuild" data-v="${k}" ${can?'':'disabled'}>구단 현금으로 · ${money(STAD_COST[nx])}</button><button class="btn small" data-a="capex" data-v="stad:${k}" ${can?'':'disabled'}>지자체 분담 협의 · ${oddsShort(capexOdds('stad',STAD_COST[nx]))}</button></div>${can?'':'<p class="muted">구장 공사는 시즌이 끝난 뒤(10월~2월)에만 시작할 수 있습니다.</p>'}${spendHelp(STAD_COST[nx],{hints:[`지자체 분담 협의(구단 부담 절반 ${money(Math.round(STAD_COST[nx]/2))})`]})}`}
       <p class="fvx-note">수입 효과는 올해 예상 관중·가격 기준으로, 효과가 계속 이어진다고 보고 계산했습니다(공사 기간·팬 여론 변화 제외). 6단계부터는 효과가 덜 늘어납니다.</p>`; }
-  else { const nx=bl+1; dh=`<h2>구단 버스</h2>${star(bl,BUS.length-1)}<p class="fvx-cur"><b>${esc(BUS[bl].l)}</b> · 원정 피로 ${BUS[bl].f>0?'+':''}${Math.round(BUS[bl].f*100)}% · 유지비 연 ${money(BUS[bl].up)}</p><p>원정 경기 이동 피로를 바꿉니다. 다른 구단은 우등 버스 기준입니다.</p>
-      ${nx>=BUS.length?'<div class="note good">최고 등급입니다.</div>':`<dl class="fvx-nx"><div><dt>다음 등급</dt><dd>${esc(BUS[nx].l)}</dd></div><div><dt>구입비</dt><dd>${money(BUS[nx].c)}</dd></div><div><dt>원정 피로</dt><dd>${BUS[nx].f>0?'+':''}${Math.round(BUS[nx].f*100)}%</dd></div><div><dt>유지비</dt><dd>연 ${money(BUS[nx].up)}</dd></div></dl><div class="fvx-btn"><button class="btn small primary" data-a="buyBus" data-v="${nx}" ${spendable(G.user)<BUS[nx].c?'disabled':''}>구입 · ${money(BUS[nx].c)}</button></div>`}`; }
+  else {
+    dh=`<h2>구단 버스<small>리그 ${rank(bl,tids.map(busLv))}위</small></h2>
+      ${venueFigure('bus')}${venueBusPurchase(bl,'fvx-btn')}
+      <p class="fvx-note">버스 등급을 누르면 모습을 볼 수 있습니다. 다른 구단은 우등 버스가 기본입니다.</p>`;
+  }
   /* 고른 시설의 구단별 단계(리그 시설 비교 표의 한 열) */
   const [lvOf,mxS,nmS]=kind==='fac'&&FACI[k]?[i=>{ const x=facSt(i); return x&&x.it?x.it[k]||0:0; },facMax(k),FACI[k].l]:kind==='stad'&&STAD_ITEMS.find(x=>x.k===k)?[i=>stadOf(i).lv[k]||0,STAD_MAX,STAD_ITEMS.find(x=>x.k===k).l]:[busLv,BUS.length-1,'구단 버스'];
   const byT=tids.map(i=>[i,lvOf(i)]).sort((a,b)=>b[1]-a[1]||(b[0]===tid)-(a[0]===tid));
-  const lgL=`<h3>구단별 ${esc(nmS)}</h3>${byT.map(([i,lv])=>`<div class="fvx-li${i===tid?' me':''}"><span>${esc(tfull(team(i)))}</span>${star(lv,mxS)}<b>${lv}단계</b></div>`).join('')}`;
+  const lgL=`<h3>${kind==='bus'?'구단별 버스 등급':'구단별 '+esc(nmS)}</h3>${byT.map(([i,lv])=>`<div class="fvx-li${i===tid?' me':''}"><span class="venue-team">${badge(i,18)}${esc(tfull(team(i)))}</span>${venueMeter(lv,mxS)}<b>${kind==='bus'?esc(BUS[lv].l.replace(' 버스','')):lv+'단계'}</b></div>`).join('')}`;
   const msg=[UI.facMsg,UI.stadMsg].filter(Boolean).map(m=>`<div class="note bad">${esc(m)}</div>`).join('');
   const bl2=[...Object.entries(F.bld).map(([k,b])=>[b.done,`${FACI[k].l} · ${FACI[k].lv[b.lv]}`]),...(S.build||[]).map(b=>[b.done,`${(STAD_ITEMS.find(x=>x.k===b.k)||{}).l} · ${b.lv}단계`])].sort((a,b)=>a[0]-b[0]);
   const H=[]; for(const i of tids){ if(i===tid)continue; const s=facSt(i); for(const h of ((s&&s.hist)||[]))H.push({...h,i}); } H.sort((a,b)=>b.d-a.d);
@@ -134,8 +155,7 @@ function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=te
 function facView(){ facInit(); const F=G.fac; const t=team(G.user); const nb=Object.keys(F.bld).length;
   const league=G.teams.map(x=>({x,lv:facLv(x.id)})); const rk=league.filter(q=>q.lv>F.lv).length+1;
   const card=k=>{ const D=FACI[k], lv=F.it[k]||0, b=F.bld[k], nx=lv+1, mx=facMax(k);
-    const pips=[...Array(mx)].map((_,j)=>j+1).map(i=>`<i class="${i<=lv?'on':''}${b&&i===b.lv?' bld':''}"></i>`).join('');
-    return `<div class="tcard fci" id="fci-${k}" style="cursor:default">${facThumb(k)}<div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><b>${D.l}</b> ${hiI(D.d)}<div class="small muted">${D.lv[lv]}</div></div><span class="fpip" title="${lv}/${mx}단계">${pips}<em>${lv}/${mx}</em></span></div>
+    return `<div class="tcard fci venue-card" id="fci-${k}" style="cursor:default"><div class="venue-name"><b>${esc(D.l)}</b> ${hiI(D.d)}</div>${facThumb(k)}
       <div class="tc-ft">${b?`<span class="pill warn">${D.lv[b.lv]} ${b.pm>G.day?'인허가 중':'공사 중'} · ${dmdA(b.done)} 완공</span>`:lv>=mx?'<span class="pill good">최고 단계</span>' /* 6단계까지(검수 11-06: 모바일에서 3단계에 막힘) */:`<span class="small">다음: <b>${D.lv[nx]}</b> · 공사비 <b class="num">${money(D.c[nx])}</b> · ${D.days[nx]}일 · 유지비 연 ${money(D.up[nx])}</span>${facRouteBtns(k,'row wrapr')}`}</div>
       ${(k==='hq'?lv>=1:lv>=2&&!FACX.includes(k))?(()=>{ const age=facAgeOf(G.user,k); return `<div class="tc-ft"><span class="small${age>=9?' bad':''}">시설 연식 <b>${age}년</b>${age>=9?' · 10년이 넘으면 해마다 낡아 한 단계씩 내려갈 수 있습니다':''}</span>${age>=6&&!b?`<button class="btn small" data-a="facRefurb" data-v="${k}">보수 공사 · ${money(facRefurbCost(k))}</button>`:''}</div>`; })():''}</div>`; }; /* 휴대폰 카드에도 연식·보수 공사(카페 11-13: 보수하라는데 버튼이 없다) */
   return csec(`훈련·육성 시설 ${hiI('큰 시설 투자는 운영 예산이 아니라 별도 재원으로 합니다. 구단 현금으로 짓거나, 모기업 투자·명명권 후원·지자체 보조를 알아볼 수 있습니다. 후원과 보조에는 조건이 붙습니다. 높은 단계는 기반 시설과 그 시설을 쓸 사람이 먼저 있어야 하고, 큰 공사는 시 인허가 때문에 오래 걸립니다. 공사 중에는 그 시설 훈련이 조금 불편해집니다. 공사는 동시에 2곳, 큰 공사는 한 곳까지입니다. 성장 효과는 겨울에, 부상·회복 효과는 바로 반영됩니다.')}`,`

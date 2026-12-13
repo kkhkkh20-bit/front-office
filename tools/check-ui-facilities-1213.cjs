@@ -1,0 +1,161 @@
+// Play the investment screen in an ephemeral game. All changes are local to
+// a disposable context. Verify that previewing your options never buys them.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {reviewBrowser}=require('./ui-review-1213.cjs');
+const widths=(process.env.WIDTHS||'1366,390,320,844,1100,1920').split(',').map(Number);
+const heights={320:667,360:740,390:844,568:320,844:390,1100:680,1280:720,1366:768,1600:900,1920:1080};
+const out=process.env.SHOT_DIR;
+function geometry(){
+  const faults=[],doc=document.scrollingElement;
+  if(doc.scrollHeight>innerHeight+1||doc.scrollWidth>innerWidth+1)faults.push('page scroll');
+  const names=new Set();
+  for(const x of document.querySelectorAll('.venue-art [id]')){
+    if(names.has(x.id))faults.push('duplicate paint server '+x.id);
+    names.add(x.id);
+  }
+  const all='.stadx-o>.row,.stadx-o button,figure.venue,.venue-tools,.venue button,.venue figcaption,.venue-scene,.fvx-db,.fvx-kv>div,.fvx-t,.fvx-pic,.fvx-stad,.venue-card,#fci-bus,.fvx-btn,.venue-card .tc-ft,.fvx-nx>div';
+  for(const x of document.querySelectorAll(all)){
+    if(!x.offsetWidth)continue;
+    if(x.scrollWidth>x.clientWidth+1)faults.push('cut x '+x.className+' '+(x.scrollWidth-x.clientWidth));
+    if(x.matches('button')&&x.scrollHeight>x.clientHeight+1)faults.push('cut y '+x.className+' '+x.textContent.trim().slice(0,32));
+    if(!x.matches('button'))continue;
+    const r=x.getBoundingClientRect();
+    if(r.left<-1||r.right>innerWidth+1)faults.push('outside '+x.className);
+  }
+  for(const pic of document.querySelectorAll('svg.venue-art')){
+    if(!pic.getBoundingClientRect().width)continue;
+    if(/NaN|Infinity|undefined/.test(pic.outerHTML))faults.push('malformed SVG');
+    for(const n of pic.querySelectorAll('[fill^="url(#"],[stroke^="url(#"]')){
+      for(const a of ['fill','stroke']){
+        const id=n.getAttribute(a)?.match(/^url\(#(.+)\)$/)?.[1];
+        if(id&&!pic.querySelector('#'+CSS.escape(id)))faults.push('broken reference '+id);
+      }
+    }
+  }
+  return [...new Set(faults)];
+}
+async function exercise(app,w){
+  const {page,errors,settle,go}=await app.prepare(w,heights[w]||768),phone=w<1100;
+  page.setDefaultTimeout(5500);
+  const faults=[];
+  const capture=async name=>{
+    if(out)await page.screenshot({path:path.join(out,`facility-${name}-${w}.png`),animations:'disabled'});
+  };
+  const check=async name=>{
+    const issues=await page.evaluate(geometry);
+    for(const s of issues)faults.push(name+' '+s);
+  };
+  const act=async loc=>{
+    await loc.scrollIntoViewIfNeeded();if(phone)await loc.tap();else await loc.click();
+    await settle(110);
+  };
+  const balance=()=>page.evaluate(()=>JSON.stringify([team(G.user).cash,G.fac,stadOf(G.user),busLv()]));
+  const figure=key=>page.locator(`figure[data-venue="${key}"]`).first();
+  const select=async key=>{
+    const q=`[data-venue="${key}"]`;
+    if(phone){
+      await page.evaluate(q=>workspaceReveal(q),q);
+      await settle(180);
+      const card=figure(key);
+      if(await card.locator('.venue-mini-desc').count())await act(card.locator('.venue-expand'));
+    }else{
+      const tile=page.locator(`.fvx-t[data-v="${key}"]`);
+      if(await tile.getAttribute('aria-pressed')!=='true')await act(tile);
+      assert.equal(await tile.getAttribute('aria-pressed'),'true',key+' not selected');
+      assert.equal(await page.locator('.fvx-db').evaluate(n=>n.scrollTop),0,'new item detail starts at top');
+    }
+    assert(await figure(key).isVisible(),'no figure '+key);
+    assert.equal(await figure(key).locator('svg.venue-art').count(),1);
+    return figure(key);
+  };
+  try{
+    await go('club:inv');
+    await capture('entry');
+    await check('entry');
+    const keys=await page.evaluate(()=>[...FACKA.map(k=>'fac:'+k),...STAD_ITEMS.map(x=>'stad:'+x.k),'bus']);
+    if(!phone)assert.equal(await page.locator('.fvx-t').count(),keys.length);
+    if(w===1366){
+      assert.deepEqual(await page.locator('.fvx-tiles').evaluateAll(L=>L.map(n=>n.scrollHeight<=n.clientHeight+1)),[true,true],'all 16 reachable together');
+      assert(await page.locator('.fvx-stad .fvx-pic svg').isVisible(),'home park drawing');
+      const nav=page.locator('.fvx-t');
+      await nav.first().focus();
+      for(const [press,expected] of [['ArrowDown',keys[2]],['ArrowRight',keys[3]],['End','bus'],['Home',keys[0]]]){
+        await page.keyboard.press(press);await settle(105);
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.v),expected,'selection focus after '+press);
+        assert.equal(await page.locator('.fvx-t.on').getAttribute('data-v'),expected);
+      }
+    }
+    for(const key of keys){
+      const id=key.replace(':','-'), card=await select(key),old=await balance();
+      const state=await card.evaluate(el=>({level:el.dataset.level,preview:el.dataset.preview,width:el.querySelector('svg').getBoundingClientRect().width}));
+      assert.equal(state.preview,'false');assert(state.width>=190,`tiny ${key} ${state.width}`);
+      if(key==='bus'&&await page.evaluate(()=>!!venueMark(G.user))){
+        assert.equal(await card.locator('svg.venue-art image').count(),1,'team emblem on bus');
+      }
+      if(['fac:indoor','fac:lab','fac:weight','stad:seat','bus'].includes(key))await capture(id);
+      await check(id);
+      const compared=key==='bus'?['0','1','2']:await card.locator('.seg button[aria-pressed=false]').evaluateAll(L=>L.map(x=>x.dataset.v));
+      for(const value of compared){
+        if(value===state.level)continue;
+        await act(card.locator(`button[data-v="${value}"][aria-pressed]`));
+        assert.equal(await card.getAttribute('data-level'),value,'wrong preview '+key);
+        assert.equal(await card.getAttribute('data-preview'),'true');
+        assert.equal(await balance(),old,'preview mutated team '+key);
+        await check(id+'-'+value);
+        if(key==='bus'){
+          const expected=await page.evaluate(v=>[venueTravel(BUS[v]),money(BUS[v].up)],value);
+          const facts=await card.locator('.venue-bus-rows [aria-pressed=true]').innerText();
+          assert(expected.every(e=>facts.includes(e)),facts+' must include '+expected.join(' '));
+          if(value==='2')await capture('limousine');
+        }
+        if(key==='fac:indoor')await capture('indoor-next');
+      }
+      if(w===1366&&key==='bus'){
+        await page.keyboard.press('ArrowUp');await settle(110);
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.v),'1');
+        assert.equal(await balance(),old);
+      }
+      if(compared.length)await act(card.locator(`button[data-v="${state.level}"][aria-pressed]`));
+      assert.equal(await balance(),old);
+      if(phone&&key!=='bus')await act(card.locator('.venue-expand'));
+      if(w===1366&&key===keys[0])await page.locator('.fvx-db').evaluate(n=>n.scrollTop=n.scrollHeight);
+    }
+    await page.evaluate(()=>{
+      const s=stadOf(G.user);s.dome=true;s.giga=true;s.lv.vis=STAD_MAX;
+      s.build=[{k:'turf',lv:s.lv.turf+1,done:G.day+18}];
+      G.fac.it.indoor=1;G.fac.it.ana=facMax('ana');
+      G.fac.bld.indoor={pm:G.day+5,done:G.day+160,lv:2};
+      G.bus=0;team(G.user).cash=100000;render();
+    });
+    await settle();
+    const permit=await select('fac:indoor');
+    assert.match(await permit.innerText(),/인허가/);await capture('permit');
+    await act(permit.locator('[aria-pressed=false]'));assert.match(await permit.innerText(),/완공/);
+    for(const key of ['fac:ana','stad:vis']){
+      const max=await select(key);assert.equal(await max.locator('[aria-pressed]').count(),0,'no preview after max');
+      assert.match(await max.innerText(),key==='fac:ana'?/3\/3/:/12\/12/);
+    }
+    const turf=await select('stad:turf');
+    assert.match(await turf.innerText(),/공사 .*%/);await capture('dome');
+    assert((await turf.locator('progress').evaluate(p=>p.value))>0,'construction percent');
+    await check('construction');
+    const bus=await select('bus');
+    await act(bus.locator('[data-v="2"]'));
+    const buy=page.locator(phone?'#fci-bus button[data-a=buyBus]':'.fvx-db button[data-a=buyBus]');
+    assert.equal(await buy.getAttribute('data-v'),'1','preview cannot skip upgrade');
+    assert.match(await buy.innerText(),/우등/);
+    await act(buy);
+    if(await page.locator('#cfm [data-a=cfmOk]:visible').count())await act(page.locator('#cfm [data-a=cfmOk]:visible'));
+    assert.equal(await page.evaluate(()=>busLv()),1,'bought a different grade');
+    assert.deepEqual(errors,[]);assert.deepEqual(faults,[]);
+    console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase');
+  }catch(e){
+    console.error('FAIL',w,String(e.stack||e).slice(0,610),errors.slice(0,3),faults.slice(0,10));
+    await capture('failed');process.exitCode=1;
+  }finally{await page.close();}
+}
+(async()=>{
+ if(out)fs.mkdirSync(out,{recursive:true});
+ const app=await reviewBrowser(process.argv[2]||'index.html',{site:!!process.env.SITE});
+ try{for(const w of widths)await exercise(app,w);}finally{await app.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

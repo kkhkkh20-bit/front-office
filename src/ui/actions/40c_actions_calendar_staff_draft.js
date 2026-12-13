@@ -24,7 +24,21 @@ Object.assign(A,{
   offerYes(v){ const r=answerOffer(v,true); if(!(G.offers||[]).some(x=>x.id===v))offerMailDone(v); /* 불발돼 받은 목록에 남은 제안은 메일도 그대로(검수 11-09v) */ if(!r.ok)UI._cfmWhy=r.msg; note('트레이드',r.msg); G.stops=G.stops.filter(s=>s.oid!==v); /* 이 제안 알림만 정리 */ save(); render(); },
   offerNo(v){ offerMailDone(v); answerOffer(v,false); G.stops=G.stops.filter(s=>s.oid!==v); save(); render(); },
   buildFacItem(v){ UI.facMsg=buildFacItem(v)||null; save(); render(); },
-  invSel(v){ UI.invSel=v; UI.facMsg=null; UI.stadMsg=null; render(); },
+  invSel(v,el){
+    const y=el?.closest('.fvx-tiles')?.scrollTop||0;
+    UI.invSel=v; UI.facMsg=null; UI.stadMsg=null; render();
+    const panel=document.querySelector('.fvx-db');
+    if(panel)panel.scrollTop=0;
+    if(el){
+      const current=document.querySelector('.fvx-t[aria-pressed=true]');
+      if(current){
+        current.closest('.fvx-tiles').scrollTop=y;
+        current.focus({preventScroll:true});
+        current.scrollIntoView({block:'nearest',inline:'nearest'});
+      }
+    }
+  },
+  invPreview(v,el){venuePreview(v,el);},
   campZoom(v){ campZoomTo(null); },
   buyBus(v){ UI.facMsg=buyBus(v)||null; save(); render(); },
   anaHire(v){ const [aid,rz]=String(v).split(':'); const res=stOffer('an',aid,+rz||0); toast(res.msg); save(); render(); }, /* 명단 반영·기록은 stOffer. 정원이 차 있으면 수락 순간 누구 대신 데려올지 고르는 창이 뜬다(stAccSheet) */
