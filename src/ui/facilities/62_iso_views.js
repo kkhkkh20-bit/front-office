@@ -9,7 +9,7 @@ function stadIsoOpts(tid){ const S=stadOf(tid);
     else proj={stage:N.stage,label:N.stage==='talk'?'신구장 부지 · 시와 협상 중':'신구장 부지 · 규모 선택 대기'}; }
   return {lv:Object.assign({},S.lv),build,dome:!!S.dome,tier:S.giga?2:S.mega?1:0,proj}; }
 function venueMark(tid){
-  return badge(tid,32).match(/\bsrc="(data:image\/[^"]+)"/i)?.[1]||'';
+  return ISO_VENUE.mark(badge(tid,32).match(/\bsrc="([^"]+)"/i)?.[1]);
 }
 function venueContracts(o){
   const list=o.build.map(b=>`${STAD_SHORT[b.k]} ${b.lv}단계 · ${Math.round(b.pct*100)}% · ${dmdA(b.done)} 완공`);

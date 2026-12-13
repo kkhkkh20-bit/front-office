@@ -7,7 +7,8 @@ const {inspectFrame,checkBounds}=require('./check-ui-frame-1213.cjs');
 const routes=[
   'roster:status','player:bat','staff:coachCard','staff:managerCard',
   'staff:coachMarket','staff:smkt','league:wire','trade:market',
-  'staff:anl9','staff:map','gp:def','inbox'
+  'staff:anl9','staff:map','gp:def','inbox',
+  'staff:front','staff:frontOffice','staff:frontCandidates','club:indoor','club:seat','club:bus'
 ];
 
 async function run(){
@@ -29,6 +30,16 @@ async function run(){
         const edge=await page.evaluate(pageEdge);
         assert.ok(edge,tag+' missing page frame');
         checkBounds(edge,tag);
+        if(route.startsWith('club:')){
+          const badge=await page.evaluate(async()=>{
+            const src=venueMark(G.user);
+            const image=[...document.querySelectorAll('svg.venue-art image')].find(n=>n.getBoundingClientRect().width>0&&n.getAttribute('href')===src);
+            if(!src||!image)return null;
+            const probe=new Image();probe.src=src;await probe.decode();
+            return {url:src.slice(0,70),width:probe.naturalWidth};
+          });
+          assert.ok(badge&&badge.width>0&&/^\.\/assets\/images\/[a-f0-9]{12}\./.test(badge.url),tag+' missing packaged club crest '+JSON.stringify(badge));
+        }
         const m=await page.evaluate(reviewMeasure);
         const faults=await page.evaluate(inspectFrame,[route,'base']);
         if(m.x>1||m.y>1)faults.push('document overflow '+m.x+' × '+m.y);

@@ -45,8 +45,8 @@ async function exercise(app,w){
     const issues=await page.evaluate(geometry);
     for(const s of issues)faults.push(name+' '+s);
   };
-  const act=async loc=>{
-    await loc.scrollIntoViewIfNeeded();if(phone)await loc.tap();else await loc.click();
+  const act=async (loc,options)=>{
+    await loc.scrollIntoViewIfNeeded();if(phone)await loc.tap(options);else await loc.click(options);
     await settle(110);
   };
   const balance=()=>page.evaluate(()=>JSON.stringify([team(G.user).cash,G.fac,stadOf(G.user),busLv()]));
@@ -71,7 +71,16 @@ async function exercise(app,w){
   try{
     await go('club:inv');
     await capture('entry');
+    const stamp=await page.evaluate(site=>({
+      all:G.teams.every(t=>venueMark(t.id).startsWith(site?'./assets/images/':'data:image/')),
+      fallback:['https://example.invalid/crest.png','../assets/images/abcdef123456.svg','./assets/images/other.svg','data:image/png;base64,abc"'].every(src=>!ISO_VENUE.mark(src))
+    }),!!process.env.SITE);
+    assert(stamp.all&&stamp.fallback,'local crest sources only');
     await check('entry');
+    if(phone){
+      assert.equal(await page.locator('details.ws-panel:not(:has(>summary))').count(),0,'workspace lost the detail heading');
+      assert.equal(await page.locator('.venue-attendance').count(),1,'league comparison');
+    }
     const keys=await page.evaluate(()=>[...FACKA.map(k=>'fac:'+k),...STAD_ITEMS.map(x=>'stad:'+x.k),'bus']);
     if(!phone)assert.equal(await page.locator('.fvx-t').count(),keys.length);
     if(w===1366){
@@ -89,6 +98,12 @@ async function exercise(app,w){
       const id=key.replace(':','-'), card=await select(key),old=await balance();
       const state=await card.evaluate(el=>({level:el.dataset.level,preview:el.dataset.preview,width:el.querySelector('svg').getBoundingClientRect().width}));
       assert.equal(state.preview,'false');assert(state.width>=190,`tiny ${key} ${state.width}`);
+      if(key==='stad:seat'&&phone){
+        const league=page.locator('.venue-attendance');
+        assert(await league.isVisible(),'empty attendance panel');
+        assert(await league.locator('tbody tr').count()>=1,'no teams');
+        if(w>=700&&heights[w]<500)assert(await league.evaluate(t=>t.getBoundingClientRect().top<innerHeight-40),'attendance outside workspace');
+      }
       if(key==='bus'&&await page.evaluate(()=>!!venueMark(G.user))){
         assert.equal(await card.locator('svg.venue-art image').count(),1,'team emblem on bus');
       }
@@ -144,9 +159,22 @@ async function exercise(app,w){
     const buy=page.locator(phone?'#fci-bus button[data-a=buyBus]':'.fvx-db button[data-a=buyBus]');
     assert.equal(await buy.getAttribute('data-v'),'1','preview cannot skip upgrade');
     assert.match(await buy.innerText(),/우등/);
+    const cost=()=>page.evaluate(()=>[team(G.user).cash,G.spend?.etc||0,BUS[1].c]);
+    const [before,held,price]=await cost();
     await act(buy);
-    if(await page.locator('#cfm [data-a=cfmOk]:visible').count())await act(page.locator('#cfm [data-a=cfmOk]:visible'));
+    const approval=page.locator('#cfm [data-a=cfmOk]:visible');
+    assert(await approval.isVisible(),'purchase skipped approval');
+    assert.deepEqual(await cost(),[before,held,price],'charged before approval');
+    // Confirming signs and serializes the whole test save. Never retry the tap.
+    await act(approval,{timeout:30000});
     assert.equal(await page.evaluate(()=>busLv()),1,'bought a different grade');
+    const [after,deferred]=await cost();
+    assert.equal(before-after+(deferred-held),price,'wrong price or duplicate charge');
+    if(w===844){
+      await settle(420);
+      await act(page.locator('nav.bnav [data-a=tab][data-v=inbox]'));
+      assert.equal(await page.evaluate(()=>UI.tab),'inbox','inbox unread counter blocked navigation');
+    }
     assert.deepEqual(errors,[]);assert.deepEqual(faults,[]);
     console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase');
   }catch(e){

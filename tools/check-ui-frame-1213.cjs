@@ -16,6 +16,19 @@ function inspectFrame([route,variant]){
   const clickReady=e=>{const r=box(e);return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));};
   const doc=document.scrollingElement,pc=innerWidth>=1100,ctl=innerWidth<700?28:24;
   check(doc.scrollWidth<=innerWidth+1&&doc.scrollHeight<=innerHeight+1,'page overflow');
+  for(const badge of all('nav.bnav button>:is(.bcnt,.dot)')){
+    const parent=badge.parentElement,caption=one('span:not(.bcnt,.dot)',parent);
+    const validate=()=>{
+      const container=box(parent),r=box(badge);
+      check(!overlaps(box(caption),r),'alert on top of '+caption.textContent);
+      check(r.left>=container.left-1&&r.right<=container.right+1&&r.top>=container.top-1&&r.bottom<=container.bottom+1,'alert outside '+caption.textContent);
+    };
+    validate();
+    if(route==='roster:status'&&badge.matches('.bcnt')){
+      const normal=badge.textContent;
+      try{badge.textContent='99+';validate();}finally{badge.textContent=normal;}
+    }
+  }
   const main=document.querySelector('#sheet .detail-page, #sheet .dcontent')||document.querySelector('main.content');
   check(!/NaN|undefined|Infinity/.test(main?.innerText||''),'invalid public value');
   const color=v=>{

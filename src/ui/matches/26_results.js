@@ -85,7 +85,12 @@ function invView(){ const sf=(f,l)=>{ try{ return f(); }catch(e){ console.error(
   UI.it=UI.it||{}; if(UI.it.inv==='bus'||UI.it.inv==='home')UI.it.inv='train';
   const it=inTabs('inv',[['train','시설 현황'],['new','신구장']],'train');
   if(it.cur==='new')return it.bar+sf(()=>stadView('new'),'신구장');
-  return it.bar+sf(facView,'훈련 시설')+sf(acadCard,'특수 아카데미')+sf(busView,'구단 버스')+sf(()=>stadView('now'),'홈구장')+sf(()=>stadView('fac'),'구장 시설')+`<details class="moreg"><summary><span>리그 관중 비교</span></summary><div class="moreb">${sf(()=>stadView('lg'),'리그 관중 비교')}</div></details>`; }
+  /* Keep the league panel a normal section. A top-level disclosure loses
+     its summary when the two-column workspace wraps its contents for scrolling. */
+  const panel=(draw,name)=>sf(draw,name).replace(/^<section\b/,`<section data-wsl="${esc(name)}"`);
+  return it.bar+panel(facView,'훈련 시설')+panel(acadCard,'아카데미')+panel(busView,'구단 버스')+
+    panel(()=>stadView('now'),'홈구장')+panel(()=>stadView('fac'),'구장 시설')+panel(()=>stadView('lg'),'관중 비교');
+}
 /* PC. Left: choose a facility. Middle: compare and invest. Right: home park and league. */
 function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=team(tid), F=G.fac, S=stadOf(tid), nb=Object.keys(F.bld).length, tids=G.teams.map(x=>x.id);
   const rank=(v,all)=>all.filter(x=>x>v).length+1;

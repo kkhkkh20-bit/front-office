@@ -1,5 +1,5 @@
 /* Small architectural illustrations for Facilities. Pure SVG, no canvas,
-   external resources, game reads, randomness or save state. Coordinates are
+   third-party resources, game reads, randomness or save state. Coordinates are
    local to one picture. Scope paint servers by screen and item so that an
    offscreen mobile card cannot change the colours of another one. */
 const ISO_VENUE=(()=>{
@@ -18,10 +18,15 @@ const ISO_VENUE=(()=>{
   const group=(at,s,attrs='')=>`<g transform="${at}" ${attrs}>${s}</g>`;
   const tr=(x,y,s,k=1)=>group(`translate(${fixed(x)} ${fixed(y)}) scale(${k})`,s);
   const white='#f2f8fa', ice='#b7d7de', black='#122235',steel='#638197',mint='#74e7cc',wood='#c88d57';
-  // Only embed small, self-contained club marks. Never request a resource
-  // from the network or copy arbitrary markup from a save into the picture.
+  // The downloadable game embeds its badges. splitWebsite writes the
+  // same bytes under a content hash. Do not allow URLs supplied by a save.
+  function mark(src){
+    if(typeof src!=='string'||src.length>96000)return '';
+    if(/^\.\/assets\/images\/[0-9a-f]{12}\.(?:png|webp|jpg|svg)$/.test(src))return src;
+    return /^data:image\/(?:(?:png|webp|jpeg|gif|svg\+xml);base64,[\w+/=]+|svg\+xml;(?:charset=utf-8|utf8),[\w%.'!()*~-]+)$/i.test(src)?src:'';
+  }
   function crest(src,x,y,size,fallback){
-    if(!src||src.length>96000||!/^data:image\/(?:(?:png|webp|jpeg|gif|svg\+xml);base64,[\w+/=]+|svg\+xml;(?:charset=utf-8|utf8),[\w%.'!()*~-]+)$/i.test(src))return fallback;
+    if(!mark(src))return fallback;
     return `<image href="${src}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
   }
   function canvas(key,o){
@@ -453,7 +458,7 @@ const ISO_VENUE=(()=>{
     return art(content+(build?works(320,195,.82):''),'isoth venue-room','',build?`data-progress="${progress}"`:'');
   }
 
-  return {stadium,bus,room};
+  return {stadium,bus,room,mark};
 })();
 
 function isoStadiumSvg(o={},cls=''){return ISO_VENUE.stadium(o,cls);}

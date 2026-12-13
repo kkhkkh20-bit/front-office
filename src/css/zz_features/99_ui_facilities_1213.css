@@ -192,6 +192,9 @@
    #app .venue-scene .venue-tag{font-size:var(--fs-ctl);inset:auto auto var(--space-1) var(--space-1)}
    #app .venue-name .hi-i{margin-left:auto!important}
  }
+ @media(max-width:1099px) and (max-height:499px){
+   #app :is(.venue,.isostad,.venue-preview){--venue-hero:calc(3 * var(--h-touch) + var(--space-1))}
+ }
  @media(hover:hover){
    #app .venue button:hover,#app .fvx .fvx-tiles .fvx-t:hover{background:var(--fr-hover)!important}
  }
