@@ -23,3 +23,6 @@ table.rt td.abtd .abc>.abc-d .pf-dl.dn{background:color-mix(in srgb,var(--bad) 2
 #app .roster-list table.rt :is(td,th).rtc-cur{padding-right:12px!important}
 /* 601-699px: the roster table scrolled only by text-drag (overflow-x hidden), which caused the cut text; let the list box scroll sideways for real */
 @media(max-width:699px){ #app main.ws-frame .roster-list>.ws-scroll:not(:has(>.tw.twp)){overflow-x:auto!important} }
+/* 12-13 owner: group rows read as section bands, not data rows */
+#app .roster-list table.rt>tbody>tr.grp>td{background:color-mix(in srgb,var(--team,#c0392b) 16%,var(--panel2))!important;color:var(--text,#eef1f5);font:700 13px var(--f-ui);line-height:20px;padding-block:3px;box-shadow:inset 3px 0 0 var(--team,#c0392b);border-top:1px solid var(--line2)}
+#app .roster-list table.rt>tbody>tr:not(:first-child).grp>td{border-top:6px solid var(--bg,#0d1117)}
