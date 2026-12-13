@@ -24891,6 +24891,23 @@ T('[review2-money 12-13] D1 외국인 재계약을 한 번 거절당하면 위�
   G.contract.fre[p.id].ok=true;
   ok(handOff('fre').includes('처리했습니다')&&!fRePending().length,'실제 합의 뒤 완료');
 });
+T('[delegate-fa-1213] 위임 영입 자리 정리는 마무리캠프 뒤에 곁 난수로 실행한다',()=>{
+  const t=dfa1213World();
+  fillRoster(t.id,ROSTER_MAX-2);
+  ok(rosterProj(t.id)>ROSTER_MAX-3,'정리할 선수가 있는 준비 상태');
+  G.fa={pool:[],offers:{},ai:{},open:true,closed:false,openDay:G.day,y0:G.year,results:[],outN:{},aiRoom:G.year,tgt:{}};
+  const roster=()=>JSON.stringify(domestic(t.id).map(p=>[p.id,p.ys,p.sal]));
+  const before=roster();
+  for(const day of [G.day,KD(11,24),KD(11,25)]){
+    G.day=day; faDayRun0(day);
+    ok(roster()===before&&G.fa.delegateRoom==null,'마무리캠프 완료 전 선수를 정리함');
+  }
+  G.day=KD(11,26);
+  const calls=__rngCalls(), rng=__rngState();
+  faDayRun0(G.day);
+  ok(roster()!==before&&G.fa.delegateRoom===t.id&&rosterProj(t.id)<=ROSTER_MAX-3,'캠프 뒤 자리 정리 미실행');
+  ok(G.fa.results.length===0&&__rngCalls()===calls&&__rngState()===rng,'자리 정리에 주 난수를 사용하거나 계약을 기록함');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
