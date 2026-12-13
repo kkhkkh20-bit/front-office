@@ -25683,6 +25683,38 @@ T('[QC 12-13 겨울 취임] 첫 겨울 저장을 불러와도 지난 시즌 후�
   ok(__rngState()===r2&&__rngCalls()===calls2,'첫 시즌 불러오기에서 주 난수 소비');
 });
 
+T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 그려지고 기본값으로 돌아가며, 설정은 저장 파일이 아니라 기기(localStorage)에 남는다',()=>{
+  fresh();
+  const store={}, LS={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{ store[k]=String(v); }};
+  const src=__src1205k('src/ui/components/54c_col_editor.js');
+  const M=new Function('UI','localStorage','esc','document',src+';return {colKeys,colStep,colPick,colStore,colSave};')({},LS,x=>String(x),undefined);
+  const all=[['a','A'],['b','B'],['c','C']];
+  ok(M.colKeys('t',all,['a','b']).join()==='a,b','기본값');
+  let k=M.colStep(['a','b'],all,'toggle','c'); ok(k.join()==='a,b,c','열 추가');
+  k=M.colStep(k,all,'move','c:-1'); ok(k.join()==='a,c,b','앞으로');
+  k=M.colStep(k,all,'place','b>a'); ok(k.join()==='b,a,c','끌어 놓기');
+  k=M.colStep(k,all,'place','a>'); ok(k.join()==='b,c,a','맨 뒤로 끌기');
+  k=M.colStep(k,all,'toggle','c'); ok(k.join()==='b,a','숨기기');
+  ok(M.colStep(['a'],all,'toggle','a')===null,'마지막 열은 숨기지 않음');
+  ok(M.colStep(['a'],all,'toggle','zz')===null&&M.colStep(['a','b'],all,'move','a:-1')===null,'없는 열·범위 밖 이동은 무시');
+  M.colStore().t=['c','zz','a']; M.colSave(); ok(JSON.parse(store['fo-cols']).t.join()==='c,zz,a','기기에 저장');
+  ok(M.colKeys('t',all,['a']).join()==='c,a','없어진 열은 거름');
+  globalThis.wOf=globalThis.wOf||((h,p)=>warPub(h,p)); /* UI helper (src/ui/runtime/00_core.js) */
+  const p=domestic(G.user).find(q=>!q.isP); p.hist=[{...ZB,y:G.year-1,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40}];
+  globalThis.colPick=M.colPick;
+  try{
+    M.colStore()['pst-b']=['hr','pa','ab'];
+    const ui=eval(__overseas1063Ui()), html=ui.statTable0(p), head=html.split('</thead>')[0];
+    ok(head.includes('<th>시즌</th><th>구단</th><th>홈런</th><th>타석</th><th>타수</th></tr>'),'고른 열 순서: '+head);
+    ok(html.includes('<td>10</td><td>400</td><td>350</td></tr>'),'칸 값도 같은 순서');
+    delete M.colStore()['pst-b']; const h2=ui.statTable0(p).split('</thead>')[0];
+    ok(h2.includes('<th class="key">OPS</th>')&&h2.includes('<th>타석</th><th>타수</th><th>타율</th>'),'기본값으로: '+h2);
+  }finally{ delete globalThis.colPick; }
+  const sh=__src1205k('src/ui/players/39_player_sheet.js'), css=__src1205k('src/css/components/54_list_tools.css');
+  ok(sh.includes("colTableWrap(body,'st-colw')")&&sh.includes('colEditBtn(stColKey(p))'),'시즌 통계에 열 설정과 가로 스크롤');
+  ok(src.includes('data-tw-scroll')&&css.includes('.colx>table :is(th,td):first-child{position:sticky;left:0'),'첫 열 고정, 열 넘기기 없음');
+});
+
 T('[12-13 에디터 떠 있는 창] 연필은 화면의 선수·구단·스태프를 바로 열고, 이름 우클릭·길게 누르기 대상과 선수단 편집 토글(저장마다)도 같은 창을 쓴다. 어려움·래더는 닫힘',()=>{ fresh();
   const opened=[], base=[]; const el0=()=>({setAttribute(){},querySelector:()=>null,style:{},set innerHTML(v){},remove(){}});
   const doc={addEventListener(){},getElementById:()=>null,createElement:el0,body:{appendChild(){}},querySelector:s=>Q[s]||null,querySelectorAll:()=>[]}; const Q={};
@@ -25715,37 +25747,6 @@ T('[12-13 에디터 떠 있는 창] 연필은 화면의 선수·구단·스태�
   L.A.flUndo(); ok((t.trust??50)===tr0,'되돌리기 실패'); delete Q['#edr-fl [data-edr="trust"]'];
   const pp=__src1122('src/ui/players/72i_editor_popup.js'); const ap=pp.slice(pp.indexOf('ppApply(){'),pp.indexOf('ppApply(){')+1400); ok(!/ppClose\\(\\)/.test(ap)&&/render\\(\\)/.test(ap),'적용 뒤 창이 닫히거나 화면을 다시 그리지 않음');
   ok(!/edr-ppw'\\)\\)ppClose/.test(pp)&&/aria-modal="false"/.test(pp),'선수 창이 아직 화면을 막는 창'); });
-T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 그려지고 기본값으로 돌아가며, 설정은 저장 파일이 아니라 기기(localStorage)에 남는다',()=>{
-  fresh();
-  const store={}, LS={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{ store[k]=String(v); }};
-  const src=__src1205k('src/ui/components/54c_col_editor.js');
-  const M=new Function('UI','localStorage','esc','document',src+';return {colKeys,colStep,colPick,colStore,colSave};')({},LS,x=>String(x),undefined);
-  const all=[['a','A'],['b','B'],['c','C']];
-  ok(M.colKeys('t',all,['a','b']).join()==='a,b','기본값');
-  let k=M.colStep(['a','b'],all,'toggle','c'); ok(k.join()==='a,b,c','열 추가');
-  k=M.colStep(k,all,'move','c:-1'); ok(k.join()==='a,c,b','앞으로');
-  k=M.colStep(k,all,'place','b>a'); ok(k.join()==='b,a,c','끌어 놓기');
-  k=M.colStep(k,all,'place','a>'); ok(k.join()==='b,c,a','맨 뒤로 끌기');
-  k=M.colStep(k,all,'toggle','c'); ok(k.join()==='b,a','숨기기');
-  ok(M.colStep(['a'],all,'toggle','a')===null,'마지막 열은 숨기지 않음');
-  ok(M.colStep(['a'],all,'toggle','zz')===null&&M.colStep(['a','b'],all,'move','a:-1')===null,'없는 열·범위 밖 이동은 무시');
-  M.colStore().t=['c','zz','a']; M.colSave(); ok(JSON.parse(store['fo-cols']).t.join()==='c,zz,a','기기에 저장');
-  ok(M.colKeys('t',all,['a']).join()==='c,a','없어진 열은 거름');
-  globalThis.wOf=globalThis.wOf||((h,p)=>warPub(h,p)); /* UI helper (src/ui/runtime/00_core.js) */
-  const p=domestic(G.user).find(q=>!q.isP); p.hist=[{...ZB,y:G.year-1,lvl:'1군',t:p.team,g:100,pa:400,ab:350,h:100,hr:10,bb:40}];
-  globalThis.colPick=M.colPick;
-  try{
-    M.colStore()['pst-b']=['hr','pa','ab'];
-    const ui=eval(__overseas1063Ui()), html=ui.statTable0(p), head=html.split('</thead>')[0];
-    ok(head.includes('<th>시즌</th><th>구단</th><th>홈런</th><th>타석</th><th>타수</th></tr>'),'고른 열 순서: '+head);
-    ok(html.includes('<td>10</td><td>400</td><td>350</td></tr>'),'칸 값도 같은 순서');
-    delete M.colStore()['pst-b']; const h2=ui.statTable0(p).split('</thead>')[0];
-    ok(h2.includes('<th class="key">OPS</th>')&&h2.includes('<th>타석</th><th>타수</th><th>타율</th>'),'기본값으로: '+h2);
-  }finally{ delete globalThis.colPick; }
-  const sh=__src1205k('src/ui/players/39_player_sheet.js'), css=__src1205k('src/css/components/54_list_tools.css');
-  ok(sh.includes("colTableWrap(body,'st-colw')")&&sh.includes('colEditBtn(stColKey(p))'),'시즌 통계에 열 설정과 가로 스크롤');
-  ok(src.includes('data-tw-scroll')&&css.includes('.colx>table :is(th,td):first-child{position:sticky;left:0'),'첫 열 고정, 열 넘기기 없음');
-});
 T('[12-13 에디터 서브 포지션] 선수 창 포지션 탭에서 서브 포지션(경험 50 이상)을 더하고 뺀다: 같은 저장(p.pexp), 편집 표시, 쉬움·보통만, 주 포지션은 그대로. 선수 능력 표에 서브 포지션 열',()=>{ fresh();
   G.cfg=G.cfg||{}; delete G.cfg.hard; const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&q.pos!=='DH'&&q.pos!=='1B'); const q0=FIELDK.find(k=>k!==p.pos&&!(pexpOf(p)[k]>=50));
   const pos0=p.pos, r0=__rngCalls(); let r=edrPlayer(p.id,{px:{[q0]:60}}); ok(!r.err,'서브 포지션 추가 실패 '+r.err); ok(p.pexp&&p.pexp[q0]===60&&posExp(p,q0)===60,'경험이 저장되지 않음 '+JSON.stringify(p.pexp));
