@@ -12,6 +12,7 @@ const AUTO_AREAS=[
   ['draft','신인 드래프트 지명','스카우트팀장이 드래프트 화면의 추천 순서(구단 필요와 스카우트 평가, 대졸 의무 지명과 연고 1차 지명 기준 포함)대로 우리 차례를 지명합니다. 직접 하면 드래프트 화면에서 고릅니다.'],
   ['mvac','감독 빈자리 보강','감독 자리가 비면 운영팀이 AI 구단과 같은 기준(선수단과 맞는 역할, 지명도, 경기 운영 능력)으로 감독 시장에서 후임을 골라 2년 계약합니다. 계약이 끝나는 감독과 재계약할지는 그대로 단장이 정합니다.'],
   ['rost','로스터 정원 정리','운영팀이 AI 구단과 같은 기준으로 선수단을 정원(68명)보다 3명 적게 유지합니다. 매주 남길 가치가 낮은 선수부터 정리하고(어린 유망주는 육성선수 전환), 더 클 여지가 없는 값싼 하위 선수를 방출합니다. 군 전역·신인 합류로 경기 전에 정원을 넘으면 바로 맞춥니다.'],
+  ['flr','연봉 하한 맞추기','운영팀이 AI 구단과 같은 기준으로 연봉 하한(2027년~)을 맞춥니다. 상위 40명 연봉이 하한에 못 미치면 주축 선수 연봉을 올리고(FA가 가까운 선수는 다년계약), 시즌 막판·겨울 계약 시작·캠프 전에 다시 확인합니다. 현금이 -30억보다 적으면 연봉을 올리지 않고 발전기금을 냅니다.'],
   ['ev','일상 결정','기강·면담·콜업 여론·팬 행사 같은 일상 결정을 비서가 기본안으로 처리합니다(감독 갈등·징계 같은 핵심 결정은 계속 직접).'],
   ['ptalk','선수단 정기 면담','코칭스태프가 다른 구단과 같은 기준으로 매주 최대 6건의 면담에서 선수를 칭찬하거나, 분발을 권하거나, 출전 기회를 건의합니다. 이번 주 직접 면담한 항목은 반복하지 않습니다.'],
   ['mgr','감독 요청','비용 없는 요청(드래프트 기조·감독이 미는 선수)은 비서가 수락하고, 돈이나 선수 이동이 드는 요청(영입·보강·정리·외국인 교체·FA)은 단장 대신 약속하지 않고 기본안으로 답합니다(감독 관계가 조금 나빠짐). 직접 답하면 감독과의 관계를 더 잘 챙길 수 있습니다.'],
@@ -61,7 +62,7 @@ function stalkMode(){ const v=G&&G.auto&&G.auto.stalkT; return STALK_T.some(o=>o
 function stalkTopicFor(s){ const m=stalkMode(); if(m!=='auto')return m; if(!G.mgr||!G.mgr[G.user])return 'listen'; return staffRel(s,G.user,'mgr')<staffRel(s,G.user,'gm')?'coord':'listen'; }
 function autoOn(k){ if(!G)return false; if(k==='scout')return !!G.scoutAuto; if(AUTO_SCOPE[k])return autoScope(k).length>0; if(k==='ev')return !!(G.deleg&&Object.keys(EV_NAME).every(e=>evPolOf(e)||evDelegOn(e))); /* 비서 기준을 따로 정한 종류(멘토 제안)는 그 기준을 따른다 */ if(k==='inv'){ const v=G.auto&&G.auto.inv; return v!=null?!!v:autoOn('ev'); } /* 따로 정하지 않았으면 일상 결정을 따른다 */ return !!(G.auto?.[k]??(AUTO_EASY_NEW.has(k)?G.autoMode==='easy':Object.hasOwn(DELEGATE_MARKET_DEFAULTS,k)&&DELEGATE_MARKET_DEFAULTS[k])); }
 /* owner 12-13: draft, manager vacancy and roster upkeep default to on in 쉬운 진행 (also older easy saves, derived, no migration) and off in 직접 진행 */
-const AUTO_EASY_NEW=new Set(['draft','mvac','rost']);
+const AUTO_EASY_NEW=new Set(['draft','mvac','rost','flr']);
 function autoSet(k,v){ G.auto=G.auto||{}; if(AUTO_SCOPE[k]){ G.auto[k]=v===true?AUTO_SCOPE[k]():Array.isArray(v)?v:[]; return; } const prev=G.auto[k]; G.auto[k]=k==='tro'&&v==='good'?'good':k==='inv'&&v==='yes'?'yes':!!v; if(k==='tro'&&G.auto.tro&&prev!==G.auto.tro)for(const o of [...(G.offers||[])])try{ autoTradeOffer(o); }catch(e){} /* 새 필터는 이미 받은 제안에도 적용한다. */
   if((k==='domfa'||k==='ownct')&&!v)faDelegateClean();
   if(k==='ev'){ G.deleg=G.deleg||{}; for(const e in EV_NAME)G.deleg[e]=!!v; }
@@ -91,6 +92,10 @@ function dlgStep(){ if(G.unemp||WORLD_BUILD)return; if(!G.mgr[G.user]&&autoOn('m
   if(G.draft&&!G.draft.done&&autoOn('draft'))try{ draftDelegate(); }catch(e){ console.error(e); } }
 /* Delegated weekly roster upkeep (owner 12-12): AI clubs keep ROSTER_MAX-3 and release deadwood every week (07_daily, 13_roster aiDeadwood);
    a fully delegated user club otherwise sits at the cap with no room for imports or waivers. Same calls, hashed stream. */
+/* delegated floor fix: the user club follows aiFloorFix exactly (same days, same 5% margin, same -30억 cash cutoff); own RNG stream so the main R() count is unchanged */
+function flrDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('flr'))return 0; const tid=G.user, p0=capPay(tid);
+  withRng(rngHash('dlgFlr',tid,G.year,G.day),()=>aiFloorFix(tid,true)); const d=Math.round(capPay(tid)-p0); if(d<=0)return 0;
+  autoLogAdd('연봉 하한 맞추기(운영팀)',`연봉 ${money(d)} 인상`,'',[{k:'flr'}]); note('운영팀',`운영팀이 다른 구단과 같은 기준으로 연봉 하한을 맞췄습니다: 주축 선수 연봉 ${money(d)} 인상`); return d; }
 function rostWeek(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return 0; const tid=G.user, ids0=new Set(playersOf(tid).filter(p=>!p.ys).map(p=>p.id));
   withRng(rngHash('dlgRostW',tid,G.day),()=>{ if(rosterN(tid)>ROSTER_MAX-3)trimRoster(tid,ROSTER_MAX-3); aiDeadwood(tid,true); });
   const gone=[...ids0].map(id=>G.players[id]).filter(p=>!p||p.team!==tid||p.ys); if(!gone.length)return 0; const c=gone.filter(Boolean).map(p=>`${p.name}${p.team===tid&&p.ys?'(육성 전환)':''}`).join(', ');
@@ -193,7 +198,7 @@ function autoRaid(){ if(!autoOn('raid'))return; for(const r of [...(G.stRaid||[]
 
 /* ===== 비서에게 넘기기: 알림마다 '비서에게 넘기기' 버튼. 누르면 그 업무를 앞으로 비서·팀장이 맡고, 지금 걸린 일도 바로 처리한다.
    설정 · 권한 탭에서 언제든 다시 가져올 수 있다 ===== */
-const AUTO_WHO={draft:'스카우트팀장',mvac:'운영팀',rost:'운영팀',domfa:'운영팀',ownct:'운영팀',aitrade:'운영팀',cvac:'운영팀',svac:'운영팀',sal:'운영팀',fre:'운영팀',fhire:'운영팀',ev:'비서',ptalk:'코칭스태프',mgr:'비서',inv:'비서',scout:'스카우트팀장',tro:'부단장',raid:'운영팀',schg:'운영팀',sisv:'운영팀',stalk:'운영팀'};
+const AUTO_WHO={draft:'스카우트팀장',mvac:'운영팀',rost:'운영팀',flr:'운영팀',domfa:'운영팀',ownct:'운영팀',aitrade:'운영팀',cvac:'운영팀',svac:'운영팀',sal:'운영팀',fre:'운영팀',fhire:'운영팀',ev:'비서',ptalk:'코칭스태프',mgr:'비서',inv:'비서',scout:'스카우트팀장',tro:'부단장',raid:'운영팀',schg:'운영팀',sisv:'운영팀',stalk:'운영팀'};
 function autoNow(k){ const C=G.contract; const out=[];
   if(k==='sal'&&C&&!C.done&&!C.salR1&&G.day>=dnum(C.y,12,5)){ autoSalRound(true); out.push('연봉 협상 1차 제시를 마쳤습니다'); } /* 1차는 한 번만(예약 처리와 겹치지 않게). 12월 5일 전에 맡기면 그날 제시 */ /* 맡기기를 반복해도 강제 제시는 주 1회 */
   if(k==='fre'&&C&&!C.done){ const d0=C.foreignDrop.length; if(C.freTry!==G.day)autoFre(); /* 하루 한 번만 제시(가져왔다 다시 넘겨도 같은 날 재시도를 다 쓰지 않게, 검수 11-07) */ const cut=C.foreignDrop.slice(d0).map(id=>G.players[id]).filter(Boolean); out.push(`외국인 재계약을 처리했습니다${cut.length?`(결별: ${cut.map(p=>p.name).join(', ')})`:''}`); }

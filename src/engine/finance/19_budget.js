@@ -56,6 +56,11 @@ function indieDivCalc(t,y,available,operating,owner){ const EN=ecoIdx(y+1); let 
   const avail=Math.round(available), ex=Math.max(0,avail-res), prof=Math.max(0,Math.round(operating)), raw=Math.round(ex*rate), div=Math.min(raw,prof);
   return {div,res,ops,camp,hold,avail,ex,rate,prof,capped:div<raw}; }
 /* 적자 자체 충당(결산·예산 전망 공통): 보유 현금 30억 초과분의 절반까지. 아직 쓰지 않은 우승 포상 FA 특별 자금(ear)은 보유 현금에서 뺀다(11-20) */
+/* longrun-fix 12-13: the user club follows the AI owner rules (in-season emergency support, debt relief) while its floor is delegated (flr) */
+function finDlg(t){ return !!t&&t.id===ME()&&!G.unemp&&typeof autoOn==='function'&&autoOn('flr'); }
+/* Owner emergency-support season: cash below -30억(x eco index) at settlement, or the parent cleared negative cash in season (aiOwnerBail debt part).
+   AI clubs and a delegated user club alike; the floor fee is waived and the deficit cover is not capped, so the club cannot sink season after season. Off in buildWorld. */
+function finDistress(t,y){ if(!t||t.indie||WORLD_BUILD>0||(t.id===ME()&&!finDlg(t)))return false; return (t.cash||0)< -3000*ecoIdx(y)||!!(t.bail&&t.bail.y===y&&t.bail.debt>0); }
 function finSelfCover(gap,cash,ear=0){ return gap>0?Math.min(gap,Math.max(0,cash-(ear||0)-3000)*.5):0; }
 /* 다음 시즌 모기업 지원 한도 축소(결산): 현금(특별 자금 제외)이 50억(경제 지수)을 넘는 부분의 35~60%. 그해 구단 현금으로 적자를 메웠으면 그만큼 덜 줄인다(구단주 11-20 ①) */
 function finSupCutCalc(t,y,cash,ear=0,self=0){ const EI=ecoIdx(y),th=Math.round(5000*EI),basis=cash-(ear||0); if(t.indie||basis<=th)return {amt:0,raw:0,self:0,th,ear:ear||0,basis};
