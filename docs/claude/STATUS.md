@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## season-sweep-1213-ready
+
+- [Sweep](season-sweep-1213.md): `tools/season-sweep.cjs`, 4 runs clean; Excel export double-listed returnees (fixed). same-output PASS vs main engine (stored baseline stale on main).
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -81,11 +85,3 @@ Updated 2026-12-13.
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
-
-## screens-1213-ready
-
-- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
-
-## fgn-guide-1212-ready
-
-- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).
