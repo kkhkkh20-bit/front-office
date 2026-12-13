@@ -22922,12 +22922,21 @@ T('[prospect-1212 드래프트] 컴바인·관찰은 어린 선수의 잠재력 
 
 T('[투구 보정 12-12] 기본·세계 생성 경로는 원래 확률을 쓰고 전면 엔진만 카운트별 접촉과 체이스를 조정한다',()=>{ const _psStub=playStylePESetup; playStylePESetup=()=>{}; /* traits3 12-12: old none -> new stub: pitch-level traits also route a PA through the pitch engine (traits are off while the world is built, so a trait on the sample batter/pitcher changed only the default path); this test isolates the plate preference / calibration */ try{
   fresh(); const b=playersOf(G.user).find(q=>!q.isP), p=playersOf(G.user).find(q=>q.isP), prof={pitches:[{name:'직구',value:50},{name:'슬라이더',value:50}],velo:145,max:150};
-  b.r={...b.r,pow:50,con:50,eye:50}; p.r={...p.r,ctl:50}; const calls=__rngCalls(), rng=__rngState(), wb=WORLD_BUILD;
-  try{ PITCH_ENGINE=0; const off=peSetup(b,p,prof); PITCH_ENGINE=1; const on=peSetup(b,p,prof);
+  b.r={...b.r,pow:50,con:50,eye:50}; p.r={...p.r,ctl:50}; const calls=__rngCalls(), rng=__rngState(), wb=WORLD_BUILD, mode=PITCH_ENGINE;
+  try{
+    PITCH_ENGINE=0; const off=peSetup(b,p,prof);
+    /* a6844fe73: default pitch mode also uses live ratings. Old default → pre-ratings control only for world creation.
+       Keep both live samples rated. Restore ratings before testing the actual WORLD_BUILD gate. */
+    let legacy; RT2_OFF++;
+    try{ legacy=peSetup(b,p,prof); }finally{ RT2_OFF--; }
+    ok(RT2_ON()&&off.cqT&&!legacy.cqT,'실경기와 초기 세계의 능력치 적용 구분');
+    PITCH_ENGINE=1; const on=peSetup(b,p,prof);
     for(let c=0;c<12;c++){ const x=pePitch(off,c,0,0,0),y=pePitch(on,c,0,0,0); ok(y.sz===x.sz&&Math.abs(y.so/x.so-PE_CALIB.chase)<1e-12,'스윙 보정 '+c); ok(Math.abs(y.wz/x.wz-PE_CALIB.whiff[c%3])<1e-12&&Math.abs(y.wo/x.wo-PE_CALIB.whiff[c%3])<1e-12,'존 안팎 접촉 보정 '+c); }
-    WORLD_BUILD=1; const world=peSetup(b,p,prof); for(let c=0;c<12;c++)ok(JSON.stringify(pePitch(world,c,0,0,0))===JSON.stringify(pePitch(off,c,0,0,0)),'새 세계 확률이 바뀜 '+c);
+    WORLD_BUILD=1; const world=peSetup(b,p,prof);
+    ok(!RT2_ON()&&!world.cqT,'초기 세계에서 구종별 대응 활성화');
+    for(let c=0;c<12;c++)for(let t=0;t<prof.pitches.length;t++)ok(JSON.stringify(pePitch(world,c,t,0,0))===JSON.stringify(pePitch(legacy,c,t,0,0)),'새 세계 확률이 바뀜 '+c+'/'+t);
     ok(__rngCalls()===calls&&__rngState()===rng,'확률 계산이 본 난수 사용');
-  }finally{ WORLD_BUILD=wb; PITCH_ENGINE=0; }
+  }finally{ WORLD_BUILD=wb; PITCH_ENGINE=mode; }
 }finally{ playStylePESetup=_psStub; }
 });
 T('[투구 보정 12-12] 선구안·컨택·구종의 차이와 사용자·AI 동등 규칙을 유지한다',()=>{
