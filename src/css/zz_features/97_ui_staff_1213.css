@@ -76,25 +76,23 @@
  :is(#app,#sheet) .ui-metric{
    display:flex!important;align-items:center!important;justify-content:space-between;min-width:0;
    box-sizing:border-box;gap:var(--space-1)!important;padding:0 var(--space-1)!important;
-   min-height:var(--h-ctl)!important;line-height:var(--h-tag)!important;font-size:var(--fs-body)!important;
+   min-height:var(--h-ctl)!important;line-height:var(--h-tag)!important;font-size:var(--fs-attribute)!important;
    border:0!important;border-bottom:1px solid var(--fr-line)!important;background:transparent!important;
  }
  :is(#app,#sheet) .ui-metric>span:first-child{margin-right:auto;overflow-wrap:anywhere;word-break:keep-all;min-width:0;color:var(--ink)}
  :is(#app,#sheet) .ui-metric b.pf-score{
-   font-size:var(--fs-body)!important;line-height:var(--h-tag)!important;
+   font-size:var(--fs-rating)!important;line-height:var(--h-tag)!important;
    font-weight:650;font-variant-numeric:tabular-nums;text-align:right;white-space:normal;overflow-wrap:anywhere;
  }
  :is(#app,#sheet) .ui-metric:hover{background:var(--fr-hover)!important}
- :is(#app,#sheet) .ui-metric.text b{max-width:65%;font-size:var(--fs-ctl)!important}
+ :is(#app,#sheet) .ui-metric.text b{max-width:65%;font-size:var(--fs-body)!important}
  :is(#app,#sheet) .ui-metric .pf-score[data-grade]{
    min-width:var(--h-bar);flex:none;white-space:nowrap!important;
    text-align:right;letter-spacing:0;
  }
  :is(#app,#sheet) .mabil{display:grid;gap:0!important}
- @media(max-width:699px){
-  :is(#app,#sheet) :is(.pcx,.pf-board) .ui-metric,
-  :is(#app,#sheet) :is(.pcx,.pf-board) .ui-metric .pf-score{font-size:var(--fs-ctl)!important}
- }
+ :is(#app,#sheet) :is(.pcx,.pf-board) .ui-metric>span:first-child{font-size:var(--fs-attribute)!important}
+ :is(#app,#sheet) :is(.pcx,.pf-board) .ui-metric:not(.text) b.pf-score{font-size:var(--fs-rating)!important}
 }
 
 /* The list, market and training screens use one person cell and the same
@@ -206,12 +204,20 @@
      background:var(--sf0)!important;color:var(--muted);padding:0 var(--space-2);
    }
    #app .sf-coaches :is(td,th){text-align:left!important;white-space:normal!important;vertical-align:middle;word-break:keep-all}
-   #app .sf-coaches th:nth-child(1){width:17%}
-   #app .sf-coaches th:nth-child(2){width:17%}
+   #app .sf-coaches th:nth-child(1){width:16%}
+   #app .sf-coaches th:nth-child(2){width:15%}
    #app .sf-coaches th:nth-child(3),#app .sf-coaches th:nth-child(4){width:7%}
-   #app .sf-coaches th:nth-child(5){width:15%}
+   #app .sf-coaches th:nth-child(5){width:25%}
    #app .sf-coaches td{padding:var(--space-1) var(--space-2)!important;line-height:var(--h-tag);border-bottom:1px solid var(--fr-line)}
    #app .sf-coaches .sf-salary{font-variant-numeric:tabular-nums}
+   #app .sf-coaches .sf-contract-line{display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap}
+   #app .sf-coaches .sf-contract-line>.st-rw{margin:0;flex:1;min-width:0;justify-content:flex-end}
+   #app .sf-contract-line .st-rw button{min-width:0;white-space:normal;padding-inline:var(--space-1)!important}
+   #app .sf-coaches .sf-contract-line:has(.st-rw-why){display:block}
+   #app .sf-coaches .sf-contract-line:has(.st-rw-why) .st-rw{justify-content:flex-start}
+   #app .sf-coaches .sf-contract-line>.st-rw .st-rw-why{flex:1;overflow-wrap:anywhere}
+   #app .sf-primary .st-rwall{padding:var(--space-1) var(--space-2);margin:0;border:0;border-radius:0;border-block:1px solid var(--fr-line);background:var(--sf0)}
+   #app .sf-primary .sf-admin .cv2{flex:1;justify-content:space-between}
    #app .sf-coaches .sf-salary small,#app .sf-coaches .coach-study-summary{display:block;font-size:var(--fs-ctl);line-height:var(--h-icon);color:var(--muted)}
    #app .sf-coaches tr.sel{background:var(--fr-open)!important}
    #app .sf-coaches .sf-post{font-size:var(--fs-ctl);white-space:normal;text-align:left;padding:0}

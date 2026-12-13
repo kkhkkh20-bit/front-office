@@ -1,5 +1,6 @@
 /* 동작(이어서): 선수 화면·선수단·등번호·매물·병역·명단 저장·스폰서·인터뷰·정리 */
 Object.assign(A,{
+  traitBookGo(v){ UI.traitFocus=v||null; if(typeof closeSheets==='function')closeSheets(); UI.rosterTeam=null; A.go('cfg:traits'); if(v)requestAnimationFrame(()=>{ const el=document.getElementById('tb-'+v); if(el)el.scrollIntoView({block:'start'}); }); }, /* owner 12-13 (mobile-fix 8) */
   player(v,el){peopleCapture('p:'+v,el);UI.myRos=false;UI.drawer=false;UI.mail=null;UI.posSheet=null;if(UI.fpos){ UI.fpos=null; document.querySelectorAll('.fdd').forEach(e=>e.remove()); } /* 전력 구성의 포지션 펼침도 닫는다. 선수 창은 화면 위에만 그려 아래 펼침이 남으므로 바로 지운다(유저 제보 11-07: 선수 창 위에 떠서 닫히지 않음) */UI.game=null;if(UI.sheet!==+v)UI.ptab=(UI.tab==='staff'&&curSub('staff')==='train'&&(UI.it||{}).mg_staff_train==='dev'&&G.players[+v]&&G.players[+v].team===G.user)?'dev':'abil';UI.sheet=+v;UI.talkMsg=null;UI.devMsg=null;UI.offer=null;UI.fmsg='';UI.confirmRel=null;if(!UI.ext||UI.ext.id!==+v)UI.ext=null;renderSheet();},
   fpos(v){ UI.fpos=(v&&UI.fpos!==v)?v:null; render(); if(UI.fpos){ const el=document.querySelector('.fdd'); if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'}); } },
   diagLevel(v){ UI.diagFutures=v==='1'; render(); },
@@ -128,6 +129,7 @@ Object.assign(A,{
   ysBatch(){ const ids=(UI.trimSel||[]).slice(); const ok=[], bad=[]; for(const id of ids){ const p=G.players[id]; if(!p||p.ys||p.foreign||p.faC||p.sal>100)continue; const r=toYS(id); if(r)bad.push(`${p.name}: ${r}`); else ok.push(p.name); } UI.trimSel=(UI.trimSel||[]).filter(id=>!ok.includes((G.players[id]||{}).name)); UI.trimMsg=[ok.length?`육성선수로 전환: ${ok.join(', ')}`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 고른 선수 한 번에 육성 전환(커뮤니티 11-12) */
   setPol(v){ const r=setPolicy(v); UI.polMsg=r.msg; save(); render(); },
   rcolPick(id){ rcolPickerOpen(id); },
+  colEdit(key){ colEditOpen(key); }, /* shared column editor (54c_col_editor.js) */
   rcolCfg(){ UI.rcolOpen=!UI.rcolOpen; render(); },
   cgSort(v){ UI.cgS=v; render(); }, splP(){ UI.splP=!UI.splP; renderSheet(); }, sprP(){ UI.sprP=!UI.sprP; renderSheet(); },
   dsPick(v){ const id=+v; UI.dsSel=UI.dsSel===id?null:id; render(); }, dsCmp(v){ const id=+v; const p=G.players[id]; UI.pcmp=(UI.pcmp||[]).filter(x=>G.players[x]&&!!G.players[x].isP===!!(p&&p.isP)); const i=UI.pcmp.indexOf(id); if(i>=0)UI.pcmp.splice(i,1); else { if(UI.pcmp.length>=3)UI.pcmp.shift(); UI.pcmp.push(id); } render(); },
@@ -190,6 +192,7 @@ Object.assign(A,{
   rscope(v){ UI.rscope=v; render(); }, rsea(v){ UI.rsea=v==='cur'?null:v; render(); },
   rcolReset(){ const k=UI.seg==='pit'?'pit':'bat'; rcolLoad(); delete UI.rcols[k]; rcolSave(); render(); },
   sponAcc(v){ toast(sponAccept(+v)); save(); render(); },
+  sponG(v){ UI.sponG=v==='all'?null:v; render(); }, /* sponsor-1213 group filter */
   sponRej(v){ toast(sponReject(+v)); save(); render(); },
   sponCnt(v){ const [id,p]=String(v).split(':'); toast(sponCounter(+id,+p)); save(); render(); },
   mvF(v){ const [k,x]=String(v).split(':'); UI.mvf=UI.mvf||{}; if(k==='t')UI.mvf.t=x||null; else UI.mvf.tm=x===''?null:+x; render(); },

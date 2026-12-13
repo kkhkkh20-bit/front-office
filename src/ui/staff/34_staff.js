@@ -10,6 +10,7 @@ function staffView(){
     coach:coachView,
     scouts:scoutTeamPage,
     smkt:staffMarketView,
+    front:frtView, /* 12-13 front departments (34f) */
     anl:anlView,
     tc:trainCoachView,
     camp:campView,
@@ -133,14 +134,17 @@ function stRow(o){ const c=o.c, cur=o.cur;
   return `<div class="st-r${o.open?' on':''}"${rowProxy()}><button class="st-n" data-rowgo data-a="${o.openA}" data-v="${o.key??c.id}" aria-expanded="${!!o.open}">${staffIdentity(c,{face:o.face,tag:o.tag,meta:o.sub})}</button>
     <span class="st-v"><i>지도</i>${rchip(effC(c,G.user,'sk',!o.current||staffPending(c)))}${dl('sk')}</span><span class="st-v"><i>육성</i>${rchip(effC(c,G.user,'dv',!o.current||staffPending(c)))}${dl('dv')}</span><span class="st-sal">${money(c.sal)}${rivals}${o.yrs!=null?`<i>${o.ct||`잔여 ${o.yrs}년`}</i>`:''}</span>
     <span class="st-act">${o.acts}</span><span class="st-abs">${ab}</span></div>${o.open?`<div class="st-x">${o.detail()}</div>`:''}`; }
+/* 재계약 버튼(카페 12-12): 올해로 계약이 끝나는 사람(yrs<=1) 줄에만 붙인다. 안 되면 버튼을 끄고 이유(staffRenewWhy)를 그대로 보인다. 조건·연봉은 staffRenewOffer(1년)와 같다 */
+function stRenewCell(key,s){ if(!s||G.unemp||s.yrs==null||s.yrs>1||staffPending(s))return ''; const why=staffRenewWhy(key); return why?`<span class="st-rw"><button class="btn small" disabled>재계약</button><span class="st-rw-why">${esc(why)}</span></span>`:`<span class="st-rw"><button class="btn small" data-a="stRenew" data-v="${esc(key)}">재계약 · 연 ${money(staffRenewSal(key))}</button></span>`; }
+function stRenewAllBar(){ const L=staffExpList(); if(!L.length)return ''; const ok=L.filter(x=>!staffRenewWhy(x.key)); return `<div class="st-rwall"><span>올해 계약이 끝나는 스태프 ${L.length}명${ok.length<L.length?` · 지금 재계약 가능 ${ok.length}명`:''}</span><button class="btn small primary" data-a="stRenewAll" data-v="${esc(ok.map(x=>x.key).join(','))}"${ok.length?'':' disabled'}>만료 예정 전원 재계약${ok.length?` · 연 ${money(sum(ok.map(x=>staffRenewSal(x.key)||0)))}`:''}</button></div>`; }
 /* 우리 코치진 표: 보직마다 한 줄, 빈자리는 후보 보기. 이름을 누르면 그 줄 아래에 능력 카드(연장·승격·해지 버튼 포함) */
 function coachTable(){ const C=coachesOf(G.user); const slots=[...CKEYS.filter(k=>!C[k]),...CKEYS.filter(k=>C[k])];
   const row=k=>{ const c=C[k], r=CROLE[k];
     if(!c)return `<div class="st-r st-emp"><span class="st-n"><span class="av ini">-</span><span><b>${r.l}</b><i class="bad">공석</i></span></span><span class="st-act"><button class="btn small" data-a="coachFind" data-v="${k}">채용</button></span><span class="st-abs small muted">${r.d}${sq3CoachTxt(k)} · 쓰는 능력 ${(CDOM[k]||[]).map(x=>CAB[x]||x).join('·')}</span></div>`;
     return stRow({c,current:true,key:k,face:{persona:'coach',pid:c.id,name:c.name,age:c.age,team:G.user},sub:`${r.l} · ${c.age}세${c.sisAway>G.day?' '+tpill('연수 중','','warn'):staffPending(c)?' '+tpill((c.jy||c.cs)+'시즌 합류 전','숫자는 합류 후 값입니다.','acc'):''}${sq3CoachTxt(k)}`,tag:'',cur:null,open:UI.cslotOpen===k,openA:'cslotOpen',yrs:Math.max(0,c.yrs),ct:ctLeftTxt(c)+coachStudySummary(c),
-      acts:`${coachStudyEntry(c,k)}<button class="btn small" data-a="coachFind" data-v="${k}">교체</button>`,detail:()=>coachSlot(k)}); };
-  const B=coachBulkList(); const bulk=B.length>=2?`<div class="row" style="margin:0 0 8px"><button class="btn small primary" data-a="extCoachAll">계약 끝나는 코치 ${B.length}명 모두 1년 연장 · 연봉 합계 ${money(sum(B.map(k=>coachExtTerms(k,1).sal)))}</button></div>`:'';
-  return `${bulk}<div class="st-list">${stHead()}${slots.map(row).join('')}</div>`; }
+      acts:`${stRenewCell('c:'+k+':'+c.id,c)}${coachStudyEntry(c,k)}<button class="btn small" data-a="coachFind" data-v="${k}">교체</button>`,detail:()=>coachSlot(k)}); };
+
+  return `${stRenewAllBar()}<div class="st-list">${stHead()}${slots.map(row).join('')}</div>`; }
 function coachView(){ if(fmOn()&&!UI.coachCards&&!UI._smk)return staffFM(); /* PC: FM식 스태프 개요(34b_staff_fm.js), '보직 카드 보기'로 아래 카드 화면 */ const C=coachesOf(G.user); const m=G.mgr[G.user]; const g=coachGrade(G.user); const cn=clanCount(G.user);
   const empty=CKEYS.filter(k=>!C[k]).length, groupCounts=[1,2].map(g=>`${g===1?'1군':'2군·잔류'} ${CKEYS.filter(k=>CROLE[k].g===g&&C[k]).length}/${CKEYS.filter(k=>CROLE[k].g===g).length}명`).join(' · ');
   const gc=(l,x)=>`<div class="cgg"><span>${l}</span><b class="g${x.l}">${x.l}</b></div>`;
@@ -170,14 +174,14 @@ function analystAssignment(a,rank){
   const high=values[current]===best;
   const match=high?'최고 능력 배치':roles.filter((r,i)=>values[i]===best).map(r=>r[1]).join('·')+' 우수';
   const prefLabel=staffRoleLabel('analyst',pref);
-  return `<article class="an-person" data-staff-kind="analyst" data-staff-id="${esc(a.id)}" aria-label="${name} · ${AROLE[a.role].l}">
+  return `<article class="an-person" draggable="true" data-ana="${esc(a.id)}" data-staff-kind="analyst" data-staff-id="${esc(a.id)}" aria-label="${name} · ${AROLE[a.role].l}">
     <div class="an-id">
       ${avImg({persona:'staff',role:'ana',pid:a.id,name:a.name,age:a.age})}
       <div class="an-identity"><div>${staffNameLink(a,'analyst')} ${sfStars(a.skill)}</div><span${ageTip?` class="an-age" title="${ageTip}"`:''}>${a.age}세 · 연 ${money(a.sal)}</span></div>
       <div class="an-contribution">${weight?`<b title="역할 안에서의 반영 비율">반영 ${weight}</b>`:'<b class="warn">상위 3명 외</b>'}${state}</div>
     </div>
     <div class="an-fields" aria-label="분야별 능력">${skills}</div>
-    <div class="an-fit"><span class="${high?'an-best':''}">${match}</span><span>희망 · ${esc(prefLabel)}</span></div>
+    <div class="an-fit"><span class="${high?'an-best':''}">${match}</span><span title="${esc(anlTraitTip(a))}">희망 · ${esc(prefLabel)}</span></div>
     <div class="an-actions"><span class="an-roles" title="역할을 바꾸면 30일 동안 효과가 절반으로 줄어듭니다.">${optRow('anaRole',a.role,roles,a.id)}</span>
       <button class="btn" data-a="person" data-v="${person}" aria-label="${name} 인물 카드 및 면담">카드·면담</button>
       <button class="btn danger" data-a="anaFire" data-v="${esc(a.id)}" aria-label="${name} 계약 해지" title="계약 해지">해지</button>
@@ -192,7 +196,7 @@ function anlView(){
     const people=team.filter(a=>a.role===key).sort((a,b)=>anaNow(b)-anaNow(a));
     const power=(anaPow(key)*anaRoleQuality(G.user,key)).toFixed(1);
     const count=people.length;
-    return `<section class="an-group${count>ANA_TOP?' an-crowded':''}" data-role="${key}" aria-label="${AROLE[key].l}">
+    return `<section class="an-group${count>ANA_TOP?' an-crowded':''}" data-role="${key}" data-anrole="${key}" tabindex="-1" aria-label="${AROLE[key].l}">
       <header class="an-heading"><h3>${AROLE[key].l}</h3><span class="an-count">${count}명</span>
         <span class="an-power">${label} <b class="num">${power}</b></span>
       </header>
@@ -202,14 +206,16 @@ function anlView(){
   return `<div class="${fmOn()?'ws-own sfw ':''}anl-fit v-mine an-board${longGroup?' an-wide':''}">
     <header class="ui-bar an-bar"><h2>우리 전력분석팀</h2><span class="an-total">${team.length}/${ANA_MAX}명 · 연 ${money(anaSal())}</span>
       <div class="ui-tools">
+        <button type="button" class="btn${UI.anReport?' on':''}" data-a="anlReport" aria-pressed="${!!UI.anReport}">${UI.anReport?'배치로 돌아가기':'분석 보고'}</button>
         <details class="analyst-role-help"><summary class="ui-ctl">역할 설명</summary>
-          <div class="list"><p>${anaRuleTxt()}. 새로 오거나 역할을 바꾼 분석원은 30일 동안 효과가 절반입니다.</p>
+          <div class="list"><p>${anaRuleTxt()}. 새로 오거나 역할을 바꾼 분석원은 30일 동안 효과가 절반입니다. 아래의 역할 버튼을 누르거나 분석원을 다른 역할로 끌어 옮길 수 있습니다.</p>
           ${fields.map(([k])=>`<p><b>${AROLE[k].l}</b> ${esc(AROLE[k].d)}</p>`).join('')}</div>
         </details>
-        <button class="btn" data-a="smkGo" data-v="an">스태프 시장 · 분석원 ${available}명</button>
+        <button class="btn" data-a="smkGo" data-v="an" title="분석원 자유 계약 후보 ${available}명">스태프 시장 ${available}명</button>
       </div>
     </header>
-    <div class="an-columns">${columns}</div>
+    ${UI.anReport?anlReports():`<div class="an-jump seg" role="group" aria-label="담당 분야로 이동">${fields.map(([k])=>`<button type="button" data-a="anlJump" data-v="${k}">${AROLE[k].l} ${team.filter(a=>a.role===k).length}</button>`).join('')}</div>
+    <div class="an-columns">${columns}</div>`}
   </div>`;
 }
 function cpCareerView(){
@@ -249,7 +255,7 @@ function clanBox(x){ const L=x.clan||[]; if(!L.length)return '<p class="small mu
   return `<div class="clan"><div class="eyebrow">${esc(x.name)} 사단 ${L.length}명</div><span class="clan-c hd"><b></b><span></span><em>합류 후 지도</em><i></i><em>합류 후 육성</em></span>${L.map(c=>`<span class="clan-c"><b>${CROLE[c.role].l}</b><span>${esc(c.name)}</span>${rchip(c.sk+6)}<i>/</i>${rchip(c.dv+6)}</span>`).join('')}<p class="small muted">연봉 합계 ${money(sum(L.map(c=>c.sal)))} · 함께 오면 지도·육성에 감독 사단 보정이 붙습니다. 같은 자리 기존 코치는 내보내고 남은 연봉의 절반을 줍니다.</p></div>`; }
 
 /* 보조 코치: 시설 4단계 이상 하나마다 1자리(최대 3) */
-function axSec(){ const n=axSlots(), X=G.coachX||[], PC=pcOf(G.user); const pcRows=PC.map(({p,r})=>`<div class="item row between"><span><b>${esc(p.name)}</b> <span class="pill acc">플레잉코치</span> <span class="small muted">보조 ${r.isP?'투수':'타격'}코치 · 육성 ${dv(r.dv)} · 수당 연 ${money(r.sal)}${pcIdleTxt(p,r)?' · '+pcIdleTxt(p,r):pcRegular(p)?' '+tpill('효과 감소','주전이라 효과 줄어듦','warn'):''}</span></span><button class="btn small" data-a="player" data-v="${p.id}">선수 보기</button></div>`).join(''); const rows=pcRows+X.map(c=>`<div class="item row between"><span><b>${esc(c.name)}</b> <span class="small muted">보조 ${axP(c)?'투수':'타격'}코치 · 육성 ${dv(c.dv)} · ${c.yrs}년 · 연 ${money(c.sal)}</span></span>${coachStudyEntry(c,c.id)}<button class="btn small" data-a="fireAsst" data-v="${c.id}">내보내기</button></div>`).join('');
+function axSec(){ const n=axSlots(), X=G.coachX||[], PC=pcOf(G.user); const pcRows=PC.map(({p,r})=>`<div class="item row between"><span><b>${esc(p.name)}</b> <span class="pill acc">플레잉코치</span> <span class="small muted">보조 ${r.isP?'투수':'타격'}코치 · 육성 ${dv(r.dv)} · 수당 연 ${money(r.sal)}${pcIdleTxt(p,r)?' · '+pcIdleTxt(p,r):pcRegular(p)?' '+tpill('효과 감소','주전이라 효과 줄어듦','warn'):''}</span></span><button class="btn small" data-a="player" data-v="${p.id}">선수 보기</button></div>`).join(''); const rows=pcRows+X.map(c=>`<div class="item row between"><span><b>${esc(c.name)}</b> <span class="small muted">보조 ${axP(c)?'투수':'타격'}코치 · 육성 ${dv(c.dv)} · ${c.yrs}년 · 연 ${money(c.sal)}</span></span>${stRenewCell('x:'+c.id,c)}${coachStudyEntry(c,c.id)}<button class="btn small" data-a="fireAsst" data-v="${c.id}">내보내기</button></div>`).join('');
   const cand=axRoom(G.user)>0?(G.cmarket||[]).filter(c=>AX_ROLES.includes(c.role)).sort((a,b)=>b.dv-a.dv).slice(0,5).map(c=>{const years=coachContractYears(c,2);return `<div class="item row between"><span>${esc(c.name)}${obTag(c.ob)} <span class="small muted">${CROLE[c.role].l} 출신 · 육성 ${dv(c.dv)} · 연 ${money(c.sal)}</span></span><button class="btn small primary" data-a="hireAsst" data-v="${c.id}:${years}">${years}년 영입</button></div>`;}).join(''):'';
   return csec('보조 코치',`<p class="small muted">세부 훈련 시설이 4단계 이상인 곳마다 보조 코치 자리가 하나 열립니다. 최대 3자리입니다. 보조 코치는 투수나 타자 성장을 조금 돕습니다. 플레잉코치도 한 자리를 씁니다. 플레잉코치는 33세 이상 우리 선수의 선수 화면에서 '플레잉코치 제안'으로 맡깁니다(비시즌에만, 이 구단 3시즌 이상).</p>${rows||(n?'':'<p class="small muted">아직 열린 자리가 없습니다.</p>')}${cand?`<div class="eyebrow">후보</div>${cand}`:''}`,`<span class="small muted">${X.length+PC.length}/${n}자리</span>`); }
 

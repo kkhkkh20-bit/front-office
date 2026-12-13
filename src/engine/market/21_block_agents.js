@@ -14,7 +14,8 @@ function blockDaily(){ if(!tradeOpen())return; const got=[];
     for(const t of G.teams){ if(t.id===G.user||(G.offers||[]).some(o=>o.from===t.id&&o.get.includes(p.id))||tradeCool(t.id)||R()>(p.urgent?.5:.3))continue; /* 거래 간격 중인 구단은 수락할 수 없는 제안을 보내지 않는다(검수 11-08c) */
       const v=tval(t,p,'in'), need=tradeNeed(t,v*.6); const budget=(v-need)*(p.urgent?.82:1); if(budget<1)continue;
       const W=blkWantOf(p), X=blkAsk(t,budget,W); if(!X)continue; const give=X.give; /* OOTP2 12-02: 지명권·현금 asks (21b_block_want); players as before */
-      { const bo={id:'o'+Math.floor(R()*1e9),from:t.id,give,get:[p.id],...X.ex,exp:period()==='season'?Math.min(G.day+7,tradeDL()):G.day+7,blk:true,day:G.day}; if(offerBlockMsg(bo)||blkRejSkip(bo))continue; /* 수락 때 막힐 제안(상대 정원·샐러리캡)은 보내지 않는다 */ try{ bo.pot=offScoutNote(bo); }catch(e){} G.offers=(G.offers||[]).concat(offerStamp(bo)); if(autoTradeOffer(bo))break; } /* 받은 제안을 부단장에게 맡겼으면 매물 제안도 같은 기준으로(검수 11-09w) */ got.push(`${tfull(t)} → ${p.name}`); break; } }
+      { const bo={id:'o'+Math.floor(R()*1e9),from:t.id,give,get:[p.id],...X.ex,exp:period()==='season'?Math.min(G.day+7,tradeDL()):G.day+7,blk:true,day:G.day}; if(offerBlockMsg(bo,false,true)||blkRejSkip(bo))continue;
+        if(!outgoingOfferAccepted(bo))break; /* 수락 때 막힐 제안(상대 정원·샐러리캡)은 보내지 않는다 */ try{ bo.pot=offScoutNote(bo); }catch(e){} G.offers=(G.offers||[]).concat(offerStamp(bo)); if(autoTradeOffer(bo))break; } /* 받은 제안을 부단장에게 맡겼으면 매물 제안도 같은 기준으로(검수 11-09w) */ got.push(`${tfull(t)} → ${p.name}`); break; } }
   if(got.length)note('트레이드',`트레이드 매물에 새 제안이 왔습니다: ${got.join(', ')}. 트레이드 → 트레이드 매물에서 확인하세요.`); }
 /* cafe 454 (11-27, owner): a rejected offer combination (club + players given + players asked) is never sent again, for listing and
    regular AI offers alike; any change in the players makes it a new offer. A rejected listing offer also keeps that club away from the

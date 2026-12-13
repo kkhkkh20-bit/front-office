@@ -161,7 +161,10 @@ const TRADE_MAX_SAME=2;
 /* 예외: 급매 매물만 받는 거래는 제한 없음(그쪽이 빨리 정리하고 싶다). 맞대결 기간(경기장에서 단장끼리 만난다)에는 30일 간격 없이 시즌 한 번 더(3번까지) */
 /* 거래로 한도(한 시즌 2번)나 30일 간격에 걸린 구단의 받은 제안은 수락할 수 없으니 닫는다(카페 11-09: 수락해도 계속 불발) */
 function offerDropCool(){ G.offers=(G.offers||[]).filter(x=>{ if(!tradeCool(x.from,x.give,x.cash||0,x.pk))return true; offerMailDone(x.id); return false; }); }
-function tradeRecentMsg(ids){ const L=ids.map(id=>G.players[id]).filter(p=>recentTr(p)); return L.length?`${L.map(p=>p.name).join(', ')}: 최근 트레이드 뒤 ${TRADE_COOL}일이 지나야 다시 거래할 수 있습니다.`:''; }
+function tradeRecentMsg(ids,days){
+  return ids.map(id=>G.players[id]).filter(p=>recentTr(p,days)).map(p=>
+    `${p.name}: ${days==null&&!WORLD_BUILD?tradeHoldLabel(p):'최근 트레이드 영입'}`).join(' / ');
+}
 /* me 구단과 tid 구단 사이의 지난 거래({y,d}) */
 function trPairs(x){ const me=x.me??G.user, L=[[me,x.with]]; if(x.tri&&x.tri.b!=null){ L.push([me,x.tri.b]); if(x.tri.ab)L.push([x.with,x.tri.b]); } return L; } /* club pairs one of our trade records covers: a three-way deal (16c_tri_trade) counts with both clubs, and between the two AI clubs when they swapped players */
 function tradesBetween(me,tid){ return (G.trades||[]).filter(x=>trPairs(x).some(([p,q])=>(p===me&&q===tid)||(p===tid&&q===me))).concat((G.lgTrades||[]).filter(t=>(t.a===me&&t.b===tid)||(t.a===tid&&t.b===me))); } /* 누가 운영하든 두 장부(우리 G.trades·AI끼리 G.lgTrades)를 함께 센다: 이직해 온 구단의 올해 AI 시절 거래도, 우리가 떠난 구단의 우리 시절 거래도 한도에 든다(AI 규칙 동등 11-19) */
@@ -332,6 +335,7 @@ function tradeOwnN(){ return (G.trades||[]).filter(x=>x&&x.own&&x.y===G.year&&(x
 function tradeOwnFree(tid,get,cash,pk){ return !!(get&&get.length&&get.every(id=>tradeUrgent(tid,G.players[id]))&&(cash||0)>=0&&!pkNorm(pk).get.length); }
 function tradeOwnBlock(tid,get,cash,pk){ if(G.unemp||tradeOwnFree(tid,get,cash,pk))return ''; const m=tradeOwnMax(), n=tradeOwnN(); return n>=m?`이번 시즌 직접 제안한 트레이드 ${n}건으로 한도(${m}건, 난이도 ${HARD()?'어려움':'보통'})를 채웠습니다. 급매 매물 거래와 다른 구단이 먼저 걸어 온 제안은 계속 받을 수 있습니다. 내년 1월 1일에 다시 열립니다.`:''; }
 function proposeTrade(tid,give,get,cash,pk,opt){
+  if(G.unemp)return {ok:false,msg:'맡은 프로 구단이 없어 트레이드를 할 수 없습니다.'}; /* cafe 12-13 */
   const t=team(tid); cash=Math.round(cash||0); pk=pkNorm(pk);
   const valid=tradePreflight(tid,give,get,cash,pk,true,!!(opt&&opt.ysRoom)); if(!valid.ok)return valid; const {oc0,cc0}=valid; /* opt.ysRoom: 단장이 확인한 우리 육성선수 정리(ysRoomPlan)를 성사될 때 함께 한다 */
   const gmn=`${tfull(t)} ${gmOf(tid).name} 단장`; const nt=negTurn(tid); const ni=negInfo(tid); const sig=tsig(give,get,cash)+pkSig(pk);

@@ -408,3 +408,19 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
  #app .tf-news .tf-t{font-size:12px;width:100%}#app .tf-news .tf-t td,#app .tf-news .tf-t th{padding-left:4px;padding-right:4px}
  #app .tf-news .tf-t td:nth-child(3),#app .tf-news .tf-t td:nth-child(4){white-space:normal;word-break:keep-all}
  #app .tf-news .tf-t td:nth-child(1),#app .tf-news .tf-t td:nth-child(2){white-space:nowrap}}
+
+/* cafe 12-13 마스터쉐프: tryout list. The summary line and filter chips stay put; only the table box scrolls (both ways), with a sticky header,
+   so on a phone the sideways scrollbar sits at the bottom of the visible box instead of under the last of 36 rows. */
+#app .try-wrap>.ws-scroll{display:flex;flex-direction:column;overflow:hidden!important}
+#app .try-wrap>.ws-scroll>.card:first-child{flex:1 1 0;min-height:0}
+#app .try-wrap>.ws-scroll>.card:not(:first-child){flex:none;max-height:30%;overflow:auto}
+#app .try-wrap .card>:not(.m4-w){flex:none}
+#app .try-wrap .card>.m4-w.try-t{flex:1 1 0!important;min-height:160px;overflow:auto!important}
+#app .try-t>table>thead th{position:sticky;top:0;z-index:2;background:var(--head,var(--panel))}
+#app .try-t>table>thead th:is(.m4-n,.m4-s,.m4-nm,.m4-h0,.m4-h1,.m4-h2){z-index:4}
+@media(max-width:699px){
+  #app .ws-panels.ws-stack>.ws-panel.try-wrap{flex:none!important;height:100%!important;overflow:auto!important}
+  #app .ws-panels.ws-stack>.ws-panel.try-wrap>.card:first-child{flex:none!important;height:100%!important;box-sizing:border-box;min-height:0;display:flex;flex-direction:column}
+}
+/* cafe 12-13 다다고: tryout applicants sign only through the tryout until it closes */
+.free-held{font-size:var(--ui-caption);color:var(--muted);margin:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}

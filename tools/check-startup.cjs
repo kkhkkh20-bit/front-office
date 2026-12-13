@@ -5,10 +5,6 @@ const {chromium} = require('playwright');
 const {buildSite} = require('./build-site.cjs');
 const {startSiteServer} = require('./lib/site-server.cjs');
 
-async function acknowledge(page) {
-  const ok = page.locator('.tpn-ok:visible');
-  if (await ok.count()) await ok.click();
-}
 async function checkLoading(page, state) {
   for (const [width,height] of [[1366,768],[390,844],[320,568],[568,320]]) {
     await page.setViewportSize({width,height});
@@ -57,6 +53,10 @@ async function checkLoading(page, state) {
   try {
     browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium'});
     const page = await browser.newPage({viewport: {width: 1366, height: 768}});
+    const closeNotice = async p => {
+      const patch = p.locator('#site-title .tpn-ok, body>.tpn-w .tpn-ok');
+      if (await patch.isVisible()) await patch.click();
+    };
     const requests = [];
     const errors = [];
     page.on('request', r => requests.push(new URL(r.url()).pathname.slice(1)));
@@ -65,7 +65,7 @@ async function checkLoading(page, state) {
     await page.goto(server.url);
     const newGame = page.locator('.fb-menu [data-v="mode"]');
     await newGame.waitFor();
-    await acknowledge(page);
+    await closeNotice(page);
     assert.equal(await page.locator('#boot-status').isVisible(), false);
     for (const width of [1366, 390]) {
       await page.setViewportSize({width, height: width === 390 ? 844 : 768});
@@ -122,6 +122,39 @@ async function checkLoading(page, state) {
     assert.equal(await page.locator('#site-title').count(), 0);
     assert.equal(requests.some(p => p === release.lazy3d || p.endsWith('.glb')), false);
     assert.deepEqual(errors, []);
+    // The website shows Continue before the game bundle has loaded. Keep the slot printed
+    // on the button if another tab changes the active one while scripts are loading.
+    await page.evaluate(async () => {
+      DEMO.on = false;
+      withRng(1213, () => { buildWorld({lite:true}); claimTeam(6); });
+      G.tut = {done:true, step:99};
+      localStorage.setItem(RP_CFG, 'off');
+      for (const id of [1, 2]) {
+        const copy = {...G, slotProbe:id};
+        const info = {...slotInfoOf(copy), name:'테스트 구단 ' + id};
+        if (!await writeSlotConfirmed(id, packJ(JSON.stringify(copy)), info, 0, {forceIDB:true})) throw Error(SAVE_ERR);
+      }
+      setActive(2);
+    });
+    await page.reload();
+    const resume = page.locator('#site-title [data-a="tsCont"]');
+    await resume.waitFor();
+    await closeNotice(page);
+    assert.match(await resume.innerText(), /테스트 구단 2/);
+    const selected = await resume.getAttribute('data-v');
+    await page.evaluate(() => {
+      const meta = JSON.parse(localStorage.getItem('danjang-meta'));
+      meta.active = 1;
+      localStorage.setItem('danjang-meta', JSON.stringify(meta));
+    });
+    await resume.click();
+    await page.waitForFunction(() => !document.getElementById('site-title'));
+    const notice = page.locator('#app .pn-w [data-a="patchOk"]');
+    if (await notice.isVisible()) await notice.click();
+    await page.waitForFunction(() => !UI.title || UI.slotMsg);
+    const opened = await page.evaluate(() => [curSlot(), G?.slotProbe, meta().active]);
+    assert.deepEqual([selected, ...opened], ['2', 2, 2, 2], 'the displayed slot survives delayed boot');
+    assert.deepEqual(errors, []);
     await page.evaluate(() => localStorage.setItem('danjang-meta', JSON.stringify({active:1, slots:{1:{idb:true}}})));
     await page.reload();
     await page.locator('#site-title [data-a="tsCont"]').waitFor();
@@ -130,7 +163,7 @@ async function checkLoading(page, state) {
       userAgent: 'Mozilla/5.0 (Linux; Android 14; KAKAOTALK) AppleWebKit/537.36',
     });
     await embedded.goto(server.url);
-    await acknowledge(embedded);
+    await closeNotice(embedded);
     await embedded.locator('#site-title .inapp [data-v="close"]').click();
     assert.equal(await embedded.locator('#site-title .inapp').count(), 0);
     assert.equal(await embedded.evaluate(() => typeof UI), 'undefined');

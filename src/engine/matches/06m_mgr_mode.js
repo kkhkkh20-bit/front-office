@@ -16,7 +16,7 @@ function mgAsk(MG,info,mk){ const i=MG.n++, L=MG.log; info.gi=MG.gi; if(i<(L.at|
 const mgClean=d=>d&&typeof d==='object'?d:null;
 /* the driver records a decision at the paused ask and moves on */
 function mgLogPut(log,i,d){ if(!log.d)log.d={}; if(d&&typeof d==='object'&&Object.keys(d).length)log.d[i]=d; else delete log.d[i]; log.at=Math.max(log.at|0,i+1); return log; }
-function mgReset(){ CLUTCH=0; RSP0=false; LBIP=null; MGQ=null; BPH=0; } /* after a pause thrown out of simGame0 */
+function mgReset(){ PSG=0; CLUTCH=0; RSP0=false; LBIP=null; MGQ=null; BPH=0; } /* after a pause thrown out of simGame0 */
 const mgMine=(MG,s)=>!!MG&&MG.sd===s;
 const mgMan=(MG,s,k)=>!!MG&&MG.sd===s&&MG.so[k]==='m';
 /* manual pitching: the AI does not change our pitcher (half-start, pitch limit, blow-up, late fire) until the safety cap */

@@ -55,11 +55,11 @@ function traitPlayerBody(p){
   const tid=ME(), view=traitVisibility(p,tid);
   const rows=view.styles.map(k=>{
     const key='play-style:'+p.id+':'+k;
-    return `<details class="trait-line" data-k="${key}"${UI.open[key]?' open':''}><summary>${TRAIT_TEXT[k][0]}</summary>${traitDescription(k,p)}</details>`;
+    return `<details class="trait-line" data-k="${key}"${UI.open[key]?' open':''}><summary>${TRAIT_TEXT[k][0]}</summary>${traitDescription(k,p)}<button type="button" class="lnk trait-book-go" data-a="traitBookGo" data-v="${k}">특성 도감에서 보기</button></details>`;
   }).join('');
   const reports=traitLearned(p,tid).filter(r=>r.s!=='club').slice().reverse();
   const history=(p.styHistory||[]).filter(r=>traitOwn(p,tid)||r.tid===tid).slice().reverse();
-  return `<header><h3>특성</h3></header><div class="trait-body">
+  return `<header><h3>특성</h3><button type="button" class="tc-i" data-a="traitBookGo" data-v="${view.styles[0]||''}">특성 도감</button></header><div class="trait-body">
     ${rows}${view.hidden?`<p>${traitHiddenLabel(view.hidden)}</p>`:rows?'':'<p>두드러진 특성 없음</p>'}
     ${reports.length?`<details class="trait-log" data-k="trait-reports:${p.id}"${UI.open['trait-reports:'+p.id]?' open':''}><summary>특성 관찰 보고</summary><ul>${reports.map(r=>`<li>${dsh(r.d)} · ${TRAIT_SOURCE[r.s]} · ${TRAIT_TEXT[r.k][0]}</li>`).join('')}</ul></details>`:''}
     ${history.length?`<details class="trait-log"><summary>특성 이력</summary><ul>${history.map(r=>`<li>${r.y}년 · ${r.g?'습득':'소실'} · ${TRAIT_TEXT[r.k][0]}. ${esc(TRAIT_STORIES[r.c])}</li>`).join('')}</ul></details>`:''}
@@ -91,7 +91,7 @@ function traitBook(){
     }
   }
   return `<section class="ws-own trait-book" aria-label="특성 도감"><div class="trait-book-heading"><h2>특성 도감</h2><p>다른 구단 선수는 발견한 특성만 리그 보유자 수에 포함합니다.</p></div>
-    <div class="trait-book-body ui-scroll" role="region" aria-label="특성 목록" tabindex="0">${Object.entries(entries).map(([k,{n,own}])=>`<section class="card trait-book-card">
+    <div class="trait-book-body ui-scroll" role="region" aria-label="특성 목록" tabindex="0">${Object.entries(entries).map(([k,{n,own}])=>`<section class="card trait-book-card${UI.traitFocus===k?' on':''}" id="tb-${k}">
       <header><h3>${TRAIT_TEXT[k][0]}</h3><span>리그 ${n}명</span></header><div class="trait-body">${traitDescription(k)}
       <div class="trait-owners"><b>우리 구단 ${own.length}명</b>${own.map(p=>`<button type="button" class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`).join('')}</div></div>
     </section>`).join('')}</div></section>`;

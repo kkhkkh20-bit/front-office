@@ -21,7 +21,22 @@
    display:flex;align-items:center;gap:var(--space-1);margin:0!important;font-size:var(--fs-title)!important;
    color:var(--ink)!important;line-height:var(--h-ctl);font-weight:700;
  }
- #sheet .pf-board .pf-attribute-grid{gap:var(--space-2)}
+ #sheet .pf-board .pf-attribute-grid{
+   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:var(--space-2);
+ }
+ #sheet .pf-board .pf-attribute-grid.pit{grid-template-columns:minmax(0,.86fr) minmax(0,1.23fr) minmax(0,1fr)!important}
+ #sheet .pf-board .pf-attribute-row .pf-ar:empty{display:none}
+ #sheet .pf-board .pf-attribute-row>span:first-child{
+    white-space:normal!important;overflow:visible;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere;
+ }
+ #sheet .pf-board .pf-attribute-row.text b.pf-score{
+    font-size:var(--fs-body)!important;white-space:normal!important;
+    word-break:keep-all;text-align:right;overflow-wrap:anywhere;
+ }
+ @media(max-width:599px){
+   #sheet .pf-board .pf-attributes .pf-attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+   #sheet .pf-board .pf-attribute-grid .pf-attribute-column:nth-child(3){display:contents}
+ }
  #sheet .pf-board .pf-attribute-column{min-width:0}
  #sheet .pf-board .pf-attribute-group{margin:0 0 var(--space-2)}
  #sheet .pf-board .pf-attribute-group:last-child{margin-bottom:0}
@@ -35,7 +50,7 @@
    border:0;border-bottom:1px solid var(--fr-line);font-variant-numeric:tabular-nums;
  }
  #sheet .pf-board .pf-attribute-row:hover{background:var(--fr-hover)}
- #sheet .pf-board .pf-attribute-row .pf-score{font-size:var(--fs-body);line-height:var(--h-tag)}
+ #sheet .pf-board .pf-attribute-row .pf-score{font-size:var(--fs-rating);line-height:var(--h-tag)}
  #sheet .pf-board .pf-attribute-row.text :is(span,.pf-score){font-size:var(--fs-ctl);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
  #sheet .pf-board .pf-rp-note>span{font-size:var(--fs-ctl);color:var(--muted)!important}
  #sheet .pf-board .pf-rp-note>p{margin:0;font-size:var(--fs-body);line-height:var(--h-tag);word-break:keep-all;overflow-wrap:anywhere}
@@ -73,15 +88,15 @@
  #sheet .pf-board .pf-rp-note{margin:0!important;padding:var(--space-1) 0!important}
  #sheet .pf-board .pf-report .pf-rp-note>p{font-size:var(--fs-body)!important;line-height:var(--h-tag)!important}
  #sheet .pf-board .pf-rp-note>span{font-size:var(--fs-ctl)!important}
- #sheet .pf-board .pf-attribute-row{padding:1px var(--space-1)!important;font-size:var(--fs-body)!important}
- #sheet .pf-board .pf-attribute-row.text{font-size:var(--fs-ctl)!important}
- #sheet .pf-board .pf-score{font-size:var(--fs-body)!important}
+ #sheet .pf-board .pf-attribute-row{padding:1px var(--space-1)!important;font-size:var(--fs-attribute)!important}
+ #sheet .pf-board .pf-attribute-row.text{font-size:var(--fs-body)!important}
+ #sheet .pf-board .pf-score{font-size:var(--fs-rating)!important}
  #sheet .pf-board .pf-attribute-row.text .pf-score{
    font-size:var(--fs-ctl)!important;max-width:58%!important;flex:0 0 auto;
    white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
    word-break:keep-all;overflow-wrap:anywhere;line-height:var(--h-icon)!important;
  }
- #sheet .pf-board .pf-attribute-group h3{line-height:var(--h-ctl)!important;padding:0 var(--space-1)!important}
+ #sheet .pf-board .pf-attribute-group h3{font-size:var(--fs-body)!important;line-height:var(--h-ctl)!important;padding:0 var(--space-1)!important}
  @media(min-width:1100px){
    #sheet .pf-screen .detail-acts{gap:var(--space-1);align-items:center}
    #sheet .pf-screen .people-navigation:has(.detail-acts) .ps-nav{margin-inline:0 auto!important}
@@ -89,8 +104,8 @@
    #sheet .pf-market-acts .btn b{font-size:inherit}
    #sheet .pf-board{
      display:grid!important;align-items:stretch;height:auto!important;padding:0 0 var(--space-2)!important;
-     grid-template-columns:minmax(12rem,1.1fr) minmax(0,1.85fr) minmax(0,1.14fr) minmax(0,1.47fr)!important;
-     grid-template-rows:minmax(0,1.26fr) minmax(0,.8fr) minmax(0,1fr)!important;
+     grid-template-columns:minmax(12rem,1.12fr) minmax(0,2.6fr) minmax(0,1.1fr) minmax(0,1.3fr)!important;
+     grid-template-rows:minmax(0,1.37fr) minmax(0,.9fr) minmax(0,.88fr)!important;
      grid-template-areas:"person skills chart state" "person skills field report" "person stats stats report";
    }
    #sheet .pf-board :is(.pf-sidebar,.pf-main,.pf-main-top,.pf-insights){display:contents!important}
@@ -156,7 +171,7 @@
    #sheet .pf-board .pf-attribute-row{padding-inline:var(--r-sm)!important}
  }
  @media(min-width:1100px) and (min-height:675px) and (max-height:764px){
-   #sheet .pf-board{grid-template-rows:minmax(242px,1.26fr) minmax(136px,.8fr) minmax(0,1fr)!important}
+   #sheet .pf-board{grid-template-rows:minmax(230px,1.4fr) minmax(136px,.9fr) minmax(0,.81fr)!important}
  }
  @media(max-width:1099px){
    #sheet .pf-identity{display:contents!important}
@@ -298,7 +313,7 @@
 #sheet .pf-masthead .pf-name .eyebrow>.badge{width:var(--h-icon)!important;height:var(--h-icon)!important;object-fit:contain}
 #sheet .pf-board .pf-person-facts{word-break:keep-all}
 #sheet .pf-board .pf-fm-name .ui-country{white-space:nowrap}
-@media(min-width:1100px) and (max-height:765px), (min-width:1100px) and (max-width:1230px){
+@media(min-width:1100px){
  #sheet .pf-signal{gap:var(--space-1);padding:0 var(--space-1)}
  #sheet .pf-signals{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
  #sheet .pf-signal .pf-signal-title{min-width:0}

@@ -3,6 +3,7 @@
 :root{
  --h-ctl:24px;--h-bar:30px;--h-tag:18px;--h-icon:16px;--h-touch:44px;
  --page-x:var(--space-3);--page-y:var(--space-2);--h-toolbar:32px;
+ --hairline:1px;--h-compact-touch:34px;--fs-attribute:14px;--fs-rating:16px;--face-xs:20px;--badge-mini:13px;--fs-lead:18px;
  --h-person-row:32px;--face-sm:24px;--face-md:44px;--face-profile:96px;--h-identity:112px;--h-person-key:70px;
  --r:3px;--r-sm:2px;--fs-ctl:12px;--fs-body:13px;--fs-title:15px;
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
@@ -599,3 +600,47 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  :is(#app,#sheet) .fo-skins .fo-skin:focus-visible{outline:2px solid var(--focus)!important;outline-offset:1px!important}
 }
 @media(hover:hover){.fo-skin:hover .fo-skin-name{color:var(--info)}}
+
+/* The action that unlocks the founding draft uses the shared full touch target. */
+#app .fd-go .fd-gob{--h-ctl:var(--h-touch);--fs-ctl:var(--fs-title)}
+#toast.toast-error{width:max-content;max-width:min(44rem,calc(100% - 32px));overflow-wrap:anywhere}
+#toast.toast-error::before{content:"!";color:#371818;background:#ffb4aa;font-weight:700}
+
+/* sponsor-1213: grouped sponsor table (group column, group filter chips), company info list, no accent bars on offer groups */
+#app .sp-fr{gap:var(--sp-2,8px);align-items:center;flex-wrap:wrap;margin:0 0 var(--sp-1,4px)}
+#app .sp-f{gap:var(--sp-1,4px);flex-wrap:wrap}
+#app .sp-f>button:not(#_){height:var(--h-ctl);min-height:var(--h-ctl);padding:0 var(--sp-2,8px);font-size:var(--fs-ctl);border:0;background:transparent;color:var(--muted,#93a3b4)}
+#app .sp-f>button.on:not(#_){background:var(--fr-chip);color:#fff}
+#app .spt td.sp-g{white-space:nowrap;padding-left:var(--sp-1,4px);padding-right:var(--sp-1,4px);color:var(--muted,#93a3b4);font-size:var(--fs-ctl)}
+#app .spo-g{border-left:0;padding-left:0}
+@media (max-width:699px){#app .spt td.sp-g{display:inline-block;padding-right:var(--sp-2,8px)}}
+#app .spt td.sp-s b,#app .spt td.sp-n{white-space:nowrap}
+#app .spt td .spd{display:inline-block;margin:0 0 0 var(--sp-1,4px)}#app .spt td .spd[open]{display:block}
+#app .spt td{padding-top:var(--sp-1,4px);padding-bottom:var(--sp-1,4px)}
+@media (min-width:700px){#app .ws-panels:has(.spt){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+#app .spt td.num,#app .spt td.sp-e,#app .spt td .lnk{white-space:nowrap}
+/* Keep the title slot surface and the other-actions menu usable at either width. */
+.save-slot{position:relative;overflow-wrap:anywhere}
+.save-slot .slot-act{position:static}
+.save-slot[data-continue-slot]{cursor:pointer}
+.save-slot .slot-act>.slot-more{z-index:1}
+/* A later row's ellipsis used to intercept taps on the open menu. */
+.save-slot .slot-act>.slot-more[open]{z-index:2}
+.save-slot .slot-more>summary{min-width:var(--h-ctl);height:var(--h-ctl);font-size:var(--fs-ctl);border-radius:var(--r)}
+.save-slot .slot-more>.slot-menu{left:auto;right:0}
+.save-warning{font-size:var(--fs-body);overflow-wrap:anywhere}
+.save-warning>.wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.save-warning p{margin:0}
+.save-conflict>.wrap{gap:6px 12px}
+.save-conflict .row{flex-wrap:wrap}
+/* The title and a preceding alert share the viewport, including on a phone. */
+#app:has(>#save-status:not(:empty)+.fb-title){display:flex;flex-direction:column;min-height:calc(100svh / var(--z,1))}
+#save-status:not(:empty)+.fb-title{flex:1;min-height:auto;padding-top:calc(20px + env(safe-area-inset-top))}
+#save-status:not(:empty)+.fb-title .fb-wordmark{max-width:420px}
+#save-status:not(:empty)+.fb-title .fb-brand{margin-bottom:16px}
+.fb-title-content>.note{margin-top:10px;overflow-wrap:anywhere}
+.slots>[data-slot-warning]{margin:0;overflow-wrap:anywhere;border-left-color:var(--warn)}
+@media(min-width:1100px){
+  #app:has(>#save-status:not(:empty)+.gut){display:flex;flex-direction:column;height:calc(100dvh / var(--z,1))}
+  #app>#save-status:not(:empty)+.gut{flex:1;min-height:0}
+}

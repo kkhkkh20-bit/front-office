@@ -51,9 +51,9 @@ function ysQuickItem(p){ if(!p||p.foreign||p.joinY>G.year)return null; let why='
 /* On a compact full profile, the same jump already lives next to salary. */
 function quickActs(p,hasExtensionButton=false){
   const d=G.draft;
-  if(p.prospect){ const b=[]; if(d&&!d.done&&d.picks[d.cur].tid===G.user)b.push(`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
+  if(p.prospect){ const b=[]; if(d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user)b.push(`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
   let main=null; const M=[];
-  if(p.team===G.user&&!(p.joinY>G.year)){
+  if(p.team===G.user&&!G.unemp&&!(p.joinY>G.year)){ /* cafe 12-13: no pro-club authority while out of a job (HS director included) */
     const talk={a:'jump',v:'bond',l:'면담'}, ext=!hasExtensionButton&&canExtend(p)?{a:'jump',v:'ext',l:'연장 협상'}:null;
     const tmp=p.foreign==='용병'&&typeof fTmpErr==='function'&&!fTmpErr(G.user,p)?{a:'fTmpStart',v:p.id,l:'부상 대체 외국인 고르기'}:null; /* 6주 이상 다친 외국인 화면에서 바로(카페 피드백 11-08) */
     main=tmp||(ext&&extSoon(p)?ext:talk);
@@ -130,7 +130,7 @@ function powerMap(){
 /* act {l,a,v} (12-06y): one button inside the toast (e.g. open the full list); the toast stays clickable a little longer */
 function toast(t,act){ let el=document.getElementById('toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.setAttribute('role','status'); document.body.appendChild(el); } el.textContent=t; try{ josaFix(el); }catch(e){}
   if(act&&act.a){ const b=document.createElement('button'); b.className='btn small'; b.dataset.a=act.a; if(act.v!=null)b.dataset.v=String(act.v); b.textContent=act.l||'열기'; el.appendChild(document.createTextNode(' ')); el.appendChild(b); }
-  el.classList.toggle('act',!!(act&&act.a)); el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on','act'),act&&act.a?5000:2400); }
+  el.classList.toggle('toast-error',!!act?.error); el.classList.toggle('act',!!(act&&act.a)); el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on','act'),act&&act.a?5000:2400); }
 /* 설명 문단은 기본으로 보인다. 익숙해지면 ? 버튼으로 숨긴다 */
 function helpOn(){ try{ return localStorage.getItem('danjang-help')==='1'; }catch(e){ return false; } } /* 기본은 설명을 접고 ⓘ로 */
 /* 설명 문단은 화면에서 접고 ⓘ로 바꾼다: 같은 카드의 제목 옆에 ⓘ 하나, 누르면 말풍선. '?' 버튼을 켜면 예전처럼 펼쳐 보인다 */

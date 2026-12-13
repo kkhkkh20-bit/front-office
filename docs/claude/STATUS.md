@@ -2,9 +2,32 @@
 
 Updated 2026-12-13.
 
-## codex-ui-1213
+- Staff renewals and mobile UI checks in HANDOFF.md.
 
-- [UI standard](UI-FRAME.md), [checks and photos](UI-QA-1213.md). UI P2, five skins and custom backgrounds. Local.
+- UI frames, five skins, player and staff pages, facility views. See [UI standard](UI-FRAME.md) and [QA](UI-QA-1213.md).
+
+## staff-ui-1213-ready
+
+- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+
+## fopatch-skip-1213-ready
+
+- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
+
+## codex-qc-1213
+
+- [Live QC, main merges and repro steps](qc-1213.md). See the last dated checkpoint for save, trade and editor fixes.
+
+## cash-flat-1213-ready
+
+- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j fail on main too.
+
+## stat-real-1213-ready
+
+- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+## save-safety-1213-ready
+
+- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
 
 ## review2-records-1213-ready
 
@@ -16,7 +39,7 @@ Updated 2026-12-13.
 
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
 
 ## main-green-1212-ready
 
@@ -32,15 +55,15 @@ Updated 2026-12-13.
 
 ## kit-crest-1212-ready
 
-- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Checks passed except 3 known 12-11 failures.
+- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Requested checks passed. Extra 12-11 has three known failures.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
 
 ## war-drs-1212-ready
 
-- Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
+- [WAR by DRS](war-drs-1212.md) on a6948ceb. Older seasons keep * values. Build/static, DRS 4/4 and 11-09b 34/34 passed. 기록/수비/12-11 failures shared with main. Only open+40 WAR news differed, equal RNG calls.
 
 ## rest-rule-fix-1212-ready
 
@@ -48,15 +71,12 @@ Updated 2026-12-13.
 
 ## sal-grv-ext-1212-ready
 
-- Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. See HANDOFF.md for mail and checks.
+- 187a92b6b → 0aaf65ad9. A signed raise immediately eases salary grievance for both user and AI. Mail explains the effect. Checks in HANDOFF.md.
 
-## delegate-check-1212-ready
+## delegate-defaults-1213-ready
 
-- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
+- [Easy delegation](delegate-defaults-1213.md) for draft, vacant manager and roster/YS limits. AI rules and keyed RNG. Blocks 22→0 in 3×5 seasons. Same-output passed. Other failures shared with main.
 
-## review89-fix-1212-ready
-
-- Landed in 2c87fde4a. See HANDOFF.md for checks and RNG.
 
 ## scout-lock-1212-ready
 
@@ -68,19 +88,15 @@ Updated 2026-12-13.
 
 ## editor-bulk-1212-ready
 
-- Based on main 284746033, implementation 898159ef1. The editor exports one current-save club and previews ID-only spreadsheet edits. A real apply marks the save and retains ladder exclusion. Verification and captures are in HANDOFF.md.
+- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
 
 ## pitch-calib-1212-ready
 
-- Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
+- [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
 
-- prospect-1212-ready: [prospect report](prospect-1212.md).
+## screens-1213-ready
 
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
-
-## trait-show-1212-ready
-
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
 
 ## fgn-guide-1212-ready
 

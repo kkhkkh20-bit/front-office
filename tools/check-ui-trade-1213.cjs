@@ -4,9 +4,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {reviewBrowser,reviewMeasure}=require('./ui-review-1213.cjs');
 
 function seedOffers(){
+  // New saves can delegate offers, and clubs at the registration limit
+  // cannot take a player just for a pick. Keep pick requests and ask for
+  // player packages too, without bypassing eligibility or acceptance rules.
+  autoSet('tro',false);
   const core=myCoreIds();
   const mine=domestic(G.user).filter(p=>!core.has(p.id)&&!p.ys&&!hasNtc(p)&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4);
-  for(const p of mine){blockAdd(p.id);p.urgent=true;setBlkWant(p.id,'pick',null);}
+  for(const [i,p] of mine.entries()){blockAdd(p.id);p.urgent=true;setBlkWant(p.id,i<2?'pick':'any',null);}
   for(let i=0;i<6&&!G.offers.length;i++)withRng(77+i,()=>blockDaily());
   const others=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.ys&&!p.foreign&&!p.aiListed&&p.r).slice(0,3);
   others.forEach((p,i)=>{p.aiListed=true;p.aiLd=G.day-i-2;p.aiUrg=i===0;});

@@ -17,7 +17,8 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
     const p=Object.values(G.players).find(p=>p.team===G.user&&!p.foreign&&!(p.joinY>G.year));p.age=24;p.mil=null;
     A.go('roster:list');UI.seg='bat';UI.rscope='all';UI.rsea='car';UI.rpos={bat:'IF',pit:'all'};UI.rlayout='table';render();
     const sc=G.scouts[0];if(sc){sc.role='pro';sc.region=teamScoutReg(0);sc.skill=5;}
-    const own=JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,UI.rcols]);
+    // Session-only → device-local public presets. Only the public:pit key should change.
+    const own=JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,{...UI.rcols,'public:pit':publicRosterColumns('pit','pay')}]);
     A.teamInspect(0);A.teamInspectTab('roster');
     return {mil:p.id,own,year:G.year,foreign:ovClubPlayers('MLB',0,G.year).length};
    });
@@ -67,12 +68,17 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    assert.ok(await ov.locator('.ov-public-player').count()>0);assert.ok(await ov.locator('.ov-public-player .ov-player-portrait img').count()>0,'overseas rows have actual portrait components');
    await ov.locator('[data-a="ovClubKind"][data-v="P"]').click();assert.ok(await ov.locator('[data-ov-player]').count()>0);
    const ovrow=ov.locator('.ov-public-player').first(),ovid=await ovrow.getAttribute('data-v');await ovrow.click();await page.locator('.ov-player-card').waitFor();assert.equal(await page.evaluate(()=>String(UI.person)), 'ovp:'+ovid);
-   // Back moved to the top bar on PC and remains in the detail sheet on phones.
-   await page.locator('#sheet [data-a="detailBack"]:visible,#app .fmtop [data-a="fmBack"]:visible').first().click();await ov.waitFor();
+   // The desktop shell's back arrow replaced the in-sheet action on 12-04.
+   await page.locator('#sheet [data-a="detailBack"]:visible, [data-a="fmBack"]:visible').first().click();await ov.waitFor();
    await page.locator('.ov-player-card').waitFor({state:'detached'});
-   if(await ov.locator('.ov-filt-det:not([open])').count())await ov.locator('[data-a="ovFiltFold"]').click();
-   await ov.locator('[data-list-action="ovClubLayout"]').selectOption('composition');await ov.locator('.ov-public-composition').waitFor();assert.match(await ov.locator('.ov-public-composition-note').innerText(),/타순|구성/);await fit('overseas composition');await shot('overseas-depth');
-   await ov.locator('[data-list-action="ovClubLayout"]').selectOption('list');await ov.locator('[data-a="ovClubKind"][data-v="all"]').click();await fit('overseas');await shot('overseas');
+   // On a phone this selector now lives inside the Search Options disclosure.
+   const ovLayout=async value=>{
+     const select=ov.locator('[data-list-action="ovClubLayout"]');
+     if(!await select.isVisible())await ov.locator('.ov-filt-det>summary').click();
+     await select.selectOption(value);
+   };
+   await ovLayout('composition');await ov.locator('.ov-public-composition').waitFor();assert.match(await ov.locator('.ov-public-composition-note').innerText(),/타순|구성/);await fit('overseas composition');await shot('overseas-depth');
+   await ovLayout('list');await ov.locator('[data-a="ovClubKind"][data-v="all"]').click();await fit('overseas');await shot('overseas');
    await page.keyboard.press('Escape');check('Overseas portraits, exact player/back links, public composition, list controls');
 
    await page.evaluate(()=>{UI.rosterTeam=null;A.go('roster:list');});
@@ -192,8 +198,19 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    await page.evaluate(()=>A.go('trade:sell'));await page.locator('select[data-list-action="itab"]').filter({has:page.locator('option[value="tsv:value"]')}).selectOption('tsv:listed');
    assert.match(await page.locator('main.content').innerText(),/우리 매물/);
    await page.evaluate(()=>A.go('trade:block'));assert.match(await page.locator('main.content').innerText(),/받은 제안/);
-   // The report stays in the same toolbar on desktop and mobile.
+   // Desktop disclosure -> shared menu. Keep all history hit targets inside the viewport.
    await page.locator('.trade-workspace>.trade-task-tools>.trade-extra>[data-mmenu]').click();
+   const historyMenu=page.locator('.trade-extra .mmenu-p');
+   await historyMenu.waitFor({state:'visible'});
+   assert(await historyMenu.evaluate(el=>{
+     const b=el.getBoundingClientRect();
+     return b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1;
+   }),'the trade history menu must be on-screen');
+   assert(await historyMenu.evaluate(el=>[...el.querySelectorAll('button')].every(b=>{
+     const r=b.getBoundingClientRect();
+     return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   })),'history and market news buttons must be clickable');
+   await shot('trade-history-menu');
    await page.locator('.trade-extra .mmenu-p [data-v="trade:report"]').click();
    assert.match(await page.locator('main.content').innerText(),/우리 트레이드 성적표/,'compact history menu remains reachable');
    assert.equal(await page.evaluate(()=>JSON.stringify(UI.trade)),draft,'navigation preserves player/cash draft');

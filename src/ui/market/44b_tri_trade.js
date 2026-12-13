@@ -10,7 +10,7 @@ function triView(){ const T=UI.tri, U=G.user, ai=G.teams.filter(t=>t.id!==U);
   const live=l=>{ const p=G.players[l.pid]; return p&&triClubs().includes(p.team)&&triClubs().includes(l.to)&&l.to!==p.team; }; T.legs=(T.legs||[]).filter(live);
   const head=`<div class="trade-partner"><button class="btn small" data-a="triClose">‹ 일반 트레이드</button><b>삼각 트레이드</b></div>`;
   const clubRow=(k,cur,L)=>`<div class="chips tri-clubs" role="group">${L.map(t=>`<button data-a="${k}" data-v="${t.id}" class="${cur===t.id?'on':''}" aria-pressed="${cur===t.id}">${badge(t.id,14)} ${esc(tnick(t))}</button>`).join('')}</div>`;
-  const pickCard=`<section class="card" data-wsl="상대 구단"><div class="eyebrow">상대 구단 두 곳</div><p class="small muted">세 구단이 한 번에 주고받습니다. 선수는 원소속 구단에서 최종 구단으로 한 번만 옮기며, 옮긴 선수는 보통 트레이드처럼 30일 동안 다시 트레이드할 수 없습니다. 두 상대 단장이 모두 받아들여야 성사됩니다.</p>
+  const pickCard=`<section class="card" data-wsl="상대 구단"><div class="eyebrow">상대 구단 두 곳</div><p class="small muted">세 구단이 한 번에 주고받습니다. 선수는 원소속 구단에서 최종 구단으로 한 번만 옮기며, 일반·삼각 트레이드로 영입한 선수는 같은 시즌에 다시 트레이드할 수 없습니다. 두 상대 단장이 모두 받아들여야 성사됩니다.</p>
     <div class="small muted">첫째 구단</div>${clubRow('triA',T.a,ai)}<div class="small muted">둘째 구단</div>${clubRow('triB',T.b,ai.filter(t=>t.id!==T.a))}</section>`;
   if(T.b==null)return head+pickCard;
   const lbl=t=>t===U?'우리 구단':tshort(t);

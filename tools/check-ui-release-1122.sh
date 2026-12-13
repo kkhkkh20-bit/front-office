@@ -20,6 +20,8 @@ node tools/check-staff-photo-hd-1124.cjs
 node tools/check-foreign-photo-1124.cjs
 node tools/check-roster-dropdown-search-1123.cjs
 node tools/check-roster-count-ui-1120.cjs
+node tools/check-player-status-assets-1123.cjs
+node tools/check-public-rosters-1124.cjs
 ROSTER_UX_OUT="${ROSTER_UX_OUT:-artifacts/roster-ux-1123}" node tools/check-roster-ux-1123.cjs
 node tools/check-face-cooldown.cjs
 QUICK=1 HIDDEN=0 W=1366 node tools/check-ui.js

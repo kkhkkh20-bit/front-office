@@ -14,7 +14,7 @@ function titleMarkup(ui, engine) {
   const context = {
     UI: {}, G: null, meta: () => ({slots: {1: {name: '저장된 게임'}}}),
     NOT_AFFIL: '', LADDER_ON: ladder[1] === 'true', GAME_VER: version[1],
-    FEEDBACK_URL: feedback[1], contSlot: () => 1, worldEarly() {},
+    FEEDBACK_URL: feedback[1], titleResumeSlot: () => 1, slotIsLive: () => false, worldEarly() {},
     cupEventOn: () => false, inFrame: () => false, esc: value => value,
   };
   const source = cafe[0] + '\n' + ui.slice(first, next) + '}\nstartScreen0()';
@@ -116,14 +116,22 @@ function prepareTitle(scripts, fontURL) {
   const continueButton = shell.querySelector('[data-a="tsCont"]');
   const newButton = shell.querySelector('[data-v="mode"]');
   try {
-    const meta = JSON.parse(localStorage.getItem('danjang-meta') || 'null');
-    const slots = meta?.slots || {};
-    const slot = slots[meta?.active] || Object.values(slots).find(Boolean);
-    const saved = slot ||
-      Object.keys(localStorage).some(key => /^danjang-v4(?:-s(?:[1-9]|10))?$/.test(key));
-    if (saved) {
+    const raw = localStorage.getItem('danjang-meta');
+    let meta;
+    try { meta = JSON.parse(raw); } catch { /* Numbered local saves can still be recovered by the game. */ }
+    const slots = meta?.slots && !Array.isArray(meta.slots) ? meta.slots : {};
+    // Bind the displayed save before the game bundle loads. Reading storage keys
+    // avoids loading large slot bodies into the lightweight title page.
+    const keys = new Set(Object.keys(localStorage));
+    const ids = Array.from({length: 10}, (_, i) => i + 1);
+    const order = ids.includes(meta?.active) ? [meta.active, ...ids] : ids;
+    const id = order.find(n => keys.has('danjang-v4-s' + n) || (slots[n]?.idb && !slots[n].lost));
+    if (id || keys.has('danjang-v4')) {
+      const slot = slots[id];
       const label = [slot?.name, slot?.date].filter(x => typeof x === 'string' && x).join(' · ');
-      if (label) continueButton.querySelector('span').textContent = label;
+      if (id) continueButton.dataset.v = String(id);
+      else delete continueButton.dataset.v; // A legacy unnumbered save is assigned a slot at boot.
+      continueButton.querySelector('span').textContent = label || (id ? '슬롯 ' + id : '저장된 게임');
       continueButton.hidden = false;
     }
   } catch (error) { /* Save access is checked again by the game. */ }
@@ -177,7 +185,7 @@ function prepareTitle(scripts, fontURL) {
     const target = Array.from(document.querySelectorAll('#app [data-a]')).find(el =>
       el.dataset.a === action.a && el.dataset.v === action.v);
     if (target) target.click();
-    else if (action.a === 'tsCont') A.tsCont();
+    else if (action.a === 'tsCont') A.tsCont(action.v);
     else if (action.v === 'cuphof') A.tsGo('cuphof');
   }
   function open() {
