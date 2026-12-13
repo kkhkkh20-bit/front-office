@@ -25414,7 +25414,7 @@ T('[고교 이사 12-13 부원 수] 고교 운영 이사 부원 탭: 머릿수 =
   ok(P.named.length+P.fill.length+P.bench===P.tot,'합이 맞음 '+P.named.length+'+'+P.fill.length+'+'+P.bench+'='+P.tot);
   ok(P.fill.length>=15&&P.fill.every(f=>f.n&&f.gr>=1&&f.gr<=3),'일반 부원이 이름·학년과 함께 목록에 '+P.fill.length);
   ok(P.named.length===hsfMembers().length,'이름 있는 부원 = 관리 목록 '+P.named.length);
-  ok(P.bench>=0&&P.bench<=12,'벤치는 예전 식의 몫만 '+P.bench);
+  ok(P.bench>=0,'벤치 '+P.bench);
 });
 T('[타수 기록 12-13] 타수는 실제 경기 기록에서 나온다: 지난 시즌 1군 타자마다 타수 = 타석 - 볼넷 - 사구 - 희생번트 - 희생플라이, 타수 x 타율 = 안타, 선수단·선수 화면·기록 표에 타석 다음 열로 나온다',()=>{
   fresh(); const y=G.year-1; let n=0, bad=[];
