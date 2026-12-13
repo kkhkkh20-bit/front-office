@@ -24547,6 +24547,9 @@ T('[타수 기록 12-13] 타수는 실제 경기 기록에서 나온다: 지난 
   const rt=globalThis.__src1205k('src/ui/players/36_roster_tab.js'), ps=globalThis.__src1205k('src/ui/players/39_player_sheet.js'), st=globalThis.__src1205k('src/ui/league/16i_stats_tables.js');
   ok(rt.includes("['pa','타석'],['ab','타수']")&&rt.includes("['g','pa','ab','avg'")&&rt.includes('ab:h.ab||0'),'선수단 열 순서·값');
   ok(ps.includes('<th>타석</th><th>타수</th>')&&ps.includes('<td>$'+'{h.ab||0}</td>'),'선수 화면 시즌 표');
+  /* cafe follow-up 12-13: 통산 rows too (postseason 통산 row, departed-player table) */
+  ok(ps.includes('<td>$'+'{o.pa||0}</td><td>$'+'{o.ab||0}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>타점</th>'),'포스트시즌 통산 줄 타수');
+  ok(ps.includes('<td>$'+'{r.pa||0}</td><td>$'+'{ab}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th>'),'떠난 선수 기록 타수');
   ok(st.includes("['pa','PA'],['ab','AB']")&&st.includes('ab:h.ab||0'),'기록 표 AB 열');
 });
 
