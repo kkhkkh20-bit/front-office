@@ -344,7 +344,8 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
 function edrMoveWhy(p,to){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.prospect||p.fdPool)return '드래프트 대상 선수는 옮길 수 없습니다.'; if(p.foreign)return '외국인 선수는 아직 옮길 수 없습니다(보유 한도 규칙).';
   if(p.ovsWait||p.retAsk||p.wv)return '지금 상태(해외 진출·은퇴 의사·웨이버)에서는 옮길 수 없습니다.'; if(G.fa&&!G.fa.closed&&(G.fa.pool||[]).includes(p.id))return 'FA 시장에 나온 선수는 시장이 끝난 뒤 옮길 수 있습니다.';
   if(to!=null&&!G.teams[to])return '구단을 찾을 수 없습니다.'; if((p.team??null)===(to??null))return '이미 그 구단 소속입니다.'; if(p.team==null&&!isFree(p))return '이 선수는 지금 옮길 수 없습니다.';
-  if(to!=null&&rosterN(to)>=ROSTER_MAX)return `${tnick(to)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`; return ''; }
+  if(to!=null&&rosterN(to)>=ROSTER_MAX)return `${tnick(to)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`; if(p.team!=null&&(p.team??null)!==(to??null)){ const rest=playersOf(p.team).filter(q=>q!==p&&!q.ovsWait), fN=rest.filter(q=>!q.isP).length, pN=rest.filter(q=>q.isP).length; /* cafe 12-13 네마리: a club stripped below a playable squad could not play its games */ if(!p.isP&&fN<EDR_MIN_F)return `${tnick(p.team)}에 야수가 ${EDR_MIN_F}명 이상 남아야 경기를 치를 수 있습니다.`; if(p.isP&&pN<EDR_MIN_P)return `${tnick(p.team)}에 투수가 ${EDR_MIN_P}명 이상 남아야 경기를 치를 수 있습니다.`; } return ''; }
+const EDR_MIN_F=12, EDR_MIN_P=10;
 function edrMove(id,to){ const why=edrWhy(); if(why)return {err:why}; const p=G.players&&G.players[id]; to=to===''||to==null||to==='fa'?null:+to; const e=edrMoveWhy(p,to); if(e)return {err:e};
   const from=p.team??null;
   edrRun(id,()=>{ if(to==null){ toFree(p,'에디터로 소속 해제',0,true); }

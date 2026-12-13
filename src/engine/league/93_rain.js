@@ -80,7 +80,7 @@ function rainPlace(h,a,day){ const c=G.cal, o=dobj(day), e0=rainE0(), cap=rainCa
   let d=Math.max(day+1,c.end+1); while(!free(d))d++; return {d,dh:0,k:'ext'}; }
 /* 정규시즌 하루: 경기 전에 날씨를 보고 취소·재편성한다(07_daily processDay, playDay 직전) */
 function rainDay(day){ const c=G.cal; if(!c||!c.sched||G.noRain||period()!=='season'||c.rChk===day)return 0; const L=rainGames(day); if(!L.length)return 0; c.rChk=day;
-  const out=L.filter(m=>rainOut(m.h,day)); if(!out.length)return 0;
+  const out=(day>rainCap()&&!(WORLD_BUILD>0))?[]:L.filter(m=>rainOut(m.h,day)); if(!out.length)return 0; /* cafe 12-13 네마리: past the makeup window a game was rained out day after day until late November. Beyond rainCap the game is played (rain check is hash-only, no main R). */
   rainE0(); const canceled=new Set(out), keep=L.filter(x=>x.origin==='sched'&&!canceled.has(x)).map(x=>[x.h,x.a]); if(keep.length)c.sched[day]=keep; else delete c.sched[day];
   const retryOut=new Set(out.filter(x=>x.origin==='retry').map(x=>x.retry)); G.makeup=(G.makeup||[]).filter(x=>!retryOut.has(x));
   const R=c.rain=c.rain||{}, MK=c.mk=c.mk||{}, rows=[], moves=[];
