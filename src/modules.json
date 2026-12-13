@@ -450,6 +450,7 @@
       "src/ui/players/46_game_plan.js",
       "src/ui/league/45d_league_report.js",
       "src/ui/market/45_tryout.js",
+      "src/ui/market/45c_mkt4.js",
       "src/ui/league/45_awards.js",
       "src/ui/league/45b_award_board.js",
       "src/ui/league/45c_allstar_history.js",
@@ -716,7 +717,8 @@
       "src/css/zz_features/75_cash_display_1212.css",
       "src/css/components/80_panel_flow.css",
       "src/css/shell/81_compact_tables.css",
-      "src/css/zz_features/90_ui_frame_1213.css"
+      "src/css/zz_features/90_ui_frame_1213.css",
+      "src/css/zz_features/91_screens_1213.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
