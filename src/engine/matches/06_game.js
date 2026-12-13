@@ -210,16 +210,19 @@ function outcome(b,p,dv,fp,fs,pcd=0,follow){ /* fp: 경기 중 피로(투구 수
   let bb=comb(qb.bb,qp.bb,LGP.bb)*(1-LRULE.zone*.06), k=comb(qb.k,qp.k,LGP.k)*(1+LRULE.zone*.04), /* ABS 존(88_league_rules) */ hr=comb(qb.hr,qp.hr,LGP.hr), babip=comb(qb.babip,qp.babip,LGP.babip)-(G.coach&&p.team!=null?((SM&&fs.tid===p.team?SM.def:coachDefenseV(p.team))-55)*.0006:0)-(p.team!=null?sideAna(SM,p.team).bab-.0016:0)+(b.team!=null?sideAna(SM,b.team).bat-.0012:0); /* 전력분석: 수비 위치·투구 계획. 야수 수비력이 인플레이 타구 안타 확률을 바꾼다 */ if(MGQ){ bb*=MGQ.bb; k*=MGQ.k; hr*=MGQ.hr; babip*=MGQ.bab; } if(playStylesOn()){ const m=playStyleRates(b,p,fs); bb*=m.bb; k*=m.k; hr*=m.hr; babip+=m.bab; } /* traits stage 3 (48b): thresholds only, same draw */ /* manager mode: ordered play (take, hit-and-run, pitch around, approach) */
   LBIP=null; const pm=parkHRM(PARK,bipSide(b,p))*LRULE.ball, hrA=hr*pm*(BPH?BP.hrK:1); /* physics: HR band trimmed so league HR/PA stays on target over full seasons (robbed HRs included) */ /* 공인구 반발계수(88_league_rules)도 홈런 지수에 곱한다 */ /* 구장: 담장 거리·높이에 따른 홈런 지수 */ const hbp=clamp((WORLD_BUILD>0?.0085:.0125)+(50-(p.r.ctl||50))*.00010+(fp||0)*.00008,.004,.018); /* engine audit 11-30: HBP 0.8% -> ~1.3% (KBO); world build keeps the old base */
   const x=R(), cE=bb+k+Math.max(hr,hrA), res0=x<bb?'BB':x<bb+k?'K':x<bb+k+hrA?'HR':x>=cE&&x<cE+hbp?'HBP':pm<1&&x<bb+k+hr?'WALL':'BIP'; /* 제구·피로에 따른 사구는 볼넷/삼진/홈런 구간과 분리 */
-  const fin=(c,bab)=>{ if(c==='BB'||c==='K'||c==='HBP')return c;
+  const fin=(c,bab,prior)=>{ if(c==='BB'||c==='K'||c==='HBP')return c;
     if(c==='HR'){ LBIP=bipHR(b,p); if(BPH&&fs){ const r=bpHRBall(LBIP,fs,rngHash('bphr1124',x,b.id,p.id)), L=bpLBIP(r,LBIP.side,fs,b); LBIP=L; if(r.ct===BCT.ROBBED)return 'OUT'; } return 'HR'; }
     if(c==='WALL'){ const side=bipSide(b,p); LBIP={t:'FB',pos:bipPos('FB',parkHRDir(PARK,side),side),side,wall:true}; if(BPH&&fs){ LBIP=bpLBIP(bpWallBall(LBIP,fs,rngHash('bpwall1124',x,b.id,p.id)),side,fs,b); LBIP.wall=true; } return '2B'; } /* 담장에 막힌 타구는 2루타 */
-    return bipResolve(b,p,bab,qb,qp,fs); }; /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
-  const o0=fin(res0,babip); /* always resolve the legacy PA on the main stream */
+    return bipResolve(b,p,bab,qb,qp,fs,prior); }; /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
+  const o0=fin(res0,babip,follow); /* always resolve the legacy PA on the main stream */
   const preference=batterPlatePreference(b);
   if(!peOn()&&!preference&&!playStylePE(b,p,fs))return o0; /* traits 12-12: pitch-level traits also play the PA in the pitch engine */
   const pe=peResolve(b,p,fs,{bb,k,hbp,hrA,wall:pm<1?Math.max(0,hr-hrA):0},x,pcd,preference); /* the side stream handles pitch-engine results and falls back if the targets cannot be solved */
   if(!pe||pe===res0&&!(pe==='BIP'&&PE_BAB))return o0;
-  if(follow)Object.assign(follow,{original:o0,ball:LBIP,seed:rngHash('peFollow1212',x,b.id,p.id)});
+  if(follow){
+    if(follow.seed==null){follow.original=o0;follow.ball=LBIP;}
+    follow.seed=rngHash('peFollow1212',x,b.id,p.id);
+  }
   LBIP=null; return withRng(rngHash('pe2out',x,b.id,p.id),()=>fin(pe,pe==='BIP'?babip+PE_BAB:babip)); /* an outcome the engine changed (class, or contact-quality BABIP of a ball in play) is drawn on a side stream */
 }
 let PARK=null; /* 지금 경기 구장(홈 팀) */ let BDA=null; /* away club of the game being simulated (player bonds, 84d) */
@@ -471,10 +474,37 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
       const b0=base.slice(); /* 타석 전 주자 위치: 끝내기 결승 주자가 몇 루에서 출발했는지 */const outs0=outs; /* DRS 12-12: outs before the PA (double-play chance), read-only */
       const settle=(o,LBIP,base,outs,xb,xp,sc,moves,dry=false,side=false)=>{
         let hh=0,dp=false,ldDp=false,eRun=false,eFld=0,ePos=null,paFC=false,paOutBase=null,paOutRunner=null,mgB=null,sfN=0,ofe=null;
-        const advanceRunner=(r,from,to,chance,spd,tag)=>{if(isBot&&inn>=9&&score[bk]+sc.length>score[opp(bk)])return 'hold'; /* 결승점이 들어오면 경기 끝: 뒤 주자의 추가 진루·아웃은 없다(검수 11-09k) */let ph=0,base0=null;if(BPH&&LBIP&&LBIP.k){const q=BP_OF[LBIP.pos]&&fielderAt(fs,LBIP.pos);
-          const c=bpAdv(LBIP,r,from,to,outs,q);
-          if(c!=null){chance=c;spd=0;ph=1;
-            if(playStyleHas(q,'arm'))base0=bpAdv({...LBIP,rn:[],k:{...LBIP.k,arm:LBIP.k.arm-3*BP.armK}},r,from,to,outs,q,true);}} /* review 12-12: the throw without the 강견 bonus, for the armHold counterfactual only */ /* physics: runner time vs throw time */if(mgS&&mgS.go===r.id&&from===1)chance=Math.min(.97,chance+.3); const ifIn=from===3&&to===4&&bpFieldIn(fs)&&(!LBIP||LBIP.t==='GB'); if(ifIn)chance*=.55; /* 12-06g2 infield in: fewer runners go on a grounder, and those who go meet a throw home (runAdvance ctx.ifIn) */ /* hit-and-run: the runner was going on the pitch */const z=runAdvance(r,fs,{base:chance,base0,from,to,spd,outs,phys:ph,ifIn,pos:LBIP?.pos,tag:!!tag},undefined,!dry);if(!z.send){if(!dry&&ph)holds.push({id:r.id,from,to});return 'hold';}const result=z.safe?'safe':'out';moves.push({id:r.id,from,to,result});if(!z.safe){outs++;xp.outs++;}if(!dry&&ev.length<400)ev.push({h:half,t:`주루 판단: ${r.name} ${from}루 → ${to===4?'홈':to+'루'} ${z.safe?'진루':'아웃'}`});return result;};
+        const advanceRunner=(r,from,to,chance,spd,tag)=>{
+          // There is no further advance after a walk-off.
+          if(isBot&&inn>=9&&score[bk]+sc.length>score[opp(bk)])return 'hold';
+          let ph=0,base0=null,drawBase=null;
+          if(BPH&&LBIP?.k){
+            const q=!dry&&BP_OF[LBIP.pos]&&fielderAt(fs,LBIP.pos);
+            const c=bpAdv(LBIP,r,from,to,outs,q);
+            if(c!=null){
+              chance=c;spd=0;ph=1;
+              // The scratch PA uses the pre-relay throw clock. If only the
+              // runner's odds changed, preserve its draw count locally.
+              if(q&&!side)drawBase=bpAdv({pos:LBIP.pos,k:LBIP.k},r,from,to,outs);
+              if(playStyleHas(q,'arm')){
+                const plain={...LBIP.k,arm:LBIP.k.arm-3*BP.armK};
+                base0=bpAdv({pos:LBIP.pos,k:plain},r,from,to,outs,q,true);
+              }
+            }
+          }
+          const going=mgS&&mgS.go===r.id&&from===1;
+          const ifIn=from===3&&to===4&&bpFieldIn(fs)&&(!LBIP||LBIP.t==='GB');
+          const adjusted=v=>going?Math.min(.97,v+.3):ifIn?v*.55:v;
+          chance=adjusted(chance);
+          if(drawBase!=null)drawBase=adjusted(drawBase);
+          if(base0!=null)base0=adjusted(base0);
+          const z=runAdvance(r,fs,{base:chance,base0,drawBase,from,to,spd,outs,phys:ph,ifIn,pos:LBIP?.pos,tag:!!tag},undefined,!dry);
+          if(!z.send){if(!dry&&ph)holds.push({id:r.id,from,to});return 'hold';}
+          const result=z.safe?'safe':'out';moves.push({id:r.id,from,to,result});
+          if(!z.safe){outs++;xp.outs++;}
+          if(!dry&&ev.length<400)ev.push({h:half,t:`주루 판단: ${r.name} ${from}루 → ${to===4?'홈':to+'루'} ${z.safe?'진루':'아웃'}`});
+          return result;
+        };
         if(mgSq){ const r3=base[2]; LBIP=null; /* squeeze (06m mgPlay rolled it on its own stream): suicide = runner breaks, safety = runner goes once the bunt is down */
           if(mgSq.down){ const go=!!mgSq.safe; moves.push({id:r3.id,from:3,to:4,result:go?'safe':'out'}); base[2]=null; if(go)sc.push(r3); else { outs++; xp.outs++; }
             if(!go){ o='OUT'; xb.ab++; paFC=true; paOutBase=4; paOutRunner=r3.id; base[2]=base[1]; base[1]=base[0]; base[0]=b;
