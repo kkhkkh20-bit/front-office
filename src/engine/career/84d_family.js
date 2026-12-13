@@ -21,10 +21,18 @@ function famObKey(o){ if(!o)return null; try{ return personNetworkKey(o,'ob'); }
 function famOf(p){ if(!p)return null; if(p.fam&&p.fam.k&&FAM_REL[p.fam.rel])return p.fam;
   if(p.father){ const o=(G.ob||[]).find(o=>o.id===p.father), k=famObKey(o); if(k)return {k,rel:'father',old:1}; } return null; }
 /* family-fix 12-13: a storyline birth (31 slBaby) did (k||0)+1 on the tie key, so 'pl:5' became 'pl:51' (one '1' per birth) and the tie vanished.
-   Safe repair: only when the key names nobody, strip trailing '1's and stop at the first key that names an existing person; if none does, leave it.
-   Marks kc (births = '1's stripped) so it runs once; idempotent, RNG-free */
+   Only repair unresolved keys with one possible person after removing trailing '1's. Multiple matches cannot identify the original relative.
+   Marks kc (births = '1's stripped) on repair; idempotent, RNG-free */
 function famKeyFix(){ for(const p of Object.values(G.players||{})){ const f=p&&p.fam; if(!f||typeof f.k!=='string'||!FAM_REL[f.rel]||f.kc!=null||f.b==null||famWho(f.k))continue;
-    let c=f.k, i=0; while(/:.*1$/.test(c)&&c.length>4){ c=c.slice(0,-1); i++; if(famWho(c)){ f.k=c; f.kc=i; break; } } } }
+    let c=f.k, i=0, match=null;
+    while(/:.*1$/.test(c)&&c.length>4){
+      c=c.slice(0,-1); i++;
+      if(!famWho(c))continue;
+      if(match){ match=null; break; }
+      match={k:c,kc:i};
+    }
+    if(match)Object.assign(f,match);
+  } }
 /* who the relative is now: name, role word, card link */
 function famWho(k){ if(!k||typeof k!=='string')return null; const i=k.indexOf(':'), kind=k.slice(0,i), v=k.slice(i+1);
   const obRole=o=>{ try{ const w=obWhere(o); if(w&&w.k&&w.k!=='free'&&w.t)return w.t; }catch(e){} return '은퇴 선수'; };
