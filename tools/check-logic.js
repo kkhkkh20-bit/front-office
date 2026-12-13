@@ -26533,6 +26533,19 @@ T('[family-fix 12-13] 출산 스토리가 가족 관계 키를 덮어쓰지 않�
   b.fam={k:'pl:99999991',rel:'brother',m:G.year-3,b:G.day}; famKeyFix(); ok(b.fam.k==='pl:99999991'&&b.fam.kc==null,'nothing resolves: key left as is');
   const d=ps.find(p=>p!==a&&p!==b&&p!==c); d.fam={k:'pl:'+a.id,rel:'father'}; famKeyFix(); ok(d.fam.k==='pl:'+a.id&&d.fam.kc==null,'tie without a birth is untouched');
 });
+T('[family-fix 12-13] 구형 저장의 출산 키가 두 친족 후보에 맞으면 원본을 보존한다',()=>{
+  fresh();
+  const players=Object.values(G.players), relative=players.find(p=>Number.isInteger(p.id)&&famWho('pl:'+p.id)&&famWho('pl:'+p.id+'1')&&!famWho('pl:'+p.id+'11'));
+  ok(relative,'두 실제 친족 후보 준비');
+  const youth=players.find(p=>p.id!==relative.id&&String(p.id)!==relative.id+'1'), id=youth.id;
+  youth.fam={k:'pl:'+relative.id+'11',rel:'brother',m:G.year-2,b:G.day};
+  const expected=JSON.stringify(youth.fam), rng=__rngCalls();
+  for(let i=0;i<2;i++){
+    G=JSON.parse(JSON.stringify(G)); migrateDraft();
+    ok(JSON.stringify(G.players[id].fam)===expected,'원래 관계를 확정할 수 없는 키를 다른 선수로 덮어씀');
+  }
+  ok(__rngCalls()===rng,'가족 키 이관의 메인 난수 변화');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
