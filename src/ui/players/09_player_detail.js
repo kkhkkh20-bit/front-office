@@ -8,34 +8,49 @@ const ATTR_HELP={
   /* 세부 수비 능력: 경기 계산(48_sim_traits rngV·errV·catArm·catLead, 06_game dpF)과 같은 뜻 */
   '수비 범위':'타구를 따라가 아웃으로 만드는 능력. 높을수록 그 자리로 간 타구가 안타가 덜 됩니다. 나이가 들면 가장 먼저 떨어집니다(하락 나이보다 몇 년 일찍).','포구':'공을 놓치지 않는 능력. 낮으면 실책이 늘어납니다(내야 땅볼 실책은 송구도 40% 영향). 나이가 들어도 오래 유지됩니다.',
   '송구':'어깨. 내야 땅볼 송구 실책을 줄이고, 외야수는 주자의 추가 진루를 막고, 유격·2루수는 병살을 더 완성합니다.','송구·도루 저지':'포수 어깨. 도루 시도와 성공률을 낮춥니다.',
-  '병살·중계':'유격·2루수의 병살 완성 능력. 송구(어깨)가 절반 들어갑니다.','블로킹':'원바운드 공을 막는 능력. 투수 리드에 15% 들어갑니다.',
-  '투수 리드':'포수 수비·리드 감각·블로킹·경험. 그 경기 투수 전원의 결과(삼진·볼넷·피안타)에 조금씩 더해집니다.','견제·수비':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.'};
+  '병살 처리':'유격·2루수의 병살 완성 능력. 송구(어깨)가 절반 들어갑니다.','병살·중계':'유격·2루수의 병살 완성 능력. 송구(어깨)가 절반 들어갑니다.','블로킹':'원바운드 공을 막는 능력. 포일(패스트볼)을 줄이고 투수 리드에 15% 들어갑니다.',
+  '투수 리드':'포수 수비·리드 감각·블로킹·경험. 그 경기 투수 전원의 결과(삼진·볼넷·피안타)에 조금씩 더해집니다.','견제·수비':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.',
+  /* ratings-1213 (48r_ratings): 경기 계산과 같은 값 */
+  'BABIP':'맞힌 공을 안타로 만드는 능력(인플레이 타구 안타 확률). 삼진 회피와 함께 컨택을 이룹니다.','삼진 회피':'투 스트라이크에서도 공을 맞혀 삼진을 피하는 능력. 컨택(삼진 쪽)과 선구안으로 정해집니다.',
+  '갭 파워':'외야 사이를 가르는 장타. 2루타가 늘어납니다.','홈런 파워':'홈런을 치는 힘.','번트':'희생번트·번트 안타 성공률을 높입니다.','당겨치기':'타구를 당겨 치는 정도(좋고 나쁨 없음). 수비 시프트가 이 값을 봅니다.',
+  '직구 대응':'직구·투심 계열을 상대하는 능력. 높으면 이 구종에 헛스윙이 적고 강한 타구가 많습니다. 투수는 약한 구종 쪽으로 배합을 조금 기웁니다.','변화구 대응':'슬라이더·커브·커터·스위퍼를 상대하는 능력. 낮으면 변화구 많은 투수에게 약합니다.','오프스피드 대응':'체인지업·포크 같은 느린 공을 상대하는 능력.',
+  '도루':'도루 성공률(스피드에 더해지는 기술).','주루 센스':'한 베이스 더 가는 판단. 외야 안타 때 추가 진루가 늘어납니다.',
+  '반응 속도':'타구에 대한 첫 반응. 라인드라이브와 첫발이 중요한 타구를 아웃으로 만듭니다.','송구 강도':'어깨. 외야수는 주자의 추가 진루를 막고, 포수는 도루를 저지합니다.','송구 정확도':'송구 실책을 줄입니다(내야 땅볼 실책의 40%).','도루 저지':'포수의 도루 저지(송구 강도와 팝타임).',
+  '구속':'직구 평균 구속을 점수로 바꾼 값. 직구 구위에 더해집니다.','무브먼트':'공의 변화. 피홈런과 강한 타구를 줄입니다.','견제':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.','퀵모션':'주자가 있을 때 홈까지 던지는 빠르기. 도루 시도와 성공을 줄입니다.','땅볼 성향':'높으면 땅볼형(병살·피홈런 감소), 낮으면 뜬공형(좋고 나쁨 없음).',
+  '프로의식':'훈련 성장 속도와 자율 훈련, 기복과 승부처 집중에 영향을 줍니다. 말로만 보입니다.','승부처':'득점권·경기 후반 접전에서 능력에 더해집니다.','꾸준함':'경기마다의 컨디션과 몇 주 단위 슬럼프 폭이 작습니다.','큰 경기':'포스트시즌 경기에서 능력에 더해집니다.','적응력':'트레이드·FA 이적 뒤 첫 30일 적응. 외국인은 한국 생활 적응입니다.','리더십':'더그아웃 리더 선정과 팀 분위기(케미)에 영향을 줍니다.',
+  '좌투 상대':'왼손 투수를 상대할 때의 타격(컨택 기준). 높을수록 왼손 투수에게 강합니다.','우투 상대':'오른손 투수를 상대할 때의 타격(컨택 기준).','좌타 상대':'왼손 타자를 상대할 때의 투구(구위 기준).','우타 상대':'오른손 타자를 상대할 때의 투구(구위 기준).',
+  '회복력':'하루마다 풀리는 피로의 양. 높으면 연투·연전 뒤에도 빨리 회복합니다.'};
 function attrHelp(l){ const k=String(l).replace(/\(.*?\)/g,'').replace(/·?\s*(결정구|보유.*)$/,'').trim(); if(ATTR_HELP[k])return ATTR_HELP[k]; for(const x in ATTR_HELP)if(k===x||k.startsWith(x))return ATTR_HELP[x]; return ''; }
 function attrHelpList(){ return `<dl class="attr-help">${Object.entries(ATTR_HELP).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`; }
 /* ---------- 세부 능력치 · 레이더 · 성장 차트 ---------- */
 function detailOf(p,rp,showInjuryRisk=false){ const tv={}, tf={}; for(const t of rp.tools){ tv[t.k]=t.cur; tf[t.k]=t.fut; } const id=p.id; const o=(k,s)=>hn('dt'+k,id)*(s||4);
-  const c=v=>clamp(v,20,80); const pers=p.pers||{pro:12,amb:12,loy:12,temp:12}; const ps=v=>c(20+(v-4)/16*60);
+  const c=v=>clamp(v,20,80);
   const G2=[];
-  if(!p.isP){ const L=p.bt==='좌'?-4:p.bt==='양'?0:2, Rr=p.bt==='좌'?2:p.bt==='양'?0:-1;
-    G2.push(['타격',[['평균 타구속도 추정',evOf(p)+'km/h','t'],['컨택',c(tv.con)],['갭 파워',c((tv.con+tv.pow)/2+o('gap'))],['홈런 파워',c(tv.pow)],['선구안',c(tv.eye)],['삼진 회피',c(tv.con*.7+tv.eye*.3+o('k'))],['좌투수 상대',c(tv.con+L+o('vl',3))],['우투수 상대',c(tv.con+Rr+o('vr',3))]]]);
-    G2.push(['주루',[['스피드',c(tv.spd)],['도루',c(tv.spd+o('sb'))],['주루 센스',c(tv.spd*.6+tv.eye*.4+o('br'))]]]);
-    const ds=dsubVals(p,tv.def); /* 세부 수비 능력(03b_def_sub): 경기·AI 평가와 같은 값. 종합 수비는 범위 40%·송구 30%·포구 30%의 평균 */
-    G2.push(['수비',[['종합 수비',c(tv.def)],['수비 범위',c(ds.rng)],['포구',c(ds.fld)],[p.pos==='C'?'송구(어깨)·도루 저지':'송구(어깨)',c(ds.arm)],p.pos==='C'?['블로킹',c(tv.def+o('cat'))]:['병살·중계',c(dpShow(p,tv.def))],...(p.pos==='C'?[['투수 리드(안방)',c(catLead(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))]]:[])]]); } /* 포수 리드: 투수 전원의 결과에 더해진다 */
+  /* ratings-1213: every row is the same number the game engine reads (48r_ratings rt2Val with the shown/scouted core tools). FM grouping: 기술(타격·구종별 대응·주루·수비 / 투구·구종) · 정신 · 신체 */
+  if(!p.isP){ const L=platB0(p,true), Rr=platB0(p,false);
+    G2.push(['타격',[['컨택',c(conCompV(p,tv.con))],['BABIP',c(conBabV(p,tv.con))],['삼진 회피',c(avkV(p,tv.con,tv.eye))],['갭 파워',c(gapV(p,tv.con,tv.pow))],['홈런 파워',c(tv.pow)],['선구안',c(tv.eye)],['번트',c(buntV(p,tv.con,tv.spd))],['좌투 상대',c(tv.con+L+o('vl',3)+rxD(p,'vl'))],['우투 상대',c(tv.con+Rr+o('vr',3)+rxD(p,'vr'))],['당겨치기',c(pullV(p)),'n']]]);
+    G2.push(['구종별 대응',PFAM_K.map(k=>[PFAM_L[k]+' 대응',c(famV(p,k,tv.con,tv.pow,tv.eye))])]);
+    G2.push(['주루',[['스피드',c(tv.spd)],['도루',c(sbV(p,tv.spd))],['주루 센스',c(brV(p,tv.spd,tv.eye))]]]);
+    const ds=dsubVals(p,tv.def), isC=p.pos==='C'; /* 세부 수비 능력(03b_def_sub): 경기·AI 평가와 같은 값. 종합 수비는 범위 40%·송구 30%·포구 30%의 평균 */
+    G2.push(['수비',[['종합 수비',c(tv.def)],['수비 범위',c(ds.rng)],['반응 속도',c(ds.rng+reaOff(p))],['포구',c(ds.fld)],['송구 강도',c(ds.arm)],['송구 정확도',c(ds.arm+accOff(p))],...(isC?[['블로킹',c(tv.def+blkOff(p))],['도루 저지',c(catArm(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))],['투수 리드',c(catLead(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))]]:[['병살 처리',c(dpShow(p,tv.def))]])]]); } /* 포수 리드: 투수 전원의 결과에 더해진다 */
   else { const velo=veloOf(p);
     const viewP={...p,r:{...p.r,stf:tv.stf}}; const arsenal=arsenal_(viewP,tv.stf).map(([k,v])=>[k,c(v)]); const best=[...arsenal].sort((a,b)=>b[1]-a[1])[0][0];
     const L=p.th==='좌'?3:-2;
-    G2.push(['투구',[['구위',c(tv.stf)],['무브먼트',c((tv.stf+tv.ctl)/2+o('mv'))],['제구',c(tv.ctl)],['스태미나',c(tv.sta)],['좌타자 상대',c(tv.stf+L+o('vl',3))],['우타자 상대',c(tv.stf-L/2+o('vr',3))],['견제·수비',c(50+o('hold',8))]]]);
-    { const use=new Set(arsenal.map(x=>x[0])); const rest=arsenalAll(viewP,tv.stf).filter(([k])=>!use.has(k)).map(([k,v])=>[k+' · 보유',c(v)]); G2.push(['구종',arsenal.map(([k,v])=>[k+(k===best?' · 결정구':''),v]).concat(rest)]); }
-    G2.push(['투구 정보',[['직구 평균',velo+'km/h','t'],['직구 최고',veloMax(p)+'km/h','t'],['유형',(hn('gb',id)>.5?'땅볼형':hn('gb',id)<-.5?'뜬공형':'중립'),'t'],['투구 팔',p.th==='좌'?'좌완':'우완','t'],['타순 세 바퀴째',(()=>{ const n=arsenal.length, pn=clamp(1.6-.3*(n-2),.4,1.6); return `구종 ${n}개 · ${pn<=.7?'잘 버팀':pn<=1.1?'보통':'맞기 쉬움'}`; })(),'t']]]); }
-  const body=[['체력',c(p.isP?tv.sta:tv.vit)],['내구성',c(80-(clamp(medInj(p),.03,.42)-.03)/.39*60)]];
+    G2.push(['투구',[['구속',c(20+(velo-130)/25*60)],['구위',c(tv.stf)],['무브먼트',c((tv.stf+tv.ctl)/2+mvT(p))],['제구',c(tv.ctl)],['좌타 상대',c(tv.stf+L+o('vl',3)+rxD(p,'vl'))],['우타 상대',c(tv.stf-L/2+o('vr',3)+rxD(p,'vr'))],['견제',c(holdOf(p))],['퀵모션',c(quickV(p))],['땅볼 성향',c(50+gbT(p)*15),'n']]]);
+    { const use=new Set(arsenal.map(x=>x[0])); const fam=k=>k==='직구'?'':' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)]; /* family of each pitch (ratings-1213 matchups) */ const rest=arsenalAll(viewP,tv.stf).filter(([k])=>!use.has(k)).map(([k,v])=>[k+fam(k)+' · 보유',c(v)]); G2.push(['구종',arsenal.map(([k,v])=>[k+fam(k)+(k===best?' · 결정구':''),v]).concat(rest)]); }
+    G2.push(['투구 정보',[['직구 평균',velo+'km/h','t'],['직구 최고',veloMax(p)+'km/h','t'],['유형',(gbT(p)>.5?'땅볼형':gbT(p)<-.5?'뜬공형':'중립'),'t'],['투구 팔',p.th==='좌'?'좌완':'우완','t'],['타순 세 바퀴째',(()=>{ const n=arsenal.length, pn=clamp(1.6-.3*(n-2),.4,1.6); return `구종 ${n}개 · ${pn<=.7?'잘 버팀':pn<=1.1?'보통':'맞기 쉬움'}`; })(),'t']]]); }
+  G2.push(['정신',rt2MindRows(p)]);
+  const body=[[p.isP?'스태미나':'체력',c(p.isP?tv.sta:tv.vit)],['내구성',c(80-(clamp(medInj(p),.03,.42)-.03)/.39*60)],['회복력',c(recV(p))]];
   if(showInjuryRisk&&!p.prospect&&p.retY==null)body.push(['부상 위험',injProfileRisk(p),'t']);
   G2.push(['체력·몸',body]);
-  const mr=k=>mentalRead(p,k).t; const mind=[['프로의식(평판)',mr('pro'),'t'],['야망(평판)',mr('amb'),'t'],['예민도(평판·낮을수록 좋음)',mr('temp'),'t'],['충성심(평판)',mr('loy'),'t'],['승부처 집중(멘탈)',c(mentalRt(p))],['꾸준함(기복 적음)',c(consRt(p))]]; /* 멘탈: 득점권·접전 후반·포스트시즌에서만 능력에 더해짐. 꾸준함: 경기별 컨디션·몇 주 단위 슬럼프 폭 */
-  if(p.foreign&&p.adapt!=null)mind.push(['한국 적응력',c(p.adapt)]); if(!p.foreign&&p.team!=null)mind.push(['해외 진출 의지',c(20+mlbOf(p)*.6),'i']);
-  /* 성격(프로의식·야망·예민도·충성심·승부처·꾸준함·적응력)은 화면에 보이지 않는다(사용자 11-12): 감독·코치의 훈련 태도 평, 스카우트 소문, 보고서 문장으로만 알 수 있다 */ void mind;
   const radar=!p.isP?[['컨택',c(tv.con),c(tf.con)],['파워',c(tv.pow),c(tf.pow)],['선구안',c(tv.eye),c(tf.eye)],['주루',c(tv.spd),c(tf.spd)],['수비',tv.def,tf.def],['체력',c(tv.vit),c(tf.vit)]]
-    :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',c((tv.stf+tv.ctl)/2+o('mv')),c((tf.stf+tf.ctl)/2+o('mv'))],['구속',c(20+(veloOf(p)-130)/25*60),c(20+(veloOf(p)-130)/25*60)],['결정구',Math.max(...G2[1][1].map(x=>x[1])),Math.max(...G2[1][1].map(x=>x[1]))]];
-  return {groups:G2,radar,exact:!!rp.exact}; } /* exact: 확인된 능력(정수 그대로). 아니면 5점 단위 스카우트 평가(dvG) */
+    :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',c((tv.stf+tv.ctl)/2+mvT(p)),c((tf.stf+tf.ctl)/2+mvT(p))],['구속',c(20+(veloOf(p)-130)/25*60),c(20+(veloOf(p)-130)/25*60)],['결정구',Math.max(...G2[1][1].map(x=>x[1])),Math.max(...G2[1][1].map(x=>x[1]))]];
+  return {groups:G2,radar,exact:!!rp.exact}; }
+/* 정신(ratings-1213): 프로의식은 말(성격, owner 11-12), 승부처·꾸준함·큰 경기·적응력·리더십은 숫자. 정확도는 성격과 같은 정보원(우리 선수는 감독·코치, 다른 구단은 담당 스카우트):
+   오차가 작으면 숫자, 크면 범위, 정보원이 없으면 '알 수 없음'. 에디터 '숨은 값 보기'는 실제 값 */
+function rt2MindRows(p){ initPers(p); const rd=mentalRead(p,'pro'), rev=typeof edrRevealOn==='function'&&edrRevealOn(), sd=rev?0:rd.sd>=99?99:rd.sd*1.2; /* half-width of the shown range, internal points */
+  const sh=(k,v)=>{ if(sd>=99)return '알 수 없음'; if(sd<1)return String(dv(v)); const e=v+hn('mrx'+k+(rd.src||'')+halfK(),p.id)*sd*.5, lo=dv(clamp(e-sd,20,80)), hi=dv(clamp(e+sd,20,80)); return lo===hi?String(lo):`${lo}~${hi}`; };
+  return [['프로의식',rev?String(dv(clamp(20+(persV(p,'pro')-4)/16*60,20,80))):rd.t,'t'],['승부처',sh('cmp',mentalRt(p)),'t'],['꾸준함',sh('cns',consRt(p)),'t'],['큰 경기',sh('big',bigRt(p)),'t'],['적응력',sh('adp',adaptRt(p)),'t'],['리더십',sh('ld',leadRt(p)),'t']]; } /* exact: 확인된 능력(정수 그대로). 아니면 5점 단위 스카우트 평가(dvG) */
 function radarSVG(ax,showFut,big,rgLab,ex){ /* lab: 추정 선수는 꼭짓점 숫자를 범위로 적고 점을 찍지 않는다 */ const n=ax.length, cx=big?130:110, cy=big?122:104, R=big?100:78; const pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/n, r=R*clamp((v-20)/60,0,1); return [cx+r*Math.cos(a),cy+r*Math.sin(a)]; };
   const ring=v=>ax.map((_,i)=>pt(i,v).map(x=>x.toFixed(1)).join(',')).join(' ');
   const poly=k=>ax.map((a,i)=>pt(i,a[k]).map(x=>x.toFixed(1)).join(',')).join(' ');

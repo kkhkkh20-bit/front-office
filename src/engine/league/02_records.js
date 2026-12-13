@@ -6,8 +6,8 @@ function seasonLuck(p){ return p.sf&&p.sf.y===G.year?(p.sf.lk||0):0; }
    선구안 삼진 억제 .04→.08, 컨택 인플레이 안타 .07→.09, 2루타는 화면과 같은 (컨택+파워)/2, 볼넷 폭 .72→.80·홈런 폭 .85→.82(06_game TWB).
    절편은 평균 능력(약 52)에서 리그 평균이 그대로 되게 옮겼다. 측정 뒤(세계 16개): wRC+ 기여 컨택 .38·선구안 .24·파워 .42, 고유 설명 컨택+선구안 20% · 파워 16%, 리그 타율·출루·장타·홈런·삼진·볼넷 평균은 ±2% 안, 홈런 1위 평균 37.8→36.4 */
 function batProbs(p,b){ const r=p.r; const be=b*.4, bc=b*.3, bh=b*.55; /* 기세(b)는 인플레이 타구에 주로 실리고 삼진·홈런은 실력대로(한 시즌에도 빨리 안정됨) */
-  return {bb:.01+cc(r.eye,be)*.145, k:clamp(.3325-cc(r.con,bc)*.17-cc(r.eye,be)*.08-trt(p,'k')*.002,.06,.36), hr:.003+Math.pow(cc(r.pow,bh),1.6)*.06,
-    babip:clamp(.2575+cc(r.con,b)*.09+cc(r.spd,b)*.035+seasonLuck(p),.22,.39), d2:clamp(.16+cc((r.con+r.pow)/2,b)*.08+trt(p,'gap')*.004,.1,.3), d3:.004+cc(r.spd,b)*.025};
+  return {bb:.01+cc(r.eye,be)*.145, k:clamp(.3325-cc(conKV(p),bc)*.17-cc(r.eye,be)*.08-trt(p,'k')*.002,.06,.36), hr:.003+Math.pow(cc(r.pow,bh),1.6)*.06,
+    babip:clamp(.2575+cc(conBabV(p),b)*.09+cc(r.spd,b)*.035+seasonLuck(p),.22,.39), d2:clamp(.16+cc((r.con+r.pow)/2,b)*.08+(trt(p,'gap')+rxD(p,'gap')/3)*.004,.1,.3), d3:.004+cc(r.spd,b)*.025}; /* ratings-1213 (48r): strikeouts read the avoid-K part of contact, hits on balls in play the BABIP part (their mean is the contact rating) */
 }
 function simBat(p,pa,b,slot,q0){
   const q=q0||shrinkQ(batProbs(p,b||0),TWB,QCB); /* q0: 아마추어처럼 프로와 다른 척도의 확률을 직접 줄 때(10_draft amProbs) */ /* 경기를 돌리지 않는 기록(아마추어·2군·해외·외국인 이전 리그·옛 시즌)도 1군 경기와 같은 폭으로 능력이 드러나게 */ const o={pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,hbp:0,so:0,r:0,rbi:0,sb:0,cs:0};
@@ -31,7 +31,7 @@ function simBat(p,pa,b,slot,q0){
 /* fm(경기 초반 투수 보정): 11-15 전 1이었다. 포수 리드 기준점(CL0)이 실제 주전 포수 평균보다 높아 생긴 투수 쪽 -1과 상쇄되던 값이라, 기준점을 실제 평균(57)으로 고치면서 0으로(리그 평균 그대로) */
 var PW={k0:.074,h0:.046,hs:.020,hc:.020,b0:.361,bs:.035,bc:.06,xs:.35,xc:.15,eff:.9,ft0:-5,fts:1,ftd:9,fm:0,l0:30,ls:.95};
 function pitProbs(p,b){ const r=p.r; const be=b*.4, bk=b*.35;
-  return {k:PW.k0+cc(r.stf,bk)*.24+arsenalK(p), bb:clamp(.15-cc(r.ctl,be)*.13,.025,.16), hr:clamp((PW.h0-cc(r.stf,b)*PW.hs-cc(r.ctl,be)*PW.hc-trt(p,'mv')*.0008)*(1-gbT(p)*.13),.006,.06), babip:clamp(PW.b0-cc(r.stf,b)*PW.bs-cc(r.ctl,be)*PW.bc-trt(p,'mv')*.0008+gbT(p)*.003-seasonLuck(p),.25,.36),
+  return {k:PW.k0+cc(r.stf,bk)*.24+arsenalK(p), bb:clamp(.15-cc(r.ctl,be)*.13,.025,.16), hr:clamp((PW.h0-cc(r.stf,b)*PW.hs-cc(r.ctl,be)*PW.hc-mvT(p)*.0008)*(1-gbT(p)*.13),.006,.06), babip:clamp(PW.b0-cc(r.stf,b)*PW.bs-cc(r.ctl,be)*PW.bc-mvT(p)*.0008+gbT(p)*.003-seasonLuck(p),.25,.36),
     x2:clamp(1-(cc(r.stf,b)-.5)*PW.xs-(cc(r.ctl,be)-.5)*PW.xc-gbT(p)*.05,.6,1.4)}; /* 땅볼형: 피홈런·장타가 줄고 땅볼 안타는 조금 는다 */ /* x2: 인플레이 안타 중 2루타·3루타가 되는 비율에 곱한다 */
 }
 function simPit(p,outs,b,q0){
