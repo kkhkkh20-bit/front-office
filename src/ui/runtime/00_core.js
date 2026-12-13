@@ -93,6 +93,23 @@ async function sbSettle(n){ for(;;){ const w=SB_WAIT.get(n); if(!w)return true; 
 let _sbNonce=0;
 const sbToken=rev=>{try{if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID();}catch(e){}let clock='';try{clock=performance.timeOrigin+':'+performance.now();}catch(e){}return rev+':'+clock+':'+(++_sbNonce);};
 const sbPrefix=n=>'slot:'+n+':';
+/* Announce a live writer before publishing its pending row. The lock is scoped
+   to the unique write key. It covers only this operation and is released on tab
+   close. The request callback runs after the synchronous claim and sbSet. */
+function sbHoldWriter(c){
+  try{ window.navigator?.locks?.request('danjang:'+c.key,()=>SB_CTX.get(c.n)===c?SB_WAIT.get(c.n):undefined).catch(()=>{}); }catch(e){}
+}
+async function sbWriterReleased(key){
+  let timer;
+  try{
+    const locks=window.navigator?.locks;
+    if(!locks||!key)return true;
+    const stop=new AbortController();
+    timer=setTimeout(()=>stop.abort(),4000);
+    await locks.request('danjang:'+key,{mode:'shared',signal:stop.signal},()=>{});
+    return true;
+  }catch(e){ return e?.name!=='AbortError'; }finally{ if(timer)clearTimeout(timer); }
+}
 function sbUndo(c,failed){const m=meta();if(!sbOwn(c,m))return false;
   try{if(c.lsTouched&&sbLsGet(c.n)===c.data){if(c.ls0!=null)SaveStore.set(slotKey(c.n),c.ls0);else SaveStore.remove(slotKey(c.n));}}catch(e){}
   if(c.old)m.slots[c.n]=Object.assign({},c.old,failed&&c.own?{fail:c.info.day}:{});else delete m.slots[c.n];
@@ -136,7 +153,15 @@ async function sbOrphan(n,keys){const found=[];for(const k of keys)if(String(k).
   found.sort((a,b)=>(b.info.rev||0)-(a.info.rev||0));if(found.length)return found[0];const body=await SaveStore.big.read(n),g=unpack(body);return g?{body,info:{...slotInfoOf(g),rev:revNext(0),idb:true}}:null;}
 async function sbRefresh(ns){if(!sbOk())return !(ns||SLOT_IDS).some(n=>sbFlag(meta(),n));let all=true,keys=[];try{keys=await SaveStore.big.keys();}catch(e){}
   for(const n of ns||SLOT_IDS){if(SB_PEND.has(n)){if(!await sbSettle(n))all=false;continue;}let m=meta(),it=m.slots[n],rev=revOf(m,n);try{if(it?.deleting){if(!sbStaleDel(it)){all=false;continue;}const row={...it};delete row.deleting;m=meta();if(sbStamp(m.slots[n])!==sbStamp(it)||!m.slots[n]?.deleting){all=false;continue;}m.slots[n]=row;if(!setMeta(m)){all=false;continue;}it=row;rev=row.rev||0;}
-    if(it?.pending){const p=it.pending,old=p.old,body=old?.idb?await SaveStore.big.read(sbBodyKey(n,old)):sbLsGet(n);m=meta();if(sbStamp(m.slots[n])!==sbStamp(it)){all=false;continue;}
+    if(it?.pending){
+      const key=it.pending.key;
+      if(!await sbWriterReleased(key)){all=false;continue;}
+      m=meta();it=m.slots[n];
+      if(it?.deleting||(it?.pending&&it.pending.key!==key)){all=false;continue;}
+    }
+    if(it?.pending){const p=it.pending,old=p.old,body=old?.idb?await SaveStore.big.read(sbBodyKey(n,old)):sbLsGet(n);m=meta();
+      // A successful commit removes pending without changing the revision or tag.
+      if(!m.slots[n]?.pending||m.slots[n].pending.key!==p.key||sbStamp(m.slots[n])!==sbStamp(it)){all=false;continue;}
       if(old&&unpack(body)){m.slots[n]={...old,fail:it.day};if(!setMeta(m)){all=false;continue;}it=m.slots[n];rev=it.rev||0;if(it.idb){SB.set(n,body);SB_REV.set(n,sbStamp(it));}}
       else{delete m.slots[n];setMeta(m);sbForget(n);all=false;continue;}}
     if(!it){const o=await sbOrphan(n,keys);if(!o)continue;m=meta();if(m.slots[n]){all=false;continue;}m.slots[n]=o.info;if(!setMeta(m)){all=false;continue;}SB.set(n,o.body);SB_REV.set(n,sbStamp(o.info));continue;}
@@ -329,7 +354,7 @@ function writeSlotInner(n,data,info,exp,options){if(options.valid&&!options.vali
     info=Object.assign({},info,{rev:revNext(exp)});delete info.pending;delete info.fail;delete info.idb;delete info.idbKey;delete info.idbCommit;
     if(old&&old.memo!=null&&info.memo==null&&!options.replace&&!(own&&SLOT_NEW))info.memo=old.memo;
     const key=sbPrefix(n)+sbToken(info.rev);info.writeKey=key;const c={n,rev:info.rev,info,old,active:act0,activate:own||!!options.activate,own,body0:b0,ls0:sbLsGet(n),data,key,commit:key+':commit',options,error0:SAVE_ERR};
-    m.slots[n]={...info,pending:{old,key,commit:c.commit}};SB_CTX.set(n,c);
+    m.slots[n]={...info,pending:{old,key,commit:c.commit}};SB_CTX.set(n,c);sbHoldWriter(c);
     if(!setMeta(m)){ SB_CTX.delete(n);setSaveError(saveWriteMessage(_metaWriteErr,'저장 목록을 기록하지 못했습니다.')); return false; }
     /* 판번호를 확인한 뒤 차지하기 전에 다른 탭이 저장을 끝냈으면 본문이 바뀌어 있다: 그 본문을 덮지 않고 충돌로 본다. 목록은 그 본문 기준으로 고치고 새 판번호를 남겨 옛 판번호 탭도 막는다(검수 11-09zr #1: 두 탭 모두 성공) */
     if(!sbOwn(c)){SB_CTX.delete(n);return confl();}
