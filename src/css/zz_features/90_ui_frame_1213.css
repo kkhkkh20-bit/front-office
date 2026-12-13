@@ -176,3 +176,9 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app :is(.fx-st,.stt) tr.cut>td{border-top:0}
 #app .fx-st :is(th,td).stz-l{width:14px;padding-left:4px!important;padding-right:0!important;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4);text-align:left}
 #app .stt i.stz-l{display:inline-block;width:12px;font-style:normal;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4)}
+
+/* Player profile (owner 12-13): no team-colour frame or bars on the photo card; */
+#sheet .pf-fmcard:not(#_){border-color:var(--fr-line,#2c3845)!important;box-shadow:none!important}
+#sheet .pf-fm-stats>div:not(#_){border-top:0!important;background:var(--sf1,#222c37)}
+#sheet .pf-fm-key>div:not(#_){border:0!important;background:var(--sf1,#222c37)}
+#app :is(.pf-overview,#sheet .pf-overview) .pf-state:not(#_){border-top:1px solid var(--fr-line,#2c3845)!important}
