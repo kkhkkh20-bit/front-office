@@ -26452,6 +26452,17 @@ T('[QC 12-13 고교 결정] 지난 시즌·이전 학교의 재계약과 같은 
 T('[12-12 연장 불만] 다음 시즌 다년계약에 합의한 선수는 연봉 협상 결과로 연봉 불만이 더 생기지 않고, 공개 불만 안내는 연장이 없을 때만 붙는다',()=>{ fresh(); G.day=KD(5,10); const p=[...depth(G.user).start].filter(q=>!q.foreign&&!q.ys).sort((a,b)=>ovr(b)-ovr(a))[0];
   p.grv={}; p.extNext={annual:p.sal*4,years:4}; woSalShort(p,p.sal*3,p.sal); ok(!(p.grv.sal>0),'연장 합의 선수에게 연봉 불만을 더함 '+JSON.stringify(p.grv));
   ok(pdStatement.toString().includes("k==='sal'&&!p.extNext"),'연장 합의 선수에게도 연장 안내를 붙임'); });
+T('[12-13 노장 연장] 나이 제한 없이 36세 선수에게도 비FA 다년계약을 제안할 수 있고(사용자·AI 같은 판정), 하락세 베테랑 하한은 그대로다',()=>{ fresh(); G.day=KD(5,10); const A=otherT();
+  const pick=tid=>[...depth(tid).start].filter(q=>!q.foreign&&!q.ys).sort((a,b)=>ovr(b)-ovr(a))[0]; const pu=pick(G.user), pa=pick(A);
+  for(const p of [pu,pa]){ p.age=36; p.faC=false; p.ext=false; delete p.extNext; delete p.wantOut; p.svc=faSvc(p)-1; p.sal=Math.max(p.sal,1000); }
+  ok(canExtend(pu)&&extWhy(pu)==='','36세 우리 선수에게 연장 협상이 막힘: '+extWhy(pu)); ok(extDec(pu)&&extFloor(pu,2)>0,'36세 하락세 베테랑 하한이 없음');
+  for(const [p,tid] of [[pu,G.user],[pa,A]]){ const fl=extFloor(p,2), d=extDemandAll(p,2,tid);
+    ok(extJudge(p,round5(fl*.8),2,tid,false).st!=='ok','하한 아래 제안을 받음 '+tid+' '+fl);
+    ok(['ok','counter','market'].includes(extJudge(p,Math.max(d,fl),2,tid,false).st),'요구액 제안이 나이 때문에 막힘 '+tid+' '+extJudge(p,Math.max(d,fl),2,tid,false).st); }
+  const r=offerExtension0(pu.id,MIN_SAL,2); ok(r&&!r.ok&&r.st!=='na','제안 자체가 막힘 '+JSON.stringify(r));
+  const c0=__rngCalls(); aiExtVet(Object.values(G.players),[]); ok(__rngCalls()===c0,'AI 노장 연장이 주 난수를 씀');
+  ok(aiExtensions.toString().includes('if(!WORLD_BUILD)try{ aiExtVet('),'AI 노장 연장이 세계 생성 중에도 돈다');
+  ok(/p\.age<=34/.test(EVH.agent.check.toString()),'에이전트 연장 요구 사건의 나이 범위가 바뀜'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
