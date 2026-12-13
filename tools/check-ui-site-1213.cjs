@@ -30,6 +30,24 @@ async function run(){
         const edge=await page.evaluate(pageEdge);
         assert.ok(edge,tag+' missing page frame');
         checkBounds(edge,tag);
+        if(route==='gp:def'){
+          // A 200 response with a generic MIME type produces a broken image.
+          // Decode the actual field and competition emblems from the split package.
+          const drawings=release.files.filter(f=>f.path.endsWith('.svg')).map(f=>f.path);
+          const field=await page.evaluate(async paths=>{
+            const pic=document.querySelector('.gp-def img.fmp-svg');
+            if(!pic)return null;
+            await pic.decode();
+            for(const path of paths){
+              const probe=new Image();
+              probe.src='./'+path;
+              await probe.decode();
+              if(!probe.naturalWidth)throw Error('Empty SVG '+path);
+            }
+            return {path:pic.getAttribute('src'),width:pic.naturalWidth,shown:pic.getBoundingClientRect().width};
+          },drawings);
+          assert.ok(field&&field.width>0&&field.shown>0&&drawings.includes(field.path.replace(/^\.\//,'')),tag+' missing packaged field '+JSON.stringify(field));
+        }
         if(route.startsWith('club:')){
           const badge=await page.evaluate(async()=>{
             const src=venueMark(G.user);
