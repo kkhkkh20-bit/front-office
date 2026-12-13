@@ -305,8 +305,13 @@
    #app .campc .cp-stage{grid-template-columns:minmax(0,1fr) minmax(238px,46%)}
    /* In the paired workspace let the map and inspector lead. All the
       counters and construction notices follow in the same scrollport. */
-   #app .campc>.ws-scroll:has(>.cp-stage){display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
-   #app .campc>.ws-scroll>.cp-stage{grid-row:1;margin-top:0}
+   #app .campc>.ws-scroll:has(>.cp-stage){display:flex;flex-direction:column}
+   /* Each child must occupy its full height even when the deck is shorter
+      than the map. A zero-minimum grid track let the legend cover the bus. */
+   #app .campc>.ws-scroll:has(>.cp-stage)>*{flex:none}
+   #app .campc>.ws-scroll>.cp-stage{order:-1;margin-top:0}
+   #app .ws-stack>.campc>.cp-heading{order:-2}
+   #app .ws-stack>.campc>.cp-stage{order:-1}
  }
  @media(min-width:700px),(max-height:599px){
    /* Size the illustration against its real scrollport after the header,

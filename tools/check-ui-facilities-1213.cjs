@@ -176,7 +176,12 @@ async function exercise(app,w){
         return r.top<d.bottom&&r.bottom>d.top;
       }),'attendance jump missed the table');
       assert.equal(await page.locator('nav.stk-jump [aria-current=location]').innerText(),'관중 비교');
-      if(w>=390)assert(await page.locator('nav.stk-jump').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'facility jump strip cut');
+      const row=await page.locator('nav.stk-jump').evaluate(n=>({
+        overflow:n.scrollWidth-n.clientWidth,widths:[...n.children].map(b=>b.getBoundingClientRect().width),
+        textFits:[...n.children].every(b=>b.scrollWidth<=b.clientWidth+1)
+      }));
+      if(w>=390)assert(row.overflow<=1,'facility jump strip cut');
+      assert(row.textFits&&Math.max(...row.widths)-Math.min(...row.widths)<=1,'facility button sizes '+JSON.stringify(row));
       await capture('attendance');
     }
     await page.evaluate(()=>{
@@ -219,14 +224,21 @@ async function exercise(app,w){
       await act(page.locator('nav.bnav [data-a=tab][data-v=inbox]'));
       assert.equal(await page.evaluate(()=>UI.tab),'inbox','inbox unread counter blocked navigation');
     }
-    if(w===1366||w===390||w===844){
+    if(w===1366||w===390||w===844||w===568){
       await page.evaluate(()=>{
         for(const k of FACK)G.fac.it[k]=facMax(k);
         G.fac.bld={};G.bus=2;UI.cz=null;UI.cpSel=null;UI.it.cmap='home';
         const s=stadOf(G.user);s.build=[];s.name='광주 & 홈';s.lv.seat=STAD_MAX;
       });
       const map=page.locator('#campst svg.campus');
+      const checkStage=async()=>assert(await map.evaluate(m=>{
+        const stage=m.closest('.cp-stage'),rect=e=>e.getBoundingClientRect();
+        const end=Math.max(...[...stage.children].map(e=>rect(e).bottom));
+        const key=stage.parentNode.querySelector('.cpleg');
+        return !!key&&rect(key).top>=end-1&&rect(stage).bottom>=end-1;
+      }),'legend or next section overlaps the map controls');
       const openMap=async key=>{
+        await checkStage();
         const position=await map.evaluate((m,key)=>{
           const g=m.querySelector('g.plot[data-k="'+key+'"]');
           const [x,y,w,h]=g.dataset.b.split(',').map(Number),p=m.createSVGPoint();
@@ -248,6 +260,7 @@ async function exercise(app,w){
         });
         assert(box.width>0&&box.height>0&&box.top>=-1&&box.bottom>=-1&&box.inside,'clipped map or caption '+key+' '+JSON.stringify(box));
         assert(box.sideBySide&&box.surplus<2,'extra map content or displaced panel '+key+' '+JSON.stringify(box));
+        await checkStage();
         await capture('map-'+key);
       };
       const checkLink=async (key,target)=>{
@@ -339,7 +352,7 @@ async function exercise(app,w){
       await check('campus links');
     }
     assert.deepEqual(errors,[]);assert.deepEqual(faults,[]);
-    console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase, campus navigation on 390/844/1366');
+    console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase, campus navigation on 390/568/844/1366');
   }catch(e){
     console.error('FAIL',w,String(e.stack||e).slice(0,610),errors.slice(0,3),faults.slice(0,10));
     await capture('failed');process.exitCode=1;
