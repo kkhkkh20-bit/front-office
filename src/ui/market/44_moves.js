@@ -52,7 +52,7 @@ function kboView(){ return `<div class="kbo-wrap">${wvBox()}${sdBox()}</div>`; }
 function wvBox(){ const L=wvList().sort((a,b)=>(ovrSeen(b)??-1)-(ovrSeen(a)??-1)||a.id-b.id); /* owner 12-12 (cafe 마스터쉐프): scouted estimate, not the true overall */
   const row=p=>{ const w=p.wv, on=w.cl.includes(G.user), rp=scoutReport(p); /* screens-1213: shared FA·자유계약 table */
     const act=w.from===G.user||!w.ok||G.unemp?'':`<button class="btn small" data-a="wvClaim" data-v="${p.id}">${on?'신청 취소':'양수 신청'}</button>`;
-    return {p,st:w.from===G.user?mkt4St('new','우리가 공시'):!w.ok?mkt4St('warn','양수 신청 불가(기간 밖)'):on?mkt4St('on','신청함'):mkt4St(),cur:rchipG(rp.cur,rp.exact),pot:tfPot(rp,p),rec:tfRec(p),sal:money(w.c.sal),
+    return {p,st:w.from===G.user?mkt4St('new','우리가 공시'):!w.ok?mkt4St('warn','양수 신청 불가(기간 밖)'):on?mkt4St('on','신청함'):mkt4St(),cur:rchipG(rp.cur,rp.exact),pot:tfPot(rp,p),rec:tfRec(p),sal:money(wvSalary(w.c,sponSeason())),
       cond:`${w.c.yrs>1?`${w.c.yrs}년 남음`:'올해까지'} · 전 ${esc(tshort(w.from))}${w.ok?` · ${dsh(w.end-1)} 마감`:w.from===G.user?'':' · 신청 마감'}`,act}; };
   const log=(G.wvLog||[]).slice(0,8).map(r=>`<p class="small">${dsh(r.d)} <button class="lnk" data-a="player" data-v="${r.pid}">${esc(r.n)}</button> ${esc(tshort(r.from))} → ${r.to!=null?esc(tshort(r.to))+' (계약 승계)':'자유계약'}</p>`).join('');
   const rule=`리그 규약: 시즌 중·겨울에 방출한 등록 선수는 ${WV_DAYS}일 동안 웨이버 공시됩니다. 양수를 신청한 구단 중 지금 성적이 낮은 구단이 남은 계약을 그대로 이어받고, 방출한 구단은 낸 정산금을 돌려받습니다. 아무도 신청하지 않으면 자유계약 선수가 됩니다. 7월 25일 이후 공시는 양수 신청을 받지 않고, 11월 보류선수 정리는 웨이버 없이 바로 자유계약입니다.`;
