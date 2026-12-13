@@ -52,11 +52,24 @@ async function exercise(app,w){
   const balance=()=>page.evaluate(()=>JSON.stringify([team(G.user).cash,G.fac,stadOf(G.user),busLv()]));
   const figure=key=>page.locator(`figure[data-venue="${key}"]`).first();
   const select=async key=>{
-    const q=`[data-venue="${key}"]`;
     if(phone){
-      await page.evaluate(q=>workspaceReveal(q),q);
-      await settle(180);
       const card=figure(key);
+      if(w>=700){
+        const view=key==='bus'?'1':key.startsWith('stad:')?'2':'0';
+        const picker=page.locator('.ws-panel .ws-sel:visible');
+        if(await picker.inputValue()!==view){
+          await picker.selectOption(view);await settle(180);
+          assert.equal(await picker.inputValue(),view,'wrong facilities page');
+        }
+      }else if(key==='bus'||key==='fac:indoor'||key==='stad:seat'){
+        const title=key==='bus'?'구단 버스':key==='stad:seat'?'구장 시설':'훈련 시설';
+        await act(page.locator('nav.stk-jump').getByRole('button',{name:title,exact:true}));
+        await settle(190);
+        assert(await card.evaluate(el=>{
+          const deck=el.closest('.ws-stack'),panel=el.closest('.ws-panel');
+          return Math.abs(panel.getBoundingClientRect().top-deck.getBoundingClientRect().top)<6;
+        }),'jump chip missed '+title);
+      }
       if(await card.locator('.venue-mini-desc').count())await act(card.locator('.venue-expand'));
     }else{
       const tile=page.locator(`.fvx-t[data-v="${key}"]`);
@@ -86,6 +99,20 @@ async function exercise(app,w){
     if(w===1366){
       assert.deepEqual(await page.locator('.fvx-tiles').evaluateAll(L=>L.map(n=>n.scrollHeight<=n.clientHeight+1)),[true,true],'all 16 reachable together');
       assert(await page.locator('.fvx-stad .fvx-pic svg').isVisible(),'home park drawing');
+      assert.equal(await page.locator('.venue-crowd .sf-r').count(),0,'ranked a forecast before a home game');
+      assert.match(await page.locator('.fvx-cmp').innerText(),/첫 홈경기/);
+      const crowd=await page.evaluate(()=>{
+        const ids=G.teams.map(t=>t.id),mine=G.user,[a,b]=ids.filter(i=>i!==mine);
+        const data={[mine]:{n:2,sum:30000,cap:50000},[a]:{n:0,sum:0}};
+        const solo=venueCrowdChart(mine,ids,data);
+        data[b]={n:1,sum:17000,cap:34000};
+        const sample=document.createElement('div');
+        sample.innerHTML=venueCrowdChart(mine,ids,data);
+        return {solo,group:sample.querySelector('h3').textContent,rows:[...sample.querySelectorAll('.sf-r')].map(r=>[r.querySelector('b').textContent,r.querySelector('em').textContent])};
+      });
+      assert.match(crowd.solo,/다른 구단/);
+      assert.match(crowd.group,/2개 구단/);
+      assert.deepEqual(crowd.rows,[['15,000','2위'],['60.0%','1위']]);
       const nav=page.locator('.fvx-t');
       await nav.first().focus();
       for(const [press,expected] of [['ArrowDown',keys[2]],['ArrowRight',keys[3]],['End','bus'],['Home',keys[0]]]){
@@ -134,6 +161,15 @@ async function exercise(app,w){
       assert.equal(await balance(),old);
       if(phone&&key!=='bus')await act(card.locator('.venue-expand'));
       if(w===1366&&key===keys[0])await page.locator('.fvx-db').evaluate(n=>n.scrollTop=n.scrollHeight);
+    }
+    if(w<700){
+      await act(page.locator('nav.stk-jump').getByRole('button',{name:'관중 비교',exact:true}));
+      await settle(190);
+      assert(await page.locator('.venue-attendance').evaluate(t=>{
+        const r=t.getBoundingClientRect(),d=t.closest('.ws-stack').getBoundingClientRect();
+        return r.top<d.bottom&&r.bottom>d.top;
+      }),'attendance jump missed the table');
+      await capture('attendance');
     }
     await page.evaluate(()=>{
       const s=stadOf(G.user);s.dome=true;s.giga=true;s.lv.vis=STAD_MAX;

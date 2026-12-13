@@ -26,6 +26,11 @@ function stadIsoPic(tid){ const S=stadOf(tid); const o=stadIsoOpts(tid); o.col=c
 function venueMeter(lv,max){
   return `<span class="venue-meter" aria-hidden="true">${Array.from({length:max},(_,i)=>`<i${i<lv?' class="on"':''}></i>`).join('')}</span>`;
 }
+function venueRank(v,all){
+  const same=all.filter(x=>x===v).length;
+  if(same===all.length)return '모두 동일';
+  return `${same>1?'공동':'리그'} ${all.filter(x=>x>v).length+1}위`;
+}
 function venueTravel(B){ return (B.f>0?'+':'')+Math.round(B.f*100)+'%'; }
 function venueBusOptions(owned,showing){
   // A single set of selectable rows replaces repeated class, price and fatigue lists.
@@ -116,4 +121,23 @@ function venueAttendance(A,P,cap){
     P.n?Math.min(100,Math.round(P.avg/Math.max(1,cap)*100)):null;
   return pct==null?'':`<div class="venue-fill"><span>${A.n?'홈경기 좌석 점유율':'예상 좌석 점유율'}</span><b>${pct}%</b>
     <progress aria-label="${A.n?'홈경기':'예상'} 좌석 점유율" max="100" value="${pct}"></progress></div>`;
+}
+
+/* An unplayed home schedule is not a zero attendance record. Do not mix
+   forecasts into the standings or denominator. Use the capacity at game time. */
+function venueCrowdChart(tid,tids,attendance){
+  const played=tids.filter(i=>attendance?.[i]?.n>0);
+  const pending=!played.includes(tid)?'첫 홈경기 뒤부터 관중 기록을 집계합니다.':
+    played.length<2?'다른 구단도 홈경기를 치르면 관중 순위를 비교할 수 있습니다.':'';
+  if(pending)return `<p class="fvx-note venue-wait">${pending}</p>`;
+  const mean=i=>attendance[i].sum/attendance[i].n;
+  const filled=i=>{
+    const x=attendance[i];
+    return Math.min(100,100*x.sum/(x.cap||x.n*stadCap(i)));
+  };
+  const rows=[
+    {l:'홈 평균 관중',v:mean(tid),all:played.map(mean),f:v=>Math.round(v).toLocaleString('ko-KR')},
+    {l:'좌석 점유율',v:filled(tid),all:played.map(filled),f:v=>v.toFixed(1)+'%'}
+  ];
+  return `<div class="venue-crowd">${sfChart('홈 관중 · 홈경기 치른 '+played.length+'개 구단',rows)}</div>`;
 }

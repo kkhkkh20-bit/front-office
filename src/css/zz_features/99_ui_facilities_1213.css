@@ -169,6 +169,8 @@
    #app .fvx-li .venue-meter{width:clamp(56px,32%,164px)}
    #app .fvx-li.me{background:var(--fr-open)}
    #app .fvx-li.me :is(.venue-team,b){color:var(--ink)!important}
+   #app .fvx-cmp>:is(.venue-wait,.venue-crowd){flex:none;min-width:0;margin:0}
+   #app .fvx-cmp .venue-crowd .sf-r{grid-template-columns:var(--venue-scale) minmax(0,1fr) minmax(var(--h-touch),max-content) var(--h-bar)}
    #app .fvx .fvx-stad{gap:var(--space-2)!important}
    #app .fvx .fvx-stad>*,#app .fvx .fvx-cmp>.sf-cmp{flex:none!important;min-width:0}
    #app .fvx .fvx-stad .fvx-pic{width:100%;height:auto!important;min-height:0!important;padding:0;margin:0;border-radius:var(--r)}
