@@ -36,7 +36,9 @@ function geometry(){
 }
 async function exercise(app,w){
   const {page,errors,settle,go}=await app.prepare(w,heights[w]||768),phone=w<1100;
-  page.setDefaultTimeout(5500);
+  // Allow the same time for map input and capture as for a facility link.
+  // Short CPU stalls can otherwise cancel a tap already sent to Chromium.
+  page.setDefaultTimeout(30000);
   const faults=[];
   const capture=async name=>{
     if(out)await page.screenshot({path:path.join(out,`facility-${name}-${w}.png`),animations:'disabled'});
