@@ -91,6 +91,19 @@ parsed.forEach((P,gi)=>{ const lexPos={}, fnBody={}; for(const d of decls)if(d.g
 { const PN_DUP_OK=new Set(['2026-11-17-photo']), t=fs.readFileSync(path.join(ROOT,'src/ui/media/75_patch_notes.js'),'utf8'), a=t.indexOf('const PATCH=['), b=t.indexOf('const PATCH_KEY=',a);
   if(a<0||b<0)errors.push('[패치 노트] PATCH 배열을 찾지 못했습니다.'); else { const n={}; for(const m of t.slice(a,b).matchAll(/\{id:'([^']+)'/g))n[m[1]]=(n[m[1]]||0)+1;
     const d=Object.entries(n).filter(([k,c])=>c>1&&!PN_DUP_OK.has(k)); if(d.length)errors.push('[패치 노트 id 중복] '+d.map(([k,c])=>k+' x'+c).join(', ')+' — 병합 때 다시 붙은 항목입니다. 첫 항목만 남기세요.'); } }
+/* 4) UI frame tokens (owner 12-13): CSS files added after 12-13 may not set font-size / height / min-height /
+   border-radius to a raw length. Use the tokens in src/css/zz_features/90_ui_frame_1213.css (--h-ctl, --h-bar, --h-tag, --h-icon, --h-touch,
+   --fs-ctl, --fs-body, --fs-title, --r, --r-sm) or calc() with them. Files that existed on 12-13 are listed in tools/data/css-raw-allow.txt
+   and are cleaned up screen by screen; never add a new file to that list. Custom property definitions (--x:12px) are allowed. */
+{ const allowF=path.join(__dirname,'data','css-raw-allow.txt');
+  const allowCss=new Set((fs.existsSync(allowF)?fs.readFileSync(allowF,'utf8'):'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#')));
+  const cssFiles=[]; const scan=d=>{ for(const e of fs.readdirSync(d,{withFileTypes:true})){ const p=path.join(d,e.name); if(e.isDirectory())scan(p); else if(e.name.endsWith('.css'))cssFiles.push(path.relative(ROOT,p).split(path.sep).join('/')); } };
+  scan(path.join(ROOT,'src','css'));
+  const PROP=/(?:^|[;{\s])(font-size|height|min-height|border-radius)\s*:\s*([^;}]+)/g;
+  for(const f of cssFiles){ if(allowCss.has(f))continue;
+    const t=fs.readFileSync(path.join(ROOT,f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+    const bad=[]; for(const m of t.matchAll(PROP)){ const v=m[2].replace(/!important/,'').trim(); if(/var\(/.test(v))continue; if(/\d(?:\.\d+)?(px|rem|em|pt)\b/.test(v))bad.push(`${m[1]}:${v}`); }
+    if(bad.length)errors.push(`[UI 토큰] ${f}: ${[...new Set(bad)].slice(0,5).join(', ')}${bad.length>5?' …':''} — 높이·글자 크기·모서리는 --h-ctl/--h-bar/--fs-ctl/--fs-body/--fs-title/--r 같은 토큰으로 쓰세요 (90_ui_frame_1213.css)`); } }
 /* 결과 */
 const nDecl=decls.length;
 if(warns.length)console.log(warns.join('\n'));
