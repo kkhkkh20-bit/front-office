@@ -1,0 +1,20 @@
+# Roster hub (roster-hub-1213)
+
+Owner 12-13: publish/download `.fopatch` rosters inside the app.
+
+## Server (`worker/v1/rosterhub.js`)
+- Storage: R2 `env.ROSTERS` if bound, else the existing cloud-save bucket `SAVES` (`fronttime-saves`) under `rosters/`. Rows in D1 `roster_hub`, `roster_reports` (created on first use; also `migrations/0009_roster_hub.sql` and admin migrate). No new binding required.
+- Routes: `GET rosters?sort=pop|new&q=&page=`, `GET rosters/ID[/file|/cover]` (public), `GET rosters/mine`, `POST rosters` (multipart meta/file/cover), `DELETE rosters/ID` (author), `POST rosters/ID/report`; admin `GET admin/rosters`, `PUT/DELETE admin/rosters/ID` (CUP_ADMIN).
+- Limits: file 20 MB, cover 160 KB (PNG/WebP/JPEG magic), 5 upload tries per device per 10 min, 5 uploads per player per day, 20 active per player. Zip central directory must hold manifest/identity/players.json; photo count is computed by the server.
+- Sanitising: whitelisted meta (title 2-40, desc 200, tag real/fiction/fantasy, season, counts clamped, cup bad-word filter, markup/control/invisible stripped). Responses carry only `publicItem` fields; author = nickname. No player/device ids, tokens, IPs, even for admin.
+- Reports: one per player; 3 reports hide the item (`hidden=1`) until admin review. Admin "다시 공개" clears reports; "내림" sets `hidden=2`. `DELETE /player` removes the player's uploads and reports.
+
+## Client (`src/ui/players/72j_roster_hub.js`, CSS `92_roster_hub_1213.css`)
+- New game › 로스터 모드: tabs 내 로스터 파일 / 로스터 공유소. 받기 -> `rsAddFile` (library) -> preview -> 구단 고르기. 올리기 packs the previewed world (patchPayload + `rosterSetWorkbook(ids)`).
+- Editor › 파일 받기: tabs 파일 / 로스터 공유소; '공유소에 올리기' next to '패치 파일로 저장'. 받기 -> `patchOpenFile` -> 패치 적용. 올리기 = patchPayload + `rsSeasonBook(exlWorkbook())` (same as the file export with 엑셀 사본; drops the workbook if > 20 MB).
+- 패치로 새 게임 links to the hub. Ladder admin page has a 로스터 공유소 검토 panel.
+- Offline/503/static file: message only; file export/import untouched.
+
+## Checks
+- `node --test tools/test/roster-hub.test.cjs` (worker, fake D1/R2).
+- `CHROMIUM_EXECUTABLE_PATH=... node tools/check-roster-hub-1213.cjs` (needs `bash build.sh`; routes /api to the real worker in-process).
