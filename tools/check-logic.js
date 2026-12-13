@@ -24739,6 +24739,23 @@ T('[delegate-fa-1213] 켠 거래는 AI 거래 경로로 처리하고 소식함�
   ok(G.lgTrades.length===1&&G.mail.some(m=>m.kind==='트레이드'&&m.subj.includes('위임 트레이드 성사')),'거래 알림 없음');
   ok(calls===__rngCalls()&&rng===__rngState()&&ME()===me,'난수·권한 복구');
 });
+T('[family-fix 12-13] 출산 스토리가 가족 관계 키를 덮어쓰지 않고, 이미 깨진 저장은 불러올 때 복구된다',()=>{ fresh();
+  const ps=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.prospect);
+  const a=ps.find(p=>!famWho('pl:'+p.id+'1')&&!famWho('pl:'+p.id+'11')), b=ps.find(p=>p.team===G.user&&p!==a);
+  ok(a&&b,'fixture players');
+  b.fam={k:'pl:'+a.id,rel:'brother',m:G.year-1}; b.story=[]; slBaby(b);
+  ok(b.fam.k==='pl:'+a.id&&b.fam.kc===1,'birth keeps the tie key, child count in kc: '+JSON.stringify(b.fam));
+  const W=famWho(famOf(b).k); ok(W&&W.n===a.name,'relative still resolves after a birth');
+  ok(famKids('pl:'+a.id).some(c=>c.id===b.id),'relative still lists the youth');
+  slBaby(b); ok(b.fam.kc===2&&b.fam.k==='pl:'+a.id,'second birth counts in kc');
+  const c=ps.find(p=>p!==a&&p!==b&&!p.fam); c.fam={m:G.year-2}; slBaby(c); ok(c.fam.k===1&&c.fam.kc==null,'storyline-only record keeps numeric k');
+  b.fam={k:'pl:'+a.id+'11',rel:'brother',m:G.year-3,b:G.day}; famKeyFix();
+  ok(b.fam.k==='pl:'+a.id&&b.fam.kc===2,'old save: broken key restored at the first key that names a person: '+JSON.stringify(b.fam));
+  const snap=JSON.stringify(b.fam); famKeyFix(); ok(JSON.stringify(b.fam)===snap,'migration is idempotent');
+  const live=ps.find(p=>p!==a&&p!==b&&famWho('pl:'+p.id+'1')); if(live){ b.fam={k:'pl:'+live.id+'1',rel:'brother',m:G.year-3,b:G.day}; famKeyFix(); ok(b.fam.k==='pl:'+live.id+'1'&&b.fam.kc==null,'a key that names someone is never changed'); }
+  b.fam={k:'pl:99999991',rel:'brother',m:G.year-3,b:G.day}; famKeyFix(); ok(b.fam.k==='pl:99999991'&&b.fam.kc==null,'nothing resolves: key left as is');
+  const d=ps.find(p=>p!==a&&p!==b&&p!==c); d.fam={k:'pl:'+a.id,rel:'father'}; famKeyFix(); ok(d.fam.k==='pl:'+a.id&&d.fam.kc==null,'tie without a birth is untouched');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -212,7 +212,9 @@ function slFam(p){ if(p.fam)return p.fam; const a0=p.age-(G.year-(G.startY||G.ye
 function slWed(p){ const s=slStart('fam',p.team,[p.id],'wed',{}); p.fam={...slFam(p),m:G.year}; slMor(p,4,88); initPers(p); story(p,`${G.year} 결혼`,'sl');
   const q=slPick('fam.wq',[p.pers.loy>=13&&'"가정을 꾸린 만큼 더 책임감 있게 뛰겠습니다. 팬들께도 감사드립니다."',p.pers.amb>=14&&'"지켜야 할 사람이 생겼습니다. 다음 시즌이 더 중요해졌습니다."','"늘 곁에서 응원해 준 사람입니다. 좋은 모습으로 보답하겠습니다."','"야구장 밖에서는 평범한 남편이 되고 싶습니다."'],p.id);
   slNews(s,p,slPick('fam.wt',[`${tshort(p.team)} ${p.name}, 이번 겨울 결혼`,`${p.name}, 오랜 연인과 백년가약`,`${tshort(p.team)} ${p.name}, 비시즌 결혼 소식 전해`],p.id),`${slIp(p.name,`(${slPos(p)}, ${p.age}세)`)} 이번 겨울 결혼식을 올립니다. ${q}`,1); }
-function slBaby(p){ const F=slFam(p); const n=(F.k||0)+1; const boy=slU('boy'+G.day,p.id)<.5; const s=slStart('fam',p.team,[p.id],'baby',{boy:boy?1:0,n}); p.fam={...F,b:G.day,k:n}; slMor(p,3,88); story(p,`${G.year} ${n===1?'첫':n===2?'둘째':'셋째'} 아이 출생`,'sl');
+/* family-fix 12-13: p.fam is shared with family ties (84d: k = relative key string). The child count lives in kc when a tie exists; a storyline-only record keeps the old numeric k */
+const slKids=F=>F.kc!=null?F.kc:typeof F.k==='number'?F.k:0;
+function slBaby(p){ const F=slFam(p); const n=slKids(F)+1; const boy=slU('boy'+G.day,p.id)<.5; const s=slStart('fam',p.team,[p.id],'baby',{boy:boy?1:0,n}); p.fam=typeof F.k==='string'?{...F,b:G.day,kc:n}:{...F,b:G.day,k:n}; slMor(p,3,88); story(p,`${G.year} ${n===1?'첫':n===2?'둘째':'셋째'} 아이 출생`,'sl');
   const ord=n===1?'첫 아이':n===2?'둘째':'셋째'; const tt=slPick('fam.bt',[`${tshort(p.team)} ${p.name}, 아빠 됐다… "더 힘이 납니다"`,`${p.name}, 시즌 중 ${boy?'득남':'득녀'} 경사`,`${tshort(p.team)} ${p.name}, ${ord}를 품에 안다`],p.id);
   slNews(s,p,tt,`${slI(p.name)} ${boy?'아들':'딸'}을 얻었습니다. ${n===1?'첫 아이입니다. ':''}산모와 아이 모두 건강합니다.`,1);
   if(slMe(p.team)&&G.sl.yr.decU<SL.decU&&!evOpen().some(e=>e.k==='slFam'||e.k==='slFeud')){ G.sl.yr.decU++;
