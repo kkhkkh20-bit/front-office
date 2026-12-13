@@ -26169,12 +26169,19 @@ T('[팬 30일 12-13] 활동 팬은 모든 구단 같은 식(추정 팬 × 구단
   const k0=JSON.stringify(_saC.k), v0=fan30Now(a); ok(JSON.stringify(_saC.k)===k0,'관중 스타 캐시 그대로'); t.pop+=.1; ok(fan30Now(a)>v0,'구단 인기가 오르면 활동 팬도 오른다'); t.pop-=.1;
   G.sea.rec[a]={w:5,l:15,t:0}; ok(fan30Now(a)<v0,'승률이 내려가면 줄어든다');
 });
+/* Compile the actual view. The engine bundle has no UI functions. */
+function fanHistoryView1213(ui=__src1205k('src/ui/league/37_league_tab.js')){
+  const from=ui.indexOf('function fan30View()'), to=ui.indexOf('function leagueFanView()',from);
+  ok(from>=0&&to>from,'팬 변화 화면 정의 누락');
+  return eval('(()=>{const hiI=x=>x,esc=x=>x,tshort=String,dobj=d=>({m:4,d});'+ui.slice(from,to)+'return fan30View;})()');
+}
 T('[팬 30일 12-13] 예전 저장은 불러온 뒤부터 모으고(소급 없음) 화면은 기록 2개 전엔 안내, 탭·홈 단추·패치노트가 있다',()=>{ fresh();
   delete G.fan30; G.day=G.cal.open+40; ok(fan30Rows()===null,'기록 없음'); fan30Daily(); ok(G.fan30.d.length===1&&G.fan30.d[0]===G.day,'불러온 날부터 1개'); ok(fan30Rows()===null,'1개로는 비교 안 함');
   const ui=__src1205k('src/ui/league/37_league_tab.js'), home=__src1205k('src/ui/home/06_home_workspace.js'), pn=__src1205k('src/ui/media/75_patch_notes.js');
   ok(ui.includes("['fan30','최근 30일']")&&ui.includes('fan-own'),'최근 30일 탭과 우리 구단 강조'); ok(home.includes('fan30Txt()'),'홈 관중 카드에 우리 변화');
   ok(pn.indexOf("'2026-12-13-fan30'")>0&&pn.indexOf("'2026-12-13-fan30'")<pn.indexOf("{id:'2026-12-13-longrun-fix'"),'패치노트 맨 위');
-  const html=(()=>{ try{ return typeof fan30View==='function'?fan30View():''; }catch(e){ return 'ERR '+e.message; } })(); ok(!/^ERR/.test(html),'화면 함수 오류 없음 '+html.slice(0,80));
+  const html=fanHistoryView1213(ui)();
+  ok(html.includes('아직 기록이 없습니다.')&&!html.includes('fan-rank')&&!html.includes('fan30-why'),'기록 1개일 때 안내만 표시 '+html.slice(0,80));
 });
 T('[팬 30일 12-13] 실제 진행: 개막 뒤 경기일마다 저절로 쌓이고, 구단마다 변화가 다르며 우리 구단 원인이 나온다',()=>{ fresh(); delete G.fan30;
   simTo(()=>G.day>=G.cal.open+40); const F=G.fan30; ok(F&&F.y===G.year,'저절로 생김');
@@ -26195,8 +26202,7 @@ T('[팬 30일 12-13] 중도 부임·야인·복귀 때는 다른 기간의 원�
   const before=G;
   try{
     G={year:2031,user:1,teams:[{id:0},{id:1}]};
-    const ui=__src1205k('src/ui/league/37_league_tab.js');
-    const render=eval('(()=>{const hiI=x=>x,esc=x=>x,tshort=String,dobj=d=>({m:4,d});'+ui.slice(ui.indexOf('function fan30View()'),ui.indexOf('function leagueFanView()'))+'return fan30View;})()');
+    const render=fanHistoryView1213();
     const check=(ids,unemp,show)=>{
       const d=ids.map((x,i)=>i+1);
       G.unemp=unemp;
