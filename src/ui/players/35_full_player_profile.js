@@ -114,6 +114,8 @@ function careerHub(p){
   /* 소속 구단: 시즌 기록의 구단을 이어 붙인 구간 + 이적 기록(G.moves) */
   const seg=[]; for(const h of [...(p.hist||[])].sort((a,b)=>a.y-b.y)){ if((h.src==='import'&&h.y2)||h.t==null)continue; const L=seg[seg.length-1]; if(L&&L.t===h.t&&h.y<=L.y1+1){ L.y1=Math.max(L.y1,h.y); if(h.lvl==='1군')L.one=1; } else if(!L||L.t!==h.t||h.y>L.y1)seg.push({t:h.t,y0:h.y,y1:h.y,one:h.lvl==='1군'?1:0}); }
   if(p.team!=null&&(!seg.length||seg[seg.length-1].t!==p.team))seg.push({t:p.team,y0:p.joinY||G.year,y1:p.joinY||G.year,cur:1});
+  // A transfer can precede the first statistical line at the new club.
+  if(p.team!=null&&p.e1&&seg.at(-1)?.t===p.team)seg.at(-1).one=1;
   const clubs=seg.length?`<div class="ch-cl">${seg.map(s=>`<div class="ch-c${s.t===p.team?' now':''}">${badge(s.t,26)}<b>${esc(tshort(s.t))}</b><span class="num">${s.y0}${s.y1>s.y0?'–'+s.y1:''}</span>${s.one?'':'<i>2군</i>'}</div>`).join('<span class="ch-arr" aria-hidden="true"></span>')}</div>`:'';
   const MV=(G.moves||[]).filter(m=>m.pid===p.id&&m.from!==m.to).slice(0,10);
   const mvT=MV.length?MV.map(m=>`<div class="ch-mv"><span class="pill">${esc(m.t)}</span>${m.from!=null?badge(m.from,16):''}<span class="ch-ar" aria-hidden="true">→</span>${m.to!=null?badge(m.to,16)+' '+esc(tshort(m.to)):'<span class="muted">리그 밖</span>'}<i>${m.y}${m.note?' · '+esc(m.note):''}</i></div>`).join(''):(p.story||[]).filter(s=>s.k==='move').slice(-6).reverse().map(s=>`<div class="ch-mv"><i>${s.y||''}</i><span>${esc(s.t)}</span></div>`).join('');

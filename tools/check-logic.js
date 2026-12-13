@@ -14395,7 +14395,7 @@ T('[리뷰 13 12-02 미계약 FA 보상] 원구단 할인은 마지막 시장 �
   const fc=faLeftComp(p,B); ok(fc===2000,'보상금 '+fc); const t=team(B); const r3=b3Of(B); r3.uS=Math.round(b3Allow(B).s)+1; ok(signFunds(B)<fc,'setup: AI 영입 예산'); /* 12-02 old->new: compensation is a signing spend checked against the 영입 예산 left (19d), for AI as for the user */
   const c0=t.cash; ok(/보상금/.test(freeWhy(p,B)||''),'AI 보상금 부족 검사 없음: '+freeWhy(p,B)); ok(signFree(p.id,B)!==''&&p.team==null&&t.cash===c0,'돈 없는 AI가 보상금을 내고 계약함 '+p.team+' '+(t.cash-c0));
   r3.gS+=fc+freeAsk(p,B)+10; ok(!/보상금/.test(freeWhy(p,B)||''),'돈이 있는데 보상금 부족 '+freeWhy(p,B)); ok(faLeftComp(p,A)===0&&!/보상금/.test(freeWhy(p,A)||''),'원구단 복귀에 보상금'); });
-T('[리뷰 13 12-02 미계약 FA 보상] FA 시장 마감은 마지막 요구액을 그대로 이어 받고(4.7억이 8.5억으로 오르던 문제), 닫힌 시장 복구도 원구단·등급·보상 기준 연봉을 지킨다(18억 보상이 0). 난수 없음, 한 번만 [11-09b]',()=>{ fresh(); G.day=KD(1,20);
+T('[리뷰 13 12-02 미계약 FA 보상] FA 시장 마감은 마지막 요구액을 그대로 이어 받고(4.7억이 8.5억으로 오르던 문제), 닫힌 시장 복구도 원구단·등급·보상 기준 연봉을 지킨다(18억 보상이 0). 난수 없음, 한 번만 [11-09b]',()=>{ fresh(); autoSet('ownct',false); G.day=KD(1,20); /* old -> new: turn off the new default home-club delegation to exercise the unsigned path */
   const A=G.teams.find(t=>t.id!==G.user).id, B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id;
   const p=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!q.prospect&&q.age<=33&&ovr(q)>=40).sort((a,b)=>ovr(b)-ovr(a))[0]; p.team=null; delete p.faLeft; p.freeSince=null; const base=freeAsk(p,B), a0=round5(Math.max(MIN_SAL,base*.5)); ok(a0<base,'setup: 요구액 '+base+'/'+a0);
   p.faFrom=G.user; p.faGrade='B'; p.faPrevSal=p.sal; p.ask={annual:a0,years:1}; const out={}; for(const t of G.teams)out[t.id]=99;
@@ -23587,7 +23587,7 @@ T('[12-12 roster-easy 숨은 값] 숨은 값 보기를 켜면 편집 표시가 �
   G.cfg.reveal=true; G.cfg.hard=true; ok(!edrRevealOn()&&!scoutReport(p).reveal,'어려움으로 올린 저장은 숨은 값을 보여 주지 않음'); delete G.cfg.hard;
 });
 T('[12-12 roster-easy 설정·되돌리기] 선수 설정(전성기로·유망주로·부상 회복·베테랑으로)과 구단 설정(전력 평준화·약팀 보강)은 검사를 거쳐 적용되고 되돌리기로 원래 값이 돌아온다',()=>{
-  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; EDR_UNDO.length=0;
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; EDR_UNDO.delete(G);
   const ai=G.teams.find(t=>t.id!==G.user).id, L=Object.values(G.players).filter(x=>x.team===ai&&!x.foreign&&!x.prospect), p=L.find(x=>x.pot>ovr(x)+3)||L[0], q=L.find(x=>x!==p&&!x.isP);
   const j=JSON.stringify(p), o0=ovr(p);
   ok(edrPreset(p.id,'prime').ok&&ovr(p)>o0&&isEdited(),'전성기로: 능력이 잠재력 쪽으로 '+o0+'→'+ovr(p));
@@ -24579,8 +24579,8 @@ T('[에디터 일괄 12-13] 표에서 여러 선수 고르기: 거르기, 더하
   const src=L.find(p=>!ids.includes(p.id)&&!p.foreign), cp={}; const rc=edtCopy(cp,src.id,ids.slice(0,2),'abil');
   ok(rc.n===2&&ids.slice(0,2).every(id=>EDT_RK.B.every(k=>(cp[id]['r.'+k]??edtCell(G.players[id],'r.'+k))===edtCell(src,'r.'+k))),'능력 복사');
   ok(edtDiff(pend).length>=7&&edtDiff(pend).every(d=>d.from!==d.to),'바뀐 칸 목록(전 -> 후)');
-  const snap=JSON.stringify(dom.map(p=>[p.r.con,p.age,p.sal])); edrSnap('표 편집 3명',ids,[tid]);
-  const ap=edtApply(tid,pend); ok(!ap.err,'적용: '+(ap.err||'')+' '+(ap.errors||[]).join(' / '));
+  const snap=JSON.stringify(dom.map(p=>[p.r.con,p.age,p.sal]));
+  const ap=edrWithUndo('표 편집 3명',ids,[tid],()=>edtApply(tid,pend)); ok(!ap.err,'적용: '+(ap.err||'')+' '+(ap.errors||[]).join(' / '));
   ok(dom.every((p,i)=>Math.abs(dv(p.r.con)-(before[i]+3))<0.6)&&!!G.edited,'적용 뒤 능력과 편집 표시');
   const u=edrUndoLast(); ok(!u.err&&JSON.stringify(dom.map(p=>G.players[p.id]).map(p=>[p.r.con,p.age,p.sal]))===snap,'되돌리기');
   ok(__rngCalls()===rng,'주 난수 그대로');
@@ -24676,6 +24676,11 @@ T('[inbox-1213] 중요도 조회와 위임 요약은 진행 상태와 주 난수
   mailDailyRows(G.mail).forEach(mailImportance);
   ok(JSON.stringify(G)===snapshot&&__rngCalls()===c&&__rngState()===rng,'저장 또는 주 난수 변경');
 });
+function dfa1213World(){
+  buildWorld({lite:true}); claimTeam(6);
+  G.day=KD(11,6); G.mail=[]; G.stops=[]; G.fa=null;
+  return team(G.user);
+}
 T('[delegate-fa-1213] 새 게임의 기본 권한과 옛 저장 이관은 난수 없이 같고 직접 고른 값은 보존한다 [11-09b]',()=>{
   dfa1213World(); delete G.auto;
   ok(autoOn('domfa')&&autoOn('ownct')&&!autoOn('aitrade'),'기본값');
@@ -24738,6 +24743,58 @@ T('[delegate-fa-1213] 켠 거래는 AI 거래 경로로 처리하고 소식함�
   }finally{ aiTradeTry=prior; }
   ok(G.lgTrades.length===1&&G.mail.some(m=>m.kind==='트레이드'&&m.subj.includes('위임 트레이드 성사')),'거래 알림 없음');
   ok(calls===__rngCalls()&&rng===__rngState()&&ME()===me,'난수·권한 복구');
+});
+T('[review2-rec 12-13] X1 undo keeps later games and independent nested changes',()=>{
+  fresh(); G.cfg={...G.cfg,hard:false};
+  const p=Object.values(G.players).find(x=>!x.isP&&x.team===G.user&&!x.foreign);
+  const age=p.age=29, rng=__rngCalls();
+  ok(edrPreset(p.id,'young').ok&&p.age===21,'preset');
+  p.hist.push({...ZB,y:G.year,t:p.team,lvl:'1군',g:1,pa:4,h:2});
+  p.r.con=48.7; p.gl=[{d:G.day,h:2}]; G.goals={...G.goals,reviewResult:1};
+  const hist=JSON.stringify(p.hist);
+  ok(edrUndoLast().ok&&p.age===age,'restore age');
+  ok(JSON.stringify(p.hist)===hist&&p.gl[0].h===2&&p.r.con===48.7&&G.goals.reviewResult===1,'keep later game and unrelated changes');
+  ok(__rngCalls()===rng,'main RNG');
+});
+T('[review2-rec 12-13] X1 another loaded save cannot consume undo even with the same IDs',()=>{
+  fresh(); G.cfg={...G.cfg,hard:false}; const p=Object.values(G.players).find(x=>x.team===G.user);
+  p.age=29; ok(edrPreset(p.id,'young').ok,'preset');
+  const old=G;
+  try{ G={...G,players:{...G.players,[p.id]:{...p,name:'다른선수',age:26}}};
+    ok(edrUndoLast().err&&G.players[p.id].age===26&&!edrUndoList().length,'other save');
+  }finally{G=old;}
+});
+T('[review2-rec 12-13] R1 registered transfer before the first game',()=>{
+  fresh();
+  const src=__src1205k('src/ui/players/35_full_player_profile.js');
+  const segment=src.slice(src.indexOf('const seg=[];',src.indexOf('function careerHub(')),src.indexOf('const MV=',src.indexOf('function careerHub(')));
+  const render=eval('(p,badge,tshort,esc)=>{'+segment+'return clubs;}');
+  const p={hist:[{t:0,y:G.year,lvl:'퓨처스'}],team:1,joinY:G.year,e1:true};
+  const show=()=>render(p,()=>'',String,String);
+  ok((show().match(/<i>2군/g)||[]).length===1,'current club should be first team');
+  p.e1=false; ok((show().match(/<i>2군/g)||[]).length===2,'actual reserve');
+});
+T('[review2-rec 12-13] R2 imported Futures lines excluded from first-team footer',()=>{
+  fresh(); const p={id:-1,team:null,isP:false,hist:['1군','퓨처스'].map((lvl,i)=>({...ZB,y:2020,t:0,lvl,src:'import',g:1,h:i?9:2}))};
+  const raw=JSON.stringify(p), rows=pfHistRows(p);
+  const tot=eval('(pfStatCells,preStatTag,esc)=>{'+__p2m1203('src/ui/players/39e_profile_tabs.js','function pfTotFoot(')+';return pfTotFoot}')((p,r)=>'<td>'+r.h.h+'</td>',()=>'',String);
+  ok(rows.some(r=>r.lg==='2군'&&r.h.h===9)&&tot(p,rows).includes('<td>2</td>'),'keep imported level and total');
+  ok(JSON.stringify(p)===raw,'no migration');
+});
+T('[review2-rec 12-13] P1 stage and bracket URLs resolve against the page even from external CSS',()=>{
+  const src=__src1205k('src/ui/assets/77_assets_ui.js');
+  const document={baseURI:'https://example.test/game/'}, ASSET={v3:{stage:'./assets/images/a.webp',bracket:'./assets/images/b.webp'}},hasAsset=()=>true;
+  const get=eval(src.slice(src.indexOf('const v3='),src.indexOf(';',src.indexOf('const v3='))+1)+'v3');
+  for(const k of ['stage','bracket'])ok(new URL(get(k),document.baseURI+'assets/app/style.css').href===new URL(ASSET.v3[k],document.baseURI).href,k);
+});
+T('[review2-rec 12-13] P3 delayed compression uses the packed day for the restore index and month',()=>{
+  const G={day:101,user:1,wid:'w'}, UI={}, _rpState=[], rpMode=()=>'key', rpOf=()=>[];
+  let _rpBusy=false;
+  const rpReason=g=>{_rpState.push(g.day);return '시작';};
+  const rpPut=(n,data,g)=>{_rpState.push(g.day);return {finally:f=>f()};};
+  const after=eval('('+__p2m1203('src/ui/actions/40g_restore_points.js','function rpAfterSave(')+')');
+  const saved={...G}; G.day++; after(1,'packed',saved);
+  ok(_rpState.join(',')==='101,101','saved day '+_rpState);
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
