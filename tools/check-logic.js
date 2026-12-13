@@ -4368,7 +4368,7 @@ T('[트레이드] 예산을 넘겨 연봉을 떠안는 트레이드는 구단주
   G.offers=[{id:'tchk',from:t.id,give:[q.id],get:[p.id]}]; const r2=evOK(()=>answerOffer('tchk',true)); ok(!r2.ok&&r2.owner,'AI 제안 수락도 구단주 확인 없이 진행'); });
 T('[리그] 창단 드래프트 뒤 AI 구단끼리 보강 트레이드가 일어나 상위 구단이 리빌딩 구단의 베테랑을 사 온다(강팀·약팀 차이)',()=>{const original=fdStrengthen;try{fdStrengthen=()=>0;fresh();}finally{fdStrengthen=original;} const ai=G.teams.filter(t=>t.id!==G.user); let B=ai.find(t=>t.mode==='rebuild'); if(!B){ B=ai[ai.length-1]; B.mode='rebuild'; }
   const p=domestic(B.id).filter(q=>!q.foreign&&!q.ys&&q.age>=29&&healthy(q)&&q.pos!=='C').sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패: 리빌딩 구단 베테랑 없음'); /* 포수는 빼고: 리빌딩 구단에 다른 쓸 만한 포수가 없으면 파는 쪽 가치가 커져(세계에 따라 62 포수가 113) 유망주로 대가가 맞지 않는다 */ setOvr(p,64); p.sal=Math.min(p.sal,800); /* old→new (12-11 roster): 62→64 so the veteran improves a contender enough for a mutually acceptable package. */ /* 상위 구단이 탐낼 베테랑. 연봉은 상위 구단 샐러리캡 안에 들어오게(세계 생성 난수에 따라 캡 여유가 없어 시나리오가 성립하지 않던 경우) */
-  for(const A of ai.filter(t=>t.mode!=='rebuild')){ const y=domestic(A.id).filter(q=>!q.foreign&&!q.ys&&q.age<=24).sort((a,b)=>ovr(a)-ovr(b))[0]; if(y)y.pot=Math.max(y.pot,78); } /* 리빌딩 구단이 원할 유망주 */
+  for(const A of ai.filter(t=>t.mode!=='rebuild')){ const core=new Set(domestic(A.id).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id));const y=domestic(A.id).filter(q=>!q.foreign&&!q.ys&&q.age<=24&&!core.has(q.id)&&tradeEligible(q,{foreign:false,joinY:false,ntc:false})&&ntcAskable(q,B.id)).sort((a,b)=>ovr(b)-ovr(a))[0]; if(y)y.pot=Math.max(y.pot,78); /* Old lowest-rated (26-31) reserves -> usable non-core young players: potential alone no longer covers both clubs' real package values. */ } /* 리빌딩 구단이 원할 유망주 */
   const n0=(G.lgTrades||[]).length; const n=fdStrengthen(); const L=(G.lgTrades||[]).slice(0,(G.lgTrades||[]).length-n0); ok(n>=1&&L.length>=1,'AI 보강 트레이드 '+n+'건');
   ok(L.every(x=>team(x.a).mode!=='rebuild'&&team(x.b).mode==='rebuild'),'사는 쪽이 리빌딩이거나 파는 쪽이 리빌딩이 아님'); });
 T('[난이도] 우리 구단이 샐러리캡을 넘기면 구단주 신뢰 감점과 다음 시즌 모기업 지원 한도 축소가 붙고(초과 폭·연속 횟수만큼 커진다), 안 넘기면 없다',()=>{ fresh(); const u=team(G.user); u.indie=false; delete u.supCut; const cap=capOf(sponSeason());
@@ -17766,7 +17766,7 @@ T('[12-08 구단 비교] (owner 12-08) 구단 고르기 비교값은 엔진 값(
   const r0=__rngCalls(); const c=clubCmpOf(G.user), t=team(G.user); ok(__rngCalls()===r0,'[12-08 구단 비교] 주 난수를 씀');
   ok(c.att>0&&c.att===stadProj(G.user).avg,'[12-08 구단 비교] 평균 관중 예상: '+c.att); ok(c.seats===stadCap(G.user)&&c.seats>0,'[12-08 구단 비교] 좌석');
   ok(c.pop===Math.round(t.pop*100)&&c.sub===Math.round(30000*t.pop),'[12-08 구단 비교] 인기·구독자'); ok(c.ops>0,'[12-08 구단 비교] 운영비');
-  const UIx={}, F=new Function('UI','esc','badge','tnick','TEAM_DEF',__w1202Src('src/ui/shell/01f_club_cmp.js',['cmpEok','cmpMan','clubCmpCols','clubCmpUse','clubCmpTable'])+';return clubCmpTable;')(UIx,x=>String(x),()=>'',d=>d.nick,[{nick:'가'},{nick:'나'}]);
+  const UIx={}, F=new Function('UI','esc','badge','tnick','TEAM_DEF',__w1202Src('src/ui/shell/01f_club_cmp.js',['pickWorld','pickTeam','cmpEok','cmpMan','clubCmpCols','clubCmpUse','clubCmpTable'])+';return clubCmpTable;')(UIx,x=>String(x),()=>'',d=>d.nick,[{nick:'가'},{nick:'나'}]);
   const L=[{tid:0,prev:1,proj:2,room:100,fin:{I:1000,sup:500},cmp:{pop:100,fan:55,att:12000,seats:20000,sub:30000,ops:3000}},{tid:1,prev:2,proj:1,room:-50,fin:{I:900,sup:500},cmp:{pop:100,fan:55,att:9000,seats:17000,sub:30000,ops:3200}}];
   const h=F(L,false,x=>x.fin); ok(h.includes('평균 관중')&&h.includes('1.2만명')&&h.includes('연간 예산'),'[12-08 구단 비교] 다른 값 항목이 표에 없음');
   ok(!h.includes('구단 인기')&&!h.includes('팬 여론')&&!h.includes('채널 구독자'),'[12-08 구단 비교] 모두 같은 값 항목이 표에 남음');
@@ -18430,7 +18430,7 @@ T('[12-09r 자동 능력치] 간단 양식: 능력치 없이 기록만 넣으면
   ok(P('하별솔').r.spd>P('로아 델').r.spd,'도루가 많은 타자가 더 빠름');
   ok(P('마루한').ys&&P('마루한').r.con<P('윤가람').r.con,'기록 없는 18세 육성 포수는 낮게 시작 '+P('마루한').r.con);
   const sp=P('온새결'); ok(sp&&sp.r.sta>P('채나루').r.sta,'선발 스태미나 > 구원');
-  const b2=rosterSetSimpleTemplate(), h=b2['선수'][0]; h.push('파워'); b2['선수'].forEach((x,i)=>{ if(i)x[h.length-1]=x[0]==='하별솔'?71:''; });
+  const b2=rosterSetSimpleTemplate(), h=b2['선수'][0],ni=h.indexOf('이름'); h.push('파워'); b2['선수'].forEach((x,i)=>{ if(i)x[h.length-1]=x[ni]==='하별솔'?71:''; }); /* 555c6a353 prepended 번호: select the actual 이름 column, not column zero. */
   globalThis.__seed(120905); buildWorld({lite:true,year:2027}); rosterSetApply(b2);
   ok(P('하별솔').r.pow===71,'넣은 능력치는 그대로 '+P('하별솔').r.pow);
 });
