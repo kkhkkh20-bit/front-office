@@ -76,7 +76,7 @@ function amRvPride(n){ if(!amRvOn()||!G.amRv||!G.amRv.r)return 0; const Y=amRvPr
   for(const r of amRvOf(n)){ const h=amRvH2H(n,r.n); if(h.sy!==Y)continue; v+=Math.sign(h.sw-h.sl); } return clamp(v,-1,1); }
 const amRvPrW=n=>{ const p=amRvPride(n); return p?p*AMRV_PR:0; }; /* amPickSchool exponent (level/20 units) */
 /* ---------- HS director season goal ---------- */
-function amRvGoalWhy(n){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; if(!amRvIs(J.n,n))return '우리 학교의 라이벌이 아닙니다.';
+function amRvGoalWhy(n){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; if(!amRvIs(J.n,n))return '우리 학교의 라이벌이 아닙니다.';
   const g=J.rvG; if(g&&g.y===G.year)return '올해 목표는 이미 정했습니다.'; if(dobj(G.day).m>=9)return '올 시즌이 끝났습니다. 내년 목표는 1월부터 정합니다.'; { const h=amRvH2H(J.n,n); if(h.sy===G.year&&h.sw+h.sl+h.st>0)return '올해 이미 맞붙었습니다. 첫 맞대결 전에 정합니다.'; } return ''; }
 function amRvGoalSet(n){ const w=amRvGoalWhy(n); if(w)return w; const J=hsDir(); J.rvG={y:G.year,n,r:null}; J.log.push({y:G.year,t:`시즌 목표: 라이벌 ${n} 이기기`}); return ''; }
 function amRvSeasonEnd(S){ if(!S||!S.live||!amRvOn())return; const J=hsDir(), g=J&&J.rvG; if(!g||g.y!==S.y||g.r!=null)return;

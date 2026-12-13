@@ -44,9 +44,12 @@ function hsqMembersAll(){ if(_hsqMem&&_hsqMem.g===G&&_hsqMem.d===G.day&&_hsqMem.
   for(const n in out)out[n].sort((a,b)=>String(a.id)<String(b.id)?-1:1); _hsqMem={g:G,d:G.day,y:Y,k:hsqDk(),m:out}; return out; }
 const hsqMembers=n=>hsqMembersAll()[n]||[];
 /* squad count without the 26..48 display clamp of hsdSquad (review 12-06: the clamp hid overflow) */
-function hsqSquadRaw(n){ return hsiSquadN(n,hsqMembers(n).length); } /* 12-06h: default members follow the intake quota (13i) */
+function hsqSquadRaw(n){ const M=hsqMembers(n); return hsiSquadN(n,M.length-M.filter(x=>x.k==='e'&&x.o.pm).length); } /* promoted default members (13n) keep their default slot */ /* 12-06h: default members follow the intake quota (13i) */
 const hsqRoom=n=>hsqSquadRaw(n)<HSQ_SQ_MAX;
 /* cafe 12-13: the squad count split into what the 부원 tab lists: named members, default (일반) members from amFill, and the unnamed bench the count formula adds; named+fill+bench === hsqSquadRaw(n) */
+/* audit 12-13 (owner "부원 수 하나로"): the one squad number every screen shows = named + 일반 + bench (hsqSquadRaw, no 26~48 clamp).
+   Money keeps its old basis: fees, ops and camp costs bill hsdSquad (13c, clamped 26~48) and the walk-on cap checks it. */
+function hsSquadN(n){ return hsqSquadRaw(n); }
 function hsqSquadParts(n){ const named=hsqMembers(n), fill=amFill(n,G.year,'hs',amLvOf(n)), tot=hsqSquadRaw(n); return {named,fill,bench:Math.max(0,tot-named.length-fill.length),tot}; }
 /* ---------- player state ---------- */
 function hsqInit(id){ const b=Math.round(50+hsqU('acB',id)*35); return {ac:b,acB:b,md:Math.round(50+hsqU('md',id)*20),ly:Math.round(40+hsqU('ly',id)*25),fo:''}; }
@@ -70,13 +73,13 @@ function hsqRoles(n,M){ n=n||hsDir().n; M=M||hsqMembers(n); const R0={}; let Ro=
   for(const g in by)by[g].sort((a,b)=>hsqOvr(b)-hsqOvr(a)||(String(a.id)<String(b.id)?-1:1)).forEach((x,i)=>R0[x.id]=i<SL[g]?1:0); return R0; }
 const hsqStuck=(x,role,n)=>role[x.id]!==1||(x.k==='e'&&hsdDepth(n,x.o,G.year)>=2);
 /* ---------- the user's choices ---------- */
-function hsqWhyDir(){ const J=hsDir(); if(!J||!hsfOn())return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; return ''; }
-function hsqSetFo(id,fo){ const w=hsqWhyDir(); if(w)return w; fo=fo||''; if(!HSQ_FO[fo])return '없는 훈련입니다.'; if(!hsfMembers().some(x=>String(x.id)===String(id)))return '우리 부원이 아닙니다.'; hsqSt(id).fo=fo; return ''; }
+function hsqWhyDir(){ const J=hsDir(); if(!J||!hsfOn())return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; return ''; }
+function hsqSetFo(id,fo){ const w=hsqWhyDir(); if(w)return w; if(hsnIsFill(id)){ const w2=hsnPromote(id); if(w2)return w2; } /* 13n */ fo=fo||''; if(!HSQ_FO[fo])return '없는 훈련입니다.'; if(!hsfMembers().some(x=>String(x.id)===String(id)))return '우리 부원이 아닙니다.'; hsqSt(id).fo=fo; return ''; }
 function hsqSetGrpFo(g,fo){ const w=hsqWhyDir(); if(w)return w; fo=fo||''; if(!HSQ_FO[fo])return '없는 훈련입니다.'; if(!HSQ_GRP[g])return '없는 포지션입니다.';
   let n=0; for(const x of hsfMembers())if(hsqGrp(x)===g){ hsqSt(x.id).fo=fo; n++; } return n?'':'그 포지션 부원이 없습니다.'; }
 function hsqTalkLeft(){ const J=hsDir(); if(!J)return 0; const k=hsfMk(); return J.tk&&J.tk.k===k?Math.max(0,HSQ_TALK-J.tk.n):HSQ_TALK; }
 const hsqTalkFx=s=>{ s.md=hsqCl(s.md+8); s.ly=hsqCl(s.ly+3); };
-function hsqTalk(id){ const w=hsqWhyDir(); if(w)return w; const J=hsDir(), x=hsfMembers().find(z=>String(z.id)===String(id)); if(!x)return '우리 부원이 아닙니다.';
+function hsqTalk(id){ const w=hsqWhyDir(); if(w)return w; if(hsnIsFill(id)){ if(!hsqTalkLeft())return '이번 달 면담을 다 썼습니다.'; const w2=hsnPromote(id); if(w2)return w2; } /* 13n */ const J=hsDir(), x=hsfMembers().find(z=>String(z.id)===String(id)); if(!x)return '우리 부원이 아닙니다.';
   const k=hsfMk(); if(!J.tk||J.tk.k!==k)J.tk={k,n:0,ids:[]}; if(J.tk.ids.includes(String(id)))return '이번 달 이미 면담했습니다.'; if(J.tk.n>=HSQ_TALK)return `면담은 한 달 ${HSQ_TALK}번까지입니다.`;
   hsqTalkFx(hsqSt(x.id)); J.tk.n++; J.tk.ids.push(String(id)); return ''; }
 /* ---------- AI coaches: the same choices by a fixed policy (talks: the HSQ_TALK lowest-mood members, like the user's monthly limit) ---------- */
