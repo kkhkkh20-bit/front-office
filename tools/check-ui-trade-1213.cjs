@@ -188,8 +188,9 @@ async function run(){
               if(!await run.isVisible())await locate('details.ws-filter-controls>summary').first().click();
             }
             const started=Date.now();
-            await run.click();
-            await page.waitForFunction(()=>!!UI._rec);
+            // Chromium can hold pointer-up until the deferred analysis finishes on a loaded runner.
+            await run.click({timeout:60000});
+            await page.waitForFunction(()=>!!UI._rec,null,{timeout:60000});
             await settle(420);
             const report=await page.evaluate(()=>({k:UI._rec?.k,type:UI._rec?.type,
               count:UI._rec?.list.length,released:!_rosM&&!_slHold}));

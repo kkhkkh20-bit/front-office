@@ -326,7 +326,7 @@
  display:flex;align-items:center;min-width:0;flex-wrap:wrap;gap:2px var(--space-1)
 }
 #app .trade-result .pm .pm-heading{column-gap:var(--space-2)}
-#app .trade-result .pm .pm-stat{display:inline-block;max-width:100%;font:inherit;color:inherit;vertical-align:baseline}
+#app .trade-result .pm .pm-stat{display:inline-block;max-width:100%;white-space:nowrap;font:inherit;color:inherit;vertical-align:baseline}
 #app .trade-result .pm .trade-result-club{
  color:var(--muted);font-size:var(--fs-ctl);font-weight:400;flex-wrap:nowrap;overflow-wrap:anywhere
 }
@@ -373,7 +373,7 @@
  #app .trade-workspace .of-btns>:is(.bad,button:only-of-type){grid-column:1/-1}
  #app .trade-workspace .of-btns>.btn{min-width:0;width:100%;margin:0}
 }
-#app .trade-result .pm .pm-record i>span{display:inline}
+#app .trade-result .pm .pm-record i>span:not(.pm-stat){display:inline}
 #app .trade-workspace .bk-sec .bk-act>.small{flex:1;text-align:left;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
 #app .trade-workspace .bk-sec .bk-act>.btn{max-width:100%;white-space:normal}
 #app .trade-workspace .trh-sum{display:flex;align-items:center;gap:var(--space-2);padding-inline:var(--space-2)}
