@@ -578,3 +578,18 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - Base 588bc9685. Five fixes ec84eb3a4, sparse XLSX cells 7a077a35f. [Reproduction, captures and verification](review2-records-1213.md). No migration or deployment. Older restore index entries remain untouched.
 - Serial builds/static, review2-rec 12-13 (6 + 1), split-site browser, bulk editor browser and rule, roster-easy (14), player screens (3), 12-11 (133), full world/RNG and direct same-output (3×5) passed. 11-09b initially 36/38. Both failures reproduced on main, then passed separately with restored FA fixtures. Extra spreadsheet fix followed engine checks and passed its own builds/static, regression and XLSX/CSV browser checks.
+
+## 2026-12-13 stat-real-1213-ready
+
+- Base 0d5a02b37, code 1356ffbb2. [Nine-season comparison, diagnostics and reproduction](stat-real-1213.md). Legacy departed Futures totals cannot recover unstored sacrifices.
+- Serial builds, static, 23 record rules, 12-11 (133), 11-09b (38) and full world identity passed. Direct same-output differs at open+40 only in league PA and R/PA. All 15 comparison snapshots matched outside those fields. All nine season box totals and main RNG counts matched. No probability changes or deployment.
+## 2026-12-13 — Save safety and recovery
+
+- Branch `save-safety-1213-ready`, merged main `84c741994`. The save UI and recovery implementation is in `cb570f7c7` and `4802c9f74`.
+- Load cards use the existing resume path. Overwrite needs the shared confirmation with the slot's club, date and season. Leaving setup clears the permission. Slot revision and storage stamp are checked again before writing a new game.
+- Restore points preserve the timestamp and season of the packed body. Legacy index rows get verified against their stored bodies. A restore waits for a committed pre-restore point and cancels if that point cannot be written. Deletion from the save warning is limited to the oldest restore point and confirmed separately.
+- Reproduced the absent live banner on the starting main by denying both save destinations. The old save survived and the storage error stayed internal until render. The new browser test forces quota and IndexedDB failures, verifies recovery and cleanup, exercises overwrite cancel/confirm and both restore destinations, and confirms that the existing `visibilitychange` and `pagehide` listeners flush queued progress.
+- Engine bytes are identical to merged main. No game save migration or RNG calls were added. Browser captures stay in scratch.
+- Serial verification passed for `check-save-safety-1213.cjs` at 1366×768 and 390×844, IndexedDB, mobile/iframe, save slots, failed writes (31 assertions), save actions (10), save validation (6), restore metadata (1), `12-11` (133) and `11-09b` (39).
+- Repaired test-only gaps in inherited save tools by loading the actual codec and waiting in the iframe that owns the readiness mark. This exposed the missing automatic failure notification on the synchronous fallback, fixed in `6a9b71180`. Existing assertions were preserved.
+- Exact fresh-world and three-seed quick comparisons against `84c741994` passed. The historical stored baseline reports the same three hash differences on main and this branch and was left unchanged.
