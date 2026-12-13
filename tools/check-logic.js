@@ -8178,9 +8178,17 @@ T('[해외 활성화 3-3] 상주 외국인 후보군: 시장 후보 일부가 �
   ok(G.ovp.L.length<OVP.max,'후보군 빈자리 없음'); refreshFMarket(12); ok(!G.players[id]&&G.ovp.L.some(e=>e.i===id),'팔리지 않은 후보가 후보군으로 돌아가지 않음'); const e=G.ovp.L.find(x=>x.i===id);
   ok(!G.ovp.L.filter(x=>x.cy===ovpWk()).some(x=>x===ovpPick('용병',{isP:false,amin:e.a,amax:e.a,pos:e.ps})),'같은 겨울에 바로 다시 나옴');
   G.year++; ovpAge(); ovpPregen(); G.day=KD(11,1); G.ovp.y=null; ovpYear(); const e2=G.ovp.L.find(x=>x.i===id);
-  if(e2){ ok(e2.L.length===2&&e2.L[1].y===G.year&&JSON.stringify((({y,l,...h})=>h)(e2.L[0]))!=='', '다음 시즌 기록이 쌓이지 않음'); G.day=KD(12,5); delete e2.cy; const r0=OVP.p; OVP.p=1; let q2=null; try{ for(let i=0;i<300&&!q2;i++){ const x=fCandNew(q.foreign,{isP:false}); if(x.id===id)q2=x; else if(x.ovp){ try{ ovpBack(x); }catch(z){} delete G.players[x.id]; } else delete G.players[x.id]; } }finally{ OVP.p=r0; }
+  // Measure the refill at season close. Subsequent market draws can also remove players over the age-34 return limit.
+  const filled=G.ovp.L.length; let agedOut=0;
+  ok(filled>=OVP.n&&filled<=OVP.max,'연말 후보군 정원 오류 '+filled);
+  if(e2){ ok(e2.L.length===2&&e2.L[1].y===G.year&&JSON.stringify((({y,l,...h})=>h)(e2.L[0]))!=='', '다음 시즌 기록이 쌓이지 않음'); G.day=KD(12,5); delete e2.cy; const r0=OVP.p; OVP.p=1; let q2=null; try{ for(let i=0;i<300&&!q2;i++){ const x=fCandNew(q.foreign,{isP:false}); if(x.id===id)q2=x; else if(x.ovp){
+      const returned=ovpBack(x);
+      if(x.age>34){ ok(!returned,'35세 이상 후보가 다시 들어감'); agedOut++; }
+      else ok(returned,'재등장 확인 중 다른 후보가 돌아오지 않음 '+x.id);
+      delete G.players[x.id];
+    } else delete G.players[x.id]; } }finally{ OVP.p=r0; }
     ok(q2&&q2.ovp===2&&q2.prev2&&q2.prev.y===e2.L[1].y&&q2.prev2.y===e2.L[0].y,'다시 나온 후보가 같은 사람·두 시즌 기록이 아님'); /* 1230cb27(검수 1057~1069 해외 시즌 기록 보존)부터 직전 시즌 기록(prev)에 그 시즌 연도를 남긴다 */ ok(fScout(q2).why.some(w=>/예전에도 한국행/.test(w)),'다시 나온 후보 표시'); }
-  ok(G.ovp.L.length>=OVP.n-1,'빈자리를 채우지 않음 '+G.ovp.L.length);
+  ok(G.ovp.L.length===filled-agedOut-(e2?1:0),'후보군 인원 불일치 '+filled+' - '+agedOut+' - '+(e2?1:0)+' ≠ '+G.ovp.L.length);
   const P=ovlTopPool(); ok(P.R.some(r=>r.pool&&r.tag==='해외 후보군'),'주목 선수에 후보군이 없음'); });
 T('[해외 리그] 해외 소식은 한 시즌 6건까지, 중요한 소식(시상·우리 구단 출신)부터 낸다',()=>{ fresh(); G.wire=[]; const N=[]; for(let i=0;i<10;i++)N.push({pr:i,t:'소식 '+i,a:{id:-i-1,from:null}}); ovsWires(N); ok(G.wire.length===6,'소식 수 '+G.wire.length); ok(G.wire.some(w=>w.t==='소식 9')&&!G.wire.some(w=>w.t==='소식 0'),'중요도 순서가 아님'); });
 T('[해외 리그] 주목 선수: 기록을 쌓는 선수(KBO 출신·외국인 시장·관찰 명단)만 오르고, OPS·ERA 순서와 최소 타석·이닝을 지키며, 시즌 초반에는 지난 시즌 기록이다',()=>{ fresh();
@@ -11298,12 +11306,15 @@ T('[카페 11-21 아시아 선수 외국인 슬롯 재계약] 우리 아시아�
   { const m=fReToYB(a.id); ok(/3명/.test(m)&&a.foreign==='아시아'&&a.newSal===ns1&&!a.fAsia,'일반 외국인 3명인데 외국인 슬롯 재계약이 됨: '+m); }
   G.contract.foreignDrop=[]; G.contract.done=true;
   /* AI: 재계약한 아시아쿼터 선수가 일반 기준을 넘고 자리가 비면 일반 외국인으로, 아니면 그대로 */
-  const A=G.teams.find(t=>t.id!==U).id, sy=G.year+1; let b=setup(A,2).a; setOvr(b,60); b.fCtY=sy; b.newSal=b.sal=newSalary(b); const ex2=fYBReAsk(b);
+  /* The seeded age can be 35. Test the AI cutoff explicitly and isolate the slot and ability limits below it. */
+  const A=G.teams.find(t=>t.id!==U).id, sy=G.year+1; let b=setup(A,2).a; setOvr(b,60); b.fCtY=sy;
+  b.age=35; ok(!fReYBErr(A,b,sy)&&!fAiReYB(A,sy)&&b.foreign==='아시아','AI가 35세 선수를 일반 외국인으로 전환');
+  b.age=34; b.newSal=b.sal=newSalary(b); const ex2=fYBReAsk(b);
   WORLD_BUILD++; try{ ok(!fAiReYB(A,sy)&&b.foreign==='아시아','새 게임 세계 생성 중에 AI가 슬롯을 바꿈'); } finally{ WORLD_BUILD--; }
   const r2=__rngState(), c2=__rngCalls(); ok(fAiReYB(A,sy)===b&&b.foreign==='용병'&&b.fAsia===1&&b.sal===ex2,'AI가 아시아쿼터 선수를 일반 외국인으로 재계약하지 않음'); ok(__rngState()===r2&&__rngCalls()===c2,'AI 재계약 전환이 주 난수를 씀');
   { const nd=fNeed(A); ok(nd&&nd.kind==='아시아','AI의 비은 아시아쿼터 자리를 수요로 보지 않음 '+JSON.stringify(nd)); }
-  b=setup(A,3).a; setOvr(b,60); b.fCtY=sy; ok(!fAiReYB(A,sy)&&b.foreign==='아시아','AI 일반 외국인 3명인데 전환');
-  b=setup(A,2).a; setOvr(b,45); b.fCtY=sy; ok(!fAiReYB(A,sy)&&b.foreign==='아시아','AI가 일반 기준보다 약한 선수를 전환'); });
+  b=setup(A,3).a; b.age=34; setOvr(b,60); b.fCtY=sy; ok(!fAiReYB(A,sy)&&b.foreign==='아시아','AI 일반 외국인 3명인데 전환');
+  b=setup(A,2).a; b.age=34; setOvr(b,45); b.fCtY=sy; ok(!fAiReYB(A,sy)&&b.foreign==='아시아','AI가 일반 기준보다 약한 선수를 전환'); });
 T('[사용자 11-21 고교리그 탭] 전국대회 개인 기록은 모든 출전 선수를 모아 결승 때 위 10명·최우수 선수로 굳히고, 순위는 규정 타석·이닝을 따르며 난수를 쓰지 않는다',()=>{ fresh();
   const S={y:G.year,live:true,tour:{},tp:{}}; const T0={k:'t1',n:'시험대회',ch:'가고'}; S.tour.t1=T0; const U=(id,sch,isP)=>({id,kind:'e',sch,gr:2,isP});
   const bat=(pa,ab,h,hr,rbi)=>({pa,ab,h,d:0,tr:0,hr,bb:pa-ab,hbp:0,so:1,rbi,sb:0}); const r0=__rngCalls();
