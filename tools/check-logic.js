@@ -24987,6 +24987,13 @@ T('[12-13 프런트] 단장이 팀장·팀원을 뽑고 내보낼 수 있고(정
   const f0=G.spend.front||0; ok(frtFire(d,'h')==='','해임 실패'); ok((G.spend.front||0)>f0,'정산금이 프런트 장부에 없음'); ok(frtSeat(G.user,d,'h')===s&&!frtSeat(G.user,d,'s'),'팀원이 팀장으로 오르지 않음');
   obInit(); const ob=G.ob.find(o=>obWhere(o).k==='free'&&o.age<60&&o.age>=30&&G.year>=(o.readyY??0)); if(ob){ ob.path='front'; const L=frtCands(G.user,'ops','h',true); const x=L.find(y=>y.c.ob===ob.id); ok(x,'무소속 프런트 OB가 후보에 없음');
     ok(frtHire('ops','h',x.c.id,2)==='','OB 영입 실패'); const w=obWhere(ob); ok(w.k==='front'&&w.tid===G.user,'OB가 우리 프런트가 아님'); ok(!frtCands(G.teams.find(t=>t.id!==G.user).id,'ops','h',false).some(y=>y.c.ob===ob.id),'다른 구단 후보에 남음'); } });
+T('[위임 12-13 load] 드래프트가 열린 채 저장한 게임을 불러와도, 드래프트를 맡겼으면 진행 버튼이 막히지 않고 하루 진행으로 맡긴 지명을 끝낸다. 직접 진행이면 그대로 막는다',()=>{ fresh(); makeDraftClass(); startDraft(); G.auto={draft:false}; G.autoMode='easy'; ok(G.draft&&!G.draft.done,'준비 실패');
+  ok(/드래프트/.test(blocker()||''),'맡기지 않았는데 막지 않음: '+blocker());
+  G.auto.draft=true; G=JSON.parse(JSON.stringify(G)); migrateDraft(); /* save made mid-draft, loaded with delegation on */
+  ok(G.draft&&!G.draft.done,'불러온 뒤 드래프트가 이미 끝남'); ok(!/드래프트/.test(blocker()||''),'맡겼는데 진행 버튼이 막힘: '+blocker());
+  const d0=G.day; advance('day',{skipMatchStop:true}); ok(G.draft.done,'하루 진행 뒤에도 드래프트가 끝나지 않음'); ok(G.day>d0||!blocker(),'진행이 멈춤: '+blocker());
+  const mine=G.draft.picks.filter(k=>k.tid===G.user&&k.pid>0); ok(mine.length>0&&mine.every(k=>G.players[k.pid]&&G.players[k.pid].team===G.user),'우리 지명 없음');
+  ok(G.mail.some(m=>(m.deleg||[]).includes('draft')),'보고 메일 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

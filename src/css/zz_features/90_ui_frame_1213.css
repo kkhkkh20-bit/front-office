@@ -188,3 +188,14 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 :is(#app,#sheet,#cfm,body) :is(button,.btn,.chips button,.seg button,.pill,.chipn,.rslot):not(#_){border-color:transparent!important;outline-color:transparent;box-shadow:none!important}
 :is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
 #app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
+
+/* Keep the title slot surface and the other-actions menu usable at either width. */
+.save-slot{position:relative;overflow-wrap:anywhere}
+.save-slot .slot-act{position:static}
+.save-slot[data-continue-slot]{cursor:pointer}
+.save-slot .slot-act>.slot-more{z-index:1}
+.save-slot .slot-more>summary{min-width:var(--h-ctl);height:var(--h-ctl);font-size:var(--fs-ctl);border-radius:var(--r)}
+.save-slot .slot-more>.slot-menu{left:auto;right:0}
+.save-warning{font-size:var(--fs-body);overflow-wrap:anywhere}
+.save-warning>.wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.save-warning p{margin:0}

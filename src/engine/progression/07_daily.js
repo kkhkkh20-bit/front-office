@@ -7,7 +7,7 @@ function blocker(){const fa=faDecisionBlock();if(fa)return fa;
   if(G.res&&!G.unemp)return '방금 끝난 경기 결과를 확인하세요.'; /* 옛 저장에 남은 전 구단 결과도 야인 진행을 막지 않는다. */
   if(G.fdWait)return '창단 드래프트를 시작하세요.';
   if(G.fd&&!G.fd.done)return '창단 드래프트를 먼저 마치세요.';
-  if(G.draft&&!G.draft.done)return '신인 드래프트를 먼저 마치세요.';
+  if(G.draft&&!G.draft.done&&!(autoOn('draft')&&!G.unemp))return '신인 드래프트를 먼저 마치세요.'; /* delegated: not a blocker, advanceSteps' dlgStep finishes it (a save loaded mid-draft kept both progress buttons disabled, 12-13) */
   const cp=(G.comp||[]).find(c=>((c.stage==='protect'&&c.to===ME())||(c.stage==='pick'&&c.from===ME()))&&G.day>c.exp); /* 기한 전에는 진행할 수 있고, 기한 날 자동 처리(compDaily)된다 */
   if(cp)return cp.stage==='protect'?`${cp.name} 영입 보상: 보호선수 명단을 먼저 제출하세요.`:`${cp.name} 이적 보상: 보상선수(또는 보상금)를 먼저 고르세요.`;
   { const sa=typeof stAccBlock==='function'?stAccBlock():''; if(sa)return sa; } /* 정원이 찬 상태에서 수락한 스태프 후보: 바로 정한다 */

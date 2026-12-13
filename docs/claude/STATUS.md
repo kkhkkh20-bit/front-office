@@ -9,6 +9,9 @@ Updated 2026-12-13.
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
+## save-safety-1213-ready
+
+- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
 
 ## review2-records-1213-ready
 
@@ -21,6 +24,7 @@ Updated 2026-12-13.
 ## affinity-1212-ready
 
 - [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
+- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
 
 ## main-green-1212-ready
 
@@ -40,7 +44,7 @@ Updated 2026-12-13.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
 
 ## war-drs-1212-ready
 
