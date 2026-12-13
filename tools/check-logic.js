@@ -26267,6 +26267,25 @@ T('[팬 30일 12-13] 중도 부임·야인·복귀 때는 다른 기간의 원�
     check([0,...Array(30).fill(1)],false,false); check([0,...Array(31).fill(1)],false,true);
   }finally{ G=before; }
 });
+T('[QC 12-13 고교 결정] 지난 시즌·이전 학교의 재계약과 같은 선수의 예전 전입 메일은 지금 결정에 쓸 수 없다',()=>{
+  fresh(); resignGM(); hsDirTake(hsDirOpenings()[0]);
+  const J=hsDir(), S=hsDirSchool(), y=G.year; ok(J&&S&&S.coach,'이사·감독 준비');
+  G.day=dnum(y,12,1); J.rn={y,dem:70,st:0};
+  const now=mail(J.n,S.coach.name+' 감독 재계약','올해 재계약',{kind:'경력',acts:[{a:'hsdRenew',v:'1',l:'재계약'},{a:'hsdRenew',v:'0',l:'결별'}]});
+  const old={...now,id:'qcOld',day:dnum(y-1,12,1)}, other={...now,id:'qcOther',from:'이전 학교'};
+  J.tri=[{id:'p1',n:'전입생',d:G.day,st:-1}];
+  const move=mail(J.n,'전입 문의: 전입생','이번 전입',{kind:'경력',acts:[{a:'hsqTri',v:'p1:1',l:'받기'}]});
+  const prior={...move,id:'qcPrior',day:G.day-60}, link={a:'player',v:'1',l:'선수'};
+  const mixed={...prior,id:'qcMixed',acts:[...prior.acts,link]};
+  G.mail.push(old,other,prior,mixed);
+  const rng=__rngCalls(); hsnMigrate(); const once=JSON.stringify(G.mail); hsnMigrate();
+  ok(!old.acts.length&&!other.acts.length&&!prior.acts.length,'예전 결정 메일로 지금 계약·전입 가능');
+  ok(mixed.acts.length===1&&mixed.acts[0]===link&&old.body==='올해 재계약','관련 없는 이동·본문까지 삭제');
+  ok(now.acts.length===2&&move.acts.length===1&&J.rn.st===0,'열린 결정은 그대로');
+  ok(JSON.stringify(G.mail)===once&&__rngCalls()===rng,'두 번째 정리 또는 난수 변화');
+  const answer=now.acts[0]; ok(hsnAnswer(answer.a,answer.v)===''&&J.rn.st===1,'올해 메일로 재계약');
+  ok(!now.acts.length&&move.acts.length===1&&__rngCalls()===rng,'재계약만 닫기');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

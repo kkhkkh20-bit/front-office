@@ -6,18 +6,29 @@ const HSN_A=['hsfAns','hsdRenew','hsdOff','hsqTro','hsqTri'], HSN_DAYS=60;
 const HSN_OFF={corp:'기업 훈련 지원금 제안',city:'지자체 육성 지원 제안',bus:'기업 선수단 버스 기증 제안'};
 function hsnOpen(){ const J=hsDir(); if(!J)return []; const Y=G.year, out=[];
   for(const E of hsfEvPending()){ const T=HSF_EVT[E.k], dv=E.k==='inc'?0:1;
-    out.push({key:'ev:'+E.id,t:T.t,due:E.k==='pa'?dnum(Y,2,28):E.k==='ac'?dnum(Y,7,1):E.k==='inc'?E.d+7:null,dueT:E.k==='ace'?'대회가 끝날 때':'',def:T.o[dv][0],acts:T.o.map((x,i)=>({l:x[0],a:'hsfAns',v:E.id+':'+i}))}); }
-  const rn=J.rn, S=hsDirSchool(); if(rn&&rn.y===Y&&rn.st===0&&S&&S.coach)out.push({key:'rn:'+Y,t:`${S.coach.name} 감독 재계약`,due:dnum(Y+1,1,1),def:`요구대로 재계약(${money(rn.dem)})`,acts:[{l:'재계약',a:'hsdRenew',v:'1'},{l:'결별',a:'hsdRenew',v:'0'}]});
-  for(const o of J.offs||[])if(G.day-o.d<=30)out.push({key:'off:'+o.id,t:HSN_OFF[o.t]||'후원 제안',due:o.d+30,def:'받지 않음',acts:[{l:'수락',a:'hsdOff',v:o.id+':1'},{l:'거절',a:'hsdOff',v:o.id+':0'}]});
-  for(const r of J.tro||[])if(r.st===-1)out.push({key:'tro:'+r.id+':'+r.d,t:`전출 요청: ${r.n}`,due:r.d+HSQ_REQ_DAYS,def:'전학 보냄',acts:[{l:'면담·설득',a:'hsqTro',v:r.id+':1'},{l:'보내 주기',a:'hsqTro',v:r.id+':0'}]});
-  for(const r of J.tri||[])if(r.st===-1)out.push({key:'tri:'+r.id+':'+r.d,t:`전입 문의: ${r.n}`,due:r.d+HSQ_REQ_DAYS,def:'받지 않음',acts:[{l:'받기',a:'hsqTri',v:r.id+':1'},{l:'거절',a:'hsqTri',v:r.id+':0'}]});
+    out.push({key:'ev:'+E.id,opened:E.d,t:T.t,due:E.k==='pa'?dnum(Y,2,28):E.k==='ac'?dnum(Y,7,1):E.k==='inc'?E.d+7:null,dueT:E.k==='ace'?'대회가 끝날 때':'',def:T.o[dv][0],acts:T.o.map((x,i)=>({l:x[0],a:'hsfAns',v:E.id+':'+i}))}); }
+  const rn=J.rn, S=hsDirSchool(); if(rn&&rn.y===Y&&rn.st===0&&S&&S.coach)out.push({key:'rn:'+Y,opened:dnum(Y,12,1),t:`${S.coach.name} 감독 재계약`,due:dnum(Y+1,1,1),def:`요구대로 재계약(${money(rn.dem)})`,acts:[{l:'재계약',a:'hsdRenew',v:'1'},{l:'결별',a:'hsdRenew',v:'0'}]});
+  for(const o of J.offs||[])if(G.day-o.d<=30)out.push({key:'off:'+o.id,opened:o.d,t:HSN_OFF[o.t]||'후원 제안',due:o.d+30,def:'받지 않음',acts:[{l:'수락',a:'hsdOff',v:o.id+':1'},{l:'거절',a:'hsdOff',v:o.id+':0'}]});
+  for(const r of J.tro||[])if(r.st===-1)out.push({key:'tro:'+r.id+':'+r.d,opened:r.d,t:`전출 요청: ${r.n}`,due:r.d+HSQ_REQ_DAYS,def:'전학 보냄',acts:[{l:'면담·설득',a:'hsqTro',v:r.id+':1'},{l:'보내 주기',a:'hsqTro',v:r.id+':0'}]});
+  for(const r of J.tri||[])if(r.st===-1)out.push({key:'tri:'+r.id+':'+r.d,opened:r.d,t:`전입 문의: ${r.n}`,due:r.d+HSQ_REQ_DAYS,def:'받지 않음',acts:[{l:'받기',a:'hsqTri',v:r.id+':1'},{l:'거절',a:'hsqTri',v:r.id+':0'}]});
   return out.sort((a,b)=>(a.due??1e9)-(b.due??1e9)||(a.key<b.key?-1:1)); }
 function hsnLog(J,t,auto){ J.dlog=(J.dlog||[]).concat({d:G.day,t,a:auto?1:0}).slice(-12); }
 /* recent results (newest first) */
 function hsnDone(){ const J=hsDir(); return J?(J.dlog||[]).filter(x=>G.day-x.d<=HSN_DAYS).slice().reverse():[]; }
 /* mail buttons of closed decisions (or of a school the user no longer runs) are removed; the mail text stays */
-function hsnMail(open){ const live=new Set((open||hsnOpen()).flatMap(x=>x.acts.map(c=>c.a+'|'+c.v)));
-  for(const m of G.mail||[])if(m&&m.acts&&m.acts.length&&m.acts.some(c=>HSN_A.includes(c.a))&&!m.acts.some(c=>live.has(c.a+'|'+c.v)))m.acts=[]; }
+function hsnMail(open){
+  // Renewals reuse 0/1 each winter. The same player can also make another transfer request.
+  const school=hsDir()?.n, live=new Map((open||hsnOpen()).flatMap(x=>x.acts.map(c=>[c.a+'|'+c.v,x.opened])));
+  for(const m of G.mail||[]){
+    if(!m?.acts?.some(c=>HSN_A.includes(c.a)))continue;
+    const keep=m.acts.filter(c=>{
+      if(!HSN_A.includes(c.a))return true;
+      const key=c.a+'|'+c.v;
+      return school!=null&&m.from===school&&live.has(key)&&live.get(key)===(m.day0??m.day);
+    });
+    if(keep.length!==m.acts.length)m.acts=keep;
+  }
+}
 /* daily (end of hsDirDaily): decisions that closed since yesterday without an answer get a "기본 처리" line */
 function hsnSync(){ const J=hsDir(); if(!J||WORLD_BUILD>0)return; hsnYear(J); const open=hsnOpen(), keys=new Set(open.map(x=>x.key));
   for(const p of J.dOpen||[])if(!keys.has(p.key))hsnLog(J,`${p.t}: 기본 처리 · ${p.def}`,1);
