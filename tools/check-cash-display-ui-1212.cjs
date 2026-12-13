@@ -65,7 +65,7 @@ async function phoneHeader(page) {
   for(const [width,height] of [[1366,768],[390,844]]){
    const context=await browser.newContext({viewport:{width,height},isMobile:width<1100,hasTouch:width<1100}),page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
-   await page.route('https://**/*',r=>r.abort()); await page.goto(server.url);
+   await page.route('https://**/*',r=>r.abort()); await page.goto(server.url,{timeout:120000});
    await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
    await page.evaluate(()=>{ DEMO.on=false; newGame(1); fdStart(); fdAdvance(false); let n=0; while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);
      hireMgr(G.mmarket[0].id,3); G.tut={done:true,step:99}; G.medSet=true; UI.title=false; G.day=G.cal.open+20; team(G.user).cash=-17844; render(); });

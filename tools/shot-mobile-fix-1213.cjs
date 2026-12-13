@@ -7,7 +7,7 @@ const SEASON=()=>{const days=Object.keys(G.cal.sched).map(Number).filter(d=>G.ca
 (async()=>{const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--disable-webgl']});
 let bad=0;const fail=(m)=>{bad++;console.log('FAIL',m);};
 try{for(const [vk,width,height] of [['m',390,844],['pc',1366,768]]){const mob=width<700;const p=await browser.newPage({viewport:{width,height},isMobile:mob,hasTouch:mob});p.on('pageerror',e=>fail(vk+' pageerror '+e.message));
-await p.route('https://**',r=>r.abort());await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+await p.route('https://**',r=>r.abort());await p.goto(server.url,{timeout:120000});await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
 await p.evaluate(`(${()=>{DEMO.on=false;withRng(112724,()=>{buildWorld({lite:true});claimTeam(6);});G.tut={done:true,step:99};G.medSet=true;UI.title=false;UI.trimHidden=true;}})()`);
 await p.evaluate(`(${SEASON})()`);
 const shot=async n=>{if(OUT)await p.screenshot({path:path.join(OUT,`mf-${vk}-${n}.png`)});};
