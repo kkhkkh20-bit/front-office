@@ -25116,6 +25116,31 @@ function dfa1213World(){
   G.auto={...(G.auto||{}),domfa:true,ownct:true,mdlgFix:1}; /* FA delegation is opt-in since cafe 12-13; these scenarios test the delegated path */
   return team(G.user);
 }
+T('[review 12-13 #2 FA 시장] 시즌 키(fa.y0) 없는 옛 열린 시장의 요구액 이전: 분위기가 아직 없으면 요구액을 그대로 두고 주 난수 0, 멱등',()=>{
+  fresh(); const p=Object.values(G.players).find(q=>!q.foreign&&!q.prospect&&q.team!=null&&!q.ys&&!q.isP); p.team=null; p.ask={annual:300,years:2}; p.ask0=300;
+  const mkt=y0=>{ G.fa={pool:[p.id],closed:false,offers:{},neg:{}}; if(y0!=null)G.fa.y0=y0; delete G.faMkt; delete G.faMkR; p.ask={annual:300,years:2}; p.ask0=300; };
+  for(const y0 of [undefined,G.year]){ mkt(y0); const r=__rngCalls(); const n=faAskMigrate(); ok(__rngCalls()===r&&n===0&&p.ask.annual===300&&p.ask0===300&&G.fa.askV===2,'분위기 없는 시장 요구액 보존 y0='+y0+' '+[__rngCalls()-r,p.ask.annual]); ok(G.faMkR==null||G.faMkR[G.year]==null,'시장 분위기 난수를 새로 뽑음');
+    const r2=__rngCalls(); ok(faAskMigrate()===0&&__rngCalls()===r2&&p.ask.annual===300,'두 번째 이전 멱등'); }
+  mkt(undefined); G.faMkt={[G.year]:1.05}; const r3=__rngCalls(); const n3=faAskMigrate(); ok(n3===1&&__rngCalls()===r3&&p.ask.annual===faAsk(p).annual,'저장된 분위기가 있으면 새 식으로 매김 '+[n3,__rngCalls()-r3]);
+});
+T('[review 12-13 #3 구단 애정] 연봉 깎고 남은 소식이 첫 기사로 기자단을 만들어도 주 난수 0, 기사는 나간다',()=>{
+  fresh(); const p=domestic(G.user).find(q=>!q.foreign&&!q.ys); delete G.reporters; delete G.affCut; const r=__rngCalls();
+  affCutNews(p,G.user,30000,25000); ok(__rngCalls()===r,'주 난수 '+(__rngCalls()-r)); ok(Array.isArray(G.reporters)&&G.reporters.length===8,'기자 8명 '+(G.reporters&&G.reporters.length));
+  ok((G.news||[]).some(n=>(n.t||n.title||'').includes(p.name)&&(n.t||n.title||'').includes('연봉 깎고')),'기사 없음');
+});
+T('[review 12-13 #4 외국인 경쟁] 위임 중인 우리 구단은 AI가 연 정상급 후보 경쟁에도 같은 자격으로 들어가고, 직접 협상 중이면 빠지며, 우리 계약은 위임 스트림',()=>{
+  fresh(); const me=G.user, ai=otherT(); const q=Object.values(G.players).find(x=>x.foreign==='용병'&&x.team!=null); const o={foRivals,aiForeignSign,delegatedForeign,foreignOpen,foEliteOn};
+  const seen=[], signed=[]; let mainAtSign=null;
+  try{ foEliteOn=()=>true; foreignOpen=()=>true; delegatedForeign=()=>true;
+    foRivals=(x,inc)=>{ seen.push(inc); return (inc?[{tid:me},{tid:ai}]:[{tid:ai}]); };
+    aiForeignSign=(tid,x)=>{ signed.push(tid); mainAtSign=FO_RNG===null||FO_RNG===undefined; x.team=tid; return ''; };
+    const run=opener=>{ q.team=null; delete q.fneg; seen.length=0; signed.length=0; G.fmarket=[q.id]; const r=__rngCalls(); foAiContest(opener,q); return {inc:seen[0],who:signed[0],main:__rngCalls()-r}; };
+    const A=run(ai), U=run(me); ok(A.inc===true&&U.inc===true,'AI가 열어도 위임 구단을 같은 자격으로 '+JSON.stringify([A,U])); ok(A.who===me&&U.who===me,'1위 위임 구단이 계약 '+JSON.stringify([A,U]));
+    q.team=null; q.fneg={last:G.day,dl:G.day+2}; seen.length=0; foAiContest(ai,q); ok(seen[0]===false,'직접 협상 중이면 위임 구단 제외');
+    delete q.fneg; delegatedForeign=()=>false; const B=run(ai); ok(B.inc===false&&B.who===ai,'위임하지 않으면 예전대로 AI만');
+  }finally{ Object.assign(globalThis,{}); foRivals=o.foRivals; aiForeignSign=o.aiForeignSign; delegatedForeign=o.delegatedForeign; foreignOpen=o.foreignOpen; foEliteOn=o.foEliteOn; }
+  const src=foAiContest.toString(); ok(/r\\.tid===G\\.user&&tid!==G\\.user\\)withRng\\(rngHash\\('delegated-foreign'/.test(src),'AI가 연 경쟁의 우리 계약은 위임 스트림');
+});
 T('[delegate-fa-1213] 새 게임의 기본 권한과 옛 저장 이관은 난수 없이 같고 직접 고른 값은 보존한다 [11-09b]',()=>{
   dfa1213World(); delete G.auto;
   /* old: domfa/ownct on by default -> new (cafe 12-13 특마리베라): all three off until the player turns them on */
