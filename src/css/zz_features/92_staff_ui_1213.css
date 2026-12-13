@@ -71,4 +71,4 @@
 @media (max-width:699px){#app .anlb-b{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:700px){#app .anlb-w>section.card>.anlb-b:not(#_){flex:1 1 auto!important;min-height:0!important}}
 /* phone: the queue strip floats above the bottom bar so 확정 stays reachable while the long scout lists scroll */
-@media (max-width:699px){#app .scp-bar:not(#_){position:fixed;left:8px;right:8px;top:auto;bottom:calc(var(--h-touch) + 16px + env(safe-area-inset-bottom,0px));margin:0;padding:4px 8px;z-index:30;box-shadow:0 4px 16px rgba(0,0,0,.5)}}
+@media (max-width:699px){#app .scp-bar:not(#_){position:fixed;left:8px;right:8px;top:auto;bottom:calc(var(--h-touch) + 48px + env(safe-area-inset-bottom,0px));margin:0;padding:4px 8px;height:auto!important;max-height:none!important;overflow:visible;row-gap:2px;background:var(--fr-open)!important;z-index:30;box-shadow:0 4px 16px rgba(0,0,0,.5)}}
