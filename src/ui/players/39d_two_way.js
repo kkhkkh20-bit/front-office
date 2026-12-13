@@ -10,8 +10,9 @@ const twCell=(v,ex)=>ex?String(dv(v)):'~'+5*Math.round(dv(v)/5);
 function twLine(h,isP,p){ if(!h)return '<span class="muted">기록 없음</span>'; return isP?`${h.g||0}경기 ${ipStr(h.outs||0)}이닝 ERA ${h.outs?pRate(h).era.toFixed(2):'-'} 탈삼진 ${h.so||0} · WAR ${wOf(h,p).toFixed(1)}`:`${h.g||0}경기 ${h.pa||0}타석 타율 ${fmt3(bRate(h).avg)} 홈런 ${h.hr||0} OPS ${h.pa?fmt3(bRate(h).ops):'-'} · WAR ${wOf(h,p).toFixed(1)}`; }
 function twActs(p){ const T=p.tw, own=p.team===G.user&&!G.unemp; if(!own)return '';
   if(T.m==='pend')return `<div class="row tw-acts"><span class="small">진로를 정해 주세요(추천 ${esc(TW_CL[T.ask&&T.ask.rec]||'')}${T.ask?` · ${dmd(T.ask.exp)}까지`:''}):</span>${['P','B','two'].map(c=>`<button class="btn small${T.ask&&T.ask.rec===c?' primary':''}" data-a="twPick" data-v="${p.id}:${c}">${TW_CL[c]}</button>`).join('')}</div>`;
-  if(twCanSwitch(p)){ const cur=T.m==='two'?'two':p.isP?'P':'B'; return `<div class="row tw-acts"><span class="small">진로 바꾸기(비시즌·한 해 한 번):</span>${['P','B','two'].filter(c=>c!==cur).map(c=>`<button class="btn small" data-a="twSw" data-v="${p.id}:${c}">${TW_CL[c]}</button>`).join('')}</div>`; }
-  if(T.ch&&(T.m==='two'||T.m==='one')){ const why=p.age>TW_SW_AGE?TW_SW_AGE+'세가 넘어 더는 바꿀 수 없습니다':G.year-T.ch.y>TW_SW_YRS?'첫 선택 뒤 '+TW_SW_YRS+'시즌이 지나 더는 바꿀 수 없습니다':T.sw===G.year?'올해는 이미 바꿨습니다(한 해 한 번)':'시즌 중에는 바꿀 수 없습니다. 시즌이 끝난 뒤 스프링캠프 전까지 이 자리에서 바꿀 수 있습니다'; return `<div class="row tw-acts"><span class="small muted">진로 바꾸기: ${why}.</span></div>`; } /* cafe 12-07: say when the switch opens instead of showing nothing */
+  if(twCanSwitch(p)){ const tip='투수나 타자로 언제든 한 번 바꿀 수 있습니다. 바꾼 뒤에는 되돌릴 수 없고, 쓰지 않는 쪽 능력은 해마다 녹습니다.'; /* owner 12-13: once, any day, irreversible */
+    return `<div class="row tw-acts"><span class="small" title="${esc(tip)}">진로 전환(한 번만):</span>${twSwTo(p).map(c=>`<button class="btn small" data-a="twSw" data-v="${p.id}:${c}">${TW_CL[c]}로</button>`).join('')}</div>`; }
+  if(T.ch&&(T.m==='two'||T.m==='one')&&T.sw!=null)return `<div class="row tw-acts"><span class="small muted">진로 전환: ${T.sw}년에 이미 바꿔 더는 바꿀 수 없습니다.</span></div>`;
   return ''; }
 function twAbilCard(p){ const f=twFlat(p), T=p.tw, ex=(p.team===G.user&&!G.unemp)||!p.prospect, keys=f.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
   const o2=ovr(f), gap=Math.max(0,T.pot-o2), tools=keys.map(k=>({k,cur:f.r[k],fut:f.r[k]+(k==='vit'?0:gap)})); let d=null; try{ d=detailOf(f,{tools,exact:ex}); }catch(e){ d=null; }
@@ -28,4 +29,4 @@ function twRecCard(p){ const T=p&&p.tw; if(!T||!(T.hist||[]).length)return ''; c
   return `<section class="card tw-rec"><span class="eyebrow">${f.isP?'투구':'타격'} 기록(이도류)</span>${ys.map(y=>`<p class="small"><b>${y}</b> ${twLine(twSeason(p,y,'1군'),f.isP,f)}</p>`).join('')}</section>`; }
 Object.assign(A,{ twSide(v){ const [id,s]=String(v).split(':'); UI.twSide={id:+id,s}; renderSheet(); },
   twPick(v){ const [id,c]=String(v).split(':'); const r=twPick(+id,c); UI.actRes=r; if(r)toast(r); save(); render(); },
-  twSw(v){ const [id,c]=String(v).split(':'); const r=twSwitch(+id,c); UI.actRes=r; if(r)toast(r); save(); render(); } });
+  twSw(v){ const [id,c]=String(v).split(':'); const p=G.players[+id]; if(p&&typeof confirm==='function'&&!confirm(`${p.name}을(를) ${TW_CL[c]||''}로 바꿉니다. 한 번뿐이고 되돌릴 수 없습니다.`))return; const r=twSwitch(+id,c); UI.actRes=r; if(r)toast(r); save(); render(); } });

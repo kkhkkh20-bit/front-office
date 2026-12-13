@@ -49,7 +49,7 @@ function pfHistRows(p){ if(!p)return [];
     if(r.kbo&&MY&&String(MY.unit)==='상무'&&r.y>=MY.y0&&r.y<=MY.y1&&r.lg==='2군')r.sm=1;
     r.aw=r.kbo?pfAwardsY(p,r.y):[]; if(r.kbo)r.ag=pfAgeTags(p,r); prev=key; }
   for(const h of p.hist||[])if(h.src==='import')rows.push({y:h.y,yl:h.y2?'시작 전 통산':String(h.y),t:h.t,
-    lg:'1군',h,war:null,kbo:1,imported:true});
+    lg:h.lvl==='퓨처스'?'2군':h.lvl||'1군',h,war:null,kbo:1,imported:true});
   return rows.sort((a,b)=>b.y-a.y||(b.kbo?1:0)-(a.kbo?1:0)||(b.now?1:0)-(a.now?1:0)); }
 /* one season, every part (regular season 1군/2군 by club, postseason, national team, overseas) for the detail box under the table */
 function pfSeasonParts(p,y){ const L=[];

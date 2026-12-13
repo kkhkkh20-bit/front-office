@@ -120,7 +120,7 @@ function edtApply(tid,pend){ const c=edtCheck(tid,pend); if(c.err)return c;
   const n=Object.keys(pend).filter(id=>G.players[id]).length;
   return {...c,n,err:late.length?'일부 변경을 적용하지 못했습니다: '+late.map(e=>e.err).join(' / '):''}; }
 /* ===== Bulk edits (owner 12-13): filters, multi-select ops and copy write into the same pending set, so the diff panel is the
-   before -> after preview, 적용 runs the same all-or-nothing transaction and edrSnap (A.edtApply) undoes the last apply. No RNG. */
+   before -> after preview, 적용 runs the same all-or-nothing transaction and edrWithUndo (A.edtApply) undoes the last apply. No RNG. */
 const EDT_FPOS={B:EDR_POS,P:['SP','RP']};
 const edtNum=v=>{ const s=String(v??'').trim(); if(s==='')return null; const n=+s; return Number.isFinite(n)?n:null; };
 /* F {pos, age0, age1, ovr0, ovr1, fr:'f'|'d'|''}: OVR on the display scale */

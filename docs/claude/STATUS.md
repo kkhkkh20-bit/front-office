@@ -2,13 +2,29 @@
 
 Updated 2026-12-13.
 
+## longrun-fix-1213-ready
+
+- Owner relief waives floor fee (cutoff -30억 nominal), delegated salary floor, old clubHist folded. 30 seasons: no club under -100억 two seasons running. [Report](longrun-fix-1213.md).
+
+## stat-real-1213-ready
+
+- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+## save-safety-1213-ready
+
+- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
+
+## review2-records-1213-ready
+
+- [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
+
 ## inbox-1213-ready
 
 - [Inbox priority and summaries](inbox-1213.md).
 
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
+- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
 
 ## main-green-1212-ready
 
@@ -16,7 +32,7 @@ Updated 2026-12-13.
 
 ## job-offer-toggle-1212-ready
 
-- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
+- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
 
 ## long-save-crash-1212-ready
 
@@ -28,15 +44,11 @@ Updated 2026-12-13.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
 
 ## war-drs-1212-ready
 
 - Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
-
-## rest-rule-fix-1212-ready
-
-- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
 
 ## sal-grv-ext-1212-ready
 
@@ -45,10 +57,6 @@ Updated 2026-12-13.
 ## delegate-defaults-1213-ready
 
 - Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
-
-## review89-fix-1212-ready
-
-- Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
 
 ## scout-lock-1212-ready
 
@@ -70,9 +78,9 @@ Updated 2026-12-13.
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
-## trait-show-1212-ready
+## screens-1213-ready
 
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
 
 ## fgn-guide-1212-ready
 

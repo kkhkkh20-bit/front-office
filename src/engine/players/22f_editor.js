@@ -78,7 +78,7 @@ function exlStySplit(sheets){ const out={}; for(const [n,rows] of Object.entries
 function exlStyJoin(sheets){ if(!sheets||typeof sheets!=='object')return sheets; const out={...sheets};
   for(const [n,rows] of Object.entries(sheets)){ if(!Array.isArray(rows)||!Array.isArray(rows[0]))continue; const h=rows[0].map(x=>String(x??'').trim()), idx=h.map((x,i)=>/^특성\d$/.test(x)?i:-1).filter(i=>i>=0); if(!idx.length)continue;
     const base=h.indexOf('특성');
-    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r:[], v=idx.map(j=>String(row[j]??'').trim()).filter(Boolean), keep=row.filter((x,j)=>!idx.includes(j));
+    out[n]=rows.map((r,i)=>{ const row=Array.isArray(r)?r:[], v=idx.map(j=>String(row[j]??'').trim()).filter(Boolean), keep=Array.from(row).filter((x,j)=>!idx.includes(j)); // Preserve empty XLSX cells skipped by filter on sparse arrays.
       if(base>=0){ const b=base-idx.filter(j=>j<base).length; if(i){ const all=[String(keep[b]??'').trim(),...v].filter(Boolean); keep[b]=all.length>1?all.filter(x=>x!=='없음').join(', '):all[0]||''; } return keep; }
       keep.splice(idx[0],0,i?(v.length>1?v.filter(x=>x!=='없음').join(', '):v[0]||''):'특성'); return keep; }); }
   return out; }
@@ -242,16 +242,40 @@ const edrFacOf=tid=>{ const S=tid===G.user&&!G.unemp?G.fac:G.teams[tid]&&G.teams
 /* read-only club money summary for the editor (cap room = this season's cap minus domestic payroll) */
 function edrClubMoney(tid){ const t=G.teams[tid], y=sponSeason(); let spon=null; try{ spon=Math.round(sponPay(tid,y,{}).tot); }catch(e){}
   return {tpop:Math.round((t.pop||0)*100),cash:Math.round(t.cash||0),debt:Math.round(edrDebt(tid)),cap:capOf(G.year),pay:Math.round(payroll(tid)),room:Math.round(capOf(G.year)-payroll(tid)),spon,sponX:Math.round(t.sponX??100),owner:t.owner,fac:edrFacOf(tid)}; }
-/* Editor undo (owner 12-12): session-only snapshots of the players/clubs a preset or quick edit touched. Not saved; the edited flag stays. */
-let EDR_UNDO=[]; const EDR_UNDO_MAX=20;
-function edrSnap(label,pids,tids){ const s={label,P:{},T:{},goals:G.goals?JSON.stringify(G.goals):null,fac:G.fac?JSON.stringify(G.fac):null}; for(const id of pids||[])if(G.players[id])s.P[id]=JSON.stringify(G.players[id]); for(const id of tids||[])if(G.teams[id])s.T[id]=JSON.stringify(G.teams[id]);
-  EDR_UNDO.unshift(s); if(EDR_UNDO.length>EDR_UNDO_MAX)EDR_UNDO.length=EDR_UNDO_MAX; return s; }
-const edrUndoList=()=>EDR_UNDO.map((s,i)=>({i,label:s.label}));
-function edrUndoLast(){ const why=edrWhy(); if(why)return {err:why}; const s=EDR_UNDO.shift(); if(!s)return {err:'되돌릴 편집이 없습니다.'};
-  const put=(o,j)=>{ const v=JSON.parse(j); for(const k of Object.keys(o))if(!(k in v))delete o[k]; Object.assign(o,v); };
-  for(const id in s.P){ if(G.players[id])put(G.players[id],s.P[id]); else { G.players[id]=JSON.parse(s.P[id]); apDirty(); } } for(const id in s.T)if(G.teams[id])put(G.teams[id],s.T[id]);
-  if(s.goals&&G.goals)put(G.goals,s.goals); if(s.fac&&G.fac)put(G.fac,s.fac); try{ leaveSweep(); }catch(e){}
-  edrLog('cosm',`되돌리기: ${s.label}`); G.mvN=(G.mvN||0)+1; return {ok:true,label:s.label}; }
+/* Session-only: a loaded game owns its stack. Never retain the game or put undo data in a save. */
+const EDR_UNDO=new WeakMap(), EDR_UNDO_MAX=20;
+function edrStack(){
+  const slot=typeof curSlot==='function'?curSlot():null;
+  let state=EDR_UNDO.get(G);
+  if(!state||state.slot!==slot){
+    state={slot,items:[]};
+    if(G)EDR_UNDO.set(G,state);
+  }
+  return state.items;
+}
+function edrWithUndo(label,pids,tids,apply){
+  const pick=(group,ids)=>Object.fromEntries((ids||[]).filter(id=>group[id]).map(id=>[id,group[id]]));
+  const read=()=>({players:pick(G.players,pids),teams:pick(G.teams,tids),goals:G.goals,fac:G.fac});
+  const before=structuredClone(read());
+  const result=apply();
+  const delta=exlDelta(before,read());
+  if(delta.length){
+    const list=edrStack();
+    list.unshift({label,delta:structuredClone(delta)});
+    if(list.length>EDR_UNDO_MAX)list.pop();
+  }
+  return result;
+}
+const edrUndoList=()=>edrStack().map((s,i)=>({i,label:s.label}));
+function edrUndoLast(){
+  const why=edrWhy(); if(why)return {err:why};
+  const s=edrStack().shift(); if(!s)return {err:'되돌릴 편집이 없습니다.'};
+  // Skip removed players and paths subsequently changed by play. Preserve later sibling fields.
+  const undo=s.delta.filter(change=>exlDeltaCheck([change],2));
+  if(!undo.length)return {err:'편집한 값이 이미 바뀌어 되돌릴 수 없습니다.'};
+  exlDeltaWrite(undo,1);
+  edrLog('cosm',`되돌리기: ${s.label}`); G.mvN=(G.mvN||0)+1; return {ok:true,label:s.label};
+}
 /* Player presets (owner 12-12). All go through edrPlayer (validation, log, edited flag). */
 const EDR_PRESETS={prime:'전성기로',young:'유망주로',heal:'부상 회복',vet:'베테랑으로'};
 function edrPresetP(p,k){ const o=Math.round(ovr(p)), pot=Math.round(p.pot??o), r={};
@@ -262,7 +286,7 @@ function edrPresetP(p,k){ const o=Math.round(ovr(p)), pot=Math.round(p.pot??o), 
   return null; }
 function edrPreset(id,k){ const why=edrWhy(); if(why)return {err:why}; const p=G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.'}; const P=edrPresetP(p,k); if(!P)return {err:'알 수 없는 설정입니다.'};
   for(const x of Object.keys(P))if(P[x]===undefined)delete P[x]; if(!Object.keys(P).length)return {err:'바꿀 값이 없습니다.'};
-  const snap=edrSnap(`${p.name} ${EDR_PRESETS[k]}`,[id]); const r=edrPlayer(id,P); if(r.err||!r.n){ EDR_UNDO.shift(); return {err:r.err||'바꿀 값이 없습니다.'}; } return {ok:true,txt:r.txt,label:snap.label}; }
+  const label=`${p.name} ${EDR_PRESETS[k]}`; const r=edrWithUndo(label,[id],[],()=>edrPlayer(id,P)); if(r.err||!r.n){ return {err:r.err||'바꿀 값이 없습니다.'}; } return {ok:true,txt:r.txt,label}; }
 /* Club presets: 전력 평준화 (every club's ratings move half way toward the league average club) and 약팀 보강 (one club +3 on every rating). */
 const EDR_CPRESETS={even:'전력 평준화',boost:'약팀 보강'};
 function edrClubPreset(k,tid){ const why=edrWhy(); if(why)return {err:why}; const L=t=>Object.values(G.players).filter(p=>p.team===t&&!p.prospect);
@@ -270,9 +294,9 @@ function edrClubPreset(k,tid){ const why=edrWhy(); if(why)return {err:why}; cons
   let moves=[]; if(k==='even'){ const S=G.teams.map(t=>[t.id,str(t.id)]), avg=sum(S.map(x=>x[1]))/S.length; moves=S.map(([t,v])=>[t,Math.round((avg-v)/2*10)/10]).filter(x=>Math.abs(x[1])>=.1); }
   else if(k==='boost'){ if(!G.teams[tid])return {err:'구단을 골라 주세요.'}; moves=[[tid,3]]; } else return {err:'알 수 없는 설정입니다.'};
   if(!moves.length)return {err:'이미 전력이 고릅니다.'};
-  const ids=moves.flatMap(([t])=>L(t).map(p=>p.id)); edrSnap(k==='even'?EDR_CPRESETS.even:`${tnick(tid)} ${EDR_CPRESETS.boost}`,ids);
+  const ids=moves.flatMap(([t])=>L(t).map(p=>p.id)); return edrWithUndo(k==='even'?EDR_CPRESETS.even:`${tnick(tid)} ${EDR_CPRESETS.boost}`,ids,[],()=>{
   edrRun('cp'+k,()=>{ for(const [t,d] of moves)for(const p of L(t)){ for(const x in p.r)p.r[x]=clamp(Math.round((p.r[x]+d)*10)/10,20,80); if(p.pot!=null)p.pot=clamp(Math.round((p.pot+d)*10)/10,20,80); } });
-  const txt=k==='even'?`전력 평준화: ${moves.map(([t,d])=>`${tnick(t)} ${d>0?'+':''}${d}`).join(', ')}`:`${tfull(tid)} 약팀 보강: 모든 능력 +3`; edrCommit('rating',txt,true); return {ok:true,txt,n:ids.length}; }
+  const txt=k==='even'?`전력 평준화: ${moves.map(([t,d])=>`${tnick(t)} ${d>0?'+':''}${d}`).join(', ')}`:`${tfull(tid)} 약팀 보강: 모든 능력 +3`; edrCommit('rating',txt,true); return {ok:true,txt,n:ids.length}; }); }
 function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const t=G.teams&&G.teams[tid]; if(!t)return {err:'구단을 찾을 수 없습니다.',n:0,txt:''}; P=P||{}; const bad=m=>({err:m,n:0,txt:''});
   const ch=[], cos=[];
   const nm={}; for(const k of ['nick','disp','abbr'])if(P[k]!=null&&String(P[k]).trim()!==String((k==='nick'?t.nick:t[k])||''))nm[k]=String(P[k]);
