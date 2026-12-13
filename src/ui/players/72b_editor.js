@@ -76,7 +76,7 @@ function edrRetNoView(tid){ const L=edrRetNoList(tid);
   return `<div class="edr-rn">${L.length?L.map(r=>`<span class="chip">${r.no}번 ${esc(r.name||'')}${r.lore?' <span class="edt-g">구단 역사</span>':` <button class="btn dense" data-a="edrRnDel" data-v="${tid}:${r.no}" aria-label="${r.no}번 영구결번 해제">해제</button>`}</span>`).join(''):'<span class="edt-g">아직 없습니다.</span>'}</div>
     <div class="row edr-rn-add"><label>번호<input data-rn="no" inputmode="numeric" maxlength="2" autocomplete="off"></label><label>선수 이름<input data-rn="name" maxlength="14" autocomplete="off"></label><button class="btn dense" data-a="edrRnAdd" data-v="${tid}">영구결번 지정</button></div>
     <span class="edt-g">지정한 번호는 이 구단 선수가 더는 달 수 없고, 지금 단 선수는 다른 번호로 바뀝니다. 구단 지정 결번(10년 2명) 한도와는 따로입니다.</span>`; }
-function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null, FS=M.fac, last=EDR_UNDO[0];
+function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null, FS=M.fac, last=edrStack()[0];
   const hint=s=>`<span class="edt-g">${s}</span>`;
   return `<h3 class="edr-h">빚·스폰서·구단주 목표</h3><div class="edr-grid2">
     <div>${num('debt',M.debt,'빚(백만 원)')}${hint('줄이거나 0으로 갚아 없앨 수만 있습니다. 빚이 있으면 매년 이자를 냅니다.')}</div>

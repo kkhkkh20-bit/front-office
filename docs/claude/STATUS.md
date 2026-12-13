@@ -2,6 +2,14 @@
 
 Updated 2026-12-13.
 
+## review2-records-1213-ready
+
+- [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
+
+## inbox-1213-ready
+
+- [Inbox priority and summaries](inbox-1213.md).
+
 ## affinity-1212-ready
 
 - ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
@@ -12,7 +20,7 @@ Updated 2026-12-13.
 
 ## job-offer-toggle-1212-ready
 
-- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
+- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
 
 ## long-save-crash-1212-ready
 
@@ -37,6 +45,10 @@ Updated 2026-12-13.
 ## sal-grv-ext-1212-ready
 
 - Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
+
+## delegate-check-1212-ready
+
+- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
 
 ## review89-fix-1212-ready
 
