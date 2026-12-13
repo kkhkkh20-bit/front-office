@@ -13,6 +13,25 @@ export function contactTiming({distance,fieldDistance,speed=50,arc=false,airOut=
    내야 타구 자리는 야수가 실제로 서 있는 m 좌표에서 정한 뒤 fieldCoord로 칸 좌표로 되돌려 쓴다. */
 export const FIELD_CONTROLS=[[[50,89],[0,0]],[[68,73],[-19.3975,19.3975]],[[50,56],[0,38.795]],[[32,73],[19.3975,19.3975]],[[50,72],[0,18.44]],[[50,97],[0,-1.45]],[[40,89],[.95,0]],[[60,89],[-.95,0]],[[74,66],[-25,25]],[[62,50],[-12,38]],[[38,50],[12,38]],[[26,66],[25,25]],[[18,31],[48,75]],[[50,17],[0,98]],[[82,31],[-48,75]]];
 const FIELD_IN=[19.3975/18,38.795/33],FIELD_OUT=[1.5,98/72];
-export function fieldMetres(pt){const exact=FIELD_CONTROLS.find(([a])=>Math.hypot(a[0]-pt[0],a[1]-pt[1])<.02);if(exact)return exact[1].slice();const k=pt[1]>56?FIELD_IN:FIELD_OUT;return [-(pt[0]-50)*k[0],(89-pt[1])*k[1]];}
+export function fieldMetres(pt){if(pt?.xz)return pt.xz.slice();const exact=FIELD_CONTROLS.find(([a])=>Math.hypot(a[0]-pt[0],a[1]-pt[1])<.02);if(exact)return exact[1].slice();const k=pt[1]>56?FIELD_IN:FIELD_OUT;return [-(pt[0]-50)*k[0],(89-pt[1])*k[1]];}
 /* m → 칸. 2루 베이스 높이(38.8m)와 그 뒤 외야 시작(44.9m) 사이는 칸 좌표가 없어 가까운 쪽으로 붙인다 */
 export function fieldCoord(x,z){const edge=33*FIELD_IN[1]-.005,far=33*FIELD_OUT[1]+.005;if(z<(edge+far)/2){z=Math.min(z,edge);return [50-x/FIELD_IN[0],89-z/FIELD_IN[1]];}z=Math.max(z,far);return [50-x/FIELD_OUT[0],89-z/FIELD_OUT[1]];}
+// A recorded ground ball uses the time it was fielded, not a second estimate
+// from the camera distance. All deadlines are relative to bat contact (ms).
+export function groundClock(physics,play){
+  const f=play?.first,dp=play?.turn,triple=play?.triple;
+  if(!Array.isArray(physics)||!Number.isFinite(physics[3])||physics[3]<2||physics[3]>80||
+     ![6,7].includes(physics[7])||!f?.ms&&!dp&&!triple)return null;
+  const field=physics[3]*100;
+  const pickup=bound(Math.round(field*.105),82,190);
+  const flight=field-pickup;
+  const first=f?.ms?Math.round(field+f.ms+(f.look||0)):0;
+  const margin=(physics[11]||0)*100;
+  // The third throw races the hitter, not the default time for a runner
+  // already off a base. Older triple plays only stored the three outs.
+  const last=triple?.[2]*1000;
+  const third=Number.isFinite(last)&&!play.line?Math.max(last+1,play.batterMs||last+110):null;
+  return {field,flight,pickup,first,
+    runner:first?bound(first+margin,3870,4770):third,
+    turn:dp||0,end:play.end||0};
+}

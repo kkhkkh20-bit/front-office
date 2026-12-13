@@ -2,6 +2,7 @@
 
 Updated 2026-12-14 KST.
 
+- [Broadcast](HANDOFF.md#2026-12-13-codex-match-broadcast) · [Cafe](pn-broadcast-cafe.md).
 - UI `767742d21090` verified in production 12-14 KST. Renewals, mobile, skins, profiles, front office and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
 
 ## hs-improve-1213-ready
@@ -78,7 +79,6 @@ Updated 2026-12-14 KST.
 ## delegate-defaults-1213-ready
 
 - [Easy delegation](delegate-defaults-1213.md) for draft, vacant manager and roster/YS limits. AI rules and keyed RNG. Blocks 22→0 in 3×5 seasons. Same-output passed. Other failures shared with main.
-
 
 ## scout-lock-1212-ready
 

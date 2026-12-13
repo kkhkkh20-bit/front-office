@@ -6,7 +6,11 @@ const shot=async(page,name)=>{if(process.env.CAPTURE)await page.screenshot({path
 (async()=>{const root=path.resolve(__dirname,'..');if(!process.env.SKIP_SITE_BUILD)buildSite({root});const server=await startSiteServer(path.join(root,'site'));let browser;const errors=[];try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader']});
  async function open(viewport,setup){const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const models=[];await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await page.route('https://www.googletagmanager.com/**',r=>r.fulfill({body:'',contentType:'text/javascript'}));page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('.glb'))models.push(r.url());});if(setup)await setup(page);
-  await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await page.waitForFunction(()=>typeof newGame==='function'&&typeof A!=='undefined');
+  await page.goto(server.url);
+  // old→new: the site now loads the game on entry from the title screen.
+  if(await page.locator('.tpn-ok').isVisible())await page.locator('.tpn-ok').click();
+  await page.evaluate(()=>window.fronttimeOpen());
+  await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await page.waitForFunction(()=>typeof newGame==='function'&&typeof A!=='undefined');
   await page.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;G.day=G.cal.open+2;for(const t of G.teams)setEntry(t.id);const op=G.teams.find(t=>t.id!==G.user).id,g=simGame(G.day,G.user,op,false);applyGame(G.day,G.user,op,g,false);G.games=[gameRecord(G.day,G.user,op,g,'')];UI.title=false;UI.tab='home';render();});
   return {ctx,page,models};}
  const cast=page=>page.evaluate(()=>{A.cast(0);castJump(G.games[0].pbp.findIndex(x=>typeof x[1]==='number'),false);});
@@ -39,8 +43,10 @@ const shot=async(page,name)=>{if(process.env.CAPTURE)await page.screenshot({path
  {const {ctx,page}=await open({width:1366,height:768},async page=>{await page.route('**/assets/match3d/field.*.glb',r=>r.fulfill({status:404,body:'missing'}));await page.route('**/release.json*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({build:'0000000000000000'})}));});
   await cast(page);await page.waitForFunction(()=>document.querySelector('#cs-3d')?.dataset.fail==='stale',{},{timeout:60000});const n=await notice(page);
   assert.match(n.text,/새 버전으로 업데이트/,n.text);assert.ok(n.reload);assert.match(n.info,/3D 실패 stale\/download 404/);await shot(page,'c-stale-pc');
-  await page.setViewportSize({width:844,height:390});await page.waitForTimeout(400);const land=await page.evaluate(()=>{const h=document.querySelector('#cs-3d'),r=e=>e.getBoundingClientRect(),st=r(h.querySelector('.cs-3d-status')),ac=r(h.querySelector('.cs-3d-acts')),stage=r(h);return {st:[st.left,st.top,st.right,st.bottom],ac:[ac.left,ac.top,ac.right,ac.bottom],stage:[stage.left,stage.top,stage.right,stage.bottom],cls:document.documentElement.className};});
-  assert.ok(land.ac[1]>=land.st[3]-1,'가로 화면: 버튼은 안내 상자 아래(겹치지 않음) '+JSON.stringify(land));assert.ok(land.ac[3]<=land.stage[3]+1&&land.ac[2]<=land.stage[2]+1,'가로 화면: 버튼이 경기장 안');
+  // old→new: the 3D host shrinks to the message during fallback. Measure
+  // the notice against the full field, and check its button bounds as well.
+  await page.setViewportSize({width:844,height:390});await page.waitForTimeout(400);const land=await page.evaluate(()=>{const h=document.querySelector('#cs-3d'),r=e=>e.getBoundingClientRect(),st=r(h.querySelector('.cs-3d-status')),ac=r(h.querySelector('.cs-3d-acts')),stage=r(h.closest('#cs-stage'));return {st:[st.left,st.top,st.right,st.bottom],ac:[ac.left,ac.top,ac.right,ac.bottom],stage:[stage.left,stage.top,stage.right,stage.bottom],cls:document.documentElement.className};});
+  assert.ok(land.ac[1]>=land.st[3]-1,'가로 화면: 버튼은 안내 상자 아래(겹치지 않음) '+JSON.stringify(land));assert.ok(land.ac[3]<=land.stage[3]+1&&land.ac[2]<=land.stage[2]+1&&land.ac[0]>=land.stage[0]-1&&land.st[1]>=land.stage[1]-1,'가로 화면: 버튼이 경기장 안');
   assert.ok((land.st[2]-land.st[0])<(land.stage[2]-land.stage[0])*.5,'가로 화면: 안내 상자는 작게');await shot(page,'c-stale-landscape');
   /* 새로고침은 저장 후 페이지를 다시 연다 */const nav=page.waitForEvent('framenavigated');await page.locator('[data-a="castReload3d"]').click();await nav;console.log('c) 404 → 새로고침 권장·버튼, 새 배포 감지 → 새 버전 안내·가로 작은 상자 통과');await ctx.close();}
 
