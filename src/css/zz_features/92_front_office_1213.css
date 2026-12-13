@@ -11,3 +11,7 @@
 .fdp .fdp-t td.wrap,.fdp .fdp-t td.wrap:last-child{white-space:normal;text-align:left}
 .fdp .fdp-t .btn.on{background:var(--fr-open);color:#fff}
 @media (max-width:699px){.fdp .fdp-d{min-width:150px}.fdp .fdp-act{flex-wrap:nowrap}}
+/* 12-13 ui2: action buttons never shrink or clip; the actions column sizes to its buttons. */
+.fdp .fdp-t td:last-child{white-space:nowrap}
+.fdp .fdp-act{flex-wrap:nowrap}
+.fdp .fdp-act .btn{flex:0 0 auto;white-space:nowrap}
