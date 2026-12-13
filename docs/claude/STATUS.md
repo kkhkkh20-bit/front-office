@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## tw-1213-ready
+
+- Two-way rework (cafe suggestion): TW_SPLIT .75; amateurs only when ovr>=TW_GEN_OVR(40) and pot>=TW_GEN_POT(55), ~1.7/class vs ~8.7; one P/B conversion any day, irreversible (T.sw), AI same rule on Jan 10. Same new-game world (NEW_GAME_ONLY PASS). Probe: `tools/measure-two-way-1213.cjs` (CTRL=1 controlled growth).
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
