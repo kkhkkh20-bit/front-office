@@ -163,7 +163,7 @@ const TRADE_MAX_SAME=2;
 function offerDropCool(){ G.offers=(G.offers||[]).filter(x=>{ if(!tradeCool(x.from,x.give,x.cash||0,x.pk))return true; offerMailDone(x.id); return false; }); }
 function tradeRecentMsg(ids,days){
   return ids.map(id=>G.players[id]).filter(p=>recentTr(p,days)).map(p=>
-    `${p.name}: 최근 트레이드 영입 · ${dmd(tradeHoldUntil(p,days)-1)}까지 이적 불가`).join(' / ');
+    `${p.name}: ${days==null&&!WORLD_BUILD?tradeHoldLabel(p):'최근 트레이드 영입'}`).join(' / ');
 }
 /* me 구단과 tid 구단 사이의 지난 거래({y,d}) */
 function trPairs(x){ const me=x.me??G.user, L=[[me,x.with]]; if(x.tri&&x.tri.b!=null){ L.push([me,x.tri.b]); if(x.tri.ab)L.push([x.with,x.tri.b]); } return L; } /* club pairs one of our trade records covers: a three-way deal (16c_tri_trade) counts with both clubs, and between the two AI clubs when they swapped players */

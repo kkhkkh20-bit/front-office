@@ -9,7 +9,7 @@
 /* 선수 자격. ctx로 경로가 지금 쓰는 검사만 켠다(생략하면 켬).
  tid: 그 구단 소속이어야 한다 / foreign·ys(육성)·joinY(입단 예정)·healthy·faLock(FA 잠금): 개별 검사
  ntc: true(거부권이 있으면 안 됨, 기본) · 구단 번호(그 구단행 동의가 없을 때만 안 됨) · false
- recent: 'tr'(트레이드 뒤 30일, 기본) · 'mv'(이동 뒤 120일) · false. 검사는 모두 난수를 쓰지 않는다 */
+ recent: 'tr'(이번 시즌 재트레이드 불가, 기본) · 'mv'(이동 뒤 120일) · false. 검사는 모두 난수를 쓰지 않는다 */
 function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.tid!=null&&p.team!==c.tid)return false;
   if(c.foreign!==false&&p.foreign)return false;
