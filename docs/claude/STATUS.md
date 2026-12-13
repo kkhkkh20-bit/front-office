@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## staff-ui-1213-ready
+
+- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+
 ## fopatch-skip-1213-ready
 
 - Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).

@@ -1,0 +1,63 @@
+/* Staff UI 12-13 (player suggestion): analyst role board. Uses the 90_ui_frame_1213 tokens. */
+/* Analyst board: three role columns, one dense row per analyst */
+#app .anlb-w>section.card{display:flex;flex-direction:column;min-height:0}
+#app .anlb-tabs{display:none}
+#app .anlb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;min-height:0}
+#app .anlb-col{background:var(--panel,#161d25);border:1px solid var(--fr-line);border-radius:var(--r);min-width:0}
+#app .anlb-col.drop{background:var(--fr-hover)}
+#app .anlb-h{display:flex;align-items:center;gap:6px;height:var(--h-bar);padding:0 8px;background:var(--fr-head);font-size:var(--fs-body);border-bottom:1px solid var(--fr-line)}
+#app .anlb-h .anlb-v{margin-left:auto;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#app .anlb-h .anlb-k{color:var(--muted,#93a3b4);font-size:var(--fs-ctl)}
+#app .anlb-list{padding:4px}
+#app .anlb-e{margin:0;padding:8px;color:var(--muted,#93a3b4);font-size:var(--fs-ctl)}
+#app .anlb-x{padding:4px 4px 0;color:var(--muted,#93a3b4);font-size:var(--fs-ctl)}
+#app .anlb-r{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto auto;align-items:center;gap:6px;min-height:var(--h-bar);padding:2px 4px;border-radius:var(--r);font-size:var(--fs-ctl);cursor:grab;position:relative}
+#app .anlb-r:hover{background:var(--fr-hover)}
+#app .anlb-r.drag{opacity:.5}
+#app .anlb-r.open{background:var(--fr-open);z-index:4}
+#app .anlb-r>img.av,#app .anlb-r>.av{width:20px!important;height:20px!important;min-width:20px;border-radius:var(--r-sm);box-shadow:none!important;margin:0}
+#app .anlb-n{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+#app .anlb-n>b{font-size:var(--fs-body);overflow:hidden;text-overflow:ellipsis;min-width:0}
+#app .anlb-n>span{color:var(--muted,#93a3b4);overflow:hidden;text-overflow:ellipsis}
+#app .anlb-s{font-style:normal;color:var(--warn,#e0b341)}
+#app .anlb-ad{font-style:normal;color:var(--warn,#e0b341)}
+#app .anlb-cs{display:flex;gap:2px}
+#app .anlb-c{position:relative;display:inline-flex}
+#app .anlb-c .rc{min-width:24px;font-size:var(--fs-ctl);line-height:var(--h-tag);padding:0 2px}
+#app .anlb-c:not(.on) .rc{background:#2a3642;color:var(--muted,#93a3b4)}
+#app .anlb-up{position:absolute;top:-4px;right:-3px;font-style:normal;font-size:8px;line-height:1;color:var(--good,#4cc27a)}
+#app .anlb-t{height:var(--h-tag);line-height:var(--h-tag);padding:0 6px;border-radius:var(--r-sm);background:var(--fr-chip);color:var(--ink,#e6edf3);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+#app .anlb-t.off{color:var(--warn,#e0b341)}
+#app .anlb-mw{position:relative}
+#app .anlb-mb:not(#_){height:var(--h-tag);min-width:22px;padding:0 4px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink,#e6edf3);font-weight:700;cursor:pointer}
+#app .anlb-mb:hover{background:var(--fr-chip)}
+#app .anlb-m{position:absolute;right:0;top:100%;z-index:20;display:flex;flex-direction:column;min-width:180px;padding:4px;background:var(--panel2,#1e2732);border:1px solid var(--fr-line2);border-radius:var(--r);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#app .anlb-m>i{font-style:normal;color:var(--muted,#93a3b4);padding:2px 6px}
+#app .anlb-m>button{height:var(--h-ctl);text-align:left;padding:0 8px;border:0;background:none;color:var(--ink,#e6edf3);font-size:var(--fs-ctl);border-radius:var(--r-sm);cursor:pointer}
+#app .anlb-m>button:hover{background:var(--fr-hover)}
+#app .anlb-m>button.bad{color:var(--bad,#e5534b)}
+#app .anlb-f{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:var(--fs-ctl);color:var(--muted,#93a3b4)}
+#app .anlb-free{color:var(--warn,#e0b341)}
+#app .anlb-go{margin-left:auto;display:flex;align-items:center;gap:8px}
+@media (max-width:699px){
+ #app .anlb-tabs{display:block;margin-bottom:4px}
+ #app .anlb-g{grid-template-columns:minmax(0,1fr)}
+ #app .anlb-col:not(.cur){display:none}
+ #app .anlb-r{grid-template-columns:20px minmax(0,1fr) auto auto;grid-template-areas:"f n n m" "f c t m";row-gap:2px;min-height:var(--h-touch)}
+ #app .anlb-r>.av,#app .anlb-r>img.av{grid-area:f}
+ #app .anlb-n{grid-area:n}
+ #app .anlb-cs{grid-area:c}
+ #app .anlb-t{grid-area:t;justify-self:start}
+ #app .anlb-mw{grid-area:m}
+ #app .anlb-mb:not(#_){height:var(--h-ctl);min-width:var(--h-ctl)}
+ #app .anlb-go{margin-left:0}
+}
+#app .anlb-n>b{flex:none;max-width:60%}
+#app .anlb-n>span{flex:1 1 auto;min-width:0}
+#app .anlb-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;flex:1 1 auto;min-height:0}
+#app .anlb-b>div{background:var(--panel,#161d25);border:1px solid var(--fr-line);border-radius:var(--r);padding:8px;min-height:0;overflow:auto}
+#app .anlb-sh{font-size:var(--fs-body);font-weight:700;color:#fff;margin-bottom:4px}
+#app .anlb-rep>p{white-space:pre-line;font-size:var(--fs-ctl);margin:0 0 8px}
+@media (max-width:699px){#app .anlb-b{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:700px){#app .anlb-w>section.card>.anlb-b:not(#_){flex:1 1 auto!important;min-height:0!important}}
+@media (max-width:699px){#app .anlb-cmp{display:none}} /* phone: the league chart (sfChart) is PC-only layout; opted out per item */
