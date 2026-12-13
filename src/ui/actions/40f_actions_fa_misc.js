@@ -110,7 +110,35 @@ Object.assign(A,{
   /* 새 슬롯에 이어하기: 고른 슬롯의 본문을 빈 슬롯에 복사한 뒤 그 사본을 연다. 원본은 그대로 남는다(플레이테스트 3) */
   async slotLoadNew(v){const n=+v,source=saveActionSource();if(!SLOT_IDS.includes(n))return false;if(!await saveCanLeave(source,'copy:'+n))return false;if(sbFlag(meta(),n)&&!await sbRefresh([n])){UI.slotMsg=`슬롯 ${n}의 최신 저장을 읽지 못해 복사하지 않았습니다.`;render();return false;}if(!saveActionSame(source,false))return false;const m=meta(),body=sbGet(n),src=m.slots[n],g=unpack(body);if(!g||!src){slotBad(n,'저장 본문을 읽을 수 없습니다');UI.slotMsg=`슬롯 ${n}을(를) 불러오지 못했습니다. 저장 본문이 비었거나 손상됐습니다.`;render();return false;}let prepared;try{prepared=savePrepareGame(g);}catch(e){UI.slotMsg=`슬롯 ${n}의 데이터를 복원하지 못해 복사하지 않았습니다.`;render();return false;}const to=SLOT_IDS.find(k=>!slotUsed(k,m));if(!to){UI.slotMsg='빈 슬롯이 없어 새 슬롯에 이어 할 수 없습니다. 슬롯 하나를 지운 뒤 다시 누르세요.';render();return false;}if(src.memo!=null)prepared.info.memo=src.memo;if(revOf(meta(),n)!==revOf(m,n)||sbGet(n)!==body){UI.slotMsg=`슬롯 ${n}이(가) 그사이 다시 저장돼 복사하지 않았습니다.`;render();return false;}UI.slotMsg='새 슬롯에 저장하는 중입니다.';render();const liveBeforeWrite=JSON.stringify(G);const ok=await writeSlotConfirmed(to,prepared.data,prepared.info,0,{replace:true,body:null,activate:true});if(!ok){UI.slotMsg=`새 슬롯에 복사하지 못했습니다. ${SAVE_ERR||''}`.trim();render();return false;}if(source.g!==G||source.slot!==curSlot()||source.title!==!!UI.title||JSON.stringify(G)!==liveBeforeWrite){if(meta().active===to&&curSlot()!==to&&slotHas(curSlot()))setActive(curSlot());UI.slotMsg=`슬롯 ${to}에 사본을 저장했지만 게임이 바뀌어 자동으로 열지 않았습니다.`;render();return false;}saveOpenGame(g,to,meta());UI.slotMsg=`슬롯 ${n}의 저장을 슬롯 ${to}에 복사해 이어 합니다. 슬롯 ${n}은(는) 그대로 남습니다.`;render();window.scrollTo(0,0);return true;},
   async slotLoad(v){const n=+v;if(!SLOT_IDS.includes(n))return false;if(meta().slots[n]?.lock)return A.slotLoadNew(n);const source=saveActionSource();if(!await saveCanLeave(source,'open:'+n))return false;if(sbFlag(meta(),n)&&!await sbRefresh([n])){UI.slotMsg=`슬롯 ${n}의 최신 저장을 읽지 못해 열지 않았습니다.`;render();return false;}if(!saveActionSame(source,false))return false;const m=meta(),g=unpack(sbGet(n));if(!g){slotBad(n,'저장 본문을 읽을 수 없습니다');UI.slotMsg=`슬롯 ${n}을(를) 불러오지 못했습니다. 저장 본문이 비었거나 손상됐습니다. 내보내기 백업이 있으면 그걸로 가져오세요.`;render();return false;}try{savePrepareGame(g);}catch(e){slotBad(n,'복원 오류');UI.slotMsg=`슬롯 ${n}의 데이터를 복원하다 오류가 나 열지 않았습니다(${String(e?.message||e).slice(0,60)}).`;render();return false;}if(!setActive(n)){UI.slotMsg=`슬롯 ${n}(으)로 바꾸는 기록을 저장하지 못해 열지 않았습니다. 지금 게임은 그대로입니다.`;render();return false;}saveOpenGame(g,n,m);UI.slotMsg=slotRollbackNotice(n,g);render();window.scrollTo(0,0);return true;},
-  slotNew(v){ if(G&&!saveOK()){ UI.slotMsg=`지금 게임을 저장하지 못해 새 게임을 시작하지 않았습니다. ${SAVE_ERR||''}`.trim(); render(); return; } if(saveHold(()=>A.slotNew(v),'새 게임을 시작하지'))return; if(!confDrop('new'+v))return; UI.newSlot=+v; UI.newSlotRev=(meta().slots[+v]||{}).rev||0; UI.newSlotUsed=slotUsed(+v,meta()); /* 고른 뒤 다른 탭이 이 슬롯에 저장하면 시작 때 알린다(검수 11-08) */ /* 활성 슬롯·저장 대상은 구단을 골라 시작할 때 바꾼다(검수 11-07: 고르기 전에 돌아오면 이어하기가 사라짐) */ G=null; UI.slotMsg=''; UI.title=true; UI.sstep='mode'; render(); window.scrollTo(0,0); },
+  slotContinue(v){
+    const n=+v;
+    if(!UI.title||!SLOT_IDS.includes(n))return false;
+    return G&&curSlot()===n?A.tsCont():A.slotLoad(n);
+  },
+  slotNew(v){
+    const n=+v;
+    if(!SLOT_IDS.includes(n))return false;
+    if(G&&!saveOK()){
+      UI.slotMsg=`지금 게임을 저장하지 못해 새 게임을 시작하지 않았습니다. ${SAVE_ERR||''}`.trim(); render(); return false;
+    }
+    if(saveHold(()=>A.slotNew(n),'새 게임을 시작하지')||!confDrop('new'+n))return false;
+    const m=meta(), row=m.slots[n], used=slotUsed(n,m), rev=revOf(m,n), stamp=sbStamp(row), source=G, title=UI.title;
+    const start=()=>{
+      const cur=meta();
+      if(G!==source||UI.title!==title||revOf(cur,n)!==rev||slotUsed(n,cur)!==used||sbStamp(cur.slots[n])!==stamp||cur.slots[n]?.lock){
+        UI.slotMsg=`슬롯 ${n} 또는 진행 상태가 바뀌어 새 게임을 시작하지 않았습니다. 다시 확인해 주세요.`;
+        render(); return false;
+      }
+      UI.newSlot=n; UI.newSlotRev=rev; UI.newSlotUsed=used; UI.newSlotStamp=stamp;
+      G=null; UI.slotMsg=''; UI.title=true; UI.sstep='mode'; render(); window.scrollTo(0,0); return true;
+    };
+    if(!used)return start();
+    if(row?.lock){ UI.slotMsg=`슬롯 ${n}은(는) 보관 중입니다. 보관을 푼 뒤 새 게임을 시작하세요.`;render();return false; }
+    const info=row?.date?row:slotInfoOf(unpack(sbGet(n))||{});
+    saveConfirm({subj:'슬롯을 덮어쓰고 새 게임을 시작할까요?',lines:saveSlotDetails(n,info),
+      warn:'새 게임을 저장하면 이 슬롯의 기존 진행이 바뀝니다.',ok:'덮어쓰고 새 게임'},start);
+    return false;
+  },
   async slotDel(v){ v=+v; if((meta().slots[v]||{}).lock){ UI.slotMsg=`슬롯 ${v}은(는) 보관 중입니다. 보관을 푼 뒤 지우세요.`; render(); return false; } if(G&&v===curSlot()){ UI.slotMsg=`슬롯 ${v}은(는) 이 탭에서 진행 중이라 지울 수 없습니다.`; render(); return false; } let claimed=null;const body=()=>{ try{ return claimed?sbBaseGet(v,claimed):sbGet(v); }catch(e){ return undefined; } };
     if(!UI.delAsk||UI.delAsk.n!==v){ UI.delAsk={n:v,rev:revOf(meta(),v),body:body()}; UI.slotMsg=`슬롯 ${v}을(를) 지우려면 삭제를 한 번 더 누르세요.`; render(); return; }
     const ask=UI.delAsk; UI.delAsk=null; const busy=()=>{ UI.slotMsg=`슬롯 ${v}에 다른 탭(창)이 그사이 저장해 지우지 않았습니다. 목록을 확인하고 다시 누르세요.`; render(); };
