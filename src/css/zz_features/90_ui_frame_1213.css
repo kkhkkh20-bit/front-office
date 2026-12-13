@@ -254,3 +254,9 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app table.rt .rt-ext:not(#_){height:var(--h-tag)!important;min-height:0!important;line-height:var(--h-tag)!important;padding:0 4px!important}
 #app table.rt .ptier:not(#_){height:var(--h-tag)!important;min-height:0!important;line-height:var(--h-tag)!important;padding-block:0!important}
 #app table.rt :is(.abc,.pn .av,.pn img):not(#_){max-height:var(--h-tag)}
+/* Phone player profile (owner 12-13): no team-red header band or red line, no blue tab underline (active tab = white text on a lighter cell), neutral photo frame. */
+#sheet .pf-screen .pf-masthead:not(#_){background:var(--sf0,#1a222b)!important;background-image:none!important;border-bottom:1px solid var(--fr-line,#2c3845)!important;box-shadow:none!important}
+#sheet .pf-screen .ptabs button:not(#_){border-bottom-color:transparent!important;box-shadow:none!important}
+#sheet .pf-screen .ptabs button.on:not(#_){border-bottom-color:transparent!important;background:var(--fr-open,#2e3a46)!important;color:#fff!important}
+#sheet .pf-screen .ptabs button::after{content:none!important}
+#sheet .pf-screen .pf-name img.av:not(#_){border-color:var(--fr-line,#2c3845)!important}
