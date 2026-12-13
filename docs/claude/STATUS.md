@@ -2,9 +2,13 @@
 
 Updated 2026-12-13.
 
+## delegate-fa-1213-ready
+
+- Domestic FA and own-player extensions default on. Trades are opt-in. [Checks, measures and screenshots](delegate-fa-1213.md).
+
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- Club affinity, trade rivalries, pay cuts and savvy asks use shared rules. [Report](affinity-1212.md).
 
 ## main-green-1212-ready
 
@@ -24,7 +28,7 @@ Updated 2026-12-13.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Cash chip and finance cash row expose spendableParts()/spendWhy() (94), spendHelp (38d), and explain the FA/trade signing budget. Direct main engine comparison passed.
 
 ## war-drs-1212-ready
 
@@ -40,7 +44,7 @@ Updated 2026-12-13.
 
 ## delegate-check-1212-ready
 
-- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
+- Import recruitment and proactive player meetings reuse AI decisions. [Two 30-season experiments and checks](delegate-check-1212.md).
 
 ## review89-fix-1212-ready
 

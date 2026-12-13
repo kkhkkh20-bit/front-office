@@ -567,3 +567,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 ## 2026-12-12 kit-crest-1212-ready
 - 6ba6f7d6d on 525e42ea7. Eight SVG shield and home/away shirt variants for expansion and renamed clubs. Preserves explicit images and selected symbols. Portrait compositing unchanged.
 - HTML +7,205 bytes, gzip -1,545. Build, static, 로고 9/9, 11-09b 35/35, newGame vs main and check-kit-crest-1212.cjs passed. Captures in kit-crest-1212/. Extra 12-11 130/133 with the known hold, coach pool and obsolete playStylesVisible failures. Engine byte-identical to main and rule files unchanged.
+
+## 2026-12-13 — Domestic free agency and extension delegation
+
+- Branch `delegate-fa-1213-ready`, merged main `75ad16263`. Source integration `eb0c31f47`.
+- Domestic FA bids and own-player extensions share the AI paths and default on. Trades are opt-in and send an inbox receipt. Keep automatic bids isolated from manual negotiations and new randomness on seeded streams.
+- Build, static, `delegate-fa-1213` (5), `12-11` (133), `11-09b` (37), PC/mobile screens, exact initial world and quick engine comparison passed. The stored quick baseline also fails on main with the same hashes.
+- Measured 3 seeds × 5 seasons each. Squad gap to the AI median narrowed from 0.77 to 0.19; firings 2→1, contract expirations 1→3. [Data, checks and captures](delegate-fa-1213.md).
