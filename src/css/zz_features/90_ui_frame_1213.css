@@ -130,3 +130,7 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app .fm-mi.shut{color:var(--muted,#93a3b4)}
 #app .fm-mi :is(.fm-mi-i,svg){display:inline-grid;place-items:center;width:var(--h-icon);height:var(--h-icon);flex:none}
 #app .fm-mi kbd{margin-left:auto;font:inherit;font-size:var(--fs-ctl);color:var(--muted,#93a3b4)}
+
+/* Player cell (owner 12-13): face + name + tags; position and age sit in their own columns. */
+#app .pm-n .pm-tags{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+#app td.tf-pos{white-space:nowrap}
