@@ -240,8 +240,13 @@ async function exercise(app,w){
       const checkStage=async()=>assert(await map.evaluate(m=>{
         const stage=m.closest('.cp-stage'),rect=e=>e.getBoundingClientRect();
         const end=Math.max(...[...stage.children].map(e=>rect(e).bottom));
-        const key=stage.parentNode.querySelector('.cpleg');
-        return !!key&&rect(key).top>=end-1&&rect(stage).bottom>=end-1;
+        // old→new: the legend follows the inspector in its column. It must clear the map and controls at every zoom.
+        const key=stage.querySelector('.cpleg'),panel=stage.querySelector('#cppanel');
+        if(!key||!panel)return false;
+        const k=rect(key),map=rect(m);
+        return k.width>0&&k.height>0&&k.top>=rect(panel).bottom-1&&
+          (k.left>=map.right-1||k.top>=map.bottom-1)&&k.right<=rect(stage).right+1&&
+          rect(stage).bottom>=Math.max(k.bottom,end)-1;
       }),'legend or next section overlaps the map controls');
       const openMap=async key=>{
         assert(await map.evaluate(m=>{faceImageRefresh();return m.isConnected;}),'late portrait interrupted map input');

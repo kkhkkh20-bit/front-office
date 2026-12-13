@@ -47,8 +47,7 @@ function campView(){ const ct=inTabs('cmap',[['home','1군 홈구장'],['farm','
   return ct.bar+`<section class="card campc" data-ws-fixed><div class="row between cp-heading"><h2 class="sec">${ct.cur==='farm'?esc(team(G.user).city)+' 구단 훈련 단지':esc(stadName(G.user))} ${hiI(note)}</h2>
     ${UI.cz?'<button class="btn small" data-a="campZoom" data-v="">전체 보기</button>':''}</div>
     <div class="cpchips"><span class="chip">1군 <b>${c('main')+c('club')}</b></span><span class="chip">2군 <b>${c('fut')}</b></span><span class="chip">훈련·연수 <b>${c('indoor')+c('weight')+c('lab')}</b></span><span class="chip r">부상 <b>${inj}</b></span><span class="chip y">피로 <b>${tired}</b></span><span class="chip g">상승세 <b>${hot}</b></span>${B}</div>
-    <div class="cpwrap cp-stage"><div class="campst" id="campst">${renderCampus(S)}</div>${cpPanel(S,ct.cur)}</div>
-    ${cpLegend(ct.cur)}
+    <div class="cpwrap cp-stage"><div class="campst" id="campst">${renderCampus(S)}</div><div class="cp-info">${cpPanel(S,ct.cur)}${cpLegend(ct.cur)}</div></div>
     <p class="small muted">${ct.cur==='farm'?'2군 선수와 재활·연수 선수가 지내는 훈련장입니다. 실제 구단처럼 홈구장과 떨어져 있습니다.':'1군 엔트리 선수는 홈구장에서 훈련합니다.'} 버스는 원정 경기 피로에 영향을 줍니다(${BUS[busLv()].l}).</p></section>`; }
 function leadCard(){if(G.unemp)return '';const cl=climateOf(G.user),c=cl.cap,m=G.mgr[G.user],ld=c?leadOf(c):null,adj=leadAdjOf(G.user);
   const band={loose:['bad','느슨함','집중력이 떨어지고 기행이 잦아집니다'],ok:['','보통','큰 영향은 없습니다'],good:['good','알맞음','선수들이 집중하고 분위기가 좋습니다'],rigid:['warn','너무 엄격','경직된 플레이가 나오고 젊은 선수 불만이 쌓입니다']}[cl.band];
