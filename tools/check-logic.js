@@ -24679,16 +24679,25 @@ T('[inbox-1213] 중요도 조회와 위임 요약은 진행 상태와 주 난수
 function dfa1213World(){
   buildWorld({lite:true}); claimTeam(6);
   G.day=KD(11,6); G.mail=[]; G.stops=[]; G.fa=null;
+  G.auto={...(G.auto||{}),domfa:true,ownct:true,mdlgFix:1}; /* FA delegation is opt-in since cafe 12-13; these scenarios test the delegated path */
   return team(G.user);
 }
 T('[delegate-fa-1213] 새 게임의 기본 권한과 옛 저장 이관은 난수 없이 같고 직접 고른 값은 보존한다 [11-09b]',()=>{
   dfa1213World(); delete G.auto;
-  ok(autoOn('domfa')&&autoOn('ownct')&&!autoOn('aitrade'),'기본값');
+  /* old: domfa/ownct on by default -> new (cafe 12-13 특마리베라): all three off until the player turns them on */
+  ok(!autoOn('domfa')&&!autoOn('ownct')&&!autoOn('aitrade'),'기본값');
   const n=__rngCalls(), r=__rngState(); marketDelegationMigrate();
   const first=JSON.stringify(G.auto); marketDelegationMigrate();
   ok(first===JSON.stringify(G.auto)&&__rngCalls()===n&&__rngState()===r,'이관 멱등/난수');
   autoSet('domfa',false); autoSet('ownct',false); autoSet('aitrade',true); marketDelegationMigrate();
   ok(!autoOn('domfa')&&!autoOn('ownct')&&autoOn('aitrade'),'저장된 명시 권한 보존');
+});
+T('[delegate-fa-1213] 강제로 켜졌던 FA 위임은 한 번만 끄고, 그 뒤 직접 켠 값은 유지한다 [11-09b]',()=>{
+  dfa1213World(); G.auto={domfa:true,ownct:true};
+  const n=__rngCalls(); marketDelegationMigrate();
+  ok(!autoOn('domfa')&&!autoOn('ownct')&&G.auto.mdlgFix===1&&__rngCalls()===n,'강제 켜짐 해제/난수');
+  autoSet('domfa',true); marketDelegationMigrate(); marketDelegationMigrate();
+  ok(autoOn('domfa')&&!autoOn('ownct'),'직접 켠 값 보존');
 });
 T('[delegate-fa-1213] 운영팀 국내 FA는 AI 사인·계약금·외부 한도를 적용하고 주 난수를 쓰지 않는다',()=>{
   const t=dfa1213World(), from=(G.user+1)%G.teams.length;
