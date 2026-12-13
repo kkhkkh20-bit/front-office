@@ -3,7 +3,7 @@
  게임 엔진 대신 작은 가짜 G를 쓴다(저장 코드는 G의 내용과 무관). 사용: node tools/check-save-slots.cjs */
 const fs=require('fs'), path=require('path');
 const rd=f=>require('./lib/src-read.cjs').readAbs(path.join(__dirname,'..',f));
-const SRC=[rd('src/ui/runtime/00_core.js'),rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js'),rd('src/ui/runtime/99_boot.js')].join('\n;\n'); /* 화면 그리기는 빼고 처음 화면·슬롯 목록 HTML만 직접 만든다 */
+const SRC=[rd('src/engine/runtime/00z_save_pack.js'),rd('src/ui/runtime/00_core.js'),rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js'),rd('src/ui/runtime/99_boot.js')].join('\n;\n'); /* 화면 그리기는 빼고 처음 화면·슬롯 목록 HTML만 직접 만든다 */
 const store=new Map(), DAY_BASE=Math.round((Date.UTC(2026,0,1)-Date.UTC(2024,0,1))/864e5), dayN=n=>DAY_BASE+n;
 function tab(name){ const hk={get:null,set:null,quota:null,rm:null}, toasts=[];
   const ls={ getItem(k){ if(hk.get)hk.get(k); return store.has(k)?store.get(k):null; }, setItem(k,v){ if(hk.quota&&hk.quota(k))throw new Error('quota'); if(hk.set)hk.set(k); store.set(k,String(v)); }, removeItem(k){ if(hk.rm)hk.rm(k); store.delete(k); }, key(i){ return [...store.keys()][i]; }, get length(){ return store.size; }, clear(){ store.clear(); } };

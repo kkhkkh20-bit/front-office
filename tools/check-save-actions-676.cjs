@@ -1,7 +1,7 @@
 /* 저장 동작의 확정·실패·다른 탭 확인 회귀: 실제 UI 동작+SaveStore 테스트 어댑터. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=process.env.SAVE_ACTION_ROOT||path.resolve(__dirname,'..'),rd=f=>require('./lib/src-read.cjs').readAbs(path.join(root,f));
-const SRC=[rd('src/ui/runtime/00_core.js'),'SaveStore.use(__impl);',rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js')].join('\n;\n');
+const SRC=[rd('src/engine/runtime/00z_save_pack.js'),rd('src/ui/runtime/00_core.js'),'SaveStore.use(__impl);',rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js')].join('\n;\n');
 const store=new Map(),big=new Map(),H={hold:null,fail:false,quota:null};
 const impl={name:'676-test',get:k=>store.get(k)??null,set:(k,v)=>{if(H.quota?.(k))throw Error('quota');store.set(k,String(v));},remove:k=>store.delete(k),keys:()=>[...store.keys()],usage:()=>0,big:{ok:()=>true,put:(n,v)=>new Promise((res,rej)=>{const run=()=>H.fail?rej(Error('idb write failed')):(big.set(n,v),res());H.hold?H.hold.push(run):queueMicrotask(run);}),read:async n=>big.get(n),drop:async n=>{big.delete(n);},keys:async()=>[...big.keys()]}};
 const epoch=Date.UTC(2024,0,1),day=n=>Math.floor((Date.UTC(2026,0,n)-epoch)/86400000),mk=(n,wid='game-A')=>({ver:4,user:0,day:day(n),year:2026,wid,teams:[{id:0,city:'서울',nick:'A'},{id:1,city:'부산',nick:'B'}],players:{1:{id:1,team:0}},cal:{open:day(3),end:day(250),sched:{[day(3)]:[[0,1]]}},sea:{y:2026,rec:[{w:0,l:0},{w:0,l:0}]},stops:[]});
