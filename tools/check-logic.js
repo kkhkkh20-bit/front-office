@@ -112,7 +112,7 @@ const results=[]; const T=(name,fn)=>results.push({name,fn});
 globalThis.__faceSrc=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8');
   return R('00d_faces_data.js')+'\n'+R('00h_more_faces2_data.js')+'\n'+R('00j_faces_v18_data.js')+'\n'+R('00l_faces_v23_data.js')+'\n'+ui.slice(ui.indexOf('function face6Pool('),ui.indexOf('function face6Cut('))+'\n'+ui.slice(ui.indexOf('function face17SignedDefault('),ui.indexOf('function face17Idx('))+'\n;({FACE6,FACE23,face6Pool,face6Idx,f6T,f6A,f6Mates})'; };
 /* [cafe-1212] club color -> cap repaint helpers (pure pixel functions) and the crop cache key */
-globalThis.__capSrc=()=>{ const ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8'), i=ui.indexOf('const faceKeyOf='); return ui.slice(ui.indexOf('const CAP_REF_T='),ui.indexOf('function face8Src('))+'\n'+ui.slice(i,ui.indexOf('\n',i))+'\n;({capSelfMask,capRefMask,capPaint,faceKeyOf,faceCapHex})'; };
+globalThis.__capSrc=()=>{ const ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8'), i=ui.indexOf('const faceKeyOf='); return ui.slice(ui.indexOf('const CAP_REF_T='),ui.indexOf('function face8Src('))+'\n'+ui.slice(i,ui.indexOf('\n',i))+'\n;({capSelfMask,capRefMask,capPaint,capCrestBox,faceKeyOf,faceCapHex})'; };
 /* [카페 11-19 신생구단 얼굴] 감독·코치 배정 함수(face7Idx)와 FACE7·FACE8 번호표(사진 data URI는 빼고) */
 globalThis.__face7Src=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=R('77_assets_ui.js');
   return R('00e_staff_faces_data.js')+'\n'+R('00f_people_faces_data.js')+'\n'+R('00l_faces_v23_data.js')+'\n'+ui.slice(ui.indexOf('function f23Key('),ui.indexOf('function f6A('))+'\n'+ui.slice(ui.indexOf('function face8Role('),ui.indexOf('function gmAgeC('))+'\n;({FACE7,FACE23,face7Idx})'; };
@@ -24982,6 +24982,19 @@ T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌�
   G.day=KD(1,10); twDaily(); ok(!q.isP&&q.tw.sw===G.year&&!twCanSwitch(q),'AI 1월 10일 전환');
   q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
   const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
+T('[cafe-1213] 남색 모자·회색 배경 사진: 구단 색을 바꿔도 얼굴·배경은 그대로, 모자만 새 색. 올린 로고는 사진 캐시 열쇠를 바꾸고 모자 문양 자리를 찾는다 [로고1213]',()=>{
+  const F=eval(globalThis.__capSrc()), n=64, cap=[37,42,61], skin='[205,160,130]', bg=[118,118,124];
+  /* old: the navy cap's chroma matched the grey backdrop, the fill ran into it and the per-row fill painted the whole face blue (cafe 12-13 김응삼) */
+  const mk=b=>{ const D=new Uint8ClampedArray(n*n*4); for(let y=0;y<n;y++)for(let x=0;x<n;x++){ const i=(y*n+x)*4; let c=b; const inCap=y>=6&&y<22&&Math.abs(x-32)<16, logo=inCap&&y>=10&&y<14&&Math.abs(x-32)<3, face=y>=22&&y<44&&Math.abs(x-32)<12; if(inCap)c=logo?[245,245,245]:cap; else if(face)c=[205,160,130]; D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2];D[i+3]=255; } return D; };
+  const px=(D,x,y)=>[D[(y*n+x)*4],D[(y*n+x)*4+1],D[(y*n+x)*4+2]];
+  const D=mk(bg), m=F.capSelfMask(D,n,cap); ok(m,'모자 자리를 못 찾음');
+  let cover=0; for(let y=22;y<44;y++)for(let x=20;x<44;x++)cover+=m[y*n+x]>0?1:0; ok(cover===0,'얼굴이 모자 자리에 들어감 '+cover);
+  const box=F.capCrestBox(D,n,m,.35); ok(box&&box[0]<=29&&box[0]+box[2]>=35&&box[1]<=10&&box[1]+box[3]>=14&&box[2]<=12&&box[3]<=10,'모자 문양 자리 '+JSON.stringify(box));
+  const c0=__rngCalls(); F.capPaint(D,n,m,[30,160,60],.35); ok(__rngCalls()===c0,'모자 색칠이 난수를 씀');
+  const a=px(D,20,18); ok(a[1]>a[0]&&a[1]>a[2],'모자가 새 색이 아님 '+a); ok(JSON.stringify(px(D,32,30))===skin,'얼굴이 바뀜 '+px(D,32,30)); ok(JSON.stringify(px(D,4,4))===JSON.stringify(bg)&&JSON.stringify(px(D,4,30))===JSON.stringify(bg),'배경이 바뀜');
+  ok(F.capSelfMask(mk(cap),n,cap)===null,'배경과 모자 색이 같으면 칠하지 않고 사진 그대로여야 함');
+  ok(F.faceKeyOf({s:'p',t:8,c:329,r:'#1b2a6b'})!==F.faceKeyOf({s:'p',t:8,c:329,r:'#1b2a6b',l:'8~abc'}),'사진 캐시 열쇠에 올린 로고가 없음');
+});
 
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
