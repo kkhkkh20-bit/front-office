@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## roster-edit-1213-ready
+
+- 선수 정보 표/구단 표 (22g_editor_profile, 72j). Profile edits: all difficulties, no edited flag.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -57,10 +61,6 @@ Updated 2026-12-13.
 ## delegate-defaults-1213-ready
 
 - Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
-
-## review89-fix-1212-ready
-
-- Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
 
 ## scout-lock-1212-ready
 
