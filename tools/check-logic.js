@@ -24739,6 +24739,96 @@ T('[delegate-fa-1213] 켠 거래는 AI 거래 경로로 처리하고 소식함�
   ok(G.lgTrades.length===1&&G.mail.some(m=>m.kind==='트레이드'&&m.subj.includes('위임 트레이드 성사')),'거래 알림 없음');
   ok(calls===__rngCalls()&&rng===__rngState()&&ME()===me,'난수·권한 복구');
 });
+function review2MoneyLoanHtml(){
+  const view=globalThis.__w1202Src('src/ui/finance/38b_fin_report.js',['finLoanView']);
+  return eval('(function(){ const UI={}, esc=x=>String(x), csec=(title,body)=>"<h2>"+title+"</h2>"+body; '+view+'; return finLoanView(); })()');
+}
+T('[review2-money 12-13] F1 대출 번호 충돌은 기존 정상 번호를 보존하며 한 번만 이관한다 [11-09b]',()=>{
+  fresh(); const a=team(G.user), b=G.teams.find(t=>t!==a), loan={bal:1000,rate:.05,d:G.day};
+  G.loanSeq=2; a.loans=[{...loan,id:7},{...loan,id:7},{...loan}]; b.loans=[{...loan,id:8},{...loan,id:7}];
+  const rng=__rngCalls();
+  loanMigrate();
+  const ids=[...a.loans,...b.loans].map(l=>l.id);
+  ok(a.loans[0].id===7&&b.loans[0].id===8&&new Set(ids).size===5&&G.loanSeq>=Math.max(...ids),'번호 충돌 '+ids);
+  const state=JSON.stringify([a.loans,b.loans,G.loanSeq]);
+  ok(loanMigrate()===0&&state===JSON.stringify([a.loans,b.loans,G.loanSeq])&&__rngCalls()===rng,'반복 이관·주 난수');
+});
+T('[review2-money 12-13] F1 결산에서 겹친 번호의 대출도 각각 자기 원금만 갚는다',()=>{
+  const {me,oth}=FN26(), t=team(me); FN26end(me,oth);
+  const loan={id:7,src:'bank',rate:0,n:2,y1:G.year,from:G.day-30,d:G.day-30,y:G.year};
+  t.loans=[{...loan,amt:2400,bal:2400},{...loan,amt:1000,bal:1000}];
+  const cash=t.cash; withRng(1213,()=>settlement());
+  const f=G.last.fins[me], bal=t.loans.map(l=>l.bal);
+  ok(f.loanRep===1700&&bal.join() === '1200,500','서로 다른 원금 결산 '+[f.loanRep,bal]);
+  ok(f.cash===cash+f.net-1700-(f.div||0)-(f.sweep||0),'현금에서도 같은 원금 한 번');
+});
+T('[review2-money 12-13] F2 첫 원금 상환 시즌의 화면과 약정에서 이전 결산의 이자를 제외한다',()=>{
+  fresh(); const t=team(G.user), y=G.year; t.indie=true; delete G.last;
+  G.day=dnum(y,9,1); G.ps={finDay:dnum(y,10,25)};
+  const terms=loanTerms(t.id,'bank'); ok(terms.room>=3000,'준비: 3000 대출 한도');
+  const expected=Math.round(3000*terms.rate*(loanSetDay(y+1)-finYearEnd())/365);
+  const prior=Math.round(3000*terms.rate*(finYearEnd()-G.day)/365);
+  ok(expected>0&&prior>0,'준비: 두 회계 시즌');
+  ok(review2MoneyLoanHtml().includes((y+1)+'시즌 결산 이자 약 '+money(expected)),'대출 안내에 이전 회계 시즌 이자 혼입');
+  const l=loanTake(t.id,'bank',3000,3); ok(l.y1===y+1,'준비: 늦은 대출');
+  const sched=loanSched(t.id,[y,y+1]); ok(sched.rep.join()==='0,1000'&&sched.int.join()===[prior,expected].join(),'약정은 실제 결산 경계로 나눔 '+sched.int);
+  loanSettle(t,y,finYearEnd());
+  ok(loanDue(t.id,y+1,loanSetDay(y+1)).int===expected,'이전 이자 결산 뒤 첫 원금 상환');
+});
+T('[review2-money 12-13] F3 모기업 구단은 기존 대출을 보되 새 대출 대신 모기업 지원을 안내한다',()=>{
+  fresh(); const t=team(G.user); t.indie=false; delete G.last;
+  t.loans=[{id:13,src:'bank',amt:1000,bal:1000,rate:.05,n:2,y1:G.year,from:G.day,d:G.day,y:G.year,accI:0}];
+  const parent=review2MoneyLoanHtml();
+  ok(parent.includes('<h2>모기업 지원</h2>')&&parent.includes('전액 상환')&&!parent.includes('새 대출')&&!parent.includes('data-a="loanSet"'),'모기업 지원·기존 상환 안내');
+  t.indie=true; const indie=review2MoneyLoanHtml();
+  ok(indie.includes('<h2>새 대출</h2>')&&indie.includes('data-a="loanGo"'),'독립구단은 대출 신청 가능');
+});
+T('[review2-money 12-13] C1 외국인 2년 계약은 공용 계약 문구와 상세 화면에 실제 두 시즌을 표시한다',()=>{
+  fresh(); const p={...foreignOf(G.user)[0],team:G.user,foreign:'용병',sal:900,fMulti:G.year+1,faC:false,extNext:null};
+  const view=globalThis.__w1202Src('src/ui/players/39_player_sheet.js',['ctKvHtml']);
+  const html=eval('(function(){const ctMoneyKv=()=>"",ctClauseTxt=()=>""; '+view+'; return ctKvHtml(p); })()');
+  const years=G.year+'~'+(G.year+1);
+  ok(ctText(p).includes('2년 계약')&&ctText(p).includes(years)&&html.includes(years),'실제 계약 기간 '+ctText(p));
+  p.fMulti=G.year-1; ok(ctText(p)==='1년 계약','만료된 2년 계약이 표시됨');
+});
+T('[review2-money 12-13] C2 약정 지출은 국내 계약금 한 번과 외국인 2년차 보장 연봉을 합산한다',()=>{
+  fresh(); delete G.last; delete G.rolled;
+  const y=G.year, ids=[G.user,G.teams.find(t=>t.id!==G.user).id];
+  for(const tid of ids){
+    const p=domestic(tid)[0], imp=foreignOf(tid)[0];
+    ok(!!p&&!!imp,'준비: 국내·외국인 선수');
+    delete G.contract; delete p.extNext; delete p.newSal;
+    Object.assign(p,{sal:400,faC:true,yrs:2,ctT:tid,capB:{a:250,until:y+1,b:500,pd:-1}});
+    Object.assign(imp,{sal:800,fMulti:y+1,fCtY:y});
+    if(tid===G.user)G.spend.faB=500; else team(tid).faBDue=500;
+    const r=commitView(tid), row=k=>r.rows.find(x=>x[0]===k)[1];
+    const domesticSalary=sum(payFutureRows(tid).rows.map(x=>(x.v[y]||0)-capBAt(x.p,y)));
+    const bonuses=(tid===G.user?G.spend.faB:0)+(team(tid).faBDue||0);
+    ok(row('국내 선수 연봉(계약 확정)')[0]===Math.round(domesticSalary)&&row('FA·다년 계약금(결산 때 지급)')[0]===bonuses,'국내 계약금 중복');
+    ok(row('외국인 선수 연봉')[1]===800&&row('외국인 선수 연봉')[2]===0,'외국인 2년차 연봉 누락');
+    ok(r.tot.every((v,i)=>v===sum(r.rows.map(x=>x[1][i]))),'줄별 합계');
+  }
+});
+T('[review2-money 12-13] M1 해를 넘긴 웨이버 명단은 양수 시즌 최저 연봉을 표시한다',()=>{
+  fresh(); const from=G.teams.find(t=>t.id!==G.user).id, p=domestic(from)[0];
+  G.year=2027; G.day=dnum(2027,1,2); delete G.last; delete G.wvPri;
+  const salary=minSalOf(2026), next=minSalOf(2027);
+  ok(next>salary,'준비: 최저 연봉 인상');
+  p.team=null; p.sal=salary; p.wv={from,d:dnum(2026,12,30),end:dnum(2027,1,6),ok:true,cl:[],c:{sal:salary,yrs:1}};
+  const list=eval(globalThis.__ovrLeak1212Ui());
+  ok(list.includes('연 '+money(next))&&wvCapAmt(p.wv.c,2027,false)===next,'공시 화면과 승계 연봉 불일치');
+});
+T('[review2-money 12-13] D1 외국인 재계약을 한 번 거절당하면 위임 안내와 소식함에 대기 상태가 남는다',()=>{
+  fresh(); const p=foreignOf(G.user)[0], y=G.year; ok(!!p,'준비: 외국인');
+  G.day=dnum(y,12,12); p.foreign='아시아'; p.sal=20*USD; p.newSal=30*USD; p.fout={y,k:'일본',v:100*USD}; for(const k in p.r)p.r[k]=70;
+  G.contract={y,tid:G.user,foreignEnd:[p.id],foreignDrop:[],fre:{},ended:[],done:false}; G.mail=[];
+  const result=handOff('fre'), mail=G.mail.find(m=>m.body.includes(p.name));
+  ok(fRePending().includes(p.id)&&G.contract.freFail[p.id]===1,'준비: 실제로 재계약 보류');
+  ok(result.includes('다음 날')&&!result.includes('처리했습니다')&&mail?.body.includes('진행 중')&&!mail.body.includes('처리했습니다'),'대기 중 완료 안내 '+result);
+  const result2=handOff('fre'); ok(result2.includes('다음 날')&&G.contract.freFail[p.id]===1,'같은 날 재위임은 중복 제시 없음');
+  G.contract.fre[p.id].ok=true;
+  ok(handOff('fre').includes('처리했습니다')&&!fRePending().length,'실제 합의 뒤 완료');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
