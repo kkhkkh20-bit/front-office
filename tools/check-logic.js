@@ -25002,6 +25002,57 @@ T('[lastgame 12-13] 매일 처리에 실패하는 정규시즌 경기는 3번 �
   ok((r[h].t||0)===t0+1&&G.sea.forced.at(-1).w==null,'둘 다 가능하면 무승부');
   ok(__rngCalls()===n,'주 난수');
 });
+const es1213_setup=(user)=>{ fresh(); G.noRain=true; G.day=G.cal.open+10; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); const ai=G.teams.map(t=>t.id).filter(t=>t!==G.user); const h=user?G.user:ai[0], a=ai[1], d=G.day;
+  G.cal.sched={[d]:[[h,a]]}; G.makeup=[]; G.stops=[]; const pool=ai[2]; for(const p of playersOf(pool).filter(q=>!q.foreign&&!q.ys).sort((x,y)=>x.id-y.id).slice(0,12))toFree(p,'시험',0,true); G.mvN=(G.mvN||0)+1; return {h,a,d}; };
+const es1213_played=(t,n0)=>(G.sea.tl&&G.sea.tl[t]||[]).length===n0+1;
+T('[에디터 안전 12-13] 편집기 이동은 원 구단에 야수 12명·투수 10명 미만이 남으면 이유를 보여 주며 막고, 들어오는 이동·자유계약 이동도 같은 기준',()=>{ fresh(); const t=otherT(), to=G.teams.find(x=>x.id!==t&&x.id!==G.user).id;
+  const B=()=>playersOf(t).filter(q=>!q.isP&&!q.ys), P=()=>playersOf(t).filter(q=>q.isP&&!q.ys);
+  let r; while(B().length>EDR_KEEP_B){ const p=B().filter(q=>!q.foreign).sort((x,y)=>x.id-y.id)[0]; r=edrMove(p.id,B().length%2?to:null); ok(!r.err,'12명 넘게 남는데 막음 '+r.err); }
+  const last=B().find(q=>!q.foreign); r=edrMove(last.id,to); ok(r.err&&/야수가 11명만 남게/.test(r.err)&&last.team===t,'야수 11명이 남는 이동을 막지 않음 '+r.err); ok(edrMove(last.id,null).err===r.err,'자유계약 이동도 같은 이유');
+  while(P().length>EDR_KEEP_P){ const p=P().filter(q=>!q.foreign).sort((x,y)=>x.id-y.id)[0]; if(!p)break; const e=edrMove(p.id,null).err; ok(!e,'투수 이동 막음 '+e); }
+  const lp=P().find(q=>!q.foreign); if(lp){ r=edrMove(lp.id,to); ok(r.err&&/투수가 9명만/.test(r.err),'투수 9명이 남는 이동을 막지 않음 '+r.err); }
+  const inn=playersOf(to).find(q=>!q.isP&&!q.foreign); ok(!edrMove(inn.id,t).err&&inn.team===t,'모자란 구단으로 들어오는 이동을 막음'); ok(!edrMove(last.id,to).err,'채운 뒤에는 옮길 수 있음');
+  const away=playersOf(to).find(q=>!q.isP&&!q.foreign&&q!==inn); away.ys=true; ok(edrKeepWhy(away)==='','육성 선수는 세지 않으니 막지 않음'); });
+T('[에디터 안전 12-13] 군 복무 편집으로 남는 야수가 12명 미만이 되면 입대 편집을 막는다(편집기로 만든 이탈)',()=>{ fresh(); const t=otherT(); const B=()=>playersOf(t).filter(q=>!q.isP&&!q.ys);
+  for(const p of B().filter(q=>!q.foreign).sort((x,y)=>x.id-y.id))if(B().length>EDR_KEEP_B){ const r=edrPlayer(p.id,{mil:'현역 복무 중',milY:G.year+1}); ok(!r.err,'남는 야수가 충분한데 입대 편집을 막음 '+r.err); }
+  const p=B().find(q=>!q.foreign); const r=edrPlayer(p.id,{mil:'현역 복무 중',milY:G.year+1}); ok(r.err&&/야수가 11명만/.test(r.err)&&/입대시켜/.test(r.err)&&!milServing(p),'11명이 남는 입대를 막지 않음 '+r.err); });
+T('[에디터 안전 12-13] 포수·유격수·중견수가 없거나 모두 지명타자로 바꿔도 다른 선수가 그 자리에 서서 경기를 치른다',()=>{ const {h,a,d}=es1213_setup(false);
+  for(const p of playersOf(h).filter(q=>!q.isP&&q.pos==='C'))ok(!edrPlayer(p.id,{pos:'2B',subs:[]}).err,'포수 포지션 편집');
+  for(const p of playersOf(a).filter(q=>!q.isP&&(q.pos==='SS'||q.pos==='CF')))ok(!edrPlayer(p.id,{pos:'1B',subs:[]}).err,'유격수·중견수 편집');
+  ok(!playersOf(h).some(q=>!q.isP&&q.pos==='C')&&!playersOf(a).some(q=>!q.isP&&(q.pos==='SS'||q.pos==='CF')),'준비: 해당 포지션 선수가 남음');
+  let g; try{ g=withRng(1213,()=>simGame(d,h,a,false,{pitchRecords:false})); }catch(e){ ok(false,'포지션이 없어 경기 실패 '+e.message); } ok(g&&g.S.h.posOf&&Object.values(g.S.h.posOf).includes('C'),'포수 자리가 비어 있음');
+  for(const p of playersOf(h).filter(q=>!q.isP))edrPlayer(p.id,{pos:'DH',subs:[]}); try{ withRng(1214,()=>simGame(d,h,a,false,{pitchRecords:false})); }catch(e){ ok(false,'모두 지명타자여서 경기 실패 '+e.message); } });
+T('[에디터 안전 12-13] 범위 밖 능력치·나이·잠재력 편집은 범위로 맞춰져 경기 처리를 깨지 않는다',()=>{ const {h,a,d}=es1213_setup(false); const p=playersOf(h).find(q=>!q.isP&&q.e1);
+  const r=edrPlayer(p.id,{r:Object.fromEntries(Object.keys(p.r).map(k=>[k,999])),age:99,pot:-5}); ok(!r.err&&Object.values(p.r).every(v=>v===80)&&p.age===45&&p.pot===20,'범위로 맞추지 않음');
+  const q=playersOf(a).find(x=>x.isP&&x.e1); edrPlayer(q.id,{r:Object.fromEntries(Object.keys(q.r).map(k=>[k,-50]))}); ok(Object.values(q.r).every(v=>v===20),'투수 최저값');
+  try{ withRng(1215,()=>simGame(d,h,a,false,{pitchRecords:false})); }catch(e){ ok(false,'경기 실패 '+e.message); } });
+T('[에디터 안전 12-13] 경기 날 구단 전체 건강한 야수가 9명이 안 되면 리그 긴급 등록(무적 선수 능력 순·최소 인원·최저 연봉)으로 채워 경기를 치르고 주 난수를 쓰지 않는다 (AI)',()=>{ const {h,a,d}=es1213_setup(false);
+  const keep=playersOf(a).filter(q=>!q.isP).sort((x,y)=>x.id-y.id).slice(0,6); for(const p of playersOf(a))if(!p.isP&&!keep.includes(p))p.injOut=30;
+  const want=emgPool().filter(q=>!q.isP).slice(0,3).map(q=>q.id); ok(want.length===3,'준비: 무적 야수 부족');
+  const c0=__rngCalls(), s0=__rngState(); const sg=simGame; let got; try{ simGame=()=>{ throw Error('sim'); }; got=emgSign(a,d); } finally{ simGame=sg; } ok(__rngCalls()===c0&&__rngState()===s0,'긴급 등록이 주 난수를 씀');
+  ok(got.map(q=>q.id).join()===want.join()&&got.every(q=>q.team===a&&q.sal===MIN_SAL&&q.yrs===1&&q.emg&&q.emg.d===d),'능력 순 최소 인원 계약이 아님 '+got.map(q=>q.id));
+  ok(emgSign(a,d).length===0,'이미 채웠는데 또 계약'); for(const q of got){ q.team=null; q.freeSince=G.year; delete q.emg; } G.mvN++;
+  const n0=(G.sea.tl&&G.sea.tl[a]||[]).length; playDay(d); ok(es1213_played(a,n0)&&!(G.makeup||[]).some(m=>m.a===a||m.h===a),'긴급 등록 뒤에도 경기가 미뤄짐'); ok(playersOf(a).filter(q=>q.emg).length===3,'경기 날 긴급 등록 3명이 아님'); });
+T('[에디터 안전 12-13] 사용자 구단도 같은 규칙: 투수·야수가 모두 다쳐도 긴급 등록 후 경기를 치르고 메일로 알린다',()=>{ const {h,a,d}=es1213_setup(true); ok(h===G.user,'준비');
+  const keep=playersOf(h).filter(q=>!q.isP).sort((x,y)=>x.id-y.id).slice(0,7); for(const p of playersOf(h))if(p.isP||!keep.includes(p))p.injOut=30;
+  ok(emgPool().some(q=>q.isP),'준비: 무적 투수 없음'); const m0=G.mail.length, n0=(G.sea.tl&&G.sea.tl[h]||[]).length; playDay(d);
+  ok(es1213_played(h,n0),'사용자 구단 경기가 미뤄짐'); const E=playersOf(h).filter(q=>q.emg); ok(E.filter(q=>!q.isP).length===2&&E.filter(q=>q.isP).length===1,'최소 인원(야수 2·투수 1)이 아님 '+E.length);
+  ok(G.mail.length>m0&&G.mail.some(m=>/리그 긴급 등록/.test(m.subj||'')),'긴급 등록 메일 없음'); });
+T('[에디터 안전 12-13] 1군 등록이 모자라면 연속 경기 중(엔트리 잠금)에도 구단 선수를 긴급 콜업하고 주 난수를 쓰지 않는다',()=>{ const {h,a,d}=es1213_setup(false);
+  for(const p of playersOf(a))if(p.e1&&!p.isP)p.e1=false; for(const p of playersOf(a))if(p.e1&&p.isP)p.e1=false; const lock=psEntryOpen; psEntryOpen=()=>false;
+  try{ const c0=__rngCalls(); const n=emgEntry(a); ok(__rngCalls()===c0,'주 난수'); const E=playersOf(a).filter(q=>q.e1&&healthy(q)); ok(n===10&&E.filter(q=>!q.isP).length===9&&E.filter(q=>q.isP).length===1,'긴급 콜업 인원 '+n);
+    ok(emgEntry(a)===0,'다시 부르면 아무것도 안 해야 함'); for(const p of playersOf(a))p.e1=false; const n0=(G.sea.tl&&G.sea.tl[a]||[]).length; playDay(d); ok(es1213_played(a,n0),'엔트리 잠금 중 등록 부족으로 경기가 미뤄짐'); } finally{ psEntryOpen=lock; } });
+T('[에디터 안전 12-13] 끝내 경기 처리가 실패하면 원인(오류·위치·구단별 인원·이상한 선수 id와 상태)을 저장(G.simFail)과 console.error에 남긴다',()=>{ const {h,a,d}=es1213_setup(false);
+  const bad=playersOf(h).find(q=>q.e1&&!q.isP); bad.r.con=NaN; const sg=simGame, ce=console.error, logs=[]; console.error=(...x)=>logs.push(x.join(' '));
+  try{ simGame=()=>{ throw new TypeError('시험 실패'); }; playDay(d); } finally{ simGame=sg; console.error=ce; }
+  const f=(G.simFail||[]).at(-1); ok(f&&f.msg==='시험 실패'&&f.h===h&&f.a===a&&f.d===d&&f.s.length===2,'원인 기록 없음 '+JSON.stringify(f||{}).slice(0,120)); ok(f.s[0].bad.some(x=>x.id===bad.id&&/능력치 값 이상/.test(x.w)),'이상한 선수 id·상태 없음');
+  ok(typeof f.s[0].e1b==='number'&&typeof f.s[1].p==='number','구단별 인원 없음'); ok(logs.some(s=>/경기 처리 실패 원인/.test(s)&&s.includes(String(bad.id))),'console.error 기록 없음'); ok((G.makeup||[]).length===1,'실패한 경기는 그대로 미뤄짐(3번 뒤 확정은 lastgame 규칙)');
+  for(let i=0;i<12;i++)simFailNote(d,h,a,Error('x'+i)); ok(G.simFail.length===10,'기록은 최근 10건'); });
+T('[에디터 안전 12-13] 옛 저장 불러오기: 소속 없는 선수의 1군 표시를 지우고, 1군이 빈 구단은 자기 선수로 다시 채운다. 난수 없음·멱등·저장할 때는 안 함',()=>{ const {h,a,d}=es1213_setup(false);
+  for(const p of playersOf(a))p.e1=false; const fa=Object.values(G.players).find(q=>q.team==null&&!q.retired); fa.e1=true; const c0=__rngCalls(), s0=__rngState();
+  migrateDraft(); ok(!fa.e1,'소속 없는 선수의 1군 표시가 남음'); const E=playersOf(a).filter(q=>q.e1&&healthy(q)); ok(E.filter(q=>!q.isP).length>=9&&E.some(q=>q.isP),'빈 1군을 채우지 않음');
+  const snap=JSON.stringify(playersOf(a).map(q=>[q.id,!!q.e1])); migrateDraft(); ok(JSON.stringify(playersOf(a).map(q=>[q.id,!!q.e1]))===snap&&emgLoadFix()===0,'멱등이 아님'); ok(__rngCalls()===c0&&__rngState()===s0,'불러오기 정리가 주 난수를 씀');
+  for(const p of playersOf(a))p.e1=false; globalThis._saveGStage=true; try{ emgLoadFix(); } finally{ delete globalThis._saveGStage; } ok(!playersOf(a).some(q=>q.e1),'저장할 때 1군을 바꿈'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
