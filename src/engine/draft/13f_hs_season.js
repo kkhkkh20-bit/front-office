@@ -21,7 +21,7 @@ const hsfMk=()=>G.year*12+dobj(G.day).m;
 function hsfPlan(){ const J=hsDir(); if(!J)return {f:'bal',h:0}; const t=J.tp; return t&&HSF_TP[t.f]?{f:t.f,h:t.h?1:0}:{f:'bal',h:0}; }
 /* month record: tpM {y, m:{month:[f,h]}}; last year's record moves to tpMP on the first write of a new year */
 function hsfRec(f,h){ const J=hsDir(); if(!J)return; const y=G.year, m=dobj(G.day).m; if(!J.tpM||J.tpM.y!==y){ if(J.tpM&&J.tpM.y<y)J.tpMP=J.tpM; J.tpM={y,m:{}}; } J.tpM.m[m]=[f,h?1:0]; }
-function hsfSetPlan(f,h){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; if(!HSF_TP[f])return '없는 훈련 계획입니다.'; h=h?1:0;
+function hsfSetPlan(f,h){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; if(!HSF_TP[f])return '없는 훈련 계획입니다.'; h=h?1:0;
   const P=hsfPlan(); if(P.f===f&&P.h===h)return ''; const k=hsfMk(); if(J.tp&&J.tp.mk===k)return '훈련 계획은 한 달에 한 번 바꿀 수 있습니다.';
   J.tp={f,h,mk:k}; hsfRec(f,h); try{ _amRos=null; }catch(e){} J.log.push({y:G.year,t:`훈련 계획 ${HSF_TP[f].n}${h?'(고강도)':''}`}); return ''; }
 function hsfYearRec(y){ const J=hsDir(); if(!J)return null; return J.tpM&&J.tpM.y===y?J.tpM:J.tpMP&&J.tpMP.y===y?J.tpMP:null; }
@@ -56,7 +56,7 @@ function hsfWoGen(){ const J=hsDir(), S=hsDirSchool(); if(!hsfOn()||!G.unemp)ret
     .sort((a,b)=>a.pot-b.pot||(String(a.id)<String(b.id)?-1:1)).slice(0,N); /* the weaker part of the cohort tries out as walk-ons; a hidden late bloomer can be among them */
   for(const e of L){ e.s=J.n; e.wo=1; } J.wo={y:Y,L,adm:[],q:qn==null?0:1,mx}; return J.wo; }
 function hsfWoEst(e){ const sd=5.5; return {v:Math.round((e.pot-(e.hidT||0)+hn('hsfWoE',e.id)*sd)*10)/10,sd}; }
-function hsfWoWhy(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const W=hsfWo(); if(!W||dobj(G.day).m>2)return '입부 테스트는 1~2월에 합니다.';
+function hsfWoWhy(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; const W=hsfWo(); if(!W||dobj(G.day).m>2)return '입부 테스트는 1~2월에 합니다.';
   const e=W.L.find(x=>String(x.id)===String(id)); if(!e)return '테스트를 본 학생이 아닙니다.'; if(W.adm.includes(e.id))return '이미 입부했습니다.'; if(W.adm.length>=(W.mx??HSF_WO_MAX))return W.q?`입부 티오의 남은 자리(${W.mx}명)를 다 채웠습니다.`:`입부 테스트 합격은 한 해 ${HSF_WO_MAX}명까지입니다.`;
   if(!W.q&&hsdSquad(J.n)>=HSF_SQ_MAX)return `부원이 정원(${HSF_SQ_MAX}명)에 찼습니다.`; return ''; }
 function hsfWoAdmit(id){ const w=hsfWoWhy(id); if(w)return w; const J=hsDir(), W=hsfWo(), e0=W.L.find(x=>String(x.id)===String(id)); const U=amPipe(); if(U.L[e0.id])return '이미 있는 선수입니다.';
@@ -72,7 +72,7 @@ const HSF_EVT={
   inc:{t:'운동부 폭력 신고',o:[['즉시 신고·징계','명성 -1, 불만 +4, 관련 부원 30일 출전 정지'],['내부 처리','절반 확률로 알려지면 명성 -4, 불만 +12, 감독 직무 정지']]}
 };
 function hsfAsk(id,k,body){ const J=hsDir(); const E=HSF_EVT[k]; try{ mail(J.n,E.t,body+'\n\n'+E.o.map((x,i)=>`${i===0?'①':'②'} ${x[0]}: ${x[1]}`).join('\n'),{kind:'경력',imp:k==='inc',acts:E.o.map((x,i)=>({l:x[0],a:'hsfAns',v:id+':'+i}))}); }catch(e){} }
-function hsfAns(id,i){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; const E=hsfEv(id); if(!E)return '지난 일입니다.'; if(E.c!==-1)return '이미 정했습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.';
+function hsfAns(id,i){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; const E=hsfEv(id); if(!E)return '지난 일입니다.'; if(E.c!==-1)return '이미 정했습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.';
   i=+i; if(i!==0&&i!==1)return ''; const R=HSF_RES[E.k]; if(!R)return ''; const w=R(E,i,J,S); if(w)return w; E.c=i; hsfLog(`${HSF_EVT[E.k].t}: ${HSF_EVT[E.k].o[i][0]}`); return ''; }
 const hsfDis=v=>{ const J=hsDir(); J.dis=Math.round(clamp((J.dis??30)+v,0,100)); };
 const hsfRep=v=>{ G.rep=clamp((G.rep??40)+v,0,100); };

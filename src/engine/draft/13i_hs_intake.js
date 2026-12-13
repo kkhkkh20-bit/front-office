@@ -18,7 +18,7 @@ const hsiQI=()=>{ const H=G.hsq; return H&&H.qi&&H.qi.y===G.year?H.qi:null; };
 /* default (seeded) members per grade for one school and entry year: quota fill, else the old fixed numbers */
 function hsiFN(sch,ey,lvl){ if(lvl==='hs'){ const F=G.hsq&&G.hsq.fq, v=F&&F[sch+'#'+ey]; if(v)return v; } return AM_FN[lvl]; }
 /* named first-years of a school for entry year Y (pipeline; walk-ons and released recruits included) */
-function hsiNamed(n,Y){ const out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&e.gy===Y+2)out.push(e); return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
+function hsiNamed(n,Y){ const out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&e.gy===Y+2&&!e.pm)out.push(e); return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
 /* default members = quota minus named first-years; pitchers first up to HSI_P_N of the grade */
 function hsiFill(n,Y){ const H=hsqStore(); H.fq=H.fq||{}; const L=hsiNamed(n,Y), g=Math.max(0,HSI_Q-L.length), nP=L.filter(e=>e.P).length, np=Math.min(g,Math.max(0,HSI_P_N-nP));
   H.fq[n+'#'+Y]=[g-np,np]; _hsqMem=null; try{ _amRos=null; _amFE=null; }catch(e){} return H.fq[n+'#'+Y]; }
@@ -47,7 +47,7 @@ const HSI_D=Y=>`${Y}년 1월 ${HSI_CH_D}일`;
 /* the director's final list: release the rest, open walk-on places, fill */
 function hsiSettle(ids){ const Q=hsiQI(), J=hsDir(); if(!Q||!J)return; const Y=Q.y, keep=new Set(ids.map(String)); for(const e of hsiNamed(J.n,Y))if(!keep.has(String(e.id)))hsiRelease(e,J.n,Y);
   Q.ch=0; Q.keep=hsiNamed(J.n,Y).map(e=>e.id); Q.wo=Math.max(0,Math.min(HSI_WO_MAX,HSI_Q-Q.keep.length)); hsiFill(J.n,Y); }
-function hsiWhy(){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const Q=hsiQI(); if(!Q||Q.me!==J.n)return '올해 입부 정리는 없습니다.'; if(!Q.ch)return '입부할 학생을 이미 정했습니다.'; return ''; }
+function hsiWhy(){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; const Q=hsiQI(); if(!Q||Q.me!==J.n)return '올해 입부 정리는 없습니다.'; if(!Q.ch)return '입부할 학생을 이미 정했습니다.'; return ''; }
 /* toggle a pick (UI); confirm with hsiConfirm */
 function hsiPick(id){ const w=hsiWhy(); if(w)return w; const Q=hsiQI(), J=hsDir(), e=hsiNamed(J.n,Q.y).find(x=>String(x.id)===String(id)); if(!e)return '입부 희망 학생이 아닙니다.';
   Q.pk=Q.pk||[]; const i=Q.pk.indexOf(String(e.id)); if(i>=0){ Q.pk.splice(i,1); return ''; } if(Q.pk.length>=HSI_Q)return `입부 티오는 ${HSI_Q}명입니다.`; Q.pk.push(String(e.id)); return ''; }
@@ -66,7 +66,7 @@ function hsiMigrate(){ const H=G.hsq; if(H){ if(H.fq&&typeof H.fq!=='object')H.f
   const J=G.hsDir; if(J&&J.tpP){ if(typeof J.tpP!=='object')J.tpP={}; else { const k0=G.year*12+dobj(G.day).m; for(const k in J.tpP){ const v=J.tpP[k]; if(+k<k0||+k>k0+11||!Array.isArray(v)||!HSF_TP[v[0]])delete J.tpP[k]; } } } }
 /* ---------- 12-month training plan: J.tpP {monthKey:[focus,hard]} for this month and the next 11; applied on the 1st (13f hsfMonth) ---------- */
 function hsfPlanMonths(){ const k0=hsfMk(), J=hsDir(), P=J&&J.tpP||{}, out=[]; let cur=hsfPlan(); for(let i=0;i<12;i++){ const k=k0+i, v=i===0?null:P[k]; if(v&&HSF_TP[v[0]])cur={f:v[0],h:v[1]?1:0}; out.push({k,y:Math.floor((k-1)/12),m:(k-1)%12+1,f:cur.f,h:cur.h,set:i===0||!!v}); } return out; }
-function hsfPlanSet(k,f,h){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; k=+k; const k0=hsfMk(); if(!(k>=k0&&k<=k0+11))return '앞으로 12개월만 정할 수 있습니다.';
+function hsfPlanSet(k,f,h){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; k=+k; const k0=hsfMk(); if(!(k>=k0&&k<=k0+11))return '앞으로 12개월만 정할 수 있습니다.';
   if(k===k0)return f?hsfSetPlan(f,h):''; J.tpP=J.tpP||{}; if(!f){ delete J.tpP[k]; return ''; } if(!HSF_TP[f])return '없는 훈련 계획입니다.'; J.tpP[k]=[f,h&&f!=='bal'?1:0]; return ''; }
 /* ---------- advance to the 1st of next month: stops on a decision or an important mail (UI: A.hsMon) ---------- */
 function hsdNextM1(){ const o=dobj(G.day); return o.m===12?dnum(o.y+1,1,1):dnum(o.y,o.m+1,1); }

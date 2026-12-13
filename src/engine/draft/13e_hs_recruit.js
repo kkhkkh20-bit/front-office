@@ -39,9 +39,9 @@ function hsdMsOdds(e,neutralPrestige=false){ const J=hsDir(); if(!J)return null;
   const add=(n,o)=>{ if(!n||!(G.schools||{})[n])return; const a=hsdAppeal(n,e,Object.assign({Y,nat:n===e.nat,neutralPrestige:true},o)); C[n]=Math.max(C[n]??-99,a.tot); };
   add(e.nat,{}); add(e.rv,{rv:e.rvE+Math.min(.3,(e.v||0)*.1)}); /* phase 2: the rival school answers our visits */ if(e.v>0||e.off||e.nat===J.n)add(J.n,{vis:e.v,off:!!e.off,dis:J.dis});
   const ks=Object.keys(C).sort(), ex=ks.map(k=>Math.exp(C[k])), s=ex.reduce((a,b)=>a+b,0); const out={}; ks.forEach((k,i)=>out[k]=ex[i]/s); return out; }
-function hsdMsVisit(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
+function hsdMsVisit(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
   const e=hsdMsE(id); if(!e)return '없는 선수입니다.'; if(e.v>=3)return '이미 세 번 만났습니다.'; if(!hsdVisLeft())return `이번 달 방문(${HSD_VIS}번)을 다 썼습니다.`; hsdVisUse(); e.v++; return ''; }
-function hsdMsOffer(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
+function hsdMsOffer(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
   const e=hsdMsE(id); if(!e)return '없는 선수입니다.'; if(e.off){ e.off=0; M.off--; return ''; } if(M.off>=3)return '회비 감면은 한 해 3명까지입니다.'; e.off=1; M.off++; return ''; }
 /* Use the same normalized odds as the UI and a uniform draw on the recruit's own stream. */
 function hsdMsChoice(odds,id,y){
@@ -73,7 +73,7 @@ function hsdTrList(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return []; con
   const L=Object.values(amPipe().L).filter(e=>!e.c&&e.s!==J.n&&A.hs.includes(e.s)&&(e.gy===Y+1||e.gy===Y+2)&&!e.trO&&hsdDepth(e.s,e,Y)>=2); /* stuck behind 2+ teammates at his position group */
   return L.map(e=>({e,est:amEstU(e,G.user)})).sort((a,b)=>b.est.v-a.est.v||(a.e.id<b.e.id?-1:1)).slice(0,8); }
 function hsdTrOdds(e){ const J=hsDir(); if(!J)return 0; const us=hsdAppeal(J.n,e,{dis:J.dis}).tot, them=hsdAppeal(e.s,e,{nat:true}).tot; return Math.round(clamp(.15+(us-them)*.12,.05,.55)*100)/100; }
-function hsdTransfer(id){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const e=amPipe().L[id]; if(!e||!hsdTrList().some(x=>x.e===e))return '전학 대상이 아닙니다.';
+function hsdTransfer(id){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(userRole()!=='hs')return '프로 구단을 맡아 학교를 떠납니다.'; const e=amPipe().L[id]; if(!e||!hsdTrList().some(x=>x.e===e))return '전학 대상이 아닙니다.';
   if(e.trA===G.year)return '올해 이미 설득했다가 거절당했습니다.'; const T=J.trY&&J.trY.y===G.year?J.trY:(J.trY={y:G.year,n:0}); if(T.n>=2)return '전학 영입은 한 해 2명까지입니다.'; if(!hsqInLeft(J.n))return `전입은 한 해 ${HSQ_IN_MAX}명까지입니다(전입 문의 포함).`; if(!hsqRoom(J.n))return `부원이 정원(${HSQ_SQ_MAX}명)에 찼습니다.`; if(!hsdVisLeft())return `이번 달 방문(${HSD_VIS}번)을 다 썼습니다.`;
   hsdVisUse(); const p=hsdTrOdds(e); if(u01('hsdTr',e.id+':'+G.year)>=p){ e.trA=G.year; return `${e.n} 설득 실패(확률 ${Math.round(p*100)}%).`; }
   const from=e.s; T.n++; hsqDoMove(e,from,J.n); J.log.push({y:G.year,t:`${e.n} 전학(${from})`}); return ''; } /* review 12-06: one move path (13h hsqDoMove): shared yearly slots, sit-out rule for every school */

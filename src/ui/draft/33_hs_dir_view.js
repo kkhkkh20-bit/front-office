@@ -28,10 +28,10 @@ function hsNoProLine(){ const on=!!G.hsNoPro; return `<label class="chk small hs
 function hsNoProCard(){ return G.unemp?csec('설정',hsNoProLine()):''; }
 /* ---------- finance tab ---------- */
 function hsdFinView(J,S){ const m=dobj(G.day).m, lg=J.lg&&J.lg.y===G.year?J.lg:{m:{}}, cur=lg.m[m]||{i:{},o:{}}, yr=hsdLgSum(lg), P=J.lgP&&J.lgP.y===G.year-1?J.lgP:null;
-  const sq=hsdSquad(S.n), aluN=hsdAlumN(S), feeY=Math.round(J.fee*sq*12)/100;
+  const sq=hsSquadN(S.n), sqB=hsdSquad(S.n), aluN=hsdAlumN(S), feeY=Math.round(J.fee*sqB*12)/100; /* audit 12-13: shown count = hsSquadN; fee billing keeps hsdSquad */
   const seg=(act,vals,cur,lab)=>`<div class="seg hsd-seg" role="group">${vals.map(v=>`<button data-a="${act}" data-v="${v}" class="${cur===v?'on':''}">${lab(v)}</button>`).join('')}</div>`;
   const pol=`<section class="card"><h2 class="sec">회비·코치 ${hiI(`학부모 회비: 부원 1인 월 회비. 높을수록 수입이 늘지만 학부모 불만이 오르고 중학생이 덜 옵니다(낮은 학교로 몰림).\n코치: 1년 계약, 1인 연 ${hsdM(J.astSal)}. 1명마다 겨울 성장 +${HSD_AST_G}.\n교육청 지원 연 ${hsdM(HSD_EDU)}(코치 1명 인건비 일부). 동문회 정기 후원: 회원 1인 월 1만 원.\n식비·대회·숙소: 부원 1인 월 ${HSD_OPS*100}만 원(버스가 있으면 15% 적게).`)}</h2>
-    <div class="hsd-row"><span>회비 <b>월 ${J.fee}만</b> <span class="small muted">· 부원 ${sq}명 · 연 ${hsdM(feeY)}</span></span>${seg('hsdFee',HSD_FEES,J.fee,v=>v)}</div>
+    <div class="hsd-row"><span>회비 <b>월 ${J.fee}만</b> <span class="small muted">· 부원 ${sq}명${sqB!==sq?`(회비 ${sqB}명분)`:''} · 연 ${hsdM(feeY)}</span></span>${seg('hsdFee',HSD_FEES,J.fee,v=>v)}</div>
     <div class="hsd-row"><span>코치 <b>${J.ast}명</b> <span class="small muted">· 1인 ${hsdM(J.astSal)}</span></span>${seg('hsdAst',[0,1,2,3],J.ast,v=>v)}</div>
     <div class="hsd-row"><span>동문회 ${aluN}명 <span class="small muted">· 연 ${hsdM(hsdAlumY(S))}</span></span><span class="small">장비 지원 잔액 ${hsdM(S.eqc||0)}${schLsBan(S)?` · <span class="bad">리그 지원 중단 ~${S.lsb.until-1}</span>`:''}</span></div></section>`;
   const wc=J.wc&&J.wc.y===G.year?J.wc:null, open=m>=9&&!wc;
@@ -190,7 +190,7 @@ function hsfWoView(J,S){ const m=dobj(G.day).m, Y=G.year; if(m>2)return ''; cons
       <div class="row gap hsi-ok"><button class="btn primary" data-a="hsiOk"${pk.length?'':' disabled'}>입부 확정 (${pk.length}명)</button><span class="small muted">확정하면 남은 자리로 입부 테스트를 엽니다.</span></div></section>`; }
   const fr=hsiNamed(J.n,Y).filter(e=>!(W&&W.adm.includes(e.id))), fq=G.hsq&&G.hsq.fq&&G.hsq.fq[J.n+'#'+Y], fill=fq?fq[0]+fq[1]:null, mx=W?(W.mx??HSF_WO_MAX):q?Q.wo:HSF_WO_MAX;
   const wo=W?(W.L.length?W.L.map(e=>{ const done=W.adm.includes(e.id), w=done?'':hsfWoWhy(e.id); return row(e,done?'<span class="pill acc">입부</span>':`<button class="btn small" data-a="hsfAdmit" data-v="${e.id}"${w?` disabled title="${esc(w)}"`:''}>입부</button>`); }).join(''):'<p class="small muted">티오가 다 차서 올해는 입부 테스트를 열지 않습니다.</p>'):'<p class="small muted">1월 2일에 입부 테스트 지원자가 나옵니다.</p>';
-  const head=q?`입부 티오 ${HSI_Q} · 신입생 ${fr.length} · 테스트 ${W?W.adm.length:0}/${mx} · 일반 입부 ${fill??'-'}`:`${W?W.adm.length:0}/${HSF_WO_MAX} · 부원 ${hsdSquad(J.n)}/${HSF_SQ_MAX}`;
+  const head=q?`입부 티오 ${HSI_Q} · 신입생 ${fr.length} · 테스트 ${W?W.adm.length:0}/${mx} · 일반 입부 ${fill??'-'}`:`${W?W.adm.length:0}/${HSF_WO_MAX} · 부원 ${hsSquadN(J.n)}/${HSF_SQ_MAX}`;
   return `<section class="card hsi-card"><h2 class="sec">입부생 점검 · 입부 테스트 <small class="muted">${head}</small> ${q?help:hiI('신입생: 9~12월 영입으로 온 1학년(어림 평가). 입부 테스트: 같은 권역에서 일반 입부를 원한 학생들. 대부분 평범하지만 늦게 크는 학생이 섞여 있을 수 있습니다. 2월 말까지 한 해 '+HSF_WO_MAX+'명. 올해는 입부 티오가 적용되기 전에 신입생을 받아 예전 방식입니다. 내년부터 해마다 1학년 '+HSI_Q+'명(입부 티오)으로 받습니다.')}</h2>
     <h4 class="hsd-sub">올해 신입생 ${fr.length}명</h4><div class="hsi-list">${fr.length?fr.map(e=>row(e)).join(''):'<p class="small muted">없음</p>'}</div>
     <h4 class="hsd-sub">입부 테스트${W&&W.q&&W.mx?` <small class="muted">${W.mx}자리 · 지원 ${W.L.length}명</small>`:''}</h4><div class="hsi-list">${wo}</div>${q&&fill!=null?`<p class="small muted">빈 자리 ${fill}명은 일반 입부생(학교 부원)으로 채웁니다. 입부 테스트로 받을수록 줄어듭니다.</p>`:''}</section>`; }
@@ -204,14 +204,14 @@ function hsqSquadView(J,S){ const M=hsfMembers(), role=hsqRoles(J.n,M), tl=hsqTa
   const req=(J.tro||[]).filter(r=>r.st===-1).map(r=>{ const s=hsqPeek(r.id); return `<div class="hsd-row"><span class="small"><b>전출 요청</b> ${esc(r.n)} → ${esc(r.to)} <span class="muted">${r.why==='fam'?'가족 이사':'출전 기회'} · 설득 ${Math.round(hsqTroP(s,r.why)*100)}% · ~${dmd(r.d+HSQ_REQ_DAYS)}</span></span><span class="row gap"><button class="btn small primary" data-a="hsqTro" data-v="${esc(r.id)}:1">면담·설득</button><button class="btn small" data-a="hsqTro" data-v="${esc(r.id)}:0">보내 주기</button></span></div>`; })
     .concat((J.tri||[]).filter(r=>r.st===-1).map(r=>`<div class="hsd-row"><span class="small"><b>전입 문의</b> ${esc(r.n)} <span class="muted">${esc(r.from)}${r.fam?' · 가족 이사':''} · ~${dmd(r.d+HSQ_REQ_DAYS)}</span></span><span class="row gap"><button class="btn small primary" data-a="hsqTri" data-v="${esc(r.id)}:1">받기</button><button class="btn small" data-a="hsqTri" data-v="${esc(r.id)}:0">거절</button></span></div>`)).join('');
   const SP=hsqSquadParts(J.n), fill=SP.fill.slice().sort((a,b)=>b.gr-a.gr||(a.isP-b.isP)||a.n.localeCompare(b.n)); /* cafe 12-13: list every counted member, not only named ones */
-  const fRows=fill.map(f=>`<tr><td style="text-align:left">${esc(f.n)}</td><td>${f.gr}학년</td><td>${f.isP?'투수':POSK[f.pos]||f.pos}</td></tr>`).join('');
+  const fRows=fill.map(f=>`<tr><td style="text-align:left">${esc(f.n)}</td><td>${f.gr}학년</td><td>${f.isP?'투수':POSK[f.pos]||f.pos}</td><td>${foSel(f.id,'')}</td><td><button class="btn small" data-a="hsqTalk" data-v="${esc(String(f.id))}"${tl?'':' disabled'}>면담</button></td></tr>`).join(''); /* 13n: training or a talk promotes him to a named member */
   const I=HSQ_IN_MAX-hsqInLeft(J.n), done=(J.tro||[]).concat(J.tri||[]).filter(r=>r.st!==-1).slice(-4).reverse().map(r=>`${esc(r.n)} ${r.from?(r.st===1?'전입':'전입 안 함'):(r.st===1?'잔류':'전출')}`).join(' · ');
   return `<section class="card"><h2 class="sec">부원 관리 <small class="muted">면담 ${tl}/${HSQ_TALK} · 전입 ${I}/${HSQ_IN_MAX} · 부원 ${SP.tot}/${HSQ_SQ_MAX}</small> ${hiI('학업: 최저학력 '+HSQ_AC_MIN+' 아래면 학기 말(6월 30일·12월 31일) 점검에서 대회 출전이 막힙니다(1학기 8월 말까지, 2학기 3월 말까지). 휴식 훈련으로도 줄지 않습니다. 고강도 훈련·개인 강화·친선경기가 깎고 학업 병행·보충 수업이 올립니다.\n기분: 주전이면 오르고 후보면 내려갑니다. 휴식이 올리고 고강도·피로가 깎습니다.\n충성: 기분이 좋으면 오르고 나쁘면 내려갑니다. 기분·충성이 낮은 1·2학년 후보는 전학을 요청할 수 있습니다(드물게 가족 이사).\n개인 훈련은 매달 1일 반영되고 성장은 1월 1일 겨울 성장에 들어갑니다(3학년 후보 선수는 학업·기분만).\n면담: 한 달 '+HSQ_TALK+'번, 선수당 한 번(기분 +8, 충성 +3).\n전입: 같은 권역 학교에서 출전이 막힌 1·2학년이 문의합니다(다른 권역은 가족 이사만). 받으면 6개월 동안 공식 경기에 못 나가고, 한 번 전학한 선수는 다시 전학하지 않습니다. 전입은 설득 영입을 합쳐 한 해 '+HSQ_IN_MAX+'명, 정원 '+HSQ_SQ_MAX+'명까지입니다.\n다른 학교도 같은 규칙(훈련·학업·면담·친선경기·전학)으로 움직입니다.')}</h2>
     ${req?`<div class="hsq-req">${req}</div>`:''}${done?`<p class="small muted">최근: ${done}</p>`:''}
     ${grp}
     ${M.length?`<div class="tblwrap hsq-wrap"><table class="tbl hsq-t"><thead><tr><th style="text-align:left">선수</th><th>현재·잠재 ${hiI(HSST_TIP)}</th><th>역할</th><th>학업</th><th>기분</th><th>충성</th><th>개인 훈련</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="small muted">이름 있는 부원이 없습니다.</p>'}
-    <h4 class="hsd-sub">일반 부원 ${fill.length}명${SP.bench?` · 벤치 ${SP.bench}명`:''} <span class="muted">(이름 있는 ${SP.named.length} + 일반 ${fill.length} + 벤치 ${SP.bench} = ${SP.tot}명)</span> ${hiI('일반 부원: 학교가 해마다 받는 기본 부원입니다. 경기에는 나가지만 개인 훈련·면담 대상이 아닙니다.\n벤치: 경기 등록 밖 부원으로 이름 없이 인원·회비에만 잡힙니다.')}</h4>
-    ${fill.length?`<div class="tblwrap hsq-wrap"><table class="tbl hsq-t"><thead><tr><th style="text-align:left">선수</th><th>학년</th><th>포지션</th></tr></thead><tbody>${fRows}</tbody></table></div>`:''}</section>`; }
+    <h4 class="hsd-sub">일반 부원 ${fill.length}명${SP.bench?` · 벤치 ${SP.bench}명`:''} <span class="muted">(이름 있는 ${SP.named.length} + 일반 ${fill.length} + 벤치 ${SP.bench} = ${SP.tot}명)</span> ${hiI('일반 부원: 학교가 해마다 받는 기본 부원입니다. 개인 훈련을 정하거나 면담하면 이름 있는 부원으로 올라가 기분·충성·성장·진로를 따로 관리합니다(부원 수는 그대로).\n벤치: 경기 등록 밖 부원으로 이름 없이 인원·회비에만 잡힙니다.')}</h4>
+    ${fill.length?`<div class="tblwrap hsq-wrap"><table class="tbl hsq-t"><thead><tr><th style="text-align:left">선수</th><th>학년</th><th>포지션</th><th>개인 훈련</th><th></th></tr></thead><tbody>${fRows}</tbody></table></div>`:''}</section>`; }
 /* ---------- schedule tab: fixed official tournaments + practice games ---------- */
 function hsqSchedView(J,S){ const O=hsqPgOpp(), L=hsqPgList().slice().sort((a,b)=>a.d-b.d), up=L.filter(g=>!g.res), past=L.filter(g=>g.res).reverse().slice(0,8), nx=hsqPgDay(), fat=Math.round((hsqProg(J.n).fat)||0), px=hsqPx(J.n,G.year);
   const off=`<section class="card"><h2 class="sec">공식 일정 <small class="muted">고정</small></h2><div class="list">
@@ -225,13 +225,17 @@ function hsqSchedView(J,S){ const O=hsqPgOpp(), L=hsqPgList().slice().sort((a,b)
   const lst=`<section class="card"><h2 class="sec">친선경기 일정</h2>${up.length?up.map(g=>`<div class="hsd-row"><span class="small">${dmd(g.d)} <b>${esc(g.n)}</b> <span class="muted">${HSQ_PG[g.k].n}</span></span><button class="btn small" data-a="hsqPgX" data-v="${esc(g.id)}"${g.d-G.day<2?' disabled':''}>취소</button></div>`).join(''):'<p class="small muted">잡힌 경기가 없습니다.</p>'}
     ${past.length?`<h4 class="hsd-sub">지난 경기</h4><div class="list">${past.map(g=>`<div class="hsj-g"><span class="small muted">${dsh(g.d)} ${HSQ_PG[g.k].n}</span><span>${esc(g.n)}</span><b class="${g.res[0]>g.res[1]?'good':'bad'}">${g.res[0]>g.res[1]?'승':'패'} ${g.res[0]}:${g.res[1]}</b></div>`).join('')}</div>`:''}</section>`;
   return `<div class="hsd-grid2"><div class="hsd-col">${off}${lst}</div>${opp}</div>`; }
+/* 내 학교 결정 (13n, audit 12-13): open decisions with deadline and the default if unanswered, then the latest results */
+function hsnView(){ const O=hsnOpen(), D=hsnDone().slice(0,O.length?2:3); if(!O.length&&!D.length)return '';
+  const row=x=>`<div class="hsd-row hsn-row"><span><b>${esc(x.t)}</b> <span class="small">· 기한 ${x.due!=null?dmd(x.due):esc(x.dueT||'-')} · 답이 없으면 ${esc(x.def)}</span></span><span class="row gap">${x.acts.map(c=>`<button class="btn small" data-a="${c.a}" data-v="${esc(c.v)}">${esc(c.l)}</button>`).join('')}</span></div>`;
+  return `<section class="card hsn"><h2 class="sec">내 학교 결정${O.length?` <small>${O.length}건</small>`:''}</h2>${O.map(row).join('')}${D.map(x=>`<p class="small hsn-done">${dmd(x.d)} ${esc(x.t)}</p>`).join('')}</section>`; }
 function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
   const S=hsDirSchool(); if(!S)return ''; const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, rec=L?hsDirRec(L,n):null, tours=L?hsDirTours(L,n):[];
   const head=`<section class="card hsj-h"><div class="row between"><h2 class="sec">${esc(n)} 야구부 <small class="muted">${esc(S.area)} · 전력 ${S.lv} · 운영 이사</small></h2><span class="row gap"><button class="btn small" data-a="amSch" data-v="${esc(n)}">학교 전체</button><button class="btn small" data-a="hsdQuit">사임</button></span></div>
     <div class="hsj-kpi"><div><span>계좌</span><b class="${J.bud<0?'bad':''}">${hsdM(J.bud)}</b></div><div><span>학부모 불만 ${hiI('회비·분담금·적자로 오르고 우승·지명으로 내려갑니다. 75 이상이면 학교운영위원회 경고, 88 이상이 두 달 이어지면 회비를 강제로 내립니다. 영입에도 불리합니다.')}</span><b class="${J.dis>=75?'bad':J.dis<=30?'good':''}">${J.dis}</b></div><div><span>올해</span><b>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}${tours.filter(t=>t.res!=='탈락').length?' · '+tours.filter(t=>t.res!=='탈락').map(t=>`${esc(t.n)} ${t.res}`).join(' · '):''}</b></div><div><span>학교 명성 ${hiI('학교 전력, 최근 5년 전국대회 우승·준우승, 프로 졸업생 수와 수준, 최근 3년 지명, 대학 진학, 스타 동문으로 정해집니다. 신입생 선호·동문회 후원·후원 제안에 들어갑니다. 내 명성(단장 개인) '+Math.round(G.rep??40)+'.')}</span><b>${hsPrestige(n)} <small class="muted">${hsPrestigeLbl(hsPrestige(n))}</small></b></div></div>${hsNoProLine()}</section>`;
   const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['sq','부원'],['tr','훈련·행사'],['pg','일정'],['comp','대회'],['game','경기'],['career','진로'],['combine','컴바인']]);
   const body=it.cur==='combine'?combineView(n):it.cur==='career'?hs4CareersView(n):it.cur==='sq'?hsqSquadView(J,S):it.cur==='pg'?hsqSchedView(J,S):it.cur==='comp'?hsdCompView(J):it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
-  return `<div class="hsj">${head}${it.bar}${body}</div>`; }
+  return `<div class="hsj">${head}${hsnView()}${it.bar}${body}</div>`; }
 /* school screen card: facilities, league support, pro farm support, donations (every school, 91b_school_rules) */
 function schSupportBody(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);
   const farm=Object.entries(S.farm||{}).filter(([t,y])=>y===G.year).map(([t])=>tshort(+t)); const why=G.unemp?'':schFarmWhy(S,G.user);
@@ -271,10 +275,10 @@ Object.assign(A,{
   hsdAst(v){ const e=hsdSetAst(v); if(e)toast(e); save(); render(); },
   hsdCampB(v){ const e=hsdCamp(v,'bud'); toast(e||'전지훈련을 정했습니다(학교 부담).'); save(); render(); },
   hsdCampL(v){ const e=hsdCamp(v,'lev'); toast(e||'전지훈련을 정했습니다(학부모 분담).'); save(); render(); },
-  hsdRenew(v){ const e=hsdRenew(v); toast(e||(String(v)==='1'?'재계약에 합의했습니다.':'감독과 결별했습니다. 코치가 감독 대행을 맡습니다.')); save(); render(); },
+  hsdRenew(v){ const e=hsnAnswer('hsdRenew',v); toast(e||(String(v)==='1'?'재계약에 합의했습니다.':'감독과 결별했습니다. 코치가 감독 대행을 맡습니다.')); save(); render(); },
   hsdApply(v){ const e=hsdApply(v); toast(e||'교육청·지자체에 지원을 신청했습니다.'); save(); render(); },
   hsdFund(v){ const e=hsdFund(v); toast(e||'동문 모금을 시작했습니다.'); save(); render(); },
-  hsdOff(v){ const [id,y]=String(v).split(':'); const e=hsdOffer(id,y); toast(e||(y==='1'?'제안을 받아들였습니다.':'제안을 거절했습니다.')); save(); render(); },
+  hsdOff(v){ const y=String(v).split(':')[1]; const e=hsnAnswer('hsdOff',v); toast(e||(y==='1'?'제안을 받아들였습니다.':'제안을 거절했습니다.')); save(); render(); },
   hsdVisit(v){ const e=hsdMsVisit(v); toast(e||'선수와 부모를 만났습니다.'); save(); render(); },
   hsdWaive(v){ const e=hsdMsOffer(v); if(e)toast(e); save(); render(); },
   hsdTr(v){ const e=hsdTransfer(+v||v); toast(e||'전학이 승인됐습니다. 6개월 뒤부터 경기에 나갑니다.'); save(); render(); },
@@ -285,8 +289,8 @@ Object.assign(A,{
   hsqFo(v){ const s=String(v), i=s.lastIndexOf(':'); const e=hsqSetFo(s.slice(0,i),s.slice(i+1)); if(e)toast(e); save(); render(); },
   hsqGF(v){ const [g,f]=String(v).split(':'); if(!g)return; const e=hsqSetGrpFo(g,f||''); toast(e||`${HSQ_GRP[g]} 전원: ${HSQ_FO[f||''].n}`); save(); render(); },
   hsqTalk(v){ const e=hsqTalk(v); toast(e||'면담했습니다. 기분 +8, 충성 +3.'); save(); render(); },
-  hsqTro(v){ const s=String(v), i=s.lastIndexOf(':'), k=s.slice(i+1); const e=hsqTroAns(s.slice(0,i),k); toast(e||(k==='1'?'설득했습니다. 남기로 했습니다.':'전학을 허락했습니다.')); save(); render(); },
-  hsqTri(v){ const s=String(v), i=s.lastIndexOf(':'), k=s.slice(i+1); const e=hsqTriAns(s.slice(0,i),k); toast(e||(k==='1'?'전입을 받았습니다. 6개월 뒤부터 공식 경기에 나갑니다.':'전입 문의를 거절했습니다.')); save(); render(); },
+  hsqTro(v){ const s=String(v), i=s.lastIndexOf(':'), k=s.slice(i+1); const e=hsnAnswer('hsqTro',s); toast(e||(k==='1'?'설득했습니다. 남기로 했습니다.':'전학을 허락했습니다.')); save(); render(); },
+  hsqTri(v){ const s=String(v), i=s.lastIndexOf(':'), k=s.slice(i+1); const e=hsnAnswer('hsqTri',s); toast(e||(k==='1'?'전입을 받았습니다. 6개월 뒤부터 공식 경기에 나갑니다.':'전입 문의를 거절했습니다.')); save(); render(); },
   hsqPg(v){ const e=hsqPgBook(v); toast(e||'친선경기를 잡았습니다.'); save(); render(); },
   hsqPgX(v){ const e=hsqPgCancel(String(v)); toast(e||'친선경기를 취소했습니다. 경비를 돌려받았습니다.'); save(); render(); },
   hsfAdmit(v){ const e=hsfWoAdmit(v); toast(e||'입부를 허락했습니다.'); save(); render(); },
@@ -294,7 +298,7 @@ Object.assign(A,{
   hsiOk(){ const e=hsiConfirm(); toast(e||'입부할 신입생을 확정했습니다.'); save(); render(); },
   hsfPlanM(v){ const [k,f,h]=String(v).split(':'); const e=hsfPlanSet(+k,f,+h); if(e)toast(e); save(); render(); },
   hsMon(){ if(UI.advRun){ A.advStop(); return; } if(!hsDir())return A.adv('event'); const T=hsdNextM1(), d0=G.day; return advRunStart(hsMonthSteps(T),paused=>{ const stp=!G.live&&G.stops.length>0; if(stp){ closeSheets(); stopsOpen(); } save(); render(); if(!paused&&G.day<T)toast(`${dmd(G.day)}에 멈췄습니다. 확인할 소식이 있습니다.`); else if(!paused&&G.day>d0)toast(`${dmd(G.day)}입니다.`); }); },
-  hsfAns(v){ const s=String(v), i=s.lastIndexOf(':'); const e=hsfAns(s.slice(0,i),s.slice(i+1)); toast(e||'정했습니다.'); save(); render(); },
+  hsfAns(v){ const e=hsnAnswer('hsfAns',v); toast(e||'정했습니다.'); save(); render(); },
   lcalHb(v){ const e=lcalHbAns(v); toast(e||(String(v)==='1'?'현충일 호국보훈 유니폼을 준비합니다.':'평소 유니폼으로 치릅니다.')); save(); render(); }
 });
 Object.assign(GUARD,{

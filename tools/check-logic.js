@@ -26162,6 +26162,55 @@ T('[12-13 고교 감사] 드래프트 당일 지명된 졸업반은 같은 날 �
     }
   finally{ delete G.players[id]; G.draft=d0; G.draftClass=dc0; if(p0)G.players[id]=p0; }
 });
+T('[12-13 고교 개선 역할] userRole 하나로 프로·고교 동작을 막고, 프로 제의를 받는 그 호출에서 운영 이사직을 내려놓는다',()=>{
+  fresh(); ok(userRole()==='pro','처음은 프로'); const mine=Object.values(G.players).find(p=>p.team===G.user&&!p.foreign); const other=G.teams.find(t=>t.id!==G.user).id;
+  ok(hsdSetFee(50)!=='','프로일 때 고교 동작 불가');
+  resignGM(); ok(userRole()==='none','야인'); ok(hsDirTake(hsDirOpenings()[0])==='','부임'); ok(userRole()==='hs','운영 이사');
+  const team0=mine.team; releasePlayer(mine.id); ok(G.players[mine.id].team===team0,'방출 막힘');
+  ok(/맡은 프로 구단이 없어/.test(talk(mine.id,'praise').msg||''),'면담 막힘'); ok(proposeTrade(other,[mine.id],[]).ok===false,'트레이드 막힘');
+  ok(offerExtension(mine.id,100,2).ok===false,'계약 연장 막힘'); ok(signFree(mine.id)===USER_ROLE_MSG,'직접 영입 막힘'); ok(signFree(mine.id,other)!==USER_ROLE_MSG,'AI 영입 경로는 그대로');
+  ok(typeof proLocked==='undefined'||proLocked(),'화면 잠금도 같은 규칙'); ok(hsdSetFee(50)==='','운영 이사는 회비 결정');
+  const j=jobOffer(other,false); jobAnswer(jobRef(j),true); ok(userRole()==='pro'&&!G.hsDir,'수락한 그 호출에서 운영 이사직 정리'); ok((G.hsdHist||[]).slice(-1)[0].why==='pro','기록: 프로 이동');
+});
+T('[12-13 고교 개선 부원 수] 모든 화면의 부원 수는 hsSquadN 하나(이름+일반+벤치), 회비 기준은 예전 그대로',()=>{
+  fresh(); resignGM(); hsDirTake(hsDirOpenings()[0]); const n=G.hsDir.n, SP=hsqSquadParts(n);
+  ok(hsSquadN(n)===SP.tot&&SP.named.length+SP.fill.length+SP.bench===SP.tot,'한 기준 '+hsSquadN(n)+' '+JSON.stringify([SP.named.length,SP.fill.length,SP.bench]));
+  ok(hsdSquad(n)===clamp(hsSquadN(n),26,48),'회비 기준은 26~48 고정(예전 공식)');
+});
+T('[12-13 고교 개선 결정] 열린 결정에 기한·기본 선택이 나오고, 직접 정하거나 기본 처리되면 결과 한 줄이 남고 메일 단추가 사라진다',()=>{
+  fresh(); resignGM(); hsDirTake(hsDirOpenings()[0]); const J=G.hsDir, Y=G.year;
+  for(const k of ['pa','ac']){ hsfEvNew(k+Y,{k}); hsfAsk(k+Y,k,'시험'); } hsnSync();
+  const O=hsnOpen(); ok(O.some(x=>x.key==='ev:pa'+Y&&x.due===dnum(Y,2,28)&&x.def==='서면 보고')&&O.some(x=>x.key==='ev:ac'+Y&&x.def==='훈련 우선'),'기한·기본 선택: '+JSON.stringify(O.map(x=>[x.key,x.def])));
+  const btn=v=>G.mail.filter(m=>(m.acts||[]).some(c=>c.a==='hsfAns'&&String(c.v)===v)).length;
+  ok(btn('pa'+Y+':0')===1&&btn('ac'+Y+':0')===1,'메일 단추');
+  ok(hsnAnswer('hsfAns','pa'+Y+':0')==='','직접 결정'); ok(btn('pa'+Y+':0')===0&&btn('ac'+Y+':0')===1,'정한 메일 단추만 사라짐');
+  ok(hsnDone().some(x=>x.t==='학부모 총회: 회계 공개 설명회'&&!x.a),'직접 결정 결과 줄');
+  hsfEv('ac'+Y).c=1; hsnSync(); ok(hsnDone().some(x=>x.t==='최저학력제 기말고사: 기본 처리 · 훈련 우선'&&x.a),'기본 처리 결과 줄'); ok(btn('ac'+Y+':0')===0,'기본 처리 메일 단추 사라짐');
+  const n0=(J.dlog||[]).length; hsnSync(); ok(J.dlog.length===n0,'같은 결과를 두 번 적지 않음');
+});
+T('[12-13 고교 개선 결정 저장] 예전 저장: 닫힌 결정 메일 단추는 불러올 때 사라지고, 두 번 불러도 같고 주 난수를 쓰지 않는다',()=>{
+  fresh(); resignGM(); hsDirTake(hsDirOpenings()[0]); const Y=G.year; hsfEvNew('pa'+Y,{k:'pa'}); hsfAsk('pa'+Y,'pa','시험'); hsfEv('pa'+Y).c=1; delete G.hsDir.dOpen;
+  const c0=__rngCalls(); hsdMigrate(); const a=JSON.stringify(G.mail); hsdMigrate(); ok(JSON.stringify(G.mail)===a,'멱등'); ok(__rngCalls()===c0,'주 난수 없음');
+  ok(!G.mail.some(m=>(m.acts||[]).some(c=>c.a==='hsfAns')),'닫힌 결정 단추 없음');
+  hsDirQuit(); ok(!G.mail.some(m=>(m.acts||[]).some(c=>['hsfAns','hsdRenew','hsdOff','hsqTro','hsqTri'].includes(c.a))),'떠나면 학교 결정 단추 정리');
+});
+T('[12-13 고교 개선 결과] 9월 시즌 정리 메일의 선택과 결과 줄: 회비→불만·1학년, 운영 방침→에이스 이닝·1학년 타석',()=>{
+  fresh(); const y=G.year; G.day=dnum(y,3,8); resignGM(); hsDirTake(hsDirOpenings()[0]); const J=G.hsDir; hsnSync(); J.dis=J.ds0.v+5;
+  const S=G.amL=amNewSeason(y,true); for(let d=G.day;d<=dnum(y,5,20);d++){ G.day=d; amPlayDay(S,d); }
+  const L=hsnSeason(J,y); ok(L.length===2,'두 줄: '+L.join(' / ')); ok(new RegExp('회비 월 '+J.fee+'만 원 → 학부모 불만 '+J.ds0.v+' → '+J.dis).test(L[0])&&/올해 1학년 [0-9]+명/.test(L[0]),'회비 줄: '+L[0]);
+  ok(L[1].startsWith('운영 방침(선발 투수 교체 기준 ')&&/에이스 .+ [0-9.]+이닝 · 투구 [0-9]+개/.test(L[1])&&/1학년 타석 [0-9]+/.test(L[1]),'방침 줄: '+L[1]);
+});
+T('[12-13 고교 개선 승격] 일반 부원에게 면담·개인 훈련을 하면 이름 있는 부원으로 올라가고 부원 수·회비 기준·주 난수는 그대로',()=>{
+  fresh(); resignGM(); hsDirTake(hsDirOpenings()[0]); const n=G.hsDir.n, SP=hsqSquadParts(n), f=SP.fill.find(x=>x.gr<3)||SP.fill[0]; ok(f,'일반 부원');
+  const tot=hsSquadN(n), bill=hsdSquad(n), c0=__rngCalls();
+  ok(hsqTalk(f.id)==='','면담'); const e=amPipe().L[f.id]; ok(e&&e.pm===G.year&&e.s===n&&e.n===f.n&&amGrade(e,G.year)===f.gr,'같은 사람으로 승격');
+  ok(JSON.stringify(e.r)===JSON.stringify(f.r),'능력 그대로'); ok(e.gp.length===3-f.gr,'남은 학년 성장 몫');
+  ok(hsqMembers(n).some(x=>x.id===f.id)&&!hsqSquadParts(n).fill.some(x=>x.id===f.id),'이름 있는 부원 목록으로 옮김');
+  ok(hsSquadN(n)===tot&&hsdSquad(n)===bill,'부원 수·회비 기준 그대로'); ok(__rngCalls()===c0,'승격에 주 난수 없음');
+  const g2=SP.fill.find(x=>x.id!==f.id&&x.gr<3); ok(hsqSetFo(g2.id,Object.keys(HSQ_FO).find(k=>k))===''&&amPipe().L[g2.id]&&amPipe().L[g2.id].pm,'개인 훈련도 승격');
+  const snap=JSON.stringify(G); const a0=__rngCalls(); amGrowAll(); const A=__rngCalls()-a0;
+  G=JSON.parse(snap); worldReset(); delete amPipe().L[f.id]; delete amPipe().L[g2.id]; const b0=__rngCalls(); amGrowAll(); ok(__rngCalls()-b0===A,'겨울 성장 주 난수 호출 수 같음 '+A);
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
