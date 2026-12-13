@@ -166,7 +166,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
     if(g&&g.rev&&!odds.length)return `${g.rev.why.join(' / ')} — 다시 맞춰 주셨으면 합니다.`;
     if(noO.length){ const o=noO[0]; return `${noO.map(x=>x.l).slice(0,2).join(', ')}은(는) 생각이 다릅니다${o.why.length?` (${o.why[0]})`:''}. 그래도 정하시면 따르겠습니다.`; }
     if(odds.length){ const f=odds.find(o=>o.fix&&o.fix.length); return f?`좋습니다. 다만 ${f.fix.slice(0,2).join(', ')}은(는) 그날 제가 다른 선수로 정하겠습니다.`:`바꾼 ${odds.length}개 항목, 좋습니다. 그렇게 가 보겠습니다.`; }
-    return g?'합의한 계획대로 운영하고 있습니다.':'지금은 제 운영대로 가고 있습니다. 바꿀 곳을 누르세요.'; })();
+    return g?(gpOn()?'합의한 계획대로 운영하고 있습니다.':'합의한 계획은 정규시즌 개막일부터 적용합니다. 그 전 경기는 제 운영대로 갑니다.'):'지금은 제 운영대로 가고 있습니다. 바꿀 곳을 누르세요.'; })();
   const dRel=odds.length&&!chk.err.length&&!m.interim?-(Math.min(2,noO.length)+(gpRecent(7)?1:0)):0;
   const mFace=avImg({persona:'mgr',pid:m.id,team:tid,age:m.age,expr:typeof relEx==='function'?relEx(m.rel):null,name:m.name});
   /* 12-10 phone/narrow (<=900px): the bar sits under the whole scroller, sticky at its bottom, so list scrolling or the player menu never hides 합의/되돌리기 */

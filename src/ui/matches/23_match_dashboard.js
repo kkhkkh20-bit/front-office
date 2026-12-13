@@ -172,7 +172,7 @@ function castDashboardUpdate(g,k){
   mdSet('md-status',s.finished?(g.hs===g.as?'경기 종료 · 무승부':'경기 종료'):'경기 중계');
 }
 /* 투수 체력(사용자 11-16, OOTP 체력 막대 참고): 스카우트 평가 스태미나로 정한 한도 대비 남은 비율. 선발·구원 한도는 엔진과 같은 식(PW.l0·ls, 구원 18+0.3×스태미나)에 조금 여유를 둔다 */
-function cStamCap(pid,starter){ const p=G.players[pid]; if(!p)return null; let sta=45; try{ const grp=(detailOf(p,scoutReport(p)).groups||[]).find(x=>x[0]==='투구'), it=grp&&grp[1].find(r=>/^스태미나/.test(r[0])); if(it&&typeof it[1]==='number')sta=it[1]; }catch(e){} return Math.round(starter?PW.l0+sta*PW.ls+12:18+sta*.3+8); }
+function cStamCap(pid,starter){ const p=G.players[pid]; if(!p)return null; let sta=45; try{ const it=(detailOf(p,scoutReport(p)).groups||[]).flatMap(x=>x[1]).find(r=>/^스태미나/.test(r[0])); /* ratings-1213: stamina sits in the 신체 group */ if(it&&typeof it[1]==='number')sta=it[1]; }catch(e){} return Math.round(starter?PW.l0+sta*PW.ls+12:18+sta*.3+8); }
 function cStam(g,pid,pc,starter){ if(pc==null)return null; const cap=cStamCap(pid,starter); if(!cap)return null; return clamp(1-pc/cap,0,1); }
 /* 투수 상태 경고(사용자 11-16, 교체 판단을 숫자로): 지금 장면 전까지의 기록만 본다. 빨강=위험, 노랑=주의. 최대 3개 */
 function cPitchAlerts(g,k,pid,half,starter){ if(!pid||!g.pbp)return []; let bf=0,pc=0,ir=0,iob=0,ipc=0,ibf=0,pcOk=true;
@@ -234,7 +234,7 @@ function cStamBar(left,cls){ if(left==null)return ''; const pct=Math.round(left*
 function mdDuelMore(g,id,pitch,vs,pc,starter){ try{ const p=G.players[id]; if(!p)return ''; const D=detailOf(p,scoutReport(p)), grp=D.groups||[], val=(gn,re)=>{ const gp=grp.find(x=>x[0]===gn); const it=gp&&gp[1].find(r=>re.test(r[0])); return it&&typeof it[1]==='number'?(typeof dvG==='function'?dvG(it[1],D.exact):Math.round(it[1])):null; };
   const h=typeof curLine==='function'?curLine(p):null; let season='시즌 기록 없음';
   if(h){ const yr=`${h.y}${h.lvl==='퓨처스'?' 2군':''}`; if(pitch){ const r=pRate(h); season=`${yr} ERA ${h.outs?r.era.toFixed(2):'-'} · ${ipStr(h.outs)}이닝 · ${h.w||0}승 ${h.l||0}패`; } else { const r=bRate(h); season=`${yr} 타율 ${h.ab?fmt3(r.avg):'-'} · ${h.hr||0}홈런 · OPS ${h.pa?fmt3(r.ops):'-'}`; } }
-  const vsL=vs==='좌', R=pitch?[['구위',val('투구',/^구위/)],['제구',val('투구',/^제구/)],[vsL?'좌타 상대':'우타 상대',val('투구',vsL?/좌타자 상대/:/우타자 상대/)]]:[['컨택',val('타격',/^컨택/)],['파워',val('타격',/홈런 파워/)],[vsL?'좌투 상대':'우투 상대',val('타격',vsL?/좌투수 상대/:/우투수 상대/)]];
+  const vsL=vs==='좌', R=pitch?[['구위',val('투구',/^구위/)],['제구',val('투구',/^제구/)],[vsL?'좌타 상대':'우타 상대',val('투구',vsL?/^좌타/:/^우타/)]]:[['컨택',val('타격',/^컨택/)],['파워',val('타격',/홈런 파워/)],[vsL?'좌투 상대':'우투 상대',val('타격',vsL?/^좌투/:/^우투/)]];
   const rates=R.filter(x=>x[1]!=null).map(([k,v])=>`<em style="--c:${typeof rcol==='function'?rcol(v):'#fff'}">${k} <b>${v}</b></em>`).join('');
   const bar=pitch?cStamBar(cStam(g,id,pc,starter)):'';
   return `<span class="md-duel-more"><small>${esc(season)}</small><span class="md-duel-rt">${rates}</span>${bar}</span>`; }catch(e){ return ''; } }

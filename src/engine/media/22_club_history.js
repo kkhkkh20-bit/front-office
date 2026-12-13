@@ -63,15 +63,18 @@ function clubChron(tid){const A=[...((G.clubHist||{})[tid]||[]),...(G.chron||[])
    Rules never read these kinds from the chronicle (they use G.moves, plog, dlog, stories); every other kind stays as it was.
    Entries still in G.chron and single entries stay raw. Same for every club, RNG-free, idempotent (summaries merge into themselves).
    Runs on load (migrateDraft) and at each year turn; a new world has nothing that old. */
+/* longrun-fix 12-13 (owner): moves and coach changes, the bulk of a long save's chronicle (~580 rows a season league-wide), fold after 10 seasons; the club archive shows them as one line per season (chronSumLine) */
+const CHRON_SUM_YK={move:10,coach:10};
+function chronSumCut(k){ return G.year-(CHRON_SUM_YK[k]||CHRON_SUM_Y); }
 const CHRON_SUM_Y=30, CHRON_SUM_K={move:['이적·계약 기록','건'],coach:['코치진 변동','건'],mil:['병역 기록','건'],scout:['스카우트 변동','건'],analyst:['전력분석원 변동','건'],draft:['신인 지명(2라운드 이후)','명']};
 function chronSumName(x){ const m=/^([^\s(·]+)/.exec(String(x.t||'')); return m?m[1]:''; }
-function chronSumOk(x,live,cut){ return !!x&&!x.sumN&&Number.isInteger(x.y)&&x.y<cut&&!!CHRON_SUM_K[x.k]&&!(x.id&&live.has(x.id))&&!(x.k==='draft'&&/(^|[^0-9])1라운드|1차|우선|창단/.test(String(x.t||''))); }
+function chronSumOk(x,live,cut){ return !!x&&!x.sumN&&Number.isInteger(x.y)&&x.y<Math.max(cut,chronSumCut(x.k))&&!!CHRON_SUM_K[x.k]&&!(x.id&&live.has(x.id))&&!(x.k==='draft'&&/(^|[^0-9])1라운드|1차|우선|창단/.test(String(x.t||''))); }
 function chronSummarize(){ if(!G||!G.clubHist||typeof G.clubHist!=='object'||!Number.isInteger(G.year))return 0; const cut=G.year-CHRON_SUM_Y; let n=0, live=null;
-  for(const tid of Object.keys(G.clubHist)){ const L=G.clubHist[tid]; if(!Array.isArray(L))continue; if(!L.some(x=>x&&Number.isInteger(x.y)&&x.y<cut&&CHRON_SUM_K[x.k]&&!x.sumN))continue;
+  for(const tid of Object.keys(G.clubHist)){ const L=G.clubHist[tid]; if(!Array.isArray(L))continue; if(!L.some(x=>x&&Number.isInteger(x.y)&&CHRON_SUM_K[x.k]&&x.y<chronSumCut(x.k)&&!x.sumN))continue;
     live=live||new Set((G.chron||[]).map(x=>x&&x.id).filter(Boolean));
     const cnt=new Map(); for(const x of L)if(chronSumOk(x,live,cut)){ const k=x.y+':'+x.k; cnt.set(k,(cnt.get(k)||0)+1); }
     const G2=new Map(), out=[]; let cut0=0;
-    for(const x of L){ const raw=chronSumOk(x,live,cut), old=!!(x&&x.sumN&&x.y<cut&&CHRON_SUM_K[x.k]); const key=x&&x.y+':'+x.k;
+    for(const x of L){ const raw=chronSumOk(x,live,cut), old=!!(x&&x.sumN&&CHRON_SUM_K[x.k]&&x.y<chronSumCut(x.k)); const key=x&&x.y+':'+x.k;
       if(!(raw||old)||(raw&&cnt.get(key)===1&&!L.some(o=>o&&o.sumN&&o.y===x.y&&o.k===x.k))){ out.push(x); continue; }
       let g=G2.get(key); if(!g){ g={y:x.y,k:x.k,tid:x.tid??+tid,n:0,names:[],gm:0}; G2.set(key,g); out.push(g); }
       g.n+=x.sumN||1; g.gm=Math.max(g.gm,x.gm?1:0); for(const nm of (x.sumN?(x.sumL||[]):[chronSumName(x)]))if(nm&&g.names.length<5&&!g.names.includes(nm))g.names.push(nm); if(raw)cut0++; }
@@ -79,6 +82,9 @@ function chronSummarize(){ if(!G||!G.clubHist||typeof G.clubHist!=='object'||!Nu
     G.clubHist[tid]=out.map(x=>{ if(!(x&&x.names&&x.n!=null&&!x.id))return x; const [lab,unit]=CHRON_SUM_K[x.k], N=x.names.slice(0,3);
       return {id:'chs:'+x.tid+':'+x.y+':'+x.k,y:x.y,d:null,tid:x.tid,k:x.k,t:`${lab} ${x.n}${unit} (요약)${N.length?' · '+N.join(', ')+(x.n>N.length?' 외':''):''}`,ref:null,gm:x.gm,source:'chronSum:'+x.y+':'+x.k,sumN:x.n,sumL:x.names}; }); }
   if(n){ _chronGame=null; _chronIds=null; _chronSources=null; } return n; }
+/* longrun-fix 12-13 (owner): folded move/coach summaries (chronSummarize, older than 10 seasons) read as one line per season, e.g. "2031년 이적 14건 · 코치 교체 3건"; a kind filter still shows each kind's own summary */
+function chronSumMerge(C){ const by=new Map(), out=[]; for(const x of C){ if(!(x&&x.sumN&&(x.k==='move'||x.k==='coach'))){ out.push(x); continue; } let g=by.get(x.y); if(!g){ g={y:x.y,d:null,k:'chsum',tid:x.tid,ref:null,n:{}}; by.set(x.y,g); out.push(g); } g.n[x.k]=(g.n[x.k]||0)+x.sumN; }
+  for(const g of by.values())g.t=[g.n.move?`이적 ${g.n.move}건`:'',g.n.coach?`코치 교체 ${g.n.coach}건`:''].filter(Boolean).join(' · '); return out; }
 function chronArchiveInit(){if(_chronGame===G)return;const B=G.clubHist=G.clubHist||{};_chronIds=new Set();_chronSources=new Map();let seq=G.chronN||0;
   for(const [tid,L] of Object.entries(B))for(const x of L){if(x.id){_chronIds.add(x.id);const n=+String(x.id).replace(/^ch/,'');if(Number.isFinite(n))seq=Math.max(seq,n);}if(x.source)_chronSources.set(tid+':'+x.source,x);}
   const put=x=>{if(!x.id)x.id='ch'+(++seq);if(!_chronIds.has(x.id)){(B[x.tid]=B[x.tid]||[]).push(x);_chronIds.add(x.id);}if(x.source)_chronSources.set(x.tid+':'+x.source,x);};
@@ -105,7 +111,7 @@ function legendRetire(p){const tids=new Set([p.team,p.fr&&p.fr.tid,...(p.hist||[
 /* ===== 선수단 리더십: 선수들이 투표로 주장을 뽑는다. 주장의 엄격함(기강)과 영향력이 선수단 분위기를 정한다 =====
    기강 지수 S(0~100) = 주장 엄격함 60% + 감독 규율 40% (+단장 요청 보정). 45~65가 알맞고,
    너무 느슨하면(40 미만) 집중력이 떨어지고 기행이 잦아지며, 너무 세면(70 초과) 경직된 플레이와 젊은 선수 불만이 생긴다 */
-function leadOf(p){ initPers(p); if(!p.lead){ const pr=p.pers.pro, tp=p.pers.temp; p.lead={str:clamp(Math.round(pr*.55+tp*.35+hn('lead:str',p.id)*2.5),1,20),cha:clamp(Math.round(p.pers.loy*.3+(p.age-22)*.45+ovr(p)/8+hn('lead:cha',p.id)*2),1,20)}; } return p.lead; } /* 처음 읽을 때 정하되 난수 대신 선수 번호 잡음: 리더 조회 순서가 세계를 바꾸지 않게(안정화 11-14) */
+function leadOf(p){ if(triReading&&!p.lead)p={...p}; initPers(p); if(!p.lead){ const pr=p.pers.pro, tp=p.pers.temp; p.lead={str:clamp(Math.round(pr*.55+tp*.35+hn('lead:str',p.id)*2.5),1,20),cha:clamp(Math.round(p.pers.loy*.3+(p.age-22)*.45+ovr(p)/8+hn('lead:cha',p.id)*2),1,20)}; } return p.lead; } /* 처음 읽을 때 정하되 난수 대신 선수 번호 잡음: 리더 조회 순서가 세계를 바꾸지 않게(안정화 11-14) */
 const LEADSTY=s=>s>=15?'엄격한 원칙주의':s>=11?'단호한 편':s>=7?'부드러운 형님형':'자유방임형';
 /* 현장 리더는 예상 전력 보기(PROJ_LENS)와 무관하게 오늘 실제로 구단에 있는 선수여야 한다. */
 function captainAvailable(p,tid){return !!(p&&p.team===tid&&!p.foreign&&!p.prospect&&!p.ys&&!(p.joinY>G.year)&&!(p.injOut>0)&&!(p.susp>G.day)&&!p.frehab&&!p.hold&&!(p.fLeave>G.day)&&!(p.boy>G.day)&&!milServing(p)&&!(p.ntAway>G.day&&p.ntFrom<=G.day)&&!(typeof sisFlAwayOn==='function'&&sisFlAwayOn(p)));}

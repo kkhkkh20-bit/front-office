@@ -24,10 +24,29 @@ function aiTalkPlan(tid){ const d=depth(tid); const reg=new Set([...d.start,...d
     if(!talkUsed(p,'promise')&&!p.promise&&!reg.has(p.id)&&period()==='season'&&mor<58&&p.age>=21&&ovr(p)>=45&&aiPromOk(tid,p,d))out.push({p,k:'promise',v:(8+5)*imp}); }
   return out.sort((a,b)=>b.v-a.v).filter(x=>x.v>=1); }
 function aiTalkWeek(){ const per=period(); if(per==='off'||!G.teams)return 0; let n=0; const Lg=G.aiTalkLog=G.aiTalkLog&&G.aiTalkLog.y===G.year?G.aiTalkLog:{y:G.year,n:{},d:{}};
-  for(const t of G.teams){ if(t.id===ME()||!G.mgr[t.id])continue; const P=aiTalkPlan(t.id), seen=new Set(); let k=0;
-    for(const x of P){ if(k>=AI_TALK_N)break; const key=x.p.id+x.k; if(seen.has(key))continue; seen.add(key); const m0=x.p.mor; const r=aiTalk(x.p.id,x.k); if(!r||r.d==null)continue; k++; n++;
-      const L=Lg.n[t.id]=Lg.n[t.id]||{}; L[x.k]=(L[x.k]||0)+1; Lg.d[t.id]=(Lg.d[t.id]||0)+(x.p.mor-m0); } }
+  for(const t of G.teams)if(t.id!==ME()&&G.mgr[t.id])n+=aiTalkClub(t.id,Lg);
+  if(!WORLD_BUILD&&!G.unemp&&G.mgr[G.user]&&autoOn('ptalk')){
+    const done=withRng(rngHash('delegated-talk',G.year,G.day,G.user),()=>aiTalkClub(G.user,Lg,true));
+    if(done)autoLogAdd('선수단 정기 면담(코칭스태프)',`${done}건 처리`);
+    n+=done;
+  }
   return n; }
+function aiTalkClub(tid,log,delegated=false){
+  const seen=new Set(); let done=0;
+  for(const x of aiTalkPlan(tid)){
+    if(done>=AI_TALK_N)break;
+    const key=x.p.id+x.k;
+    if(seen.has(key))continue;
+    seen.add(key);
+    const before=x.p.mor, r=aiTalk(x.p.id,x.k,delegated);
+    if(!r||r.d==null)continue;
+    done++;
+    const L=log.n[tid]=log.n[tid]||{};
+    L[x.k]=(L[x.k]||0)+1;
+    log.d[tid]=(log.d[tid]||0)+(x.p.mor-before);
+  }
+  return done;
+}
 /* 팀 분위기가 나쁠 때: 분위기를 흐리는 선수 가운데 주축이 아닌 선수를 매물로(국내 선수·거부권 없음·최근 이적 아님) */
 function aiChemWeek(){ if(!G.teams||!G.chem)return 0; let n=0; for(const t of G.teams){ if(t.id===ME())continue; const c=G.chem[t.id]; if(!c||chemBand(c.v)<3)continue;
     const top=new Set(domestic(t.id).filter(p=>!p.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,5).map(p=>p.id));

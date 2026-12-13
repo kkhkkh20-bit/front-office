@@ -1,3 +1,4 @@
+function faDeclEligible(p){ return p.svc>=faSvc(p)&&(p.lastFA==null||G.year>=faRqY(p)||p.ctFree===G.year||p.faHold!=null)&&!ovsRetLock(p,G.year); }
 function offseason(){ try{ if(G.startY&&G.year>=G.startY+2&&!G.fdRev&&!G.unemp)fdReview(); }catch(e){} for(const t of G.teams){ if(t.id!==ME()&&t.cash<-5000)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } }
   const retired=[], declared=[], obs=[];
   for(const p of Object.values(G.players)){
@@ -14,15 +15,22 @@ function offseason(){ try{ if(G.startY&&G.year>=G.startY+2&&!G.fdRev&&!G.unemp)f
   }
   const all=Object.values(G.players).filter(p=>p.team!=null&&!(p.joinY>G.year));
   /* FA 등록일수(실제는 시즌 145일 이상 1군 등록): 게임에서는 1군에서 시즌 대부분을 보낸 해를 인정(야수 85경기·260타석, 투수 40경기·90이닝·선발 16경기 중 하나). 팀당 한 해 16명 안팎이 채운다 */
-  all.forEach(p=>{ svcCredit(p); delete p.extTried; delete p.extOk; delete p.extNg;});
+  const manualExt=new Set();
+  all.forEach(p=>{ svcCredit(p); if(p.team===G.user&&(p.extTried||p.extOk||p.extNg||p.extCounter))manualExt.add(p.id); delete p.extTried; delete p.extOk; delete p.extNg; });
   for(const p of Object.values(G.players))if(isFree(p)&&regN(p)>0)svcCredit(p); /* 시즌 중 방출돼 무적으로 넘어가도 그해 등록일수는 FA 연차에 든다(KBO 등록일수 기준, 검수 11-09zz) */
   for(const p of all){ if(p.foreign)continue; p.salH=(p.salH||[]).filter(x=>x.y!==G.year); p.salH.push({y:G.year,s:p.sal}); if(p.salH.length>4)p.salH.shift(); }
   try{ aiExtensions(all); }catch(e){}
+  const delegatedExt=delegatedExtensions(all,manualExt);
   /* FA 등급은 선언 전 소속과 계약 상태로 고정한다. 다년계약의 마지막 해 여부는 연차를 줄이기 전 gradeYrs로 보아 시즌 중 예상과 맞춘다. */
   const gSnap=new Map(all.map(q=>{ if(q.extNext)return [q.id,{team:q.team,faC:true,ext:true,yrs:q.extNext.years,gradeYrs:q.extNext.years}]; if(milOn(q,faAssessDay()))return [q.id,{team:q.team,faC:q.faC,ext:q.ext,yrs:q.yrs,gradeYrs:q.yrs}]; const ox=ctOn(q)&&q.cOpt&&!q.cOpt.used&&(q.yrs||0)===1&&(q.cOpt.dec??cOptAI(q)), oo=ctOn(q)&&q.pOut&&!q.pOut.used&&q.pOut.y<=G.year&&(q.yrs||0)>1&&pOutDecide(q); /* 구단 옵션 실행·옵트아웃 결과를 순위에 먼저 반영(검수 11-09zzb) */ const end=q.faC&&(((q.yrs||0)<=1&&!ox)||oo); return [q.id,{team:q.team,faC:q.faC&&!end,ext:q.ext&&!end,gradeYrs:q.yrs,yrs:q.faC?Math.max(0,(q.yrs||0)-1+(ox?q.cOpt.y:0)):q.yrs}]; }));
   const declCtx=faDeclPrep(all); const pool=[];
   for(const p of all){
     if(p.foreign)continue;
+    if(delegatedExt.has(p.id)){
+      // The old declaration drew on the main stream for this player before a delegate could retain him.
+      if(!milOn(p,faAssessDay())&&faDeclEligible(p)&&p.faRq==null&&p.ctFree!==G.year&&p.faHold==null)R();
+      mail('운영팀',`${p.name} 다년계약 연장`,`다른 구단과 같은 조건을 검토해 ${p.name}와(과) ${p.extNext.years}년 연 ${money(p.extNext.annual)}에 합의했습니다.`,{kind:'계약',ref:p.id});
+    }
     if(p.extNext){ extNextApply(p,G.year+1); continue; } /* 군 복무 중이어도 합의한 다음 시즌 다년계약은 이때 시작한다(제보 11-16: 상무 복무로 건너뛰어 옛 계약 마지막 해·옛 연봉이 남고 FA 예정으로 보였다). 계약 연차는 그다음 해부터 복무 동안 멈춘다 */
     if(milOn(p,faAssessDay())){ if(p.faC&&(p.yrs||0)>0)ctMilPause(p); continue; } /* 군 복무 중(군보류)은 계약 기간·FA 자격이 멈춘다: 복무 중 FA 신청·이적 불가(플레이 테스트 11-13: 상무 복무 중 FA 이적) */
     let ctEnd0=false; /* FA 계약이 그냥 끝난 선수(옵트아웃·구단 옵션 포기 아님) */
@@ -30,7 +38,7 @@ function offseason(){ try{ if(G.startY&&G.year>=G.startY+2&&!G.fdRev&&!G.unemp)f
       if(ctOn(p)&&p.pOut&&!p.pOut.used&&p.pOut.y<=G.year&&(p.yrs||0)>1){ p.pOut.used=true; if(pOutDecide(p)){ p.yrs=1; p.ctFree=G.year; story(p,'옵트아웃: 남은 계약을 포기하고 FA 시장으로','move'); if(p.team===ME())mail('운영팀',`${p.name} 옵트아웃`,`${p.name}이(가) 계약의 옵트아웃 조항을 써서 남은 계약을 포기하고 FA 시장에 나갑니다. 우리 구단도 FA 협상으로 다시 잡을 수 있습니다.`,{kind:'연봉',ref:p.id}); } else story(p,'옵트아웃 하지 않고 계약 유지','move'); }
       if((p.yrs||0)===1&&ctOn(p)&&p.cOpt&&!p.cOpt.used&&p.ctFree!==G.year){ p.cOpt.used=true; const ex=p.cOpt.dec??cOptAI(p); /* 단장이 확정한 결정은 이직·사임 뒤 후임도 따른다(검수 11-09zzb) */ if(ex){ p.yrs+=p.cOpt.y; p.cyrs=(p.cyrs||0)+p.cOpt.y; p.sal=p.cOpt.a; p.cOptAdd={y:p.cOpt.y,a:p.cOpt.a}; story(p,`구단 연장 옵션 실행(${p.cOpt.y}년 연 ${money(p.cOpt.a)})`,'move'); } else { p.ctFree=G.year; story(p,(p.svc||0)>=faSvc(p)?'구단 연장 옵션 포기 → FA':'구단 연장 옵션 포기 → 보류 선수(연봉 협상)','move'); } }
       p.yrs--; if(p.yrs>0)continue; if(!p.ext){ if(p.ctFree!==G.year&&faRqWait(p,G.year)){ const rq=faRqY(p); p.faRq=rq; story(p,`FA 계약 만료: FA 재자격(${rq} 시즌 뒤) 전이라 보류 선수로 남음(연봉 협상)`,'move'); if(p.team===ME()&&!G.unemp)mail('운영팀',`${p.name} FA 계약 만료 → 보류 선수`,`${p.name}의 FA 계약이 끝났지만 FA 재자격(직전 FA 뒤 4시즌, ${rq} 시즌 뒤)을 아직 채우지 못해 FA가 아닙니다. 우리 구단 보류 선수로 남아 12월 연봉 협상(조정 신청 가능)을 하며, 원하지 않으면 방출할 수 있습니다.`,{kind:'연봉',ref:p.id}); } else { ctEnd0=p.ctFree!==G.year; p.ctFree=G.year; } } /* owner 12-04 (KBO rule, cafe): an FA deal that ends before re-qualification (faRqY: last FA + 4 registered seasons) leaves the player a reserve on salary renewal, not a free agent. Opt-out / declined club option still -> FA (ctFree above). Off in buildWorld (faRqOn). Non-FA multi-year (ext) keeps the old rule. */ p.faC=false; p.ext=false; p.ctEnd=G.year; /* 첫 연봉은 시장가로 다시(salReset) */ delete p.cyrs; delete p.ntc; /* 보장 계약이 끝나면 거부권도 끝(검수 11-09s) */ }
-    const elig=p.svc>=faSvc(p)&&(p.lastFA==null||G.year>=faRqY(p)||p.ctFree===G.year||p.faHold!=null)&&!ovsRetLock(p,G.year); /* posting returnee: FA only after 4 seasons back (cafe 12-03, 35_abroad) */ /* faHold: FA 계약이 끝났지만 신청하지 않은 선수는 자격이 다음 해로 이어진다(구단주 11-27) */ /* KBO는 FA 나이 제한이 없다(신청 여부는 아래 선수 판단). 옵트아웃·구단 옵션 포기로 나온 선수는 재자격 기간과 상관없이 FA */
+    const elig=faDeclEligible(p); /* posting returnee: FA only after 4 seasons back (cafe 12-03, 35_abroad) */ /* faHold: FA 계약이 끝났지만 신청하지 않은 선수는 자격이 다음 해로 이어진다(구단주 11-27) */ /* KBO는 FA 나이 제한이 없다(신청 여부는 아래 선수 판단). 옵트아웃·구단 옵션 포기로 나온 선수는 재자격 기간과 상관없이 FA */
     /* 자격이 있어도 신청은 선수 몫: 시장 가치가 낮거나 나이가 많으면 신청하지 않고 남는다 */
     const dp=faDeclP(p,declCtx);
     /* 구단주 11-27 신청 포기: 계약이 끝난 1군 언저리 선수·지난해 신청하지 않고 자격을 이어 온 선수는 씨앗 난수로 정한다(본게임 R() 수는 그대로) */
