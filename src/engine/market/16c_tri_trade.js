@@ -55,7 +55,15 @@ function triMood(t,c){ if(!c)return null; const m=k=>({k,l:TRI_MOOD[k]}); if(c.o
   if(!e||!tradeSizeOk(e)||(e.capT&&e.capT.hard)||(e.dom&&e.dom.refuse))return m('cond');
   return m(trMoodRead(t,e).x>=-4?'near':'far'); }
 /* full judgement: legality, both AI verdicts, then our owner/cap approval. Never moves anything. */
-function triTradeEval(spec){ const S=triNorm(spec), U=G.user; const L=triLegal(S); if(!L.ok)return {...L,invalid:true,clubs:{}};
+/* Previewing a three-way trade must not initialize persistent player or manager caches. */
+let triReading=false;
+function triPreview(fn){
+  const before=triReading;
+  triReading=true;
+  try{ return fn(); } finally { triReading=before; }
+}
+function triTradeEval(spec){ return triPreview(()=>triTradeEvalCore(spec)); }
+function triTradeEvalCore(spec){ const S=triNorm(spec), U=G.user; const L=triLegal(S); if(!L.ok)return {...L,invalid:true,clubs:{}};
   const side=L.side, clubs={}; slotsHold(()=>{ for(const t of [S.a,S.b])clubs[t]=triClubVerdict(t,side,S.cash[t]); });
   const both=clubs[S.a].ok&&clubs[S.b].ok, tot=S.cash[S.a]+S.cash[S.b];
   let oc0=null,cc0=null; if(both){ oc0=tradeOwnerCheck(side[U].out,side[U].in,tot); if(oc0&&!oc0.ok)return {ok:false,owner:true,msg:oc0.msg,clubs,side}; cc0=tradeCapCheck(side[U].out,side[U].in); if(cc0&&!cc0.ok)return {ok:false,owner:true,msg:cc0.msg,clubs,side}; }

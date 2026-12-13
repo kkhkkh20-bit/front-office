@@ -30,23 +30,23 @@ function twPager(){ if(typeof document==='undefined')return; const focus=twPager
   document.querySelectorAll('.tw,.fdt-w').forEach((tw,ix)=>{ if(tw.closest('.cs-bg,.pf-season-table,[data-tw-scroll]'))return; /* 선수 상황판 시즌 통계는 열을 넘기지 않고 옆으로 스크롤 */ const tb=tw.querySelector(':scope > table'); if(!tb||!tb.tHead)return;
     tw.querySelectorAll(':scope > .twpg').forEach(x=>x.remove()); tw.closest('.roster-list')?.querySelectorAll('.roster-tools>.twpg,.roster-pager-slot>.twpg').forEach(x=>x.remove()); if(tw.previousElementSibling&&tw.previousElementSibling.classList.contains('twpg'))tw.previousElementSibling.remove(); tb.querySelectorAll('.twh').forEach(c=>c.classList.remove('twh')); tb.querySelectorAll('[data-cs0]').forEach(c=>{ c.colSpan=+c.dataset.cs0; c.classList.remove('twspan'); delete c.dataset.cs0; }); tw.classList.remove('twp');
     if(!narrow&&tw.closest('.roster-list,.candidate-list,.fdl-main'))return; TL.push([tw,ix,tb]); });
-  const TO=TL.map(([tw,,tb])=>tb.scrollWidth>tw.clientWidth+4);
+  const TO=TL.map(([tw,,tb])=>tb.scrollWidth>tw.clientWidth+1); /* owner 12-13 (mobile-fix 12): a 3px overflow still cut the last column (box score 자책 at 390) */
   TL.forEach(([tw,ix,tb],j)=>{ if(!TO[j])return; void narrow; /* 넓은 화면도 표가 넘치면 같은 방식으로 넘긴다 */
     const hr=tb.tHead.rows[tb.tHead.rows.length-1]; const H=[...hr.cells]; const n=H.length; if(n<3||H.some(c=>c.colSpan>1))return;
     tw.classList.add('twp'); /* 줄인 이름 칸 기준으로 폭을 잰다 */
     const rows=[...tb.rows].filter(r=>r.cells.length===n); /* 그룹 제목처럼 칸이 합쳐진 줄은 그대로 둔다 */
-    const w=H.map(c=>c.getBoundingClientRect().width); const marked=H.findIndex(c=>c.hasAttribute('data-tw-pin')),pin=marked>0?marked:H[n-1].textContent.trim()==='행동'?n-1:-1; /* 지명 같은 행동 버튼 열은 어느 쪽을 넘겨도 보이게 */ let avail=tw.clientWidth-w[0]-2-(pin>0?w[pin]:0), pages, key, pg;
+    const w=H.map(c=>c.getBoundingClientRect().width), off=H.map(c=>getComputedStyle(c).display==='none'), f0=off[0]?off.findIndex(x=>!x):0; /* first shown column stays on every page (box score '#' is phone-hidden, the name is next) */ /* owner 12-13 (mobile-fix 12): columns a phone rule hides take no page (a page labelled '~ 현재 시즌 ERA' showed no ERA) */ const marked=H.findIndex(c=>c.hasAttribute('data-tw-pin')),pin=marked>0?marked:H[n-1].textContent.trim()==='행동'?n-1:-1; /* 지명 같은 행동 버튼 열은 어느 쪽을 넘겨도 보이게 */ let avail=tw.clientWidth-w[0]-(f0>0?w[f0]:0)-2-(pin>0?w[pin]:0), pages, key, pg;
     /* 열을 숨기면 남은 열이 넓어져 표가 칸보다 넓어질 수 있다(옆으로 밀림). 넘친 만큼 묶음을 다시 나눈다 */
     /* named column groups (th data-twg, e.g. the phone roster 기본 · 추이 · 상태): one page per group, the pager shows the group's name */
     const GN=H.map(c=>c.dataset.twg||''), gnames=narrow&&GN.slice(1).some(Boolean)?[...new Set(GN.slice(1).filter(Boolean))]:null; let gl=null;
-    if(gnames){ pages=[]; gl=[]; for(const g of gnames){ const L=GN.map((x,i)=>i>0&&x===g?i:-1).filter(i=>i>0); const parts=[]; let cur=[],sum=0; for(const i of L){ if(cur.length&&sum+w[i]>avail){ parts.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)parts.push(cur); parts.forEach((c,k)=>{ pages.push(c); gl.push(parts.length>1?g+' '+(k+1):g); }); } /* a group wider than the screen splits into 기록 1, 기록 2 … */ key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n+':g'; pg=Math.min(UI.twPg[key]||0,pages.length-1);
-      const show=new Set([0,...pages[pg],...(pin>0?[pin]:[])]); for(const r of rows)[...r.cells].forEach((c,i)=>{ if(!show.has(i))c.classList.add('twh'); });
+    if(gnames){ pages=[]; gl=[]; for(const g of gnames){ const L=GN.map((x,i)=>i>0&&x===g&&!off[i]&&i!==f0?i:-1).filter(i=>i>0); const parts=[]; let cur=[],sum=0; for(const i of L){ if(cur.length&&sum+w[i]>avail){ parts.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)parts.push(cur); parts.forEach((c,k)=>{ pages.push(c); gl.push(parts.length>1?g+' '+(k+1):g); }); } /* a group wider than the screen splits into 기록 1, 기록 2 … */ key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n+':g'; pg=Math.min(UI.twPg[key]||0,pages.length-1);
+      const show=new Set([0,...(f0>0?[f0]:[]),...pages[pg],...(pin>0?[pin]:[])]); for(const r of rows)[...r.cells].forEach((c,i)=>{ if(!show.has(i))c.classList.add('twh'); });
       for(const r of tb.rows){ const c=r.cells; if(c.length===2&&c[0].colSpan===1&&c[1].colSpan===n-1){ c[1].dataset.cs0=c[1].colSpan; c[1].colSpan=pages[pg].length+(pin>0?1:0); c[1].classList.add('twspan'); } } }
     else for(let k=0;k<=n;k++){ pages=[]; let cur=[],sum=0;
-    for(let i=1;i<n;i++){ if(i===pin)continue; if(cur.length&&sum+w[i]>avail){ pages.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)pages.push(cur);
+    for(let i=1;i<n;i++){ if(i===pin||off[i]||i===f0)continue; if(cur.length&&sum+w[i]>avail){ pages.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)pages.push(cur);
     if(pages.length<2){ tw.classList.remove('twp'); return; }
     key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n; pg=Math.min(UI.twPg[key]||0,pages.length-1);
-    const show=new Set([0,...pages[pg],...(pin>0?[pin]:[])]);
+    const show=new Set([0,...(f0>0?[f0]:[]),...pages[pg],...(pin>0?[pin]:[])]);
     tb.querySelectorAll('.twh').forEach(c=>c.classList.remove('twh')); tb.querySelectorAll('[data-cs0]').forEach(c=>{ c.colSpan=+c.dataset.cs0; c.classList.remove('twspan'); delete c.dataset.cs0; });
     for(const r of rows)[...r.cells].forEach((c,i)=>{ if(!show.has(i))c.classList.add('twh'); });
     /* '빈자리'처럼 이름 칸 뒤를 한 칸으로 합친 줄: 지금 보이는 열 수만큼만 차지하고 줄바꿈한다(표 밖으로 삐져나가지 않게) */
@@ -54,7 +54,7 @@ function twPager(){ if(typeof document==='undefined')return; const focus=twPager
     const over=tb.getBoundingClientRect().width-tw.clientWidth; if(over<=2||pages[pg].length<2)break;
     /* 열을 숨긴 뒤 행동 버튼·고정 이름 열이 넓어진 실제 폭으로 다시 묶는다. 세 번의 추측만으로는 휴대폰에서 마지막 버튼이 잘렸다. */
     for(const i of show)w[i]=Math.max(w[i],H[i].getBoundingClientRect().width);
-    avail=Math.min(avail-over,tw.clientWidth-w[0]-2-(pin>0?w[pin]:0)); }
+    avail=Math.min(avail-over,tw.clientWidth-w[0]-(f0>0?w[f0]:0)-2-(pin>0?w[pin]:0)); }
     tw.classList.add('twp');
     const hn0=c=>{ const e=c.querySelector('button')||c; const t=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); return (t||e.innerText.split('\n')[0]).replace(/[▲▼]/g,'').trim(); };
     const lab=i=>{ if(gl)return gl[i]; const a=hn0(H[pages[i][0]]), b=hn0(H[pages[i][pages[i].length-1]]); return a===b||!b?a:`${a} ~ ${b}`; };
@@ -103,7 +103,7 @@ function workspaceFit(host){
   if(root!==main)root.classList.add('ws-page');
   // 좁거나 낮은 화면에서는 여러 줄 탭을 한 줄 버튼 줄로 접는다. 넘치면 옆으로 밀고(선택 상자처럼 아래 창을 가리지 않음) 지금 화면 버튼을 가운데로.
   const filters=root.querySelector('.roster-filter-body'); // 열 묶음·열 설정도 접힌 필터 안으로(PC·휴대폰 같은 구조)
-  if(filters&&!rcolPhone())root.querySelectorAll('.roster-list>.rcp-bar,.roster-list>.rcp').forEach(el=>filters.append(el));
+  if(filters)root.querySelectorAll('.roster-list>.rcp-bar,.roster-list>.rcp').forEach(el=>filters.append(el));
   if(workspaceCompact()){
     root.querySelectorAll(own?':scope > :is(.seg.itabs,nav.subtabs,.trade-modes)':'.seg.itabs,nav.subtabs,.trade-modes').forEach(tabs=>{ /* 직접 나누는 화면은 맨 위 탭 줄만 */
       if([...tabs.querySelectorAll('button[data-a]')].some(b=>['itab','go','sub','tab','lseg'].includes(b.dataset.a)))tabs.classList.add('ws-tab-row');
@@ -158,7 +158,7 @@ function workspaceFit(host){
       if(extra.length||leading.length||shortRoster){
         scroller=document.createElement('div');panel.insertBefore(scroller,leading[0]||region);scroller.append(...leading,region);region.classList.add('ws-flow');
         tail.filter(el=>!el.matches('.pgr,.row,.btn')||innerHeight<600&&el.matches('.rh-foot')).forEach(el=>scroller.append(el)); /* 12-04: on short landscape phones the roster's bottom buttons (등번호 정리·정리 모드) scroll with the list instead of eating the list's height */
-        if(shortRoster){ const fb=panel.querySelector(':scope>.roster-tools>.roster-fbar'); if(fb)scroller.prepend(fb); } /* and its filter selects scroll away above the list (568x320: the list kept 64px) */
+        if(shortRoster){ const fb=panel.querySelector(':scope>.roster-caption>.roster-tools>.roster-fbar'); if(fb)scroller.prepend(fb); } /* and its filter selects scroll away above the list (568x320: the list kept 64px) */
       }else scroller=region;
     }
     else{
@@ -231,15 +231,24 @@ function workspaceFit(host){
 const wsMain=el=>el&&el.classList&&(el.matches('.ws-scroll,.ws-own')&&el.closest('#app main.ws-frame')||el.matches('.ibx-list,article.ibm')&&el.closest('#app main.inbox-workspace'));
 const wsMobile=()=>matchMedia('(max-width:699px) and (min-height:600px)').matches;
 function wsMax(main,el){ const w=main.parentElement; if(!w)return 0; const y=main._wsy||0, pan=el.closest('.ws-panel')||el; const top=w.getBoundingClientRect().top; return Math.max(0,Math.round(pan.getBoundingClientRect().top+y-top)); }
+/* owner 12-13 (mobile-fix 11): when the finger and the fling stop, a half-slid header settles to shown or hidden (past halfway) in a short eased rAF step;
+   the list content keeps its place (scrollTop takes the difference). Never while a finger is down. */
+function wsSettleLater(main,el){ clearTimeout(main._wsT); main._wsT=setTimeout(()=>wsSettle(main,el),160); }
+function wsSettle(main,el){ if(window._wsFinger||!main.isConnected||!el.isConnected)return; const y=main._wsy||0, mx=main._wsMx||0; if(!mx||y<=0||y>=mx)return; const to=y>mx/2?mx:0; if(to===mx&&el.scrollHeight-el.clientHeight<=0)return; const y0=y, t0=performance.now(), dur=150;
+  const step=t=>{ if(window._wsFinger||!main.isConnected)return; const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3), ny=Math.round(y0+(to-y0)*e), d=ny-(main._wsy||0); wsSet(main,ny); el._wsJumpUntil=Date.now()+60; if(d)el.scrollTop=Math.max(0,el.scrollTop-d); el._wsLast=el.scrollTop; if(k<1)requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
 function wsSet(main,y){ main._wsy=y; main.style.marginTop=y?(-y)+'px':''; main.style.height=y?`calc(100% + ${y}px)`:''; /* 위로 밀린 만큼 아래도 늘려 바닥에 빈칸이 생기지 않게(사용자 11-08 소식함) */ main.classList.toggle('ws-slid',y>0); if(y===0||y>=(main._wsMx||1e9))main._wsHold=false; }
 if(typeof addEventListener!=='undefined'){
   addEventListener('scroll',e=>{ const el=e.target, main=wsMain(el); if(!main||!wsMobile())return; if(el._wsJump||Date.now()<(el._wsJumpUntil||0)||!(Date.now()-(window._wsTouchAt||0)<2500)){ el._wsLast=el.scrollTop; return; } /* only a finger (drag or its fling) slides the header; programmatic scrolls (jump chips, restoring a remembered position) do not, so the tab row and chips stay reachable */ /* a jump-chip scroll is not a finger drag: do not turn it into header slide (it ate the jump, cafe 12-04) */ const st=el.scrollTop, last=el._wsLast??st; el._wsLast=st; let y=main._wsy||0;
     if(!y)main._wsMx=wsMax(main,el); const mx=main._wsMx||0;
     const dlt=st-last; if(dlt>0&&st>0&&y<mx){ const d=Math.min(mx-y,dlt); y+=d; wsSet(main,y); el.scrollTop=Math.max(0,st-d); el._wsLast=el.scrollTop; } /* 이번에 움직인 만큼만(누적 위치가 아니라 변화량): 휴대폰이 스크롤 위치 되돌리기를 무시해도 손가락 속도와 같게(사용자 11-08: 너무 빨리 밀려 들어감) */
-    else if(st<=0&&st<last&&y>0){ wsSet(main,0); } /* 목록 맨 위에 닿으면 위 줄을 모두 펼친다: 올라온 거리만큼만 내리면 짧은 목록·관성 스크롤에서 반쯤 접힌 채 남았다(검수 11-11) */ },{capture:true,passive:true});
+    else if(dlt<0&&y>0){ const d=Math.min(y,-dlt); wsSet(main,y-d); if(st>0)el.scrollTop=st+d; el._wsLast=el.scrollTop; } /* owner 12-13 (mobile-fix 11): scrolling back up brings the rows down with the finger anywhere in the list, not only at the top */
+    else if(st<=0&&st<last&&y>0){ wsSet(main,0); }
+    wsSettleLater(main,el);  /* 목록 맨 위에 닿으면 위 줄을 모두 펼친다: 올라온 거리만큼만 내리면 짧은 목록·관성 스크롤에서 반쯤 접힌 채 남았다(검수 11-11) */ },{capture:true,passive:true});
   let tY=null, tEl=null;
   addEventListener('touchstart',e=>{ const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ /* a finger on the page cancels a pending jump: wsStackJump listens for touchstart itself */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; tY=e.touches[0].clientY; },{passive:true});
-  addEventListener('touchmove',e=>{ if(e.target.closest&&e.target.closest('.stk-jump'))return; window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
+  addEventListener('touchend',()=>{ if(tEl){ const m=wsMain(tEl); if(m)wsSettleLater(m,tEl); } window._wsFinger=false; },{passive:true});
+  addEventListener('touchmove',e=>{ window._wsFinger=true;  if(e.target.closest&&e.target.closest('.stk-jump'))return; window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
     if(dy>0&&tEl.scrollTop<=0&&y>0)wsSet(main,Math.max(0,y-dy)); },{passive:true}); }
 
 // Refit after a filter opens or browser chrome changes height, without replacing the reading DOM.

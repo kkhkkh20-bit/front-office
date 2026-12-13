@@ -20,7 +20,7 @@ const AI_ROOM=6;
 const aiRoom=()=>typeof G!=='undefined'&&G&&G.sq1211?SQ_AI_ROOM:AI_ROOM; /* 12-11: worlds made with the real-size squads keep 3 open spots (65 registered, like real clubs); older saves keep 6 */
 function deadwoodList(tid){ const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
   return all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200); }
-function aiDeadwood(tid){ if(WORLD_BUILD||tid===ME()||period()==='post')return 0; let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-aiRoom())); if(n<=0)return 0;
+function aiDeadwood(tid,dlg){ if(WORLD_BUILD||(tid===ME()&&!dlg)||period()==='post')return 0; /* dlg: the user club's delegated roster upkeep (72_delegate rostWeek) */ let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-aiRoom())); if(n<=0)return 0;
   const C=deadwoodList(tid); let k=0;
   for(const p of C.slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); k++; }
   return k; }
@@ -139,7 +139,8 @@ function capOwnerOk(c,what,tid){ if(!c||!c.ok)return; tid=tid??G.user; const t=t
 function floorRate(n){ return n>=3?1:n===2?.5:.3; } /* KBO 하한(2027~): 미달분의 1회 30%·2회 연속 50%·3회 연속 100%(유소년 발전기금) */
 /* AI 구단은 상한을 지킨다: 가성비가 낮은 고액 선수부터 여유 있는 구단으로 넘기고(연봉 덜어내기 트레이드), 받을 곳이 없으면 방출한다 */
 /* 야인일 때는 전 소속 구단도 AI가 운영한다 */
-const ME=()=>G.unemp?-99:G.user;
+let delegateAiOffice=false;
+const ME=()=>G.unemp||delegateAiOffice?-99:G.user;
 /* 정리 순서: 연봉 1원당 가치가 낮은 선수부터. 가치가 0 이하이면 나눗셈이 순서를 뒤집으므로(값 -5인 40억 선수가 값 -1인 3억 선수보다 뒤로 밀렸다) 그런 선수를 먼저, 연봉이 클수록 먼저 */
 const capCutKey=(t,p)=>{ const v=aiVal(t,p); return v>0?v/p.sal:v-p.sal/100; };
 function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())return 0; if((t.capOver||0)<2&&(t.allIn===sponSeason()||aiTitleShot(t))&&(t.cash||0)>0)return 0; /* 올인·우승 경쟁 구단은 세금을 내고 버틴다. owner 11-30 (return plan): after two straight overruns the third would cost the 1st-round pick (9 slots), so every club cuts back under the cap */ const cap=capOf(sponSeason())*(frac||.985)*Math.min(1,aiCapMul(t)); let n=0, guard=0;
@@ -148,7 +149,7 @@ function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())ret
     const c=domestic(tid).filter(p=>!core.has(p.id)&&!isRookie(p)&&p.sal>=150&&!(p.joinY>G.year)&&!hasNtc(p)&&!sdLock(p)) /* 거부권 선수는 동의 없이 보낼 수 없다(일반 트레이드와 같은 규칙). 못 맞추면 초과 제재를 받는다 */.sort((a,b)=>capCutKey(t,a)-capCutKey(t,b))[0];
     if(!c)break;
     const rc=G.teams.filter(x=>x.id!==tid&&x.id!==ME()&&(x.cash||0)>-2000&&capPayAs(x.id,[c.id],[])<=capOf(sponSeason())*.95&&rosterN(x.id)<ROSTER_MAX-1&&aiVal(x,c)>=Math.max(.5,c.sal/400)).sort((a,b)=>(capPay(a.id))-(capPay(b.id)))[0];
-    if(rc){ tradeTerms(c,rc.id); mvLog('트레이드',c,tid,rc.id,'연봉 덜어내기',0,mvTr()); c.team=rc.id; c.listed=false; for(const k in G.lineup)if(G.lineup[k]===c.id)delete G.lineup[k]; story(c,`연봉 덜어내기 트레이드로 ${tname(rc.id)} 이적`,'move'); wire('트레이드',`${tname(tid)}, ${noRel?'적자를 줄이려':'샐러리캡 맞추려'} ${c.name}(${money(c.sal)})을 ${tname(rc.id)}로 보냄`,{tid,ref:c.id}); }
+    if(rc){ if(!WORLD_BUILD&&recentTr(c))break; tradeTerms(c,rc.id); mvLog('트레이드',c,tid,rc.id,'연봉 덜어내기',0,mvTr()); c.team=rc.id; c.listed=false; for(const k in G.lineup)if(G.lineup[k]===c.id)delete G.lineup[k]; story(c,`연봉 덜어내기 트레이드로 ${tname(rc.id)} 이적`,'move'); wire('트레이드',`${tname(tid)}, ${noRel?'적자를 줄이려':'샐러리캡 맞추려'} ${c.name}(${money(c.sal)})을 ${tname(rc.id)}로 보냄`,{tid,ref:c.id}); }
     else if(noRel)break;
     else if(domestic(tid).filter(q=>ovr(q)>ovr(c)).length<14)break; /* 주전급(구단 상위 14명)은 방출하지 않고 초과 제재를 감수한다: 실제 구단이 비싼 주전을 웨이버에 내놓지 않는다(카페 11-08) */
     else { const cost=relCost(c).tot; t.cash-=cost; wire('방출',`${tname(tid)}, 샐러리캡 때문에 ${c.name}(${money(c.sal)}) 방출`,{tid,ref:c.id}); if(relGoFree(c))toFree(c,`${tname(tid)}에서 방출(샐러리캡)`,cost); else retireOut(c,`${tname(tid)}에서 방출된 뒤 은퇴`); } /* 로스터 정리와 같은 기준: 뛸 만한 선수는 무적 시장으로 */
@@ -158,7 +159,7 @@ function capWarnUser(){ const pay=capPayNext(G.user), cap=capOf(sponSeason()), c
   stop('재정',`연봉 재계약 기준으로 우리 상위 40명 연봉이 ${money(ci.pay)}으로 상한 ${money(ci.cap)}을 ${money(ci.over)} 넘습니다. 시즌 끝까지 넘으면 초과분의 ${Math.round(capRate(n)*100)}%를 야구발전기금으로 냅니다${n>=3?'. 3회 연속이라 다음 해 1라운드 지명 순서도 9단계 내려갑니다':''}. 개막 전 트레이드나 방출로 줄일 수 있습니다. 개막 뒤 방출한 선수 연봉은 그해 산정에 남습니다.${t.indie?'':' 상한을 더 넘기는 영입·계약은 구단주 결재가 필요하고, 구단주는 상한을 크게 넘기는 지출은 허락하지 않습니다.'}`); }
 /* 하한(2027년~)에 못 미치는 AI 구단은 주축 선수 연봉을 올려(다년계약) 하한을 맞춘다 */
 /* 군 입대·부상 이탈로 시즌 중 상위 40명 연봉이 줄어드므로 5% 여유를 두고 맞춘다. 시즌 막판(9월 1일·정규시즌 종료)에도 한 번 더 확인한다 */
-function aiFloorFix(tid){ if(tid===ME()||G.year<2027||fNewBonus(tid,G.year))return; const fl=floorOf(G.year); let gap=fl*1.05-capPay(tid); if(gap<=0)return; const t=team(tid); if((t.cash||0)<-3000)return; /* 빚이 큰 구단은 연봉을 억지로 올리지 않고 하한 미달 발전기금을 낸다 */
+function aiFloorFix(tid,dlg){ if((tid===ME()&&!dlg)||G.year<2027||fNewBonus(tid,G.year))return; const fl=floorOf(G.year); let gap=fl*1.05-capPay(tid); if(gap<=0)return; const t=team(tid); if((t.cash||0)<-3000)return; /* 빚이 큰 구단은 연봉을 억지로 올리지 않고 하한 미달 발전기금을 낸다 */
   if(!WORLD_BUILD){aiFreeUpgrade(tid,3);gap=fl*1.05-capPay(tid);if(gap<=0)return;}
   const ps=domestic(tid).filter(p=>!isRookie(p)&&!p.ys&&!(p.joinY>G.year)&&!p.extNext) /* 다음 시즌 계약에 합의한 선수는 따로 계약을 바꾸지 않는다(검수 11-09zzb) */.sort((a,b)=>ovr(b)-ovr(a)).slice(0,12);
   /* FA까지 1년 넘게 남은 보류 선수는 연차 상한(preCap)까지만 올린다(카페 11-12: 4~5년 차가 하한 맞추기로 16~17억). 남는 차액은 FA·다년계약 선수에게, 그래도 모자라면 하한 미달 발전기금 */
@@ -172,7 +173,7 @@ function aiFloorFix(tid){ if(tid===ME()||G.year<2027||fNewBonus(tid,G.year))retu
 /* 빚이 깊은 AI 구단(현금 -40억 아래): 모기업이 허리띠를 졸라맨다. 고액 베테랑을 여유 있는 구단에 넘겨 상위 40명 연봉을 상한의 80%까지 낮춘다(방출 위약금은 빚을 늘리므로 트레이드만) */
 /* 긴축 계획 구단(빚이 그만큼 깊지 않아도)은 상한의 88%까지 덜어낸다. 빚이 깊은 구단은 그 자리에서 긴축으로 돌아선다 */
 function aiDebtDump(){ let n=0; for(const t of G.teams){ if(t.id===ME())continue; const deep=t.cash-loanDebt(t.id)*.5<-4000; /* loans lift cash but are still debt (19b) */ if(!deep&&planOf(t)!=='tight')continue; if(deep)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } n+=aiCapFix(t.id,deep?.8:.88,true,deep?3:2); } return n; }
-function aiCapAll(frac){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} let n=0; for(const t of G.teams)if(t.id!==ME())n+=aiCapFix(t.id,frac); return n; }
+function aiCapAll(frac){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} try{ flrDelegate(); }catch(e){ console.error(e); } let n=0; for(const t of G.teams)if(t.id!==ME())n+=aiCapFix(t.id,frac); return n; }
 /* 경쟁균형세 상한 결정(capCouncil)은 68_assoc.js의 실행위원회·이사회로 옮겼다 */
 function capInfo(tid){ if(_rosM&&!_rdM)return {...rosterMemo('ci'+tid+':'+G.day+':'+G.year,()=>capInfo0(tid))}; return viewMemo('ci'+tid+':'+G.day,()=>capInfo0(tid)); } /* perf 12-05f: inside an evaluation region (rosterMemo: AI trade packages, cash search) the payroll is fixed; it was re-added for every package. A copy each time: callers may edit it */
 function capInfo0(tid){ const pay=preSeason(sponSeason())?capPayNext(tid):capPay(tid), /* 겨울: 합의한 다음 시즌 연봉 기준 */ cap=capOf(sponSeason()); return {pay,all:payYear(tid,sponSeason()),cap,floor:sponSeason()>=2027&&!fNewBonus(tid)?floorOf(sponSeason()):0 /* 신생 구단은 외국인 혜택과 같은 첫 두 시즌 하한 적용 안 함(창단 테스트 11-13: 특별지명 선수단 연봉이 하한의 절반) */ /* 하한 제재는 2027년부터(검수 11-09y) */,over:Math.max(0,pay-cap)}; }

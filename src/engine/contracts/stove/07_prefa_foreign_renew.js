@@ -15,11 +15,13 @@ function fForeignEnd(p,tid,free){ if(!p||p.team!==tid)return null;free=!!(free||
   if(mkt){delete p.newSal;delete p.fInc;delete p.fRel;delete p.fleft;delete p.fCtY;delete p.fMulti;delete p.kept;termsClear(p);p.team=null;p.e1=false;p.fsrc='agent';p.fday=G.day;p.fpub=G.day;p.fExitD=G.day;p.ask=round5(fAsk(p));p.ask0=p.ask;G.fmarket=Array.from(new Set((G.fmarket||[]).concat(p.id)));wire('외국인',`${tshort(tid)}, ${p.name} 보류권 해제. 다른 구단과 계약 가능`,{tid,ref:p.id});}else{if(!free)foResAdd(p,tid);dropP(p.id);}return {free,mkt}; }
 function fAiReOut(w,free){return fForeignEnd(w,w.team,free);}
 
+function fAiReCut(tid,sy,over){ if(typeof affForeignCutK!=='function')return false; const q=foreignOf(tid).filter(x=>x.foreign==='용병'&&x.fCtY===sy&&x.affCutY!==sy&&affForeignCutK(x,tid)>0).sort((a,b)=>affClub(b,tid)-affClub(a,tid)||a.id-b.id)[0]; if(!q)return false;
+  const k=affForeignCutK(q,tid), s0=q.sal, s1=round5(Math.max(s0*(1-k),s0-over)); q.affCutY=sy; if(!(s1<s0))return false; q.sal=s1; q.newSal=s1; try{ affCutNews(q,tid,s0,s1); }catch(e){} return true; }
 function fAiRePrune(tid,sy){ const before=foreignOf(tid).filter(x=>x.foreign==='용병'),weak=[...before].sort((a,b)=>ovr(a)-ovr(b))[0];
   /* 기존 보장 연봉 초과 분기의 난수 한 자리는 그대로 소비한다. 새 인센티브·정원 위반은 고정 해시로 판단한다. */
   const oldCap=(fNewBonus(tid)?100*USD:0)+Math.round(F_TOTAL_CAP*(lgRuleNow().fcap||1)*fEcoK())+Math.round(10*USD*fEcoK())*sum(playersOf(tid).filter(x=>x.foreign==='용병').map(x=>x.rsy||0));
   const oldOver=sum(before.map(x=>x.sal))>oldCap,draw=oldOver&&weak&&ovr(weak)>=55&&weak.age<=33?R():null;
-  for(let n=0;n<before.length;n++){ const L=fReRoster(tid,sy),f=fYBInfo(tid,L,sy); if(!f.over&&!f.mix)break; const yb=L.filter(x=>x.foreign==='용병'),np=yb.filter(x=>x.isP).length,kind=np>=f.max?true:yb.length-np>=f.max?false:null;
+  for(let n=0;n<before.length;n++){ const L=fReRoster(tid,sy),f=fYBInfo(tid,L,sy); if(!f.over&&!f.mix)break; if(f.over&&!f.mix&&fAiReCut(tid,sy,f.over)){ n--; continue; } /* 12-12 (84e): a loyal favourite takes a cut first, like ours (foReFloor) */ const yb=L.filter(x=>x.foreign==='용병'),np=yb.filter(x=>x.isP).length,kind=np>=f.max?true:yb.length-np>=f.max?false:null;
     const w=yb.filter(x=>kind==null||x.isP===kind).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!w)break; const q=G.players[w.id],v=n===0&&weak&&w.id===weak.id&&draw!=null?draw:hn('fReRule'+sy+':'+tid,w.id); fAiReOut(q,ovr(q)>=55&&q.age<=33&&v<.5); } }
 function contractStart(){
   const ended=[], foreignEnd=[], aiSal=[];

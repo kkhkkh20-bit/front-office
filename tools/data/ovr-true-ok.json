@@ -24,9 +24,14 @@
     1,
     "our players enlisting"
   ],
+  "src/engine/players/22g_editor_table.js": [1, "editor only: filter rows by exact overall"],
   "src/engine/players/22g_editor_excel.js": [
     1,
     "editor"
+  ],
+  "src/engine/players/22g_editor_table.js": [
+    1,
+    "editor only: edtFilter compares the actual display-scale overall with bulk selection bounds"
   ],
   "src/engine/players/65_cur_eval.js": [
     2,

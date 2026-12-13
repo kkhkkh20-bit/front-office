@@ -35,20 +35,23 @@ function merchRankHtml(L,est){ if(!L||!L.length)return '<p class="small muted">�
   return `<ol class="mch-l">${L.map(r=>`<li><span class="mch-rk">${r.rk}</span><button class="lnk mch-nm" data-a="player" data-v="${esc(String(r.id))}"${G.players[r.id]?'':' disabled'}>${esc(r.nm)}</button><span class="mch-v num">${money(r.v)}${est?` <i>${Math.round((r.sh||0)*100)}%</i>`:''}</span><span class="mch-ch ${r.ch==null?'muted':r.ch>=0?'good':'bad'}">${r.ch==null?'신규':`${r.ch>=0?'+':''}${r.ch}%`}</span></li>`).join('')}</ol>`; }
 
 function finLoanView(){ const tid=G.user, t=team(tid), L=loanList(tid), fy=sponSeason(), D=loanDue(tid,fy,finYearEnd()), rev=loanRevBase(tid), debt=loanDebt(tid), ratio=rev>0?debt/rev:0, pen=loanTrustPen(debt,rev);
-  const F=UI.loanF=Object.assign({src:'bank',amt:3000,yrs:3},UI.loanF||{}), T=loanTerms(tid,F.src);
-  const amts=[1000,3000,5000,10000].filter(a=>a<=T.room); const last=Math.floor(T.room/100)*100; if(last>=LOAN_MIN&&!amts.includes(last))amts.push(last); if(!amts.includes(F.amt))F.amt=amts.includes(3000)?3000:amts[0]||LOAN_MIN;
-  const y1=loanSetDay(G.year)-G.day>=120&&!(G.last&&G.last.y>=G.year)?G.year:G.year+1, inst=Math.round(F.amt/F.yrs), int1=Math.round(F.amt*T.rate*Math.max(0,(y1===fy?finYearEnd():loanSetDay(y1))-G.day)/365);
   const rows=L.map(l=>{ const d=D.rows.find(x=>x.id===l.id)||{int:0,rep:0}; return `<tr><td>${l.src==='parent'?'모기업':'은행'}</td><td class="num">${l.y}년 ${dsh(l.d)}</td><td class="num">${money(l.amt)}</td><td class="num"><b>${money(l.bal)}</b></td><td class="num">${(l.rate*100).toFixed(1)}%</td><td class="num">${l.y1}~${l.y1+l.n-1}</td><td class="num">${money(d.rep)}</td><td class="num">${money(d.int)}</td><td><div class="lr-act">${l.bal<=0?'<span class="small muted">상환 완료 · 이자는 결산 때</span>':''}${l.bal<=0?'':`<button class="btn small" data-a="loanPay" data-v="${l.id}:all" ${t.cash<l.bal?'disabled':''}>전액 상환</button>${d.rep>0&&d.rep<l.bal?`<button class="btn small" data-a="loanPay" data-v="${l.id}:${d.rep}" ${t.cash<d.rep?'disabled':''}>${money(d.rep)} 미리 상환</button>`:''}`}</div></td></tr>`; }).join('');
   const cur=csec('대출 현황',`<div class="bud-t"><div><span>대출 잔액</span><b class="${pen?'bad':''}">${money(debt)}</b></div><div><span>지난 시즌 자체 수입 대비</span><b>${Math.round(ratio*100)}%</b></div><div><span>다음 결산 원금 상환</span><b>${money(D.rep)}</b></div><div><span>다음 결산 이자(예상)</span><b>${money(D.int)}</b></div></div>
     ${L.length?`<div class="tw"><table class="fr-t"><thead><tr><th>출처</th><th class="num">빌린 날</th><th class="num">원금</th><th class="num">잔액</th><th class="num">금리</th><th class="num">상환 시즌</th><th class="num">다음 결산 원금</th><th class="num">이자</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="small muted">빌린 돈이 없습니다.</p>'}
     <p class="small ${pen?'warn':'muted'}">${pen?`부채가 자체 수입의 ${Math.round(ratio*100)}%라 이대로면 결산 때 구단주 신뢰가 ${pen} 떨어집니다. `:''}부채가 지난 시즌 자체 수입의 35%를 넘으면 결산 때 구단주 신뢰 -2, 60%를 넘으면 -4입니다. 다음 결산 때 갚을 원금은 다음 해 예산을 정할 때 미리 빠집니다.</p>`);
-  const src=(k,l)=>{ const X=loanTerms(tid,k); return `<button class="lr-src ${F.src===k?'on':''}" data-a="loanSet" data-v="src:${k}"><b>${l}</b><span>연 ${(X.rate*100).toFixed(1)}%</span><span>한도 ${money(X.limit)} · 남은 한도 ${money(X.room)}</span>${X.ok?'':`<em>${esc(X.why)}</em>`}</button>`; };
-  const form=csec('새 대출',`<div class="lr-srcs">${src('bank','은행 대출')}${t.indie?'':src('parent','모기업 차입')}</div>
+  if(!t.indie){
+    const support=csec('모기업 지원',`<p>시즌 적자는 결산 때 모기업이 지원 한도 ${money(supportCap(t))} 안에서 보전합니다.</p><button class="btn small" data-a="go" data-v="club:owner">구단주 자금 요청 보기</button>`);
+    return `<div class="fin-loan">${cur}${support}</div>`;
+  }
+  const F=UI.loanF={amt:3000,yrs:3,...UI.loanF,src:'bank'}, T=loanTerms(tid,'bank');
+  const amts=[1000,3000,5000,10000].filter(a=>a<=T.room); const last=Math.floor(T.room/100)*100; if(last>=LOAN_MIN&&!amts.includes(last))amts.push(last); if(!amts.includes(F.amt))F.amt=amts.includes(3000)?3000:amts[0]||LOAN_MIN;
+  const y1=loanFirstRepayYear(), inst=Math.round(F.amt/F.yrs), int1=loanFirstInterest(F.amt,T.rate,y1);
+  const form=csec('새 대출',`<p><b>은행 대출</b> · 연 ${(T.rate*100).toFixed(1)}% · 한도 ${money(T.limit)} · 남은 한도 ${money(T.room)}</p>
     ${T.ok?`<div class="lr-f"><span class="eyebrow">금액</span><div class="chips">${amts.map(a=>`<button data-a="loanSet" data-v="amt:${a}" class="${F.amt===a?'on':''}">${money(a)}</button>`).join('')}</div>
     <span class="eyebrow">상환 기간</span><div class="chips">${LOAN_YRS.map(y=>`<button data-a="loanSet" data-v="yrs:${y}" class="${F.yrs===y?'on':''}">${y}년</button>`).join('')}</div>
     <p class="small">${money(F.amt)}을(를) 연 ${(T.rate*100).toFixed(1)}%로 빌려 ${y1}~${y1+F.yrs-1}시즌 결산마다 원금 약 ${money(inst)}씩 갚습니다. ${y1}시즌 결산 이자 약 ${money(int1)}.</p>
     <button class="btn primary" data-a="loanGo">${money(F.amt)} 빌리기</button></div>`:`<p class="small warn">${esc(T.why)}</p>`}
-    <p class="small muted">은행 한도는 지난 시즌 자체 수입(모기업 지원 제외)과 모기업 재력 등급으로 정해지고, 부채가 수입의 25%를 넘으면 금리가 1%p 오릅니다. 모기업 차입은 금리가 낮지만 구단주 신뢰 40 이상이어야 하고 지원 한도의 30%까지입니다. 이자는 결산 때 지출로 잡히고, 원금은 결산 때 현금에서 나갑니다. 다른 구단도 같은 조건으로 빌립니다.</p>`);
+    <p class="small muted">은행 한도는 지난 시즌 자체 수입의 25%입니다. 부채가 수입의 25%를 넘으면 금리가 1%p 오릅니다. 이자는 결산 때 지출로 잡히고, 원금은 결산 때 현금에서 나갑니다. 다른 구단도 같은 조건으로 빌립니다.</p>`);
   return `<div class="fin-loan">${cur}${form}</div>`; }
 
 function finCmtView(){ const C=commitView(G.user), b=budget();

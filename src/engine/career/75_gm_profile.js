@@ -111,6 +111,9 @@ function gmClubMigrate(beforeGame=false){ if(!G||G.user==null)return; const M=G.
   if(C&&C.tid===G.user&&!G.unemp&&G.sea?.y===G.year){const J=G.gmJoin?.y===G.year&&G.gmJoin.tid===G.user?G.gmJoin:null,r=G.sea.rec?.[G.user],justRegular=beforeGame&&typeof RAIN_GI!=='undefined'&&RAIN_GI&&(RAIN_GI.h===G.user||RAIN_GI.a===G.user);if(r&&!J?.rec&&!J?.psDone&&!(C.seas||[]).some(s=>s.y===G.year&&s.tid===G.user&&!s.part))add(G.user,Math.max(0,count(r)-(J?count(J):0)-(justRegular?1:0)));}
   for(const [tid,n] of Object.entries(totals))M[tid]=Math.max(M[tid]||0,n);
   for(const x of [G.gmClub,G.gmTen])if(x&&x.tid!=null)M[x.tid]=Math.max(M[x.tid]||0,x.g||0);
+  // A new appointment has no games. Cache that zero on the first migration,
+  // just as the next pass would when it sees the newly created gmClub.
+  if(M[G.user]==null)M[G.user]=0;
   G.gmClub={tid:G.user,g:M[G.user]||0}; return G.gmClub; }
 
 /* 단장 재임 이정표(사용자 11-08): 이 구단에서 지휘한 경기 수(500·1000·1500…)와 재임 햇수(5·10·15…년). 구단 연대기·뉴스에 남는다 */
