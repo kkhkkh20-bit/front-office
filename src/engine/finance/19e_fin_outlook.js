@@ -9,7 +9,7 @@
 /* end of the next April: this April before May, next year's April from May on */
 function finOutHorizon(day){ const o=dobj(day); return dnum(o.m<=4?o.y:o.y+1,5,1)-1; }
 /* money already spent this fiscal year on a running-cost line (G.spend), by the line label used in budget() */
-const FOUT_SPENT={'감독 연봉':S=>S.mgr,'코치진 연봉':S=>S.coach,'부상 방지·병원':S=>(S.med||0)+(S.hosp||0),'해외 스카우트망':S=>S.intl,'전력분석원 연봉':S=>S.data,'훈련 시설 유지비':S=>S.fac,
+const FOUT_SPENT={'감독 연봉':S=>S.mgr,'코치진 연봉':S=>S.coach,'부상 방지·병원':S=>(S.med||0)+(S.hosp||0),'해외 스카우트망':S=>S.intl,'전력분석원 연봉':S=>S.data,'프런트 부서 연봉':S=>S.front,'훈련 시설 유지비':S=>S.fac,
   '스카우트 운영':()=>scoutSpent(),'해외 연수':S=>S.dev,'단장 결정 지출':S=>S.etc,'팬 마케팅·구단 이벤트':S=>S.fan,'보유 현금에서 바로 낸 지출':S=>S.opsP};
 /* scheduled cash movements between today and the horizon: [{d,l,v,c}] (c: conditional, not in the total) */
 function finOutEvents(hz){ const t=team(G.user), b=budget(), L=[], settled=!!(G.last&&G.last.y>=G.year), sd=Math.max(G.day,finYearEnd());

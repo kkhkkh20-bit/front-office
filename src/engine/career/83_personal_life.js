@@ -80,7 +80,7 @@ function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.us
 /* 뒷말이 쌓이면 구설: 매달 1일 확인(구단주 경고·평판 하락). 뒷말은 매달 20%씩 사그라든다 */
 function plHeatMonth(S,tid=G.user,ai=false){const mine=!ai; const h=S.heat||0; if(h<=0)return; if((!mine||!G.unemp)&&h>=6&&R()<(h-5)*.08){ const t=team(tid); t.trust=clamp(t.trust-2,0,100); if(mine)G.rep=clamp((G.rep??50)-1,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)-1,0,100);} if(!t.indie)cwRapAdd('own',-1,tid);
    if(mine)news('언론',`${meCall()} 사적 모임 잦다는 뒷말`,`기자·다른 구단 관계자와의 잦은 사적 자리를 두고 "구단 일을 개인 인맥으로 푼다"는 말이 나옵니다. 구단주실도 자제를 당부했습니다.`,-1,{fanW:1});
-   if(!mine)personalNewsTone(personalPR(tid),-1,outletMul(outletPick(team(tid).gm.name+' 사적 모임 잦다는 뒷말'),-1),1);
+   if(!mine)personalNewsTone(personalPR(tid),-1,outletMul(outletPick(team(tid).gm.name+' 사적 모임 잦다는 뒷말'),-1),1,tid);
    personalLog(S,'사적 모임이 잦다는 뒷말에 구단주가 자제를 당부했습니다.',0); S.heat=Math.round(h*.4*10)/10; return; }
   S.heat=Math.round(h*.8*10)/10; }
 /* 친분은 만나지 않으면 천천히 식는다(커뮤니티 11-17: 프리시즌을 다녀오면 전부 한꺼번에 떨어졌다).
@@ -128,7 +128,7 @@ function pressRiskWord(S=G.personal){ const r=pressRisk(S); return r<.15?'낮음
 function pressDinner(S,m=1,tid=G.user,mine=tid===G.user){const pr=personalPR(tid);const risk=pressRisk(S);(S.pressLog=S.pressLog||[]).unshift(G.day);S.pressLog.length=Math.min(S.pressLog.length,12);plHeat(S,'press');
  if(R()<risk){const t=team(tid),say=mine?mySay('down','press'):'';t.trust=clamp((t.trust??50)+PRESS_CAUGHT.trust,0,100);pr.fan=clamp(pr.fan+PRESS_CAUGHT.fan,0,100);plHeat(S,'press',2);
   if(mine)news('언론',`${meCall()}, 기자들과 사적 술자리 구설`,`${meCall()}이(가) 출입 기자들에게 사비로 식사를 대접했다는 이야기가 퍼졌습니다. "언론을 관리하려 한다"는 비판과 함께 팬들 사이에서도 말이 나옵니다.${say?` 단장은 "${say}"라고만 했습니다.`:''}`,-2,{fanW:1});
-  if(!mine)personalNewsTone(pr,-2,outletMul(outletPick(team(tid).gm.name+' 기자들과 사적 술자리 구설'),-2),1);
+  if(!mine)personalNewsTone(pr,-2,outletMul(outletPick(team(tid).gm.name+' 기자들과 사적 술자리 구설'),-2),1,tid);
   return '기자 접대가 새어 나갔습니다. 구설 기사가 나 언론 논조와 팬 여론이 나빠졌고, 구단주도 불쾌해합니다.';}
  const p0=pr.press;pr.press=clamp(pr.press+PERSONAL_ACT.press.fx.press*m,0,100);
  return `기자 접대: 논조가 ${plWord(pr.press-p0,PERSONAL_ACT.press.fx.press)}${m<.6?' 자주 만나 예전만 못합니다':''}. 날마다 조금씩 원래대로 돌아갑니다. 다음 접대가 들킬 위험: ${pressRiskWord(S)}.`;}

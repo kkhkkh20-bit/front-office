@@ -10,6 +10,7 @@ function staffView(){
     coach:coachView,
     scouts:scoutTeamPage,
     smkt:staffMarketView,
+    front:frtView, /* 12-13 front departments (34f) */
     anl:anlView,
     tc:trainCoachView,
     camp:campView,

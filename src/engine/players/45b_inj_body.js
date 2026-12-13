@@ -92,7 +92,7 @@ function injPickW(p,k,I,ctx){ let w=injPartRisk(p,I.part,ctx.day??G.day); if(I.d
     const prev=tm!=null&&PREV[medOf(tm).prev]?PREV[medOf(tm).prev].m:.9; w*=clamp(prev/.9*(1-(rh-55)/400),.7,1.2)*(ctx.sevW||1); } return w; }
 /* recovery length: rehab staff, prevention, chronic part, recent repeat; intensity and fatigue a little */
 function injLenF(p,k,ctx){ const I=INJ[k], tm=milServing(p)?null:p.team, day=ctx.day??G.day; let f=1;
-  if(tm!=null){ let rh=55; try{ rh=medRehabV(tm); }catch(e){} f*=clamp(1-(rh-55)/300,.88,1.08); const pv=PREV[medOf(tm).prev]?PREV[medOf(tm).prev].m:.9; f*=clamp(1-(.9-pv)*.25,.95,1.03); }
+  if(tm!=null){ let rh=55; try{ rh=medRehabV(tm); }catch(e){} f*=clamp(1-(rh-55)/300,.88,1.08); const pv=PREV[medOf(tm).prev]?PREV[medOf(tm).prev].m:.9; f*=clamp(1-(.9-pv)*.25,.95,1.03); f*=frtRehabM(p,tm); }
   if(I){ const pt=I.part; if(injChronic(p,pt,day,1))f*=1.25; else if(injPartEps(p,pt,day).some(h=>day-injEnd(h)<=365))f*=1.1; } /* today's injury counts toward chronic */
   f*=(ctx.sevM||1)*(1+Math.max(0,(p.fat||0)-70)/250);
   return I&&I.d[0]>=240?Math.sqrt(f):f; }
