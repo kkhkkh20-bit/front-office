@@ -2,6 +2,9 @@
 
 Updated 2026-12-13.
 
+## logo-face-1213-ready
+
+- Face no longer painted by cap recolour; uploaded logo on kits and caps. [Report](logo-face-1213.md).
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -20,7 +23,6 @@ Updated 2026-12-13.
 ## affinity-1212-ready
 
 - [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
-- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
 
 ## main-green-1212-ready
 
