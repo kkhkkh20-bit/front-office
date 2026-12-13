@@ -7,7 +7,7 @@ const FRT_FX_HELP={ops:'연봉 협상에서 선수 요구액이 최대 2% 낮아
   mkt:'홈 관중 수요가 최대 1.5%, 유니폼·상품 판매가 최대 3%p 늡니다.',
   intl:'외국인·아시아쿼터 선수의 매달 적응도 변화가 최대 +0.5 좋아집니다. 적응이 빠를수록 한국 무대 궁합이 빨리 나아집니다.'};
 function frtAbCell(v){ return v?`<b class="rc" style="--c:${rcol(v)}">${v}</b>`:'<span class="muted">-</span>'; }
-function frtPersonCell(c,r){ return c?`<span title="${esc(c.car)} · ${c.age}세 · 계약 ${c.yrs}년 남음">${esc(c.name)}</span>`:`<span class="muted">${r==='s'?'-':'빈자리'}</span>`; }
+function frtPersonCell(c,r){ return c?`<span class="nolink" title="${esc(c.car)} · ${c.age}세 · 계약 ${c.yrs}년 남음">${esc(c.name)}</span>`:`<span class="muted">${r==='s'?'-':'빈자리'}</span>`; }
 function frtDeptTable(){ const X=frtSeats(G.user)||{}, sel=UI.foSel||'', fire=UI.foFire||'';
   const btn=(a,v,l,on)=>`<button type="button" class="btn small${on?' on':''}" data-a="${a}" data-v="${v}"${on?' aria-pressed="true"':''}>${l}</button>`;
   const rows=FRT_K.map(d=>{ const z=X[d]||{}, h=z.h, s=z.s, lv=frtLv(G.user,d), sal=(h?h.sal:0)+(s?s.sal:0);
@@ -18,7 +18,7 @@ function frtDeptTable(){ const X=frtSeats(G.user)||{}, sel=UI.foSel||'', fire=UI
 function frtCandPanel(){ const [d,r]=String(UI.foSel||'').split(':'); if(!FRT_D[d]||!['h','s'].includes(r))return '';
   const yrs=UI.foYrs||2, cur=frtSeat(G.user,d,r), L=frtCands(G.user,d,r,true).sort((a,b)=>b.ab-a.ab||a.sal-b.sal).slice(0,24);
   const body=L.length?`<div class="sf-tw"><table class="sf-t fdp-t"><thead><tr><th>이름</th><th>나이</th><th>출신</th><th title="${esc(FRT_D[d].l)}에서 낼 능력">능력</th><th>연봉</th><th></th></tr></thead><tbody>${L.map(x=>{ const c=x.c, dd=cur?x.ab-frtAb(cur,d):null;
-      return `<tr><td>${esc(c.name)}${c.ob!=null?' <span class="pill">OB</span>':''}</td><td>${c.age}</td><td class="wrap">${esc(c.car)}${frtExp(c)?` · 프런트 ${frtExp(c)}년`:''}</td><td>${frtAbCell(x.ab)}${dd!=null?` <span class="small ${dd>0?'good':dd<0?'bad':'muted'}">${dd>0?'+':''}${dd}</span>`:''}</td><td>${money(x.sal)}</td><td><button type="button" class="btn small primary" data-a="frtHire" data-v="${esc(c.id)}">${yrs}년 계약</button></td></tr>`; }).join('')}</tbody></table></div>`:'<p class="muted">지금 후보가 없습니다. 매달 초 새 후보가 들어옵니다.</p>';
+      return `<tr><td><span class="nolink">${esc(c.name)}</span>${c.ob!=null?' <span class="pill">OB</span>':''}</td><td>${c.age}</td><td class="wrap">${esc(c.car)}${frtExp(c)?` · 프런트 ${frtExp(c)}년`:''}</td><td>${frtAbCell(x.ab)}${dd!=null?` <span class="small ${dd>0?'good':dd<0?'bad':'muted'}">${dd>0?'+':''}${dd}</span>`:''}</td><td>${money(x.sal)}</td><td><button type="button" class="btn small primary" data-a="frtHire" data-v="${esc(c.id)}">${yrs}년 계약</button></td></tr>`; }).join('')}</tbody></table></div>`:'<p class="muted">지금 후보가 없습니다. 매달 초 새 후보가 들어옵니다.</p>';
   const seg=`<span class="seg">${[1,2,3].map(y=>`<button type="button" data-a="foYrs" data-v="${y}" class="${yrs===y?'on':''}">${y}년</button>`).join('')}</span>`;
   return csec(`${esc(FRT_D[d].l)} ${r==='h'?'팀장':'팀원'} 후보 <em>${L.length}명</em> ${hiI('은퇴한 선수(OB)는 우리 프런트에서 일하는 사람과 프런트의 길을 택한 무소속 은퇴 선수가 나옵니다. 매달 초 경력직 후보가 일부 바뀝니다. 해임·계약 만료된 사람도 이 명단에 돌아옵니다.')}`,body,seg); }
 function frtView(){ if(G.unemp)return csec('프런트','<p class="muted">구단을 맡고 있지 않습니다.</p>');
