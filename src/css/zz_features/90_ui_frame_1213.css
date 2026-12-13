@@ -191,6 +191,10 @@
      inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;
    }
    #app :is(a.pl,a.ml,a.tl,.lnk)::after{pointer-events:none!important}
+   /* Wrap inline team links and manager role help with enough leading
+      to keep the next line's hit area outside the preceding link. */
+   #app .kbn-m>b{line-height:calc(var(--h-icon) + var(--space-1))!important}
+   #app .mgrc li button.hi-i{margin-block:calc((var(--h-ctl) - var(--h-tag)) / 2)!important}
    #app .roster-heading .rcnt-tog::before{inset-inline:0!important}
    #app .roster-list .rh-foot>.btn{--h-ctl:var(--h-touch)}
    :is(#app,#sheet) :is(.seg.ptabs,.seg.trn-seg,.seg.am-seg){overflow-y:hidden!important}
