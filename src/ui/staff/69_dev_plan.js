@@ -130,7 +130,7 @@ function bpenCard(p){ if((p.role==='SP'||depth(G.user).sp.some(x=>x.id===p.id))&
 Object.assign(A,{ bproleSet(v){ const [id,k]=v.split(':'); const t=bproleSet(+id,k); UI.bpMsg=t?{id:+id,t}:null; save(); if(UI.sheet!=null)renderSheet(); render(); } });
 Object.assign(A,{ proleSet(v){ const [id,k]=v.split(':'); const t=proleSet(+id,k); UI.roleMsg=t?{id:+id,t}:null; if(UI.mail!=null&&t)toast(t); save(); if(UI.sheet!=null)renderSheet(); render(); } });
 /* 수비 위치(선수 화면 능력 탭 정보, 육성 탭 전환 훈련): 자리별 숙련도와 수비 평가, 전환 훈련 */
-/* FM처럼 세로로 본 야구장 위에 수비 위치를 점으로: 주 포지션은 큰 점, 익힌 자리는 평가 색, 못 맡는 자리는 흐린 점 */
+// The compact roster report also uses this diamond and its field coordinates.
 /* 상자가 가로로 넓어 구장도 가로로 넓힌 비율(가로 1.45배)로 그린다. 점·글자는 원형 그대로 */
 const PFX=x=>150+(x-100)*1.45;
 const POS_XY=Object.fromEntries(Object.entries({C:[100,201],'1B':[139,141],'2B':[119,115],SS:[81,115],'3B':[61,141],LF:[52,66],CF:[100,40],RF:[148,66]}).map(([k,[x,y]])=>[k,[PFX(x),y]]));
@@ -140,11 +140,29 @@ const POS_FIELD=(()=>{ const X=PFX, d=(pts)=>pts.map(([x,y],i)=>`${i?'L':'M'}${X
 <g clip-path="url(#pff)"><rect width="300" height="222" fill="url(#pfg)"/><rect width="300" height="222" fill="url(#pfs)"/><path d="M${X(12)} 100 A${R} 88 0 0 1 ${X(188)} 100" fill="none" stroke="url(#pfe)" stroke-width="12" opacity=".85"/><ellipse cx="150" cy="150" rx="${47*1.45}" ry="47" fill="url(#pfe)"/><path d="${d([[100,182],[130,152],[100,122],[70,152]])}" fill="url(#pfg)"/><path d="${d([[100,182],[130,152],[100,122],[70,152]])}" fill="url(#pfs)"/></g>
 <path d="M${X(12)} 100 A${R} 88 0 0 1 ${X(188)} 100" fill="none" stroke="#2b4e3a" stroke-width="3"/><path d="M150 188 L${X(12)} 100 M150 188 L${X(188)} 100" stroke="#f1ece0" stroke-width="1.2"/><path d="${d([[100,188],[134,154],[100,120],[66,154]])}" fill="none" stroke="#f1ece0" stroke-width=".9" opacity=".8"/>
 <ellipse cx="150" cy="186" rx="12" ry="9" fill="url(#pfe)"/><ellipse cx="150" cy="152" rx="8" ry="6" fill="url(#pfe)"/><rect x="148" y="150.5" width="4" height="1.2" fill="#fff"/>${[[134,154],[100,120],[66,154]].map(([x,y])=>`<rect x="${X(x)-2.6}" y="${y-2.6}" width="5.2" height="5.2" fill="#fff" transform="rotate(45 ${X(x)} ${y})"/>`).join('')}<path d="M147.5 186.5h5v2l-2.5 2-2.5-2z" fill="#fff"/>`; })();
-function posFieldBox(p){ const hid=hideOvr(p), v=versOf(p);
-  const dots=POS_F.map(k=>{ const [x,y]=POS_XY[k], main=p.pos===k, e=posExp(p,k), ok=main||e>=50, val=ok&&!hid?clamp(r5(defAt(p,k)+hn('pf'+k,p.id)*2),20,80):null;
-    const r=main?13:ok?11:6.5, fill=val!=null?rcol(val):e>0?'#5b6b79':'#2b3844';
-    return `<g class="pfd${main?' main':ok?' ok':''}"><title>${POSK[k]}${main?' (주 포지션)':''}${val!=null?' · 수비 '+dvG(val):e>0?' · 익히는 중 '+Math.round(e):' · 경험 없음'}</title>${main?`<circle cx="${x}" cy="${y}" r="${r+4}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>`:''}<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${main?'#fff':'#0b1014'}" stroke-width="${main?2:1.2}" ${val==null?'opacity=".8"':''}/>${val!=null?`<text x="${x}" y="${y+3.6}" text-anchor="middle" class="pfd-v">${dvG(val)}</text>`:''}<text x="${x}" y="${y+r+9}" text-anchor="middle" class="pfd-l">${POSS[k]}</text></g>`; }).join('');
-  return `<section class="card pf-posfield"><div class="row between"><h3>${navIco('target')}수비 위치</h3><span class="small muted">다재다능 ${hid?'?':dvGrade(v)}</span></div><svg viewBox="0 0 300 222" class="pf-field" role="img" aria-label="수비 위치" preserveAspectRatio="xMidYMid meet">${POS_FIELD}${dots}</svg><p class="small muted keep">${p.use&&p.use.y===G.year&&p.use.g?'1군 '+esc(useText(p))+' · ':''}큰 점이 주 포지션</p></section>`; }
+// Keep the inbox drawing unchanged. Player names and scores are HTML so
+// reducing the height of the field never scales the type down with the SVG.
+const PF_TURF=POS_FIELD.replace(/(id="|#)pf([gesf])(?=[")])/g,'$1pf-map-$2');
+const PF_ZONES={CF:[50,12],LF:[18,27],RF:[82,27],SS:[32,49],'2B':[68,49],'3B':[18,70],'1B':[82,70],C:[50,87]};
+function posFieldBox(p){
+  const hid=hideOvr(p),v=versOf(p),labels=[];
+  const spots=POS_F.map(k=>{
+    const [x,y]=PF_ZONES[k],main=p.pos===k,e=posExp(p,k),ok=main||e>=50;
+    const val=ok&&!hid?dvG(clamp(r5(defAt(p,k)+hn('pf'+k,p.id)*2),20,80)):null;
+    const detail=val!=null?'수비 '+val:hid?'평가 미확인':e>0?'익히는 중 '+Math.round(e):'경험 없음';
+    const tip=POSK[k]+(main?' (주 포지션)':'')+' · '+detail;
+    labels.push(tip);
+    return `<span class="pf-place${main?' is-main':''}${ok?' ready':''}" style="--px:${x}%;--py:${y}%" title="${esc(tip)}">
+      ${POSS[k]}${val!=null?`<b style="color:${ratingTextInk(val)}">${val}</b>`:''}</span>`;
+  }).join('');
+  return `<section class="card pf-posfield">
+    <div class="row between"><h3>${navIco('target')}수비 위치</h3><span class="small muted">다재다능 ${hid?'?':dvGrade(v)}</span></div>
+    <div class="pf-diamond" role="img" aria-label="${esc(labels.join(', '))}">
+      <svg viewBox="0 0 300 222" aria-hidden="true" preserveAspectRatio="none">${PF_TURF}</svg>${spots}
+    </div>
+    <p class="small muted keep">${p.use&&p.use.y===G.year&&p.use.g?'1군 '+esc(useText(p))+' · ':''}흰 테두리가 주 포지션</p>
+  </section>`;
+}
 function posCard(p,info){ const own=p.team===G.user&&!(p.joinY>G.year); const hid=hideOvr(p); const v=versOf(p); const C=p.pconv;
   const cells=POS_F.map(k=>{ const main=p.pos===k, e=posExp(p,k), ok=main||e>=50; const val=ok&&!hid?clamp(r5(defAt(p,k)+hn('pf'+k,p.id)*2),20,80):null;
     return `<div class="${main?'main':ok?'sub':''}${C&&C.pos===k?' conv':''}"><span>${POSS[k]}</span>${val!=null?rchipG(val):`<b class="rc q">${ok?'○':e>0?Math.round(e):'-'}</b>`}<i>${main?'주':ok?`숙련 ${Math.round(e)}`:e>0?'익히는 중':''}</i></div>`; }).join('');

@@ -49,6 +49,47 @@ function inspectControls(){
   return [...new Set(list)];
 }
 
+function inspectPositionMap(){
+  const box=document.querySelector('#sheet .pf-pos-mini');
+  const player=G.players[window.reviewSeed.bat],source=[...box.childNodes];
+  const issues=[],bounds=n=>n.getBoundingClientRect();
+  function measure(key){
+    const field=box.querySelector('.pf-diamond');
+    if(!field){issues.push(key+' field missing');return;}
+    const r=bounds(field);
+    const marks=[...field.querySelectorAll('.pf-place')];
+    if(!field.ariaLabel?.includes('주 포지션')||marks.length!==8||field.querySelectorAll('.is-main').length!==1)
+      issues.push(key+' position labels');
+    for(const [i,marker] of marks.entries()){
+      const a=bounds(marker);
+      if(a.left<r.left-1||a.top<r.top-1||a.right>r.right+1||a.bottom>r.bottom+1)
+        issues.push(key+' marker outside '+marker.textContent.trim());
+      for(const next of marks.slice(i+1)){
+        const b=bounds(next);
+        if(Math.min(a.right,b.right)>Math.max(a.left,b.left)+.5&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+.5)
+          issues.push(key+' marker overlap '+marker.textContent.trim()+' '+next.textContent.trim());
+      }
+      const rating=marker.querySelector('b');
+      if(parseFloat(getComputedStyle(marker).fontSize)<11||rating&&parseFloat(getComputedStyle(rating).fontSize)<12)
+        issues.push(key+' unreadable grade');
+    }
+    for(const n of field.querySelectorAll('[fill^="url("],[clip-path]')){
+      const ref=(n.getAttribute('clip-path')||n.getAttribute('fill')).match(/#([\w-]+)/);
+      if(ref&&!field.querySelector('#'+ref[1]))issues.push('missing paint '+ref[1]);
+    }
+  }
+  try{
+    measure('starter');
+    const sample={...player,pos:'C',pexp:Object.fromEntries(POS_F.map(k=>[k,92]))};
+    box.innerHTML=posFieldBox(sample);
+    measure('all');
+    if(box.querySelectorAll('.pf-place b').length!==8)issues.push('missing grade');
+    box.innerHTML=posFieldBox({...sample,prospect:true});
+    if(box.querySelector('.pf-place b')||/수비 \d/.test(box.querySelector('.pf-diamond').ariaLabel))issues.push('hidden grade disclosed');
+  }finally{box.replaceChildren(...source);}
+  return issues;
+}
+
 async function main(){
  const app=await reviewBrowser('index.html'),out=process.env.SHOT_DIR;
  if(out)fs.mkdirSync(out,{recursive:true});
@@ -153,6 +194,10 @@ async function main(){
       check((await q('#sheet .pf-attributes .ui-metric.dom').allTextContents()).some(t=>t.includes(expect)),type+' key ability');
       check(await select.inputValue()===choice,type+' focus not retained');
       assert.deepEqual(await q('#sheet .pf-attribute-row .pf-score').allTextContents(),old);
+      if(type==='bat'&&w>=1100){
+        const posIssues=await p.evaluate(inspectPositionMap);
+        check(!posIssues.length,posIssues.join(', '));
+      }
       await capture('roles-'+type);
       await select.selectOption('');await settle(320);
       check(!await q('#sheet .pf-attributes .dom').count(),type+' focus clear');

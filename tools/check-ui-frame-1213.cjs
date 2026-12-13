@@ -138,6 +138,14 @@ function inspectFrame([route,variant]){
     const axes=v=>Array.from({length:6},(_,i)=>['분야'+i,v+i,v+i,'54~64']);
     check(profileRadar(axes(1))===profileRadar(axes(90)),'chart discloses estimate beyond visible range');
     check(all('.pf-attributes .ui-metric').length>=10,'missing attribute rows');
+    for(const e of all('.pf-board .pf-attributes .ui-metric>span:first-child')){
+      const css=getComputedStyle(e),height=e.getBoundingClientRect().height;
+      check(parseFloat(css.fontSize)>=14,'small attribute label '+e.textContent+' '+css.fontSize);
+      check(e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=height+1,'attribute name clipped '+e.textContent+' '+[e.scrollWidth,e.clientWidth,e.scrollHeight,height]);
+    }
+    for(const e of all('.pf-attributes .ui-metric:not(.text) .pf-score')){
+      check(parseFloat(getComputedStyle(e).fontSize)>=16,'small grade '+e.textContent);
+    }
     const flag=one('.pf-screen .ui-flag');
     check(flag.dataset.iso===(route==='player:foreign'?'us':'kr')&&getComputedStyle(flag).backgroundImage!=='none','profile flag');
     if(route!=='player:foreign'&&pc){
