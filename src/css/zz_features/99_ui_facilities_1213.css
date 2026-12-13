@@ -285,6 +285,22 @@
  #app .campc .cp-stage :is(.campst,.cppanel){min-width:0;margin:0}
  #app .campc .campst{background:var(--fr-head)}
  #app .campc .cp-info{min-width:0}
+ #app .campc .cp-stage>.cpchips{grid-column:1/-1;order:-1;min-width:0;margin:0}
+ @media(min-width:1500px){
+   /* Pair the existing counts with the legend. Keep the map and inspector aligned on top. */
+   #app .campc .cp-stage{grid-template-rows:max-content 1fr}
+   #app .campc .cp-stage>.campst{grid-row:1/3}
+   #app .campc .cp-stage>.cp-info{grid-area:1/2}
+   #app .campc .cp-stage>.cpchips{
+     grid-area:2/2;order:0;display:grid;gap:var(--space-2);
+     grid-template-columns:repeat(2,minmax(0,1fr));font-variant-numeric:tabular-nums;
+   }
+   #app .campc .cpchips .chip{
+     display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+     min-width:0;min-height:var(--h-toolbar);gap:var(--space-1);overflow-wrap:anywhere;
+   }
+   #app .campc .cpchips .cp-build{grid-column:1/-1;justify-content:flex-start}
+ }
  #app .campc .cp-info .cpleg{margin:var(--space-2) 0 0;overflow-wrap:anywhere}
  #app .campc .cppanel{padding:var(--space-2);gap:var(--space-2);font-variant-numeric:tabular-nums}
  #app .campc .cp-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1)}
@@ -307,6 +323,7 @@
    #app .campc .cp-stage{grid-template-columns:minmax(0,1fr) minmax(238px,46%)}
    /* In the paired workspace let the map and inspector lead. All the
       counters and construction notices follow in the same scrollport. */
+   #app .campc .cp-stage>.cpchips{order:0}
    #app .campc>.ws-scroll:has(>.cp-stage){display:flex;flex-direction:column}
    /* Each child must occupy its full height even when the deck is shorter
       than the map. A zero-minimum grid track let the legend cover the bus. */

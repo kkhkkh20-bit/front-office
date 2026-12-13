@@ -230,7 +230,7 @@ async function exercise(app,w){
       await act(page.locator('nav.bnav [data-a=tab][data-v=inbox]'));
       assert.equal(await page.evaluate(()=>UI.tab),'inbox','inbox unread counter blocked navigation');
     }
-    if(w===1366||w===390||w===844||w===568){
+    if(w===1366||w===390||w===844||w===568||w===1920){
       await page.evaluate(()=>{
         for(const k of FACK)G.fac.it[k]=facMax(k);
         G.fac.bld={};G.bus=2;UI.cz=null;UI.cpSel=null;UI.it.cmap='home';
@@ -242,12 +242,18 @@ async function exercise(app,w){
         const end=Math.max(...[...stage.children].map(e=>rect(e).bottom));
         // old→new: the legend follows the inspector in its column. It must clear the map and controls at every zoom.
         const key=stage.querySelector('.cpleg'),panel=stage.querySelector('#cppanel');
-        if(!key||!panel)return false;
-        const k=rect(key),map=rect(m);
+        const counts=stage.querySelector('.cpchips');
+        if(!key||!panel||!counts||stage.closest('.campc').querySelectorAll('.cpchips').length!==1)return false;
+        const k=rect(key),map=rect(m),c=rect(counts),rows=[...counts.querySelectorAll('.chip:not(.cp-build)')];
+        if(rows.length!==6||rows.some(n=>!rect(n).width||!rect(n).height||n.scrollWidth>n.clientWidth+1))return false;
+        if(c.left<rect(stage).left-1||c.right>rect(stage).right+1)return false;
+        if(innerWidth>=1500){
+          if(c.left<map.right-1||c.top<k.bottom-1||rect(rows[0]).right>rect(rows[1]).left+1)return false;
+        }else if(c.bottom>map.top+1&&c.top<Math.max(k.bottom,map.bottom)-1)return false;
         return k.width>0&&k.height>0&&k.top>=rect(panel).bottom-1&&
           (k.left>=map.right-1||k.top>=map.bottom-1)&&k.right<=rect(stage).right+1&&
           rect(stage).bottom>=Math.max(k.bottom,end)-1;
-      }),'legend or next section overlaps the map controls');
+      }),'missing counts or overlapping map, legend or controls');
       const openMap=async key=>{
         assert(await map.evaluate(m=>{faceImageRefresh();return m.isConnected;}),'late portrait interrupted map input');
         await checkStage();
@@ -371,7 +377,7 @@ async function exercise(app,w){
       await check('campus links');
     }
     assert.deepEqual(errors,[]);assert.deepEqual(faults,[]);
-    console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase, campus navigation on 390/568/844/1366');
+    console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase, campus navigation on 390/568/844/1366/1920');
   }catch(e){
     console.error('FAIL',w,String(e.stack||e).slice(0,610),errors.slice(0,3),faults.slice(0,10));
     await capture('failed');process.exitCode=1;
