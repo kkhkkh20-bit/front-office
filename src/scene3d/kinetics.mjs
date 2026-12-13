@@ -33,23 +33,25 @@ function path(keys){
 // Right-handed model space, in metres from the rubber. Handedness and body
 // height are applied by the actor's transform. The set, leg lift, drive,
 // stride, block and trail leg recovery use the same release time as the clip.
+// Leave room to flex the knee on the downhill plant. The rear cleat has
+// to take the weight well before the stride foot can lift for recovery.
 const hips=path([
- [0,-.069,.941,.05],[.155,-.068,.929,-.022],[.257,-.048,.943,-.045],
- [.34,-.041,.908,.014],[.505,-.044,.791,.31],[.645,-.025,.659,.68],
- [.72,-.008,.666,.756],[.79,.018,.683,.846],[.91,.039,.74,.988],
- [1.11,.053,.796,1.139],[1.26,.03,.856,1.21],[1.48,.02,.831,1.136]
+ [0,-.069,.928,.05],[.155,-.068,.922,-.022],[.257,-.048,.943,-.045],
+ [.34,-.041,.908,.014],[.505,-.044,.791,.31],[.645,-.025,.643,.68],
+ [.72,-.008,.631,.756],[.79,.018,.648,.846],[.91,.039,.74,.988],
+ [1.11,.053,.792,1.139],[1.26,.03,.799,1.21],[1.48,.02,.785,1.136]
 ]);
 const lead=path([
- [0,-.069,.088,.30],[.077,-.09,.181,.30],[.175,-.248,.419,.19],[.27,-.331,.563,.123],
+ [0,-.069,.070,.30],[.077,-.09,.181,.30],[.175,-.248,.419,.19],[.27,-.331,.563,.123],
  [.356,-.283,.475,.214],[.49,-.127,.222,.738],[.587,.003,.084,1.188],
- [.645,.092,-.013,1.348],[1.19,.092,-.013,1.348],
- [1.334,.154,.112,1.259],[1.463,.188,.012,1.062]
+ [.645,.092,-.019,1.348],[1.283,.092,-.019,1.348],
+ [1.363,.154,.083,1.259],[1.463,.188,.005,1.062]
 ]);
 const pivot=path([
- [0,-.069,.092,-.12],[.50,-.069,.092,-.12],[.612,-.072,.103,-.003],
+ [0,-.069,.083,-.12],[.50,-.069,.083,-.12],[.612,-.072,.103,-.003],
  [.687,-.094,.131,.128],[.79,-.146,.179,.299],[.94,-.151,.66,.429],
- [1.013,-.196,.698,.625],[1.137,-.249,.387,1.092],[1.267,-.234,-.02,1.46],
- [1.48,-.234,-.02,1.46]
+ [1.013,-.196,.698,.625],[1.137,-.249,.387,1.092],[1.254,-.234,-.028,1.46],
+ [1.48,-.234,-.028,1.46]
 ]);
 const slots={
  overhand:[-.208,.422,.414],
@@ -111,13 +113,13 @@ export function createKinetics({bone,modelPos,modelQ,rotModelQ,limbIK,headLook,t
     const hp=bone(a,'Hips');
     // Step back with the throwing-side foot, then bring the lead foot in.
     // The two contacts overlap briefly as weight moves across the rubber.
-    const right=ease(t,.023,.492),left=ease(t,.379,.84),turn=ease(t,.19,.92);
-    const plant=ease(t,.735,.983);
+    const right=ease(t,.023,.454),left=ease(t,.439,.814),turn=ease(t,.19,.92);
+    const plant=ease(t,.798,.983);
     hp.position.copy(hips(1.48)).lerp(hips(0),ease(t,.015,.985));
     hp.position.y-=.068*Math.sin(t*Math.PI)**2;
     hp.position.x+=.049*Math.sin(t*2*Math.PI);
     const lf=lead(1.48).lerp(lead(0),left);
-    const rf=pivot(1.48).lerp(v(-.17,.078,.357),right).lerp(pivot(0),plant);
+    const rf=pivot(1.48).lerp(v(-.17,.064,.357),right).lerp(pivot(0),plant);
     rf.y+=.126*Math.sin(Math.PI*right)+.061*Math.sin(Math.PI*plant);
     lf.y+=.102*Math.sin(Math.PI*left);
     const bend=unit(-.18-.81*turn,.125,1-.64*turn);

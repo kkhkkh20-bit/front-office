@@ -30,7 +30,7 @@ module.exports=async function checkBroadcast(page){
    castJump(0,false);
    trace.push([s.traceOn,castPref('trace'),toggle.getAttribute('aria-pressed')==='true',!!s.trail.visible]);
   }
-  const release=[],gaps=[];
+  const release=[],gaps=[],footfalls=[];
   try{
    for(const hand of ['우','좌']){
     p.bt=hand;castJump(0,false);
@@ -48,18 +48,43 @@ module.exports=async function checkBroadcast(page){
     }
    }
    const pitcher=[...s.actors.values()].find(a=>a.pitcher);
+   // Sample the actual skinned spikes. Joint height alone misses a lifted
+   // sole when an extended knee cannot reach its target on the slope.
+   const shoes=pitcher.model.getObjectByName('Cleats'),v=shoes.position.clone();
+   function groundGap(){
+    pitcher.root.updateMatrixWorld(true);
+    let gap=Infinity;
+    for(let i=0;i<shoes.geometry.attributes.position.count;i++){
+     shoes.getVertexPosition(i,v);shoes.localToWorld(v);
+     const y=.254-Math.hypot(Math.max(0,Math.abs(v.x)-.76),Math.max(0,Math.abs(v.z-18.71)-.43))/12;
+     gap=Math.min(gap,v.y-y);
+    }
+    return gap;
+   }
+   const scale=pitcher.root.scale.clone();
    for(const name of ['overhand','three_quarter','sidearm','submarine']){
+    try{
+     for(const height of [165,187,206]){
+      pitcher.root.scale.setScalar(height/182);
+      for(const t of [0,.26,.57,.645,.74,.79,.91,1.14,1.22,1.24,1.26,1.28,1.32,1.46]){
+       Match3D.posePreview('pitcher','pitch_'+name+'_stretch',t);
+       footfalls.push({name,t,height,gap:groundGap()});
+      }
+     }
+    }finally{pitcher.root.scale.copy(scale);}
     Match3D.posePreview('pitcher','pitch_'+name+'_stretch',.79);
     release.push(pitcher.releaseGrip.getWorldPosition(pitcher.root.position.clone()).y);
    }
   }finally{p.bt=side;castJump(0,false);}
-  return {ready,defense,switchSide,bottom,seek,lenses,trace,release,gaps,renderErrors:s.renderErr||0};
+  return {ready,defense,switchSide,bottom,seek,lenses,trace,release,gaps,footfalls,renderErrors:s.renderErr||0};
  });
  for(const key of ['ready','defense','switchSide','bottom','seek'])assert.equal(results[key],true,key);
  assert.deepEqual(results.lenses,['plate','wide','hitter','broadcast','park'].map(v=>[v,v,v]));
  assert.deepEqual(results.trace,[[true,true,true,false],[false,false,false,false],[true,true,true,false]]);
  assert.equal(results.renderErrors,0);
  assert.ok(results.release.every((h,i,a)=>h>.55&&h<2.2&&(!i||h<a[i-1]-.05)),JSON.stringify(results.release));
+ for(const f of results.footfalls)assert.ok(Math.abs(f.gap)<.008,JSON.stringify(f));
+ console.log('Mound contact for four deliveries and three player heights passed',results.footfalls.length);
  for(const p of results.gaps)assert.ok(p.duration>1&&p.mirrored===(p.hand==='좌')&&p.error<.038,JSON.stringify(p));
  const mm=Math.ceil(1000*Math.max(...results.gaps.map(p=>p.error)));
  console.log(`Broadcast views, badge/side, seek, four release heights and ${results.gaps.length} bat contacts (gap ≤ ${mm} mm) passed`);
@@ -71,6 +96,26 @@ module.exports=async function checkBroadcast(page){
 async function checkLabels(page){
  for(const [width,height] of [[1024,614],[390,844]]){
   await page.setViewportSize({width,height});
+  // A weekly cut starts with real game data before the next park is ready.
+  const loading=await page.evaluate(()=>{
+   const host=document.getElementById('cs-3d'),state=host.dataset.state;
+   const panels=[...document.querySelectorAll('.md-field-body :is(.md-field-hud,.md-field-track,.cs-view-options)')];
+   const visible=n=>n.getClientRects().length&&getComputedStyle(n).visibility==='visible';
+   const seen=()=>panels.filter(visible).map(n=>n.className);
+   const before=seen(),checks=[];
+   try{
+    for(const phase of ['pending','loading']){
+     host.dataset.state=phase;
+     checks.push({phase,panels:seen(),lineup:!!visible(host.querySelector('.cs-prep'))});
+    }
+   }finally{host.dataset.state=state;}
+   return {before,checks,restored:seen()};
+  });
+  for(const phase of loading.checks){
+   assert.ok(phase.lineup,JSON.stringify({width,phase}));
+   assert.deepEqual(phase.panels,[],JSON.stringify({width,phase}));
+  }
+  assert.deepEqual(loading.restored,loading.before);
   for(const view of ['broadcast','plate','wide','park'])for(const hand of ['우','좌']){
    await page.evaluate(({hand,view})=>{
     const p=G.players[G.games[0].pbp[0][1]],original=p.bt;

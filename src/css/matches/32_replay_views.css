@@ -225,6 +225,11 @@
  html.cast-page-open #sheet .cast.match-dashboard[data-view="data"] .md-center{overflow:auto}
  html.cast-page-open #sheet .cast.match-dashboard[data-view="data"] :is(.md-top-grid,.md-play-grid){min-height:330px}
 }
+/* Between games the new diamond already has live data while the lineup
+   card still fills the field. Keep the two overlays off its player names. */
+.cast.match-dashboard .md-field-body:has(.cs-3d:is([data-state="pending"],[data-state="loading"]))
+ :is(.md-field-hud,.md-field-track,.cs-view-options,.cs-mgr,.cs-sit){visibility:hidden}
+
 /* Opening match-up and the short lower third before each highlight. */
 .cast.match-dashboard .md-field-body:has(.cs-bn.on.vs)>:is(.md-field-hud,.md-field-track),
 .cast.match-dashboard .md-field-body:has(.cs-bn.on.vs) :is(.cs-3d-labels,.cs-view-options,.cs-mgr,.cs-sit),

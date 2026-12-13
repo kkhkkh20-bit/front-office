@@ -263,9 +263,10 @@ function gloveTuck(a,w){if(w<=0)return;const sp=boneByName(a,'Spine2'),ua=boneBy
 /* 세트 포지션(사용자 11-12 참고 사진): 투구판에 옆으로 서서 무릎은 살짝만 굽히고(축발 15°·앞발 12°), 두 발은 0.42m, 글러브와 공은 가슴 앞에 모으고 고개는 홈을 본다.
    투구 사이 대기 자세(pitcher_set)는 그대로, 세트 투구(stretch)는 다리를 들기 시작하면서 원래 동작으로 넘긴다 */
 const kinetics=createKinetics({bone:boneByName,modelPos,modelQ,rotModelQ,limbIK,headLook,toModel});
-export const SET_POS={kneePivot:15,kneeLead:12,stance:.42,hipShare:.4,handUp:-.2,handFwd:.256,legOut:[.1,.3],handOut:[.195,.346]};
+// The planted lead cleat sits downhill from the flat pitching rubber.
+export const SET_POS={kneePivot:15,kneeLead:12,stance:.42,leadDrop:.016,hipShare:.4,handUp:-.2,handFwd:.256,legOut:[.1,.3],handOut:[.195,.346]};
 function pitcherSet(a,wl,wh){const F=bodyFrame(a),hips=boneByName(a,'Hips'),lf=boneByName(a,'LeftFoot'),rf=boneByName(a,'RightFoot');if(!F||!hips||!lf||!rf)return;const P=SET_POS,k=F.k;
- if(wl>0){const L=modelPos(a,lf,new T.Vector3()),R=modelPos(a,rf,new T.Vector3()),dir=L.clone().sub(R).setY(0),dist=dir.length();dir.normalize();const Lt=L.clone().lerp(R.clone().addScaledVector(dir,P.stance*k).setY(L.y),wl);
+ if(wl>0){const L=modelPos(a,lf,new T.Vector3()),R=modelPos(a,rf,new T.Vector3()),dir=L.clone().sub(R).setY(0),dist=dir.length();dir.normalize();const Lt=L.clone().lerp(R.clone().addScaledVector(dir,P.stance*k).setY(L.y-P.leadDrop),wl);
   {const Hm=modelPos(a,hips,new T.Vector3()),tg=R.clone().addScaledVector(dir,P.hipShare*P.stance*k),dx=(tg.x-Hm.x)*wl,dz=(tg.z-Hm.z)*wl;hips.position.x+=dx;hips.position.z+=dz;} /* 골반은 축발에서 앞발 쪽 40% 위(체중이 뒤에 조금 더) */
   let lift=Infinity;for(const [side,foot,knee] of [['Right',R,P.kneePivot],['Left',Lt,P.kneeLead]]){const up=boneByName(a,side+'UpLeg'),kn=boneByName(a,side+'Leg'),ft=boneByName(a,side+'Foot'),H=modelPos(a,up,new T.Vector3()),K=modelPos(a,kn,new T.Vector3()),Fp=modelPos(a,ft,new T.Vector3()),l1=H.distanceTo(K),l2=K.distanceTo(Fp),d=Math.sqrt(l1*l1+l2*l2+2*l1*l2*Math.cos(knee*Math.PI/180)),hz=Math.hypot(H.x-foot.x,H.z-foot.z);if(d>hz)lift=Math.min(lift,foot.y+Math.sqrt(d*d-hz*hz)-H.y);}
   if(Number.isFinite(lift)&&lift>0)hips.position.y+=lift*wl;legIK(a,'Right',R);legIK(a,'Left',Lt);}
