@@ -578,3 +578,5 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - Base 588bc9685. Five fixes ec84eb3a4, sparse XLSX cells 7a077a35f. [Reproduction, captures and verification](review2-records-1213.md). No migration or deployment. Older restore index entries remain untouched.
 - Serial builds/static, review2-rec 12-13 (6 + 1), split-site browser, bulk editor browser and rule, roster-easy (14), player screens (3), 12-11 (133), full world/RNG and direct same-output (3×5) passed. 11-09b initially 36/38. Both failures reproduced on main, then passed separately with restored FA fixtures. Extra spreadsheet fix followed engine checks and passed its own builds/static, regression and XLSX/CSV browser checks.
+
+- 2026-12-13 main-green2-1213-ready e72c1a3f5 — rule fixtures, migration, trade previews and settlement rollback. Builds/static, shards 1–30, 11-09b and direct quick/FULL against 84c741994 passed. Stopped on request before 31/32 finished. Baseline unchanged. See main-green2-1213.md.
