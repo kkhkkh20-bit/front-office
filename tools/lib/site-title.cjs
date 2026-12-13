@@ -115,8 +115,10 @@ function prepareTitle(scripts, fontURL) {
   const continueButton = shell.querySelector('[data-a="tsCont"]');
   const newButton = shell.querySelector('[data-v="mode"]');
   try {
-    const meta = JSON.parse(localStorage.getItem('danjang-meta') || 'null');
-    const slots = meta?.slots || {};
+    const raw = localStorage.getItem('danjang-meta');
+    let meta;
+    try { meta = JSON.parse(raw); } catch { /* Numbered local saves can still be recovered by the game. */ }
+    const slots = meta?.slots && !Array.isArray(meta.slots) ? meta.slots : {};
     // Bind the displayed save before the game bundle loads. Reading storage keys
     // avoids loading large slot bodies into the lightweight title page.
     const keys = new Set(Object.keys(localStorage));
