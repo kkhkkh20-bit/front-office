@@ -185,7 +185,7 @@ function inboxView(){
      옵션 ▾ menu at the top-right of the mail list; 결정할 일 is the right-pane card on PC and the first menu item on phones */
   let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; bar+=ibPriorityRow(); UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
   const DL=ibDecideList(); /* 12-06 (cafe): 결정할 일 and 모두 읽음 are two visible buttons next to 옵션 (phone and PC); the rest stays in the menu */
-  const quick=`${DL.length?`<button type="button" class="ibx-q ibx-q-dec" data-a="ibDecideGo" title="결정이 필요한 소식으로">결정할 일 ${DL.length}건${ibDue(DL[0])!=null?` · D-${Math.max(0,ibDue(DL[0])-G.day)}`:''}</button>`:''}${unread>0?`<button type="button" class="ibx-q ibx-q-all" data-a="readAll" title="안 읽은 소식을 모두 읽음으로">모두 읽음</button>`:''}`;
+  const quick=`${DL.length?`<button type="button" class="ibx-q ibx-q-dec" data-a="ibDecideGo" title="결정이 필요한 소식으로">결정할 일 ${DL.length}건${ibDue(DL[0])!=null?` · D-${Math.max(0,ibDue(DL[0])-G.day)}`:''}</button>`:''}${(UI._ibOptDays||0)>1?`<button type="button" class="ibx-q ibx-q-fold" data-a="ibFoldOld" title="최신 날짜만 펴 두고 지난 날짜를 접습니다">${UI._ibOptFold?'날짜 펼치기':'날짜 접기'}</button>`:''}${unread>0?`<button type="button" class="ibx-q ibx-q-all" data-a="readAll" title="안 읽은 소식을 모두 읽음으로">모두 읽음</button>`:''}`; /* owner 12-14: date folding visible next to 모두 읽음 */
   const active=[UI.mfFrom,UI.mfUnread?'안 읽음':''].filter(Boolean).join(' · ');
   const opt=`<header class="ibx-og ui-bar"><h3>소식 목록</h3><div class="ui-tools">${quick}<button type="button" class="ibx-opt${active?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기${active?' · '+esc(active):''}">옵션${active?`<span> · ${esc(active)}</span>`:''}<i class="sec-dd"></i></button></div></header>`;
   const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
@@ -299,7 +299,7 @@ function digestMail(){ const D=G.dig; if(!D||!D.games||!D.games.length)return;
 function ibOptItems(){ const f=ibFilterKey(), L=ibFromList(f).slice(0,12), cur=UI.mfFrom, D=ibDecideList(), it=[];
   if(f==='all'&&G.mail.some(m=>m.injArchived))it.push({a:'mf',v:'default',l:'기본 목록으로 돌아가기'});
   if((UI._ibOptDays||0)>1)it.push({a:'ibFoldOld',v:'',l:(UI._ibOptFold?'날짜 모두 펼치기':'지난 날짜 접기')});
-  it.push({sep:1,l:'읽음'},{a:'mfUnread',v:'',l:'읽지 않음만',on:!!UI.mfUnread});
+  it.push({sep:1,l:'읽음'},{a:'mfUnread',v:'',l:'읽지 않음만',on:!!UI.mfUnread});it.push({a:'ibDelRead',v:'',l:'읽은 소식 지우기'});
   it.push({sep:1,l:'보낸이'},{a:'mfFrom',v:'',l:'모든 보낸이',on:!cur},...L.map(([k,n])=>({a:'mfFrom',v:k,l:`${k} ${n}`,on:cur===k})));
   if(cur&&!L.some(x=>x[0]===cur))it.push({a:'mfFrom',v:cur,l:cur,on:true});
   return it; }
