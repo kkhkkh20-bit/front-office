@@ -1,0 +1,45 @@
+/* Keep exactly one native vertical scroller under the controls. The generic
+   phone rule allows cards to grow or scroll again, trapping the last rows. */
+@layer frame {
+ #app main.ws-frame>.trait-book{
+   flex:1 1 0!important;min-height:0!important;min-width:0;overflow:hidden!important;
+ }
+ #app .trait-book-body{flex:1 1 0;min-height:0;overflow-y:auto;align-content:start}
+ @media(max-width:1099px){
+   #app main.ws-frame .roster-page .ws-panels>.roster-list:has(.rt-slot){
+     min-height:0!important;overflow:hidden!important;padding-block:0!important;
+   }
+   #app .roster-list:has(.rt-slot)>.ws-scroll{
+     flex:0 1 auto!important;min-height:0!important;min-width:0!important;overflow:auto!important;overscroll-behavior:contain;
+   }
+ }
+}
+
+/* A replaced SVG can paint beyond its grid track when its intrinsic size wins.
+   Fit the map to an explicit row. The level controls, key and table always
+   reserve their own height. Very short windows can scroll the left pane. */
+#app .scm-domestic{gap:var(--space-2,8px)}
+#app .scm-domestic>.scm-l{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2,8px);min-width:0}
+#app .scm-level{display:grid;gap:var(--space-1,4px);font-size:var(--fs-ctl);color:var(--muted);word-break:keep-all}
+#app .scm-level .ui-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-1,4px)}
+#app .scm-level h3{margin:0;color:var(--ink);font-size:var(--fs-title)}
+#app .scm-level .chips{display:flex;gap:2px;margin:0;flex:none}
+#app .scm-domestic .scm-map{gap:var(--space-1,4px);min-height:0;grid-template-columns:minmax(0,1fr)}
+#app .scm-domestic .scm-key{color:var(--muted);font-size:var(--fs-ctl);margin:0;line-height:var(--h-tag)}
+#app .scm-domestic .scm-key>span{display:inline-flex;align-items:center;white-space:nowrap}
+#app .scm-domestic .scm-key>span:last-child{color:var(--ink)}
+#app .scm-domestic .scm-tbl{width:100%;margin:0}
+@media(min-width:1100px){
+ #app .scm-domestic{grid-template-rows:minmax(0,1fr);overflow:hidden}
+ #app .scm-domestic>.scm-l{
+   grid-template-rows:auto minmax(min-content,1fr) auto;min-height:0;overflow:auto;scrollbar-width:thin;
+ }
+ #app .scm-domestic .scm-map{grid-template-rows:minmax(236px,1fr) auto;align-self:stretch}
+ #app .scm-domestic .scm-svg{contain:size;height:100%;width:100%;min-height:0;max-width:100%;max-height:100%;align-self:center}
+}
+@layer frame{
+ #app .scm-domestic>.card{padding:var(--space-2,8px)!important}
+ #app .scm-domestic :is(.scm-tbl,.scm-cov) :is(td,th){
+    padding:0 var(--space-1,4px)!important;height:var(--h-ctl)!important;line-height:var(--h-tag)!important;
+ }
+}

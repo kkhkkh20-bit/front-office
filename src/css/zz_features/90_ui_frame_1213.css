@@ -160,8 +160,6 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 /* 12-13 owner (390): no empty space above/below the roster table */
 @media(max-width:700px){
 #app .rcnt{padding:2px 8px!important;margin:0 0 4px!important}
-#app .roster-list{display:block!important;min-height:0!important;padding-top:4px!important}
-#app .roster-list .tw{flex:0 0 auto!important;min-height:0!important;height:auto!important}
 #app .roster-list table.rt tr.r2tr:empty,#app .roster-list table.rt tr.r2tr>td:empty{display:none}
 #app .roster-list .rh-foot{margin:6px 0 4px!important}
 }

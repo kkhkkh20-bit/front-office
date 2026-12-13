@@ -91,7 +91,7 @@ function traitBook(){
     }
   }
   return `<section class="ws-own trait-book" aria-label="특성 도감"><div class="trait-book-heading"><h2>특성 도감</h2><p>다른 구단 선수는 발견한 특성만 리그 보유자 수에 포함합니다.</p></div>
-    <div class="trait-book-body">${Object.entries(entries).map(([k,{n,own}])=>`<section class="card trait-book-card">
+    <div class="trait-book-body ui-scroll" role="region" aria-label="특성 목록" tabindex="0">${Object.entries(entries).map(([k,{n,own}])=>`<section class="card trait-book-card">
       <header><h3>${TRAIT_TEXT[k][0]}</h3><span>리그 ${n}명</span></header><div class="trait-body">${traitDescription(k)}
       <div class="trait-owners"><b>우리 구단 ${own.length}명</b>${own.map(p=>`<button type="button" class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`).join('')}</div></div>
     </section>`).join('')}</div></section>`;
