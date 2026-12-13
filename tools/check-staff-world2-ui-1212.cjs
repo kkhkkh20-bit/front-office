@@ -28,6 +28,9 @@ async function run() {
       });
       await page.route('https://**/*', route => route.abort());
       await page.goto(server.url);
+      // The site now presents the release notes on the first visit.
+      const news=page.locator('.tpn-w .tpn-ok');
+      if(await news.count())await news.click();
       await page.evaluate(() => window.fronttimeOpen());
       await page.waitForFunction(() => performance.getEntriesByName('fronttime-menu-ready').length > 0);
       await page.evaluate(() => {
@@ -79,7 +82,8 @@ async function run() {
       const career = page.locator('.cp-career');
       await career.getByRole('heading', {name:/연수 중인 예비 지도자/}).waitFor();
       const tabs = page.getByRole('navigation', {name:'스태프 시장'});
-      for (const label of ['감독', '코치', '스카우트', '분석원', '연수·경력']) {
+      // old→new: distinguish our staff pages from the four recruiting pools.
+      for (const label of ['감독 후보', '코치 후보', '스카우트 후보', '분석원 후보', '연수·경력']) {
         assert.equal(await tabs.getByRole('button', {name:label, exact:true}).count(), 1);
       }
       const body = await career.innerText();

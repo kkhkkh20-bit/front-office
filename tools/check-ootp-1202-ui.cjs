@@ -40,7 +40,13 @@ const FIXTURE=`(()=>{ localStorage.clear(); DEMO.on=false; withRng(1202,()=>{ _a
       check(lr.cells===lr.n*10&&lr.proj===lr.n&&lr.farm===lr.n&&lr.pros>0,width+': 리포트 네 칸 '+JSON.stringify(lr)); check(lr.teamLinks>=lr.n*3&&lr.playerLinks>0,width+': 구단·선수 이름 누르기');
       check(lr.q<lr.cells,width+': 스카우트가 본 칸은 순위로 표시 '+lr.q+'/'+lr.cells);
       await noOver(width+' 리그 리포트'); await noScroll(width+' 리그 리포트'); await shot('league-report');
-      for(let i=1;i<lr.pages;i++){ await p.locator('.ws-pages .ws-page').nth(i).click(); await p.waitForTimeout(150); await noOver(width+' 리그 리포트 '+(i+1)+'쪽'); await noScroll(width+' 리그 리포트 '+(i+1)+'쪽'); await shot('league-report-p'+(i+1)); }
+      // 12-04 old group buttons -> the visible report select drives the hidden buttons.
+      for(let i=1;i<lr.pages;i++){
+        const picker=p.locator('.ws-sel:visible').first();
+        await picker.selectOption(String(i));
+        assert.equal(await picker.inputValue(),String(i));
+        assert.equal(await p.locator('.ws-pages .ws-page').nth(i).getAttribute('aria-current'),'true');
+        await p.waitForTimeout(150); await noOver(width+' 리그 리포트 '+(i+1)+'쪽'); await noScroll(width+' 리그 리포트 '+(i+1)+'쪽'); await shot('league-report-p'+(i+1)); }
       check(!errors.length,width+': 페이지 오류 없음 '+errors.join(' | '));
       await ctx.close(); }
     console.log('OOTP 12-02 화면 점검 '+n+'개 통과');

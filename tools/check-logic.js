@@ -19038,7 +19038,11 @@ T('[12-10 의무 코치 능력 일치] 코치진과 의무부에 같은 기본 �
   const UI={}, A={}, esc=x=>String(x), avImg=()=>'', rowProxy=()=>'', tpill=()=>'', hiI=()=>'', rcol=()=>'', rchip=v=>'<b>'+dv(v)+'</b>';
   const sq3CoachTxt=()=>'', coachStudySummary=()=>'', coachStudyEntry=()=>'';
   const read=name=>__src1205k('src/ui/staff/'+name+'.js');
-  const renderers=eval(read('34_staff')+'\\n'+read('34e_med_staff')+'\\n;({coachTable,medDeptHtml})');
+  // 12-13 old standalone rows -> shared staff identity and numeric grade renderers.
+  // Include the same UI dependencies as the browser. Keep both exact score checks.
+  const common=__src1205k('src/ui/components/53_person_card.js'), core=__src1205k('src/ui/runtime/00_core.js');
+  const grades=core.slice(core.indexOf('const FO_GRADES='),core.indexOf('let _lk='));
+  const renderers=eval(grades+'\\n'+common+'\\n'+read('34_staff')+'\\n'+read('34e_med_staff')+'\\n;({coachTable,medDeptHtml})');
   const staff=renderers.coachTable(), medical=renderers.medDeptHtml();
   for(const role of ['cn','fn','rh']){
     const c=coachesOf(G.user)[role];

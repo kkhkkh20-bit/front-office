@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>프런트야구 · UI 전후 비교</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--bg:#0e141a;--line:#303b44;--panel:#1a232b;--ink:#e9f1f8;--sub:#a9bacb;--hi:#a8daff;--on:#324456;--accent:#7ce3b4}
+body{margin:0;font:14px/1.5 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;font-variant-numeric:tabular-nums}
+button,input,select,a{font:inherit;color:inherit}button,select,a{cursor:pointer}button,select,input{border:0;background:#273540;border-radius:5px;min-height:34px;padding:0 12px}
+button:hover:enabled,select:hover,a:hover{background:#394b5a;color:white}button:disabled{cursor:default;opacity:.42}a{text-decoration:none}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}svg{width:18px;height:18px;vertical-align:middle;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,p{margin:0}small{font-size:12px;color:var(--sub)}.muted{color:var(--sub)}.grow{flex:1;min-width:0}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{min-height:56px;border-bottom:1px solid var(--line);padding:10px 20px;background:#161e26;display:flex;gap:12px;align-items:center}
+header svg{width:32px;height:32px;color:var(--hi)}header h1{display:flex;align-items:baseline;gap:12px;font-size:17px;font-weight:750}
+header h1 span{font-size:14px;color:var(--sub);font-weight:500}header small{margin-left:auto}
+#app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#layout{min-height:0;display:grid;grid-template-columns:245px minmax(0,1fr)}
+aside{min-height:0;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.searchbox{padding:16px 12px 10px;display:grid;gap:8px}input[type=search],select{width:100%;background:#111a22;border:1px solid var(--line)}
+#list{padding:0 8px 16px;min-height:0;overflow:auto;scrollbar-width:thin}
+#list h3{font-size:12px;color:var(--sub);margin:14px 10px 4px;font-weight:500}
+#list button{width:100%;text-align:left;background:none;min-height:36px;display:flex;align-items:center;padding:6px 10px;gap:8px;line-height:1.35}
+#list button:hover{background:#2a3641}
+#list [aria-current=true]{color:white;background:var(--on);font-weight:700}
+#list button small{margin-left:auto;color:var(--hi);font-weight:500;font-size:11px;flex:none}
+#empty{padding:16px 12px;color:var(--sub)}main{min-height:0;min-width:0;padding:20px clamp(12px,2.4vw,38px) 24px;overflow:auto;scrollbar-width:thin}
+.page{max-width:1760px;margin:auto;display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#section{font-size:13px;color:var(--hi);font-weight:600}h2{font-size:23px;font-weight:740;line-height:1.4;letter-spacing:-.02em}
+#arrows{margin-left:auto}#arrows button{padding:0;width:34px}#idx{min-width:63px;text-align:center}
+.toolbar{justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;gap:10px}
+.seg{display:flex;gap:2px;padding:3px;background:#161f27;border-radius:6px}
+.seg button{min-height:32px;border-radius:4px;background:none;font-size:13px;color:#b7c9d8;padding:0 11px;white-space:nowrap}
+.seg [aria-pressed=true]{background:var(--on);color:white;font-weight:700}
+#otherPerson{width:auto;max-width:100%;min-height:34px;font-size:13px;color:#d5e3ef}
+#otherPerson[hidden]{display:none}
+#size{font-size:12px;color:var(--sub);margin-left:4px}.seg svg{margin-right:6px}
+#save{display:inline-flex;justify-content:center;align-items:center;gap:6px;height:32px;font-size:13px;color:var(--hi);border-radius:4px;padding:0 6px}
+#caption{color:#cbd8e3;line-height:1.65;max-width:95ch}#fixture{display:inline-block;color:#ffd998;background:#3c3528;border-radius:4px;font-size:12px;line-height:22px;padding:0 7px;margin-right:8px}
+#stage{display:grid;align-items:start;justify-content:center;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+#stage.phone{grid-template-columns:minmax(0,390px)}
+#stage.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#stage.pair.phone{grid-template-columns:repeat(2,minmax(0,390px))}
+figure{margin:0;min-width:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#161e26}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;color:var(--sub);font-size:12px}
+figcaption b{color:var(--ink);font-size:13px}figcaption b.after{color:var(--accent)}
+.shot{display:block;padding:0;margin:0;width:100%;border-radius:0;min-height:0;cursor:zoom-in;background:#080d12}
+figure:focus-within{outline:2px solid var(--hi)}.shot:focus{outline:0}
+img{width:100%;height:auto;display:block}#stage:not(.phone):not(.pair)>figure{width:min(100%,1366px);margin-inline:auto}
+.compare{position:relative;isolation:isolate;--percent:50%}.compare .left{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--percent)) 0 0)}
+.compare .rule{position:absolute;left:var(--percent);top:0;bottom:0;width:2px;pointer-events:none;background:#c4e5ff;box-shadow:0 0 8px #0008}
+.rule::before{content:"↔";font-size:19px;display:grid;place-items:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;background:#e4f4ff;color:#112330;border-radius:50%;box-shadow:0 2px 12px #0008}
+.compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;background:transparent;margin:0;padding:0;touch-action:pan-y}
+footer{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px;font-size:12px;color:var(--sub);line-height:1.7}
+#mobileRoute{display:none}dialog{padding:0;border-radius:8px;border:1px solid var(--line);background:#171f27;max-width:98vw;max-height:96dvh;overflow:hidden;box-shadow:0 8px 56px #0008}
+dialog::backdrop{background:#06090ed9}dialog .row{padding:6px 10px;gap:6px}dialog .row span{margin-right:auto;font-size:13px}
+dialog .media{overflow:auto;max-height:calc(96dvh - 58px);max-width:98vw;background:#0a0d11}
+dialog img{width:auto;max-width:97vw;max-height:calc(96dvh - 59px);margin:auto;cursor:zoom-in}dialog img.native{max-width:none;max-height:none;cursor:zoom-out}
+@media(min-width:1051px) and (max-width:1500px){#stage.pair:not(.phone){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1050px){
+ #layout{display:block;overflow:auto}aside{display:none}#mobileRoute{display:block;margin-top:4px}main{overflow:visible;padding:14px 14px 22px}header{padding:8px 14px;min-height:48px}
+ #stage.pair:not(.phone){grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+ header h1{font-size:16px;gap:8px}header h1 span{font-size:13px}header svg{height:26px;width:26px}header small{font-size:11px}h2{font-size:19px}
+ #arrows{gap:6px}#arrows button{width:36px;min-height:36px}
+ .seg button{font-size:13px;padding:0 9px;min-height:36px}#modes{width:100%;order:3}#modes button{flex:1;padding:0 4px}
+ #stage.pair.phone{grid-template-columns:minmax(0,390px)}#size{display:none}#caption{font-size:13px}
+ main{padding:8px 10px 18px}.page{gap:10px}.toolbar{gap:6px;padding-top:10px}#section{font-size:12px}#save{padding:0 3px}
+ #mobileRoute{height:38px;min-width:0;max-width:100%}dialog .row{flex-wrap:nowrap}#zoomLabel{max-width:46vw}
+}
+@media(max-width:375px){header small,#idx{display:none}#device button{padding-inline:7px}.seg svg{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 29-13-13 13-13 13 13zM5 16l11-4 11 4M16 12v14"/><path d="m16 25 3 2-3 3-3-3z" fill="currentColor"/></svg><h1>프런트야구 <span>UI 전후 비교</span></h1><small id="count"></small></header>
+<div id="layout">
+<aside><div class="searchbox"><input type="search" placeholder="화면 이름 검색" aria-label="화면 이름 검색" id="q"><select id="group" aria-label="메뉴별로 필터"></select></div><nav id="list" aria-label="비교할 화면"></nav></aside>
+<main><div class="page">
+<select id="mobileRoute" aria-label="비교할 화면"></select>
+<div class="row">
+  <div class="grow"><div id="section"></div><h2 id="title" aria-live="polite"></h2></div>
+  <div class="row" id="arrows"><small id="idx"></small>
+    <button id="prev" aria-label="이전 화면" title="이전 화면 (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+    <button id="next" aria-label="다음 화면" title="다음 화면 (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  </div>
+</div>
+<p id="caption"></p>
+<div class="row toolbar">
+ <div class="row"><div class="seg" id="device" role="group" aria-label="기기">
+  <button data-w="1366"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></svg>PC</button>
+  <button data-w="390"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></svg>모바일</button>
+ </div><span id="size"></span></div>
+ <div class="seg" id="modes" role="group" aria-label="비교 방식">
+  <button data-mode="before">수정 전</button><button data-mode="after">개선안</button><button data-mode="slide">밀어보기</button><button data-mode="pair">두 장 보기</button>
+ </div>
+ <select id="otherPerson" aria-label="다른 인물의 개선안과 비교" hidden></select>
+ <a id="save" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>개선안 저장</span></a>
+</div>
+<div id="stage"></div>
+<footer><span>수정 전은 gap-1213 기준이며 개선안은 로컬 테스트 빌드입니다. 동일한 새 게임에서 촬영한 화면으로, 사용자 저장 데이터는 사용하지 않았습니다.</span>
+<span>사진을 누르면 원본 크기로 확인할 수 있습니다. 밀어보기에서는 가운데 선을 좌우로 옮기세요. 키보드의 ← → 키로 화면을 넘길 수 있습니다.</span></footer>
+</div></main></div></div>
+<dialog id="zoom"><div class="row"><span id="zoomLabel"></span><button id="native">원본 크기</button><button id="close">닫기</button></div><div class="media"><img alt="" id="big"></div></dialog>
+<script type="application/json" id="payload">/*REVIEW_DATA*/</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const {routes,images}=JSON.parse(el('payload').textContent);
+el('payload').remove();
+const groups={roster:'선수단',player:'선수 프로필',gp:'경기 운영',train:'훈련·육성',staff:'스태프·분석',transfer:'영입·계약',trade:'트레이드',league:'리그',club:'구단·시설',cfg:'설정',uld:'래더'};
+const notes={
+ 'roster:list':'명단의 줄 높이는 32px, 선수 사진은 24px입니다. 다음 화면으로 넘겨 보세요. PC에서는 탭 아래 여백과 맨 왼쪽 버튼의 위치가 그대로 유지됩니다.',
+ 'player:inj':'PC에서 이전 버튼은 선수 명단의 야수 버튼과 같은 위치에 옵니다. 부상 이력에는 부위와 진단명, 실제 결장 기간, 최근 3년과 통산 합계가 함께 표시됩니다.',
+ 'player:bat':'PC에서는 인물, 세부 능력, 차트, 상태와 보고서를 네 열로 배치했습니다. 시즌 통계에는 구단 로고를, 국적 옆에는 국기를 표시합니다.',
+ 'staff:coachCard':'모바일을 고르고 ‘인물 비교’에서 야수를 선택해 보세요. 사진, 능력과 연봉, 행동 버튼, 탭과 세부 능력의 시작 위치를 맞췄습니다.',
+ 'staff:managerCard':'감독의 장악력과 운영, 계약 정보를 같은 자리에서 확인할 수 있습니다.',
+ 'staff:scoutCard':'스카우트의 담당과 평가 능력도 같은 인물 화면에서 확인합니다.',
+ 'staff:analystCard':'분석원의 능력과 담당 업무를 선수 및 코치와 같은 순서로 정리했습니다.',
+ 'roster:status':'긴 이름과 여러 상태가 있는 투수를 비교하세요. 부상은 마우스를 올리지 않아도 남은 기간을 바로 읽을 수 있습니다.',
+ 'roster:end':'같은 야수 전체 명단의 스크롤을 끝까지 내린 위치입니다. 모바일에서 맨 아래 선수가 하단 메뉴 위에 보이는지 확인하세요.',
+ 'roster:traitsEnd':'특성 도감의 목록을 끝까지 내린 위치입니다. 목록이 화면 높이에 맞게 줄어들어야 손끝으로 마지막 항목까지 이동할 수 있습니다.',
+ 'staff:map':'국내 스카우트망의 지도와 범례, 9개 권역 표가 서로 겹치지 않도록 공간을 나눴습니다. 작은 화면에서는 아래로 스크롤할 수 있습니다.',
+ 'staff:anl9':'상대 전력분석, 트래킹, 영상 분석을 왼쪽부터 세 명씩 배치했습니다. 담당 능력에 표시가 생기며 PC에서는 아홉 명을 한 화면에 봅니다.',
+ 'staff:uneven':'인원이 균등하지 않은 실제 배치도 그대로 유지합니다. 카드 수에 맞춰 각 분야의 행 높이를 조정합니다.',
+ 'staff:single':'한 분야에 아홉 명을 배치한 예외 상황입니다. 분야별 인원과 역할 변경 버튼을 확인하세요.',
+ 'staff:coachMarket':'후보 유형, 필터, 정렬과 보기 전환을 한 줄에 모았습니다. 현재 코치와의 차이는 수치와 같은 기준선에 놓고 작은 배경으로 구분했습니다.',
+ 'staff:train':'훈련 분야와 담당 코치, 지도력, 집중 선수 수, 업무 부담을 표에서 비교합니다. 작은 화면에서는 분야를 누르면 해당 상세 화면으로 이동합니다.',
+ 'staff:trainDefense':'수비 훈련에서 담당 코치, 지원 코치와 집중 선수를 구분합니다. 모바일에서 목록으로 돌아갈 때 읽던 위치를 복원합니다.',
+ 'player:pit':'투수의 구속과 구종, 현재 상태를 확인하세요. 능력 차트의 실선은 선수, 점선은 1군 기준입니다.',
+ 'player:foreign':'국적은 국기와 이름으로 표시합니다. 스카우트가 추정한 범위에 따라 능력치 색과 차트를 그립니다.',
+ 'player:story':'시즌별 경력과 수상 기록을 확인합니다. 구단이 확인되는 기록에는 연도에 맞는 구단명과 게임 내 구단 로고가 붙습니다.',
+ 'transfer:foreign':'선수의 국적과 해외 리그를 구분합니다. 해외 스카우트망의 포지션과 투자 단계가 겹치지 않게 배치했습니다.',
+ 'transfer:net':'권역별 포지션과 투자 단계 버튼을 각각의 폭에 맞춰 정렬했습니다.',
+ 'transfer:signed':'계약한 외국인 3명과 관찰 중인 5명을 추가한 경우입니다. 오른쪽 패널의 명단과 스카우트망을 함께 확인하세요.',
+ 'trade:market':'휴대폰에서는 선수 찾기, 선수 제안, 받은 제안, 거래 기록을 한 줄에서 바로 선택할 수 있습니다.',
+ 'inbox':'모두 읽음과 옵션을 같은 줄에 배치해 본문과 목록의 시작 높이를 맞췄습니다.',
+ 'gp:def':'수비 위치와 포메이션을 구분하고 수비 카드의 크기와 위치를 조정했습니다.',
+ 'gp:off':'공격 지시와 선수별 설정에서 공통 크기의 조작 버튼을 사용합니다.',
+ 'gp:pit':'투수 운영 지시와 선수별 항목에 같은 제목과 버튼 기준을 적용했습니다.',
+ 'club:inv':'좁은 PC 화면에서 구장 지표와 시설별 단계, 다음 비용이 겹치지 않게 줄을 나눕니다.'
+};
+const examples=new Set(['roster:status','staff:anl9','staff:uneven','staff:single','transfer:signed']);
+const keys=Object.keys(notes);
+routes.forEach((r,index)=>{r.group=groups[r.id.split(':')[0]]||'홈·소식·일정';r.index=index;r.priority=keys.includes(r.id)?keys.indexOf(r.id):keys.length;});
+routes.sort((a,b)=>a.priority-b.priority||a.index-b.index);
+let width=innerWidth<=700?390:1366,mode='after',current=routes[0],shown=routes.slice();
+const nav=el('list'),drop=el('mobileRoute'),root=el('stage');
+const opt=(name,value)=>new Option(name,value);
+const add=(tag,parent,txt,cls)=>{
+ const e=document.createElement(tag);
+ if(cls)e.className=cls;
+ if(txt!=null)e.textContent=txt;
+ parent.append(e);return e;
+};
+el('count').textContent=routes.length+'개 화면 · '+routes.length*4+'장';
+el('group').add(opt('모든 화면',''));
+el('group').add(opt('주요 변경 화면','*'));
+for(const name of new Set(routes.map(r=>r.group)))el('group').add(opt(name,name));
+// The selector, keyboard and sidebar follow the same reading order.
+const hashId=location.hash.slice(1);
+current=routes.find(r=>r.id===hashId)||current;
+const people=new Map([
+ ['player:bat','야수'],['player:pit','투수'],['staff:coachCard','수석코치'],
+ ['staff:managerCard','감독'],['staff:analystCard','분석원'],['staff:scoutCard','스카우트']
+]);
+const picker=el('otherPerson');
+let peer=null;
+picker.onchange=()=>{
+ peer=routes.find(r=>r.id===picker.value)||null;
+ if(peer&&!['pair','slide'].includes(mode))mode=innerWidth<=700?'slide':'pair';
+ if(!peer)mode='after';
+ render();
+};
+const desc=i=>i?'개선안':'수정 전';
+const source=i=>!i&&peer?peer:current;
+const shotTitle=i=>source(i).title+' '+desc(peer?1:i);
+const side=i=>peer?people.get(source(i).id):desc(i);
+const picture=i=>images[source(i).pics[width][peer?1:i]];
+function compareButton(parent,i){
+ const b=add('button',parent,null,'shot');
+ b.setAttribute('aria-label',shotTitle(i)+' 확대');
+ const img=add('img',b);img.src=picture(i);img.alt=shotTitle(i);
+ b.onclick=()=>{
+  el('zoomLabel').textContent=shotTitle(i);
+  el('big').src=picture(i);el('big').alt=img.alt;
+  el('big').className='';el('native').textContent='원본 크기';el('zoom').showModal();
+  el('zoom').querySelector('.media').scrollTo(0,0);
+ };
+}
+function render(){
+ if(!current)return;
+ if(!people.has(current.id)||peer===current||!['pair','slide'].includes(mode))peer=null;
+ picker.hidden=!people.has(current.id);
+ if(!picker.hidden){
+   picker.replaceChildren(opt('인물 비교',''));
+   for(const [key,label] of people)if(key!==current.id)picker.add(opt(label+' 비교',key));
+   picker.value=peer?.id||'';
+ }
+ const i=shown.indexOf(current);
+ const name=current.title;
+ el('idx').textContent=i>=0?(i+1)+' / '+shown.length:'–';
+ el('title').textContent=name;
+ el('section').textContent=current.group;
+ for(const e of nav.querySelectorAll('button'))e.setAttribute('aria-current',e.dataset.key===current.id?'true':'false');
+ drop.value=current.id;
+ if(location.hash!=='#'+current.id)history.replaceState(null,'','#'+current.id);
+ for(const id of ['prev','next'])el(id).disabled=shown.length<2;
+ for(const b of el('device').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.w===width);
+ for(const b of el('modes').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ el('size').textContent=width===1366?'1366 × 768':'390 × 844';
+ const save=mode==='before'?0:1;
+ el('save').href=picture(save);el('save').download='프런트야구-'+current.id.replace(':','-')+'-'+width+'-'+(save?'after':'before')+'.webp';
+ el('save').querySelector('span').textContent=desc(save)+' 저장';
+ const cap=el('caption');cap.replaceChildren();cap.hidden=!notes[current.id];
+ if(examples.has(current.id))add('span',cap,'예시 데이터').id='fixture';
+ if(notes[current.id])cap.append(notes[current.id]);
+ root.className=(width===390?'phone ':'')+mode;
+ root.replaceChildren();
+ if(mode==='slide'){
+   const f=add('figure',root),label=add('figcaption',f);
+   add('b',label,side(0));add('span',label,'좌우로 밀어 비교');add('b',label,side(1),'after');
+   const div=add('div',f,null,'compare');
+   for(const i of [1,0]){
+     const img=add('img',div,null,i?'right':'left');
+     img.src=picture(i);img.alt=shotTitle(i);
+   }
+   add('div',div,null,'rule');
+   const input=add('input',div);input.type='range';input.min=0;input.max=100;input.value=50;
+   input.setAttribute('aria-label',side(0)+' 화면 비율');input.oninput=()=>div.style.setProperty('--percent',input.value+'%');
+ }else for(const i of mode==='pair'?[0,1]:[save]){
+    const f=add('figure',root),label=add('figcaption',f);
+    add('b',label,side(i),i||peer?'after':'before');add('span',label,'사진 확대');
+    compareButton(f,i);
+ }
+}
+function select(r,reveal=false){
+ peer=null;current=r;render();
+ if(reveal)nav.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+ document.querySelector('main').scrollTop=0;el('layout').scrollTop=0;
+}
+function makeList(){
+ const term=el('q').value.trim().replaceAll(' ','').toLowerCase(),group=el('group').value;
+ shown=routes.filter(r=>(!group||(group==='*'?r.priority<keys.length:group===r.group))&&(r.title+r.group+r.id+(notes[r.id]||'')).replaceAll(' ','').toLowerCase().includes(term));
+ nav.replaceChildren();
+ if(!shown.length)add('div',nav,'일치하는 화면이 없습니다.').id='empty';
+ const cats=new Set(shown.map(r=>r.priority<keys.length&&!group?'주요 변경':r.group));
+ for(const cat of cats){
+   add('h3',nav,cat);
+   for(const r of shown.filter(r=>(r.priority<keys.length&&!group?'주요 변경':r.group)===cat)){
+     const b=add('button',nav,r.title);
+     b.dataset.key=r.id;
+     b.onclick=()=>select(r);
+     if(examples.has(r.id))add('small',b,'예시');
+   }
+ }
+ shown=[...nav.querySelectorAll('button')].map(b=>routes.find(r=>r.id===b.dataset.key));
+ if(shown.length&&!shown.includes(current)){peer=null;current=shown[0];}
+ if(!drop.options.length){
+   for(const r of shown)drop.add(opt(r.group+'  /  '+r.title,r.id));
+ }
+ render();
+}
+function step(n){
+ if(!shown.length)return;
+ const i=shown.indexOf(current);
+ select(shown[(i+n+shown.length)%shown.length],true);
+}
+el('q').oninput=makeList;el('group').onchange=makeList;
+drop.onchange=()=>{
+ const r=routes.find(x=>x.id===drop.value);
+ if(!shown.includes(r)){el('q').value='';el('group').value='';makeList();}
+ select(r,true);
+};
+el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
+for(const b of el('modes').querySelectorAll('button'))b.onclick=()=>{mode=b.dataset.mode;render();};
+for(const b of el('device').querySelectorAll('button'))b.onclick=()=>{width=+b.dataset.w;render();};
+el('big').onclick=el('native').onclick=()=>{const on=el('big').classList.toggle('native');el('native').textContent=on?'창에 맞추기':'원본 크기';};
+el('close').onclick=()=>el('zoom').close();
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select')||e.ctrlKey||e.altKey||e.metaKey||el('zoom').open)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1);}
+});
+makeList();
+nav.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+window.addEventListener('hashchange',()=>{
+ const r=routes.find(p=>p.id===location.hash.slice(1));
+ if(!r||r===current)return;
+ if(!shown.includes(r)){el('q').value='';el('group').value='';makeList();}
+ select(r,true);
+});
+</script>
+</body>
+</html>

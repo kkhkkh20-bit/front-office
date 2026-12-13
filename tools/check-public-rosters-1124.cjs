@@ -45,12 +45,20 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    await pub.locator('[data-list-action="publicRosterScope"]').selectOption('all');
    await pub.locator('[data-list-action="publicRosterPreset"]').selectOption('pay');
    assert.ok(await pub.locator('.rtc-sal').count()>0,'public salary preset has salary column');
-   assert.equal(await page.evaluate(()=>JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,UI.rcols])),fixture.own,'other club controls do not change our roster controls');
+   // 12-12 old transient public presets -> independent saved public:pit key.
+   // Check the new key explicitly, then compare every pre-existing control.
+   const ownAfter=await page.evaluate(()=>{
+    const {'public:pit':pub,...rest}=UI.rcols;
+    return {pub,expected:publicRosterColumns('pit','pay'),own:JSON.stringify([UI.seg,UI.rscope,UI.rsea,UI.rpos,UI.rlayout,UI.rview,rest])};
+   });
+   assert.deepEqual(ownAfter.pub,ownAfter.expected,'only the public pitcher key stores the salary preset');
+   assert.equal(ownAfter.own,fixture.own,'other club controls do not change our roster controls');
    assert.equal(await page.evaluate(()=>JSON.stringify(G)===_publicBefore),true,'public list filtering has no save mutation');
    const row=pub.locator('.rt tbody [data-a="player"]').first(),id=await row.getAttribute('data-v');await row.click();
    assert.equal(await page.evaluate(()=>String(UI.sheet)),id,'domestic row opens exact player');
    await page.keyboard.press('Escape');await pub.locator('[data-list-action="publicRosterSeg"]').selectOption('bat');await pub.locator('[data-list-action="publicRosterScope"]').selectOption('one');await pub.locator('[data-list-action="publicRosterPreset"]').selectOption('base');await fit('domestic');await shot('domestic');
-   await pub.locator('[data-a="publicRosterMode"][data-v="depth"]').click();await pub.locator('.public-roster-depth').waitFor();await fit('domestic depth');await shot('domestic-depth');
+   // 12-02 club navigation: the former nested depth switch is now the lineup tab.
+   await page.locator('[data-a="teamInspectTab"][data-v="lineup"]:visible').click();await pub.locator('.public-roster-depth').waitFor();await fit('domestic depth');await shot('domestic-depth');
    const field=pub.locator('.public-roster-field [data-a="player"]').first(),fieldId=await field.getAttribute('data-v');await field.click();assert.equal(await page.evaluate(()=>String(UI.sheet)),fieldId);await page.keyboard.press('Escape');
    check('Domestic photo list, independent dropdowns, private-state limits, exact links, depth');
    assert.equal(await page.evaluate(()=>{const old=G.unemp,ins=UI.clubInspect;try{G.unemp={from:G.user};UI.clubInspect=G.user;return publicRosterCurrentTid()===G.user&&publicDomesticRoster(G.user).includes('data-public-roster=\"'+G.user+'\"');}finally{G.unemp=old;UI.clubInspect=ins;}}),true,'former club remains viewable while unemployed');
@@ -59,15 +67,20 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    assert.ok(await ov.locator('.ov-public-player').count()>0);assert.ok(await ov.locator('.ov-public-player .ov-player-portrait img').count()>0,'overseas rows have actual portrait components');
    await ov.locator('[data-a="ovClubKind"][data-v="P"]').click();assert.ok(await ov.locator('[data-ov-player]').count()>0);
    const ovrow=ov.locator('.ov-public-player').first(),ovid=await ovrow.getAttribute('data-v');await ovrow.click();await page.locator('.ov-player-card').waitFor();assert.equal(await page.evaluate(()=>String(UI.person)), 'ovp:'+ovid);
-   await page.locator('#sheet [data-a="detailBack"]').first().click();await ov.waitFor();
+   // Back moved to the top bar on PC and remains in the detail sheet on phones.
+   await page.locator('#sheet [data-a="detailBack"]:visible,#app .fmtop [data-a="fmBack"]:visible').first().click();await ov.waitFor();
+   await page.locator('.ov-player-card').waitFor({state:'detached'});
+   if(await ov.locator('.ov-filt-det:not([open])').count())await ov.locator('[data-a="ovFiltFold"]').click();
    await ov.locator('[data-list-action="ovClubLayout"]').selectOption('composition');await ov.locator('.ov-public-composition').waitFor();assert.match(await ov.locator('.ov-public-composition-note').innerText(),/타순|구성/);await fit('overseas composition');await shot('overseas-depth');
    await ov.locator('[data-list-action="ovClubLayout"]').selectOption('list');await ov.locator('[data-a="ovClubKind"][data-v="all"]').click();await fit('overseas');await shot('overseas');
    await page.keyboard.press('Escape');check('Overseas portraits, exact player/back links, public composition, list controls');
 
    await page.evaluate(()=>{UI.rosterTeam=null;A.go('roster:list');});
-   assert.equal(await page.locator('.fm-sub [data-v="roster:sal"],.subtabs [data-v="roster:sal"],.fm-sub [data-v="roster:st"],.subtabs [data-v="roster:st"]').count(),0,'salary and growth retain their compact selectors');
-   const rosterTab=k=>page.locator('[data-a="itab"][data-v="roster:'+k+'"]:visible').first();
-   assert.deepEqual(await page.locator('[data-list-action="rviewMode"] option').evaluateAll(es=>es.map(e=>e.value)),['table','card','growth'],'view selector keeps list/cards/growth while entry has its own tab');
+   assert.equal(await page.locator('.fm-sub [data-v$="roster:sal"],.subtabs [data-v$="roster:sal"],.fm-sub [data-v$="roster:st"],.subtabs [data-v$="roster:st"]').count(),0,'salary and growth retain their compact selectors');
+   // 12-04 the old itab controls now live on the shell's section row.
+   const rosterTab=k=>page.locator('nav.subtabs [data-a="secgo"][data-v$="|roster:'+k+'"]:visible').first();
+   // List/cards/growth -> list/abilities/cards/growth. Entry remains a separate tab.
+   assert.deepEqual(await page.locator('[data-list-action="rviewMode"] option').evaluateAll(es=>es.map(e=>e.value)),['table','rate','card','growth'],'view selector keeps ability view while entry has its own tab');
    await rosterTab('ent').click();await page.locator('[data-roster-mode="entry"]').waitFor();
    assert.equal(await page.evaluate(()=>UI.it.roster),'ent','native entry tab remains the selected route');
    assert.equal(await page.locator('[data-a="seg"]:visible').count(),0,'entry view does not duplicate the native player switch');
@@ -81,7 +94,9 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
     await page.locator('[data-roster-mode="entry"] [data-list-action="entSort"]').selectOption(seg+':'+sort);
    }
    await fit('entry');await shot('entry');
-   await rosterTab('list').click();await page.locator('[data-list-action="rviewMode"]').selectOption('growth');assert.equal(await page.locator('[data-roster-mode="growth"]').count(),1);
+   await rosterTab('list').click();
+   if(!await page.locator('[data-list-action="rviewMode"]').isVisible())await page.locator('.roster-caption .fbar-b').click();
+   await page.locator('[data-list-action="rviewMode"]:visible').selectOption('growth');assert.equal(await page.locator('[data-roster-mode="growth"]').count(),1);
    for(const [old,mode] of [['ent','entry'],['st','growth'],['sal','table']]){
     await page.evaluate(old=>A.go('roster:'+old),old);
     if(old==='ent')assert.equal(await page.evaluate(()=>UI.it.roster),'ent','legacy entry link stays on its separate tab');
@@ -173,7 +188,9 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    await page.evaluate(()=>A.go('trade:sell'));await page.locator('select[data-list-action="itab"]').filter({has:page.locator('option[value="tsv:value"]')}).selectOption('tsv:listed');
    assert.match(await page.locator('main.content').innerText(),/우리 매물/);
    await page.evaluate(()=>A.go('trade:block'));assert.match(await page.locator('main.content').innerText(),/받은 제안/);
-   await page.locator('.trade-task-tools>.trade-extra>summary').click();
+   // fmLiftLoneRow moves this menu below the card on desktop. The menu stays
+   // inside the trade workspace on both layouts.
+   await page.locator('.trade-workspace .trade-extra>summary').click();
    await page.locator('.trade-extra-menu [data-v="trade:report"]').click();
    assert.match(await page.locator('main.content').innerText(),/우리 트레이드 성적표/,'compact history menu remains reachable');
    assert.equal(await page.evaluate(()=>JSON.stringify(UI.trade)),draft,'navigation preserves player/cash draft');
