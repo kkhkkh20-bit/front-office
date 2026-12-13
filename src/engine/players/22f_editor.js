@@ -254,27 +254,30 @@ function edrStack(){
   }
   return state.items;
 }
-function edrWithUndo(label,pids,tids,apply){
+/* opt (owner 12-13 roster-edit, 22g_editor_profile): cosm = profile-only step (no edited flag), so it can be undone on 어려움 too;
+   keys = extra top-level G keys to restore (patchEdits, tnOld); names = [[id,from,to]] renamed by the step (records get the old name back). */
+function edrWithUndo(label,pids,tids,apply,opt){
   const pick=(group,ids)=>Object.fromEntries((ids||[]).filter(id=>group[id]).map(id=>[id,group[id]]));
-  const read=()=>({players:pick(G.players,pids),teams:pick(G.teams,tids),goals:G.goals,fac:G.fac});
+  const read=()=>({players:pick(G.players,pids),teams:pick(G.teams,tids),goals:G.goals,fac:G.fac,...Object.fromEntries(((opt&&opt.keys)||[]).map(k=>[k,G[k]]))});
   const before=structuredClone(read());
   const result=apply();
   const delta=exlDelta(before,read());
   if(delta.length){
     const list=edrStack();
-    list.unshift({label,delta:structuredClone(delta)});
+    list.unshift({label,delta:structuredClone(delta),cosm:!!(opt&&opt.cosm),names:(opt&&opt.names)||null});
     if(list.length>EDR_UNDO_MAX)list.pop();
   }
   return result;
 }
 const edrUndoList=()=>edrStack().map((s,i)=>({i,label:s.label}));
 function edrUndoLast(){
-  const why=edrWhy(); if(why)return {err:why};
+  const top=edrStack()[0], why=edrWhy(); if(why&&!(top&&top.cosm))return {err:why};
   const s=edrStack().shift(); if(!s)return {err:'되돌릴 편집이 없습니다.'};
   // Skip removed players and paths subsequently changed by play. Preserve later sibling fields.
   const undo=s.delta.filter(change=>exlDeltaCheck([change],2));
   if(!undo.length)return {err:'편집한 값이 이미 바뀌어 되돌릴 수 없습니다.'};
   exlDeltaWrite(undo,1);
+  if(s.names&&s.names.length&&typeof cosmSync==='function'){ const M=new Map(s.names.filter(([id,from])=>G.players[id]&&G.players[id].name===from).map(([id,from,to])=>[String(id),{from:to,to:from}])); if(M.size)cosmSync(M); }
   edrLog('cosm',`되돌리기: ${s.label}`); G.mvN=(G.mvN||0)+1; return {ok:true,label:s.label};
 }
 /* Player presets (owner 12-12). All go through edrPlayer (validation, log, edited flag). */
