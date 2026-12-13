@@ -218,3 +218,21 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
   #app:has(>#save-status:not(:empty)+.gut){display:flex;flex-direction:column;height:calc(100dvh / var(--z,1))}
   #app>#save-status:not(:empty)+.gut{flex:1;min-height:0}
 }
+
+/* ratings-1213: player attributes as three FM columns (기술 | 기술 | 정신·신체), compact rows; text values (hidden mental reads) sit right like numbers.
+   The grid scrolls inside its own panel when the panel is shorter than the list. */
+#sheet .pf-attributes .pf-attribute-grid:not(#_){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;min-height:0;overflow-y:auto}
+#sheet .pf-attributes .pf-attribute-grid.pit:not(#_){grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,.9fr)}
+#sheet .pf-attributes .pf-attribute-column:last-child:not(#_){display:block;grid-column:auto}
+#sheet .pf-attributes .pf-attribute-column[data-col]::before{content:attr(data-col);display:block;height:var(--h-tag);line-height:var(--h-tag);font-size:var(--fs-ctl);color:var(--muted);padding:0 4px}
+#sheet .pf-attributes .pf-attribute-group:not(#_){margin-bottom:8px}
+#sheet .pf-attributes .pf-attribute-group h3:not(#_){font-size:var(--fs-ctl);padding:0 4px 2px;margin:0;border-bottom:1px solid var(--fr-line2)}
+#sheet .pf-attributes .pf-attribute-row:not(#_){min-height:var(--h-tag);padding:1px 4px;font-size:var(--fs-ctl);gap:4px}
+#sheet .pf-attributes .pf-attribute-row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .pf-attributes .pf-attribute-row.text:not(#_){grid-template-columns:minmax(0,1fr) auto}
+#sheet .pf-attributes .pf-attribute-row.text .pf-score:not(#_){font-size:var(--fs-ctl);font-weight:600;text-align:right;white-space:nowrap}
+#sheet .pf-attributes .pf-score:not(#_){font-size:var(--fs-body)}
+@media (max-width:699px){#sheet .pf-attributes .pf-attribute-grid:not(#_){grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+ #sheet .pf-attributes .pf-attribute-column:last-child:not(#_){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #sheet .pf-attributes .pf-attribute-column:last-child::before{grid-column:1/-1}
+ #sheet .pf-attributes .pf-attribute-row:not(#_){min-height:var(--h-ctl)}}
