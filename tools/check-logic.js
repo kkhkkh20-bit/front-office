@@ -25818,6 +25818,59 @@ T('[12-13 game plan SP5 agree] (cafe 12-13) 시즌 준비 기간에 5선발을 �
   G.gplan=JSON.parse(JSON.stringify(G.gplan)); chk('reload');
   const day0=G.day; advance('day'); ok(G.day===day0+1&&G.gplan,'day step '+day0+'->'+G.day); chk('next day');
   G.day=G.cal.open; roleSync(U); chk('opening day'); ok(depth(U).sp[4].id===y,'opening-day depth SP5 '+depth(U).sp.map(p=>p.id)); });
+T('[12-13 roster-edit 선수 정보 표 에디터] 엑셀에서 복사한 한 열을 여러 줄 붙여 넣으면 고른 칸부터 아래로 들어가고, 칸마다 기존 범위로 검사하며 겹치는 등번호는 그 칸에 표시된다',()=>{
+  fresh(); const tid=G.user, L=prfRows(tid).filter(p=>!p.isP&&!p.foreign), [p,q,r]=L; ok(p&&q&&r,'준비 실패');
+  const view={ids:prfRows(tid).map(x=>x.id),cols:PRF_COLS.map(c=>c[0])}, pend={}, save=JSON.stringify(G);
+  const i0=view.ids.indexOf(p.id), ids3=view.ids.slice(i0,i0+3), nl=String.fromCharCode(10);
+  const pr=prfPaste(pend,view,p.id,'name','가온별'+nl+'나래솔'+nl+'다온결'+nl);
+  ok(pr.set.length===3&&pend[ids3[0]].name==='가온별'&&pend[ids3[1]].name==='나래솔'&&pend[ids3[2]].name==='다온결','한 열 세 줄 붙여 넣기: '+JSON.stringify(pr));
+  const pr2=prfPaste(pend,view,p.id,'ht','183'+String.fromCharCode(9)+'85');
+  ok(pend[p.id].ht==='183'&&(pend[p.id].wt==='85'||prfCell(p,'wt')==='85'),'옆 칸으로 이어 붙이기: '+JSON.stringify(pend[p.id]));
+  ok(JSON.stringify(G)===save,'적용 전에는 저장이 그대로');
+  ok(prfErr(p,'ht','300')&&prfErr(p,'wt','40')&&prfErr(p,'bd','2-30')&&prfErr(p,'bd','abc')&&prfErr(p,'name','')&&prfErr(p,'area','화성')&&prfErr(p,'no','100'),'범위 밖 값 거절');
+  ok(prfErr(p,'bd','3월 5일')===''&&prfNorm('bd','2001.3.5')==='03-05'&&prfNorm('area','인천')==='인천·경기'&&prfNorm('no','07번')==='7'&&prfNorm('ht','181cm')==='181','여러 형식 읽기');
+  const pq={}; prfSet(pq,p.id,'no',prfCell(q,'no'));
+  const d=prfDiff(pq).find(x=>x.id===p.id&&x.k==='no'); ok(d&&/겹칩니다/.test(d.err),'겹치는 등번호 경고: '+JSON.stringify(d));
+  const bad=prfApply(pq,tid); ok(bad.err&&bad.cell[p.id+'|no']&&JSON.stringify(G)===save,'겹치면 아무것도 적용 안 함');
+  prfSet(pq,q.id,'no',prfCell(p,'no')); ok(!prfDiff(pq).some(x=>x.err),'서로 맞바꾸기는 허용: '+JSON.stringify(prfDiff(pq)));
+});
+T('[12-13 roster-edit 선수 정보 표 에디터] 프로필만 바꾸면 어려움에서도 한 번에 적용되고 편집 표시가 붙지 않으며(래더 열림), 되돌리기는 한 묶음을 모두 원래대로 돌린다',()=>{
+  fresh(); G.cfg=G.cfg||{}; G.cfg.hard=true; G.cfg.hardOnY=G.year; ok(edrWhy()!=='','어려움인데 에디터가 열림');
+  const tid=G.user, L=prfRows(tid).filter(p=>!p.isP&&!p.foreign&&!p.prospect&&!(p.draft&&p.draft.y===G.year)), [p,q]=L; ok(p&&q,'준비 실패');
+  const a0={pn:p.name,qn:q.name,pno:jno(p),qno:jno(q),bd:prfCell(p,'bd'),ht:prfCell(p,'ht'),wt:prfCell(p,'wt'),ar:prfCell(p,'area'),sc:prfCell(p,'school')};
+  ok(prfLocked(p,'hand')&&prfLocked(q,'team')&&!prfSet({},p.id,'hand','좌투양타'),'어려움에서 투타·소속 칸은 잠김');
+  const rng=__rngState(), calls=__rngCalls(), pend={}, area=a0.ar==='제주'?'서울':'제주';
+  prfSet(pend,p.id,'name','하늘마루'); prfSet(pend,q.id,'name','바다누리'); prfSet(pend,p.id,'no',String(a0.qno)); prfSet(pend,q.id,'no',String(a0.pno));
+  prfSet(pend,p.id,'bd','2월 3일'); prfSet(pend,p.id,'ht','199'); prfSet(pend,p.id,'wt','101'); prfSet(pend,p.id,'area',area); prfSet(pend,p.id,'school','바람고');
+  const r=prfApply(pend,tid);
+  ok(!r.err&&r.n===2&&r.cosm,'적용: '+JSON.stringify([r.err,r.errors]));
+  ok(p.name==='하늘마루'&&q.name==='바다누리'&&jno(p)===a0.qno&&jno(q)===a0.pno&&prfCell(p,'bd')==='02-03'&&prfCell(p,'ht')==='199'&&prfCell(p,'wt')==='101'&&prfCell(p,'area')===area&&prfCell(p,'school')==='바람고','값이 모두 들어감');
+  ok(!isEdited()&&!editedBlock()&&__rngState()===rng&&__rngCalls()===calls,'편집 표시 없음, 주 난수 불변');
+  ok(prfUndoLabel(PRF_UNDO),'되돌리기 항목');
+  const u=prfUndoLast(); ok(!u.err,'어려움에서도 되돌리기: '+u.err);
+  ok(p.name===a0.pn&&q.name===a0.qn&&jno(p)===a0.pno&&jno(q)===a0.qno&&prfCell(p,'bd')===a0.bd&&prfCell(p,'ht')===a0.ht&&prfCell(p,'wt')===a0.wt&&prfCell(p,'area')===a0.ar&&prfCell(p,'school')===a0.sc,'한 묶음 모두 원래대로');
+  ok(!isEdited()&&prfUndoLast().err,'두 번째 되돌리기는 없음');
+});
+T('[12-13 roster-edit 선수 정보 표 에디터] 투타·포지션·소속은 쉬움·보통에서만 바뀌고 편집 표시(래더 차단)가 붙는다. 틀린 칸이 있으면 이름까지 아무것도 바꾸지 않는다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; delete G.cfg.edrAck; const p0=prfRows(G.user).find(x=>!x.isP&&!x.foreign); ok(prfLocked(p0,'hand')&&!prfLocked(p0,'name'),'에디터 첫 안내 전에는 투타 잠김'); G.cfg.edrAck=true;
+  const tid=G.user, p=prfRows(tid).find(x=>!x.isP&&!x.foreign&&x.pos!=='C'), save=JSON.stringify(G), pend={}, n0=p.name, th0=p.th;
+  prfSet(pend,p.id,'name','새솔빛'); prfSet(pend,p.id,'hand',th0==='좌'?'우투양타':'좌투양타'); prfSet(pend,p.id,'pos','포수'); prfSet(pend,p.id,'ht','120');
+  const bad=prfApply(pend,tid); ok(bad.err&&bad.cell[p.id+'|ht']&&JSON.stringify(G)===save&&!isEdited(),'키 하나 틀려 전체 거절');
+  prfSet(pend,p.id,'ht',prfCell(p,'ht'));
+  const r=prfApply(pend,tid); ok(!r.err&&!r.cosm,'적용: '+JSON.stringify([r.err,r.errors]));
+  ok(p.name==='새솔빛'&&p.th===(th0==='좌'?'우':'좌')&&p.bt==='양'&&p.pos==='C'&&isEdited()&&editedBlock(),'투타·포지션 적용, 편집 표시');
+  const m={}; prfSet(m,p.id,'team',EDT_FA); const r2=prfApply(m,tid); ok(!r2.err&&p.team==null,'소속 해제: '+r2.err);
+  ok(!prfUndoLast().err&&p.team===tid,'소속 되돌리기');
+});
+T('[12-13 roster-edit 구단 표 에디터] 모든 구단 이름·별칭·약칭·색을 한 표에서 한 번에 바꾸고(맞바꾸기 가능), 겹치면 전체 거절, 편집 표시 없음, 되돌리기',()=>{
+  fresh(); G.cfg=G.cfg||{}; G.cfg.hard=true; const [a,b]=G.teams, na=a.nick, nb=b.nick, fa=tfull(a), save=JSON.stringify(G);
+  const dup={}; clbSet(dup,a.id,'abbr',tnick(b)); const d=clbApply(dup); ok(d.err&&JSON.stringify(G)===save,'약칭 겹침 거절: '+d.err);
+  const pend={}; clbSet(pend,a.id,'nick',nb); clbSet(pend,b.id,'nick',na); clbSet(pend,a.id,'c1','12ab34'); ok(pend[a.id].c1==='#12ab34','색 정리');
+  const bad={...pend,[b.id]:{...pend[b.id],c2:'red'}}; ok(clbApply(bad).err&&JSON.stringify(G)===save,'틀린 색 거절');
+  const r=clbApply(pend); ok(!r.err&&a.nick===nb&&b.nick===na&&tpal(a)[0]==='#12ab34'&&!isEdited(),'별칭 맞바꾸기·색: '+r.err);
+  ok(!prfUndoLast(CLB_UNDO).err&&a.nick===na&&b.nick===nb&&tfull(a)===fa&&tpal(a)[0]!=='#12ab34','되돌리기');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
