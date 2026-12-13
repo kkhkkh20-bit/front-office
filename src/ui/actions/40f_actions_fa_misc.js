@@ -1,6 +1,20 @@
 /* 동작(이어서): FA·보상·보호 명단·기타 */
 Object.assign(A,{
-  faSel(v){ UI.faSel=UI.faSel===+v?null:+v; UI.offer=null; render(); if(UI.faSel){ const el=document.querySelector('.faroom'); if(el)el.scrollIntoView({block:'start'}); } },
+  faPhoneView(){ UI.faPhoneDetail=!UI.faPhoneDetail; render(); },
+  faSel(v){
+    UI.faSel=UI.faSel===+v?null:+v; UI.offer=null; render();
+    const market=document.querySelector('.fa-phone-market');
+    const room=document.querySelector('.faroom');
+    if(!market){if(UI.faSel&&room)room.scrollIntoView({block:'start'});return;}
+    const deck=market.closest('.ws-stack.ws-scroll');
+    const target=UI.faSel?room:market.querySelector(`[data-rowtap][data-v="${+v}"]`);
+    if(deck){
+      if(deck._wsJ)deck._wsJ.stop(true);
+      wsTarget(deck,target||market);
+      // Leave the sticky comparison header above the returning player.
+      if(!UI.faSel&&target)deck.scrollTop-=market.querySelector('thead')?.offsetHeight||0;
+    }
+  },
   faPos(v){ UI.faPos=v; render(); }, faPP(v){ UI.faPP=v; render(); },
   agSel(v){ UI.agSel=+v; if(UI.tab==='transfer'&&curSub('transfer')==='agents'){ render(); return; } A.go('transfer:agents'); }, /* 에이전트 명단에서 담당자 고르기 */
   agPitchOk(v){ const r=agPitchOk(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },

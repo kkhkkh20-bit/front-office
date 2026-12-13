@@ -174,7 +174,9 @@ function workspaceFit(host){
   }
   const deck=document.createElement('div');deck.className='ws-panels';root.insertBefore(deck,panels[0]);
   const innerTabs=[...root.querySelectorAll('.itabs button.on')].map(b=>b.dataset.v).join('|');
-  const key=(host?'detail:'+UI.sheet+':'+UI.ptab:fmKey())+':'+innerTabs;
+  // Distinct views inside one route may have unrelated lists or forms.
+  const viewKey=panels.length===1&&panels[0].dataset.wsKey;
+  const key=(host?'detail:'+UI.sheet+':'+UI.ptab:fmKey())+':'+innerTabs+(viewKey?'|'+viewKey:'');
   const positions=UI.workspaceScroll=UI.workspaceScroll||{};
   const scrollSelectors='.tw,.fdt-w,.tgrid,.cgrid,.cgr,.fl,.trh-list,.feed,.dealg,.sched,.stop-l,.tn-l,.slots,.bud-t,.cpwrap,.ltiles,.covm';
   const label=el=>{if(el.dataset&&el.dataset.wsl)return el.dataset.wsl; /* 칸이 직접 짧은 이름을 주면 그것으로(전력 구성 묶음 탭, 11-17) */const h=el.querySelector('h2,h3,.sec,.eyebrow,summary');if(!h)return '보고';const c=h.cloneNode(true);c.querySelectorAll('.hi-i,button,.tc-i').forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim()||'보고';};

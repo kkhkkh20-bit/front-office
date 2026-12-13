@@ -317,3 +317,34 @@
 #app table.rt-slot tr.rpair-on>td{background:var(--info-bg)!important}
 #app table.rt-slot tr.rpair-on>.rtc-name{box-shadow:inset 3px 0 var(--info)}
 #app table.rt-slot tr.rpair-on .rt-player-name{color:var(--info)!important;font-weight:700}
+
+/* Two-line identity for the default phone list. Use the same semantic cells,
+   pinned columns, rating renderer, statuses and scrolling wrapper as on PC. */
+#app table.rt-slot.rt-phone{--rt-name:88px;--rt-row:var(--h-touch)}
+#app .rt-phone .rt-sorts{display:flex;justify-content:space-between;align-items:center}
+#app .rt-phone .rt-key{
+ appearance:none;background:none;border:0;border-radius:var(--r-sm);margin:0;padding:0;
+ min-height:var(--h-ctl);min-width:var(--h-ctl);font:inherit;color:inherit;white-space:nowrap;cursor:pointer;
+}
+#app .rt-phone .rt-key:is(:hover,:focus-visible,.on){color:var(--ink);background:var(--fr-open)}
+#app .rt-phone .rt-jersey,#app .rt-phone .rt-info{
+ display:block;line-height:var(--h-tag);font-weight:400;font-size:var(--fs-ctl);color:var(--muted);
+ font-variant-numeric:tabular-nums;
+}
+#app .rt-phone .rt-bio{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+#app .rt-phone .rt-player-name{font-weight:600}
+#app .rt-phone .rt-info{display:flex;gap:0 var(--space-1);flex-wrap:wrap}
+#app .rt-phone .rt-info .rt-pos{display:block}
+#app .rt-phone .rt-info>span{white-space:nowrap}
+#app table.rt-slot.rt-phone .rtc-st .stk{max-width:calc(2 * var(--h-tag) + 2px);flex-wrap:wrap}
+#app table.rt-slot.rt-phone .rtc-st .stc[data-status=inj]{
+ max-width:100%;white-space:normal;word-break:keep-all;line-height:1.3;padding:0 2px;height:auto;min-height:var(--h-tag);
+}
+@layer frame{
+ #app table.rt-slot.rt-phone .rtc-name .pn{width:var(--rt-name)!important;max-width:var(--rt-name)!important;overflow:visible!important}
+ #app table.rt-phone .rtc-name .rt-bio{flex:1;min-width:0}
+ #app table.rt-phone th{height:var(--h-bar)!important}
+ #app table.rt-phone :is(th,td).rtc-name{min-width:var(--rt-name)!important}
+ #app table.rt-phone tr.click :is(.rc,.p-state b){font-size:var(--fs-body)!important}
+ #app table.rt-phone tr.click .pst,#app table.rt-phone tr.click .pst-fill{font-size:var(--fs-ctl)!important}
+}

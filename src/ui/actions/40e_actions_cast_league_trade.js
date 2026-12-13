@@ -125,7 +125,7 @@ Object.assign(A,{
   tseg(v){UI.trade.seg=v;render();},
   tside(v){UI.trade.side=v;render();},
   tpool(v){const [a,b]=String(v).split(':');UI.trade.side=a;UI.trade.seg=b;render();}, /* 상대/우리 × 야수/투수를 한 줄로(UI 3단계 3-9) */
-  tsideGo(v){ UI.trade.side=v;if(innerWidth<700)UI.trade.stage='pick'; render(); requestAnimationFrame(()=>{ const e=document.getElementById('tpick'); if(e)e.scrollIntoView({behavior:'smooth',block:'start'}); }); },
+  tsideGo(v){ UI.trade.side=v;if(tradePhoneDesk()){UI.trade.stage='pick';render();return;} render(); requestAnimationFrame(()=>{ const e=document.getElementById('tpick'); if(e)e.scrollIntoView({behavior:'smooth',block:'start'}); }); },
   tsort(v){UI.tsortBy=Object.assign({},UI.tsortBy,{[UI.trade.side||'get']:v});UI.trade.sort=v;render();}, /* 상대·우리 선수 정렬을 따로 기억(제보 11-17) */
   tradeSeg(v){ UI.trade.seg=v; render(); },
   tradeDet(v){ UI.trade.det=v==='1'; render(); },
