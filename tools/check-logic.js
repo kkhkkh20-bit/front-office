@@ -11463,29 +11463,39 @@ T('[구단주 11-21 창단 드래프트 준비 속도] worldForPick(Worker용)�
     }
     return snapshot;
   };
-  buildWorld({pre:true}); const pre=JSON.stringify(G);
-  worldJan(NEW_GAME_YEAR); const jan=G;
-  jan.fdOrd=fdOrder(); preview(jan);
-
-  G=JSON.parse(pre); worldReset();
-  ok(worldWinter(NEW_GAME_YEAR),'준비: 포스트시즌 종료의 겨울 세계');
-  const winter=G;
-  withRng(rngHash('wincards1212',winter.winS.y,winter.players[1].name),()=>{
-  const winterSnapshot=preview(winter), cards=new Map(winter.preview.map(x=>[x.tid,x]));
-  G=JSON.parse(winterSnapshot);
-  const beforeRebalance=__rngCalls(), swaps=realStartApply(), scenarios=scnPicks();
-  winter.realSw=swaps; winter.scnPick=scenarios;
-  winter.previewTake=worldPreview().map(x=>{
-    const {room,pay,fin,ownN,cmp}=cards.get(x.tid);
-    return {...x,room:room+pay-x.pay,fin,ownN,cmp};
-  });
-  ok(__rngCalls()===beforeRebalance,'순위 조정·구단 미리보기가 본 난수를 씀'); });
-  Object.assign(jan,{realSw:winter.realSw,previewTake:winter.previewTake,scnPick:winter.scnPick,win:winter});
   const normalize=w=>JSON.stringify({...w,amBootMs:0,win:{...w.win,amBootMs:0}});
-  const expected=normalize(jan), rng=__rngState(), calls=__rngCalls()-r0, names=JSON.stringify([..._nmSet||[]]), nameDay=_nmDay;
-  G=G0; __seed(seed);
+  // 69fbc64a2: worldForPick suppresses detailed ratings for all January and winter setup, including previews.
+  // Use the same starting rules for the independent manual sequence. Run the actual worker entry in the live mode.
+  const reference=()=>{
+    buildWorld({pre:true}); const pre=JSON.stringify(G);
+    worldJan(NEW_GAME_YEAR); const jan=G;
+    jan.fdOrd=fdOrder(); preview(jan);
+
+    G=JSON.parse(pre); worldReset();
+    ok(worldWinter(NEW_GAME_YEAR),'준비: 포스트시즌 종료의 겨울 세계');
+    const winter=G;
+    withRng(rngHash('wincards1212',winter.winS.y,winter.players[1].name),()=>{
+    const winterSnapshot=preview(winter), cards=new Map(winter.preview.map(x=>[x.tid,x]));
+    G=JSON.parse(winterSnapshot);
+    const beforeRebalance=__rngCalls(), swaps=realStartApply(), scenarios=scnPicks();
+    winter.realSw=swaps; winter.scnPick=scenarios;
+    winter.previewTake=worldPreview().map(x=>{
+      const {room,pay,fin,ownN,cmp}=cards.get(x.tid);
+      return {...x,room:room+pay-x.pay,fin,ownN,cmp};
+    });
+    ok(__rngCalls()===beforeRebalance,'순위 조정·구단 미리보기가 본 난수를 씀'); });
+    Object.assign(jan,{realSw:winter.realSw,previewTake:winter.previewTake,scnPick:winter.scnPick,win:winter});
+    return {expected:normalize(jan),rng:__rngState(),calls:__rngCalls()-r0,names:JSON.stringify([..._nmSet||[]]),nameDay:_nmDay};
+  };
+  const off=RT2_OFF;
+  let ref;
+  try{RT2_OFF=off+1;ref=reference();}finally{RT2_OFF=off;G=G0;}
+  const {expected,rng,calls,names,nameDay}=ref;
+  __seed(seed);
+  ok(RT2_ON(),'창단 준비 전 세부 능력 기본 모드');
   let ticks=0, last=-1, mono=true;
   const actual=worldForPick(f=>{ ticks++; if(f<last)mono=false; last=f; });
+  ok(RT2_OFF===off&&RT2_ON(),'창단 준비 후 세부 능력 복원');
   ok(G===G0,'worldForPick이 G를 되돌리지 않음');
   ok(actual.win?.winS&&actual.realSw!=null&&actual.previewTake?.length===actual.teams.length,'겨울 취임 세계와 실제 순위 미리보기 누락');
   ok(normalize(actual)===expected,'Worker용 세계가 직접 만든 1월·겨울 세계와 다름');
