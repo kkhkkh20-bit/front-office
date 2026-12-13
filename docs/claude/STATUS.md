@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## front-staff-1213-ready
+
+- Front-office departments (staff > 프런트). [Report](front-staff-1213.md). Sponsor hook `frtMktMul(tid,'spon')`.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
