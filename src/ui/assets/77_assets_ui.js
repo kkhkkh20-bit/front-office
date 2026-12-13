@@ -293,11 +293,12 @@ function foreignPhotoPaint(data,cs,rgb,anchor,mark,mw,mh,id,maskOverride){
 function amPhotoMark(key){const k=amPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(cm)return cm;const b=k&&domesticBadgeData(k.tid);return b?faceImg('amPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
 /* The delivered green sheet is a shared photograph source for the new kits.
    Replace embroidery locally, then transfer dye through the source lighting. */
-function expPortraitHeal(data,cs,patch){
+function expPortraitHeal(data,cs,patch,mask){
   const [x,y,w,h]=patch;
   for(let row=y;row<y+h;row++){
     const left=(row*cs+Math.max(0,x-1))*4, right=(row*cs+Math.min(cs-1,x+w))*4;
     for(let col=x;col<x+w;col++){
+      if(mask&&mask[row*cs+col]<.9)continue;
       const j=(row*cs+col)*4, mix=(col-x+1)/(w+1);
       for(let k=0;k<3;k++)data[j+k]=data[left+k]*(1-mix)+data[right+k]*mix;
     }
@@ -605,8 +606,24 @@ function capPaint(D,n,m,rgb,ct){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+
   for(let j=0;j<n*n;j++){ if(!(m[j]>0))continue; const i=j*4; if(skin&&tone(D[i],D[i+1],D[i+2]))continue; const L=lum(i), s=Math.max(1,D[i]+D[i+1]+D[i+2]), d=Math.abs(D[i]/s-mc[0])+Math.abs(D[i+1]/s-mc[1])+Math.abs(D[i+2]/s-mc[2]);
     const w=m[j]*Math.min(1,Math.max(0,(ct-d)/.1))*Math.min(1,Math.max(0,(base*2.2+50-L)/30)); if(!(w>0))continue; const sh=L/base, hl=Math.min(.42,Math.max(0,(sh-1)*.36));
     for(let c=0;c<3;c++){ const dy=Math.min(255,Math.max(0,rgb[c]*Math.min(1,sh)+(255-rgb[c])*hl)); D[i+c]=D[i+c]*(1-w)+dy*w; } } }
-/* cafe 12-13: the crest baked into a club sheet cap = the largest blob of non-cap-colored pixels inside the filled cap mask, in the upper
- middle of the cap. Returns [x,y,w,h] or null when no plausible crest is found (then the custom logo is not placed). */
+/* A long, high-contrast line at the brim can outscore the photographed crest.
+   Validate each candidate before ranking, including the final square used for
+   transparent uploads. A rejected brim must not rule out a smaller real crest. */
+function capCrestSize(w,h){return Math.min(Math.max(w,h)*1.1,Math.min(w,h)*1.4);}
+function capCrownFits(m,n,box,top,height){
+  const [x,y,w,h]=box, cx=x+w/2, cy=y+h/2, size=capCrestSize(w,h);
+  const center=(cy-top)/height;
+  if(center<.16||center>.57||w>h*1.85||h>w*1.55)return false;
+  const left=Math.floor(cx-Math.max(w,size)/2), right=Math.ceil(cx+Math.max(w,size)/2)-1;
+  const bottom=Math.ceil(cy+Math.max(h,size)/2)-1;
+  if(left<0||right>=n||bottom>=top+height*.83)return false;
+  // The sides of the crown and the space immediately below the replacement
+  // must be fabric. Mask holes at the curved top are clipped during painting.
+  for(const row of [Math.floor(cy),bottom]){
+    if(m[row*n+left]<.9||m[row*n+right]<.9||m[row*n+Math.floor(cx)]<.9)return false;
+  }
+  return true;
+}
 function capCrestBox(D,n,m,ct){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2], ch=[[],[],[]]; let x0=n,x1=-1,y0=n,y1=-1;
   for(let j=0;j<n*n;j++)if(m[j]>.9){ const i=j*4,x=j%n,y=(j/n)|0; ch[0].push(D[i]); ch[1].push(D[i+1]); ch[2].push(D[i+2]); if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
   if(ch[0].length<n*n*.02)return null; const med=a=>a.sort((p,q)=>p-q)[a.length>>1], sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms), Lb=Math.max(12,lum2(sr));
@@ -619,17 +636,35 @@ function capCrestBox(D,n,m,ct){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2
     for(let h=0;h<q.length;h++){ const k=q[h],x=k%n,y=(k/n)|0; if(x<bx0)bx0=x; if(x>bx1)bx1=x; if(y<by0)by0=y; if(y>by1)by1=y;
       for(let dy=-rr-1;dy<=rr+1;dy++)for(let dx=-rr-1;dx<=rr+1;dx++){ const a=y+dy,b=x+dx; if(a<0||a>=n||b<0||b>=n)continue; const t=a*n+b; if(off[t]&&!lab[t]){ lab[t]=1; q.push(t); } } }
     const bw=bx1-bx0+1, bh=by1-by0+1; if(q.length<n*n*.0025||bw>cw*.6||bh>chh*.75||bw<n*.04||bh<n*.04||by1>=y1-1)continue; /* skin under the brim or a sliver is not the crest */
-    if(!best||q.length>best.n)best={n:q.length,b:[bx0,by0,bw,bh]}; }
-  if(!best)return null; const [bx,by,bw,bh]=best.b;
-  return [Math.max(0,bx-1),Math.max(0,by-1),Math.min(n-bx+1,bw+2),Math.min(n-by+1,bh+2)]; }
+    const x=Math.max(0,bx0-1), y=Math.max(0,by0-1);
+    const box=[x,y,Math.min(n,bx1+2)-x,Math.min(n,by1+2)-y];
+    if((!best||q.length>best.n)&&capCrownFits(m,n,box,y0,chh))best={n:q.length,b:box};
+  }
+  return best?best.b:null;
+}
+function capDrawCrest(g,logo,m,n,box){
+  const [x,y,w,h]=box, size=capCrestSize(w,h), left=x+(w-size)/2, top=y+(h-size)/2;
+  const lo=Math.max(0,Math.floor(left)), hi=Math.min(n,Math.ceil(left+size));
+  // Clip the upload to the very same mask used to remove the old mark. This
+  // also protects the background with opaque square or extreme-aspect logos.
+  g.save();g.beginPath();
+  for(let row=Math.max(0,Math.floor(top));row<Math.min(n,Math.ceil(top+size));row++){
+    let start=-1;
+    for(let col=lo;col<=hi;col++){
+      if(col<hi&&m[row*n+col]>.9){if(start<0)start=col;}
+      else if(start>=0){g.rect(start,row,col-start,1);start=-1;}
+    }
+  }
+  g.clip();drawContain(g,logo,left,top,size,size);g.restore();
+}
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
   if(photo.ref){ const r=photo.ref===im&&photo.rcell===cell?d:capCell(photo.ref,photo.rcs,photo.rcell).d; m=capRefMask(r.data||r,cs); }
   else if(photo.src){ m=capSelfMask(d.data,cs,photo.src); ct=.35; }
   if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct):null;
   if(photo.rgb)capPaint(d.data,cs,m,photo.rgb,ct); else if(!box)return null;
-  if(box)expPortraitHeal(d.data,cs,box); /* cover the club's own crest with the cap cloth around it */
+  if(box)expPortraitHeal(d.data,cs,box,m); /* cover the club's own crest with the cap cloth around it */
   g.putImageData(d,0,0);
-  if(box){ const [x,y,w,h]=box, z=Math.max(w,h)*1.1; drawContain(g,logo,x+(w-z)/2,y+(h-z)/2,z,z); }
+  if(box)capDrawCrest(g,logo,m,cs,box);
   return c; }
 function face8Src(c){ return faceCut({s:'f8',c}); }
 /* 비서 v19 작은 자리. undefined = 시트를 못 받음(v8 비서 사진으로 돌아감) */
