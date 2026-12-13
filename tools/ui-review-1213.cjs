@@ -48,6 +48,8 @@ function reviewRoutes(){
     t==='cfg'&&k==='traits'?[]:t==='cfg'&&k==='info'?[['cfg:traits','특성 도감'],['cfg:info',l]]:[[t+':'+k,l]]));
   const extras=[
     ['transfer:net','해외 스카우트망'],['club:ops','마케팅·이벤트'],
+    ['club:indoor','실내 연습장'],['club:weight','웨이트장'],['club:seat','홈구장과 관람석'],['club:bus','구단 버스'],
+    ['staff:frontOffice','프런트 부서 현황'],['staff:frontCandidates','프런트 팀장 후보'],
     ['staff:posts','보직 관리'],['staff:coachCard','수석코치 인물 카드'],['staff:managerCard','감독 인물 카드'],
     ['staff:coachRelation','코치 관계·성향'],['staff:coachStudy','코치 구단 지원 연수'],
     ['staff:scoutCard','스카우트 인물 카드'],['staff:analystCard','분석원 인물 카드'],
@@ -105,7 +107,8 @@ function openReview(route){
   }else if(route.startsWith('gp:')){
     UI.gpTab=route.slice(3);A.go('roster:gplan');
   }else if(route==='cfg:traits'||route==='cfg:traitsEnd'){
-    A.go(SUBS.cfg.some(([key])=>key==='traits')?'cfg:traits':'roster:traits');
+    if(typeof A.traitBookGo==='function')A.traitBookGo('');
+    else A.go(SUBS.cfg.some(([key])=>key==='traits')?'cfg:traits':'roster:traits');
   }else if(['roster:all','roster:end','roster:pit','roster:status'].includes(route)){
     if(route==='roster:status'){
       const q=G.players[f.pit], before={...q}, list=G.shortlist;
@@ -156,6 +159,27 @@ function openReview(route){
     });
     f.restore=()=>{G.analysts=existing;};
     A.go('staff:anl');
+  }else if(route==='staff:frontOffice'||route==='staff:frontCandidates'){
+    const old=G,oldUI={foSel:UI.foSel,foOrder:UI.foOrder,foYrs:UI.foYrs};
+    f.restore=()=>{G=old;Object.assign(UI,oldUI);};
+    G=structuredClone(old);
+    withRng(1213,()=>{
+      G.day=dnum(G.year,11,1);frtInit();
+      for(const d of ['ops','dev','mkt','intl']){
+        for(const r of d==='dev'?['h','s']:['h']){
+          const [best]=frtCands(G.user,d,r,true).sort((a,b)=>b.ab-a.ab);
+          const err=frtHire(d,r,best.c.id,2);if(err)throw Error(err);
+        }
+      }
+    });
+    UI.foOrder='ability';UI.foYrs=2;UI.foSel=route==='staff:frontCandidates'?'ops:h':null;
+    A.go('staff:front');
+    if(!document.querySelector('[data-a="foAuto"]'))throw Error('November staff unavailable');
+  }else if(/^club:(indoor|weight|seat|bus)$/.test(route)){
+    const k=route.slice(5),sel=UI.invSel;
+    f.restore=()=>{UI.invSel=sel;};
+    UI.invSel=k==='bus'?'bus':k==='seat'?'stad:seat':'fac:'+k;
+    A.go('club:inv');
   }else if(route==='transfer:signed'){
     const pool=G.fmarket.map(id=>G.players[id]).filter(p=>p&&p.team==null&&p.foreign==='용병');
     const chosen=[...pool.filter(p=>p.isP).slice(0,2),pool.find(p=>!p.isP)];
@@ -220,6 +244,21 @@ async function reviewBrowser(file,{site=false}={}){
     const go=async route=>{
       await page.evaluate(openReview,route);
       await settle(/^(gp|player):|^transfer:/.test(route)?550:300);
+      if(/^club:(indoor|weight|seat|bus)$/.test(route)){
+        const k=route.slice(5);
+        if(!await page.locator('.fvx-t:visible').count()){
+          const selector=k==='seat'?'.isostad':'#fci-'+k;
+          await page.evaluate(s=>workspaceReveal(s),selector);
+          await settle(180);
+          const card=page.locator(selector).first();
+          await card.scrollIntoViewIfNeeded();
+          const open=card.locator('.venue-mini .venue-expand');
+          if(await open.count())await open.click();
+          await card.evaluate(e=>e.scrollIntoView({block:'start'}));
+          await settle(300);
+        }else if(await page.locator('.fvx-t.on').getAttribute('data-v')!==
+          (k==='bus'?'bus':k==='seat'?'stad:seat':'fac:'+k))throw Error('wrong facility '+k);
+      }
       // These two pictures show the furthest position of the actual list.
       // check-mobile-scroll-1213 separately checks native touch input and back.
       if(route==='roster:end'||route==='cfg:traitsEnd'||route==='roster:all'){

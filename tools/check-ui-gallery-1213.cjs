@@ -35,6 +35,10 @@ async function run(){
    await validate(1366,1);
    await loc('#next').click();assert.match(page.url(),/#player:/);
    await page.keyboard.press('ArrowLeft');assert.match(page.url(),/#roster:list$/);
+   await loc('#q').fill('구단 버스');await loc('#list [data-key="club:bus"]').click();
+   assert.equal(await loc('#title').innerText(),'구단 버스');await validate(1366,1);
+   await loc('#q').fill('프런트 팀장');await loc('#list [data-key="staff:frontCandidates"]').click();
+   assert.ok(await loc('#fixture').isVisible());await validate(1366,1);
    await loc('#q').fill('국내 스카우트망');await loc('#list [data-key="staff:map"]').click();assert.equal(await loc('#title').innerText(),'국내 스카우트망');
    await loc('#q').fill('no-such-route-1213');assert.ok(await loc('#empty').isVisible()&&await loc('#next').isDisabled());
    await loc('#q').fill('');await loc('#group').selectOption({label:'선수단'});

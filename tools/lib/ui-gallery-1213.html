@@ -116,6 +116,13 @@ const notes={
  'roster:list':'명단의 줄 높이는 32px, 선수 사진은 24px입니다. 다음 화면으로 넘겨 보세요. PC에서는 탭 아래 여백과 맨 왼쪽 버튼의 위치가 그대로 유지됩니다.',
  'player:inj':'PC에서 이전 버튼은 선수 명단의 야수 버튼과 같은 위치에 옵니다. 부상 이력에는 부위와 진단명, 실제 결장 기간, 최근 3년과 통산 합계가 함께 표시됩니다.',
  'player:bat':'PC에서는 인물, 세부 능력, 차트, 상태와 보고서를 네 열로 배치했습니다. 시즌 통계에는 구단 로고를, 국적 옆에는 국기를 표시합니다.',
+ 'club:inv':'PC에서는 훈련 시설 10개, 구장 시설 5개, 버스를 한눈에 봅니다. 왼쪽에서 고르면 가운데에 모습과 비용이 표시됩니다.',
+ 'club:seat':'관람석과 지붕, 전광판은 우리 구장 상태에 따라 달라집니다. 공사가 시작되면 진행률과 완공 예정일이 표시됩니다.',
+ 'club:indoor':'실내 연습장의 현재 모습입니다. 게임에서 다음 단계를 누르면 공사비를 쓰기 전에 바뀔 모습을 볼 수 있습니다.',
+ 'club:weight':'휴대폰에서는 웨이트장 그림을 누르면 확대됩니다. 현재와 다음 단계를 번갈아 볼 수 있습니다.',
+ 'club:bus':'일반·우등·리무진의 원정 피로와 연 유지비를 비교합니다. 등급을 누르면 그림이 바뀌고, 구입 버튼은 따로 있습니다.',
+ 'staff:frontOffice':'11월 예시입니다. 다섯 부서의 팀장과 팀원, 공석과 부서별 효과를 확인할 수 있습니다.',
+ 'staff:frontCandidates':'운영팀장 후보의 능력, 현직 팀장과의 차이, 연봉을 한 줄에서 비교합니다. 계약 기간은 맨 위에서 바꿉니다.',
  'staff:coachCard':'모바일을 고르고 ‘인물 비교’에서 야수를 선택해 보세요. 사진, 능력과 연봉, 행동 버튼, 탭과 세부 능력의 시작 위치를 맞췄습니다.',
  'staff:managerCard':'감독의 장악력과 운영, 계약 정보를 같은 자리에서 확인할 수 있습니다.',
  'staff:scoutCard':'스카우트의 담당과 평가 능력도 같은 인물 화면에서 확인합니다.',
@@ -150,9 +157,9 @@ const notes={
  'gp:def':'수비 위치와 포메이션을 구분하고 수비 카드의 크기와 위치를 조정했습니다.',
  'gp:off':'공격 지시와 선수별 설정에서 공통 크기의 조작 버튼을 사용합니다.',
  'gp:pit':'투수 운영 지시와 선수별 항목에 같은 제목과 버튼 기준을 적용했습니다.',
- 'club:inv':'좁은 PC 화면에서 구장 지표와 시설별 단계, 다음 비용이 겹치지 않게 줄을 나눕니다.'
+ 'staff:front':'첫해 11월부터 팀장을 채용할 수 있습니다. 그전에는 각 부서가 어떤 일을 맡는지 보여 줍니다.'
 };
-const examples=new Set(['me','home:winterEmpty','roster:status','staff:anl9','staff:uneven','staff:single','transfer:signed']);
+const examples=new Set(['me','staff:frontOffice','staff:frontCandidates','home:winterEmpty','roster:status','staff:anl9','staff:uneven','staff:single','transfer:signed']);
 const keys=Object.keys(notes);
 routes.forEach((r,index)=>{r.group=groups[r.id.split(':')[0]]||'홈·소식·일정';r.index=index;r.priority=keys.includes(r.id)?keys.indexOf(r.id):keys.length;});
 routes.sort((a,b)=>a.priority-b.priority||a.index-b.index);
