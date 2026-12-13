@@ -25053,6 +25053,47 @@ T('[중계 수비 12-13] 직송·중계에 따라 주자를 멈추거나 보내�
     ok(__rngCalls()===calls&&__rngState()===state&&!F.playStyleEvents,'비교용 진루가 난수 또는 특성 기록을 바꿈');
   }finally{playStyles=styles;coachRunAdj=coach;}
 });
+T('[중계 수비 12-13] 실제 경기 삼중살·협살은 타석을 고정하지 않고 투구 저장 여부와 무관하게 재현된다',()=>{
+  // Natural games from an alternating home/away sweep. No injected plate, field or runner decisions.
+  const samples=[
+    [921202,8,6,'SS'],[921273,6,7,'2B'],[921948,7,6,'SS'],[921171,6,3,'3B'],
+    [918000,0,6,'PKE','P-1B-SS'],[918027,6,0,'CS','C-SS-1B'],
+    [918029,6,2,'PK','P-1B-SS'],[918029,6,2,'tag','RF-3B-SS'],
+    [918350,9,6,'PKE','P-1B-SS-1B'],[918089,6,9,'PK','P-1B-SS-1B'],[918117,6,0,'CS','C-2B-1B-2B']
+  ];
+  for(const [seed,h,a,type,route] of samples){
+    const play=save=>{
+      ma903Fresh();
+      globalThis.__seed(seed);
+      const g=simGame(G.day,h,a,false,{pitchRecords:save}),label=seed+' '+type+' ';
+      const i=g.pbp.findIndex(r=>{
+        const d=r[24];if(!d)return false;
+        if(!route)return d.triple&&d.pos===type;
+        if(type==='tag')return d.relay?.tag&&d.relay.trap?.join('-')===route;
+        return d.trap?.join('-')===route&&(r[5]||r[1])===type;
+      });
+      ok(i>=0,label+'실제 경기에서 해당 수비 미발생');
+      const x=g.pbp[i],d=x[24];
+      if(!route){
+        ok(x[18].triple&&x[4]===3&&x[6]===0&&x[5].every(id=>!id)&&!!d.line===(type!=='3B'),label+'세 번째 아웃·잔루·득점');
+        ok(d.triple.length===3&&d.triple[0]<d.triple[1]&&d.triple[1]<d.triple[2],label+'아웃 순서');
+      }else if(type==='tag'){
+        ok(d.relay.result==='out'&&x[14].some(m=>m.id===d.relay.id&&m.result==='out'),label+'태그업 협살 주자');
+      }else if(type==='PKE'){
+        ok(d.error==='rundown'&&x[1]==='SB'&&x[4][d.base-1]===x[2],label+'악송구 뒤 진루');
+      }else{
+        ok(!d.error&&x[1]==='CS'&&!x[4].includes(x[2]),label+'협살 뒤 아웃');
+      }
+      for(const side of [g.S.a,g.S.h]){
+        const outs=side.pitchers.reduce((n,id)=>n+side.box.get(id).outs,0);
+        const po=[...side.fd.values()].flatMap(f=>Object.values(f)).reduce((n,f)=>n+f.po,0);
+        ok(outs===po,label+'투수 아웃과 야수 자살 불일치');
+      }
+      return JSON.stringify([i,x.slice(0,10),x[14],d,g.score,g.line,__rngState()]);
+    };
+    ok(play(true)===play(false),seed+' '+type+' 투구 저장 시 수비·점수·난수 변경');
+  }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
