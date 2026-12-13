@@ -24789,6 +24789,9 @@ T('[review2-money 12-13] C1 외국인 2년 계약은 공용 계약 문구와 상
   const html=eval('(function(){const ctMoneyKv=()=>"",ctClauseTxt=()=>""; '+view+'; return ctKvHtml(p); })()');
   const years=G.year+'~'+(G.year+1);
   ok(ctText(p).includes('2년 계약')&&ctText(p).includes(years)&&html.includes(years),'실제 계약 기간 '+ctText(p));
+  const grid=globalThis.__w1202Src('src/ui/players/25_squad_glance.js',['cgCell']);
+  const cell=eval('(function(){ '+grid+'; return cgCell(p,1,G.year); })()');
+  ok(cell.t==='fix'&&cell.v===p.sal,'계약 표에서 2년차는 확정 연봉');
   p.fMulti=G.year-1; ok(ctText(p)==='1년 계약','만료된 2년 계약이 표시됨');
 });
 T('[review2-money 12-13] C2 약정 지출은 국내 계약금 한 번과 외국인 2년차 보장 연봉을 합산한다',()=>{

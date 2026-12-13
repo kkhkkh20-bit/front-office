@@ -149,16 +149,8 @@ function loanSched(tid,Y){
 /* Rows [label, [per fiscal year...]] for fiscal years Y (first = the next settlement) */
 function commitView(tid){ tid=tid??G.user; const t=team(tid), y0=sponSeason(), Y=[0,1,2,3,4].map(i=>y0+i), me=tid===ME(), S=me?(G.spend||{}):{};
   const PF=payFutureRows(tid,false), pay=Y.map(y=>Math.round(PF.rows.reduce((a,r)=>a+(r.neg&&y!==PF.Y[0]?0:(r.v[y]||0)),0)));
-  const C=G.contract, imports=playersOf(tid).filter(p=>p.foreign);
-  const fsal=Y.map(y=>Math.round(sum(imports.map(p=>{
-    if(p.joinY>y||p.fy>y)return 0;
-    const renewing=C&&!C.done&&(C.tid??G.user)===tid&&(C.foreignEnd||[]).includes(p.id)&&y>=C.y+1;
-    if(renewing){
-      if((C.foreignDrop||[]).includes(p.id)||!C.fre?.[p.id]?.ok)return 0;
-      if(y===C.y+1||p.fMulti>=y)return p.newSal??p.sal??0;
-    }
-    return y===y0&&fNextOwed(p)||p.fy===y||Math.max(p.fMulti||0,p.fCtY||0)>=y?(p.sal||0):0;
-  }))));
+  const imports=playersOf(tid).filter(p=>p.foreign);
+  const fsal=Y.map(y=>Math.round(sum(imports.map(p=>foreignCommitSalary(p,y)??0))));
   const staff=Y.map((y,i)=>{ let v=0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&(m.yrs??1)>i)v+=m.sal||0; for(const c of Object.values((G.coach&&G.coach[tid])||{}))if(c&&(c.yrs??1)>i)v+=c.sal||0; return Math.round(v); });
   const bonus=Y.map((y,i)=>i===0?Math.round((S.faB||0)+(t.faBDue||0)):0), trade=Y.map((y,i)=>i===0?Math.round(S.trC||0):0);
   const stad=stadDueSched(tid,Y.length), L=loanSched(tid,Y);
