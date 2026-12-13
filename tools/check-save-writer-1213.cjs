@@ -54,6 +54,17 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
     });
     assert.deepEqual([inFlight,wrote,after],[[true,true],true,['committed',false]],'recovery interrupted an active save');
     console.log('PASS boot recovery cannot cancel another tab’s active write');
+    // A slow background writer can outlive the boot wait. Timing out should defer this
+    // one slot without treating the writer as crashed or exposing its uncommitted body.
+    await next('slow');
+    const pending=await reader.evaluate(async()=>{
+      const ok=await sbRefresh([1]);
+      return [ok,!!meta().slots[1]?.pending,(await sbCommitted(1))==null];
+    });
+    assert.deepEqual(pending,[false,true,true],'bounded wait must leave the live write alone');
+    assert.equal(await writer.evaluate(async()=>{window.__release();const ok=await window.__saving;SaveStore.use(SaveStore.web);return ok;}),true);
+    assert.equal(await reader.evaluate(async()=>{await sbRefresh([1]);return unpack((await sbCommitted(1)).body).qcProbe;}),'slow');
+    console.log('PASS timeout defers recovery while the writer is still alive');
     const rev=await reader.evaluate(()=>meta().slots[1].rev);
     await next('interrupted');
     await writer.close();
@@ -61,10 +72,10 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await sbRefresh([1]);
       const z=await sbCommitted(1);return [unpack(z?.body)?.qcProbe,!!meta().slots[1]?.pending,z?.info.rev];
     });
-    assert.deepEqual(recovered,['committed',false,rev],'closed writer lost its predecessor');
+    assert.deepEqual(recovered,['slow',false,rev],'closed writer lost its predecessor');
     await reader.reload();
     await reader.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length);
-    assert.deepEqual(await reader.evaluate(()=>[curSlot(),G?.qcProbe,meta().slots[1].rev]),[1,'committed',rev]);
+    assert.deepEqual(await reader.evaluate(()=>[curSlot(),G?.qcProbe,meta().slots[1].rev ]),[1,'slow',rev]);
     assert.deepEqual(errors,[]);
     console.log('PASS a closed tab releases the writer lock and recovery keeps the previous committed slot');
   }finally{await browser?.close();await server.close();}
