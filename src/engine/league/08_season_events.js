@@ -338,10 +338,12 @@ function settlementCore(){
     const selfC=finSelfCover(gap,t.cash,ear);
     if(!t.indie&&gap-selfC>0){ support=dis?gap-selfC:Math.min(gap-selfC,supCap); inc.push(['모기업 지원(적자 보전)',support]); }
     if(selfC>0)fins_self[t.id]=Math.round(selfC);
-    /* AI 구단 부채 정리: 지원이 적자만 메우면 FA 보상금·방출 위약금으로 생긴 마이너스 현금이 영영 회복되지 않는다.
-       모기업이 부채의 45%를 갚아 준다(남은 지원 한도 + 30억까지, 독립구단은 투자사 증자 60억까지). 빚이 깊으면 FA 영입을 끊고 고액 선수를 넘기므로(aiDebtDump) 2~4년이면 0 근처로 돌아온다 */
-    let relief=0; if((t.id!==ME()||finDlg(t))&&t.cash+sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-capital<0){ const debt=-(t.cash+sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-capital);
-      relief=Math.round(t.indie?Math.min(debt*.45,6000):Math.max(Math.min(debt*.45,Math.max(0,supCap-support)+3000),b3Restrained(t,y)?Math.min(debt,Math.max(0,supCap-support)):0)); /* longrun 12-12: a club whose payroll is already within what it can afford (b3PayAfford) gets the rest of its debt cleared from unused support room; others keep the 45% rule */ if(relief>0){ inc.push([t.indie?'투자사 증자(부채 정리)':'모기업 지원(부채 정리)',relief]); support+=t.indie?0:relief; } }
+    /* Deficit support pays this year's operating loss. Debt recovery also reduces prior negative cash.
+       Every club uses the same recovery formula; founding-world eligibility stays unchanged. */
+    const relief=financeDebtRelief(t,y,t.cash,sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1])),support,supCap,capital);
+    if(relief>0){inc.push([t.indie?'투자사 증자(부채 정리)':'모기업 지원(부채 정리)',relief]);support+=t.indie?0:relief;}
+    // Credit the newly eligible user relief after the existing neglect draw, preserving its legacy call condition.
+    const deferredRelief=!(WORLD_BUILD>0)&&t.id===ME()?relief:0;
     /* 흑자 조정(사용자 11-12, 실제 KBO: 구단 자체 수익이 늘면 모기업 광고·지원금을 줄인다. 2024년 9개 모기업 구단 지원금 2,312억→2,215억, 자체 매출 3,835억→4,610억).
        시즌 흑자가 나면 모기업이 그만큼 광고·후원을 덜 집행한다(수익 우선 60%·홍보 50%·성적 우선 40%). 독립구단은 흑자 조정 대신 아래 투자사 배당 하나만(12-04 indieDivCalc).
        예전에는 흑자가 모두 구단 현금으로 쌓여 수십 년 플레이에서 한 해 수백억 흑자·현금이 생겼다 */
@@ -350,7 +352,7 @@ function settlementCore(){
     const returns=financeCashReturns(t.id,y,t.cash,sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1])),{relief,capital,ear,owner:ownerBasis.owner});
     if(returns.back>0){exp.push([t.indie?`투자사 배당(시즌 흑자의 ${Math.round(returns.rate*100)}%)`:`모기업 광고·후원 조정(흑자의 ${Math.round(returns.rateEff*100)}%)`,returns.back]);t._back=returns.back;}
     const net=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]));
-    t.cash+=net;
+    t.cash+=net-deferredRelief;
     postFundRoll(t,y); if(t.postIn)delete t.postIn; if(supB>0){ t.supBoost={y:y+1,amt:supB}; if(t.id===G.user&&!G.unemp)mail('구단주실',`${y+1}시즌 모기업 지원 한도 ${money(supB)} 증액`,`${y}시즌 구단이 영업 흑자를 냈습니다. 모기업은 "재정을 잘 꾸렸으니 투자하라"며 ${y+1}시즌 지원 한도를 흑자의 30%인 ${money(supB)} 늘립니다(상한 ${money(Math.round(SUPB_CAP*ecoIdx(y+1)))}). 구장·마케팅·선수 투자에 쓸 수 있습니다. 쓰지 않고 현금을 쌓아 두면 지원 축소가 걸립니다.`,{kind:'구단주'}); } else if(t.supBoost&&t.supBoost.y<=y)delete t.supBoost;
     /* 독립구단 투자사 배당(12-04): 결산 뒤 현금에서 다음 시즌 운영 준비금을 남기고 넘는 몫의 일부, 올해 영업 이익 한도(indieDivCalc, 19_budget) */
     const div=returns.div;if(div>0){t.cash-=div;if(t.id!==ME())wire('구단',`${tfull(t)} 투자사, 배당 ${money(div)} 회수`,{tid:t.id});}
@@ -362,7 +364,8 @@ function settlementCore(){
     if(!t.indie){ t.supCut=null; const C=finSupCutCalc(t,y,t.cash,ear,fins_self[t.id]||0); if(C.amt>0){ const cut=C.amt; t.supCut={y:y+1,amt:cut}; cutN=C;
       if(t.id===ME())mail('구단주실',`다음 시즌 모기업 지원 한도 ${money(cut)} 축소`,`구단 보유 현금이 ${money(t.cash)}${C.ear>0?`(아직 쓰지 않은 우승 포상 FA 특별 자금 ${money(C.ear)}은 빼고 ${money(t.cash-C.ear)})`:''}으로 ${money(C.th)}을(를) 넘었습니다. 모기업은 "구단에 쓰지 않은 돈이 있으니 그만큼 지원을 줄이겠다"며 ${y+1}시즌 지원 한도를 ${money(cut)} 줄입니다.${C.self>0?` 올해 구단 현금으로 적자 ${money(C.self)}을(를) 메운 만큼은 덜 줄였습니다.`:''} 돈을 가져가지는 않습니다. 쌓인 돈은 시설 투자나 선수 영입에 그대로 쓸 수 있습니다.`,{kind:'구단주'}); } else if(C.raw>0)cutN=C; }
     /* 시설 관리: 빚이 크면 유지·보수를 미뤄 시설 하나가 한 단계 낡는다(30%) */
-    if(t.cash<-3000&&R()<.3){ try{ facNeglect(t); }catch(e){} }
+    if(t.cash<-3000&&R()<.3){ if(t.cash+deferredRelief<-3000)try{ facNeglect(t); }catch(e){} }
+    t.cash+=deferredRelief;
     const AL=aiLoanYear(t); /* AI: borrow only to lift deep negative cash, prepay when flush (19b). After the R() above so its condition is unchanged */
     t.pop=clamp(1+(t.pop-1)*.85+(wp-.5)*.5+(mkt-2000)/45000+(ps.champ===t.id?.06:0)+(G.mgr[t.id]&&G.mgr[t.id].fame>=70?.03:0)+localStarPop(t.id),.7,1.45);
     try{ b3Settle(t,y,b3s); }catch(e){} /* 19d: unused 운영비 carries to next year's 영입 예산, overspends are cut from next year and cost trust */

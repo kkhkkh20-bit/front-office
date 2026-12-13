@@ -5,6 +5,13 @@ Updated 2026-12-13.
 ## longrun-fix-1213-ready
 
 - Owner relief waives floor fee (cutoff -30억 nominal), delegated salary floor, old clubHist folded. 30 seasons: no club under -100억 two seasons running. [Report](longrun-fix-1213.md).
+## cash-flat-1213
+
+- [Combined cash audit and scout confirmation](cash-flat-1213.md).
+
+## cash-flat-1213-ready
+
+- [User negative cash stuck](cash-flat-1213.md): debt relief now shared by all clubs. 11-08i/11-09j fail on main too.
 
 ## stat-real-1213-ready
 
@@ -50,13 +57,10 @@ Updated 2026-12-13.
 
 - Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
 
-## sal-grv-ext-1212-ready
-
-- Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
-
 ## delegate-defaults-1213-ready
 
 - Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
+
 
 ## scout-lock-1212-ready
 

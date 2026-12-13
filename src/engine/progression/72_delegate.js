@@ -1,7 +1,8 @@
 /* ===== 업무 맡기기: 반복 업무를 직접 할지 비서·팀장에게 맡길지 고른다 =====
  맡기면 스태프가 '무난한' 선택을 한다. 직접 하면 더 좋은 결과를 낼 수 있다(예: 맡긴 연봉 협상은 요구액과 산정안의 중간쯤에서 합의, 맡긴 외국인 재계약은 기준선보다 4% 더 주고 잡음).
  큰 결정(드래프트·트레이드 협상·FA·단장 계약·협회 표결)은 직접 한다. */
-const DELEGATE_MARKET_DEFAULTS={domfa:true, ownct:true, aitrade:false};
+/* cafe 12-13 특마리베라: FA bidding is a big decision; off unless the player turns it on (the 12-13 16:13 migration had forced it on in every save). */
+const DELEGATE_MARKET_DEFAULTS={domfa:false, ownct:false, aitrade:false};
 const AUTO_AREAS=[
   ['domfa','국내 FA 영입','운영팀이 다른 구단과 같은 예산과 한도로 국내 FA에 입찰합니다. 등록 자리가 부족하면 방출 또는 육성 전환으로 자리를 마련합니다. 직접 낸 제안은 단장이 결정합니다.'],
   ['ownct','우리 선수 재계약·연장','운영팀이 다른 구단과 같은 기준으로 우리 FA의 잔류 조건을 제시하고 시즌 뒤 다년 연장을 협상합니다.'],
@@ -64,7 +65,7 @@ function autoOn(k){ if(!G)return false; if(k==='scout')return !!G.scoutAuto; if(
 /* owner 12-13: draft, manager vacancy and roster upkeep default to on in 쉬운 진행 (also older easy saves, derived, no migration) and off in 직접 진행 */
 const AUTO_EASY_NEW=new Set(['draft','mvac','rost','flr']);
 function autoSet(k,v){ G.auto=G.auto||{}; if(AUTO_SCOPE[k]){ G.auto[k]=v===true?AUTO_SCOPE[k]():Array.isArray(v)?v:[]; return; } const prev=G.auto[k]; G.auto[k]=k==='tro'&&v==='good'?'good':k==='inv'&&v==='yes'?'yes':!!v; if(k==='tro'&&G.auto.tro&&prev!==G.auto.tro)for(const o of [...(G.offers||[])])try{ autoTradeOffer(o); }catch(e){} /* 새 필터는 이미 받은 제안에도 적용한다. */
-  if((k==='domfa'||k==='ownct')&&!v)faDelegateClean();
+  if(k==='domfa'||k==='ownct')G.auto.mdlgFix=1; if((k==='domfa'||k==='ownct')&&!v)faDelegateClean();
   if(k==='ev'){ G.deleg=G.deleg||{}; for(const e in EV_NAME)G.deleg[e]=!!v; }
   if(k==='scout'){ G.scoutAuto=!!v; G._scErr=null; if(v)try{ scoutPlanApply(true); }catch(e){ G._scErr=String(e&&e.message||e); }
     G.tripAuto=!!v; if(v)try{ const w0=tripPendNow()?G.tripPend.w0:tripWk0(G.day); tripApply(G.user,tripPlanWeek(G.user,w0),w0); delete G.tripPend; }catch(e){ console.error(e); } } } /* 출장도 함께: 맡기면 걸린 출장 안을 (바뀐 배치로 다시 짜서) 바로 보내고, 가져오면 출장 안 메일로 직접 정한다(사용자 11-17). 해시만 써서 난수 소비 없음 */
@@ -109,6 +110,8 @@ function autoAll(v){ for(const [k] of AUTO_AREAS)if(!AUTO_OPTIN.has(k)||!v)autoS
 // Defaults are implicit at new-game construction to keep the initial world byte-identical.
 function marketDelegationMigrate(){
   G.auto=G.auto||{};
+  /* one-time undo of the forced-on default (idempotent, RNG-free). A choice made after this fix sets G.auto.mdlgFix and is kept. */
+  if(!G.auto.mdlgFix){ G.auto.mdlgFix=1; for(const k of ['domfa','ownct'])if(G.auto[k]===true){ G.auto[k]=false; try{ faDelegateClean(); }catch(e){} } }
   for(const [key,value] of Object.entries(DELEGATE_MARKET_DEFAULTS))G.auto[key]??=value;
 }
 function marketDelegated(key){ return !!G&&!WORLD_BUILD&&!G.unemp&&autoOn(key); }
