@@ -110,6 +110,15 @@ function orderList(start,tid){
   if(h>=82){ by(ops); return [...s]; }
   const four=take(slug,1), three=take(ops,1), five=take(slug,1); const a=take(lead,1), b=take(two,1); by(ops);
   return [...a,...b,...three,...four,...five,...s]; }
+/* lastgame 12-13: a game that can no longer be postponed (on/after the original last regular-season day, 07_daily playDay) is played with
+   whoever the club has, like a real club calling up anyone it can: empty lineup slots take bench, futures and then injured fielders; with no
+   healthy pitcher the freshest pitcher starts. Only set inside a seeded withRng game, so main R() is never used by this path. Same rule for every club. */
+let GAME_EMERG=0;
+function gameEmergPool(tid,skip){ const away=p=>(typeof milServing==='function'&&milServing(p))||(typeof isAway==='function'&&isAway(p));
+  return playersOf(tid).filter(p=>!skip.has(p.id)&&!away(p)).sort((a,b)=>(healthy(b)-healthy(a))||((a.injOut||0)-(b.injOut||0))||((b.r.con||0)+(b.r.pow||0)+(b.r.eye||0)-(a.r.con||0)-(a.r.pow||0)-(a.r.eye||0))||(a.id-b.id)); }
+function gameEmergFill(tid,ln,bench){ const used=new Set(Object.values(ln).map(p=>p.id)), pool=gameEmergPool(tid,used), F=pool.filter(p=>!p.isP), P=pool.filter(p=>p.isP&&p.r.con!=null);
+  for(const k of ORDER)if(!ln[k]){ const q=F.shift()||P.pop(); if(!q)break; ln[k]=q; used.add(q.id); const i=bench.indexOf(q); if(i>=0)bench.splice(i,1); } }
+function gameEmergSP(tid,order){ const skip=new Set(order.map(p=>p.id)); return gameEmergPool(tid,skip).filter(p=>p.isP).sort((a,b)=>(healthy(b)-healthy(a))||((a.lastApp??-1e9)-(b.lastApp??-1e9))||(a.id-b.id))[0]||null; }
 function gameSide(tid,day,ps){
   const d=depth(tid); const ln=Object.assign({},d.ln); const bench=[...d.bench];
   const ov={}, rest=new Set();
@@ -118,9 +127,10 @@ function gameSide(tid,day,ps){
     const m=mgrOf(tid), re=m.interim?50:mgrRestEff(m); const dh2=!ps&&rainDh2(tid,day); /* 더블헤더 2경기: 주전 포수는 대개 쉬고, 지친 주전도 더 쉽게 뺀다(93_rain, 모든 구단 같은 규칙) */ const fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35-(dh2?12:0); const c0=R()<(.004+re/4000+(re>=60?(re-55)/500:0))*(lnNewOn()?restFatW(fat):1)||(dh2&&pos==='C'&&R()<clamp(.72+(re-50)/250,.5,.92))||(fat>thr&&R()<clamp((fat-thr)/30+(re-50)/150,.12,.95))||platRest(tid,day,p,pos,bench,rest,re,ps); const rk=rrKey(tid,ps,pos,p); /* cafe 12-12: the GM slot rule belongs to the agreed lineup's starter (47b rrKey) */ if(fatigueWeekRest(p,day)||(rk?rrRest(tid,day,ps,pos,p,c0||fatigueBatterRest(tid,p,pos,day),fat):c0||fatigueBatterRest(tid,p,pos,day))){ /* OOTP2 12-02: the user club rest rule (47b_rest_rules) decides after the same draws; other clubs return c0 */ const bc=pos==='C'?bench.filter(q=>isC(q)&&!rest.has(q.id)):null; if(bc&&!bc.length)continue; /* 주전 포수 휴식은 백업 포수로만(외야수를 포수로 넣지 않는다, 검수 11-09t) */ let best=null,bs=-1e9; for(const q of (bc||bench)){ if(fatigueWeekRest(q,day)||rest.has(q.id)||(!bc&&isC(q)&&bench.filter(isC).length<=1))continue; /* 하나뿐인 백업 포수는 다른 자리에 쓰지 않는다(검수 11-09zh) */ const s=posScore(q,pos)+mgrForm(tid,q)*.7-(lnNewOn()?posFitPen(q,pos)/1.25:0); /* 12-05 form (mgrForm, 0 outside season/postseason) */ if(s>bs){bs=s;best=q}} { const bq=rk?rrBack(tid,ps,pos):null; if(bq&&!fatigueWeekRest(bq,day)&&(bc||bench).includes(bq)&&!rest.has(bq.id)&&!(!bc&&isC(bq)&&bench.filter(isC).length<=1))best=bq; } /* the GM-picked backup for this slot, when he can play it */ if(!best)continue; rest.add(p.id); if(lnNewOn()&&!ps&&restDhMove(tid,day,ln,bench,rest,pos,p,best))continue; ln[pos]=best; bench.splice(bench.indexOf(best),1,p); restLog(tid,day,p,best,pos,fat); } } /* 쉬는 주전은 벤치에 남아 대타·대수비로 나갈 수 있다(검수 11-08) */
   const gpRr=!!(G.gplan&&typeof gpCur==='function'&&gpOn()&&gpCur(tid)); if(!gpRr)rrTrack(tid,day,ps,d.ln,rest); /* review 12-07: with an agreed lineup the streak records wait for the actual starters (simGame0 after gpSideApply) */
   const twB=twc?twDHSet(ln,bench,twc,sp0,day):null; /* 선발하지 않는 날·선발 다음 날이 아닌 날 지명타자(모든 구단 같은 규칙) */
+  if(GAME_EMERG&&ORDER.some(k=>!ln[k]))gameEmergFill(tid,ln,bench);
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k;
   const order=orderList(ORDER.filter(k=>ln[k]).map(k=>ln[k]),tid); if(order.length<9)throw new Error('건강한 야수 9명 미만'); /* 8인 타순으로 경기하지 않는다: 감독이 엔트리를 고친 뒤 다시, 안 되면 연기(검수 11-09zh) */
-  const ro=twc?ro0:{}, sp=twc?sp0:pickStarter(tid,d,day,ps,ro);
+  const ro=twc?ro0:{}, sp=(twc?sp0:pickStarter(tid,d,day,ps,ro))||(GAME_EMERG?gameEmergSP(tid,order):null);
   if(!sp){ if(tid===ME()&&!playersOf(tid).some(p=>p.isP&&canUp(p))&&!(G.pitchShortNotice?.tid===tid&&G.pitchShortNotice?.y===G.year)){ G.pitchShortNotice={tid,y:G.year,d:day}; stop('엔트리',`${tname(tid)}에 등판 가능한 건강한 투수가 없어 경기를 미룹니다. 부상자를 강제 투입하지 않습니다. 건강한 투수를 영입하거나, 출장·등록 조건을 확인해 투수 엔트리를 보충해 주세요.`); } throw new Error('등판 가능한 건강한 투수가 없습니다. 투수 엔트리 보충이 필요합니다.'); }
   if(G.pitchShortNotice?.tid===tid)delete G.pitchShortNotice;
   const s={tid,rot:ro.rot,twB,order,posOf,bench,out:[],defv:teamDefV(ln),spAll:twB?d.sp.filter(p=>p.id!==twB.id):d.sp,short:!!(ps&&sp&&sp.lastStart!=null&&day-sp.lastStart<5),pen:(ps?[...d.pen,...[...d.sp].filter(healthy).sort((a,b)=>spV(b)-spV(a)).slice(3).filter(p=>!d.pen.includes(p))]:d.pen).filter(p=>p!==sp&&!(twB&&p.id===twB.id)), /* 가을야구: 선발 3명만 돌리므로 4·5선발은 불펜 뒤쪽(롱릴리프)에 넣는다(커뮤니티 11-12) */used:new Set(sp?[sp.id]:[]),cur:sp,sp,curIsSP:true,idx:0,box:new Map(),pitchers:sp?[sp.id]:[],entry:{},exit:{}};

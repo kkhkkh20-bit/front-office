@@ -24983,6 +24983,17 @@ T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌�
   q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
   const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
 
+const lg1213=(side)=>{ fresh(); simTo(()=>G.day>=G.cal.end-1); G.noRain=true; const a=otherT(), h=G.user, d=G.cal.end, n=t=>{ const r=G.sea.rec[t]; return r.w+r.l+(r.t||0); };
+  G.cal.sched={[d]:[[h,a]]}; G.makeup=[]; const t=side==='user'?h:a; for(const p of playersOf(t))if(!p.isP)p.injOut=400; else if(side==='pit')p.injOut=400; return {h,a,d,n,n0:n(h),a0:n(a)}; };
+T('[lastgame 12-13] 마지막 경기: 야수가 9명 미만인 AI 구단도 미루지 않고 치러 시즌이 끝난다 [lastgame1213]',()=>{ const {h,a,d,n,n0,a0}=lg1213('ai'); G.day=d-1;
+  const c0=__rngCalls(); const r0=__rngState(); simTo(()=>G.day>=d); ok(n(h)===n0+1&&n(a)===a0+1,'마지막 경기를 치르지 않음 '+[n(h),n0]); ok(!(G.makeup||[]).length,'재처리 경기가 남음');
+  simTo(()=>G.day>=d+3); ok(G.ps||G.last?.y===G.year,'정규시즌이 끝나지 않음 end='+G.cal.end+' day='+G.day); ok(G.cal.end===d,'시즌 마지막 날이 늘어남 '+G.cal.end+'/'+d); });
+T('[lastgame 12-13] 마지막 경기: 사용자 구단 야수나 투수가 모두 부상이어도 같은 규칙으로 치른다(진행 버튼 점검과 별개로 경기 처리) [lastgame1213]',()=>{ for(const side of ['user','pit']){ const {h,a,d,n,n0}=lg1213(side); G.day=d; playDay(d); ok(n(h)===n0+1&&!(G.makeup||[]).length,side+': 마지막 경기를 치르지 않음'); const g=G.games[0]; ok(g&&g.day===d,side+': 우리 경기 기록 없음'); } });
+T('[lastgame 12-13] 비상 경기는 주 난수를 쓰지 않는다: 같은 날 미루던 옛 경로와 주 난수 호출 수가 같다 [lastgame1213]',()=>{ const {h,a,d,n,n0}=lg1213('ai'); G.day=d; for(const t of G.teams)setEntry(t.id); for(const p of playersOf(a))if(!p.isP)p.injOut=400;
+  const S=JSON.stringify(G); const c0=__rngCalls(); playDay(d); const used=__rngCalls()-c0; ok(n(h)===n0+1,'치르지 않음');
+  G=JSON.parse(S); const e0=G.cal.end; G.cal.rE0=d+1; const c1=__rngCalls(); playDay(d); const old=__rngCalls()-c1; ok(n(h)===n0&&(G.makeup||[]).length===1,'시즌 중에는 예전처럼 미룸'); ok(used===old,'주 난수 호출 수가 다름 '+used+'/'+old); });
+T('[lastgame 12-13] 이미 멈춘 옛 저장: 마지막 날 뒤로 계속 밀린 경기도 다음 진행에서 치르고 시즌이 끝난다 [lastgame1213]',()=>{ const {h,a,d,n,n0}=lg1213('ai'); delete G.cal.sched[d]; G.cal.end0=d; delete G.cal.rE0; G.cal.end=d+9; G.day=d+8; G.makeup=[{y:G.year,h,a,d:d+8,rid:1,sourceDay:d,sourceOrdinal:1}]; G.retrySeq=1;
+  simTo(()=>G.day>=d+11); ok(n(h)===n0+1,'멈춘 경기를 치르지 않음'); ok(!(G.makeup||[]).length&&(G.ps||G.last?.y===G.year),'시즌이 끝나지 않음 end='+G.cal.end); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
