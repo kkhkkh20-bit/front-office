@@ -14532,12 +14532,31 @@ T('[OOTP2 12-02 매물 조건 제안] 지명권을 원하는 매물에 오는 �
   for(let i=0;i<5&&!got.length;i++){ blockDaily(); got=(G.offers||[]).filter(o=>o.blk); if(!got.length)G.day++; }
   ok(got.length>0,'매물 제안이 오지 않음'); for(const o of got){ ok(!o.give.length&&pkNorm(o.pk).get.length===1&&o.lw==='pick','지명권 제안이 아님 '+JSON.stringify(o)); ok(blkMatch(o)===true,'조건 맞음 표시'); ok(!offerBlockMsg(o),'수락할 수 없는 제안 '+offerBlockMsg(o)); }
   if(got.length){ const o=got[0], k=pkNorm(o.pk).get[0], r=answerOffer(o.id,true); ok(r.ok,'수락 실패 '+r.msg); ok(pkHeldF(G.user).includes(pkCanon(k)),'지명권이 오지 않음'); } });
-T('[OOTP2 12-02 매물 조건 현금] 현금을 원하는 매물에 오는 매물 제안은 현금만 담고(선수 없음), 조건 맞음이며 수락하면 현금이 들어온다',()=>{ fresh(); const core=myCoreIds();
-  const L=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6); let got=[];
+T('[OOTP2 12-02 매물 조건 현금] 현금을 원하는 매물에 오는 매물 제안은 현금만 담고(선수 없음), 조건 맞음이며 수락하면 현금이 들어온다',()=>{
+  fresh();
+  // Since 9f4181e47 a cash buyer also needs a willing seller. Keep all six original urgent listings.
+  // A profit-focused club can shed a backup's 1.5억 salary for cash within the valuation cap.
+  G=JSON.parse(JSON.stringify(G)); team(G.user).owner='profit'; worldReset();
+  const core=myCoreIds();
+  const pool=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a));
+  const backup=pool.find(p=>p.pos==='2B'&&p.age===26&&p.sal===40);
+  ok(backup,'현금 매물 준비: 비주전 2루수');
+  backup.sal=150;
+  const L=[...new Set([...pool.slice(0,6),backup])]; let got=[];
   for(const p of L){ blockAdd(p.id); p.urgent=true; setBlkWant(p.id,'cash',null); }
   for(let i=0;i<6&&!got.length;i++){ blockDaily(); got=(G.offers||[]).filter(o=>o.blk); if(!got.length)G.day++; }
-  ok(got.length>0,'현금 매물 제안이 오지 않음'); for(const o of got){ ok(!o.give.length&&(o.cash||0)<=-50&&o.lw==='cash','현금 제안이 아님 '+JSON.stringify(o)); ok(blkMatch(o)===true,'조건 맞음 표시'); }
-  if(got.length){ const o=got[0], c0=(G.spend||{}).tradeIn||0, r=answerOffer(o.id,true); ok(r.ok,'수락 실패 '+r.msg); ok(((G.spend||{}).tradeIn||0)===c0-o.cash,'트레이드 현금 수입이 장부에 없음 '+c0+' '+JSON.stringify(G.spend)); } });
+  ok(got.length>0,'현금 매물 제안이 오지 않음');
+  for(const o of got){
+    const pk=pkNorm(o.pk);
+    ok(!o.give.length&&!pk.get.length&&!pk.give.length&&(o.cash||0)<=-50&&o.lw==='cash','현금 제안이 아님 '+JSON.stringify(o));
+    ok(blkMatch(o)===true,'조건 맞음 표시');
+    ok(outgoingOfferAccepted(o)&&!offerBlockMsg(o),'실제 양 구단이 수락할 수 없는 현금 제안');
+  }
+  const o=got[0], c0=(G.spend||{}).tradeIn||0, r=answerOffer(o.id,true);
+  ok(r.ok,'수락 실패 '+r.msg);
+  ok(o.get.length===1&&G.players[o.get[0]].team===o.from,'현금 매물 이적 누락');
+  ok(((G.spend||{}).tradeIn||0)===c0-o.cash,'트레이드 현금 수입이 장부에 없음 '+c0+' '+JSON.stringify(G.spend));
+});
 T('[OOTP2 12-02 작전 프리셋] 프리셋은 기존 지시(운영 기조·휴식 보장·투수 관리·선발 인원)만 바꾸고, 같은 프리셋은 다시 묻지 않으며, 기조 2주 제한을 따른다',()=>{ fresh(); const m=G.mgr[G.user];
   ok(Object.keys(tacKnobs()).join()==='pol,rest,arm,sp','지시 항목 '+Object.keys(tacKnobs())); ok(tacPresetCur()==='bal','처음은 균형 '+JSON.stringify(tacKnobs()));
   ok(/이미/.test(applyTacPreset('bal')[0]),'같은 프리셋은 다시 묻지 않음');
