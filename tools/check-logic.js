@@ -13235,13 +13235,19 @@ T('[이도류 11-27] 진로는 같은 규칙: AI는 입단 다음 날 twRule대�
   ok(a.tw.m==='one'&&a.isP&&b.tw.m==='one'&&!b.isP&&POSK[b.pos]&&c.tw.m==='two'&&c.isP,'AI 결정 '+[a.tw.m,b.tw.m,b.isP,c.tw.m]); ok(b.tw.r.stf!=null&&b.r.con!=null&&!b.delivery,'타자 전향 능력 교환'); ok(posLabel(c).endsWith('·이도류'),'이도류 꼬리표');
   ok(u.tw.m==='pend'&&u.tw.ask&&u.tw.ask.rec==='two','우리 구단은 결정 대기 '+u.tw.m); const m=G.mail.find(x=>x.id===u.tw.ask.mid); ok(m&&m.acts.length===3&&m.acts.every(x=>x.a==='twPick'),'결정 메일 버튼');
   G.day=u.tw.ask.exp+1; twDaily(); ok(u.tw.m==='two'&&u.tw.ch.by==='auto'&&!(m.acts||[]).length,'기한 뒤 추천대로 '+u.tw.m); });
-T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키고 두 번 바꾸면 원래대로, 바꾸기는 24세 이하·첫 결정 2년 안 비시즌만 [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
+T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키며 고참의 첫 전환도 저장·연도 변경 뒤에는 되돌릴 수 없다 [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
   twSwap(p); ok(!p.isP&&p.r.con!=null&&p.tw.r.stf!=null&&POSK[p.pos],'투수→타자'); ok(p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join()===H,'소속 기록 줄 유지'); ok(p.hist.every(h=>h.outs==null),'타자 기록 줄 형식');
   twSwap(p); ok(p.isP&&JSON.stringify(p.r)===r0&&JSON.stringify(p.tw.r)===t0&&!!p.delivery,'되돌리기');
-  p.age=22; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 22세 전환 가능'); p.team=G.user; ok(twSwitch(p.id,'B').includes('타자'),'전환'); ok(!twCanSwitch(p),'한 해 한 번'); p.age=27; p.tw.sw=null; ok(!twCanSwitch(p),'나이 제한'); });
-T('[이도류 11-27] 이도류는 성장을 나눠 먹는다: 같은 난수에서 주 능력 상승은 한쪽 선수의 60%, 다른 쪽도 크며, 한쪽만 하면 다른 쪽은 녹슨다 [이도류1127]',()=>{ fresh(); G.aiTruth=1; const base=playersOf(G.user).filter(q=>q.isP&&q.age<=21).sort((x,y)=>(y.pot-ovr(y))-(x.pot-ovr(x)))[0]||playersOf(G.user).find(q=>q.isP); base.pot=Math.max(base.pot,ovr(base)+12);
+  /* old→new 12-13: age/season limits replaced by a career limit. Verify the lock after the save crosses a year. */
+  p.age=27; p.tw.ch.y=G.year-6; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 27세 첫 전환 가능'); p.team=G.user;
+  ok(twSwitch(p.id,'B').includes('타자')&&!p.isP&&p.tw.sw===G.year,'고참 첫 전환'); ok(!twCanSwitch(p),'한 번만');
+  const q=G.players[p.id]=JSON.parse(JSON.stringify(p)); G.year++; q.age++; const before=JSON.stringify(q);
+  ok(!twCanSwitch(q)&&!twSwTo(q).length&&/한 번만/.test(twSwitch(q.id,'P'))&&JSON.stringify(q)===before,'다음 해 저장에 전환 잠금 유지'); });
+T('[이도류 11-27] 같은 난수에서 주 능력 상승은 한쪽 선수의 75%, 반대쪽 성장과 전념 선수의 쇠퇴를 실측한다 [이도류1127]',()=>{ fresh(); G.aiTruth=1; const base=playersOf(G.user).filter(q=>q.isP&&q.age<=21).sort((x,y)=>(y.pot-ovr(y))-(x.pot-ovr(x)))[0]||playersOf(G.user).find(q=>q.isP); base.pot=Math.max(base.pot,ovr(base)+12);
   const run=m=>{ const p=JSON.parse(JSON.stringify(base)); TW1127(p,{m,v:40,pot:62}); const r0={...p.r}, s0=twOvr2(p); G.players[p.id]=p; try{ withRng(777,()=>develop(p)); } finally { G.players[base.id]=base; } return {p,r0,s0}; };
   const A=run('one'), B=run('two'); let pos=0; for(const k in A.p.r){ const da=A.p.r[k]-A.r0[k], db=B.p.r[k]-B.r0[k]; if(da>.15){ pos++; ok(Math.abs(db-da*TW_SPLIT)<=.15,'나눠 먹기 '+k+' '+da+' '+db); } }
+  /* old→new 12-13: 60% → 75%. Require an actual positive growth comparison. */
+  ok(TW_SPLIT===.75&&pos>0,'성장 배율과 상승 항목 '+TW_SPLIT+' / '+pos);
   ok(ovr(B.p)-ovr({isP:true,r:B.r0})<=ovr(A.p)-ovr({isP:true,r:A.r0})+.01,'이도류 주 성장이 더 큼');
   ok(twOvr2(B.p)>B.s0,'이도류 다른 쪽이 자라지 않음 '+B.s0+'→'+twOvr2(B.p)); ok(twOvr2(A.p)<A.s0,'한쪽 선수의 다른 쪽이 녹슬지 않음 '+A.s0+'→'+twOvr2(A.p)); });
 T('[이도류 11-27] 이도류 선발 투수는 던지지 않는 날 지명타자로 나서고(선발 다음 날·피곤한 날 제외), 타격 기록은 따로 쌓이며 불펜에서 빠진다. 모든 구단 같은 규칙 [이도류1127]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
@@ -25197,6 +25203,20 @@ T('[QC 12-13 비서] 설정 이후 새 안내에만 현재 저장의 비서 이�
   delete G.secName;
   ok(kinds.every(k=>FROM[k]==='비서 '+SEC_DEF)&&received.every(m=>m.from==='비서 오가람'),'기본 이름 복원·과거 소식 보존');
   ok(__rngCalls()===rng,'이름 변경과 안내가 주 난수를 사용함');
+});
+T('[QC 12-13 이도류] 진로 안내에는 역할별 스카우트 평가만 보이고 추천·결정은 그대로다 [이도류1213]',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>q.isP&&!q.foreign&&!q.tw);
+  p.age=19; p.pot=77; p.hist=[]; p.acq={k:'draft'}; p.dEst={y:G.year,d:G.day,tid:G.user,ofp:64,sd:4};
+  TW1127(p,{v:57,pot:79});
+  const rec=twRule(p),before=JSON.stringify(p),rng=__rngCalls(), body=twTxt(p);
+  ok(body.includes('투수: 종합 '+dvSeen(p)+' · 잠재력 '+potTierP(scoutReport(p),p).s),'주 포지션 평가 '+body);
+  ok(body.includes('타자: 종합 '+dvSeen(twFlat(p))+' · 잠재력 ?'),'주 포지션 지명 평가가 보조 포지션으로 복사됨 '+body);
+  ok(!/잠재력 [0-9]|평가 점수/.test(body)&&JSON.stringify(p)===before&&twRule(p)===rec,'실제 잠재력·내부 평가 수치 노출 또는 상태 변경');
+  twAsk(p);
+  const m=G.mail.find(x=>x.id===p.tw.ask.mid);
+  ok(m.body.includes(body)&&m.acts.length===3&&p.tw.ask.rec===rec,'진로 선택 메일 또는 추천 변경');
+  ok(__rngCalls()===rng,'진로 안내가 주 난수를 사용함');
 });
 
 `;
