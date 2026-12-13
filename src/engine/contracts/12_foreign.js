@@ -217,10 +217,10 @@ const F_KBO_K={sd:.65,bias:.4,fog:.4};
 /* 툴 평가 오차와 실전 감각(sx)을 못 보는 정도 */
 function fCandSd(p,I){ return (I.kbo?F_KBO_K.sd:1)*INET[I.lv].sd*(1-I.k/100*.7)*(I.mine?.7:1)*(I.sis?.8:1)*(I.weak?SC_ADAPT_SD:1)*(I.isc0?1-(effSkill(I.isc0)-1)*.06*(I.r?scFamF(I.isc0,I.r):1):1); } /* 현지 이해도(35h)가 낮으면 스카우트 몫이 줄어든다 */
 function fCandBias(p,I){ return -(I.kbo?F_KBO_K.bias:1)*(p.sx||0)*(I.lv>=3?.6:1)*(1-I.k/100*.6)*(I.mine?.6:1); }
-/* 스카우트가 본 현재 능력: 구단마다 자기 스카우트 오차(같은 크기, 다른 난수) */
-function fCandCur(p,I,sd){
+/* 스카우트가 본 현재 능력: 구단마다 자기 스카우트 오차(같은 크기, 다른 난수). 우리 구단(own)은 선수마다 고정된 인상(potZc, 12-06c)이다. 스카우트 리포트·화면·공용 추정이 모두 이 함수 하나를 쓴다(리포트와 100% 잔여 범위는 own을 직접 넘긴다) */
+function fCandCur(p,I,sd,own=I.tag===''&&scRulesOn()){
   sd=sd??fCandSd(p,I);
-  const impression=I.tag===''&&scRulesOn()?potZc(p):hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id);
+  const impression=own?potZc(p):hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id);
   return clamp(r5(ovr(p)+fCandBias(p,I)+impression*sd*.55),20,80);
 }
 /* 스카우트 평가(sc, 오차 sd)와 지난 리그 기록 해석(fRecEst)을 섞고 조사 전 흐림을 얹는다 */
@@ -276,7 +276,7 @@ function scNewForeignInfo(tid,r){
   const s=intlScoutFor(r,tid);
   return !!s&&!scAdapting(s);
 }
-function fResid(p){ const I=Object.assign({},fInfo(G.user,p),{k:100}), sd=fCandSd(p,I), sc=typeof potZc==='function'?clamp(r5(ovr(p)+fCandBias(p,I)+potZc(p)*sd*.55),20,80):fCandCur(p,I,sd), x=fCandMix(p,I,sd,sc); return x.m==null?null:dvSd(x.m,x.ms*1.3); } /* 12-07: our current-ability impression is the fixed potZc one since 12-06c (17_scouting scoutReport), so the 100% residual uses it too, or it drifted 1 off the shown range. Display only, RNG-free */
+function fResid(p){ const I=Object.assign({},fInfo(G.user,p),{k:100}), sd=fCandSd(p,I), sc=fCandCur(p,I,sd,true), x=fCandMix(p,I,sd,sc); return x.m==null?null:dvSd(x.m,x.ms*1.3); } /* 12-07: our current-ability impression is the fixed potZc one since 12-06c (17_scouting scoutReport), so the 100% residual uses it too, or it drifted 1 off the shown range. Display only, RNG-free */
 /* 화면에 보일 평가 숫자(선수 정보·소식함 공통, 리아네트 11-16: 소식함은 스카우트 평가만 범위 없이 보여 선수 정보와 숫자가 달랐다).
    우리 선수는 확인된 능력. 그 밖은 스카우트 추정: 외국인 후보 종합은 fScout(스카우트 평가+기록 종합) 중앙값과 범위, 툴과 그 밖의 종합은 스카우트 오차(sd×0.9) 범위 */
 function scoutShow(p,rp){ rp=rp||scoutReport(p); const fc=p.foreign&&p.team==null?fScout(p,rp):null, rsd=rp.exact?0:(rp.sd||0)*.9;
