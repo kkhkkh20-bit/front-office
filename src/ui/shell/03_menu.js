@@ -54,7 +54,7 @@ const SUB_ALERT={
   'train:dev':()=>!!(G.camp&&!G.camp.done&&!G.camp.seen),
   'staff:dev':()=>!!(G.camp&&!G.camp.done&&!G.camp.seen),
   'staff:med':()=>!G.medSet,
-  'club:spon':()=>Object.keys(SPON_SLOT).some(k=>!SPON_SLOT[k].indie&&sponOpen(k)),
+  'club:spon':()=>sponKeys().some(k=>!sponDef(k).indie&&sponOpen(k)&&(!sponV2On()||(G.spon&&G.spon.off||[]).some(o=>o.slot===k&&o.exp>=G.day))), /* v2 (33 slots): only an empty slot with an offer waiting */
   'staff:mil':()=>!!sangmuWave()&&domestic(G.user).some(p=>milFree(p)&&p.age>=27&&!(p.mil&&p.mil.app))};
 function subAlert(tab,k){
   let sp=true; try{ sponInit(); }catch(e){ sp=false; }
