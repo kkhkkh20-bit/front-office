@@ -26154,6 +26154,14 @@ T('[팬 30일 12-13] 실제 진행: 개막 뒤 경기일마다 저절로 쌓이�
   const R=fan30Rows(); ok(R&&R.rows.every(r=>r.now>0),'모든 구단 값'); ok(new Set(R.rows.map(r=>r.pct.toFixed(3))).size>3,'구단마다 다른 변화');
   const C=fan30Causes(); ok(C&&Math.abs(C.other)<=3,'우리 구단 원인 합계');
 });
+T('[12-13 고교 감사] 드래프트 당일 지명된 졸업반은 같은 날 다시 불러도 부원 목록에서 빠진다(캐시)',()=>{
+  fresh(); const n=Object.keys(schList()).sort()[0], id='hsAudit1213', d0=G.draft, dc0=G.draftClass, p0=G.players[id];
+  try{ G.players[id]={id,name:'감사 졸업반',prospect:true,school:n,team:null}; G.draftClass=[...(G.draftClass||[]),id]; G.draft={cls:G.draftClass,picks:[],cur:0,done:false,y:G.year};
+    ok(hsqMembers(n).some(x=>x.id===id),'지명 전 부원');
+    G.players[id].team=G.teams[0].id; G.draft.cur=1; ok(!hsqMembers(n).some(x=>x.id===id),'같은 날 지명 뒤 부원에서 빠짐');
+    }
+  finally{ delete G.players[id]; G.draft=d0; G.draftClass=dc0; if(p0)G.players[id]=p0; }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
