@@ -53,6 +53,12 @@ if(WRITE&&SEEDS.some(s=>cur[s].error)){ console.error('FAIL: runs had errors, ba
 if(WRITE){ const B=fs.existsSync(BASEFILE)?JSON.parse(fs.readFileSync(BASEFILE,'utf8')):{}; B[FULL?'full':'quick']=cur; fs.mkdirSync(path.dirname(BASEFILE),{recursive:true}); fs.writeFileSync(BASEFILE,JSON.stringify(B,null,1)+'\n'); console.log('WROTE baseline '+path.relative(ROOT,BASEFILE)+' ['+(FULL?'full':'quick')+']'); process.exit(0); }
 let ref; if(process.env.BASE_ENGINE){ console.log('reference: '+process.env.BASE_ENGINE); ref=runAll(process.env.BASE_ENGINE); }
 else { if(!fs.existsSync(BASEFILE)){ console.error('baseline 없음: --write 로 먼저 만드세요.'); process.exit(2); } ref=(JSON.parse(fs.readFileSync(BASEFILE,'utf8'))||{})[FULL?'full':'quick']; if(!ref){ console.error('baseline에 '+(FULL?'full':'quick')+' 기록이 없습니다: '+(FULL?'FULL=1 ':'')+'node tools/check-same-output.cjs --write'); process.exit(2); } }
+if(process.env.RNG_TABLE==='1'){
+  const calls=(result,seed,stage)=>result[seed]?.stages?.find(row=>row.stage===stage)?.calls??null;
+  console.table(SEEDS.flatMap(seed=>['opening','open+40'].map(stage=>({
+    seed,stage,reference:calls(ref,seed,stage),current:calls(cur,seed,stage)
+  }))));
+}
 const bad=diff(ref,cur);
 if(bad.length){ console.log('FAIL same output changed:\n  '+bad.join('\n  ')); process.exit(1); }
 if(LEGEND_CHECK)console.log('PASS same pre-play output and main RNG ('+SEEDS.length+' seeds, '+cur[SEEDS[0]].stages.length+' stages each)');
