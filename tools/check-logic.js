@@ -22975,7 +22975,11 @@ T('[투구 보정 12-12] 모드를 바꿔도 이전 쌍 캐시를 섞지 않고 
   fresh();const b=playersOf(G.user).find(q=>!q.isP),p=playersOf(G.user).find(q=>q.isP),prof={pitches:[{name:'직구',value:50}],velo:145,max:150},fs={};
   const saved={chase:PE_CALIB.chase,whiff:PE_CALIB.whiff},phys=BPH;
   try{ PITCH_ENGINE=0; const a=pePair(b,p,fs,prof);PITCH_ENGINE=1;const z=pePair(b,p,fs,prof);PITCH_ENGINE=0;const back=pePair(b,p,fs,prof);
-    ok(a!==z&&back===a&&a.S.wc===null&&z.S.wc!==null,'다른 모드의 쌍 캐시 혼용');
+    /* a6844fe73: the old uncalibrated null now includes the batter's two-strike adjustment when it differs from 1. */
+    const avk=a.S.wc2??1;
+    ok(a!==z&&back===a&&a.S.wc2===z.S.wc2,'다른 모드의 쌍 캐시 혼용');
+    ok(avk===1?a.S.wc===null:JSON.stringify(a.S.wc)===JSON.stringify([1,1,avk]),'기본 모드에 전면 보정이 섞임');
+    ok(JSON.stringify(z.S.wc)===JSON.stringify([saved.whiff[0],saved.whiff[1],saved.whiff[2]*avk]),'보정 모드의 스트라이크별 헛스윙 계수 불일치');
     const side=gameSide(p.team,G.cal.open,false);let observed=0;
     for(const physics of [0,1])for(let seed=1;seed<=40;seed++){
       const run=setting=>{Object.assign(PE_CALIB,setting);PITCH_ENGINE=1;BPH=physics;PE_SEQ=null;__seed(seed);const n=__rngCalls();outcome(b,p,50,0,{...side});observed+=PE_SEQ?.length||0;const result=[__rngCalls()-n,__rngState()];PE_SEQ=null;PE_BAB=0;return result;};
