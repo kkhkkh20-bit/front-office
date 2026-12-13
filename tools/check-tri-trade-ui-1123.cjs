@@ -15,10 +15,20 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
  await p.locator(`button[data-a="triB"][data-v="${spec.b}"]`).click(); await p.waitForTimeout(200);
  await p.evaluate(s=>{ UI.tri.legs=s.legs.map(l=>({...l})); render(); },spec); await p.waitForTimeout(200);
  for(const [width,height] of [[1920,1080],[1366,768],[390,844]]){ await p.setViewportSize({width,height}); await p.waitForTimeout(300); await p.evaluate(()=>render()); await p.waitForTimeout(150);
-  const rule=p.locator('[data-wsl="상대 구단"] p').filter({hasText:'일반·삼각 트레이드'});
-  assert.ok(await rule.isVisible(),width+': 삼각 트레이드 안내가 보이지 않음');
-  assert.match(await rule.innerText(),/같은 시즌에 다시 트레이드할 수 없습니다/);
+  // markHints folds this explanation into the partner card's info button at default settings.
+  const help=p.locator('.hi-i[data-tip*="일반·삼각 트레이드"]');
+  if(width<700&&!await help.isVisible()){
+    const partner=p.getByRole('button',{name:'상대 구단',exact:true});
+    if(await partner.isVisible())await partner.click();
+  }
+  await help.click({timeout:5000});
+  const rule=p.locator('#tipb.on[role=tooltip]');
+  await rule.waitFor({state:'visible',timeout:4000});
+  assert.match(await rule.innerText(),/일반·삼각 트레이드로 영입한 선수는 같은 시즌에 다시 트레이드할 수 없습니다/);
   assert.doesNotMatch(await rule.innerText(),/30일|60일/);
+  if(process.env.SHOT_DIR)await p.screenshot({path:path.join(process.env.SHOT_DIR,'tri-hold-'+width+'.png')});
+  await help.click();
+  await rule.waitFor({state:'hidden',timeout:4000});
   const v=await p.locator('.tri-verdict').innerText(); assert.ok((v.match(/수락 가능/g)||[]).length>=2,width+': 두 구단 수락 판정이 안 보임 '+v);
   /* 카페 11-27 랄프111112: 선수마다 두 상대 구단 단계(숫자 없음), 안에 오른 선수에도 */
   { const hh=await p.evaluate(()=>[...document.querySelectorAll('.tri-h')].map(x=>x.innerText)); assert.ok(hh.length>=4,width+': 삼각 트레이드 선수 힌트가 없음 '+hh.length); assert.ok(hh.every(t=>!/[0-9]/.test(t)&&/(크게 원함|관심|무관심|내주기 아까워함|협상 가능|정리하고 싶어함)/.test(t)),width+': 힌트 문구 '+hh.slice(0,3).join(' / '));
