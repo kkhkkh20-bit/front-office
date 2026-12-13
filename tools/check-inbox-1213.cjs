@@ -44,10 +44,15 @@ async function checkInboxActions(page,width,height){
   assert.deepEqual(await visible(),[false,false,false,true],'unrelated date lost its preference');
   assert.equal(await page.locator('.ibx-day[aria-expanded=false]').count(),0);
   await verify(page,width,height);
+  const options=page.locator('button.ibx-opt');
+  await options.click();
+  assert(await page.locator('[data-a=ibDelRead]').isVisible());
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.sec-menu').count(),0);
   for(const yes of [false,true]){
-    await page.locator('button.ibx-opt').click();
+    await options.click();
     const del=page.locator('[data-a=ibDelRead]');
-    await del.waitFor({state:'visible'});
+    assert(await del.isVisible(),'reopen after Escape or a cancelled command');
     let question;
     page.once('dialog',async d=>{question=d.message();if(yes)await d.accept();else await d.dismiss();});
     await del.click();
@@ -58,8 +63,7 @@ async function checkInboxActions(page,width,height){
         read:ids.remove.filter(id=>has(G.mail,id)).length,stop:has(G.stops,ids.remove[1])};
     },ids);
     assert.deepEqual(result,{kept:true,unread:true,read:yes?0:3,stop:!yes});
-    // The shell suppresses a second opening on the same menu anchor for 600ms.
-    if(!yes)await page.waitForTimeout(680);
+    assert.equal(await page.locator('.sec-menu').count(),0,'stale menu after delete command');
   }
   await verify(page,width,height);
 }
