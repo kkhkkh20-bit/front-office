@@ -302,6 +302,15 @@ async function exercise(app,w){
           if(key!=='weight'&&!scroll.classList.contains('ws-stack'))return scroll.scrollTop<=1;
           return Math.abs((key==='weight'?el:el.closest('.ws-panel')).getBoundingClientRect().top-y)<6;
         },key),'investment starts part-way through '+key);
+        if(w===844&&key==='weight'){
+          // Even a late workspace fit must keep the destination in a usable scrollport.
+          const retained=await selected.evaluate(el=>{
+            workspaceRefit();
+            const scroll=el.closest('.ws-scroll'),panel=el.closest('.ws-panel');
+            return scroll.clientHeight>panel.clientHeight/2&&Math.abs(el.getBoundingClientRect().top-scroll.getBoundingClientRect().top)<6;
+          });
+          assert(retained,'landscape picker displaced the selected weight room');
+        }
         await capture('map-link-'+key);
       };
       const actAt=async(loc,position)=>{
