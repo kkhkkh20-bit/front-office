@@ -203,3 +203,40 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #sheet .pf-overview:not(.ov-overview):not(:has(:is(.pf-pitch-head,.pf-pos-mini):not(.pf-off))) .pf-state:not(#_){grid-area:1/4/3/5!important}
 #sheet .pf-overview:not(.ov-overview) .pf-report:not(#_){grid-area:3/4/4/5!important;max-height:240px;overflow:auto!important}
 }
+/* 12-13 owner: FM-narrow status column (one-letter chips, stacked); position chip for every row (starter filled, others outlined) */
+#app table.rt.rt-slot :is(th,td).rtc-st{width:40px!important;min-width:0!important;padding-inline:2px!important}
+#app table.rt .stc{width:16px;padding:0;text-align:center}
+#app table.rt .stc+.stc{margin-left:-7px}
+#app table.rt .rslot.s1,#app table.rt .rslot.s2{background:transparent;border:1px solid currentColor}
+#app table.rt .rslot.s1.pl-c{color:#d98080}#app table.rt .rslot.s1.pl-if{color:#6fc08a}#app table.rt .rslot.s1.pl-of{color:#6fb0dc}#app table.rt .rslot.s1.pl-dh{color:#d0b060}#app table.rt .rslot.s1.pl-p{color:#b39ad8}
+/* 12-13 owner: FM has no vertical column lines */
+#app table.rt :is(th,td){border-left:0!important;border-right:0!important}
+/* 12-13 owner: controls under the L1 strip must not touch/overlap it */
+#app .fm-sub{margin-bottom:6px!important}
+#app .roster-tools{padding-top:2px}
+/* 12-13 owner (390): no empty space above/below the roster table */
+@media(max-width:700px){
+#app .rcnt{padding:2px 8px!important;margin:0 0 4px!important}
+#app .roster-list{display:block!important;min-height:0!important;padding-top:4px!important}
+#app .roster-list .tw{flex:0 0 auto!important;min-height:0!important;height:auto!important}
+#app .roster-list table.rt tr.r2tr:empty,#app .roster-list table.rt tr.r2tr>td:empty{display:none}
+#app .roster-list .rh-foot{margin:6px 0 4px!important}
+}
+/* 12-13 owner: PC needs air under the tab strip; phone top was too loose */
+@media(min-width:1001px){#app .ws-page{padding-top:8px!important}}
+@media(max-width:700px){
+#app .roster-page.ws-page{margin-top:-5px!important;gap:4px!important}
+#app .roster-heading{min-height:0!important;padding:0!important;margin:0!important}
+#app .roster-heading .rcnt{margin:0!important}
+#app .roster-list.ws-panel{padding-top:2px!important}
+#app .roster-caption{min-height:0!important;padding:0 0 2px!important}
+}
+/* 12-13 fix (cafe: star marketing text overlapping): multi-line buttons/cards must not get the one-line control height */
+:is(#app,#sheet,#cfm) :is(.btn,.tc-i,button):is(:has(> :is(div,p,br,ul,table,small,strong)),:has(> * + * + *)):not(#_){height:auto!important;max-height:none!important;line-height:1.35!important;padding-block:5px!important;white-space:normal}
+/* 12-13 owner: the L2 band (fm2) is one full-width strip, same height/colour as the tabs (was 24px grey with a 30px tab strip sticking out) */
+#app .fmtop>.fm2{height:var(--h-bar)!important;min-height:var(--h-bar)!important;background:var(--fr-head)!important;border-top:0!important;align-items:stretch!important}
+#app .fm2 .fm-sub{align-self:stretch!important;margin:0!important}
+/* 12-13 owner: no green/coloured button borders anywhere (buttons, chips, selected states, 진행하기) */
+:is(#app,#sheet,#cfm,body) :is(button,.btn,.chips button,.seg button,.pill,.chipn,.rslot):not(#_){border-color:transparent!important;outline-color:transparent;box-shadow:none!important}
+:is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
+#app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
