@@ -26009,6 +26009,22 @@ T('[스폰서1213] 스타 선수 조항·관중 보너스·지역 행사 의무�
   S.c.cap.loc=2; G.sponV2=y; G.pr.fan=50; const n=__rngCalls(); sponV2Season(y); ok(G.pr.fan>50&&G.pr.fan<=51,'local event duty fan '+G.pr.fan); ok(__rngCalls()===n,'season roll used main RNG'); });
 T('[스폰서1213] 옛 저장 정리는 난수 없이 반복해도 같고, 부임 때 새 자리는 그 구단 AI 계약을 이어받는다',()=>{ sp1213(); G.sponAI[3].h=null; G.sponV2=0; const n=__rngCalls(); sponV2Migrate(); const a=JSON.stringify(G); sponV2Migrate(); ok(JSON.stringify(G)===a&&__rngCalls()===n,'migration'); ok(!G.sponV2&&Array.isArray(G.sponAI[3].h),'migration fix');
   G=JSON.parse(sp1213W); worldReset(); const y=sponSeason(), tid=G.teams.find(t=>t.id!==G.user&&!t.indie).id; const S={c:{},off:[],hist:[],nid:1}; sponV2Inherit(S,tid); ok(Object.keys(S.c).length>=20&&Object.entries(S.c).every(([k,c])=>!SPON_SLOT[k]&&c.co===G.sponAI[tid].c[k].co&&c.until>=y),'inherit'); });
+T('[12-13 창단 세부 능력] 창단 드래프트 시작은 기존 외국인 후보와 메인 난수를 보존하고 이후 세부 능력을 다시 적용한다',()=>{
+  DEMO.on=false;
+  newGame(6);
+  const save=JSON.stringify(G), rng=__rngState(), calls=__rngCalls();
+  const start=legacy=>{
+    G=JSON.parse(save); worldReset(); __rngRestore(rng,calls);
+    if(legacy)RT2_OFF++;
+    try{ fdStart(); }finally{ if(legacy)RT2_OFF--; }
+    ok(RT2_ON(),'창단 뒤 세부 능력이 다시 켜지지 않음');
+    return {state:JSON.stringify(G),calls:__rngCalls(),rng:__rngState()};
+  };
+  const expected=start(true), actual=start(false);
+  ok(actual.calls===expected.calls&&actual.rng===expected.rng,'창단 때 주 난수 변경 '+expected.calls+' → '+actual.calls);
+  ok(actual.state===expected.state,'창단 때 외국인 후보 또는 시작 세계가 달라짐');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
