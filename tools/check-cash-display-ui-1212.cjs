@@ -31,8 +31,20 @@ async function phoneHeader(page) {
       assert.match(state.budget,/현금\s*-178억/,why);
       assert.ok(state.fits&&state.height<=56&&state.overflow<=1,why);
       assert.deepEqual(state.missed,[],why);
+      if(tab==='trade'){
+        // No label should spill onto the adjacent tap target, even after the fourth tab was added.
+        const tabs=await page.locator('#app .trade-workspace nav.subtabs:visible > button').evaluateAll(buttons=>buttons.map(b=>{
+          const r=b.getBoundingClientRect(),text=document.createRange();
+          text.selectNodeContents(b);
+          const t=text.getBoundingClientRect();
+          return {label:b.innerText,ok:t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1&&
+            r.left>=0&&r.right<=innerWidth+1&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+        }));
+        assert.deepEqual(tabs.map(t=>t.label),['데려올 선수 찾기','내 선수를 제안하기','받은 제안 확인','거래 기록'],why);
+        assert.ok(tabs.every(t=>t.ok),width+' trade '+JSON.stringify(tabs));
+      }
       if(process.env.SHOT&&[320,360,390].includes(width)){
-        await page.screenshot({path:path.join(process.env.SHOT,'cash-header-'+width+'-'+tab+'.png'),clip:{x:0,y:0,width,height:100}});
+        await page.screenshot({path:path.join(process.env.SHOT,'cash-header-'+width+'-'+tab+'.png'),clip:{x:0,y:0,width,height:tab==='trade'?128:100}});
       }
     }
   }
