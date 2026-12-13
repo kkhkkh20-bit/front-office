@@ -24983,6 +24983,16 @@ T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌�
   q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
   const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
 
+T('[lastgame 12-13] 매일 처리에 실패하는 정규시즌 경기는 3번 미룬 뒤 몰수·무승부로 확정하고 주 난수를 쓰지 않는다',()=>{
+  fresh(); const h=0, a=1, r=G.sea.rec, w0=r[h].w, l0=r[a].l, t0=r[h].t||0, n=__rngCalls();
+  ok(!seasonForcedDue({retry:{tries:2}})&&seasonForcedDue({retry:{tries:3}})&&!seasonForcedDue({}),'시도 횟수 기준');
+  const keep=playersOf(a).filter(p=>!p.isP); for(const p of keep)p.injOut=30;
+  seasonForcedResult(G.day,h,a,'test');
+  ok(r[h].w===w0+1&&r[a].l===l0+1&&G.sea.forced.at(-1).ff===true,'선수를 못 채운 쪽 몰수패');
+  for(const p of keep)delete p.injOut; seasonForcedResult(G.day,h,a,'test');
+  ok((r[h].t||0)===t0+1&&G.sea.forced.at(-1).w==null,'둘 다 가능하면 무승부');
+  ok(__rngCalls()===n,'주 난수');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

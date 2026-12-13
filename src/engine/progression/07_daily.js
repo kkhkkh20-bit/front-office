@@ -274,7 +274,7 @@ function playDay(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length&&!((G.suspG|
     const SU=match.susp||null, dropSusp=()=>{ if(SU)G.suspG=(G.suspG||[]).filter(x=>x!==SU); };
     if(doneDay[key]){ removeRetry(); dropSusp(); continue; }
     const kind=specialKind(day,h,a), rgi={dh:match.doubleheader?gi:0,mk:match.from??null}; RAIN_GI={day,h,a,i:gi,dh:rgi.dh>0}; if((h===G.user||a===G.user)&&!(SPOIL_SNAP&&SPOIL_SNAP.day===day&&SPOIL_SNAP.y===G.year))try{ spoilSnapTake(day,[h,a]); }catch(e){} /* 같은 날 두 경기: 관전하는 첫 경기 직전 사본을 지킨다(검수 11-09zzc #14) */
-    const later=e=>{ const retry={...(match.retry||{}),y:G.year,h,a,d:day,rid:match.retry?.rid??(G.retrySeq=(G.retrySeq||0)+1),sourceDay:match.retry?.sourceDay??day,sourceOrdinal:match.retry?.sourceOrdinal??gi}; if(rgi.mk!=null)retry.rmk=rgi.mk; removeRetry(); G.makeup.push(retry); doneDay[key]='later'; if(G.cal.end0==null)G.cal.end0=G.cal.end; if(day>=G.cal.end)G.cal.end=day+1; /* 마지막 날 미처리 경기를 남긴 채 시즌을 닫지 않는다. */ try{ const target=rainGames(day+1).find(x=>x.retry===retry); if(typeof gamePlansInsert==='function')gamePlansInsert(day+1,h,a,target?.ordinal??1,retry); gamePlansMove(day,day+1,h,a,{...match,sourcePairN:matches.filter(x=>x.h===h&&x.a===a).length,targetOrdinal:target?.ordinal??1,reason:'경기 재처리 순연'}); }catch(x){ console.error(x); } try{ console.error('경기 처리 실패, 다음 경기일로 미룸',dmd(day),h,a,e); }catch(x){} };
+    const later=e=>{ if(seasonForcedDue(match)){ seasonForcedResult(day,h,a,e); doneDay[key]='played'; removeRetry(); return; } const retry={...(match.retry||{}),tries:(match.retry?.tries||0)+1,y:G.year,h,a,d:day,rid:match.retry?.rid??(G.retrySeq=(G.retrySeq||0)+1),sourceDay:match.retry?.sourceDay??day,sourceOrdinal:match.retry?.sourceOrdinal??gi}; if(rgi.mk!=null)retry.rmk=rgi.mk; removeRetry(); G.makeup.push(retry); doneDay[key]='later'; if(G.cal.end0==null)G.cal.end0=G.cal.end; if(day>=G.cal.end)G.cal.end=day+1; /* 마지막 날 미처리 경기를 남긴 채 시즌을 닫지 않는다. */ try{ const target=rainGames(day+1).find(x=>x.retry===retry); if(typeof gamePlansInsert==='function')gamePlansInsert(day+1,h,a,target?.ordinal??1,retry); gamePlansMove(day,day+1,h,a,{...match,sourcePairN:matches.filter(x=>x.h===h&&x.a===a).length,targetOrdinal:target?.ordinal??1,reason:'경기 재처리 순연'}); }catch(x){ console.error(x); } try{ console.error('경기 처리 실패, 다음 경기일로 미룸',dmd(day),h,a,e); }catch(x){} };
     if(match.overflow&&!SU){ later('하루 두 경기 한도'); continue; }
     const short=()=>[h,a].some(t=>t!==G.user&&actOf(t).filter(p=>!p.isP&&healthy(p)).length<9); /* AI 구단 건강한 야수 9명 미만이면 2군에서 채우고, 그래도 안 되면 미룬다(검수 11-09zn) */
     if(!SU&&short()){ for(const t of [h,a])if(t!==G.user)try{ entryManage(t,false,true); }catch(e){} if(short()){ later('야수 9명 미만'); continue; } }
@@ -377,3 +377,18 @@ function seriesNews(d){ if(G.unemp||G._serN===d)return;const L=seriesGames(d),la
   const w=gs.filter(g=>g.res==='승').length, l=gs.filter(g=>g.res==='패').length, n=gs.length, me=tshort(G.user), them=tshort(cur);
   const t=w===n&&n>=3?`${me}, ${them}에 ${n}연전 스윕. 위닝 시리즈로 기세를 올렸습니다.`:l===n&&n>=3?`${me}, ${them}에 ${n}연전 스윕패. 분위기 반전이 필요합니다.`:w>l?`${me}, ${them}과(와)의 ${n}연전 ${w}승 ${l}패 위닝 시리즈.`:l>w?`${me}, ${them}과(와)의 ${n}연전 ${w}승 ${l}패 루징 시리즈.`:null;
   if(t){G._serN=d;G._serKey=token;wire('경기',t,{tid:G.user});} }
+
+/* cafe 12-13 네마리: a game that fails to play every day (roster or sim error) was postponed forever, so the season never ended.
+   After 3 failed retries the league decides it like the postseason (08 psForcedResult): a club that cannot field 9 healthy position
+   players and a pitcher forfeits 9-0; otherwise a tie. Same rule for user and AI, no randomness. Rain postponements are not counted. */
+const SEASON_FORCED_TRIES=3;
+function seasonForcedDue(m){ return !!(m&&m.retry&&(m.retry.tries||0)>=SEASON_FORCED_TRIES); }
+function seasonCanField(t){ const E=playersOf(t).filter(p=>healthy(p)&&!isAway(p)); return E.filter(p=>!p.isP).length>=9&&E.some(p=>p.isP); } /* whole club incl. futures: they can be called up */
+function seasonForcedResult(day,h,a,why){ const ch=seasonCanField(h), ca=seasonCanField(a), ff=ch!==ca, win=ff?(ch?h:a):null, los=win==null?null:win===h?a:h;
+  const r=G.sea.rec, tl=G.sea.tl||(G.sea.tl=G.teams.map(()=>[])), sc=win==null?{h:0,a:0}:win===h?{h:9,a:0}:{h:0,a:9};
+  if(win==null){ r[h].t=(r[h].t||0)+1; r[a].t=(r[a].t||0)+1; tl[h].push([0,0,0,1,a,day,0,0]); tl[a].push([0,0,0,0,h,day,0,0]); }
+  else{ const sign=win===h?1:-1; r[win].w++; r[los].l++; tl[h].push([sign,sc.h,sc.a,1,a,day,0,0]); tl[a].push([-sign,sc.a,sc.h,0,h,day,0,0]); }
+  (G.sea.forced=G.sea.forced||[]).push({d:day,h,a,w:win,ff});
+  const t=ff?`${tshort(los)}이(가) 경기에 나설 선수를 채우지 못해 ${tshort(win)}의 몰수승(9-0)`:`${tshort(h)}-${tshort(a)} 경기를 계속 치르지 못해 리그 판정으로 무승부`;
+  try{ wire('리그',t,{}); }catch(e){} if(!G.unemp&&(h===G.user||a===G.user))try{ note('일정',t+'. 연기가 계속돼 일정을 더 미루지 않고 결과를 확정했습니다.'); }catch(e){}
+  try{ console.error('정규시즌 경기 판정 처리',dmd(day),h,a,why); }catch(e){} }
