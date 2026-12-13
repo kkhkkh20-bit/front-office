@@ -578,3 +578,9 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - Base 588bc9685. Five fixes ec84eb3a4, sparse XLSX cells 7a077a35f. [Reproduction, captures and verification](review2-records-1213.md). No migration or deployment. Older restore index entries remain untouched.
 - Serial builds/static, review2-rec 12-13 (6 + 1), split-site browser, bulk editor browser and rule, roster-easy (14), player screens (3), 12-11 (133), full world/RNG and direct same-output (3×5) passed. 11-09b initially 36/38. Both failures reproduced on main, then passed separately with restored FA fixtures. Extra spreadsheet fix followed engine checks and passed its own builds/static, regression and XLSX/CSV browser checks.
+
+## 2026-12-13 cash-flat-1213
+
+- Based on d841b42da. Implementation e731b131e. [Settlement audit and deferred scouting](cash-flat-1213.md). No deployment. The original reporter save was unavailable.
+- Easy/default delegation completed 3 seeds × 10 seasons, 300 club settlements. Seed33 naturally held user cash at -24.28 for three years. Exact paired settlement replay matched original ledgers, kept AI ledgers and main RNG calls, and corrected five user outcomes. The after table is independent replay, not another continuous decade.
+- Serial builds/static, four finance rules, 12-11 (133), 11-09b (39), full world/RNG identity and both viewport browser checks passed. Browser tests cover pending state, real controls, atomic apply, costs, cancel/navigation/save isolation and settlement tooltip. Raw observations/captures remain outside git in /tmp/cash-flat.
