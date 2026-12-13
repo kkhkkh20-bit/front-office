@@ -641,3 +641,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Both supplied browser scripts and Chromium checks of staff, roster, inbox, home and box scores passed at 1366×768 and 390×844. Exercised single/bulk renewal and emulated touch settling. No physical iOS or Android device. Captures stay out of Git.
 - Mobile merge 04407731c. Main 3eda8d40c brought a per-save floating player editor. Its opt-in flow, save isolation and hard/online locks are retained behind one roster toggle.
 - Rechecked both builds, static, the per-save floating editor scenario, full world/RNG identity and both phone and desktop scripts on this merge. Also checked first-use consent, editing the tapped player, turning off edit mode, extra swipes, long and short names, and box-score pagination.
+
+## 2026-12-13 · codex-qc-1213 through c85207f4d
+
+- [Reproductions, original merge hashes, tested revisions and commands](qc-1213.md). Based on `17801f3ca`. The league fan breakdown now requires the current club to span the full comparison window. The selected phone subtab, filter text and wide fan tables stay readable. Use `node tools/check-fan-window-1213.cjs` on the built game.
+- The first broad check found two failures in 151 titles on `3eda8d40c`. Focused replays passed for pitch calibration (4/4), sponsorship (7/7) and the separate high-school tournament identity check. Preserved all 4,814 incoming titles and added one. Also passed two builds, static, full new-game identity, the 252 Node tests and desktop/phone save and staff probes on the respective candidates. See the latest checkpoint in the log for wider coverage. Public Worker release lookup is still blocked from this environment.
