@@ -7,8 +7,8 @@
  #app .fm1 .gsearch-toggle :is(span,kbd){display:none}
  #app .fm1 .fm-meta{gap:4px}
  #app .fm1 .fm-meta .chipn{padding-inline:6px}
- #app .fm2 .fm-sub :is(.subtabs,button,.fm-ttl){min-height:0;padding-block:0;line-height:24px}
- #app .fm2 .fm-sub nav.subtabs>button{padding-block:0;min-height:0;line-height:22px;height:auto}
+ #app .fm2 .fm-sub :is(.subtabs,button,.fm-ttl){min-height:0;padding-block:0;line-height:30px}
+ #app .fm2 .fm-sub nav.subtabs>button{padding-block:0;min-height:0;line-height:28px;height:auto}
  #app .fm2 .fm-sub{align-self:center}
  #app main.ws-frame:has(.roster-list,.stx-page,.tf,.free-workspace,.try-t,.fin-rep,.sch){padding-block:4px}
  #app main.ws-frame:has(.roster-list){padding-block:0}
