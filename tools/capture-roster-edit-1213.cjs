@@ -22,6 +22,35 @@ function boot(){
   const L=prfRows(G.user); if(L[0])L[0].name='김가나다라마바사아자차'; if(G.teams[1])G.teams[1].disp='아주긴이름의구단입니다요';
   UI.tab='home'; render();
 }
+// A failed apply can flag two cells. Editing only one should clear both flags and the obsolete message.
+function checkNumberCorrections(){
+  const keys=[...document.querySelectorAll('#sheet [data-pc$="|no"]')].slice(0,2).map(el=>el.dataset.pc);
+  const players=keys.map(k=>G.players[k.split('|')[0]]),original=players.map(p=>jno(p));
+  const used=new Set(Object.values(G.players).filter(p=>p.team===G.user).map(p=>jno(p)));
+  const free=Array.from({length:100},(_,i)=>i).filter(n=>!used.has(n)&&players.every(p=>!playerNoValueErr(p,n)));
+  if(keys.length!==2||free.length<2)throw Error('need two players and two free numbers');
+  const type=(key,value)=>{
+    const el=document.querySelector('#sheet [data-pc="'+key+'"]');
+    el.value=String(value);
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  const read=()=>({
+    errors:prfCheck(UI.edr.pf.pend).errors.length,
+    cells:document.querySelectorAll('#sheet [data-pc$="|no"][aria-invalid=true]').length,
+    summary:document.querySelectorAll('#pft-diff li.bad').length,
+    notice:!!document.querySelector('#sheet .edr-msg.bad'),
+    untouched:players.every((p,i)=>jno(p)===original[i])
+  });
+  const results=[];
+  for(const mode of ['type','undo']){
+    type(keys[0],free[0]); type(keys[1],free[0]); A.prfApply();
+    const before=read();
+    if(mode==='type')type(keys[0],free[1]); else A.prfUndo(keys[0]);
+    results.push({mode,before,after:read()});
+    A.prfUndo('');
+  }
+  return results;
+}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const over=()=>{ const d=document.documentElement, s=document.querySelector('#sheet .edr-sheet'), tw=document.querySelector('#sheet .pft-tw');
   return {pageX:d.scrollWidth-d.clientWidth,pageY:d.scrollHeight-d.clientHeight,sheetX:s?s.scrollWidth-s.clientWidth:null,sheetBottom:s?Math.round(s.getBoundingClientRect().bottom):null,vh:innerHeight,twX:tw?tw.scrollWidth-tw.clientWidth:null,twY:tw?tw.scrollHeight-tw.clientHeight:null}; };
@@ -68,9 +97,22 @@ const over=()=>{ const d=document.documentElement, s=document.querySelector('#sh
       console.log(dev,'undo',JSON.stringify(un));
       await page.evaluate(()=>{ const t=document.querySelector('#sheet .pft-tw'); if(t)t.scrollLeft=9999; }); await wait(100);
       fs.writeFileSync(path.join(outDir,`${dev}-4-right.png`),await page.screenshot());
+      for(const {mode,before,after} of await page.evaluate(checkNumberCorrections)){
+        console.log(dev,mode,'number correction',JSON.stringify({before,after}));
+        if(before.errors!==2||before.cells!==2||before.summary!==2||!before.notice||!before.untouched||
+           after.errors||after.cells||after.summary||after.notice||!after.untouched){
+          bad++; console.error(dev,mode,'duplicate number warnings did not match current edits');
+        }
+      }
       /* 구단 표 */
       await page.evaluate(()=>A.edrOpen('clubs')); await wait(300);
-      await page.evaluate(()=>{ const el=document.querySelector('#sheet [data-ck$="|c1"]'); el.value='#12ab34'; el.dispatchEvent(new Event('input',{bubbles:true})); }); await wait(100);
+      const color=await page.evaluate(()=>{
+        const type=v=>{ const el=document.querySelector('#sheet [data-ck$="|c1"]'); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); };
+        const warnings=()=>document.querySelectorAll('#sheet .pft [role=status].bad, #sheet .pft [aria-invalid=true], #pft-diff li.bad').length;
+        type('#xyz'); A.clbApply(); const before=warnings();
+        type('#12ab34'); return [before,warnings()];
+      }); await wait(100);
+      if(color[0]!==3||color[1]!==0){ bad++; console.error(dev,'club color validation',color); }
       console.log(dev,'clubs',JSON.stringify(await page.evaluate(over)));
       fs.writeFileSync(path.join(outDir,`${dev}-5-clubs.png`),await page.screenshot());
       /* easy mode after the editor confirm: 투타·포지션·소속 are editable */
