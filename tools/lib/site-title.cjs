@@ -112,6 +112,7 @@ function prepareTitle(scripts, fontURL) {
   const message = document.getElementById('boot-message');
   const retry = document.getElementById('boot-retry');
   const progress = box.querySelector('progress');
+  const percent = document.getElementById('boot-percent');
   const continueButton = shell.querySelector('[data-a="tsCont"]');
   const newButton = shell.querySelector('[data-v="mode"]');
   try {
@@ -181,6 +182,7 @@ function prepareTitle(scripts, fontURL) {
   }
   function open() {
     if (flight) return flight;
+    shell.inert = true;
     box.hidden = false;
     retry.hidden = true;
     message.textContent = '불러오는 중…';
@@ -212,6 +214,7 @@ function prepareTitle(scripts, fontURL) {
           await download(scripts[index]);
           if (index === scripts.length - 1) executed = true;
           progress.value = index + 1;
+          percent.textContent = Math.floor(progress.value * 100 / progress.max) + '%';
         }
         await ready();
         shell.remove();
