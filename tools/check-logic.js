@@ -25184,6 +25184,20 @@ T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌�
   G.day=KD(1,10); twDaily(); ok(!q.isP&&q.tw.sw===G.year&&!twCanSwitch(q),'AI 1월 10일 전환');
   q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
   const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
+T('[QC 12-13 비서] 설정 이후 새 안내에만 현재 저장의 비서 이름을 쓴다',()=>{
+  fresh();
+  const kinds=['일정','월간','새해','스토브리그','포스트시즌','취임'];
+  const prior=note('월간','비서 이름 변경 전');
+  const rng=__rngCalls();
+  G.secName='오가람';
+  const received=kinds.map(k=>note(k,'이름 변경 후 '+k));
+  for(const [i,m] of received.entries())ok(m.from==='비서 오가람',kinds[i]+' 발신자 '+m.from);
+  for(const steps of [TUT,TUT_W])ok(steps[0].body.startsWith('비서 오가람입니다.'),'취임 인사');
+  ok(FROM.감독==='운영팀'&&prior.from==='비서 '+SEC_DEF,'기존 소식·다른 발신자');
+  delete G.secName;
+  ok(kinds.every(k=>FROM[k]==='비서 '+SEC_DEF)&&received.every(m=>m.from==='비서 오가람'),'기본 이름 복원·과거 소식 보존');
+  ok(__rngCalls()===rng,'이름 변경과 안내가 주 난수를 사용함');
+});
 
 `;
 async function main(){
