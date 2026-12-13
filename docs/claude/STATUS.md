@@ -18,7 +18,7 @@ Updated 2026-12-13.
 
 ## codex-qc-1213
 
-- [Live QC, main merges and repro steps](qc-1213.md). See the last dated checkpoint for save, trade and editor fixes.
+- [Live QC, main merges and replays](qc-1213.md). Save, restore, trade, editor, fan window and rule coverage.
 
 ## cash-flat-1213-ready
 
