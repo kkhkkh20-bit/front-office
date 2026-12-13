@@ -317,7 +317,12 @@ function migrateDraftPool(){
   const source=Array.isArray(G.draftClass)&&G.draftClass.length?G.draftClass:live&&Array.isArray(d.cls)?d.cls:prospects;
   G.draftClass=valid(source);
   try{ draftClassPrune(); }catch(e){ console.error(e); } /* 옛 저장 수리: 트라이아웃 등으로 계약했는데 명단에 남은 선수(카페 11-17) */
-  if(!G.draftClass.length&&!live&&!done){ if(prospects.length)G.draftClass=valid(prospects); else makeDraftClass(); }
+  if(!G.draftClass.length&&!live&&!done){
+    if(prospects.length)G.draftClass=valid(prospects);
+    // A winter appointment starts after last season's draft. The first class
+    // belongs to the coming season and newYear() creates it at the year turn.
+    else if(G.winS?.y!==G.year+1)makeDraftClass();
+  }
   if(live)d.cls=valid(Array.isArray(d.cls)?d.cls:G.draftClass);
   for(const id of new Set([...G.draftClass,...prospects,...(live?d.cls:[])])){ const p=G.players[id]; if(!p||!p.prospect)continue;
     const school=typeof p.school==='string'&&p.school.trim(), known=school&&AREA.find(a=>a.hs.includes(school)||a.un.includes(school));

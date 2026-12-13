@@ -25219,6 +25219,28 @@ T('[QC 12-13 이도류] 진로 안내에는 역할별 스카우트 평가만 보
   ok(__rngCalls()===rng,'진로 안내가 주 난수를 사용함');
 });
 
+T('[QC 12-13 겨울 취임] 첫 겨울 저장을 불러와도 지난 시즌 후보를 만들지 않고 첫 시즌에 지명 후보가 생긴다 [winter-start] [시즌저장검수]',()=>{
+  DEMO.on=false;
+  newGame(3,{real:true});
+  const first=G.winS.y,ids=()=>Object.keys(G.players).sort().join(','),startIds=ids(),n=Object.keys(G.players).length;
+  ok(G.year===first-1&&G.last.y===G.year&&!G.draftClass?.length&&!G.draft,'겨울 취임 직후에는 지난 시즌 지명 후보가 없음');
+  const r=__rngState(),calls=__rngCalls();
+  for(let i=0;i<2;i++){
+    G=JSON.parse(JSON.stringify(G));
+    worldReset();
+    migrateDraft();
+    ok(ids()===startIds&&!G.draftClass?.length,'첫 겨울 불러오기 '+(i+1)+'회 선수 '+n+'명 → '+Object.keys(G.players).length+'명, 후보 '+G.draftClass?.length+'명');
+    ok(__rngCalls()===calls&&__rngState()===r,'첫 겨울 불러오기에서 주 난수 소비 '+(__rngCalls()-calls));
+  }
+  G.day=dnum(first,1,1);
+  newYear();
+  ok(G.year===first&&G.draftClass.length>0&&G.draftClass.every(id=>G.players[id]),'새 시즌 지명 후보가 정상 생성되어야 함');
+  const nextIds=ids(),cls=G.draftClass.join(','),r2=__rngState(),calls2=__rngCalls();
+  G=JSON.parse(JSON.stringify(G));worldReset();migrateDraft();
+  ok(ids()===nextIds&&G.draftClass.join(',')===cls,'첫 시즌 후보를 불러오기에서 다시 생성함');
+  ok(__rngState()===r2&&__rngCalls()===calls2,'첫 시즌 불러오기에서 주 난수 소비');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
