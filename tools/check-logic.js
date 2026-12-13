@@ -26154,6 +26154,27 @@ T('[팬 30일 12-13] 실제 진행: 개막 뒤 경기일마다 저절로 쌓이�
   const R=fan30Rows(); ok(R&&R.rows.every(r=>r.now>0),'모든 구단 값'); ok(new Set(R.rows.map(r=>r.pct.toFixed(3))).size>3,'구단마다 다른 변화');
   const C=fan30Causes(); ok(C&&Math.abs(C.other)<=3,'우리 구단 원인 합계');
 });
+T('[팬 30일 12-13] 중도 부임·야인·복귀 때는 다른 기간의 원인 합계를 붙이지 않고 같은 구단에서 비교 기간이 차면 다시 표시한다',()=>{
+  const before=G;
+  try{
+    G={year:2031,user:1,teams:[{id:0},{id:1}]};
+    const ui=__src1205k('src/ui/league/37_league_tab.js');
+    const render=eval('(()=>{const hiI=x=>x,esc=x=>x,tshort=String,dobj=d=>({m:4,d});'+ui.slice(ui.indexOf('function fan30View()'),ui.indexOf('function leagueFanView()'))+'return fan30View;})()');
+    const check=(ids,unemp,show)=>{
+      const d=ids.map((x,i)=>i+1);
+      G.unemp=unemp;
+      G.fan30={y:G.year,d,v:{0:d.map(i=>10000-i*10),1:d.map(i=>10000+i*100)},u:ids.map((id,i)=>id==null?null:[id,1000,1010+i*10,1000,1000,150+i*3])};
+      const state=JSON.stringify(G), calls=__rngCalls(), R=fan30Rows(), c=fan30Causes(), page=render(), days=Math.min(30,d.length-1);
+      ok(R.days===days&&R.rows.find(r=>r.id===1).d===days*100&&page.includes('fan-rank'),'구단을 바꿔도 리그 표는 같은 기간을 유지');
+      ok(!!c===show&&page.includes('fan30-why')===show,'구단 변경·야인 기간을 섞은 원인 합계: '+ids);
+      if(show)ok(c.d===days*100&&c.sub===days*3,'활동 팬과 구독자 변화 기간 일치');
+      ok(JSON.stringify(G)===state&&__rngCalls()===calls,'조회가 저장 상태·난수를 변경');
+    };
+    check([0,0,1,1],false,false); check([1,0,1,1],false,false); check([1,null,1,1],false,false);
+    check([1,1,1,1],true,false); check([1,1,1,1],false,true);
+    check([0,...Array(30).fill(1)],false,false); check([0,...Array(31).fill(1)],false,true);
+  }finally{ G=before; }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
