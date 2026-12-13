@@ -25751,25 +25751,6 @@ T('[통산 WAR 12-13] 로스터 파일로 넣은 시즌·통산 WAR이 선수 �
     ok(Math.abs(careerOf(p,true).war-tot)<1e-9,'careerOf와 같음 '+careerOf(p,true).war); }
   ok(src.includes("h.L.every(x=>x.src==='import'&&!Number.isFinite(x.impWar))?'-'")&&src.split('war:sum(L.map(h=>stRowWar(h,p)))').length===3,'합계 줄이 넣은 WAR을 씀');
 });
-T('[12-13 고교 감사] 드래프트 당일 지명된 졸업반은 같은 날 다시 불러도 부원 목록에서 빠진다(캐시)',()=>{
-  fresh(); const n=Object.keys(schList()).sort()[0], id='hsAudit1213', d0=G.draft, dc0=G.draftClass, p0=G.players[id];
-  try{ G.players[id]={id,name:'감사 졸업반',prospect:true,school:n,team:null}; G.draftClass=[...(G.draftClass||[]),id]; G.draft={cls:G.draftClass,picks:[],cur:0,done:false,y:G.year};
-    ok(hsqMembers(n).some(x=>x.id===id),'지명 전 부원');
-    G.players[id].team=G.teams[0].id; G.draft.cur=1; ok(!hsqMembers(n).some(x=>x.id===id),'같은 날 지명 뒤 부원에서 빠짐');
-    }
-  finally{ delete G.players[id]; G.draft=d0; G.draftClass=dc0; if(p0)G.players[id]=p0; }
-});
-
-`);
-try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
-/* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
-const shard=process.env.RULE_SHARD;
-if(shard){
-  const m=/^(\d+)\/(\d+)$/.exec(shard);
-  const index=Number(m?.[1]), count=Number(m?.[2]);
-  if(!m||index<1||index>count||count>results.length){
-    console.log('실패  RULE_SHARD: 1부터 시작하는 번호/전체 조각 수가 필요합니다. 예: 1/8');
-    process.exit(1);
 T('[QC 12-13 겨울 취임] 첫 겨울 저장을 불러와도 지난 시즌 후보를 만들지 않고 첫 시즌에 지명 후보가 생긴다 [winter-start] [시즌저장검수]',()=>{
   DEMO.on=false;
   newGame(3,{real:true});
@@ -26079,6 +26060,14 @@ T('[staff-ui 12-13] analyst role board: moving a row changes the role with the 3
   G.day+=30; ok(anaNow(a)===a.skill,'still half after 30 days'); G.day-=30;
   ok(['opp','trk','vid'].every(k=>{ const v=staffOfficeV(a,'analyst',k); return v>=20&&v<=90; }),'ability chip out of range');
   ok(__rngCalls()===n,'RNG'); });
+T('[12-13 고교 감사] 드래프트 당일 지명된 졸업반은 같은 날 다시 불러도 부원 목록에서 빠진다(캐시)',()=>{
+  fresh(); const n=Object.keys(schList()).sort()[0], id='hsAudit1213', d0=G.draft, dc0=G.draftClass, p0=G.players[id];
+  try{ G.players[id]={id,name:'감사 졸업반',prospect:true,school:n,team:null}; G.draftClass=[...(G.draftClass||[]),id]; G.draft={cls:G.draftClass,picks:[],cur:0,done:false,y:G.year};
+    ok(hsqMembers(n).some(x=>x.id===id),'지명 전 부원');
+    G.players[id].team=G.teams[0].id; G.draft.cur=1; ok(!hsqMembers(n).some(x=>x.id===id),'같은 날 지명 뒤 부원에서 빠짐');
+    }
+  finally{ delete G.players[id]; G.draft=d0; G.draftClass=dc0; if(p0)G.players[id]=p0; }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
