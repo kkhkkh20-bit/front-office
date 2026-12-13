@@ -36,10 +36,12 @@ const hsqStore=()=>G.hsq||(G.hsq={p:{},s:{},tin:null});
 const hsqHs=()=>{ const SL=G.schools||{}; return AREA.flatMap(a=>a.hs).filter(n=>SL[n]); };
 /* members of every high school (pipeline grades 1~3 and senior prospects; same rule as 13f hsfMembers), memo per day, reset on moves */
 let _hsqMem=null;
-function hsqMembersAll(){ if(_hsqMem&&_hsqMem.g===G&&_hsqMem.d===G.day&&_hsqMem.y===G.year)return _hsqMem.m; const Y=G.year, out={};
+/* the cache key includes draft progress: picks made earlier the same day left drafted seniors listed as members (audit 12-13) */
+const hsqDk=()=>G.draft?(G.draft.cur||0)+(G.draft.done?1e4:0):-1;
+function hsqMembersAll(){ if(_hsqMem&&_hsqMem.g===G&&_hsqMem.d===G.day&&_hsqMem.y===G.year&&_hsqMem.k===hsqDk())return _hsqMem.m; const Y=G.year, out={};
   for(const e of Object.values(amPipe().L))if(!e.c){ const g=amGrade(e,Y); if(g>=1&&g<=3)(out[e.s]=out[e.s]||[]).push({k:'e',o:e,id:e.id,n:e.n}); }
   for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.college&&p.school&&p.team==null)(out[p.school]=out[p.school]||[]).push({k:'p',o:p,id:p.id,n:p.name}); }
-  for(const n in out)out[n].sort((a,b)=>String(a.id)<String(b.id)?-1:1); _hsqMem={g:G,d:G.day,y:Y,m:out}; return out; }
+  for(const n in out)out[n].sort((a,b)=>String(a.id)<String(b.id)?-1:1); _hsqMem={g:G,d:G.day,y:Y,k:hsqDk(),m:out}; return out; }
 const hsqMembers=n=>hsqMembersAll()[n]||[];
 /* squad count without the 26..48 display clamp of hsdSquad (review 12-06: the clamp hid overflow) */
 function hsqSquadRaw(n){ return hsiSquadN(n,hsqMembers(n).length); } /* 12-06h: default members follow the intake quota (13i) */
