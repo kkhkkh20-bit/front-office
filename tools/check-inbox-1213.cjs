@@ -14,6 +14,55 @@ async function verify(page,width,height){
   assert.ok(sizes.w<=width+1,'Horizontal page overflow at '+width);
   if(width>=1366)assert.ok(sizes.h<=height+1,'Desktop page scroll');
 }
+async function checkInboxActions(page,width,height){
+  // An old folded day may have disappeared from this filter or been deleted.
+  const ids=await page.evaluate(()=>{
+    closeSheets();G.mail=[];G.stops=[];G.evs=[];G.offers=[];
+    const add=(age,title,read=true)=>{
+      const m=mail('운영팀',title,title+' 관련 안내입니다.',{kind:'일반'});
+      m.day=G.day-age;m.read=read;return m;
+    };
+    const older=add(4,'예전 보고'),past=add(2,'지난 회의'),today=add(0,'오늘 안내');
+    const offer=add(0,'트레이드 답변');offer.oid='qc-pending';G.offers=[{id:offer.oid,exp:G.day+2}];
+    const event=add(0,'진행 중인 선택');G.evs=[{id:'qc-open',mid:event.id,done:false}];
+    const unread=add(0,'추가 소식',false);
+    G.stops=[past,offer,event,unread];G.ibFold={[G.day-12]:true};
+    UI.mf='default';UI.mfPriority='all';UI.mfFrom=null;UI.mfUnread=false;UI._ibFirst=true;
+    UI.ibSel=UI.ibOpen=UI.mailFocus=null;A.inbox();
+    return {day:G.day,remove:[older.id,past.id,today.id],keep:[offer.id,event.id,unread.id],pending:ibDecide(offer)};
+  });
+  assert(ids.pending,'expected a live choice even after reading');
+  const toggle=page.locator('.ibx-q-fold');
+  const visible=()=>page.evaluate(day=>[day,day-2,day-4,day-12].map(d=>!!G.ibFold[d]),ids.day);
+  assert.equal(await toggle.innerText(),'날짜 접기');
+  await toggle.click();
+  assert.deepEqual(await visible(),[false,true,true,true],'first click should fold only the current older days');
+  assert.equal(await toggle.innerText(),'날짜 펼치기');
+  assert.equal(await page.locator('.ibx-day[aria-expanded=false]').count(),2);
+  await page.waitForTimeout(450);
+  await toggle.click();
+  assert.deepEqual(await visible(),[false,false,false,true],'unrelated date lost its preference');
+  assert.equal(await page.locator('.ibx-day[aria-expanded=false]').count(),0);
+  await verify(page,width,height);
+  for(const yes of [false,true]){
+    await page.locator('button.ibx-opt').click();
+    const del=page.locator('[data-a=ibDelRead]');
+    await del.waitFor({state:'visible'});
+    let question;
+    page.once('dialog',async d=>{question=d.message();if(yes)await d.accept();else await d.dismiss();});
+    await del.click();
+    assert.match(question,/읽은 소식 3건/);
+    const result=await page.evaluate(ids=>{
+      const has=(L,id)=>L.some(m=>m.id===id);
+      return {kept:ids.keep.every(id=>has(G.mail,id)&&has(G.stops,id)),unread:!mailById(ids.keep[2]).read,
+        read:ids.remove.filter(id=>has(G.mail,id)).length,stop:has(G.stops,ids.remove[1])};
+    },ids);
+    assert.deepEqual(result,{kept:true,unread:true,read:yes?0:3,stop:!yes});
+    // The shell suppresses a second opening on the same menu anchor for 600ms.
+    if(!yes)await page.waitForTimeout(680);
+  }
+  await verify(page,width,height);
+}
 async function run(){
   const server=await startHtmlServer(path.join(root,'index.html'));
   let browser;
@@ -85,8 +134,9 @@ async function run(){
       const target=page.locator('.ibx-summary-items').getByRole('button',{name:'선수 보기'});
       await target.click();
       await page.waitForFunction(()=>!!UI.person||UI.sheet!=null);
+      await checkInboxActions(page,width,height);
       assert.deepEqual(errors,[]);
-      console.log('PASS '+width+'×'+height+' importance, summary, links and layout');
+      console.log('PASS '+width+'×'+height+' importance, summary, links, date folding, protected deletion and layout');
       await page.close();
     }
   }finally{

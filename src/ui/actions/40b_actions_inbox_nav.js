@@ -9,7 +9,13 @@ Object.assign(A,{
   ibReturn(){ const m=ibEntry(UI.fromMail); UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; if(m){ UI.ibSel=m.id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=m.id; } closeSheets(); render(); },
   inbox(){ UI.fromMail=null; UI.tab='inbox'; UI._ibFirst=true; UI.ibOpen=null; closeSheets(); render(); },
   ibFold(v){ const F=ibFolds(); const d=+v; if(F[d])delete F[d]; else F[d]=true; save(); render(); },
-  ibFoldOld(){ const F=ibFolds(); if(Object.keys(F).length){ G.ibFold={}; } else { const days=[...new Set(ibList(ibFilterKey()).map(m=>m.day))]; days.slice(1).forEach(d=>F[d]=true); /* 최신 날짜만 펴 둔다 */ } save(); render(); },
+  ibFoldOld(){
+    // Match the days used by the visible toggle. Hidden and deleted dates cannot flip its meaning.
+    const F=ibFolds(), days=[...new Set(ibList(ibFilterKey()).map(m=>m.day))];
+    if(days.some(d=>F[d]))days.forEach(d=>delete F[d]);
+    else days.slice(1).forEach(d=>F[d]=true);
+    save(); render();
+  },
   ibTop(){ const L=document.querySelector('.ibx-list'); if(L)L.scrollTo({top:0,behavior:'smooth'}); },
   ibNeedGo(){ const n=ibNeedList(); if(!n.length)return; UI.mf='default'; A.mailJump(n[0].id); },
   psSel(v){ UI.psSel=v; render(); },
