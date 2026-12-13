@@ -48,35 +48,29 @@ test('baseline proof reproduces actual build engine bytes',()=>{
  const actual=require('../build.cjs').build({root,write:false}).engine;
  assert.equal(engineAtRef(root,ref),actual);
 });
-test('workflow retains full checks and only accelerates a proven UI route',()=>{
- const fs=require('node:fs'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../../.github/workflows/check.yml'),'utf8');
- assert.match(s,/cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
- assert.match(s,/rules:\n\s+needs: scope\n\s+if: needs\.scope\.outputs\.mode == 'full'/);
- assert.match(s,/run: bash tools\/check\.sh/);
- assert.match(s,/run: bash tools\/check-ui-release-1122\.sh/);
- assert.match(s,/needs: \[scope, rules, browser-and-sim\]/);
- assert.match(s,/run: node tools\/check-ui-ci-scope\.cjs --final/);
+// 93e470552: the UI and full routes run locally. Check the active commands instead of retired YAML.
+test('the local UI release route requires the actual build, static, migration and browser checks',()=>{
+ const fs=require('node:fs'),path=require('node:path');
  const checks=fs.readFileSync(path.join(__dirname,'../check-ui-release-1122.sh'),'utf8');
- for(const command of ['check-remove-list-search-1122.cjs','check-fa-grade-reason-1122.cjs','check-fa-former-uniform-1122.cjs','check-roster-dropdown-search-1123.cjs','check-roster-count-ui-1120.cjs','check-roster-ux-1123.cjs','check-experience.cjs','check-touch.cjs','check-face-cooldown.cjs','W=1366 node tools/check-ui.js','W=390 node tools/check-ui.js'])assert.ok(checks.includes(command),command);
+ for(const command of ['bash build.sh','bash build.sh --engine-out dist/engine.js','node tools/check-static.js',"ONLY='11-09b' node tools/check-logic.js",'check-remove-list-search-1122.cjs','check-fa-grade-reason-1122.cjs','check-fa-former-uniform-1122.cjs','check-roster-dropdown-search-1123.cjs','check-roster-count-ui-1120.cjs','check-roster-ux-1123.cjs','check-experience.cjs','check-touch.cjs','check-face-cooldown.cjs','W=1366 node tools/check-ui.js','W=390 node tools/check-ui.js'])assert.ok(checks.includes(command),command);
  assert.match(checks,/set -euo pipefail/);assert.ok(!checks.includes('|| true'));
 });
-test('UI checkout is shallow while full browser history and exact-base verification remain available',()=>{
- const fs=require('node:fs'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../../.github/workflows/check.yml'),'utf8');
- assert.match(s,/scope:[\s\S]*?fetch-depth: 2/);
- assert.match(s,/fetch-depth: \$\{\{ needs\.scope\.outputs\.mode == 'ui' && 2 \|\| 0 \}\}/);
- for(const name of ['fa-grade-reason-1122.yml','remove-list-search-1122.yml']){const y=fs.readFileSync(path.join(__dirname,'../../.github/workflows',name),'utf8');assert.match(y,/fetch-depth: 2/);assert.match(y,/node tools\/check-ui-ci-scope\.cjs --ensure-base/);assert.match(y,/BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);}
+test('exact-base proof fails if the fetched commit still cannot be resolved or a short ref is supplied',()=>{
+ const sha='b'.repeat(40),calls=[];
+ assert.throws(()=>ensureBase('/repo',sha,args=>{
+  calls.push(args);
+  if(args[0]==='cat-file')throw Error('missing commit');
+ }),/missing commit/);
+ assert.deepEqual(calls,[['cat-file','-e',sha+'^{commit}'],['fetch','--no-tags','--depth=1','origin',sha],['cat-file','-e',sha+'^{commit}']]);
+ for(const ref of ['HEAD',sha.slice(0,12),sha+'~1'])assert.throws(()=>engineAtRef('/repo',ref),/complete commit SHA/);
 });
 
-test('related UI workflows retain strict UI proofs and require full CI for mixed engine changes',()=>{
- const fs=require('node:fs'),path=require('node:path');
- for(const name of ['management-dropdown-search-1123.yml','remove-list-search-1122.yml']){
-  const text=fs.readFileSync(path.join(__dirname,'../../.github/workflows',name),'utf8');
-  assert.match(text,/if git diff --quiet "\$BASE_SHA" HEAD -- src\/engine src\/core src\/modules\.json; then/);
-  assert.match(text,/r.mode!=="full"/);assert.match(text,/Mixed engine changes require the full rules and simulation route/);
-  assert.ok(!text.includes('|| true'));
+test('a mixed engine update always requires the full route and cannot pass with skipped rules',()=>{
+ for(const p of ['src/core/math.mjs','tools/lib/sources.cjs','build.sh','tools/build.cjs']){
+  const {mode}=classify([entry(ui),entry(p)],options);
+  assert.equal(mode,'full',p);
+  assert.equal(terminalPass({scope:'success',mode,rules:'skipped',browser:'success'}),false,p);
  }
- const m=fs.readFileSync(path.join(__dirname,'../../.github/workflows/management-dropdown-search-1123.yml'),'utf8');
- assert.match(m,/if\(base!==fs.readFileSync\("dist\/engine\.js","utf8"\)\)throw Error/);
  for(const p of ['src/engine/staff/24_coaches.js','src/engine/matches/06_game.js','src/modules.json'])assert.equal(classify([entry('src/ui/staff/34_staff.js'),entry(p)],options).mode,'full');
 });
 
@@ -118,15 +112,16 @@ test('reviewed unified profile and entry scrolling paths retain exact UI-only ro
   assert.equal(classify([entry(path),entry('tools/check-unreviewed-profile.cjs')],options).mode,'full','unknown tests retain full CI');
  }
 });
-test('reviewed profile and entry native gates remain executed by existing UI workflows',()=>{
+test('eligible profile and roster changes run the native checks in the local UI release suite',()=>{
  const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'../..');
- const release=fs.readFileSync(path.join(root,'tools/check-ui-release-1122.sh'),'utf8');
- assert.ok(release.includes('node tools/check-fa-grade-reason-1122.cjs'),'all eligible UI routes keep the persistent own/FA/foreign/amateur/founding guard cases');
- const profiles=fs.readFileSync(path.join(root,'.github/workflows/management-dropdown-search-1123.yml'),'utf8');
- assert.ok(profiles.includes("'src/ui/players/39_player_sheet.js'"));assert.ok(profiles.includes('node tools/check-player-status-assets-1123.cjs'));
- const roster=fs.readFileSync(path.join(root,'.github/workflows/public-rosters-1124.yml'),'utf8');
- for(const file of ['src/ui/players/36_roster_tab.js','src/css/players/76_roster_management.css','tools/check-public-rosters-1124.cjs'])assert.ok(roster.includes("'"+file+"'"),file);
- assert.ok(roster.includes('run: node tools/check-public-rosters-1124.cjs'),'real entry selection/scroll/request checks remain an independent gate');
+ const release=fs.readFileSync(path.join(root,'tools/check-ui-release-1122.sh'),'utf8').split(/\r?\n/);
+ for(const file of ['src/ui/players/39_player_sheet.js','src/ui/players/36_roster_tab.js','src/css/players/76_roster_management.css']){
+  assert.equal(classify([entry(file)],options).mode,'ui',file);
+ }
+ for(const file of ['check-fa-grade-reason-1122.cjs','check-player-status-assets-1123.cjs','check-public-rosters-1124.cjs']){
+  assert.ok(fs.statSync(path.join(root,'tools',file)).isFile());
+  assert.equal(release.filter(line=>line==='node tools/'+file).length,1,file);
+ }
 });
 
 // Photo recolor may change these exact UI data/generator paths, never sibling inputs.

@@ -579,6 +579,11 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Base 588bc9685. Five fixes ec84eb3a4, sparse XLSX cells 7a077a35f. [Reproduction, captures and verification](review2-records-1213.md). No migration or deployment. Older restore index entries remain untouched.
 - Serial builds/static, review2-rec 12-13 (6 + 1), split-site browser, bulk editor browser and rule, roster-easy (14), player screens (3), 12-11 (133), full world/RNG and direct same-output (3×5) passed. 11-09b initially 36/38. Both failures reproduced on main, then passed separately with restored FA fixtures. Extra spreadsheet fix followed engine checks and passed its own builds/static, regression and XLSX/CSV browser checks.
 
+## 2026-12-13 cash-flat-1213
+
+- Based on d841b42da. Implementation e731b131e. [Settlement audit and deferred scouting](cash-flat-1213.md). No deployment. The original reporter save was unavailable.
+- Easy/default delegation completed 3 seeds × 10 seasons, 300 club settlements. Seed33 naturally held user cash at -24.28 for three years. Exact paired settlement replay matched original ledgers, kept AI ledgers and main RNG calls, and corrected five user outcomes. The after table is independent replay, not another continuous decade.
+- Serial builds/static, four finance rules, 12-11 (133), 11-09b (39), full world/RNG identity and both viewport browser checks passed. Browser tests cover pending state, real controls, atomic apply, costs, cancel/navigation/save isolation and settlement tooltip. Raw observations/captures remain outside git in /tmp/cash-flat.
 ## 2026-12-13 stat-real-1213-ready
 
 - Base 0d5a02b37, code 1356ffbb2. [Nine-season comparison, diagnostics and reproduction](stat-real-1213.md). Legacy departed Futures totals cannot recover unstored sacrifices.
@@ -593,3 +598,21 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Serial verification passed for `check-save-safety-1213.cjs` at 1366×768 and 390×844, IndexedDB, mobile/iframe, save slots, failed writes (31 assertions), save actions (10), save validation (6), restore metadata (1), `12-11` (133) and `11-09b` (39).
 - Repaired test-only gaps in inherited save tools by loading the actual codec and waiting in the iframe that owns the readiness mark. This exposed the missing automatic failure notification on the synchronous fallback, fixed in `6a9b71180`. Existing assertions were preserved.
 - Exact fresh-world and three-seed quick comparisons against `84c741994` passed. The historical stored baseline reports the same three hash differences on main and this branch and was left unchanged.
+
+- Remote branch e8ba66b91 already existed at push time. Merged it without force, retained its report as cash-flat-1213-prior.md and preserved its latest main changes. Unified the relief helper and kept legacy R consumption while checking post-relief cash for actual neglect effects. The original 30-season audit remains based on d841b42da. Merged build/static, six combined cash rules and both viewport browser tests passed. Common-rule and fresh-world guards are rerun after this merge before push.
+- Final merged tree passed both builds, static (15,158 declarations), combined cash rules (6), browser 1366/390, 12-11 (133), 11-09b (39), and full fresh-world/main RNG comparison against e8ba66b91.
+
+## 2026-12-13 · codex-qc-1213 · checkpoint 5284aa03c
+- Base `a295ceed2`. [QC log, reproductions, checks and limitations](qc-1213.md). No deployment.
+- Corrected cross-tab Continue and recovery, web title replay, quota backup, secretary senders and alternate-role scouting. Restored merged-out rule fixtures and local runner.
+- First checks passed for static, main-relative world and RNG, save tabs/writer, startup, actual backup, two-way visibility and secretary at desktop/phone widths. Filters and first failures in the QC log. Extended validation in progress.
+
+## 2026-12-13 · Front Office QC 1213 · first integration
+- `codex-qc-1213` through `6f4fe1af1` on `6104832db`. [Reproductions, fixes, exact commands and follow-up](qc-1213.md). See the latest dated checkpoint there.
+- Protect save choice and cross-tab writes, prevent duplicate winter draft cohorts and migration draws, mask unscouted second roles, use the saved secretary name, and fix menu hit targets, trade history and panel sizing. Added three QC scenarios and restored local checks lost in merges.
+- Passed targeted browser save/transfer, roster, two-way and mail checks, static, world/RNG, cold winter reload and season saves. First UI sweep found issues, with focused replays after fixes. Direct merge requested by owner. Integration and remaining checks are tracked in the QC log. Public release verification is network-restricted here.
+
+## 2026-12-13 · codex-qc-land-1213 · rule runner repair after ec2b4e593
+- First QC merge `f2cee0f0e` was verified on remote main. [QC log](qc-1213.md).
+- After the column editor merge, even listing rules failed with a syntax error. The new column scenario and an obsolete copy of the runner had landed inside the serial execution path. Kept the entire column scenario above the closing line of `const scenarios` and restored the working runner tail from `02977b7a0`. Fixed the obsolete insertion instructions in AGENTS.md.
+- Verified the syntax failure on `ec2b4e593`, then passed `node --check tools/check-logic.js`, the six command/shard tests, and a list comparison against all 4,774 previous registrations in order plus the new column case. No game source changed in this repair.

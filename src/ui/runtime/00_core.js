@@ -93,6 +93,23 @@ async function sbSettle(n){ for(;;){ const w=SB_WAIT.get(n); if(!w)return true; 
 let _sbNonce=0;
 const sbToken=rev=>{try{if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID();}catch(e){}let clock='';try{clock=performance.timeOrigin+':'+performance.now();}catch(e){}return rev+':'+clock+':'+(++_sbNonce);};
 const sbPrefix=n=>'slot:'+n+':';
+/* Announce a live writer before publishing its pending row. The lock is scoped
+   to the unique write key. It covers only this operation and is released on tab
+   close. The request callback runs after the synchronous claim and sbSet. */
+function sbHoldWriter(c){
+  try{ window.navigator?.locks?.request('danjang:'+c.key,()=>SB_CTX.get(c.n)===c?SB_WAIT.get(c.n):undefined).catch(()=>{}); }catch(e){}
+}
+async function sbWriterReleased(key){
+  let timer;
+  try{
+    const locks=window.navigator?.locks;
+    if(!locks||!key)return true;
+    const stop=new AbortController();
+    timer=setTimeout(()=>stop.abort(),4000);
+    await locks.request('danjang:'+key,{mode:'shared',signal:stop.signal},()=>{});
+    return true;
+  }catch(e){ return e?.name!=='AbortError'; }finally{ if(timer)clearTimeout(timer); }
+}
 function sbUndo(c,failed){const m=meta();if(!sbOwn(c,m))return false;
   try{if(c.lsTouched&&sbLsGet(c.n)===c.data){if(c.ls0!=null)SaveStore.set(slotKey(c.n),c.ls0);else SaveStore.remove(slotKey(c.n));}}catch(e){}
   if(c.old)m.slots[c.n]=Object.assign({},c.old,failed&&c.own?{fail:c.info.day}:{});else delete m.slots[c.n];
@@ -115,7 +132,7 @@ function sbSet(n,data,c){let ls=false;const skip=_lsFail&&data.length>=_lsFail.n
       await sbPut(c.commit,JSON.stringify({saveCommit:1,n,rev:c.rev,key:c.key,info:finalInfo}));
       const mark=JSON.parse(await SaveStore.big.read(c.commit));if(mark.rev!==c.rev||mark.key!==c.key)throw Error('commit');
       if(!sbFinish(c,true))throw Error('changed');try{SaveStore.remove(slotKey(n));}catch(e){}ok=true;
-    }catch(e){const stale=c.options.valid&&!c.options.valid();sbUndo(c,!stale);try{await sbDrop(c.commit);}catch(x){}if(!stale){svDrop(n);setSaveError(saveWriteMessage(e,'보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다.'));try{toast(SAVE_ERR);}catch(x){}}}
+    }catch(e){const stale=c.options.valid&&!c.options.valid();sbUndo(c,!stale);try{await sbDrop(c.commit);}catch(x){}if(!stale){svDrop(n);setSaveError(saveWriteMessage(e,'보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다.'));try{toast(SAVE_ERR,{error:true});}catch(x){}}}
     finally{if(SB_CTX.get(n)===c){SB_PEND.delete(n);SB_CTX.delete(n);if(!ok&&SB_REV.get(n)===sbStamp(c.info))sbForget(n);}done(ok);if(ok){if(c.own&&SAVE_ERR===c.error0)setSaveError('');saveReserve();sbClean(n);if(!c.options.forceIDB)sbOffload(n);}}
   })();return true;}
 let SAVE_ERR_SB='';
@@ -136,7 +153,15 @@ async function sbOrphan(n,keys){const found=[];for(const k of keys)if(String(k).
   found.sort((a,b)=>(b.info.rev||0)-(a.info.rev||0));if(found.length)return found[0];const body=await SaveStore.big.read(n),g=unpack(body);return g?{body,info:{...slotInfoOf(g),rev:revNext(0),idb:true}}:null;}
 async function sbRefresh(ns){if(!sbOk())return !(ns||SLOT_IDS).some(n=>sbFlag(meta(),n));let all=true,keys=[];try{keys=await SaveStore.big.keys();}catch(e){}
   for(const n of ns||SLOT_IDS){if(SB_PEND.has(n)){if(!await sbSettle(n))all=false;continue;}let m=meta(),it=m.slots[n],rev=revOf(m,n);try{if(it?.deleting){if(!sbStaleDel(it)){all=false;continue;}const row={...it};delete row.deleting;m=meta();if(sbStamp(m.slots[n])!==sbStamp(it)||!m.slots[n]?.deleting){all=false;continue;}m.slots[n]=row;if(!setMeta(m)){all=false;continue;}it=row;rev=row.rev||0;}
-    if(it?.pending){const p=it.pending,old=p.old,body=old?.idb?await SaveStore.big.read(sbBodyKey(n,old)):sbLsGet(n);m=meta();if(sbStamp(m.slots[n])!==sbStamp(it)){all=false;continue;}
+    if(it?.pending){
+      const key=it.pending.key;
+      if(!await sbWriterReleased(key)){all=false;continue;}
+      m=meta();it=m.slots[n];
+      if(it?.deleting||(it?.pending&&it.pending.key!==key)){all=false;continue;}
+    }
+    if(it?.pending){const p=it.pending,old=p.old,body=old?.idb?await SaveStore.big.read(sbBodyKey(n,old)):sbLsGet(n);m=meta();
+      // A successful commit removes pending without changing the revision or tag.
+      if(!m.slots[n]?.pending||m.slots[n].pending.key!==p.key||sbStamp(m.slots[n])!==sbStamp(it)){all=false;continue;}
       if(old&&unpack(body)){m.slots[n]={...old,fail:it.day};if(!setMeta(m)){all=false;continue;}it=m.slots[n];rev=it.rev||0;if(it.idb){SB.set(n,body);SB_REV.set(n,sbStamp(it));}}
       else{delete m.slots[n];setMeta(m);sbForget(n);all=false;continue;}}
     if(!it){const o=await sbOrphan(n,keys);if(!o)continue;m=meta();if(m.slots[n]){all=false;continue;}m.slots[n]=o.info;if(!setMeta(m)){all=false;continue;}SB.set(n,o.body);SB_REV.set(n,sbStamp(o.info));continue;}
@@ -166,7 +191,12 @@ function backupMark(g,day){if(g&&Number.isFinite(day))g.bkAt=Math.max(Number.isF
 /* 이 탭이 연 슬롯: 저장은 늘 여기로. 다른 탭이 활성 슬롯 기록을 바꿔도 이 탭의 저장 대상은 바뀌지 않는다(검수 11-06) */
 let CUR_SLOT=null; function curSlot(){ return CUR_SLOT??(meta().active||1); }
 /* 슬롯 판번호(rev): 이 탭이 열거나 저장할 때 기억한 판번호와 지금 목록의 판번호가 다르면 다른 탭이 그사이 저장한 것. 늦게 쓴 탭이 앞선 진행을 덮지 않게 이 탭의 저장을 막는다(검수 11-07) */
-let SLOT_REV=0, SLOT_TAG='', SAVE_CONFL=false, SLOT_NEW=false; function slotRevSync(n,m){ m=m||meta(); SLOT_REV=revOf(m,n);SLOT_TAG=sbTag(m.slots[n]);SAVE_CONFL=false;SLOT_NEW=false; } /* SLOT_NEW: 이 슬롯에 다른 게임(새 게임·가져온 백업)을 처음 쓰는 중 */
+function slotClearConflict(){
+  if(!SAVE_CONFL)return;
+  SAVE_CONFL=false;
+  setSaveError('');
+}
+let SLOT_REV=0, SLOT_TAG='', SAVE_CONFL=false, SLOT_NEW=false; function slotRevSync(n,m){ m=m||meta(); SLOT_REV=revOf(m,n);SLOT_TAG=sbTag(m.slots[n]);slotClearConflict();SLOT_NEW=false; } /* SLOT_NEW: 이 슬롯에 다른 게임(새 게임·가져온 백업)을 처음 쓰는 중 */
 function revOf(m,n){ return (m.slots[n]&&m.slots[n].rev)||0; }
 /* 새 판번호: 무작위 소수를 붙여, 슬롯을 지우고 같은 번호로 다시 만들어도 옛 탭의 판번호와 겹치지 않는다(검수 11-09 #1: 복사본 판번호가 늘 0이라 옛 탭이 새 복사본을 덮음) */
 function revNext(r0){ let nonce; try{const a=new Uint32Array(1);crypto.getRandomValues(a);nonce=a[0]/4294967296;}catch(e){const t=typeof performance!=='undefined'?performance.now():Date.now();nonce=((t*1000+(revNext.seq=(revNext.seq||0)+1))%1048576)/1048576;} return Math.max(Math.floor(r0)+1,Date.now())+nonce; } /* 저장 판번호는 경기 난수와 독립된 보조 값을 사용한다. */
@@ -177,10 +207,31 @@ function slotBad(n,why){ SLOT_BAD[n]=why; try{ SLOT_BAD_AT[n]={body:sbGet(n),rev
 function slotBadCurrent(n,m){ if(!SLOT_BAD[n])return false; const old=SLOT_BAD_AT[n]; try{ if(old&&(old.rev!==revOf(m,n)||old.body!==sbGet(n))){ delete SLOT_BAD[n]; delete SLOT_BAD_AT[n]; return false; } }catch(e){} return true; }
 /* 이어하기 대상: 활성 슬롯에 본문이 있으면 그것, 없으면(지워짐·첫 저장 실패·목록 유실) 본문이 남은 다른 슬롯(검수 11-09 #9·#11·#12) */
 function contSlot(m){ m=m||meta(); return [m.active,...SLOT_IDS].find(n=>SLOT_IDS.includes(n)&&!slotBadCurrent(n,m)&&slotHas(n))??null; }
+/* An IndexedDB write in another tab invalidates the cached body. The slot can still
+   be opened via slotLoad, which reads and verifies the new body before switching. */
+function slotCanOpen(n,m){
+  const it=m.slots[n];
+  return slotHas(n)||!!(it?.idb&&!it.pending&&!it.deleting&&!it.lost&&sbOk()&&!slotBadCurrent(n,m));
+}
+function titleResumeSlot(m){
+  if(G&&slotCanOpen(curSlot(),m))return curSlot();
+  if(SLOT_IDS.includes(m.active)&&!slotBadCurrent(m.active,m)&&slotCanOpen(m.active,m))return m.active;
+  return contSlot(m);
+}
+function slotIsLive(n,m){
+  return !!G&&!SAVE_CONFL&&n===curSlot()&&slotHas(n)&&revOf(m,n)===SLOT_REV&&sbTag(m.slots[n])===SLOT_TAG;
+}
 function setActive(n){ const m=meta(); m.active=n; return setMeta(m); } /* 목록을 새로 읽어 활성 번호만 바꾼다(검수 11-09 #4: 예전에 읽은 목록 전체를 다시 써 다른 탭 판번호를 되돌림) */
 function slotInfoOf(g){ const t=(g.teams||[]).find(x=>x.id===g.user); return {tid:g.user,name:t?`${tfull(t)}`:'',date:Number.isFinite(g.day)?dstr(g.day):'',day:g.day,y:g.year,at:Date.now(),...(g.wid?{wid:g.wid}:{})}; }
 /* 다른 탭과 겹쳐 저장하지 못한 진행을 버리기 전 한 번 묻는다(불러오기와 같은 방식). 같은 것을 다시 누르면 true(검수 11-09zr #5: 새 게임 준비만 열어도 진행이 사라짐) */
-function confDrop(k){ if(!G||!SAVE_CONFL||UI.confDrop===k){ UI.confDrop=null; return true; } UI.confDrop=k; UI.slotMsg=`이 탭의 진행(${dstr(G.day)})은 다른 탭과 겹쳐 저장되지 않았습니다. 새 게임을 시작하면 이 진행은 사라집니다. 남기려면 먼저 "빈 슬롯에 따로 저장"을 누르세요. 그래도 시작하려면 한 번 더 누르세요.`; try{ toast(UI.slotMsg); }catch(e){} try{ render(); }catch(e){} return false; }
+function confDrop(k){
+  const ask=slotPromptCurrent('confDrop');
+  if(!G||!SAVE_CONFL||(ask?.key===k&&saveActionSame(ask.source))){slotPromptClear();return true;}
+  slotPrompt('confDrop',{key:k,source:saveActionSource()},`새 게임을 시작하면 이 탭의 미저장 진행(${dstr(G.day)})이 사라집니다. 남기려면 먼저 파일로 내보내세요. 그래도 시작하려면 한 번 더 누르세요.`);
+  if(!UI.title)try{ toast(UI.slotMsg,{error:true}); }catch(e){}
+  try{ render(); }catch(e){}
+  return false;
+}
 /* 화면을 옮기기 전 저장: 다른 탭과 겹쳐 저장을 막은 상태면 이미 안내했으니 그대로 옮긴다 */
 function saveOK(){ return saveNow()||SAVE_CONFL; }
 function slotUsed(n,m){ m=m||meta(); try{ return !!m.slots[n]||sbGet(n)!=null; }catch(e){ return !!m.slots[n]; } } /* 목록에 빠졌어도 본문이 있으면 빈 슬롯이 아니다 */
@@ -277,7 +328,8 @@ function setSaveError(text){
 }
 function saveWriteMessage(e,where){
   const quota=e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED';
-  return (quota?'브라우저 저장 공간이 가득 차 저장하지 못했습니다.':where)+' 마지막 정상 저장은 그대로입니다.';
+  const backup=quota&&G?' 창을 닫기 전에 ‘파일로 내보내기’로 백업하세요.':'';
+  return (quota?'브라우저 저장 공간이 가득 차 저장하지 못했습니다.':where)+' 마지막 정상 저장은 그대로입니다.'+backup;
 }
 /* 저장은 몰아서 한다: 저장 한 번에 압축(LZ)이 수백 ms 걸리고 시즌이 쌓일수록 길어져, 하루 진행·버튼마다 바로 저장하면 게임이 굼떠졌다.
    save()는 0.7초 안에 들어온 요청을 한 번으로 묶고, 슬롯 바꾸기·내보내기·처음 화면 같은 곳은 saveNow()로 바로 저장한다.
@@ -303,7 +355,7 @@ function writeSlot(n,data,info,exp,options={}){
   finally{if(typeof saveStatusUpdate==='function')saveStatusUpdate();}
 }
 function writeSlotInner(n,data,info,exp,options){if(options.valid&&!options.valid())return false; const own=n===curSlot()&&exp==null; if(own)exp=SLOT_REV;
-  const confl=()=>{ if(own){ if(!SAVE_CONFL){ try{ toast('다른 탭(창)에서 이 슬롯을 더 최근에 저장했습니다. 이 탭의 진행은 저장하지 않습니다. 남기려면 설정의 "빈 슬롯에 따로 저장"을, 최신 저장을 보려면 처음 화면의 이어하기를 누르세요.'); }catch(e){} } SAVE_CONFL=true; SAVE_ERR='다른 탭(창)에서 이 슬롯을 더 최근에 저장해, 이 탭의 진행은 저장하지 않았습니다. 이 탭 진행을 남기려면 "빈 슬롯에 따로 저장"이나 파일로 내보내기를 하세요.'; } else SAVE_ERR=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 쓰지 않았습니다.`; return false; };
+  const confl=()=>{ if(own){ if(!SAVE_CONFL){ try{ toast('다른 탭(창)에서 이 슬롯을 더 최근에 저장했습니다. 이 탭의 진행은 저장하지 않습니다. 남기려면 설정의 "빈 슬롯에 따로 저장"을, 최신 저장을 보려면 처음 화면의 이어하기를 누르세요.',{error:true}); }catch(e){} } SAVE_CONFL=true; SAVE_ERR='다른 탭(창)에서 이 슬롯을 더 최근에 저장해, 이 탭의 진행은 저장하지 않았습니다. 이 탭 진행을 남기려면 "빈 슬롯에 따로 저장"이나 파일로 내보내기를 하세요.'; } else SAVE_ERR=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 쓰지 않았습니다.`; return false; };
   const full=e=>{setSaveError(saveWriteMessage(e,'브라우저 저장소에 기록하지 못했습니다.'));return false;};
   if(own&&SAVE_CONFL)return confl();
   try{ const m=meta(), old=m.slots[n]?{...m.slots[n]}:null, act0=m.active, b0=sbGet(n); if(old&&old.lock){ SAVE_ERR=`슬롯 ${n}은(는) 보관 슬롯이라 덮어쓰지 않습니다. 보관을 풀어야 쓸 수 있습니다.`; return false; } /* 보관 슬롯은 자동 저장·덮어쓰기가 절대 쓰지 않는다(플레이테스트 3) */ if(revOf(m,n)!==exp)return confl();
@@ -314,7 +366,7 @@ function writeSlotInner(n,data,info,exp,options){if(options.valid&&!options.vali
     info=Object.assign({},info,{rev:revNext(exp)});delete info.pending;delete info.fail;delete info.idb;delete info.idbKey;delete info.idbCommit;
     if(old&&old.memo!=null&&info.memo==null&&!options.replace&&!(own&&SLOT_NEW))info.memo=old.memo;
     const key=sbPrefix(n)+sbToken(info.rev);info.writeKey=key;const c={n,rev:info.rev,info,old,active:act0,activate:own||!!options.activate,own,body0:b0,ls0:sbLsGet(n),data,key,commit:key+':commit',options,error0:SAVE_ERR};
-    m.slots[n]={...info,pending:{old,key,commit:c.commit}};SB_CTX.set(n,c);
+    m.slots[n]={...info,pending:{old,key,commit:c.commit}};SB_CTX.set(n,c);sbHoldWriter(c);
     if(!setMeta(m)){ SB_CTX.delete(n);setSaveError(saveWriteMessage(_metaWriteErr,'저장 목록을 기록하지 못했습니다.')); return false; }
     /* 판번호를 확인한 뒤 차지하기 전에 다른 탭이 저장을 끝냈으면 본문이 바뀌어 있다: 그 본문을 덮지 않고 충돌로 본다. 목록은 그 본문 기준으로 고치고 새 판번호를 남겨 옛 판번호 탭도 막는다(검수 11-09zr #1: 두 탭 모두 성공) */
     if(!sbOwn(c)){SB_CTX.delete(n);return confl();}
@@ -352,7 +404,7 @@ function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=f
 function saveAutoResult(ok){
   _svFail=!ok;
   if(ok)_svWarn=false;
-  else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`); }catch(e){} }
+  else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`,{error:true}); }catch(e){} }
   return ok;
 }
 async function saveStoreAsync(){ if(!G)return; if(!ZOK||!zWorker())return saveAutoResult(saveStore()); const t0=performance.now(); const n=curSlot(), seq=++_svSeq, g=G, info=slotInfo();

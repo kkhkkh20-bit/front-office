@@ -1,6 +1,6 @@
 /* 저장 동작의 확정·실패·다른 탭 확인 회귀: 실제 UI 동작+SaveStore 테스트 어댑터. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const root=process.env.SAVE_ACTION_ROOT||path.resolve(__dirname,'..'),rd=f=>require('./lib/src-read.cjs').readAbs(path.join(root,f));
+const root=process.env.SAVE_ACTION_ROOT||path.resolve(__dirname,'..'),rd=f=>require('./lib/src-read.cjs').readSrc(root,f);
 const SRC=[rd('src/engine/runtime/00z_save_pack.js'),rd('src/ui/runtime/00_core.js'),'SaveStore.use(__impl);',rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js')].join('\n;\n');
 const store=new Map(),big=new Map(),H={hold:null,fail:false,quota:null};
 const impl={name:'676-test',get:k=>store.get(k)??null,set:(k,v)=>{if(H.quota?.(k))throw Error('quota');store.set(k,String(v));},remove:k=>store.delete(k),keys:()=>[...store.keys()],usage:()=>0,big:{ok:()=>true,put:(n,v)=>new Promise((res,rej)=>{const run=()=>H.fail?rej(Error('idb write failed')):(big.set(n,v),res());H.hold?H.hold.push(run):queueMicrotask(run);}),read:async n=>big.get(n),drop:async n=>{big.delete(n);},keys:async()=>[...big.keys()]}};
@@ -19,5 +19,16 @@ T('#688 처음 화면의 보관 저장 이어하기도 원본 대신 새 사본�
 T('#708 다른 게임 덮어쓰기는 대상의 옛 메모를 없애고 출처 메모만 복사한다',async()=>{fresh();prime(1,mk(2));prime(2,mk(3,'destination'),{memo:'이전 팀 FA 직전'});const a=tab();a.open(1);await a.A.slotOver(2);assert.equal(await a.A.slotOver(2),true);assert.equal(a.meta().slots[2].memo,undefined);assert.equal(a.curSlot(),1);let m=a.meta();m.slots[1].memo='현재 게임 메모';a.setMeta(m);await a.A.slotOver(2);await a.A.slotOver(2);assert.equal(a.meta().slots[2].memo,'현재 게임 메모');});
 T('#681 같은 게임에서 날짜가 진행돼도 이전 덮어쓰기 확인은 다시 받아야 한다',async()=>{fresh();prime(1,mk(2));prime(2,mk(3,'destination'));const a=tab();a.open(1);await a.A.slotOver(2);const before=snap(2);a.G.day=day(9);await a.A.slotOver(2);assert.equal(snap(2),before);assert.ok(/한 번 더|다시/.test(a.UI.slotMsg||''));assert.equal(await a.A.slotOver(2),true);assert.equal(JSON.parse(body(2)).day,day(9));});
 T('#676 저장 성공 대기 중 실제 원본 날짜가 바뀌면 받은 백업으로 메모리를 전환하지 않는다',async()=>{fresh();prime(1,mk(2));const a=tab();a.open(1);const old=a.G;H.quota=k=>k==='danjang-v4-s2';H.hold=[];const p=a.importText(JSON.stringify(mk(8,'incoming')) ,null,{empty:true});for(let i=0;i<8&&!H.hold.length;i++)await tick();assert.ok(H.hold.length,'지연된 실제 쓰기 준비');a.G.day=day(9);await release();assert.equal(await p,false);assert.equal(a.G,old);assert.equal(a.G.day,day(9));assert.equal(a.curSlot(),1);assert.equal(a.meta().active,1);assert.equal(JSON.parse(body(2)).day,day(8));assert.ok(/자동으로 열지 않았/.test(a.UI.impMsg));});
+T('빈 슬롯 복사를 연속으로 눌러도 보조 저장소에 한 칸만 쓰고 확정 뒤 다시 복사할 수 있다',async()=>{
+  fresh();prime(1,mk(2));const t=tab();t.open(1);
+  H.quota=k=>k==='danjang-v4-s2';H.hold=[];
+  const a=t.A.slotCopy();await tick();
+  assert.ok(H.hold.length,'first copy must still be writing to IndexedDB');
+  const b=t.A.slotCopy();await release();
+  assert.deepEqual(await Promise.all([a,b]),[true,false]);
+  assert.ok(body(2));assert.equal(body(3),undefined);assert.equal(t.meta().active,1);
+  H.hold=null;H.quota=null;
+  assert.equal(await t.A.slotCopy(),true);assert.ok(body(3));assert.equal(t.curSlot(),1);
+});
 const bounded=fn=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('저장 동작이 5초 안에 확정/실패로 끝나지 않았습니다')),5000);Promise.resolve().then(fn).then(v=>{clearTimeout(timer);resolve(v);},e=>{clearTimeout(timer);reject(e);});});
 (async()=>{let fail=0;for(const t of tests){try{await bounded(t.fn);console.log('통과 '+t.name);}catch(e){fail++;console.log('실패 '+t.name+'\n'+e.stack);}}console.log(tests.length+'개 중 '+(tests.length-fail)+'개 통과');process.exitCode=fail?1:0;})().catch(e=>{console.error(e);process.exitCode=1;});

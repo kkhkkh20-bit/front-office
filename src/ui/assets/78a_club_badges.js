@@ -18,6 +18,7 @@ function ovNewsBadges(n){
  return matches.join('');
 }
 function schoolPortraitMark(a){
+ const cm=typeof a.t==='number'&&clubLogoMark(a.t); if(cm)return cm; /* uploaded club logo (cafe 12-13) */
  const b=typeof a.t==='number'?domesticBadgeData(a.t):typeof BADGE_SCH!=='undefined'&&BADGE_SCH[a.t];
  return b?faceImg('school-cap24:'+a.t+expPhotoVersion(a.t),b.l||b.s):null;
 }
@@ -26,7 +27,7 @@ function schoolPortraitMark(a){
    their existing dye mask; a logo is never allowed to paint outside that mask. */
 function schoolCapCrest(data,cs,photo,mask){
  const mark=photo.mark;if(!mark?.ok)return;
- const m=document.createElement('canvas');m.width=m.height=64;const mc=m.getContext('2d');mc.drawImage(mark,0,0,64,64);
+ const m=document.createElement('canvas');m.width=m.height=64;const mc=m.getContext('2d');if(mark.fit)drawContain(mc,mark,0,0,64,64);else mc.drawImage(mark,0,0,64,64);
  let anchor=!photo.generated&&PORTRAITS27.pro.anchors[photo.n];
  if(!anchor){
   let best=null;const w=Math.max(6,Math.round(cs*.12));

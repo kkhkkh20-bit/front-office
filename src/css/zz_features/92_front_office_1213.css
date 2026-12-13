@@ -1,0 +1,13 @@
+/* 12-13 스태프 > 프런트 (34f_front_office): one column (department table, then the candidate list); the page root is the only scroller.
+   Frame tokens only; no coloured borders or accent lines. */
+.fdp.ws-own{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;max-height:100%;overflow:auto;scrollbar-gutter:stable;padding-bottom:12px}
+.fdp.ws-own>.card{margin:0;min-width:0}
+.fdp .fdp-t td,.fdp .fdp-t th{text-align:left;vertical-align:middle}
+.fdp .fdp-t td:last-child,.fdp .fdp-t th:last-child{text-align:right}
+.fdp .fdp-d b,.fdp .fdp-p>span:first-child{display:inline}
+.fdp .fdp-fx,.fdp .fdp-s{display:block;font-size:var(--fs-ctl);color:var(--muted);white-space:normal}
+.fdp .fdp-act{display:inline-flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.fdp .fdp-bar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fdp .fdp-t td.wrap,.fdp .fdp-t td.wrap:last-child{white-space:normal;text-align:left}
+.fdp .fdp-t .btn.on{background:var(--fr-open);color:#fff}
+@media (max-width:699px){.fdp .fdp-d{min-width:150px}.fdp .fdp-act{flex-wrap:nowrap}}

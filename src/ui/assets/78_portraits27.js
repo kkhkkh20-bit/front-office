@@ -118,7 +118,8 @@ function schoolPortraitAddress(p){
  const team=p.team!=null&&G.teams[p.team];
  if(team){
   const [cap,,,accent]=tpal(team);
-  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true,'cap24'+expPhotoVersion(p.team)])};
+  const l=clubLogoTag(p.team);
+  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true,'cap24'+expPhotoVersion(p.team)]),...(l?{l}:{})};
  }
  const [cap,jersey]=SCHOOL_PORTRAIT_KITS[p.school]||[];
  return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([cap||'#242b36',jersey||'#efeeeb'])};
@@ -216,7 +217,7 @@ function portrait27CapMask(family,n,cs){
 function portrait27Canvas(im,cs,photo){
  const P=PORTRAITS27[photo.p27],anchor=P.anchors[photo.id],kit=foreignPhotoKit(photo.key),mark=photo.mark;if(!anchor||!kit||!mark?.ok)return null;
  const c=document.createElement('canvas');c.width=c.height=cs;const ctx=c.getContext('2d');ctx.drawImage(im,0,0,cs,cs);const d=ctx.getImageData(0,0,cs,cs);
- if(!mark.amPixels){const m=document.createElement('canvas');m.width=m.height=128;const mg=m.getContext('2d');mg.drawImage(mark,0,0,128,128);mark.amPixels=mg.getImageData(0,0,128,128).data;}
+ markPixels(mark);
  foreignPhotoPaint(d.data,cs,kit.rgb,anchor,mark.amPixels,128,128,180,portrait27CapMask(photo.p27,photo.id,cs));
  const expansion=expPhotoKit(kit.tid);
  if(expansion)expNeutralJersey(d.data,cs,photoRGB(expansion.pal[1]));

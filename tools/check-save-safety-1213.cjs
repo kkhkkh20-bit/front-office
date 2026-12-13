@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const path=require('node:path');
+const path=require('node:path'),fs=require('node:fs/promises');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
@@ -81,7 +81,19 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       assert(failure);
       const banner=p.locator('#save-status [role=alert]');
       assert((await banner.innerText()).includes('저장 공간이 가득'));
+      const toastIcon=()=>p.locator('#toast').evaluate(el=>getComputedStyle(el,'::before').content);
+      assert.equal(await toastIcon(),'"!"','save failure cannot use the green confirmation icon');
       await fit('save-error');
+      // A recovery download must include the unsaved game, even when both local stores are unavailable.
+      const [file]=await Promise.all([p.waitForEvent('download',{timeout:30000}),banner.getByRole('button',{name:'파일로 내보내기',exact:true}).click()]);
+      assert.match(file.suggestedFilename(),/^danjang-.*[.]txt$/);
+      const code=await fs.readFile(await file.path(),'utf8');
+      const backup=await p.evaluate(code=>{
+        const g=JSON.parse(LZString.decompressFromBase64(code));
+        return [g.safetyProbe,saveCheck(g)||null,g.day===G.day,unpack(sbGet(1)).safetyProbe,SLOT_REV===window.originalRev,!!SAVE_ERR];
+      },code);
+      assert.deepEqual(backup,['quota',null,true,'checkpoint',true,true]);
+      await file.delete();
       await banner.getByRole('button',{name:'오래된 복원 지점 정리'}).click();
       const count=await p.evaluate(()=>rpList().length);
       await dialog.getByRole('button',{name:'복원 지점 지우기'}).click();
@@ -89,6 +101,8 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await p.evaluate(()=>SaveStore.use(SaveStore.web));
       await banner.getByRole('button',{name:'다시 저장'}).click();
       await p.waitForFunction(()=>!SAVE_ERR&&unpack(sbGet(1))?.safetyProbe==='quota');
+      await p.waitForFunction(()=>document.getElementById('toast')?.textContent.includes('진행 상황을 저장했습니다.'));
+      assert.equal(await toastIcon(),'"✓"','success clears error styling');
       const asynchronous=await p.evaluate(async()=>{
         const w=SaveStore.web;
         SaveStore.use({...w,set:(k,v)=>{if(k===slotKey(1))throw new DOMException('denied','SecurityError');w.set(k,v);},
