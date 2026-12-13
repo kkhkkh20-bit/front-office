@@ -10,7 +10,7 @@ function appAlone(){ try{ return !!(window.matchMedia&&matchMedia('(display-mode
 /* Device display preference. Apply before the first menu and leave the
    current page, open sheets, focus and scroll positions in place. */
 const FO_SKIN_KEY='fronttime-ui-skin';
-const FO_SKINS=[['base','블루'],['charcoal','차콜'],['classic','클래식']];
+const FO_SKINS=[['base','블루'],['charcoal','차콜'],['classic','클래식'],['burgundy','버건디'],['gold','골드']];
 function foSkinKey(value){return FO_SKINS.some(([key])=>key===value)?value:'base';}
 function foSkin(){
   return foSkinKey(typeof document!=='undefined'?document.documentElement.dataset.foSkin:null);
@@ -43,13 +43,16 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
     foApplySkin(e.newValue);
   });
 }
+function foChoiceMark(){
+  return '<svg class="fo-picked" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 8.2 3.2 3.3 6.8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
 function foSkinCard(){
   const current=foSkin();
   const choice=([key,label])=>`<button type="button" class="fo-skin" data-a="foSkinChoose" data-v="${key}" aria-pressed="${current===key}">
-    <span class="fo-skin-name">${label}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.7 8l2.2 2.2 4.5-4.5" fill="none" stroke="var(--state-ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="fo-skin-demo" aria-hidden="true"><span>${ICO.cal}</span>${stateGlyph(conditionArt(CND[1]))}<span class="fo-skin-go">${ICO.ff}</span></span></button>`;
+    <span class="fo-skin-name">${label}</span>
+    <span class="fo-skin-demo" aria-hidden="true">${stateGlyph(conditionArt(CND[1]))}<span class="fo-skin-go">${ICO.ff}${foChoiceMark()}</span></span></button>`;
   return `<section class="card fo-skin-card"><header class="ui-bar"><h2>화면 스킨</h2><span class="fo-skin-note" role="status">${foSkinStatus()}</span></header>
-    <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div></section>`;
+    <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div></section>${foBackground.card()}`;
 }
 function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="card set-full"><h2 class="sec">전체 화면 · 주소창 숨기기</h2>${ok&&!al?`<div class="row"><button data-a="fullTg" class="btn fullset${fullOn()?' on':''}" aria-label="전체 화면 켜기·끄기">전체 화면 켜기·끄기</button></div>`:''}<p class="small keep set-full-hint">${al?'홈 화면 앱으로 열려 있어 주소창 없이 보입니다.':'주소창 없이 쓰려면: 브라우저 메뉴 › 홈 화면에 추가'}</p><p class="small muted">${al?'브라우저에서 열면 주소창이 다시 보입니다.':`홈 화면에 생긴 프런트야구 아이콘으로 열면 주소창 없이 열립니다.${ok?' 전체 화면은 이 버튼으로 켜고, 끌 때는 다시 누르거나 뒤로 가기를 씁니다.':' 이 브라우저는 전체 화면 버튼을 쓸 수 없어 홈 화면에 추가하는 방법만 됩니다.'}`}</p></section>`; }
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }

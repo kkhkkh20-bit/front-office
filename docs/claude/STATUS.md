@@ -4,7 +4,7 @@ Updated 2026-12-13.
 
 ## codex-ui-1213
 
-- [UI standard](UI-FRAME.md), [checks and photos](UI-QA-1213.md). Includes gap and UI P2. Local only.
+- [UI standard](UI-FRAME.md), [checks and photos](UI-QA-1213.md). UI P2, five skins and custom backgrounds. Local.
 
 ## review2-records-1213-ready
 

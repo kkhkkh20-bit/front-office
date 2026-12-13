@@ -18,11 +18,12 @@
  --ui-caption:var(--fs-ctl);--ui-body:var(--fs-body);--ui-heading:var(--fs-title);
  --ui-control:var(--h-ctl);--ui-control-compact:var(--h-ctl);--ui-panel-head:var(--h-bar);
  --content-control-height:var(--h-ctl);--content-control-font:var(--fs-ctl);
- --acc-btn:var(--go);--acc-btn-hi:var(--go-hi);
+ --go-ink:#fff;--acc-btn:var(--go);--acc-btn-hi:var(--go-hi);
 }
 /* Skins change paint only. The controls, hit areas, scrolling and grade scale
    stay identical. Options use the same tokens to preview every choice. */
-:root,.fo-skin[data-v=base],.fo-skin[data-v=charcoal]{
+:root,.fo-skin[data-v]{
+ --go-ink:#fff;
  --pos-c:#703e36;--pos-if:#27543f;--pos-of:#284c68;--pos-dh:#604b29;--pos-p:#51416a;
  --utility-bg:transparent;--utility-ink:var(--muted);--glyph-ink:currentColor;
  --form-disc:.12;--form-ring:.46;--mood-disc:.07;--state-weight:550;
@@ -47,6 +48,20 @@
  --pos-c:#823d31;--pos-if:#296949;--pos-of:#2a5f88;--pos-dh:#765825;--pos-p:#60447e;
  --utility-bg:var(--sf1);--utility-ink:var(--ink);--glyph-ink:var(--state-ink);
  --form-disc:1;--form-ring:1;--mood-disc:1;--state-weight:700;
+}
+/* Warm options keep the five player grades and warning colours unchanged. */
+:root[data-fo-skin=burgundy],.fo-skin[data-v=burgundy]{
+ --fr-head:#1c1516;--fr-open:#542a27;--fr-chip:#853f37;--fr-hover:#402626;
+ --fr-line:#412f2e;--fr-line2:#64443e;--sf0:#1b1516;--sf1:#392524;--sf2:#57332f;
+ --bg:#120e10;--panel:#211a1c;--panel2:#2a2020;--head:#352421;--line:var(--fr-line);--line2:var(--fr-line2);
+ --ink:#fbf3ed;--muted:#cbbcb6;--dim:#b2a29c;--go:#ad3327;--go-hi:#bd4030;--focus:#ffc896;
+}
+:root[data-fo-skin=gold],.fo-skin[data-v=gold]{
+ --fr-head:#1c1a17;--fr-open:#42351e;--fr-chip:#755924;--fr-hover:#362d20;
+ --fr-line:#3c372d;--fr-line2:#645837;--sf0:#191814;--sf1:#383229;--sf2:#524531;
+ --bg:#11110f;--panel:#1e1d1a;--panel2:#27241f;--head:#302a20;--line:var(--fr-line);--line2:var(--fr-line2);
+ --ink:#faf6ed;--muted:#c6bfaf;--dim:#afa590;--go:#e1b65e;--go-hi:#f2cc79;--go-ink:#231b0d;--focus:#ffe0a3;
+ --acc-btn:#846021;--acc-btn-hi:#956c24;
 }
 @media(max-width:699px){:root{--h-ctl:28px;--fs-body:14px}}
 
@@ -89,7 +104,10 @@
  }
  :is(#app,#sheet,#cfm) .btn.danger{color:var(--bad)!important;background:var(--danger-bg)!important}
  :is(#app,#sheet,#cfm) .btn.danger:not(:disabled):hover{color:#fff!important;background:var(--pos-c)!important}
- :is(#app,#sheet,#cfm) .btn.primary{color:#fff!important;background:var(--go)!important}
+ :is(#app,#sheet,#cfm) .btn.primary{color:var(--go-ink)!important;background:var(--go)!important}
+ #app .goset :is(.continue,.advdrop):not(:disabled),#app .goset .continue .cl :is(b,i){color:var(--go-ink)!important}
+ :root[data-fo-skin=gold] #app .goset .continue .cl i{opacity:1!important}
+ :root:is([data-fo-skin=gold],[data-fo-skin=burgundy]) #app :is(.fmside,.subtabs,.bnav) button.on{color:var(--focus)!important}
  :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.seg>button,.ibx-q,.ibx-opt,.sec-row2>button,.stx-other>button,.ui-ctl):is(.on,[aria-pressed=true],[aria-selected=true]):not(.primary,.danger){
    background:var(--fr-chip)!important;color:#fff!important;
  }
@@ -557,25 +575,27 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 :is(#app,#sheet) .fo-skin-card.card{padding:0;overflow:visible;min-width:0;gap:0}
 :is(#app,#sheet) .fo-skin-card>.ui-bar{justify-content:space-between;gap:var(--space-1);margin:0}
 :is(#app,#sheet) .fo-skin-note{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
-.fo-skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
+.fo-skins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
 :is(#app,#sheet) .fo-skins .fo-skin{
- display:grid;grid-template-rows:auto auto;gap:var(--space-1);text-align:left;min-width:0;
- border:0;min-height:var(--h-touch);padding:var(--space-1);cursor:pointer;border-radius:var(--r);
- font:600 var(--fs-body)/1.45 var(--f-ui);background:var(--panel2);color:var(--ink);white-space:normal;
+ display:grid;grid-template-rows:auto auto;gap:var(--space-1);text-align:center;min-width:0;
+ border:0;min-height:var(--h-touch);padding:var(--space-1) 2px;cursor:pointer;border-radius:var(--r);
+ font:600 var(--fs-ctl)/1.5 var(--f-ui);background:var(--panel2);color:var(--ink);white-space:nowrap;
 }
-.fo-skin .fo-skin-name{display:flex;padding-inline:var(--space-1);gap:var(--space-1);justify-content:space-between;align-items:center}
-.fo-skin .fo-skin-name svg{visibility:hidden;color:var(--focus)}
-.fo-skin[aria-pressed=true] .fo-skin-name svg{visibility:visible}
+.fo-skin .fo-skin-name{min-width:0}
 .fo-skin .fo-skin-demo{
  display:flex;align-items:center;justify-content:space-evenly;gap:2px;min-width:0;
  padding:var(--space-1) 0;background:var(--bg);border-radius:var(--r-sm);pointer-events:none;
 }
-.fo-skin-demo>span{display:grid;place-items:center;width:calc(var(--h-tag) + var(--space-1));height:calc(var(--h-tag) + var(--space-1));background:var(--utility-bg);color:var(--utility-ink);border-radius:var(--r-sm)}
 .fo-skin .fo-skin-demo svg{display:block;width:var(--h-icon);height:var(--h-icon);flex:none}
-.fo-skin-demo>span.fo-skin-go{background:var(--go);color:white}
-@media(max-width:359px){.fo-skin .fo-skin-name{font-size:var(--fs-ctl);padding-inline:0}}
+.fo-skin-demo>span.fo-skin-go{
+ display:grid;place-items:center;width:42%;min-width:var(--h-icon);max-width:var(--h-bar);
+ height:calc(var(--h-tag) + var(--space-1));background:var(--go);color:var(--go-ink);border-radius:var(--r-sm);
+}
+.fo-skin-go svg{grid-area:1/1}
+.fo-skin .fo-skin-go .fo-picked,.fo-skin[aria-pressed=true] .fo-skin-go svg:not(.fo-picked){visibility:hidden}
+.fo-skin[aria-pressed=true] .fo-skin-go svg.fo-picked{visibility:visible}
 @layer frame{
- :is(#app,#sheet) .fo-skins .fo-skin[aria-pressed=true]{background:var(--fr-open)!important;box-shadow:inset 0 0 0 1px var(--fr-chip)!important}
+ :is(#app,#sheet) .fo-skins .fo-skin[aria-pressed=true]{background:var(--fr-open)!important;box-shadow:inset 0 0 0 1px var(--focus)!important}
  :is(#app,#sheet) .fo-skins .fo-skin:focus-visible{outline:2px solid var(--focus)!important;outline-offset:1px!important}
 }
 @media(hover:hover){.fo-skin:hover .fo-skin-name{color:var(--info)}}

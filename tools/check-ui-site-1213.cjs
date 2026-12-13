@@ -42,6 +42,8 @@ async function run(){
       await page.close();
     }
     assert.deepEqual(issues,[]);
+    await app.close();app=null;
+    await require('./check-ui-background-1213.cjs').run(out);
   }finally{
     if(app)await app.close();
     fs.rmSync(scratch,{recursive:true,force:true});

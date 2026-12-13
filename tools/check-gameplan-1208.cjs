@@ -194,6 +194,11 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await page.locator('.gpm [data-a="gpPi"][data-v$=":ap:2"]').click();
       await menu.click();
       await barOk('after player menu edit');
+      if(phone&&width>=700){
+        const restore=await page.locator('[data-a="gpLnAct"][data-v="undo"]').boundingBox();
+        const player=await menu.boundingBox();
+        assert(restore.x>=player.x+player.width,'lineup restore and player menu aligned at the same tap position after scrolling');
+      }
       await page.locator('[data-a="gpLnAct"][data-v="undo"]').click();
       assert.deepEqual(await order(),before);
       assert.equal(await page.evaluate(id=>gpDraft().pi[id].ap,before[1]),2);

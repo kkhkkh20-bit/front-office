@@ -176,7 +176,11 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
 
    await page.evaluate(()=>{UI.milRoster={group:'needs',pos:'all',sort:'priority'};A.go('roster:mil');});await page.locator('.mil-roster-table').waitFor();
    const mr=page.locator('[data-mil-player="'+fixture.mil+'"]');await mr.locator('[data-a="sangmu"]').click();
-   assert.equal(await page.evaluate(id=>G.players[id].mil.app,fixture.mil),'jun');await mr.locator('[data-a="sangmuCancel"]').click();assert.equal(await page.evaluate(id=>G.players[id].mil?.app||null,fixture.mil),null);
+   assert.equal(await page.evaluate(id=>G.players[id].mil.app,fixture.mil),'jun');
+   // The cancel button replaces apply in the same spot. As with reqDown
+   // above, wait for the double-tap guard to allow an intentional reversal.
+   await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);
+   await mr.locator('[data-a="sangmuCancel"]').click();assert.equal(await page.evaluate(id=>G.players[id].mil?.app||null,fixture.mil),null);
    await mr.locator('[data-a="enlist"]').click();await page.locator('#cfm [data-a="cfmOk"]').click();assert.equal(await page.evaluate(id=>milRosterState(G.players[id]),fixture.mil),'pending');
    await page.locator('[data-list-action="milRosterGroup"]').selectOption('pending');await mr.locator('[data-a="enlistCancel"]').click();assert.equal(await page.evaluate(id=>milRosterState(G.players[id]),fixture.mil),'free');
    assert.equal(await mr.count(),0,'cancelled enlistment leaves pending filter immediately');

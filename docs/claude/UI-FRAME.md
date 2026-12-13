@@ -58,25 +58,38 @@ Use the full 44px touch height for isolated actions, stacked itinerary choices a
 ## Colour and identity
 
 - Neutral slate surfaces use `--bg`, `--panel`, `--panel2`, `--head`, `--sf0`, `--sf1` and `--sf2`. Use `--ink`, `--muted` and `--dim` for text. Keep dividers neutral. Use `--fr-open` and `--fr-hover` for selected and hovered elements. No accent stripes, coloured button outlines, pink selection fills or team-colour tab highlights.
-- Use `--go` for progression and primary actions. It comes from the selected skin. Reserve `--good`, `--warn`, `--bad` and `--info` for meaning. Keep a text label or icon next to status colour. Use a visible focus ring on keyboard focus. Keep neutral toasts and monochrome navigation icons.
+- Pair `--go` with `--go-ink` on progression and primary actions. Gold needs dark text. It comes from the selected skin. Reserve `--good`, `--warn`, `--bad` and `--info` for meaning. Keep a text label or icon next to status colour. Use a visible focus ring on keyboard focus. Keep neutral toasts and monochrome navigation icons.
 - Use `staffIdentity(staff, options)` for a compact face, name and role. The surrounding button or link owns the action. Use `personHero`, `personAttrs`, `personGrid` and `profileMetric` for full cards. Use an edge-to-edge portrait, a small team crest and the existing edit control. Preserve words when the game reports a qualitative trait.
 - Use `uiCountry(name)` for a known nationality and `uiClubSeason(teamId, year)` for an identified domestic season. Both retain readable text. The game supplies the current crest and the correct season name. A region, an unknown origin or edited text must never receive an invented flag. The offline sprite covers 32 flags. See `tools/build-country-flags-1213.cjs` and [the licence](../licenses/flag-icons.txt).
 - Use existing navigation icons and `reportMark` to identify the source of reports. Give icon-only actions an accessible name. Escape names and other untrusted text before interpolation into HTML.
 
 ### Skin choice
 
-Choose a skin in the title screen’s 설정 or under 설정 → 게임 설정 → 표시 on a phone. On PC look at the top of 표시·구단 이름. The same setting is available between jobs. All three options share dimensions, markup, tab order, status thresholds, ability colours and scroll behavior.
+Choose a skin in the title screen’s 설정 or under 설정 → 게임 설정 → 표시 on a phone. On PC look at the top of 표시·구단 이름. The same setting is available between jobs. All five options share dimensions, markup, tab order, status thresholds, ability colours and scroll behavior.
 
 | Skin | Navigation and panels | Player state |
 |---|---|---|
 | 블루 (default) | Dark navy, blue selection and blue primary actions. Keep green for performance and positive status. | Thin expressions and arrows. Only the fatigue bar carries a colour. |
 | 차콜 | Charcoal with green primary actions. The utility buttons pick up a surface on hover, focus or selection. | Thin expressions and directional arrows. The fatigue bar carries its warning colour. |
 | 클래식 | Blue slate. Each utility has a filled surface. | Filled expressions and arrows. The fatigue number also carries the bar colour. |
+| 버건디 | Oxblood navigation, warm dark panels and a brick-red primary button. Preserve separate warning marks and labels. | Outlined expressions and arrows. |
+| 골드 | Warm graphite, gold selection and bright gold primary actions with dark text. Keep the star rating independent. | Outlined expressions and arrows. |
 
 - Reuse `foSkinCard()`. The browser stores `fronttime-ui-skin` separately from saves. Invalid values use `base`. A blocked write keeps the current choice in this window. Update the document and pressed states in place so neither the selected tab nor the scroll offset changes.
-- Put appearance tokens in `src/css/zz_features/90_ui_frame_1213.css`. The sample and live views share variables. A rule that changes colour must preserve target size and contrast on all three skins. Never branch on skin in game rules, page content or feature availability.
+- Put appearance tokens in `src/css/zz_features/90_ui_frame_1213.css`. The sample and live views share variables. A rule that changes colour must preserve target size and contrast on all five skins. Never branch on skin in game rules, page content or feature availability.
 - Use native checkboxes and radio buttons with the shared `--control-mark` accent and visible labels. For new toolbar icons, use `--utility-bg` and `--utility-ink`. Keep player status art in `conditionArt` and `moraleArt`. Health or contract alerts need a text cue. Use `--go-hi` for the main action on hover. Do not use the club colour as a control accent.
-- Open a populated table and a long player name on all three skins. At the same scroll position check identical geometry, visible focus and the same grades. Check keyboard activation, phone taps and persistence after a reload.
+- Open a populated table and a long player name on all five skins. At the same scroll position check identical geometry, visible focus and the same grades. Check keyboard activation, phone taps and persistence after a reload.
+
+### Background choice
+
+The same display card includes **화면 배경**. Skin and background are independent. A new installation uses the skin's normal surface. The player can start with black for 단색, grey for 그라데이션, or pick both colours. Photos include 야구장, 경기 전, 단장실, 더그아웃 and 글러브. 내 사진 opens the local file picker.
+
+- Keep a single `#fo-bg` behind the application. It ignores pointer input. Apply blur to the image, never to text, and keep sticky rows, menus and dialogs opaque. A new screen must let the main background show in open space. Do not set a page-wide solid fill for a new feature.
+- Make the thumbnail a button labelled 배경 크게 보기. The native preview opens with the same crop, brightness and blur as the real background. 원본 보기 temporarily shows the whole source. Return to the filtered view with 적용 모습. Keep edits while closing with 닫기, Escape or the app back action. Restore focus to the thumbnail.
+- Keep controls in `src/ui/shell/01a_background.js` and styles in `src/css/zz_features/98_ui_background_1213.css`. A skin switch changes only palette and icon treatment. It must leave the background source, colour fields, brightness, blur, aspect ratio, focus and current game alone.
+- `fronttime-ui-background` in local storage holds the display preference. The local photo is a downscaled JPEG in a separate IndexedDB database (`fronttime-display`, store `photos`, key `background`). Keep it out of backups, game state, analytics, requests and patch data. Release old blob URLs when replacing a photo. A blocked store keeps a first selection in this window only. If replacing a saved picture, abort the image transaction when the preference write fails. A failed replacement or decode preserves the previous picture.
+- Presets live in `assets/backgrounds/`. Register a full and a `-sm` WebP in `tools/build.cjs`. The site extracts hashed images for on-demand loading. The downloadable HTML contains both sizes. Test both versions, including a portrait photo, colour changes, a cancelled removal, confirmed removal and a reload.
+- Contrast is measured against each skin's normal, alternating, hover and selected surfaces for the five ability colours and against both main button states for the label. Keep at least 4.5 to 1 for normal-size text. Check the result over both dark and bright user images. The surface and alternating stripe use `--fo-surface-alpha` and `--fo-stripe-alpha`. Test both over solid white at full brightness.
 
 ## Person profiles on phones and tablets
 
@@ -150,6 +163,7 @@ node tools/check-ui-focus-1213.cjs
 node tools/check-ui-player-tools-1213.cjs
 node tools/check-gameplan-1208.cjs
 node tools/check-ui-skins-1213.cjs
+node tools/check-ui-background-1213.cjs
 node tools/check-player-status-assets-1123.cjs
 node tools/check-ui-trade-1213.cjs
 node tools/check-ui-loading-1213.cjs

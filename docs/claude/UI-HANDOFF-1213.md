@@ -22,7 +22,8 @@ The original tasks for the four-column profile, roster, scouting network, inbox,
 
 - This branch is the independent UI pass. The deployment check for `asst-renew-1212-ready` and `mobile-fix-1213-ready` has a separate worktree and test record. Keep it separate when reporting published changes.
 - The four trade tabs share the same player block and equal task controls. Compare the [four phone tabs](ui-review-1213/trade-tabs.png) and the [desktop table](ui-review-1213/trade-sell-1366.png). Actual offers and historical players use different data.
-- New components must work on 블루, 차콜 and 클래식. Read the skin tokens in [UI-FRAME.md](UI-FRAME.md#skin-choice), test all three choices and leave the grade scale and layout unchanged. The device preference never goes into a game save.
+- New components must work on 블루, 차콜, 클래식, 버건디 and 골드. Read the skin tokens in [UI-FRAME.md](UI-FRAME.md#skin-choice), test all five choices and leave the grade scale and layout unchanged. The device preference never goes into a game save.
+- [Background settings](UI-FRAME.md#background-choice) are independent of the skin. Test both the solid and photo options with the normal player grades. Use the display card and keep all photo data on the device. [Skin viewer](ui-review-1213/skins.html).
 - A round arrow denotes condition. Expressions denote morale. Use the role selector to highlight existing skill rows. 관리 → 두 선수 비교 uses the existing scouting comparison. See [role emphasis](ui-review-1213/roles-bat-390.png) and [comparison](ui-review-1213/player-compare-390.png).
 - Startup uses the existing logo while scripts or a saved game load. [Review a failed startup and the retry control](ui-review-1213/loading-retry-320.png).
 

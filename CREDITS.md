@@ -40,6 +40,7 @@
 
 | 항목 | 출처 | 라이선스 | 쓰는 곳 |
 | --- | --- | --- | --- |
+| 화면 배경 | 야구장은 공식 카페용 원화로 제작했습니다. 경기 전, 단장실, 더그아웃, 글러브는 이 게임을 위해 생성한 가상 장면입니다. | 프로젝트용 | 게임 설정의 화면 배경 (`assets/backgrounds/`) |
 | 국기 | [flag-icons 7.3.2](https://github.com/lipis/flag-icons) · Panayiotis Lipiridis | [MIT](docs/licenses/flag-icons.txt) | 선수 국적 및 국가대표 대회 |
 | 한국 권역 지도 | 통계청(KOSTAT) 2013 센서스용 행정구역경계, southkorea/southkorea-maps 단순화본 | "KOSTAT: free to share or remix" | `src/ui/assets/00g_korea_map.js` |
 | 일본 지도 | Natural Earth 1:50m, world-atlas 2.0.2 | 공공 영역 | `src/ui/assets/00h_overseas_map.js` |

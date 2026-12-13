@@ -360,6 +360,50 @@ function reviewMeasure(){
     title:(document.querySelector('.fm-context strong,.top .club')?.innerText||'').slice(0,50)};
 }
 
+// Flag visible labels with no surface between them and a potentially white
+// wallpaper. This is a review aid: gradient and image layers need a visual check.
+function reviewWallpaper(){
+  const root=document.documentElement,previous=root.dataset.foBg;
+  const uncovered=[],cache=new WeakMap();
+  const back=el=>{
+    if(!el||el===document.body)return 1;
+    if(cache.has(el))return cache.get(el);
+    const st=getComputedStyle(el);
+    let factor=0;
+    if(st.backgroundImage==='none'){
+      const bg=st.backgroundColor;
+      const match=bg.match(/(?:, |\/ )([.\d]+)\)$/);
+      const alpha=bg.startsWith('rgba')||bg.includes('/')?Number(match?.[1]??1):1;
+      if(alpha<.75)factor=(1-alpha)*back(el.parentElement);
+    }
+    cache.set(el,factor);
+    return factor;
+  };
+  const tag=el=>el.id?'#'+el.id:typeof el.className==='string'&&el.className?el.className.slice(0,56):el.tagName;
+  try{
+    root.dataset.foBg='solid';
+    for(const part of document.querySelectorAll('#app main,#sheet>.sheet')){
+      const it=document.createTreeWalker(part,NodeFilter.SHOW_TEXT);
+      for(let t=it.nextNode();t;t=it.nextNode()){
+        const v=t.textContent.trim(),el=t.parentElement;
+        if(!v||!el||!el.offsetWidth||el.closest('option,style,script,svg,template')||back(el)<.55)continue;
+        const range=document.createRange();
+        range.selectNodeContents(t);
+        const r=range.getBoundingClientRect();
+        if(!r.width||!r.height||r.right<=0||r.left>=innerWidth||r.top>=innerHeight||r.bottom<=0)continue;
+        const hit=document.elementFromPoint((Math.max(0,r.left)+Math.min(innerWidth,r.right))/2,(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2);
+        if(!hit||!(hit===el||el.contains(hit)||hit.contains(el)))continue;
+        uncovered.push([tag(el),tag(el.parentElement),v.slice(0,26),Math.round(r.left),Math.round(r.top)]);
+        if(uncovered.length>=24)return uncovered;
+      }
+    }
+    return uncovered;
+  }finally{
+    if(previous==null)delete root.dataset.foBg;
+    else root.dataset.foBg=previous;
+  }
+}
+
 async function capture(file,out){
   const app=await reviewBrowser(file);
   fs.mkdirSync(out,{recursive:true});
@@ -379,6 +423,7 @@ async function capture(file,out){
         m.edge=await page.evaluate(pageEdge);
         const full=path.join(out,w+'-'+route.replace(':','-')+'.png');
         if(!process.env.NOSHOT)await page.screenshot({path:full,animations:'disabled'});
+        if(process.env.WALL_AUDIT)m.wallpaper=await page.evaluate(reviewWallpaper);
         console.log(w,route,m.x,m.y,m.rowHeights.join(','));
         fs.writeFileSync(path.join(out,w+'.json'),JSON.stringify({state,metrics,errors}));
       }

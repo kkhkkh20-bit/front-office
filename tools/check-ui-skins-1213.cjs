@@ -4,11 +4,19 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {reviewBrowser}=require('./ui-review-1213.cjs');
 
 function contrast(fg,bg){
-  const light=hex=>.05+hex.match(/[0-9a-f]{2}/gi).reduce((a,h,i)=>{
+  const light=hex=>.05+(hex.length===4?hex.replace(/[0-9a-f]/gi,c=>c+c):hex).match(/[0-9a-f]{2}/gi).reduce((a,h,i)=>{
     const v=parseInt(h,16)/255;
     return a+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   },0);
-  return light(fg)/light(bg);
+  return Math.max(light(fg),light(bg))/Math.min(light(fg),light(bg));
+}
+// Use the lightest possible backdrop when calculating the minimum contrast
+// for a custom colour, a gradient stop or a photograph at full brightness.
+function onWhite(hex,pct){
+  assert(/^#[a-f0-9]{6}$/i.test(hex));
+  const alpha=parseFloat(pct)/100;
+  assert(alpha>0&&alpha<=1);
+  return '#'+hex.slice(1).match(/../g).map(h=>Math.round(255+(parseInt(h,16)-255)*alpha).toString(16).padStart(2,'0')).join('');
 }
 function skinSnapshot(){
   const root=document.documentElement,style=getComputedStyle(root);
@@ -16,15 +24,19 @@ function skinSnapshot(){
   const visible=s=>Array.from(document.querySelectorAll(s)).filter(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0;});
   const marks=visible('.fo-skin').map(e=>({
     v:e.dataset.v,pressed:e.getAttribute('aria-pressed'),box:rect(e),
-    check:getComputedStyle(e.querySelector('.fo-skin-name svg')).visibility,
+    check:getComputedStyle(e.querySelector('.fo-skin-go .fo-picked')).visibility,
     overflow:[e,...e.querySelectorAll('.fo-skin-name,.fo-skin-demo')].some(n=>n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1),
     stroke:getComputedStyle(e.querySelector('.fo-skin-demo .state-glyph path')).stroke,
+    ink:getComputedStyle(e.querySelector('.fo-skin-go')).color,
     action:getComputedStyle(e.querySelector('.fo-skin-go')).backgroundColor
   }));
   const page=document.scrollingElement;
   return {skin:foSkin(),stored:localStorage.getItem(FO_SKIN_KEY),marks,
+    goText:style.getPropertyValue('--go-ink').trim(),
+    alphas:['--fo-surface-alpha','--fo-stripe-alpha'].map(k=>style.getPropertyValue(k).trim()),
     colors:['--panel','--panel2','--fr-hover','--fr-open','--go','--go-hi'].map(k=>style.getPropertyValue(k).trim()),
     grade:[30,40,55,70,80].map(n=>style.getPropertyValue('--grade-'+(n===30?'low':n))),
+    ink:getComputedStyle(document.querySelector('.goset .continue b')||root).color,
     action:getComputedStyle(document.querySelector('.goset .continue')||root).backgroundColor,
     panel:style.getPropertyValue('--panel'),w:page.scrollWidth-page.clientWidth,h:page.scrollHeight-page.clientHeight,
     layout:visible('.fo-skin,.fo-skin-card,nav.subtabs,nav.bnav,.roster-actions,.rname,.rt-slot thead th,.rt-slot tbody tr,.pc2-card,.detail-navigation,.pf-attributes,.staff-identity,.trade-result,.trade-task-tools,.gp-wrap,.p-state,.helpbtn,.goset').map(rect),
@@ -32,28 +44,35 @@ function skinSnapshot(){
 }
 function controls(s,w,key){
   assert.equal(s.skin,key);
-  for(const bg of s.colors.slice(0,4))for(const fg of s.grade){
+  const surfaces=s.colors.slice(0,4).concat(s.alphas.map((a,i)=>onWhite(s.colors[i],a)));
+  for(const bg of surfaces)for(const fg of s.grade){
     assert(contrast(fg,bg)>=4.5,key+' grade '+fg+' contrast on '+bg);
   }
-  for(const bg of s.colors.slice(4))assert(contrast('#ffffff',bg)>=4.5,key+' white action label on '+bg);
-  assert.equal(s.marks.length,3,'each surface has just one set of controls');
+  for(const bg of s.colors.slice(4))assert(contrast(s.goText,bg)>=4.5,key+' action label on '+bg);
+  // Three original skins → five, now including burgundy and gold.
+  assert.equal(s.marks.length,5,'each surface has just one set of controls');
   assert.deepEqual(s.marks.filter(n=>n.pressed==='true').map(n=>n.v),[key]);
   assert.deepEqual(s.marks.filter(n=>n.check==='visible').map(n=>n.v),[key]);
   const [a,b,c]=s.marks;
   assert.notEqual(a.stroke,c.stroke,'the classic glyph should be filled');
   assert.notEqual(a.action,b.action,'blue and green advance buttons should differ');
   assert.equal(b.action,c.action,'both green actions use the same token');
-  assert(!c.overflow&&b.box[0]+b.box[2]<=c.box[0]&&c.box[0]+c.box[2]<=w+1);
-  assert(Math.abs(c.box[2]-a.box[2])<=1&&c.box[1]===a.box[1]&&c.box[3]===a.box[3]);
-  assert(!a.overflow&&!b.overflow,'option text or artwork outside card at '+w);
-  assert(Math.abs(a.box[2]-b.box[2])<=1&&a.box[3]===b.box[3]&&a.box[3]>=44&&a.box[1]===b.box[1]);
-  assert(a.box[0]>=0&&a.box[0]+a.box[2]<=b.box[0]&&b.box[0]+b.box[2]<=w+1);
+  assert.equal(new Set(s.marks.map(m=>m.action)).size,4);
+  let edge=0;
+  for(const m of s.marks){
+    const [x,y,width,height]=m.box;
+    assert(!m.overflow,m.v+' option text or artwork outside card at '+w);
+    assert(Math.abs(width-a.box[2])<=1&&y===a.box[1]&&height===a.box[3]&&height>=44);
+    assert(x>=edge&&x+width<=w+1);
+    edge=x+width;
+  }
   assert.equal(s.w,0,'page overflow on '+w);
 }
 function sameSize(a,b,tag){
   assert.notEqual(a.panel,b.panel,tag+' must change theme');
   assert(a.grade.every(Boolean));
   assert.deepEqual(a.grade,b.grade,tag+' ability colors changed');
+  assert.deepEqual(a.marks.map(({v,ink,action,stroke})=>[v,ink,action,stroke]),b.marks.map(({v,ink,action,stroke})=>[v,ink,action,stroke]),tag+' another skin leaked into the preview');
   assert.deepEqual(a.layout,b.layout,tag+' layout shifted');
   assert.deepEqual(a.dims,b.dims,tag+' icon layout shifted');
   assert.equal(Math.max(a.w,b.w),0,tag+' page grew in width');
@@ -92,6 +111,14 @@ async function main(){
         assert.equal(char.stored,'charcoal');
         sameSize(a,char,'settings charcoal '+w);sameSize(b,char,'settings vs classic '+w);
         await shot('settings-charcoal-'+w);
+        for(const id of ['burgundy','gold']){
+          if(w<700)await choose(id).tap();else await choose(id).click();
+          await settle(140);
+          const next=await snap();
+          assert.equal(next.stored,id);
+          controls(next,w,id);sameSize(a,next,'settings '+id+' '+w);
+          await shot('settings-'+id+'-'+w);
+        }
         await choose('base').click();await settle();
         assert.equal((await snap()).stored,'base');
         for(const route of ['roster:list','player:bat','staff:coachCard','trade:market','gp:def']){
@@ -111,6 +138,18 @@ async function main(){
             assert.equal(before.action,a.marks[0].action,'blue action diverges from preview');
             assert.equal(middle.action,a.marks[1].action,'charcoal action diverges from preview');
             assert.equal(after.action,a.marks[2].action,'classic action diverges from preview');
+          }
+          for(const id of ['burgundy','gold']){
+            await p.evaluate(id=>A.foSkinChoose(id),id);await settle(120);
+            const extra=await snap();
+            if(w===390||w===1366)await shot(tag+'-'+id+'-'+w);
+            sameSize(before,extra,route+' '+id+' '+w);
+            if(w>=1100)assert.equal(extra.h,0,route+' outer scroll '+w+' '+id);
+            if(route==='roster:list'){
+              const demo=a.marks.find(m=>m.v===id);
+              assert.equal(extra.action,demo.action,id+' action diverges from preview');
+              assert.equal(extra.ink,demo.ink,id+' label diverges from preview');
+            }
           }
           if(w>=1100)assert.equal(Math.max(before.h,after.h),0,route+' outer scroll '+w);
           if(route==='roster:list'){

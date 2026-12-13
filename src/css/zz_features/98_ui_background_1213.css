@@ -1,0 +1,138 @@
+/* One fixed, non-interactive background behind the application. Only the
+   photograph is filtered. Opaque sticky cells, menus and dialogs keep their
+   existing stacking and scrolling contexts. */
+/* Keep grade ink readable on the lightest possible photo or colour. */
+:root{--fo-surface-alpha:89%;--fo-stripe-alpha:92%}
+:root[data-fo-bg] body{background:transparent}
+#fo-bg{
+ position:fixed;inset:0;pointer-events:none;user-select:none;
+ z-index:-1;overflow:hidden;background:var(--bg);contain:strict;
+}
+:root[data-fo-bg=solid] #fo-bg,.fo-wall-swatch[data-v=solid] .fo-wall-chip{background:var(--fo-solid)}
+:root[data-fo-bg=gradient] #fo-bg,.fo-wall-swatch[data-v=gradient] .fo-wall-chip{
+ background:linear-gradient(165deg,var(--fo-start),var(--fo-end));
+}
+#fo-bg img,.fo-wall-sample img{
+ display:block;width:100%;height:100%;object-fit:var(--fo-fit);object-position:50% 50%;
+ opacity:var(--fo-light);filter:blur(var(--fo-blur));pointer-events:none;
+}
+:root[data-fo-bg=park] :is(#fo-bg,.fo-wall-sample,.fo-wall-preview) img{object-position:82% 55%}
+:root[data-fo-bg=gate] :is(#fo-bg,.fo-wall-sample,.fo-wall-preview) img{object-position:62% 55%}
+:root[data-fo-bg=glove] :is(#fo-bg,.fo-wall-sample,.fo-wall-preview) img{object-position:65% 62%}
+.fo-wall-sample img{filter:blur(calc(var(--fo-blur) * .15))}
+/* Keep decoration out of high-contrast modes and printouts. */
+@media(forced-colors:active),print{#fo-bg{display:none}}
+@layer frame{
+ :root[data-fo-bg] :is(#app, #app .fmmain, #app main){background-color:transparent!important}
+ /* Let the scenery read through the panel surface but leave row status colours,
+    pinned headers and floating windows opaque. */
+ @supports(background:color-mix(in srgb,black,transparent)){
+   :root[data-fo-bg] #app main :is(.card,.ws-panel,.hw-panel,.fx-p):not(.fo-wall-card,.fo-skin-card){
+     background-color:color-mix(in srgb,var(--panel) var(--fo-surface-alpha),transparent)!important;
+   }
+ }
+}
+:is(#app,#sheet) .fo-wall-card.card{padding:0;min-width:0;overflow:visible;gap:0}
+:is(#app,#sheet) .fo-wall-card>.ui-bar{justify-content:space-between;gap:var(--space-1);margin:0;flex-wrap:wrap}
+.fo-wall-note{color:var(--muted);font:400 var(--fs-ctl)/1.5 var(--f-ui)}
+.fo-wall-choices{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ padding:var(--space-2);gap:var(--space-1);
+}
+:is(#app,#sheet) .fo-wall-choices .fo-wall-swatch{
+ position:relative;min-width:0;display:grid;grid-template-rows:var(--h-bar) auto;
+ gap:2px;min-height:var(--h-touch);padding:var(--space-1);line-height:var(--h-tag);
+ white-space:nowrap;align-content:center;text-align:center;border-radius:var(--r);border:0;
+ color:var(--ink);background:var(--sf0);font-size:var(--fs-ctl);font-weight:550;cursor:pointer;
+}
+.fo-wall-chip{
+ position:relative;display:grid;place-items:center;background:var(--bg);
+ overflow:hidden;border-radius:var(--r-sm);pointer-events:none;
+}
+.fo-wall-chip img{display:block;width:100%;height:var(--h-bar);object-fit:cover}
+.fo-wall-chip .fo-picked{
+ display:none;position:absolute;top:2px;right:2px;
+ background:var(--go);color:var(--go-ink);border-radius:50%;padding:1px;
+}
+.fo-wall-swatch[data-v=park] img{object-position:80% 77%}
+.fo-wall-swatch[data-v=gate] img{object-position:60% 75%}
+.fo-wall-swatch[data-v=glove] img{object-position:64% 70%}
+.fo-wall-swatch[data-v=dugout] img{object-position:50% 72%}
+.fo-wall-swatch[data-v=office] img{object-position:50% 63%}
+.fo-wall-swatch[aria-pressed=true] .fo-picked{display:block}
+.fo-wall-upload{color:var(--muted);font-size:var(--h-tag);font-weight:500}
+@layer frame{
+ :is(#app,#sheet) .fo-wall-card [hidden]{display:none!important}
+ :is(#app,#sheet) .fo-wall-swatch[aria-pressed=true]{
+   background:var(--fr-open)!important;box-shadow:inset 0 0 0 1px var(--focus)!important;
+ }
+ :is(#app,#sheet) .fo-wall-card :is(.fo-wall-swatch,input):focus-visible{
+   outline:2px solid var(--focus)!important;outline-offset:1px!important;
+ }
+ :is(#app,#sheet) .fo-wall-swatch:not(:disabled):not([aria-pressed=true]):hover{background:var(--fr-hover)!important}
+}
+.fo-wall-fields{
+ display:flex;flex-direction:column;gap:var(--space-1);min-width:0;
+ padding:0 var(--space-2) var(--space-2);
+}
+.fo-wall-fields>p{font-size:var(--fs-ctl);color:var(--muted);margin:0;line-height:1.5}
+.fo-wall-fields label{
+ display:grid;grid-template-columns:auto minmax(0,1fr) 4ch;align-items:center;
+ min-height:var(--h-bar);gap:var(--space-2);min-width:0;
+ color:var(--ink);font-size:var(--fs-ctl);white-space:nowrap;
+}
+.fo-wall-fields output{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.fo-wall-fields .fo-wall-colors label{grid-template-columns:5em minmax(0,1fr) 5em}
+.fo-wall-picture{display:grid;grid-template-columns:32% minmax(0,1fr);align-items:center;gap:var(--space-2)}
+.fo-wall-sample{min-width:0;overflow:hidden;border-radius:var(--r);height:calc(2 * var(--h-bar));background:var(--bg)}
+.fo-wall-fields input:is([type=color],[type=range]){width:100%;min-width:0;cursor:pointer;margin:0;padding:0}
+.fo-wall-fields input[type=range]{height:var(--h-ctl);touch-action:pan-y}
+.fo-wall-fields input[type=color]{height:var(--h-ctl);background:var(--sf0);border:0}
+.fo-wall-actions{display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap}
+.fo-wall-actions :is([data-a=foWallReset],[data-a=foWallDelete]){margin-left:auto}
+
+
+/* Keep stand-alone page headings readable even over a white photo or fill. */
+@layer frame{
+ :root[data-fo-bg] #app main :is(h1,h2,h3,.set-g):not(:is(.card,.ws-panel,.hw-panel,.ui-bar,.fx-p,.fx-h,header,.sheet,.menu-sheet,.home-workspace) *){
+   background-color:var(--sf0)!important;color:var(--ink)!important;border-radius:var(--r-sm);
+   text-indent:var(--space-2);
+ }
+ :root[data-fo-bg] #app main .roster-list.card{
+   background-color:transparent!important;
+ }
+ :root[data-fo-bg] #app main .roster-list .rt-slot tbody tr.click:not(:hover,:focus-visible) td:not(.rtc-slot,.rtc-name){
+   background-color:color-mix(in srgb,var(--panel) var(--fo-surface-alpha),transparent)!important;
+ }
+ :root[data-fo-bg] #app main .roster-list .rt-slot tbody tr.click:nth-child(even):not(:hover,:focus-visible) td:not(.rtc-slot,.rtc-name){
+   background-color:color-mix(in srgb,var(--panel2) var(--fo-stripe-alpha),transparent)!important;
+ }
+}
+:is(#app,#sheet) button.fo-wall-sample{
+ position:relative;display:block;border:0;padding:0;min-width:0;width:100%;max-height:none;
+ cursor:zoom-in;background:var(--bg);color:var(--ink);
+}
+.fo-wall-sample svg{
+ position:absolute;right:2px;bottom:2px;box-sizing:content-box;
+ padding:2px;background:#081220b3;border-radius:var(--r-sm);pointer-events:none;
+}
+.fo-wall-preview{
+ position:fixed;inset:0;width:100%;height:100%;max-height:100%;max-width:100%;
+ color:var(--ink);margin:0;padding:0;overflow:hidden;background:var(--bg);border:0;
+}
+.fo-wall-preview::backdrop{background:var(--bg)}
+.fo-wall-preview>img{display:block;width:100%;height:100%;object-fit:var(--fo-fit);filter:blur(var(--fo-blur));opacity:var(--fo-light)}
+.fo-wall-preview.fo-original>img{filter:none;object-fit:contain;opacity:1;object-position:center!important}
+.fo-wall-preview .fo-preview-tools{
+ position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--space-3) + env(safe-area-inset-bottom,0px));
+ box-sizing:border-box;width:min(390px,100% - 2 * var(--space-3));max-height:calc(100% - 2 * var(--space-3));overflow:auto;
+ padding:var(--space-2);background:var(--panel);border:1px solid var(--fr-line2);border-radius:var(--r);
+}
+.fo-wall-preview .fo-wall-fields{padding:0 0 var(--space-1)}
+.fo-wall-preview .fo-wall-fields[hidden]{display:none}
+.fo-wall-preview input{accent-color:var(--control-mark)}
+.fo-wall-preview .fo-wall-actions strong{margin-right:auto}
+.fo-wall-preview .btn{background:var(--sf1);color:var(--ink);min-height:var(--h-bar);min-width:4em;border:0;border-radius:var(--r)}
+.fo-wall-preview .btn.primary{background:var(--go);color:var(--go-ink)}
+.fo-wall-preview :focus-visible,.fo-wall-sample:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+@media(pointer:coarse){.fo-wall-preview .btn{min-height:var(--h-touch)}}
