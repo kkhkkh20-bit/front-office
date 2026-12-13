@@ -50,14 +50,16 @@
 #app .kbo-wrap>.card>.m4-w{flex:1 1 auto;min-height:0}
 @media (min-width:1100px){#app .kbo-wrap{height:100%}}
 
-/* phone: the table scrolls sideways inside its panel with # · 상태 · 이름 pinned */
+/* any width where the table scrolls sideways: # · 상태 · 이름 stay pinned (cell widths from --h-ctl) */
+#app table.mkt4:not(#_) :is(td,th):is(.m4-n,.m4-s,.m4-h0,.m4-h1){width:var(--h-ctl);min-width:var(--h-ctl);max-width:var(--h-ctl);padding-inline:2px;box-sizing:border-box;text-align:center}
+#app table.mkt4 :is(td,th):is(.m4-n,.m4-s,.m4-nm,.m4-h0,.m4-h1,.m4-h2){position:sticky;z-index:1;background:var(--panel,#161d25)}
+#app table.mkt4:not(#_) th:is(.m4-h0,.m4-h1,.m4-h2){z-index:3}
+#app table.mkt4 :is(.m4-n,.m4-h0){left:0}
+#app table.mkt4 :is(.m4-s,.m4-h1){left:var(--h-ctl)}
+#app table.mkt4 :is(.m4-nm,.m4-h2){left:calc(var(--h-ctl) * 2);box-shadow:1px 0 0 var(--fr-line)}
 @media (max-width:699px){
  #app table.mkt4:not(#_){width:max-content;min-width:100%}
- #app table.mkt4 :is(td,th):is(.m4-n,.m4-s,.m4-nm,.m4-h0,.m4-h1,.m4-h2){position:sticky;z-index:1;background:var(--panel,#161d25)}
- #app table.mkt4 th:is(.m4-h0,.m4-h1,.m4-h2){z-index:3}
- #app table.mkt4 :is(.m4-n,.m4-h0){left:0}
- #app table.mkt4 :is(.m4-s,.m4-h1){left:24px}
- #app table.mkt4 :is(.m4-nm,.m4-h2){left:44px;max-width:132px;box-shadow:1px 0 0 var(--fr-line)}
+ #app table.mkt4 :is(.m4-nm,.m4-h2){max-width:132px}
  #app table.mkt4 .m4-pn>b{max-width:96px}
  #app .free-heading{flex-wrap:wrap}
 }
@@ -94,3 +96,13 @@
  #app .draft-candidates{padding-top:4px}
  #app .draft-candidates .twpg{position:static!important;margin:0 0 4px!important;transform:none!important;top:auto!important}
 }
+@media(min-width:1100px){#app .free-workspace:not(#_){grid-template-rows:auto minmax(0,1fr) auto}} /* rules moved into the title ?, so the list takes row 2 */
+#app .free-list>.m4-w:not(#_){overflow:visible} /* the list itself is the scroll box, so sticky head/# cells pin to it */
+#app table.mkt4>thead{position:sticky;top:0;z-index:3} /* whole head row stays when the list scrolls */
+#app .free-workspace>.free-pages{overflow-y:clip} /* button hit-area pseudos must not add a second scroll to the workspace */
+#app table.mkt4:not(#_) td{overflow:clip} /* touch hit-area pseudos stay inside their cell, so rows never overlap */
+#app table.mkt4:not(#_) td.m4-act>*{width:max-content;max-width:none} /* the action cell is as wide as its buttons */
+/* tryout: the old phone card layout (.try-t rows as flex cards, head hidden) no longer applies; the shared table keeps its head and cells */
+#app .try-t.m4-w:not(#_) table{display:table}#app .try-t.m4-w:not(#_) thead{display:table-header-group}#app .try-t.m4-w:not(#_) tbody{display:table-row-group;width:auto}
+#app .try-t.m4-w:not(#_) tr{display:table-row;padding:0;gap:0}#app .try-t.m4-w:not(#_) :is(td,th){display:table-cell;flex:none}
+#app .try-t.m4-w:not(#_) .try-ct{flex-wrap:nowrap}

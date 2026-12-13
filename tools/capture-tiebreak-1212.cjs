@@ -60,7 +60,7 @@ function layout(){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>{A.go('league:stand');A.itab('stand:tbl');});
       /* screens-1213 (owner): the tie-break paragraph moved into the panel title's help tip */
-      const rules=page.locator('h2 .hi-i').first(), game=page.locator('.stand-tie-game');
+      const rules=page.locator('.hi-i[data-tip*="단판 결정전"]').first(), game=page.locator('.stand-tie-game');
       await rules.waitFor({state:'visible'});
       assert.match(await rules.getAttribute('data-tip'),/상대 전적, 다음은 맞대결 다득점, 다음은 지난 시즌 순위/);
       assert.match(await rules.getAttribute('data-tip'),/단판 결정전/);
