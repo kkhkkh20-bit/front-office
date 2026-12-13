@@ -5,6 +5,20 @@ const path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
+// The next slot's ellipsis must never intercept a click intended for this menu.
+function coveredMenuItems(menu){
+  const m=menu.getBoundingClientRect(),bad=[];
+  for(const s of document.querySelectorAll('.slots .slot-more:not([open])>summary')){
+    const r=s.getBoundingClientRect();
+    const left=Math.max(0,r.left,m.left),right=Math.min(innerWidth,r.right,m.right);
+    const top=Math.max(0,r.top,m.top),bottom=Math.min(innerHeight,r.bottom,m.bottom);
+    if(right<=left||bottom<=top)continue;
+    const el=document.elementFromPoint((left+right)/2,(top+bottom)/2);
+    if(!menu.contains(el))bad.push(el?.getAttribute('aria-label')||el?.className||'outside menu');
+  }
+  return bad;
+}
+
 (async()=>{
   const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));
   let browser;
@@ -148,6 +162,9 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       };
       const secondRow=first.locator('[data-continue-slot="2"]');
       await secondRow.locator('.slot-more>summary').click();
+      const menu=secondRow.locator('.slot-menu');
+      await menu.waitFor({state:'visible'});
+      assert.deepEqual(await menu.evaluate(coveredMenuItems),[],'another slot is above the active slot menu');
       await secondRow.locator('[data-a=slotDel]').click();
       await checkPrompt('delete');
       assert.equal(await first.evaluate(async()=>unpack((await sbCommitted(2)).body).slotProbe),'other');

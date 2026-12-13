@@ -198,6 +198,8 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 .save-slot .slot-act{position:static}
 .save-slot[data-continue-slot]{cursor:pointer}
 .save-slot .slot-act>.slot-more{z-index:1}
+/* A later row's ellipsis used to intercept taps on the open menu. */
+.save-slot .slot-act>.slot-more[open]{z-index:2}
 .save-slot .slot-more>summary{min-width:var(--h-ctl);height:var(--h-ctl);font-size:var(--fs-ctl);border-radius:var(--r)}
 .save-slot .slot-more>.slot-menu{left:auto;right:0}
 .save-warning{font-size:var(--fs-body);overflow-wrap:anywhere}
