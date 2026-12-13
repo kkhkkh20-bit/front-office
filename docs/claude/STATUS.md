@@ -2,9 +2,7 @@
 
 Updated 2026-12-13.
 
-- Staff renewals and mobile UI checks in HANDOFF.md.
-
-- UI frames, five skins, player and staff pages, facility views. See [UI standard](UI-FRAME.md) and [QA](UI-QA-1213.md).
+- UI `a2ab7cd57` on `95d5053c5`. Renewals, mobile, skins, profiles, front office and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
 
 ## hs-improve-1213-ready
 
