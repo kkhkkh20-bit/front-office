@@ -593,3 +593,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Serial verification passed for `check-save-safety-1213.cjs` at 1366×768 and 390×844, IndexedDB, mobile/iframe, save slots, failed writes (31 assertions), save actions (10), save validation (6), restore metadata (1), `12-11` (133) and `11-09b` (39).
 - Repaired test-only gaps in inherited save tools by loading the actual codec and waiting in the iframe that owns the readiness mark. This exposed the missing automatic failure notification on the synchronous fallback, fixed in `6a9b71180`. Existing assertions were preserved.
 - Exact fresh-world and three-seed quick comparisons against `84c741994` passed. The historical stored baseline reports the same three hash differences on main and this branch and was left unchanged.
+
+## 2026-12-13 · codex-qc-1213 · checkpoint 5284aa03c
+- Base `a295ceed2`. [QC log, reproductions, checks and limitations](qc-1213.md). No deployment.
+- Corrected cross-tab Continue and recovery, web title replay, quota backup, secretary senders and alternate-role scouting. Restored merged-out rule fixtures and local runner.
+- First checks passed for static, main-relative world and RNG, save tabs/writer, startup, actual backup, two-way visibility and secretary at desktop/phone widths. Filters and first failures in the QC log. Extended validation in progress.

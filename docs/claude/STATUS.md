@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## codex-qc-1213
+
+- [QC handoff and repro steps](qc-1213.md). Saves, scouting, mail, tests.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -19,8 +23,7 @@ Updated 2026-12-13.
 
 ## affinity-1212-ready
 
-- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
-- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
+- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
 
 ## main-green-1212-ready
 
