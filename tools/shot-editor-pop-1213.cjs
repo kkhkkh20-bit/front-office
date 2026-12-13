@@ -19,7 +19,7 @@ const dims=page=>page.evaluate(()=>[document.documentElement.scrollWidth,documen
 (async()=>{ fs.mkdirSync(outDir,{recursive:true}); const server=await serve(path.resolve(siteDir)); const browser=await chromium.launch({executablePath:exe});
   try{ for(const dev of ['pc','m']){ const phone=dev==='m'; const page=await browser.newPage({viewport:VIEW[dev],hasTouch:phone,isMobile:phone});
       page.on('pageerror',e=>console.error(dev,'pageerror',e.message)); await page.route(u=>!u.href.startsWith(server.url),r=>r.abort());
-      await page.goto(server.url); await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000}); await page.evaluate(boot);
+      await require('./lib/open-site-game.cjs').openSiteGame(page,server.url); await page.evaluate(boot);
       const shot=async n=>{ fs.writeFileSync(path.join(outDir,`${n}-${dev}.png`),await page.screenshot()); console.log(dev,n,'scroll',await dims(page)); };
       const st=()=>page.evaluate(()=>({pp:UI.edrPP&&UI.edrPP.id,fl:UI.edrFl&&UI.edrFl.k+':'+UI.edrFl.tid,tab:UI.tab,sheet:UI.sheet,app:!!document.querySelector('#app .sqt')}));
       await page.evaluate(()=>{ closeSheets(); A.go('roster:list'); }); await wait(1500);

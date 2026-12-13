@@ -70,7 +70,7 @@ function ibImportantUnread(){
 }
 function ibPriorityRow(){
   const current=ibPriorityKey(), options=[['all','전체'],...Object.entries(MAIL_IMPORTANCE)];
-  return `<div class="ibx-priority"><div class="chips" role="group" aria-label="소식 중요도">${options.map(([key,label])=>`<button type="button" data-a="mfPriority" data-v="${key}" class="${current===key?'on':''}" aria-pressed="${current===key}">${label}</button>`).join('')}</div><button type="button" class="btn small" data-a="readReference">참고 모두 읽음</button></div>`;
+  return `<div class="ibx-priority ui-tools"><span class="ibx-pl">중요도</span><div class="seg" role="group" aria-label="소식 중요도">${options.map(([key,label])=>`<button type="button" data-a="mfPriority" data-v="${key}" class="${current===key?'on':''}" aria-pressed="${current===key}">${label}</button>`).join('')}</div><button type="button" class="btn small" data-a="readReference">참고 모두 읽음</button></div>`;
 }
 function ibPriorityPill(m){
   const level=mailImportance(m);
@@ -174,8 +174,6 @@ function ibBday(){ if(!G||G.unemp||(G.cfg&&G.cfg.bdayOff)||typeof bdIsDay!=='fun
   return `<span class="ibx-bd" title="${esc(L.map(([k,p])=>`${p.name} ${k?dmd(G.day-k):'오늘'} 생일 · 만 ${manAge(p,G.day-k)}세`).join('\n'))}">${L[0][0]?'생일':'오늘 생일'} · ${L.slice(0,2).map(one).join(', ')}${L.length>2?` 외 ${L.length-2}명`:''}</span>`; }
 /* 소식함 두 칸(목록 | 본문): PC(980px+)와 함께 폴더블을 펼친 화면·태블릿처럼 폭 720px·높이 560px 이상이면 나눈다(카페 11-23 리아네트). 가로로 눕힌 휴대폰(높이 400px 안팎)은 한 칸 그대로 */
 function ibWide(){ return wide()||(typeof matchMedia!=='undefined'&&matchMedia('(min-width:720px) and (min-height:560px)').matches); }
-/* cafe 12-05: the first list header leaves exactly the 옵션 button's width (it grows to '옵션 · 보낸이 안 읽음' when filtered); rows keep the full width */
-function ibOptPad(){ try{ const b=document.querySelector('.ibx-lw>.ibx-og'); if(!b||!b.offsetWidth)return; b.parentElement.style.setProperty('--ibx-opt-w',Math.ceil(b.offsetWidth+12)+'px'); }catch(e){} }
 function inboxView(){
   const f=ibFilterKey();
   const list=ibList(f); const unread=ibDailyRows().filter(ibUnr).length; const need=ibNeedList().length;
@@ -188,7 +186,8 @@ function inboxView(){
   let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; bar+=ibPriorityRow(); UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
   const DL=ibDecideList(); /* 12-06 (cafe): 결정할 일 and 모두 읽음 are two visible buttons next to 옵션 (phone and PC); the rest stays in the menu */
   const quick=`${DL.length?`<button type="button" class="ibx-q ibx-q-dec" data-a="ibDecideGo" title="결정이 필요한 소식으로">결정할 일 ${DL.length}건${ibDue(DL[0])!=null?` · D-${Math.max(0,ibDue(DL[0])-G.day)}`:''}</button>`:''}${unread>0?`<button type="button" class="ibx-q ibx-q-all" data-a="readAll" title="안 읽은 소식을 모두 읽음으로">모두 읽음</button>`:''}`;
-  const opt=`<span class="ibx-og">${quick}<button type="button" class="ibx-opt${UI.mfFrom||UI.mfUnread?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기">옵션${UI.mfFrom||UI.mfUnread?' ·':''}${UI.mfFrom?' '+esc(UI.mfFrom):''}${UI.mfUnread?' 안 읽음':''}<i class="sec-dd"></i></button></span>`;
+  const active=[UI.mfFrom,UI.mfUnread?'안 읽음':''].filter(Boolean).join(' · ');
+  const opt=`<header class="ibx-og ui-bar"><h3>소식 목록</h3><div class="ui-tools">${quick}<button type="button" class="ibx-opt${active?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기${active?' · '+esc(active):''}">옵션${active?`<span> · ${esc(active)}</span>`:''}<i class="sec-dd"></i></button></div></header>`;
   const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
   if(!list.length&&f==='hs'&&!UI.mfFrom&&!UI.mfUnread){ const J=hsDir(); return bar+hero+`<section class="card ibx-empty ibx-hs0">${opt}<p><b>새 소식 없음</b></p><p class="small muted">${esc(J.n)} 야구부에서 온 새 소식이 없습니다.</p><div class="row gap wrap">${[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['tr','훈련·행사'],['game','경기']].map(([k,l])=>`<button class="btn small" data-a="hsdGo" data-v="${k}">${l}</button>`).join('')}</div></section>`; }
   if(!list.length)return bar+hero+`<section class="card ibx-empty">${opt}<p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
@@ -235,11 +234,15 @@ function ibAtt(m){ if(m.items)return ''; const pid=ibPid(m), p=pid!=null?G.playe
   return S.length?`<div class="ibd-att" data-n="${S.length}">${S.join('')}</div>`:''; }
 /* PC(FM식): 소식을 고르기 전 오른쪽은 빈 안내 대신 요약 상자들 */
 function ibDash(need){ const N=ibNeedList().slice(0,6), D=ibDecideList().slice(0,6); /* '분류별 안 읽음' 상자는 위 탭 숫자와 같은 내용이라 뺐다(UI 검수 2026-11-15 1-5) */
-  const li=x=>`<button class="ibs-li" data-a="mailJump" data-v="${x.id}"><span>${dmd(x.day)} · ${esc(x.from)}</span><b>${esc(x.subj)}</b></button>`;
-  const latest=G.mail.slice(0,8);
-  return `<div class="ibx-dash panel-flow ws-own"><section class="card ibs-box"><h3>확인할 소식 <em>${need}건</em></h3>${N.length?N.map(li).join(''):'<p class="small muted">새로 확인할 소식이 없습니다.</p>'}${need?'<button class="btn primary small block" data-a="ibNeedGo">확인할 소식 차례로 열기</button>':''}</section>
-    <section class="card ibs-box"><h3>결정할 일 <em>${D.length}건</em></h3>${D.length?D.map(x=>li(x).replace('</span>',ibDue(x)!=null?` · D-${Math.max(0,ibDue(x)-G.day)}</span>`:'</span>')).join(''):'<p class="small muted">답을 기다리는 일이 없습니다.</p>'}</section>
-    <section class="card ibs-box ibs-wide"><h3>최근 소식</h3>${latest.map(li).join('')}</section></div>`; }
+  const li=(x,decision=false)=>{
+    const due=decision?ibDue(x):null;
+    return `<button class="ibs-li" data-a="mailJump" data-v="${x.id}"><span class="ibs-date">${dmd(x.day)}</span><span class="ibs-from">${esc(x.from)}</span><b>${esc(x.subj)}${due!=null?` <span class="warn">D-${Math.max(0,due-G.day)}</span>`:''}</b></button>`;
+  };
+  const block=(title,n,L,empty,act='',decision=false)=>`<section class="card ibs-box"><header class="ui-bar"><h3>${title}${n!=null?` <em>${n}건</em>`:''}</h3>${act}</header>${L.length?L.map(x=>li(x,decision)).join(''):`<p class="small muted">${empty}</p>`}</section>`;
+  const next=need?'<div class="ui-tools"><button class="btn primary small" data-a="ibNeedGo">확인할 소식 차례로 열기</button></div>':'';
+  return `<div class="ibx-dash ui-scroll ws-own">${block('확인할 소식',need,N,'새로 확인할 소식이 없습니다.',next)}
+    ${block('결정할 일',D.length,D,'답을 기다리는 일이 없습니다.','',true)}
+    ${block('최근 소식',null,G.mail.slice(0,8),'최근 소식이 없습니다.')}</div>`; }
 /* 묶인 같은 소식도 함께 읽음으로(검수 11-09za: 줄을 열어도 숨은 소식이 안 읽음으로 남음) */
 function ibReadDup(id){ for(const d of ((UI._ibDup||{})[id]||[])){ const q=G.mail.find(x=>x.id===d); if(q)q.read=true; } }
 /* 고른 소식을 목록에서 보이게: 칸 밖이면 가운데 쯤으로 옮기고 잠깐 빛낸다 */

@@ -94,18 +94,37 @@ function homeRosterPanel(){ const P=playersOf(G.user), g=p=>p.isP?'투수':p.pos
   return `<section class="hw-panel hw-roster"><header><h2>선수단 현황</h2><button class="tc-i" data-a="tab" data-v="roster">선수단</button></header><div class="hw-rs"><dl><dt class="hd">${entryOn()?'1군':'1군 후보'} <b>${one.length}명</b></dt>${cnt(one,'one')}</dl><dl><dt class="hd">2군 <b>${two.length}명</b></dt>${cnt(two,'two')}</dl><dl><dt class="hd">주요 상태</dt><div><dt>부상</dt><dd class="${inj?'bad':''}">${inj}명</dd></div><div><dt>군 복무</dt><dd>${mil}명</dd></div><div><dt>외국인</dt><dd>${fr}명</dd></div><div><dt>분위기</dt><dd>${chemLine(G.user)}</dd></div></dl></div></section>`; }
 
 /* 첫 30분 체크리스트(플레이테스트 4 #13): 취임 첫해 개막 전까지 홈 맨 앞에 해야 할 일과 진행 상황을 한눈에. 비서 업무 안내와 같은 기준으로 체크한다 */
-/* 첫 겨울 할 일(owner 12-12 onboarding): winter-start games, eight steps in order with the rule deadline, status, a 하기 button and the existing hand-off.
-   Gone when every step is done or on opening day (winOn); 접기 keeps one line per step (status and deadline) without explanations and buttons. */
-const WIN_ST={done:'끝',doing:'진행 중',todo:'아직'};
-function homeWinPanel(){ const L=guideItems(); if(!L.length)return ''; const n=L.filter(x=>x.ok).length; if(n===L.length)return ''; const fold=!!(G.cfg&&G.cfg.winFold), nx=L.find(x=>!x.ok);
-  const row=x=>`<li class="hw-wn-${x.st}${x===nx?' now':''}"><span class="hw-ck-m" aria-hidden="true">${x.ok?'✓':''}</span><div class="hw-wn-t"><b>${esc(x.t)}</b><span class="hw-wn-st">${WIN_ST[x.st]}${x.by?` · ${esc(x.by)}에 맡김`:''}</span><span class="hw-wn-dl">${esc(x.prog)}</span></div>${fold?'':`<span class="hw-wn-b">${x.go&&!x.na?`<button class="btn small" data-a="guideGo" data-v="${esc(x.k)}">하기</button>`:''}${!x.ok&&(x.dAct||x.deleg&&x.deleg.length)?`<button class="btn small" data-a="guideDeleg" data-v="${esc(x.k)}" title="${esc(x.dAct?'운영팀: 보류 명단 정리(AI 구단과 같은 기준)':x.deleg.map(k=>(AUTO_WHO[k]||'비서')+': '+((AUTO_AREAS.find(a=>a[0]===k)||[])[1]||k)).join(' · '))}">직원에게 맡기기</button>`:''}</span>${x===nx&&x.why?`<p class="hw-ck-why">${esc(x.why)}</p>`:''}`}</li>`;
-  return `<section class="hw-panel hw-start hw-win${fold?' fold':''}"><header><h2>첫 겨울 할 일 <small class="muted">${n}/${L.length}</small></h2><span class="row" style="gap:4px"><button class="tc-i" data-a="winFold" data-v="${fold?'0':'1'}" aria-expanded="${fold?'false':'true'}">${fold?'펼치기':'접기'}</button><button class="tc-i" data-a="guideOff" data-v="1" title="설정에서 다시 켤 수 있습니다">숨기기</button></span></header><ol class="hw-ck hw-wn">${L.map(row).join('')}</ol>${fold?'':'<p class="hw-wn-foot">차례대로 하면 됩니다. 모두 끝내거나 개막하면 이 카드는 사라집니다.</p>'}</section>`; }
-function homeStartPanel(){ if(!guideOn())return ''; if(guidePhase()==='win')return homeWinPanel(); const L=guideItems(); if(!L.length)return '';
+/* No glyph baseline. Tick bounds and circle share the exact same centre. */
+function homeTaskMark(ok=false){
+  return `<svg class="hw-ck-m${ok?' is-done':''}" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.5" fill="${ok?'currentColor':'none'}"/>${ok?'<path d="M5 10l3.5 3.5L15 6.5" stroke="var(--bg)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':''}</svg>`;
+}
+function homeWinPanel(L=guideItems()){
+  const eligible=L.filter(x=>!x.na), n=eligible.filter(x=>x.ok).length;
+  if(n===eligible.length)return '';
+  const fold=!!G.cfg?.winFold, all=UI.winAll===G.tut.win, active=L.filter(x=>x.actionable);
+  const row=x=>{
+    const act=x.actionable&&!fold, first=x===active[0], hand=x.dAct||x.deleg?.length;
+    const hint=act&&hand?(x.dAct?'운영팀이 다른 구단과 같은 기준으로 보류 명단을 정리합니다.':x.deleg.map(k=>(AUTO_WHO[k]||'비서')+' · '+(AUTO_AREAS.find(a=>a[0]===k)?.[1]||k)).join(' / ')):'';
+    return `<li class="hw-wn-${x.st}${first?' now':''}" data-task="${esc(x.k)}">
+      ${homeTaskMark(x.ok&&!x.na)}
+      <div class="hw-wn-t"><b>${esc(x.t)}</b>${all?`<span class="hw-wn-st">${esc(x.status)}</span>`:''}${x.prog?`<span class="hw-wn-dl">${esc(x.prog)}</span>`:''}</div>
+      ${act?`<span class="hw-wn-b"><button class="btn small" data-a="guideGo" data-v="${esc(x.k)}" aria-label="${esc(x.t)} 하기">하기</button>${hand?`<button class="btn small" data-a="guideDeleg" data-v="${esc(x.k)}" aria-label="${esc(x.t)} 직원에게 맡기기" title="${esc(hint)}">직원에게 맡기기</button>`:''}</span>`:''}
+      ${act&&first&&!all&&x.why?`<p class="hw-ck-why">${esc(x.why)}</p>`:''}</li>`;
+  };
+  const list=all?L:active, soon=L.filter(x=>x.st==='upcoming').sort((a,b)=>a.start-b.start)[0];
+  const empty=`<div class="hw-wn-empty"><b>지금 처리할 일이 없습니다.</b>${soon&&!fold?`<span>다음 일정은 ${dmd(soon.start)}에 열립니다.</span>`:''}</div>`;
+  return `<section class="hw-panel hw-start hw-win${fold?' fold':''}${all?' win-all':''}"><header><h2>첫 겨울 할 일 <small class="muted">${n}/${eligible.length}</small></h2>
+    <span class="hw-wn-tools"><button class="tc-i" data-a="winAll" data-v="${all?'0':'1'}" aria-pressed="${all}">${all?'할 일만':'전체 보기'}</button>
+    <button class="tc-i" data-a="winFold" data-v="${fold?'0':'1'}" aria-expanded="${!fold}">${fold?'펼치기':'접기'}</button>
+    <button class="tc-i" data-a="guideOff" data-v="1" title="설정에서 다시 켤 수 있습니다">숨기기</button></span></header>
+    ${list.length?`<ol class="hw-ck hw-wn">${list.map(row).join('')}</ol>`:empty}</section>`;
+}
+function homeStartPanel(winter){ if(!guideOn())return ''; if(guidePhase()==='win')return homeWinPanel(winter); const L=guideItems(); if(!L.length)return '';
   const n=L.filter(x=>x.ok).length; if(n===L.length)return ''; const done=L.filter(x=>x.ok), todo=L.filter(x=>!x.ok), ph=guidePhase()||'pre';
   /* 이번 시즌 할 일(UI 3단계 3-7, 사용자 11-17 첫 시즌 안내): 단계마다 할 일. 지금 할 일 하나만 '왜'와 '비서에게 맡기기'를 펼치고, 나머지는 한 줄, 끝낸 일은 한 줄로 접어 카드가 잘리지 않게 */
-  const row=(x,i)=>`<li${i===0?' class="now"':''}><span class="hw-ck-m" aria-hidden="true"></span><b>${esc(x.t)}</b>${x.prog?`<small>${esc(x.prog)}</small>`:''}${x.go?`<button class="btn small" data-a="guideGo" data-v="${esc(x.k)}">하기</button>`:''}${i===0&&x.why?`<p class="hw-ck-why">${esc(x.why)}</p>`:''}${i===0&&x.deleg&&x.deleg.length?`<button class="btn small hw-ck-deleg" data-a="guideDeleg" data-v="${esc(x.k)}" title="${esc(x.deleg.map(k=>(AUTO_WHO[k]||'비서')+': '+((AUTO_AREAS.find(a=>a[0]===k)||[])[1]||k)).join(' · '))}">비서에게 맡기기</button>`:''}</li>`;
+  const row=(x,i)=>`<li${i===0?' class="now"':''}>${homeTaskMark()}<b>${esc(x.t)}</b>${x.prog?`<small>${esc(x.prog)}</small>`:''}${x.go?`<button class="btn small" data-a="guideGo" data-v="${esc(x.k)}">하기</button>`:''}${i===0&&x.why?`<p class="hw-ck-why">${esc(x.why)}</p>`:''}${i===0&&x.deleg&&x.deleg.length?`<button class="btn small hw-ck-deleg" data-a="guideDeleg" data-v="${esc(x.k)}" title="${esc(x.deleg.map(k=>(AUTO_WHO[k]||'비서')+': '+((AUTO_AREAS.find(a=>a[0]===k)||[])[1]||k)).join(' · '))}">비서에게 맡기기</button>`:''}</li>`;
   const foot=ph==='win'?'첫 시즌 전 겨울 일입니다. 스프링캠프 전까지 차례로 하면 됩니다.':ph==='pre'?`개막(${dmd(G.cal.open)}) 전까지 끝내면 됩니다.`:ph==='season'?'마감이 지나면 저절로 지워집니다.':ph==='post'?'포스트시즌이 끝나면 스토브리그 할 일이 나옵니다.':'첫 스토브리그가 끝나면 이 카드는 사라집니다.';
-  return `<section class="hw-panel hw-start"><header><h2>이번 시즌 할 일 <small class="muted">${GUIDE_PH[ph]||''} · ${n}/${L.length}</small></h2><span class="row" style="gap:4px">${guideEasy()?'':'<button class="tc-i hw-easy-b" data-a="easyMode" data-v="1" title="연봉·재계약·일상 결정·감독 요청·스카우트 배치·받은 트레이드 제안·코치 빈자리 보강을 비서와 팀장에게 맡깁니다. 드래프트·FA·외국인 영입·트레이드 협상은 계속 단장이 합니다.">쉬운 진행</button>'}<button class="tc-i" data-a="guideOff" data-v="1" title="설정에서 다시 켤 수 있습니다">숨기기</button></span></header><ol class="hw-ck">${todo.map(row).join('')}${done.length?`<li class="ok hw-ck-done"><span class="hw-ck-m" aria-hidden="true">✓</span><b>${done.map(x=>esc(x.t)).join(' · ')}</b></li>`:''}</ol>${guideEasyLine()}<p class="small muted">${foot}</p></section>`; }
+  return `<section class="hw-panel hw-start"><header><h2>이번 시즌 할 일 <small class="muted">${GUIDE_PH[ph]||''} · ${n}/${L.length}</small></h2><span class="row" style="gap:4px">${guideEasy()?'':'<button class="tc-i hw-easy-b" data-a="easyMode" data-v="1" title="연봉·재계약·일상 결정·감독 요청·스카우트 배치·받은 트레이드 제안·코치 빈자리 보강을 비서와 팀장에게 맡깁니다. 드래프트·FA·외국인 영입·트레이드 협상은 계속 단장이 합니다.">쉬운 진행</button>'}<button class="tc-i" data-a="guideOff" data-v="1" title="설정에서 다시 켤 수 있습니다">숨기기</button></span></header><ol class="hw-ck">${todo.map(row).join('')}${done.length?`<li class="ok hw-ck-done">${homeTaskMark(true)}<b>${done.map(x=>esc(x.t)).join(' · ')}</b></li>`:''}</ol>${guideEasyLine()}<p class="small muted">${foot}</p></section>`; }
 /* league scoreboard on home (owner-approved cafe request 12-10): every game of one day with score and state, a day stepper, attendance under the games
    that have a saved per-game record (ours: G.games att/cap/so; other clubs keep only season totals), and the home average attendance ranking from the
    real season totals (fanSeasonRows, same source as 리그 > 관중·팬 현황). Read only, no RNG. */
@@ -136,11 +155,19 @@ function homeWorkspace(){
      Alerts (decisions, injuries, FA-to-be) live in the strip above the grid. Budget and roster counts left home: the header budget chip, 재정 and 선수단 show them (audit C4). */
   const device=innerWidth>=1100?'desktop':innerWidth>=700?'tablet':'mobile', cols=device==='desktop'?3:device==='tablet'?2:1, view='overview';
   UI.homeCards=[];UI.homePage=0;UI.homeFocus=null;
-  const cards=spoilStand(()=>{ const guide=homeStartPanel(), first=guide||homeLeadersPanel(), match=homeMatchPanel(), L=psMainData()?[match,first]:[first,match];
+  let summary='';
+  const cards=spoilStand(()=>{
+    const winter=guideOn()&&guidePhase()==='win'?guideItems():undefined;
+    let guide=homeStartPanel(winter);
+    /* Keep the full grid when there is no work. The compact summary can still open every date. */
+    if(device==='desktop'&&winter&&UI.winAll!==G.tut.win&&!winter.some(x=>x.actionable)){
+      summary=guide; guide='';
+    }
+    const first=guide||homeLeadersPanel(), match=homeMatchPanel(), L=psMainData()?[match,first]:[first,match];
     L.push(homeWithChamps(homeStandingPanel()),homeSchedPanel(),homeNewsPanel()); if(device==='desktop')L.push(UI.homeLg==='ltop'?homeLeagueTopPanel(true):homeScorePanel(true)); else L.push(homeScorePanel(),homeLeagueTopPanel()); if(guide&&device!=='desktop')L.push(homeLeadersPanel()); return L; }).filter(Boolean);
   const dec=typeof decStrip==='function'?decStrip():''; /* owner 12-08: 먼저 처리할 결정 (07_home_decisions), now with injury / FA alerts */
   const scn=typeof scnStrip==='function'?scnStrip():''; /* scenarios 12-12: goal strip */
-  return `<div class="home-workspace hw-clean${dec?' has-dec':''}${scn?' has-scn':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${scn}${dec}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
+  return `<div class="home-workspace hw-clean${dec?' has-dec':''}${scn?' has-scn':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${scn}${dec}${summary}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
 }
 /* 홈 리그 순위 칸(PC)이 줄을 다 담지 못하면 아래 순위부터 줄인다(우리 구단 줄은 남긴다). 전체는 칸 머리의 '전체'(UI 3단계 3-4: 앞 N줄 + 전체 보기) */
 function homeStandFit(){ if(typeof document==='undefined')return; const s=document.querySelector('#app .home-workspace .hw-stand'); if(!s)return; const rows=[...s.querySelectorAll('tbody tr')]; rows.forEach(r=>r.classList.remove('hw-cut')); if(innerWidth<1100)return;

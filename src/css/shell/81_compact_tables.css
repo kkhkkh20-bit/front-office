@@ -29,7 +29,6 @@
 #app .roster-list .roster-caption .roster-fbar{margin:0}
 #app .roster-caption :is(.rcnt-cap,.rh-cap,.roster-stat-basis){order:1}
 #app .roster-list table.rt td{height:auto;padding-block:1px}
-#app .roster-list table.rt .p-state-cond,#app .roster-list table.rt .p-state-cond svg{width:28px;height:28px}
 #sheet .pfh-t :is(th,td){padding-block:2px}
 @media(max-width:1099px){
  #app .roster-list table.rt .pn{display:flex;max-width:none;gap:4px}

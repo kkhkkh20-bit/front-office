@@ -454,8 +454,11 @@ function faceViewRefresh(){
 }
 function faceImageRefresh(){
   try{
-    const rosterList=UI.tab==='roster'&&!UI.person; /* Preserve bound row controls while a player thumbnail arrives. */
-    if(UI.sheet==null&&(UI.tab==='staff'||rosterList||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // Late portraits must not detach the scroller, cancel a pressed action
+    // or clear a locally previewed venue. These screens use registered avatars.
+    const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
+      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash'));
+    if(UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();

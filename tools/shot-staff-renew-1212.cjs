@@ -6,7 +6,7 @@ const VP={pc:{width:1366,height:768},m:{width:390,height:844,isMobile:true,hasTo
 let bad=0;
 try{for(const [vk,vp] of Object.entries(VP)){const {width,height,...rest}=vp;const p=await browser.newPage({viewport:{width,height},...rest});p.on('pageerror',e=>{bad++;console.log('pageerror',vk,e.message);});
 await p.route('https://**',r=>r.abort());
-await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+await p.goto(server.url,{timeout:120000});await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
 await p.evaluate(()=>{DEMO.on=false;withRng(112724,()=>{buildWorld({lite:true});claimTeam(6);});G.tut={done:true,step:99};G.medSet=true;UI.title=false;UI.trimHidden=true;
  const C=coachesOf(G.user), K=CKEYS.filter(k=>C[k]); K.slice(0,3).forEach(k=>{C[k].yrs=1;delete C[k].extY;}); C[K[0]].extY=G.year; /* first one blocked: already adjusted this year */
  const m=G.mgr[G.user]; if(m){m.yrs=1;m.interim=false;} A.go('staff:coach');});

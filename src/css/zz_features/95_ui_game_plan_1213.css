@@ -1,0 +1,244 @@
+/* The plan and roster share their parent height. Only the content between
+   the plan's controls and manager bar can grow to fill the remaining space. */
+#app .gp-wrap{--gp-gap:var(--space-2);--gp-pad:var(--space-2)}
+#app .gp-wrap .gp-h :is(h2.sec,h3){display:inline-flex;align-items:center;gap:var(--space-1)}
+#app .gp-wrap :is(.fmc-bar .k-c,.gt-b.g-c){background:var(--pos-c)}
+#app .gp-wrap :is(.fmc-bar .k-if,.gt-b.g-if){background:var(--pos-if)}
+#app .gp-wrap :is(.fmc-bar .k-of,.gt-b.g-of){background:var(--pos-of)}
+#app .gp-wrap :is(.fmc-bar .k-dh,.gt-b.g-dh){background:var(--pos-dh)}
+#app .gp-wrap :is(.fmc-bar :is(.k-sp,.k-cl,.k-su,.k-mu,.k-mr,.k-lr),.gt-b:is(.g-p,.g-sp,.g-cl,.g-mr,.g-su)){background:var(--pos-p)}
+#app .gp-wrap .fmc-bar i+i{border:0;background-image:linear-gradient(#fff1,#fff1)}
+#app .gp-wrap .fmc[data-gst=sel] .fmc-m{background:var(--fr-chip)}
+#app .gp-v5 .gp .fm-lane{background:var(--sf0);border-radius:var(--r);padding:var(--space-1)}
+#app .gp-v5 .gp .fm-lane>.fm-ll{color:var(--muted);font-size:var(--fs-ctl);line-height:var(--h-tag)}
+#app .gp-v5 .gp .fmr-a .fmr-no{background:var(--sf2);font-size:var(--fs-ctl)}
+#app .gp-v5 .gp .fmr-b{font-size:var(--fs-body)}
+#app .gp-v5 .gp .fmr:not(.emp):hover{background:var(--fr-open)}
+#app .gp-v5 .gp .fmr[data-gst=sel]{background:var(--fr-chip)}
+#app .gp-v5 .gp :is(.gt,.gav) tbody tr:hover td{background:var(--fr-hover)}
+#app .gp-v5 .gp .gt-b{display:block;text-align:center}
+#app .gp-v5 .gp .gp-formations .ui-ctl{--ctl-pad:var(--space-1)}
+#app .gp-v5 .gp .gp-field-chips button small{font-size:var(--fs-ctl)}
+#app .gp-v5 .gp .gp-field-details summary{cursor:pointer;line-height:var(--h-ctl)}
+#app .gp-v5 .gp .gp-field-details summary:hover{color:var(--focus)}
+#app .gp-v5 .gp .gp-warn{flex:none;line-height:var(--h-tag);font-size:var(--fs-ctl)}
+#app .gp-v5 .gp .gp-warn a{color:inherit}
+#app .gp-v5 .gp .gp-tradeoff{font-size:var(--fs-ctl);margin:0;flex:none;word-break:keep-all}
+#app .gp-v5 .gp .gp-spray p{font-size:var(--fs-ctl);line-height:var(--h-tag);margin:var(--space-1) 0 0}
+#app .gp-v5 .gp .gp-spray-chart{border-radius:var(--r-sm)}
+#app .gp-v5 .gp .gp-formations{margin:0}
+#app .gp-v5 .gp .gp-formation-head{margin:0;font-size:var(--fs-ctl)}
+#app .gp-v5 .gp .gp-field-rules{background:none}
+#app .gp-v5 .gp-def .fp-P{--gp-y:56%}
+#app .gp-v5 .gp-def .fp-CF{--gp-y:16%}
+#app .gp-v5 .gp-def :is(.fp-SS,.fp-2B){--gp-y:41%}
+#app .gp-v5 .gp-def :is(.fp-C,.fp-DH){--gp-y:86%}
+#app .gp-v5 .gp-def :is(.fp-LF,.fp-RF){--gp-y:21%}
+#app .gp-v5 .gp-def .fp-LF{--gp-x:14%}
+#app .gp-v5 .gp-def .fp-RF{--gp-x:86%}
+#app .gp-v5 .fmp-box{--fmw:clamp(44px,14cqw,68px)}
+#app .gp-v5 .fmp-at{--fmw:clamp(44px,14cqw,68px)}
+#app .gp-v5 .fmp-at .fmc{margin:0}
+#app .gp-v5 .fmp-at .fmc-m{background:rgba(12,19,26,.9);border-radius:0 0 var(--r) var(--r)}
+#app .gp-v5 .fmc .trait-badge{align-self:stretch}
+#app .gp-v5 .fmc-m:not(:disabled):hover{background:var(--fr-open)}
+@layer frame {
+ #app main.content:has(>.gp-wrap){padding-block:var(--space-2)!important}
+ #app .gp-wrap .gp{gap:var(--gp-gap)!important;align-items:stretch!important}
+ #app .gp-wrap .gp>.gp-col{
+   gap:var(--space-1)!important;padding:var(--gp-pad)!important;min-width:0!important;
+   margin:0!important;border-radius:var(--r)!important;border:1px solid var(--fr-line)!important;
+   background:var(--panel)!important;scrollbar-color:var(--fr-chip) transparent;scrollbar-width:thin;
+ }
+ #app .gp-wrap .gp>.gp-col>*{flex-shrink:0}
+ #app .gp-wrap :is(.gp-h,.gp-rules-head){
+   flex:none!important;flex-wrap:wrap!important;gap:var(--space-1)!important;
+   padding:2px var(--gp-pad)!important;min-height:var(--h-bar)!important;box-sizing:border-box!important;
+   margin:var(--space-1) calc(-1 * var(--gp-pad)) 0!important;width:auto!important;
+   border-radius:0!important;background:var(--head)!important;box-shadow:none!important;
+ }
+ #app .gp-wrap .gp-col>.gp-h:first-child{margin-top:calc(-1 * var(--gp-pad))!important}
+ #app .gp-wrap .ui-bar h2.sec{font-size:var(--fs-title)!important;margin:0!important;color:var(--ink)!important;line-height:var(--h-ctl)!important}
+ #app .gp-wrap :is(.gp-hrow,.gp-board-controls,.gp-nxr,.gp-hand,.gp-lact,.gp-fatigue,.gp-fatigue-policy){
+   min-width:0!important;gap:var(--space-1)!important;margin:0!important;
+ }
+ #app .gp-wrap .gp-nxr{flex-wrap:wrap!important}
+ #app .gp-wrap .gp-hand button{white-space:nowrap!important}
+ #app .gp-wrap .gp-tacb.on:not(:focus-visible){outline:0!important}
+ #app .gp-wrap .gp-formations{display:grid!important;gap:var(--space-1)!important}
+ #app .gp-wrap :is(.gp-formations,.gp-field-chips) button{
+   color:var(--ink)!important;box-shadow:none!important;text-align:center;
+ }
+ #app .gp-wrap .gp-field-rules{min-width:0!important;margin:0!important;padding:0!important;border:0!important;gap:var(--space-1)!important}
+ #app .gp-wrap .gp-rules-head{margin-top:0!important;background:var(--panel2)!important}
+ #app .gp-wrap .gp-field-chips button{align-items:center!important;gap:var(--space-2)!important}
+ #app .gp-wrap .gp-field-chips button :is(b,small){line-height:var(--h-icon)!important}
+ #app .gp-wrap .gp-mbar{
+   box-sizing:border-box;min-height:var(--h-bar)!important;flex:none!important;
+   padding:var(--space-1)!important;gap:var(--space-1) var(--space-2)!important;
+   background:var(--sf0)!important;border:0!important;border-radius:var(--r)!important;
+   font-size:var(--fs-ctl)!important;line-height:var(--h-tag)!important;
+ }
+ #app .gp-wrap .gp-mbar.no .gp-say{color:var(--warn)!important}
+ #app .gp-wrap .gp-tcol .gt-wrap{
+   width:auto!important;max-width:none!important;min-width:0!important;margin:0 calc(-1 * var(--gp-pad))!important;
+   padding:0!important;min-height:calc(4 * var(--h-bar))!important;flex:1 1 auto!important;
+   overflow:auto!important;border:0!important;border-radius:0!important;scrollbar-width:thin;scrollbar-gutter:auto!important;
+ }
+ #app .gp-wrap .gp-tcol .gt-wrap :is(th,td){
+   height:var(--h-ctl)!important;padding:0 var(--space-1)!important;box-sizing:border-box;
+   font-size:var(--fs-ctl)!important;line-height:var(--h-tag)!important;vertical-align:middle!important;
+   border:0!important;border-bottom:1px solid var(--fr-line)!important;box-shadow:none!important;
+ }
+ #app .gp-wrap .gp-tcol .gt-wrap th{background:var(--sf0)!important;color:var(--muted)!important}
+ #app .gp-wrap .gp-tcol .gt-wrap th button{min-height:0!important;height:auto!important;padding:0!important;font-size:inherit!important}
+ #app .gp-wrap :is(.gt-name,.gt-name .gt-pf){font-size:var(--fs-body)!important}
+ #app .gp-wrap .gp-tcol .gt-wrap .gt-b{
+   min-width:0!important;height:var(--h-tag)!important;line-height:var(--h-tag)!important;
+   padding:0 var(--space-1)!important;font-size:var(--fs-ctl)!important;border:0!important;border-radius:var(--r-sm)!important;text-align:center!important;
+ }
+ #app .gp-wrap .gp-tcol .gt tr.sel td{background:var(--fr-open)!important}
+ #app .gp-wrap .gp-tcol .gt-wrap td button.gt-pf{min-height:0!important;line-height:var(--h-tag)!important;padding:0!important}
+ #app .gp-wrap .gp-mid .fm-grass{
+   background:var(--sf0)!important;border:0!important;box-shadow:none!important;
+   padding:var(--space-1)!important;border-radius:var(--r)!important;
+ }
+ #app .gp-wrap .gp-mid .fm-grass::before,#app .gp-wrap .gp-mid .fm-grass::after{content:none!important}
+ #app .gp-wrap .fm-ol .fmr{background:var(--panel2)!important;border-radius:var(--r-sm)!important;margin:0!important}
+ #app .gp-wrap .fm-ol .fmr:is(.mopen,:hover,[data-gst=sel]){background:var(--fr-open)!important}
+ #app .gp-wrap :is(.fm-ol,.fm-phl,.fm-prow,.fm-gc){gap:var(--space-1)!important}
+ #app .gp-wrap .fm-ol .fmr-a .fmr-no{background:var(--sf2)!important}
+ #app .gp-wrap .gp-mid .fmc{margin:0!important;padding:0!important}
+ #app .gp-wrap .gp-mid .fmc :is(.fmc-face,.fmc-m,.fmc-ph){padding:0!important;margin:0!important}
+ #app .gp-wrap .gp-mid .fmc .fmc-ph{border-radius:var(--r) var(--r) 0 0!important}
+ #app .gp-wrap .gp-mid .fmc .fmc-bar{
+   font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important;height:var(--h-icon)!important;border:0!important;
+ }
+ #app .gp-wrap .gp-mid .fmc .fmc-st{
+   display:flex!important;align-items:center;justify-content:center;white-space:nowrap!important;
+   height:var(--h-icon)!important;line-height:var(--h-icon)!important;font-size:var(--fs-ctl)!important;
+ }
+ #app .gp-wrap .gp-mid .fmc .fmc-st i{flex:1;min-width:0;max-width:1em;text-align:center}
+ #app .gp-wrap .gp-mid .fmc .trait-badge{display:flex!important;width:100%!important;box-sizing:border-box;justify-content:center}
+ #app .gp-wrap .gp-mid .fmc-m{overflow:hidden!important}
+ #app .gp-wrap .gp-mid .fmc .fmc-nm{
+   padding:0 1px!important;line-height:var(--h-icon)!important;font-size:var(--fs-ctl)!important;overflow:hidden!important;white-space:nowrap!important;
+   text-overflow:ellipsis!important;
+ }
+ #app .gp-wrap .gp-mid .fmc .trait-badge{
+   margin:0!important;line-height:var(--h-icon)!important;height:var(--h-icon)!important;
+   padding:0 2px!important;font-size:var(--fs-ctl)!important;border:0!important;
+   border-radius:0 0 var(--r) var(--r)!important;background:var(--panel2)!important;color:var(--muted)!important;
+ }
+ #app .gp-wrap .gp-mid .fmp-at .fmc-ph{height:clamp(2 * var(--h-tag),11cqh,2 * var(--h-bar))!important}
+ #app .gp-wrap .gp-mid .fmp-at .fmc-ph>.av{object-fit:cover!important;object-position:center 20%!important}
+ #app .gp-wrap .gp-mid .fmp-at .fmc-bar i:first-child{flex:2 1 auto!important}
+ #app .gp-wrap .gp-mid .fmp-at .fmc-bar i+i{flex:3 1 auto!important}
+ #app .gp-wrap .gp-mid .fmp{margin:0!important}
+ #app .gp-wrap .gp-mid .fmp-box{
+   border-radius:var(--r)!important;container-type:size!important;
+   position:relative;overflow:hidden;
+ }
+ #app .gp-wrap .gp-scol .fm-lane{border:0!important;border-radius:var(--r)!important;padding:var(--space-1)!important;background:var(--panel2)!important}
+ #app .gp-wrap .gp-scol .fm-prow{justify-content:flex-start;gap:var(--space-2)!important}
+ #app .gp-wrap .gp-scol .fm-ll{padding:0!important;margin:0 0 var(--space-1)!important}
+ #app .gp-wrap .gp-scol .fm-gc{margin:0!important;padding:0!important}
+ @media(min-width:901px){
+   #app main.ws-frame>.gp-wrap.ws-own{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+   #app .gp-wrap>.gp{flex:1 1 0!important;min-height:0!important;grid-template-rows:minmax(0,1fr)!important}
+   #app .gp-wrap>.gp>.gp-col{min-height:0!important;max-height:none!important;height:auto!important;overflow:auto!important}
+   #app .gp-wrap .gp-fcol>.fmp{
+     flex:1 1 0!important;min-height:calc(12 * var(--h-bar))!important;container-type:size!important;
+     display:flex!important;align-items:center!important;justify-content:center!important;
+   }
+   #app .gp-wrap .gp-fcol .fmp-box{
+     width:min(100%,145cqh)!important;height:min(100%,82cqw)!important;aspect-ratio:auto!important;
+   }
+   #app .gp-wrap .gp-fcol>.gp-warn{min-height:var(--h-tag)!important;margin:0!important}
+   #app .gp-wrap .gp-scol .fmc-ph{height:clamp(var(--h-touch),7.5vh,2 * var(--h-bar) + var(--h-icon))!important}
+ }
+ @media(max-width:900px){
+   #app .gp-wrap .gp-col{overflow:visible!important}
+   #app .gp-wrap .gp-fcol .fmp-box{
+     height:auto!important;width:min(100%,calc(20 * var(--h-bar)))!important;min-height:calc(12 * var(--h-bar))!important;
+   }
+   #app .gp-wrap .gp-tcol .gt-wrap{flex:none!important}
+   #app .gp-wrap .gp-col>.gp-h{row-gap:var(--space-1)!important}
+   #app .gp-wrap .gp-col>.gp-h>.gp-sp1{display:none!important}
+   #app .gp-wrap .gp-mbar{margin:0!important}
+   #app .gp-wrap>.gp-phtabs{background:var(--bg)!important;margin:0!important;padding:0!important}
+   #app .gp-wrap>.gp-phtabs>.gp-tabs{gap:0!important}
+   #app .gp-wrap>.gp-phtabs button{flex:1!important}
+ }
+ /* Let the action group stay on the tools side of the heading. When the
+    lineup scrolls to the top after leaving a player menu, an immediate undo
+    should land away from the old player-menu hit target. */
+ @media(min-width:700px) and (max-width:900px){
+   #app .gp-wrap .gp-off .gp-hd>.gp-lact{margin-inline-start:auto!important}
+ }
+ @media(max-width:699px){
+   /* scrollIntoView and keyboard focus must also clear both sticky bars. */
+   #app main>.gp-wrap{scroll-padding-block:var(--h-touch) calc(2 * var(--h-bar) + var(--space-2))}
+ }
+ @media(max-width:520px){
+   #app .gp-wrap .gp-fcol .fmp-box{aspect-ratio:12/13!important}
+   #app .gp-wrap .gp-formation-head{line-height:var(--h-tag)!important}
+   #app .gp-wrap .gp-formations .gp-long{display:none}
+   #app .gp-wrap .gp-off .fm-ol .fmr{
+     grid-template-columns:auto calc(2 * var(--h-bar)) minmax(0,1fr)!important;
+     gap:var(--space-1)!important;height:auto!important;min-height:var(--h-touch)!important;
+     align-items:center!important;padding-right:var(--space-1)!important;
+   }
+   #app .gp-wrap .fmr .fmr-b{
+     grid-template-columns:minmax(0,1fr) auto auto!important;
+     height:auto!important;gap:2px var(--space-1)!important;
+   }
+   #app .gp-wrap .fmr .trait-order-name{
+     grid-column:1/-1!important;justify-content:space-between;
+     align-items:center!important;gap:var(--space-1)!important;
+   }
+   #app .gp-wrap .fmr .trait-order-name .fmr-nm{flex:1 0 4em!important;font-size:var(--fs-body)!important;line-height:var(--h-tag)!important}
+   #app .gp-wrap .fmr .trait-order-name .trait-badge{margin:0!important;padding:0 var(--space-1)!important;max-width:56%;border:0!important}
+   #app .gp-wrap .fmr .fmr-hb{width:100%!important}
+   #app .gp-wrap .fmr .fmc-st{font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important;height:var(--h-icon)!important;white-space:nowrap}
+   #app .gp-wrap .fmr .fmr-b:not(:has(.trait-order-name))>.fmr-nm{grid-column:1/-1}
+   #app .gp-wrap .fmp-at .fmc .fmc-st i{transform:scaleX(.77)}
+   #app .gp-wrap .fm-gc .fmc .fmc-st i{transform:scaleX(.9)}
+ }
+}
+
+@layer frame{
+ @media(max-width:1099px){
+   #app .gp-wrap :is(.gp-field-chips,.gp-fcol .gp-warn){
+     height:auto!important;max-height:none!important;overflow:visible!important;
+   }
+ }
+}
+
+/* Fit a starter and the relief pitcher directly below it above the fixed
+   decision bar on a short, wide phone. Each keeps both tap targets. */
+@layer frame{
+ @media(min-width:700px) and (max-width:900px) and (max-height:500px){
+   :is(#app .gp-wrap .gp-scol .fm-gc .fmc,body>.fmc.gp-ghost:has([data-v^="pen:"],[data-v^="r:"])){
+     --fmw:clamp(8 * var(--h-icon) - var(--space-1),16vw,2 * var(--h-person-key));
+     display:grid!important;grid-template-columns:calc(50% + 2px) minmax(0,1fr);align-items:stretch;
+     width:var(--fmw)!important;min-width:var(--fmw)!important;flex:0 0 var(--fmw)!important;
+     gap:0!important;min-height:calc(4 * var(--h-icon))!important;
+   }
+   #app .gp-wrap .gp-scol .fm-gc .fmc :is(.fmc-face,.fmc-m,.fmc-ph){
+     min-width:0!important;width:100%!important;height:100%!important;
+   }
+   #app .gp-wrap .gp-scol .fm-gc .fmc .fmc-ph{
+     border-radius:var(--r) 0 0 var(--r)!important;height:calc(4 * var(--h-icon))!important;
+   }
+   #app .gp-wrap .gp-scol .fm-gc .fmc .fmc-ph>.av{object-fit:cover!important;object-position:50% 20%!important}
+   #app .gp-wrap .gp-scol .fm-gc .fmc .fmc-m{
+     display:flex!important;flex-direction:column;align-items:stretch;
+     justify-content:space-between;border-radius:0 var(--r) var(--r) 0!important;
+   }
+   #app .gp-wrap .gp-scol .fm-gc .fmc .fmc-bar{width:100%!important}
+   #app .gp-wrap .gp-scol .fm-gc .fmc .fmc-bar i{padding-inline:1px;min-width:0}
+   #app .gp-wrap .gp-scol .fm-gc .fmc .fmc-bar i:first-child{flex:0 0 calc(var(--h-tag) + var(--space-1))!important}
+   #app .gp-wrap .gp-scol .fm-gc .fmc .fmc-bar i+i{flex:1 0 0!important}
+ }
+}

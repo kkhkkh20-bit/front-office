@@ -122,7 +122,35 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   pactKeep(){ try{ toast('유망주 기회 합의를 그대로 이어갑니다.'); }catch(e){} render(); },
   pactEnd(){ if(G.pact)G.pact.on=false; UI.pactMsg='합의를 끝냈습니다. 감독은 본래 판단대로 기용합니다.'; save(); render(); },
   rqSlot(v){ const k=v==='SP'||v==='RP'?v:v==='DH'?'1B':v; UI.rec=Object.assign({type:'now',age:'',sal:''},UI.rec||{},{k}); A.rqGo(); A.go('trade:req'); },
-  rqGo(){ const c=Object.assign({k:'SS',type:'now',age:'',sal:''},UI.rec||{}); const R=recruitReport({k:c.k,type:c.type,age:+c.age||0,sal:+c.sal||0}); UI._rec=Object.assign(R,{k:c.k,type:c.type}); render(); },
+  rqGo(v,el,e){
+    const game=G,day=G.day,request=UI.rec;
+    const run=()=>{
+      const c=Object.assign({k:'SS',type:'now',age:'',sal:''},request||{});
+      const R=requestTradeReport({k:c.k,type:c.type,age:+c.age||0,sal:+c.sal||0});
+      UI._rec=Object.assign(R,{k:c.k,type:c.type});
+      render();
+    };
+    // Direct requests from roster needs complete before routing to the desk.
+    if(!el)return run();
+    if(el.disabled)return;
+    const label=el.textContent,keyboard=e?.detail===0;
+    el.disabled=true;
+    el.setAttribute('aria-busy','true');
+    el.textContent='분석 중…';
+    // Give the browser a paint before the synchronous search. A changed
+    // filter or a closed page invalidates the old button and its pending job.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      try{
+        if(!el.isConnected||G!==game||G.day!==day||UI.rec!==request)return;
+        run();
+        if(keyboard)document.querySelector('.trade-rec-form [data-a=rqGo]')?.focus({preventScroll:true});
+      }finally{
+        if(el.isConnected){
+          el.textContent=label;el.disabled=false;el.removeAttribute('aria-busy');
+        }
+      }
+    }));
+  },
   plEx(v){ const id=+v; if(!G.plEx||G.plEx.y!==G.year)G.plEx={y:G.year,ids:[]}; if(!G.plEx.ids.includes(id))G.plEx.ids.push(id); save(); render(); },
   plExClear(){ if(G.plEx)G.plEx.ids=[]; save(); render(); },
   planPick(v){ const [k,p]=String(v).split(':'); if(k!=='')UI.planK=+k; if(p){ UI.planPos=p; UI.it=UI.it||{}; UI.it.spnc='pos'; } render(); }, /* UI audit 12-12 item 13: picking a position opens its candidate card */

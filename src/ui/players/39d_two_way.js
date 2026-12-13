@@ -26,7 +26,7 @@ function twAbilCard(p){ const T=p.tw, view=twScout(p), f=view?view.f:twFlat(p);
     d=detailOf(seen,{...view.rp,tools:tools.map(t=>({...t,cur:t.v}))});
   }
   const core=tools.map(t=>`<div class="pr-tool pf-core-cell"><span>${TOOLK[t.k]}</span><strong style="color:${rcol(t.v)}">${t.mid}</strong><small>${ex?'현재':'추정'}</small></div>`).join('');
-  const groups=d?d.groups.filter(g=>g[0]!=='성격').map(g=>`<section class="pf-attribute-group"><h3>${esc(g[0])}</h3>${g[1].map(([l,v,ty])=>`<div class="pf-attribute-row${ty?' text':''}"><span>${esc(l)}</span><b class="pf-score"${ty?'':` style="color:${rcol(v)}"`}>${esc(ty?String(v):twCell(v,ex))}</b></div>`).join('')}</section>`).join(''):'';
+  const groups=d?d.groups.filter(g=>g[0]!=='성격').map(g=>`<section class="pf-attribute-group"><h3>${esc(g[0])}</h3>${g[1].map(([l,v,ty])=>profileMetric(l,ty?v:twCell(v,ex),{text:!!ty})).join('')}</section>`).join(''):'';
   const h1=seasonTotal(p,G.year,'1군'), h2=twSeason(p,G.year,'1군');
   const note=T.m==='two'?`성장은 양쪽에 나눠 ${Math.round(TW_SPLIT*100)}%씩 · 선발 다음 날과 피로 ${TW_DH_FAT} 넘는 날은 타석에 서지 않음 · 부상 위험 ${Math.round((TW_INJ-1)*100)}% 높음`:T.m==='one'?'쓰지 않는 쪽 능력은 해마다 조금씩 떨어집니다.':'프로 입단 때 투수·타자·이도류 중 하나를 고릅니다.';
   return `<section class="card tw-card"><div class="row between"><h3>${f.isP?'투수':'타자'} 능력 <span class="small muted">${f.isP?'':esc(POSK[f.pos]||f.pos||'')+' · '}${esc(summary)}</span></h3></div>

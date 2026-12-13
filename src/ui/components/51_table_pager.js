@@ -11,7 +11,14 @@ function workspaceCompact(){return matchMedia('(max-width:699px), (max-height:59
    list is briefly unconstrained, its restored scrollTop clamps to 0 and that 0 was remembered. Do not remember while a sheet/detail is open or opening,
    and re-apply a restored position once layout settles (only if nothing moved it since). */
 function wsKeepPos(){ return UI.sheet==null&&!UI.posSheet&&!document.querySelector('#sheet .sheet')&&!document.documentElement.classList.contains('detail-page-open'); }
-function wsPosRetry(scroll,pos){ let n=0; const go=()=>{ if(!scroll.isConnected||n++>6)return; if(Math.abs(scroll.scrollTop-pos[0])>2&&scroll.scrollTop<2&&scroll.scrollHeight-scroll.clientHeight>=pos[0]-2){ scroll.scrollTop=pos[0]; scroll.scrollLeft=pos[1]; return; } if(scroll.scrollTop<2)requestAnimationFrame(go); }; requestAnimationFrame(go); }
+// An explicit destination wins over retrying an old scroll offset after layout.
+function wsTarget(scroll,item){
+  if(!scroll)return;
+  scroll._wsRestore=null;
+  const z=typeof uiZ==='function'?uiZ():1;
+  scroll.scrollTop=item?Math.max(0,scroll.scrollTop+(item.getBoundingClientRect().top-scroll.getBoundingClientRect().top)/(z||1)):0;
+}
+function wsPosRetry(scroll,pos){ scroll._wsRestore=pos; let n=0; const go=()=>{ if(!scroll.isConnected||scroll._wsRestore!==pos||n++>6)return; if(Math.abs(scroll.scrollTop-pos[0])>2&&scroll.scrollTop<2&&scroll.scrollHeight-scroll.clientHeight>=pos[0]-2){ scroll.scrollTop=pos[0]; scroll.scrollLeft=pos[1]; return; } if(scroll.scrollTop<2)requestAnimationFrame(go); }; requestAnimationFrame(go); }
 /* Phone jump chip (12-06, flaky "did not bring its card into view"): the old chip handler left a re-aim timer aimed at ITS card; a second chip
    tapped within ~150ms was pulled back to the previous card. One jump per deck: a new tap (or the user's own touch/wheel/key) cancels the old one.
    While the jump lives (~1.2s) it re-anchors on every size change of the stack (photos, fonts, charts or late cards above it growing). */
@@ -24,6 +31,33 @@ function wsStackJump(deck,panel){ if(deck._wsJ)deck._wsJ.stop(true); let live=tr
   if(typeof ResizeObserver!=='undefined'){ ro=new ResizeObserver(()=>aim()); ro.observe(deck); [...deck.children].forEach(c=>ro.observe(c)); }
   ['touchstart','wheel','keydown','pointerdown'].forEach(t=>addEventListener(t,user,{capture:true,passive:true}));
   tEnd=setTimeout(()=>{ aim(); J.stop(); },1200); }
+// A pinned strip is a table of contents. Track the card that owns the
+// top of the deck even on a direct link or a manual swipe. Keep all cards in the DOM.
+function wsStackLocation(deck,nav,links){
+  let current,queued=false;
+  nav.classList.add('stk-track');
+  function update(){
+    queued=false;
+    if(!deck.isConnected||!deck.clientHeight)return;
+    const top=deck.getBoundingClientRect().top+8;
+    const end=deck.scrollTop>0&&deck.scrollHeight-deck.clientHeight-deck.scrollTop<2;
+    let index=end?links.length-1:0;
+    while(index+1<links.length&&links[index+1][0].getBoundingClientRect().top<=top)index++;
+    const button=links[index][1];
+    if(button===current)return;
+    if(current)current.removeAttribute('aria-current');
+    current=button;
+    button.setAttribute('aria-current','location');
+    if(nav.scrollWidth>nav.clientWidth){
+      const rect=button.getBoundingClientRect(),view=nav.getBoundingClientRect();
+      const distance=Math.min(0,rect.left-view.left)+Math.max(0,rect.right-view.right);
+      if(distance)nav.scrollLeft+=distance*(nav.clientWidth/view.width);
+    }
+  }
+  function schedule(){if(!queued){queued=true;requestAnimationFrame(update);}}
+  deck.addEventListener('scroll',schedule,{passive:true});
+  schedule();
+}
 function wsStackOn(host,root,main){ return !host&&root===main&&matchMedia('(max-width:699px)').matches; } /* phone stacked cards (owner 12-04) */
 function twPager(){ if(typeof document==='undefined')return; const focus=twPagerFocusKeep(),narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
   const TL=[]; /* 성능(11-18): 먼저 모든 표를 원래대로 되돌리고(쓰기), 넘치는지 한꺼번에 잰 뒤(읽기 한 번), 넘치는 표만 나눈다. 표마다 쓰기·읽기를 번갈아 화면 배치를 여러 번 다시 계산했다 */
@@ -85,9 +119,23 @@ if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()
 
 /* 가로로 넘치는 탭·버튼 줄 전부(플레이 테스트 11-13: 휴대폰에서 넘침 표시가 없고, 연 탭이 화면 밖에 있어 '협상'을 눌러도 반응이 없는 것처럼 보였다):
    고른 탭을 보이는 자리로 옮기고, 옆에 더 있으면 가장자리를 흐린다 */
-function tabRowHints(){ if(typeof document==='undefined')return; for(const row of document.querySelectorAll('.seg,.itabs,.ptabs,nav.subtabs,.tstrip,.ws-tab-row,.tabs,.chips')){ if(row.scrollWidth<=row.clientWidth+2)continue; const ox=getComputedStyle(row).overflowX; if(ox!=='auto'&&ox!=='scroll')continue; row.classList.add('hrow'); wsRowHint(row); } }
+function tabRowHints(){
+  if(typeof document==='undefined')return;
+  for(const row of document.querySelectorAll('.seg,.itabs,.ptabs,nav.subtabs,nav.sec-row2,.tstrip,.ws-tab-row,.tabs,.chips,.pf-toolbar .qacts-all,.pf-toolbar .ps-actions')){
+    if(row.scrollWidth<=row.clientWidth+2){
+      if(row.classList.contains('hrow'))row.classList.remove('hrow','more-l','more-r');
+      continue;
+    }
+    const ox=getComputedStyle(row).overflowX;
+    if(ox!=='auto'&&ox!=='scroll')continue;
+    row.classList.add('hrow');
+    // An active setting in an action row is not a selected navigation tab.
+    // Keep the first command in view and show which way the row can scroll.
+    wsRowHint(row,!row.matches('.qacts-all,.ps-actions'));
+  }
+}
 /* 한 줄 버튼 줄: 지금 고른 버튼을 보이는 자리로 옮기고, 옆에 더 있으면 가장자리를 흐리게 표시한다 */
-function wsRowHint(row){ if(!row||!row.isConnected)return; const on=row.querySelector('button.on,button[aria-current="true"]');
+function wsRowHint(row,revealSelection=true){ if(!row||!row.isConnected)return; const on=revealSelection&&row.querySelector('button.on,button[aria-current="true"]');
   if(on&&row.scrollWidth>row.clientWidth+2){const r=row.getBoundingClientRect(),b=on.getBoundingClientRect();if(b.left<r.left||b.right>r.right)row.scrollLeft+=b.left-r.left-(r.width-b.width)/2;}
   const upd=()=>{row.classList.toggle('more-l',row.scrollLeft>2);row.classList.toggle('more-r',row.scrollLeft+row.clientWidth<row.scrollWidth-2);};
   upd(); if(!row._hint){row._hint=1;row.addEventListener('scroll',upd,{passive:true});} }
@@ -135,11 +183,16 @@ function workspaceFit(host){
      Tool screens with their own list layout (roster, trade) and the player sheet keep the workspace. PC is unchanged. */
   if(wsStackOn(host,root,main)){
     panels.forEach(panel=>{deck.append(panel);panel.classList.add('ws-panel');});
+    // The stack itself receives scroll events. Forward the page's fixed-controls opt-in.
+    if(panels.some(panel=>panel.hasAttribute('data-ws-fixed')))deck.setAttribute('data-ws-fixed','');
     deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
     { const pk=key+':stack', pos=positions[pk]; if(pos){ deck.scrollTop=pos[0]; wsPosRetry(deck,pos); } deck.addEventListener('scroll',()=>{ if(wsKeepPos())positions[pk]=[deck.scrollTop,deck.scrollLeft]; },{passive:true}); } /* back from a player/detail returns to the same place */
-    if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set();
-      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b); });
-      if(nav.children.length>1)deck.before(nav); }
+    if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set(),links=[];
+      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b);links.push([panel,b]); });
+      if(nav.children.length>1){
+        deck.before(nav);
+        if(deck.hasAttribute('data-ws-fixed'))wsStackLocation(deck,nav,links);
+      } }
     return; }
   panels.forEach((panel,index)=>{
     deck.append(panel);panel.classList.add('ws-panel');
@@ -157,8 +210,9 @@ function workspaceFit(host){
       const shortRoster=innerHeight<600&&innerWidth<1100&&panel.matches('.roster-list');
       if(extra.length||leading.length||shortRoster){
         scroller=document.createElement('div');panel.insertBefore(scroller,leading[0]||region);scroller.append(...leading,region);region.classList.add('ws-flow');
-        tail.filter(el=>!el.matches('.pgr,.row,.btn')||innerHeight<600&&el.matches('.rh-foot')).forEach(el=>scroller.append(el)); /* 12-04: on short landscape phones the roster's bottom buttons (등번호 정리·정리 모드) scroll with the list instead of eating the list's height */
-        if(shortRoster){ const fb=panel.querySelector(':scope>.roster-caption>.roster-tools>.roster-fbar'); if(fb)scroller.prepend(fb); } /* and its filter selects scroll away above the list (568x320: the list kept 64px) */
+        /* The compact landscape toolbar fits beside the roster title. Keep
+           secondary actions at the end of the list so the first rows are visible. */
+        tail.filter(el=>!el.matches('.pgr,.row,.btn')||innerHeight<600&&el.matches('.rh-foot')||shortRoster&&el.matches('.r2link')).forEach(el=>scroller.append(el));
       }else scroller=region;
     }
     else{
@@ -176,7 +230,8 @@ function workspaceFit(host){
     }
   });
   if(innerHeight<500){const panel=panels[0],scroll=panel?.querySelector(':scope > .ws-scroll'),notes=[...root.querySelectorAll(':scope > .note')];if(scroll&&notes.length){const body=document.createElement('div');body.className='ws-scroll';body.tabIndex=0;body.setAttribute('role','region');body.setAttribute('aria-label',label(panel)+' 내용');scroll.before(body);scroll.classList.remove('ws-scroll');scroll.classList.add('ws-flow');body.append(...notes,scroll);body.addEventListener('scroll',()=>{positions[key+':0']=[body.scrollTop,body.scrollLeft];},{passive:true});}}
-  const columns=Math.min(panels.length,innerWidth>=1600?3:innerWidth>=700?2:1) /* 넓은 PC는 세 칸까지 한 화면에 */;
+  const gmBar=!host&&UI.tab==='me'&&!UI.meet&&!UI.cast&&fmOn()?document.querySelector('#app .fm-sub'):null;
+  const columns=Math.min(panels.length,innerWidth>=1600||gmBar&&main.clientWidth>=1140?3:innerWidth>=700?2:1) /* 넓은 PC는 세 칸까지 한 화면에 */;
   /* 넓은 칸(data-wsw="2", 예: 선수 기록 탭 연도별 기록 표 — 국사왕 11-17): 칸 몇 개를 함께 쓴다. 쪽 나눔은 칸 너비를 더해 채운다 */
   const pageOf=[];{ let pg=0,used=0; panels.forEach((panel,i)=>{ const w=Math.max(1,Math.min(columns,+(panel.dataset&&panel.dataset.wsw)||1)); if(used&&used+w>columns){ pg++; used=0; } pageOf[i]=pg; used+=w; panel._wsPage=pg; panel._wsW=w; panel.style.gridColumn=w>1?`span ${w}`:''; }); }
   /* 넓은 칸이 쪽에 남는 칸이 있으면 그 칸까지 넓힌다(연도별 기록 표가 혼자 남은 쪽에서 가로 스크롤 없이 — 카페 11-18) */
@@ -209,7 +264,25 @@ function workspaceFit(host){
     bar.append(...buttons);const navigation=root.querySelector(':scope > .ws-navigation');
     /* owner 12-04 (탭 정리): the group switch is a compact select at the right end of the shown card's header, never a row of tabs (in the page or the shell row).
        The hidden button bar stays for workspaceReveal; the select drives the same buttons */
-    if(root.closest('#sheet')){ root.insertBefore(bar,deck);sync(); } else { /* player/person cards keep their own group buttons */
+    if(gmBar){
+      // The old native picker repeated all three long headings and displaced
+      // only the first card. The header has room for the actual destinations.
+      bar.classList.add('subtabs','gm-pages');
+      bar.setAttribute('aria-label','단장 프로필');
+      buttons.forEach((b,i)=>{
+        b.title=b.textContent;
+        b.textContent=i?panels.filter((_,k)=>pageOf[k]===i).map(p=>{
+          const t=label(p);
+          if(t.startsWith('단장 카드'))return '실적';
+          if(t.startsWith('개인 생활'))return '생활';
+          if(t.startsWith('세대 교체'))return '계보';
+          if(t==='단장 레거시')return '레거시';
+          return t;
+        }).join(' · '):'개요';
+      });
+      gmBar.replaceChildren(bar);
+      sync();
+    }else if(root.closest('#sheet')){ root.insertBefore(bar,deck);sync(); } else { /* player/person cards keep their own group buttons */
     const sel=document.createElement('select');sel.className='in-ctl ws-sel';sel.setAttribute('aria-label','표·보고 묶음');
     buttons.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.textContent;sel.append(o);});
     sel.onchange=()=>{buttons[+sel.value]&&buttons[+sel.value].click();};
@@ -228,7 +301,9 @@ function workspaceFit(host){
    접으면 칸이 커져 스크롤 범위가 줄어든다. 실제로 접어 본 뒤(같은 이벤트 안이라 깜박임 없음) 스크롤할 거리가 조금(6px 넘게)이라도 남을 때만 유지한다(남아야 맨 위로 올려 다시 펼 수 있다)(접기·펴기 반복, 펼 수 없는 상태 방지). render가 main을 새로 만들면 저절로 풀린다 */
 /* 휴대폰: 목록을 내리면 위쪽 제목·탭이 손가락이 움직인 만큼 부드럽게 밀려 올라가고, 맨 위에서 아래로 끌면 다시 내려온다(사용자 11-07: 갑자기 사라지지 않게).
    목록 안 스크롤 양을 위쪽 머리가 밀려 올라가는 양으로 옮겨 쓴다(내용은 손가락만큼만 움직인다). 다 접히면 그때부터 목록이 스크롤된다 */
-const wsMain=el=>el&&el.classList&&(el.matches('.ws-scroll,.ws-own')&&el.closest('#app main.ws-frame')||el.matches('.ibx-list,article.ibm')&&el.closest('#app main.inbox-workspace'));
+// Keep the roster heading and filters fixed. Sliding the workspace steals the
+// first mobile swipe and can exhaust the scroll range of a short first team.
+const wsMain=el=>el&&el.classList&&!el.closest('[data-ws-fixed]')&&(el.matches('.ws-scroll,.ws-own')&&el.closest('#app main.ws-frame')||el.matches('.ibx-list,article.ibm')&&el.closest('#app main.inbox-workspace'));
 const wsMobile=()=>matchMedia('(max-width:699px) and (min-height:600px)').matches;
 function wsMax(main,el){ const w=main.parentElement; if(!w)return 0; const y=main._wsy||0, pan=el.closest('.ws-panel')||el; const top=w.getBoundingClientRect().top; return Math.max(0,Math.round(pan.getBoundingClientRect().top+y-top)); }
 /* owner 12-13 (mobile-fix 11): when the finger and the fling stop, a half-slid header settles to shown or hidden (past halfway) in a short eased rAF step;
@@ -246,8 +321,14 @@ if(typeof addEventListener!=='undefined'){
     else if(st<=0&&st<last&&y>0){ wsSet(main,0); }
     wsSettleLater(main,el);  /* 목록 맨 위에 닿으면 위 줄을 모두 펼친다: 올라온 거리만큼만 내리면 짧은 목록·관성 스크롤에서 반쯤 접힌 채 남았다(검수 11-11) */ },{capture:true,passive:true});
   let tY=null, tEl=null;
-  addEventListener('touchstart',e=>{ const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ /* a finger on the page cancels a pending jump: wsStackJump listens for touchstart itself */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; tY=e.touches[0].clientY; },{passive:true});
-  addEventListener('touchend',()=>{ if(tEl){ const m=wsMain(tEl); if(m)wsSettleLater(m,tEl); } window._wsFinger=false; },{passive:true});
+  addEventListener('touchstart',e=>{ if(e.touches.length!==1)return; const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ /* a finger on the page cancels a pending jump: wsStackJump listens for touchstart itself */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; if(tEl)window._wsFinger=true; tY=e.touches[0].clientY; },{passive:true});
+  const finishTouch=e=>{
+    if(e.touches.length)return;
+    const el=tEl; tEl=null; tY=null; window._wsFinger=false;
+    const main=wsMain(el); if(main)wsSettleLater(main,el);
+  };
+  addEventListener('touchend',finishTouch,{passive:true});
+  addEventListener('touchcancel',finishTouch,{passive:true});
   addEventListener('touchmove',e=>{ window._wsFinger=true;  if(e.target.closest&&e.target.closest('.stk-jump'))return; window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
     if(dy>0&&tEl.scrollTop<=0&&y>0)wsSet(main,Math.max(0,y-dy)); },{passive:true}); }
 

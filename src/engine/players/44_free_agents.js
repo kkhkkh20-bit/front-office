@@ -67,7 +67,7 @@ function freeWhy(p,tid=G.user){ if(!isFree(p))return '계약할 수 없는 선�
   if(p.wv)return `${p.name}은(는) ${dmd(p.wv.end-1)}까지 웨이버 공시 중입니다. 영입·계약 → 웨이버·2차에서 양수를 신청하세요.`; if(!freeOpen())return '포스트시즌과 결산 전에는 국내 무적 선수를 새로 등록할 수 없습니다. 결산 후 다시 계약할 수 있습니다.';
   { const fw=freeFaWhy(p,tid,freeAsk(p,tid)); if(fw)return fw; }
   return domesticRosterWhy(tid)||domesticCapWhy(domesticCapCheck(p,tid,freeAsk(p,tid),'free'+p.id)); }
-function signFree(id,tid){ tid=tid??G.user; const p=G.players[id], why=freeWhy(p,tid); if(why)return why;
+function signFree(id,tid){ if(tid==null&&userRole()!=='pro')return USER_ROLE_MSG; /* audit 12-13: the user's own signing; AI calls name the club */ tid=tid??G.user; const p=G.players[id], why=freeWhy(p,tid); if(why)return why;
   const sal=freeAsk(p,tid), cc=domesticCapCheck(p,tid,sal,'free'+p.id); freeFaSettle(p,tid); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; delete p.retOwn; if(p.relBan){ delete p.relBan[tid]; if(!Object.keys(p.relBan).length)delete p.relBan; } const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
   story(p,`${tname(tid)}와(과) 계약 (무적 선수, 연 ${money(sal)})`,'move');
   milLate(p,tid); /* 무적으로 해를 넘겨 새해 입대 검사를 피한 선수(검수 11-08) */

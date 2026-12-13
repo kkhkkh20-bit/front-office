@@ -13,8 +13,8 @@ const PRO_GM_ACTS=['talk','keepP','listP','fireMgr','hireMgr','renewMgr','setHos
   'tcash','tcounter','tpick','tpropose','tpartner','treset','tside','tradePick','extNgt','extOpen',
   'extA','extAcc','extOffer','faAccept','faBid','faFinalDrop','faFinalKeep','faMatch','faRaise','offA','offer','unoffer','poach','protSubmit','compPick','signFree',
   'trySign','toTrade','toTradeGive','ownAsk','ownerBudgetMove','mkt','injDelegTg','evDelegOff','stadBuild','stadPrice','smkGo'];
-const PRO_LOCK_MSG='맡은 프로 구단이 없어 할 수 없습니다. 고교 운영 이사·야인 동안에는 프로 구단 선수와 계약을 다룰 수 없습니다.';
-function proLocked(){ return !!(typeof G!=='undefined'&&G&&G.unemp); }
+const PRO_LOCK_MSG='맡은 프로 구단이 없어 할 수 없습니다. 고교 운영 이사·야인 동안에는 프로 구단 선수와 계약을 다룰 수 없습니다.'; /* same text as USER_ROLE_MSG (07_gm_career) */
+function proLocked(){ return typeof userRole==='function'?userRole()!=='pro':!!(typeof G!=='undefined'&&G&&G.unemp); } /* audit 12-13: the shared role rule (07_gm_career userRole) */
 function proLockInstall(A0){ const A1=A0||A; let n=0; for(const k of PRO_GM_ACTS){ const f=A1[k]; if(typeof f!=='function'||f.__proLock)continue;
   const w=function(...a){ if(proLocked()){ try{ toast(PRO_LOCK_MSG); }catch(e){} return; } return f.apply(this,a); }; w.__proLock=1; A1[k]=w; n++; } return n; }
 proLockInstall();

@@ -629,6 +629,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `72f34fef2` stops an unapplied name in one slot from being applied to the same player ID in a different save. Editor windows and menus also close on title or a locked screen. In-game navigation keeps the draft. Reproduced before the fix on desktop. Verified after at 1366 and 390 with disposable slots. [QC history](qc-1213.md).
 - Earlier integration on `edc84bd11` passed static, world/RNG, cold first winter, 40 migration checks, four roster editor and three detailed rating cases, both roster screen sizes, save tabs and all 252 unit tests. See the latest checkpoint for later branches and publication.
 
+## 2026-12-13 · main merge 3eda8d40c
+- [QC history, first-parent revisions, repro steps and test results](qc-1213.md). Pushed and verified directly on main with parent `e79413516`. Both HTML and engine built, static and world parity passed. Latest draft, editor and profile cases passed. Local build `6e99a21894ba9936` verified. Public Worker version unavailable from this network.
+- Full rule run anchored to `3eda8d40c` with 4,808 registered cases. Reproduce with `RULE_SHARD=i/32 JOBS=2 STK=1 node tools/check-logic.js` using a number in place of i. Check the end of the QC history for results and any newer base.
+
 ## 2026-12-13 codex-ready-merge-1213
 
 - Merged asst-renew-1212-ready e0ba945b4 at 294210714 from a295ceed2. Compared ONLY=코치 on both trees. All 189 results matched, including four existing errors in promotion, external offer 11-09zv item 13, playing-coach acceptance and high-school staff selection. ONLY=11-09b passed 39/39. All four individual checks passed on the later edc84bd11.
@@ -637,3 +641,42 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Both supplied browser scripts and Chromium checks of staff, roster, inbox, home and box scores passed at 1366×768 and 390×844. Exercised single/bulk renewal and emulated touch settling. No physical iOS or Android device. Captures stay out of Git.
 - Mobile merge 04407731c. Main 3eda8d40c brought a per-save floating player editor. Its opt-in flow, save isolation and hard/online locks are retained behind one roster toggle.
 - Rechecked both builds, static, the per-save floating editor scenario, full world/RNG identity and both phone and desktop scripts on this merge. Also checked first-use consent, editing the tapped player, turning off edit mode, extra swipes, long and short names, and box-score pagination.
+
+## 2026-12-13 · codex-qc-1213 through c85207f4d
+
+- [Reproductions, original merge hashes, tested revisions and commands](qc-1213.md). Based on `17801f3ca`. The league fan breakdown now requires the current club to span the full comparison window. The selected phone subtab, filter text and wide fan tables stay readable. Use `node tools/check-fan-window-1213.cjs` on the built game.
+- The first broad check found two failures in 151 titles on `3eda8d40c`. Focused replays passed for pitch calibration (4/4), sponsorship (7/7) and the separate high-school tournament identity check. Preserved all 4,814 incoming titles and added one. Also passed two builds, static, full new-game identity, the 252 Node tests and desktop/phone save and staff probes on the respective candidates. See the latest checkpoint in the log for wider coverage. Public Worker release lookup is still blocked from this environment.
+
+## 2026-12-13 · codex-qc-1213 · f268ccff5
+
+- The manual restore point now keeps its own verified body even if another tab saves next. Recheck state after async readback before any retry or change to the saved marker. See [the reproduction and verification log](qc-1213.md). Five receipt cases and both account guards passed. The earlier fan merge passed its five cases, 40 migration checks and the display checks at three widths.
+- Integrated the six new school cases from 63a0cf92b in order. Use the last entry of the linked log for combined QA and public version status.
+
+## 2026-12-13 · codex-qc-1213 · ec921621a and dc7529b0f
+
+- On top of 63a0cf92b, school decisions now retire stale renewal and transfer buttons by school and issue date. Kept all incoming tests plus two new regressions. The [QC log](qc-1213.md) records the red/green save and school cases, 257 passing Node tests, the three viewport checks and the exact engine comparison.
+- 183 distinct rule passes including 11-09b, 12-11 and the school and fan groups. Ladder save and rollback passed 76 browser assertions. The site package has 3,790 assets and five models. Public Worker version still unverified.
+
+## 2026-12-13 · codex-qc-1213 · 5446732c0
+
+- Main `f55605875` verified on GitHub. Compact headers now keep the date, club name and Trade readable with large negative cash. Cash and fan browser checks passed including 320, 390 and 1366. Node 257/257, build and static passed.
+- `1a219fb37` isolates the detailed ratings change in #864 and #980. Same engine, two reference modes. Cold `임시복귀검수` 11/11 and `래더덱검수` 17/17. See [the QC log](qc-1213.md) for the frozen `dc7529b0f` audit, verified merges and remaining work. Public Worker revision unverified.
+- `25770ee25` also fixes the four destinations in the old three-column Trade strip. The new cash display browser assertion turned green. Checked 52/52 real tab changes at 13 widths.
+
+## 2026-12-13 · codex-qc-1213 · 9d79d256c
+
+- Verified main `5c555d111` at 18:45. No engine changes since `dc7529b0f`. Public revision still unverified. Keep the [frozen audit and replays](qc-1213.md) separate.
+- `fa96f7b61` restored the real walk-off and both result controls. `PS원자` 8/8 and `PS우승원자` 4/4. `5e95c1d7f` and `9d79d256c` restored eligible two-club trade cases. Both cooldown and delegation passed, plus `매물 조건` 3/3 and `트레이드검수 trade-sanity-1213` 2/2. All cold, 19 distinct. The 4,822 titles are unchanged. Cash-only offers were rare in the first-day sample, with no balance adjustment.
+
+## 2026-12-13 · codex-qc-1213 · dd6fa506b
+
+- Verified main `95d5053c5`. `9f304c68e` and `dd6fa506b` repair the no-rest, spring exhibition and winter preview controls for detailed ratings. Same game engine. Cold `감독회의검수` 17/17, `1071` 4/4, `창단 드래프트 준비 속도` 1/1. Browser setup 71/71 including Worker parity, winter onboarding passed both widths.
+- See [the QC log](qc-1213.md) for 288 first passes and six corrected replays across all 294 remaining names from old shards 31 and 32. The 4,822-case audit is separate and still in progress. Public Worker revision remains unverified.
+
+## 2026-12-13 · codex-ui-1213 · 644ddf7b8
+
+- Integrated main `13f05b221`, including `fefa054a5` with both requested release branches. The UI branch includes P2 `6afc1076d`. Five skins, independent backgrounds, shared profiles, front office and analyst boards, roster, trade, winter actions and club-colour facility illustrations. See [UI rules](UI-FRAME.md), [checks and reproduced failures](UI-QA-1213.md) and [unpublished cafe notice](UI-NOTICE-1213.md).
+- Builds, static, byte-identical engine, full world and main RNG matched. `11-09b` 40/40, `12-13 프런트` 5/5, `staff-ui 12-13` 1/1, `12-13 에디터` 2/2 and `cash-display 12-12` 1/1. The single `12-11w 기록 표시` failure in `12-11` passed after `9c7a609c0` supplied the missing formatter. The four original `코치` failures matched main exactly.
+- Chromium desktop and emulated touch covered 122 routes per size, interrupted swipes, final list items, hiring, previews, purchases and map links. Fixed the 844px map legend and scroll destination, late portrait redraws and offer line breaks. Physical iOS and Android remain unverified. Local captures are excluded from git. The cloud network denied the public Workers manifest during the first rollout, so a Git push alone does not verify the live commit.
+- `a2ab7cd57` is the last game UI change. After a runner timeout, `644ddf7b8` keeps the same interaction assertions and gives a map tap as much time as a facility link. Both sizes passed all 16 facilities. The offline gallery loaded 488 references to 481 unique captures. The QC merge `53ca074b3` preserves all concurrent controls and changes no site sources.
+- `cc5342aa7` integrated `53eb530b2` before push. The defense list keeps the new batting-order column and sorting, position hints and shared condition symbols. Main provides all seven engine changes. Patch notes match main plus the one top UI entry, 815 unique IDs. Recheck `node tools/shot-lineup-order-1212.cjs` on both sizes when editing this table.

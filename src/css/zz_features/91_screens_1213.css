@@ -19,7 +19,7 @@
 #app table.mkt4 td.num,#app table.mkt4 th.m4-h3,#app table.mkt4 th.m4-h8{text-align:right}
 #app table.mkt4:not(#_) .m4-n{width:24px;min-width:24px;max-width:24px;padding:0 2px;box-sizing:border-box;color:var(--muted,#93a3b4);font-size:var(--fs-ctl);text-align:right}
 #app table.mkt4:not(#_) .m4-s,#app table.mkt4:not(#_) .m4-h1{width:20px;min-width:20px;max-width:20px;padding:0;box-sizing:border-box;text-align:center}
-#app .m4-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#app .m4-sr{position:absolute;width:var(--hairline);height:var(--hairline);overflow:hidden;clip:rect(0 0 0 0)}
 #app .m4-st{display:inline-block;width:var(--h-icon);font-size:var(--fs-ctl);line-height:1;text-align:center}
 #app .m4-ok{color:var(--good,#4cc27a)}#app .m4-on{color:var(--ink,#e6edf3)}#app .m4-warn{color:var(--warn,#e8b923)}#app .m4-bad{color:var(--bad,#ff6b6b)}#app .m4-new,#app .m4-none{color:var(--muted,#93a3b4)}
 #app table.mkt4 .m4-pn:not(#_){display:inline-flex;align-items:center;gap:6px;max-width:100%;height:auto;min-height:0;padding:0;margin:0;background:none;border:0;color:inherit;font:inherit;text-align:left}

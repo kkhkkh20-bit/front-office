@@ -3,7 +3,7 @@
 :is(.tw .sqt,.tw .rt,.stx-table,.spt,.pfh-t,.sat-t,.candidate-table,.ov-roster-table,.tf-sb .sf-t,.pf-season-table table,.free-table,.fdt,.cg,table.box,.edt-t,.smk-t)>tbody>:is(tr:hover,tr:active,tr.sel,tr.on,tr.me,tr.cur,tr.hl,tr.own,tr.picked,tr[aria-selected="true"]):not(.grp,.r2tr)>:is(:is(td,th):first-child,.stk,.free-player,.edt-pin,.smk-n){--row-hl:rgb(255 255 255/.05);background:linear-gradient(var(--row-hl),var(--row-hl)),var(--panel)!important;background-clip:padding-box!important}
 :is(.tw .sqt,.tw .rt,.stx-table,.spt,.pfh-t,.sat-t,.candidate-table,.ov-roster-table,.tf-sb .sf-t,.pf-season-table table,.free-table,.fdt,.cg,table.box,.edt-t,.smk-t)>tbody>:is(tr.sel,tr.on,tr.me,tr.cur,tr.hl,tr.own,tr.picked,tr[aria-selected="true"]):not(.grp,.r2tr)>:is(:is(td,th):first-child,.stk,.free-player,.edt-pin,.smk-n){--row-hl:color-mix(in srgb,var(--team-hi,#4fa3ff) 16%,transparent)}
 /* owner 12-13 (mobile-fix 4): 편집 toggle (secondary, 32px); on = the roster list is in edit mode (tap a player to open the editor) */
-#app .r-edit{min-height:32px;flex:none}
+#app .r-edit{min-height:var(--h-toolbar);flex:none}
 #app .r-edit.on,#app .roster-tools .r-edit.on{background:color-mix(in srgb,var(--acc) 26%,var(--panel2))!important;box-shadow:inset 0 0 0 1px var(--acc)!important;color:var(--text)!important}
 #app .sec-row .r-edit-m{position:sticky;right:0;overflow:hidden;margin-left:auto;align-self:center;box-shadow:-8px 0 8px -4px var(--bg,#0d1117)}
 #app:has(.r-edit.on) .roster-list{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -17,13 +17,13 @@
    Two columns only while every name fits (render adds hw-lt-long otherwise). Our players keep their red mark. PC unchanged. */
 @media(max-width:699px){
   #app .hw-leaders .fx-pls{gap:6px}
-  #app .hw-leaders .fx-pl{box-sizing:border-box;width:100%;padding:6px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)}
+  #app .hw-leaders .fx-pl{box-sizing:border-box;width:100%;padding:6px 8px;border-radius:var(--r);background:var(--panel2);border:1px solid var(--line)}
   #app .hw-lt{gap:4px 8px}
   #app .hw-lt .hw-lr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"c c c" "f n v";align-items:center;column-gap:6px;row-gap:0;padding:4px 6px}
   #app .hw-lt .hw-lr>i{grid-area:c;font-size:var(--ui-caption);color:var(--muted);font-style:normal;line-height:16px}
   #app .hw-lt .hw-lr>.hw-lr-f{grid-area:f;display:block}
   #app .hw-lt .hw-lr>b{grid-area:n;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #app .hw-lt .hw-lr>.badge{grid-area:f;align-self:end;justify-self:end;width:13px!important;height:13px!important;margin:0 -3px -2px 0;z-index:1;border-radius:50%;background:var(--panel)}
+  #app .hw-lt .hw-lr>.badge{grid-area:f;align-self:end;justify-self:end;width:var(--badge-mini)!important;height:var(--badge-mini)!important;margin:0 -3px -2px 0;z-index:1;border-radius:50%;background:var(--panel)}
   #app .hw-lt .hw-lr>em{grid-area:v;justify-self:end;text-align:right}
   #app .hw-lt.hw-lt-long{grid-template-columns:minmax(0,1fr)}
 }

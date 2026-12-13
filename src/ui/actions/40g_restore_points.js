@@ -145,10 +145,11 @@ Object.assign(A,{
   async rpNow(){
     if(!G)return;
     const n=curSlot(), g=G;
-    if(!await saveCurrentConfirmed())return rpMessage('현재 진행을 저장하지 못해 복원 지점을 남기지 않았습니다.');
-    const z=await sbCommitted(n);
-    if(g!==G||n!==curSlot()||!z)return rpMessage('진행 또는 슬롯이 바뀌었습니다. 다시 시도하세요.');
-    const snapshot=unpack(z.body);
+    // A second read of the slot could return another tab's more recent game.
+    const z=await saveCurrentSnapshot();
+    if(g!==G||n!==curSlot())return rpMessage('진행 또는 슬롯이 바뀌었습니다. 다시 시도하세요.');
+    if(!z)return rpMessage('현재 진행을 저장하지 못해 복원 지점을 남기지 않았습니다.');
+    const snapshot=z.game;
     const ok=await rpPut(n,z.body,snapshot,'직접');
     UI.rpMsg=ok?`${dstr(snapshot.day)} 시점을 복원 지점으로 남겼습니다.`:'복원 지점을 남기지 못했습니다. 저장 공간을 확인해 주세요.';
     render();

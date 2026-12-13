@@ -50,20 +50,33 @@ ${full?`<p class="small muted">${esc(GMT[g.trait].d)} ${esc(g.car)} · ${g.since
 function feedList(n){ const W=(G.wire||[]).filter(w=>['트레이드','루머','단장'].includes(w.k)).slice(0,n);
   return W.length?`<div class="feed">${W.map(w=>`<div class="fd"><span class="pill ${w.k==='트레이드'?'acc':w.k==='단장'?'warn':''}">${w.k}</span><span>${lk(w.t)}</span><i>${dsh(w.d)}</i></div>`).join('')}</div>`:'<p class="small muted">소식 없음</p>'; }
 /* 조건을 주고 스카우트 보고를 받는다 */
+// As in findPackages, a single shortlist reads the same rosters and league
+// slots for every proposed swap. Release both caches before render or a deal.
+function requestTradeReport(c){
+  const own=!_rosM;
+  if(own)rosterMemoOn();
+  try{return slotsHold(()=>recruitReport(c));}
+  finally{if(own)rosterMemoOff();}
+}
 function recCard(){ const c=Object.assign({k:'SS',type:'now',age:'',sal:''},UI.rec||{}); const R=UI._rec;
   const sel=(f,l,opts)=>`<label>${l}<select data-a="recF" data-v="${f}" aria-label="영입 요청 ${l}">${opts.map(([v,t])=>`<option value="${esc(v)}"${String(c[f])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const form=`<div class="row trade-rec-form">${sel('k','포지션',PSLOTS.filter(k=>k!=='DH').map(k=>[k,SLOTK[k]]))}${sel('type','선수 유형',Object.entries(RTYPE))}${sel('age','나이',[['','나이 무관'],['30','30세 이하'],['26','26세 이하'],['23','23세 이하']])}${sel('sal','연봉',[['','연봉 무관'],['1000','10억 이하'],['500','5억 이하'],['300','3억 이하']])}<button class="btn small primary" data-a="rqGo">보고 받기</button></div>`;
-  let body=''; if(R){ const pm=id=>{ const q=G.players[id]; return q?pMini(q):''; };
+  const form=`<div class="row trade-rec-form">${sel('k','포지션',PSLOTS.filter(k=>k!=='DH').map(k=>[k,SLOTK[k]]))}${sel('type','선수 유형',Object.entries(RTYPE))}${sel('age','나이',[['','나이 무관'],['30','30세 이하'],['26','26세 이하'],['23','23세 이하']])}${sel('sal','연봉',[['','연봉 무관'],['1000','10억 이하'],['500','5억 이하'],['300','3억 이하']])}<button class="btn small primary" data-a="rqGo" aria-live="polite">보고 받기</button></div>`;
+  let body=''; if(R){ const pm=id=>{ const q=G.players[id]; return q?tradePlayerRow(q):''; };
     body=R.list.length?`<div class="dealg">${R.list.map((x,i)=>{ const p=G.players[x.id]; if(!p)return ''; const push=x.push&&G.players[x.push], blk=x.blk&&G.players[x.blk];
       return `<div class="deal"><div class="deal-h"><b>${SLOTK[x.k]} · ${RTYPE[R.type]}</b><span class="small muted">${esc(tshort(x.tid))}</span></div>
-        <div class="deal-b"><div><span class="eyebrow">후보</span>${pMini(p)}</div>${x.give.length?`<div><span class="eyebrow">상대가 원하는 선수</span>${x.give.map(pm).join('')}</div>`:''}</div>
+        <div class="deal-b"><div><span class="eyebrow">후보</span>${tradePlayerRow(p)}</div>${x.give.length?`<div><span class="eyebrow">상대가 원하는 선수</span>${x.give.map(pm).join('')}</div>`:''}</div>
         <ul class="rec-w">${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}<li>${esc(x.cost)}</li>${push?`<li>밀려나는 선수: ${esc(push.name)}(${posLabel(push)})</li>`:''}${blk?`<li class="warn">자리가 막힐 수 있는 유망주: ${esc(blk.name)}(${blk.age}세)</li>`:''}</ul>
-        <div class="row">${R.open&&x.give.length?`<button class="btn small primary" data-a="tsugGo" data-v="r:${i}">이 조건으로 제안</button><button class="btn small" data-a="tsugEdit" data-v="r:${i}">조건 고치기</button>`:''}<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관찰 중':'☆ 관찰 명단'}</button></div></div>`; }).join('')}</div>${R.open?'':'<p class="small muted">트레이드 기간이 아니라 관찰 명단에만 올릴 수 있습니다.</p>'}`
-      :`<p class="small">${esc(R.hint)}</p>`; }
-  return `<section class="card"><div class="row between"><h2 class="sec">스카우트에게 영입 요청</h2>${R?`<span class="small muted">우리 ${SLOTK[R.k]} 리그 ${R.rank}위</span>`:''}</div>${form}${body}</section>`; }
+        <div class="row">${R.open&&x.give.length?`<button class="btn small primary" data-a="tsugGo" data-v="r:${i}">이대로 제안</button><button class="btn small" data-a="tsugEdit" data-v="r:${i}">조건 고치기</button>`:''}<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관찰 중':'☆ 관찰 명단'}</button></div></div>`; }).join('')}</div>${R.open?'':'<div class="trade-availability" role="status">트레이드 기간이 아니라 관찰 명단에만 올릴 수 있습니다.</div>'}`
+      :emptyState(esc(R.hint||'현재 조건에 맞는 후보가 없습니다.')); }
+  return `<section class="card trade-packages"><div class="row between"><h2 class="sec">스카우트에게 영입 요청</h2>${R?`<span class="small muted">우리 ${SLOTK[R.k]} 리그 ${R.rank}위</span>`:''}</div>${form}${body}</section>`; }
 /* Task navigation stays in the shell; narrower views use the same native select on PC and phones. */
 function tradeModeSelect(key,cur,label,opts){return `<label class="trade-mode-select">${label}<select data-list-action="itab" aria-label="${esc(label)}">${opts.map(([k,l])=>`<option value="${key}:${k}"${cur===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`;}
-function tradeDraftLink(){const tr=UI.trade||{},n=(tr.give||[]).length+(tr.get||[]).length;return `<button class="btn small" data-a="go" data-v="trade:table">${n?'협상 작업안 계속':'상대 구단부터 협상'}${n?` · 선수 ${n}명`:''}</button>`;}
+function tradeDraftLink(){
+  const tr=UI.trade||{},n=(tr.give||[]).length+(tr.get||[]).length;
+  const label=n?`협상 작업안 계속 · 선수 ${n}명`:'상대 구단부터 협상';
+  const short=n?`협상 계속 · ${n}명`:'구단별 협상';
+  return `<button class="btn small" data-a="go" data-v="trade:table" title="${label}">${fmOn()?label:navIco('swap')+short}</button>`;
+}
 function tcMarket(){const open=tradeOpen(),mode=(UI.it||{}).mkv||'find',cur=['find','listed','sug','req','sell','news'].includes(mode)?mode:'find';
  if(cur==='sell')return tcSell(); /* Old saved modes still open the same player selection. */
  const view=cur;
@@ -73,12 +86,24 @@ function tcMarket(){const open=tradeOpen(),mode=(UI.it||{}).mkv||'find',cur=['fi
  if(view==='req')return bar+recCard();
  if(view==='news')return bar+csec('시장 소식',feedList(14));
  const L=open?tradeSuggest(false):[];UI._tsug=L;
- return bar+deadlineBanner(1)+`<section class="card"><div class="row between"><h2 class="sec">추천 트레이드</h2><button class="btn small" data-a="itab" data-v="mkv:req">포지션 지정</button>${open?'<button class="tc-i" data-a="tsugMore">새 추천</button>':''}</div>${UI.deskMsg?`<div class="note ${UI.deskOk?'':'bad'}">${esc(UI.deskMsg)}</div>`:''}${!open?'<p class="small">트레이드 기간 아님</p>':L.length?`<div class="dealg">${L.map((x,i)=>dealCard(x,i,'d')).join('')}</div>`:'<p class="small">추천 없음 · 검색이나 포지션을 지정해 보세요.</p>'}</section>`;
+ return bar+deadlineBanner(1)+`<section class="card trade-packages"><div class="row between"><h2 class="sec">추천 트레이드</h2><button class="btn small" data-a="itab" data-v="mkv:req">포지션 지정</button>${open?'<button class="tc-i" data-a="tsugMore">새 추천</button>':''}</div>${UI.deskMsg?`<div class="note ${UI.deskOk?'':'bad'}">${esc(UI.deskMsg)}</div>`:''}${!open?emptyState('지금은 트레이드 기간이 아닙니다.'):L.length?`<div class="dealg">${L.map((x,i)=>dealCard(x,i,'d',tradePlayerRow)).join('')}</div>`:emptyState('추천할 선수가 없습니다. 선수를 검색하거나 포지션을 지정해 보세요.')}</section>`;
 }
 function tcSell(){const cur=(UI.it||{}).tsv==='listed'?'listed':'value';return `<div class="trade-back trade-task-tools">${tradeModeSelect('tsv',cur,'우리 선수 보기',[['value','제안할 선수 고르기'],['listed','우리 매물 관리']])}${tradeDraftLink()}</div>`+(cur==='listed'?blockCenter('mine'):tcFind('sell'));}
 const FIND_PK=['velo','stf','ctl','sta'], FIND_BK=['con','pow','eye','spd','def'], FIND_RK=['stf','ctl','sta','con','pow','eye','spd','def'];
 const FIND_SORTS=[['cur','현재 능력'],['war','WAR'],['stat','성적(OPS·평균자책)'],['ofp','잠재력'],['young','어린 순'],['sal','연봉 낮은 순'],['velo','투수 · 구속'],['stf','투수 · 구위'],['ctl','투수 · 제구'],['sta','투수 · 체력'],['con','타자 · 컨택'],['pow','타자 · 파워'],['eye','타자 · 선구안'],['spd','타자 · 주루'],['def','타자 · 수비']];
 function tradeListSize(){return fmOn()?18:10;} // 목록은 실제 패널 안에서 스크롤하고 페이지 조작은 아래에 고정한다.
+/* All trade cards use the same profile target. Keep actions and explanations
+   outside it so that neither their width nor their tap area moves the rating. */
+function tradePersonLine(id,body){
+  return `<div class="trade-result"${rowTap('player',id)}><span class="pm">${body}</span><span class="rt-go" aria-hidden="true">›</span></div>`;
+}
+function tradePlayerRow(p,{afterAge='',note=''}={}){
+  const club=p.team==null?'':`<span class="trade-result-club">${badge(p.team,16)}${esc(tshort(p.team))}</span>`;
+  return tradePersonLine(p.id,pMiniBody(p,club,tradeTags(p)+note,afterAge));
+}
+function tradeSellActions(p){
+  return `<div class="trade-sell-actions"><button class="btn small" data-a="findMine" data-v="${p.id}">시장 가치</button><button class="btn small" data-a="toTradeGive" data-v="${p.id}">협상에 담기</button></div>`;
+}
 function tcFind(mode="buy"){ const tg=UI.findT&&G.players[UI.findT]&&G.players[UI.findT].team!=null&&G.players[UI.findT].team!==G.user?G.players[UI.findT]:null;
   const mine=UI.findM&&G.players[UI.findM]&&G.players[UI.findM].team===G.user?G.players[UI.findM]:null; const open=tradeOpen();
   const pf=UI.findPos||'all';
@@ -86,19 +111,38 @@ function tcFind(mode="buy"){ const tg=UI.findT&&G.players[UI.findT]&&G.players[U
   const fval=p=>{ const h=curLine(p); if(fs==='war')return h?wOf(h,p):-9; if(fs==='stat')return h?(p.isP?(h.outs>=30?-pRate(h).era:-99):(h.pa>=50?bRate(h).ops:-1)):-99; if(fs==='ofp'){const r=scoutReport(p);return r.ofp??r.cur;} if(fs==='young')return -p.age*100+(ovrSeen(p)??0); if(fs==='sal')return -p.sal; if(fs==='velo')return veloOf(p); if(FIND_RK.includes(fs)){ if(ovrMine(p))return p.r[fs]; const v=rTool(scoutReport(p),fs); return v??-1; } return ovrSeen(p)??-1; }; /* owner 12-12: other clubs' players sort by what our scouts see, not the true rating */
   const nm='', am=+(UI.findAge||0), sm=+(UI.findSal||0), mf=UI.findMil||'all'; const milOk=p=>mf==='all'||milState(p).k===mf;
   const pool0=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.foreign&&!p.ys&&!(p.joinY>G.year)&&(!nm||p.name.includes(nm))&&(ft==='all'||p.team===+ft)&&(nm||pf==='all'||pSlot(p)===pf||(!p.isP&&subsOf(p).includes(pf)))&&(!am||p.age<=am)&&(!sm||p.sal<=sm)&&milOk(p)&&(!FIND_PK.includes(fs)||p.isP)&&(!FIND_BK.includes(fs)||!p.isP)&&tradeFindOk(p,nm,true)).map(p=>({p,v:fval(p)})).sort((a,b)=>b.v-a.v).map(x=>x.p); const pool=pool0.filter(p=>tradeFindOk(p,nm)), nHid=pool0.length-pool.length; UI._findPool=pool; /* 조건에 맞는 선수 전부(예전에는 상위 24명만) */ /* 이름을 넣으면 포지션 필터와 상관없이 찾는다 */
-  /* owner 12-05: too many filters. Always shown: 포지션·구단·정렬·트레이드 블록(was "매물"); 나이·연봉·병역·트레이드 불가 sit behind 상세 조건 (open by itself while one is set) */ const nMore=[am,sm].filter(v=>+v).length+(mf!=='all'?1:0)+(UI.findNT==='show'?1:0), findMore=!!UI.findMore||nMore>0;
-  const fbar=filterBar({id:'tfind',inline:true,cls:'trade-fbar',groups:[{l:'포지션',k:'findPos',cur:pf,def:'all',opts:[['all','전체'],...PSLOTS.filter(k=>k!=='DH').map(k=>[k,SLOTS_S[k]])]},{l:'구단',k:'findTeam',cur:ft,def:'all',opts:[['all','전체'],...G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,esc(tnick(t.id))])]},{l:'정렬',k:'findSort',cur:fs,def:'cur',opts:FIND_SORTS},{l:'매물',k:'findBlk',cur:UI.findBlk==='blk'?'blk':'all',def:'all',opts:[['all','매물 여부 무관'],['blk','매물·급매만']]},...(findMore?[{l:'나이',k:'findAge',cur:am,def:0,opts:[[0,'전체'],[23,'23세 이하'],[26,'26세 이하'],[29,'29세 이하']]},{l:'연봉',k:'findSal',cur:sm,def:0,opts:[[0,'전체'],[100,'1억 이하'],[300,'3억 이하'],[500,'5억 이하']]},{l:'병역',k:'findMil',cur:mf,def:'all',opts:[['all','전체'],['done','군필·면제'],['svc','복무 중·입대 예정'],['free','미필']]},{l:'트레이드 불가',k:'findNT',cur:UI.findNT==='show'?'show':'hide',def:'hide',opts:[['hide','숨김'],['show','포함']]}]:[])],extra:`<button type="button" class="tc-i" data-a="findMore">${findMore?'상세 조건 접기':'상세 조건'+(nMore?' '+nMore:'')}</button>`});
+  /* 처음에는 적용한 상세 조건을 펼친다. 직접 접어도 조건과 초기화 대상은 남겨 둔다. */
+  const nMore=[am,sm].filter(v=>+v).length+(mf!=='all'?1:0)+(UI.findNT==='show'?1:0), findMore=UI.findMore??(nMore>0);
+  const wide=fmOn(), compact=!wide&&innerHeight<500&&innerWidth>innerHeight;
+  const more=`<button type="button" class="tc-i" data-a="findMore" data-v="${findMore?'close':'open'}" aria-expanded="${findMore}">${findMore?'상세 조건 접기':'상세 조건'+(nMore?' '+nMore:'')}</button>`;
+  const fbar=filterBar({id:'tfind',inline:true,cls:'trade-fbar',reset:wide||compact?undefined:false,
+    quick:compact?0:undefined,side:compact?`<span class="trade-brief" role="status">검색 결과 <b>${pool.length}명</b>${nHid?hiI(`트레이드 불가 ${nHid}명 숨김`):''}</span>`:'',
+    inlineLimit:findMore?undefined:4,groups:[{l:'포지션',k:'findPos',cur:pf,def:'all',opts:[['all','전체'],...PSLOTS.filter(k=>k!=='DH').map(k=>[k,SLOTS_S[k]])]},{l:'구단',k:'findTeam',cur:ft,def:'all',opts:[['all','전체'],...G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,esc(tnick(t.id))])]},{l:'정렬',k:'findSort',cur:fs,def:'cur',opts:FIND_SORTS},{l:'매물',k:'findBlk',cur:UI.findBlk==='blk'?'blk':'all',def:'all',opts:[['all','매물 여부 무관'],['blk','매물·급매만']]},{l:'나이',k:'findAge',cur:am,def:0,opts:[[0,'전체'],[23,'23세 이하'],[26,'26세 이하'],[29,'29세 이하']]},{l:'연봉',k:'findSal',cur:sm,def:0,opts:[[0,'전체'],[100,'1억 이하'],[300,'3억 이하'],[500,'5억 이하']]},{l:'병역',k:'findMil',cur:mf,def:'all',opts:[['all','전체'],['done','군필·면제'],['svc','복무 중·입대 예정'],['free','미필']]},{l:'트레이드 불가',k:'findNT',cur:UI.findNT==='show'?'show':'hide',def:'hide',opts:[['hide','숨김'],['show','포함']]}],extra:wide?more:''});
   const fk=(UI.findBlk==='blk'?'b':'')+(UI.findNT==='show'?'s':''); const fsShow=UI.findBlk==='blk'?'매물 ':'';
   let A='';
   if(tg){ const pk=open?findPackages(tg.id):[]; UI._find=pk.map(g=>({k:pSlot(tg),id:tg.id,tid:tg.team,give:g,rank0:slotRanks(G.user)[pSlot(tg)]?slotRanks(G.user)[pSlot(tg)].rank:null}));
-    A=`<section class="card"><div class="row between"><h2 class="sec">${esc(tg.name)}을(를) 얻으려면</h2><button class="tc-i" data-a="findT" data-v="">다른 선수</button></div>${pMini(tg)}<p class="small muted">${badge(tg.team,14)} ${esc(tname(tg.team))} · ${esc(needText(tg.team))}</p>
-      ${!open?'<p class="small muted">트레이드 기간 아님</p>':UI._find.length?`<div class="dealg">${UI._find.map((x,i)=>dealCard(x,i,'f')).join('')}</div>`:'<p class="small muted">맞출 수 있는 조합 없음</p>'}</section>`; }
-  else A=`<section class="card" aria-label="선수 찾기">${fbar}<p class="small muted">조건에 맞는 ${fsShow}${pool.length}명 · ${esc((FIND_SORTS.find(x=>x[0]===fs)||FIND_SORTS[0])[1])} 순${FIND_PK.includes(fs)?' (투수만)':FIND_BK.includes(fs)?' (야수만)':''}${nHid?` · 트레이드 불가 ${nHid}명 숨김`:''}</p>${(()=>{ const P=pager('find'+ft+pf+fs+fk,pool,tradeListSize()); return `${fmOn()?findTable(P.items):`<div class="fl" data-pg="${'find'+ft+pf+fs+fk}">${P.items.map(p=>`<div class="flr"${rowTap('player',p.id)}>${rowQuiet(pMini(p))}<span class="small muted">${badge(p.team,14)} ${tshort(p.team)}${tradeTags(p)}</span><span class="rt-go" aria-hidden="true">›</span></div>`).join('')}</div>`}${P.bar}`; })()}</section>`;
+    A=`<section class="card trade-packages"><div class="row between"><h2 class="sec">${esc(tg.name)}을(를) 얻으려면</h2><button class="tc-i" data-a="findT" data-v="">다른 선수</button></div>${tradePlayerRow(tg)}<p class="small muted">${esc(needText(tg.team))}</p>
+      ${!open?emptyState('지금은 트레이드 기간이 아닙니다.'):UI._find.length?`<div class="dealg">${UI._find.map((x,i)=>dealCard(x,i,'f',tradePlayerRow)).join('')}</div>`:emptyState('현재 조건에 맞는 조합이 없습니다.')}</section>`; }
+  else {
+    const summary=`조건에 맞는 ${fsShow}${pool.length}명 · ${esc((FIND_SORTS.find(x=>x[0]===fs)||FIND_SORTS[0])[1])} 순${FIND_PK.includes(fs)?' (투수만)':FIND_BK.includes(fs)?' (야수만)':''}${nHid?` · 트레이드 불가 ${nHid}명 숨김`:''}`;
+    const P=pager('find'+ft+pf+fs+fk,pool,tradeListSize());
+    const reset=UI._fbar.tfind.length?'<button type="button" class="tc-i" data-a="fbarReset" data-v="tfind">초기화</button>':'';
+    const info=compact?'':wide?`<p class="small muted">${summary}</p>`:`<div class="trade-find-meta">
+      <span role="status" aria-label="${esc(summary)}">${fsShow||'검색 결과 '}<b>${pool.length}명</b></span>
+      ${nHid?`<button type="button" class="hi-i" data-tip="${esc(summary)}" aria-label="트레이드 불가 ${nHid}명 숨김">?</button>`:''}
+      <div>${reset}${more}</div></div>`;
+    const list=wide?findTable(P.items):`<div class="fl trade-results" data-pg="find${ft}${pf}${fs}${fk}">${P.items.map(p=>tradePlayerRow(p)).join('')}</div>`;
+    A=`<section class="card trade-finder" aria-label="선수 찾기">${fbar}${info}${list}${P.bar}</section>`;
+  }
   let B='';
   if(mine){ const L=open?marketFor(mine.id):[]; UI._mkt=L;
-    B=`<section class="card"><div class="row between"><h2 class="sec">${esc(mine.name)}의 시장 가치</h2><button class="tc-i" data-a="findMine" data-v="">다른 선수</button></div>${pMini(mine)}<div class="row"><button class="btn small" data-a="toTradeGive" data-v="${mine.id}">협상 작업안에 담기</button><span class="small muted">상대 구단과 조건을 직접 고를 수 있습니다.</span></div>
-      ${!open?'<p class="small muted">트레이드 기간 아님</p>':L.length?L.map((x,i)=>`<div class="mko"><div class="mko-h">${gmAv(x.tid)}<b>${badge(x.tid,14)} ${esc(tshort(x.tid))}</b><span class="small muted">${esc(GMT[gmOf(x.tid).trait].l)}</span></div><div class="mko-b">${x.give.map(id=>pMini(G.players[id])).join('')}</div>${dealMoney([mine.id],x.give)}<div class="row mko-act"><button class="btn small" data-a="mktEdit" data-v="${i}">조건 고치기</button><button class="btn small primary" data-a="mktGo" data-v="${i}">이 조건으로 제안</button></div></div>`).join(''):'<p class="small muted">원하는 구단 없음</p>'}</section>`; }
-  else B=`<section class="card"><h2 class="sec">제안할 우리 선수</h2><p class="small muted">가치 확인 · 협상안에 담기</p>${(()=>{ const P=pager('mval',domestic(G.user).filter(p=>!p.ys&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)),innerWidth<700?tradeListSize():8); return `<div class="fl" data-pg="mval">${P.items.map(p=>`<div class="flr trade-sell-row"${rowProxy()}>${pMini(p)}<span class="small muted"><i class="tsr-sal">${money(p.sal)}</i>${tradeTags(p)}</span><div class="trade-sell-actions"><button class="btn small" data-a="findMine" data-v="${p.id}" data-rowgo>시장 가치</button><button class="btn small" data-a="toTradeGive" data-v="${p.id}">협상에 담기</button></div></div>`).join('')}</div>${P.bar}`; })()}</section>`;
+    B=`<section class="card trade-packages"><div class="row between"><h2 class="sec">${esc(mine.name)}의 시장 가치</h2><button class="tc-i" data-a="findMine" data-v="">다른 선수</button></div>${tradePlayerRow(mine)}<div class="row"><button class="btn small" data-a="toTradeGive" data-v="${mine.id}">협상에 담기</button><span class="small muted">상대 구단과 조건을 직접 고릅니다.</span></div>
+      ${!open?emptyState('지금은 트레이드 기간이 아닙니다.'):L.length?L.map((x,i)=>`<div class="mko"><div class="mko-h">${gmAv(x.tid)}<b>${badge(x.tid,14)} ${esc(tshort(x.tid))}</b><span class="small muted">${esc(GMT[gmOf(x.tid).trait].l)}</span></div><div class="mko-b">${x.give.map(id=>tradePlayerRow(G.players[id])).join('')}</div>${dealMoney([mine.id],x.give)}<div class="row mko-act"><button class="btn small" data-a="mktEdit" data-v="${i}">조건 고치기</button><button class="btn small primary" data-a="mktGo" data-v="${i}">이 조건으로 제안</button></div></div>`).join(''):emptyState('현재 이 선수를 원하는 구단이 없습니다.')}</section>`; }
+  else {
+    const P=pager('mval',domestic(G.user).filter(p=>!p.ys&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)),tradeListSize());
+    const list=wide?findTable(P.items,tradeSellActions):`<div class="fl trade-results" data-pg="mval">${P.items.map(p=>`<div class="trade-sell-row">${tradePlayerRow(p)}${tradeSellActions(p)}</div>`).join('')}</div>`;
+    B=`<section class="card trade-finder" aria-label="제안할 우리 선수">${list}${P.bar}</section>`;
+  }
   return (UI.deskMsg?`<div class="note ${UI.deskOk?'':'bad'}">${esc(UI.deskMsg)}</div>`:'')+(mode==='sell'?B:A); }
 function tcGms(){ return `<section class="card"><div class="row between"><h2 class="sec">상대 단장</h2><span class="small muted">안부 연락 2주 1회 · 식사 한 달 1회</span></div>${UI.gmMsg?`<div class="note">${esc(UI.gmMsg)}</div>`:''}${(()=>{ const L=G.teams.filter(t=>t.id!==G.user), P=innerWidth<700?pager('gms',L,1):{items:L,bar:''}; /* PC는 아홉 구단 단장을 한 칸에 모두(넓으면 한 화면, 좁으면 칸 안 스크롤, 카페 11-18). 휴대폰만 한 명씩 넘긴다 */ return `<div class="gmg" data-pg="gms">${P.items.map(t=>gmCard(t,true)).join('')}</div>${P.bar}`; })()}</section>`; }
 /* 당시 추가 대가는 선수 이름 보관 배열의 꼬리와 명시된 현금을 함께 읽는다. 지명권 없이 지급한 현금도 표시한다. */
@@ -110,19 +154,34 @@ function tcReport(){ const my=(G.trades||[]).filter(t=>t.gi).slice().reverse(); 
   <section class="card"><div class="row between"><h2 class="sec">리그 트레이드</h2><button class="btn small" data-a="go" data-v="trade:hist">역대 트레이드 전체</button></div>${lg?`<div class="feed">${lg}</div>`:'<p class="small muted">아직 없습니다.</p>'}</section>`; }
 /* 역대 트레이드(owner 12-09): every trade of the save (ours, AI-AI, archived), filter by league / our club / one club and by season.
    Rows come from tradeHistRows (engine 09b_trade_archive): WAR is tradeReport's basis, the side ahead by 0.5+ WAR is marked. Paged inside the panel */
-function trhItems(s){ const P=s.get.map(o=>{ const open=o.id!=null&&(G.players[o.id]||(G.arch&&G.arch[o.id])); const n=esc(o.n)+(o.dr?' <i class="small muted">(지명)</i>':'')+(()=>{ try{ const q=open; if(!q||!q.r)return ''; return `<span class="trh-po small muted" title="포지션 · 현재 종합 능력(다른 구단 선수는 스카우트 추정)"> ${esc(posLabel(q))} · <b class="num">${G.players[o.id]===q&&!q.retired?dvSeen(q):dv(ovr(q))}</b></span>`; }catch(e){ return ''; } })(); /* owner 12-10: position + overall next to each name */ return open?`<button type="button" class="trh-p" data-a="player" data-v="${o.id}">${n}</button>`:`<span class="trh-p">${n}</span>`; });
+function trhItems(s){
+  const P=s.get.map(o=>{
+    const q=o.id!=null&&(G.players[o.id]||G.arch?.[o.id]);
+    const name=esc(o.n)+(o.dr?' <i class="small muted">(지명)</i>':'');
+    if(!q)return `<span class="trh-p">${name}</span>`;
+    if(!q.r)return `<button type="button" class="trh-p" data-a="player" data-v="${o.id}">${name}</button>`;
+    const active=G.players[o.id]===q&&!q.retired;
+    const desc=`<span class="pm-heading"><b>${name}</b></span><i class="trh-po">${esc(posLabel(q))}${active?'':' · 은퇴'}</i>`;
+    // dvSeen and dv already use the selected scale. Only color the displayed number.
+    const value=active?dvSeen(q):dv(ovr(q));
+    const score=typeof value==='number'?ratingChip(value):`<b class="rc q">${esc(String(value))}</b>`;
+    return tradePersonLine(o.id,pMiniLayout(q,desc,score));
+  });
   const X=(s.ex||[]).map(x=>`<span class="trh-x">${esc(x)}</span>`); return P.concat(X).join('')||'<span class="small muted">없음</span>'; }
 function trhRow(r){ const me=G.unemp?null:G.user;
-  const side=s=>`<div class="trh-s${r.win===s.t?' win':''}${s.t===me?' me':''}"><div class="trh-sh">${badge(s.t,16)}<b>${esc(tshort(s.t))}</b>${r.win===s.t?'<span class="pill good trh-w">이득</span>':''}<span class="trh-war num${s.war==null?'':s.war>=.5?' up':s.war<=-.5?' dn':''}">${s.war==null?'-':(s.war>=0?'+':'')+s.war.toFixed(1)} WAR</span></div><div class="trh-g"><span class="trh-l">받음</span>${trhItems(s)}</div></div>`;
+  const side=s=>`<div class="trh-s${r.win===s.t?' win':''}${s.t===me?' me':''}"><div class="trh-sh">${badge(s.t,16)}<b>${esc(tshort(s.t))}</b><span class="trh-l">받음</span>${r.win===s.t?'<span class="pill good trh-w">이득</span>':''}<span class="trh-war num${s.war==null?'':s.war>=.5?' up':s.war<=-.5?' dn':''}">${s.war==null?'-':(s.war>=0?'+':'')+s.war.toFixed(1)} WAR</span></div><div class="trh-g">${trhItems(s)}</div></div>`;
   return `<article class="trh-r"><header class="trh-h"><span class="num">${r.y}${r.d!=null?' '+esc(dmd(r.d)):''}</span>${r.tri?'<span class="pill acc">삼각 트레이드</span>':''}${r.src==='u'?'<span class="pill">우리 거래</span>':''}${(r.tags||[]).map(t=>`<span class="pill">${esc(t)}</span>`).join('')}${r.grade?`<span class="grade g${r.grade}" title="거래 당시 언론 평점">${r.grade}</span>`:''}<span class="trh-res small muted">${r.win!=null?esc(tshort(r.win))+' 이득':r.gap>=0?'비슷':''}</span></header><div class="trh-b">${r.sides.map(side).join('')}</div></article>`; }
 function tcHist(){ const f=Object.assign({c:'all',y:'all',s:'new'},UI.trh||{}); if(G.unemp&&f.c==='me')f.c='all'; const all=tradeHistRows(); const yrs=[...new Set(all.map(r=>r.y))].sort((a,b)=>b-a); if(f.y!=='all'&&!yrs.includes(+f.y))f.y='all';
   const rows=tradeHistFilter(all,f);
   const fbar=filterBar({id:'trh',inline:true,cls:'trh-fbar',groups:[{l:'구단',a:'trhF',vp:'c:',cur:f.c,def:'all',opts:[['all','전체 리그'],...(G.unemp?[]:[['me','우리 구단']]),...G.teams.filter(t=>G.unemp||t.id!==G.user).map(t=>[t.id,esc(tnick(t.id))])]},{l:'시즌',a:'trhF',vp:'y:',cur:f.y,def:'all',opts:[['all','전체 시즌'],...yrs.map(y=>[y,y+'년'])]},{l:'정렬',a:'trhF',vp:'s:',cur:f.s,def:'new',opts:[['new','최신순'],['war','WAR 차이 큰 순']]}]});
   const P=pager('trh:'+f.c+':'+f.y+':'+f.s,rows,fmOn()?12:8);
-  return `<section class="card trh-card" aria-label="역대 트레이드">${fbar}<div class="trh-sum"><b>${rows.length}건</b><span>WAR: 거래 뒤 받은 구단에서 낸 1군 기록(은퇴 선수 포함)</span>${hiI('받은 선수가 그 구단에 있는 동안 낸 1군 WAR입니다. 거래한 해는 거래 뒤 기록만 셉니다. 받은 지명권은 그 지명권으로 뽑은 선수의 기록을 셉니다. 0.5 이상 앞선 쪽을 이득으로 표시합니다.')}</div>${rows.length?`<div class="trh-list" data-pg="trh">${P.items.map(trhRow).join('')}</div>${P.bar}`:'<p class="small muted">조건에 맞는 트레이드가 없습니다.</p>'}</section>`; }
+  return `<section class="card trh-card" aria-label="역대 트레이드">${fbar}<div class="trh-sum"><b>${rows.length}건</b><span>거래 후 1군 WAR · 현재 능력</span>${hiI('받은 선수가 그 구단에 있는 동안 낸 1군 WAR입니다. 은퇴 선수도 포함합니다. 능력치는 현재 평가이며 타 구단 선수는 스카우트 추정치입니다. 거래한 해는 거래 뒤 기록만 셉니다. 받은 지명권은 그 지명권으로 뽑은 선수의 기록을 셉니다. 0.5 이상 앞선 쪽을 이득으로 표시합니다.')}</div>${rows.length?`<div class="trh-list" data-pg="trh">${P.items.map(trhRow).join('')}</div>${P.bar}`:'<p class="small muted">조건에 맞는 트레이드가 없습니다.</p>'}</section>`; }
 function tradeCenter(){faCelebrate();const s=curSub('trade'),BODY={block:()=>blockCenter('off'),market:tcMarket,sell:tcSell,fa:faCenter,find:()=>tcFind('buy'),table:tradeView,offers:()=>blockCenter('off'),gms:tcGms,report:tcReport,hist:tcHist};
- const tools=s==='block'?`<details class="trade-extra"><summary>거래 기록·시장 소식</summary><div class="trade-extra-menu"><button class="btn small" data-a="go" data-v="trade:report">거래 기록</button><button class="btn small" data-a="go" data-v="trade:hist">역대 트레이드</button><button class="btn small" data-a="tradeNews">시장 소식</button></div></details>`:'';
- const extra=s==='table'?`<div class="trade-back trade-draft-heading"><b>협상 작업안</b><span class="small muted">선수·현금·지명권을 골라 제안</span><button class="btn small" data-a="go" data-v="trade:sell">우리 선수 고르기</button></div>`:s==='gms'||s==='report'||s==='hist'?`<div class="trade-back"><button class="btn small" data-a="go" data-v="trade:${s==='gms'?'table':'block'}">‹ ${s==='gms'?'협상 작업안으로':'받은 제안으로'}</button><b>${s==='gms'?'상대 단장':s==='hist'?'역대 트레이드':'거래 기록'}</b>${s==='report'?'<button class="btn small" data-a="go" data-v="trade:hist">역대 트레이드</button>':s==='hist'?'<button class="btn small" data-a="go" data-v="trade:report">우리 성적표</button>':''}</div>`:s==='block'||s==='offers'?`<div class="trade-back trade-task-tools"><button class="btn small" data-a="itab" data-v="blkv:mine">우리 매물 관리</button>${tools}</div>`:'';
+ const tools=s==='block'||s==='offers'?moreMenu([
+   {a:'go',v:'trade:report',l:'우리 성적표'},
+   {a:'tradeNews',l:'시장 소식'}
+ ],{label:'성적표·시장 소식',cls:'trade-extra',ico:'<span>성적표·시장 소식</span>'+MM_CHEV}):'';
+ const extra=s==='table'?`<div class="trade-back trade-draft-heading"><b>협상 작업안</b><span class="small muted">선수·현금·지명권을 골라 제안</span><button class="btn small" data-a="go" data-v="trade:sell">우리 선수 고르기</button></div>`:s==='gms'||s==='report'||s==='hist'?`<div class="trade-back trade-history-tools"><button class="btn small" data-a="go" data-v="trade:${s==='gms'?'table':'block'}">‹ ${s==='gms'?'협상 작업안으로':'받은 제안으로'}</button><b>${s==='gms'?'상대 단장':s==='hist'?'역대 트레이드':'우리 성적표'}</b>${s==='report'?'<button class="btn small" data-a="go" data-v="trade:hist">역대 트레이드</button>':s==='hist'?'<button class="btn small" data-a="go" data-v="trade:report">우리 성적표</button>':''}</div>`:s==='block'||s==='offers'?`<div class="trade-back trade-task-tools"><button class="btn small" data-a="itab" data-v="blkv:mine">우리 매물 관리</button>${tools}</div>`:'';
  return `<div class="trade-workspace" data-route="${s}">${subTabs('trade')}${extra}${s==='table'?deadlineBanner(1):''}${(BODY[s]||tcMarket)()}</div>`;
 }
 /* owner 12-02: no celebration popup after deals/picks (grades and fan lines felt tacky). The same content goes to the inbox as a press/fan report and a short toast confirms */
@@ -153,6 +212,6 @@ function unempNewsCard(){ const K=['FA','트레이드','이적','외국인','감
   const W=(G.wire||[]).filter(w=>K.includes(w.k)).slice(0,15); if(!W.length)return '';
   return `<section class="card"><div class="row between"><h2 class="sec">리그 소식</h2><span class="small muted">FA 이적·트레이드·감독·단장 인사</span></div><div class="list">${W.map(w=>`<div class="item">${w.tid!=null?badge(w.tid,20):''}<span class="pill">${esc(w.k)}</span><span class="small">${esc(w.t)}</span><span class="small muted">${dsh(w.d)}</span></div>`).join('')}</div></section>`; }
 /* PC 선수 찾기: FM 선수 검색처럼 한 줄 표(얼굴·이름·소속·포지션·나이·종합·잠재·올해 기록·연봉·계약·병역·협상) */
-function findTable(L){ const st=p=>{ const h=curLine(p); return !h?'<span class="muted">기록 없음</span>':yrTag(h)+' '+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)} · ${ipStr(h.outs)}이닝`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)} · ${h.hr||0}홈런`:'-')); };
-  return `<div class="tw fnd-w"><table class="fnd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>잠재력</th><th>기록</th><th>연봉</th><th>계약</th><th>병역</th><th></th></tr></thead><tbody>${L.map(p=>{ const rp=scoutReport(p), pot=rp.ofp==null?'?':`<span title="${esc(potTierP(rp,p).s)}">${potStars(potTierP(rp,p).st)}</span>`;
-    return `<tr${rowTap('player',p.id)}><td><span class="pm-n">${avImg(p)}<b>${esc(p.name)}</b></span>${tradeTags(p)}</td><td>${badge(p.team,16)} ${esc(tnick(p.team))}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td>${rchipG(rp.cur,rp.exact)}</td><td class="small">${pot}</td><td class="small">${st(p)}</td><td>${money(p.sal)}</td><td class="small">${esc(tContract(p))}</td><td class="small">${esc(milState(p).l)}</td><td class="rt-go" aria-hidden="true">›</td></tr>`; }).join('')}</tbody></table></div>`; }
+function findTable(L,actions){ const st=p=>{ const h=curLine(p); return !h?'<span class="muted">기록 없음</span>':yrTag(h)+' '+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)} · ${ipStr(h.outs)}이닝`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)} · ${h.hr||0}홈런`:'-')); };
+  return `<div class="tw fnd-w"><table class="fnd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>잠재력</th><th>기록</th><th>연봉</th><th>계약</th><th>병역</th><th data-tw-pin>${actions?'제안':''}</th></tr></thead><tbody>${L.map(p=>{ const rp=scoutReport(p), pot=rp.ofp==null?'?':`<span title="${esc(potTierP(rp,p).s)}">${potStars(potTierP(rp,p).st)}</span>`;
+    return `<tr${rowTap('player',p.id)}><td><span class="pm-n">${avImg(p)}<b>${esc(p.name)}</b></span>${tradeTags(p)}</td><td>${badge(p.team,16)} ${esc(tnick(p.team))}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td><span class="trade-condition">${rchipG(rp.cur,rp.exact)}${condChip(p)}</span></td><td class="small">${pot}</td><td class="small">${st(p)}</td><td>${money(p.sal)}</td><td class="small">${esc(tContract(p))}</td><td class="small">${esc(milState(p).l)}</td>${actions?`<td class="trade-table-actions">${actions(p)}</td>`:'<td class="rt-go" aria-hidden="true">›</td>'}</tr>`; }).join('')}</tbody></table></div>`; }

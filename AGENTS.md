@@ -2,6 +2,7 @@
 
 Korean baseball GM web game. The owner is Korean: answer the owner in Korean, short and factual. Agent-only text (this file, code comments for agents) stays in English.
 Also read `CLAUDE.md` (same project rules) and `docs/claude/STATUS.md` (current state) before working.
+For any UI or player-facing feature, read [UI-FRAME.md](docs/claude/UI-FRAME.md). Reuse the shared frame, controls and person header. Verify both the feature and a neighbouring page against [the review](docs/claude/UI-QA-1213.md).
 
 ## Situation (since 2026-11-28)
 - GitHub is suspended: no push, PR or CI. Everything is verified locally and deployed from this PC with wrangler.
@@ -9,7 +10,7 @@ Also read `CLAUDE.md` (same project rules) and `docs/claude/STATUS.md` (current 
 - Deploy only when the owner asks.
 
 ## Build
-- `bash build.sh && bash build.sh --engine-out dist/engine.js` after any `src/` change. `index.html` is a committed build artifact.
+- `bash build.sh && bash build.sh --engine-out dist/engine.js` after any `src/` change. Keep the local outputs `index.html` and `dist/engine.js` out of commits.
 - New `src/` files must be listed in `modules.json` (load order matters).
 
 ## Verification ("검수") — what to run

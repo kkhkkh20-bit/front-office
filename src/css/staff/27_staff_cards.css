@@ -250,7 +250,7 @@ button.st-n:hover b{text-decoration:underline}
 .pcx{display:grid;grid-template-columns:240px minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:start;margin:8px 0 12px}
 .pcx>.card{margin:0;min-width:0;padding:12px;border-radius:5px}
 .pcx .pf-fmcard{display:grid!important;padding:0!important}
-.pcx .pf-fmcard.ph .pf-fm-face{background:linear-gradient(160deg,var(--pt,var(--team-dk,#1a2430)),#0d1217 85%)}
+.pcx .pf-fmcard.ph .pf-fm-face{background:var(--sf0)}
 .pcx .pf-fmcard.ph .pf-fm-face>.av{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;object-position:50% 0;margin:0 auto}
 .pc-hero .pf-fm-name{padding:2px 12px 0}
 .pc-hero .pc-eb{font-size:12px;font-weight:700;color:var(--pt2,var(--team-hi,#4fa3ff))}
@@ -278,7 +278,7 @@ button.st-n:hover b{text-decoration:underline}
 }
 @media(max-width:700px){
   .pcx,.pcx-below,.manager-overview.pcx-below{grid-template-columns:minmax(0,1fr)}.pcx-below>*{grid-column:auto!important}
-  .pcx .pf-fmcard.ph .pf-fm-face>.av{width:min(100%,220px)}
+
   .pcx .pf-attribute-grid.pc-grid2{grid-template-columns:minmax(0,1fr);gap:0}
 }
 /* 인물 카드 틀 2단계: 스카우트·분석원·단장·구단주·사장·기자·에이전트. 차트가 없는 사람은 사진 카드 | 세부 표 두 칸 */
@@ -318,12 +318,10 @@ button.st-n:hover b{text-decoration:underline}
  .ps-body.pst-main .ps-staff .staff-bio>*{margin:0}
 }
 @media(min-width:1100px){
- #sheet .sheet.ps-pc .pc-hero .pf-fm-face{max-height:clamp(140px,22vh,260px);overflow:hidden}
- #sheet .sheet.ps-pc .pc-hero .pf-fm-face>img{height:100%;max-height:clamp(140px,22vh,260px);width:auto;max-width:100%;margin:0 auto;display:block;object-fit:contain}
  #sheet .sheet.ps-pc .ps-rel{margin-bottom:0}
 }
 @media(min-width:1100px){#sheet .sheet.ps-pc .ps-rel{margin-top:0;padding-top:0}}
-@media(min-width:1100px) and (max-height:800px){#sheet .sheet.ps-pc .pc-hero .pf-fm-face,#sheet .sheet.ps-pc .pc-hero .pf-fm-face>img{max-height:120px}#sheet .sheet.ps-pc .pc-attrs .pf-attribute-row{min-height:23px}#sheet .sheet.ps-pc .pc-attrs .pf-attribute-group h3{margin-bottom:3px}}
+@media(min-width:1100px) and (max-height:800px){#sheet .sheet.ps-pc .pc-attrs .pf-attribute-row{min-height:23px}#sheet .sheet.ps-pc .pc-attrs .pf-attribute-group h3{margin-bottom:3px}}
 @media(min-width:1100px){#sheet .sheet.ps-pc>.btns{margin-top:6px}#sheet .sheet.ps-pc>.ps-body{margin:0}#sheet .sheet.ps-pc .pcx{margin-block:0 4px}}
 @media(min-width:1100px){#sheet .sheet.ps-pc{padding-bottom:6px!important}#sheet .sheet.ps-pc .ps-tabs{margin:0 0 4px}#sheet .sheet.ps-pc>.ps-rel{margin-block:6px 4px!important}}
 @media(min-width:1100px){#sheet .sheet.ps-pc{row-gap:6px}#sheet .sheet.ps-pc>.ps-rel{margin-block:0!important}#sheet .sheet.ps-pc .ps-tabs{margin:0}#sheet .sheet.ps-pc>.btns{margin-top:0}}
@@ -364,7 +362,7 @@ button.st-n:hover b{text-decoration:underline}
 @media(min-width:1100px){
  .staff-market-toolbar>.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
  .staff-market-toolbar>.fbar>.fbar-row{flex:0 1 200px}
- .staff-market-toolbar>.fbar>.fbar-row:not(:has(.fbar-q)){display:none}
+ .staff-market-toolbar>.fbar>.fbar-row:not(:has(.fbar-q,.fbar-side)){display:none}
  .staff-market-toolbar>.fbar>.fbar-inl{display:contents}
  .smkt-fit .smk-pulse:has(>.smk-news-fold:only-child){padding:0;border:0;margin:0}
 }
@@ -436,6 +434,15 @@ button.st-n:hover b{text-decoration:underline}
 .cp-career-list>li{border-top:1px solid var(--line);padding:8px 4px;overflow-wrap:anywhere}
 .cp-career-list ul{font-size:var(--ui-caption);margin-top:4px}
 @media(max-width:700px){.cp-career{grid-template-columns:minmax(0,1fr)}}
+
+/* The chart is often only one sixth of the viewport. Its legend and the
+   expanded-view action must stay reachable at the smallest desktop size. */
+@media(min-width:1100px){
+  #app .dh-trend{overflow:auto!important;scrollbar-width:thin}
+  #app .dh-trend>*{flex-shrink:0}
+  #app .dh-trend .fmc{margin-left:32px}
+  #app .dh-trend .sf-leg{gap:var(--space-1) var(--space-2);line-height:var(--h-icon)}
+}
 /* staff renew (12-12): per-row button with the blocking reason kept visible; one bar on top for every contract ending this year */
 .st-rw{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-left:8px;vertical-align:middle}.st-rw-why{font-size:var(--ui-caption);color:var(--warn);white-space:normal}
 .sf-t td .st-rw{display:flex;margin:4px 0 0}.st-act .st-rw{margin:0}

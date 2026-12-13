@@ -7,20 +7,80 @@ function fullOn(){ return typeof document!=='undefined'&&!!(document.fullscreenE
 /* 전체 화면·주소창 숨기기 칸(카페 부올 11-19 '모바일 크롬 상단 주소창'): 휴대폰 위 줄에는 전체 화면 단추가 없어(699px 이하 숨김) 설정 › 표시와 전체 메뉴에 둔다.
    홈 화면에 추가하면(사이트판 manifest, display:standalone) 주소창 없이 열린다. 이미 그렇게 열었으면 그 사실만 알린다 */
 function appAlone(){ try{ return !!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }catch(e){ return false; } }
+/* Device display preference. Apply before the first menu and leave the
+   current page, open sheets, focus and scroll positions in place. */
+const FO_SKIN_KEY='fronttime-ui-skin';
+const FO_SKINS=[['base','블루'],['charcoal','차콜'],['classic','클래식'],['burgundy','버건디'],['gold','골드']];
+function foSkinKey(value){return FO_SKINS.some(([key])=>key===value)?value:'base';}
+function foSkin(){
+  return foSkinKey(typeof document!=='undefined'?document.documentElement.dataset.foSkin:null);
+}
+let foSkinLocalOnly=false;
+function foSkinStatus(){return foSkinLocalOnly?'지금 열린 창에만 적용':'이 기기에 저장';}
+function foApplySkin(value,sessionOnly=false){
+  if(typeof document==='undefined')return;
+  foSkinLocalOnly=sessionOnly;
+  for(const note of document.querySelectorAll('.fo-skin-note'))note.textContent=foSkinStatus();
+  const skin=foSkinKey(value);
+  document.documentElement.dataset.foSkin=skin;
+  for(const button of document.querySelectorAll('[data-a="foSkinChoose"]')){
+    button.setAttribute('aria-pressed',String(button.dataset.v===skin));
+  }
+}
+function foSkinChoose(value){
+  if(value!==foSkinKey(value))return;
+  let saved=true;
+  try{localStorage.setItem(FO_SKIN_KEY,value);}catch(e){saved=false;}
+  foApplySkin(value,!saved);
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  let initial='',unavailable=false;
+  try{initial=localStorage.getItem(FO_SKIN_KEY);}catch(e){unavailable=true;}
+  foApplySkin(initial,unavailable);
+  window.addEventListener('storage',e=>{
+    if(e.key!==FO_SKIN_KEY&&e.key!==null)return;
+    if(e.storageArea&&e.storageArea!==window.localStorage)return;
+    foApplySkin(e.newValue);
+  });
+}
+function foChoiceMark(){
+  return '<svg class="fo-picked" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 8.2 3.2 3.3 6.8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function foSkinCard(){
+  const current=foSkin();
+  const choice=([key,label])=>`<button type="button" class="fo-skin" data-a="foSkinChoose" data-v="${key}" aria-pressed="${current===key}">
+    <span class="fo-skin-name">${label}</span>
+    <span class="fo-skin-demo" aria-hidden="true">${stateGlyph(conditionArt(CND[1]))}<span class="fo-skin-go">${ICO.ff}${foChoiceMark()}</span></span></button>`;
+  return `<section class="card fo-skin-card"><header class="ui-bar"><h2>화면 스킨</h2><span class="fo-skin-note" role="status">${foSkinStatus()}</span></header>
+    <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div></section>${foBackground.card()}`;
+}
 function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="card set-full"><h2 class="sec">전체 화면 · 주소창 숨기기</h2>${ok&&!al?`<div class="row"><button data-a="fullTg" class="btn fullset${fullOn()?' on':''}" aria-label="전체 화면 켜기·끄기">전체 화면 켜기·끄기</button></div>`:''}<p class="small keep set-full-hint">${al?'홈 화면 앱으로 열려 있어 주소창 없이 보입니다.':'주소창 없이 쓰려면: 브라우저 메뉴 › 홈 화면에 추가'}</p><p class="small muted">${al?'브라우저에서 열면 주소창이 다시 보입니다.':`홈 화면에 생긴 프런트야구 아이콘으로 열면 주소창 없이 열립니다.${ok?' 전체 화면은 이 버튼으로 켜고, 끌 때는 다시 누르거나 뒤로 가기를 씁니다.':' 이 브라우저는 전체 화면 버튼을 쓸 수 없어 홈 화면에 추가하는 방법만 됩니다.'}`}</p></section>`; }
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
 function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
 function appZoom(){ if(typeof document==='undefined')return false; const r=document.documentElement,z=Math.min(innerWidth/1920,innerHeight/1080),v=z>1.05?Math.round(z*100)/100:1; if(uiZ()===v)return false; r.dataset.z=v; r.style.zoom=v>1?String(v):''; r.style.setProperty('--z',String(v)); return true; }
-function render(){if(typeof textEntryHold=='function'&&textEntryHold('render',render,true))return;if(UI.stamp&&typeof stampToInbox==='function')stampToInbox();let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return mvRun(render0);}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}try{if(typeof ovfAllMark==='function')requestAnimationFrame(ovfAllMark)}catch(e){}try{if(typeof ovfMark==='function')requestAnimationFrame(ovfMark);}catch(e){}try{if(typeof fmSubFit==='function')fmSubFit()}catch(e){}try{if(typeof fmcDeclutter==='function')requestAnimationFrame(fmcDeclutter)}catch(e){}try{panelFlowSchedule();if(typeof ibOptPad==='function')ibOptPad();}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+function render(){if(typeof textEntryHold=='function'&&textEntryHold('render',render,true))return;if(UI.stamp&&typeof stampToInbox==='function')stampToInbox();let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return mvRun(render0);}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}try{if(typeof ovfAllMark==='function')requestAnimationFrame(ovfAllMark)}catch(e){}try{if(typeof ovfMark==='function')requestAnimationFrame(ovfMark);}catch(e){}try{if(typeof fmSubFit==='function')fmSubFit()}catch(e){}try{if(typeof fmcDeclutter==='function')requestAnimationFrame(fmcDeclutter)}catch(e){}try{panelFlowSchedule();}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
 /* 카드 안 스크롤 표시(owner 12-01 디자인 점검: 스크롤바가 없어 카드 내용이 줄 중간에서 잘린 것처럼 보였다). 내용이 더 있는 칸은 아래를 흐리게, 끝까지 내리면 흐림을 뺀다 */
 const OVF_SEL='#app :is(.card,.card>*,.hw-panel,.hw-panel>*,.hw-lt,.hw-sl,.dh-al,.dh-fl,.fx-b,.ws-scroll)';
-/* UI audit 12-10 #5: on PC (no page scroll) a dashboard box that cuts its content only showed a fade. Such a box now gets a
-   "전체 보기" strip at its bottom that opens the whole box in a popup (a read-only copy; buttons inside still work and close it). */
+/* The expand action belongs in the panel heading. Never float it on top of a data row. */
 const OVF_ALL_SEL='#app main :is(.fx-b,.fmx .card,.fmsh .card,.hw-panel,.dh-al,.dh-fl,.ws-own .card)';
-function ovfAllMark(){ try{ const pc=innerWidth>=1100; for(const e of document.querySelectorAll(OVF_ALL_SEL)){ let w=e.querySelector(':scope>.ovf-all-w');
-    const cut=pc&&e.clientHeight>60&&e.clientHeight<=560&&e.scrollHeight-(w?w.offsetHeight:0)>e.clientHeight+12&&getComputedStyle(e).overflowY!=='visible'&&!(e.parentElement&&e.parentElement.closest('.ovf-all-on'));
-    if(!cut){ if(w){ w.remove(); e.classList.remove('ovf-all-on'); } continue; }
-    if(!w){ w=document.createElement('div'); w.className='ovf-all-w'; w.innerHTML='<button type="button" class="ovf-all">전체 보기</button>'; w.firstChild.addEventListener('click',ev=>{ ev.stopPropagation(); ovfAllOpen(e); }); e.appendChild(w); e.classList.add('ovf-all-on'); } } }catch(x){} }
+function ovfAllMark(){
+  const pc=innerWidth>=1100;
+  for(const e of document.querySelectorAll(OVF_ALL_SEL)){
+    if(e.matches('.hw-win'))continue; /* The winter card has its own full list. */
+    const hd=e.matches('.fx-b')?e.parentElement.querySelector(':scope>.fx-h'):e.querySelector(':scope>header,:scope>.row.between:first-child:has(h2,h3)');
+    const host=hd||e, w=host.querySelector(':scope>.ovf-all-w');
+    const reserved=w&&host===e?w.offsetHeight:0;
+    const cut=pc&&e.clientHeight>60&&e.clientHeight<=560&&e.scrollHeight-reserved>e.clientHeight+12&&getComputedStyle(e).overflowY!=='visible'&&!e.parentElement.closest('.ovf-all-on');
+    e.classList.toggle('ovf-all-on',cut);
+    if(!cut){ w?.remove(); continue; }
+    if(w)continue;
+    const action=document.createElement('span');
+    action.className='ovf-all-w'+(hd?' in-heading':'');
+    action.innerHTML='<button type="button" class="ovf-all" aria-label="전체 보기" title="전체 보기">'+(hd?ICO.full:'전체 보기')+'</button>';
+    action.firstChild.addEventListener('click',ev=>{ ev.stopPropagation(); ovfAllOpen(e); });
+    host.appendChild(action);
+  }
+}
 function ovfAllOpen(src){ try{ document.querySelector('.ovf-full')?.remove(); const box=src.closest('.fbox,.card')||src, h=box.querySelector('.fx-h b,.fx-h h2,.fx-h h3,h2,h3,.fmd-h'), title=h?h.textContent.trim():'';
     let inner=src.cloneNode(true); inner.querySelectorAll('.ovf-all-w').forEach(x=>x.remove()); inner.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id')); inner.removeAttribute('id'); inner.classList.add('ovf-all-src');
     for(let p=src.parentElement;p&&!p.matches('main,#app');p=p.parentElement){ const d=document.createElement('div'); d.className=p.className; d.classList.add('ovf-anc'); d.appendChild(inner); inner=d; }
@@ -36,7 +96,7 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
   if(saveEmbedded()&&!UI._embWarn){ UI._embWarn=1; setTimeout(()=>{ try{ toast('다른 사이트 안에서 열린 화면이라 휴대폰에서는 저장이 사라질 수 있습니다. 처음 화면의 "새 창에서 열기"로 직접 열어 주세요.'); }catch(e){} },400); } /* 카페 11-13: 끼워 연 화면 저장 유실 */
   try{ annCheck(); }catch(e){} try{ ibAutoRead(); }catch(e){}
   setTimeout(()=>{ try{ document.querySelectorAll('nav.subtabs,.itabs,.tstrip').forEach(n=>{ const ov=n.scrollWidth>n.clientWidth+2; n.classList.toggle('ovx',ov); const b=n.querySelector('button.on'); if(ov&&b)n.scrollLeft=Math.max(0,b.offsetLeft-n.clientWidth/2+b.offsetWidth/2); }); }catch(e){} },0);
-  setTimeout(()=>{ try{ campAfter(); if(UI.facFocus){ const el=document.getElementById('fci-'+UI.facFocus); UI.facFocus=null; if(el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); } } }catch(e){} try{ document.querySelectorAll('.chips').forEach(el=>el.classList.toggle('ovf',el.scrollWidth>el.clientWidth+2)); }catch(e){} try{ document.querySelectorAll('[data-snap]').forEach(w=>{ const r=w.querySelector('tr.now'); if(r&&!w.scrollTop)w.scrollTop=Math.max(0,r.offsetTop-w.clientHeight/3); }); }catch(e){} },0); /* data-snap: PC 시즌 일정 표를 다음 경기 근처로 */
+  setTimeout(()=>{ try{ campAfter(); if(UI.facFocus)venueReveal(UI.facFocus); }catch(e){} try{ document.querySelectorAll('.chips').forEach(el=>el.classList.toggle('ovf',el.scrollWidth>el.clientWidth+2)); }catch(e){} try{ document.querySelectorAll('[data-snap]').forEach(w=>{ const r=w.querySelector('tr.now'); if(r&&!w.scrollTop)w.scrollTop=Math.max(0,r.offsetTop-w.clientHeight/3); }); }catch(e){} },0); /* data-snap: PC 시즌 일정 표를 다음 경기 근처로 */
   if(UI.tab==='roster'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; if(G.cal&&G.cal.open!=null&&G.day>=G.cal.open&&period()==='season')G.tutFlags.lineupS=true; /* winter-start guide: 배치 확인 after opening */ } if(UI.tab==='transfer'&&G.tut&&G.tut.win&&!G.tut.done){ G.tutFlags=G.tutFlags||{}; try{ const sb=curSub('transfer'); if(sb==='fa')G.tutFlags.fa=true; else if(sb==='foreign')G.tutFlags.foreign=true; else if(sb==='contract'&&G.contract)G.tutFlags.sal=true; }catch(e){} } /* winter-start guide steps (TUT_W) */ if(G.tut&&!G.tut.done){ try{ tutTick(); }catch(e){} }
   const t=team(G.user); setTeamVars(t);
   if(!UI._vmOwn&&UI._rendering&&!(typeof UI.vmOff!=='undefined'&&UI.vmOff)&&viewMemoOn())UI._vmOwn=UI._rendering; /* perf (11-21): one read memo per screen draw (01_rules viewMemo); turned off at the end of render() */
@@ -57,10 +117,10 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
    <header class="top"><div class="gut"><div class="tbar wrap">
      ${dk?draftTop():`<div class="club${G.unemp?'':' clubbtn'}" ${G.unemp?'':'data-a="myRos" role="button" tabindex="0" title="우리 팀 현황"'}>${G.unemp?'<span class="tdi" style="display:grid;place-items:center;flex:none;line-height:1;overflow:visible">야</span>'/* '.top .club span{display:block}' beat .tdi's grid centring on the phone header, leaving the letter top-left */:`<span class="cb-logo" data-a="tab" data-v="home" role="button" tabindex="0" title="홈으로" aria-label="홈으로">${badge(G.user,30)}</span>`}<div><b>${G.unemp?`야인 · 명성 ${G.rep}`:(!wide()&&UI.tab!=='home'&&TITLE[UI.tab]?`${esc(clubPageOn()&&clubPageInfo()?clubPageInfo().name:fmSecTitle()||TITLE[UI.tab])}<i class="cb-v">▾</i>`:`<i class="cb-c${UI.tab==='home'?' cb-hm':''}">${esc(tsplit(t)[0])} </i>${esc(tsplit(t)[1])}<i class="cb-v">▾</i>`)}</b><span>${wide()?dstr(G.day):`<i class="cb-y">${dobj(G.day).y}.</i>${dsh(G.day)} ${WD[dobj(G.day).w]}`}<i class="cb-p"> · ${PERIOD[per]}</i></span></div></div>`}
      ${dk?'':hBud()}${globalSearchHeader()}
-     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button>`:''}${G.unemp?(hsMode()?`<button class="mailbtn hsdbtn" data-a="hsdGo" data-v="sq" aria-label="우리 학교 선수단" title="우리 학교 선수단">${ICO4.f_school||'학교'}</button>`:''):`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
+     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button>`:''}${G.unemp?(hsMode()?`<button class="mailbtn hsdbtn" data-a="hsdGo" data-v="sq" aria-label="우리 학교 선수단" title="우리 학교 선수단">${ICO4.f_school||'학교'}</button>`:''):`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
    </div></div>${topBlocks(b)}</header>
    <div class="gut"><div class="wrap">
-     ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':clubPageOn()&&clubPageInfo()?esc(clubPageInfo().name):fmSecTitle()||TITLE[UI.tab]}</h1><div class="meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div>`}
+     ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':clubPageOn()&&clubPageInfo()?esc(clubPageInfo().name):fmSecTitle()||TITLE[UI.tab]}</h1><div class="meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button></div></div>`}
      <main class="content">${tabBody()}</main>${patchPop()}${updChip()} <!-- 도장(합의·거래 성사)은 어느 화면에서든 맨 위에 뜬다 -->
    </div></div>
   </div>
@@ -78,16 +138,21 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
 /* CSS 변수는 값이 바뀔 때만 쓴다: 같은 값을 다시 써도 화면 전체 스타일을 다시 계산해 다음 위치 읽기가 배치를 처음부터 다시 했다(성능 11-18) */
 function cssVarSet(el,k,v){ if(!el)return; if(v==null){ if(el.style.getPropertyValue(k)!=='')el.style.removeProperty(k); return; } if(el.style.getPropertyValue(k)!==v)el.style.setProperty(k,v); }
 /* UI audit 12-10 item 9: on phones the budget chip sits in the top bar (two short lines) instead of its own row under it */
-function hBud(){ if(wide()||!G||G.unemp||clubPageOn())return ''; const m=metaChips().match(/<button class="chipn lk bud"[\s\S]*?<\/button>/); return m?m[0].replace('class="chipn lk bud"',`class="chipn lk bud hbud${moneyRealPref()?' mvreal':''}"`).replace(' title="',moneyRealPref()?` title="금액은 ${MV_BASE_Y}년 가치 기준입니다. `:' title="'):''; } /* real-value marker on phones (owner 12-11): the separate chip does not fit the phone header */
+function hBud(){ if(wide()||!G||G.unemp||clubPageOn())return ''; const m=metaChips(true).match(/<button class="chipn lk bud"[\s\S]*?<\/button>/); return m?m[0].replace('class="chipn lk bud"',`class="chipn lk bud hbud${moneyRealPref()?' mvreal':''}"`).replace(' title="',moneyRealPref()?` title="금액은 ${MV_BASE_Y}년 가치 기준입니다. `:' title="'):''; } /* real-value marker on phones (owner 12-11): the separate chip does not fit the phone header */
 function metaFit(){ if(typeof document==='undefined')return; const app=document.getElementById('app'); if(!app)return; const m=app.querySelector('.subhead.notitle>.meta'); const w=m&&m.offsetWidth; cssVarSet(app,'--metaw',w?(w+8)+'px':null); }
 if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ metaFit(); }catch(e){} },160); }); }
 /* 위 예산 여유 칩을 그 자리에서 다시 쓴다: 코치 연수·인물 카드 영입처럼 창(시트)만 다시 그리는 지출에도 바로 바뀌게(카페 11-18). 첫 호출은 방금 그린 값을 기억만 한다 */
-function metaSync(){ if(typeof document==='undefined'||!G||UI.title||G.gameOver)return; const m=document.querySelector('#app .fm-meta,#app .subhead>.meta'); if(!m||clubPageOn())return; const h=metaChips(); if(m._mh===undefined){ m._mh=h; return; } if(m._mh===h)return; m._mh=h; [...m.children].filter(e=>!e.classList.contains('helpbtn')).forEach(e=>e.remove()); const hb=m.querySelector('.helpbtn'); if(hb)hb.insertAdjacentHTML('beforebegin',h); else m.insertAdjacentHTML('beforeend',h); metaFit(); const tb=document.querySelector('#app .tbar>.hbud'); if(tb){ const n=hBud(); if(n)tb.outerHTML=n; } }
+function metaSync(){ if(typeof document==='undefined'||!G||UI.title||G.gameOver)return; const m=document.querySelector('#app .fm-meta,#app .subhead>.meta'); if(!m||clubPageOn())return; const h=metaChips(true); if(m._mh===undefined){ m._mh=h; return; } if(m._mh===h)return; m._mh=h; [...m.children].filter(e=>!e.classList.contains('helpbtn')).forEach(e=>e.remove()); const hb=m.querySelector('.helpbtn'); if(hb)hb.insertAdjacentHTML('beforebegin',h); else m.insertAdjacentHTML('beforeend',h); metaFit(); const row=document.querySelector('#app .tbar');
+  if(row&&!wide()&&!draftFocusOn()){
+    const tb=row.querySelector(':scope>.hbud'),n=hBud();
+    if(tb)tb.outerHTML=n;
+    else if(n)row.querySelector(':scope>.club')?.insertAdjacentHTML('afterend',n);
+  } }
 /* 화면에 보이는 시즌 단계: 경기는 중계보다 먼저 계산돼 한국시리즈 마지막 경기 중계 중에도 엔진은 이미 시리즈 종료(스토브리그)다.
    그 중계를 보는 동안에는 결과를 먼저 알리지 않게 '포스트시즌'으로 둔다 */
 function perShown(){ const P=G.ps, g=UI.cast&&G.games[UI.cast.g]; return P&&P.done&&g&&P.resD&&g.day===P.resD.ks&&G.day<(P.finDay??G.day+1)?'post':period(); }
 /* 휴대폰: 진행 버튼 보조 문구는 ' · ' 앞만(플레이 테스트 11-13: '최대 7일 · …'처럼 늘 잘렸다). 전체 문구는 title로 */
-const goSub=t=>typeof matchMedia==='function'&&matchMedia('(max-width:480px)').matches?String(t).split(' · ')[0]:t;
+const goSub=t=>typeof matchMedia==='function'&&matchMedia('(max-width:480px)').matches?String(t).split(' · ')[0].replace(/^확인할 소식 /,matchMedia('(max-width:365px)').matches?'소식 ':'확인할 소식 '):t;
 function goSet(per,b){ if(UI.advRun)return `<div class="goset"><button class="continue fm-busy" data-a="advStop" aria-label="진행 멈추기"><span class="cl"><b>진행 멈추기</b><i>${esc(dmd(G.day))} · 일정 진행 중</i></span>Ⅱ</button></div>`;if(UI.cast)return ''; if(UI.castRet&&UI.castRet.parked&&G.games[UI.castRet.g]){ const g=G.games[UI.castRet.g]; return `<div class="goset"><button class="step" data-a="castExit" aria-label="중계 끝내고 결과 보기" title="중계를 끝내고 최종 결과를 봅니다"><span class="st-l">결과</span><span class="st-x"> 보기</span></button><button class="continue need" data-a="castResume"><span class="cl"><b>중계 이어 보기</b><i>${esc(tshort(g.away))} vs ${esc(tshort(g.home))} · 멈춘 장면부터</i></span>${ICO.ff}</button></div>`; } /* 중계 도중 다른 화면에 나와 있으면 이어 보기(플레이테스트 4 #3) */ /* 중계를 보는 동안 날짜 진행 버튼은 숨긴다(중계는 '나가기'로 닫는다, 사용자 피드백 11-07) */ /* UI 2단계 2-7: 진행 버튼은 하나(FM '계속'). 큰 버튼은 기본 진행(한 시리즈·최대 7일)이고 아래 작은 글씨는 다음 멈춤(다음 경기·일정, 확인할 소식이 있으면 그 수).
      하루·다음 경기·길게·날짜 지정·중계 선택·멈춤 조건은 옆 ▾ 하나(moreMenu)에 모았다. 진행 중에는 '진행 멈추기' 하나만 */
   const hint=G.unemp?'제의가 오거나 1주일이 지날 때까지':!G.unemp&&(per==='season'||nextGames(1).some(x=>x.d<=G.day+7))?'한 시리즈씩 · 예약한 경기만 관전':'최대 7일 · 중요한 소식까지';
@@ -163,7 +228,7 @@ function tabFail(e,view){ try{ console.error('화면 오류',UI.tab,e); }catch(x
   if(!tabFail._busy){ tabFail._busy=true; try{ tabUiReset(UI.tab); return view(); }catch(e2){ e=e2; }finally{ tabFail._busy=false; } }
   const nm=TITLE[UI.tab]||'이 화면'; setTimeout(()=>{ try{ toast(`${nm} 화면을 그리지 못했습니다. 다른 화면으로 갔다가 다시 열어 보세요.`); }catch(x){} throw e; },0); /* 오류는 감추지 않는다: 오류 기록·점검 도구(pageerror)에 그대로 잡히게 다시 던진다 */
   return `<section class="card tab-fail" role="alert"><h2 class="sec">${esc(nm)} 화면을 그리지 못했습니다</h2><p>진행 상황은 그대로입니다. 아래 버튼으로 다른 화면에 갔다가 다시 열어 보세요. 계속되면 아래 문구를 알려 주세요.</p><p><code>${esc(String(e&&e.message||e).slice(0,160))}${esc(tabFailWhere(e))}</code></p><div class="row"><button class="btn small primary" data-a="tab" data-v="inbox">소식함</button><button class="btn small" data-a="tab" data-v="home">홈</button></div></section>`; }
-function unempCfg(){ return patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+rpCard()+exportCard(); }
+function unempCfg(){ return foSkinCard()+patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+rpCard()+exportCard(); }
 function anySave(){ try{ return contSlot()!=null; }catch(e){ return false; } }
 function slotsCard(start){ const m=meta(); const used=SLOT_IDS.reduce((a,n)=>a+slotSize(n),0); const has={}; for(const n of SLOT_IDS)has[n]=slotCanOpen(n,m); const sv=n=>has[n]?(m.slots[n]||{name:'(목록 정보 없음)',y:''}):m.slots[n]?Object.assign({},m.slots[n],{nobody:1}):null; /* 목록과 본문이 어긋나도 칸은 사용 중으로 센다: 새 게임·복사가 쓰는 slotUsed와 같은 기준(검수 11-07, 11-09 #13) */
   const shown=SLOT_IDS.filter(n=>sv(n)||n===SLOT_IDS.find(k=>!sv(k))||UI.slotAll);
@@ -447,7 +512,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const cs=tit
   if(st==='rsedit')return rseView();
   if(st==='cuphof')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">프런트컵 명예의 전당</h2><section class="card"><p class="small muted">유저 대회 프런트컵의 역대 우승·준우승 팀과 로스터입니다. 참가하지 않았어도 볼 수 있습니다.</p>${cupHofBody()}</section></div></div>`;
   if(st==='account')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${accountCard()}${cloudCard()}</div></div>`;
-  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2><section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
+  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2>${foSkinCard()}<section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
   if(st==='cupadmin')return `<div class="gut"><div class="wrap" style="max-width:1400px">${back('settings','설정')}${cupAdminView()}</div></div>`;
   if(st==='ladder')return ladScreen(); /* 단장 대전 구단 만들기(숨김 플래그 LADDER_ON) */
   if(st==='patch')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${patchCard()}</div></div>`;

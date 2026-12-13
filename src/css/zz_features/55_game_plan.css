@@ -134,8 +134,7 @@
 .gp-chips .gp-chip+.gp-chip{opacity:.7}
 .gp-num{background:#e9edf2;color:#111}
 .gp-ov{position:absolute;right:-13px;bottom:-1px;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:1px 3px;border-radius:3px;background:#000b;color:#fff}
-.gp-cd{position:absolute;left:-11px;bottom:-1px;font-style:normal;font-size:12px;font-weight:800;line-height:1;color:var(--muted)}
-.gp-cd.up{color:var(--good)}.gp-cd.dn{color:var(--bad)}
+.gp-cd.cnd.ca{position:absolute;left:-11px;bottom:-1px;margin:0}
 .gp-fat{position:absolute;left:-9px;top:3px;width:7px;height:7px;border-radius:50%}
 .gp-fat.warn{background:var(--warn)}.gp-fat.bad{background:var(--bad)}
 .gp-inj{position:absolute;right:-12px;top:-2px;font-style:normal;font-size:9px;font-weight:800;line-height:1;color:#fff;background:var(--bad);border-radius:3px;padding:1px 2px}
@@ -192,7 +191,7 @@
   .gp-fc,.gp-fc .av{width:34px;height:34px}
   .gp-tok.fc b{font-size:11px}
   .gp-c9,.gp-r5{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .gp-ov{right:-10px}.gp-cd{left:-9px}
+  .gp-ov{right:-10px}.gp-cd.cnd.ca{left:-9px}
 }
 /* 12-07 v2 (owner: FM24 tactics): left summary column, pitch/slots, squad table; floating faces with a name strip, no card boxes */
 .gp.gp-def,.gp.gp-off,.gp.gp-pit{grid-template-columns:minmax(170px,.85fr) minmax(0,1.5fr) minmax(0,2.4fr)}
@@ -213,7 +212,7 @@
 .gp-fc.r-good .av{box-shadow:0 0 0 2px var(--good)}.gp-fc.r-warn .av{box-shadow:0 0 0 2px var(--warn)}.gp-fc.r-bad .av{box-shadow:0 0 0 2px var(--bad)}
 .gp-tok.fx>b{position:relative;z-index:1;margin-top:-5px;max-width:78px;padding:1px 6px;border-radius:3px;background:#0b0f14eb;color:#fff;font-size:11px;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gp-tok.fx .gp-chips{top:-7px}
-.gp-tok.fx .gp-cd{left:auto;right:-4px;bottom:auto;top:-4px;font-size:11px}
+.gp-tok.fx .gp-cd{left:auto;right:-4px;bottom:auto;top:-4px}
 .gp-tok.fx .gp-fat{left:-3px;top:-1px}
 .gp-tok.fx.sel .gp-fc .av{box-shadow:0 0 0 3px #fff}
 .gp-tok.fx.tgt .gp-fc .av{outline:2px dashed var(--warn);outline-offset:2px}
@@ -248,7 +247,6 @@
 .gt-b.g-c{background:#8a5cc7}.gt-b.g-if{background:#2f72c7}.gt-b.g-of{background:#2a9a83}.gt-b.g-dh{background:#c74a4a}
 .gt-b.g-sp{background:#2f72c7}.gt-b.g-su{background:#2a9a83}.gt-b.g-mu{background:#c7832f}.gt-b.g-cl{background:#c74a4a}.gt-b.g-mr{background:#4f5a68}
 .gt-b.g-bn{background:#4f5a68}.gt-b.g-no{background:transparent;color:var(--muted)}
-.gt-c.up{color:var(--good)}.gt-c.dn{color:var(--bad)}
 .gt .warn{color:var(--warn)}.gt .bad{color:var(--bad)}
 .gt-inj{font-style:normal;font-size:10px;color:var(--bad)}
 .gp-allT button{padding:1px 8px;font-size:12px}
@@ -323,7 +321,7 @@
 .fmc-st i.hf{background:linear-gradient(90deg,#f2c14e 50%,#4a5260 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fmc-nm{display:block;padding:1px 2px 2px;font-size:11px;font-weight:600;line-height:14px;background:#1d222acc;border-radius:0 0 3px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fmc-no{position:absolute;left:2px;top:0;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#11151bdd;color:#fff;font-size:10px;font-weight:700;line-height:16px;font-style:normal}
-.fmc-cd{position:absolute;left:2px;bottom:2px;width:17px;height:17px;border-radius:50%;background:#e86ab0;color:#1a1020;font-size:12px;font-weight:900;line-height:17px;font-style:normal}
+.fmc-cd.cnd.ca{position:absolute;left:2px;bottom:2px;margin:0;border-radius:50%;box-shadow:0 0 0 1px var(--state-ink)}
 .fmc-inj{position:absolute;right:0;top:0;padding:0 3px;border-radius:3px;background:var(--bad);color:#fff;font-size:9.5px;font-style:normal}
 .fmc-fat{position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--warn)}.fmc-fat.bad{background:var(--bad)}
 .fmc[data-gst=sel] .fmc-bar,.fmc[data-gst=sel] .fmc-nm{outline:2px solid #f2c14e;outline-offset:0}
@@ -383,7 +381,7 @@
 .fmr .fmc-st{background:none;font-size:11px;height:auto;line-height:1}
 .fmr-bd{display:flex;align-items:center;justify-content:flex-end;gap:3px}
 .fmr-bd .fmc-cd,.fmr-bd .fmc-fat,.fmr-bd .fmc-inj{position:static}
-.fmr-bd .fmc-cd{width:16px;height:16px;line-height:16px;font-size:11px;text-align:center}
+.fmr-bd .fmc-cd.cnd.ca{position:static;box-shadow:none}
 .fmr-w{width:16px;height:16px;border-radius:50%;font-style:normal;font-size:11px;font-weight:900;line-height:16px;text-align:center;color:#111;background:var(--warn)}.fmr-w.bad{background:var(--bad);color:#fff}
 .fmr:hover{background:#1a2029e6}
 .fmr[data-gst=sel]{outline:2px solid #f2c14e;outline-offset:-2px}
@@ -610,3 +608,4 @@ body.gp-dnd .gp [data-gpt].over{outline:3px solid #9fe0a0!important;outline-offs
 /* UI audit 12-12 item 16: no manager -> reason + shortcut to manager hiring */
 #app .empty-state.gp-nomgr{flex-direction:column;align-items:flex-start;gap:8px;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 #app .empty-state.gp-nomgr>p{color:var(--ink)}
+.gt td.gt-bo{width:28px;font-variant-numeric:tabular-nums;color:var(--muted,inherit)}

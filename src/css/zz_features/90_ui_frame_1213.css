@@ -1,65 +1,294 @@
-/* UI frame v6 (owner 12-13): two heights (--h-ctl, --h-bar), three type sizes, no coloured accent lines.
-   Selection = lighter neutral fill. Green only for primary buttons and good values. Loaded last. */
+/* Front Office frame. The shared control layer owns dimensions even on older
+   pages with local !important rules. Content-heavy controls use natural height. */
 :root{
- --h-ctl:24px;--h-bar:30px;--h-tag:18px;--h-icon:16px;--h-touch:44px;--r:3px;--r-sm:2px;--fs-ctl:12px;--fs-body:13px;--fs-title:15px;
- --fr-head:#0a0e13;--fr-open:#2e3a46;--fr-chip:#3d4c5a;--fr-hover:#1f2934;--fr-line:#2b3744;--fr-line2:#3a4a5a;
- --ui-caption:var(--fs-ctl);--ui-body:var(--fs-body);--ui-heading:var(--fs-title);--ui-control:var(--h-ctl);--ui-control-compact:var(--h-ctl);--ui-panel-head:var(--h-bar);
- --content-control-height:var(--h-ctl);--content-control-font:var(--fs-ctl);--acc-btn:var(--go,#23874a);--acc-btn-hi:var(--go-hi,#2c9a57);
+ --h-ctl:24px;--h-bar:30px;--h-tag:18px;--h-icon:16px;--h-touch:44px;
+ --page-x:var(--space-3);--page-y:var(--space-2);--h-toolbar:32px;
+ --hairline:1px;--h-compact-touch:34px;--fs-attribute:14px;--fs-rating:16px;--face-xs:20px;--badge-mini:13px;--fs-lead:18px;
+ --h-person-row:32px;--face-sm:24px;--face-md:44px;--face-profile:96px;--h-identity:112px;--h-person-key:70px;
+ --r:3px;--r-sm:2px;--fs-ctl:12px;--fs-body:13px;--fs-title:15px;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
+ --good:#64d59c;--warn:#f1c264;--bad:#ff9367;--focus:#9bcfff;
+ --info:#8cdaff;--info-bg:#193e53;--warn-bg:#403522;--danger-bg:#422b24;--good-bg:#193c32;
+ --control-mark:#85b5cf;--state-ink:#101b22;--state-0:#ff816b;--state-1:#ffbc58;--state-2:#aab9c8;--state-3:#b5dc74;--state-4:#4adc99;
+ --delta-up:#9cc7e6;--delta-up-bg:#22384b;--delta-down:#ffaf83;--delta-down-bg:#48332c;
+ --chart-ink:#152427;--chart-ref:#fff;--chart-grid:#273e34;
+ --chart-20:#db7758;--chart-40:#edb958;--chart-60:#e6dc73;--chart-80:#a1c96a;--chart-100:#558d6d;
+ --grade-low:#97a8b9;--grade-40:#eef2f5;--grade-55:#f7e762;--grade-70:#ffc348;--grade-80:#ff805d;
+ --r20:var(--grade-low);--r35:var(--grade-low);--r45:var(--grade-40);--r50:var(--grade-40);
+ --r55:var(--grade-55);--r65:var(--grade-55);--r70:var(--grade-70);--r75:var(--grade-70);
+ --ui-caption:var(--fs-ctl);--ui-body:var(--fs-body);--ui-heading:var(--fs-title);
+ --ui-control:var(--h-ctl);--ui-control-compact:var(--h-ctl);--ui-panel-head:var(--h-bar);
+ --content-control-height:var(--h-ctl);--content-control-font:var(--fs-ctl);
+ --go-ink:#fff;--acc-btn:var(--go);--acc-btn-hi:var(--go-hi);
 }
-@media (max-width:699px){:root{--h-ctl:28px;--fs-body:14px;--content-control-height:var(--h-ctl);--content-control-font:var(--fs-ctl)}}
-/* :not(#_) lifts these rules above older id-scoped !important control rules. */
+/* Skins change paint only. The controls, hit areas, scrolling and grade scale
+   stay identical. Options use the same tokens to preview every choice. */
+:root,.fo-skin[data-v]{
+ --go-ink:#fff;
+ --pos-c:#703e36;--pos-if:#27543f;--pos-of:#284c68;--pos-dh:#604b29;--pos-p:#51416a;
+ --utility-bg:transparent;--utility-ink:var(--muted);--glyph-ink:currentColor;
+ --form-disc:.12;--form-ring:.46;--mood-disc:.07;--state-weight:550;
+}
+:root,.fo-skin[data-v=base]{
+ --fr-head:#10192a;--fr-open:#203c5d;--fr-chip:#325986;--fr-hover:#243954;
+ --fr-line:#29394e;--fr-line2:#415775;--sf0:#101a2a;--sf1:#263955;--sf2:#324d70;
+ --bg:#0b1320;--panel:#141f30;--panel2:#182539;--head:#1e2f47;--line:var(--fr-line);--line2:var(--fr-line2);
+ --ink:#eef4fc;--muted:#adbed5;--dim:#91a8c4;--go:#255fcc;--go-hi:#2c6ace;
+}
+:root[data-fo-skin=charcoal],.fo-skin[data-v=charcoal]{
+ --fr-head:#14171b;--fr-open:#303a45;--fr-chip:#485869;--fr-hover:#2a333d;
+ --fr-line:#2b333b;--fr-line2:#424e5a;--sf0:#15191d;--sf1:#2b343e;--sf2:#3a4957;
+ --bg:#101317;--panel:#191e24;--panel2:#1e252c;--head:#242c34;--line:var(--fr-line);--line2:var(--fr-line2);
+ --ink:#edf1f5;--muted:#afbdca;--dim:#94a4b5;--go:#187947;--go-hi:#208753;
+}
+:root[data-fo-skin=classic],.fo-skin[data-v=classic]{
+ --fr-head:#141a1f;--fr-open:#2e3943;--fr-chip:#455764;--fr-hover:#29353f;
+ --fr-line:#303b44;--fr-line2:#43515d;--sf0:#151b20;--sf1:#2a3843;--sf2:#3b4c59;
+ --bg:#0f1418;--panel:#1a2229;--panel2:#202b33;--head:#243039;--line:var(--fr-line);--line2:var(--fr-line2);
+ --ink:#e8eef4;--muted:#a9bacb;--dim:#91a4b7;--go:#187947;--go-hi:#208753;
+ --pos-c:#823d31;--pos-if:#296949;--pos-of:#2a5f88;--pos-dh:#765825;--pos-p:#60447e;
+ --utility-bg:var(--sf1);--utility-ink:var(--ink);--glyph-ink:var(--state-ink);
+ --form-disc:1;--form-ring:1;--mood-disc:1;--state-weight:700;
+}
+/* Warm options keep the five player grades and warning colours unchanged. */
+:root[data-fo-skin=burgundy],.fo-skin[data-v=burgundy]{
+ --fr-head:#1c1516;--fr-open:#542a27;--fr-chip:#853f37;--fr-hover:#402626;
+ --fr-line:#412f2e;--fr-line2:#64443e;--sf0:#1b1516;--sf1:#392524;--sf2:#57332f;
+ --bg:#120e10;--panel:#211a1c;--panel2:#2a2020;--head:#352421;--line:var(--fr-line);--line2:var(--fr-line2);
+ --ink:#fbf3ed;--muted:#cbbcb6;--dim:#b2a29c;--go:#ad3327;--go-hi:#bd4030;--focus:#ffc896;
+}
+:root[data-fo-skin=gold],.fo-skin[data-v=gold]{
+ --fr-head:#1c1a17;--fr-open:#42351e;--fr-chip:#755924;--fr-hover:#362d20;
+ --fr-line:#3c372d;--fr-line2:#645837;--sf0:#191814;--sf1:#383229;--sf2:#524531;
+ --bg:#11110f;--panel:#1e1d1a;--panel2:#27241f;--head:#302a20;--line:var(--fr-line);--line2:var(--fr-line2);
+ --ink:#faf6ed;--muted:#c6bfaf;--dim:#afa590;--go:#e1b65e;--go-hi:#f2cc79;--go-ink:#231b0d;--focus:#ffe0a3;
+ --acc-btn:#846021;--acc-btn-hi:#956c24;
+}
+@media(max-width:699px){:root{--h-ctl:28px;--fs-body:14px}}
 
-/* L1: screen tabs strip (top sub-navigation). Active = lighter raised cell, white text. */
-#app nav.subtabs{background:var(--fr-head);gap:0!important;min-height:var(--h-bar);align-items:stretch;border-bottom:0!important;box-shadow:none!important}
-#app nav.subtabs button:not(#_){height:var(--h-bar)!important;min-height:var(--h-bar)!important;padding:0 12px!important;line-height:var(--h-bar)!important;font-size:var(--fs-title)!important;font-weight:700!important;color:var(--muted,#93a3b4)!important;background:none!important;border:0!important;border-right:1px solid var(--fr-line)!important;border-radius:0!important;box-shadow:none!important}
-#app nav.subtabs button:not(#_):hover{color:var(--ink,#e6edf3)!important;background:var(--fr-hover)!important}
-#app nav.subtabs button.on:not(#_){color:#fff!important;background:var(--fr-open)!important}
-#app nav.subtabs button::after,#app nav.subtabs button.on::after{content:none!important;display:none!important}
-#app .fm-sub,#app .fm2{box-shadow:none!important;border-bottom-color:var(--fr-line)!important}
-#app .fm2::after,#app .fm-sub::after{content:none!important}
+@media(min-width:380px) and (max-width:699px){:root{--face-profile:var(--h-identity)}}
+@media(max-width:359px){:root{--face-profile:72px;--face-md:36px}}
 
-/* PC side menu: active = lighter neutral fill, no team colour. */
-#app aside.fmside button.on{background:var(--fr-open)!important;color:#fff!important;box-shadow:none!important}
-#app aside.fmside button.on *{color:#fff!important}
-#app aside.fmside button:not(.on):hover{background:var(--fr-hover)!important}
+/* A panel heading is shared by tables, cards and split views. The wrapping
+   toolbar grows with its contents. Only the body of a panel scrolls. */
+:is(#app,#sheet) :is(.card,.ws-panel,.hw-panel,.fx-p){border-radius:var(--r);border-color:var(--fr-line)}
+:is(#app,#sheet) :is(.ui-bar,.hw-panel>header,.fx-h,.card>h2.sec:first-child,.card>.row.between:first-child:has(>h2,>h3)){
+ display:flex;align-items:center;min-width:0;min-height:var(--h-bar);gap:var(--space-2);
+ background:var(--head);border-bottom:1px solid var(--fr-line);
+}
+:is(#app,#sheet) .ui-bar{padding:0 var(--space-2);flex:none;flex-wrap:wrap}
+:is(#app,#sheet) .ui-bar>:is(h2,h3){margin:0;line-height:var(--h-ctl);font-size:var(--fs-title);font-weight:700;color:var(--ink)}
+:is(#app,#sheet) .ui-tools{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center;min-width:0}
+:is(#app,#sheet) .ui-bar>.ui-tools{margin-inline-start:auto}
+:is(#app,#sheet) .ui-scroll{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+:is(#app,#sheet) :is(.ui-scroll,.ws-scroll,.sf-tw,.tw,.ibx-list){scrollbar-color:var(--fr-chip) transparent}
+:is(#app,#sheet) :is(.card,.ws-panel,.hw-panel,.fx-p) :is(h2.sec,h3){letter-spacing:-.015em}
+:is(#app,#sheet) :is(.num,table,.rc,.chipn,.pf-score){font-variant-numeric:tabular-nums}
 
-/* L2: in-panel text tabs (.seg.itabs, inbox tabs). Active = white on a slightly lighter chip, no underline. */
-#app :is(.seg.itabs,.ibx-tabs,.stx-tabs){gap:2px!important;border-bottom:0!important;box-shadow:none!important}
-#app :is(.seg.itabs,.ibx-tabs,.stx-tabs)>button:not(#_){height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;padding:0 8px!important;line-height:var(--h-ctl)!important;font-size:var(--fs-ctl)!important;font-weight:600!important;border:0!important;border-radius:var(--r)!important;background:none!important;color:var(--muted,#93a3b4)!important;box-shadow:none!important}
-#app :is(.seg.itabs,.ibx-tabs,.stx-tabs)>button.on:not(#_){background:var(--fr-chip)!important;color:#fff!important}
-#app :is(.seg.itabs,.ibx-tabs,.stx-tabs)>button::after{content:none!important}
+@layer frame {
+ /* Native controls carry state even in forced-colour modes. Keep the club
+    identity on the crest and kit, away from settings and filter checkmarks. */
+ :is(#app,#sheet,#cfm) input:is([type=checkbox],[type=radio],[type=range]){
+   accent-color:var(--control-mark)!important;
+ }
+ :is(#app,#sheet,#cfm) :where(button,.btn,.pill,.chipn){
+   border-color:transparent!important;box-shadow:none!important;
+ }
+ :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-q,.ibx-opt,.sec-row2>button,.stx-other>button,.seg>button,.ovf-all,.ui-ctl){
+   box-sizing:border-box;align-self:center;min-height:var(--h-ctl)!important;height:auto!important;max-height:none!important;
+   padding:calc((var(--h-ctl) - var(--h-icon)) / 2) var(--ctl-pad,var(--space-2))!important;
+   font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important;font-weight:600;
+   border:0!important;border-radius:var(--r)!important;vertical-align:middle;
+ }
+ :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-q,.ibx-opt,.sec-row2>button,.stx-other>button,.ovf-all,.ui-ctl):not(.primary,.danger){
+   background:var(--sf1)!important;
+ }
+ :is(#app,#sheet,#cfm) .btn.danger{color:var(--bad)!important;background:var(--danger-bg)!important}
+ :is(#app,#sheet,#cfm) .btn.danger:not(:disabled):hover{color:#fff!important;background:var(--pos-c)!important}
+ :is(#app,#sheet,#cfm) .btn.primary{color:var(--go-ink)!important;background:var(--go)!important}
+ #app .goset :is(.continue,.advdrop):not(:disabled),#app .goset .continue .cl :is(b,i){color:var(--go-ink)!important}
+ :root[data-fo-skin=gold] #app .goset .continue .cl i{opacity:1!important}
+ :root:is([data-fo-skin=gold],[data-fo-skin=burgundy]) #app :is(.fmside,.subtabs,.bnav) button.on{color:var(--focus)!important}
+ :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.seg>button,.ibx-q,.ibx-opt,.sec-row2>button,.stx-other>button,.ui-ctl):is(.on,[aria-pressed=true],[aria-selected=true]):not(.primary,.danger){
+   background:var(--fr-chip)!important;color:#fff!important;
+ }
+ :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.pgr button,.chips button,.seg>button,.ibx-q,.ibx-opt,.ui-ctl):disabled{opacity:.55;cursor:default}
+ :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.seg>button,.ui-ctl):is(:has(> :is(div,p,br,ul,table,small)),.ui-multi){
+   line-height:1.4!important;height:auto!important;white-space:normal!important;overflow-wrap:anywhere;
+ }
+ :is(#app,#sheet,#cfm) select:not([multiple]){
+   box-sizing:border-box;height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;
+   padding-block:0!important;font-size:var(--fs-ctl)!important;line-height:normal!important;
+   border-radius:var(--r)!important;border:0!important;background-color:var(--sf1)!important;
+ }
+ :is(#app,#sheet,#cfm) :is(input[type=number],input[type=search],input[type=text]):not(.gsearch-input){
+   box-sizing:border-box;height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;line-height:var(--h-icon)!important;
+   padding-block:0!important;font-size:var(--fs-ctl)!important;border-radius:var(--r)!important;
+ }
+ :is(#app,#sheet,#cfm) .seg:not(.itabs,.ptabs)>button:not(:has(> :is(div,p,br,ul,table,small))){
+   white-space:nowrap!important;min-width:max-content;
+ }
+ :is(#app,#sheet,#cfm) .seg:not(.itabs,.ptabs){
+   gap:0!important;padding:0!important;max-width:100%;background:var(--sf0)!important;border:0!important;border-radius:var(--r)!important;
+ }
+ :is(#app,#sheet,#cfm) :is(.seg,.ibx-tabs,.stx-tabs)>button{
+   margin:0!important;background:none!important;color:var(--muted)!important;
+ }
+ :is(#app,#sheet,#cfm) :is(.seg.itabs,.ibx-tabs,.stx-tabs,.seg.ptabs){
+   gap:0!important;border:0!important;box-shadow:none!important;
+ }
+ :is(#app,#sheet,#cfm) :is(.ibx-tabs,.stx-tabs)>button{
+   min-height:var(--h-ctl)!important;padding:0 var(--space-2)!important;line-height:var(--h-ctl)!important;
+   font-size:var(--fs-ctl)!important;font-weight:600;border:0!important;border-radius:var(--r)!important;
+ }
+ #sheet .ws-detail-body .ws-pages>.ws-page{
+   min-height:var(--h-ctl)!important;padding:0 var(--space-2)!important;line-height:var(--h-ctl)!important;
+   font-size:var(--fs-ctl)!important;border:0!important;border-radius:var(--r)!important;color:var(--muted)!important;
+   background:var(--panel2)!important
+ }
+ #sheet .ws-detail-body .ws-pages>.ws-page.on,
+ :is(#app,#sheet,#cfm) :is(.seg.itabs,.ibx-tabs,.stx-tabs,.seg.ptabs)>button.on{background:var(--fr-open)!important;color:#fff!important}
+ :is(#app,#sheet,#cfm) :is(.chips,.seg,.ibx-tabs,.stx-tabs)>button::after{content:none!important}
+ :is(#app,#sheet,#cfm) :is(.pill,.chipn):not(button,.btn){
+   box-sizing:border-box;min-height:var(--h-tag)!important;height:auto;padding:0 var(--space-1)!important;
+   font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important;border-radius:var(--r-sm)!important;
+ }
+ :is(#app,#sheet,#cfm) :is(button.hi-i,button[data-a=attrHelp]){
+   display:inline-grid;place-items:center;vertical-align:middle;flex:none;
+   min-width:var(--h-tag)!important;min-height:var(--h-tag)!important;width:var(--h-tag)!important;height:var(--h-tag)!important;
+   padding:0!important;line-height:1!important;border:0!important;border-radius:50%!important;
+   font:600 var(--fs-ctl)/1 var(--f-ui)!important;background:transparent!important;color:var(--muted)!important;
+ }
+ :is(#app,#sheet,#cfm) :is(button.hi-i,button[data-a=attrHelp]) .ico-info{
+   display:block;width:var(--h-icon);height:var(--h-icon);stroke-width:1.65;pointer-events:none;
+ }
+ :is(#app,#sheet,#cfm) :is(button.hi-i,button[data-a=attrHelp]):is(:hover,:focus-visible){
+   color:var(--ink)!important;background:var(--fr-chip)!important;
+ }
+ @media(hover:hover){
+  :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-q,.ibx-opt,.seg>button,.ovf-all,.ui-ctl):not(.primary,.danger,.on,:disabled):hover{background:var(--sf2)!important;color:#fff!important}
+  :is(#app,#sheet,#cfm) .btn.primary:not(:disabled):hover{background:var(--go-hi)!important}
+  :is(#app,#sheet,#cfm) select:not(:disabled):hover{background-color:var(--sf2)!important}
+ }
+ :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.seg>button,.chips button,.ui-ctl):not(:disabled):active{filter:brightness(.87)}
+ :is(#app,#sheet,#cfm) :is(button,.btn,select,summary,a,input,[tabindex]):focus-visible{
+   outline:2px solid var(--focus)!important;outline-offset:-2px!important;
+ }
+ /* The count is part of the control, not another control stacked in it. */
+ :is(#app,#sheet) .fbar-b:has(.fbar-n){padding-block:0!important;align-items:center;line-height:var(--h-tag)!important}
+ :is(#app,#sheet) .fbar-b .fbar-n{display:inline-grid;place-items:center;min-height:var(--h-tag)!important}
+ :is(#app,#sheet) td .btn[data-a=negOpen]{min-width:max-content;white-space:nowrap!important}
+ /* L1 and the area beyond the last tab are one strip. */
+ #app .fmtop>.fm2,#app .fm-sub,#app nav.subtabs{
+   min-height:var(--h-bar)!important;background:var(--fr-head)!important;align-items:stretch!important;
+   padding-block:0!important;gap:0!important;border-block:0!important;box-shadow:none!important;
+ }
+ #app .fmtop>.fm2,#app .fm2 .fm-sub,#app .fm-sub nav.subtabs{margin:0!important;height:var(--h-bar)!important}
+ #app nav.subtabs button{
+   height:var(--h-bar)!important;min-height:var(--h-bar)!important;line-height:var(--h-bar)!important;
+   margin:0!important;padding:0 var(--space-3)!important;border:0!important;border-radius:0!important;
+   background:none!important;font-size:var(--fs-title)!important;font-weight:600!important;color:var(--muted)!important;
+ }
+ #app nav.subtabs button:hover{background:var(--fr-hover)!important;color:var(--ink)!important}
+ #app nav.subtabs button.on{background:var(--fr-open)!important;color:#fff!important;font-weight:700!important}
+ #app nav.subtabs button::after,#app .fm2::after,#app .fm-sub::after{content:none!important}
+ /* The club crest, kit and content keep their colours on a neutral navigation surface. */
+ #app :is(.fmtop,.top,.top .tbar){background:var(--panel)!important;box-shadow:none!important}
+ /* Header utilities and primary actions draw from the active skin. */
+ #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp){
+   border:0!important;border-radius:var(--r)!important;background:var(--utility-bg)!important;color:var(--utility-ink)!important;
+ }
+ #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp):is(.on,:focus-visible,[aria-pressed=true]):not(:disabled){background:var(--fr-open)!important;color:#fff!important}
+ @media(hover:hover){
+   #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp):hover:not(:disabled){background:var(--fr-hover)!important;color:#fff!important}
+ }
+ #app .goset .step.advday{background:var(--sf1)!important}
+ #app .goset .step.advday:not(:disabled):hover{background:var(--sf2)!important}
+ #app .goset .continue .cl b{font-size:var(--fs-title)!important}
+ #app .goset .continue .cl i{font-size:var(--fs-ctl)!important}
+ #app .fm-meta .chipn{background:var(--sf0)!important;border:0!important;border-radius:var(--r)!important;padding:0 var(--space-2)!important;height:var(--h-bar)!important}
+ #app .fm-context strong{font-size:var(--fs-title)!important}
+ #app .fm1,#app .fm-r,.fm-nav{gap:var(--space-1)!important}
+ #app .fm1 :is(.fm-a,.fm-i,.gsearch-toggle,.helpbtn,.fm-more){height:var(--h-bar)!important;width:var(--h-bar)!important;min-height:0!important}
+ #app :is(.helpbtn,.tophelp) .ico-help{display:block;width:var(--h-tag);height:var(--h-tag);pointer-events:none}
+ #app .fm1 .gsearch{display:flex;align-items:center;justify-content:center}
+ #app .fm2.fm-tight nav.subtabs button{padding-inline:var(--space-2)!important}
+ #app .fm2.fm-tight2 nav.subtabs button{padding-inline:var(--space-1)!important;font-size:var(--fs-body)!important}
+ #app .fm1 .goset :is(.step,.continue,.advmenu){
+   box-sizing:border-box;height:var(--h-bar)!important;min-height:var(--h-bar)!important;max-height:var(--h-bar)!important;
+   padding-block:0!important;line-height:1!important;
+ }
+ #app .fm1 .goset .cl{gap:0!important}
+ #app .fm1 .goset .cl :is(i,b){line-height:1!important}
+ #app .fm1 .fm-date{margin-inline:var(--space-2)}
+ #app .fm1 .fm-i>i{top:-3px;right:-2px}
+ #app aside.fmside{background:var(--fr-head)!important;padding:var(--space-2);gap:var(--space-1)}
+ #app aside.fmside .fms-g{background:transparent;padding:var(--space-1) 0}
+ #app aside.fmside .fms-g:first-child{padding-top:0}
+ #app aside.fmside button{
+   min-height:var(--h-bar)!important;padding:0 var(--space-3)!important;gap:var(--space-2)!important;
+   color:var(--muted)!important;border-radius:var(--r)!important;font-size:var(--fs-body)!important;
+ }
+ #app aside.fmside button .ico{width:var(--h-icon);height:var(--h-icon)}
+ #app aside.fmside button.on{background:var(--fr-open)!important;color:#fff!important}
+ #app aside.fmside button:not(.on):hover{background:var(--fr-hover)!important;color:#fff!important}
+ @media(max-width:699px){
+   #app .shell .sec-row>button{padding:0 var(--space-2)!important;font-size:var(--fs-body)!important}
+   #app .top .tbar :is(.gsearch-toggle,.mailbtn,.gsearch){
+     place-items:center;justify-content:center;flex:0 0 var(--h-bar)!important;box-sizing:border-box;
+     width:var(--h-bar)!important;min-width:var(--h-bar)!important;max-width:var(--h-bar)!important;
+     height:var(--h-bar)!important;min-height:var(--h-bar)!important;padding:0!important;border-radius:var(--r)!important;
+   }
+   #app .top .tbar :is(.gsearch-toggle,.mailbtn)>svg{width:var(--h-tag)!important;height:var(--h-tag)!important}
+   #app nav.bnav .in>button{height:calc(var(--h-touch) + var(--space-2))!important;min-height:0!important;padding-block:var(--space-1)!important;line-height:var(--h-icon)!important}
+   #app .goset .step.advdrop,#app .goset .continue{height:var(--h-touch)!important;min-height:var(--h-touch)!important}
+   #app .top .tbar .gsearch-toggle::before,#app .top .tbar .mailbtn::before{content:"";position:absolute;inset:calc((var(--h-bar) - var(--h-touch)) / 2) 0}
+   #app .top .tbar :is(.gsearch-toggle,.mailbtn){position:relative}
+   #app nav.bnav button{font-size:var(--fs-ctl)!important}
+   :is(#app,#sheet,#cfm) :is(.btn,.chips button,.seg>button,.pgr button,.ui-ctl,.ibx-q,.ibx-opt){position:relative}
+   /* Only borrow space from a padded row. Expanding every control by
+      eight pixels stole taps from adjacent controls and multi-line links. */
+   #sheet .detail-navigation .ps-nav>.btn::before{
+     content:"";position:absolute;inset:calc((var(--h-ctl) - var(--h-touch)) / 2) 0;
+   }
+   :is(#app,#sheet) :is(.hi-i,.tc-i,.helpbtn)::after{
+     width:var(--h-ctl)!important;height:var(--h-ctl)!important;
+     inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;
+   }
+   #app :is(a.pl,a.ml,a.tl,.lnk)::after{pointer-events:none!important}
+   /* Wrap inline team links and manager role help with enough leading
+      to keep the next line's hit area outside the preceding link. */
+   #app .kbn-m>b{line-height:calc(var(--h-icon) + var(--space-1))!important}
+   #app .mgrc li button.hi-i{margin-block:calc((var(--h-ctl) - var(--h-tag)) / 2)!important}
+   :is(#app,#sheet) :is(.seg.ptabs,.seg.trn-seg,.seg.am-seg){overflow-y:hidden!important}
+   #app .ws-stack>.row.ws-panel:has(>button.btn:only-child){overflow:visible!important}
+ }
+}
 
-/* L3: segmented control (.seg not itabs). One bordered group, active = lighter neutral cell. */
-#app .seg:not(.itabs){gap:0!important;border:1px solid var(--fr-line2);border-radius:var(--r);overflow:hidden;background:var(--panel,#161d25);padding:0!important;max-width:100%}
-#app .seg:not(.itabs)>button:not(#_){height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;padding:0 9px!important;line-height:calc(var(--h-ctl) - 2px)!important;font-size:var(--fs-ctl)!important;font-weight:600!important;border:0!important;border-right:1px solid var(--fr-line2)!important;border-radius:0!important;background:none!important;color:var(--muted,#93a3b4)!important;box-shadow:none!important;margin:0!important}
-#app .seg:not(.itabs)>button:last-child:not(#_){border-right:0!important}
-#app .seg:not(.itabs)>button.on:not(#_){background:#3a4856!important;color:#fff!important}
-
-/* The action that unlocks the founding draft uses the shared full touch target. */
-#app .fd-go .fd-gob{--h-ctl:var(--h-touch);--fs-ctl:var(--fs-title)}
-/* Buttons, chips, pagers, selects: one height. */
-:is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-opt,.sec-row2>button,.stx-other>button):not(#_){height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;padding:0 9px!important;line-height:calc(var(--h-ctl) - 2px)!important;font-size:var(--fs-ctl)!important;font-weight:600;border-radius:var(--r)!important;box-shadow:none!important}
-:is(#app,#sheet,#cfm) :is(.chips,.sec-row2)>button.on:not(#_){background:var(--fr-open)!important;border-color:var(--fr-line2)!important;color:#fff!important}
-:is(#app,#sheet,#cfm) .chips button::after{content:none!important}
-:is(#app,#sheet,#cfm) select:not(#_){height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;padding-block:0!important;line-height:calc(var(--h-ctl) - 2px)!important;font-size:var(--fs-ctl)!important;border-radius:var(--r)!important}
-:is(#app,#sheet,#cfm) .btn.block:not(#_){height:auto!important;min-height:var(--h-ctl)!important}
-
-/* Tags / pills: 18px labels, 12px. */
-:is(#app,#sheet,#cfm) :is(.pill,.chipn):not(#_){height:var(--h-tag);min-height:var(--h-tag)!important;line-height:calc(var(--h-tag) - 2px)!important;padding:0 5px!important;font-size:var(--fs-ctl)!important;border-radius:var(--r-sm)!important;box-sizing:border-box}
+/* Neutral framing keeps a club's kit and crest distinct from action and status colours. */
+#app :is(.fmsh,.top,.shell) :is(.fmd-h,.fmd-k,.hw-kicker,.ag-h4,.fx-fx,.fx-odd b,.fx-who i,.spd>.small,.spn-t,.pc-eb){color:var(--ink)!important}
+#app :is(.fx-fx,.spn-strip,.fmd-st,.pcx) :is(span,i,b):not(.good,.bad,.warn,.sf-st,.rc,.pill){--team-hi:var(--info)}
+#app .pcx>.card,#app .pcx .pf-fmcard{border-color:var(--fr-line)!important}
+#app :is(.md-risk,.md-tag):is(.r3,.s3){background:var(--danger-bg);color:var(--bad)}
+#app :is(.md-risk,.md-tag):is(.r2,.s2){background:var(--warn-bg);color:var(--warn)}
+#app .md-risk.r0{background:var(--good-bg);color:var(--good)}
+#app .fhot{background:var(--warn-bg)!important;color:var(--warn)!important}
+#app :is(.fcn,.dmt-w .dmt){color:var(--warn)!important}
+#app :is(.fmc-inj,.fmc-cd){color:var(--sf0)}
+#app :is(.cal-note-form,.btns,.mil-roster-actions){align-items:center}
+#app .cal-note-form input{height:var(--h-ctl)!important;min-height:0!important;padding-block:0!important}
+#app :is(.mil-roster-actions .btn,.btn[data-a=negOpen],.btn[data-a=tcCopy],.btn[data-a=tcPng]){white-space:nowrap}
+#app .seg.gp-allT{width:max-content}
+#app .fm-mi:focus-visible{background:var(--fr-open)}
 
 /* Selection: lighter neutral fill, no side bars. */
 #app :is(tr.sel,tr.on,tr.is-sel)>*{background:var(--fr-open)!important;box-shadow:none!important}
 #app tr.click:hover>*{background:var(--fr-hover)}
 #app :is(.pcard,.tcard,.ibr).on{box-shadow:none!important;border-left-color:var(--fr-line)!important;background:var(--fr-open)!important}
 
-/* Roster group band: plain lighter band. */
-#app .roster-list table.rt>tbody>tr.grp>td{background:var(--panel2,#1d2630)!important;box-shadow:none!important;color:var(--ink,#e6edf3)!important;font-size:var(--fs-ctl)!important;font-weight:600!important;height:var(--h-ctl);padding-block:0!important;line-height:var(--h-ctl)!important}
-
 /* Toast: neutral panel with icon. */
 #toast{background:var(--panel3,#26323e)!important;border:1px solid var(--fr-line2)!important;border-left-width:1px!important;border-radius:var(--r)!important;box-shadow:0 6px 18px #0008!important;font-size:var(--fs-body)!important;padding:6px 10px!important}
 #toast::before{content:"✓";display:inline-grid;place-items:center;width:var(--h-icon);height:var(--h-icon);margin-right:8px;border-radius:50%;border:1px solid var(--fr-line2);background:var(--panel,#161d25);color:var(--good,#4cc27a);font-size:var(--fs-ctl);vertical-align:-3px}
-#toast.toast-error{width:max-content;max-width:min(44rem,calc(100% - 32px));overflow-wrap:anywhere}
-#toast.toast-error::before{content:"!";color:#371818;background:#ffb4aa;font-weight:700}
 
 /* Phone bottom bar: flat, active = lighter cell + white text, no coloured line. */
 @media (max-width:699px){
@@ -69,8 +298,6 @@
  nav.bnav button::before,nav.bnav button::after,nav.bnav button.on::before,nav.bnav button.on::after{box-shadow:none!important;border:0!important}
  nav.bnav button svg{filter:grayscale(1)}
  nav.bnav button.on svg{filter:grayscale(1) brightness(1.6)}
- :is(#app,#sheet,#cfm) :is(.btn,.chips button,.seg>button,.pgr button){position:relative}
- :is(#app,#sheet,#cfm) :is(.btn,.seg>button,.pgr button):not(.rh-tools>.btn)::before{content:"";position:absolute;inset:-8px -2px}
 }
 
 /* 메뉴 sheet: grouped list, rows 44px on phones, --h-bar on PC. */
@@ -97,7 +324,69 @@
 #app :is(.quote,.pbp-now,.amn,.ovs-targets):not(#_){border-left:1px solid var(--fr-line2)!important}
 nav.bnav button::before,nav.bnav button.on::before{content:none!important;background:none!important}
 
-/* Panel and section titles: plain ink, 15px bold for panel titles; team colour is not a highlight. */
+/* Dense split panes use the same line as table and inbox headings. */
+@layer frame{
+ #app .ovf{-webkit-mask-image:none!important;mask-image:none!important;scrollbar-width:thin;scrollbar-color:var(--fr-chip) transparent}
+ #app .fmx .fx-h{
+   box-sizing:border-box;min-height:var(--h-bar)!important;height:auto!important;
+   padding:2px var(--space-2)!important;gap:var(--space-1)!important;background:var(--head)!important;
+ }
+ #app .fmx .fx-h>div:not(.seg,.chips){
+   display:flex!important;align-items:baseline!important;gap:var(--space-2);overflow:hidden;min-width:0;
+ }
+ #app .fmx .fx-h>div>b{font-size:var(--fs-title)!important;line-height:var(--h-ctl);flex:none}
+ #app .fmx .fx-h>div>span{min-width:0;flex:1 1 auto;font-size:var(--fs-ctl)!important}
+ #app .fmx :is(.fbox,.fx-b,.fx-fact){border-radius:var(--r)!important}
+ #app .fmx .fx-b{padding:var(--space-2)!important;gap:var(--space-2)!important}
+ #app .fmx .fx-h .seg.itabs{min-width:0;overflow-x:auto;scrollbar-width:none}
+ #app .fmx .fx-f{padding:var(--space-1)!important;gap:var(--space-1)!important}
+ #app .fmx .fx-id .badge{width:calc(2 * var(--h-bar) + var(--space-2))!important;height:calc(2 * var(--h-bar) + var(--space-2))!important}
+ #app .fmx .fx-tro b{font-size:var(--fs-title)!important}
+ #app .fmx .fx-id{gap:var(--space-1)!important}
+ #app .ls-list .ls-g{border-radius:var(--r)!important}
+ #app .ls-list .ls-g.me{background:var(--fr-open)!important;border-color:var(--fr-line2)!important;box-shadow:none!important}
+ #app .fmx .fx-ld.me b{color:var(--info)!important}
+ #app .fmx .fx-ld>span{white-space:nowrap}
+ #app .fmx .fx-ld{grid-template-columns:56px var(--h-bar) minmax(0,1fr) auto!important;gap:var(--space-1)!important}
+ #app .fmx .fx-ld em{font-size:var(--fs-body)!important}
+ #app .fmx .fxc-go .fx-b{justify-content:space-evenly}
+ #app .fmx .fxc-pers .fx-col h4{color:var(--ink);white-space:nowrap;font-size:var(--fs-ctl)}
+ #app .fmx .fxc-sch .fx-gs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:var(--space-1)}
+ #app .fmx .fxc-sch .fx-gs>.fx-g{grid-template-columns:minmax(0,1fr);font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important}
+ #app .fmx .fxc-sch .fx-gs>.fx-g :is(b,span,em){white-space:nowrap!important;min-width:0;font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #app .fmx .fxc-sch .fx-gs>h4{grid-column:1/-1;margin:0;line-height:var(--h-icon);writing-mode:horizontal-tb!important;letter-spacing:0}
+ @media(max-height:700px) and (min-width:1100px){
+   #app aside.fmside,#app aside.fmside .fms-g{gap:0!important;padding-block:0!important}
+ }
+ @media(max-height:655px) and (min-width:1100px){
+   #app aside.fmside button{min-height:var(--h-ctl)!important}
+ }
+ /* Compact navigation hides the icons. Place alerts in the text flow so
+    neither a dot nor the full 99+ count can cover the tab caption. */
+ @media(max-width:1099px) and (max-height:599px){
+   #app nav.bnav .in>button{
+     display:flex!important;align-items:center;justify-content:center;gap:var(--space-1);
+     min-height:0!important;height:calc(var(--h-touch) - var(--space-1))!important;padding:0 2px!important;
+   }
+   #app nav.bnav button>:is(.bcnt,.dot){position:static!important;flex:none}
+ }
+ @media(max-width:600px) and (max-height:599px){
+   #app nav.bnav .in>button{flex-direction:column-reverse;gap:var(--hairline)!important}
+ }
+ @media(max-width:480px) and (min-height:600px){
+   #app nav.bnav button>.bcnt{left:auto!important;right:var(--hairline)!important}
+ }
+ @media(max-width:365px){
+   #app .top .tbar .goset{width:clamp(94px,32vw,116px)!important;min-width:0!important}
+   #app .top .tbar .goset .step.advdrop{width:var(--h-bar)!important;min-width:var(--h-bar)!important}
+   #app .top .tbar .goset .continue{padding-inline:var(--space-1)!important}
+   #app .top .tbar .goset .continue>.ico{display:none!important}
+   #app .top .tbar .goset .continue>.cl{min-width:0!important;grid-template-columns:minmax(0,1fr)!important;flex:1!important}
+   #app .top .tbar .goset .continue>.cl>b{font-size:var(--fs-body)!important}
+ }
+}
+
+/* Panel titles */
 #app :is(h2.sec,h3,.fmd-h):not(#_){color:var(--ink,#e6edf3)}
 #app .card.hero>:is(h2.sec,.row.between,.eyebrow):first-child{background:var(--panel2,#1d2630)!important;border-bottom-color:var(--fr-line)!important}
 
@@ -107,91 +396,232 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app .meet-page .mt-opts.scene .mt-o:not(#_){border-color:var(--fr-line2)!important;background:var(--panel2,#1d2630)!important}
 #app .hw-dec:not(#_){border-left:1px solid var(--fr-line2)!important}
 
-/* FM-flat controls (owner 12-13): no borders on buttons, selects, segments, pager, icon buttons.
-   Surface one step lighter than the panel; hover one step lighter again; pressed one step darker.
-   Focus ring only on keyboard focus. Borders stay on typing inputs and tags. */
-:root{--sf0:#1a222b;--sf1:#222c37;--sf2:#2b3744}
-:is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-opt,.sec-row2>button,.stx-other>button):not(.primary):not(.danger):not(#_){border:0!important;background:var(--sf1)!important}
-:is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-opt,.sec-row2>button,.stx-other>button):not(.primary):not(.danger):not(#_):hover{background:var(--sf2)!important}
-:is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-opt,.sec-row2>button):not(.primary):not(.danger):not(#_):active{background:var(--sf0)!important}
-:is(#app,#sheet,#cfm) :is(.chips,.sec-row2)>button.on:not(#_){background:var(--fr-open)!important;border:0!important}
-:is(#app,#sheet,#cfm) :is(.btn.primary,.btn.danger):not(#_){border:0!important}
-:is(#app,#sheet,#cfm) select:not(#_){border:0!important;background-color:var(--sf1)!important}
-:is(#app,#sheet,#cfm) select:not(#_):hover{background-color:var(--sf2)!important}
-#app .seg:not(.itabs):not(#_){border:0!important;background:var(--sf0)!important}
-#app .seg:not(.itabs)>button:not(#_){border-right:0!important;border-radius:var(--r)!important}
-:is(#app,#sheet,#cfm) :is(.btn,.chips button,.seg>button,select,.pgr button):focus:not(:focus-visible){outline:none!important}
-:is(#app,#sheet,#cfm) :is(.btn,.chips button,.seg>button,select,.pgr button):focus-visible{outline:2px solid var(--focus,#6cb6ff)!important;outline-offset:1px}
-#app .rcp-bar .rcp-r{display:flex;gap:6px;align-items:center}
-/* 12-13 owner: L1 strip is one band; tabs exactly fill it (no cells sticking out) */
-#app .fm-sub{min-height:var(--h-bar)!important;padding-block:0!important;background:var(--fr-head)!important;align-items:stretch!important}
-#app .fm-sub nav.subtabs{margin:0!important;padding:0!important;height:var(--h-bar)!important;min-height:0!important}
-#app nav.subtabs button:not(#_){margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-/* 12-13 owner: blue ? looks odd -> neutral */
-#app .helpbtn,#app .tophelp{background:transparent!important;border:1px solid var(--fr-line2)!important;color:var(--muted,#9aa7b4)!important;box-shadow:none!important}
-#app .helpbtn.on,#app .tophelp.on{color:#fff!important;background:var(--fr-chip)!important}
-/* 12-13 owner: no tinted "key" columns (read as a filter); rating column centered */
-#app .roster-list table.rt :is(th,td):is(.rtc-cur,.rtc-fut,.rtc-ops,.rtc-era,.rtc-war,.rtc-sal,.rtc-ct){background-image:none!important}
-#app table.rt :is(th,td).rtc-cur{text-align:center!important;padding-left:6px!important;padding-right:6px!important}
-/* 12-13 owner: F?/연 symbols make names too long -> hidden in roster name cell (to become a filter option) */
-#app table.rt td.rtc-name .rsyms{display:none!important}
-#app .roster-list .rsym-leg,#app .roster-list .rt-symleg{display:none!important}
-#app .rcnt .rcnt-ed{margin-left:auto}
-#app .rcnt .rcnt-ed{white-space:nowrap;flex:0 0 auto}
-@media(max-width:700px){#app .rcnt .rcnt-ed .ed-t{display:none}#app .rcnt .rcnt-ed{min-width:var(--h-ctl)}}
-/* name cell: name only (pills move to a status column/filter) */
-#app table.rt td.rtc-name .pill{display:none!important}
-/* 12-13 owner (FM squad list): 구분 chip column + stacked status chips; dense rows */
-#app table.rt.rt-slot :is(th,td).rtc-slot{width:46px;text-align:center;padding-inline:3px!important}
-#app table.rt.rt-slot :is(th,td).rtc-st{width:64px;padding-inline:3px!important;text-align:left}
-#app table.rt .rslot{display:inline-block;min-width:38px;height:18px;line-height:18px;border-radius:2px;font:700 var(--fs-ctl) var(--f-ui);color:#fff;background:#3d4c5a;text-align:center}
-#app table.rt .rslot.s0.pl-c{background:#7a3b3b}#app table.rt .rslot.s0.pl-if{background:#2f6b3f}#app table.rt .rslot.s0.pl-of{background:#2c5d7c}#app table.rt .rslot.s0.pl-dh{background:#6b5a2a}#app table.rt .rslot.s0.pl-p{background:#5b3f7a}
-#app table.rt .rslot.s1{background:#3d4c5a}#app table.rt .rslot.s2{background:transparent;color:var(--muted,#9aa7b4);border:1px solid var(--fr-line2,#3a4a5a)}
-#app table.rt tr.gstart>td{border-top:2px solid var(--fr-line2,#3a4a5a)!important}
-#app table.rt .stk{display:inline-flex;align-items:center}
-#app table.rt .stc{display:inline-block;height:16px;line-height:16px;padding:0 3px;border-radius:2px;font:700 11px var(--f-ui);background:#3d4c5a;color:#e6edf3;box-shadow:0 0 0 1px var(--panel,#11161d);white-space:nowrap}
-#app table.rt .stc+.stc{margin-left:-4px}
-#app table.rt .stk:hover .stc+.stc{margin-left:2px}
-#app table.rt .stc.bad{background:#8a2f2f}#app table.rt .stc.warn{background:#8a6a1f}#app table.rt .stc.info{background:#2c5d7c}#app table.rt .stc.good{background:#2f6b3f}#app table.rt .stc.acc{background:#5b4a7a}#app table.rt .stc.muted{background:#2b3744;color:#b8c3ce}
-@media(min-width:1000px){#app table.rt>tbody>tr>td{padding-block:1px!important;height:22px}#app table.rt td.rtc-name .av,#app table.rt td.rtc-name img{width:20px!important;height:20px!important}}
-@media(max-width:700px){#app table.rt.rt-slot :is(th,td).rtc-slot{width:40px}#app table.rt .rslot{min-width:34px}#app table.rt.rt-slot :is(th,td).rtc-st{width:auto;min-width:8px}}
-/* 12-13 owner: FM-narrow status column (one-letter chips, stacked); position chip for every row (starter filled, others outlined) */
-#app table.rt.rt-slot :is(th,td).rtc-st{width:40px!important;min-width:0!important;padding-inline:2px!important}
-#app table.rt .stc{width:16px;padding:0;text-align:center}
-#app table.rt .stc+.stc{margin-left:-7px}
-#app table.rt .rslot.s1,#app table.rt .rslot.s2{background:transparent;border:1px solid currentColor}
-#app table.rt .rslot.s1.pl-c{color:#d98080}#app table.rt .rslot.s1.pl-if{color:#6fc08a}#app table.rt .rslot.s1.pl-of{color:#6fb0dc}#app table.rt .rslot.s1.pl-dh{color:#d0b060}#app table.rt .rslot.s1.pl-p{color:#b39ad8}
-/* 12-13 owner: FM has no vertical column lines */
-#app table.rt :is(th,td){border-left:0!important;border-right:0!important}
-/* 12-13 owner: controls under the L1 strip must not touch/overlap it */
-#app .fm-sub{margin-bottom:6px!important}
-#app .roster-tools{padding-top:2px}
-/* 12-13 owner (390): no empty space above/below the roster table */
-@media(max-width:700px){
-#app .rcnt{padding:2px 8px!important;margin:0 0 4px!important}
-#app .roster-list{display:block!important;min-height:0!important;padding-top:4px!important}
-#app .roster-list .tw{flex:0 0 auto!important;min-height:0!important;height:auto!important}
-#app .roster-list table.rt tr.r2tr:empty,#app .roster-list table.rt tr.r2tr>td:empty{display:none}
-#app .roster-list .rh-foot{margin:6px 0 4px!important}
+/* The shell and person pages use one content edge. The shell owns the
+   space below the tab row. Detail toolbars are regular inset panel headers. */
+@layer frame {
+ #sheet .sheet.detail-page:has(>.detail-navigation){
+   padding-inline:var(--page-x)!important;padding-top:var(--page-y)!important;
+ }
+ #sheet .sheet.pf-screen.detail-page{row-gap:0!important}
+ #sheet .sheet.detail-page>.detail-navigation{
+   box-sizing:border-box!important;flex:none!important;min-width:0;
+   min-height:var(--h-toolbar)!important;align-items:center!important;
+   padding:2px var(--space-1)!important;margin:0 0 var(--page-y)!important;
+   top:0!important;box-shadow:0 calc(-1 * var(--page-y)) 0 var(--bg)!important;
+   border:1px solid var(--fr-line)!important;border-radius:var(--r)!important;
+   background:var(--head)!important;
+ }
+ #sheet .detail-navigation .ps-nav>.btn{background:var(--sf2)!important;color:var(--ink)!important}
+ @media(max-width:1099px){
+   #app .shell main.content{padding-top:var(--page-y)!important;row-gap:var(--space-2)!important}
+   #app .shell main.content>nav.subtabs,
+   #app .shell main.content>.ws-page>nav.subtabs{margin-block:0!important}
+   /* School and itinerary choices wrap over several rows. Reserve their full
+      touch height in the layout so no target extends onto the next row. */
+   #app :is(.gpl,.gpl-mon,.gpl-bulk) .btn{
+     --h-ctl:var(--h-touch);min-width:var(--h-touch);max-width:100%;white-space:normal;
+   }
+   #app .shell .trade-workspace>:is(.trade-back,.trade-draft-heading){margin-block:0!important}
+   #app .shell main.content>nav.sec-row2{padding-block:0!important;margin-block:0!important}
+   #sheet .sheet.detail-page>.detail-navigation{min-height:var(--h-touch)!important;padding:var(--space-1)!important}
+   #sheet .sheet.ps-pc.detail-page{row-gap:var(--space-2)!important}
+   #sheet .sheet.ps-pc.detail-page>.detail-navigation{margin-bottom:0!important}
+ }
+ @media(max-width:699px){
+   /* Preserve a larger hit area without displacing the row of labels. */
+   #app .shell main.content>nav.sec-row2{padding-block:var(--space-1)!important;margin-block:calc(-1 * var(--space-1))!important}
+ }
+ @media(min-width:1100px){
+   #app .fmsh .fmmain>.gut{padding-inline:var(--page-x)!important}
+   #app .fmsh .fmwrap>main.content{
+     box-sizing:border-box;padding-top:var(--page-y)!important;
+   }
+   #app .fmsh main.content>:is(.ws-page,.tf.ws-own){padding-top:0!important}
+   #app .fmsh main.content>:is(.ovh-hd,.hi-i.solo),
+   #app .fmsh main.content>.trade-workspace>.trade-back,
+   #app .fmsh main.content>.roster-special>.fbar{margin-top:0!important}
+   #sheet .sheet.detail-page>.an-head{margin-top:0!important}
+   /* Staff uses a grid with its own gap below the toolbar. */
+   #sheet .sheet.ps-pc.detail-page>.detail-navigation{margin-bottom:0!important}
+   #sheet .sheet.detail-page>.detail-navigation .people-position{
+     display:flex!important;align-items:baseline;gap:var(--space-2);
+     max-width:none;line-height:var(--h-tag)!important;
+   }
+   #sheet .detail-navigation .people-position>span{max-width:15em!important;font-size:var(--fs-body)!important;color:var(--ink)}
+   #sheet .detail-navigation .people-position>b{white-space:nowrap;font-size:var(--fs-ctl)!important;color:var(--muted);font-weight:600}
+   #sheet .detail-navigation .ps-nav{gap:var(--space-2)}
+   #sheet .detail-navigation .ps-nav>.btn:enabled:hover{background:var(--fr-chip)!important}
+ }
 }
-/* 12-13 owner: PC needs air under the tab strip; phone top was too loose */
-@media(min-width:1001px){#app .ws-page{padding-top:8px!important}}
-@media(max-width:700px){
-#app .roster-page.ws-page{margin-top:-5px!important;gap:4px!important}
-#app .roster-heading{min-height:0!important;padding:0!important;margin:0!important}
-#app .roster-heading .rcnt{margin:0!important}
-#app .roster-list.ws-panel{padding-top:2px!important}
-#app .roster-caption{min-height:0!important;padding:0 0 2px!important}
+
+/* PC top bar ⋯ menu (owner 12-13): search, inbox and settings stay in the bar; the other tools live here. */
+#app .fm-more{position:relative;display:inline-flex}
+#app .fm-more>summary{list-style:none;cursor:pointer;display:grid;place-items:center;font-size:var(--fs-title);font-weight:700}
+#app .fm-more>summary::-webkit-details-marker{display:none}
+#app .fm-more[open]>summary{background:var(--fr-open)}
+#app .fm-more-m{position:absolute;right:0;top:calc(100% + 4px);z-index:80;min-width:240px;background:var(--panel3,#26323e);border-radius:var(--r);box-shadow:0 8px 24px #000a;padding:4px 0}
+#app .fm-mi{display:flex;align-items:center;gap:8px;width:100%;height:var(--h-bar);padding:0 12px;border:0;background:none;color:var(--ink,#e6edf3);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer;white-space:nowrap}
+#app .fm-mi:hover,#app .fm-mi.on{background:var(--fr-open)}
+#app .fm-mi.shut{color:var(--muted,#93a3b4)}
+#app .fm-mi :is(.fm-mi-i,svg){display:inline-grid;place-items:center;width:var(--h-icon);height:var(--h-icon);flex:none}
+#app .fm-mi kbd{margin-left:auto;font:inherit;font-size:var(--fs-ctl);color:var(--muted,#93a3b4)}
+
+/* Player cell (owner 12-13): face + name + tags; position and age sit in their own columns. */
+#app .pm-n .pm-tags{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+#app td.tf-pos{white-space:nowrap}
+
+/* Standings (owner 12-13, FM): postseason zone = faint row tint + tiny letter (K/P/J/W); form = small 승/패/무 cells. Bars elsewhere keep no text. */
+#app .fx-form i{font-size:0;color:transparent}
+#app :is(.fx-st,.stt) .fx-form{height:auto;align-items:center;gap:1px;white-space:nowrap}
+#app :is(.fx-st,.stt) .fx-form i:not(#_){width:calc(var(--h-icon) - 3px);height:var(--h-icon);line-height:var(--h-icon);font-size:calc(var(--fs-ctl) - 2px);letter-spacing:-.05em;font-style:normal;font-weight:700;color:#fff;text-align:center;border-radius:var(--r-sm);background:var(--sf2,#2b3744)}
+#app :is(.fx-st,.stt) .fx-form i.w:not(#_){background:color-mix(in srgb,var(--good) 70%,#000)}
+#app :is(.fx-st,.stt) .fx-form i.l:not(#_){background:color-mix(in srgb,var(--bad) 70%,#000)}
+#app :is(.fx-st,.stt) .fx-form i.t:not(#_){color:var(--ink,#e6edf3)}
+#app :is(.fx-st,.stt) tr.stz1>td{background-color:rgba(84,170,120,.17)}
+#app :is(.fx-st,.stt) tr.stz2>td{background-color:rgba(84,170,120,.12)}
+#app :is(.fx-st,.stt) tr.stz3>td{background-color:rgba(84,170,120,.09)}
+#app :is(.fx-st,.stt) tr.stz4>td{background-color:rgba(84,170,120,.06)}
+#app :is(.fx-st,.stt) tr.cut>td{border-top:0}
+#app .fx-st :is(th,td).stz-l{width:14px;padding-left:4px!important;padding-right:0!important;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4);text-align:left}
+#app .stt i.stz-l{display:inline-block;width:12px;font-style:normal;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4)}
+
+/* Player profile (owner 12-13): no team-colour frame or bars on the photo card; */
+#sheet .pf-fmcard:not(#_){border-color:var(--fr-line,#2c3845)!important;box-shadow:none!important}
+#sheet .pf-fm-stats>div:not(#_){border-top:0!important;background:var(--sf1,#222c37)}
+#sheet .pf-fm-key>div:not(#_){border:0!important;background:var(--sf1,#222c37)}
+:is(#app,#sheet) .pf-overview .pf-state:not(#_){border-top:1px solid var(--fr-line,#2c3845)!important}
+
+/* Only the shell uses the full-width navigation band. In-panel views use
+   a single labelled group. Preserve the order and the user's tab preference. */
+@layer frame{
+ #app :is(.staff-station-tabs,.spn-strip.seg,.sec-row2){
+   display:flex!important;gap:var(--space-1)!important;align-items:center!important;
+   flex-wrap:nowrap!important;max-width:100%;min-width:0;overflow-x:auto!important;
+   scrollbar-width:thin;min-height:var(--h-ctl)!important;border:0!important;
+ }
+ #app :is(.staff-station-tabs,.spn-strip.seg,.sec-row2)>button{
+   display:inline-flex!important;gap:var(--space-1);align-items:center;justify-content:center;
+   flex:0 0 auto!important;white-space:nowrap;min-width:max-content!important;
+ }
+ #app .spn-strip.seg>button i{color:var(--muted)!important;line-height:var(--h-icon);font-size:var(--fs-ctl)!important}
+ #app .spn-strip.seg>button.on i{color:var(--ink)!important}
+ #app .gp-splits>button{--ctl-pad:var(--space-1)}
 }
-/* 12-13 fix (cafe: star marketing text overlapping): multi-line buttons/cards must not get the one-line control height */
-:is(#app,#sheet,#cfm) :is(.btn,.tc-i,button):is(:has(> :is(div,p,br,ul,table,small,strong)),:has(> * + * + *)):not(#_){height:auto!important;max-height:none!important;line-height:1.35!important;padding-block:5px!important;white-space:normal}
-/* 12-13 owner: the L2 band (fm2) is one full-width strip, same height/colour as the tabs (was 24px grey with a 30px tab strip sticking out) */
-#app .fmtop>.fm2{height:var(--h-bar)!important;min-height:var(--h-bar)!important;background:var(--fr-head)!important;border-top:0!important;align-items:stretch!important}
-#app .fm2 .fm-sub{align-self:stretch!important;margin:0!important}
-/* 12-13 owner: no green/coloured button borders anywhere (buttons, chips, selected states, 진행하기) */
-:is(#app,#sheet,#cfm,body) :is(button,.btn,.chips button,.seg button,.pill,.chipn,.rslot):not(#_){border-color:transparent!important;outline-color:transparent;box-shadow:none!important}
-:is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
-#app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
+
+
+/* Every numeric ability uses ink only. The grade never paints a tag or cell. */
+@layer frame{
+ :is(.rc,.pf-score[data-grade],.pf-current-score,.pf-core-cell strong,.gch){
+   background:none!important;box-shadow:none!important;text-shadow:none!important;
+   border:0!important;border-radius:0!important;font-variant-numeric:tabular-nums;
+ }
+ :is(.rc,.gch,.pf-score[data-grade]){
+   color:var(--c,var(--muted))!important;font-weight:700!important;
+ }
+ :is(.rc,.gch){
+   box-sizing:border-box;display:inline-grid;place-items:center;min-width:var(--h-ctl);
+   padding:0!important;min-height:var(--h-tag)!important;line-height:var(--h-tag)!important;
+   font-size:var(--fs-body)!important;
+ }
+ .rc.q{color:var(--muted)!important}
+}
+
+@layer frame {
+ :is(#app,#sheet) .ui-delta{
+   display:inline-block!important;align-self:baseline!important;vertical-align:baseline;
+   margin:0!important;padding:0 var(--space-1)!important;font-family:var(--f-ui)!important;
+   font-size:var(--fs-body)!important;line-height:var(--h-tag)!important;
+   font-style:normal!important;font-weight:400!important;font-variant-numeric:tabular-nums;
+   color:var(--dim)!important;white-space:nowrap;border-radius:var(--r)!important;text-align:center;
+ }
+ :is(#app,#sheet) .ui-delta[data-sign="up"]{color:var(--delta-up)!important;background:var(--delta-up-bg)}
+ :is(#app,#sheet) .ui-delta[data-sign="down"]{color:var(--delta-down)!important;background:var(--delta-down-bg)}
+}
+
+/* The grade key shares its data with every metric. No numeric background. */
+:is(#app,#sheet) button.rating-guide{
+  font:inherit;font-size:var(--fs-ctl);line-height:var(--h-ctl);cursor:pointer;color:var(--muted);
+  background:none;padding:0 var(--space-1);border:0;border-radius:var(--r);white-space:nowrap;
+}
+:is(#app,#sheet) button.rating-guide:hover{color:var(--ink);background:var(--sf1)}
+:is(#app,#sheet) .ui-bar>button.rating-guide{margin-inline-start:auto}
+#tipb .grade-panel{display:grid;grid-template-columns:auto minmax(5em,1fr);gap:0 var(--space-3);line-height:var(--h-ctl)}
+#tipb .grade-panel strong{grid-column:1/-1;color:var(--ink);margin-bottom:var(--space-1)}
+#tipb .grade-panel span{font-weight:400;color:var(--muted)}
+#tipb .grade-panel b{font-variant-numeric:tabular-nums;text-align:right}
+
+/* Decorative marks keep their text equivalents and don't change table height. */
+:is(#sheet,#app) .ui-country{display:inline;white-space:nowrap;color:inherit;font:inherit}
+:is(#sheet,#app) .ui-country>.ui-flag{
+ display:inline-block;vertical-align:-.14em;inline-size:var(--h-icon);block-size:var(--fs-ctl);
+ margin:0 var(--space-1) 0 0;padding:0;box-shadow:0 0 0 1px #10182060;
+}
+:is(#sheet,#app) .ui-club-season{
+ display:inline-flex;gap:var(--space-1);align-items:center;vertical-align:middle;white-space:nowrap;
+}
+:is(#sheet,#app) .ui-club-season>.badge{
+ width:var(--h-icon)!important;height:var(--h-icon)!important;object-fit:contain;flex:none;margin:0!important;
+}
+:is(#sheet,#app) :is(.pf-fm-team,.ui-club-season)>.badge{filter:drop-shadow(0 1px 2px #0006)}
+:is(#sheet,#app) .pf-fm-team>.badge{width:var(--h-bar)!important;height:var(--h-bar)!important;object-fit:contain}
+
+/* The calendar keeps equal weeks. Never shrink a line of text in a game
+   cell to make room for a plan or result. Tapping opens the full details. */
+@media(max-width:600px){
+ #app .cal-grid{grid-auto-rows:1fr}
+ #app .cal-grid>.cal-c{height:auto}
+ #app .cal-grid>.cal-c>*{flex:none;min-width:0}
+ #app .cal-grid .cal-top{line-height:var(--h-icon)}
+ #app .cal-grid .cal-gm{margin:0;line-height:var(--h-icon);gap:1px}
+ #app .cal-grid .cal-e{
+   line-height:1.2;border:0;padding-inline:0;color:var(--muted);
+   overflow-wrap:anywhere;letter-spacing:-.02em;
+ }
+ #app .cal-grid .cal-c:has(.cal-e + .cal-e) .cal-e{display:block;white-space:nowrap;text-overflow:ellipsis}
+}
+#app .mt-door>em,#app .trustbox .num{line-height:1.3}
+
+#app .bud-alert{color:var(--warn);font-weight:700;font-size:var(--fs-ctl);white-space:nowrap}
+#app .bud-alert>b{color:var(--bad);font-variant-numeric:tabular-nums}
+@media(max-width:420px){
+  #app .top .tbar>.hbud .bud-alert:has(>b){display:grid;justify-items:center;line-height:1.3;color:var(--muted)}
+  #app .top .tbar>.hbud .bud-alert>b{font-size:inherit}
+}
+
+/* The buttons are always equal in size. Each has a labeled sample of the
+   toolbar actions and state marks. The selected check also works in grayscale. */
+:is(#app,#sheet) .fo-skin-card.card{padding:0;overflow:visible;min-width:0;gap:0}
+:is(#app,#sheet) .fo-skin-card>.ui-bar{justify-content:space-between;gap:var(--space-1);margin:0}
+:is(#app,#sheet) .fo-skin-note{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+.fo-skins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
+:is(#app,#sheet) .fo-skins .fo-skin{
+ display:grid;grid-template-rows:auto auto;gap:var(--space-1);text-align:center;min-width:0;
+ border:0;min-height:var(--h-touch);padding:var(--space-1) 2px;cursor:pointer;border-radius:var(--r);
+ font:600 var(--fs-ctl)/1.5 var(--f-ui);background:var(--panel2);color:var(--ink);white-space:nowrap;
+}
+.fo-skin .fo-skin-name{min-width:0}
+.fo-skin .fo-skin-demo{
+ display:flex;align-items:center;justify-content:space-evenly;gap:2px;min-width:0;
+ padding:var(--space-1) 0;background:var(--bg);border-radius:var(--r-sm);pointer-events:none;
+}
+.fo-skin .fo-skin-demo svg{display:block;width:var(--h-icon);height:var(--h-icon);flex:none}
+.fo-skin-demo>span.fo-skin-go{
+ display:grid;place-items:center;width:42%;min-width:var(--h-icon);max-width:var(--h-bar);
+ height:calc(var(--h-tag) + var(--space-1));background:var(--go);color:var(--go-ink);border-radius:var(--r-sm);
+}
+.fo-skin-go svg{grid-area:1/1}
+.fo-skin .fo-skin-go .fo-picked,.fo-skin[aria-pressed=true] .fo-skin-go svg:not(.fo-picked){visibility:hidden}
+.fo-skin[aria-pressed=true] .fo-skin-go svg.fo-picked{visibility:visible}
+@layer frame{
+ :is(#app,#sheet) .fo-skins .fo-skin[aria-pressed=true]{background:var(--fr-open)!important;box-shadow:inset 0 0 0 1px var(--focus)!important}
+ :is(#app,#sheet) .fo-skins .fo-skin:focus-visible{outline:2px solid var(--focus)!important;outline-offset:1px!important}
+}
+@media(hover:hover){.fo-skin:hover .fo-skin-name{color:var(--info)}}
+
+/* The action that unlocks the founding draft uses the shared full touch target. */
+#app .fd-go .fd-gob{--h-ctl:var(--h-touch);--fs-ctl:var(--fs-title)}
+#toast.toast-error{width:max-content;max-width:min(44rem,calc(100% - 32px));overflow-wrap:anywhere}
+#toast.toast-error::before{content:"!";color:#371818;background:#ffb4aa;font-weight:700}
 
 /* sponsor-1213: grouped sponsor table (group column, group filter chips), company info list, no accent bars on offer groups */
 #app .sp-fr{gap:var(--sp-2,8px);align-items:center;flex-wrap:wrap;margin:0 0 var(--sp-1,4px)}
@@ -231,21 +661,3 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
   #app:has(>#save-status:not(:empty)+.gut){display:flex;flex-direction:column;height:calc(100dvh / var(--z,1))}
   #app>#save-status:not(:empty)+.gut{flex:1;min-height:0}
 }
-
-/* ratings-1213: player attributes as three FM columns (기술 | 기술 | 정신·신체), compact rows; text values (hidden mental reads) sit right like numbers.
-   The grid scrolls inside its own panel when the panel is shorter than the list. */
-#sheet .pf-attributes .pf-attribute-grid:not(#_){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;min-height:0;overflow-y:auto}
-#sheet .pf-attributes .pf-attribute-grid.pit:not(#_){grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,.9fr)}
-#sheet .pf-attributes .pf-attribute-column:last-child:not(#_){display:block;grid-column:auto}
-#sheet .pf-attributes .pf-attribute-column[data-col]::before{content:attr(data-col);display:block;height:var(--h-tag);line-height:var(--h-tag);font-size:var(--fs-ctl);color:var(--muted);padding:0 4px}
-#sheet .pf-attributes .pf-attribute-group:not(#_){margin-bottom:8px}
-#sheet .pf-attributes .pf-attribute-group h3:not(#_){font-size:var(--fs-ctl);padding:0 4px 2px;margin:0;border-bottom:1px solid var(--fr-line2)}
-#sheet .pf-attributes .pf-attribute-row:not(#_){min-height:var(--h-tag);padding:1px 4px;font-size:var(--fs-ctl);gap:4px}
-#sheet .pf-attributes .pf-attribute-row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sheet .pf-attributes .pf-attribute-row.text:not(#_){grid-template-columns:minmax(0,1fr) auto}
-#sheet .pf-attributes .pf-attribute-row.text .pf-score:not(#_){font-size:var(--fs-ctl);font-weight:600;text-align:right;white-space:nowrap}
-#sheet .pf-attributes .pf-score:not(#_){font-size:var(--fs-body)}
-@media (max-width:699px){#sheet .pf-attributes .pf-attribute-grid:not(#_){grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
- #sheet .pf-attributes .pf-attribute-column:last-child:not(#_){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #sheet .pf-attributes .pf-attribute-column:last-child::before{grid-column:1/-1}
- #sheet .pf-attributes .pf-attribute-row:not(#_){min-height:var(--h-ctl)}}

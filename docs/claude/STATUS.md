@@ -2,7 +2,11 @@
 
 Updated 2026-12-13.
 
-- Staff renewals and mobile UI checks in HANDOFF.md.
+- UI `cc5342aa7` on `53eb530b2`. Renewals, mobile, skins, profiles, front office and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
+
+## hs-improve-1213-ready
+
+- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
 
 ## staff-ui-1213-ready
 
@@ -14,11 +18,11 @@ Updated 2026-12-13.
 
 ## codex-qc-1213
 
-- [Live QC, main merges and repro steps](qc-1213.md). See the last dated checkpoint for save, trade and editor fixes.
+- [Live QC, main merges and replays](qc-1213.md). Save, restore, trade, editor, fans, school mail and rule coverage.
 
 ## cash-flat-1213-ready
 
-- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j fail on main too.
+- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j passed on dc7529b0f.
 
 ## stat-real-1213-ready
 
@@ -92,10 +96,3 @@ Updated 2026-12-13.
 
 - [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
 
-## screens-1213-ready
-
-- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
-
-## fgn-guide-1212-ready
-
-- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).

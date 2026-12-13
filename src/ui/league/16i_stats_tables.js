@@ -271,9 +271,11 @@ function statsTableView(tab){
   </section>`;
 }
 function statsTableTabs(tab){
-  return `<nav class="${Object.hasOwn(STX_TABS,tab)?'':'seg '}stx-tabs" aria-label="통계 분류">${Object.entries(STX_TABS).map(([k,l])=>
-    `<button type="button" data-a="lrec" data-v="${k}"${tab===k?' class="on" aria-current="page"':''}>${l}</button>`).join('')}
-    <details class="stx-other"><summary>더 보기</summary>${[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']].map(([k,l])=>
-      `<button type="button" data-a="lrec" data-v="${k}">${l}</button>`).join('')}</details>
+  const extra=[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']];
+  const current=extra.find(([k])=>k===tab);
+  const item=([k,l])=>`<button type="button" data-a="lrec" data-v="${k}"${tab===k?' class="on" aria-current="page"':''}>${l}</button>`;
+  return `<nav class="${Object.hasOwn(STX_TABS,tab)?'':'seg '}stx-tabs" aria-label="통계 분류">
+    ${Object.entries(STX_TABS).map(item).join('')}
+    <details class="stx-other${current?' on':''}"><summary>${current?current[1]:'더 보기'}</summary>${extra.map(item).join('')}</details>
   </nav>`;
 }

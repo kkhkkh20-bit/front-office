@@ -1,5 +1,5 @@
-/* PC 스태프 개요(FM '스탭 기본 정보'처럼): 코치진 | 스카우트·전력분석 | 의무·부상 세 칸.
-   칸마다 위에 인원 현황, 가운데 리그 10개 구단 비교 막대(우리 값·리그 최고·최저·평균), 아래 명단 표. */
+/* The job list is the primary workspace. Put the three league comparisons
+   and supporting rosters in a separate, independently scrollable column. */
 const sfStars=k=>`<span class="sf-st">${'★'.repeat(k)}<i>${'★'.repeat(Math.max(0,5-k))}</i></span>`;
 /* 리그 비교: 항목마다 한 줄. 막대 길이는 리그 10개 구단 중 순위(1위가 가장 김), 오른쪽에 우리 값과 순위. low=true면 낮을수록 좋음 */
 /* 행마다 r.low(낮을수록 좋음)·r.f(값 표시)를 따로 줄 수 있다(데이터 허브: 득점·실점이 한 칸에) */
@@ -7,15 +7,17 @@ const sfRk=(r,low)=>[...r.all].sort((a,b)=>low?a-b:b-a).indexOf(r.v)+1;
 function sfChart(title,rows,lo,hi,fmt,low,detail){
   return `<section class="sf-cmp"><h3>${title}</h3><div class="sf-rows">${rows.map(r=>{ const lw=r.low??low, f=r.f||fmt||(v=>Math.round(v)), n=r.all.length, rk=sfRk(r,lw), best=lw?Math.min(...r.all):Math.max(...r.all), cls=rk<=3?'good':rk>=n-2?'bad':'';
     return `<div class="sf-r" title="${esc(r.l)}: 우리 ${f(r.v)} · 리그 ${lw?'최소':'최고'} ${f(best)} · 평균 ${f(avg(r.all))}"><span>${esc(r.l)}</span><div class="sf-trk"><i class="${cls}" style="width:${Math.round((n+1-rk)/n*100)}%"></i></div><b>${f(r.v)}</b><em class="${cls}">${rk}위</em></div>`; }).join('')}</div><p class="sf-leg">막대는 리그 ${rows[0]?rows[0].all.length:10}개 구단 중 순위${low?' · 낮을수록 좋음':rows.some(r=>r.low)?' · 실점류는 적을수록 높은 순위':''}</p>${detail||''}</section>`; }
-/* 위 칸: 직책별 채움(1/1 수석코치) + 사람 점 */
-function sfHead(title,sub,roles,dots,btn,note){ return `<section class="sf-head"><div class="sf-roles"><h3>${title}</h3>${roles.map(([n,m,l,neu])=>`<div class="${n<m&&!neu?'miss':''}"><b>${n}/${m}</b> ${esc(l)}</div>`).join('')}</div><div class="sf-sum"><h2>${sub}</h2>${note?`<p class="sf-note">${note}</p>`:''}<div class="sf-dots">${dots.map(c=>`<i style="background:${c||'transparent'}" class="${c?'':'emp'}"></i>`).join('')}</div>${btn||''}</div></section>`; }
+function sfSummary(title,entries,actions,body){
+  return `<section class="sf-summary"><header class="ui-bar"><h3>${title}</h3><div class="ui-tools">${actions}</div></header>
+    <dl class="sf-counts">${entries.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`).join('')}</dl>${body}</section>`;
+}
 function coachGradeHelp(){ const C=coachesOf(G.user), grade=coachGrade(G.user); const value=(c,k)=>`<span title="${c?'개인 기본 '+dv(c[k])+' · 합류 후 '+dv(effC(c,G.user,k,1)):'빈자리 기준'}">${dv(effC(c,G.user,k))}</span>`;
   return `<details class="coach-grade-help"><summary>비교 수치 계산 기준·보직별 현재 값</summary><div class="coach-grade-explanation">위 그래프와 명단은 같은 척도를 씁니다. 분야마다 코치 전원이 아니라 그 분야를 맡은 보직만 평균 냈습니다. 화면 숫자를 그대로 평균한 값과는 조금 다를 수 있습니다. 막대 길이는 능력치가 아니라 리그 순위입니다.</div><div class="tw"><table><thead><tr><th>분야</th><th>현재 값</th><th>평균에 포함한 보직·현재 수치</th></tr></thead><tbody>${Object.entries(COACH_GRADE).map(([key,{l,ks,k}])=>`<tr><th>${l}</th><td>${dv(grade[key].v)}</td><td>${ks.map(r=>`${CROLE[r].l} ${value(C[r],k)}`).join(' · ')}</td></tr>`).join('')}</tbody></table></div><div class="coach-grade-explanation">지도는 경기력을, 육성은 성장 속도를 돕습니다. 감독 사단이면 +6, 고집 센 감독일 때 사단 밖 코치는 -2가 화면 숫자로 바꾸기 전에 붙습니다. 빈자리·해외 연수 중·다음 시즌 합류 전 보직은 ${dv(45)}로 칩니다. 명단의 현재 값도 같은 기준이고, 합류 후 값은 숫자 설명에서 볼 수 있습니다. 선수별 실제 성장은 담당 분야와 1·2군 출전 비율에 따라 달라서 이 평균과 같지 않습니다.</div></details>`; }
 /* owner 12-08: a post name selects the post (UI.sfPost); the row below shows every coaching ability, the ones the post uses highlighted
    (CDOM: 지도 = 그 능력 평균 80% + 데이터 분석 20%, 육성 = 그 능력 평균 50% + 유망주 육성 50%, coachSync). A vacant post lists the abilities it looks for */
 function sfPostBtn(k){ return `<button class="sf-post" data-a="sfPost" data-v="${k}" aria-pressed="${UI.sfPost===k}" title="이 보직이 쓰는 능력 보기">${CROLE[k].l}</button>`; }
 function sfPostAb(k,c){ const D=CDOM[k]||[], sub=['ana','yng'].filter(x=>!D.includes(x)), a=c?coachUiAb(c):null, ks=[...new Set([...(coachMedRole(k)?COACH_MED_KEYS:[]),...D,...sub,...(a?Object.keys(a).filter(coachAbLabel):[])])];
-  return `<tr class="sf-abx"><td colspan="7"><div class="sf-ab"><b class="small">${CROLE[k].l}${c?'':' · 공석'}</b>${ks.map(x=>`<span class="${D.includes(x)?'dom':sub.includes(x)?'sub':''}"><i>${esc(coachAbLabel(x)||x)}</i>${a?coachAbChip(x,a[x]):''}</span>`).join('')}</div><p class="small muted" style="margin:4px 0 0">강조한 능력이 이 보직의 지도·육성을 정합니다: 지도 = 강조 능력 평균 80% + 데이터 분석 20%, 육성 = 강조 능력 평균 50% + 유망주 육성 50%(사단·궁합 보정 전).</p></td></tr>`; }
+  return `<tr class="sf-abx"><td colspan="6"><div class="sf-ab"><b class="small">${CROLE[k].l}${c?'':' · 공석'}</b>${ks.map(x=>`<span class="${D.includes(x)?'dom':sub.includes(x)?'sub':''}"><i>${esc(coachAbLabel(x)||x)}</i>${a?coachAbChip(x,a[x]):''}</span>`).join('')}</div><p class="small muted" style="margin:4px 0 0">강조한 능력이 이 보직의 지도·육성을 정합니다: 지도 = 강조 능력 평균 80% + 데이터 분석 20%, 육성 = 강조 능력 평균 50% + 유망주 육성 50%(사단·궁합 보정 전).</p></td></tr>`; }
 /* owner 12-08: 2군 코치진 구성을 퓨처스 감독에게 위임 (89c cvac2Set). Off by default */
 function cvac2Row(){ const on=cvac2On(), all=autoOn('cvac'), fm=cvac2Mgr(), n=CKEYS.filter(k=>CROLE[k].g===2&&k!=='fm'&&!coachesOf(G.user)[k]).length;
   const tip=`켜면 2군 감독이 2군·잔류군 공석(2군 감독 자리 제외)을 AI 구단과 같은 기준으로 채웁니다: 코치 시장 후보 가운데 연봉 여력 안에서 지도+육성이 가장 높은 코치와 1~3년 계약. 2군 감독이 공석이면 멈춥니다.`;
@@ -25,21 +27,61 @@ function staffFM(){ const tids=G.teams.map(t=>t.id), C=coachesOf(G.user), m=G.mg
   const CG=tids.map(t=>coachGrade(t)), me=CG[tids.indexOf(G.user)], K=[['bat','타격'],['pit','투수'],['run','주루'],['def','수비'],['dev1','1군 육성'],['dev2','2군 육성']];
   const cRows=K.map(([k,l])=>({l,v:me[k].v,all:CG.map(g=>g[k].v)}));
   const nC=CKEYS.filter(k=>C[k]).length;
-  const coachT=`<div class="sf-tw"><table class="sf-t"><thead><tr><th>직책</th><th>이름</th><th>나이</th><th>계약</th><th>현재 지도</th><th>현재 육성</th><th>연봉</th></tr></thead><tbody>${m?`<tr><td>감독</td><td><button class="lnk" data-a="go" data-v="staff:mgr">${esc(m.name)}</button></td><td>${m.age||'-'}</td><td>${m.yrs!=null&&!m.interim?ctLeftTxt(m)+stRenewCell('m:'+m.id,m):'-'}</td><td colspan="2" class="muted">${esc(mgrType(m).n)}</td><td>${money(m.sal||0)}</td></tr>`:''}${CKEYS.filter(k=>!C[k]).concat(CKEYS.filter(k=>C[k])).map(k=>{ const c=C[k], ratings=c&&coachMedRole(k)?coachUiAb(c):null;
-    return (c?`<tr class="${UI.sfPost===k?'sel':''}"><td>${sfPostBtn(k)}${sq3CoachTxt(k)?`<div class="small muted sq3-cov">${sq3CoachTxt(k).slice(3)}</div>`:''}</td><td><button class="lnk" data-a="sfCoach" data-v="${k}">${esc(c.name)}</button>${c.sisAway>G.day?' '+tpill('연수 중','','warn'):staffPending(c)?' '+tpill((c.jy||c.cs)+' 합류 전',coachJoinNote(c)||'합류 후 값입니다.','acc'):''}${m&&c.clan===m.id?' <span class="pill good">사단</span>':''}${coachStudySummary(c)}${ratings?`<div class="small muted" data-coach-med="${k}">${COACH_MED_KEYS.map(x=>`<span style="display:inline-block">${coachAbLabel(x)} ${coachAbChip(x,ratings[x])}</span>`).join(" · ")}</div>`:''}</td><td>${c.age}</td><td>${c.yrs!=null?ctLeftTxt(c)+stRenewCell('c:'+k+':'+c.id,c):'-'}</td><td title="개인 기본 ${dv(c.sk)} · 합류 후 ${dv(effC(c,G.user,'sk',1))}${staffPending(c)?' · '+esc(coachJoinNote(c)):''}">${rchip(coachShowV(c,G.user,'sk'))}</td><td title="개인 기본 ${dv(c.dv)} · 합류 후 ${dv(effC(c,G.user,'dv',1))}${staffPending(c)?' · '+esc(coachJoinNote(c)):''}">${rchip(coachShowV(c,G.user,'dv'))}</td><td>${money(c.sal)}</td></tr>`
-      :`<tr class="miss${UI.sfPost===k?' sel':''}"><td>${sfPostBtn(k)}</td><td colspan="5"><span class="vac">공석</span> <span class="small muted">${esc(CROLE[k].d)}${sq3CoachTxt(k)}</span></td><td><button class="btn small" data-a="coachFind" data-v="${k}">채용</button></td></tr>`)+(UI.sfPost===k?sfPostAb(k,c):''); }).join('')}${pcOf(G.user).map(({p,r})=>`<tr><td>보조 ${r.isP?'투수':'타격'}코치</td><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button> <span class="pill acc">플레잉코치</span></td><td>${p.age}</td><td>-</td><td>${rchip(r.sk)}</td><td>${rchip(r.dv)}</td><td>${money(r.sal)}</td></tr>`).join('')}</tbody></table></div>`;
-  const col1=`<div class="sf-c">${sfHead('코치진','코치 '+nC+'/'+CKEYS.length+'명',[[m?1:0,1,'감독'],[CKEYS.filter(k=>CROLE[k].g===1&&C[k]).length,CKEYS.filter(k=>CROLE[k].g===1).length,'1군 코치'],[CKEYS.filter(k=>CROLE[k].g===2&&C[k]).length,CKEYS.filter(k=>CROLE[k].g===2).length,'2군·잔류 코치'],[m?Object.values(C).filter(c=>c&&c.clan===m.id).length:0,nC,'감독 사단',1]],
-      [m?'var(--team-hi,#4fa3ff)':null,...CKEYS.map(k=>C[k]?rcol(effC(C[k],G.user,'sk',1)):null)],`<button class="btn small" data-a="sfCards">보직 카드 보기</button>`,!m?'감독 자리가 비어 있습니다.':nC<CKEYS.length?`코치 보직 ${CKEYS.length-nC}곳이 비어 있습니다 ${hiI('빈 보직은 해당 분야 성장이 느려집니다.')}`:'모든 코치 보직이 차 있습니다.')}
-    ${sfChart('코치진 비교 · 현재 보직별 요약',cRows,40,80,dv,false,coachGradeHelp())}<section class="sf-list"><h3>코치진 명단</h3><p class="small muted">이름을 눌러 분야별 세부 능력과 연수 성과를 확인할 수 있습니다.</p>${sq3Line()}${cvac2Row()}${stRenewAllBar()}${coachT}</section></div>`;
+  const counts=[1,2].map(g=>{
+    const group=CKEYS.filter(k=>CROLE[k].g===g);
+    return `${g===1?'1군':'2군·잔류'} ${group.filter(k=>C[k]).length}/${group.length}명`;
+  }).join(' · ');
+  const roles=CKEYS.filter(k=>!C[k]).concat(CKEYS.filter(k=>C[k]));
+  const jobRow=k=>{
+    const c=C[k], label=sfPostBtn(k), sel=UI.sfPost===k;
+    const details=sel?sfPostAb(k,c):'';
+    if(!c)return `<tr class="miss${sel?' sel':''}"><td><b class="vac">공석</b></td><td>${label}</td><td colspan="3">${esc(CROLE[k].d)}${sq3CoachTxt(k)}</td><td><button class="btn" data-a="coachFind" data-v="${k}">채용</button></td></tr>${details}`;
+    const tag=c.sisAway>G.day?tpill('연수 중','','warn'):staffPending(c)?tpill((c.jy||c.cs)+' 합류 전',coachJoinNote(c),'acc'):m&&c.clan===m.id?'<span class="pill good">사단</span>':'';
+    const score=key=>`<td title="개인 기본 ${dv(c[key])} · 합류 후 ${dv(effC(c,G.user,key,1))}${staffPending(c)?' · '+esc(coachJoinNote(c)):''}">${rchip(coachShowV(c,G.user,key))}</td>`;
+    return `<tr class="${sel?'sel':''}">
+      <td><button class="ui-person-hit" data-a="sfCoach" data-v="${k}">${staffIdentity(c,{tag,meta:ageT(c)})}</button></td>
+      <td>${label}${sq3CoachTxt(k)?`<div class="small muted sq3-cov">${sq3CoachTxt(k).slice(3)}</div>`:''}${coachStudySummary(c)}</td>
+      ${score('sk')}${score('dv')}
+      <td class="sf-salary"><div class="sf-contract-line"><div>${money(c.sal)}<small>${c.yrs!=null?ctLeftTxt(c):'-'}</small></div>${stRenewCell('c:'+k+':'+c.id,c)}</div></td>
+      <td><div class="st-abs"${coachMedRole(k)?` data-coach-med="${k}"`:''}>${coachSpecialties(c)}</div></td>
+    </tr>${details}`;
+  };
+  const boss=m?`<tr><td><button class="ui-person-hit" data-a="go" data-v="staff:mgr">${staffIdentity(m,{face:{persona:'mgr',pid:m.id,name:m.name,age:m.age,team:G.user},meta:m.age?ageT(m):'감독'})}</button></td>
+    <td>감독</td><td colspan="2">${esc(mgrType(m).n)}</td><td class="sf-salary"><div class="sf-contract-line"><div>${money(m.sal||0)}<small>${m.yrs!=null&&!m.interim?ctLeftTxt(m):'-'}</small></div>${m.interim?'':stRenewCell('m:'+m.id,m)}</div></td><td><div class="st-abs">${MGR_AB.map(([l,k])=>`<span class="st-ab"><i>${l}</i>${rchip(m[k])}</span>`).join('')}</div></td></tr>`:'';
+  const players=pcOf(G.user).map(({p,r})=>`<tr><td><button class="ui-person-hit" data-a="player" data-v="${p.id}">${staffIdentity(p,{face:p,meta:ageT(p)})}</button></td><td>보조 ${r.isP?'투수':'타격'}코치</td><td>${rchip(r.sk)}</td><td>${rchip(r.dv)}</td><td>${money(r.sal)}</td><td>플레잉코치</td></tr>`).join('');
+  const clan=m?Object.values(C).filter(c=>c&&c.clan===m.id).length:0;
+  const coachT=`<section class="sf-c sf-primary">
+    <header class="ui-bar"><h2>코치진 ${nC}/${CKEYS.length}명</h2><span class="sf-meta">${counts} · 연봉 ${money(coachSal(G.user))}</span>
+      ${hiI('이름을 누르면 보직 관리, 보직을 누르면 직무에 필요한 능력이 열립니다. '+ratingKey())}
+      <div class="ui-tools">${ratingGuide()}<button class="btn" data-a="sfCards">보직 관리</button></div></header>
+    <div class="sf-admin">
+      <div>${sq3Line()}<span class="sf-meta">${m?'감독 사단 '+clan+'명':'감독 공석'}${nC<CKEYS.length?' · 코치 공석 '+(CKEYS.length-nC)+'곳':''}</span></div>
+      <div>${cvac2Row()}</div>
+    </div>
+    ${stRenewAllBar()}
+    <div class="sf-tw ui-scroll"><table class="sf-t sf-coaches" aria-label="보직별 코치진">
+      <thead><tr><th>이름</th><th>보직</th><th>지도</th><th>육성</th><th>연봉·계약</th><th>보직 핵심 능력</th></tr></thead>
+      <tbody>${boss}${roles.map(jobRow).join('')}${players}</tbody>
+    </table></div></section>`;
+  const comparison=sfChart('코치진 비교',cRows,40,80,dv,false,coachGradeHelp());
   /* 스카우트·전력분석 */
   const L=stInit(), scOf=t=>t===G.user?G.scouts:((L[t]||{}).sc||[]), anOf=t=>t===G.user?anaList():((L[t]||{}).an||[]);
   const sk=a=>a.length?avg(a.map(s=>s.skill||0)):0;
   const sRows=[{l:'스카우트 수',v:G.scouts.length,all:tids.map(t=>scOf(t).length)},{l:'스카우트 실력',v:sk(G.scouts),all:tids.map(t=>sk(scOf(t)))},...['opp','trk','vid'].map(r=>({l:AROLE[r].l.replace(' 데이터',''),v:anaPow(r,G.user),all:tids.map(t=>anaPow(r,t))}))];
   const A=anaList(), reg=[...new Set(G.scouts.map(s=>s.role==='intl'?'해외':s.region||'국내'))];
-  const scT=`<div class="sf-tw"><table class="sf-t"><thead><tr><th>직책</th><th>이름</th><th>고향</th><th>나이</th><th>실력</th><th>연봉</th></tr></thead><tbody>${G.scouts.map(s=>`<tr><td>스카우트 · ${esc(s.role==='intl'&&IREG[s.region]?IREG[s.region].l:s.region||SROLE[s.role||'am'])}</td><td><button class="lnk" data-a="person" data-v="sc:${s.id}">${esc(s.name)}</button></td><td>${esc(scHomeTxt(s))}</td><td>${s.age}</td><td>${sfStars(s.skill||0)}</td><td>${money(s.sal)}</td></tr>`).join('')}${A.map(a=>`<tr><td>분석원 · ${esc(AROLE[a.role].l)}</td><td><button class="lnk" data-a="person" data-v="an:${a.id}">${esc(a.name)}</button></td><td>-</td><td>${a.age}</td><td>${sfStars(a.skill||0)}</td><td>${money(a.sal)}</td></tr>`).join('')}${scCount()<scoutMax()?`<tr class="miss"><td>스카우트</td><td colspan="3">빈자리 ${scoutMax()-G.scouts.length}명</td><td><button class="btn small" data-a="smkGo" data-v="sc">채용</button></td></tr>`:''}</tbody></table></div>`;
-  const col2=`<div class="sf-c">${sfHead('스카우트·전력분석',`스카우트 ${scCount()}/${scoutMax()} · 분석원 ${A.length}/${ANA_MAX}`,[[G.scouts.filter(s=>(s.role||'am')==='am').length,G.scouts.length,'아마추어 스카우트'],[G.scouts.filter(s=>s.role==='pro').length,G.scouts.length,'프로 스카우트'],[G.scouts.filter(s=>s.role==='intl').length,G.scouts.length,'해외 스카우트'],...['opp','trk','vid'].map(r=>anaRoleRow(r,A))],
-      [...G.scouts.map(s=>['#5b7285','#7aa0b8','#4fa3ff','#3fb871','#f0b429'][clamp((s.skill||1)-1,0,4)]),...Array(Math.max(0,scoutMax()-scCount())).fill(null),...A.map(a=>'#b48ead')],'',`담당 지역 ${reg.length?esc(reg.join(', ')):'없음'}${scCount()<scoutMax()?` · 스카우트 자리 ${scoutMax()-G.scouts.length}곳 남음`:''}<br>${esc(anaRuleTxt())}`)}
-    ${sfChart(`스카우트·분석 비교 · 리그 ${G.teams.length}개 구단`,sRows,0,Math.max(6,...sRows.flatMap(r=>r.all)),v=>(Math.round(v*10)/10).toString())}<section class="sf-list"><h3>스카우트·분석원 명단</h3>${scT}</section></div>`;
+  const staffLine=(s,sc)=>{
+    const role=sc?staffJob(s,'scout'):AROLE[s.role].l;
+    const face={persona:'staff',pid:s.id,role:sc?'scout':'ana',name:s.name,age:s.age,team:G.user};
+    return `<div class="sf-support-row"><button class="ui-person-hit" data-a="person" data-v="${sc?'sc':'an'}:${s.id}">${staffIdentity(s,{face,role})}</button>
+       <span>${sfStars(s.skill||0)}<small>${money(s.sal)}</small></span>${sc?`<small>고향 ${esc(scHomeTxt(s))}</small>`:''}</div>`;
+  };
+  const scouts=sfSummary('스카우트·전력분석',[
+    ['스카우트',scCount()+'/'+scoutMax()+'명'],['분석원',A.length+'/'+ANA_MAX+'명'],
+    ...[['am','아마추어'],['pro','프로'],['intl','해외']].map(([k,l])=>[l,G.scouts.filter(s=>(s.role||'am')===k).length+'명']),
+    ...['opp','trk','vid'].map(k=>[AROLE[k].l,A.filter(a=>a.role===k).length+'명'])
+  ],`${hiI(anaRuleTxt())}${scCount()<scoutMax()?'<button class="btn" data-a="smkGo" data-v="sc">채용</button>':''}`,
+    `<p class="small muted">담당 지역 ${reg.length?esc(reg.join(', ')):'없음'}</p>${G.scouts.map(s=>staffLine(s,true)).join('')}${A.map(s=>staffLine(s,false)).join('')}`);
+  const scoutChart=sfChart('스카우트·전력분석 비교',sRows,0,Math.max(6,...sRows.flatMap(r=>r.all)),v=>(Math.round(v*10)/10).toString());
   /* 의무·부상 */
   const injN=t=>Object.values(G.players).filter(p=>p.team===t&&!(p.joinY>G.year)&&p.injOut>0).length /* 상무 복무 부상자도(검수 11-09zy) */, hyOf=t=>Object.values(G.players).flatMap(p=>(p.injHist||[]).filter(x=>x.y===G.year&&injTm(p,x)===t)), injY=t=>hyOf(t).length, injD=t=>sum(hyOf(t).map(x=>x.days||0)); /* 차출 중 재활 선수 포함, 부상은 다친 때 구단으로(검수 11-09t) */
   const iRows=[{l:'지금 부상자',v:injN(G.user),all:tids.map(injN)},{l:'올해 부상 건수',v:injY(G.user),all:tids.map(injY)},{l:'올해 이탈 일수',v:injD(G.user),all:tids.map(injD)}];
@@ -47,10 +89,14 @@ function staffFM(){ const tids=G.teams.map(t=>t.id), C=coachesOf(G.user), m=G.mg
   const inT=`<div class="sf-tw"><table class="sf-t"><thead><tr><th>선수</th><th>포지션</th><th>상태</th></tr></thead><tbody>${IL.length?IL.map(x=>`<tr><td><button class="lnk" data-a="player" data-v="${x.p.id}">${esc(x.p.name)}</button>${x.p.e1?'':' <span class="small muted">2군</span>'}</td><td>${esc(posLabel(x.p))}</td><td class="wrap ${x.st==='out'?'bad':''}">${esc(x.t)}</td></tr>`).join(''):'<tr><td colspan="3" class="muted">지금 부상자가 없습니다.</td></tr>'}</tbody></table></div>`;
   const HY=Object.values(G.players).flatMap(p=>(p.injHist||[]).filter(x=>x.y===G.year&&injTm(p,x)===G.user).map(x=>({p,x}))).slice(-12).reverse();
   const hyT=HY.length?`<h3 class="sf-sub">올해 부상 이력 <em>${HY.length}건</em></h3><table class="sf-t"><tbody>${HY.map(({p,x})=>`<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${esc(posLabel(p))}</td><td>${x.k?esc(injName(x.k)):'부상'}</td><td>${x.days}일</td></tr>`).join('')}</tbody></table>`:'';
-  const col3=`<div class="sf-c">${sfHead('의무·부상','부상 방지 '+esc(PREV[G.med.prev].l),[[G.med.prev,PREV.length-1,'부상 방지 단계'],[G.med.hosp==='none'?0:1,1,'제휴 병원 · '+H.name],[IL.filter(x=>x.st==='out').length,playersOf(G.user).length,'지금 부상자',1],[IL.filter(x=>x.st==='rec').length,Math.max(1,IL.length),'실전 회복 중',1]],
-      IL.map(x=>x.st==='out'?'var(--bad)':'var(--warn)'),`<button class="btn small" data-a="go" data-v="staff:med">부상 관리</button>`,`${esc(H.d)} ${hiI('부상 방지 단계가 높을수록 부상이 덜 납니다.')}`)}
-    ${sfChart(`부상 비교 · 리그 ${G.teams.length}개 구단`,iRows,0,Math.max(4,...iRows.flatMap(r=>r.all)),null,true)}<section class="sf-list"><h3>부상자 명단</h3><div class="sf-tw">${inT.replace(/^<div class="sf-tw">|<\/div>$/g,'')}${hyT}</div></section></div>`;
-  return `<div class="sf ws-own">${col1}${col2}${col3}</div>`; }
+  const medical=sfSummary('의무·부상',[
+    ['부상 방지',esc(PREV[G.med.prev].l)+' '+G.med.prev+'/'+(PREV.length-1)],['제휴 병원',esc(H.name)],
+    ['지금 부상자',IL.filter(x=>x.st==='out').length+'/'+playersOf(G.user).length+'명'],['실전 회복 중',IL.filter(x=>x.st==='rec').length+'명']
+  ],`${hiI(H.d+' 부상 방지 단계가 높을수록 부상이 덜 납니다.')}<button class="btn" data-a="go" data-v="staff:med">부상 관리</button>`,
+    `<div class="sf-tw">${inT.replace(/^<div class="sf-tw">|<\/div>$/g,'')}${hyT}</div>`);
+  const injuryChart=sfChart('부상 비교',iRows,0,Math.max(4,...iRows.flatMap(r=>r.all)),null,true);
+  return `<div class="sf ws-own sf-station">${coachT}<aside class="sf-support ui-scroll" aria-label="리그 비교와 지원 인력">
+    ${comparison}${scoutChart}${injuryChart}${scouts}${medical}</aside></div>`; }
 /* PC 의료 센터(FM '의료 센터 기본 정보'처럼): 위 요약 문장, 가운데 위험 평가 표(경기 중 부상 확률 계산과 같은 요인), 아래 지금 부상·최근 복귀, 오른쪽 부상 방지·병원 */
 function medRisk(p){ return injRiskOf(p); } /* 12-11 stage 2: pregame relative index (46e_inj_risk) */
 /* 12-11 stage 2, phone medical page: first-team players at 높음+ with the rest button (the PC page has the full 위험 평가 table) */

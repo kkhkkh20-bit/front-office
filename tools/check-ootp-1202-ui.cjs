@@ -20,9 +20,9 @@ const FIXTURE=`(()=>{ localStorage.clear(); DEMO.on=false; withRng(1202,()=>{ _a
       const noScroll=async w=>{ if(width>=1366)check(await p.evaluate(()=>document.scrollingElement.scrollHeight<=innerHeight+2),w+': PC 페이지 세로 스크롤 없음'); };
       const shot=async k=>{ if(SHOTS)await p.screenshot({path:path.join(SHOTS,'ootp1202-'+k+'-'+width+'.png')}); };
       /* roster symbols */
-      await p.evaluate(()=>{ closeSheets(); A.go('roster:list'); }); await p.locator('.rsym-leg').first().waitFor({state:'visible'});
-      const rs=await p.evaluate(()=>({n:document.querySelectorAll('.rt .rsym').length,nt:document.querySelectorAll('.rt .rsym.rs-nt').length,lst:document.querySelectorAll('.rt .rsym.rs-lst').length,leg:document.querySelector('.rsym-leg').innerText,tip:(document.querySelector('.rt .rsym')||{}).dataset?.tip||''}));
-      check(rs.n>0&&rs.nt===1&&rs.lst===1,width+': 이름 옆 기호 '+JSON.stringify(rs)); check(/트레이드 불가/.test(rs.leg)&&/매물/.test(rs.leg),width+': 기호 범례 '+rs.leg.replace(/\s+/g,' ').slice(0,80)); check(!!rs.tip,width+': 기호 설명');
+      await p.evaluate(()=>{ closeSheets(); A.go('roster:list'); }); await p.locator('.rt td.rtc-st').first().waitFor({state:'visible'}); /* owner 12-13: symbols moved to the 상태 column + 상태 filter (legend removed) */
+      const rs=await p.evaluate(()=>({n:document.querySelectorAll('.rt td.rtc-st .stc[data-tip]').length,nt:[...document.querySelectorAll('.rt td.rtc-st .stc[data-tip]')].filter(e=>/트레이드 불가/.test(e.dataset.tip)).length,lst:[...document.querySelectorAll('.rt td.rtc-st .stc[data-tip]')].filter(e=>/매물/.test(e.dataset.tip)).length,name:[...document.querySelectorAll('.rt td.rtc-name')].every(td=>!td.querySelector('.pill')),tip:(document.querySelector('.rt td.rtc-st .stc[data-tip]')||{}).dataset?.tip||''}));
+      check(rs.n>0&&rs.nt===1&&rs.lst===1,width+': 상태 칸 기호 '+JSON.stringify(rs)); check(rs.name,width+': 이름 칸에는 얼굴·이름만'); check(!!rs.tip,width+': 기호 설명');
       await noOver(width+' 로스터'); await noScroll(width+' 로스터'); await shot('roster');
       /* trade builder */
       await p.evaluate(x=>{ closeSheets(); const q=G.players[x.pid]; UI.trade={tid:x.tid,give:[],get:[x.pid],cash:0,msg:'',seg:q.isP?'pit':'bat',side:'give',sort:'cur',stage:'review'}; UI.trFit=null; A.go('trade:table'); },fx);
@@ -40,7 +40,13 @@ const FIXTURE=`(()=>{ localStorage.clear(); DEMO.on=false; withRng(1202,()=>{ _a
       check(lr.cells===lr.n*10&&lr.proj===lr.n&&lr.farm===lr.n&&lr.pros>0,width+': 리포트 네 칸 '+JSON.stringify(lr)); check(lr.teamLinks>=lr.n*3&&lr.playerLinks>0,width+': 구단·선수 이름 누르기');
       check(lr.q<lr.cells,width+': 스카우트가 본 칸은 순위로 표시 '+lr.q+'/'+lr.cells);
       await noOver(width+' 리그 리포트'); await noScroll(width+' 리그 리포트'); await shot('league-report');
-      for(let i=1;i<lr.pages;i++){ await p.locator('.ws-pages .ws-page').nth(i).click(); await p.waitForTimeout(150); await noOver(width+' 리그 리포트 '+(i+1)+'쪽'); await noScroll(width+' 리그 리포트 '+(i+1)+'쪽'); await shot('league-report-p'+(i+1)); }
+      // 12-04 old group buttons -> the visible report select drives the hidden buttons.
+      for(let i=1;i<lr.pages;i++){
+        const picker=p.locator('.ws-sel:visible').first();
+        await picker.selectOption(String(i));
+        assert.equal(await picker.inputValue(),String(i));
+        assert.equal(await p.locator('.ws-pages .ws-page').nth(i).getAttribute('aria-current'),'true');
+        await p.waitForTimeout(150); await noOver(width+' 리그 리포트 '+(i+1)+'쪽'); await noScroll(width+' 리그 리포트 '+(i+1)+'쪽'); await shot('league-report-p'+(i+1)); }
       check(!errors.length,width+': 페이지 오류 없음 '+errors.join(' | '));
       await ctx.close(); }
     console.log('OOTP 12-02 화면 점검 '+n+'개 통과');

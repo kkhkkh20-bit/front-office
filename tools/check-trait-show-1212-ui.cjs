@@ -88,6 +88,9 @@ async function check(page,width,height){
   await grid.evaluate(el=>{el.scrollLeft=0;});
   await shot('roster');
 
+  // The reference book moved from the roster to Settings. Keep in-row previews.
+  assert.equal(await page.getByRole('button',{name:'특성 도감',exact:true}).count(),0);
+  await page.evaluate(()=>A.go('cfg:set'));
   const book=page.getByRole('button',{name:'특성 도감',exact:true}).first();
   await book.click();
   const body=page.locator('.trait-book-body');

@@ -1,11 +1,5 @@
 /* UI audit 12-10 (artifacts/ui-audit-1210/REPORT.md). Layout-only fixes; no game state touched. */
 
-/* #1 소식함: the 결정할 일 / 모두 읽음 / 옵션 pills floated over the first list header and squeezed "안 읽은 소식" into one
-   character per line. They now sit in their own thin row above the list; the header gets the full width again. */
-.ibx-lw:has(>.ibx-og){display:flex;flex-direction:column;min-height:0}
-.ibx-lw>.ibx-og{position:static;flex:none;justify-content:flex-end;flex-wrap:wrap;max-width:none;padding:4px 6px;border-bottom:1px solid var(--line,#ffffff22)}
-#app .ibx-lw:has(>.ibx-og)>.ibx-list{flex:1 1 auto;min-height:0;height:auto}
-#app .ibx-lw>.ibx-list>.ibx-pinh:first-child,#app .ibx-lw>.ibx-list>:first-child>.ibx-pinh:first-child,#app .ibx-lw>.ibx-list>:first-child>button.ibx-day:first-child{padding-right:10px}
 .ibx-pinh{flex-wrap:wrap;row-gap:2px}
 .ibx-pinh>.ibx-dn{white-space:nowrap}
 
@@ -29,11 +23,13 @@
 /* #3 charts: the top y label sat on the box title / legend; give the plot a little head room (labels themselves are thinned by fmcDeclutter) */
 #app .fmc{margin-top:12px}
 
-/* #5 cut boxes: "전체 보기" strip (ovfAllMark) replaces the bare fade, and the popup that shows the whole box */
-#app .ovf-all-on{position:relative;-webkit-mask-image:none!important;mask-image:none!important}
-#app .ovf-all-w{position:sticky;bottom:0;z-index:2;display:flex;justify-content:flex-end;flex:none!important;margin-top:-22px;padding:18px 4px 2px;background:linear-gradient(to bottom,transparent,var(--panel,#1b2229) 62%);pointer-events:none}
-#app .ovf-all{pointer-events:auto;height:24px;padding:0 10px;border:1px solid var(--line,#ffffff22);border-radius:12px;background:var(--panel2,#222a33);color:var(--ink,#e8ecf3);font-size:12px;cursor:pointer;white-space:nowrap}
-#app .ovf-all:hover{border-color:var(--team-hi,#4fa3ff)}
+/* Panel expansion stays clear of the last row and keyboard focus. */
+#app .ovf-all-on{position:relative}
+#app .ovf-all-w{display:flex;flex:none;justify-content:flex-end;margin-left:auto;padding:var(--space-1)}
+#app .ovf-all-w.in-heading{padding:0;overflow:visible;align-items:center}
+#app .ovf-all{display:inline-grid;place-items:center;cursor:pointer;white-space:nowrap}
+#app .in-heading .ovf-all{width:var(--h-ctl);--ctl-pad:0}
+#app .ovf-all .ico{width:var(--h-icon);height:var(--h-icon);color:var(--muted)}
 .ovf-full{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
 .ovf-full .ovf-in{display:flex;flex-direction:column;width:min(720px,92vw);max-height:86vh;background:var(--panel,#1b2229);border:1px solid var(--line,#ffffff22);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .ovf-full .ovf-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:2px solid var(--team-hi,#4fa3ff);background:var(--panel2,#222a33)}

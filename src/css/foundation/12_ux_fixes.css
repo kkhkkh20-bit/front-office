@@ -201,7 +201,7 @@ html,body{overscroll-behavior:none;overflow-x:clip;max-width:100%}
 @media (max-width:600px){.dtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .faap{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.faap .eyebrow{width:100%}
 /* 설명 ⓘ와 말풍선 */
-.hi-i{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--line2,#334250);background:transparent;color:var(--muted);font:italic 700 12px/1 Georgia,serif;cursor:pointer;vertical-align:2px;flex:none}
+.hi-i{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--line2,#334250);background:transparent;color:var(--muted);font:italic 700 12px/1 Georgia,serif;cursor:pointer;vertical-align:middle;flex:none}
 .hi-i:hover,.hi-i:focus-visible{color:var(--ink);border-color:var(--acc)}
 .hi-i.solo{margin:2px 0 4px}
 body.help .hi-i{display:none}
