@@ -128,7 +128,7 @@ const results=[]; const T=(name,fn)=>results.push({name,fn});
 globalThis.__faceSrc=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8');
   return R('00d_faces_data.js')+'\n'+R('00h_more_faces2_data.js')+'\n'+R('00j_faces_v18_data.js')+'\n'+R('00l_faces_v23_data.js')+'\n'+ui.slice(ui.indexOf('function face6Pool('),ui.indexOf('function face6Cut('))+'\n'+ui.slice(ui.indexOf('function face17SignedDefault('),ui.indexOf('function face17Idx('))+'\n;({FACE6,FACE23,face6Pool,face6Idx,f6T,f6A,f6Mates})'; };
 /* [cafe-1212] club color -> cap repaint helpers (pure pixel functions) and the crop cache key */
-globalThis.__capSrc=()=>{ const ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8'), i=ui.indexOf('const faceKeyOf='); return ui.slice(ui.indexOf('const CAP_REF_T='),ui.indexOf('function face8Src('))+'\n'+ui.slice(i,ui.indexOf('\n',i))+'\n;({capSelfMask,capRefMask,capPaint,faceKeyOf,faceCapHex})'; };
+globalThis.__capSrc=()=>{ const ui=fs.readFileSync(path.join(__dirname,'..','src','ui','assets','77_assets_ui.js'),'utf8'), i=ui.indexOf('const faceKeyOf='); return ui.slice(ui.indexOf('const CAP_REF_T='),ui.indexOf('function face8Src('))+'\n'+ui.slice(i,ui.indexOf('\n',i))+'\n;({capSelfMask,capRefMask,capPaint,capCrestBox,faceKeyOf,faceCapHex})'; };
 /* [카페 11-19 신생구단 얼굴] 감독·코치 배정 함수(face7Idx)와 FACE7·FACE8 번호표(사진 data URI는 빼고) */
 globalThis.__face7Src=()=>{ const R=f=>fs.readFileSync(path.join(__dirname,'..','src','ui','assets',f),'utf8').replace(/"data:image\/[^"]*"/g,'"x"'), ui=R('77_assets_ui.js');
   return R('00e_staff_faces_data.js')+'\n'+R('00f_people_faces_data.js')+'\n'+R('00l_faces_v23_data.js')+'\n'+ui.slice(ui.indexOf('function f23Key('),ui.indexOf('function f6A('))+'\n'+ui.slice(ui.indexOf('function face8Role('),ui.indexOf('function gmAgeC('))+'\n;({FACE7,FACE23,face7Idx})'; };
@@ -25273,6 +25273,19 @@ T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌�
   G.day=KD(1,10); twDaily(); ok(!q.isP&&q.tw.sw===G.year&&!twCanSwitch(q),'AI 1월 10일 전환');
   q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
   const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
+T('[cafe-1213] 남색 모자·회색 배경 사진: 구단 색을 바꿔도 얼굴·배경은 그대로, 모자만 새 색. 올린 로고는 사진 캐시 열쇠를 바꾸고 모자 문양 자리를 찾는다 [로고1213]',()=>{
+  const F=eval(globalThis.__capSrc()), n=64, cap=[37,42,61], skin='[205,160,130]', bg=[118,118,124];
+  /* old: the navy cap's chroma matched the grey backdrop, the fill ran into it and the per-row fill painted the whole face blue (cafe 12-13 김응삼) */
+  const mk=b=>{ const D=new Uint8ClampedArray(n*n*4); for(let y=0;y<n;y++)for(let x=0;x<n;x++){ const i=(y*n+x)*4; let c=b; const inCap=y>=6&&y<22&&Math.abs(x-32)<16, logo=inCap&&y>=10&&y<14&&Math.abs(x-32)<3, face=y>=22&&y<44&&Math.abs(x-32)<12; if(inCap)c=logo?[245,245,245]:cap; else if(face)c=[205,160,130]; D[i]=c[0];D[i+1]=c[1];D[i+2]=c[2];D[i+3]=255; } return D; };
+  const px=(D,x,y)=>[D[(y*n+x)*4],D[(y*n+x)*4+1],D[(y*n+x)*4+2]];
+  const D=mk(bg), m=F.capSelfMask(D,n,cap); ok(m,'모자 자리를 못 찾음');
+  let cover=0; for(let y=22;y<44;y++)for(let x=20;x<44;x++)cover+=m[y*n+x]>0?1:0; ok(cover===0,'얼굴이 모자 자리에 들어감 '+cover);
+  const box=F.capCrestBox(D,n,m,.35); ok(box&&box[0]<=29&&box[0]+box[2]>=35&&box[1]<=10&&box[1]+box[3]>=14&&box[2]<=12&&box[3]<=10,'모자 문양 자리 '+JSON.stringify(box));
+  const c0=__rngCalls(); F.capPaint(D,n,m,[30,160,60],.35); ok(__rngCalls()===c0,'모자 색칠이 난수를 씀');
+  const a=px(D,20,18); ok(a[1]>a[0]&&a[1]>a[2],'모자가 새 색이 아님 '+a); ok(JSON.stringify(px(D,32,30))===skin,'얼굴이 바뀜 '+px(D,32,30)); ok(JSON.stringify(px(D,4,4))===JSON.stringify(bg)&&JSON.stringify(px(D,4,30))===JSON.stringify(bg),'배경이 바뀜');
+  ok(F.capSelfMask(mk(cap),n,cap)===null,'배경과 모자 색이 같으면 칠하지 않고 사진 그대로여야 함');
+  ok(F.faceKeyOf({s:'p',t:8,c:329,r:'#1b2a6b'})!==F.faceKeyOf({s:'p',t:8,c:329,r:'#1b2a6b',l:'8~abc'}),'사진 캐시 열쇠에 올린 로고가 없음');
+});
 T('[QC 12-13 비서] 설정 이후 새 안내에만 현재 저장의 비서 이름을 쓴다',()=>{
   fresh();
   const kinds=['일정','월간','새해','스토브리그','포스트시즌','취임'];
@@ -25394,6 +25407,30 @@ T('[트레이드검수 trade-sanity-1213] 에이스와 불펜 제안은 AI 거�
   ok(!side.ok&&side.inV<side.outV*.8,'에이스 보직의 손실을 반영');
   ok(!outgoingOfferAccepted({from:tid,give,get}),'정식 발송 관문');
   ok(__rngCalls()===draws,'제안 수락 평가에 난수 없음');
+});
+T('[타수 기록 12-13] 타수는 실제 경기 기록에서 나온다: 지난 시즌 1군 타자마다 타수 = 타석 - 볼넷 - 사구 - 희생번트 - 희생플라이, 타수 x 타율 = 안타, 선수단·선수 화면·기록 표에 타석 다음 열로 나온다',()=>{
+  fresh(); const y=G.year-1; let n=0, bad=[];
+  for(const p of Object.values(G.players)){ if(p.isP)continue; for(const h of p.hist||[]){ if(h.y!==y||h.lvl!=='1군'||h.src==='import'||h.y2||!h.pa)continue; n++;
+    const want=h.pa-(h.bb||0)-(h.hbp||0)-(h.sh||0)-(h.sf||0); if(h.ab!==want)bad.push(p.name+' ab '+h.ab+' want '+want+' '+JSON.stringify({pa:h.pa,bb:h.bb,hbp:h.hbp,sh:h.sh,sf:h.sf}));
+    if(h.ab&&Math.abs(bRate(h).avg*h.ab-h.h)>1e-6)bad.push(p.name+' avg'); } }
+  ok(n>=100,'지난 시즌 타자 기록 수 '+n); ok(!bad.length,'타수 불일치 '+bad.length+': '+bad.slice(0,3).join(' / '));
+  const rt=globalThis.__src1205k('src/ui/players/36_roster_tab.js'), ps=globalThis.__src1205k('src/ui/players/39_player_sheet.js'), st=globalThis.__src1205k('src/ui/league/16i_stats_tables.js');
+  ok(rt.includes("['pa','타석'],['ab','타수']")&&rt.includes("['g','pa','ab','avg'")&&rt.includes('ab:h.ab||0'),'선수단 열 순서·값');
+  ok(ps.includes('<th>타석</th><th>타수</th>')&&ps.includes('<td>$'+'{h.ab||0}</td>'),'선수 화면 시즌 표');
+  /* cafe follow-up 12-13: 통산 rows too (postseason 통산 row, departed-player table) */
+  ok(ps.includes('<td>$'+'{o.pa||0}</td><td>$'+'{o.ab||0}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>타점</th>'),'포스트시즌 통산 줄 타수');
+  ok(ps.includes('<td>$'+'{r.pa||0}</td><td>$'+'{ab}</td>')&&ps.includes('<th>타석</th><th>타수</th><th>타율</th><th>홈런</th><th>OPS</th><th>도루</th>'),'떠난 선수 기록 타수');
+  ok(st.includes("['pa','PA'],['ab','AB']")&&st.includes('ab:h.ab||0'),'기록 표 AB 열');
+});
+
+T('[통산 WAR 12-13] 로스터 파일로 넣은 시즌·통산 WAR이 선수 화면 1군 합계에 들어간다(타자·투수, careerOf와 같은 값)',()=>{
+  fresh(); const src=globalThis.__src1205k('src/ui/players/39_player_sheet.js'), i=src.indexOf('const stRowWar='), stRowWar=new Function('wOf','return '+src.slice(i+'const stRowWar='.length,src.indexOf(';',i)))(warPub);
+  for(const isP of [false,true]){ const p=Object.values(G.players).find(q=>!!q.isP===isP&&q.team===G.user&&!q.foreign); const y=G.year;
+    const mk=(yy,w,y2)=>Object.assign({},isP?ZP:ZB,{y:yy,lvl:'1군',t:p.team,src:'import',impWar:w,g:100},isP?{outs:300,bf:400}:{pa:400,ab:350,h:100},y2?{y2:1}:{});
+    p.hist=[mk(y-4,61.5,1),mk(y-3,3.4),mk(y-2,2.6),mk(y-1,1.7)];
+    const tot=sum(p.hist.map(h=>stRowWar(h,p))); ok(Math.abs(tot-69.2)<1e-9,(isP?'투수':'타자')+' 통산 '+tot);
+    ok(Math.abs(careerOf(p,true).war-tot)<1e-9,'careerOf와 같음 '+careerOf(p,true).war); }
+  ok(src.includes("h.L.every(x=>x.src==='import'&&!Number.isFinite(x.impWar))?'-'")&&src.split('war:sum(L.map(h=>stRowWar(h,p)))').length===3,'합계 줄이 넣은 WAR을 씀');
 });
 T('[QC 12-13 겨울 취임] 첫 겨울 저장을 불러와도 지난 시즌 후보를 만들지 않고 첫 시즌에 지명 후보가 생긴다 [winter-start] [시즌저장검수]',()=>{
   DEMO.on=false;
