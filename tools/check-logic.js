@@ -24739,7 +24739,7 @@ T('[delegate-fa-1213] 켠 거래는 AI 거래 경로로 처리하고 소식함�
   ok(G.lgTrades.length===1&&G.mail.some(m=>m.kind==='트레이드'&&m.subj.includes('위임 트레이드 성사')),'거래 알림 없음');
   ok(calls===__rngCalls()&&rng===__rngState()&&ME()===me,'난수·권한 복구');
 });
-T('[family-fix 12-13] 출산 스토리가 가족 관계 키를 덮어쓰지 않고, 이미 깨진 저장은 불러올 때 복구된다',()=>{ fresh();
+T('[family-fix 12-13] 출산 스토리가 가족 관계 키를 덮어쓰지 않고, 이미 깨진 저장은 불러올 때 복구된다',()=>{ fresh(); slInit();
   const ps=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.prospect);
   const a=ps.find(p=>!famWho('pl:'+p.id+'1')&&!famWho('pl:'+p.id+'11')), b=ps.find(p=>p.team===G.user&&p!==a);
   ok(a&&b,'fixture players');
