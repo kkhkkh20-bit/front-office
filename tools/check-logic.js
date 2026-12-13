@@ -6499,21 +6499,21 @@ const ztGame=cfg=>{ const [A,B]=G.teams.filter(t=>t.id!==G.user).map(t=>t.id); f
   const oOut=outcome, oMP=mgrPush, oST=stealTry, oRA=relAvail, cnt={}, fl={}, av={}; cnt[A]=cnt[B]=0; if(cfg.lock)av[A]=false;
   outcome=(b,p,dv,fp,fs)=>{ const t=fs.tid, n=++cnt[t]; fl[t]=false; const f=cfg[t===A?'A':'B'], it=(f&&f(n))||'K', o=typeof it==='string'?it:it.o; if(it.chg)fl[t]=true; if(it.av!=null)av[t]=!!it.av; LBIP=it.lb?Object.assign({side:'L'},it.lb):null; return o; };
   mgrPush=t=>fl[t]?-1000:oMP(t); relAvail=p=>av[p.team]!=null?av[p.team]:true; stealTry=()=>0; const oW=wp3Tag, oI=tacIbb; wp3Tag=()=>''; tacIbb=()=>false; /* scripted outcomes: no unscripted wild pitch or intentional walk (12-06w/12-06g2) */
-  // Test fixture, old → new: mgrPush no longer bypasses the 16-pitch floor on relievers.
-  // For a scripted second change after the bunt, give that reliever one pitch.
+  // Test fixture, old → new. A low mgrPush no longer bypasses the reliever's
+  // 16-pitch floor. Honor an explicit chg after a bunt, walk or single out.
   const oLimit=relPitchLimit;
-  if(cfg.forceAfterBunt)relPitchLimit=(p,...args)=>fl[p.team]?1:oLimit(p,...args);
+  relPitchLimit=(p,...args)=>fl[p.team]?1:oLimit(p,...args);
   try{ return simGame(G.day,A,B,false); } finally { outcome=oOut; mgrPush=oMP; stealTry=oST; relAvail=oRA; wp3Tag=oW; tacIbb=oI; relPitchLimit=oLimit; } };
 T('[검수 11-09zt] 승계주자가 번트 실패(야수선택)로 아웃돼도 타자 주자는 앞 투수 책임: 실점·자책·패전, 번트 공별 기록',()=>{ fresh(); const B0=G.teams.filter(t=>t.id!==G.user)[1].id; for(const q of playersOf(B0))if(!q.isP)for(const k in q.r)if(typeof q.r[k]==='number')q.r[k]=20;
-  let g=null, row=null; for(let s=1;s<=600&&!row;s++){ globalThis.__seed(s); const x=ztGame({small:1,forceAfterBunt:true,A:n=>n===1?{o:'BB',chg:1}:n===2?'HR':'K'}); const r=x.pbp.find(z=>typeof z[1]==='number'&&z[0]===0&&z[16]); if(r){ g=x; row=r; } }
+  let g=null, row=null; for(let s=1;s<=600&&!row;s++){ globalThis.__seed(s); const x=ztGame({small:1,A:n=>n===1?{o:'BB',chg:1}:n===2?'HR':'K'}); const r=x.pbp.find(z=>typeof z[1]==='number'&&z[0]===0&&z[16]); if(r){ g=x; row=r; } }
   ok(row,'준비 실패: 번트 실패 없음'); const P=g.S.h.pitchers, bx=id=>g.S.h.box.get(id); ok(g.score.a===2&&g.score.h===0&&P.length>=3,'준비 실패: 점수 '+g.score.a+':'+g.score.h+' 투수 '+P.length);
   ok(row[2]===P[1]&&g.pbp.find(z=>z[0]===0&&z[3]==='HR')?.[2]===P[2],'번트 뒤 구원 투수 교체 실패');
   ok(bx(P[0]).r===1&&bx(P[0]).er===1&&bx(P[1]).r===0&&bx(P[2]).r===1,'실점 선발 '+bx(P[0]).r+'·구원1 '+bx(P[1]).r+'·구원2 '+bx(P[2]).r+'(기대 1·0·1)');
   ok(g.dec.l===P[0],'패전이 결승 주자를 내보낸 선발이 아님');
   const seq=row[15]&&row[15].pitches; ok(seq&&seq[seq.length-1].res==='번트','번트 실패 마지막 공이 '+(seq&&seq[seq.length-1].res)); });
 T('[검수 11-09zt] 홀드·세이브·구원승: 남긴 주자가 동점이면 홀드 없음, 3점 차 아웃 1개는 홀드 아님, 큰 점수 차 3이닝 무실점 홀드, 효과적인 구원이 승리, 3이닝 8실점은 세이브 아님',()=>{ fresh();
-  { const g=ztGame({B:n=>n===1?'HR':'K',A:n=>n===3?{o:'K',chg:1}:n===5?{o:'BB',chg:1}:n===6?'3B':'K'}); const P=g.S.h.pitchers; ok(g.score.a===1&&g.score.h===1&&P.length>=3&&g.S.h.entry[P[1]]===1,'준비 실패: '+g.score.a+':'+g.score.h+' 투수 '+P.length); ok(!g.dec.hld.includes(P[1]),'남긴 주자가 동점 득점했는데 홀드'); }
-  { const g=ztGame({B:n=>n<=3?'HR':'K',A:n=>n===3||n===4?{o:'K',chg:1}:'K'}); const P=g.S.h.pitchers; ok(g.score.h===3&&P.length>=3&&g.S.h.entry[P[1]]===3&&g.S.h.box.get(P[1]).outs===1,'준비 실패'); ok(!g.dec.hld.includes(P[1]),'3점 차 주자 없이 아웃 1개로 홀드'); }
+  { const g=ztGame({B:n=>n===1?'HR':'K',A:n=>n===3?{o:'K',chg:1}:n===5?{o:'BB',chg:1}:n===6?'3B':'K'}); const P=g.S.h.pitchers; ok(g.score.a===1&&g.score.h===1&&P.length>=3&&g.S.h.entry[P[1]]===1,'준비 실패: '+g.score.a+':'+g.score.h+' 투수 '+P.length); ok(g.pbp.find(x=>x[3]==='BB')?.[2]===P[1]&&g.pbp.find(x=>x[3]==='3B')?.[2]===P[2]&&g.S.h.box.get(P[1]).r===1,'동점 주자가 남은 상태로 구원 투수 교체 실패'); ok(!g.dec.hld.includes(P[1]),'남긴 주자가 동점 득점했는데 홀드'); }
+  { const g=ztGame({B:n=>n<=3?'HR':'K',A:n=>n===3||n===4?{o:'K',chg:1}:'K'}); const P=g.S.h.pitchers; ok(g.score.h===3&&P.length>=3&&g.S.h.entry[P[1]]===3&&g.S.h.box.get(P[1]).outs===1,'3점 차에서 첫 구원 투수가 아웃 하나를 잡고 교체되어야 함'); ok(!g.dec.hld.includes(P[1]),'3점 차 주자 없이 아웃 1개로 홀드'); }
   { const g=ztGame({lock:1,B:n=>n<=7?'HR':'K',A:n=>n===15||n===24?{o:'K',chg:1,av:1}:n===16||n===25?{o:'K',av:0}:'K'}); const P=g.S.h.pitchers, x=g.S.h.box.get(P[1]); ok(P.length===3&&x.outs===9&&g.S.h.entry[P[1]]===7&&g.dec.w===P[0],'준비 실패: 투수 '+P.length+' 아웃 '+x.outs); ok(g.dec.hld.includes(P[1]),'7점 차 3이닝 무실점 중간 투수 홀드 없음'); }
   { const g=ztGame({lock:1,B:n=>n<=7?'HR':'K',A:n=>n===12||n===27?{o:'K',chg:1,av:1}:n===13?{o:'HR',av:0}:n===28?{o:'K',av:0}:n>13&&n<=18?'HR':'K'}); const P=g.S.h.pitchers; ok(g.score.h===7&&g.score.a===6&&P.length===3&&g.S.h.box.get(P[1]).outs===9&&g.S.h.box.get(P[2]).outs===6,'준비 실패: '+g.score.h+':'+g.score.a+' 투수 '+P.length); ok(g.dec.w===P[2],'3이닝 6실점 구원에게 승리, 2이닝 무실점 구원이 아님'); }
   { const g=ztGame({lock:1,B:n=>n<=10?'HR':'K',A:n=>n===18?{o:'K',chg:1,av:1}:n===19?{o:'HR',av:0}:n>19&&n<=26?'HR':'K'}); const P=g.S.h.pitchers; ok(g.score.h===10&&g.score.a===8&&P.length===2&&g.S.h.box.get(P[1]).outs===9&&g.dec.w===P[0],'준비 실패: '+g.score.h+':'+g.score.a+' 투수 '+P.length); ok(g.dec.sv!==P[1],'3이닝 8실점 마무리에게 세이브'); } });
