@@ -321,7 +321,7 @@ function migrateDraftPool(){
     if(prospects.length)G.draftClass=valid(prospects);
     // A winter appointment starts after last season's draft. The first class
     // belongs to the coming season and newYear() creates it at the year turn.
-    else if(G.winS?.y!==G.year+1)makeDraftClass();
+    else if(G.winS?.y!==G.year+1)withRng(rngHash('legacyDraftClass',G.year,G.nextId,G.teams?.length),makeDraftClass);
   }
   if(live)d.cls=valid(Array.isArray(d.cls)?d.cls:G.draftClass);
   for(const id of new Set([...G.draftClass,...prospects,...(live?d.cls:[])])){ const p=G.players[id]; if(!p||!p.prospect)continue;
