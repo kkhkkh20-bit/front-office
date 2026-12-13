@@ -24952,6 +24952,13 @@ T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초�
   G.auto.rost=false; ok(ysDelegate()===0,'맡기지 않았는데 정리'); ok(/^육성선수가/.test(blocker()||''),'막힘이 없음: '+blocker());
   G.auto.rost=true; const r0=__rngCalls(), s0=__rngState(); dlgStep(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
   ok(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX,'정원 초과가 남음'); ok(!/^육성선수가/.test(blocker()||''),'아직 막힘: '+blocker()); });
+T('[위임 12-13 load] 드래프트가 열린 채 저장한 게임을 불러와도, 드래프트를 맡겼으면 진행 버튼이 막히지 않고 하루 진행으로 맡긴 지명을 끝낸다. 직접 진행이면 그대로 막는다',()=>{ fresh(); makeDraftClass(); startDraft(); G.auto={draft:false}; G.autoMode='easy'; ok(G.draft&&!G.draft.done,'준비 실패');
+  ok(/드래프트/.test(blocker()||''),'맡기지 않았는데 막지 않음: '+blocker());
+  G.auto.draft=true; G=JSON.parse(JSON.stringify(G)); migrateDraft(); /* save made mid-draft, loaded with delegation on */
+  ok(G.draft&&!G.draft.done,'불러온 뒤 드래프트가 이미 끝남'); ok(!/드래프트/.test(blocker()||''),'맡겼는데 진행 버튼이 막힘: '+blocker());
+  const d0=G.day; advance('day',{skipMatchStop:true}); ok(G.draft.done,'하루 진행 뒤에도 드래프트가 끝나지 않음'); ok(G.day>d0||!blocker(),'진행이 멈춤: '+blocker());
+  const mine=G.draft.picks.filter(k=>k.tid===G.user&&k.pid>0); ok(mine.length>0&&mine.every(k=>G.players[k.pid]&&G.players[k.pid].team===G.user),'우리 지명 없음');
+  ok(G.mail.some(m=>(m.deleg||[]).includes('draft')),'보고 메일 없음'); });
 T('[사진 묶음 12-13] 파일 이름(이름·등번호_이름·선수 ID·구단 폴더)으로 선수를 찾고, 같은 이름은 고른 구단 먼저, 그래도 여럿이면 중복으로 남기며 메인 난수는 그대로',()=>{ fresh(); const A=G.user, B=G.teams.find(t=>t.id!==A).id;
   const inA=Object.values(G.players).filter(p=>p.team===A&&!p.retired), inB=Object.values(G.players).filter(p=>p.team===B&&!p.retired); ok(inA.length>2&&inB.length>1,'시나리오: 선수 부족');
   const used=new Set(inA.map(p=>Number(p.no))), n=[90,91,92,93,94,95,96,97,98,99].find(x=>!used.has(x)); ok(n!=null,'시나리오: 빈 등번호 없음');
@@ -24970,7 +24977,6 @@ T('[사진 묶음 12-13] 파일 이름(이름·등번호_이름·선수 ID·구�
   const two=pbMatch(['사진테스트을.png','폴더/사진테스트을.jpg'],{scope:A}); ok(two[0].st==='ok'&&two[1].st==='dup'&&two[1].same==='사진테스트을.png','같은 선수 두 파일: '+JSON.stringify(two));
   const L=pbNameRows(A); ok(L[0][0]==='선수ID'&&L.length===inA.length+1,'이름 목록 행 수'); ok(L.some(x=>x[0]===pA.id&&x[5]===n+'_사진테스트갑.png'),'이름 목록 파일 이름 예시');
   ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화'); });
-
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

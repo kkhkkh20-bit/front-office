@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## photo-bulk-1213-ready
+
+- Editor 엑셀로 고치기 › 사진 여러 장: files/folder/zip, match by 이름 · 등번호_이름 · 선수 ID · club folder (engine `pbMatch`, 22j), preview + dup pick, 160px patch photos, page-session undo, name-list CSV. Checks: build, static, 사진 묶음 12-13, 12-11 (133), 11-09b (39).
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
