@@ -25781,6 +25781,17 @@ T('[사진 묶음 12-13] 파일 이름(이름·등번호_이름·선수 ID·구�
   const two=pbMatch(['사진테스트을.png','폴더/사진테스트을.jpg'],{scope:A}); ok(two[0].st==='ok'&&two[1].st==='dup'&&two[1].same==='사진테스트을.png','같은 선수 두 파일: '+JSON.stringify(two));
   const L=pbNameRows(A); ok(L[0][0]==='선수ID'&&L.length===inA.length+1,'이름 목록 행 수'); ok(L.some(x=>x[0]===pA.id&&x[5]===n+'_사진테스트갑.png'),'이름 목록 파일 이름 예시');
   ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화'); });
+T('[12-13 game plan SP5 agree] (cafe 12-13) 시즌 준비 기간에 5선발을 계투와 맞바꿔 합의해도 화면·저장 후·하루 진행 후에 새 5선발과 불펜 자리가 남고, 개막일부터 경기 로테이션에 적용된다. 합의는 본 난수를 쓰지 않는다',()=>{ fresh(); G.day=G.cal.open-4; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); const U=G.user, m=G.mgr[U]; m.rel=97; m.ego=50;
+  ok(period()!=='season'&&period()!=='post','setup: preseason '+period()); roleSync(U);
+  const D=gplDefault(U); const x=D.rot[4], y=D.pen.mr[0]; ok(x!=null&&y!=null,'setup');
+  D.rot[4]=y; D.pen.mr[0]=x; ok(gpChanged(D,U).size===2,'two lines '+[...gpChanged(D,U)]);
+  const r0=__rngCalls(), s0=__rngState(); const r=gpSubmit(JSON.parse(JSON.stringify(D))); ok(r.res!=='err'&&r.res!=='none','submit '+r.res+' '+(r.err||[]).join()); roleSync(U);
+  const chk=tag=>{ const C=gplDefault(U); ok(C.rot[4]===y,tag+': SP5 '+C.rot+' want '+y); ok(!C.rot.includes(x)&&[C.pen.cl,...C.pen.su,...C.pen.mr,...C.pen.mu,C.pen.lr].includes(x),tag+': old SP5 not in pen '+JSON.stringify(C.pen)); ok(!gpChanged(C,U).size,tag+': still shows change '+[...gpChanged(C,U)]); };
+  chk('agree'); ok(__rngCalls()===r0&&__rngState()===s0,'main RNG');
+  ok(depth(U).sp.map(p=>p.id).join()===gpNat(U).rot.join(),'preseason games keep the manager rotation (review 12-06 #5)');
+  G.gplan=JSON.parse(JSON.stringify(G.gplan)); chk('reload');
+  const day0=G.day; advance('day'); ok(G.day===day0+1&&G.gplan,'day step '+day0+'->'+G.day); chk('next day');
+  G.day=G.cal.open; roleSync(U); chk('opening day'); ok(depth(U).sp[4].id===y,'opening-day depth SP5 '+depth(U).sp.map(p=>p.id)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
