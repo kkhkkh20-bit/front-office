@@ -14,6 +14,10 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
  await p.locator(`button[data-a="triB"][data-v="${spec.b}"]`).click(); await p.waitForTimeout(200);
  await p.evaluate(s=>{ UI.tri.legs=s.legs.map(l=>({...l})); render(); },spec); await p.waitForTimeout(200);
  for(const [width,height] of [[1920,1080],[1366,768],[390,844]]){ await p.setViewportSize({width,height}); await p.waitForTimeout(300); await p.evaluate(()=>render()); await p.waitForTimeout(150);
+  const rule=p.locator('[data-wsl="상대 구단"] p').filter({hasText:'일반·삼각 트레이드'});
+  assert.ok(await rule.isVisible(),width+': 삼각 트레이드 안내가 보이지 않음');
+  assert.match(await rule.innerText(),/같은 시즌에 다시 트레이드할 수 없습니다/);
+  assert.doesNotMatch(await rule.innerText(),/30일|60일/);
   const v=await p.locator('.tri-verdict').innerText(); assert.ok((v.match(/수락 가능/g)||[]).length>=2,width+': 두 구단 수락 판정이 안 보임 '+v);
   /* 카페 11-27 랄프111112: 선수마다 두 상대 구단 단계(숫자 없음), 안에 오른 선수에도 */
   { const hh=await p.evaluate(()=>[...document.querySelectorAll('.tri-h')].map(x=>x.innerText)); assert.ok(hh.length>=4,width+': 삼각 트레이드 선수 힌트가 없음 '+hh.length); assert.ok(hh.every(t=>!/[0-9]/.test(t)&&/(크게 원함|관심|무관심|내주기 아까워함|협상 가능|정리하고 싶어함)/.test(t)),width+': 힌트 문구 '+hh.slice(0,3).join(' / '));
