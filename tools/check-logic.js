@@ -25115,6 +25115,7 @@ function dfa1213World(){
   G.day=KD(11,6); G.mail=[]; G.stops=[]; G.fa=null;
   G.auto={...(G.auto||{}),domfa:true,ownct:true,mdlgFix:1}; /* FA delegation is opt-in since cafe 12-13; these scenarios test the delegated path */
   return team(G.user);
+}
 T('[review 12-13 #2 FA 시장] 시즌 키(fa.y0) 없는 옛 열린 시장의 요구액 이전: 분위기가 아직 없으면 요구액을 그대로 두고 주 난수 0, 멱등',()=>{
   fresh(); const p=Object.values(G.players).find(q=>!q.foreign&&!q.prospect&&q.team!=null&&!q.ys&&!q.isP); p.team=null; p.ask={annual:300,years:2}; p.ask0=300;
   const mkt=y0=>{ G.fa={pool:[p.id],closed:false,offers:{},neg:{}}; if(y0!=null)G.fa.y0=y0; delete G.faMkt; delete G.faMkR; p.ask={annual:300,years:2}; p.ask0=300; };
@@ -25140,7 +25141,6 @@ T('[review 12-13 #4 외국인 경쟁] 위임 중인 우리 구단은 AI가 연 �
   }finally{ Object.assign(globalThis,{}); foRivals=o.foRivals; aiForeignSign=o.aiForeignSign; delegatedForeign=o.delegatedForeign; foreignOpen=o.foreignOpen; foEliteOn=o.foEliteOn; }
   const src=foAiContest.toString(); ok(/r\\.tid===G\\.user&&tid!==G\\.user\\)withRng\\(rngHash\\('delegated-foreign'/.test(src),'AI가 연 경쟁의 우리 계약은 위임 스트림');
 });
-}
 T('[delegate-fa-1213] 새 게임의 기본 권한과 옛 저장 이관은 난수 없이 같고 직접 고른 값은 보존한다 [11-09b]',()=>{
   dfa1213World(); delete G.auto;
   /* old: domfa/ownct on by default -> new (cafe 12-13 특마리베라): all three off until the player turns them on */
