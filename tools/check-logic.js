@@ -34,6 +34,7 @@ globalThis.__ovrLeak1212Ui=()=>{
     'return wvBox(); })()'].join('\n');
 };
 globalThis.__ovrTrueSites1212=()=>{const root=path.join(__dirname,'..'),ok=JSON.parse(fs.readFileSync(path.join(root,'tools/data/ovr-true-ok.json'),'utf8')),bad=[];const walk=d=>{for(const f of fs.readdirSync(path.join(root,d))){const r=d+'/'+f,st=fs.statSync(path.join(root,r));if(st.isDirectory())walk(r);else if(/\.js$/.test(f)&&r!=='src/engine/runtime/00_base.js'){const n=(fs.readFileSync(path.join(root,r),'utf8').match(/\bdvo\(|\bdv\(ovr\(|\bdv\(Math\.round\(ovr\(|FrontOfficeCore\.dv\(ovr\(/g)||[]).length;const allow=ok[r]?ok[r][0]:0;if(n>allow)bad.push(r+' '+n+'>'+allow);}}};walk('src/ui');walk('src/engine');return bad;};
+globalThis.__proLock1213=()=>{const root=path.join(__dirname,'..'),walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.js')?[path.join(d,e.name)]:[]);return {src:fs.readFileSync(path.join(root,'src/ui/runtime/98_pro_lock.js'),'utf8'),ui:walk(path.join(root,'src/ui')).filter(f=>!f.endsWith('98_pro_lock.js')).map(f=>fs.readFileSync(f,'utf8')).join('\n'),mods:fs.readFileSync(path.join(root,'src/modules.json'),'utf8')};};
 globalThis.__faSupportUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function pitchCard('),s.indexOf('/* 최근 3년 한눈에:',s.indexOf('function pitchCard(')))+'\n;({UI,pitchCard})';};
 
 globalThis.__draft1033UiSrc=()=>{const read=f=>__readSrc(path.join(__dirname,'..'),f);return 'const UI={},render=()=>{},save=()=>{},toast=()=>{},renderSheet=()=>{},document={querySelector:()=>null};\n'+read('src/ui/draft/31_draft_board.js')+'\n'+read('src/ui/actions/40_actions.js')+'\n;({A,dbSortOf,dbAutoApply})';}; /* old: no document stub -> new: A.star/A.fwatch are wrapped by keepWatch (src/ui/actions), which reads the scouting-watch scroll box; headless it finds none */
@@ -25664,6 +25665,31 @@ T('[트레이드검수 trade-sanity-1213] 에이스와 불펜 제안은 AI 거�
   ok(!side.ok&&side.inV<side.outV*.8,'에이스 보직의 손실을 반영');
   ok(!outgoingOfferAccepted({from:tid,give,get}),'정식 발송 관문');
   ok(__rngCalls()===draws,'제안 수락 평가에 난수 없음');
+});
+T('[고교 이사 12-13 프로 권한] 경질 뒤 고교 운영 이사가 되면 옛 프로 구단 선수 면담·육성 전환·트레이드·연장 계약이 막히고, 버튼 동작도 모두 잠긴다',()=>{ fresh(); schList(); const old=G.user;
+  const p=Object.values(G.players).find(x=>x.team===old&&!x.foreign&&!x.ys&&ysOk(x)), q=Object.values(G.players).find(x=>x.team===old&&!x.foreign&&x!==p), o=Object.values(G.players).find(x=>x.team!=null&&x.team!==old&&!x.foreign);
+  ok(p&&q&&o,'대상 선수'); firedFlow(G.year,'테스트 경질'); ok(G.unemp&&G.user===old,'야인: G.user는 옛 구단(AI 운영용)'); const n=hsDirOpenings()[0]; ok(hsDirTake(n)===''&&G.hsDir&&G.unemp,'고교 운영 이사 부임');
+  const s0=JSON.stringify([p.ys,p.team,p.mood,q.ext,G.trades&&G.trades.length]);
+  const t=talk(p.id,'praise'); ok(t&&/프로 구단/.test(t.msg||''),'면담 막힘 '+JSON.stringify(t));
+  ok(typeof toYS(p.id)==='string'&&!p.ys,'육성선수 전환 막힘');
+  const tr=proposeTrade(o.team,[q.id],[o.id],0); ok(tr&&tr.ok===false,'트레이드 막힘');
+  const ex=offerExtension(q.id,q.sal||100,2); ok(ex&&ex.ok===false&&ex.st==='na','연장 계약 막힘');
+  ok(JSON.stringify([p.ys,p.team,p.mood,q.ext,G.trades&&G.trades.length])===s0,'상태 그대로');
+  const L=__proLock1213(); ok(L.mods.indexOf('src/ui/runtime/98_pro_lock.js')>0&&L.mods.indexOf('src/ui/runtime/98_pro_lock.js')<L.mods.indexOf('src/ui/runtime/99_boot.js'),'UI 묶음에 등록(부트 전)');
+  let toasts=0, ran=0; const A={}; const PL=new Function('A','toast','G',L.src+'\\nreturn {PRO_GM_ACTS,proLockInstall,proLocked};')(A,()=>toasts++,G);
+  const miss=PL.PRO_GM_ACTS.filter(k=>!new RegExp('(^|[\\\\s{,])'+k+'\\\\s*(\\\\(|:)','m').test(L.ui)); ok(!miss.length,'잠금 목록이 실제 동작 이름: '+miss.join(','));
+  for(const k of ['talk','release','toYS','tpropose','extOffer','listP','faBid','gmAuto'])A[k]=()=>{ ran++; }; A.hsqTalk=()=>{ ran++; };
+  ok(PL.proLockInstall(A)===8&&PL.proLockInstall(A)===0,'한 번만 감싼다');
+  for(const k of ['talk','release','toYS','tpropose','extOffer','listP','faBid','gmAuto'])A[k]('1'); ok(ran===0&&toasts===8,'야인·이사 동안 프로 동작 모두 막힘 '+ran);
+  A.hsqTalk('1'); ok(ran===1,'고교 동작은 그대로');
+  const u=G.unemp; delete G.unemp; A.talk('1'); ok(ran===2,'프로 구단을 맡으면 다시 동작'); G.unemp=u;
+});
+T('[고교 이사 12-13 부원 수] 고교 운영 이사 부원 탭: 머릿수 = 이름 있는 부원 + 일반 부원 + 벤치, 목록이 머릿수와 맞는다',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임');
+  const P=hsqSquadParts(n); ok(P.tot===hsqSquadRaw(n)&&P.tot===hsdSquad(n),'머릿수 '+P.tot+'/'+hsdSquad(n));
+  ok(P.named.length+P.fill.length+P.bench===P.tot,'합이 맞음 '+P.named.length+'+'+P.fill.length+'+'+P.bench+'='+P.tot);
+  ok(P.fill.length>=15&&P.fill.every(f=>f.n&&f.gr>=1&&f.gr<=3),'일반 부원이 이름·학년과 함께 목록에 '+P.fill.length);
+  ok(P.named.length===hsfMembers().length,'이름 있는 부원 = 관리 목록 '+P.named.length);
+  ok(P.bench>=0,'벤치 '+P.bench);
 });
 T('[타수 기록 12-13] 타수는 실제 경기 기록에서 나온다: 지난 시즌 1군 타자마다 타수 = 타석 - 볼넷 - 사구 - 희생번트 - 희생플라이, 타수 x 타율 = 안타, 선수단·선수 화면·기록 표에 타석 다음 열로 나온다',()=>{
   fresh(); const y=G.year-1; let n=0, bad=[];
