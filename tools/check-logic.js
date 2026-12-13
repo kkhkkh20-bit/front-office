@@ -25495,6 +25495,41 @@ T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초�
   G.auto.rost=false; ok(ysDelegate()===0,'맡기지 않았는데 정리'); ok(/^육성선수가/.test(blocker()||''),'막힘이 없음: '+blocker());
   G.auto.rost=true; const r0=__rngCalls(), s0=__rngState(); dlgStep(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
   ok(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX,'정원 초과가 남음'); ok(!/^육성선수가/.test(blocker()||''),'아직 막힘: '+blocker()); });
+const FRT1213=()=>{ fresh(); delete G.frt; frtInit(); for(const t of G.teams)frtAutoTeam(t.id); return G.frt; };
+const FRT1213set=(tid,d,apt)=>{ const c=mkFrt('t:'+tid+':'+d+':'+apt); c.apt=apt; c.exp=0; c.bg=d; const z=G.frt.t[tid][d]; z.h=c; z.s=null; c.sal=frtSalOf(frtAb(c,d),'h'); G.frt.rev=(G.frt.rev||0)+1; return frtAb(c,d); };
+T('[12-13 프런트] 프런트 부서는 세계 생성 중에 없고 첫 겨울(11월)에 해시로만 생기며, 옛 저장 이주는 멱등·난수 없음이고 빈 부서는 기존 값을 그대로 둔다',()=>{ fresh(); ok(!G.frt&&!frtOn(),'새 게임에 프런트 부서가 미리 있음');
+  const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect); const off=Math.max(MIN_SAL,p.sal); const a0=salAsk(p,off), l0=injLenF(p,'ham1',{day:G.day}), t0=attOf(G.user,G.teams.find(t=>t.id!==G.user).id,G.day,null), m0=merchMul(G.user,{}).m;
+  const r=__rngState(), c0=__rngCalls(); frtDaily(); ok(!G.frt,'11월 전에 생김'); G.startY=G.year; frtMigrate(); ok(!G.frt,'첫 시즌 저장에 이주가 생김');
+  G.startY=G.year-1; frtMigrate(); const s1=JSON.stringify(G.frt); frtMigrate(); ok(s1===JSON.stringify(G.frt),'이주가 멱등이 아님'); ok(__rngState()===r&&__rngCalls()===c0,'본 난수를 씀');
+  ok(G.teams.every(t=>FRT_K.every(d=>G.frt.t[t.id][d]&&!G.frt.t[t.id][d].h)),'이주한 부서가 비어 있지 않음');
+  ok(salAsk(p,off)===a0&&injLenF(p,'ham1',{day:G.day})===l0&&attOf(G.user,G.teams.find(t=>t.id!==G.user).id,G.day,null)===t0&&merchMul(G.user,{}).m===m0,'빈 부서가 값을 바꿈');
+  ok(frtOpsAskM(G.user)===1&&frtOpsTol(G.user)===0&&frtPrSoft(G.user)===1&&frtMktAttM(G.user)===1&&frtMktMul(G.user,'spon')===1&&frtIntlAd(G.user)===0&&frtDevGrowM(p)===1,'빈 부서 배수가 1이 아님');
+  WORLD_BUILD=1; try{ ok(!frtOn()&&frtInit()===null,'세계 생성 중에 켜짐'); }finally{ WORLD_BUILD=0; } });
+T('[12-13 프런트] 자동 보강은 모든 구단(우리 포함, 같은 기준) 다섯 부서장을 난수 없이 채우고, 연봉은 우리 장부와 AI 운영비에 같은 값으로 잡힌다',()=>{ fresh(); delete G.frt; const r=__rngState(), c0=__rngCalls(); frtInit(); for(const t of G.teams)frtAutoTeam(t.id); ok(__rngState()===r&&__rngCalls()===c0,'본 난수를 씀');
+  for(const t of G.teams)for(const d of FRT_K){ const c=G.frt.t[t.id][d].h; ok(c&&c.yrs===2&&c.sal>=20&&c.sal<=130&&frtAb(c,d)>=25,'자리 '+t.id+d); }
+  const ids=frtAll().map(c=>c.id); ok(new Set(ids).size===ids.length,'한 사람이 두 자리');
+  const ai=G.teams.find(t=>t.id!==G.user); const L=aiOpsCost(ai); const row=L.find(x=>x[0]==='프런트 부서 연봉'); ok(row&&row[1]===frtSal(ai.id)&&row[1]>0,'AI 운영비에 프런트 연봉이 없음');
+  const s0=G.spend.front||0; dailyCost(); ok(Math.abs((G.spend.front||0)-s0-frtSal(G.user)/365)<1e-9,'우리 장부 하루치가 다름');
+  ok(budget().exp.some(x=>x[0]==='프런트 부서 연봉'&&x[1]>0),'예산표에 프런트 연봉이 없음'); });
+T('[12-13 프런트] 부서 효과는 능력에 따라 커지되 상한이 작고, 같은 사람이면 AI 구단도 같은 효과를 받는다',()=>{ FRT1213(); const ai=G.teams.find(t=>t.id!==G.user).id;
+  for(const d of FRT_K){ FRT1213set(G.user,d,100); FRT1213set(ai,d,100); }
+  ok(Math.abs(frtOpsAskM(G.user)-.98)<1e-9&&Math.abs(frtOpsTol(G.user)-.01)<1e-9,'운영팀 상한'); ok(Math.abs(frtPrSoft(G.user)-.85)<1e-9,'홍보팀 상한'); ok(Math.abs(frtMktAttM(G.user)-1.015)<1e-9&&Math.abs(frtMktMul(G.user,'spon')-1.02)<1e-9,'마케팅팀 상한'); ok(Math.abs(frtIntlAd(G.user)-.5)<1e-9,'국제업무팀 상한');
+  for(const d of FRT_K)ok(frtShare(G.user,d)===frtShare(ai,d),'AI와 효과가 다름 '+d);
+  const lv=[30,45,60,75,90].map(a=>{ FRT1213set(G.user,'mkt',a); return frtMktAttM(G.user); }); ok(lv.every((v,i)=>!i||v>=lv[i-1])&&lv[0]===1&&lv[4]<=1.015,'능력 곡선 '+lv.join(','));
+  FRT1213set(G.user,'pr',100); const pr={press:50,fan:50}; personalNewsTone(pr,-2,1,1,G.user); const pr0={press:50,fan:50}; personalNewsTone(pr0,-2,1,1,null); ok(pr.fan>pr0.fan&&50-pr.fan>=(50-pr0.fan)*.85-1e-9,'홍보팀이 나쁜 기사를 줄이지 않거나 너무 줄임');
+  const pg={press:50,fan:50}, pg0={press:50,fan:50}; personalNewsTone(pg,2,1,1,G.user); personalNewsTone(pg0,2,1,1,null); ok(pg.fan===pg0.fan&&pg.press===pg0.press,'좋은 기사도 바뀜');
+  const h=G.user, a=G.teams.find(t=>t.id!==G.user).id; FRT1213set(h,'mkt',30); const t0=attOf(h,a,G.day,null); FRT1213set(h,'mkt',90); const t1=attOf(h,a,G.day,null); ok(t1>=t0&&t1<=t0*1.016+1,'관중 효과 '+t0+' '+t1);
+  FRT1213set(h,'mkt',30); const m0=merchMul(h,{}).m; FRT1213set(h,'mkt',90); const m1=merchMul(h,{}).m; ok(m1-m0<=.031&&m1>=m0,'상품 효과 '+m0+' '+m1); });
+T('[12-13 프런트] 육성팀은 퓨처스 선수(1군보다 퓨처스에서 더 뛴 선수)의 재활 기간만 조금 줄이고, 운영팀은 연봉 협상 요구액을 조금 낮춘다(AI 협상도 같은 식)',()=>{ FRT1213();
+  const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect&&q.age<=27); const fut=frtFut(p); FRT1213set(G.user,'dev',30); const l0=injLenF(p,'ham1',{day:G.day}); FRT1213set(G.user,'dev',90); const l1=injLenF(p,'ham1',{day:G.day});
+  ok(fut?(l1<l0&&l1>=l0*.95-1e-9):l1===l0,'재활 효과 '+fut+' '+l0+' '+l1);
+  const q=domestic(G.user).find(x=>!x.foreign&&!x.prospect&&x.age>=25); const off=Math.max(MIN_SAL,q.sal); FRT1213set(G.user,'ops',30); const a0=salAsk(q,off); FRT1213set(G.user,'ops',90); const a1=salAsk(q,off); ok(a1<=a0&&a1>=Math.min(a0,Math.max(off,round5(a0*.98)-5)),'요구액 '+a0+' '+a1); });
+T('[12-13 프런트] 단장이 팀장·팀원을 뽑고 내보낼 수 있고(정산금은 프런트 장부), OB를 뽑으면 그 구단 프런트로 옮긴다',()=>{ fresh(); delete G.frt; frtInit(); const d='pr';
+  ok(frtHire(d,'s',G.frt.mkt[0].id,2).includes('팀장'),'팀장 없이 팀원을 뽑음'); const c=G.frt.mkt[0]; ok(frtHire(d,'h',c.id,2)==='','팀장 영입 실패'); ok(frtSeat(G.user,d,'h')===c&&!G.frt.mkt.includes(c),'자리에 없음');
+  const s=G.frt.mkt[0]; ok(frtHire(d,'s',s.id,1)==='','팀원 영입 실패'); ok(frtLv(G.user,d)>=frtAb(c,d),'팀원이 부서 능력을 낮춤');
+  const f0=G.spend.front||0; ok(frtFire(d,'h')==='','해임 실패'); ok((G.spend.front||0)>f0,'정산금이 프런트 장부에 없음'); ok(frtSeat(G.user,d,'h')===s&&!frtSeat(G.user,d,'s'),'팀원이 팀장으로 오르지 않음');
+  obInit(); const ob=G.ob.find(o=>obWhere(o).k==='free'&&o.age<60&&o.age>=30&&G.year>=(o.readyY??0)); if(ob){ ob.path='front'; const L=frtCands(G.user,'ops','h',true); const x=L.find(y=>y.c.ob===ob.id); ok(x,'무소속 프런트 OB가 후보에 없음');
+    ok(frtHire('ops','h',x.c.id,2)==='','OB 영입 실패'); const w=obWhere(ob); ok(w.k==='front'&&w.tid===G.user,'OB가 우리 프런트가 아님'); ok(!frtCands(G.teams.find(t=>t.id!==G.user).id,'ops','h',false).some(y=>y.c.ob===ob.id),'다른 구단 후보에 남음'); } });
 T('[위임 12-13 load] 드래프트가 열린 채 저장한 게임을 불러와도, 드래프트를 맡겼으면 진행 버튼이 막히지 않고 하루 진행으로 맡긴 지명을 끝낸다. 직접 진행이면 그대로 막는다',()=>{ fresh(); makeDraftClass(); startDraft(); G.auto={draft:false}; G.autoMode='easy'; ok(G.draft&&!G.draft.done,'준비 실패');
   ok(/드래프트/.test(blocker()||''),'맡기지 않았는데 막지 않음: '+blocker());
   G.auto.draft=true; G=JSON.parse(JSON.stringify(G)); migrateDraft(); /* save made mid-draft, loaded with delegation on */
