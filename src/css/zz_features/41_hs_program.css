@@ -43,3 +43,6 @@
 
 .candidate-table .hs4-mobile{display:none}
 @media(max-width:699px){.candidate-table .hs4-mobile{display:block;white-space:normal;overflow-wrap:anywhere}}
+/* 내 학교 결정 (audit 12-13) */
+.hsn .hsn-row{flex-wrap:wrap;gap:4px 8px}
+.hsn .hsn-done{margin:4px 0 0}
