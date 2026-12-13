@@ -181,4 +181,4 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #sheet .pf-fmcard:not(#_){border-color:var(--fr-line,#2c3845)!important;box-shadow:none!important}
 #sheet .pf-fm-stats>div:not(#_){border-top:0!important;background:var(--sf1,#222c37)}
 #sheet .pf-fm-key>div:not(#_){border:0!important;background:var(--sf1,#222c37)}
-#app :is(.pf-overview,#sheet .pf-overview) .pf-state:not(#_){border-top:1px solid var(--fr-line,#2c3845)!important}
+:is(#app,#sheet) .pf-overview .pf-state:not(#_){border-top:1px solid var(--fr-line,#2c3845)!important}
