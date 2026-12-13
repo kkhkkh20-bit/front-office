@@ -63,6 +63,8 @@ function financeDebtRelief(t,y,cash,net,support,cap,capital=0){
   if(!debt)return 0;
   return Math.round(t.indie?Math.min(debt*.45,6000):Math.max(Math.min(debt*.45,Math.max(0,cap-support)+3000),b3Restrained(t,y)?Math.min(debt,Math.max(0,cap-support)):0));
 }
+// Compatibility entry point for the merged debt-relief rules.
+function finDebtRelief(t,y,pre,support,supCap){return financeDebtRelief(t,y,pre,0,support,supCap);}
 function finSelfCover(gap,cash,ear=0){ return gap>0?Math.min(gap,Math.max(0,cash-(ear||0)-3000)*.5):0; }
 /* 다음 시즌 모기업 지원 한도 축소(결산): 현금(특별 자금 제외)이 50억(경제 지수)을 넘는 부분의 35~60%. 그해 구단 현금으로 적자를 메웠으면 그만큼 덜 줄인다(구단주 11-20 ①) */
 function finSupCutCalc(t,y,cash,ear=0,self=0){ const EI=ecoIdx(y),th=Math.round(5000*EI),basis=cash-(ear||0); if(t.indie||basis<=th)return {amt:0,raw:0,self:0,th,ear:ear||0,basis};
