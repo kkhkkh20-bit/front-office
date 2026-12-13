@@ -24935,6 +24935,23 @@ T('[stat-real 12-13] Futures league PA survives departure and legacy totals, imp
     ok(__rngCalls()===n,'RNG');
   }finally{ G=old; }
 });
+T('[위임 12-13] 쉬운 진행은 새 위임(드래프트·감독 빈자리·정원 정리)을 기본으로 켜고, 직접 진행이나 따로 끈 항목은 그대로 둔다',()=>{ fresh(); const K=['draft','mvac','rost'];
+  G.auto={}; G.autoMode='easy'; ok(K.every(k=>autoOn(k)),'쉬운 진행 옛 저장에서 새 위임이 꺼짐'); autoSet('draft',false); ok(!autoOn('draft')&&autoOn('mvac'),'따로 끈 항목이 다시 켜짐');
+  G.auto={}; G.autoMode='self'; ok(!K.some(k=>autoOn(k)),'직접 진행인데 새 위임이 켜짐'); autoAll(true); ok(K.every(k=>autoOn(k)),'모두 맡기기에서 빠짐');
+  G.auto={}; G.autoMode='self'; G.mgr[G.user]=null; const n0=rosterN(G.user); ok(mgrVacDelegate()==null&&!G.mgr[G.user]&&rostDelegate()==null&&rostWeek()===0&&rosterN(G.user)===n0,'맡기지 않았는데 운영팀이 처리'); });
+T('[위임 12-13] 드래프트를 맡기면 추천 순서대로 지명을 끝내고 보고한다',()=>{ fresh(); makeDraftClass(); startDraft(); G.auto={}; G.autoMode='easy'; const d=G.draft; ok(d&&!d.done,'준비 실패');
+  ok(draftDelegate()&&d.done,'드래프트가 끝나지 않음'); const mine=d.picks.filter(k=>k.tid===G.user&&k.pid>0); ok(mine.length>0&&mine.every(k=>G.players[k.pid]&&G.players[k.pid].team===G.user),'우리 지명 없음');
+  ok(G.mail.some(m=>(m.deleg||[]).includes('draft')&&m.subj.includes('신인 드래프트')),'보고 메일 없음'); ok(!/드래프트/.test(blocker()||''),'드래프트가 계속 진행을 막음'); });
+T('[위임 12-13] 감독 빈자리와 정원 초과는 AI와 같은 기준으로 운영팀이 정리하고 본게임 난수는 그대로다',()=>{ fresh(); G.auto={}; G.autoMode='easy'; G.mgr[G.user]=null; const c0=__rngCalls(), s0=__rngState();
+  ok(mgrVacDelegate()&&G.mgr[G.user]&&G.mgr[G.user].yrs===2,'감독을 못 뽑음'); ok(G.mail.some(m=>(m.deleg||[]).includes('mvac')),'감독 보고 없음');
+  for(const t of G.teams.filter(t=>t.id!==G.user))for(const p of domestic(t.id).filter(x=>!x.ys)){ if(rosterN(G.user)>ROSTER_MAX+2)break; p.team=G.user; }
+  ok(rosterN(G.user)>ROSTER_MAX,'준비 실패: 정원 안'); ok(rostDelegate()>0&&rosterN(G.user)<=ROSTER_MAX,'정원을 못 맞춤'); ok(rostWeek()>0&&rosterN(G.user)<=ROSTER_MAX-3,'매주 정리가 AI처럼 3자리를 비우지 않음'); ok(__rngCalls()===c0&&__rngState()===s0,'본게임 난수를 씀'); ok(G.mail.some(m=>(m.deleg||[]).includes('rost')),'정원 보고 없음'); });
+T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초과도 AI 구단과 같은 기준(relKeep 낮은 순)으로 정리하고 진행이 막히지 않는다. 맡기지 않으면 그대로, 메인 난수 그대로',()=>{ fresh(); const tid=G.user;
+  const cand=domestic(tid).filter(p=>!p.ys&&!p.foreign).sort((a,b)=>ovr(a)-ovr(b)); let k=0; while(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX&&k<cand.length){ cand[k].ys=true; k++; }
+  const n0=ysList(tid).filter(p=>!(p.joinY>G.year)).length; ok(n0>YS_MAX,'시나리오: 육성 정원 초과여야 함 '+n0); G.auto=G.auto||{};
+  G.auto.rost=false; ok(ysDelegate()===0,'맡기지 않았는데 정리'); ok(/^육성선수가/.test(blocker()||''),'막힘이 없음: '+blocker());
+  G.auto.rost=true; const r0=__rngCalls(), s0=__rngState(); dlgStep(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
+  ok(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX,'정원 초과가 남음'); ok(!/^육성선수가/.test(blocker()||''),'아직 막힘: '+blocker()); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

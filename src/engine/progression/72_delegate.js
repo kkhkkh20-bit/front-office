@@ -9,6 +9,9 @@ const AUTO_AREAS=[
   ['sal','국내 연봉 협상','운영팀이 산정안과 요구액의 중간쯤을 제시하고 1월 5일에 확정합니다. 직접 하면 산정안에 더 가깝게 맞출 수 있습니다.'],
   ['fre','외국인 재계약','운영팀이 지난 시즌 WAR 1.5 이상이거나 종합 능력 {55} 이상(선수 화면과 같은 척도)인 선수만 잡습니다. 제시액은 선수가 받아들이는 재계약 하한보다 4% 더(보통 수만 달러)이고, 나머지는 보류권을 쥔 채 결별합니다. 외국인 총액 한도를 넘으면 능력이 낮은 선수부터 정리합니다.'],
   ['fhire','외국인 영입·교체','운영팀이 다른 구단과 같은 기준으로 외국인과 아시아쿼터를 영입하고 부상·부진에 따른 교체를 검토합니다. 직접 진행 중인 협상은 단장이 마무리합니다.'],
+  ['draft','신인 드래프트 지명','스카우트팀장이 드래프트 화면의 추천 순서(구단 필요와 스카우트 평가, 대졸 의무 지명과 연고 1차 지명 기준 포함)대로 우리 차례를 지명합니다. 직접 하면 드래프트 화면에서 고릅니다.'],
+  ['mvac','감독 빈자리 보강','감독 자리가 비면 운영팀이 AI 구단과 같은 기준(선수단과 맞는 역할, 지명도, 경기 운영 능력)으로 감독 시장에서 후임을 골라 2년 계약합니다. 계약이 끝나는 감독과 재계약할지는 그대로 단장이 정합니다.'],
+  ['rost','로스터 정원 정리','운영팀이 AI 구단과 같은 기준으로 선수단을 정원(68명)보다 3명 적게 유지합니다. 매주 남길 가치가 낮은 선수부터 정리하고(어린 유망주는 육성선수 전환), 더 클 여지가 없는 값싼 하위 선수를 방출합니다. 군 전역·신인 합류로 경기 전에 정원을 넘으면 바로 맞춥니다.'],
   ['ev','일상 결정','기강·면담·콜업 여론·팬 행사 같은 일상 결정을 비서가 기본안으로 처리합니다(감독 갈등·징계 같은 핵심 결정은 계속 직접).'],
   ['ptalk','선수단 정기 면담','코칭스태프가 다른 구단과 같은 기준으로 매주 최대 6건의 면담에서 선수를 칭찬하거나, 분발을 권하거나, 출전 기회를 건의합니다. 이번 주 직접 면담한 항목은 반복하지 않습니다.'],
   ['mgr','감독 요청','비용 없는 요청(드래프트 기조·감독이 미는 선수)은 비서가 수락하고, 돈이나 선수 이동이 드는 요청(영입·보강·정리·외국인 교체·FA)은 단장 대신 약속하지 않고 기본안으로 답합니다(감독 관계가 조금 나빠짐). 직접 답하면 감독과의 관계를 더 잘 챙길 수 있습니다.'],
@@ -56,12 +59,47 @@ const STALK_T=[['listen','단장과 대화'],['coord','감독과 업무 조율']
 function stalkMode(){ const v=G&&G.auto&&G.auto.stalkT; return STALK_T.some(o=>o[0]===v)?v:'listen'; }
 /* 자동 판단: 감독이 있고 그 직원의 감독 관계가 단장 관계보다 낮으면 감독과 업무 조율, 아니면 단장과 대화. 감독이 없으면 조율할 수 없어 단장과 대화 */
 function stalkTopicFor(s){ const m=stalkMode(); if(m!=='auto')return m; if(!G.mgr||!G.mgr[G.user])return 'listen'; return staffRel(s,G.user,'mgr')<staffRel(s,G.user,'gm')?'coord':'listen'; }
-function autoOn(k){ if(!G)return false; if(k==='scout')return !!G.scoutAuto; if(AUTO_SCOPE[k])return autoScope(k).length>0; if(k==='ev')return !!(G.deleg&&Object.keys(EV_NAME).every(e=>evPolOf(e)||evDelegOn(e))); /* 비서 기준을 따로 정한 종류(멘토 제안)는 그 기준을 따른다 */ if(k==='inv'){ const v=G.auto&&G.auto.inv; return v!=null?!!v:autoOn('ev'); } /* 따로 정하지 않았으면 일상 결정을 따른다 */ return !!(G.auto?.[k]??(Object.hasOwn(DELEGATE_MARKET_DEFAULTS,k)&&DELEGATE_MARKET_DEFAULTS[k])); }
+function autoOn(k){ if(!G)return false; if(k==='scout')return !!G.scoutAuto; if(AUTO_SCOPE[k])return autoScope(k).length>0; if(k==='ev')return !!(G.deleg&&Object.keys(EV_NAME).every(e=>evPolOf(e)||evDelegOn(e))); /* 비서 기준을 따로 정한 종류(멘토 제안)는 그 기준을 따른다 */ if(k==='inv'){ const v=G.auto&&G.auto.inv; return v!=null?!!v:autoOn('ev'); } /* 따로 정하지 않았으면 일상 결정을 따른다 */ return !!(G.auto?.[k]??(AUTO_EASY_NEW.has(k)?G.autoMode==='easy':Object.hasOwn(DELEGATE_MARKET_DEFAULTS,k)&&DELEGATE_MARKET_DEFAULTS[k])); }
+/* owner 12-13: draft, manager vacancy and roster upkeep default to on in 쉬운 진행 (also older easy saves, derived, no migration) and off in 직접 진행 */
+const AUTO_EASY_NEW=new Set(['draft','mvac','rost']);
 function autoSet(k,v){ G.auto=G.auto||{}; if(AUTO_SCOPE[k]){ G.auto[k]=v===true?AUTO_SCOPE[k]():Array.isArray(v)?v:[]; return; } const prev=G.auto[k]; G.auto[k]=k==='tro'&&v==='good'?'good':k==='inv'&&v==='yes'?'yes':!!v; if(k==='tro'&&G.auto.tro&&prev!==G.auto.tro)for(const o of [...(G.offers||[])])try{ autoTradeOffer(o); }catch(e){} /* 새 필터는 이미 받은 제안에도 적용한다. */
   if((k==='domfa'||k==='ownct')&&!v)faDelegateClean();
   if(k==='ev'){ G.deleg=G.deleg||{}; for(const e in EV_NAME)G.deleg[e]=!!v; }
   if(k==='scout'){ G.scoutAuto=!!v; G._scErr=null; if(v)try{ scoutPlanApply(true); }catch(e){ G._scErr=String(e&&e.message||e); }
     G.tripAuto=!!v; if(v)try{ const w0=tripPendNow()?G.tripPend.w0:tripWk0(G.day); tripApply(G.user,tripPlanWeek(G.user,w0),w0); delete G.tripPend; }catch(e){ console.error(e); } } } /* 출장도 함께: 맡기면 걸린 출장 안을 (바뀐 배치로 다시 짜서) 바로 보내고, 가져오면 출장 안 메일로 직접 정한다(사용자 11-17). 해시만 써서 난수 소비 없음 */
+/* Delegated rookie draft (owner 12-12: a fully delegated club must not stall on draft day). Our turns use the draft screen's own
+   recommendation (userAutoPick, deterministic), AI turns are the usual aiDraftPick, so the draft draws exactly what a manual draft draws. */
+function draftDelegate(){ const d=G.draft; if(!d||d.done||G.unemp||!autoOn('draft'))return false; advanceDraft(false); if(!d.done)return false;
+  const L=d.picks.filter(pk=>pk.tid===G.user&&pk.pid>0&&G.players[pk.pid]).map(pk=>{ const p=G.players[pk.pid]; return `${pk.terr?'1차':pk.rd+'라운드'} ${p.name}(${posLabel(p)})`; });
+  const t=L.length?`${L.length}명 지명`:'지명 없음'; autoLogAdd('신인 드래프트(스카우트팀장)',t,'',[{k:'draft'}]);
+  const m=mail('스카우트팀장',`신인 드래프트: 맡기신 지명을 마쳤습니다(${t})`,`드래프트 화면의 추천 순서대로 우리 차례를 지명했습니다.\n${L.join('\n')||'조건에 맞는 후보가 없어 지명하지 않았습니다.'}\n\n권한 탭에서 드래프트를 다시 가져오면 다음 드래프트부터 직접 고릅니다.`); if(m&&m.id)m.deleg=['draft']; return true; }
+/* Delegated manager vacancy (owner 12-12): same market and the same pick score as aiMgrHire/aiMgrPick, on a hashed stream. */
+function mgrVacDelegate(){ if(WORLD_BUILD||G.unemp||G.mgr[G.user]||!autoOn('mvac'))return null; const tid=G.user, t=team(tid);
+  return withRng(rngHash('dlgMgr',tid,G.year,G.day),()=>{ if(!(G.mmarket||[]).length)refreshMgrMarket(); let M=(G.mmarket||[]).filter(m=>!m.ob&&m.preT==null);
+    while(M.length){ const n=aiMgrPick(t,M); const err=hireMgr(n.id,2); if(!err&&G.mgr[tid]){ const c=`${n.name} 감독 2년 계약`; autoLogAdd('감독 빈자리 보강(운영팀)',c,'',[{k:'mvac'}]);
+        const m=mail('운영팀',`감독 빈자리 보강: ${n.name} 감독 선임`,`비어 있던 감독 자리에 ${n.name} 감독과 2년 계약했습니다. 다른 구단과 같은 기준(선수단과 맞는 역할, 지명도, 경기 운영 능력)으로 골랐습니다.\n\n권한 탭에서 감독 빈자리 보강을 가져오면 감독 시장에서 직접 고릅니다.`); if(m&&m.id)m.deleg=['mvac']; return n.id; }
+      M=M.filter(x=>x!==n); }
+    return null; }); }
+/* Delegated roster trim (owner 12-12): AI clubs trim to ROSTER_MAX with trimRoster after military returns; the user club gets the same cut instead of a blocked Continue. */
+function rostDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return null; const tid=G.user; const inc=Math.max(0,rosterN(tid,G.day+1)-rosterN(tid)), max=ROSTER_MAX-inc; /* tomorrow's military returns count, as in blocker() */ if(rosterN(tid)<=max)return null;
+  const out=withRng(rngHash('dlgRost',tid,G.day),()=>trimRoster(tid,max)); if(!out.length)return null; const c=out.map(p=>`${p.name}${p.ys?'(육성 전환)':''}`).join(', ');
+  autoLogAdd('로스터 정원 정리(운영팀)',`${out.length}명 정리`,'',[{k:'rost'}]);
+  const m=mail('운영팀',`로스터 정원 정리: ${out.length}명`,`선수단이 정원 ${ROSTER_MAX}명을 넘어 다른 구단과 같은 기준으로 정리했습니다.\n${c}\n\n권한 탭에서 로스터 정원 정리를 가져오면 직접 방출할 선수를 고릅니다.`); if(m&&m.id)m.deleg=['rost']; return out.length; }
+/* Delegated defaults run inside advanceSteps before each blocker check and after each day (owner 12-12). */
+function dlgStep(){ if(G.unemp||WORLD_BUILD)return; if(!G.mgr[G.user]&&autoOn('mvac'))try{ mgrVacDelegate(); }catch(e){ console.error(e); }
+  if(autoOn('rost')&&/^(로스터가|내일 .*전역해 로스터가)/.test(blocker()||''))try{ rostDelegate(); }catch(e){ console.error(e); }
+  if(autoOn('rost')&&/^육성선수가/.test(blocker()||''))try{ ysDelegate(); }catch(e){ console.error(e); }
+  if(G.draft&&!G.draft.done&&autoOn('draft'))try{ draftDelegate(); }catch(e){ console.error(e); } }
+/* Delegated weekly roster upkeep (owner 12-12): AI clubs keep ROSTER_MAX-3 and release deadwood every week (07_daily, 13_roster aiDeadwood);
+   a fully delegated user club otherwise sits at the cap with no room for imports or waivers. Same calls, hashed stream. */
+/* dev-roster cap (YS_MAX): same rule as AI clubs after military returns (20_military): release the lowest relKeep 육성선수 until within the cap; counted like blocker() */
+function ysDelegate(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return 0; const tid=G.user, L=()=>ysList(tid).filter(p=>!(p.joinY>G.year)), out=[];
+  withRng(rngHash('dlgYs',tid,G.day),()=>{ while(L().length>YS_MAX){ const p=L().sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0]; if(!p)break; out.push(p.name); toFree(p,'육성 정원 초과',0,true); if(p.team===tid)break; } });
+  if(!out.length)return 0; autoLogAdd('육성선수 정원 정리(운영팀)',`${out.length}명 정리`,'',[{k:'rost'}]); note('로스터',`운영팀이 다른 구단과 같은 기준으로 육성선수를 정원 ${YS_MAX}명에 맞췄습니다: ${out.join(', ')}`); return out.length; }
+function rostWeek(){ if(WORLD_BUILD||G.unemp||!autoOn('rost'))return 0; const tid=G.user, ids0=new Set(playersOf(tid).filter(p=>!p.ys).map(p=>p.id));
+  withRng(rngHash('dlgRostW',tid,G.day),()=>{ if(rosterN(tid)>ROSTER_MAX-3)trimRoster(tid,ROSTER_MAX-3); aiDeadwood(tid,true); }); ysDelegate();
+  const gone=[...ids0].map(id=>G.players[id]).filter(p=>!p||p.team!==tid||p.ys); if(!gone.length)return 0; const c=gone.filter(Boolean).map(p=>`${p.name}${p.team===tid&&p.ys?'(육성 전환)':''}`).join(', ');
+  autoLogAdd('로스터 정리(운영팀)',`${gone.length}명 정리`,'',[{k:'rost'}]); note('로스터',`운영팀이 다른 구단과 같은 기준으로 선수단을 정리했습니다(정원보다 3명 적게 유지): ${c}`); return gone.length; }
 function autoAll(v){ for(const [k] of AUTO_AREAS)if(!AUTO_OPTIN.has(k)||!v)autoSet(k,v); G.autoMode=v?'easy':'self'; }
 // Defaults are implicit at new-game construction to keep the initial world byte-identical.
 function marketDelegationMigrate(){
@@ -164,7 +202,7 @@ function autoRaid(){ if(!autoOn('raid'))return; for(const r of [...(G.stRaid||[]
 
 /* ===== 비서에게 넘기기: 알림마다 '비서에게 넘기기' 버튼. 누르면 그 업무를 앞으로 비서·팀장이 맡고, 지금 걸린 일도 바로 처리한다.
    설정 · 권한 탭에서 언제든 다시 가져올 수 있다 ===== */
-const AUTO_WHO={domfa:'운영팀',ownct:'운영팀',aitrade:'운영팀',cvac:'운영팀',svac:'운영팀',sal:'운영팀',fre:'운영팀',fhire:'운영팀',ev:'비서',ptalk:'코칭스태프',mgr:'비서',inv:'비서',scout:'스카우트팀장',tro:'부단장',raid:'운영팀',schg:'운영팀',sisv:'운영팀',stalk:'운영팀'};
+const AUTO_WHO={draft:'스카우트팀장',mvac:'운영팀',rost:'운영팀',domfa:'운영팀',ownct:'운영팀',aitrade:'운영팀',cvac:'운영팀',svac:'운영팀',sal:'운영팀',fre:'운영팀',fhire:'운영팀',ev:'비서',ptalk:'코칭스태프',mgr:'비서',inv:'비서',scout:'스카우트팀장',tro:'부단장',raid:'운영팀',schg:'운영팀',sisv:'운영팀',stalk:'운영팀'};
 function autoNow(k){ const C=G.contract; const out=[];
   if(k==='sal'&&C&&!C.done&&!C.salR1&&G.day>=dnum(C.y,12,5)){ autoSalRound(true); out.push('연봉 협상 1차 제시를 마쳤습니다'); } /* 1차는 한 번만(예약 처리와 겹치지 않게). 12월 5일 전에 맡기면 그날 제시 */ /* 맡기기를 반복해도 강제 제시는 주 1회 */
   if(k==='fre'&&C&&!C.done){ const d0=C.foreignDrop.length; if(C.freTry!==G.day)autoFre(); /* 하루 한 번만 제시(가져왔다 다시 넘겨도 같은 날 재시도를 다 쓰지 않게, 검수 11-07) */ const cut=C.foreignDrop.slice(d0).map(id=>G.players[id]).filter(Boolean); out.push(`${C.foreignEnd.length?autoFreStatus():'지금은 외국인 재계약 대상이 없습니다'}${cut.length?` (결별: ${cut.map(p=>p.name).join(', ')})`:''}`); }
