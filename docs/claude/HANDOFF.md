@@ -555,3 +555,13 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The calibration engine is `127270ceb` based on `owner-real-1212-ready` at `67a743436`. Final verification includes main `b40b14a1c`. Existing plans in old midseason saves retain their rules and initialization uses no RNG.
 - [Report](owner-real2-1212.md) records 45 real delegated seasons per version. Goal success fell from 81.1% to 50.0%, perfect seasons from 37.8% to 15.6%, and dismissals rose from 11.1% to 15.6%. Good settlements gained 3–8. One failing season was already at zero trust before settlement.
 - Both builds and static passed. Owner rule groups passed 3/3 and 6/6, settlement passed 11/11, 12-11 passed 129 cases plus its repaired fixture on a focused rerun, and 11-09b passed 34/34. Owner finance passed 9/10; case #852 fails identically on the unmodified comparison main. Three seeds matched full pre-play output and main RNG in all five tested stages. Both captures passed layout, transfer and modal checks.
+
+## 2026-12-13 — main-green-1212-stopped (owner stopped; partial)
+
+- Base main 3c0f0addb, source implementation through 57b875a02, collection runner 44b9706b8. The owner explicitly requested wrapping up during shard 15; no further fixes or tests were started afterward. See [report](main-green-1212.md) for test -> cause -> fix -> commit tables.
+- Fixed missing/scoped rule helpers, actual UI fixture dependencies, approved scenario/baseline drift and identical patch-note duplication. Actual engine fixes cover roster import edit counts, RNG-free old-save loading, unclaimed preview goals and read-only archived/TW pitching chart totals. No new save fields/main RNG sites; main new-world identity preserved.
+- Final build/static/harness, full new-world state/RNG identity and raw same-output against actual main (3 seeds x 5 stages, no STRIP/baseline rewrite) passed. Migration group 11-09b passed 35/35 after the migration fixes; later engine changes only affect the chart query.
+- Latest catalog 4,682: shards 1..7 pass 147/147 each; 8..14 have 13 unresolved failures. Completed cases 2,038 pass / 13 fail. Shard 15 interrupted by SIGINT at the owner's request after 58 passes; 16..32 unrun. This is NOT an all-green completion. All unresolved names/errors and every latest shard log are persisted in main-green-1212/.
+- Continue with the report's resume command only if authorized; do not silently count stopped/unrun tests as pass. No PR/Actions/deployment/main push.
+
+- The requested remote main-green-1212-ready already pointed to divergent c1a83f225. It was preserved without merging or overwriting; this session uses a separate stopped checkpoint branch. Its old verification was not counted as this session's result.
