@@ -27,7 +27,8 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       await p.locator('[data-a="personalDo"][data-v="network"]:visible').click();
       const meal=await p.evaluate(b=>{const c=personalGMContact(b);const s=personalState();return {bond:c.bond,history:c.history.length,meal:c.meal,ledger:{cash:s.cash,spent:s.spent,n:s.history.length,amount:s.history[0].amount,club:team(G.user).cash,spend:JSON.stringify(G.spend)}};},ids.b);
       check('saved/reloaded contact accepts a real meal',meal.bond===33&&meal.history===1,meal);
-      check('actual meal charges personal cost once and leaves club ledger unchanged',ledger0.cost===4&&meal.ledger.cash===ledger0.cash-4&&meal.ledger.spent===ledger0.spent+4&&meal.ledger.n===ledger0.n+1&&meal.ledger.amount===-4&&meal.ledger.club===ledger0.club&&meal.ledger.spend===ledger0.spend,{before:ledger0,after:meal.ledger});
+      /* 30ca50063 changed a GM meal from 4 → 2. Keep the exact cost, balance, expense and history checks. */
+      check('actual meal charges personal cost once and leaves club ledger unchanged',ledger0.cost===2&&meal.ledger.cash===ledger0.cash-2&&meal.ledger.spent===ledger0.spent+2&&meal.ledger.n===ledger0.n+1&&meal.ledger.amount===-2&&meal.ledger.club===ledger0.club&&meal.ledger.spend===ledger0.spend,{before:ledger0,after:meal.ledger});
       const moved=await p.evaluate(({b,c})=>{[team(b).gm,team(c).gm]=[team(c).gm,team(b).gm];UI.personalGmTarget=c;render();const v=personalGMContact(c);saveNow();return {bond:v.bond,history:v.history.length,meal:v.meal};},ids);
       check('second transfer preserves new bond and meal',moved.bond===33&&moved.history===1&&moved.meal===meal.meal,moved);
       await p.reload();await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await p.locator('[data-a="tsCont"]').click();

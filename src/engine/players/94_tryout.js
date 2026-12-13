@@ -20,6 +20,9 @@ const TRY_K={vet:'방출 선수',indie:'독립리그',ud:'미지명 신인',ovs:
 const tryAnnD=y=>dnum(y,11,24), tryDayD=y=>dnum(y,12,2), tryCloseD=y=>dnum(y+1,1,20);
 /* 지금 열려 있는(또는 준비 중인) 트라이아웃: 드래프트 해 기준 y. 1월에는 지난해 것 */
 function tryCur(){ const T=G.tryout; if(!T)return null; return G.day<=tryCloseD(T.y)&&!T.done?T:null; }
+/* cafe 12-13 (다다고): a tryout applicant also sat in the 무적 선수 list, so any club could sign him there before the test day and skip the tryout.
+   From the list announcement to the close he signs only through the tryout (trySign), every club alike. Off during buildWorld. No RNG */
+function tryHeld(p){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return false; const T=tryCur(); return !!(T&&T.ann!=null&&p&&p.team==null&&T.ids.includes(p.id)); }
 function tryIsDay(d){ return d===tryDayD(dobj(d).y); }
 /* 드래프트가 끝날 때(11_founding_draft finishDraft): 미지명 중 재목만 남긴다 */
 function tryUdPick(cls){ const L=(cls||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.ovsRet); return new Set(L.map(p=>({p,v:p.pot*.7+ovr(p)*.3+hn('tryud',p.id)*2})).sort((a,b)=>b.v-a.v).slice(0,TRY_UD).map(x=>x.p.id)); }
@@ -59,7 +62,7 @@ function trySd(p,tid){ const T=G.tryout, k=tryKindOf(p); let sd={vet:3.5,indie:6
   let f; if(tid===G.user){ const sk=(G.scouts||[]).reduce((a,s)=>Math.max(a,s.skill||0),0); f=SCOUT_SD[clamp(sk,0,5)]/SCOUT_SD[3]; } else f=((team(tid)||{}).scoutSd||6)/SCOUT_SD[3];
   sd*=clamp(f,.7,1.6); if(T&&T.att&&T.att[tid])sd*=.55; if(!(T&&T.ran))sd*=1.2; return sd; }
 function tryEst(p,tid){ const sd=trySd(p,tid), y=(G.tryout&&G.tryout.y)||G.year; const cur=ovr(p)+hn('tryc'+tid+':'+y,p.id)*sd*.6, pot=Math.max(cur,p.pot+hn('tryp'+tid+':'+y,p.id)*sd);
-  const cw=cur>=45?'1군 백업감':cur>=40?'1.5군':cur>=34?'2군 주전급':'2군 하위', g=pot-cur, pw=p.age<=25&&g>=10?'크게 클 여지':g>=5?'조금 더 클 여지':'지금이 거의 완성';
+  const cw=curBand(cur) /* owner 12-12: shared band table (was a tryout-only 4-step table) */, g=pot-cur, pw=p.age<=25&&g>=10?'크게 클 여지':g>=5?'조금 더 클 여지':'지금이 거의 완성';
   return {cur,pot,sd,cw,pw,conf:sdConf(sd)}; }
 const tryVal=(e,p)=>e.cur*.55+e.pot*.45-Math.max(0,p.age-27)*1.2;
 /* 조직(1·2군·육성·내년 합류)의 포지션별 인원 → 모자란 자리 */

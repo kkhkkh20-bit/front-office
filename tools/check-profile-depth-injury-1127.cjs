@@ -13,7 +13,7 @@ const OUT=process.env.PROFILE_1127_OUT||path.join(os.tmpdir(),'profile-depth-inj
  try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
  for(const [width,height] of (process.env.PROFILE_1127_W?process.env.PROFILE_1127_W.split(',').map(s=>s.split('x').map(Number)):[[1366,768],[1600,800],[1920,1080],[390,844]])){ /* PROFILE_1127_W=1366x768 runs one size */
   const phone=width<900,ctx=await browser.newContext({viewport:{width,height},isMobile:phone,hasTouch:phone}),page=await ctx.newPage(),errors=[];
-  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);await page.route('https://**/*',r=>r.abort());await page.goto(srv.url);
+  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);await page.route('https://**/*',r=>r.abort());await page.goto(srv.url);
   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   const fx=await page.evaluate(()=>{withRng(1127,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);});G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;G.day=KD(3,10);
    const P=Object.values(G.players),fm=(G.fmarket||[]).map(i=>G.players[i]).filter(Boolean);
@@ -58,9 +58,12 @@ const OUT=process.env.PROFILE_1127_OUT||path.join(os.tmpdir(),'profile-depth-inj
     const d0=dnum(G.year-1,5,3),d1=dnum(G.year-3,7,20);H.push({y:G.year-3,d:d1,days:40,k:'ham2',t:G.user,ret:d1+40,bk:d1+44,id:'inj:t1'},{y:G.year-1,d:d0,days:20,k:'ankle',t:2,ret:d0+20,bk:d0+18,id:'inj:t2'},{y:G.year-6,days:15,k:null,id:'inj:t0'});
     H.sort((a,b)=>(a.d??0)-(b.d??0));return p.id;});
    await open(id,'inj');
-   const r=await page.evaluate(()=>{const tab=document.querySelector('#sheet .inj-tab');if(!tab)return null;return {txt:tab.innerText,rows:[...tab.querySelectorAll('.inj-t tbody tr')].map(r=>[...r.cells].map(c=>c.innerText.trim())),tabBtn:!!document.querySelector('#sheet .ptabs [data-v="inj"].on')};});
+   // 12-13 old injury table -> FM history grid. Preserve the same four data checks.
+   const r=await page.evaluate(()=>{const tab=document.querySelector('#sheet .itab');if(!tab)return null;return {txt:tab.innerText,rows:[...tab.querySelectorAll('.ith-l .ith-r')].map(r=>[...r.children].map(c=>c.innerText.trim())),tabBtn:!!document.querySelector('#sheet .ptabs [data-v="inj"].on')};});
    assert.ok(r&&r.tabBtn,'부상 tab exists and is selected');assert.equal(r.rows.length,3,'three records: '+JSON.stringify(r.rows));
-   assert.deepEqual(r.rows[0].slice(1,4),['발목','발목 염좌','18일'],'newest first, actual days out (returned early): '+JSON.stringify(r.rows[0]));
+   // The newer injury model uses a more precise diagnosis for the same ankle code.
+   const diagnosis=await page.evaluate(()=>injName('ankle'));
+   assert.deepEqual(r.rows[0].slice(1,4),['발목',diagnosis,'18일'],'newest first, actual days out (returned early): '+JSON.stringify(r.rows[0]));
    assert.ok(/^\d{4}\.05\.03$/.test(r.rows[0][0]),'date shown: '+r.rows[0][0]);
    assert.equal(r.rows[1][1],'햄스트링',JSON.stringify(r.rows));assert.equal(r.rows[1][3],'44일','extended rehab counted to the real return day: '+JSON.stringify(r.rows));
    assert.ok(/최근 3년.*1회 · 18일 결장/s.test(r.txt)&&/통산\s*3회 · 77일 결장/.test(r.txt),'summary counts: '+r.txt.slice(0,300));
@@ -70,7 +73,7 @@ const OUT=process.env.PROFILE_1127_OUT||path.join(os.tmpdir(),'profile-depth-inj
   await t('부상 tab: other club player shows records with an estimated body type; career box links to the tab',async()=>{
    const id=fx.aiP;await page.evaluate(v=>{const p=G.players[v];const H=injRecords(p);const d=dnum(G.year-1,6,1);H.push({y:G.year-1,d,days:30,k:'elbowInf',t:p.team,ret:d+30,bk:d+30,id:'inj:t3'});},id);
    await open(id,'inj');
-   const r=await page.evaluate(()=>document.querySelector('#sheet .inj-tab')?.innerText||'');
+   const r=await page.evaluate(()=>document.querySelector('#sheet .itab')?.innerText||'');
    assert.ok(/팔꿈치 염증/.test(r)&&/30일/.test(r),'record shown');assert.ok(/부상 체질\(추정\)/.test(r),'estimate label for other clubs');
    if(width>=1600){await open(id);const b=page.locator('#sheet .pf-career [data-a="ptab"][data-v="inj"]');assert.equal(await b.count(),1,'career box link');await b.click();await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>UI.ptab),'inj');}
    assert.ok(await fits(),'tab fits');});

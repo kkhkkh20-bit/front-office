@@ -28,6 +28,7 @@ function aiDevYoung(t){ return domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)&&!
    exact fee, org storage and facility history; recurring fees use aiOpsDaily. */
 function aiDevAcademy(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),n=ACAD[acadLv(t.id)+1]; if(!D||!n||P.pl==='tight'||aiDevYoung(t).length<3||D.actions.some(a=>a.k==='academy'))return false;
   if(aiDevRoom(t)<n.c+Math.max(0,n.y-acadFee(t.id))*2+aiDevProgramReserve(t))return false;
+  if(!ownerCapitalOK(t.id,n.c,true))return false;
   ledgerPay(t.id,'facB',n.c); const lv=acadLv(t.id)+1; acadSetT(t.id,{lv,d:G.day}); const S=facSt(t.id); S.inv=(S.inv||0)+n.c;
   (S.hist=S.hist||[]).push({y:G.year,d:G.day,k:'acad',lv,c:n.c,src:'cash'}); if(S.hist.length>40)S.hist.shift();
   aiDevRecord(t,'academy',n.c,{lv,annual:n.y}); clubFacilityHistory('fac',t.id,'특수 아카데미 · '+n.l,'제휴',{lv,c:n.c,costLabel:'가입비'}); return true; }

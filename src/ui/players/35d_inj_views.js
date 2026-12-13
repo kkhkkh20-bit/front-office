@@ -49,8 +49,30 @@ function injuryTabFM(p){ const own=p.team===G.user&&!G.unemp, act=p.injOut>0?inj
   const tiles=`<section class="card itts">${tile('경기 소화량',wl[0],wl[1],recent)}${tile('훈련량',own?TL[ti]||'보통':'비공개','',own?'훈련 강도 설정':'다른 구단 정보')}${tile('부상 위험도',own?rl[0]:rl[0]+' (추정)',rl[1],chr.length?'반복되는 부상: '+chr.join(', '):'반복되는 부상 없음')}${tile('몸 상태',sta[0],sta[1],`체력 ${Math.round(100-fat)} · 경기력 ${form[0]}`)}</section>`;
   const outSoFar=cur&&cur.d!=null?Math.max(0,G.day-cur.d):0;
   const left=`<section class="card itm"><h3>육체적 상태</h3>${(()=>{ try{ return injBodyMap(p); }catch(e){ return ''; } })()}${cur?`<div class="itm-c"><b class="bad">${esc(injName(cur.k))}</b><div class="small">치료 ${injChip(injTrStatus(p,cur))}</div><div class="small">회복 기간 ${act?injRangeTxt(p.injOut,medRangeW(p.team)):'-'} · 지금까지 결장 기간 ${outSoFar}일</div><div class="small muted">${esc(injCauseTxt(p,cur))}</div></div>`:''}</section>`;
-  const date=h=>h.d==null?`${h.y}년`:injDateS(h.d);
-  const hist=`<section class="card ith"><h3>부상 이력 <em>${S.n}건</em></h3><div class="ith-l">${S.n?[...S.R].reverse().map(r=>`<div class="ith-r${r.act||(pain&&r.h===pain)?' on':''}"><span class="small muted">${date(r.h)}</span><span>${esc(r.name)}${injPartInferred(r.h)?' <span class="small muted">(부위 추정)</span>':''}${r.surg?' <span class="pill warn">수술</span>':''}</span><span class="small">${r.act?`재활 중 ${r.out}일째`:r.out+'일'}</span></div>`).join(''):'<p class="small muted">기록된 부상이 없습니다.</p>'}</div></section>`;
+  // Use the same return dates for the rows and both summaries. The medical
+  // estimate is already public in the player report. No raw injury stat here.
+  const [bodyGrade,bodyTone]=durGrade(medInj(p));
+  const date=h=>{
+    if(h.d==null)return h.y!=null?h.y+'년':'—';
+    const o=dobj(h.d);
+    return [o.y,String(o.m).padStart(2,'0'),String(o.d).padStart(2,'0')].join('.');
+  };
+  const fact=(label,text,cls='')=>`<div><span>${label}</span><b class="${cls}">${text}</b></div>`;
+  const summary=`<div class="ith-facts">
+    ${fact(own?'부상 체질':'부상 체질(추정)',esc(bodyGrade),bodyTone)}
+    ${fact('최근 3년',S.n3+'회 · '+S.d3+'일 결장')}
+    ${fact('통산',S.n+'회 · '+S.d+'일 결장')}
+  </div>`;
+  const rows=[...S.R].reverse().map(r=>`<div class="ith-r${r.act||r.h===pain?' on':''}">
+      <span class="num muted">${date(r.h)}</span>
+      <span>${esc(r.part)}${injPartInferred(r.h)?' <span class="muted">(추정)</span>':''}</span>
+      <span>${esc(r.name)}${r.surg?' <span class="pill warn">수술</span>':''}</span>
+      <span class="num">${r.act?'재활 중 '+r.out+'일째':r.out+'일'}</span>
+    </div>`).join('');
+  const hist=`<section class="card ith">
+    <h3>부상 이력 <em>${S.n}건</em></h3>${summary}
+    <div class="ith-l">${rows||'<p class="small muted">기록된 부상이 없습니다.</p>'}</div>
+  </section>`;
   return `<div class="itab">${banner}${tiles}<div class="itab-m">${left}${hist}</div></div>`; }
 /* 12-10 glass body (45b injGlass): list tag and scout note, shown wherever a GM evaluates a player (profile, scout report, FA, trade, foreign, draft) */
 function glassPill(p,g){ try{ g=g||injGlass(p); }catch(e){ return ''; } if(!g.lv)return ''; return `<span class="pill ${g.lv>=2?'bad':'warn'} glass-p" title="${esc(injGlassTxt(p,g))}">${INJ_GLASS_L[g.lv]}</span>`; }

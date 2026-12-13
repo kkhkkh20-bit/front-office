@@ -73,8 +73,14 @@ function hs4LimitRoster(T){
 }
 function hs4Entry(p){
   return {id:p.id,n:p.name,s:p.school,a:p.area,P:+p.isP,pos:p.pos,t:p.th,b:p.bt,v:p.velo,ht:p.ht,wt:p.wt,
-    r:amSimR(p),pot:p.pot,inj:p.inj,hs4Inj:!!p.amInj,ty:p.amTy,hsWork:p.hsWork,hsChange:p.hsChange,fam:p.fam,spec:p.spec,hidT:p.hidT};
+    r:amSimR(p),pot:p.pot,inj:p.inj,hs4Inj:!!p.amInj,ty:p.amTy,hsWork:p.hsWork,hsChange:p.hsChange,fam:p.fam,spec:p.spec,hidT:p.hidT,...hs4Keep(p)};
 }
+/* review8 12-12: a high-school senior who enters college keeps his real high-school game rows (hsY, apart from the college rows in y) and every
+   club's scouting record (amObs, obsBy, obsView, obsD, obsDT, obsDTid: the fields amMat reads back), so the returnee card shows both and the
+   college observations keep adding to what the clubs saw in high school. Deep copies (the high-school player object is removed after the draft). */
+const HS4_KEEP=['amObs','obsBy','obsView','obsD','obsDT','obsDTid'];
+function hs4Keep(p){ const o={}; const cp=v=>v==null||typeof v!=='object'?v:JSON.parse(JSON.stringify(v));
+  if(Array.isArray(p.amY)&&p.amY.length)o.hsY=cp(p.amY); for(const k of HS4_KEEP)if(p[k]!=null)o[k]=cp(p[k]); return o; }
 function hs4Filler(f,n,a){
   return {id:f.id,n:f.n,s:n,a:a.k,P:+f.isP,pos:f.pos,t:f.t,b:f.b,v:f.P0.v+(f.hsV||0),ht:f.ht,wt:f.wt,
     r:f.r,pot:amFPot(f,'hs').pot,inj:f.inj??f.P0.inj,hsWork:f.hsWork,hsChange:f.hsChange};
@@ -157,7 +163,7 @@ function hs4DraftCandidates(y){
         if(academic)for(let year=e.hs4Grad+1;year<=y;year++)hs4GrowCollege(graduate,year,false);
         const p=amMat(graduate);
         if(academic)p.hs4Campus=1;
-        p.hs4School=e.hs4School; p.hs4Grad=e.hs4Grad;
+        p.hs4School=e.hs4School; p.hs4Grad=e.hs4Grad; if(e.hsY)p.hs4Y=JSON.parse(JSON.stringify(e.hsY)); /* review8 12-12: high-school rows apart from the college rows (amY) */
         if(p.isP)p.amVelo=veloOf(p)-ri(1,3); else p.amRun=(+runOf(p)+.04).toFixed(2);
         potShape(p);
         return p;

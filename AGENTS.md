@@ -2,6 +2,7 @@
 
 Korean baseball GM web game. The owner is Korean: answer the owner in Korean, short and factual. Agent-only text (this file, code comments for agents) stays in English.
 Also read `CLAUDE.md` (same project rules) and `docs/claude/STATUS.md` (current state) before working.
+For any UI or player-facing feature, read [UI-FRAME.md](docs/claude/UI-FRAME.md). Reuse the shared frame, controls and person header. Verify both the feature and a neighbouring page against [the review](docs/claude/UI-QA-1213.md).
 
 ## Situation (since 2026-11-28)
 - GitHub is suspended: no push, PR or CI. Everything is verified locally and deployed from this PC with wrangler.
@@ -9,7 +10,7 @@ Also read `CLAUDE.md` (same project rules) and `docs/claude/STATUS.md` (current 
 - Deploy only when the owner asks.
 
 ## Build
-- `bash build.sh && bash build.sh --engine-out dist/engine.js` after any `src/` change. `index.html` is a committed build artifact.
+- `bash build.sh && bash build.sh --engine-out dist/engine.js` after any `src/` change. Keep the local outputs `index.html` and `dist/engine.js` out of commits.
 - New `src/` files must be listed in `modules.json` (load order matters).
 
 ## Verification ("검수") — what to run
@@ -32,7 +33,7 @@ Full `node tools/check-logic.js` takes hours locally; run filtered sets instead.
 - Known failing tests unrelated to most work: #980, 자책 난수 호환, 자책 오류 난수, #864, #962, 대회 키트, 카페 11-25 선수 화면. Report any other failure.
 
 ## Writing tests
-- Rule tests live inside the big template string in `tools/check-logic.js`; insert right before the CRLF anchor "`);\r\ntry{ env(T); }"`. The file is CRLF: convert your `\n` to `\r\n`.
+- Append new rule tests inside the `const scenarios` template in `tools/check-logic.js`, immediately before its closing line above `async function main()`. Preserve the file's line endings. Verify with `node --check tools/check-logic.js` and a filtered run.
 - Inside the template string avoid `\n` in regexes/strings and backticks; helpers: `T(title,fn)`, `fresh()`, `ok(cond,msg)`.
 - The rule environment has the engine only: UI functions (`src/ui/...`) are not defined there; check UI in the browser.
 - Never weaken a test. If behavior changed on purpose, update the expectation with an `old→new` comment.

@@ -25,25 +25,13 @@ if(NEW_GAME_ONLY&&(!process.env.BASE_ENGINE||WRITE))throw new Error('NEW_GAME_ON
 if(!fs.existsSync(ENGINE)){console.error('dist/engine.js가 없습니다. bash build.sh --engine-out dist/engine.js 를 먼저 실행하세요.');process.exit(2);}
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
 /* Stages: each is [name, condition]. A run records hash/calls at every stage so a diff points at where behavior changed. */
+const HEADLESS=require('./lib/headless-season.cjs');
 const RUNNER=String.raw`
-let value=SEED|0,calls=0;FO_RNG=()=>{calls++;value|=0;value=value+0x6D2B79F5|0;let t=Math.imul(value^value>>>15,1|value);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+${HEADLESS.rng}
 const snap=()=>{ const keep=G.amBootMs; G.amBootMs=0; let s=JSON.stringify(G); G.amBootMs=keep; if(STRIP){ const o=JSON.parse(s); STRIP(o); s=JSON.stringify(o); } return s; };
 const out=[]; const mark=name=>{ const s=snap(); out.push({stage:name,day:G.day,year:G.year,calls,hash:HASH(s),bytes:s.length}); };
-DEMO.on=false; newGame(6); mark('newGame');
-if(NEW_GAME_ONLY)return {stages:out,next:R()};
-fdStart(); fdAdvance(false); let g=0; while(G.fd&&!G.fd.done&&g++<500)fdAdvance(true); G.tut={done:true,step:99}; mark('foundingDraft');
-hireMgr(G.mmarket[0].id,3); G.medSet=true;
-for(const id of [...(G.fmarket||[])]){ const p=G.players[id]; try{ if(p&&!foreignCheck(G.user,p))signForeign(G.user,id); }catch(e){} }
-G.auto={sal:true,fre:true,mgr:true,tro:true,raid:true}; G.scoutAuto=true; try{ G.deleg=Object.fromEntries(Object.keys(EV_NAME).map(k=>[k,1])); }catch(e){}
-mark('setup');
-const replyFA=()=>{for(let i=0;i<(G.fa?.pool?.length||0)*2+2;i++){const x=faFinalWait();if(x){const turn=x.q.turn||0;faFinalAnswer(x.p.id,'keep');const after=faFinalRecord(x.p.id);if(after&&(after.q.turn||0)===turn)faFinalAnswer(x.p.id,'drop');continue;}const ll=faLastLookWait();if(ll){faLastLookDrop(ll.p.id);continue;}break;}};
-const step=()=>{ G.live=null; G.res=null; G.stops=[]; G.matchAwait=null;
-  for(const e of (G.evs||[]))if(!e.done)try{ evPick(e.id,e.def??0,true); }catch(x){ e.done=true; }
-  if(G.iv&&!G.iv.done){ let k=0; while(!G.iv.done&&k++<9)ivAnswer(0); } if(G.offers&&G.offers.length)try{ answerOffer(G.offers[0].id,false); }catch(x){}
-  if(G.draft&&!G.draft.done)try{ advanceDraft(false); }catch(x){}
-  (G.comp||[]).forEach(c=>{ try{ if(c.stage!=='done')compAuto(c); }catch(x){} }); try{ if(rosterN(G.user)>ROSTER_MAX)trimRoster(G.user,ROSTER_MAX); }catch(x){}
-  if(!G.mgr[G.user]&&(G.mmarket||[]).length){ try{ hireMgr(G.mmarket[0].id,3); }catch(x){} } /* the GM's own decision when the manager slot is empty (a blocker otherwise) */
-  replyFA(); const d0=G.day; advance('day'); return G.day!==d0; };
+const finish=()=>({stages:out,next:R()});
+${HEADLESS.play}
 const runTo=(name,cond,max)=>{ let n=0; while(!cond()&&n++<max){ if(!step()){ const b=typeof blocker==='function'?blocker():null; throw new Error('stuck at '+dmd(G.day)+(b?' · '+String(b).slice(0,80):'')); } } if(!cond())throw new Error(name+': not reached by '+dmd(G.day)); mark(name); };
 const y0=G.year;
 runTo('opening',()=>period()==='season'&&G.day>=G.cal.open,400);
@@ -65,6 +53,12 @@ if(WRITE&&SEEDS.some(s=>cur[s].error)){ console.error('FAIL: runs had errors, ba
 if(WRITE){ const B=fs.existsSync(BASEFILE)?JSON.parse(fs.readFileSync(BASEFILE,'utf8')):{}; B[FULL?'full':'quick']=cur; fs.mkdirSync(path.dirname(BASEFILE),{recursive:true}); fs.writeFileSync(BASEFILE,JSON.stringify(B,null,1)+'\n'); console.log('WROTE baseline '+path.relative(ROOT,BASEFILE)+' ['+(FULL?'full':'quick')+']'); process.exit(0); }
 let ref; if(process.env.BASE_ENGINE){ console.log('reference: '+process.env.BASE_ENGINE); ref=runAll(process.env.BASE_ENGINE); }
 else { if(!fs.existsSync(BASEFILE)){ console.error('baseline 없음: --write 로 먼저 만드세요.'); process.exit(2); } ref=(JSON.parse(fs.readFileSync(BASEFILE,'utf8'))||{})[FULL?'full':'quick']; if(!ref){ console.error('baseline에 '+(FULL?'full':'quick')+' 기록이 없습니다: '+(FULL?'FULL=1 ':'')+'node tools/check-same-output.cjs --write'); process.exit(2); } }
+if(process.env.RNG_TABLE==='1'){
+  const calls=(result,seed,stage)=>result[seed]?.stages?.find(row=>row.stage===stage)?.calls??null;
+  console.table(SEEDS.flatMap(seed=>['opening','open+40'].map(stage=>({
+    seed,stage,reference:calls(ref,seed,stage),current:calls(cur,seed,stage)
+  }))));
+}
 const bad=diff(ref,cur);
 if(bad.length){ console.log('FAIL same output changed:\n  '+bad.join('\n  ')); process.exit(1); }
 if(LEGEND_CHECK)console.log('PASS same pre-play output and main RNG ('+SEEDS.length+' seeds, '+cur[SEEDS[0]].stages.length+' stages each)');

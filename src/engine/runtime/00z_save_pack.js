@@ -44,3 +44,16 @@ function svcDec(v){ if(v===null||typeof v!=='object')return v;
 function svcOpen(g){ return g&&typeof g==='object'&&g['\u0001v']===1?svcDec(g.d):g; }
 /* JSON text of a save -> packed text; check=true also proves the round trip (Worker) and keeps the plain text if it differs */
 function svcPack(j,check){ try{ const e=JSON.stringify({'\u0001v':1,d:svcEnc(JSON.parse(j))}); if(check&&JSON.stringify(svcOpen(JSON.parse(e)))!==j)return j; return e; }catch(err){ return j; } }
+/* ===== Piecewise packing (cafe 12-12, iPhone tab killed on every inbox decision in a ~75-season save) =====
+ svcPack(j) parses the whole save text, so the save Worker held the text, the parsed save, the packed text, a second parse and a
+ second text at once (several times the save size). A save is packed one top-level key of G at a time instead: for G's own top
+ level svcEnc only recurses into each value (svcTop proves the transforming shapes cannot apply), so encoding each value's text
+ alone gives exactly the same packed text, and the round-trip check runs per piece. svcPiece also feeds the plain text to the save
+ fingerprint (svcH* in ui/runtime/00_core.js). Self-contained like the block above apart from svcHAdd (copied into the save Worker with toString). */
+/* first: first character of each value's JSON text. false = G's top level could take a table shape: pack the whole text instead */
+function svcTop(keys,first){ for(const k of keys)if(svcBad(k))return false; if(keys.length<4)return true; let arr=true,obj=keys.length>=20; for(const c of first){ if(c!=='[')arr=false; if(c!=='{')obj=false; } return !arr&&!obj; }
+function svcPre(pack){ return pack?JSON.stringify({'\u0001v':1}).slice(0,-1)+',"d":{':'{'; }
+function svcEnd(pack){ return pack?'}}':'}'; }
+/* piece i (key k, value text t): adds it to the fingerprint and returns the text to store; null = this piece does not round-trip (store plain) */
+function svcPiece(H,i,k,t,pack){ const kp=(i?',':'')+JSON.stringify(k)+':'; svcHAdd(H,kp); svcHAdd(H,t); if(!pack)return kp+t;
+  try{ const e=JSON.stringify(svcEnc(JSON.parse(t))); if(JSON.stringify(svcDec(JSON.parse(e)))!==t)return null; return kp+e; }catch(err){ return null; } }

@@ -18,6 +18,7 @@ function combineCard(id,r,school){
 function combineView(school){
   const S=combineOf();
   if(!S)return `<section class="card cb-view"><h2 class="sec">드래프트 컴바인</h2><p class="small muted">${combineDay()==null?'공개 일정이 정해지면 이곳에 표시합니다.':dmd(combineDay())+'에 리그 공통 측정치를 공개합니다.'}</p></section>`;
+  if(S.none&&!Object.keys(S.rows||{}).length)return `<section class="card cb-view"><h2 class="sec">${school?'우리 학교 컴바인':'드래프트 컴바인'}</h2><p class="small muted">${dmd(S.day)} 컴바인 기록 없음 · 이 시즌 공개 측정치는 저장되지 않았습니다.</p></section>`; /* review9 12-12: legacy save opened after the combine day */
   const L=Object.entries(S.rows).filter(([,r])=>!school||r.school===school&&!r.col);
   const key=school?'cb-hs:'+school:'cb-draft';
   if(!school&&UI.combineFocus!=null){

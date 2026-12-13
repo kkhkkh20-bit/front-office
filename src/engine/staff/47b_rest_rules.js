@@ -34,6 +34,11 @@ function rrRest(tid,day,ps,pos,p,c0,fat){ if(!rrOn(tid,ps))return c0; const r=rr
   if(c0)return true;
   const want=r.k==='fat'?100-(fat||0)<r.v:r.k==='n'?rrStreak(p,day)>=r.v:false;
   return want&&!rrOver(tid,day,pos); }
+/* cafe 12-12 (뤼롱): with an agreed game-plan lineup (47d) the slot's starter is the plan's player there, as 포지션 배치도 (gpShowDepth) and the game
+   (gpLnApply) use, not the manager's depth pick. gameSide applies a slot rule/backup to the manager's starter only when every agreed line puts that same
+   player in that slot; gpLnApply checks the plan's starters. True when no agreed lineup applies. Read-only, no RNG. */
+function rrKey(tid,ps,pos,p){ if(!p||!rrOn(tid,ps))return true; const g=typeof gpCur==='function'&&gpOn()?gpCur(tid):null; if(!g||!g.L)return true;
+  for(const k of ['lnR','lnL']){ const a=g.L[k]; if(Array.isArray(a)&&a.length===9&&!a.some(x=>Array.isArray(x)&&x[0]===p.id&&x[1]===pos))return false; } return true; }
 function rrBack(tid,ps,pos){ if(!rrOn(tid,ps))return null; const r=rrOf(pos); const q=r&&r.b!=null?G.players[r.b]:null; return q&&q.team===tid&&!q.isP&&healthy(q)?q:null; }
 /* streaks only for slots with an 'n' rule (keeps the save small); the starter the manager picked counts a start unless he rested */
 /* 12-05 review #66: a doubleheader is two starts. The streak row keeps the day's game number ([day,n,gi]); a repeat of the same game (retry,

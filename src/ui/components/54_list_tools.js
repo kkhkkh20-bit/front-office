@@ -17,7 +17,7 @@ function filterBar(o){ const id=o.id, open=UI.fbarOpen===id, G0=(o.groups||[]).f
   const dropdown=o.dropdown!==false;
   const lab=(g,v)=>{ const x=(g.opts||[]).find(([k])=>String(k)===String(v)); return x?String(x[1]).replace(/<i class="cnt">[^<]*<\/i>/g,'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim():String(v); };
   /* owner 12-05: phones hide the group label, so a select showing only "전체"/"숨김" said nothing; generic option texts carry the group name ("포지션 전체") */
-const fbOptL=(g,l)=>{ const t=String(l).replace(/<[^>]*>/g,'').trim(); return /^(전체|모두|숨김|표시|없음|기본|모든 [^ ]+)$/.test(t)&&g.l&&!t.includes(g.l)?`${String(g.l).replace(/<[^>]*>/g,'')} ${t}`:t; };
+const fbOptL=(g,l)=>{ const t=String(l).replace(/<[^>]*>/g,'').trim(); return !g.short&&/^(전체|모두|숨김|표시|없음|기본|모든 [^ ]+)$/.test(t)&&g.l&&!t.includes(g.l)?`${String(g.l).replace(/<[^>]*>/g,'')} ${t}`:t; };
 const ctl=g=>g.html!=null?g.html:dropdown?`<select data-list-action="${esc(g.k||g.a)}"${g.k?' data-list-key="1"':''}${g.x!=null?` data-list-x="${esc(String(g.x))}"`:''} aria-label="${esc(g.l)}">${g.opts.map(([v,l])=>`<option value="${esc((g.vp||'')+v)}"${String(g.cur)===String(v)?' selected':''}>${esc(fbOptL(g,l))}</option>`).join('')}</select>`:g.k?optRow(g.k,g.cur,g.opts,g.x):`<span class="chips optrow${g.cls?' '+g.cls:''}" role="group">${g.opts.map(([v,l])=>{ const on=String(g.cur)===String(v); return `<button type="button" data-a="${g.a}" data-v="${esc((g.vp||'')+v)}" class="${on?'on':''}" aria-pressed="${on}">${l}</button>`; }).join('')}</span>`;
   const clr=c=>c.k?`data-a="opt" data-k="${esc(c.k)}"${c.x!=null?` data-x="${esc(String(c.x))}"`:''} data-v="${esc(String(c.v??''))}"`:`data-a="${esc(c.a)}" data-v="${esc(String(c.v??''))}"`;
   const chips=[]; const q=null;
@@ -28,9 +28,14 @@ const ctl=g=>g.html!=null?g.html:dropdown?`<select data-list-action="${esc(g.k||
   const pos=UI._fbPos&&UI._fbPos[id]; const st=open&&pos&&innerWidth>700?` style="top:${pos.t}px;left:${pos.l}px"`:'';
   if(open)setTimeout(()=>fbarPlace(id),0);
   /* inline: 넓은 화면에서는 조건을 버튼 안에 숨기지 않고 바로 펼쳐 둔다(제보 11-16 '선수단 필터를 일일이 눌러야 해서 귀찮다'). 휴대폰은 그대로 버튼+바텀시트 */
-  const inl=o.inline||dropdown?`<div class="fbar-inl" role="group" aria-label="조건">${G0.map(g=>`<div class="fbar-ig"><span class="fbar-gl">${g.l}</span>${ctl(g)}</div>`).join('')}${o.extra||''}${dropdown&&(chips.length||o.reset)&&o.reset!==false?`<button type="button" class="tc-i" ${o.reset?clr(o.reset):`data-a="fbarReset" data-v="${esc(id)}"`}>초기화</button>`:''}</div>`:'';
-  return `<div class="fbar${o.cls?' '+o.cls:''}${o.inline?' fbar-inline':''}${dropdown?' fbar-selects':''}" data-fbar="${esc(id)}"><div class="fbar-row">${search}<button type="button" class="btn small fbar-b${n?' on':''}" data-a="fbarTog" data-v="${esc(id)}" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="fbp-${esc(id)}">필터${n?` <b class="fbar-n">${n}</b>`:''}</button>${o.side||''}${chips.length?`<span class="fbar-chips" role="group" aria-label="적용 중인 조건">${chips.map(x=>`<button type="button" class="fbar-chip" ${clr(x.c)} aria-label="${esc(x.l)} 조건 지우기" title="조건 지우기">${esc(x.l)}<i aria-hidden="true">✕</i></button>`).join('')}</span>`:''}</div>${inl}
-    ${dropdown?'':`<div class="fbar-p" id="fbp-${esc(id)}" role="dialog" aria-label="필터"${open?'':' hidden'}${st}><div class="fbar-ph"><b>필터</b>${chips.length&&o.reset!==false?`<button type="button" class="fbar-clr" ${o.reset?clr(o.reset):`data-a="fbarReset" data-v="${esc(id)}"`}>모두 지우기</button>`:''}<button type="button" class="btn small fbar-x" data-a="fbarTog" data-v="${esc(id)}">닫기</button></div><div class="fbar-body">${G0.map(g=>`<div class="fbar-g"><span class="fbar-gl">${g.l}</span>${ctl(g)}</div>`).join('')}${o.extra||''}</div></div>`}</div>`; }
+  // Keep quick selects on the toolbar. The remaining selects use the existing
+  // anchored dialog / phone sheet, with one instance of each control.
+  const compact=o.quick!=null;
+  const quick=compact?o.quick:0;
+  // 자주 쓰는 조건만 펼쳐도 접은 조건은 필터 수와 초기화에 포함한다.
+  const inl=compact?'':o.inline||dropdown?`<div class="fbar-inl" role="group" aria-label="조건">${G0.slice(0,o.inlineLimit).map(g=>`<div class="fbar-ig"><span class="fbar-gl">${g.l}</span>${ctl(g)}</div>`).join('')}${o.extra||''}${dropdown&&(chips.length||o.reset)&&o.reset!==false?`<button type="button" class="tc-i" ${o.reset?clr(o.reset):`data-a="fbarReset" data-v="${esc(id)}"`}>초기화</button>`:''}</div>`:'';
+  return `<div class="fbar${o.cls?' '+o.cls:''}${compact?' fbar-compact':o.inline?' fbar-inline':''}${dropdown&&!compact?' fbar-selects':''}" data-fbar="${esc(id)}"><div class="fbar-row">${search}${G0.slice(0,quick).map(ctl).join('')}<button type="button" class="btn small fbar-b${n?' on':''}" data-a="fbarTog" data-v="${esc(id)}" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="fbp-${esc(id)}">필터${n?` <b class="fbar-n">${n}</b>`:''}</button>${o.side||''}${!compact&&chips.length?`<span class="fbar-chips" role="group" aria-label="적용 중인 조건">${chips.map(x=>`<button type="button" class="fbar-chip" ${clr(x.c)} aria-label="${esc(x.l)} 조건 지우기" title="조건 지우기">${esc(x.l)}<i aria-hidden="true">✕</i></button>`).join('')}</span>`:''}</div>${inl}
+    ${dropdown&&!compact?'':`<div class="fbar-p" id="fbp-${esc(id)}" role="dialog" aria-label="필터"${open?'':' hidden'}${st}><div class="fbar-ph"><b>필터</b>${(chips.length||o.reset)&&o.reset!==false?`<button type="button" class="fbar-clr" ${o.reset?clr(o.reset):`data-a="fbarReset" data-v="${esc(id)}"`}>모두 지우기</button>`:''}<button type="button" class="btn small fbar-x" data-a="fbarTog" data-v="${esc(id)}">닫기</button></div><div class="fbar-body">${G0.slice(quick).map(g=>`<div class="fbar-g"><span class="fbar-gl">${g.l}</span>${ctl(g)}</div>`).join('')}${o.extra||''}</div></div>`}</div>`; }
 document.addEventListener('change',e=>{const el=e.target;if(!el?.matches?.('select[data-list-action]'))return;const a=el.dataset.listAction;const foc=document.activeElement===el,lx=el.dataset.listX;queueMicrotask(()=>{if(!foc||el.isConnected)return;const n=[...document.querySelectorAll('select[data-list-action]')].find(x=>x.dataset.listAction===a&&x.dataset.listX===lx);if(n)try{n.focus({preventScroll:true});}catch(_){}}); /* cafe 12-02: keep focus on a filter select that re-renders, so arrow keys step through it (coach roles) */if(el.dataset.listKey)selApply({dataset:{a,v:el.dataset.listX},value:el.value,tagName:'SELECT'},e);else if(typeof A[a]==='function')A[a](el.value,el,e);else selApply({dataset:{a},value:el.value,tagName:'SELECT'},e);});
 /* One read-only search. Results are rebuilt from the current save, never cached by name. */
 function globalSearchRows(query){
@@ -96,3 +101,34 @@ window.addEventListener('scroll',()=>{ if(UI.fbarOpen!=null&&innerWidth>700)fbar
 /* 목록 안 ⋯(mm-fixed): 칸(ws-panel)이 넘침을 잘라 PC 펼침이 가려지지 않게 화면 기준으로 띄운다 */
 document.addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('.mm-fixed>[data-mmenu]'); if(!b||innerWidth<=700)return; const m=b.closest('.mmenu'), p=m.querySelector('.mmenu-p'); if(!m.classList.contains('open')||!p)return;
   const Z=uiZ()||1, r=zRect(b), w=p.offsetWidth, h=p.offsetHeight, up=r.bottom+h+8>innerHeight/Z; p.style.position='fixed'; p.style.top=Math.round(up?Math.max(8,r.top-h-4):r.bottom+4)+'px'; p.style.bottom='auto'; p.style.left=Math.round(Math.max(8,Math.min(r.right-w,innerWidth/Z-w-8)))+'px'; p.style.right='auto'; });
+
+/* Shared list settings dialog: native modal focus containment, body scrolling and focus return. */
+let LIST_SHEET=null;
+function listSheetClose(){
+  const state=LIST_SHEET; if(!state)return; LIST_SHEET=null;
+  state.dialog.close(); state.dialog.remove(); document.documentElement.classList.remove('list-sheet-open');
+  const target=state.returnTo?.(); if(target)target.focus({preventScroll:true});
+}
+function listSheetBody(html){
+  const dialog=LIST_SHEET?.dialog; if(!dialog)return;
+  const body=dialog.querySelector('.list-sheet-body'), scroll=body.scrollTop, focus=document.activeElement;
+  const action=focus?.dataset?.cpick, value=focus?.dataset?.v;
+  body.innerHTML=html; body.scrollTop=scroll;
+  if(action){ const target=[...body.querySelectorAll('[data-cpick]')].find(e=>e.dataset.cpick===action&&e.dataset.v===value&&!e.disabled); (target||body.querySelector('input,button'))?.focus({preventScroll:true}); }
+}
+function listSheetOpen(title,html,onAction,returnTo){
+  listSheetClose(); if(typeof fbarClose==='function')fbarClose();
+  const dialog=document.createElement('dialog'); dialog.className='list-sheet'; dialog.setAttribute('aria-label',title); dialog.setAttribute('aria-modal','true');
+  dialog.innerHTML=`<header class="list-sheet-head"><h2>${esc(title)}</h2><button type="button" class="btn" data-list-sheet-close>닫기</button></header><div class="list-sheet-body"></div>`;
+  LIST_SHEET={dialog,onAction,returnTo,phone:innerWidth<=TWP_W}; document.body.append(dialog); listSheetBody(html);
+  dialog.addEventListener('cancel',e=>{e.preventDefault();listSheetClose();});
+  dialog.addEventListener('click',e=>{
+    if(e.target.closest('[data-list-sheet-close]'))return listSheetClose();
+    if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return listSheetClose();}
+    const button=e.target.closest('button[data-cpick]'); if(button)onAction(button.dataset.cpick,button.dataset.v);
+  });
+  dialog.addEventListener('change',e=>{if(e.target.matches('input[data-cpick]'))onAction(e.target.dataset.cpick,e.target.dataset.v);});
+  document.documentElement.classList.add('list-sheet-open'); dialog.showModal(); dialog.querySelector('[data-list-sheet-close]').focus();
+}
+window.addEventListener('keydown',e=>{if(!LIST_SHEET||e.key!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();listSheetClose();},true);
+window.addEventListener('resize',()=>{if(LIST_SHEET&&LIST_SHEET.phone!==(innerWidth<=TWP_W))listSheetClose();});

@@ -3,7 +3,7 @@
  게임 엔진 대신 작은 가짜 G를 쓴다(저장 코드는 G의 내용과 무관). 사용: node tools/check-save-slots.cjs */
 const fs=require('fs'), path=require('path');
 const rd=f=>require('./lib/src-read.cjs').readAbs(path.join(__dirname,'..',f));
-const SRC=[rd('src/ui/runtime/00_core.js'),rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js'),rd('src/ui/runtime/99_boot.js')].join('\n;\n'); /* 화면 그리기는 빼고 처음 화면·슬롯 목록 HTML만 직접 만든다 */
+const SRC=[rd('src/engine/runtime/00z_save_pack.js'),rd('src/ui/runtime/00_core.js'),rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js'),rd('src/ui/runtime/99_boot.js')].join('\n;\n'); /* 화면 그리기는 빼고 처음 화면·슬롯 목록 HTML만 직접 만든다 */
 const store=new Map(), DAY_BASE=Math.round((Date.UTC(2026,0,1)-Date.UTC(2024,0,1))/864e5), dayN=n=>DAY_BASE+n;
 function tab(name){ const hk={get:null,set:null,quota:null,rm:null}, toasts=[];
   const ls={ getItem(k){ if(hk.get)hk.get(k); return store.has(k)?store.get(k):null; }, setItem(k,v){ if(hk.quota&&hk.quota(k))throw new Error('quota'); if(hk.set)hk.set(k); store.set(k,String(v)); }, removeItem(k){ if(hk.rm)hk.rm(k); store.delete(k); }, key(i){ return [...store.keys()][i]; }, get length(){ return store.size; }, clear(){ store.clear(); } };
@@ -11,7 +11,7 @@ function tab(name){ const hk={get:null,set:null,quota:null,rm:null}, toasts=[];
     toast:t=>toasts.push(t), dstr:d=>'D'+(d-DAY_BASE), dobj:n=>({y:new Date(Date.UTC(2024,0,1)+n*864e5).getUTCFullYear()}), dayStub:dayN, tname:t=>'T'+t, render:()=>{}, closeSheets:()=>{}, tutTick:()=>{}, fdWelcome:()=>{},
     window:{scrollTo(){},addEventListener(){},self:1,top:1}, document:{addEventListener(){},querySelectorAll:()=>[]}, TEAM_DEF:Array.from({length:10},(_,i)=>({city:'C'+i,nick:'N'+i})), GAME_VER:'t', FEEDBACK_URL:'#', josaFix:()=>{} };
   const scope=new Proxy(own,{ has:(o,k)=>typeof k==='string'&&!(k in globalThis&&!(k in o)), get:(o,k)=>k in o?o[k]:k===Symbol.unscopables?undefined:(()=>'') });
-  const env=new Function('env',`with(env){ let G=null; function migrateDraft(){ if(G&&G.broken)throw new Error('재정 없음'); } function newGame(t){ G={ver:4,user:t,day:dayStub(1),year:2026,teams:[{id:0,city:'C',nick:'N'},{id:1,city:'C1',nick:'N1'}],players:{1:{id:1}},cal:{sched:{[dayStub(1)]:[[0,1]]}},sea:{rec:[{w:0,l:0},{w:0,l:0}]},stops:[]}; } ${SRC}\n; return { get G(){return G}, set G(v){G=v}, A, UI, meta, setMeta, saveNow, saveStoreAsync, slotKey, contSlot, curSlot, startScreen, slotsCard, load, save, saveFlush, importText, setDL(v){ DL=v; }, get SAVE_CONFL(){return SAVE_CONFL}, get SLOT_REV(){return SLOT_REV} }; }`)(scope);
+  const env=new Function('env',`with(env){ let G=null; function saveConfirm(doc,run){ UI.cfm={doc,run}; } function migrateDraft(){ if(G&&G.broken)throw new Error('재정 없음'); } function newGame(t){ G={ver:4,user:t,day:dayStub(1),year:2026,teams:[{id:0,city:'C',nick:'N'},{id:1,city:'C1',nick:'N1'}],players:{1:{id:1}},cal:{sched:{[dayStub(1)]:[[0,1]]}},sea:{rec:[{w:0,l:0},{w:0,l:0}]},stops:[]}; } ${SRC}\n; return { get G(){return G}, set G(v){G=v}, A, UI, meta, setMeta, saveNow, saveStoreAsync, slotKey, contSlot, curSlot, startScreen, slotsCard, load, save, saveFlush, importText, setDL(v){ DL=v; }, get SAVE_CONFL(){return SAVE_CONFL},get SAVE_ERR(){return SAVE_ERR}, get SLOT_REV(){return SLOT_REV} }; }`)(scope);
   env.hk=hk; env.toasts=toasts; env.name=name; return env; }
 const mk=(user,day,extra)=>Object.assign({ver:4,user,day:dayN(day),year:2026,teams:[{id:0,city:'C',nick:'N'},{id:1,city:'C1',nick:'N1'}],stops:[],players:{1:{id:1}},cal:{sched:{[dayN(1)]:[[0,1]]}},sea:{rec:[{w:0,l:0},{w:0,l:0}]}},extra||{}); /* 가져오기 검사를 통과하는 최소 백업(user 0) */
 const body=n=>{ const s=store.get(`danjang-v4-s${n}`); return s?JSON.parse(s):null; };
@@ -90,7 +90,7 @@ const startIn=(t,slot,day)=>{ t.UI.smode='take'; t.UI.newSlot=slot; t.UI.newSlot
 /* #17: 슬롯을 덮어쓰면 이전 메모를 지우고, 같은 게임 저장은 메모를 남긴다 */
 { fresh(); const a=tab('A'); startIn(a,1,3); let m=a.meta(); m.slots[1].memo='이전 시즌 중요한 세이브'; a.setMeta(m); a.G.day=dayN(4); a.saveNow(); ok(a.meta().slots[1].memo==='이전 시즌 중요한 세이브','zr#17 같은 게임 저장에 메모가 사라짐');
   await a.importText(JSON.stringify(mk(0,30))); ok(a.G.day===dayN(30)&&a.meta().slots[1].memo==null,'zr#17 가져온 백업에 이전 메모가 남음');
-  m=a.meta(); m.slots[1].memo='옛 메모'; a.setMeta(m); a.A.toTitle(); a.A.slotNew(1); a.UI.smode='take'; a.A.startGo(0); ok(a.curSlot()===1&&a.meta().slots[1].memo==null,'zr#17 새 게임에 이전 메모가 남음'); }
+  m=a.meta(); m.slots[1].memo='옛 메모'; a.setMeta(m); a.A.toTitle(); a.A.slotNew(1); ok(a.UI.cfm?.doc.ok==='덮어쓰고 새 게임','#17 requires overwrite confirmation'); a.UI.cfm.run(); a.UI.cfm=null; a.UI.smode='take'; a.A.startGo(0); ok(a.curSlot()===1&&a.meta().slots[1].memo==null,'zr#17 새 게임에 이전 메모가 남음'); }
 /* #10 자동 저장 실패 즉시 알림 */
 { fresh(); const a=tab('A'); startIn(a,1,3); a.G.day=dayN(4); a.hk.quota=k=>k==='danjang-v4-s1'; await a.saveStoreAsync(); a.hk.quota=null; ok(a.toasts.some(t=>t.includes('자동 저장에 실패')),'#10 자동 저장 실패 알림 없음'); ok(body(1).day===dayN(3),'#10 실패했는데 본문이 바뀜'); }
 
@@ -114,4 +114,73 @@ const startIn=(t,slot,day)=>{ t.UI.smode='take'; t.UI.newSlot=slot; t.UI.newSlot
 { fresh(); const a=tab('A'); startIn(a,1,3); a.G.broken=1; a.G.day=dayN(4); a.saveNow(); const c=tab('C'); ok(!c.G,'#16 복원 실패 세이브를 메모리에 유지'); ok(!/data-a="tsCont"/.test(c.startScreen())&&/복원하다 오류/.test(c.startScreen()),'#16 복원 실패 세이브가 이어하기 대상'); }
 /* 커뮤니티 제보 11-11: 쓰고 있는 다른 슬롯에 덮어 저장(두 번 눌러야), 진행은 지금 슬롯에서 계속 */
 { fresh(); const a=tab('A'); startIn(a,1,3); await a.A.slotCopy(); ok(body(2)&&body(2).day===dayN(3),'#over 준비'); a.G.day=dayN(9); ok(/여기에 덮어 저장/.test(a.slotsCard(false)),'#over 버튼 없음'); await a.A.slotOver(2); ok(body(2).day===dayN(3),'#over 한 번에 덮어씀'); await a.A.slotOver(2); ok(body(2)&&body(2).day===dayN(9),'#over 덮어쓰지 못함'); ok(a.curSlot()===1,'#over 진행 슬롯이 바뀜'); a.G.day=dayN(10); a.saveNow(); ok(body(1).day===dayN(10)&&body(2).day===dayN(9),'#over 뒤 자동 저장 위치'); }
+/* Only the current, still-visible confirmation can authorize losing a save. */
+{
+  fresh();const a=tab('A');startIn(a,1,3);await a.A.slotCopy();a.UI.slotAll=true;
+  const nearSecond=start=>{
+    const html=a.slotsCard(start),pos=html.indexOf(a.UI.slotMsg);
+    return pos>html.indexOf('슬롯 1')&&pos<html.indexOf('슬롯 3')&&html.lastIndexOf(a.UI.slotMsg)===pos&&html.includes('role="alert"');
+  };
+  await a.A.slotOver(2);ok(nearSecond(false),'the overwrite warning must be next to slot 2, above the rest of the list');
+  a.A.toTitle();a.A.tsGo('slots');await a.A.slotDel(2);
+  ok(nearSecond(true),'the delete warning must be next to slot 2, above the rest of the list');
+  const b=tab('B');b.G.day=dayN(10);b.saveNow();a.G.day=dayN(6);
+  a.A.slotNew(10);ok(a.G&&/한 번 더/.test(a.UI.slotMsg),'a conflict must warn on slot 10');
+  a.A.slotAll();a.A.slotAll();a.A.slotNew(10);
+  ok(a.G?.day===dayN(6)&&!body(10),'hiding and reopening the requested slot must require a new confirmation');
+}
+{ fresh();const a=tab('A');startIn(a,1,3);const b=tab('B');b.G.day=dayN(10);b.saveNow();a.G.day=dayN(6);
+  a.A.toTitle();a.A.tsGo('mode');
+  ok(a.UI.sstep==='main'&&/한 번 더/.test(a.UI.slotMsg),'the title New Game button must warn on conflict');
+  a.A.tsGo('slots');a.A.tsGo('main');a.A.tsGo('mode');
+  ok(a.UI.sstep==='main'&&a.G?.day===dayN(6),'leaving and returning requires a fresh New Game warning');
+  a.A.tsGo('mode');
+  ok(a.UI.sstep==='mode'&&a.G?.day===dayN(6)&&body(1)?.day===dayN(10),'the next click opens setup while retaining both games');
+}
+for(const op of ['slotNew','slotLoad']){
+  fresh(); const a=tab('A');startIn(a,1,3);const b=tab('B');b.G.day=dayN(10);b.saveNow();a.G.day=dayN(6);
+  a.A.toTitle();a.A.tsGo('slots');
+  const click=()=>a.A[op](op==='slotNew'?3:1);
+  const pending=d=>a.G?.day===dayN(d)&&/한 번 더/.test(a.UI.slotMsg);
+  await click();ok(pending(6),op+' requires confirmation');
+  a.A.tsGo('main');a.A.tsGo('slots');await click();
+  ok(pending(6),op+' must warn again after leaving');
+  if(a.G?.day!==dayN(6))continue;
+  a.G.day=dayN(7);await click();ok(pending(7),op+' must warn for changed progress');
+  if(a.G?.day!==dayN(7))continue;
+  await click();ok(op==='slotNew'?!a.G:a.G?.day===dayN(10),op+' accepts the second click');
+  if(op==='slotLoad')ok(a.SAVE_ERR==='','loading the committed game must retire the previous conflict warning');
+}
+{ fresh();const a=tab('A');startIn(a,1,3);await a.A.slotCopy();a.G.day=dayN(8);
+  await a.A.slotDel(2);await a.A.slotOver(2);await a.A.slotDel(2);
+  ok(body(2)?.day===dayN(3),'a different prompt must cancel delete');
+  await a.A.slotOver(2);ok(body(2)?.day===dayN(3),'a different prompt must cancel overwrite');
+  await a.A.slotOver(2);ok(body(2)?.day===dayN(8),'explicit second overwrite must work');
+  a.A.toTitle();a.A.tsGo('slots');await a.A.slotDel(2);a.A.tsGo('main');a.A.tsGo('slots');await a.A.slotDel(2);
+  ok(body(2)?.day===dayN(8),'leaving and returning requires a new delete prompt');
+  await a.A.slotDel(2);ok(!body(2),'explicit second delete must work');
+}
+/* A title import writes a free slot but also replaces G. Never silently discard
+   the local game when another tab already owns its slot. */
+{ fresh();const a=tab('A');startIn(a,1,3);const b=tab('B');b.G.day=dayN(10);b.saveNow();a.G.day=dayN(6);
+  a.A.toTitle();a.A.tsGo('slots');
+  const backup=JSON.stringify(mk(0,11));
+  async function act(action){
+    const pending=a.importText(backup),dialog=a.UI.cfm;
+    if(dialog){
+      a.UI.cfm=null;
+      if(action==='no')dialog.doc.noGo();
+      else {if(action==='change')a.G.day++;dialog.run();}
+    }
+    return {confirmed:!!dialog,result:await pending};
+  }
+  const cancel=await act('no');
+  ok(cancel.confirmed&&!cancel.result&&a.G?.day===dayN(6)&&!body(2)&&body(1)?.day===dayN(10),'cancelled title import must keep both tabs and the empty slot');
+  if(cancel.confirmed){
+    const stale=await act('change');
+    ok(stale.confirmed&&!stale.result&&a.G?.day===dayN(7)&&!body(2),'a stale import confirmation must not discard changed progress');
+    const go=await act('yes');
+    ok(go.confirmed&&go.result&&a.G?.day===dayN(11)&&body(1)?.day===dayN(10)&&body(2)?.day===dayN(11)&&a.curSlot()===2,'confirmed import must open the free slot and preserve the other tab');
+  }
+}
 console.log(fails.length?'저장 슬롯 점검 실패\n- '+fails.join('\n- '):'저장 슬롯 점검 통과(16개 항목 + 검수 11-09zr #1~#11·#14~#17)'); process.exit(fails.length?1:0); })();

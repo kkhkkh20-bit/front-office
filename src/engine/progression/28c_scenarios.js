@@ -91,7 +91,7 @@ function scnSettle(y,rk,ps,fin,uo){ const S=G.scn; if(!S||S.st!=='run'||S.tid!==
 /* the star scenario fails as soon as the star signs with another club (or leaves the league): dismissal through the normal path */
 function scnFail(msg){ const S=G.scn; if(!S||S.st!=='run')return; S.st='fail'; S.ry=G.year; S.log.push({y:G.year,res:'fail',txt:msg}); withRng(rngHash('scnFire',G.year,G.day,S.tid),()=>firedFlow(G.year,`시나리오 「${SCN[S.id].t}」 목표를 이루지 못해 경질되었습니다. ${msg}`)); }
 function scnDaily(o){ const S=G.scn; if(!S||S.st!=='run'||S.tid!==G.user||G.unemp)return; const D=SCN[S.id]; o=o||dobj(G.day);
-  if(S.id==='crisis'&&S.pcNext&&G.year===S.y0&&o.m===11&&o.d<=11&&G.day>=G.cal.end){ const t=team(S.tid); t.pcEv={y:S.y0+1,k:'cut',d:G.day}; S.pcNext=0;
+  if(S.id==='crisis'&&S.pcNext&&G.year===S.y0&&o.m===11&&o.d<=11&&G.day>=G.cal.end){ const t=team(S.tid); const on=pcEvApply(t,S.y0+1,'cut'); t.pcEv.sc=1; if(on)t.pcEv.b3=1; S.pcNext=0; /* review9 12-12: the second-year budget takes the cut like any parent-company event (19_budget pcEvApply) */
     mail('구단주실',`${PC_EV.cut.t}: ${S.y0+1}시즌 지원 축소`,`그룹 사정이 아직 나아지지 않았습니다. ${S.y0+1}시즌 모기업 지원 한도도 약 ${Math.round((1-PC_EV.cut.m)*100)}% 줄입니다. 흑자 목표는 그대로입니다.`,{kind:'재정',imp:true}); }
   if(S.id==='star'){ const p=G.players[S.pid];
     if(!p||(p.team!=null&&p.team!==G.user)){ const where=p&&p.team!=null?`${tname(p.team)}와(과) 계약했습니다`:(G.abroad||[]).some(a=>a.id===S.pid)?'해외 리그로 떠났습니다':'리그를 떠났습니다'; try{ news('구단',`${tshort(S.tid)} 간판 ${S.name}, 결국 이적`,`${S.name}이(가) ${where}. 구단은 간판을 지키지 못했습니다.`,-2,{tid:S.tid}); }catch(e){} return scnFail(`${S.name}이(가) ${where}.`); }

@@ -13,6 +13,7 @@ import { ensureMeta, META_SQL, RANK_ORDER, bumpCache, bumpStmt, GEN_SEC, _genRes
 import { ensureAuto, autoDelete, autoStatements, adminDash, adminDecks, adminLeague } from './ladauto.js';
 import { ladderStats, ladderPlayers, ladderPlayer } from './ladstats.js';
 import { ensureGoogle, googleStatements } from './google.js';
+import { deleteHub, rosterStatements } from './rosterhub.js';
 
 /* 무료 한도(2026-11 Cloudflare 문서 기준. 바뀔 수 있다) */
 export const FREE = Object.freeze({ d1_r: 5e6, d1_w: 1e5, kv_w: 1000, req: 1e5 });
@@ -119,6 +120,7 @@ export async function handleAdmin(rest, req, url, db, now, env) {
 /* 플레이어와 그 기록 전부 지우기(본인 요청 DELETE /player, 관리자 삭제). 다른 사람 h2h에 남은 상대 기록도 지운다.
    한 batch(트랜잭션)라 동시에 온 결과·덱 등록과 섞여도 반쯤 지워진 상태가 없다(그쪽 쓰기는 플레이어가 있을 때만 들어간다: srv2 #61). 공개 캐시 세대도 올린다 */
 export async function deletePlayer(db, pid, env) {
+  await deleteHub(env, db, pid); /* 로스터 공유소에 올린 것과 낸 신고 */
   await deleteCloud(env, db, pid); /* 클라우드 저장: R2 본문과 cloud_* 줄(먼저: 실패하면 플레이어도 남아 다시 지울 수 있다) */
   const snapshots=await ensureSnapshots(db);
   const meta = await ensureMeta(db), rec = await ensureRec(db), au = await ensureAuto(db); /* 기록실 줄·자동 등록 줄도 지운다(사용자 11-18) */
@@ -137,6 +139,6 @@ export async function deleteDeck(db, pid) {
 }
 /* 표 만들기: 같은 SQL을 문장별로(여러 번 해도 안전) */
 export async function migrate(db) {
-  const L = schemaStatements().concat([META_SQL,SNAP_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
+  const L = schemaStatements().concat([META_SQL,SNAP_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements(), rosterStatements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
   return json(200, { ok: true, schema: SCHEMA_VERSION, statements: L.length });
 }

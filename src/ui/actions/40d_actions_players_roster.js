@@ -1,15 +1,64 @@
 /* 동작(이어서): 선수 화면·선수단·등번호·매물·병역·명단 저장·스폰서·인터뷰·정리 */
 Object.assign(A,{
+  traitBookGo(v){ UI.traitFocus=v||null; if(typeof closeSheets==='function')closeSheets(); UI.rosterTeam=null; A.go('cfg:traits'); if(v)requestAnimationFrame(()=>{ const el=document.getElementById('tb-'+v); if(el)el.scrollIntoView({block:'start'}); }); }, /* owner 12-13 (mobile-fix 8) */
   player(v,el){peopleCapture('p:'+v,el);UI.myRos=false;UI.drawer=false;UI.mail=null;UI.posSheet=null;if(UI.fpos){ UI.fpos=null; document.querySelectorAll('.fdd').forEach(e=>e.remove()); } /* 전력 구성의 포지션 펼침도 닫는다. 선수 창은 화면 위에만 그려 아래 펼침이 남으므로 바로 지운다(유저 제보 11-07: 선수 창 위에 떠서 닫히지 않음) */UI.game=null;if(UI.sheet!==+v)UI.ptab=(UI.tab==='staff'&&curSub('staff')==='train'&&(UI.it||{}).mg_staff_train==='dev'&&G.players[+v]&&G.players[+v].team===G.user)?'dev':'abil';UI.sheet=+v;UI.talkMsg=null;UI.devMsg=null;UI.offer=null;UI.fmsg='';UI.confirmRel=null;if(!UI.ext||UI.ext.id!==+v)UI.ext=null;renderSheet();},
   fpos(v){ UI.fpos=(v&&UI.fpos!==v)?v:null; render(); if(UI.fpos){ const el=document.querySelector('.fdd'); if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'}); } },
   diagLevel(v){ UI.diagFutures=v==='1'; render(); },
   posSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
   tposSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
-  seg(v){UI.seg=v;render();},
+  seg(v){if(v!==UI.seg)UI.rPair=null;UI.seg=v;render();},
   rviewMode(v){if(!['table','rate','card','entry','growth'].includes(v))return;if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;UI.rlayout=v;render();},
   rcntMore(){ UI.rcntMore=!UI.rcntMore; render(); }, /* 낮은 화면에서 접힌 정원 내역 펼치기(11-20) */
   fview2(v){ UI.fview2=v; render(); }, mdTab(v){ UI.mdTab=v; render(); }, cmkView(v){ UI.cmkView=v; render(); }, cmkOpen(v){ v=String(v); UI.cmkOpen=String(UI.cmkOpen)===v?null:v; render(); }, cslotOpen(v){ UI.cslotOpen=UI.cslotOpen===v?null:v; render(); },
-  sfCards(){ UI.coachCards=!UI.coachCards; render(); }, sfPost(v){ UI.sfPost=UI.sfPost===v?null:v; render(); }, cvac2(){ const m=cvac2Set(!cvac2On()); UI.cMsg=m; toast(m); save(); render(); }, /* owner 12-08 (34b, 89c) */ sfCoach(v){ UI.coachCards=1; A.coachSlot(v); },
+  tcFocus(v){
+    const board=document.querySelector('.tc-board');
+    if(!board)return;
+    const buttons=[...board.querySelectorAll('[data-a="tcFocus"]')], now=buttons.find(b=>b.dataset.v===v);
+    if(!now)return;
+    const split=!!board.querySelector('.tc-matrix.split');
+    if(split)UI.tcFocus=v;
+    else{
+      UI.tcPhone=v;
+      UI.tcListY=board.scrollTop;
+      board.classList.add('showing-detail');
+    }
+    for(const b of buttons){
+      const open=b===now;
+      b.setAttribute(split?'aria-pressed':'aria-expanded',String(open));
+      b.closest('.tc-item').classList.toggle('selected',open);
+      document.getElementById(b.getAttribute('aria-controls')).hidden=!open;
+    }
+    const panel=document.getElementById(now.getAttribute('aria-controls'));
+    panel.scrollTop=0;
+    if(!split){
+      board.scrollTop=0;
+      panel.querySelector('[data-a="tcBack"]').focus({preventScroll:true});
+    }
+  },
+  tcBack(){
+    const board=document.querySelector('.tc-board.showing-detail');
+    if(!board)return;
+    const selected=board.querySelector('[data-a="tcFocus"][aria-expanded="true"]');
+    UI.tcPhone=null;
+    board.querySelectorAll('.tc-detail').forEach(e=>{e.hidden=true;});
+    board.classList.remove('showing-detail');
+    if(selected){
+      selected.setAttribute('aria-expanded','false');
+      selected.closest('.tc-item').classList.remove('selected');
+      selected.focus({preventScroll:true});
+    }
+    board.scrollTop=UI.tcListY||0;
+  },
+  sfCards(){ UI.coachCards=!UI.coachCards; render(); }, sfPost(v){ UI.sfPost=UI.sfPost===v?null:v; render(); }, cvac2(){ const m=cvac2Set(!cvac2On()); UI.cMsg=m; toast(m); save(); render(); }, /* owner 12-08 (34b, 89c) */ sfCoach(v){
+    if(!CKEYS.includes(v))return;
+    UI.coachCards=1; UI.cslotOpen=v;
+    if(UI.tab!=='staff'||curSub('staff')!=='coach')A.go('staff:coach');
+    else A.coachSlot(v);
+    requestAnimationFrame(()=>{
+      const el=document.querySelector(`[data-a="cslotOpen"][data-v="${v}"]`);
+      if(el){el.scrollIntoView({block:'start'});el.focus({preventScroll:true});}
+    });
+  },
   coachSlot(v){const C=coachesOf(G.user),slots=[...CKEYS.filter(k=>C[k]),...CKEYS.filter(k=>!C[k])];if(!slots.includes(v))return;UI.cslot=v;UI.pg=UI.pg||{};UI.pg.coachSlots=Math.floor(slots.indexOf(v)/cardPageSize());render();},
   coachFind(v){ UI.crole=v; UI.coachRet=true; UI.cMsg=null; UI.cfire=null; UI.smkK='coach'; UI.smkSrc='free'; A.go('staff:smkt'); }, /* 빈자리 채용은 스태프 시장(코치)으로 */
   crole(v){ UI.crole=v; render(); },
@@ -79,6 +128,8 @@ Object.assign(A,{
   blkBatch(){ const ok=[], bad=[]; for(const id of (UI.trimSel||[])){ const q=G.players[id]; if(!q||q.team!==G.user)continue; if(hasNtc(q)){ bad.push(`${q.name}: 트레이드 거부권`); continue; } if(q.foreign){ bad.push(`${q.name}: 외국인 선수는 트레이드 대상이 아님`); continue; } try{ blockAdd(id,'any'); ok.push(q.name); }catch(e){ bad.push(q.name); } } UI.trimMsg=[ok.length?`트레이드 매물로 올림: ${ok.join(', ')} (트레이드 > 매물에서 확인)`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 여러 명 한 번에 매물 등록(커뮤니티 11-12) */
   ysBatch(){ const ids=(UI.trimSel||[]).slice(); const ok=[], bad=[]; for(const id of ids){ const p=G.players[id]; if(!p||p.ys||p.foreign||p.faC||p.sal>100)continue; const r=toYS(id); if(r)bad.push(`${p.name}: ${r}`); else ok.push(p.name); } UI.trimSel=(UI.trimSel||[]).filter(id=>!ok.includes((G.players[id]||{}).name)); UI.trimMsg=[ok.length?`육성선수로 전환: ${ok.join(', ')}`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 고른 선수 한 번에 육성 전환(커뮤니티 11-12) */
   setPol(v){ const r=setPolicy(v); UI.polMsg=r.msg; save(); render(); },
+  rcolPick(id){ rcolPickerOpen(id); },
+  colEdit(key){ colEditOpen(key); }, /* shared column editor (54c_col_editor.js) */
   rcolCfg(){ UI.rcolOpen=!UI.rcolOpen; render(); },
   cgSort(v){ UI.cgS=v; render(); }, splP(){ UI.splP=!UI.splP; renderSheet(); }, sprP(){ UI.sprP=!UI.sprP; renderSheet(); },
   dsPick(v){ const id=+v; UI.dsSel=UI.dsSel===id?null:id; render(); }, dsCmp(v){ const id=+v; const p=G.players[id]; UI.pcmp=(UI.pcmp||[]).filter(x=>G.players[x]&&!!G.players[x].isP===!!(p&&p.isP)); const i=UI.pcmp.indexOf(id); if(i>=0)UI.pcmp.splice(i,1); else { if(UI.pcmp.length>=3)UI.pcmp.shift(); UI.pcmp.push(id); } render(); },
@@ -99,6 +150,40 @@ Object.assign(A,{
   fanLeague(v){ UI.fanLeague=v; render(); },
   fanLeagueYear(v){ UI.fanLeagueYear=+v; render(); },
   dsSet(v){ const [k,x]=v.split(':'); if(k==='G'){ UI.dsG=x; UI.dsAx=null; UI.dsX=null; UI.dsYk=null; UI.dsPos=null; UI.dsSel=null; UI.dsMin=null; } else if(k==='Y')UI.dsY=x==='prev'?'prev':null; else if(k==='L')UI.dsLv=x; else if(k==='M')UI.dsMin=+x; render(); },
+  pfFocus(v,el){
+    const type=el?.dataset.listX;
+    if(!['bat','pit'].includes(type)||v&&!PF_ROLE_FOCUS[type].some(a=>a[0]===v))return;
+    UI.pfFocus={...UI.pfFocus,[type]:v};
+    renderSheet();
+  },
+  rPairStart(){
+    UI.rPair={team:G.user,seg:UI.seg==='pit'?'pit':'bat',ids:[]};render();
+  },
+  rPairPick(v){
+    const s=UI.rPair,p=G.players[+v];
+    if(!s||!p||s.team!==G.user||p.team!==G.user)return;
+    const i=s.ids.indexOf(p.id);
+    if(i>=0)s.ids.splice(i,1);
+    else if(s.ids.length<2)s.ids.push(p.id);
+    else {toast('선택한 선수 한 명을 먼저 빼 주세요.');return;}
+    const list=document.querySelector('.roster-list'), wrap=list?.querySelector('.rpair');
+    if(!wrap)return;
+    // Leave the current row, keyboard focus and both scroll offsets untouched.
+    for(const row of list.querySelectorAll('[data-a="rPairPick"]')){
+      const on=s.ids.includes(+row.dataset.v);
+      row.setAttribute('aria-pressed',String(on));row.classList.toggle('rpair-on',on);
+    }
+    wrap.innerHTML=rosterPairControls(s);
+  },
+  rPairExit(){ UI.rPair=null;render(); },
+  rPairCompare(){
+    const s=UI.rPair;
+    if(!s||s.ids.length!==2||s.team!==G.user||!s.ids.every(id=>G.players[id]?.team===G.user))return;
+    UI.pcmp=s.ids.slice();UI.rPair=null;
+    UI.pcLvl=UI.rscope==='two'?'퓨처스':'1군';
+    UI.pcSea=UI.rsea==='prev'?'prev':null;
+    render();A.pcmpOpen();
+  },
   pcmpTg(v){ const id=+v; UI.pcmp=UI.pcmp||[]; const i=UI.pcmp.indexOf(id); if(i>=0)UI.pcmp.splice(i,1); else { if(UI.pcmp.length>=3)UI.pcmp.shift(); UI.pcmp.push(id); } renderSheet(); },
   pcmpOpen(){ UI.sheet=null; UI.pcmpSh=true; renderSheet(); }, pcmpMine(v){ const p=G.players[+v]; if(!p||G.unemp)return; const same=q=>q.id!==p.id&&!q.ys&&q.isP===p.isP&&(p.isP?isSPr(q)===isSPr(p):q.pos===p.pos); const ours=ownedOf(G.user).filter(same).sort((x,y)=>ovr(y)-ovr(x)).slice(0,2); UI.pcmp=[...ours.map(q=>q.id),p.id]; A.pcmpOpen(); }, /* cafe 12-02: compare an outside player with our top two at his position in one click */ pcOpt(v){ const [k,x]=v.split(':'); if(k==='sea')UI.pcSea=x==='prev'?'prev':null; else UI.pcLvl=x; renderSheet(); },
   rvSave(){ const el=document.getElementById('rvName'); const nm=(el&&el.value||'').trim().slice(0,12); if(!nm){ toast('보기 이름을 적어 주세요.'); return; } const pit=UI.seg==='pit'; const U=rvUser(); (U[pit?'pit':'bat']=U[pit?'pit':'bat']||{})[nm]=rcolKeys(pit).slice(); rvUserSave(U); toast(`'${nm}' 보기를 저장했습니다.`); render(); },
@@ -107,6 +192,7 @@ Object.assign(A,{
   rscope(v){ UI.rscope=v; render(); }, rsea(v){ UI.rsea=v==='cur'?null:v; render(); },
   rcolReset(){ const k=UI.seg==='pit'?'pit':'bat'; rcolLoad(); delete UI.rcols[k]; rcolSave(); render(); },
   sponAcc(v){ toast(sponAccept(+v)); save(); render(); },
+  sponG(v){ UI.sponG=v==='all'?null:v; render(); }, /* sponsor-1213 group filter */
   sponRej(v){ toast(sponReject(+v)); save(); render(); },
   sponCnt(v){ const [id,p]=String(v).split(':'); toast(sponCounter(+id,+p)); save(); render(); },
   mvF(v){ const [k,x]=String(v).split(':'); UI.mvf=UI.mvf||{}; if(k==='t')UI.mvf.t=x||null; else UI.mvf.tm=x===''?null:+x; render(); },
@@ -139,6 +225,7 @@ Object.assign(A,{
   rcolTg(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const L=rcolKeys(pit).slice(); const i=L.indexOf(v); if(i>=0){ if(L.length<=1)return; L.splice(i,1); } else L.push(v); rcolLoad()[k]=L; rcolSave(); render(); },
   rcolMv(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const [c,d]=v.split(':'); const L=rcolKeys(pit).slice(); const i=L.indexOf(c), j=i+(+d); if(i<0||j<0||j>=L.length)return; [L[i],L[j]]=[L[j],L[i]]; rcolLoad()[k]=L; rcolSave(); render(); },
   salSort(v){ const c=UI.salSort; UI.salSort={k:v,d:c&&c.k===v?-c.d:(v==='name'?1:-1)}; render(); },
+  rstf(v){ UI.rstf=v||'all'; render(); },
   rsort(v){ const k=UI.seg==='pit'?'pit':'bat'; UI.rs=UI.rs||{}; if(!v){UI.rs[k]=null;} else { const c=UI.rs[k]; UI.rs[k]={k:v,dir:c&&c.k===v?-c.dir:-1}; } render(); },
   rpos(v){ UI.rpos=UI.rpos||{bat:'all',pit:'all'}; UI.rpos[UI.seg==='pit'?'pit':'bat']=v; render(); },
   relNow(v){releasePlayer(+v);save();render();},

@@ -13,6 +13,10 @@ export const LIMITS = Object.freeze({
   code: [10, 3600],     // 기기 연결 코드·복구 코드 만들기: 플레이어당 시간당 10번
   google_nonce: [10, 3600], // Google challenges per player and IP
   google_login: [30, 3600], // Google proof verification per player and IP
+  roster_get: [240, 600],   // roster hub list/file/cover reads per IP
+  roster_put: [5, 600],     // roster hub upload tries per device (the daily 5 per player is counted in D1)
+  roster_dlc: [1, 86400],   // one counted download per IP per item per day
+  roster_report: [10, 3600], // roster hub reports per player
 });
 const mem = new Map();
 export function _resetRL() { mem.clear(); }

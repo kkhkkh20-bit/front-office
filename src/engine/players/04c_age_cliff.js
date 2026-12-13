@@ -23,7 +23,7 @@ function agDur(p){ return clamp(1-.3*hn('agDur',p.id),.5,1.5); } /* fixed body d
 function agClChance(p,age){ if(age<AGCL_P[0][0])return 0; let c=AGCL_P[AGCL_P.length-1][1]; for(const [a,v] of AGCL_P)if(age<=a){ c=v; break; } return c*agDur(p); }
 function agClKeys(p){ return new Set((p.agCl||[]).map(x=>x.k)); }
 function agClPick(W,u){ let t=0; for(const k in W)t+=W[k]; let x=u*t; for(const k in W){ x-=W[k]; if(x<=0)return k; } return Object.keys(W).pop(); }
-function agPitches(p){ try{ return [...pitchOwnK(p),...(p.addP||[]).map(x=>x.k)].filter((k,i,a)=>a.indexOf(k)===i&&!((p.pitchDn||{})[k]<=AGCL_LOST)); }catch(e){ return []; } }
+function agPitches(p){ try{ return [...pitchOwnK(p),...(Array.isArray(p.ars)?[]:(p.addP||[]).map(x=>x.k))].filter((k,i,a)=>a.indexOf(k)===i&&!((p.pitchDn||{})[k]<=AGCL_LOST)); }catch(e){ return []; } }
 /* ease other declines by up to `need` overall points (weights W), never past the start-of-winter value r0 */
 function agOffset(p,need,skip,r0){ const W=p.isP?OVR_W.P:OVR_W.B; const room={}; let tot=0;
   for(const k in W){ if(skip.includes(k)||p.r[k]==null)continue; const dp=Math.max(0,-((p.declP||{})[k]||0)), im=Math.max(0,(r0&&r0[k]!=null?r0[k]:p.r[k])-p.r[k]); room[k]=[dp,im]; tot+=W[k]*(dp+im); }

@@ -263,8 +263,7 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 /* owner 12-04: 올린 탭 묶음도 다른 탭과 같은 모양(네모 상자 없이). 묶음 구분은 fm-hsep 세로줄로 */
 @media(min-width:1100px){ .fm-sub .fm-sub-tools{margin-left:auto;flex:none;display:flex;align-items:center;gap:12px;padding:0 6px;font-size:12px;color:#dfe7eeb8;white-space:nowrap;flex-wrap:nowrap}.fm-sub .fm-sub-tools .lnk{color:#dfe7ee;font-size:12px}.fm-sub .fm-sub-tools select{height:26px;min-height:26px;font-size:12px;padding:0 22px 0 6px;max-width:170px}.fm-sub .ibx-fsel{display:inline-flex;gap:8px;align-items:center} } /* 12-03: inbox tools on the shell row */
 @media(min-width:1100px){ #app .fm-sub>.ws-pages{flex:none;gap:2px;margin:0}#app .fm-sub>.ws-pages>.ws-page{background:none;border:0;border-radius:6px;color:#dfe7eeb8;font:600 13.5px var(--f-ui);padding:6px 10px;white-space:nowrap}#app .fm-sub>.ws-pages>.ws-page.on{color:#fff;background:#ffffff14} } /* 12-03: workspace group buttons on the shell row */
-/* owner 12-03 (작은 스크롤 칸 안 스크롤): 지역 정보망 on PC = map scaled to the height left by the region table, the page itself does not scroll, only the detail pane does */
-@media(min-width:1100px){ .scout-sub-scroll>.scm:not(.sis-md){overflow:hidden} .scm:not(.sis-md)>.scm-l{display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-width:thin} .scm:not(.sis-md)>.scm-l>.scm-map{flex:1 1 auto;min-height:0} .scm:not(.sis-md)>.scm-l .scm-svg{max-height:calc(100dvh / var(--z,1) - 470px);width:auto;max-width:100%} .scm:not(.sis-md) .scm-tbl td,.scm:not(.sis-md) .scm-tbl th{padding-top:3px;padding-bottom:3px} }
+/* The domestic map, legend and table share the actual pane height in 89_ui_reading_1213.css. */
 /* owner 12-04 (해외 리그 글자 세로로 찌그러짐): 탭을 올린 줄에서는 위 제목과 같은 구역 이름 칸을 숨기고, 남는 이름 칸은 줄바꿈하지 않는다 */
 @media(min-width:1100px){ .fm-sub.fm-hoisted>.fm-ttl{display:none} .fm-sub>.fm-ttl{flex:none;white-space:nowrap} }
 /* owner 12-04 "상단 탭 버튼 네모칸 다 없애": 위 줄의 모든 탭(올린 묶음·카드 묶음 포함)은 같은 글자 탭. 고른 탭은 밝은 글자만 */
@@ -314,3 +313,9 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 @media (hover:none),(pointer:coarse),(max-width:699px){#app nav.sec-row button .sec-dd{display:none}}
 /* top-bar editor lock (owner 12-12, 72f_editor_lock.js): closed lock on hard / ladder screens is a tooltip only */
 .fm-i.edr-lock.shut,.edr-lock-m.shut{opacity:.55;cursor:help}
+
+.sc-net-state{font-size:var(--ui-body);overflow-wrap:anywhere}
+.sc-net-state h3{font-size:var(--ui-heading);margin:4px 0 8px}
+.sc-net-state p{margin:8px 0}
+.sc-net-state .chips{gap:4px;flex-wrap:wrap}
+.scm-l>.sc-net-state{margin-bottom:8px}

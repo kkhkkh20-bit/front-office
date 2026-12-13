@@ -130,9 +130,10 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
     recent=(G.mail||[]).filter(x=>x.from==='감독실').slice(0,3).map(x=>`<div class="ps-r small">${dsh(x.day)} · ${esc(x.subj)}</div>`).join(''); }
   else if(k.startsWith('c:')){const ref=k.slice(2),c=coachesOf(G.user)[ref]||staffOwned('coach',ref);if(!c)return '';const r=c.role;const m=G.mgr[G.user];
     info=`<p class="small">${esc(c.car)} · ${c.age}세 · 연봉 ${money(c.sal)}</p><p>${esc(c.ax?'선수 육성을 돕는 보조 코치입니다.':CROLE[r].d)}</p><p class="small">지도력 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))}(감독 궁합 반영)</p>`;
+    if(!fmOn())infoPF=`<div class="ps-duty"><span>감독 궁합 반영</span><span>지도 ${rchip(effC(c,G.user,'sk',1))}</span><span>육성 ${rchip(effC(c,G.user,'dv',1))}</span></div>`;
     moves=[c.clan&&m&&c.clan===m.id?`${m.name} 감독 사단입니다. 감독이 바뀌면 함께 떠날 수 있습니다`:'감독 사단이 아닌 구단 코치입니다'];
     fx=[c.ax?'선수 육성 보조':CROLE[r].g===2?'2군 선수 성장 속도':'1군 경기력과 성장 속도'];
-    acts=[btn('코치진','go','staff:coach',1)]; }
+    acts=[btn('코치진','go','staff:coach',fmOn())]; }
   else if(k.startsWith('gm:')){ const tid=+k.slice(3); const o=team(tid); const g=gmOf(tid); const ni=negInfo(tid); const c=gmContactView(tid);
     const gmOb=g&&g.ob&&obOf(g.ob)?`<p class="small muted">선수 시절: ${esc(tshort(obOf(g.ob).team))} ${esc(obOf(g.ob).pos)} · ${obOf(g.ob).seasons}시즌 · 통산 WAR ${obOf(g.ob).war}</p>`:'';
     infoPF=`${gmOb}<p class="small">${esc(needText(tid))}</p>`;
@@ -166,21 +167,47 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
     fx=['요구 기준(친하면 낮게)','우선 제안·라스트 룩','다른 구단 제안을 얼마나 정확히 알려 주는지'];
     acts=[cl.length?btn('협상','faOpen',cl[0].id,1):btn('FA 시장','go','transfer:fa',1)]; } /* 협상실 버튼이 정의되지 않은 id를 넘기던 문제: 이번 겨울 첫 고객의 협상실로 */
   const d=relDelta(k); /* 관계를 움직이는 것·주는 영향은 본문 대신 i 설명으로 */ const relTip=moves.length||fx.length?hiI([moves.length?'관계를 움직이는 것\n'+moves.map(s=>'· '+s).join('\n'):'',fx.length?'관계가 주는 영향\n'+fx.map(s=>'· '+s).join('\n'):''].filter(Boolean).join('\n\n')):'';
-  const PF=personProfileOf(k); if(PF&&k==='mgr')info=''; else if(PF&&infoPF!=null)info=infoPF; /* 감독·코치: 선수 카드와 같은 큰 사진 카드·능력 차트·세부 능력(사진·나이·계약이 카드 안에 있다) */
+  const PF=personProfileOf(k,!fmOn()); if(PF&&k==='mgr')info=''; else if(PF&&infoPF!=null)info=infoPF; /* 감독·코치: 선수 카드와 같은 큰 사진 카드·능력 차트·세부 능력(사진·나이·계약이 카드 안에 있다) */
+  const relationship=x.rel!=null?`<div class="ps-rel"><b class="num" style="color:${relCol(x.rel)}">${(x.k==='fan'||x.k==='press')?x.rel:''}</b><div>${relBar(x.rel)}<span>${esc(x.rl)} · ${esc(x.lab)}${d?` · 최근 4주 ${(k==='fan'||k==='press')?(d>0?'+':'')+d:d>0?'가까워짐':'멀어짐'}`:''}${relTip}</span></div></div>`:`<div class="ps-rel"><span class="rp-tag">${esc(x.lab)}</span>${relTip}</div>`;
+  if(PF?.header){
+    const tabs=personTabs(k,PF,info,recent,sec,{relationship,actions:acts.join('')});
+    return `<div class="scrim" data-a="closeSheet"><div class="sheet gut ps ps-pc ps-profile" data-stop="1" role="dialog" aria-label="인물 정보">
+      ${tabs}${UI.personMsg?`<p class="note">${esc(UI.personMsg)}</p>`:''}
+    </div></div>`;
+  }
   return `<div class="scrim" data-a="closeSheet"><div class="sheet gut ps${PF?' ps-pc':''}" data-stop="1" role="dialog" aria-label="인물 정보">
     <div class="sheet-head"><div class="row" style="flex-wrap:nowrap">${PF?'':phWrap(avImg(x.av,true),cimgKey(x.av))}<div><div class="eyebrow">${esc(x.role)}</div><h2 class="sec${staffPerson(k)?' nolink':''}">${esc(x.name)}</h2><span class="small muted">${esc(x.sub||'')}</span></div></div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
-    ${x.rel!=null?`<div class="ps-rel"><b class="num" style="color:${relCol(x.rel)}">${(x.k==='fan'||x.k==='press')?x.rel:''}</b><div>${relBar(x.rel)}<span>${esc(x.rl)} · ${esc(x.lab)}${d?` · 최근 4주 ${(k==='fan'||k==='press')?(d>0?'+':'')+d:d>0?'가까워짐':'멀어짐'}`:''}${relTip}</span></div></div>`:`<div class="ps-rel"><span class="rp-tag">${esc(x.lab)}</span>${relTip}</div>`}
+    ${relationship}
     ${PF?personTabs(k,PF,info,recent,sec):personTop(k)+info+relLikesCard(k)+(()=>{ try{ return personTimelineBox(relPlKey(k),'경력 이력'); }catch(e){ return ''; } })()+sec('최근',recent)}
     <div class="btns">${acts.join('')}</div>${UI.personMsg?`<p class="note">${esc(UI.personMsg)}</p>`:''}</div></div>`; }
 
 
 /* 감독·코치·직원 인물 카드: 긴 구역(관계·연수·경력)은 카드 안 탭으로 나눈다(UI 3단계 3-0, 구단주 11-16 "드래그 없게").
    개요 탭에 사진 카드·세부 능력·면담 버튼을 두고, 아래 동작 버튼 줄은 탭과 상관없이 늘 보인다. */
-function personTabs(k,PF,info,recent,sec){
+function personTabs(k,PF,info,recent,sec,stack){
   const car=(()=>{ try{ return personTimelineBox(relPlKey(k),'경력 이력'); }catch(e){ return ''; } })()+sec('최근',recent), likes=relLikesCard(k), rest=PF.rest||'';
-  const T=[['main','개요'],['rel','관계·성향'],...(rest.includes('coach-study')?[['study','구단 지원 연수']]:[]),...(car?[['car','경력']]:[])].filter(([t])=>t!=='rel'||info||likes||/staff-more|network-person-note/.test(rest));
+  const T=[['main','개요'],['rel','관계·성향'],...(PF.bio?.study||rest.includes('coach-study')?[['study','구단 지원 연수']]:[]),...(car?[['car','경력']]:[])].filter(([t])=>t!=='rel'||info||likes||/staff-more|network-person-note/.test(rest));
   const cur=T.some(t=>t[0]===UI.psTab)?UI.psTab:'main';
-  return `<div class="chips ps-tabs" role="tablist" aria-label="인물 정보 구역">${T.map(([t,l])=>`<button type="button" role="tab" data-a="psTab" data-v="${t}" class="${t===cur?'on':''}" aria-selected="${t===cur}">${l}</button>`).join('')}</div>
+  const tabs=`<div class="${stack?'seg ptabs':'chips'} ps-tabs" role="tablist" aria-label="인물 정보 구역">${T.map(([t,l])=>`<button type="button" role="tab" data-a="psTab" data-v="${t}" class="${t===cur?'on':''}" aria-selected="${t===cur}">${l}</button>`).join('')}</div>`;
+  if(stack){
+    // Keep one identity and one set of real controls on every tab. A tab
+    // switches just the body. No copy of a button survives below the card.
+    const bio=PF.bio,details=rest+info+likes;
+    const actions=(bio?.talk||'')+stack.actions;
+    const toolbar=actions?`<div class="pf-toolbar"><div class="ps-actions">${actions}</div></div>`:'';
+    const feedback=bio?.feedback?`<div class="ps-feedback" role="status">${bio.feedback}</div>`:'';
+    const status=`<div class="player-state-strip ps-state">${stack.relationship}${bio?.preference||''}</div>`;
+    return `<div class="ps-stack${bio?' staff-bio':''}"${bio?` data-staff-id="${esc(bio.id)}" data-staff-kind="${bio.kind}"`:''}>
+      <div class="pf-topnav">${PF.header}${toolbar}${feedback}${tabs}${status}</div>
+      <div class="ps-body pst-${cur}">
+        <div class="ps-pane" data-pst="main">${PF.html}</div>
+        ${details?`<div class="ps-pane ps-staff" data-pst="rel"><section class="card ps-rel-card"><div class="ui-bar"><h3>${navIco('users')} 관계·성향</h3>${bio?.traits||''}</div>${details}</section></div>`:''}
+        ${bio?.study?`<div class="ps-pane" data-pst="study">${bio.study}</div>`:''}
+        ${car?`<div class="ps-pane" data-pst="car">${car}</div>`:''}
+      </div>
+    </div>`;
+  }
+  return `${tabs}
     <div class="ps-body pst-${cur}">${rest?`<div class="ps-pane ps-staff" data-pst="main rel study">${rest}</div>`:''}<div class="ps-pane" data-pst="main">${PF.html}</div>${info||likes?`<div class="ps-pane" data-pst="rel">${info}${likes}</div>`:''}${car?`<div class="ps-pane" data-pst="car">${car}</div>`:''}</div>`;
 }
 
