@@ -25738,6 +25738,27 @@ T('[로스터 공유소 12-13] 전력 비교(rosterBal)는 난수·저장을 건
   rdgStamp(G); G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(editedBlock()===EDITED_PATCH_MSG,'저장·불러오기 뒤 사라짐');
   const g2=JSON.parse(s0); markEdited('rating',g2); ok(editedBlock(g2)===EDITED_MSG,'에디터 편집 사유가 바뀜');
 });
+T('[우승 경질 12-13] 우승 시즌은 목표 미달만으로 계약이 끝나지 않고 목표 수로 신뢰가 깎이지 않는다(사용자·AI 같은 규칙)',()=>{
+  const [u,a]=ownerRealFixture(), y=G.year;
+  /* trust: title season keeps only the raw season adjustment, never the goal-count penalty */
+  ok(ownerSeasonDelta({v:2,met:1},0)<=-10&&ownerSeasonDelta({v:2,met:1},0,true)===0,'우승인데 목표 1개로 신뢰 급락');
+  ok(ownerSeasonDelta({v:2,met:2},5,true)>=1&&ownerSeasonDelta({v:2,met:2},-30,true)===-4&&ownerSeasonDelta({v:2,met:4},0,true)===ownerRatingDelta(4,0),'우승 시즌 조정 범위');
+  ok(ownerTitleSeason({goals:{rank:{value:1}}},u.id,null)&&ownerTitleSeason({goals:{rank:{value:3}}},u.id,u.id)&&!ownerTitleSeason({goals:{rank:{value:2}}},u.id,a.id),'우승 시즌 판정(정규 1위 또는 한국시리즈 우승)');
+  /* user: last contract year, 2/4 goals met, regular-season 1st + KS champion -> renewal offer, not fired */
+  const E=(rk)=>({y,v:2,met:2,earned:false,delta:-3,goals:{rank:{value:rk}}});
+  G.day=KD(12,1); G.rep=50; u.trust=90; const C=myCInit(); C.y1=y;
+  myCSeasonEnd(y,{champ:u.id},E(1));
+  ok(!G.unemp&&C.offer&&C.offer.y===y&&G.evs.some(e=>e.k==='gmRenew'&&!e.done),'12년 연속 우승 단장이 목표 2개로 경질됨');
+  /* AI: same rule in the winter contract review */
+  const b=G.teams.find(t=>t!==u&&t!==a&&!t.indie), ga=gmOf(a.id), gb=gmOf(b.id); ok(ga&&gb&&!ga.interim&&!gb.interim,'준비 실패: AI 단장');
+  for(const [t,g] of [[a,ga],[b,gb]]){ g.age=40; g.since=y-5; gmCon(g,t.id).y1=y; }
+  a.ownerResult=E(1); b.ownerResult=E(4);
+  const order=[a.id,...G.teams.filter(t=>t!==a&&t!==b).map(t=>t.id),b.id].map(tid=>({tid,w:70,l:70}));
+  G.last={...(G.last||{}),y,order,ps:{champ:a.id,runner:b.id}};
+  G.year=y+1; gmTurnover();
+  ok(a.gm===ga&&gmCon(ga,a.id).y1>y,'AI 우승 단장이 목표 미달로 계약 만료');
+  ok(b.gm!==gb,'우승 못 한 목표 미달 AI 단장은 예전처럼 계약 만료');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

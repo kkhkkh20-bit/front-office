@@ -95,8 +95,12 @@ function ownerRatingDelta(met,raw){
 function ownerFireFloor(t,y=G.year){
   return t.ownerPlan?.y===y&&t.ownerPlan.v===2?20:12;
 }
-function ownerSeasonDelta(result,raw){
-  return result?.v===2?ownerRatingDelta(result.met,raw):ownerGoalTrust(raw);
+/* cafe 12-13 (12 straight titles, fired at contract end for 2/4 goals): a title season (KS champion or regular-season 1st) is judged by the title, not the goal count.
+   The goal-count base never lowers trust then (the raw season adjustment, e.g. deficits, still counts) and a goal shortfall alone does not end the contract. Same rule for user and AI GMs */
+function ownerTitleSeason(result,tid,champ){ return champ!=null&&champ===tid||result?.goals?.rank?.value===1; }
+function ownerSeasonDelta(result,raw,title=false){
+  const d=result?.v===2?ownerRatingDelta(result.met,raw):ownerGoalTrust(raw);
+  return title&&result?.v===2?Math.max(d,clamp(Math.round(raw/5),-4,4)):d;
 }
 
 function ownerSeasonStart(day,announce=false){

@@ -402,7 +402,7 @@ function settlementCore(){
   if(ex&&delta<-5){ const cap=-5-(u.cash<0?5:0); if(delta<cap){ why.push([`창단 ${ex}년차 유예(감점 한도)`,cap-delta]); delta=cap; } } /* 유예 중 결산 감점은 -5까지(자금 마이너스면 -10까지) */
   if(lateGM){delta=0;why.splice(0,why.length,['시즌 종료 뒤 부임(당해 평가 제외)',0]);}delta=Math.round(HARD()&&delta<0?delta*1.3:SOFT()&&delta<0?delta*.8:delta); if(delta>0){ const adj=Math.round(delta*trustResDim(u.trust))-delta; if(adj){ why.push(['신뢰가 높을수록 더 오르기 어려움',adj]); delta+=adj; } } const legacyDelta=evaluation?ownerGoalTrust(delta):delta;
   if(evaluation&&!lateGM){
-    const rated=ownerSeasonDelta(evaluation,delta);
+    const rated=ownerSeasonDelta(evaluation,delta,ownerTitleSeason(evaluation,G.user,ps.champ));
     if(rated!==delta)why.push(['시즌 목표에 따른 결산 조정',rated-delta]);
     delta=rated;
     if(evaluation.v===2&&ex&&delta<-5){
