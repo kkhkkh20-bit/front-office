@@ -25789,6 +25789,36 @@ T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 
   ok(src.includes('data-tw-scroll')&&css.includes('.colx>table :is(th,td):first-child{position:sticky;left:0'),'첫 열 고정, 열 넘기기 없음');
 });
 
+T('[로스터 파일 12-13] 에디터 패치 파일의 엑셀 사본(rsPatchBook)을 로스터 모드로 열면 건너뛴 항목 0건: 기본 리그와 편집한 리그(이름·사진·로고·능력치·계약·스태프 사진), 같은 저장의 엑셀 가져오기는 바뀌는 것 0건',()=>{
+  const PNG='data:image/png;base64,iVBORw0KGgo=';
+  const rosterOpen=(book,imgs)=>{ const y=rsSettings(book).y, W=withRng(rngHash('rosterWorld',y),()=>worldForPick(null,y)); G=JSON.parse(JSON.stringify(W)); worldReset(); const r=rosterSetApply(book,imgs); /* main R: foreign rows already draw it on main (newForeign path, 12-13 measure 45 calls / 36 rows); not changed here */ return r; };
+  const imgsOf=()=>{ const o={}; for(const [k,src] of Object.entries(exlImageFiles())){ const n=k.split('/').pop(); o[exlImageRef(n)]=src; if(!(exlImageKey(n) in o))o[exlImageKey(n)]=src; } return o; };
+  const counts=g=>{ const c={}; for(const t of g.teams){ if(t.indie)continue; const L=Object.values(g.players).filter(p=>p.team===t.id); c[tfull(t)]=[L.filter(p=>!p.ys&&!p.foreign).length,L.filter(p=>p.ys).length,L.filter(p=>p.foreign).length]; } return c; }; /* a club whose file rows hold no foreign player keeps the roster world's own (22i rosterSetApply) */
+  for(const edit of [false,true]){
+    DEMO.on=false; newGame(6); G.cfg=G.cfg||{}; G.cfg.edrAck=true; G.tut={done:true,step:99};
+    let pick=null, coach=null;
+    if(edit){
+      const ai=G.teams.find(t=>!t.indie&&t.id!==G.user), q=Object.values(G.players).find(p=>p.team===ai.id&&!p.isP&&!p.foreign&&!p.ys&&p.r.con<70);
+      const r=edrPlayer(q.id,{name:'별빛나래',r:{con:q.r.con+8},sal:Math.max(q.sal,300)+50,yrs:3,multi:true}); ok(!r.err,'준비: 편집 '+r.err);
+      ok(!patchImageSet('p:'+q.id,PNG)&&!patchImageSet('club:'+ai.id,PNG),'준비: 사진·로고');
+      const S=patchStaffRows(), dup=S.find(x=>x.club===ai.id&&S.filter(y=>y.club===ai.id&&y.role===x.role).length>1&&S.filter(y=>y.club===ai.id&&y.role===x.role).indexOf(x)===1);
+      ok(dup&&!patchImageSet(patchPhotoPath(dup.p.id),PNG),'준비: 스태프 사진(같은 보직 둘째)');
+      pick={club:tfull(ai),con:q.r.con,sal:q.sal,yrs:q.yrs,multi:!!q.multi,tid:ai.id}; coach={role:dup.role,n:1};
+    }
+    const src=counts(G), save=JSON.stringify(G), book=JSON.parse(JSON.stringify(rsPatchBook('라운드트립','테스트'))), imgs=imgsOf();
+    { const x=exlPreview({'선수':book['선수'],'구단':book['구단'],'스태프':book['스태프']},imgs); ok(!x.err&&!x.errors.length&&!x.delta.length,(edit?'편집':'기본')+' 리그: 같은 저장으로 가져오면 바뀌는 것이 있음 '+JSON.stringify([x.err,x.errors.slice(0,3),x.delta.length])); ok(JSON.stringify(G)===save,'미리보기가 저장을 바꿈'); }
+    const r=rosterOpen(book,imgs);
+    ok(r.errors.length===0,(edit?'편집':'기본')+' 리그 건너뛴 항목 '+r.errors.length+': '+r.errors.slice(0,4).join(' / '));
+    const dst=counts(G); for(const k in src){ const a=src[k], b=dst[k]; ok(b&&a[0]===b[0]&&a[1]===b[1]&&(a[2]===0||a[2]===b[2]),k+' 국내 정식·육성·외국인 '+JSON.stringify(a)+' → '+JSON.stringify(b)); }
+    ok(G.teams.every(t=>t.indie||rosterN(t.id)<=ROSTER_MAX),'정식 명단 한도 초과');
+    if(edit){
+      const p=Object.values(G.players).find(x=>x.name==='별빛나래'), tid=G.teams.findIndex(t=>tfull(t)===pick.club);
+      ok(p&&p.team===tid&&p.r.con===pick.con&&p.sal===pick.sal&&p.yrs===pick.yrs&&!!p.multi===pick.multi,'이름·능력치·계약 '+JSON.stringify(p&&{t:p.team,con:p.r.con,sal:p.sal,yrs:p.yrs,m:p.multi})+' 기대 '+JSON.stringify(pick));
+      ok(p&&patchImage('p:'+p.id)===PNG,'선수 사진'); ok(patchImage('club:'+tid)===PNG,'구단 로고');
+      const L=patchStaffRows().filter(x=>x.club===tid&&x.role===coach.role); ok(L[coach.n]&&patchImage(patchPhotoPath(L[coach.n].p.id))===PNG,'스태프 사진이 같은 자리로');
+    }
+  }
+});
 T('[로스터 공유소 12-13] 전력 비교(rosterBal)는 난수·저장을 건드리지 않고 기본 리그는 표준 균형, 한 구단 강화는 강화됨, 리그 전체 대폭 강화는 판타지. .fopatch로 시작한 게임은 래더·프런트컵 사유가 따로 나온다',()=>{ fresh();
   const s0=JSON.stringify(G), c0=__rngCalls(), b=rosterBal(G);
   ok(b&&b.clubs===G.teams.filter(t=>!t.indie).length&&b.avg>0&&b.spread>=0&&b.stars>=0,'요약 '+JSON.stringify(b));

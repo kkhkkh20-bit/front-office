@@ -292,7 +292,7 @@ Object.assign(A,{
     const S=edrSt(), base=G;
     try{
       const payload=patchPayload(edrQ('[data-patch-field="title"]').value,edrQ('[data-patch-field="author"]').value,GAME_VER);
-      const workbook=edrQ('[data-patch-workbook]').checked?rsSeasonBook(exlWorkbook()):null;
+      const workbook=edrQ('[data-patch-workbook]').checked?rsPatchBook(payload.manifest.title,payload.manifest.author):null;
       const bytes=await patchWriteFile(payload,workbook);
       if(G===base&&UI.edr===S)exlDownload(bytes,'프런트야구.fopatch','application/zip');
     }catch(e){if(G===base&&UI.edr===S)patchStatus(e.message,true);}
