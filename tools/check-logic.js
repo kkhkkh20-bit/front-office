@@ -13176,17 +13176,15 @@ T('[이도류 11-27] 진로는 같은 규칙: AI는 입단 다음 날 twRule대�
   ok(a.tw.m==='one'&&a.isP&&b.tw.m==='one'&&!b.isP&&POSK[b.pos]&&c.tw.m==='two'&&c.isP,'AI 결정 '+[a.tw.m,b.tw.m,b.isP,c.tw.m]); ok(b.tw.r.stf!=null&&b.r.con!=null&&!b.delivery,'타자 전향 능력 교환'); ok(posLabel(c).endsWith('·이도류'),'이도류 꼬리표');
   ok(u.tw.m==='pend'&&u.tw.ask&&u.tw.ask.rec==='two','우리 구단은 결정 대기 '+u.tw.m); const m=G.mail.find(x=>x.id===u.tw.ask.mid); ok(m&&m.acts.length===3&&m.acts.every(x=>x.a==='twPick'),'결정 메일 버튼');
   G.day=u.tw.ask.exp+1; twDaily(); ok(u.tw.m==='two'&&u.tw.ch.by==='auto'&&!(m.acts||[]).length,'기한 뒤 추천대로 '+u.tw.m); });
-T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키고 두 번 바꾸면 원래대로, 전향은 비시즌에 나이 제한 없이 한 번만(12-13 변경: 24세 이하·2년 안 제한 삭제) [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
+T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키고 두 번 바꾸면 원래대로, 바꾸기는 24세 이하·첫 결정 2년 안 비시즌만 [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
   twSwap(p); ok(!p.isP&&p.r.con!=null&&p.tw.r.stf!=null&&POSK[p.pos],'투수→타자'); ok(p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join()===H,'소속 기록 줄 유지'); ok(p.hist.every(h=>h.outs==null),'타자 기록 줄 형식');
   twSwap(p); ok(p.isP&&JSON.stringify(p.r)===r0&&JSON.stringify(p.tw.r)===t0&&!!p.delivery,'되돌리기');
-  p.age=22; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 22세 전환 가능'); p.team=G.user; ok(twSwitch(p.id,'B').includes('타자'),'전환'); ok(!twCanSwitch(p),'한 번 전향하면 끝'); p.age=27; p.tw.sw=null; ok(twCanSwitch(p),'27세도 전향 가능 (12-13: owner removed the age/2-season limit; old assertion was "나이 제한")'); });
-T('[이도류 11-27] 이도류는 성장을 나눠 먹는다: 같은 난수에서 주 능력 상승은 한쪽 선수의 TW_SPLIT(12-13: 60%→75%), 다른 쪽도 크며, 한쪽만 하면 다른 쪽은 녹슨다 [이도류1127]',()=>{ fresh(); G.aiTruth=1; const base=playersOf(G.user).filter(q=>q.isP&&q.age<=21).sort((x,y)=>(y.pot-ovr(y))-(x.pot-ovr(x)))[0]||playersOf(G.user).find(q=>q.isP); base.pot=Math.max(base.pot,ovr(base)+12);
+  p.age=22; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 22세 전환 가능'); p.team=G.user; ok(twSwitch(p.id,'B').includes('타자'),'전환'); ok(!twCanSwitch(p),'한 해 한 번'); p.age=27; p.tw.sw=null; ok(!twCanSwitch(p),'나이 제한'); });
+T('[이도류 11-27] 이도류는 성장을 나눠 먹는다: 같은 난수에서 주 능력 상승은 한쪽 선수의 60%, 다른 쪽도 크며, 한쪽만 하면 다른 쪽은 녹슨다 [이도류1127]',()=>{ fresh(); G.aiTruth=1; const base=playersOf(G.user).filter(q=>q.isP&&q.age<=21).sort((x,y)=>(y.pot-ovr(y))-(x.pot-ovr(x)))[0]||playersOf(G.user).find(q=>q.isP); base.pot=Math.max(base.pot,ovr(base)+12);
   const run=m=>{ const p=JSON.parse(JSON.stringify(base)); TW1127(p,{m,v:40,pot:62}); const r0={...p.r}, s0=twOvr2(p); G.players[p.id]=p; try{ withRng(777,()=>develop(p)); } finally { G.players[base.id]=base; } return {p,r0,s0}; };
   const A=run('one'), B=run('two'); let pos=0; for(const k in A.p.r){ const da=A.p.r[k]-A.r0[k], db=B.p.r[k]-B.r0[k]; if(da>.15){ pos++; ok(Math.abs(db-da*TW_SPLIT)<=.15,'나눠 먹기 '+k+' '+da+' '+db); } }
   ok(ovr(B.p)-ovr({isP:true,r:B.r0})<=ovr(A.p)-ovr({isP:true,r:A.r0})+.01,'이도류 주 성장이 더 큼');
-  /* 12-13: the other-side change of one prospect is within the N(0,.6) noise (the renamed test drew a realK .21 prospect with 1.5 of room), so average it over six seasons' seeds */
-  const Y0=G.year, avg=m=>{ let t=0; for(let k=0;k<6;k++){ G.year=Y0+k; const r=run(m); t+=twOvr2(r.p)-r.s0; } G.year=Y0; return t/6; }; const dB=avg('two'), dA=avg('one');
-  ok(dB>0,'이도류 다른 쪽이 자라지 않음(6시즌 평균) '+dB.toFixed(2)); ok(dA<0,'한쪽 선수의 다른 쪽이 녹슬지 않음(6시즌 평균) '+dA.toFixed(2)); });
+  ok(twOvr2(B.p)>B.s0,'이도류 다른 쪽이 자라지 않음 '+B.s0+'→'+twOvr2(B.p)); ok(twOvr2(A.p)<A.s0,'한쪽 선수의 다른 쪽이 녹슬지 않음 '+A.s0+'→'+twOvr2(A.p)); });
 T('[이도류 11-27] 이도류 선발 투수는 던지지 않는 날 지명타자로 나서고(선발 다음 날·피곤한 날 제외), 타격 기록은 따로 쌓이며 불펜에서 빠진다. 모든 구단 같은 규칙 [이도류1127]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
   for(const tid of [G.user,G.teams.find(t=>t.id!==G.user).id]){ const d=depth(tid), p=d.sp[d.sp.length-1]; TW1127(p,{m:'two',v:78,pot:80}); p.tw.r.vit=70; p.fat=0; p.injOut=0; p.lastStart=G.day-3; p.lastApp=G.day-3;
     const s=gameSide(tid,G.day,null); if(s.sp===p)ok(!s.twB,'선발 날 타석'); else { ok(s.twB&&s.twB.id===p.id&&s.order.some(q=>q.id===p.id)&&s.posOf[p.id]==='DH','지명타자로 안 나옴 '+tid); ok(!s.pen.some(q=>q.id===p.id),'타자로 나온 날 불펜'); ok(!s.twB.isP&&s.twB.r.con===p.tw.r.con&&p.isP,'타자 보기'); }
@@ -24910,35 +24908,6 @@ T('[delegate-fa-1213] 위임 영입 자리 정리는 마무리캠프 뒤에 곁 
   ok(roster()!==before&&G.fa.delegateRoom===t.id&&rosterProj(t.id)<=ROSTER_MAX-3,'캠프 뒤 자리 정리 미실행');
   ok(G.fa.results.length===0&&__rngCalls()===calls&&__rngState()===rng,'자리 정리에 주 난수를 사용하거나 계약을 기록함');
 });
-T('[스폰서 12-13] 업종 20개 이상·업종당 가상 회사 8개 이상, 실제 기업 이름 없음, 시작 계약은 예전 목록 그대로이고 새 제안은 덜 쓰인 이름부터 같은 구단 연속 없이 고르며 본 난수는 그대로다',()=>{
-  const inds=Object.keys(SPON_CO2), all=Object.values(SPON_CO2).flat(); ok(inds.length>=20,'업종 수 '+inds.length); ok(inds.every(k=>SPON_CO2[k].length>=8),'8개 미만 업종: '+inds.filter(k=>SPON_CO2[k].length<8));
-  ok(new Set(all).size===all.length,'같은 이름이 두 업종에 있음'); ok(Object.values(SPON_IND2).flat().every(k=>SPON_CO2[k]),'자리 업종에 이름 목록 없음'); ok(Object.keys(SPON_IND2).sort().join()===Object.keys(SPON_SLOT).sort().join(),'자리 목록이 다름');
-  const REAL=['삼성','현대','LG','SK','롯데','한화','두산','기아','신한','국민','우리은행','하나','농협','KT','CJ','넥슨','넷마블','엔씨','오뚜기','농심','빙그레','해태','하이트','진로','GS','교보','메리츠','쿠팡','카카오','네이버','배민','이마트','홈플러스','대한항공','아시아나','셀트리온','유한','종근당','한미','대웅','코웨이','아모레','교촌','스타벅스','이디야','다이소','휠라','프로스펙스','금호','넥센','한국타이어','대우','포스코','키움','NC','SSG','KIA','한라','대명','라운드원','하나투어','모두투어','야놀자','토스','당근','한솥','파리바게','뚜레쥬르','맘스터치','미래에셋','한샘','쿠쿠','위니아','풀무원','동원','크라운','웅진','대교','에뛰드','미샤','진에어','티웨이','이스타'];
-  const bad=all.filter(n=>REAL.some(r=>n.includes(r))); ok(!bad.length,'실제 기업과 겹치는 이름: '+bad);
-  fresh(); const S=sponInit(); const legacy=new Set(Object.values(SPON_CO).flat()); ok(Object.values(S.c).every(c=>legacy.has(c.co)),'새 게임 시작 계약이 예전 목록 밖');
-  G.day=G.cal.open-20; const r0=__rngCalls(), s0=__rngState(); const q=sponPickCo('fence',S); ok(q&&SPON_CO2[q.ind].includes(q.co)&&SPON_IND2.fence.includes(q.ind),'고른 이름이 자리 업종 밖'); ok(__rngCalls()===r0&&__rngState()===s0,'이름 고르기가 본 난수를 씀');
-  const c1=__rngCalls(); sponMake('fence'); const c2=__rngCalls(); WORLD_BUILD++; try{ sponMake('fence'); }finally{ WORLD_BUILD--; } ok(__rngCalls()-c2===c2-c1,'새 규칙에서 본 난수 호출 수가 바뀜 '+(c2-c1)+' vs '+(__rngCalls()-c2));
-  S.c.fence={slot:'fence',co:'맑은맥주',ind:'주류',y0:G.year,until:G.year}; S.hist.push({slot:'fence',co:'톡톡음료',ind:'음료'}); S.off=[{slot:'fence',co:'바삭치킨',exp:G.day+5}];
-  const seen=new Set(); for(let d=0;d<60;d++){ G.day++; const x=sponPickCo('fence',S); ok(!['맑은맥주','톡톡음료','바삭치킨'].includes(x.co),'지금·직전 스폰서나 이미 제안한 회사를 다시 고름: '+x.co); seen.add(x.co); }
-  ok(seen.size>=30,'제안 이름이 다양하지 않음 '+seen.size);
-  const pool=SPON_IND2.back.flatMap(k=>SPON_CO2[k]), keep=pool[7]; S.c={}; S.off=[]; S.hist=pool.filter(n=>n!==keep).map(co=>({slot:'helmet',co}));
-  for(let d=0;d<5;d++){ G.day++; ok(sponPickCo('back',S).co===keep,'리그에서 덜 쓰인 이름을 먼저 고르지 않음'); }
-  const S2=G.sponT=G.sponT||{}; S2[3]={c:{},off:[],hist:[{slot:'back',co:keep}],nid:1}; S.hist.push({slot:'helmet',co:pool[0]}); const u=sponUse(); ok(u[keep]===1&&u[pool[0]]===2,'떠난 구단 장부까지 사용 횟수에 넣지 않음');
-});
-T('[이도류 12-13] 성장 분배 75%, 투타겸업은 양쪽 모두 특급 재능에게만(시작 뒤 클래스·선수별 시드 난수), 전향은 투수·타자로 한 번뿐이고 되돌릴 수 없으며 AI도 같은 규칙 [이도류1127]',()=>{
-  ok(TW_SPLIT===.75,'성장 분배 '+TW_SPLIT);
-  fresh(); const cls=Object.values(G.players).filter(p=>p.prospect&&p.team==null).map(p=>p.id); ok(cls.length>50,'준비: 신인 후보 '+cls.length);
-  for(const id of cls)delete G.players[id].tw; G.twIds=[]; ok(twGenClass(cls)===0,'새 게임 세계 만들기 전(aiTruth 없음)에는 붙지 않음');
-  G.aiTruth=1; const r0=__rngCalls(), s0=__rngState(); let n=0; const Y=G.year; for(let k=0;k<6;k++){ G.year=Y+k; for(const id of cls)delete G.players[id].tw; G.twIds=[]; n+=twGenClass(cls);
-    for(const id of cls){ const p=G.players[id]; if(!p.tw)continue; ok(p.pot>=TW_GEN_POT&&ovr(p)>=TW_GEN_CUR,'주 능력이 특급이 아닌데 투타겸업 '+p.pot+'/'+ovr(p)); ok(p.tw.pot>=TW_GEN_POT2&&p.tw.potB>=TW_GEN_CUR2,'다른 쪽이 특급이 아닌데 투타겸업 '+p.tw.pot+'/'+p.tw.potB); } }
-  G.year=Y; ok(__rngCalls()===r0&&__rngState()===s0,'투타겸업 생성이 본 난수를 씀'); ok(n/6<=cls.length*.018,'투타겸업이 너무 흔함 '+n+'/6 클래스, 후보 '+cls.length); for(const id of cls)delete G.players[id].tw; G.twIds=[];
-  const me=playersOf(G.user).find(q=>q.isP&&!q.foreign), ai=playersOf(G.teams.find(t=>t.id!==G.user).id).find(q=>q.isP&&!q.foreign); TW1127(me,{m:'two'}); TW1127(ai,{m:'two'}); me.age=33; ai.age=33;
-  G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(me),'33세 이도류도 비시즌 전향 가능'); ok(twSwitch(me.id,'two').includes('전향할 수 없'),'이도류로 전향 허용'); ok(me.tw.m==='two','거절했는데 바뀜');
-  ok(/전향했습니다/.test(twSwitch(me.id,'B'))&&!me.isP&&me.tw.m==='one'&&me.tw.sw===G.year,'타자 전향 '+[me.isP,me.tw.m]); ok(!twCanSwitch(me),'전향 뒤에도 바꿀 수 있음');
-  G.year++; G.day=dnum(G.year,1,20); ok(period()==='off'||period()==='pre','준비: 다음 비시즌'); ok(!twCanSwitch(me)&&/한 번뿐/.test(twSwitch(me.id,'P'))&&!me.isP,'다음 해에 되돌리기 허용');
-  ai.tw.ch={y:G.year-5,d:1,c:'two',by:'ai'}; const v=twVals(ai); ai.tw.r={...ai.tw.r}; for(const k in ai.tw.r)ai.tw.r[k]=20; ai.tw.pot=25; G.day=KD(1,10); const c0=__rngCalls(); twDaily(); ok(__rngCalls()===c0,'AI 전향 판정이 본 난수를 씀');
-  ok(ai.tw.m==='one'&&ai.isP&&ai.tw.sw===G.year,'AI 이도류(나이 제한 없음)가 규칙대로 투수로 전향하지 않음 '+[ai.tw.m,ai.isP,ai.tw.sw]); for(const k in ai.r)ai.r[k]=20; ai.pot=25; ai.tw.r={con:80,pow:80,eye:80,spd:70,def:70,vit:70}; ai.tw.pot=85; G.year++; G.day=KD(1,10); twDaily(); ok(ai.isP&&ai.tw.m==='one','AI가 두 번째 전향을 함');
-});
 T('[stat-real 12-13] wRC+ uses real PA including sacrifices, wOBA keeps its own denominator',()=>{
   const old=G,n=__rngCalls(),y=2026;
   try{
@@ -24983,6 +24952,52 @@ T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초�
   G.auto.rost=false; ok(ysDelegate()===0,'맡기지 않았는데 정리'); ok(/^육성선수가/.test(blocker()||''),'막힘이 없음: '+blocker());
   G.auto.rost=true; const r0=__rngCalls(), s0=__rngState(); dlgStep(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
   ok(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX,'정원 초과가 남음'); ok(!/^육성선수가/.test(blocker()||''),'아직 막힘: '+blocker()); });
+T('[위임 12-13 load] 드래프트가 열린 채 저장한 게임을 불러와도, 드래프트를 맡겼으면 진행 버튼이 막히지 않고 하루 진행으로 맡긴 지명을 끝낸다. 직접 진행이면 그대로 막는다',()=>{ fresh(); makeDraftClass(); startDraft(); G.auto={draft:false}; G.autoMode='easy'; ok(G.draft&&!G.draft.done,'준비 실패');
+  ok(/드래프트/.test(blocker()||''),'맡기지 않았는데 막지 않음: '+blocker());
+  G.auto.draft=true; G=JSON.parse(JSON.stringify(G)); migrateDraft(); /* save made mid-draft, loaded with delegation on */
+  ok(G.draft&&!G.draft.done,'불러온 뒤 드래프트가 이미 끝남'); ok(!/드래프트/.test(blocker()||''),'맡겼는데 진행 버튼이 막힘: '+blocker());
+  const d0=G.day; advance('day',{skipMatchStop:true}); ok(G.draft.done,'하루 진행 뒤에도 드래프트가 끝나지 않음'); ok(G.day>d0||!blocker(),'진행이 멈춤: '+blocker());
+  const mine=G.draft.picks.filter(k=>k.tid===G.user&&k.pid>0); ok(mine.length>0&&mine.every(k=>G.players[k.pid]&&G.players[k.pid].team===G.user),'우리 지명 없음');
+  ok(G.mail.some(m=>(m.deleg||[]).includes('draft')),'보고 메일 없음'); });
+T('[이도류 11-27] 진로 교환은 능력·기록 소속을 지키고 두 번 바꾸면 원래대로, 바꾸기는 한 번만(12-13부터 나이·시기 제한 없음) [이도류1127]',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.age<=23)||playersOf(G.user).find(q=>q.isP); TW1127(p,{m:'one'}); const r0=JSON.stringify(p.r), t0=JSON.stringify(p.tw.r), H=p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join();
+  twSwap(p); ok(!p.isP&&p.r.con!=null&&p.tw.r.stf!=null&&POSK[p.pos],'투수→타자'); ok(p.hist.map(h=>h.y+':'+h.t+':'+h.lvl).sort().join()===H,'소속 기록 줄 유지'); ok(p.hist.every(h=>h.outs==null),'타자 기록 줄 형식');
+  twSwap(p); ok(p.isP&&JSON.stringify(p.r)===r0&&JSON.stringify(p.tw.r)===t0&&!!p.delivery,'되돌리기');
+  p.age=22; G.day=G.cal.end+20; ok(period()==='off'&&twCanSwitch(p),'비시즌 22세 전환 가능'); p.team=G.user; ok(twSwitch(p.id,'B').includes('타자'),'전환'); ok(!twCanSwitch(p),'한 번만'); p.age=27; p.tw.sw=null; G.day=G.cal.open+30; ok(twCanSwitch(p),'나이·시즌 제한 없음'); /* old→new (owner 12-13): the 24-and-under / off-season limit became one conversion any day */ });
+T('[이도류 11-27] 이도류는 성장을 나눠 먹는다: 같은 난수에서 주 능력 상승은 한쪽 선수의 TW_SPLIT(12-13부터 75%), 다른 쪽도 크며, 한쪽만 하면 다른 쪽은 녹슨다 [이도류1127]',()=>{ fresh(); G.aiTruth=1; const base=playersOf(G.user).filter(q=>q.isP&&q.age<=21).sort((x,y)=>(y.pot-ovr(y))-(x.pot-ovr(x)))[0]||playersOf(G.user).find(q=>q.isP); base.pot=Math.max(base.pot,ovr(base)+12);
+  const run=m=>{ const p=JSON.parse(JSON.stringify(base)); TW1127(p,{m,v:40,pot:62}); const r0={...p.r}, s0=twOvr2(p); G.players[p.id]=p; try{ withRng(777,()=>develop(p)); } finally { G.players[base.id]=base; } return {p,r0,s0}; };
+  const A=run('one'), B=run('two'); let pos=0; for(const k in A.p.r){ const da=A.p.r[k]-A.r0[k], db=B.p.r[k]-B.r0[k]; if(da>.15){ pos++; ok(Math.abs(db-da*TW_SPLIT)<=.15,'나눠 먹기 '+k+' '+da+' '+db); } }
+  ok(ovr(B.p)-ovr({isP:true,r:B.r0})<=ovr(A.p)-ovr({isP:true,r:A.r0})+.01,'이도류 주 성장이 더 큼');
+  ok(twOvr2(B.p)>B.s0,'이도류 다른 쪽이 자라지 않음 '+B.s0+'→'+twOvr2(B.p)); ok(twOvr2(A.p)<A.s0,'한쪽 선수의 다른 쪽이 녹슬지 않음 '+A.s0+'→'+twOvr2(A.p)); });
+T('[이도류 12-13] 투타겸업은 현재·잠재력 모두 높은 특급 아마추어만, 다른 쪽도 강하게. 생성은 주 난수를 쓰지 않는다 [이도류1213]',()=>{ fresh(); G.aiTruth=1; const c0=__rngCalls(); const n=twGenClass(G.draftClass); ok(__rngCalls()===c0,'생성이 주 난수를 씀');
+  const el=G.draftClass.map(id=>G.players[id]).filter(p=>p&&p.prospect&&ovr(p)>=TW_GEN_OVR&&p.pot>=TW_GEN_POT).length; ok(n<=el,'특급 후보보다 많음 '+n+'/'+el);
+  for(const id of G.twIds||[]){ const p=G.players[id]; ok(ovr(p)>=TW_GEN_OVR&&p.pot>=TW_GEN_POT,'특급이 아닌 투타겸업 '+ovr(p).toFixed(1)+'/'+p.pot); ok(p.tw.pot>=p.pot-12,'다른 쪽 잠재력이 너무 낮음 '+p.tw.pot+'/'+p.pot); }
+  const p=G.draftClass.map(id=>G.players[id]).find(q=>q&&q.prospect&&!q.tw&&!q.foreign&&q.isP); p.pot=TW_GEN_POT-.1; ok(twGenClass([p.id])===0&&!p.tw,'잠재력 미달인데 생성'); });
+T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌릴 수 없고 이도류로는 못 간다. AI도 같은 규칙(1월 10일 twRule) [이도류1213]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); G.aiTruth=1;
+  const d=depth(G.user), p=d.sp[d.sp.length-1]; TW1127(p,{m:'two',v:62,pot:66}); ok(twCanSwitch(p)&&twSwTo(p).join()==='P,B','이도류 전환 대상 '+twSwTo(p));
+  ok(/투수나 타자/.test(twSwitch(p.id,'two')),'이도류로 전환됨'); const c0=__rngCalls(); ok(twSwitch(p.id,'B').includes('타자'),'시즌 중 전환'); ok(__rngCalls()===c0,'전환이 주 난수를 씀');
+  ok(!p.isP&&p.tw.m==='one'&&p.tw.sw===G.year&&!twCanSwitch(p)&&!twSwTo(p).length,'전환 상태 '+JSON.stringify([p.isP,p.tw.m,p.tw.sw]));
+  ok(/한 번만/.test(twSwitch(p.id,'P'))&&!p.isP,'되돌리기 허용됨'); ok(!depth(G.user).sp.includes(p),'타자가 선발진에 남음');
+  simTo(()=>G.day>=G.cal.open+12); ok(!p.isP&&p.r.con!=null,'며칠 뒤 상태');
+  const ai=G.teams.find(t=>t.id!==G.user).id, q=playersOf(ai).find(x=>x.isP&&!x.foreign&&!x.tw); TW1127(q,{m:'one',v:70,pot:74}); q.pot=Math.min(q.pot,50); ok(twRule(q)==='B','준비: 규칙이 타자');
+  G.day=KD(1,10); twDaily(); ok(!q.isP&&q.tw.sw===G.year&&!twCanSwitch(q),'AI 1월 10일 전환');
+  q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
+  const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
+
+T('[스폰서 12-13] 업종 20개 이상·업종당 가상 회사 8개 이상, 실제 기업 이름 없음, 시작 계약은 예전 목록 그대로이고 새 제안은 덜 쓰인 이름부터 같은 구단 연속 없이 고르며 본 난수는 그대로다',()=>{
+  const inds=Object.keys(SPON_CO2), all=Object.values(SPON_CO2).flat(); ok(inds.length>=20,'업종 수 '+inds.length); ok(inds.every(k=>SPON_CO2[k].length>=8),'8개 미만 업종: '+inds.filter(k=>SPON_CO2[k].length<8));
+  ok(new Set(all).size===all.length,'같은 이름이 두 업종에 있음'); ok(Object.values(SPON_IND2).flat().every(k=>SPON_CO2[k]),'자리 업종에 이름 목록 없음'); ok(Object.keys(SPON_IND2).sort().join()===Object.keys(SPON_SLOT).sort().join(),'자리 목록이 다름');
+  const REAL=['삼성','현대','LG','SK','롯데','한화','두산','기아','신한','국민','우리은행','하나','농협','KT','CJ','넥슨','넷마블','엔씨','오뚜기','농심','빙그레','해태','하이트','진로','GS','교보','메리츠','쿠팡','카카오','네이버','배민','이마트','홈플러스','대한항공','아시아나','셀트리온','유한','종근당','한미','대웅','코웨이','아모레','교촌','스타벅스','이디야','다이소','휠라','프로스펙스','금호','넥센','한국타이어','대우','포스코','키움','NC','SSG','KIA','한라','대명','라운드원','하나투어','모두투어','야놀자','토스','당근','한솥','파리바게','뚜레쥬르','맘스터치','미래에셋','한샘','쿠쿠','위니아','풀무원','동원','크라운','웅진','대교','에뛰드','미샤','진에어','티웨이','이스타'];
+  const bad=all.filter(n=>REAL.some(r=>n.includes(r))); ok(!bad.length,'실제 기업과 겹치는 이름: '+bad);
+  fresh(); const S=sponInit(); const legacy=new Set(Object.values(SPON_CO).flat()); ok(Object.values(S.c).every(c=>legacy.has(c.co)),'새 게임 시작 계약이 예전 목록 밖');
+  G.day=G.cal.open-20; const r0=__rngCalls(), s0=__rngState(); const q=sponPickCo('fence',S); ok(q&&SPON_CO2[q.ind].includes(q.co)&&SPON_IND2.fence.includes(q.ind),'고른 이름이 자리 업종 밖'); ok(__rngCalls()===r0&&__rngState()===s0,'이름 고르기가 본 난수를 씀');
+  const c1=__rngCalls(); sponMake('fence'); const c2=__rngCalls(); WORLD_BUILD++; try{ sponMake('fence'); }finally{ WORLD_BUILD--; } ok(__rngCalls()-c2===c2-c1,'새 규칙에서 본 난수 호출 수가 바뀜 '+(c2-c1)+' vs '+(__rngCalls()-c2));
+  S.c.fence={slot:'fence',co:'맑은맥주',ind:'주류',y0:G.year,until:G.year}; S.hist.push({slot:'fence',co:'톡톡음료',ind:'음료'}); S.off=[{slot:'fence',co:'바삭치킨',exp:G.day+5}];
+  const seen=new Set(); for(let d=0;d<60;d++){ G.day++; const x=sponPickCo('fence',S); ok(!['맑은맥주','톡톡음료','바삭치킨'].includes(x.co),'지금·직전 스폰서나 이미 제안한 회사를 다시 고름: '+x.co); seen.add(x.co); }
+  ok(seen.size>=30,'제안 이름이 다양하지 않음 '+seen.size);
+  const pool=SPON_IND2.back.flatMap(k=>SPON_CO2[k]), keep=pool[7]; S.c={}; S.off=[]; S.hist=pool.filter(n=>n!==keep).map(co=>({slot:'helmet',co}));
+  for(let d=0;d<5;d++){ G.day++; ok(sponPickCo('back',S).co===keep,'리그에서 덜 쓰인 이름을 먼저 고르지 않음'); }
+  const S2=G.sponT=G.sponT||{}; S2[3]={c:{},off:[],hist:[{slot:'back',co:keep}],nid:1}; S.hist.push({slot:'helmet',co:pool[0]}); const u=sponUse(); ok(u[keep]===1&&u[pool[0]]===2,'떠난 구단 장부까지 사용 횟수에 넣지 않음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
