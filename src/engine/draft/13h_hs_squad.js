@@ -44,6 +44,8 @@ const hsqMembers=n=>hsqMembersAll()[n]||[];
 /* squad count without the 26..48 display clamp of hsdSquad (review 12-06: the clamp hid overflow) */
 function hsqSquadRaw(n){ return hsiSquadN(n,hsqMembers(n).length); } /* 12-06h: default members follow the intake quota (13i) */
 const hsqRoom=n=>hsqSquadRaw(n)<HSQ_SQ_MAX;
+/* cafe 12-13: the squad count split into what the 부원 tab lists: named members, default (일반) members from amFill, and the unnamed bench the count formula adds; named+fill+bench === hsqSquadRaw(n) */
+function hsqSquadParts(n){ const named=hsqMembers(n), fill=amFill(n,G.year,'hs',amLvOf(n)), tot=hsqSquadRaw(n); return {named,fill,bench:Math.max(0,tot-named.length-fill.length),tot}; }
 /* ---------- player state ---------- */
 function hsqInit(id){ const b=Math.round(50+hsqU('acB',id)*35); return {ac:b,acB:b,md:Math.round(50+hsqU('md',id)*20),ly:Math.round(40+hsqU('ly',id)*25),fo:''}; }
 function hsqPeek(id){ const H=G.hsq; return (H&&H.p[id])||hsqInit(id); }

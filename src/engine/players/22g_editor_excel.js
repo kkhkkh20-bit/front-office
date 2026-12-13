@@ -305,7 +305,7 @@ function exlWorkbook(template=false,playersOnly=false){
     const clubs=template?[{disp:'은하 여우',abbr:'은하',city:'별마루',stad:'별마루 구장',cap:18000,c1:'#215381',c2:'#EFCA72',parent:'은하정밀'}]:G.teams.map(exlClubCells);
     const stats=[], staff=[];
     if(!template){
-      const roster=[...players,...Object.values(G.arch||{}).map(a=>archP(a))];
+      const roster=[...players,...Object.values(G.arch||{}).filter(a=>a&&!G.players[a.id]).map(a=>archP(a))]; /* season-sweep 12-13: a player who left and came back (foreign returnee) keeps his archive entry; the live record already has those seasons, like every other G.arch reader */
       for(const p of roster){
         for(const [h,q] of twRowsBoth(p)){
           if(!['1군','퓨처스'].includes(h.lvl))continue;
