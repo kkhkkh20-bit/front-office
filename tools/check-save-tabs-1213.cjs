@@ -1,7 +1,7 @@
 /* A second tab commits a new IndexedDB body while the first tab has the slot list open.
    A card must keep its own destination even when the old body is no longer cached. */
 const assert=require('node:assert/strict');
-const path=require('node:path');
+const path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
@@ -66,6 +66,75 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       const state=await first.evaluate(()=>[curSlot(),G.slotProbe,meta().active,UI.slotMsg||'',UI.confLoad?.key]);
       assert.deepEqual(state.slice(0,3),[1,'newer',1],JSON.stringify(state));
       assert.equal(await first.evaluate(()=>unpack(sbGet(2)).slotProbe),'other');
+      // A warning seen before leaving the title must not count as consent after returning.
+      await first.evaluate(async()=>{if(!await saveCurrentConfirmed())throw Error(SAVE_ERR);});
+      await second.evaluate(async()=>{
+        const prev=await sbCommitted(1),g=unpack(prev.body);g.slotProbe='latest';g.day++;
+        if(!await writeSlotConfirmed(1,packJ(JSON.stringify(g)),slotInfoOf(g),prev.info.rev,{forceIDB:true,body:prev.body}))throw Error(SAVE_ERR);
+      });
+      await first.evaluate(()=>{G.slotProbe='unsaved';G.day+=2;A.toTitle();});
+      await first.waitForFunction(()=>UI.title&&SAVE_CONFL);
+      const attempt=()=>first.evaluate(async()=>{
+        const ok=await A.tsCont(1);
+        return [ok,UI.title,G.slotProbe,!!UI.confLoad,/한 번 더/.test(UI.slotMsg||'')];
+      });
+      const warned=[false,true,'unsaved',true,true];
+      await first.locator('.fb-title [data-a=tsGo][data-v=mode]').click();
+      assert.deepEqual(await first.evaluate(()=>[UI.sstep,G.slotProbe,!!UI.confDrop,/한 번 더/.test(UI.slotMsg)]),
+        ['main','unsaved',true,true],'the main New Game button must also protect the unsaved tab');
+      assert.deepEqual(await attempt(),warned,'first click must warn about the unsaved tab');
+      const message=first.locator('.fb-title .note');
+      await message.waitFor({state:'visible'});
+      const fit=await message.evaluate(e=>{
+        const b=e.getBoundingClientRect();
+        const toasts=[...document.querySelectorAll('#toast.on')];
+        const viewport=document.scrollingElement;
+        return b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1&&
+          viewport.scrollWidth<=innerWidth+1&&(innerWidth<700||viewport.scrollHeight<=innerHeight+1)&&
+          !toasts.some(t=>{const r=t.getBoundingClientRect();return r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top;});
+      });
+      if(process.env.SHOT_DIR){
+        fs.mkdirSync(process.env.SHOT_DIR,{recursive:true});
+        await first.screenshot({path:path.join(process.env.SHOT_DIR,'save-conflict-'+width+'.png')});
+      }
+      assert(fit,'the discard warning must be visible');
+      const alert=first.locator('#save-status [role=alert]');
+      assert.match(await alert.innerText(),/저장 충돌/);
+      assert.equal(await alert.locator('[data-a="rpClean"],[data-a="saveRetry"]').count(),0);
+      const [file]=await Promise.all([first.waitForEvent('download'),alert.locator('[data-a="expFile"]').click()]);
+      const text=await fs.promises.readFile(await file.path(),'utf8');
+      const exported=await first.evaluate(async code=>{
+        const backup=JSON.parse(LZString.decompressFromBase64(code));
+        return [backup.slotProbe,backup.day===G.day,unpack((await sbCommitted(1)).body).slotProbe,!!UI.confLoad];
+      },text);
+      await file.delete();
+      assert.deepEqual(exported,['unsaved',true,'latest',false],'export keeps both games and cancels confirmation');
+      assert.deepEqual(await attempt(),warned);
+      await alert.locator('[data-a="slotCopy"]').click();
+      await first.waitForFunction(()=>/슬롯 3에 .*따로 저장했습니다/.test(UI.slotMsg||''));
+      const copies=await first.evaluate(async()=>{
+        const probes=[];
+        for(const n of [1,2,3])probes.push(unpack((await sbCommitted(n)).body)?.slotProbe);
+        return [curSlot(),G.slotProbe,meta().active,...probes];
+      });
+      assert.deepEqual(copies,[1,'unsaved',1,'latest','other','unsaved'],'separate copy must preserve both occupied slots and current game');
+      assert.deepEqual(await attempt(),warned);
+      await first.locator('.fb-title [data-a=tsGo][data-v=slots]').click();
+      await first.locator('input[data-a=impFile]').first().setInputFiles({
+        name:'slot-backup.txt',mimeType:'text/plain',buffer:Buffer.from(text)
+      });
+      const dialog=first.locator('#cfm [role=dialog]');
+      await dialog.waitFor({state:'visible'});
+      assert.match(await dialog.innerText(),/미저장 진행을 닫고 가져올까요/);
+      await dialog.locator('[data-a=cfmNo]').click();
+      await first.waitForFunction(()=>!UI.cfm);
+      assert.deepEqual(await first.evaluate(()=>[curSlot(),G.slotProbe,meta().active,slotUsed(4,meta())]),
+        [1,'unsaved',1,false],'cancelling an import must preserve the active game and leave slot 4 empty');
+      await first.evaluate(()=>A.tsGo('main'));
+      assert.deepEqual(await attempt(),warned,'leaving and returning requires a new warning');
+      assert.deepEqual((await attempt()).slice(0,4),[true,false,'latest',false],'a deliberate second click resumes the committed game');
+      assert.deepEqual(await first.evaluate(()=>[SAVE_CONFL,SAVE_ERR,!!document.querySelector('#save-status [role=alert]')]),
+        [false,'',false],'opening the committed game must clear its retired conflict alert');
       assert.deepEqual(errors,[]);
       console.log(width+'×'+height+' PASS latest selected save across tabs');
       await context.close();

@@ -130,7 +130,8 @@ async function rpCommitRestore(k,source,over){
       if(!rpSourceSame(source))return rpMessage('복원을 기다리는 사이 진행이 바뀌었습니다. 다시 골라 주세요.');
     }
     const opt=over?{slot:source.slot,rev:SLOT_REV,body:sbGet(source.slot)}:{empty:true};
-    const ok=await importText(JSON.stringify(r.g),undefined,opt);
+    // The exact active game was just backed up and rechecked above.
+    const ok=await importText(JSON.stringify(r.g),undefined,{...opt,progressKept:!!source.g});
     if(ok)UI.impMsg='';
     UI.rpMsg=ok?`${r.x.date} 시점을 슬롯 ${curSlot()}에 복원했습니다.${source.g?' 복원 전 진행은 복원 지점에 남아 있습니다.':''}`:(UI.impMsg||'복원하지 못했습니다.');
     render();

@@ -69,8 +69,13 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   scnPick(v){ UI.scnSel=v&&SCN[v]?v:null; render(); window.scrollTo(0,0); }, /* scenario-first (12-12): pick the story, then a club that fits it */
   scnClub(v){ const id=UI.scnSel, tid=+v, P=UI.world&&UI.world.scnPick; if(!id||!SCN[id]||!P||!scnFit(id,tid,P))return; UI.smode="take"; UI.scn=id; UI.weakS=false; UI.shuffleS=false; UI.pickT=tid; UI.gp=UI.gp||gpDefault(); UI.gpMsg=""; UI.sstep="prof"; render(); window.scrollTo(0,0); },
   smode(v){ UI.scn=null; if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
-  tsGo(v){ if(v!=='prof'&&v!=='scn')UI.scn=null; if(UI.patchStart&&(v==='main'||v==='mode')){UI.world=UI.patchStart.original;UI.worldJ=UI.patchStart.originalJ;UI.patchStart=null;} if(UI.rsStart&&(v==='main'||v==='mode'||v==='roster'))rsRestore(); if(v==='main'||v==='mode')rsClear(); UI.sstep=v; if(v==='main'||v==='slots'){ UI.newSlot=null; UI.newSlotStamp=null; } if(v==='main')UI.slotMsg=''; render(); window.scrollTo(0,0); },
-  toTitle(){ if(G&&!saveOK()){ toast(`지금 게임(${dstr(G.day)})을 저장하지 못해 처음 화면으로 가지 않았습니다. 그대로 닫으면 마지막 저장 이후 진행이 사라집니다. ${SAVE_ERR||''}`.trim(),{error:true}); return; } if(saveHold(()=>A.toTitle(),'처음 화면으로 가지'))return; /* 보조 저장소에 쓰는 중이면 확정을 기다린다(외부 검수 11-17) */ /* 검수 11-07 */ closeSheets(); UI.slotMsg=''; UI.title=true; UI.sstep='main'; render(); window.scrollTo(0,0); },
+  tsGo(v){
+    if(v==='mode'&&(UI.sstep||'main')==='main'&&G&&SAVE_CONFL&&!confDrop('title-new'))return false;
+    slotPromptClear();
+    if(v!=='prof'&&v!=='scn')UI.scn=null; if(UI.patchStart&&(v==='main'||v==='mode')){UI.world=UI.patchStart.original;UI.worldJ=UI.patchStart.originalJ;UI.patchStart=null;} if(UI.rsStart&&(v==='main'||v==='mode'||v==='roster'))rsRestore(); if(v==='main'||v==='mode')rsClear(); UI.sstep=v; if(v==='main'||v==='slots'){ UI.newSlot=null; UI.newSlotStamp=null; } if(v==='main')UI.slotMsg=''; render(); window.scrollTo(0,0); },
+  toTitle(){ if(G&&!saveOK()){ toast(`지금 게임(${dstr(G.day)})을 저장하지 못해 처음 화면으로 가지 않았습니다. 그대로 닫으면 마지막 저장 이후 진행이 사라집니다. ${SAVE_ERR||''}`.trim(),{error:true}); return; } if(saveHold(()=>A.toTitle(),'처음 화면으로 가지'))return; /* 보조 저장소에 쓰는 중이면 확정을 기다린다(외부 검수 11-17) */ /* 검수 11-07 */ closeSheets(); slotPromptClear();
+    if(SAVE_CONFL)document.querySelector?.('#toast.toast-error')?.classList.remove('on');
+    UI.slotMsg=''; UI.title=true; UI.sstep='main'; render(); window.scrollTo(0,0); },
   async tsCont(v){
     const m=meta(), n=SLOT_IDS.includes(+v)?+v:titleResumeSlot(m);
     if(n==null){UI.slotMsg='이어 할 저장이 없습니다.';render();return false;}
@@ -78,7 +83,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
       UI.slotMsg='다른 탭에서 이 슬롯을 저장하거나 삭제하는 중입니다. 잠시 뒤 다시 시도하세요.';render();return false;
     }
     if(m.slots[n]?.lock)return A.slotLoadNew(n);
-    if(slotIsLive(n,m)){UI.newSlot=null;UI.newSlotStamp=null;UI.title=false;render();return true;}
+    if(slotIsLive(n,m)){slotPromptClear();UI.newSlot=null;UI.newSlotStamp=null;UI.title=false;render();return true;}
     return A.slotLoad(n);
   },
   fdPick(v){ const pk0=G.fd&&G.fd.picks[G.fd.cur]; const id=+v; const n0=G.fd?G.fd.cur+1:0; const g0=fdGrade(G.players[id]); const r=fdPick(id); UI.sheet=null; renderSheet(); if(!r&&pk0){ dlFeedAdd('fd',pk0,id); UI.rev=revMake(id,pk0,n0); if(UI.rev&&g0)UI.rev.g0=g0.g; } UI.fdMsg=r; save(); render(); },

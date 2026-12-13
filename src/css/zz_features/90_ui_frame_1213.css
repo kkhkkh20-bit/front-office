@@ -57,7 +57,7 @@
 #toast{background:var(--panel3,#26323e)!important;border:1px solid var(--fr-line2)!important;border-left-width:1px!important;border-radius:var(--r)!important;box-shadow:0 6px 18px #0008!important;font-size:var(--fs-body)!important;padding:6px 10px!important}
 #toast::before{content:"✓";display:inline-grid;place-items:center;width:var(--h-icon);height:var(--h-icon);margin-right:8px;border-radius:50%;border:1px solid var(--fr-line2);background:var(--panel,#161d25);color:var(--good,#4cc27a);font-size:var(--fs-ctl);vertical-align:-3px}
 #toast.toast-error{width:max-content;max-width:min(44rem,calc(100% - 32px));overflow-wrap:anywhere}
-#toast.toast-error::before{content:"!";color:var(--bad,#ff7b72)}
+#toast.toast-error::before{content:"!";color:#371818;background:#ffb4aa;font-weight:700}
 
 /* Phone bottom bar: flat, active = lighter cell + white text, no coloured line. */
 @media (max-width:699px){
@@ -201,3 +201,11 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 .save-warning{font-size:var(--fs-body);overflow-wrap:anywhere}
 .save-warning>.wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .save-warning p{margin:0}
+.save-conflict>.wrap{gap:6px 12px}
+.save-conflict .row{flex-wrap:wrap}
+/* The title and a preceding alert share the viewport, including on a phone. */
+#app:has(>#save-status:not(:empty)+.fb-title){display:flex;flex-direction:column;min-height:calc(100svh / var(--z,1))}
+#save-status:not(:empty)+.fb-title{flex:1;min-height:auto;padding-top:calc(20px + env(safe-area-inset-top))}
+#save-status:not(:empty)+.fb-title .fb-wordmark{max-width:420px}
+#save-status:not(:empty)+.fb-title .fb-brand{margin-bottom:16px}
+.fb-title-content>.note{margin-top:10px;overflow-wrap:anywhere}

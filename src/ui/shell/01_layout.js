@@ -118,6 +118,13 @@ function draftTop(){ const d=G.draft, pk=d.picks[d.cur], mine=pk.tid===G.user, o
 function draftGo(){ const mine=G.draft.picks[G.draft.cur].tid===G.user, on=!!(UI.dl&&UI.dl.on);
   return `<div class="goset">${mine?'<button class="continue" data-a="autoPick" title="스카우트 추천 지명"><span class="cl"><b>추천 지명</b><i>스카우트 추천</i></span></button>':`<button class="continue" data-a="advDraft" ${on?'disabled':''}><span class="cl"><b>${on?'지명 중…':'지명 보기'}</b><i>다른 구단</i></span></button>`}</div>`; }
 function saveStatusBody(){
+  if(G&&SAVE_CONFL){
+    const m=meta(),free=SLOT_IDS.some(n=>!slotUsed(n,m));
+    return `<div class="blk gut save-warning save-conflict" role="alert"><div class="wrap">
+      <div><b>저장 충돌</b> 다른 탭에서 슬롯 ${curSlot()}에 먼저 저장했습니다. 이 탭의 ${esc(dstr(G.day))} 진행은 해당 슬롯에 자동 저장되지 않습니다.</div>
+      <div class="row">${free?'<button class="btn small" data-a="slotCopy">빈 슬롯에 따로 저장</button>':''}<button class="btn small" data-a="expFile">파일로 내보내기</button></div>
+    </div></div>`;
+  }
   if(!SAVE_ERR)return '';
   const retry=G&&!UI.title?'<button class="btn small" data-a="expFile">파일로 내보내기</button><button class="btn small" data-a="saveRetry">다시 저장</button>':'';
   return `<div class="blk gut save-warning" role="alert"><div class="wrap">
@@ -160,9 +167,9 @@ function unempCfg(){ return patchCard()+`<section class="card"><div class="row b
 function anySave(){ try{ return contSlot()!=null; }catch(e){ return false; } }
 function slotsCard(start){ const m=meta(); const used=SLOT_IDS.reduce((a,n)=>a+slotSize(n),0); const has={}; for(const n of SLOT_IDS)has[n]=slotCanOpen(n,m); const sv=n=>has[n]?(m.slots[n]||{name:'(목록 정보 없음)',y:''}):m.slots[n]?Object.assign({},m.slots[n],{nobody:1}):null; /* 목록과 본문이 어긋나도 칸은 사용 중으로 센다: 새 게임·복사가 쓰는 slotUsed와 같은 기준(검수 11-07, 11-09 #13) */
   const rows=SLOT_IDS.filter(n=>sv(n)||n===SLOT_IDS.find(k=>!sv(k))||UI.slotAll).map(n=>{ const s=sv(n); const cur=G&&curSlot()===n; /* 이 탭이 연 슬롯만 진행 중(검수 11-07: 다른 탭이 바꾼 활성 기록을 따르면 진행 중 슬롯에 삭제 버튼) */
-    const B=[['slotCopy',`${s&&cur?`<button class="btn small" data-a="slotCopy" title="지금 진행 상황을 빈 슬롯에 따로 저장해 둡니다. 계속 진행하는 곳은 이 슬롯입니다">빈 슬롯에 따로 저장</button>`:''}`],['slotLoad',`${s&&cur&&SAVE_CONFL&&has[n]?`<button class="btn small" data-a="slotLoad" data-v="${n}" title="다른 탭이 저장한 최신 진행을 엽니다">최신 저장 다시 열기</button>`:''}`],['slotLoad',`${s&&!cur&&has[n]&&!s.lock?`<button class="btn small primary" data-a="slotLoad" data-v="${n}" title="이 슬롯을 열고 앞으로의 자동 저장도 이 슬롯에 합니다">이 슬롯에 이어서 저장</button>`:''}`],['slotLoadNew',`${s&&!cur&&has[n]?`<button class="btn small${s.lock?' primary':''}" data-a="slotLoadNew" data-v="${n}" title="이 슬롯은 그대로 두고, 빈 슬롯에 사본을 만들어 그 사본으로 이어 합니다">새 슬롯에 이어하기</button>`:''}`],['slotLock',`${s&&!cur&&has[n]?`<button class="btn small" data-a="slotLock" data-v="${n}" title="보관한 슬롯은 자동 저장·덮어쓰기·삭제로 바뀌지 않습니다">${s.lock?'보관 풀기':'보관'}</button>`:''}`],['slotOver',`${s&&!cur&&!start&&G&&curSlot()!=null&&!s.lock?`<button class="btn small${UI.overAsk?.n===n?' danger':''}" data-a="slotOver" data-v="${n}" title="지금 진행을 이 슬롯에 덮어 저장합니다. 계속 진행하는 곳은 지금 슬롯입니다">${UI.overAsk?.n===n?'한 번 더 눌러 덮어쓰기':'여기에 덮어 저장'}</button>`:''}`],['slotNew',`${start&&!s?.lock?`<button class="btn small" data-a="slotNew" data-v="${n}">${s?'덮어쓰고 새 게임':'새 게임'}</button>`:''}`],['slotDel',`${s&&!cur&&!s.lock?`<button class="btn small danger" data-a="slotDel" data-v="${n}">삭제</button>`:''}`]].filter(x=>x[1]); /* 12-11 owner (UI reference mockup 10): one main action per slot, the rest under ⋯ */
+    const B=[['slotCopy',`${s&&cur?`<button class="btn small" data-a="slotCopy" title="지금 진행 상황을 빈 슬롯에 따로 저장해 둡니다. 계속 진행하는 곳은 이 슬롯입니다">빈 슬롯에 따로 저장</button>`:''}`],['slotLoad',`${s&&cur&&SAVE_CONFL&&has[n]?`<button class="btn small" data-a="slotLoad" data-v="${n}" title="다른 탭이 저장한 최신 진행을 엽니다">최신 저장 다시 열기</button>`:''}`],['slotLoad',`${s&&!cur&&has[n]&&!s.lock?`<button class="btn small primary" data-a="slotLoad" data-v="${n}" title="이 슬롯을 열고 앞으로의 자동 저장도 이 슬롯에 합니다">이 슬롯에 이어서 저장</button>`:''}`],['slotLoadNew',`${s&&!cur&&has[n]?`<button class="btn small${s.lock?' primary':''}" data-a="slotLoadNew" data-v="${n}" title="이 슬롯은 그대로 두고, 빈 슬롯에 사본을 만들어 그 사본으로 이어 합니다">새 슬롯에 이어하기</button>`:''}`],['slotLock',`${s&&!cur&&has[n]?`<button class="btn small" data-a="slotLock" data-v="${n}" title="보관한 슬롯은 자동 저장·덮어쓰기·삭제로 바뀌지 않습니다">${s.lock?'보관 풀기':'보관'}</button>`:''}`],['slotOver',`${s&&!cur&&!start&&G&&curSlot()!=null&&!s.lock?`<button class="btn small${slotPromptCurrent('overAsk')?.n===n?' danger':''}" data-a="slotOver" data-v="${n}" title="지금 진행을 이 슬롯에 덮어 저장합니다. 계속 진행하는 곳은 지금 슬롯입니다">${slotPromptCurrent('overAsk')?.n===n?'한 번 더 눌러 덮어쓰기':'여기에 덮어 저장'}</button>`:''}`],['slotNew',`${start&&!s?.lock?`<button class="btn small" data-a="slotNew" data-v="${n}">${s?'덮어쓰고 새 게임':'새 게임'}</button>`:''}`],['slotDel',`${s&&!cur&&!s.lock?`<button class="btn small danger" data-a="slotDel" data-v="${n}">삭제</button>`:''}`]].filter(x=>x[1]); /* 12-11 owner (UI reference mockup 10): one main action per slot, the rest under ⋯ */
     const open=start&&s&&has[n], main=start?(s?null:'slotNew'):(B.find(x=>x[0]===(cur?'slotCopy':s&&s.lock?'slotLoadNew':'slotLoad'))||B[0]||[])[0];
-    const rest=B.filter(x=>x[0]!==main&&(!open||x[0]!=='slotLoad'&&!(s.lock&&x[0]==='slotLoadNew'))), primary=open?`<button class="btn small primary" data-a="slotContinue" data-v="${n}" aria-label="슬롯 ${n} ${s.lock?'새 슬롯에 이어하기':'이어하기'}">${s.lock?'새 슬롯에 이어하기':'이어하기'}</button>`:(B.find(x=>x[0]===main)||['',''])[1], mo=!!(UI.svOpen&&UI.svOpen['s'+n])||UI.overAsk?.n===n;
+    const rest=B.filter(x=>x[0]!==main&&(!open||x[0]!=='slotLoad'&&!(s.lock&&x[0]==='slotLoadNew'))), primary=open?`<button class="btn small primary" data-a="slotContinue" data-v="${n}" aria-label="슬롯 ${n} ${s.lock?'새 슬롯에 이어하기':'이어하기'}">${s.lock?'새 슬롯에 이어하기':'이어하기'}</button>`:(B.find(x=>x[0]===main)||['',''])[1], mo=!!(UI.svOpen&&UI.svOpen['s'+n])||slotPromptCurrent('overAsk')?.n===n;
     return `<div class="slot${start?' save-slot':''} ${cur?'on':''}"${open?` data-continue-slot="${n}"`:''}><div><b>슬롯 ${n}${cur?' · 진행 중':''}</b><div class="small muted">${s&&s.nobody?`${esc(s.name||'')} · <b class="bad">저장 본문이 사라져 불러올 수 없습니다.</b> 삭제하거나 덮어 저장할 수 있습니다.`:s?`${esc(s.name||'')} · ${esc(s.date||s.y+'년')}${s.lock?' · <b>보관</b>':''}${s.over?' · 경질됨':''}${s.fail?' · <b class="bad">마지막 저장 실패(내보내기로 백업하세요)</b>':''} · ${slotSize(n)}KB${s.at?` · 저장 ${new Date(s.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:''}`:'비어 있음'}</div></div>
       <div class="row slot-act">${primary}${rest.length||s?`<details class="slot-more" data-sv="s${n}"${mo?' open':''}><summary aria-label="슬롯 ${n} 다른 작업" title="다른 작업">⋯</summary><div class="slot-menu">${s?`<input class="slot-memo" data-a="slotMemo" data-v="${n}" maxlength="30" placeholder="메모(예: 외국인 교체 전)" value="${esc(s.memo||'')}" aria-label="슬롯 ${n} 메모">`:''}${rest.map(x=>x[1]).join('')}</div></details>`:''}</div></div>`; }).join('');
   const filled=SLOT_IDS.filter(n=>sv(n)).length;
@@ -232,6 +239,23 @@ let _uiG; function uiSaveSync(){ if(_uiG===G)return; if(typeof foreign26Prepare=
   if(G&&Array.isArray(G.stops)&&Array.isArray(G.mail)){ const M=[...G.mail,...(G._mh||[])]; G.stops=G.stops.filter(x=>!(x&&/^m\d+$/.test(x.id||''))||M.some(m=>m.id===x.id)).map(x=>x&&x.id&&M.find(m=>m.id===x.id)||x); } } /* 저장하면 정지 알림이 원본 소식의 복사본이 된다: 원본으로 다시 잇고, 지워진 소식은 뺀다(검수 11-09zzc #25·#27) */
 /* to: 파일을 고른 시점의 대상({title,slot,g}). 읽는 사이 슬롯이 바뀌면 가져오지 않는다(검수 11-09: 다른 슬롯에 덮어씀) */
 /* 가져오기·슬롯 확인은 게임 객체와 진행 내용 모두에 귀속한다. 조회는 상태를 바꾸지 않는다. */
+/* Each warning belongs to one action, on one screen. A dismissed or
+   replaced message must never authorize discarding progress on a later click. */
+function slotPromptCurrent(kind){
+  const ask=UI[kind];
+  return ask&&ask.msg===UI.slotMsg?ask:null;
+}
+function slotPromptClear(){
+  for(const kind of ['confLoad','confDrop','delAsk','overAsk']){
+    if(slotPromptCurrent(kind))UI.slotMsg='';
+    UI[kind]=null;
+  }
+}
+function slotPrompt(kind,data,msg){
+  slotPromptClear();
+  UI[kind]={...data,msg};
+  UI.slotMsg=msg;
+}
 function saveActionSource(){ return {g:G,slot:curSlot(),rev:SLOT_REV,title:!!UI.title,j:G?prepG():null}; }
 function saveActionSame(s,withRev=true){ return !!s&&s.g===G&&s.slot===curSlot()&&s.title===!!UI.title&&(!withRev||s.rev===SLOT_REV)&&s.j===(G?prepG():null); }
 /* 복원은 동기 구간에서만 임시 G로 검증한다. 저장을 기다리는 동안 화면과 G는 원래 게임이다. */
@@ -239,8 +263,15 @@ function savePrepareGame(g){ const old=G,stage=_saveGStage; try{_saveGStage=true
 function saveOpenGame(g,n,m){ const old=G;try{G=old;closeSheets();}finally{G=g;}CUR_SLOT=n;slotRevSync(n,m);delete SLOT_BAD[n];delete SLOT_BAD_AT[n];try{worldReset();syncMinSal();}catch(e){}uiSaveSync();svMark();UI.newSlot=null;UI.newSlotStamp=null;UI.overAsk=null;UI.confLoad=null;UI.title=false;UI.sstep='main';UI.tab='inbox';UI._ibFirst=true; }
 async function saveCanLeave(source,key){
  if(G&&!meta().slots[source.slot]?.lock&&!(source.j!=null&&svFp(source.j)===_svJ&&_svN===source.slot&&!SAVE_CONFL)){const ok=await saveCurrentConfirmed();if(!saveActionSame(source,false)){UI.slotMsg='저장을 기다리는 사이 게임이 바뀌어 옮기지 않았습니다.';render();return false;}if(!ok&&!SAVE_CONFL){UI.slotMsg=`지금 게임을 저장하지 못해 옮기지 않았습니다. ${SAVE_ERR||''}`.trim();render();return false;}}
- if(G&&SAVE_CONFL){const ask=UI.confLoad;if(!ask||ask.key!==key||!saveActionSame(ask.source)){UI.confLoad={key,source:saveActionSource()};UI.slotMsg=`이 탭의 진행(${dstr(G.day)})은 다른 탭과 겹쳐 저장되지 않았습니다. 열면 이 진행은 사라집니다. 남기려면 먼저 "빈 슬롯에 따로 저장"을 누르세요. 그래도 열려면 한 번 더 누르세요.`;render();return false;}}
- UI.confLoad=null;return true;
+ if(G&&SAVE_CONFL){
+   const ask=slotPromptCurrent('confLoad');
+   if(!ask||ask.key!==key||!saveActionSame(ask.source)){
+     slotPrompt('confLoad',{key,source:saveActionSource()},`열면 이 탭의 미저장 진행(${dstr(G.day)})이 사라집니다. 남기려면 먼저 파일로 내보내세요. 그래도 열려면 한 번 더 누르세요.`);
+     render();
+     return false;
+   }
+ }
+ slotPromptClear();return true;
 }
 async function importText(t,to,opt={}){
  if(opt.valid&&!opt.valid())return false;
@@ -248,7 +279,7 @@ async function importText(t,to,opt={}){
  if(t[0]==='{'){try{g=JSON.parse(t);}catch(e){}}
  else for(const v of [t,t.replace(/[\r\n\t]/g,''),t.replace(/\s+/g,''),t.replace(/[\r\n\t]/g,'').replace(/ /g,'+')]){try{const j=LZString.decompressFromBase64(v);if(j){g=JSON.parse(j);break;}}catch(e){}}
  try{if(typeof svcOpen==='function')g=svcOpen(g);}catch(e){g=null;} /* 12-12: cloud copies carry the packed column layout (00z_save_pack) */
- const fail=msg=>{UI.impMsg=msg;try{toast(msg);}catch(e){}render();return false;};
+ const fail=msg=>{UI.impMsg=msg;try{toast(msg,{error:true});}catch(e){}render();return false;};
  if(!g||g.ver!==4||!Array.isArray(g.teams)||!g.players)return fail('저장 파일을 읽지 못했습니다. 게임에서 내보낸 .txt 또는 .json 파일인지 확인해 주세요.');
  const bad=saveCheck(g);if(bad)return fail(`백업의 ${bad}이(가) 없거나 손상돼 가져오지 않았습니다. 기존 세이브와 진행 중인 게임은 그대로입니다.`);
  if(to&&(to.title!==!!UI.title||to.g!==G||(!to.title&&to.slot!==curSlot())||to.rev!=null&&to.rev!==SLOT_REV||to.j!=null&&to.j!==prepG()))return fail('파일을 읽는 사이 슬롯(게임)이 바뀌어 가져오지 않았습니다. 가져올 곳에서 파일을 다시 골라 주세요.');
@@ -262,6 +293,18 @@ async function importText(t,to,opt={}){
  if(sbFlag(meta(),slot)&&!await sbRefresh([slot]))return fail(`슬롯 ${slot}의 최신 저장을 읽지 못해 가져오지 않았습니다.`);
  if(opt.valid&&!opt.valid())return false;
  if(!saveActionSame(source,false))return fail('슬롯(게임)이 바뀌어 가져오지 않았습니다. 다시 골라 주세요.');
+ // Loading an imported game also closes the current one, even with an empty destination.
+ if(G&&SAVE_CONFL&&!opt.progressKept){
+   slotPromptClear();
+   const accepted=await new Promise(resolve=>saveConfirm({
+     subj:'미저장 진행을 닫고 가져올까요?',
+     lines:[`다른 탭과 겹쳐 저장되지 않은 진행이 있습니다. · 슬롯 ${source.slot} · ${dstr(G.day)}`],
+     warn:`슬롯 ${slot}에 백업을 가져오면 이 탭의 미저장 진행은 사라집니다. 남기려면 취소한 뒤 먼저 파일로 내보내세요.`,
+     ok:'진행을 닫고 가져오기',noGo:()=>resolve(false)
+   },()=>resolve(true)));
+   if(!accepted||opt.valid&&!opt.valid())return false;
+   if(!saveActionSame(source))return fail('확인하는 사이 진행이 바뀌어 가져오지 않았습니다. 다시 선택해 주세요.');
+ }
  let prepared;try{prepared=savePrepareGame(g);}catch(e){return fail('저장 데이터를 복원하지 못했습니다. 기존 게임은 유지했습니다.');}
  UI.impMsg='저장소에 기록하는 중입니다. 완료될 때까지 기다려 주세요.';render();const liveBeforeWrite=JSON.stringify(G);
  const ok=await writeSlotConfirmed(slot,prepared.data,prepared.info,exp,{replace:true,body:expected,activate:true,...(opt.valid?{valid:opt.valid}:{})});
@@ -384,7 +427,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const cs=tit
         
         ${cupEventOn()?CUP_HOF_BTN:''}
         <button class="fb-button" data-a="tsGo" data-v="settings"><b>설정</b></button>
-      </nav>${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)}</div>`:''}
+      </nav>${UI.slotMsg?`<div class="note" role="alert">${esc(UI.slotMsg)}</div>`:''}
       ${inFrame()&&isIOS()?`<p class="small ts-warn">Safari에서는 설정의 '파일로 내보내기'로 가끔 백업해 두세요. <a href="${esc(location.href)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`:''}
       </div><div><footer class="fb-footer"><span>프런트야구 <i>v${GAME_VER}</i></span><button class="lnk" data-a="tsGo" data-v="patch">패치 노트</button><a class="lnk fb-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(22)}<span>공식 카페</span></a></footer><p class="fb-legal">가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.</p></div></main>`; }
   if(st==='fopatch')return patchTitleView();
