@@ -71,7 +71,7 @@ const BX_RPO=.8, BX_KR=.8, BX_HR=.2, BX_CSR=.65; /* runs: out instead of a hit, 
    per-player spread left after the fielder's def/spd ratings equals the binomial noise of the chances, and teammates at the same
    position do not move together. The raw excess is wide because the simulated catch rate moves ~2-3% per 10 rating points, so it is
    converted here with one factor per position (raw spread of regulars -> a real-league spread). One factor per position keeps every
-   position's league sum at 0. WAR still takes the raw runs (dzSeason(h,true)): it feeds club, salary and award decisions. */
+   position's league sum at 0. WAR takes DRS since war-drs 12-12 (02_records warFieldRuns); seasons without DRS counters keep the raw runs (dzSeason(h,true)). */
 const BX_OAA_K={'1B':.55,'2B':.85,'3B':.58,SS:.8,LF:.72,CF:.85,RF:.62}, BX_OAA_K0=.8;
 /* DRS run values (12-12, tuned on 3 seeds x 1 season, docs/claude/drs-1212.md): range factor per position (BX_OAA_K x1.35), runs per error over the
    league rate, per double play over the league rate, and the share of the FRV arm runs. Best fielder per season +16 to +17, median regular |DRS| 4.6 */

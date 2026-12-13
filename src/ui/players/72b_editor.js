@@ -55,7 +55,7 @@ function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small mut
     <label>던지는 손${edrSel('th',p.th,EDR_TH.map(x=>[x,x]))}</label>${p.isP?'':`<label>치는 손${edrSel('bt',p.bt,EDR_BT.map(x=>[x,x]))}</label><label>주 포지션${edrSel('pos',p.pos,EDR_POS.map(k=>[k,POSK[k]||k]))}</label>`}
     <label>사기<input data-edr="mor" inputmode="numeric" value="${Math.round(p.mor??50)}" data-o="${Math.round(p.mor??50)}" autocomplete="off"></label></div>
     ${subs}<h3 class="edr-h">능력치 <span class="small muted">(${dv20()?'20-80':'100점'} 표기, ${edrDvS(20)}~${edrDvS(80)})</span></h3><div class="edr-grid2 edr-rat">${rat}</div>${p.tw&&p.tw.r?`<h3 class="edr-h">${p.isP?'타자':'투수'} 능력치 <span class="small muted">(투타겸업·이도류의 다른 쪽)</span></h3><div class="edr-grid2 edr-rat">${(p.isP?EDR_BK:EDR_PK).filter(k=>p.tw.r[k]!=null).map(k=>`<label>${esc(EDR_RL[k]||k)}<input data-edr="twr.${k}" inputmode="numeric" value="${edrDvS(p.tw.r[k])}" data-o="${edrDvS(p.tw.r[k])}" autocomplete="off"></label>`).join('')}<label>잠재력<input data-edr="twpot" inputmode="numeric" value="${edrDvS(p.tw.pot||20)}" data-o="${edrDvS(p.tw.pot||20)}" autocomplete="off"></label></div>`:''}
-    ${edrInjView(p)}
+    ${edrInjView(p)}${typeof affEditorH==='function'?affEditorH(p):''}
     <h3 class="edr-h">계약</h3><div class="edr-grid2">${ct}</div>
     <h3 class="edr-h">소속</h3>${mv}</div>`; }
 function edrGridView(S){ const tid=S.tid??G.user, g=S.g==='P'?'P':'B', K=g==='P'?EDR_PK:EDR_BK;
@@ -76,7 +76,7 @@ function edrRetNoView(tid){ const L=edrRetNoList(tid);
   return `<div class="edr-rn">${L.length?L.map(r=>`<span class="chip">${r.no}번 ${esc(r.name||'')}${r.lore?' <span class="edt-g">구단 역사</span>':` <button class="btn dense" data-a="edrRnDel" data-v="${tid}:${r.no}" aria-label="${r.no}번 영구결번 해제">해제</button>`}</span>`).join(''):'<span class="edt-g">아직 없습니다.</span>'}</div>
     <div class="row edr-rn-add"><label>번호<input data-rn="no" inputmode="numeric" maxlength="2" autocomplete="off"></label><label>선수 이름<input data-rn="name" maxlength="14" autocomplete="off"></label><button class="btn dense" data-a="edrRnAdd" data-v="${tid}">영구결번 지정</button></div>
     <span class="edt-g">지정한 번호는 이 구단 선수가 더는 달 수 없고, 지금 단 선수는 다른 번호로 바뀝니다. 구단 지정 결번(10년 2명) 한도와는 따로입니다.</span>`; }
-function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null, FS=M.fac, last=EDR_UNDO[0];
+function edrClubMoneyView(tid,t,num){ const M=edrClubMoney(tid), gl=G.goals&&G.goals.y===G.year&&tid===G.user&&!G.unemp?G.goals:null, FS=M.fac, last=edrStack()[0];
   const hint=s=>`<span class="edt-g">${s}</span>`;
   return `<h3 class="edr-h">빚·스폰서·구단주 목표</h3><div class="edr-grid2">
     <div>${num('debt',M.debt,'빚(백만 원)')}${hint('줄이거나 0으로 갚아 없앨 수만 있습니다. 빚이 있으면 매년 이자를 냅니다.')}</div>

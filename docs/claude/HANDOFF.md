@@ -544,6 +544,14 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
 - [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
 
+## 2026-12-12 · review89-fix-1212-ready
+
+- Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
+
+## 2026-12-13 · main-green-1212-ready
+
+- Baseline `2c87fde4a`, final main merge `d5ef9966e`. Contract 589/601 and FA 285/291 reached 601/601 and 291/291 after focused reruns. Expansion moved from 28/29 to 29/29. Final serial checks passed for both builds, static, 12-11 (133/133), migration (35/35), and the full browser traversal. Three seeds matched the complete new-game state and main RNG through opening +40 days. The later save hashes exclude only the new earned-run lists on scoring WP/PB rows. [Main regression report and captures](main-green-1212.md)
+
 ## 2026-12-12 — owner-real-1212-ready
 
 - Verified engine `5abd1a6c9` based on main `c43f32cb9`. Both user and AI clubs use annual recruitment, operating and facilities balances with trust, amount and frequency limits for reassignment. Objectives close for all clubs before winter contract review. The rules, migration and captures are in `owner-real-1212.md`.
@@ -555,3 +563,18 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The calibration engine is `127270ceb` based on `owner-real-1212-ready` at `67a743436`. Final verification includes main `b40b14a1c`. Existing plans in old midseason saves retain their rules and initialization uses no RNG.
 - [Report](owner-real2-1212.md) records 45 real delegated seasons per version. Goal success fell from 81.1% to 50.0%, perfect seasons from 37.8% to 15.6%, and dismissals rose from 11.1% to 15.6%. Good settlements gained 3–8. One failing season was already at zero trust before settlement.
 - Both builds and static passed. Owner rule groups passed 3/3 and 6/6, settlement passed 11/11, 12-11 passed 129 cases plus its repaired fixture on a focused rerun, and 11-09b passed 34/34. Owner finance passed 9/10; case #852 fails identically on the unmodified comparison main. Three seeds matched full pre-play output and main RNG in all five tested stages. Both captures passed layout, transfer and modal checks.
+
+## 2026-12-12 kit-crest-1212-ready
+- 6ba6f7d6d on 525e42ea7. Eight SVG shield and home/away shirt variants for expansion and renamed clubs. Preserves explicit images and selected symbols. Portrait compositing unchanged.
+- HTML +7,205 bytes, gzip -1,545. Build, static, 로고 9/9, 11-09b 35/35, newGame vs main and check-kit-crest-1212.cjs passed. Captures in kit-crest-1212/. Extra 12-11 130/133 with the known hold, coach pool and obsolete playStylesVisible failures. Engine byte-identical to main and rule files unchanged.
+
+## 2026-12-13 — inbox-1213-ready
+
+- Main base `68b7c32b2`, final main merge `75ad16263`, implementation `3e4beaf81`. Inbox rows use three priorities; summaries aggregate the day's nonimportant delegated mail without modifying the original mail IDs or stop behavior.
+- Delegated-work features can use the generic `mail(..., {delegated: true})` option. Explicit `importance: 'important'` and actionable/deadline messages retain their individual rows. [Integration details, captures and verification](inbox-1213.md).
+- Serial build, static, feature 5/5, 12-11 133/133, 11-09b 37/37 and both viewport checks passed. The recorded same-output baseline differs equally on pristine main and this branch; direct comparison passed all 5 stages on 3 seeds. Full new-game state and main RNG match.
+
+## 2026-12-13 review2-records-1213-ready
+
+- Base 588bc9685. Five fixes ec84eb3a4, sparse XLSX cells 7a077a35f. [Reproduction, captures and verification](review2-records-1213.md). No migration or deployment. Older restore index entries remain untouched.
+- Serial builds/static, review2-rec 12-13 (6 + 1), split-site browser, bulk editor browser and rule, roster-easy (14), player screens (3), 12-11 (133), full world/RNG and direct same-output (3×5) passed. 11-09b initially 36/38. Both failures reproduced on main, then passed separately with restored FA fixtures. Extra spreadsheet fix followed engine checks and passed its own builds/static, regression and XLSX/CSV browser checks.

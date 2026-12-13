@@ -18,3 +18,8 @@
 .mdp-c>div{display:flex;flex-direction:column;min-width:0}
 .mdp-c span{overflow-wrap:anywhere}
 .mdp-mkt .seg button{white-space:nowrap;padding:2px 8px}
+/* cafe 12-12: current staff pinned above the candidates, per-rating gap (green better, red worse) */
+.mdp-ab{font-size:12px}
+.mdp-ab .mdp-d{font-style:normal;font-weight:600;font-size:11px;color:var(--muted)}.mdp-ab .mdp-d.up{color:var(--good,#3fb27f)}.mdp-ab .mdp-d.dn{color:var(--bad,#e05a5a)}
+.mdp-pin{position:sticky;top:0;z-index:1;display:grid;gap:4px;background:var(--panel)}
+.mdp-cur{padding:6px;border:1px solid var(--acc);border-radius:6px;background:color-mix(in srgb,var(--acc) 8%,var(--panel))}
