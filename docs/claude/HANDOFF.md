@@ -620,3 +620,7 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 ## 2026-12-13 · codex-qc-1213 through 26a3a1957 on adb9d41a7
 - [QC history, reproduction and checks](qc-1213.md). Three-way help now matches the season trade hold. Approval mail retains the press grade and fan comments. Removed a duplicate in the toast. Repaired portrait fixtures, packaged-site startup, three-way selection and receipt checks.
 - Static, world/RNG, trade hold and sanity rules, the three long-career checks, column and at-bat checks, packaged WebGL retry, trade UI at 1920/1366/390 and Node 244/244 passed. Full-suite results and public release status are separate checks.
+
+## 2026-12-13 · codex-qc-1213 through 0127d11de
+- [Reproduction and verification history](qc-1213.md). `3652e8855` fixed truncated rule lists piped to other commands. The seven runner tests passed and all 4,784 names at that revision matched the file output.
+- `7cad9f8f9` cleared obsolete profile-table number conflicts and club color errors. Verified before/after typing and undo in Chromium. New roster, patch and ratings changes are included through `69fbc64a2`. See the last checkpoint in the QC log for the final revision and results.
