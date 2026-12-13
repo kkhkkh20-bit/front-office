@@ -166,7 +166,7 @@ function fan30View(){
   const md=d=>{ const o=dobj(d); return `${o.m}/${o.d}`; };
   const help=hiI('활동 팬은 연고 도시 추정 팬(팬 현황과 같은 값)에 구단 인기, 이번 시즌 승률(시즌 초반에는 5할 쪽으로 완만하게 반영), 팬 여론, 스타 효과를 곱한 값입니다. 관중 계산에 쓰는 구단 요인과 같고 모든 구단에 같은 식을 씁니다. 정규시즌 경기가 있었던 날마다 기록해 최근 30경기일 전과 비교합니다. 새 시즌이 시작되면 처음부터 다시 모읍니다.');
   if(!R)return `<h3>최근 30경기일 팬 변화 ${help}</h3><p class="muted">아직 기록이 없습니다. 정규시즌 경기가 이틀 이상 지나면 보입니다.</p>`;
-  const tbl=`<div class="tw"><table class="sqt fan-rank fan30"><thead><tr><th title="변화율 순위">순위</th><th>구단</th><th title="지금 활동 팬">활동 팬</th><th title="${md(R.from)} 대비 늘어난 팬">변화</th><th>변화율</th></tr></thead><tbody>${R.rows.map(r=>`<tr${r.id===G.user?' class="fan-own"':''}><td>${r.rk??'–'}</td><th scope="row">${esc(tshort(r.id))}</th><td>${r.now!=null?fmt(r.now):'–'}</td><td class="${cl(r.d)}">${sg(r.d)}</td><td class="${cl(r.pct)}">${pc(r.pct)}</td></tr>`).join('')}</tbody></table></div>`;
+  const tbl=`<div class="tw"><table class="sqt fan-rank fan30"><thead><tr><th title="변화율 순위">순위</th><th data-tw-pin>구단</th><th title="지금 활동 팬">활동 팬</th><th title="${md(R.from)} 대비 늘어난 팬">변화</th><th>변화율</th></tr></thead><tbody>${R.rows.map(r=>`<tr${r.id===G.user?' class="fan-own"':''}><td>${r.rk??'–'}</td><th scope="row">${esc(tshort(r.id))}</th><td>${r.now!=null?fmt(r.now):'–'}</td><td class="${cl(r.d)}">${sg(r.d)}</td><td class="${cl(r.pct)}">${pc(r.pct)}</td></tr>`).join('')}</tbody></table></div>`;
   const C=fan30Causes(), LB={win:'성적(승률)',pop:'구단 인기',mood:'팬 여론',star:'스타 효과'};
   const cause=C?`<h3>우리 구단 변화 이유 ${hiI('같은 기간 우리 구단 활동 팬 변화를 요인별로 나눈 값입니다. 유튜브 채널·팬 행사·서포터즈·기사는 팬 여론을 통해, 스타 마케팅과 대기록 도전은 스타 효과를 통해 반영됩니다. 반올림 때문에 합계가 1~2명 다를 수 있습니다.')}</h3><table class="sqt fan30-why"><tbody>${C.parts.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).map(x=>`<tr><th scope="row">${LB[x.k]}</th><td class="${cl(x.v)}">${sg(x.v)}명</td></tr>`).join('')}<tr><th scope="row">합계</th><td class="${cl(C.d)}"><b>${sg(C.d)}명</b></td></tr>${C.subNow||C.sub?`<tr><th scope="row">유튜브 구독자</th><td class="${cl(C.sub)}">${sg(C.sub)}명 <span class="muted">(지금 ${fmt(C.subNow)}명)</span></td></tr>`:''}</tbody></table>`:'';
   return `<h3>최근 ${R.days}경기일 팬 변화 <span class="muted">${md(R.from)}~${md(R.to)}</span> ${help}</h3>${tbl}${cause}`;
@@ -189,10 +189,10 @@ function leagueFanView(){
   const known=rows.filter(x=>Number.isFinite(x.v));
   const chart=!fans&&known.length?cchCols(known.map(x=>({l:tnick(x.id),v:[x.v],t:[`${tshort(x.id)} ${fmt(x.v)}명`],c:[x.id===G.user?CCH_C1:'var(--muted)']})),[CCH_C1],{val:true,fmt,aria:label}):'';
   const headings=fans?['추정 팬','전년 대비','순위 변화']:['누적 관중','경기당 평균','좌석 점유율'];
-  const table=rows.length?`<table class="sqt fan-rank"><thead><tr><th>순위</th><th>구단</th>${headings.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(({id,r,v},i)=>{
+  const table=rows.length?`<div class="tw"><table class="sqt fan-rank"><thead><tr><th>순위</th><th data-tw-pin>구단</th>${headings.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(({id,r,v},i)=>{
     const cells=fans?[fmt(r.fans),delta(r.fans,H[y-1]?.[id]?.fans),delta(prev[id],ranks[id],'위')]:[fmt(r.att),fmt(avg(r)),r.cap&&r.g?(r.att/r.cap*100).toFixed(1)+'%':'기록 없음'];
     return `<tr${id===G.user?' class="fan-own"':''}><td>${Number.isFinite(v)?fans?ranks[id]:i+1:'–'}</td><th scope="row">${esc(tshort(id))}</th>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`;
-  }).join('')}</tbody></table>`:'<p class="muted">기록 없음</p>';
+  }).join('')}</tbody></table></div>`:'<p class="muted">기록 없음</p>';
   const first=[...years].reverse().find(x=>H[x]?.[G.user]);
   const timeline=[...years].reverse().filter(x=>x>=first);
   const trend=[[ '평균 관중',x=>avg(H[x]?.[G.user])],['추정 팬',x=>H[x]?.[G.user]?.fans],['팬 순위',x=>fanSeasonRanks(H[x])[G.user]]].map(([title,read],i)=>{
