@@ -211,7 +211,7 @@ document.addEventListener('click',e=>{
     const navigation=['secgo','secfold','secfoldm','ovGo', /* 12-04: shell tab row and its ▾ menus are navigation; a quick second tab tap was dropped */'ovlClub','ovlPlayer','ovlPerson','ovClubKind','publicRosterMode','publicRosterSort','lrec','stxSort','rcolPick','advStop','tab','sub','go','retiredGo','trophyGo','itab','ovsPick','ovsList','ovsFlt','ovsBulkOpen','ovsBulkClose','ovsBulkTog','ovsCenter','protOpt','cpPos','peopleStep','relGo','pgGo','ptab','cardFlip','cardNext','cardPrev','cardHome','stopTg','advAskTog','crole','csort','coachSlot','coachFind','smkGo','smkK','smkSrc','findPos','findTeam','findSort','tside','tpool','tsideGo','dpick','jumpTo','tradePick','tradeReview','tpartner','tradeGm','toTrade','toTradeGive','networkOpen','networkPerson','networkRecruit','networkFilter','networkSearch','networkReset','networkPage','coachStudyOpen','coachStudyProgram','coachStudyFocus','relBulkMode','relBulkToggle','relBulkAll','relBulkClear','relBulkTopic','freePage','freeSort','freeReset','fbarTog','fbarReset','fbqClear','freeOpt','gpTap','gpSplit'].includes(a);
     if(!navigation&&L&&now-L.t<400&&Math.hypot((e.clientX||0)-L.x,(e.clientY||0)-L.y)<30&&L.r!==UI._rN&&L.sig!==sig){ e.preventDefault(); return; }
     UI._clk={t:now,x:e.clientX||0,y:e.clientY||0,r:UI._rN,sig}; }
-  if(A[a]){ e.preventDefault(); guardWrap(a); UI._tapAnchor=tapAnchor(el); const rN0=UI._rN; try{ A[a](el.dataset.v,el,e); }finally{ UI._tapAnchor=null; if(UI._rN===rN0)try{ metaSync(); }catch(e){} } } /* 이 클릭으로 이미 다시 그렸으면 상단 칩(예산 계산)을 또 만들지 않는다(성능 11-18) */ /* 다시 그린 뒤 누른 버튼 위치 유지(52_reading_state) */
+  if(A[a]){ e.preventDefault(); guardWrap(a); UI._tapAnchor=tapAnchor(el); const rN0=UI._rN; try{ const run=()=>A[a](el.dataset.v,el,e); if(typeof scPendGuard==='function')scPendGuard(a,run); else run(); /* scout changes wait for 확정: leaving asks once (33i_scout_pend) */ }finally{ UI._tapAnchor=null; if(UI._rN===rN0)try{ metaSync(); }catch(e){} } } /* 이 클릭으로 이미 다시 그렸으면 상단 칩(예산 계산)을 또 만들지 않는다(성능 11-18) */ /* 다시 그린 뒤 누른 버튼 위치 유지(52_reading_state) */
 });
 /* 선택 상자 대신 버튼 줄(optRow): 버튼을 누르면 같은 값을 고른 것처럼 아래 change 처리를 그대로 탄다 */
 function optRow(a,cur,opts,x,cls){ return `<span class="chips optrow${cls?' '+cls:''}" role="group">${opts.map(([v,l])=>`<button type="button" data-a="opt" data-k="${a}"${x!=null?` data-x="${x}"`:''} data-v="${esc(String(v))}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</span>`; }
@@ -239,7 +239,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='rfSrc'){ UI.rfSrc=el.value; render(); return; } /* 영입 집중 출처 필터 */
   if(a==='rfF'){ const k=el.dataset.v; rfSet(k,k==='open'||k==='aq'?(el.checked?1:0):el.value); save(); render(); return; } /* 영입 집중 필터: 바꾸면 바로 적용(owner 12-01) */
   if(a==='coachMoveAsk'){ UI.cmv=el.value?{k:el.dataset.v,to:el.value}:null; render(); return; } /* 코치 보직 변경 제안 */
-  if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
+  if(a==='scgdSet'){ scPendPut({k:'gd',f:el.dataset.k,v:el.value}); render(); return; } /* queued until 확정 */ /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
   if(a==='tsel'||a==='mkt')A[a](el.dataset.v,el,e);
@@ -258,9 +258,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='lrfT'){UI.lrf=Object.assign({q:true,t:'all'},UI.lrf,{t:el.value});render();}
   if(a==='impFile'){ const f=el.files&&el.files[0]; if(f){ const to={title:!!UI.title,slot:curSlot(),g:G,rev:SLOT_REV,j:G?prepG():null}; /* 파일 읽기를 시작한 게임·진행에만 가져온다 */ const r=new FileReader(); r.onload=()=>importText(String(r.result).trim(),to);r.onerror=()=>{UI.impMsg='파일을 읽지 못했습니다. 다시 선택해 주세요.';render();};r.readAsText(f); } }
   if(a==='blkWant'){ const p=G.players[+el.dataset.v]; if(p){p.lw=el.value; save(); render();} }
-  if(a==='sAssign'){ const [r,k]=el.value.split(':'); const s0=(G.scouts||[]).find(x=>x.id===el.dataset.v), was=s0?(s0.role||'am')+':'+s0.region:''; assignScout(el.dataset.v,r,k);
-    try{ if(s0&&r==='intl'&&s0.role==='intl'&&was!==s0.role+':'+s0.region&&s0.half==null){ const lg=sbLg(s0); if(lg&&WK_HALF[lg])sbAssign(s0.id,'intl',typeof scoutChiefUs==='function'?scoutChiefUs(s0):lg+':E'); } }catch(e){} /* a scout newly sent to a US league must get an East/West side (no side = both sides at full value); legacy scouts that did not move keep theirs */
-    save(); render(); }
+  if(a==='sAssign'){ const [r,k]=el.value.split(':'); const why=scPendPut({k:'mv',id:el.dataset.v,via:'as',role:r,key:k}); if(why)toast(why); render(); } /* queued until 확정 (33i_scout_pend; the US side fix runs in scPendApply) */
   if(a==='rosterTeam'){UI.rosterTeam=+el.value;render();window.scrollTo(0,0);}
   if(a==='fdPol'){ A.fdPol(el.value); }
   if(a==='fdSsel'){ UI.fdS=el.value; UI.fdD=0; UI.fdMore=60; render(); }

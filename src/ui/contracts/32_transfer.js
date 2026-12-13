@@ -60,11 +60,11 @@ function foreignView(){
   return (fgc?`<section class="card fgc-card">${fgc}</section>`:'')+tabs+(ftb?`<section class="card">${ftb}</section>`:'')+ft.bar+(ft.cur==='center'?scgBox(false):ft.cur==='net'?intlView():ft.cur==='market'?mkS:ft.cur==='mine'?mineS:ft.cur==='watch'?(fwatchBox(asia)||'<section class="card"><p class="small muted">관찰 명단 없음 · 후보 목록에서 관찰을 눌러 담습니다.</p></section>'):summary);
 }
 
-function scNetButtons(r){
-  const nv=intlNet(r);
+function scNetButtons(r,pend){ /* pend: scout screens queue the level until 확정 (33i_scout_pend) */
+  const now=intlNet(r), q=pend?scPendNet(r):null, nv=q??now;
   return `<span class="chips tf-lv">${INET.map((x,i)=>{
     const why=scNetWhy(G.user,r,i), title=why||x.l;
-    return `<button data-a="setIntl" data-v="${r}:${i}" class="${nv===i?'on':''}" aria-label="${r==='dom'?'국내':IREG[r].l} 정보망 ${i}단계" aria-pressed="${nv===i}" title="${esc(title)}"${why||G.unemp?' disabled':''}>${i}</button>`;
+    return `<button data-a="${pend?'scPendNetSet':'setIntl'}" data-v="${r}:${i}" class="${nv===i?'on':''}${q!=null&&now===i?' was':''}" aria-label="${r==='dom'?'국내':IREG[r].l} 정보망 ${i}단계" aria-pressed="${nv===i}" title="${esc(title)}"${why||G.unemp?' disabled':''}>${i}</button>`;
   }).join('')}</span>`;
 }
 function intlEffectText(r){

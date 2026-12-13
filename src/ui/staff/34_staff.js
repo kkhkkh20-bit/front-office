@@ -147,7 +147,7 @@ function coachView(){ if(fmOn()&&!UI.coachCards&&!UI._smk)return staffFM(); /* P
 /* 스태프 시장(FM의 스태프 찾기처럼 한 곳): 감독·코치·스카우트·분석원 후보와 다른 구단 소속 스태프 */
 function smkLink(k,l){ return `<div class="row" style="margin:8px 0"><button class="btn small" data-a="smkGo" data-v="${k}">${l}</button></div>`; }
 /* 분석원 관리(사용자 11-06: 전력분석원 채용·해지가 데이터 화면 오른쪽 좁은 칸에 묻혀 있었다): 우리 분석원·역할·해지와 채용 후보를 한 화면에 크게 */
-function anlView(){ UI._smk=true; let mine=''; try{ UI._anlMine=true; mine=dataPage(); }finally{ UI._smk=false; UI._anlMine=false; } const cnt=`<span class="small muted">${anaList().length}/${ANA_MAX}명 · 연 ${money(anaSal())}</span>`; /* owner 12-10: the candidate tab here was the same list as 스태프 시장 > 분석원, so hiring lives only there; this page keeps our team plus a link */ const go=`<div class="row between anl-go"><span class="small muted">새 분석원은 스태프 시장에서 찾습니다 · 자유 계약 후보 ${anaMarket().length}명</span><button class="btn" data-a="smkGo" data-v="an">스태프 시장 · 분석원 보기</button></div>`; return `<div class="${fmOn()?'ws-own sfw ':''}anl-fit v-mine">${csec('우리 전력분석팀 · 역할·해지',go+mine,cnt)}</div>`; }
+function anlView(){ const cnt=`<span class="small muted">${anaList().length}/${ANA_MAX}명 · 연 ${money(anaSal())}</span>`; /* owner 12-10: hiring lives in 스태프 시장 > 분석원; player suggestion 12-13: role columns instead of the card grid (34f_analyst_board) */ return `<div class="${fmOn()?'ws-own sfw ':''}anl-fit v-mine anlb-w">${csec('우리 전력분석팀 · 역할·해지',anlBoard(),cnt)}</div>`; }
 function cpCareerView(){
   const trainees=(G.cptr||[]).slice().sort((a,b)=>(a.y+a.t)-(b.y+b.t)||a.nm.localeCompare(b.nm,'ko'));
   const cards=(name,sub,ch=[])=>`<li><strong>${esc(name)}</strong><div class="small muted">${esc(sub)}</div>${ch.length?`<ul>${ch.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}</li>`;

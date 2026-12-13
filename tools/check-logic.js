@@ -24935,6 +24935,23 @@ T('[stat-real 12-13] Futures league PA survives departure and legacy totals, imp
     ok(__rngCalls()===n,'RNG');
   }finally{ G=old; }
 });
+/* staff-ui 12-13 (player suggestion): scout changes wait in UI.scPend until 확정. Loads the UI queue file with stubs. */
+const sp1213=()=>{ const UI={},A={},render=()=>{},toast=()=>{},save=()=>{},cfmRender=()=>{}; const src=__src1122c('src/ui/staff/33i_scout_pend.js'); const X=eval(src+';({UI,scPendPut,scPendApply,scPendCost,scNetDelta,scHomePlan,scEff,scPendN,scgdEff})'); return X; };
+T('[staff-ui 12-13] queued scout moves leave G alone until applied, cancel by moving back, no RNG',()=>{ fresh(); for(const s of G.scouts)delete s.moveD; const X=sp1213(), n=__rngCalls();
+  const s=G.scouts.find(x=>(x.role||'am')==='am'&&!x.nat); ok(s,'setup: no amateur scout'); const r0=s.region, to=REG.find(r=>r!==r0);
+  ok(!X.scPendPut({k:'mv',id:s.id,via:'as',role:'am',key:to}),'queue refused'); ok(X.scPendN()===1&&s.region===r0,'G changed before 확정'); ok(X.scEff(s).region===to&&X.scEff(s)!==s,'preview missing');
+  ok(!X.scPendPut({k:'mv',id:s.id,via:'as',role:'am',key:r0})&&X.scPendN()===0,'moving back did not drop the entry');
+  X.scPendPut({k:'mv',id:s.id,via:'as',role:'am',key:to}); const r=X.scPendApply(); ok(r.n===1&&!r.err.length&&s.region===to&&X.scPendN()===0,'apply failed '+JSON.stringify(r));
+  ok(X.scPendPut({k:'mv',id:s.id,via:'as',role:'am',key:r0})===scMoveWhy(s)||!scRulesOn(),'locked scout was queued');
+  ok(__rngCalls()===n,'RNG'); });
+T('[staff-ui 12-13] network cost shown before 확정 equals the booked cost, home plan equals scHomeAuto',()=>{ fresh(); G.day=KD(11,20); for(const s of G.scouts)delete s.moveD; const X=sp1213(), n=__rngCalls();
+  if(scRulesOn()){ const y=scNetYear(), c0=scNetSeasonCost(G.user,y,true)??INET[intlNet('dom')].c, lv=Math.min(3,intlNet('dom')+2);
+    ok(!X.scPendPut({k:'net',r:'dom',lv}),'net queue refused'); const d=X.scPendCost(); ok(intlNet('dom')!==lv,'G changed before 확정'); X.scPendApply();
+    const c1=scNetSeasonCost(G.user,y,true); ok(intlNet('dom')===lv&&c1-c0===d,'shown '+d+' booked '+(c1-c0)); }
+  const am=G.scouts.filter(s=>(s.role||'am')==='am'&&!s.nat); for(const s of am)s.region=REG[0]; /* all in one region: the plan must spread them */
+  const snap=JSON.parse(JSON.stringify(G.scouts)), P=X.scHomePlan(); for(const [id,r] of P)X.scPendPut({k:'mv',id,via:'as',role:'am',key:r}); X.scPendApply(); const viaQ=G.scouts.map(s=>s.id+':'+s.region).join();
+  G.scouts=JSON.parse(JSON.stringify(snap)); scHomeAuto(); const direct=G.scouts.map(s=>s.id+':'+s.region).join();
+  ok(P.length>0&&viaQ===direct,'plan '+viaQ+' vs scHomeAuto '+direct); ok(__rngCalls()===n,'RNG'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

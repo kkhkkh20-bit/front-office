@@ -152,7 +152,7 @@ Object.assign(A,{stadRename(){ const el=document.querySelector('.stad-rn-in'); c
 
 /* 스카우트 센터(owner 11-30) */
 Object.assign(A,{scgFocus(v){ const r=scgFocus(+v); save(); render(); if(r)toast(r); }, scgOff(){ scgSet('off'); save(); render(); }, scgOpen(){ UI.ff=Object.assign({t:'yb',r:'all',s:'rk'},UI.ff||{}); UI.it=UI.it||{}; UI.it.fview='center'; A.go('transfer:foreign'); }});
-Object.assign(A,{scgdFocus(v){ const r=scgdFocus(+v); save(); render(); if(r)toast(r); }, scgdOff(){ scgdSet('off'); save(); render(); }});
+Object.assign(A,{scgdFocus(v){ const r=scgdFocus(+v); save(); render(); if(r)toast(r); }, scgdOff(){ scPendPut({k:'gd',f:'off'}); render(); } /* queued until 확정 (33i_scout_pend) */});
 /* 선수 1:1 비교(owner 11-30) */
 Object.assign(A,{ pcmpSwap(){ const L=UI.pcmp||[]; if(L.length===2)UI.pcmp=[L[1],L[0]]; renderSheet(); }, pcmpB(v){ const L=UI.pcmp=(UI.pcmp||[]).slice(0,1); L.push(+v); renderSheet(); } });
 /* cafe 12-02: 관심 명단 빼기 kept jumping back to the top of the list; the list keeps its scroll position across the re-render */
