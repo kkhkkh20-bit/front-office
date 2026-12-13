@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const path=require('node:path');
+const path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
@@ -26,8 +26,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       });
       const settings=async()=>{
         await page.evaluate(()=>{UI.patchClosed=true;closeSheets();A.go('cfg:set');});
-        const display=page.locator('[data-a=itab][data-v="setg:view"]');
-        if(await display.isVisible())await display.click();
+        if(width===390)await page.locator('[data-a=secgo][data-v="cfg|set|itab|setg:view"], [data-a=itab][data-v="setg:view"]').first().click();
       };
       const input=page.locator('#secNameIn');
       const change=async value=>{
@@ -50,6 +49,11 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       assert.equal(await input.inputValue(),'한두세네다섯');
       assert(await page.evaluate(prior=>mailById(prior).from==='비서 '+SEC_DEF,prior));
       assert.equal(await page.evaluate(id=>mailById(id).from,id),'비서 한두세네다섯');
+      if(process.env.SHOT_DIR){
+        await input.scrollIntoViewIfNeeded();
+        fs.mkdirSync(process.env.SHOT_DIR,{recursive:true});
+        await page.screenshot({path:path.join(process.env.SHOT_DIR,'secretary-'+width+'.png')});
+      }
       await change('');
       assert(await page.evaluate(id=>note('새해','기본 이름으로 복원').from==='비서 '+SEC_DEF&&mailById(id).from==='비서 한두세네다섯',id));
       assert.deepEqual(errors,[]);
