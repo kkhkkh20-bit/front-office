@@ -1,0 +1,108 @@
+/* screens-1213 (owner): FA·자유계약 shared table (45c_mkt4), phone standings, draft filter grid.
+   Only tokens from 90_ui_frame_1213: heights --h-ctl/--h-bar, sizes --fs-ctl/--fs-body/--fs-title, frame lines and fills. No accent lines. */
+
+/* ---- summary line (one line above the filters) ---- */
+#app .m4-sum{display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;min-height:var(--h-bar);margin:0 0 4px}
+#app .m4-sum>p{margin:0;font-size:var(--fs-ctl);color:var(--muted,#93a3b4);line-height:1.5}
+#app .m4-sum>p b{color:var(--ink,#e6edf3);font-size:var(--fs-body);font-weight:700}
+#app .m4-sum>.ros-sum{margin:0;font-size:var(--fs-ctl)}
+#app .free-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#app .free-heading>.m4-sum{margin:0;flex:1 1 auto;min-width:0}
+
+/* ---- shared table ---- */
+#app .m4-w{overflow:auto;max-width:100%;min-height:0;-webkit-overflow-scrolling:touch}
+#app .card>.m4-w,#app .tf .card>.m4-w{flex:1 1 auto}
+#app table.mkt4:not(#_){width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-body);table-layout:auto}
+#app table.mkt4:not(#_) :is(th,td){height:var(--h-bar);padding:0 6px;border:0;border-bottom:1px solid var(--fr-line);white-space:nowrap;vertical-align:middle;text-align:left;box-shadow:none}
+#app table.mkt4:not(#_) th{height:var(--h-ctl);font-size:var(--fs-ctl);font-weight:600;color:var(--muted,#93a3b4);position:sticky;top:0;z-index:2;background:var(--panel,#161d25)}
+#app table.mkt4:not(#_) th button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+#app table.mkt4 td.num,#app table.mkt4 th.m4-h3,#app table.mkt4 th.m4-h8{text-align:right}
+#app table.mkt4:not(#_) .m4-n{width:24px;min-width:24px;max-width:24px;padding:0 2px;box-sizing:border-box;color:var(--muted,#93a3b4);font-size:var(--fs-ctl);text-align:right}
+#app table.mkt4:not(#_) .m4-s,#app table.mkt4:not(#_) .m4-h1{width:20px;min-width:20px;max-width:20px;padding:0;box-sizing:border-box;text-align:center}
+#app .m4-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#app .m4-st{display:inline-block;width:var(--h-icon);font-size:var(--fs-ctl);line-height:1;text-align:center}
+#app .m4-ok{color:var(--good,#4cc27a)}#app .m4-on{color:var(--ink,#e6edf3)}#app .m4-warn{color:var(--warn,#e8b923)}#app .m4-bad{color:var(--bad,#ff6b6b)}#app .m4-new,#app .m4-none{color:var(--muted,#93a3b4)}
+#app table.mkt4 .m4-pn:not(#_){display:inline-flex;align-items:center;gap:6px;max-width:100%;height:auto;min-height:0;padding:0;margin:0;background:none;border:0;color:inherit;font:inherit;text-align:left}
+#app table.mkt4 .m4-pn :is(img,.av,svg){width:var(--h-ctl);height:var(--h-ctl);flex:none;border-radius:var(--r-sm)}
+#app table.mkt4 .m4-pn>b{font-size:var(--fs-body);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#app table.mkt4 td.m4-nm>.pill{margin-left:4px}
+#app table.mkt4:not(#_) .m4-cond{white-space:normal;min-width:120px;line-height:1.35;padding-block:3px}
+#app table.mkt4 .m4-cond .fa-grade{margin-right:2px}
+#app table.mkt4:not(#_) .m4-act{width:1%;text-align:right}
+#app table.mkt4 .m4-act .try-ct{display:flex;gap:4px;justify-content:flex-end}
+#app table.mkt4 .try-why{font-size:var(--fs-ctl)}
+#app table.mkt4:not(#_) td.m4-empty{height:auto;padding:16px 6px;color:var(--muted,#93a3b4);text-align:center;white-space:normal}
+#app table.mkt4 tbody tr[data-rowtap]{cursor:pointer}
+#app table.mkt4 tbody tr[data-rowtap]:hover>*{background:var(--fr-hover)}
+#app table.mkt4 tbody tr.sel>*{background:var(--fr-open)!important}
+
+/* FA PC layout: the summary line replaces the KPI tile row */
+#app .tf>.m4-sum{grid-column:1/-1;padding:0 2px}
+/* trial-out: the panel keeps its own content height (no stretched empty card); recent contracts sit beside it on PC */
+#app .try-wrap{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-height:0}
+#app .try-wrap>.card{flex:none;height:auto!important;min-height:0!important}
+#app .try-wrap>.card:first-child{flex:0 1 auto;display:flex;flex-direction:column;overflow:hidden}
+#app .try-wrap>.card:first-child>.m4-w{flex:1 1 auto}
+@media (min-width:1100px){#app .try-wrap{height:100%}}
+#app .kbo-wrap{display:flex;flex-direction:column;gap:8px;min-height:0}
+#app .kbo-wrap>.card{flex:0 1 auto;height:auto!important;min-height:0!important;display:flex;flex-direction:column;overflow:hidden}
+#app .kbo-wrap>.card:first-child{flex:0 0 auto;max-height:45%}
+#app .kbo-wrap>.card>.m4-w{flex:1 1 auto;min-height:0}
+@media (min-width:1100px){#app .kbo-wrap{height:100%}}
+
+/* any width where the table scrolls sideways: # · 상태 · 이름 stay pinned (cell widths from --h-ctl) */
+#app table.mkt4:not(#_) :is(td,th):is(.m4-n,.m4-s,.m4-h0,.m4-h1){width:var(--h-ctl);min-width:var(--h-ctl);max-width:var(--h-ctl);padding-inline:2px;box-sizing:border-box;text-align:center}
+#app table.mkt4 :is(td,th):is(.m4-n,.m4-s,.m4-nm,.m4-h0,.m4-h1,.m4-h2){position:sticky;z-index:1;background:var(--panel,#161d25)}
+#app table.mkt4:not(#_) th:is(.m4-h0,.m4-h1,.m4-h2){z-index:3}
+#app table.mkt4 :is(.m4-n,.m4-h0){left:0}
+#app table.mkt4 :is(.m4-s,.m4-h1){left:var(--h-ctl)}
+#app table.mkt4 :is(.m4-nm,.m4-h2){left:calc(var(--h-ctl) * 2);box-shadow:1px 0 0 var(--fr-line)}
+@media (max-width:699px){
+ #app table.mkt4:not(#_){width:max-content;min-width:100%}
+ #app table.mkt4 :is(.m4-nm,.m4-h2){max-width:132px}
+ #app table.mkt4 .m4-pn>b{max-width:96px}
+ #app .free-heading{flex-wrap:wrap}
+}
+
+/* ---- phone standings (16_league standView0 .stt): 28px rows, first columns in view, the rest scrolls with the team pinned ---- */
+#app .st-scroll:not(#_){overflow-x:auto;overflow-y:hidden;max-width:100%;-webkit-mask-image:none;mask-image:none}
+#app .st-scroll>table.stt:not(#_){width:max-content;min-width:100%;border-collapse:separate;border-spacing:0}
+#app .st-scroll>table.stt:not(#_) :is(td,th){height:var(--h-ctl);padding:0 3px;line-height:var(--h-ctl);white-space:nowrap;font-size:var(--fs-body)}
+#app .st-scroll>table.stt:not(#_) th{font-size:var(--fs-ctl)}
+#app .st-scroll>table.stt td:nth-child(3){color:inherit;letter-spacing:0}
+#app .st-scroll>table.stt .stk{position:sticky;left:0;z-index:1;background:var(--panel,#161d25);box-shadow:1px 0 0 var(--fr-line)}
+#app .st-scroll>table.stt tr.me>.stk{background:var(--fr-open)}
+#app .st-scroll>table.stt:not(#_) .stk .tname{display:inline-flex;align-items:center;gap:4px;height:var(--h-ctl);min-height:0!important;padding:0;line-height:var(--h-ctl)}
+#app .st-scroll>table.stt .stk .ticker{min-width:16px;text-align:right}
+#app .fm-wl{display:inline-flex;gap:1px;vertical-align:middle}
+#app .fm-wl>i{display:inline-block;min-width:0;padding:0 1px;height:var(--h-icon);line-height:var(--h-icon);border-radius:var(--r-sm);font-style:normal;font-size:var(--fs-ctl);font-weight:700;text-align:center;background:var(--panel2,#1d2630)}
+#app .fm-wl>i.w{color:var(--good,#4cc27a)}#app .fm-wl>i.l{color:var(--bad,#ff6b6b)}#app .fm-wl>i.t{color:var(--muted,#93a3b4)}
+
+/* ---- draft filter: 'label | control' grid, one start line ---- */
+#app .dfilt .dfg-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;min-height:var(--h-bar);margin:0 0 4px}
+#app .dfilt .dfg-h h3.sec{margin:0;font-size:var(--fs-title);font-weight:700;display:flex;align-items:center;gap:6px}
+#app .dfilt .dfg-h .small{font-size:var(--fs-ctl)}
+#app .dfg{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;align-items:center}
+#app .dfg>.dfg-l{font-size:var(--fs-ctl);color:var(--muted,#93a3b4);line-height:var(--h-ctl)}
+#app .dfg>.chips,#app .dfg>.dfg-c{margin:0!important;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+#app .draft-candidate-body .dfilt.card:has(>.dfg-h){display:block}
+#app .dfilt-bar{display:flex;align-items:flex-start;gap:6px;width:100%;flex:1 1 100%;min-width:0}
+#app .dfilt-bar>.dfilt{flex:1 1 auto;min-width:0;margin:0}
+#app .dfilt-bar>.hi-i{flex:none;margin-top:calc((var(--h-bar) - var(--h-icon)) / 2)}
+#app .dfilt-d>.dfg-h{margin-top:6px}
+@media (max-width:979px){#app .dtools>.dfilt-bar{flex:1 1 100%}}
+/* phone: the column pager sits above the table, inside the panel, clear of its border */
+@media (max-width:699px){
+ #app .draft-candidates{padding-top:4px}
+ #app .draft-candidates .twpg{position:static!important;margin:0 0 4px!important;transform:none!important;top:auto!important}
+}
+@media(min-width:1100px){#app .free-workspace:not(#_){grid-template-rows:auto minmax(0,1fr) auto}} /* rules moved into the title ?, so the list takes row 2 */
+#app .free-list>.m4-w:not(#_){overflow:visible} /* the list itself is the scroll box, so sticky head/# cells pin to it */
+#app table.mkt4>thead{position:sticky;top:0;z-index:3} /* whole head row stays when the list scrolls */
+#app .free-workspace>.free-pages{overflow-y:clip} /* button hit-area pseudos must not add a second scroll to the workspace */
+#app table.mkt4:not(#_) td{overflow:clip} /* touch hit-area pseudos stay inside their cell, so rows never overlap */
+#app table.mkt4:not(#_) td.m4-act>*{width:max-content;max-width:none} /* the action cell is as wide as its buttons */
+/* tryout: the old phone card layout (.try-t rows as flex cards, head hidden) no longer applies; the shared table keeps its head and cells */
+#app .try-t.m4-w:not(#_) table{display:table}#app .try-t.m4-w:not(#_) thead{display:table-header-group}#app .try-t.m4-w:not(#_) tbody{display:table-row-group;width:auto}
+#app .try-t.m4-w:not(#_) tr{display:table-row;padding:0;gap:0}#app .try-t.m4-w:not(#_) :is(td,th){display:table-cell;flex:none}
+#app .try-t.m4-w:not(#_) .try-ct{flex-wrap:nowrap}
