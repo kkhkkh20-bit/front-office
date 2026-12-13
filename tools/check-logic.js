@@ -1790,7 +1790,29 @@ T('[검수 #915] 전 구단 지원금 반려는 현 구단 감독의 지원 불�
 T('[검수 #915 정상] 현 구단 지원금 반려와 3연패는 기존 실제 지원 불만을 유지한다 [감독회의검수]',()=>{const {tid,m}=ma903Fresh();G.sea.rec=G.sea.rec||{};G.sea.tl=G.sea.tl||{};G.sea.rec[tid]={w:0,l:3,t:0};G.sea.tl[tid]=[[-1,1,2],[-1,1,2],[-1,1,2]];ok(mgrSit().streak===-3,'준비: 실제3연패 아님');m.rel=55;m.ego=90;grantAdd({tid,by:'gm',ok:false,d:G.day,amt:100,y:G.year});let rs=1;while(withRng(rs,()=>R())>=.001)rs++;withRng(rs,()=>mcfMedia());ok(mcf().media.why==='support'&&G.evs.some(e=>e.k==='mmedia'&&e.data.why==='support'),'현 구단 실제 반려 불만 사라짐');});
 T('[검수 #913 정상] 구상 뒤 다음 날의 기한 내 실제 영입은 보강 요청을 충족한다 [감독회의검수]',()=>{const {tid}=ma903Fresh(),p=playersOf(tid).find(p=>!p.isP);G.day=G.cal.open-3;const P=ma903Plan(p);G.day++;acqStamp(p,'트레이드',tid);ok(mcfAskMet(P),'요청 뒤 정상 영입 불인정');const rng=__rngState(),raw=JSON.stringify(G);ok(mcfAskMet(P)&&mcfAskMet(P)&&JSON.stringify(G)===raw&&__rngState()===rng,'보강 반복 조회가 저장/주 난수 변경');});
 T('[검수 #913 옛저장] 순번 없는 옛 구상의 명백한 다음날 영입은 JSON 재로드 후에도 무난수 반복 인정한다 [감독회의검수]',()=>{const {tid}=ma903Fresh(),p=playersOf(tid).find(p=>!p.isP);const P=ma903Plan(p,G.day-1);acqStamp(p,'FA',tid);G=JSON.parse(JSON.stringify(G));worldReset();const rng=__rngState(),raw=JSON.stringify(G);ok(mcfAskMet(mcf().plan)&&mcfAskMet(mcf().plan),'옛 구상 정상 영입 미인정');ok(JSON.stringify(G)===raw&&__rngState()===rng,'옛 구상 반복 조회가 저장/난수 변경');});
-T('[검수 #903 정상 RNG] 휴식 지시가 없는 실제 정상 경기는 점수 박스와 주 난수를 보존한다 [감독회의검수]',()=>{const play=()=>{const {tid,other}=ma903Fresh();__seed(903011);const c0=__rngCalls();const g=simGame(G.day,tid,other,false,{pitchRecords:false});return {hash:ma903Hash({hs:g.hs,as:g.as,box:{h:[...g.S.h.box],a:[...g.S.a.box]},pitchers:[g.S.h.pitchers,g.S.a.pitchers]}),rng:__rngState(),n:__rngCalls()-c0};};const A=play(),hash=A.hash,rng=A.rng;/* 12-06: the purpose checked directly, independent of the golden: the same game with the rest check removed (mcfPitchRest always false) gives the same box, main RNG state and R() count */{const o=mcfPitchRest;let B;try{mcfPitchRest=()=>false;B=play();}finally{mcfPitchRest=o;}ok(B.hash===hash&&B.rng===rng&&B.n===A.n,'휴식 지시 없는 경기가 휴식 판정에 따라 달라짐 '+hash+'/'+rng+'/'+A.n+' vs '+B.hash+'/'+B.rng+'/'+B.n);}/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 1586914890/-90012589 → 3841516472/1621247130 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 3841516472/1621247130 → 1935634005/-706695659 *//* 11-22 OF→1B fit penalty (cafe 뤼롱) changes lineups, so the box differs; main RNG unchanged */ /* 1935634005 → 3971408924 */ /* 11-22 수비 보정(병살·실책 확률, 견제·포일)으로 박스가 달라짐, 주 난수 상태는 같음: 3971408924 → 1079971069 */ /* 11-23 대타·이닝 중 대량 실점 교체·백업 나눠 쓰기(카페 지뇽이)로 경기 흐름이 바뀌어 박스·주 난수 상태 갱신(새 R() 호출 지점 없음): 1079971069/-706695659 → 3640512468/-1594296117 */ /* 11-24 타구 물리(PR #444, 구단주 승인): 인플레이 결과가 물리로 정해져 경기 흐름이 바뀜. 타구 지점의 본 R() 호출 수는 예전과 같고([타구 물리 11-24] 점검), 이 경기는 본 난수로 진행해 타석 수가 달라진 만큼 끝 상태가 달라짐: 3640512468/-1594296117 → 1050229972/101811002 */ /* 11-25 제구=맞춰 잡기(타구 물리 bpCtlQ, 물리 전용 난수)로 인플레이 결과가 달라짐: 1050229972/101811002 → 871532195/1621247130 */ /* 11-26 느린 땅볼(카페 댄싱고구마, 타구 물리 bpResolveBall): 홈 앞·내야에서 멈추는 땅볼을 포수·투수·코너 내야수가 처리하고 투수 땅볼 반응이 느려져 인플레이 결과가 달라짐. 타구 지점 본 R() 호출 수는 그대로([타구 물리 11-26 느린 땅볼] 점검), 본 난수로 진행한 경기의 흐름만큼 끝 상태가 달라짐: 871532195/1621247130 → 2513351418/278481993 */ /* 12-01 경기 엔진: 투구 수·경기 흐름 변경. */ /* cafe 12-02 one-hop lineup shift (makeLineup, no R() added): a different starting nine changes the game flow, so the main stream advanced by the game differs: 2059752241/861529066 -> 2072453033/2053682909 */ /* 12-06 integration: (a) main already gave 2946599399/1117293854 from 5bef482 (the 11-28..12-05 local-work sync) through 49ce42e: that sync carried the 12-02 golden with later game changes. The prospects, perf and foreign-hitter branches each leave that value. (b) The 12-05 manager branch alone gives 2487249390/1613670830, the integration value: the manager picks the nine and order differently (season form mgrForm, glove credit at unplayed positions needs experience, order rules in every game), so the game flow and the main stream it advances differ. No R() call site added; the rest-stub check above shows the rest path still changes nothing: 2072453033/2053682909 -> 2487249390/1613670830 */ /* 12-06w/12-06g2: WP/PB with a runner on 3rd, no late-blowout steals, situational alignment and the IBB rule for every club change the game flow; no R() call site added: 2487249390/1613670830 -> 2621235040/-665483362 */ /* 12-07: bullpen roles (closer opens the 9th in save situations, long/mop-up men only when trailing by 3+ or leading by 6+, best middle man on an early exit), infield fielding scaled to real-game size and the battery keeping its .42 s reaction change the game flow; no R() call site added, the rest-stub check above still holds: 2621235040/-665483362 -> 2364261139/1117293854 */ /* 12-11 감독 판단 수비 위치(21f4dc71 전술판 상황별 수비 규칙): 수비판을 정하지 않은 구단도 감독 판단 기본 위치를 쓰게 되어 인플레이 결과가 달라짐. 새 본 R() 호출은 없음(같은 커밋에서 예전 조건으로 되돌리면 기준값 그대로). 2364261139/1117293854 → 24658599/-1033977944 */ok(/* hash===24658599&&rng===-1033977944 → hash===374916871&&rng===-977613047 (75ad16263 선수 구성·경기 진행 변경) */ hash===374916871&&rng===-977613047,'GOLDEN '+hash+' / '+rng);});
+T('[검수 #903 정상 RNG] 휴식 지시가 없는 실제 정상 경기는 점수 박스와 주 난수를 보존한다 [감독회의검수]',()=>{
+  const play=()=>{
+    const {tid,other}=ma903Fresh();__seed(903011);const c0=__rngCalls();
+    const g=simGame(G.day,tid,other,false,{pitchRecords:false});
+    return {score:g.score,hash:ma903Hash({hs:g.hs,as:g.as,box:{h:[...g.S.h.box],a:[...g.S.a.box]},pitchers:[g.S.h.pitchers,g.S.a.pitchers]}),rng:__rngState(),n:__rngCalls()-c0};
+  };
+  const check=(expectedHash,expectedState,draws,home,away)=>{
+    const A=play(),orig=mcfPitchRest;
+    // Same no-rest game with and without the rest predicate, independent of the stored result.
+    let B;
+    try{mcfPitchRest=()=>false;B=play();}finally{mcfPitchRest=orig;}
+    ok(B.hash===A.hash&&B.rng===A.rng&&B.n===A.n&&B.score.h===A.score.h&&B.score.a===A.score.a,
+      '휴식 지시 없는 경기가 휴식 판정에 따라 달라짐 '+JSON.stringify({A,B}));
+    /* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 1586914890/-90012589 → 3841516472/1621247130 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 3841516472/1621247130 → 1935634005/-706695659 *//* 11-22 OF→1B fit penalty (cafe 뤼롱) changes lineups, so the box differs; main RNG unchanged */ /* 1935634005 → 3971408924 */ /* 11-22 수비 보정(병살·실책 확률, 견제·포일)으로 박스가 달라짐, 주 난수 상태는 같음: 3971408924 → 1079971069 */ /* 11-23 대타·이닝 중 대량 실점 교체·백업 나눠 쓰기(카페 지뇽이)로 경기 흐름이 바뀌어 박스·주 난수 상태 갱신(새 R() 호출 지점 없음): 1079971069/-706695659 → 3640512468/-1594296117 */ /* 11-24 타구 물리(PR #444, 구단주 승인): 인플레이 결과가 물리로 정해져 경기 흐름이 바뀜. 타구 지점의 본 R() 호출 수는 예전과 같고([타구 물리 11-24] 점검), 이 경기는 본 난수로 진행해 타석 수가 달라진 만큼 끝 상태가 달라짐: 3640512468/-1594296117 → 1050229972/101811002 */ /* 11-25 제구=맞춰 잡기(타구 물리 bpCtlQ, 물리 전용 난수)로 인플레이 결과가 달라짐: 1050229972/101811002 → 871532195/1621247130 */ /* 11-26 느린 땅볼(카페 댄싱고구마, 타구 물리 bpResolveBall): 홈 앞·내야에서 멈추는 땅볼을 포수·투수·코너 내야수가 처리하고 투수 땅볼 반응이 느려져 인플레이 결과가 달라짐. 타구 지점 본 R() 호출 수는 그대로([타구 물리 11-26 느린 땅볼] 점검), 본 난수로 진행한 경기의 흐름만큼 끝 상태가 달라짐: 871532195/1621247130 → 2513351418/278481993 */ /* 12-01 경기 엔진: 투구 수·경기 흐름 변경. */ /* cafe 12-02 one-hop lineup shift (makeLineup, no R() added): a different starting nine changes the game flow, so the main stream advanced by the game differs: 2059752241/861529066 -> 2072453033/2053682909 */ /* 12-06 integration: (a) main already gave 2946599399/1117293854 from 5bef482 (the 11-28..12-05 local-work sync) through 49ce42e: that sync carried the 12-02 golden with later game changes. The prospects, perf and foreign-hitter branches each leave that value. (b) The 12-05 manager branch alone gives 2487249390/1613670830, the integration value: the manager picks the nine and order differently (season form mgrForm, glove credit at unplayed positions needs experience, order rules in every game), so the game flow and the main stream it advances differ. No R() call site added; the rest-stub check above shows the rest path still changes nothing: 2072453033/2053682909 -> 2487249390/1613670830 */ /* 12-06w/12-06g2: WP/PB with a runner on 3rd, no late-blowout steals, situational alignment and the IBB rule for every club change the game flow; no R() call site added: 2487249390/1613670830 -> 2621235040/-665483362 */ /* 12-07: bullpen roles (closer opens the 9th in save situations, long/mop-up men only when trailing by 3+ or leading by 6+, best middle man on an early exit), infield fielding scaled to real-game size and the battery keeping its .42 s reaction change the game flow; no R() call site added, the rest-stub check above still holds: 2621235040/-665483362 -> 2364261139/1117293854 */ /* 12-11 감독 판단 수비 위치(21f4dc71 전술판 상황별 수비 규칙): 수비판을 정하지 않은 구단도 감독 판단 기본 위치를 쓰게 되어 인플레이 결과가 달라짐. 새 본 R() 호출은 없음(같은 커밋에서 예전 조건으로 되돌리면 기준값 그대로). 2364261139/1117293854 → 24658599/-1033977944 */ /* hash===24658599&&rng===-1033977944 → hash===374916871&&rng===-977613047 (75ad16263 선수 구성·경기 진행 변경) */
+    // 69fbc64a2 detailed ratings: 374916871/-977613047/846 → 1920663028/2125200406/775.
+    ok(A.hash===expectedHash&&A.rng===expectedState&&A.n===draws&&A.score.h===home&&A.score.a===away,
+      'GOLDEN 903 '+JSON.stringify(A));
+  };
+  ok(RT2_ON(),'세부 능력 기본 모드');
+  check(1920663028,2125200406,775,0,4);
+  const off=RT2_OFF;
+  try{RT2_OFF=off+1;check(374916871,-977613047,846,1,13);}finally{RT2_OFF=off;}
+});
 
 T('[검수 #913 당일 정상] 실제 구상 뒤 같은 날 새 영입 순번은 요청 이행으로 인정한다 [감독회의검수]',()=>{const {tid,other}=ma903Fresh(),p=playersOf(other).find(p=>!p.isP);p.r.pow=80;p.r.con=80;mcfPlan();const P=mcf().plan;P.ask={k:'pow',l:MROLE.pow.l};p.team=tid;acqStamp(p,'트레이드',tid);ok(mcfAskMet(P),'구상 뒤 실제 당일 영입 불인정');});
 T('[검수 #903 휴식기한] 실제 휴식은 오늘부터 사흘간 모든 선발 구원 후보에서 제외하고 기한 다음날 해제한다 [감독회의검수]',()=>{const {tid}=ma903Fresh(),p=depth(tid).pen[0],e=ma903Event('pen',p,{a:'rest'});evPick(e.id,0);const day=G.day;ok(!relAvail(p,day,false)&&!psStarter(tid,{sp:[p]},day,{elim:true}),'휴식중 구원/PS 선발 허용');const pick=pickStarter(tid,{sp:[p],pen:[]},day,false,{});ok(!pick||pick.id!==p.id,'휴식중 비상 선발 허용');ok(mcfPitchRest(p,day+2)&&!mcfPitchRest(p,day+3),'사흘 휴식 경계 불일치');const raw=JSON.stringify(G),rng=__rngState();mcfPitchRest(p,day);mcfPitchRest(p,day);ok(JSON.stringify(G)===raw&&__rngState()===rng,'휴식조회가 저장/난수 변경');});
@@ -10613,7 +10635,30 @@ T('[캠프일정 대조] 두번째 장소도 미예약 상태를 국내 예약�
 T('[캠프일정 대조] 자매구단 우선 예약은 일반 만석 뒤에도 보존한다',()=>{scFresh();G.day=G.cal.camp-1;team(G.user).indie=true;team(G.user).cash=10000;MTops(10000);G.rep=99;sprcInit();const other=G.teams.find(t=>t.id!==G.user).id;sprcPlan(other).s1='jk';G.sis={r:{},p:{nii:{tid:G.user,y:G.year}},fl:null,ct:null,cd:{},vis:{}};const P=sprcPlan(G.user);P.s2='home';P.pgN=0;const r=withRng(1,()=>sprcBook(1,'jk'));ok(!r&&P.s1==='jk'&&sprcTaken(1,'jk')===2,'자매 우선권 만석 예약: '+r);sprcCampStart();ok(!P.dom1&&P.s1==='jk'&&sprcTaken(1,'jk')===2,'출국에서 합법 우선 예약 제거');});
 T('[캠프일정 대조] 수락 거절은 유령 경기 없이 양쪽 차수 한도를 지킨다',()=>{scFresh();sprcInit();const ids=G.teams.slice(0,3).map(t=>t.id);for(const t of G.teams){const P=sprcPlan(t.id);P.s1='au';P.s2='home';P.pgN=3;P.pg=[];P.pgMiss=0;}const [a,b,c]=ids;G.scp.t[a].pg=[{d:KD(2,8),k:'aus'},{d:KD(2,9),k:'kbo',tid:b}];G.scp.t[b].pg=[{d:KD(2,10),k:'kbo',tid:a},{d:KD(2,21),k:'kr2'},{d:KD(2,22),k:'kr2'}];G.scp.t[c].pg=[{d:KD(2,23),k:'kbo',tid:b}];const r=__rngCalls();sprcPairSchedules();ok(__rngCalls()===r,'조정 RNG');ok(G.scp.t[a].pg.length===1&&G.scp.t[a].pgMiss===1,'요청자 자체1차 한도');ok(!G.scp.t[b].pg.some(g=>g.k==='kbo'&&g.tid===a),'수락자 초과 유령 없음');ok(G.scp.t[c].pg.length===0&&G.scp.t[c].pgMiss===1,'상대2차 만석 거절');const raw=JSON.stringify(G);sprcPairSchedules();ok(JSON.stringify(G)===raw&&__rngCalls()===r,'대진 조정 반복 멱등');});
 T('[캠프일정 대조] 허용된 양쪽 연습경기는 실제 한 경기로만 반영한다',()=>{scFresh();sprcInit();const [a,b]=G.teams.slice(0,2).map(t=>t.id),day=KD(2,21);for(const t of G.teams){const P=sprcPlan(t.id);P.s1='au';P.s2='home';P.pgN=3;P.pg=[];P.pgMiss=0;P.int='norm';}G.scp.t[a].pg=[{d:day,k:'kbo',tid:b}];G.scp.t[b].pg=[{d:day,k:'kbo',tid:a}];sprcPairSchedules();const raw=JSON.stringify(G);sprcPairSchedules();ok(JSON.stringify(G)===raw,'양쪽 일정 조정 중복');G.day=day;__seed(1074009);sprcCampDay(day);const A=G.scp.t[a].pgR,B=G.scp.t[b].pgR;ok(A.length===1&&B.length===1&&A[0].us===B[0].op&&A[0].op===B[0].us,'실제 경기 한 번/양쪽 결과 일치');const first=JSON.stringify({pgS:G.scp.pgS,A,B}),r=__rngCalls();/* 완료 경기의 날짜 재처리는 기록을 다시 더하지 않는다. 부상 일일 처리는 별도로 검증한다. */for(const t of G.teams)G.scp.t[t.id].int=null;sprcCampDay(day);ok(JSON.stringify({pgS:G.scp.pgS,A,B})===first&&__rngCalls()===r,'완료 연습경기 중복');});
-T('[대조 캠프1071] 정상 10구단 시범경기는 정규성적을 바꾸지 않고 매 경기 승패가 쌍을 이룬다',()=>{scFresh();G.day=G.cal.campEnd;__seed(1010);exhBuild();const E=G.exh,days=Object.keys(E.days).map(Number),regular=JSON.stringify(G.sea.rec),hist=sum(Object.values(G.players).map(p=>(p.hist||[]).length));ok(days.length===12&&days.every(d=>dobj(d).w!==1),'정상12일편성');ok(days.every(d=>E.days[d].length===5&&E.days[d].every(([h,a])=>h!==a)),'정상팀수/대진');for(const d of days){G.day=d;exhDay(d);}const records=Object.values(E.rec),wins=sum(records.map(r=>r[0])),losses=sum(records.map(r=>r[1]));console.log('NORMAL_EXH '+JSON.stringify({teams:10,days:days.length,games:E.res.length,wins,losses,draws:sum(records.map(r=>r[2])),calls:__rngCalls(),hash:rngHash(JSON.stringify({days:E.days,res:E.res,rec:E.rec,ps:E.ps}))}));/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 주 난수 28628회/3058206529 → 28546회/2794056152(12일·60경기·승패 쌍은 그대로) *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 28546/2794056152 → 28489/4039106475(시범경기 선수 능력이 달라 경기 진행 난수 수가 다름) */ /* 11-22 OF→1B fit penalty (cafe 뤼롱) changes lineups: results differ, main RNG calls unchanged */ /* 28489/4039106475 → 28489/1136936704 */ /* cafe 12-02 one-hop lineup shift (makeLineup, no R() added) changes exhibition lineups, so game flow and main RNG calls differ: 28489/1136936704 -> 28402/1430388242 */ /* 12-05 manager lineup/rest rules (no R() added) change exhibition lineups and game flow: 28402/1430388242 -> 28660/1162686981 */ ok(/* 28660/1162686981 → 29421/1122876886: current exhibition rosters and game engine on 75ad16263 */ __rngCalls()===29421&&rngHash(JSON.stringify({days:E.days,res:E.res,rec:E.rec,ps:E.ps}))===1122876886,'정상10구단 RNG/대진/성적 골든 '+__rngCalls()+'/'+rngHash(JSON.stringify({days:E.days,res:E.res,rec:E.rec,ps:E.ps})));ok(wins===losses&&records.every(r=>sum(r)===12)&&JSON.stringify(G.sea.rec)===regular&&sum(Object.values(G.players).map(p=>(p.hist||[]).length))===hist,'정규기록/팀경기수/승패');});
+T('[대조 캠프1071] 정상 10구단 시범경기는 정규성적을 바꾸지 않고 매 경기 승패가 쌍을 이룬다',()=>{
+  const check=(expectedHash,draws,expectedState,expectedWins)=>{
+    scFresh();G.day=G.cal.campEnd;__seed(1010);exhBuild();
+    const E=G.exh,days=Object.keys(E.days).map(Number),regular=JSON.stringify(G.sea.rec);
+    const hist=sum(Object.values(G.players).map(p=>(p.hist||[]).length));
+    ok(days.length===12&&days.every(d=>dobj(d).w!==1),'정상12일편성');
+    ok(days.every(d=>E.days[d].length===5&&E.days[d].every(([h,a])=>h!==a)&&new Set(E.days[d].flat()).size===10),'정상팀수/대진');
+    for(const d of days){G.day=d;exhDay(d);}
+    const records=Object.values(E.rec),wins=sum(records.map(r=>r[0])),losses=sum(records.map(r=>r[1])),ties=sum(records.map(r=>r[2]));
+    const hash=rngHash(JSON.stringify({days:E.days,res:E.res,rec:E.rec,ps:E.ps}));
+    const info={teams:records.length,days:days.length,games:E.res.length,wins,losses,draws:ties,calls:__rngCalls(),hash};
+    if(RT2_ON())console.log('NORMAL_EXH '+JSON.stringify(info));
+    /* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 주 난수 28628회/3058206529 → 28546회/2794056152(12일·60경기·승패 쌍은 그대로) *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 28546/2794056152 → 28489/4039106475(시범경기 선수 능력이 달라 경기 진행 난수 수가 다름) */ /* 11-22 OF→1B fit penalty (cafe 뤼롱) changes lineups: results differ, main RNG calls unchanged */ /* 28489/4039106475 → 28489/1136936704 */ /* cafe 12-02 one-hop lineup shift (makeLineup, no R() added) changes exhibition lineups, so game flow and main RNG calls differ: 28489/1136936704 -> 28402/1430388242 */ /* 12-05 manager lineup/rest rules (no R() added) change exhibition lineups and game flow: 28402/1430388242 -> 28660/1162686981 */ /* 28660/1162686981 → 29421/1122876886: current exhibition rosters and game engine on 75ad16263 */
+    // 69fbc64a2 detailed ratings: 29421/1122876886 → 29625/3389528899 for the same schedule.
+    ok(__rngCalls()===draws&&__rngState()===expectedState&&hash===expectedHash,'정상10구단 RNG/대진/성적 골든 '+JSON.stringify(info));
+    ok(records.length===10&&E.res.length===60&&wins===losses&&wins===expectedWins&&wins+losses+ties===120&&
+      records.every(r=>sum(r)===12)&&JSON.stringify(G.sea.rec)===regular&&sum(Object.values(G.players).map(p=>(p.hist||[]).length))===hist,
+      '정규기록/팀경기수/승패');
+  };
+  ok(RT2_ON(),'세부 능력 기본 모드');
+  check(3389528899,29625,1815360767,49);
+  const off=RT2_OFF;
+  try{RT2_OFF=off+1;check(1122876886,29421,1838089667,44);}finally{RT2_OFF=off;}
+});
 T('[대조 캠프1071] 실제 12구단 확장은 자기대진 없이 하루 구단당 한 경기를 편성한다',()=>{scFresh();for(const city of ['성남','청주']){G.exp={city,nick:'검수',market:.9};expAddTeam();}G.day=dnum(G.year+1,1,1);ok(yearTurn(),'새해');exhBuild();const ds=Object.values(G.exh.days);console.log('NORMAL_EXH12 '+JSON.stringify({teams:G.teams.length,days:ds.length,games:ds.reduce((s,L)=>s+L.length,0),self:ds.flat().filter(([h,a])=>h===a).length}));ok(ds.every(L=>L.length===6&&L.every(([h,a])=>h!==a)&&new Set(L.flat()).size===12),'12구단편성');});
 T('[캠프일정 대조] 기존 11구단 편성의 본게임 난수 슬롯과 다음 값을 보존한다',()=>{scFresh();G.exp={city:'성남',nick:'검수',market:.9};expAddTeam();G.day=dnum(G.year+1,1,1);ok(yearTurn(),'새해');__seed(1071011);exhBuild();const n=__rngCalls(),next=R();console.log('ODD_BUILD_R '+JSON.stringify({calls:n,next}));ok(n===75&&next===0.06570236966945231,'홀수 편성 기존75 RNG 슬롯과 다음 난수');});
 T('[캠프일정 RNG] 정상 예약 캠프 출발의 본게임 슬롯과 날씨를 보존한다',()=>{scFresh();const hm=G.mmarket[0];ok(hm&&!hireMgr(hm.id,2,false),'감독선임');sprcInit();const sites=['az','az','fl','au','au','au','tw','tw','tw','gu'];for(const [i,t]of G.teams.entries()){const P=sprcPlan(t.id);P.s1=sites[i];P.s2='home';P.pgN=6;}const cash=G.teams.map(t=>t.cash),sp=JSON.stringify(G.spend),mail=G.mail.length,rel=G.mgr[G.user].rel;__seed(1073301);sprcCampStart();const n=__rngCalls(),next=R(),weather=rngHash(JSON.stringify(G.teams.map(t=>{const P=G.scp.t[t.id];return [t.id,P.wx1,P.wx2,P.eff];})));console.log('CAMP_PLAN_NORMAL_R '+JSON.stringify({calls:n,next,weather,mail:G.mail.length-mail,rel:G.mgr[G.user].rel-rel}));/* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 날씨 3744285546 → 446401756, 난수 318회·다음 값 그대로 */ ok(n===318&&next===0.6473090969957411&&weather===446401756,'정상 캠프 출발 기존 RNG/날씨 골든 '+[n,next,weather]);ok(JSON.stringify(cash)===JSON.stringify(G.teams.map(t=>t.cash))&&JSON.stringify(G.spend)===sp,'예약 비용 중복 청구');ok(G.mail.length-mail===1&&G.mgr[G.user].rel-rel===1,'계획 복제로 실제 소식/관계 중복');});
@@ -11418,29 +11463,39 @@ T('[구단주 11-21 창단 드래프트 준비 속도] worldForPick(Worker용)�
     }
     return snapshot;
   };
-  buildWorld({pre:true}); const pre=JSON.stringify(G);
-  worldJan(NEW_GAME_YEAR); const jan=G;
-  jan.fdOrd=fdOrder(); preview(jan);
-
-  G=JSON.parse(pre); worldReset();
-  ok(worldWinter(NEW_GAME_YEAR),'준비: 포스트시즌 종료의 겨울 세계');
-  const winter=G;
-  withRng(rngHash('wincards1212',winter.winS.y,winter.players[1].name),()=>{
-  const winterSnapshot=preview(winter), cards=new Map(winter.preview.map(x=>[x.tid,x]));
-  G=JSON.parse(winterSnapshot);
-  const beforeRebalance=__rngCalls(), swaps=realStartApply(), scenarios=scnPicks();
-  winter.realSw=swaps; winter.scnPick=scenarios;
-  winter.previewTake=worldPreview().map(x=>{
-    const {room,pay,fin,ownN,cmp}=cards.get(x.tid);
-    return {...x,room:room+pay-x.pay,fin,ownN,cmp};
-  });
-  ok(__rngCalls()===beforeRebalance,'순위 조정·구단 미리보기가 본 난수를 씀'); });
-  Object.assign(jan,{realSw:winter.realSw,previewTake:winter.previewTake,scnPick:winter.scnPick,win:winter});
   const normalize=w=>JSON.stringify({...w,amBootMs:0,win:{...w.win,amBootMs:0}});
-  const expected=normalize(jan), rng=__rngState(), calls=__rngCalls()-r0, names=JSON.stringify([..._nmSet||[]]), nameDay=_nmDay;
-  G=G0; __seed(seed);
+  // 69fbc64a2: worldForPick suppresses detailed ratings for all January and winter setup, including previews.
+  // Use the same starting rules for the independent manual sequence. Run the actual worker entry in the live mode.
+  const reference=()=>{
+    buildWorld({pre:true}); const pre=JSON.stringify(G);
+    worldJan(NEW_GAME_YEAR); const jan=G;
+    jan.fdOrd=fdOrder(); preview(jan);
+
+    G=JSON.parse(pre); worldReset();
+    ok(worldWinter(NEW_GAME_YEAR),'준비: 포스트시즌 종료의 겨울 세계');
+    const winter=G;
+    withRng(rngHash('wincards1212',winter.winS.y,winter.players[1].name),()=>{
+    const winterSnapshot=preview(winter), cards=new Map(winter.preview.map(x=>[x.tid,x]));
+    G=JSON.parse(winterSnapshot);
+    const beforeRebalance=__rngCalls(), swaps=realStartApply(), scenarios=scnPicks();
+    winter.realSw=swaps; winter.scnPick=scenarios;
+    winter.previewTake=worldPreview().map(x=>{
+      const {room,pay,fin,ownN,cmp}=cards.get(x.tid);
+      return {...x,room:room+pay-x.pay,fin,ownN,cmp};
+    });
+    ok(__rngCalls()===beforeRebalance,'순위 조정·구단 미리보기가 본 난수를 씀'); });
+    Object.assign(jan,{realSw:winter.realSw,previewTake:winter.previewTake,scnPick:winter.scnPick,win:winter});
+    return {expected:normalize(jan),rng:__rngState(),calls:__rngCalls()-r0,names:JSON.stringify([..._nmSet||[]]),nameDay:_nmDay};
+  };
+  const off=RT2_OFF;
+  let ref;
+  try{RT2_OFF=off+1;ref=reference();}finally{RT2_OFF=off;G=G0;}
+  const {expected,rng,calls,names,nameDay}=ref;
+  __seed(seed);
+  ok(RT2_ON(),'창단 준비 전 세부 능력 기본 모드');
   let ticks=0, last=-1, mono=true;
   const actual=worldForPick(f=>{ ticks++; if(f<last)mono=false; last=f; });
+  ok(RT2_OFF===off&&RT2_ON(),'창단 준비 후 세부 능력 복원');
   ok(G===G0,'worldForPick이 G를 되돌리지 않음');
   ok(actual.win?.winS&&actual.realSw!=null&&actual.previewTake?.length===actual.teams.length,'겨울 취임 세계와 실제 순위 미리보기 누락');
   ok(normalize(actual)===expected,'Worker용 세계가 직접 만든 1월·겨울 세계와 다름');

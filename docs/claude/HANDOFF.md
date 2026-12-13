@@ -667,3 +667,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - Verified main `5c555d111` at 18:45. No engine changes since `dc7529b0f`. Public revision still unverified. Keep the [frozen audit and replays](qc-1213.md) separate.
 - `fa96f7b61` restored the real walk-off and both result controls. `PS원자` 8/8 and `PS우승원자` 4/4. `5e95c1d7f` and `9d79d256c` restored eligible two-club trade cases. Both cooldown and delegation passed, plus `매물 조건` 3/3 and `트레이드검수 trade-sanity-1213` 2/2. All cold, 19 distinct. The 4,822 titles are unchanged. Cash-only offers were rare in the first-day sample, with no balance adjustment.
+
+## 2026-12-13 · codex-qc-1213 · dd6fa506b
+
+- Verified main `95d5053c5`. `9f304c68e` and `dd6fa506b` repair the no-rest, spring exhibition and winter preview controls for detailed ratings. Same game engine. Cold `감독회의검수` 17/17, `1071` 4/4, `창단 드래프트 준비 속도` 1/1. Browser setup 71/71 including Worker parity, winter onboarding passed both widths.
+- See [the QC log](qc-1213.md) for 288 first passes and six corrected replays across all 294 remaining names from old shards 31 and 32. The 4,822-case audit is separate and still in progress. Public Worker revision remains unverified.
