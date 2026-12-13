@@ -85,9 +85,23 @@ if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()
 
 /* 가로로 넘치는 탭·버튼 줄 전부(플레이 테스트 11-13: 휴대폰에서 넘침 표시가 없고, 연 탭이 화면 밖에 있어 '협상'을 눌러도 반응이 없는 것처럼 보였다):
    고른 탭을 보이는 자리로 옮기고, 옆에 더 있으면 가장자리를 흐린다 */
-function tabRowHints(){ if(typeof document==='undefined')return; for(const row of document.querySelectorAll('.seg,.itabs,.ptabs,nav.subtabs,.tstrip,.ws-tab-row,.tabs,.chips')){ if(row.scrollWidth<=row.clientWidth+2)continue; const ox=getComputedStyle(row).overflowX; if(ox!=='auto'&&ox!=='scroll')continue; row.classList.add('hrow'); wsRowHint(row); } }
+function tabRowHints(){
+  if(typeof document==='undefined')return;
+  for(const row of document.querySelectorAll('.seg,.itabs,.ptabs,nav.subtabs,.tstrip,.ws-tab-row,.tabs,.chips,.pf-toolbar .qacts-all,.pf-toolbar .ps-actions')){
+    if(row.scrollWidth<=row.clientWidth+2){
+      if(row.classList.contains('hrow'))row.classList.remove('hrow','more-l','more-r');
+      continue;
+    }
+    const ox=getComputedStyle(row).overflowX;
+    if(ox!=='auto'&&ox!=='scroll')continue;
+    row.classList.add('hrow');
+    // An active setting in an action row is not a selected navigation tab.
+    // Keep the first command in view and show which way the row can scroll.
+    wsRowHint(row,!row.matches('.qacts-all,.ps-actions'));
+  }
+}
 /* 한 줄 버튼 줄: 지금 고른 버튼을 보이는 자리로 옮기고, 옆에 더 있으면 가장자리를 흐리게 표시한다 */
-function wsRowHint(row){ if(!row||!row.isConnected)return; const on=row.querySelector('button.on,button[aria-current="true"]');
+function wsRowHint(row,revealSelection=true){ if(!row||!row.isConnected)return; const on=revealSelection&&row.querySelector('button.on,button[aria-current="true"]');
   if(on&&row.scrollWidth>row.clientWidth+2){const r=row.getBoundingClientRect(),b=on.getBoundingClientRect();if(b.left<r.left||b.right>r.right)row.scrollLeft+=b.left-r.left-(r.width-b.width)/2;}
   const upd=()=>{row.classList.toggle('more-l',row.scrollLeft>2);row.classList.toggle('more-r',row.scrollLeft+row.clientWidth<row.scrollWidth-2);};
   upd(); if(!row._hint){row._hint=1;row.addEventListener('scroll',upd,{passive:true});} }
@@ -157,8 +171,9 @@ function workspaceFit(host){
       const shortRoster=innerHeight<600&&innerWidth<1100&&panel.matches('.roster-list');
       if(extra.length||leading.length||shortRoster){
         scroller=document.createElement('div');panel.insertBefore(scroller,leading[0]||region);scroller.append(...leading,region);region.classList.add('ws-flow');
-        tail.filter(el=>!el.matches('.pgr,.row,.btn')||innerHeight<600&&el.matches('.rh-foot')).forEach(el=>scroller.append(el)); /* 12-04: on short landscape phones the roster's bottom buttons (등번호 정리·정리 모드) scroll with the list instead of eating the list's height */
-        if(shortRoster){ const fb=panel.querySelector(':scope>.roster-caption>.roster-tools>.roster-fbar'); if(fb)scroller.prepend(fb); } /* and its filter selects scroll away above the list (568x320: the list kept 64px) */
+        /* The compact landscape toolbar fits beside the roster title. Keep
+           secondary actions at the end of the list so the first rows are visible. */
+        tail.filter(el=>!el.matches('.pgr,.row,.btn')||innerHeight<600&&el.matches('.rh-foot')||shortRoster&&el.matches('.r2link')).forEach(el=>scroller.append(el));
       }else scroller=region;
     }
     else{

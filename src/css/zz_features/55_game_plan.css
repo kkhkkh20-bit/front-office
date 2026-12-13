@@ -323,7 +323,8 @@
 .fmc-st i.hf{background:linear-gradient(90deg,#f2c14e 50%,#4a5260 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fmc-nm{display:block;padding:1px 2px 2px;font-size:11px;font-weight:600;line-height:14px;background:#1d222acc;border-radius:0 0 3px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fmc-no{position:absolute;left:2px;top:0;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#11151bdd;color:#fff;font-size:10px;font-weight:700;line-height:16px;font-style:normal}
-.fmc-cd{position:absolute;left:2px;bottom:2px;width:17px;height:17px;border-radius:50%;background:#e86ab0;color:#1a1020;font-size:12px;font-weight:900;line-height:17px;font-style:normal}
+.fmc-cd{position:absolute;left:2px;bottom:2px;width:17px;height:17px;border-radius:50%;background:var(--good);color:var(--sf0);font-size:12px;font-weight:900;line-height:17px;font-style:normal}
+.fmc-cd.dn{background:var(--bad)}
 .fmc-inj{position:absolute;right:0;top:0;padding:0 3px;border-radius:3px;background:var(--bad);color:#fff;font-size:9.5px;font-style:normal}
 .fmc-fat{position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--warn)}.fmc-fat.bad{background:var(--bad)}
 .fmc[data-gst=sel] .fmc-bar,.fmc[data-gst=sel] .fmc-nm{outline:2px solid #f2c14e;outline-offset:0}

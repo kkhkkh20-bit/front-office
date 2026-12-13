@@ -109,7 +109,12 @@ function faUpcomingCard(U){ const all=Object.values(G.players).filter(q=>q.team!
     ${R.length>15?`<button class="btn small" data-a="fuAll">${UI.fuAll?'15명만 보기':`전체 ${R.length}명 보기`}</button>`:''}</section>`; }
 
 /* ---------- PC(FM식) 영입·계약 공통: 위 요약 줄 + 왼쪽 큰 표 + 오른쪽 세부 칸. 상자 안에서만 스크롤(34b_staff_fm.js와 같은 방식) ---------- */
-const tfKpi=L=>`<section class="card tf-top">${L.filter(Boolean).map(x=>typeof x==='string'?x:`<div class="tf-k"><span>${x[0]}</span><b class="${x[2]||''}">${x[1]}</b>${x[3]?`<i>${x[3]}</i>`:''}</div>`).join('')}</section>`;
+const tfKpi=(L,brief=false)=>`<section class="card tf-top">${L.filter(Boolean).map(x=>{
+  if(typeof x==='string')return x;
+  const detail=x[3]&&!brief?`<i>${x[3]}</i>`:'';
+  const title=brief&&x[3]?` title="${esc(x[3])}"`:'';
+  return `<div class="tf-k"${title}><span>${x[0]}</span><b class="${x[2]||''}">${x[1]}</b>${detail}</div>`;
+}).join('')}</section>`;
 const tfBox=(cls,title,em,body,act)=>`<section class="card ${cls||''}"><div class="row between"><h3>${title}${em!=null&&em!==''?` <em>${em}</em>`:''}</h3>${act||''}</div>${body}</section>`;
 const tfT=(head,rows,empty)=>`<div class="sf-tw"><table class="sf-t tf-t"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${head.length}" class="muted wrap">${empty||'없습니다.'}</td></tr>`}</tbody></table></div>`;
 const tfP=(p,sub,tags)=>`<button class="pm-n" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)}</b>${tags?`<span class="pm-tags">${tags}</span>`:''}${sub?`<i>${sub}</i>`:''}</span></button>`;

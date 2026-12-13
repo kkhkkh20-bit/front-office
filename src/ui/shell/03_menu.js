@@ -27,7 +27,7 @@ const ALIAS={}; for(const t in MERGE){ ALIAS[t]={}; for(const v in MERGE[t])for(
 /* 합친 탭에서 부가 화면은 접어 둔다(제목만 보이고 누르면 펼침) */
 const MFOLD={'league:fanrank':'관중·팬 현황','trade:find':'선수 찾기','trade:report':'트레이드 성적표','trade:hist':'역대 트레이드','league:teams':'구단 둘러보기','league:feat':'대기록 연표','league:dist':'리그 분포','league:tdata':'구단 지표','league:lrep':'리그 리포트','league:park':'구장 효과','league:abroad':'해외파','club:rel':'관계도','club:ob':'OB·레전드','club:log':'구단 일지','club:result':'지난 시즌 결산','staff:mil':'병역','staff:coach':'코치진'};
 /* 합쳐진 메뉴는 세로로 쌓지 않고 안쪽 탭으로 나눈다: 한 화면에 한 주제 */
-const MLBL={'staff:tc':'코치 배정','staff:camp':'훈련장','staff:sc':'스프링캠프','staff:lead':'리더십','club:media':'여론·기자','club:hub':'뉴스 허브','club:fans':'야구 갤러리','club:ops':'마케팅·이벤트','club:crew':'응원단장·치어리더','club:build':'내가 꾸린 팀','club:news':'우리 구단 기사','club:mkt':'마케팅','trade:market':'데려올 선수 찾기','trade:gms':'단장들','staff:mgr':'감독','staff:dev':'육성','staff:med':'부상 관리','league:stand':'순위','league:rec':'기록','league:hist':'역사','league:retp':'은퇴 선수','league:assoc':'리그 협회','league:city':'도시·시장','league:kpa':'선수협회','club:owner':'구단주·목표','club:fin':'재정','club:chron':'연대기'};
+const MLBL={'staff:tc':'코치 배정','staff:camp':'훈련장','staff:sc':'스프링캠프','staff:lead':'리더십','club:media':'여론·기자','club:hub':'뉴스 허브','club:fans':'야구 갤러리','club:ops':'마케팅·이벤트','club:crew':'응원단장·치어리더','club:build':'내가 꾸린 팀','club:news':'우리 구단 기사','club:mkt':'마케팅','trade:market':'데려올 선수 찾기','trade:gms':'단장들','staff:mgr':'감독','staff:dev':'육성','staff:med':'부상 관리','league:stand':'순위','league:rec':'기록','league:hist':'역대 시즌','league:retp':'은퇴 선수','league:assoc':'리그 협회','league:city':'도시·시장','league:kpa':'선수협회','club:owner':'목표·요청','club:fin':'재정','club:chron':'구단 연혁'};
 function mergedBody(tab,s,H){ const ks=((MERGE[tab]&&MERGE[tab][s])||[s]).filter(k=>H[k]); if(!ks.length)return H[SUBS[tab][0][0]]?H[SUBS[tab][0][0]]():'';
   const why=ks.map(k=>{ try{ return alertWhy(tab,k); }catch(e){ return ''; } }).join('');
   if(ks.length===1)return why+H[ks[0]]();
@@ -82,7 +82,7 @@ const GLOSS={
 function gl(term,txt){ const t=GLOSS[term]; return t?`<span class="gl" tabindex="0" role="button" data-tip="${esc(t)}">${esc(txt??term)}</span>`:esc(txt??term); }
 /* 상태 칩(owner 12-01 UI 정리): 문장 대신 짧은 칩, 누르면 설명 말풍선. cls: good|bad|warn|acc */
 function tpill(label,tip,cls){ return `<span class="pill${cls?" "+cls:""}"${tip?` data-tip="${esc(tip)}" tabindex="0" role="button"`:""}>${esc(label)}</span>`; }
-function hiI(t){ return `<button type="button" class="hi-i" data-tip="${esc(t)}">i</button>`; }
+function hiI(t){ return `<button type="button" class="hi-i" aria-label="설명 보기" data-tip="${esc(t)}">?</button>`; }
 /* 긴 설명 줄: 첫 문장만 보이고 나머지는 i로 */
 function tipRest(x){ const i=x.length>=45?x.search(/\. (?=\S)/):-1; return i<0?esc(x):esc(x.slice(0,i+1))+' '+hiI(x.slice(i+2)); }
 const csec=(title,body,extra)=>`<section class="card"><div class="row between"><h2 class="sec">${title}</h2>${extra||''}</div>${body}</section>`;

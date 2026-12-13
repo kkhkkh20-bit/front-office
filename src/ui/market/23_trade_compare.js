@@ -48,12 +48,13 @@ function ysQuickItem(p){ if(!p||p.foreign||p.joinY>G.year)return null; let why='
   if(p.ys){ if(G.unemp)why='구단이 없습니다.'; else if(period()==='season'&&G.day<KD(5,1)&&!ysOver())why='육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; else if(period()==='post'||preSettle())why='포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; return {a:'ysQuick',v:p.id,l:'정식 선수로 등록',off:!!why,title:why||'정식 로스터에 등록합니다.'}; }
   if(p.faC)return null; if(!ysOk(p))why='연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; else if(ysN(G.user)>=YS_MAX)why=`육성선수는 ${YS_MAX}명까지입니다.`;
   return {a:'ysQuick',v:p.id,l:'육성선수로 전환',off:!!why,title:why||'정식 로스터 밖 육성선수로 돌립니다.'}; }
-function quickActs(p){
+/* On a compact full profile, the same jump already lives next to salary. */
+function quickActs(p,hasExtensionButton=false){
   const d=G.draft;
   if(p.prospect){ const b=[]; if(d&&!d.done&&d.picks[d.cur].tid===G.user)b.push(`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
   let main=null; const M=[];
   if(p.team===G.user&&!(p.joinY>G.year)){
-    const talk={a:'jump',v:'bond',l:'면담'}, ext=canExtend(p)?{a:'jump',v:'ext',l:'연장 협상'}:null;
+    const talk={a:'jump',v:'bond',l:'면담'}, ext=!hasExtensionButton&&canExtend(p)?{a:'jump',v:'ext',l:'연장 협상'}:null;
     const tmp=p.foreign==='용병'&&typeof fTmpErr==='function'&&!fTmpErr(G.user,p)?{a:'fTmpStart',v:p.id,l:'부상 대체 외국인 고르기'}:null; /* 6주 이상 다친 외국인 화면에서 바로(카페 피드백 11-08) */
     main=tmp||(ext&&extSoon(p)?ext:talk);
     M.push(talk,{a:'relQuick',v:p.id,l:'방출',danger:true,title:'방출 확인 창을 엽니다. 정산금과 경고는 같은 확인 화면에서 봅니다.'},ysQuickItem(p)); /* 12-06 (cafe): 방출 · 육성/정식 전환 next to 면담 */
@@ -135,8 +136,8 @@ function helpOn(){ try{ return localStorage.getItem('danjang-help')==='1'; }catc
 /* 설명 문단은 화면에서 접고 ⓘ로 바꾼다: 같은 카드의 제목 옆에 ⓘ 하나, 누르면 말풍선. '?' 버튼을 켜면 예전처럼 펼쳐 보인다 */
 function markHints(root){ if(!root)return; root.querySelectorAll('p.small.muted, p.muted.small, .row.between > span.small.muted, .row.between > div > span.small.muted, p.small.expl, p.tipme, details.frule, p.small:not(.muted):not(.expl):not(.tipme)').forEach(el=>{ if(el.tagName==='DETAILS'){ if(el.dataset.hk||el.closest('.mailbody,.sheet.ngt,.sheet.meet')||el.querySelector('button,input,select,a,table'))return; } if(el.tagName==='SPAN'&&((el.textContent||'').trim().length<40||el.closest('.item,.mrow,.ibr,.fdt,table')))return; if(el.dataset.hk)return; if(el.closest('.mailbody,.news,.dl-empty,.td,.quote,.fdtip-none'))return; const t=(el.textContent||'').trim(); if(el.classList.contains('keep')&&!el.classList.contains('tipme'))return; /* 짧은 빈 상태·막힌 이유와 기한·되돌릴 수 없는 일의 경고는 그대로 보인다. 긴 설명문은 '없습니다'가 섞여 있어도 접는다(사용자 11-13) */ if(!el.classList.contains('tipme')&&(/기한|마감|되돌릴 수 없|취소할 수 없|복구할 수 없|지금은[^.]{0,40}(수 없|없습니다)/.test(t)||(/없습니다|수 없|아닙니다|만 시작/.test(t)&&t.length<=70)))return; if(t.length<24)return; if(el.matches('p.small:not(.muted):not(.expl):not(.tipme)')&&(el.querySelector('b,button,input,select,a,table,svg,i')||!/(니다|세요|입니다|됩니다)[.)]?$/.test(t)))return;
     el.dataset.hk='1'; el.classList.add('hint'); const box=el.closest('section,.card,.fdl-main,.sheet')||el.parentElement; let h=box&&[...box.querySelectorAll('h2.sec,h2,h3,.eyebrow')].find(x=>!x.closest('table')&&(x.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING));
-    if(h){ let ic=h.querySelector(':scope > .hi-i'); if(!ic){ ic=document.createElement('button'); ic.type='button'; ic.className='hi-i'; ic.textContent='i'; ic.setAttribute('aria-label','설명 보기'); ic.dataset.tip=''; h.appendChild(ic); } { const nz=s=>s.replace(/[\d.,]+/g,'#'), had=(ic.dataset.tip||'').split('\n\n').map(nz); if(!had.includes(nz(t)))ic.dataset.tip=(ic.dataset.tip?ic.dataset.tip+'\n\n':'')+t; } } /* 후보 카드마다 같은 문단(숫자만 다른)이 겹쳐 쌓이지 않게(플레이테스트 4 #21) */
-    else { const ic=document.createElement('button'); ic.type='button'; ic.className='hi-i solo'; ic.textContent='i'; ic.setAttribute('aria-label','설명 보기'); ic.dataset.tip=t; el.parentNode.insertBefore(ic,el); } });
+    if(h){ let ic=h.querySelector(':scope > .hi-i'); if(!ic){ ic=document.createElement('button'); ic.type='button'; ic.className='hi-i'; ic.textContent='?'; ic.setAttribute('aria-label','설명 보기'); ic.dataset.tip=''; h.appendChild(ic); } { const nz=s=>s.replace(/[\d.,]+/g,'#'), had=(ic.dataset.tip||'').split('\n\n').map(nz); if(!had.includes(nz(t)))ic.dataset.tip=(ic.dataset.tip?ic.dataset.tip+'\n\n':'')+t; } } /* 후보 카드마다 같은 문단(숫자만 다른)이 겹쳐 쌓이지 않게(플레이테스트 4 #21) */
+    else { const ic=document.createElement('button'); ic.type='button'; ic.className='hi-i solo'; ic.textContent='?'; ic.setAttribute('aria-label','설명 보기'); ic.dataset.tip=t; el.parentNode.insertBefore(ic,el); } });
   /* 설명만 있던 카드가 비어 보이지 않게: 제목 말고 남는 내용이 없으면 설명을 그대로 펼친다 */
   root.querySelectorAll('section.card').forEach(sec=>{ const H=[...sec.querySelectorAll('.hint')].filter(h=>h.closest('section.card')===sec); if(!H.length)return;
     const rest=[...sec.children].filter(c=>!c.matches('h2,h3,.eyebrow,.hint,.hi-i')&&!(c.matches('.row.between')&&!c.querySelector('button:not(.hi-i),input,select,b,.pill,.num')));
@@ -145,17 +146,20 @@ function markHints(root){ if(!root)return; root.querySelectorAll('p.small.muted,
 /* 도움말 ⓘ 줄이기(UI 검수 2026-11-15 1-4): 한 구역(가장 바깥 카드, 설정은 묶음 칸) 안에 ⓘ가 여러 개면 맨 위 하나로 합친다.
    지운 ⓘ의 설명은 남는 ⓘ 말풍선에 차례로 붙여 내용은 그대로 둔다. 표 머리글 안의 ⓘ는 그 열 설명이라 그대로 둔다 */
 function hintGroup(el,root){ const g=el.closest('[data-hgrp],.setc'); if(g&&root.contains(g))return g; let c=el.closest('section.card,.card'), up=c; while(up&&up!==root){ up=up.parentElement&&up.parentElement.closest('section.card,.card'); if(up&&root.contains(up)&&up!==root&&!up.matches('.sheet'))c=up; else break; } return c&&root.contains(c)?c:null; }
-function mergeHints(root){ if(!root)return; const G2=new Map(); root.querySelectorAll('.hi-i').forEach(i=>{ if(i.closest('table,.mailbody'))return; const g=hintGroup(i,root); if(!g)return; if(!G2.has(g))G2.set(g,[]); G2.get(g).push(i); });
+function mergeHints(root){ if(!root)return; const G2=new Map(); root.querySelectorAll('.hi-i').forEach(i=>{ if(i.textContent.trim()==='i'){ i.textContent='?'; if(!i.hasAttribute('aria-label'))i.setAttribute('aria-label','설명 보기'); } if(i.closest('table,.mailbody'))return; const g=hintGroup(i,root); if(!g)return; if(!G2.has(g))G2.set(g,[]); G2.get(g).push(i); });
   G2.forEach((L,g)=>{ if(L.length<2)return; const keep=L[0], nz=s=>s.replace(/[\d.,]+/g,'#'); let tips=(keep.dataset.tip||keep.getAttribute('title')||'').split('\n\n').filter(Boolean);
     L.slice(1).forEach(i=>{ (i.dataset.tip||i.getAttribute('title')||'').split('\n\n').filter(Boolean).forEach(t=>{ if(!tips.map(nz).includes(nz(t)))tips.push(t); }); i.remove(); });
     keep.dataset.tip=tips.join('\n\n'); keep.removeAttribute('title'); const gh=g.querySelector(':scope>.set-g'); if(gh){ keep.classList.remove('solo'); gh.appendChild(keep); } /* 설정 묶음은 묶음 제목(진행·저장·구단·기록) 옆에 */ keep.setAttribute('aria-label','이 구역 설명 보기'); }); }
 /* 말풍선: ⓘ(.hi-i)와 표 머리글 ⓘ(.ti)를 누르면 근처에 뜨고, 다른 곳을 누르면 닫힌다 */
 function tipShow(el){ let b=document.getElementById('tipb'); if(!b){ b=document.createElement('div'); b.id='tipb'; b.setAttribute('role','tooltip'); document.body.appendChild(b); }
-  if(b._for===el&&b.classList.contains('on')){ tipHide(); return; } b._for=el; b._y=scrollY; b.textContent=el.dataset.tip||el.getAttribute('title')||''; b.classList.add('on');
+  if(b._for===el&&b.classList.contains('on')){ tipHide(); return; } b._for=el; b._y=scrollY; if(el.matches('.rating-guide'))b.innerHTML=ratingPanel();
+  else b.textContent=el.dataset.tip||el.getAttribute('title')||'';
+  b.classList.add('on');
   const z=uiZ(); const r=el.getBoundingClientRect(); const W=Math.min(320,innerWidth/z-24); b.style.maxWidth=W+'px'; const bw=Math.min(W,b.offsetWidth)*z,bh=b.offsetHeight*z; let x=r.left+r.width/2-bw/2; x=Math.max(12,Math.min(innerWidth-bw-12,x)); const below=r.bottom+bh+16<innerHeight; /* 화면 좌표는 확대 배율로 나눠 스타일 px로 */
-  b.style.left=(x+scrollX)/z+'px'; b.style.top=((below?r.bottom+8:r.top-bh-8)+scrollY)/z+'px'; b.classList.toggle('up',!below); b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px'); }
+  b.style.left=(x+scrollX)/z+'px'; const y=Math.max(8,Math.min(innerHeight-bh-8,below?r.bottom+8:r.top-bh-8));
+  b.style.top=(y+scrollY)/z+'px'; b.classList.toggle('up',!below); b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px'); }
 function tipHide(){ const b=document.getElementById('tipb'); if(b){ b.classList.remove('on'); b._for=null; } }
-if(typeof document!=='undefined'){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]'); if(t){ e.preventDefault(); e.stopPropagation(); tipShow(t); return; } if(!(e.target.closest&&e.target.closest('#tipb')))tipHide(); },true); addEventListener('scroll',()=>{ const b=document.getElementById('tipb'); if(b&&b.classList.contains('on')&&Math.abs(scrollY-(b._y||0))>40)tipHide(); },{passive:true}); }
+if(typeof document!=='undefined'){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.rating-guide,.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]'); if(t){ e.preventDefault(); e.stopPropagation(); tipShow(t); return; } if(!(e.target.closest&&e.target.closest('#tipb')))tipHide(); },true); addEventListener('scroll',()=>{ const b=document.getElementById('tipb'); if(b&&b.classList.contains('on')&&Math.abs(scrollY-(b._y||0))>40)tipHide(); },{passive:true}); }
 
 /* ---------- 화면 안 탭 ---------- */
 function inTabs(key,tabs,def){ const cur=(UI.it||{})[key]||def||tabs[0][0]; const ok=tabs.some(t=>t[0]===cur)?cur:tabs[0][0];

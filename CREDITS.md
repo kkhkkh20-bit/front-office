@@ -40,6 +40,7 @@
 
 | 항목 | 출처 | 라이선스 | 쓰는 곳 |
 | --- | --- | --- | --- |
+| 국기 | [flag-icons 7.3.2](https://github.com/lipis/flag-icons) · Panayiotis Lipiridis | [MIT](docs/licenses/flag-icons.txt) | 선수 국적 및 국가대표 대회 |
 | 한국 권역 지도 | 통계청(KOSTAT) 2013 센서스용 행정구역경계, southkorea/southkorea-maps 단순화본 | "KOSTAT: free to share or remix" | `src/ui/assets/00g_korea_map.js` |
 | 일본 지도 | Natural Earth 1:50m, world-atlas 2.0.2 | 공공 영역 | `src/ui/assets/00h_overseas_map.js` |
 | 미국 주 경계 | 미국 인구조사국 2017, us-atlas 3.0.1 | 공공 영역 | `src/ui/assets/00h_overseas_map.js` |

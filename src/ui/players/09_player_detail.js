@@ -11,7 +11,7 @@ const ATTR_HELP={
   '병살·중계':'유격·2루수의 병살 완성 능력. 송구(어깨)가 절반 들어갑니다.','블로킹':'원바운드 공을 막는 능력. 투수 리드에 15% 들어갑니다.',
   '투수 리드':'포수 수비·리드 감각·블로킹·경험. 그 경기 투수 전원의 결과(삼진·볼넷·피안타)에 조금씩 더해집니다.','견제·수비':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.'};
 function attrHelp(l){ const k=String(l).replace(/\(.*?\)/g,'').replace(/·?\s*(결정구|보유.*)$/,'').trim(); if(ATTR_HELP[k])return ATTR_HELP[k]; for(const x in ATTR_HELP)if(k===x||k.startsWith(x))return ATTR_HELP[x]; return ''; }
-function attrHelpList(){ return `<dl class="attr-help">${Object.entries(ATTR_HELP).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`; }
+function attrHelpList(){ return `<p class="small">${ratingKey()}</p><dl class="attr-help">${Object.entries(ATTR_HELP).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`; }
 /* ---------- 세부 능력치 · 레이더 · 성장 차트 ---------- */
 function detailOf(p,rp,showInjuryRisk=false){ const tv={}, tf={}; for(const t of rp.tools){ tv[t.k]=t.cur; tf[t.k]=t.fut; } const id=p.id; const o=(k,s)=>hn('dt'+k,id)*(s||4);
   const c=v=>clamp(v,20,80); const pers=p.pers||{pro:12,amb:12,loy:12,temp:12}; const ps=v=>c(20+(v-4)/16*60);
@@ -36,21 +36,47 @@ function detailOf(p,rp,showInjuryRisk=false){ const tv={}, tf={}; for(const t of
   const radar=!p.isP?[['컨택',c(tv.con),c(tf.con)],['파워',c(tv.pow),c(tf.pow)],['선구안',c(tv.eye),c(tf.eye)],['주루',c(tv.spd),c(tf.spd)],['수비',tv.def,tf.def],['체력',c(tv.vit),c(tf.vit)]]
     :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',c((tv.stf+tv.ctl)/2+o('mv')),c((tf.stf+tf.ctl)/2+o('mv'))],['구속',c(20+(veloOf(p)-130)/25*60),c(20+(veloOf(p)-130)/25*60)],['결정구',Math.max(...G2[1][1].map(x=>x[1])),Math.max(...G2[1][1].map(x=>x[1]))]];
   return {groups:G2,radar,exact:!!rp.exact}; } /* exact: 확인된 능력(정수 그대로). 아니면 5점 단위 스카우트 평가(dvG) */
-function radarSVG(ax,showFut,big,rgLab,ex){ /* lab: 추정 선수는 꼭짓점 숫자를 범위로 적고 점을 찍지 않는다 */ const n=ax.length, cx=big?130:110, cy=big?122:104, R=big?100:78; const pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/n, r=R*clamp((v-20)/60,0,1); return [cx+r*Math.cos(a),cy+r*Math.sin(a)]; };
+/* Player charts use the report the viewer can see. A range is plotted at its
+   midpoint. Neither SVG coordinates nor accessible text reveal the hidden grade. */
+function radarReference(){ return dv20()?dvKbo(pcInv(63)):63; }
+function radarKey(estimated){
+  const n=radarReference(), tip='바깥선에 가까울수록 높습니다. 점선은 1군 비교 기준 '+n+'입니다.'+(estimated?' 추정 범위는 중간값으로 그립니다.':'');
+  return `<span class="small keep pf-rd-key" title="${tip}"><i class="k1"></i>${estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
+}
+function profileRadar(ax,rgLab,exact){
+  const cx=138, cy=123, R=92, small=dv20(), ref=radarReference();
+  const unit=x=>clamp(small?(x-20)/60:x/100,0,1);
+  const axes=ax.map(([label,v,,alias],i)=>{
+    const a=i*2*Math.PI/ax.length, sx=Math.sin(a), sy=-Math.cos(a);
+    const xy=r=>[(cx+sx*R*r).toFixed(1),(cy+sy*R*r).toFixed(1)];
+    const shown=String(alias??(rgLab?rgLab(v):dvG(v,exact))??'—');
+    const score=ratingMid(shown), range=alias!=null||!!rgLab;
+    return {label,shown,score,range,xy,sx,sy,point:xy(score==null?0:unit(score))};
+  });
+  const ring=r=>axes.map(x=>x.xy(r).join(',')).join(' ');
+  const guide=[100,80,60,40,20].map(v=>`<polygon points="${ring(v/100)}" class="rd-ring" fill="var(--chart-${v})"/>`).join('');
+  const spokes=axes.map(({xy})=>`<path d="M${cx} ${cy} L${xy(1).join(' ')}"/>`).join('');
+  const area=axes.every(x=>x.score!=null)?`<polygon class="rd-area" points="${axes.map(x=>x.point.join(',')).join(' ')}"/>`:'';
+  const labels=axes.map(({label,shown,range,score,sx,sy,xy,point})=>{
+    const pole=Math.abs(sx)<.01, x=pole?cx:cx+Math.sign(sx)*110;
+    const y=pole?(sy<0?22:237):Math.round(cy+R*sy)-3;
+    const color=score==null?'var(--dim)':ratingInk(score,small), [px,py]=point;
+    const val=`class="rd-v${range?' rd-rg':''}" fill="${color}"`;
+    const fit='textLength="52" lengthAdjust="spacingAndGlyphs"';
+    const text=pole?`<text x="${x}" y="${y}" class="rd-n">${esc(label)}<tspan dx="6" ${val}>${esc(shown)}</tspan></text>`
+      :`<text x="${x}" y="${y}" class="rd-n" ${label.length>=4?fit:''}>${esc(label)}</text><text x="${x}" y="${y+19}" ${val} ${shown.length>=6?fit:''}>${esc(shown)}</text>`;
+    const dot=range||score==null?'':`<circle cx="${px}" cy="${py}" r="3.2"/>`;
+    return `<g class="rd-axis"><title>${esc(label)} ${esc(shown)} · 1군 기준 ${ref}</title><path d="M${cx} ${cy} L${xy(1).join(' ')}"/>${dot}${text}</g>`;
+  }).join('');
+  const summary=axes.map(x=>x.label+' '+x.shown).join(', ');
+  return `<svg class="radar rd-big" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
+    ${guide}<g class="rd-spokes">${spokes}</g><polygon class="rd-ref" points="${ring(unit(ref))}"/>${area}${labels}</svg>`;
+}
+function radarSVG(ax,showFut,big,rgLab,ex){
+  if(big)return profileRadar(ax,rgLab,ex); /* No individual potential layer, owner 11-30. */
+  const n=ax.length, cx=110, cy=104, R=78; const pt=(i,v)=>{ const a=-Math.PI/2+i*2*Math.PI/n, r=R*clamp((v-20)/60,0,1); return [cx+r*Math.cos(a),cy+r*Math.sin(a)]; };
   const ring=v=>ax.map((_,i)=>pt(i,v).map(x=>x.toFixed(1)).join(',')).join(' ');
   const poly=k=>ax.map((a,i)=>pt(i,a[k]).map(x=>x.toFixed(1)).join(',')).join(' ');
-  if(big){ /* 선수 상황판 큰 차트: 화면 점수(0~100) 그대로 반지름에 비례(51이면 중간, 사용자 11-08). 에펨처럼 바깥으로 갈수록 빨강→초록 띠, 회색 점선 = 1군 평균(63) */
-    const pd=(i,d)=>{ const an=-Math.PI/2+i*2*Math.PI/n, r=R*clamp(d/100,0,1); return [cx+r*Math.cos(an),cy+r*Math.sin(an)]; };
-    const rg=d=>ax.map((_,i)=>pd(i,d).map(x=>x.toFixed(1)).join(',')).join(' ');
-    const pl=k=>ax.map((a,i)=>pd(i,dvRaw(a[k])).map(x=>x.toFixed(1)).join(',')).join(' ');
-    const band=[[100,'#2a8a3c'],[80,'#7aa630'],[60,'#c9a428'],[40,'#c96526'],[20,'#b3302a']].map(([d,c])=>`<polygon points="${rg(d)}" fill="${c}" stroke="#0b1014" stroke-opacity=".6"/>`).join('');
-    const L=ax.map((a,i)=>{ const an=-Math.PI/2+i*2*Math.PI/n, x=cx+(R+24)*Math.cos(an), y=cy+(R+20)*Math.sin(an); return `<text x="${x.toFixed(1)}" y="${(y-3).toFixed(1)}" text-anchor="middle" class="rd-n">${a[0]}</text><text x="${x.toFixed(1)}" y="${(y+14).toFixed(1)}" text-anchor="middle" class="rd-v${rgLab||a[3]!=null?' rd-rg':''}" fill="${rcol(Math.round(a[1]))}">${a[3]!=null?esc(a[3]):rgLab?rgLab(a[1]):dvG(a[1],ex)}</text>`; }).join(''); /* a[3]: 숫자 대신 보이는 말(인물 카드에서 말로만 보이는 값) */
-    const dots=rgLab?'':ax.map((a,i)=>{ const [x,y]=pd(i,dvRaw(a[1])); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#fff" stroke="#0b1014" stroke-width="1"/>`; }).join('');
-    return `<svg class="radar rd-big" viewBox="0 -16 260 272" role="img" aria-label="능력치 레이더(0~100)">${band}
-    ${ax.map((_,i)=>{ const [x,y]=pd(i,100); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0b1014" stroke-opacity=".45"/>`; }).join('')}
-    <polygon points="${rg(63)}" fill="none" stroke="#e8edf2" stroke-opacity=".55" stroke-dasharray="3 3" stroke-width="1.2"/>
-    ${showFut?`<polygon points="${pl(2)}" fill="none" stroke="#ffd85a" stroke-dasharray="5 3" stroke-width="1.8"/>`:''}
-    <polygon points="${pl(1)}" fill="rgba(255,255,255,.3)" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>${dots}${L}</svg>`; }
   const lab=ax.map((a,i)=>{ const [x,y]=pt(i,92); const anc=Math.abs(x-cx)<8?'middle':x>cx?'start':'end'; return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" class="rd-l">${a[0]} <tspan fill="${rcol(Math.round(a[1]))}" font-weight="800">${a[3]!=null?esc(a[3]):dvG(a[1],ex)}</tspan></text>`; }).join('');
   return `<svg class="radar" viewBox="-30 0 280 208" role="img" aria-label="능력치 레이더">
     ${[35,50,65,80].map(v=>`<polygon points="${ring(v)}" fill="none" stroke="${v===50?'#55606e':'#2a333e'}" stroke-dasharray="${v===50?'3 3':''}"/>`).join('')}

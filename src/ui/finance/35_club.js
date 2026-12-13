@@ -164,7 +164,7 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
   const sch=fxBox('fxc-sch',fxHead('경기 일정 및 결과'),`<div class="fx-gs"><h4>다음</h4>${(mine?nextGames(5):teamGames(tid,G.day+1,5)).map(x=>gt(x.op,(x.ps?esc(x.ps):x.home?'홈':'원정')+' '+dsh(x.d),'')).join('')||'<p class="fx-none">남은 경기 없음</p>'}<h4>최근</h4>${mine?G.games.slice(0,5).map((g,i)=>{ const h=g.home===tid, op=h?g.away:g.home; return gt(op,h?'홈':'원정',`${g.res} ${h?g.hs:g.as}-${h?g.as:g.hs}`,g.res==='승'?'w':g.res==='패'?'l':'',` data-a="openGame" data-v="${i}"`); }).join(''):tlOf(tid).slice(-5).reverse().map(x=>gt(x[4],(x[3]===1?'홈':'원정')+' '+dsh(x[5]),`${x[0]>0?'승':x[0]<0?'패':'무'} ${x[1]}-${x[2]}`,x[0]>0?'w':x[0]<0?'l':'')).join('')||'<p class="fx-none">아직 없음</p>'}</div>`);
   /* UI audit 12-10 item 10: our own club page keeps identity only. Facility levels, money and the lineup each have one home
      (시설, 재정, 전력 구성); here they are links. Other clubs keep the public number cards (they have no such pages). */
-  if(mine){ const links=fxBox('fxc-go',fxHead('구단 운영','숫자는 각 화면에서'),clubOpsLinks(tid,false));
+  if(mine){ const links=fxBox('fxc-go',fxHead('구단 운영'),clubOpsLinks(tid,false));
     return `<div class="fmx fmx-club fmx-club-own nolink ws-own">${info}${links}${stad}${ppl}${pers}${hof}${uni}${sch}</div>`; }
   return `<div class="fmx fmx-club nolink ws-own"${mine?'':` data-club-view="${tid}"`}>${info}${fac}${fin}${form}${stad}${ppl}${pers}${hof}${uni}${sch}</div>`; }
 /* UI audit 12-10 item 10: one home per number; the club page links to it (PC card and phone section) */

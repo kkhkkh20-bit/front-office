@@ -715,8 +715,16 @@
       "src/css/zz_features/75_cash_display_1212.css",
       "src/css/components/80_panel_flow.css",
       "src/css/shell/81_compact_tables.css",
+      "src/css/components/82_country_flags.css",
       "src/css/zz_features/89_ui_reading_1213.css",
-      "src/css/zz_features/90_ui_frame_1213.css"
+      "src/css/zz_features/90_ui_frame_1213.css",
+      "src/css/zz_features/91_ui_profile_1213.css",
+      "src/css/zz_features/92_ui_roster_1213.css",
+      "src/css/zz_features/93_ui_market_1213.css",
+      "src/css/zz_features/94_ui_inbox_1213.css",
+      "src/css/zz_features/95_ui_game_plan_1213.css",
+      "src/css/zz_features/96_ui_analysts_1213.css",
+      "src/css/zz_features/97_ui_staff_1213.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

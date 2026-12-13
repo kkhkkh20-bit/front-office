@@ -390,11 +390,32 @@ function spoilStand0(fn){ const g=spoilG(), S=G&&G.sea; if(!g||/차전/.test(g.k
   try{ return fn(); } finally{ for(const k in o)if(o[k]!==undefined)S[k]=o[k]; } }
 const ICO={full:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',cal:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',mail:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>',brief:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18.15 18.15 0 0 1-20 0"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>',users:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>',trophy:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg>',wallet:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',ff:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>'};
 const wide=()=>typeof matchMedia!=='undefined'&&matchMedia('(min-width:980px)').matches;
-/* 능력 색 구간(내부 20~80 값 기준, 색 꼬리표가 나오는 모든 곳이 이 함수 하나를 쓴다). 화면 100점 / 20-80 표기로는
-   ~51/~32 빨강 · 52~57/33~42 주황 · 58~61/43~47 노랑 · 62~67/48~52 연두 · 68~83/53~62 초록 · 84~89/63~66 청록 · 90~97/67~72 진한 파랑(카페 11-19 추가) · 98~/73~ 파랑.
-   68.5는 화면 숫자가 90(20-80은 67)으로 반올림되는 경계라 숫자와 색이 어긋나지 않는다 */
-const RC_ELITE=68.5;
-function rcol(v){ return v>=75?'var(--r75)':v>=RC_ELITE?'var(--r70)':v>=65?'var(--r65)':v>=55?'var(--r55)':v>=50?'var(--r50)':v>=45?'var(--r45)':v>=35?'var(--r35)':'var(--r20)'; }
+/* Display only. Grade bands shared by numeric chips, plain text, bars and charts.
+   The second cutoff in each row is the equivalent displayed 20–80 grade.
+   Use the displayed estimate, never the player's hidden ability. */
+const FO_GRADES=[
+  [80,68,'var(--grade-80)','최상'],[70,60,'var(--grade-70)','우수'],
+  [55,50,'var(--grade-55)','양호'],[40,41,'var(--grade-40)','보통'],[0,0,'var(--grade-low)','낮음']
+];
+function ratingBand(n,small=dv20()){ return FO_GRADES.find(g=>n>=g[small?1:0])||FO_GRADES[FO_GRADES.length-1]; }
+function ratingMid(shown){
+  const m=String(shown).match(/^(\d+)(?:~(\d+))?$/);
+  return m?m[2]?Math.round((+m[1]+ +m[2])/2):+m[1]:null;
+}
+function ratingInk(n,small=dv20()){ return ratingBand(n,small)[2]; }
+function ratingTextInk(shown){
+  const n=ratingMid(shown);
+  return n==null?'var(--muted)':ratingInk(n);
+}
+function rcol(v){ return ratingInk(dv(v)); }
+/* A difference is secondary text. Retain the sign even without color. */
+function ratingDelta(diff){
+  return Number.isFinite(diff)?`<em class="ui-delta" data-sign="${diff>0?'up':diff<0?'down':'same'}">${diff>0?'+':''}${diff}</em>`:'';
+}
+function ratingChip(n,small=dv20()){
+  const g=ratingBand(n,small);
+  return `<b class="rc" style="--c:${g[2]}" title="${g[3]}" data-grade="${g[0]}">${esc(String(n))}</b>`;
+}
 /* 글 속 선수·구단 이름을 누를 수 있게 */
 let _lk={k:null};
 /* 12-12 long save: inside one render (G is only read) later calls reuse the map without listing every player and the whole archive again */
@@ -477,8 +498,8 @@ function lgScrub(root){ if(!root||typeof lgTxt!=='function')return;
 const GCOL={S:'var(--r75)',A:'var(--r65)',B:'var(--r55)',C:'var(--r50)',D:'var(--r45)',E:'var(--r35)',F:'var(--r20)'}; const rcolG=v=>GCOL[GRD(v)]; /* 등급 글자와 같은 색 */
 function fdGrade(p){ if(!G.fd||!p)return null; const S=fdSeenBy(G.user,p); return {g:GRD(S.o),c:rcolG(S.o),up:p.age<=26&&S.pot-S.o>=6,o:S.o}; }
 const gchip=x=>x?`<b class="gch" style="--c:${x.c}" title="스카우트 추정 등급">${x.g}${x.up?'<i>↑</i>':''}</b>`:'';
-const rchip=v=>v==null?'<b class="rc q" title="알 수 없음">-</b>':`<b class="rc" style="--c:${rcol(v)}">${dv(v)}</b>`;
-const rchipG=(v,exact)=>v==null?rchip(v):`<b class="rc" style="--c:${rcol(v)}">${dvG(v,exact)}</b>`; /* 스카우트 평가 값(dvG): exact면 rchip과 같다 */
+const rchip=v=>v==null?'<b class="rc q" title="알 수 없음">-</b>':ratingChip(dv(v));
+const rchipG=(v,exact)=>v==null?rchip(v):ratingChip(dvG(v,exact)); /* 스카우트 평가 값(dvG): exact면 rchip과 같다 */
 const rchipRep=rp=>rchipG(rp&&rp.cur!=null?Math.round(rp.cur):null,rp&&rp.exact);
 /* 구단 엠블럼: 구단 상징을 직접 그린 오리지널 SVG */
 const EMB={
