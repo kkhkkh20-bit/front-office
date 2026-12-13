@@ -25746,6 +25746,18 @@ T('[열 설정 12-13] 선수 시즌 통계 열은 고른 순서와 표시대로 
   ok(sh.includes("colTableWrap(body,'st-colw')")&&sh.includes('colEditBtn(stColKey(p))'),'시즌 통계에 열 설정과 가로 스크롤');
   ok(src.includes('data-tw-scroll')&&css.includes('.colx>table :is(th,td):first-child{position:sticky;left:0'),'첫 열 고정, 열 넘기기 없음');
 });
+T('[12-13 에디터 서브 포지션] 선수 창 포지션 탭에서 서브 포지션(경험 50 이상)을 더하고 뺀다: 같은 저장(p.pexp), 편집 표시, 쉬움·보통만, 주 포지션은 그대로. 선수 능력 표에 서브 포지션 열',()=>{ fresh();
+  G.cfg=G.cfg||{}; delete G.cfg.hard; const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&q.pos!=='DH'&&q.pos!=='1B'); const q0=FIELDK.find(k=>k!==p.pos&&!(pexpOf(p)[k]>=50));
+  const pos0=p.pos, r0=__rngCalls(); let r=edrPlayer(p.id,{px:{[q0]:60}}); ok(!r.err,'서브 포지션 추가 실패 '+r.err); ok(p.pexp&&p.pexp[q0]===60&&posExp(p,q0)===60,'경험이 저장되지 않음 '+JSON.stringify(p.pexp));
+  ok(edtSubPos(p).split('·').includes(POSK[q0]),'서브 포지션 목록에 없음 '+edtSubPos(p)); ok(isEdited(),'편집 표시 없음'); ok(p.pos===pos0,'주 포지션이 바뀜'); ok(__rngCalls()===r0,'본 난수를 씀');
+  r=edrPlayer(p.id,{px:{[q0]:0}}); ok(!r.err&&!(posExp(p,q0)>=50)&&!edtSubPos(p).split('·').includes(POSK[q0]),'서브 포지션 빼기 실패');
+  ok(edrPlayer(p.id,{px:{[p.pos]:50}}).err,'주 포지션 경험을 서브로 고침'); ok(edrPlayer(p.id,{px:{SP:60}}).err,'수비 위치가 아닌 칸');
+  const pit=Object.values(G.players).find(x=>x.team===G.user&&x.isP); ok(edrPlayer(pit.id,{px:{'1B':60}}).err&&edtSubPos(pit)==='','투수에게 서브 포지션');
+  G.cfg.hard=true; ok(edrPlayer(p.id,{px:{[q0]:60}}).err&&!(posExp(p,q0)>=50),'어려움에서 서브 포지션 편집이 됨'); delete G.cfg.hard;
+  const P={}; edtSet(P,p.id,'px.'+q0,'70'); const a=edtApply(p.team,P); ok(!a.err&&posExp(p,q0)===70,'표·창 적용 경로(edtApply) 실패 '+a.err);
+  const cols=edtCols('B',G.user,'basic').map(c=>c[0]); ok(cols.indexOf('subPos')===cols.indexOf('pos')+1&&edtLocked(p,'subPos')&&EDT_BULK_SKIP.has('subPos')&&EDT_NOPASTE.has('subPos'),'표에 읽기 전용 서브 포지션 열이 없음');
+  ok(!edtCols('P',G.user,'basic').some(c=>c[0]==='subPos'),'투수 표에 서브 포지션 열'); ok(edtCell(p,'subPos')===edtSubPos(p),'열 값이 다름');
+  const pp=__src1122('src/ui/players/72i_editor_popup.js'); ok(/ppPx\\(v\\)/.test(pp)&&/서브 포지션/.test(pp),'선수 창에 서브 포지션 추가·빼기 없음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

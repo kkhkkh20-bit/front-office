@@ -48,11 +48,13 @@ const dims=page=>page.evaluate(()=>[document.documentElement.scrollWidth,documen
       /* player page + pencil (phone: menu row) */
       await page.evaluate(id=>{ closeSheets(); A.player(id); },pid); await wait(1500);
       if(phone)await page.evaluate(()=>A.edrLock()); else await page.click('.fmtop .edr-lock'); await wait(800); console.log(dev,'player page pencil',JSON.stringify(await st())); await shot('player-pop');
+      await page.click('#edr-pp [data-a="ppTab"][data-v="pos"]'); await wait(300); await page.click('#edr-pp [data-a="ppPx"]'); await wait(300); console.log(dev,'pos tab',await page.textContent('#edr-pp .pp-body .pp-g')); await shot('player-pos');
       await page.click('#edr-pp .x'); await wait(300); console.log(dev,'closed, sheet still',await page.evaluate(()=>UI.sheet));
       /* club window on 재정, staff window on 스태프 */
       await page.evaluate(()=>{ closeSheets(); A.go('club:fin'); }); await wait(1200); await page.evaluate(()=>A.edrLock()); await wait(600); console.log(dev,'club',JSON.stringify(await st())); await shot('club-pop');
       await page.fill('#edr-fl [data-edr="trust"]','61'); await page.click('#edr-fl [data-a="flApply"]'); await wait(600); console.log(dev,'club apply',await page.textContent('#edr-fl .pp-msg'),await page.evaluate(()=>G.teams[G.user].trust));
       await page.click('#edr-fl [data-a="flUndo"]'); await wait(500); console.log(dev,'club undo',await page.evaluate(()=>G.teams[G.user].trust)); await page.click('#edr-fl .x');
       await page.evaluate(()=>{ closeSheets(); A.go('staff:coach'); }); await wait(1200); await page.evaluate(()=>A.edrLock()); await wait(600); console.log(dev,'staff',JSON.stringify(await st())); await shot('staff-pop'); await page.click('#edr-fl .x');
+      if(!phone){ await page.evaluate(()=>{ closeSheets(); A.go('roster:list'); A.edrOpen('tbl'); }); await wait(1200); console.log('table subPos col',await page.evaluate(()=>[...document.querySelectorAll('#sheet th')].some(t=>t.textContent.includes('서브 포지션')))); await shot('table'); }
       await page.close(); } }
   finally{ await browser.close(); server.close(); } })().catch(e=>{ console.error(e); process.exitCode=1; });

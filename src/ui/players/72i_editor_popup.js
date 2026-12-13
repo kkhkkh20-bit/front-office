@@ -51,6 +51,8 @@ function ppNums(P){ const p=G.players[P.id], q=ppClone(p,P.pend[p.id]); const o=
 const PP_RANGE=k=>k.startsWith('r.')||k==='pot'?[dv(20),dv(80)]:k.startsWith('pers.')?[EDR_PERS[k.slice(5)][2],EDR_PERS[k.slice(5)][3]]:{mor:[0,100],fat:[0,100],pop:[0,100],inj:[EDR_INJ_MIN,EDR_INJ_MAX],age:[16,45],no:[0,99],svc:[0,20],rsy:[0,20],copt:[0,3]}[k]||(k.startsWith('px.')?[0,100]:null);
 function ppRow(P,p,k){ const l=edtLabel(k), h=edtHint(k), R=PP_RANGE(k); let inp=edtInput(P,p,k,l);
   if(R)inp=inp.replace('<input class="edt-c',`<input type="number" min="${R[0]}" max="${R[1]}" class="edt-c`);
+  if(k.startsWith('px.')){ const pv=P.pend[p.id]&&Object.hasOwn(P.pend[p.id],k)?+P.pend[p.id][k]:+edtCell(p,k)||0, on=pv>=50; /* 12-13: secondary position add/remove = experience 60 / 0 (same field) */
+    inp=`<span class="pp-arsv">${inp}<button class="btn small" data-a="ppPx" data-v="${esc(k)}|${on?0:60}" aria-label="${esc(POSK[k.slice(3)]||'')} 서브 포지션 ${on?'빼기':'추가'}">${on?'빼기':'추가'}</button></span>`; }
   return `<div class="pp-row" data-hint="${esc(h)}"><span title="${esc(h)}">${esc(l)}</span>${inp}</div>`; }
 /* Trait chips (owner 12-13): every trait on one screen in groups; one click applies at once (undo via 되돌리기). Also used by the roster editor. */
 function styPickHtml(o){ const on=new Set(o.on||[]), fx=new Set(o.fixed||[]), n=on.size+fx.size, full=n>=PLAY_STYLE_MAX;
@@ -72,10 +74,11 @@ function ppArsHtml(P,p){ if(!p.isP)return '<div class="pp-g">타자는 구종이
     <div class="pp-row pp-arsh"><span>구종</span><span class="pp-g">완성도 · 비율(%)</span></div>${A.list.map((x,i)=>row(i,x)).join('')}
     ${A.list.length<EDR_ARS_MAX&&left.length?`<div class="pp-row"><span>구종 추가</span><span class="pp-arsv"><select data-ars="add" aria-label="추가할 구종">${left.map(k=>`<option>${esc(k)}</option>`).join('')}</select><button class="btn small" data-a="ppArsAdd">추가</button></span></div>`:`<div class="pp-g">변화구는 최대 ${EDR_ARS_MAX}개입니다.</div>`}
     <div class="pp-g bad" id="pp-arserr">${esc(err)}</div>`; }
+const ppSubPos=(P,p)=>{ const d=P.pend[p.id]||{}; return FIELDK.filter(k=>k!==p.pos).map(k=>[k,Object.hasOwn(d,'px.'+k)?+d['px.'+k]:+(pexpOf(p)[k]||0)]).filter(([,v])=>v>=50).map(([k])=>POSK[k]).join('·'); };
 const ppArsN=P=>P&&P.arsChg?1:0;
 function ppHtml(){ const P=UI.edrPP, p=P&&G.players[P.id]; if(!p)return ''; const n=ppNums(P), tab=P.tab||'basic', last=edrStack()[0], c=edtCount(P.pend)+ppArsN(P);
   const D=edtDiff(P.pend).filter(d=>d.err||P.cell[d.id+'|'+d.k]);
-  const body=tab==='pit'?ppArsHtml(P,p):tab==='sty'?ppStyHtml(P,p):tab==='pos'&&p.isP?'<div class="pp-g">투수는 포지션 경험이 없습니다. 보직은 선수단 화면에서 정합니다.</div>'
+  const body=tab==='pit'?ppArsHtml(P,p):tab==='sty'?ppStyHtml(P,p):tab==='pos'&&p.isP?'<div class="pp-g">투수는 포지션 경험이 없습니다. 보직은 선수단 화면에서 정합니다.</div>':tab==='pos'?`<div class="pp-g">서브 포지션: <b>${esc(ppSubPos(P,p)||'없음')}</b> · 경험 50 이상인 자리를 맡을 수 있습니다. 추가는 60, 빼기는 0으로 맞춥니다.</div>${PP_KEYS.pos(p).map(k=>ppRow(P,p,k)).join('')}`
     :`${tab==='basic'?`<div class="pp-row"><span>실제 종합</span><b class="pp-ro" id="pp-ovr2">${n.ovr}</b></div><div class="pp-row"><span>실제 잠재력</span><b class="pp-ro" id="pp-pot2">${n.pot}</b></div>`:''}${PP_KEYS[tab](p).map(k=>ppRow(P,p,k)).join('')}${tab==='pers'?`<div class="pp-row"><span>멘탈(계산)</span><b class="pp-ro" id="pp-men">${n.men}</b></div><div class="pp-row"><span>꾸준함(계산)</span><b class="pp-ro" id="pp-con">${n.con}</b></div>`:''}`;
   return `<div class="edr-ppw edr-fw"><div class="edr-pp" role="dialog" aria-modal="false" aria-label="${esc(p.name)} 편집" data-stop="1">
     <header class="pp-h" data-drag="1"><div><div class="eyebrow">에디터 · 선수 값 편집 <span class="pill edr-badge">숨은 값</span></div><h2 class="sec">${esc(p.name)} <span class="pp-g">${p.age}세 · ${esc(p.isP?(p.role||'투수'):(POSK[p.pos]||p.pos))} · ${esc(p.team!=null?tnick(p.team):'자유계약')}</span></h2></div>
@@ -127,6 +130,7 @@ Object.assign(A,{
     A.list.push({k,g:dv(Math.round(p.r.stf)),u:Math.round(100/(A.list.length+2))}); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
   ppArsDel(i){ const P=UI.edrPP; if(!P||!P.ars)return; P.ars.list.splice(+i,1); P.arsChg=true; ppDraw(); },
   ppArsUp(i){ const P=UI.edrPP; if(!P||!P.ars||!(+i>0))return; const L=P.ars.list, x=L.splice(+i,1)[0]; L.splice(+i-1,0,x); P.arsChg=true; ppDraw(); },
+  ppPx(v){ const P=UI.edrPP; if(!P)return; const [k,n]=String(v).split('|'), p=G.players[P.id]; if(!p||!k.startsWith('px.'))return; edtSet(P.pend,p.id,k,String(+n)); delete P.cell[p.id+'|'+k]; P.hint=edtHint(k); ppDraw(); },
   ppSty(k){ const P=UI.edrPP; if(!P||!PLAY_STYLE[k])return; const p=G.players[P.id]; if(!p)return; const fixed=p.isP?[]:playStyleFixed(p), cur=ppStyOn(p), had=cur.includes(k);
     const L=had?cur.filter(x=>x!==k):[...cur,k];
     if(L.length+fixed.length>PLAY_STYLE_MAX){ P.msg=`특성은 고정 특성 포함 ${PLAY_STYLE_MAX}개까지입니다. 하나를 빼고 고르세요.`; P.bad=true; ppDraw(); return; }
