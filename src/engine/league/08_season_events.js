@@ -264,12 +264,21 @@ function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||t
     /* Players are copied whole (JSON copy below): a rollback must restore in-place edits to old career rows too (cross review 12-05 P3). */}
   /* Perf 12-12 (perf-late): players are still restored whole, but as one JSON copy each (like boxSnap) instead of a node per career row:
      long saves carry 15+ seasons of rows per veteran and this copy ran on every FA signing. The player object itself keeps its identity. */
-  {const PS=game&&game.players;if(PS&&typeof PS==='object'&&!Array.isArray(PS)&&!(PS instanceof Map)){const ks=Object.keys(PS),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=PS[ks[i]];nodes.set(PS,{type:'obj',ks,vs});for(let i=0;i<n;i++){const p=vs[i];if(p&&typeof p==='object'&&!Array.isArray(p)&&!nodes.has(p))nodes.set(p,{type:'json',j:JSON.stringify(p)});}}}
+  {const PS=game&&game.players;if(PS&&typeof PS==='object'&&!Array.isArray(PS)&&!(PS instanceof Map)){const ks=Object.keys(PS),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=PS[ks[i]];nodes.set(PS,{type:'obj',ks,vs});for(let i=0;i<n;i++){const p=vs[i];if(p&&typeof p==='object'&&!Array.isArray(p)&&!nodes.has(p))nodes.set(p,{type:'json',j:JSON.stringify(p),rows:Array.isArray(p.hist)?p.hist.slice():null});}}}
   take(game);
   const clear=o=>{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];};
   return ()=>{G=game;apDirty();for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
     else if(s.type==='array'){clear(o);const v=s.v;for(let i=0;i<v.length;i++)if(o[i]!==v[i]||!Object.hasOwn(o,i))o[i]=v[i];if(o.length!==s.len)o.length=s.len;}
-    else if(s.type==='json'){clear(o);Object.assign(o,JSON.parse(s.j));}
+    else if(s.type==='json'){
+      const saved=JSON.parse(s.j);
+      // Restore references held by callers even if a failed settlement removed or reordered a row.
+      if(s.rows)for(let i=0;i<s.rows.length;i++){
+        const row=s.rows[i], data=saved.hist[i];
+        if(!row||typeof row!=='object'||!data||Array.isArray(row))continue;
+        clear(row); Object.assign(row,data); saved.hist[i]=row;
+      }
+      clear(o); Object.assign(o,saved);
+    }
     else if(s.type==='obj'){clear(o);const{ks,vs}=s;for(let i=0;i<ks.length;i++){const k=ks[i],v=vs[i];if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;}}
     else{clear(o);for(const[k,v]of s.v)if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;if(s.len!=null)o.length=s.len;}}}; }
 const SETTLEMENT_RETRY=new WeakMap();
