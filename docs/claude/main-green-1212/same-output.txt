@@ -1,0 +1,9 @@
+same-output: dist/engine.js · seeds 11,22,33 · quick (40 days after opening)
+seed 11: newGame 8809683e29bdbe5a · foundingDraft 83ce5cfc214e3e36 · setup ae5cff16a1251dfa · opening d22cf46ccdaa283f · open+40 ab2af7b88a93c349 (47s)
+seed 22: newGame e5e1e7fcfab72b76 · foundingDraft 098ba724bd2e6459 · setup 4e00ee39f5152441 · opening 7154b4f87109c6d2 · open+40 8d3161f7cf0fe073 (44s)
+seed 33: newGame 13e0043597f0ce60 · foundingDraft 78758f8528f0aea1 · setup a052d2d17e22ace3 · opening 4d32ee46a89c7726 · open+40 2292cdd564baab38 (49s)
+reference: /tmp/main-green-main-3c0f0addb-engine.js
+seed 11: newGame 8809683e29bdbe5a · foundingDraft 83ce5cfc214e3e36 · setup ae5cff16a1251dfa · opening d22cf46ccdaa283f · open+40 ab2af7b88a93c349 (47s)
+seed 22: newGame e5e1e7fcfab72b76 · foundingDraft 098ba724bd2e6459 · setup 4e00ee39f5152441 · opening 7154b4f87109c6d2 · open+40 8d3161f7cf0fe073 (46s)
+seed 33: newGame 13e0043597f0ce60 · foundingDraft 78758f8528f0aea1 · setup a052d2d17e22ace3 · opening 4d32ee46a89c7726 · open+40 2292cdd564baab38 (48s)
+PASS same output (3 seeds, 5 stages each)

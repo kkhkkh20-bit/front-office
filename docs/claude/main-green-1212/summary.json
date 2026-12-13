@@ -610,7 +610,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-01-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-01-attempt-01.txt",
       "attempts": []
     },
     {
@@ -1215,7 +1215,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-02-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-02-attempt-01.txt",
       "attempts": []
     },
     {
@@ -1820,7 +1820,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-03-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-03-attempt-01.txt",
       "attempts": []
     },
     {
@@ -2425,7 +2425,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-04-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-04-attempt-01.txt",
       "attempts": []
     },
     {
@@ -3030,7 +3030,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-05-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-05-attempt-01.txt",
       "attempts": []
     },
     {
@@ -3635,7 +3635,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-06-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-06-attempt-01.txt",
       "attempts": []
     },
     {
@@ -4240,7 +4240,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-07-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-07-attempt-01.txt",
       "attempts": []
     },
     {
@@ -4841,7 +4841,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-08-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-08-attempt-01.txt",
       "attempts": []
     },
     {
@@ -5442,7 +5442,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-09-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-09-attempt-01.txt",
       "attempts": []
     },
     {
@@ -6043,7 +6043,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-10-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-10-attempt-01.txt",
       "attempts": []
     },
     {
@@ -6644,7 +6644,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-11-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-11-attempt-01.txt",
       "attempts": []
     },
     {
@@ -7245,7 +7245,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-12-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-12-attempt-01.txt",
       "attempts": []
     },
     {
@@ -7846,7 +7846,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-13-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-13-attempt-01.txt",
       "attempts": []
     },
     {
@@ -8447,7 +8447,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-14-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-14-attempt-01.txt",
       "attempts": []
     },
     {
@@ -8696,7 +8696,7 @@
           "pass": true
         }
       ],
-      "log": "docs/claude/main-green-1212/shard-15-attempt-01.log",
+      "log": "docs/claude/main-green-1212/shard-15-attempt-01.txt",
       "attempts": []
     }
   ],

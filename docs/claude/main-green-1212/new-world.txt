@@ -1,0 +1,5 @@
+PASS full newGame state and main RNG match main16c369cd {
+  hash: 'c0740254770010e954cd81fb695412559078847be0a969a321ae4b4006101971',
+  calls: 1511372,
+  next: 0.6247502127662301
+}
