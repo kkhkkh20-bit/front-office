@@ -573,3 +573,13 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Main base `68b7c32b2`, final main merge `75ad16263`, implementation `3e4beaf81`. Inbox rows use three priorities; summaries aggregate the day's nonimportant delegated mail without modifying the original mail IDs or stop behavior.
 - Delegated-work features can use the generic `mail(..., {delegated: true})` option. Explicit `importance: 'important'` and actionable/deadline messages retain their individual rows. [Integration details, captures and verification](inbox-1213.md).
 - Serial build, static, feature 5/5, 12-11 133/133, 11-09b 37/37 and both viewport checks passed. The recorded same-output baseline differs equally on pristine main and this branch; direct comparison passed all 5 stages on 3 seeds. Full new-game state and main RNG match.
+
+## 2026-12-13 — Second money, contract and delegation review
+
+- Branch `review2-money-1213-ready`, merged main `588bc9685`. Repairs `e17827b06` and `eb6762644`.
+- Loan migration reserves every existing id before assigning unique replacements. Settlements debit the principal and update each loan from the same due rows. The preview measures interest from the preceding settlement if principal starts a fiscal year later. Parent clubs keep repayment access and see support.
+- The cash commitment report separates salaries from cap charges and includes guaranteed second-year foreign pay. Foreign contract views share the signed term. Waiver display uses the acquiring season's minimum. A pending foreign renewal stays pending in the handoff and inbox.
+- Eight reproductions failed on unmodified main and passed after the repairs. Build and static pass. Finance 9/9, early loans 2/2, delegation 3/3, `12-11` 133/133, `11-09b` 39/39, preceding delegation group 5/5.
+- Restored two fixtures lost in the preceding deployment merge. The unsigned FA case explicitly uses manual negotiation, and the delegation tests have their original world helper. Both failures reproduced on main. Assertions were preserved.
+- Exact initial world and quick three-seed comparison against main passed with matching main RNG. The historical stored baseline differs at `newGame` on both trees with matching hashes and draw counts between trees.
+- Final desktop and mobile UI checks passed at 1366×768 and 390×844. The contract header's expiration year repair is `97c457a3d`. Screenshots were kept in scratch.

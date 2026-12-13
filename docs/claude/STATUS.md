@@ -2,13 +2,17 @@
 
 Updated 2026-12-13.
 
+## review2-money-1213-ready
+
+- Fixed loan ids and accrual previews, parent funding guidance, foreign commitments, waiver salary, and delegation status. Reproduction and checks in HANDOFF.md.
+
 ## inbox-1213-ready
 
 - [Inbox priority and summaries](inbox-1213.md).
 
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
 
 ## main-green-1212-ready
 
@@ -28,7 +32,7 @@ Updated 2026-12-13.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Finance cash chip and cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
 
 ## war-drs-1212-ready
 
@@ -40,7 +44,7 @@ Updated 2026-12-13.
 
 ## sal-grv-ext-1212-ready
 
-- Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
+- Agreed extension raises immediately reduce salary grievance for all clubs. Details and checks in HANDOFF.md.
 
 ## delegate-check-1212-ready
 
