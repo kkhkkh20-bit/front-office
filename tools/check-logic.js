@@ -1883,16 +1883,39 @@ T('[검수 11-18 #928 콜드조회] 능력필드없는옛AI후임의첫능력조
 
 /* REVIEW_948_977_BEGIN */
 /* 949~950 READONLY. 실제 시뮬레이션으로 끝내기 최종전을 고정한 뒤 실제 psDay·복구·누적 기록 경로를 실행한다. */
-let PA949_BASE=null,PA949_SEED=949027;const PA949_NORMAL_HASH=1210449568 /* 949002/1225841195 → 949027/1210449568: first walk-off under current lineups and match engine */ /* 12-05 manager lineup/rest rules (seed 949002, 5-4, 26 players; same value on clean engine-1201, checked 12-06t): 43445163 -> 1225841195 */ /* 12-05 manager lineup/rest rules change the starting nines: first walk-off seed 949003 -> 949002 (same 949000+i search), 5-4. Hash test #949~950 already fails on main 24924fb, left as is */ /* cafe 12-02 one-hop lineup shift (makeLineup) changes the starting nines: first walk-off seed 949009 -> 949003 (same 949000+i search), 4-3, 24 players, hash 1046418541 -> 43445163 */ /* 12-01 경기 엔진: 첫 끝내기 시드 949015 → 949009, 4–3, 24명. */ /* 11-28 PC: 3778758367 -> 983506954. Seed 949015, 7-4, 26 players and main RNG 817032003 unchanged; only stored text/fields of the box, play-by-play and broadcast changed (11-27 features after the 11-26 baseline). Same bytes under KST/UTC/New York and en_US locale */;/* 11-26 느린 땅볼(타구 물리: 홈 앞·내야에서 멈춘 땅볼을 포수·투수·코너 내야수가 처리)로 경기가 달라짐, 타구 지점 본 R() 호출 수는 그대로: 끝내기 우승 seed 949011 → 949015(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 3634299096 → 3778758367 *//* 11-25 제구=맞춰 잡기(타구 물리 bpCtlQ): 점수·주 난수는 그대로, 경기 기록의 물리 r[20]만 달라짐 1748683223 → 3634299096 *//* 11-24 타구 물리(인플레이 결과가 물리로 정해져 경기가 달라짐, 주 난수 호출 수는 그대로): 끝내기 우승 seed 949022 → 949011(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시(경기 기록에 물리 r[20]이 들어감) 2865882582 → 1748683223 *//* 11-23 타구 좌표(경기 기록에 각도·거리, 기록용 별도 난수)로 저장 상태만 달라짐(점수·주 난수·seed 그대로): 2136115356 → 2865882582 *//* 11-22 수비 보정(병살·실책·견제·포일)으로 경기가 달라져 기준값 갱신: 끝내기 우승 seed 949032 → 949022(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 4032311166 → 2136115356 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 끝내기 우승 seed 949016 → 949032(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 1611747230 → 4032311166 *//* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 끝내기 우승 seed 949007 → 949016(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 2060643170 → 1611747230 */
+// Detailed ratings, with fdStart still using the original founding draft. Same first walk-off search.
+let PA949_BASE=null,PA949_SEED=949006;const PA949_NORMAL_HASH=4089283523 /* 949027/1210449568 → 949006/4089283523. Keep the old full-game control below. */ /* 949002/1225841195 → 949027/1210449568: first walk-off under current lineups and match engine */ /* 12-05 manager lineup/rest rules (seed 949002, 5-4, 26 players; same value on clean engine-1201, checked 12-06t): 43445163 -> 1225841195 */ /* 12-05 manager lineup/rest rules change the starting nines: first walk-off seed 949003 -> 949002 (same 949000+i search), 5-4. Hash test #949~950 already fails on main 24924fb, left as is */ /* cafe 12-02 one-hop lineup shift (makeLineup) changes the starting nines: first walk-off seed 949009 -> 949003 (same 949000+i search), 4-3, 24 players, hash 1046418541 -> 43445163 */ /* 12-01 경기 엔진: 첫 끝내기 시드 949015 → 949009, 4–3, 24명. */ /* 11-28 PC: 3778758367 -> 983506954. Seed 949015, 7-4, 26 players and main RNG 817032003 unchanged; only stored text/fields of the box, play-by-play and broadcast changed (11-27 features after the 11-26 baseline). Same bytes under KST/UTC/New York and en_US locale */;/* 11-26 느린 땅볼(타구 물리: 홈 앞·내야에서 멈춘 땅볼을 포수·투수·코너 내야수가 처리)로 경기가 달라짐, 타구 지점 본 R() 호출 수는 그대로: 끝내기 우승 seed 949011 → 949015(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 3634299096 → 3778758367 *//* 11-25 제구=맞춰 잡기(타구 물리 bpCtlQ): 점수·주 난수는 그대로, 경기 기록의 물리 r[20]만 달라짐 1748683223 → 3634299096 *//* 11-24 타구 물리(인플레이 결과가 물리로 정해져 경기가 달라짐, 주 난수 호출 수는 그대로): 끝내기 우승 seed 949022 → 949011(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시(경기 기록에 물리 r[20]이 들어감) 2865882582 → 1748683223 *//* 11-23 타구 좌표(경기 기록에 각도·거리, 기록용 별도 난수)로 저장 상태만 달라짐(점수·주 난수·seed 그대로): 2136115356 → 2865882582 *//* 11-22 수비 보정(병살·실책·견제·포일)으로 경기가 달라져 기준값 갱신: 끝내기 우승 seed 949032 → 949022(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 4032311166 → 2136115356 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 끝내기 우승 seed 949016 → 949032(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 1611747230 → 4032311166 *//* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 끝내기 우승 seed 949007 → 949016(같은 탐색 949000+i의 첫 끝내기), 최종 상태 해시 2060643170 → 1611747230 */
 function PA949(){if(!PA949_BASE){__seed(949001);fresh();G.noRain=true;G.makeup=[];G.res=null;G.last=null;G.psSer={};for(const p of Object.values(G.players)){p.inj=0;p.injOut=0;p.fat=0;delete p.psY;}for(const t of G.teams)setEntry(t.id);const U=G.user,A=G.teams.find(t=>t.id!==U).id,start=KD(10,20),s=mkSeries('ks',U,A,start),ids=[U,A,...G.teams.map(t=>t.id).filter(t=>t!==U&&t!==A)];s.wh=3;s.wl=3;s.gi=6;s.pts=Array.from({length:6},(_,i)=>s.homes[i]===(i%2?A:U)?[2,1]:[1,2]);G.day=s.days[6];G.cal.end=G.day-15;G.ps={y:G.year,seeds:ids.slice(0,5),order:ids.map(tid=>({tid})),res:{wc:[ids[3],ids[4],1,0],spo:[ids[2],ids[3],3,0],po:[A,ids[2],3,1]},round:'ks',done:false,cur:s};PA949_BASE=JSON.stringify(G);}
   const reset=()=>{G=JSON.parse(PA949_BASE);worldReset();};reset();if(PA949_SEED==null){for(let i=1;i<=240;i++){reset();const s=G.ps.cur,g=withRng(949000+i,()=>simGame(G.day,G.user,s.lo,{elim:true,fin:true,elimT:[s.lo,s.hi],noTie:false}));if(g.walk&&g.score.h>g.score.a){PA949_SEED=949000+i;break;}}ok(PA949_SEED!=null,'실제 끝내기 우승 경기 seed 준비');reset();}__seed(949042);return{U:G.user,A:G.ps.cur.lo,d:G.day,seed:PA949_SEED};}
-function PA949_PLAY(f,fail){const sg=simGame,gr=gameRecord;let last=null,n=0,hit=false,error=false;try{simGame=(...a)=>{n++;last=withRng(f.seed,()=>sg(...a));ok(last.walk&&last.score.h>last.score.a,'실제 끝내기 경기 재현 불일치');return last;};if(fail)gameRecord=(...a)=>{hit=true;throw Error('PA949 result-card injected');};try{psDay(f.d);}catch(e){error=true;}}finally{simGame=sg;gameRecord=gr;}return{last,n,hit,error};}
+function PA949_PLAY(f,fail){const sg=simGame,gr=gameRecord;let last=null,n=0,hit=false,error=false;try{simGame=(...a)=>{n++;last=withRng(f.seed,()=>sg(...a));ok(last.walk&&last.score.h>last.score.a,'실제 끝내기 경기 재현 불일치');return last;};if(fail)gameRecord=(...a)=>{hit=true;throw Error('PA949 result-card injected');};try{psDay(f.d);}catch(e){error=true;}}finally{simGame=sg;gameRecord=gr;}
+  // psDay can postpone a game when the simulation throws. Report a mismatched fixture before checking the injected card failure.
+  ok(n===1&&last?.walk&&last.score.h>last.score.a,'끝내기 최종전 재현 불일치 '+f.seed+' '+JSON.stringify(last?.score));
+  return{last,n,hit,error};
+}
 function PA949_RECOVER(){const f=PA949(),x=PA949_PLAY(f,true);ok(x.hit&&x.error,'실제 결과 카드 생성 오류 주입 미실행');G.day=f.d+1;const sg=simGame;try{simGame=(...a)=>withRng(f.seed,()=>sg(...a));psCatchUp(G.day);psDay(G.day);}finally{simGame=sg;}ok(G.ps.done&&G.ps.champ===f.U&&G.ps.finDay===f.d+2,'기존 우승 복구 준비 실패');return{...f,...x};}
 T('[PS원자검수] [검수 11-18 #949 박스] 우승 결정전 결과 카드 오류 뒤 실제 복구는 마지막 경기 박스스코어도 한 건 보존한다',()=>{const f=PA949_RECOVER(),L=G.games.filter(g=>g.day===f.d&&g.home===f.U&&g.away===f.A);ok(L.length===1&&L[0].box&&L[0].hs===f.last.score.h&&L[0].as===f.last.score.a,'우승만 복구하고 실제 마지막 경기 박스스코어가 없음');const saved=JSON.stringify({games:G.games,ps:G.ps,stats:G.psSer,players:Object.values(G.players).map(p=>[p.id,p.psY])}),rng=__rngState();psCatchUp(G.day+1);psDay(G.day+1);ok(JSON.stringify({games:G.games,ps:G.ps,stats:G.psSer,players:Object.values(G.players).map(p=>[p.id,p.psY])})===saved&&__rngState()===rng,'확정 복구 재호출이 경기·시리즈·개인 기록 또는 주난수 중복 변경');});
 T('[PS원자검수] [검수 11-18 #949 끝내기] 실제 끝내기 우승을 결과 카드 오류 뒤 복구해도 끝내기 연출 표시와 우승 장면 날짜를 잃지 않는다',()=>{const f=PA949_RECOVER();ok(f.last.walk&&G.champWo?.[G.year]===1&&G.champScene?.day===f.d,'실제 끝내기 우승 표시가 복구 때 소실');});
 T('[PS원자검수] [검수 11-18 #950] 손상된 개인 PS 필드 한 건이 있어도 경기 확정과 양팀 시리즈·개인 누적 기록은 함께 완료하거나 함께 미확정이어야 한다',()=>{const f=PA949(),sg=simGame;let g0=withRng(f.seed,()=>sg(f.d,f.U,f.A,{elim:true,fin:true,elimT:[f.A,f.U],noTie:false})),bad=g0.S.h.sp.id;G=JSON.parse(PA949_BASE);worldReset();__seed(949042);G.players[bad].psY=17;let last=null;try{simGame=(...a)=>{last=withRng(f.seed,()=>sg(...a));ok(last.S.h.sp.id===bad,'손상된 실제 홈선발 준비');return last;};psDay(f.d);}finally{simGame=sg;}const Y=G.psSer?.[G.year]?.ks||{},ids=[...last.S.h.box.keys(),...last.S.a.box.keys()].filter(id=>G.players[id]);ok(ids.length>18,'실제 양팀 참여 기록 준비');const complete=()=>ids.every(id=>G.psSer?.[G.year]?.ks?.[id]?.g===1&&G.players[id].psY?.[G.year]?.g===1);if(G.ps.done||G.games.some(g=>g.day===f.d))ok(complete(),'승패·박스·우승은 확정됐지만 홈/원정 시리즈 또는 개인 PS 기록이 잘림 '+JSON.stringify({h:ids.filter(id=>G.players[id].team===f.U&&Y[id]).length,a:ids.filter(id=>G.players[id].team===f.A&&Y[id]).length}));else{ok(Object.keys(Y).length===0,'기록 실패를 미확정했지만 일부 시리즈 누계만 남김');G.players[bad].psY={};G.day=f.d+1;try{simGame=(...a)=>withRng(f.seed,()=>sg(...a));psCatchUp(G.day);psDay(G.day);}finally{simGame=sg;}ok(complete(),'오류를 정리한 실제 다음 차전 재시도가 양팀 기록을 완료하지 못함');}});
 
-T('[PS원자정상] [검수 11-18 #949~950] 정상 실제 끝내기 최종전은 박스·양팀 기록·우승과 기존 주난수 순서를 함께 보존한다',()=>{const f=PA949(),x=PA949_PLAY(f,false),L=G.games.filter(g=>g.day===f.d&&g.home===f.U&&g.away===f.A),ids=[...x.last.S.h.box.keys(),...x.last.S.a.box.keys()].filter(id=>G.players[id]);ok(!x.error&&x.n===1&&L.length===1&&L[0].box&&L[0].hs===x.last.score.h&&L[0].as===x.last.score.a,'정상 경기 박스 또는 호출 횟수');ok(G.ps.done&&G.ps.champ===f.U&&G.champWo[G.year]===1&&G.champScene.day===f.d,'정상 끝내기 우승 확정');ok(ids.every(id=>G.psSer[G.year].ks[id]?.g===1&&G.players[id].psY[G.year]?.g===1),'정상 양팀 기록');/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* seed 949007·6-4·25명·주 난수 1384926476 → 949016·2-1·24명·-950592613 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 949016·2-1·24명·-950592613 → 949032·4-3·24명·-1646369480 */ /* 11-22 수비 보정: 949032·4-3·24명·-1646369480 → 949022·3-2·23명·817032003 */ /* 11-24 타구 물리: 949022·3-2·23명·817032003 → 949011·5-4·26명·1384926476 */ /* 11-26 느린 땅볼: 949011·5-4·26명·1384926476 → 949015·7-4·26명·817032003 */ /* 12-02 lineup shift: 949009/817032003 -> 949003/-1646369480 */ /* 12-05 manager lineup/rest rules (seed constant moved to 949002 then; this check was left stale): 949003·4-3·24명·-1646369480 -> 949002·5-4·26명·1384926476 */ ok(/* 949002·5-4·26·1384926476 → 949027·7-6·30·-1142416204: first walk-off in PA949 seed search */ f.seed===949027&&x.last.score.h===7&&x.last.score.a===6&&ids.length===30&&__rngState()===-1142416204,'기존 정상 경기·주난수 결과 변화');ok(rngHash(JSON.stringify({psSer:G.psSer,games:G.games.map(g=>{const{mvp,pg,...r}=g;return r;}),players:ids.map(id=>[id,G.players[id].psY])}))===PA949_NORMAL_HASH,'기존 정상 박스·개인·시리즈 최종 상태 변화');});
+T('[PS원자정상] [검수 11-18 #949~950] 정상 실제 끝내기 최종전은 박스·양팀 기록·우승과 기존 주난수 순서를 함께 보존한다',()=>{
+  const check=(legacy,playerCount,draws,rng,expectedHash)=>{
+    const f=PA949();
+    if(legacy)f.seed=949027;
+    const x=PA949_PLAY(f,false),L=G.games.filter(g=>g.day===f.d&&g.home===f.U&&g.away===f.A),ids=[...x.last.S.h.box.keys(),...x.last.S.a.box.keys()].filter(id=>G.players[id]);
+    ok(!x.error&&x.n===1&&L.length===1&&L[0].box&&L[0].hs===x.last.score.h&&L[0].as===x.last.score.a,'정상 경기 박스 또는 호출 횟수');
+    ok(G.ps.done&&G.ps.champ===f.U&&G.champWo[G.year]===1&&G.champScene.day===f.d,'정상 끝내기 우승 확정');
+    ok(ids.every(id=>G.psSer[G.year].ks[id]?.g===1&&G.players[id].psY[G.year]?.g===1),'정상 양팀 기록');
+    /* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* seed 949007·6-4·25명·주 난수 1384926476 → 949016·2-1·24명·-950592613 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 949016·2-1·24명·-950592613 → 949032·4-3·24명·-1646369480 */ /* 11-22 수비 보정: 949032·4-3·24명·-1646369480 → 949022·3-2·23명·817032003 */ /* 11-24 타구 물리: 949022·3-2·23명·817032003 → 949011·5-4·26명·1384926476 */ /* 11-26 느린 땅볼: 949011·5-4·26명·1384926476 → 949015·7-4·26명·817032003 */ /* 12-02 lineup shift: 949009/817032003 -> 949003/-1646369480 */ /* 12-05 manager lineup/rest rules (seed constant moved to 949002 then; this check was left stale): 949003·4-3·24명·-1646369480 -> 949002·5-4·26명·1384926476 */ /* 949002·5-4·26·1384926476 → 949027·7-6·30·-1142416204: first walk-off in PA949 seed search */
+    // 949027·7-6·30·58·-1142416204 → 949006·7-6·27·54·121255136 with the current ratings.
+    ok(f.seed===(legacy?949027:949006)&&x.last.score.h===7&&x.last.score.a===6&&ids.length===playerCount&&
+       __rngCalls()===draws&&__rngState()===rng,'정상 경기·주난수 결과 변화 '+f.seed+' '+ids.length+' '+__rngCalls()+' '+__rngState());
+    ok(rngHash(JSON.stringify({psSer:G.psSer,games:G.games.map(g=>{const{mvp,pg,...r}=g;return r;}),players:ids.map(id=>[id,G.players[id].psY])}))===expectedHash,'기존 정상 박스·개인·시리즈 최종 상태 변화');
+  };
+  ok(RT2_ON(),'세부 능력 기본 모드');
+  check(false,27,54,121255136,PA949_NORMAL_HASH);
+  const off=RT2_OFF;
+  try{RT2_OFF=off+1;check(true,30,58,-1142416204,1210449568);}finally{RT2_OFF=off;}
+});
 
 function PA976(){const f=PA949();G.ps.done=true;G.ps.champ=f.U;G.ps.runner=f.A;G.ps.cur=null;G.ps.res.ks=[f.U,f.A,4,3];G.ps.finDay=G.day+2;G.champEvents={};delete G.champNew;delete G.champPop0;delete G.parade;delete G.ringY;delete G.ringT;G.news=[];G.mail=[];G.stops=[];G.evs=[];G.pr={fan:30,press:30,hist:[]};team(f.U).pop=1;team(f.U).trust=50;for(const p of playersOf(f.U))p.mor=40;worldReset();__seed(976042);return f;}
 T('[PS우승원자] [검수 11-18 #976] 첫 우승 기사 오류 뒤 실제 재실행은 정상 행사·포상·팬 효과·난수와 같다',()=>{PA976();champCelebrate();const normal=JSON.stringify(G),rng=__rngState();PA976();const ns=news;let hit=false;try{news=(...a)=>{const r=ns(...a);if(!hit){hit=true;throw Error('PA976 first-article injected');}return r;};try{champCelebrate();}catch(e){}}finally{news=ns;}ok(hit,'첫 기사 오류 미실행');champCelebrate();ok(G.evs.some(e=>e.k==='champGift'),'첫 기사 오류 뒤 재실행해도 우승 포상 누락');ok(JSON.stringify(G)===normal&&__rngState()===rng,'오류 후 행사 재시도가 정상 전체 G/팬 효과/난수와 다름');});
@@ -5358,9 +5381,38 @@ T('[검수 11-08c] 선수 추가 협상은 상대 정원을 깨는 조건을 만
   const extra=domestic(t.id).filter(q=>!q.ys&&q.id!==a.id&&!q.foreign); let k=0; while(rosterN(t.id)>ROSTER_MIN&&k<extra.length)extra[k++].ys=true; ok(rosterN(t.id)===ROSTER_MIN,'준비 실패: 상대 정원 '+rosterN(t.id));
   let o=mk(); G.offers=[o]; ok(!offerBlockMsg(o),'준비 실패: 원래 제안이 막힘 '+offerBlockMsg(o)); offerMore('oM'); ok(o.give.length===1&&!offerBlockMsg(o),'정원을 깨는 선수 추가로 제안이 막힘');
   for(let i=0;i<k;i++)delete extra[i].ys; let added=false; for(let i=0;i<20&&!added;i++){ o=mk(); G.offers=[o]; offerMore('oM'); added=o.give.length>1; } ok(added,'준비 실패: 선수 추가가 안 됨'); ok(!o.adv&&o.pot==null,'선수 추가 뒤 옛 의견·메디컬이 남음'); });
-T('[검수 11-08c] 거래 간격 중인 구단은 매물 제안을 보내지 않는다',()=>{ fresh(); ok(tradeOpen(),'준비 실패: 트레이드 기간 아님'); const L=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!(q.joinY>G.year)&&healthy(q)).sort((a,b)=>ovr(b)-ovr(a)); for(const q of L.slice(4,10)){ blockAdd(q.id,'any'); q.urgent=true; }
-  const os=G.teams.filter(t=>t.id!==G.user).map(t=>t.id); G.trades=os.slice(0,6).map(tid=>({y:G.year,d:G.day-1,with:tid,me:G.user,give:[],get:[]})); let n=0;
-  for(let i=0;i<30;i++){ G.offers=[]; blockDaily(); for(const o of G.offers){ n++; ok(!tradeCool(o.from),tshort(o.from)+' 거래 간격 중 매물 제안'); } } ok(n>0,'준비 실패: 매물 제안이 하나도 없음'); });
+T('[검수 11-08c] 거래 간격 중인 구단은 매물 제안을 보내지 않는다',()=>{
+  fresh();
+  ok(tradeOpen(),'준비 실패: 트레이드 기간 아님');
+  const L=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!(q.joinY>G.year)&&healthy(q)).sort((a,b)=>ovr(b)-ovr(a));
+  for(const q of L.slice(4,10)){blockAdd(q.id,'any');q.urgent=true;}
+  const os=G.teams.filter(t=>t.id!==G.user).map(t=>t.id);
+  const sample=(blocked,repeats)=>{
+    G.trades=blocked.map(tid=>({y:G.year,d:G.day-1,with:tid,me:G.user,give:[],get:[]}));
+    ok(blocked.every(tid=>tradeCool(tid)),'준비 실패: 거래 간격');
+    const senders=new Set();
+    for(let i=0;i<repeats;i++){
+      G.offers=[];
+      blockDaily();
+      for(const o of G.offers){
+        ok(!blocked.includes(o.from)&&!tradeCool(o.from),tshort(o.from)+' 거래 간격 중 매물 제안');
+        ok(o.blk&&outgoingOfferAccepted(o),'실제 양 구단이 수락할 수 없는 제안');
+        senders.add(o.from);
+      }
+    }
+    return senders;
+  };
+  // 9f4181e47: the six prior deals also raise asking prices. All 15 former bids now fail the seller's evaluation.
+  // Keep the original 30 rounds, then isolate the cooldown with two interested clubs taking opposite turns.
+  const state=__rngState(),calls=__rngCalls();
+  sample(os.slice(0,6),30);
+  blockAdd(L[1].id,'any');
+  __rngRestore(state,calls);
+  const a=sample([os[0]],12);
+  __rngRestore(state,calls);
+  const b=sample([os[2]],12);
+  ok(a.has(os[2])&&b.has(os[0]),'두 구단 모두 거래 간격 밖에서 실제 제안이 있어야 함');
+});
 T('[검수 11-08c] 오늘 다른 구단만 경기하고 내일 우리가 경기하면 내일 상대를 맞대결로 본다',()=>{ fresh(); const os=G.teams.filter(t=>t.id!==G.user).map(t=>t.id), S=G.cal.sched, d=G.day, s0=S[d], s1=S[d+1];
   try{ S[d]=[[os[0],os[1]]]; S[d+1]=[[os[2],G.user]]; ok(seriesOpp()===os[2],'내일 상대를 못 찾음: '+seriesOpp()); S[d]=[[G.user,os[3]]]; ok(seriesOpp()===os[3],'오늘 상대가 우선이 아님'); } finally { S[d]=s0; S[d+1]=s1; } });
 T('[피드백 11-08b] 팬 댓글: 갤러리식 유동 닉·답글·비추가 나오고, 빈 칸 문구·중복·첫 줄 답글이 없으며 같은 시드는 같은 댓글',()=>{ fresh(); const me=G.user; const P=playersOf(me); const a=P.find(p=>!p.isP).name, b=P.find(p=>p.isP).name; let dc=0, re=0, total=0, bad=0, dupe=0, orphan=0;
@@ -5984,7 +6036,8 @@ T('[검수 11-09s] 계약·연봉: 다음 시즌 옵션은 지난 성적으로 �
 });
 T('[검수 11-09w] 매물: 다시 올리면 일반 매물, 받은 제안을 맡기면 매물 제안도 부단장이 정리, 복무 선수는 정식 인원이 아니다',()=>{ fresh(); ok(tradeOpen(),'준비 실패: 트레이드 기간 아님'); const L=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!(q.joinY>G.year)&&healthy(q)).sort((a,b)=>ovr(b)-ovr(a)); const p=L[4];
   blockAdd(p.id,'any'); p.urgent=true; blockRemove(p.id); ok(!p.urgent,'내렸는데 급매가 남음'); p.urgent=true; blockAdd(p.id,'any'); ok(!p.urgent,'다시 올렸는데 급매가 켜짐');
-  for(const q of L.slice(4,10)){ blockAdd(q.id,'any'); q.urgent=true; } autoSet('tro',true); G.trades=[]; G.offers=[]; G.autoLog=[]; const m0=(G.mail||[]).length; for(let i=0;i<30;i++)blockDaily();
+  // 9f4181e47 checks both clubs before sending. Keep the six previous listings and include a mutually acceptable pitcher.
+  for(const q of [L[0],...L.slice(4,10)]){ blockAdd(q.id,'any'); q.urgent=true; } autoSet('tro',true); G.trades=[]; G.offers=[]; G.autoLog=[]; const m0=(G.mail||[]).length; for(let i=0;i<30;i++)blockDaily();
   ok(!(G.offers||[]).some(o=>o.blk),'맡겼는데 매물 제안이 남음 '+(G.offers||[]).filter(o=>o.blk).length); ok(G.autoLog.some(x=>x.c==='부단장 거절'),'준비 실패: 매물 제안이 하나도 없음'); ok((G.mail||[]).length===m0,'매물 제안 거절마다 메일');
   const q=domestic(G.teams.find(t=>t.id!==G.user).id).find(x=>!x.foreign&&!x.ys); q.mil={from:G.day-10,until:G.day+300}; ok(!tradeCntN(q.id),'복무 선수가 정식 인원으로 셈'); });
 T('[검수 11-09w] 추천: 거부권 선수는 시장 가치 후보가 없고, 저장된 추천도 거부권·거래 간격을 다시 보고, 다친 선수는 즉시 전력 후보가 아니다',()=>{ fresh(); ok(tradeOpen(),'준비 실패');
@@ -14486,12 +14539,31 @@ T('[OOTP2 12-02 매물 조건 제안] 지명권을 원하는 매물에 오는 �
   for(let i=0;i<5&&!got.length;i++){ blockDaily(); got=(G.offers||[]).filter(o=>o.blk); if(!got.length)G.day++; }
   ok(got.length>0,'매물 제안이 오지 않음'); for(const o of got){ ok(!o.give.length&&pkNorm(o.pk).get.length===1&&o.lw==='pick','지명권 제안이 아님 '+JSON.stringify(o)); ok(blkMatch(o)===true,'조건 맞음 표시'); ok(!offerBlockMsg(o),'수락할 수 없는 제안 '+offerBlockMsg(o)); }
   if(got.length){ const o=got[0], k=pkNorm(o.pk).get[0], r=answerOffer(o.id,true); ok(r.ok,'수락 실패 '+r.msg); ok(pkHeldF(G.user).includes(pkCanon(k)),'지명권이 오지 않음'); } });
-T('[OOTP2 12-02 매물 조건 현금] 현금을 원하는 매물에 오는 매물 제안은 현금만 담고(선수 없음), 조건 맞음이며 수락하면 현금이 들어온다',()=>{ fresh(); const core=myCoreIds();
-  const L=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6); let got=[];
+T('[OOTP2 12-02 매물 조건 현금] 현금을 원하는 매물에 오는 매물 제안은 현금만 담고(선수 없음), 조건 맞음이며 수락하면 현금이 들어온다',()=>{
+  fresh();
+  // Since 9f4181e47 a cash buyer also needs a willing seller. Keep all six original urgent listings.
+  // A profit-focused club can shed a backup's 1.5억 salary for cash within the valuation cap.
+  G=JSON.parse(JSON.stringify(G)); team(G.user).owner='profit'; worldReset();
+  const core=myCoreIds();
+  const pool=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a));
+  const backup=pool.find(p=>p.pos==='2B'&&p.age===26&&p.sal===40);
+  ok(backup,'현금 매물 준비: 비주전 2루수');
+  backup.sal=150;
+  const L=[...new Set([...pool.slice(0,6),backup])]; let got=[];
   for(const p of L){ blockAdd(p.id); p.urgent=true; setBlkWant(p.id,'cash',null); }
   for(let i=0;i<6&&!got.length;i++){ blockDaily(); got=(G.offers||[]).filter(o=>o.blk); if(!got.length)G.day++; }
-  ok(got.length>0,'현금 매물 제안이 오지 않음'); for(const o of got){ ok(!o.give.length&&(o.cash||0)<=-50&&o.lw==='cash','현금 제안이 아님 '+JSON.stringify(o)); ok(blkMatch(o)===true,'조건 맞음 표시'); }
-  if(got.length){ const o=got[0], c0=(G.spend||{}).tradeIn||0, r=answerOffer(o.id,true); ok(r.ok,'수락 실패 '+r.msg); ok(((G.spend||{}).tradeIn||0)===c0-o.cash,'트레이드 현금 수입이 장부에 없음 '+c0+' '+JSON.stringify(G.spend)); } });
+  ok(got.length>0,'현금 매물 제안이 오지 않음');
+  for(const o of got){
+    const pk=pkNorm(o.pk);
+    ok(!o.give.length&&!pk.get.length&&!pk.give.length&&(o.cash||0)<=-50&&o.lw==='cash','현금 제안이 아님 '+JSON.stringify(o));
+    ok(blkMatch(o)===true,'조건 맞음 표시');
+    ok(outgoingOfferAccepted(o)&&!offerBlockMsg(o),'실제 양 구단이 수락할 수 없는 현금 제안');
+  }
+  const o=got[0], c0=(G.spend||{}).tradeIn||0, r=answerOffer(o.id,true);
+  ok(r.ok,'수락 실패 '+r.msg);
+  ok(o.get.length===1&&G.players[o.get[0]].team===o.from,'현금 매물 이적 누락');
+  ok(((G.spend||{}).tradeIn||0)===c0-o.cash,'트레이드 현금 수입이 장부에 없음 '+c0+' '+JSON.stringify(G.spend));
+});
 T('[OOTP2 12-02 작전 프리셋] 프리셋은 기존 지시(운영 기조·휴식 보장·투수 관리·선발 인원)만 바꾸고, 같은 프리셋은 다시 묻지 않으며, 기조 2주 제한을 따른다',()=>{ fresh(); const m=G.mgr[G.user];
   ok(Object.keys(tacKnobs()).join()==='pol,rest,arm,sp','지시 항목 '+Object.keys(tacKnobs())); ok(tacPresetCur()==='bal','처음은 균형 '+JSON.stringify(tacKnobs()));
   ok(/이미/.test(applyTacPreset('bal')[0]),'같은 프리셋은 다시 묻지 않음');
