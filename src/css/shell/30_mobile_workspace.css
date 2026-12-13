@@ -130,3 +130,4 @@
 }
 /* 12-13 owner: no rubber-band on the page itself (inner scrollers handled on touch start). */
 @media(max-width:1000px){html,body{overscroll-behavior:none}}
+@media(max-width:1000px){#app *{overscroll-behavior-x:none}}

@@ -60,3 +60,11 @@ function osbTouchFix(e){
     el=el.parentElement; } }catch(_){}
 }
 if(typeof document!=='undefined'&&document.addEventListener) document.addEventListener('touchstart',osbTouchFix,{passive:true,capture:true});
+/* 12-13b: the first drag after a render still bounced (style set too late) and tables bounced sideways.
+   After each render, mark vertical scrollers up front; horizontal bounce is off via CSS. */
+let osbT=0;
+function osbScan(){ osbT=0; try{ const root=document.getElementById('app'); if(!root)return; for(const el of root.querySelectorAll('*')){
+  if(el.__osb||el.scrollHeight<=el.clientHeight+4)continue; const oy=getComputedStyle(el).overflowY; if(/auto|scroll/.test(oy)){ el.style.overscrollBehaviorY='none'; el.__osb=1; } } }catch(_){} }
+if(typeof document!=='undefined'&&typeof MutationObserver!=='undefined'&&typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches){
+  const osbGo=()=>{ const a=document.getElementById('app'); if(!a)return setTimeout(osbGo,500); new MutationObserver(()=>{ if(!osbT)osbT=setTimeout(osbScan,250); }).observe(a,{childList:true,subtree:true}); osbScan(); };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',osbGo); else osbGo(); }
