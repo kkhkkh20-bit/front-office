@@ -632,3 +632,12 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 ## 2026-12-13 · main merge 3eda8d40c
 - [QC history, first-parent revisions, repro steps and test results](qc-1213.md). Pushed and verified directly on main with parent `e79413516`. Both HTML and engine built, static and world parity passed. Latest draft, editor and profile cases passed. Local build `6e99a21894ba9936` verified. Public Worker version unavailable from this network.
 - Full rule run anchored to `3eda8d40c` with 4,808 registered cases. Reproduce with `RULE_SHARD=i/32 JOBS=2 STK=1 node tools/check-logic.js` using a number in place of i. Check the end of the QC history for results and any newer base.
+
+## 2026-12-13 codex-ready-merge-1213
+
+- Merged asst-renew-1212-ready e0ba945b4 at 294210714 from a295ceed2. Compared ONLY=코치 on both trees. All 189 results matched, including four existing errors in promotion, external offer 11-09zv item 13, playing-coach acceptance and high-school staff selection. ONLY=11-09b passed 39/39. All four individual checks passed on the later edc84bd11.
+- Synced main 1f86e02a8 in b707b402c, then integrated mobile-fix-1213-ready fdc205094. Preserved main plus one leading staff-renew patch entry. Both builds, static checks, byte-identical engines and newGame/RNG comparisons passed. ONLY=12-11 133/133 and ONLY=11-09b 40/40 passed.
+- The extra native swipe check reproduced report 916 on the 40-card trait book. Constrained its container at phone widths so the inner list owns scrolling. Rebuilt both outputs, checked static and engine identity and verified the last trait and player via touch. Home checks switch the desktop scoreboard to leaders and cover 2 columns plus the long-name fallback on mobile.
+- Both supplied browser scripts and Chromium checks of staff, roster, inbox, home and box scores passed at 1366×768 and 390×844. Exercised single/bulk renewal and emulated touch settling. No physical iOS or Android device. Captures stay out of Git.
+- Mobile merge 04407731c. Main 3eda8d40c brought a per-save floating player editor. Its opt-in flow, save isolation and hard/online locks are retained behind one roster toggle.
+- Rechecked both builds, static, the per-save floating editor scenario, full world/RNG identity and both phone and desktop scripts on this merge. Also checked first-use consent, editing the tapped player, turning off edit mode, extra swipes, long and short names, and box-score pagination.

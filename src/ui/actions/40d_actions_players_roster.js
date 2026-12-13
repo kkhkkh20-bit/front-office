@@ -1,5 +1,6 @@
 /* 동작(이어서): 선수 화면·선수단·등번호·매물·병역·명단 저장·스폰서·인터뷰·정리 */
 Object.assign(A,{
+  traitBookGo(v){ UI.traitFocus=v||null; if(typeof closeSheets==='function')closeSheets(); UI.rosterTeam=null; A.tab('roster'); A.itab('roster:traits'); if(v)requestAnimationFrame(()=>{ const el=document.getElementById('tb-'+v); if(el)el.scrollIntoView({block:'start'}); }); }, /* owner 12-13 (mobile-fix 8) */
   player(v,el){peopleCapture('p:'+v,el);UI.myRos=false;UI.drawer=false;UI.mail=null;UI.posSheet=null;if(UI.fpos){ UI.fpos=null; document.querySelectorAll('.fdd').forEach(e=>e.remove()); } /* 전력 구성의 포지션 펼침도 닫는다. 선수 창은 화면 위에만 그려 아래 펼침이 남으므로 바로 지운다(유저 제보 11-07: 선수 창 위에 떠서 닫히지 않음) */UI.game=null;if(UI.sheet!==+v)UI.ptab=(UI.tab==='staff'&&curSub('staff')==='train'&&(UI.it||{}).mg_staff_train==='dev'&&G.players[+v]&&G.players[+v].team===G.user)?'dev':'abil';UI.sheet=+v;UI.talkMsg=null;UI.devMsg=null;UI.offer=null;UI.fmsg='';UI.confirmRel=null;if(!UI.ext||UI.ext.id!==+v)UI.ext=null;renderSheet();},
   fpos(v){ UI.fpos=(v&&UI.fpos!==v)?v:null; render(); if(UI.fpos){ const el=document.querySelector('.fdd'); if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'}); } },
   diagLevel(v){ UI.diagFutures=v==='1'; render(); },

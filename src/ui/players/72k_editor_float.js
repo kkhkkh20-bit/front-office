@@ -107,7 +107,7 @@ if(typeof document!=='undefined'){
     if(k==='tt'||k==='flClub'){ F.tid=+el.value; F.sid=null; F.msg=''; flDraw(); } else if(k==='flStaff'){ F.sid=el.value; F.msg=''; flDraw(); } }); }
 /* roster '편집' toggle (per save) */
 const edrRosOn=()=>!!(G&&G.cfg&&G.cfg.edrRos)&&!edrLockWhy();
-function edrRosBtn(){ const on=edrRosOn(); return `<button type="button" class="btn small rcnt-ed${on?' on':''}" data-a="edrRosTog" aria-pressed="${on}" title="${on?'편집 켜짐: 선수를 누르면 편집 창이 열립니다. 다시 누르면 끕니다.':'편집을 켜면 선수를 누를 때 편집 창이 열립니다.'}">✎<span class="ed-t"> 편집${on?' 켜짐':''}</span></button>`; }
+function edrRosBtn(cls=''){ const on=edrRosOn(); return `<button type="button" class="btn small rcnt-ed r-edit${cls}${on?' on':''}" data-a="edrRosTog" aria-pressed="${on}" title="${on?'편집 켜짐: 선수를 누르면 편집 창이 열립니다. 다시 누르면 끕니다.':'편집을 켜면 선수를 누를 때 편집 창이 열립니다.'}">편집</button>`; }
 Object.assign(A,{
   edrEnt(v){ edrEntOpen(v); },
   edrCxGo(v){ cxClose(); edrEntOpen(v); },
@@ -131,5 +131,5 @@ Object.assign(A,{
   flUndo(){ const r=edrUndoLast(); if(UI.edrFl)flSay(r,r.err?'':`되돌렸습니다: ${r.label}`); else { toast(r.err||`되돌렸습니다: ${r.label}`); if(!r.err)edrFlAfter(); } }
 });
 /* roster toggle on: a click on a roster table player opens the window instead of the player page */
-(function(){ const wrap=()=>{ const f=A.player; if(!f||f._edrRos)return; const g=function(v,el){ if(edrRosOn()&&UI.tab==='roster'&&el&&el.closest&&el.closest('#app .sqt')&&G.players[+v])return edrEntOpen('p:'+(+v)); return f.apply(this,arguments); }; g._edrRos=true; A.player=g; };
+(function(){ const wrap=()=>{ const f=A.player; if(!f||f._edrRos)return; const g=function(v,el){ if(edrRosOn()&&UI.tab==='roster'&&el&&el.closest&&(el.closest('#app .sqt')||el.closest('#app .roster-list'))&&!G.unemp&&(UI.rosterTeam??G.user)===G.user&&G.players[+v]?.team===G.user)return edrEntOpen('p:'+(+v)); return f.apply(this,arguments); }; g._edrRos=true; A.player=g; };
   wrap(); if(typeof setTimeout==='function')setTimeout(wrap,0); })();

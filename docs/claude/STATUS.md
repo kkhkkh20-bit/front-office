@@ -2,6 +2,8 @@
 
 Updated 2026-12-13.
 
+- Staff renewals and mobile UI checks in HANDOFF.md.
+
 ## staff-ui-1213-ready
 
 - Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
