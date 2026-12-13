@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## sponsor-1213-ready
+
+- Sponsor v2 after the first settlement: 33 slots/5 groups, 192 fictional companies, AI books, exclusivity, clauses, events. League total +1.3~4.3%/season. [Report](sponsor-1213.md).
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -81,11 +85,3 @@ Updated 2026-12-13.
 - prospect-1212-ready: [prospect report](prospect-1212.md).
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
-
-## screens-1213-ready
-
-- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
-
-## fgn-guide-1212-ready
-
-- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).

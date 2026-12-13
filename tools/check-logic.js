@@ -24989,7 +24989,8 @@ T('[스폰서1213] 스타 선수 조항·관중 보너스·지역 행사 의무�
   const p=playersOf(G.user)[0]; S.c.cap={co:'별사탕게임즈',ind:'게임',amt:500,ps:0,champ:0,img:false,y0:y,until:y+1,first:1,id:S.nid++,v2:1,star:{pid:p.id,nm:p.name}};
   S.c.board={co:'반짝전자',ind:'가전',amt:400,ps:0,champ:0,img:false,y0:y,until:y,first:1,id:S.nid++,v2:1,att:1,attB:40};
   const r=sponPay(G.user,y,{S,settle:true,ps:{champ:null}}); ok(r.L.some(l=>l.includes('관중 보너스')),'attendance bonus'); 
-  p.team=-99; G.last=Object.assign({},G.last,{y:y-1}); sponSettle(y,{champ:null}); ok(S.c.cap.amt===400,'star clause cut '+S.c.cap.amt); });
+  p.team=-99; G.last=Object.assign({},G.last,{y:y-1}); sponSettle(y,{champ:null}); ok(S.c.cap.amt===400,'star clause cut '+S.c.cap.amt);
+  S.c.cap.loc=2; G.sponV2=y; G.pr.fan=50; const n=__rngCalls(); sponV2Season(y); ok(G.pr.fan>50&&G.pr.fan<=51,'local event duty fan '+G.pr.fan); ok(__rngCalls()===n,'season roll used main RNG'); });
 T('[스폰서1213] 옛 저장 정리는 난수 없이 반복해도 같고, 부임 때 새 자리는 그 구단 AI 계약을 이어받는다',()=>{ sp1213(); G.sponAI[3].h=null; G.sponV2=0; const n=__rngCalls(); sponV2Migrate(); const a=JSON.stringify(G); sponV2Migrate(); ok(JSON.stringify(G)===a&&__rngCalls()===n,'migration'); ok(!G.sponV2&&Array.isArray(G.sponAI[3].h),'migration fix');
   G=JSON.parse(sp1213W); worldReset(); const y=sponSeason(), tid=G.teams.find(t=>t.id!==G.user&&!t.indie).id; const S={c:{},off:[],hist:[],nid:1}; sponV2Inherit(S,tid); ok(Object.keys(S.c).length>=20&&Object.entries(S.c).every(([k,c])=>!SPON_SLOT[k]&&c.co===G.sponAI[tid].c[k].co&&c.until>=y),'inherit'); });
 `);
