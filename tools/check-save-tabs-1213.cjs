@@ -80,12 +80,34 @@ function coveredMenuItems(menu){
       const state=await first.evaluate(()=>[curSlot(),G.slotProbe,meta().active,UI.slotMsg||'',UI.confLoad?.key]);
       assert.deepEqual(state.slice(0,3),[1,'newer',1],JSON.stringify(state));
       assert.equal(await first.evaluate(()=>unpack(sbGet(2)).slotProbe),'other');
-      // A warning seen before leaving the title must not count as consent after returning.
-      await first.evaluate(async()=>{if(!await saveCurrentConfirmed())throw Error(SAVE_ERR);});
+      // Pause the first tab after readback, while the second commits a different game day.
+      await first.evaluate(async()=>{
+        if(!await saveCurrentConfirmed())throw Error(SAVE_ERR);
+        const read=sbCommitted;
+        sbCommitted=async n=>{
+          sbCommitted=read;
+          const saved=await read(n);
+          await new Promise(resolve=>{window.resumeReceipt=resolve;});
+          return saved;
+        };
+        window.manualPoint=A.rpNow();
+      });
+      await first.waitForFunction(()=>typeof window.resumeReceipt==='function');
       await second.evaluate(async()=>{
         const prev=await sbCommitted(1),g=unpack(prev.body);g.slotProbe='latest';g.day++;
         if(!await writeSlotConfirmed(1,packJ(JSON.stringify(g)),slotInfoOf(g),prev.info.rev,{forceIDB:true,body:prev.body}))throw Error(SAVE_ERR);
       });
+      const point=await first.evaluate(async()=>{
+        window.resumeReceipt();
+        await window.manualPoint;
+        const rows=rpOf(1).filter(x=>x.why==='직접');
+        if(rows.length!==1)throw Error(UI.rpMsg||'missing manual restore point');
+        const restored=unpack(await RpDB.read(rows[0].k));
+        return [restored.slotProbe,restored.day===G.day,rows[0].day===G.day];
+      });
+      assert.deepEqual(point,['newer',true,true],'manual restore point must keep the confirmed game');
+      assert.equal(await second.evaluate(async()=>unpack((await sbCommitted(1)).body).slotProbe),'latest');
+      // A warning seen before leaving the title must not count as consent after returning.
       await first.evaluate(()=>{G.slotProbe='unsaved';G.day+=2;A.toTitle();});
       await first.waitForFunction(()=>UI.title&&SAVE_CONFL);
       const attempt=()=>first.evaluate(async()=>{

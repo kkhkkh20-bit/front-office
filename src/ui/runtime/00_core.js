@@ -380,7 +380,27 @@ async function writeSlotConfirmed(n,data,info,exp,options={}){n=+n;if(SB_PEND.ha
   if(sbFlag(meta(),n)&&!options.lost&&!await sbCommitted(n)){SAVE_ERR='최신 저장 본문을 읽지 못해 덮어쓰지 않았습니다.';return false;}
   if(options.valid&&!options.valid())return false;if(!writeSlot(n,data,info,exp,options))return false;const stamp=sbStamp(meta().slots[n]);if(!await sbSettle(n))return false;
   const z=await sbCommitted(n);return !!(z&&sbStamp(z.info)===stamp&&z.body===data);}
-async function saveCurrentConfirmed(){if(!G)return true;const g=G,n=curSlot();for(let attempt=0;attempt<2;attempt++){if(!saveNow())return false;const j=prepG();if(!await sbSettle(n)||G!==g||curSlot()!==n||prepG()!==j)return false;const z=await sbCommitted(n),disk=z&&unpack(z.body);if(disk&&JSON.stringify(disk)===j){_svJ=svFp(j);_svN=n;_svP=null;return true;}if(!z)return false;/* 불러오기 복원이 svMark한 내용도 실제 본문이 다르면 한 번 확정해 쓴다. */svDrop(n);}return false;}
+async function saveCurrentConfirmed(){ return !G||!!(await saveCurrentSnapshot()); }
+async function saveCurrentSnapshot(){
+  const g=G,n=curSlot();
+  if(!g)return null;
+  for(let attempt=0;attempt<2;attempt++){
+    if(!saveNow())return null;
+    const j=prepG();
+    if(!await sbSettle(n)||G!==g||curSlot()!==n)return null;
+    const z=await sbCommitted(n);
+    // Reading the body and commit receipt can yield again. Never mark or retry a different game.
+    if(!z||G!==g||curSlot()!==n||prepG()!==j)return null;
+    const disk=unpack(z.body);
+    if(disk&&JSON.stringify(disk)===j){
+      _svJ=svFp(j); _svN=n; _svP=null;
+      return {body:z.body,game:disk};
+    }
+    // A restored game marked by svMark can still differ from disk. Force one fresh write.
+    svDrop(n);
+  }
+  return null;
+}
 /* 목록 항목을 지금 본문 기준으로 고친다(판번호 r이 그대로일 때만). 본문이 없으면 항목을 뺀다 */
 function slotFix(n,r,body){try{const m=meta();if(revOf(m,n)!==r)return;const row=m.slots[n]||{},ls=sbLsGet(n),prior=row.pending?.old||row.deleting?.old||row,raw=body??ls??sbBaseGet(n,prior),h=unpack(raw),memo=row.memo;if(h){m.slots[n]=Object.assign(slotInfoOf(h),{rev:r},row.writeKey?{writeKey:row.writeKey}:{},memo!=null?{memo}:{},row.lock?{lock:true}:{},ls==null&&prior.idb?{idb:true,idbKey:prior.idbKey,idbCommit:prior.idbCommit}:{});if(prior.idb&&ls==null){SB.set(n,raw);SB_REV.set(n,sbStamp(m.slots[n]));}else sbForget(n);}else delete m.slots[n];setMeta(m);}catch(e){}}
 /* 바뀐 것이 없으면 쓰지 않는다: 진행 없이 처음 화면으로 나간 탭이 판번호를 올려 다른 탭 저장을 막지 않게(검수 11-09 #7) */
