@@ -38,8 +38,8 @@ function bldg(x,y,w,h,floor){ return `<rect x="${x}" y="${y}" width="${w}" heigh
 function renderFarm(S){ CPID=0; const P=S.players; const g=[];
   const by=k=>P.filter(p=>p.where===k);
   /* 바탕: 잔디·도로·주차장 */
-  g.push(`<rect width="1000" height="700" fill="#3c8a4f"/>${[...Array(14)].map((_,i)=>`<rect x="${i*72}" width="36" height="700" fill="#ffffff07"/>`).join('')}
-    <path d="M0 352 H1000 M246 352 V610 M492 352 V610 M738 352 V610 M0 618 H1000" stroke="#8b939b" stroke-width="16" fill="none"/><path d="M0 352 H1000 M246 352 V610 M492 352 V610 M738 352 V610 M0 618 H1000" stroke="#ffffff55" stroke-width="1" stroke-dasharray="8 8" fill="none"/>
+  g.push(`<rect width="1000" height="700" fill="#22483e"/>${[...Array(14)].map((_,i)=>`<rect x="${i*72}" width="36" height="700" fill="#ffffff07"/>`).join('')}
+    <path d="M0 352 H1000 M246 352 V610 M492 352 V610 M738 352 V610 M0 618 H1000" stroke="#425361" stroke-width="16" fill="none"/><path d="M0 352 H1000 M246 352 V610 M492 352 V610 M738 352 V610 M0 618 H1000" stroke="#ffffff55" stroke-width="1" stroke-dasharray="8 8" fill="none"/>
     ${[...Array(12)].map((_,i)=>`<rect x="${40+i*16}" y="640" width="11" height="20" rx="2" fill="${['#c94b4b','#3b6fb6','#e7e7e7','#2e2e2e','#d9b440'][i%5]}"/>`).join('')}<rect x="28" y="632" width="210" height="36" fill="none" stroke="#ffffff44"/><text class="pl" x="250" y="656">2군 선수단 주차장</text>`);
 
   /* 2군 구장 */
@@ -70,10 +70,32 @@ function renderFarm(S){ CPID=0; const P=S.players; const g=[];
     const cages=lv===1?2:lv===2?4:5; for(let i=0;i<cages;i++){ const cx=x+22+i*70, cy=y+40; g.push(`<rect x="${cx}" y="${cy}" width="52" height="${h-74}" fill="#00000022" stroke="#ffffff55" stroke-dasharray="3 2"/><rect x="${cx+20}" y="${cy+8}" width="12" height="8" fill="#555"/>`);
       const p=by('indoor')[i]; if(p){ const d=(1.6+i*.25).toFixed(2); g.push(cpPlayer(p,cx+22,cy+h-98,{bat:'R',helm:1,uni:p.uni||'a',act:'sw',dur:d,dl:0})); g.push(cpPitchBall(cx+26,cy+16,cx+26,cy+h-108,cx+26+(i%2?-14:14),cy+20,d,2.2)); } } },16,322);
 
-  row('weight',16,214,'웨이트·컨디셔닝',(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#39424c'));
-    const n=2+lv*2; for(let i=0;i<n;i++){ const ex=x+28+(i%4)*40, ey=y+46+Math.floor(i/4)*58; g.push(`<rect x="${ex}" y="${ey}" width="26" height="8" rx="2" fill="#20262c"/><rect x="${ex-4}" y="${ey-2}" width="4" height="12" fill="#8b939b"/><rect x="${ex+26}" y="${ey-2}" width="4" height="12" fill="#8b939b"/>`); }
+  row('weight',16,214,'웨이트·컨디셔닝',(x,y,w,h,lv)=>{
+    g.push(bldg(x+10,y+28,w-20,h-48,'#243447'));
+    // Keep all fourteen dumbbells in two racks, clear of the lifting lanes
+    // and the running track. The old four-row rack reached the room caption.
+    const count=2+lv*2,ax=x+22;
+    for(const base of [y+44,y+185]){
+      g.push(`<rect x="${ax-4}" y="${base-9}" width="141" height="18" rx="3" fill="#101d2a" stroke="#657885"/>`);
+    }
+    for(let i=0;i<count;i++){
+      const cx=ax+9+Math.floor(i/2)*19,cy=y+(i%2?185:44);
+      g.push(`<g class="cp-rack" transform="translate(${cx} ${cy})"><path d="M-7 0H7" stroke="#b4cad9" stroke-width="2"/>
+        <path d="M-5 -4V4 M5 -4V4" stroke="${i<6?'#859eac':i<10?'#6db9dd':'#ecaa55'}" stroke-width="3" stroke-linecap="round"/></g>`);
+    }
+    for(let i=0;i<4;i++){
+      const px=x+40+i%2*80,py=y+86+Math.floor(i/2)*60;
+      g.push(`<g transform="translate(${px} ${py})"><rect x="-20" y="-24" width="44" height="48" rx="3" fill="#344556" stroke="#495f72"/>
+        <rect x="-6" y="-21" width="12" height="38" rx="3" fill="#0f1b26" stroke="#829bab"/>
+        <path d="M-16 -18H-11M11 -18H16M-16 12H-11M11 12H16" stroke="#c3d0dc" stroke-width="3"/></g>`);
+    }
     by('weight').slice(0,4).forEach((p,i)=>g.push(`<rect x="${x+40+(i%2)*80-16}" y="${y+86+Math.floor(i/2)*60-2}" width="32" height="4" rx="2" fill="#8b939b"><animate attributeName="width" values="32;24;32" dur="${(1.5+i*.2).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="x" values="${x+40+(i%2)*80-16};${x+40+(i%2)*80-12};${x+40+(i%2)*80-16}" dur="${(1.5+i*.2).toFixed(1)}s" repeatCount="indefinite"/></rect>`+cpPlayer(p,x+40+(i%2)*80,y+86+Math.floor(i/2)*60,{rot:90,act:'lift',dur:(1.5+i*.2).toFixed(1),dl:0})));
-    if(lv>=2)g.push(`<rect x="${x+w-50}" y="${y+40}" width="30" height="80" rx="4" fill="#2a6f97"/><text class="pl" x="${x+w-35}" y="${y+135}" text-anchor="middle">러닝 트랙</text>`); });
+    if(lv>=2)g.push(`<g transform="translate(${x+167} ${y+40})">
+      <rect width="28" height="128" rx="4" fill="#247e86" stroke="#7cc7ca"/>
+      <path d="M5 3V125M23 3V125M5 12H23M5 116H23" stroke="#b3e1df" fill="none"/>
+      <path d="M14 20V108" stroke="#d9ffff" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text class="pl" x="14" y="147" text-anchor="middle">트랙</text></g>`);
+  });
 
   row('rehab',262,214,'재활·회복 센터',(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#e6ebef'));
     if(lv>=2){ g.push(`<rect x="${x+22}" y="${y+40}" width="${w-44}" height="70" rx="10" fill="#4fa3d8"/><rect x="${x+22}" y="${y+40}" width="${w-44}" height="70" rx="10" fill="none" stroke="#bfe3f7" stroke-width="3"/>`); }
@@ -91,16 +113,31 @@ function renderFarm(S){ CPID=0; const P=S.players; const g=[];
     const q=by('lab')[1]; if(q)g.push(cpPlayer(q,x+60,y+170,{rot:-90,anim:cpBob(2)})); });
 
   row('dorm',754,230,'선수 숙소·식당',(x,y,w,h,lv)=>{ g.push(bldg(x+10,y+28,w-20,h-48,'#d9c7a6'));
-    const rooms=lv*4; for(let i=0;i<rooms;i++)g.push(`<rect x="${x+18+(i%4)*28}" y="${y+36+Math.floor(i/4)*26}" width="22" height="20" fill="#c3ad86" stroke="#a48f6a"/>`);
-    if(lv>=2)g.push(`<rect x="${x+20}" y="${y+130}" width="${w-40}" height="36" fill="#efe4cf"/><text class="pl dk" x="${x+w/2}" y="${y+182}" text-anchor="middle">식당</text>`);
-    by('dorm').forEach((p,i)=>g.push(cpPlayer(p,0,0,{uni:'y',act:'ar',dur:.5,anim:cpWalk(`M${x+24+i*20} ${y+h-30} L${x+w-24} ${y+h-30} L${x+w-24} ${y+120} L${x+24+i*20} ${y+120} Z`,12+i*2,-i*3)}))); });
+    // The sixth level still leaves a separate dining hall and a clear aisle.
+    for(let i=0;i<lv*4;i++){
+      const px=x+19+i%6*32,py=y+36+Math.floor(i/6)*19;
+      g.push(`<g class="cp-room" transform="translate(${px} ${py})">
+        <rect width="28" height="16" rx="1.5" fill="#bca789" stroke="#9f8568"/>
+        <rect x="2" y="2" width="18" height="12" rx="2" fill="#eaf1ef"/>
+        <rect x="7" y="2" width="13" height="12" rx="1" fill="#829caf"/>
+        <rect x="22" y="2" width="4" height="6" rx="1" fill="#765840"/></g>`);
+    }
+    if(lv>=2){
+      g.push(`<rect x="${x+20}" y="${y+130}" width="${w-40}" height="36" rx="3" fill="#f4e7cd"/>`);
+      for(let i=0;i<5;i++){
+        g.push(`<g transform="translate(${x+39+i*37} ${y+148})"><path d="M-8 -10H8M-8 10H8" stroke="#a16e44" stroke-width="5" stroke-linecap="round"/>
+          <rect x="-13" y="-6" width="26" height="12" rx="2" fill="#d0a16f" stroke="#b5895e"/></g>`);
+      }
+      g.push(`<text class="pl dk" x="${x+w/2}" y="${y+182}" text-anchor="middle">식당</text>`);
+    }
+    by('dorm').forEach((p,i)=>g.push(cpPlayer(p,0,0,{uni:'y',act:'ar',dur:.5,anim:cpWalk(`M${x+24+i%9*20} ${y+h-30} L${x+w-24} ${y+h-30} L${x+w-24} ${y+120} L${x+24+i%9*20} ${y+120} Z`,12+i*2,-i*3)}))); });
 
   /* 도로를 오가는 선수 */
   by('road').forEach((p,i)=>g.push(cpPlayer(p,0,0,{uni:'f',act:'ar',dur:.5,anim:cpWalk(`M${30+i*60} 352 H970 V354 H${30+i*60}`,26+i*4,-i*7)})));
   return `<svg class="campus" viewBox="0 0 1000 690" xmlns="http://www.w3.org/2000/svg">${g.join('')}</svg>`; }
 /* 1군 홈구장: 큰 구장 + 클럽하우스 + 구단 버스 */
 function renderHome(S){ CPID=0; const P=S.players; const g=[]; const by=k=>P.filter(p=>p.where===k);
-  g.push(`<rect width="1000" height="690" fill="#3c8a4f"/><rect x="0" y="0" width="724" height="690" fill="#2a3138"/>`);
+  g.push(`<rect width="1000" height="690" fill="#22483e"/><rect x="0" y="0" width="724" height="690" fill="#2a3138"/>`);
   { const x=16,y=16,w=692,h=658; g.push(plotFrame(x,y,w,h,`${esc(S.stadName||'홈구장')} · 1군 ${by('main').length+by('club').length}명`,0,0,null,'main'));
     const cx=x+w/2, cy=y+h-60;
     const tc=S.teamCol||'#CE0E2D';

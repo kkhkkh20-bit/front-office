@@ -11,7 +11,14 @@ function workspaceCompact(){return matchMedia('(max-width:699px), (max-height:59
    list is briefly unconstrained, its restored scrollTop clamps to 0 and that 0 was remembered. Do not remember while a sheet/detail is open or opening,
    and re-apply a restored position once layout settles (only if nothing moved it since). */
 function wsKeepPos(){ return UI.sheet==null&&!UI.posSheet&&!document.querySelector('#sheet .sheet')&&!document.documentElement.classList.contains('detail-page-open'); }
-function wsPosRetry(scroll,pos){ let n=0; const go=()=>{ if(!scroll.isConnected||n++>6)return; if(Math.abs(scroll.scrollTop-pos[0])>2&&scroll.scrollTop<2&&scroll.scrollHeight-scroll.clientHeight>=pos[0]-2){ scroll.scrollTop=pos[0]; scroll.scrollLeft=pos[1]; return; } if(scroll.scrollTop<2)requestAnimationFrame(go); }; requestAnimationFrame(go); }
+// An explicit destination wins over retrying an old scroll offset after layout.
+function wsTarget(scroll,item){
+  if(!scroll)return;
+  scroll._wsRestore=null;
+  const z=typeof uiZ==='function'?uiZ():1;
+  scroll.scrollTop=item?Math.max(0,scroll.scrollTop+(item.getBoundingClientRect().top-scroll.getBoundingClientRect().top)/(z||1)):0;
+}
+function wsPosRetry(scroll,pos){ scroll._wsRestore=pos; let n=0; const go=()=>{ if(!scroll.isConnected||scroll._wsRestore!==pos||n++>6)return; if(Math.abs(scroll.scrollTop-pos[0])>2&&scroll.scrollTop<2&&scroll.scrollHeight-scroll.clientHeight>=pos[0]-2){ scroll.scrollTop=pos[0]; scroll.scrollLeft=pos[1]; return; } if(scroll.scrollTop<2)requestAnimationFrame(go); }; requestAnimationFrame(go); }
 /* Phone jump chip (12-06, flaky "did not bring its card into view"): the old chip handler left a re-aim timer aimed at ITS card; a second chip
    tapped within ~150ms was pulled back to the previous card. One jump per deck: a new tap (or the user's own touch/wheel/key) cancels the old one.
    While the jump lives (~1.2s) it re-anchors on every size change of the stack (photos, fonts, charts or late cards above it growing). */
@@ -149,6 +156,8 @@ function workspaceFit(host){
      Tool screens with their own list layout (roster, trade) and the player sheet keep the workspace. PC is unchanged. */
   if(wsStackOn(host,root,main)){
     panels.forEach(panel=>{deck.append(panel);panel.classList.add('ws-panel');});
+    // The stack itself receives scroll events. Forward the page's fixed-controls opt-in.
+    if(panels.some(panel=>panel.hasAttribute('data-ws-fixed')))deck.setAttribute('data-ws-fixed','');
     deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
     { const pk=key+':stack', pos=positions[pk]; if(pos){ deck.scrollTop=pos[0]; wsPosRetry(deck,pos); } deck.addEventListener('scroll',()=>{ if(wsKeepPos())positions[pk]=[deck.scrollTop,deck.scrollLeft]; },{passive:true}); } /* back from a player/detail returns to the same place */
     if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set();

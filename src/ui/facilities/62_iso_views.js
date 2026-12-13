@@ -90,7 +90,16 @@ function venueFigure(key,scope='detail',view='actual'){
 // purchase or funding action. Tab still leaves the group in DOM order.
 function venueKey(e){
   if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing)return false;
-  const el=e.target,tiles=el.matches('.fvx-t'),bus=el.closest('.venue-bus-rows');
+  const el=e.target;
+  if(el.matches('#campst .cpp')&&(e.key==='Enter'||e.key===' ')){
+    e.preventDefault();
+    if(!e.repeat){
+      cpPick({t:'p',id:+el.dataset.pid});
+      el.focus({preventScroll:true});
+    }
+    return true;
+  }
+  const tiles=el.matches('.fvx-t'),bus=el.closest('.venue-bus-rows');
   const wrap=tiles?el.closest('.fvx'):bus||el.closest('.venue-tools .seg');
   if(!wrap)return false;
   const dir=tiles?{ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}:bus?{ArrowUp:-1,ArrowDown:1}:{ArrowLeft:-1,ArrowRight:1};
@@ -159,7 +168,13 @@ function venueReveal(key){
   workspaceReveal(selector);
   const el=document.querySelector(selector);
   if(!el)return;
-  const target=key==='main'||key==='bus'?el.closest('.ws-panel')||el:el;
-  target.scrollIntoView({block:'start',inline:'nearest'});
+  const panel=el.closest('.ws-panel');
+  const scroll=el.closest('.ws-scroll')||panel?.querySelector('.ws-scroll');
+  const whole=key==='main'||key==='bus';
+  if(scroll){
+    // A landscape page has an independent scroller inside each panel. On
+    // phones the panels themselves share the stacked deck.
+    wsTarget(scroll,whole?(scroll.classList.contains('ws-stack')?panel:null):el);
+  }else el.scrollIntoView({block:'start',inline:'nearest'});
   el.classList.add('flash');
 }

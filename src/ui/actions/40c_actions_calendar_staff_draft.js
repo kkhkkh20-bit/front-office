@@ -39,7 +39,11 @@ Object.assign(A,{
     }
   },
   invPreview(v,el){venuePreview(v,el);},
-  campZoom(v){ campZoomTo(null); },
+  campZoom(v){
+    UI.cpSel=null;
+    UI.cpJump=document.activeElement?.matches(':focus-visible')?'key':'map';
+    campZoomTo(null);
+  },
   buyBus(v){ UI.facMsg=buyBus(v)||null; save(); render(); },
   anaHire(v){ const [aid,rz]=String(v).split(':'); const res=stOffer('an',aid,+rz||0); toast(res.msg); save(); render(); }, /* 명단 반영·기록은 stOffer. 정원이 차 있으면 수락 순간 누구 대신 데려올지 고르는 창이 뜬다(stAccSheet) */
   stAccOut(v){ toast(stAccDecide(v)); save(); render(); }, stAccNo(){ toast(stAccDecide(null)); save(); render(); }, stAccSel(v){ UI.stAccSel=v; render(); },

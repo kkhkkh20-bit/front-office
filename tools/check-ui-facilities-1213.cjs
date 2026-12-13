@@ -63,7 +63,12 @@ async function exercise(app,w){
         }
       }else if(key==='bus'||key==='fac:indoor'||key==='stad:seat'){
         const title=key==='bus'?'구단 버스':key==='stad:seat'?'구장 시설':'훈련 시설';
-        await act(page.locator('nav.stk-jump').getByRole('button',{name:title,exact:true}));
+        const jump=page.locator('nav.stk-jump').getByRole('button',{name:title,exact:true});
+        assert(await jump.evaluate(el=>{
+          const r=el.getBoundingClientRect(),h=document.querySelector('header.top');
+          return r.top>=(h?.getBoundingClientRect().bottom||0)-1&&r.bottom<=innerHeight;
+        }),'jump navigation slid under header '+title);
+        await act(jump);
         await settle(190);
         assert(await card.evaluate(el=>{
           const deck=el.closest('.ws-stack'),panel=el.closest('.ws-panel');
@@ -228,11 +233,20 @@ async function exercise(app,w){
         },key);
         await actAt(map,position);
         await page.waitForFunction(key=>UI.cpSel?.k===key&&document.querySelector('#cppanel [data-a=cpFacGo]'),key);
-        await settle(420);
+        await settle(490);
+        const box=await map.evaluate(m=>{
+          const map=m.getBoundingClientRect(),viewport=m.closest('.ws-scroll').getBoundingClientRect();
+          const panel=document.querySelector('#cppanel').getBoundingClientRect();
+          return {top:map.top-viewport.top,bottom:viewport.bottom-map.bottom,
+            inside:panel.top>=viewport.top-1&&panel.top<viewport.bottom-22,width:map.width,height:map.height};
+        });
+        assert(box.width>0&&box.height>0&&box.top>=-1&&box.bottom>=-1&&box.inside,'clipped map or caption '+key+' '+JSON.stringify(box));
         await capture('map-'+key);
       };
       const checkLink=async (key,target)=>{
-        await act(page.locator('#cppanel [data-a=cpFacGo][data-v="'+key+'"]'));
+        // Replacing the entire workspace includes rebuilding the stadium
+        // and training reports. Perform one navigation, even on a slow CPU.
+        await act(page.locator('#cppanel [data-a=cpFacGo][data-v="'+key+'"]'),{timeout:30000});
         await settle(375);
         const selected=page.locator(phone?key==='main'?'.isostad':'#fci-'+key:'.fvx-t[aria-pressed=true]');
         if(!phone)assert.equal(await selected.getAttribute('data-v'),target,'wrong desktop investment');
@@ -240,6 +254,13 @@ async function exercise(app,w){
           const r=el.getBoundingClientRect(),deck=el.closest('.ws-scroll,.fvx-tiles')?.getBoundingClientRect();
           return r.width>0&&r.height>0&&r.top<Math.min(innerHeight,deck?.bottom??innerHeight)&&r.bottom>Math.max(0,deck?.top??0);
         }),'missed investment '+key);
+        if(phone)assert(await selected.evaluate((el,key)=>{
+          const scroll=el.closest('.ws-scroll');
+          if(!scroll)return false;
+          const y=scroll.getBoundingClientRect().top;
+          if(key!=='weight'&&!scroll.classList.contains('ws-stack'))return scroll.scrollTop<=1;
+          return Math.abs((key==='weight'?el:el.closest('.ws-panel')).getBoundingClientRect().top-y)<6;
+        },key),'investment starts part-way through '+key);
         await capture('map-link-'+key);
       };
       const actAt=async(loc,position)=>{
@@ -255,6 +276,28 @@ async function exercise(app,w){
         return label.getBoundingClientRect().right<bars[0].getBoundingClientRect().left&&
           number.getBoundingClientRect().left>bars[bars.length-1].getBoundingClientRect().right;
       })),'campus levels and labels overlap');
+      assert.equal(await page.locator('#cppanel [data-a=cpLocate]').count(),4);
+      await capture('map-home');
+      if(w===1366){
+        await page.locator('#cppanel [data-a=cpLocate][data-v=club]').focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(()=>document.activeElement?.matches('#cppanel .cpx'),null,{timeout:17000});
+        await settle(460);
+        assert.equal(await page.evaluate(()=>UI.cpSel?.k),'club');
+        assert(await page.locator('#cppanel .cpx:focus').count(),'keyboard focus missing on close');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(()=>document.querySelector('#cppanel [data-a=cpLocate]'),null,{timeout:17000});
+        await settle(490);
+        assert(await page.evaluate(()=>!UI.cz&&!UI.cpSel),'close did not restore overview');
+        const d=await page.evaluate(()=>G.day);
+        for(const key of ['Enter','Space']){
+          const athlete=map.locator('.cpp').first(),id=+(await athlete.getAttribute('data-pid'));
+          await athlete.focus();await page.keyboard.press(key);await settle(320);
+          assert.deepEqual(await page.evaluate(()=>[UI.cpSel?.id,G.day]),[id,d],'athlete keyboard input');
+          assert.equal(await page.locator('#cppanel [data-state-kind=cond]').count(),1,'shared player state');
+          await act(page.locator('#cppanel .cpx'));
+        }
+      }
       await openMap('bus');
       await checkLink('bus','bus');
       await go('train:camp');
@@ -268,6 +311,19 @@ async function exercise(app,w){
       await act(page.locator('[data-a=itab][data-v="cmap:farm"]:visible').first());
       await settle(440);
       assert.equal(await map.locator('.cp-level').count(),36);
+      assert.equal(await page.locator('#cppanel [data-a=cpLocate]').count(),6);
+      assert.equal(await map.locator('.cp-room').count(),24);
+      assert.equal(await map.locator('.cp-rack').count(),14);
+      assert(await map.evaluate(m=>['dorm','weight'].every((key,i)=>{
+        const [x,y]=m.querySelector('g.plot[data-k="'+key+'"]').dataset.b.split(',').map(Number);
+        const boxes=m.querySelectorAll(i?'.cp-rack':'.cp-room');
+        return [...boxes].every(el=>{
+          const r=el.getBBox(),u=el.transform.baseVal.getItem(0).matrix;
+          const right=r.x+r.width+u.e-x,bottom=r.y+r.height+u.f-y;
+          return right<(i?166:220)&&bottom<(i?197:118);
+        });
+      })),'equipment overlaps the track, caption or dining room');
+      await capture('map-campus');
       assert.doesNotMatch(await map.textContent(),/undefined|NaN/);
       assert.match(await map.textContent(),/선도 연구센터/);
       await openMap('weight');
@@ -276,7 +332,7 @@ async function exercise(app,w){
       await check('campus links');
     }
     assert.deepEqual(errors,[]);assert.deepEqual(faults,[]);
-    console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase');
+    console.log('PASS',w,'16 facilities, illustration sizing, preview isolation, construction, dome, max levels and bus purchase, campus navigation on 390/844/1366');
   }catch(e){
     console.error('FAIL',w,String(e.stack||e).slice(0,610),errors.slice(0,3),faults.slice(0,10));
     await capture('failed');process.exitCode=1;

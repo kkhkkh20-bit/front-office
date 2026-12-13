@@ -43,10 +43,11 @@ function campData(){ facInit(); const per=period(); const inSea=per==='season'||
     mainNote:per==='season'?(G.cal.sched[G.day]?'경기 전 훈련':'휴식일 훈련'):per==='post'?'가을야구 준비':camp?'스프링캠프(해외)':pre?'시범경기 준비':'비시즌',futNote:inSea||pre?'2군 경기':'자율 훈련'}; }
 function campView(){ const ct=inTabs('cmap',[['home','1군 홈구장'],['farm','구단 훈련 단지']],'home'); if(UI._czv!==ct.cur){ UI._czv=ct.cur; UI.cz=null; UI.cpSel=null; } const S=campData(); const c=k=>S.players.filter(p=>p.where===k).length; const inj=S.players.filter(p=>p.inj).length, tired=S.players.filter(p=>p.tired).length, hot=S.players.filter(p=>p.hot).length;
   const B=Object.entries(S.bmap).map(([k,b])=>`<span class="chip">공사 중 <b>${FACI[k].l} ${Math.round(b.pct*100)}%</b> · ${b.left}일 남음</span>`).join('');
-  return ct.bar+`<p class="small muted campnote">${ct.cur==='farm'?'1·2군이 함께 쓰는 훈련 단지입니다. 실내 연습장·웨이트·재활·랩·숙소를 갖춥니다. 2군 구장과 숙소는 주로 2군·젊은 선수에게 효과가 있습니다.':'홈구장에서는 경기장·클럽하우스·원정 버스를 관리합니다. 성장·부상 관련 시설은 훈련 단지에서 관리하세요.'}</p><section class="card campc"><div class="row between"><h2 class="sec">${ct.cur==='farm'?`${esc(team(G.user).city)} 구단 훈련 단지`:esc(stadName(G.user))}</h2></div>
+  const note=ct.cur==='farm'?'1군과 2군이 함께 쓰는 훈련 단지입니다. 2군 구장과 숙소는 주로 2군과 젊은 선수에게 효과가 있습니다.':'홈구장과 클럽하우스, 원정 버스를 볼 수 있습니다. 성장과 부상에 영향을 주는 시설은 구단 훈련 단지에 있습니다.';
+  return ct.bar+`<section class="card campc" data-ws-fixed><div class="row between cp-heading"><h2 class="sec">${ct.cur==='farm'?esc(team(G.user).city)+' 구단 훈련 단지':esc(stadName(G.user))} ${hiI(note)}</h2>
+    ${UI.cz?'<button class="btn small" data-a="campZoom" data-v="">전체 보기</button>':''}</div>
     <div class="cpchips"><span class="chip">1군 <b>${c('main')+c('club')}</b></span><span class="chip">2군 <b>${c('fut')}</b></span><span class="chip">훈련·연수 <b>${c('indoor')+c('weight')+c('lab')}</b></span><span class="chip r">부상 <b>${inj}</b></span><span class="chip y">피로 <b>${tired}</b></span><span class="chip g">상승세 <b>${hot}</b></span>${B}</div>
-    ${UI.cz?'<button class="btn small" data-a="campZoom" data-v="">전체 보기</button>':''}
-    <div class="cpwrap panel-flow"><div class="campst" id="campst">${renderCampus(S)}</div>${cpPanel(S,ct.cur)}</div>
+    <div class="cpwrap cp-stage"><div class="campst" id="campst">${renderCampus(S)}</div>${cpPanel(S,ct.cur)}</div>
     ${cpLegend(ct.cur)}
     <p class="small muted">${ct.cur==='farm'?'2군 선수와 재활·연수 선수가 지내는 훈련장입니다. 실제 구단처럼 홈구장과 떨어져 있습니다.':'1군 엔트리 선수는 홈구장에서 훈련합니다.'} 버스는 원정 경기 피로에 영향을 줍니다(${BUS[busLv()].l}).</p></section>`; }
 function leadCard(){if(G.unemp)return '';const cl=climateOf(G.user),c=cl.cap,m=G.mgr[G.user],ld=c?leadOf(c):null,adj=leadAdjOf(G.user);
@@ -57,8 +58,23 @@ function leadCard(){if(G.unemp)return '';const cl=climateOf(G.user),c=cl.cap,m=G
     <div class="clbar"><i style="left:${cl.S}%"></i><span class="z l">느슨</span><span class="z g">알맞음</span><span class="z r">엄격</span></div>
     <p class="small">${band[2]}.${adj?` 최근 구단 징계로 기강이 ${adj.v>0?'잡혀 있습니다':'흐트러져 있습니다'} · ${dmd(adj.until)}까지`:''}</p>
     <p class="small muted">선수단 기강은 주장과 감독이 관리합니다. 단장이 할 수 있는 일은 세 가지입니다: 규율 성향이 맞는 감독을 고르는 것, 시즌 전에 구단 내규(벌금)를 정하는 것, 그리고 사고가 나면 구단 차원의 징계(벌금·출장 정지)를 정하는 것.</p>${(()=>{ const H=clubChron(G.user).filter(c=>c&&(c.k==='cap'||c.k==='mgr')).slice(-6).reverse(); return H.length?`<div class="small" style="margin:8px 0"><b>리더십 변화</b>${H.map(c=>`<div><span class="muted">${c.y} ${c.d==null?'일자 기록 없음':dsh(c.d)}</span> ${esc(c.t)}</div>`).join('')}</div>`:''; })()}<div class="row"><button class="btn small" data-a="go" data-v="staff:mgr">감독 장악력 보기</button></div></section>`; }
-function campAfter(){ const svg=document.querySelector('#campst svg.campus'); if(svg&&UI.cz)svg.setAttribute('viewBox',UI.cz.join(' ')); cpMark(); }
-function campZoomTo(to){ const svg=document.querySelector('#campst svg.campus'); const fr=UI.cz||[0,0,1000,690]; UI.cz=to; if(!svg){ render(); return; } const t0=performance.now(); const tgt=to||[0,0,1000,690];
+function campAfter(){
+  const svg=document.querySelector('#campst svg.campus');
+  const jump=UI.cpJump;UI.cpJump=null;
+  if(!svg)return;
+  if(UI.cz)svg.setAttribute('viewBox',UI.cz.join(' '));
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)svg.pauseAnimations?.();
+  cpMark();
+  if(jump){
+    const scroll=svg.closest('.ws-scroll'),pair=svg.closest('.cp-stage');
+    if(scroll&&pair)wsTarget(scroll,UI.cz?pair:null);
+    if(jump==='key'){
+      const el=UI.cz?document.querySelector('#cppanel .cpx'):document.querySelector('#cppanel [data-a=cpLocate]');
+      if(el)el.focus({preventScroll:true});
+    }
+  }
+}
+function campZoomTo(to){ const svg=document.querySelector('#campst svg.campus'); const fr=UI.cz||[0,0,1000,690]; UI.cz=to; if(!svg||matchMedia('(prefers-reduced-motion: reduce)').matches){ render(); return; } const t0=performance.now(); const tgt=to||[0,0,1000,690];
   (function step(t){ const k=Math.min(1,(t-t0)/320), e=1-Math.pow(1-k,3); svg.setAttribute('viewBox',fr.map((a,i)=>a+(tgt[i]-a)*e).join(' ')); if(k<1)requestAnimationFrame(step); else render(); })(t0); }
 /* 아이소 지도 클릭 판정: 앞쪽 구역부터, 건물 윤곽(data-hp)을 먼저 보고 바닥(data-poly)을 본다. 다각형이 없으면 data-b 사각형 */
 function campInPoly(s,x,y){ const v=s.trim().split(/\s+/).map(t=>t.split(',').map(Number)); let c=false; for(let i=0,j=v.length-1;i<v.length;j=i++){ const [xi,yi]=v[i],[xj,yj]=v[j]; if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c; } return c; }
@@ -67,8 +83,16 @@ function campHit(svg,q){ const L=[...svg.querySelectorAll('.plot')].reverse();
 function campClick(e){ const svg=e.target.closest('svg.campus'); if(!svg)return false; const pl=e.target.closest('.cpp')||(UI.cz&&cpNear(svg,e)); if(pl){ cpPick({t:'p',id:+pl.dataset.pid}); return true; }
   const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const q=pt.matrixTransform(svg.getScreenCTM().inverse());
   const g=campHit(svg,q); if(!g)return true;
-  const k=g.dataset.k; if(!UI.cz){ UI.cpSel={t:'f',k}; UI.facMsg=null; const [a,b,w,h]=g.dataset.b.split(',').map(Number); campZoomTo([a-8,b-8,w+16,h+16]); return true; }
-  cpPick({t:'f',k}); return true; }
+  if(!UI.cz)campFocusPlot(g,false);
+  else cpPick({t:'f',k:g.dataset.k});
+  return true;
+}
+function campFocusPlot(g,keyboard){
+  const [a,b,w,h]=g.dataset.b.split(',').map(Number);
+  UI.cpSel={t:'f',k:g.dataset.k}; UI.facMsg=null;
+  UI.cpJump=keyboard?'key':'map';
+  campZoomTo([a-8,b-8,w+16,h+16]);
+}
 document.addEventListener('click',e=>{ if((UI.tab==='train'||UI.tab==='staff')&&e.target.closest&&e.target.closest('#campst')){ if(campClick(e)){ e.preventDefault(); e.stopPropagation(); } } },true);
 function dataPage(){ if(fmOn()&&!UI._smk)return dataFM(); /* PC: FM식 데이터 허브(34b_staff_fm.js) */ const L=anaList(); const E=anaEff(G.user); const M=anaMarket(); const stars=k=>'★'.repeat(k)+'<i class="off">'+'★'.repeat(5-k)+'</i>';
   const pw=r=>anaPow(r)*anaRoleQuality(G.user,r); const last=(G.mail||[]).find(m=>m.from==='전력분석팀');

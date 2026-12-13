@@ -271,3 +271,43 @@
    @keyframes venueAppear{from{opacity:.6}to{opacity:1}}
  }
 }
+
+/* The campus map and its live inspector are one coordinated view. Never
+   repack the map when changing from a short bus note to a long room report. */
+@layer frame {
+ #app .campc .cp-stage{
+   display:grid;align-items:start;grid-template-columns:minmax(0,1fr);
+   gap:var(--space-2);margin:var(--space-2) 0;min-width:0;
+ }
+ #app .campc .cp-heading{gap:var(--space-1);flex-wrap:wrap}
+ #app .campc .cp-heading h2{overflow-wrap:anywhere}
+ #app .campc .cp-heading button[data-a=campZoom]{flex:none}
+ #app .campc .cp-stage :is(.campst,.cppanel){min-width:0;margin:0}
+ #app .campc .campst{background:var(--fr-head)}
+ #app .campc .cppanel{padding:var(--space-2);gap:var(--space-2);font-variant-numeric:tabular-nums}
+ #app .campc .cp-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1)}
+ #app .campc .cp-links .btn{
+   display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:center;
+   gap:var(--space-1);height:auto!important;min-width:0;min-height:var(--h-compact-touch);
+   text-align:left;padding:var(--space-2)!important;line-height:1.25;white-space:normal;
+ }
+ #app .campc .cp-links .btn span{color:var(--muted);font-size:var(--fs-ctl)}
+ #app .campc .cp-links .btn:hover{background:var(--fr-chip)}
+ #app .campc .cp-links .btn b{color:var(--ink);font-size:var(--ui-body)}
+ #app .campc .cp-links .btn:focus-visible,#app .campc .cpx:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+ #app .campc .cp-level{pointer-events:none}
+ #app .campc .cplv{display:flex;flex-wrap:wrap;align-items:center}
+ #app .campc .cpdl dd .p-state{vertical-align:middle}
+ @media(min-width:700px){
+   #app .campc .cp-stage{grid-template-columns:minmax(0,1fr) minmax(268px,35%)}
+ }
+ @media(min-width:700px),(max-height:599px){
+   /* Size the illustration against its real scrollport after the header,
+      tab and toolbar rows are measured. Keep natural sizing on tall phones. */
+   #app .campc>.ws-scroll,#app .ws-stack:has(>.campc){container-type:size}
+   #app .campc .campst>svg.campus{max-height:calc(100cqh - var(--space-4));width:100%;height:auto}
+ }
+ @media(max-height:499px){
+   #app .campc .cp-links .btn{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--space-1)!important}
+ }
+}

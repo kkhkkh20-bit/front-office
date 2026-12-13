@@ -90,7 +90,7 @@ function invView(){ const sf=(f,l)=>{ try{ return f(); }catch(e){ console.error(
   if(it.cur==='new')return it.bar+sf(()=>stadView('new'),'신구장');
   /* Keep the league panel a normal section. A top-level disclosure loses
      its summary when the two-column workspace wraps its contents for scrolling. */
-  const panel=(draw,name)=>sf(draw,name).replace(/^<section\b/,`<section data-wsl="${esc(name)}"`);
+  const panel=(draw,name)=>sf(draw,name).replace(/^<section\b/,`<section data-ws-fixed data-wsl="${esc(name)}"`);
   return it.bar+panel(facView,'훈련 시설')+panel(acadCard,'아카데미')+panel(busView,'구단 버스')+
     panel(()=>stadView('now'),'홈구장')+panel(()=>stadView('fac'),'구장 시설')+panel(()=>stadView('lg'),'관중 비교');
 }
