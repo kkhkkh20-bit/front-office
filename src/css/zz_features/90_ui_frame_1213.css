@@ -170,3 +170,21 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app .roster-list table.rt tr.r2tr:empty,#app .roster-list table.rt tr.r2tr>td:empty{display:none}
 #app .roster-list .rh-foot{margin:6px 0 4px!important}
 }
+/* 12-13 owner: PC needs air under the tab strip; phone top was too loose */
+@media(min-width:1001px){#app .ws-page{padding-top:8px!important}}
+@media(max-width:700px){
+#app .roster-page.ws-page{margin-top:-5px!important;gap:4px!important}
+#app .roster-heading{min-height:0!important;padding:0!important;margin:0!important}
+#app .roster-heading .rcnt{margin:0!important}
+#app .roster-list.ws-panel{padding-top:2px!important}
+#app .roster-caption{min-height:0!important;padding:0 0 2px!important}
+}
+/* 12-13 fix (cafe: star marketing text overlapping): multi-line buttons/cards must not get the one-line control height */
+:is(#app,#sheet,#cfm) :is(.btn,.tc-i,button):is(:has(> :is(div,p,br,ul,table,small,strong)),:has(> * + * + *)):not(#_){height:auto!important;max-height:none!important;line-height:1.35!important;padding-block:5px!important;white-space:normal}
+/* 12-13 owner: the L2 band (fm2) is one full-width strip, same height/colour as the tabs (was 24px grey with a 30px tab strip sticking out) */
+#app .fmtop>.fm2{height:var(--h-bar)!important;min-height:var(--h-bar)!important;background:var(--fr-head)!important;border-top:0!important;align-items:stretch!important}
+#app .fm2 .fm-sub{align-self:stretch!important;margin:0!important}
+/* 12-13 owner: no green/coloured button borders anywhere (buttons, chips, selected states, 진행하기) */
+:is(#app,#sheet,#cfm,body) :is(button,.btn,.chips button,.seg button,.pill,.chipn,.rslot):not(#_){border-color:transparent!important;outline-color:transparent;box-shadow:none!important}
+:is(#app,#sheet,#cfm,body) :is(button,.btn):focus-visible:not(#_){outline:1px solid var(--fr-line2,#3a4a5a)!important}
+#app table.rt .rslot.s1,#app table.rt .rslot.s2{border:0!important;background:#24303c!important}
