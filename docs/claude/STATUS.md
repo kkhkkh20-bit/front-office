@@ -2,13 +2,21 @@
 
 Updated 2026-12-13.
 
+## stat-real-1213-ready
+
+- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+
+## review2-records-1213-ready
+
+- [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
+
 ## inbox-1213-ready
 
 - [Inbox priority and summaries](inbox-1213.md).
 
 ## affinity-1212-ready
 
-- ready (hash below). Club affinity, rivalries (trade premium), pay cut/savvy ask; user=AI. [Doc](affinity-1212.md). Same-output: world + R() identical, only new fields differ. Pay cuts 0 in 3x5 seasons.
+- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
 
 ## main-green-1212-ready
 
@@ -16,7 +24,7 @@ Updated 2026-12-13.
 
 ## job-offer-toggle-1212-ready
 
-- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
+- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
 
 ## long-save-crash-1212-ready
 
@@ -42,9 +50,9 @@ Updated 2026-12-13.
 
 - Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
 
-## delegate-check-1212-ready
+## delegate-defaults-1213-ready
 
-- Delegated import recruitment/replacement and proactive player meetings reuse the AI decisions. Two 30-season experiments, UI captures and remaining domestic recruitment/performance gaps are in [the report](delegate-check-1212.md). Merged c3cf0f216. Same-output and old-save checks pass, with two preexisting 12-11 failures reproduced on main.
+- Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
 
 ## review89-fix-1212-ready
 
@@ -70,9 +78,9 @@ Updated 2026-12-13.
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
-## trait-show-1212-ready
+## screens-1213-ready
 
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
 
 ## fgn-guide-1212-ready
 

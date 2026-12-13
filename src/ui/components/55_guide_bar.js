@@ -49,7 +49,7 @@ const GUIDE_MAIL=[
   {k:'off',when:()=>guidePhase()==='off'&&!!G.contract&&!G.contract.done,subj:'연봉 협상과 재계약은 맡기셔도 됩니다',auto:['sal','fre'],body:()=>`스토브리그 일정입니다. FA 영입은 단장님이 직접 하시고, 아래 두 가지는 맡기실 수 있습니다.\n\n· 국내 연봉 협상: 1월 5일에 확정됩니다. 맡기시면 운영팀이 산정안과 요구액 중간쯤에서 합의합니다.\n· 외국인 재계약: 맡기시면 운영팀이 성적이 괜찮은 선수만 잡고 나머지는 보류권을 쥔 채 결별합니다.\n\n직접 하시면 더 아낄 수 있지만, 처음이시면 맡기셔도 시즌 운영에 지장이 없습니다.`}];
 function guideMailTick(){ if(!guideOn()||G.fdWait||(G.fd&&!G.fd.done))return; const S=G.guideMail=G.guideMail||{};
   for(const x of GUIDE_MAIL){ if(S[x.k]||!x.when())continue; S[x.k]=G.day; const need=x.auto.filter(k=>!guideAuto(k)); if(!need.length)continue;
-    const m=mail(`비서 ${SEC}`,x.subj,x.body(),{kind:'업무',face:'sec',acts:guideEasy()?[]:[{l:'쉬운 진행 켜기',a:'easyMode',v:'1'}]}); m.auto=need; } }
+    const m=mail(`비서 ${secName()}`,x.subj,x.body(),{kind:'업무',face:'sec',acts:guideEasy()?[]:[{l:'쉬운 진행 켜기',a:'easyMode',v:'1'}]}); m.auto=need; } }
 /* 설정 카드 */
 /* 생일 알림(구단주 11-19 생년월일): 소식함 위 줄에 우리 선수 생일을 보일지. 화면 표시만 바꾼다(G.cfg.bdayOff) */
 function bdayCfgCard(){ const off=!!(G.cfg&&G.cfg.bdayOff); return `<section class="card"><h2 class="sec">선수 생일 알림</h2><div class="chips">${[['0','보기'],['1','숨기기']].map(([v,l])=>`<button data-a="bdayOff" data-v="${v}" class="${(off?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">우리 구단 선수의 생일이면 소식함 위 줄에 짧게 알려 줍니다(지난 사흘 안). 경기·성장에는 영향이 없습니다.</p></section>`; }

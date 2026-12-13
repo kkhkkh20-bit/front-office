@@ -573,3 +573,13 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Main base `68b7c32b2`, final main merge `75ad16263`, implementation `3e4beaf81`. Inbox rows use three priorities; summaries aggregate the day's nonimportant delegated mail without modifying the original mail IDs or stop behavior.
 - Delegated-work features can use the generic `mail(..., {delegated: true})` option. Explicit `importance: 'important'` and actionable/deadline messages retain their individual rows. [Integration details, captures and verification](inbox-1213.md).
 - Serial build, static, feature 5/5, 12-11 133/133, 11-09b 37/37 and both viewport checks passed. The recorded same-output baseline differs equally on pristine main and this branch; direct comparison passed all 5 stages on 3 seeds. Full new-game state and main RNG match.
+
+## 2026-12-13 review2-records-1213-ready
+
+- Base 588bc9685. Five fixes ec84eb3a4, sparse XLSX cells 7a077a35f. [Reproduction, captures and verification](review2-records-1213.md). No migration or deployment. Older restore index entries remain untouched.
+- Serial builds/static, review2-rec 12-13 (6 + 1), split-site browser, bulk editor browser and rule, roster-easy (14), player screens (3), 12-11 (133), full world/RNG and direct same-output (3×5) passed. 11-09b initially 36/38. Both failures reproduced on main, then passed separately with restored FA fixtures. Extra spreadsheet fix followed engine checks and passed its own builds/static, regression and XLSX/CSV browser checks.
+
+## 2026-12-13 stat-real-1213-ready
+
+- Base 0d5a02b37, code 1356ffbb2. [Nine-season comparison, diagnostics and reproduction](stat-real-1213.md). Legacy departed Futures totals cannot recover unstored sacrifices.
+- Serial builds, static, 23 record rules, 12-11 (133), 11-09b (38) and full world identity passed. Direct same-output differs at open+40 only in league PA and R/PA. All 15 comparison snapshots matched outside those fields. All nine season box totals and main RNG counts matched. No probability changes or deployment.

@@ -217,10 +217,10 @@ const F_KBO_K={sd:.65,bias:.4,fog:.4};
 /* 툴 평가 오차와 실전 감각(sx)을 못 보는 정도 */
 function fCandSd(p,I){ return (I.kbo?F_KBO_K.sd:1)*INET[I.lv].sd*(1-I.k/100*.7)*(I.mine?.7:1)*(I.sis?.8:1)*(I.weak?SC_ADAPT_SD:1)*(I.isc0?1-(effSkill(I.isc0)-1)*.06*(I.r?scFamF(I.isc0,I.r):1):1); } /* 현지 이해도(35h)가 낮으면 스카우트 몫이 줄어든다 */
 function fCandBias(p,I){ return -(I.kbo?F_KBO_K.bias:1)*(p.sx||0)*(I.lv>=3?.6:1)*(1-I.k/100*.6)*(I.mine?.6:1); }
-/* 스카우트가 본 현재 능력: 구단마다 자기 스카우트 오차(같은 크기, 다른 난수) */
-function fCandCur(p,I,sd){
+/* 스카우트가 본 현재 능력: 구단마다 자기 스카우트 오차(같은 크기, 다른 난수). 우리 구단(own)은 선수마다 고정된 인상(potZc, 12-06c)이다. 스카우트 리포트·화면·공용 추정이 모두 이 함수 하나를 쓴다(리포트와 100% 잔여 범위는 own을 직접 넘긴다) */
+function fCandCur(p,I,sd,own=I.tag===''&&scRulesOn()){
   sd=sd??fCandSd(p,I);
-  const impression=I.tag===''&&scRulesOn()?potZc(p):hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id);
+  const impression=own?potZc(p):hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id);
   return clamp(r5(ovr(p)+fCandBias(p,I)+impression*sd*.55),20,80);
 }
 /* 스카우트 평가(sc, 오차 sd)와 지난 리그 기록 해석(fRecEst)을 섞고 조사 전 흐림을 얹는다 */
@@ -276,7 +276,7 @@ function scNewForeignInfo(tid,r){
   const s=intlScoutFor(r,tid);
   return !!s&&!scAdapting(s);
 }
-function fResid(p){ const I=Object.assign({},fInfo(G.user,p),{k:100}), sd=fCandSd(p,I), sc=typeof potZc==='function'?clamp(r5(ovr(p)+fCandBias(p,I)+potZc(p)*sd*.55),20,80):fCandCur(p,I,sd), x=fCandMix(p,I,sd,sc); return x.m==null?null:dvSd(x.m,x.ms*1.3); } /* 12-07: our current-ability impression is the fixed potZc one since 12-06c (17_scouting scoutReport), so the 100% residual uses it too, or it drifted 1 off the shown range. Display only, RNG-free */
+function fResid(p){ const I=Object.assign({},fInfo(G.user,p),{k:100}), sd=fCandSd(p,I), sc=fCandCur(p,I,sd,true), x=fCandMix(p,I,sd,sc); return x.m==null?null:dvSd(x.m,x.ms*1.3); } /* 12-07: our current-ability impression is the fixed potZc one since 12-06c (17_scouting scoutReport), so the 100% residual uses it too, or it drifted 1 off the shown range. Display only, RNG-free */
 /* 화면에 보일 평가 숫자(선수 정보·소식함 공통, 리아네트 11-16: 소식함은 스카우트 평가만 범위 없이 보여 선수 정보와 숫자가 달랐다).
    우리 선수는 확인된 능력. 그 밖은 스카우트 추정: 외국인 후보 종합은 fScout(스카우트 평가+기록 종합) 중앙값과 범위, 툴과 그 밖의 종합은 스카우트 오차(sd×0.9) 범위 */
 function scoutShow(p,rp){ rp=rp||scoutReport(p); const fc=p.foreign&&p.team==null?fScout(p,rp):null, rsd=rp.exact?0:(rp.sd||0)*.9;
@@ -400,6 +400,18 @@ function signForeign(tid,id){
 function fDeadOf(tid,y){ const D=G.fDead; return D&&D.y===y?(D.by[tid]||0):0; }
 function fDeadAdd(tid,amt){ const y=sponSeason(); if(G.sea&&G.sea.y===y&&G.cal&&G.day>=G.cal.open)return; if(!G.fDead||G.fDead.y!==y)G.fDead={y,by:{}}; G.fDead.by[tid]=(G.fDead.by[tid]||0)+amt; }
 function fNextOwed(p){ if(sponSeason()===G.year)return true; /* 결산 뒤 겨울: 다음 시즌 계약(재계약 확정·이번 겨울 신규 계약)이 있는 선수만 연봉을 낸다 */ const C=G.contract; if(p.fy===sponSeason()||Math.max(p.fMulti||0,p.fCtY||0)>=sponSeason())return true; /* 2년 계약 둘째 해·확정된 재계약(AI 포함)도 보장(검수 11-09a) */ if(C&&C.y===G.year&&C.done&&(C.foreignEnd||[]).includes(p.id)&&!(C.foreignDrop||[]).includes(p.id))return true; return false; }
+/* Guaranteed salary in a fiscal season, including a renewal agreed before the roster rolls over. */
+function foreignCommitSalary(p,y){
+  if(p.joinY>y||p.fy>y)return null;
+  const C=G.contract;
+  if(C&&!C.done&&(C.tid??G.user)===p.team&&(C.foreignEnd||[]).includes(p.id)&&y>=C.y+1){
+    if((C.foreignDrop||[]).includes(p.id)||!C.fre?.[p.id]?.ok)return null;
+    if(y===C.y+1||p.fMulti>=y)return p.newSal??p.sal??0;
+  }
+  const fy=sponSeason();
+  const owed=(y===fy&&fNextOwed(p))||p.fy===y||Math.max(p.fMulti||0,p.fCtY||0)>=y;
+  return owed?(p.sal||0):null;
+}
 function releaseForeign(id){ const p=G.players[id]; if(!p)return; if(p.team!=null&&!(p.joinY>sponSeason())&&fNextOwed(p))fDeadAdd(p.team,p.sal||0); { let oa=0; try{ if(p.team!=null&&G.sea&&G.sea.fspend&&optEarnedNow(p)&&p.opt.paidY!==G.year)oa=p.opt.a; /* 결산에서 이미 준 옵션은 다시 주지 않는다(검수 11-08) */ }catch(e){} if(oa){ optPaid(p.team,oa); p.opt.paidY=G.year; /* 기본 연봉이 아니라 계약 옵션 지급으로(검수 11-09zzb) */ if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(oa)}도 지급합니다.`); } } /* 방출해도 달성한 옵션은 준다(검수 11-06) */ termsClear(p); mvLog('방출',p,p.team,null,'외국인 선수'); if(p.team===G.user)addLog(`외국인 선수 ${p.name}을(를) 방출했습니다. 남은 연봉은 그대로 지급합니다.`); for(const k in G.lineup)if(G.lineup[k]===id)delete G.lineup[k]; dropP(id); }
 /* 외국인 시장은 10개 구단이 함께 쓴다. 구단마다 스카우트 오차를 안고 후보를 평가한다 */
 function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='용병'); if(yb.length<fMaxYB(tid)&&fReplLeft(tid)>0){ const needP=yb.filter(x=>x.isP).length<2, needB=yb.filter(x=>!x.isP).length<1; return {kind:'용병',isP:needP?true:needB?false:null}; } if(!fs.some(x=>x.foreign==='아시아')&&fReplLeft(tid,'아시아')>0)return {kind:'아시아',isP:null};

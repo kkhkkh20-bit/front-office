@@ -12,7 +12,7 @@ const MAIL_PRIORITY_RULES=[
 const MAIL_DECISION_ACTION=/^(evPick|ivOpen|ivSkip|faOpen|faMatch|faLL|agPitchOk|faInt|faRaise|faQuit|renewMgr|pactKeep|pactEnd|stKeep|stLet|cmKeep|cmLet|jobYes|jobNo|sntYes|sntNo|holdPay|holdMid|posReqOk|posReqNo|expGmCancel|tripPlanGo|medRest|sponAccept|scoutPlanGo|retNo|fdBegin|fcampSet|stRenew|stRenewAll|keepP|listP)$/;
 const MAIL_DEADLINE_TITLE=/마감(?:일| 임박|까지| [D0-9오늘내일])?|기한(?:이| 임박|까지)|결정 필요|승인 필요|답변 필요/;
 const MAIL_COMPLETED_DELEGATION=/\[결정\][^\n]*\((?:비서가 맡은 일|팀닥터에게 위임)\)/;
-const MAIL_LEGACY_DELEGATION=/(?:^|감독입니다\. )맡기신 대로 |^맡기신 정기 업무|^운영팀이 (?:연봉 협상 [12]차 제시|외국인 재계약을 처리)|^운영팀이 .*계약을 확정|부단장이 거절했|맡기신 대로 운영팀이 처리했습니다/;
+const MAIL_LEGACY_DELEGATION=/(?:^|감독입니다\. )맡기신 대로 |^맡기신 정기 업무|^운영팀이 (?:연봉 협상 [12]차 제시|외국인 재계약을 (?:처리|진행 중))|^운영팀이 .*계약을 확정|부단장이 거절했|맡기신 대로 운영팀이 처리했습니다/;
 
 function mailSetPresentation(m,o){
   if(o.delegated===true)m.delegated=true;

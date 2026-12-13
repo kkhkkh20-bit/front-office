@@ -5,7 +5,7 @@ function edrRevealBox(){ const on=edrRevealOn(), ask=UI.edr&&UI.edr.revAsk;
   if(ask&&!on)return `<div class="card edr-rev ask" role="alertdialog" aria-label="숨은 값 보기 켜기"><b>숨은 값 보기를 켤까요?</b><div class="edt-g">켜면 이 저장에 편집 표시가 붙어 래더 등록·프런트컵 신청을 할 수 없습니다. 끄더라도 편집 표시는 남습니다.</div><div class="row"><button class="btn primary" data-a="edrRevOn">켜기</button><button class="btn" data-a="edrRevCancel">취소</button></div></div>`;
   return `<div class="card edr-rev"><div><b>숨은 값 보기 <span class="pill edr-badge">에디터</span> ${on?'<span class="pill good">켜짐</span>':'<span class="pill">꺼짐</span>'}</b><div class="edt-g">선수 정보·선수단·스카우트 평가·드래프트·FA 목록에 실제 능력과 잠재력을 보여 주고, 선수 정보에 성격·부상 체질·특성 카드를 엽니다. 값은 눌러서 바로 고칠 수 있습니다.</div></div><button class="btn${on?'':' primary'}" data-a="${on?'edrRevOff':'edrRevAsk'}">${on?'끄기':'켜기'}</button></div>`; }
 function edrHiddenCard(p){ try{ if(!p||!G.players[p.id]||!edrRevealOn())return ''; }catch(e){ return ''; }
-  const h=edrHidden(p), last=EDR_UNDO[0];
+  const h=edrHidden(p), last=edrStack()[0];
   const tabOf=k=>k.startsWith('r.')||k==='pot'?'abil':k==='inj'||k==='fat'?'body':'pers';
   const val=k=>{ const v=edtCell(p,k), lab=edtLabel(k); return `<button class="edr-hv" data-a="edrPPAt" data-v="${p.id}|${tabOf(k)}|${esc(k)}" aria-label="${esc(lab)} 고치기"><span>${esc(lab)}</span><b>${esc(v===''?'-':v)}</b></button>`; };
   const sty=h.sty.length?h.sty.map(s=>`<span class="pill${s.fixed?'':' acc'}">${esc(s.l)}${s.fixed?' (고정)':''}</span>`).join(''):'<span class="edt-g">특성 없음</span>';
