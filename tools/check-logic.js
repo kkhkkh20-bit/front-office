@@ -26009,6 +26009,50 @@ T('[스폰서1213] 스타 선수 조항·관중 보너스·지역 행사 의무�
   S.c.cap.loc=2; G.sponV2=y; G.pr.fan=50; const n=__rngCalls(); sponV2Season(y); ok(G.pr.fan>50&&G.pr.fan<=51,'local event duty fan '+G.pr.fan); ok(__rngCalls()===n,'season roll used main RNG'); });
 T('[스폰서1213] 옛 저장 정리는 난수 없이 반복해도 같고, 부임 때 새 자리는 그 구단 AI 계약을 이어받는다',()=>{ sp1213(); G.sponAI[3].h=null; G.sponV2=0; const n=__rngCalls(); sponV2Migrate(); const a=JSON.stringify(G); sponV2Migrate(); ok(JSON.stringify(G)===a&&__rngCalls()===n,'migration'); ok(!G.sponV2&&Array.isArray(G.sponAI[3].h),'migration fix');
   G=JSON.parse(sp1213W); worldReset(); const y=sponSeason(), tid=G.teams.find(t=>t.id!==G.user&&!t.indie).id; const S={c:{},off:[],hist:[],nid:1}; sponV2Inherit(S,tid); ok(Object.keys(S.c).length>=20&&Object.entries(S.c).every(([k,c])=>!SPON_SLOT[k]&&c.co===G.sponAI[tid].c[k].co&&c.until>=y),'inherit'); });
+T('[12-13 에디터 떠 있는 창] 연필은 화면의 선수·구단·스태프를 바로 열고, 이름 우클릭·길게 누르기 대상과 선수단 편집 토글(저장마다)도 같은 창을 쓴다. 어려움·래더는 닫힘',()=>{ fresh();
+  const opened=[], base=[]; const el0=()=>({setAttribute(){},querySelector:()=>null,style:{},set innerHTML(v){},remove(){}});
+  const doc={addEventListener(){},getElementById:()=>null,createElement:el0,body:{appendChild(){}},querySelector:s=>Q[s]||null,querySelectorAll:()=>[]}; const Q={};
+  const X={UI:{tab:'home',sub:{}},A:{player(v){ base.push(+v); },edrPP(id){ opened.push('p:'+id); X.UI.edrPP={id}; }},G,document:doc,addEventListener(){},innerWidth:1366,innerHeight:768,
+    toast:()=>{},save:()=>{},render:()=>{},renderSheet:()=>{},edrMenuDraw:()=>{},ppClose:()=>{ X.UI.edrPP=null; },edrTeamView:()=>'',edrSel:()=>'',esc:s=>String(s),
+    edrLockWhy:()=>edrWhy()||(X.UI.tab==='uld'?'locked':''),personX:k=>k==='m:x'?{av:{pid:G.mgr[G.user].id}}:k==='own'?{av:{}}:null,navigator:{},edrStack,edrWithUndo,edrTeam,edrUndoLast,edrRetNo,edrClubPreset,patchStaffEdit:()=>({}),FACK,clamp,tnick,tfull,patchStaffRows:()=>G.teams.filter(t=>G.mgr[t.id]).map(t=>({club:t.id,p:G.mgr[t.id],kind:'mgr'}))}; const K=Object.keys(X);
+  const L=new Function(...K,__src1122('src/ui/players/72k_editor_float.js')+';return {edrLockEnt,edrElEnt,edrEntOpen,edrRosOn,A};')(...K.map(k=>X[k]));
+  const U=X.UI; G.cfg=G.cfg||{}; delete G.cfg.hard; G.cfg.edrAck=true; delete G.cfg.edrRos;
+  const ai=G.teams.find(t=>t.id!==G.user).id, p=Object.values(G.players).find(q=>q.team===G.user);
+  const at=(tab,o)=>{ for(const k of ['sheet','person','clubInspect','rosterTeam'])U[k]=null; U.tab=tab; Object.assign(U,o||{}); };
+  at('roster',{sheet:p.id}); ok(L.edrLockEnt()==='p:'+p.id,'선수 창 -> 그 선수가 아님');
+  at('club'); ok(L.edrLockEnt()==='c:'+G.user,'구단 화면 -> 우리 구단이 아님'); at('club',{clubInspect:ai}); ok(L.edrLockEnt()==='c:'+ai,'다른 구단 화면 -> 그 구단이 아님');
+  at('roster'); ok(L.edrLockEnt()==='c:'+G.user,'선수단 -> 구단이 아님'); at('roster',{rosterTeam:ai}); ok(L.edrLockEnt()==='c:'+ai,'다른 구단 선수단 -> 그 구단이 아님');
+  at('staff'); ok(L.edrLockEnt()==='s:'+G.user+':','스태프 -> 스태프가 아님'); at('inbox'); ok(L.edrLockEnt()===null,'맞는 대상이 없는 화면에서 대상이 생김');
+  at('home',{person:'m:x'}); ok(L.edrLockEnt()==='s:'+G.user+':'+G.mgr[G.user].id,'감독 인물 창 -> 그 스태프가 아님');
+  const E=(a,v)=>({closest:s=>s==='[data-a]'?{dataset:{a,v},closest:()=>null}:null});
+  ok(L.edrElEnt(E('player',String(p.id)))==='p:'+p.id,'선수 이름 대상 없음'); ok(L.edrElEnt(E('lteamGo',String(ai)))==='c:'+ai,'구단 이름 대상 없음');
+  ok(L.edrElEnt(E('person','own'))===null,'편집할 수 없는 인물(구단주)에 편집 메뉴'); ok(L.edrElEnt(E('tab','home'))===null,'일반 단추에 편집 메뉴');
+  /* toggle per save, roster click opens the window */
+  at('roster'); L.A.edrRosTog(); ok(G.cfg.edrRos===true&&L.edrRosOn(),'편집 토글이 저장에 남지 않음');
+  const rowEl={closest:s=>s==='#app .sqt'?{}:null}; opened.length=base.length=0; L.A.player(String(p.id),rowEl); ok(opened[0]==='p:'+p.id&&!base.length,'토글을 켰는데 선수 화면이 열림');
+  L.A.player(String(p.id)); ok(base[0]===p.id,'코드에서 연 선수 화면이 막힘'); L.A.edrRosTog(); ok(!G.cfg.edrRos,'토글이 꺼지지 않음');
+  opened.length=base.length=0; L.A.player(String(p.id),rowEl); ok(base[0]===p.id&&!opened.length,'토글을 껐는데 편집 창이 열림');
+  G.cfg.hard=true; G.cfg.edrRos=true; ok(!L.edrRosOn()&&!L.edrEntOpen('p:'+p.id),'어려움에서 편집 창이 열림'); opened.length=0; L.A.player(String(p.id),rowEl); ok(!opened.length,'어려움에서 토글로 편집 창이 열림'); delete G.cfg.hard; delete G.cfg.edrRos;
+  at('uld'); ok(!L.edrEntOpen('c:'+G.user)&&!U.edrFl,'래더 화면에서 편집 창이 열림'); at('home');
+  delete G.cfg.edrAck; U.edrPP=null; ok(!L.edrEntOpen('p:'+p.id)&&!U.edrPP,'동의 전에 편집 창이 열림'); G.cfg.edrAck=true;
+  /* club window applies through edrTeam with undo */
+  ok(L.edrEntOpen('c:'+G.user)&&U.edrFl&&U.edrFl.k==='club','구단 창이 열리지 않음'); const t=G.teams[G.user], tr0=t.trust??50, nv=tr0>=90?tr0-7:tr0+7;
+  Q['#edr-fl [data-edr="trust"]']={value:String(nv),dataset:{o:String(Math.round(tr0))}}; L.A.flApply(); ok(t.trust===nv&&!U.edrFl.bad,'구단 창 적용 실패 '+U.edrFl.msg); ok(/구단 편집/.test(edrStack()[0].label),'되돌리기 기록 없음');
+  L.A.flUndo(); ok((t.trust??50)===tr0,'되돌리기 실패'); delete Q['#edr-fl [data-edr="trust"]'];
+  const pp=__src1122('src/ui/players/72i_editor_popup.js'); const ap=pp.slice(pp.indexOf('ppApply(){'),pp.indexOf('ppApply(){')+1400); ok(!/ppClose\\(\\)/.test(ap)&&/render\\(\\)/.test(ap),'적용 뒤 창이 닫히거나 화면을 다시 그리지 않음');
+  ok(!/edr-ppw'\\)\\)ppClose/.test(pp)&&/aria-modal="false"/.test(pp),'선수 창이 아직 화면을 막는 창'); });
+T('[12-13 에디터 서브 포지션] 선수 창 포지션 탭에서 서브 포지션(경험 50 이상)을 더하고 뺀다: 같은 저장(p.pexp), 편집 표시, 쉬움·보통만, 주 포지션은 그대로. 선수 능력 표에 서브 포지션 열',()=>{ fresh();
+  G.cfg=G.cfg||{}; delete G.cfg.hard; const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&q.pos!=='DH'&&q.pos!=='1B'); const q0=FIELDK.find(k=>k!==p.pos&&!(pexpOf(p)[k]>=50));
+  const pos0=p.pos, r0=__rngCalls(); let r=edrPlayer(p.id,{px:{[q0]:60}}); ok(!r.err,'서브 포지션 추가 실패 '+r.err); ok(p.pexp&&p.pexp[q0]===60&&posExp(p,q0)===60,'경험이 저장되지 않음 '+JSON.stringify(p.pexp));
+  ok(edtSubPos(p).split('·').includes(POSK[q0]),'서브 포지션 목록에 없음 '+edtSubPos(p)); ok(isEdited(),'편집 표시 없음'); ok(p.pos===pos0,'주 포지션이 바뀜'); ok(__rngCalls()===r0,'본 난수를 씀');
+  r=edrPlayer(p.id,{px:{[q0]:0}}); ok(!r.err&&!(posExp(p,q0)>=50)&&!edtSubPos(p).split('·').includes(POSK[q0]),'서브 포지션 빼기 실패');
+  ok(edrPlayer(p.id,{px:{[p.pos]:50}}).err,'주 포지션 경험을 서브로 고침'); ok(edrPlayer(p.id,{px:{SP:60}}).err,'수비 위치가 아닌 칸');
+  const pit=Object.values(G.players).find(x=>x.team===G.user&&x.isP); ok(edrPlayer(pit.id,{px:{'1B':60}}).err&&edtSubPos(pit)==='','투수에게 서브 포지션');
+  G.cfg.hard=true; ok(edrPlayer(p.id,{px:{[q0]:60}}).err&&!(posExp(p,q0)>=50),'어려움에서 서브 포지션 편집이 됨'); delete G.cfg.hard;
+  const P={}; edtSet(P,p.id,'px.'+q0,'70'); const a=edtApply(p.team,P); ok(!a.err&&posExp(p,q0)===70,'표·창 적용 경로(edtApply) 실패 '+a.err);
+  const cols=edtCols('B',G.user,'basic').map(c=>c[0]); ok(cols.indexOf('subPos')===cols.indexOf('pos')+1&&edtLocked(p,'subPos')&&EDT_BULK_SKIP.has('subPos')&&EDT_NOPASTE.has('subPos'),'표에 읽기 전용 서브 포지션 열이 없음');
+  ok(!edtCols('P',G.user,'basic').some(c=>c[0]==='subPos'),'투수 표에 서브 포지션 열'); ok(edtCell(p,'subPos')===edtSubPos(p),'열 값이 다름');
+  const pp=__src1122('src/ui/players/72i_editor_popup.js'); ok(/ppPx\\(v\\)/.test(pp)&&/서브 포지션/.test(pp),'선수 창에 서브 포지션 추가·빼기 없음'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
