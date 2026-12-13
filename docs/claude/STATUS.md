@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## ratings-1213-ready
+
+- Detailed ratings stage 1 + pitch-family matchups (48r_ratings.js). [Design](ratings-1213.md). Coach/manager ratings = stage 2.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -32,7 +36,7 @@ Updated 2026-12-13.
 
 ## long-save-crash-1212-ready
 
-- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+- 75-season save crash fix. `long-save-crash-1212.md`.
 
 ## kit-crest-1212-ready
 
@@ -44,7 +48,7 @@ Updated 2026-12-13.
 
 ## war-drs-1212-ready
 
-- Base main a6948ceb, branch HEAD after report. WAR fielding runs = DRS for seasons with DRS league tables; older seasons keep old runs, marked *. [Report](war-drs-1212.md). Checks: build, static, DRS 12-12 4/4, 11-09b 34/34; 기록/수비/12-11 failures all also fail on main; same-output differs only in a WAR news/mail line at open+40 (RNG calls equal).
+- WAR fielding runs = DRS. [Report](war-drs-1212.md).
 
 ## rest-rule-fix-1212-ready
 

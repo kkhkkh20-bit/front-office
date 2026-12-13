@@ -32,5 +32,22 @@ Dropped: catcher framing (fixed ABS zone; nothing to act on).
 The pitch engine (46e) runs only for selected batters (plate preference / play styles) or with the flag; the PA-level
 matchup always applies.
 
-## Balance
-See the report in the ready message (6 seeds x 3 seasons, `tools/ratings-balance-1213.cjs`).
+## Balance (1군 regular season, 6 seeds x 3 seasons, pooled; `tools/ratings-balance-1213.cjs 3 <seed> 1`)
+| | main | branch | diff |
+|---|---|---|---|
+| AVG | .2661 | .2681 | +0.75% |
+| OBP | .3392 | .3416 | +0.71% |
+| SLG | .4053 | .4061 | +0.19% |
+| ERA | 4.407 | 4.457 | +1.15% |
+| K% | 20.52 | 20.10 | -2.06% |
+| BB% | 8.91 | 8.99 | +0.87% |
+| HR/G | .940 | .921 | -2.07% |
+| SB/G | .553 | .596 | +7.72% |
+| E/G | .654 | .659 | +0.73% |
+| R/G | 4.752 | 4.809 | +1.22% |
+
+SB: not the steal mechanics. Same opening-day save run 100 days in both engines (2 RNG seeds): attempts/G main
+1.387/1.334 vs branch 1.315/1.329, success .738/.722 vs .748/.752. Ablations (quick delivery off, matchup off, PE shape
+off) keep the multi-season SB gap; all-off equals main exactly. The gap comes from AI preseason roster choices
+(foreign market) reading the new values: e.g. seed 33 single-team attempts 36 -> 91 with the same manager.
+K%: the matchup term (PA mean -0.008, sd 1.6) lowers K% by ~0.4pp through convexity (matchup-off run: 20.80 vs 20.18).

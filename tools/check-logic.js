@@ -24992,6 +24992,8 @@ T('[12-13 세부 능력] 모든 세부 능력은 정해진 값(주 난수 없음
   const m=pitchMatch(b,p,null); ok(Number.isFinite(m),'구종 상성 값 '+m); ok(__rngCalls()===c0&&__rngState()===s0,'세부 능력 읽기가 주 난수를 씀');
   WORLD_BUILD=1; try{ ok(conBabV(b)===b.r.con&&conKV(b)===b.r.con&&reaOff(b)===0&&accOff(b)===0&&quickV(p)===50&&recF(b)===1&&buntAdj(b)===0&&pitchMatch(b,p,null)===0&&bigOf(b)===0&&adaptPen(b)===0,'세계 생성 중에 새 값이 0이 아님');
     const F0=batFam(b); ok(F0.fb===0&&F0.brk===0&&F0.off===0,'세계 생성 중 구종별 대응이 0이 아님'); }finally{ WORLD_BUILD=0; }
+  { const seen=[], o=ovsWorldStart, w=wpsMigrate; ovsWorldStart=()=>{ seen.push(RT2_ON()); return o(); }; wpsMigrate=()=>{ seen.push(RT2_ON()); return w(); }; const G0=G; try{ newGame(3); }finally{ ovsWorldStart=o; wpsMigrate=w; G=G0; worldReset(); }
+    ok(seen.length>=2&&seen.every(x=>x===false)&&RT2_OFF===0&&RT2_ON(),'새 게임 준비(해외 기록·세계 선수) 중에 새 능력이 켜져 있음 '+seen); }
   const B=Object.values(G.players).filter(q=>q.team!=null&&!q.isP&&!q.prospect); const mb=B.reduce((s,q)=>s+babOff(q),0)/B.length; ok(B.length>150&&Math.abs(mb)<.6,'BABIP/삼진 회피 나눔이 리그 평균에서 치우침 '+mb);
 });
 T('[12-13 세부 능력] 구종 상성: 변화구에 약한 타자는 변화구 투수에게 더 불리하고, 투수 배합은 약한 구종 쪽으로 기울되 한도가 있다',()=>{

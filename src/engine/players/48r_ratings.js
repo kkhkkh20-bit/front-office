@@ -12,7 +12,8 @@
    The plate appearance anchor moves by the pitcher's mix-weighted gap (strong pitches weigh more); pitchers and catchers lean the mix toward
    the batter's weak family (bounded). In the pitch engine the same skills move whiff and contact quality per pitch.
    Dropped: catcher framing (every pitch is called by the fixed ABS zone in this game, so framing has nothing to act on). */
-const RT2_ON=()=>!(WORLD_BUILD>0);
+let RT2_OFF=0; /* >0 while a new game is set up outside buildWorld (newGame, UI startGo: overseas lines and world players are simulated), so the start world equals main */
+const RT2_ON=()=>!(WORLD_BUILD>0)&&!(RT2_OFF>0);
 let PSG=0; /* 1 while a postseason game is simulated (06_game simGame0) */
 const rxD=(p,k)=>{ const x=p&&p.rx&&p.rx[k]; return typeof x==='number'&&Number.isFinite(x)?x:0; };
 const rtH=(k,p,s)=>RT2_ON()&&p&&p.id!=null?hn('rt2'+k,p.id)*s:0;
