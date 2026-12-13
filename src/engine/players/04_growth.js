@@ -106,6 +106,15 @@ function lateBloomHit(p,age){ if(!p.lbY||G.year<p.lbY||!ageNew())return false; p
   const u=withRng(rngHash('lateB2',p.id,G.year),()=>[R(),R()]); p.pot=potRaise(p,Math.max(p.pot,LB_POT[0]+u[0]*(LB_POT[1]-LB_POT[0]))); p.realK=Math.max(p.realK??0,Math.round((.85+u[1]*.15)*100)/100);
   story(p,`${G.year} 하위 지명의 반란: 늦게 감을 잡았다`); return true; }
 function potEffOf(p){ if(p.realK==null)return p.pot; const b=p.potB!=null&&ageNew()?Math.max(p.potB,p.pot-RK_SPAN):p.potB; return b+Math.max(0,p.pot-b)*p.realK; }
+/* cafe 12-13 pot-est (29-30-year-olds: scout 36~41 but coach/manager 67~77, tryout list 5 stars): ONE center for every potential read (scout, coaches, manager,
+   tryout list, manager picks) and the same age rule in AI valuation. Past 28 a player barely grows (04_growth), so from 29 the read stays near current ability:
+   29 cur+4, 30 cur+2, 31+ cur (the scout's old rule). Base is the ceiling p.pot, not potEffOf: realK is the hidden boom/bust roll that neither our evaluators
+   nor AI clubs see; after 28 the age cap already closes the gap a low realK leaves. hp = hidden-talent share this viewer cannot see (hidPen). Read-only, no RNG */
+function potAgeCap(p,cur){ return p&&!p.prospect&&p.age>=29?cur+Math.max(0,31-p.age)*2:Infinity; }
+function potFix(p,v,cur){ return Math.min(Math.max(v,cur),potAgeCap(p,cur)); }
+function potCtr(p,hp,cur){ if(cur==null)cur=Math.round(ovr(p)); return potFix(p,(p.pot||0)-(hp||0),cur); }
+/* AI valuation: true ceiling (AI clubs know it) under the same age rule. Off while the world is built (start world unchanged) */
+function potAI(p){ return ageNew()?Math.min(p.pot||0,Math.max(potAgeCap(p,ovr(p)),ovr(p))):p.pot; }
 function youngGrowF(p,age,play,svc){ if(!ageNew()||p.foreign||age>YOUNG_GROW_AGE||svc==='현역')return 1; return 1+YOUNG_GROW_X*clamp((play-.8)/.35,0,1); }
 function develop(p){
   try{ proDrift(p); }catch(e){} try{ hidReveal(p); }catch(e){} potShape(p); /* ceiling shape (10_draft, owner 11-29): once per player, before this winter reads the potential */

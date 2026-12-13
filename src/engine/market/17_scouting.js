@@ -82,9 +82,8 @@ function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 �
     if(ofp==null&&scgdObs(p)>=2){ const n=scgdObs(p), sd=9*youngPotSd(p)*(1-.06*Math.min(5,n)); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`우리 스카우트 관찰 ${n}주(${cv.reg} 프로 담당 없음 · 거친 추정)`; }
     else if(ofp==null&&anaPow('trk',G.user)>=2&&publicP(p)){ const sd=9.5*anaEff(G.user).sdm*youngPotSd(p); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`전력분석팀 데이터 추정(${cv.reg} 프로 스카우트 없음)`; }
     else who=`${cv.reg} 프로 담당 스카우트 없음`; }
-  if(ofp!=null)ofp=Math.max(ofp,cur);
-  /* 성장기가 끝난 선수는 잠재 능력이 현재를 크게 넘지 않는다(29세 +4, 30세 +2, 31세 이상 현재 그대로) */
-  if(ofp!=null&&p.age>=29)ofp=Math.min(ofp,cur+Math.max(0,31-p.age)*2);
+  /* 성장기가 끝난 선수는 잠재 능력이 현재를 크게 넘지 않는다(29세 +4, 30세 +2, 31세 이상 현재 그대로). Shared rule: potFix (04_growth) */
+  if(ofp!=null)ofp=potFix(p,ofp,cur);
   const tools=Object.keys(p.r).map(k=>{ const c=Math.round(p.r[k]); const f=ofp!=null&&p.age<=26?clamp(Math.round(c+(ofp-cur)*.9),c,80):c; return {k,cur:c,fut:f}; });
   const tv={}; tools.forEach(t=>tv[t.k]=t.cur);
   const gb=new Set([...Object.values(GOOD),...Object.values(typeof BAD!=='undefined'?BAD:{})]), srt=[...tools].sort((a,b)=>b.cur-a.cur), top=srt[0], low=srt[srt.length-1]; /* 강점·약점 문장은 실제 툴 숫자로 다시 고른다(오차 섞인 예전 평가 문장이 표와 어긋나지 않게, 검수 11-06) */
@@ -95,7 +94,7 @@ function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 �
 }
 function scoutReport0(p){
   const saved=scRulesOn()?(p.foreign&&p.team==null?p.scRanges?.[G.user]?.report:p.team!==G.user?p.scProHold?.[G.user]:null):null;
-  if(saved)return saved;
+  if(saved){ const cap=saved.ofp!=null?potAgeCap(p,Math.round(ovr(p))):Infinity; return saved.ofp>cap?{...saved,ofp:Math.max(saved.cur??0,cap)}:saved; } /* cafe 12-13 pot-est: a held report saved before 29 keeps its old ceiling; read it under today's age rule (view only, no state change) */
   const past=scoutFormerReport(p);if(past)return past;
   const own=p.team===G.user&&!p.prospect; let sc=null, sd, who, futKnown=true, bias=0;
   if(p.prospect){ sc=obsScoutFor(p,G.user)||bestScout(p.region,p); sd=prosSd(sc,p); futKnown=!!sc&&dcObs(p,sc)>0; who=sc?`${sc.name} 스카우트(${sc.region||p.region})${sc.direct?' · 실제 현장 관찰':futKnown?' · 구단 관찰 자료 평가':' · 관찰 전 임시 현재능력 추정'}`:'담당 스카우트 없음 · 관찰 전 임시 현재능력 추정'; if(p.gmSeen===G.year){ sd=(sc?sd*.7:SCOUT_SD[2])*gmSchK(p); futKnown=true; who=sc&&sc.direct?`${sc.name} 스카우트(${sc.region||p.region}) · 단장 직접 관찰`:`단장 직접 관찰(${sc?sc.name+' 스카우트는 현장 관찰 기록 없음':'담당 스카우트 없음'})`; } }
@@ -114,7 +113,7 @@ function scoutReport0(p){
   const cur=clamp(r5(ovr(p)+bias+potZc(p)*sd*.55),20,80); /* 12-06c: one fixed impression per player (potZc), scaled by the error width */
   const stab=!p.prospect&&!(p.foreign&&p.team==null), cb=stab?Math.round(ovr(p)):cur; /* KBO 소속·FA 선수: 반년마다 새로 뽑는 오차가 아니라 구단마다 고정된 인상(potZ)에 오차 폭만 곱한다. 현재 능력 하한도 흔들리는 추정이 아니라 실제 능력 */
   let ofp=futKnown?clamp(Math.max(cb,r5(pv+bias+potZ(p)*sd)),20,80):null;
-  if(ofp!=null&&!p.prospect&&p.age>=29)ofp=Math.min(ofp,cb+Math.max(0,31-p.age)*2);
+  if(ofp!=null)ofp=Math.min(ofp,potAgeCap(p,cb)); /* shared age rule (04_growth potAgeCap; prospects exempt) */
   /* 아마추어: 담당 스카우트마다 좋아하는 툴이 있어 그 툴이 좋아 보이면 잠재력을 후하게 보고, 선수마다 마음에 들고 안 드는 인상도 있다(관찰을 늘려도 줄지 않는 오차) */
   if(ofp!=null&&p.prospect&&sc&&p.gmSeen!==G.year){ ofp=clamp(Math.max(cur,ofp+leanAvg(sc,p,k=>{ const t=tools.find(x=>x.k===k); return t?t.fut:0; })),20,80); } /* AI 구단도 같은 버릇(clubLean, 스카우트 1단계) */ /* 인상 보정 뒤에도 현재 능력 아래로 내려가지 않는다(검수 11-06) */
   const tv={}; tools.forEach(t=>tv[t.k]=t.cur);
