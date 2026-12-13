@@ -606,3 +606,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Base `a295ceed2`. [QC log, reproductions, checks and limitations](qc-1213.md). No deployment.
 - Corrected cross-tab Continue and recovery, web title replay, quota backup, secretary senders and alternate-role scouting. Restored merged-out rule fixtures and local runner.
 - First checks passed for static, main-relative world and RNG, save tabs/writer, startup, actual backup, two-way visibility and secretary at desktop/phone widths. Filters and first failures in the QC log. Extended validation in progress.
+
+## 2026-12-13 · Front Office QC 1213 · first integration
+- `codex-qc-1213` through `6f4fe1af1` on `6104832db`. [Reproductions, fixes, exact commands and follow-up](qc-1213.md). See the latest dated checkpoint there.
+- Protect save choice and cross-tab writes, prevent duplicate winter draft cohorts and migration draws, mask unscouted second roles, use the saved secretary name, and fix menu hit targets, trade history and panel sizing. Added three QC scenarios and restored local checks lost in merges.
+- Passed targeted browser save/transfer, roster, two-way and mail checks, static, world/RNG, cold winter reload and season saves. First UI sweep found issues, with focused replays after fixes. Direct merge requested by owner. Integration and remaining checks are tracked in the QC log. Public release verification is network-restricted here.
