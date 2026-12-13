@@ -24983,6 +24983,12 @@ T('[이도류 12-13] 투수·타자 전환은 시즌 중에도 한 번, 되돌�
   q.tw.pot=80; q.pot=30; ok(twRule(q)==='P','준비: 규칙이 투수'); /* after the swap q.tw holds the pitching side */ twDaily(); ok(!q.isP,'AI가 두 번 바꿈');
   const o=playersOf(G.user).find(x=>x.isP&&!x.tw&&!x.foreign); TW1127(o,{m:'one'}); o.tw.sw=G.year-2; ok(!twCanSwitch(o)&&/한 번만/.test(twSwitch(o.id,'B')),'옛 저장에서 이미 바꾼 선수'); });
 
+/* season-sweep 12-13: 3 seeds x 2 seasons found foreign returnees in G.players and G.arch at once (designed: readers skip the archive copy). The Excel export did not and listed their seasons twice. */
+T('[season-sweep 12-13] 엑셀 내보내기 기록 시트는 돌아온 선수(보관 기록이 남은 현역)의 시즌을 한 번만 적는다',()=>{ fresh();
+  const p=Object.values(G.players).find(q=>q.team!=null&&(q.hist||[]).some(h=>h.lvl==='1군'&&!h.y2&&h.src!=='import'&&(h.pa||h.outs)>0)); ok(p,'준비 실패: 1군 기록이 있는 선수 없음');
+  const rows=()=>exlWorkbook()['기록'].filter(r=>r[0]===p.name).length, n0=rows(); ok(n0>0,'준비 실패: 기록 행 없음');
+  archPlayer(p); ok(G.arch&&G.arch[p.id]&&G.players[p.id],'준비 실패: 보관과 현역이 동시에 있지 않음');
+  const c0=__rngCalls(); ok(rows()===n0,'돌아온 선수 기록 중복: '+n0+' → '+rows()); ok(__rngCalls()===c0,'RNG'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
