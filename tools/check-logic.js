@@ -24907,6 +24907,7 @@ T('[delegate-fa-1213] 위임 영입 자리 정리는 마무리캠프 뒤에 곁 
   faDayRun0(G.day);
   ok(roster()!==before&&G.fa.delegateRoom===t.id&&rosterProj(t.id)<=ROSTER_MAX-3,'캠프 뒤 자리 정리 미실행');
   ok(G.fa.results.length===0&&__rngCalls()===calls&&__rngState()===rng,'자리 정리에 주 난수를 사용하거나 계약을 기록함');
+});
 T('[stat-real 12-13] wRC+ uses real PA including sacrifices, wOBA keeps its own denominator',()=>{
   const old=G,n=__rngCalls(),y=2026;
   try{
