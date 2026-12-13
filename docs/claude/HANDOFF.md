@@ -616,3 +616,7 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - First QC merge `f2cee0f0e` was verified on remote main. [QC log](qc-1213.md).
 - After the column editor merge, even listing rules failed with a syntax error. The new column scenario and an obsolete copy of the runner had landed inside the serial execution path. Kept the entire column scenario above the closing line of `const scenarios` and restored the working runner tail from `02977b7a0`. Fixed the obsolete insertion instructions in AGENTS.md.
 - Verified the syntax failure on `ec2b4e593`, then passed `node --check tools/check-logic.js`, the six command/shard tests, and a list comparison against all 4,774 previous registrations in order plus the new column case. No game source changed in this repair.
+
+## 2026-12-13 · codex-qc-1213 through 26a3a1957 on adb9d41a7
+- [QC history, reproduction and checks](qc-1213.md). Three-way help now matches the season trade hold. Approval mail retains the press grade and fan comments. Removed a duplicate in the toast. Repaired portrait fixtures, packaged-site startup, three-way selection and receipt checks.
+- Static, world/RNG, trade hold and sanity rules, the three long-career checks, column and at-bat checks, packaged WebGL retry, trade UI at 1920/1366/390 and Node 244/244 passed. Full-suite results and public release status are separate checks.
