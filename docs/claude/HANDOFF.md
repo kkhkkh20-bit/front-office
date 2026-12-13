@@ -573,3 +573,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - Main base `68b7c32b2`, final main merge `75ad16263`, implementation `3e4beaf81`. Inbox rows use three priorities; summaries aggregate the day's nonimportant delegated mail without modifying the original mail IDs or stop behavior.
 - Delegated-work features can use the generic `mail(..., {delegated: true})` option. Explicit `importance: 'important'` and actionable/deadline messages retain their individual rows. [Integration details, captures and verification](inbox-1213.md).
 - Serial build, static, feature 5/5, 12-11 133/133, 11-09b 37/37 and both viewport checks passed. The recorded same-output baseline differs equally on pristine main and this branch; direct comparison passed all 5 stages on 3 seeds. Full new-game state and main RNG match.
+
+## 2026-12-13 — trade-sanity-1213-ready
+
+- Implementation and fresh-world verification at `fa869e6c6`, compared against main `588bc9685`. Both user and AI clubs lock acquisitions against retrade until the season ends. All three delegated three-season runs had zero repeat trades.
+- Build, static, trade rules (8), 12-11 (133), and 11-09b (38) passed. The three zero-day worlds and main RNG streams match. Seed 11 diverges after a blocked trade; the owner accepted this and the baseline is unchanged. [Report](trade-sanity-1213.md).
