@@ -601,3 +601,18 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 
 - Remote branch e8ba66b91 already existed at push time. Merged it without force, retained its report as cash-flat-1213-prior.md and preserved its latest main changes. Unified the relief helper and kept legacy R consumption while checking post-relief cash for actual neglect effects. The original 30-season audit remains based on d841b42da. Merged build/static, six combined cash rules and both viewport browser tests passed. Common-rule and fresh-world guards are rerun after this merge before push.
 - Final merged tree passed both builds, static (15,158 declarations), combined cash rules (6), browser 1366/390, 12-11 (133), 11-09b (39), and full fresh-world/main RNG comparison against e8ba66b91.
+
+## 2026-12-13 · codex-qc-1213 · checkpoint 5284aa03c
+- Base `a295ceed2`. [QC log, reproductions, checks and limitations](qc-1213.md). No deployment.
+- Corrected cross-tab Continue and recovery, web title replay, quota backup, secretary senders and alternate-role scouting. Restored merged-out rule fixtures and local runner.
+- First checks passed for static, main-relative world and RNG, save tabs/writer, startup, actual backup, two-way visibility and secretary at desktop/phone widths. Filters and first failures in the QC log. Extended validation in progress.
+
+## 2026-12-13 · Front Office QC 1213 · first integration
+- `codex-qc-1213` through `6f4fe1af1` on `6104832db`. [Reproductions, fixes, exact commands and follow-up](qc-1213.md). See the latest dated checkpoint there.
+- Protect save choice and cross-tab writes, prevent duplicate winter draft cohorts and migration draws, mask unscouted second roles, use the saved secretary name, and fix menu hit targets, trade history and panel sizing. Added three QC scenarios and restored local checks lost in merges.
+- Passed targeted browser save/transfer, roster, two-way and mail checks, static, world/RNG, cold winter reload and season saves. First UI sweep found issues, with focused replays after fixes. Direct merge requested by owner. Integration and remaining checks are tracked in the QC log. Public release verification is network-restricted here.
+
+## 2026-12-13 · codex-qc-land-1213 · rule runner repair after ec2b4e593
+- First QC merge `f2cee0f0e` was verified on remote main. [QC log](qc-1213.md).
+- After the column editor merge, even listing rules failed with a syntax error. The new column scenario and an obsolete copy of the runner had landed inside the serial execution path. Kept the entire column scenario above the closing line of `const scenarios` and restored the working runner tail from `02977b7a0`. Fixed the obsolete insertion instructions in AGENTS.md.
+- Verified the syntax failure on `ec2b4e593`, then passed `node --check tools/check-logic.js`, the six command/shard tests, and a list comparison against all 4,774 previous registrations in order plus the new column case. No game source changed in this repair.

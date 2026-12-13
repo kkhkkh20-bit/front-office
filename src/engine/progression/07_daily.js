@@ -159,6 +159,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   for(const p of Object.values(G.players)) if(p.injOut>0){ if(injRecoveryTick(p)){ const I=INJ[p.injK]; if(I&&I.re)p.reInj={k:p.injK,left:I.re[1],m:I.re[0],d:G.day}; if(p.team===G.user)injReturnMail(p,I); delete p.injK; } }
   if(day!==G.cal.open)try{ fTmpDaily(); }catch(e){} /* 재활이 끝난 날 바로 외국인 복귀 결정(검수 11-09t: 하루 늦게 떴다) */
   try{ medDaily(); }catch(e){ console.error(e); } /* 12-09 medical department (24m) */
+  try{ frtDaily(); }catch(e){ console.error(e); } /* 12-13 front-office departments (95) */
   try{ injDaily(); loadDaily(); if(o.w===1&&G.day>G.cal.open)loadWeekly(); }catch(e){}
   const c=G.cal;
   if(day===KD(2,1)||day===KD(6,1))try{ posPlanAll(); }catch(e){}
@@ -197,7 +198,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   try{ mcfDaily(); }catch(e){} try{ kbnDaily(day); }catch(e){ console.error(e); } try{ incDaily(day); }catch(e){ console.error(e); } try{ lcalDaily(day); }catch(e){ console.error(e); } /* league calendar news (95c_league_cal) */ /* 리그 뉴스·해외 뉴스(95_kbo_news): 그날 경기 뒤 */ /* 감독 경질 조건부 승인: 그날 경기를 치른 뒤 판정(검수 11-17 #248: 마지막 날 경기로 채운 조건) */
   if(period()==='season'&&!G.unemp&&seriesGames(day).some(g=>g.day===day)&&seriesEnd(day)){ try{ seriesNews(day); }catch(e){} } /* 재처리 경기만 열린 날도 실제 경기 기록으로 시리즈를 마감한다(검수 11-18 #546). */
   try{ flPlayDay(day); }catch(e){ console.error(e); } /* 퓨처스리그(2군) 경기 */ try{ gmPlanFarmDaily(); }catch(e){} /* 단장 2군 관전·방문은 그날 2군 경기 뒤 */
-  if(day===KD(9,1)){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} } /* 정규시즌이 끝난 뒤 올린 연봉은 그해 지급이 없어 하한 제재만 피했다: 시즌 뒤 보정은 하지 않는다(검수 11-09zzb) */ /* AI 구단은 시즌 막판 하한을 다시 확인해 주축과 연장계약으로 맞춘다 */
+  if(day===KD(9,1)){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} try{ flrDelegate(); }catch(e){ console.error(e); } } /* 정규시즌이 끝난 뒤 올린 연봉은 그해 지급이 없어 하한 제재만 피했다: 시즌 뒤 보정은 하지 않는다(검수 11-09zzb) */ /* AI 구단은 시즌 막판 하한을 다시 확인해 주축과 연장계약으로 맞춘다 */
   closeRegularSeason(day);
   if(G.ps&&!G.ps.done)try{ psDay(day); }catch(e){ console.error('포스트시즌 경기 처리 실패',e); } /* 다음 날 psDay가 밀린 차전부터 다시 잡는다(검수 11-09k) */
   try{ if(cwOn()&&G.cal)cwOrdDaily(); }catch(e){}

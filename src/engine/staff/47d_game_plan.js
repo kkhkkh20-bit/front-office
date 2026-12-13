@@ -270,6 +270,11 @@ function gpPurge(g){ const tid=g.tid, L=g.L;
   if(L.pen&&typeof L.pen==='object'){ L.pen.cl=nz(L.pen.cl); if(L.pen.lr!==undefined)L.pen.lr=nz(L.pen.lr); for(const r of ['su','mr','mu'])if(Array.isArray(L.pen[r])){ const a=L.pen[r].filter(ok); n+=L.pen[r].length-a.length; L.pen[r]=a; } }
   if(L.php)for(const h of ['R','L'])L.php[h]=nz(L.php[h]); if(L.pi)for(const id of Object.keys(L.pi))if(!ok(+id)){ delete L.pi[id]; n++; } if(L.field)L.field=gpFieldFix(L.field,tid); return n; } /* review 12-07: ids of players who left the club are dropped (a re-signed player does not bring back old agreements); RNG-free, idempotent */
 function gpNatRun(f){ _gpOff++; try{ return f(); }finally{ _gpOff--; } }
+/* cafe 12-13: before opening day (and in winter) games keep the manager's rotation (review 12-06 #5), but the plan screen built its rotation and
+   bullpen from that depth, so a just-agreed SP5 swap snapped back on the board while the header said 합의. The screen reads depth through this
+   (agreed rot/pen applied in any period); sims never do. Read-only, no RNG */
+let _gpShow=0;
+function gpShowRun(f){ _gpShow++; try{ return f(); }finally{ _gpShow--; } }
 /* ---------- 12-06g2 tactics: one 'tac' line of levels 0/1/2 (1 = the manager's own way). Every club's game reads tacOf: the user club's agreed levels, otherwise its manager's defaults (parity) ---------- */
 const GP_TAC={st:['도루',['자제','감독 성향','적극']],bu:['희생번트',['자제','감독 성향','적극']],ph:['대타',['자제','감독 성향','적극']],pr:['대주자',['자제','감독 성향','적극']],hook:['선발 교체',['빠르게','감독 성향','길게']],ibb:['고의4구',['안 함','상황별','적극']],al:['수비 위치',['정석','상황별','적극']],cl:['마무리 기용',['세이브 상황만','감독 성향','동점에도']]};
 const GP_TAC_OFF=['st','bu','ph','pr'], GP_TAC_DEF=['hook','ibb','al','cl'];
@@ -280,7 +285,7 @@ const tacFix=t=>{ const o={}; for(const k in GP_TAC){ const v=t&&+t[k]; o[k]=v==
 const gpMgr=tid=>{ const m=G.mgr&&G.mgr[tid]; return m||null; };
 const gpEgo=m=>m&&!m.interim?(m.ego??50):50, gpRel=m=>m&&!m.interim?(m.rel??60):60;
 /* ---------- depth: rotation and bullpen (03_depth depth() calls this only when gpCur(tid)) ---------- */
-function gpDepth(tid,sp,pen,pit){ const g=gpOn()?gpCur(tid):null; if(!g)return null; /* review 12-06 #5: league regular season / postseason only (cup and ladder exports read depth through gpNatRun) */ const L=g.L; let S=sp, P=pen;
+function gpDepth(tid,sp,pen,pit){ const g=gpOn()||_gpShow&&!WORLD_BUILD?gpCur(tid):null; if(!g)return null; /* review 12-06 #5: league regular season / postseason only (cup and ladder exports read depth through gpNatRun) */ const L=g.L; let S=sp, P=pen;
   if(Array.isArray(L.rot)&&L.rot.length){ const ok=new Set(pit.map(p=>p.id)); const want=L.rot.map(id=>G.players[id]).filter(p=>p&&ok.has(p.id)&&rpPlanOf(tid,p)!=='sp2');
     const n=sp.length, out=want.slice(0,n); for(const p of sp)if(out.length<n&&!out.includes(p))out.push(p); /* an absent planned starter: the manager's next man fills in */
     const off=sp.filter(p=>!out.includes(p)); S=out; P=[...pen.filter(p=>!out.includes(p)),...off]; }
@@ -329,7 +334,7 @@ function gpPenOf(pen){ const R={cl:null,su:[],mr:[],mu:[],lr:null}; const lr=gpL
 /* the manager's own plan (no agreed lines) */
 function gpNat(tid=G.user){ return gpNatRun(()=>{ const d=depth(tid), ln=gpLnOf(d,tid); return {lnR:ln,lnL:ln.map(x=>[...x]),rot:d.sp.map(p=>p.id),pen:gpPenOf(d.pen),pc:0,late:0,tac:gpTacNat(tid),php:{R:null,L:null},pi:{},field:gpFieldFix(null)}; }); }
 /* what the screen opens with: agreed lines where there are any, the manager's current choice elsewhere */
-function gplDefault(tid=G.user){ const g=gpCur(tid), d=depth(tid), N=gpNat(tid), L=g?g.L:{}; const pen=gpPenOf(d.pen);
+function gplDefault(tid=G.user){ const g=gpCur(tid), d=gpShowRun(()=>depth(tid)), N=gpNat(tid), L=g?g.L:{}; const pen=gpPenOf(d.pen);
   return {lnR:L.lnR?gpLnFix(L.lnR,N.lnR,tid):N.lnR,lnL:L.lnL?gpLnFix(L.lnL,N.lnL,tid):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0,tac:L.tac?Object.assign(gpTacNat(tid),tacFix(L.tac)):gpTacNat(tid),php:L.php?gpPhFit(L.php,tid):{R:null,L:null},pi:L.pi?gpPiFix(L.pi,tid):{},field:gpFieldFix(L.field,tid)}; }
 /* cafe 12-12: 포지션 진단 / 전력 구성 drew the manager's own lineup (depth) while 경기 운영 fields the agreed one. Screens read this: depth(tid)
    with ln/start/order taken from the agreed lineup for the next game (lnL when the opponent's projected starter is a lefty, else lnR), lines whose

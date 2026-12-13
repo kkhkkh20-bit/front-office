@@ -25,7 +25,8 @@ function seasonStatsBlock(p,head,lvHead){ const ps=UI.cSea==='ps', fdv=UI.cSea==
   const tabs=p.prospect?'':`<div class="st-sea" role="group" aria-label="시즌 구분">${optRow('cSea',fdv?'fd':ps?'ps':'reg',[['reg','정규시즌'],['ps',`포스트시즌${n?` ${n}`:''}`],['fd','수비']])}</div>`;
   const body=fdv?fdTable(p)+dzTable(p):ps&&!p.prospect?(n?psTable(p).replace(/^<div class="eyebrow"[^>]*>포스트시즌<\/div>/,''):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
   const lv=ps||fdv?'':statLvlBar(p);
-  return `<div class="st-head">${head||''}${lvHead?lv:''}${tabs}</div><div class="tw">${body}</div>${lvHead?'':lv}`; }
+  const reg=!ps&&!fdv&&typeof colEditBtn==='function'&&/<table/.test(body); /* 12-13: own columns + sideways scroll (sticky 시즌) for the regular-season table */
+  return `<div class="st-head">${head||''}${lvHead?lv:''}${tabs}${reg?colEditBtn(stColKey(p)):''}</div>${reg?colTableWrap(body,'st-colw'):`<div class="tw">${body}</div>`}${lvHead?'':lv}`; }
 function statLvl(p){ const v=UI.cLvl||'1'; return p&&p.hist&&p.hist.some(h=>h.lvl==='퓨처스')?v:'all'; }
 function statLvlBar(p){ if(!p||!p.hist||!p.hist.some(h=>h.lvl==='퓨처스'))return ''; return `<div class="st-lvl" role="group" aria-label="기록 범위">${optRow('cLvl',UI.cLvl||'1',[['1','1군만'],['all','2군 포함'],['2','2군만']])}</div>`; }
 /* 아마 통산 줄의 연도(국사왕 11-17): 지명된 선수는 지명 연도(그해 9월 지명 → 다음 해 데뷔), 아직 아마추어면 올해. 예전에는 늘 올해로 찍혀 연도순 정렬 뒤 프로 선수의 올해 기록 사이에 끼었다 */
@@ -53,6 +54,14 @@ const stEstTag=h=>{ const k=stSrc(h); return k==='est'?` <span class="st-est" ti
 const preStatYear=h=>h.src==='import'&&h.y2?'시작 전 통산':h.y2?`${h.y}~${String(h.y2).slice(2)}`:h.y;
 /* cafe 12-13: total rows count imported WAR like careerOf(p,true) — imported season = its WAR column (h.impWar), game season = warOf */
 const stRowWar=(h,p)=>h.src==='import'?(Number.isFinite(h.impWar)?h.impWar:0):wOf(h,p);
+/* Season-stats columns (owner + cafe 12-13): the player picks which columns show and their order (shared column editor, 54c_col_editor.js).
+   시즌·구단 stay first; the table scrolls sideways with a sticky first column. Same cells as before, now one def per column */
+const ST_WAR=(h,p)=>h.tot||h.sum?h.L.every(x=>x.src==='import'&&!Number.isFinite(x.impWar))?'-':h.war.toFixed(1):h.src==='import'&&Number.isFinite(h.impWar)?h.impWar.toFixed(1):h.pre||h.src==='import'?'-':wOf(h,p).toFixed(1);
+const ST_COLS_P=[['era','ERA',h=>h.outs?pRate(h).era.toFixed(2):'-',{key:1,tip:'평균자책점: 9이닝당 자책점'}],['war','WAR',(h,p)=>ST_WAR(h,p),{key:1}],['g','경기',h=>h.g||0],['gs','선발',h=>h.gs||0],['ip','이닝',h=>ipStr(h.outs)],['w','승',h=>h.w||0],['l','패',h=>h.l||0],['sv','세',h=>h.sv||0],['hld','홀',h=>h.hld||0],['so','탈삼진',h=>h.so],['bb','볼넷',h=>h.bb],['h','피안타',h=>h.h],['hr','피홈런',h=>h.hr],['whip','WHIP',h=>h.outs?pRate(h).whip.toFixed(2):'-',{tip:'이닝당 출루 허용(볼넷+피안타)/이닝'}],['k9','K/9',h=>h.outs?pRate(h).k9.toFixed(1):'-',{tip:'9이닝당 탈삼진'}],['bb9','BB/9',h=>h.outs?pRate(h).bb9.toFixed(1):'-',{tip:'9이닝당 볼넷'}]];
+const ST_COLS_B=[['ops','OPS',h=>h.pa?fmt3(bRate(h).ops):'-',{key:1}],['wrc','wRC+',h=>h.tot?(wrcMulti(h.L)??'-'):h.pre||h.src==='import'||h.y2||!h.pa?'-':(wrcPlus(h,h.y)??'-'),{key:1,tip:'조정 득점 창출력: 리그 평균 100, 구장 보정'}],['war','WAR',(h,p)=>ST_WAR(h,p)+(!(h.tot||h.sum)&&!h.pre&&h.src!=='import'&&warFieldSrc(h)==='old'?'<span title="DRS 집계 전 시즌: WAR 수비 몫은 이전 수비 점수">*</span>':''),{key:1}],['g','경기',h=>h.g||0],['pa','타석',h=>h.pa],['ab','타수',h=>h.ab||0],['avg','타율',h=>fmt3(bRate(h).avg)],['obp','출루율',h=>fmt3(bRate(h).obp)],['slg','장타율',h=>fmt3(bRate(h).slg)],['h','안타',h=>h.h],['d','2루타',h=>h.d],['tr','3루타',h=>h.tr],['hr','홈런',h=>h.hr],['rbi','타점',h=>h.rbi??'-'],['r','득점',h=>h.r??'-'],['sb','도루',h=>h.sb],['bb','볼넷',h=>h.bb],['so','삼진',h=>h.so],['bbk','볼삼비',h=>h.so?(h.bb/h.so).toFixed(2):'-',{tip:'볼넷÷삼진'}],['babip','BABIP',h=>babipOf(h)!=null?fmt3(babipOf(h)):'-',{tip:'인플레이 타구 타율(홈런·삼진 제외)'}]];
+const stColKey=p=>p.isP?'pst-p':'pst-b';
+function stColTable(p,all,lab){ const D=p.isP?ST_COLS_P:ST_COLS_B, C=typeof colPick==='function'?colPick(stColKey(p),D,null,p.isP?'시즌 통계 열 설정 · 투수':'시즌 통계 열 설정 · 타자'):D; /* rule-test evals of this file have no column editor: all columns */
+  return `<table class="st-colt"><thead><tr><th>시즌</th><th>구단</th>${C.map(d=>`<th${d[3]&&d[3].key?' class="key"':''}${d[3]&&d[3].tip?` title="${esc(d[3].tip)}"`:''}>${d[1]}</th>`).join('')}</tr></thead><tbody>${all.map(h=>`<tr${h.sum?' class="st-sum" data-season-total="'+h.y+'"':''}><td>${preStatYear(h)}</td><td>${lab(h)}</td>${C.map(d=>`<td${d[3]&&d[3].key?' class="key"':''}>${d[2](h,p)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
 function statTable0(p){
   const lv=statLvl(p), fut=h=>h.lvl==='퓨처스';
   /* 한 해 안에서도 최신이 위(카페 11-19): 시즌 중 이적하면 옮긴 구단 줄이 위, 떠난 구단 줄이 아래. 그 위에 그해 합계 줄(두 구단 이름)을 둔다.
@@ -71,9 +80,9 @@ function statTable0(p){
   const all=[...tots,...[...rows,...pre].sort((a,b)=>b.y-a.y)]; /* 해외 시즌도 연도 순서 안에(같은 해는 국내 기록 먼저) */ if(!all.length)return `<p class="small muted">${lv==='2'?'2군 기록이 없습니다.':lv==='1'&&two.length?'1군 기록이 없습니다. 2군 기록은 위에서 고르면 보입니다.':'기록이 없습니다.'}</p>`;
   const club=h=>h.t!=null&&G.teams[h.t]?tshort(h.t,h.y):h.tn||'이전 소속', lab=h=>lab0(h)+stEstTag(h), lab0=h=>h.src==='import'?esc(club(h))+' '+preStatTag():h.tot?(h.tot===2?'2군 합계':'1군 합계'):h.sum?`${[...new Set([...h.L].reverse().map(club))].join('/')}${h.lvl==='퓨처스'?' F':''}`:typeof h.pre==='string'?h.pre:`${h.t!=null&&G.teams[h.t]?tshort(h.t,h.y):'이전 소속'}${h.lvl==='퓨처스'?' F':''}`; /* pre:1은 지난 시즌 기록 표시(구단 이름 아님) */
   if(p.isP){
-    return `<table><thead><tr><th>시즌</th><th>구단</th><th class="key">ERA</th><th class="key">WAR</th><th>경기</th><th>선발</th><th>이닝</th><th>승</th><th>패</th><th>세</th><th>홀</th><th>탈삼진</th><th>볼넷</th><th>피안타</th><th>피홈런</th><th>WHIP</th><th>K/9</th><th>BB/9</th></tr></thead><tbody>${all.map(h=>{const r=pRate(h); return `<tr${h.sum?' class="st-sum" data-season-total="'+h.y+'"':''}><td>${preStatYear(h)}</td><td>${lab(h)}</td><td class="key">${h.outs?r.era.toFixed(2):'-'}</td><td class="key">${h.tot||h.sum?h.L.every(x=>x.src==='import'&&!Number.isFinite(x.impWar))?'-':h.war.toFixed(1):h.src==='import'&&Number.isFinite(h.impWar)?h.impWar.toFixed(1):h.pre||h.src==='import'?'-':wOf(h,p).toFixed(1)}</td><td>${h.g||0}</td><td>${h.gs||0}</td><td>${ipStr(h.outs)}</td><td>${h.w||0}</td><td>${h.l||0}</td><td>${h.sv||0}</td><td>${h.hld||0}</td><td>${h.so}</td><td>${h.bb}</td><td>${h.h}</td><td>${h.hr}</td><td>${h.outs?r.whip.toFixed(2):'-'}</td><td>${h.outs?r.k9.toFixed(1):'-'}</td><td>${h.outs?r.bb9.toFixed(1):'-'}</td></tr>`}).join('')}</tbody></table>`;
+    return stColTable(p,all,lab);
   }
-  return `<table><thead><tr><th>시즌</th><th>구단</th><th class="key">OPS</th><th class="key">wRC+</th><th class="key">WAR</th><th>경기</th><th>타석</th><th>타수</th><th>타율</th><th>출루율</th><th>장타율</th><th>안타</th><th>2루타</th><th>3루타</th><th>홈런</th><th>타점</th><th>득점</th><th>도루</th><th>볼넷</th><th>삼진</th><th>볼삼비</th><th>BABIP</th></tr></thead><tbody>${all.map(h=>{const r=bRate(h); return `<tr${h.sum?' class="st-sum" data-season-total="'+h.y+'"':''}><td>${preStatYear(h)}</td><td>${lab(h)}</td><td class="key">${h.pa?fmt3(r.ops):'-'}</td><td class="key">${h.tot?(wrcMulti(h.L)??'-'):h.pre||h.src==='import'||h.y2||!h.pa?'-':(wrcPlus(h,h.y)??'-')}</td><td class="key">${h.tot||h.sum?h.L.every(x=>x.src==='import'&&!Number.isFinite(x.impWar))?'-':h.war.toFixed(1):h.src==='import'&&Number.isFinite(h.impWar)?h.impWar.toFixed(1):h.pre||h.src==='import'?'-':wOf(h,p).toFixed(1)+(warFieldSrc(h)==='old'?'<span title="DRS 집계 전 시즌: WAR 수비 몫은 이전 수비 점수">*</span>':'')}</td><td>${h.g||0}</td><td>${h.pa}</td><td>${h.ab||0}</td><td>${fmt3(r.avg)}</td><td>${fmt3(r.obp)}</td><td>${fmt3(r.slg)}</td><td>${h.h}</td><td>${h.d}</td><td>${h.tr}</td><td>${h.hr}</td><td>${h.rbi??'-'}</td><td>${h.r??'-'}</td><td>${h.sb}</td><td>${h.bb}</td><td>${h.so}</td><td>${h.so?(h.bb/h.so).toFixed(2):'-'}</td><td>${babipOf(h)!=null?fmt3(babipOf(h)):'-'}</td></tr>`}).join('')}</tbody></table>`;
+  return stColTable(p,all,lab);
 }
 function keyBar(p,rp,isFA,isFM){ if((p.fdPool&&G.fd)||fdHideNow(p))return fdKeyBar(p); const fsx=p.foreign&&p.team==null?fScout(p,rp):null; /* 외국인 후보: 스카우트 평가와 기록을 합친 종합 추정 */ const cur=p.fdPool?null:fsx&&fsx.raw!=null?fsx.raw:rp.cur, pot=p.fdPool?null:rp.ofp; const fg=p.fdPool?fdGrade(p):null; const sal=isFM?p.ask:isFA&&p.ask?p.ask.annual:p.sal;
   const ct=p.prospect?'드래프트 대상':p.fdPool?tContract(p):isFM?`요구 · ${Math.round(mvAdj(p.ask)/USD)}만 달러`:isFA?`FA 요구 ${p.ask?p.ask.years+'년':''}`:ctText(p);
@@ -347,18 +356,18 @@ function renderSheet0(){
   const rp=scoutReport(p); const h=curLine(p); const per=period();
   const isFA=G.fa&&G.fa.open&&!G.fa.closed&&G.fa.pool.includes(p.id)&&p.team==null;
   const isFM=p.foreign&&p.team==null&&(G.fmarket||[]).includes(p.id);
-  const d=G.draft; const canPick=p.prospect&&d&&!d.done&&d.picks[d.cur].tid===G.user;
+  const d=G.draft; const canPick=p.prospect&&d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user;
   let actions='';
   if(canPick)actions=`<button class="btn primary block" data-a="pick" data-v="${p.id}">${dpkTxt(d.picks[d.cur])}로 지명 · 계약금 약 ${money(bonusOf(d.picks[d.cur].rd,d.picks[d.cur].no,p))}</button>`;
   if(p.fdPool&&G.fd&&!G.fd.done){ const fk=G.fd.picks[G.fd.cur]; actions=`<div class="row" style="gap:6px">${G.fd.open===false?`<button class="btn primary" style="flex:1" data-a="fdOpen">드래프트 시작하기 · 시작해야 지명할 수 있습니다</button>`:fk&&fk.tid===G.user&&fdManDone()?`<button class="btn" style="flex:1" disabled>${G.fd.man}라운드 직접 지명을 마쳤습니다 · 상황판에서 선택</button>`:fk&&fk.tid===G.user?`<button class="btn primary" style="flex:1" data-a="fdPick" data-v="${p.id}">${fk.rd}라운드 ${fk.no}번째로 지명</button>`:fk?`<button class="btn" style="flex:1" disabled>지금은 ${esc(tshort(fk.tid))} 차례입니다</button>`:''}<button class="btn" data-a="star" data-v="${p.id}" aria-pressed="${(G.shortlist||[]).includes(p.id)}" title="${(G.shortlist||[]).includes(p.id)?'누르면 관심을 해제합니다':'관심 선수로 표시'}">${(G.shortlist||[]).includes(p.id)?'★ 관심':'☆ 관심'}</button></div>`; }
   if(isFA)actions=''; /* 협상은 위쪽 '협상 창 열기'에서 */
   if(isFM){ const err=foreignOpen()?foreignCheck(G.user,p):'지금은 외국인 선수를 영입할 수 없습니다.'; const mid=per==='season'; const repl=mid&&fReplLeft(G.user,p.foreign)<=0;
     actions=''; }
-  if(p.team!=null&&p.team!==G.user&&!p.foreign&&!(p.joinY>G.year)){ actions=tradeOpen()?`<button class="btn block" data-a="toTrade" data-v="${p.id}">트레이드 협상</button>`:'<p class="small muted">트레이드 기간이 아닙니다.</p>'; }
+  if(p.team!=null&&(p.team!==G.user||G.unemp)&&!p.foreign&&!(p.joinY>G.year)){ actions=G.unemp?'':tradeOpen()?`<button class="btn block" data-a="toTrade" data-v="${p.id}">트레이드 협상</button>`:'<p class="small muted">트레이드 기간이 아닙니다.</p>'; }
   if(isFree(p)&&!p.wv){ const why=G.unemp?'구단을 맡고 있지 않습니다.':freeWhy(p,G.user);
     actions=`<button class="btn primary block" data-a="signFree" data-v="${p.id}" ${why?'disabled':''}>무적 선수 계약 · 1년 연 ${money(freeAsk(p))}</button>${why?`<p class="small muted">${why}</p>`:''}`; } /* 선수 카드에서도 바로 계약(전에는 FA 화면 목록에서만 가능) */
   if(isFM)actions+=`<div class="row"><button class="btn" data-a="fwatch" data-v="${p.id}">${fwatchIntent(p.id)?'관찰 명단에서 빼기':'대체 후보 관찰 명단에 올리기'}</button>${fwatchOn(p.id)?`<span class="small muted">스카우트 현장 관찰 ${fwatchK(p.id)}% · 스카우트 단독 오차 약 ±${dvSd(rp.cur,rp.sd)} · 기록을 합친 최종 범위 ${(f=>f.mid!=null?`${f.lo}~${f.hi}`:'-')(fScout(p,rp))}(판단에는 이 범위)</span>`:''}</div>${UI.fwMsg?`<p class="small muted">${esc(UI.fwMsg)}</p>`:''}`;
-  if(p.team===G.user&&!(p.joinY>G.year)){
+  if(p.team===G.user&&!G.unemp&&!(p.joinY>G.year)){
     const parts=[];
     parts.push(entryForm(p));
     if(p.team===G.user&&!p.foreign&&(p.svc||0)>=7&&G.rolled===G.year&&!ovsBeen(p)&&!(G.posting||[]).some(x=>x.pid===p.id&&x.y===G.year&&!x.void))parts.push(`<section class="card"><div class="eyebrow">해외 진출 · 포스팅</div><p class="small">서비스 ${p.svc}년 · 빅리그 의지 ${mlbOf(p)}. 신청하면 결과 발표일에 미국·일본 프로야구 구단 제안이 오고, 계약하면 포스팅 비용을 받고 선수는 떠납니다.</p><p class="small"><b>${esc(postEstTxt(postEst(p)))}</b>${hiI('미국 스카우트가 보는 능력과 나이로 낸 범위입니다. 다른 구단도 같은 예상을 보고 포스팅을 정합니다. 실제 결과는 범위를 벗어날 수 있습니다.')}</p><button class="btn small" data-a="postGM" data-v="${p.id}">포스팅 신청</button></section>`); /* 단장이 먼저 보내기(카페 문의 11-07) */
@@ -379,7 +388,7 @@ function renderSheet0(){
   const statAction=label=>{ const k=({OPS:'ops',WAR:'war','wRC+':'wrc',타율:'avg',홈런:'hr',타점:'rbi',ERA:'era',이닝:'ip',탈삼진:'so',세이브:'sv',홀드:'hld',승:'w'})[label]; return k?` data-a="recGo" data-v="${p.isP?'pit':'bat'}:${k}" role="button" tabindex="0" title="리그 순위 보기"`:''; };
   const where=p.prospect?`드래프트 대상 · ${p.region}`:p.fdPool?`창단 드래프트 후보${p.fdFrom!=null?` · 전 ${tshort(p.fdFrom)}`:''}`:p.foreign&&p.team==null?`외국인 영입 후보 · ${p.nat}`:p.joinY>G.year?`${tname(p.team)} 입단 예정`:tname(p.team??p.faFrom);
   const pt=p.team!=null?team(p.team):null; const pst=pt?`--pt:${tpal(pt)[2]};--pt2:${tpal(pt)[3]}`:'';
-  const ownP=p.team===G.user&&!(p.joinY>G.year); const st=careerStory(p);
+  const ownP=p.team===G.user&&!G.unemp&&!(p.joinY>G.year); /* cafe 12-13: an out-of-work GM (HS director included) has no pro-club authority */ const st=careerStory(p);
   const hasM=ownP;
   const tabs=[['abil','능력'],...(hasM?[['sit','상황판'],['dev','육성']]:[]),...(!p.fdPool?[['report','보고서']]:[]),['rec','기록'],...(!p.prospect&&!p.fdPool?[['inj','부상']]:[]),...(!p.prospect&&!p.fdPool&&bxYears(p).length?[['bip','타구 분석']]:[]),...(!p.prospect&&!p.fdPool&&!isFM?[['analysis','분석']]:[]),...(st||!p.prospect&&!p.fdPool?[['story','역사']]:[]),...(!p.fdPool?[['bio','일대기']]:[]),...(hasM?[['mgmt','계약']]:[])] /* owner 11-30: 성격·관계 moved to 상황판 (FM overview), this tab is the contract only */; /* owner 11-27: 상황판 tab = squad status board (39f_squad_status) */ /* owner 11-27: 보고서·역사(경력)·일대기 tabs, 계약 frame first in 계약·관계 */ /* 능력(정보) 다음에 육성(보직·훈련·전환·연수) */
   let T=UI.ptab||'abil'; if(!tabs.some(t=>t[0]===T))T='abil'; UI.ptab=T;
@@ -393,7 +402,7 @@ function renderSheet0(){
    ${keyBar(p,rp,isFA,isFM)}${posValLine(p,rp)}${playerReadout(p,rp)}
    <div class="row">${p.fdPool||fdHideNow(p)?'':`<span class="pill acc">${esc(rp.arch)}</span>`}${rp.role&&!p.fdPool&&!fdHideNow(p)?`<span class="pill">${p.foreign?'올해 예상':'장래'} ${esc(potRoleTxt(p,rp))}</span>`:''}${franTag(p)}${status}${sq3}</div>
    ${quickActs(p)}
-   ${isFA?negDoor('fa',p):isFM?negDoor('fm',p):p.team===G.user&&p.foreign&&G.contract&&!G.contract.done&&G.contract.foreignEnd.includes(p.id)&&!G.contract.foreignDrop.includes(p.id)?negDoor('fre',p):p.team===G.user&&!G.unemp&&p.draft&&p.joinY>G.year?negDoor('roo',p):''}
+   ${G.unemp?'':isFA?negDoor('fa',p):isFM?negDoor('fm',p):p.team===G.user&&p.foreign&&G.contract&&!G.contract.done&&G.contract.foreignEnd.includes(p.id)&&!G.contract.foreignDrop.includes(p.id)?negDoor('fre',p):p.team===G.user&&!G.unemp&&p.draft&&p.joinY>G.year?negDoor('roo',p):''}
 `}
    ${tabBar}${ownP&&T==='abil'?playerStateStrip(p):''}
    ${fullProfile?'</div>':''}

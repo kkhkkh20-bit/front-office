@@ -130,7 +130,8 @@ async function rpCommitRestore(k,source,over){
       if(!rpSourceSame(source))return rpMessage('복원을 기다리는 사이 진행이 바뀌었습니다. 다시 골라 주세요.');
     }
     const opt=over?{slot:source.slot,rev:SLOT_REV,body:sbGet(source.slot)}:{empty:true};
-    const ok=await importText(JSON.stringify(r.g),undefined,opt);
+    // The exact active game was just backed up and rechecked above.
+    const ok=await importText(JSON.stringify(r.g),undefined,{...opt,progressKept:!!source.g});
     if(ok)UI.impMsg='';
     UI.rpMsg=ok?`${r.x.date} 시점을 슬롯 ${curSlot()}에 복원했습니다.${source.g?' 복원 전 진행은 복원 지점에 남아 있습니다.':''}`:(UI.impMsg||'복원하지 못했습니다.');
     render();
@@ -156,7 +157,7 @@ Object.assign(A,{
   rpOver(k){ return rpRestore(k,true); },
   rpClean(){
     const old=rpList().sort((a,b)=>a.at-b.at)[0];
-    if(!old){ toast('정리할 복원 지점이 없습니다. 파일로 내보내거나 브라우저 저장 공간을 확인하세요.'); return; }
+    if(!old){ toast('정리할 복원 지점이 없습니다. 파일로 내보내거나 브라우저 저장 공간을 확인하세요.',{error:true}); return; }
     saveConfirm({subj:'가장 오래된 복원 지점 하나를 지울까요?',lines:[`슬롯 ${old.n} · 저장 ${rpWhen(old)}`],
       warn:'현재 진행과 저장 슬롯은 그대로 남습니다.',ok:'복원 지점 지우기'},async()=>{
       try{
@@ -165,7 +166,7 @@ Object.assign(A,{
         rpVerified.delete(old.k); rpUnavailable.delete(old.k);
         toast('오래된 복원 지점을 정리했습니다. 다시 저장을 눌러 주세요.');
         render();
-      }catch(e){ toast('복원 지점을 정리하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.'); }
+      }catch(e){ toast('복원 지점을 정리하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.',{error:true}); }
     });
   },
   async saveRetry(){

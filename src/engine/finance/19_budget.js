@@ -56,6 +56,12 @@ function indieDivCalc(t,y,available,operating,owner){ const EN=ecoIdx(y+1); let 
   const avail=Math.round(available), ex=Math.max(0,avail-res), prof=Math.max(0,Math.round(operating)), raw=Math.round(ex*rate), div=Math.min(raw,prof);
   return {div,res,ops,camp,hold,avail,ex,rate,prof,capped:div<raw}; }
 /* 적자 자체 충당(결산·예산 전망 공통): 보유 현금 30억 초과분의 절반까지. 아직 쓰지 않은 우승 포상 FA 특별 자금(ear)은 보유 현금에서 뺀다(11-20) */
+/* longrun-fix 12-13: the user club follows the AI owner rules (in-season emergency support, debt relief) while its floor is delegated (flr) */
+function finDlg(t){ return !!t&&t.id===ME()&&!G.unemp&&typeof autoOn==='function'&&autoOn('flr'); }
+/* Owner emergency-support season: cash below -30억(x eco index) at settlement, or the parent cleared negative cash in season (aiOwnerBail debt part).
+   AI clubs and a delegated user club alike; the floor fee is waived and the deficit cover is not capped, so the club cannot sink season after season. Off in buildWorld. */
+/* same -30억 cutoff at which aiFloorFix stops raising pay (13_roster): below it a club can neither fix the floor nor pay its fee */
+function finDistress(t,y){ if(!t||t.indie||WORLD_BUILD>0||(t.id===ME()&&!finDlg(t)))return false; return (t.cash||0)< -3000||!!(t.bail&&t.bail.y===y&&t.bail.debt>0); }
 /* Debt recovery uses the same settlement inputs for every club. The founding world keeps its legacy path. */
 function financeDebtRelief(t,y,cash,net,support,cap,capital=0){
   if(WORLD_BUILD>0&&t.id===ME())return 0;
@@ -84,7 +90,7 @@ function budget0(){ const EY=sponSeason(); /* 예산표 전체를 그 시즌 경
   const tax=ci.over>0?Math.round(ci.over*capRate((t.capOver||0)+1)):0; const flo=sponSeason()>=2027&&ci.floor>ci.pay?Math.round((ci.floor-ci.pay)*floorRate((t.floorUnder||0)+1)):0;
   const exp=[['국내 선수 연봉',ci.all,'pay'],[fR>fs?'외국인 선수 연봉(배정 예산)':'외국인 선수 연봉',fsB,'for'],['감독 연봉',settled&&m&&(m.interim||(G.rolled===G.year&&m.yrs<=0))?Math.round((S.mgr||0)+(m.sal||0)*Math.max(0,dnum(G.year+1,1,1)-G.day)/365):acc(S.mgr,m&&!(m.cs!=null&&m.cs>EY)?m.sal:0),'mgr'] /* 다음 시즌부터 일하는 감독은 올해 전망에 넣지 않는다(검수 11-08). 계약이 끝난 감독·대행은 연말까지만(검수 11-09x) */,['코치진 연봉',acc(S.coach,G.coach?coachSal(G.user,!settled):0),'mgr'] /* 결산 전에는 다음 시즌부터인 코치를 빼고(검수 11-09x) */,['단장 연봉',(()=>{ const C=G.unemp?null:myCInit(); return myCSalaryAt(C,EY)+gmSeasonAIPay(G.user,EY); })(),'mgr'], /* 결산 때 한 해 치를 낸다(myCPay) */
     ['구단 운영비',Math.round((t.indie?19000:24000)*ecoIdx(EY))-gmSeasonAIPay(G.user,EY),'ops'],['스카우트 운영',Math.round(scoutSpent()+sum(G.scouts.map(s=>s.sal))*rem)+600,'ops'] /* 이미 쌓인 몫 + 남은 기간 */,['마케팅',G.marketing,'ops'],
-    ['부상 방지·병원·의무 스태프',acc((S.med||0)+(S.hosp||0),PREV[G.med.prev].c+HOSP[G.med.hosp].c+medSal(G.user)),'ops'],['해외 스카우트망',scNetSeasonCost(G.user,EY)??acc(S.intl,intlA),'ops'],['국내 스카우트망',scNetSeasonCost(G.user,EY,true)??0,'ops'],['전력분석원 연봉',acc(S.data,anaSal()),'ops'],['훈련 시설 유지비',acc(S.fac,facUpkeep()+acadFee(G.user)),'ops'],
+    ['부상 방지·병원·의무 스태프',acc((S.med||0)+(S.hosp||0),PREV[G.med.prev].c+HOSP[G.med.hosp].c+medSal(G.user)),'ops'],['해외 스카우트망',scNetSeasonCost(G.user,EY)??acc(S.intl,intlA),'ops'],['국내 스카우트망',scNetSeasonCost(G.user,EY,true)??0,'ops'],['전력분석원 연봉',acc(S.data,anaSal()),'ops'],['프런트 부서 연봉',acc(S.front,frtSal(G.user)),'ops'],['훈련 시설 유지비',acc(S.fac,facUpkeep()+acadFee(G.user)),'ops'],
     ['해외 연수',S.dev||0,'ops'],['구장 시설 유지비',SPj.up,'ops'],['신인 계약금',settled?0:((G.sea.bonus&&G.sea.bonus[G.user])||0),'pay'],['신구장 분담금',newStadDue(G.user),'ops'],['단장 결정 지출',S.etc||0,'ops'],['팬 마케팅·구단 이벤트',Math.round((S.fan||0)+fanMonthCost()*Math.max(0,Math.round(rem*12))+fanPeakExtra()+fanPlanCost()),'ops'] /* 응원단·채널 월 운영비는 남은 달만큼(검수 11-08) */,['FA 보상금·양도금',S.comp||0,'pay'],['FA·다년 계약금',S.faB||0,'pay'],['계약 옵션(예상)',optProj(G.user,settled?G.year+1:G.year),'pay'],['방출 정산금',S.rel||0,'pay'],['경쟁균형세',tax,'pay'],['하한 미달 발전기금',flo,'pay']].filter(x=>x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0);
   const r=G.sea&&G.sea.rec&&!settled?G.sea.rec[G.user]:null; const wp=r&&r.w+r.l>=10?r.w/(r.w+r.l):.5;
   const att=SPj.att;

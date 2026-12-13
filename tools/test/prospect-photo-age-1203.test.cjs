@@ -24,6 +24,8 @@ test('1203 school old-save repair changes only excluded slots and survives ident
 });
 test('1203 school identity follows amDep through draft and changes only the kit',()=>{
  const {c,run}=fixture();c.G.schoolFaces={original:41};
+ // 7500288e7: fixed cap key → include expansion badge version. Team 0 uses the original kit.
+ c.expPhotoVersion=tid=>{assert.equal(tid,0);return '';};
  const a=run("schoolPortraitAddress({id:'original',school:'덕수고',prospect:true})");
  c.G=JSON.parse(JSON.stringify(c.G));const b=run("schoolPortraitAddress({id:'drafted',amDep:'original',school:'덕수고',team:0,amSim:true})");
  assert.equal(a.c,b.c);assert.notEqual(a.v,b.v);assert.equal(b.t,0);assert(!run('schoolPortraitConfig().excluded').has(b.c));

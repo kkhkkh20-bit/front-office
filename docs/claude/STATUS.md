@@ -2,13 +2,21 @@
 
 Updated 2026-12-13.
 
-## cash-flat-1213
+## staff-ui-1213-ready
 
-- [Combined cash audit and scout confirmation](cash-flat-1213.md).
+- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+
+## fopatch-skip-1213-ready
+
+- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
+
+## codex-qc-1213
+
+- [QC history and repro steps](qc-1213.md).
 
 ## cash-flat-1213-ready
 
-- [User negative cash stuck](cash-flat-1213.md): debt relief now shared by all clubs. 11-08i/11-09j fail on main too.
+- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j fail on main too.
 
 ## stat-real-1213-ready
 
@@ -27,8 +35,7 @@ Updated 2026-12-13.
 
 ## affinity-1212-ready
 
-- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
-- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
+- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
 
 ## main-green-1212-ready
 
@@ -82,10 +89,6 @@ Updated 2026-12-13.
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
-
-- prospect-1212-ready: [prospect report](prospect-1212.md).
-
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
 ## screens-1213-ready
 

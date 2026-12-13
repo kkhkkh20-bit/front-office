@@ -38,17 +38,29 @@ test('selected children receive exact args/env and propagate nonzero status; ski
  assert.equal(run(args,{env:{...env,CHECK_BROWSER_SHARD:(owner%6+1)+'/6'},spawn:()=>assert.fail('skipped child spawned'),log:()=>{}}),0);
  assert.throws(()=>run(args,{env,spawn:()=>({error:Error('spawn failed')}),log:()=>{}}),/spawn failed/);
 });
-test('the common workflow fans out full checks and still gates the aggregate matrix',()=>{
- const yaml=fs.readFileSync(path.join(root,'.github/workflows/check.yml'),'utf8');
- assert.match(yaml,/shard: \$\{\{ fromJSON\(needs\.scope\.outputs\.mode == 'full' && '\[1,2,3,4,5,6\]' \|\| '\[1\]'\) \}\}/);
- assert.match(yaml,/CHECK_BROWSER_SHARD: \$\{\{ matrix\.shard \}\}\/6/);assert.match(yaml,/needs: \[scope, rules, browser-and-sim\]/);assert.match(yaml,/BROWSER_RESULT: \$\{\{ needs\.browser-and-sim\.result \}\}/);
- const rules=yaml.slice(yaml.indexOf('  rules:'),yaml.indexOf('  browser-and-sim:'));
- const matrix=JSON.parse(rules.match(/shard: (\[[^\n]+\])/)[1]);assert.deepEqual(matrix,Array.from({length:32},(_,i)=>i+1));
- assert.match(rules,/RULE_SHARD: \$\{\{ matrix\.shard \}\}\/32/);
+// 93e470552: hosted CI matrix → local shell + rule runner, with the same 6/32 shard coverage.
+test('local full checks propagate failures and rule shards cover the entire list exactly once',()=>{
+ const shell=fs.readFileSync(path.join(root,'tools/check.sh'),'utf8');
+ assert.match(shell,/node tools\/check-logic\.js \|\| fail=1/);
+ assert.match(shell,/exit \$fail\s*$/);
+ assert.equal(commands({SKIP_RULE_CHECK:'0'}).filter(args=>args[0]==='tools/check-logic.js').length,1);
+ assert.equal(commands({SKIP_RULE_CHECK:'1'}).filter(args=>args[0]==='tools/check-logic.js').length,0);
+ const matrix=Array.from({length:32},(_,i)=>i+1);
  // Execute the actual rule selector, including an uneven final group, rather
  // than reproducing its arithmetic in the test. All inputs must run once.
  const source=fs.readFileSync(path.join(root,'tools/check-logic.js'),'utf8'),begin=source.indexOf('const shard=process.env.RULE_SHARD;'),end=source.indexOf('let fail=0;',begin);
  assert.ok(begin>=0&&end>begin);const selected=[];
  for(const shard of matrix){const context={results:Array.from({length:2049},(_,i)=>i),process:{env:{RULE_SHARD:shard+'/32'},exit:()=>assert.fail('valid rule shard rejected')},console:{log:()=>{}}};require('node:vm').runInNewContext(source.slice(begin,end),context);selected.push(...context.results);}
  assert.deepEqual(selected.sort((a,b)=>a-b),Array.from({length:2049},(_,i)=>i));
+});
+
+test('the complete rule runner parses before selecting a shard',()=>{
+ // A partial selector check missed a scenario and a second template terminator pasted into the serial runner.
+ const filename=path.join(root,'tools/check-logic.js');
+ const source=fs.readFileSync(filename,'utf8');
+ const {Script}=require('node:vm');
+ new Script(source,{filename});
+ const cases=source.search(/^const\s+scenarios\s*=/m),main=source.search(/^async\s+function\s+main\s*\(/m);
+ assert.ok(cases>=0&&main>cases,'missing scenario template or runner');
+ assert.doesNotMatch(source.slice(main),/^\s*T\s*\(\s*['"]/m,'place new rules inside the scenarios template, above main');
 });

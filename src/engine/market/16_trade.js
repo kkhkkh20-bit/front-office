@@ -335,6 +335,7 @@ function tradeOwnN(){ return (G.trades||[]).filter(x=>x&&x.own&&x.y===G.year&&(x
 function tradeOwnFree(tid,get,cash,pk){ return !!(get&&get.length&&get.every(id=>tradeUrgent(tid,G.players[id]))&&(cash||0)>=0&&!pkNorm(pk).get.length); }
 function tradeOwnBlock(tid,get,cash,pk){ if(G.unemp||tradeOwnFree(tid,get,cash,pk))return ''; const m=tradeOwnMax(), n=tradeOwnN(); return n>=m?`이번 시즌 직접 제안한 트레이드 ${n}건으로 한도(${m}건, 난이도 ${HARD()?'어려움':'보통'})를 채웠습니다. 급매 매물 거래와 다른 구단이 먼저 걸어 온 제안은 계속 받을 수 있습니다. 내년 1월 1일에 다시 열립니다.`:''; }
 function proposeTrade(tid,give,get,cash,pk,opt){
+  if(G.unemp)return {ok:false,msg:'맡은 프로 구단이 없어 트레이드를 할 수 없습니다.'}; /* cafe 12-13 */
   const t=team(tid); cash=Math.round(cash||0); pk=pkNorm(pk);
   const valid=tradePreflight(tid,give,get,cash,pk,true,!!(opt&&opt.ysRoom)); if(!valid.ok)return valid; const {oc0,cc0}=valid; /* opt.ysRoom: 단장이 확인한 우리 육성선수 정리(ysRoomPlan)를 성사될 때 함께 한다 */
   const gmn=`${tfull(t)} ${gmOf(tid).name} 단장`; const nt=negTurn(tid); const ni=negInfo(tid); const sig=tsig(give,get,cash)+pkSig(pk);

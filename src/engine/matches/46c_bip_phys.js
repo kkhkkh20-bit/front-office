@@ -39,7 +39,7 @@ function bpArmRel(q,pos){ if(!q||pos==='P'||pos==='C')return 0; return (DEF_SPLI
 function bpAb(fs,pos){ let M=_bpAb.get(fs); if(!M){ M=new Map(); _bpAb.set(fs,M); } const q=fielderAt(fs,pos), key=pos+':'+(q?q.id:0)+':'+(playStylesOn()?1:0); let a=M.get(key); if(a)return a;
   const norm=pos==='P'?DEF0:(ERRN[pos]||DEF0); const dR=q?clamp(rngV(q,pos)-norm+(playStyleHas(q,'dive')?2.5:0),-30,30):0;
   a={q,pos,of:!!BP_OF[pos],dR,spd:q&&q.r&&q.r.spd!=null&&!q.isP?q.r.spd:45,arm:(BP_OF[pos]?BP.armOF:pos==='P'?30:BP.armIF)+(bpArmRel(q,pos)+(BP_OF[pos]&&playStyleHas(q,'arm')?3:0))*BP.armK,
-    gl:q?clamp(errV(q,pos,false)-norm-(playStyleHas(q,'dive')?1.5:0),-30,30):0,dp:q&&(pos==='SS'||pos==='2B')?clamp(dpV(q,pos)-norm,-30,30):0};
+    dRe:clamp((q?rngV(q,pos)-norm+(playStyleHas(q,'dive')?2.5:0):0)+(q&&pos!=='P'?reaOff(q):0),-30,30),gl:q?clamp(errV(q,pos,false)-norm-(playStyleHas(q,'dive')?1.5:0),-30,30):0,dp:q&&(pos==='SS'||pos==='2B')?clamp(dpV(q,pos)-norm,-30,30):0};
   const I=BP_IF[pos]; a.kR=I?BP.rRngI:BP.rRng; a.kV=I?BP.vRngI:BP.vRng; a.kS=I?BP.vSpdI:BP.vSpd; a.kG=I?BP.glI:1; if(I)a.arm=BP.armIF+(bpArmRel(q,pos)+(BP_OF[pos]&&playStyleHas(q,'arm')?3:0))*BP.armKI;
   M.set(key,a); return a; }
 /* where each fielder starts: default depth, plus the manager-mode alignment hook fs.align={ifIn, dp, cin, ln, hrun, shift:-1..1 (toward pull side), of:+-m} (06m_mgr_mode mgAlign) */
@@ -93,8 +93,8 @@ function bpTacticsStart(pos,r,a,axes,x,side){
 }
 function bpFieldIn(fs){ return !!(fs.align?.ifIn||fs.gpPosition?.guardHome); }
 /* distance a fielder covers in t seconds after contact (reaction, ~1 s to top speed) */
-function bpReach(ab,t,fly){ const re=(ab.of?BP.reOF:fly?BP.reIFf:ab.pos==="P"?BP.reP:ab.pos==="C"?BP.reBat:BP.reIF)-ab.dR*ab.kR; /* the pitcher reacts to a ground ball off his follow-through */ const tt=t-re; if(tt<=0)return 0; const v=(ab.of?BP.vOF:fly?BP.vIFf:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return tt<1?v*tt*tt/2:v*(tt-.5); }
-function bpRunT(ab,d){ const re=(ab.of?BP.reOF:ab.pos==="P"||ab.pos==="C"?BP.reBat:BP.reIF)-ab.dR*ab.kR, /* reIF .46 is the infielders' (12-07); the battery keeps .42 */  v=(ab.of?BP.vOF:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return re+(d<v/2?Math.sqrt(2*d/v):d/v+.5); }
+function bpReach(ab,t,fly){ const re=(ab.of?BP.reOF:fly?BP.reIFf:ab.pos==="P"?BP.reP:ab.pos==="C"?BP.reBat:BP.reIF)-ab.dRe*ab.kR; /* the pitcher reacts to a ground ball off his follow-through */ const tt=t-re; if(tt<=0)return 0; const v=(ab.of?BP.vOF:fly?BP.vIFf:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return tt<1?v*tt*tt/2:v*(tt-.5); }
+function bpRunT(ab,d){ const re=(ab.of?BP.reOF:ab.pos==="P"||ab.pos==="C"?BP.reBat:BP.reIF)-ab.dRe*ab.kR, /* reIF .46 is the infielders' (12-07); the battery keeps .42 */  v=(ab.of?BP.vOF:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return re+(d<v/2?Math.sqrt(2*d/v):d/v+.5); }
 function bpCatchP(m,ab,wall){ const dv=ab.of?BP.dvOF:ab.pos==='P'?BP.dvP:BP.dvIF; if(m>=1.5)return 1; if(m>=0)return clamp(.975+ab.gl*ab.kG*.0008,.95,.995)*(wall?.85:1); if(m<-dv)return 0; const k=1+m/dv; return clamp((.08+.72*k*k)*(1+ab.gl*ab.kG*.012),0,.92)*(wall?.6:1); }
 /* flight: carry distance and hang time (simple drag factor), ground-ball travel time */
 function bpCarry(v,la){ const t=la*Math.PI/180; return v*v*Math.sin(2*t)/9.8*(BP.drag+.0015*v+(30-la)*BP.dragLa)+1.2*Math.cos(t); } /* drag keeps ~2/3 of the vacuum carry; backspin lifts hard-hit balls a little more */
@@ -107,7 +107,7 @@ function bpGbStop(vg){ return vg*vg/(2*BP.gbA); }
 function bpGbTs(vg,s){ const S=bpGbStop(vg), x=Math.min(s,S); return Math.max(bpGbT(vg,x),(vg-Math.sqrt(Math.max(0,vg*vg-2*BP.gbA*x)))/BP.gbA); }
 const bpInDirt=pt=>Math.hypot(pt[0],pt[1]-BP_POS.P[0])<BP.dirt; /* the infield dirt circle around the mound (also the broadcast check's line) */
 /* running in on a slow roller: a full charge (faster than the lateral first step); pitcher off the follow-through and catcher out of the crouch start later */
-function bpChargeT(ab,d){ const pc=ab.pos==='P'||ab.pos==='C', re=(pc?BP.reChPC:BP.reCh)-ab.dR*ab.kR, v=BP.vCh+(pc?BP.vChPC:0)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return re+(d<v/2?Math.sqrt(2*d/v):d/v+.5); }
+function bpChargeT(ab,d){ const pc=ab.pos==='P'||ab.pos==='C', re=(pc?BP.reChPC:BP.reCh)-ab.dRe*ab.kR, v=BP.vCh+(pc?BP.vChPC:0)+(ab.spd-(ab.pos==="C"?42:55))*ab.kS+ab.dR*ab.kV; return re+(d<v/2?Math.sqrt(2*d/v):d/v+.5); }
 function bpRunner(p){ return clamp(((p&&p.r&&p.r.spd)||45),15,95); }
 function bpBat1(b){ return BP.run1-(bpRunner(b)-50)*BP.runSpd-(b&&b.bt==='좌'?BP.lhb:0); }
 const bpSig=x=>1/(1+Math.exp(-x));
@@ -120,7 +120,7 @@ function bpDraw(b,p,babip,qb,qp,side,u,n){ const pw=cc(b.r.pow,0), cn=cc(b.r.con
   const la=BP.la0+playStyleLa(b,p)+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
   const gap=((qb.d2||.2)+(qb.d3||.015))*((qp&&qp.x2)||1)-.215;
   let ev=BP.ev0+(pw-.5)*BP.evPow+(babip-LGP.babip)*BP.evBab+gap*BP.evGap; { const z=n(); ev+=z*(z>0?BP.evSdH:BP.evSd); } /* left-skewed: a long tail of weak contact, a short tail of barrels */ ev-=(la<BP.evLa?BP.evMisL:BP.evMis)*(la-BP.evLa)*(la-BP.evLa); /* squared-up contact peaks near 18 deg: topped grounders and pop-ups come off softer */ ev=Math.max(BP.evMin,ev);
-  const pull=hn('pull',b.id), preference=batterSprayPreference(pull)*6;
+  const pull=pullOf(b), preference=batterSprayPreference(pull)*6;
   const s=bpSpray(bpType(la),bpPhi(n()+((pw-.5)*BP.spPow+pull*BP.spH+preference)/BP.spSd)); /* 12-06 bip-dir: the same single draw, mapped through the type's real spray shape (pull>0); power and the player's pull trait shift it */
   return {ev,la:clamp(la,-75,85),a:side==='R'?-s:s}; }
 /* 12-06 bip-dir (owner "실제 타구방향처럼", docs/claude/BIP-DIR-1206.md): spray share per 5-degree bin in the batter's frame, from the opposite-field line (-45) to the pull line (+45).

@@ -187,6 +187,7 @@ function aiTalk(id,kind,delegated=false){ const p=G.players[id]; if(!p||p.team==
   initPers(p); if(talkUsed(p,kind))return null; const askAgain=talkMark(p,kind);
   const {d}=talkOutcome(p,kind,{askAgain}); p.mor=clamp(p.mor+d,0,100); return {d}; }
 function talk(id,kind){
+  if(G.unemp)return {msg:'맡은 프로 구단이 없어 면담할 수 없습니다.'}; /* cafe 12-13: out of a job (HS director included) */
   const p=G.players[id]; if(!p||p.team!==G.user)return {msg:'우리 선수만 면담할 수 있습니다.'};
   initPers(p); const grp=TALK_GRP[kind];
   if(talkUsed(p,kind))return {msg:`${p.name}: 이번 주 ${TALK_GRPL[grp]}는 이미 했습니다. 다음 주에 다시 이야기하세요.`};

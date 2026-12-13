@@ -98,8 +98,23 @@ function twSwap(p){ const T=p.tw; const r=p.r, pot=p.pot, pb=p.potB; p.r=T.r; p.
 function twApply(p,c,by){ const T=p.tw; if(!T||!TW_CL[c])return false; if((c==='B'&&p.isP)||(c!=='B'&&!p.isP))twSwap(p);
   const first=!T.ch; if(first)twStat(G.year)[c]++; T.m=c==='two'?'two':'one'; T.ch={y:first?G.year:T.ch.y,d:G.day,c,by}; if(!first)T.sw=G.year; delete T.ask;
   story(p,`${G.year} ${first?'프로 입단 진로':'진로 변경'}: ${TW_CL[c]}${c==='two'?'(투타 겸업)':''}`); return true; }
-function twTxt(p){ const v=twVals(p), o=p.isP?{P:ovr(p),B:twOvr2(p)}:{P:twOvr2(p),B:ovr(p)}, pt=p.isP?{P:p.pot,B:p.tw.pot}:{P:p.tw.pot,B:p.pot};
-  return `· 투수: 종합 ${dv(o.P)} · 잠재력 ${dv(pt.P)}\n· 타자: 종합 ${dv(o.B)} · 잠재력 ${dv(pt.B)}${p.isP?` (${POSK[p.tw.pos]||p.tw.pos||'야수'})`:''}\n· 평가 점수 투수 ${v.P.toFixed(1)} · 타자 ${v.B.toFixed(1)}`; }
+/* A saved report belongs to the role that was actually scouted. Do not apply the
+   primary's draft potential, frozen pro evaluation or departure snapshot to the other side.
+   twFlat owns its copy of r and hist is read only. This view never mutates the player. */
+function twScout(p){
+  const f=twFlat(p), keys=f.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
+  if(!Number.isFinite(f.pot)||keys.some(k=>!Number.isFinite(f.r[k])))return null;
+  if(f.dEst)f.dEst={...f.dEst,ofp:null,sd:99};
+  const rp=scoutReport(f);
+  if(!rp||rp.unseen||rp.cur==null||(!rp.reveal&&(rp.historical||(f.team!==G.user&&scRulesOn()&&f.scProHold?.[G.user]))))return null;
+  const S=scoutShow(f,rp), tools=keys.map(k=>S.tools.find(t=>t.k===k));
+  if(!Number.isFinite(S.cur?.v)||tools.some(t=>!Number.isFinite(t?.v)))return null;
+  return {f,rp,S,tools}; }
+function twPotLabel(p,rp){ return rp?.reveal?String(dv(p.pot)):potTierP(rp,p)?.s||'?'; }
+function twTxt(p){ const a=scoutReport(p), b=twScout(p);
+  const line=(cur,pot)=>`종합 ${cur} · 잠재력 ${pot}`;
+  const main=line(dvSeen(p),twPotLabel(p,a)), other=b?line(dvSeen(b.f),twPotLabel(b.f,b.rp)):'평가 없음';
+  return `· 투수: ${p.isP?main:other}\n· 타자: ${p.isP?other:main}${p.isP?` (${POSK[p.tw.pos]||p.tw.pos||'야수'})`:''}`; }
 function twAsk(p){ const T=p.tw, rec=twRule(p); T.m='pend'; T.ask={d:G.day,exp:G.day+14,rec};
   const m=mail('스카우트팀',`진로 결정: ${p.name}(투타겸업)`,`${p.name}은(는) 아마추어 시절 투수와 타자를 함께 했습니다. 프로에서 어느 쪽을 맡길지 정해 주세요.\n${twTxt(p)}\n\n· 투수/타자: 한쪽에 성장을 모읍니다. 다른 쪽 능력은 해마다 녹습니다.\n· 정한 뒤에도 투수나 타자로 언제든 한 번 바꿀 수 있습니다(되돌릴 수 없음).\n· 이도류: 선발로 던지고 다른 날 지명타자로 나섭니다. 성장을 양쪽에 나눠 먹어 각각 ${Math.round(TW_SPLIT*100)}% 속도로 크고, 피로·부상 위험이 큽니다. 양쪽 모두 특급 재능이어야 버팁니다.\n\n스카우트팀 추천: ${TW_CL[rec]}. ${dmd(T.ask.exp)}까지 정하지 않으면 추천대로 합니다.`,{kind:'육성',ref:p.id,face:p.id,acts:[{l:'투수',a:'twPick',v:p.id+':P'},{l:'타자',a:'twPick',v:p.id+':B'},{l:'이도류',a:'twPick',v:p.id+':two'}]});
   if(m&&m.id)T.ask.mid=m.id; }
