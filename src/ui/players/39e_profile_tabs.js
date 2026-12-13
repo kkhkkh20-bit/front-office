@@ -71,7 +71,7 @@ function pfCtMenu(p){ if(p.team!==G.user||G.unemp||p.joinY>G.year)return '';
    ${it('상호 해지','pfMut','선수와 합의해 계약을 해지하는 제도는 없습니다. 방출하면 남은 연봉을 정산하고 웨이버에 공시합니다.')}
   </ul></details>`; }
 function pfContractFrame(p){ const sh=pfPayShare(p); let ag=null; try{ ag=hasAgent(p)?agentOf(p):null; }catch(e){}
-  const ends=p.foreign?ctSeason():p.faC?ctSeason()+Math.max(1,p.yrs)-1:ctSeason();
+  const ends=p.foreign?Math.max(ctSeason(),p.fMulti||0,p.fCtY||0,p.fy||0):p.faC?ctSeason()+Math.max(1,p.yrs)-1:ctSeason();
   return `<section class="card pf-ct-kv pfc"><div class="row between"><div class="eyebrow">연봉·계약</div>${pfCtMenu(p)}</div>
    <div class="pfc-top"><div><span>계약 만료</span><b>${ends}시즌</b></div><div><span>팀 연봉 대비</span><b>${sh!=null?sh+'%':'-'}</b></div><div><span>에이전트</span><b>${ag?esc(ag.name):'없음'}</b></div></div>
    ${ctKvHtml(p)}</section>`; }

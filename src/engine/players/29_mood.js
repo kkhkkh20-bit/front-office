@@ -183,7 +183,7 @@ function talkLogPush(p,kind,a){ (p.talkLog=p.talkLog||[]).unshift({d:G.day,k:kin
 /* 주간 면담 횟수 기록(우리·AI 구단 공통). 반환: 이번 주 이미 고민을 물었는지(askAgain) */
 function talkMark(p,kind){ const wk=Math.floor(G.day/7), grp=TALK_GRP[kind]; p.tk=p.tk||{}; const askAgain=kind==='ask'&&p.tk.ask===wk; if(grp)p.tk[grp]=wk; else p.tk.ask=wk; p.talkWk=wk; return askAgain; }
 /* 다른 구단 단장의 면담(99b_ai_people): 우리와 같은 주간 횟수·같은 talkOutcome·같은 기분 적용. 말투·연락 기록·면담 기록만 남기지 않는다 */
-function aiTalk(id,kind){ const p=G.players[id]; if(!p||p.team==null||p.team===ME()||kind==='futreq')return null;
+function aiTalk(id,kind,delegated=false){ const p=G.players[id]; if(!p||p.team==null||p.team===ME()&&!delegated||kind==='futreq')return null;
   initPers(p); if(talkUsed(p,kind))return null; const askAgain=talkMark(p,kind);
   const {d}=talkOutcome(p,kind,{askAgain}); p.mor=clamp(p.mor+d,0,100); return {d}; }
 function talk(id,kind){

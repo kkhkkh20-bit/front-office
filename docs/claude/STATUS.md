@@ -2,13 +2,33 @@
 
 Updated 2026-12-13.
 
+## stat-real-1213-ready
+
+- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+## save-safety-1213-ready
+
+- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
+
+## review2-records-1213-ready
+
+- [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
+
+## inbox-1213-ready
+
+- [Inbox priority and summaries](inbox-1213.md).
+
+## affinity-1212-ready
+
+- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
+- Shared club affinity, trade rivalries, pay cuts and savvy asks. [Report](affinity-1212.md).
+
 ## main-green-1212-ready
 
 - Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
 
 ## job-offer-toggle-1212-ready
 
-- Setting 다른 구단 단장 제의 받기 (hide-only for employed GM; R() identical ON/OFF, test) + mail link. GM meal 400만->200만, player meal 200만->100만, season cap 8 relation from GM meals (spam: 15->8 user, 12->8 AI). Same-output vs main: world identical, R() counts identical, diff from AI wallets/cheaper meals. 12-11 fails (3) also fail on main.
+- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
 
 ## long-save-crash-1212-ready
 
@@ -20,7 +40,7 @@ Updated 2026-12-13.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
 
 ## war-drs-1212-ready
 
@@ -28,11 +48,15 @@ Updated 2026-12-13.
 
 ## rest-rule-fix-1212-ready
 
-- On main 74e017c6. Rest-rule rows and the engine's slot rule follow the agreed game-plan lineup (cafe 뤼롱). [Report](rest-rule-fix-1212.md). Checks: build, static, new test, 11-09b 34/34; 휴식 43/46 and 12-11 127/130, and every failure fails identically on main; same-output hashes identical to main (baseline on main is stale, FAIL on main too).
+- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
 
 ## sal-grv-ext-1212-ready
 
 - Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
+
+## delegate-defaults-1213-ready
+
+- Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
 
 ## review89-fix-1212-ready
 
@@ -40,12 +64,11 @@ Updated 2026-12-13.
 
 ## scout-lock-1212-ready
 
-- Merge b6b4396cb includes main d56850554 and fgn-guide217fb7af1; inquiry counts and assignment locks coexist. Builds/static pass; scout121/121, foreign296/297 plus inherited onboarding fixture rerun1/1, migration35/35, network5/5, both UI sizes and full new-world/RNG guard pass. [Report](scout-lock-1212.md).
+- Inquiry counts + assignment locks. [Report](scout-lock-1212.md).
 
 ## staff-world-1212-ready
 
-- Based on main c43f32cb9. The shared staff pool adds 1–2 year training, school coaching, performance-based futures recruitment and first-team vacancy promotions. [Measurement and checks](staff-world-1212.md).
-- Three seeds × ten seasons ended with 40 waiting coaches, 24–25 trainees and eight school coaches per seed. Seven tracked futures contracts occurred.
+- Shared staff pool (training, school coaching, futures, promotions). [Report](staff-world-1212.md).
 
 ## editor-bulk-1212-ready
 
@@ -59,11 +82,10 @@ Updated 2026-12-13.
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
-## trait-show-1212-ready
+## screens-1213-ready
 
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
 
 ## fgn-guide-1212-ready
 
-- On main 52fd9594 (full groups run on 74c5699b). Foreign calendar bar (11/15 offers → 12/1 open → camp → 1/31 re-sign → 8/15), inbox alerts, early agent offers from Nov 15 (6/week, separate id range, main R() unchanged), inquiry counts next to buttons. Rules table, before/after offer tables, checks: [fgn-guide-1212.md](fgn-guide-1212.md).
-- Foreign/12-11 failures all also fail on main 74c5699b (listed in the doc); 11-09b 34/34 on b73cd6d1. same-output PASS vs the main engine with the doc's STRIP.
+- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).
