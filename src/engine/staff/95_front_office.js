@@ -110,7 +110,7 @@ function frtPick(tid,d){ const L=frtCands(tid,d,'h',false); if(!L.length)return 
   const fit=L.filter(x=>x.sal<=cap).sort((a,b)=>b.ab-a.ab||a.sal-b.sal||(a.c.id<b.c.id?-1:1)); if(fit.length)return fit[0].c;
   return L.sort((a,b)=>a.sal-b.sal||b.ab-a.ab||(a.c.id<b.c.id?-1:1))[0].c; }
 function frtAutoOn(tid){ return tid!==G.user||G.unemp?true:autoOn('fvac'); }
-function frtAutoTeam(tid){ const X=G.frt.t[tid]; if(!X)return []; const got=[];
+function frtAutoTeam(tid){ const X=G.frt.t[tid]; if(!X)return []; const got=[]; if(FRT_K.some(d=>!(X[d]&&X[d].h)))frtMktFill(); /* every club picks from a full market (no order bias) */
   for(const d of FRT_K){ if(X[d]&&X[d].h)continue; let c=frtPick(tid,d); if(!c){ frtMktFill(); c=frtPick(tid,d); } if(!c)continue; frtPut(tid,d,'h',c,2,'공백 보강'); got.push([d,c]); }
   return got; }
 /* ---- daily: start in the first winter, ages (Jan 1), contracts (Nov 1), market (monthly), seat checks, auto fill ---- */
@@ -131,5 +131,6 @@ function frtDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; co
   const mk=o.y*100+o.m; if(S.mon!==mk){ S.mon=mk; S.mkt=S.mkt.filter(c=>!(frtU('leave',mk,c.id)<.15)); frtMktFill(String(mk)); }
   /* auto fill: from the first winter on, once a month (and on the day the store starts) */
   if(S.fillM!==mk&&(S.fillY!=null||o.m>=11)){ S.fillM=mk; S.fillY=S.fillY??o.y;
-    for(const t of G.teams){ if(!frtAutoOn(t.id))continue; const got=frtAutoTeam(t.id);
+    const n=G.teams.length, T=G.teams.map((_,i)=>G.teams[(i+mk)%n]); /* fill order rotates each month */
+    for(const t of T){ if(!frtAutoOn(t.id))continue; const got=frtAutoTeam(t.id);
       if(t.id===me&&got.length)try{ mail('운영팀',`프런트 부서장 ${got.length}명 임명`,`업무를 맡기신 대로 빈 부서장 자리를 채웠습니다(AI 구단과 같은 기준, 2년 계약).\n${got.map(([d,c])=>`${FRT_D[d].l}: ${c.name} · 능력 ${frtAb(c,d)} · 연 ${money(c.sal)}`).join('\n')}\n\n스태프 > 프런트에서 바꾸거나 팀원을 더할 수 있습니다.`,{kind:'운영',acts:[{l:'프런트',a:'go',v:'staff:front'}]}); }catch(e){} } } }
