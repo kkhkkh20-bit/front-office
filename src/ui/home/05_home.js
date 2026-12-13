@@ -84,7 +84,10 @@ function pMiniLayout(p,description,rating){
 function pMiniBody(p,byName='',byRecord='',afterAge=''){
   const rp=scoutReport(p); const h=curLine(p); const st=!h?'기록 없음':yrTag(h)+' '+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)}`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)}`:'-'));
   const name=`<b>${esc(p.name)}${p.team!=null&&team(p.team).cap===p.id?' <em class="capb" title="주장(Captain)">C</em>':''}${p.fr&&p.fr.tid===p.team?' <em class="frb">프랜차이즈</em>':''}</b>`;
-  const record=`${posLabel(p)} · ${p.age}세${afterAge} · ${st}`;
+  // Keep the season, statistic and value together when a notice or
+  // service record makes a trade offer narrower than a search result.
+  const stats=byName?`<span class="pm-stat">${st}</span>`:st;
+  const record=`${posLabel(p)} · ${p.age}세${afterAge} · ${stats}`;
   return pMiniLayout(p,`${byName?`<span class="pm-heading">${name}${byName}</span>`:name}${byRecord?`<span class="pm-record"><i>${record}</i>${byRecord}</span>`:`<i>${record}</i>`}<i>${money(p.sal)} · ${tContract(p)}</i>`,rchipG(rp.cur,rp.exact)+condChip(p));
 }
 function pMini(p){ return `<button class="pm" data-a="player" data-v="${p.id}">${pMiniBody(p)}</button>`; }

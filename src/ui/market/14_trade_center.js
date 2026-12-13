@@ -50,9 +50,17 @@ ${full?`<p class="small muted">${esc(GMT[g.trait].d)} ${esc(g.car)} · ${g.since
 function feedList(n){ const W=(G.wire||[]).filter(w=>['트레이드','루머','단장'].includes(w.k)).slice(0,n);
   return W.length?`<div class="feed">${W.map(w=>`<div class="fd"><span class="pill ${w.k==='트레이드'?'acc':w.k==='단장'?'warn':''}">${w.k}</span><span>${lk(w.t)}</span><i>${dsh(w.d)}</i></div>`).join('')}</div>`:'<p class="small muted">소식 없음</p>'; }
 /* 조건을 주고 스카우트 보고를 받는다 */
+// As in findPackages, a single shortlist reads the same rosters and league
+// slots for every proposed swap. Release both caches before render or a deal.
+function requestTradeReport(c){
+  const own=!_rosM;
+  if(own)rosterMemoOn();
+  try{return slotsHold(()=>recruitReport(c));}
+  finally{if(own)rosterMemoOff();}
+}
 function recCard(){ const c=Object.assign({k:'SS',type:'now',age:'',sal:''},UI.rec||{}); const R=UI._rec;
   const sel=(f,l,opts)=>`<label>${l}<select data-a="recF" data-v="${f}" aria-label="영입 요청 ${l}">${opts.map(([v,t])=>`<option value="${esc(v)}"${String(c[f])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const form=`<div class="row trade-rec-form">${sel('k','포지션',PSLOTS.filter(k=>k!=='DH').map(k=>[k,SLOTK[k]]))}${sel('type','선수 유형',Object.entries(RTYPE))}${sel('age','나이',[['','나이 무관'],['30','30세 이하'],['26','26세 이하'],['23','23세 이하']])}${sel('sal','연봉',[['','연봉 무관'],['1000','10억 이하'],['500','5억 이하'],['300','3억 이하']])}<button class="btn small primary" data-a="rqGo">보고 받기</button></div>`;
+  const form=`<div class="row trade-rec-form">${sel('k','포지션',PSLOTS.filter(k=>k!=='DH').map(k=>[k,SLOTK[k]]))}${sel('type','선수 유형',Object.entries(RTYPE))}${sel('age','나이',[['','나이 무관'],['30','30세 이하'],['26','26세 이하'],['23','23세 이하']])}${sel('sal','연봉',[['','연봉 무관'],['1000','10억 이하'],['500','5억 이하'],['300','3억 이하']])}<button class="btn small primary" data-a="rqGo" aria-live="polite">보고 받기</button></div>`;
   let body=''; if(R){ const pm=id=>{ const q=G.players[id]; return q?tradePlayerRow(q):''; };
     body=R.list.length?`<div class="dealg">${R.list.map((x,i)=>{ const p=G.players[x.id]; if(!p)return ''; const push=x.push&&G.players[x.push], blk=x.blk&&G.players[x.blk];
       return `<div class="deal"><div class="deal-h"><b>${SLOTK[x.k]} · ${RTYPE[R.type]}</b><span class="small muted">${esc(tshort(x.tid))}</span></div>

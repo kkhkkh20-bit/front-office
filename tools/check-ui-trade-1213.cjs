@@ -4,17 +4,30 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {reviewBrowser,reviewMeasure}=require('./ui-review-1213.cjs');
 
 function seedOffers(){
-  // New saves can delegate offers, and clubs at the registration limit
-  // cannot take a player just for a pick. Keep pick requests and ask for
-  // player packages too, without bypassing eligibility or acceptance rules.
+  // Real inbound proposal with two willing clubs. The test world has no
+  // mutually acceptable pick-only deal, so cover pick rendering separately.
   autoSet('tro',false);
+  withRng(892,()=>slotsHold(()=>{
+    for(let i=0;i<8&&!G.offers.length;i++){
+      for(const t of G.teams){
+        if(t.id!==G.user)aiOfferFrom(t);
+        if(G.offers.length)break;
+      }
+    }
+  }));
+  const offer=G.offers[0];
+  if(!offer||offerBlockMsg(offer,true)||!outgoingOfferAccepted(offer))
+    throw Error('Expected a usable AI proposal');
   const core=myCoreIds();
-  const mine=domestic(G.user).filter(p=>!core.has(p.id)&&!p.ys&&!hasNtc(p)&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4);
-  for(const [i,p] of mine.entries()){blockAdd(p.id);p.urgent=true;setBlkWant(p.id,i<2?'pick':'any',null);}
-  for(let i=0;i<6&&!G.offers.length;i++)withRng(77+i,()=>blockDaily());
+  const mine=domestic(G.user).filter(p=>!core.has(p.id)&&!offer.get.includes(p.id)&&tradeEligible(p,{}))
+    .sort((a,b)=>ovr(b)-ovr(a)).slice(0,4);
+  for(const [i,p] of mine.entries()){
+    blockAdd(p.id);setBlkWant(p.id,i<2?'pick':'any',null);
+  }
   const others=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.ys&&!p.foreign&&!p.aiListed&&p.r).slice(0,3);
   others.forEach((p,i)=>{p.aiListed=true;p.aiLd=G.day-i-2;p.aiUrg=i===0;});
-  return {mine:mine.length,offers:G.offers.length,others:others.length};
+  return {mine:mine.length,offers:G.offers.length,others:others.length,
+    players:[...offer.give,...offer.get].map(i=>G.players[i].name)};
 }
 function inspectSpecialRows(){
   const mine=Object.values(G.players).find(p=>p.r&&p.team===G.user);
@@ -34,6 +47,10 @@ function inspectSpecialRows(){
          !body.textContent.includes('지명 선수 (지명)')||body.querySelectorAll('.trade-result').length!==1||
          body.querySelector('.trade-result-club'))problems.push('historical row or rating '+scale);
     }
+    const pick=pkHeldF(other.team)[0];
+    body.innerHTML=offerSum({get:[mine.id],give:[],from:other.team,pk:{give:[],get:[pick],y:pkYear()}});
+    if(!pick||!/지명권/.test(body.textContent)||/받는 선수 0/.test(body.textContent)||
+      !body.querySelector('.of-side.in')?.textContent.includes('지명권'))problems.push('pick-only offer');
     for(const cash of [100,-100,0]){
       body.innerHTML=offerSum({get:[mine.id],give:[other.id],cash,pk:null});
       const find=s=>body.querySelector('.of-side.'+s+' .trade-result')?.dataset.v;
@@ -89,6 +106,10 @@ function inspectTrade(){
     if(button.closest('.tw,.fbar-p,.mmenu-p')||button.classList.contains('hi-i'))continue;
     if(r.left<-.5||r.right>innerWidth+.5||button.scrollWidth>button.clientWidth+1)problems.push([button.dataset.a||button.className,r.x,r.width,button.scrollWidth]);
   }
+  for(const stat of all('.trade-result .pm-stat')){
+    if(stat.scrollWidth>stat.clientWidth+1||box(stat).height>parseFloat(getComputedStyle(stat).lineHeight)+1)
+      problems.push('split season stat '+stat.textContent);
+  }
   for(const controls of all('.trade-sell-actions')){
     const [l,r]=[...controls.children].map(box);
     if(Math.abs(l.width-r.width)>1||l.right>r.left)problems.push('sell actions');
@@ -126,7 +147,54 @@ async function run(){
           if(mode==='req'){
             const run=locate('.trade-rec-form [data-a=rqGo]');
             if(!await run.isVisible())await locate('details.ws-filter-controls>summary').first().click();
-            await run.click();await settle(420);
+            // Include the original, uncached search once when auditing performance.
+            // Same browser, same initialized game, no mocks of valuations or filters.
+            if(process.env.REPORT_PARITY==='1'&&width===390){
+              console.log('Checking cached and direct scouting reports');
+              const parity=await page.evaluate(()=>{
+                const c={k:'LF',type:'now',age:0,sal:0};
+                function read(fn){
+                  const prev=FO_RNG;
+                  let calls=0;
+                  FO_RNG=()=>{calls++;return prev();};
+                  try{
+                    const clock=performance.now();
+                    const val=fn(c);
+                    return {ms:Math.round(performance.now()-clock),calls,val};
+                  }finally{FO_RNG=prev;}
+                }
+                const baseline=JSON.stringify(G),cached=read(requestTradeReport);
+                const clean=baseline===JSON.stringify(G),direct=read(recruitReport);
+                return {cached,direct,clean,unchanged:baseline===JSON.stringify(G),released:!_rosM&&!_slHold};
+              });
+              console.log('Scouting report timings (ms)',parity.cached.ms,parity.direct.ms);
+              assert.deepEqual(parity.cached.val,parity.direct.val,'same candidates, terms, reasons and ordering');
+              assert.deepEqual([parity.cached.calls,parity.direct.calls],[0,0],'no calls to the main random stream');
+              assert(parity.clean&&parity.unchanged&&parity.released,JSON.stringify({...parity,cached:null,direct:null}));
+            }
+            if(width===390){
+              const cancelled=await run.evaluate(b=>{
+                b.click();
+                const busy=b.disabled&&b.ariaBusy==='true'&&b.textContent.includes('분석 중');
+                const filter=b.parentElement.querySelector('select[data-v=k]');
+                filter.value='CF';filter.dispatchEvent(new Event('change',{bubbles:true}));
+                return busy;
+              });
+              await settle(450);
+              check(cancelled&&await page.evaluate(()=>!UI._rec&&UI.rec.k==='CF'),tag+' pending report survived a filter change');
+              const position=locate('.trade-rec-form select[data-v=k]');
+              if(!await position.isVisible())await locate('details.ws-filter-controls>summary').first().click();
+              await position.selectOption('LF');await settle(450);
+              if(!await run.isVisible())await locate('details.ws-filter-controls>summary').first().click();
+            }
+            const started=Date.now();
+            await run.click();
+            await page.waitForFunction(()=>!!UI._rec);
+            await settle(420);
+            const report=await page.evaluate(()=>({k:UI._rec?.k,type:UI._rec?.type,
+              count:UI._rec?.list.length,released:!_rosM&&!_slHold}));
+            check(report.k==='LF'&&report.type==='now'&&report.count>0&&report.released,tag+' failed request '+JSON.stringify(report));
+            console.log('report',width,report.count,Date.now()-started,'ms including settle');
           }
           const m=await page.evaluate(inspectTrade),layout=await page.evaluate(reviewMeasure);
           if(out&&(width===390||width===1366||width===320))await page.screenshot({path:path.join(out,tag+'.png'),animations:'disabled'});
@@ -170,7 +238,7 @@ async function run(){
               await page.keyboard.press('Escape');
               check(await more.evaluate(b=>b.getAttribute('aria-expanded')==='false'&&b===document.activeElement),tag+' Escape focus');
             }
-            check(/지명권/.test(summary)&&!/받는 선수 0/.test(summary),tag+' pick-only offer');
+            check(populated.players.every(n=>summary.includes(n)),tag+' missing player in active offer');
           }
           if(width>=1100&&['find','value'].includes(mode)){
             table ||=m.cols;check(m.cols.length===11&&table.slice(0,10).join('|')===m.cols.slice(0,10).join('|'),tag+' different columns '+m.cols.join(','));
