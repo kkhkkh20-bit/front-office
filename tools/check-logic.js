@@ -24952,6 +24952,17 @@ T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초�
   G.auto.rost=false; ok(ysDelegate()===0,'맡기지 않았는데 정리'); ok(/^육성선수가/.test(blocker()||''),'막힘이 없음: '+blocker());
   G.auto.rost=true; const r0=__rngCalls(), s0=__rngState(); dlgStep(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
   ok(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX,'정원 초과가 남음'); ok(!/^육성선수가/.test(blocker()||''),'아직 막힘: '+blocker()); });
+T('[12-13 game plan SP5 agree] (cafe 12-13) 시즌 준비 기간에 5선발을 계투와 맞바꿔 합의해도 화면·저장 후·하루 진행 후에 새 5선발과 불펜 자리가 남고, 개막일부터 경기 로테이션에 적용된다. 합의는 본 난수를 쓰지 않는다',()=>{ fresh(); G.day=G.cal.open-4; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); const U=G.user, m=G.mgr[U]; m.rel=97; m.ego=50;
+  ok(period()!=='season'&&period()!=='post','setup: preseason '+period()); roleSync(U);
+  const D=gplDefault(U); const x=D.rot[4], y=D.pen.mr[0]; ok(x!=null&&y!=null,'setup');
+  D.rot[4]=y; D.pen.mr[0]=x; ok(gpChanged(D,U).size===2,'two lines '+[...gpChanged(D,U)]);
+  const r0=__rngCalls(), s0=__rngState(); const r=gpSubmit(JSON.parse(JSON.stringify(D))); ok(r.res!=='err'&&r.res!=='none','submit '+r.res+' '+(r.err||[]).join()); roleSync(U);
+  const chk=tag=>{ const C=gplDefault(U); ok(C.rot[4]===y,tag+': SP5 '+C.rot+' want '+y); ok(!C.rot.includes(x)&&[C.pen.cl,...C.pen.su,...C.pen.mr,...C.pen.mu,C.pen.lr].includes(x),tag+': old SP5 not in pen '+JSON.stringify(C.pen)); ok(!gpChanged(C,U).size,tag+': still shows change '+[...gpChanged(C,U)]); };
+  chk('agree'); ok(__rngCalls()===r0&&__rngState()===s0,'main RNG');
+  ok(depth(U).sp.map(p=>p.id).join()===gpNat(U).rot.join(),'preseason games keep the manager rotation (review 12-06 #5)');
+  G.gplan=JSON.parse(JSON.stringify(G.gplan)); chk('reload');
+  const day0=G.day; advance('day'); ok(G.day===day0+1&&G.gplan,'day step '+day0+'->'+G.day); chk('next day');
+  G.day=G.cal.open; roleSync(U); chk('opening day'); ok(depth(U).sp[4].id===y,'opening-day depth SP5 '+depth(U).sp.map(p=>p.id)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
