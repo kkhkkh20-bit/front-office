@@ -47,7 +47,7 @@ function foreignView(){
   const nMine=(G.fmarket||[]).filter(id=>{ const q=G.players[id]; return q&&q.team==null&&(q.foreign==='아시아')===asia&&fMineFind(q); }).length;
   const fchips=[['all','전체'],...(!asia?[['p','투수'],['b','타자']]:[]),...regs.map(r=>[r,IREG[r].l]),...(nMine?[['mine',`우리 발굴 ${nMine}`]]:[])];
   const fbar=side=>filterBar({id:'foreign',quick:fmOn()?2:0,cls:'fo-fbar',side,groups:[{l:'구분',a:'ffset',vp:'r:',cur:ff.r,def:'all',opts:fchips},{l:'포지션',k:'ffpos',cur:ff.pp||'all',def:'all',opts:FFOC.map(([k,l])=>[k,k==='all'?'모든 포지션':l])},{l:'정렬',a:'ffset',vp:'s:',cur:ff.s,def:'rk',nochip:true,opts:[['rk','예상 능력순'],['stat','지난 리그 기록순'],['ask','연봉 낮은순'],['age','어린 순']]}]});
-  if(fmOn())return foreignFM({asia,yb,as,tot,capT,mid,open,ff,regs,used,max,market,fchips,rule,fbar});
+  if(fmOn())return scDraftBar()+scDraftView(()=>foreignFM({asia,yb,as,tot,capT,mid,open,ff,regs,used,max,market,fchips,rule,fbar}));
   const full=asia?as.length>=1:yb.length>=3; const ft=inTabs('fview',[['center','스카우트 센터'],['market',`후보 ${market.length}`],['mine',`우리 선수 ${asia?as.length+'/1':yb.length+'/'+fMaxYB(G.user)}`],['watch','관찰 명단'],['net','스카우트망'],['rule','규정']],full?'mine':'market');
   const mineS=`<section class="card"><div class="row between"><h2 class="sec">우리 ${asia?'아시아쿼터':'외국인 선수'}</h2><span class="small muted">${asia?as.length+'/1':yb.length+'/'+fMaxYB(G.user)}</span></div>${mine?`<div class="tgrid">${mine}</div>`:'<p class="small muted">아직 없습니다.</p>'}</section>`;
   const PG=pager('fm'+(asia?'a':'')+ff.r+ff.s,cards,cardPageSize());
@@ -78,7 +78,7 @@ function intlEffectText(r){
 function scNetStateLine(){
   return `${scNetYear()}시즌 확정 · ${scNetWinter()?'다음 시즌 단계 선택 가능':'올리기만 가능 · 11~12월에 다음 시즌 조정'}`;
 }
-function intlView(){
+function intlViewBody(){
   const tot=scNetSeasonCost(G.user,scNetYear())??intlCost();
   const cnt=r=>(G.fmarket||[]).filter(id=>G.players[id]&&G.players[id].team==null&&origOf(G.players[id])===r).length;
   const card=r=>{ const lv=intlLv(r), nv=intlNet(r); return `<div class="tcard" style="cursor:default"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start;gap:8px"><div style="min-width:0"><b style="font-size:16px">${IREG[r].l}</b><div class="small muted">${IREG[r].lg} · ${IREG[r].asia?'아시아쿼터':'외국인'} 후보</div></div><span class="pill net${lv}" style="flex:none">${INET[lv].l}</span></div>
@@ -167,3 +167,5 @@ function fRows(market,open,mid){ if(!market.length)return '<p class="small muted
       <span class="fr-act"><button class="btn small fo-watch${fwatchIntent(p.id)?' on':''}" data-a="fwatch" data-v="${p.id}" aria-pressed="${fwatchIntent(p.id)}">${fwatchOn(p.id)?'관찰 중':fwatchIntent(p.id)?'이전 대기':'관찰'}</button>${!open?'':err||repl?`<button class="btn small" data-a="negOpen" data-v="fm:${p.id}" ${repl||!foRefuse(err)?'disabled':''} title="${esc(repl?'교체 횟수 소진':err)}">${repl?'교체 소진':esc(fErrShort(err))}</button>`:`<button class="btn small primary" data-a="negOpen" data-v="fm:${p.id}">협상</button>`}</span>
       <span class="fr-rec">${aqTyPill(p)?aqTyPill(p)+' ':''}<b>${Math.round(mvAdj(p.ask)/USD)}만$</b>${n?` · <span class="${n>=2?'bad':''}">관심 ${n}구단</span>`:''}${fRumorN(p,G.user)?' · <span class="warn">다른 구단 관찰</span>':''}${p.fkbo?` · ${esc(fKboTxt(p))}`:''}${p.fopt?` · 옵트아웃 ${dmd(p.fopt)}`:''} · ${foreignMarketClub(p)}${foreignCareerSum(p)?` · <span class="foreign-career-sum">${esc(foreignCareerSum(p))}</span>`:''} · ${h?.sim?'누적 · ':''}${lineTxt(h,p.isP)}${p.mlbG?` · 빅리그 ${p.mlbG}경기`:''}${aRiskPill(p)?' '+aRiskPill(p):''}${glassPill(p)?' '+glassPill(p):''}${p.flaw?` <span class="pill bad">${FFLAW[p.flaw]}</span>`:''}${fAdaptPill(p,rp)?' '+fAdaptPill(p,rp):''}</span></div>`; }; /* 12-11: flaw tag (as on PC rows and cards) + scout-known adaptation */
   return `${open?'':'<p class="small muted fr-off">영입 기간 아님(12월~8월 15일) · 관찰하면 조사가 쌓입니다</p>'}<div class="fr-list">${market.map(row).join('')}</div>`; }
+
+function intlView(){return scDraftBar()+scDraftView(intlViewBody);}
