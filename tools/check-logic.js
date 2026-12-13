@@ -13872,7 +13872,7 @@ T('[스카우트팀장 위임 12-01] 팀장은 현지 계약 스카우트를 옮
   ok(!scoutPlan().some(x=>x.s.id===loc.id),'팀장 배치안에 현지 스카우트 없음');
   const keep=G.day; G.day=dnum(G.year,11,20); G.scoutAuto=true; scoutPlanApply(true); const us=G.scouts.filter(x=>!x.nat&&x.role==='intl'&&x.region==='us'); ok(us.length>=1,'겨울에는 미국에 보낸다'); ok(us.every(x=>x.lg&&(x.half==='E'||x.half==='W')),'리그·동서를 정해 준다: '+us.map(x=>x.lg+':'+x.half));
   ok(!us.some(x=>x.lg===sbLg(loc)&&x.half===loc.half),'이미 맡은 곳과 겹치지 않게'); ok(loc.role==='intl'&&loc.region==='us'&&loc.half==='E','현지 스카우트는 그대로');
-  const s=us[0]; assignScout(s.id,'am',REG[0]); ok(s.lg==null&&s.half==null,'국내로 옮기면 리그·동서 표시 지움'); G.day=keep;
+  const s=us[0]; if(s.moveD!=null)G.day=s.moveD+SC_REASSIGN_DAYS; /* 29eb8170 (12-12): a scout just placed stays SC_REASSIGN_DAYS before the next move; old: moved on the same day -> new: move once the lock ends */ ok(!assignScout(s.id,'am',REG[0])&&s.role==='am'&&s.region===REG[0],'잠금이 풀린 뒤 국내로 옮김'); ok(s.lg==null&&s.half==null,'국내로 옮기면 리그·동서 표시 지움'); G.day=keep;
 });
 /* ---- 12-02 verification pass: rule tests for the review fixes made on top of the 12-01 features (terr pick numbering, council abstention, school-director credit farming, agency cash check, overseas catch-up, east/west flip) ---- */
 T('[검증 12-02 1차 지명 순번] 시행 중이면 연고 권역이 있는 구단마다 1차 지명 1번이 1라운드 앞에 오고, 첫 지명 안내는 1라운드부터. 끝까지 돌려도 연고 후보만 뽑히고 전체 순번이 겹치지 않는다',()=>{ const L=revPool();
