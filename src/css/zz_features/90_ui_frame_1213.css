@@ -161,3 +161,18 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app table.rt td.rtc-name .pn{display:flex;align-items:center;gap:6px;min-width:0}
 #app .roster-list table.rt td.rtc-name .pn:not(#_){min-width:100px;max-width:132px}
 #app table.rt td.rtc-name .rt-player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Standings (owner 12-13, FM): postseason zone = faint row tint + tiny letter (K/P/J/W); form = small 승/패/무 cells. Bars elsewhere keep no text. */
+#app .fx-form i{font-size:0;color:transparent}
+#app :is(.fx-st,.stt) .fx-form{height:auto;align-items:center;gap:1px;white-space:nowrap}
+#app :is(.fx-st,.stt) .fx-form i:not(#_){width:calc(var(--h-icon) - 3px);height:var(--h-icon);line-height:var(--h-icon);font-size:calc(var(--fs-ctl) - 2px);letter-spacing:-.05em;font-style:normal;font-weight:700;color:#fff;text-align:center;border-radius:var(--r-sm);background:var(--sf2,#2b3744)}
+#app :is(.fx-st,.stt) .fx-form i.w:not(#_){background:color-mix(in srgb,var(--good) 70%,#000)}
+#app :is(.fx-st,.stt) .fx-form i.l:not(#_){background:color-mix(in srgb,var(--bad) 70%,#000)}
+#app :is(.fx-st,.stt) .fx-form i.t:not(#_){color:var(--ink,#e6edf3)}
+#app :is(.fx-st,.stt) tr.stz1>td{background-color:rgba(84,170,120,.17)}
+#app :is(.fx-st,.stt) tr.stz2>td{background-color:rgba(84,170,120,.12)}
+#app :is(.fx-st,.stt) tr.stz3>td{background-color:rgba(84,170,120,.09)}
+#app :is(.fx-st,.stt) tr.stz4>td{background-color:rgba(84,170,120,.06)}
+#app :is(.fx-st,.stt) tr.cut>td{border-top:0}
+#app .fx-st :is(th,td).stz-l{width:14px;padding-left:4px!important;padding-right:0!important;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4);text-align:left}
+#app .stt i.stz-l{display:inline-block;width:12px;font-style:normal;font-size:var(--fs-ctl);font-weight:700;color:var(--muted,#93a3b4)}
