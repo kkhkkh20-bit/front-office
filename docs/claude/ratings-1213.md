@@ -32,22 +32,26 @@ Dropped: catcher framing (fixed ABS zone; nothing to act on).
 The pitch engine (46e) runs only for selected batters (plate preference / play styles) or with the flag; the PA-level
 matchup always applies.
 
-## Balance (1군 regular season, 6 seeds x 3 seasons, pooled; `tools/ratings-balance-1213.cjs 3 <seed> 1`)
+## Balance (1군 regular season, 6 seeds x 3 seasons pooled; main = origin/main after the two-way merge; `tools/ratings-balance-1213.cjs 3 <seed> 1`)
 | | main | branch | diff |
 |---|---|---|---|
-| AVG | .2661 | .2681 | +0.75% |
-| OBP | .3392 | .3416 | +0.71% |
-| SLG | .4053 | .4061 | +0.19% |
-| ERA | 4.407 | 4.457 | +1.15% |
-| K% | 20.52 | 20.10 | -2.06% |
-| BB% | 8.91 | 8.99 | +0.87% |
-| HR/G | .940 | .921 | -2.07% |
-| SB/G | .553 | .596 | +7.72% |
-| E/G | .654 | .659 | +0.73% |
-| R/G | 4.752 | 4.809 | +1.22% |
+| AVG | .2662 | .2673 | +0.41% |
+| OBP | .3392 | .3401 | +0.28% |
+| SLG | .4055 | .4073 | +0.45% |
+| ERA | 4.412 | 4.459 | +1.06% |
+| K% | 20.56 | 20.50 | -0.30% |
+| BB% | 8.91 | 8.89 | -0.13% |
+| HR/G | .941 | .933 | -0.83% |
+| SB/G | .551 | .559 | +1.55% |
+| E/G | .658 | .665 | +0.96% |
+| R/G | 4.756 | 4.810 | +1.14% |
 
-SB: not the steal mechanics. Same opening-day save run 100 days in both engines (2 RNG seeds): attempts/G main
-1.387/1.334 vs branch 1.315/1.329, success .738/.722 vs .748/.752. Ablations (quick delivery off, matchup off, PE shape
-off) keep the multi-season SB gap; all-off equals main exactly. The gap comes from AI preseason roster choices
-(foreign market) reading the new values: e.g. seed 33 single-team attempts 36 -> 91 with the same manager.
-K%: the matchup term (PA mean -0.008, sd 1.6) lowers K% by ~0.4pp through convexity (matchup-off run: 20.80 vs 20.18).
+Per-seed spread is about ±4% (seed-to-seed noise; single-team steal attempts swing with roster/plan changes).
+An earlier build leaked the new values into new-game setup outside buildWorld (overseas lines, world players): SB was
++7.7% and K% -2.1%. Fixed by RT2_OFF around newGame / worldForPick / UI startGo.
+
+## Same-output
+newGame stage equals main (seeds 11/22/33). First difference: foundingDraft. fdStart opens the foreign market and
+newForeign simulates each candidate's past lines with simBat, which now reads the BABIP/avoid-K split, so the lines
+and the main R() call count (more/fewer branches inside the same call sites) change from there. No R() call site
+was added or removed.
