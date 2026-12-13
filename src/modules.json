@@ -141,6 +141,7 @@
       "src/engine/staff/36_relations.js",
       "src/engine/finance/37_stadium.js",
       "src/engine/finance/37b_stadium_expand.js",
+      "src/engine/finance/37c_fan30.js",
       "src/engine/contracts/38_poach_fagrade.js",
       "src/engine/development/39_facilities.js",
       "src/engine/staff/40_analysts.js",
