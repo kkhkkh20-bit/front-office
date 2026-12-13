@@ -345,18 +345,18 @@ function renderSheet0(){
   const rp=scoutReport(p); const h=curLine(p); const per=period();
   const isFA=G.fa&&G.fa.open&&!G.fa.closed&&G.fa.pool.includes(p.id)&&p.team==null;
   const isFM=p.foreign&&p.team==null&&(G.fmarket||[]).includes(p.id);
-  const d=G.draft; const canPick=p.prospect&&d&&!d.done&&d.picks[d.cur].tid===G.user;
+  const d=G.draft; const canPick=p.prospect&&d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user;
   let actions='';
   if(canPick)actions=`<button class="btn primary block" data-a="pick" data-v="${p.id}">${dpkTxt(d.picks[d.cur])}로 지명 · 계약금 약 ${money(bonusOf(d.picks[d.cur].rd,d.picks[d.cur].no,p))}</button>`;
   if(p.fdPool&&G.fd&&!G.fd.done){ const fk=G.fd.picks[G.fd.cur]; actions=`<div class="row" style="gap:6px">${G.fd.open===false?`<button class="btn primary" style="flex:1" data-a="fdOpen">드래프트 시작하기 · 시작해야 지명할 수 있습니다</button>`:fk&&fk.tid===G.user&&fdManDone()?`<button class="btn" style="flex:1" disabled>${G.fd.man}라운드 직접 지명을 마쳤습니다 · 상황판에서 선택</button>`:fk&&fk.tid===G.user?`<button class="btn primary" style="flex:1" data-a="fdPick" data-v="${p.id}">${fk.rd}라운드 ${fk.no}번째로 지명</button>`:fk?`<button class="btn" style="flex:1" disabled>지금은 ${esc(tshort(fk.tid))} 차례입니다</button>`:''}<button class="btn" data-a="star" data-v="${p.id}" aria-pressed="${(G.shortlist||[]).includes(p.id)}" title="${(G.shortlist||[]).includes(p.id)?'누르면 관심을 해제합니다':'관심 선수로 표시'}">${(G.shortlist||[]).includes(p.id)?'★ 관심':'☆ 관심'}</button></div>`; }
   if(isFA)actions=''; /* 협상은 위쪽 '협상 창 열기'에서 */
   if(isFM){ const err=foreignOpen()?foreignCheck(G.user,p):'지금은 외국인 선수를 영입할 수 없습니다.'; const mid=per==='season'; const repl=mid&&fReplLeft(G.user,p.foreign)<=0;
     actions=''; }
-  if(p.team!=null&&p.team!==G.user&&!p.foreign&&!(p.joinY>G.year)){ actions=tradeOpen()?`<button class="btn block" data-a="toTrade" data-v="${p.id}">트레이드 협상</button>`:'<p class="small muted">트레이드 기간이 아닙니다.</p>'; }
+  if(p.team!=null&&(p.team!==G.user||G.unemp)&&!p.foreign&&!(p.joinY>G.year)){ actions=G.unemp?'':tradeOpen()?`<button class="btn block" data-a="toTrade" data-v="${p.id}">트레이드 협상</button>`:'<p class="small muted">트레이드 기간이 아닙니다.</p>'; }
   if(isFree(p)&&!p.wv){ const why=G.unemp?'구단을 맡고 있지 않습니다.':freeWhy(p,G.user);
     actions=`<button class="btn primary block" data-a="signFree" data-v="${p.id}" ${why?'disabled':''}>무적 선수 계약 · 1년 연 ${money(freeAsk(p))}</button>${why?`<p class="small muted">${why}</p>`:''}`; } /* 선수 카드에서도 바로 계약(전에는 FA 화면 목록에서만 가능) */
   if(isFM)actions+=`<div class="row"><button class="btn" data-a="fwatch" data-v="${p.id}">${fwatchIntent(p.id)?'관찰 명단에서 빼기':'대체 후보 관찰 명단에 올리기'}</button>${fwatchOn(p.id)?`<span class="small muted">스카우트 현장 관찰 ${fwatchK(p.id)}% · 스카우트 단독 오차 약 ±${dvSd(rp.cur,rp.sd)} · 기록을 합친 최종 범위 ${(f=>f.mid!=null?`${f.lo}~${f.hi}`:'-')(fScout(p,rp))}(판단에는 이 범위)</span>`:''}</div>${UI.fwMsg?`<p class="small muted">${esc(UI.fwMsg)}</p>`:''}`;
-  if(p.team===G.user&&!(p.joinY>G.year)){
+  if(p.team===G.user&&!G.unemp&&!(p.joinY>G.year)){
     const parts=[];
     parts.push(entryForm(p));
     if(p.team===G.user&&!p.foreign&&(p.svc||0)>=7&&G.rolled===G.year&&!ovsBeen(p)&&!(G.posting||[]).some(x=>x.pid===p.id&&x.y===G.year&&!x.void))parts.push(`<section class="card"><div class="eyebrow">해외 진출 · 포스팅</div><p class="small">서비스 ${p.svc}년 · 빅리그 의지 ${mlbOf(p)}. 신청하면 결과 발표일에 미국·일본 프로야구 구단 제안이 오고, 계약하면 포스팅 비용을 받고 선수는 떠납니다.</p><p class="small"><b>${esc(postEstTxt(postEst(p)))}</b>${hiI('미국 스카우트가 보는 능력과 나이로 낸 범위입니다. 다른 구단도 같은 예상을 보고 포스팅을 정합니다. 실제 결과는 범위를 벗어날 수 있습니다.')}</p><button class="btn small" data-a="postGM" data-v="${p.id}">포스팅 신청</button></section>`); /* 단장이 먼저 보내기(카페 문의 11-07) */
@@ -377,7 +377,7 @@ function renderSheet0(){
   const statAction=label=>{ const k=({OPS:'ops',WAR:'war','wRC+':'wrc',타율:'avg',홈런:'hr',타점:'rbi',ERA:'era',이닝:'ip',탈삼진:'so',세이브:'sv',홀드:'hld',승:'w'})[label]; return k?` data-a="recGo" data-v="${p.isP?'pit':'bat'}:${k}" role="button" tabindex="0" title="리그 순위 보기"`:''; };
   const where=p.prospect?`드래프트 대상 · ${p.region}`:p.fdPool?`창단 드래프트 후보${p.fdFrom!=null?` · 전 ${tshort(p.fdFrom)}`:''}`:p.foreign&&p.team==null?`외국인 영입 후보 · ${p.nat}`:p.joinY>G.year?`${tname(p.team)} 입단 예정`:tname(p.team??p.faFrom);
   const pt=p.team!=null?team(p.team):null; const pst=pt?`--pt:${tpal(pt)[2]};--pt2:${tpal(pt)[3]}`:'';
-  const ownP=p.team===G.user&&!(p.joinY>G.year); const st=careerStory(p);
+  const ownP=p.team===G.user&&!G.unemp&&!(p.joinY>G.year); /* cafe 12-13: an out-of-work GM (HS director included) has no pro-club authority */ const st=careerStory(p);
   const hasM=ownP;
   const tabs=[['abil','능력'],...(hasM?[['sit','상황판'],['dev','육성']]:[]),...(!p.fdPool?[['report','보고서']]:[]),['rec','기록'],...(!p.prospect&&!p.fdPool?[['inj','부상']]:[]),...(!p.prospect&&!p.fdPool&&bxYears(p).length?[['bip','타구 분석']]:[]),...(!p.prospect&&!p.fdPool&&!isFM?[['analysis','분석']]:[]),...(st||!p.prospect&&!p.fdPool?[['story','역사']]:[]),...(!p.fdPool?[['bio','일대기']]:[]),...(hasM?[['mgmt','계약']]:[])] /* owner 11-30: 성격·관계 moved to 상황판 (FM overview), this tab is the contract only */; /* owner 11-27: 상황판 tab = squad status board (39f_squad_status) */ /* owner 11-27: 보고서·역사(경력)·일대기 tabs, 계약 frame first in 계약·관계 */ /* 능력(정보) 다음에 육성(보직·훈련·전환·연수) */
   let T=UI.ptab||'abil'; if(!tabs.some(t=>t[0]===T))T='abil'; UI.ptab=T;
@@ -391,7 +391,7 @@ function renderSheet0(){
    ${keyBar(p,rp,isFA,isFM)}${posValLine(p,rp)}${playerReadout(p,rp)}
    <div class="row">${p.fdPool||fdHideNow(p)?'':`<span class="pill acc">${esc(rp.arch)}</span>`}${rp.role&&!p.fdPool&&!fdHideNow(p)?`<span class="pill">${p.foreign?'올해 예상':'장래'} ${esc(potRoleTxt(p,rp))}</span>`:''}${franTag(p)}${status}${sq3}</div>
    ${quickActs(p)}
-   ${isFA?negDoor('fa',p):isFM?negDoor('fm',p):p.team===G.user&&p.foreign&&G.contract&&!G.contract.done&&G.contract.foreignEnd.includes(p.id)&&!G.contract.foreignDrop.includes(p.id)?negDoor('fre',p):p.team===G.user&&!G.unemp&&p.draft&&p.joinY>G.year?negDoor('roo',p):''}
+   ${G.unemp?'':isFA?negDoor('fa',p):isFM?negDoor('fm',p):p.team===G.user&&p.foreign&&G.contract&&!G.contract.done&&G.contract.foreignEnd.includes(p.id)&&!G.contract.foreignDrop.includes(p.id)?negDoor('fre',p):p.team===G.user&&!G.unemp&&p.draft&&p.joinY>G.year?negDoor('roo',p):''}
 `}
    ${tabBar}${ownP&&T==='abil'?playerStateStrip(p):''}
    ${fullProfile?'</div>':''}

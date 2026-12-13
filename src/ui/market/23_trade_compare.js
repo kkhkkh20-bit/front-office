@@ -50,9 +50,9 @@ function ysQuickItem(p){ if(!p||p.foreign||p.joinY>G.year)return null; let why='
   return {a:'ysQuick',v:p.id,l:'육성선수로 전환',off:!!why,title:why||'정식 로스터 밖 육성선수로 돌립니다.'}; }
 function quickActs(p){
   const d=G.draft;
-  if(p.prospect){ const b=[]; if(d&&!d.done&&d.picks[d.cur].tid===G.user)b.push(`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
+  if(p.prospect){ const b=[]; if(d&&!d.done&&!G.unemp&&d.picks[d.cur].tid===G.user)b.push(`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
   let main=null; const M=[];
-  if(p.team===G.user&&!(p.joinY>G.year)){
+  if(p.team===G.user&&!G.unemp&&!(p.joinY>G.year)){ /* cafe 12-13: no pro-club authority while out of a job (HS director included) */
     const talk={a:'jump',v:'bond',l:'면담'}, ext=canExtend(p)?{a:'jump',v:'ext',l:'연장 협상'}:null;
     const tmp=p.foreign==='용병'&&typeof fTmpErr==='function'&&!fTmpErr(G.user,p)?{a:'fTmpStart',v:p.id,l:'부상 대체 외국인 고르기'}:null; /* 6주 이상 다친 외국인 화면에서 바로(카페 피드백 11-08) */
     main=tmp||(ext&&extSoon(p)?ext:talk);
