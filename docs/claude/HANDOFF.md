@@ -616,3 +616,15 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - First QC merge `f2cee0f0e` was verified on remote main. [QC log](qc-1213.md).
 - After the column editor merge, even listing rules failed with a syntax error. The new column scenario and an obsolete copy of the runner had landed inside the serial execution path. Kept the entire column scenario above the closing line of `const scenarios` and restored the working runner tail from `02977b7a0`. Fixed the obsolete insertion instructions in AGENTS.md.
 - Verified the syntax failure on `ec2b4e593`, then passed `node --check tools/check-logic.js`, the six command/shard tests, and a list comparison against all 4,774 previous registrations in order plus the new column case. No game source changed in this repair.
+
+## 2026-12-13 · codex-qc-1213 through 26a3a1957 on adb9d41a7
+- [QC history, reproduction and checks](qc-1213.md). Three-way help now matches the season trade hold. Approval mail retains the press grade and fan comments. Removed a duplicate in the toast. Repaired portrait fixtures, packaged-site startup, three-way selection and receipt checks.
+- Static, world/RNG, trade hold and sanity rules, the three long-career checks, column and at-bat checks, packaged WebGL retry, trade UI at 1920/1366/390 and Node 244/244 passed. Full-suite results and public release status are separate checks.
+
+## 2026-12-13 · codex-qc-1213 through 0127d11de
+- [Reproduction and verification history](qc-1213.md). `3652e8855` fixed truncated rule lists piped to other commands. The seven runner tests passed and all 4,784 names at that revision matched the file output.
+- `7cad9f8f9` cleared obsolete profile-table number conflicts and club color errors. Verified before/after typing and undo in Chromium. New roster, patch and ratings changes are included through `69fbc64a2`. See the last checkpoint in the QC log for the final revision and results.
+
+## 2026-12-13 · codex-qc-1213 · floating editor isolation
+- `72f34fef2` stops an unapplied name in one slot from being applied to the same player ID in a different save. Editor windows and menus also close on title or a locked screen. In-game navigation keeps the draft. Reproduced before the fix on desktop. Verified after at 1366 and 390 with disposable slots. [QC history](qc-1213.md).
+- Earlier integration on `edc84bd11` passed static, world/RNG, cold first winter, 40 migration checks, four roster editor and three detailed rating cases, both roster screen sizes, save tabs and all 252 unit tests. See the latest checkpoint for later branches and publication.

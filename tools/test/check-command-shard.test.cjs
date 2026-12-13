@@ -38,6 +38,25 @@ test('selected children receive exact args/env and propagate nonzero status; ski
  assert.equal(run(args,{env:{...env,CHECK_BROWSER_SHARD:(owner%6+1)+'/6'},spawn:()=>assert.fail('skipped child spawned'),log:()=>{}}),0);
  assert.throws(()=>run(args,{env,spawn:()=>({error:Error('spawn failed')}),log:()=>{}}),/spawn failed/);
 });
+function selectRules(context){
+ const source=fs.readFileSync(path.join(root,'tools/check-logic.js'),'utf8');
+ const begin=source.indexOf('const shard=process.env.RULE_SHARD;'),end=source.indexOf('let fail=0;',begin);
+ assert.ok(begin>=0&&end>begin);
+ // Same function boundary as main(). A list-only request must return before running tests.
+ return require('node:vm').runInNewContext('(()=>{'+source.slice(begin,end)+';return "execute";})()',context);
+}
+test('listing a long rule shard returns normally so piped output can drain',()=>{
+ const names=Array.from({length:4800},(_,i)=>'규칙 '+i+' '+('가나다라마바사'.repeat(8)));
+ const output=[];
+ const next=selectRules({
+   results:names.map(name=>({name})),
+   process:{env:{RULE_SHARD:'1/1',RULE_SHARD_LIST:'1'},exit:()=>assert.fail('forced exit can truncate a pending stdout write')},
+   console:{log:line=>output.push(line)}
+ });
+ assert.equal(next,undefined,'list-only mode must stop before rule execution');
+ assert.equal(output.length,1);
+ assert.equal(output[0],names.join('\n'));
+});
 // 93e470552: hosted CI matrix → local shell + rule runner, with the same 6/32 shard coverage.
 test('local full checks propagate failures and rule shards cover the entire list exactly once',()=>{
  const shell=fs.readFileSync(path.join(root,'tools/check.sh'),'utf8');
@@ -48,9 +67,8 @@ test('local full checks propagate failures and rule shards cover the entire list
  const matrix=Array.from({length:32},(_,i)=>i+1);
  // Execute the actual rule selector, including an uneven final group, rather
  // than reproducing its arithmetic in the test. All inputs must run once.
- const source=fs.readFileSync(path.join(root,'tools/check-logic.js'),'utf8'),begin=source.indexOf('const shard=process.env.RULE_SHARD;'),end=source.indexOf('let fail=0;',begin);
- assert.ok(begin>=0&&end>begin);const selected=[];
- for(const shard of matrix){const context={results:Array.from({length:2049},(_,i)=>i),process:{env:{RULE_SHARD:shard+'/32'},exit:()=>assert.fail('valid rule shard rejected')},console:{log:()=>{}}};require('node:vm').runInNewContext(source.slice(begin,end),context);selected.push(...context.results);}
+ const selected=[];
+ for(const shard of matrix){const context={results:Array.from({length:2049},(_,i)=>i),process:{env:{RULE_SHARD:shard+'/32'},exit:()=>assert.fail('valid rule shard rejected')},console:{log:()=>{}}};assert.equal(selectRules(context),'execute');selected.push(...context.results);}
  assert.deepEqual(selected.sort((a,b)=>a-b),Array.from({length:2049},(_,i)=>i));
 });
 
