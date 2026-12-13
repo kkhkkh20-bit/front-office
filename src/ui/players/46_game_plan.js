@@ -81,20 +81,19 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const chip=x=>`<em class="gp-chip k-${chipC(x)}">${esc(x)}</em>`;
   const fitV=(p,pos)=>pos==='DH'?null:p.pos===pos?100:Math.round((pexpOf(p)||{})[pos]||0);
   const stars=v=>{ if(v==null)return '<i class="gp-st">지명타자</i>'; const n=Math.max(0,Math.min(5,Math.round(v/20))); return `<i class="gp-st ${v>=80?'good':v>=50?'warn':'bad'}" title="숙련 ${v}">${'★'.repeat(n)}${'☆'.repeat(5-n)}</i>`; };
-  const arrow=p=>{ const c=typeof condOf==='function'?condOf(p):0; return c>=2?'<em class="gp-cd up" title="컨디션 좋음">↑</em>':c<=-2?'<em class="gp-cd dn" title="컨디션 나쁨">↓</em>':'<em class="gp-cd" title="컨디션 보통">→</em>'; };
   const fatD=p=>(p.fat||0)>=50?`<em class="gp-fat ${(p.fat||0)>=80?'bad':'warn'}" title="피로 ${Math.round(p.fat)}"></em>`:'';
-  const arrowT=p=>{ const c=typeof condOf==='function'?condOf(p):0; return c>=2?'<em class="gp-cd up" title="컨디션 좋음">↑</em>':c<=-2?'<em class="gp-cd dn" title="컨디션 나쁨">↓</em>':''; };
+  const arrowT=p=>condChip(p,'gp-cd');
   const card=(p,chips,sub,ring)=>`<span class="gp-fc${ring?' r-'+ring:''}">${avImg(p)}<span class="gp-chips">${chips||''}</span>${fatD(p)}${arrowT(p)}${healthy(p)?'':'<em class="gp-inj" title="부상">부상</em>'}</span><b>${esc(p.name)}</b>`;
   const fitR=(p,pos)=>{ const v=fitV(p,pos); return v==null?'':v>=80?'good':v>=50?'warn':'bad'; };
   const emptyF=l=>`<span class="gp-fc gp-ec"></span><b>${esc(l)}</b>`;
   /* 12-07 v3 (owner): reuse the stadium lineup board (58_lineup_field lfCard/lineupField, the Golden Glove look) — glass cards, team-color strip, face frame; drag/tap attributes ride on x.btn */
   const tcol=typeof cTeamCol==='function'?cTeamCol(tid):'#c33';
   const btnA=(t,lab,fit)=>`data-a="gpTap" data-v="${t}" data-gpd="${t}" data-gpt="${t}" aria-label="${esc(lab)}"${selT===t?' data-gst="sel"':selT&&gpFits(selT,t)?' data-gst="tgt"':''}${fit?` data-fit="${fit}"`:''}${UI.advRun?' disabled':''}`;
-  /* 12-07 v4 (owner "그대로 따라해도 이쁘겠구만"): FM24 tactics card — bust cutout (no frame), two-tone role bar (this slot | natural spot), star row, name strip; pink circle = condition */
+  /* Both the lineup card and player list use the same condition indicator. */
   const KG=x=>x==='C'?'c':['1B','2B','3B','SS'].includes(x)?'if':['LF','CF','RF'].includes(x)?'of':x==='DH'?'dh':x;
   const starH=v=>{ const n=Math.max(0,Math.min(10,Math.round((v||0)*2))); let h=''; for(let i=0;i<5;i++)h+=n>=2*i+2?'<i class="on">★</i>':n===2*i+1?'<i class="hf">★</i>':'<i>★</i>'; return `<span class="fmc-st" title="${(n/2).toFixed(1)}">${h}</span>`; };
   const abS=p=>{ const d=+dv(ovr(p)); return isFinite(d)?(d-20)/8:2.5; };
-  const condI=p=>{ const c=typeof condOf==='function'?condOf(p):0; return c>=2?'<em class="fmc-cd" title="컨디션 좋음">↑</em>':c<=-2?'<em class="fmc-cd dn" title="컨디션 나쁨">↓</em>':''; };
+  const condI=p=>condChip(p,'fmc-cd');
   const barH=b=>`<span class="fmc-bar"><i class="k-${b[1]}">${esc(b[0])}</i><i class="k-${b[3]}">${esc(b[2])}</i></span>`;
   /* 12-07 v5: while the photo sheet is still loading avImg gives the grey silhouette (F6WAIT); show the generated face instead (same path as G.f6off, photos off). data-face-view stays, so faceViewRefresh swaps in the photo when it arrives */
   const faceH=p=>{ const h=avImg(p,true); if(typeof F6WAIT==='undefined'||!h.includes(F6WAIT))return h; let u=''; const o=G.f6off; try{ G.f6off=true; u=faceSVG(p)||''; }catch(e){ u=''; } finally{ G.f6off=o; } return u&&u!==F6WAIT?h.replace(F6WAIT,u).replace('<img ','<img data-face-alt="1" '):'<span class="fmc-sil"></span>'; };
@@ -308,8 +307,8 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
     case 'slot': return `<span class="gt-b g-${r.sl?r.sl.g:'no'}" title="${grpOf(r)}">${r.sl?esc(r.sl.s):act.has(p.id)?'-':'2군'}</span>`;
     case 'name': return `<button type="button" class="lnk gt-pf" data-a="player" data-v="${p.id}" title="프로필 보기">${esc(p.name)}</button>${healthy(p)?'':' <em class="gt-inj">부상</em>'}${act.has(p.id)&&mgWhy(p.id)?` <em class="gt-mg" title="${esc(m.name)} 감독: ${esc(mgWhy(p.id))}">감</em>`:''}`;
     case 'pos': return esc(posL(p)); case 'bt': return esc(p.bt||''); case 'th': return p.th==='좌'?'좌':'우';
-    case 'ovr': return String(Math.round(r.ovr));
-    case 'cond': return `<span class="gt-c ${r.cond>=2?'up':r.cond<=-2?'dn':''}">${r.cond>=2?'↑':r.cond<=-2?'↓':'→'} ${r.cond>0?'+':''}${r.cond}</span>`;
+    case 'ovr': return rchip(r.ovr);
+    case 'cond': return playerStateIcon(p,'cond');
     case 'fat': return `<span title="${esc(fatigueTip(p))}" class="${r.fat>=80?'bad':r.fat>=50?'warn':''}">${Math.round(r.fat)}</span>`;
     case 'splitPA': return r.split?.pa??'-'; case 'splitOPS': return r.split?fmt3(r.split.ops):'-';
     case 'avg': return st.avg==null?'-':fmt3(st.avg); case 'obp': return st.obp==null?'-':fmt3(st.obp); case 'ops': return st.ops==null?'-':fmt3(st.ops);

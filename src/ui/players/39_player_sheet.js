@@ -279,6 +279,15 @@ function detailPageSync(el){
     const bar=document.createElement('nav');bar.className='detail-navigation';bar.setAttribute('aria-label','상세 화면 이동');
     bar.innerHTML=fmOn()&&[...document.querySelectorAll('#app [data-a="fmBack"]')].some(b=>b.getClientRects().length)?'':'<button class="btn small detail-back" data-a="detailBack">‹ 뒤로</button><span>이전 화면으로'+(touchDev()?'':' · Esc')+'</span>'; /* 12-06: the in-page back stays whenever the shell's own back button is not on screen (founding draft has its own top bar) */ /* owner 12-04: on PC the top-left ‹ (fmBack -> detailBack) goes back; the bar keeps only 이전/다음 and the card actions */
     if(!cast&&(sh.matches('.ps,.psh'))){const nav=relNav(peopleCurrent());if(nav){bar.classList.add('people-navigation');bar.insertAdjacentHTML('beforeend',nav);}}
+    if(!cast&&sh.matches('.pc2-sheet')&&sh.querySelector('.pc2-pair')){
+      const actions=sh.querySelector('.pc2-actions'),title=sh.querySelector('.sheet-head h2');
+      if(title&&actions){
+        bar.classList.add('pc2-nav');
+        const back=bar.querySelector('.detail-back');
+        if(back)bar.replaceChildren(back,actions);
+        else bar.append(title,actions);
+      }
+    }
     if(fmOn()&&sh.matches('.ps-pc')){
       /* Reuse the empty people toolbar. Move the controls, never clone tabs. */
       bar.classList.add('ps-controls');
@@ -351,7 +360,7 @@ function renderSheet0(){
   if(UI.cast&&UI.sheet==null&&!UI.menu){ const ex=el.querySelector('.cast'); if(!ex||ex.dataset.g!==String(UI.cast.g)){ el.innerHTML=castSheet(); castMount(); } return; }
   if(UI.cer&&UI.sheet==null&&!UI.menu){ el.innerHTML=cerSheet(); return; }
   if(UI.ivSh&&UI.sheet==null&&!UI.menu){ el.innerHTML=ivSheet(); return; }
-  if(UI.pcmpSh&&UI.sheet==null&&!UI.menu){ el.innerHTML=`<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1" role="dialog" aria-label="선수 비교"><div class="sheet-head"><h2 class="sec">선수 비교</h2><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>${pcmpView()}</div></div>`; return; }
+  if(UI.pcmpSh&&UI.sheet==null&&!UI.menu){ el.innerHTML=`<div class="scrim" data-a="closeSheet"><div class="sheet gut pc2-sheet" data-stop="1" role="dialog" aria-label="선수 비교"><div class="sheet-head"><h2 class="sec">선수 비교</h2><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>${pcmpView()}</div></div>`; return; }
   if(UI.cmpSh&&UI.sheet==null&&!UI.menu){ el.innerHTML=`<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1" role="dialog" aria-label="전력 비교"><div class="sheet-head"><h2 class="sec">전력 비교</h2><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>${cmpView()}</div></div>`; return; }
   if(UI.menu){ el.innerHTML=menuSheet(); return; }
   if(UI.teamSh!=null&&UI.sheet==null){ el.innerHTML=teamSheet(UI.teamSh); return; }

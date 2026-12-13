@@ -43,7 +43,7 @@
 #app .roster-list .rt-sort{padding:var(--space-1) var(--space-2)}
 
 @media(max-width:699px){
- :is(#app,#sheet) table.rt-slot{--rt-slot-w:42px;--rt-name:88px}
+ :is(#app,#sheet) table.rt-slot{--rt-slot-w:42px;--rt-name:80px}
 }
 @layer frame {
  :is(#app,#sheet) table.rt-slot .rt-player-name{
@@ -126,10 +126,9 @@
  :is(#app,#sheet) table.rt-slot .rc{min-width:var(--h-ctl)!important;padding-inline:0!important}
  :is(#app,#sheet) table.rt-slot .ptier{background:none!important;box-shadow:none!important}
  :is(#app,#sheet) table.rt-slot :is(.pst,.pst-fill){font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important}
- :is(#app,#sheet) table.rt-slot .p-state b{font-size:var(--fs-ctl)!important;line-height:1!important}
- :is(#app,#sheet) table.rt-slot .p-state-mor svg{width:var(--h-tag)!important;height:var(--h-tag)!important}
- :is(#app,#sheet) table.rt-slot .p-state-cond svg{width:var(--rt-face)!important;height:var(--rt-face)!important}
- :is(#app,#sheet) table.rt-slot .p-state-cond text{font-size:var(--fs-title)!important}
+ :is(#app,#sheet) table.rt-slot .p-state b{font-size:var(--fs-ctl)!important;font-weight:var(--state-weight)!important;line-height:1!important}
+ :is(#app,#sheet) table.rt-slot :is(.p-state-mor,.p-state-cond){gap:3px!important}
+ :is(#app,#sheet) table.rt-slot .p-state .state-glyph{width:var(--h-icon);height:var(--h-icon)}
  :is(#app,#sheet) table.rt-slot .p-state-fat{flex-direction:column!important;height:var(--rt-face)!important;gap:2px!important}
  :is(#app,#sheet) table.rt-slot .p-state-fat svg{width:var(--h-bar)!important;height:calc(var(--h-icon) / 3)!important}
  :is(#app,#sheet) table.rt-slot .rt-ext{
@@ -172,6 +171,10 @@
    #app .roster-list .roster-tools select[data-list-action=rscope]{min-width:0!important;width:78px!important}
  }
  @media(max-width:699px){
+   /* Fit fatigue after status and form on a 390px handset without
+      shrinking faces, the text size, or the space for an injury count. */
+   :is(#app,#sheet) table.rt-slot .p-state-fat{min-width:var(--h-bar)}
+   :is(#app,#sheet) table.rt-slot :is(th,td).rtc-no{width:var(--face-sm)!important;min-width:var(--face-sm)!important}
    :is(#app,#sheet) table.rt-slot .rt-sub{display:none!important}
    :is(#app,#sheet) table.rt-slot .rtc-pos{min-width:3em!important;width:auto!important}
    :is(#app,#sheet) table.rt-slot .rt-pos{max-width:none!important}
@@ -301,3 +304,16 @@
    #app main.content .roster-list .roster-actions .fbar-b{padding-inline:var(--space-1)!important}
  }
 }
+
+/* Comparison is optional. Preserve identity, columns and scroll ownership. */
+#app .roster-list>.rpair{
+  display:flex;align-items:center;flex:none;flex-wrap:nowrap;gap:var(--space-1);
+  margin:0;padding:var(--space-1);background:var(--fr-open);font-size:var(--fs-ctl);
+}
+#app .rpair-names{display:flex;align-items:center;gap:var(--space-1);flex:1;min-width:0}
+#app .rpair .rpair-item{display:inline-flex;align-items:center;min-width:0;gap:var(--space-1);color:var(--ink);background:var(--sf2)}
+#app .rpair-item>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .rpair>.btn{flex:none;white-space:nowrap}
+#app table.rt-slot tr.rpair-on>td{background:var(--info-bg)!important}
+#app table.rt-slot tr.rpair-on>.rtc-name{box-shadow:inset 3px 0 var(--info)}
+#app table.rt-slot tr.rpair-on .rt-player-name{color:var(--info)!important;font-weight:700}

@@ -5,7 +5,7 @@ Object.assign(A,{
   diagLevel(v){ UI.diagFutures=v==='1'; render(); },
   posSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
   tposSheet(v){UI.sheet=null;UI.game=null;UI.posSheet=v;renderSheet();},
-  seg(v){UI.seg=v;render();},
+  seg(v){if(v!==UI.seg)UI.rPair=null;UI.seg=v;render();},
   rviewMode(v){if(!['table','rate','card','entry','growth'].includes(v))return;if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;UI.rlayout=v;render();},
   rcntMore(){ UI.rcntMore=!UI.rcntMore; render(); }, /* 낮은 화면에서 접힌 정원 내역 펼치기(11-20) */
   fview2(v){ UI.fview2=v; render(); }, mdTab(v){ UI.mdTab=v; render(); }, cmkView(v){ UI.cmkView=v; render(); }, cmkOpen(v){ v=String(v); UI.cmkOpen=String(UI.cmkOpen)===v?null:v; render(); }, cslotOpen(v){ UI.cslotOpen=UI.cslotOpen===v?null:v; render(); },
@@ -148,6 +148,40 @@ Object.assign(A,{
   fanLeague(v){ UI.fanLeague=v; render(); },
   fanLeagueYear(v){ UI.fanLeagueYear=+v; render(); },
   dsSet(v){ const [k,x]=v.split(':'); if(k==='G'){ UI.dsG=x; UI.dsAx=null; UI.dsX=null; UI.dsYk=null; UI.dsPos=null; UI.dsSel=null; UI.dsMin=null; } else if(k==='Y')UI.dsY=x==='prev'?'prev':null; else if(k==='L')UI.dsLv=x; else if(k==='M')UI.dsMin=+x; render(); },
+  pfFocus(v,el){
+    const type=el?.dataset.listX;
+    if(!['bat','pit'].includes(type)||v&&!PF_ROLE_FOCUS[type].some(a=>a[0]===v))return;
+    UI.pfFocus={...UI.pfFocus,[type]:v};
+    renderSheet();
+  },
+  rPairStart(){
+    UI.rPair={team:G.user,seg:UI.seg==='pit'?'pit':'bat',ids:[]};render();
+  },
+  rPairPick(v){
+    const s=UI.rPair,p=G.players[+v];
+    if(!s||!p||s.team!==G.user||p.team!==G.user)return;
+    const i=s.ids.indexOf(p.id);
+    if(i>=0)s.ids.splice(i,1);
+    else if(s.ids.length<2)s.ids.push(p.id);
+    else {toast('선택한 선수 한 명을 먼저 빼 주세요.');return;}
+    const list=document.querySelector('.roster-list'), wrap=list?.querySelector('.rpair');
+    if(!wrap)return;
+    // Leave the current row, keyboard focus and both scroll offsets untouched.
+    for(const row of list.querySelectorAll('[data-a="rPairPick"]')){
+      const on=s.ids.includes(+row.dataset.v);
+      row.setAttribute('aria-pressed',String(on));row.classList.toggle('rpair-on',on);
+    }
+    wrap.innerHTML=rosterPairControls(s);
+  },
+  rPairExit(){ UI.rPair=null;render(); },
+  rPairCompare(){
+    const s=UI.rPair;
+    if(!s||s.ids.length!==2||s.team!==G.user||!s.ids.every(id=>G.players[id]?.team===G.user))return;
+    UI.pcmp=s.ids.slice();UI.rPair=null;
+    UI.pcLvl=UI.rscope==='two'?'퓨처스':'1군';
+    UI.pcSea=UI.rsea==='prev'?'prev':null;
+    render();A.pcmpOpen();
+  },
   pcmpTg(v){ const id=+v; UI.pcmp=UI.pcmp||[]; const i=UI.pcmp.indexOf(id); if(i>=0)UI.pcmp.splice(i,1); else { if(UI.pcmp.length>=3)UI.pcmp.shift(); UI.pcmp.push(id); } renderSheet(); },
   pcmpOpen(){ UI.sheet=null; UI.pcmpSh=true; renderSheet(); }, pcmpMine(v){ const p=G.players[+v]; if(!p||G.unemp)return; const same=q=>q.id!==p.id&&!q.ys&&q.isP===p.isP&&(p.isP?isSPr(q)===isSPr(p):q.pos===p.pos); const ours=ownedOf(G.user).filter(same).sort((x,y)=>ovr(y)-ovr(x)).slice(0,2); UI.pcmp=[...ours.map(q=>q.id),p.id]; A.pcmpOpen(); }, /* cafe 12-02: compare an outside player with our top two at his position in one click */ pcOpt(v){ const [k,x]=v.split(':'); if(k==='sea')UI.pcSea=x==='prev'?'prev':null; else UI.pcLvl=x; renderSheet(); },
   rvSave(){ const el=document.getElementById('rvName'); const nm=(el&&el.value||'').trim().slice(0,12); if(!nm){ toast('보기 이름을 적어 주세요.'); return; } const pit=UI.seg==='pit'; const U=rvUser(); (U[pit?'pit':'bat']=U[pit?'pit':'bat']||{})[nm]=rcolKeys(pit).slice(); rvUserSave(U); toast(`'${nm}' 보기를 저장했습니다.`); render(); },

@@ -233,6 +233,13 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         if(opt.dstTop)await dst.evaluate(e=>e.scrollIntoView({block:'start'})); else await src.evaluate(e=>e.scrollIntoView({block:'center'}));
         const a2=await src.boundingBox(), b=await dst.boundingBox();
         const ax=a2.x+a2.width/2, ay=a2.y+Math.min(a2.height/2,30), bx=b.x+b.width/2, by=b.y+Math.min(b.height/2,30);
+        if(phone&&opt.dstTop){
+          const live=await page.evaluate(({ax,ay,bx,by})=>{
+            const target=(x,y)=>document.elementFromPoint(x,y)?.closest('[data-a]')?.dataset.a;
+            return [target(ax,ay),target(bx,by)];
+          },{ax,ay,bx,by});
+          assert.deepEqual(live,['gpTap','gpTap'],'both pitcher cards are reachable above the decision bar at '+width);
+        }
         const mid=()=>page.evaluate(sel=>({st:gpDndState(),tg:document.querySelectorAll('[data-gst=tgt][data-dnd]').length,over:!!document.querySelector(sel+'.over'),ghost:!!document.querySelector('.gp-ghost')}),to);
         let m;
         if(!phone){

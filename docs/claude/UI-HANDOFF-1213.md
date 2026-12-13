@@ -1,38 +1,32 @@
-# UI handoff 12-13 (FM-style frame) — for the next UI agent
+# UI handoff · 2026-12-13
 
-Owner wants a unified FM (Football Manager)-style UI: dense, intuitive, one frame for every screen. Owner judges by screenshots; reply to the owner in Korean.
+Start with [UI-FRAME.md](UI-FRAME.md) for new screens and [UI-QA-1213.md](UI-QA-1213.md) for measurements, checks and examples. The local branch is `codex-ui-1213`. It combines `gap-1213` (d841b42da) with `ui-p2-1213-ready` (6b4d55aa0) in 6afc1076d. The first follow-up e2b757d68 isolates the urgent mobile scrolling and domestic map changes.
 
-## Where things are
-- Frame CSS: `src/css/zz_features/90_ui_frame_1213.css` (loaded LAST via `src/modules.json`). Tokens at the top; later blocks are dated fixes.
-- Second UI branch: `ui-p2-1213-ready` (ui-ref session): top bar slimming (record chips off PC, 검색·소식함·설정 + ⋯ menu), position/age own columns in FA/무적/외국인/트라이아웃/계약, roster # column + `rstList` status chips + 상태 filter, standings tint/form cells, `docs/claude/UI-FRAME.md`, check-static UI token lint. Merge it before starting new frame work.
-- Roster table: `src/ui/players/36_roster_tab.js` — `slotRow/slotL/posLine` (구분 chip column), status chips column, name cell = face + name only.
-- Screenshot tool: `SCREEN=<roster|inbox|gplan|club|foreign|free|calendar|stats|profile> node tools/ui-shots-1213.cjs before index.html <outdir>` (1366 + 390). Writes PNG + `-gap.json` (boxes above the table).
-- Overlap sweep on the live site (uses a saved slot profile; noisy, treat hits as leads only): `tools/ui-overlap-sweep-1213.cjs desk|mob`.
+The [original pictures](ui-handoff-1213/) predate the removal of button borders. Use the [current comparisons](ui-review-1213/index.html) when reviewing changes. The owner reviewed the original 22px rows and asked for more vertical space. The roster now uses a 32px minimum. The latest rating palette is in the shared standard.
 
-## Tokens (do not add raw px; lint fails)
-- Heights: `--h-ctl` 24px (28 on phones) for buttons/selects/seg; `--h-bar` 30px for L1/L2 strips and tabs; `--h-tag` 18 for chips. Touch exceptions: bottom bar 52, menu rows 44.
-- Fonts: `--fs-ctl` 12, `--fs-body` 13 (14 phones), `--fs-title` 15.
-- Colours: `--fr-head` strip, `--fr-open` #2e3a46 selected, `--fr-chip`, `--fr-hover`, `--fr-line`, `--fr-line2`.
-- Ratings: ≤44 grey, 45–54 light grey, 55–64 yellow, 65–74 green, 75+ cyan.
+## Owner decisions for future work
 
-## Owner rules (all decided 12-13, do not re-ask)
-1. No accent bars (no green left/bottom lines). Selection = brightness (`--fr-open`), not colour lines.
-2. No coloured button borders (green borders called tacky). Buttons are borderless, thin.
-3. Two control heights, three font sizes only.
-4. L1 tabs and the L2 strip are one continuous full-width band, same height and colour (fixed: `.fm2` = `--h-bar`, `--fr-head`).
-5. No explanation lines under labels; help goes in a `?` tooltip. No `?` glued to table headers: hover title on headers + one glossary `?` per panel.
-6. Tables: FM squad list is THE reference. No group rows between header and data (주전/백업 shown by the first 구분 chip column: starters filled by position line colour — C red, IF green, OF blue, DH ochre, P purple; others dark chip). Status = small stacked one-letter chips (부/정/이/명/불/관/군/외/신/F/연/원…), hover expands. Name cell = face + name only. Number, position, age are own columns. Traits column last. No vertical column lines. PC rows target ~22px.
-7. PC: no page scroll, 8px air under the tab band. Phone 390: no horizontal overflow, no wasted space above/below tables.
-8. Never fold or move menus unless the owner asks (mobile menu folding was rejected before).
-9. Multi-line buttons (cards like star marketing options) must not get the one-line height (fixed with `:has()` rule) — check any card-like button.
+1. Use one neutral tab strip and a lighter active surface. Keep the club colours for actual crests and uniforms.
+2. Use the same borderless buttons, small actions and icons on every screen. Keep the keyboard focus ring.
+3. Reuse the control heights, type sizes and spacing in the frame. Preserve touch areas and line wrapping.
+4. The shell owns the first content edge. Match 8px below the tab band and 12px on both sides. Detail navigation, regular workspaces and mobile profiles use it too.
+5. Keep core values, units and results in view. Put secondary help on the appropriate heading or in the shared help control.
+6. Keep the position, player name, number and status columns distinct. Show injury days, all visible status tags and full player names. The traits column comes last.
+7. Keep the PC page fixed. On a phone check that a real swipe reaches both ends of the only vertical list. Avoid competing scroll owners.
+8. Preserve the menu order and the existing routes. A destination offered in two places can share a single visible control in the same context. Never hide a unique action.
+9. Multi-line options and summaries grow with content. Align player and staff photos, name, summary cells, actions, tabs and status. Use the shared text-only rating scale. Separate the delta and the chart from this scale.
 
-## Open items (owner-visible, in priority order)
-- Player profile: FM 4-column layout; phone profile still has a red header band and blue tab underline.
-- PC roster rows ~30px → ~22px (shrink 사기 arrow, 컨디션 ring, 피로 bars); traits column pushed off-screen at 1366 (keep the 포지션 column — owner decided; make secondary positions small/muted instead).
-- Foreign screen: 해외 스카우트망 panel (bottom right) select and text overlap.
-- Inbox: "모두 읽음 / 옵션" row floats with empty space; align with the list panel header.
-- Game plan (경기 운영): still older rounded cards; apply the frame (panel header strip, flat chips).
-- Sweep every SUBS route at 1366 and 390 and send the owner before/after shots per screen.
+The original tasks for the four-column profile, roster, scouting network, inbox, game plan and two-size captures are covered in the new review. It also covers staff profiles, coaching assignments and nine analysts. The [cafe notice](UI-NOTICE-1213.md) is a draft. Follow the repository's current release workflow. Publication and deployment require the owner's request.
 
-## Deploy
-Push to main deploys (no PRs/CI). Do not put `[skip ci]` in commit messages. Build before browser checks; `index.html` is never committed.
+## Latest review
+
+- This branch is the independent UI pass. The deployment check for `asst-renew-1212-ready` and `mobile-fix-1213-ready` has a separate worktree and test record. Keep it separate when reporting published changes.
+- The four trade tabs share the same player block and equal task controls. Compare the [four phone tabs](ui-review-1213/trade-tabs.png) and the [desktop table](ui-review-1213/trade-sell-1366.png). Actual offers and historical players use different data.
+- New components must work on 블루, 차콜 and 클래식. Read the skin tokens in [UI-FRAME.md](UI-FRAME.md#skin-choice), test all three choices and leave the grade scale and layout unchanged. The device preference never goes into a game save.
+- A round arrow denotes condition. Expressions denote morale. Use the role selector to highlight existing skill rows. 관리 → 두 선수 비교 uses the existing scouting comparison. See [role emphasis](ui-review-1213/roles-bat-390.png) and [comparison](ui-review-1213/player-compare-390.png).
+- Startup uses the existing logo while scripts or a saved game load. [Review a failed startup and the retry control](ui-review-1213/loading-retry-320.png).
+
+
+- Find the trait book in 설정 → 특성 도감. Old squad links still open it. Management and detailed stats remain available from 관리 and 필터 → 열 구성.
+- The sidebar or bottom bar carries the inbox. The header shows budgets on relevant screens and preserves alerts. Check GM columns and photo bounds on desktop and phone.
+- The winter checklist shows currently available decisions. Use 전체 보기 to inspect the other states. Compare [the completed recruitment row](ui-review-1213/winter-all-390.png) with [a vacancy in December](ui-review-1213/winter-open-1366.png).

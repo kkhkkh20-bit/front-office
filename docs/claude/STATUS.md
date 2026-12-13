@@ -2,6 +2,10 @@
 
 Updated 2026-12-13.
 
+## codex-ui-1213
+
+- [UI standard](UI-FRAME.md), [checks and photos](UI-QA-1213.md). Includes gap and UI P2. Local only.
+
 ## review2-records-1213-ready
 
 - [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
@@ -28,7 +32,7 @@ Updated 2026-12-13.
 
 ## kit-crest-1212-ready
 
-- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Requested checks passed. Extra 12-11 has three known failures.
+- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Checks passed except 3 known 12-11 failures.
 
 ## cash-display-1212-ready
 
@@ -44,7 +48,7 @@ Updated 2026-12-13.
 
 ## sal-grv-ext-1212-ready
 
-- Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. Public salary grievance mail explains how a raise can help. Checks in HANDOFF.md.
+- Based on main 187a92b6b, implementation 0aaf65ad9. Agreed extension raises reduce only salary grievance immediately for user and AI clubs. See HANDOFF.md for mail and checks.
 
 ## delegate-check-1212-ready
 
@@ -52,7 +56,7 @@ Updated 2026-12-13.
 
 ## review89-fix-1212-ready
 
-- Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
+- Landed in 2c87fde4a. See HANDOFF.md for checks and RNG.
 
 ## scout-lock-1212-ready
 

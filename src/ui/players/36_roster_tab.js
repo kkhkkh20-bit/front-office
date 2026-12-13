@@ -22,9 +22,15 @@ function rosterCountPanel(tid){ const r=rosterParts(tid,true), M=ROSTER_MAX, top
     +(top>=M?`<p class="rcnt-warn" data-rcnt-warn>${r.next>=r.now?`다음 개막 ${r.next}명`:`지금 ${r.now}명`}으로 한도 ${M}명이 찼습니다. ${need}명을 정리(방출·트레이드·육성 전환)하기 전에는 FA·무적·트라이아웃 계약이 막힙니다.</p>`:'')+`</section>`;
   return {summary,detail};
 }
-function rosterManage(){
+function rosterPairControls(s){
+  const names=s.ids.map(id=>G.players[id]?.name).filter(Boolean);
+  const picked=names.map((name,i)=>`<button class="rpair-item" data-a="rPairPick" data-v="${s.ids[i]}" title="${esc(name)}" aria-label="${esc(name)} 선택 해제"><span>${esc(name)}</span> ×</button>`).join('');
+  return `<span class="rpair-names" aria-live="polite">${picked||'선수 두 명 선택'}</span><button class="btn small primary" data-a="rPairCompare"${names.length!==2?' disabled':''}>비교 ${names.length}/2</button><button class="btn small" data-a="rPairExit">닫기</button>`;
+}
+function rosterManage(pairAvailable){
   const edit=typeof edrWhy==='function'&&!edrWhy();
   return moreMenu([
+    pairAvailable&&{a:'rPairStart',l:'두 선수 비교'},
     {a:'noEditOpen',l:'등번호 정리'},
     {a:UI.trimOn?'trimClose':'trimOn',l:UI.trimOn?'정리 종료':trimNeed()?'로스터 정리':'정리 모드'},
     edit&&{a:'edrOpen',v:'tbl',l:'선수 편집'}
@@ -53,15 +59,15 @@ function fieldSVG(tid,interactive,inline){
       cnt=pos==='DH'?0:ps.filter(q=>!q.isP&&q.pos===pos&&(!p||q.id!==p.id)).length; }
     const da=inline?`data-a="fpos" data-v="${pos}"`:interactive?`data-a="posSheet" data-v="${pos}"`:`data-a="tposSheet" data-v="${tid}:${pos}"`;
     const bx=x-59, by=y-24;
-    const salP=pos==='P'?next:d.ln[pos]; if(salP)stat=`연봉 ${money(salP.sal)}`;
+    const salP=pos==='P'?next:d.ln[pos]; const form=salP&&ov!=null?condLv(salP):null; if(salP)stat=`연봉 ${money(salP.sal)}`;
     return `<g class="pos${off?' ov':''}${inline&&UI.fpos===pos?' sel':''}" ${da} tabindex="0" role="button" aria-label="${POSK[pos]||'투수'} ${esc(name)}">
       <rect class="box" x="${bx}" y="${by}" width="118" height="48" rx="8"></rect>
       ${face?`<rect x="${bx+4}" y="${by+5}" width="38" height="38" rx="4" fill="#0a0f13"></rect><image href="${face}" x="${bx+4}" y="${by+5}" width="38" height="38"></image>`:''}
       <text class="pl" x="${bx+46}" y="${by+13}">${pos==='P'?'다음 선발':POSS[pos]}${off?' *':''}</text>
       <text class="pn" x="${bx+46}" y="${by+28}">${esc(name)}</text>
       <text class="ps" x="${bx+46}" y="${by+40}">${stat}</text>
-      ${ov!=null?`<rect x="${bx+90}" y="${by+17}" width="24" height="16" rx="2" fill="${rcol(ov)}"></rect><text class="ovt" x="${bx+102}" y="${by+29}" text-anchor="middle">${dv(ov)}</text>`:''}
-      ${salP&&ov!=null?(()=>{ const L=condLv(salP); return `<g transform="translate(${bx+102} ${by+41}) rotate(${L.deg})" style="color:${L.c}"><title>컨디션 ${L.l}</title><path d="M-4.5 0h7M0.5 -3.5 4 0 0.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>`; })():''}
+      ${ov!=null?`<text class="ovt" style="fill:${rcol(ov)}" x="${bx+104}" y="${by+27}" text-anchor="middle">${dv(ov)}</text>`:''}
+      ${form?`<g transform="translate(${bx+97} ${by+31}) scale(.875)" role="img" aria-label="컨디션 ${form.l} (${form.text})"><title>컨디션 ${form.l} (${form.text})</title>${conditionArt(form)}</g>`:''}
       ${no?`<circle class="ord" cx="${bx+4}" cy="${by+5}" r="8"></circle><text class="ordt" x="${bx+4}" y="${by+8.5}" text-anchor="middle">${no}</text>`:''}
       ${cnt?`<circle class="bd" cx="${bx+114}" cy="${by+4}" r="8"></circle><text class="bdt" x="${bx+114}" y="${by+7.5}" text-anchor="middle">+${cnt}</text>`:''}
     </g>`; };
@@ -141,19 +147,21 @@ function rosterView(){
   UI._own=own;
   const f2=(seg==='bat'?d.futB:d.futP).filter(vis); const f2n=f2.filter(p=>!p.ys).length, ysn=f2.filter(p=>p.ys).length; /* 2군·육성선수는 2군 탭에서 따로 본다 */
   const futLink=f2.length&&sc==='one'?`<button class="btn small block r2link" data-a="rosterCard" data-v="${seg==='bat'?'2군 야수':'2군 투수'}">2군 ${seg==='bat'?'야수':'투수'} ${f2n}명${ysn?` · 육성 ${ysn}명`:''}　›</button>`:'';
-  const body=rv==='card'?sqCards(groups):rosterTable(groups,seg==='pit',rv==='rate'?{rate:true}:undefined); /* 12-11 owner: 능력치 = same table, filters and sort, fixed rating columns */
+  const pairAvailable=own&&!G.unemp&&rv!=='card';
+  const pair=pairAvailable&&UI.rPair?.team===tid&&UI.rPair.seg===seg?UI.rPair:null;
+  const body=rv==='card'?sqCards(groups):rosterTable(groups,seg==='pit',{rate:rv==='rate',pair}); /* 12-11 owner: 능력치 = same table, filters and sort, fixed rating columns */
   /* Keep the reserve link outside the horizontally scrolling table at every width. */
   const counts=own&&!G.unemp?rosterCountPanel(tid):null;
   const basis=statBasis(), customSeason=UI.rsea&&UI.rsea!=='cur'||statY()!==G.year;
   return `<div class="roster-page" data-ws-fixed>${headX}${fm?'':`<div class="roster-navigation">${it.bar}</div>`}
     <section class="card roster-list"><div class="row roster-caption roster-actions${UI.rcntMore?' counts-open':''}"${counts?' data-rcnt':''}>
     ${segT.replace('seg rseg','seg rseg rseg-cap')}
-    <h2 class="sec" aria-label="${seg==='bat'?'야수':'투수'} 명단"><span class="roster-caption-title">${seg==='bat'?'야수':'투수'} 명단</span></h2>
+    <h2 class="sec" aria-label="${seg==='bat'?'야수':'투수'} 명단"></h2>
     <div class="roster-pager-slot" role="group" aria-label="명단 열 이동"><span class="roster-pager-label">열</span></div>
     <div class="roster-tools">${filterBar({id:'roster',quick:fm?3:1,cls:'roster-fbar',groups:[{l:'범위',a:'rscope',cur:sc,def:'one',short:true,opts:[['one','1군'],['two','2군'],['all','전체']]},{l:seg==='bat'?'포지션':'유형',a:'rpos',cur:pf,def:'all',opts:posOpts},{l:'보기',a:'rviewMode',cur:rv,def:'table',opts:rosterLayoutOptions()},{l:'상태',a:'rstf',cur:stf,def:'all',opts:RST_OPTS},{l:'시즌',a:'rsea',cur:UI.rsea||'cur',def:'cur',opts:[['cur',`${statY()} 시즌`],...(statY()===G.year?RSEA_RECENT.map(([k,d,l])=>[k,l]):[]),['prev',`${statY()-1} 시즌`],['car','통산']]}],extra:`<div class="roster-filter-body"><span class="small muted roster-basis">${esc(basis)}</span></div>`})}</div>
     ${customSeason?`<span class="roster-alt-season">${esc(basis)}</span>`:''}
-    ${counts?counts.summary+rosterManage()+counts.detail:''}</div>${body}${futLink}
-    <p class="small muted">열 제목을 누르면 그 기준으로 정렬합니다(한 번 더 누르면 반대로). 종합은 현재 능력, 잠재력은 코치진·스카우트 평가입니다.${own?' 사기는 방향 아이콘, 컨디션은 -5~+5 링, 피로는 0~100 막대로 표시합니다.':' 다른 구단 선수의 잠재력·기분·피로는 알 수 없습니다.'} 주전과 타순은 감독이 정합니다.</p></section></div>`;
+    ${counts?counts.summary+rosterManage(pairAvailable&&!pair)+counts.detail:''}</div>${pair?`<div class="row rpair" role="group" aria-label="선수 비교">${rosterPairControls(pair)}</div>`:''}${body}${futLink}
+    <p class="small muted">열 제목을 누르면 그 기준으로 정렬합니다(한 번 더 누르면 반대로). 종합은 현재 능력, 잠재력은 코치진·스카우트 평가입니다.${own?' 사기는 표정, 컨디션은 화살표(-5~+5), 피로는 막대(0~100)로 표시합니다.':' 다른 구단 선수의 잠재력·기분·피로는 알 수 없습니다.'} 주전과 타순은 감독이 정합니다.</p></section></div>`;
 }
 function rosterLayoutOptions(){ return [['table','목록'],['rate','능력치'],['card','상세'],['growth','성장 추이']]; }
 /* 12-11 owner (UI reference mockup 8): ratings at a glance. Real rating keys only (batters 6, pitchers 3); the 현재 column (overall number + yearly change) is labelled 종합 here; 잠재력 and three season stats that follow the 시즌 filter */
@@ -351,7 +359,8 @@ function rosterTable(groups,pit,context){
       case 'velo':return `<td class="num">${p.isP?veloOf(p):'-'}</td>`; case 'conf':return `<td class="small">${esc(rp.conf||'-')}</td>`;
       case 'inj':return `<td class="small">${p.injOut>0?`${p.injOut}일 · ${dmd(G.day+p.injOut)} 복귀`:'-'}</td>`; case 'ct':return `<td class="small" title="${esc(tContract(p))}">${esc(tContract(p))}</td>`; case 'org':return `<td class="small"><span class="org">${esc(originOf(p))}</span></td>`;
       default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k,season,pub),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
-    return `<tr class="click${fut?' fut':''}" data-rowtap tabindex="0" role="button" data-a="player" data-v="${p.id}">${rosterSlot(p,g,pos)}<td class="rta-l rtc-name"><span class="pn">${pub?clubProfileAvatar(p):avImg(p)}<span class="rt-player-name" title="${esc(p.name)}">${esc(p.name)}</span></span></td><td class="rta-c rtc-no num">${jn??''}</td><td class="rta-c rtc-st">${rstCell(p,pub)}</td>${keys.map(td).join('')}</tr>`; };
+    const picking=ctx.pair&&mine&&!pub, picked=picking&&ctx.pair.ids.includes(p.id);
+    return `<tr class="click${fut?' fut':''}${picked?' rpair-on':''}" data-rowtap tabindex="0" role="button" data-a="${picking?'rPairPick':'player'}"${picking?` aria-pressed="${picked}"`:''} data-v="${p.id}">${rosterSlot(p,g,pos)}<td class="rta-l rtc-name"><span class="pn">${pub?clubProfileAvatar(p):avImg(p)}<span class="rt-player-name" title="${esc(p.name)}">${esc(p.name)}</span></span></td><td class="rta-c rtc-no num">${jn??''}</td><td class="rta-c rtc-st">${rstCell(p,pub)}</td>${keys.map(td).join('')}</tr>`; };
   const cfg=pub?(ctx.controls?`<div class="row between rcol-toolbar"><span></span>${ctx.controls}</div>`:''):ctx.rate?`<div class="row between rcp-bar"><span></span></div><p class="small muted rt-rate-leg">종합은 지금 실력, 세부는 ${pit?'구위·제구·체력':'컨택·파워·선구·주력·수비·체력'}. 색 <b class="rc" style="--c:${rcol(35)}">부족</b> <b class="rc" style="--c:${rcol(50)}">보통</b> <b class="rc" style="--c:${rcol(60)}">좋음</b> <b class="rc" style="--c:${rcol(70)}">뛰어남</b> · 기록 칸은 시즌 필터를 따릅니다</p>`:`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<span class="row rcp-r">${UI._own&&typeof edrWhy==='function'&&!edrWhy()?'<button class="tc-i" data-a="edrOpen" data-v="tbl" title="에디터 표에서 선수 고치기">✎ 편집</button>':''}${rcolPhone()?rcolControl(pit?'pit':'bat',rcolAll(pit),rcolDef(pit)):`<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button>`}</span></div>${!rcolPhone()&&UI.rcolOpen?rcolPanel(pit):''}`;
   const allR=[]; for(const [g,arr,posf] of groups)for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };

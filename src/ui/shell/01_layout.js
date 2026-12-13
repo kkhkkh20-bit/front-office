@@ -7,6 +7,50 @@ function fullOn(){ return typeof document!=='undefined'&&!!(document.fullscreenE
 /* 전체 화면·주소창 숨기기 칸(카페 부올 11-19 '모바일 크롬 상단 주소창'): 휴대폰 위 줄에는 전체 화면 단추가 없어(699px 이하 숨김) 설정 › 표시와 전체 메뉴에 둔다.
    홈 화면에 추가하면(사이트판 manifest, display:standalone) 주소창 없이 열린다. 이미 그렇게 열었으면 그 사실만 알린다 */
 function appAlone(){ try{ return !!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }catch(e){ return false; } }
+/* Device display preference. Apply before the first menu and leave the
+   current page, open sheets, focus and scroll positions in place. */
+const FO_SKIN_KEY='fronttime-ui-skin';
+const FO_SKINS=[['base','블루'],['charcoal','차콜'],['classic','클래식']];
+function foSkinKey(value){return FO_SKINS.some(([key])=>key===value)?value:'base';}
+function foSkin(){
+  return foSkinKey(typeof document!=='undefined'?document.documentElement.dataset.foSkin:null);
+}
+let foSkinLocalOnly=false;
+function foSkinStatus(){return foSkinLocalOnly?'지금 열린 창에만 적용':'이 기기에 저장';}
+function foApplySkin(value,sessionOnly=false){
+  if(typeof document==='undefined')return;
+  foSkinLocalOnly=sessionOnly;
+  for(const note of document.querySelectorAll('.fo-skin-note'))note.textContent=foSkinStatus();
+  const skin=foSkinKey(value);
+  document.documentElement.dataset.foSkin=skin;
+  for(const button of document.querySelectorAll('[data-a="foSkinChoose"]')){
+    button.setAttribute('aria-pressed',String(button.dataset.v===skin));
+  }
+}
+function foSkinChoose(value){
+  if(value!==foSkinKey(value))return;
+  let saved=true;
+  try{localStorage.setItem(FO_SKIN_KEY,value);}catch(e){saved=false;}
+  foApplySkin(value,!saved);
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  let initial='',unavailable=false;
+  try{initial=localStorage.getItem(FO_SKIN_KEY);}catch(e){unavailable=true;}
+  foApplySkin(initial,unavailable);
+  window.addEventListener('storage',e=>{
+    if(e.key!==FO_SKIN_KEY&&e.key!==null)return;
+    if(e.storageArea&&e.storageArea!==window.localStorage)return;
+    foApplySkin(e.newValue);
+  });
+}
+function foSkinCard(){
+  const current=foSkin();
+  const choice=([key,label])=>`<button type="button" class="fo-skin" data-a="foSkinChoose" data-v="${key}" aria-pressed="${current===key}">
+    <span class="fo-skin-name">${label}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.7 8l2.2 2.2 4.5-4.5" fill="none" stroke="var(--state-ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="fo-skin-demo" aria-hidden="true"><span>${ICO.cal}</span>${stateGlyph(conditionArt(CND[1]))}<span class="fo-skin-go">${ICO.ff}</span></span></button>`;
+  return `<section class="card fo-skin-card"><header class="ui-bar"><h2>화면 스킨</h2><span class="fo-skin-note" role="status">${foSkinStatus()}</span></header>
+    <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div></section>`;
+}
 function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="card set-full"><h2 class="sec">전체 화면 · 주소창 숨기기</h2>${ok&&!al?`<div class="row"><button data-a="fullTg" class="btn fullset${fullOn()?' on':''}" aria-label="전체 화면 켜기·끄기">전체 화면 켜기·끄기</button></div>`:''}<p class="small keep set-full-hint">${al?'홈 화면 앱으로 열려 있어 주소창 없이 보입니다.':'주소창 없이 쓰려면: 브라우저 메뉴 › 홈 화면에 추가'}</p><p class="small muted">${al?'브라우저에서 열면 주소창이 다시 보입니다.':`홈 화면에 생긴 프런트야구 아이콘으로 열면 주소창 없이 열립니다.${ok?' 전체 화면은 이 버튼으로 켜고, 끌 때는 다시 누르거나 뒤로 가기를 씁니다.':' 이 브라우저는 전체 화면 버튼을 쓸 수 없어 홈 화면에 추가하는 방법만 됩니다.'}`}</p></section>`; }
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
 function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
@@ -70,10 +114,10 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
    <header class="top"><div class="gut"><div class="tbar wrap">
      ${dk?draftTop():`<div class="club${G.unemp?'':' clubbtn'}" ${G.unemp?'':'data-a="myRos" role="button" tabindex="0" title="우리 팀 현황"'}>${G.unemp?'<span class="tdi" style="display:grid;place-items:center;flex:none;line-height:1;overflow:visible">야</span>'/* '.top .club span{display:block}' beat .tdi's grid centring on the phone header, leaving the letter top-left */:`<span class="cb-logo" data-a="tab" data-v="home" role="button" tabindex="0" title="홈으로" aria-label="홈으로">${badge(G.user,30)}</span>`}<div><b>${G.unemp?`야인 · 명성 ${G.rep}`:(!wide()&&UI.tab!=='home'&&TITLE[UI.tab]?`${esc(clubPageOn()&&clubPageInfo()?clubPageInfo().name:fmSecTitle()||TITLE[UI.tab])}<i class="cb-v">▾</i>`:`<i class="cb-c${UI.tab==='home'?' cb-hm':''}">${esc(tsplit(t)[0])} </i>${esc(tsplit(t)[1])}<i class="cb-v">▾</i>`)}</b><span>${wide()?dstr(G.day):`<i class="cb-y">${dobj(G.day).y}.</i>${dsh(G.day)} ${WD[dobj(G.day).w]}`}<i class="cb-p"> · ${PERIOD[per]}</i></span></div></div>`}
      ${dk?'':hBud()}${globalSearchHeader()}
-     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button>`:''}${G.unemp?(hsMode()?`<button class="mailbtn hsdbtn" data-a="hsdGo" data-v="sq" aria-label="우리 학교 선수단" title="우리 학교 선수단">${ICO4.f_school||'학교'}</button>`:''):`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
+     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button>`:''}${G.unemp?(hsMode()?`<button class="mailbtn hsdbtn" data-a="hsdGo" data-v="sq" aria-label="우리 학교 선수단" title="우리 학교 선수단">${ICO4.f_school||'학교'}</button>`:''):`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
    </div></div>${topBlocks(b)}</header>
    <div class="gut"><div class="wrap">
-     ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':clubPageOn()&&clubPageInfo()?esc(clubPageInfo().name):fmSecTitle()||TITLE[UI.tab]}</h1><div class="meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div>`}
+     ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':clubPageOn()&&clubPageInfo()?esc(clubPageInfo().name):fmSecTitle()||TITLE[UI.tab]}</h1><div class="meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button></div></div>`}
      <main class="content">${tabBody()}</main>${patchPop()}${updChip()} <!-- 도장(합의·거래 성사)은 어느 화면에서든 맨 위에 뜬다 -->
    </div></div>
   </div>
@@ -157,7 +201,7 @@ function tabFail(e,view){ try{ console.error('화면 오류',UI.tab,e); }catch(x
   if(!tabFail._busy){ tabFail._busy=true; try{ tabUiReset(UI.tab); return view(); }catch(e2){ e=e2; }finally{ tabFail._busy=false; } }
   const nm=TITLE[UI.tab]||'이 화면'; setTimeout(()=>{ try{ toast(`${nm} 화면을 그리지 못했습니다. 다른 화면으로 갔다가 다시 열어 보세요.`); }catch(x){} throw e; },0); /* 오류는 감추지 않는다: 오류 기록·점검 도구(pageerror)에 그대로 잡히게 다시 던진다 */
   return `<section class="card tab-fail" role="alert"><h2 class="sec">${esc(nm)} 화면을 그리지 못했습니다</h2><p>진행 상황은 그대로입니다. 아래 버튼으로 다른 화면에 갔다가 다시 열어 보세요. 계속되면 아래 문구를 알려 주세요.</p><p><code>${esc(String(e&&e.message||e).slice(0,160))}${esc(tabFailWhere(e))}</code></p><div class="row"><button class="btn small primary" data-a="tab" data-v="inbox">소식함</button><button class="btn small" data-a="tab" data-v="home">홈</button></div></section>`; }
-function unempCfg(){ return patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+rpCard()+exportCard(); }
+function unempCfg(){ return foSkinCard()+patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+rpCard()+exportCard(); }
 function anySave(){ try{ return contSlot()!=null; }catch(e){ return false; } }
 function slotsCard(start){ const m=meta(); const used=SLOT_IDS.reduce((a,n)=>a+slotSize(n),0); const has={}; for(const n of SLOT_IDS)has[n]=slotHas(n); const sv=n=>has[n]?(m.slots[n]||{name:'(목록 정보 없음)',y:''}):m.slots[n]?Object.assign({},m.slots[n],{nobody:1}):null; /* 목록과 본문이 어긋나도 칸은 사용 중으로 센다: 새 게임·복사가 쓰는 slotUsed와 같은 기준(검수 11-07, 11-09 #13) */
   const rows=SLOT_IDS.filter(n=>sv(n)||n===SLOT_IDS.find(k=>!sv(k))||UI.slotAll).map(n=>{ const s=sv(n); const cur=G&&curSlot()===n; /* 이 탭이 연 슬롯만 진행 중(검수 11-07: 다른 탭이 바꾼 활성 기록을 따르면 진행 중 슬롯에 삭제 버튼) */
@@ -392,7 +436,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
   if(st==='rsedit')return rseView();
   if(st==='cuphof')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">프런트컵 명예의 전당</h2><section class="card"><p class="small muted">유저 대회 프런트컵의 역대 우승·준우승 팀과 로스터입니다. 참가하지 않았어도 볼 수 있습니다.</p>${cupHofBody()}</section></div></div>`;
   if(st==='account')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${accountCard()}${cloudCard()}</div></div>`;
-  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2><section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
+  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2>${foSkinCard()}<section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
   if(st==='cupadmin')return `<div class="gut"><div class="wrap" style="max-width:1400px">${back('settings','설정')}${cupAdminView()}</div></div>`;
   if(st==='ladder')return ladScreen(); /* 단장 대전 구단 만들기(숨김 플래그 LADDER_ON) */
   if(st==='patch')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${patchCard()}</div></div>`;

@@ -4,12 +4,53 @@ function startAvgBox(tid){ tid=tid??G.user; let A; try{ A=lgStartAvg(); }catch(e
   return `<div class="eyebrow">리그 주전 평균 능력 <span class="muted">(${G.teams.length}개 구단 주전 · 초록/빨강은 우리 주전과의 차이)</span></div><div class="sa-box">${cell('BAT','야수 전체')}${PSLOTS.map(k=>cell(k,SLOTS_S[k]||SLOTK[k])).join('')}</div>`; }
 function slotBar(rk,click){ return `<div class="slotbar">${PSLOTS.map(k=>click?`<button class="sl ${rkCls(rk[k].rank)}" data-a="cmpGo" data-v="${k}"><span>${SLOTS_S[k]}</span><b>${rk[k].rank}위</b></button>`:`<span class="sl ${rkCls(rk[k].rank)}"><span>${SLOTS_S[k]}</span><b>${rk[k].rank}위</b></span>`).join('')}</div>`; }
 /* ---------- 카드 공용 ---------- */
-/* Front Baseball status art: existing morale 0..100, condition -5..+5 and fatigue 0..100. */
+/* The compact card, roster, profile and field share the same five readings.
+   Keep the actual signed score separate from its visual band. */
+const CND=[
+  {min:2,level:4,deg:-90,l:'최상'}, {min:1,level:3,deg:-45,l:'좋음'},
+  {min:-1,level:2,deg:0,l:'보통'}, {min:-2,level:1,deg:45,l:'나쁨'},
+  {min:-5,level:0,deg:90,l:'최악'}
+];
+function condLv(p){
+  const v=condOf(p);
+  if(!Number.isFinite(v))return null;
+  const band=CND.find(b=>v>=b.min);
+  return band?{...band,v,text:v>0?'+'+v:String(v)}:null;
+}
+function conditionArt(L){
+  return `<g color="var(--state-${L.level})"><circle cx="8" cy="8" r="7.4" fill="var(--state-ink)"/><circle cx="8" cy="8" r="7.1" stroke="currentColor" stroke-opacity="var(--form-ring)" stroke-width="1.15" fill="currentColor" fill-opacity="var(--form-disc)"/><path d="M3.9 8h8.2M8.6 4.5l3.5 3.5-3.5 3.5" transform="rotate(${L.deg} 8 8)" fill="none" stroke="var(--glyph-ink)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+function moraleArt(level){
+  const mouth=['M4.7 11.7Q8 6.6 11.3 11.7','M5.3 11.2Q8 9 10.7 11.2','M5.5 10.7h5','M4.9 9.8Q8 13.7 11.1 9.8','M4.3 9.1a3.8 3.8 0 0 0 7.4 0Z'][level];
+  const eyes=level===4?'<path d="M4.4 6.4q1-2.3 2 0m3.2 0q1-2.3 2 0" fill="none" stroke="var(--glyph-ink)" stroke-width="1.4" stroke-linecap="round"/>':'<circle cx="5.5" cy="6" r="1.05"/><circle cx="10.5" cy="6" r="1.05"/>';
+  return `<g color="var(--state-${level})" fill="var(--glyph-ink)"><circle cx="8" cy="8" r="6.85" stroke="currentColor" stroke-width="1.35" fill="currentColor" fill-opacity="var(--mood-disc)"/>${eyes}<path d="${mouth}" fill="${level===4?'var(--glyph-ink)':'none'}" stroke="var(--glyph-ink)" stroke-width="1.4" stroke-linecap="round"/></g>`;
+}
+function stateGlyph(art){
+  return `<svg class="state-glyph" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">${art}</svg>`;
+}
+function condChip(p,place=''){
+  if(!p||p.team==null)return '';
+  const L=condLv(p);
+  if(!L)return '<i class="p-state-unknown" aria-label="컨디션 정보 없음">—</i>';
+  const f=p.sf&&p.sf.y===G.year?p.sf.v*.5+(p.sf.m||0):0;
+  const label=`컨디션 ${L.l} (${L.text})`;
+  const tip=p.team!==G.user?label:`${label} · 폼 ${f>=0?'+':''}${f.toFixed(1)} · 기분 ${moodLabel(p.mor??60)} · 피로 ${Math.round(p.fat||0)}`;
+  return `<i class="cnd ca${place?' '+place:''}" role="img" aria-label="${label}" title="${tip}">${stateGlyph(conditionArt(L))}</i>`;
+}
 function playerStateIcon(p,kind){
   if(!p||p.team!==G.user)return '<span class="p-state-unknown" aria-label="상태 정보 없음">—</span>';
   const num=(v,fallback)=>v==null?fallback:Number.isFinite(+v)?+v:fallback;
-  if(kind==='mor'){const m=clamp(num(p.mor,60),0,100),level=m>=80?4:m>=65?3:m>=45?2:m>=30?1:0,c=['var(--bad)','var(--warn)','var(--muted)','var(--good)','var(--grade-75)'][level],paths=['M6 7l6 5 6-5M6 12l6 5 6-5','M6 9l6 5 6-5','M5 12h14M14 8l5 4-5 4','M6 15l6-5 6 5','M6 12l6-5 6 5M6 17l6-5 6 5'];return `<span class="p-state p-state-mor" data-state-kind="mor" data-value="${m}" style="--state-c:${c}" role="img" aria-label="사기 ${Math.round(m)} · ${moodLabel(m)}" title="사기 ${Math.round(m)} · ${moodLabel(m)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor" opacity=".13"/><path d="${paths[level]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${Math.round(m)}</b></span>`;}
-  if(kind==='cond'){const v=condOf(p);if(!Number.isFinite(v))return '<span class="p-state-unknown" data-state-kind="cond" aria-label="컨디션 정보 없음">—</span>';const L=condLv(p),text=v>0?'+'+v:String(v),arc=2*Math.PI*13*.75,fill=arc*clamp((v+5)/10,0,1),label=`컨디션 ${text} · ${L.l} (-5~+5)`;return `<span class="p-state p-state-cond" data-state-kind="cond" data-value="${v}" style="--state-c:${v<=-3?'var(--bad)':v===-2?'var(--warn)':v>0?'var(--good)':'var(--muted)'}" role="img" aria-label="${esc(label)}" title="${esc(label)}"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="none" stroke="var(--line)" stroke-width="2.5" stroke-dasharray="${arc} 82" transform="rotate(135 18 18)"/><circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${fill} 82" transform="rotate(135 18 18)"/><text x="18" y="21" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="700">${text}</text></svg></span>`;}
+  if(kind==='mor'){
+    const m=clamp(num(p.mor,60),0,100),level=m>=80?4:m>=65?3:m>=45?2:m>=30?1:0;
+    const label=`사기 ${Math.round(m)} · ${moodLabel(m)}`;
+    return `<span class="p-state p-state-mor" data-state-kind="mor" data-value="${m}" role="img" aria-label="${label}" title="${label}">${stateGlyph(moraleArt(level))}<b>${Math.round(m)}</b></span>`;
+  }
+  if(kind==='cond'){
+    const L=condLv(p);
+    if(!L)return '<span class="p-state-unknown" data-state-kind="cond" aria-label="컨디션 정보 없음">—</span>';
+    const label=`컨디션 ${L.l} (${L.text}) · -5~+5`;
+    return `<span class="p-state p-state-cond" data-state-kind="cond" data-value="${L.v}" role="img" aria-label="${label}" title="${label}">${stateGlyph(conditionArt(L))}<b>${L.text}</b></span>`;
+  }
   if(kind==='fat'){const f=clamp(num(p.fat,0),0,100),c=f>=70?'var(--bad)':f>=45?'var(--warn)':'var(--good)',n=Math.ceil(f/20),label=`피로 ${Math.round(f)} · ${fatText({...p,fat:f})}`;return `<span class="p-state p-state-fat" data-state-kind="fat" data-value="${f}" style="--state-c:${c}" role="img" aria-label="${esc(label)}" title="${esc(label)}"><b>${Math.round(f)}</b><svg viewBox="0 0 48 8" width="40" height="8" aria-hidden="true">${Array.from({length:5},(_,i)=>`<rect x="${i*10}" y="1" width="8" height="6" rx="1" fill="${i<n?'currentColor':'var(--line)'}"/>`).join('')}</svg></span>`;}
   return '';
 }

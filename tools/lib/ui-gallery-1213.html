@@ -111,7 +111,7 @@ dialog img{width:auto;max-width:97vw;max-height:calc(96dvh - 59px);margin:auto;c
 const el=id=>document.getElementById(id);
 const {routes,images}=JSON.parse(el('payload').textContent);
 el('payload').remove();
-const groups={roster:'선수단',player:'선수 프로필',gp:'경기 운영',train:'훈련·육성',staff:'스태프·분석',transfer:'영입·계약',trade:'트레이드',league:'리그',club:'구단·시설',cfg:'설정',uld:'래더'};
+const groups={home:'홈',me:'단장',roster:'선수단',player:'선수 프로필',gp:'경기 운영',train:'훈련·육성',staff:'스태프·분석',transfer:'영입·계약',trade:'트레이드',league:'리그',club:'구단·시설',cfg:'설정',uld:'래더'};
 const notes={
  'roster:list':'명단의 줄 높이는 32px, 선수 사진은 24px입니다. 다음 화면으로 넘겨 보세요. PC에서는 탭 아래 여백과 맨 왼쪽 버튼의 위치가 그대로 유지됩니다.',
  'player:inj':'PC에서 이전 버튼은 선수 명단의 야수 버튼과 같은 위치에 옵니다. 부상 이력에는 부위와 진단명, 실제 결장 기간, 최근 3년과 통산 합계가 함께 표시됩니다.',
@@ -120,9 +120,14 @@ const notes={
  'staff:managerCard':'감독의 장악력과 운영, 계약 정보를 같은 자리에서 확인할 수 있습니다.',
  'staff:scoutCard':'스카우트의 담당과 평가 능력도 같은 인물 화면에서 확인합니다.',
  'staff:analystCard':'분석원의 능력과 담당 업무를 선수 및 코치와 같은 순서로 정리했습니다.',
+ 'me':'세 칸에 같은 제목줄과 안쪽 여백을 썼습니다. 단장 사진이 첫 칸 너비를 채우고 세부 정보는 그 아래에 이어집니다.',
+ 'home:winter':'바로 처리할 일만 남겼습니다. 이 구단은 외국인과 아시아쿼터 정원을 채웠고, 재계약 기간은 아직 열리지 않았습니다.',
+ 'home:winterAll':'외국인 영입은 정원 충족으로 표시됩니다. 체크와 원의 중심을 맞추고 예정·완료 항목에서 실행 버튼을 뺐습니다.',
+ 'home:winterEmpty':'지금 처리할 일이 없으면 다음 일정 날짜를 안내합니다. PC에서는 우리 팀 선수 기록이 빈자리를 채웁니다.',
  'roster:status':'긴 이름과 여러 상태가 있는 투수를 비교하세요. 부상은 마우스를 올리지 않아도 남은 기간을 바로 읽을 수 있습니다.',
  'roster:end':'같은 야수 전체 명단의 스크롤을 끝까지 내린 위치입니다. 모바일에서 맨 아래 선수가 하단 메뉴 위에 보이는지 확인하세요.',
- 'roster:traitsEnd':'특성 도감의 목록을 끝까지 내린 위치입니다. 목록이 화면 높이에 맞게 줄어들어야 손끝으로 마지막 항목까지 이동할 수 있습니다.',
+ 'cfg:traits':'선수단에 있던 특성 도감을 설정으로 옮겼습니다. 선수 이름을 누르면 그 선수의 프로필이 열립니다.',
+ 'cfg:traitsEnd':'특성 도감의 목록을 끝까지 내린 위치입니다. 목록이 화면 높이에 맞게 줄어들어야 손끝으로 마지막 항목까지 이동할 수 있습니다.',
  'staff:map':'국내 스카우트망의 지도와 범례, 9개 권역 표가 서로 겹치지 않도록 공간을 나눴습니다. 작은 화면에서는 아래로 스크롤할 수 있습니다.',
  'staff:anl9':'상대 전력분석, 트래킹, 영상 분석을 왼쪽부터 세 명씩 배치했습니다. 담당 능력에 표시가 생기며 PC에서는 아홉 명을 한 화면에 봅니다.',
  'staff:uneven':'인원이 균등하지 않은 실제 배치도 그대로 유지합니다. 카드 수에 맞춰 각 분야의 행 높이를 조정합니다.',
@@ -136,14 +141,18 @@ const notes={
  'transfer:foreign':'선수의 국적과 해외 리그를 구분합니다. 해외 스카우트망의 포지션과 투자 단계가 겹치지 않게 배치했습니다.',
  'transfer:net':'권역별 포지션과 투자 단계 버튼을 각각의 폭에 맞춰 정렬했습니다.',
  'transfer:signed':'계약한 외국인 3명과 관찰 중인 5명을 추가한 경우입니다. 오른쪽 패널의 명단과 스카우트망을 함께 확인하세요.',
- 'trade:market':'휴대폰에서는 선수 찾기, 선수 제안, 받은 제안, 거래 기록을 한 줄에서 바로 선택할 수 있습니다.',
+ 'trade:market':'모바일 탭 네 칸과 필터 두 열의 폭을 맞췄습니다. 선수 이름 옆에 구단 로고와 팀명을 두고, 검색 결과 수와 상세 조건을 한 줄로 모았습니다.',
+ 'trade:sell':'선수 찾기와 사진, 구단, 종합의 위치를 맞췄습니다. 시장 가치와 협상에 담기는 선수 정보와 따로 누를 수 있습니다.',
+ 'trade:block':'받은 제안과 성적표·시장 소식을 한곳에서 볼 수 있습니다. 제안이 없을 때도 이동 메뉴를 열 수 있습니다.',
+ 'trade:hist':'거래 당시 영입한 구단을 먼저 표시합니다. 은퇴 선수에게 현재 계약이나 컨디션을 붙이지 않습니다.',
+ 'player:rec':'시즌별 기록과 통산 기록을 첫 표에 묶었습니다. 타구 분석은 선수의 기록 화면에서도 바로 열 수 있습니다.',
  'inbox':'모두 읽음과 옵션을 같은 줄에 배치해 본문과 목록의 시작 높이를 맞췄습니다.',
  'gp:def':'수비 위치와 포메이션을 구분하고 수비 카드의 크기와 위치를 조정했습니다.',
  'gp:off':'공격 지시와 선수별 설정에서 공통 크기의 조작 버튼을 사용합니다.',
  'gp:pit':'투수 운영 지시와 선수별 항목에 같은 제목과 버튼 기준을 적용했습니다.',
  'club:inv':'좁은 PC 화면에서 구장 지표와 시설별 단계, 다음 비용이 겹치지 않게 줄을 나눕니다.'
 };
-const examples=new Set(['roster:status','staff:anl9','staff:uneven','staff:single','transfer:signed']);
+const examples=new Set(['me','home:winterEmpty','roster:status','staff:anl9','staff:uneven','staff:single','transfer:signed']);
 const keys=Object.keys(notes);
 routes.forEach((r,index)=>{r.group=groups[r.id.split(':')[0]]||'홈·소식·일정';r.index=index;r.priority=keys.includes(r.id)?keys.indexOf(r.id):keys.length;});
 routes.sort((a,b)=>a.priority-b.priority||a.index-b.index);

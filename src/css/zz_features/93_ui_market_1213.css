@@ -349,6 +349,7 @@
    #app .trade-workspace .fnd-t :is(td,th):not(:last-child){padding-inline:var(--space-1)!important}
  }
 }
+#app .trade-condition{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap}
 #app .trade-workspace .trade-table-actions{min-width:164px}
 #app .trade-workspace .trade-table-actions .trade-sell-actions{padding:0;gap:var(--space-1)}
 #app .trade-workspace .trade-listing{min-width:0}
