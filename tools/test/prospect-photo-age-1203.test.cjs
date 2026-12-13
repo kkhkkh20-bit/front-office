@@ -6,6 +6,8 @@ function fixture(){
  const c=vm.createContext({G:{year:2026,players:{},teams:[{}]},FACE21:{ids:Array.from({length:260},()=>({a:20}))},SCHOOL_ADULT_PHOTOS:Array(6),PORTRAITS27:{pro:{small:Array(60)}},AM_FACES:Array(300),AREA:[{hs:['덕수고']}],tpal:()=>['#111111','','','#ffffff'],rngHash:hash,hn:(k,id)=>hash(k,id)/4294967296,R:()=>{throw Error('Main RNG consumed');}});
  c.rosters={'덕수고':{lvl:'hs',B:Array.from({length:366},(_,id)=>({src:{id}})),P:[]}};c.amRosters=()=>c.rosters;
  const ui=read('src/ui/assets/77_assets_ui.js');vm.runInContext(ui.slice(ui.indexOf('const AM_PORTRAIT_AGE_EXCLUDED='),ui.indexOf('function amVar(')),c);
+ // 6104832db: load the real club-logo key helper used when the player joins a club.
+ vm.runInContext(ui.slice(ui.indexOf('function clubLogoSrc('),ui.indexOf('function clubLogoMark(')),c);
  vm.runInContext(read('src/ui/assets/78_portraits27.js'),c);
  return {c,run:s=>vm.runInContext(s,c)};
 }
