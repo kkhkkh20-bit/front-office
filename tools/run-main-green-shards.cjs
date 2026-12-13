@@ -32,8 +32,10 @@ const save=()=>{fs.writeFileSync(summaryFile+'.tmp',JSON.stringify(summary,null,
 fs.writeFileSync(path.join(out,'all-tests.json'),JSON.stringify(expected,null,2));save();
 if(process.argv.includes('--verify-manifest-only')){console.log('PASS complete rule manifest: '+expected.length+' tests');process.exit(0);}
 const valid=s=>s.exit===0&&s.cases?.length>0&&s.cases.every(c=>c.pass);
+// Discovery only: preserve completed failures as red while collecting untouched shards; final validity/coverage and exit status stay strict.
+const collectedFailure=s=>process.argv.includes('--collect-remaining')&&s.exit===1&&!s.signal&&!s.error&&s.cases?.length>0&&/^규칙 점검: \d+개 중 \d+개 실패$/m.test(fs.readFileSync(s.log,'utf8'));
 for(let i=1;i<=32;i++){
- const old=summary.shards.find(s=>s.shard===i);if(old&&valid(old))continue;
+ const old=summary.shards.find(s=>s.shard===i);if(old&&(valid(old)||collectedFailure(old)))continue;
  if(hash('dist/engine.js')!==fingerprint.engine||hash('tools/check-logic.js')!==fingerprint.rules||digestLibs()!==fingerprint.helpers||hash('tools/data/rule-test-seconds.json')!==fingerprint.timings)throw Error('source changed during the run');
  const history=old?[...(old.attempts||[]),Object.fromEntries(Object.entries(old).filter(([k])=>k!=='attempts'))]:[];
  const attempt=history.length+1,log=path.join(out,'shard-'+String(i).padStart(2,'0')+'-attempt-'+String(attempt).padStart(2,'0')+'.log');
