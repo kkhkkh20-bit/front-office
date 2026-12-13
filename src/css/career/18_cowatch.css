@@ -122,6 +122,10 @@
 @media(max-width:700px) {
   #app .fan-league .row.wrapr > .seg.sm { flex:1 1 auto; }
   #app .fan-league .row.wrapr > .seg.sm > button { flex:1 0 auto; white-space:nowrap; }
+  #app .fan-league .fan-rank { table-layout:auto; }
+  #app .fan-league .fan-rank :is(th,td) { padding-inline:4px; }
+  #app .fan-league .fan-rank th:first-child { width:auto; }
+  #app .fan-league .fan-rank th:nth-child(2) { width:7em; min-width:6em; max-width:9em; white-space:normal; line-height:1.35; }
 }
 .fan-league .fan-rank { width:100%; table-layout:fixed; white-space:normal; }
 .fan-rank th:first-child { width:9%; }
