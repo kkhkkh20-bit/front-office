@@ -1,9 +1,10 @@
 /* 소유자 11-23 삼각 트레이드 화면: 둘째 구단을 고르고 선수마다 행선지를 정하면 두 구단 반응(수락 가능·조금/많이 모자람)과 선수별 단계 힌트가 보이고, 확정하면 한 번에 성사된다.
    PC는 화면 스크롤 없이, 휴대폰 390px은 가로 넘침 없이. 사용: node tools/check-tri-trade-ui-1123.cjs (CHROMIUM_EXECUTABLE_PATH로 브라우저 지정, SHOT_DIR로 화면 저장) */
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{startSiteServer}=require('./lib/site-server.cjs');
 (async()=>{const root=process.env.REVIEW_ROOT||path.resolve(__dirname,'..');buildSite({root});const server=await startSiteServer(path.join(root,'site'));let browser;
-try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});const p=await browser.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await p.waitForFunction(()=>typeof newGame==='function');
+try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});const p=await browser.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await openSiteGame(p,server.url);await p.waitForFunction(()=>typeof newGame==='function');
  const spec=await p.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;UI.title=false;G.day=G.cal.open+10;G.last=null;
    const U=G.user, ai=G.teams.filter(t=>t.id!==U), a=ai[0].id, b=ai[1].id; const el=p=>p&&!p.foreign&&!p.ys&&!hasNtc(p)&&!recentTr(p)&&!faLock(p)&&!sdLock(p); const low=tid=>{ const S=startersOf(tid); return domestic(tid).filter(p=>el(p)&&!S.has(p.id)).sort((x,y)=>ovr(x)-ovr(y)); }; const mine=domestic(U).filter(el).sort((x,y)=>ovr(y)-ovr(x));
    const q=low(a)[0], r=low(b)[0]; for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){ const s={a,b,legs:[{pid:mine[i].id,to:a},{pid:q.id,to:b},{pid:r.id,to:U},{pid:mine[j].id,to:b}]}; if(triTradeEval(s).ok)return s; } return null; });
