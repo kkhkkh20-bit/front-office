@@ -90,6 +90,8 @@
       "src/engine/players/22g_editor_table.js",
       "src/engine/players/22h_patch.js",
       "src/engine/players/22i_roster_set.js",
+      "src/engine/players/22j_photo_bulk.js",
+      "src/engine/players/22j_roster_bal.js",
       "src/engine/players/22e_body.js",
       "src/engine/media/23_notes_odds.js",
       "src/engine/staff/24_coaches.js",
@@ -545,6 +547,8 @@
       "src/ui/players/72g_editor_easy.js",
       "src/ui/players/72h_editor_reveal.js",
       "src/ui/players/72i_editor_popup.js",
+      "src/ui/players/72j_photo_bulk.js",
+      "src/ui/players/72j_roster_hub.js",
       "src/ui/players/72e_roster_mode.js",
       "src/ui/players/72f_editor_lock.js",
       "src/ui/players/72f_roster_editor.js",
@@ -574,6 +578,7 @@
       "src/ui/uladder/05_uladder_auto.js",
       "src/ui/uladder/06_uladder_top_decks.js",
       "src/ui/uladder/07_uladder_cast.js",
+      "src/ui/runtime/98_pro_lock.js",
       "src/ui/runtime/99_boot.js"
     ],
     "styles": [
@@ -720,7 +725,8 @@
       "src/css/components/80_panel_flow.css",
       "src/css/shell/81_compact_tables.css",
       "src/css/zz_features/90_ui_frame_1213.css",
-      "src/css/zz_features/91_screens_1213.css"
+      "src/css/zz_features/91_screens_1213.css",
+      "src/css/zz_features/92_roster_hub_1213.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

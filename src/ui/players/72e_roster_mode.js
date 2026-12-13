@@ -40,6 +40,7 @@ function rsApplyData(data,w){
     delete G.realSw; delete G.previewTake; delete G.win;
     const {sheets,patch}=data, errors=[], notes=[];
     G.rosterSet={y:G.year,title:'',author:'',clubs:[]};
+    const bal0=typeof rosterBal==='function'?rosterBal(G):null;
     if(patch){
       const sameVersion=String(patch.manifest.gameVersion)===String(GAME_VER);
       const p=patchPreview({...patch,players:sheets?[]:patch.players,staff:[]},COSM_F,{starting:true,sameVersion});
@@ -53,10 +54,10 @@ function rsApplyData(data,w){
     if(photo&&data.staffPhotos&&data.staffPhotos.length)rsStaffPhotos(data.staffPhotos,photo);
     if(photo&&photo.errors)errors.push(...photo.errors);
     if(data.imageErrors&&data.imageErrors.length)errors.push(...data.imageErrors);
-    if(patch){ G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||''); }
+    if(patch){ G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||''); markEdited('patch',G); } /* owner 12-13: .fopatch start is not ladder/cup eligible */
     G.previewTake=rosterSetPreview(G);
     return {...r,errors:[...errors,...r.errors],notes:[...notes,...r.notes],title:G.rosterSet.title,author:G.rosterSet.author,y:G.year,
-      photo,champ:G.rosterSet.champ!=null?tfull(G.rosterSet.champ):'',order:G.rosterSet.order||null,titleN:Object.values((r.set&&r.set.season&&r.set.season.titles)||{}).flat().length,j:JSON.stringify(G),nm:w.nm,nd:w.nd};
+      photo,champ:G.rosterSet.champ!=null?tfull(G.rosterSet.champ):'',order:G.rosterSet.order||null,titleN:Object.values((r.set&&r.set.season&&r.set.season.titles)||{}).flat().length,bal:typeof rosterBal==='function'?rosterBal(G):null,bal0,patch:!!patch,j:JSON.stringify(G),nm:w.nm,nd:w.nd};
   }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
 }
@@ -120,6 +121,7 @@ function rsPreviewView(p,file){
     <p class="small muted">${p.author?`만든 사람 ${esc(p.author)} · `:''}${p.y}시즌 시작</p>
     ${p.ids?`<p class="small rs-bulk">기본 선수 목록에서 고친 파일입니다 · 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명</p>`:''}
     <div class="rs-num"><span><b>${p.players}</b>명<i>${p.ids?'추가 선수':'선수'}</i></span><span><b>${p.clubs.length}</b>곳<i>바뀌는 구단</i></span><span><b>${p.stats}</b>명<i>시작 전 기록</i></span></div>
+    ${typeof rbView==='function'?rbView(p.bal,p.bal0,{base:'기본 리그',patch:p.patch}):''}
     ${p.auto?`<p class="small">능력치를 비운 선수 ${p.auto}명은 게임이 정했습니다(기록으로 추정 ${p.autoEst}명, 나머지는 나이·포지션 기준).</p>`:''}
     ${p.clubs.length?`<p class="rs-clubs">${p.clubs.map(c=>`<span class="pill">${esc(c.name)} ${c.n}명</span>`).join('')}</p>`:''}
     <p class="small">${champ?`지난 시즌 우승 ${esc(champ)} · `:''}지난 시즌 순위: ${p.set&&p.set.season&&p.set.season.rank?'파일에 적힌 순위':'게임이 치른 순위'} · 첫 신인 드래프트 순서: ${p.order?'파일에 적힌 순서':'지난 시즌 순위의 역순'}${p.titleN?` · 우승 연도 ${p.titleN}개`:''}</p>
@@ -175,13 +177,13 @@ function rsTitleView(){
   if(!s.lib&&!s.libReq){ s.libReq=true; rsLibLoad(); }
   return `<div class="gut"><div class="wrap rs-wrap"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <h2 class="ts-h">로스터 모드</h2>${rsSteps(s.preview?2:1)}
-    <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.zip,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
+    <div class="rs-grid"><section class="card rs-card"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 파일"><button class="${s.tab==='hub'?'':'on'}" data-a="rsTab" data-v="lib">내 로스터 파일</button><button class="${s.tab==='hub'?'on':''}" data-a="rsTab" data-v="hub">로스터 공유소</button></div>${s.tab==='hub'&&typeof hubView==='function'?hubView():`<div class="row between"><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.zip,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
     ${rsLibView(s)}
     <p class="small muted">한 게임에 로스터 파일 하나를 씁니다. 추가한 파일은 이 브라우저에 남아 다음 새 게임에도 고를 수 있습니다.</p>
     <div class="row rs-dl"><button class="btn small primary" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsSimple">양식 받기</button><button class="btn small" data-a="rsGuide">만드는 법</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>
     <p class="small muted"><b>기본 선수 목록</b>은 모든 구단·선수를 지금 값 그대로 담은 엑셀입니다. 이름·능력치·병역·계약을 한꺼번에 고치고, 새 선수는 id를 비운 행으로 넣고, 뺄 선수는 행을 지운 뒤 ‘추가’로 넣으세요. id는 지우지 마세요. <b>양식</b>은 엑셀과 구단별 사진 폴더를 묶은 zip입니다. 이름과 기본 기록만 적으면 게임이 능력치를 정하고, 사진은 선수 이름이나 번호로 지어 폴더에 넣으면 붙습니다. 첫 시트 ‘AI에게 줄 설명’을 AI 챗봇에 함께 주면 양식대로 채우기 쉽습니다. 양식에는 가상 예시 행만 있습니다.</p>
     <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘내보내기’로 받은 파일(사진·로고를 넣었으면 .zip)을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
-    <p class="small muted">진행 중인 저장에 쓰는 패치 파일(.fopatch)로 새 게임을 시작하려면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>.</p></section>
+    <p class="small muted">진행 중인 저장에 쓰는 패치 파일(.fopatch)로 새 게임을 시작하려면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>.</p>`}</section>
     <section class="card rs-card">${s.preview?'':`<p class="small muted">목록에서 로스터 파일을 고르면 파일 속 선수단으로 구단들의 선수단을 바꿔 새 게임을 시작합니다. 파일에 없는 구단은 기본 선수단 그대로입니다. 시작 시즌은 파일에 적힌 시즌(기본 ${RS_Y0})입니다.</p>`}
     ${busy?`<div class="small" role="status">${wy}시즌 리그를 만드는 중입니다 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}
     ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
@@ -233,6 +235,12 @@ if(typeof document!=='undefined'){
   document.addEventListener('change',async e=>{
     const el=e.target, file=el&&el.matches&&el.matches('[data-rs-file]')&&el.files&&el.files[0];
     if(!file)return;
+    try{ await rsAddFile(file); }
+    finally{ try{ el.value=''; }catch(x){} }
+  });
+}
+/* check a roster file once, keep it in the library, then select it (추가 and the roster hub's 받기) */
+async function rsAddFile(file){
     const s=rsSt();
     s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
     try{
@@ -244,6 +252,4 @@ if(typeof document!=='undefined'){
       await rsLibLoad();
       await rsChoose(rec.id);
     }catch(err){ s.msg=err.message||'파일을 읽을 수 없습니다.'; s.bad=true; render(); }
-    finally{ try{ el.value=''; }catch(x){} }
-  });
 }
