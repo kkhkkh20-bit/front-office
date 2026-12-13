@@ -35,6 +35,8 @@
 #app .seg:not(.itabs)>button:last-child:not(#_){border-right:0!important}
 #app .seg:not(.itabs)>button.on:not(#_){background:#3a4856!important;color:#fff!important}
 
+/* The action that unlocks the founding draft uses the shared full touch target. */
+#app .fd-go .fd-gob{--h-ctl:var(--h-touch);--fs-ctl:var(--fs-title)}
 /* Buttons, chips, pagers, selects: one height. */
 :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.ibx-opt,.sec-row2>button,.stx-other>button):not(#_){height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;padding:0 9px!important;line-height:calc(var(--h-ctl) - 2px)!important;font-size:var(--fs-ctl)!important;font-weight:600;border-radius:var(--r)!important;box-shadow:none!important}
 :is(#app,#sheet,#cfm) :is(.chips,.sec-row2)>button.on:not(#_){background:var(--fr-open)!important;border-color:var(--fr-line2)!important;color:#fff!important}
