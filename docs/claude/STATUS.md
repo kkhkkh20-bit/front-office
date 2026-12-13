@@ -2,6 +2,14 @@
 
 Updated 2026-12-13.
 
+## cash-flat-1213
+
+- [Combined cash audit and scout confirmation](cash-flat-1213.md).
+
+## cash-flat-1213-ready
+
+- [User negative cash stuck](cash-flat-1213.md): debt relief now shared by all clubs. 11-08i/11-09j fail on main too.
+
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
@@ -58,9 +66,6 @@ Updated 2026-12-13.
 
 - Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
 
-## review89-fix-1212-ready
-
-- Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
 
 ## scout-lock-1212-ready
 
