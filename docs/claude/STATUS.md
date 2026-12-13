@@ -78,9 +78,9 @@ Updated 2026-12-13.
 
 - testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
-## trait-show-1212-ready
+## screens-1213-ready
 
-- Feature 4246b55a2 on main a918327c1. Player trait visibility, club scouting, winter changes and the trait book are complete. Verification, three season samples and captures are in HANDOFF.md.
+- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
 
 ## fgn-guide-1212-ready
 
