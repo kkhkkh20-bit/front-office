@@ -182,7 +182,7 @@ function extWhy(p){ if(!p)return '선수가 없습니다.'; if(G.unemp||p.team!=
   return canExtend(p)?'':'지금은 다년계약을 제안할 수 없는 선수입니다.'; }
 /* 다년계약 제안 결과: st = ok(합의) · counter(역제안, 7일 안에 수락 가능) · no(거절) · market(FA 시장을 보겠다며 거절) · locked(이번 주 협상 끝) · na(대상 아님).
    결과는 선수에게 남겨(p.extLast) 협상 창을 닫았다 열어도, 선수 정보에서도 볼 수 있게 한다 */
-function offerExtension(id,annual,years,acc,T,lock){ const r=offerExtension0(id,annual,years,acc,T,lock); const p=G.players[id];
+function offerExtension(id,annual,years,acc,T,lock){ if(G.unemp)return {ok:false,st:'na',msg:'맡은 프로 구단이 없습니다.'}; /* cafe 12-13 */ const r=offerExtension0(id,annual,years,acc,T,lock); const p=G.players[id];
   if(p&&!r.ok&&r.st&&r.st!=='na'&&r.st!=='owner'&&p.team===G.user){ const S=extNgOf(p); const L=S.log=S.log||[]; L.push({d:G.day,w:'구단',...(T?{tm:{...T,years}}:{a:annual,y:years}),...(acc?{acc:true}:{})},{d:G.day,w:'에이전트',t:r.msg.replace(/^[^:]+: /,'')}); if(L.length>12)L.splice(0,L.length-12); } /* 협상 대화 기록(계약 1단계): 합의하면 extNg째로 지운다 */
   if(p&&r.st&&r.st!=='na'&&r.st!=='locked'&&r.st!=='owner')p.extLast={d:G.day,st:r.st,t:r.msg.replace(/^[^:]+: /,''),next:r.st==='ok'||r.st==='counter'?null:extNextDay(p)};
   if(r.st==='locked'&&p)r.next=extNextDay(p); return r; }

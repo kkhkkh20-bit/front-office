@@ -81,7 +81,7 @@ function affWantMul(p,tid,amt){ if(!affOn()||!p||tid==null)return 1; let m=affPr
 /* foreign re-sign: the 3-player total cap binds -> loyal favourite takes up to 25% less (user: foReFloor, AI: fAiRePrune) */
 function affForeignCutK(p,tid){ if(!affOn()||!p||p.foreign!=='용병')return 0; return affPayCutK(p,tid??p.team); }
 function affCutNews(p,tid,before,after){ if(!p||!(before>after))return; G.affCut=G.affCut||[]; const y=G.year; if(G.affCut.some(x=>x.pid===p.id&&x.y===y))return; G.affCut.push({pid:p.id,tid,y,a:Math.round(before),b:Math.round(after)}); if(G.affCut.length>60)G.affCut.shift();
-  news('구단',`${p.name}, 구단 사랑으로 연봉 깎고 남는다`,`${p.name}이(가) 구단 사랑으로 연봉을 깎고 ${tshort(tid)}에 남았습니다. ${money(Math.round(before))}에서 ${money(Math.round(after))}(으)로 줄인 조건입니다. 연봉 한도에 걸린 구단 사정을 받아들였습니다.`,0,{tid:tid===G.user?G.user:tid,ref:p.id}); }
+  withRng(rngHash('affCutNews',y,G.day,tid,p.id),()=>news('구단',`${p.name}, 구단 사랑으로 연봉 깎고 남는다`,`${p.name}이(가) 구단 사랑으로 연봉을 깎고 ${tshort(tid)}에 남았습니다. ${money(Math.round(before))}에서 ${money(Math.round(after))}(으)로 줄인 조건입니다. 연봉 한도에 걸린 구단 사정을 받아들였습니다.`,0,{tid:tid===G.user?G.user:tid,ref:p.id})); } /* review 12-13: keyed stream, so a first article that sets up the reporters (pressInit) draws no main R() */
 /* domestic signing (FA re-sign or extension, user and AI): the deal went through with the cut active -> news */
 function affSignCheck(p,tid,annual){ if(!affOn()||!p||p.foreign||!(annual>0))return; const k=affPayCutK(p,tid); if(!k)return; const before=round5(annual/(1-k)); if(affCapBinds(p,tid,before))affCutNews(p,tid,before,annual); }
 /* FA appeal part (faAppeal, every club the same) */
