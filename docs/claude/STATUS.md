@@ -2,7 +2,7 @@
 
 Updated 2026-12-13.
 
-- [Game replay](HANDOFF.md#2026-12-13-codex-match-broadcast).
+- [Replay + homers](HANDOFF.md#2026-12-13-codex-match-broadcast).
 
 ## review2-records-1213-ready
 
