@@ -40,6 +40,17 @@ export const MSG = {
   daily_limit: '오늘 클라우드에 올릴 수 있는 횟수를 다 썼습니다. 내일 다시 올립니다. 이 기기 저장은 그대로입니다.',
   bad_code: '코드가 맞지 않거나 시간이 지났습니다. 다시 확인해 주세요.',
   bad_device: '기기 번호가 올바르지 않습니다.',
+  /* 로스터 공유소(worker/v1/rosterhub.js) */
+  hub_title: '제목은 2~40자로 적어 주세요.',
+  hub_words: '제목이나 설명에 쓸 수 없는 말이 있습니다.',
+  hub_tag: '분류(실제 기반·가상·판타지)를 골라 주세요.',
+  hub_daily: '공유소에는 하루에 5개까지 올릴 수 있습니다. 내일 다시 올려 주세요.',
+  hub_full: '공유소에 올린 로스터가 20개입니다. 안 쓰는 로스터를 지운 뒤 다시 올려 주세요.',
+  hub_large: '로스터 파일은 20MB까지 올릴 수 있습니다. 사진 수를 줄이거나 엑셀 사본을 빼고 다시 올려 주세요.',
+  hub_file: '로스터 파일(.fopatch) 형식이 아닙니다.',
+  hub_cover: '표지 그림은 PNG·WebP·JPG 160KB까지입니다.',
+  hub_gone: '지워졌거나 검토 중인 로스터입니다.',
+  hub_own: '내가 올린 로스터는 신고할 수 없습니다.',
 };
 const BASE = { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff' };
 export function json(status, body, extra) {

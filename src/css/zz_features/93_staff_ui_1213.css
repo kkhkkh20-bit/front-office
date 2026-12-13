@@ -1,14 +1,4 @@
-/* Staff UI 12-13 (player suggestion): scout change queue strip + analyst role board. Uses the 90_ui_frame_1213 tokens. */
-/* Scout change queue: one strip, shown only while changes wait for 확정 */
-#app .scp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:var(--h-bar);padding:0 8px;margin:0 0 4px;background:var(--fr-open);border-radius:var(--r);font-size:var(--fs-ctl);position:sticky;top:0;z-index:3}
-#app .scp-bar>b{color:#fff;white-space:nowrap}
-#app .scp-bar .scp-l{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink,#e6edf3)}
-#app .scp-bar .scp-c{color:var(--warn,#e0b341);font-weight:700;white-space:nowrap}
-#app .scn-asg h3+.scp-bar{margin:0;flex:1 1 auto;justify-content:flex-end}
-#app .scp-mv{display:block}
-#app .tf-lv button.was:not(#_){outline:1px dashed var(--fr-line2);outline-offset:-2px}
-@media (max-width:699px){#app .scp-bar .scp-l{flex-basis:100%;order:3;white-space:normal}}
-
+/* Staff UI 12-13 (player suggestion): analyst role board. Uses the 90_ui_frame_1213 tokens. */
 /* Analyst board: three role columns, one dense row per analyst */
 #app .anlb-w>section.card{display:flex;flex-direction:column;min-height:0}
 #app .anlb-tabs{display:none}
@@ -70,5 +60,3 @@
 #app .anlb-rep>p{white-space:pre-line;font-size:var(--fs-ctl);margin:0 0 8px}
 @media (max-width:699px){#app .anlb-b{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:700px){#app .anlb-w>section.card>.anlb-b:not(#_){flex:1 1 auto!important;min-height:0!important}}
-/* phone: the queue strip floats above the bottom bar so 확정 stays reachable while the long scout lists scroll */
-@media (max-width:699px){#app .scp-bar:not(#_){position:fixed;left:8px;right:8px;top:auto;bottom:calc(var(--h-touch) + 48px + env(safe-area-inset-bottom,0px));margin:0;padding:4px 8px;height:auto!important;max-height:none!important;overflow:visible;row-gap:2px;background:var(--fr-open)!important;z-index:30;box-shadow:0 4px 16px rgba(0,0,0,.5)}}

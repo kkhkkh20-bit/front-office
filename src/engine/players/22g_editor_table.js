@@ -8,20 +8,20 @@ const EDT_RK={B:['con','pow','eye','spd','def','vit'],P:['stf','ctl','sta']};
 /* Owner additions 12-12: injury and 소속 columns for every club and free agents; then "almost every player value" in groups (table chips). */
 const EDT_X={pop:'인기(명성)',...Object.fromEntries(EDR_POS.map(k=>['px.'+k,POSK[k]+' 경험'])),team:'소속',injNow:'부상',injDays:'부상 남은 일',injClear:'회복',styFix:'고정 특성',recNow:'올해 기록',clrStats:'기록 지우기'};
 const EDT_FA='fa';
-const EDT_GROUPS=[['basic','기본'],['abil','능력'],['pers','성격'],['body','몸'],['sty','특성'],['ct','계약'],['rec','기록']];
+const EDT_GROUPS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격'],['body','몸'],['sty','특성'],['ct','계약'],['rec','기록']];
 function edtCols(g,tid,grp){ g=g==='P'?'P':'B'; const fa=tid===EDT_FA, L=k=>[k,edtLabel(k)];
-  const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos']:[]),'hand','school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],
+  const G0={basic:['team','age',...(fa?[]:['no']),...(g==='B'?['pos']:[]),'hand','school','edu','nat'],abil:[...EDT_RK[g].map(k=>'r.'+k),'pot'],det:rt2EdKeys(g==='P'),
     pers:['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:['injNow','injDays','injClear','inj','fat'],sty:['styFix','sty'],
     ct:[...(fa?[]:['sal','yrs','multi','copt']),'svc',...(fa?[]:['rsy','fEnd']),'mil','milY'],rec:['recNow','clrStats']};
   const keys=grp&&G0[grp]?G0[grp]:EDT_GROUPS.flatMap(([k])=>G0[k]);
   return [L('name'),...keys.map(L)]; }
-const edtIsR=k=>k==='pot'||k.startsWith('r.');
-const edtLabel=k=>EDT_X[k]||(EXL_BULK.find(c=>c[0]===k)||[])[1]||k;
+const edtIsR=k=>k==='pot'||k.startsWith('r.')||k.startsWith('rx.'); /* rx.<field>: detailed ratings (48r), shown and typed on the display scale */
+const edtLabel=k=>k.startsWith('rx.')?rt2Label(k.slice(3)):EDT_X[k]||(EXL_BULK.find(c=>c[0]===k)||[])[1]||k;
 /* one line per field: what it changes in the game */
 const EDT_HINT={pop:'0~100. 높으면 팬 투표·스타 대우·계약 기대치가 오릅니다.',team:'다른 구단이나 자유계약으로 옮깁니다(명단·이동 기록·라인업 정리).',injDays:'다 나을 때까지 남은 날. 0으로 하려면 회복을 켭니다.',injClear:'켜고 적용하면 지금 부상이 바로 낫습니다.',
   styFix:'숨은 타격 성향으로 정해져 바꿀 수 없습니다.',sty:'경기 확률(타구 방향·볼넷·삼진·도루 등)을 바꿉니다. 쉼표로 구분.',recNow:'올해 1군·퓨처스 출장 경기 수.',clrStats:'켜고 적용하면 올해 기록 줄을 지웁니다(통산·과거 시즌은 그대로).',
   name:'이름만 바뀌고 편집 표시는 붙지 않습니다.',age:'성장·노쇠·은퇴 시기에 영향.',pot:'성장할 수 있는 한계.',nat:'외국인 선수 소개 문구에 쓰입니다.'};
-const edtHint=k=>k.startsWith('px.')?'0~100. 50 이상이면 그 위치를 맡을 수 있고, 높을수록 수비 손해가 적습니다. 0이면 경험 없음.':EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');
+const edtHint=k=>k.startsWith('rx.')?RT2_HINT[k.slice(3)]||'':k.startsWith('px.')?'0~100. 50 이상이면 그 위치를 맡을 수 있고, 높을수록 수비 손해가 적습니다. 0이면 경험 없음.':EDT_HINT[k]||(k.startsWith('r.')?'경기 시뮬레이션의 해당 능력.':(EXL_BULK.find(c=>c[0]===k)||[])[2]||'');
 /* display value -> internal 20-80 (same as the editor form's edrUnDv) */
 function edtUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); let lo=20,hi=80; if(v<=dvRaw(lo))return lo; if(v>=dvRaw(hi))return hi;
   for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
@@ -29,7 +29,7 @@ function edtUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return c
 function edtRoster(tid){ return tid===EDT_FA?Object.values(G.players).filter(p=>isFree(p)):exlBulkRoster(tid); }
 function edtRows(tid,g){ return edtRoster(tid).filter(p=>p.r&&!!p.isP===(g==='P')).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); }
 const edtHurt=p=>(p.injOut||0)>0;
-function edtCell(p,k){ if(edtIsR(k)){ const v=k==='pot'?p.pot:p.r?.[k.slice(2)]; return v==null?'':String(dv(v)); }
+function edtCell(p,k){ if(k.startsWith('rx.')){ const v=rt2Applies(p,k.slice(3))?rt2Val(p,k.slice(3)):null; return v==null?'':String(dv(v)); } if(edtIsR(k)){ const v=k==='pot'?p.pot:p.r?.[k.slice(2)]; return v==null?'':String(dv(v)); }
   if(k==='team')return p.team==null?EDT_FA:String(p.team); if(k==='inj')return String(edrInjV(p)); if(k==='injDays')return edtHurt(p)?String(p.injOut):'';
   if(k==='pop')return String(Math.round(p.pop||0)); if(k.startsWith('px.'))return p.isP?'':String(pexpOf(p)[k.slice(3)]||0);
   if(k==='injClear'||k==='clrStats')return ''; if(k==='injNow')return edtHurt(p)?injNow(p):'';
@@ -37,7 +37,7 @@ function edtCell(p,k){ if(edtIsR(k)){ const v=k==='pot'?p.pot:p.r?.[k.slice(2)];
   if(k==='recNow'){ const n=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import').reduce((a,h)=>a+(h.g||0),0); return n?n+'경기':''; }
   return exlText(exlBulkCells(p)[k]); }
 /* cells the table shows as read-only */
-function edtLocked(p,k){ if(!p)return true; if(k==='injNow'||k==='styFix'||k==='recNow')return true; if(k.startsWith('px.')&&(p.isP||k.slice(3)===p.pos))return true;
+function edtLocked(p,k){ if(!p)return true; if(k.startsWith('rx.'))return !rt2Applies(p,k.slice(3)); if(k==='injNow'||k==='styFix'||k==='recNow')return true; if(k.startsWith('px.')&&(p.isP||k.slice(3)===p.pos))return true;
   if(k==='clrStats')return !(p.hist||[]).some(h=>h.y===G.year&&h.src!=='import'); if((k==='mil'||k==='milY'||k==='svc')&&p.foreign)return true;
   if((k==='rsy'||k==='fEnd')&&(!p.foreign||p.team==null))return true; if((k==='multi'||k==='copt')&&(p.foreign||p.team==null))return true; if(k==='nat'&&!p.foreign)return true; if(k.startsWith('r.')&&p.r?.[k.slice(2)]==null)return true; if((k==='school'||k==='edu')&&p.foreign)return true;
   if((k==='injDays'||k==='injClear')&&!edtHurt(p))return true; if(p.team==null&&['no','sal','yrs'].includes(k))return true;
@@ -89,6 +89,7 @@ function edtDirect(pend){ const errs=[], moves=[];
   for(const id in pend){ const p=G.players[id]; if(!p)continue; const P={}; let first=null;
     for(const [k,v] of Object.entries(pend[id])){ if(k==='team'){ moves.push([+id,v]); continue; } if(edtBulkKey(p,k))continue; first??=k;
       if(k==='hand'){ const h=/^([우좌])투([우좌양])타$/.exec(v); if(h){ P.th=h[1]; P.bt=h[2]; } }
+      else if(k.startsWith('rx.'))(P.rx??={})[k.slice(3)]=edtUnDv(v);
       else if(edtIsR(k)){ if(k==='pot')P.pot=edtUnDv(v); else (P.r??={})[k.slice(2)]=edtUnDv(v); }
       else if(k.startsWith('px.'))(P.px??={})[k.slice(3)]=v;
       else if(k.startsWith('pers.'))(P.pers??={})[k.slice(5)]=v; else if(k==='multi')P.multi=/^y$/i.test(v);

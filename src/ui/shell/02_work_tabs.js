@@ -56,7 +56,7 @@ function campCard(){
     <div class="seg">${Object.entries(CAMP).map(([k,l])=>`<button data-a="camp" data-v="${k}" class="${G.camp.focus===k?'on':''}">${l}</button>`).join('')}</div>
     <p class="small muted">${{balance:'젊은 선수 성장과 부상 방지를 조금씩 챙깁니다.',skill:'젊은 선수 기술이 집중적으로 늘고, 투수가 새 구종을 익힐 기회가 많습니다.',fitness:'올 시즌 부상 위험이 줄어듭니다.',game:'4월까지 경기 감각이 올라갑니다.'}[G.camp.focus]}</p></section>`;
 }
-function avImg(o,big){ const kit=o?.team==null?null:G?.teams?.[o.team]?.patchIdentity; const g=UI.cast&&G?.games?.[UI.cast.g]; const color=(g?.away===o?.team?kit?.awayColor:kit?.homeColor); const accent=color?' style="box-shadow:inset 0 -3px '+color+',0 2px '+color+'"':''; const src=o&&o.img?o.img:big?faceBust(faceSVG(o)):faceSVG(o); /* o.img: 단장이 갤러리에서 넣은 사진 */ /* 큰 자리는 가슴까지 */ const nm=o==='sec'?SEC:(o.name||'?'),photo=typeof faceViewAttrs==='function'?faceViewAttrs(o,big):''; return src?`<img class="av${big?' big':''}"${photo}${accent} src="${src}" alt="">`:`<span class="av ini${big?' big':''}"${photo}>${esc(nm.slice(0,1))}</span>`; }
+function avImg(o,big){ const kit=o?.team==null?null:G?.teams?.[o.team]?.patchIdentity; const g=UI.cast&&G?.games?.[UI.cast.g]; const color=(g?.away===o?.team?kit?.awayColor:kit?.homeColor); const accent=color?' style="box-shadow:inset 0 -3px '+color+',0 2px '+color+'"':''; const src=o&&o.img?o.img:big?faceBust(faceSVG(o)):faceSVG(o); /* o.img: 단장이 갤러리에서 넣은 사진 */ /* 큰 자리는 가슴까지 */ const nm=o==='sec'?secName():(o.name||'?'),photo=typeof faceViewAttrs==='function'?faceViewAttrs(o,big):''; return src?`<img class="av${big?' big':''}"${photo}${accent} src="${src}" alt="">`:`<span class="av ini${big?' big':''}"${photo}>${esc(nm.slice(0,1))}</span>`; }
 const PERSONA={'구단주실':['own',63,false],'재무팀':['staff',41,false],'홍보팀':['staff',36,true],'마케팅팀':['staff',33,true],'운영팀':['staff',44,false],'스카우트팀장':['staff',53,false],'전력분석팀':['staff',31,false],'팀 닥터 · 의무팀':['doc',49,false],'육성팀':['staff',47,false],'에이전트':['agent',45,false],'코칭스태프':['coach',50,false],'선수단':['coach',50,false],'프런트':['staff',38,false],'재정':['staff',41,false],'엔트리':['coach',50,false],'도전과제':['staff',35,true],'단장 노트':['staff',34,true],'스카우트':['staff',53,false],'외국인':['staff',44,false],'해외':['staff',44,false],'감독':['coach',50,false]}; /* 부서 이름만 있는 발신자도 실사 얼굴(사용자 11-08: 프런트가 글자로 나옴) */
 function personaOf(from){ if(!G)return null; if(from&&from.startsWith('팀 닥터'))return {persona:'staff',pid:(typeof medSeat==='function'&&medSeat(G.user,'md')&&teamDoc().id)||'doc'+G.user,team:G.user,age:49}; /* 팀 닥터: 의무실 화면과 같은 v8 실사 사진(persona 'doc'는 사진 묶음이 없어 그림 얼굴로 나왔다, 사용자 11-11) */ if(from&&from.startsWith('비서'))return {persona:'staff',pid:'st:비서:'+G.user,team:G.user,age:29,female:true}; /* 비서도 직원 실사 사진(그림 얼굴과 섞이지 않게) */ if(from==='감독실'){ const m=G.mgr[G.user]; return m?{persona:'mgr',pid:m.id,team:G.user,age:m.age}:null; }
   if(from==='수석코치'||from==='코칭스태프'){ const c=G.coach&&coachesOf(G.user).hc; if(c)return {persona:'coach',pid:c.id,team:G.user,age:c.age}; }
@@ -145,7 +145,11 @@ function mgrBody(){
   const mv=inTabs('mgrv',[['cur','현재 감독'],...(m&&!m.interim?[['rel','지시·요청']]:[]),['cand',`채용 후보 ${MC.length}`]],m&&!m.interim?'cur':'cand');
   if(UI._smk){ mv.cur='cand'; mv.bar=''; } const PGm=pager('mgc',MC,fmOn()?8:40); /* 내부 승격 후보를 맨 앞에 */ /* 휴대폰: 후보 카드를 넘기지 않고 목록으로(제안 버튼이 늘 보이게, UI 3단계 3-9) */
   const dlg=delegStaffCard(), dlgN=dlg?delegList().length:0; /* 비서에게 맡긴 일(카페 11-21): 지시·요청 탭에 카드, 현재 감독 탭에는 바로 가는 한 줄 */
-  if(mv.cur==='rel')return mv.bar+(fmOn()?`<div class="mgfm mgfm2"><section class="mgfm-c">${typeof tacPresetCard==='function'?tacPresetCard():''}${dlg}${mgrBondView()}${mreqView()}</section><section class="mgfm-c">${pol}</section></div>`:(typeof tacPresetCard==='function'?tacPresetCard():'')+dlg+mgrBondView()+mreqView()+pol); /* 지시·요청·운영 기조·유망주 합의는 이 탭에(PC 두 칸) */
+  if(mv.cur==='rel'){
+    // The delegation list and manager requests vary in height. Pack the cards by content on desktop.
+    const cards=(typeof tacPresetCard==='function'?tacPresetCard():'')+dlg+mgrBondView()+mreqView()+pol;
+    return mv.bar+(fmOn()?`<div class="mgfm panel-flow ws-own">${cards}</div>`:cards);
+  }
   if(mv.cur==='cur'&&m&&!m.interim)return mv.bar+cur+`<p class="small muted"><button class="lnk" data-a="itab" data-v="mgrv:rel">지시·요청 ›</button> ${hiI('고집이 셀수록 단장 지시를 덜 받아들입니다. 스타 감독은 팬 관심을 끌지만 연봉이 비싸고 자기 방식이 강합니다.')}</p>${dlgN?`<p class="small keep deleg-n"><b>비서에게 맡긴 일 ${dlgN}개</b> · <button class="lnk" data-a="itab" data-v="mgrv:rel">보기·가져오기</button></p>`:''}`;
   return mv.bar+(m&&!m.interim?'':dlg)+(mv.cur==='cur'?cur+`<p class="small muted">고집이 셀수록 단장 지시를 덜 받아들입니다. 감독을 바꿔도 남은 계약 연봉은 그대로 나갑니다. ${hiI('스타 감독은 팬 관심과 구단 인기를 끌어올리지만 연봉이 비싸고 자기 방식이 강합니다. 작전 수치가 높으면 도루를 많이 시도하고, 불펜 운용 수치가 높으면 선발을 일찍 내립니다. 육성은 26세 이하 선수 성장, 장악력은 선수단 기분, 경기 운영은 전반적인 경기력에 영향을 줍니다.')}</p>`:mv.cur==='pol'?pol:(MC.length?(()=>{ const sel=MC.find(x=>String(x.id)===String(UI.mgrSel))||MC[0]; const ipT=IPR.filter(r=>!r.m).map(r=>`${CROLE[r.r].l} ${r.c.name}(${r.c.age}세): 감독 승격 불가 · ${r.why}`).join('\n'); /* owner 12-03: one list + the chosen candidate (no duplicate table and cards, no fixed boxes on top); internal promotion is just a row marked 내부 */
     /* owner 12-04 ('왼쪽을 누르면 오른쪽에 상세'보다 카드 나열): 후보마다 카드 하나, 카드 안에서 약속·계약까지 */
@@ -186,15 +190,15 @@ function capCard(ci){
   </section>`;
 }
 function scoutBody(){
-  const SE=scEffList(), L={}; for(const s of SE)L[(s.role||'am')+':'+s.region]=(L[(s.role||'am')+':'+s.region]||0)+1; /* as after the queued changes (33i_scout_pend) */ const cell=(role,key,label)=>{ const sc=role==='intl'?null:scoutOfE(role,key); const n=L[role+':'+key]||0; const lv=role==='intl'?intlLv(key):null;
+  const L=scoutLoad(); const cell=(role,key,label)=>{ const sc=role==='intl'?null:scoutOf(role,key); const n=L[role+':'+key]||0; const lv=role==='intl'?intlLv(key):null;
     return `<div class="cov ${(role==='intl'?lv>=1:n)?'on':''}"><span>${label}${role==='intl'&&n?' · 파견':''}</span><b>${role==='intl'?lv+'단계':n?'★'.repeat(sc.skill):'빈자리'}</b></div>`; };
   const matrix=`<div class="covm"><div class="covr"><i>아마추어</i>${REG.map(r=>cell('am',r,r)).join('')}</div><div class="covr"><i>프로</i>${REG.map(r=>cell('pro',r,r)).join('')}</div><div class="covr"><i>해외</i>${Object.keys(IREG).map(r=>cell('intl',r,IREG[r].l)).join('')}</div></div>`;
   /* 담당 업무: 드롭다운 대신 아마추어·프로·해외 세 줄 버튼(optRow) */
-  const opt=s0=>{ const s=scEff(s0), cur=(s.role||'am')+':'+s.region; const G3=[['아마',REG.map(r=>['am:'+r,r])],['프로',REG.map(r=>['pro:'+r,r])],['해외',Object.keys(IREG).map(r=>['intl:'+r,IREG[r].l])]];
+  const opt=s=>{ const cur=(s.role||'am')+':'+s.region; const G3=[['아마',REG.map(r=>['am:'+r,r])],['프로',REG.map(r=>['pro:'+r,r])],['해외',Object.keys(IREG).map(r=>['intl:'+r,IREG[r].l])]];
     return `<div class="sasg" aria-label="담당 업무">${G3.map(([l,os])=>`<div><i>${l}</i>${optRow('sAssign',cur,os,s.id,'wsx')}</div>`).join('')}</div>`; };
   const it={cur:UI._smk?(UI.smkSrc==='oth'?'oth':'mkt'):'team',bar:''}; /* 채용 후보·다른 구단은 스태프 시장으로 */
   const TEAM=`<p class="small muted">스카우트 한 명은 한 가지 업무만 맡습니다. 투수 감별·타자 감별 특기가 있으면 그 유형 선수를 볼 때 능력이 한 단계 높습니다. 아마추어는 그 지역 고교·대학 선수(드래프트), 프로는 그 지역 연고 구단 선수, 해외는 그 나라 외국인 시장을 봅니다. 해외 담당을 보내면 그 나라 정보 수준이 한 단계 올라갑니다. 업무를 바꾸면 30일 동안 적응 기간이라 능력이 1 낮게 적용됩니다. 최대 ${scoutMax()}명.</p>
-    ${scPendBar()}${matrix}<div id="sct-chief">${scoutChiefBox()}</div>${tripBox()}
+    ${matrix}<div id="sct-chief">${scoutChiefBox()}</div>${tripBox()}
     <div class="tgrid">${G.scouts.map(s=>scoutCard(s,`${opt(s)}${G.day-(s.since??-999)<30?tpill('적응 중',`${dmd(s.since+30)}까지 능력 1 낮게 적용`,'warn'):''}<span class="small muted">${staffLoyWord(stAttr(s).loy)}</span><button class="tc-i" data-a="person" data-v="sc:${s.id}">인물 카드</button><button class="tc-i danger" data-a="fireScout" data-v="${s.id}">계약 해지</button>`).replace('<div class="tcard"',`<div class="tcard" id="sct-${s.id}"`)).join('')||'<p class="small muted">스카우트가 없습니다.</p>'}</div>`;
   const scoutPrestige=stPrestigeLine();
   const MK=`${UI._smk?'':`<div class="eyebrow">고용 ${scCount()}/${scoutMax()}명 · ${scoutPrestige} ${hiI(ST_PRESTIGE_TIP)}</div>`}

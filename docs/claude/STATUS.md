@@ -4,11 +4,26 @@ Updated 2026-12-13.
 
 ## staff-ui-1213-ready
 
-- Scout changes queue until 확정 (33i_scout_pend; leave guard in 41 click dispatcher), analyst role board (34f_analyst_board, css 92_staff_ui_1213). Build/static, [staff-ui 12-13] 2/2, 12-11 133/133, 11-09b 39/39. Scout board/map/center edits share one queue; mail approvals still apply at once.
+- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+
+## fopatch-skip-1213-ready
+
+- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
+
+## codex-qc-1213
+
+- [QC history and repro steps](qc-1213.md).
+
+## cash-flat-1213-ready
+
+- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j fail on main too.
 
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
+## save-safety-1213-ready
+
+- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
 
 ## review2-records-1213-ready
 
@@ -20,7 +35,7 @@ Updated 2026-12-13.
 
 ## affinity-1212-ready
 
-- [Club affinity](affinity-1212.md). Same world and RNG. No pay cuts in 3×5 seasons.
+- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
 
 ## main-green-1212-ready
 
@@ -40,7 +55,7 @@ Updated 2026-12-13.
 
 ## cash-display-1212-ready
 
-- Display only: spendableParts()/spendWhy() (94), spendHelp (38d), 현금 in top chip, finance cash row, refusal parts. FA/trade cash comes from 영입 예산, so the tooltip says so. Checks in the session report; same-output vs main engine PASS (stored baseline stale on main too).
+- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
 
 ## war-drs-1212-ready
 
@@ -58,9 +73,6 @@ Updated 2026-12-13.
 
 - Easy mode now delegates draft picks, manager vacancy and roster/YS limits (AI rules, keyed RNG). Forced blocks 22→0 in 3x5 seasons. Report: [delegate-defaults-1213.md](delegate-defaults-1213.md). Same-output PASS; remaining failures also fail on main.
 
-## review89-fix-1212-ready
-
-- Landed in 2c87fde4a. The fixes, serial checks, and RNG comparison are in HANDOFF.md.
 
 ## scout-lock-1212-ready
 
@@ -77,10 +89,6 @@ Updated 2026-12-13.
 ## pitch-calib-1212-ready
 
 - Base main 7a5c7d85b; source/tools a4ad8b6b2. Full-engine mode only (chase x1.10, whiff by strikes x[1.25,1,.80]); no new main draw sites, UI, migration or patch note. Report, before/after numbers, check results and known limits: `pitch-calib-1212.md`.
-
-- prospect-1212-ready: [prospect report](prospect-1212.md).
-
-- testfix2-1212-ready: [rule-failure report](testfix2-1212.md).
 
 ## screens-1213-ready
 

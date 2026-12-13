@@ -486,10 +486,26 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
       return {h:/확정 잔여 보장액/.test(h)&&/내년/.test(h),ext}; });
     if(r){ if(!r.h)add('트레이드','거래 돈 표시가 올해·내년·확정 보장액으로 나뉘지 않음'); if(!r.ext)add('다년계약','협상창에 연도별 지출·계약 후 상한 합계가 없음'); } }
   /* 선수단 목록: 능력 열(우리 평가 범위), 표시 범위 1군/2군/전체, 성적 기준 올 시즌/지난 시즌/통산 */
-  { where='선수단 열·범위·시즌'; const r=await ev(()=>{ closeSheets(); const keep={seg:UI.seg,sc:UI.rscope,se:UI.rsea,rt:UI.rosterTeam}; UI.rosterTeam=G.user; UI.it=UI.it||{}; UI.it.roster='list';
+  { where='선수단 열·범위·시즌'; const r=await ev(()=>{ closeSheets(); const keep={seg:UI.seg,rscope:UI.rscope,rsea:UI.rsea,rosterTeam:UI.rosterTeam,rlayout:UI.rlayout,rpos:UI.rpos,it:UI.it};
+      Object.assign(UI,{seg:'bat',rosterTeam:G.user,it:{...UI.it,roster:'list'},rlayout:'table',rpos:{bat:'all',pit:'all'}});
       const abil=['t_stf','t_ctl','velo'].every(k=>rcolAll(true).some(x=>x[0]===k))&&['t_def','t_spd','t_pow'].every(k=>rcolAll(false).some(x=>x[0]===k));
-      UI.seg='bat'; UI.rscope='one'; const h1=rosterView(); UI.rscope='all'; const h2=rosterView(); const f2=depth(G.user).futB.length; UI.rsea='prev'; const h3=rosterView();
-      Object.assign(UI,{seg:keep.seg,rscope:keep.sc,rsea:keep.se,rosterTeam:keep.rt}); return {abil,scope:/data-list-action="rscope"/.test(h1)&&(!f2||/2군 · \d+명/.test(h2)),sea:/data-list-action="rsea"/.test(h1)&&new RegExp((statY()-1)+'').test(h3)}; });
+      // A group heading with a count → a slot cell per player. Check the actual IDs in all three views.
+      const expected=gpShowDepth(G.user).futB.map(p=>String(p.id)).sort().join(',');
+      const view=sc=>{
+        UI.rscope=sc;
+        const box=document.createElement('template');box.innerHTML=rosterView();
+        const table=box.content.querySelector('table.rt'),select=box.content.querySelector('select[data-list-action="rscope"]');
+        const rows=[...table.querySelectorAll('tr[data-a=player]')];
+        const futures=rows.filter(row=>row.querySelector('.rslot[title="2군"]')).map(row=>row.dataset.v).sort().join(',');
+        return {futures,values:[...select.options].map(o=>o.value).join(','),selected:select.value,
+          first:rows.some(row=>row.querySelector('.rslot[title="주전"]')),season:!!box.content.querySelector('[data-list-action="rsea"]')};
+      };
+      let one,two,all,prev;
+      try{one=view('one');two=view('two');all=view('all');UI.rsea='prev';prev=rosterView();}
+      finally{Object.assign(UI,keep);}
+      const scope=one.values==='one,two,all'&&one.selected==='one'&&two.selected==='two'&&all.selected==='all'&&
+        one.first&&!one.futures&&!two.first&&two.futures===expected&&all.first&&all.futures===expected;
+      return {abil,scope,sea:one.season&&prev.includes(String(statY()-1))}; });
     if(r){ if(!r.abil)add('선수단','열 설정에 능력 항목(구위·제구·구속·수비·주력·파워)이 없음'); if(!r.scope)add('선수단','1군/2군/전체 표시 범위가 없음'); if(!r.sea)add('선수단','성적 기준(올 시즌/지난 시즌/통산) 선택이 없음'); } }
   /* 선수 비교(같은 시즌·같은 군), 열 구성을 내 보기로 저장 */
   { where='선수 비교·보기 저장'; const r=await ev(()=>{ const L=playersOf(G.user).filter(p=>p.isP).slice(0,2); if(L.length<2||typeof pcmpView!=='function')return {cmp:false,sv:typeof rcolPanel==='function'&&/data-a="rvSave"/.test(rcolPanel(false))}; UI.pcmp=[]; L.forEach(p=>A.pcmpTg(String(p.id))); const h=pcmpView(); UI.pcmp=[];
@@ -551,20 +567,36 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='구단 로고'; const r=await ev(()=>{ if(typeof setTeamLogo!=='function')return {none:true}; const keep=JSON.stringify(G.teams[2].logo||null); const out={};
       const d0=badge(2,40); UI.lgEdit=2; const c=teamNameCard(); out.ed=/data-a="lgEmb"/.test(c)&&/type="color"/.test(c)&&/type="file"/.test(c)&&/data-a="lgReset"/.test(c);
       A.lgEmb('2:왕관'); const b1=badge(2,40); out.emb=b1!==d0&&G.teams[2].logo.emb==='왕관';
-      A.lgEmb('2:글자'); setTeamLogo(2,{code:'XYZ'}); out.code=/>XYZ</.test(badge(2,24));
+      // Inline shield → encoded SVG image (6ba6f7d6d). Check the mark in both the mini and full crest.
+      const svgText=(html,value)=>{
+        const box=document.createElement('template');box.innerHTML=html;
+        const src=box.content.querySelector('img.badge')?.getAttribute('src')||'';
+        if(!src.startsWith('data:image/svg+xml;'))return false;
+        const svg=new DOMParser().parseFromString(decodeURIComponent(src.slice(src.indexOf(',')+1)),'image/svg+xml');
+        return [...svg.querySelectorAll('text')].some(el=>el.textContent===value);
+      };
+      A.lgEmb('2:글자'); setTeamLogo(2,{code:'XYZ'}); out.code=[24,64].every(sz=>svgText(badge(2,sz),'XYZ'));
       setTeamLogo(2,{img:'data:image/png;base64,iVBORw0KGgo='}); out.img=/<img[^>]+class="badge bimg bup"[^>]+src="data:image\/png/.test(badge(2,24)); /* 마인2 11-16: 올린 이미지는 방패로 자르지 않고 그대로(contain) */
       A.lgReset('2'); out.reset=badge(2,40)===d0; UI.lgEdit=null; const k=JSON.parse(keep); if(k)G.teams[2].logo=k; else delete G.teams[2].logo; render(); return out; });
     if(r){ if(r.none)add('구단 로고','로고 바꾸기 기능이 없음'); else { if(!r.ed)add('구단 로고','로고 편집(상징·색·이미지·기본으로)이 없음'); if(!r.emb)add('구단 로고','상징을 바꿔도 배지가 그대로'); if(!r.code)add('구단 로고','글자 로고가 배지에 안 나옴'); if(!r.img)add('구단 로고','올린 이미지 로고가 배지에 안 나옴'); if(!r.reset)add('구단 로고','기본으로 되돌려도 원래 배지가 아님'); } } }
-  /* 구단 배지(assets/badges/v2): 10개 구단 이름으로 매핑, 게임 전(구단 선택)에도, 작은 표시는 64px·큰 표시는 128px, 별칭을 바꿔도 같은 배지, 직접 바꾼 로고가 우선, 깨진 이미지 없음 */
+  /* 구단 배지(assets/badges/v2): 10개 구단 이름으로 매핑, 게임 전(구단 선택)에도, 작은 표시는 64px·큰 표시는 128px, 별칭에 맞는 배지, 직접 바꾼 로고가 우선, 깨진 이미지 없음 */
   { where='구단 배지'; const r=await ev(()=>{ if(typeof BADGE_IMG==='undefined')return {none:true}; const out={};
       out.map=TEAM_DEF.every((d,i)=>BADGE_IMG[i]&&BADGE_IMG[i].n===d.city+' '+d.nick); out.all=G.teams.every(t=>/<img class="badge bimg[^"]*"[^>]*src="data:image\/png/.test(badge(t.id,24)));
       const im=(i,big)=>BADGE_IMG[i].c||(big?BADGE_IMG[i].l:BADGE_IMG[i].s); /* v2 엠블럼(c)이 있으면 크기와 관계없이 그것(사용자 11-07) */
       out.size=badge(3,24).indexOf(im(3))>=0&&badge(3,40).indexOf(im(3,1))>=0&&/alt=""/.test(badge(3,24));
       const g=G; let pre=''; try{ G=null; pre=badge(5,30); }finally{ G=g; } out.pre=pre.indexOf(im(5))>=0;
-      const nk=G.teams[2].nick; G.teams[2].nick='테스트'; out.ren=badge(2,24).indexOf(im(2))>=0; G.teams[2].nick=nk;
+      // Stock badge after a rename → a generated crest for the new nickname, then the original art on reset.
+      const club=G.teams[2],nk=club.nick;
+      try{
+        club.nick='테스트';
+        const large=badge(2,64);
+        out.ren=badge(2,24).includes(clubVectorArt(club,2,'mini'))&&large.includes(clubVectorArt(club,2,'crest'))&&
+          decodeURIComponent(large).includes('>테스트</text>');
+      }finally{club.nick=nk;}
+      out.ren=out.ren&&badge(2,24).includes(im(2));
       const keep=G.teams[1].logo; setTeamLogo(1,{emb:'별'}); out.cust=!/bimg/.test(badge(1,24)); if(keep)G.teams[1].logo=keep; else delete G.teams[1].logo;
       UI.tab='league'; render(); const I=[...document.querySelectorAll('img.bimg')]; out.n=I.length; out.broken=I.filter(x=>x.complete&&!x.naturalWidth).length; return out; });
-    if(r){ if(r.none)add('구단 배지','배지 데이터가 없음'); else { if(!r.map)add('구단 배지','구단 이름과 배지가 맞지 않음'); if(!r.all)add('구단 배지','기본 배지가 이미지가 아닌 구단이 있음'); if(!r.size)add('구단 배지','표시 크기별 이미지(64/128)·빈 alt가 아님'); if(!r.pre)add('구단 배지','게임 전(구단 선택) 화면에 배지가 안 나옴'); if(!r.ren)add('구단 배지','별칭을 바꾸면 배지가 바뀜'); if(!r.cust)add('구단 배지','직접 바꾼 로고보다 기본 배지가 우선함'); if(!r.n||r.broken)add('구단 배지','화면에 배지 이미지가 없거나 깨짐('+r.n+'개 중 '+r.broken+'개)'); } } }
+    if(r){ if(r.none)add('구단 배지','배지 데이터가 없음'); else { if(!r.map)add('구단 배지','구단 이름과 배지가 맞지 않음'); if(!r.all)add('구단 배지','기본 배지가 이미지가 아닌 구단이 있음'); if(!r.size)add('구단 배지','표시 크기별 이미지(64/128)·빈 alt가 아님'); if(!r.pre)add('구단 배지','게임 전(구단 선택) 화면에 배지가 안 나옴'); if(!r.ren)add('구단 배지','별칭 변경·복원 뒤 배지가 구단과 맞지 않음'); if(!r.cust)add('구단 배지','직접 바꾼 로고보다 기본 배지가 우선함'); if(!r.n||r.broken)add('구단 배지','화면에 배지 이미지가 없거나 깨짐('+r.n+'개 중 '+r.broken+'개)'); } } }
   /* 진행 멈춤 설정(위임과 별개): 설정 화면에 분류별 켜고 끄기, 필수 분류는 잠김, 위임 화면에서 바로 갈 수 있음 */
   { where='진행 멈춤 설정'; const r=await ev(()=>{ if(typeof stopCard!=='function')return {none:true}; const keep=G.stopCfg; G.stopCfg={}; const h=stopCard(); const out={};
       out.tg=['trade','inj','mgr','squad','owner','spon','press','info'].every(k=>h.indexOf('data-a="stopTg" data-v="'+k+'"')>=0)&&/checked disabled/.test(h);

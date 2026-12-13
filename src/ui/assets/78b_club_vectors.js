@@ -2,6 +2,7 @@
 function clubVectorTeam(t,id){
   return !!t&&(!TEAM_DEF[id]||t.nick!==TEAM_DEF[id].nick||t.disp||t.abbr||t.patchIdentity||t.logo?.c1||t.logo?.c2||t.logo?.code||t.logo?.emb==='글자');
 }
+const CLUB_KIT_ART=new Map(); /* home/away kits with an uploaded logo: the encoded image is large, so build each once */
 function clubVectorArt(t,id,kind){
   const i=(Math.imul(Number.isInteger(+id)?+id:shash(id),5)+3)&7;
   const hex=(v,f)=>/^#[a-f0-9]{6}$/i.test(v)?v:f, P=tpal(t);
@@ -11,7 +12,7 @@ function clubVectorArt(t,id,kind){
   const name=Array.from(String(tnick(t)||t.code||'BC').replace(/[\x00-\x1f]/g,'')).slice(0,8).join('').replace(/[\ud800-\udfff]/gu,'�');
   const path=(d,c,attr='')=>`<path d="${d}" fill="${c}" ${attr}/>`;
   const label=(s,x,y,size,width,c,attr='')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="${size}" textLength="${width}" lengthAdjust="spacingAndGlyphs" ${attr}>${esc(s)}</text>`;
-  let body;
+  let body, logo='';
   if(kind==='crest'||kind==='mini'){
     const mini=kind==='mini', shield=[
       'M50 4 89 17V47Q89 78 50 96Q11 78 11 47V17Z',
@@ -46,6 +47,7 @@ function clubVectorArt(t,id,kind){
         +label(year,50,83,9,year==='★'?10:19,ink(p));
     }
   }else{
+    logo=typeof clubLogoSrc==='function'?clubLogoSrc(id):'';
     const away=kind==='away', base=hex(t.patchIdentity?.[away?'awayColor':'homeColor'],away?p:cLum(p)>.84?dark:'#f7f8fc');
     const trim=Math.abs(cLum(base)-cLum(p))>.26?p:edge, print=ink(base);
     const cut='M39 6Q50 10 61 6L78 12Q82 13 85 18L98 37 82 48 74 38 75 89Q50 97 25 89L26 38 18 48 2 37 15 18Q18 13 22 12Z';
@@ -70,9 +72,14 @@ function clubVectorArt(t,id,kind){
       +path('M38 6Q50 10 62 6Q60 16 50 25Q40 16 38 6',dark,`stroke="${trim}" stroke-width="3"`)
       +path('M39 7Q42 15 50 22Q58 15 61 7','none',`stroke="${ink(trim)}" stroke-width="1.3"`)
       +[31,56,68,80].map(y=>`<circle cx="50.5" cy="${y}" r="1.2" fill="${white}" stroke="#45536a" stroke-width=".5"/>`).join('')
-      +label(name,50,48,11,Math.min(42,11*name.length),print,`transform="rotate(-7 50 44)" paint-order="stroke" stroke="${base}" stroke-width="2.5"`)
+      +(logo?'<image href="@LOGO@" x="37" y="28" width="26" height="24" preserveAspectRatio="xMidYMid meet"/>' /* uploaded logo in place of the wordmark (cafe 12-13) */
+        :label(name,50,48,11,Math.min(42,11*name.length),print,`transform="rotate(-7 50 44)" paint-order="stroke" stroke="${base}" stroke-width="2.5"`))
       +label('12',62,66,14,15,print,`paint-order="stroke" stroke="${base}" stroke-width="2"`)
       +path('M32 80h10v5H32Z',white,'stroke="#495369" stroke-width=".5"')+path('M33 81h3v3h-3ZM37 81h4v1h-4Z',p);
   }
-  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100">${body}</svg>`);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100">${body}</svg>`;
+  if(!logo)return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  const key=svg+'|'+clubLogoTok(logo); let u=CLUB_KIT_ART.get(key);
+  if(!u){ u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('@LOGO@',logo)); if(CLUB_KIT_ART.size>24)CLUB_KIT_ART.clear(); CLUB_KIT_ART.set(key,u); }
+  return u;
 }

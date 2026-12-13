@@ -30,7 +30,10 @@ function roleTags(p,k){ const R=MROLE[k]; if(!R||!p)return ''; const g=v=>v>=57?
 function mgrFitB(tid,p){ if(tid==null||!p)return 0; const m=mgrOf(tid); const L=mgrRolesOf(m); for(const k of L)if(roleOk(p,k))return 1.2; return 0; }
 /* 주전 중 그 역할을 하는 선수(타자: 라인업, 필승조: 불펜 앞 5명, 선발: 로테이션 5명) */
 function roleHave(tid,k){ const R=MROLE[k]; let d=null; try{ d=depth(tid); }catch(e){ return []; } const L=R.bat?d.start:k==='penS'?d.pen.slice(0,5):d.sp; return L.filter(p=>roleOk(p,k)); }
-function roleGap(tid,k){ const c=G._rg&&G._rg.d===G.day?G._rg:(G._rg={d:G.day,v:{}}); const key=tid+':'+k; if(c.v[key]==null)c.v[key]=Math.max(0,MROLE[k].tgt-roleHave(tid,k).length-roleBack(tid,k)); return c.v[key]; }
+function roleGap(tid,k){
+  if(triReading&&!(G._rg?.d===G.day&&G._rg.v[tid+':'+k]!=null))
+    return Math.max(0,MROLE[k].tgt-roleHave(tid,k).length-roleBack(tid,k));
+  const c=G._rg&&G._rg.d===G.day?G._rg:(G._rg={d:G.day,v:{}}); const key=tid+':'+k; if(c.v[key]==null)c.v[key]=Math.max(0,MROLE[k].tgt-roleHave(tid,k).length-roleBack(tid,k)); return c.v[key]; }
 /* 곧 돌아올 그 역할 선수(부상·대표팀·연수·전역 임박, 사용자 11-16): 지금 주전 중 가장 약한 선수만큼은 되면 있는 것으로 센다. 우리·AI 구단 같은 기준 */
 function roleBack(tid,k){ const R=MROLE[k]; let d=null; try{ d=depth(tid); }catch(e){ return 0; } const L=R.bat?d.start:k==='penS'?d.pen.slice(0,5):d.sp; const need=R.bat?9:5; const floor=L.length>=need?Math.min(...L.map(ovr)):0;
   let n=0; for(const p of Object.values(G.players))if(p.team===tid&&!p.ys&&!p.prospect&&roleOk(p,k)&&ovr(p)>=floor&&mgrSoonBack(p))n++; return n; }

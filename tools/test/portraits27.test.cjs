@@ -9,6 +9,8 @@ test('school photos spread across the full catalog without repeat assignments wi
  }]));
  c.AREA=[{hs:Object.keys(c.rosters)}];c.amRosters=()=>c.rosters;c.tpal=()=>['#101010','#dddddd','#222222','#bb0000'];
  c.G.teams=[{}];
+ // 7500288e7: fixed cap key → include expansion badge version. Team 0 uses the original kit.
+ c.expPhotoVersion=tid=>{assert.equal(tid,0);return '';};
  const size=run('SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length+AM_FACES.length');
  const assigned=run('schoolPortraitAssignments(rosters,'+size+')');
  const counts=Array(size).fill(0);

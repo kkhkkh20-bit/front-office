@@ -96,7 +96,12 @@
  #app .draft-candidates{padding-top:4px}
  #app .draft-candidates .twpg{position:static!important;margin:0 0 4px!important;transform:none!important;top:auto!important}
 }
-@media(min-width:1100px){#app .free-workspace:not(#_){grid-template-rows:auto minmax(0,1fr) auto}} /* rules moved into the title ?, so the list takes row 2 */
+@media(min-width:1100px){
+ #app .free-workspace:not(#_){grid-template-rows:auto minmax(0,1fr) auto}
+ /* A short list should end at its pager. A longer one keeps the same scroll box. */
+ #app main.ws-frame>.free-workspace.ws-own{flex:0 1 auto;max-height:100%}
+ #app main.ws-frame>.own-d.v-main{flex:0 1 auto;max-height:100%}
+}
 #app .free-list>.m4-w:not(#_){overflow:visible} /* the list itself is the scroll box, so sticky head/# cells pin to it */
 #app table.mkt4>thead{position:sticky;top:0;z-index:3} /* whole head row stays when the list scrolls */
 #app .free-workspace>.free-pages{overflow-y:clip} /* button hit-area pseudos must not add a second scroll to the workspace */
