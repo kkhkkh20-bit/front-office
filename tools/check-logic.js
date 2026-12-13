@@ -24952,6 +24952,39 @@ T('[위임 12-13] 엔트리 정리를 맡기면 육성선수 정원(YS_MAX) 초�
   G.auto.rost=false; ok(ysDelegate()===0,'맡기지 않았는데 정리'); ok(/^육성선수가/.test(blocker()||''),'막힘이 없음: '+blocker());
   G.auto.rost=true; const r0=__rngCalls(), s0=__rngState(); dlgStep(); ok(__rngCalls()===r0&&__rngState()===s0,'메인 난수 변화');
   ok(ysList(tid).filter(p=>!(p.joinY>G.year)).length<=YS_MAX,'정원 초과가 남음'); ok(!/^육성선수가/.test(blocker()||''),'아직 막힘: '+blocker()); });
+T('[12-13 세부 능력] 모든 세부 능력은 정해진 값(주 난수 없음)이고, 새 게임 세계를 만드는 동안은 새 모양 값이 0이라 세계가 main과 같다',()=>{
+  fresh(); const L=playersOf(G.user), b=L.find(q=>!q.isP&&q.pos==='C')||L.find(q=>!q.isP), b2=L.find(q=>!q.isP&&q!==b), p=L.find(q=>q.isP); ok(b&&p,'준비 실패');
+  const c0=__rngCalls(), s0=__rngState(), v1={};
+  for(const q of [b,b2,p])for(const f of RT2_FIELDS){ if(!rt2Applies(q,f[0]))continue; const v=rt2Val(q,f[0]); ok(Number.isFinite(v)&&v>=15&&v<=90,'값 범위 '+q.name+' '+f[0]+' '+v); v1[q.id+f[0]]=v; }
+  for(const q of [b,b2,p])for(const f of RT2_FIELDS)if(rt2Applies(q,f[0]))ok(rt2Val(q,f[0])===v1[q.id+f[0]],'다시 읽으면 값이 다름 '+f[0]);
+  ok(Math.abs(conCompV(b)-b.r.con)<1e-9,'컨택 합성 값이 컨택과 다름'); const F=batFam(b); ok(Math.abs(PFAM_K.reduce((s,k)=>s+PFAM_U[k]*F[k],0))<1e-9,'구종별 대응 모양의 가중 평균이 0이 아님');
+  const m=pitchMatch(b,p,null); ok(Number.isFinite(m),'구종 상성 값 '+m); ok(__rngCalls()===c0&&__rngState()===s0,'세부 능력 읽기가 주 난수를 씀');
+  WORLD_BUILD=1; try{ ok(conBabV(b)===b.r.con&&conKV(b)===b.r.con&&reaOff(b)===0&&accOff(b)===0&&quickV(p)===50&&recF(b)===1&&buntAdj(b)===0&&pitchMatch(b,p,null)===0&&bigOf(b)===0&&adaptPen(b)===0,'세계 생성 중에 새 값이 0이 아님');
+    const F0=batFam(b); ok(F0.fb===0&&F0.brk===0&&F0.off===0,'세계 생성 중 구종별 대응이 0이 아님'); }finally{ WORLD_BUILD=0; }
+  const B=Object.values(G.players).filter(q=>q.team!=null&&!q.isP&&!q.prospect); const mb=B.reduce((s,q)=>s+babOff(q),0)/B.length; ok(B.length>150&&Math.abs(mb)<.6,'BABIP/삼진 회피 나눔이 리그 평균에서 치우침 '+mb);
+});
+T('[12-13 세부 능력] 구종 상성: 변화구에 약한 타자는 변화구 투수에게 더 불리하고, 투수 배합은 약한 구종 쪽으로 기울되 한도가 있다',()=>{
+  fresh(); const L=playersOf(G.user), b=L.find(q=>!q.isP), ps=Object.values(G.players).filter(q=>q.isP&&q.team!=null&&!q.prospect);
+  const brkW=q=>{ const X=famMixOf(peProfile(q,null)); const n=X.W.fb+X.W.brk+X.W.off; return X.W.brk/n; }; const pB=[...ps].sort((x,y)=>brkW(y)-brkW(x))[0], pF=[...ps].sort((x,y)=>brkW(x)-brkW(y))[0];
+  const rx0=b.rx; try{ b.rx={pfbrk:-15,pffb:8}; const weak=pitchMatch(b,pB,null), other=pitchMatch(b,pF,null); ok(weak<other-1,'변화구 약점이 변화구 투수 상대에서 더 크지 않음 '+weak+' '+other);
+    const prof=peProfile(pB,null), S0=(()=>{ const r=b.rx; b.rx=undefined; try{ return peSetup(b,pB,prof); }finally{ b.rx=r; } })(), S1=peSetup(b,pB,prof);
+    for(let t=0;t<S1.T;t++){ if(pitchFam(prof.pitches[t].name)!=='brk')continue; ok(S1.wf[t]>S0.wf[t]*1.1,'약한 구종 헛스윙이 늘지 않음'); ok(S1.cqT[t]<S0.cqT[t],'약한 구종 타구 질이 떨어지지 않음'); }
+    for(let c=0;c<12;c++)for(let t=0;t<S1.T;t++){ const r=S1.W[c][t]/Math.max(1e-9,S0.W[c][t]); ok(r<2.2,'배합 기울기가 한도를 넘음 '+r); }
+    ok(famLean(-99)===RT2M.hi&&famLean(99)===RT2M.lo,'배합 기울기 한도');
+  }finally{ if(rx0===undefined)delete b.rx; else b.rx=rx0; _famM.delete(b); }
+  const t=pfamTxt(Object.assign(Object.create(Object.getPrototypeOf(b)),b,{rx:{pfbrk:-15}}),0); ok(/변화구에 약함/.test(t),'스카우트 문장에 약점이 없음 '+t);
+});
+T('[12-13 세부 능력] 에디터(쉬움·보통)로 세부 능력을 고치면 그 값만 바뀌고 경기 계산이 같은 값을 읽는다. 어려움에서는 막힌다',()=>{
+  fresh(); const L=playersOf(G.user), b=L.find(q=>!q.isP), p=L.find(q=>q.isP); ok(edrWhy()==='','에디터 닫힘');
+  const con0=b.r.con, avk0=rt2Val(b,'avk'), k0=batProbs(b,0).k, bab0=batProbs(b,0).babip, r0=__rngState();
+  let r=edrPlayer(b.id,{rx:{bab:Math.min(78,rt2Val(b,'bab')+8)}}); ok(!r.err,'BABIP 편집 실패 '+r.err); ok(b.r.con===con0&&Math.abs(rt2Val(b,'avk')-avk0)<1e-6,'BABIP 편집이 다른 값을 바꿈'); ok(batProbs(b,0).babip>bab0&&Math.abs(batProbs(b,0).k-k0)<1e-9,'경기 계산이 편집한 값을 읽지 않음');
+  r=edrPlayer(b.id,{rx:{avk:Math.min(78,avk0+10)}}); ok(!r.err&&Math.abs(rt2Val(b,'avk')-Math.min(78,avk0+10))<.11&&batProbs(b,0).k<k0,'삼진 회피 편집 '+r.err);
+  for(const k of ['rea','acc','pffb','rec','cmp'])if(rt2Applies(b,k)){ const v=clamp(Math.round(rt2Val(b,k))+5,25,75); r=edrPlayer(b.id,{rx:{[k]:v}}); ok(!r.err&&Math.abs(rt2Val(b,k)-v)<.11,k+' 편집 '+r.err+' '+rt2Val(b,k)+'/'+v); }
+  r=edrPlayer(p.id,{rx:{qk:70}}); ok(!r.err&&Math.abs(quickV(p)-70)<.11,'퀵모션 편집'); ok(edrPlayer(p.id,{rx:{bab:60}}).err,'투수에게 타자 세부 능력이 고쳐짐'); ok(edrPlayer(b.id,{rx:{qk:60}}).err,'타자에게 투수 세부 능력이 고쳐짐');
+  ok(edtCell(b,'rx.bab')===String(dv(rt2Val(b,'bab'))),'편집 표 값'); ok(edtLocked(b,'rx.qk')&&!edtLocked(b,'rx.bab'),'편집 표 잠금');
+  ok(__rngState()===r0,'세부 능력 편집이 주 난수를 씀'); const s=JSON.parse(JSON.stringify(b)); ok(s.rx&&Number.isFinite(s.rx.bab),'저장에 편집 값이 남지 않음');
+  G.cfg=G.cfg||{}; G.cfg.hard=true; try{ ok(edrPlayer(b.id,{rx:{bab:40}}).err,'어려움에서 세부 능력이 고쳐짐'); }finally{ G.cfg.hard=false; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
