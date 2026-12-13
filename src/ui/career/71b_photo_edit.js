@@ -45,7 +45,7 @@ Object.assign(A,{ phMenu(v){ phMenu(String(v)); }, phClose(){ phClose(); },
 if(typeof window!=='undefined')window.addEventListener('keydown',e=>{ const d=document.getElementById('phdlg'); if(!d)return; e.stopImmediatePropagation();
   if(e.key==='Escape'){ e.preventDefault(); if(PH.mode==='crop')A.phCropNo(); else phClose(); return; }
   if(e.key==='Tab'){ e.preventDefault(); const F=phTabbable(d); if(!F.length)return; const i=F.indexOf(document.activeElement), n=F.length, j=i<0?(e.shiftKey?n-1:0):(i+(e.shiftKey?-1:1)+n)%n; try{ F[j].focus({preventScroll:true}); }catch(err){} return; } /* 다음 칸은 직접 고른다: 브라우저 기본 Tab은 창 밖(뒤 화면·body)으로 나갔다 */
-  if(PH.mode==='crop'&&e.target&&e.target.closest&&e.target.closest('.phc-stage')){ const c=PH.c; if(!c)return; const st=12; if(/^Arrow/.test(e.key)){ e.preventDefault(); c.x+=e.key==='ArrowLeft'?st:e.key==='ArrowRight'?-st:0; c.y+=e.key==='ArrowUp'?st:e.key==='ArrowDown'?-st:0; phClamp(); phDraw(); } else if(e.key==='+'||e.key==='='||e.key==='-'){ e.preventDefault(); phZoomAt(c.s*(e.key==='-'?1/1.1:1.1),c.V/2,c.V/2); } }
+  if(PH.mode==='crop'&&e.target&&e.target.closest&&e.target.closest('.phc-stage')){ const c=PH.c; if(!c)return; const st=12; if(/^Arrow/.test(e.key)||'+=-'.includes(e.key))lgcManual(); if(/^Arrow/.test(e.key)){ e.preventDefault(); c.x+=e.key==='ArrowLeft'?st:e.key==='ArrowRight'?-st:0; c.y+=e.key==='ArrowUp'?st:e.key==='ArrowDown'?-st:0; phClamp(); phDraw(); } else if(e.key==='+'||e.key==='='||e.key==='-'){ e.preventDefault(); phZoomAt(c.s*(e.key==='-'?1/1.1:1.1),c.V/2,c.V/2); } }
   if(!d.contains(e.target))e.preventDefault(); },true);
 /* 마우스 등으로 초점이 창 밖(뒤 화면)으로 가면 창 안으로 되돌린다 */
 if(typeof document!=='undefined')document.addEventListener('focusin',e=>{ const d=document.getElementById('phdlg'); if(!d)return; if(d.contains(e.target)){ PH.lastEl=e.target; return; } const L=PH.lastEl, F=phTabbable(d); try{ (L&&L.isConnected&&d.contains(L)?L:F[0]||d).focus({preventScroll:true}); }catch(err){} }); /* 뒤 화면을 다시 그리며(render) 초점을 가져가도 창 안 마지막 자리로 */
@@ -54,40 +54,46 @@ const phReadErr=f=>toast(f&&/\.(heic|heif)$/i.test(f.name||'')?'이 브라우저
 /* 자르기 단계 열기. src: File 또는 data URL. to: {k}(인물·선수 사진) | {me:1}(단장 프로필) | {gp:1}(새 단장 만들기) */
 function phCrop(src,to){ const isF=typeof src!=='string', url=isF?URL.createObjectURL(src):src, im=new Image(), fromMenu=PH.mode==='menu', sid=++PH.sid, wasOpen=!!document.getElementById('phdlg');
   const gone=()=>PH.sid!==sid||wasOpen&&!document.getElementById('phdlg'); /* 읽는 사이 창을 닫았거나 다른 사진·창으로 넘어감 → 버린다 */
-  im.onload=()=>{ if(gone()){ if(isF)URL.revokeObjectURL(url); return; } try{ const W0=im.naturalWidth, H0=im.naturalHeight; if(!W0||!H0)throw Error('size'); const L=1600, r=Math.min(1,L/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*r)), h=Math.max(1,Math.round(H0*r)); /* 화면용 작업본: 큰 휴대폰 사진도 끌기가 매끄럽게 */
-      const wc=document.createElement('canvas'); wc.width=w; wc.height=h; { const d=imgDown(im,0,0,W0,H0,Math.max(w,h)), g=wc.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(d.src,d.x,d.y,d.w,d.h,0,0,w,h); }
+  im.onload=()=>{ if(gone()){ if(isF)URL.revokeObjectURL(url); return; } try{ const svg0=to.logo&&!im.naturalWidth, W0=im.naturalWidth||(svg0?512:0), H0=im.naturalHeight||(svg0?512:0); if(!W0||!H0)throw Error('size'); const L=to.logo?LOGO_WORK:1600, r=Math.min(1,L/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*r)), h=Math.max(1,Math.round(H0*r)); /* 화면용 작업본: 큰 휴대폰 사진도 끌기가 매끄럽게 */
+      const wc=document.createElement('canvas'); wc.width=w; wc.height=h; { const g=wc.getContext('2d',{willReadFrequently:!!to.logo}); g.imageSmoothingQuality='high'; if(svg0)g.drawImage(im,0,0,w,h); else { const d=imgDown(im,0,0,W0,H0,Math.max(w,h)); g.drawImage(d.src,d.x,d.y,d.w,d.h,0,0,w,h); } }
       let keep=null; if(to.k&&to.keep!==false){ try{ const kr=Math.min(1,PH_KEEP/Math.max(W0,H0)), kc=document.createElement('canvas'); kc.width=Math.max(1,Math.round(W0*kr)); kc.height=Math.max(1,Math.round(H0*kr)); const d=imgDown(im,0,0,W0,H0,Math.max(kc.width,kc.height)), g=kc.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(d.src,d.x,d.y,d.w,d.h,0,0,kc.width,kc.height); let u=''; try{ u=kc.toDataURL('image/webp',.82); }catch(e){} if(!/^data:image\/webp/.test(u))u=kc.toDataURL('image/jpeg',.82); if(u.length<=PH_KEEP_MAX)keep=u; }catch(e){} }
       phCropOpen({im,wc,w,h,W0,H0,to,keep,fromMenu}); }catch(err){ phReadErr(isF?src:null); } if(isF)URL.revokeObjectURL(url); };
   im.onerror=()=>{ if(isF)URL.revokeObjectURL(url); if(!gone())phReadErr(isF?src:null); }; try{ im.src=url; }catch(err){ im.onerror(); } }
-function phCropOpen(o){ const d=phEl(); PH.mode='crop'; if(o.to.k)PH.k=o.to.k;
-  d.innerHTML=`<div class="ph-box ph-crop" tabindex="-1" role="dialog" aria-modal="true" aria-label="사진 자르기"><div class="ph-head"><b>사진 자르기</b><button type="button" class="x" data-a="phCropNo" aria-label="취소">×</button></div>
+function phCropOpen(o){ const d=phEl(), lg=o.to.logo; PH.mode='crop'; if(o.to.k)PH.k=o.to.k;
+  const stage=`<div class="phc-stage${lg?' lgc-stage':''}" tabindex="0" aria-label="자를 자리. 화살표로 옮기고 +, -로 크기를 바꿉니다"><canvas></canvas>${lg?'':'<span class="phc-ring" aria-hidden="true"></span>'}</div>
+    <label class="phc-zoom"><span aria-hidden="true">−</span><input type="range" min="0" max="1000" step="1" aria-label="확대"><span aria-hidden="true">＋</span></label>`;
+  d.innerHTML=lg?`<div class="ph-box ph-crop ph-logo" tabindex="-1" role="dialog" aria-modal="true" aria-label="로고 자르기"><div class="ph-head"><b>${esc(lg.title||'로고 자르기')}</b><button type="button" class="x" data-a="phCropNo" aria-label="취소">×</button></div>
+    <p class="lgc-note">로고를 끌어서 옮기고, 두 손가락·마우스 휠·아래 막대로 크기를 바꿉니다. 네모 칸 전체가 256px 로고(목록용 64px 함께)로 저장됩니다.</p>
+    <div class="lgc-body"><div class="lgc-l">${stage}</div>${lgcSide(o)}</div>
+    <div class="phc-acts"><button type="button" class="btn" data-a="phCropNo">취소</button><button type="button" class="btn primary" data-a="phCropOk">적용</button></div></div>`
+  :`<div class="ph-box ph-crop" tabindex="-1" role="dialog" aria-modal="true" aria-label="사진 자르기"><div class="ph-head"><b>사진 자르기</b><button type="button" class="x" data-a="phCropNo" aria-label="취소">×</button></div>
     <p class="small muted">사진을 끌어서 옮기고, 두 손가락·마우스 휠·아래 막대로 크기를 바꿉니다.</p>
-    <div class="phc-stage" tabindex="0" aria-label="자를 자리. 화살표로 옮기고 +, -로 크기를 바꿉니다"><canvas></canvas><span class="phc-ring" aria-hidden="true"></span></div>
-    <label class="phc-zoom"><span aria-hidden="true">−</span><input type="range" min="0" max="1000" step="1" aria-label="확대"><span aria-hidden="true">＋</span></label>
+    ${stage}
     <div class="phc-prev"><span><canvas class="phc-r" width="112" height="112"></canvas>둥근 자리</span><span><canvas class="phc-s" width="144" height="144"></canvas>네모 자리</span></div>
     <div class="phc-acts"><button type="button" class="btn" data-a="phCropNo">취소</button><button type="button" class="btn primary" data-a="phCropOk">적용</button></div></div>`;
   const st=d.querySelector('.phc-stage'), V=Math.round(st.getBoundingClientRect().width)||300, c=PH.c={...o,V,s:1,x:0,y:0,min:V/Math.max(o.w,o.h),cov:V/Math.min(o.w,o.h),P:new Map()};
-  c.max=Math.max(c.cov*4,c.min*4); c.s=c.cov; c.x=(V-o.w*c.s)/2; c.y=o.h>o.w?-(o.h*c.s-V)*.3:(V-o.h*c.s)/2; /* 세로 사진은 얼굴이 있는 위쪽을 조금 더(예전 자동 자르기와 같게) */ phClamp();
+  c.max=Math.max(c.cov*4,c.min*4); c.s=c.cov; c.x=(V-o.w*c.s)/2; c.y=o.h>o.w?-(o.h*c.s-V)*.3:(V-o.h*c.s)/2; /* 세로 사진은 얼굴이 있는 위쪽을 조금 더(예전 자동 자르기와 같게) */
+  if(lg){ c.s=c.min; c.min*=.5; c.x=(V-o.w*c.s)/2; c.y=(V-o.h*c.s)/2; lgcInit(c,d); } /* logo: whole image visible (contain) first; may shrink below it to leave a margin */ phClamp();
   const cv=st.querySelector('canvas'), dpr=Math.min(3,window.devicePixelRatio||1); cv.width=cv.height=Math.round(V*dpr); c.dpr=dpr; c.cv=cv; c.rg=d.querySelector('.phc-zoom input'); phSync(); phDraw();
-  c.rg.addEventListener('input',()=>{ const t=+c.rg.value/1000; phZoomAt(c.min*Math.pow(c.max/c.min,t),V/2,V/2,true); });
+  c.rg.addEventListener('input',()=>{ lgcManual(); const t=+c.rg.value/1000; phZoomAt(c.min*Math.pow(c.max/c.min,t),V/2,V/2,true); });
   const pt=e=>{ const b=st.getBoundingClientRect(); return {x:(e.clientX-b.left)*V/b.width,y:(e.clientY-b.top)*V/b.height}; };
   st.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ st.setPointerCapture(e.pointerId); }catch(err){} c.P.set(e.pointerId,pt(e)); st.focus({preventScroll:true}); });
   st.addEventListener('pointermove',e=>{ if(!c.P.has(e.pointerId))return; e.preventDefault(); const q=pt(e), P=c.P;
-    if(P.size===1){ const o0=P.get(e.pointerId); c.x+=q.x-o0.x; c.y+=q.y-o0.y; P.set(e.pointerId,q); phClamp(); phDraw(); return; }
+    lgcManual(); if(P.size===1){ const o0=P.get(e.pointerId); c.x+=q.x-o0.x; c.y+=q.y-o0.y; P.set(e.pointerId,q); phClamp(); phDraw(); return; }
     const ids=[...P.keys()].slice(0,2); if(!ids.includes(e.pointerId))return; const a=P.get(ids[0]), b=P.get(ids[1]), d0=Math.hypot(a.x-b.x,a.y-b.y), m0={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
     P.set(e.pointerId,q); const a1=P.get(ids[0]), b1=P.get(ids[1]), d1=Math.hypot(a1.x-b1.x,a1.y-b1.y), m1={x:(a1.x+b1.x)/2,y:(a1.y+b1.y)/2};
     c.x+=m1.x-m0.x; c.y+=m1.y-m0.y; if(d0>4)phZoomAt(c.s*d1/d0,m1.x,m1.y); else { phClamp(); phDraw(); } });
   const up=e=>{ c.P.delete(e.pointerId); }; st.addEventListener('pointerup',up); st.addEventListener('pointercancel',up); st.addEventListener('lostpointercapture',up);
-  st.addEventListener('wheel',e=>{ e.preventDefault(); const q=pt(e); phZoomAt(c.s*Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0018),q.x,q.y); },{passive:false});
+  st.addEventListener('wheel',e=>{ e.preventDefault(); lgcManual(); const q=pt(e); phZoomAt(c.s*Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0018),q.x,q.y); },{passive:false});
   phFocus(d); }
 /* 사진이 틀을 늘 덮게(틀보다 작게 줄이면 가운데에 두고 남는 자리는 어두운 배경) */
-function phClamp(){ const c=PH.c; if(!c)return; const w=c.w*c.s, h=c.h*c.s, V=c.V; c.x=w>=V?Math.min(0,Math.max(V-w,c.x)):(V-w)/2; c.y=h>=V?Math.min(0,Math.max(V-h,c.y)):(V-h)/2; }
+function phClamp(){ const c=PH.c; if(!c)return; const w=c.w*c.s, h=c.h*c.s, V=c.V; if(c.lg){ c.x=Math.min(V*.75,Math.max(V*.25-w,c.x)); c.y=Math.min(V*.75,Math.max(V*.25-h,c.y)); return; } c.x=w>=V?Math.min(0,Math.max(V-w,c.x)):(V-w)/2; c.y=h>=V?Math.min(0,Math.max(V-h,c.y)):(V-h)/2; }
 function phZoomAt(ns,px,py,fromRange){ const c=PH.c; if(!c)return; ns=Math.min(c.max,Math.max(c.min,ns)); c.x=px-(px-c.x)*ns/c.s; c.y=py-(py-c.y)*ns/c.s; c.s=ns; phClamp(); if(!fromRange)phSync(); phDraw(); }
 function phSync(){ const c=PH.c; if(c&&c.rg)c.rg.value=String(Math.round(1000*Math.log(c.s/c.min)/Math.log(c.max/c.min))); }
-function phPaint(cv,src){ const g=cv.getContext('2d'), c=PH.c, S=cv.width, k=S/c.V; g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,S,S); g.drawImage(src,c.x*k,c.y*k,c.w*c.s*k,c.h*c.s*k); }
-function phDraw(){ const c=PH.c; if(!c||c.raf)return; c.raf=requestAnimationFrame(()=>{ c.raf=0; if(PH.c!==c)return; phPaint(c.cv,c.wc); const d=document.getElementById('phdlg'); if(!d)return; for(const q of d.querySelectorAll('.phc-prev canvas'))phPaint(q,c.wc); }); }
+function phPaint(cv,src){ const g=cv.getContext('2d'), c=PH.c, S=cv.width, k=S/c.V; g.imageSmoothingQuality='high'; if(c.lg){ g.clearRect(0,0,S,S); if(!c.lg.alpha){ g.fillStyle='#ffffff'; g.fillRect(0,0,S,S); } src=c.pc; } else { g.fillStyle='#0d1217'; g.fillRect(0,0,S,S); } g.drawImage(src,c.x*k,c.y*k,c.w*c.s*k,c.h*c.s*k); }
+function phDraw(){ const c=PH.c; if(!c||c.raf)return; c.raf=requestAnimationFrame(()=>{ c.raf=0; if(PH.c!==c)return; phPaint(c.cv,c.wc); const d=document.getElementById('phdlg'); if(!d)return; if(c.lg){ lgcPreview(d); return; } for(const q of d.querySelectorAll('.phc-prev canvas'))phPaint(q,c.wc); }); }
 /* 적용: 원본(작업본 말고)에서 같은 자리를 384px로. 크게 줄일 때는 반씩 줄인다(imgDown) */
-function phApply(){ const c=PH.c; if(!c)return; try{ const O=IMG_OUT, out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,O,O);
+function phApply(){ const c=PH.c; if(!c)return; if(c.lg){ lgcApply(); return; } try{ const O=IMG_OUT, out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,O,O);
     const k=O/c.V, dw=c.w*c.s*k, dh=c.h*c.s*k, d=imgDown(c.im,0,0,c.W0,c.H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,c.x*k,c.y*k,dw,dh); const u=imgEnc(out), to=c.to;
     if(to.k){ patchImageSet(to.k,null); (G.cimg=G.cimg||{})[to.k]=u; if(c.keep){ const M=G.cimgO=G.cimgO||{}; delete M[to.k]; M[to.k]=c.keep; const ks=Object.keys(M); for(const x of ks.slice(0,Math.max(0,ks.length-PH_KEEP_N)))delete M[x]; } else if(to.keep!==false&&G.cimgO)delete G.cimgO[to.k]; save(); }
     else if(to.me){ if(G&&G.gmP){ G.gmP.img=u; save(); } } else if(to.gp){ const gp=gpSync(); gp.img=u; }
@@ -96,3 +102,71 @@ function phApply(){ const c=PH.c; if(!c)return; try{ const O=IMG_OUT, out=docume
 document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.matches||!el.matches('[data-cimg],[data-meimg],[data-gpimg]')||!el.files||!el.files[0]||!G&&!el.hasAttribute('data-gpimg'))return; const f=el.files[0];
   const to=el.hasAttribute('data-cimg')?{k:el.dataset.cimg}:el.hasAttribute('data-meimg')?{me:1}:{gp:1}; try{ el.value=''; }catch(err){} /* 같은 파일을 다시 골라도 바뀌게 */
   if(phBadType(f)){ toast('사진 파일만 넣을 수 있습니다.'); return; } phCrop(f,to); });
+
+/* ===== 구단 로고 자르기(12-12): 사진과 같은 창·끌기·두 손가락 확대를 쓰고, 로고 손질(투명 유지·여백 맞춤·단색 배경 지우기)과 실제 크기 미리보기를 더한다
+ - logoCrop(file,{title,pair,done}): 설정 로고 편집(lgImgFile), 에디터 구단·리그 로고(data-patch-image), 로스터 에디터 구단 로고(data-rse-img)가 함께 쓴다
+ - 결과는 logo-hd 형식 그대로: 256px WebP(투명 유지, 못 만들면 PNG; JPEG로 바꾸지 않는다) + 목록용 64px. 원본은 남기지 않는다(G.cimgO는 인물 사진용)
+ - 작업본은 긴 변 1024px. 픽셀 처리는 아래 순수 함수(logoBg·logoClearBg·logoBox·logoFit·logoEncode)로 하고 규칙 점검이 직접 부른다 */
+const LOGO_WORK=1024, LOGO_MARGIN=.06, LOGO_TOL=32;
+function logoCrop(file,o){ if(!file)return; if(file.size>PATCH_IMAGE_INPUT_MAX){ toast('이미지 원본은 20MB까지 올릴 수 있습니다.'); return; }
+  if(file.type?!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type):phBadType(file)){ toast('그림은 PNG·JPG·WebP·GIF·SVG로 올려 주세요.'); return; } phCrop(file,{logo:o||{}}); }
+/* 네 모서리 색: 3곳 이상 투명이면 투명 배경, 3곳 이상 비슷한 불투명 색이면 그 색(평균), 아니면 null */
+function logoBg(px,w,h){ const at=(x,y)=>{ const i=(y*w+x)*4; return [px[i],px[i+1],px[i+2],px[i+3]]; }, C=[at(0,0),at(w-1,0),at(0,h-1),at(w-1,h-1)];
+  if(C.filter(p=>p[3]<16).length>=3)return {r:0,g:0,b:0,a:0};
+  const near=(p,q)=>p[3]>=240&&q[3]>=240&&Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]),Math.abs(p[2]-q[2]))<=24;
+  for(const p of C){ const m=C.filter(q=>near(p,q)); if(m.length>=3){ const s=i=>Math.round(m.reduce((a,q)=>a+q[i],0)/m.length); return {r:s(0),g:s(1),b:s(2),a:255}; } }
+  return null; }
+/* 단색 배경 지우기: 가장자리에서 이어진, 배경색과 tol 안쪽인 곳만 투명(가운데 같은 색 글자는 남는다). tol~1.6tol은 반투명으로 가장자리를 부드럽게 */
+function logoClearBg(px,w,h,bg,tol){ if(!bg||!bg.a)return 0; const n=w*h, seen=new Uint8Array(n), st=[], soft=tol*1.6; let k=0;
+  const dif=i=>{ const j=i*4; return px[j+3]<16?0:Math.max(Math.abs(px[j]-bg.r),Math.abs(px[j+1]-bg.g),Math.abs(px[j+2]-bg.b)); };
+  const push=i=>{ if(!seen[i]){ seen[i]=1; st.push(i); } };
+  for(let x=0;x<w;x++){ push(x); push((h-1)*w+x); } for(let y=0;y<h;y++){ push(y*w); push(y*w+w-1); }
+  while(st.length){ const i=st.pop(), e=dif(i); if(e>tol){ if(e<soft){ const j=i*4+3; px[j]=Math.round(px[j]*(e-tol)/(soft-tol)); } continue; }
+    px[i*4+3]=0; k++; const x=i%w; if(x>0)push(i-1); if(x<w-1)push(i+1); if(i>=w)push(i-w); if(i<n-w)push(i+w); }
+  return k; }
+/* 내용이 있는 네모: 투명(알파<24)이거나 불투명 배경색과 tol 안쪽인 곳은 빈 테두리로 본다 */
+function logoBox(px,w,h,bg,tol){ let x0=w,y0=h,x1=-1,y1=-1; const op=bg&&bg.a;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){ const j=(y*w+x)*4; if(px[j+3]<24)continue; if(op&&Math.max(Math.abs(px[j]-bg.r),Math.abs(px[j+1]-bg.g),Math.abs(px[j+2]-bg.b))<=tol)continue;
+    if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}; }
+/* 내용 네모를 V 칸 가운데에, 긴 변 양쪽에 m(비율) 여백을 두고 맞춘다 → {s 배율, x, y 그림 왼쪽 위} */
+function logoFit(b,V,m){ const s=V*(1-2*m)/Math.max(b.w,b.h); return {s,x:V/2-(b.x+b.w/2)*s,y:V/2-(b.y+b.h/2)*s}; }
+/* 저장 인코딩: WebP(투명 유지) → 못 만들면 PNG. JPEG는 쓰지 않는다. 한도를 넘으면 WebP 품질을 낮춰 한 번 더, 그래도 넘으면 '' */
+function logoEncode(cv,q,max){ for(const k of [q,.68]){ let u=''; try{ u=cv.toDataURL('image/webp',k); }catch(e){} if(!/^data:image\/webp/.test(u))u=cv.toDataURL('image/png'); if(u.length<=max)return u; } return ''; }
+function lgcSide(o){ const b=logoBgFrom(o), hex=b&&b.a?'#'+[b.r,b.g,b.b].map(v=>v.toString(16).padStart(2,'0')).join(''):'';
+  const why=!b?'모서리 색이 서로 달라 지울 배경색을 찾지 못했습니다.':!b.a?'모서리가 이미 투명합니다.':`모서리 색 <i class="lgc-sw" style="background:${hex}"></i> ${hex}와 비슷하고 바깥에서 이어진 부분을 투명하게 합니다.`;
+  const pv=(cls,name)=>`<div class="lgc-pv ${cls}" role="group" aria-label="${name} 미리보기"><span><canvas data-lgp="104"></canvas>구단 정보 104</span><div class="lgc-sm"><span><canvas data-lgp="32"></canvas>목록 32</span><span><canvas data-lgp="24"></canvas>24</span><span><i class="lgc-sb"><canvas data-lgp="22"></canvas><b>3</b></i>점수판 22</span></div></div>`;
+  return `<div class="lgc-r"><fieldset class="lgc-opt"><legend>로고 손질</legend>
+    <label class="chk"><input type="checkbox" data-lgc="alpha" checked> 투명 배경 유지</label><span class="lgc-note">끄면 투명한 곳을 흰색으로 채웁니다.</span>
+    <label class="chk"><input type="checkbox" data-lgc="fit"> 여백 자동 맞춤</label><span class="lgc-note">빈 테두리를 잘라 내고 네 변에 같은 여백(6%)을 둡니다.</span>
+    <label class="chk"><input type="checkbox" data-lgc="bg"${b&&b.a?'':' disabled'}> 배경 지우기 (단색)</label><span class="lgc-note">${why}</span>
+    <label class="lgc-tol">허용 범위 <input type="range" min="2" max="120" step="1" value="${LOGO_TOL}" data-lgc="tol" aria-label="배경 지우기 허용 범위"${b&&b.a?'':' disabled'}><output>${LOGO_TOL}</output></label></fieldset>
+    <div class="lgc-prev"><p class="lgc-note">실제 표시 크기(어두운 카드·밝은 카드)</p>${pv('lgc-dark','어두운 카드')}${pv('lgc-light','밝은 카드')}</div></div>`; }
+function logoBgFrom(o){ if(o.bgc!==undefined)return o.bgc; let b=null; try{ const id=o.wc.getContext('2d',{willReadFrequently:true}).getImageData(0,0,o.w,o.h); o.base=id; b=logoBg(id.data,o.w,o.h); }catch(e){} return o.bgc=b; }
+function lgcInit(c,d){ c.lg={alpha:true,fit:false,bg:false,tol:LOGO_TOL,bgc:c.bgc,base:c.base,px:c.base&&c.base.data};
+  c.pc=document.createElement('canvas'); c.pc.width=c.w; c.pc.height=c.h; c.pc.getContext('2d').drawImage(c.wc,0,0);
+  c.o256=document.createElement('canvas'); c.o256.width=c.o256.height=256; c.o64=document.createElement('canvas'); c.o64.width=c.o64.height=64;
+  const dpr=c.dpr||Math.min(3,window.devicePixelRatio||1); for(const q of d.querySelectorAll('[data-lgp]')){ const z=+q.dataset.lgp; q.width=q.height=Math.round(z*dpr); q.style.width=q.style.height=z+'px'; }
+  const box=d.querySelector('.lgc-opt'); if(!box)return;
+  box.addEventListener('change',e=>{ const t=e.target, k=t&&t.dataset&&t.dataset.lgc, L=c.lg; if(!k||PH.c!==c)return;
+    if(k==='alpha'){ L.alpha=t.checked; phDraw(); } else if(k==='fit'){ L.fit=t.checked; if(L.fit)lgcFit(); phDraw(); } else if(k==='bg'){ L.bg=t.checked; lgcProcess(); } });
+  box.addEventListener('input',e=>{ const t=e.target; if(!t||!t.dataset||t.dataset.lgc!=='tol'||PH.c!==c)return; c.lg.tol=+t.value; const out=t.parentNode.querySelector('output'); if(out)out.textContent=t.value; if(c.lg.bg||c.lg.fit)lgcProcess(); }); }
+function lgcProcess(){ const c=PH.c, L=c&&c.lg; if(!L||!L.base)return; const id=new ImageData(new Uint8ClampedArray(L.base.data),c.w,c.h); if(L.bg&&L.bgc&&L.bgc.a)logoClearBg(id.data,c.w,c.h,L.bgc,L.tol);
+  c.pc.getContext('2d').putImageData(id,0,0); L.px=id.data; if(L.fit)lgcFit(); phDraw(); }
+function lgcFit(){ const c=PH.c, L=c&&c.lg; if(!L||!L.px)return; const b=logoBox(L.px,c.w,c.h,L.bgc,L.tol); if(!b)return; const f=logoFit(b,c.V,LOGO_MARGIN); c.max=Math.max(c.max,f.s); c.min=Math.min(c.min,f.s); c.s=f.s; c.x=f.x; c.y=f.y; phClamp(); phSync(); }
+/* 손으로 옮기거나 크기를 바꾸면 '여백 자동 맞춤'은 꺼진다 */
+function lgcManual(){ const c=PH.c; if(!c||!c.lg||!c.lg.fit)return; c.lg.fit=false; const i=document.querySelector('#phdlg [data-lgc="fit"]'); if(i)i.checked=false; }
+/* 저장과 같은 그림: O px 칸에 지금 자리 그대로. hq면 크게 줄일 때 반씩 줄인다(imgDown) */
+function lgcRender(cv,O,hq){ const c=PH.c, g=cv.getContext('2d'); g.clearRect(0,0,O,O); if(!c.lg.alpha){ g.fillStyle='#ffffff'; g.fillRect(0,0,O,O); } g.imageSmoothingQuality='high';
+  const k=O/c.V, dw=c.w*c.s*k, dh=c.h*c.s*k; if(hq){ const d=imgDown(c.pc,0,0,c.w,c.h,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,c.x*k,c.y*k,dw,dh); } else g.drawImage(c.pc,c.x*k,c.y*k,dw,dh); }
+function lgcShrink(src,cv,O){ const g=cv.getContext('2d'); g.clearRect(0,0,O,O); g.imageSmoothingQuality='high'; const d=imgDown(src,0,0,src.width,src.height,O); g.drawImage(d.src,d.x,d.y,d.w,d.h,0,0,O,O); }
+/* 미리보기: 104px는 큰 로고(256), 32px 이하는 목록용 64px로(badge()와 같은 선택) */
+function lgcPreview(d){ const c=PH.c; lgcRender(c.o256,256,false); lgcShrink(c.o256,c.o64,64);
+  for(const q of d.querySelectorAll('[data-lgp]')){ const z=+q.dataset.lgp, g=q.getContext('2d'); g.clearRect(0,0,q.width,q.height); g.imageSmoothingQuality='high'; g.drawImage(z<=32?c.o64:c.o256,0,0,q.width,q.height); } }
+/* 적용: 칸 안 원본 픽셀 수보다 크게 늘리지 않는다(작은 원본은 그 크기, 최대 256). 64px 이하면 소형본은 큰 것과 같다 */
+function lgcApply(){ const c=PH.c, to=c.to.logo; try{ const span=c.V/c.s*(c.W0/c.w), O=Math.max(32,Math.min(256,Math.round(span)));
+    const big=document.createElement('canvas'); big.width=big.height=O; lgcRender(big,O,true);
+    const large=logoEncode(big,.88,PATCH_IMAGE_MAX); if(!large)throw Error('로고 용량이 너무 큽니다. 여백 자동 맞춤이나 배경 지우기를 써 보세요.');
+    let small=large; if(O>64){ const sm=document.createElement('canvas'); sm.width=sm.height=64; lgcShrink(big,sm,64); small=logoEncode(sm,.84,PATCH_IMAGE_MAX)||large; }
+    phClose(); if(typeof to.done==='function')to.done(to.pair?{large,small}:large); }
+  catch(err){ toast(err&&err.message||'로고를 만들지 못했습니다.'); } }

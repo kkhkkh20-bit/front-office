@@ -77,14 +77,21 @@ function alertWhy(tab,k){ if(!subAlert(tab,k))return ''; let t=TODO[tab+':'+k]; 
 /* ---------- 전력 요약: 전력 한눈에 + 추천 트레이드 ---------- */
 const SLOTS_S={C:'포수','1B':'1루','2B':'2루','3B':'3루',SS:'유격',LF:'좌익',CF:'중견',RF:'우익',DH:'지명',SP:'선발',RP:'불펜'};
 const rkCls=r=>r<=3?'hi':r<=7?'mid':'lo'; /* 'md'는 PC 감독 화면 전체 배치 클래스(.md)와 겹쳐 칸이 화면 높이로 늘어나던 문제 */
-function pMini(p,tag){ const rp=scoutReport(p); const h=curLine(p); const st=!h?'기록 없음':yrTag(h)+' '+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)}`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)}`:'-'));
-  return `<button class="pm" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)}${p.team!=null&&team(p.team).cap===p.id?' <em class="capb" title="주장(Captain)">C</em>':''}${p.fr&&p.fr.tid===p.team?' <em class="frb">프랜차이즈</em>':''}</b><i>${posLabel(p)} · ${p.age}세 · ${st}</i><i>${money(p.sal)} · ${tContract(p)}</i></span><span class="pm-o">${rchipG(rp.cur,rp.exact)}${condChip(p)}</span></button>`; }
+/* 같은 선수 요약을 단일 버튼과 목록 행에서 쓴다. 행의 안내 꼬리표는 버튼 밖에 남긴다. */
+function pMiniLayout(p,description,rating){
+  return `${avImg(p)}<span>${description}</span><span class="pm-o">${rating}</span>`;
+}
+function pMiniBody(p,byName='',byRecord='',afterAge=''){
+  const rp=scoutReport(p); const h=curLine(p); const st=!h?'기록 없음':yrTag(h)+' '+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)}`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)}`:'-'));
+  const name=`<b>${esc(p.name)}${p.team!=null&&team(p.team).cap===p.id?' <em class="capb" title="주장(Captain)">C</em>':''}${p.fr&&p.fr.tid===p.team?' <em class="frb">프랜차이즈</em>':''}</b>`;
+  // Keep the season, statistic and value together when a notice or
+  // service record makes a trade offer narrower than a search result.
+  const stats=byName?`<span class="pm-stat">${st}</span>`:st;
+  const record=`${posLabel(p)} · ${p.age}세${afterAge} · ${stats}`;
+  return pMiniLayout(p,`${byName?`<span class="pm-heading">${name}${byName}</span>`:name}${byRecord?`<span class="pm-record"><i>${record}</i>${byRecord}</span>`:`<i>${record}</i>`}<i>${money(p.sal)} · ${tContract(p)}</i>`,rchipG(rp.cur,rp.exact)+condChip(p));
+}
+function pMini(p){ return `<button class="pm" data-a="player" data-v="${p.id}">${pMiniBody(p)}</button>`; }
 function outTxt(p){ return p.injOut>0?`${p.injK&&INJ[p.injK]?INJ[p.injK].part+' ':''}부상 ${p.injOut}일`:p.susp>G.day?`출장 정지 ${p.susp-G.day}일`:milServing(p)?'군 복무':isAway(p)?`국가대표 차출${p.ntAway?` · ${dmd(p.ntAway)} 복귀`:''}`:'출전 불가'; }
-/* 컨디션 화살표(FM 방식): 시즌 폼·최근 흐름·기분·피로를 합친 값(-5~+5)을 다섯 단계 방향으로 보여 준다 */
-const CND=[{min:2,deg:-90,c:'#3fd07f',l:'최상'},{min:1,deg:-45,c:'#9be27a',l:'좋음'},{min:-1,deg:0,c:'#9aa7b4',l:'보통'},{min:-2,deg:45,c:'#ffb547',l:'나쁨'},{min:-99,deg:90,c:'#ff6b6b',l:'최악'}];
-function condLv(p){ const c=condOf(p); return {c,...CND.find(x=>c>=x.min)}; }
-function condChip(p){ if(!p||p.team==null)return ''; const L=condLv(p); const f=p.sf&&p.sf.y===G.year?(p.sf.v*.5+(p.sf.m||0)):0;
-  return `<i class="cnd ca" style="--cc:${L.c}" title="컨디션 ${L.l} (${L.c>0?'+':''}${L.c}) · 폼 ${f>=0?'+':''}${f.toFixed(1)} · 기분 ${moodLabel(p.mor??60)} · 피로 ${Math.round(p.fat||0)}"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="transform:rotate(${L.deg}deg)"><path d="M1.5 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>`; }
 /* 거래 돈: 올해 연봉 변화 · 내년(계약이 정해진 선수만 확정, 나머지는 연봉 협상) · 확정 잔여 보장액(다년·FA 계약 남은 해) · 예산 여유와 그 이유 */
 function dealNext(p){ if(!p)return {v:0,fix:true}; if(p.foreign)return {v:0,fix:false,f:true}; if(p.extNext)return {v:p.extNext.annual,fix:true}; if(p.faC&&(p.yrs||0)>1)return {v:p.sal,fix:true}; return {v:p.sal,fix:false}; }
 function dealGuar(p){ return guarLeft(p); } /* 다음 시즌 시작 다년계약도 포함(리뷰 2026-11-01) */
@@ -100,9 +107,9 @@ function dealSide(give,get){ const P=id=>G.players[id]; const out=give.map(P).fi
   const dP=inn.filter(x=>x.isP).length-out.filter(x=>x.isP).length; if(dP<0)L.push(`투수 ${-dP}명 줄어듦 · 남은 투수 등판 늘어남`);
   const avgA=a=>a.length?a.reduce((s,x)=>s+x.age,0)/a.length:0; const ai=avgA(inn), ao=avgA(out); const kind=ai>=31&&ao<=25?'올해 성적용 단기 보강 · 젊은 선수 → 베테랑':ai<=25&&ao>=30?'미래 투자 · 베테랑 → 젊은 선수':'';
   return (kind?`<p class="small"><b>거래 성격</b> ${kind}</p>`:'')+(L.length?`<p class="small warn">${L.map(esc).join(' · ')}</p>`:''); }
-function dealCard(s,i,src){ const p=G.players[s.id]; if(!p)return ''; const op=asstOpinion(s.tid,s.give,[s.id]);
+function dealCard(s,i,src,player=pMini){ const p=G.players[s.id]; if(!p)return ''; const op=asstOpinion(s.tid,s.give,[s.id]);
   return `<div class="deal"><div class="deal-h"><b>${SLOTK[s.k]} 보강${(()=>{ const q=G.players[s.id]; if(!q)return ''; const sl=pSlot(q); return sl&&sl!==s.k&&SLOTK[sl]?` <span class="small muted">(${SLOTK[sl]} 자원)</span>`:''; })()}</b><span class="small muted">리그 ${s.rank0}위${s.rank1?` → 약 ${s.rank1}위`:''}</span><span class="deal-t">${badge(s.tid,16)}${tshort(s.tid)}</span></div>
-    <div class="deal-b"><div><span class="eyebrow">받는 선수</span>${pMini(p)}</div><div><span class="eyebrow">주는 선수</span>${s.give.map(id=>G.players[id]?pMini(G.players[id]):'').join('')}</div></div>
+    <div class="deal-b"><div><span class="eyebrow">받는 선수</span>${player(p)}</div><div><span class="eyebrow">주는 선수</span>${s.give.map(id=>G.players[id]?player(G.players[id]):'').join('')}</div></div>
     ${dealSide(s.give,[s.id])}${dealMoney(s.give,[s.id])}${(()=>{ const mv=mgrTradeView(s.tid,s.give,[s.id]); return mv?`<p class="deal-o">${esc(mv.txt)}</p>`:''; })()}
     ${op.length?`<p class="deal-o">부단장: ${esc(op.slice(0,2).join(' '))}</p>`:''}
     <div class="row"><button class="btn small primary" data-a="tsugGo" data-v="${src}:${i}">이 조건으로 제안</button><button class="btn small" data-a="tsugEdit" data-v="${src}:${i}">조건 고치기</button></div></div>`; }

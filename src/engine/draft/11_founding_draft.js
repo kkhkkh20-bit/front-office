@@ -18,7 +18,12 @@ function fdAustApply(tid,k){ const A=fdSlotA(k), O=G.fdOrd, t=team(tid); if(!A||
 function austOn(t){ return t&&t.aust&&sponSeason()<=t.aust.y1?t.aust:null; }
 function austTxt(a){ return a.d<0?`긴축 ${Math.round(-a.d*100)}% 감액`:a.d>0?`지원 ${Math.round(a.d*100)}% 증액`:'긴축'; }
 function fdOrder(){ return G.teams.map(t=>({id:t.id,v:fdCapOf(t.id)+hn('fdo'+G.year,t.id)*30})).sort((a,b)=>a.v-b.v).map(x=>x.id); }
-function fdStart(){ const ids=[]; for(const t of G.teams)t.cap=null; for(const p of Object.values(G.players)){ if(p.team==null||p.foreign||p.ys||p.prospect||(p.joinY>G.year))continue; /* 12-11: 육성선수 stay with their club (farm system, not in the founding pool) */ p.fdFrom=p.team; p.team=null; p.fdPool=true; delete p.role; ids.push(p.id); if(p.fsx==null)p.fsx=Math.round(clamp(N(0,4.5),-9,9)*10)/10; } /* fsx: 실전 감각(숨은 값). 기록에는 묻어나지만 툴을 보는 눈에는 안 보인다 */
+/* The founding-draft inbox action is part of the start world, even though it runs after newGame returns. */
+function fdStart(){
+  RT2_OFF++;
+  try{ return withoutTraitIntel(fdStart0); }finally{ RT2_OFF--; }
+}
+function fdStart0(){ const ids=[]; for(const t of G.teams)t.cap=null; for(const p of Object.values(G.players)){ if(p.team==null||p.foreign||p.ys||p.prospect||(p.joinY>G.year))continue; /* 12-11: 육성선수 stay with their club (farm system, not in the founding pool) */ p.fdFrom=p.team; p.team=null; p.fdPool=true; delete p.role; ids.push(p.id); if(p.fsx==null)p.fsx=Math.round(clamp(N(0,4.5),-9,9)*10)/10; } /* fsx: 실전 감각(숨은 값). 기록에는 묻어나지만 툴을 보는 눈에는 안 보인다 */
   G.lineup={}; const order=G.fdOrd&&G.fdOrd.length===G.teams.length?G.fdOrd:fdOrder(); delete G.fdOrd; if(G.dr1F&&G.dr1F.y===G.year&&!G.dr1F.ord)G.dr1F.ord=[...order]; /* 첫 시즌 신인 드래프트 순번은 이 순서의 역순(10_draft.js draftOrders). 이 규칙으로 시작한 새 게임만(G.dr1F) */ const picks=[]; /* 구단 고르기 화면에서 정해 둔 순서가 있으면 그대로 */
   for(let r=0;r<FD_ROUNDS;r++){ const seq=r%2&&!G.fdStraight?[...order].reverse():order; seq.forEach((tid,i)=>picks.push({rd:r+1,no:i+1,tid,pid:null})); }
   G.startY=G.year; G.fd={pool:ids,all:ids.slice(),order,picks,cur:0,done:false,y:G.year,open:false,man:FD_MAN};
@@ -147,7 +152,8 @@ function fdMoney(){ const F=G.fd; if(!F)return null; const key=G.day+':'+G.user;
   const pool=F.pool.map(id=>G.players[id]).filter(p=>p&&p.fdPool).map(p=>p.sal).sort((a,b)=>a-b); const cheap=pool.slice(0,Math.max(1,Math.round(pool.length*.4))); const avgC=cheap.length?sum(cheap)/cheap.length:MIN_SAL;
   const autoN=Math.max(0,52-mine.filter(p=>!p.ys).length-left); /* 52 registered players; 육성선수 outside it (12-11) */ const W=Math.round(autoN*avgC); const room=lim-spent; const per=left?Math.max(0,(room-W)/left):0;
   const fr=(f.otherRows||[]).find(x=>/외국인/.test(x[0])); return {spent,lim,room,left,autoN,W,per,capBound:f.avail>=f.cap,fres:fr?fr[1]:0,res:f.res}; }
-function fdFinish(){ const F=G.fd; if(!F||F.done)return; /* 남은 선수 자동 배분: 구단 국내 선수 52명까지 지그재그 */
+function fdFinish(){ return withoutTraitIntel(fdFinish0); }
+function fdFinish0(){ const F=G.fd; if(!F||F.done)return; /* 남은 선수 자동 배분: 구단 국내 선수 52명까지 지그재그 */
   let r=0, guard=0; while(F.pool.length&&guard++<80){ const seq=r%2?[...F.order].reverse():F.order; let any=false; for(const tid of seq){ if(domestic(tid).filter(p=>!p.ys).length>=52)continue; const id=fdBest(tid,true); if(id==null)break; const p=G.players[id]; p.team=tid; p.fdPool=false; acqStamp(p,'fd',tid,{auto:true}); chron('draft',`창단 추가 지명 ${p.name}(${posLabel(p)}, ${p.age}세) · 연봉 ${money(p.sal)}`,p.id,tid,{source:'fd:'+G.year+':extra:'+p.id}); F.pool=F.pool.filter(x=>x!==id); any=true; } if(!any)break; r++; }
   for(const id of F.pool){ const p=G.players[id]; if(p)retireOut(p,'창단 드래프트에서 지명받지 못해 은퇴'); } /* 일반 은퇴 절차: 기존 1군 기록을 보관(G.arch)에 남긴다(검수 11-09zd) */
   F.pool=[]; F.done=true; for(const p of Object.values(G.players)){ delete p.fdPool; delete p.fdFrom; } try{ if(G.agV===2)agCapFix(); }catch(e){} /* 창단 드래프트로 소속이 바뀌면 에이전트 구단당 3명 정리 */ try{ tbTakeSnap(); }catch(e){}
@@ -173,7 +179,7 @@ function foundDefaults(){ const done=[], acts=[];
     for(const p of L){ const k=p.isP?(p.r.ctl<p.r.stf?'ctl':'stf'):(p.r.con<p.r.pow?'bat':'pow'); setDev(p.id,k); done.push(`훈련 방향: ${p.name}(${posLabel(p)}, ${p.age}세) ${DEVP[k].l}`); }
     if(L.length)acts.push({l:'선수 육성',a:'goWork',v:'2군연수'}); }
   if(!G.mgr[G.user])acts.unshift({l:'감독 선임',a:'goWork',v:'감독'});
-  if(done.length)mail(`비서 ${SEC}`,'기본 운영안을 채워 두었습니다',`창단 직후라 손이 덜 가도록 운영 기본안을 적용했습니다. 모두 언제든 바꿀 수 있습니다.\n\n${done.join('\n')}\n\n단장님은 감독부터 선임하시고, 새 감독과 상의해 외국인 선수를 구성하시면 됩니다.`,{kind:'업무',face:'sec',acts:acts.slice(0,3)}); }
+  if(done.length)mail(`비서 ${secName()}`,'기본 운영안을 채워 두었습니다',`창단 직후라 손이 덜 가도록 운영 기본안을 적용했습니다. 모두 언제든 바꿀 수 있습니다.\n\n${done.join('\n')}\n\n단장님은 감독부터 선임하시고, 새 감독과 상의해 외국인 선수를 구성하시면 됩니다.`,{kind:'업무',face:'sec',acts:acts.slice(0,3)}); }
 /* 시즌 회고: 우리 선수 중심으로 영입 기대와 실제 기여, 트레이드 결과, 젊은 선수, 내년 공백을 한 장에 */
 function seasonReview(y){ const tid=G.user; const ps=playersOf(tid); const W=p=>{ const h=seasonTotal(p,y,'1군'); const w=h?warOf(h,p):0; return Math.abs(w)<.05?0:w; }; const L=[];
   const top=ps.map(p=>({p,w:W(p)})).sort((a,b)=>b.w-a.w).slice(0,3); if(top.length)L.push('[올해의 선수] '+top.map(x=>`${x.p.name}(${posLabel(x.p)}) WAR ${x.w.toFixed(1)}`).join(', ')); try{ L.push(...tbReviewLines(y)); }catch(e){}

@@ -23,7 +23,7 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
         const p=exlBulkRoster(tid).find(p=>!p.foreign&&!p.isP&&p.age<40);
         return {tid,id:p.id,name:p.name,age:p.age};
       });
-      await page.getByRole('combobox',{name:'선수단 구단'}).selectOption(String(fixture.tid));
+      await page.getByRole('combobox',{name:'고칠 범위'}).selectOption(String(fixture.tid));
       const csv=width===390, format=csv?'csv':'xlsx';
       const download=page.waitForEvent('download');
       await page.getByRole('button',{name:csv?'CSV 내보내기':'엑셀 내보내기'}).click();

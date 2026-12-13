@@ -31,7 +31,7 @@ function dsubAge(p){ const a=p.age||27; const T=typeof DT!=='undefined'&&DT[p.dt
   const r=a<=22?1.5:a<26?1.5*(26-a)/4:a<=s?0:-(Math.min(a,T.fall-1)-s)*.8-Math.max(0,a-(T.fall-1))*1.1;
   const C=-DSUB_W.rng*r, sa=r>0?.5:.4; return {rng:r,arm:sa*C/DSUB_W.arm,fld:(1-sa)*C/DSUB_W.fld}; }
 /* 종합 수비 대비 차이(전형 + 고정 잡음 + 나이 몫) */
-function dsubOf(p){ const b=dsubBase(p); if(!b)return {rng:0,arm:0,fld:0}; const g=dsubAge(p); return {rng:b.rng+g.rng,arm:b.arm+g.arm,fld:b.fld+g.fld}; }
+function dsubOf(p){ const b=dsubBase(p); if(!b)return {rng:0,arm:0,fld:0}; const g=dsubAge(p); return {rng:b.rng+g.rng+rxD(p,'rng'),arm:b.arm+g.arm+rxD(p,'arm'),fld:b.fld+g.fld+rxD(p,'fld')}; } /* rxD: editor offsets (48r_ratings) */
 /* 화면·평가용 세부 능력(내부 척도). def를 주면 그 값(스카우트 추정 등)을 종합 수비로 쓴다 */
 function dsubVals(p,def){ const d=def??p.r.def, o=dsubOf(p); const v={}; for(const k of DSUB_K)v[k]=clamp(d+o[k],20,80); return v; }
 /* 경기·적합용: 그 자리 보통 수준 대비 차이(그 자리 전형과 리그 나이 몫을 뺀 값) */

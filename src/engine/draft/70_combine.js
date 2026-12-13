@@ -31,6 +31,9 @@ function combineMigrate(){
   // Seed a late legacy save once, from its remaining class. No draws or financial actions.
   const day=combineDay();
   if(WORLD_BUILD||combineOf()||day==null||G.day<day||G.draft?.done||dobj(G.day).y!==G.year)return;
+  /* review9 12-12 #2: a save first opened after the combine day has no record of that day; it shows the season as "no record" (none) instead of
+     measuring today's injuries and ratings as if three weeks earlier. Personal tests stay available in the window. Idempotent, no RNG */
+  if(G.day>day){ G.combine={y:G.year,day,rows:{},tests:{},none:1}; return; }
   const pool=draftBoardPool();
   if(!pool.length)return;
   G.combine={y:G.year,day,rows:Object.fromEntries(pool.map(p=>[p.id,combineMeasure(p,G.year,day)])),tests:{}};
@@ -75,6 +78,7 @@ function combineFinish(day){
       }
       ledger(tid,'etc',COMBINE_COST,{ho:'드래프트 개인 테스트'});
       t.result={...combineImpression(p,tid),who:sc.name};
+      traitObserve(p,tid,'combine',day);
       _dcc=null;
     }
   }

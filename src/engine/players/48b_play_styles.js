@@ -96,7 +96,7 @@ function playStyleFill(reset){ if(reset)_psSeen.clear(); if(!G||!G.players||WORL
 const _playStyleCache=new WeakMap();
 /* first/cut/pull/oppo stay derived from the hidden values their batting/spray effects read (batterPlatePreference/batterSprayPreference). */
 function playStyleFixed(p){
-  const out=[],patience=trt(p,'approach',1),pull=hn('pull',p.id);
+  const out=[],patience=trt(p,'approach',1),pull=pullOf(p);
   if(Math.abs(patience)>=1.15)out.push(patience<0?'first':'cut');
   if(Math.abs(pull)>=1.15)out.push(pull>0?'pull':'oppo');
   return out;
@@ -120,13 +120,6 @@ function playStyleConflict(p,x){
   if(x.ap===2&&playStyles(p).includes('take'))return '공 지켜보기 · 적극적인 접근과 성향이 다릅니다';
   if(x.ap===0&&playStyles(p).includes('free'))return '적극 스윙 · 신중한 접근과 성향이 다릅니다';
   return '';
-}
-/* Read visibility is independent of the true simulation traits; never changes the save. */
-function playStylesVisible(p,rp,own){
-  const all=playStyles(p); if(own)return {known:true,all:true,styles:all};
-  if(!rp||rp.unseen||rp.historical||!rp.sc)return {known:false,all:false,styles:[]};
-  const skill=rp.sc.skill??0;
-  return {known:skill>=1,all:skill>=4,styles:all.slice(0,skill>=4?PLAY_STYLE_MAX:skill>=3?2:skill>=2?1:0)};
 }
 
 /* Per-game counters are committed only with applyGame, alongside the existing box.

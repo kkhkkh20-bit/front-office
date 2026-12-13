@@ -1,8 +1,13 @@
 /* 개인 지갑은 구단 재정과 분리한다. 월급 선지급은 결산 때 중복 지급하지 않는다. */
 /* fx: 활동 효과 수치. 엔진 계산과 화면 효과 칩이 함께 읽는다(이름은 PL_FX_L) */
 const PL_FX_L={bond:'친밀도',mor:'선수 기분',mgr:'감독 관계',fan:'팬 여론',loy:'스카우트 충성도',press:'언론 논조',ob:'OB 친분',rep:'명성',rel:'거래 관계',study:'실무 교육',sch:'고교 감독 친분',own:'구단주 친밀도',trust:'구단주 신뢰'};
-const PERSONAL_ACT={chat:{l:'차 한잔·안부',cost:0,days:7,bond:1,fx:{mor:.5}},meal:{l:'선수와 식사',cost:2,days:7,bond:4,fx:{mor:1}},rehab:{l:'재활 선수 방문',cost:1,days:7,bond:3,fx:{mor:1}},study:{l:'단장 실무 교육',cost:15,days:30,fx:{study:1}},community:{l:'지역 야구 봉사·기부',cost:5,days:60,fx:{rep:1}},network:{l:'다른 단장과 식사',cost:4,days:14,bond:3,fx:{rel:1}},
+const PERSONAL_ACT={chat:{l:'차 한잔·안부',cost:0,days:7,bond:1,fx:{mor:.5}},meal:{l:'선수와 식사',cost:1,days:7,bond:4,fx:{mor:1}},rehab:{l:'재활 선수 방문',cost:1,days:7,bond:3,fx:{mor:1}},study:{l:'단장 실무 교육',cost:15,days:30,fx:{study:1}},community:{l:'지역 야구 봉사·기부',cost:5,days:60,fx:{rep:1}},network:{l:'다른 단장과 식사',cost:2,days:14,bond:3,fx:{rel:1}},
   team:{l:'선수단 회식(사비)',cost:8,days:45,fx:{mor:2,mgr:1}},fan:{l:'팬 이벤트 사비 후원',cost:15,days:90,fx:{fan:2}},scout:{l:'스카우트 출장비 보태기',cost:5,days:30,fx:{loy:3}}}; /* 봉사 60일·회식 45일·팬 후원 90일(11-13 조절) */
+/* owner 12-12 (cafe): cost unit is 100만원 (money0). network 4->2 (400만->200만), player meal 2->1 (200만->100만), team dinner 8 (800만) kept.
+   Cheaper meals stay unspammable: 14-day cooldown, 45 days per GM, 2 paid acts a week, plDim per GM (365 days), and PL_MEAL_REL_CAP relation from GM meals per season.
+   AI GMs run the same personalActivity, so the same costs and limits apply (parity). */
+const PL_MEAL_REL_CAP=8;
+function plMealY(S){ const y=G.year; if(!S.mealY||S.mealY.y!==y)S.mealY={y,n:0}; return S.mealY; }
 /* 생활 등급(집·차): 한 번 올리면 내려가지 않는다. 효과는 체면뿐(구단주와 친밀도 +1, 단장 카드 표시). 매달 유지비·야인 생활비는 LIVE_UP·LIVE_UNEMP(11-09) */
 const LIFE_FX={own:1};
 const PERSONAL_LIFE=[{l:'원룸 · 대중교통'},{l:'전세 아파트 · 중형차',cost:30},{l:'신축 아파트 · 대형 세단',cost:100},{l:'한강뷰 아파트 · 수입차',cost:300}];
@@ -57,10 +62,10 @@ function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.us
  if(kind==='ob'){text=obSupport(S,m,tid,mine);if(!text)return '우리 구단 출신 OB가 아직 없습니다.';}
  if(['chat','meal','rehab'].includes(kind)){p=G.players[+target];if(!p||p.team!==tid)return '우리 구단 선수를 골라 주세요.';if(kind==='rehab'&&!(p.injOut>0))return '현재 재활 중인 선수가 아닙니다.';contact=contactRecord('pl:'+p.id,tid,S);const mc=plDim(contact.uses&&contact.uses.meet);plUse(contact,'meet');contact.bond=clamp(contact.bond+A.bond*mc,0,100);p.mor=clamp((p.mor??60)+A.fx.mor*mc,0,100);text=`${p.name} · ${A.l}: ${friendshipLabel(p,tid)}.${mc<.6?' 자주 만나 새로운 이야기는 줄었습니다.':''} 능력치·출전은 바꾸지 않습니다.`;}
  if(kind==='network'){const t=G.teams.find(t=>t.id===+target&&t.id!==tid);if(!t)return '다른 구단 단장을 골라 주세요.';contact=mine?personalGMContact(t.id):contactRecord('gm-person:'+(t.id===ME()?'user':t.gm?.id),tid,S);if(contact.meal!=null&&G.day-contact.meal<45)return `${(t.id===ME()?G.gmP:t.gm)?.name} 단장과는 ${dmd(contact.meal+45)}부터 다시 식사할 수 있습니다.`;
-  const mc=plDim(contact.uses&&contact.uses.meal);plUse(contact,'meal');contact.meal=G.day;contact.bond=clamp(contact.bond+A.bond*mc,0,100);const r0=personalTradeRelation(tid,t.id),r1=gmTalkRel(r0,plRound(A.fx.rel*mc));if(mine)t.rel=r1;else if(t.id===ME())team(tid).rel=r1;else relAdd(relGmKey(t.id),relGmKey(tid),(r1-r0)*2,'meal',null,true);
+  const mc=plDim(contact.uses&&contact.uses.meal);plUse(contact,'meal');contact.meal=G.day;contact.bond=clamp(contact.bond+A.bond*mc,0,100);const MY=plMealY(S),r0=personalTradeRelation(tid,t.id),dr=Math.min(plRound(A.fx.rel*mc),Math.max(0,PL_MEAL_REL_CAP-MY.n)),r1=gmTalkRel(r0,dr);MY.n+=Math.max(0,r1-r0); /* plRound draws before the cap: same R() count capped or not */if(mine)t.rel=r1;else if(t.id===ME())team(tid).rel=r1;else relAdd(relGmKey(t.id),relGmKey(tid),(r1-r0)*2,'meal',null,true);
   /* 최근 거래한 구단 단장과 잦은 식사는 뒷말이 더 붙는다 */ const traded=(mine?(G.trades||[]):(G.lgTrades||[])).some(x=>(x.with===t.id||x.a===tid&&x.b===t.id||x.b===tid&&x.a===t.id)&&x.d!=null&&G.day-x.d<90);plHeat(S,'network',PL_HEAT.network+(traded?2:0));
   const N=teamNeeds(t.id),rumor=N.weak.length?`식사 자리에서 ${SLOTK[N.weak[0]]} 보강을 고민한다는 이야기를 들었습니다.`:N.money==='tight'?'연봉 부담을 덜고 싶어 한다는 눈치입니다.':'급한 자리는 없다며 말을 아꼈습니다.';
-  text=`${tname(t.id)} ${(t.id===ME()?G.gmP:t.gm)?.name} 단장과 식사했습니다. ${rumor} 관계는 ${plWord(personalTradeRelation(tid,t.id)-r0,1)}.`;}
+  text=`${tname(t.id)} ${(t.id===ME()?G.gmP:t.gm)?.name} 단장과 식사했습니다. ${rumor} 관계는 ${plWord(personalTradeRelation(tid,t.id)-r0,1)}.${MY.n>=PL_MEAL_REL_CAP?' 올해는 식사만으로 관계가 더 오르지 않습니다.':''}`;}
  if(kind==='study'){S.study=Math.min(5,(S.study||0)+A.fx.study);text=`실무 교육 ${S.study}/5: 선수 정보의 관리(계약)·육성(연수) 탭에서 판단 참고를 확인할 수 있습니다.`;}
  if(kind==='team'){const P=playersOf(tid);if(!P.length)return '선수단이 없습니다.';for(const q of P)q.mor=clamp((q.mor??60)+A.fx.mor*m,0,100);const mg=G.mgr[tid];let md=0;if(mg&&!mg.interim){md=plRound(A.fx.mgr*m);mg.rel=clamp(mg.rel+md,0,100);}const say=mine?mySay('treat'):'';text=`${say?`"${say}" `:''}선수단 회식: 분위기가 ${m<.6?'조금 풀렸습니다. 회식이 잦아 예전만큼 반기지는 않습니다':'좋아졌습니다'}${md?'. 감독도 고마워합니다':''}. 구단 예산은 쓰지 않았습니다.`;}
  if(kind==='fan'){const pr=personalPR(tid);const f0=pr.fan;pr.fan=clamp(pr.fan+A.fx.fan*m,0,100);text=`팬 이벤트 사비 후원: 팬 여론이 ${plWord(personalPR(tid).fan-f0,A.fx.fan)}. "단장이 자기 돈으로 쐈다"는 글이 커뮤니티에 올라옵니다.`;}
@@ -75,7 +80,7 @@ function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.us
 /* 뒷말이 쌓이면 구설: 매달 1일 확인(구단주 경고·평판 하락). 뒷말은 매달 20%씩 사그라든다 */
 function plHeatMonth(S,tid=G.user,ai=false){const mine=!ai; const h=S.heat||0; if(h<=0)return; if((!mine||!G.unemp)&&h>=6&&R()<(h-5)*.08){ const t=team(tid); t.trust=clamp(t.trust-2,0,100); if(mine)G.rep=clamp((G.rep??50)-1,0,100);else {const g=team(tid).gm;g.rep=clamp((g.rep??50)-1,0,100);} if(!t.indie)cwRapAdd('own',-1,tid);
    if(mine)news('언론',`${meCall()} 사적 모임 잦다는 뒷말`,`기자·다른 구단 관계자와의 잦은 사적 자리를 두고 "구단 일을 개인 인맥으로 푼다"는 말이 나옵니다. 구단주실도 자제를 당부했습니다.`,-1,{fanW:1});
-   if(!mine)personalNewsTone(personalPR(tid),-1,outletMul(outletPick(team(tid).gm.name+' 사적 모임 잦다는 뒷말'),-1),1);
+   if(!mine)personalNewsTone(personalPR(tid),-1,outletMul(outletPick(team(tid).gm.name+' 사적 모임 잦다는 뒷말'),-1),1,tid);
    personalLog(S,'사적 모임이 잦다는 뒷말에 구단주가 자제를 당부했습니다.',0); S.heat=Math.round(h*.4*10)/10; return; }
   S.heat=Math.round(h*.8*10)/10; }
 /* 친분은 만나지 않으면 천천히 식는다(커뮤니티 11-17: 프리시즌을 다녀오면 전부 한꺼번에 떨어졌다).
@@ -123,7 +128,7 @@ function pressRiskWord(S=G.personal){ const r=pressRisk(S); return r<.15?'낮음
 function pressDinner(S,m=1,tid=G.user,mine=tid===G.user){const pr=personalPR(tid);const risk=pressRisk(S);(S.pressLog=S.pressLog||[]).unshift(G.day);S.pressLog.length=Math.min(S.pressLog.length,12);plHeat(S,'press');
  if(R()<risk){const t=team(tid),say=mine?mySay('down','press'):'';t.trust=clamp((t.trust??50)+PRESS_CAUGHT.trust,0,100);pr.fan=clamp(pr.fan+PRESS_CAUGHT.fan,0,100);plHeat(S,'press',2);
   if(mine)news('언론',`${meCall()}, 기자들과 사적 술자리 구설`,`${meCall()}이(가) 출입 기자들에게 사비로 식사를 대접했다는 이야기가 퍼졌습니다. "언론을 관리하려 한다"는 비판과 함께 팬들 사이에서도 말이 나옵니다.${say?` 단장은 "${say}"라고만 했습니다.`:''}`,-2,{fanW:1});
-  if(!mine)personalNewsTone(pr,-2,outletMul(outletPick(team(tid).gm.name+' 기자들과 사적 술자리 구설'),-2),1);
+  if(!mine)personalNewsTone(pr,-2,outletMul(outletPick(team(tid).gm.name+' 기자들과 사적 술자리 구설'),-2),1,tid);
   return '기자 접대가 새어 나갔습니다. 구설 기사가 나 언론 논조와 팬 여론이 나빠졌고, 구단주도 불쾌해합니다.';}
  const p0=pr.press;pr.press=clamp(pr.press+PERSONAL_ACT.press.fx.press*m,0,100);
  return `기자 접대: 논조가 ${plWord(pr.press-p0,PERSONAL_ACT.press.fx.press)}${m<.6?' 자주 만나 예전만 못합니다':''}. 날마다 조금씩 원래대로 돌아갑니다. 다음 접대가 들킬 위험: ${pressRiskWord(S)}.`;}

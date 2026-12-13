@@ -41,7 +41,56 @@ function mailEvPick(m){ const a=(m.acts||[]).find(x=>x.a==='evPick'),e=(G.evs||[
 function ibTask(m){ if(mailDone(m))return false; if(m.oid)return (G.offers||[]).some(o=>o.id===m.oid); /* 살아 있는 트레이드 제안 */
   if(/^\[인터뷰 요청\]/.test(m.subj))return !!(G.iv&&!G.iv.done&&m.day>=G.iv.day); /* 아직 응하지 않은 인터뷰 */
   return m.imp&&!m.read&&stopOn(m)&&!(m.kind==='트레이드'&&/원한다/.test(m.subj)); } /* 현재 중단 설정에 해당하는 결재·중요 소식 */
-function mailFilter(f){ return (f==='all'||f==='minutes'?mailAllList():G.mail).filter(m=>!ibSpoiled(m)&&(f==='all'||(!m.injArchived&&(f==='default'||(f==='task'?(ibTask(m)||ibMust(m)):f==='unread'?ibUnr(m):f==='player'?typeof m.face==='number':f==='hs'?ibHsMail(m):ibCat(m)===f))))); }
+function ibDailyRows(archive=false){
+  const events=new Map((G.evlog||[]).map(e=>[e.id,e.d]));
+  const dates=new Map((G.evs||[]).filter(e=>e.done&&(e.deleg||e.medDeleg)&&events.has(e.id)).map(e=>[e.mid,events.get(e.id)]));
+  const mails=archive?mailAllList():G.mail;
+  return mailDailyRows(mails.filter(m=>!ibSpoiled(m)),dates);
+}
+function ibEntry(id){
+  const original=mailById(id);
+  if(original&&(!mailWasDelegated(original)||mailImportance(original)==='important'))return original;
+  return ibDailyRows(true).find(m=>m.id===id||m.items?.some(x=>x.id===id))||original;
+}
+function ibMarkRead(m){
+  if(m.items)for(const x of m.items)x.read=true;
+  else m.read=true;
+  ibReadDup(m.id);
+}
+function ibPriorityKey(){ return Object.hasOwn(MAIL_IMPORTANCE,UI.mfPriority)?UI.mfPriority:'all'; }
+function mailFilter(f){
+  const priority=ibPriorityKey();
+  return ibDailyRows(f==='all'||f==='minutes').filter(m=>
+    (priority==='all'||mailImportance(m)===priority)&&
+    (f==='all'||((!m.injArchived||mailImportance(m)==='important')&&
+      (f==='default'||(f==='task'?(ibTask(m)||ibMust(m)):f==='unread'?ibUnr(m):f==='player'?typeof m.face==='number':f==='hs'?ibHsMail(m):ibCat(m)===f)))));
+}
+function ibImportantUnread(){
+  return G.mail.filter(m=>!ibSpoiled(m)&&ibUnr(m)&&mailImportance(m)==='important').length;
+}
+function ibPriorityRow(){
+  const current=ibPriorityKey(), options=[['all','전체'],...Object.entries(MAIL_IMPORTANCE)];
+  return `<div class="ibx-priority ui-tools"><span class="ibx-pl">중요도</span><div class="seg" role="group" aria-label="소식 중요도">${options.map(([key,label])=>`<button type="button" data-a="mfPriority" data-v="${key}" class="${current===key?'on':''}" aria-pressed="${current===key}">${label}</button>`).join('')}</div><button type="button" class="btn small" data-a="readReference">참고 모두 읽음</button></div>`;
+}
+function ibPriorityPill(m){
+  const level=mailImportance(m);
+  return `<span class="pill${level==='important'?' warn':''} ib-priority-label">${MAIL_IMPORTANCE[level]}</span>`;
+}
+function ibSummaryCard(m,nav){
+  return `<article class="ibm mfc" id="m-${m.id}" data-mid="${m.id}">
+    <header class="ibm-h"><div class="ibm-t"><div class="ibm-from"><b>운영팀</b>${ibPriorityPill(m)}</div><h2 class="ibm-s">${esc(m.subj)}</h2><div class="ibm-d">${dsh(m.day)}</div></div>${nav||''}</header>
+    <ul class="ibx-summary-items">${m.items.map(item=>{
+      const detail=(item.body||'').split('\n').filter(Boolean);
+      const decision=detail.findIndex(line=>line.startsWith('[결정]'));
+      const first=(decision>=0?detail[decision]:detail[0])||item.subj;
+      const links=(item.acts||[]).map((a,i)=>({a,i})).filter(({a})=>['go','goWork','player','teamMeetingOpen'].includes(a.a)&&!a.done);
+      const primary=links.map(({a,i})=>mailActionHTML(item,a,i,true)).join('')||
+        `<button type="button" class="btn small" data-a="ibDigestLink" data-v="${esc(item.id)}">${G.players[item.ref??item.face]?'선수 보기':'업무 권한'}</button>`;
+      return `<li><b>${esc(item.from)} · ${esc(item.subj)}</b>${first!==item.subj?`<p>${esc(first)}</p>`:''}
+        ${detail.length>1?`<details><summary>처리 내용</summary>${detail.map(line=>`<p>${esc(line)}</p>`).join('')}</details>`:''}
+        <div class="ibm-acts">${primary}</div>${delegUndoHTML(item)}</li>`;
+    }).join('')}</ul></article>`;
+}
 function ibDay(d){ const k=G.day-d; if(k===0)return '오늘'; if(k===1)return '어제'; return `${dmd(d)} (${WD[dobj(d).w]})`; }
 /* 제목이 본문 첫 문장을 그대로 잘라 만든 경우(stop·note) 본문에서 겹치는 부분을 덜어 낸다 */
 function ibSplit(m){ let subj=m.subj, L=m.body.split('\n').filter(Boolean); const s0=subj.replace(/…$/,''); if(L.length&&L[0].startsWith(s0)){
@@ -52,8 +101,9 @@ const warnLive=m=>!!m.warn&&!mailDone(m)&&G.day<=m.day+1; /* '내일까지' 경�
 /* 경고를 띄운 뒤 날이 바뀌어도 실제 마감까지 남은 날로 표시(검수 11-09z) */
 function warnToday(m){ const e=(G.evs||[]).find(x=>!x.done&&(x.mid===m.id||(m.acts||[]).some(a=>a.a==='evPick'&&String(a.v).split(':')[0]===String(x.id)))); return (e&&e.exp!=null?e.exp:m.day+(/^내일/.test(m.warn)?1:0))<=G.day; }
 const warnTxt=m=>warnToday(m)?m.warn.replace(/^내일까지/,'오늘까지'):m.warn;
-function mailRow(m,cur){ const fin=mailDone(m)&&((m.acts||[]).length>0||!!m.oid||/^\[인터뷰 요청\]/.test(m.subj)); /* 끝난 인터뷰·결정: 참여한 일이라 강조하지 않는다 */ const need=!fin&&ibTask(m)&&!m.read; return `<button class="ibr${m.read||fin?'':' unread'}${need?' need':''}${fin?' fin':''}${cur?' cur':''}" data-a="mailJump" data-v="${m.id}" data-mid="${m.id}">${senderAv(m)}<span class="ibr-m"><span class="ibr-top"><b class="ibr-from">${esc(m.from)}</b>${warnLive(m)?`<span class="ibr-tag">기한 ${warnToday(m)?'오늘':'내일'}</span>`:ibDecide(m)&&m.read?`<span class="ibr-tag">검토 중${ibDue(m)!=null?' · D-'+Math.max(0,ibDue(m)-G.day):''}</span>`:ibTask(m)?'<span class="ibr-tag">확인</span>':mailDoneShow(m)?`<span class="ibr-tag done">${mailStatus(m).label}</span>`:''}<span class="ibr-d">${dsh(m.day)}</span></span><span class="ibr-s">${esc(m.subj)}</span></span></button>`; }
+function mailRow(m,cur){ const fin=mailDone(m)&&((m.acts||[]).length>0||!!m.oid||/^\[인터뷰 요청\]/.test(m.subj)); /* 끝난 인터뷰·결정: 참여한 일이라 강조하지 않는다 */ const need=!fin&&ibTask(m)&&!m.read; return `<button class="ibr${m.read||fin?'':' unread'}${need?' need':''}${fin?' fin':''}${cur?' cur':''}" data-a="mailJump" data-v="${m.id}" data-mid="${m.id}">${senderAv(m)}<span class="ibr-m"><span class="ibr-top"><b class="ibr-from">${esc(m.from)}</b>${ibPriorityPill(m)}${warnLive(m)?`<span class="ibr-tag">기한 ${warnToday(m)?'오늘':'내일'}</span>`:ibDecide(m)&&m.read?`<span class="ibr-tag">검토 중${ibDue(m)!=null?' · D-'+Math.max(0,ibDue(m)-G.day):''}</span>`:ibTask(m)?'<span class="ibr-tag">확인</span>':mailDoneShow(m)?`<span class="ibr-tag done">${mailStatus(m).label}</span>`:''}<span class="ibr-d">${dsh(m.day)}</span></span><span class="ibr-s">${esc(m.subj)}</span></span></button>`; }
 function mailCard(m,nav){
+  if(m.items)return ibSummaryCard(m,nav);
   if(ibSpoiled(m))return '<p class="small muted">이 경기의 중계를 마친 뒤 확인할 수 있습니다.</p>';
   if(/스페이스바|1경기 진행/.test(m.body||''))m={...m,body:devTxt(m.body)}; /* 비서 안내: 터치 기기엔 키보드 안내 대신 버튼 이름, 옛 '1경기 진행'은 실제 버튼 이름으로(플레이테스트 4 #9) */
   /* 이전 저장의 방문 소식도 장소 이동을 요구하지 않는 안내로 표시한다. 원본·행동 인덱스는 유지한다. */
@@ -64,14 +114,14 @@ function mailCard(m,nav){
   const L=fth?L0.filter(t=>!/^댓글 분위기:/.test(t)&&!/\(추천 [\d,]+\)$/.test(t)):L0;
   const mOpenAct=(m.acts||[]).some(a=>!a.done)&&!mailDone(m); /* 고를 일이 남은 소식은 선택지 효과 설명까지 접지 않고 다 보여 준다(플레이테스트 4 #10) */ const status=mailStatus(m); const doneA=(m.acts||[]).filter(a=>a.done&&a.res); const mFull=doneA.length>0||/\n\[(결정|종료)\] /.test(m.body||''); /* 결정 직후 결과(설득 실패·이적 등)가 '자세히' 안에 숨지 않게 전부 펼친다(사용자 피드백 11-05) */ const acts=(m.acts||[]).filter(a=>!(o&&!status&&a.a==='goWork')&&!(m.injR&&a.a==='evPick')&&!(a.a==='teamMeetingOpen'&&!G.teamMeetings?.[a.v])); /* 12-06i: injury mail buttons live on the treatment cards */
   const finM=mailDone(m)&&((m.acts||[]).length>0||!!m.oid||/^\[인터뷰 요청\]/.test(m.subj)); return `<article class="ibm mfc${m.read||finM?' rdm':' unread'}" id="m-${m.id}" data-mid="${m.id}">
-    <header class="ibm-h">${phWrap(senderAv(m),senderPhotoKey(m))}<div class="ibm-t"><div class="ibm-from"><b>${esc(m.from)}</b><span class="pill">${IB_CATN[ibCat(m)]}</span>${ibTask(m)?'<span class="pill warn">확인할 소식</span>':mailDoneShow(m)?`<span class="pill">${esc(status.label)}</span>`:''}</div><h2 class="ibm-s">${lk(subj)}</h2><div class="ibm-d">${G.year===dobj(m.day).y?'':dobj(m.day).y+'년 '}${dmd(m.day)} ${WD[dobj(m.day).w]}요일${m.day0!=null&&m.day0!==m.day?` · 처음 받은 날 ${dmd(m.day0)}`:''}${dup?` · 같은 소식 ${dup.length+1}건을 묶었습니다`:''}</div></div>${nav||''}</header>${mailScene(m)}
+    <header class="ibm-h">${phWrap(senderAv(m),senderPhotoKey(m))}<div class="ibm-t"><div class="ibm-from"><b>${esc(m.from)}</b>${ibPriorityPill(m)}${ibTask(m)?'<span class="pill warn">확인할 소식</span>':mailDoneShow(m)?`<span class="pill">${esc(status.label)}</span>`:''}</div><h2 class="ibm-s">${lk(subj)}</h2><div class="ibm-d">${G.year===dobj(m.day).y?'':dobj(m.day).y+'년 '}${dmd(m.day)} ${WD[dobj(m.day).w]}요일${m.day0!=null&&m.day0!==m.day?` · 처음 받은 날 ${dmd(m.day0)}`:''}${dup?` · 같은 소식 ${dup.length+1}건을 묶었습니다`:''}</div></div>${nav||''}</header>${mailScene(m)}
     ${status?`<div class="note ibm-status" role="status"><b>${esc(status.label)}</b><span>${esc(status.text)}${mailEvPick(m)} 아래는 받았던 당시 내용입니다.</span></div>`:warnLive(m)?`<div class="note warn ibm-warn">기한 임박: ${esc(warnTxt(m))}</div>`:''}
     ${m.injR&&typeof injMailHTML==='function'?injMailHTML(m):L.length?`<div class="mailbody">${(L.length>4&&!mFull&&!mOpenAct?L.slice(0,2):L).map(t=>`<p>${lk(t)}</p>`).join('')}${L.length>4&&!mFull&&!mOpenAct?`<details class="mfold" data-k="mf:${m.id}" ${UI.open['mf:'+m.id]?'open':''}><summary>자세히 (${L.length-2}줄 더)</summary>${L.slice(2).map(t=>`<p>${lk(t)}</p>`).join('')}</details>`:''}</div>`:''}
     ${fth?`<div class="ibm-fth"><div class="small muted">댓글 ${fth.cm.length}개${(()=>{ try{ return ` · 분위기: ${fpMood(fth.cm)}`; }catch(e){ return ''; } })()}</div><div class="fcms">${fth.cm.map(cmtRow).join('')}</div></div>`:''}
     ${m.rv?rvActsH(m):''}
     ${doneA.length?`<div class="ibm-res">${doneA.map(a=>`<p class="note good small">${esc(a.res)}</p>`).join('')}</div>`:''}${delegUndoHTML(m)}${(()=>{ const H=handOffActs(m); return acts.length||H.b?`<div class="ibm-acts">${acts.map(a=>mailActionHTML(m,a,m.acts.indexOf(a))).join('')}${H.b}${H.d}</div>`:''; })()}
     ${o&&!status?offerOne(o):m.oid?'<p class="small muted"><span class="pill">끝난 제안</span> 이미 답했거나 기한이 지났습니다.</p>':''}</article>`; }
-/* 상단 숫자와 계속 버튼은 동일한 현재 미처리 업무만 센다. 단순 안내·보고는 제외한다. */
+/* Progress controls still use pending actions, independently of the inbox badge. */
 const mailNeeds=m=>ibMust(m);
 /* ===== 소식함 =====
  - 맨 위 '안 읽은 소식' 묶음: 안 읽은 소식을 확인할 소식부터, 같은 종류 안에서는 최신부터. 읽어도 그날(또는 소식함을 다시 열 때)까지는 그 자리에 둔다(읽는 중에 목록이 움직이지 않게).
@@ -96,11 +146,12 @@ function contSub(def){ const n=ibNeedList().length; return n?`확인할 소식 $
 const ibMust=m=>!ibSpoiled(m)&&!mailDone(m)&&stopOn(m)&&((!m.read&&ibTask(m))||ibDecide(m)); /* 결정할 일은 읽기만 해서는 빠지지 않는다(검수 11-07) */
 function ibNeedList(){ return G.mail.filter(ibMust); } /* 최신부터(화면 순서) */
 /* 스페이스바·'안 읽음'이 여는 순서: 확인할 소식 먼저, 그다음 나머지 안 읽은 소식(각각 최신부터) = 화면 맨 위 묶음 순서 */
-function ibUnreadOrder(){ const u=G.mail.filter(m=>ibUnr(m)&&!ibSpoiled(m)); return u.filter(ibMust).reverse().concat(u.filter(m=>!ibMust(m)).reverse()); } /* 묶음마다 오래된 것부터, 확인할 소식이 먼저(검수 11-07: 전체를 뒤집어 일반 소식부터 열림) */ /* 화면 맨 위 묶음의 맨 아래(가장 오래된)부터 위로 올라가며 연다 */
+function ibUnreadOrder(){ const u=ibDailyRows().filter(ibUnr).reverse(); return u.filter(ibMust).concat(Object.keys(MAIL_IMPORTANCE).flatMap(k=>u.filter(m=>!ibMust(m)&&mailImportance(m)===k))); } /* 묶음마다 오래된 것부터, 확인할 소식이 먼저(검수 11-07: 전체를 뒤집어 일반 소식부터 열림) */ /* 화면 맨 위 묶음의 맨 아래(가장 오래된)부터 위로 올라가며 연다 */
 /* 맨 위 묶음에 고정할 소식: 지금 안 읽은 소식 + 이번에 소식함을 연 뒤(같은 날) 읽은 소식 */
 function ibPinned(list){ let S=UI._ibStk; if(!S||S.day!==G.day||UI._ibFirst)S=UI._ibStk={day:G.day,g:{}};
-  for(const m of list)if(ibUnr(m)&&S.g[m.id]==null)S.g[m.id]=ibMust(m)?0:1;
-  const P=list.filter(m=>S.g[m.id]!=null); return P.filter(m=>S.g[m.id]===0).concat(P.filter(m=>S.g[m.id]===1)); }
+  const levels={important:1,normal:2,reference:3};
+  for(const m of list)if(ibUnr(m)&&S.g[m.id]==null)S.g[m.id]=ibMust(m)?0:levels[mailImportance(m)];
+  return list.filter(m=>S.g[m.id]!=null).sort((a,b)=>S.g[a.id]-S.g[b.id]); }
 function ibFolds(){ return G.ibFold=G.ibFold||{}; }
 /* 가을야구 사다리(사용자 11-08: 포스트시즌이 메인 이벤트라 소식함에서도 계속 보인다). 라운드마다 두 팀·시리즈 전적·차전별 결과(1차전 7:3)·다음 경기 */
 function ibPsLadder(){ if(!G.ps||G.ps.done||typeof bkData!=='function')return ''; try{ const D=bkData(psYearOf(G.ps)); const nm={wc:'WC',spo:'준PO',po:'PO',ks:'KS'};
@@ -123,28 +174,27 @@ function ibBday(){ if(!G||G.unemp||(G.cfg&&G.cfg.bdayOff)||typeof bdIsDay!=='fun
   return `<span class="ibx-bd" title="${esc(L.map(([k,p])=>`${p.name} ${k?dmd(G.day-k):'오늘'} 생일 · 만 ${manAge(p,G.day-k)}세`).join('\n'))}">${L[0][0]?'생일':'오늘 생일'} · ${L.slice(0,2).map(one).join(', ')}${L.length>2?` 외 ${L.length-2}명`:''}</span>`; }
 /* 소식함 두 칸(목록 | 본문): PC(980px+)와 함께 폴더블을 펼친 화면·태블릿처럼 폭 720px·높이 560px 이상이면 나눈다(카페 11-23 리아네트). 가로로 눕힌 휴대폰(높이 400px 안팎)은 한 칸 그대로 */
 function ibWide(){ return wide()||(typeof matchMedia!=='undefined'&&matchMedia('(min-width:720px) and (min-height:560px)').matches); }
-/* cafe 12-05: the first list header leaves exactly the 옵션 button's width (it grows to '옵션 · 보낸이 안 읽음' when filtered); rows keep the full width */
-function ibOptPad(){ try{ const b=document.querySelector('.ibx-lw>.ibx-og'); if(!b||!b.offsetWidth)return; b.parentElement.style.setProperty('--ibx-opt-w',Math.ceil(b.offsetWidth+12)+'px'); }catch(e){} }
 function inboxView(){
   const f=ibFilterKey();
-  const list=ibList(f); const unread=G.mail.filter(m=>ibUnr(m)&&!ibSpoiled(m)).length; const need=ibNeedList().length;
-  const cnt=k=>k==='task'?ibNeedList().length:mailFilter(k).filter(ibUnr).length; /* 확인할 소식은 읽었어도 결정 전이면 센다: 상단 배지와 같은 수(리뷰 11-08) */ const F=ibFolds();
+  const list=ibList(f); const unread=ibDailyRows().filter(ibUnr).length; const need=ibNeedList().length;
+  const cnt=k=>k==='task'?ibNeedList().length:mailFilter(k).filter(ibUnr).length; const F=ibFolds();
   const days=[...new Set(list.map(m=>m.day))]; const foldN=days.filter(d=>F[d]).length;
   const W0=ibWide(); /* '확인할 소식 N건'은 탭 숫자와 같아 뺐고, PC는 '안 읽음 N'도 목록 맨 위 '안 읽은 소식' 머리와 같아 뺐다(UI 검수 2026-11-15 1-5) */
   /* PC: 분류 탭은 맨 위 줄(inboxSubRow, 사용자 11-17 "한단계위로") */
   /* owner 12-04 ("탭에 들어갈 내용이 아니야. 소식함 옵션에"): no tool line above the list and nothing in the shell row. 지난 날짜 접기 · 보낸이 · 읽지 않음만 · 모두 읽음 sit in one
      옵션 ▾ menu at the top-right of the mail list; 결정할 일 is the right-pane card on PC and the first menu item on phones */
-  let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
+  let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; bar+=ibPriorityRow(); UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
   const DL=ibDecideList(); /* 12-06 (cafe): 결정할 일 and 모두 읽음 are two visible buttons next to 옵션 (phone and PC); the rest stays in the menu */
   const quick=`${DL.length?`<button type="button" class="ibx-q ibx-q-dec" data-a="ibDecideGo" title="결정이 필요한 소식으로">결정할 일 ${DL.length}건${ibDue(DL[0])!=null?` · D-${Math.max(0,ibDue(DL[0])-G.day)}`:''}</button>`:''}${unread>0?`<button type="button" class="ibx-q ibx-q-all" data-a="readAll" title="안 읽은 소식을 모두 읽음으로">모두 읽음</button>`:''}`;
-  const opt=`<span class="ibx-og">${quick}<button type="button" class="ibx-opt${UI.mfFrom||UI.mfUnread?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기">옵션${UI.mfFrom||UI.mfUnread?' ·':''}${UI.mfFrom?' '+esc(UI.mfFrom):''}${UI.mfUnread?' 안 읽음':''}<i class="sec-dd"></i></button></span>`;
+  const active=[UI.mfFrom,UI.mfUnread?'안 읽음':''].filter(Boolean).join(' · ');
+  const opt=`<header class="ibx-og ui-bar"><h3>소식 목록</h3><div class="ui-tools">${quick}<button type="button" class="ibx-opt${active?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기${active?' · '+esc(active):''}">옵션${active?`<span> · ${esc(active)}</span>`:''}<i class="sec-dd"></i></button></div></header>`;
   const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
   if(!list.length&&f==='hs'&&!UI.mfFrom&&!UI.mfUnread){ const J=hsDir(); return bar+hero+`<section class="card ibx-empty ibx-hs0">${opt}<p><b>새 소식 없음</b></p><p class="small muted">${esc(J.n)} 야구부에서 온 새 소식이 없습니다.</p><div class="row gap wrap">${[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['tr','훈련·행사'],['game','경기']].map(([k,l])=>`<button class="btn small" data-a="hsdGo" data-v="${k}">${l}</button>`).join('')}</div></section>`; }
   if(!list.length)return bar+hero+`<section class="card ibx-empty">${opt}<p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
   const pin=ibPinned(list); const pinS=new Set(pin.map(m=>m.id)); const rest=list.filter(m=>!pinS.has(m.id));
   const all0=pin.concat(rest).map(m=>m.id); const W=ibWide();
   let sel=[UI.mailFocus,UI.ibSel].find(v=>v&&all0.includes(v));
-  if(UI.mailFocus&&!sel&&(m=>m&&!ibSpoiled(m))(mailById(UI.mailFocus))){ UI.mf='all'; UI.mfFrom=null; UI.mfUnread=false; return inboxView(); }
+  if(UI.mailFocus&&!sel&&(m=>m&&!ibSpoiled(m))(ibEntry(UI.mailFocus))){ UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; return inboxView(); }
   if(UI.mailFocus&&sel&&!W)UI.ibOpen=sel; UI.ibSel=sel||null;
   /* 지난 소식은 최근 lim건까지(고른 소식이 그보다 뒤면 거기까지), 나머지는 맨 아래 '더 보기' */
   const lim=UI.ibN||80; const ri=sel?rest.findIndex(m=>m.id===sel):-1; const cut=Math.max(lim,ri+1); const shown=rest.slice(0,cut);
@@ -166,7 +216,7 @@ function inboxView(){
 function ibPid(m){ return typeof m.face==='number'&&G.players[m.face]?m.face:m.ref!=null&&G.players[m.ref]?m.ref:null; }
 function ibFrom(m){ return `<div class="ibs-from"><div class="ibs-face">${senderAv(m,true)}${cimgBtns(senderPhotoKey(m))}</div><b>${esc(m.from)}</b><span>${IB_CATN[ibCat(m)]||'소식'} · ${dmd(m.day)} ${WD[dobj(m.day).w]}요일</span></div>`; }
 /* 소식 안에 들어가는 자료(FM처럼 본문 아래 같은 문서 안에): 내용 종류에 따라 다른 구성 */
-function ibAtt(m){ const pid=ibPid(m), p=pid!=null?G.players[pid]:null, row=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`, S=[];
+function ibAtt(m){ if(m.items)return ''; const pid=ibPid(m), p=pid!=null?G.players[pid]:null, row=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`, S=[];
   const sec=(t,body,cls='')=>`<section class="ibd-sec ${cls}"><h3>${t}</h3>${body}</section>`;
   if(p){ const rp=scoutReport(p), h=seasonTotal(p,G.year,'1군'), pot=rp.ofp==null?'미확인':potTierP(rp,p).s;
     /* 선수 정보와 같은 숫자(scoutShow): 남의 선수·외국인 후보는 스카우트 추정 중앙값과 범위. 예전에는 스카우트 평가만 범위 없이 보여 선수 정보(스카우트+기록 종합)와 달랐다(리아네트 11-16) */
@@ -184,11 +234,15 @@ function ibAtt(m){ const pid=ibPid(m), p=pid!=null?G.players[pid]:null, row=(l,v
   return S.length?`<div class="ibd-att" data-n="${S.length}">${S.join('')}</div>`:''; }
 /* PC(FM식): 소식을 고르기 전 오른쪽은 빈 안내 대신 요약 상자들 */
 function ibDash(need){ const N=ibNeedList().slice(0,6), D=ibDecideList().slice(0,6); /* '분류별 안 읽음' 상자는 위 탭 숫자와 같은 내용이라 뺐다(UI 검수 2026-11-15 1-5) */
-  const li=x=>`<button class="ibs-li" data-a="mailJump" data-v="${x.id}"><span>${dmd(x.day)} · ${esc(x.from)}</span><b>${esc(x.subj)}</b></button>`;
-  const latest=G.mail.slice(0,8);
-  return `<div class="ibx-dash"><section class="card ibs-box"><h3>확인할 소식 <em>${need}건</em></h3>${N.length?N.map(li).join(''):'<p class="small muted">새로 확인할 소식이 없습니다.</p>'}${need?'<button class="btn primary small block" data-a="ibNeedGo">확인할 소식 차례로 열기</button>':''}</section>
-    <section class="card ibs-box"><h3>결정할 일 <em>${D.length}건</em></h3>${D.length?D.map(x=>li(x).replace('</span>',ibDue(x)!=null?` · D-${Math.max(0,ibDue(x)-G.day)}</span>`:'</span>')).join(''):'<p class="small muted">답을 기다리는 일이 없습니다.</p>'}</section>
-    <section class="card ibs-box ibs-wide"><h3>최근 소식</h3>${latest.map(li).join('')}</section></div>`; }
+  const li=(x,decision=false)=>{
+    const due=decision?ibDue(x):null;
+    return `<button class="ibs-li" data-a="mailJump" data-v="${x.id}"><span class="ibs-date">${dmd(x.day)}</span><span class="ibs-from">${esc(x.from)}</span><b>${esc(x.subj)}${due!=null?` <span class="warn">D-${Math.max(0,due-G.day)}</span>`:''}</b></button>`;
+  };
+  const block=(title,n,L,empty,act='',decision=false)=>`<section class="card ibs-box"><header class="ui-bar"><h3>${title}${n!=null?` <em>${n}건</em>`:''}</h3>${act}</header>${L.length?L.map(x=>li(x,decision)).join(''):`<p class="small muted">${empty}</p>`}</section>`;
+  const next=need?'<div class="ui-tools"><button class="btn primary small" data-a="ibNeedGo">확인할 소식 차례로 열기</button></div>':'';
+  return `<div class="ibx-dash ui-scroll ws-own">${block('확인할 소식',need,N,'새로 확인할 소식이 없습니다.',next)}
+    ${block('결정할 일',D.length,D,'답을 기다리는 일이 없습니다.','',true)}
+    ${block('최근 소식',null,G.mail.slice(0,8),'최근 소식이 없습니다.')}</div>`; }
 /* 묶인 같은 소식도 함께 읽음으로(검수 11-09za: 줄을 열어도 숨은 소식이 안 읽음으로 남음) */
 function ibReadDup(id){ for(const d of ((UI._ibDup||{})[id]||[])){ const q=G.mail.find(x=>x.id===d); if(q)q.read=true; } }
 /* 고른 소식을 목록에서 보이게: 칸 밖이면 가운데 쯤으로 옮기고 잠깐 빛낸다 */
@@ -209,7 +263,7 @@ function inboxWire(){ ibFit();cssVarSet(document.documentElement,'--ibtop',(ibTo
 function ibStep(d){ const rows=[...document.querySelectorAll('.ibx-list .ibr')],visible=new Set(rows.map(el=>el.dataset.mid)); const ids=(UI._ibOrder||ibList(ibFilterKey()).map(m=>m.id)).filter(id=>!rows.length||visible.has(String(id))||id===UI.ibSel); const cur=ibWide()?UI.ibSel:UI.ibOpen; const i=ids.indexOf(cur); const n=ids[i<0?(d>0?0:ids.length-1):i+d]; if(n)A.mailJump(n); }
 /* 스페이스바: 안 읽은 소식 → 하나씩 열기, 없으면 계속 버튼 */
 function ibSpace(){ if(UI._spT&&Date.now()-UI._spT<500)return; UI._spT=Date.now(); /* 스페이스바: 안 읽은 소식이 있으면 차례로 연다(확인할 소식 먼저, 그다음 나머지, 오래된 것부터). 다 읽었으면 진행 */
-  const u=ibUnreadOrder(); if(u.length){ let m=u[0]; if(UI.tab==='inbox'){ const L=document.querySelector('.ibx-list'); const R=L?[...L.querySelectorAll('.ibr.unread[data-mid]')].map(e=>G.mail.find(x=>x.id===e.dataset.mid)).filter(x=>x&&ibUnr(x)):[]; const M=R.filter(ibMust); if(R.length)m=(M.length?M:R)[(M.length?M:R).length-1]; } /* 화면에 보이는 목록에서 아래부터 위로: 확인할 소식이 있으면 그중 맨 아래, 없으면 안 읽은 소식 맨 아래(사용자 제보 11-14: 소식이 많으면 위아래로 오감). 접힌 날짜·숨은 중복은 목록 순서로 */ UI.mf='default'; UI.mfFrom=null; UI.mfUnread=false; if(UI.tab!=='inbox')A.openMail(m.id); else A.mailJump(m.id); return; }
+  const u=ibUnreadOrder(); if(u.length){ let m=u[0]; if(UI.tab==='inbox'){ const L=document.querySelector('.ibx-list'); const R=L?[...L.querySelectorAll('.ibr.unread[data-mid]')].map(e=>ibEntry(e.dataset.mid)).filter(x=>x&&ibUnr(x)):[]; const M=R.filter(ibMust); if(R.length){ const I=R.filter(x=>mailImportance(x)==='important'), pick=M.length?M:I.length?I:R; m=pick.at(-1); } } /* 화면에 보이는 목록에서 아래부터 위로: 확인할 소식이 있으면 그중 맨 아래, 없으면 안 읽은 소식 맨 아래(사용자 제보 11-14: 소식이 많으면 위아래로 오감). 접힌 날짜·숨은 중복은 목록 순서로 */ UI.mf='default'; UI.mfFrom=null; UI.mfUnread=false; if(UI.tab!=='inbox')A.openMail(m.id); else A.mailJump(m.id); return; }
   if(G.live){ toast('경기를 먼저 끝까지 보세요.'); return; } const bl=blocker(); if(bl&&!G.res){ toast(bl); UI.tab='home'; render(); return; }
   const b=document.querySelector('button.continue:not([disabled])')||document.querySelector('button.continue'); const v=b?b.dataset.v:'next';
   /* 특별한 소식(남은 결정·제안·중요 소식)이 없으면 묻지 않고 바로 진행한다. 설정에서 '진행 전에 묻기'를 켜면 매번 묻는다 */

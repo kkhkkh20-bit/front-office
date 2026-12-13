@@ -286,7 +286,9 @@ async function checkBrowser(html){
       const expected=await page.evaluate(()=>{
         DEMO.on=false;withRng(112329,()=>{newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);});
         G.tut={done:true,step:99};G.medSet=true;UI.title=false;closeSheets();UI.coachCards=1;UI.cslotOpen=null;A.go('staff:coach');
-        return {roles:CKEYS.length,tools:Object.keys(CAB),domains:CDOM.ic};
+        // UI 20→21: the conditioning panel now includes the standalone
+        // strength rating in addition to all 20 engine coaching attributes.
+        return {roles:CKEYS.length,tools:[...Object.keys(CAB),'str'],domains:CDOM.ic};
       });
       const capture=async label=>{if(process.env.COACH_DEPTH_SHOTS){fs.mkdirSync(process.env.COACH_DEPTH_SHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.COACH_DEPTH_SHOTS,'coach-depth-'+label+'-'+width+'.png')});}};
       assert.equal(expected.roles,26);
@@ -295,13 +297,13 @@ async function checkBrowser(html){
       const headline=await detail.locator('.staff-primary-grid > span').count();assert.ok(headline>0&&headline<=4,'one to four headline fields');
       const fold=detail.locator('details.cab-details');assert.equal(await fold.count(),1);assert.equal(await fold.evaluate(e=>e.open),false,'full abilities begin folded');
       await fold.locator('summary').click();assert.equal(await fold.locator('.cab-group[data-cab-group]').count(),4);
-      assert.equal(await fold.locator('.cab-r[data-cab]').count(),20);
+      assert.equal(await fold.locator('.cab-r[data-cab]').count(),21);
       const abilities=await fold.locator('.cab-r[data-cab]').evaluateAll(rows=>rows.map(e=>({k:e.dataset.cab,dom:e.classList.contains('dom')})));
       assert.deepEqual(abilities.map(x=>x.k).sort(),[...expected.tools].sort());for(const k of expected.domains)assert.ok(abilities.find(x=>x.k===k)?.dom,'role-relevant '+k);
       assert.ok(!/undefined|NaN|Infinity/.test(await detail.innerText()),'finite rendered values');
       await capture('card');
       await page.evaluate(()=>{closeSheets();A.person('c:ic');});
-      const profile=page.locator('.coach-attributes');await profile.waitFor();assert.equal(await profile.locator('[data-cab-group]').count(),4);assert.equal(await profile.locator('[data-cab]').count(),20);
+      const profile=page.locator('.coach-attributes');await profile.waitFor();assert.equal(await profile.locator('[data-cab-group]').count(),4);assert.equal(await profile.locator('[data-cab]').count(),21);
       await capture('profile');
       await page.evaluate(()=>{closeSheets();coachesOf(G.user).ic.jy=G.year+1;coachesOf(G.user).ap.sisAway=G.day+1;coachesOf(G.user).rd=null;A.go('staff:tc');});
       for(const role of ['ap','ic','oc','fh','fr','fn','rd'])assert.ok(await page.locator('.tc-specialty[data-coach-role="'+role+'"]').count()>0,role+' training support');

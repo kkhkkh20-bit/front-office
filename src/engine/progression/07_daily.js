@@ -7,7 +7,7 @@ function blocker(){const fa=faDecisionBlock();if(fa)return fa;
   if(G.res&&!G.unemp)return '방금 끝난 경기 결과를 확인하세요.'; /* 옛 저장에 남은 전 구단 결과도 야인 진행을 막지 않는다. */
   if(G.fdWait)return '창단 드래프트를 시작하세요.';
   if(G.fd&&!G.fd.done)return '창단 드래프트를 먼저 마치세요.';
-  if(G.draft&&!G.draft.done)return '신인 드래프트를 먼저 마치세요.';
+  if(G.draft&&!G.draft.done&&!(autoOn('draft')&&!G.unemp))return '신인 드래프트를 먼저 마치세요.'; /* delegated: not a blocker, advanceSteps' dlgStep finishes it (a save loaded mid-draft kept both progress buttons disabled, 12-13) */
   const cp=(G.comp||[]).find(c=>((c.stage==='protect'&&c.to===ME())||(c.stage==='pick'&&c.from===ME()))&&G.day>c.exp); /* 기한 전에는 진행할 수 있고, 기한 날 자동 처리(compDaily)된다 */
   if(cp)return cp.stage==='protect'?`${cp.name} 영입 보상: 보호선수 명단을 먼저 제출하세요.`:`${cp.name} 이적 보상: 보상선수(또는 보상금)를 먼저 고르세요.`;
   { const sa=typeof stAccBlock==='function'?stAccBlock():''; if(sa)return sa; } /* 정원이 찬 상태에서 수락한 스태프 후보: 바로 정한다 */
@@ -47,13 +47,14 @@ function* advanceSteps(mode,options={}){
     try{ psCatchUp(G.day+1); }catch(e){} /* 지난 포스트시즌 차전도 경기 전 확인·중계 대기를 거친다(검수 11-09zo) */
     if(G.unemp)unempAuto();
     if(/^건강한/.test(blocker()))try{ entryManage(G.user,false); }catch(e){} /* 부족하면 감독이 먼저 2군에서 채운다 */
+    dlgStep(); /* delegated manager vacancy / roster cap / draft (owner 12-12, 72_delegate) */
     if(blocker())break;
     /* 포스트시즌: 다른 팀 경기를 넘기다가 우리 경기까지 한 번에 지나치지 않게, 우리 경기 전날에 멈춘다(바로 다음 날이 우리 경기면 그 경기를 진행) */
-    if(!essential&&days>0&&(!weekly||period()==='post')&&mode!=='day'&&mode!=='watch'&&psOursOn(G.day+1)){ if(G.ps.cur.gi===0)stop('포스트시즌',`내일 ${psOursTxt()}입니다. 라인업과 선발을 확인한 뒤 진행하세요.`); break; }
+    if(!essential&&days>0&&(!weekly||period()==='post')&&mode!=='day'&&mode!=='watch'&&psOursOn(G.day+1)){ if(!G.ps?.cur?.gi||psOursAt(G.day+1)?.label)stop(psOursAt(G.day+1)?.label?'일정':'포스트시즌',`내일 ${psOursTxt()}입니다. 라인업과 선발을 확인한 뒤 진행하세요.`); break; }
     const planned=gmPlanAt(G.day+1); if(G.simPlanned&&G.simPlanned.day<=G.day)G.simPlanned=null;
     if(!options.skipMatchStop&&mode!=='watch'&&ourGameOn(G.day+1)&&(G.watchPlanned?.day===G.day+1||G.simPlanned?.day===G.day+1||(planned?.k==='attend'&&!planned.done&&gmPlanLive(G.day+1,planned))||(!essential&&typeof document!=='undefined'&&!G.unemp&&!(G.cfg&&G.cfg.psNoCast)&&psOursOn(G.day+1)))){G.matchAwait={day:G.day+1,mode,ps:psOursOn(G.day+1)};break;}
     if(evLastWarn())break; /* 관전 포함(검수 11-09z). 날짜를 넘기기 전에: 경기일이 겹쳐도 핵심 결정 마감 전 재알림이 빠지지 않게(검수 11-08) */
-    processDay(); days=G.day-start;
+    processDay(); days=G.day-start; dlgStep(); /* a draft or vacancy that opens today is handled before the step ends, so Continue never stops on it */
     if(essential){
       G.res=null;
       G.stops=G.stops.filter(m=>(G.evs||[]).some(e=>!e.done&&e.mid===m.id&&(e.key||EV_KEY.has(e.k)||EV_GM.has(e.k))));
@@ -90,7 +91,7 @@ function seriesGames(d){const L=[],ids=new Set(),legacy=new Set(),key=g=>[g.day,
 function seriesEnd(d){const L=seriesGames(d),g=L.at(-1);let cur=g&&g.day>=d-1?[g.home,g.away]:null;for(let k=d;k>=d-1&&!cur;k--)cur=dayGames(k).find(x=>x.includes(G.user))||null;if(!cur)return true;for(let k=d+1;k<=d+5;k++){const m=dayGames(k).find(x=>x.includes(G.user));if(m)return m[0]!==cur[0]||m[1]!==cur[1];}return true;}
 function userRank(){ try{ return rankOf(G.user); }catch(e){ return 0; } }
 /* 공식 순위: 공동 순위, 순위 결정전을 치른 뒤에는 그 결과(결정전 전에는 공동 그대로, 검수 11-09zn) */
-function rankOf(tid){ const P=G.ps; if(P&&P.order){ const i=P.order.findIndex(x=>x.tid===tid); if(i>=0){ for(const x of P.tbRes||[]){ if(x.w===tid)return x.pos; if(x.l===tid)return x.pos+1; } const r=tieRank(P.order,tid); return (r===1||r===5)&&P.order.filter(x=>tieRank(P.order,x.tid)===r).length===2?r:i+1; } } return tieRank(standingsNow(),tid); } /* 정규시즌이 끝나면 공식 순위(KBO: 1·5위 동률은 결정전, 그 외는 상대 전적 → 다득점 → 전년 순위 = 결산 order와 같음). 시즌 중과 결정전(1·5위 두 팀 동률)을 치르기 전에는 공동 순위(검수 11-09zzd) */ /* 공동 순위 기준(검수 11-08: 같은 순위인데 3위 → 1위로 보임) */
+function rankOf(tid){ const P=G.ps; if(P&&P.order){ const i=P.order.findIndex(x=>x.tid===tid); if(i>=0){ if(P.regularTieOrder&&!P.cur?.regularTie)return i+1; for(const x of P.tbRes||[]){ if(x.w===tid)return x.pos; if(x.l===tid)return x.pos+1; } const r=tieRank(P.order,tid); return (r===1||r===5)&&P.order.filter(x=>tieRank(P.order,x.tid)===r).length===2?r:i+1; } } return tieRank(standingsNow(),tid); } /* 정규시즌이 끝나면 공식 순위(KBO: 1·5위 동률은 결정전, 그 외는 상대 전적 → 다득점 → 전년 순위 = 결산 order와 같음). 시즌 중과 결정전(1·5위 두 팀 동률)을 치르기 전에는 공동 순위(검수 11-09zzd) */ /* 공동 순위 기준(검수 11-08: 같은 순위인데 3위 → 1위로 보임) */
 /* 시즌 제한(현재 꺼 둠): 켜면 첫 시즌을 마치고 스토브리그 직전에서 멈춘다 */
 const GAME_VER='0.9'; const DEMO={on:false,seasons:1}; /* 무료 정식 공개: 시즌 제한 없음 */
 function demoOver(){ return DEMO.on&&G.year>=(G.startY||2026)+DEMO.seasons-1&&!G.unemp; }
@@ -121,7 +122,9 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(G.scn)try{ scnDaily(o); }catch(e){ console.error(e); } /* scenarios 12-12: milestones (no RNG); before pcEvYear so the crisis club's second-season cut is set first */
   if(o.m===11&&o.d===12)try{ pcEvYear(); }catch(e){} /* owner 11-26: parent-company finance events (19_budget) */
   if(o.d===1)try{ freeAiMonthly(); sponMonthly(); }catch(e){}
+  if(o.d===1&&scRulesOn())scNetTick();
   if(o.d===1)try{ scoutAutoMonthly(); }catch(e){}
+  scWorldWatchDaily();
   if(o.d===1)try{ stAiStaff(); }catch(e){}
   if(o.d===1)try{ relsMonth(); }catch(e){} /* AI 단장끼리 식사·연락, 다른 구단 단장의 초대(84b_person_rels) */
   if(o.d===1)try{ posReqMonth(); }catch(e){}
@@ -144,7 +147,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   ownershipDaily();
   try{ stDaily(); }catch(e){} try{ cmDaily(); }catch(e){}
   try{ ivDaily(); }catch(e){}
-  try{ fanLeakDaily(); }catch(e){} try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
+  try{ fan30Daily(); }catch(e){} /* active-fan snapshots, 37c */ try{ fanLeakDaily(); }catch(e){} try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
   try{ cwDaily(); }catch(e){} try{ aiPlanDaily(); }catch(e){} try{ gmAiFieldDaily(); }catch(e){} try{ achFirstDaily(); }catch(e){} try{ gmPlanDaily(); }catch(e){} try{ champDaily(); }catch(e){} try{ mgrVisit(); }catch(e){} try{ fdEvalDaily(); }catch(e){}
   try{ awPredDaily(); }catch(e){} /* 시상식 전날 예상 기사(93_award_race) */
   try{ awardsDaily(); }catch(e){} /* 미결 시상은 발표 연도와 실제 날짜로 처리한다. 연말에 정한 작년 시상도 다음 해에 이어진다. */
@@ -156,10 +159,14 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   for(const p of Object.values(G.players)) if(p.injOut>0){ if(injRecoveryTick(p)){ const I=INJ[p.injK]; if(I&&I.re)p.reInj={k:p.injK,left:I.re[1],m:I.re[0],d:G.day}; if(p.team===G.user)injReturnMail(p,I); delete p.injK; } }
   if(day!==G.cal.open)try{ fTmpDaily(); }catch(e){} /* 재활이 끝난 날 바로 외국인 복귀 결정(검수 11-09t: 하루 늦게 떴다) */
   try{ medDaily(); }catch(e){ console.error(e); } /* 12-09 medical department (24m) */
+  try{ frtDaily(); }catch(e){ console.error(e); } /* 12-13 front-office departments (95) */
   try{ injDaily(); loadDaily(); if(o.w===1&&G.day>G.cal.open)loadWeekly(); }catch(e){}
   const c=G.cal;
   if(day===KD(2,1)||day===KD(6,1))try{ posPlanAll(); }catch(e){}
-  if(day===KD(2,1))for(const t of G.teams)if(t.id!==ME()){aiForeignFill(t.id,false);aiForeignFill(t.id,false);aiForeignFill(t.id,false);aiForeignFill(t.id,false);}
+  if(day===KD(2,1)){
+    for(const t of G.teams)if(t.id!==ME())aiForeignFillAll(t.id);
+    delegatedForeignRun('fill',aiForeignFillAll);
+  }
   if(day===KD(1,10))faUnsignedNote();
   if(day===KD(1,25)&&G.fa&&!G.fa.closed)faClose();
   if(day===KD(1,31)&&G.contract&&!G.contract.done){ { let g=0; while(fReCapInfo().over>0&&g++<4){ const C=G.contract; const k=C.foreignEnd.map(id=>G.players[id]).filter(p=>p&&p.foreign==='용병'&&!C.foreignDrop.includes(p.id)).sort((a,b)=>b.newSal-a.newSal)[0]; if(!k)break; C.foreignDrop.push(k.id); (G._fDropAuto=G._fDropAuto||[]).push(k.name); } } confirmContracts(true); { const L=G._fDropAuto||[]; delete G._fDropAuto; if(L.length)mail('운영팀','연봉 마감: 외국인 총액 한도로 결별',`외국인 재계약 합계가 총액 한도를 넘어 연봉이 가장 높은 선수부터 결별했습니다: ${L.join(', ')}. 나머지 선수는 합의한 조건으로 계약했습니다.`,{imp:true,kind:'연봉'}); } { const h=Object.values(G.players).filter(p=>p.hold&&p.team===G.user).length; stop('연봉',`연봉 계약 마감일입니다. 남은 선수는 제시안대로 계약했습니다.${h?` 요구액과 차이가 큰 ${h}명은 사인하지 않아 미계약입니다.`:''}`); } }
@@ -169,6 +176,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   try{ sprcDaily(day); }catch(e){ console.error(e); } try{ sisDaily(day); }catch(e){ console.error(e); } /* 해외 자매결연(98_sister_club.js) */ /* 스프링캠프 장소 예약·캠프 부상·연습경기·시범경기(97_spring_camp.js) */
   if(day===c.open-1){ G.entryY=G.year; for(const t of G.teams){ setEntry(t.id); t.rot=0; } for(const p of Object.values(G.players))if(p.isP)delete p.lastStart; stop('일정',`내일(${dmd(c.open)}) ${G.year} 시즌이 개막합니다. 개막 엔트리가 정해졌습니다. 선수단 구성은 오늘까지 점검하세요.`); }
   if(day===c.exh&&c.exh<c.open)try{ goalsPreseason(); }catch(e){ console.error(e); }
+  ownerSeasonStart(day,true);
   if(day===c.exh+1&&c.exh<c.open)try{ mcfPlan(); }catch(e){ console.error(e); } /* 시범경기 둘째 날: 감독 시즌 구상 */
   if(day===c.open){ openingDay(); try{ fTmpDaily(); }catch(e){} G.fut0={y:G.year,m:Object.fromEntries(playersOf(G.user).map(p=>[p.id,ovr(p)]))}; }
   if(day===KD(7,17)&&!G.unemp&&G.sea&&G.sea.y===G.year){ try{ deadlineDecision(); }catch(e){} }
@@ -184,13 +192,13 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(day===c.draft-14&&!G.unemp&&!(G.scouts||[]).some(s=>(s.role||'am')==='am'))try{ mail('스카우트팀','신인 드래프트 2주 전: 아마추어 스카우트가 없습니다','지금은 아마추어 담당 스카우트가 한 명도 없어 드래프트 후보의 잠재력이 모두 \'?\'로 나옵니다. 지역 아마추어 담당을 배치하면 그 지역 후보부터 잠재력 추정이 보입니다. 배치하지 않으면 자동 지명은 스카우트·언론 순위로만 고릅니다.',{kind:'스카우트',imp:true,acts:[{l:'스카우트 배치',a:'go',v:'staff:scouts'}]}); }catch(e){} /* 플레이 테스트 11-13: 드래프트 당일에야 스카우트가 없다는 걸 알았다 */
   if(day===c.draft-1)try{ draftRosterWarn(); }catch(e){} /* cafe 11-28: room for our picks */
   if(day===c.draft)startDraft();
-  if(entryOn()&&(period()==='season'||period()==='post')){ const wk=o.w===1&&period()==='season'; pofHold(()=>{ for(const t of G.teams)entryManage(t.id,wk&&(t.id!==ME()||R()<.7)); }); /* perf review3: entry moves change e1 only, never membership */ if(wk)for(const t of G.teams)try{ aiYsUp(t.id); }catch(e){ console.error(e); } } { const memo=!_rosM; if(memo)rosterMemoOn(); try{ for(const t of G.teams)try{ roleSync(t.id); }catch(e){} } finally{ if(memo)rosterMemoOff(); } } /* perf 11-21: role sync only sets p.role, never roster membership, so roster lists are read once */ /* 하루 한 번 보직 확정(뎁스 조회는 보직을 바꾸지 않는다, 검수 11-09zh) */ try{ regDaily(); }catch(e){} /* 포스트시즌에 들어가면 확장 엔트리(33명)를 기본 한도로 줄인다 */
+  if(entryOn()&&(period()==='season'||period()==='post')){ const wk=o.w===1&&period()==='season'; pofHold(()=>{ for(const t of G.teams)entryManage(t.id,wk&&(t.id!==ME()||R()<.7)); }); /* perf review3: entry moves change e1 only, never membership */ if(wk)for(const t of G.teams)try{ aiYsUp(t.id); }catch(e){ console.error(e); } } try{ cpromStDay(); ctwPendDaily(); }catch(e){} /* contract window promises (61b) */ { const memo=!_rosM; if(memo)rosterMemoOn(); try{ for(const t of G.teams)try{ roleSync(t.id); }catch(e){} } finally{ if(memo)rosterMemoOff(); } } /* perf 11-21: role sync only sets p.role, never roster membership, so roster lists are read once */ /* 하루 한 번 보직 확정(뎁스 조회는 보직을 바꾸지 않는다, 검수 11-09zh) */ try{ regDaily(); }catch(e){} /* 포스트시즌에 들어가면 확장 엔트리(33명)를 기본 한도로 줄인다 */
   try{ rainDay(day); }catch(e){ console.error(e); } /* 우천 취소·재편성(93_rain): 그날 경기를 치르기 직전 */
   if(c.sched[day]||((G.makeup||[]).length||(G.suspG||[]).length&&suspDue(day).length)&&period()==='season')playDay(day); /* 93b_incidents: suspended games resume on an off day */
   try{ mcfDaily(); }catch(e){} try{ kbnDaily(day); }catch(e){ console.error(e); } try{ incDaily(day); }catch(e){ console.error(e); } try{ lcalDaily(day); }catch(e){ console.error(e); } /* league calendar news (95c_league_cal) */ /* 리그 뉴스·해외 뉴스(95_kbo_news): 그날 경기 뒤 */ /* 감독 경질 조건부 승인: 그날 경기를 치른 뒤 판정(검수 11-17 #248: 마지막 날 경기로 채운 조건) */
   if(period()==='season'&&!G.unemp&&seriesGames(day).some(g=>g.day===day)&&seriesEnd(day)){ try{ seriesNews(day); }catch(e){} } /* 재처리 경기만 열린 날도 실제 경기 기록으로 시리즈를 마감한다(검수 11-18 #546). */
   try{ flPlayDay(day); }catch(e){ console.error(e); } /* 퓨처스리그(2군) 경기 */ try{ gmPlanFarmDaily(); }catch(e){} /* 단장 2군 관전·방문은 그날 2군 경기 뒤 */
-  if(day===KD(9,1)){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} } /* 정규시즌이 끝난 뒤 올린 연봉은 그해 지급이 없어 하한 제재만 피했다: 시즌 뒤 보정은 하지 않는다(검수 11-09zzb) */ /* AI 구단은 시즌 막판 하한을 다시 확인해 주축과 연장계약으로 맞춘다 */
+  if(day===KD(9,1)){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} try{ flrDelegate(); }catch(e){ console.error(e); } } /* 정규시즌이 끝난 뒤 올린 연봉은 그해 지급이 없어 하한 제재만 피했다: 시즌 뒤 보정은 하지 않는다(검수 11-09zzb) */ /* AI 구단은 시즌 막판 하한을 다시 확인해 주축과 연장계약으로 맞춘다 */
   closeRegularSeason(day);
   if(G.ps&&!G.ps.done)try{ psDay(day); }catch(e){ console.error('포스트시즌 경기 처리 실패',e); } /* 다음 날 psDay가 밀린 차전부터 다시 잡는다(검수 11-09k) */
   try{ if(cwOn()&&G.cal)cwOrdDaily(); }catch(e){}
@@ -206,15 +214,15 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(day>=KD(11,2)&&G.rolled===G.year&&G.fa&&!G.fa.open&&!G.fa.closed&&G.faAnnY!==G.year){ G.faAnnY=G.year; faAnnounce(); } /* 결산(스토브리그 시작)이 11월 2일보다 늦어도 공시한다 */
   teamMeetingDaily(day);
   if(G.fa&&G.fa.open&&!G.fa.closed&&day>=G.fa.openDay)faDay(day);
-  if(day===KD(12,1)){ contractStart(); aiCapAll(); try{ aiDebtDump(); }catch(e){} capWarnUser(); }
+  if(day===KD(12,1)){ contractStart(); try{ fgnEarlySwap(); }catch(e){ console.error(e); } aiCapAll(); try{ aiDebtDump(); }catch(e){} capWarnUser(); }
   try{ salTalkDaily(day); }catch(e){} try{ holdDaily(day); }catch(e){}
   if(day===KD(12,10)){ try{ capCouncil(); }catch(e){} }
-  try{ assocDaily(day); }catch(e){} try{ kpaDaily(day); }catch(e){} /* players' association (68b_kpa) */ try{ lgrDaily(day); }catch(e){} try{ plogDaily(); }catch(e){} try{ expDaily(day); }catch(e){} try{ pwatchDaily(); }catch(e){} try{ devQDaily(); }catch(e){} try{ devRemindDaily(); }catch(e){} try{ gmHofDaily(day); }catch(e){} { const od=dobj(day); if(od.m===9&&od.d===1)try{ retireNotice(); }catch(e){} if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }catch(e){} try{ retConsiderDaily(day); }catch(e){} } try{ tabDaily(day); }catch(e){} try{ ppDaily(); }catch(e){} try{ aiPressDaily(); }catch(e){} { const od=dobj(day); if(od.d===1&&od.m>=6&&od.m<=8)try{ mgrMidSeason(); }catch(e){} if(od.d===1)try{ unempStaff(); }catch(e){} if(od.d===1)try{ mplMonth(); }catch(e){} } try{ autoDaily(day); }catch(e){} /* 업무 맡기기 */ /* 협회: 협회장 선거 후보 발표(11/10)·실행위원회 소집(12/3)·이사회 선거(12/15) */
+  try{ assocDaily(day); }catch(e){} try{ kpaDaily(day); }catch(e){} /* players' association (68b_kpa) */ try{ lgrDaily(day); }catch(e){} try{ plogDaily(); }catch(e){} try{ expDaily(day); }catch(e){} try{ pwatchDaily(); }catch(e){} try{ devQDaily(); }catch(e){} try{ devRemindDaily(); }catch(e){} try{ limDaily(); }catch(e){ console.error(e); } /* deadline alerts D-7/D-1 (07l_limits) */ try{ gmHofDaily(day); }catch(e){} { const od=dobj(day); if(od.m===9&&od.d===1)try{ retireNotice(); }catch(e){} if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }catch(e){} try{ retConsiderDaily(day); }catch(e){} } try{ tabDaily(day); }catch(e){} try{ ppDaily(); }catch(e){} try{ aiPressDaily(); }catch(e){} { const od=dobj(day); if(od.d===1&&od.m>=6&&od.m<=8)try{ mgrMidSeason(); }catch(e){} if(od.d===1)try{ unempStaff(); }catch(e){} if(od.d===1)try{ mplMonth(); }catch(e){} } try{ autoDaily(day); }catch(e){} /* 업무 맡기기 */ /* 협회: 협회장 선거 후보 발표(11/10)·실행위원회 소집(12/3)·이사회 선거(12/15) */
   if(day===KD(12,15)){ try{ milWarn(); }catch(e){} }
   if(day===KD(1,31)||day===G.cal.open-2)aiCapAll();
   if(o.w===0){ try{ pwrWeek(); }catch(e){} } /* 주간 파워랭킹 */
   if(o.w===1&&!WORLD_BUILD){ try{ injRiskWeekly(); }catch(e){ console.error(e); } try{ injRiskAiRest(); }catch(e){ console.error(e); } } /* 12-11 weekly 의무팀 risk report (46e), user club, no RNG */
-  if(o.w===0){ for(const t of G.teams){ if(t.id!==ME()&&rosterN(t.id)>ROSTER_MAX-3)trimRoster(t.id,ROSTER_MAX-3); if(t.id!==ME())try{ aiDeadwood(t.id); }catch(e){} } try{ scgdWeek(); }catch(e){} /* 국내 스카우트 센터(owner 11-30) */ /* AI는 군 제대·부상 대체 자리를 남기려고 한도보다 3명 적게 운영한다 */ for(const m of G.mail){ if(m.imp&&m.kind==='일정'&&G.day-m.day>=3)m.imp=false; } /* 날짜가 지난 일정 안내는 '중요'만 내린다. 소식을 저절로 읽음 처리하지 않는다(단장이 읽거나 '모두 읽음'을 눌러야 읽음) */ futuresWeek(); aiWeekly(); moraleWeek(); try{ aiTalkWeek(); aiChemWeek(); }catch(e){} try{ aiPressWeek(); }catch(e){} /* 다른 구단 면담·분위기 관리(99b_ai_people) */ try{ pdWeek(); }catch(e){} try{roleWeek();}catch(e){} try{ rpWeek(); }catch(e){} try{ gpWeek(); }catch(e){} /* 12-06g game plan review (47d_game_plan) */ try{ posWeek(); }catch(e){} try{ callWishWeek(); }catch(e){} try{relSnap();}catch(e){} if(G.coach)try{coachMarketMonth();}catch(e){} try{evWeek();}catch(e){} try{treqWeek();}catch(e){} devWeek(); try{ tpWeek(); }catch(e){} /* weekly team plan + special requests (76b) */ try{ trnBase(); }catch(e){} try{ trnWeek(); }catch(e){} if(period()==='season')updateLg(G.year); }
+  if(o.w===0){ for(const t of G.teams){ if(t.id!==ME()&&rosterN(t.id)>ROSTER_MAX-3)trimRoster(t.id,ROSTER_MAX-3); if(t.id!==ME())try{ aiDeadwood(t.id); }catch(e){} } try{ rostWeek(); }catch(e){ console.error(e); } /* delegated roster upkeep: the same weekly rule for the user club (owner 12-12) */ try{ scgdWeek(); }catch(e){} /* 국내 스카우트 센터(owner 11-30) */ /* AI는 군 제대·부상 대체 자리를 남기려고 한도보다 3명 적게 운영한다 */ for(const m of G.mail){ if(m.imp&&m.kind==='일정'&&G.day-m.day>=3)m.imp=false; } /* 날짜가 지난 일정 안내는 '중요'만 내린다. 소식을 저절로 읽음 처리하지 않는다(단장이 읽거나 '모두 읽음'을 눌러야 읽음) */ futuresWeek(); aiWeekly(); moraleWeek(); try{ aiTalkWeek(); aiChemWeek(); }catch(e){} try{ aiPressWeek(); }catch(e){} /* 다른 구단 면담·분위기 관리(99b_ai_people) */ try{ pdWeek(); }catch(e){} try{roleWeek();}catch(e){} try{ rpWeek(); }catch(e){} try{ gpWeek(); }catch(e){} /* 12-06g game plan review (47d_game_plan) */ try{ posWeek(); }catch(e){} try{ callWishWeek(); }catch(e){} try{relSnap();}catch(e){} if(G.coach)try{coachMarketMonth();}catch(e){} try{evWeek();}catch(e){} try{treqWeek();}catch(e){} devWeek(); try{ tpWeek(); }catch(e){} /* weekly team plan + special requests (76b) */ try{ trnBase(); }catch(e){} try{ trnWeek(); }catch(e){} if(period()==='season')updateLg(G.year); }
   tutTick();
   const nx=dobj(day+1); if(nx.d===1&&day>=c.open&&day<=c.end+1)monthReport(o.m); if(nx.d===1){ try{ finMonth(o.m); }catch(e){} }
   if(day===c.end){ const S=G.sea, r=S.rec[G.user], mk=S.mark||{w:0,l:0,t:0}; if(r&&r.w+r.l+(r.t||0)>mk.w+mk.l+(mk.t||0)){ S.months.push({m:dobj(c.end).m+'월',w:r.w-mk.w,l:r.l-mk.l,t:(r.t||0)-(mk.t||0)}); S.mark={w:r.w,l:r.l,t:r.t}; } } /* 정규시즌 마지막 날 남은 달을 바로 마감 */
@@ -224,6 +232,7 @@ function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD
   if(o.w===0)injWeekMail();
   lateYearTurn();
   obsWatchFix(); /* 하루 중 채용·이직·은퇴로 줄어든 집중 관찰 정원도 즉시 반영(#654) */
+  try{ fgnDaily(); }catch(e){ console.error(e); } /* fgn-guide 12-12: early agent offers, inbox alerts (73b, no main RNG) */
   try{ watchListPrune(); }catch(e){} /* 12-06y 관찰명단: retired/deleted/signed ids leave the watch lists (RNG-free) */
 }
 function specialKind(day,hid,aid){
@@ -266,14 +275,14 @@ function playDay(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length&&!((G.suspG|
     const SU=match.susp||null, dropSusp=()=>{ if(SU)G.suspG=(G.suspG||[]).filter(x=>x!==SU); };
     if(doneDay[key]){ removeRetry(); dropSusp(); continue; }
     const kind=specialKind(day,h,a), rgi={dh:match.doubleheader?gi:0,mk:match.from??null}; RAIN_GI={day,h,a,i:gi,dh:rgi.dh>0}; if((h===G.user||a===G.user)&&!(SPOIL_SNAP&&SPOIL_SNAP.day===day&&SPOIL_SNAP.y===G.year))try{ spoilSnapTake(day,[h,a]); }catch(e){} /* 같은 날 두 경기: 관전하는 첫 경기 직전 사본을 지킨다(검수 11-09zzc #14) */
-    const later=e=>{ const retry={...(match.retry||{}),y:G.year,h,a,d:day,rid:match.retry?.rid??(G.retrySeq=(G.retrySeq||0)+1),sourceDay:match.retry?.sourceDay??day,sourceOrdinal:match.retry?.sourceOrdinal??gi}; if(rgi.mk!=null)retry.rmk=rgi.mk; removeRetry(); G.makeup.push(retry); doneDay[key]='later'; if(G.cal.end0==null)G.cal.end0=G.cal.end; if(day>=G.cal.end)G.cal.end=day+1; /* 마지막 날 미처리 경기를 남긴 채 시즌을 닫지 않는다. */ try{ const target=rainGames(day+1).find(x=>x.retry===retry); if(typeof gamePlansInsert==='function')gamePlansInsert(day+1,h,a,target?.ordinal??1,retry); gamePlansMove(day,day+1,h,a,{...match,sourcePairN:matches.filter(x=>x.h===h&&x.a===a).length,targetOrdinal:target?.ordinal??1,reason:'경기 재처리 순연'}); }catch(x){ console.error(x); } try{ console.error('경기 처리 실패, 다음 경기일로 미룸',dmd(day),h,a,e); }catch(x){} };
+    const later=e=>{ if(seasonForcedDue(match)){ seasonForcedResult(day,h,a,e); doneDay[key]='played'; removeRetry(); return; } const retry={...(match.retry||{}),tries:(match.retry?.tries||0)+1,y:G.year,h,a,d:day,rid:match.retry?.rid??(G.retrySeq=(G.retrySeq||0)+1),sourceDay:match.retry?.sourceDay??day,sourceOrdinal:match.retry?.sourceOrdinal??gi}; if(rgi.mk!=null)retry.rmk=rgi.mk; removeRetry(); G.makeup.push(retry); doneDay[key]='later'; if(G.cal.end0==null)G.cal.end0=G.cal.end; if(day>=G.cal.end)G.cal.end=day+1; /* 마지막 날 미처리 경기를 남긴 채 시즌을 닫지 않는다. */ try{ const target=rainGames(day+1).find(x=>x.retry===retry); if(typeof gamePlansInsert==='function')gamePlansInsert(day+1,h,a,target?.ordinal??1,retry); gamePlansMove(day,day+1,h,a,{...match,sourcePairN:matches.filter(x=>x.h===h&&x.a===a).length,targetOrdinal:target?.ordinal??1,reason:'경기 재처리 순연'}); }catch(x){ console.error(x); } try{ console.error('경기 처리 실패, 다음 경기일로 미룸',dmd(day),h,a,e); }catch(x){} };
     if(match.overflow&&!SU){ later('하루 두 경기 한도'); continue; }
     const short=()=>[h,a].some(t=>t!==G.user&&actOf(t).filter(p=>!p.isP&&healthy(p)).length<9); /* AI 구단 건강한 야수 9명 미만이면 2군에서 채우고, 그래도 안 되면 미룬다(검수 11-09zn) */
-    if(!SU&&short()){ for(const t of [h,a])if(t!==G.user)try{ entryManage(t,false,true); }catch(e){} if(short()){ later('야수 9명 미만'); continue; } }
+    if(!SU&&short()){ for(const t of [h,a])if(t!==G.user)try{ entryManage(t,false,true); }catch(e){} if(short())emgRescue(h,a,day); /* editor-safe 12-13: league emergency registration (07e) before postponing */ if(short()){ later('야수 9명 미만'); continue; } }
     const HP=SU?null:incHaltPlan(day,h,a), GO=SU?{resume:SU.snap}:HP?{halt:HP}:undefined; /* 93b_incidents: rain halt plan (hash, no main R) */
-    let g; try{ g=simGame(day,h,a,false,GO); }catch(e){ if(SU){ console.error('서스펜디드 재개 실패, 다음 날 다시',dmd(day),h,a,e); SU.to=day+1; continue; } try{ for(const t of [h,a])entryManage(t,false); g=simGame(day,h,a,false,GO); }catch(e2){ later(e2); continue; } }
+    let g; try{ g=simGame(day,h,a,false,GO); }catch(e){ if(SU){ console.error('서스펜디드 재개 실패, 다음 날 다시',dmd(day),h,a,e); suspRetry(SU,day); continue; } try{ for(const t of [h,a])entryManage(t,false); g=simGame(day,h,a,false,GO); }catch(e2){ let e3=e2; if(emgRescue(h,a,day))try{ g=simGame(day,h,a,false,GO); e3=null; }catch(x){ e3=x; } if(e3){ simFailNote(day,h,a,e3); later(e3); continue; } } } /* editor-safe 12-13: emergency registration, then the cause is kept (07e simFailNote) */
     if(g&&g.susp){ try{ suspPark(day,h,a,g); }catch(e){ console.error(e); } doneDay[key]='susp'; removeRetry(); try{ cheerGame(day,h); }catch(e){} try{ fanPlansGame(h,day,a); }catch(e){} let st0=null; try{ st0=stadGame(day,h,a); }catch(e){} try{ promoGame(day,h,a,st0); }catch(e){} continue; } /* fans came that day: gate, cheer squad and promotion stay on the stoppage day */ /* 한 경기 오류로 같은 날 다른 경기·날짜만 반영되고 이 경기가 사라지지 않게: 등록을 다시 맞춰 한 번 더, 그래도 안 되면 다음 경기일에 치른다(검수 11-08) */
-    { const r=G.sea.rec, n=t=>r[t].w+r[t].l+(r[t].t||0), n0=n(h), n1=n(a), l0=(G.sea.tl?.[h]||[]).length, l1=(G.sea.tl?.[a]||[]).length; let back; try{ back=boxSnap(g); applyGame(day,h,a,g,false); }catch(e){ const committed=n(h)===n0+1&&n(a)===n1+1&&(G.sea.tl?.[h]||[]).length===l0+1&&(G.sea.tl?.[a]||[]).length===l1+1; if(!committed){ back?.(); if(SU){ SU.to=day+1; continue; } later(e); continue; } console.error(e); } } /* 양쪽 승패와 경기 로그까지 완료한 뒤 생긴 부가 오류는 완료 경기를 보존한다. 부분 반영은 모두 되돌린다. */
+    { const r=G.sea.rec, n=t=>r[t].w+r[t].l+(r[t].t||0), n0=n(h), n1=n(a), l0=(G.sea.tl?.[h]||[]).length, l1=(G.sea.tl?.[a]||[]).length; let back; try{ back=boxSnap(g); applyGame(day,h,a,g,false); }catch(e){ const committed=n(h)===n0+1&&n(a)===n1+1&&(G.sea.tl?.[h]||[]).length===l0+1&&(G.sea.tl?.[a]||[]).length===l1+1; if(!committed){ back?.(); if(SU){ suspRetry(SU,day); continue; } later(e); continue; } console.error(e); } } /* 양쪽 승패와 경기 로그까지 완료한 뒤 생긴 부가 오류는 완료 경기를 보존한다. 부분 반영은 모두 되돌린다. */
     doneDay[key]='played'; removeRetry(); dropSusp(); try{ kpaGameLoad(day,g); }catch(e){ console.error(e); } try{ incGameEv(day,h,a,g); incCalled(day,h,a,g); }catch(e){ console.error(e); } const played=G.cal.playedDh=G.cal.playedDh||{}, today=played[day]=played[day]||{}; today[gk]=(today[gk]||0)+1;
     if(rgi.dh)(dhRes[gk]=dhRes[gk]||[]).push([g.score.h,g.score.a]);
     if(h!==G.user&&a!==G.user)try{ others.push({h,a,lh:(g.line&&g.line.h||[]).slice(),la:(g.line&&g.line.a||[]).slice()}); }catch(e){}
@@ -347,7 +356,17 @@ function seasonStandingsOrder(rows,heads,losses,runs,prev=[]){ const pct=x=>x.w/
     out.push(...grp.sort((a,b)=>(gp(b)-gp(a))||(gr(b)-gr(a))||(pr(a.tid)-pr(b.tid))||(a.tid-b.tid))); i=j; }
   return out; }
 function standingsNow(){ const r=G.sea.rec, heads=[], losses=[], runs=[]; for(const t of G.teams){ heads[t.id]=[]; losses[t.id]=[]; runs[t.id]=[]; for(const x of ((G.sea&&G.sea.tl)||[])[t.id]||[]){ if(x[0]>0)heads[t.id][x[4]]=(heads[t.id][x[4]]||0)+1; else if(x[0]<0)losses[t.id][x[4]]=(losses[t.id][x[4]]||0)+1; runs[t.id][x[4]]=(runs[t.id][x[4]]||0)+(x[1]||0); } }
-  return seasonStandingsOrder(seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0})),heads,losses,runs,(G.last&&G.last.order)||[]); } /* 실제 순위와 진출 확률이 같은 동률 규칙을 쓴다(검수 11-18 #552). 11월 신생 구단은 다음 시즌부터(검수 11-17 #161) */
+  const rows=seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0}));
+  const prev=G.last?.order||[], ordered=seasonStandingsOrder(rows,heads,losses,runs,prev);
+  if(!WORLD_BUILD)for(const group of G.cal?.postseasonGroups||[]){
+    const teams=new Set(group.teams);
+    const inGroup=ordered.filter(o=>teams.has(o.tid));
+    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev);
+    let i=0;
+    for(let j=0;j<ordered.length;j++)if(teams.has(ordered[j].tid))ordered[j]=sorted[i++];
+  }
+  return ordered;
+} /* 실제 순위와 진출 확률이 같은 동률 규칙을 쓴다(검수 11-18 #552). 11월 신생 구단은 다음 시즌부터(검수 11-17 #161) */
 const pctEq=(a,b)=>Math.abs(a.w/Math.max(1,a.w+a.l)-b.w/Math.max(1,b.w+b.l))<1e-12;
 
 
@@ -359,3 +378,18 @@ function seriesNews(d){ if(G.unemp||G._serN===d)return;const L=seriesGames(d),la
   const w=gs.filter(g=>g.res==='승').length, l=gs.filter(g=>g.res==='패').length, n=gs.length, me=tshort(G.user), them=tshort(cur);
   const t=w===n&&n>=3?`${me}, ${them}에 ${n}연전 스윕. 위닝 시리즈로 기세를 올렸습니다.`:l===n&&n>=3?`${me}, ${them}에 ${n}연전 스윕패. 분위기 반전이 필요합니다.`:w>l?`${me}, ${them}과(와)의 ${n}연전 ${w}승 ${l}패 위닝 시리즈.`:l>w?`${me}, ${them}과(와)의 ${n}연전 ${w}승 ${l}패 루징 시리즈.`:null;
   if(t){G._serN=d;G._serKey=token;wire('경기',t,{tid:G.user});} }
+
+/* cafe 12-13 네마리: a game that fails to play every day (roster or sim error) was postponed forever, so the season never ended.
+   After 3 failed retries the league decides it like the postseason (08 psForcedResult): a club that cannot field 9 healthy position
+   players and a pitcher forfeits 9-0; otherwise a tie. Same rule for user and AI, no randomness. Rain postponements are not counted. */
+const SEASON_FORCED_TRIES=3;
+function seasonForcedDue(m){ return !!(m&&m.retry&&(m.retry.tries||0)>=SEASON_FORCED_TRIES); }
+function seasonCanField(t){ const E=playersOf(t).filter(p=>healthy(p)&&!isAway(p)); return E.filter(p=>!p.isP).length>=9&&E.some(p=>p.isP); } /* whole club incl. futures: they can be called up */
+function seasonForcedResult(day,h,a,why){ const ch=seasonCanField(h), ca=seasonCanField(a), ff=ch!==ca, win=ff?(ch?h:a):null, los=win==null?null:win===h?a:h;
+  const r=G.sea.rec, tl=G.sea.tl||(G.sea.tl=G.teams.map(()=>[])), sc=win==null?{h:0,a:0}:win===h?{h:9,a:0}:{h:0,a:9};
+  if(win==null){ r[h].t=(r[h].t||0)+1; r[a].t=(r[a].t||0)+1; tl[h].push([0,0,0,1,a,day,0,0]); tl[a].push([0,0,0,0,h,day,0,0]); }
+  else{ const sign=win===h?1:-1; r[win].w++; r[los].l++; tl[h].push([sign,sc.h,sc.a,1,a,day,0,0]); tl[a].push([-sign,sc.a,sc.h,0,h,day,0,0]); }
+  (G.sea.forced=G.sea.forced||[]).push({d:day,h,a,w:win,ff});
+  const t=ff?`${tshort(los)}이(가) 경기에 나설 선수를 채우지 못해 ${tshort(win)}의 몰수승(9-0)`:`${tshort(h)}-${tshort(a)} 경기를 계속 치르지 못해 리그 판정으로 무승부`;
+  try{ wire('리그',t,{}); }catch(e){} if(!G.unemp&&(h===G.user||a===G.user))try{ note('일정',t+'. 연기가 계속돼 일정을 더 미루지 않고 결과를 확정했습니다.'); }catch(e){}
+  try{ console.error('정규시즌 경기 판정 처리',dmd(day),h,a,why); }catch(e){} }

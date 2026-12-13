@@ -21,6 +21,14 @@ function offerContactOk(tid,pid){const c=G.offerContact||{},pending=G.offers||[]
 /* 현금을 얹을 만큼 넉넉한 구단: 우승 도전·스타 영입 구단이 현금 여유가 크면(AI끼리·우리에게 같은 기준) */
 const AI_CASH_BUF=5000;
 const aiCashRich=t=>!!t&&!t.indie&&(t.cash||0)>=AI_CASH_BUF+500&&['win','star','next'].includes(planOf(t));
+// Offers store terms from the user's perspective. The shared AI deal uses the sender's.
+function outgoingOfferAccepted(off){
+  if(WORLD_BUILD)return true;
+  if(offerBlockMsg(off,true))return false;
+  const pk=pkNorm(off.pk);
+  return aiTradePackage(team(off.from),team(G.user),off.give,off.get,-(off.cash||0),
+    {y:pk.y,give:pk.get,get:pk.give}).ok;
+}
 function aiOffer(){ return slotsHold(aiOfferRun); } /* 리그 자리표 열쇠는 한 번만(26_trade_ai slotsHold) */
 function aiOfferRun(){ const ts=G.teams.filter(x=>x.id!==G.user&&!tradeCool(x.id)) /* 막 거래한 구단은 30일 동안 새 제안을 하지 않는다 */.map(t=>({t,w:gmHeat(t.id)+R()*.8})).sort((a,b)=>b.w-a.w).slice(0,3);
   for(const x of ts){ if(aiOfferFrom(x.t))return true; } return false; }
@@ -37,18 +45,22 @@ function aiOfferFrom(t){if(!offerContactOk(t.id))return false; const U=team(G.us
   /* 실제 단장처럼 상대(우리)가 받아들일 만한 가장 아까운 쪽 조합을 내민다: 우리 평가로 내주는 가치의 .97배 이상 중 가장 작은 것. 예전에는 조건 안에서 우리에게 가장 이득인 조합을 골라 받은 제안이 늘 후했다.
      성적 압박이 큰 단장(gmHeat)만 조금 더 얹을 수 있다. 우리 쪽 이득이 그 한도를 넘는 조합은 만들지 않는다 */
   const hi=tgU*(1.08+Math.min(.12,Math.max(0,gmHeat(t.id))*.2))+.3;
-  for(let i=0;i<pool.length;i++){ const a=pool[i]; if(a.v<=cap&&a.u>=tgU*.97&&a.u<=hi&&a.u<bu&&aiTradeReason(t,U,[a.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id]},true)){ best=[a]; bu=a.u; }
-    for(let j=i+1;j<pool.length;j++){ const b=pool[j]; const tv=a.v+b.v; const uv=stackIn([a.u,b.u]); if(tv<=cap&&uv>=tgU*.97&&uv<=hi&&Math.max(a.u,b.u)>=tgU*topRatio&&uv<bu&&aiTradeReason(t,U,[a.p,b.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id,b.p.id],get:[tg.p.id]},true)){ best=[a,b]; bu=uv; } } }
+  for(let i=0;i<pool.length;i++){ const a=pool[i]; if(a.v<=cap&&a.u>=tgU*.97&&a.u<=hi&&a.u<bu&&aiTradeReason(t,U,[a.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id]},true,true)){ best=[a]; bu=a.u; }
+    for(let j=i+1;j<pool.length;j++){ const b=pool[j]; const tv=a.v+b.v; const uv=stackIn([a.u,b.u]); if(tv<=cap&&uv>=tgU*.97&&uv<=hi&&Math.max(a.u,b.u)>=tgU*topRatio&&uv<bu&&aiTradeReason(t,U,[a.p,b.p],[tg.p])!==null&&!offerBlockMsg({from:t.id,give:[a.p.id,b.p.id],get:[tg.p.id]},true,true)){ best=[a,b]; bu=uv; } } }
   let oc=0; /* 돈 많은 구단은 모자란 만큼 현금을 얹는다(공략 방지: AI도 현금을 쓴다). 우리 쪽 평가로 모자란 몫만, 한 거래 10억까지 */
-  if(!best&&aiCashRich(t)){ const U0=team(G.user); for(const a of pool){ if(a.v>cap||a.u>=tgU*.97||a.u<tgU*.75)continue; const c=Math.min(CASH_FULL,cashFor(U0,tgU*.97-a.u)); if(!c||cashVal(U0,c)<tgU*.97-a.u-1e-9||c>(t.cash||0)-AI_CASH_BUF||aiTradeReason(t,U,[a.p],[tg.p],c)===null)continue; if(offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id],cash:-c},true))continue; if(!best||a.u+cashVal(U0,c)<bu){ best=[a]; bu=a.u+cashVal(U0,c); oc=c; } } if(best)best.cashOk=true; }
+  if(!best&&aiCashRich(t)){ const U0=team(G.user); for(const a of pool){ if(a.v>cap||a.u>=tgU*.97||a.u<tgU*.75)continue; const c=Math.min(CASH_FULL,cashFor(U0,tgU*.97-a.u)); if(!c||cashVal(U0,c)<tgU*.97-a.u-1e-9||c>(t.cash||0)-AI_CASH_BUF||aiTradeReason(t,U,[a.p],[tg.p],c)===null)continue; if(offerBlockMsg({from:t.id,give:[a.p.id],get:[tg.p.id],cash:-c},true,true))continue; if(!best||a.u+cashVal(U0,c)<bu){ best=[a]; bu=a.u+cashVal(U0,c); oc=c; } } if(best)best.cashOk=true; }
   if(!best||!(best.cashOk||incomingOfferFair(best.map(x=>x.p.id),[tg.p.id])))return false;
   const reason=aiTradeReason(t,U,best.map(x=>x.p),[tg.p],oc);
   if(reason===null)return false;
   const off={reason,id:'o'+Math.floor(R()*1e9),from:t.id,give:best.map(x=>x.p.id),get:[tg.p.id],...(oc?{cash:-oc}:{}),exp:period()==='season'?Math.min(G.day+3,tradeDL()):G.day+3,day:G.day};
   { const key=off.from+':'+[...off.give].sort().join(',')+':'+off.get.join(','); G.offSeen=G.offSeen||{}; if(G.offSeen[key]!=null&&G.day-G.offSeen[key]<40||offRejSeen(off))return false; G.offSeen[key]=G.day; } /* 같은 제안을 한 달 안에 되풀이하지 않는다 */
   G.offerContact=G.offerContact||{};G.offerContact[t.id+':*']=G.day;G.offerContact['p:'+tg.p.id]=G.day;
+  // Filter delivery after the existing target, offer-ID draw and contact scheduling.
+  if(!outgoingOfferAccepted(off))return true;
   try{ off.pot=offScoutNote(off); }catch(e){} try{ off.why=mgrFitWhy(t.id,tg.p); }catch(e){}
   G.offers=(G.offers||[]).concat(offerStamp(off));
+  traitObserve(tg.p,t.id,'trade');
+  for(const id of off.give)traitObserve(G.players[id],G.user,'trade');
   if(autoTradeOffer(off))return true; /* 업무 맡기기: 부단장이 거절. 맡기지 않았으면 진행을 멈추지 않는 소식으로 보낸다(할 일 목록·만료 임박 알림에 뜬다) */
   const offerMsg=mail(FROM['트레이드']||'프런트',`${tshort(t.id)} 트레이드 제안: ${best.map(x=>x.p.name).join('·')} ↔ ${tg.p.name}`,`${off.asst?off.asst+'\n':''}${off.why?`${off.why}을(를) 찾는다는 감독 요청을 받고 움직인 제안입니다.\n`:''}${tname(t.id)} 단장이 ${best.map(x=>x.p.name).join(', ')}을(를) 주고 ${tg.p.name}을(를) 원한다는 트레이드를 제안했습니다.${oc?` 현금 ${money(oc)}도 함께 보냅니다.`:''}${reason?` ${reason}을(를) 위한 제안입니다.`:''} ${off.exp<G.day+3?'트레이드 마감일까지':'3일 안에'} 답해야 합니다.${gmHeat(t.id)>=.4?' 성적 압박을 받는 단장이라 적극적입니다.':''}${pl==='build'&&tg.p.age<=25?' 몇 년 뒤를 보고 어린 선수를 모으는 구단입니다.':pl==='tight'?' 연봉을 줄이려는 구단입니다.':pl==='win'&&tg.p.age>=27?' 올해 우승을 노려 당장 뛸 선수를 찾는 구단입니다.':''}${(()=>{ const x=aiSay(t.id,'pitch'); return x?`\n${gmOf(t.id).name} 단장: "${x}"`:''; })()}${off.pot?`\n\n[잠재력 추정 보고]\n${off.pot}`:''}`,{kind:'트레이드',acts:kindActs('트레이드')}); /* 제목은 거래 요약(플레이 테스트 11-13: 설명 문장이 제목) */ if(offerMsg){ offerMsg.oid=off.id; offerMsg.auto=['tro']; offerMsg.pids=[...off.give,...off.get]; } return true;
 }
@@ -60,7 +72,7 @@ function aiOfferFrom(t){if(!offerContactOk(t.id))return false; const U=team(G.us
 function offerStamp(o){ const v={}; for(const id of [...(o.give||[]),...(o.get||[])]){ const p=G.players[id]; if(p)v[id]=[+ovr(p).toFixed(1),p.injOut||0]; } o.v0=v; return o; }
 /* 우리가 보낼 선수의 능력이 1 넘게 떨어졌거나 새로 다쳤을 때, 상대가 줄 선수의 능력이 1.5 넘게 올랐을 때 */
 function offerMoved(o){ const v=o.v0||{}; for(const id of o.get||[]){ const p=G.players[id], a=v[id]; if(!p||!a)return true; if(ovr(p)<a[0]-1||(p.injOut||0)>a[1]+3)return true; } for(const id of o.give||[]){ const p=G.players[id], a=v[id]; if(!p||!a)return true; if(ovr(p)>a[0]+1.5)return true; } return false; }
-function offerBlockMsg(o,strict){ const r=tradeLegal({from:G.user,to:o.from,give:o.get,get:o.give,cash:o.cash,pk:o.pk},{path:'offer',strict,keep:!strict&&!!o.v0&&!offerMoved(o)}); return r.ok?null:r.msg; } /* 우리는 o.get을 보내고 o.give를 받는다. 검사 목록·문구는 16b_trade_rules(TRADE_RULES.offer). strict: 제안을 만들 때는 evalTrade가 받아들이는 조건만, 수락할 때는 역제안과 같은 여유(.15) */
+function offerBlockMsg(o,strict,search=false){ const r=tradeLegal({from:G.user,to:o.from,give:o.get,get:o.give,cash:o.cash,pk:o.pk},{path:'offer',strict,search,keep:!strict&&!!o.v0&&!offerMoved(o)}); return r.ok?null:r.msg; } /* 우리는 o.get을 보내고 o.give를 받는다. 검사 목록·문구는 16b_trade_rules(TRADE_RULES.offer). strict: 제안을 만들 때는 evalTrade가 받아들이는 조건만, 수락할 때는 역제안과 같은 여유(.15) */
 function answerOffer(id,yes){
   const o=(G.offers||[]).find(x=>x.id===id); if(!o)return {ok:false,msg:'제안이 없습니다.'};
   G.offers=G.offers.filter(x=>x.id!==id); offerMailDone(o.id);

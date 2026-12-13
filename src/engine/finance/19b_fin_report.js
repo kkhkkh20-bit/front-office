@@ -37,7 +37,8 @@ function merchMul(tid,o){ o=o||{}; if(!merchOn())return {m:1,star:0,fan:0,res:0,
   const v=teamStar(tid).v, P=prOf(tid), fan=P?P.fan:50, wp=o.wp??.5;
   const star=clamp((v-70)/250,-.15,.35), fanF=clamp((fan-50)/120,-.3,.3), res=clamp((wp-.5)*1.4,-.2,.2)+(o.champ?.2:o.runner?.1:o.ps?.04:0); /* centred on the measured league average (top-3 star power ~70, seed 11, 5 seasons) */
   const pop=merchPopF(tid); /* cafe 11-28: popular players (스타성, 19c) sell shirts even without top stats */
-  return {m:Math.round(clamp(1+star+fanF+res+pop,.55,1.8)*1000)/1000,star,fan:fanF,res,pop,v}; }
+  const fo=FRT_CAP.mkt.merch*frtShare(tid,'mkt'); /* 12-13 마케팅팀 (95_front_office); 0 when the department is empty */
+  return {m:Math.round(clamp(1+star+fanF+res+pop+fo,.55,1.8)*1000)/1000,star,fan:fanF,res,pop,fo,v}; }
 /* base: the old '광고·상품' amount (unrounded). Returns the two ledger lines */
 function adMerch(tid,base,o){ const all=Math.round(base), ad=Math.round(base*(1-MERCH_SH)), M=merchMul(tid,o); const merch=merchOn()?Math.round(base*MERCH_SH*M.m):all-ad; return {ad,merch,M}; }
 function merchResOf(tid,P){ /* season results for merch from a postseason record (G.ps or settlement ps) */ if(!P)return {}; const res=P.res||{}; const made=[P.champ,P.runner,res.po&&res.po[1],res.spo&&res.spo[1],res.wc&&res.wc[1],P.poLose,P.spoLose,P.wcLose].includes(tid); return {champ:P.champ===tid,runner:P.runner===tid,ps:made}; }
@@ -72,11 +73,17 @@ function loanTerms(tid,src){ const t=team(tid), P=pcStrOf(t), rev=loanRevBase(ti
   return {ok:room>=LOAN_MIN,why:room>=LOAN_MIN?'':'은행 대출 한도(지난 시즌 자체 수입 기준)를 모두 썼습니다.',limit:lim,room,rate}; }
 /* settlement day estimate for a fiscal year (Nov 5) */
 const loanSetDay=y=>dnum(y,11,5);
+function loanFirstRepayYear(){ return loanSetDay(G.year)-G.day>=120&&sponSeason()===G.year?G.year:G.year+1; }
+function loanFirstInterest(amount,rate,year){
+  const fiscal=sponSeason(), first=finYearEnd();
+  const start=year>fiscal?first:G.day, end=year>fiscal?loanSetDay(year):first;
+  return Math.round(amount*rate*Math.max(0,end-start)/365);
+}
 /* Take a loan. First instalment at the first settlement at least 120 days away. Returns the loan or an error string */
 function loanTake(tid,src,amt,yrs,o){ const t=team(tid); amt=Math.round(+amt||0); yrs=+yrs||3; if(G.unemp&&tid===G.user)return '구단을 맡고 있지 않습니다.';
   if(!LOAN_YRS.includes(yrs))return '상환 기간은 1·2·3·5년 중에서 고릅니다.'; const T=loanTerms(tid,src); if(!T.ok)return T.why;
   if(amt<LOAN_MIN)return `최소 ${money(LOAN_MIN)}부터 빌릴 수 있습니다.`; if(amt>T.room)return `한도를 넘습니다(남은 한도 ${money(T.room)}).`;
-  const y1=loanSetDay(G.year)-G.day>=120&&!(G.last&&G.last.y>=G.year)?G.year:G.year+1; const L=t.loans=t.loans||[]; G.loanSeq=(G.loanSeq||0)+1;
+  const y1=loanFirstRepayYear(); const L=t.loans=t.loans||[]; G.loanSeq=(G.loanSeq||0)+1;
   const l={id:G.loanSeq,src,amt,bal:amt,rate:T.rate,n:yrs,y1,from:G.day,d:G.day,y:G.year,accI:0}; L.push(l); t.cash=(t.cash||0)+amt; try{ b3Grant(tid,amt,'s'); const r3=b3Of(tid); if(r3){ l.gS=amt; l.gFy=r3.fy; } }catch(e){} /* gS/gFy: the 영입 예산 this loan added this fiscal year, taken back by an early repayment (loanRepay) */ /* 19d: loan money goes to the 영입 예산; repayments are held from next year's pool */
   if(tid===G.user&&!G.unemp){ try{ chron('finance',`${src==='parent'?'모기업 차입':'은행 대출'} ${money(amt)} · 연 ${(T.rate*100).toFixed(1)}% · ${yrs}년 분할 상환`,null,tid,{source:'loan:'+l.id}); }catch(e){} }
   else if(!(o&&o.quiet)){ try{ wire('구단',`${tshort(tid)}, ${src==='parent'?'모기업에서':'은행에서'} ${money(amt)} 차입`,{tid}); }catch(e){} }
@@ -90,11 +97,23 @@ function loanRepay(tid,id,amt){ const t=team(tid), l=loanList(tid).find(x=>x.id=
    next settlement's principal hold, which follows the lower balance). Cross-year: the grant already went through settlement, nothing to take back. Every club the same; no RNG */
 function loanRepayB3(tid,l,amt){ if(!(l.gS>0))return 0; const r=b3Of(tid); if(!r||r.fy!==l.gFy){ delete l.gS; delete l.gFy; return 0; } const left=b3Left(tid,'s'), back=Math.max(0,Math.min(amt,l.gS,left==null?0:Math.floor(left))); l.gS-=back; if(back)b3Grant(tid,-back,'s'); if(!(l.gS>0)||l.bal<=0){ delete l.gS; delete l.gFy; } return back; }
 /* What the next settlement of fiscal year y (on day) charges: interest (expense line) and principal (cash out). Pure */
-function loanDue(tid,y,day){ let int=0,rep=0; const rows=[]; for(const l of loanList(tid)){ const i=Math.round((l.accI||0)+l.bal*l.rate*Math.max(0,day-l.from)/365), r=y>=l.y1?(y>=l.y1+l.n-1?l.bal:Math.min(l.bal,Math.round(l.amt/l.n))):0; int+=i; rep+=r; rows.push({id:l.id,int:i,rep:r}); } return {int,rep,rows}; }
+function loanDueRow(l,y,day){
+  const int=Math.round((l.accI||0)+l.bal*l.rate*Math.max(0,day-l.from)/365);
+  const rep=y>=l.y1?(y>=l.y1+l.n-1?l.bal:Math.min(l.bal,Math.round(l.amt/l.n))):0;
+  return {id:l.id,int,rep};
+}
+function loanDue(tid,y,day){
+  const rows=loanList(tid).map(l=>loanDueRow(l,y,day));
+  return {int:sum(rows.map(r=>r.int)),rep:sum(rows.map(r=>r.rep)),rows};
+}
 /* principal the next settlement takes from cash: reserved like the FA bonus due */
 function loanHold(tid){ try{ const L=loanList(tid); if(!L.length)return 0; return loanDue(tid,sponSeason(),loanSetDay(sponSeason())).rep; }catch(e){ return 0; } }
 /* Settlement: charge interest (already in exp), take principal, roll the accrual date, drop finished loans */
-function loanSettle(t,y,day){ const D=loanDue(t.id,y,day); for(const l of loanList(t.id)){ const r=D.rows.find(x=>x.id===l.id); l.bal-=r?r.rep:0; l.accI=0; l.from=day; } if(t.loans){ t.loans=t.loans.filter(l=>l.bal>0); if(!t.loans.length)delete t.loans; } return D; }
+function loanSettle(t,y,day,D=loanDue(t.id,y,day)){
+  loanList(t.id).forEach((l,i)=>{ l.bal-=D.rows[i].rep; l.accI=0; l.from=day; });
+  if(t.loans){ t.loans=t.loans.filter(l=>l.bal>0); if(!t.loans.length)delete t.loans; }
+  return D;
+}
 /* Owner trust hit for heavy debt (same for every club): debt over 35% of own revenue -2, over 60% -4 */
 function loanTrustPen(debt,rev){ const r=rev>0?debt/rev:(debt>0?1:0); return r>.6?-4:r>.35?-2:0; }
 /* AI clubs after settlement: borrow only to lift cash that is still below -20억 (parent first, then bank, 3 years), never to fund spending;
@@ -106,20 +125,33 @@ function aiLoanYear(t){ if(t.id===ME()||WORLD_BUILD||!G.aiTruth)return {take:0,p
 
 /* ---------- commitments (약정 지출) ---------- */
 /* Future salary table (was in the finance tab UI; engine so commitments and tests share it) */
-function payFutureRows(tid){ const y0=ctSeason(), Y=[0,1,2,3,4].map(i=>y0+i);
+function payFutureRows(tid,includeCap=true){ const y0=ctSeason(), Y=[0,1,2,3,4].map(i=>y0+i);
+  const cap=(p,year)=>includeCap?(capBAt(p,year)||0):0;
   const rows=domestic(tid).filter(p=>!p.foreign).map(p=>{ const v={}; let guar=0; const left=p.faC?Math.max(1,p.yrs||1):(p.ext?Math.max(1,p.yrs||1):1);
-    for(let i=0;i<left&&i<5;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&y0>G.year?salNext(p):p.sal)+(capBAt(p,Y[i])||0); if(p.faC||p.ext)guar+=v[Y[i]]; } }
-    const x=p.extNext; if(x){ const st=y0+((p.faC||p.ext)?left:1); for(let i=0;i<(x.years||1);i++){ const yy=st+i; if(yy>Y[4])break; v[yy]=x.annual+(capBAt(p,yy)||0); guar+=v[yy]; } }
+    for(let i=0;i<left&&i<5;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&y0>G.year?salNext(p):p.sal)+cap(p,Y[i]); if(p.faC||p.ext)guar+=v[Y[i]]; } }
+    const x=p.extNext; if(x){ const st=y0+((p.faC||p.ext)?left:1); for(let i=0;i<(x.years||1);i++){ const yy=st+i; if(yy>Y[4])break; v[yy]=x.annual+cap(p,yy); guar+=v[yy]; } }
     const lastY=Math.max(...Object.keys(v).map(Number)); return {p,v,guar,lastY,neg:!(p.faC||p.ext||x)}; });
   return {Y,rows:rows.sort((a,b)=>b.guar-a.guar||b.p.sal-a.p.sal)}; }
 /* stadium instalments from the current account: same rule as newStadDue (thirds, last one takes the rest) */
 function stadDueSched(tid,n){ const N=newStadAcct(tid), out=[]; if(!N){ for(let i=0;i<n;i++)out.push(0); return out; } let left=newStadLeft(N); const k=Math.round(N.cost/3); for(let i=0;i<n;i++){ const d=left<=0?0:left<=k*1.5?left:k; out.push(d); left-=d; } return out; }
 /* loan schedule per fiscal year: principal and interest (first year exact as loanDue, later years on the remaining balance) */
-function loanSched(tid,Y){ const rep=Y.map(()=>0), int=Y.map(()=>0); for(const l0 of loanList(tid)){ const l={...l0}; Y.forEach((y,i)=>{ if(l.bal<=0){ if(i===0&&l.accI>0)int[i]+=Math.round(l.accI); return; } /* review 12-05 #71: interest still owed on a loan repaid early */ const day=i===0&&y===sponSeason()?finYearEnd():loanSetDay(y), D=Math.round((i===0?(l.accI||0):0)+l.bal*l.rate*Math.max(0,day-(i===0?l.from:loanSetDay(y-1)))/365), r=y>=l.y1?(y>=l.y1+l.n-1?l.bal:Math.min(l.bal,Math.round(l.amt/l.n))):0; int[i]+=D; rep[i]+=r; l.bal-=r; }); } return {rep,int}; }
+function loanSched(tid,Y){
+  const rep=Y.map(()=>0), int=Y.map(()=>0);
+  for(const loan of loanList(tid)){
+    const l={...loan};
+    Y.forEach((y,i)=>{
+      const day=y===sponSeason()?finYearEnd():loanSetDay(y), due=loanDueRow(l,y,day);
+      rep[i]+=due.rep; int[i]+=due.int;
+      l.bal-=due.rep; l.accI=0; l.from=Math.max(l.from,day);
+    });
+  }
+  return {rep,int};
+}
 /* Rows [label, [per fiscal year...]] for fiscal years Y (first = the next settlement) */
 function commitView(tid){ tid=tid??G.user; const t=team(tid), y0=sponSeason(), Y=[0,1,2,3,4].map(i=>y0+i), me=tid===ME(), S=me?(G.spend||{}):{};
-  const PF=payFutureRows(tid), pay=Y.map(y=>Math.round(PF.rows.reduce((a,r)=>a+(r.neg&&y!==PF.Y[0]?0:(r.v[y]||0)),0)));
-  const fsal=Y.map((y,i)=>i===0?Math.round(sum(playersOf(tid).filter(p=>p.foreign).map(p=>p.sal||0))):0);
+  const PF=payFutureRows(tid,false), pay=Y.map(y=>Math.round(PF.rows.reduce((a,r)=>a+(r.neg&&y!==PF.Y[0]?0:(r.v[y]||0)),0)));
+  const imports=playersOf(tid).filter(p=>p.foreign);
+  const fsal=Y.map(y=>Math.round(sum(imports.map(p=>foreignCommitSalary(p,y)??0))));
   const staff=Y.map((y,i)=>{ let v=0; const m=G.mgr&&G.mgr[tid]; if(m&&!m.interim&&(m.yrs??1)>i)v+=m.sal||0; for(const c of Object.values((G.coach&&G.coach[tid])||{}))if(c&&(c.yrs??1)>i)v+=c.sal||0; return Math.round(v); });
   const bonus=Y.map((y,i)=>i===0?Math.round((S.faB||0)+(t.faBDue||0)):0), trade=Y.map((y,i)=>i===0?Math.round(S.trC||0):0);
   const stad=stadDueSched(tid,Y.length), L=loanSched(tid,Y);
@@ -136,8 +168,34 @@ function finMonthly(tid){ const A=G.sea&&G.sea.att&&G.sea.att[tid]; const M=(A&&
 
 /* ---------- old saves ---------- */
 /* Idempotent, RNG-free: drop malformed loans, fill missing fields, keep the loan id counter above every id */
-function loanMigrate(){ if(!G||!G.teams)return 0; let n=0, mx=G.loanSeq||0;
-  for(const t of G.teams){ if(t.loans==null)continue; if(!Array.isArray(t.loans)){ delete t.loans; n++; continue; } const ok=t.loans.filter(l=>l&&Number.isFinite(l.bal)&&(l.bal>0||l.bal===0&&l.accI>0)&&Number.isFinite(l.rate)); /* review 12-05 #71: a loan repaid early keeps its unpaid interest (accI) until the settlement charges it (loanSettle drops it then) */
-    if(ok.length!==t.loans.length){ t.loans=ok; n++; } for(const l of t.loans){ if(l.id==null){ l.id=++mx; n++; } if(l.accI==null){ l.accI=0; n++; } if(l.from==null){ l.from=l.d??G.day; n++; } if(!(l.n>=1)){ l.n=1; n++; } if(l.amt==null){ l.amt=l.bal; n++; } if(l.y1==null){ l.y1=sponSeason(); n++; } mx=Math.max(mx,l.id||0); }
-    if(!t.loans.length){ delete t.loans; n++; } }
-  if(mx>(G.loanSeq||0)){ G.loanSeq=mx; n++; } return n; }
+function loanMigrate(){
+  if(!G||!G.teams)return 0;
+  let n=0;
+  const savedId=id=>Number.isSafeInteger(+id)&&+id>0?+id:0;
+  let mx=savedId(G.loanSeq);
+  const loans=[];
+  for(const t of G.teams){
+    if(t.loans==null)continue;
+    if(!Array.isArray(t.loans)){ delete t.loans; n++; continue; }
+    // An early repayment may leave unpaid interest on a zero balance.
+    const valid=t.loans.filter(l=>l&&Number.isFinite(l.bal)&&(l.bal>0||l.bal===0&&l.accI>0)&&Number.isFinite(l.rate));
+    if(valid.length!==t.loans.length){ t.loans=valid; n++; }
+    if(!valid.length){ delete t.loans; n++; }
+    for(const l of valid){ loans.push(l); mx=Math.max(mx,savedId(l.id)); }
+  }
+  // Reserve all existing ids before allocating replacements, including later clubs' loans.
+  const used=new Set();
+  for(const l of loans){
+    const id=savedId(l.id);
+    const next=id&&!used.has(id)?id:++mx;
+    if(l.id!==next){ l.id=next; n++; }
+    used.add(next);
+    if(l.accI==null){ l.accI=0; n++; }
+    if(l.from==null){ l.from=l.d??G.day; n++; }
+    if(!(l.n>=1)){ l.n=1; n++; }
+    if(l.amt==null){ l.amt=l.bal; n++; }
+    if(l.y1==null){ l.y1=sponSeason(); n++; }
+  }
+  if(mx!==G.loanSeq&&(mx>0||G.loanSeq!=null)){ G.loanSeq=mx; n++; }
+  return n;
+}

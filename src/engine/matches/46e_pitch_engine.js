@@ -64,7 +64,7 @@ function peProfile(p,fs){ let M=fs&&_peProf.get(fs); if(fs&&!M){ M=new Map(); _p
 /* pitch mix by count (pitcher only, kept on the per-game profile) */
 function peMix(P){ const T=P.length, W=[];
   for(let c=0;c<12;c++){ const bb=(c/3)|0, s=c%3, behind=bb>s, ahead=s>bb, two=s===2, first=c===0; let sum=0; const w=new Float64Array(T);
-    for(let t=0;t<T;t++){ const v=Math.max(.15,(P[t].value??50)/50), fb=PE_FBK.test(P[t].name); w[t]=Math.pow(v,1.6)*(fb?(behind||bb===3?1.7:first?1.3:two?.75:1):(two?1.5:ahead?1.2:behind?.55:1)); sum+=w[t]; } /* same count mix as core/pitches.mjs pickPitch */
+    for(let t=0;t<T;t++){ const v=Math.max(.15,(P[t].value??50)/50), fb=PE_FBK.test(P[t].name); w[t]=(P[t].use!=null?Math.max(.5,P[t].use)/20:1)*Math.pow(v,1.6)*(fb?(behind||bb===3?1.7:first?1.3:two?.75:1):(two?1.5:ahead?1.2:behind?.55:1)); sum+=w[t]; } /* same count mix as core/pitches.mjs pickPitch */
     for(let t=0;t<T;t++)w[t]/=sum; W.push(w); }
   return W; }
 function peOwnMix(S){ if(S.W===S.W0)S.W=S.W0.map(w=>Float64Array.from(w)); return S.W; } /* a setup hook copies the shared per-pitcher mix before changing it */
@@ -82,12 +82,13 @@ function peSetup(b,p,prof,pcd=0,preference=0,fs=null){ const P=prof.pitches, T=P
     S.foulC+=.06;
   }
   playStylePESetup(S,b,p,fs); /* traits 12-12 (48b) */
+  rt2PESetup(S,b,p,prof); /* ratings-1213 (48r): pitch-family skill -> whiff, contact quality and a leaned mix; avoid-K -> two-strike whiffs */
   for(const f of PE_HOOKS.setup)f(S,b,p,prof);
   if(pcd){
     const compliance=pcd*preference<0?clamp(.55+mentalOf(b)*.15,.25,.9):1;
     const m=Math.exp(-PE.pcd*pcd*compliance); for(let c=0;c<12;c++)if(c%3<2){ S.szM[c]*=m; S.soM[c]*=m; } } /* before two strikes only: take (or attack) early pitches */
   return peCompile(S); }
-function peCompile(S){ const T=S.T, calibrated=peOn(); S.wc=calibrated?PE_CALIB.whiff:null; S.zb=new Float64Array(12*T); S.sz=new Float64Array(12); S.so=new Float64Array(12); S.f=new Float64Array(3);
+function peCompile(S){ const T=S.T, calibrated=peOn(); S.wc=calibrated?PE_CALIB.whiff:null; if(S.wc2!=null&&S.wc2!==1)S.wc=[...(S.wc||[1,1,1])].map((x,i)=>i===2?x*S.wc2:x); S.zb=new Float64Array(12*T); S.sz=new Float64Array(12); S.so=new Float64Array(12); S.f=new Float64Array(3);
   if(S.W!==S.W0)for(const w of S.W){ let s=0; for(let t=0;t<T;t++)s+=w[t]=Math.max(0,w[t]); for(let t=0;t<T;t++)w[t]=s>0?w[t]/s:1/T; }
   for(let c=0;c<12;c++){ S.sz[c]=Math.min(.97,PE.sz[c]*S.szM[c]); S.so[c]=Math.min(.9,PE.so[c]*S.soM[c]*(calibrated?PE_CALIB.chase:1)); for(let t=0;t<T;t++)S.zb[c*T+t]=PE.l0+PE.zl[c]+S.zlC[c]+S.tz[t]; }
   for(let s=0;s<3;s++)S.f[s]=clamp(PE.foul[s]+S.foulC,.25,.75);
@@ -120,7 +121,7 @@ function peSolve(S,bb,k,hbp,K0){ let dz=K0?K0.dz:0,mw=K0?K0.mw:0,h=K0?K0.h:hbp/3
     if(!acc)break; }
   return {dz,mw,h,err,ok:err<=PE.tol}; }
 /* contact quality: count + pitch class + location (out of the zone, or Chebyshev distance d of the zone point from the heart, d in [0,1], E[d]=2/3 for a uniform zone point) */
-const peCQ=(S,c,t,inZ,d)=>PE.cq.c[c]+S.cqC[c]+(S.fb[t]?PE.cq.fb:PE.cq.br)+(inZ?PE.cq.heart*(2/3-d):PE.cq.o);
+const peCQ=(S,c,t,inZ,d)=>PE.cq.c[c]+S.cqC[c]+(S.cqT?S.cqT[t]:0)+(S.fb[t]?PE.cq.fb:PE.cq.br)+(inZ?PE.cq.heart*(2/3-d):PE.cq.o);
 const peEH=a=>{ const k=a*PE.cq.heart; if(Math.abs(k)<1e-9)return 1; /* E[exp(k(2/3-d))], density 2d on [0,1] */ return 2*Math.exp(2*k/3)*((1-Math.exp(-k)*(1+k))/(k*k)); };
 /* expectations of cq and exp(a*cq) over the PA's in-play distribution (forward pass over the count chain) */
 function peCQNorm(S,K,a){ const T=S.T, em=Math.exp(K.mw), g=1-K.h, vis=new Float64Array(12), eh=peEH(a), ehd=(peEH(a+1e-4)-peEH(a-1e-4))/2e-4; let P=0,E1=0,E2=0,E3=0; vis[0]=1;

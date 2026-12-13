@@ -124,6 +124,7 @@
   .dh-ri b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dh-ri span{flex:none;color:var(--muted);font-size:var(--ui-caption)}.dh-ri.new b{font-weight:700}
   .scn{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(290px,.62fr);grid-template-rows:minmax(0,1fr) minmax(0,1.15fr)}
   .scn-t td{vertical-align:middle}.scn-job td:nth-child(2){white-space:normal;min-width:150px}.scn-job td:nth-child(3){white-space:normal;min-width:170px;text-align:left}.scn-cp{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}.scn-s{display:block;font-size:var(--ui-caption);color:var(--muted);font-weight:400}.scn-s.warn,.scn .small.warn{color:var(--warn)}
+  .scn-asg .scn-t td:is(:first-child,:nth-child(3)){white-space:normal;min-width:76px}.scn-asg .scn-t td:last-child{white-space:nowrap} /* 12-12: 배정 표가 칸 안에 들어오게 담당은 줄바꿈 */
   .scn-t tr.sel td{background:color-mix(in srgb,var(--team-hi,#4fa3ff) 16%,transparent)}.scn-t+.scn-t{margin-top:10px}
   .scn-know{gap:6px;overflow:auto!important;scrollbar-width:thin}.scn-g{flex:1 0 auto;display:grid;grid-template-columns:58px repeat(3,minmax(0,1fr));gap:6px}.scn-g5{grid-template-columns:58px repeat(5,minmax(0,1fr))}
   .scn-g>i{font-style:normal;font-size:12px;color:var(--muted);align-self:center}
@@ -249,7 +250,7 @@ button.st-n:hover b{text-decoration:underline}
 .pcx{display:grid;grid-template-columns:240px minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:start;margin:8px 0 12px}
 .pcx>.card{margin:0;min-width:0;padding:12px;border-radius:5px}
 .pcx .pf-fmcard{display:grid!important;padding:0!important}
-.pcx .pf-fmcard.ph .pf-fm-face{background:linear-gradient(160deg,var(--pt,var(--team-dk,#1a2430)),#0d1217 85%)}
+.pcx .pf-fmcard.ph .pf-fm-face{background:var(--sf0)}
 .pcx .pf-fmcard.ph .pf-fm-face>.av{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;object-position:50% 0;margin:0 auto}
 .pc-hero .pf-fm-name{padding:2px 12px 0}
 .pc-hero .pc-eb{font-size:12px;font-weight:700;color:var(--pt2,var(--team-hi,#4fa3ff))}
@@ -277,7 +278,7 @@ button.st-n:hover b{text-decoration:underline}
 }
 @media(max-width:700px){
   .pcx,.pcx-below,.manager-overview.pcx-below{grid-template-columns:minmax(0,1fr)}.pcx-below>*{grid-column:auto!important}
-  .pcx .pf-fmcard.ph .pf-fm-face>.av{width:min(100%,220px)}
+
   .pcx .pf-attribute-grid.pc-grid2{grid-template-columns:minmax(0,1fr);gap:0}
 }
 /* 인물 카드 틀 2단계: 스카우트·분석원·단장·구단주·사장·기자·에이전트. 차트가 없는 사람은 사진 카드 | 세부 표 두 칸 */
@@ -317,12 +318,10 @@ button.st-n:hover b{text-decoration:underline}
  .ps-body.pst-main .ps-staff .staff-bio>*{margin:0}
 }
 @media(min-width:1100px){
- #sheet .sheet.ps-pc .pc-hero .pf-fm-face{max-height:clamp(140px,22vh,260px);overflow:hidden}
- #sheet .sheet.ps-pc .pc-hero .pf-fm-face>img{height:100%;max-height:clamp(140px,22vh,260px);width:auto;max-width:100%;margin:0 auto;display:block;object-fit:contain}
  #sheet .sheet.ps-pc .ps-rel{margin-bottom:0}
 }
 @media(min-width:1100px){#sheet .sheet.ps-pc .ps-rel{margin-top:0;padding-top:0}}
-@media(min-width:1100px) and (max-height:800px){#sheet .sheet.ps-pc .pc-hero .pf-fm-face,#sheet .sheet.ps-pc .pc-hero .pf-fm-face>img{max-height:120px}#sheet .sheet.ps-pc .pc-attrs .pf-attribute-row{min-height:23px}#sheet .sheet.ps-pc .pc-attrs .pf-attribute-group h3{margin-bottom:3px}}
+@media(min-width:1100px) and (max-height:800px){#sheet .sheet.ps-pc .pc-attrs .pf-attribute-row{min-height:23px}#sheet .sheet.ps-pc .pc-attrs .pf-attribute-group h3{margin-bottom:3px}}
 @media(min-width:1100px){#sheet .sheet.ps-pc>.btns{margin-top:6px}#sheet .sheet.ps-pc>.ps-body{margin:0}#sheet .sheet.ps-pc .pcx{margin-block:0 4px}}
 @media(min-width:1100px){#sheet .sheet.ps-pc{padding-bottom:6px!important}#sheet .sheet.ps-pc .ps-tabs{margin:0 0 4px}#sheet .sheet.ps-pc>.ps-rel{margin-block:6px 4px!important}}
 @media(min-width:1100px){#sheet .sheet.ps-pc{row-gap:6px}#sheet .sheet.ps-pc>.ps-rel{margin-block:0!important}#sheet .sheet.ps-pc .ps-tabs{margin:0}#sheet .sheet.ps-pc>.btns{margin-top:0}}
@@ -363,7 +362,7 @@ button.st-n:hover b{text-decoration:underline}
 @media(min-width:1100px){
  .staff-market-toolbar>.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
  .staff-market-toolbar>.fbar>.fbar-row{flex:0 1 200px}
- .staff-market-toolbar>.fbar>.fbar-row:not(:has(.fbar-q)){display:none}
+ .staff-market-toolbar>.fbar>.fbar-row:not(:has(.fbar-q,.fbar-side)){display:none}
  .staff-market-toolbar>.fbar>.fbar-inl{display:contents}
  .smkt-fit .smk-pulse:has(>.smk-news-fold:only-child){padding:0;border:0;margin:0}
 }
@@ -412,6 +411,15 @@ button.st-n:hover b{text-decoration:underline}
  .scn{grid-template-rows:minmax(0,auto) minmax(0,1fr) minmax(0,.8fr);grid-template-areas:"asg know bud" "job know rep" "job watch rep"} .scn>.scn-asg{grid-area:asg;max-height:44vh}.scn>.scn-know{grid-area:know}.scn>.scn-bud{grid-area:bud}.scn>.scn-job{grid-area:job}.scn>.scn-watch{grid-area:watch}.scn>.scn-rep{grid-area:rep}
  #app .own-d.v-main{grid-template-columns:minmax(500px,1fr) minmax(0,1.5fr)} #app .own-d.v-main>.own-fb{column-count:2;column-gap:20px;display:block!important;overflow:auto} #app .own-d.v-main>.own-fb>*{break-inside:avoid}
 }
+/* cafe 12-12 (마스터쉐프): the current-staff aside used a viewport-based max-height (100dvh - 200px) and sticky top, so when anything above the market (notice bar, filters) pushed it down,
+   its bottom went past the list area and the last person could not be reached. On PC the split now has one bounded row; the aside and the candidate list each scroll inside it */
+@media(min-width:1100px){#app main .ws-own.anl-fit>section.card>.cmk-split{overflow:hidden;grid-template-rows:minmax(0,1fr)}
+ #app main .ws-own.anl-fit>section.card>.cmk-split>.cmk-cur{position:static;align-self:start;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ #app main .ws-own.anl-fit>section.card>.cmk-split>:not(.cmk-cur){align-self:stretch;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+/* cafe 12-12: replacement picker shows per-skill ratings (stSkChips) */
+.stacc .stacc-in{margin:4px 0 8px;padding:6px 8px;border:1px solid var(--acc);border-radius:6px}
+.stacc .stacc-who{display:flex;flex-wrap:wrap;align-items:center;gap:3px 14px;min-width:0;text-align:left}
+.stacc-v{display:flex;flex-wrap:wrap;gap:4px 10px}.stacc-v>span{display:inline-flex;align-items:center;gap:3px}.stacc-v i{font-style:normal;color:var(--muted);font-size:12px}
 
 .cp-career{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;min-width:0}
 .staff-station-tabs>button.on{border-bottom:2px solid var(--team-hi,var(--accent))}
@@ -426,3 +434,16 @@ button.st-n:hover b{text-decoration:underline}
 .cp-career-list>li{border-top:1px solid var(--line);padding:8px 4px;overflow-wrap:anywhere}
 .cp-career-list ul{font-size:var(--ui-caption);margin-top:4px}
 @media(max-width:700px){.cp-career{grid-template-columns:minmax(0,1fr)}}
+
+/* The chart is often only one sixth of the viewport. Its legend and the
+   expanded-view action must stay reachable at the smallest desktop size. */
+@media(min-width:1100px){
+  #app .dh-trend{overflow:auto!important;scrollbar-width:thin}
+  #app .dh-trend>*{flex-shrink:0}
+  #app .dh-trend .fmc{margin-left:32px}
+  #app .dh-trend .sf-leg{gap:var(--space-1) var(--space-2);line-height:var(--h-icon)}
+}
+/* staff renew (12-12): per-row button with the blocking reason kept visible; one bar on top for every contract ending this year */
+.st-rw{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-left:8px;vertical-align:middle}.st-rw-why{font-size:var(--ui-caption);color:var(--warn);white-space:normal}
+.sf-t td .st-rw{display:flex;margin:4px 0 0}.st-act .st-rw{margin:0}
+.st-rwall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:8px 12px;border:1px solid var(--line,rgba(127,127,127,.3));border-radius:8px;font-size:var(--ui-body)}

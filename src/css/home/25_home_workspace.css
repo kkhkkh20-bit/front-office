@@ -225,7 +225,9 @@
 /* 첫 시즌 준비 체크리스트(플레이테스트 4 #13) */
 .hw-start .hw-ck{list-style:none;margin:0;padding:0;display:grid;gap:4px}.hw-start .hw-ck li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line,#2a3a48)}
 .hw-start .hw-ck li small{grid-column:2;color:var(--muted);font-size:var(--ui-caption)}.hw-start .hw-ck li .btn{grid-column:3;grid-row:1/span 2}
-.hw-start .hw-ck-m{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--muted,#7a8a99);display:grid;place-items:center;font-size:12px;font-weight:700}.hw-start .hw-ck li.ok .hw-ck-m{background:var(--good,#3fae6a);border-color:var(--good,#3fae6a);color:#fff}.hw-start .hw-ck li.ok b{color:var(--muted);text-decoration:line-through;font-weight:500}
+.hw-start .hw-ck-m{width:var(--h-tag,18px);height:var(--h-tag,18px);display:block;color:var(--muted);justify-self:center;align-self:center}
+.hw-start .hw-ck-m.is-done{color:var(--good)}
+.hw-start .hw-ck li.ok b{color:var(--muted);text-decoration:line-through;font-weight:500}
 /* 태블릿: 리그 부문별 1위 이름이 잘리지 않게 얼굴을 빼고 이름 칸을 넓힌다(플레이테스트 4 E) */
 @media(min-width:701px) and (max-width:1099px){.hw-lt .hw-lr{grid-template-columns:auto minmax(0,1fr) 14px auto;gap:4px}.hw-lt .hw-lr-f{display:none}.hw-lt .hw-lr>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 /* 사람 이름은 말줄임하지 않는다(UI 3단계 3-2): 좁으면 두 줄로 */
@@ -288,3 +290,54 @@
 .me-brief>.me-note{text-align:center;margin:0}
 @media (max-width:900px){.me-grid{grid-template-columns:minmax(0,1fr)}.me-grid>.me-mid{order:-1}.me-hero{gap:6px;padding:8px}.me-tm{gap:6px}.me-tm .badge{width:34px;height:34px}.me-tm b{font-size:15px}.me-vs b{font-size:18px}}
 @media (max-width:520px){.me-hero{grid-template-columns:1fr;justify-items:stretch}.me-hero>.me-tm:last-child{flex-direction:row;text-align:left}.me-vs{grid-auto-flow:column;justify-content:center;gap:8px}}
+/* First winter. The optional full list includes deadlines and completed jobs. */
+.hw-win{container:win-card / inline-size}
+#app .home-workspace .hw-win>header{flex-wrap:wrap;gap:var(--space-1);justify-content:space-between;height:auto;position:sticky;top:0;z-index:2;background:var(--head)}
+#app .home-workspace .hw-win>header h2{flex:1 0 auto;white-space:nowrap}
+.hw-win .hw-wn-tools,.hw-win .hw-wn-b{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
+.hw-win .hw-wn-tools{margin-inline-start:auto}
+#app .home-workspace .hw-win .hw-wn{display:block}
+#app .home-workspace .hw-win .hw-wn>li{grid-template-columns:var(--h-tag) minmax(0,1fr) auto;align-items:center;padding:var(--space-2) var(--hw-in,var(--space-2));gap:var(--space-1) var(--space-2)}
+#app .home-workspace .hw-win .hw-wn>li:not(:has(.hw-wn-b)){grid-template-columns:var(--h-tag) minmax(0,1fr)}
+#app .home-workspace .hw-win.fold .hw-wn>li{padding-block:var(--space-1)}
+.hw-win .hw-wn-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--space-2);min-width:0;word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}
+.hw-win .hw-wn-st{font-size:var(--ui-caption);font-weight:600;color:var(--muted)}
+.hw-win li.hw-wn-doing .hw-wn-st{color:var(--info)}
+.hw-win li.hw-wn-done .hw-wn-st{color:var(--good)}
+.hw-win .hw-wn-dl{font-size:var(--ui-caption);color:var(--muted)}
+.hw-win:not(.fold) .hw-wn-doing .hw-wn-dl{flex-basis:100%}
+.hw-win.win-all li:not(.hw-wn-doing) .hw-wn-dl{margin-inline-start:auto}
+.hw-win.win-all li:not(.hw-wn-doing) .hw-ck-m{align-self:start;margin-block-start:1px}
+.hw-win .hw-wn>li>.hw-ck-why{grid-column:2/-1;word-break:keep-all}
+.hw-win .hw-wn-empty{display:grid;gap:var(--space-1);padding:var(--space-3) var(--hw-in,var(--space-2));color:var(--muted)}
+.hw-win .hw-wn-empty>b{color:var(--ink)}
+.hw-win li:not(.hw-wn-doing) .hw-wn-t>b{color:var(--muted);font-weight:500}
+@container win-card (max-width:365px){
+  #app .home-workspace .hw-win .hw-wn>li{grid-template-columns:var(--h-tag) minmax(0,1fr)}
+  .hw-win .hw-wn-b{grid-column:2}
+  .hw-win.win-all li:not(.hw-wn-doing) .hw-wn-dl{flex-basis:100%;margin-inline-start:0}
+}
+@layer frame{
+  @container win-card (max-width:325px){
+    #app .home-workspace .hw-win .hw-wn-tools>.tc-i{padding-inline:var(--space-1)!important}
+  }
+}
+
+@container win-card (min-width:366px){
+ #app .home-workspace .hw-win.win-all:not(.fold) .hw-wn>li:not(.hw-wn-doing){padding-block:calc(var(--space-3)/2)}
+}
+@container win-card (min-width:341px) and (max-width:365px){
+ #app .home-workspace .hw-win:not(.win-all) .hw-wn>li.hw-wn-doing{grid-template-columns:var(--h-tag) minmax(0,1fr) auto}
+ .hw-win:not(.win-all) .hw-wn-b{grid-column:3}
+}
+/* A quiet day leaves the space for team leaders instead of an empty grid cell. */
+#app .home-workspace.hw-clean[data-device="desktop"]>.hw-win{
+  flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);min-height:0;
+  align-items:center;overflow:visible;
+}
+#app .home-workspace.hw-clean[data-device="desktop"]>.hw-win>header{
+  border-bottom:0;gap:var(--space-3);position:static;
+}
+#app .home-workspace.hw-clean[data-device="desktop"]>.hw-win .hw-wn-empty{
+  display:flex;align-items:center;gap:var(--space-2);padding-block:var(--space-1)
+}

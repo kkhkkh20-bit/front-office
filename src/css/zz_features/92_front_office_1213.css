@@ -1,0 +1,137 @@
+/* Staff -> front office. One list per visible pane. Narrow screens replace
+   the department list with the selected role and keep the back control in view. */
+@layer frame{
+ #app .fdp.ws-own{
+   flex:1 1 0!important;min-width:0;min-height:0!important;max-height:100%;overflow:hidden!important;
+   display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);grid-template-rows:minmax(0,1fr);
+   gap:var(--space-2);font-size:var(--fs-body);font-variant-numeric:tabular-nums;
+   --fdp-gap:var(--space-2);--fdp-face:36px;--fdp-action:76px;--fdp-score:70px;--fdp-salary:78px;
+ }
+ #app .fdp.ws-own>.card{
+   display:flex;flex-direction:column;gap:0;overflow:hidden!important;margin:0;padding:0!important;
+   min-width:0!important;min-height:0!important;align-self:stretch;
+ }
+ #app .fdp :is(.fdp-directory,.fdp-options){
+   flex:1;overflow-y:auto;min-height:0;min-width:0;margin:0;padding:0;list-style:none;
+   overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--fr-chip) transparent;
+ }
+ #app .fdp :is(.ui-bar,h2,.fdp-caption,.fdp-current,.fdp-seat,.fdp-summary,.fdp-skill,.fdp-summary>span,.fdp-intro h3){
+   display:flex;align-items:center;gap:var(--space-1);
+ }
+ #app .fdp .ui-bar{padding:var(--space-1) var(--space-2);min-height:var(--h-toolbar);flex-wrap:wrap;gap:var(--space-2)}
+ /* Use a real hit box inside flex headers so the help target cannot cover the title or toggle. */
+ @media(pointer:coarse),(max-width:1099px){
+   #app .fdp .ui-bar button.hi-i{width:var(--h-ctl)!important;height:var(--h-ctl)!important;margin:0!important}
+   #app .fdp .ui-bar button.hi-i::after{content:none!important}
+   #app .fdp .ui-bar .seg>[data-a=foYrs]{min-width:var(--h-compact-touch);min-height:var(--h-compact-touch)!important}
+ }
+ #app .fdp .ui-bar h2{gap:var(--space-2);white-space:normal!important}
+ #app .fdp .ui-bar :is(.seg,[data-a=foAuto]){margin-left:auto}
+ #app .fdp .ui-bar small{font-size:var(--fs-ctl);color:var(--muted)}
+ #app .fdp .fdp-summary{
+   justify-content:space-between;flex-wrap:wrap;padding:var(--space-2) var(--space-3);background:var(--sf0);
+   color:var(--muted);font-size:var(--fs-ctl);flex:none;
+ }
+ #app .fdp .fdp-summary b{color:var(--ink);font-size:var(--fs-body);font-weight:700}
+ #app .fdp .fdp-dept{margin:0;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line)}
+ #app .fdp .fdp-dept.is-focus{background:color-mix(in srgb,var(--fr-open) 42%,var(--panel))}
+ #app .fdp h3{font-weight:700;font-size:var(--fs-body);line-height:1.4;color:var(--ink);margin:0;padding:0}
+ #app .fdp .fdp-caption{gap:var(--space-2)}
+ #app .fdp .ico{color:var(--muted);width:var(--h-icon);height:var(--h-icon);flex:none}
+ #app .fdp .fdp-cost{margin-left:auto;font-size:var(--fs-ctl);color:var(--muted)}
+ #app .fdp .fdp-vacant{color:var(--warn);font-size:var(--fs-ctl)}
+ #app .fdp :is(.fdp-pair,.fdp-links){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+ #app .fdp .fdp-pair{margin-block:var(--space-1)}
+ #app .fdp .fdp-seat{
+   min-width:0;min-height:var(--h-touch);text-align:start;white-space:normal;gap:var(--space-2);
+   padding:var(--space-1) var(--space-2);border-radius:var(--r);border:0;
+   font:inherit;color:var(--ink);background:var(--panel2);cursor:pointer;
+ }
+ #app .fdp .fdp-seat:disabled{background:var(--sf0);color:var(--muted);opacity:.78;cursor:default}
+ #app .fdp .fdp-seat:not(:disabled):hover,#app .fdp .fdp-candidate:hover{background:var(--fr-hover)}
+ #app .fdp .fdp-seat.on{background:var(--fr-open);box-shadow:inset 0 0 0 1px var(--fr-chip)}
+ #app .fdp .fdp-seat.on small{color:var(--ink)}
+ #app .fdp :is(.av,.ph-w,.fdp-empty){
+   width:var(--fdp-face)!important;height:var(--fdp-face)!important;flex:none;object-fit:cover;margin:0!important;
+   border-radius:var(--r)!important;background:var(--sf0);line-height:1;
+ }
+ #app .fdp .fdp-empty{display:grid;place-items:center;color:var(--muted);font-size:var(--fs-lead)}
+ #app .fdp .fdp-who{flex:1;min-width:0;text-align:left;line-height:1.38;word-break:keep-all;overflow-wrap:anywhere;white-space:normal!important}
+ #app .fdp .fdp-who>b{color:inherit;font-size:var(--fs-body);font-weight:700}
+ #app .fdp .fdp-who>span,#app .fdp .fdp-seat small,#app .fdp .fdp-current small:first-child{display:block}
+ #app .fdp :is(.fdp-who small,.fdp-who>span,.fdp-dept p,.fdp-intro p,.fdp-opening p){
+   font-size:var(--fs-ctl);line-height:1.42;color:var(--muted);margin:0;white-space:normal;word-break:keep-all;
+ }
+ #app .fdp .fdp-links{padding:var(--space-2) var(--space-3)}
+ #app .fdp .fdp-links button{justify-content:flex-start;gap:var(--space-2)}
+ #app .fdp .fdp-links button span{margin-left:auto}
+ #app .fdp .fdp-current{padding:var(--space-2) var(--space-3);gap:var(--space-2);background:var(--sf0);flex:none}
+ #app .fdp .fdp-current>.fdp-empty{background:var(--panel2)}
+ #app .fdp .fdp-current b{margin-right:var(--space-1)}
+ #app .fdp .fdp-back{display:none!important}
+ #app .fdp :is(.fdp-table-head,.fdp-candidate){
+   display:grid;align-items:center;gap:var(--fdp-gap);padding:var(--space-2) var(--space-3);
+   grid-template-columns:var(--fdp-face) minmax(0,1fr) var(--fdp-score) var(--fdp-salary) var(--fdp-action);
+ }
+ #app .fdp .fdp-table-head{
+   flex:none;background:var(--head);font-size:var(--fs-ctl);font-weight:600;color:var(--muted);
+   padding-block:0;text-align:center;min-height:var(--h-bar);
+ }
+ #app .fdp .fdp-table-head span:first-child{grid-column:1/3;text-align:left}
+ #app .fdp .fdp-table-head button{color:inherit;background:none;min-height:var(--h-ctl);font:inherit;border:0;padding:0;cursor:pointer}
+ #app .fdp .fdp-table-head [aria-pressed=true]{color:var(--ink);font-weight:700}
+ #app .fdp .fdp-candidate{border-bottom:1px solid var(--line)}
+ #app .fdp .fdp-candidate>.btn{justify-content:center}
+ #app .fdp .fdp-skill{justify-content:center;align-items:baseline;gap:2px}
+ #app .fdp .fdp-skill .rc{min-width:0!important;width:3ch;justify-items:end}
+ #app .fdp .fdp-skill .rc:only-child{justify-items:center}
+ #app .fdp .fdp-skill .ui-delta{min-width:3.7ch!important;font-size:var(--fs-ctl)!important;padding-inline:2px!important}
+ #app .fdp .fdp-sal{text-align:center;white-space:nowrap}
+ #app .fdp.ws-own.fdp-preview{grid-template-columns:minmax(0,1fr);display:block;overflow-y:auto!important}
+ #app .fdp .fdp-opening{padding:var(--space-3);line-height:1.7}
+ #app .fdp .fdp-intro{display:grid;gap:1px;background:var(--line)}
+ #app .fdp .fdp-intro>div{
+   display:grid;grid-template-columns:9em 18em 1fr;gap:var(--space-2);align-items:center;
+   padding:var(--space-3);background:var(--panel);
+ }
+ #app .fdp .fdp-intro h3{gap:var(--space-2)}
+ #app .fdp .fdp-intro b{font-weight:500}
+ @media(max-width:1200px){
+   #app .fdp.ws-own{--fdp-gap:4px;--fdp-face:32px;--fdp-action:68px;--fdp-score:62px;--fdp-salary:70px}
+   #app .fdp .fdp-seat{gap:var(--space-1);padding-inline:var(--space-1)}
+ }
+ @media(max-width:969px){
+   #app .fdp.ws-own{grid-template-columns:minmax(0,1fr)}
+   #app .fdp:not(.fdp-detail) .fdp-candidates,#app .fdp.fdp-detail>.fdp-roster{display:none!important}
+   #app .fdp .fdp-seat.on{background:var(--panel2);box-shadow:none}
+   #app .fdp .fdp-seat.on small{color:var(--muted)}
+   #app .fdp .fdp-back{display:inline-flex!important;margin:0}
+   #app .fdp .fdp-intro>div{grid-template-columns:1fr;gap:var(--space-1)}
+ }
+ @media(max-width:570px){
+   #app .fdp.ws-own{--fdp-action:64px;--fdp-face:30px;--fdp-score:58px;--fdp-salary:56px}
+   #app .fdp :is(.fdp-table-head,.fdp-candidate,.fdp-dept,.fdp-current,.fdp-summary,.fdp-links){padding-inline:var(--space-2)}
+   #app .fdp .fdp-candidate{grid-template-rows:auto auto;row-gap:var(--space-1)}
+   #app .fdp .fdp-candidate .fdp-who{display:contents}
+   #app .fdp .fdp-candidate .fdp-who>span{grid-row:2;grid-column:2/-1}
+   #app .fdp .fdp-candidate .fdp-who>small{grid-column:2;grid-row:2}
+   #app .fdp .fdp-candidate .fdp-who>span{grid-column:3/-1;align-self:center;text-align:right}
+   #app .fdp .fdp-candidate>.btn{padding-inline:var(--space-1)!important;min-height:var(--h-compact-touch)!important}
+   #app .fdp .fdp-sal{font-size:var(--fs-ctl)}
+   #app .fdp .fdp-who>b{overflow-wrap:anywhere}
+   #app .fdp .fdp-candidates>.ui-bar{gap:var(--space-1)}
+   #app .fdp .fdp-table-head button{min-height:var(--h-compact-touch)}
+ }
+ @media(max-width:374px){
+   #app .fdp .fdp-candidates>.ui-bar .seg{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ }
+ @media(max-width:359px){
+   #app .fdp.ws-own{--fdp-face:26px;--fdp-action:58px;--fdp-score:43px;--fdp-salary:50px}
+   #app .fdp .fdp-candidate .fdp-who>small{grid-column:1/3}
+   #app .fdp .fdp-pair{gap:var(--space-1)}
+   #app .fdp .fdp-seat{gap:var(--space-1)}
+   #app .fdp .fdp-skill{flex-direction:column;align-items:center;gap:0}
+   #app .fdp .fdp-skill .rc{justify-items:center}
+   #app .fdp .fdp-skill .ui-delta{align-self:center!important}
+ }
+}

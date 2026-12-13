@@ -8,7 +8,8 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 - Build: `bash build.sh && bash build.sh --engine-out dist/engine.js`. `index.html` is a local build output and is NOT committed (owner 12-09: the 77 MB file made GitHub pushes fail). Build it before browser checks; the site deploy builds from source. When merging an older branch that still changes `index.html`, keep it deleted (`git rm --cached index.html`).
 - Site for browser checks: `node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`.
 - Static: `node tools/check-static.js`. Rules: `ONLY="<name part>" node tools/check-logic.js` (full run is slow; CI runs 32 shards balanced by `tools/data/rule-test-seconds.json`; `RULE_SHARD=i/32 RULE_SHARD_LIST=1` lists a shard).
-- New rule tests go INSIDE the template string, right before "`);\ntry{ env(T); }". Helpers: `fresh()`, `ok(cond,msg)`.
+- Local rules: `JOBS=2 ONLY="<name part>" node tools/check-logic.js` runs two local shards and prints the combined results in registration order. The default is `JOBS=1`. Use `RULE_CACHE=0` to bypass the fresh-world cache.
+- New rule tests go at the end of the `scenarios` template string. Helpers: `fresh()`, `ok(cond,msg)`.
 - Browser checks: `CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`; in a worktree symlink `tools/node_modules`. Owner PC (Windows): Playwright Chromium 1248 is installed. Scripts without an explicit path run directly; most default to `/usr/bin/chromium`, so set `CHROMIUM_EXECUTABLE_PATH=C:\Users\알랑\AppData\Local\ms-playwright\chromium_headless_shell-1248\chrome-headless-shell-win64\chrome-headless-shell.exe` (backslash path; chrome.exe with forward slashes fails with spawn UNKNOWN).
 - Refactor guard: `node tools/check-same-output.cjs` (3 seeds to 40 days after opening, ~2 min; `FULL=1` adds first season end + winter). Pure refactors must print `PASS same output`. Rewrite the baseline (`--write`, `FULL=1 ... --write`) only on a known-good tree and only for intended behavior changes. It cannot see changes that leave stored state identical in that window.
 
@@ -21,12 +22,13 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 - UI: PC has no page scroll; 390px has no horizontal overflow.
 - Patch notes (src/ui/media/75_patch_notes.js): Korean 합니다체; state what was added and how to use it, no "의견이 많았습니다/제보가 있었습니다" openers; new features only; no bug-fix lines and no minor numeric/balance tweaks (owner 11-05, 11-27); never the string "KBO". New entries go ABOVE every already-deployed entry (the popup shows entries above the last-seen one).
 
-## UI rules (owner 12-12; new/changed screens follow these, old screens get fixed in the cleanup phase)
+## UI rules (owner review of 12-12 and 12-13)
+Read [UI-FRAME.md](docs/claude/UI-FRAME.md) before changing a screen or adding a new feature. It contains the shared frame measurements, controls, rating scale, person header, and verification commands.
 1. Shell/layout decides placement and available height only; it never rewrites content meaning or visibility.
 2. Required info (conditions, units, results) stays visible in the body; add the shared help (i) button explicitly only for secondary notes. Do not rely on markHints() auto-converting .small/.muted text.
 3. Mobile omissions are opted in per item; never hide info via .small/.muted/.chipn style classes.
 4. Buttons: shared default / dense / inline sizes only; touch target set in the shared component (no .btn.small.small.small or !important height fights).
-5. Screen switch = shared underline tabs; list filters = shared select chips.
+5. Use shared filled tabs for navigation and select chips for list filters. The active tab uses a brighter surface, without an accent stripe.
 6. Cards use the shared header/body structure; spacing from 4/8/12/16px.
 7. Type sizes via --ui-heading/--ui-body/--ui-caption; state colors via --good/--warn/--bad.
 8. Tables go in one shared wrapper that owns scrolling, sticky header and optional first-column pin; no per-screen viewport math.

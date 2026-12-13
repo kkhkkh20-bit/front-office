@@ -12,7 +12,7 @@ await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByNam
 const r=await p.evaluate(async()=>{ localStorage.clear(); DEMO.on=false; newGame(4); try{ fdStart(); fdAdvance(false); let n=0; while(G.fd&&!G.fd.done&&n++<400)fdAdvance(true); }catch(e){} UI.title=false; CUR_SLOT=1; SLOT_REV=0; SLOT_NEW=true; saveNow(); render();
   const wait=ms=>new Promise(r=>setTimeout(r,ms)); let n=0; const s0=window.saveStoreAsync; window.saveStoreAsync=function(){ n++; return s0.apply(this,arguments); };
   for(let i=0;i<12;i++){ G.perfMark=i; save(); await wait(80); } await wait(4500); window.saveStoreAsync=s0;
-  const disk=unpack(sbGet(1)); const j=prepG(); const a=await packJAsync(j); const w=!!zWorker();
+  const disk=unpack(sbGet(1)); const j=prepG(); const a=(await packPartsWorker(gParts())).s; const w=!!zWorker();
   let cut=0; const c0=window.face6Cut; window.face6Cut=function(){ cut++; return c0.apply(this,arguments); };
   const q=Object.values(G.players).find(x=>x.team===G.user&&!x.foreign); for(let i=0;i<40&&!(F6IMG&&Object.values(F6IMG).some(im=>im.ok));i++){ faceSVG(q); await wait(250); }
   faceSVG(q); const c1=cut; faceSVG(q); faceSVG(q); window.face6Cut=c0;

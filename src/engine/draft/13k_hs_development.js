@@ -59,7 +59,7 @@ function hs3View(name,day=G.day){
 }
 function hs3Set(id,k){
   const J=hsDir();
-  if(!J||!hs3On()||!G.unemp)return '맡은 학교에서만 과제를 바꿀 수 있습니다.';
+  if(!J||!hs3On()||userRole()!=='hs')return '맡은 학교에서만 과제를 바꿀 수 있습니다.';
   hs3PlanMigrate();
   const V=hs3View(J.n), row=V.rows.find(x=>String(x.id)===String(id));
   if(!V.open)return '이번 육성 과제의 변경 기간이 끝났습니다.';

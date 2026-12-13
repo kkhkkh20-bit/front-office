@@ -55,7 +55,7 @@ function homeSchedPanel(){ const sg=spoilG(), SO=standOrder(), st=SO.order, rk=t
 function spoilPanel(cls,title){ return spoilG()?`<section class="hw-panel ${cls}"><header><h2>${esc(title)}</h2></header><p class="hw-hint">보던 중계를 마치면 오늘 경기 기록까지 반영해 보여 드립니다.</p>${UI.castRet&&UI.castRet.parked?'<button class="btn small" data-a="castResume">중계 이어 보기</button>':''}</section>`:''; }
 function homeLeagueTopPanel(sw){ { const sp=spoilPanel('hw-ltop','리그 부문별 1위'); if(sp)return sp; } const {y,live}=standOrder(), yy=live?G.year:y; const rows=playerRows(yy); const want=['타율','홈런','타점','안타','도루','OPS','평균자책점','승리','탈삼진','세이브','홀드','WHIP']; /* 12개 부문, 얼굴과 함께(사용자 11-07) */
   const C=leaderCats(rows,yy).filter(c=>want.includes(c[0])).map(([l,L,f,show])=>{ const x=L.length?L.reduce((a,b)=>f(b)>f(a)?b:a):null; return {l,x,v:x?(show?show(x):f(x)):null}; });
-  return `<section class="hw-panel hw-ltop"><header><h2>리그 부문별 1위 <small class="muted">${yy}</small></h2><span class="row" style="gap:4px">${sw?'<button class="tc-i" data-a="homeLg" data-v="score">스코어보드</button>':''}<button class="tc-i" data-a="go" data-v="league:rec">기록</button></span></header><div class="hw-lt">${C.map(c=>{ const t=c.x?(c.x.h.t??c.x.p.team):null; return c.x?`<button class="hw-lr${t===G.user?' own':''}" data-a="player" data-v="${c.x.p.id}"><span class="hw-lr-f">${avImg(c.x.p)}</span><i>${c.l==='평균자책점'?'평균자책':c.l}</i><b>${esc(c.x.p.name)}</b>${t!=null?badge(t,14):''}<em class="num">${c.v}</em></button>`:`<div class="hw-lr"><i>${c.l}</i><b class="muted">기록 없음</b></div>`; }).join('')}</div></section>`; }
+  return `<section class="hw-panel hw-ltop"><header><h2>리그 부문별 1위 <small class="muted">${yy}</small></h2><span class="row" style="gap:4px">${sw?'<button class="tc-i" data-a="homeLg" data-v="score">스코어보드</button>':''}<button class="tc-i" data-a="go" data-v="league:rec">기록</button></span></header><div class="hw-lt${C.some(c=>c.x&&String(c.x.p.name).length>5)?' hw-lt-long':''}">${C.map(c=>{ const t=c.x?(c.x.h.t??c.x.p.team):null; return c.x?`<button class="hw-lr${t===G.user?' own':''}" data-a="player" data-v="${c.x.p.id}"><span class="hw-lr-f">${avImg(c.x.p)}</span><i>${c.l==='평균자책점'?'평균자책':c.l}</i><b>${esc(c.x.p.name)}</b>${t!=null?badge(t,14):''}<em class="num">${c.v}</em></button>`:`<div class="hw-lr"><i>${c.l}</i><b class="muted">기록 없음</b></div>`; }).join('')}</div></section>`; }
 /* 우리 팀 선수: 부문별 팀 1위(리그 화면과 같은 기준) */
 function homeLeadersPanel(){ { const sp=spoilPanel('hw-leaders','우리 팀 선수'); if(sp)return sp; } const {y,live}=standOrder(), yy=live?G.year:y; const mine=playerRowsT(yy,G.user), B=mine.filter(x=>!x.p.isP), P=mine.filter(x=>x.p.isP);
   return `<section class="hw-panel hw-leaders"><header><h2>우리 팀 선수 <small class="muted">${yy}</small></h2><button class="tc-i" data-a="recGo" data-v="bat:ops">기록</button></header><div class="fx-pls">${fxStar('최다 홈런',fxTop(B,x=>x.h.hr),x=>x.h.hr+'홈런')}${fxStar('타자 최고 WAR',fxTop(B,x=>x.w),x=>'WAR '+x.w.toFixed(1))}${fxStar('최다 승리',fxTop(P,x=>x.h.w||0),x=>(x.h.w||0)+'승')}${fxStar('투수 최고 WAR',fxTop(P,x=>x.w),x=>'WAR '+x.w.toFixed(1))}${fxStar('최다 안타',fxTop(B,x=>x.h.h||0),x=>(x.h.h||0)+'안타')}${fxStar('최다 탈삼진',fxTop(P,x=>x.h.so||0),x=>(x.h.so||0)+'탈삼진')}</div></section>`; }
@@ -75,13 +75,13 @@ function homeMatchPanel(){const ps=psMainCard(true);if(ps)return ps;const n=next
 function homeSpDuel(n){ const guess=tid=>{ const d=depth(tid), rest=p=>p.lastStart==null?99:n.d-p.lastStart; return [...d.sp].filter(healthy).sort((a,b)=>(rest(b)>=4)-(rest(a)>=4)||spV(b)-spV(a))[0]||null; }; /* 예상 로테이션이 없을 때(포스트시즌 등): 충분히 쉰 선발 중 가장 강한 투수(사용자 11-07) */
   const sp=tid=>{ try{ return (projStarters(tid,4).find(g=>g.d===n.d)||{}).sp||guess(tid); }catch(e){ try{ return guess(tid); }catch(e2){ return null; } } }; const a=sp(G.user), b=sp(n.op); if(!a&&!b)return '';
   /* 선발 맞대결: 얼굴을 크게, 구단 엠블럼은 얼굴 모서리에, 능력은 얼굴 위 숫자. 구단 이름 줄은 엠블럼이 대신한다(사용자 11-06: 휴대폰에서 글자가 많았다) */
-  const c=(p,tid)=>p?`<button class="hw-sp" data-a="player" data-v="${p.id}" aria-label="${esc(tshort(tid))} 선발 예정 ${esc(p.name)} 능력 ${dv(ovr(p))}"><span class="hw-sp-face">${avImg(p,true)}<i class="hw-sp-bd">${badge(tid,22)}</i><em class="num">${dv(ovr(p))}</em></span><b>${esc(p.name)}</b></button>`:`<div class="hw-sp none"><span class="hw-sp-face">${badge(tid,40)}</span><b>선발 미정</b></div>`;
+  const c=(p,tid)=>p?`<button class="hw-sp" data-a="player" data-v="${p.id}" aria-label="${esc(tshort(tid))} 선발 예정 ${esc(p.name)} 능력 ${dvSeen(p)}"><span class="hw-sp-face">${avImg(p,true)}<i class="hw-sp-bd">${badge(tid,22)}</i><em class="num">${dvSeen(p)}</em></span><b>${esc(p.name)}</b></button>`:`<div class="hw-sp none"><span class="hw-sp-face">${badge(tid,40)}</span><b>선발 미정</b></div>`;
   /* owner 12-12: each side is a team block (logo, rank, record, home/away) with the starter's recorded season line, last 3 starts and rest days; head-to-head and last-5 form below. Every number comes from recorded games; hidden while a broadcast result is still unseen */
   const hide=typeof spoilG==='function'&&spoilG(), so=standOrder(), live=so.live&&!hide, rec=tid=>(G.sea&&G.sea.rec&&G.sea.rec[tid])||null;
   const head=(tid,home)=>{ const r=live?rec(tid):null, rk=live?stRank(so.order,tid):0; return `<div class="hw-sx-tm">${badge(tid,20)}<b>${esc(tnick(tid))}</b><small class="${home?'h':''}">${home?'홈':'원정'}</small>${r&&r.w+r.l+(r.t||0)?`<em>${rk?rk+'위 · ':''}${r.w}-${r.l}${r.t?'-'+r.t:''}</em>`:''}</div>`; };
   const starts=p=>{ const out=[]; for(let i=G.games.length-1;i>=0&&out.length<3;i--){ const bx=G.games[i]&&G.games[i].box; if(!bx)continue; for(const sd of ['h','a']){ const q=bx[sd]&&(bx[sd].pit||[])[0]; if(q&&q.id===p.id){ out.push(q); break; } } } return out; };
   const stat=(p,tid)=>{ if(!p||hide)return ''; const h=G.sea&&G.sea.y===G.year?seasonTotalT(p,G.year,'1군',tid):null, R=h&&h.outs?pRate(h):null, rest=p.lastStart!=null&&n.d>p.lastStart?n.d-p.lastStart-1:null, L=starts(p);
-    return `<dl class="hw-sx-st"><div><dt>${p.th==='좌'?'좌투':'우투'}</dt><dd>${R?`${h.w||0}승 ${h.l||0}패 · ERA ${R.era.toFixed(2)}`:'올 시즌 등판 없음'}</dd></div>${R?`<div><dt>${ipStr(h.outs)}이닝</dt><dd>WHIP ${R.whip.toFixed(2)} · K/9 ${R.k9.toFixed(1)}</dd></div>`:''}${L.length?`<div class="l3"><dt>최근</dt><dd>${L.map(q=>`<span>${ipStr(q.outs||0)}이닝 ${q.r??q.er??0}실점</span>`).join('')}</dd></div>`:''}${rest!=null?`<div><dt>휴식</dt><dd>${rest}일</dd></div>`:''}</dl>`; };
+    return `<dl class="hw-sx-st"><div><dt>${p.th==='좌'?'좌투':'우투'}</dt><dd>${R?`<span>${h.w||0}승 ${h.l||0}패</span><i class="sep"> · </i><span>ERA ${R.era.toFixed(2)}</span>`:'올 시즌 등판 없음'}</dd></div>${R?`<div><dt>${ipStr(h.outs)}이닝</dt><dd><span>WHIP ${R.whip.toFixed(2)}</span><i class="sep"> · </i><span>K/9 ${R.k9.toFixed(1)}</span></dd></div>`:''}${L.length?`<div class="l3"><dt>최근</dt><dd>${L.map(q=>`<span>${ipStr(q.outs||0)}이닝 ${q.r??q.er??0}실점</span>`).join('')}</dd></div>`:''}${rest!=null?`<div><dt>휴식</dt><dd>${rest}일</dd></div>`:''}</dl>`; };
   const side=(p,tid,home)=>`<div class="hw-sx">${head(tid,home)}${c(p,tid)}${stat(p,tid)}</div>`;
   const H=live?tlOf(G.user).filter(x=>x[4]===n.op):[], hw=H.filter(x=>x[0]>0).length, hl=H.filter(x=>x[0]<0).length, ht=H.length-hw-hl;
   const F=tid=>{ const L=tlOf(tid).slice(-5); return L.length?`<span>${badge(tid,14)}${fxForm(L)}</span>`:''; };
@@ -94,12 +94,37 @@ function homeRosterPanel(){ const P=playersOf(G.user), g=p=>p.isP?'투수':p.pos
   return `<section class="hw-panel hw-roster"><header><h2>선수단 현황</h2><button class="tc-i" data-a="tab" data-v="roster">선수단</button></header><div class="hw-rs"><dl><dt class="hd">${entryOn()?'1군':'1군 후보'} <b>${one.length}명</b></dt>${cnt(one,'one')}</dl><dl><dt class="hd">2군 <b>${two.length}명</b></dt>${cnt(two,'two')}</dl><dl><dt class="hd">주요 상태</dt><div><dt>부상</dt><dd class="${inj?'bad':''}">${inj}명</dd></div><div><dt>군 복무</dt><dd>${mil}명</dd></div><div><dt>외국인</dt><dd>${fr}명</dd></div><div><dt>분위기</dt><dd>${chemLine(G.user)}</dd></div></dl></div></section>`; }
 
 /* 첫 30분 체크리스트(플레이테스트 4 #13): 취임 첫해 개막 전까지 홈 맨 앞에 해야 할 일과 진행 상황을 한눈에. 비서 업무 안내와 같은 기준으로 체크한다 */
-function homeStartPanel(){ if(!guideOn())return ''; const L=guideItems(); if(!L.length)return '';
+/* No glyph baseline. Tick bounds and circle share the exact same centre. */
+function homeTaskMark(ok=false){
+  return `<svg class="hw-ck-m${ok?' is-done':''}" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.5" fill="${ok?'currentColor':'none'}"/>${ok?'<path d="M5 10l3.5 3.5L15 6.5" stroke="var(--bg)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':''}</svg>`;
+}
+function homeWinPanel(L=guideItems()){
+  const eligible=L.filter(x=>!x.na), n=eligible.filter(x=>x.ok).length;
+  if(n===eligible.length)return '';
+  const fold=!!G.cfg?.winFold, all=UI.winAll===G.tut.win, active=L.filter(x=>x.actionable);
+  const row=x=>{
+    const act=x.actionable&&!fold, first=x===active[0], hand=x.dAct||x.deleg?.length;
+    const hint=act&&hand?(x.dAct?'운영팀이 다른 구단과 같은 기준으로 보류 명단을 정리합니다.':x.deleg.map(k=>(AUTO_WHO[k]||'비서')+' · '+(AUTO_AREAS.find(a=>a[0]===k)?.[1]||k)).join(' / ')):'';
+    return `<li class="hw-wn-${x.st}${first?' now':''}" data-task="${esc(x.k)}">
+      ${homeTaskMark(x.ok&&!x.na)}
+      <div class="hw-wn-t"><b>${esc(x.t)}</b>${all?`<span class="hw-wn-st">${esc(x.status)}</span>`:''}${x.prog?`<span class="hw-wn-dl">${esc(x.prog)}</span>`:''}</div>
+      ${act?`<span class="hw-wn-b"><button class="btn small" data-a="guideGo" data-v="${esc(x.k)}" aria-label="${esc(x.t)} 하기">하기</button>${hand?`<button class="btn small" data-a="guideDeleg" data-v="${esc(x.k)}" aria-label="${esc(x.t)} 직원에게 맡기기" title="${esc(hint)}">직원에게 맡기기</button>`:''}</span>`:''}
+      ${act&&first&&!all&&x.why?`<p class="hw-ck-why">${esc(x.why)}</p>`:''}</li>`;
+  };
+  const list=all?L:active, soon=L.filter(x=>x.st==='upcoming').sort((a,b)=>a.start-b.start)[0];
+  const empty=`<div class="hw-wn-empty"><b>지금 처리할 일이 없습니다.</b>${soon&&!fold?`<span>다음 일정은 ${dmd(soon.start)}에 열립니다.</span>`:''}</div>`;
+  return `<section class="hw-panel hw-start hw-win${fold?' fold':''}${all?' win-all':''}"><header><h2>첫 겨울 할 일 <small class="muted">${n}/${eligible.length}</small></h2>
+    <span class="hw-wn-tools"><button class="tc-i" data-a="winAll" data-v="${all?'0':'1'}" aria-pressed="${all}">${all?'할 일만':'전체 보기'}</button>
+    <button class="tc-i" data-a="winFold" data-v="${fold?'0':'1'}" aria-expanded="${!fold}">${fold?'펼치기':'접기'}</button>
+    <button class="tc-i" data-a="guideOff" data-v="1" title="설정에서 다시 켤 수 있습니다">숨기기</button></span></header>
+    ${list.length?`<ol class="hw-ck hw-wn">${list.map(row).join('')}</ol>`:empty}</section>`;
+}
+function homeStartPanel(winter){ if(!guideOn())return ''; if(guidePhase()==='win')return homeWinPanel(winter); const L=guideItems(); if(!L.length)return '';
   const n=L.filter(x=>x.ok).length; if(n===L.length)return ''; const done=L.filter(x=>x.ok), todo=L.filter(x=>!x.ok), ph=guidePhase()||'pre';
   /* 이번 시즌 할 일(UI 3단계 3-7, 사용자 11-17 첫 시즌 안내): 단계마다 할 일. 지금 할 일 하나만 '왜'와 '비서에게 맡기기'를 펼치고, 나머지는 한 줄, 끝낸 일은 한 줄로 접어 카드가 잘리지 않게 */
-  const row=(x,i)=>`<li${i===0?' class="now"':''}><span class="hw-ck-m" aria-hidden="true"></span><b>${esc(x.t)}</b>${x.prog?`<small>${esc(x.prog)}</small>`:''}${x.go?`<button class="btn small" data-a="guideGo" data-v="${esc(x.k)}">하기</button>`:''}${i===0&&x.why?`<p class="hw-ck-why">${esc(x.why)}</p>`:''}${i===0&&x.deleg&&x.deleg.length?`<button class="btn small hw-ck-deleg" data-a="guideDeleg" data-v="${esc(x.k)}" title="${esc(x.deleg.map(k=>(AUTO_WHO[k]||'비서')+': '+((AUTO_AREAS.find(a=>a[0]===k)||[])[1]||k)).join(' · '))}">비서에게 맡기기</button>`:''}</li>`;
+  const row=(x,i)=>`<li${i===0?' class="now"':''}>${homeTaskMark()}<b>${esc(x.t)}</b>${x.prog?`<small>${esc(x.prog)}</small>`:''}${x.go?`<button class="btn small" data-a="guideGo" data-v="${esc(x.k)}">하기</button>`:''}${i===0&&x.why?`<p class="hw-ck-why">${esc(x.why)}</p>`:''}${i===0&&x.deleg&&x.deleg.length?`<button class="btn small hw-ck-deleg" data-a="guideDeleg" data-v="${esc(x.k)}" title="${esc(x.deleg.map(k=>(AUTO_WHO[k]||'비서')+': '+((AUTO_AREAS.find(a=>a[0]===k)||[])[1]||k)).join(' · '))}">비서에게 맡기기</button>`:''}</li>`;
   const foot=ph==='win'?'첫 시즌 전 겨울 일입니다. 스프링캠프 전까지 차례로 하면 됩니다.':ph==='pre'?`개막(${dmd(G.cal.open)}) 전까지 끝내면 됩니다.`:ph==='season'?'마감이 지나면 저절로 지워집니다.':ph==='post'?'포스트시즌이 끝나면 스토브리그 할 일이 나옵니다.':'첫 스토브리그가 끝나면 이 카드는 사라집니다.';
-  return `<section class="hw-panel hw-start"><header><h2>이번 시즌 할 일 <small class="muted">${GUIDE_PH[ph]||''} · ${n}/${L.length}</small></h2><span class="row" style="gap:4px">${guideEasy()?'':'<button class="tc-i hw-easy-b" data-a="easyMode" data-v="1" title="연봉·재계약·일상 결정·감독 요청·스카우트 배치·받은 트레이드 제안·코치 빈자리 보강을 비서와 팀장에게 맡깁니다. 드래프트·FA·외국인 영입·트레이드 협상은 계속 단장이 합니다.">쉬운 진행</button>'}<button class="tc-i" data-a="guideOff" data-v="1" title="설정에서 다시 켤 수 있습니다">숨기기</button></span></header><ol class="hw-ck">${todo.map(row).join('')}${done.length?`<li class="ok hw-ck-done"><span class="hw-ck-m" aria-hidden="true">✓</span><b>${done.map(x=>esc(x.t)).join(' · ')}</b></li>`:''}</ol>${guideEasyLine()}<p class="small muted">${foot}</p></section>`; }
+  return `<section class="hw-panel hw-start"><header><h2>이번 시즌 할 일 <small class="muted">${GUIDE_PH[ph]||''} · ${n}/${L.length}</small></h2><span class="row" style="gap:4px">${guideEasy()?'':'<button class="tc-i hw-easy-b" data-a="easyMode" data-v="1" title="연봉·재계약·일상 결정·감독 요청·스카우트 배치·받은 트레이드 제안·코치 빈자리 보강을 비서와 팀장에게 맡깁니다. 드래프트·FA·외국인 영입·트레이드 협상은 계속 단장이 합니다.">쉬운 진행</button>'}<button class="tc-i" data-a="guideOff" data-v="1" title="설정에서 다시 켤 수 있습니다">숨기기</button></span></header><ol class="hw-ck">${todo.map(row).join('')}${done.length?`<li class="ok hw-ck-done">${homeTaskMark(true)}<b>${done.map(x=>esc(x.t)).join(' · ')}</b></li>`:''}</ol>${guideEasyLine()}<p class="small muted">${foot}</p></section>`; }
 /* league scoreboard on home (owner-approved cafe request 12-10): every game of one day with score and state, a day stepper, attendance under the games
    that have a saved per-game record (ours: G.games att/cap/so; other clubs keep only season totals), and the home average attendance ranking from the
    real season totals (fanSeasonRows, same source as 리그 > 관중·팬 현황). Read only, no RNG. */
@@ -116,7 +141,7 @@ function homeScorePanel(sw){ { const sp=spoilPanel('hw-score','리그 스코어�
   const step=`<div class="hw-sb-day"><button class="tc-i" data-a="homeSbd" data-v="${di>0?D[di-1]:''}" ${di>0?'':'disabled'} aria-label="이전 경기일">‹</button><b>${d!=null?md(d):'일정 없음'}${d===G.day?' · 오늘':''}</b><button class="tc-i" data-a="homeSbd" data-v="${di>=0&&di<D.length-1?D[di+1]:''}" ${di>=0&&di<D.length-1?'':'disabled'} aria-label="다음 경기일">›</button></div>`;
   let R=[]; try{ const F=fanSeasonRows(); R=G.teams.map(t=>({id:t.id,v:F[t.id]&&F[t.id].g?F[t.id].att/F[t.id].g:null})).filter(x=>Number.isFinite(x.v)).sort((a,b)=>b.v-a.v); }catch(e){}
   const top=R.slice(0,5), mi=R.findIndex(x=>x.id===me); if(mi>=5)top.push(R[mi]);
-  const rank=top.length?`<div class="hw-sb-rk"><h3>홈 평균 관중 <small class="muted">${G.year} 정규시즌</small></h3>${top.map(x=>`<div class="${x.id===me?'me':''}"><i>${R.indexOf(x)+1}</i>${badge(x.id,14)}<b>${esc(tnick(x.id))}</b><em>${fmt(x.v)}명</em></div>`).join('')}<button class="btn small" data-a="go" data-v="league:fanrank">관중·팬 현황 ›</button></div>`:'';
+  const rank=top.length?`<div class="hw-sb-rk"><h3>홈 평균 관중 <small class="muted">${G.year} 정규시즌</small></h3>${top.map(x=>`<div class="${x.id===me?'me':''}"><i>${R.indexOf(x)+1}</i>${badge(x.id,14)}<b>${esc(tnick(x.id))}</b><em>${fmt(x.v)}명</em></div>`).join('')}${(()=>{ let f=''; try{ f=fan30Txt(); }catch(e){} return `<button class="btn small" data-a="go" data-v="league:fanrank"${f?` title="우리 구단 활동 팬 최근 변화 (관중·팬 현황 › 최근 30일)"`:''}>관중·팬 현황${f?` · ${f}`:''} ›</button>`; })()}</div>`:'';
   return `<section class="hw-panel hw-score"><header><h2>리그 스코어보드</h2>${sw?'<button class="tc-i" data-a="homeLg" data-v="ltop">부문별 1위</button>':''}</header>${step}<div class="hw-sb-l">${L.length?L.map(row).join(''):'<p class="hw-hint">이날은 경기가 없습니다.</p>'}</div>${rank}</section>`; }
 /* Recent champions (owner 12-11): last 5 Korean Series winners, newest first, as a one-line footer of the standings card (keeps the PC 3x2 grid).
    The year opens that postseason bracket, or the champions history when the bracket was not kept. Read-only. */
@@ -130,11 +155,19 @@ function homeWorkspace(){
      Alerts (decisions, injuries, FA-to-be) live in the strip above the grid. Budget and roster counts left home: the header budget chip, 재정 and 선수단 show them (audit C4). */
   const device=innerWidth>=1100?'desktop':innerWidth>=700?'tablet':'mobile', cols=device==='desktop'?3:device==='tablet'?2:1, view='overview';
   UI.homeCards=[];UI.homePage=0;UI.homeFocus=null;
-  const cards=spoilStand(()=>{ const guide=homeStartPanel(), first=guide||homeLeadersPanel(), match=homeMatchPanel(), L=psMainData()?[match,first]:[first,match];
+  let summary='';
+  const cards=spoilStand(()=>{
+    const winter=guideOn()&&guidePhase()==='win'?guideItems():undefined;
+    let guide=homeStartPanel(winter);
+    /* Keep the full grid when there is no work. The compact summary can still open every date. */
+    if(device==='desktop'&&winter&&UI.winAll!==G.tut.win&&!winter.some(x=>x.actionable)){
+      summary=guide; guide='';
+    }
+    const first=guide||homeLeadersPanel(), match=homeMatchPanel(), L=psMainData()?[match,first]:[first,match];
     L.push(homeWithChamps(homeStandingPanel()),homeSchedPanel(),homeNewsPanel()); if(device==='desktop')L.push(UI.homeLg==='ltop'?homeLeagueTopPanel(true):homeScorePanel(true)); else L.push(homeScorePanel(),homeLeagueTopPanel()); if(guide&&device!=='desktop')L.push(homeLeadersPanel()); return L; }).filter(Boolean);
   const dec=typeof decStrip==='function'?decStrip():''; /* owner 12-08: 먼저 처리할 결정 (07_home_decisions), now with injury / FA alerts */
   const scn=typeof scnStrip==='function'?scnStrip():''; /* scenarios 12-12: goal strip */
-  return `<div class="home-workspace hw-clean${dec?' has-dec':''}${scn?' has-scn':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${scn}${dec}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
+  return `<div class="home-workspace hw-clean${dec?' has-dec':''}${scn?' has-scn':''}" data-view="${view}" data-device="${device}" data-columns="${cols}" data-rows="${device==='desktop'?2:'list'}">${scn}${dec}${summary}<div class="home-priority home-dashboard home-grid">${cards.join('')}</div></div>`;
 }
 /* 홈 리그 순위 칸(PC)이 줄을 다 담지 못하면 아래 순위부터 줄인다(우리 구단 줄은 남긴다). 전체는 칸 머리의 '전체'(UI 3단계 3-4: 앞 N줄 + 전체 보기) */
 function homeStandFit(){ if(typeof document==='undefined')return; const s=document.querySelector('#app .home-workspace .hw-stand'); if(!s)return; const rows=[...s.querySelectorAll('tbody tr')]; rows.forEach(r=>r.classList.remove('hw-cut')); if(innerWidth<1100)return;

@@ -7,6 +7,9 @@ function toolLv(v){ return (TOOL_LV.find(t=>v>=t[0])||TOOL_LV[TOOL_LV.length-1])
    95 MLB MVP · 90 MLB all-star · 85 MLB regular · 80 MLB challenger (domestic once in ~20 years) · 70 domestic top · 65 elite · 60 upper · 55 solid regular · 50 regular · 46 rotation/platoon · 40 bench · 33 1군/2군 edge */
 const CUR_TIERS=[[79,'메이저 MVP급'],[76,'메이저 올스타급'],[73,'메이저 주전급'],[70.2,'메이저 도전급 · 국내 역대급'],[62,'국내 최정상급'],[59.2,'특급'],[56.25,'상급 주전'],[52.75,'확실한 주전'],[49,'주전'],[47,'로테이션 · 플래툰'],[44,'1군 후보'],[39.5,'1군과 2군 경계'],[35.5,'2군 주전'],[-99,'육성 단계']];
 function curBand(c){ for(const [v,t] of CUR_TIERS)if(c>=v)return t; return '육성 단계'; }
+/* owner 12-12: the one shared evaluation text. Number on the user's display scale (dv: 100-point absolute, or the 20-80 setting from the same function) plus the shared band.
+   Every scout-style text (MLB scouts, tryout estimates) uses this; no per-league relative grade. Display only */
+function absEvalTxt(c){ return `${dv20()?'20-80':'100점'} ${dv(Math.round(c*10)/10)} · ${curBand(c)}`; }
 let _pjC={};
 function projFit(isP){ const key=G.year+':'+Math.floor(G.day/14)+':'+(isP?1:0); if(_pjC.g===G&&_pjC[key]!==undefined)return _pjC[key]; /* 다른 세이브면 같은 날짜라도 다시 계산(검수 11-06) */
   const fit=y=>{ const X=[],Y=[]; for(const p of Object.values(G.players)){ if(p.team==null||!!p.isP!==!!isP)continue; const h=seasonTotal(p,y,'1군'); if(!h)continue;
@@ -76,6 +79,7 @@ function curExplain(p,rp){ rp=rp||scoutReport(p); const fsx=p.foreign&&p.team==n
   if(top.length)L.push(`강점: ${top.map(t=>`${TOOLK[t.k]} ${dvG(t.cur,rp.exact)}(${toolLv(t.cur)})`).join(', ')}. ${GOOD[top[0].k]||''}`);
   else if(ts.length)L.push(`뚜렷한 강점은 없습니다. 가장 나은 툴은 ${TOOLK[ts[0].k]} ${dvG(ts[0].cur,rp.exact)}(${toolLv(ts[0].cur)})입니다.`);
   if(low.length)L.push(`약점: ${low.map(t=>`${TOOLK[t.k]} ${dvG(t.cur,rp.exact)}(${toolLv(t.cur)})`).join(', ')}. ${BAD[low[0].k]||''}`); }
+  if(!soft){ const t=pfamTxt(p,sd); if(t)L.push(t); } /* ratings-1213: pitch-type matchups (48r) */
   const pj=projKBO(p,c,sd); if(pj)L.push(`올해 리그 예상: ${pj.txt}${soft?'':`, 가운데 ${pj.mid}`}. ${pj.y}시즌 1군 ${pj.n}명의 실제 기록에서 같은 능력대 선수들이 낸 범위${sd?'에 평가 오차를 더한 폭':''}입니다.`);
   if(p.team!==G.user){ try{ const k=p.isP?(isSPr(p)?'SP':'RP'):pSlot(p); const d=depth(G.user); const mine=k==='SP'?d.sp:k==='RP'?d.pen.slice(0,4):[d.ln[k]].filter(Boolean); const w=mine.filter(Boolean).sort((a,b)=>ovr(a)-ovr(b))[0];
       if(w){ const df=dvG(c,rp.exact)-dvo(w); /* 화면에 보이는 점수(100점 척도)끼리 뺀다 */ const who=`우리 ${SLOTK[k]||posLabel(p)} ${k==='SP'||k==='RP'?'가장 약한 투수':'주전'} ${w.name}`;

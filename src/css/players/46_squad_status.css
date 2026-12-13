@@ -11,7 +11,7 @@
 .sqp-t td{text-align:center}.sqp-t td:first-child,.sqp-t th:first-child{text-align:left}
 .sqp-sub{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .sqp-g{font-size:13px}
-.sqb{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
+
 .sqb>.card,.sqb-col>.card{margin:0;min-width:0}.sqb-col{display:grid;gap:12px;min-width:0}
 .sqb h3{font-size:16px;margin:0 0 8px}.sqb h4{font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
 .sqb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.sqb-two h4{margin-top:4px}
@@ -25,7 +25,7 @@
 .sqb-menu>summary{font-size:13px}
 .sqb-grp li{font-size:13px}
 .sqb-act .sqb-menu>ul{left:0;right:auto}
-@media(max-width:600px){.sqb{grid-template-columns:minmax(0,1fr)}.sqb-col{display:contents}.sqb-sat{order:1}.sqb-plan{order:2}.sqb-rel{order:3}.sqb-pow{order:4}.sqb-menu>ul,.sqb-act .sqb-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}.sqb-ag .sqb-menu{flex-basis:100%}}
+@media(max-width:600px){.sqb-menu>ul,.sqb-act .sqb-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}.sqb-ag .sqb-menu{flex-basis:100%}}
 .sqp-sort.on::after{content:" ▼";font-size:12px}.sqp-sort.on.up::after{content:" ▲"}
 
 /* owner 12-05: column widths no longer shift with the sort column (the ▼ mark widened whichever header was sorted) */

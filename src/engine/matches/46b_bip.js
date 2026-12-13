@@ -11,7 +11,7 @@ function bipMix(b,p){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0); const gb=clamp(.
   const fa=Math.max(.1,1-gb-ld), pu=fa*clamp(.24-(pw-.5)*.10+hn('bpu',b.id)*.03,.1,.36); return {GB:gb,LD:ld,FB:fa-pu,PU:pu}; }
 function bipSide(b,p){ return b.bt==='양'?(p.th==='좌'?'R':'L'):(b.bt==='좌'?'L':'R'); }
 function bipDir(b,preference=0){
-  const pw=cc(b.r.pow,0), h=hn('pull',b.id), shift=preference*.07;
+  const pw=cc(b.r.pow,0), h=pullOf(b), shift=preference*.07;
   const pull=clamp(.40+(pw-.5)*.18+h*.05,.28,.56)+shift;
   const oppo=clamp(.25-(pw-.5)*.08-h*.03,.14,.33)-shift;
   const x=R();
@@ -61,13 +61,13 @@ function bipResolve(b,p,babip,qb,qp,fs){
     return rec.res;
   }
   if(WORLD_BUILD>0)return o;
-  const preference=batterSprayPreference(hn('pull',b.id));
+  const preference=batterSprayPreference(pullOf(b));
   if(!preference)return o;
   // Keep the legacy draw count even when the new direction changes the hit result.
   return withRng(rngHash('bip-preference',BIP_X,b.id,p.id),()=>bipResolve0(b,p,babip,qb,qp,fs,preference));
 }
 function bipResolve0(b,p,babip,qb,qp,fs,preference=0){ const M=bipMix(b,p); let x=R(), t='PU'; BIP_X=x; for(const k of ['GB','LD','FB','PU']){ x-=M[k]; if(x<=0){ t=k; break; } }
-  const side=bipSide(b,p), pos=bipPos(t,bipDir(b,preference),side), f=fielderAt(fs,pos); const base=ERRN[pos]||DEF0; const fv=f?rngV(f,pos):base; /* 수비 범위(투수는 견제·수비, 48_sim_traits rngV) */
+  const side=bipSide(b,p), pos=bipPos(t,bipDir(b,preference),side), f=fielderAt(fs,pos); const base=ERRN[pos]||DEF0; const fv=f?rngV(f,pos)+(t==='LD'&&pos!=='P'?reaOff(f):0):base; /* ratings-1213: line drives read reaction (48r) */ /* 수비 범위(투수는 견제·수비, 48_sim_traits rngV) */
   const norm=M.GB*BIP_TF.GB+M.LD*BIP_TF.LD+M.FB*BIP_TF.FB+M.PU*BIP_TF.PU; const ff=clamp(1-(fv-base)*BIP_FK[t],.7,1.35);
   const ph=clamp(babip*BIP_TF[t]/norm*ff*BIP_K,0,.95); LBIP={t,pos,side,fid:f?f.id:null};
   if(R()>=ph)return 'OUT';

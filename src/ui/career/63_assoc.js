@@ -63,13 +63,13 @@ function expNextTxt(){ const E=G.exp||{}, pace=expPace();
     +(S.lastVote?` · ${S.lastVote.y}년 ${esc(S.lastVote.city)} 창단안 부결${tal(V)}`:''); }
 /* 12-07 manual pace: pick a city (score >= EXP_MIN) and a join season */
 function expManPanel(){ if(expPace()!=='manual')return ''; const E=G.exp||{};
-  if(E.stage==='approved'&&E.man){ const can=!(E.ay===G.year&&G.day>=dnum(G.year,11,20)); return `<div class="exp-man"><p class="small">${esc(E.city)} 창단 계획 · ${E.ay}년 11월 20일 특별지명 · ${E.ay+1}시즌 1군 진입</p>${can?'<button class="btn small" data-a="expManX">창단 계획 취소</button>':''}</div>`; }
+  if(E.stage==='approved'&&E.man){ const can=E.pre==null&&!(E.ay===G.year&&G.day>=dnum(G.year,11,20)); /* 12-12: a club founded after the Korean Series cannot be undone */ return `<div class="exp-man"><p class="small">${esc(E.city)} 창단 계획 · ${E.ay}년 한국시리즈 다음 날 단장 부임 · 11월 20일 특별지명 · ${E.ay+1}시즌 1군 진입</p>${can?'<button class="btn small" data-a="expManX">창단 계획 취소</button>':''}</div>`; }
   const w=expManWhy(); if(w)return `<p class="small muted">${esc(w)}</p>`;
   const L=expManCands(), Y=expManYears(); UI.expMC=L.some(x=>x.city===UI.expMC)?UI.expMC:(L[0]&&L[0].city); UI.expMY=Y.includes(UI.expMY)?UI.expMY:Y[0];
   if(!L.length)return `<p class="small muted">후보 점수 ${EXP_MIN}점 이상인 도시가 없습니다.</p>`;
   return `<div class="exp-man"><div class="chips">${L.slice(0,8).map(x=>`<button data-a="expMC" data-v="${esc(x.city)}" class="${UI.expMC===x.city?'on':''}">${esc(x.city)} ${x.score.toFixed(1)}</button>`).join('')}</div>
     <div class="chips">${Y.map(y=>`<button data-a="expMY" data-v="${y}" class="${UI.expMY===y?'on':''}">${y}시즌 1군</button>`).join('')}</div>
-    <button class="btn primary small" data-a="expManGo">${esc(UI.expMC)} 창단 확정</button> <span class="small muted">특별지명은 1군 진입 전해 11월 20일. 한 해에 한 구단까지.</span></div>`; }
+    <button class="btn primary small" data-a="expManGo">${esc(UI.expMC)} 창단 확정</button> <span class="small muted">단장은 1군 진입 전해 한국시리즈 다음 날 부임하고, 특별지명은 11월 20일입니다. 한 해에 한 구단까지.</span></div>`; }
 Object.assign(A,{ expMC(v){ UI.expMC=v; render(); }, expMY(v){ UI.expMY=+v; render(); },
   expManGo(){ toast(expManGo(UI.expMC,UI.expMY)); save(); render(); }, expManX(){ toast(expManCancel()); save(); render(); },
   expPace(v){ toast(expPaceSet(v)); save(); render(); }, sexp(v){ UI.expPace=EXP_PACE[v]?v:'base'; render(); } });

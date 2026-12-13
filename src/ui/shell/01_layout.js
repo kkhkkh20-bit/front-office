@@ -7,20 +7,80 @@ function fullOn(){ return typeof document!=='undefined'&&!!(document.fullscreenE
 /* 전체 화면·주소창 숨기기 칸(카페 부올 11-19 '모바일 크롬 상단 주소창'): 휴대폰 위 줄에는 전체 화면 단추가 없어(699px 이하 숨김) 설정 › 표시와 전체 메뉴에 둔다.
    홈 화면에 추가하면(사이트판 manifest, display:standalone) 주소창 없이 열린다. 이미 그렇게 열었으면 그 사실만 알린다 */
 function appAlone(){ try{ return !!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }catch(e){ return false; } }
+/* Device display preference. Apply before the first menu and leave the
+   current page, open sheets, focus and scroll positions in place. */
+const FO_SKIN_KEY='fronttime-ui-skin';
+const FO_SKINS=[['base','블루'],['charcoal','차콜'],['classic','클래식'],['burgundy','버건디'],['gold','골드']];
+function foSkinKey(value){return FO_SKINS.some(([key])=>key===value)?value:'base';}
+function foSkin(){
+  return foSkinKey(typeof document!=='undefined'?document.documentElement.dataset.foSkin:null);
+}
+let foSkinLocalOnly=false;
+function foSkinStatus(){return foSkinLocalOnly?'지금 열린 창에만 적용':'이 기기에 저장';}
+function foApplySkin(value,sessionOnly=false){
+  if(typeof document==='undefined')return;
+  foSkinLocalOnly=sessionOnly;
+  for(const note of document.querySelectorAll('.fo-skin-note'))note.textContent=foSkinStatus();
+  const skin=foSkinKey(value);
+  document.documentElement.dataset.foSkin=skin;
+  for(const button of document.querySelectorAll('[data-a="foSkinChoose"]')){
+    button.setAttribute('aria-pressed',String(button.dataset.v===skin));
+  }
+}
+function foSkinChoose(value){
+  if(value!==foSkinKey(value))return;
+  let saved=true;
+  try{localStorage.setItem(FO_SKIN_KEY,value);}catch(e){saved=false;}
+  foApplySkin(value,!saved);
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  let initial='',unavailable=false;
+  try{initial=localStorage.getItem(FO_SKIN_KEY);}catch(e){unavailable=true;}
+  foApplySkin(initial,unavailable);
+  window.addEventListener('storage',e=>{
+    if(e.key!==FO_SKIN_KEY&&e.key!==null)return;
+    if(e.storageArea&&e.storageArea!==window.localStorage)return;
+    foApplySkin(e.newValue);
+  });
+}
+function foChoiceMark(){
+  return '<svg class="fo-picked" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 8.2 3.2 3.3 6.8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function foSkinCard(){
+  const current=foSkin();
+  const choice=([key,label])=>`<button type="button" class="fo-skin" data-a="foSkinChoose" data-v="${key}" aria-pressed="${current===key}">
+    <span class="fo-skin-name">${label}</span>
+    <span class="fo-skin-demo" aria-hidden="true">${stateGlyph(conditionArt(CND[1]))}<span class="fo-skin-go">${ICO.ff}${foChoiceMark()}</span></span></button>`;
+  return `<section class="card fo-skin-card"><header class="ui-bar"><h2>화면 스킨</h2><span class="fo-skin-note" role="status">${foSkinStatus()}</span></header>
+    <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div></section>${foBackground.card()}`;
+}
 function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="card set-full"><h2 class="sec">전체 화면 · 주소창 숨기기</h2>${ok&&!al?`<div class="row"><button data-a="fullTg" class="btn fullset${fullOn()?' on':''}" aria-label="전체 화면 켜기·끄기">전체 화면 켜기·끄기</button></div>`:''}<p class="small keep set-full-hint">${al?'홈 화면 앱으로 열려 있어 주소창 없이 보입니다.':'주소창 없이 쓰려면: 브라우저 메뉴 › 홈 화면에 추가'}</p><p class="small muted">${al?'브라우저에서 열면 주소창이 다시 보입니다.':`홈 화면에 생긴 프런트야구 아이콘으로 열면 주소창 없이 열립니다.${ok?' 전체 화면은 이 버튼으로 켜고, 끌 때는 다시 누르거나 뒤로 가기를 씁니다.':' 이 브라우저는 전체 화면 버튼을 쓸 수 없어 홈 화면에 추가하는 방법만 됩니다.'}`}</p></section>`; }
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
 function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
 function appZoom(){ if(typeof document==='undefined')return false; const r=document.documentElement,z=Math.min(innerWidth/1920,innerHeight/1080),v=z>1.05?Math.round(z*100)/100:1; if(uiZ()===v)return false; r.dataset.z=v; r.style.zoom=v>1?String(v):''; r.style.setProperty('--z',String(v)); return true; }
-function render(){if(UI.stamp&&typeof stampToInbox==='function')stampToInbox();let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return mvRun(render0);}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}try{if(typeof ovfAllMark==='function')requestAnimationFrame(ovfAllMark)}catch(e){}try{if(typeof ovfMark==='function')requestAnimationFrame(ovfMark);}catch(e){}try{if(typeof fmSubFit==='function')fmSubFit()}catch(e){}try{if(typeof fmcDeclutter==='function')requestAnimationFrame(fmcDeclutter)}catch(e){}try{if(typeof ibOptPad==='function')ibOptPad();}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+function render(){if(typeof textEntryHold=='function'&&textEntryHold('render',render,true))return;if(UI.stamp&&typeof stampToInbox==='function')stampToInbox();let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return mvRun(render0);}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}try{if(typeof ovfAllMark==='function')requestAnimationFrame(ovfAllMark)}catch(e){}try{if(typeof ovfMark==='function')requestAnimationFrame(ovfMark);}catch(e){}try{if(typeof fmSubFit==='function')fmSubFit()}catch(e){}try{if(typeof fmcDeclutter==='function')requestAnimationFrame(fmcDeclutter)}catch(e){}try{panelFlowSchedule();}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
 /* 카드 안 스크롤 표시(owner 12-01 디자인 점검: 스크롤바가 없어 카드 내용이 줄 중간에서 잘린 것처럼 보였다). 내용이 더 있는 칸은 아래를 흐리게, 끝까지 내리면 흐림을 뺀다 */
 const OVF_SEL='#app :is(.card,.card>*,.hw-panel,.hw-panel>*,.hw-lt,.hw-sl,.dh-al,.dh-fl,.fx-b,.ws-scroll)';
-/* UI audit 12-10 #5: on PC (no page scroll) a dashboard box that cuts its content only showed a fade. Such a box now gets a
-   "전체 보기" strip at its bottom that opens the whole box in a popup (a read-only copy; buttons inside still work and close it). */
+/* The expand action belongs in the panel heading. Never float it on top of a data row. */
 const OVF_ALL_SEL='#app main :is(.fx-b,.fmx .card,.fmsh .card,.hw-panel,.dh-al,.dh-fl,.ws-own .card)';
-function ovfAllMark(){ try{ const pc=innerWidth>=1100; for(const e of document.querySelectorAll(OVF_ALL_SEL)){ let w=e.querySelector(':scope>.ovf-all-w');
-    const cut=pc&&e.clientHeight>60&&e.clientHeight<=560&&e.scrollHeight-(w?w.offsetHeight:0)>e.clientHeight+12&&getComputedStyle(e).overflowY!=='visible'&&!(e.parentElement&&e.parentElement.closest('.ovf-all-on'));
-    if(!cut){ if(w){ w.remove(); e.classList.remove('ovf-all-on'); } continue; }
-    if(!w){ w=document.createElement('div'); w.className='ovf-all-w'; w.innerHTML='<button type="button" class="ovf-all">전체 보기</button>'; w.firstChild.addEventListener('click',ev=>{ ev.stopPropagation(); ovfAllOpen(e); }); e.appendChild(w); e.classList.add('ovf-all-on'); } } }catch(x){} }
+function ovfAllMark(){
+  const pc=innerWidth>=1100;
+  for(const e of document.querySelectorAll(OVF_ALL_SEL)){
+    if(e.matches('.hw-win'))continue; /* The winter card has its own full list. */
+    const hd=e.matches('.fx-b')?e.parentElement.querySelector(':scope>.fx-h'):e.querySelector(':scope>header,:scope>.row.between:first-child:has(h2,h3)');
+    const host=hd||e, w=host.querySelector(':scope>.ovf-all-w');
+    const reserved=w&&host===e?w.offsetHeight:0;
+    const cut=pc&&e.clientHeight>60&&e.clientHeight<=560&&e.scrollHeight-reserved>e.clientHeight+12&&getComputedStyle(e).overflowY!=='visible'&&!e.parentElement.closest('.ovf-all-on');
+    e.classList.toggle('ovf-all-on',cut);
+    if(!cut){ w?.remove(); continue; }
+    if(w)continue;
+    const action=document.createElement('span');
+    action.className='ovf-all-w'+(hd?' in-heading':'');
+    action.innerHTML='<button type="button" class="ovf-all" aria-label="전체 보기" title="전체 보기">'+(hd?ICO.full:'전체 보기')+'</button>';
+    action.firstChild.addEventListener('click',ev=>{ ev.stopPropagation(); ovfAllOpen(e); });
+    host.appendChild(action);
+  }
+}
 function ovfAllOpen(src){ try{ document.querySelector('.ovf-full')?.remove(); const box=src.closest('.fbox,.card')||src, h=box.querySelector('.fx-h b,.fx-h h2,.fx-h h3,h2,h3,.fmd-h'), title=h?h.textContent.trim():'';
     let inner=src.cloneNode(true); inner.querySelectorAll('.ovf-all-w').forEach(x=>x.remove()); inner.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id')); inner.removeAttribute('id'); inner.classList.add('ovf-all-src');
     for(let p=src.parentElement;p&&!p.matches('main,#app');p=p.parentElement){ const d=document.createElement('div'); d.className=p.className; d.classList.add('ovf-anc'); d.appendChild(inner); inner=d; }
@@ -32,21 +92,21 @@ function ovfAllOpen(src){ try{ document.querySelector('.ovf-full')?.remove(); co
 function ovfMark(){ try{ for(const e of document.querySelectorAll(OVF_SEL)){ const more=e.scrollHeight>e.clientHeight+4&&e.clientHeight>40; if(!more){ if(e.classList.contains('ovf'))e.classList.remove('ovf','ovf-end'); continue; } const oy=getComputedStyle(e).overflowY; if(oy!=='auto'&&oy!=='scroll')continue; e.classList.add('ovf'); const upd=()=>e.classList.toggle('ovf-end',e.scrollTop+e.clientHeight>=e.scrollHeight-4); upd(); if(!e._ovf){ e._ovf=1; e.addEventListener('scroll',upd,{passive:true}); } } }catch(x){} }
 function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.lseg='stand';}appZoom();document.documentElement.classList.toggle('meeting-page-open',!!(G&&!UI.title&&UI.meet)); UI._rN=(UI._rN||0)+1;
   const app=$('#app');
-  if(!G||UI.title){ setTeamVars(null); app.innerHTML=startScreen()+(typeof patchPopTitle==='function'?patchPopTitle():''); renderSheet(); return; } /* owner 12-04: update popup on the start screen too */
+  if(!G||UI.title){ setTeamVars(null); app.innerHTML=saveStatusHost()+startScreen()+(typeof patchPopTitle==='function'?patchPopTitle():''); renderSheet(); return; } /* owner 12-04: update popup on the start screen too */
   if(saveEmbedded()&&!UI._embWarn){ UI._embWarn=1; setTimeout(()=>{ try{ toast('다른 사이트 안에서 열린 화면이라 휴대폰에서는 저장이 사라질 수 있습니다. 처음 화면의 "새 창에서 열기"로 직접 열어 주세요.'); }catch(e){} },400); } /* 카페 11-13: 끼워 연 화면 저장 유실 */
   try{ annCheck(); }catch(e){} try{ ibAutoRead(); }catch(e){}
   setTimeout(()=>{ try{ document.querySelectorAll('nav.subtabs,.itabs,.tstrip').forEach(n=>{ const ov=n.scrollWidth>n.clientWidth+2; n.classList.toggle('ovx',ov); const b=n.querySelector('button.on'); if(ov&&b)n.scrollLeft=Math.max(0,b.offsetLeft-n.clientWidth/2+b.offsetWidth/2); }); }catch(e){} },0);
-  setTimeout(()=>{ try{ campAfter(); if(UI.facFocus){ const el=document.getElementById('fci-'+UI.facFocus); UI.facFocus=null; if(el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); } } }catch(e){} try{ document.querySelectorAll('.chips').forEach(el=>el.classList.toggle('ovf',el.scrollWidth>el.clientWidth+2)); }catch(e){} try{ document.querySelectorAll('[data-snap]').forEach(w=>{ const r=w.querySelector('tr.now'); if(r&&!w.scrollTop)w.scrollTop=Math.max(0,r.offsetTop-w.clientHeight/3); }); }catch(e){} },0); /* data-snap: PC 시즌 일정 표를 다음 경기 근처로 */
-  if(UI.tab==='roster'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; } if(UI.tab==='transfer'&&G.tut&&G.tut.win&&!G.tut.done){ G.tutFlags=G.tutFlags||{}; try{ const sb=curSub('transfer'); if(sb==='fa')G.tutFlags.fa=true; else if(sb==='foreign')G.tutFlags.foreign=true; else if(sb==='contract'&&G.contract)G.tutFlags.sal=true; }catch(e){} } /* winter-start guide steps (TUT_W) */ if(G.tut&&!G.tut.done){ try{ tutTick(); }catch(e){} }
+  setTimeout(()=>{ try{ campAfter(); if(UI.facFocus)venueReveal(UI.facFocus); }catch(e){} try{ document.querySelectorAll('.chips').forEach(el=>el.classList.toggle('ovf',el.scrollWidth>el.clientWidth+2)); }catch(e){} try{ document.querySelectorAll('[data-snap]').forEach(w=>{ const r=w.querySelector('tr.now'); if(r&&!w.scrollTop)w.scrollTop=Math.max(0,r.offsetTop-w.clientHeight/3); }); }catch(e){} },0); /* data-snap: PC 시즌 일정 표를 다음 경기 근처로 */
+  if(UI.tab==='roster'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; if(G.cal&&G.cal.open!=null&&G.day>=G.cal.open&&period()==='season')G.tutFlags.lineupS=true; /* winter-start guide: 배치 확인 after opening */ } if(UI.tab==='transfer'&&G.tut&&G.tut.win&&!G.tut.done){ G.tutFlags=G.tutFlags||{}; try{ const sb=curSub('transfer'); if(sb==='fa')G.tutFlags.fa=true; else if(sb==='foreign')G.tutFlags.foreign=true; else if(sb==='contract'&&G.contract)G.tutFlags.sal=true; }catch(e){} } /* winter-start guide steps (TUT_W) */ if(G.tut&&!G.tut.done){ try{ tutTick(); }catch(e){} }
   const t=team(G.user); setTeamVars(t);
   if(!UI._vmOwn&&UI._rendering&&!(typeof UI.vmOff!=='undefined'&&UI.vmOff)&&viewMemoOn())UI._vmOwn=UI._rendering; /* perf (11-21): one read memo per screen draw (01_rules viewMemo); turned off at the end of render() */
-  const per=perShown(); const unread=G.mail.filter(mailNeeds).length; const b=blockNow();
+  const per=perShown(); const unread=ibImportantUnread(); const b=blockNow();
   /* 창단 드래프트 동안은 드래프트만: 날짜 진행·메뉴·예산 표시를 숨긴다 */
   if(((G.fd&&!G.fd.done)||G.fdWait)&&UI.tab!=='inbox'){ const F=G.fd; const pk=F&&F.picks[F.cur];
     const KS=['.fdt-w','#sheet .sheet']; const keep=KS.map(q=>{ const e=document.querySelector(q); return e?[e.scrollTop,e.scrollLeft]:null; });
     app.innerHTML=`<div class="dshell"><header class="dtop"><div class="gut"><div class="wrap dtbar">${badge(G.user,30)}<div class="dti"><b>${esc(tfull(t))}</b><span>창단 드래프트${F?(F.open===false?' · 탐색 시간':pk?` · ${pk.rd}/${FD_ROUNDS}라운드`:''):' · 준비'}</span></div>
       <button class="mailbtn" data-a="inbox" aria-label="소식함">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button><button class="btn small" data-a="toTitle">처음 화면</button></div>${F&&!G.fdWait?`<div class="wrap">${fdTicker()}</div>`:''}</div></header>
-      <div class="gut"><div class="wrap"><main class="content dcontent">${G.fdWait?fdWaitView():fdView()}</main></div></div></div>${patchPop()}`;
+      <div class="gut"><div class="wrap"><main class="content dcontent">${G.fdWait?fdWaitView():fdView()}</main></div></div></div>${patchPop()}${updChip()}`;
     document.body.classList.toggle('help',helpOn()); markHints(app); renderSheet(); KS.forEach((q,i)=>{ const e=document.querySelector(q); if(e&&keep[i]){ e.scrollTop=keep[i][0]; e.scrollLeft=keep[i][1]; } }); const fw=document.querySelector('.fdt-w'); if(fw&&fdCompact())fw.onscroll=()=>{ if(fw.scrollTop+fw.clientHeight>=fw.scrollHeight-200&&document.querySelector('.fdmore')&&!UI._fdMoreT){ UI._fdMoreT=1; A.fdListMore(); setTimeout(()=>{ UI._fdMoreT=0; },500); } }; const pc=document.querySelector('.fpcs-m'), on=pc&&pc.querySelector('.fpc.on'); if(on){ const x=on.getBoundingClientRect().left-pc.getBoundingClientRect().left; if(x<0||x+on.offsetWidth>pc.clientWidth)pc.scrollLeft+=x-8; } /* 휴대폰: 끝까지 내리면 다음 60명 */ if(fw&&fdCompact())fdNoBounce(fw); return; }
   if(fmOn()){ fmNavRec(); app.innerHTML=fmShell(t,per,unread,b); { const mc=app.querySelector('main.content'); if(mc){ mc.dataset.tab=UI.tab; if(UI.tab==='inbox')mc.classList.add('inbox-workspace'); } } fmHoistTabs(app); fmLiftLoneRow(app); fmDropDupHeads(app); /* perf (11-21): the inbox class (ibFit) is set before the first layout, not after it (every :has(.inbox-workspace) rule restyled the whole page once more) */ document.body.classList.toggle('help',helpOn()); document.body.classList.add('fm'); markHints(app); renderSheet(); try{ autoLink($('#app')); }catch(e){} if(UI.tab==='inbox')inboxWire(); if(UI.stamp&&!UI.stamp._t){ const st=UI.stamp; st._t=setTimeout(()=>{ if(UI.stamp===st){ UI.stamp=null; render(); } },4000); } return; }
   document.body.classList.remove('fm');
@@ -57,11 +117,11 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
    <header class="top"><div class="gut"><div class="tbar wrap">
      ${dk?draftTop():`<div class="club${G.unemp?'':' clubbtn'}" ${G.unemp?'':'data-a="myRos" role="button" tabindex="0" title="우리 팀 현황"'}>${G.unemp?'<span class="tdi" style="display:grid;place-items:center;flex:none;line-height:1;overflow:visible">야</span>'/* '.top .club span{display:block}' beat .tdi's grid centring on the phone header, leaving the letter top-left */:`<span class="cb-logo" data-a="tab" data-v="home" role="button" tabindex="0" title="홈으로" aria-label="홈으로">${badge(G.user,30)}</span>`}<div><b>${G.unemp?`야인 · 명성 ${G.rep}`:(!wide()&&UI.tab!=='home'&&TITLE[UI.tab]?`${esc(clubPageOn()&&clubPageInfo()?clubPageInfo().name:fmSecTitle()||TITLE[UI.tab])}<i class="cb-v">▾</i>`:`<i class="cb-c${UI.tab==='home'?' cb-hm':''}">${esc(tsplit(t)[0])} </i>${esc(tsplit(t)[1])}<i class="cb-v">▾</i>`)}</b><span>${wide()?dstr(G.day):`<i class="cb-y">${dobj(G.day).y}.</i>${dsh(G.day)} ${WD[dobj(G.day).w]}`}<i class="cb-p"> · ${PERIOD[per]}</i></span></div></div>`}
      ${dk?'':hBud()}${globalSearchHeader()}
-     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button>`:''}${G.unemp?(hsMode()?`<button class="mailbtn hsdbtn" data-a="hsdGo" data-v="sq" aria-label="우리 학교 선수단" title="우리 학교 선수단">${ICO4.f_school||'학교'}</button>`:''):`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
+     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button>`:''}${G.unemp?(hsMode()?`<button class="mailbtn hsdbtn" data-a="hsdGo" data-v="sq" aria-label="우리 학교 선수단" title="우리 학교 선수단">${ICO4.f_school||'학교'}</button>`:''):`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
    </div></div>${topBlocks(b)}</header>
    <div class="gut"><div class="wrap">
-     ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':clubPageOn()&&clubPageInfo()?esc(clubPageInfo().name):fmSecTitle()||TITLE[UI.tab]}</h1><div class="meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div>`}
-     <main class="content">${tabBody()}</main>${patchPop()} <!-- 도장(합의·거래 성사)은 어느 화면에서든 맨 위에 뜬다 -->
+     ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':clubPageOn()&&clubPageInfo()?esc(clubPageInfo().name):fmSecTitle()||TITLE[UI.tab]}</h1><div class="meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button></div></div>`}
+     <main class="content">${tabBody()}</main>${patchPop()}${updChip()} <!-- 도장(합의·거래 성사)은 어느 화면에서든 맨 위에 뜬다 -->
    </div></div>
   </div>
   <nav class="bnav" aria-label="메뉴"><div class="in">${nav.filter(([k])=>BNAV.includes(k)).map(([k,l,i])=>`<button data-a="tab" data-v="${k}" class="${UI.tab===k?'on':''}">${ic(i)}<span>${l}</span>${k==='inbox'&&unread?`<span class="bcnt">${unread>99?'99+':unread}</span>`:k!=='inbox'&&tabAlert(k)?'<span class="dot"></span>':''}</button>`).join('')}<button data-a="menu" class="${inMenu?'on':''}">${ICO2.menu}<span>메뉴</span>${menuAlert?'<span class="dot"></span>':''}</button></div></nav>
@@ -78,16 +138,21 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
 /* CSS 변수는 값이 바뀔 때만 쓴다: 같은 값을 다시 써도 화면 전체 스타일을 다시 계산해 다음 위치 읽기가 배치를 처음부터 다시 했다(성능 11-18) */
 function cssVarSet(el,k,v){ if(!el)return; if(v==null){ if(el.style.getPropertyValue(k)!=='')el.style.removeProperty(k); return; } if(el.style.getPropertyValue(k)!==v)el.style.setProperty(k,v); }
 /* UI audit 12-10 item 9: on phones the budget chip sits in the top bar (two short lines) instead of its own row under it */
-function hBud(){ if(wide()||!G||G.unemp||clubPageOn())return ''; const m=metaChips().match(/<button class="chipn lk bud"[\s\S]*?<\/button>/); return m?m[0].replace('class="chipn lk bud"',`class="chipn lk bud hbud${moneyRealPref()?' mvreal':''}"`).replace(' title="',moneyRealPref()?` title="금액은 ${MV_BASE_Y}년 가치 기준입니다. `:' title="'):''; } /* real-value marker on phones (owner 12-11): the separate chip does not fit the phone header */
+function hBud(){ if(wide()||!G||G.unemp||clubPageOn())return ''; const m=metaChips(true).match(/<button class="chipn lk bud"[\s\S]*?<\/button>/); return m?m[0].replace('class="chipn lk bud"',`class="chipn lk bud hbud${moneyRealPref()?' mvreal':''}"`).replace(' title="',moneyRealPref()?` title="금액은 ${MV_BASE_Y}년 가치 기준입니다. `:' title="'):''; } /* real-value marker on phones (owner 12-11): the separate chip does not fit the phone header */
 function metaFit(){ if(typeof document==='undefined')return; const app=document.getElementById('app'); if(!app)return; const m=app.querySelector('.subhead.notitle>.meta'); const w=m&&m.offsetWidth; cssVarSet(app,'--metaw',w?(w+8)+'px':null); }
 if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ metaFit(); }catch(e){} },160); }); }
 /* 위 예산 여유 칩을 그 자리에서 다시 쓴다: 코치 연수·인물 카드 영입처럼 창(시트)만 다시 그리는 지출에도 바로 바뀌게(카페 11-18). 첫 호출은 방금 그린 값을 기억만 한다 */
-function metaSync(){ if(typeof document==='undefined'||!G||UI.title||G.gameOver)return; const m=document.querySelector('#app .fm-meta,#app .subhead>.meta'); if(!m||clubPageOn())return; const h=metaChips(); if(m._mh===undefined){ m._mh=h; return; } if(m._mh===h)return; m._mh=h; [...m.children].filter(e=>!e.classList.contains('helpbtn')).forEach(e=>e.remove()); const hb=m.querySelector('.helpbtn'); if(hb)hb.insertAdjacentHTML('beforebegin',h); else m.insertAdjacentHTML('beforeend',h); metaFit(); const tb=document.querySelector('#app .tbar>.hbud'); if(tb){ const n=hBud(); if(n)tb.outerHTML=n; } }
+function metaSync(){ if(typeof document==='undefined'||!G||UI.title||G.gameOver)return; const m=document.querySelector('#app .fm-meta,#app .subhead>.meta'); if(!m||clubPageOn())return; const h=metaChips(true); if(m._mh===undefined){ m._mh=h; return; } if(m._mh===h)return; m._mh=h; [...m.children].filter(e=>!e.classList.contains('helpbtn')).forEach(e=>e.remove()); const hb=m.querySelector('.helpbtn'); if(hb)hb.insertAdjacentHTML('beforebegin',h); else m.insertAdjacentHTML('beforeend',h); metaFit(); const row=document.querySelector('#app .tbar');
+  if(row&&!wide()&&!draftFocusOn()){
+    const tb=row.querySelector(':scope>.hbud'),n=hBud();
+    if(tb)tb.outerHTML=n;
+    else if(n)row.querySelector(':scope>.club')?.insertAdjacentHTML('afterend',n);
+  } }
 /* 화면에 보이는 시즌 단계: 경기는 중계보다 먼저 계산돼 한국시리즈 마지막 경기 중계 중에도 엔진은 이미 시리즈 종료(스토브리그)다.
    그 중계를 보는 동안에는 결과를 먼저 알리지 않게 '포스트시즌'으로 둔다 */
 function perShown(){ const P=G.ps, g=UI.cast&&G.games[UI.cast.g]; return P&&P.done&&g&&P.resD&&g.day===P.resD.ks&&G.day<(P.finDay??G.day+1)?'post':period(); }
 /* 휴대폰: 진행 버튼 보조 문구는 ' · ' 앞만(플레이 테스트 11-13: '최대 7일 · …'처럼 늘 잘렸다). 전체 문구는 title로 */
-const goSub=t=>typeof matchMedia==='function'&&matchMedia('(max-width:480px)').matches?String(t).split(' · ')[0]:t;
+const goSub=t=>typeof matchMedia==='function'&&matchMedia('(max-width:480px)').matches?String(t).split(' · ')[0].replace(/^확인할 소식 /,matchMedia('(max-width:365px)').matches?'소식 ':'확인할 소식 '):t;
 function goSet(per,b){ if(UI.advRun)return `<div class="goset"><button class="continue fm-busy" data-a="advStop" aria-label="진행 멈추기"><span class="cl"><b>진행 멈추기</b><i>${esc(dmd(G.day))} · 일정 진행 중</i></span>Ⅱ</button></div>`;if(UI.cast)return ''; if(UI.castRet&&UI.castRet.parked&&G.games[UI.castRet.g]){ const g=G.games[UI.castRet.g]; return `<div class="goset"><button class="step" data-a="castExit" aria-label="중계 끝내고 결과 보기" title="중계를 끝내고 최종 결과를 봅니다"><span class="st-l">결과</span><span class="st-x"> 보기</span></button><button class="continue need" data-a="castResume"><span class="cl"><b>중계 이어 보기</b><i>${esc(tshort(g.away))} vs ${esc(tshort(g.home))} · 멈춘 장면부터</i></span>${ICO.ff}</button></div>`; } /* 중계 도중 다른 화면에 나와 있으면 이어 보기(플레이테스트 4 #3) */ /* 중계를 보는 동안 날짜 진행 버튼은 숨긴다(중계는 '나가기'로 닫는다, 사용자 피드백 11-07) */ /* UI 2단계 2-7: 진행 버튼은 하나(FM '계속'). 큰 버튼은 기본 진행(한 시리즈·최대 7일)이고 아래 작은 글씨는 다음 멈춤(다음 경기·일정, 확인할 소식이 있으면 그 수).
      하루·다음 경기·길게·날짜 지정·중계 선택·멈춤 조건은 옆 ▾ 하나(moreMenu)에 모았다. 진행 중에는 '진행 멈추기' 하나만 */
   const hint=G.unemp?'제의가 오거나 1주일이 지날 때까지':!G.unemp&&(per==='season'||nextGames(1).some(x=>x.d<=G.day+7))?'한 시리즈씩 · 예약한 경기만 관전':'최대 7일 · 중요한 소식까지';
@@ -117,7 +182,31 @@ function draftTop(){ const d=G.draft, pk=d.picks[d.cur], mine=pk.tid===G.user, o
   return `<div class="club dclub"><button class="dc-b" data-a="myRos" aria-label="우리 팀 현황" title="우리 팀 현황">${badge(G.user,30)}</button><button class="dc-i" data-a="draftMore" aria-expanded="${op}" title="건너뛰기·일괄 처리·지명 소식"><b>${dpkTxt(pk)}<i class="cb-v">${op?'▴':'▾'}</i></b><span>${mine?`<i class="dc-me">우리 차례</i> · <i class="dc-rl">로스터 </i>${rosterProj(G.user)}/${ROSTER_MAX}`:`${esc(tnick(pk.tid))} 지명<i class="dc-rl"> 중</i> · <i class="dc-rl">로스터 </i>${rosterProj(G.user)}/${ROSTER_MAX}`}</span></button></div>`; }
 function draftGo(){ const mine=G.draft.picks[G.draft.cur].tid===G.user, on=!!(UI.dl&&UI.dl.on);
   return `<div class="goset">${mine?'<button class="continue" data-a="autoPick" title="스카우트 추천 지명"><span class="cl"><b>추천 지명</b><i>스카우트 추천</i></span></button>':`<button class="continue" data-a="advDraft" ${on?'disabled':''}><span class="cl"><b>${on?'지명 중…':'지명 보기'}</b><i>다른 구단</i></span></button>`}</div>`; }
-function topBlocks(b){ return `${SAVE_ERR?`<div class="blk gut"><div class="wrap">${esc(SAVE_ERR)}<button data-a="tab" data-v="cfg">저장 설정</button></div></div>`:''}${wide()&&!fmOn()&&UI.tab!=='home'?`<div class="gut sbwrap"><div class="wrap">${stripBar()}</div></div>`:''}${b&&!(G.draft&&!G.draft.done&&UI.tab==='transfer'&&curSub('transfer')==='draft')?`<div class="blk gut${UI.blkOpen?' open':''}"><div class="wrap"><span class="blk-t" data-a="blkTg" role="button" aria-expanded="${UI.blkOpen?'true':'false'}" title="눌러서 전체 문장 보기·접기">${esc(b)}</span>${blkLink(b)}</div></div>`:''}${needBackup()?`<div class="blk bkn gut"><div class="wrap">itch처럼 다른 사이트 안에서 하면 브라우저 정리나 게임 업데이트로 저장이 지워질 수 있습니다. 가끔 파일로 내보내 두세요.<button data-a="expFile">파일로 내보내기</button><button data-a="bkLater">나중에</button></div></div>`:''}`; }
+function saveStatusBody(){
+  if(G&&SAVE_CONFL){
+    const m=meta(),free=SLOT_IDS.some(n=>!slotUsed(n,m));
+    return `<div class="blk gut save-warning save-conflict" role="alert"><div class="wrap">
+      <div><b>저장 충돌</b> 다른 탭에서 슬롯 ${curSlot()}에 먼저 저장했습니다. 이 탭의 ${esc(dstr(G.day))} 진행은 해당 슬롯에 자동 저장되지 않습니다.</div>
+      <div class="row">${free?'<button class="btn small" data-a="slotCopy">빈 슬롯에 따로 저장</button>':''}<button class="btn small" data-a="expFile">파일로 내보내기</button></div>
+    </div></div>`;
+  }
+  if(!SAVE_ERR)return '';
+  const retry=G&&!UI.title?'<button class="btn small" data-a="expFile">파일로 내보내기</button><button class="btn small" data-a="saveRetry">다시 저장</button>':'';
+  return `<div class="blk gut save-warning" role="alert"><div class="wrap">
+    <div><b>저장 실패</b> <span>${esc(SAVE_ERR)}</span><p>공간이 부족하면 오래된 복원 지점을 정리한 뒤 다시 저장하세요.</p></div>
+    <div class="row"><button class="btn small" data-a="rpClean">오래된 복원 지점 정리</button>${retry}</div>
+  </div></div>`;
+}
+function saveStatusHost(){ return '<div id="save-status" data-save-error="'+esc(SAVE_ERR)+'">'+saveStatusBody()+'</div>'; }
+function saveStatusUpdate(){
+  if(typeof document==='undefined'||typeof document.getElementById!=='function')return;
+  const el=document.getElementById('save-status');
+  if(!el||el.dataset.saveError===SAVE_ERR)return;
+  el.dataset.saveError=SAVE_ERR;
+  el.innerHTML=saveStatusBody();
+  try{ if(typeof workspaceRefit==='function')workspaceRefit(); }catch(e){}
+}
+function topBlocks(b){ return `${saveStatusHost()}${wide()&&!fmOn()&&UI.tab!=='home'?`<div class="gut sbwrap"><div class="wrap">${stripBar()}</div></div>`:''}${b&&!(G.draft&&!G.draft.done&&UI.tab==='transfer'&&curSub('transfer')==='draft')?`<div class="blk gut${UI.blkOpen?' open':''}"><div class="wrap"><span class="blk-t" data-a="blkTg" role="button" aria-expanded="${UI.blkOpen?'true':'false'}" title="눌러서 전체 문장 보기·접기">${esc(b)}</span>${blkLink(b)}</div></div>`:''}${needBackup()?`<div class="blk bkn gut"><div class="wrap">itch처럼 다른 사이트 안에서 하면 브라우저 정리나 게임 업데이트로 저장이 지워질 수 있습니다. 가끔 파일로 내보내 두세요.<button data-a="expFile">파일로 내보내기</button><button data-a="bkLater">나중에</button></div></div>`:''}`; }
 function tabBody(){
   if(UI.meet)return meetPage();
   if(UI.tab==='club'&&UI.clubInspect!=null)return teamProfile(UI.clubInspect);
@@ -139,16 +228,23 @@ function tabFail(e,view){ try{ console.error('화면 오류',UI.tab,e); }catch(x
   if(!tabFail._busy){ tabFail._busy=true; try{ tabUiReset(UI.tab); return view(); }catch(e2){ e=e2; }finally{ tabFail._busy=false; } }
   const nm=TITLE[UI.tab]||'이 화면'; setTimeout(()=>{ try{ toast(`${nm} 화면을 그리지 못했습니다. 다른 화면으로 갔다가 다시 열어 보세요.`); }catch(x){} throw e; },0); /* 오류는 감추지 않는다: 오류 기록·점검 도구(pageerror)에 그대로 잡히게 다시 던진다 */
   return `<section class="card tab-fail" role="alert"><h2 class="sec">${esc(nm)} 화면을 그리지 못했습니다</h2><p>진행 상황은 그대로입니다. 아래 버튼으로 다른 화면에 갔다가 다시 열어 보세요. 계속되면 아래 문구를 알려 주세요.</p><p><code>${esc(String(e&&e.message||e).slice(0,160))}${esc(tabFailWhere(e))}</code></p><div class="row"><button class="btn small primary" data-a="tab" data-v="inbox">소식함</button><button class="btn small" data-a="tab" data-v="home">홈</button></div></section>`; }
-function unempCfg(){ return patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+rpCard()+exportCard(); }
+function unempCfg(){ return foSkinCard()+patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+rpCard()+exportCard(); }
 function anySave(){ try{ return contSlot()!=null; }catch(e){ return false; } }
-function slotsCard(start){ const m=meta(); const used=SLOT_IDS.reduce((a,n)=>a+slotSize(n),0); const has={}; for(const n of SLOT_IDS)has[n]=slotHas(n); const sv=n=>has[n]?(m.slots[n]||{name:'(목록 정보 없음)',y:''}):m.slots[n]?Object.assign({},m.slots[n],{nobody:1}):null; /* 목록과 본문이 어긋나도 칸은 사용 중으로 센다: 새 게임·복사가 쓰는 slotUsed와 같은 기준(검수 11-07, 11-09 #13) */
-  const rows=SLOT_IDS.filter(n=>sv(n)||n===SLOT_IDS.find(k=>!sv(k))||UI.slotAll).map(n=>{ const s=sv(n); const cur=G&&curSlot()===n; /* 이 탭이 연 슬롯만 진행 중(검수 11-07: 다른 탭이 바꾼 활성 기록을 따르면 진행 중 슬롯에 삭제 버튼) */
-    const B=[['slotCopy',`${s&&cur?`<button class="btn small" data-a="slotCopy" title="지금 진행 상황을 빈 슬롯에 따로 저장해 둡니다. 계속 진행하는 곳은 이 슬롯입니다">빈 슬롯에 따로 저장</button>`:''}`],['slotLoad',`${s&&cur&&SAVE_CONFL&&has[n]?`<button class="btn small" data-a="slotLoad" data-v="${n}" title="다른 탭이 저장한 최신 진행을 엽니다">최신 저장 다시 열기</button>`:''}`],['slotLoad',`${s&&!cur&&has[n]&&!s.lock?`<button class="btn small primary" data-a="slotLoad" data-v="${n}" title="이 슬롯을 열고 앞으로의 자동 저장도 이 슬롯에 합니다">이 슬롯에 이어서 저장</button>`:''}`],['slotLoadNew',`${s&&!cur&&has[n]?`<button class="btn small${s.lock?' primary':''}" data-a="slotLoadNew" data-v="${n}" title="이 슬롯은 그대로 두고, 빈 슬롯에 사본을 만들어 그 사본으로 이어 합니다">새 슬롯에 이어하기</button>`:''}`],['slotLock',`${s&&!cur&&has[n]?`<button class="btn small" data-a="slotLock" data-v="${n}" title="보관한 슬롯은 자동 저장·덮어쓰기·삭제로 바뀌지 않습니다">${s.lock?'보관 풀기':'보관'}</button>`:''}`],['slotOver',`${s&&!cur&&!start&&G&&curSlot()!=null&&!s.lock?`<button class="btn small${UI.overAsk?.n===n?' danger':''}" data-a="slotOver" data-v="${n}" title="지금 진행을 이 슬롯에 덮어 저장합니다. 계속 진행하는 곳은 지금 슬롯입니다">${UI.overAsk?.n===n?'한 번 더 눌러 덮어쓰기':'여기에 덮어 저장'}</button>`:''}`],['slotNew',`${start?`<button class="btn small" data-a="slotNew" data-v="${n}">${s?'덮어쓰고 새 게임':'새 게임'}</button>`:''}`],['slotDel',`${s&&!cur&&!s.lock?`<button class="btn small danger" data-a="slotDel" data-v="${n}">삭제</button>`:''}`]].filter(x=>x[1]); /* 12-11 owner (UI reference mockup 10): one main action per slot, the rest under ⋯ */
-    const main=(B.find(x=>x[0]===(start?'slotNew':cur?'slotCopy':s&&s.lock?'slotLoadNew':'slotLoad'))||B[0]||[])[0], rest=B.filter(x=>x[0]!==main), mo=!!(UI.svOpen&&UI.svOpen['s'+n])||UI.overAsk?.n===n;
-    return `<div class="slot ${cur?'on':''}"><div><b>슬롯 ${n}${cur?' · 진행 중':''}</b><div class="small muted">${s&&s.nobody?`${esc(s.name||'')} · <b class="bad">저장 본문이 사라져 불러올 수 없습니다.</b> 삭제하거나 덮어 저장할 수 있습니다.`:s?`${esc(s.name||'')} · ${esc(s.date||s.y+'년')}${s.lock?' · <b>보관</b>':''}${s.over?' · 경질됨':''}${s.fail?' · <b class="bad">마지막 저장 실패(내보내기로 백업하세요)</b>':''} · ${slotSize(n)}KB${s.at?` · 저장 ${new Date(s.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:''}`:'비어 있음'}</div></div>
-      <div class="row slot-act">${(B.find(x=>x[0]===main)||['',''])[1]}${rest.length||s?`<details class="slot-more" data-sv="s${n}"${mo?' open':''}><summary aria-label="슬롯 ${n} 다른 작업" title="다른 작업">⋯</summary><div class="slot-menu">${s?`<input class="slot-memo" data-a="slotMemo" data-v="${n}" maxlength="30" placeholder="메모(예: 외국인 교체 전)" value="${esc(s.memo||'')}" aria-label="슬롯 ${n} 메모">`:''}${rest.map(x=>x[1]).join('')}</div></details>`:''}</div></div>`; }).join('');
+function slotsCard(start){ const m=meta(); const used=SLOT_IDS.reduce((a,n)=>a+slotSize(n),0); const has={}; for(const n of SLOT_IDS)has[n]=slotCanOpen(n,m); const sv=n=>has[n]?(m.slots[n]||{name:'(목록 정보 없음)',y:''}):m.slots[n]?Object.assign({},m.slots[n],{nobody:1}):null; /* 목록과 본문이 어긋나도 칸은 사용 중으로 센다: 새 게임·복사가 쓰는 slotUsed와 같은 기준(검수 11-07, 11-09 #13) */
+  const shown=SLOT_IDS.filter(n=>sv(n)||n===SLOT_IDS.find(k=>!sv(k))||UI.slotAll);
+  const load=slotPromptCurrent('confLoad')?.key;
+  const warned=shown.find(n=>slotPromptCurrent('delAsk')?.n===n||slotPromptCurrent('overAsk')?.n===n||
+    slotPromptCurrent('confDrop')?.key==='new'+n||load==='open:'+n||load==='copy:'+n);
+  // Keep the warning outside the clickable Continue row and directly above its target.
+  const rows=shown.map(n=>{ const s=sv(n); const cur=G&&curSlot()===n; /* 이 탭이 연 슬롯만 진행 중(검수 11-07: 다른 탭이 바꾼 활성 기록을 따르면 진행 중 슬롯에 삭제 버튼) */
+    const B=[['slotCopy',`${s&&cur?`<button class="btn small" data-a="slotCopy" title="지금 진행 상황을 빈 슬롯에 따로 저장해 둡니다. 계속 진행하는 곳은 이 슬롯입니다">빈 슬롯에 따로 저장</button>`:''}`],['slotLoad',`${s&&cur&&SAVE_CONFL&&has[n]?`<button class="btn small" data-a="slotLoad" data-v="${n}" title="다른 탭이 저장한 최신 진행을 엽니다">최신 저장 다시 열기</button>`:''}`],['slotLoad',`${s&&!cur&&has[n]&&!s.lock?`<button class="btn small primary" data-a="slotLoad" data-v="${n}" title="이 슬롯을 열고 앞으로의 자동 저장도 이 슬롯에 합니다">이 슬롯에 이어서 저장</button>`:''}`],['slotLoadNew',`${s&&!cur&&has[n]?`<button class="btn small${s.lock?' primary':''}" data-a="slotLoadNew" data-v="${n}" title="이 슬롯은 그대로 두고, 빈 슬롯에 사본을 만들어 그 사본으로 이어 합니다">새 슬롯에 이어하기</button>`:''}`],['slotLock',`${s&&!cur&&has[n]?`<button class="btn small" data-a="slotLock" data-v="${n}" title="보관한 슬롯은 자동 저장·덮어쓰기·삭제로 바뀌지 않습니다">${s.lock?'보관 풀기':'보관'}</button>`:''}`],['slotOver',`${s&&!cur&&!start&&G&&curSlot()!=null&&!s.lock?`<button class="btn small${slotPromptCurrent('overAsk')?.n===n?' danger':''}" data-a="slotOver" data-v="${n}" title="지금 진행을 이 슬롯에 덮어 저장합니다. 계속 진행하는 곳은 지금 슬롯입니다">${slotPromptCurrent('overAsk')?.n===n?'한 번 더 눌러 덮어쓰기':'여기에 덮어 저장'}</button>`:''}`],['slotNew',`${start&&!s?.lock?`<button class="btn small" data-a="slotNew" data-v="${n}">${s?'덮어쓰고 새 게임':'새 게임'}</button>`:''}`],['slotDel',`${s&&!cur&&!s.lock?`<button class="btn small danger" data-a="slotDel" data-v="${n}">삭제</button>`:''}`]].filter(x=>x[1]); /* 12-11 owner (UI reference mockup 10): one main action per slot, the rest under ⋯ */
+    const open=start&&s&&has[n], main=start?(s?null:'slotNew'):(B.find(x=>x[0]===(cur?'slotCopy':s&&s.lock?'slotLoadNew':'slotLoad'))||B[0]||[])[0];
+    const rest=B.filter(x=>x[0]!==main&&(!open||x[0]!=='slotLoad'&&!(s.lock&&x[0]==='slotLoadNew'))), primary=open?`<button class="btn small primary" data-a="slotContinue" data-v="${n}" aria-label="슬롯 ${n} ${s.lock?'새 슬롯에 이어하기':'이어하기'}">${s.lock?'새 슬롯에 이어하기':'이어하기'}</button>`:(B.find(x=>x[0]===main)||['',''])[1], mo=!!(UI.svOpen&&UI.svOpen['s'+n])||slotPromptCurrent('overAsk')?.n===n;
+    const warning=warned===n?`<div class="note" role="alert" data-slot-warning="${n}">${esc(UI.slotMsg)}</div>`:'';
+    return `${warning}<div class="slot${start?' save-slot':''} ${cur?'on':''}"${open?` data-continue-slot="${n}"`:''}><div><b>슬롯 ${n}${cur?' · 진행 중':''}</b><div class="small muted">${s&&s.nobody?`${esc(s.name||'')} · <b class="bad">저장 본문이 사라져 불러올 수 없습니다.</b> 삭제하거나 덮어 저장할 수 있습니다.`:s?`${esc(s.name||'')} · ${esc(s.date||s.y+'년')}${s.lock?' · <b>보관</b>':''}${s.over?' · 경질됨':''}${s.fail?' · <b class="bad">마지막 저장 실패(내보내기로 백업하세요)</b>':''} · ${slotSize(n)}KB${s.at?` · 저장 ${new Date(s.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:''}`:'비어 있음'}</div></div>
+      <div class="row slot-act">${primary}${rest.length||s?`<details class="slot-more" data-sv="s${n}"${mo?' open':''}><summary aria-label="슬롯 ${n} 다른 작업" title="다른 작업">⋯</summary><div class="slot-menu">${s?`<input class="slot-memo" data-a="slotMemo" data-v="${n}" maxlength="30" placeholder="메모(예: 외국인 교체 전)" value="${esc(s.memo||'')}" aria-label="슬롯 ${n} 메모">`:''}${rest.map(x=>x[1]).join('')}</div></details>`:''}</div></div>`; }).join('');
   const filled=SLOT_IDS.filter(n=>sv(n)).length;
-  return `<section class="card"><div class="row between"><h2 class="sec">저장 슬롯</h2><span class="small muted">${filled}/${SLOTS} 사용 · 약 ${(used/1024).toFixed(1)}MB</span></div><div class="slots">${rows}</div>${filled+1<SLOTS?`<button class="btn small" data-a="slotAll">${UI.slotAll?'빈 슬롯 숨기기':'빈 슬롯 모두 보기'}</button>`:''}<p class="small muted sv-dev">저장은 이 기기·이 브라우저에만 남습니다. 다른 기기로 옮기거나 백업하려면 파일로 내보내세요. ${hiI(`계정(itch.io 계정 포함)과 연결되지 않아 다른 기기에서 자동으로 이어지지 않습니다. 다른 기기에서 이어 하려면 마지막으로 플레이한 기기에서 기기 옮기기 코드를 만들거나 파일로 내보내 옮겨 오세요. 원래 기기로 돌아갈 때도 같습니다. 브라우저 데이터를 지우면 저장도 사라집니다. 슬롯은 ${SLOTS}개까지이고, 기본 저장 공간(보통 5MB 안팎)이 차면 진행 중이 아닌 슬롯부터 브라우저의 보조 저장소(IndexedDB, 훨씬 큼)로 자동으로 옮겨 계속 저장합니다.`)}</p>${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)}</div>`:''}</section>`; }
+  return `<section class="card"><div class="row between"><h2 class="sec">저장 슬롯</h2><span class="small muted">${filled}/${SLOTS} 사용 · 약 ${(used/1024).toFixed(1)}MB</span></div><div class="slots">${rows}</div>${filled+1<SLOTS?`<button class="btn small" data-a="slotAll">${UI.slotAll?'빈 슬롯 숨기기':'빈 슬롯 모두 보기'}</button>`:''}<p class="small muted sv-dev">저장은 이 기기·이 브라우저에만 남습니다. 다른 기기로 옮기거나 백업하려면 파일로 내보내세요. ${hiI(`계정(itch.io 계정 포함)과 연결되지 않아 다른 기기에서 자동으로 이어지지 않습니다. 다른 기기에서 이어 하려면 마지막으로 플레이한 기기에서 기기 옮기기 코드를 만들거나 파일로 내보내 옮겨 오세요. 원래 기기로 돌아갈 때도 같습니다. 브라우저 데이터를 지우면 저장도 사라집니다. 슬롯은 ${SLOTS}개까지이고, 기본 저장 공간(보통 5MB 안팎)이 차면 진행 중이 아닌 슬롯부터 브라우저의 보조 저장소(IndexedDB, 훨씬 큼)로 자동으로 옮겨 계속 저장합니다.`)}</p>${UI.slotMsg&&!warned?`<div class="note">${esc(UI.slotMsg)}</div>`:''}</section>`; }
 function exportCard(noXf){ /* noXf: 설정 › 저장·기기는 기기 옮기기를 옆 칸에 따로 둔다(사용자 11-17) */ if(noXf)return exportCardSimple(); return `<section class="card"><h2 class="sec">내보내기 · 불러오기</h2>
   <p class="small muted">진행 상황은 이 기기·이 브라우저에만 저장되고 계정과 연결되지 않습니다. 브라우저 데이터를 지우면 사라지니, 가끔 내보내 두세요. 다른 기기에서 이어 하려면 기기 옮기기(코드 8자리)나 내보낸 파일을 쓰세요.</p>
   <div class="row"><button class="btn" data-a="expFile">파일로 내보내기</button><button class="btn" data-a="expCode">코드 만들기</button><label class="btn">파일 불러오기<input type="file" accept=".txt,.json" data-a="impFile" style="display:none"></label></div>
@@ -204,7 +300,9 @@ function saveCheck(g){ const o=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   return ''; }
 /* 세이브가 바뀌면(G 객체가 달라지면) 이전 게임에서 하던 화면 상태를 비운다(검수 11-09: 백업 코드·훈련 대기·드래프트 타이머·비교 목록이 다른 세이브에 남음) */
 /* 슬롯 전환·백업 가져오기·새로고침의 공통 지점(render·저장 직전 prepG가 부른다): 중계 위치·경기 전 사본·경기 요약·소식함 돌아가기·확인 절차·동석 자동 열기도 이전 게임 것을 버린다(검수 11-09zzc #1·#2·#21·#28·#29·#30) */
-let _uiG; function uiSaveSync(){ if(_uiG===G)return; if(typeof foreign26Prepare==='function')foreign26Prepare(G,!!UI.photo26Fresh); _uiG=G; UI.globalSearch=null; UI.globalSearchEpoch=(UI.globalSearchEpoch||0)+1; UI.pEdit=null;UI.pEditD=null;UI.pEditErr=''; if(typeof pEditScope==='function')pEditScope(); UI.ovCardTrail=null; if(typeof ulGameSwitch==='function')ulGameSwitch(); /* 래더·대회 화면 상태도 게임마다(외부 검수 11-17 P1) */ UI.peopleBrowse=null;UI.expCode=null; UI.trnPend={}; UI.trnApplyMsg=''; UI.trnMsg=null; UI.pcmp=[]; if(UI.dl&&UI.dl.t)clearTimeout(UI.dl.t); UI.dl=null; UI.dlAuto=0;
+let _uiG; function uiSaveSync(){
+  if(typeof edrWindowSync==='function')edrWindowSync(_uiG!==G);
+  if(_uiG===G)return; if(typeof foreign26Prepare==='function')foreign26Prepare(G,!!UI.photo26Fresh); _uiG=G; UI.globalSearch=null; UI.globalSearchEpoch=(UI.globalSearchEpoch||0)+1; UI.pEdit=null;UI.pEditD=null;UI.pEditErr=''; if(typeof pEditScope==='function')pEditScope(); UI.ovCardTrail=null; if(typeof ulGameSwitch==='function')ulGameSwitch(); /* 래더·대회 화면 상태도 게임마다(외부 검수 11-17 P1) */ UI.peopleBrowse=null;UI.expCode=null; UI.trnPend={}; UI.trnApplyMsg=''; UI.trnMsg=null; UI.pcmp=[]; if(UI.dl&&UI.dl.t)clearTimeout(UI.dl.t); UI.dl=null; UI.dlAuto=0;
   if(UI.cast||UI.castRet){ try{ CT.tok++; CT.run=false; }catch(e){} } UI.cast=null; UI.castRet=null; UI._castHold=0; UI.cwAfter=null; UI.cwAuto=null; UI.cw=null; UI.game=null; UI.sheet=null; UI.posSheet=null; UI.fromMail=null; UI._ibJumpSig=null; UI._spoilD=null; try{ SPOIL_SNAP=null; }catch(e){}
   UI.trade={tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'}; UI.findM=null; UI.findT=null; UI._mkt=null; UI._tsug=null; UI._tsugK=null; UI._find=null; UI._rec=null; UI.gmRes=null; UI.deskMsg=null; UI.deskOk=null; /* 트레이드 작업안은 그 게임 것: 새 게임·다른 슬롯에서 옛 상대 구단(이제 우리 구단일 수 있음)·선수 번호가 남아 트레이드 화면이 그려지지 않았다(제보 11-15: 새로 시작 뒤 트레이드 버튼 무반응) */
   for(const k of ['obsSel','tripSel','clubInspect','clubExt','clubFrom','amRet','leagueTeam','rosterTeam','faSel','scSel','amP','amSch','person','personMsg','teamSh','offer','ext','talkMsg','confirmRel','personalTarget','personalAgent','personalGmTarget','personalAt','coachStudy','mgrCandidate','entMsg','actRes','actFail','_msgDay','overAsk','delAsk','confLoad','confDrop','calSel','calYM','calTgt'])UI[k]=null; /* 달력에서 고른 날·보던 달·'이 날까지 진행' 목표일도 그 게임 것(374162b5부터 달력을 다시 열 때 고른 날을 지키므로, 다른 게임의 날짜가 남지 않게) */
@@ -214,15 +312,43 @@ let _uiG; function uiSaveSync(){ if(_uiG===G)return; if(typeof foreign26Prepare=
   if(G&&Array.isArray(G.stops)&&Array.isArray(G.mail)){ const M=[...G.mail,...(G._mh||[])]; G.stops=G.stops.filter(x=>!(x&&/^m\d+$/.test(x.id||''))||M.some(m=>m.id===x.id)).map(x=>x&&x.id&&M.find(m=>m.id===x.id)||x); } } /* 저장하면 정지 알림이 원본 소식의 복사본이 된다: 원본으로 다시 잇고, 지워진 소식은 뺀다(검수 11-09zzc #25·#27) */
 /* to: 파일을 고른 시점의 대상({title,slot,g}). 읽는 사이 슬롯이 바뀌면 가져오지 않는다(검수 11-09: 다른 슬롯에 덮어씀) */
 /* 가져오기·슬롯 확인은 게임 객체와 진행 내용 모두에 귀속한다. 조회는 상태를 바꾸지 않는다. */
+/* Each warning belongs to one action, on one screen. A dismissed or
+   replaced message must never authorize discarding progress on a later click. */
+function slotPromptCurrent(kind){
+  const ask=UI[kind];
+  return ask&&ask.msg===UI.slotMsg?ask:null;
+}
+function slotPromptClear(){
+  for(const kind of ['confLoad','confDrop','delAsk','overAsk']){
+    if(slotPromptCurrent(kind))UI.slotMsg='';
+    UI[kind]=null;
+  }
+}
+function slotPrompt(kind,data,msg){
+  slotPromptClear();
+  const ask=UI[kind]={...data,msg};
+  UI.slotMsg=msg;
+  // Scroll once after the slot list is redrawn, never after a different action.
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{
+    if(slotPromptCurrent(kind)===ask)document.querySelector?.('[data-slot-warning]')?.scrollIntoView({block:'center',inline:'nearest'});
+  });
+}
 function saveActionSource(){ return {g:G,slot:curSlot(),rev:SLOT_REV,title:!!UI.title,j:G?prepG():null}; }
 function saveActionSame(s,withRev=true){ return !!s&&s.g===G&&s.slot===curSlot()&&s.title===!!UI.title&&(!withRev||s.rev===SLOT_REV)&&s.j===(G?prepG():null); }
 /* 복원은 동기 구간에서만 임시 G로 검증한다. 저장을 기다리는 동안 화면과 G는 원래 게임이다. */
 function savePrepareGame(g){ const old=G,stage=_saveGStage; try{_saveGStage=true;G=g;migrateDraft();rdgStampSafe();return {g,data:packJ(JSON.stringify(g)),info:slotInfo()};}finally{G=old;_saveGStage=stage;try{worldReset();syncMinSal();}catch(e){}} }
-function saveOpenGame(g,n,m){ const old=G;try{G=old;closeSheets();}finally{G=g;}CUR_SLOT=n;slotRevSync(n,m);delete SLOT_BAD[n];delete SLOT_BAD_AT[n];try{worldReset();syncMinSal();}catch(e){}uiSaveSync();svMark();UI.overAsk=null;UI.confLoad=null;UI.title=false;UI.sstep='main';UI.tab='inbox';UI._ibFirst=true; }
+function saveOpenGame(g,n,m){ const old=G;try{G=old;closeSheets();}finally{G=g;}CUR_SLOT=n;slotRevSync(n,m);delete SLOT_BAD[n];delete SLOT_BAD_AT[n];try{worldReset();syncMinSal();}catch(e){}uiSaveSync();svMark();UI.newSlot=null;UI.newSlotStamp=null;UI.overAsk=null;UI.confLoad=null;UI.title=false;UI.sstep='main';UI.tab='inbox';UI._ibFirst=true; }
 async function saveCanLeave(source,key){
- if(G&&!meta().slots[source.slot]?.lock&&!(source.j===_svJ&&_svN===source.slot&&!SAVE_CONFL)){const ok=await saveCurrentConfirmed();if(!saveActionSame(source,false)){UI.slotMsg='저장을 기다리는 사이 게임이 바뀌어 옮기지 않았습니다.';render();return false;}if(!ok&&!SAVE_CONFL){UI.slotMsg=`지금 게임을 저장하지 못해 옮기지 않았습니다. ${SAVE_ERR||''}`.trim();render();return false;}}
- if(G&&SAVE_CONFL){const ask=UI.confLoad;if(!ask||ask.key!==key||!saveActionSame(ask.source)){UI.confLoad={key,source:saveActionSource()};UI.slotMsg=`이 탭의 진행(${dstr(G.day)})은 다른 탭과 겹쳐 저장되지 않았습니다. 열면 이 진행은 사라집니다. 남기려면 먼저 "빈 슬롯에 따로 저장"을 누르세요. 그래도 열려면 한 번 더 누르세요.`;render();return false;}}
- UI.confLoad=null;return true;
+ if(G&&!meta().slots[source.slot]?.lock&&!(source.j!=null&&svFp(source.j)===_svJ&&_svN===source.slot&&!SAVE_CONFL)){const ok=await saveCurrentConfirmed();if(!saveActionSame(source,false)){UI.slotMsg='저장을 기다리는 사이 게임이 바뀌어 옮기지 않았습니다.';render();return false;}if(!ok&&!SAVE_CONFL){UI.slotMsg=`지금 게임을 저장하지 못해 옮기지 않았습니다. ${SAVE_ERR||''}`.trim();render();return false;}}
+ if(G&&SAVE_CONFL){
+   const ask=slotPromptCurrent('confLoad');
+   if(!ask||ask.key!==key||!saveActionSame(ask.source)){
+     slotPrompt('confLoad',{key,source:saveActionSource()},`열면 이 탭의 미저장 진행(${dstr(G.day)})이 사라집니다. 남기려면 먼저 파일로 내보내세요. 그래도 열려면 한 번 더 누르세요.`);
+     render();
+     return false;
+   }
+ }
+ slotPromptClear();return true;
 }
 async function importText(t,to,opt={}){
  if(opt.valid&&!opt.valid())return false;
@@ -230,7 +356,7 @@ async function importText(t,to,opt={}){
  if(t[0]==='{'){try{g=JSON.parse(t);}catch(e){}}
  else for(const v of [t,t.replace(/[\r\n\t]/g,''),t.replace(/\s+/g,''),t.replace(/[\r\n\t]/g,'').replace(/ /g,'+')]){try{const j=LZString.decompressFromBase64(v);if(j){g=JSON.parse(j);break;}}catch(e){}}
  try{if(typeof svcOpen==='function')g=svcOpen(g);}catch(e){g=null;} /* 12-12: cloud copies carry the packed column layout (00z_save_pack) */
- const fail=msg=>{UI.impMsg=msg;try{toast(msg);}catch(e){}render();return false;};
+ const fail=msg=>{UI.impMsg=msg;try{toast(msg,{error:true});}catch(e){}render();return false;};
  if(!g||g.ver!==4||!Array.isArray(g.teams)||!g.players)return fail('저장 파일을 읽지 못했습니다. 게임에서 내보낸 .txt 또는 .json 파일인지 확인해 주세요.');
  const bad=saveCheck(g);if(bad)return fail(`백업의 ${bad}이(가) 없거나 손상돼 가져오지 않았습니다. 기존 세이브와 진행 중인 게임은 그대로입니다.`);
  if(to&&(to.title!==!!UI.title||to.g!==G||(!to.title&&to.slot!==curSlot())||to.rev!=null&&to.rev!==SLOT_REV||to.j!=null&&to.j!==prepG()))return fail('파일을 읽는 사이 슬롯(게임)이 바뀌어 가져오지 않았습니다. 가져올 곳에서 파일을 다시 골라 주세요.');
@@ -244,6 +370,18 @@ async function importText(t,to,opt={}){
  if(sbFlag(meta(),slot)&&!await sbRefresh([slot]))return fail(`슬롯 ${slot}의 최신 저장을 읽지 못해 가져오지 않았습니다.`);
  if(opt.valid&&!opt.valid())return false;
  if(!saveActionSame(source,false))return fail('슬롯(게임)이 바뀌어 가져오지 않았습니다. 다시 골라 주세요.');
+ // Loading an imported game also closes the current one, even with an empty destination.
+ if(G&&SAVE_CONFL&&!opt.progressKept){
+   slotPromptClear();
+   const accepted=await new Promise(resolve=>saveConfirm({
+     subj:'미저장 진행을 닫고 가져올까요?',
+     lines:[`다른 탭과 겹쳐 저장되지 않은 진행이 있습니다. · 슬롯 ${source.slot} · ${dstr(G.day)}`],
+     warn:`슬롯 ${slot}에 백업을 가져오면 이 탭의 미저장 진행은 사라집니다. 남기려면 취소한 뒤 먼저 파일로 내보내세요.`,
+     ok:'진행을 닫고 가져오기',noGo:()=>resolve(false)
+   },()=>resolve(true)));
+   if(!accepted||opt.valid&&!opt.valid())return false;
+   if(!saveActionSame(source))return fail('확인하는 사이 진행이 바뀌어 가져오지 않았습니다. 다시 선택해 주세요.');
+ }
  let prepared;try{prepared=savePrepareGame(g);}catch(e){return fail('저장 데이터를 복원하지 못했습니다. 기존 게임은 유지했습니다.');}
  UI.impMsg='저장소에 기록하는 중입니다. 완료될 때까지 기다려 주세요.';render();const liveBeforeWrite=JSON.stringify(G);
  const ok=await writeSlotConfirmed(slot,prepared.data,prepared.info,exp,{replace:true,body:expected,activate:true,...(opt.valid?{valid:opt.valid}:{})});
@@ -351,7 +489,7 @@ function creditsLine(noNote){ /* noNote: 바로 위에 비제휴 고지가 이�
   ${TELE.ga||TELE.ph?`<p><b>개인정보</b> · ${telePrivacyTxt()}</p>`:''}
   <button class="lnk" data-a="licShow">${UI.licOpen?'라이선스 전문 닫기':'라이선스 전문 보기'}</button>${UI.licOpen?licBody():''}</div></details>`; }
 function startScreen(){ const h=startScreen0(); return (UI.sstep||'main')==='main'?saveEmbedBanner()+inappBanner()+h:h; }
-function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G&&!SAVE_CONFL&&slotHas(curSlot())&&revOf(m,curSlot())===SLOT_REV, cs=live?null:G&&slotHas(curSlot())?curSlot():contSlot(m); /* 다른 탭이 그사이 저장하거나 지운 슬롯은 저장소 기준으로 표시(검수 11-09zr #6) */ /* 이어하기가 실제로 여는 것과 같은 대상을 표시한다(검수 11-09 #8): 이 탭 게임, 충돌 뒤엔 이 탭 슬롯의 최신 저장, 없으면 본문이 남은 슬롯 */
+function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const cs=titleResumeSlot(m), live=cs!=null&&slotIsLive(cs,m); /* 다른 탭이 그사이 저장하거나 지운 슬롯은 저장소 기준으로 표시(검수 11-09zr #6) */ /* 이어하기가 실제로 여는 것과 같은 대상을 표시한다(검수 11-09 #8): 이 탭 게임, 충돌 뒤엔 이 탭 슬롯의 최신 저장, 없으면 본문이 남은 슬롯 */
   const act=live?{tid:G.user,date:dstr(G.day)}:cs!=null?(m.slots[cs]||{name:`슬롯 ${cs}`}):null; const canCont=!!act;
   const foot=`<p class="small muted" style="margin-top:14px">${NOT_AFFIL} 일정 흐름, 샐러리캡, FA 등급과 보상, 외국인 선수 한도, 트레이드 마감, 포스트시즌 배당은 실제 한국 프로야구 규정을 단순화해 반영했습니다.</p>`;
   const back=(v,l)=>`<button class="lnk tsback" data-a="tsGo" data-v="${v}">← ${l}</button>`;
@@ -359,14 +497,14 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
     return `<main class="fb-title" aria-label="프런트야구 시작 화면"><div class="fb-title-content">
       <div class="fb-brand"><h1 class="fb-wordmark"><span class="fb-sr">프런트야구</span></h1></div>
       <nav class="fb-menu" aria-label="시작 메뉴">
-        ${canCont?`<button class="fb-button primary" data-a="tsCont"><b>이어하기</b><span>${tn?esc(tn):`슬롯 ${cs}`}${act&&(act.date||act.y)?` · ${esc(act.date||act.y+'년')}`:''}</span></button>`:''}
+        ${canCont?`<button class="fb-button primary" data-a="tsCont" data-v="${cs}"><b>이어하기</b><span>${tn?esc(tn):`슬롯 ${cs}`}${act&&(act.date||act.y)?` · ${esc(act.date||act.y+'년')}`:''}</span></button>`:''}
         <button class="fb-button ${canCont?'':'primary'}" data-a="tsGo" data-v="mode"><b>새 게임</b>${canCont?'':'<span>단장 취임(11월 스토브리그부터) 또는 창단 드래프트로 시작합니다</span>'}</button>
         
         <button class="fb-button" data-a="tsGo" data-v="slots"><b>불러오기</b><span>이 기기 저장 · 클라우드 · 계정</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
         
         ${cupEventOn()?CUP_HOF_BTN:''}
         <button class="fb-button" data-a="tsGo" data-v="settings"><b>설정</b></button>
-      </nav>${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)}</div>`:''}
+      </nav>${UI.slotMsg?`<div class="note" role="alert">${esc(UI.slotMsg)}</div>`:''}
       ${inFrame()&&isIOS()?`<p class="small ts-warn">Safari에서는 설정의 '파일로 내보내기'로 가끔 백업해 두세요. <a href="${esc(location.href)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`:''}
       </div><div><footer class="fb-footer"><span>프런트야구 <i>v${GAME_VER}</i></span><button class="lnk" data-a="tsGo" data-v="patch">패치 노트</button><a class="lnk fb-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(22)}<span>공식 카페</span></a></footer><p class="fb-legal">가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.</p></div></main>`; }
   if(st==='fopatch')return patchTitleView();
@@ -374,7 +512,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
   if(st==='rsedit')return rseView();
   if(st==='cuphof')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">프런트컵 명예의 전당</h2><section class="card"><p class="small muted">유저 대회 프런트컵의 역대 우승·준우승 팀과 로스터입니다. 참가하지 않았어도 볼 수 있습니다.</p>${cupHofBody()}</section></div></div>`;
   if(st==='account')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${accountCard()}${cloudCard()}</div></div>`;
-  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2><section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
+  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2>${foSkinCard()}<section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
   if(st==='cupadmin')return `<div class="gut"><div class="wrap" style="max-width:1400px">${back('settings','설정')}${cupAdminView()}</div></div>`;
   if(st==='ladder')return ladScreen(); /* 단장 대전 구단 만들기(숨김 플래그 LADDER_ON) */
   if(st==='patch')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${patchCard()}</div></div>`;
@@ -406,30 +544,30 @@ function fdSteps(cur){ const S=['구단 선택','드래프트','시즌 준비'];
 /* ===== 구단 이름 바꾸기(설정) ===== 기본은 가상 구단. 원하면 별칭·표시 이름·약칭을 직접 바꾼다(연고지는 지역·시장 규칙용이라 고정). '새 게임에도 쓰기'를 켜면 이 브라우저에 저장해 새 게임에도 적용 */
 const TN_KEY='fronttime-teamnames';
 function teamNamesPreset(){ try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); return o&&o.on&&Array.isArray(o.L)?o.L:null; }catch(e){ return null; } }
+function secNameCard(){ if(!G)return ''; return `<section class="card"><h2 class="sec">비서 이름</h2><div class="row"><input id="secNameIn" value="${esc(G.secName||'')}" maxlength="6" placeholder="${esc(SEC_DEF)}" aria-label="비서 이름"><button class="btn" data-a="secSave">저장</button></div>${UI.secMsg?`<p class="small">${esc(UI.secMsg)}</p>`:''}</section>`; }
 function teamNameCard(){ if(!G||!G.teams)return ''; let pre=null; try{ pre=JSON.parse(localStorage.getItem(TN_KEY)||'null'); }catch(e){}
   return `<section class="card"><h2 class="sec">구단 이름·로고 바꾸기</h2><p class="small muted">기본은 가상 구단입니다. 별칭(10자)을 바꾸거나, 구단 표시 이름(14자, 선택)을 적으면 '연고지 별칭' 대신 그 이름이 화면에 나옵니다. 약칭(6자, 선택)은 순위표처럼 좁은 자리에 쓰고, 비우면 표시 이름의 마지막 낱말을 씁니다. 로고는 구단마다 '로고'를 눌러 상징·색·글자를 고르거나 이미지를 올립니다(색을 바꾸면 그 구단의 화면 강조색도 바뀝니다). 이미 나온 기사·기록의 이름은 바뀌지 않습니다.</p><p class="small tn-note">연고지(지역·시장 규모)는 게임 규칙에 그대로 쓰여 바뀌지 않습니다.</p>
   <div class="tn-l">${G.teams.map(t=>{ const D=(UI.tnDraft||{})[t.id]||{}; /* 저장 전 입력값(로고 편집으로 다시 그려도 유지, 외부 검토 11-20) */ return `<div class="tn-r">${badge(t.id,24)}<b class="tn-c" title="기본 이름: ${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(t.city+' '+t.nick)}">${esc(t.city)}</b><input class="tn-n" data-tn="${t.id}" data-k="nick" value="${esc(D.nick??t.nick)}" maxlength="10" aria-label="별칭"><span class="tn-x"><input class="tn-d" data-tn="${t.id}" data-k="disp" value="${esc(D.disp??(t.disp||''))}" maxlength="14" placeholder="${esc(t.city+' '+t.nick)}" aria-label="구단 표시 이름(선택)" title="구단 표시 이름(선택, 14자)"><input class="tn-a" data-tn="${t.id}" data-k="abbr" value="${esc(D.abbr??(t.abbr||''))}" maxlength="6" placeholder="약칭" aria-label="약칭(선택)" title="약칭(선택, 6자): 순위표·일정처럼 좁은 자리"></span><span class="small muted">${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(tfull(t))}</span><button class="tc-i${UI.lgEdit===t.id?' on':''}" data-a="lgOpen" data-v="${t.id}">로고</button></div>${UI.lgEdit===t.id?lgEditor(t):''}`; }).join('')}</div>
   <label class="chk"><input type="checkbox" data-a="tnPre" ${pre&&pre.on?'checked':''}> 새 게임에도 이 이름 쓰기(이 브라우저에 저장)</label>
   <div class="row"><button class="btn" data-a="tnSave">이름 저장</button><button class="btn" data-a="tnReset">기본 이름으로</button></div>${UI.tnMsg?`<p class="small">${esc(UI.tnMsg)}</p>`:''}</section>`; }
-/* 로고 편집: 상징(원래 10개 구단 엠블럼 + 별·왕관·배트·산 + 글자), 주색·보조색·바탕색, 글자(3자), 이미지 올리기(192px 안에 자르지 않고 맞춰 저장, 마인2 11-16) */
+/* 로고 편집: 상징(원래 10개 구단 엠블럼 + 별·왕관·배트·산 + 글자), 주색·보조색·바탕색, 글자(3자), 이미지 올리기 */
 function lgPrev(t,k){ const keep=t.logo; t.logo=Object.assign({},keep||{},{emb:k}); delete t.logo.img; const h=badge(t.id,30); if(keep)t.logo=keep; else delete t.logo; return h; }
 function lgEditor(t){ const P=tpal(t); const L=t.logo||{}; const cur=L.emb||(TEAM_DEF[t.id]||t).nick;
   return `<div class="lg-ed"><div class="row" style="gap:10px;align-items:center">${badge(t.id,56)}<div class="small muted">${L.img?'올린 이미지를 쓰는 중입니다. 상징을 고르려면 이미지를 지우세요.':'상징을 고르고 색을 바꾸면 바로 반영됩니다.'}</div></div>
     <div class="lg-emb" role="group" aria-label="상징">${LOGO_EMB.map(k=>`<button class="lg-e${cur===k&&!L.img?' on':''}" data-a="lgEmb" data-v="${t.id}:${esc(k)}" title="${esc(k)}">${lgPrev(t,k)}<i>${esc(k)}</i></button>`).join('')}</div>
     <div class="row wrapr lg-col"><label>주색 <input type="color" data-lg="${t.id}:c1" value="${P[0]}"></label><label>보조색 <input type="color" data-lg="${t.id}:c2" value="${P[1]}"></label><label>바탕색 <input type="color" data-lg="${t.id}:c3" value="${P[2]}"></label><label>글자 <input type="text" data-lg="${t.id}:code" value="${esc(L.code||t.code)}" maxlength="3" style="width:4.5em" aria-label="로고 글자"></label></div>
-    <div class="row wrapr lg-col"><label class="btn small">이미지 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lgimg="${t.id}" hidden></label>${L.img?`<button class="btn small" data-a="lgImgDel" data-v="${t.id}">이미지 지우기</button>`:''}<button class="btn small" data-a="lgReset" data-v="${t.id}">기본 로고로</button></div>
-    ${UI.lgMsg?`<p class="small">${esc(UI.lgMsg)}</p>`:''}<p class="small muted">이미지는 자르지 않고 그대로 넣습니다(가로·세로가 달라도 됨, 투명 배경 유지). 올리면 192px 안에 맞춰 줄여 저장 파일에 넣습니다.</p></div>`; }
+    <div class="row wrapr lg-col"><label class="btn">이미지 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-lgimg="${t.id}" hidden></label>${L.img?`<button class="btn" data-a="lgImgDel" data-v="${t.id}">이미지 지우기</button>`:''}<button class="btn" data-a="lgReset" data-v="${t.id}">기본 로고로</button></div>
+    ${UI.lgMsg?`<p class="small">${esc(UI.lgMsg)}</p>`:''}<p style="font-size:var(--ui-caption)">${PATCH_LOGO_HINT}</p></div>`; }
 function lgApply(tid,patch,msg){ tnKeep(); const r=setTeamLogo(tid,patch); UI.lgMsg=r||msg||''; if(!r){ if(patch===null||Object.hasOwn(patch||{},'img'))patchImageSet('club:'+tid,null); if(tid===G.user)setTeamVars(team(G.user)); let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); }
-/* 올린 로고 그림을 S px 정사각형 안에 자르지 않고 가운데 맞춘다(Math.min 배율, 남는 곳은 투명). webp(투명 유지)를 먼저, 못 만들면 png. 저장 한도(64KB)를 넘으면 조금씩 줄인다 */
-function lgFit(im){ for(const S of [192,160,128,96]){ const c=document.createElement('canvas'); c.width=S; c.height=S; const x=c.getContext('2d'); x.clearRect(0,0,S,S); const iw=im.width||S, ih=im.height||S; /* SVG without its own size */ const s=Math.min(S/iw,S/ih); const w=iw*s, h=ih*s; x.imageSmoothingQuality='high'; x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
-    let u=''; try{ u=c.toDataURL('image/webp',.9); if(!/^data:image\/webp/.test(u))u=c.toDataURL('image/png'); }catch(e){ return ''; } if(u&&u.length<=64000)return u; } return ''; }
-function lgImgFile(tid,file){ if(!file)return; if(!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type)){ UI.lgMsg='png·jpg·webp·gif·svg 이미지만 올릴 수 있습니다.'; render(); return; }
-  const g0=G; /* 외부 검토 11-20: 읽는 동안 다른 슬롯으로 옮기면 그 슬롯 구단 로고가 바뀌었다. 시작한 게임(G)이 그대로일 때만 적용하고, 바뀌었으면 버린다 */
-  const rd=new FileReader(); rd.onload=()=>{ if(G!==g0)return; const im=new Image(); im.onload=()=>{ if(G!==g0)return; const u=lgFit(im); /* 192px 정사각형 안에 자르지 않고 맞춘다(contain, 남는 곳 투명) */ if(!u){ UI.lgMsg='이미지를 읽지 못했습니다.'; render(); return; } lgApply(tid,{img:u},'로고 이미지를 바꿨습니다.'); };
-    im.onerror=()=>{ UI.lgMsg='이미지를 읽지 못했습니다.'; render(); }; im.src=rd.result; }; rd.readAsDataURL(file); }
+/* 이미지 올리기는 자르기·로고 손질 단계(logoCrop, 71b_photo_edit.js)를 거친다. 자르는 사이 다른 게임으로 바뀌면 버린다 */
+function lgImgFile(tid,file){
+  if(!file)return;
+  const world=G, t=G.teams[tid];
+  logoCrop(file,{pair:true,title:(t?tfull(t)+' ':'')+'로고 자르기',done:({large,small})=>{ if(G===world)lgApply(tid,{img:large,imgSmall:small},'로고 이미지를 바꿨습니다.'); }});
+}
 if(typeof document!=='undefined')document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset)return;
   if(el.dataset.lg){ const [tid,k]=el.dataset.lg.split(':'); lgApply(+tid,{[k]:el.value},k==='code'?'로고 글자를 바꿨습니다.':'로고 색을 바꿨습니다.'); }
-  else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); } });
+  else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); try{ el.value=''; }catch(x){} } });
 function tnKeep(){ if(typeof document==='undefined'||!document.querySelector('input[data-tn]'))return; const L=tnRead(), D={}; for(const r of L)D[r.id]=r; UI.tnDraft=D; } /* 다시 그리기 전에 저장 전 이름 입력을 기억 */
 function tnRead(){ const L={}; document.querySelectorAll('input[data-tn]').forEach(el=>{ const id=+el.dataset.tn; (L[id]=L[id]||{id})[el.dataset.k]=el.value; }); return Object.values(L); }
 function tnStore(on){ try{ if(on===false){ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null')||{}; o.on=false; localStorage.setItem(TN_KEY,JSON.stringify(o)); return; } localStorage.setItem(TN_KEY,JSON.stringify({on:true,L:G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||'',logo:t.logo||null}))})); }catch(e){} }
