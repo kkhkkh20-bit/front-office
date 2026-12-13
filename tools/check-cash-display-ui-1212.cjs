@@ -72,6 +72,13 @@ async function phoneHeader(page) {
    const fit=async tag=>{ const a=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
      assert.ok(a.sw<=a.cw+1,`${width} ${tag}: horizontal overflow ${a.sw}>${a.cw}`); if(width>=1100)assert.ok(a.sh<=a.ch+1,`${width} ${tag}: page scroll ${a.sh}>${a.ch}`); };
    const shot=async n=>{ if(process.env.SHOT){ fs.mkdirSync(process.env.SHOT,{recursive:true}); await page.screenshot({path:path.join(process.env.SHOT,`${n}-${width}.png`)}); } };
+   // A pending roster photo can still finish after the money screen opens.
+   // Check the original target, not a fresh lookup after a full render.
+   const keepTarget=async selector=>assert.ok(await page.evaluate(selector=>{
+     const el=document.querySelector(selector);
+     faceImageRefresh();
+     return el?.isConnected&&el===document.querySelector(selector);
+   },selector),width+' late photo replaced '+selector);
    await page.evaluate(()=>A.go('roster')); await fit('roster');
    const chip=await page.evaluate(()=>{ const e=[...document.querySelectorAll('.chipn.bud')].find(x=>x.getBoundingClientRect().width>0); return e?{t:e.innerText,title:e.getAttribute('title')}:null; });
    assert.ok(chip&&/현금\s*-178/.test(chip.t),'top chip has no 현금: '+(chip&&chip.t)); assert.match(chip.title,/예산은 올해 쓰기로 정한 한도/);
@@ -81,9 +88,11 @@ async function phoneHeader(page) {
    assert.ok(k,'no facility can start');
    const fac=await page.evaluate(()=>document.body.innerText); assert.match(fac,/쓸 수 있는 돈 0원/); assert.match(fac,/보유 현금 -178\.44억/); assert.match(fac,/시설 공사 가용 자금/);
    assert.ok(await page.locator('.sph.short button[data-a="go"][data-v="club:owner"]').count()>0,'no owner-request button');
+   await keepTarget('.sph.short');
    if(width<1100)await page.locator('.sph.short').first().scrollIntoViewIfNeeded(); await fit('facility'); await shot('facility');
    await page.evaluate(()=>{ UI.facMsg=null; UI.it=Object.assign(UI.it||{},{fin:'bud'}); A.go('club:fin'); });
    const fin=await page.evaluate(()=>document.querySelector('.fin-cash')?.innerText||''); assert.match(fin,/보유 현금\s*-178\.44억/); assert.match(fin,/시설 공사 가용/);
+   await keepTarget('.fin-cash');
    if(width<1100)await page.locator('.fin-cash').first().scrollIntoViewIfNeeded(); await fit('finance'); await shot('finance');
    if(width===390)await phoneHeader(page);
    assert.deepEqual(errors,[],'page errors: '+errors.join(' | '));

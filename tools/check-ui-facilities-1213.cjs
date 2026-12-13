@@ -148,6 +148,10 @@ async function exercise(app,w){
         await act(card.locator(`button[data-v="${value}"][aria-pressed]`));
         assert.equal(await card.getAttribute('data-level'),value,'wrong preview '+key);
         assert.equal(await card.getAttribute('data-preview'),'true');
+        assert(await card.evaluate(el=>{
+          faceImageRefresh();
+          return el.isConnected&&el.dataset.preview==='true';
+        }),'late photo cleared preview '+key);
         assert.equal(await balance(),old,'preview mutated team '+key);
         await check(id+'-'+value);
         if(key==='bus'){
@@ -238,6 +242,7 @@ async function exercise(app,w){
         return !!key&&rect(key).top>=end-1&&rect(stage).bottom>=end-1;
       }),'legend or next section overlaps the map controls');
       const openMap=async key=>{
+        assert(await map.evaluate(m=>{faceImageRefresh();return m.isConnected;}),'late portrait interrupted map input');
         await checkStage();
         const position=await map.evaluate((m,key)=>{
           const g=m.querySelector('g.plot[data-k="'+key+'"]');
