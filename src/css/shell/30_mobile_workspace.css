@@ -128,3 +128,5 @@
  #app .stk-jump::-webkit-scrollbar{display:none}
  #app .stk-jump>button{flex:none;white-space:nowrap;font-size:12px;line-height:1;padding:7px 10px;min-height:30px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:inherit}
 }
+/* 12-13 owner: no rubber-band on the page itself (inner scrollers handled on touch start). */
+@media(max-width:1000px){html,body{overscroll-behavior:none}}
