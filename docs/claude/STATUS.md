@@ -4,6 +4,10 @@ Updated 2026-12-13.
 
 - Staff renewals and mobile UI checks in HANDOFF.md.
 
+## hs-improve-1213-ready
+
+- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Pre-existing fail on main: [고교 리그] 일반 부원 이름표.
+
 ## staff-ui-1213-ready
 
 - Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
@@ -92,10 +96,3 @@ Updated 2026-12-13.
 
 - [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
 
-## screens-1213-ready
-
-- FA sub-screens share one table (45c_mkt4.js, 91_screens_1213.css); phone standings one-screen + sideways scroll; draft filter grid. UI only, no RNG.
-
-## fgn-guide-1212-ready
-
-- Foreign calendar, early agent offers, inquiry counts. [fgn-guide-1212.md](fgn-guide-1212.md).
