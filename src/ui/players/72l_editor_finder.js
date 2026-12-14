@@ -13,8 +13,13 @@ const edrFinder=(()=>{
     const v=window.visualViewport;
     if(!v)return;
     const focused=document.activeElement, keyboard=v.height<innerHeight*.8&&Math.abs(v.scale-1)<.01;
-    for(const el of document.querySelectorAll('#edr-menu.ef-panel,.edr-fw>.edr-pp')){
+    const panels=document.querySelectorAll('#edr-menu.ef-panel,.edr-fw>.edr-pp');
+    if(!panels.length)return;
+    const edge=keyboard?0:edrToolbarEdge();
+    for(const el of panels){
       const h=keyboard?v.height:innerHeight;
+      el.classList.toggle('edr-docked',edge>0);
+      el.style.setProperty('--edr-edge',edge+'px');
       el.style.setProperty('--edr-view',Math.round(h/uiZ())+'px');
       el.style.setProperty('--edr-gap',Math.max(0,Math.round((innerHeight-h-(keyboard?v.offsetTop:0))/uiZ()))+'px');
       el.classList.toggle('edr-keyboard',keyboard&&edrFlPhone());
@@ -251,7 +256,9 @@ const edrFinder=(()=>{
       next?.focus();
     };
     results(F);
-    const focus=edrFlPhone()?el.querySelector('[data-a="efClose"]'):input;
+    // A landscape phone can use the wide layout. Do not raise its keyboard on open.
+    const touch=edrFlPhone()||(!fmOn()&&matchMedia('(pointer:coarse)').matches);
+    const focus=touch?el.querySelector('[data-a="efClose"]'):input;
     focus.focus({preventScroll:true}); fit(); place(el);
   }
   function place(el){
