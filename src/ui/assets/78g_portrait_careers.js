@@ -160,7 +160,16 @@ function fieldPhotoChoice(o,pool,scope){
   }
   if(chosen!=null)delete released[scope+':'+chosen];
   if(chosen!=null&&G.f29){
-    const shape=portraitVariation(variants.get(chosen),identity);
+    // A manager or coach may be out of both the market and a club for
+    // several winters. Keep their features available when they return.
+    // If all 33 variations have been seen, protect current jobs and offers.
+    const live=variants.get(chosen),held=new Set(live);
+    for(const key in m){
+      if(m[key]!==chosen||key===identity||!(key.startsWith('mgr:')||key.startsWith('coach:')))continue;
+      if(chosen>=196&&chosen<208&&!G.fieldPhotoMen?.[key])continue;
+      held.add(G.f29.coachLooks?.[key]||0);
+    }
+    const shape=portraitVariation(held.size<33?held:live,identity);
     if(shape)(G.f29.coachLooks??={})[identity]=shape;
     else if(G.f29.coachLooks)delete G.f29.coachLooks[identity];
   }

@@ -359,6 +359,41 @@ function returningPlayers(){
   return results;
 }
 
+// A winter without a job removes the reverse hold and the market entry.
+// The original appointment can still return to the newcomer's staff.
+function returningStaff(){
+  const results=[];
+  for(const vacancy of ['mgr','coach']){
+    restore();
+    quiet(()=>{
+      const team=G.user;
+      const mgr={persona:'mgr',pid:'g122902107',team,age:55};
+      const coach={persona:'coach',pid:'c777637929',team,age:52};
+      const [returning,newcomer]=vacancy==='mgr'?[mgr,coach]:[coach,mgr];
+      const owner=vacancy+':'+returning.pid,next=newcomer.persona+':'+newcomer.pid;
+      function reset(){
+        G.f7={};G.f7r={};G.fieldPhotoReleased={};G.fieldPhotoMen={};G.f29.coachLooks={};
+      }
+      reset();
+      const slot=face7Idx(newcomer).c;
+      reset();
+      // Keep the original portrait while both the market and active lists
+      // are empty for this person. Only the saved assignment remains.
+      G.f7[owner]=slot;
+      rememberCoachSource(owner,slot,false);
+      const a=face7Idx(newcomer),variation=G.f29.coachLooks[next]||0;
+      expectPhoto(a.c===slot&&variation!==0,'Shared a returning '+vacancy+' portrait');
+      G.mgr[team]={id:mgr.pid,age:mgr.age};
+      G.coach[team][CKEYS[0]]={id:coach.pid,age:coach.age};
+      G=JSON.parse(JSON.stringify(G));worldReset();
+      expectPhoto(face7Idx(returning).c===slot&&!G.f29.coachLooks[owner],'Changed a returning '+vacancy);
+      expectPhoto(face7Idx(newcomer).c===slot&&G.f29.coachLooks[next]===variation,'Changed the new hire');
+      results.push([vacancy,slot,variation]);
+    });
+  }
+  return results;
+}
+
 async function initialRosters(expanded=false){
   if(!expanded)restore();
   else withRng(13082,()=>{for(let tid=10;tid<20;tid++)expFill(tid,50);});
@@ -556,7 +591,7 @@ async function main(){
     }
     await page.evaluate(prepare);
     await staffScreens(page);
-    for(const fn of [initialRosters,appearanceEdits,weeklyImports,returningPlayers,transitions,campus,migrate]){
+    for(const fn of [initialRosters,appearanceEdits,weeklyImports,returningPlayers,returningStaff,transitions,campus,migrate]){
       log(fn.name,await page.evaluate(fn));
     }
     await page.evaluate(winter,20);
