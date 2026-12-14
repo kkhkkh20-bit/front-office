@@ -27347,6 +27347,35 @@ T('[QC 12-14] 서스펜디드 이도류 지명타자의 재개·이적·방출 �
   ok(sum(keep.tw.hist,h,'g')===1&&sum(keep.tw.hist,h,'pa')===resumed.S.h.box.get(keep.id).pa&&sum(keep.hist,h,'g')===hp,'남은 지명타자의 재개 기록 누락');
 });
 
+T('[QC 12-14 양대 일정] 지구 없는 14·16·18·20구단은 72홈·72원정, 상대별 홈 차는 1 이하, 공유 구장은 동시 사용 금지',()=>{
+  __seed(1211); fresh();
+  const check=y=>{
+    const n=G.teams.length, same=calStadGroups(), m=Array.from({length:n},()=>Array(n).fill(0));
+    const c=buildCalendar(y); ok(c.lg2&&!lg2DivOn(y),'지구 없는 양대 리그 준비 '+n);
+    for(const games of Object.values(c.sched)){
+      const home=new Set(), used=new Set();
+      for(const [h,a] of games){
+        ok(h!==a&&!used.has(h)&&!used.has(a),'하루 중복 경기 '+n);
+        home.add(h); used.add(h); used.add(a); m[h][a]++;
+      }
+      ok(same.every(ids=>ids.filter(x=>home.has(x)).length<=1),'동시 홈경기 '+n);
+    }
+    for(let h=0;h<n;h++){
+      ok(sum(m[h])===72&&sum(m.map(row=>row[h]))===72,'홈·원정 불균형 '+[n,h,sum(m[h])]);
+      for(let a=0;a<h;a++){
+        const total=m[h][a]+m[a][h];
+        ok(Math.abs(m[h][a]-m[a][h])<=1,'상대별 홈 불균형 '+[n,h,a,m[h][a],m[a][h]]);
+        if(n===14)ok(total===(lg2Of(h)===lg2Of(a)?17:6),'14구단 대진 '+[h,a,total]);
+      }
+    }
+    return m;
+  };
+  LG2ADD(14); LG2ON(); const a=check(G.year), b=check(G.year+1);
+  ok(a.every((row,h)=>row.every((v,k)=>v===b[k][h])),'7+7 홀수 경기의 추가 홈이 해마다 바뀌지 않음');
+  delete G.lg2; LG2ADD(16); LG2ON(); check(G.year);
+  LG2PAIR(); check(G.year); LG2PAIR(); delete G.lg2.D; check(G.year);
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

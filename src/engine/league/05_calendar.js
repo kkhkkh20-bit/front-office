@@ -42,15 +42,30 @@ function calStadGroups(){ const by={}; for(const t of G.teams){ const n=(t.stad&
    A club sharing a ballpark takes the opposite side of its partner whenever both play that round, so they are never home on the same day. Pure, no RNG.
    Returns flags[r][j][len] = [flip per series of that length in round r, pair j] */
 /* 12-10: one league with an odd number of games per opponent (12 clubs 13, 14 clubs 11). Each pair has a majority host (one more game at home), chosen so every club hosts the majority in floor or ceil of half its pairs (home 71-72 of 143 at 12 clubs). Clubs sharing a stadium host opposite sides in every round (never home on the same day). Deterministic local search, RNG-free. Returns the calHomeFlags shape. */
-function calOddFlags(rounds,RL){ const L=RL[0], tot=L.reduce((a,b)=>a+b,0), want=Math.ceil(tot/2); let S=null; for(let m=0;m<1<<L.length&&!S;m++){ let s=0; for(let i=0;i<L.length;i++)if(m>>i&1)s+=L[i]; if(s===want)S=m; } if(S==null)return null;
+function calOddFlags(rounds,RL,opponents=G.teams.length-1,reverse=false){ const L=RL[0], tot=L.reduce((a,b)=>a+b,0), want=Math.ceil(tot/2); let S=null; for(let m=0;m<1<<L.length&&!S;m++){ let s=0; for(let i=0;i<L.length;i++)if(m>>i&1)s+=L[i]; if(s===want)S=m; } if(S==null)return null;
   const part={}; try{ for(const g of calStadGroups()){ const ids=G.teams.map(t=>t.id), [s1,s2]=g.map(id=>ids.indexOf(id)); if(s1>=0&&s2>=0){ part[s2]=s1; part[s1]=s2; } } }catch(e){}
   const maj=rounds.map(pr=>pr.map((p,j)=>j%2)); /* 0: first of the pair hosts the majority */ const host=(r,j)=>rounds[r][j][maj[r][j]];
   const groups=[]; rounds.forEach((pr,r)=>{ const seen=new Set(); pr.forEach((p,j)=>{ if(seen.has(j))return; const g=[j]; seen.add(j); for(const x of p){ if(part[x]==null)continue; const sj=pr.findIndex(q=>q.includes(part[x])); if(sj>=0&&!seen.has(sj)){ g.push(sj); seen.add(sj); } } groups.push([r,g]); }); });
   for(const [r,g] of groups)if(g.length===2){ const [j,k]=g, x=rounds[r][j].find(t=>part[t]!=null&&rounds[r][k].includes(part[t])); if(x==null)continue; if((host(r,j)===x)===(host(r,k)===part[x]))maj[r][k]^=1; }
-  const n=G.teams.length, deg=()=>{ const d=Array(n).fill(0); rounds.forEach((pr,r)=>pr.forEach((p,j)=>d[host(r,j)]++)); return d; }, lo=Math.floor((n-1)/2), hi=Math.ceil((n-1)/2), bad=d=>d.reduce((s,x)=>s+Math.max(0,x-hi,lo-x),0);
+  const n=G.teams.length, deg=()=>{ const d=Array(n).fill(0); rounds.forEach((pr,r)=>pr.forEach((p,j)=>d[host(r,j)]++)); return d; }, lo=Math.floor(opponents/2), hi=Math.ceil(opponents/2), bad=d=>d.reduce((s,x)=>s+Math.max(0,x-hi,lo-x),0);
   const flip=([r,g])=>{ for(const j of g)maj[r][j]^=1; };
-  for(let it=0;it<400;it++){ const b0=bad(deg()); if(!b0)break; let best=null, bb=b0; for(const G2 of groups){ flip(G2); const v=bad(deg()); if(v<bb){ bb=v; best=[G2]; } flip(G2); } if(!best)for(let a=0;a<groups.length&&!best;a++)for(let c=a+1;c<groups.length;c++){ flip(groups[a]); flip(groups[c]); const v=bad(deg()); flip(groups[c]); flip(groups[a]); if(v<b0){ best=[groups[a],groups[c]]; break; } } if(!best)break; best.forEach(flip); }
-  return rounds.map((pr,r)=>pr.map((p,j)=>{ const o={3:[],2:[]}; L.forEach((len,i)=>{ const mh=!!(S>>i&1); o[len].push(mh===(maj[r][j]===1)); }); return o; })); }
+  /* Preserve the first improving pair of flips. In a seven-club league, two shared-ground fixtures
+     can require a third change before every club has the extra home game against three opponents. */
+  const improve=(target,left,start=0)=>{
+    for(let k=start;k<=groups.length-left;k++){
+      flip(groups[k]);
+      if(left===1?bad(deg())<target:improve(target,left-1,k+1))return true;
+      flip(groups[k]);
+    }
+    return false;
+  };
+  for(let it=0;it<400;it++){ const b0=bad(deg()); if(!b0)break; let best=null, bb=b0;
+    for(const g of groups){ flip(g); const v=bad(deg()); if(v<bb){ bb=v; best=g; } flip(g); }
+    if(best)flip(best);
+    else if(!improve(b0,2)&&!(opponents===6&&improve(b0,3)))break;
+  }
+  return rounds.map((pr,r)=>pr.map((p,j)=>{ const o={3:[],2:[]}, second=(maj[r][j]===1)!==reverse;
+    L.forEach((len,i)=>{ const mh=!!(S>>i&1); o[len].push(mh===second); }); return o; })); }
 function calHomeFlags(rounds,RL){ const home={}, H=x=>home[x]||0, part={}; try{ for(const g of calStadGroups()){ const ids=G.teams.map(t=>t.id), [s1,s2]=g.map(id=>ids.indexOf(id)); if(s1>=0&&s2>=0)part[s2]=s1; } }catch(e){}
   return rounds.map((pr,r)=>{ const L=RL[r].slice().sort((a,b)=>b-a), by={}; const out=pr.map(()=>({3:[],2:[]}));
     const order=pr.map((p,j)=>j).sort((i,j)=>(part[pr[i][0]]!=null||part[pr[i][1]]!=null?1:0)-(part[pr[j][0]]!=null||part[pr[j][1]]!=null?1:0));
@@ -88,9 +103,17 @@ function buildCalendar(y){
   /* 라운드 배정: 같은 상대 시리즈가 연달아 오지 않게, 3연전·2연전 묶음별로 라운드를 나눠 쓴다. 홈·원정은 같은 라운드·길이가 나올 때마다 번갈아 */
   const pool={3:[],2:[]}; for(let r=0;r<rounds.length;r++)RL[r].forEach(len=>pool[len].push(r)); shuffle(pool[3]); shuffle(pool[2]);
   const cnt={}; const sched={}; let l1=-1,l2=-1; const oddR=RL.map(L=>L.some(len=>L.filter(x=>x===len).length%2));
-  const HF=L2||NT>16?calHomeFlags(rounds,RL):NT===12||NT===14?calOddFlags(rounds,RL):null, hu={}; /* 12-10: 12 and 14 clubs (13 and 11 games per opponent) also use per-pair splits */ /* owner 12-10: two leagues and 17+ clubs give each pair its own home split (round-wide flips left some clubs 21 home games of 144) */
+  /* In 7+7 the first seven rounds have 17 meetings per opponent. Rotate the 9:8 edge yearly.
+     Interleague pairs and non-division 9+9 / 10+10 split exactly with the usual 2/3-series flips.
+     The 10+10 divisions revisit pairs in separate rounds, so keep their cumulative home counts. */
+  let HF=null; const hu={};
+  if(L2){
+    if(NT===14)HF=calOddFlags(rounds.slice(0,7),RL,6,y%2===1);
+    else if(NT===16||lg2DivOn(y))HF=calHomeFlags(rounds,RL);
+  }else if(NT>16)HF=calHomeFlags(rounds,RL);
+  else if(NT===12||NT===14)HF=calOddFlags(rounds,RL);
   for(const sl of slots){ const P=pool[sl.len]; let i=P.findIndex(r=>r!==l1&&r!==l2); if(i<0)i=P.findIndex(r=>r!==l1); if(i<0)i=0; const r=P.splice(i,1)[0]; const ck=r+':'+sl.len; const flip=oddR[r]?RL[r].filter(x=>x===sl.len).length%2===1:(cnt[ck]=(cnt[ck]||0)+1)%2===0; /* 라운드마다 같은 길이 시리즈가 홀수 개면(12구단 2연전 3개) 번갈아 두면 한쪽이 홈을 더 갖는다: 3연전 둘은 한 구단, 2연전 셋은 다른 구단이 모두 홈(6경기씩) */
-    const hk=r+':'+sl.len, hi=HF?(hu[hk]=(hu[hk]||0)+1)-1:0; for(const d of sl.days)sched[d]=rounds[r].map(([a,b],j)=>(HF?HF[r][j][sl.len][hi]:flip)?[b,a]:[a,b]); l2=l1; l1=r; }
+    const hr=HF&&HF[r], hk=r+':'+sl.len, hi=hr?(hu[hk]=(hu[hk]||0)+1)-1:0; for(const d of sl.days)sched[d]=rounds[r].map(([a,b],j)=>(hr?hr[j][sl.len][hi]:flip)?[b,a]:[a,b]); l2=l1; l1=r; }
   const days=Object.keys(sched).map(Number).sort((a,b)=>a-b);
   return {y,nt:NT,...(L2?{lg2:1}:{}),...(!L2&&(NT===12||NT===14)?{lv:2}:{}),open,asg,end:days[days.length-1],sched,flDays:Object.keys(sched).map(Number),draft:onOrAfter(y,9,14,3),camp:dnum(y,1,25),campEnd:dnum(y,3,5),exh:dnum(y,3,12)};
 }
