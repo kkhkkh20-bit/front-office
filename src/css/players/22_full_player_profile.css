@@ -594,12 +594,20 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
   #sheet .pf-overview .pf-radar .pf-core-caption{display:none}
   #sheet .pf-overview .pf-radar .pf-core-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--r-sm)}
   /* Reserve the full label width for 선구안. Scouting ranges need the wider cells. */
-  @container pf-grades (min-width:15em){
+  @container pf-grades (min-width:14em){
     #sheet .pf-overview .pf-radar .pf-core-grid:not(.pitcher):not(:has(.pf-rg)){
-      grid-template-columns:repeat(6,minmax(max-content,1fr));
+      grid-template-columns:repeat(6,minmax(max-content,1fr));column-gap:var(--hairline);
     }
   }
-  #sheet .pf-overview .pf-radar .pf-core-cell{padding:var(--r-sm) var(--hairline)}
+  @container pf-grades (width < 14em){
+    #sheet .pf-overview .pf-radar .pf-core-grid:not(.pitcher):not(:has(.pf-rg)){
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    #sheet .pf-overview .pf-radar .pf-core-grid:not(.pitcher):not(:has(.pf-rg)) .pf-core-cell{
+      display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;padding-block:var(--hairline);
+    }
+  }
+  #sheet .pf-overview .pf-radar .pf-core-cell{padding:var(--r-sm) 0}
   #sheet .pf-overview .pf-radar .pf-core-cell strong{font-size:var(--fs-title);line-height:var(--h-tag)}
   #sheet .pf-overview .pf-radar .pf-core-cell strong.pf-rg{font-size:var(--fs-body)}
   #sheet .pf-overview .pf-radar .pf-core-cell>.pf-ar{display:none}
