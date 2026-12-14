@@ -124,13 +124,30 @@ async function main(){
       check(await q('#tipb').isVisible(),'roster hint');
       await p.keyboard.press('Escape');await settle(150);
     }
+    // At 568px the centre of the first row falls on the potential stars.
+    // Normal lists show the hint there. Picking a pair must select the row.
+    const stars='.rtc-fut .ptier .pst';
+    if(w===568||w===390||w===1366){
+      await click('.rt-slot tbody '+stars);
+      check(await q('#tipb').isVisible(),'potential hint outside comparison');
+      await p.keyboard.press('Escape');await settle(140);
+    }
     await click('.roster-manage .mmenu-b');
     await click('.roster-manage [data-a=rPairStart]');
     const rows=q('.rt-slot [data-a=rPairPick]');
     const wanted=await rows.evaluateAll(ns=>ns.slice(0,3).map(n=>+n.dataset.v));
     check(wanted.length===3,'roster comparison rows');
     await rows.nth(0).click();await settle(120);
+    assert.deepEqual(await p.evaluate(()=>UI.rPair.ids),wanted.slice(0,1),'first row on '+w);
     check(await q('[data-a=rPairCompare]').isDisabled(),'single selection cannot compare');
+    if(w===568||w===390||w===1366){
+      const star=rows.first().locator(stars);
+      await star.click();await settle(150);
+      assert.deepEqual(await p.evaluate(()=>UI.rPair.ids),[],'deselect via stars');
+      await star.click();await settle(150);
+      assert.deepEqual(await p.evaluate(()=>UI.rPair.ids),wanted.slice(0,1),'reselect via stars');
+      check(!await q('#tipb').isVisible(),'no potential hint over comparison');
+    }
     await rows.nth(1).focus();await p.keyboard.press('Enter');await settle(160);
     check(await q('.rt-slot .rpair-on').count()===2,'keyboard selection');
     await capture('player-pair');
