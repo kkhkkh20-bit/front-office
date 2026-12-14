@@ -124,7 +124,7 @@ function reportHistoryChecks(){
     const cells=[...div.querySelectorAll('.posfit>div')].map(e=>e.querySelector('.rc:not(.q)')?.textContent||null);
     if(spots.length!==8||JSON.stringify(numbers)!==JSON.stringify(cells))throw Error('Position field and list disagree');
     const aria=diamond.getAttribute('aria-label');
-    const grades=[...div.querySelectorAll('.small.muted')].filter(t=>t.textContent.includes('다재다능')).map(t=>t.textContent);
+    const grades=[...div.querySelectorAll('.card>.row>.small.muted')].filter(t=>t.textContent.startsWith('다재다능 ')).map(t=>t.textContent);
     if(grades.length!==2)throw Error('Missing versatility');
     if(r.unseen&&!r.reveal){
       if(numbers.some(Boolean)||/수비 \d/.test(aria)||grades.some(t=>!t.includes('?')))throw Error('Unscouted defensive grades '+JSON.stringify({numbers,aria,grades}));
