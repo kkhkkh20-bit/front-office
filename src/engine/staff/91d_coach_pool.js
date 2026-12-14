@@ -20,11 +20,12 @@ function cpChAdd(ch,e){ const L=Array.isArray(ch)?ch.map(x=>x.slice()):[]; const
   while(L.length>CP_CH)L.shift(); return L; }
 function cpStintTxt(e){ const [y0,y1,k,pl,r]=e, yy=y0===y1?`${y0}`:`${y0}~${y1}`;
   if(k==='p')return `${typeof tshort==='function'&&team(pl)?tshort(pl):'프로'} ${CROLE[r]?(CROLE[r].g===1?'1군 ':'')+CROLE[r].l:'코치'} (${yy})`;
+  if(k==='m')return `${typeof tshort==='function'&&team(pl)?tshort(pl):'프로'} 감독 (${yy})`; if(k==='v')return `${pl} 야구부 자문 (${yy})`;
   if(k==='h'||k==='a')return `${pl} ${k==='h'?'감독':'코치'}${k==='h'&&e[5]?` · 전국 최고 ${e[5]}위`:''} (${yy})`; /* e[5]: best national rank (91f) */
   return `${pl||'아마'} 출신 · 지도자 연수 (${yy})`; }
 /* most recent first; cur: the job held now, if any */
 function cpHistTxt(ch,cur){ const L=(Array.isArray(ch)?ch:[]).slice().reverse().map(cpStintTxt); if(cur)L.unshift(cur); return L; }
-function cpCar(ch){ const L=(Array.isArray(ch)?ch:[]).slice().reverse().slice(0,2).map(e=>e[2]==='p'?`전 ${team(e[3])?tshort(e[3]):'프로'} ${CROLE[e[4]]?CROLE[e[4]].l:'코치'}`:e[2]==='h'?`전 ${e[3]} 감독`:e[2]==='a'?`전 ${e[3]} 코치`:`${e[3]||'아마'} 출신 지도자 연수`); return L.join(' · ')||'지도자'; }
+function cpCar(ch){ const L=(Array.isArray(ch)?ch:[]).slice().reverse().slice(0,2).map(e=>e[2]==='p'?`전 ${team(e[3])?tshort(e[3]):'프로'} ${CROLE[e[4]]?CROLE[e[4]].l:'코치'}`:e[2]==='m'?`전 ${team(e[3])?tshort(e[3]):'프로'} 감독`:e[2]==='v'?`${e[3]} 자문`:e[2]==='h'?`전 ${e[3]} 감독`:e[2]==='a'?`전 ${e[3]} 코치`:`${e[3]||'아마'} 출신 지도자 연수`); return L.join(' · ')||'지도자'; }
 const cpYrs=(ch,k)=>sum((Array.isArray(ch)?ch:[]).filter(e=>e[2]===k).map(e=>e[1]-e[0]+1));
 /* HS coach development skill (35~85). Older coaches carry no dv: derive it from reputation and style, hashed (no RNG, no save change) */
 function cpHsDv(c){ if(!c)return 50; if(Number.isFinite(c.dv))return c.dv; return Math.round(clamp(40+(c.rep||50)*.3+(c.sty==='육성형'?5:0)+(cpU('dv',c.id)-.5)*8,35,80)); }
@@ -33,7 +34,7 @@ function cpAllCoaches(){ return Object.values(G.coach||{}).flatMap(C=>Object.val
 function cpSnap(){ return cpOn()&&G.coach?cpAllCoaches():null; }
 /* coaches that were somewhere before and are nowhere now: keep the real ones in the pool */
 function cpCatchGone(before){ if(!before||!cpOn())return 0; const now=new Set(cpAllCoaches().map(c=>c.id)), mg=new Set(Object.values(G.mgr||{}).concat(G.mmarket||[],G.exMgr||[]).filter(Boolean).flatMap(m=>[m.id,m.cid,m.inner&&m.inner.coach])); /* promoted to manager: not a lost coach */ let n=0;
-  for(const c of before)if(!now.has(c.id)&&!mg.has(c.id)&&cpCatch(c))n++; return n; }
+  for(const c of before)if(!now.has(c.id)&&!mg.has(c.id)){ if(cpCatch(c))n++; else try{ almaAdvisor(c); }catch(e){} } return n; } /* 64+: part-time school advisor (91g) */
 function cpCatch(c){ if(!c||c.ob||c.cmRet||!c.name||(c.age||0)>=CP_AGE||(!c.cpTrack&&(c.age||0)<28))return false; if(c.hs&&!c.schPro)return false; /* still the head coach of his school */
   if(!(c.from!=null||c.ch||c.cp||c.sgD!=null))return false; /* generated market filler never worked anywhere */
   const id=c.cp||c.id, P=cpList(); if(P.some(x=>x.id===id))return false;
@@ -102,7 +103,7 @@ function cpSchoolBackN(){ const ids=new Set();
 }
 function cpCands(S,need){ const back=cpSchoolBackN(), busy=new Set(Object.values(G.schools||{}).map(s=>s.coach&&s.coach.cp).filter(Boolean));
   return cpList().filter(x=>x.a>=30&&x.a<CP_AGE&&(x.src!=='p'||back<CP_SCH_BACK)&&(!x.track||cpFarmDone(x.track))&&!busy.has(x.id)&&cpTie(x,S)>=(need||0)).map(x=>({x,v:cpTie(x,S)+x.dv/25+cpU('cppick',x.id+':'+S.n+':'+G.year)*1.5})).sort((a,b)=>b.v-a.v||(a.x.id<b.x.id?-1:1)).map(o=>o.x); }
-function cpHsCoach(x,S){ const pro=cpYrs(x.ch,'p'), hs=cpYrs(x.ch,'h'), last=(x.ch||[]).filter(e=>e[2]==='p').pop();
+function cpHsCoach(x,S){ const pro=cpYrs(x.ch,'p')+cpYrs(x.ch,'m'), hs=cpYrs(x.ch,'h'), last=(x.ch||[]).filter(e=>e[2]==='p'||e[2]==='m').pop();
   const rep=Math.round(clamp(34+x.dv*.3+x.sk*.1+Math.min(12,pro*1.5)+Math.min(8,hs)+(cpU('cprep',x.id)-.5)*6,28,88));
   return {id:'h'+x.id,name:x.nm,age:x.a,sty:HS_STY[Math.floor(cpU('cpsty',x.id)*4)],rep,dv:x.dv,sk:x.sk,ob:null,from:last?last[3]:null,car:cpCar(x.ch),alma:cpTie(x,S)===3,y0:G.year,cp:x.id,ch:x.ch||[],s:x.s||null,ar:x.ar||null,...(x.track?{cpTrack:x.track,cpPitch:x.P}: {})}; }
 function cpTake(id){ const P=cpList(), i=P.findIndex(x=>x.id===id); if(i<0)return null; return P.splice(i,1)[0]; }
@@ -118,7 +119,7 @@ function cpAltFor(S,c,used){ if(!S||!c)return null; let need=0;
 function cpHsSwap(S,c){ if(!cpOn()||!S||!c)return c; const x=cpAltFor(S,c); if(!x)return c;
   const ob=c.ob?(G.ob||[]).find(o=>o.id===c.ob):null;
   if(ob){ ob.alt={k:'hsx',t:'휴식 중'}; const l=ob.log||[]; if(l.length&&l[l.length-1].y===G.year&&l[l.length-1].t===`${S.n} 감독 부임`)l.pop(); }
-  cpTake(x.id); const n=cpHsCoach(x,S); n.sh={age:c.age,rep:c.rep,ob:c.ob||null}; if(x.src==='p'&&n.from!=null&&team(n.from))try{ wire('아마',`전 ${tshort(n.from)} 코치 ${n.name}, ${S.n} 감독 부임`,{tid:n.from}); }catch(e){} return n; }
+  cpTake(x.id); const n=cpHsCoach(x,S); n.sh={age:c.age,rep:c.rep,ob:c.ob||null}; if((x.src==='p'||x.src==='m')&&n.from!=null&&team(n.from))try{ wire('아마',`전 ${tshort(n.from)} ${x.src==='m'?'감독':'코치'} ${n.name}, ${n.alma?'모교 ':''}${S.n} 감독 부임`,{tid:n.from}); }catch(e){} return n; }
 /* HS director (13c hsDirCands): the same per-candidate rule as AI schools (cpAltFor) */
 function cpDirSwap(S,L){ if(!cpOn()||!S)return L; const used=new Set(); return L.map(c=>{ const x=cpAltFor(S,c,used); if(!x)return c; used.add(x.id); return cpHsCoach(x,S); }); }
 /* pool-origin head coach (c.sh) past 65: steps down on his own, without main draws (caller wraps a hashed seed). The successor is a pool
@@ -205,6 +206,7 @@ function cpYear(prepared){
   if(!cpOn()||!G.coach)return null;
   const out={pro:prepared??cpPrepareYear(),tr:0,gone:0}, P=cpList(), T=cpTrList();
   for(const x of P)x.a++;
+  try{ out.alma=almaYear(); }catch(e){ console.error(e); } /* fired managers -> pool/advisor, new players' home school (91g) */
   /* Legacy trainees finish under the rules saved at entry. */
   for(const x of [...T]){ if(G.year-x.y<x.t)continue; T.splice(T.indexOf(x),1); x.a+=G.year-x.y; if(!x.track&&cpU('cptrOk',x.id)>=.7)continue;
     const sk=x.track?Math.max(58,x.sk||0):x.sk??Math.round(36+cpU('cptrSk',x.id)*20), dv=x.track?Math.max(64,x.dv||0):x.dv??Math.round(40+cpU('cptrDv',x.id)*22);
@@ -212,7 +214,7 @@ function cpYear(prepared){
     P.push({id:x.id,nm:x.nm,a:x.a,sk,dv,r:null,y:G.year,ch:[[x.y+1,G.year,'t',from,null]],src:'t',s:x.s,ar:x.ar,P:x.P,...(x.track?{track:x.track}: {})}); out.tr++; }
   cpSchoolYear(P);
   /* idle a while: the better ones try the pro market again (same market every club hires from) */
-  const back=P.filter(x=>!x.track&&x.y<G.year&&x.a<=58&&Math.max(x.sk,x.dv)>=54&&cpU('cpback',x.id+':'+G.year)<.35).sort((a,b)=>(b.sk+b.dv)-(a.sk+a.dv)||(a.id<b.id?-1:1)).slice(0,2);
+  const back=P.filter(x=>!x.track&&x.src!=='m'&&x.y<G.year&&x.a<=58&&Math.max(x.sk,x.dv)>=54&&cpU('cpback',x.id+':'+G.year)<.35).sort((a,b)=>(b.sk+b.dv)-(a.sk+a.dv)||(a.id<b.id?-1:1)).slice(0,2);
   for(const x of back){ cpTake(x.id); try{ cpToMarket(x); out.pro++; }catch(e){ console.error(e); } }
   const keep=x=>x.a<CP_AGE&&G.year-x.y<=CP_IDLE; out.gone=P.filter(x=>!keep(x)).length; G.cpool=P.filter(keep); cpTrim();
   try{ out.hw=hwYear(); }catch(e){ console.error(e); } /* winning HS head coaches to the pro market (91f) */
