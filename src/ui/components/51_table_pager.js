@@ -174,7 +174,9 @@ function workspaceFit(host){
   }
   const deck=document.createElement('div');deck.className='ws-panels';root.insertBefore(deck,panels[0]);
   const innerTabs=[...root.querySelectorAll('.itabs button.on')].map(b=>b.dataset.v).join('|');
-  const key=(host?'detail:'+UI.sheet+':'+UI.ptab:fmKey())+':'+innerTabs;
+  // Distinct views inside one route may have unrelated lists or forms.
+  const viewKey=panels.length===1&&panels[0].dataset.wsKey;
+  const key=(host?'detail:'+UI.sheet+':'+UI.ptab:fmKey())+':'+innerTabs+(viewKey?'|'+viewKey:'');
   const positions=UI.workspaceScroll=UI.workspaceScroll||{};
   const scrollSelectors='.tw,.fdt-w,.tgrid,.cgrid,.cgr,.fl,.trh-list,.feed,.dealg,.sched,.stop-l,.tn-l,.slots,.bud-t,.cpwrap,.ltiles,.covm';
   const label=el=>{if(el.dataset&&el.dataset.wsl)return el.dataset.wsl; /* 칸이 직접 짧은 이름을 주면 그것으로(전력 구성 묶음 탭, 11-17) */const h=el.querySelector('h2,h3,.sec,.eyebrow,summary');if(!h)return '보고';const c=h.cloneNode(true);c.querySelectorAll('.hi-i,button,.tc-i').forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim()||'보고';};
@@ -187,10 +189,19 @@ function workspaceFit(host){
     if(panels.some(panel=>panel.hasAttribute('data-ws-fixed')))deck.setAttribute('data-ws-fixed','');
     deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
     { const pk=key+':stack', pos=positions[pk]; if(pos){ deck.scrollTop=pos[0]; wsPosRetry(deck,pos); } deck.addEventListener('scroll',()=>{ if(wsKeepPos())positions[pk]=[deck.scrollTop,deck.scrollLeft]; },{passive:true}); } /* back from a player/detail returns to the same place */
+    // On short phones a pinned second toolbar, deadline and jump strip
+    // can leave less than a single row. Keep them inside the same scroller.
+    const foldTools=innerHeight<500&&panels.some(p=>p.dataset.wsFixed==='short');
+    if(foldTools){
+      const head=[...root.querySelectorAll(':scope > :is(.seg.itabs,.lim-line,.ws-navigation)')];
+      for(const item of head)item.classList.add('ws-stack-head');
+      deck.prepend(...head);
+    }
     if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set(),links=[];
       panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b);links.push([panel,b]); });
       if(nav.children.length>1){
-        deck.before(nav);
+        if(foldTools)panels[0].before(nav);
+        else deck.before(nav);
         if(deck.hasAttribute('data-ws-fixed'))wsStackLocation(deck,nav,links);
       } }
     return; }
