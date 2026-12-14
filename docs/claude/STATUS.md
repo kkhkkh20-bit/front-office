@@ -8,7 +8,7 @@
 
 ## work
 
-- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214) · [Staff talks](HANDOFF.md#staff-talk-1214).
 
 ## hs-improve-1213-ready
 
