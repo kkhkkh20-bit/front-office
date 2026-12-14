@@ -45,9 +45,26 @@ Object.assign(A,{
   spRotationSize(v,el){ if(UI.advRun){ if(el)el.value=String(spRotationSize(G.user)); toast('진행을 먼저 멈춰 주세요.'); return; } const msg=setSpRotationSize(+v); note('감독',msg); save(); render(); },
   pitchArg(v){ const st=UI.pitch; if(!st)return; const i=st.args.indexOf(v); if(i>=0)st.args.splice(i,1); else { st.args.push(v); if(st.args.length>2)st.args.shift(); } renderSheet(); },
   pitchCmt(v){ const st=UI.pitch; if(!st)return; const i=st.cmts.indexOf(v); if(i>=0)st.cmts.splice(i,1); else st.cmts.push(v); renderSheet(); },
-  pitchGo(v){ const st=UI.pitch; const r=ownerPitch(+v,st?st.args:[],st?st.cmts:[]); UI.pitchMsg={id:+v,t:r}; save(); renderSheet(); },
+  pitchGo(v){
+    const st=UI.pitch,prev=G.grants?.[0];
+    const r=ownerPitch(+v,st?st.args:[],st?st.cmts:[]),g=G.grants?.[0];
+    UI.pitchMsg={id:+v,t:g!==prev&&g?.mgrPoints?G.mgr[G.user].name+' 감독과 함께 보고했습니다. '+r:r};
+    save();renderSheet();
+  },
   owWhy(v){ const S=UI.ow=UI.ow||{}; S.k=S.k===v?null:v; S.amt=null; S.pid=null; S.res=null; render(); }, owAmt(v){ UI.ow.amt=+v; UI.ow.res=null; render(); }, owPid(v){ UI.ow.pid=+v; UI.ow.res=null; render(); },
-  owGo(){ const S=UI.ow; if(!S||!S.k)return; const r=ownerAskWhy(S.k,S.amt,S.pid); S.res={ok:r.ok,said:r.said,msg:r.msg}; note('구단주',r.msg); save(); render(); }, /* 사유를 고르는 구단주 자금 요청 */
+  owGo(){
+    const S=UI.ow;if(!S||!S.k)return;
+    const prev=G.grants?.[0],r=ownerAskWhy(S.k,S.amt,S.pid),g=G.grants?.[0];
+    S.res={ok:r.ok,said:r.said,msg:r.msg};
+    // An extra FA disappears from the shortlist when the opinion is spent.
+    // Anchor the reply to the actual request before rebuilding the picker.
+    if(g!==prev&&g?.mgrPoints){
+      S.res.joint=g;S.res.manager=G.mgr[G.user].name;
+      S.k=S.pid=S.amt=null;
+    }
+    note('구단주',r.msg);save();render();
+    if(S.res?.joint)requestAnimationFrame(()=>document.querySelector('.ow-joint')?.scrollIntoView({block:'nearest'}));
+  },
   ownAsk(v){ const [k,x]=v.split(':'); let r; if(k==='gen')r=ownerAsk(+x,null); else if(k==='fa'){ const p=G.players[+x]; r=ownerAsk(p.ask.annual,{k:'fa',pid:+x}); } else { const p=G.players[+x]; r=ownerAsk(round5(Math.max(500,p.sal*.6)),{k:'frep',pid:+x}); } UI.ownMsg=r; note('구단주',r); save(); render(); },
   featF(v){ UI.ftf=v; render(); },
   atM(v){ UI.atv=Object.assign(UI.atv||{},{m:v,n:20}); render(); }, atP(v){ UI.atv=Object.assign(UI.atv||{},{p:v,k:'war',n:20}); render(); }, atK(v){ UI.atv=Object.assign(UI.atv||{},{k:v,n:20}); render(); }, atF(v){ UI.atv=Object.assign(UI.atv||{},{f:v,n:20}); render(); }, atT(v){ UI.atv=Object.assign(UI.atv||{},{t:v,n:20}); render(); }, atMore(){ UI.atv=Object.assign(UI.atv||{},{n:50}); render(); }, /* 통산·단일 시즌 기록 순위(27_history allTimeView) */
@@ -196,7 +213,7 @@ Object.assign(A,{ psy(v){ UI.psy=+v; render(); } }); /* 리그 역사 > 포스�
 /* 능력치 설명 펼치기(선수 상세 i) */
 Object.assign(A,{attrHelp(){ UI.attrHelpOpen=!UI.attrHelpOpen; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
 /* 12-14 player profile: '세부' unfolds the detail rows; on phones the core-tool box switches between current and potential */
-Object.assign(A,{pfDet(){ UI.pfDet=!UI.pfDet; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }, pfCorePot(){ UI.pfCorePot=!UI.pfCorePot; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
+Object.assign(A,{pfDet(){ UI.pfDet=!UI.pfDet; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
 
 /* 구장 이름 바꾸기(카페 11-30) */
 Object.assign(A,{stadRename(){ const el=document.querySelector('.stad-rn-in'); const e=stadRenameSet(G.user,el?el.value:''); if(e){ toast(e); return; } save(); render(); toast('구장 이름을 바꿨습니다.'); }});

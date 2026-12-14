@@ -327,7 +327,7 @@ function portraitCoachSrc(o){
     slot=o.slot;
   }else if(slot==null&&(school||person.hsCoach||person.cp)){
     slot=(!woman?G.f29?.schoolBench?.[alias]:null)??portraitCoachSlot(null,alias,woman);
-  }else if(!school&&!o.portraitReadOnly&&(existing==null||alias===o.pid)){
+  }else if(!school&&(!o.portraitReadOnly||o.previewFace&&existing==null)&&(existing==null||alias===o.pid)){
     const coach=alias===o.pid?o:{...o,pid:alias,persona:'coach'};
     slot=face7Idx({...coach,team,female:woman})?.c??slot;
   }

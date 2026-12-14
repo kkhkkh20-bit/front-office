@@ -38,7 +38,6 @@ function schoolPortraitMark(a){
    their existing dye mask; a logo is never allowed to paint outside that mask. */
 function schoolCapCrest(data,cs,photo,mask){
  const mark=photo.mark;if(!mark?.ok)return;
- const m=document.createElement('canvas');m.width=m.height=64;const mc=m.getContext('2d');if(mark.fit)drawContain(mc,mark,0,0,64,64);else mc.drawImage(mark,0,0,64,64);
  let anchor=!photo.generated&&PORTRAITS27.pro.anchors[photo.n];
  if(!anchor){
   let best=null;const w=Math.max(6,Math.round(cs*.12));
@@ -49,7 +48,5 @@ function schoolCapCrest(data,cs,photo,mask){
   }
   if(!best)return;anchor=[0,0,0,0,best.x*384/cs,best.y*384/cs,best.w*384/cs];
  }
- const before=new Uint8ClampedArray(data);
- amPhotoCrest(data,cs,anchor,mc.getImageData(0,0,64,64).data,64,64);
- for(let i=0;i<mask.length;i++){const alpha=mask[i];for(let k=0;k<3;k++){const j=i*4+k;data[j]=Math.round(before[j]+(data[j]-before[j])*alpha);}}
+ amPhotoCrest(data,cs,anchor,markPixels(mark),128,128,mask);
 }

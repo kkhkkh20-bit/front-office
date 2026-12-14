@@ -69,20 +69,51 @@ function scDraftCommit(){const d=scDraftCurrent();if(!d)return true;const p=scDr
     // Merge only fields changed by the existing setters. Save once after the whole batch.
     for(const k of new Set([...Object.keys(G),...Object.keys(p.copy)])){if(!(k in p.copy))delete G[k];else if(JSON.stringify(p.copy[k])!==JSON.stringify(G[k]))G[k]=p.copy[k];}
   scDraft=null;save();toast('스카우트 변경을 확정했습니다.');return true;}
-/* Cafe 12-14: OK on leave used to DISCARD the batch, so a 3->0 network change silently vanished. Now OK = commit and go, Cancel = stay. */
-function scDraftLeaveOk(){const d=scDraftCurrent();if(!d)return true;
-  if(!window.confirm(`확정하지 않은 스카우트 변경 ${d.ops.length}건이 있습니다.\n\n확인: 확정하고 이동\n취소: 이 화면에 머물기 (버리려면 '되돌리기')`))return false;
-  return scDraftCommit();}
+function scDraftChanges(d){
+  const copy=d.preview.copy, area=r=>r==='dom'?'국내':IREG[r]?.l||r;
+  const pos=k=>FFOC.find(x=>x[0]===k)?.[1]||'전체';
+  const slot=s=>s.club!=null&&s.role==='pro'?'프로 · '+tshort(s.club):scoutSlotTxt(s.role||'am',s.role==='intl'&&s.lg?s.lg+(s.half?':'+s.half:''):s.region);
+  const goal=(g,k)=>({pos:pos(g?.pos),type:SCG_T[g?.type]||'무관',hand:SCG_H[g?.hand]||'무관',pool:SCGD_POOL[g?.pool]||'전체',
+    a1:g?.a1?g.a1+'세 이하':'제한 없음',sal:g?.sal?money(g.sal)+' 이하':'제한 없음',off:g?.on?'사용':'해제'})[k];
+  return d.ops.map(({a,key,args:[v,w]})=>{
+    if(key.startsWith('scout:')){
+      const scout=g=>g.scouts.find(s=>String(s.id)===key.slice(6)),s=scout(G),next=scout(copy);
+      if(s&&next)return {label:s.name+' · 배치',before:slot(s),after:slot(next)};
+    }
+    if(a==='setIntl'){
+      const [r,lv]=v.split(':');
+      return {label:area(r)+' 정보망',before:intlNet(r)+'단계',after:lv+'단계'};
+    }
+    if(a==='intlFocus')return {label:area(v)+' 관찰 목표',before:pos(G.intlFocus?.[v]),after:pos(w)};
+    if(a==='scgdSet'){
+      const label={pos:'포지션',type:'유형',hand:'투타',a1:'나이',sal:'연봉',pool:'대상',off:'설정'}[v];
+      return {label:'국내 목표 · '+label,before:G.scgd?.on?goal(G.scgd,v):'미설정',after:goal(copy.scgd,v)};
+    }
+    if(a==='scoutAuto')return {label:'스카우트 배치',before:G.scoutAuto?'팀장에게 맡기기':'직접 배치',after:v?'팀장에게 맡기기':'직접 배치'};
+    return {label:'스카우트 배치',after:a==='scHomeAuto'?'고향 우선 배치':'팀장 제안대로 배치'};
+  });
+}
+/* Ask once, then resume the original navigation only after this exact batch is committed.
+   A closed dialog, a failed setter or loading a different save must never resume the move. */
+function scDraftAsk(d,resume){
+  if(UI.cfm)return;
+  const {cost,year,total}=d.preview;
+  const network=d.ops.some(o=>o.a==='setIntl');
+  saveConfirm(mvRun(()=>({
+    head:`스카우트 · 변경 ${d.ops.length}건`,subj:'이대로 확정하고 이동할까요?',
+    changes:scDraftChanges(d),
+    lines:network?[`${year}년 정보망 총비용 ${money(total)}${cost?' · '+money(Math.abs(cost))+(cost>0?' 증가':' 감소'):''}`]:[],
+    warn:'변경을 취소하려면 계속 편집 후 ‘되돌리기’를 누르세요.',
+    primaryNo:false,no:'계속 편집',ok:'확정하고 이동'
+  })),()=>{
+    if(scDraftCurrent()!==d){toast('변경 내용을 다시 확인해 주세요.');return;}
+    if(scDraftCommit())resume();
+  });
+}
 function scDraftBar(){
   const d=scDraftCurrent();if(!d)return '';
-  const names={scMove:'배치',sbMove:'지역 배치',sbRole:'역할',sbWhere:'담당',sbFinal:'배치',scHomeAuto:'고향 우선 배치',scoutPlanGo:'팀장 제안',scoutAuto:'팀장 위임',scgdSet:'국내 목표',setIntl:'정보망 단계',intlFocus:'해외 목표'};
-  const rows=d.ops.map(o=>{const s=G.scouts?.find(s=>s.id===o.args[0]||s.id===String(o.args[0]).split(/[:|]/)[0]);let detail=o.args.join(' → ');
-    if(o.a==='sbFinal')detail=scoutSlotTxt(o.args[1],o.args[2]);
-    if(o.a==='scMove'){const [,role,key]=o.args[0].split(':');detail=scoutSlotTxt(role,key);}
-    if(o.a==='setIntl'){const [r,lv]=o.args[0].split(':');detail=(r==='dom'?'국내':IREG[r]?.l||r)+' '+lv+'단계';}
-    if(o.a==='scoutAuto')detail=o.args[0]?'맡기기':'직접 배치';
-    return esc((s?s.name+' · ':'')+names[o.a]+' · '+detail);});
-  return `<section class="card sc-draft" aria-live="polite"><div class="row between"><b>변경 ${d.ops.length}건</b><span class="row"><button class="btn primary" data-a="scDraftApply">확정</button><button class="btn" data-a="scDraftUndo">되돌리기</button></span></div><div>${rows.join('<br>')}</div><p>추가 확정 비용 ${money(d.preview.cost)} · ${d.preview.year}년 정보망 총비용 ${money(d.preview.total)}</p></section>`;
+  const rows=scDraftChanges(d).map(r=>esc(r.label+' · '+r.after));
+  return `<section class="card sc-draft" aria-live="polite"><div class="row between"><b>변경 ${d.ops.length}건</b><span class="row"><button class="btn primary" data-a="scDraftApply">확정</button><button class="btn" data-a="scDraftUndo">되돌리기</button></span></div><div>${rows.join('<br>')}</div><p>${d.preview.cost<0?'절감 비용':'추가 확정 비용'} ${money(Math.abs(d.preview.cost))} · ${d.preview.year}년 정보망 총비용 ${money(d.preview.total)}</p></section>`;
 }
 Object.assign(A,{
   scDraftUndo(){scDraft=null;render();},
@@ -92,6 +123,8 @@ Object.assign(A,{
 window.addEventListener('click',e=>{
   const el=e.target.closest?.('[data-a]');if(!el||el.disabled)return;
   const a=el.dataset.a;
+  if(el.closest('#cfm'))return;
+  if(UI.cfm?.doc?.changes){e.preventDefault();e.stopImmediatePropagation();return;}
   if(a==='opt'&&el.dataset.k==='sAssign'){e.preventDefault();e.stopImmediatePropagation();scDraftStage('scMove',[el.dataset.x+':'+el.dataset.v]);return;}
   const staged=['scMove','sbMove','scHomeAuto','scoutPlanGo','scoutAuto','setIntl','scgdOff'];
   if(staged.includes(a)&&!['SELECT'].includes(el.tagName)){
@@ -100,8 +133,16 @@ window.addEventListener('click',e=>{
     else if(a==='scgdOff')scDraftStage('scgdSet',['off']);
     else scDraftStage(a,[el.dataset.v||'']);return;
   }
-  if(scDraftCurrent()&&!['scSel','sbHi','scDraftApply','scDraftUndo'].includes(a)&&!['SELECT','INPUT'].includes(el.tagName)){
-    if(!scDraftLeaveOk()){e.preventDefault();e.stopImmediatePropagation();render();return;}
+  const d=scDraftCurrent();
+  if(d&&!['scSel','sbHi','scDraftApply','scDraftUndo'].includes(a)&&!['SELECT','INPUT'].includes(el.tagName)){
+    e.preventDefault();e.stopImmediatePropagation();
+    const v=el.dataset.v;
+    scDraftAsk(d,()=>{
+      // Use the normal click path so actions with their own guard still get it.
+      if(!el.isConnected||el.disabled||el.dataset.a!==a||el.dataset.v!==v){render();return;}
+      if(typeof el.click==='function')el.click();
+      else el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    });
   }
 },true);
 window.addEventListener('change',e=>{
@@ -122,9 +163,23 @@ function scDraftView(fn){
   try{G=d.preview.copy;scDraftViewing=true;return withRng(rngHash('scoutDraftView',G.year,G.day),fn);}
   finally{G=live;scDraftViewing=false;}
 }
-function scDraftLeave(){return scDraftLeaveOk();}
-for(const name of ['go','tab','itab','inbox','fmBack','fmForward','adv']){
-  const run=A[name];if(run)A[name]=function(...args){if(scDraftLeave())return run.apply(this,args);};
+for(const name of ['go','tab','itab','inbox','fmBack','fmFwd','adv']){
+  const run=A[name];if(run)A[name]=function(...args){
+    const d=scDraftCurrent();if(!d)return run.apply(this,args);
+    scDraftAsk(d,()=>run.apply(this,args));
+  };
 }
-window.addEventListener('keydown',e=>{if(scDraftCurrent()&&(e.key==='Escape'||e.altKey&&e.key==='ArrowLeft')){if(!scDraftLeave()){e.preventDefault();e.stopImmediatePropagation();}else render();}},true);
-window.addEventListener('popstate',e=>{if(scDraftCurrent()&&!scDraftLeave()){e.stopImmediatePropagation();try{foGuardPush();}catch(_){} }},true);
+function scDraftBack(d){
+  if(UI.cfm){A.cfmNo();return;}
+  scDraftAsk(d,()=>{
+    if(foAppBack())return;
+    // The phone shell has no desktop tab history. Finish the move inside the game.
+    if(UI.tab==='home')render();else A.go('home');
+  });
+}
+window.addEventListener('keydown',e=>{
+  if(!(e.key==='Escape'||e.altKey&&e.key==='ArrowLeft'))return;
+  const d=scDraftCurrent();if(!d)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!e.repeat)scDraftBack(d);
+},true);

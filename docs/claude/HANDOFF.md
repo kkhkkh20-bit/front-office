@@ -845,6 +845,8 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 
 ### Savant 1214
 
+See also [staff opinions and manager conversations](#staff-talk-1214).
+
 - 2026-12-14 · `savant-report-1214-ready` through `aa26e2d26` on `c2fa5fa42`. Player 분석 still opens the original view. Its optional 서번트 리포트 compares two players or seasons from the regular-season ledgers. Only the view persists. Switching saves clears the comparison. No engine, save or pitch collection changes. Tracking covers selected plate appearances. No rating fallback, xERA, extension or pitch run values.
 - Both builds and static passed. Rule filters `12-11` (135), `11-09b` (42), `선수 분석` (7), `백분위` (11), `투구 지표` (4), `세이번트 투구` (3) and `기록 출처` (6) passed. The old pinned foreign-market world hash differs on main too. The engine file and fresh world with RNG matched a clean main build via `FOREIGN_MARKET_BASE_ENGINE`.
 - Checked 10,017 metrics on 608 player seasons, plus 1,099 pitch-type rows. With 90,000 additional unrelated archive rows in a local fixture, two-year rendering went from 4.16–4.45 s to 0.26 s. Missing pitch ledgers stay empty. Browser tests cover 1366×768 and 390px, Korean composition and seven skins. 390px WebKitGTK passed. No physical iPhone test.
@@ -947,3 +949,24 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 
 - Cafe 970 reproduced on a known scout. Update the three edited office offsets in the attached profile and any existing contact bio together. Undo restores both. Both forms show effective ratings and bounds. No migration for previously lost inputs.
 - Passed HTML, engine, site, static, new-game RNG baseline, editor (58), 11-09b (42), 12-11 (135). Packaged Chromium at 1366 and 390 passed range rejection, apply, undo and slot reload. No physical phone test.
+
+## Staff talk 1214
+
+- 2026-12-15 KST, `savant-staff-talk-1214-ready`, through f6d8dad04 on d0f2434f5fca. Player analysis retains its original view. The optional Savant report has staff opinions, two-player and season comparisons, a manager handoff and follow-ups. Radar charts fill today's or the historical evaluation, keep the first-team reference, and drop the per-tool potential row.
+- The manager's office offers topics and the earlier question list. Check `90c_manager_requests` for training observations (7 days, then 5 with rapport and completed cases), mediation or pep talks sharing one weekly limit, and non-binding one-use facility/FA endorsements. The club owns the cooldown. A new manager does not inherit rapport or a pending evaluation. No booking or expense on reading.
+- All-Star club, league and poll mail uses publication-order IDs for body and table. Old mail uses season snapshots and follows replacements back to selection. Ambiguous or missing players stay unlinked. Scout exit uses the existing confirmation dialog with changes and network cost. Cancel preserves edits. Confirm rechecks the save, day and cost before resuming. Browser reload/close still uses its own unsaved-changes warning.
+- Both builds, static, whole new game and main RNG comparison vs `d0f2434f5fca` (1,511,372 calls) passed. Builder filters passed: `12-11` 135, `11-09b` 42, `감독실 동행` 7, `구단주 요청` 2, `FA지원검수` 13, `잠재력 추정` 8, `감독 대화` 7, `기용 건의` 2, `백분위` 11, `세이번트 투구` 3, `출전약속검수` 10, `올스타 소식 연결` 2, `친분·화면 후속 11-22` 11, `스카우트 지역 정보망`, `12-14 능력치 S1` and `QC 12-14 이적 평가`. Rechecked changed high school cases after merging main.
+- Browser checks: desktop 1366×768, touch 390×844, small screens and landscape. See `check-savant-staff-talk-1214`, `check-manager-requests-1214`, `check-allstar-mail-1215`, `check-cash-scout-1213`, `check-meeting`, `check-ratings-s1-1214` and `check-ui-frame-1213`. Reproduced a fast second tap dropped on the landscape player chooser, limited the exemption to navigation and passed the seven sizes. Packaged 1366/390 history back opened then closed the review twice in one event. Removed the second popstate handler and checked real back → stay → back → confirm. Return to Home if the phone has no previous tab. No physical iPhone test. Screenshots and cafe materials stay outside git.
+
+## 2026-12-15 · codex-portrait-jaw-1215 · 9f397c95e + 739793596
+
+- Reproduced Cafe 971 with hsPortrait 169 and f17 972. The five saved variation bits now affect only the eyes, nose and mouth. Preserved all slots and the original chin, sides and neck. Filtered crest edges by area and alpha, excluded the blue-grey wall on the older navy sets, and matched the player card on palette edits. [Reply and comparison](../cafe/2026-12-15-portraits.md) in d20f8e390. No cafe post.
+- Both builds, static, full newGame/RNG vs 1d2e4371c, 얼굴 (16), 장기 얼굴 12-14 (2), 유니폼 12-14 (3) passed. The integrated engine is byte-identical to that base. No save migration. The 11-09b (42) and 12-11 (135) filters also passed on the preceding integration with d0f2434f5.
+- Checked 6,804 guides × 32 variations on a test pattern, 330 real renders, 370 navy mattes, 352 assignments, crest, badge and sheet suites. Saved a reproduction in the pre-fix build and reopened it at 1366 and 390 in standalone and split builds. Both fixed builds retained the same slots and produced matching images. The reporter’s save and custom yellow cap artwork were unavailable.
+- Standalone and packaged career and uniform suites passed. Checked 322 kits, including 20 domestic clubs, and 3,259 wearable photos across two kits at both sizes.
+- The packaged Savant staff report also passed at 1366 and 390. Previewing an unassigned manager, coach or department employee left the save untouched and matched the photo at hire.
+
+## Entrance 1215
+
+- 2026-12-15 KST, `entrance-style-1215-ready` through `39cd72297`, integrated `e6726681c` at `f85f031cf`. Lightweight and full menus share the stadium, lit board, saved club and date, and classic switch (`fronttime-title-view` in browser storage, outside the save). Website progress drives the ball and three lights. Standalone loading never estimates a percentage. Reduced motion and retry stop the bounce.
+- Passed HTML, engine, packaged site, static, new-game comparison to main (1,511,372 RNG calls), patch 12-12 and patch image 12-12 (1 each), 12-11 (135), 11-09b (42), site title selection (4), standalone, and neighbouring start/scenario/draft tests. Fixed horizontal overflow of the moving ball, then passed `CHECK_SLOW=1 node tools/check-startup.cjs` including failed download, retry and a changed active slot in another tab. Chromium menu checks passed at 23 sizes including 1366x768 and 390x844. No physical phone test.

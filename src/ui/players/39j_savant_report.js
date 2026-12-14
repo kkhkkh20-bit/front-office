@@ -60,7 +60,7 @@ const savantReport=(()=>{
       const value=valid(v)?fields[k][1](v):'—', pc=valid(v)&&valid(rank)?rank:null;
       const empty=reason||(!valid(v)?'기록 없음':'비교 부족');
       const note=pc==null?(empty==='비교 부족'?`비교 대상 ${size}명 · 15명부터 표시`:empty):`${size}명 중 ${pc}백분위`;
-      m[k]={value,pc,empty,tip:`${name(p,y)}　${value}${valid(v)?unit(k):''}\n${detail} · ${note}`};
+      m[k]={value,pc,raw:v,label:label(k,pit),unit:unit(k),empty,tip:`${name(p,y)}　${value}${valid(v)?unit(k):''}\n${detail} · ${note}`};
     }
     for(const k of [...seasonKeys(pit),...(pit?[]:[...pitchKeys(false),'oaa','drs'])]){
       let detail=sample+' (기준 '+gate+')', reason=qual?'':'표본 부족';
@@ -169,7 +169,13 @@ const savantReport=(()=>{
     }
     return `<div class="sv-note"><strong>${title}</strong>${labels.map(l=>`<span>${l}</span>`).join('')}</div>`;
   }
-  function chart(list){
+  // A conversation must never restore a report that the player cannot open.
+  function forReview(p,y){
+    if(!visible(p)||!Number.isInteger(y)||y>G.year||blocked(y)||estSeasonY(y))return null;
+    const h=seasonTotal(p,y,'1군');
+    return played(p,h)?line(p,y,h):null;
+  }
+  function chart(list,voice){
     const [a,b]=list, pit=a.pit;
     const box=group('시즌 성적',seasonKeys(pit),list,x=>pit?'상대 '+count(x.h.bf)+'명':x.sample);
     const pitches=group(pit?'투구 분석':'선구안',pitchKeys(pit),list,x=>'추적 '+count(x.n)+'구',
@@ -181,6 +187,7 @@ const savantReport=(()=>{
     const help='원 안의 80은 그해 리그 상위 약 20%입니다. 가운데 선은 50입니다. 평균자책점처럼 낮을수록 좋은 기록도 상위일수록 빨간색에 가까워집니다.\n\n같은 해 1군 정규시즌에서 지표별 기준을 채운 선수가 15명 이상이면 비교합니다. 같은 수치에는 가운데 순위를 줍니다.\n\n투구 분석과 선구안은 한 구씩 추적한 타석만 반영합니다. 타구의 질은 추적 타구 40개부터 비교합니다. 세부 기록이 없는 시즌은 추정치로 채우지 않습니다.';
     return `<section class="card sv-card nolink${b?' sv-duo':''}" aria-label="서번트 리포트">
       <div class="sv-identity">${identity(a)}${b?identity(b):summary(a)}</div>
+      ${voice?savantStaff.panel(list,voice):''}
       <div class="sv-guide"><div><b>리그 백분위</b> ${hiI(help)} <span>지표를 누르면 계산 기준이 열립니다</span></div>
         <div class="sv-legend"><span>하위</span><i></i>중간 50<span>상위</span></div></div>
       <div class="sv-columns"><div>${box}${pitches}${beside?note:''}</div><div>${balls}${rest}</div></div>
@@ -267,14 +274,16 @@ const savantReport=(()=>{
     if(s.mode==='years')list.sort((a,b)=>a.y-b.y);
     const modes=[['one','한 명 보기'],['players','선수 비교'],['years','시즌 비교']];
     const selector=pickList('base','기준 시즌',y,years.map(z=>[z,z+' 시즌'+(estSeasonY(z)?' · 추정':'')]));
+    const canAsk=list.length&&!G.unemp&&team(G.user);
+    const staff=canAsk?`<button type="button" class="btn small sv-staff-btn" data-a="svVoice" data-v="toggle" aria-expanded="${!!s.voice}">스태프 의견 <span aria-hidden="true">${s.voice?'▴':'▾'}</span></button>`:'';
     const controls=`<div class="sv-tools">
       <h2 class="sec">서번트 리포트</h2>
       <div class="seg sv-modes" role="group" aria-label="리포트 보기 방식">${modes.map(([v,l])=>`<button type="button" class="${s.mode===v?'on':''}" data-a="svMode" data-v="${v}" aria-pressed="${s.mode===v}">${l}</button>`).join('')}</div>
       <div class="sv-picks">${selector}${other?.html||''}</div>
-      <button type="button" class="btn small" data-a="svView" data-v="original">기존 분석</button>
+      <div class="sv-actions">${staff}<button type="button" class="btn small" data-a="svView" data-v="original">기존 분석</button></div>
     </div>`;
     const msg=empty||other&&!other.second&&other.message;
-    return `<div class="sv-report" data-inline-help>${controls}${other?.panel||''}${msg?`<p class="sv-message" role="status">${msg}</p>`:''}${list.length?chart(list):''}</div>`;
+    return `<div class="sv-report" data-inline-help>${controls}${other?.panel||''}${msg?`<p class="sv-message" role="status">${msg}</p>`:''}${list.length?chart(list,canAsk&&s.voice):''}</div>`;
   }
   function tab(p){
     if(!visible(p))return playerAnalysisTab(p);
@@ -315,9 +324,14 @@ const savantReport=(()=>{
     else if(k==='edit'){s.edit=!s.edit;s.query=s.club='';firstPage();}
     else if(k==='other'){s.other=v;s.edit=false;}
     else if(k==='year')s.year=+v;
+    else if(k==='voice')s.voice=v==='toggle'?(s.voice?'':'auto'):v;
     UI._svCompare=s;
     renderSheet();
+    if(k==='voice'){
+      const target=document.querySelector(v==='toggle'?'#sheet .sv-staff-btn':'#sheet .sv-voices [aria-pressed="true"]');
+      target?.focus({preventScroll:true});
+    }
     if(k==='other'||k==='mode'||k==='edit')align();
   }
-  return {tab,switchView,pick,align,search};
+  return {tab,switchView,pick,align,search,forReview};
 })();

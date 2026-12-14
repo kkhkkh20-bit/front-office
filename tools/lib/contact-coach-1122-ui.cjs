@@ -6,6 +6,6 @@ module.exports=root=>{
     +pick('src/ui/staff/34_staff.js',['axSec'])+'\n'
     +pick('src/ui/staff/84_overseas_details.js',['overseasProgramDetails'])+'\n'
     +pick('src/ui/career/66_team_card.js',['tcData'])+'\n'
-    +pick('src/ui/media/19b_inbox_att.js',['ibdPlayersIn'])+'\n'
-    +'const ibdTxt=m=>(m.subj||"")+"\\n"+(m.body||"");return {UI,axSec,overseasProgramDetails,tcData,ibdPlayersIn,stRank};})()';
+    +pick('src/ui/media/19b_inbox_att.js',['ibStarMail','ibdPlayersIn'])+'\n'
+    +'const ibdTxt=m=>(m.subj||"")+"\\n"+(m.body||"");return {UI,axSec,overseasProgramDetails,tcData,ibStarMail,ibdPlayersIn,stRank};})()';
 };
