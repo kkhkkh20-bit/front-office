@@ -4,6 +4,7 @@ function sponTerms(c,k,y){ const press=G.pr?(G.pr.press<30&&Math.round(G.pr.pres
   ['계약',`${c.y0??'-'}~${c.until}년 · 연 ${money(c.amt)}${c.y0===y&&c.first!=null&&c.first<1?` · 첫해는 남은 기간만큼 ${Math.round(c.first*100)}%`:''}`],
   ['가을야구 보너스',c.ps?`정규시즌 5위 안에 들면 그해 +${money(c.ps)}${c.y0===y&&c.psNo?' · 첫해는 가을야구 확정 뒤 계약이라 없음':c.y0===y&&c.bf!=null&&c.bf<1?` · 첫해는 ${Math.round(c.bf*100)}%(${money(Math.round(c.ps*c.bf))})`:''}`:'없음'],
   ['우승 보너스',c.champ?`한국시리즈 우승하면 그해 +${money(c.champ)}${c.y0===y&&c.bf!=null&&c.bf<1?` · 첫해는 ${Math.round(c.bf*100)}%(${money(Math.round(c.champ*c.bf))})`:''}`:'없음'],
+  ...sponExtraTerms(c),
   ['이미지 조항',c.img?`시즌 결산 때 언론 논조가 30 밑이면 다음 해 금액 20% 감액(지금 언론 논조 ${press??'-'})`:'없음'],
   ['해지 위험',`팬 여론이 25 밑이면 매달 약 6% 확률로 스폰서가 계약을 해지합니다(지금 팬 여론 ${fan??'-'}). 해지 전까지 몫은 받습니다`],
   ['정산','시즌 결산 때 기본 금액과 보너스를 함께 받습니다']];
@@ -12,7 +13,9 @@ function sponView(){ sponInit(); const S=G.spon, t=team(G.user); const y=sponSea
   const parts=sponValParts().filter(x=>Math.abs(x[1])>=.005).map(([l,d])=>`<span class="pill ${d>0?'good':'bad'}">${l} ${d>0?'+':''}${Math.round(d*100)}</span>`).join('');
   /* sponsor-1213: slots in groups (filter chips). 12-14: the legacy slots plus retired 12-13 slots only while their contract runs. Helpers are optional so older test harnesses still render */
   const SD=k=>typeof sponDef==='function'?sponDef(k):SPON_SLOT[k], GR=typeof SPON_GRP!=='undefined'?SPON_GRP:[], gOf=k=>typeof sponGrpOf==='function'?sponGrpOf(k):'main', gL=g=>(GR.find(x=>x[0]===g)||[0,''])[1];
-  const all=(typeof sponShowKeys==='function'?sponShowKeys(S,y):typeof sponKeys==='function'?sponKeys():Object.keys(SPON_SLOT)).filter(k=>!SD(k).indie||t.indie), fG=UI.sponG&&GR.some(x=>x[0]===UI.sponG)?UI.sponG:'all';
+  const all=(typeof sponShowKeys==='function'?sponShowKeys(S,y):typeof sponKeys==='function'?sponKeys():Object.keys(SPON_SLOT)).filter(k=>!SD(k).indie||t.indie);
+  /* When the last legacy partner expires, its filter chip and its selection must disappear together. */
+  const fG=UI.sponG&&all.some(k=>gOf(k)===UI.sponG)?UI.sponG:'all';
   const slots=all.filter(k=>fG==='all'||gOf(k)===fG), liveK=k=>S.c[k]&&S.c[k].until>=y;
   const filt=GR.length?`<div class="chips sp-f">${[['all','전체'],...GR].map(([g,l])=>{ const L=all.filter(k=>g==='all'||gOf(k)===g); return L.length?`<button data-a="sponG" data-v="${g}" class="${fG===g?'on':''}">${l} <span class="muted">${L.filter(liveK).length}/${L.length}</span></button>`:''; }).join('')}</div>`:'';
   const gS=g=>({main:'메인',uni:'유니폼',park:'구장',part:'파트너',dig:'디지털'})[g]||gL(g), base=k=>Math.round(SD(k).b*ecoIdx()*v);
