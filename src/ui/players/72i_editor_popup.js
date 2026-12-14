@@ -22,21 +22,25 @@ function edrMenuHtml(){ const ack=!!(G.cfg&&G.cfg.edrAck);
   const items=edrMenuItems().map(([v,l,d])=>`<button role="menuitem" class="edr-dd-i" data-a="edrMenuPick" data-v="${esc(v)}"><b>${esc(l)}</b><span>${esc(d)}</span></button>`).join('');
   const revH=ask&&!rev?`<div class="edr-dd-ask"><p>숨은 값 보기를 켜면 이 저장에 편집 표시가 붙습니다(꺼도 남습니다).</p><div class="row"><button class="btn primary" data-a="edrMenuRev" data-v="on">켜기</button><button class="btn" data-a="edrMenuRev" data-v="no">취소</button></div></div>`
     :`<button role="menuitemcheckbox" aria-checked="${rev}" class="edr-dd-i" data-a="edrMenuRev" data-v="${rev?'off':'ask'}"><b>숨은 값 보기 <span class="pill${rev?' good':''}">${rev?'켜짐':'꺼짐'}</span></b><span>실제 능력·잠재력·성격·부상 체질·특성을 모든 화면에 보여 줍니다</span></button>`;
-  return `<div class="edr-dd-h">에디터</div>${items}${revH}`; }
+  return `<div class="edr-dd-h">에디터</div>${A.edrFind?`<button role="menuitem" class="edr-dd-i" data-a="edrFind"><b>편집 대상 찾기 · Ctrl+Shift+E</b><span>선수 · 구단 · 스태프 검색 및 편집 버튼 고정</span></button>`:''}${items}${revH}`; }
 function edrMenuAnchor(){ const L=[...document.querySelectorAll('.fmtop .edr-lock, .edr-lock-m, .edr-lock')].filter(b=>{ const r=b.getBoundingClientRect(); return r.width&&r.height; }); return L[0]||null; }
 function edrMenuDraw(){ if(typeof document==='undefined')return; let el=document.getElementById('edr-menu');
   if(!UI.edrMenu||edrLockWhy()){ if(el)el.remove(); UI.edrMenu=null; return; }
   if(!el){ el=document.createElement('div'); el.id='edr-menu'; el.className='edr-dd'; el.setAttribute('role','menu'); el.setAttribute('aria-label','에디터 메뉴'); document.body.appendChild(el); }
+  const finder=UI.edrMenu.finder&&edrAcked()?UI.edrMenu.finder:null;
+  el.classList.toggle('ef-panel',!!finder);
+  if(finder)return edrFinder.draw(el,finder);
+  el.setAttribute('role','menu'); el.setAttribute('aria-label','에디터 메뉴');
   el.innerHTML=edrMenuHtml(); const b=edrMenuAnchor(), W=innerWidth, w=Math.min(320,W-16);
   el.style.width=w+'px';
-  if(b){ const r=b.getBoundingClientRect(); el.style.top=Math.round(r.bottom+4)+'px'; el.style.left=Math.round(clamp(r.right-w,8,W-w-8))+'px'; }
+  if(b){ const r=b.getBoundingClientRect(); el.style.top=Math.round(Math.min(r.bottom+4,Math.max(8,innerHeight-420)))+'px'; el.style.left=Math.round(clamp(r.right-w,8,W-w-8))+'px'; }
   else { el.style.top='64px'; el.style.left=Math.round((W-w)/2)+'px'; }
   el.style.maxHeight=Math.max(200,innerHeight-parseInt(el.style.top)-12)+'px';
   const f=el.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
 if(typeof document!=='undefined'){
   document.addEventListener('pointerdown',e=>{ if(!UI.edrMenu)return; if(e.target.closest('#edr-menu,.edr-lock,.edr-lock-m'))return; UI.edrMenu=null; edrMenuDraw(); },true);
   document.addEventListener('keydown',e=>{ if(UI.edrMenu&&e.key==='Escape'){ e.stopPropagation(); UI.edrMenu=null; edrMenuDraw(); const b=edrMenuAnchor(); if(b)b.focus(); } },true);
-  addEventListener('resize',()=>{ if(UI.edrMenu)edrMenuDraw(); }); }
+  addEventListener('resize',()=>{ if(UI.edrMenu&&!UI.edrMenu.finder)edrMenuDraw(); }); }
 /* ---------- player popup: centered modal over the dimmed player sheet (FM "Edit Player Attribute Details" look) ---------- */
 const PP_TABS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
 const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),
@@ -83,7 +87,7 @@ function ppHtml(){ const P=UI.edrPP, p=P&&G.players[P.id]; if(!p)return ''; cons
   return `<div class="edr-ppw edr-fw"><div class="edr-pp" role="dialog" aria-modal="false" aria-label="${esc(p.name)} 편집" data-stop="1">
     <header class="pp-h" data-drag="1"><div><div class="eyebrow">에디터 · 선수 값 편집 <span class="pill edr-badge">숨은 값</span></div><h2 class="sec">${esc(p.name)} <span class="pp-g">${p.age}세 · ${esc(p.isP?(p.role||'투수'):(POSK[p.pos]||p.pos))} · ${esc(p.team!=null?tnick(p.team):'자유계약')}</span></h2></div>
       <div class="pp-big"><span>종합 <b id="pp-ovr">${n.ovr}</b></span><span>잠재력 <b id="pp-pot">${n.pot}</b></span></div><button class="btn small pp-more" data-a="edrMenuOpen" aria-label="에디터 메뉴(숨은 값 보기·선수단 한꺼번에 고치기·편집 기록)" title="에디터 메뉴">⋯</button><button class="x" data-a="ppClose" aria-label="닫기">×</button></header>
-    <div class="row pp-pre">${Object.entries(EDR_PRESETS).map(([k,l])=>`<button class="btn small" data-a="ppPreset" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="row pp-pre">${A.edrFind?`<button class="btn small" data-a="edrFind">대상 찾기</button>`:''}${Object.entries(EDR_PRESETS).map(([k,l])=>`<button class="btn small" data-a="ppPreset" data-v="${k}">${l}</button>`).join('')}</div>
     <nav class="subtabs pp-tabs" aria-label="항목">${PP_TABS.map(([k,l])=>`<button data-a="ppTab" data-v="${k}" class="${tab===k?'on':''}"${tab===k?' aria-current="page"':''}>${l}</button>`).join('')}</nav>
     ${Object.entries(EDT_LISTS).map(([k,a])=>`<datalist id="edt-l-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('')}
     <div class="pp-body">${body}</div>
@@ -101,7 +105,10 @@ function ppTyped(el){ const P=UI.edrPP; if(!P)return; const [id,k]=el.dataset.tc
   const row=el.closest('.pp-row'); if(row)row.classList.toggle('chg',has); const hint=document.getElementById('pp-hint'); if(hint)hint.textContent=e||row&&row.dataset.hint||'';
   ppLive(); }
 function ppLive(){ const P=UI.edrPP; if(!P)return; const n=ppNums(P); for(const [i,k] of [['pp-ovr','ovr'],['pp-pot','pot'],['pp-ovr2','ovr'],['pp-pot2','pot'],['pp-men','men'],['pp-con','con']]){ const el=document.getElementById(i); if(el)el.textContent=n[k]; }
-  const c=edtCount(P.pend)+ppArsN(P), b=document.getElementById('pp-apply'); if(b){ b.disabled=!c; b.textContent=c?`적용(${c}칸)`:'적용'; } }
+  const c=edtCount(P.pend)+ppArsN(P), b=document.getElementById('pp-apply'); if(b){ b.disabled=!c; b.textContent=c?`적용(${c}칸)`:'적용'; }
+  const undo=document.querySelector('#edr-pp [data-a="ppRevert"]'), last=edrStack()[0];
+  if(undo){ undo.disabled=!c&&!last; undo.textContent=c?'바꾼 칸 되돌리기':last?'되돌리기: '+last.label:'되돌리기'; }
+}
 function ppClose(){ const r=UI.edrPP&&UI.edrPP.ret; UI.edrPP=null; ppDraw(); try{ renderSheet(); }catch(e){} if(r&&r.isConnected)try{ r.focus(); }catch(e){} }
 if(typeof document!=='undefined'){
   /* 12-13: no dimmed backdrop any more (floating window, 72k); the page underneath stays usable */
