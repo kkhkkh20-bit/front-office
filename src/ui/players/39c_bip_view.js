@@ -26,12 +26,12 @@ function bxSpray(p,y){
   // Same field as the analysis tab. This tracking panel excludes estimates.
   const s=analysisSpr(p,y),rows=analysisSprayPoints(p,{s,y},true);
   if(!rows.length)return `<p class="small muted">${y} 타구 위치 기록이 없습니다(1군 정규시즌 최근 250타구).</p>`;
-  const n={out:0,h1:0,xb:0,hr:0};
-  for(const {o} of rows)n[AN_SPRAY[o][2]]++;
+  const n={out:0,h1:0,xb:0,hr:0,fo:0};
+  for(const {o,foulOut} of rows)n[foulOut?'fo':AN_SPRAY[o][2]]++;
   const plotted=rows.filter(x=>x.o==='OUT').concat(rows.filter(x=>x.o!=='OUT'));
   const missing=s.points.length-rows.length;
   return analysisSpraySvg(plotted,'tracking')+`
-    <div class="bx-leg"><span><i class="bx-d out"></i>아웃 등 ${n.out}</span><span><i class="bx-d h1"></i>1루타 ${n.h1}</span><span><i class="bx-d xb"></i>2·3루타 ${n.xb}</span><span><i class="bx-d hr"></i>홈런 ${n.hr}</span><span class="muted">${rows.length}타구${missing?' · 좌표 없는 '+missing+'개 제외':''}</span></div>`;
+    <div class="bx-leg"><span><i class="bx-d out"></i>아웃 등 ${n.out}</span>${n.fo?`<span><i class="bx-d fo" style="background:${AN_FOUL[1]}"></i>파울 아웃 ${n.fo}</span>`:''}<span><i class="bx-d h1"></i>1루타 ${n.h1}</span><span><i class="bx-d xb"></i>2·3루타 ${n.xb}</span><span><i class="bx-d hr"></i>홈런 ${n.hr}</span><span class="muted">${rows.length}타구${missing?' · 좌표 없는 '+missing+'개 제외':''}</span></div>`;
 }
 /* EV x LA heat map (grid kept for the current and last season) */
 function bxHeat(h,isP,y){ const g=h&&h[isP?'qh':'qg']; if(!g||!g.length)return `<p class="small muted">타구 속도·발사각 분포는 이번 시즌과 지난 시즌만 보관합니다.</p>`;

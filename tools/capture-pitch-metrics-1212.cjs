@@ -156,7 +156,10 @@ async function inspect(page,dev,role,tab,sel,label){
     if(tab==='analysis'){
       const player=G.players[window['__'+role]],r=role==='bt'?row:pit;
       const foul=root.querySelector('.an-contact')?.innerText;
-      if(!foul?.includes('파울 '+r.fouls+'개')||!foul.includes('페어 타구 '+r.inplay+'개')||
+      // old→new: caught fouls are terminal batted balls. They must not
+      // also count as ordinary fouls or as fair balls.
+      if(!foul?.includes('일반 파울 '+r.fouls+'개 / 컨택 '+(r.fouls+r.inplay)+'개')||
+        !foul.includes('페어 타구 '+(r.inplay-r.foulOuts)+'개')||!foul.includes('파울 아웃 '+r.foulOuts+'개')||
         !foul.includes((100*r.fouls/(r.fouls+r.inplay)).toFixed(1)+'%'))throw Error('Incorrect contact totals '+role);
       const required=['스윙 '+r.swings+'회 중 헛스윙 '+r.whiffs+'회','존 밖 '+r.outside+'구 중 스윙 '+r.chases+'회',role==='bt'?'존 안 스윙 '+r.zswings+'회 중 컨택 '+(r.zswings-r.zwhiffs)+'회':r.n+'구 중 루킹 스트라이크 '+r.called+'구 · 헛스윙 '+r.whiffs+'구'];
       for(const line of required)if(!text.includes(line))throw Error('pitch counts '+line);

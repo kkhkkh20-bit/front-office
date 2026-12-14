@@ -4,14 +4,16 @@
    the pitcher row counts in-zone pitches, zone swings/whiffs, fouls and balls put in play, and each type row its own swings, whiffs,
    out-of-zone pitches, chases and in-zone pitches. Batters get the same per-pitch counts in a separate season ledger (G.batPY).
    Only game totals are kept; the pitch list itself is never saved. New keys come after the original ones, and old saves without them add from 0. */
-const PITCH_ROW_K=['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay'];
+// Foul outs are a subset of batted balls. Only fouls that continue the PA
+// go into fouls. Previous versions could not generate a foul catch.
+const PITCH_ROW_K=['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay','foulOuts'];
 const PITCH_TYPE_K=['n','velo','rpm','ab','h','swings','whiffs','outside','chases','zone'];
-const BAT_PITCH_K=['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay'];
+const BAT_PITCH_K=PITCH_ROW_K;
 function pitchClass(pitch){
   const whiff=pitch.res==='헛스윙'||pitch.res==='헛스윙 삼진';
   const swing=whiff||pitch.res==='파울'||pitch.res==='타격';
   const out=pitch.x<0||pitch.x>1||pitch.y<0||pitch.y>1;
-  return {whiff,swing,out,called:pitch.res==='스트라이크'||pitch.res==='루킹 삼진',foul:pitch.res==='파울',inplay:pitch.res==='타격'};
+  return {whiff,swing,out,called:pitch.res==='스트라이크'||pitch.res==='루킹 삼진',foul:pitch.res==='파울',inplay:pitch.res==='타격',foulOut:!!pitch.foulOut};
 }
 function pitchCount(row,c){
   row.n++;
@@ -21,10 +23,10 @@ function pitchCount(row,c){
   if(c.out){ row.outside++; if(c.swing)row.chases++; }
   else{ row.zone++; if(c.swing)row.zswings++; if(c.whiff)row.zwhiffs++; }
   if(c.foul)row.fouls++;
-  if(c.inplay)row.inplay++;
+  if(c.inplay){row.inplay++;if(c.foulOut)row.foulOuts=(row.foulOuts||0)+1;}
 }
 function pitchStatsPA(game,id,seq,outcome,sacFly){
-  const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,types:{},zone:0,zswings:0,zwhiffs:0,fouls:0,inplay:0});
+  const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,types:{},zone:0,zswings:0,zwhiffs:0,fouls:0,inplay:0,foulOuts:0});
   for(const pitch of seq){
     const type=row.types[pitch.t]??(row.types[pitch.t]={n:0,velo:0,rpm:0,ab:0,h:0,swings:0,whiffs:0,outside:0,chases:0,zone:0});
     const c=pitchClass(pitch);
@@ -46,7 +48,7 @@ function pitchStatsPA(game,id,seq,outcome,sacFly){
 }
 /* the batter's side of the same pitches (no pitch types: the batter card shows plate discipline only) */
 function batPitchPA(game,id,seq){
-  const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,zone:0,zswings:0,zwhiffs:0,fouls:0,inplay:0});
+  const row=game[id]??(game[id]={n:0,swings:0,whiffs:0,outside:0,chases:0,called:0,zone:0,zswings:0,zwhiffs:0,fouls:0,inplay:0,foulOuts:0});
   for(const pitch of seq)pitchCount(row,pitchClass(pitch));
 }
 /* A suspended game can contain old, new or partly upgraded rows. Recount

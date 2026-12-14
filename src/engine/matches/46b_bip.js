@@ -79,12 +79,12 @@ function bipResolve(b,p,babip,qb,qp,fs,follow){
   const o=bipResolve0(b,p,babip,qb,qp,fs);
   if(BPH&&fs){
     const side=LBIP.side, seed=rngHash('bph1124',BIP_X,b.id,p.id),rec=bpPlay(b,p,babip,qb,qp,fs,seed);
-    // A quicker feed or a direct throw may turn the old out into a hit or
-    // a double into a single. The old play still owns the conditional draws
-    // for runner decisions and errors, even if a pitch trait replaces it.
-    if(follow&&WORLD_BUILD<=0&&(rec.first||!rec.out&&BP_OF[rec.pos])){
+    // Fielding changes and caught fouls may affect who can throw or advance.
+    // The old play still owns the conditional draws for runner decisions
+    // and errors, even if a pitch trait replaces it.
+    if(follow&&WORLD_BUILD<=0&&(rec.foul||rec.first||!rec.out&&BP_OF[rec.pos])){
       const old=bpPlay(b,p,babip,qb,qp,fs,seed,true);
-      if(old.res!==rec.res||old.pos!==rec.pos||old.ct!==rec.ct||old.tp!==rec.tp||
+      if(rec.foul||old.res!==rec.res||old.pos!==rec.pos||old.ct!==rec.ct||old.tp!==rec.tp||
          old.rp?.[0]!==rec.rp?.[0]||old.rp?.[1]!==rec.rp?.[1]){
         follow.original=old.res;follow.ball=bpLBIP(old,side,fs,b);
         follow.seed=rngHash('fieldFollow1213',seed);

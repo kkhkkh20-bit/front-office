@@ -1,13 +1,15 @@
 /* 분석 화면: 관측·모형 추정·미집계 항목의 근거를 구분한다. */
 function analysisColor(pc){ const a=pc<50?[50,113,183]:[198,66,94], w=Math.abs(pc-50)/50; return `rgb(${a.map(v=>Math.round(177+(v-177)*w)).join(',')})`; }
 function analysisBar(label,value,pc,fmt,note){ const valid=value!=null&&Number.isFinite(value); return `<div class="an-bar"><span>${esc(label)}</span><span class="an-track">${pc!=null?`<i style="width:${pc}%;background:${analysisColor(pc)}"></i><b style="left:${pc}%;background:${analysisColor(pc)}">${pc}</b>`:''}</span><strong>${valid?fmt(value):'—'}</strong>${note?`<small>${esc(note)}</small>`:''}</div>`; }
-/* A foul is a pitch result, with no landing coordinate. Keep the denominator
-   on the same generation of counters, even in a season spanning an upgrade. */
+/* A foul that keeps the PA alive has no landing coordinate. A caught foul
+   is already included in inplay. Older engines generated fair BBE only. */
 function analysisFouls(row){
   if(![row?.fouls,row?.inplay].every(v=>Number.isSafeInteger(v)&&v>=0))return '';
-  const contacts=row.fouls+row.inplay;
+  const contacts=row.fouls+row.inplay, caught=row.foulOuts??0;
+  if(!Number.isSafeInteger(caught)||caught<0||caught>row.inplay)return '';
   const rate=contacts?(100*row.fouls/contacts).toFixed(1)+'%':'—';
-  return `<div class="an-contact"><span>시즌 컨택 중 파울 <strong>${rate}</strong></span><span>파울 ${row.fouls}개 · 페어 타구 ${row.inplay}개</span></div>`;
+  const end=`페어 타구 ${row.inplay-caught}개`+(row.foulOuts!=null?` · 파울 아웃 ${caught}개`:'');
+  return `<div class="an-contact"><span>시즌 컨택 중 파울 <strong>${rate}</strong></span><span>일반 파울 ${row.fouls}개 / 컨택 ${contacts}개</span><span>타석 종료 · ${end}</span></div>`;
 }
 function analysisSprayMode(){
   if(UI.analysisSpray)return UI.analysisSpray;
@@ -53,8 +55,9 @@ function analysisSprayPoints(p,a,recordedOnly=false){
     if(!Array.isArray(point))return null;
     let [pos,o,angle,depth]=point;
     if(!Object.hasOwn(AN_SPRAY,o))return null;
-    const knownA=Number.isFinite(angle)&&Math.abs(angle)<=45;
-    const knownD=Number.isFinite(depth)&&depth>=0;
+    const knownD=Number.isFinite(depth)&&depth>=0&&(o==='HR'||depth<=100);
+    const foulOut=o==='OUT'&&knownD&&depth>0&&depth<100&&Number.isFinite(angle)&&Math.abs(angle)>45&&Math.abs(angle)<=180;
+    const knownA=Number.isFinite(angle)&&(Math.abs(angle)<=45||foulOut);
     const estimated=!knownA||!knownD;
     if(estimated){
       if(recordedOnly)return null;
@@ -62,13 +65,14 @@ function analysisSprayPoints(p,a,recordedOnly=false){
       if(!knownA)angle=a0;
       if(!knownD)depth=d0;
     }
-    return {pos,o,angle,depth,estimated};
+    return {pos,o,angle,depth,estimated,foulOut};
   }).filter(Boolean);
 }
 const AN_SPRAY={
   '1B':['단타','#84939e','h1'],'2B':['2루타','#329c50','xb'],'3B':['3루타','#dc681d','xb'],
   HR:['홈런','#ce4276','hr'],OUT:['아웃 등','#889ed4','out']
 };
+const AN_FOUL=['파울 아웃','#b284da','fo'];
 function analysisSpraySvg(rows,mode){
   const tracked=mode==='tracking', all=mode==='all';
   // All parks share a reference outline. Depth is a percentage of the
@@ -79,21 +83,24 @@ function analysisSpraySvg(rows,mode){
     return [x,-y].map(v=>v.toFixed(2));
   };
   const fence=Array.from({length:31},(_,i)=>at(-45+i*3).join(' ')).join('L');
-  let height=150;
-  const dots=rows.map(({o,pos,angle,depth,estimated})=>{
+  let height=150,bottom=5;
+  const dots=rows.map(({o,pos,angle,depth,estimated,foulOut})=>{
     const [x,y]=at(angle,depth);
     height=Math.max(height,10-Number(y),(Math.abs(x)+5)*1.4+5);
     const r=o==='OUT'?1.65:o==='HR'?2.6:2.1;
-    const [label,color,group]=AN_SPRAY[o];
+    if(foulOut)bottom=Math.max(bottom,Number(y)+5);
+    const [label,color,group]=foulOut?AN_FOUL:AN_SPRAY[o];
     const fill=tracked?`class="bx-d ${group}"`:estimated?`fill-opacity=".16" stroke="${color}" stroke-width="1"`:'';
     const side=angle<0?'좌':'우', abs=Math.abs(angle);
     const dir=abs<12?'중앙':abs<=24&&depth>=40?side+'중간':side+'측';
-    const tip=estimated?`${pos==='P'?'투수':POSS[pos]||pos} 방향 · 위치 추정`:`${dir} ${abs}° · 담장 거리의 ${depth}%`;
+    const fielder=pos==='P'?'투수':POSS[pos]||pos;
+    const tip=foulOut?`${abs>90?'홈 뒤':side+'측 파울 지역'} · ${fielder} 포구`:
+      estimated?`${fielder} 방향 · 위치 추정`:`${dir} ${abs}° · 담장 거리의 ${depth}%`;
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" ${fill} opacity="${o==='OUT'&&!tracked ? .65 : .9}"><title>${label} · ${esc(tip)}</title></circle>`;
   }).join('');
-  const h=Math.ceil(height),w=Math.ceil(h/1.4);
+  const top=5-Math.ceil(height),h=Math.ceil(bottom)-top,w=Math.ceil(h/1.4);
   const bases=BASE_XY.slice(1,4).map(([x,y])=>`<rect x="-1.45" y="-1.45" width="2.9" height="2.9" transform="translate(${x},${-y}) rotate(45)"/>`).join('');
-  return `<svg class="${tracked?'bx-spray':'an-field'}" viewBox="${-w} ${5-h} ${2*w} ${h}" role="img" aria-label="${tracked?'타구 위치':all?'전체 타구 결과와 방향 분포도':'안타 결과와 방향 분포도'}">
+  return `<svg class="${tracked?'bx-spray':'an-field'}" viewBox="${-w} ${top} ${2*w} ${h}" role="img" aria-label="${tracked?'타구 위치':all?'전체 타구 결과와 방향 분포도':'안타 결과와 방향 분포도'}">
     <path class="bx-fld" d="M0 0L${fence}Z"/>
     <path class="bx-fence" d="M${fence}"/>
     <path class="bx-inf" d="M${BASE_XY.map(([x,y])=>[x,-y].join(' ')).join('L')}Z"/>
@@ -112,9 +119,11 @@ function analysisDots(p,a){
   if(!selected.length)return header+`<p class="small muted keep">${scope}. 전체 타구를 선택하면 안타 이외의 타구도 볼 수 있습니다.</p>`;
   const old=selected.filter(pt=>pt.estimated).length;
   const note=old?`<p class="small muted keep an-spray-note">빈 원 ${old}개는 좌표가 없어 수비 위치와 결과로 추정했습니다.</p>`:'';
-  const legend=Object.keys(AN_SPRAY).filter(k=>all||k!=='OUT').map(k=>
-    `<span><i style="background:${AN_SPRAY[k][1]}"></i>${AN_SPRAY[k][0]} ${selected.filter(pt=>pt.o===k).length}</span>`).join('');
-  return header+`<p class="small muted keep">${scope} · 파울 제외</p>${note}
+  const entries=Object.entries(AN_SPRAY).filter(([k])=>all||k!=='OUT');
+  if(all&&other.some(pt=>pt.foulOut))entries.push(['FO',AN_FOUL]);
+  const legend=entries.map(([k,[label,color]])=>
+    `<span><i style="background:${color}"></i>${label} ${selected.filter(pt=>(pt.foulOut?'FO':pt.o)===k).length}</span>`).join('');
+  return header+`<p class="small muted keep">${scope} · ${all?'타석이 이어진 파울 제외':'안타만 표시'}</p>${note}
     ${analysisSpraySvg(selected,all?'all':'hits')}<div class="an-legend">${legend}</div>`;
 }
 function pitchStatsHidden(y){

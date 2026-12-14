@@ -148,8 +148,43 @@ const bpType=la=>la<10?'GB':la<25?'LD':la<50?'FB':'PU';
 function bpPlay(b,p,babip,qb,qp,fs,seed,priorClock=false){ return withRng(seed,()=>{ const u=()=>R(), n=()=>{ let s=0; for(let i=0;i<4;i++)s+=R(); return (s-2)*1.732; };
   const side=bipSide(b,p), D=bpDim(); let B=bpDraw(b,p,babip,qb,qp,side,u,n), t=bpType(B.la); let fd=fenceAt(D,B.a);
   if(t!=='GB'){ let k=0; while(bpCarry(B.ev,B.la)>fd-.5&&k++<5){ B=bpDraw(b,p,babip,qb,qp,side,u,n); t=bpType(B.la); fd=fenceAt(D,B.a); if(t==='GB')break; } } /* home runs are decided before (outcome): a ball in play stays in the park */
-  const out=bpResolveBall(B,t,b,fs,D,fd,side,u,n,clamp(1-Math.max(0,bpCtlQ(p))*BP.pcCtl,.9,1),priorClock); return out; }); }
-function bpResolveBall(B,t,b,fs,D,fd,side,u,n,cq,priorClock=false){ /* cq: catch-chance factor from the pitcher's control (bpCtlQ) */ const v=B.ev, a=B.a, la=B.la, dir=xyA(1,a); const POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
+  const out=bpResolveBall(B,t,b,fs,D,fd,side,u,n,clamp(1-Math.max(0,bpCtlQ(p))*BP.pcCtl,.9,1),priorClock,t==='PU'&&!priorClock&&peOn()?seed:null); return out; }); }
+/* Conditional on a playable ball. Uncaught fouls were sampled by pePA and
+   repeat the count at two strikes. Here only a reachable catch can complete
+   the PA in foul ground. Keep the same speed, launch angle, carry and hang
+   time. A rejected candidate leaves the entire fair path's RNG untouched. */
+function bpFoulPop(st,B,d,T,D,cq,seed){
+  const sign=B.a<0?-1:1, pole=sign<0?D.lf:D.rf;
+  if(d<1.6||d>pole-4)return null;
+  const u=FrontOfficeCore.createSeededRandom(rngHash('foulPop',seed));
+  // Near the plate a pop can go behind the catcher. Up either line the
+  // available strip narrows towards the pole. Heights and angles are not
+  // available in box scores. Calibrate only the catch rates by position
+  // (2010–19, 11,140 foul outs / 497,556 PA, measure-contact-reference-1214).
+  const near=clamp((22-d)/9,0,1), deep=clamp((d-49)/15,0,1);
+  const rate=.36+.47*near-.11*deep;
+  if(u()>=rate*(.68+.67*Math.abs(B.a)/45))return null;
+  const strip=Math.min(10,d*.84,(pole-d)*.62);
+  const width=1.35+u()*(strip-1.35);
+  const a=sign*(d<14?54+122*u():45+Math.asin(width/d)*180/Math.PI);
+  const point=xyA(d,a);
+  if(Math.abs(Math.round(point[0]))<=Math.round(point[1]))return null;
+  let best=null;
+  for(const pos of sign<0?['C','3B','SS','LF','P']:['C','1B','2B','RF','P']){
+    const f=st[pos];
+    if(!f.ab.q||pos==='C'&&d>22)continue;
+    const m=bpReach(f.ab,T,1)+(f.ab.of?BP.glOF:BP.glIF)-dist2(f.xy,point);
+    if(m<0)continue;
+    // The pitcher yields. A shorter route helps, with extra priority
+    // for a middle infielder calling off a corner on a high pop.
+    const priority=pos==='SS'||pos==='2B'?1.85:1;
+    const score=pos==='P'?-1:(m+1)*priority*Math.sqrt(u());
+    if(!best||score>best.score)best={pos,m,score};
+  }
+  if(!best||u()>=bpCatchP(best.m,st[best.pos].ab,false)*cq)return null;
+  return {a,point,pos:best.pos,ct:best.m<1.5?BCT.RUNNING:BCT.ROUTINE};
+}
+function bpResolveBall(B,t,b,fs,D,fd,side,u,n,cq,priorClock=false,popSeed=null){ /* cq: catch-chance factor from the pitcher's control (bpCtlQ) */ const v=B.ev, a=B.a, la=B.la, dir=xyA(1,a); const POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
   const fifth=fs.gpPosition?.axes?.ia==='five';
   const st={}; for(const q of POS)st[q]={ab:bpAb(fs,q),xy:bpStart(fs,q,D,side)};
   if(fifth){
@@ -193,6 +228,14 @@ function bpResolveBall(B,t,b,fs,D,fd,side,u,n,cq,priorClock=false){ /* cq: catch
     const s0=Math.min(40,sS), c=bpChase(st,outfield,dir,s0,s0<40?bpGbTs(vg,s0):bpGbT(vg,40),vg*BP.gbO,fd,u,sS); rec.lx=c.pt[0]; rec.ly=c.pt[1]; rec.T=c.tb; rec.tp=c.tp; rec.rp=c.pt; if(c.wall)rec.ct=BCT.OFFWALL; fin(c.q,null); rec.res=bpExtra(rec,st[c.q].ab,b,u,n,priorClock); return rec; }
   /* in the air */
   const carry=bpCarry(v,la), T=bpHang(v,la), land=Math.min(carry,fd-.4), Lp=[land*dir[0],land*dir[1]], wall=carry>=fd-4; rec.T=T; rec.lx=Lp[0]; rec.ly=Lp[1];
+  if(popSeed!=null){
+    const foul=bpFoulPop(st,B,land,T,D,cq,popSeed);
+    if(foul){
+      rec.foul=true;rec.a=foul.a;rec.rp=foul.point;
+      [rec.lx,rec.ly]=foul.point;rec.tp=T;rec.ct=foul.ct;rec.out=true;
+      return fin(foul.pos,'OUT');
+    }
+  }
   if(t==='LD'){ /* infielders snag liners they can reach before the ball gets over them */
     const th=la*Math.PI/180, vx=v*Math.cos(th);
     for(const q of infield){ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; if(proj<3||proj>carry)continue; const tc=proj/vx*(1+proj/400), h=1+proj*Math.tan(th)-9.8*tc*tc/2;

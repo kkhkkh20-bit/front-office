@@ -8,11 +8,14 @@ const measurementSeason=(()=>{
   const legacy=process.env.PITCH_AUDIT_LEGACY==='1';
   const park=suspPark, played=new WeakMap(),pending=new Map(),resumes=new WeakMap();
   const countKeys=['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay'];
+  if(!legacy)countKeys.push('foulOuts');
   const typeKeys=['n','swings','whiffs','outside','chases','zone','velo','rpm','ab','h'];
   const anchors={bb:'BB',k:'K',hbp:'HBP'};
   const line=keys=>Object.fromEntries(keys.map(k=>[k,0]));
   const start=()=>({games:0,pa:0,bunts:0,ibb:0,ordinary:0,simulated:0,reweighted:0,pc:0,firstAB:0,firstH:0,
-    tracked:0,ev:0,la:0,hard:0,barrels:0,calledK:0,firstSwing:0,
+    tracked:0,ev:0,la:0,hard:0,hard95:0,barrels:0,calledK:0,firstSwing:0,
+    foulFielders:{},foulTag:0,foulSF:0,
+    gapHits:Object.fromEntries(['1B','2B','3B','HR'].map(k=>[k,{left:0,right:0,deepLeft:0,deepRight:0,n:0}])),
     targets:Object.fromEntries(Object.keys(anchors).map(k=>[k,{expected:0,variance:0,observed:0}])),
     ...line(countKeys),box:line(['ab','h','d','tr','hr','so','bb','hbp','sf','sh','er','outs','r'])});
   let current=null,delivery=null,season;
@@ -85,11 +88,12 @@ const measurementSeason=(()=>{
   }
   /* First-team regular-season splits use the count before the pitch.
      Attribute contact and HR to the actual final delivery, after scoring. */
-  function split(rows,key,z,miss,sw,res,hit,o,ph){
+  function split(rows,key,z,miss,sw,res,hit,o,ph,caught){
     const r=rows[key]??(rows[key]={...line(countKeys),h:0,hr:0,ev:0,hard:0});
     count(r,z,miss,sw,res);
     if(res==='타격'){
       r.h+=+hit;r.hr+=+(o==='HR');
+      if(caught)r.foulOuts++;
       r.ev+=ph?.[0]||0;r.hard+=+(ph?.[0]>=152);
     }
   }
@@ -103,6 +107,7 @@ const measurementSeason=(()=>{
     const more={sweet:0,ground:0,line:0,fly:0,popup:0,pull:0,middle:0,opposite:0};
     if(ph){
       const [v,a,angle]=ph;
+      if(v>=95*1.609344)s.hard95++;
       more.sweet=+(a>=8&&a<=32);
       more[a<10?'ground':a<25?'line':a<50?'fly':'popup']++;
       const pull=match?.right?-angle:angle;
@@ -175,6 +180,28 @@ const measurementSeason=(()=>{
       const bid=row[1],pid=row[2],o=row[3],detail=row[18],rec=row[15];
       const score=byPitcher[pid]??(byPitcher[pid]={bf:0,pc:0,h:0,so:0,bb:0,hbp:0,ab:0,sh:0,sf:0});
       const hit=['1B','2B','3B','HR'].includes(o),ab=!row[13]&&!['SAC','HBP','BB'].includes(o);
+      const [angle,depth,kind,pos]=row[19]||[];
+      const caught=Math.abs(angle)>45;
+      check(caught===!!detail?.foulOut,'foul territory without a catch');
+      if(caught){
+        const ph=row[20];
+        check(o==='OUT'&&!detail.error&&!detail.fc&&!detail.bunt&&kind==='PU'&&detail.fielder===pos,'foul result');
+        check(ph?.[2]===angle&&Math.abs(angle)<=180&&depth>0&&depth<100&&Math.abs(ph[4])>ph[5],'foul coordinates');
+        check(ph?.[7]===1||ph?.[7]===2,'foul catch type');
+        s.foulFielders[pos]=(s.foulFielders[pos]||0)+1;
+        if(row[14]?.length)s.foulTag++;
+        if(row[13]){
+          s.foulSF++;
+          check(!ab&&row[6]>0&&row[12]>0&&row[14]?.some(m=>m.from===3&&m.to===4&&m.result==='safe'),'foul sacrifice fly');
+        }
+      }
+      if(hit){
+        const r=s.gapHits[o];r.n++;
+        if(depth>=40&&Math.abs(angle)>=12&&Math.abs(angle)<=24){
+          r[angle<0?'left':'right']++;
+          if(depth>=65)r[angle<0?'deepLeft':'deepRight']++;
+        }
+      }
       contact(s,key,row,ab,seen,raw[ordinary]);hitters.add(bid);
       n++;s.pa++;score.bf++;score.h+=+hit;score.ab+=+ab;score.so+=+(o==='K');score.bb+=+(o==='BB');
       score.hbp+=+(o==='HBP');score.sh+=+(o==='SAC');score.sf+=+(!!row[13]);
@@ -209,6 +236,10 @@ const measurementSeason=(()=>{
         s.firstAB++;s.firstH+=+hit;f.firstAB++;f.firstH+=+hit;
       }
       const pitcher=rs&&stat(season.pit,pid), batter=rs&&stat(season.bat,bid);
+      if(caught){
+        s.foulOuts++;
+        if(rs){pitcher.foulOuts++;batter.foulOuts++;}
+      }
       let b=0,k=0;
       for(const [i,x] of seq.entries()){
         const {res,t,v,rpm}=x, z=x.x>=0&&x.y>=0&&x.x<=1&&x.y<=1;
@@ -219,14 +250,15 @@ const measurementSeason=(()=>{
         check(t&&v>0&&rpm>0&&Number.isFinite(x.x)&&Number.isFinite(x.y),'invalid tracking data');
         check(sw||z===(res==='스트라이크'||res==='루킹 삼진'),'call vs location');
         const last=i===seq.length-1;
+        check(!!x.foulOut===(last&&caught),'pitch vs caught foul');
         if(last)check(o==='K'?k===2&&res.endsWith('삼진'):o==='BB'?b===3&&res==='볼넷':o==='HBP'?res==='몸에 맞는 공':res==='타격','terminal pitch');
         else check(['볼','스트라이크','헛스윙','파울'].includes(res),'premature terminal pitch');
         if(res==='볼')b++;if(res==='스트라이크'||res==='헛스윙')k++;if(res==='파울')k=Math.min(2,k+1);
         count(s,z,miss,sw,res);
         if(!rs)continue;
         const loc=!z?'outside':Math.max(Math.abs(x.x-.5),Math.abs(x.y-.5))<=.46*Math.SQRT1_2?'center':'edge';
-        split(season.byCount,x.b+'-'+x.s,z,miss,sw,res,hit,o,row[20]);
-        split(season.locations,loc,z,miss,sw,res,hit,o,row[20]);
+        split(season.byCount,x.b+'-'+x.s,z,miss,sw,res,hit,o,row[20],caught);
+        split(season.locations,loc,z,miss,sw,res,hit,o,row[20],caught);
         count(pitcher,z,miss,sw,res);count(batter,z,miss,sw,res);
         const types=pitcher.types??(pitcher.types={}), r=types[t]??(types[t]=line(typeKeys));
         count(r,z,miss,sw,res,true);r.velo+=v;r.rpm+=rpm;
@@ -287,6 +319,11 @@ const measurementSeason=(()=>{
     if(!legacy){
       check(report.regular.stored_pa===report.regular.pa,'trait season PAs');
       check(report.regular.stored_pitches===report.regular.pc,'trait season pitches');
+      for(const s of [report.regular,report.farm,report.post]){
+        check(s.foulOuts===Object.values(s.foulFielders).reduce((a,n)=>a+n,0),'foul catch accounting');
+        check(s.foulSF<=s.foulTag&&s.foulTag<=s.foulOuts&&s.foulOuts<=s.inplay,'foul catch subset');
+        check(Object.values(s.gapHits).reduce((n,r)=>n+r.n,0)===s.box.h,'hit accounting');
+      }
     }
     compare(G.pitchY?.[y],pit,countKeys,'pitcher');
     compare(G.batPY?.[y],bat,countKeys,'batter');

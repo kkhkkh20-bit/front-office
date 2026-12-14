@@ -47,7 +47,7 @@ const ratio=(n,d,min)=>Number.isFinite(n)&&Number.isFinite(d)&&d>=min?n/d:null;
 // bands are a geometry check; the game does not score a new type of hit.
 function checkSprays(save,y,api){
   const r={profiles:0,points:0,hits:0,hr:0,ofHits:0,left:0,right:0,xb:0,xbLeft:0,xbRight:0,
-    highVolume:0,bothGaps:0,oldHits:0,lineHits:0,oppo11HR:0};
+    highVolume:0,bothGaps:0,oldHits:0,lineHits:0,oppo11HR:0,foulOuts:0};
   // The field and the batter use different coordinate systems. A switch
   // hitter's saved dots have no pitcher hand. Exclude those from the
   // batter-relative comparison instead of inferring a batting side.
@@ -63,13 +63,15 @@ function checkSprays(save,y,api){
     r.profiles++;
     let count=0,l=0,h=0;
     const hand=p.bt==='우'?-1:p.bt==='좌'?1:0;
-    const group=hand&&s.points.filter(pt=>pt[1]!=='HR').length>=150?tendencies[api.tendency(p)+1]:null;
+    const group=hand&&s.points.filter(pt=>pt[1]!=='HR'&&Math.abs(pt[2])<=45).length>=150?tendencies[api.tendency(p)+1]:null;
     if(group)group.profiles++;
     for(const [pos,o,a,d] of s.points){
       assert.ok(['OUT','1B','2B','3B','HR'].includes(o),'non-batted result plotted');
-      assert.ok(Number.isInteger(a)&&Math.abs(a)<=45,'invalid spray angle');
+      const foul=Math.abs(a)>45;
+      assert.ok(Number.isInteger(a)&&(!foul||o==='OUT'&&Math.abs(a)<=180&&d>0&&d<100),'invalid spray angle');
       assert.ok(Number.isInteger(d)&&d>=0&&(o==='HR'?d>=100:d<=100),'invalid spray depth');
-      if(o!=='HR'){
+      if(foul)r.foulOuts++;
+      else if(o!=='HR'){
         if(group){
           const relative=hand*a;
           group[relative>15?'pull':relative< -15?'opposite':'middle']++;
@@ -103,7 +105,7 @@ function checkSprays(save,y,api){
   }
   assert.ok(r.xb>0&&r.xbLeft>0&&r.xbRight>0,'missing gap extra-base hits');
   const sum=ns=>ns.reduce((n,x)=>n+x,0);
-  assert.equal(sum(angles),r.points-r.hr);
+  assert.equal(sum(angles),r.points-r.hr-r.foulOuts);
   assert.equal(sum(ofAngles),r.ofHits);
   assert.equal(sum(ofAngles.slice(45-24,45-12+1)),r.left);
   assert.equal(sum(ofAngles.slice(45+12,45+24+1)),r.right);
@@ -144,9 +146,10 @@ function check(save,y,regular){
   const totals={batterPeers:0,pitcherPeers:0,otherRole:0,archived:0,ranked:0,belowMinimum:0};
   const sum=(rows,k)=>rows.reduce((s,r)=>s+(r[k]||0),0);
   for(const records of [Object.values(bat),arms]){
-    for(const k of ['n','swings','whiffs','called','chases','outside','zone','zswings','zwhiffs','fouls','inplay']){
+    for(const k of ['n','swings','whiffs','called','chases','outside','zone','zswings','zwhiffs','fouls','inplay','foulOuts']){
       assert.equal(sum(records,k),regular[k],'Lost '+k+' on reload');
     }
+    assert.ok(records.every(r=>r.foulOuts>=0&&r.foulOuts<=r.inplay),'Invalid foul catch counter');
   }
   // Qualify both sides from the stored club stints, independently of pctPeers.
   const expected=[new Set(),new Set()],contact=[[],[]],chances=[];
@@ -222,6 +225,7 @@ function check(save,y,regular){
   field(overall);
   for(const name of names){field(summary,name,false);field(types,name,true);}
   const chart=checkSprays(save,y,api);
+  assert.ok(chart.spray.foulOuts>0&&chart.spray.foulOuts<=regular.foulOuts,'Foul outs in rolling spray sample');
   const qualified=leaders(save,y,regular,api);
   assert.equal(api.calls(),0);
   return {...totals,...chart,leaders:qualified};

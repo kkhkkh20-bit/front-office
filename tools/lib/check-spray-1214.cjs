@@ -30,7 +30,8 @@ function checkGeometry(){
   check(new Set(rows.filter(r=>r.o==='HR').map(r=>Math.round(r.depth))).size>=10,'identical historical HR distances');
   const countRows=s=>analysisSprayPoints(b,{y:G.year,s});
   const points=[['RF','2B',-18,87],['LF','3B',17,92],['CF','1B',0,57],['LF','HR',-44,163],
-    ['CF','HR',0,172],['CF','OUT',0,63],['LF','1B'],['RF','HR'],['LF','2B',-19,null]];
+    ['CF','HR',0,172],['CF','OUT',0,63],['LF','1B'],['RF','HR'],['LF','2B',-19,null],
+    ['C','OUT',168,12],['1B','OUT',54,30],['LF','OUT',-49,78]];
   const s={points,z:{CF:[300]}}, fixture=JSON.stringify(s);
   try{
     FO_RNG=()=>{throw Error('Chart consumed RNG');};
@@ -38,6 +39,9 @@ function checkGeometry(){
     check(JSON.stringify(wide)===JSON.stringify(again)&&JSON.stringify(s)===fixture,'unstable display or save mutation');
     check(wide.slice(0,6).every((r,i)=>!r.estimated&&r.angle===points[i][2]&&r.depth===points[i][3]),'recorded coordinate replaced by fielder');
     check(wide[8].angle===-19&&wide[8].estimated,'partial row');
+    check(wide.filter(r=>r.foulOut).length===3&&wide.slice(9).every(r=>r.foulOut&&!r.estimated),'caught foul markers');
+    const malformed=countRows({points:[['LF','1B',-52,50],['1B','OUT',61,null],['C','OUT',190,7],['LF','OUT',-54,108]]});
+    check(malformed.every(r=>!r.foulOut&&r.estimated&&Math.abs(r.angle)<=45),'invented foul');
     const rolled=countRows({z:{CF:[301]},points:[...points.slice(1),['CF','1B',6,44]]});
     check(wide[6].angle===rolled[5].angle&&wide[6].depth===rolled[5].depth,'old dot moved as window rolled');
     const root=document.createElement('div');
@@ -56,9 +60,25 @@ function checkGeometry(){
       }
     }
     check(dots[0].textContent.includes('좌중간')&&dots[1].textContent.includes('우중간'),'both alleys named');
+    check(!svg.textContent.includes('파울 아웃'),'foul among hits');
+    const all=document.createElement('div');
+    all.innerHTML=analysisSpraySvg(wide,'all');
+    const field=all.querySelector('svg'), bounds=field.getAttribute('viewBox').split(' ').map(Number);
+    const catches=[...field.querySelectorAll('circle')].filter(d=>d.textContent.includes('파울 아웃'));
+    check(field.querySelectorAll('circle').length===points.length&&catches.length===3,'all batted balls');
+    for(const [i,d] of catches.entries()){
+      const [cx,cy,r]=['cx','cy','r'].map(k=>Number(d.getAttribute(k)));
+      check(cx-r>=bounds[0]&&cx+r<=bounds[0]+bounds[2]&&cy-r>=bounds[1]&&cy+r<=bounds[1]+bounds[3],'foul catch clipped');
+      check(Math.abs(cx)>-cy&&Math.abs(Math.atan2(cx,-cy)*180/Math.PI-points[9+i][2])<.04,'foul catch moved into fair territory');
+    }
+    check(catches[0].textContent.includes('홈 뒤')&&catches[0].textContent.includes('포수'),'catcher behind plate');
     const tracked=document.createElement('div');
     tracked.innerHTML=bxSpray({...b,spr:{...s,y:G.year}},G.year);
-    const official=[...tracked.querySelectorAll('.bx-spray circle.bx-d:not(.out)')];
+    // old→new: terminal contacts include caught fouls, still five recorded hits.
+    const official=[...tracked.querySelectorAll('.bx-spray circle.bx-d:not(.out):not(.fo)')];
+    const recorded=[...tracked.querySelectorAll('.bx-spray circle.bx-d.fo')];
+    check(recorded.length===3&&tracked.textContent.includes('파울 아웃 3')&&tracked.querySelectorAll('circle.bx-d.out').length===1,'tracking catch count');
+    check(recorded.every((d,i)=>['cx','cy'].every(k=>d.getAttribute(k)===catches[i].getAttribute(k))),'foul positions across tabs');
     check(official.length===5&&tracked.innerText.includes('좌표 없는 3개 제외'),'estimates in tracking tab');
     check(official.every((pt,i)=>['cx','cy'].every(k=>pt.getAttribute(k)===dots[i].getAttribute(k))),'different positions across tabs');
     const positions=document.createElement('div');
@@ -66,12 +86,15 @@ function checkGeometry(){
     const shares=[...positions.querySelectorAll('.spr-z tbody tr')].filter(t=>Number(t.cells[1].textContent)>0);
     check(shares.length===3&&shares.map(t=>t.cells[2].textContent).sort().join(',')==='25%,25%,50%','pitcher/catcher omitted from denominator');
     check(analysisFouls({fouls:7,inplay:9}).includes('43.8%')&&!analysisFouls({fouls:5})&&analysisFouls({fouls:0,inplay:0}).includes('—'),'foul denominator');
+    const sharesF=analysisFouls({fouls:7,inplay:9,foulOuts:2});
+    check(['43.8%','일반 파울 7개 / 컨택 16개','페어 타구 7개','파울 아웃 2개'].every(t=>sharesF.includes(t)),'foul counted twice');
+    check(!analysisFouls({fouls:7,inplay:9}).includes('파울 아웃')&&!analysisFouls({fouls:0,inplay:1,foulOuts:2}),'absent or invalid foul detail');
     check(!analysisDots(b,{y:G.year,s:{points:[['CF','OUT',0,60]]}}).includes('<circle'),'out among hits');
     check(JSON.stringify(b)===before,'player mutation');
   }finally{FO_RNG=old;}
   const prior=previous.sort((a,b)=>Math.abs(hits(a.s).length-95)-Math.abs(hits(b.s).length-95))[0];
   const s0=analysisSpr(b,G.year);
-  return {id:b.id,y:G.year,recorded:current.length,total:s0.points.length,oldId:prior.p.id,old:hits(prior.s).length,
+  return {id:b.id,y:G.year,recorded:current.length,total:s0.points.length,foulOuts:s0.points.filter(pt=>Math.abs(pt[2])>45).length,oldId:prior.p.id,old:hits(prior.s).length,
     oldTotal:prior.s.points.length,oldAlley:gaps(rows),oldDeep:gaps(deep),oldSample:rows.length};
 }
 
@@ -100,6 +123,7 @@ async function checkSpray(page,dev,outDir){
     assert.equal(view.n,count,view.text);
     assert.equal(view.est,old?count:0,view.text);
     assert.equal(view.tagged,old);
+    if(!old&&mode==='all'&&data.foulOuts)assert.ok(view.text.includes('파울 아웃 '+data.foulOuts),view.text);
     assert.ok(view.over.every(n=>n<=1)&&(dev!=='pc'||view.scroll<=1),JSON.stringify(view));
     assert.ok(!/NaN|undefined|Infinity/.test(view.text));
     assert.equal(await button(mode).getAttribute('aria-pressed'),'true');

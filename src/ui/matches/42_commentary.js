@@ -127,7 +127,11 @@ function pcPlayBeats(g,k,turns){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number'
   }
   if(relay&&['out','safe'].includes(relay.result)){
     const bag=relay.base===4?'홈':relay.base+'루';
-    if(o==='OUT'){if(!B.length)add(BN+', 타구가 뜹니다!');side='defense';add(fn(plan.pos)+', 잡아냅니다!');}
+    if(o==='OUT'){
+      if(!B.length)add(BN+', 타구가 뜹니다!',!!f.foulOut);
+      side='defense';
+      add(fn(plan.pos)+(f.foulOut?', 파울 플라이 잡습니다!':', 잡아냅니다!'));
+    }
     else relayHit();
     add(pcName(g,relay.id)+', '+(relay.tag?'태그업! ':'')+bag+(relay.base===4?'으로':'로')+' 뜁니다!',false,'attack');
     side='defense';
@@ -173,7 +177,8 @@ function pcPlayBeats(g,k,turns){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number'
     add(!runs&&ph[10]===1&&ph[11]<=3&&!self?V('out-close',['간발의 차로 아웃!','한 발 늦었습니다. 아웃!']):outW(),false,runs?'attack':'defense'); return pcBeatLine(B,turns); }
   if(t==='LD'){ add(ct===PC_CT.DIVING?V('ld-dive',[`${fn(pos)}, 몸을 날려 잡아냅니다!`,`${fn(pos)}, 다이빙 캐치!`]):`${fn(pos)} 정면 직선타, 잡아냅니다.`); add(outW(),false,runs?'attack':'defense'); return pcBeatLine(B,turns); }
   if(t==='FB'||t==='PU'){ let c;
-    if(ct===PC_CT.ROBBED)c=`${fn(pos)}, 점프! 담장을 넘어가는 공을 낚아챕니다!`;
+    if(f.foulOut)c=fn(pos)+', '+(Math.abs(a)>90?'홈 뒤':a<0?'3루 쪽':'1루 쪽')+' 파울 플라이를 잡습니다!';
+    else if(ct===PC_CT.ROBBED)c=`${fn(pos)}, 점프! 담장을 넘어가는 공을 낚아챕니다!`;
     else if(pos==='C')c=`${fn(pos)}, 홈 앞에서 잡아냅니다.`;
     else if(!OF)c=`${fn(pos)}, 내야 뜬공을 잡습니다.`;
     else if(ct===PC_CT.WALL)c=V('fb-wall',[`${fn(pos)}, 펜스 앞까지 따라가 잡아냅니다!`,`${fn(pos)}, 펜스 앞에서 잡습니다!`]);
@@ -256,6 +261,10 @@ function pbpCallBase(g,k){ const L=g.pbp, x=L[k]; if(!x)return {c:'',a:''}; cons
       if(fact.bunt==='out'){c=`${BN}, 번트 실패. 타자가 1루에서 아웃됩니다.${pre.bases.every((id,i)=>!id||x[5][i]===id)?' 주자는 그대로입니다.':''}`;break;}
       if(fact.error&&batAfter){const ep=pcErrPos(g,k)||fact.fielder;c=`${BN}, ${ep?fld(ep)+'의':'수비'} 실책! 타자 주자 1루에 살아 나갑니다.`;a='수비에서 나온 실수가 아쉽습니다.';break;}
       if(fact.fc){c=`${BN}, 야수선택! ${target?`${nm(target.id)}, ${target.base}루에서 포스아웃.`:'선행 주자가 아웃됩니다.'} 타자는 1루에 살아남습니다.`;break;}
+      if(fact.foulOut){
+        c=BN+', '+(fact.fielder?fld(fact.fielder)+' 쪽 ':'')+'파울 플라이 아웃.'+(fact.sf?' 3루 주자 홈인! 희생플라이로 '+runs+'점.':'');
+        break;
+      }
       if(fact.sf){c=`${BN}, ${fact.fielder?fld(fact.fielder)+' 쪽':'외야'} 뜬공. 3루 주자 홈인! 희생플라이로 ${runs}점.`;break;}
       const pos=PC_POS[fact.fielder]?fact.fielder:null,t=fact.bipType;
       if(t==='GB')c=`${BN}, ${pos?fld(pos)+' 앞 ':''}땅볼. 1루에서 아웃${runs?`되는 사이 주자 홈인, ${runs}점.`:'.'}`;

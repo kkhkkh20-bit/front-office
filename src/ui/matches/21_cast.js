@@ -510,7 +510,17 @@ function cContactPlan(g,k,b,scene3d0=false){
     if(q){ spot=q; if(!x[24]&&CIF.includes(opos)&&!arc)spot=cIfOnLine(x[20],cFieldStart(g,b,opos,scene3d0),scene3d0,gb); } } /* infield grounder / liner: on the engine line where the screen infielder meets it */
   kind=f.triple?'삼중살':f.error?'실책':f.fc?'야수선택 · 포스아웃':o==='DP'?'병살타':f.sf?'희생플라이':typ==='LD'?'직선타 아웃':arc?'뜬공 아웃':f.bipType?'땅볼 아웃':'아웃';
  }
- return {spot:spot?cFair(spot):null,arc,flight,kind,opos,gb,errPos,infHit};
+ // Only a recorded catch can be played beyond the foul lines. Preserve
+ // the full stadium coordinate in 3D and the same bearing on the 2D board.
+ if(o==='OUT'&&f.foulOut&&!f.error&&!f.fc&&arc&&Math.abs(f.spray?.a)>45&&cPhPos(x)===opos&&spot){
+   if(!scene3d0){
+     const dx=spot[0]-50,dy=spot[1]-89;
+     const scale=Math.min(1,47/Math.abs(dx),dy>0?8/dy:1);
+     spot=[50+dx*scale,89+dy*scale];
+   }
+   if(!f.sf)kind='파울 플라이 아웃';
+ }else if(spot)spot=cFair(spot);
+ return {spot,arc,flight,kind,opos,gb,errPos,infHit};
 }
 async function cAnim(k){ const c=UI.cast; const g=G.games[c.g]; const L=g.pbp; const x=L[k]; const b=cBefore(g,k); const st=document.getElementById('cs-stage'); if(!st)return;
   if(typeof x[1]==='number'&&c3DActive()&&!(c.pitch?.k===k&&c.pitch.shown)&&typeof Match3D.scoreboard==='function'){ const it=cIntro(g,k); if(it){ Match3D.scoreboard({intro:it}); castLater(()=>Match3D.scoreboard({intro:null}),4200/cSpd()); } }
