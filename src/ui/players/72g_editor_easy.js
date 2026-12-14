@@ -10,16 +10,16 @@
  - Shortcuts: edrPen(p) on the player sheet and roster table opens 'tbl:<id>' scrolled to that row. */
 const EDR_MORE=[['grid','선수 능력 표','구단 선수의 능력치·잠재력을 한 표에서 고칩니다.'],['prof','선수 정보 표','이름·등번호·생일·키·몸무게·고향·학교를 구단 단위로 고칩니다. 모든 난이도.'],['team','구단 재정','자금·예산·구단주 신뢰·티켓 가격과 구단 이름·색을 고칩니다.'],
   ['staff','스태프','감독·코치·스카우트를 고칩니다.'],['identity','리그·구단 이름','리그 이름과 구단 이름·약칭·로고를 바꿉니다.'],['clubs','구단 표','모든 구단 이름·약칭·색을 한 표에서 고칩니다. 모든 난이도.'],['log','편집 기록','지금까지 바꾼 내용과 편집 표시 상태를 봅니다.']];
-const EDR_GROUP=v=>v==='home'||v==='wiz'?'home':v==='tbl'?'tbl':v==='excel'||v==='bulk'||v==='photo'?'xl':v==='patch'?'patch':'more';
+const EDR_GROUP=v=>v==='home'||v==='wiz'?'home':v==='tbl'?'tbl':v==='excel'||v==='bulk'||v==='photo'||v==='rs'?'xl':v==='patch'?'patch':'more';
 function edrNav(S){ const g=EDR_GROUP(S.v);
   const top=[['home','처음'],['tbl','게임 안에서 고치기'],['xl','엑셀로 고치기'],['patch','파일 받기'],['more','더 보기']];
   /* 12-13: 엑셀로 고치기 holds the data files and the bulk photos (72j) */
-  const sub=g==='xl'?`<div class="chips edr-more-row" role="group" aria-label="엑셀로 고치기">${[['xl','선수 정보 파일',S.v!=='photo'],['photo','사진 여러 장',S.v==='photo']].map(([v,l,on])=>`<button data-a="edrOpen" data-v="${v}" class="${on?'on':''}"${on?' aria-current="true"':''}>${l}</button>`).join('')}</div>`:g==='more'?`<div class="chips edr-more-row" role="group" aria-label="더 보기">${EDR_MORE.map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`:'';
+  const sub=g==='xl'?`<div class="chips edr-more-row" role="group" aria-label="엑셀로 고치기">${[['xl','선수 정보 파일',S.v==='bulk'||S.v==='excel'],['photo','사진 여러 장',S.v==='photo'],...(G.rosterSet?[['rs','새 게임용 로스터',S.v==='rs']]:[])].map(([v,l,on])=>`<button data-a="edrOpen" data-v="${v}" class="${on?'on':''}"${on?' aria-current="true"':''}>${l}</button>`).join('')}</div>`:g==='more'?`<div class="chips edr-more-row" role="group" aria-label="더 보기">${EDR_MORE.map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`:'';
   return `<nav class="subtabs edr-nav" aria-label="에디터">${top.map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${g===v?'on':''}"${g===v?' aria-current="page"':''}>${l}</button>`).join('')}</nav>${sub}`; }
 function edrHomeView(){
   const card=(v,n,t,d,b)=>`<button class="card edr-path" data-a="edrOpen" data-v="${v}"><span class="edr-pn">${n}</span><b>${t}</b><span class="edr-pd">${d}</span><span class="btn edr-pb">${b}</span></button>`;
   const T=edtSt(UI.edr);
-  return `<div class="edr-home"><div class="row edr-home-club">${edtClubSel('homeT',T.tid,'고칠 구단')}<span class="edt-g">표·엑셀이 이 구단으로 열립니다. 자유계약 선수도 고를 수 있습니다.</span></div><div class="edr-paths">${card('tbl','1','게임 안에서 바로 고치기','구단을 고르고 이름·나이·등번호·포지션·학교·능력치·연봉을 표에서 바로 고칩니다. 엑셀에서 복사한 칸을 붙여 넣을 수 있습니다.','표 열기')}
+  return `<div class="edr-home">${G.rosterSet?rsRestartView(UI.edr):''}<div class="row edr-home-club">${edtClubSel('homeT',T.tid,'고칠 구단')}<span class="edt-g">표·엑셀이 이 구단으로 열립니다. 자유계약 선수도 고를 수 있습니다.</span></div><div class="edr-paths">${card('tbl','1','게임 안에서 바로 고치기','구단을 고르고 이름·나이·등번호·포지션·학교·능력치·연봉을 표에서 바로 고칩니다. 엑셀에서 복사한 칸을 붙여 넣을 수 있습니다.','표 열기')}
     ${card('xl','2','엑셀로 한꺼번에 고치기','고른 구단의 선수단이 채워진 엑셀 파일을 받아 고친 뒤 올리면, 바뀌는 내용을 미리 보고 적용합니다.','엑셀 열기')}
     ${card('patch','3','다른 사람이 만든 파일 받기','카페 등에서 받은 패치 파일(.fopatch)을 불러와 선수·구단·스태프를 한 번에 바꿉니다.','파일 열기')}</div>
     <div class="card edr-wz-cta"><div><b>처음이라면: 우리 팀 선수단 만들기</b><div class="edt-g">구단 고르기부터 적용까지 다섯 단계로 안내합니다.</div></div><button class="btn primary" data-a="edrOpen" data-v="wiz">시작하기</button></div>

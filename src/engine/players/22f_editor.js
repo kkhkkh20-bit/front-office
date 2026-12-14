@@ -93,7 +93,8 @@ function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='u
   rg('잠재력',20,80,1); rg('겸업 잠재력',20,80,1); rg('키',150,215); rg('몸무게',50,150); rg('등번호',0,99); rg('나이',16,45); rg('사기',0,100); rg('피로',0,100);
   rg('FA 연수',0,20); rg('외국인 재계약 연차',0,20); rg('계약 남은 연수',1,8); rg('구단 옵션',0,3); rg('지난 시즌 순위',1,20);
   try{ rg('부상 체질',EDR_INJ_MIN,EDR_INJ_MAX); for(const [l,,lo,hi] of Object.values(EDR_PERS))rg(l,lo,hi); }catch(e){}
-  const help=[]; try{ help.push(...EXL_BULK,...EXL_PLAY,...RS_MIL_COLS,RS_STY_COL,...EXL_CLUB); }catch(e){}
+  exlDetailRules(L,rg);
+  const help=[]; try{ help.push(...EXL_BULK,...exlPlayerCols(),...RS_MIL_COLS,RS_STY_COL,...EXL_CLUB); }catch(e){}
   for(const c of help){ const [,l,h]=c||[]; if(l&&h&&!(R[l]&&R[l].note))(R[l]??={}).note=h; }
   (R['특성']??={}).note='목록에서 특성을 하나 고릅니다. 특성1~특성4 칸에 하나씩, 고정 특성 포함 4개까지. 비우면 게임이 정하고, 없음이면 고정 특성만 남습니다.';
   return {lists:L,rules:R}; }
@@ -227,10 +228,11 @@ function edrArsenalErr(p,A){ if(!p||!p.isP)return '투수만 구종을 고칠 �
     const q=+x.q, u=+x.u; if(!Number.isFinite(q)||Math.abs(q)>EDR_ARS_Q)return `${x.k} 완성도는 구위 기준 ±${EDR_ARS_Q} 안이어야 합니다.`; if(!Number.isFinite(u)||u<0||u>100)return `${x.k} 비율은 0~100입니다.`; }
   const fb=+A.fbU; if(!Number.isFinite(fb)||fb<0||fb>100)return '직구 비율은 0~100입니다.'; if(fb+L.reduce((a,x)=>a+(+x.u),0)<=0)return '비율 합이 0입니다. 한 구종 이상은 비율을 넣어 주세요.';
   if(A.velo!=null&&A.velo!==''){ const v=+A.velo; if(!Number.isFinite(v)||v<EDR_VELO[0]||v>EDR_VELO[1])return `평균 구속은 ${EDR_VELO[0]}~${EDR_VELO[1]}km/h입니다.`; } return ''; }
+const edrVeloOffset=(p,v)=>Math.round((Math.round(v)-(146+(p.r.stf-41.5)*VELO_K))*100)/100;
 function edrArsenal(id,A){ const why=edrWhy(); if(why)return {err:why}; const p=G.players[id], e=edrArsenalErr(p,A); if(e)return {err:e};
   const sh=edrArsNorm([+A.fbU,...A.list.map(x=>+x.u)]), ars=A.list.map((x,i)=>({k:x.k,q:Math.round(+x.q*10)/10,u:sh[i+1]}));
   const v=A.velo!=null&&A.velo!==''?Math.round(+A.velo):null, vNow=veloOf(p);
-  edrRun('ars'+id,()=>{ p.ars=ars; p.fbU=sh[0]; if(v!=null&&v!==vNow)p.velo=Math.round((v-(146+(p.r.stf-41.5)*VELO_K))*100)/100; });
+  edrRun('ars'+id,()=>{ p.ars=ars; p.fbU=sh[0]; if(v!=null&&v!==vNow)p.velo=edrVeloOffset(p,v); });
   const txt=`${p.name} 구종: 직구 ${sh[0]}%${ars.map(x=>`, ${x.k} ${x.u}%`).join('')}${v!=null&&v!==vNow?` · 구속 ${vNow}→${veloOf(p)}km/h`:''}`; edrCommit('rating',txt,true); return {ok:true,txt}; }
 /* 영구결번 (cafe 12-12): add or lift a club's retired number from the club popup, any club. Rows go in the same books as retireNumberDisc (user: G.retNos, others: G.orgT[tid].retNos),
    tagged ed:true and never disc (so the 10-year discretionary cap is untouched). Club-history (lore) numbers are view-only. A current player wearing an added number gets a new one (same path as retireNumberDisc). */

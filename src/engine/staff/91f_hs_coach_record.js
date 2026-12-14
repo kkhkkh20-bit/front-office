@@ -47,4 +47,5 @@ function hwAlumniCoaches(n){ const rows=[], seen=new Set(), add=(c,job,k)=>{ con
     for(const c of Object.values(G.coach?.[t.id]||{}))if(c&&(hwAlma(c)===n||c.hs===n)){ const r=CROLE[c.role]; add(c,`${tshort(t.id)} ${r?(r.g===1?'1군 ':'')+r.l:'코치'}`,c.hs===n&&hwAlma(c)!==n?'f':'p'); } }
   for(const S of Object.values(G.schools||{})){ const c=S.coach; if(c&&(c.alma&&S.n===n||hwAlma(c)===n))add(c,`${S.n} 감독${S.n===n?' (모교)':''}`,'h');
     const a=S.cpAssist; if(a&&a.s===n)add(a,`${S.n} 코치${S.n===n?' (모교)':''}`,'h'); }
+  const S0=G.schools?.[n]; for(const v of (Array.isArray(S0?.adv)?S0.adv:[]).slice(0,ALMA_ADV_SHOW))add({id:'v'+v.id,name:v.nm},`야구부 자문 ${v.y}~${v.t!=null&&team(v.t)?` · 전 ${tshort(v.t)} 코치`:''}${v.al?' (모교)':''}`,'v'); /* 64+ retired pro coaches (91g) */
   return rows; }
