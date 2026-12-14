@@ -61,6 +61,14 @@ async function check(page,width,url){
     await page.keyboard.press('Control+Shift+E');
     assert.deepEqual(await page.evaluate(()=>[UI.tab,curSub('league'),!!UI.edrMenu]),['league','score',false]);
   }
+  const initial=page.viewportSize();
+  await page.keyboard.press('Shift+F2');
+  await loc('#edr-menu .edr-dd-ack').waitFor();
+  await page.setViewportSize(desktop?{width:2560,height:1440}:{width:844,height:390});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await shot('consent-resize');
+  await act('edrMenuClose');
+  await page.setViewportSize(initial);
   await page.evaluate(id=>A.player(String(id)),info.id);
   if(desktop)await page.keyboard.press('Shift+E'); else await page.tap('#app .top .edr-top');
   await shot('first');
@@ -117,11 +125,12 @@ async function check(page,width,url){
   assert.deepEqual(await page.evaluate(id=>ppStyOn(G.players[id]),info.id),info.styles);
   await act('ppTab','ct'); await shot('contract');
   console.log(width,'PASS backup, preview, invalid field, selective apply, saved data, traits and undo');
-  if(desktop){
-    const r=await loc('#edr-pp .pp-h').boundingBox();
+  const dragBottom=async()=>{
+    const r=await loc('.edr-fw .pp-h:visible').boundingBox();
     await page.mouse.move(r.x+12,r.y+8); await page.mouse.down();
-    await page.mouse.move(1,767,{steps:6}); await page.mouse.up(); await shot('dragged');
-  }
+    await page.mouse.move(1,page.viewportSize().height-1,{steps:6}); await page.mouse.up();
+  };
+  if(desktop){await dragBottom(); await shot('dragged');}
   await find(info.pit); await act('ppTab','pit');
   await shot('pitch');
   const velocity=loc('[data-ars="velo"]'), before=await velocity.inputValue();
@@ -229,6 +238,49 @@ async function check(page,width,url){
     await act('efClose');
     console.log(w,h,'PASS long names, attributes, Korean initials and viewport');
   }
+  // Cafe 977: a short form can fit even when the full club editor extends past the screen.
+  await act('ppClose');
+  await page.setViewportSize(desktop?{width:3440,height:1400}:{width:390,height:844});
+  // The earlier drag sets its own inline height. Exercise the default placement with all facilities.
+  await page.evaluate(()=>{closeSheets(); UI.edrFlPos=null; facInit(); A.go('cfg:set');});
+  await loc('#app .edr-lock:visible').click();
+  await act('efPick','c:'+info.team);
+  await shot('club-settings');
+  const body=loc('#edr-fl .edr-fl-body'), facility=body.locator('[data-edr^="fac."]').last();
+  const level=await facility.inputValue(), changed=level==='1'?'2':'1';
+  await facility.fill(changed);
+  if(desktop){
+    assert.ok(await page.evaluate(()=>uiZ()>1));
+    await page.setViewportSize({width:3840,height:2160});
+    await page.waitForFunction(()=>uiZ()===2);
+    await body.hover();
+    await page.mouse.wheel(0,10000);
+  }else await jump.selectOption({label:'구단 설정'});
+  await page.waitForFunction(()=>{
+    const b=document.querySelector('#edr-fl .edr-fl-body');
+    return b.scrollTop>0&&b.lastElementChild.getBoundingClientRect().bottom<=b.getBoundingClientRect().bottom+1;
+  });
+  await shot('club-end');
+  assert.ok(await body.evaluate(b=>{
+    const bar=b.querySelector('.fl-jump'), field=b.querySelector('[data-edr="pName"]');
+    field.scrollIntoView({block:'start'});
+    return Math.abs(bar.getBoundingClientRect().top-b.getBoundingClientRect().top)<1&&
+      field.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom;
+  }),'the sticky selector must cover the scroll edge without obscuring the field');
+  await act('flApply');
+  assert.equal(await facility.inputValue(),changed);
+  await loc('.pp-f [data-a=flUndo]').click();
+  assert.equal(await facility.inputValue(),level);
+  if(desktop){
+    await act('flKind','staff');
+    await dragBottom();
+    await age.fill(''); await act('flApply');
+    assert.ok(await loc('#edr-fl .pp-msg.bad').isVisible());
+    await shot('dragged-error');
+    await act('flReset');
+  }
+  await act('flClose');
+  console.log(width,'PASS settings to club, last section, apply and undo');
   assert.deepEqual(errors,[]);
 }
 (async()=>{
