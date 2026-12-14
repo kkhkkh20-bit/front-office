@@ -75,17 +75,20 @@ function flTemp(t,isP,pos){ const p=newPlayer({isP,pos,age:ri(19,23)}); for(cons
 function flFarmBatterUse(p,s,id,pos,d,x){ const played=s.order.some(q=>q.id===id)||(s.out||[]).some(q=>q.id===id)||(s.start||[]).some(q=>q.id===id)||(x.pa||x.ab||x.bb||x.hbp||0)>0; if(played)p.fat=clamp((p.fat||0)+((pos==='C'?12:pos==='DH'?4:8)-(p.r.vit||52)*.04),0,100); return played; }
 function flSide(t,d,{B,P}=flPool(t,d)){ const F=G.fl; if(B.length<6||P.length<2)return null; /* 그래도 너무 적으면(6명·2명 미만) 경기 취소 */
   const cached=t!==FL_SM&&G.futLn&&G.futLn[t],requests=t===FL_SM?[]:futReqList(t),ids=cached?[...Object.values(cached.ln||{}),...(cached.rot||[])]:[];
+  // The same priority list is used for the batting order and the rotation.
+  // Service-team players still use their own club's list.
+  const priority=t===FL_SM?futReqOn:p=>requests.includes(p);
   const courses=P.filter(p=>rpPlanOf(t,p)==='sp2');
   const stale=!!cached&&(courses.some(p=>!(cached.rot||[]).slice(0,courses.length).includes(p.id))||requests.some(p=>!(p.isP?cached.rot||[]:Object.values(cached.ln||{})).includes(p.id))||playersOf(t).some(p=>{const r=p.futReq;return r&&ids.includes(p.id)&&(r.d??r.until-42)<=cached.d&&r.until>=cached.d&&!futReqOn(p);}));
   const W=stale?null:cached; let ln=null;
   if(W&&W.ln){ const L={}; let ok=true; for(const k in W.ln){ const p=B.find(q=>q.id===W.ln[k]); if(!p){ ok=false; break; } L[k]=p; } if(ok&&Object.keys(L).length>=9){ const c=L.C, realC=B.some(p=>p.pos==='C'&&!p.pconv); if(!(c&&c.pconv&&c.pconv.pos==='C'&&realC&&posExp(c,'C')<40&&(d+c.id)%3))ln=L; } } /* 2군 감독의 주간 라인업 그대로 */
   if(!ln&&t===FL_SM&&B.length>10){ const gp=flSmGames; const S=B.slice().sort((x,y)=>gp(y)-gp(x)); const rest=new Set(S.slice(0,B.length-10)); const B2=B.filter(q=>!rest.has(q)); if(B2.length>=9)ln=futLineupE(t,B2); } /* 상무: 복무 선수가 고르게 뛰도록 많이 뛴 선수부터 번갈아 쉰다 */
-  if(!ln)ln=futLineupE(t,B);
+  if(!ln)ln=futLineupE(t,B,priority);
   if(t===FL_SM){ const gp=flSmGames; const inL=new Set(Object.values(ln)); const low=B.filter(q=>!inL.has(q)).sort((x,y)=>gp(x)-gp(y))[0]; const lo=Object.values(ln).reduce((m,q)=>Math.min(m,gp(q)),1e9);
     if(low&&gp(low)<=lo-3){ ln.DH=low; } } /* 상무: 오래 못 뛴 선수는 지명타자로라도 내보낸다 */
   for(const k of FGPOS)if(!ln[k])ln[k]=flTemp(t,false,k==='DH'?'1B':k); /* 빈 자리는 임시 육성 선수 */
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k; const start=Object.values(ln); const order=orderList(ORDER.filter(k=>ln[k]).map(k=>ln[k]),t===FL_SM?null:t);
-  const requested=stale||requests.some(p=>p.isP)||courses.length>0,rotIds=(W&&W.rot)||P.slice().sort((a,b)=>requested?Number(futReqOn(b))-Number(futReqOn(a))||(rpPlanOf(t,b)==='sp2')-(rpPlanOf(t,a)==='sp2')||(spV(b)+roleBias(t,b)+futYBP(b))-(spV(a)+roleBias(t,a)+futYBP(a)):(spV(b)+futYBP(b))-(spV(a)+futYBP(a))).slice(0,requested?Math.max(5,P.filter(p=>rpPlanOf(t,p)==='sp2'||futReqOn(p)).length):5).map(p=>p.id); const rot=rotIds.map(id=>P.find(p=>p.id===id)).filter(Boolean);
+  const requested=stale||requests.some(p=>p.isP)||courses.length>0,rotIds=(W&&W.rot)||P.slice().sort((a,b)=>requested?Number(priority(b))-Number(priority(a))||(rpPlanOf(t,b)==='sp2')-(rpPlanOf(t,a)==='sp2')||(spV(b)+roleBias(t,b)+futYBP(b))-(spV(a)+roleBias(t,a)+futYBP(a)):(spV(b)+futYBP(b))-(spV(a)+futYBP(a))).slice(0,requested?Math.max(5,P.filter(p=>rpPlanOf(t,p)==='sp2'||priority(p)).length):5).map(p=>p.id); const rot=rotIds.map(id=>P.find(p=>p.id===id)).filter(Boolean);
   const ri0=stale||(!W&&courses.length)?0:F.rot[t]||0; let sp=null,nextRot=null; for(let i=0;i<rot.length&&!sp;i++){ const p=rot[(ri0+i)%rot.length]; if(flRested(p,d)&&(p.fat||0)<70){ sp=p; nextRot=(ri0+i+1)%rot.length; } }
   if(!sp)sp=P.filter(p=>flRested(p,d)&&(p.fat||0)<70).sort((a,b)=>spV(b)-spV(a))[0]||null; if(!sp)sp=flTemp(t,true);
   const pen=P.filter(p=>p!==sp&&!rot.includes(p)&&(p.fat||0)<80).sort((a,b)=>(penV(b)+futYBP(b))-(penV(a)+futYBP(a))).slice(0,8) /* owner 12-05: young arms get the 2군 innings (78_positions futYBP) */; if(pen.length<2)pen.push(...rot.filter(p=>p!==sp&&(p.fat||0)<80&&flRested(p,d)).slice(0,2)); while(pen.length<4)pen.push(flTemp(t,true));
@@ -132,10 +135,12 @@ function flFarmUndo(F,h,a,home,away){
     }
   };
 }
-function flPlayDay(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F.playedDays[d])return 0;
+function flPlayDay(d){ return runStepsSync(flDayWork(d)); }
+function* flDayWork(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F.playedDays[d])return 0;
   let D=F.byDay[d]; if(!D){const r=F.round;D=F.byDay[d]={r,P:flPairsR(F,r),done:{}};F.round=r+1;} let n=0;
   if(D.P.some(p=>p.includes(FL_SM)&&!D.done[p[0]+':'+p[1]]))flEnsureSM(d);
   for(const [h,a] of D.P){
+    yield;
     const key=h+':'+a;
     if(D.done[key])continue;
     let back=null, committed=false;

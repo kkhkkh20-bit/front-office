@@ -8,6 +8,8 @@ When changing the UI, always keep the previous presentation selectable alongside
 
 The roster offers 목록 and 클래식 on PC and phones. The separate ability colour control offers 현재 색 and 이전 색 in the display settings. Selecting a skin must leave both preferences intact.
 
+Player 분석 opens 기존 분석 by default. Keep the 서번트 리포트 switch inside that tab on both screen sizes. Only the view preference (`fronttime-savant-report`) persists. Check both views, player and season comparisons, and missing samples with `node tools/check-savant-report-1214.cjs`.
+
 Game settings open on 화면·표시 (표시 on phones). The main categories share a pinned toolbar with 탭별 보기 and 기존 보기. Keep both layouts bound to the same controls. Only the active category is mounted. Use the settings shortcut for the intended group and verify both modes with `node tools/check-settings-tabs-1214.cjs` and `node tools/check-rating-colors-1214.cjs`.
 
 ## Start with the page

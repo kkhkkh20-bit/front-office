@@ -822,3 +822,42 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 ### New game presentation · 12-14
 
 Photo / previous at the top of new game. Covers the mode cards, scenario difficulty filter, round-two order hints and live founding order strip. No save or simulation changes. tools/check-start-view-1214.cjs exercises both layouts, reload, league16, order changes and opening the draft.
+
+## 2026-12-14 · codex-qc-1213 · 1cc918d47
+
+- [QC log, deployments and reproductions](qc-1213.md). The preceding merge reached production at `071c339a9509`.
+- `1cc918d47` fixes Continue for new clubs outside the founding ten, renames and a newer tab’s committed slot. Use the same source for the name, date and destination. The founding list is a fallback for missing legacy names. Leave the body, active slot, revisions and writer lock alone.
+- `a8c86b425` strengthens the September rookie test on a legal roster. The same rookie must remain after nine idle days and leave on day ten. A forced roster cut or a previous appearance can no longer decide the result. No engine or save-format changes in this group.
+- Run `tools/check-resume-club-1214.cjs`, `tools/check-save-tabs-1213.cjs` and `tools/check-save-safety-1213.cjs` after building. Both name failures reproduced on `942da0509`. All three checks passed at 390 and 1366 px on `1cc918d47`, along with static, starting state, RNG, 317 unit tests and 30 additional legacy and custom name cases.
+- Verified `12-05 확대 엔트리` (2), `league16 12-14` (1), `구단 이름` (15), `11-09b` (42), `12-11` (135) and the byte-identical engine vs `bc5718cd0`. On the separate earlier snapshot, 4,356/4,822 titles are accounted for at this checkpoint, with passing replays for all 23 exceptions. Remaining 466 and long-play checks are pending. Browser tests used disposable Chromium saves.
+
+## 2026-12-14 · work · Calendar speed and large saves
+
+- `79a4bfe65` plus integrations through `9cb5b1dbf`. Optional fast calendar, worker mode with day checkpoints, verified reuse inside complete saves, narrower playoff and signing backups and scoped roster/staff caches. Fixed approval dates and native random-sort drift in repeated Chromium runs.
+- See [measurements and verification](speed-1214.md) for revisions, all rule filters, reproduction and limits. Both builds and static, new-game state/RNG, same-output, `빠른 진행 12-14`, `12-11`, `11-09b`, staff market, 39 recovery cases, save tests, desktop and mobile Chromium passed. Rechecked affected cases after integrations. Large worker transfers can be slower. Physical phones and the unfiltered rules remain untested.
+
+## 2026-12-14 · codex-qc-1213 · bb79df386
+
+- The `dc7529b0f` snapshot is complete. [Rule audit](qc-1213-rules.md) lists all 24 exceptions with their original rows, exact filters and passing replay revisions. Of 4,822 unique titles, 4,798 passed in the snapshot. All 24 others passed separately on later revisions. Keep those figures separate when comparing with a newer build.
+- `bb79df386` strengthens the existing `FA 미계약 선수: 12월` check. All 14 otherwise available players in the reproduction were covered by the public tryout hold. Verify one blocked contract, then release a player from another club after publication and actually sign him. Also verify real FA offers in December and again on Jan 1. No game code changed.
+- [QC and release history](qc-1213.md) records `b341f9e48` in production. `0557bc654` kept the Continue correction. Checked expansion and original saves on its split calendar site. For each, all three speeds produced an identical week, saved state and next draw. Retested the save worker, tabs, recovery and writer locks in disposable profiles.
+- `bb79df386` passed the cold FA test, `12-13 트라이아웃 신청자` (1), `빠른 진행 12-14` (9), `성능 12-14` (14), `11-09b` (42), `12-11` (135) and 317 units. Builds, static, baseline and packaging passed on the identical upstream game source. The newer registry has 4,927 titles. Its complete run is a separate snapshot, pending at this checkpoint.
+
+### Savant 1214
+
+- 2026-12-14 · `savant-report-1214-ready` through `aa26e2d26` on `c2fa5fa42`. Player 분석 still opens the original view. Its optional 서번트 리포트 compares two players or seasons from the regular-season ledgers. Only the view persists. Switching saves clears the comparison. No engine, save or pitch collection changes. Tracking covers selected plate appearances. No rating fallback, xERA, extension or pitch run values.
+- Both builds and static passed. Rule filters `12-11` (135), `11-09b` (42), `선수 분석` (7), `백분위` (11), `투구 지표` (4), `세이번트 투구` (3) and `기록 출처` (6) passed. The old pinned foreign-market world hash differs on main too. The engine file and fresh world with RNG matched a clean main build via `FOREIGN_MARKET_BASE_ENGINE`.
+- Checked 10,017 metrics on 608 player seasons, plus 1,099 pitch-type rows. With 90,000 additional unrelated archive rows in a local fixture, two-year rendering went from 4.16–4.45 s to 0.26 s. Missing pitch ledgers stay empty. Browser tests cover 1366×768 and 390px, Korean composition and seven skins. 390px WebKitGTK passed. No physical iPhone test.
+- `check-savant-report-1214.cjs` passed on both widths after fixing the test schedule to handle injuries and retain game records for the spoiler check. `check-ui-frame-1213.cjs` passed both widths for player bat/pit/foreign/story and roster status. The QC merge after these checks changed only docs and unrelated winter FA tests.
+
+## 2026-12-14 · codex-qc-1213 · dc417a281
+
+- [QC release log](qc-1213.md) records the live match for `c2fa5fa42`. Its separate 4,927-title snapshot is in progress. The first 308 titles had two failures. #1034 and the deferred game now pass cold with the real draft action dependencies (`7a6870eea`) and controlled match failure after emergency registration (`89d57db26`). The final-day retry also passed.
+- `41309349c` lost the closing line of the knuckleball test during integration. The normal syntax check passed, but the nested test body no longer compiled. `dc417a281` restores that line. `dc0826ba9` tests the decoded body without requiring a build. All 4,929 titles register exactly once across 32 lists. Engine bytes are unchanged.
+- Passed both builds, static, clean upstream world and RNG, 317 units, new pitch and 16-club tests, `11-08g`, `11-09k`, `11-09b` (42) and `12-11` (135). Checked Savant at seven widths, pitch playback at four and real pitch editing with undo and slot reload at 1366, 390 and 320 px. See the log for exact filters and revisions. Separate checks on inactive pitches and camp-learned pitches after editing are in progress.
+
+## 2026-12-14 · codex-qc-1213 · c241831f2
+
+- [QC record](qc-1213.md) includes the live runner repair at `facc4a001`. `c241831f2` now uses only active pitches for sinker, splitter and knuckleball effects. It also keeps edited camp repertoires within the existing cap and their usage at 100%. Preserve legacy oversized editor lists. Reordering and reducing them remains possible. New additions beyond the cap are blocked. No save rewrite on read.
+- Four previously failing cases passed cold with `ONLY="QC 12-14 구종"`. Passed both builds, static, clean upstream new-game state and RNG, 317 units, `구종` (28), `투구 엔진` (10), `노화` (13), `땅볼` (16), `11-09b` (42), `12-11` (135). There are 4,933 registered rules at `48d903ec4`. The separate 4,927-title snapshot is still in progress.
+- `48d903ec4` explains the old lists in the player popup. Use `node tools/check-editor-release.cjs` after building the split site. The PC and phone checks cover a real editor reorder, active effects, saved weights and undo. Also tested the standalone build with four new pitch types and the 16-club Continue slot at 1366/390/320 px.

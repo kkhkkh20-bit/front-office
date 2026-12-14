@@ -12,6 +12,13 @@ function withRng(seed,fn){ const o=FO_RNG; FO_RNG=FrontOfficeCore.createSeededRa
 function rngHash(){ let h=2166136261>>>0; for(let k=0;k<arguments.length;k++){ const s=String(arguments[k]); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h^=124; h=Math.imul(h,16777619)>>>0; }
   h^=h>>>16; h=Math.imul(h,2246822507)>>>0; h^=h>>>13; h=Math.imul(h,3266489909)>>>0; h^=h>>>16; return h>>>0; }
 const R=FO_RANDOM.R;
+// Keep the original per-runtime ordering and draw count for old random
+// comparators. A hot list.sort() call site in Chromium can switch small
+// lists to a different sort than a fresh page or worker. Use the generic
+// native entry point here. New code should use an explicit keyed shuffle.
+function legacyDrawOrder(list){
+  return Reflect.apply(Array.prototype.sort,list,[()=>R()-.5]);
+}
 const rnd=FO_RANDOM.rnd;
 const ri=FO_RANDOM.ri;
 const gauss=FO_RANDOM.gauss;

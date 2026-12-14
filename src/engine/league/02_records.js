@@ -30,8 +30,8 @@ function simBat(p,pa,b,slot,q0){
    +10 실험(1,500경기): 평균자책점 구위 -1.26 · 제구 -1.32 · 체력 -0.47(선발 +0.5이닝). 리그 평균(타율·평균자책점·득점)은 예전과 같게 맞췄다 */
 /* fm(경기 초반 투수 보정): 11-15 전 1이었다. 포수 리드 기준점(CL0)이 실제 주전 포수 평균보다 높아 생긴 투수 쪽 -1과 상쇄되던 값이라, 기준점을 실제 평균(57)으로 고치면서 0으로(리그 평균 그대로) */
 var PW={k0:.074,h0:.046,hs:.020,hc:.020,b0:.361,bs:.035,bc:.06,xs:.35,xc:.15,eff:.9,ft0:-5,fts:1,ftd:9,fm:0,l0:30,ls:.95};
-function pitProbs(p,b){ const r=p.r; const be=b*.4, bk=b*.35;
-  return {k:PW.k0+cc(r.stf,bk)*.24+arsenalK(p), bb:clamp(.15-cc(r.ctl,be)*.13,.025,.16), hr:clamp((PW.h0-cc(r.stf,b)*PW.hs-cc(r.ctl,be)*PW.hc-mvT(p)*.0008)*(1-gbT(p)*.13),.006,.06), babip:clamp(PW.b0-cc(r.stf,b)*PW.bs-cc(r.ctl,be)*PW.bc-mvT(p)*.0008+gbT(p)*.003-seasonLuck(p),.25,.36),
+function pitProbs(p,b){ const r=p.r; const be=b*.4, bk=b*.35, kn=knShare(p); /* knuckleball (48_sim_traits): more walks, softer but erratic contact */
+  return {k:PW.k0+cc(r.stf,bk)*.24+arsenalK(p), bb:clamp(.15-cc(r.ctl,be)*.13,.025,.16)*(1+.3*kn), hr:clamp((PW.h0-cc(r.stf,b)*PW.hs-cc(r.ctl,be)*PW.hc-mvT(p)*.0008)*(1-gbT(p)*.13),.006,.06), babip:clamp(PW.b0-cc(r.stf,b)*PW.bs-cc(r.ctl,be)*PW.bc-mvT(p)*.0008+gbT(p)*.003-seasonLuck(p),.25,.36)-.014*kn,
     x2:clamp(1-(cc(r.stf,b)-.5)*PW.xs-(cc(r.ctl,be)-.5)*PW.xc-gbT(p)*.05,.6,1.4)}; /* 땅볼형: 피홈런·장타가 줄고 땅볼 안타는 조금 는다 */ /* x2: 인플레이 안타 중 2루타·3루타가 되는 비율에 곱한다 */
 }
 function simPit(p,outs,b,q0){

@@ -29,8 +29,9 @@ function viewMemo(k,f){ const M=_rdM; if(!M||_rosM!==M.ros||G!==M.g)return f(); 
    every field, so only membership (adding/removing/replacing G.players entries) can make the cache stale. Every write to G.players calls apDirty() (check-static
    enforces it) and so do the undo closures that restore G.players in place. Outside processDay (UI, user actions, tests) apList() returns null and the old walk runs.
    FO_AP_VERIFY=true (globalThis) compares the cache with a fresh walk on every use and records mismatches in FO_AP_BAD. */
-let _apOn=0, _apC=null;
+let _apOn=0, _apC=null, _apRevision=0;
 function apDirty(){
+  _apRevision++;
   _apC=null;
   // Both the grouping and the answers derived from it expire together.
   _pofM?.clear();
@@ -39,7 +40,18 @@ function apDirty(){
     if(_rdM?.ros===_rosM)_rdM.m.clear();
   }
 }
-function apHold(fn){ _apOn++; _apC=null; try{ return fn(); } finally{ if(--_apOn<=0){ _apOn=0; _apC=null; } } }
+// A suspended day can reuse its ordered player array until a dictionary
+// write. Nothing else can read the held array between tasks. Team, injury
+// and other eligibility fields are always read from the live player.
+function apHold(fn,day){
+  _apOn++;
+  _apC=day?.rev===_apRevision?day.list:null;
+  try{ return fn(); }
+  finally{
+    if(day){ day.rev=_apRevision; day.list=_apC; }
+    if(--_apOn<=0){ _apOn=0; _apC=null; }
+  }
+}
 function apWalk(P){ const a=[]; for(const k in P)a.push(P[k]); return a; }
 function apList(){ if(!_apOn)return null; const P=G&&G.players; if(!P)return null; if(_apC&&_apC.P===P){ if(globalThis.FO_AP_VERIFY){ const f=apWalk(P), a=_apC.a; if(f.length!==a.length||f.some((p,i)=>p!==a[i])){ (globalThis.FO_AP_BAD=globalThis.FO_AP_BAD||[]).push((typeof dstr==='function'?dstr(G.day):G.day)+' '+String(new Error().stack).split(String.fromCharCode(10)).slice(2,6).join(' < ')); _apC={P,a:f}; return f; } } return _apC.a; } const a=apWalk(P); _apC={P,a}; return a; }
 const apVals=()=>{ const A=apList(); return A?A.slice():Object.values(G.players); }; /* same order and content as Object.values(G.players) */

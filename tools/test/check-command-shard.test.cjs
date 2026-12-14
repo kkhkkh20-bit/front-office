@@ -76,9 +76,15 @@ test('the complete rule runner parses before selecting a shard',()=>{
  // A partial selector check missed a scenario and a second template terminator pasted into the serial runner.
  const filename=path.join(root,'tools/check-logic.js');
  const source=fs.readFileSync(filename,'utf8');
- const {Script}=require('node:vm');
+ const {Script,compileFunction}=require('node:vm');
  new Script(source,{filename});
  const cases=source.search(/^const\s+scenarios\s*=/m),main=source.search(/^async\s+function\s+main\s*\(/m);
  assert.ok(cases>=0&&main>cases,'missing scenario template or runner');
  assert.doesNotMatch(source.slice(main),/^\s*T\s*\(\s*['"]/m,'place new rules inside the scenarios template, above main');
+ // node --check sees the rule bodies as a string. Decode the template and compile the
+ // same function body as main(), without loading a build artifact or running a game.
+ const lineOffset=source.slice(0,cases).split('\n').length-1;
+ const body=new Script(source.slice(cases,main)+'\nscenarios;',{filename,lineOffset}).runInNewContext();
+ assert.equal(typeof body,'string');
+ compileFunction(body,['T','ruleWorld'],{filename,lineOffset});
 });

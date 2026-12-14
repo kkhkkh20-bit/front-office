@@ -220,8 +220,10 @@ const EDR_ARS_MAX=6, EDR_ARS_Q=20, EDR_VELO=[120,161];
 function edrArsNorm(us){ const t=us.reduce((a,b)=>a+b,0); if(!(t>0))return null; const raw=us.map(u=>u*100/t), out=raw.map(Math.floor); let left=100-out.reduce((a,b)=>a+b,0);
   raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ out[i]++; left--; } }); return out; }
 function edrArsenalErr(p,A){ if(!p||!p.isP)return '투수만 구종을 고칠 수 있습니다.'; const L=A&&Array.isArray(A.list)?A.list:null; if(!L)return '구종 목록이 없습니다.';
-  if(L.length>EDR_ARS_MAX)return `변화구는 최대 ${EDR_ARS_MAX}개입니다(직구 별도).`; const seen=new Set();
-  for(const x of L){ if(!PITCHES.includes(x.k))return `없는 구종입니다: ${x.k}`; if(seen.has(x.k))return `${x.k}이(가) 두 번 들어 있습니다.`; seen.add(x.k);
+  // Older camps could leave a pitcher above the cap. Allow keeping or trimming
+  // that set, with all other validations intact. Never allow adding to it.
+  if(L.length>EDR_ARS_MAX&&!(Array.isArray(p.ars)&&L.length<=p.ars.length&&L.every(x=>p.ars.some(y=>y.k===x.k))))return `변화구는 최대 ${EDR_ARS_MAX}개입니다(직구 별도).`; const seen=new Set();
+  for(const x of L){ if(!PITCHES_ALL.includes(x.k))return `없는 구종입니다: ${x.k}`; if(seen.has(x.k))return `${x.k}이(가) 두 번 들어 있습니다.`; seen.add(x.k);
     const q=+x.q, u=+x.u; if(!Number.isFinite(q)||Math.abs(q)>EDR_ARS_Q)return `${x.k} 완성도는 구위 기준 ±${EDR_ARS_Q} 안이어야 합니다.`; if(!Number.isFinite(u)||u<0||u>100)return `${x.k} 비율은 0~100입니다.`; }
   const fb=+A.fbU; if(!Number.isFinite(fb)||fb<0||fb>100)return '직구 비율은 0~100입니다.'; if(fb+L.reduce((a,x)=>a+(+x.u),0)<=0)return '비율 합이 0입니다. 한 구종 이상은 비율을 넣어 주세요.';
   if(A.velo!=null&&A.velo!==''){ const v=+A.velo; if(!Number.isFinite(v)||v<EDR_VELO[0]||v>EDR_VELO[1])return `평균 구속은 ${EDR_VELO[0]}~${EDR_VELO[1]}km/h입니다.`; } return ''; }
@@ -246,9 +248,9 @@ function edrRetNo(tid,o){ const why=edrWhy(); if(why)return {err:why}; const t=G
     L.push({name,no,y:G.year,d:G.day,ed:true}); for(const q of Object.values(G.players))if(q.team===tid&&q.no===no){ q.noT=null; jno(q); mv.push(`${q.name} ${q.no}번`); } });
   const txt=`${tshort(tid)} ${no}번 영구결번 지정(${name})${mv.length?' · 번호 바꿈: '+mv.join(', '):''}`; edrCommit('legacy',txt,true); return {ok:true,txt,mv}; }
 /* current list in editor shape (display only) */
-function edrArsenalOf(p){ const prof=pitchProfile(p), stf=p.r.stf, use=n=>pitchUseOf(p,n);
+function edrArsenalOf(p){ const prof=pitchProfile(p), stf=p.r.stf;
   const all=prof.pitches.filter(x=>x.name!=='직구'), d=Math.round(100/(all.length+1));
-  return {velo:veloOf(p),fbU:Math.round(use('직구')??d),list:all.map(x=>({k:x.name,q:Math.round((x.value-stf-pitchDnOf(p,x.name))*10)/10,u:Math.round(use(x.name)??d),active:x.active}))}; }
+  return {velo:veloOf(p),fbU:Math.round(prof.pitches[0].use??d),list:all.map(x=>({k:x.name,q:Math.round((x.value-stf-pitchDnOf(p,x.name))*10)/10,u:Math.round(x.use??d),active:x.active}))}; }
 const EDR_SPONX=[50,200];
 const edrDebt=tid=>sum((G.teams[tid].loans||[]).map(l=>(l.bal||0)+(l.accI||0)));
 const edrFacOf=tid=>{ const S=tid===G.user&&!G.unemp?G.fac:G.teams[tid]&&G.teams[tid].fi; return S&&S.it?S:null; };
