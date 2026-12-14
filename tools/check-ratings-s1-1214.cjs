@@ -107,6 +107,7 @@ function reportHistoryChecks(){
   // An exact 55 on the internal scale displays as 53 in 20–80. A fractional
   // grade must also survive conversion to the 100-point scale.
   ref.r={...ref.r,stf:55.4,ctl:40.4,sta:45};
+  delete pit.role; delete unseen.role;
   const dest=unseen.team;
   for(const p of [pit,bat]){
     mvLog('보상선수',p,G.user,dest,'');
@@ -118,6 +119,8 @@ function reportHistoryChecks(){
     div.innerHTML=playerProfileOverview(p,r,null,null,'');
     const core=[...div.querySelectorAll('.pf-core-now')].map(t=>t.textContent);
     const rank=div.querySelector('.pf-teampos')?.textContent;
+    const status=playerState(p,r).labels;
+    if(p===unseen&&!status.includes('보직 미배정'))throw Error('Unknown role was derived from hidden stamina');
     const chart=div.querySelector('.pf-radar .radar')?.getAttribute('aria-label');
     const sug=pc2Sugg(p).map(x=>x.p.id);
     if(!p.isP)return {tools,core,rank,chart,sug};
@@ -153,7 +156,7 @@ function reportHistoryChecks(){
     }
     UI.findSort='velo'; UI.findNT='show'; UI.findTeam=String(p.team); tcFind();
     const order=UI._findPool.findIndex(q=>q.id===p.id);
-    return {tools,core,rank,chart,sug,two,three,roster,order};
+    return {tools,core,rank,status,chart,sug,two,three,roster,order};
   }
   const out=[];
   for(const scale of ['100','2080']){

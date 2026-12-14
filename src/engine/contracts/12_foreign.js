@@ -288,7 +288,16 @@ function fResid(p){ const I=Object.assign({},fInfo(G.user,p),{k:100}), sd=fCandS
 function scoutSaved(rp){ return !!rp?.historical&&!rp.reveal; }
 function scoutToolValue(p,rp,t){
   if(t?.cur==null)return null;
-  return rp.exact&&!scoutSaved(rp)&&!rp.historicalTools?p.r?.[t.k]??t.cur:t.cur;
+  return rp.exact&&!scoutSaved(rp)&&!rp.historicalTools?(p?.r?.[t.k]??t.cur):t.cur;
+}
+// A public assignment takes priority. Without an assignment, classify
+// projected starters using only the stamina in this report.
+function scoutPitchSlot(p,rp){
+  if(!p?.isP)return null;
+  if(p.role||!rp)return isSPr(p)?'SP':'RP';
+  const sta=scoutToolValue(p,rp,rp.tools?.find(t=>t.k==='sta'));
+  if(!Number.isFinite(sta))return null;
+  return isSP({isP:true,r:{sta}})?'SP':'RP';
 }
 function scoutShow(p,rp){ rp=rp||scoutReport(p); const fc=p.foreign&&p.team==null?fScout(p,rp):null, rsd=rp.exact?0:(rp.sd||0)*.9;
   const rg=v=>{ if(v==null)return null; const mid=dvG(v,rp.exact), b=rsd>=1.5?dvSd(v,rsd):0; return b>=2?{v,mid,lo:Math.max(20,mid-b),hi:Math.min(100,mid+b)}:{v,mid}; };

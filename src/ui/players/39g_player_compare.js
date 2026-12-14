@@ -11,9 +11,9 @@ function pc2Career(p){ const Z={g:0,pa:0,ab:0,h:0,d:0,tr:0,hr:0,sb:0,bb:0,so:0,o
 /* 비슷한 선수(같은 투타·비슷한 포지션, 현재 능력 차이가 작은 순): 빠른 비교 추천 */
 function pc2Sugg(a,n=6){ const ra=scoutReport(a), ca=pc2Current(a,ra);
   if(ca==null)return [];
-  const grp=p=>p.isP?(isSPr(p)?'SP':'RP'):['C'].includes(p.pos)?'C':['1B','3B','DH'].includes(p.pos)?'CI':['2B','SS'].includes(p.pos)?'MI':'OF';
-  const target=grp(reportPlayerView(a,ra));
-  return Object.values(G.players).filter(p=>p.id!==a.id&&p.team!=null&&!p.ys&&!p.prospect&&!p.retired&&p.isP===a.isP).map(p=>{ const r=scoutReport(p); const c=pc2Current(p,r); return c!=null&&grp(reportPlayerView(p,r))===target?{p,c}:null; }).filter(Boolean).sort((x,y)=>(x.p.team===a.team)-(y.p.team===a.team)||Math.abs(x.c-ca)-Math.abs(y.c-ca)||x.p.id-y.p.id).slice(0,n); } /* 다른 구단 선수 먼저, 모자라면 같은 팀 */
+  const grp=(p,r)=>p.isP?scoutPitchSlot(p,r):['C'].includes(p.pos)?'C':['1B','3B','DH'].includes(p.pos)?'CI':['2B','SS'].includes(p.pos)?'MI':'OF';
+  const target=grp(a,ra); if(!target)return [];
+  return Object.values(G.players).filter(p=>p.id!==a.id&&p.team!=null&&!p.ys&&!p.prospect&&!p.retired&&p.isP===a.isP).map(p=>{ const r=scoutReport(p); const c=pc2Current(p,r); return c!=null&&grp(p,r)===target?{p,c}:null; }).filter(Boolean).sort((x,y)=>(x.p.team===a.team)-(y.p.team===a.team)||Math.abs(x.c-ca)-Math.abs(y.c-ca)||x.p.id-y.p.id).slice(0,n); } /* 다른 구단 선수 먼저, 모자라면 같은 팀 */
 function pc2Card(p,rp,side){
   const cv=curView(p,rp), col=side==='A'?PC2_A:PC2_B;
   const club=p.team!=null?badge(p.team,16)+' '+esc(tshort(p.team)):'무소속';

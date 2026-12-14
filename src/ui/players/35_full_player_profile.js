@@ -46,7 +46,7 @@ function profileFocus(p){
   return {picker,keys:new Set(role?.[2]||[])};
 }
 function playerProfileOverview(p,rp,h,tiles,injBox){
-  const own=p.team===G.user&&!G.unemp, state=playerState(p), keys=p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
+  const own=p.team===G.user&&!G.unemp, state=playerState(p,rp), keys=p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
   const isFA=p.team==null&&G.fa&&G.fa.open&&!G.fa.closed&&G.fa.pool.includes(p.id);
   const statAction=label=>{ const k=({OPS:'ops',WAR:'war','wRC+':'wrc',타율:'avg',홈런:'hr',타점:'rbi',ERA:'era',이닝:'ip',탈삼진:'so',세이브:'sv',홀드:'hld',승:'w'})[label]; return k?` data-a="recGo" data-v="${p.isP?'pit':'bat'}:${k}" role="button" tabindex="0" title="리그 순위 보기"`:''; };
   const tools=keys.map(k=>{const t=(rp.tools||[]).find(t=>t.k===k);return t?{...t,cur:scoutToolValue(p,rp,t)}:null;}).filter(Boolean);
@@ -102,7 +102,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
     const n=1+others.length, rank=1+others.filter(r=>r.cur>rp.cur).length;
     return n===mates.length?`${rank} / ${n}위`:`평가 ${n}명 중 ${rank}위`;
   }
-  const teamPos=mates.length>1?`<section class="card pf-fm-box pf-teampos"><h3>팀 내 위치</h3>${stateRow(p.isP?'투수 종합 순위':'야수 종합 순위',abilityRank())}${stateRow('연봉 순위',`${rankBy(q=>q.sal||0)} / ${mates.length}위`)}${stateRow('나이 순',`${1+mates.filter(q=>q.age>p.age).length} / ${mates.length}번째`)}${p.pos&&!p.isP?stateRow('같은 포지션',`${mates.filter(q=>q.pos===p.pos).length}명`):''}${(()=>{ try{ const k=slotStartAvgOf(p), A=lgStartAvg(); return k&&A[k]!=null?stateRow(`리그 주전 평균(${SLOTK[k]})`,String(dv(A[k]))):''; }catch(e){ return ''; } })()}</section>`:'';
+  const teamPos=mates.length>1?`<section class="card pf-fm-box pf-teampos"><h3>팀 내 위치</h3>${stateRow(p.isP?'투수 종합 순위':'야수 종합 순위',abilityRank())}${stateRow('연봉 순위',`${rankBy(q=>q.sal||0)} / ${mates.length}위`)}${stateRow('나이 순',`${1+mates.filter(q=>q.age>p.age).length} / ${mates.length}번째`)}${p.pos&&!p.isP?stateRow('같은 포지션',`${mates.filter(q=>q.pos===p.pos).length}명`):''}${(()=>{ try{ const k=p.isP?scoutPitchSlot(p,rp):slotStartAvgOf(p), A=lgStartAvg(); return k&&A[k]!=null?stateRow(`리그 주전 평균(${SLOTK[k]})`,String(dv(A[k]))):''; }catch(e){ return ''; } })()}</section>`:'';
   const track=fmOn()&&!p.isP?trackCard(scoutSaved(rp)?reportPlayerView(p,rp):p):''; /* 투수는 구속 상자와 겹친다 */
   const ST=storyPub(p).slice(-4).reverse(), storyBox=ST.length?`<section class="card pf-fm-box pf-story"><h3>최근 이력</h3>${ST.map(s=>`<div class="pf-st"><span>${s.y||''}</span><p>${esc(s.t)}</p></div>`).join('')}</section>`:'';
   /* Keep every profile section reachable at every desktop width. Only the
