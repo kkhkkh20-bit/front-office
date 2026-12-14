@@ -808,3 +808,7 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 - Run `코치 순환`, `내부승격`, `카페 12-09 리아네트`, `11-09b` and `tools/check-coach-promotion-1214.cjs`. The browser check follows the market ID to confirmation at 1366, 390 and 320 px.
 - `71bdd5986` adds a separate detailed-ratings overseas season trace while keeping the 953-draw legacy check. `2cfa3f6b7` tests the population setting across the title menu, first save and Continue. Both are test-only changes.
 - Integrated through `f6d1c1052`. 235 distinct rules on the combined engine, 317 units and 15 same-output checkpoints passed. Final coach cycle and migration replays passed. `db2a14812` ensures the carry case has at least one unsigned candidate and tests retirement. `a2c970aea` waits for the exact manager mail row. `3ebeeaa40` checks both active tabs on the repainted overseas card. The combined rule inventory is 4,917, separate from the frozen 4,822.
+
+## 12-14 · Pre-appointment club roster
+- club-preview-1214. takeClubPreview records player IDs after real swaps or shuffle on the preview copy. The dialog reads those IDs from the matching winter or file world. No claimTeam while browsing, no change to payroll, draft or swap rules.
+- check-take-squad-1214.cjs passed at 320/390/1366 including a shuffled appointment with 75 matching players. No physical iOS check. Weak start shows the pre-adjustment team.

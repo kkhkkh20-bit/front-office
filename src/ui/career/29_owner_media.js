@@ -97,7 +97,7 @@ function ownerGoalsPanel(t,b){
   ];
   return `<ul class="owner-goal-list">${lines.map(([l,target,current,g])=>`<li><b>${l}${g.difficulty?` <span class="pill" aria-label="난이도 ${level[g.difficulty]}">${level[g.difficulty]}</span>`:''}</b><span class="muted">${target}</span><span class="num ${g.ok?'good':''}">${current}${g.ok?' · 달성':''}</span></li>`).join('')}</ul>
     <p class="small"><b>${met}/4개 달성${ended?'':' 중'}</b> · ${OWNER_GOAL_MIN}개 이상 달성 시 계약 연장 심사${t.indie?'':' 및 다음 시즌 영입 예산 포상'}${ended?.bonus?' '+money(ended.bonus):''}</p>
-    <p class="small muted keep">육성은 팀에서 223타석 또는 80이닝 이상 뛴 국내 선수를 셉니다.</p>`;
+    <p class="small muted keep tipme">육성은 팀에서 223타석 또는 80이닝 이상 뛴 국내 선수를 셉니다.</p>`;
 }
 function ownerBudgetPanel(t){
   const r=b3Of(t.id), x=r?.cx;
