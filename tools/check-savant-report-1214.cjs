@@ -6,9 +6,20 @@ const {reviewBrowser,seedReview}=require('./ui-review-1213.cjs');
 function moreGames(){
   // seedReview played the first ten dates. Continue the same schedule.
   const days=Object.keys(G.cal.sched).map(Number).filter(d=>d>=G.cal.open);
-  for(const day of days.slice(10,55)){
+  // Continue through rest days and let teams replace injured players, as
+  // in the regular-season fixture in check-fatigue-season-1211.
+  for(let day=days[9]+1;day<=days[54];day++){
     G.day=day;
-    for(const [h,a] of G.cal.sched[day])applyGame(day,h,a,simGame(day,h,a,false),false);
+    recoverAll(1);
+    for(const p of apVals())if(p.injOut>0)injRecoveryTick(p);
+    pofHold(()=>{
+      for(const [h,a] of G.cal.sched[day]||[]){
+        for(const tid of [h,a])entryManage(tid,false,true);
+        const game=simGame(day,h,a,false);
+        applyGame(day,h,a,game,false);
+        if(h===G.user||a===G.user)keepGame(gameRecord(day,h,a,game,'정규시즌'));
+      }
+    });
   }
   G.live=null;G.res=null;G.evs=[];G.stops=[];
   const y=G.year;
@@ -47,7 +58,8 @@ function boundaries(id){
     if(!one().querySelector('[data-v=whiff]').textContent.includes('비교 부족'))throw Error('small pool');
     G.pitchY[y]={};
     if(!one().querySelector('.sv-empty')||has(one(),'velo'))throw Error('untracked season');
-    G.live={i:G.games.length-1,upto:0};
+    G.live={i:0,upto:0};
+    if(!spoilG()||spoilYear(spoilG())!==y)throw Error('no regular-season game in fixture');
     const locked=one();
     if(locked.querySelector('.sv-card')||!locked.textContent.includes('중계'))throw Error('spoiler');
   }finally{G.live=null;ledger[id]=row;G.pitchY[y]=ledger;}
