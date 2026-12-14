@@ -89,7 +89,10 @@ function fEliteCap(p,src,flv,redo=true){ if(!p||!fImportFutureOn()||p.foreign!==
    Apply the same import tail (용병) or Asian-quota ceiling (아시아) once per person when he first reaches the market after the
    first preseason; the mark (tc) travels with him back into the pool, so repeated winters never shrink him again. Records stay
    his public overseas lines (they are last year's, not regenerated). Hash-only, no main RNG. */
-function fPoolCap(p,e){ if(!p||!e||!fImportFutureOn())return 0; if(e.tc){ p.ftc=1; return 0; } p.ftc=1; const o=ovr(p);
+function fPoolCap(p,e){ if(!p||!e||!fImportFutureOn())return 0;
+  /* aqShape already set the role's ability and potential ceilings. Direct market returns can carry aq without tc, including in existing saves. */
+  p.ftc=1; if(e.tc||(p.foreign==='아시아'&&Object.hasOwn(AQ_TY,e.aq)))return 0;
+  const o=ovr(p);
   if(p.foreign==='용병')fEliteCap(p,'agent',0,false);
   else if(p.foreign==='아시아'&&aqCapOn()){ if(o>AQ_SOFT)setOvr(p,Math.min(AQ_HARD,AQ_SOFT+(o-AQ_SOFT)*AQ_K)); p.pot=Math.max(ovr(p),Math.min(p.pot,Math.max(ovr(p)+1,AQ_POT))); }
   return o-ovr(p); }
