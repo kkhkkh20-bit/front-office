@@ -188,6 +188,18 @@ async function main(){
       assert.equal(await p.evaluate(()=>foSkin()),'classic','reload lost selection');
       await p.evaluate(()=>A.tsGo('settings'));await settle(360);
       controls(await snap(),w,'classic');
+      // Two manual colours must survive a reload before any club is loaded.
+      await choose('custom').click();await settle(160);
+      const fields=p.locator('.fo-custom-fields input[type=text]');
+      for(const [i,value] of ['#0b7165','#121618'].entries()){
+        await fields.nth(i).fill(value);await fields.nth(i).press('Tab');
+      }
+      await p.reload({timeout:90000});
+      await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
+      await p.evaluate(()=>A.tsGo('settings'));await settle(360);
+      controls(await snap(),w,'custom');
+      assert.deepEqual(await fields.evaluateAll(els=>els.map(e=>e.value)),['#0b7165','#121618']);
+      await choose('classic').click();await settle(160);
       await p.evaluate(()=>{
         const write=Storage.prototype.setItem;
         Storage.prototype.setItem=function(key,val){

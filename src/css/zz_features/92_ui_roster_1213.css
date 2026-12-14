@@ -288,6 +288,7 @@
    }
    /* The former 44px square sat over the pitcher and scope buttons. Keep
       the extra vertical hit area bounded by the edges of this column. */
+   #app main.content .roster-list>.roster-actions>.sec .hi-i{margin-inline:0!important}
    #app main.content .roster-list>.roster-actions>.sec .hi-i::before{content:none!important}
    #app main.content .roster-list>.roster-actions>.sec .hi-i::after{
      width:100%!important;height:var(--h-ctl)!important;
@@ -320,8 +321,13 @@
 
 /* Two-line identity for the default phone list. Use the same semantic cells,
    pinned columns, rating renderer, statuses and scrolling wrapper as on PC. */
-#app table.rt-slot.rt-phone{--rt-name:88px;--rt-row:var(--h-touch)}
-#app .rt-phone .rt-sorts{display:flex;justify-content:space-between;align-items:center}
+#app table.rt-slot.rt-phone{--rt-name:96px;--rt-row:var(--h-touch)}
+#app .rt-phone .rt-sorts{display:flex;justify-content:space-between;align-items:center;gap:var(--space-1)}
+#app .rt-phone th[aria-sort]::after{
+ content:"";display:inline-block;vertical-align:middle;margin-left:1px;
+ border-inline:3px solid transparent;border-top:5px solid currentColor;
+}
+#app .rt-phone th[aria-sort=ascending]::after{transform:rotate(180deg)}
 #app .rt-phone .rt-key{
  appearance:none;background:none;border:0;border-radius:var(--r-sm);margin:0;padding:0;
  min-height:var(--h-ctl);min-width:var(--h-ctl);font:inherit;color:inherit;white-space:nowrap;cursor:pointer;
@@ -343,6 +349,7 @@
 @layer frame{
  #app table.rt-slot.rt-phone .rtc-name .pn{width:var(--rt-name)!important;max-width:var(--rt-name)!important;overflow:visible!important}
  #app table.rt-phone .rtc-name .rt-bio{flex:1;min-width:0}
+ #app main.content .roster-list table.rt-slot.rt-phone :is(th,td):is(.rtc-st,.rtc-name,.rtc-cur,.rtc-cond){padding-inline:2px!important}
  #app table.rt-phone th{height:var(--h-bar)!important}
  #app table.rt-phone :is(th,td).rtc-name{min-width:var(--rt-name)!important}
  #app table.rt-phone tr.click :is(.rc,.p-state b){font-size:var(--fs-body)!important}

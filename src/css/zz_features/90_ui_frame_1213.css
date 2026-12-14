@@ -45,6 +45,11 @@
  --acc-btn:var(--fo-paint-acc-btn);--acc-btn-hi:var(--fo-paint-acc-btn-hi);--focus:var(--fo-paint-focus);
  --ink:#f0f3f8;--muted:#b6c1cf;--dim:#9aaabd;
 }
+/* The team skin keeps the old dark navigation surfaces. Its title bar
+   and selected controls follow the club. Custom colours still cover all bars. */
+:root[data-fo-skin=team] :is(.fm2,.fm-sub,nav.subtabs){--fr-head:#1a232c}
+:root[data-fo-skin=team] aside.fmside{--fr-head:#0b1116}
+:root[data-fo-skin=team] nav.bnav{--fr-head:#0a0f13}
 .fo-skin[data-v=team]{
  --bg:var(--fo-team-bg);--panel2:var(--fo-team-panel2);--go:var(--fo-team-go);--go-ink:var(--fo-team-go-ink);
 }
@@ -336,7 +341,7 @@
 .menu-sheet .menu-quick .menu-q{box-shadow:none!important}
 .menu-sheet .menu-quick .menu-q.on{background:var(--fr-open)!important;color:#fff!important}
 .menu-sheet .menu-sec{padding:0!important;border-radius:var(--r)!important}
-.menu-sheet .menu-sec .menu-h:not(#_){height:var(--h-bar)!important;font-size:var(--fs-title)!important;font-weight:700;padding:0 12px!important;background:var(--panel2,#1d2630)!important;width:100%;justify-content:flex-start;border-bottom:1px solid var(--fr-line)!important}
+.menu-sheet .menu-sec .menu-h:not(#_){height:var(--menu-row,var(--h-bar))!important;font-size:var(--fs-title)!important;font-weight:700;padding:0 12px!important;background:var(--panel2,#1d2630)!important;width:100%;justify-content:flex-start;border-bottom:1px solid var(--fr-line)!important}
 .menu-sheet .menu-subs{display:grid!important;grid-template-columns:minmax(0,1fr);gap:0!important;padding:0!important}
 .menu-sheet .menu-subs>button:not(#_){display:flex!important;align-items:center;width:100%;min-width:0;min-height:var(--h-touch)!important;padding:var(--space-1) var(--space-2)!important;overflow-wrap:anywhere;word-break:keep-all;white-space:normal;border:0!important;border-top:1px solid var(--fr-line)!important;border-radius:0!important;background:none!important;color:var(--ink,#e6edf3)!important;font-size:var(--fs-body)!important;text-align:left;justify-content:flex-start}
 .menu-sheet .menu-subs>button:first-child:not(#_){border-top:0!important}
@@ -345,7 +350,7 @@
  .menu-sheet .menu-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-1);margin-block-end:var(--space-2)}
  .menu-sheet .menu-quick .menu-q{min-height:var(--h-touch);padding:var(--space-1);flex-direction:row;gap:var(--space-1);font-size:var(--fs-ctl)}
  .menu-sheet .menu-quick .menu-q .ico{width:var(--h-icon);height:var(--h-icon);flex:none}
- .menu-sheet .menu-sec .menu-h:not(#_){min-height:var(--h-touch)}
+ .menu-sheet{--menu-row:var(--h-touch)}
  .menu-sheet .menu-subs{grid-template-columns:repeat(2,minmax(0,1fr))}
  .menu-sheet .menu-subs>button:nth-child(2):not(#_){border-top:0!important}
  .menu-sheet .menu-subs>button:nth-child(even):not(#_){border-inline-start:1px solid var(--fr-line)!important}

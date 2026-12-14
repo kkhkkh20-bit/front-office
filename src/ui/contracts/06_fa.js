@@ -85,9 +85,19 @@ function faCenter0(){ const F=G.fa;
   const phone=innerWidth<700;
   const rows=mkt4FaRows(phone?list:list.slice(0,40),sel);
   const view=phone?`<button class="btn" data-a="faPhoneView" aria-pressed="${!!UI.faPhoneDetail}">${UI.faPhoneDetail?'비교 보기':'상세 표'}</button>`:'';
-  return `${mkt4Sum([`<b>FA 시장 ${open?`협상 ${d1}일째`:`협상 시작까지 ${d1}일`}</b>`,open?`캠프 전 마감까지 ${Math.max(0,left)}일`:'',`분위기 ${faMktLabel(faMktNow())}`,`남은 FA ${ids.length}명`,`계약 ${signed}건`,`우리 제시 ${mine}건`,`외부 FA 영입 ${faOutN(G.user)}/${faCapN()}명`,G.unemp?'':faRoomTxt(b)],rosterSumLine())}
+  // Keep the squad limit and signing restrictions visible. Short labels
+  // leave room for the first offers on a small screen.
+  const stage=open?`협상 ${d1}일째`:`협상 시작까지 ${d1}일`;
+  const summary=mkt4Sum([
+    `<b>${phone?'':'FA 시장 '}${stage}</b>`,
+    open?`${phone?'':'캠프 전 '}마감까지 ${Math.max(0,left)}일`:'',
+    `${phone?'':'분위기 '}${faMktLabel(faMktNow())}`,`남은 FA ${ids.length}명`,
+    `계약 ${signed}건`,`우리 제시 ${mine}건`,`${phone?'외부 영입':'외부 FA 영입'} ${faOutN(G.user)}/${faCapN()}명`,
+    G.unemp?'':faRoomTxt(b)
+  ],rosterSumLine());
+  return `${summary}
     ${sel?faRoom(sel):''}
-    <section class="card${phone?' fa-phone-market':''}"${phone?' data-ws-fixed':''}><div class="row between market-tools"><h2 class="sec">전체 FA ${hiI(compRuleTxt())}</h2>${view}${filterBar({id:'fa',quick:1,groups:[{l:'구분',a:'faPos',cur:pf,def:'all',opts:[['all','전체'],['H','타자'],['P','투수'],['gA','A등급'],['gB','B등급'],['gC','C등급']]},{l:'포지션',a:'faPP',cur:UI.faPP||'all',def:'all',opts:[['all','전체'],...FA_PP.map(k=>[k,FA_PPL[k]])]}]})}</div>
+    <section class="card${phone?' fa-phone-market':''}"${phone?' data-ws-fixed="short"':''}><div class="row between market-tools"><h2 class="sec">전체 FA ${hiI(compRuleTxt())}</h2>${view}${filterBar({id:'fa',quick:1,groups:[{l:'구분',a:'faPos',cur:pf,def:'all',opts:[['all','전체'],['H','타자'],['P','투수'],['gA','A등급'],['gB','B등급'],['gC','C등급']]},{l:'포지션',a:'faPP',cur:UI.faPP||'all',def:'all',opts:[['all','전체'],...FA_PP.map(k=>[k,FA_PPL[k]])]}]})}</div>
       ${phone&&!UI.faPhoneDetail?faPhoneTable(rows):mkt4Table(rows,{empty:'조건에 맞는 FA가 없습니다.'})}</section>
     ${agDirCard()}
     <section class="card"><div class="row between"><h2 class="sec">빅 네임</h2>${hiI('선수는 매일 제안을 비교하다가 계약합니다. 관심 구단이 많을수록 빨리 결정합니다.')}</div><div class="fabg">${ids.filter(id=>G.players[id]&&ovr(G.players[id])>=55).slice(0,3).map(id=>faBig(G.players[id])).join('')||'<p class="small muted">대어 없음</p>'}</div></section>

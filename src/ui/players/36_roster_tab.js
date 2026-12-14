@@ -363,7 +363,7 @@ function rosterTable(groups,pit,context){
   const requested=pub?ctx.sort:rs[pit?'pit':'bat'];
   const sk=requested&&(['name','no'].includes(requested.k)||keys.includes(requested.k))?requested:null;
   const lab=k=>k==='name'?'선수':k==='no'?'등번호':k==='traits'?'특성':k==='cur'&&(ctx.rate||!pub)?'종합':(all.find(x=>x[0]===k)||[k,k])[1];
-  const al=k=>RT_LEFT.has(k)?'rta-l':'rta-c', th=(k,l)=>`<th data-a="${pub?'publicRosterSort':'rsort'}" data-v="${k}" class="sortable ${al(k)} rtc-${k}${sk&&sk.k===k?' on':''}">${l}${sk&&sk.k===k?(sk.dir<0?' ▼':' ▲'):''}</th>`;
+  const al=k=>RT_LEFT.has(k)?'rta-l':'rta-c', th=(k,l)=>`<th data-a="${pub?'publicRosterSort':'rsort'}" data-v="${k}" class="sortable ${al(k)} rtc-${k}${sk?.k===k?' on':''}"${sk?.k===k?` aria-sort="${sk.dir<0?'descending':'ascending'}"`:''}>${l}${!overview&&sk?.k===k?(sk.dir<0?' ▼':' ▲'):''}</th>`;
   const sortKey=(key,text)=>`<button type="button" data-a="rsort" data-v="${key}" class="rt-key${sk?.k===key?' on':''}" aria-label="${lab(key)} 정렬${sk?.k===key?(sk.dir<0?' · 내림차순':' · 오름차순'):''}">${text}</button>`;
   const idHead=overview?`<th class="rtc-slot">${sortKey('no','구분 #')}</th>
     <th class="rtc-name"><span class="rt-sorts">${sortKey('name','선수')}${sortKey('pos',pit?'역할':'포지션')}${sortKey('age','나이')}</span></th>`:

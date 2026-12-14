@@ -1,0 +1,529 @@
+/* Local only. Run after build.sh with CHROMIUM_EXECUTABLE_PATH set.
+   Pass case names to retry a failing flow without repeating the other flows. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {reviewBrowser}=require('./ui-review-1213.cjs');
+const only=process.argv.slice(2),run=name=>!only.length||only.includes(name);
+const shots=process.env.SHOT_DIR;
+async function screen(page,label){
+  if(!shots)return;
+  fs.mkdirSync(shots,{recursive:true});
+  await page.screenshot({path:path.join(shots,label+'.png'),animations:'disabled'});
+}
+function layout(){
+  const d=document.scrollingElement;
+  return {width:innerWidth,pageX:d.scrollWidth-d.clientWidth,pageY:d.scrollHeight-d.clientHeight,
+    offset:[d.scrollLeft,d.scrollTop],scroll:document.querySelector('main')?._wsy||0};
+}
+async function frame(p,label){
+  const m=await p.evaluate(layout);
+  assert(m.pageX<=1&&m.pageY<=1&&!m.offset.some(Boolean)&&m.scroll===0,label+' outer scroll '+JSON.stringify(m));
+  await screen(p,label);
+}
+async function swipe(p,x,y,dx,dy){
+  const client=await p.context().newCDPSession(p);
+  const send=(type,i)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:i==null?[]:[{id:1,x:Math.round(x+dx*i/9),y:Math.round(y+dy*i/9),radiusX:3,radiusY:3}]});
+  try{
+    await send('touchStart',0);
+    for(let i=1;i<=9;i++){await send('touchMove',i);await p.waitForTimeout(36);}
+    await p.waitForTimeout(120);await send('touchEnd');await p.waitForTimeout(480);
+  }finally{await client.detach();}
+}
+async function resize(p,w,h){
+  await p.setViewportSize({width:w,height:h});await p.waitForTimeout(350);
+  await p.evaluate(()=>render());await p.waitForTimeout(400);
+}
+function tableState(){
+  const t=document.querySelector('.roster-list .rt-slot'),s=t.closest('.ws-scroll'),b=e=>e.getBoundingClientRect();
+  const first=t.querySelector('tbody td.rtc-slot'),name=t.querySelector('tbody td.rtc-name');
+  return {x:s.scrollLeft,y:s.scrollTop,maxX:s.scrollWidth-s.clientWidth,maxY:s.scrollHeight-s.clientHeight,
+    bounds:getComputedStyle(s).overscrollBehaviorX,gap:b(t).left-b(s).left,
+    slot:b(first).left-b(s).left,seam:b(name).left-b(first).right,top:b(s).top,end:b(s).bottom,
+    bottom:b(t.rows[t.rows.length-1]).bottom,edge:b(s).right};
+}
+async function roster({page:p,settle}){
+  await p.evaluate(()=>{
+    UI.seg='bat';UI.rscope='all';A.go('roster:list');
+    const id=+document.querySelector('.rt-slot tr[data-rowtap]').dataset.v;
+    Object.assign(G.players[id],{name:'라이넬 마르티네스',wantOut:true,injOut:388});
+    G.shortlist=[id];window.longPlayer=id;render();
+  });
+  await settle(420);
+  for(const [w,h] of [[320,568],[360,640],[412,915],[390,844]]){
+    await resize(p,w,h);
+    const r=await p.evaluate(()=>{
+      const table=document.querySelector('table.rt-phone'),s=table.closest('.ws-scroll'),b=e=>e.getBoundingClientRect();
+      const row=table.querySelector('tr[data-v="'+window.longPlayer+'"]');
+      const bar=document.querySelector('.roster-actions'),help=bar.querySelector('.sec .hi-i'),scope=bar.querySelector('select[data-list-action="rscope"]');
+      const status=[...row.querySelectorAll('.stc')];
+      const leaks=[...table.querySelectorAll('.rt-bio,.pn,.stc,.rt-sorts')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1||b(e).bottom>b(e.closest('tr')).bottom+1);
+      const name=row.querySelector('.rt-player-name'),lines=document.createRange();
+      lines.selectNodeContents(name);
+      return {state:status.map(e=>e.textContent),count:table.rows.length,
+        helpGap:b(scope).left-b(help).right,nameLines:lines.getClientRects().length,
+        name:row.querySelector('.rt-player-name').textContent,side:row.querySelector('.rt-info').textContent,
+        right:b(s).right,potential:b(row.querySelector('td.rtc-fut')).right,fatigue:b(row.querySelector('td.rtc-fat')).right,
+        leaks:leaks.map(e=>[e.className,e.textContent,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight]).slice(0,5),
+        heights:Math.min(...[...table.tBodies[0].rows].map(e=>e.offsetHeight))};
+    });
+    await frame(p,'roster-'+w);
+    assert(r.count>16&&r.heights>=44&&r.name==='라이넬 마르티네스'&&r.side.includes('세'));
+    assert(r.state.length>=3&&r.state.includes('부상 388일'));
+    assert(r.helpGap>=0&&r.nameLines<=2,JSON.stringify(r));
+    assert(!r.leaks.length&&r.potential<=r.right+1&&(w<390||r.fatigue<=r.right+1),JSON.stringify(r));
+  }
+  const read=()=>p.evaluate(tableState),initial=await read();
+  assert.equal(initial.bounds,'none');assert(initial.maxX>50&&initial.maxY>70);
+  await swipe(p,152,420,186,0);
+  for(const [x,dx,count] of [[320,-265,5],[52,271,5]]){
+    for(let i=0;i<count;i++){
+      const a=await read();
+      if(dx>0?a.x<=1:a.x>=a.maxX-1)break;
+      await swipe(p,x,422,dx,0);
+    }
+    const a=await read();
+    assert(Math.abs(a.slot)<2&&Math.abs(a.seam)<2&&Math.abs(a.y-initial.y)<3,JSON.stringify(a));
+    if(dx<0)assert(a.x>0&&a.x>=a.maxX-1,JSON.stringify(a));
+    else assert(Math.abs(a.x)<1&&Math.abs(a.gap)<2,JSON.stringify(a));
+  }
+  await swipe(p,158,624,0,-265);
+  const down=await read();
+  assert(down.y>initial.y+100&&Math.abs(initial.top-down.top)<2,JSON.stringify(down));
+  await p.locator('.rt-slot').evaluate(t=>{const s=t.closest('.ws-scroll');s.scrollTop=s.scrollHeight;});
+  await settle(180);const last=await read();
+  assert(last.y>=last.maxY-1&&last.bottom<=last.end+1,JSON.stringify(last));
+  await frame(p,'roster-bottom');
+  await swipe(p,145,273,0,208);assert((await read()).y<last.y-60);
+  await p.locator('.rt-slot').evaluate(t=>{t.closest('.ws-scroll').scrollTop=0;});
+  await settle();
+  const rating=p.locator('.rt-phone th.rtc-cur');
+  for(const dir of ['descending','ascending']){
+    await rating.tap();await settle(230);
+    assert.equal(await rating.getAttribute('aria-sort'),dir);
+    const drift=await p.locator('.rt-phone').evaluate(t=>t.querySelector('th.rtc-fat').getBoundingClientRect().right-t.closest('.ws-scroll').getBoundingClientRect().right);
+    assert(drift<=1,'sorted rating pushed fatigue off screen by '+drift);
+  }
+  for(const key of ['name','pos','age','no']){
+    await p.locator('.rt-key[data-v="'+key+'"]').tap();await settle(180);
+    assert.equal(await p.evaluate(()=>UI.rs.bat.k),key);
+  }
+  await p.locator('.rseg [data-v="pit"]').first().tap();await settle();
+  assert(await p.locator('.rt-phone .rt-info').count()>0);
+  await p.evaluate(()=>A.rcolTg('mor'));await settle();
+  assert.equal(await p.locator('table.rt-phone').count(),0,'ignored manual columns');
+  assert.equal(await p.locator('.rt-slot th.rtc-mor').count(),0);
+  await p.evaluate(()=>A.rcolReset());await settle();
+  assert.equal(await p.locator('.rt-phone th.rtc-mor').count(),1);
+  await frame(p,'pitchers-390');
+}
+async function menu({page:p,settle}){
+  await p.evaluate(()=>A.menu());await settle(400);
+  const items='.menu-sheet :is(.menu-q,.menu-subs>button,.menu-h)';
+  const total=await p.locator(items).count();
+  assert(total>30,'no navigation items');
+  for(const [w,h] of [[320,568],[390,844]]){
+    await resize(p,w,h);
+    const dims=await p.locator(items).evaluateAll(nodes=>{
+      const r=n=>n.getBoundingClientRect(),small=nodes.filter(n=>n.offsetHeight<44||n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1);
+      const row=nodes.find(n=>n.parentElement.matches('.menu-subs')&&n.nextElementSibling);
+      return {total:nodes.length,short:small.map(e=>[e.innerText,e.clientWidth,e.scrollWidth,e.offsetHeight]),
+        pair:r(row).top===r(row.nextElementSibling).top&&r(row).right<=r(row.nextElementSibling).left+1};
+    });
+    assert(dims.total===total&&dims.pair&&!dims.short.length,JSON.stringify(dims));
+    await frame(p,'menu-'+w);
+  }
+  const target=p.locator('.menu-subs [data-a=go][data-v="transfer:fa"]').first();
+  await target.tap();await settle(300);
+  assert.equal(await p.evaluate(()=>UI.tab+':'+curSub('transfer')),'transfer:fa');
+}
+async function trade({page:p,settle}){
+  await p.evaluate(()=>{UI.trade={tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'};A.go('trade:table');});
+  await settle();
+  await p.locator('main .tp-card').first().tap();await settle(500);
+  const read=()=>p.evaluate(()=>{
+    const pool=document.querySelector('.trade-phone-desk .trws'),host=pool.closest('.ws-scroll');
+    const b=e=>e.getBoundingClientRect(),basket=b(document.querySelector('.trade-basket'));
+    const head=b(document.querySelector('.tpool-head')),rows=pool.querySelectorAll('.trw');
+    const more=[...pool.closest('.trade-pick-set').querySelectorAll('.pgr button')].at(-1);
+    const top=Math.max(b(host).top,head.bottom);
+    return {y:host.scrollTop,max:host.scrollHeight-host.clientHeight,height:host.clientHeight,
+      rows:rows.length,first:b(rows[0]).top,last:b(rows[rows.length-1]).bottom,
+      shown:[...rows].find(e=>b(e).bottom>top+12)?.querySelector('b').innerText,
+      top,head:head.height,bottom:b(host).bottom,pager:more?b(more).bottom:0,bar:basket.top,
+      overflow:host.scrollWidth-host.clientWidth,outer:!!host.parentElement.closest('.ws-scroll'),
+      inner:[...pool.querySelectorAll('*'),pool].some(n=>n.clientHeight&&n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY))};
+  });
+  for(const [w,h] of [[320,568],[360,625],[844,390],[390,844]]){
+    await resize(p,w,h);await settle(250);
+    const a=await read();await frame(p,'trade-'+w);
+    assert(a.rows>1&&!a.outer&&!a.inner&&a.overflow<=1&&a.height>150,JSON.stringify(a));
+    assert.equal(await p.locator('.trade-pool-options select').count(),3);
+    const host=p.locator('.trade-pick-set');
+    if(w===390)continue;
+    await host.evaluate(e=>{const x=e.closest('.ws-scroll');x.scrollTop=x.scrollHeight;});
+    await settle(250);const end=await read();
+    assert(end.y>=end.max-1&&end.last<=end.bottom+1&&end.pager<=end.bottom+1,JSON.stringify(end));
+    await host.evaluate(e=>e.closest('.ws-scroll').scrollTop=0);await settle();
+  }
+  const before=await read();
+  await swipe(p,150,711,0,-260);
+  const mid=await read();
+  assert(mid.y>before.y+100&&before.shown!==mid.shown&&Math.abs(mid.bar-before.bar)<2,JSON.stringify([before,mid]));
+  await swipe(p,145,691,0,-340);const end=await read();
+  assert(end.y>=end.max-3&&end.last<=end.bottom+1&&end.pager<=end.bottom+1,JSON.stringify(end));
+  await frame(p,'trade-end');
+  await swipe(p,160,330,0,160);
+  const back=await read();assert(back.y<end.y-60&&back.shown!==end.shown,JSON.stringify([end,back]));
+  const next=p.locator('.trade-pick-set .pgr [data-a=pgGo]').last();
+  assert(await next.isEnabled());
+  await next.tap();await settle(420);
+  const page2=await read();
+  assert(page2.first>=page2.top-2&&page2.first<page2.bottom-40&&page2.shown!==before.shown,JSON.stringify(page2));
+  await frame(p,'trade-page2');
+  const choose=p.locator('.trws .trw-b:not(:disabled)').first();
+  await choose.tap();await settle(250);
+  assert.equal(await p.evaluate(()=>UI.trade.get.length),1);
+  const selected=await read();
+  await p.locator('.trade-basket [data-a=tradeReview]').tap();await settle(350);
+  assert.equal(await p.locator('.trade-phone-desk .tboard').count(),1);
+  assert.equal(await p.locator('.trade-phone-flow').evaluate(e=>e.closest('.ws-scroll').scrollTop),0);
+  await frame(p,'trade-review');
+  await p.locator('.trade-basket [data-a=tradePick]').tap();await settle(350);
+  const again=await read();
+  assert(Math.abs(again.y-selected.y)<2,JSON.stringify([selected,again]));
+  await p.locator('.trade-pool-options select[data-list-action=tsort]').selectOption('fut');await settle();
+  assert.equal(await p.evaluate(()=>tsortOf('get')),'fut');
+  await p.locator('#tpick [data-v="give:pit"]').tap();await settle();
+  assert.deepEqual(await p.evaluate(()=>[UI.trade.side,UI.trade.seg,UI.trade.get.length]),['give','pit',1]);
+  assert.equal(await p.locator('.trade-pool-options select').count(),1);
+  await frame(p,'trade-give');
+}
+function setupFa(n=25){
+ G.day=KD(11,20);G.rolled=G.year;G.last={y:G.year,order:[]};for(const t of G.teams)t.cash=100000;legTrack();UI.faSel=null;UI.faPos='all';UI.faPP='all';UI.it=UI.it||{};UI.it.fview='market';
+ G.fa={pool:[],offers:{},ai:{},results:[],outN:{},cap:3,y0:G.year,open:true,closed:false,openDay:G.day-14,neg:{},mk:{}};
+ withRng(46982,()=>{
+  for(let i=0;i<n;i++){
+   const p=newPlayer({age:27+i%9,isP:i%3===0,base:74-i%34,pot:80-i%33});p.team=null;p.foreign=null;p.faFrom=G.teams.filter(t=>t.id!==G.user)[i%5].id;
+   p.faGrade=['A','B','C'][i%3];p.faPrevSal=1200-i;p.ask={annual:i===0?2750:Math.max(45,1490-i*51),years:4-i%4};p.ask0=p.ask.annual;p.mil={done:true};p.svc=9;p.agId=agInit().find(a=>a.act!==false).id;
+   if(i===2)p.name='라이넬 마르티네스';if(i===3)p.name='아주아주 긴 이름의 선수';
+   const ag=agentOf(p);agRels(ag)[G.user]=30;G.fa.pool.push(p.id);
+   G.fa.ai[p.id]=i%2?{[p.faFrom]:{annual:1100,years:4}}:{};if(i===1||i===4)G.fa.offers[p.id]={annual:600,years:4,rej:i===4};
+   G.fa.neg[p.id]={mood:50,log:[],closed:false};G.fa.mk[p.id]={round:0,need:1,next:G.day,done:false};
+  }
+ });
+ A.go('transfer:fa');
+}
+async function fa({page:p,settle}){
+  await p.evaluate(setupFa,46);await settle(540);
+  assert.deepEqual(await p.locator('.fab-h .pc-ov').evaluateAll(nodes=>[
+    nodes.length>0,nodes.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')
+  ]),[true,true]);
+  for(const [w,h] of [[320,568],[568,320],[360,625],[412,900],[390,844]]){
+    await resize(p,w,h);await settle(180);
+    await frame(p,'fa-'+w);
+    const report=await p.evaluate(()=>{
+      const panel=document.querySelector('.fa-phone-market'),deck=panel.closest('.ws-scroll'),list=panel.querySelector('.fa-phone-list');
+      const rows=[...list.querySelectorAll('tbody [data-rowtap]')],b=e=>e.getBoundingClientRect(),bad=[];
+      for(const row of rows){
+        const player=G.players[row.dataset.v],label=row.querySelector('.fa-person'),cost=row.querySelector('.fa-ask');
+        const rank=row.querySelector('.fa-grade'),btn=row.querySelector('[data-a=faSel]');
+        const nodes=[label,label.querySelector('b'),cost,rank,btn,...row.querySelectorAll('td,.fa-skill,.fa-flags')];
+        if(nodes.some(e=>e.scrollWidth>e.clientWidth+1||b(e).right>b(deck).right+1||b(e).left<b(deck).left-1||b(e).bottom>b(row).bottom+1)||
+           !label.textContent.includes(player.name)||!label.textContent.includes(posLabel(player))||
+           !label.textContent.includes(player.age+'세')||!cost.textContent.includes(player.ask.years+'년 연 '+money(player.ask.annual))||
+           !rank.textContent.includes(player.faGrade)||!rank.getAttribute('data-tip')||!row.querySelector('.fa-skill .rc')||
+           !row.querySelector('.fa-skill .pst'))bad.push([player.name,nodes.map(e=>[e.className,e.clientWidth,e.scrollWidth])]);
+      }
+      return {n:rows.length,max:deck.scrollWidth-deck.clientWidth,list:list.scrollWidth-list.clientWidth,bad:bad.slice(0,1),
+        height:deck.clientHeight,inner:panel.scrollHeight-panel.clientHeight,
+        status:[...list.querySelectorAll('.fa-flag')].map(e=>e.textContent),own:list.scrollHeight-list.clientHeight};
+    });
+    assert.equal(report.n,46);assert(report.status.includes('제시함')&&report.status.includes('거절됨'));
+    assert(report.height>=135&&report.inner<=1,JSON.stringify(report));
+    assert(report.max<=1&&report.list<=1&&report.own<=1&&!report.bad.length,JSON.stringify(report));
+    if(w===568){
+      await swipe(p,130,h-68,0,-85);
+      assert(await p.locator('.fa-phone-market').evaluate(n=>n.closest('.ws-scroll').scrollTop>35));
+      await p.locator('.fa-phone-market').evaluate(n=>{n.closest('.ws-scroll').scrollTop=0;});
+    }
+  }
+  const snap=()=>p.evaluate(()=>{
+    const market=document.querySelector('.fa-phone-market'),s=market.closest('.ws-scroll');
+    return [s.scrollTop,s.scrollHeight-s.clientHeight,s.getBoundingClientRect().top];
+  });
+  const first=await snap();await swipe(p,107,689,0,-238);
+  const down=await snap();assert(down[0]>first[0]+100&&down[2]===first[2],JSON.stringify([first,down]));
+  const head=await p.locator('.fa-phone-list thead th').first().evaluate(th=>th.getBoundingClientRect().top-th.closest('.ws-scroll').getBoundingClientRect().top);
+  assert(Math.abs(head)<2,'FA table lost its heading at '+head);
+  await swipe(p,128,342,0,158);const back=await snap();assert(back[0]<down[0]-70);
+  const panel=p.locator('.fa-phone-market'),rows=panel.locator('tbody [data-rowtap]');
+  const jump=p.locator('.stk-jump button').filter({hasText:'전체 FA'}).first();
+  if(await jump.count()){await jump.tap();await settle(720);}
+  await panel.locator('[data-a=faPhoneView]').tap();await settle(320);
+  assert.equal(await panel.locator('.fa-phone-list').count(),0);
+  assert.equal(await rows.count(),46);
+  assert((await panel.locator('thead th').count())>4);
+  await frame(p,'fa-detail');
+  const wide=panel.locator('.m4-w');
+  const snapWide=()=>wide.evaluate(s=>{
+    const b=e=>e.getBoundingClientRect(),row=s.querySelector('tbody tr');
+    const [number,status,name]=[...row.cells].map(b);
+    const btn=b(row.querySelector('button[data-a=faSel]'));
+    return {x:s.scrollLeft,max:s.scrollWidth-s.clientWidth,pin:number.left-b(s).left,
+      seams:[status.left-number.right,name.left-status.right],action:[btn.left-name.right,b(s).right-btn.right],
+      page:s.closest('.ws-scroll').scrollTop,pan:getComputedStyle(s).overscrollBehaviorX};
+  });
+  const start=await snapWide();
+  assert(start.max>0&&start.pan==='none',JSON.stringify(start));
+  await swipe(p,322,441,-210,0);
+  const mid=await snapWide();assert(mid.x>100&&mid.page===start.page,JSON.stringify(mid));
+  await wide.evaluate(s=>{s.scrollLeft=s.scrollWidth;});await settle(100);
+  const end=await snapWide();
+  assert(end.action.every(n=>n>=-1)&&Math.abs(end.x-end.max)<=1,JSON.stringify(end));
+  for(const at of [start,mid,end])assert([at.pin,...at.seams].every(n=>Math.abs(n)<=1),JSON.stringify(at));
+  await frame(p,'fa-detail-end');
+  await panel.locator('[data-a=faPhoneView]').tap();await settle(330);
+  await panel.locator('select[data-list-action=faPos]').selectOption('P');await settle(240);
+  assert(await rows.count()>0&&await rows.count()<46);
+  assert(await rows.evaluateAll(nodes=>nodes.every(e=>G.players[e.dataset.v].isP)));
+  await panel.locator('select[data-list-action=faPos]').selectOption('all');await settle(280);
+  const last=rows.last(),id=await last.getAttribute('data-v');
+  await last.locator('[data-a=faSel]').tap();await settle(570);
+  const room=p.locator('.faroom');
+  assert.equal(await p.evaluate(()=>String(UI.faSel)),id);
+  const top=await room.evaluate(e=>e.getBoundingClientRect().top-e.closest('.ws-scroll').getBoundingClientRect().top);
+  assert(Math.abs(top)<4,'room outside scroll owner '+top);
+  await frame(p,'fa-negotiation');
+  await room.locator('header [data-a=faSel]').tap();await settle(450);
+  assert.equal(await p.evaluate(()=>UI.faSel),null);
+  const visible=await last.evaluate(e=>{
+    const s=e.closest('.ws-scroll'),b=n=>n.getBoundingClientRect();
+    const th=b(e.closest('table').querySelector('th'));
+    return [b(e).top-Math.max(b(s).top,th.bottom),b(s).bottom-b(e).bottom];
+  });
+  assert(visible.every(n=>n>=-2),'lost selected player on return '+JSON.stringify(visible));
+  await frame(p,'fa-return');
+  await last.locator('.fa-person').tap();await settle(400);
+  assert.equal(await p.evaluate(()=>String(UI.sheet)),id);
+}
+async function filters({page:p,settle}){
+  await p.evaluate(()=>{UI.seg='bat';A.go('roster:list');A.rsort('cur');});await settle(420);
+  for(const [w,h] of [[1100,720],[1280,768],[1366,768],[1920,1080]]){
+    await resize(p,w,h);
+    const fields=await p.locator('.roster-fbar .fbar-row select').evaluateAll(nodes=>nodes.map(e=>{
+      const c=getComputedStyle(e),r=document.createElement('span');
+      document.body.append(r);r.style.cssText='position:fixed;left:-1500px;visibility:hidden;white-space:pre;width:max-content';
+      for(const k of ['fontFamily','fontSize','fontWeight','fontKerning','letterSpacing','wordSpacing','fontStretch'])r.style[k]=c[k];
+      const longest=Math.max(...[...e.options].map(o=>{r.innerText=o.text;return r.offsetWidth;}));
+      r.remove();return {action:e.dataset.listAction,selected:e.selectedOptions[0].text,
+        free:e.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-longest};
+    }));
+    assert(fields.some(f=>f.selected==='포지션 전체')&&fields.length===3,JSON.stringify(fields));
+    assert(fields.every(f=>f.free>=20),'native arrow room '+w+' '+JSON.stringify(fields));
+    await frame(p,'filters-'+w);
+  }
+  await p.locator('.roster-fbar select[data-list-action=rpos]').selectOption('IF');await settle();
+  assert.equal(await p.evaluate(()=>UI.rpos.bat),'IF');
+  await p.locator('.roster-fbar select[data-list-action=rpos]').selectOption('all');await settle();
+  assert.equal(await p.evaluate(()=>UI.rpos.bat),'all');
+}
+
+function colors(){
+  const root=getComputedStyle(document.documentElement),css=k=>root.getPropertyValue('--'+k).trim();
+  const nav=[...document.querySelectorAll('#app :is(.fmtop,.top,.fm2,.fm-sub,nav.subtabs,.fmside,nav.bnav)')].filter(n=>n.offsetWidth&&n.offsetHeight);
+  const c=document.createElement('span');c.style.color=css('fr-head');document.body.append(c);
+  const head=getComputedStyle(c).color;c.remove();
+  const expected=e=>{
+    if(foSkin()!=='team')return head;
+    if(e.matches('.fm2,.fm-sub,nav.subtabs'))return 'rgb(26, 35, 44)';
+    if(e.matches('.fmside'))return 'rgb(11, 17, 22)';
+    if(e.matches('.bnav'))return 'rgb(10, 15, 19)';
+    return head;
+  };
+  return {key:foSkin(),club:foSkinClub,main:css('go'),bg:css('fr-head'),ink:css('go-ink'),
+    fields:[...document.querySelectorAll('.fo-custom-fields input')].map(e=>e.value),
+    nav:nav.map(e=>e.className),mismatch:nav.filter(e=>getComputedStyle(e).backgroundColor!==expected(e)).map(e=>[e.className,getComputedStyle(e).backgroundColor,expected(e)]),
+    stored:localStorage.getItem(FO_SKIN_KEY),saved:foSkinReadColors(localStorage.getItem(FO_SKIN_COLORS))};
+}
+async function palette({page:p,settle}){
+  const w=p.viewportSize().width;
+  const active=await p.evaluate(()=>{
+    const sample=document.createElement('span');sample.style.color='var(--fr-open)';document.body.append(sample);
+    const expected=getComputedStyle(sample).color;sample.remove();
+    const nodes=[...document.querySelectorAll('#app :is(.fmside,.subtabs,.bnav) button.on')].filter(n=>n.offsetWidth&&n.offsetHeight);
+    return {expected,selected:nodes.map(n=>[n.textContent.trim(),getComputedStyle(n).backgroundColor])};
+  });
+  assert(active.selected.length>=2&&active.selected.every(([,value])=>value===active.expected),JSON.stringify(active));
+  await p.evaluate(()=>{A.go('cfg:set');if(innerWidth<1100)A.itab('setg:view');});
+  await settle(370);
+  const read=()=>p.evaluate(colors), choose=key=>p.locator('.fo-skin[data-v="'+key+'"]').click();
+  const field=k=>p.locator('input[type=text][data-skin-color="'+k+'"]');
+  const first=await read();
+  assert(first.key==='team'&&first.stored===null&&first.main===first.club.main,JSON.stringify(first));
+  assert(first.nav.some(n=>n.includes(w===390?'bnav':'fmside'))&&first.nav.length>=3,JSON.stringify(first));
+  assert.deepEqual(first.mismatch,[]);
+  await frame(p,'team-'+w);
+  const standalone=await p.evaluate(()=>{
+    const before=JSON.stringify(G);
+    const main=()=>getComputedStyle(document.documentElement).getPropertyValue('--go').trim();
+    setTeamVars(null);const fallback=main();
+    setTeamVars({...team(G.user),logo:{c1:'#fefefe',c3:'#151525'}});
+    const changed=main();
+    setTeamVars(team(G.user));
+    return [fallback,changed,main(),JSON.stringify(G)===before];
+  });
+  assert.deepEqual(standalone,['#255fcc','#fefefe',first.main,true]);
+  await choose('custom');await settle();
+  for(const [k,value] of [['main','#FFE033'],['bg','#101820']]){
+    await field(k).fill(value);await field(k).press('Tab');await settle();
+  }
+  const custom=await read();
+  assert.equal(custom.key,'custom');assert.equal(custom.stored,'custom');
+  assert.equal(custom.main,'#ffe033');assert.equal(custom.ink,'#000000');assert.equal(custom.bg,'#101820');
+  assert.deepEqual(custom.saved,{main:custom.main,bg:custom.bg});
+  assert.deepEqual(custom.fields,[custom.main,custom.main,custom.bg,custom.bg]);
+  assert.deepEqual(custom.mismatch,[]);
+  await frame(p,'custom-'+w);
+  await field('bg').fill('#12x');await field('bg').press('Tab');await settle();
+  assert.deepEqual((await read()).fields,custom.fields);
+  await p.locator('input[type=color][data-skin-color=main]').evaluate(e=>{
+    e.value='#061020';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  await settle();
+  const dark=await read();
+  assert.equal(dark.ink,'#ffffff');assert.equal(dark.saved.main,'#061020');
+  await p.evaluate(()=>setTeamVars(null));
+  assert.equal((await read()).main,dark.main);
+  await p.evaluate(()=>setTeamVars(team(G.user)));
+  await choose('team');assert.equal((await read()).main,first.main);
+  await choose('custom');assert.deepEqual((await read()).fields,dark.fields);
+  await p.locator('[data-a=foSkinFromTeam]').click();
+  assert.deepEqual((await read()).saved,first.club);
+  await p.evaluate(()=>{
+    const update=(key,newValue)=>dispatchEvent(new StorageEvent('storage',{key,newValue}));
+    update(FO_SKIN_COLORS,JSON.stringify({main:'#002288',bg:'#ccccee'}));
+    update(FO_SKIN_KEY,'custom');
+  });
+  const synced=await read();
+  assert.equal(synced.main,'#002288');assert.notEqual(synced.bg,'#ccccee');
+  assert.deepEqual(synced.mismatch,[]);
+  await p.evaluate(()=>dispatchEvent(new StorageEvent('storage',{key:FO_SKIN_COLORS,newValue:'{"main":"url(X)","bg":"#000000"}'})));
+  assert.equal((await read()).key,'team');
+  await choose('team');
+}
+
+
+// Exercise the same team logo, list thumbnail, profile crop and cache used in a game.
+async function portrait({page:p,settle}){
+  await p.evaluate(()=>{
+    const q=domestic(8).find(q=>!q.foreign&&!q.persona&&!G.fam?.[q.id]&&!face17SignedDefault(q));
+    window.picked1214=q.id;q.age=39;
+    face6Idx(q);(G.f6u??={})[q.id]=true;G.f6[q.id]=285;G.f6r['8:285']=q.id;
+    if(face6Idx(q)!==285)throw Error('unexpected template');
+    A.player(q.id);
+  });
+  await settle(720);
+  const w=p.viewportSize().width;
+  await screen(p,'portrait-original-'+w);
+  let previous='';
+  for(const shade of ['#00ff84','#ff00fc',null]){
+    await p.evaluate(shade=>{
+      const c=document.createElement('canvas');c.width=c.height=64;
+      const g=c.getContext('2d');g.fillStyle=shade||'#000000';
+      for(let i=0;i<10;i++){
+        const a=.2*Math.PI*i-Math.PI/2,r=i%2?15:31;
+        g.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r);
+      }
+      g.fill();
+      const err=setTeamLogo(8,shade?{c1:'#1a3053',img:c.toDataURL()}:{img:null});
+      if(err)throw Error(err);
+      render();face6Src(G.players[window.picked1214]);
+    },shade);
+    await settle(510);
+    await p.waitForFunction(()=>{
+      const small=face6Src(G.players[window.picked1214]);
+      const a=F6B.get(small);if(!a||a.c!==285)return false;
+      const large=faceBust(small);
+      return large&&large!==small&&F6C.get('B'+faceKeyOf(a))?.done;
+    },null,{timeout:60000});
+    await settle(300);
+    const state=await p.evaluate(async shade=>{
+      const player=G.players[window.picked1214],thumb=face6Src(player),bust=faceBust(thumb);
+      const a=F6B.get(thumb),key=faceKeyOf(a);
+      const measure=async src=>{
+        const im=new Image();im.src=src;await im.decode();
+        const c=document.createElement('canvas'),n=im.naturalWidth;c.width=c.height=n;
+        const g=c.getContext('2d');g.drawImage(im,0,0);
+        const px=g.getImageData(0,0,n,n).data;
+        let green=0,violet=0,low=0;
+        for(let k=0;k<px.length;k+=4){
+          if(px[k]<25&&px[k+1]>230&&px[k+2]>85&&px[k+2]<180)green++;
+          else if(px[k]>230&&px[k+1]<25&&px[k+2]>230)violet++;
+          else continue;
+          low=Math.max(low,Math.floor(k/(n*4))/n);
+        }
+        return {n,green,violet,low};
+      };
+      const displayed=[...document.images].some(img=>img.offsetWidth&&[thumb,bust].includes(img.src));
+      return {key,displayed,tag:a.l||'',expected:clubLogoTag(8),small:await measure(thumb),big:await measure(bust)};
+    },shade);
+    assert.equal(state.tag,state.expected);
+    assert.notEqual(state.key,previous);previous=state.key;
+    assert(state.displayed&&state.big.n>=464,'photo not shown '+JSON.stringify(state));
+    for(const m of [state.small,state.big]){
+      assert(m.low<=.24&&((m.green>5)===(shade==='#00ff84'))&&((m.violet>5)===(shade==='#ff00fc')),JSON.stringify(state));
+    }
+    await screen(p,'portrait-'+(shade||'clear')+'-'+w);
+  }
+}
+
+async function desktop({page:p,settle}){
+  await p.evaluate(setupFa,46);await settle(520);
+  assert.equal(await p.locator('.fa-phone-list').count(),0);
+  assert(await p.locator('[data-a=faSel]').count()>=20);
+  await frame(p,'fa-pc');
+  await p.evaluate(()=>{
+    UI.trade={tid:G.teams.find(t=>t.id!==G.user).id,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'};
+    A.go('trade:table');
+  });
+  await settle(540);
+  assert.equal(await p.locator('.trade-phone-desk').count(),0);
+  await frame(p,'trade-pc');
+}
+async function suite(ctx,w,h,tests){
+  const {page:p,settle,errors}=ctx;
+  p.setDefaultTimeout(16000);
+  await p.evaluate(()=>{window.clean1214=JSON.stringify(G);});
+  for(const [name,test] of Object.entries(tests)){
+    if(!run(name))continue;
+    console.log('checking',w,name);
+    try{
+      await p.setViewportSize({width:w,height:h});
+      await p.evaluate(()=>{
+        closeSheets();G=JSON.parse(window.clean1214);worldReset();UI.title=false;
+        UI.trade=null;UI.faSel=null;UI.workspaceScroll={};UI.rs={};UI.seg='bat';
+        UI.rscope='one';UI.faPhoneDetail=false;A.go('roster:list');
+      });
+      await settle(350);
+      await test(ctx);
+      assert.deepEqual(errors,[]);
+      console.log('PASS',w,name);
+    }catch(e){
+      process.exitCode=1;
+      console.error('FAIL',w,name,e.stack,errors.splice(0));
+      await screen(p,'error-'+w+'-'+name).catch(()=>{});
+    }
+  }
+}
+const devices=[[390,844,{palette,roster,menu,trade,fa,portrait}],[1366,768,{nav:palette,filters,desktop,profile:portrait}]];
+async function main(){
+  assert(only.every(name=>devices.some(([, ,tests])=>Object.hasOwn(tests,name))),'unknown case');
+  const app=await reviewBrowser('index.html');
+  try{
+    for(const [w,h,tests] of devices){
+      if(!Object.keys(tests).some(run))continue;
+      const ctx=await app.prepare(w,h);
+      try{await suite(ctx,w,h,tests);}finally{await ctx.page.close();}
+    }
+  }finally{await app.close();}
+}
+main().catch(e=>{console.error(e.stack);process.exitCode=1;});
