@@ -10,7 +10,7 @@ function patchFileBytes(src){
 }
 const PATCH_LOGO_EDGE=256, PATCH_LOGO_SMALL=64;
 const PATCH_LOGO_HINT='권장 형식은 512px 이상의 정사각형 PNG이며, 배경은 투명하게 저장해 주세요.';
-async function patchNormalizeImage(file,logo,keep=false,pair=false){
+async function patchNormalizeImage(file,logo,keep=false,pair=false,budget=PATCH_IMAGE_MAX){
   if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 20MB까지 올릴 수 있습니다.');
   if(file.type&&!/^image\/(png|webp|jpeg|gif|svg\+xml)$/.test(file.type))throw Error('그림은 PNG·JPG·WebP·SVG로 올려 주세요.');
   const url=URL.createObjectURL(file);
@@ -23,7 +23,7 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false){
     if((!w||!h)&&file.type==='image/svg+xml')w=h=512;
     if(!w||!h||w*h>24000000)throw Error('이미지 해상도가 너무 큽니다.');
     const edge=logo?Math.max(w,h):Math.min(w,h);
-    const out=Math.min(edge,logo?PATCH_LOGO_EDGE:160);
+    const out=logo&&file.type==='image/svg+xml'?PATCH_LOGO_EDGE:Math.min(edge,logo?PATCH_LOGO_EDGE:160);
     const encode=(n,quality)=>{
       const canvas=document.createElement('canvas');
       canvas.width=canvas.height=n;
@@ -34,7 +34,7 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false){
       let src=canvas.toDataURL('image/webp',quality);
       if(!/^data:image\/webp/.test(src))src=canvas.toDataURL('image/png');
       if(src.length>PATCH_IMAGE_MAX)src=canvas.toDataURL('image/webp',.68);
-      if(src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
+      if(logo&&src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
       return src;
     };
     let large;
@@ -43,6 +43,15 @@ async function patchNormalizeImage(file,logo,keep=false,pair=false){
       large='data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
     }
     large??=encode(out,logo?.88:.82);
+    // A small number of high-detail photographs can consume the team's entire
+    // allowance. Reduce only oversize portraits, resampling from the source.
+    if(!logo&&large.length>budget){
+      for(const [n,q] of [[160,.68],[136,.68],[120,.66],[100,.64],[80,.61],[64,.56]]){
+        large=encode(Math.min(out,n),q);
+        if(large.length<=budget)break;
+      }
+      if(large.length>budget)throw Error('사진 용량을 줄이지 못했습니다. 더 작은 사진을 고르거나 일부를 제외해 주세요.');
+    }
     return pair?{large,small:out<=PATCH_LOGO_SMALL?large:encode(PATCH_LOGO_SMALL,.84)}:large;
   }finally{URL.revokeObjectURL(url);}
 }
@@ -81,7 +90,8 @@ async function patchWriteFile(payload,workbook){
   for(const [name,o] of [['identity.json',identity],['players.json',players],['staff.json',staff]])
     files[name]=strToU8(JSON.stringify(o));
   if(workbook){
-    const ren={};
+    const ren=Object.create(null);
+    if(identity.league.image)ren.league=identity.league.image;
     for(const r of players)if(r.values?.image&&r.key?.id!=null)ren['p'+r.key.id]=r.values.image;
     for(const c of identity.clubs)if(c.image)ren['club-'+c.id]=c.image;
     for(const r of staff)if(r.values?.image&&r.key?.id!=null)ren['staff-'+r.key.id]=r.values.image;
@@ -159,7 +169,8 @@ function patchFileInput(){
   return '<label class="exl-file">패치 파일 불러오기 <input type="file" style="max-width:100%" data-patch-file accept=".fopatch" aria-label="패치 파일 불러오기"></label>';
 }
 function patchEditorView(S){
-  const tabs='<div class="seg itabs hub-tabs" role="group" aria-label="파일 받기"><button class="'+(S.hubTab==='hub'?'':'on')+'" data-a="edrHubTab" data-v="file">파일</button><button class="'+(S.hubTab==='hub'?'on':'')+'" data-a="edrHubTab" data-v="hub">로스터 공유소</button></div>';
+  const tabs='<div class="seg itabs hub-tabs" role="group" aria-label="파일 받기"><button class="'+(['lib','hub'].includes(S.hubTab)?'':'on')+'" data-a="edrHubTab" data-v="file">파일</button><button class="'+(S.hubTab==='lib'?'on':'')+'" data-a="edrHubTab" data-v="lib">내 로스터</button><button class="'+(S.hubTab==='hub'?'on':'')+'" data-a="edrHubTab" data-v="hub">로스터 공유소</button></div>';
+  if(S.hubTab==='lib')return tabs+rslView(S);
   if(S.hubTab==='hub'&&typeof hubView==='function')return tabs+hubView();
   return tabs+patchFileInput()+patchPreviewView(S.patchPreview)+(edrWhy()?'':[
     '<div class="edr-grid2">',
@@ -341,6 +352,11 @@ async function patchOpenFile(file){
     try{
       const data=await patchReadFile(file);
       if(!current())return;
+      if(data.manifest.roster===true){
+        if(title){ UI.patchPayload=null; UI.patchMsg=''; A.rsOpen(); await rsAddFile(file,data); }
+        else{ S.hubTab='lib'; await rslRead(S,file,'',data); }
+        return;
+      }
       if(title){
         UI.patchPayload=data;
         UI.patchMsg='기본 리그를 만드는 중입니다.';

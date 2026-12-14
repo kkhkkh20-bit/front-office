@@ -9,19 +9,24 @@
 
 ## work
 
+- [Roster studio](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
+
+## living-world-s2-1214-ready
+
+- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
 
 ## hs-improve-1213-ready
 
-- userRole() pro/hs/none, hsSquadN, director decisions and results mail, member promotions (13n_hs_decide). [QC](qc-1213.md) fixed eligibility.
+- 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
 
 ## staff-ui-1213-ready
 
-- Analyst board (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft. The 33i queue was dropped.
+- 34f_analyst_board, 93_staff_ui_1213, scDraft. No 33i queue.
 
 ## fopatch-skip-1213-ready
 
-- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
+- [Editor .fopatch](fopatch-skip-1213.md) to roster mode, zero skipped.
 
 ## codex-qc-1213
 
@@ -54,9 +59,6 @@
 
 - Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
 
-## job-offer-toggle-1212-ready
-
-- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
 
 ## long-save-crash-1212-ready
 

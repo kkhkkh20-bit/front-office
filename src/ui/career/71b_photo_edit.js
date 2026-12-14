@@ -53,8 +53,15 @@ const phBadType=f=>!/^image\//.test(f.type)&&!/\.(jpe?g|jfif|png|webp|gif|bmp|av
 const phReadErr=f=>toast(f&&/\.(heic|heif)$/i.test(f.name||'')?'이 브라우저는 HEIC 사진을 읽지 못합니다. JPG나 PNG로 바꿔 넣어 주세요.':'사진을 읽지 못했습니다. JPG나 PNG로 다시 넣어 주세요.');
 /* 자르기 단계 열기. src: File 또는 data URL. to: {k}(인물·선수 사진) | {me:1}(단장 프로필) | {gp:1}(새 단장 만들기) */
 function phCrop(src,to){ const isF=typeof src!=='string', url=isF?URL.createObjectURL(src):src, im=new Image(), fromMenu=PH.mode==='menu', sid=++PH.sid, wasOpen=!!document.getElementById('phdlg');
-  const gone=()=>PH.sid!==sid||wasOpen&&!document.getElementById('phdlg'); /* 읽는 사이 창을 닫았거나 다른 사진·창으로 넘어감 → 버린다 */
-  im.onload=()=>{ if(gone()){ if(isF)URL.revokeObjectURL(url); return; } try{ const svg0=to.logo&&!im.naturalWidth, W0=im.naturalWidth||(svg0?512:0), H0=im.naturalHeight||(svg0?512:0); if(!W0||!H0)throw Error('size'); const L=to.logo?LOGO_WORK:1600, r=Math.min(1,L/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*r)), h=Math.max(1,Math.round(H0*r)); /* 화면용 작업본: 큰 휴대폰 사진도 끌기가 매끄럽게 */
+  const gone=()=>PH.sid!==sid||wasOpen&&!document.getElementById('phdlg')||(to.active&&!to.active()); /* 읽는 사이 창을 닫았거나 다른 사진·창으로 넘어감 → 버린다 */
+  im.onload=()=>{ if(gone()){ if(isF)URL.revokeObjectURL(url); return; } try{
+      // ViewBox-only SVGs can report a 150px fallback. Render the vector at
+      // working resolution so the raster no-upscaling limit does not blur it.
+      const vector=to.logo&&isF&&(src.type==='image/svg+xml'||!src.type&&/\.svg$/i.test(src.name||''));
+      const svg0=to.logo&&(vector||!im.naturalWidth), iw=im.naturalWidth||(svg0?512:0), ih=im.naturalHeight||(svg0?512:0);
+      if(!iw||!ih)throw Error('size');
+      const L=to.logo?LOGO_WORK:1600, r=vector?L/Math.max(iw,ih):Math.min(1,L/Math.max(iw,ih));
+      const w=Math.max(1,Math.round(iw*r)), h=Math.max(1,Math.round(ih*r)), W0=vector?w:iw,H0=vector?h:ih;
       const wc=document.createElement('canvas'); wc.width=w; wc.height=h; { const g=wc.getContext('2d',{willReadFrequently:!!to.logo}); g.imageSmoothingQuality='high'; if(svg0)g.drawImage(im,0,0,w,h); else { const d=imgDown(im,0,0,W0,H0,Math.max(w,h)); g.drawImage(d.src,d.x,d.y,d.w,d.h,0,0,w,h); } }
       let keep=null; if(to.k&&to.keep!==false){ try{ const kr=Math.min(1,PH_KEEP/Math.max(W0,H0)), kc=document.createElement('canvas'); kc.width=Math.max(1,Math.round(W0*kr)); kc.height=Math.max(1,Math.round(H0*kr)); const d=imgDown(im,0,0,W0,H0,Math.max(kc.width,kc.height)), g=kc.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(d.src,d.x,d.y,d.w,d.h,0,0,kc.width,kc.height); let u=''; try{ u=kc.toDataURL('image/webp',.82); }catch(e){} if(!/^data:image\/webp/.test(u))u=kc.toDataURL('image/jpeg',.82); if(u.length<=PH_KEEP_MAX)keep=u; }catch(e){} }
       phCropOpen({im,wc,w,h,W0,H0,to,keep,fromMenu}); }catch(err){ phReadErr(isF?src:null); } if(isF)URL.revokeObjectURL(url); };
@@ -93,8 +100,15 @@ function phSync(){ const c=PH.c; if(c&&c.rg)c.rg.value=String(Math.round(1000*Ma
 function phPaint(cv,src){ const g=cv.getContext('2d'), c=PH.c, S=cv.width, k=S/c.V; g.imageSmoothingQuality='high'; if(c.lg){ g.clearRect(0,0,S,S); if(!c.lg.alpha){ g.fillStyle='#ffffff'; g.fillRect(0,0,S,S); } src=c.pc; } else { g.fillStyle='#0d1217'; g.fillRect(0,0,S,S); } g.drawImage(src,c.x*k,c.y*k,c.w*c.s*k,c.h*c.s*k); }
 function phDraw(){ const c=PH.c; if(!c||c.raf)return; c.raf=requestAnimationFrame(()=>{ c.raf=0; if(PH.c!==c)return; phPaint(c.cv,c.wc); const d=document.getElementById('phdlg'); if(!d)return; if(c.lg){ lgcPreview(d); return; } for(const q of d.querySelectorAll('.phc-prev canvas'))phPaint(q,c.wc); }); }
 /* 적용: 원본(작업본 말고)에서 같은 자리를 384px로. 크게 줄일 때는 반씩 줄인다(imgDown) */
-function phApply(){ const c=PH.c; if(!c)return; if(c.lg){ lgcApply(); return; } try{ const O=IMG_OUT, out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,O,O);
-    const k=O/c.V, dw=c.w*c.s*k, dh=c.h*c.s*k, d=imgDown(c.im,0,0,c.W0,c.H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,c.x*k,c.y*k,dw,dh); const u=imgEnc(out), to=c.to;
+function phApply(){ const c=PH.c; if(!c)return; if(c.lg){ lgcApply(); return; } try{ const O=c.to.portrait?160:IMG_OUT, out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; if(!c.to.portrait){ g.fillStyle='#0d1217'; g.fillRect(0,0,O,O); }
+    const k=O/c.V, dw=c.w*c.s*k, dh=c.h*c.s*k, d=imgDown(c.im,0,0,c.W0,c.H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,c.x*k,c.y*k,dw,dh); const to=c.to;
+    // Pregame portraits use the existing cropper without ever writing a save.
+    if(to.portrait){
+      const src=logoEncode(out,.82,PATCH_IMAGE_MAX);
+      if(!src){ toast('사진 용량을 줄이지 못했습니다. 더 작은 사진을 골라 주세요.'); return; }
+      phClose(); if(!to.active||to.active())to.portrait(src); return;
+    }
+    const u=imgEnc(out);
     if(to.k){ patchImageSet(to.k,null); (G.cimg=G.cimg||{})[to.k]=u; if(c.keep){ const M=G.cimgO=G.cimgO||{}; delete M[to.k]; M[to.k]=c.keep; const ks=Object.keys(M); for(const x of ks.slice(0,Math.max(0,ks.length-PH_KEEP_N)))delete M[x]; } else if(to.keep!==false&&G.cimgO)delete G.cimgO[to.k]; save(); }
     else if(to.me){ if(G&&G.gmP){ G.gmP.img=u; save(); } } else if(to.gp){ const gp=gpSync(); gp.img=u; }
     phClose(); render(); try{ renderSheet(); }catch(err){} if(!to.gp)toast('사진을 바꿨습니다.'); }catch(err){ phClose(); toast('사진을 읽지 못했습니다.'); } }

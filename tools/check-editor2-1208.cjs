@@ -21,6 +21,16 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
      assert.ok(m.sw<=m.cw+1,`${w} ${width}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${w} ${width}: PC page scroll ${m.sh}>${m.ch}`);
      if(m.body)assert.ok(m.body.sw<=m.body.cw+1,`${w} ${width}: editor body overflows sideways ${JSON.stringify(m.body)}`);
      if(m.sheet)assert.ok(m.sheet.l>=-1&&m.sheet.r<=width+1&&m.sheet.t>=-1&&m.sheet.b<=height+1,`${w} ${width}: sheet off screen ${JSON.stringify(m.sheet)}`); };
+   const delayedPhoto=async label=>{
+    const state=await page.evaluate(()=>{
+     const inputs=Array.from(document.querySelectorAll('.edr-body [data-edr]'));
+     const value=el=>el.type==='checkbox'?el.checked:el.value;
+     const before=inputs.map(value);
+     faceImageRefresh();
+     return {n:inputs.length,kept:inputs.every((el,i)=>el.isConnected&&value(el)===before[i])};
+    });
+    assert.ok(state.n>0&&state.kept,'late portrait interrupted '+label+' entry');
+   };
    const ids=await page.evaluate(()=>{
     DEMO.on=false;newGame(1);G.tut={done:true,step:99};G.medSet=true;UI.title=false;G.cfg=G.cfg||{};G.cfg.edrAck=true;save();render();
     const p=playersOf(G.user).filter(q=>!q.isP&&!q.foreign&&!q.faC).sort((a,b)=>ovr(b)-ovr(a))[0], f=Object.values(G.players).find(q=>q.foreign==='용병'&&q.team!=null&&!q.frehab);
@@ -28,7 +38,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    /* domestic: multi-year 3 years + club option 1 year */
    await page.evaluate(id=>A.edrOpen('p:'+id),ids.p); await page.locator('.edr-p [data-edr="multi"]').waitFor();
    await shot('player'); await fit('player');
-   await page.locator('.edr-p [data-edr="multi"]').check(); await page.locator('.edr-p [data-edr="yrs"]').fill('3'); await page.locator('.edr-p [data-edr="copt"]').selectOption('1');
+   await page.locator('.edr-p [data-edr="multi"]').check(); await delayedPhoto('multi-year'); await page.locator('.edr-p [data-edr="yrs"]').fill('3'); await page.locator('.edr-p [data-edr="copt"]').selectOption('1');
    await page.locator('[data-a="edrApply"]').click(); await page.locator('.edr-msg').waitFor();
    const d=await page.evaluate(id=>{ const p=G.players[id]; return {faC:p.faC,yrs:p.yrs,co:p.cOpt&&p.cOpt.y,ed:G.edited&&G.edited.k,log:G.editLog&&G.editLog[0]&&G.editLog[0].k}; },ids.p);
    assert.ok(d.faC===true&&d.yrs===3&&d.co===1&&d.ed&&d.ed.includes('contract')&&d.log==='contract','domestic contract edit through the screen: '+JSON.stringify(d));
@@ -54,9 +64,11 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    assert.equal(await years.inputValue(),'4'); assert.equal(await salary.inputValue(),'틀림');
    await salary.fill('20000'); await page.evaluate(()=>renderSheet());
    assert.equal(await years.inputValue(),'4'); assert.equal(await salary.inputValue(),'20000');
+   await salary.blur(); await delayedPhoto('foreign contract after blur');
    await page.locator('[data-a="edrApply"]').click(); await page.locator('.edr-msg').waitFor();
    const fr=await page.evaluate(id=>({rsy:G.players[id].rsy,sal:G.players[id].sal,msg:document.querySelector('.edr-msg').textContent}),ids.f);
    assert.ok(fr.rsy===4&&fr.sal===20000&&/주의: 외국인 선수 연봉 총액/.test(fr.msg),'foreign edit / cap warning: '+JSON.stringify(fr));
+   assert.equal(await page.locator('.edr-msg.hint').count(),0,'cap warning cannot be hidden as help');
    await shot('foreign-warn'); await fit('foreign-warn');
    /* club finance */
    await page.evaluate(()=>A.edrOpen('team')); await page.locator('.edr-body [data-edr="trust"]').waitFor(); await shot('team'); await fit('team');
