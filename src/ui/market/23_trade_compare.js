@@ -180,8 +180,9 @@ if(typeof document!=='undefined'){
     if(!b?._for||!b._anchor||e.target===b)return;
     if(!b._for.isConnected){ tipHide(); return; }
     if(e.target!==document&&!e.target.contains?.(b._for))return;
-    const r=b._for.getBoundingClientRect();
-    if(Math.abs(r.left-b._anchor.left)>40||Math.abs(r.top-b._anchor.top)>40)tipHide();
+    // A sticky table heading can cover a player after less than one row.
+    const r=b._for.getBoundingClientRect(),limit=e.target===document?40:8;
+    if(Math.abs(r.left-b._anchor.left)>limit||Math.abs(r.top-b._anchor.top)>limit)tipHide();
   },{capture:true,passive:true});
 }
 

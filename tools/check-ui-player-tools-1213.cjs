@@ -140,8 +140,12 @@ async function main(){
         await click('.rt-slot tbody '+stars);
         check(await q('#tipb').isVisible(),'potential hint reopens');
         const scroll=q('.rt-slot').first();
-        await scroll.evaluate(n=>{n.closest('.ws-scroll').scrollTop=156;});await settle(180);
-        check(!await q('#tipb').isVisible(),'dismiss hint as its row scrolls away');
+        const moved=await scroll.evaluate(n=>{
+          const s=n.closest('.ws-scroll'),start=s.scrollTop;
+          s.scrollTop+=156;
+          return s.scrollTop-start;
+        });await settle(180);
+        check(moved>8&&!await q('#tipb').isVisible(),'dismiss hint after scrolling '+moved+'px');
         await scroll.evaluate(n=>{n.closest('.ws-scroll').scrollTop=0;});await settle(160);
       }else{
         if(w===568){

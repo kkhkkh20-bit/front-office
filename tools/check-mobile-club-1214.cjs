@@ -217,6 +217,17 @@ function setupFa(n=25){
  });
  A.go('transfer:fa');
 }
+async function checkFaName(p,settle,scope,phone){
+  const row=scope.locator('tbody tr[data-rowtap][data-a=faSel]').first();
+  const player=row.locator('.m4-nm button[data-a=player]');
+  const id=await row.getAttribute('data-v');
+  assert.equal(await player.getAttribute('data-v'),id);
+  if(phone)await player.tap();else await player.click();
+  await settle(380);
+  assert.deepEqual(await p.evaluate(()=>[String(UI.sheet),UI.faSel==null]),[id,true]);
+  await p.evaluate(()=>{closeSheets();});await settle(360);
+  assert.equal(await row.getAttribute('data-v'),id);
+}
 async function fa({page:p,settle}){
   await p.evaluate(setupFa,46);await settle(540);
   assert.deepEqual(await p.locator('.fab-h .pc-ov').evaluateAll(nodes=>[
@@ -309,6 +320,7 @@ async function fa({page:p,settle}){
   assert(end.action.every(n=>n>=-1)&&Math.abs(end.x-end.max)<=1,JSON.stringify(end));
   for(const at of [start,mid,end])assert([at.pin,...at.seams].every(n=>Math.abs(n)<=1),JSON.stringify(at));
   await frame(p,'fa-detail-end');
+  await checkFaName(p,settle,wide,true);
   await panel.locator('[data-a=faPhoneView]').tap();await settle(330);
   await panel.locator('select[data-list-action=faPos]').selectOption('P');await settle(240);
   assert(await rows.count()>0&&await rows.count()<46);
@@ -525,6 +537,7 @@ async function desktop({page:p,settle}){
   assert.equal(await p.locator('.fa-phone-list').count(),0);
   assert(await p.locator('[data-a=faSel]').count()>=20);
   await frame(p,'fa-pc');
+  await checkFaName(p,settle,p.locator('.tf-fa'),false);
   await p.evaluate(()=>{
     UI.trade={tid:G.teams.find(t=>t.id!==G.user).id,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'};
     A.go('trade:table');
