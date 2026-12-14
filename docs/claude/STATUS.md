@@ -25,7 +25,7 @@
 
 ## codex-qc-1213
 
-- [QC history](qc-1213.md) · [4,822 rules and 24 replays](qc-1213-rules.md).
+- [Fixes](qc-1213-list.md) · [QC](qc-1213.md) · [Rules](qc-1213-rules.md).
 
 ## cash-flat-1213-ready
 
