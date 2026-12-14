@@ -44,10 +44,11 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    });
    await page.setInputFiles('[data-rs-file]',{name:'사진-로스터.zip',mimeType:'application/zip',buffer:Buffer.from(zip.b)});
    await page.waitForFunction(()=>UI.rs&&UI.rs.preview&&document.querySelector('[data-rs-photo]'),null,{timeout:300000,polling:500});
-   const res=await page.evaluate(()=>({txt:document.querySelector('[data-rs-photo]').innerText,ph:UI.rs.preview.photo,W:(()=>{ const W=JSON.parse(UI.rs.preview.j); return {photos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('p:')).length,logos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('club:')).length}; })()}));
+   /* old→new: one logo now has two owners. Check the full mark and its list thumbnail separately. */
+   const res=await page.evaluate(()=>({txt:document.querySelector('[data-rs-photo]').innerText,ph:UI.rs.preview.photo,W:(()=>{ const W=JSON.parse(UI.rs.preview.j); return {photos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('p:')).length,logos:Object.keys(W.patchImageOwners||{}).filter(k=>/^club:\d+$/.test(k)).length,small:Object.keys(W.patchImageOwners||{}).filter(k=>/^club:\d+:small$/.test(k)).length}; })()}));
    assert.ok(res.ph.linked===3&&res.ph.logos===1&&res.ph.ambiguous.length===1&&res.ph.unknown.length===1&&res.ph.noPhoto===zip.n-3,`photo report ${JSON.stringify(res.ph)}`);
    assert.ok(/사진 3장 연결/.test(res.txt)&&/이름이 겹쳐 못 붙인 사진 1장/.test(res.txt)&&/구단 폴더/.test(res.txt)&&/사진 없는 선수/.test(res.txt),`result text ${res.txt}`);
-   assert.ok(res.W.photos===3&&res.W.logos===1,`world pictures ${JSON.stringify(res.W)}`);
+   assert.ok(res.W.photos===3&&res.W.logos===1&&res.W.small===1,`world pictures ${JSON.stringify(res.W)}`);
    await page.evaluate(()=>{ const d=document.querySelector('[data-rs-photo]'); if(d)d.scrollIntoView(); });
    await shot('result'); await fit('result');
    /* ---- pictures only ---- */
@@ -59,9 +60,27 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    await shot('photos-only'); await fit('photos-only');
    /* ---- guide ---- */
    await page.click('[data-a="rsGuide"]');
-   const g=await page.evaluate(()=>({n:document.querySelectorAll('.rs-guide-ov li').length,first:document.querySelector('.rs-guide-ov li b').textContent}));
-   assert.ok(g.n===6&&g.first==='양식 받기',`guide ${JSON.stringify(g)}`);
+   /* old→new: the targeted worksheet adds a sixteenth step and team import now supports export. Check headings, worksheet and club hand-off routes in both guides. */
+   const guide=await page.locator('.rs-guide-ov li b').allTextContents();
+   assert.deepEqual(guide,['양식 받기','AI로 만들기','대상 선수만 엑셀로 받기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','시즌 기록과 병역',
+     '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','리그 꾸미기','구단별로 합치기','사진 넣기','검사하고 시작하기','공유하기']);
+   const help=await page.locator('.rs-guide-ov').innerText();
+   assert.ok(help.includes('Shift+F2')&&help.includes('도구 → 새 게임용 로스터 저장 → 내 로스터에 사본 저장'));
+   for(const label of ['대상 선수만 엑셀로 받기','작업 엑셀 받기','시즌 기록은 있고 통산만 빈 선수','담당 구단 파일 받기','파일에서 열기','예시준_20010406.jpg'])
+     assert.ok(help.includes(label)&&tpl.txt.includes(label),'missing club/worksheet guide route '+label);
+   for(const label of ['AI로 사본 보충','통산 미입력 선수만','AI 요청문 복사','AI 결과 파일 열기','수정 요청 복사','링크 복사','적용 안내 복사','기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 주고받기','사진 한꺼번에','공유 파일 받기'])
+     assert.ok(help.includes(label),'missing guide route '+label);
    await shot('guide'); await fit('guide');
+   /* The close action must stay reachable after the last step. The shell
+      suppresses a second tap in the opening button's spot for 400 ms. */
+   await page.locator('.rs-guide-ov li').last().scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=410);
+   const visible=await page.evaluate(()=>['.rs-guide-ov li:last-child b','.rs-guide-ov [data-a="rsGuide"]'].every(sel=>{
+     const el=document.querySelector(sel),r=el.getBoundingClientRect();
+     return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }));
+   assert.ok(visible,'both the last guide step and the close button remain visible');
+   await shot('guide-end');
    await page.click('.rs-guide-ov [data-a="rsGuide"]');
    assert.ok(!(await page.$('.rs-guide-ov')),'guide closes');
    assert.deepEqual(errors,[],`page errors ${width}`);

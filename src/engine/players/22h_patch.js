@@ -240,6 +240,10 @@ function patchPayload(title,author,gameVersion){
     attach(row.values,img,'photos/player-'+p.id);
   }
   const staff=Object.values(edits.staff||{}).map(row=>structuredClone(row));
+  const savedStaff=new Set(staff.map(row=>row.key.id));
+  for(const row of patchStaffRows()){
+    if(!savedStaff.has(row.p.id)&&patchImage(patchPhotoPath(row.p.id)))staff.push({key:row.key,values:{photo:true}});
+  }
   for(const row of staff)attach(row.values,patchImage(patchPhotoPath(row.key.id)),'photos/staff-'+row.key.id);
   return {manifest:{version:PATCH_VERSION,title:String(title||'프런트야구 패치').trim().slice(0,80),author:String(author||'').trim().slice(0,80),
     created:new Date().toISOString(),gameVersion:String(gameVersion),contents:[]},identity,players,staff,images};
