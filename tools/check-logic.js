@@ -26320,10 +26320,27 @@ T('[스폰서1213] 첫 결산 뒤: AI 구단 장부는 독점·중복 없이 모
   const n=__rngCalls(); let v2=0,old=0; for(const t of G.teams){ if(t.id===G.user)continue; v2+=sponPay(t.id,y,{S:null}).ai; old+=SPON_SLOT_TOT1213(t.id,y); } ok(__rngCalls()===n,'reading AI pay used main RNG');
   ok(Math.abs(v2/old-1)<=.05,'AI total '+Math.round(v2)+' vs old rule '+Math.round(old)); });
 const SPON_SLOT_TOT1213=(tid,y)=>{ let v=0; for(const k in SPON_SLOT){ const d=SPON_SLOT[k]; if(!d.indie)v+=d.b*ecoIdx(y)*sponVal(tid)*.85; } return v; };
-T('[스폰서1213] 11월 제안은 예전 자리에만 오고 모두 새 기업 목록에서 오며, 이미지 조항·지역 행사·충돌 제안이 없다',()=>{ sponsorSeason1213(); const S=G.spon;
+/* After the broadcast update the club in seed 121301 can win on Oct 31. An 18% championship bid is
+   sent before v2 starts and remains open for 30 days. Check its source instead of counting it as a Nov 10 bid. */
+function sponNovember1214(S){
+  const day=KD(11,10), batch=S.off.filter(o=>o.day===day);
+  ok(batch.length>0&&S.off.every(o=>SPON_SLOT[o.slot]&&sponKeys().includes(o.slot)&&o.co&&o.amt>0&&o.exp>=G.day),'inactive or invalid sponsor offer');
+  const ids=new Set(S.off.map(o=>o.id));
+  ok(ids.size===S.off.length,'duplicate offer id');
+  for(const o of S.off)if(o.day!==day){
+    const award=G.mail.find(m=>m.day===o.day&&String(m.subj).startsWith('우승 효과: 스폰서 제안')&&String(m.body).includes(o.co));
+    ok(o.day<day&&G.ps?.champ===G.user&&o.exp===o.day+30&&award,'offer outside the batch without its championship mail: '+o.co);
+  }
+  for(const k of sponKeys()){
+    const live=S.off.filter(o=>o.slot===k);
+    ok(live.length<=3&&new Set(live.map(o=>o.co)).size===live.length,'duplicate or excess live offers for '+k);
+  }
+  return batch;
+}
+T('[스폰서1213] 11월 제안은 예전 자리에만 오고 모두 새 기업 목록에서 오며, 이미지 조항·지역 행사·충돌 제안이 없다',()=>{ sponsorSeason1213(); const batch=sponNovember1214(G.spon);
   /* 12-14: old "offers reach the new slots; v2-slot offers and counters stay off main RNG" -> no new slots remain: every offer is on a legacy slot, from the catalog, with no image/local-event/clash terms, and a retired slot makes no offer */
-  ok(S.off.length>0&&S.off.every(o=>SPON_SLOT[o.slot]&&sponKeys().includes(o.slot)&&o.co&&o.amt>0),'offer outside the legacy slots');
-  ok(S.off.every(o=>o.v2&&(SPON_COI[o.co]||o.renew)&&!o.img&&!o.loc&&!o.clash),'offer not from the catalog or with image/local/clash terms '+JSON.stringify(S.off.filter(o=>!(o.v2&&(SPON_COI[o.co]||o.renew)&&!o.img&&!o.loc&&!o.clash)).map(o=>[o.slot,o.co,o.renew,o.v2,o.img,o.loc]))); /* a renewal keeps the first-season company (old SPON_CO name) */
+  ok(batch.length>0&&batch.every(o=>SPON_SLOT[o.slot]&&sponKeys().includes(o.slot)&&o.co&&o.amt>0),'offer outside the legacy slots');
+  ok(batch.every(o=>o.v2&&(SPON_COI[o.co]||o.renew)&&!o.img&&!o.loc&&!o.clash),'offer not from the catalog or with image/local/clash terms '+JSON.stringify(batch.filter(o=>!(o.v2&&(SPON_COI[o.co]||o.renew)&&!o.img&&!o.loc&&!o.clash)).map(o=>[o.slot,o.co,o.renew,o.v2,o.img,o.loc]))); /* a renewal keeps the first-season company (old SPON_CO name) */
   const n=__rngCalls(); ok(sponMake('p_beer',{})===null&&sponMake('cast',{})===null&&__rngCalls()===n,'retired slot made an offer or used main RNG'); });
 T('[스폰서1213] 옛 저장의 공식 파트너 독점: 계약 중에는 같은 업종 다른 기업이 제안하지 않고, 남아 있던 충돌 제안은 자동 계약하지 않으며 수락하면 파트너 계약이 해지된다',()=>{ sponsorSeason1213(); const S=G.spon, y=sponSeason(); S.off=[]; for(const k of Object.keys(S.c))delete S.c[k];
   S.c.p_beer={co:'금빛보리맥주',ind:'맥주',amt:300,ps:30,champ:60,img:false,y0:y,until:y+1,first:1,id:S.nid++,v2:1};
@@ -26354,8 +26371,17 @@ T('[스폰서1213] 옛 저장 정리는 난수 없이 반복해도 같고, 부�
   const S={c:{},off:[],hist:[],nid:1}; sponV2Inherit(S,tid); ok(Object.keys(S.c).length===Object.keys(SPON2_OLD).length&&Object.entries(S.c).every(([k,c])=>!SPON_SLOT[k]&&c.co===G.sponAI[tid].c[k].co&&c.until>=y),'inherit'); });
 T('[12-14 스폰서] 사용자·AI 새 제안과 새 계약은 예전 자리에만 생기고, 제안은 자리마다 1~2건에 메일은 자리별 한 줄',()=>{ sponsorSeason1213(); const S=G.spon;
   ok(S.off.length>0&&S.off.every(o=>SPON_SLOT[o.slot]),'user offer on a retired slot '+S.off.map(o=>o.slot)); ok(Object.keys(S.c).every(k=>SPON_SLOT[k]),'user contract on a retired slot '+Object.keys(S.c));
-  for(const k of sponKeys())ok(S.off.filter(o=>o.slot===k).length<=2,'more than 2 offers for '+k);
-  const m=(G.mail||[]).filter(x=>String(x.subj).startsWith('스폰서 제안')); ok(m.length>0&&m.every(x=>String(x.body).split('\\n\\n')[0].split('\\n').length<=sponKeys().length),'offer mail not one line per slot');
+  const batch=sponNovember1214(S), groups=[...new Set(batch.map(o=>o.slot))];
+  const m=G.mail.filter(x=>x.day===KD(11,10)&&x.subj==='스폰서 제안 '+batch.length+'건');
+  ok(m.length===1,'one Nov 10 sponsor mail with the exact batch count');
+  const lines=String(m[0].body).split('\\n\\n')[0].split('\\n');
+  ok(lines.length===groups.length&&groups.length<=sponKeys().length,'offer mail not one line per slot');
+  for(const k of groups){
+    const offers=batch.filter(o=>o.slot===k);
+    ok(offers.length>=1&&offers.length<=2,'expected one or two new offers for '+k);
+    const best=sponOffBest(offers);
+    ok(lines.filter(line=>line.startsWith(sponDef(k).l+' '+offers.length+'건 · 최고 '+best.co+'(')).length===1,'wrong best offer or count for '+k);
+  }
   for(const t of G.teams){ if(t.id===G.user)continue; const B=G.sponAI[t.id]; ok(B&&Object.keys(B.c).length>0&&Object.keys(B.c).every(k=>SPON_SLOT[k]&&!SPON_SLOT[k].indie),'AI book slot '+t.id+' '+Object.keys(B.c)); ok(Object.values(B.c).every(c=>!c.img&&!c.loc),'AI image/local clause '+t.id); } });
 T('[12-14 스폰서] 같은 자리라도 여러 해에 걸쳐 다른 기업이 온다(AI 장부·사용자 제안)',()=>{ sponsorSeason1213(); const y0=sponSeason(), tid=G.teams.find(t=>t.id!==G.user).id; const sl=new Set(), all=new Set(), inds=new Set();
   for(let y=y0;y<y0+15;y++){ sponAiRoll(tid,y,true); const B=G.sponAI[tid]; ok(B.c.sleeve&&B.c.sleeve.s0<=y&&B.c.sleeve.until>=y,'sleeve empty '+y); sl.add(B.c.sleeve.co); for(const k of SPON_AI_KEYS){ all.add(B.c[k].co); inds.add(B.c[k].ind); } }
