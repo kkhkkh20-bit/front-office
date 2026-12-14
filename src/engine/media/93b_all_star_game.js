@@ -43,7 +43,7 @@ function asgPlayGame(A){ if(!A||A.game)return A&&A.game; const y=A.y, d=Math.max
   if(!g)return null;
   const box=psBoxOf(g); box.h.side='나눔'; box.a.side='드림'; for(const k of ['h','a']){ for(const r of box[k].bat)r.t=(G.players[r.id]||{}).team; for(const r of box[k].pit)r.t=(G.players[r.id]||{}).team; }
   const win=g.score.h>g.score.a?'h':g.score.a>g.score.h?'a':null, m=psGameMvpBox(box,win), who=m&&G.players[m.id];
-  A.game={day:d,hs:g.score.h,as:g.score.a,inn:g.inn,line:g.line,win:win?(win==='h'?'나눔':'드림'):null,mvp:m?{id:m.id,n:m.n,t:who?who.team:null,line:m.line,side:m.t==='asg:나눔'?'나눔':'드림'}:null,box,...(rec?{rec}:{})};
+  A.game={...(A.lg?{lg:A.lg}:{}),day:d,hs:g.score.h,as:g.score.a,inn:g.inn,line:g.line,win:win?(win==='h'?'나눔':'드림'):null,mvp:m?{id:m.id,n:m.n,t:who?who.team:null,line:m.line,side:m.t==='asg:나눔'?'나눔':'드림'}:null,box,...(rec?{rec}:{})};
   for(const k of Object.keys(G.allStars||{}))if(+k!==y&&G.allStars[k].game){ delete G.allStars[k].game.box; delete G.allStars[k].game.rec; } /* 박스스코어는 올해 것만 보관 */
   return A.game; }
 /* 홈런 더비: v2(93c_all_star_derby) 8명 대진표. 옛 저장의 4명 결과(v1)는 그대로 둔다 */
@@ -67,7 +67,7 @@ function asgEvent(A){if(A?.evDone&&A.game&&A.hrd)return true;if(!A||!asgRetryDue
   try{H=asgDerby(A);}catch(e){console.error(e);}try{gm=asgPlayGame(A);}catch(e){console.error(e);}A.played=!!A.game;
   withRng(asgSeed(y,'news'),()=>{
     if(H){const w=H.L.find(x=>x[0]===H.w),title=`${y} 홈런 더비 우승 ${w[1]}`;try{hrdAward(A);}catch(e){console.error(e);}try{asgPublish(A,'derby',title,()=>news('선수',title,hrdNewsBody(H),w[2]===G.user&&!G.unemp?1:0,{ref:w[0],act:{l:'올스타 화면',a:'leagueEvents',v:String(y)}}));}catch(e){console.error(e);}}
-    if(gm){const m=gm.mvp,title=`${y} 올스타전: 나눔 ${gm.hs} : ${gm.as} 드림${gm.win?` · ${gm.win} 승리`:' · 무승부'}`;try{asgPublish(A,'game',title,()=>news('경기',title,`${m?`올스타전 MVP는 ${m.side} ${m.n}(${tshort(m.t)}) · ${m.line}.`:''} 올스타전 기록은 정규시즌 기록에 넣지 않습니다.`,m&&m.t===G.user&&!G.unemp?1:0,{ref:m?m.id:null,act:{l:'올스타전 결과',a:'leagueEvents',v:String(y)}}));}catch(e){console.error(e);}}
+    if(gm){const m=gm.mvp,title=`${y} 올스타전: ${asgGN(gm,'나눔')} ${gm.hs} : ${gm.as} ${asgGN(gm,'드림')}${gm.win?` · ${asgGN(gm,gm.win)} 승리`:' · 무승부'}`;try{asgPublish(A,'game',title,()=>news('경기',title,`${m?`올스타전 MVP는 ${m.side} ${m.n}(${tshort(m.t)}) · ${m.line}.`:''} 올스타전 기록은 정규시즌 기록에 넣지 않습니다.`,m&&m.t===G.user&&!G.unemp?1:0,{ref:m?m.id:null,act:{l:'올스타전 결과',a:'leagueEvents',v:String(y)}}));}catch(e){console.error(e);}}
     if(!H||!gm){const resume=Object.keys(G.cal.sched).map(Number).filter(d=>d>(A.event??G.cal.asg)+1).sort((a,b)=>a-b)[0],body=`${y} 올스타전은 출전 명단과 경기 처리를 기다리고 있습니다.${resume?' '+dmd(resume)+(resume>G.day?'부터 정규시즌 일정이 재개됩니다.':'에 정규시즌 일정이 재개됐습니다.'):''}`;try{asgPublish(A,'pending',body,()=>note('일정',body),'mail');}catch(e){console.error(e);}}
     if(H&&gm&&A.eventNews?.derby&&A.eventNews?.game){const resume=Object.keys(G.cal.sched).map(Number).filter(d=>d>(A.event??G.cal.asg)+1).sort((a,b)=>a-b)[0],body=`${y} 나눔·드림 올스타 행사가 열렸습니다.${resume?' '+dmd(resume)+(resume>G.day?'부터 정규시즌 일정이 재개됩니다.':'에 정규시즌 일정이 재개됐습니다.'):''}`;try{asgPublish(A,'note',body,()=>asgNoteMail(A,body),'mail');}catch(e){console.error(e);}}
   });if(H&&gm&&A.eventNews?.derby&&A.eventNews?.game&&A.eventNews?.note)A.evDone=1;return !!A.evDone;}
@@ -90,6 +90,7 @@ function awardHistoryYears(){ const ys=new Set([...Object.keys(G.awards||{}),...
 function awardHistoryRows(hidden=typeof spoilG==='function'?spoilG():null){ const ys=awardHistoryYears(); const W=x=>x?{id:x.id,name:x.name??x.n,t:x.t}:null;
   return [...ys].sort((a,b)=>b-a).map(y=>{ const A=(G.awards||{})[y], S=(G.allStars||{})[y]; const o={y};
     if(A&&awShown(A,'mvp')){ o.mvp=W(A.mvp); o.roy=W(A.roy); } if(A&&awShown(A,'gg'))o.gg=['P','C','1B','2B','3B','SS','OF0','OF1','OF2','DH'].filter(k=>A.gg&&A.gg[k]).map(k=>({k,...W(A.gg[k])}));
+    if(A&&A.L1){ o.lgN=A.lgN; o.L1={}; if(awShown(A,'mvp')){ o.L1.mvp=W(A.L1.mvp); o.L1.roy=W(A.L1.roy); } if(awShown(A,'gg'))o.L1.gg=['P','C','1B','2B','3B','SS','OF0','OF1','OF2','DH'].filter(k=>A.L1.gg&&A.L1.gg[k]).map(k=>({k,...W(A.L1.gg[k])})); } /* stage 3: second league */
     const s=awardPsPublic(y,hidden).s; o.ps=Object.keys(s).length?Object.fromEntries(Object.entries(s).map(([k,v])=>[k,{id:v.id,name:v.n,t:v.t}])):null;
     if(S){ o.as={n:Object.values(S.teams||{}).flat().length,st:Object.fromEntries(ASG_SIDES.map(sd=>[sd,(S.teams[sd]||[]).filter(x=>x.starter).map(x=>({id:x.id,name:x.name,t:x.t,slot:x.slot}))])),game:S.game?{hs:S.game.hs,as:S.game.as,win:S.game.win,mvp:S.game.mvp}:null,hrd:S.hrd?S.hrd.L.find(x=>x[0]===S.hrd.w):null}; }
     return o; }); }

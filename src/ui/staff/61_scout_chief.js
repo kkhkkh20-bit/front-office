@@ -64,6 +64,15 @@ function scDraftStage(a,args){
   scDraft=changed?{...d,ops,preview:p}:null;
   UI.scSel=null;render();
 }
+/* Commit the pending batch. Returns false (and toasts) when it cannot be applied. */
+function scDraftCommit(){const d=scDraftCurrent();if(!d)return true;const p=scDraftPreview(d.ops);if(p.err){toast(p.err);return false;}
+    // Merge only fields changed by the existing setters. Save once after the whole batch.
+    for(const k of new Set([...Object.keys(G),...Object.keys(p.copy)])){if(!(k in p.copy))delete G[k];else if(JSON.stringify(p.copy[k])!==JSON.stringify(G[k]))G[k]=p.copy[k];}
+  scDraft=null;save();toast('스카우트 변경을 확정했습니다.');return true;}
+/* Cafe 12-14: OK on leave used to DISCARD the batch, so a 3->0 network change silently vanished. Now OK = commit and go, Cancel = stay. */
+function scDraftLeaveOk(){const d=scDraftCurrent();if(!d)return true;
+  if(!window.confirm(`확정하지 않은 스카우트 변경 ${d.ops.length}건이 있습니다.\n\n확인: 확정하고 이동\n취소: 이 화면에 머물기 (버리려면 '되돌리기')`))return false;
+  return scDraftCommit();}
 function scDraftBar(){
   const d=scDraftCurrent();if(!d)return '';
   const names={scMove:'배치',sbMove:'지역 배치',sbRole:'역할',sbWhere:'담당',sbFinal:'배치',scHomeAuto:'고향 우선 배치',scoutPlanGo:'팀장 제안',scoutAuto:'팀장 위임',scgdSet:'국내 목표',setIntl:'정보망 단계',intlFocus:'해외 목표'};
@@ -77,11 +86,7 @@ function scDraftBar(){
 }
 Object.assign(A,{
   scDraftUndo(){scDraft=null;render();},
-  scDraftApply(){const d=scDraftCurrent();if(!d)return;const p=scDraftPreview(d.ops);if(p.err){toast(p.err);return;}
-    // Merge only fields changed by the existing setters. Save once after the whole batch.
-    for(const k of new Set([...Object.keys(G),...Object.keys(p.copy)])){if(!(k in p.copy))delete G[k];else if(JSON.stringify(p.copy[k])!==JSON.stringify(G[k]))G[k]=p.copy[k];}
-    scDraft=null;save();render();toast('스카우트 변경을 확정했습니다.');
-  }
+  scDraftApply(){if(scDraftCommit())render();}
 });
 // Capture before the shared action dispatcher so all entry points use one pending batch.
 window.addEventListener('click',e=>{
@@ -96,7 +101,7 @@ window.addEventListener('click',e=>{
     else scDraftStage(a,[el.dataset.v||'']);return;
   }
   if(scDraftCurrent()&&!['scSel','sbHi','scDraftApply','scDraftUndo'].includes(a)&&!['SELECT','INPUT'].includes(el.tagName)){
-    if(!window.confirm('변경을 버릴까요?')){e.preventDefault();e.stopImmediatePropagation();return;}scDraft=null;
+    if(!scDraftLeaveOk()){e.preventDefault();e.stopImmediatePropagation();render();return;}
   }
 },true);
 window.addEventListener('change',e=>{
@@ -114,7 +119,7 @@ function scDraftView(fn){
   try{G=d.preview.copy;scDraftViewing=true;return withRng(rngHash('scoutDraftView',G.year,G.day),fn);}
   finally{G=live;scDraftViewing=false;}
 }
-function scDraftLeave(){if(!scDraftCurrent())return true;if(!window.confirm('변경을 버릴까요?'))return false;scDraft=null;return true;}
+function scDraftLeave(){return scDraftLeaveOk();}
 for(const name of ['go','tab','itab','inbox','fmBack','fmForward','adv']){
   const run=A[name];if(run)A[name]=function(...args){if(scDraftLeave())return run.apply(this,args);};
 }

@@ -1,6 +1,6 @@
 /* The calendar may supply {name,teams,places} for each postseason pool.
    Today's domestic calendar uses one pool. Keep local rank separate from the national bracket's row indices. */
-function regularTiePlan(order, groups=G.cal.postseasonGroups?.length?G.cal.postseasonGroups:[{teams:order.map(o=>o.tid),places:regularPlayoffPlaces(order.length)}]){
+function regularTiePlan(order, groups=(typeof lg2TieGroups==='function'&&lg2TieGroups())||(G.cal.postseasonGroups?.length?G.cal.postseasonGroups:[{teams:order.map(o=>o.tid),places:regularPlayoffPlaces(order.length)}])){
   const indices=new Map(order.map((o,i)=>[o.tid,i])), out=[];
   for(const group of groups){
     const ids=new Set(group.teams), rows=order.filter(o=>ids.has(o.tid));
@@ -102,6 +102,7 @@ function regularTieFinish(P,day,s,g,ownRec){
   updateLg(P.y);
   warFreeze(P.y);
   G.sea.fanRegular=fanAttendanceRows();
+  if(P.lg2Pend){ teamMeetingReview(P.y,P.order); psLg2Start(P.order,P,day); return; } /* two leagues: the climax series start once each league's ties are played */
   P.upg=P.seeds.slice();
   teamMeetingReview(P.y,P.order);
   histManagerFinish(G.teams.filter(t=>!P.seeds.includes(t.id)).map(t=>t.id),day,P.y);

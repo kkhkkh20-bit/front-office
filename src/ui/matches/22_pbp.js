@@ -23,11 +23,18 @@ function replayFinalState(g,state){
   }
   return {...state,sa:g.as,sh:g.hs,half,outs:half===state.half?state.outs:0,bases:[0,0,0]};
 }
+// On a scoring passed ball or wild pitch r[6] is the new score. r[7]
+// and r[8] are the responsible pitcher and the earned-run correction.
+function pbpRunnerScore(x){
+  if(x?.[1]!=='SB'||!['WP','PB'].includes(x[5])||!Array.isArray(x[6]))return null;
+  const [sa,sh]=x[6];
+  return Number.isInteger(sa)&&Number.isInteger(sh)?{sa,sh}:null;
+}
 function pbpState(g,k){ // k번째 기록까지 반영한 상태
   const L=g.pbp; let sa=0,sh=0,outs=0,bases=[0,0,0],cur={h:null,a:null}; let half=0;
   for(let i=0;i<=k&&i<L.length;i++){ const x=L[i]; if(x[0]!==half){ half=x[0]; outs=0; bases=[0,0,0]; }
     if(x[1]==='PC'){ bases=pbpRunnerChanges(g,i,half,bases); cur[x[0]%2?'a':'h']=x[2]; continue; }
-    if(x[1]==='SB'||x[1]==='CS'){ outs=x[3]; bases=x[4]; continue; }
+    if(x[1]==='SB'||x[1]==='CS'){ outs=x[3]; bases=x[4]; const run=pbpRunnerScore(x);if(run){sa=run.sa;sh=run.sh;} continue; }
     outs=x[4]; bases=x[5]; sa=x[7]; sh=x[8]; cur[x[0]%2?'a':'h']=x[2]; }
   if(outs>=3)bases=[0,0,0];
   return {sa,sh,outs,bases,half,cur}; }
@@ -35,8 +42,11 @@ function pbpState(g,k){ // k번째 기록까지 반영한 상태
 function pNmAny(id,g){ const B=g&&g.box; if(B)for(const s of ['h','a'])for(const k of ['bat','pit']){ const x=((B[s]||{})[k]||[]).find(r=>r.id===id); if(x&&x.n)return x.n; } /* 경기를 주면 그 경기 당시 이름 먼저: 개명해도 옛 경기 해설이 필드 카드와 같게(검수 11-09zu) */ const p=G.players[id]; if(p)return p.name; const a=G.arch&&G.arch[id]; if(a&&a.name)return a.name; return '?'; }
 function pbpText(x,g){ const nm=id=>pNmAny(id,g);
   if(x[1]==='PC')return `투수 교체: ${nm(x[2])}`;
+  if(x[1]==='SB'&&x[24]?.trap&&x[24].error==='rundown')return nm(x[2])+' 협살 중 송구 실책 · '+x[24].base+'루 진루';
+  if(x[1]==='CS'&&x[24]?.trap)return nm(x[2])+(x[5]==='PK'?' 견제 후':' 도루 시도 후')+' 협살 아웃';
+  if(pbpRunnerScore(x))return nm(x[2])+' '+RUNK[x[5]]+' · 홈인';
   if(runTag(x))return `${nm(x[2])} ${RUNK[x[5]]}${(x[5]==='PK'?' · 아웃':' · 한 베이스 진루')}`; if(x[1]==='SB')return `${nm(x[2])} 도루 성공`; if(x[1]==='CS')return `${nm(x[2])} 도루 실패`;
-  return `${nm(x[1])} ${x[3]==='OUT'?paK(x)[0]:OUTK[x[3]]||x[3]}${x[6]?` · ${x[6]}점`:''}${(x[14]||[]).map(m=>` · ${nm(m.id)} ${m.to===4?'홈':m.to+'루'} ${m.result==='out'?'아웃':'진루'}`).join('')}`; }
+  return `${nm(x[1])} ${x[3]==='OUT'?paK(x)[0]:OUTK[x[3]]||x[3]}${x[6]?` · ${x[6]}점`:''}${(x[14]||[]).map(m=>` · ${nm(m.id)} ${x[24]?.relay?.trap&&x[24].relay.id===m.id?'2·3루 사이 협살 아웃':(m.to===4?'홈':m.to+'루')+' '+(m.result==='out'?'아웃':'진루')}`).join('')}`; }
 function pbpView(gi){
   const g=G.games[gi]; if(!g||!g.pbp||!g.pbp.length)return '<p class="small muted">이 경기는 중계 기록이 없습니다(최근 8경기만 보관).</p>';
   const L=g.pbp; let k=UI.pbp&&UI.pbp.g===gi?UI.pbp.k:0; k=clamp(k,0,L.length-1);
@@ -111,7 +121,7 @@ function truckArt(x){ const t=team(x.tid)||{}; const col=t.c1||t.color||'#c0392b
     return `<figure class="trk2"><img src="${T[sc]}" alt="${esc(x.where||'')} 팬 트럭 시위" loading="lazy"><div class="trk2-led" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%"><div class="trk2-run">${esc(x.line)}</div></div><figcaption>${esc(x.where||'')} · 팬 모금 LED 전광판 트럭${x.sev===3?' · 나흘째':''}</figcaption></figure>`; } }
   return `<figure class="trk"><div class="trk-sky"></div><div class="trk-bld"><span>${esc(x.where||'')}</span></div><div class="trk-body" style="--tc:${col}"><div class="trk-led"><div class="trk-run">${esc(x.line)}&nbsp;&nbsp;&nbsp;&nbsp;${esc(x.line)}&nbsp;&nbsp;&nbsp;&nbsp;</div></div><div class="trk-cab"><i></i></div><b class="trk-w w1"></b><b class="trk-w w2"></b><b class="trk-w w3"></b></div><figcaption>팬 모금 LED 전광판 트럭${x.sev===3?' · 나흘째':''}</figcaption></figure>`; }
 function newsItem(n,full){ const nw=(n.id||0)>newsSeen(); const p=n.ref!=null?G.players[n.ref]:null;
-  return `<div class="news ${n.v>=2?'pos':n.v<=-2?'neg':''}${full?'':' sm'}${p?' wf':''}"${p?pAttr(p.id):pAttr(n.ref)}>${p?avImg(p):''}<div><span class="small muted">${nw?'<i class="nwdot"></i>':''}${n.k?`<span class="pill tag ${NKC[n.k]||''}" data-a="nk" data-v="${esc(n.k)}">${esc(n.k)}</span> `:''}${esc(n.o)}${n.by?` ${esc(n.by)} 기자`:''} · ${dsh(n.d)}</span><b>${ovNewsBadges(n)}${lk(n.t)}</b>${n.img&&n.img.k==='truck'?truckArt(n.img):''}${n.b?`<p class="small">${lk(n.b)}</p>`:''}${n.act&&full?`<button class="btn small news-act" data-a="${esc(n.act.a)}" data-v="${esc(n.act.v)}">${esc(n.act.l)}</button>`:''}${full?(()=>{ const C=newsComments(n); const o=(UI.nco||{})[n.id]; return `<button class="ncm-b" data-a="nco" data-v="${n.id}">댓글 ${C.length}${o?' 접기':''}</button>${o?`<div class="fcms">${C.map(cmtRow).join('')}</div>`:C[0]?`<p class="ncm1"><b>${esc(C[0].nick)}</b> ${lk(C[0].t)}</p>`:''}`; })():''}</div></div>`; }
+  return `<div class="news ${n.v>=2?'pos':n.v<=-2?'neg':''}${full?'':' sm'}${p?' wf':''}"${p?pAttr(p.id):pAttr(n.ref)}>${p?avImg(p):''}<div><span class="small muted">${nw?'<i class="nwdot"></i>':''}${n.k?`<span class="pill tag ${NKC[n.k]||''}" data-a="nk" data-v="${esc(n.k)}">${esc(n.k)}</span> `:''}${esc(n.o)}${n.by?` ${esc(n.by)} 기자`:''} · ${dsh(n.d)}</span><b>${ovNewsBadges(n)}${lk(n.t)}</b>${n.img&&n.img.k==='truck'?truckArt(n.img):''}${n.b?`<p class="small">${lk(n.b)}</p>`:''}${n.act&&full?`<button class="btn small news-act" data-a="${esc(n.act.a)}" data-v="${esc(n.act.v)}">${esc(n.act.l)}</button>`:''}${full?(()=>{ const C=newsComments(n); const o=(UI.nco||{})[n.id]; return `<button class="ncm-b" data-a="nco" data-v="${n.id}">댓글 ${C.length}${o?' 접기':''}</button>${o?`<div class="fcms">${fanCommentsHTML(C)}</div>`:C[0]?`<p class="ncm1"><b>${esc(C[0].nick)}</b> ${lk(C[0].t)}</p>`:''}`; })():''}</div></div>`; }
 
 /* 연도별 시즌 요약 */
 function seasonSummary(raw){ /* raw: 표만(PC 역사 칸) */

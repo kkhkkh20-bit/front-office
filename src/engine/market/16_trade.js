@@ -26,7 +26,7 @@ function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)ret
    그래서 AI는 남의 유망주를 실제보다 좋게 보고 주전을 내주는 일은 없고(공략 방지), 숨은 재능이나 저평가된 유망주는 놓칠 수 있다 */
 function potSeenIn(t,p){ return Math.min(0,potSeenD(t,p)); }
 function aiVal(t,p){
-  const ps=pvShift(p); /* 같은 능력이면 유격·포수·2루가 귀하다 */ const o=ovr(p)+ps+hn('o'+t.id,p.id)*3+seenDelta(t,p), pt=p.pot+ps+potSeenIn(t,p); /* 예전: 자기 선수까지 모두 ±5 오차 */
+  const ps=pvShift(p); /* 같은 능력이면 유격·포수·2루가 귀하다 */ const o=ovr(p)+ps+hn('o'+t.id,p.id)*3+seenDelta(t,p), pt=potAI(p)+ps+potSeenIn(t,p); /* 예전: 자기 선수까지 모두 ±5 오차 */ /* potAI: same age rule as every potential read (cafe 12-13 pot-est) */
   const gw=aiGrowOn()?.4+.4*aiGrowW(t):t.mode==='rebuild'?.75:.5, /* owner 12-05: by club situation (contender .54, middle .64, rebuilding .76-.8); old .5/.75 while the world is built */ gf=aiGrowOn()?aiGrowF(p.age,aiGrowEnd(t,p)):p.age<=25?1:0; let eff=gf>0?o+Math.max(0,pt-o)*gw*gf:p.age>=32?o-(p.age-31)*1.3:o;
   let v=Math.pow(Math.max(0,eff-36),1.7)/10;
   v-=(p.sal/100)*(t.owner==='profit'?.45:.3)*(p.faC?Math.max(1,p.yrs)*.6:.6);
@@ -50,7 +50,7 @@ function seasonWorth(o){ return Math.pow(Math.max(0,o-40),1.6)/6; }
    Off while the world is built and before the first processed day (G.aiTruth), so the start world equals main. No RNG. */
 function aiGrowOn(){ return !WORLD_BUILD&&!!(G&&G.aiTruth); }
 function aiGrowEnd(t,p){ const own=p&&(t?p.team===t.id:true); return ((own&&DT[p.dt])||DT.norm).grow; }
-function aiGrowing(t,p){ const E=aiGrowEnd(t,p); return p.pot-ovr(p)>=6&&p.age<=E&&aiGrowF(p.age,E)>0; } /* a club's own player who still has real room to grow */
+function aiGrowing(t,p){ const E=aiGrowEnd(t,p); return potAI(p)-ovr(p)>=6&&p.age<=E&&aiGrowF(p.age,E)>0; } /* a club's own player who still has real room to grow */
 /* Owner 12-05 (AI prospects): how much a club cares about a young player's growth, by its situation. Rebuilding / youth-collecting clubs
    most, contenders least (but never zero); a prospect-minded GM or a youth-minded manager adds a little. Same rule for every AI club, no RNG. */
 function aiGrowW(t){ if(!t)return .6; const pl=planOf(t), hot=pl==='win'&&(t.allIn===sponSeason()||despOf(t)>=.5); let w=pl==='build'?1:pl==='tight'?.55:pl==='next'?.6:pl==='star'?.5:pl==='win'?(hot?.25:.35):t.mode==='rebuild'?.9:t.mode==='contend'?.4:.6;
@@ -60,7 +60,7 @@ function aiGrowW(t){ if(!t)return .6; const pl=planOf(t), hot=pl==='win'&&(t.all
 function prosTail(p,dp,HL){ if(!aiGrowOn()||!p||p.foreign||p.age>24)return 0; if((p.pot||0)+(dp||0)-ovr(p)<6)return 0; return clamp(28-(p.age+HL)+1,0,5); }
 function aiGrowF(age,E){ return age<=25?1:clamp((E-age+.5)/3.5,0,1); } /* share of the youth potential weight: unchanged (1) through 25, then fades to 0 after E */
 function projO(p,i,dp,E){ const o=ovr(p)+pvShift(p)+(i===0?condOf(p)*.3:0); const per=period(); const k=i+(per==='off'||per==='post'?1:0); if(k<=0)return o;
-  if(E!=null&&p.age+k>26&&p.age<E){ const g=Math.max(0,p.pot+(dp||0)-ovr(p)), D=Math.max(1.5,(p.age<=25?26:E)-p.age+1.5); return o+g*Math.min(1,Math.min(k,E-p.age+1)/D)-Math.max(0,Math.min(k,p.age+k-30))*1.3; } /* growth no longer stops at 26: up to 25 the curve below is kept and simply reaches its end; from 26 even growth to E, then the 31+ decline */
+  if(E!=null&&p.age+k>26&&p.age<E){ const g=Math.max(0,potAI(p)+(dp||0)-ovr(p)), D=Math.max(1.5,(p.age<=25?26:E)-p.age+1.5); return o+g*Math.min(1,Math.min(k,E-p.age+1)/D)-Math.max(0,Math.min(k,p.age+k-30))*1.3; } /* growth no longer stops at 26: up to 25 the curve below is kept and simply reaches its end; from 26 even growth to E, then the 31+ decline */
   if(p.age+k<=26){ const g=Math.max(0,p.pot+(dp||0)-ovr(p)); /* dp: 보는 구단의 잠재력 추정 오차(potSeenD) */ return o+g*Math.min(1,k/Math.max(1.5,26-p.age+1.5)); } /* 성장 곡선(04_growth)과 같게: 정점(26세)까지 남은 해에 고르게 큰다 */
   const old=Math.max(0,Math.min(k,p.age+k-30)); /* 앞으로 31세 이상으로 보낼 해 수 */ return o-old*1.3; }
 function ctrlYears(p){ if(p.foreign)return 1; if(p.faC||p.ext)return faRqHold(p)?Math.max(1,p.yrs||1,clamp(faLeft(p),1,6)):Math.max(1,p.yrs||1); /* owner 12-04: a short FA deal ending before re-qualification keeps the club's reserve control until then */ /* 비FA 다년계약(ext)도 계약 연수로(커뮤니티 11-13: 다년계약한 선수가 코치진 보고에 FA로 나옴) */ if(p.extNext)return 1+p.extNext.years; return clamp(faLeft(p),1,6); } /* 보유 가능 기간: 선수 계약 설명(ctText)과 같은 FA 시점 */
@@ -196,7 +196,7 @@ function tval0(t,p,dir){ if(!p)return 0; const P=tvalPre(t,p,dir), c=P.c, sd=P.s
   return v; }
 function stackIn(vals){ const pos=vals.filter(x=>x>0).sort((a,b)=>b-a), neg=vals.filter(x=>x<=0); const w=[1,.62,.42,.3,.25]; return sum(pos.map((x,i)=>x*(w[i]??.25)))+sum(neg); }
 function tradeNeed(t,outVal,relOv){ const tr=gmTrait(t.id); const ab=gmAbOf(t.id); const rel=relOv??t.rel; /* relOv: AI끼리 거래는 두 단장 사이 친분(84b_person_rels) */ let n=.9+Math.max(0,outVal)*.075-(rel-50)/30*(tr==='loyal'?2:1) /* 친분 계수 절반(공략 방지) */+(ab?(ab.neg-60)/30:0); /* 협상력이 높을수록 더 받아 내려 한다 */ if(tr==='hard')n=n*1.35+.8; if(tr==='gambler')n-=.5; if(tr==='loyal'&&rel>=70)n-=1; return n; } /* 같은 친분은 우리·AI 모두 같은 요구치에 반영하며 최소 마진은 공통 최종 판정에서 적용한다. */
-function trueVal(p){ const o=ovr(p); const gf=aiGrowOn()?aiGrowF(p.age,aiGrowEnd(null,p)):p.age<=25?1:0; const eff=gf>0?o+Math.max(0,p.pot-o)*.6*gf:p.age>=32?o-(p.age-31)*1.3:o; return Math.pow(Math.max(0,eff-36),1.7)/10-(p.sal/100)*.35; }
+function trueVal(p){ const o=ovr(p); const gf=aiGrowOn()?aiGrowF(p.age,aiGrowEnd(null,p)):p.age<=25?1:0; const eff=gf>0?o+Math.max(0,potAI(p)-o)*.6*gf:p.age>=32?o-(p.age-31)*1.3:o; return Math.pow(Math.max(0,eff-36),1.7)/10-(p.sal/100)*.35; }
 /* 한국시리즈가 끝나고 결산 전(이틀)에는 끝난 시즌 장부가 바뀌지 않게 막는다 */
 function preSettle(){ return !!(G.ps&&G.ps.done&&G.ps.finDay!=null&&G.day<G.ps.finDay&&!(G.last&&G.last.y>=G.year)); }
 function tradeOpen(){ const per=period(); if(per==='post'||preSettle())return false; if(per==='season')return G.day<=tradeDL(); return true; }

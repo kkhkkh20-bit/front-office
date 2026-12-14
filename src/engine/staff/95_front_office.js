@@ -40,9 +40,16 @@ function frtObPerson(ob){ const P=ob.pers||{}; let tm=''; try{ tm=tshort(ob.team
 function frtAll(){ const S=G.frt; if(!S)return []; const L=[]; for(const tid in S.t){ const X=S.t[tid]; for(const d of FRT_K){ const s=X&&X[d]; if(s){ if(s.h)L.push(s.h); if(s.s)L.push(s.s); } } } return L; }
 function frtWhere(id){ const S=G.frt; if(!S)return null; for(const tid in S.t){ const X=S.t[tid]; for(const d of FRT_K)for(const r of ['h','s'])if(X&&X[d]&&X[d][r]&&X[d][r].id===id)return {tid:+tid,d,r}; } return null; }
 function frtHist(c,tid,a,x){ (c.hist=c.hist||[]).push({y:G.year,d:G.day,t:tid,a,...(x?{x}:{})}); if(c.hist.length>20)c.hist.shift(); }
+/* A short reason for the OB list. The candidate pool and a direct invitation must agree before any club or fan state changes. */
+function frtObWhy(o,seated){
+  if(seated?seated.has(o.id):frtAll().some(c=>c.ob===o.id))return '부서 재직 중';
+  if(o.age>=FRT_RET-1||o.age<28)return '나이 제한';
+  if(G.year<(o.readyY??0))return '활동 대기 중';
+  return '';
+}
 /* OBs this club can staff: its own front OBs (AI and auto rule), plus free front-path OBs for a manual hire */
 function frtObCands(tid,manual){ let L=[]; try{ const seated=new Set(frtAll().map(c=>c.ob).filter(x=>x!=null));
-    L=(G.ob||[]).filter(o=>{ if(seated.has(o.id)||o.age>=FRT_RET-1||o.age<28||G.year<(o.readyY??0))return false; const w=obWhere(o);
+    L=(G.ob||[]).filter(o=>{ if(frtObWhy(o,seated))return false; const w=obWhere(o);
       if(w.k==='front')return w.tid===tid; return !!manual&&w.k==='free'&&(o.path==='front'||frtObApt(o)>=60); }); }catch(e){ return []; }
   return L.map(frtObPerson); }
 /* ---- store ---- */

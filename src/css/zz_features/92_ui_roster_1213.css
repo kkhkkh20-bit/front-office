@@ -42,6 +42,18 @@
 :is(#app,#sheet) .rt-slot .rt-empty span{position:sticky;left:var(--space-3);display:inline-block;line-height:var(--h-touch);color:var(--muted)}
 #app .roster-list .rt-sort{padding:var(--space-1) var(--space-2)}
 
+/* The classic desktop view uses the same columns and rating scale. */
+@media(min-width:1100px){
+ #app table.rt-slot.rt-classic{
+   --rt-row:calc(var(--h-person-row) + var(--space-2));--rt-face:calc(var(--face-sm) + var(--space-1));
+   --fs-body:var(--fs-attribute);--fs-ctl:var(--ui-body);--h-tag:var(--face-xs);
+ }
+ #app table.rt-classic .rt-section>th>span{
+   display:inline-flex;align-items:baseline;gap:var(--space-2);white-space:nowrap;
+   position:sticky;left:var(--space-3);
+ }
+ #app table.rt-classic .rt-section small{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+}
 @media(max-width:699px){
  :is(#app,#sheet) table.rt-slot{--rt-slot-w:42px;--rt-name:80px}
 }
@@ -61,7 +73,7 @@
  }
  :is(#app,#sheet) .roster-list>.tw:has(.rt-slot){
    margin:0!important;padding:0!important;width:100%!important;min-height:0!important;max-width:100%!important;
-   flex:0 1 auto!important;height:auto!important;overflow:auto!important;overscroll-behavior:contain;
+   flex:0 1 auto!important;height:auto!important;overflow:auto!important;overscroll-behavior-y:contain;
    border:0!important;border-radius:0!important;scrollbar-width:thin;scrollbar-gutter:auto!important;
  }
  :is(#app,#sheet) .roster-list>.r2link{
@@ -78,13 +90,17 @@
    padding:0 3px!important;font-size:var(--fs-body)!important;line-height:var(--h-tag)!important;
    background-image:none!important;height:var(--rt-row)!important;min-height:0!important;
  }
- :is(#app,#sheet) table.rt-slot th{
+ :is(#app,#sheet) table.rt-slot thead th{
    position:sticky!important;top:0!important;z-index:6!important;background:var(--sf0)!important;
    height:calc(var(--rt-row) - var(--space-1))!important;color:var(--muted)!important;font-size:var(--fs-ctl)!important;font-weight:600!important;
  }
  :is(#app,#sheet) table.rt-slot th:is(.on,.sortable:hover){color:var(--ink)!important;background:var(--fr-open)!important}
  :is(#app,#sheet) table.rt-slot :is(th,td).rta-c{text-align:center!important}
  :is(#app,#sheet) table.rt-slot :is(th,td).rta-l{text-align:left!important}
+ #app table.rt-classic .rt-section th{
+   position:static!important;text-align:left!important;height:var(--h-bar)!important;
+   padding-inline:var(--space-3)!important;color:var(--ink)!important;background:var(--fr-head)!important;
+ }
  :is(#app,#sheet) table.rt-slot tbody tr.click{height:var(--rt-row)!important}
  :is(#app,#sheet) table.rt-slot tbody tr.click td{background:var(--panel)!important}
  :is(#app,#sheet) table.rt-slot tbody tr.click:nth-child(even) td{background:var(--panel2)!important}
@@ -146,9 +162,9 @@
  }
  :is(#app,#sheet) table.rt-slot .trait-preview[open] :is(summary,ul,li){white-space:normal!important;overflow-wrap:anywhere;word-break:keep-all}
  @media(min-width:1100px){
-   #app .roster-caption .roster-fbar select[data-list-action=rviewMode]{width:78px!important;min-width:0!important}
+   #app .roster-caption .roster-fbar select[data-list-action=rviewMode]{width:calc(4.5em + 36px)!important;min-width:0!important;flex:none}
    #app .roster-caption .roster-fbar select[data-list-action=rscope]{width:80px!important;min-width:0!important}
-   #app .roster-caption .roster-fbar select[data-list-action=rpos]{width:108px!important;min-width:0!important}
+   #app .roster-caption .roster-fbar select[data-list-action=rpos]{width:calc(6em + 42px)!important;min-width:0!important;flex:none}
  }
  @media(min-width:1100px),(min-height:600px) and (max-width:699px){
    #app .roster-page .ws-panels:has(.rt-slot){align-content:start!important;grid-template-rows:minmax(0,max-content)!important}
@@ -288,6 +304,7 @@
    }
    /* The former 44px square sat over the pitcher and scope buttons. Keep
       the extra vertical hit area bounded by the edges of this column. */
+   #app main.content .roster-list>.roster-actions>.sec .hi-i{margin-inline:0!important}
    #app main.content .roster-list>.roster-actions>.sec .hi-i::before{content:none!important}
    #app main.content .roster-list>.roster-actions>.sec .hi-i::after{
      width:100%!important;height:var(--h-ctl)!important;
@@ -317,3 +334,40 @@
 #app table.rt-slot tr.rpair-on>td{background:var(--info-bg)!important}
 #app table.rt-slot tr.rpair-on>.rtc-name{box-shadow:inset 3px 0 var(--info)}
 #app table.rt-slot tr.rpair-on .rt-player-name{color:var(--info)!important;font-weight:700}
+
+/* Two-line identity for the default phone list. Use the same semantic cells,
+   pinned columns, rating renderer, statuses and scrolling wrapper as on PC. */
+#app table.rt-slot.rt-phone{--rt-name:96px;--rt-row:var(--h-touch)}
+#app .rt-phone .rt-sorts{display:flex;justify-content:space-between;align-items:center;gap:var(--space-1)}
+#app .rt-phone th[aria-sort]::after{
+ content:"";display:inline-block;vertical-align:middle;margin-left:1px;
+ border-inline:3px solid transparent;border-top:5px solid currentColor;
+}
+#app .rt-phone th[aria-sort=ascending]::after{transform:rotate(180deg)}
+#app .rt-phone .rt-key{
+ appearance:none;background:none;border:0;border-radius:var(--r-sm);margin:0;padding:0;
+ min-height:var(--h-ctl);min-width:var(--h-ctl);font:inherit;color:inherit;white-space:nowrap;cursor:pointer;
+}
+#app .rt-phone .rt-key:is(:hover,:focus-visible,.on){color:var(--ink);background:var(--fr-open)}
+#app .rt-phone .rt-jersey,#app .rt-phone .rt-info{
+ display:block;line-height:var(--h-tag);font-weight:400;font-size:var(--fs-ctl);color:var(--muted);
+ font-variant-numeric:tabular-nums;
+}
+#app .rt-phone .rt-bio{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+#app .rt-phone .rt-player-name{font-weight:600}
+#app .rt-phone .rt-info{display:flex;gap:0 var(--space-1);flex-wrap:wrap}
+#app .rt-phone .rt-info .rt-pos{display:block}
+#app .rt-phone .rt-info>span{white-space:nowrap}
+#app table.rt-slot.rt-phone .rtc-st .stk{max-width:calc(2 * var(--h-tag) + 2px);flex-wrap:wrap}
+#app table.rt-slot.rt-phone .rtc-st .stc[data-status=inj]{
+ max-width:100%;white-space:normal;word-break:keep-all;line-height:1.3;padding:0 2px;height:auto;min-height:var(--h-tag);
+}
+@layer frame{
+ #app table.rt-slot.rt-phone .rtc-name .pn{width:var(--rt-name)!important;max-width:var(--rt-name)!important;overflow:visible!important}
+ #app table.rt-phone .rtc-name .rt-bio{flex:1;min-width:0}
+ #app main.content .roster-list table.rt-slot.rt-phone :is(th,td):is(.rtc-st,.rtc-name,.rtc-cur,.rtc-cond){padding-inline:2px!important}
+ #app table.rt-phone th{height:var(--h-bar)!important}
+ #app table.rt-phone :is(th,td).rtc-name{min-width:var(--rt-name)!important}
+ #app table.rt-phone tr.click :is(.rc,.p-state b){font-size:var(--fs-body)!important}
+ #app table.rt-phone tr.click .pst,#app table.rt-phone tr.click .pst-fill{font-size:var(--fs-ctl)!important}
+}

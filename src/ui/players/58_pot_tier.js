@@ -1,6 +1,8 @@
 /* 잠재력 표시: 숫자 대신 스카우트 등급 말 + 말풍선에 근거와 변수 */
-function potChip(rp,p){ if(!rp||rp.ofp==null)return '<span class="ptier q" title="담당 스카우트가 없어 잠재력을 판단할 수 없습니다">판단 불가</span>'; const T=potTierP(rp,p);
-  return `<span class="ptier t${T.n}" data-tip="${esc((p?potLine(p,rp):T.l)+'\n\n'+POT_HELP)}">${potStars(T.st)}</span>`; }
+// In roster comparison mode the entire rating cell selects the player.
+// Keep the description on hover without opening the tap hint over the row.
+function potChip(rp,p,picking=false){ if(!rp||rp.ofp==null)return '<span class="ptier q" title="담당 스카우트가 없어 잠재력을 판단할 수 없습니다">판단 불가</span>'; const T=potTierP(rp,p);
+  return `<span class="ptier t${T.n}" ${picking?'title':'data-tip'}="${esc((p?potLine(p,rp):T.l)+'\n\n'+POT_HELP)}">${potStars(T.st)}</span>`; }
 
 /* 잠재력 추정 범위(카페 12-06): 스카우트 리포트(rp.ofp·rp.sd)와 감독 의견(mgrView fut·sd)이 이미 계산한 값을 숫자 범위로만 보인다. 진짜 잠재력(p.pot)은 읽지 않는다. 표시 전용: G를 쓰지 않는다.
    범위는 내부 20~80 척도에서 값±오차를 잡고(현재 능력 아래로는 내리지 않음) 화면 척도(dv)로 바꾼다. 등급 말은 같은 범위의 양 끝에서 뽑아 범위와 어긋나지 않게 한다 */

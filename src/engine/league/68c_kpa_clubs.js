@@ -8,7 +8,8 @@ function kpaClubStatement(tid,kind,day,p,title,body,key){
   S.seen[key]=day;
   withRng(rngHash('kpa-club-statement',kind,tid,day,key),()=>{
     kpaRelAdd(tid,-5);
-    const pr=fanAwayPr(tid,G.clubT?.[tid]);
+    const fresh=!prOf(tid), pr=fanAwayPr(tid,G.clubT?.[tid]);
+    if(fresh&&tid!==G.user)pr.fan=50; /* review10 12-12: a club without a ledger counted as fan 50 at the gate (37_stadium); start there so the cut lowers attendance */
     pr.fan=clamp(pr.fan-2,0,100);
     pr.press=clamp(pr.press-2,0,100);
     kpaLog(kind,title,tid);
@@ -34,7 +35,7 @@ function kpaSalarySettled(p,previous,season){
     'salary:'+season+':'+p.id);
 }
 
-function kpaGameLoad(day,g){
+function kpaGameLoad(day,g,base){
   if(WORLD_BUILD||!kpaOn()||day<G.cal.open||day>G.cal.end)return;
   const S=G.kpa;
   for(const s of [g.S.h,g.S.a]){
@@ -43,7 +44,7 @@ function kpaGameLoad(day,g){
     for(const id of s.pitchers){
       const p=G.players[id], line=s.box.get(id);
       if(!p||p.team!==s.tid||p.retY!=null||!line)continue;
-      const pc=Math.max(0,(line.pc||0)-(line.pc0||0));
+      const pc=Math.max(0,(line.pc||0)-(base?base.get(id)||0:line.pc0||0));
       const starter=id===s.sp?.id, streak=consecDays(p,day)+1;
       const short=starter&&(p.lsD||[]).some(d=>d<day&&day-d<4);
       const startLoad=starter&&(pc>=125||pc>=115&&short), reliefLoad=!starter&&pc>=18&&streak>=4&&pc7(p,day+1)>=70;

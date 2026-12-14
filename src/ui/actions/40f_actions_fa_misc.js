@@ -1,6 +1,20 @@
 /* 동작(이어서): FA·보상·보호 명단·기타 */
 Object.assign(A,{
-  faSel(v){ UI.faSel=UI.faSel===+v?null:+v; UI.offer=null; render(); if(UI.faSel){ const el=document.querySelector('.faroom'); if(el)el.scrollIntoView({block:'start'}); } },
+  faPhoneView(){ UI.faPhoneDetail=!UI.faPhoneDetail; render(); },
+  faSel(v){
+    UI.faSel=UI.faSel===+v?null:+v; UI.offer=null; render();
+    const market=document.querySelector('.fa-phone-market');
+    const room=document.querySelector('.faroom');
+    if(!market){if(UI.faSel&&room)room.scrollIntoView({block:'start'});return;}
+    const deck=market.closest('.ws-stack.ws-scroll');
+    const target=UI.faSel?room:market.querySelector(`[data-rowtap][data-v="${+v}"]`);
+    if(deck){
+      if(deck._wsJ)deck._wsJ.stop(true);
+      wsTarget(deck,target||market);
+      // Leave the sticky comparison header above the returning player.
+      if(!UI.faSel&&target)deck.scrollTop-=market.querySelector('thead')?.offsetHeight||0;
+    }
+  },
   faPos(v){ UI.faPos=v; render(); }, faPP(v){ UI.faPP=v; render(); },
   agSel(v){ UI.agSel=+v; if(UI.tab==='transfer'&&curSub('transfer')==='agents'){ render(); return; } A.go('transfer:agents'); }, /* 에이전트 명단에서 담당자 고르기 */
   agPitchOk(v){ const r=agPitchOk(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
@@ -51,11 +65,16 @@ Object.assign(A,{
   actMode(v){ try{ localStorage.setItem(ACT_MODE_KEY,v==='compact'?'compact':'all'); }catch(e){} render(); if(UI.sheet!=null)try{ renderSheet(); }catch(e){} }, /* 선수 화면 버튼 표시(기기마다) */
   ratScale(v){ G.cfg=G.cfg||{}; G.cfg.scale=v==='2080'?'2080':'100'; save(); render(); if(UI.sheet!=null)try{ renderSheet(); }catch(e){} }, /* 능력치 표기 */
   obCer(v){ const ob=obOf(v); if(!ob)return; const r=obLateCer(ob.id); save(); toast(r); render(); },
-  obAct(v){ const [id,k]=v.split(':'); const ob=obOf(id); if(!ob)return; G.obFace=G.obFace||{};
+  obAct(v){ const [id,k]=v.split(':'); const ob=obOf(id); if(!ob)return;
+    if(k==='front'){
+      const why=obFrontWhy(ob);
+      if(why){ toast('프런트에 영입할 수 없습니다. '+why,{error:true}); render(); return; }
+    }
+    G.obFace=G.obFace||{};
     if(k==='coach'){ let c=(G.cmarket||[]).find(x=>x.ob===id); if(!c){ c=obCoach(ob); G.cmarket.unshift(c); } UI.crole=c.role; UI.smkK='coach'; UI.smkSrc='free'; A.go('staff:smkt'); return; }
     if(k==='mgr'){ if(!(G.mmarket||[]).some(m=>m.ob===id))G.mmarket.unshift(obMgr(ob)); A.go('staff:mgr'); return; }
     if(k==='scout'){ if(scCount()>=scoutMax())return; const s=(G.scoutMarket||[]).find(x=>x.ob===id)||obScout(ob); G.scoutMarket=(G.scoutMarket||[]).filter(x=>x.ob!==id); s.since=G.day; G.scouts.push(s); staffHistory('scout',s,'선임',G.user,'OB 출신 영입 · 연 '+money(s.sal)); obHireBonus(id,'스카우트'); addLog(`OB ${ob.name}을(를) 스카우트로 영입했습니다.`); save(); render(); return; }
-    if(k==='front'){ ob.alt={k:'front',tid:G.user,t:`${tshort(G.user)} 프런트`}; ob.bond+=5; obHireBonus(id,'프런트'); addLog(`OB ${ob.name}이(가) 우리 프런트에 합류했습니다.`); save(); render(); } },
+    if(k==='front'){ ob.alt={k:'front',tid:G.user,t:`${tshort(G.user)} 프런트`}; ob.bond+=5; obHireBonus(id,'프런트'); if(typeof frtOn==='function'&&frtOn()){ addLog(`OB ${ob.name}이(가) 우리 프런트 부서 후보에 올랐습니다.`); save(); toast(`${ob.name}을(를) 프런트 후보에 올렸습니다. 부서의 팀장·팀원 교체에서 자리를 정해 주세요.`); A.go('staff:front'); return; } /* cafe 12-14: the OB front path only set a label; with front departments the OB joins as a seat candidate (frtObCands) */ addLog(`OB ${ob.name}이(가) 우리 프런트에 합류했습니다.`); save(); render(); } },
   reroll(){ UI.world=null; render(); },
   psTab(v){ UI.psTab=v; renderSheet(); }, /* 인물 카드 구역 탭(UI 3단계 3-0) */
   tsTab(v){ UI.tsTab=v; renderSheet(); }, /* 구단 정보 창 구역 탭(UI 3단계 3-0) */

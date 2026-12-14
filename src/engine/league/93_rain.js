@@ -36,8 +36,8 @@ function rainE0(){ const c=G.cal; if(c.rE0==null)c.rE0=c.end0??c.end; return c.r
 function rainCap(){ const e0=rainE0(); let cap=clamp(KD(10,3),e0+7,e0+16); for(const [a,b] of rainNtSpans(G.year)){ const ov=Math.min(b,cap)-Math.max(a,e0+1)+1; if(ov>0)cap+=Math.min(5,ov); } return cap; }
 /* 한 경기의 순서는 모든 소비자가 공유한다. 재시도는 오늘/내일의 첫 경기부터, 그 뒤 정규 편성이다. 조회는 저장·난수를 바꾸지 않는다. */
 function rainGames(day,resume=false){ const c=G.cal; if(!c||!c.sched)return []; const rows=[], pair={}, scheduled={};
-  if((day===G.day||day===G.day+1)&&day>=c.open&&day<=c.end)for(const retry of G.makeup||[])if(retry.y===G.year&&!(retry.d>=day))rows.push({h:retry.h,a:retry.a,origin:'retry',retry,from:retry.rmk??retry.from??null,schedOrdinal:0});
-  for(const [h,a] of c.sched[day]||[]){ const k=h+':'+a, i=scheduled[k]=(scheduled[k]||0)+1, n=(c.sched[day]||[]).filter(m=>m[0]===h&&m[1]===a).length, mk=((c.mk||{})[day]||[]).filter(m=>m.h===h&&m.a===a); const m=i>n-mk.length?mk[i-(n-mk.length)-1]:null; rows.push({h,a,origin:'sched',schedOrdinal:i,from:m?m.from:null}); }
+  if((day===G.day||day===G.day+1)&&day>=c.open&&day<=c.end)for(const retry of G.makeup||[])if(retry.y===G.year&&!(retry.d>=day))rows.push({h:retry.h,a:retry.a,origin:'retry',retry,from:retry.rmk??retry.from??null,orig:retry.orig??retry.rmk??retry.sourceDay??retry.d,schedOrdinal:0});
+  for(const [h,a] of c.sched[day]||[]){ const k=h+':'+a, i=scheduled[k]=(scheduled[k]||0)+1, n=(c.sched[day]||[]).filter(m=>m[0]===h&&m[1]===a).length, mk=((c.mk||{})[day]||[]).filter(m=>m.h===h&&m.a===a); const m=i>n-mk.length?mk[i-(n-mk.length)-1]:null; rows.push({h,a,origin:'sched',schedOrdinal:i,from:m?m.from:null,orig:m?m.orig??m.from:day}); } /* orig: the game's first scheduled date (sched-pitch 12-14: a retried game rained out later was shown only as that later day's game) */
   const used={}, venues={}, admitted={};
   const done=resume?c.gameDone?.[day]:null;
   for(const [k,n] of Object.entries(done?c.playedDh?.[day]||{}:{})){
@@ -88,14 +88,15 @@ function rainDay(day){ const c=G.cal; if(!c||!c.sched||G.noRain||period()!=='sea
   { const outH=new Set(out.map(m=>m.h)); if(MK[day]){ MK[day]=MK[day].filter(x=>!outH.has(x.h)); if(!MK[day].length)delete MK[day]; } }
   for(const source of out){ const {h,a}=source, pl=rainPlace(h,a,day); (c.sched[pl.d]=c.sched[pl.d]||[]).push([h,a]); if(pl.d>c.end){ if(c.end0==null)c.end0=c.end; c.end=pl.d; }
     const targetOrdinal=rainGames(pl.d).filter(x=>x.h===h&&x.a===a).length;
-    (MK[pl.d]=MK[pl.d]||[]).push({h,a,from:day,dh:pl.dh,k:pl.k}); const r={h,a,to:pl.d,dh:pl.dh,k:pl.k,ordinal:source.ordinal,schedOrdinal:source.schedOrdinal,origin:source.origin,targetOrdinal,sourcePairN:L.filter(x=>x.h===h&&x.a===a).length}; (R[day]=R[day]||[]).push(r); rows.push(r);
+    const og=!(WORLD_BUILD>0)&&source.orig!=null&&source.orig!==day?{orig:source.orig}:{};
+    (MK[pl.d]=MK[pl.d]||[]).push({h,a,from:day,dh:pl.dh,k:pl.k,...og}); const r={h,a,to:pl.d,dh:pl.dh,k:pl.k,...og,ordinal:source.ordinal,schedOrdinal:source.schedOrdinal,origin:source.origin,targetOrdinal,sourcePairN:L.filter(x=>x.h===h&&x.a===a).length}; (R[day]=R[day]||[]).push(r); rows.push(r);
     try{ if(typeof gamePlansMove==='function'){ const move=gamePlansMove(day,pl.d,h,a,r); if(move&&move.text)moves.push(move.text); }else if(typeof promoRainout==='function')promoRainout(h,day,pl.d,r); }catch(e){} }
   try{ rainNews(day,rows,{watch,moves}); }catch(e){ console.error(e); } return rows.length; }
 const rainWhere=d=>`${dmd(d)}(${WD[dobj(d).w]})`;
 function rainNews(day,rows,plans){ const ours=rows.filter(r=>r.h===G.user||r.a===G.user), cities=[...new Set(rows.map(r=>(team(r.h)||{}).city).filter(Boolean))];
   wire('리그',`우천 취소 ${rows.length}경기${cities.length?` · ${cities.join('·')}`:''}`,{});
   if(!ours.length||G.unemp)return;
-  const t=ours.map((r,i)=>`${ours.length>1?(i+1)+'경기 ':''}${tshort(r.h===G.user?r.a:r.h)}전이 비로 취소됐습니다. ${rainWhere(r.to)}${r.dh?' 더블헤더':''}로 다시 잡혔고, 입장권은 환불합니다.`).join(' ');
+  const t=ours.map((r,i)=>`${ours.length>1?(i+1)+'경기 ':''}${tshort(r.h===G.user?r.a:r.h)}전${r.orig!=null?`(원래 ${dmd(r.orig)} 경기)`:''}이 비로 취소됐습니다. ${rainWhere(r.to)}${r.dh?' 더블헤더':''}로 다시 잡혔고, 입장권은 환불합니다.`).join(' ');
   const watch=plans?plans.watch:(G.watchPlanned&&G.watchPlanned.day===day)||(G.simPlanned&&G.simPlanned.day===day)||(()=>{ const q=gmPlanAt(day); return !!(q&&q.k==='attend'&&!q.done); })();
   const mv=plans?plans.moves.join(' '):ours.map(r=>rainMovePlans(day,r.to,r.h===G.user?r.a:r.h,r)).filter(Boolean).join(' ');
   (watch?stop:note)('일정',t+(mv?' '+mv:'')); }
@@ -137,7 +138,7 @@ function rainPS(day,h,s){ if(G.noRain||!s||(s.rn||0)>=2)return false; const p=ra
 function rainCalEv(d){ const c=G.cal, out=[]; if(!c||c.y!==dobj(d).y||G.unemp)return out; const me=x=>x.h===G.user||x.a===G.user;
   const R=(c.rain||{})[d]||[], M=(c.mk||{})[d]||[];
   for(const r of R.filter(me))out.push({k:'lg',t:`우천 취소 → ${rainWhere(r.to)}${r.dh?' 더블헤더':''}`});
-  for(const m of M.filter(me))out.push({k:'lg',t:m.dh?'더블헤더 1·2차전':`우천 순연 경기(${dmd(m.from)} 취소분)`});
+  for(const m of M.filter(me))out.push({k:'lg',t:m.dh?'더블헤더 1·2차전':`우천 순연 경기(${m.orig!=null&&m.orig!==m.from?dmd(m.orig)+' 경기 · ':''}${dmd(m.from)} 취소분)`});
   const n=R.filter(r=>!me(r)).length; if(n)out.push({k:'lg',t:`리그 우천 취소 ${n}경기`}); return out; }
 /* 시즌 집계: 구단별 취소·더블헤더 수, 정규시즌 마지막 날 */
 function rainSum(c){ c=c||G.cal; const n={}, dh={}; let tot=0, dhN=0; for(const d in (c&&c.rain)||{})for(const r of c.rain[d]){ tot++; n[r.h]=(n[r.h]||0)+1; n[r.a]=(n[r.a]||0)+1; }

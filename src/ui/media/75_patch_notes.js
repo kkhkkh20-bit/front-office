@@ -4,6 +4,49 @@
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-14-mil-visit',d:'12월 14일',t:'군 복무 중인 선수 면회',items:[
+    '개인 생활 › 선수·감독에 입대 선수 면회가 생겼습니다. 상무나 현역으로 복무 중인 우리 선수를 골라 사비로 찾아가면 친밀도와 사기가 오릅니다. 2년 가까이 팀을 떠나 있는 선수도 단장이 잊지 않았다는 걸 느끼게 해 주는 자리입니다. 다른 구단 단장들도 같은 방식으로 면회를 갑니다.'
+  ]},
+  {id:'2026-12-11-two-leagues',d:'12월 11일',t:'20구단과 양대 리그',items:[
+    '[왜 넣었나요] 오래 하는 저장에서 구단이 16개까지 늘자, 한 리그에 다 넣으니 일정이 늘어지고 1위 다툼도 흐려진다는 이야기가 많았습니다. 실제 프로야구도 구단이 늘면 리그를 나눕니다. 그래서 구단 수가 커지면 협회 표결로 양대 리그로 나누고, 20구단까지 갈 수 있게 했습니다.',
+    '[20구단] 리그가 최대 20구단까지 커집니다. 창단 속도 기본 기준으로 대략 10년째 무렵 11구단, 그 뒤 10년 안팎마다 한 구단씩 늘어납니다.',
+    '[양대 리그 전환 표결] 14구단부터 실행위원회에 양대 리그 전환 안건을 올릴 수 있고, 16구단이 되면 협회가 해마다 12월에 반드시 표결합니다. 이미 16구단인 저장도 다음 12월에 표결이 열립니다. 우리 구단도 찬성·반대·기권을 정합니다.',
+    '[지역으로 나누기] 가결되면 다음 시즌부터 북쪽·남쪽으로 반씩 나눕니다. 이동 거리가 짧아지도록 지역 기준으로 나누고, 리그 이름은 협회 화면에서 바꿀 수 있습니다. 나눈 뒤에는 신생 구단이 리그마다 하나씩, 두 구단이 함께 들어옵니다.',
+    '[12·14구단 일정] 12구단 리그는 상대마다 12경기씩 132경기만 치러 9월 신인 드래프트보다 정규시즌이 먼저 끝났습니다. 이제 12구단은 상대마다 13경기씩 143경기, 14구단은 11경기씩 143경기를 치러 드래프트 뒤에 정규시즌이 끝납니다. 홈경기는 구단마다 71~72경기로 고르게 나누고, 같은 구장을 쓰는 두 구단이 같은 날 함께 홈경기를 하지 않습니다. 이미 시작한 시즌의 일정은 그대로 두고, 다음 시즌 일정부터 바뀝니다.',
+    '[144경기 일정] 8+8구단은 같은 리그 7팀과 16경기씩, 다른 리그 8팀과 인터리그 4경기씩 치릅니다. 같은 리그 경기가 더 많아 라이벌전이 자주 열립니다. 9+9구단도 144경기로 맞춥니다.',
+    '[포스트시즌] 리그마다 세 팀이 나갑니다. 2위와 3위가 3전 2선승으로 붙고, 이긴 팀이 1승을 안고 시작하는 1위와 6전 4선승을 치릅니다. 1위는 첫 시리즈를 쉬며 기다립니다. 두 리그 우승팀이 한국시리즈에서 만납니다.',
+    '[지구제] 20구단(리그마다 10구단)이 되면 리그마다 동부·서부 두 지구로 나눕니다. 같은 지구 4팀과 13경기, 다른 지구 5팀과 12경기, 인터리그 8팀과 4경기씩 144경기이고, 인터리그에서 만나지 않는 두 팀은 해마다 바뀝니다.',
+    '[지구제 포스트시즌] 리그마다 두 지구 1위와 와일드카드 두 팀이 나갑니다. 와일드카드 시리즈(3전 2선승, 상위 시드 홈) 뒤 챔피언십(5전 3선승)을 치르고, 두 리그 우승팀이 한국시리즈에서 만납니다.',
+    '[리그별 시상] 지구제가 되면 MVP·신인왕·골든글러브를 리그마다 따로 뽑습니다. 순위표도 지구별로 나뉩니다.',
+    '[스태프 시장] 구단이 늘면 감독·코치·스카우트·분석원·의무 스태프 후보도 그만큼 늘어납니다. 20구단이 되어도 모든 구단이 빈자리를 채울 수 있습니다.',
+    '[순위표·올스타] 순위표와 대진표가 리그별로 나뉘고, 올스타전은 리그 대항전이 됩니다. 드래프트(전 구단 통합 성적 역순)와 FA·트레이드·연봉 상한은 그대로 하나입니다.'
+  ]},
+  {id:'2026-12-14-roster-classic',d:'12월 14일',t:'PC 선수 명단에 클래식 보기 추가',items:[
+    'PC에서 선수단 → 선수 명단의 ‘목록’을 눌러 ‘클래식’을 선택하면 글자가 커지고 줄 간격이 넓어집니다. 야수는 주전과 백업, 투수는 선발과 불펜으로 나눠 보여 드립니다.',
+    '열 제목을 누르면 모든 선수가 함께 정렬됩니다. ‘기본 배치로’를 누르면 다시 나뉩니다. 이 기기에서는 마지막으로 선택한 목록 또는 클래식 보기가 유지됩니다.'
+  ]},
+  {id:'2026-12-14-club-skin',d:'12월 14일',t:'구단 색과 모바일 선수 비교',items:[
+    '화면 스킨의 기본값은 맡고 있는 구단의 색을 따릅니다. 이미 선택한 스킨은 유지합니다.',
+    '설정의 표시 메뉴에서 화면 스킨 → 직접 설정을 선택하면 메인색과 배경색을 따로 지정할 수 있습니다. 구단 색 가져오기로 현재 구단의 색을 불러와 조절할 수도 있습니다.',
+    '모바일 선수 명단의 기본 보기에서는 선수 이름 아래에 포지션과 나이를 표시하고 종합 능력과 잠재력을 나란히 보여 줍니다.',
+    '모바일 전체 FA에서 포지션, 등급, 현재 능력, 잠재력과 요구 조건을 한눈에 비교할 수 있습니다. 상세 표를 누르면 이전 연봉과 기록, 경쟁 구단 수도 확인할 수 있습니다.'
+  ]},
+  {id:'2026-12-14-broadcast',d:'12월 14일',t:'단장님, 오늘은 우리 팀 경기 한 편 보고 가세요!',items:[
+    '경기 결과에서 ‘하이라이트 보기’를 누르시면 우리 팀의 승부처가 날짜 순으로 이어집니다.',
+    '기본은 ‘주요 장면’입니다. 결정구만 모아 보시려면 ‘핵심 장면’, 처음부터 다 보시려면 ‘전 경기’를 눌러 주세요.',
+    {img:'assets/pn/2026-12-14-broadcast/1-broadcast.webp',alt:'인천 문학야구장, 서울이 5대 4로 앞선 상황에서 김수현과 김유찬의 맞대결',t:'9회 말 2아웃, 김유찬이 타석에 들어섭니다.',w:720,h:375},
+    '‘화면 설정’에서 ‘타석’을 고르고 ‘공 궤적’을 켜 보세요. 양 팀의 작전과 기록은 구단 색 자막으로 알려 드립니다.',
+    '홈런이 나오면 비거리와 타구 속도, 발사각이 뜹니다. 소리를 켜고 타격음과 관중 함성도 들어 보세요.',
+    '구장별 담장과 돔 지붕을 구현했습니다. 고교 야구부의 ‘구장 보기’에서 흙구장과 인조잔디 구장도 둘러보세요.'
+  ]},
+  {id:'2026-12-14-sponsor-simple',d:'12월 14일',t:'스폰서 자리는 예전처럼, 브랜드는 훨씬 다양하게',items:[
+    '스폰서 자리가 33곳으로 늘어나자 겨울마다 제안 메일이 수십 건씩 쌓였고, 회사 이름만 다를 뿐 금액을 비교해 고르는 일은 똑같았습니다. 그래서 자리는 공식 용품, 유니폼 소매, 외야 펜스, 헬멧, 유니폼 등 다섯 곳(독립구단은 메인 스폰서 포함)으로 되돌렸습니다.',
+    '대신 같은 자리라도 해마다 다른 회사가 찾아옵니다. 소매 패치에는 은행·카드·통신·자동차·제약·게임·항공 회사가, 외야 펜스에는 맥주·편의점·가전·타이어·정유 회사가 줄을 섭니다. 24개 업종 192개 가상 기업이 구단의 성적, 인기, 스타 선수, 연고지를 보고 제안합니다.',
+    '제안은 비시즌에 자리마다 1~2건씩 오고, 메일에는 자리별 최고 제안만 한 줄로 적어 드립니다. 이미 맺은 공식 파트너·디지털 자리 계약은 기간이 끝날 때까지 그대로 돈이 들어오고, 끝나면 재계약 없이 마무리됩니다.'
+  ]},
+  {id:'2026-12-14-inbox-clean',d:'12월 14일',t:'읽은 소식을 지우고 날짜별로 접습니다',items:[
+    '시즌이 길어지면 소식함이 수백 건으로 불어나 필요한 소식을 찾기 어려웠습니다. 소식함 옵션의 읽은 소식 지우기로 이미 읽은 소식을 한 번에 정리합니다. 결정이 남은 소식과 진행 중인 일의 소식은 지워지지 않습니다.',
+    '모두 읽음 옆의 날짜 접기를 누르면 최신 날짜만 펴 두고 지난 날짜를 접습니다. 날짜 머리글을 누르면 그날만 펴고 접습니다.']},
   {id:'2026-12-13-role-compare',d:'12월 13일',t:'화면 스킨 선택과 선수 비교',items:[
     '처음 화면의 설정이나 게임 설정의 표시 메뉴에서 블루, 차콜, 클래식, 버건디, 골드 스킨을 고를 수 있습니다. 능력치 색은 모든 스킨에서 같습니다.',
     '배경은 스킨과 별도로 고릅니다. 단색과 그라데이션, 야구장과 단장실 등 기본 사진 5장, 직접 찍은 사진을 쓸 수 있습니다. 사진 밝기와 흐림을 조절할 수 있고 내 사진은 이 기기에만 저장됩니다.',
@@ -2686,7 +2729,7 @@ const PATCH=[
   ]},
   {id:'2026-11-11-expansion',d:'11월 11일',t:'리그 확장(11·12구단)과 창단 단장',items:[
     '게임을 시작하고 10년이 지나면(2026년 시작이면 2036년부터) 협회가 신생 구단 창단을 추진할 수 있습니다. 이듬해 6월 구단 표결로 승인되면 11월 특별지명(구단마다 보호선수 20명 밖 1명, 보상금 10억)을 거쳐 다음 시즌 1군에 들어옵니다. 부결되면 3년 뒤 다시 논의합니다.',
-    '구단 수에 따라 일정이 바뀝니다: 11구단은 상대별 14경기(140경기, 라운드마다 한 구단이 쉼), 12구단은 상대별 12경기(132경기). 신생 구단은 첫 신인 드래프트에서 1번 순번을 받습니다.',
+    '구단 수에 따라 일정이 바뀝니다: 11구단은 상대별 14경기(140경기, 라운드마다 한 구단이 쉼), 12구단은 상대별 13경기(143경기, 12월 업데이트부터). 신생 구단은 첫 신인 드래프트에서 1번 순번을 받습니다.',
     '신생 구단은 1군 첫 두 시즌 동안 일반 외국인 선수를 4명까지 보유할 수 있고 외국인 연봉 총액 한도도 100만 달러 더 큽니다.',
     '창단이 승인될 때 명성이 높거나(60 이상) 야인인 단장에게 창단 단장 제안이 옵니다. 수락하면 특별지명 날 신생 구단 단장으로 옮깁니다.'
   ]},
@@ -3919,8 +3962,8 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)retu
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
 /* owner 12-04: the start screen (before a save is picked) shows unseen updates once too; first visit (no record) sees the newest 2. In-game the popup still waits for the first-season guide */
 function patchPopTitle(){ if(!PATCH.length||UI.patchClosed)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; return patchPopHtml(); }
-function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
-function patchPopHtml(){ const L=patchUnseen(); if(!L.length)return '';
+function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done&&!UI.pnAfterUpd)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
+function patchPopHtml(){ let L=patchUnseen(); if(!L.length&&UI.pnAfterUpd)L=PATCH.slice(0,1); if(!L.length)return '';
   return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
@@ -3958,4 +4001,7 @@ function updCheck(force){ const me=updMine(); if(!me.b||UI.updNew)return; const 
   fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j)return; const diff=me.c&&j.commit?j.commit!==me.c:!!(j.build&&j.build!==me.b); if(diff&&!UI.updNew){ UI.updNew=true; if(G)render(); } }).catch(()=>{}); }
 function updChip(){ if(!UI.updNew||UI.updHide)return ''; return `<div class="upd-chip" role="status"><span>새 업데이트가 있습니다</span><button class="btn small" data-a="updReload">새로고침</button><button class="btn small text" data-a="updHide">닫기</button></div>`; }
 try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),600000); addEventListener('focus',()=>updCheck()); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')updCheck(); }); } }catch(e){}
-Object.assign(A,{ updReload(){ try{ if(typeof saveFlush==='function')saveFlush(); }catch(e){} location.reload(); }, updHide(){ UI.updHide=true; render(); } });
+Object.assign(A,{ updReload(){ try{ if(typeof saveFlush==='function')saveFlush(); }catch(e){} try{ sessionStorage.setItem(UPD_PN_KEY,'1'); }catch(e){} location.reload(); }, updHide(){ UI.updHide=true; render(); } });
+/* owner 12-14: after the update chip's 새로고침, open the patch notes once (unseen entries, or the newest one when everything was already seen) */
+const UPD_PN_KEY='fronttime-upd-pn';
+try{ if(sessionStorage.getItem(UPD_PN_KEY)){ sessionStorage.removeItem(UPD_PN_KEY); UI.pnAfterUpd=1; } }catch(e){}

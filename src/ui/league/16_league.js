@@ -3,8 +3,9 @@ function standView(){ return spoilStand(standView0); } /* 중계 중인 우리 �
 function standView0(){
   const {order,live,y}=standOrder(); const top=order[0]; const hasTl=G.teams.some(t=>tlOf(t.id).length);
   const cols=hasTl?'<th>최근10</th><th>연속</th><th>홈</th><th>원정</th><th>득점</th><th>실점</th><th>득실</th>':''; /* screens-1213: phone table keeps 순위·구단·승·패·승률·차·최근 5 in view; the rest scrolls sideways with the team column pinned */
-  const rows=order.map((o,i)=>{ const sp=splitOf(o.tid); const l=l10Of(o.tid); const g=o.w+o.l+(o.t||0);
-    const z=stZone(i); return `<tr class="${o.tid===G.user?'me':''}${z.c}"><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}"><i class="stz-l" title="${z.t}">${z.l}</i><span class="ticker">${live?stRank(order,o.tid):i+1}</span>${badge(o.tid,16)}${esc(tshort(o.tid))}</button>${rivMarkH(o.tid)}</td><td>${o.w}</td><td>${o.l}</td><td class="key">${pctStr(o,order)}</td><td>${i?gbStr(gbOf(top,o)):'-'}</td><td class="st-f5">${hasTl?formWL(tlOf(o.tid).slice(-5)):'-'}</td><td>${g}</td><td>${o.t||0}</td>${hasTl?`<td>${l.n?wlStr(l):'-'}</td><td>${strkPill(o.tid)}</td><td>${sp.home}</td><td>${sp.away}</td><td>${sp.rs}</td><td>${sp.ra}</td><td class="${sp.rs-sp.ra>0?'pos':sp.rs-sp.ra<0?'neg':''}">${sp.rs-sp.ra>0?'+':''}${sp.rs-sp.ra}</td>`:''}</tr>`; }).join('');
+  const L2=live&&typeof lg2Split==='function'&&lg2Split(); /* 12-10 two leagues: one table per league, top 3 to the climax series */
+  const mkRows=(order,cut)=>{ const top=order[0]; return order.map((o,i)=>{ const sp=splitOf(o.tid); const l=l10Of(o.tid); const g=o.w+o.l+(o.t||0);
+    const z=cut===4?stZone(i):{c:i===cut?' cut':'',l:'',t:''}; /* zones only for the single-league five-team format */ return `<tr class="${o.tid===G.user?'me':''}${z.c}"><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}"><i class="stz-l" title="${z.t}">${z.l}</i><span class="ticker">${live?stRank(order,o.tid):i+1}</span>${badge(o.tid,16)}${esc(tshort(o.tid))}</button>${rivMarkH(o.tid)}</td><td>${o.w}</td><td>${o.l}</td><td class="key">${pctStr(o,order)}</td><td>${i?gbStr(gbOf(top,o)):'-'}</td><td class="st-f5">${hasTl?formWL(tlOf(o.tid).slice(-5)):'-'}</td><td>${g}</td><td>${o.t||0}</td>${hasTl?`<td>${l.n?wlStr(l):'-'}</td><td>${strkPill(o.tid)}</td><td>${sp.home}</td><td>${sp.away}</td><td>${sp.rs}</td><td>${sp.ra}</td><td class="${sp.rs-sp.ra>0?'pos':sp.rs-sp.ra<0?'neg':''}">${sp.rs-sp.ra>0?'+':''}${sp.rs-sp.ra}</td>`:''}</tr>`; }).join(''); }; const rows=mkRows(order,4);
   const fifth=order[4]; const mi=order.findIndex(o=>o.tid===G.user); const me=order[mi];
   const msg=live&&period()==='season'?(mi<=4?`가을야구권 ${stRank(order,G.user)}위 · 6위와 ${Math.max(0,gbOf(me,order[5])).toFixed(1)}경기 차`:`5위 ${tshort(fifth.tid)}와(과) ${gbOf(fifth,me).toFixed(1)}경기 차`):'';
   // 상대 전적
@@ -16,6 +17,7 @@ function standView0(){
   if(tt.cur==='pwr')return tt.bar+pwrView();
   if(tt.cur==='last')return tt.bar+lastStandCard();
   if(tt.cur==='final'&&FS)return tt.bar+finalStandCard(FS);
+  if(tt.cur==='tbl'&&L2)return tt.bar+standLg2(order,cols,mkRows);
   if(tt.cur==='tbl'&&fmOn())return tt.bar+standFm(order,live,y);
   if(tt.cur==='tbl')return tt.bar+`<section class="card"><div class="row between"><h2 class="sec">${live?G.year:y} 정규시즌 순위 ${hiI(standRules(order.length))}</h2>${msg?`<span class="small">${msg}</span>`:''}</div>
     ${standTieGuide()}<div class="tw st-scroll" data-tw-scroll><table class="stt"><thead><tr><th class="stk">순위 · 구단</th><th>승</th><th>패</th><th>승률</th><th>차</th><th class="st-f5">최근 5</th><th>경기</th><th>무</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -167,7 +169,7 @@ function bkDet(D,k){ const x=BK_R.find(r=>r[0]===k), s=bkSeries(D,x), nm=t=>`${b
   const gl=L?`<h4>차전별 결과</h4><div class="bk-gr">${L.map(g=>{ const tg=g.u>=0?'button':'span', o=g.w==null?'t':[g.h,g.a].includes(me)?(g.w===me?'w':'l'):'';
     return `<${tg}${g.u>=0?` data-a="openGame" data-v="${g.u}"`:''} class="bk-g ${g.p?o:'yet'}"${g.p?` title="${esc(bkName(D,g.a))} ${g.p.as} : ${g.p.hs} ${esc(bkName(D,g.h))}(원정 : 홈)"`:''}><i>${g.i+1}차전</i><span>${dmd(g.d)} · ${esc(stadNameAt(g.h,g.d))}</span>${g.p?bkRes(g,16,D):`<b class="muted">${g.hidden?'중계 후 공개':g.st==='now'?'다음 경기':'예정'}</b>`}</${tg}>`; }).join('')}</div>${L.some(g=>g.st==='past'&&!g.p)?'<p class="small muted">이 시리즈는 점수가 남지 않은 차전이 있습니다(우리 구단 경기만 기록된 저장).</p>':''}${L.some(g=>g.u>=0)?'<p class="small muted">우리 경기는 눌러서 박스스코어를 봅니다.</p>':''}`:'';
   return `<section class="bk-box bk-det"><h3>${ROUNDK[k]}</h3>${b}${gl}${k==='wc'?'<p class="small muted">4위는 1승을 안고 시작해 한 번만 이기거나 비겨도 올라갑니다. 칸의 숫자는 실제로 이긴 경기 수입니다.</p>':''}</section>`; }
-function psBracket(){
+function psBracket(){ { const D2=psLg2Pick(); if(D2)return psBracketLg2(D2); }
   const ys=bkYears(), so=standOrder(), projOk=!G.ps&&so.live, def=G.ps?psYearOf(G.ps):projOk||!ys.length?G.year:ys[ys.length-1];
   const y=UI.psY!=null&&(ys.includes(UI.psY)||(projOk&&UI.psY===G.year))?UI.psY:def, D=bkData(y), R=D.res||{};
   const visibleKS=bkSeries(D,BK_R[3]).r;
@@ -188,6 +190,53 @@ function psBracket(){
     return `<path class="${bkSeries(D,BK_R[i]).r?'on':''}" d="M${x0} ${y0}H${m}V${y1}H${x1}"/>`; }).join('')
     +[[0,BK_W*.25],[0,BK_W*.75],[1,BK_W/2],[2,BK_W/2],[3,BK_W/2]].map(([c,dx])=>`<path d="M${BK_X[c]+dx} ${BK_SY}V${bot(c)}"/>`).join(''); /* 일정 칸이 줄기를 덮는다 */
   return `<div class="bk ws-own"${v3('bracket')?` style="--bk-bg:url(${v3('bracket')})"`:''}>${head}<svg class="bk-ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg>${BK_R.map(x=>bkCard(D,x,sel)+bkSched(D,x)).join('')}${ch}${bkDet(D,sel)}${seeds}${D.tbHtml||''}${rule}</div>`; }
+/* 12-10 two leagues: standings per league (rank, games behind and the climax-series line within the league) */
+function standLg2(order,cols,mkRows){ const i0=G.unemp?null:lg2Of(G.user); if(typeof lg2DivOn==='function'&&lg2DivOn())return standDv(order,cols,mkRows,i0);
+  const msg=i=>{ const O=order.filter(o=>lg2Of(o.tid)===i), mi=O.findIndex(o=>o.tid===G.user); if(i!==i0||mi<0||period()!=='season')return ''; const me=O[mi]; return mi<=2?`클라이맥스권 ${stRank(O,G.user)}위 · 4위와 ${Math.max(0,gbOf(me,O[3])).toFixed(1)}경기 차`:`3위 ${tshort(O[2].tid)}와(과) ${gbOf(O[2],me).toFixed(1)}경기 차`; };
+  return [0,1].map(i=>{ const O=order.filter(o=>lg2Of(o.tid)===i), m=msg(i); return `<section class="card"><div class="row between"><h2 class="sec">${G.year} ${esc(lg2Name(i))} 순위</h2>${m?`<span class="small">${m}</span>`:''}</div>
+    <div class="tw st-scroll" data-tw-scroll><table class="stt"><thead><tr><th class="stk">순위 · 구단</th><th>승</th><th>패</th><th>승률</th><th>차</th><th class="st-f5">최근 5</th><th>경기</th><th>무</th>${cols}</tr></thead><tbody>${mkRows(O,2)}</tbody></table></div></section>`; }).join('')
+    +`<p class="small muted">리그마다 점선 위 1~3위가 클라이맥스에 나가고, 두 리그 우승팀이 한국시리즈에서 만납니다. 드래프트 순번은 두 리그를 합친 승률 역순입니다.</p>`; }
+/* stage 3 (10+10): each league in two division tables; the dashed line marks the division winner, the league's wildcard places are named under them */
+function standDv(order,cols,mkRows,i0){ const th=`<thead><tr><th class="stk">순위 · 구단</th><th>승</th><th>패</th><th>승률</th><th>차</th><th class="st-f5">최근 5</th><th>경기</th><th>무</th>${cols}</tr></thead>`;
+  return [0,1].map(i=>{ const sd=psDvSeeds(order,i), wc=sd.slice(2).filter(t=>t!=null), d0=i===i0?lg2Div(G.user):null, Od=d=>order.filter(o=>lg2Of(o.tid)===i&&lg2Div(o.tid)===d);
+    let m=''; if(d0!=null&&period()==='season'){ const O=Od(d0), k=sd.indexOf(G.user); m=k===0||k===1?`${LG2_DIVN[d0]} 지구 1위`:k>=2?`와일드카드 ${k-1}위`:`${LG2_DIVN[d0]} 지구 ${stRank(O,G.user)}위`; }
+    return `<section class="card"><div class="row between"><h2 class="sec">${G.year} ${esc(lg2Name(i))} 순위</h2>${m?`<span class="small">${m}</span>`:''}</div>
+    ${[0,1].map(d=>`<h3 class="small dv-h">${LG2_DIVN[d]} 지구</h3><div class="tw st-scroll" data-tw-scroll><table class="stt">${th}<tbody>${mkRows(Od(d),0)}</tbody></table></div>`).join('')}
+    <p class="small muted">와일드카드: ${wc.length?wc.map(t=>esc(tshort(t))).join(', '):'-'}</p></section>`; }).join('')
+    +`<p class="small muted">리그마다 두 지구 1위와 그 밖의 승률 상위 두 팀(와일드카드)이 가을야구에 나갑니다. 드래프트 순번은 두 리그를 합친 승률 역순입니다.</p>`; }
+/* 12-10 two leagues: postseason view (two climax series and the Korean Series). D = current G.ps, a stored season, or a projection from today's league tables */
+function psLg2Data(y){ const P=G.ps; if(P&&psYearOf(P)===y)return P.lg2?{y,res:P.res||{},cur:P.done?null:P.cur,days:P.days||{},seedsL:P.seedsL,order:P.order,lgN:P.lgN,dv:P.dv}:null;
+  const h=histList().find(x=>x.y===y&&x.ps&&x.ps.ks)||(G.last&&G.last.y===y&&G.last.ps&&G.last.ps.ks?{order:G.last.order,ps:G.last.ps}:null);
+  if(h)return h.ps.lg2?{y,res:h.ps,days:h.ps.days||{},seedsL:h.ps.seedsL,order:h.order,lgN:h.ps.lgN,dv:h.ps.dv}:null;
+  if(y===G.year&&!P&&typeof lg2Split==='function'&&lg2Split()){ const so=standOrder(), dv=lg2DivOn(); return {y,res:{},days:{},dv:dv?1:0,seedsL:[0,1].map(i=>dv?psDvSeeds(so.order,i):so.order.filter(o=>lg2Of(o.tid)===i).slice(0,3).map(o=>o.tid)),order:so.order,lgN:[lg2Name(0),lg2Name(1)],proj:true}; } return null; }
+function psLg2Pick(){ const ys=bkYears(), projOk=!G.ps&&typeof lg2Split==='function'&&lg2Split(), def=G.ps?psYearOf(G.ps):projOk||!ys.length?G.year:ys[ys.length-1];
+  const y=UI.psY!=null&&(ys.includes(UI.psY)||(projOk&&UI.psY===G.year))?UI.psY:def, D=psLg2Data(y); if(!D)return null; D.opts=ys.map(v=>[v,v+'']); if(projOk)D.opts.push([G.year,G.year+' 예상']); D.sel=y; return D; }
+function psLg2Pair(D,k){ const S=D.seedsL||[[],[]], W=x=>D.res[x]&&D.res[x][0], r=D.res[k], c=D.cur&&D.cur.round===k?D.cur:null; let hi,lo,wh=null,wl=null;
+  const sw=(i,a,b)=>S[i].indexOf(a)<=S[i].indexOf(b)||b==null?[a,b]:[b,a];
+  if(D.dv){ const dw={dw1:[0,0,3],dw2:[0,1,2],dw3:[1,0,3],dw4:[1,1,2]}[k]; if(dw){ hi=S[dw[0]][dw[1]]; lo=S[dw[0]][dw[2]]; } else if(k==='lc0'||k==='lc1'){ const i=k==='lc0'?0:1; [hi,lo]=sw(i,W(i?'dw3':'dw1'),W(i?'dw4':'dw2')); } else { hi=W('lc0'); lo=W('lc1'); } }
+  else if(k==='cs1'){ hi=S[0][1]; lo=S[0][2]; } else if(k==='cs1b'){ hi=S[1][1]; lo=S[1][2]; } else if(k==='cs2'){ hi=S[0][0]; lo=W('cs1'); } else if(k==='cs2b'){ hi=S[1][0]; lo=W('cs1b'); } else { hi=W('cs2'); lo=W('cs2b'); }
+  if(r){ hi=r[0]; lo=r[1]; wh=r[2]; wl=r[3]; } else if(c){ hi=c.hi; lo=c.lo; wh=c.wh; wl=c.wl; } return {hi,lo,wh,wl,win:r?r[0]:null,c,days:c?{d:c.days,p:c.pts}:D.days[k]}; }
+const PSL2_RULE={dw1:'1번-4번 시드 · 3전 2선승 · 상위 시드 홈',dw2:'2번-3번 시드 · 3전 2선승 · 상위 시드 홈',lc:'와일드카드 승자끼리 · 5전 3선승',cs1:'2위-3위 · 3전 2선승 · 2위 홈',cs2:'1위-1단계 승자 · 6전 4선승 · 1위 1승 안고 시작',ks:'두 리그 우승팀 · 7전 4선승'};
+function psBracketLg2(D){ const lg=D.lgN||[lg2Name(0),lg2Name(1)], nm=t=>t==null?'-':tshort(t,D.y);
+  if(D.dv)return psBracketDv(D,lg,nm);
+  const seat=(D,t,k,i)=>{ if(t!=null)return ''; if(k==='cs2'||k==='cs2b')return '1단계 승자'; if(k==='ks')return `${lg[i]} 우승`; return ''; };
+  const card=(k,i)=>{ const s=psLg2Pair(D,k), base=k.replace('b',''), row=(t,w,alt)=>t==null?`<div class="psl2-t tbd"><b class="muted">${alt||'미정'}</b></div>`:`<div class="psl2-t${s.win==null?'':s.win===t?' win':' out'}${t===G.user?' me':''}">${badge(t,22)}<b>${esc(nm(t))}</b><em>${w??''}</em></div>`;
+    const L=s.days&&s.days.d?s.days.d.map((d,j)=>{ const p=s.days.p&&s.days.p[j]; return `<span>${j+1}차전 ${dobj(d).m}/${dobj(d).d}${p?` ${p[0]}:${p[1]}`:''}</span>`; }).join(''):'';
+    return `<section class="bk-box psl2-c${s.c?' live':s.win!=null?' done':''}"><h3>${k==='ks'?'한국시리즈':`${esc(lg[i])} 클라이맥스 ${base==='cs1'?'1단계':'최종'}`}</h3><p class="small muted">${PSL2_RULE[base]}</p>${row(s.hi,s.wh,seat(D,s.hi,k,0))}${row(s.lo,s.wl,seat(D,s.lo,k,1))}${L?`<div class="psl2-gm">${L}</div>`:''}</section>`; };
+  const ks=psLg2Pair(D,'ks'), st=D.proj?'지금 리그 순위대로라면 이렇게 붙습니다(예상 대진)':ks.win!=null?`${tname(ks.win)} 우승 · 준우승 ${tname(ks.win===ks.hi?ks.lo:ks.hi)}`:D.cur?`${ROUNDK[D.cur.round]} 진행 중`:'';
+  return `<div class="psl2"><div class="row between wrapr"><div><span class="eyebrow">가을야구 대진표</span><h2 class="sec">${D.y} 포스트시즌 · ${esc(lg[0])}·${esc(lg[1])}</h2><p class="small muted">${esc(st)}</p></div>${D.opts&&D.opts.length>1?optRow('psY',D.sel,D.opts):''}</div>
+    <div class="psl2-g"><div class="psl2-col">${card('cs2',0)}${card('cs1',0)}</div><div class="psl2-col">${card('ks')}</div><div class="psl2-col">${card('cs2b',1)}${card('cs1b',1)}</div></div>
+    <p class="small muted">리그마다 2·3위가 1단계(3전 2선승)를 치르고, 승자가 1위와 최종 단계(6전 4선승, 1위는 1승을 안고 시작·비기면 1위 진출)를 치릅니다. 두 리그 우승팀이 한국시리즈(7전 4선승)에서 만납니다.</p></div>`; }
+/* stage 3: per league two wildcard series then the championship; the Korean Series in the middle */
+function psBracketDv(D,lg,nm){ const seat=(t,k,i)=>t!=null?'':k==='ks'?`${lg[i]} 우승`:/^lc/.test(k)?'와일드카드 승자':'';
+  const card=(k,i)=>{ const s=psLg2Pair(D,k), rule=/^dw/.test(k)?PSL2_RULE[k==='dw3'?'dw1':k==='dw4'?'dw2':k]:/^lc/.test(k)?PSL2_RULE.lc:PSL2_RULE.ks, row=(t,w,alt)=>t==null?`<div class="psl2-t tbd"><b class="muted">${alt||'미정'}</b></div>`:`<div class="psl2-t${s.win==null?'':s.win===t?' win':' out'}${t===G.user?' me':''}">${badge(t,22)}<b>${esc(nm(t))}</b><em>${w??''}</em></div>`;
+    const L=s.days&&s.days.d?s.days.d.map((d,j)=>{ const p=s.days.p&&s.days.p[j]; return `<span>${j+1}차전 ${dobj(d).m}/${dobj(d).d}${p?` ${p[0]}:${p[1]}`:''}</span>`; }).join(''):'';
+    const ttl=k==='ks'?'한국시리즈':/^lc/.test(k)?`${esc(lg[i])} 챔피언십`:`${esc(lg[i])} 와일드카드 ${k==='dw1'||k==='dw3'?1:2}`;
+    return `<section class="bk-box psl2-c${s.c?' live':s.win!=null?' done':''}"><h3>${ttl}</h3><p class="small muted">${rule}</p>${row(s.hi,s.wh,seat(s.hi,k,0))}${row(s.lo,s.wl,seat(s.lo,k,1))}${L?`<div class="psl2-gm">${L}</div>`:''}</section>`; };
+  const ks=psLg2Pair(D,'ks'), st=D.proj?'지금 순위대로라면 이렇게 붙습니다(예상 대진)':ks.win!=null?`${tname(ks.win)} 우승 · 준우승 ${tname(ks.win===ks.hi?ks.lo:ks.hi)}`:D.cur?`${ROUNDK[D.cur.round]} 진행 중`:'';
+  return `<div class="psl2 psdv"><div class="row between wrapr"><div><span class="eyebrow">가을야구 대진표</span><h2 class="sec">${D.y} 포스트시즌 · ${esc(lg[0])}·${esc(lg[1])}</h2><p class="small muted">${esc(st)}</p></div>${D.opts&&D.opts.length>1?optRow('psY',D.sel,D.opts):''}</div>
+    <div class="psl2-g"><div class="psl2-col">${card('lc0',0)}${card('dw1',0)}${card('dw2',0)}</div><div class="psl2-col">${card('ks')}</div><div class="psl2-col">${card('lc1',1)}${card('dw3',1)}${card('dw4',1)}</div></div>
+    <p class="small muted">리그마다 두 지구 1위(1·2번 시드)와 와일드카드 두 팀(3·4번 시드)이 와일드카드 시리즈(3전 2선승, 상위 시드 홈·비기면 상위 시드 진출)를 치르고, 승자끼리 챔피언십(5전 3선승)을 치릅니다. 두 리그 우승팀이 한국시리즈(7전 4선승)에서 만납니다.</p></div>`; }
 /* 상세 순위(owner 12-01, 농구 FM류 순위표 참고): 넓은 표 하나에 홈·원정·경기당 득실점·득실·연속·최근 10경기·가을야구 확률 */
 function standFull(order,live,y){ const top=order[0], od=live&&period()==='season'?playoffOdds():null, om=new Map((od||[]).map(o=>[o.tid,o]));
   const rows=order.map((o,i)=>{ const sp=splitOf(o.tid), l=l10Of(o.tid), g=o.w+o.l+(o.t||0), st=streakOf(o.tid), diff=sp.rs-sp.ra, pr=om.get(o.tid), p=pr&&pr.ps!=null?pr.ps:null;

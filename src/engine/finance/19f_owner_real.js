@@ -1,5 +1,5 @@
 /* Capital authority is separate from cash, payroll and already committed construction. */
-const OWNER_MOVE_LIMIT=2, OWNER_MOVE_TRUST=35, OWNER_MOVE_SHARE=.20;
+const OWNER_MOVE_TRUST=35 /* owner 12-14: no yearly count on owner-approved moves (was 2); trust gate and per-move cap stay */, OWNER_MOVE_SHARE=.20;
 const OWNER_OCC={win:.62,pr:.68,profit:.60}, OWNER_SUPPORT={win:1,pr:.90,profit:.80};
 const OWNER_GOAL_DELTA=[-5,-3,-1,1,2], OWNER_GOAL_MIN=3, OWNER_GOAL_BONUS=500;
 
@@ -30,7 +30,6 @@ function ownerTransferCheck(tid,from,to,amt){
   if(!['s','o','x'].includes(from)||!['s','o','x'].includes(to)||from===to)return '서로 다른 예산을 선택하세요.';
   if(!Number.isSafeInteger(amt)||amt<=0)return '전용할 금액을 입력하세요.';
   const free=!!t.indie; /* cafe 12-13: an independent club's budgets are all its own money, so moving between them needs no owner approval: no count, trust gate or per-move cap (user and AI alike). Spent/committed money still cannot move */
-  if(!free&&ownerMovesUsed(x)>=OWNER_MOVE_LIMIT)return '올해 예산 전용 승인 횟수를 모두 사용했습니다.';
   if(!free&&(t.trust??55)<OWNER_MOVE_TRUST)return '구단주 신뢰가 35 미만입니다.';
   if(!free&&amt>ownerMoveCap(r))return `한 번에 최대 ${money(ownerMoveCap(r))}까지 옮길 수 있습니다.`; /* checked before anything is recorded: a refused request never uses a count */
   const left=from==='x'?ownerCapitalLeft(tid,true):b3Left(tid,from);

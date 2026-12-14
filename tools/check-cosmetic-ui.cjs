@@ -17,9 +17,38 @@ const setup=()=>{ DEMO.on=false; newGame(6); fdStart(); fdAdvance(false); let n=
       const box=await page.evaluate(()=>({abil:!!document.querySelector('#pe-age,#pe-pot,[id^="pe-r-"]'),faces:document.querySelectorAll('#sheet .pe-box .pe-face').length,imgs:document.querySelectorAll('#sheet .pe-box .pe-face img').length,up:!!document.querySelector('#sheet .pe-box [data-a="phMenu"]')}));
       assert.equal(box.abil,false,'능력·나이 입력칸이 남아 있음'); assert.ok(box.faces>=12,'얼굴 후보 '+box.faces); assert.ok(box.up,'직접 사진 넣기 버튼');
       await page.screenshot({path:path.join(OUT,`${w}-player-edit.png`)});
-      const pick=await page.evaluate(id=>{ const b=[...document.querySelectorAll('#sheet .pe-box .pe-face:not(.on)')][2]; const n=+b.dataset.v.split(':')[1]; b.click(); /* cafe 12-10 old->new: select, then 적용 */ document.querySelector('#sheet .pe-box .cosm-prev [data-a="cosmFace"]').click(); return {n,cur:face6Idx(G.players[id])}; },pid); assert.equal(pick.cur,pick.n,'고른 얼굴이 적용되지 않음');
+      // old→new: two synchronous .click()s inside one page task → click the actual
+      // preview and then the mounted Apply button. The sheet redraws in between.
+      const face=page.locator('#sheet .pe-box .pe-face:not(.on)').nth(2);
+      const picked=Number((await face.getAttribute('data-v')).split(':')[1]);
+      await face.click();
+      const apply=page.locator('#sheet .pe-box .cosm-prev [data-a="cosmFace"]');
+      assert.equal(await apply.getAttribute('data-v'),pid+':'+picked);
+      await apply.click();
+      assert.equal(await page.evaluate(id=>face6Idx(G.players[id]),pid),picked,'고른 얼굴이 적용되지 않음');
+      // A match-only palette is independent of the picture just selected.
+      const look=id=>cAppearance(G.players[id]);
+      const original=await page.evaluate(look,pid);
+      await page.selectOption('#pe-race','brown');
+      await page.fill('#pe-ht','221');await page.fill('#pe-wt','96');
+      await page.click('#sheet [data-a="pEditSave"]');
+      assert.match(await page.locator('#sheet .pe-box .bad').innerText(),/키/);
+      assert.equal(await page.inputValue('#pe-race'),'brown');
+      assert.deepEqual(await page.evaluate(look,pid),original);
+      await page.fill('#pe-ht','187');
       await page.fill('#pe-nm','바뀐이름'); await page.click('#sheet [data-a="pEditSave"]'); assert.equal(await page.evaluate(id=>G.players[id].name,pid),'바뀐이름');
-      await page.fill('#pe-nm','x').catch(()=>{});
+      // old→new: assert that saving closed the form instead of waiting for a missing input.
+      assert.equal(await page.locator('#pe-nm').count(),0);
+      assert.deepEqual(await page.evaluate(look,pid),{race:'brown',ht:187,wt:96});
+      assert.equal(await page.evaluate(id=>face6Idx(G.players[id]),pid),picked);
+      await page.evaluate(id=>A.pEditOpen(id),pid);
+      assert.equal(await page.inputValue('#pe-race'),'brown');
+      const boxRace=await page.locator('#pe-race').boundingBox();
+      assert.ok(boxRace&&boxRace.x>=0&&boxRace.x+boxRace.width<=w);
+      await page.selectOption('#pe-race','');
+      await page.click('#sheet [data-a="pEditSave"]');
+      assert.deepEqual(await page.evaluate(look,pid),{race:original.race,ht:187,wt:96});
+      assert.equal(await page.evaluate(id=>Object.hasOwn(G.players[id],'race'),pid),false);
       await page.evaluate(id=>{ A.pEditOpen(id); },pid); await page.fill('#pe-nm','시발놈'); await page.click('#sheet [data-a="pEditSave"]'); assert.match(await page.locator('#sheet .pe-box .bad').innerText(),/쓸 수 없는 말/); assert.equal(await page.evaluate(id=>G.players[id].name,pid),'바뀐이름');
       /* 1-2) 소속 없는 외국인: 훈련복 템플릿 그림(faceCut f17)이 실제로 보인다 */
       const fid17=await page.evaluate(()=>{ const q=Object.values(G.players).find(x=>x.foreign&&x.team==null); if(!q)return null; closeSheets(); UI.sheet=q.id; UI.ptab='sum'; renderSheet(); A.pEditOpen(q.id); return q.id; });

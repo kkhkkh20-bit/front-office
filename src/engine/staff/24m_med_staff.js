@@ -53,7 +53,7 @@ function medInit(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return 0; i
       c.yrs=1+Math.floor(medU(key,'yrs')*3); medHist(c,t.id,'재직 중'); X[k]=c; n++; } }
   medMktFill(); return n; }
 function medMktFill(tag){ const S=G.medSt; if(!S)return; const ids=new Set(medAllPeople().map(c=>c.id)), mon=tag||S.mon||'0';
-  for(const k of MEDKEYS){ let i=0; while(S.mkt.filter(c=>c.role===k).length<MED_MKT_N&&i<40){ const key=`mkt:${mon}:${k}:${i++}`; const c=k==='at'&&medU(key,'obp')<.3&&medObCand(key)||mkMedCand(k,key); if(ids.has(c.id))continue; ids.add(c.id); S.mkt.push(c); } } }
+  for(const k of MEDKEYS){ let i=0; while(S.mkt.filter(c=>c.role===k).length<MED_MKT_N+stPoolX(MED_MKT_N)&&i<40){ const key=`mkt:${mon}:${k}:${i++}`; const c=k==='at'&&medU(key,'obp')<.3&&medObCand(key)||mkMedCand(k,key); if(ids.has(c.id))continue; ids.add(c.id); S.mkt.push(c); } } }
 /* ---- user actions ---- */
 function medSev(c){ return c?Math.round(c.sal*Math.max(0,(c.yrs||0)-1)*.5+c.sal*.25):0; }
 function medHireWhy(tid,c,years){ if(!c)return '후보가 없습니다.'; if(!(years>=1&&years<=3))return '계약 기간은 1~3년입니다.'; if(c.age>=MED_RET_AGE-1)return `${c.name}은(는) 은퇴를 앞두고 있어 계약하지 않습니다.`;

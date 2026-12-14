@@ -75,7 +75,7 @@ function hsdFacView(J,S){ const fc=schFac(S), P=J.prj||{bld:[]};
   const rows=SCH_FAC_K.map(k=>{ const F=SCH_FAC[k], wa=hsdFacWhy(k,'app'), wf=hsdFacWhy(k,'fund'), sh=Math.round(F.c*F.sh);
     return `<div class="hsd-fac"><div><b>${F.n}</b> ${st(k)}<div class="small muted">${eff(F)} · 유지 연 ${hsdM(F.up)} · 수명 ${F.life}년</div></div><div class="hsd-fac-b">${F.pub?`<button class="btn small" data-a="hsdApply" data-v="${k}"${wa?` disabled title="${esc(wa)}"`:''}>공공 지원 ${Math.round(hsdOdds(k)*100)}% · 분담 ${hsdM(sh)}</button>`:''}<button class="btn small" data-a="hsdFund" data-v="${k}"${wf?` disabled title="${esc(wf)}"`:''}>동문 모금 ${hsdM(F.c)}</button></div></div>`; }).join('');
   const ap=P.app?`<p class="small">심사 중: <b>${SCH_FAC[P.app.k].n}</b> · 결과 ${dmd(P.app.dd)} 무렵</p>`:'', fu=P.fund?`<p class="small">모금 중: <b>${SCH_FAC[P.fund.k].n}</b> ${hsdM(P.fund.got)} / ${hsdM(P.fund.tgt)} · ${P.fund.n}/12개월</p>`:'';
-  return `<section class="card"><h2 class="sec">시설 ${hiI('시설은 예산으로 바로 사지 않습니다.\n공공 지원: 교육청·지자체에 신청(분담금을 먼저 내고 탈락하면 돌려받음). 심사 3~5개월, 확률은 학교 전력·명성·최근 우승, 노후 교체면 높고 최근 승인이 많으면 낮습니다. 인조잔디는 교육청·지자체가 전액(9:1).\n동문 모금: 12개월, 동문 수·우승·프로 졸업생이 많을수록 빨리 모입니다. 못 채우면 모은 돈은 계좌로.\n성장 효과는 전국 학교 평균과 견준 만큼(평균보다 좋으면 +).')}</h2>${ap}${fu}<div class="hsd-facs">${rows}</div></section>`; }
+  return `<section class="card"><h2 class="sec">시설 ${hiI('시설은 예산으로 바로 사지 않습니다.\n공공 지원: 교육청·지자체에 신청(분담금을 먼저 내고 탈락하면 돌려받음). 심사 3~5개월, 확률은 학교 전력·명성·최근 우승, 노후 교체면 높고 최근 승인이 많으면 낮습니다. 인조잔디는 교육청·지자체가 전액(9:1).\n동문 모금: 12개월, 동문 수·우승·프로 졸업생이 많을수록 빨리 모입니다. 못 채우면 모은 돈은 계좌로.\n성장 효과는 전국 학교 평균과 견준 만큼(평균보다 좋으면 +).')} ${typeof schoolParkButton==='function'?schoolParkButton(J.n):''}</h2>${ap}${fu}<div class="hsd-facs">${rows}</div></section>`; }
 /* ---------- recruiting tab ---------- */
 function hsdRecView(J,S){ const M=hsdMs(), m=dobj(G.day).m;
   let top=''; if(!M)top=`<p class="small muted">9월 1일부터 ${esc(S.area)} 중학교 3학년 유망주를 만납니다. 12월 31일에 학교를 정하고 1월 1일 입학합니다.${J.msH?` 지난 영입: ${J.msH.y} ${J.msH.n}명.`:''}</p>`;
@@ -106,7 +106,7 @@ function hsdGameView(J){
     const result=box?.winner?box.winner===J.n?'승':'패':rs>ra?'승':rs<ra?'패':'무';
     return `<div><div class="hsj-g"><span class="small muted">${dsh(d)} ${esc(name)}</span><span>${esc(op)}</span><b class="${result==='승'?'good':result==='패'?'bad':''}">${result} ${rs}:${ra}${inn!==9?` <i class="small muted">${inn}회</i>`:''}</b></div>${hsdGameSummary(box)}</div>`;
   });
-  const recent=`<section class="card"><h2 class="sec">최근 경기</h2>${results.length?`<div class="list">${results.join('')}</div>`:'<p class="small muted">아직 경기가 없습니다.</p>'}</section>`;
+  const recent=`<section class="card"><h2 class="sec">최근 경기 ${typeof schoolParkButton==='function'?schoolParkButton(J.n):''}</h2>${results.length?`<div class="list">${results.join('')}</div>`:'<p class="small muted">아직 경기가 없습니다.</p>'}</section>`;
   return `<div class="hsd-grid2"><div class="hsd-col">${recent}${rv||''}</div>${hsdPitchView(J,L)}</div>`;
 }
 function hs3TaskView(name,edit){

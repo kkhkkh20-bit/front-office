@@ -26,7 +26,7 @@ function skinSnapshot(){
     v:e.dataset.v,pressed:e.getAttribute('aria-pressed'),box:rect(e),
     check:getComputedStyle(e.querySelector('.fo-skin-go .fo-picked')).visibility,
     overflow:[e,...e.querySelectorAll('.fo-skin-name,.fo-skin-demo')].some(n=>n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1),
-    stroke:getComputedStyle(e.querySelector('.fo-skin-demo .state-glyph path')).stroke,
+    stroke:e.dataset.v==='team'&&e.querySelector('.fo-skin-demo img,.fo-skin-demo .badge')?'club':getComputedStyle(e.querySelector('.fo-skin-demo .state-glyph path')||e).stroke,
     ink:getComputedStyle(e.querySelector('.fo-skin-go')).color,
     action:getComputedStyle(e.querySelector('.fo-skin-go')).backgroundColor
   }));
@@ -49,20 +49,24 @@ function controls(s,w,key){
     assert(contrast(fg,bg)>=4.5,key+' grade '+fg+' contrast on '+bg);
   }
   for(const bg of s.colors.slice(4))assert(contrast(s.goText,bg)>=4.5,key+' action label on '+bg);
-  // Three original skins → five, now including burgundy and gold.
-  assert.equal(s.marks.length,5,'each surface has just one set of controls');
+  // 5 presets → 2 live choices plus the same 5 presets.
+  assert.equal(s.marks.length,7,'each surface has just one set of controls');
   assert.deepEqual(s.marks.filter(n=>n.pressed==='true').map(n=>n.v),[key]);
   assert.deepEqual(s.marks.filter(n=>n.check==='visible').map(n=>n.v),[key]);
-  const [a,b,c]=s.marks;
+  const [team,custom,a,b,c]=s.marks;
+  assert.deepEqual(s.marks.map(m=>m.v),['team','custom','base','charcoal','classic','burgundy','gold']);
+  assert(team.box[1]+team.box[3]<=a.box[1],'overlapping palette rows');
   assert.notEqual(a.stroke,c.stroke,'the classic glyph should be filled');
   assert.notEqual(a.action,b.action,'blue and green advance buttons should differ');
   assert.equal(b.action,c.action,'both green actions use the same token');
-  assert.equal(new Set(s.marks.map(m=>m.action)).size,4);
+  assert.equal(new Set(s.marks.slice(2).map(m=>m.action)).size,4);
   let edge=0;
   for(const m of s.marks){
     const [x,y,width,height]=m.box;
     assert(!m.overflow,m.v+' option text or artwork outside card at '+w);
-    assert(Math.abs(width-a.box[2])<=1&&y===a.box[1]&&height===a.box[3]&&height>=44);
+    if(m===a)edge=0;
+    const ref=m===team||m===custom?team:a;
+    assert(Math.abs(width-ref.box[2])<=1&&y===ref.box[1]&&height===ref.box[3]&&height>=44,JSON.stringify(m));
     assert(x>=edge&&x+width<=w+1);
     edge=x+width;
   }
@@ -88,13 +92,20 @@ async function main(){
       const snap=()=>p.evaluate(skinSnapshot);
       const shot=async name=>{if(out)await p.screenshot({path:path.join(out,name+'.png'),animations:'disabled'});};
       p.setDefaultTimeout(12000);
-      assert.equal(await p.evaluate(()=>foSkin()),'base');
+      assert.equal(await p.evaluate(()=>foSkin()),'team');
       for(const [w,h] of dims){
         console.log('checking',w);
         await p.setViewportSize({width:w,height:h});await settle(350);
         await go('cfg:set');
         if(w<1100){await p.evaluate(()=>A.itab('setg:view'));await settle(320);}
         await choose('base').scrollIntoViewIfNeeded();await settle();
+        await choose('team').click();await settle();
+        controls(await snap(),w,'team');
+        await shot('settings-team-'+w);
+        await choose('custom').click();await settle();
+        controls(await snap(),w,'custom');
+        await shot('settings-custom-'+w);
+        await choose('base').click();await settle();
         const a=await snap();
         await shot('settings-base-'+w);controls(a,w,'base');
         if(w>=1100)assert.equal(a.h,0);
@@ -135,9 +146,9 @@ async function main(){
           if(w===390||w===1366)await shot(tag+'-charcoal-'+w);
           sameSize(before,middle,route+' charcoal '+w);
           if(route==='roster:list'){
-            assert.equal(before.action,a.marks[0].action,'blue action diverges from preview');
-            assert.equal(middle.action,a.marks[1].action,'charcoal action diverges from preview');
-            assert.equal(after.action,a.marks[2].action,'classic action diverges from preview');
+            assert.equal(before.action,a.marks.find(m=>m.v==='base').action,'blue action diverges from preview');
+            assert.equal(middle.action,a.marks.find(m=>m.v==='charcoal').action,'charcoal action diverges from preview');
+            assert.equal(after.action,a.marks.find(m=>m.v==='classic').action,'classic action diverges from preview');
           }
           for(const id of ['burgundy','gold']){
             await p.evaluate(id=>A.foSkinChoose(id),id);await settle(120);
@@ -177,6 +188,18 @@ async function main(){
       assert.equal(await p.evaluate(()=>foSkin()),'classic','reload lost selection');
       await p.evaluate(()=>A.tsGo('settings'));await settle(360);
       controls(await snap(),w,'classic');
+      // Two manual colours must survive a reload before any club is loaded.
+      await choose('custom').click();await settle(160);
+      const fields=p.locator('.fo-custom-fields input[type=text]');
+      for(const [i,value] of ['#0b7165','#121618'].entries()){
+        await fields.nth(i).fill(value);await fields.nth(i).press('Tab');
+      }
+      await p.reload({timeout:90000});
+      await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
+      await p.evaluate(()=>A.tsGo('settings'));await settle(360);
+      controls(await snap(),w,'custom');
+      assert.deepEqual(await fields.evaluateAll(els=>els.map(e=>e.value)),['#0b7165','#121618']);
+      await choose('classic').click();await settle(160);
       await p.evaluate(()=>{
         const write=Storage.prototype.setItem;
         Storage.prototype.setItem=function(key,val){
@@ -196,7 +219,7 @@ async function main(){
         const changed=foSkin();
         window.dispatchEvent(new StorageEvent('storage',{key:FO_SKIN_KEY,newValue:'invalid'}));
         return [invalid,changed,foSkin()];
-      }),['base','classic','base']);
+      }),['base','classic','team']);
       assert.deepEqual(errors,[]);
       await p.close();console.log('PASS',w,'title, reload, unavailable storage, external changes');
     }

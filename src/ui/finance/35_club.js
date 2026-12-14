@@ -233,11 +233,30 @@ function tmini(p,side,tid){ const rp=scoutReport(p);
 const TPOOL_SORTS=[['cur','현재 능력'],['fut','잠재력'],['sal','연봉 높은'],['salLo','연봉 낮은'],['age','어린'],['ageHi','나이 많은'],['pos','포지션']];
 function tsortOf(side){ const m=UI.tsortBy||{}, v=m[side||'get']; return TPOOL_SORTS.some(x=>x[0]===v)?v:'cur'; }
 function tposIx(p){ const i=PSLOTS.indexOf(p.pos); return i<0?99:i; }
-function tradeView(){
+/* Use the same list actions as the chips. Native selects keep the full filter
+   vocabulary accessible without a second horizontal drag inside the list. */
+// On short touch screens two independent side-by-side lists only fit a
+// fraction of a player row. Use the single list there in either orientation.
+function tradePhoneDesk(){
+  return matchMedia('(max-width:699px), (pointer:coarse) and (max-height:499px) and (max-width:1099px)').matches;
+}
+function tradePhoneSelect(action,label,value,options){
+  return `<select data-list-action="${action}" aria-label="${label}">${options.map(([v,l])=>`<option value="${esc(String(v))}"${value===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+}
+function tradePhoneFilters(side,sort){
+  const order=tradePhoneSelect('tsort','선수 정렬',sort,TPOOL_SORTS);
+  if(side==='give')return order;
+  return order+tradePhoneSelect('findBlk','매물 보기',UI.findBlk==='blk'?'blk':'all',[['all','전체'],['blk','매물만']])
+    +tradePhoneSelect('findNT','트레이드 불가 선수',UI.findNT==='show'?'show':'hide',[['hide','불가 숨김'],['show','불가 포함']]);
+}
+function tradeView(intro=''){
   const tr=UI.trade; if(tr){ const sy=sponSeason(); if(tr.yr!=null&&tr.yr!==sy){ tr.give=[]; tr.get=[]; tr.cash=0; } tr.yr=sy; } /* 시즌이 바뀌면 만들다 만 트레이드안을 비운다(플레이 테스트 11-13: 1년 전 안이 그대로 남음) */
-  if(!tradeOpen())return `<section class="card"><h2 class="sec">트레이드 기간이 아닙니다</h2><p class="small muted">7월 31일 마감 · 포스트시즌 후 재개</p></section>`;
-  if(UI.tri)return triView(); /* three-way trade mode (44b_tri_trade) */
-  const strip=`<div class="trade-partner"><span class="small muted">상대 구단</span>${optRow('tpartner',tr.tid,G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,`${badge(t.id,14)} ${esc(tnick(t))}`]),null,'wsx')}<button class="btn small" data-a="tradeGm">상대 단장</button><button class="btn small" data-a="triOpen">삼각 트레이드</button></div>`;
+  if(!tradeOpen())return intro+`<section class="card"><h2 class="sec">트레이드 기간이 아닙니다</h2><p class="small muted">7월 31일 마감 · 포스트시즌 후 재개</p></section>`;
+  if(UI.tri)return intro+triView(); /* three-way trade mode (44b_tri_trade) */
+  const phone=tradePhoneDesk();
+  const partner=phone?tradePhoneSelect('tpartner','상대 구단',tr.tid,G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,tfull(t)]))
+    :`<span class="small muted">상대 구단</span>${optRow('tpartner',tr.tid,G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,`${badge(t.id,14)} ${esc(tnick(t))}`]),null,'wsx')}`;
+  const strip=`<div class="trade-partner">${partner}<button class="btn small" data-a="tradeGm">상대 단장</button><button class="btn small" data-a="triOpen">삼각 트레이드</button></div>`;
   /* 상대를 고르기 전: 선택 상자 대신 구단 카드(순위·단장 성향·친분·보강 원하는 자리)를 눌러 고른다 */
   /* PC: 카드에 그 구단 주요 선수 3명과 매물 수(칸을 정보로 채움) */
   const tpStars=tid=>{ const L=domestic(tid).filter(p=>!p.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3), n=Object.values(G.players).filter(p=>p.team===tid&&p.aiListed).length;
@@ -245,8 +264,8 @@ function tradeView(){
   const pick=()=>{ const st=standingsNow?standingsNow():[]; return `<div class="tp-grid">${G.teams.filter(t=>t.id!==G.user).map(t=>{ const rk=st.findIndex(x=>x.tid===t.id)+1, r=G.sea&&G.sea.rec&&G.sea.rec[t.id];
     const g=gmOf(t.id)||{}; return `<button class="tp-card" data-a="opt" data-k="tpartner" data-v="${t.id}"><span class="tp-h">${gmAv(t.id)}<span><b>${badge(t.id,16)} ${esc(tfull(t))}</b><i>${g.interim?'단장대행':esc(g.name||'')+' 단장'+(g.age?` ${g.age}세`:'')}${rk?` · ${rk}위${r?` ${r.w}승 ${r.l}패`:''}`:''}</i></span>${g.trait&&GMT[g.trait]?`<span class="pill ${g.trait==='hard'||g.trait==='miser'?'warn':g.trait==='loyal'?'good':'acc'}">${GMT[g.trait].l}</span>`:''}</span><span class="tp-rel"><i>친분</i>${relBar(t.rel)}<b>${relLabel(t.rel)}</b></span><span class="tp-meta"><i>${esc(needText(t.id))}</i></span>${fmOn()?tpStars(t.id):''}<em>이 구단과 협상 ›</em></button>`; }).join('')}</div>`; };
   if(tr.tid==null){ const gv0=tr.give.map(id=>G.players[id]).filter(p=>p&&p.team===G.user);
-    return `${gv0.length?`<section class="card"><div class="eyebrow">보낼 선수 · ${gv0.length}명</div>${gv0.map(p=>tmini(p,'give')).join('')}<p class="small muted">협상할 구단을 고르세요.</p></section>`:''}<section class="card"><div class="eyebrow">상대 구단</div>${pick()}<p class="small muted">상대 구단을 고르면 그 팀 선수 목록이 펼쳐집니다. 상대 단장과 가까울수록 반응을 정확히 읽을 수 있습니다.</p><button class="btn small" data-a="triOpen">삼각 트레이드(두 구단과 한 번에)</button></section>`; }
-  if(tr.tid===G.user||!G.teams.some(x=>x.id===tr.tid)){ tr.tid=null; tr.give=[]; tr.get=[]; tr.cash=0; tr.pk=null; return tradeView(); } /* 상대 구단이 우리 구단이 된 작업안(새 게임에서 그 구단을 고름 등)은 비우고 상대부터 다시 고른다 */
+    return intro+`${gv0.length?`<section class="card"><div class="eyebrow">보낼 선수 · ${gv0.length}명</div>${gv0.map(p=>tmini(p,'give')).join('')}<p class="small muted">협상할 구단을 고르세요.</p></section>`:''}<section class="card"><div class="eyebrow">상대 구단</div>${pick()}<p class="small muted">상대 구단을 고르면 그 팀 선수 목록이 펼쳐집니다. 상대 단장과 가까울수록 반응을 정확히 읽을 수 있습니다.</p><button class="btn small" data-a="triOpen">삼각 트레이드(두 구단과 한 번에)</button></section>`; }
+  if(tr.tid===G.user||!G.teams.some(x=>x.id===tr.tid)){ tr.tid=null; tr.give=[]; tr.get=[]; tr.cash=0; tr.pk=null; return tradeView(intro); } /* 상대 구단이 우리 구단이 된 작업안(새 게임에서 그 구단을 고름 등)은 비우고 상대부터 다시 고른다 */
   const t=team(tr.tid);
   const ok=p=>p&&!p.foreign&&!(p.joinY>G.year);
   const lostP=[...tr.give.filter(id=>!(ok(G.players[id])&&G.players[id].team===G.user)),...tr.get.filter(id=>!(ok(G.players[id])&&G.players[id].team===tr.tid))];
@@ -288,16 +307,27 @@ function tradeView(){
   let pool=pool0.filter(p=>side!=='get'||tradeFindOk(p,'')||tr.get.includes(p.id)).map(p=>({p,rp:scoutReport(p)})); const nHid=pool0.length-pool.length, fk=side==='get'?(UI.findBlk==='blk'?'b':'')+(UI.findNT==='show'?'s':''):''; /* 상대 선수: 매물만·트레이드 불가 숨김(기본). 우리 선수는 숨기지 않고 표시만 */
   const sf={cur:(a,b)=>(b.rp.cur??-1)-(a.rp.cur??-1)||(b.rp.ofp??0)-(a.rp.ofp??0),fut:(a,b)=>(b.rp.ofp??0)-(a.rp.ofp??0)||(b.rp.cur??-1)-(a.rp.cur??-1),sal:(a,b)=>b.p.sal-a.p.sal,salLo:(a,b)=>a.p.sal-b.p.sal,age:(a,b)=>a.p.age-b.p.age,ageHi:(a,b)=>b.p.age-a.p.age,pos:(a,b)=>tposIx(a.p)-tposIx(b.p)||(b.rp.cur??-1)-(a.rp.cur??-1)}[sort]||((a,b)=>(b.rp.cur??-1)-(a.rp.cur??-1));
   pool.sort(sf); const INT=side==='give'&&interestKnown(tr.tid)?aiInterest(tr.tid):[]; if(INT.length)pool.sort((a,b)=>(INT.includes(b.p.id)?1:0)-(INT.includes(a.p.id)?1:0));
-  const sel=tr[side]; const PGt=pager('tpool'+side+seg+sort+tr.tid+fk,pool,innerWidth<700?tradeListSize():wide()?16:8); let HN={}; try{ HN=trHintsFor(tr.tid,side,PGt.items.map(x=>x.p.id),tr); }catch(e){ HN={}; } /* 카페 11-23 FC서울: 보이는 줄만, 단계로만(숫자 없음), 설정에서 끔 */
-  const poolCard=`<section class="card">
+  const sel=tr[side]; const PGt=pager('tpool'+side+seg+sort+tr.tid+fk,pool,phone?tradeListSize():wide()?16:8); let HN={}; try{ HN=trHintsFor(tr.tid,side,PGt.items.map(x=>x.p.id),tr); }catch(e){ HN={}; } /* 카페 11-23 FC서울: 보이는 줄만, 단계로만(숫자 없음), 설정에서 끔 */
+  const pageKey=`tpool${side}${seg}${sort}${tr.tid}${fk}`;
+  const poolBody=`
     <div class="tpool-head"><div class="seg tpool-pick" id="tpick" role="group" aria-label="협상 선수 고르기">${[['get','bat','상대 야수'],['get','pit','상대 투수'],['give','bat','우리 야수'],['give','pit','우리 투수']].map(([a,b,l])=>`<button data-a="tpool" data-v="${a}:${b}" class="${side===a&&seg===b?'on':''}" aria-pressed="${side===a&&seg===b}">${l}</button>`).join('')}</div>
-    <div class="trade-pool-options"><div class="seg tpool-sort" role="group" aria-label="${side==='get'?'상대':'우리'} 선수 정렬"><span class="tpool-sl">정렬</span>${TPOOL_SORTS.map(([v,l])=>`<button data-a="tsort" data-v="${v}" class="${sort===v?'on':''}" aria-pressed="${sort===v}">${l}</button>`).join('')}</div>${side==='get'?tradeFindBar():''}</div></div>
+    <div class="trade-pool-options">${phone?tradePhoneFilters(side,sort):`<div class="seg tpool-sort" role="group" aria-label="${side==='get'?'상대':'우리'} 선수 정렬"><span class="tpool-sl">정렬</span>${TPOOL_SORTS.map(([v,l])=>`<button data-a="tsort" data-v="${v}" class="${sort===v?'on':''}" aria-pressed="${sort===v}">${l}</button>`).join('')}</div>${side==='get'?tradeFindBar():''}`}</div></div>
     <p class="small muted">"${side==='get'?'받기':'보내기'}"를 누르면 위 협상안에 올라갑니다. 이름을 누르면 선수 정보가 열립니다. 현재 능력은 정확한 값이고, 잠재력은 우리 선수와 프로 담당 스카우트가 있는 지역 구단만 보입니다. 외국인 선수와 올해 입단 신인은 제외됩니다.${nHid?` 트레이드 불가 ${nHid}명 숨김.`:''}${trHintOn()?` 선수 밑 반응(${side==='get'?'상대 구단 태도':'상대가 원하는 정도'}·▲▼ 지금 안에 넣으면 성사 쪽인지)은 대략적인 분위기입니다. 설정 › 경기·규칙에서 끌 수 있습니다.`:''}</p>
-    <div class="trws" data-pg="tpool${side}${seg}${sort}${tr.tid}${fk}"><div class="trw-h"><span>선수</span><span>현재 · 잠재력</span><span></span></div>${PGt.items.map(({p})=>trow(p,side,sel.includes(p.id),INT.includes(p.id)?interestWhy(tr.tid,p):'',tr.tid,trHintHtml(HN[p.id]))).join('')||`<p class="small muted">${side==='get'&&UI.findBlk==='blk'?'이 구단 매물이 없습니다.':'대상 선수가 없습니다.'}</p>`}</div>${PGt.bar}
-  </section>`;
-  const basket=`<div class="trade-basket"><span>보냄 <b>${gv.length}</b> · 받음 <b>${gt.length}</b></span><button class="btn small primary" data-a="tradeReview" ${gv.length||gt.length?'':'disabled'}>제안 확인</button></div>`;
+    <div class="trws" ${phone?'':`data-pg="${pageKey}"`}><div class="trw-h"><span>선수</span><span>현재 · 잠재력</span><span></span></div>${PGt.items.map(({p})=>trow(p,side,sel.includes(p.id),INT.includes(p.id)?interestWhy(tr.tid,p):'',tr.tid,trHintHtml(HN[p.id]))).join('')||`<p class="small muted">${side==='get'&&UI.findBlk==='blk'?'이 구단 매물이 없습니다.':'대상 선수가 없습니다.'}</p>`}</div>${PGt.bar}`;
+  // One scroll owner for the partner, filters, players and pager. The shell
+  // must not spend a player's first swipe sliding the entire work area.
+  if(phone){
+    const review=tr.stage==='review';
+    const tools=review?'<button class="btn" data-a="tradePick">‹ 선수 다시 고르기</button>'
+      :`<span>보냄 <b>${gv.length}</b> · 받음 <b>${gt.length}</b></span><button class="btn small primary" data-a="tradeReview" ${gv.length||gt.length?'':'disabled'}>제안 확인</button>`;
+    const content=review?board:`<div class="trade-pick-set" data-pg="${pageKey}">${poolBody}</div>`;
+    return `<section class="card trade-phone-desk" data-ws-fixed data-wsl="트레이드 협상" data-ws-key="${review?'review'+tr.tid:pageKey}">
+      <header class="ui-bar trade-basket"><b>${badge(t.id,16)} ${esc(tnick(t))}</b>${tools}</header>
+      <div class="trade-phone-flow">${intro}${strip}${content}</div></section>`;
+  }
+  const poolCard=`<section class="card">${poolBody}</section>`;
   const both=tradeBoth(tr,ok); /* owner 12-01 (농구 FM류 트레이드 화면 참고): PC는 양쪽 선수단을 나란히, 자세히 고르기는 버튼으로 */
-  return strip+(innerWidth<700?(tr.stage==='review'?`<button class="btn small" data-a="tradePick">‹ 선수 다시 고르기</button>${board}`:basket+poolCard):`<div class="tlay">${board}${tr.det?poolCard.replace('<section class="card">',`<section class="card"><div class="row between"><span class="small muted">자세히 고르기</span><button class="btn small" data-a="tradeDet" data-v="0">양쪽 선수단 보기</button></div>`):both}</div>`);
+  return intro+strip+`<div class="tlay">${board}${tr.det?poolCard.replace('<section class="card">',`<section class="card"><div class="row between"><span class="small muted">자세히 고르기</span><button class="btn small" data-a="tradeDet" data-v="0">양쪽 선수단 보기</button></div>`):both}</div>`;
 }
 /* 양쪽 선수단(우리 · 상대) 나란히: 야수/투수, 능력·나이·연봉·계약, ±로 바로 담기 */
 function tradeBoth(tr,ok){ const seg=tr.seg||'bat', col=(tid,side)=>{ const L=domestic(tid).filter(p=>ok(p)&&(seg==='bat'?!p.isP:p.isP)&&(side!=='get'||tradeFindOk(p,'',true))).map(p=>({p,rp:scoutReport(p)})).sort((a,b)=>(b.rp.cur??-1)-(a.rp.cur??-1)), sel=tr[side]||[];

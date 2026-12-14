@@ -63,7 +63,9 @@ const { chromium } = require('playwright');
       if (s.off && !used.ph && s.bench.length) { assert.ok(s.btn.includes('대타')); await p.click('#ulc [data-a="ulcPick"][data-v="ph"]'); await p.click(`#ulc [data-a="ulcPh"][data-v="${s.bench[0]}"]`); used.ph = s.bench[0]; }
       else if (!s.off && !used.pc && s.pen.length && n >= 2) { assert.ok(s.btn.includes('투수 교체')); await p.click('#ulc [data-a="ulcPick"][data-v="pc"]'); if (shot && !used.pcShot) { used.pcShot = 1; await p.screenshot({ path: shot + '_pen_1366.png' }); } await p.click(`#ulc [data-a="ulcPc"][data-v="${s.pen[0]}"]`); used.pc = s.pen[0]; }
       else { await p.click('#ulc [data-a="ulcGo"]'); await wait(() => !UI.cast.ul.at && UI.cast.play); continue; }
-      const r = await p.evaluate(() => ({ pre: JSON.stringify(G.games.ul.pbp.slice(0, UI.cast.k)), row: G.games.ul.pbp.slice(UI.cast.k).find(x => typeof x[1] === 'number' || x[1] === 'PC'), play: UI.cast.play }));
+      // Use the decision's original index. At 3x a play may already have elapsed after the click.
+      const r = await p.evaluate(k => ({ pre: JSON.stringify(G.games.ul.pbp.slice(0, k)), row: G.games.ul.pbp.slice(k).find(x => typeof x[1] === 'number' || x[1] === 'PC'), play: UI.cast.play, k: UI.cast.k }), s.k);
+      assert.ok(r.k >= s.k, '작전 뒤 결정 지점부터 재생');
       assert.equal(r.pre, before, '결정 앞 장면이 그대로'); assert.ok(r.play, '결정 뒤 중계가 이어짐');
       if (used.pc && !used.pcOk) { assert.deepEqual([r.row[1], r.row[2]], ['PC', used.pc], '투수 교체가 다음 줄'); used.pcOk = 1; } else if (used.ph && !used.phOk) { assert.equal(r.row[1], used.ph, '대타가 다음 타석'); used.phOk = 1; }
     }
@@ -72,6 +74,17 @@ const { chromium } = require('playwright');
     /* 끝으로 → 2·3차전 → 결과 반영 */
     for (let gi = 0; gi < 3; gi++) {
       await p.evaluate(() => { const c = UI.cast; if (c.pre) A.castPlay(); A.castEnd(); }); await wait(() => document.querySelector('#cs-endcard:not([hidden]) [data-a="ulcNext"],#cs-endcard:not([hidden]) [data-a="ulcCommit"]') && document.getElementById('ulc').hidden);
+      // Rendering after the late 3D mount used to remove the only action on
+      // this card. Exercise both that redraw and a seek back to the end.
+      assert.ok(await p.evaluate(() => {
+        const button = () => document.querySelector('#cs-endcard .ulc-endb');
+        const b = button(), c = UI.cast, k = c.k;
+        cDraw(k, 0);
+        if (!b || button() !== b) return false;
+        castJump(k - 1, false);
+        castJump(k, false);
+        return !!button() && button().dataset.a === b.dataset.a;
+      }), '3D 준비 및 재탐색 후에도 래더 종료 버튼 유지');
       if (gi === 0 && shot) await p.screenshot({ path: shot + '_end_1366.png' });
       if (gi < 2) { assert.equal(await p.textContent('#cs-endcard [data-a="ulcNext"]'), (gi + 2) + '차전 ▶'); await p.click('#cs-endcard [data-a="ulcNext"]'); await wait(gi2 => UI.cast && UI.cast.ul && UI.cast.ul.gi === gi2, gi + 1); }
     }

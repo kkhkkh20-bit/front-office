@@ -18,7 +18,7 @@ function svcPO(x){ return x!==null&&typeof x==='object'&&!Array.isArray(x); }
 function svcTab(L){ const sh=[],ix=new Map(),s=new Array(L.length),C=Object.create(null); let li=-1,lk=null;
   for(let r=0;r<L.length;r++){ const o=L[r],ks=Object.keys(o); let i=-1;
     if(lk&&lk.length===ks.length){ let same=true; for(let q=0;q<ks.length;q++)if(ks[q]!==lk[q]){ same=false; break; } if(same)i=li; }
-    if(i<0){ for(const k of ks)if(svcBad(k))throw new Error('svc key'); const sk=ks.join('\u0001'); i=ix.get(sk); if(i===undefined){ i=sh.length; ix.set(sk,i); sh.push(ks); } li=i; lk=sh[i]; }
+    if(i<0){ for(const k of ks)if(svcBad(k))throw new Error('svc key'); const sk=ks.length+':'+ks.join('\u0001'); i=ix.get(sk); if(i===undefined){ i=sh.length; ix.set(sk,i); sh.push(ks); } li=i; lk=sh[i]; }
     s[r]=i; for(let q=0;q<ks.length;q++){ const k=ks[q]; (C[k]||(C[k]=[])).push(o[k]); } }
   const c={}; for(const k in C)c[k]=svcCol(C[k]); return {sh,s,c}; }
 function svcCol(a){ if(a.length>=4){ let n=0,ok=true; for(const x of a){ if(!Array.isArray(x)){ ok=false; break; } for(const e of x)if(!svcPO(e)){ ok=false; break; } if(!ok)break; n+=x.length; }
