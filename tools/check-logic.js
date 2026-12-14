@@ -27208,18 +27208,31 @@ T('[중계 수비 12-13] 만루 사구 이후 폭투·포일은 밀어내기와 
 // alignment and throw metadata are checked separately in the full-save hash.
 function fieldLedger1213(g){return ge765Hash(JSON.stringify(g.pbp.map(r=>Array.from({length:18},(_,i)=>r[i]))));}
 T('[중계 수비 12-13] 외야 중계 판단이 달라져도 같은 주루 결과의 다음 타석은 기존 순서를 지킨다',()=>{
-  // The 93-play baseline was recorded before detailed ratings. Reproduce that lineup and pitch stream.
-  const off=RT2_OFF,sg=simGame;let g;
+  // 12-14 old→new: preserve the 93-play selective game. The same seed
+  // now has 87 plays. 949118 reproduces the exact same three runners,
+  // relay, hold and next single with both PAs played pitch by pitch.
+  const off=RT2_OFF,sg=simGame,mode=PITCH_ENGINE,prior=PA949_BASE;
+  const run=(full,seed)=>{
+    PITCH_ENGINE=full;
+    const f=PA949();let g;
+    simGame=(...args)=>g=withRng(seed,()=>sg(...args));
+    try{psDay(f.d);return g;}finally{simGame=sg;}
+  };
+  const check=(g,i,full)=>{
+    const play=g.pbp[i],next=g.pbp[i+1];
+    ok(play[19]?.[3]==='RF'&&play[24]?.relay?.result==='hold'&&play[24].relay.via==='2B'&&play[24].relay.id===621,'우익수의 2루수 중계와 1루 주자 정지');
+    ok(play[5].join(',')==='388,621,0'&&next[3]==='1B'&&next[5].join(',')==='500,388,621','다음 안타로 만루가 되어야 함');
+    if(full)ok(play[15]?.simulated&&next[15]?.simulated,'두 타석 모두 실제 공별 승부');
+  };
   try{
-    RT2_OFF=off+1;
-    const f=PA949();
-    simGame=(...args)=>g=withRng(949002,()=>sg(...args));
-    psDay(f.d);
-  }finally{simGame=sg;RT2_OFF=off;}
-  const play=g.pbp[69],next=g.pbp[70];
-  ok(play[24]?.relay?.result==='hold'&&play[24].relay.via==='2B'&&play[24].relay.id===621,'우익수의 2루수 중계와 1루 주자 정지');
-  ok(next[3]==='1B'&&next[5].filter(Boolean).length===3,'다음 안타로 만루가 되어야 함');
-  ok(g.score.a===7&&g.score.h===6&&g.pbp.length===93&&fieldLedger1213(g)===221810213,'원본 93개 경기 기록 불일치');
+    RT2_OFF=off+1;PA949_BASE=null;
+    const old=run(0,949002);check(old,69,false);
+    ok(old.score.a===7&&old.score.h===6&&old.pbp.length===93&&fieldLedger1213(old)===221810213,'원본 93개 경기 기록 불일치');
+    const same=run(1,949002);
+    ok(same.score.a===5&&same.score.h===4&&same.pbp.length===87&&fieldLedger1213(same)===1125681536,'같은 시드의 공별 기록 불일치');
+    const g=run(1,949118);check(g,14,true);
+    ok(g.score.a===8&&g.score.h===9&&g.pbp.length===91&&fieldLedger1213(g)===2785601357,'공별 91개 경기 기록 불일치');
+  }finally{simGame=sg;RT2_OFF=off;PITCH_ENGINE=mode;PA949_BASE=prior;}
 });
 T('[중계 수비 12-13] 직송·중계에 따라 주자를 멈추거나 보내도 원래의 판단만 본 난수를 쓴다',()=>{
   fresh();
