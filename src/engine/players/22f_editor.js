@@ -101,6 +101,15 @@ const EDR_STY_MAX=()=>typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4;
 /* personality without writing it (initPers fills a missing one from a hash; same values) */
 const edrPersOf=p=>{ if(p.pers)return p.pers; const q={id:p.id,mor:0}; initPers(q); return q.pers; };
 const edrMilLabel=p=>{ try{ return rsMilCells(p).mil; }catch(e){ return ''; } };
+function edrMilSet(p,label,y){
+  const previous=p.mil, span=milPeriod(p), r=rsMilSet(p,label,y);
+  if(!r.ch||label!=='군필'&&label!=='면제')return r;
+  // End service today. Retain elapsed days for payFrac, futures stats and FA credit.
+  if(span&&span.from<G.day)Object.assign(p.mil,{unit:span.unit,pf:span.from,pu:Math.min(G.day,span.until)});
+  // Only reopen a negotiation that is still live. Do not replay a settled offseason.
+  if(!G.contract?.done&&G.contract?.neg?.[p.id]?.mil)milNegBack(p,previous);
+  return r;
+}
 /* trait text: labels or keys split by , · / ; '없음' or blank = none. Returns {keys, err} */
 function edrStyParse(p,v){ const raw=Array.isArray(v)?v:String(v??'').split(/[,·\/;]/); const keys=[];
   for(let t of raw){ t=String(t).trim(); if(!t||t==='없음')continue; const k=Object.keys(PLAY_STYLE).find(x=>x===t||PLAY_STYLE[x].l===t); if(!k)return {keys,err:`‘${t}’ 특성을 찾을 수 없습니다.`};
@@ -131,7 +140,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.school!=null&&(String(P.school).trim()==='없음'?'':String(P.school).trim())!==(p.school||'')){ const e=edrSchoolErr(p,P.school,'school'); if(e)return bad(e); const v=String(P.school).trim(); A.push(()=>{ ch.push(`출신 학교 ${p.school||'없음'}→${v}`); if(v==='없음')delete p.school; else p.school=v; }); }
   if(P.edu!=null&&EDR_EDU[String(P.edu).trim()]!==!!p.college){ const e=edrSchoolErr(p,P.edu,'edu'); if(e)return bad(e); const v=String(P.edu).trim(); A.push(()=>{ ch.push(`학력 ${p.college?'대졸':'고졸'}→${v}`); p.college=EDR_EDU[v]; }); }
   if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
-  if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
+  if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; if(p.prospect&&p.amR&&Object.hasOwn(p.amR,k)){ p.amR[k]=v; _amRos=_hsqMem=null; } ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
   if(P.rx&&typeof P.rx==='object')for(const k in P.rx){ if(!rt2Applies(p,k))return bad('이 선수에게 없는 세부 능력입니다.'); const x=edrNum(P.rx[k]); if(isNaN(x))return bad('세부 능력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80), o=rt2Val(p,k); /* ratings-1213 (48r): offsets on the derived value */
     if(Math.abs(v-o)>=.05)A.push(()=>{ const n=rt2Set(p,k,v); ch.push(`${rt2Label(k,p)} ${dv(o)}→${dv(n)}`); }); }
   if(P.pot!=null){ const x=edrNum(P.pot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(p.pot||0))>=.05){ const o=p.pot; A.push(()=>{ p.pot=v; if(p.potB!=null&&p.potB>v)p.potB=v; ch.push(`잠재력 ${edrR1(o||0)}→${v}`); }); } }
@@ -159,6 +168,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   /* Owner 12-12 (roster-easy, "almost every player value"): personality, morale already above, fatigue, traits, military status, clearing this season's lines.
      Out-of-range values are refused (not clamped) so the table and the club sheet can point at the cell. */
   for(const k of ['pers','fat','sty','mil','milY','clrStats'])if(P[k]!=null){ const e=k==='pers'?Object.entries(P.pers||{}).map(([q,v])=>edrFieldErr(p,'pers.'+q,v)).find(Boolean):k==='clrStats'?'':k==='milY'?(P.mil==null?(edrMilLabel(p).endsWith('복무 중')?edrFieldErr(p,'milY',P.milY):'상무·현역 복무 중일 때만 전역 연도를 바꿀 수 있습니다.'):''):edrFieldErr(p,k,P[k],k==='mil'?(P.milY??''):undefined); if(e)return bad(e); }
+  if((P.mil!=null||P.milY!=null)&&String(P.mil??edrMilLabel(p)).endsWith('복무 중')&&sangmuFrom('dec',+P.milY-2)+MIL_DAYS<=G.day)return bad('해당 연도 전역일이 지났습니다. 다음 해로 바꾸거나 군필을 선택해 주세요.');
   if(P.mil!=null&&String(P.mil).endsWith('복무 중')&&!milServing(p)){ const e=edrKeepWhy(p); if(e)return bad(e.replace('옮겨 주세요','입대시켜 주세요')); } /* editor-safe 12-13 */
   /* owner 12-12 (FM-style popup): reputation and position experience */ if(P.pop!=null){ const e=edrFieldErr(p,'pop',P.pop); if(e)return bad(e); } if(P.px){ for(const [q,v] of Object.entries(P.px)){ const e=edrFieldErr(p,'px.'+q,v); if(e)return bad(e); } }
   if(P.pers){ const cur=edrPersOf(p); for(const [q,v] of Object.entries(P.pers)){ const n=Math.round(+v); if(n!==cur[q]){ const o=cur[q]; A.push(()=>{ initPers(p); p.pers[q]=n; ch.push(`${EDR_PERS[q][0]} ${o}→${n}`); }); } } }
@@ -166,7 +176,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.pop!=null){ const n=Math.round(+P.pop), o=Math.round(p.pop||0); if(n!==o)A.push(()=>{ p.pop=n; ch.push(`인기 ${o}→${n}`); }); }
   if(P.px){ const E={...pexpOf(p)}; let d=false; for(const [q,v] of Object.entries(P.px)){ const n=Math.round(+v); if(n!==(E[q]||0)){ d=true; if(n)E[q]=n; else delete E[q]; } } if(d)A.push(()=>{ p.pexp=E; ch.push('포지션 경험 '+Object.entries(E).map(([q,v])=>POSK[q]+' '+v).join(', ')); }); }
   if(P.sty!=null){ const want=edrStyParse(p,P.sty).keys, cur=(Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!playStyleFixed(p).includes(k))); if(want.join()!==cur.join()){ A.push(()=>{ p.sty=want; ch.push(`특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
-  if(P.mil!=null||P.milY!=null){ const lab=P.mil??edrMilLabel(p), y=P.milY??''; const c=rsMilCells(p); if(lab!==c.mil||(lab.endsWith('복무 중')&&String(y)!==String(c.milY))){ A.push(()=>{ const r=rsMilSet(p,lab,y); if(r.ch)ch.push(`병역 ${c.mil||'없음'}→${lab}${lab.endsWith('복무 중')?`(${y}년 전역)`:''}`); }); } }
+  if(P.mil!=null||P.milY!=null){ const lab=P.mil??edrMilLabel(p), y=P.milY??''; const c=rsMilCells(p); if(lab!==c.mil||(lab.endsWith('복무 중')&&String(y)!==String(c.milY))){ A.push(()=>{ const r=edrMilSet(p,lab,y); if(r.ch)ch.push(`병역 ${c.mil||'없음'}→${lab}${lab.endsWith('복무 중')?`(${y}년 전역)`:''}`); }); } }
   if(P.clrStats){ const L=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import'); if(L.length)A.push(()=>{ p.hist=p.hist.filter(h=>!(h.y===G.year&&h.src!=='import')); ch.push(`${G.year} 시즌 기록 ${L.length}줄 지움`); }); }
   /* phase 2 (owner 12-08): contracts. Salary for domestic and foreign players; the editor may break the salary cap / foreign caps (rules), the result carries a warning (edrCapWarn) */
   if(P.sal!=null){ if(p.team==null)return bad('소속 구단이 없는 선수는 연봉을 고칠 수 없습니다.'); const x=edrNum(P.sal); if(isNaN(x))return bad('연봉에 숫자를 넣어 주세요.');
@@ -260,13 +270,22 @@ function edrStack(){
    keys = extra top-level G keys to restore (patchEdits, tnOld); names = [[id,from,to]] renamed by the step (records get the old name back). */
 function edrWithUndo(label,pids,tids,apply,opt){
   const pick=(group,ids)=>Object.fromEntries((ids||[]).filter(id=>group[id]).map(id=>[id,group[id]]));
-  const read=()=>({players:pick(G.players,pids),teams:pick(G.teams,tids),goals:G.goals,fac:G.fac,...Object.fromEntries(((opt&&opt.keys)||[]).map(k=>[k,G[k]]))});
+  const read=()=>({players:pick(G.players,pids),teams:pick(G.teams,tids),goals:G.goals,fac:G.fac,
+    contract:{neg:pick(G.contract?.neg||{},pids)},...Object.fromEntries(((opt&&opt.keys)||[]).map(k=>[k,G[k]]))});
   const before=structuredClone(read());
+  // A mail item, event or world player may move in a large list. Track just that row,
+  // and resolve its current index by stable ID before writing an undo.
+  const tracked=(opt?.track||[]).map(t=>({...t,before:structuredClone(t.read?t.read():t.row)}));
   const result=apply();
-  const delta=exlDelta(before,read());
+  const delta=exlDelta(before,read()), anchors=[];
+  for(const {row,path,by,before:old,read:current} of tracked){
+    const start=delta.length;
+    exlDelta(old,current?current():row,path,delta);
+    if(delta.length>start&&by)anchors.push({start,end:delta.length,path,by,id:old[by]});
+  }
   if(delta.length){
     const list=edrStack();
-    list.unshift({label,delta:structuredClone(delta),identity:opt?.identity,cosm:!!(opt&&opt.cosm),names:(opt&&opt.names)||null});
+    list.unshift({label,delta:structuredClone(delta),anchors,refresh:opt?.refresh,identity:opt?.identity,cosm:!!(opt&&opt.cosm),names:(opt&&opt.names)||null});
     if(list.length>EDR_UNDO_MAX)list.pop();
   }
   return result;
@@ -277,10 +296,20 @@ function edrUndoLast(){
   const s=edrStack().shift(); if(!s)return {err:'되돌릴 편집이 없습니다.'};
   // A replacement in the same staff slot can have the same numeric values.
   if(s.identity&&!exlDeltaCheck([s.identity],2))return {err:'스태프가 이동하거나 바뀌어 해당 편집을 되돌릴 수 없습니다.'};
+  // The game lazily moves the pre-season school entries into the school register.
+  for(const [path] of s.delta)if(path[0]==='amHsLv'&&!G.amHsLv&&G.schools?.[path[1]])path[0]='schools';
+  for(const a of s.anchors||[]){
+    const path=a.path.slice(0,-1), list=path.reduce((o,k)=>o?.[k],G);
+    const key=list?.[a.path.at(-1)]?.[a.by]===a.id?a.path.at(-1):!path.length?null:Object.keys(list||{}).find(k=>list[k]?.[a.by]===a.id);
+    if(key==null)return {err:'편집한 대상이 사라져 되돌릴 수 없습니다.'};
+    for(let i=a.start;i<a.end;i++)s.delta[i][0][path.length]=key;
+  }
   // Skip removed players and paths subsequently changed by play. Preserve later sibling fields.
   const undo=s.delta.filter(change=>exlDeltaCheck([change],2));
   if(!undo.length)return {err:'편집한 값이 이미 바뀌어 되돌릴 수 없습니다.'};
   exlDeltaWrite(undo,1);
+  if(s.refresh)s.refresh();
+  if(undo.some(([path])=>path[0]==='players'&&path[2]==='amR'))_amRos=_hsqMem=null;
   if(s.names&&s.names.length&&typeof cosmSync==='function'){ const M=new Map(s.names.filter(([id,from])=>G.players[id]&&G.players[id].name===from).map(([id,from,to])=>[String(id),{from:to,to:from}])); if(M.size)cosmSync(M); }
   edrLog('cosm',`되돌리기: ${s.label}`); G.mvN=(G.mvN||0)+1; return {ok:true,label:s.label};
 }
@@ -336,7 +365,15 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
     if(dS){ b3.gS=Math.round((b3.gS||0)+dS); ch.push(`영입 예산 ${dS>0?'+':''}${money(dS)}`); } if(dP){ b3.gP=Math.round((b3.gP||0)+dP); ch.push(`연봉 예산 ${dP>0?'+':''}${money(dP)}`); } if(dO){ b3.gO=Math.round((b3.gO||0)+dO); ch.push(`운영비 ${dO>0?'+':''}${money(dO)}`); }
     if(trust!=null){ const o=Math.round(t.trust??50); t.trust=trust; ch.push(`구단주 신뢰 ${o}→${trust}`); }
     if(sup!=null){ const o=ownershipSupportPct(t,sponSeason()); if(!(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]))ownershipInit(); /* the ownership record starts with the first annual review; an edit before it opens the record (same init, idempotent) */ ownershipSetSupport(tid,sup,sponSeason()); ch.push(`모기업 지원 수준 ${o}%→${sup}%`); }
-    if(debt!=null){ const o=edrDebt(tid), f=o>0?debt/o:0; for(const l of t.loans||[]){ l.bal=Math.round(l.bal*f); if(!debt)l.accI=0; } t.loans=(t.loans||[]).filter(l=>l.bal>0||l.accI>0); if(!t.loans.length)delete t.loans; ch.push(`빚 ${money(o)}→${money(debt)}`); }
+    if(debt!=null){
+      // Distribute the requested total over principal and accrued interest. Round cumulative
+      // shares so individual loans cannot leave an unreported remainder.
+      const o=edrDebt(tid); let weighed=0, paid=0;
+      for(const l of t.loans||[])for(const k of ['bal','accI']){
+        if(!l[k])continue;
+        weighed+=l[k]; const next=Math.round(weighed*debt/o); l[k]=next-paid; paid=next;
+      }
+      t.loans=(t.loans||[]).filter(l=>l.bal>0||l.accI>0); if(!t.loans.length)delete t.loans; ch.push(`빚 ${money(o)}→${money(debt)}`); }
     if(tpop!=null){ const o=Math.round((t.pop||0)*100); t.pop=tpop/100; ch.push(`구단 인기 ${o}→${tpop}`); }
     if(sponX!=null){ const o=Math.round(t.sponX??100); if(sponX===100)delete t.sponX; else t.sponX=sponX; ch.push(`스폰서 수입 ${o}%→${sponX}%`); }
     if(pName!=null||pHealth!=null){ if(!(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]))ownershipInit(); const par=G.ownership.clubs[tid].parent;
