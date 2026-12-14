@@ -446,7 +446,7 @@ function gpLateSet(P,slot,id){ const where=x=>x===P.cl?['cl']:P.su.includes(x)?[
    Mouse: drag starts after 6px of movement. Touch/pen: hold 350ms without moving, then drag; moving first scrolls as usual.
    While dragging every legal drop gets data-gst="tgt" (dashed), the one under the finger gets .over, a ghost card follows the pointer, scroll boxes auto-scroll at their edges. Registered once. */
 if(typeof document!=='undefined'&&!globalThis._gpDnd){ globalThis._gpDnd=1;
-  const H={s:null}, at=(x,y)=>{ const e=document.elementFromPoint(x,y); return e&&e.closest?e.closest('[data-gpt]'):null; };
+  const H={s:null};
   const clear=()=>{ const s=H.s; H.s=null; UI._gpDrag=null; clearTimeout(s&&s.lp); cancelAnimationFrame(s&&s.raf); if(s&&s.gh)s.gh.remove(); document.body.classList.remove('gp-dnd');
     document.querySelectorAll('[data-gpt].over,[data-gpd].drag').forEach(x=>x.classList.remove('over','drag')); document.querySelectorAll('[data-gst][data-dnd]').forEach(x=>{ x.removeAttribute('data-gst'); x.removeAttribute('data-dnd'); }); };
   const begin=()=>{ const s=H.s; if(!s||s.on)return; if(UI.advRun||!document.contains(s.el))return clear(); s.on=true; UI._gpDrag=s.t; UI.gpMenu=null; document.body.classList.add('gp-dnd'); s.el.classList.add('drag');
@@ -455,16 +455,47 @@ if(typeof document!=='undefined'&&!globalThis._gpDnd){ globalThis._gpDnd=1;
     g.className+=' gp-ghost'; g.style.cssText+=`;width:${Math.min(r.width,260)}px;left:0;top:0`; s.dx=Math.min(r.width,260)/2; s.dy=Math.min(r.height,80)/2; document.body.appendChild(g); s.gh=g; move(s.x,s.y);
     if(navigator.vibrate&&s.pt!=='mouse')try{ navigator.vibrate(15); }catch(_){} };
   const scroller=el=>{ for(let e=el;e&&e!==document.body;e=e.parentElement){ const c=getComputedStyle(e); if(/(auto|scroll)/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+2)return e; } return null; };
-  const tick=()=>{ const s=H.s; if(!s||!s.on)return; const el=document.elementFromPoint(s.x,s.y), sc=scroller(el); if(sc){ const r=sc.getBoundingClientRect(), E=36; const v=s.y<r.top+E?-(r.top+E-s.y):s.y>r.bottom-E?s.y-(r.bottom-E):0; if(v)sc.scrollTop+=Math.round(v/3); } s.raf=requestAnimationFrame(tick); };
+  const target=(s,el)=>{ const t=el?.closest?.('[data-gpt]'); return t&&gpFits(s.t,t.dataset.gpt)?t:null; };
+  const hover=(s,el)=>{
+    const t=target(s,el);
+    if(t===s.ov)return;
+    s.ov?.classList.remove('over');
+    t?.classList.add('over');
+    s.ov=t;
+  };
+  const tick=now=>{
+    const s=H.s; if(!s||!s.on)return;
+    let el=document.elementFromPoint(s.x,s.y);
+    const sc=scroller(el);
+    if(sc){
+      /* The tabs and manager bar sit over the scroll box on phones. Start scrolling at the visible edge of the cards. */
+      const r=sc.getBoundingClientRect();
+      const top=sc.querySelector(':scope > .gp-phtabs')?.getBoundingClientRect().bottom||r.top;
+      const bottom=sc.querySelector(':scope > .gp-mbar')?.getBoundingClientRect().top||r.bottom;
+      const E=Math.min(36,(bottom-top)/8), y=Math.max(top,Math.min(bottom,s.y));
+      const v=y<top+E?y-top-E:y>bottom-E?y-bottom+E:0;
+      /* Give quick drops on a visible edge row time to land before the row starts moving. */
+      if(!v)s.edge=null;
+      else if(s.edge?.sc!==sc||s.edge.dir!==Math.sign(v))s.edge={sc,dir:Math.sign(v),since:now};
+      else if(now-s.edge.since>=200){
+        const before=sc.scrollTop;
+        sc.scrollTop+=Math.round(v/3);
+        if(sc.scrollTop!==before)el=document.elementFromPoint(s.x,s.y);
+      }
+    }else s.edge=null;
+    /* A stationary pointer gets no pointermove while cards scroll beneath it. Use the same hit test as pointerup. */
+    hover(s,el);
+    s.raf=requestAnimationFrame(tick);
+  };
   const move=(x,y)=>{ const s=H.s; if(!s)return; s.x=x; s.y=y; if(!s.on)return; s.gh.style.transform=`translate(${Math.round(x-s.dx)}px,${Math.round(y-s.dy)}px)`;
-    const t=at(x,y), ok=t&&gpFits(s.t,t.dataset.gpt)?t:null; if(ok!==s.ov){ if(s.ov)s.ov.classList.remove('over'); if(ok)ok.classList.add('over'); s.ov=ok; } if(!s.raf)s.raf=requestAnimationFrame(tick); };
+    hover(s,document.elementFromPoint(x,y)); if(!s.raf)s.raf=requestAnimationFrame(tick); };
   document.addEventListener('pointerdown',e=>{ H.eat=0; if(H.s)clear(); if(e.button>0||UI.advRun)return; const el=e.target&&e.target.closest?e.target.closest('[data-gpd]'):null; if(!el||e.target.closest('select,input,[data-a="gpMenu"],.gpm'))return;
     H.s={el,t:el.dataset.gpd,pt:e.pointerType,id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};
     if(e.pointerType!=='mouse')H.s.lp=setTimeout(()=>{ if(H.s&&!H.s.on){ begin(); } },350); },true);
   document.addEventListener('pointermove',e=>{ const s=H.s; if(!s||e.pointerId!==s.id)return; const d=Math.hypot(e.clientX-s.x0,e.clientY-s.y0);
     if(!s.on){ if(s.pt==='mouse'){ if(d>6)begin(); } else if(d>10){ clear(); return; } } if(s.on){ e.preventDefault(); move(e.clientX,e.clientY); } else { s.x=e.clientX; s.y=e.clientY; } },{passive:false});
-  document.addEventListener('pointerup',e=>{ const s=H.s; if(!s||e.pointerId!==s.id)return; if(!s.on){ clear(); return; } const t=at(e.clientX,e.clientY), src=s.t; clear(); H.eat=Date.now();
-    if(t&&gpFits(src,t.dataset.gpt)){ UI.gpSel=null; gpAct(src,t.dataset.gpt); } else render(); },true);
+  document.addEventListener('pointerup',e=>{ const s=H.s; if(!s||e.pointerId!==s.id)return; if(!s.on){ clear(); return; } const t=target(s,document.elementFromPoint(e.clientX,e.clientY)), src=s.t; clear(); H.eat=Date.now();
+    if(t){ UI.gpSel=null; gpAct(src,t.dataset.gpt); } else render(); },true);
   document.addEventListener('pointercancel',e=>{ const s=H.s; if(s&&e.pointerId===s.id){ const on=s.on; clear(); if(on)H.eat=Date.now(); } },true);
   /* a held finger must not scroll the page or open the long-press menu; the click after a drop must not run the tap path */
   document.addEventListener('touchmove',e=>{ if(H.s&&H.s.on&&e.cancelable)e.preventDefault(); },{passive:false});

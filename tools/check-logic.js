@@ -1778,7 +1778,25 @@ T('[검수 11-18 #896 주간있음] 기존 주간표 뒤 선발 수업을 지정
 T('[검수 11-18 #897] 포수 전환 훈련생의 쉬는 날짜는 주간표와 달라도 실제 당일 전문 포수로 편성한다 [퓨처스편성검수]',()=>{const {h}=fr893Fresh(),B=flPool(h,G.day).B,p=B.find(p=>p.pos==='SS')||B.find(p=>p.pos!=='C'),c=B.find(p=>p.pos==='C');ok(p&&c,'준비: 전문포수/전환생 부족');p.pconv={pos:'C',d:G.day};p.pexp={...(p.pexp||{}),C:10};while((G.day+p.id)%3!==0)G.day++;futuresWeek();ok(G.futLn[h].ln.C===p.id,'준비: 전환생 주간 포수 아님');G.day++;const today=futLineupE(h,flPool(h,G.day).B);ok(today.C&&today.C.id!==p.id,'준비: 실제 오늘은 전환생 휴식일 아님');const S=flSide(h,G.day);ok(S&&S.posOf[p.id]!=='C'&&S.order.some(q=>q.pos==='C'&&S.posOf[q.id]==='C'),'어제 주간 포수 표 때문에 쉬는 날에도 전환생이 마스크를 씀');});
 T('[검수 11-18 #896 정상주간] 주간 재계산을 마친 선발 수업 투수는 현재도 실제 첫 선발로 나간다 [퓨처스편성검수]',()=>{const {h,d,p}=fr893Course();proleSet(p.id,'sp2');futuresWeek();G.fl.rot[h]=0;const S=flSide(h,d);ok(G.futLn[h].rot[0]===p.id&&S?.sp.id===p.id,'정상 주간 계산의 선발 수업 우선권 변경');});
 T('[검수 11-18 #894 정상경계] 쉴 투수 한 명을 빼도 건강한 후보가 충분하면 정상 편성한다 [퓨처스편성검수]',()=>{const {h,d}=fr893Fresh(),P=flPool(h,d).P;ok(P.length>=10,'준비: 건강한 투수 경계 부족');const bad=P[P.length-1];bad.fat=95;const S=flSide(h,d);ok(S&&S.sp&&S.pen.length>=4&&!S.sp.flTemp&&!S.pen.some(p=>p.id===bad.id)&&S.sp.id!==bad.id,'정상 건강 명단에서도 피로95 투수 또는 잘못된 취소');});
-T('[검수 11-18 퓨처스 정상 RNG] 건강한 실제 한 경기의 점수 박스 선발 순번과 주 난수는 기준과 같다 [퓨처스편성검수]',()=>{const {h,a,d}=fr893Fresh(),pair=flPairsR;try{flPairsR=()=>[[h,a]];__seed(893009);const n=flPlayDay(d);ok(n===1&&G.fl.games.length===1,'준비: 정상 실제 한 경기 안열림');const b=G.fl.games[0],hash=fr893Hash({score:[b.hs,b.as,b.inn,b.w,b.l,b.sv],box:b.box,rot:G.fl.rot}),rng=__rngState();/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 4074860186/797577867 → 352905196/334836888 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 352905196/334836888 → 1329720789/191801894 */ /* 11-22 수비 보정(퓨처스 경기도 같은 경기 엔진): 1329720789/191801894 → 300096429/263319391 */ /* 11-24 타구 물리(구단주 승인, 퓨처스도 같은 엔진): 인플레이 결과가 달라져 박스와, 본 난수로 진행한 경기의 타석 수만큼 끝 상태가 달라짐(타구 지점 R() 호출 수는 그대로): 300096429/263319391 → 2132178949/-281846182 */ /* 11-26 느린 땅볼(카페 댄싱고구마, 타구 물리 bpResolveBall): 홈 앞·내야에서 멈추는 땅볼을 포수·투수·코너 내야수가 처리하고 투수 땅볼 반응이 느려져 인플레이 결과가 달라짐. 타구 지점 본 R() 호출 수는 그대로([타구 물리 11-26 느린 땅볼] 점검), 본 난수로 진행한 경기의 흐름만큼 끝 상태가 달라짐: 2132178949/-281846182 → 2916996761/150589597 */ /* 12-01 경기 엔진: 투구 수·타구 결과와 경기 흐름 변경. */ ok(/* 805011810/-353363679 → 83470276/1861849316: current futures rosters and game engine on 75ad16263 */ hash===83470276&&rng===1861849316,'정상 점수/박스/순번/주난수 기준 변화 '+hash+' / '+rng);ok(b.box?.h?.bat?.length>=9&&b.box?.a?.bat?.length>=9,'정상 경기 박스 부족');}finally{flPairsR=pair;}});
+T('[검수 11-18 퓨처스 정상 RNG] 건강한 실제 한 경기의 점수 박스 선발 순번과 주 난수는 기준과 같다 [퓨처스편성검수]',()=>{
+  // old→new: 69fbc64a2 introduced detailed ratings. Simulate exactly the same healthy matchup both ways.
+  const check=(detailed,score,hash,rng,calls)=>{
+    const {h,a,d}=fr893Fresh(),pair=flPairsR,off=RT2_OFF;
+    try{
+      if(!detailed)RT2_OFF=off+1;
+      flPairsR=()=>[[h,a]]; __seed(893009);
+      const n=flPlayDay(d);
+      ok(n===1&&G.fl.games.length===1,'준비: 정상 실제 한 경기 안열림');
+      const b=G.fl.games[0],got=fr893Hash({score:[b.hs,b.as,b.inn,b.w,b.l,b.sv],box:b.box,rot:G.fl.rot});
+      ok(got===hash&&__rngState()===rng&&__rngCalls()===calls,(detailed?'세부':'기존')+' 점수/박스/순번/주난수 변화 '+got+' / '+__rngState()+' / '+__rngCalls());
+      ok(b.hs===score[0]&&b.as===score[1]&&b.inn===9&&G.fl.rot[h]===1&&G.fl.rot[a]===1,'정상 경기 결과 또는 다음 선발 순번 오류');
+      ok(b.box?.h?.bat?.length>=9&&b.box?.a?.bat?.length>=9,'정상 경기 박스 부족');
+    }finally{flPairsR=pair;RT2_OFF=off;}
+  };
+  ok(RT2_ON(),'세부 능력 기본 모드');
+  check(false,[9,3],83470276,1861849316,871);
+  check(true,[4,2],1706611156,1245166246,737);
+});
 T('[검수 #896 기존순번] 기존 주간 선발 안의 투수도 새 수업 요청이면 밀려 있던 순번을 바로 앞당긴다 [퓨처스편성검수]',()=>{const {h,d}=fr893Fresh(),P=flPool(h,d).P;G.mgr[h].interim=true;futuresWeek();const p=G.players[G.futLn[h].rot[3]];ok(p,'준비: 기존 선발 없음');p.age=24;const r=proleSet(p.id,'sp2');ok(rpPlanOf(h,p)==='sp2','준비: 기존선발 수업미수락 '+r);G.fl.rot[h]=1;const S=flSide(h,d);ok(S?.sp.id===p.id,'기존 선발표에 있다는 이유로 새 수업 순서를 무시');});
 T('[검수 #896 캐시없이순번] 주간표 없이 남은 선발 순번이 있어도 새 수업투수가 다음 실제 선발을 맡는다 [퓨처스편성검수]',()=>{const {h,d,p}=fr893Course();delete G.futLn[h];proleSet(p.id,'sp2');G.fl.rot[h]=3;const S=flSide(h,d);ok(S?.sp.id===p.id,'주간표 없는 이전 선발 순번이 새 수업 우선권을 무시');});
 
@@ -4666,12 +4684,21 @@ T('[나이] 18세 1라운드급 유망주도 해마다 조금씩 커서 20대 �
   const fr=(M[21]-M[18])/Math.max(.1,M[26]-M[18]); ok(fr<=.5,'18~21세에 18~26세 성장의 '+(fr*100).toFixed(0)+'%를 끝냄(절반 이하여야 함) · 평균 '+[18,21,24,26].map(a=>a+'세 '+M[a].toFixed(1)).join(' ')); ok(M[26]-M[24]>=.5,'24~26세에도 자라야 함'); for(const p of A)delete G.players[p.id]; });
 T('[데이터 연결] 트래킹·세부 능력이 그 지표가 말하는 경기 결과(실력 기대치)와 맞는다: 타구 질↔홈런, 헛스윙↔삼진, 추격 스윙↔볼넷, CSW↔삼진, 땅볼 성향↔피홈런, 삼진 회피↔삼진',()=>{ fresh();
   const corr=(a,b)=>{ const m=v=>v.reduce((s,x)=>s+x,0)/v.length; const ma=m(a),mb=m(b); let s=0,sa=0,sb=0; for(let i=0;i<a.length;i++){ s+=(a[i]-ma)*(b[i]-mb); sa+=(a[i]-ma)**2; sb+=(b[i]-mb)**2; } return s/Math.sqrt(sa*sb); };
-  const B=Object.values(G.players).filter(p=>!p.isP&&p.team!=null&&!p.prospect).slice(0,160), tb=B.map(p=>simBat(p,4000,0)), T=B.map(trackOf);
-  const P=Object.values(G.players).filter(p=>p.isP&&p.team!=null&&!p.prospect).slice(0,160), tp=P.map(p=>simPit(p,6000,0)), TP=P.map(trackOf), bf=x=>x.outs+x.h+x.bb;
-  const C=[['평균 타구속도↔홈런%',corr(T.map(x=>x.ev),tb.map(x=>x.hr/x.pa)),.75],['강한타구%↔홈런%',corr(T.map(x=>x.hh),tb.map(x=>x.hr/x.pa)),.75],['최고 타구속도↔홈런%',corr(T.map(x=>x.evmax),tb.map(x=>x.hr/x.pa)),.75],
-    ['타자 헛스윙%↔삼진%',corr(T.map(x=>x.whiff),tb.map(x=>x.so/x.pa)),.7 /* 세계 6개 측정 0.77~0.82, 세계에 따라 0.73까지 내려간다 */],['추격 스윙%↔볼넷%(반대)',-corr(T.map(x=>x.chase),tb.map(x=>x.bb/x.pa)),.75],['삼진 회피↔삼진%(반대)',-corr(B.map(kAvoidV),tb.map(x=>x.so/x.pa)),.95],
+  // old→new: the active field in the editor and player card is avkV. Retain all nine former checks with the same players and random stream.
+  const check=detailed=>{
+    const B=Object.values(G.players).filter(p=>!p.isP&&p.team!=null&&!p.prospect).slice(0,160), tb=B.map(p=>simBat(p,4000,0)), T=B.map(trackOf);
+    const P=Object.values(G.players).filter(p=>p.isP&&p.team!=null&&!p.prospect).slice(0,160), tp=P.map(p=>simPit(p,6000,0)), TP=P.map(trackOf), bf=x=>x.outs+x.h+x.bb;
+    const avoid=detailed?B.map(p=>rt2Val(p,'avk')):B.map(kAvoidV);
+    if(detailed)ok(avoid.every((x,i)=>x===avkV(B[i])),'선수 화면과 세부 능력의 삼진 회피가 다름');
+    const C=[['평균 타구속도↔홈런%',corr(T.map(x=>x.ev),tb.map(x=>x.hr/x.pa)),.75],['강한타구%↔홈런%',corr(T.map(x=>x.hh),tb.map(x=>x.hr/x.pa)),.75],['최고 타구속도↔홈런%',corr(T.map(x=>x.evmax),tb.map(x=>x.hr/x.pa)),.75],
+    ['타자 헛스윙%↔삼진%',corr(T.map(x=>x.whiff),tb.map(x=>x.so/x.pa)),.7 /* 세계 6개 측정 0.77~0.82, 세계에 따라 0.73까지 내려간다 */],['추격 스윙%↔볼넷%(반대)',-corr(T.map(x=>x.chase),tb.map(x=>x.bb/x.pa)),.75],['삼진 회피↔삼진%(반대)',-corr(avoid,tb.map(x=>x.so/x.pa)),.95],
     ['투수 헛스윙%↔탈삼진%',corr(TP.map(x=>x.whiff),tp.map(x=>x.so/bf(x))),.8],['CSW%↔탈삼진%',corr(TP.map(x=>x.csw),tp.map(x=>x.so/bf(x))),.7],['땅볼%↔피홈런%(반대)',-corr(TP.map(x=>x.gb),tp.map(x=>x.hr/bf(x))),.3]];
-  for(const [l,v,th] of C)ok(v>=th,l+' 상관 '+v.toFixed(2)+' (기준 '+th+')'); });
+    for(const [l,v,th] of C)ok(v>=th,(detailed?'세부 ':'기존 ')+l+' 상관 '+v.toFixed(2)+' (기준 '+th+')');
+  };
+  const off=RT2_OFF,state=__rngState(),calls=__rngCalls();
+  ok(RT2_ON(),'새 게임 뒤 세부 능력이 꺼짐');
+  try{ RT2_OFF=off+1; check(false); }finally{ RT2_OFF=off; __rngRestore(state,calls); }
+  check(true); });
 T('[체력] 체력이 좋은 불펜은 연투를 더 버티고(피로가 덜 쌓이고 빨리 풀림), 부상 위험·시즌 누적 부하가 낮고, 선발은 시즌 이닝을 더 먹는다',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user);
   const rp=domestic(t.id).filter(q=>q.isP&&!isSPr(q))[0]; ok(!!rp,'준비 실패'); const keep={sta:rp.r.sta,fat:rp.fat,la:rp.lastApp};
   const run=sta=>{ rp.r.sta=sta; rp.fat=0; let n=0; for(let d=1;d<=10;d++){ rp.lastApp=-99; if(!relAvail(rp,G.day+d))break; n++; rp.fat=clamp(rp.fat+pitFatGain(rp,18,false),0,100); const f0=rp.fat; recoverAll(1); void f0; } return n; };
