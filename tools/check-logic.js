@@ -2828,6 +2828,7 @@ T('[구종 추가 12-14] 너클볼 투수는 볼넷·폭투·포일이 늘고, �
   const cases={'싱커':[2000,2200],'스플리터':[1350,1650],'너클커브':[2550,2850]}; for(const [k,[lo,hi]] of Object.entries(cases))ok(PE_SPIN[k]>=lo&&PE_SPIN[k]<=hi,k+' 회전수');
   ok(PE_SPIN['너클커브']>PE_SPIN['커브']&&PE_SPIN['너클볼']<500&&PE_VOFF['스플리터']>PE_VOFF['포크']&&PE_VOFF['너클볼']<PE_VOFF['커브']&&PE.T['너클커브'][1]>PE.T['커브'][1],'너클커브 회전↑·헛스윙↑, 스플리터는 포크보다 빠르고, 너클볼은 가장 느림');
   const kp=playersOf(H).find(p=>p.isP); kp.xpt=[['너클볼','*']]; const sp1=[0,1,2,3,4,5].map(i=>peSpin(kp,'너클볼',118,i,i)); ok(sp1.every(v=>v>=40&&v<500),'너클볼 회전수 '+sp1.join(','));
+});
 T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창단 규칙으로 들어오고 첫 시즌은 16구단 단일 리그, 그 시즌 12월에 양대 리그 의무 표결 [시나리오] [양대리그]',()=>{
   scnWorld(); const j0=JSON.stringify(G), c0=__rngCalls(), P=scnPicks(), plan=scnL16Plan(); ok(__rngCalls()===c0&&JSON.stringify(G)===j0,'후보 계산이 세계나 주 난수를 바꿈');
   ok(!SCN_IDS.includes('league16')&&SCN_WORLD_IDS.includes('league16')&&SCN.league16.soft,'세계 시나리오 목록');
