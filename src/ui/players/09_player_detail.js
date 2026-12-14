@@ -111,9 +111,9 @@ function rt2MindRows(p){
 /* Player charts use the report the viewer can see. A range is plotted at its
    midpoint. Neither SVG coordinates nor accessible text reveal the hidden grade. */
 function radarReference(){ return dv20()?dvKbo(pcInv(63)):63; }
-function radarKey(estimated){
-  const n=radarReference(), tip='바깥선에 가까울수록 높습니다. 점선은 1군 비교 기준 '+n+'입니다.'+(estimated?' 추정 범위는 중간값으로 그립니다.':'');
-  return `<span class="small keep pf-rd-key" title="${tip}"><i class="k1"></i>${estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
+function radarKey(estimated,saved=false){
+  const n=radarReference(), tip=(saved?'이적 시점에 저장된 평가입니다. ':'')+'바깥선에 가까울수록 높습니다. 점선은 1군 비교 기준 '+n+'입니다.'+(estimated?' 추정 범위는 중간값으로 그립니다.':'');
+  return `<span class="small keep pf-rd-key" title="${tip}"><i class="k1"></i>${saved?'이적 당시':estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
 }
 function radarField([label,v,,alias],rgLab,exact){
   const shown=String(alias??(rgLab?rgLab(v):dvG(v,exact))??'—');
@@ -147,9 +147,11 @@ function profileRadar(ax,rgLab,exact){
     const dot=range||score==null?'':`<circle cx="${px}" cy="${py}" r="3.2"/>`;
     return `<g class="rd-axis"><title>${esc(label)} ${esc(shown)} · 1군 기준 ${ref}</title><path d="M${cx} ${cy} L${xy(1).join(' ')}"/>${dot}${text}</g>`;
   }).join('');
+  const benchmark=ring(unit(ref));
   const summary=axes.map(x=>x.label+' '+x.shown).join(', ');
   return `<svg class="radar rd-big" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
-    ${guide}<g class="rd-spokes">${spokes}</g><polygon class="rd-ref" points="${ring(unit(ref))}"/>${area}${labels}</svg>`;
+    ${guide}${area}<g class="rd-spokes">${spokes}</g>
+    <polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/>${labels}</svg>`;
 }
 function radarSVG(ax,showFut,big,rgLab,ex){
   if(big)return profileRadar(ax,rgLab,ex); /* No individual potential layer, owner 11-30. */

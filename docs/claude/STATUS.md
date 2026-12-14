@@ -10,7 +10,7 @@
 ## work
 
 - [Roster studio](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
-- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
 ## living-world-s2-1214-ready
 

@@ -1,0 +1,48 @@
+
+/* The staff conversation stays in the normal sheet scrollport. */
+#sheet .sv-actions,#sheet .sv-advice-head,#sheet .sv-who,#sheet .sv-evidence{
+  display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);min-width:0
+}
+#sheet .sv-actions{margin-left:auto;gap:var(--space-1)}
+#sheet .sv-staff-btn[aria-expanded=true],#sheet .sv-discuss{
+  color:var(--ink);background:color-mix(in srgb,var(--team-hi) 24%,var(--panel2))
+}
+#sheet .sv-advice{
+  padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);
+  background:var(--panel);color:var(--muted);font-size:var(--ui-body);line-height:1.6;
+  overflow-wrap:anywhere;word-break:keep-all
+}
+#sheet .sv-advice-head{justify-content:space-between;margin-bottom:var(--space-2)}
+#sheet .sv-voices{display:flex;max-width:100%;flex-wrap:wrap}
+#sheet .sv-voices button{font-size:var(--fs-ctl)}
+#sheet .sv-speaker{display:flex;align-items:flex-start;gap:var(--space-3);min-width:0}
+#sheet .sv-speaker>.av{width:var(--face-md);height:var(--face-md);flex:none}
+#sheet .sv-speaker>div{min-width:0}
+#sheet .sv-who strong{color:var(--ink);font-size:var(--ui-body)}
+#sheet .sv-who span,#sheet .sv-wait{font-size:var(--ui-caption)}
+#sheet .sv-speaker p{margin:var(--space-1) 0 var(--space-2);font-size:var(--ui-body);color:var(--ink);line-height:1.65}
+#sheet .sv-evidence{gap:var(--space-1)}
+#sheet .sv-evidence .sv-proof{
+  display:inline-flex;white-space:normal;align-items:baseline;flex-wrap:wrap;gap:var(--space-1);
+  max-width:100%;height:auto;background:var(--panel2);color:var(--muted);text-align:left;
+  font-size:var(--fs-ctl);font-weight:400;line-height:1.5
+}
+#sheet .sv-proof b{color:var(--ink);font-weight:650}
+#sheet .sv-proof span{white-space:nowrap}
+@media(max-width:819px){
+  #sheet .sv-tools{grid-template-columns:minmax(0,1fr) auto}
+  #sheet .sv-actions{grid-area:1/2}
+  #sheet .sv-advice{padding:var(--space-2)}
+  #sheet .sv-speaker{gap:var(--space-2)}
+  #sheet .sv-speaker>.av{width:var(--h-compact-touch);height:var(--h-compact-touch)}
+  #sheet .sv-voices{flex:none;width:100%}
+  #sheet .sv-voices button{flex:1}
+  #sheet .sv-advice:has(.sv-discuss){display:flex;flex-direction:column;gap:var(--space-2)}
+  #sheet .sv-advice:has(.sv-discuss) .sv-advice-head{display:contents}
+  #sheet .sv-discuss{order:1;align-self:flex-end}
+}
+@media(max-width:374px){
+  #sheet .sv-tools{grid-template-columns:minmax(0,1fr)}
+  #sheet .sv-actions{grid-area:auto;margin-left:0}
+  #sheet .sv-tools .sv-picks,#sheet .sv-tools .sv-modes{grid-column:1}
+}
