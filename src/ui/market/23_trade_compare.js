@@ -152,14 +152,39 @@ function mergeHints(root){ if(!root)return; const G2=new Map(); root.querySelect
     keep.dataset.tip=tips.join('\n\n'); keep.removeAttribute('title'); const gh=g.querySelector(':scope>.set-g'); if(gh){ keep.classList.remove('solo'); gh.appendChild(keep); } /* 설정 묶음은 묶음 제목(진행·저장·구단·기록) 옆에 */ keep.setAttribute('aria-label','이 구역 설명 보기'); }); }
 /* 말풍선: ⓘ(.hi-i)와 표 머리글 ⓘ(.ti)를 누르면 근처에 뜨고, 다른 곳을 누르면 닫힌다 */
 function tipShow(el){ let b=document.getElementById('tipb'); if(!b){ b=document.createElement('div'); b.id='tipb'; b.setAttribute('role','tooltip'); document.body.appendChild(b); }
-  if(b._for===el&&b.classList.contains('on')){ tipHide(); return; } b._for=el; b._y=scrollY; if(el.matches('.rating-guide'))b.innerHTML=ratingPanel();
+  if(b._for===el&&b.classList.contains('on')){ tipHide(); return; } b._for=el; if(el.matches('.rating-guide'))b.innerHTML=ratingPanel();
   else b.textContent=el.dataset.tip||el.getAttribute('title')||'';
   b.classList.add('on');
-  const z=uiZ(); const r=el.getBoundingClientRect(); const W=Math.min(320,innerWidth/z-24); b.style.maxWidth=W+'px'; const bw=Math.min(W,b.offsetWidth)*z,bh=b.offsetHeight*z; let x=r.left+r.width/2-bw/2; x=Math.max(12,Math.min(innerWidth-bw-12,x)); const below=r.bottom+bh+16<innerHeight; /* 화면 좌표는 확대 배율로 나눠 스타일 px로 */
+  const z=uiZ(); const r=el.getBoundingClientRect(); b._anchor=r; const W=Math.min(320,innerWidth/z-24); b.style.maxWidth=W+'px'; const bw=Math.min(W,b.offsetWidth)*z,bh=b.offsetHeight*z; let x=r.left+r.width/2-bw/2; x=Math.max(12,Math.min(innerWidth-bw-12,x)); const below=r.bottom+bh+16<innerHeight; /* 화면 좌표는 확대 배율로 나눠 스타일 px로 */
   b.style.left=(x+scrollX)/z+'px'; const y=Math.max(8,Math.min(innerHeight-bh-8,below?r.bottom+8:r.top-bh-8));
   b.style.top=(y+scrollY)/z+'px'; b.classList.toggle('up',!below); b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px'); }
-function tipHide(){ const b=document.getElementById('tipb'); if(b){ b.classList.remove('on'); b._for=null; } }
-if(typeof document!=='undefined'){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.rating-guide,.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]'); if(t){ e.preventDefault(); e.stopPropagation(); tipShow(t); return; } if(!(e.target.closest&&e.target.closest('#tipb')))tipHide(); },true); addEventListener('scroll',()=>{ const b=document.getElementById('tipb'); if(b&&b.classList.contains('on')&&Math.abs(scrollY-(b._y||0))>40)tipHide(); },{passive:true}); }
+function tipHide(){
+  const b=document.getElementById('tipb');
+  if(!b?.classList.contains('on'))return false;
+  b.classList.remove('on'); b._for=null; b._anchor=null; return true;
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('click',e=>{
+    const t=e.target.closest&&e.target.closest('.rating-guide,.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]');
+    if(t){ e.preventDefault(); e.stopPropagation(); tipShow(t); return; }
+    if(!(e.target.closest&&e.target.closest('#tipb')))tipHide();
+  },true);
+  // Close only the hint, leaving any parent sheet or selection in place.
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.isComposing&&tipHide()){ e.preventDefault(); e.stopImmediatePropagation(); }
+  },true);
+  // The list now scrolls inside the frame. Ignore other panels and the
+  // tooltip's own scroll area, including long help on a landscape phone.
+  addEventListener('scroll',e=>{
+    const b=document.getElementById('tipb');
+    if(!b?._for||!b._anchor||e.target===b)return;
+    if(!b._for.isConnected){ tipHide(); return; }
+    if(e.target!==document&&!e.target.contains?.(b._for))return;
+    // A sticky table heading can cover a player after less than one row.
+    const r=b._for.getBoundingClientRect(),limit=e.target===document?40:8;
+    if(Math.abs(r.left-b._anchor.left)>limit||Math.abs(r.top-b._anchor.top)>limit)tipHide();
+  },{capture:true,passive:true});
+}
 
 /* ---------- 화면 안 탭 ---------- */
 function inTabs(key,tabs,def){ const cur=(UI.it||{})[key]||def||tabs[0][0]; const ok=tabs.some(t=>t[0]===cur)?cur:tabs[0][0];
