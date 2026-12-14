@@ -80,7 +80,14 @@ function reportChecks(){
       const def=group(detailOf(b,shown),'수비'), label=k=>showRg(scoutShow(b,r).rg(def.find(x=>x[0]===k)[1]));
       box.innerHTML=playerReadout(b,r);
       const defense=box.textContent.includes('수비 범위 '+label('수비 범위')+' · 송구 '+label('송구 강도')+' · 포구 '+label('포구'));
-      checks.push({mode,precise,same:u.chart===v.chart,speed:u.speedOk&&v.speedOk,best:u.bestOk&&v.bestOk,
+      // The labels are speeds, not 130 or 155 points. Hidden raw values cannot change the ranking.
+      const side=(km,raw)=>{
+        box.innerHTML=profileHighlights({exact:true,radar:[['구속(km/h)',raw,raw,km+'~'+(km+4)]]});
+        return box.querySelector('.pf-signal')?.classList.contains('strong')?'high':
+          box.querySelector('.pf-signal')?.classList.contains('train')?'low':'missing';
+      };
+      const ranks=side(130,80)==='low'&&side(155,20)==='high'&&side(130,20)==='low';
+      checks.push({mode,precise,ranks,same:u.chart===v.chart,speed:u.speedOk&&v.speedOk,best:u.bestOk&&v.bestOk,
         grades:u.consistent&&v.consistent,pure:u.pure&&v.pure,defense});
     }
   }finally{ if(cfg===undefined)delete G.cfg;else G.cfg=cfg; }
@@ -108,7 +115,7 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
         console.log('tendency',JSON.stringify(tb),JSON.stringify(tp),'velo',v[2],'fog rows',D.diff); }
       const ids=await page.evaluate(()=>window.__ids);
       const report=await page.evaluate(reportChecks);
-      for(const row of report.checks)assert.ok(row.precise&&row.same&&row.speed&&row.best&&row.grades&&row.pure&&row.defense,'shared report '+JSON.stringify(row));
+      for(const row of report.checks)assert.ok(row.precise&&row.ranks&&row.same&&row.speed&&row.best&&row.grades&&row.pure&&row.defense,'shared report '+JSON.stringify(row));
       console.log(dev,'PASS scouting estimates, active out pitch, velocity range and defense on both scales');
       for(const [k,id] of [['own-bat',ids.ob],['own-pit',ids.op],['other-bat',ids.xb],['other-pit',report.id]]){
         await open(page,id);

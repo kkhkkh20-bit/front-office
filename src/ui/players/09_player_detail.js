@@ -97,16 +97,21 @@ function radarKey(estimated){
   const n=radarReference(), tip='바깥선에 가까울수록 높습니다. 점선은 1군 비교 기준 '+n+'입니다.'+(estimated?' 추정 범위는 중간값으로 그립니다.':'');
   return `<span class="small keep pf-rd-key" title="${tip}"><i class="k1"></i>${estimated?'추정':'현재'}<i class="k3"></i>1군 ${n}</span>`;
 }
+function radarField([label,v,,alias],rgLab,exact){
+  const shown=String(alias??(rgLab?rgLab(v):dvG(v,exact))??'—');
+  // Velocity is average to maximum in km/h. Rank and plot it from the
+  // visible average. All other ranges are estimates on the rating scale.
+  const speed=label==='구속(km/h)'&&/^(\d+)~\d+$/.exec(shown);
+  const score=speed?dv(velocityGrade(+speed[1])):ratingMid(shown);
+  return {label,shown,score,range:alias!=null||!!rgLab};
+}
 function profileRadar(ax,rgLab,exact){
   const cx=138, cy=123, R=92, small=dv20(), ref=radarReference();
   const unit=x=>clamp(small?(x-20)/60:x/100,0,1);
-  const axes=ax.map(([label,v,,alias],i)=>{
+  const axes=ax.map((axis,i)=>{
+    const {label,shown,score,range}=radarField(axis,rgLab,exact);
     const a=i*2*Math.PI/ax.length, sx=Math.sin(a), sy=-Math.cos(a);
     const xy=r=>[(cx+sx*R*r).toFixed(1),(cy+sy*R*r).toFixed(1)];
-    const shown=String(alias??(rgLab?rgLab(v):dvG(v,exact))??'—');
-    // A velocity range is average to maximum. Scale the visible average for the polygon.
-    const km=label==='구속(km/h)'&&alias!=null;
-    const score=km?dv(velocityGrade(parseInt(shown,10))):ratingMid(shown), range=alias!=null||!!rgLab;
     return {label,shown,score,range,xy,sx,sy,point:xy(score==null?0:unit(score))};
   });
   const ring=r=>axes.map(x=>x.xy(r).join(',')).join(' ');
