@@ -55,6 +55,7 @@ function ppReviewHtml(P,p){
     (preset==='milDone'||preset==='milExempt')&&milServing(p)?'오늘 복무가 끝납니다. 이미 복무한 기간은 연봉 계산에 반영됩니다.':
       (preset==='milDone'||preset==='milExempt'||rows.some(d=>d.k==='mil'))&&p.mil&&!p.mil.done&&!p.mil.exempt?'현재 병역 일정이 변경됩니다.':'',
     (preset==='milDone'||preset==='milExempt')&&G.contract?.neg?.[p.id]?.mil&&!G.contract.done&&!p.ext&&!p.extNext?'병역으로 보류한 연봉 협상도 다시 열립니다.':'',
+    rows.some(d=>d.k==='rsTenure')?'로스터 시작 전 현 구단 경력을 고칩니다. 프랜차이즈 지정과 샐러리캡 반영액이 달라질 수 있습니다.':'',
     rows.some(d=>d.k==='team')?'소속이 바뀌면 등록과 라인업도 재정리됩니다.':'',
     rows.some(d=>d.k==='clrStats')?'선수 기록을 지웁니다. 먼저 파일을 백업해 두세요.':''
   ].filter(Boolean).join(' ');
@@ -86,7 +87,7 @@ function ppCommit(P,p,ars){
     if(applied.err||!ars)return applied;
     return edrArsenal(p.id,ars);
   },{keys,names});
-  if(!r.err&&(fields.sal||fields.team))r.warn=edrCapWarn(p);
+  if(!r.err&&(fields.sal||fields.team||fields.rsTenure!=null))r.warn=edrCapWarn(p);
   return r;
 }
 Object.assign(A,{

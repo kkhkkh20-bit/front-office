@@ -139,6 +139,7 @@
 .edt-ck.chg{border-color:var(--warn,#e0b341)}.edt-ck.bad{border-color:var(--bad,#e5534b)}
 .edt-ro.bad{color:var(--bad,#e5534b)}
 .edt-cg .edt-ck{min-height:36px}
+.edr-sheet select.edt-c.edt-tenure,.edr-pp .pp-row select.edt-c.edt-tenure{width:9.4em;max-width:100%;min-height:32px}
 .edr-sheet .edt-cg select.edt-c.edt-sel{width:100%;min-height:36px}
 .edt-card.edt-hit{border-color:var(--accent,#4aa3ff)}
 .edr-sheet .edt-styl summary{cursor:pointer;color:var(--accent,#5aa9ff)}

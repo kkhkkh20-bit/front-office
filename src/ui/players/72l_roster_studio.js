@@ -1,7 +1,7 @@
 /* Roster editor helpers. The in-memory workbook is the only mutable draft. A linked
    edit and its dependent rows form one undo step, even across different sheets. */
 const RSE_GROUPS={
-  p:[['base','기본'],['ability','능력·특성'],['pitch','구종'],['mind','성격'],['extra','세부'],['contract','계약·병역'],['bio','신상'],['all','전체']],
+  p:[['base','기본'],['ability','능력·특성'],['pitch','구종'],['mind','성격'],['extra','세부'],['contract','계약·병역'],['tenure','구단 경력'],['bio','신상'],['all','전체']],
   c:[['base','구단·구장'],['look','색·유니폼'],['history','지난 시즌'],['all','전체']],
   f:[['base','기본'],['mgr','감독'],['coach','코치'],['scout','스카우트'],['all','전체']],
   s:[['base','공통'],['bat','타격'],['pitch','투구'],['all','전체']]
@@ -20,6 +20,7 @@ function rseColumns(s,h){
       mind:['이름',...EXL_PERSON_COLS.map(c=>c[1])],
       extra:['이름','포지션',...exlRxCols().map(c=>c[1]),...exlPxCols().map(c=>c[1])],
       contract:['이름','구단','등록','연봉','계약 남은 연수','다년 계약','FA 연수','현 구단 1군 시즌','병역','전역 연도','전역 월','외국인','외국인 재계약 연차','외국인 계약 마지막 시즌'],
+      tenure:['이름',RS_FRAN_COL[1],'구단','생년월일','포지션'],
       bio:['이름','사진',RS_PICTURE_KEY,'생년월일','외국인','국적','출신 학교','학력','키','몸무게','투타'],
       all:['이름','사진',...h.filter(k=>!k.startsWith('겸업'))]
     }[g];
@@ -148,7 +149,7 @@ const RSE_MIND_HINT='프로의식·야망·충성심·다혈질은 3~20, 사기�
 const RSE_EXTRA_HINT='세부 능력은 20~80, 보조 수비 위치 경험은 0~100으로 입력하세요. 빈칸은 자동으로 정합니다.';
 function rseFieldHint(s){
   return ({
-    p:{bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 비어 있는 능력치는 기록·나이·포지션으로 정합니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
+    p:{tenure:`국내 선수만 표시합니다. ${(rsSettings(s.sheets).y||s.y)-1}년까지 이 구단 1군에서 7시즌을 보냈다면 7을 적으세요. 비워 두면 연도별 1군 출전 기록을 셉니다.`,bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 비어 있는 능력치는 기록·나이·포지션으로 정합니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
     f:{base:'이름과 사진은 보직별로 적용됩니다. 감독·코치·스카우트 탭에서 능력치를 고칩니다.',mgr:'감독 능력은 0~100, 나이는 25~80입니다.',coach:'지도 능력은 0~100입니다.',scout:'등급은 1~5, 평가 보정은 −20~20입니다.'},
     s:{base:'구분에 시즌 연도 또는 통산을 입력합니다. 선수 표에서 이름을 바꾸면 기록도 함께 바뀝니다.',pitch:'이닝은 6, 6.1, 6.2처럼 씁니다. 시즌별로 경기와 이닝이 필요합니다.',bat:'시즌별로 경기와 타석이 필요합니다.'},
     c:{base:'구단명을 바꾸면 선수·스태프·기록도 함께 바뀝니다. 표시 연고지를 바꿔도 구단의 시장 규모와 일정은 유지됩니다.',look:'색을 눌러 고르거나 #RRGGBB를 적습니다. 유니폼을 비우면 기본 색을 씁니다.',history:'우승 연도는 쉼표로 나눕니다. 정보 탭에서 지난 시즌 우승팀과 지명 순서를 정합니다.'}
@@ -230,7 +231,7 @@ function rseInput(s,head,row,i,c){
   const autoKey=s.auto&&JSON.stringify([name,exlDate(exlText(row[head.indexOf('생년월일')]))]);
   const au=s.tab==='p'&&String(v)!==''&&Object.values(EDR_RL).includes(h)&&s.auto?.[autoKey]&&!s.autoOff?.[autoKey+'|'+h];
   const color=rseColorField(h)?`<input type="color" value="${/^#[\da-f]{6}$/i.test(String(v))?v:'#202c3c'}" data-rse-color="${key}" aria-label="${label} 고르기">`:'';
-  const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"`;
+  const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"${s.tab==='p'&&h===RS_FRAN_COL[1]?' placeholder="자동"':''}`;
   if(s.tab==='m'&&row[0]===RS_KEYS.desc)return `<textarea ${attr} maxlength="300" rows="2">${esc(String(v))}</textarea>`;
   const decimal=EXL_PITCH_HEADERS.has(h)||RSE_RX_FIELD.has(h)||Object.values(EDR_RL).includes(h)||['잠재력','WAR','이닝'].includes(h);
   const mode=decimal?'decimal':typeof v==='number'||['등번호','키','몸무게','연봉','전역 연도','전역 월','현 구단 1군 시즌'].includes(h)?'numeric':'';
