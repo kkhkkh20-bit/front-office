@@ -28383,6 +28383,26 @@ T('[QC 12-14 구종] 예전 캠프 저장의 비율 누락과 초과 보유 구�
   ok(!edrArsenal(p.id,a).err&&p.ars.length===EDR_ARS_MAX,'기존 초과분 삭제');
 });
 
+T('[카페 12-14 인터뷰 위임] 기자 인터뷰 위임(직접·중요한 것만 직접·모두 맡김): 맡긴 인터뷰는 홍보팀이 무난하게 답하고 진행을 멈추지 않으며, 본게임 난수 소비는 직접 모드와 같고 중요한 인터뷰는 여전히 단장에게 온다',()=>{
+  fresh(); ok(ivMode()==='self','[인터뷰 위임] 필드 없는 옛 저장은 직접');
+  const p=playersOf(G.user).sort((a,b)=>ovr(b)-ovr(a))[0];
+  const run=(mode,k,d)=>{ fresh(); G.auto=G.auto||{}; if(mode)G.auto.iv=mode; G.iv=null; G.ivNewsQ=[]; G.ivFollowQ=[]; G.stops=[]; __rngRestore(777,__rngCalls()); /* fresh() worlds start from the current RNG state; pin it so the modes compare like for like */ const ids=new Set(G.mail.map(m=>m.id)), c0=__rngCalls();
+    ivRequest(k,d); const c1=__rngCalls()-c0, st=__rngState(), nm=G.mail.filter(m=>!ids.has(m.id)); const req=nm.filter(m=>/^\\[인터뷰 요청\\]/.test(m.subj)).length, stops=G.stops.length, v=G.iv;
+    G.day++; const c2=__rngCalls(); ivNewsPub(); ivFollowDaily(); return {c1,st,pub:__rngCalls()-c2,req,stops,imp:nm.filter(m=>m.imp).length,done:!!(v&&v.done),auto:!!(v&&v.auto),n:v&&v.ans?v.ans.length:0,log:(G.autoLog||[]).filter(x=>/기자 인터뷰/.test(x.t)).length,art:G.mail.filter(m=>/^\\[기사\\].*홍보팀 대리 답변/.test(m.subj)).length}; };
+  const D=run(null,'injury',{pid:p.id,days:40}), I=run('imp','injury',{pid:p.id,days:40}), A=run('all','injury',{pid:p.id,days:40});
+  ok(D.req===1&&D.imp===1&&!D.done,'[인터뷰 위임] 직접 모드는 인터뷰 요청이 중요 소식으로 옴 '+JSON.stringify(D));
+  for(const [nm,X] of [['imp',I],['all',A]]){ ok(X.req===0&&X.imp===0&&X.stops===0&&X.done&&X.auto&&X.n>0,'[인터뷰 위임] '+nm+': 일상 인터뷰가 자동 답변되지 않거나 진행을 멈춤 '+JSON.stringify(X));
+    ok(X.c1===D.c1&&X.st===D.st&&X.pub===D.pub,'[인터뷰 위임] '+nm+': 본게임 난수 소비가 직접 모드와 다름 '+JSON.stringify([D.c1,X.c1,D.pub,X.pub]));
+    ok(X.log===1&&X.art===1,'[인터뷰 위임] '+nm+': 위임 기록 또는 기사 한 줄 없음 '+JSON.stringify(X)); }
+  const DT=run(null,'trade',{}), IT=run('imp','trade',{}), AT=run('all','trade',{});
+  ok(IT.req===1&&!IT.done&&IT.c1===DT.c1,'[인터뷰 위임] 중요한 것만: 큰 트레이드 인터뷰는 여전히 단장에게 '+JSON.stringify(IT));
+  ok(AT.req===0&&AT.done&&AT.c1===DT.c1&&AT.st===DT.st,'[인터뷰 위임] 모두 맡김: 트레이드 인터뷰도 홍보팀이 답함 '+JSON.stringify(AT));
+  fresh(); G.auto=G.auto||{}; G.auto.iv='all'; ok(!ivDelegNow('ps_prepare',{tid:G.user})&&ivImportant('follow',{})&&ivImportant('lstreak',{n:7})&&!ivImportant('lstreak',{n:5}),'[인터뷰 위임] 중요 기준(가을야구 준비·후속 질문·7연패)');
+  fresh(); G.iv=null; G.stops=[]; ivRequest('injury',{pid:p.id,days:40}); const v=G.iv, s0=__rngState(); ok(v&&!v.done&&G.mail.some(m=>m.imp&&/^\\[인터뷰 요청\\]/.test(m.subj)),'[인터뷰 위임] 준비: 걸린 요청 없음');
+  const t=ivModeSet('imp'); ok(v.done&&v.auto&&/걸려 있던/.test(t)&&!G.mail.some(m=>m.imp&&/^\\[인터뷰 요청\\]/.test(m.subj))&&!G.stops.some(m=>/^\\[인터뷰 요청\\]/.test(m.subj||''))&&__rngState()===s0,'[인터뷰 위임] 맡기면 걸려 있던 일상 인터뷰도 처리, 요청 소식은 내려가고 난수 그대로');
+  ok(ivModeSet('bad')===''&&ivMode()==='imp','[인터뷰 위임] 잘못된 값은 무시');
+});
+
 T('[QC 12-14 달력] 최종전 시청 중에는 가을야구 대진을 숨기고 시청을 마치면 같은 달력에서 공개한다 [시리즈달력검수]',()=>{
   const {a}=sc540_setup(), last=G.cal.end, next=last+1;
   G.day=last;
