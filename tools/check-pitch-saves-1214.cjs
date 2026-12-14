@@ -53,6 +53,10 @@ function checkSprays(save,y,api){
   // batter-relative comparison instead of inferring a batting side.
   const tendencies=Array.from({length:3},()=>({profiles:0,pull:0,middle:0,opposite:0}));
   const angles=Array(91).fill(0),ofAngles=Array(91).fill(0);
+  // The initial fielder and the bearing are different observations.
+  // A center fielder can retrieve balls on either side of the gap.
+  const outfield=Object.fromEntries(['1B','2B','3B'].map(o=>[o,
+    {LF:0,CF:0,RF:0,alley:0,line:0,byAngle:Array(9).fill(0)}]));
   for(const p of Object.values(save.players)){
     const old=[p.spr,p.sprP].find(s=>s?.y===y-1);
     if(old?.points)r.oldHits+=old.points.filter(pt=>pt.length===2&&pt[1]!=='OUT').length;
@@ -94,6 +98,11 @@ function checkSprays(save,y,api){
       ofAngles[a+45]++;
       const left=a>=-24&&a<=-12,right=a>=12&&a<=24;
       l+=+left;h+=+right;
+      const sample=outfield[o];
+      sample[pos]++;
+      sample.alley+=+(left||right);
+      sample.line+=+(Math.abs(a)>=42);
+      sample.byAngle[Math.min(8,Math.floor(Math.abs(a)/5))]++;
       if(o==='2B'||o==='3B'){r.xb++;r.xbLeft+=+left;r.xbRight+=+right;}
     }
     for(const [pos,t] of Object.entries(tally)){
@@ -109,7 +118,10 @@ function checkSprays(save,y,api){
   assert.equal(sum(ofAngles),r.ofHits);
   assert.equal(sum(ofAngles.slice(45-24,45-12+1)),r.left);
   assert.equal(sum(ofAngles.slice(45+12,45+24+1)),r.right);
-  return {spray:r,tendencies,angles,ofAngles};
+  for(const s of Object.values(outfield))assert.equal(sum(s.byAngle),s.LF+s.CF+s.RF);
+  assert.equal(sum(Object.values(outfield).map(s=>s.LF+s.CF+s.RF)),r.ofHits);
+  assert.equal(outfield['2B'].alley+outfield['3B'].alley,r.xbLeft+r.xbRight);
+  return {spray:r,tendencies,angles,ofAngles,outfield};
 }
 // Match the original one-season balance scenario (446 PA / 144 IP). Verify
 // the actual league inputs from game totals before comparing the rankings.

@@ -91,6 +91,12 @@ def collect(lines):
             raw[reason] += 1
             continue
         raw["accepted"] += 1
+        # S7/D8/T9 etc. encode the initial fielder. Restrict all three
+        # bases to explicit outfielders, omitting DGR and missing locations.
+        if len(play) >= 2 and play[0] in "SDT" and play[1] in "789":
+            bases = "SDT".index(play[0]) + 1
+            position = ("LF", "CF", "RF")[int(play[1]) - 7]
+            raw[f"{bases}B_{position}"] += 1
         outcomes.update(seq)
         raw["foulOut"] += int(bool(POP.match(play)))
         strikes = 0
