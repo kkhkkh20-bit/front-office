@@ -1026,3 +1026,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 
 - 2026-12-15 KST · `fa-name-979-ready` · `1f9ea5abd`. Other clubs' upcoming FA rows now stack when the actual panel cannot fit both columns. Long names and eligibility wrap. Desktop records keep a readable minimum width. No changes to FA rules or saves.
 - HTML, engine, site, static, full newGame and RNG vs `2b6f545b5` (1,511,372 calls), FA 예정자 (2), 12-11 (135) and 11-09b (43) passed. `tools/check-fa-upcoming-1215.cjs` covered 8 widths, filters, full list, player links, long names and page bounds. A first diagnostic counted invisible touch padding as text. The final check measures the actual text bounds. Tablet portrait and rotation passed in Chromium. WebKit download returned 403, no physical iPad test.
+
+## Night 1215
+
+- 2026-12-15 KST · `first-night-1215-ready` · `92b56c7f6`. One stadium title for the website, the in-game return and the single HTML. The owner retired the title picker and both of its announcements. Ignore old title preferences and keep game skins, scenario and draft views, and slots intact.
+- Passed both builds, static, packaged site, four title units, identical engine, newGame and RNG vs `9dab39655` (1,511,372 calls), 패치 12-12 (1), 패치 사진 12-12 (1), 12-11 (135), 11-09b (43). Startup including retry, standalone loading and start-view passed.
+- Chromium passed 32 viewports, 744 resize checks and opening and returning from settings, saves and patch notes. A local probe initially counted the invisible 2px link extension. Text bounds, pointer behavior and taps passed. No physical Safari test.
