@@ -67,14 +67,20 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
           assert.deepEqual(top.cut,[],tab+' board selects clipped');
         }
       }
-      /* owner 12-11: on phones 경기 운영 is a visible tab in the 선수단 row */
-      if(width<700){
-        await page.evaluate(()=>A.go('roster:list'));
-        const entry=await page.evaluate(()=>{ const b=[...document.querySelectorAll('.subtabs button')].find(x=>/roster:gplan$/.test(x.dataset.v||'')); if(!b)return null; const r=b.getBoundingClientRect(); return {l:r.left,r:r.right,w:r.width,iw:innerWidth}; });
-        assert.ok(entry&&entry.w>0&&entry.l>=0&&entry.r<=entry.iw,'경기 운영 tab visible in the 선수단 row '+JSON.stringify(entry));
-        await page.locator('.subtabs button[data-v$="roster:gplan"]').tap();
-        await page.locator('.gp-wrap').waitFor();
-      }
+      /* 12-13 mobile-fix 8–9 old→new: 경기 운영 moved from the squad row to the main menu. Keep one route and exercise the actual link. */
+      await page.evaluate(()=>A.go('roster:list'));
+      await page.locator('.gp-wrap').waitFor({state:'detached'});
+      assert.equal(await page.locator('.subtabs button').filter({hasText:'경기 운영'}).count(),0,'duplicate 경기 운영 in squad tabs');
+      if(phone)await page.locator('.bnav [data-a="menu"]').tap();
+      const open=page.locator((phone?'.menu-quick':'.fmside')+' [data-a="go"][data-v="roster:gplan"]');
+      await open.waitFor();
+      assert.equal(await open.count(),1,'경기 운영 main entry');
+      assert.equal((await open.innerText()).trim(),'경기 운영');
+      const entry=await open.boundingBox();
+      assert.ok(entry&&entry.width>0&&entry.x>=0&&entry.x+entry.width<=width&&entry.y>=0&&entry.y+entry.height<=height,'경기 운영 entry off screen '+JSON.stringify(entry));
+      if(phone)await open.tap();else await open.click();
+      await page.locator('.gp-wrap').waitFor();
+      assert.equal(await page.locator('.menu-sheet:visible').count(),0,'menu still covers the game plan');
 
       await page.evaluate(()=>{
         A.gpTab('def');

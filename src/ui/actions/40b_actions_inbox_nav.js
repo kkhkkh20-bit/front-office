@@ -9,7 +9,14 @@ Object.assign(A,{
   ibReturn(){ const m=ibEntry(UI.fromMail); UI.fromMail=null; UI.tab='inbox'; UI.mf='all'; UI.mfPriority='all'; UI.mfFrom=null; UI.mfUnread=false; if(m){ UI.ibSel=m.id; UI._ibToCur=true; if(!ibWide())UI.ibOpen=m.id; } closeSheets(); render(); },
   inbox(){ UI.fromMail=null; UI.tab='inbox'; UI._ibFirst=true; UI.ibOpen=null; closeSheets(); render(); },
   ibFold(v){ const F=ibFolds(); const d=+v; if(F[d])delete F[d]; else F[d]=true; save(); render(); },
-  ibFoldOld(){ const F=ibFolds(); if(Object.keys(F).length){ G.ibFold={}; } else { const days=[...new Set(ibList(ibFilterKey()).map(m=>m.day))]; days.slice(1).forEach(d=>F[d]=true); /* 최신 날짜만 펴 둔다 */ } save(); render(); },
+  ibFoldOld(){
+    secMenuClose();
+    // Match the days used by the visible toggle. Hidden and deleted dates cannot flip its meaning.
+    const F=ibFolds(), days=[...new Set(ibList(ibFilterKey()).map(m=>m.day))];
+    if(days.some(d=>F[d]))days.forEach(d=>delete F[d]);
+    else days.slice(1).forEach(d=>F[d]=true);
+    save(); render();
+  },
   ibTop(){ const L=document.querySelector('.ibx-list'); if(L)L.scrollTo({top:0,behavior:'smooth'}); },
   ibNeedGo(){ const n=ibNeedList(); if(!n.length)return; UI.mf='default'; A.mailJump(n[0].id); },
   psSel(v){ UI.psSel=v; render(); },
@@ -29,7 +36,7 @@ Object.assign(A,{
   expGmCancel(){ const r=expGmCancel(); save(); toast(r); render(); }, /* 창단 단장 수락 취소(부임 전까지, 12-12부터 한국시리즈 다음 날) */
   evPick(v){ const [id,i]=v.split(':'); const e=(G.evs||[]).find(x=>x.id===id); if(e?.k==='expProtect'&&+i===0)return expProtectOpen(id); const r=evPick(id,+i); save(); if(e&&!e.done){ if(r)toast(r); render(); return; } /* 고를 수 없는 선택이면 이유만 알린다(검수 11-09z) */ sfx('confirm',.6); if(e&&e.res)toast(e.res.split('\n')[0].slice(0,140)); /* 결정 결과를 바로 알린다(본문도 전부 펼침) */ if(e&&e.k==='agent'&&+i===0&&G.players[e.data.pid]){ A.extNgt(e.data.pid); return; } /* 다년계약 요구를 받아들이면 바로 연장 협상 창을 연다. 열 수 없으면 이유를 알리고 선수 화면만(피드백 11-17 연장) */ if(e&&e.k==='fx'&&+i===0){ const fp=G.players[e.data&&e.data.pid]; UI.ff=Object.assign({t:'yb',r:'all',s:'cur'},UI.ff||{}); UI.ff.t=fp&&fp.foreign==='아시아'?'asia':'yb'; UI.ff.r='all'; A.go('transfer:foreign'); return; } /* 그 선수 종류의 후보 탭으로(플레이 테스트 11-13: 일반 외국인인데 아시아쿼터 탭이 열림) */ if(e&&e.k==='ret'&&/코치 우선 협상/.test((e.opts[+i]||{}).l||'')){ A.go('staff:coach'); return; } /* 은퇴 선수를 코치 후보로: 바로 코치진 계약 화면으로 */ render(); },
   readAll(){ mailAllList().forEach(m=>m.read=true); save(); render(); },
-  ibDelRead(){ const open=new Set((G.evs||[]).filter(e=>e&&e.mid!=null&&!e.done).map(e=>e.mid)); const del=G.mail.filter(m=>m.read&&!ibMust(m)&&!ibDecide(m)&&!open.has(m.id)); /* cafe 12-14 (owner): delete read mail; decisions and open events stay */
+  ibDelRead(){ secMenuClose(); const open=new Set((G.evs||[]).filter(e=>e&&e.mid!=null&&!e.done).map(e=>e.mid)); const del=G.mail.filter(m=>m.read&&!ibMust(m)&&!ibDecide(m)&&!open.has(m.id)); /* cafe 12-14 (owner): delete read mail; decisions and open events stay */
     if(!del.length)return toast('지울 읽은 소식이 없습니다.'); if(typeof confirm==='function'&&!confirm(`읽은 소식 ${del.length}건을 지웁니다. 지운 소식은 되돌릴 수 없습니다.`))return;
     const S=new Set(del.map(m=>m.id)); G.mail=G.mail.filter(m=>!S.has(m.id)); G.stops=(G.stops||[]).filter(m=>!S.has(m.id)); if(S.has(UI.ibSel))UI.ibSel=null; if(S.has(UI.ibOpen))UI.ibOpen=null; if(S.has(UI.mailFocus))UI.mailFocus=null; save(); render(); toast(`읽은 소식 ${del.length}건을 지웠습니다.`); },
   readReference(){

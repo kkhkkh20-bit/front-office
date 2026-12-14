@@ -225,9 +225,32 @@ function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); i
    fmHoistTabs, which closed it; (2) any scroll event anywhere (a list restoring its position, the phone header sliding) closed it. Now a render keeps
    the menu while the screen (tab + page) is the same, and only a scroll that moves the tab row (an ancestor of the anchor) closes it. */
 function secMenuScreen(){ try{ return UI.tab+':'+(SUBS[UI.tab]?curSub(UI.tab):'')+':'+JSON.stringify(UI.it||{}); }catch(e){ return ''; } }
-function secMenuOff(anchor){ const m=document.querySelector('.sec-menu'); if(m)m.dataset.screen=secMenuScreen();
-  setTimeout(()=>{ const off=ev=>{ if(ev.target.closest&&ev.target.closest('.sec-menu'))return; if(ev.type==='pointerdown'&&anchor&&anchor.contains&&anchor.contains(ev.target))anchor._menuShut=Date.now(); /* cafe 12-07: a second tap on the same button closes the menu instead of reopening it */ if(ev.type==='scroll'&&!(ev.target===document||ev.target.contains&&anchor&&ev.target.contains(anchor)))return; secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true); }; addEventListener('pointerdown',off,true); addEventListener('scroll',off,true); },0); }
-function secMenuClose(){ try{ document.querySelectorAll('.sec-menu').forEach(m=>m.remove()); document.removeEventListener('keydown',secMenuKey,true); }catch(e){} }
+function secMenuOff(anchor){
+  const m=document.querySelector('.sec-menu'); if(!m)return;
+  m.dataset.screen=secMenuScreen();
+  // Escape and menu commands close without an outside pointer event. Remove their listeners too,
+  // or the next tap on this anchor gets mistaken for a request to close the previous menu.
+  const off=ev=>{
+    if(!m.isConnected){ m._detachMenu(); return; }
+    if(ev.target.closest&&ev.target.closest('.sec-menu'))return;
+    if(ev.type==='pointerdown'&&anchor?.contains?.(ev.target))anchor._menuShut=Date.now();
+    if(ev.type==='scroll'&&!(ev.target===document||ev.target.contains&&anchor&&ev.target.contains(anchor)))return;
+    secMenuClose();
+  };
+  const timer=setTimeout(()=>{
+    if(!m.isConnected)return;
+    addEventListener('pointerdown',off,true); addEventListener('scroll',off,true);
+  },0);
+  m._detachMenu=()=>{
+    clearTimeout(timer);
+    removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true);
+  };
+}
+function secMenuClose(){
+  if(typeof document==='undefined')return;
+  document.querySelectorAll('.sec-menu').forEach(m=>{m._detachMenu?.();m.remove();});
+  document.removeEventListener('keydown',secMenuKey,true);
+}
 function secMenuKey(e){ const m=document.querySelector('.sec-menu'); if(!m)return; const L=[...m.querySelectorAll('button')], i=L.indexOf(document.activeElement);
   if(e.key==='Escape'){ e.preventDefault(); secMenuClose(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
 function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.length)return; if(anchor._menuShut&&Date.now()-anchor._menuShut<600){ anchor._menuShut=0; return; } const r=anchor.getBoundingClientRect(), m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');

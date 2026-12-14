@@ -19,7 +19,7 @@ Updated 2026-12-14 KST.
 
 ## codex-qc-1213
 
-- [Live QC, main merges and replays](qc-1213.md). Save, restore, trade, editor, fans, school mail and rule coverage.
+- [QC and live merges](qc-1213.md). Saves, trade, mail, Asian quota returns, extensions, OBs, maps and sorting.
 
 ## cash-flat-1213-ready
 
