@@ -53,7 +53,7 @@ function cpVacPromotion(tid,to,win){
     return result&&typeof result==='object'&&C[to]===c?{c,from}:null;
   }
   staffAttach(c,'coach');
-  c.sal=round5(c.sal*1.15); c.prY=G.year; c.role=to; coachSync(c);
+  c.sal=round5(c.sal*1.15); c.prY=G.year; cRoleSet(c,to);
   C[to]=c; C[from]=null;
   staffHistory('coach',c,'보직 승격',tid,`${CROLE[from].l}에서 ${CROLE[to].l}`);
   return {c,from};
