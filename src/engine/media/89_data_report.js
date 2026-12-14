@@ -6,7 +6,7 @@ const PCT_B=[['ops','OPS',1],['obp','출루율',1],['iso','순수 장타(ISO)',1
 /* DRS 12-12: index 4 = 3 marks the tracked-defense rows (46d dzSeason of the same season line). Null below 40 chances (catchers: 10 steal attempts), so a DH stays out of the pool */
 function pctDef(h){ const d=h&&!h.pre?dzSeason(h):null; if(!d||!(d.ch>=40||d.sb+d.cs>=10))return {oaa:null,drs:null}; return {oaa:d.oaa,drs:d.drs}; }
 const PCT_P=[['era','ERA',-1],['whip','WHIP',-1],['kpp','K%',1],['bbpp','BB%',-1],['k9','K/9',1],['bb9','BB/9',-1],['hr9','HR/9',-1]];
-/* stat-source 12-12: EV and hard-hit% come from the season's tracked balls in play (46d qb: [n, sum EV, max EV, LA, EV>=152, ...]), not from ratings.
+/* stat-source 12-12: EV and hard-hit% come from the season's tracked balls in play (46d qb: [n, sum EV, max EV, LA, hard hits per bxHardMin, ...]), not from ratings.
    Index 4 of a PCT row marks these recorded-tracking rows; whiff/chase/run (index 3) stay rating-based estimates. Seasons without tracking give null. */
 const PCT_QB_MIN=25;
 function pctQb(h,i){ const q=h&&h.qb; if(!q||!(q[0]>=PCT_QB_MIN))return null; return i===1?q[1]/q[0]:q[4]/q[0]*100; }

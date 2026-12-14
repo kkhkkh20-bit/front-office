@@ -117,7 +117,7 @@ function sample(name,d){
     a.h+=+hit;a.k+=+(result==='K');a.bb+=+(result==='BB');a.hr+=+(result==='HR');a.hbp+=+(result==='HBP');
     if(LBIP?.ph){
       const [ev,la]=LBIP.ph;
-      a.ev+=ev;a.angle+=la;a.hard+=+(ev>=152);a.barrels+=+bxBarrel(ev,la);a.recorded++;
+      a.ev+=ev;a.angle+=la;a.hard+=+(ev>=95*1.609344);a.barrels+=+bxBarrel(ev,la);a.recorded++;
     }
     if(seq.length===1&&seq[0].res==='타격'){a.firstAB++;a.firstH+=+hit;}
     a.firstSwing+=+pitchClass(seq[0]).swing;

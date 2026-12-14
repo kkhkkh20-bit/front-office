@@ -24,7 +24,7 @@ const measurementSeason=(()=>{
     r.k+=+(row[3]==='K');r.bb+=+(row[3]==='BB');r.hr+=+(row[3]==='HR');
     if(row[20]){
       const [ev,la]=row[20];
-      r.ev+=ev;r.bip++;r.hard+=+(ev>=152);r.barrel+=+bxBarrel(ev,la);
+      r.ev+=ev;r.bip++;r.hard+=+(ev>=95*1.609344);r.barrel+=+bxBarrel(ev,la);
     }
   }
   applyGame=function(day,h,a,g,ps){

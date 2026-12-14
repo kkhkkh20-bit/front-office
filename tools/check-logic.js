@@ -28741,6 +28741,37 @@ T('[공별 검증 12-14 파울] 실제 경기의 포수·내외야 파울 아웃
   }
 });
 
+T('[공별 검증 12-14 타구 추적] 95마일 경계와 옛 시즌을 구분하고 1군·퓨처스, 이적, 중단 경기, 백분위, 기대 타율의 원자료를 보존한다',()=>{
+  fresh();const y=G.year, before=JSON.stringify([G.bxLg,G.suspG]),calls=__rngCalls();
+  ok(BX_HARD_MIN===153&&bxHardMin(y)===153,'95마일 환산');
+  ok(bxCell(152,22)===bxCell(153,22)&&bxCell(151,22)!==bxCell(152,22),'기대 타율 격자 변경');
+  const hit=(y,threshold)=>{
+    const parts=[{},{}];
+    for(let i=0;i<60;i++){
+      const t=parts[i%2],v=151+i%3;
+      for(const [k,g] of [['qb','qg'],['qp','qh']]){
+        bxQ(t,k,g,[v,22,5],'R',bxCell(v,22),bxHardMin(y));
+      }
+    }
+    const sum={};bxMergeTot(sum,parts);
+    const hard=threshold===153?20:40;
+    for(const qp of ['qb','qp']){
+      ok(sum[qp].length===14&&sum[qp][0]===60&&sum[qp][1]===9120&&sum[qp][2]===153&&sum[qp][4]===hard,'타자·투수 강한 타구와 최고속도 '+qp);
+      ok(bxStats(sum,qp==='qp').hh===hard/60,'강한 타구 비율 '+qp);
+    }
+    ok(pctQb(sum,4)===hard/60*100,'백분위 기초 기록');
+  };
+  hit(y,153);ok(JSON.stringify([G.bxLg,G.suspG])===before,'조회가 기록을 만들었음');
+  G.bxLg={[y]:{'1군':{g:[17,7,8,6610]}}};
+  const old=JSON.stringify(G.bxLg[y]['1군']);
+  hit(y,152);ok(bxLgOf(y,'퓨처스').hardMin===152&&JSON.stringify(G.bxLg[y]['1군'])===old,'구버전의 기존 기준·기록');
+  ok(bxLgOf(y+1,'퓨처스').hardMin===153&&bxLgOf(y+1,'1군').hardMin===153,'다음 시즌부터 두 리그 적용');
+  G.bxLg=JSON.parse(JSON.stringify(G.bxLg));hit(y,152);hit(y+1,153);
+  G.suspG=[{y:y+2}];ok(bxHardMin(y+2)===152&&bxLgOf(y+2,'1군').hardMin===152,'개막 직후 중단된 옛 경기');
+  G.suspG=[{y:y+3,hardMin:153}];ok(bxHardMin(y+3)===153&&bxLgOf(y+3,'1군').hardMin===153,'개막 직후 중단된 새 경기');
+  ok(calls===__rngCalls(),'경계값 적용에 본 난수 사용');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

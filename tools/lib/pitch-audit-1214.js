@@ -13,7 +13,7 @@ const measurementSeason=(()=>{
   const anchors={bb:'BB',k:'K',hbp:'HBP'};
   const line=keys=>Object.fromEntries(keys.map(k=>[k,0]));
   const start=()=>({games:0,pa:0,bunts:0,ibb:0,ordinary:0,simulated:0,reweighted:0,pc:0,firstAB:0,firstH:0,
-    tracked:0,ev:0,la:0,hard:0,hard95:0,barrels:0,calledK:0,firstSwing:0,
+    tracked:0,ev:0,la:0,hard:0,hard95:0,exact152:0,barrels:0,calledK:0,firstSwing:0,
     foulFielders:{},foulTag:0,foulSF:0,
     gapHits:Object.fromEntries(['1B','2B','3B','HR'].map(k=>[k,{left:0,right:0,deepLeft:0,deepRight:0,n:0}])),
     targets:Object.fromEntries(Object.keys(anchors).map(k=>[k,{expected:0,variance:0,observed:0}])),
@@ -94,7 +94,7 @@ const measurementSeason=(()=>{
     if(res==='타격'){
       r.h+=+hit;r.hr+=+(o==='HR');
       if(caught)r.foulOuts++;
-      r.ev+=ph?.[0]||0;r.hard+=+(ph?.[0]>=152);
+      r.ev+=ph?.[0]||0;r.hard+=+(ph?.[0]>=(legacy?152:153));
     }
   }
   /* Accumulate the settled batted balls independently of bxPA. Check both
@@ -108,12 +108,13 @@ const measurementSeason=(()=>{
     if(ph){
       const [v,a,angle]=ph;
       if(v>=95*1.609344)s.hard95++;
+      if(v===152)s.exact152++;
       more.sweet=+(a>=8&&a<=32);
       more[a<10?'ground':a<25?'line':a<50?'fly':'popup']++;
       const pull=match?.right?-angle:angle;
       more[pull>15?'pull':pull<-15?'opposite':'middle']++;
       check(batted&&Number.isFinite(v)&&Number.isFinite(a),'unexpected batted ball');
-      points.tracked=1;points.ev=v;points.la=a;points.hard=+(v>=152);
+      points.tracked=1;points.ev=v;points.la=a;points.hard=+(v>=(legacy?152:153));
       points.barrels=+(v>=158&&a>=Math.max(8,26-1.1*(v-158))&&a<=Math.min(50,30+1.1*(v-158)));
       for(const k in points)s[k]+=points[k];
       const bucket=(v,cuts)=>cuts.filter(c=>v>=c).length;

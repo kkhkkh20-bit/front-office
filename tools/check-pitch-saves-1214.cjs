@@ -224,6 +224,8 @@ function check(save,y,regular){
   }
   field(overall);
   for(const name of names){field(summary,name,false);field(types,name,true);}
+  for(const lvl of ['1군','퓨처스'])assert.equal(save.bxLg?.[y]?.[lvl]?.hardMin,153,'95 mph season threshold '+lvl);
+  assert.equal(regular.hard,regular.hard95,'Strong contact vs 95 mph');
   const chart=checkSprays(save,y,api);
   assert.ok(chart.spray.foulOuts>0&&chart.spray.foulOuts<=regular.foulOuts,'Foul outs in rolling spray sample');
   const qualified=leaders(save,y,regular,api);

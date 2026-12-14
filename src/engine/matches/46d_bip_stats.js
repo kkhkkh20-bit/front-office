@@ -6,11 +6,23 @@
    dz={pos:[c0..c11, dm,oz,dv,rn,wl,ih,rg,ho,ad,as,ak]}  c = chances by bucket (0-5 ground balls by lateral reach, 6-11 air balls by required speed),
      dm plays made (outs), oz out-of-zone plays, dv diving/stop, rn running catches, wl wall/robbed, ih infield hits allowed, rg metres covered on plays
      made, ho outs on hard buckets (3-5, 9-11), ad/as/ak outfield runner decisions faced / runners sent / runners thrown out.
-   qb (as batter) / qp (allowed, pitcher) = [n, sum EV km/h, max EV, sum LA, hard-hit EV>=152, barrels, sweet spot LA 8-32, GB, LD, FB, PU, pull, centre, oppo]
+   qb (as batter) / qp (allowed, pitcher) = [n, sum EV km/h, max EV, sum LA, hard hits (see bxHardMin), barrels, sweet spot LA 8-32, GB, LD, FB, PU, pull, centre, oppo]
    qg / qh = EV x LA grid counts (64 cells) for the expected stats, kept for the current and last season only; older seasons keep qx / qy = expected
      [hits, total bases, wOBA-on-contact] x1000 computed with that season's league table (bxFin).
  League baselines: G.bxLg[y][lvl] = {d:{pos:[n0..n11,o0..o11]}, g:[n,h,tb,w x64] (g dropped after the season is finalized), a:[ad,as,ak] x LF/CF/RF, c:[sb,cs]}. */
 const BX_POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
+// EV is stored in whole km/h. 95 mph = 152.88768 km/h. A legacy season
+// only retained totals and the 152–159 bucket. Do not change its definition
+// partway through or try to reconstruct how many were exactly 152 km/h.
+// Both leagues in the same year follow the first table for that year.
+const BX_HARD_MIN=Math.ceil(95*1.609344);
+function bxHardMin(y){
+  const yr=G?.bxLg?.[y], t=yr?.['1군']||yr?.['퓨처스'];
+  if(t)return t.hardMin??152;
+  // Opening day can be suspended before the first league table exists.
+  const pending=G?.suspG?.find(e=>e.y===y);
+  return pending?(pending.hardMin??152):BX_HARD_MIN;
+}
 const BX_GBQ=[1.5,3,4.5,6,8], BX_AQ=[1,2.5,3.8,5,6.2]; /* bucket edges: GB lateral metres x EV/130, air metres per second needed */
 const BX_EV=[100,120,135,145,152,160,170], BX_LA=[-10,5,12,20,28,36,50];
 const BX_TB={'1B':1,'2B':2,'3B':3,HR:4}, BX_W={'1B':890,'2B':1270,'3B':1620,HR:2100}; /* wOBA weights x1000 (BB .69, HBP .72) */
@@ -20,12 +32,13 @@ const bxCell=(ev,la)=>bxBk(ev,BX_EV)*8+bxBk(la,BX_LA);
 function bxBarrel(ev,la){ if(ev<158)return false; const w=(ev-158)*1.1; return la>=Math.max(8,26-w)&&la<=Math.min(50,30+w); } /* 158 km/h (98 mph) at 26-30 deg, the band widens with EV */
 function bxOf(s,id){ const M=s.bx||(s.bx=new Map()); let o=M.get(id); if(!o)M.set(id,o={}); return o; }
 function bxArr(o,k,n){ return o[k]||(o[k]=new Array(n).fill(0)); }
-function bxQ(o,k,gk,ph,side,gi){ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=152)q[4]++; if(bxBarrel(ev,la))q[5]++; if(la>=8&&la<=32)q[6]++;
+function bxQ(o,k,gk,ph,side,gi,hardMin){ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=hardMin)q[4]++; if(bxBarrel(ev,la))q[5]++; if(la>=8&&la<=32)q[6]++;
   q[la<10?7:la<25?8:la<50?9:10]++; const pull=side==='R'?a<-15:a>15, oppo=side==='R'?a>15:a<-15; q[pull?11:oppo?13:12]++; bxArr(o,gk,64)[gi]++; }
 /* one ball in play (06_game, after the PA and the walk-off correction). fs fielding side, bs batting side */
 function bxPA(fs,bs,b,p,o,dp,eRun,moves,L,dpo){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
   const ph=L.ph, ev=ph[0], la=ph[1], a=ph[2], ct=ph[7], gi=bxCell(ev,la), tb=BX_TB[o]||0;
-  bxQ(bxOf(bs,b.id),'qb','qg',ph,L.side,gi); bxQ(bxOf(fs,p.id),'qp','qh',ph,L.side,gi);
+  const hardMin=bxHardMin(G.year);
+  bxQ(bxOf(bs,b.id),'qb','qg',ph,L.side,gi,hardMin); bxQ(bxOf(fs,p.id),'qp','qh',ph,L.side,gi,hardMin);
   const LG=fs.bxL||(fs.bxL={d:{},g:new Array(256).fill(0),a:new Array(9).fill(0)}); LG.g[gi*4]++; if(tb){ LG.g[gi*4+1]++; LG.g[gi*4+2]+=tb; LG.g[gi*4+3]+=BX_W[o]; }
   if(o==='HR')return; /* over the fence: not a fielding chance (a robbed one comes back as OUT) */
   const xp=BX_POS[ph[6]-1]; if(!xp)return; const out=o==='OUT'&&!eRun, gb=la<10, Lp=[ph[4],ph[5]], D=bpDim(), st=q=>bpStart(fs,q,D,L.side), dir=xyA(1,a);
@@ -50,7 +63,7 @@ const bxAddQ=(A,B)=>{ for(let i=0;i<B.length;i++)A[i]=i===2?Math.max(A[i]||0,B[i
 const bxTrim=A=>{ let n=A.length; while(n&&!A[n-1])n--; A.length=n; return A; }; /* grids: drop trailing empty cells (save size) */
 function bxLine(h,o){ if(o.dz){ const D=h.dz||(h.dz={}); for(const pos in o.dz)D[pos]=bxAdd(D[pos]||[],o.dz[pos]); }
   for(const k of ['qb','qp'])if(o[k])h[k]=bxAddQ(h[k]||[],o[k]); for(const k of ['qg','qh'])if(o[k])h[k]=bxTrim(bxAdd(h[k]||[],o[k])); }
-function bxLgOf(y,lvl){ const Y=(G.bxLg=G.bxLg||{})[y]||(G.bxLg[y]={}); return Y[lvl]||(Y[lvl]={d:{},g:[],a:new Array(9).fill(0),c:[0,0]}); }
+function bxLgOf(y,lvl){ const Y=(G.bxLg=G.bxLg||{})[y]||(G.bxLg[y]={}); return Y[lvl]||(Y[lvl]={d:{},g:[],a:new Array(9).fill(0),c:[0,0],hardMin:bxHardMin(y)}); }
 /* Both a normal commit and a departing pitcher in a suspended game use the
    official scoring decision. A failed bunt still counts as an at-bat. */
 function bxSacKey(r){ return typeof r?.[1]!=='number'?null:r[3]==='SAC'?'sha':r[13]?'sfa':null; }
