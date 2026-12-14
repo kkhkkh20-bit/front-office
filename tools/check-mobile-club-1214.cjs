@@ -808,7 +808,7 @@ async function phoneClassic({page:p,settle}){
   };
   await p.evaluate(()=>{UI.rlayout='table';UI.rscope='one';UI.rs={};UI.seg='bat';rosterClassic(false);A.go('roster:list');});await settle();
   await scope.selectOption('all');await settle(380);
-  const simple=await read();assert(!simple.classic&&!simple.group.length&&simple.height===44);
+  const simple=await read();assert(!simple.classic&&simple.group.length===1&&simple.group[0][0].startsWith('2군')&&simple.height===44);
   assert(await p.locator('.rt-phone .rt-break').count()>=2);
   assert(await p.locator('.rt-phone [data-status=second]').count()>0);
   await p.locator('table.rt-phone').evaluate(t=>{
@@ -977,7 +977,29 @@ async function suite(ctx,w,h,tests){
     }
   }
 }
-const devices=[[390,844,{palette,roster,phoneClassic,satisfaction,inboxNames,insets,menu,trade,fa,portrait}],[1366,768,{nav:palette,filters,satisfaction,inboxNames,classic,desktop,profile:portrait}]];
+async function depthFlow({page:p,settle}){
+  await p.evaluate(()=>{UI.rlayout='table';UI.seg='bat';UI.rscope='one';depthCards('list');A.go('roster:list');});await settle();
+  const click=async sel=>{await p.locator(sel).first().click();await settle(420);};
+  await click('[data-a=rShowFarm]');
+  const s=await p.evaluate(readRoster);
+  assert(s.group.some(([g,n,count])=>g.startsWith('2군')&&n===count&&n>0));
+  assert.equal(s.rows.length,new Set(s.rows).size);
+  await p.evaluate(()=>A.rscope('one'));await settle();
+  await click('[data-a=rosterCard]');
+  assert.equal(await p.locator('[data-milp],.stk-jump:visible').count(),0);
+  assert(await p.evaluate(()=>{
+    const cards=['1군 야수·투수진','2군 야수','2군 투수'].map(v=>document.querySelector('[data-wsl="'+v+'"]'));
+    const sc=cards[0].closest('.ws-scroll');
+    return sc&&cards.every((c,i)=>c.closest('.ws-scroll')===sc&&(!i||c.getBoundingClientRect().top>cards[i-1].getBoundingClientRect().top));
+  }));
+  for(const v of ['2군 투수','1군 야수·투수진']){
+    await click('.depth-nav [data-v="'+v+'"]');
+    assert(await p.locator('[data-wsl="'+v+'"] h2').first().evaluate(e=>e.getBoundingClientRect().top>=0&&e.getBoundingClientRect().bottom<innerHeight));
+  }
+  await click('[data-a=depthCards]');assert(await p.locator('[data-milp]').count());
+  await click('[data-a=depthCards]');assert.equal(await p.locator('[data-milp]').count(),0);
+}
+const devices=[[390,844,{depthFlow,palette,roster,phoneClassic,satisfaction,inboxNames,insets,menu,trade,fa,portrait}],[1366,768,{depthFlow,nav:palette,filters,satisfaction,inboxNames,classic,desktop,profile:portrait}]];
 async function main(){
   assert(only.every(name=>devices.some(([, ,tests])=>Object.hasOwn(tests,name))),'unknown case');
   const app=await reviewBrowser('index.html');
