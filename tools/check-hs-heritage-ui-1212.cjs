@@ -90,10 +90,18 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       const before=await checkOdds();
       assert.equal(before.off,false);
       const waive=odds.locator('button[data-a="hsdWaive"]');
-      await waive.click();
+      async function toggleWaiver(label){
+        // Cancel appears on the same spot. A distinct gesture must be outside
+        // the 400 ms protection for a changed action (41_guard_boot).
+        await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);
+        assert.equal(await waive.innerText(),label);
+        if(width===390)await waive.tap();
+        else await waive.click();
+      }
+      await toggleWaiver('감면');
       const reduced=await checkOdds();
       assert.ok(reduced.off&&reduced.pr>before.pr,'Waiver should increase the chance');
-      await waive.click();
+      await toggleWaiver('감면 취소');
       assert.deepEqual(await checkOdds(),before);
       const recruitSize=await page.evaluate(()=>{const d=document.documentElement;return [d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight];});
       assert.ok(recruitSize[0]<=recruitSize[1]+1,`Recruiting horizontal overflow ${recruitSize}`);
