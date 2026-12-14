@@ -19,6 +19,7 @@ function cmCarryPrep(kept,held){ if(!cpOn()||!G.coach)return null;
   let obGone=0; try{ if(G.ob){ const free=new Set(obCands('coach').map(o=>o.id));
     for(const o of G.ob){ if(o.cRet)continue; if(!free.has(o.id)){ if(o.cmIdle)delete o.cmIdle; continue; }
       o.cmIdle=(o.cmIdle||0)+1; if(o.cmIdle>=CM_IDLE){ o.cRet=G.year; delete o.cmIdle; (o.log=o.log||[]).push({y:G.year,t:'지도자의 길을 접음'}); obGone++; } } } }catch(e){ console.error(e); }
+  for(const c of gone)if(c.age>=CM_RET_AGE)try{ almaAdvisor(c); }catch(e){} /* 91g: part-time school advisor */
   G.cmCyc={y:G.year,carry:carry.length,gone:gone.length,obGone};
   return {before:new Set(G.cmarket||[]),carry}; }
 /* after the regeneration: each carried person takes the slot of a fresh, non-star candidate of the same role (best people first) */

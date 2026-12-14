@@ -5769,6 +5769,7 @@ T('[피드백 11-08c] 고교 감독 귀띔: 친분 높은 학교 감독이 좋�
 T('[피드백 11-08c] 고교 감독이 프로 스태프로: 시장에 나오고, 우리가 데려가면 학교는 새 감독을 맞는다',()=>{ fresh(); const S=Object.values(schList())[0]; const old=S.coach.id; let x=null; let n=0; while(n++<20){ x=schToMarket(S); if(x.id[0]==='c')break; G.scoutMarket=G.scoutMarket.filter(s=>s!==x); G.schOut=[]; }
   ok(x.id[0]==='c'&&G.cmarket.includes(x)&&x.hs===S.n,'코치 후보로 안 나옴'); const C=G.coach[G.user]; C[x.role]=null; { const cu=cmUserContest; cmUserContest=()=>''; /* postreview3 12-12 setup: the 12-12 world has an AI club bidding for the same coach (cmContest is tested on its own); this scenario checks the school->market->hire flow */ try{ ok(!hireCoach(x.id,1),'영입 실패'); }finally{ cmUserContest=cu; } } schDaily(); ok(S.coach.id!==old,'학교 감독이 그대로'); ok((G.wire||[]).some(w=>w.t.includes(S.n)&&w.t.includes('프로 입성')),'소식 없음'); });
 T('[피드백 11-08c] 우리 풀: 은퇴 물결 뒤 새로 채운 고교 감독·코치 자리는 대부분 은퇴 선수이고, 모교·우리 구단 출신이 보인다',()=>{ fresh(); obInit(); const SL=Object.values(schList()); const ai=G.teams.filter(t=>t.id!==G.user);
+  for(const o of G.ob)if(SL.slice(0,4).some(S=>S.n===o.school))o.school=SL[20].n; /* world-dependent (12-14b): initial OBs now have hashed home schools (old: none); keep this test's retirees the only alumni of the first 4 schools */
   for(let i=0;i<40;i++){ const ob=obMake({fid:'rw'+i,name:'은퇴'+i,isP:i%2===0,pos:i%2?'유격수':'선발',team:i<6?G.user:ai[i%ai.length].id,ys:9,war:22,seasons:12,age:40,retY:G.year}); ob.path='coach'; ob.readyY=G.year; ob.alt=null; if(i<4)ob.school=SL[i].n; }
   __seed(11); /* 85% 확률 추첨이라 앞선 난수 소비가 바뀌어도 같은 결과가 나오게(검수 11-09zw: 스태프 조회 난수 제거로 순서가 밀림) */ const n0=(G.wire||[]).length; for(const S of SL.slice(0,12))schSetCoach(S,schNewCoach(S,false)); const hs=SL.slice(0,12).map(S=>S.coach); ok(hs.filter(c=>c.ob).length>=9,'고교 감독 중 은퇴 선수 '+hs.filter(c=>c.ob).length+'/12');
   ok(SL[0].coach.alma&&SL[0].coach.name==='은퇴0'&&SL[0].coach.car.startsWith('전 '),'모교 복귀 안 됨: '+SL[0].coach.name); ok(schRel(SL[0])>=schRel0({area:'x',coach:null},G.user)+20,'우리 구단 출신 친분 보너스 없음'); ok((G.wire||[]).length>n0&&G.wire.some(w=>w.t.includes('모교')),'부임 소식 없음');
@@ -20639,7 +20640,7 @@ T('[12-11 고교 2차 검수] 새 학교 감독은 은퇴 선수 후보를 쓰�
   fresh(); schList(); const fills=Object.values(AM_FILL).flat(), k=Object.keys(AM_FILL)[0], nm=AM_FILL[k][0];
   const busy=new Set(Object.values(G.schools).map(x=>x.coach&&x.coach.ob).filter(Boolean));
   const o=(G.ob||[]).find(x=>!busy.has(x.id)&&x.age>=33&&x.age<=64&&x.path!=='media'&&obWhere(x).k==='free'); ok(!!o,'준비: 빈 은퇴 선수');
-  if(o){ o.school=nm; o.area=k; }
+  if(o){ o.school=nm; o.area=k; delete o.schH; delete o.areaH; } /* 12-14b: initial OBs carry hashed school/area flags (old: no school); these values are recorded ones */
   const c0=__rngCalls(), r0=__rngState(); amFillOpen(G.year+1); ok(__rngCalls()===c0&&__rngState()===r0,'새 학교 감독 선임이 주 난수를 씀');
   ok(fills.every(n=>!G.schools[n]||(G.schools[n].coach&&!G.schools[n].coach.ob)),'새 학교 감독이 은퇴 선수 후보를 가져감');
   ok(!o||!o.alt,'새 학교가 은퇴 선수에게 감독 자리를 줌');
@@ -28383,6 +28384,26 @@ T('[QC 12-14 구종] 예전 캠프 저장의 비율 누락과 초과 보유 구�
   ok(!edrArsenal(p.id,a).err&&p.ars.length===EDR_ARS_MAX,'기존 초과분 삭제');
 });
 
+T('[카페 12-14 인터뷰 위임] 기자 인터뷰 위임(직접·중요한 것만 직접·모두 맡김): 맡긴 인터뷰는 홍보팀이 무난하게 답하고 진행을 멈추지 않으며, 본게임 난수 소비는 직접 모드와 같고 중요한 인터뷰는 여전히 단장에게 온다',()=>{
+  fresh(); ok(ivMode()==='self','[인터뷰 위임] 필드 없는 옛 저장은 직접');
+  const p=playersOf(G.user).sort((a,b)=>ovr(b)-ovr(a))[0];
+  const run=(mode,k,d)=>{ fresh(); G.auto=G.auto||{}; if(mode)G.auto.iv=mode; G.iv=null; G.ivNewsQ=[]; G.ivFollowQ=[]; G.stops=[]; __rngRestore(777,__rngCalls()); /* fresh() worlds start from the current RNG state; pin it so the modes compare like for like */ const ids=new Set(G.mail.map(m=>m.id)), c0=__rngCalls();
+    ivRequest(k,d); const c1=__rngCalls()-c0, st=__rngState(), nm=G.mail.filter(m=>!ids.has(m.id)); const req=nm.filter(m=>/^\\[인터뷰 요청\\]/.test(m.subj)).length, stops=G.stops.length, v=G.iv;
+    G.day++; const c2=__rngCalls(); ivNewsPub(); ivFollowDaily(); return {c1,st,pub:__rngCalls()-c2,req,stops,imp:nm.filter(m=>m.imp).length,done:!!(v&&v.done),auto:!!(v&&v.auto),n:v&&v.ans?v.ans.length:0,log:(G.autoLog||[]).filter(x=>/기자 인터뷰/.test(x.t)).length,art:G.mail.filter(m=>/^\\[기사\\].*홍보팀 대리 답변/.test(m.subj)).length}; };
+  const D=run(null,'injury',{pid:p.id,days:40}), I=run('imp','injury',{pid:p.id,days:40}), A=run('all','injury',{pid:p.id,days:40});
+  ok(D.req===1&&D.imp===1&&!D.done,'[인터뷰 위임] 직접 모드는 인터뷰 요청이 중요 소식으로 옴 '+JSON.stringify(D));
+  for(const [nm,X] of [['imp',I],['all',A]]){ ok(X.req===0&&X.imp===0&&X.stops===0&&X.done&&X.auto&&X.n>0,'[인터뷰 위임] '+nm+': 일상 인터뷰가 자동 답변되지 않거나 진행을 멈춤 '+JSON.stringify(X));
+    ok(X.c1===D.c1&&X.st===D.st&&X.pub===D.pub,'[인터뷰 위임] '+nm+': 본게임 난수 소비가 직접 모드와 다름 '+JSON.stringify([D.c1,X.c1,D.pub,X.pub]));
+    ok(X.log===1&&X.art===1,'[인터뷰 위임] '+nm+': 위임 기록 또는 기사 한 줄 없음 '+JSON.stringify(X)); }
+  const DT=run(null,'trade',{}), IT=run('imp','trade',{}), AT=run('all','trade',{});
+  ok(IT.req===1&&!IT.done&&IT.c1===DT.c1,'[인터뷰 위임] 중요한 것만: 큰 트레이드 인터뷰는 여전히 단장에게 '+JSON.stringify(IT));
+  ok(AT.req===0&&AT.done&&AT.c1===DT.c1&&AT.st===DT.st,'[인터뷰 위임] 모두 맡김: 트레이드 인터뷰도 홍보팀이 답함 '+JSON.stringify(AT));
+  fresh(); G.auto=G.auto||{}; G.auto.iv='all'; ok(!ivDelegNow('ps_prepare',{tid:G.user})&&ivImportant('follow',{})&&ivImportant('lstreak',{n:7})&&!ivImportant('lstreak',{n:5}),'[인터뷰 위임] 중요 기준(가을야구 준비·후속 질문·7연패)');
+  fresh(); G.iv=null; G.stops=[]; ivRequest('injury',{pid:p.id,days:40}); const v=G.iv, s0=__rngState(); ok(v&&!v.done&&G.mail.some(m=>m.imp&&/^\\[인터뷰 요청\\]/.test(m.subj)),'[인터뷰 위임] 준비: 걸린 요청 없음');
+  const t=ivModeSet('imp'); ok(v.done&&v.auto&&/걸려 있던/.test(t)&&!G.mail.some(m=>m.imp&&/^\\[인터뷰 요청\\]/.test(m.subj))&&!G.stops.some(m=>/^\\[인터뷰 요청\\]/.test(m.subj||''))&&__rngState()===s0,'[인터뷰 위임] 맡기면 걸려 있던 일상 인터뷰도 처리, 요청 소식은 내려가고 난수 그대로');
+  ok(ivModeSet('bad')===''&&ivMode()==='imp','[인터뷰 위임] 잘못된 값은 무시');
+});
+
 T('[QC 12-14 달력] 최종전 시청 중에는 가을야구 대진을 숨기고 시청을 마치면 같은 달력에서 공개한다 [시리즈달력검수]',()=>{
   const {a}=sc540_setup(), last=G.cal.end, next=last+1;
   G.day=last;
@@ -28517,6 +28538,44 @@ T('[장기 얼굴 12-14] 과거 부원 사진 정리는 재학·졸업생 명단
   const old=JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks]);
   amPrunePhotoKeys(yr);
   ok(old===JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks])&&__rngState()===seed,'정리 재호출 시 값 변경');
+});
+T('[살아있는 야구계 12-14b] 출신 학교 채우기: 국내 선수·OB 전원 고향 권역 학교, 해시만 쓰고 멱등, 능력치·기록 불변 (주 난수 불변)',()=>{
+  fresh(); const P=Object.values(G.players).filter(p=>!p.foreign&&!p.prospect&&!p.am&&!p.amSim&&!p.amDep&&!p.fdPool);
+  const has=P.filter(p=>p.school).length; ok(P.length>500&&has/P.length>=.99,'국내 선수 학교 비율 '+has+'/'+P.length);
+  ok((G.ob||[]).length>0&&G.ob.every(o=>o.school&&AREA.some(a=>a.k===o.area&&a.hs.includes(o.school))),'OB 전원 권역 안 학교');
+  ok(P.filter(p=>p.schH).every(p=>p.school===homeSchool(p)&&areaDef(areaOf(p)).hs.includes(p.school)),'선수 화면에 보이던 고향 학교와 같음');
+  const H=P.filter(p=>p.schH), before=H.map(p=>p.school), strip=o=>{ const x={...o}; delete x.school; delete x.schH; return JSON.stringify(x); }, body=H.map(strip);
+  for(const p of H){ delete p.school; delete p.schH; } for(const o of G.ob){ if(o.schH){ delete o.school; delete o.schH; } }
+  const r=__rngState(), calls=__rngCalls();
+  ok(schHomeFill()>0&&schHomeFill()===0,'두 번째 실행은 바꾸는 것 없음(멱등)');
+  ok(H.every((p,i)=>p.school===before[i]&&p.schH===1),'옛 저장 수리도 같은 학교');
+  ok(H.every((p,i)=>strip(p)===body[i]),'학교 말고 다른 선수 값(능력치·기록)은 그대로');
+  ok(__rngState()===r&&__rngCalls()===calls,'채우기가 주 난수를 씀');
+  WORLD_BUILD++; try{ for(const p of H.slice(0,3)){ delete p.school; } ok(schHomeFill()===0,'세계 생성 중에는 꺼짐'); }finally{ WORLD_BUILD--; } schHomeFill();
+  const ob=G.ob.find(o=>o.schH), S=G.schools&&G.schools[ob.school];
+  if(S){ const c0=withRng(rngHash('t-alma',1),()=>schNewCoach0({...S,rel:{}},true)); ok(!c0||c0.ob!==ob.id||!ob.areaH,'첫 세계 학교 감독 배정은 해시 학교를 보지 않음'); }
+});
+T('[살아있는 야구계 12-14b] 경질 감독의 고교 감독·자문 진로, 64세 코치의 야구부 자문, 동문 코치 구단의 친분 바닥 (사용자·AI 같은 규칙, 주 난수 불변)',()=>{
+  fresh(); schList(); const y=G.year; G.day=dnum(y,11,20); const r=__rngState(), calls=__rngCalls();
+  const mk=i=>({id:'gT'+i,name:'시험감독'+i,age:52,tac:70,youth:60,exY:y-2,exT:G.teams[2].id,career:'',rel:60});
+  let hs=null, adv=null; for(let i=0;i<200&&(!hs||!adv);i++){ const u=almaU('xm','gT'+i,y); if(!hs&&u<ALMA_XM_HS)hs=mk(i); else if(!adv&&u>=ALMA_XM_HS&&u<ALMA_XM_HS+ALMA_XM_ADV)adv=mk(i); }
+  const young={...mk(999),exY:y-1}; G.exMgr=[hs,adv,young]; G.mmarket=(G.mmarket||[]).filter(m=>!/^gT/.test(m.id));
+  WORLD_BUILD++; try{ ok(almaExMgrYear().hs===0,'세계 생성 중에는 꺼짐'); }finally{ WORLD_BUILD--; }
+  const o=almaExMgrYear(); const x=cpList().find(z=>z.id==='xm'+hs.id);
+  ok(o.hs===1&&x&&x.src==='m'&&x.ch[0][2]==='m'&&!G.exMgr.includes(hs)&&G.exMgr.includes(young),'2겨울 쉰 감독만 지도자 풀로');
+  ok(cpStintTxt(x.ch[0]).includes('감독')&&cpCar(x.ch).includes('감독'),'경력에 프로 감독');
+  const S=G.schools[x.s]; ok(S&&cpTie(x,S)===3&&cpHsCoach(x,S).alma&&cpHsCoach(x,S).from===hs.exT,'모교 우선(같은 풀 규칙)');
+  ok(adv.adv&&adv.adv.y===y&&adv.career.includes('자문')&&G.exMgr.includes(adv),'나머지는 자문(기록만), 감독 시장 복귀 가능');
+  ok(almaExMgrYear().hs===0&&cpList().filter(z=>z.id==='xm'+hs.id).length===1,'같은 겨울 재호출 안전');
+  let c=null; for(let i=0;i<200&&!c;i++)if(almaU('adv','cT'+i)<ALMA_ADV_P)c={id:'cT'+i,name:'시험코치',age:64,from:G.teams[3].id,role:'fb',ab:{}};
+  ok(almaAdvisor(c)&&!almaAdvisor(c),'64세 코치 자문 한 번');
+  const n=Object.values(G.schools).find(s=>(s.adv||[]).some(v=>v.id===c.id)).n; ok(hwAlumniCoaches(n).some(v=>v.k==='v'&&v.nm==='시험코치'&&v.job.includes('자문')),'학교 화면 지도자 목록에 자문');
+  ok(!almaAdvisor({...c,id:'cY',age:60}),'64세 전은 아님');
+  const ob=G.ob.find(q=>q.school&&G.schools[q.school]); const SS=G.schools[ob.school]; const ai=G.teams.find(t=>t.id!==G.user&&!t.indie).id;
+  for(const tid of [G.user,ai]){ G.coach[tid].fb={...(G.coach[tid].fb||{}),id:'obc'+tid,ob:ob.id,name:ob.name}; SS.rel[tid]=5; }
+  ok(almaFloorAll()>=2&&schRel(SS,G.user)===ALMA_FLOOR&&schRel(SS,ai)===ALMA_FLOOR&&schRelLbl(ALMA_FLOOR)==='안면 있음','동문 코치 구단은 친분 바닥(사용자·AI 같음)');
+  SS.rel[ai]=80; almaFloorAll(); ok(SS.rel[ai]===80&&almaTie(SS.n,ai),'더 높은 친분은 그대로');
+  ok(__rngState()===r&&__rngCalls()===calls,'주 난수 불변');
 });
 T('[QC 12-14 이적 평가] 이적 당시의 정확한 핵심 능력은 선수·소식함 공통 표시에서도 고정되고 에디터 공개만 현재 값을 쓴다 [국내평가검수]',()=>{
   for(const isP of [false,true]){
