@@ -698,7 +698,14 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app .spt td.sp-s b,#app .spt td.sp-n{white-space:nowrap}
 #app .spt td .spd{display:inline-block;margin:0 0 0 var(--sp-1,4px)}#app .spt td .spd[open]{display:block}
 #app .spt td{padding-top:var(--sp-1,4px);padding-bottom:var(--sp-1,4px)}
-@media (min-width:700px){#app .ws-panels:has(.spt){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+@media (min-width:700px){
+ #app .ws-panels:has(.spt){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ #app .ws-panels:has(.spt):not(.ws-stack)>.ws-panel{align-self:start;max-height:100%}
+ #app .ws-panels:has(.spt):not(.ws-stack)>.ws-panel>.ws-scroll{flex:0 1 auto}
+}
+#app .spo-l{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+#app .spo{container-type:inline-size;min-width:0;overflow-wrap:anywhere}
+@container (max-width:270px){#app .spo-n{grid-template-columns:1fr 1fr}}
 #app .spt td.num,#app .spt td.sp-e,#app .spt td .lnk{white-space:nowrap}
 /* Keep the title slot surface and the other-actions menu usable at either width. */
 .save-slot{position:relative;overflow-wrap:anywhere}
