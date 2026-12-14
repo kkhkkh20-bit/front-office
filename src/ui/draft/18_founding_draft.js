@@ -145,12 +145,21 @@ function fdMoneyLine(){ const M=fdMoney(); if(!M)return ''; const c=M.room-M.W<0
   const tip=`국내 연봉 ${money(M.spent)}을 썼고 한도는 ${money(M.lim)}입니다(${M.capBound?'리그 상한 기준: 재정 여력이 상한보다 큼':'재정 여력 기준: 상한보다 재정이 먼저 막힘'}). 지명이 끝나면 남은 선수 ${M.autoN}명이 자동 배분되고 약 ${money(M.W)}이 듭니다. 지명당 권장액은 남은 한도에서 이 자동 배분분을 빼고 남은 지명 수로 나눈 값입니다. 외국인 4명 예산 ${money(M.fres)}은 따로 잡아 두었습니다.${M.res?` 감독·코치 빈자리 채용비 ${money(M.res.vac)}과 운영 여유분 ${money(M.res.cush)}도 한도에서 미리 뺐습니다.`:''}`;
   return `<div class="fdm1">한도 <b class="${c}">${money(M.room)}</b> · 남은 <b>${M.left}번</b> · 권장 <b>${M.left?money(M.per):'-'}</b> <button type="button" class="hi-i" data-tip="${esc(tip)}">i</button></div><div class="fdm3 tk0m"><div><span>남은 연봉 한도</span><b class="${c}">${money(M.room)}</b><i>${M.capBound?'리그 상한 기준':'재정 기준'}</i></div><div><span>남은 지명</span><b>${M.left}번</b><i>자동 배분 ${M.autoN}명 별도</i></div><div><span>지명당 권장</span><b>${M.left?money(M.per):'-'}</b><i>계산 근거 <button type="button" class="hi-i" data-tip="${esc(tip)}">i</button></i></div></div>`; }
 /* 드래프트 상황판: 화면 위에 고정. 목록을 보면서 다른 구단 지명을 같이 본다 */
+function fdRoundStrip(F,pk){
+  if(startClassic||!pk)return '';
+  const picks=F.picks.filter(x=>x.rd===pk.rd);
+  return `<ol class="draft-strip" aria-label="${pk.rd}라운드 지명 순서">${picks.map(x=>{
+    const mine=x.tid===G.user, now=x===pk&&F.open!==false;
+    const name=`${x.no}번 ${tshort(x.tid)}${mine?' (우리 팀)':''}${now?' 지명 차례':x.pid?' 지명 완료':''}`;
+    return `<li class="${mine?'ours ':''}${x.pid?'picked':''}" ${now?'aria-current="step"':''} title="${esc(name)}" aria-label="${esc(name)}">${badge(x.tid,18)}<span>${x.no}</span></li>`;
+  }).join('')}</ol>`;
+}
 function fdTicker(){ const F=G.fd; if(!F||F.done)return ''; const pk=F.picks[F.cur]; const pre=F.open===false; const ask=fdManDone(); const mine=!pre&&!ask&&pk&&pk.tid===G.user;
   if(!pre&&!mine&&!ask&&pk&&!(UI.dl&&UI.dl.kind==='fd')&&!UI.dlAuto&&!UI.rev){ UI.dlAuto=1; const g0=G; setTimeout(()=>{ if(G!==g0)return; /* 다른 세이브로 바뀌었으면 실행하지 않는다(검수 11-09) */ UI.dlAuto=0; const p2=G.fd&&G.fd.picks[G.fd.cur]; if(G.fd&&!G.fd.done&&G.fd.open!==false&&p2&&p2.tid!==G.user&&!(UI.dl&&UI.dl.kind==='fd')&&!UI.rev)dliveStart('fd'); },700); }
   const L=UI.dl&&UI.dl.kind==='fd'?UI.dl:null; const on=!!(L&&L.on); const top=L&&L.feed&&L.feed[0]; const st=L&&L.stolen&&L.stolen[0]; const fresh=st&&top&&st.pid===top.pid;
   const k=F.picks.slice(F.cur).findIndex(x=>x.tid===G.user); const sp=UI.dspeed||'norm';
   let r1;
-  if(pre){ const first=F.picks.findIndex(x=>x.tid===G.user)+1; r1=`<div class="fd-go"><div class="fd-got"><b>아직 드래프트가 시작되지 않았습니다</b><span>지금은 지명 전 탐색 시간입니다. 선수를 살펴보고 관심(☆)을 표시해 두세요. <b>시작을 눌러야 지명할 수 있습니다.</b> 우리 첫 지명은 ${first}번째입니다.</span></div><button class="btn primary fd-gob" data-a="fdOpen">1라운드 시작 ▶</button></div>`; } /* 작은 버튼이라 못 찾고 '왜 지명이 안 되지' 하던 문제: 크게, 설명과 함께 */
+  if(pre){ const first=F.picks.findIndex(x=>x.tid===G.user)+1; r1=`<div class="fd-go${startClassic?'':' draft-ready'}"><div class="fd-got"><b>${startClassic?'아직 드래프트가 시작되지 않았습니다':`지명 전 탐색 · 첫 지명 ${first}순위`}</b><span>지금은 지명 전 탐색 시간입니다. 선수를 살펴보고 관심(☆)을 표시해 두세요. <b>시작을 눌러야 지명할 수 있습니다.</b> 우리 첫 지명은 ${first}번째입니다.</span></div><button class="btn primary fd-gob" data-a="fdOpen">1라운드 시작 ▶</button></div>`; } /* 작은 버튼이라 못 찾고 '왜 지명이 안 되지' 하던 문제: 크게, 설명과 함께 */
   else if(ask){ const left=F.picks.slice(F.cur).filter(x=>x.tid===G.user).length; r1=`<b class="good">${F.man}라운드 직접 지명을 마쳤습니다</b><span class="muted">남은 우리 지명 ${left}번은 주로 2군·백업 자원입니다</span>${fdPolSel()}<button class="btn small primary" data-a="fdAuto" title="고른 방침대로 스카우트가 남은 지명을 모두 뽑고 드래프트를 끝냅니다">나머지 스카우트에게 맡기기</button><button class="btn small" data-a="fdPlus">${Math.min(FD_ROUNDS,F.man+FD_MORE)}라운드까지 더 뽑기</button>`; }
   else if(mine){ r1=`<b class="good">${fdCompact()?`우리 차례 ${pk.rd}R ${pk.no}번`:`우리 차례 · ${pk.rd}라운드 ${pk.no}번째`}</b><button class="btn small tk-delb${(UI.tkDel??true)?' on':''}" data-a="tkDel">맡기기 ${(UI.tkDel??true)?'▴':'▾'}</button><span class="tk-del${(UI.tkDel??true)?' open':''}">${fdPolSel()}<button class="btn small" data-a="fdAutoN" data-v="5" title="우리 지명 5번을 고른 방침대로 스카우트가 뽑고 다시 멈춥니다">5번 맡기기</button><button class="btn small" data-a="fdAuto" title="남은 우리 지명을 고른 방침대로 스카우트가 모두 뽑고 드래프트를 끝냅니다">나머지 맡기기</button></span><span class="muted">${F.man||FD_ROUNDS}라운드까지 직접 지명</span>`; }
   else if(!on&&!UI.rev){ r1=`<div class="fd-go"><div class="fd-got"><b>${esc(tshort(pk.tid))} 차례에서 멈춰 있습니다 · ${pk.rd}-${pk.no}</b><span class="fd-left">우리 차례까지 ${k<0?'-':k}번</span></div><button class="btn primary fd-gob" data-a="fdAdv">다른 구단 지명 진행 ▶</button></div>`; } /* 멈춘 상태가 작은 '진행' 버튼뿐이라 못 찾던 문제 */
@@ -164,8 +173,8 @@ function fdTicker(){ const F=G.fd; if(!F||F.done)return ''; const pk=F.picks[F.c
     const logo=`<button class="tk-logo" data-a="tkMenu" aria-label="메뉴">${badge(G.user,26)}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`;
     const menu=UI.tkMenu?`<div class="tk-menu"><button class="btn small" data-a="inbox">소식함${unread?` ${unread}`:''}</button><button class="btn small" data-a="toTitle">처음 화면</button></div>`:'';
     const teamB=`<button class="btn small tk-team${tm?' on':''}" data-a="fdTab" data-v="${tm?'list':'team'}">${tm?'후보 선수':`우리 팀 <i>${emp}</i>`}</button>`;
-    return `<div class="tk m${tkm?' min':''}"><div class="tk1">${logo}${r1}${teamB}</div>${menu}<div class="tk-mt" data-a="tkMin">${fdMoneyLine()}<span class="tk-mtg">${tkm?'▾':'▴'}</span></div>${risk}${r2}${fdPickLog()}</div>`; }
-  return `<div class="tk${(UI.tkMin??fdCompact())?' min':''}"><div class="tk1">${r1}${minB}</div>${fdMoneyLine()}${risk}${r2}${fdPickLog()}</div>`; }
+    return `<div class="tk m${tkm?' min':''}"><div class="tk1">${logo}${r1}${teamB}</div>${menu}${tkm||ask?'':fdRoundStrip(F,pk)}<div class="tk-mt" data-a="tkMin">${fdMoneyLine()}<span class="tk-mtg">${tkm?'▾':'▴'}</span></div>${risk}${r2}${fdPickLog()}</div>`; }
+  return `<div class="tk${(UI.tkMin??fdCompact())?' min':''}"><div class="tk1">${r1}${minB}</div>${tkm||ask?'':fdRoundStrip(F,pk)}${fdMoneyLine()}${risk}${r2}${fdPickLog()}</div>`; }
 /* 지명 기록: 지금까지 나온 지명을 펼쳐 본다(최근 순, 구단별로 거르기) */
 function fdPickLog(){ const F=G.fd; if(!F)return ''; const done=F.picks.slice(0,F.cur).filter(x=>x.pid&&G.players[x.pid]); if(!done.length)return '';
   const open=!!UI.fdLog; const ft=UI.fdLogT??'all'; const btn=`<button class="lnk tk-log" data-a="fdLog">지명 기록 ${open?'접기':'펼치기'} (${done.length}명)</button>`; if(!open)return btn;
