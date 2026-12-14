@@ -111,7 +111,7 @@ function analysisDots(p,a){
   const scope=`${points.length>=250?'최근':a.y+'년'} ${points.length}타구 중 안타 ${hits.length}개`;
   if(!selected.length)return header+`<p class="small muted keep">${scope}. 전체 타구를 선택하면 안타 이외의 타구도 볼 수 있습니다.</p>`;
   const old=selected.filter(pt=>pt.estimated).length;
-  const note=old?`<p class="small muted keep an-estimate">빈 원 ${old}개는 좌표가 없어 수비 위치와 결과로 추정했습니다.</p>`:'';
+  const note=old?`<p class="small muted keep an-spray-note">빈 원 ${old}개는 좌표가 없어 수비 위치와 결과로 추정했습니다.</p>`:'';
   const legend=Object.keys(AN_SPRAY).filter(k=>all||k!=='OUT').map(k=>
     `<span><i style="background:${AN_SPRAY[k][1]}"></i>${AN_SPRAY[k][0]} ${selected.filter(pt=>pt.o===k).length}</span>`).join('');
   return header+`<p class="small muted keep">${scope} · 파울 제외</p>${note}

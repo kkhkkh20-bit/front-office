@@ -85,7 +85,7 @@ async function checkSpray(page,dev,outDir){
       if(UI.analysisY===G.year&&(!r?.fouls||!fouls||!fouls.innerText.includes((100*r.fouls/(r.inplay+r.fouls)).toFixed(1)+'%')))throw Error('Displayed foul share');
       if(UI.analysisY===G.year-1&&fouls)throw Error('Leaked current pitch stats into initial year');
       return {n:svg?.querySelectorAll('circle').length,est:svg?.querySelectorAll('circle[stroke]').length,
-        text:el.innerText,over,scroll:document.documentElement.scrollHeight-innerHeight,tagged:!!el.querySelector('.an-estimate')};
+        text:el.innerText,over,scroll:document.documentElement.scrollHeight-innerHeight,tagged:!!el.querySelector('.an-spray-note')};
     });
     assert.equal(view.n,count,view.text);
     assert.equal(view.est,old?count:0,view.text);

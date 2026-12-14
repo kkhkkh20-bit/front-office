@@ -11,7 +11,7 @@
 .an-grid .spr-g .tw{min-width:0}
 .an-grid .spr-g .spr-z{width:100%;min-width:0}
 .an-grid .spr-g .spr-z :is(th,td){padding:5px 4px;white-space:nowrap}
-.an-grid .an-spray-head+p,.an-grid .an-estimate{margin:4px 0}
+.an-grid .an-spray-head+p,.an-grid .an-spray-note{margin:4px 0}
 .an-grid .an-contact{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:var(--fs-ctl);font-variant-numeric:tabular-nums}
 .an-grid .an-contact span:last-child{color:var(--muted)}
 .an-pitch-types{width:100%;table-layout:fixed;font-size:12px;margin-top:14px}
