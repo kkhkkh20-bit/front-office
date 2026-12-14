@@ -30025,7 +30025,7 @@ T('[12-15 능력치 S2] 스태프 1~100 파생값: 코치·감독·의료진 기
   ok(a.filter(r=>r.g==='mind').every(r=>r.v===P[r.k]),'우리 코치 정신 칸이 엔진 값(staffProfile)과 다름');
   ok(a.find(r=>r.g==='eye'&&r.k==='ana').v===A.ana,'안목(데이터 분석)이 CAB와 다름');
   ok(a.filter(r=>CDOM.pc.includes(r.k)).every(r=>r.focus),'보직 중점 표시 누락');
-  const x=staffRtRows(o,'coach',other); ok(x.filter(r=>r.g==='mind').every(r=>r.v==null&&r.word===staffTraitWord(staffProfile(o,'coach').mental[r.k])),'다른 구단 코치 정신 능력이 숫자로 보임');
+  const x=staffRtRows(o,'coach',other); ok(x.filter(r=>r.g==='mind').every(r=>r.v==null&&r.w===''&&r.word===staffTraitWord(staffProfile(o,'coach').mental[r.k])),'다른 구단 코치 정신 능력이 숫자로 보임');
   ok(staffRtRows(c,'coach',undefined).filter(r=>r.g==='mind').every(r=>r.v==null),'후보(소속 없음) 정신 능력이 숫자로 보임');
   const g=staffRtRows(m,'mgr',G.user); ok(g.find(r=>r.k==='eye').v===m.eye&&g.find(r=>r.k==='tac').v===m.tac&&g.find(r=>r.k==='disc').g==='mind','감독 칸이 엔진 값과 다름');
   const q=staffRtRows(md,'med',G.user), w=staffRtRows(at,'med',G.user);

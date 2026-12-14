@@ -12,7 +12,7 @@ const SRT_CW={stf:.6,ctl:.6,sta:.6,con:.6,pow:.6,eye:.6,def:.6,spd:.6,cat:.6,ifd
 const SRT_CH={stf:'구위 성장',ctl:'제구 성장',sta:'체력 성장·부상 예방',con:'컨택 성장',pow:'장타 성장',eye:'선구 성장',def:'수비 성장',spd:'주루 성장·추가 진루 판단',cat:'포수 수비 성장·볼 배합',ifd:'내야 수비 성장',ofd:'외야 수비 성장',mech:'제구 훈련 보조',pitch:'구위 훈련 보조',yng:'25세 이하 선수 성장',vet:'30세 이상 선수 성장',com:'지도 전달·선수단 분위기',teach:'지도 전달',ana:'경기 지도력(볼 배합·주루 판단 포함)',rehab:'재활 기간',str:'근력 성장'};
 const SRT_MH={pro:'모든 지도·업무의 질',pat:'젊은 선수 지도',adapt:'새 보직·새 구단 적응'};
 const srtOwn=tid=>tid!=null&&tid===G.user&&!G.unemp;
-function srtRow(g,k,l,v,x,help,o){ o=o||{}; return {g,k,l,v,x,w:srtStep(x),help,focus:!!o.focus,word:o.word||''}; }
+function srtRow(g,k,l,v,x,help,o){ o=o||{}; const hid=v==null; return {g,k,l,v,x:hid?0:x,w:hid?'':srtStep(x),help,focus:!!o.focus,word:o.word||''}; } /* a value shown as a word gives no effect word either (no hidden direction) */
 /* rows: [{g,k,l,v,x,w,help,focus,word}] — v is the internal value (UI shows dv(v)); v=null means the value is shown as a word */
 function staffRtRows(s,kind,tid){ if(!s)return []; const own=srtOwn(tid), R=[];
   if(kind==='coach'){ const a=cAb(s), D=CDOM[s.role]||['teach'];
