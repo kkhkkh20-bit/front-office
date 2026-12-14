@@ -50,10 +50,12 @@ async function offices(){
   const year=G.year,staff=new Map(),seen=new Map(),images=new Set();
   let minRest=Infinity,max=0;
   const slots=F8L('front',false);
-  expectPhoto(slots.length>=242,'Missing civilian photographs');
+  // 242 → 278. A 20-club market first ran short after 36 seasons.
+  expectPhoto(slots.length>=278,'Missing civilian photographs');
   await readyPhoto(()=>slots.map(x=>faceCut({s:'f8',c:x.c})).every(u=>F6B.has(u)));
   const tmp=document.createElement('template');
-  for(let k=0;k<240;k++){
+  const months=1200;
+  for(let k=0;k<months;k++){
     const month=10+k;
     G.year=year+Math.floor(month/12);G.day=dnum(G.year,month%12+1,1);frtDaily();
     const list=[...frtAll(),...G.frt.mkt].filter(x=>x.ob==null);
@@ -69,7 +71,7 @@ async function offices(){
         held.add(a.c);staff.set(p.id,a.c);seen.set(a.c,{id:p.id,year:G.year});images.add(a.c);
       }
     });
-    if(k===120){G=JSON.parse(JSON.stringify(G));worldReset();}
+    if(k>0&&k%120===0){G=JSON.parse(JSON.stringify(G));worldReset();}
     tmp.innerHTML=frtView();
     const current=new Set();
     for(const i of tmp.content.querySelectorAll('.fdp-seat img.av,.fdp-candidate img.av')){
@@ -84,7 +86,9 @@ async function offices(){
     max=Math.max(max,held.size);
   }
   expectPhoto(staff.size>slots.length&&Number.isFinite(minRest)&&minRest>=5,'Office reuse gap '+minRest);
-  return {clubs:G.teams.length,months:240,people:staff.size,photos:images.size,max,minRest};
+  const reserve=[...images].filter(c=>FACE8.ids[c].sheet==='staff-g').length;
+  if(G.teams.length===20)expectPhoto(reserve>0,'Never used the civilian reserve');
+  return {clubs:G.teams.length,months,people:staff.size,photos:images.size,max,minRest,reserve};
 }
 
 async function staffScreens(page){
@@ -152,10 +156,11 @@ async function transitions(){
 async function ageing(){
   restore();
   const slots=Object.values(PORTRAIT_GUIDES).flat();
-  expectPhoto(slots.length===6768&&slots.every(x=>x?.length===12),'Incomplete built-in gallery guides');
+  // 6,768 → 6,804. The new civilian sheet also supports ageing.
+  expectPhoto(slots.length===6804&&slots.every(x=>x?.length===12),'Incomplete built-in gallery guides');
   const items=[{s:'p',t:0,c:421},{s:'f7c',t:2,c:102},{s:'f8',c:437},{s:'f17',c:544,t:'MLB:8'},
     {s:'am',c:270,t:'hs_home',u:3},{s:'hsPortrait',t:'덕수고',c:0},{s:'p',t:5,c:206},
-    {s:'worldStaff',u:'MLB:2',c:109}];
+    {s:'worldStaff',u:'MLB:2',c:109},{s:'f8',c:582}];
   for(const a of items){
     const urls=[];
     for(const age of [24,50,65,65]){
