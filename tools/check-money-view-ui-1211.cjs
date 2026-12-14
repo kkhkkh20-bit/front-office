@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    const j0=await page.evaluate(()=>JSON.stringify(G));
    const nom=await finTxt(); await fit('finance nominal'); await shot('fin-before');
    assert.equal(await page.locator('.mvchip').count(),0,'chip shown while default');
-   await page.evaluate(()=>{ A.go('cfg:set'); UI.it=Object.assign(UI.it||{},{setg:'view'}); render(); });
+   await page.evaluate(()=>{ A.go('cfg:set'); UI.it=Object.assign(UI.it||{},{setg:fmOn()?'view':'menu'}); render(); });
    await page.locator('text=금액 표시').first().waitFor(); await fit('settings'); 
    await page.locator('button[data-a="moneyView"][data-v="real"]').click();
    assert.equal(await page.evaluate(()=>localStorage.getItem(MONEY_VIEW_KEY)),'real');

@@ -74,8 +74,15 @@ test('코드는 고르게 섞인 31글자에서 뽑는다',async()=>{
  const seen=new Set(), cnt={}; for(let i=0;i<4000;i++){ const c=newCode(); seen.add(c); for(const ch of c)cnt[ch]=(cnt[ch]||0)+1; }
  assert.equal(seen.size,4000); const v=Object.values(cnt); assert.equal(v.length,31); assert.ok(Math.min(...v)>Math.max(...v)*0.7,'치우침 없음');
 });
-test('wrangler 설정: Worker는 /api/*만 먼저 받고 정적 파일은 ./site에서',()=>{
+test('wrangler 설정: Worker는 /api/*만 먼저 받고 정적 파일은 ./site에서',async()=>{
  const t=fs.readFileSync(path.join(root,'wrangler.jsonc'),'utf8'); const cfg=JSON.parse(t.replace(/^\s*\/\/.*$/gm,''));
- assert.equal(cfg.main,'worker/index.js'); assert.deepEqual(cfg.assets,{directory:'./site',binding:'ASSETS',run_worker_first:['/api/*']});
+ // worker/index.js → worker/entry.mjs. workerd rejects numeric or string exports such as ALPHABET.
+ assert.equal(cfg.main,'worker/entry.mjs');
+ const entry=await import(require('node:url').pathToFileURL(path.join(root,cfg.main)).href);
+ assert.deepEqual(Object.keys(entry),['default']);
+ assert.equal(entry.default,(await W).default);
+ assert.equal(typeof entry.default.fetch,'function');
+ assert.equal(typeof entry.default.scheduled,'function');
+ assert.deepEqual(cfg.assets,{directory:'./site',binding:'ASSETS',run_worker_first:['/api/*']});
  assert.ok(!cfg.kv_namespaces||cfg.kv_namespaces.every(k=>k.binding==='SAVE_KV'&&/^[0-9a-f]{32}$/.test(k.id)),'가짜 KV id를 넣지 않는다');
 });

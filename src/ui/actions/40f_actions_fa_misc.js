@@ -183,9 +183,10 @@ Object.assign(A,{
   lgReset(v){ lgApply(+v,null,'기본 로고로 되돌렸습니다.'); },
   injDelegTg(){ G.injDeleg=G.injDeleg!==true; UI.mf='default'; save(); render(); },
  stopTg(v){ if(!STOP_DEF.hasOwnProperty(v))return; G.stopCfg=G.stopCfg||{}; const cur=G.stopCfg[v]!=null?!!G.stopCfg[v]:STOP_DEF[v]; G.stopCfg[v]=!cur; save(); render(); },
-  secSave(){ const el=document.getElementById('secNameIn'); const v=String(el&&el.value||'').trim().slice(0,6); if(v&&v!==SEC_DEF)G.secName=v; else delete G.secName; UI.secMsg='비서 이름을 '+secName()+'(으)로 바꿨습니다. 이미 받은 소식의 이름은 그대로입니다.'; save(); render(); },
-  tnSave(){ const r=applyTeamNames(tnRead()); if(!r)UI.tnDraft=null; UI.tnMsg=r||'구단 이름을 바꿨습니다.'; if(!r){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); },
-  tnReset(){ resetTeamNames(); UI.tnDraft=null; UI.tnMsg='기본 이름으로 되돌렸습니다.'; let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); render(); },
+  cfgTeamPage(v){ cfgNames().page=Math.max(0,Number(v)|0); render(); },
+  secSave(){ delete cfgNames().secretary; const el=document.getElementById('secNameIn'); const v=String(el&&el.value||'').trim().slice(0,6); if(v&&v!==SEC_DEF)G.secName=v; else delete G.secName; UI.secMsg='비서 이름을 '+secName()+'(으)로 바꿨습니다. 이미 받은 소식의 이름은 그대로입니다.'; save(); render(); },
+  tnSave(){ const r=applyTeamNames(tnRead()); if(!r)delete cfgNames().teams; UI.tnMsg=r||'구단 이름을 바꿨습니다.'; if(!r){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); },
+  tnReset(){ resetTeamNames(); delete cfgNames().teams; UI.tnMsg='기본 이름으로 되돌렸습니다.'; let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); render(); },
   tnPre(){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on){ tnStore(false); UI.tnMsg='새 게임에는 기본 이름을 씁니다.'; } else { tnStore(true); UI.tnMsg='새 게임에도 지금 이름을 씁니다.'; } render(); },
   impCode(){ const el=document.getElementById('impCode'); const t=(el&&el.value||'').trim(); return importText(t); },
 });

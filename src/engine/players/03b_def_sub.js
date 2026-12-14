@@ -35,8 +35,8 @@ function dsubOf(p){ const b=dsubBase(p); if(!b)return {rng:0,arm:0,fld:0}; const
 /* 화면·평가용 세부 능력(내부 척도). def를 주면 그 값(스카우트 추정 등)을 종합 수비로 쓴다 */
 function dsubVals(p,def){ const d=def??p.r.def, o=dsubOf(p); const v={}; for(const k of DSUB_K)v[k]=clamp(d+o[k],20,80); return v; }
 /* 경기·적합용: 그 자리 보통 수준 대비 차이(그 자리 전형과 리그 나이 몫을 뺀 값) */
-function dsubRel(p,pos,k){ const o=dsubOf(p); const A=DSUB_ARCH[pos]||DSUB_ARCH.DH; return o[k]-A[k]-DSUB_CAL[k]; }
+function dsubRel(p,pos,k,o=dsubOf(p)){ const A=DSUB_ARCH[pos]||DSUB_ARCH.DH; return o[k]-A[k]-DSUB_CAL[k]; }
 /* 포지션 적합 보정: 그 자리 중요도로 본 세부 능력 평균 - 종합 수비. 자리 보통 선수는 0 */
-function dsubFit(p,pos){ if(!DEF_SPLIT||!p||p.isP||pos==='DH')return 0; const W=DSUB_PW[pos]; if(!W)return 0; let s=0; for(const k of DSUB_K)s+=(W[k]-DSUB_W[k])*dsubRel(p,pos,k); return s; }
+function dsubFit(p,pos,sub){ if(!DEF_SPLIT||!p||p.isP||pos==='DH')return 0; const W=DSUB_PW[pos]; if(!W)return 0; const o=sub||dsubOf(p); let s=0; for(const k of DSUB_K)s+=(W[k]-DSUB_W[k])*dsubRel(p,pos,k,o); return s; }
 /* 불러온 저장: 세부 수비 모양을 한 번 정해 둔다(난수 없음) */
 function dsubMigrate(){ if(!G||!G.players)return; for(const p of Object.values(G.players))if(!p.isP)dsubBase(p); }

@@ -244,7 +244,7 @@ function standFull(order,live,y){ const top=order[0], od=live&&period()==='seaso
   return `<section class="card sf-card"><div class="row between"><h2 class="sec">${live?G.year:y} 상세 순위 ${hiI(standRules(order.length))}</h2><span class="small muted">점선 위 1~5위 가을야구${od?' · 가을야구 확률은 남은 경기 모의 진행 기준':''}</span></div>${standTieGuide()}<div class="tw"><table class="stt sf-full"><thead><tr><th>#</th><th class="stk">구단</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>차</th><th>홈</th><th>원정</th><th>득점/G</th><th>실점/G</th><th>득실</th><th>연속</th><th>최근10</th>${od?'<th>가을야구</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></section>`; }
 /* 순위·가을야구 규칙(카페 11-14: 규칙을 한곳에서). standingsNow(07_daily)·psLadder와 같은 내용 */
 function standTieGuide(){
-  const d=G.day+1, q=psOursAt(d);
+  const d=G.day+1, q=spoilFinalSchedule(d)?null:psOursAt(d);
   return `    ${q?.label?`<p class="small keep stand-tie-game"><b>${esc(q.label)}</b> · ${dmd(d)} · ${esc(tname(q.home?G.user:q.op))} 홈 · ${esc(tname(q.home?q.op:G.user))} 원정</p>`:''}`;
 }
 function standRules(n){ return `${n}개 구단이 팀당 ${seasonG()}경기를 치릅니다. 승률은 무승부를 빼고 승÷(승+패)로 셉니다. 승률이 같으면 그 구단들끼리 상대 전적, 다음은 맞대결 다득점, 다음은 지난 시즌 순위로 가립니다. 1위와 마지막 진출 자리(5위)가 같으면 단판 결정전으로 가립니다. 점선 위 1~5위가 가을야구에 나갑니다. 구단 이름을 누르면 그 구단 선수단을 봅니다. 와일드카드는 4위와 5위가 최대 2경기를 치르고 4위가 1승을 안고 시작합니다. 준플레이오프는 3위와, 플레이오프는 2위와 5전 3선승제, 한국시리즈는 1위와 7전 4선승제입니다.`; }

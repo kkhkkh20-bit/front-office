@@ -76,9 +76,11 @@ const {chromium}=require('playwright'), {startHtmlServer}=require('./lib/ui-serv
       await page.locator('[data-a="wzApply"]').click();
       await page.locator('.edr-wz-done').waitFor();
       assert.equal(await page.evaluate(id=>G.players[id].age,wid),35);
-      /* pencil on the player sheet -> table row */
+      /* Profile pencil → table row now goes through the contextual window and Tools. */
       const pid=await page.evaluate(()=>{ A.edrClose(); const p=edtRows(G.user,'P')[2]; A.player(p.id); return p.id; });
       await page.locator('#sheet .edr-b:visible').first().click();
+      await page.click('#edr-pp .pp-more');
+      await page.click(`#edr-menu [data-a="edrMenuPick"][data-v="tbl:${pid}"]`);
       await page.locator(`tr[data-row="${pid}"].edt-hit, article[data-row="${pid}"].edt-hit`).waitFor();
       assert.equal(await page.evaluate(()=>UI.edr.tb.g),'P');
       /* owner addition: injury and 소속 cells for another club, then the free-agent list */

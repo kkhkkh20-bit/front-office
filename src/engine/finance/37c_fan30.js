@@ -12,9 +12,7 @@ function fan30Base(t){ const c=t&&popCity(t.city); return c?10000*popFans(c)/Mat
 /* win% shrunk toward .500 by 10 games: no jump at the attendance model's 10-game threshold, so early-season fans move gradually */
 function fan30Wp(tid){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]; return r?((r.w||0)+5)/((r.w||0)+(r.l||0)+10):.5; }
 /* starAttM without the per-day cache */
-function fan30Star(tid){ let m=1+Math.min(.05,teamStar(tid).v/2000); const c=G.cal;
-  if(c&&G.day>=c.open&&G.day<=c.end&&playersOf(tid).some(p=>{ if((p.hstk||0)>=25)return true; const x=seasonTotal(p,G.year,'1군'); return !!x&&((x.hr||0)>=42||(x.h||0)>=180); }))m*=1.08;
-  return m; }
+function fan30Star(tid){ return starAttendance(tid); }
 function fan30Parts(tid){ const t=team(tid), P=prOf(tid); return {pop:(.82+.3*(t.pop??1))/1.12, win:(.9+(fan30Wp(tid)-.5)*1.3)/.9, mood:P?.9+P.fan/500:1, star:fan30Star(tid)}; }
 function fan30Now(tid){ const t=team(tid), b=fan30Base(t); if(b==null)return null; const p=fan30Parts(tid); return Math.round(b*p.pop*p.win*p.mood*p.star); }
 function fan30Games(){ const R=(G.sea&&G.sea.rec)||{}; let n=0; for(const k in R){ const r=R[k]; if(r)n+=(r.w||0)+(r.l||0)+(r.t||0); } return n; }

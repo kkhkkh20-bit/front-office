@@ -103,7 +103,7 @@ function injReturnMail(p,I){
   const important=(hd>=10&&p.e1&&(()=>{ try{ return isRegular(p); }catch(e){ return false; } })())||hd>=45;
   return important?mail(FROM.복귀,headline(t),t,{ref:p.id,kind:'복귀',acts:kindActs('복귀',p.id),imp:true}):note('복귀',t,p.id);
 }
-function processDay(){ return apHold(processDay0); } /* perf 12-08: player-list cache for the day (01_rules apList) */
+function processDay(){ return apHold(processDay0); } /* perf 12-08: player-list cache for the day (01_roster_queries apList) */
 function processDay0(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)G.aiTruth=1; if(!WORLD_BUILD&&period()==='pre'&&G.cal&&G.day<G.cal.camp&&G.fat0Y!==G.year){ G.fat0Y=G.year; for(const p of Object.values(G.players))p.fat=0; } /* review 12-05: a new game starts in January with 2025 fatigue still on players (newYear clears it only from the second season). RNG-free, once per year */ try{ finPlanSnap(); }catch(e){} /* budget-by-category snapshot per budget lock (19b, owner 11-26) */ /* owner 11-26: AI sees true potential from the first played day (16_trade potSeenD) */ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
   if(G.demoEnd)return;
   try{ plogDaily(); }catch(e){} /* 날짜를 넘기기 전에: 오늘 단장이 바꾼 감독·코치 자리를 오늘 날짜로 인물 이력에 적는다(검수 11-17 #201) */
@@ -248,17 +248,6 @@ let SPOIL_SNAP=null; const SPOIL_K=['gl','ld','armw','loadWarnDay','lastApp','la
 function spoilYear(g){return g.season??(/차전/.test(g.kind||'')?(G.ps?.y??G.sea?.y??G.year):dobj(g.day).y);}
 const spoilLite=k=>!['gl','hist','l10'].includes(k); /* 좌우·타구 분포는 박스에서 역산할 수 없어 경기 전 사본을 함께 저장한다. 시즌·경기 로그는 박스로 빼 준다. */
 function spoilSnapTake(day,tids){ const P={}; for(const t of tids)for(const p of (entryOn()?actOf(t):playersOf(t))){ /* 성능: 경기에 나올 수 있는 1군만 사본을 뜬다(2군 선수는 그 경기로 바뀌지 않고, 사본이 없으면 화면은 박스 기준으로 가린다) */ const o={}; for(const k of SPOIL_K)o[k]=p[k]===undefined?undefined:JSON.parse(JSON.stringify(p[k])); P[p.id]=o; } SPOIL_SNAP={day,y:G.year,P}; }
-/* 경기 반영(applyGame) 도중 오류가 나면 그 경기에 나온 선수 상태(투구 부하·기록·피로)를 경기 전으로 되돌린다: 다시 치를 때 부하가 두 번 쌓이지 않게(검수 11-09zn) */
-function boxSnap(g){
-  /* 경기 반영이 바꾸는 가지들만 보관한다. 원래 객체 참조까지 복구해 메일·멈춤 목록과 시리즈의 지역 참조도 함께 유지한다. */
-  const nodes=new Map(), roots=[];
-  const take=o=>{ if(!o||typeof o!=='object'||nodes.has(o))return; const row={v:Object.entries(o),len:Array.isArray(o)?o.length:null}; nodes.set(o,row); for(const [,v] of row.v)take(v); };
-  const watch=(o,keys)=>{ if(!o)return; for(const k of keys){ const v=o[k]; roots.push([o,k,Object.prototype.hasOwnProperty.call(o,k),v]); if(Array.isArray(v)&&v.length>60&&!nodes.has(v)){ nodes.set(v,{v:Object.entries(v),len:v.length}); for(let i=0;i<30;i++)take(v[i]); for(let i=v.length-30;i<v.length;i++)take(v[i]); } else take(v); } }; /* 긴 기록(소식함·기사·이벤트)은 목록 순서·길이와 앞뒤 30건(새로 붙거나 고쳐지는 쪽)만 깊이 보관한다(성능 11-18) */
-  watch(G,['mail','stops','mailSeq','evs','evf','evlog','evRecent','evSeq','news','newsSeq','pr','wire','ownerLog','iv','ivSeq','reporters','feats','featN','featSeq','gbest','spend','memoL','autoLog','relPlay','injWeek']);
-  watch(G.sea,['rec','tl']);
-  const PJ=[]; for(const k of ['h','a']){ const s=g.S[k]; take(team(s.tid)); for(const id of s.box.keys()){ const p=G.players[id]; if(p&&!nodes.has(p))PJ.push([p,JSON.stringify(p)]); } } /* 선수는 JSON 사본으로(성능 11-18: 한 경기 50명 × 수백 가지를 하나씩 걷던 비용이 하루 1초를 넘었다). 선수 객체 자체는 그대로 두고 내용만 되돌린다 */
-  return ()=>{ apDirty(); for(const [o,row] of nodes){ const keys=new Set(row.v.map(x=>x[0])); for(const k of Object.keys(o))if(!keys.has(k))delete o[k]; for(const [k,v] of row.v)o[k]=v; if(row.len!=null)o.length=row.len; } for(const [o,k,had,v] of roots)if(had)o[k]=v; else delete o[k]; for(const [p,j] of PJ){ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(j)); } };
-}
 function playDay(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length&&!((G.suspG||[]).length&&suspDue(day).length))return;
   G.makeup=(G.makeup||[]).filter(x=>x.y===G.year);
   // Legacy retries need stable identities before any are removed from today's queue.
@@ -349,21 +338,38 @@ function rsOf(a){ const L=((G.sea&&G.sea.tl)||[])[a]||[]; let s=0; for(const x o
 /* 동률이면 같은 순위(공동 n위): 홈·일정·카드·리그 화면과 구단주 목표가 같은 기준을 쓴다 */
 const tieOf=(a,b)=>a&&b&&a.w*Math.max(1,b.w+b.l)===b.w*Math.max(1,a.w+a.l); /* KBO 순위는 승률(무승부 제외)이 같으면 공동: 결정전 판정과 같은 기준(검수 11-07) */
 function tieRank(order,tid){ const i=order.findIndex(o=>(o.tid??o)===tid); if(i<0)return 0; let j=i; while(j>0&&tieOf(order[j-1],order[i]))j--; return j+1; }
-function seasonStandingsOrder(rows,heads,losses,runs,prev=[]){ const pct=x=>x.w/Math.max(1,x.w+x.l); const pr=t=>{ const i=prev.findIndex(x=>(x.tid??x)===t); return i<0?99:i; };
+function seasonStandingsOrder(rows,heads,losses,runs,prev=[],prepare){ const pct=x=>x.w/Math.max(1,x.w+x.l); const pr=t=>{ const i=prev.findIndex(x=>(x.tid??x)===t); return i<0?99:i; };
   const L=rows.slice().sort((a,b)=>pct(b)-pct(a)), out=[];
   /* 같은 승률 묶음은 묶음 안 상대 전적 합계로(3팀 이상 순환 우세에도 팀 배열 순서와 무관, 검수 11-07) → 맞대결 득점 → 지난 순위 */
-  for(let i=0;i<L.length;){ let j=i; while(j<L.length&&Math.abs(pct(L[j])-pct(L[i]))<1e-12)j++; const grp=L.slice(i,j); const ids=new Set(grp.map(x=>x.tid));
+  for(let i=0;i<L.length;){
+    let j=i+1;
+    while(j<L.length&&Math.abs(pct(L[j])-pct(L[i]))<1e-12)j++;
+    if(j===i+1){ out.push(L[i++]); continue; }
+    const grp=L.slice(i,j), ids=new Set(grp.map(x=>x.tid));
+    if(prepare)for(const id of ids)prepare(id);
     const gp=x=>{ let w=0,l=0; for(const id of ids)if(id!==x.tid){ w+=(heads[x.tid]||[])[id]||0; l+=(losses[x.tid]||[])[id]||0; } return w+l?w/(w+l):.5; };
     const gr=x=>{ let r=0; for(const id of ids)if(id!==x.tid)r+=(runs[x.tid]||[])[id]||0; return r; }; /* KBO: 상대 경기 다득점(맞대결에서 낸 점수, 검수 11-08) */
     out.push(...grp.sort((a,b)=>(gp(b)-gp(a))||(gr(b)-gr(a))||(pr(a.tid)-pr(b.tid))||(a.tid-b.tid))); i=j; }
   return out; }
-function standingsNow(){ const r=G.sea.rec, heads=[], losses=[], runs=[]; for(const t of G.teams){ heads[t.id]=[]; losses[t.id]=[]; runs[t.id]=[]; for(const x of ((G.sea&&G.sea.tl)||[])[t.id]||[]){ if(x[0]>0)heads[t.id][x[4]]=(heads[t.id][x[4]]||0)+1; else if(x[0]<0)losses[t.id][x[4]]=(losses[t.id][x[4]]||0)+1; runs[t.id][x[4]]=(runs[t.id][x[4]]||0)+(x[1]||0); } }
+function standingsNow(){
+  const r=G.sea.rec, heads=[], losses=[], runs=[];
+  // Only tied clubs need their game logs. Reuse the same rows for group standings.
+  function headToHead(tid){
+    if(heads[tid])return;
+    const wins=heads[tid]=[], lost=losses[tid]=[], scored=runs[tid]=[];
+    for(const x of G.sea.tl?.[tid]||[]){
+      const opp=x[4];
+      if(x[0]>0)wins[opp]=(wins[opp]||0)+1;
+      else if(x[0]<0)lost[opp]=(lost[opp]||0)+1;
+      scored[opp]=(scored[opp]||0)+(x[1]||0);
+    }
+  }
   const rows=seaTeams().map(t=>({tid:t.id,w:r[t.id].w,l:r[t.id].l,t:r[t.id].t||0}));
-  const prev=G.last?.order||[], ordered=seasonStandingsOrder(rows,heads,losses,runs,prev);
+  const prev=G.last?.order||[], ordered=seasonStandingsOrder(rows,heads,losses,runs,prev,headToHead);
   if(!WORLD_BUILD)for(const group of G.cal?.postseasonGroups||[]){
     const teams=new Set(group.teams);
     const inGroup=ordered.filter(o=>teams.has(o.tid));
-    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev);
+    const sorted=seasonStandingsOrder(inGroup,heads,losses,runs,prev,headToHead);
     let i=0;
     for(let j=0;j<ordered.length;j++)if(teams.has(ordered[j].tid))ordered[j]=sorted[i++];
   }

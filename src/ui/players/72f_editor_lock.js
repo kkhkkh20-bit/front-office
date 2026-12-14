@@ -21,25 +21,36 @@ function edrLockTarget(){ const t=UI.tab; let sub=''; try{ sub=SUBS[t]?curSub(t)
 /* owner 12-12: the editor entry is a pencil (FM-style top bar); shut = pencil with a slash */
 const EDR_LOCK_ICO={open:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   shut:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M3 3l18 18"/></svg>'};
-/* PC top bar icon (same look as the other .fm-i icons) */
-function edrLockIco(){ const why=edrLockWhy(), on=!!UI.edr;
-  const l=why?EDR_LOCK_MSG:'에디터 · 이 화면 편집 (Shift+E)';
-  return `<button class="fm-i edr-lock${why?' shut':''}${on?' on':''}" data-a="edrLock" aria-label="${l}" title="${l}"${why?' aria-disabled="true"':''}>${why?EDR_LOCK_ICO.shut:EDR_LOCK_ICO.open}</button>`; }
-/* phone menu row */
-function edrLockMenuBtn(){ const why=edrLockWhy();
-  return `<button class="btn block edr-lock-m${why?' shut':''}" data-a="edrLock" style="margin-top:8px"${why?` title="${EDR_LOCK_MSG}" aria-disabled="true"`:''}>${why?EDR_LOCK_ICO.shut:EDR_LOCK_ICO.open} ${why?EDR_LOCK_MSG:'에디터 · 이 화면 편집 메뉴'}</button>`; }
+/* Keep the same entry in the PC toolbar and the phone's first group of shortcuts. */
+function edrLockButton(phone){
+  const why=edrLockWhy(), icon=why?EDR_LOCK_ICO.shut:EDR_LOCK_ICO.open;
+  const title=edrLockOnline()?'온라인 대회와 래더에서는 편집할 수 없습니다.':why||'에디터 · 이 화면 편집 (Shift+E) · 대상 찾기 (Shift+F2)';
+  const cls=phone?'menu-q edr-lock-m':'btn edr-lock';
+  return `<button type="button" class="${cls}${why?' shut':''}" data-a="edrLock" aria-label="${title}" title="${title}"${why?' aria-disabled="true"':''}>${icon}<span>에디터</span></button>`;
+}
+function edrLockIco(){ return edrLockButton(false); }
+function edrLockMenuBtn(){ return edrLockButton(true); }
 Object.assign(A,{
-  /* owner 12-12 FM-style: the pencil drops a context menu right under it (72i edrMenuDraw); its first item is this screen's editor (edrMenuGo) */
-  edrLock(e){ if(edrLockWhy())return; /* closed pencil: tooltip only */
-    /* owner 12-13: the pencil opens the floating editor on this screen's player / club / staff (72k); other screens (and the first use, consent) get the menu */
-    const ent=typeof edrLockEnt==='function'&&G.cfg&&G.cfg.edrAck&&!UI.edrMenu?edrLockEnt():null; if(ent&&edrEntOpen(ent))return;
-    UI.edrMenu=UI.edrMenu?null:{at:Date.now()}; if(typeof edrMenuDraw==='function')edrMenuDraw(); },
+  edrLock(){
+    if(edrLockWhy()){ if(UI.menu&&typeof toast==='function')toast(edrLockOnline()?'온라인 대회와 래더에서는 편집할 수 없습니다.':EDR_LOCK_MSG); return; }
+    if(UI.menu){ UI.menu=false; renderSheet(); }
+    if(UI.edrMenu){ A.edrMenuClose(); return; }
+    const ent=typeof edrLockEnt==='function'?edrLockEnt():null;
+    if(ent){ edrEntOpen(ent); return; }
+    if(A.edrFind){ A.edrFind(); return; }
+    UI.edrMenu={at:Date.now()}; if(typeof edrMenuDraw==='function')edrMenuDraw();
+  },
   edrMenuGo(v){ if(edrLockWhy())return; UI.edrMenu=null; if(typeof edrMenuDraw==='function')edrMenuDraw();
     const g=v&&v!=='main'?{v:String(v),note:''}:edrLockTarget(), ret={sheet:UI.sheet!=null&&G.players[UI.sheet]?UI.sheet:null};
     if(g.v.startsWith('pp:')&&typeof A.edrPP==='function'){ A.edrPP(+g.v.slice(3)); return; } /* player: modal over the player sheet (72i) */
+    if(UI.edrPP||UI.edrFl){
+      if(!edrMayLeave())return;
+      if(UI.edrPP)ppClose(); else flClose();
+    }
     if(UI.menu)UI.menu=false;
     A.edrOpen(g.v); const E=UI.edr; if(!E)return;
     if(g.tid!=null&&E.v==='grid')E.tid=g.tid;
     E.ret=ret; if(g.note){ E.msg=g.note; E.bad=false; }
-    renderSheet(); }
+    // edrOpen just focused and highlighted the requested row. Rebuilding would drop both.
+    if(!g.v.startsWith('tbl:'))renderSheet(); }
 });

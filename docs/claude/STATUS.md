@@ -1,9 +1,14 @@
 # Status
 
-Updated 2026-12-14 KST.
+2026-12-14 KST.
 
+- Editor finder · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
-- [UI](UI-FRAME.md) · [codex-roster-pins-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
+- [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
+
+## work
+
+- [Long careers and autosave](perf-1214.md) `d401224a3`.
 
 ## hs-improve-1213-ready
 

@@ -10,6 +10,22 @@ const PATCH=[
     '[후보 도시] 의정부·김포·아산·여수·구미·진주·서귀포 등 지방 도시 19곳이 도시 목록에 더해졌습니다. 창단 후보 경쟁에는 아직 끼지 않고, 그 도시에 구단이 생기면 연고 권역과 이동 거리 계산에 쓰입니다.',
     '[유소년 참여] 새 구단이 생기면 그 지역 아이들이 야구를 더 많이 시작합니다. 창단 뒤 고교는 5년, 대학은 6년에 걸쳐 학년마다 아마추어 선수가 늘어나고, 늘어난 선수는 새 구단 연고 권역 학교에서 나옵니다. 20구단이 되면 학년 인원도 10구단 시절의 두 배 가까이 됩니다. 우리 구단과 다른 구단 모두 같은 규칙을 따릅니다.',
   ]},
+  {id:'2026-12-14-editor-finder',d:'12월 14일',t:'어느 화면에서나 편집 대상 찾기',items:[
+    '쉬움·보통에서는 PC 상단이나 휴대폰 메뉴의 에디터를 누르세요. Shift+E로 보고 있는 대상을 편집하고 Shift+F2로 선수·구단·스태프를 검색합니다. 편집 버튼을 고정해 원하는 자리로 옮길 수도 있습니다.',
+    '선수 화면의 편집을 누르면 그 자리에서 수정할 수 있습니다. 기존 편집 표는 편집 창 오른쪽 위의 더 보기(⋯)에서 엽니다.',
+    '선수·구단·스태프 편집에서 변경 보기를 누르면 적용할 값을 비교하고 일부를 제외할 수 있습니다. 처음 열 때나 도구 메뉴에서 현재 저장 파일을 백업할 수 있습니다.',
+    '구단 편집에서 선수단 피로 해소·사기 최대·부상 회복을 선택하면 바뀔 명단을 먼저 확인하고 한꺼번에 적용할 수 있습니다.'
+  ]},
+  {id:'2026-12-14-rating-colors',d:'12월 14일',t:'게임 설정을 탭별로 보고 능력치 색상을 고릅니다',items:[
+    '휴대폰의 선수 명단에서 필터 → 보기 → 클래식을 고르면 야수는 주전과 백업, 투수는 선발과 불펜을 나눠 인원을 표시합니다. 2군, 군 복무, 입단 예정도 따로 보입니다. PC와 휴대폰은 각자 고른 보기를 기억합니다.',
+    '범위를 전체로 두면 모바일 목록에서도 2군 선수의 상태 칸에 2군이 표시됩니다. 종합이나 기록순으로 정렬한 뒤에도 남습니다.',
+    '게임 설정을 PC에서는 화면·표시, 진행·알림, 경기·규칙, 구단·인물로 나눴습니다. 휴대폰에서는 표시와 메뉴가 따로 있습니다. 이전 배치가 편하시면 오른쪽 ‘기존 보기’를 누르세요. 선택은 이 기기에 저장됩니다.',
+    '게임 설정 → 화면·표시(휴대폰은 표시) → 능력치 색상에서 현재 색과 이전 색을 비교하고 고를 수 있습니다. 이전 색은 낮은 수치부터 빨강, 주황, 노랑, 연두, 초록, 청록, 파랑, 하늘색 순입니다.',
+    '별도로 설정하지 않은 기기에는 이전 색을 적용합니다. 선택한 색은 이 기기에 저장되고 화면 스킨을 바꿔도 유지됩니다. 선수와 스태프의 점수, 평가 등급과 잠재력 별은 그대로입니다.'
+  ]},
+  {id:'2026-12-14-mil-visit',d:'12월 14일',t:'군 복무 중인 선수 면회',items:[
+    '개인 생활 › 선수·감독에 입대 선수 면회가 생겼습니다. 상무나 현역으로 복무 중인 우리 선수를 골라 사비로 찾아가면 친밀도와 사기가 오릅니다. 2년 가까이 팀을 떠나 있는 선수도 단장이 잊지 않았다는 걸 느끼게 해 주는 자리입니다. 다른 구단 단장들도 같은 방식으로 면회를 갑니다.'
+  ]},
   {id:'2026-12-11-two-leagues',d:'12월 11일',t:'20구단과 양대 리그',items:[
     '[왜 넣었나요] 오래 하는 저장에서 구단이 16개까지 늘자, 한 리그에 다 넣으니 일정이 늘어지고 1위 다툼도 흐려진다는 이야기가 많았습니다. 실제 프로야구도 구단이 늘면 리그를 나눕니다. 그래서 구단 수가 커지면 협회 표결로 양대 리그로 나누고, 20구단까지 갈 수 있게 했습니다.',
     '[20구단] 리그가 최대 20구단까지 커집니다. 창단 속도 기본 기준으로 대략 10년째 무렵 11구단, 그 뒤 10년 안팎마다 한 구단씩 늘어납니다.',
@@ -3965,8 +3981,8 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)retu
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
 /* owner 12-04: the start screen (before a save is picked) shows unseen updates once too; first visit (no record) sees the newest 2. In-game the popup still waits for the first-season guide */
 function patchPopTitle(){ if(!PATCH.length||UI.patchClosed)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; return patchPopHtml(); }
-function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
-function patchPopHtml(){ const L=patchUnseen(); if(!L.length)return '';
+function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done&&!UI.pnAfterUpd)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
+function patchPopHtml(){ let L=patchUnseen(); if(!L.length&&UI.pnAfterUpd)L=PATCH.slice(0,1); if(!L.length)return '';
   return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
@@ -4004,4 +4020,7 @@ function updCheck(force){ const me=updMine(); if(!me.b||UI.updNew)return; const 
   fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j)return; const diff=me.c&&j.commit?j.commit!==me.c:!!(j.build&&j.build!==me.b); if(diff&&!UI.updNew){ UI.updNew=true; if(G)render(); } }).catch(()=>{}); }
 function updChip(){ if(!UI.updNew||UI.updHide)return ''; return `<div class="upd-chip" role="status"><span>새 업데이트가 있습니다</span><button class="btn small" data-a="updReload">새로고침</button><button class="btn small text" data-a="updHide">닫기</button></div>`; }
 try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),600000); addEventListener('focus',()=>updCheck()); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')updCheck(); }); } }catch(e){}
-Object.assign(A,{ updReload(){ try{ if(typeof saveFlush==='function')saveFlush(); }catch(e){} location.reload(); }, updHide(){ UI.updHide=true; render(); } });
+Object.assign(A,{ updReload(){ try{ if(typeof saveFlush==='function')saveFlush(); }catch(e){} try{ sessionStorage.setItem(UPD_PN_KEY,'1'); }catch(e){} location.reload(); }, updHide(){ UI.updHide=true; render(); } });
+/* owner 12-14: after the update chip's 새로고침, open the patch notes once (unseen entries, or the newest one when everything was already seen) */
+const UPD_PN_KEY='fronttime-upd-pn';
+try{ if(sessionStorage.getItem(UPD_PN_KEY)){ sessionStorage.removeItem(UPD_PN_KEY); UI.pnAfterUpd=1; } }catch(e){}

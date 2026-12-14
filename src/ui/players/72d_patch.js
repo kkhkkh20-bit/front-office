@@ -315,7 +315,7 @@ Object.assign(A,{
     if(Object.hasOwn(fields,'name'))data.name=fields.name;
     if(Object.hasOwn(fields,'face'))data.face=fields.face===''?null:+fields.face;
     for(const [k,value] of Object.entries(fields))if(k.startsWith('ability-'))data.abilities[k.slice(8)]=value;
-    edrSay(patchStaffEdit(patchStaffRows().find(r=>r.p.id===v),data),'스태프 정보를 적용했습니다.');
+    edrSay(patchStaffEditUndo(patchStaffRows().find(r=>String(r.p.id)===String(v)),data),'스태프 정보를 적용했습니다.');
   },
   patchImageRemove(key){
     if(edrWhy())return;

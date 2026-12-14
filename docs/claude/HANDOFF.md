@@ -743,3 +743,43 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `6b67e6acf` fixes an entry overflow introduced with ten-pitcher emergency registration. A normal 29-man entry with nine active pitchers should survive a load and an opponent's emergency unchanged. Keep the actual staff minimum for the depleted team. Run `ONLY="순연·투수 12-14"` and `ONLY="에디터 안전 12-13"`.
 - `12afcaca8` keeps a marked FA poll linked when the board drops it after four more polls. It also guards stale board actions. Run `node tools/check-mobile-club-1214.cjs inboxNames`. `23f9a0664` keeps sponsor history on the full-width table when the current filter has no offers. Budget coverage uses phone home and PC trade.
 - Frozen results on `dc7529b0f` and subsequent replays are counted separately. A partial group interrupted at 04:00 UTC had no completed lane.
+
+## Colours 1214
+
+Branch codex-rating-colors-1214. The colour picker for players and staff defaults to 이전 색. Keep explicit choices across skin changes and preserve the 20–80 display. Game settings provide grouped tabs and 기존 보기 with the same controls and retained drafts. Phone classic rosters in 0308da577 use independent preferences, group labels and 2군 badges. See [UI rules](UI-FRAME.md).
+
+- Both builds, static checks, identical engine to 326f36b2c, full newGame and main RNG match. Rule groups 12-11 (133), 11-09b (42), stops, name entry, scale and coaching passed.
+- Run check-rating-colors-1214.cjs, check-settings-tabs-1214.cjs and check-mobile-club-1214.cjs phoneClassic from tools after building. Settings and roster flows covered 1366 and 390, with roster edge cases at 320 and 412. The packaged settings draft test opens the game before editing. One image wait timed out and passed on retry. WebKitGTK covered ratings and pinned cells. Physical iOS is unverified.
+
+## 2026-12-14 · work · b83da0d56
+
+- Runtime through `d401224a3` on `64bf0bcd3`. Shared roster queries, season totals, lineup search and rollback. Reduced AI trade and Futures work, adjusted the calendar delay and queued one follow-up autosave. No history or format change. See [measurements and all filters](perf-1214.md).
+- Both builds, static, 260 module tests, full new-game comparison and `FULL=1` same-output vs the old engine passed. Identical year-end saves and RNG at 1, 10 and 20 seasons. Desktop and mobile Chromium, calendar, slots, transfer, save failure and queue checks passed.
+- Filtered rules passed 1,000/1,001 distinct titles including `11-09b`, `12-11`, `성능 12-14`, `트레이드`, `훈련`, `라인업` and `PS원자`. One old checksum under `정상 RNG`, `선발 순번` and `퓨처스`, plus the default November world hash, fail identically on the old engine. The captured Futures game and subsequent draw match. Full unfiltered suite and physical devices untested. No deployment.
+
+## 2026-12-14 · work · 9da9ff473
+
+- Merged production `326f36b2c` and the subsequent UI changes in `b04460a0d`. Kept both sets of core modules, rules and patch notes. `99757d78b` exposes only the original default handler to Wrangler. Local workerd rejected the exported constant `ALPHABET` on startup. Same bindings, routes, cron and storage schema.
+- Both builds and static passed. The last UI merge did not change the engine bytes. Direct 1124 comparison (1,511,372 calls) and `FULL=1` against the production engine passed all 24 checkpoints. Seed 11/22/33 took 104/106/107 s vs 139/134/137 s to next opening. Rules passed `성능 12-14` (14), `11-09b` (42), `12-11` (133), `트레이드로 떠났다 돌아온` and `상무 복무 선수의 재활 기간`.
+- Passed 51 site, save, server and lineup tests, save queue, 3D retry/playback, Wrangler 4.173.1 dry run and local KV, D1 and R2 round trips. The public Worker URL is blocked from this environment. Check the existing deployment job's live manifest result. No physical phone test.
+- The final same-origin Chromium upgrade from `b04460a0d7b2` to build `55844063656cf16a` kept the 12-club May 2046 save through Continue, autosave and a second cold load. Desktop and phone menus, rating colours (1366/390/320), settings tabs, `phoneClassic` and four rating rules (waivers, historical trades, medical coaches) passed. Only HTML, engine, UI and title changed among the 3,814 manifest files.
+
+## 2026-12-14 · work · 2035312ea
+
+- Added the session-only editor finder (initial shortcut superseded below), movable pin, recent targets and reviewed multi-player fatigue, morale and recovery actions. Uses existing consent, online locks and edit transactions. Fixed live revert and staff targeting.
+- Both builds, static, ONLY="에디터" (45/45) and tools/check-editor-finder.cjs at 1366×768 and 390×844 passed. The default foreign-market fixture expects dfe8b663, while both this build and clean 319c86af6 give c0740254. Engine files match byte for byte. FOREIGN_MARKET_BASE_ENGINE pointing to the rebuilt 319c86af6 passed the full newGame and main RNG comparison (1,511,372 calls). No deployment or full suite.
+
+## 2026-12-14 · work · 98910ef53
+
+- Integrated production through `10dd7595db77`. Shift+E edits the current target and Shift+F2 opens the finder. Ctrl+Shift+E still opens the schedule. Profile → 편집 → ⋯ keeps the old table shortcut. First use and Tools both offer an export before changes.
+- Review and exclude pending edits, confirm presets, keep typed values on errors, and guard staff undo by identity. Added club section navigation. The movable pin, recent targets, and undo history are session-only. Undo does not clear the save's edited flag.
+- Both builds, static, `에디터` 46/46, `11-09b` 42/42 and `12-11` 133/133 passed. The latter ran before the last production integration. Rebuilt `10dd7595db77` matches the new-game state and main RNG (c0740254, 1,511,372 calls). The original November fixture is stale as reported above.
+- Chromium passed `check-editor-1206`, `check-editor-finder`, `check-editor-release` on the packaged site (320–2560px), `check-review2-records-1213`, `check-save-tabs-1213` and `check-save-queue-1214`. Use the deploy workflow's release.json check for production. No physical-device test, full rule suite, or usability study.
+
+## 2026-12-14 · codex-qc-1213 · e8d3e67eb
+
+- [Detailed QC notes, deployment checks, inputs and historical failures](qc-1213.md). The previous merge reached production as `3366e4a2eee8`. The original 4,822-scenario audit uses a fixed older revision. Record any replay on the actual revision separately.
+- `e8d3e67eb` restores the live DH view in suspended-game snapshots, including old detached copies. Use `twAs` when crediting a departing two-way player's batting line. Keep pre-suspension stats once for the original club and replace an ineligible player on resumption. Previously finalized records and generated schedules are not reconstructed.
+- `f29a62c9c`, `f836de69b`, `62a73fb54` preserve dates and matchups, balance the split leagues at 72 home games, and exchange whole series to shorten long expansion trips. Covered 308 calendars, all 91 shared-park placements at 14 clubs, and 190 placements across nine rotations in the 20-club divisions. See `QC 12-14`, `12-10 양대 리그`, `12-10 확장`, `서스펜디드` and `이도류 11-27`.
+- `c6f760b8e` hides the next game derived from a still-held final result. The engine's tiebreaker must stay scheduled. For the visible and held states run `tools/check-calendar-counts-1054.cjs`, `달력경기교육검수`, `tiebreak-1212` and `PS스포일러검수`.
+- Integrated performance, editor and home history updates through `ccb113b85`. Ran both builds, site packaging, static, new-game and three-seed comparisons, 317 unit tests, `11-09b` (42) and `12-11` (133) on the final engine. Rechecked home, calendar, two leagues, two-way player, save queue, cross-tab recovery, editor, settings and roster changes in Chromium across the integrations. The registry reached 4,903 tests. The frozen backfill and a full run against the later rules remain separate from these filtered checks. See the dated QC log for exact revisions and limits.
