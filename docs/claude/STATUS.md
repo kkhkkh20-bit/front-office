@@ -8,15 +8,15 @@
 
 ## work
 
-- [Careers](perf-1214.md) · [Speed](speed-1214.md).
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
 
 ## hs-improve-1213-ready
 
-- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
+- userRole() pro/hs/none, hsSquadN, director decisions and results mail, member promotions (13n_hs_decide). [QC](qc-1213.md) fixed eligibility.
 
 ## staff-ui-1213-ready
 
-- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+- Analyst board (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft. The 33i queue was dropped.
 
 ## fopatch-skip-1213-ready
 
