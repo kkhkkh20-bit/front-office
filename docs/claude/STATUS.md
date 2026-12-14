@@ -2,7 +2,7 @@
 
 2026-12-14 KST.
 
-- [Career portraits and uniforms](PORTRAITS.md) · `2a4f5572b`.
+- [Career portraits and uniforms](PORTRAITS.md) · `bf268f37a`.
 - Editor ✎ · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
@@ -10,6 +10,10 @@
 ## work
 
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
+
+## living-world-s2-1214-ready
+
+- [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
 
 ## hs-improve-1213-ready
 
@@ -25,7 +29,7 @@
 
 ## codex-qc-1213
 
-- [QC history](qc-1213.md) · [4,822 rules and 24 replays](qc-1213-rules.md).
+- [Fixes](qc-1213-list.md) · [QC](qc-1213.md) · [Rules](qc-1213-rules.md).
 
 ## cash-flat-1213-ready
 
@@ -54,9 +58,6 @@
 
 - Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
 
-## job-offer-toggle-1212-ready
-
-- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
 
 ## long-save-crash-1212-ready
 

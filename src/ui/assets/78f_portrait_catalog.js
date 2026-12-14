@@ -24,6 +24,7 @@ portrait29Add('f8','staff-c',[28,30,31,32,34,38]);
 portrait29Add('f8','staff-d',[49,51,53,55,58,63]);
 portrait29Add('f8','staff-e',[28,32,34,37,39,42]);
 portrait29Add('f8','staff-f',[41,44,46,48,51,55]);
+portrait29Add('f8','staff-g',[28,34,39,45,51,57]);
 portrait29Add('am','univ-a',[20,20,20,20,20,20]);
 portrait29Add('am','univ-b',[21,21,22,22,21,21]);
 portrait29Add('am','univ-c',[21,22,22,21,22,22],'KR',[1,8,12,17,22,26,30,34]);

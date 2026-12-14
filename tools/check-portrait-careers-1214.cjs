@@ -50,10 +50,12 @@ async function offices(){
   const year=G.year,staff=new Map(),seen=new Map(),images=new Set();
   let minRest=Infinity,max=0;
   const slots=F8L('front',false);
-  expectPhoto(slots.length>=242,'Missing civilian photographs');
+  // 242 → 278. A 20-club market first ran short after 36 seasons.
+  expectPhoto(slots.length>=278,'Missing civilian photographs');
   await readyPhoto(()=>slots.map(x=>faceCut({s:'f8',c:x.c})).every(u=>F6B.has(u)));
   const tmp=document.createElement('template');
-  for(let k=0;k<240;k++){
+  const months=1200;
+  for(let k=0;k<months;k++){
     const month=10+k;
     G.year=year+Math.floor(month/12);G.day=dnum(G.year,month%12+1,1);frtDaily();
     const list=[...frtAll(),...G.frt.mkt].filter(x=>x.ob==null);
@@ -69,7 +71,7 @@ async function offices(){
         held.add(a.c);staff.set(p.id,a.c);seen.set(a.c,{id:p.id,year:G.year});images.add(a.c);
       }
     });
-    if(k===120){G=JSON.parse(JSON.stringify(G));worldReset();}
+    if(k>0&&k%120===0){G=JSON.parse(JSON.stringify(G));worldReset();}
     tmp.innerHTML=frtView();
     const current=new Set();
     for(const i of tmp.content.querySelectorAll('.fdp-seat img.av,.fdp-candidate img.av')){
@@ -84,7 +86,9 @@ async function offices(){
     max=Math.max(max,held.size);
   }
   expectPhoto(staff.size>slots.length&&Number.isFinite(minRest)&&minRest>=5,'Office reuse gap '+minRest);
-  return {clubs:G.teams.length,months:240,people:staff.size,photos:images.size,max,minRest};
+  const reserve=[...images].filter(c=>FACE8.ids[c].sheet==='staff-g').length;
+  if(G.teams.length===20)expectPhoto(reserve>0,'Never used the civilian reserve');
+  return {clubs:G.teams.length,months,people:staff.size,photos:images.size,max,minRest,reserve};
 }
 
 async function staffScreens(page){
@@ -152,10 +156,11 @@ async function transitions(){
 async function ageing(){
   restore();
   const slots=Object.values(PORTRAIT_GUIDES).flat();
-  expectPhoto(slots.length===6768&&slots.every(x=>x?.length===12),'Incomplete built-in gallery guides');
+  // 6,768 → 6,804. The new civilian sheet also supports ageing.
+  expectPhoto(slots.length===6804&&slots.every(x=>x?.length===12),'Incomplete built-in gallery guides');
   const items=[{s:'p',t:0,c:421},{s:'f7c',t:2,c:102},{s:'f8',c:437},{s:'f17',c:544,t:'MLB:8'},
     {s:'am',c:270,t:'hs_home',u:3},{s:'hsPortrait',t:'덕수고',c:0},{s:'p',t:5,c:206},
-    {s:'worldStaff',u:'MLB:2',c:109}];
+    {s:'worldStaff',u:'MLB:2',c:109},{s:'f8',c:582}];
   for(const a of items){
     const urls=[];
     for(const age of [24,50,65,65]){
@@ -458,6 +463,79 @@ async function expandedTransfers(){
   return {player:after.shape,manager:again.shape};
 }
 
+// Several cohorts can share a source even when none of the current pupils
+// at this school uses it. Give the last free look to one newcomer only.
+function fullSchoolPhoto(){
+  restore();
+  return quiet(()=>{
+    const size=schoolPortraitConfig().offset+AM_FACES.length;
+    const school={덕수고:{lvl:'hs',B:[{src:{id:'pupil'}}],P:[]}};
+    G.schoolFaces={};G.schoolLooks={};G.schoolPhotoYears={};G.players={};G.abroad=[];G.hs4={campus:{}};
+    const source=schoolPortraitAssignments(school,size).pupil;
+    const clearPupil=()=>{
+      delete G.schoolFaces.pupil;delete G.schoolLooks.pupil;G.schoolPhotoYears={};
+    };
+    clearPupil();
+    for(let n=0;n<32;n++){
+      const id=70000+n;
+      G.players[id]={id,team:n%10};G.schoolFaces[id]=source;
+      if(n)G.schoolLooks[id]=n;
+    }
+    schoolPortraitAssignments(school,size);
+    expectPhoto(G.schoolFaces.pupil===source&&G.schoolLooks.pupil===32,'Skipped the final unused school look');
+    const check=label=>{
+      clearPupil();
+      const next=schoolPortraitAssignments(school,size).pupil;
+      expectPhoto(next!==source&&schoolPortraitSlotOK(next,size),'Shared a fully reserved photo with '+label);
+      const saved=JSON.stringify([G.schoolFaces,G.schoolLooks]);
+      schoolPortraitAssignments(school,size);
+      expectPhoto(JSON.stringify([G.schoolFaces,G.schoolLooks])===saved,'Reassigned a saved student');
+      return next;
+    };
+    const id=70032;
+    G.schoolFaces[id]=source;G.schoolLooks[id]=32;G.hs4.campus[id]={id};
+    const college=check('a college student');
+    delete G.hs4.campus[id];G.abroad.push({id,lg:'MLB',ci:1});
+    const abroad=check('an overseas player');
+    G.abroad[0].back=true;
+    clearPupil();schoolPortraitAssignments(school,size);
+    expectPhoto(G.schoolFaces.pupil===source&&G.schoolLooks.pupil===32,'An expired stint kept a reservation');
+    return {source,college,abroad};
+  });
+}
+
+function fullCollegePhoto(){
+  restore();
+  withRng(121401,()=>{schList();amCols();amFillOpen(G.year);});
+  const rosters=amRosters(G.year);
+  const name=Object.keys(rosters).sort().find(n=>rosters[n].lvl==='col');
+  const {B,P}=rosters[name],q=[...B,...P][0].src;
+  const student={...q,school:name,college:true,prospect:true,team:null};
+  return quiet(()=>{
+    G.fam={};G.collegePhotoYears={};
+    collegeFaceBook(student);
+    const c=G.fam[student.id]?.c;
+    expectPhoto(c!=null,'Missing first college portrait');
+    const reserved={};
+    for(let shape=0;shape<=32;shape++){
+      const id=81000+shape;
+      G.players[id]={id,team:shape%10};reserved[id]={k:'21',c,shape};
+    }
+    const check=label=>{
+      G.fam={...reserved};G.collegePhotoYears={};
+      collegeFaceBook(student);
+      const next=G.fam[student.id]?.c;
+      expectPhoto(next!=null&&next!==c,'Shared a fully reserved college photo with '+label);
+      return next;
+    };
+    const active=check('a rostered player');
+    G.players[81032].team=null;
+    const unattached=check('a free agent');
+    G.abroad=[{id:81032,lg:'MLB',ci:1}];delete G.players[81032];
+    return {c,active,unattached,abroad:check('an overseas player')};
+  });
+}
+
 // Model a high number of college entrants by passing every draft pick.
 // Players who attended different high schools can meet in a later class.
 async function campus(){
@@ -591,7 +669,7 @@ async function main(){
     }
     await page.evaluate(prepare);
     await staffScreens(page);
-    for(const fn of [initialRosters,appearanceEdits,weeklyImports,returningPlayers,returningStaff,transitions,campus,migrate]){
+    for(const fn of [initialRosters,appearanceEdits,weeklyImports,returningPlayers,returningStaff,transitions,fullSchoolPhoto,fullCollegePhoto,campus,migrate]){
       log(fn.name,await page.evaluate(fn));
     }
     await page.evaluate(winter,20);

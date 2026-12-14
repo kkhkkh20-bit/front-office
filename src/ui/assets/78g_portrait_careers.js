@@ -59,7 +59,10 @@ function officeFaceAssign(book,id,age,female){
         const left=released[x.c],rest=left==null?0:Math.max(0,OFFICE_REST_YEARS-(G.year-left));
         // Exhaustion: use the longest rested slot before sharing with anyone
         // still in the directory. Age is never allowed to defeat a hold.
-        const score=(alive.has(x.c)?100000:rest*1000)+(portraitLookalike('f8',x.c,alive)?500:0)+Math.abs(x.a-(age||40))+
+        // Keep the usual assignments when possible. Use the extra sheet
+        // before shortening the five-season break in a large league.
+        const reserve=x.sheet==='staff-g'?1000:0;
+        const score=(alive.has(x.c)?100000:rest*2000)+reserve+(portraitLookalike('f8',x.c,alive)?500:0)+Math.abs(x.a-(age||40))+
           rngHash('front-photo',id,x.c)/4294967296;
         if(score<best){c=x.c;best=score;}
       }
@@ -169,7 +172,7 @@ function fieldPhotoChoice(o,pool,scope){
       if(chosen>=196&&chosen<208&&!G.fieldPhotoMen?.[key])continue;
       held.add(G.f29.coachLooks?.[key]||0);
     }
-    const shape=portraitVariation(held.size<33?held:live,identity);
+    const shape=portraitVariation(held.size<PORTRAIT_LOOK_COUNT?held:live,identity);
     if(shape)(G.f29.coachLooks??={})[identity]=shape;
     else if(G.f29.coachLooks)delete G.f29.coachLooks[identity];
   }
@@ -180,6 +183,7 @@ function fieldPhotoChoice(o,pool,scope){
 // enter the same university or sign with the same club. Give them different
 // facial proportions at their first appearance, never on the day they meet.
 // 0 is always the original. Higher values select five independent features.
+const PORTRAIT_LOOK_COUNT=1+(1<<5);
 function portraitVariation(taken,id){
   if(!taken?.size||!taken.has(0))return 0;
   const start=rngHash('portrait-variation',id)%32;
@@ -216,28 +220,35 @@ function rememberProLook(id,slot){
       if(G.players[key])live.add(v);
     }
   }
-  const shape=portraitVariation(used.size<33?used:live,id);
+  const shape=portraitVariation(used.size<PORTRAIT_LOOK_COUNT?used:live,id);
   if(shape)(G.f29.proLooks??={})[id]=shape;
 }
-function schoolPhotoVariants(rosters,slots){
-  const variants=G.schoolLooks??={},used=new Map();
+function schoolPhotoVariants(rosters,slots,size){
+  const variants=G.schoolLooks??={},used=new Map(),full=new Uint8Array(size);
   function group(slot){
     if(!used.has(slot))used.set(slot,new Set());
     return used.get(slot);
   }
+  function reserve(slot,shape){
+    if(group(slot).add(shape).size>=PORTRAIT_LOOK_COUNT)full[slot]=1;
+  }
   function keep(p){
     const id=schoolPortraitKey(p),slot=slots[id];
-    if(slot!=null)group(slot).add(variants[id]||0);
+    if(slot!=null)reserve(slot,variants[id]||0);
   }
   for(const {B,P} of Object.values(rosters))for(const u of [...B,...P])keep(u.src);
   for(const p of Object.values(G.players||{}))keep(p);
   for(const p of Object.values(G.hs4?.campus||{}))keep(p);
-  return (id,slot)=>{
-    const reserved=group(slot),shape=portraitVariation(reserved,id);
-    reserved.add(shape);
+  for(const p of G.abroad||[])if(p&&!p.back&&p.end==null){
+    keep(p.fr?.amDep&&slots[p.fr.amDep]!=null?p.fr:p);
+  }
+  function assign(id,slot){
+    const shape=portraitVariation(group(slot),id);
+    reserve(slot,shape);
     if(shape)variants[id]=shape;
     else delete variants[id];
-  };
+  }
+  return {full,assign};
 }
 
 /* Ordinary reserve players have a string ID until their draft season. The
@@ -252,10 +263,14 @@ function collegeFaceBook(p){
       collegeBook.count===G.draftClass?.length&&collegeBook.rosters===_amRos)return;
   const teams=amRosters(year),totals=new Uint16Array(FACE21.ids.length);
   const history=G.collegePhotoYears??={},pending=[],variants=FACE21.ids.map(()=>new Set());
-  for(const q of Object.values(G.players||{}))if(q.team!=null){
-    const x=m[q.id];
+  // A graduate's college portrait stays reserved between contracts and
+  // while playing abroad, including when the former club is no longer set.
+  function reserve(q){
+    const x=m[q.id]??m[q.amDep];
     if(x?.k==='21')variants[x.c]?.add(x.shape||0);
   }
+  for(const q of Object.values(G.players||{}))reserve(q);
+  for(const q of G.abroad||[])if(q&&!q.back&&q.end==null)reserve(q.fr?.amDep&&m[q.fr.amDep]?q.fr:q);
   for(const n of Object.keys(teams).sort()){
     const {lvl,B,P}=teams[n];
     if(lvl!=='col')continue;
@@ -285,7 +300,8 @@ function collegeFaceBook(p){
     let best=Infinity,c;
     for(let i=0;i<eligible.length;i++){
       const j=eligible[(start+i)%eligible.length];
-      const score=(used.has(j)?100000:0)+(portraitLookalike('am',j,used)?10000:0)+
+      const score=(variants[j].size>=PORTRAIT_LOOK_COUNT?1000000:0)+(used.has(j)?100000:0)+
+        (portraitLookalike('am',j,used)?10000:0)+
         (held[j]==null?0:1000*(held[j]+COLLEGE_REST_YEARS-year))+
         totals[j]*10+Math.abs(FACE21.ids[j].a-(q.age||21));
       if(score<best){c=j;best=score;}

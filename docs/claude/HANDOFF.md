@@ -883,3 +883,34 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - A 20-season domestic run found a manager and a returning coach sharing a photo in season 12. Reserve the appearance of staff between jobs. In separate 20-season staff rotation tests, 1,033 rehires at 10 clubs and 2,049 at 20 clubs had zero identity changes or duplicate combinations.
 - Integrated ratings and winning school coaches through `1197e6d48`. A market ID now carries the school identity. Verified the same slot at school, on the hiring list and after an AI signing. The club kit changes at signing.
 - Passed both builds, static, the exact upstream world and RNG comparison, 16 photo units, the 352-case fixture, split career and uniform checks, and filters 얼굴, 유니폼 12-14, 장기 얼굴 12-14, 11-09b, 12-11 and 살아있는 야구계 12-14. The owner requested production. The current deploy workflow runs on main pushes and checks the live release commit. The older manual Wrangler guidance predates that workflow.
+
+## 2026-12-14 · codex-portrait-uniforms-1214 · 8a99bb779
+
+- Production [run 49299395068](https://github.com/kkhkkh20-bit/front-office/actions/runs/49299395068) confirmed `17b4799dca59`. Follow-up covers school graduates, including free agents and players abroad. Prefer another photo for a new pupil once all 33 variations are occupied. Preserve saved choices.
+- A 20-club draft stress test keeps 1,116 active players, replaces 180 by draft and moves 80 each year. The version retaining every unsigned tryout reproduced one same-club collision at year 60. Rerunning with the new allocation passed 100 annual cycles both with regular tryout expiration and with the backlog. Each tracked 19,116 players and 8,000 transfers with no simultaneous exact matches or replacements. This tests roster turnover only. Similar faces can still occur.
+- Both builds and static checks passed. The engine is byte-identical to `17b4799dc`. Two focused browser cases in `check-portrait-careers-1214.cjs` failed on that release and passed with the fix.
+
+## 2026-12-14 · codex-portrait-uniforms-1214 · bf268f37a
+
+- Production [run 49302306679](https://github.com/kkhkkh20-bit/front-office/actions/runs/49302306679) confirmed `cd65a461a70d`. Added 36 civilian portraits in slots 576–611. The old 20-club test reached a three-season minimum before reuse at 100 years. After adding the reserve, 1,200 monthly checks per league gave a minimum of five seasons with 2,347 people at 10 clubs and 2,604 at 20. The first 20 seasons matched the previous release. Existing office assignments survived reloads of 2046, 2066 and 2108 saves.
+- Both builds, static, standalone career tests and all 36 new photo guides passed. No changes to the engine. In a separate 100-year field staff turnover test, 5,211 rehires at 10 clubs and 10,446 at 20 had no simultaneous duplicates or changes to returning staff.
+- The daily simulation started before the staff fixes. From 2026 to 2046 the league expanded from 10 to 11 teams. At 101 checkpoints, 3,731 distinct players and 1,361 observed moves had no changes of identity or simultaneous exact player matches. Same-team source reuse was 2,445/76,993 observations (3.2%). The one returning coach collision was addressed in `6743fd2d3`.
+
+## 2026-12-14 · codex-qc-1213 · 822cbc72a
+
+- [QC history](qc-1213.md) records `30e2bc0bf` in production. `1717e219b` exercises actual AI roster shortage after emergency help is exhausted and the next-day recovery. `4a2323b6a` loads real visibility helpers in the calendar checks. The first 616 titles in the second snapshot had five failures, all with matching passing cold replays. The full audit continues.
+- On ratings S1, `d64079b5c` uses the same scouted grades in the profile, compact sheet, radar and broadcast. The chart uses the displayed km/h and an active pitch. `efb59c7e0` prevents leadership or personality writes on player-detail reads. `822cbc72a` uses the visible average speed to rank strengths. No simulation or save migration changes.
+- Verified 252 players on two scales with two report modes, 24 actual profile opens, 50 frame checks, pitch playback, two-way scouting and 679 plate appearances. Reproduce with `node tools/check-ratings-s1-1214.cjs index.html <output-directory>`. The tests cover hidden grade changes, exact and historical velocity rounding, scale changes, inactive pitches, strength rankings, fielding and data purity.
+- `0f7b102dd` passed static, both builds, clean upstream world/RNG, 317 units and `살아있는 야구계 12-14` (1), `고교 감독` (14), `QC 12-14 코치 순환` (3), `12-14 능력치 S1` (1), `투수 정보` (6), `시리즈달력검수` (10), `11-09zn` (10), `11-09b` (42), `12-11` (135). The engine matches `1197e6d48`. The registry now has 4,936 titles.
+
+## 2026-12-14 · codex-qc-1213 · 0404f9716
+
+- [Owner's list of changes](qc-1213-list.md) · [QC log](qc-1213.md) · [Rule snapshots](qc-1213-rules.md).
+- `bdc2a5681`, `50d583867` and `36e6dda40` align both recruiting explanations with the existing one-time prestige rule. Keep limits and dates visible. Check all displayed chances before, during and after fee relief in `tools/check-hs-heritage-ui-1212.cjs`.
+- Integrated staff and player portraits through `3014ad014`. Both builds, static, the upstream world/RNG, 317 units and 210 distinct filtered rules passed. The QC log gives the filters. Both portrait checks, school recruiting and history, 20 player frame routes, ratings, 24 profile opens and the 252-player comparison passed. Follow-up needed for retained reports and the unobserved-player comparison on the last line of the log.
+
+## 2026-12-14 · codex-qc-1213 · e64239239
+
+- [Change titles](qc-1213-list.md) · [Test results and main releases](qc-1213.md) · [Rule snapshots](qc-1213-rules.md). Release `d9ed61f65` verified at 14:11:52 UTC.
+- `209bd6a0f` and `7e5da9e98` use recorded grades for former players, leave unknown speed and role unknown, and compare the grades visible on either scale. Trade sorting, the roster, pregame and comparison share the report. To repeat, run `node tools/check-ratings-s1-1214.cjs index.html <output-directory>` and the rule filter `국내평가검수`. No save migration.
+- Passed 317 units, 221 distinct rules, initial world/RNG, three seeds through opening + 40, both comparison layouts, roster, trade, two-way, match entry and player cards. `fe295e0de` restores the retirement notice fixture. `e64239239` checks real prospect stars at four sizes. The separate 4,927-title snapshot still has work pending. The next 20–80 issue is the amateur card's scale and upper bound.

@@ -185,11 +185,14 @@ function pitchProfile(p,stf){
     pitches:all.map(([name,value])=>({name,value:used.has(name)?used.get(name):value,active:used.has(name),...(shares?{use:pitchUseOf(p,name,shares)}:{})})),tendency:gbT(v)};
 }
 /* 저장된 현재 상태만 읽는다. depth()를 호출해 보직을 새로 배정하지 않는다. */
-function playerState(p){
+function playerState(p,rp){
   const labels=[]; if(p.joinY>G.year)labels.push(p.joinY+'시즌 합류 예정'); if(p.injOut>0)labels.push('부상 · 복귀까지 '+p.injOut+'일');
   if(milServing(p))labels.push('군 복무 중'); else if(isAway(p))labels.push('국가대표 차출 중'); if(p.susp>G.day)labels.push('출장정지 · '+(p.susp-G.day)+'일 남음'); if(p.hold)labels.push('연봉 미계약 · 계약 전까지 훈련·경기 불가'); if(p.frehab)labels.push('재활 선수 명단');
   const blocked=labels.length>0; labels.push(p.team==null?'미소속':p.e1?'1군 등록':p.ys?'육성선수':entryOn()?'1군 미등록':'등록 준비');
-  if(p.isP)labels.push(p.role?(p.role==='SP'?'현재 선발':'현재 계투'):(isSPr(p)?'선발 자원 · 보직 미배정':'계투 자원 · 보직 미배정'));
+  if(p.isP){
+    const slot=scoutPitchSlot(p,rp);
+    labels.push(p.role?(slot==='SP'?'현재 선발':'현재 계투'):slot==null?'보직 미배정':slot==='SP'?'선발 자원 · 보직 미배정':'계투 자원 · 보직 미배정');
+  }
   const rest=p.lastApp==null?null:Math.max(0,G.day-p.lastApp);
   return {labels,blocked,rest,lastPc:p.lastPc??null,fat:p.fat||0,morale:p.mor??null,arm:p.isP?armRatio(p):null};
 }
