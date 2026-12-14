@@ -52,9 +52,10 @@ function blockCenter(view){ const open=tradeOpen(); const OS=(G.offers||[]);
   if(fmOn())return top+`<div class="fmcols bk-pc">${secLg}<div class="bk-side">${secOff}${secMine}</div></div>`; /* PC: 세 칸을 탭 없이 나란히 */
   const bt=inTabs('blkv',[['off',`받은 제안 ${OS.length}`],['mine',`우리 매물 ${mine.length}`],['lg',`다른 구단 매물 ${ai.length}`]],OS.length?'off':'lg');
   return top+bt.bar+(bt.cur==='off'?secOff:bt.cur==='mine'?secMine:secLg); }
-function negPanel(p){ const F=G.fa; if(!F||!F.neg)return ''; const n=F.neg[p.id]; const ag=agNeg(p);
+// The FA room already puts these actions at the top. Keep them in the standalone panel.
+function negPanel(p,includeFinal=true){ const F=G.fa; if(!F||!F.neg)return ''; const n=F.neg[p.id]; const ag=agNeg(p);
   const log=n?n.log.slice(-8).map(x=>x.w==='구단'?`<div class="chat me"><span>우리 제안</span><b>${x.tm?esc(termsTxt(x.tm,true)):`${x.y}년 연 ${money(x.a)}`}${x.acc?' (역제안 수락)':''}</b></div>`:`<div class="chat ag"><span>${esc(ag.name)}</span><p>${esc(x.t)}</p></div>`).join(''):'';
-  return `${typeof faFinalControls==='function'?faFinalControls(p):''}<section class="card"><div class="row between"><span class="eyebrow">${ag.self?`본인 협상 · ${esc(p.name)}`:`에이전트 협상 · ${esc(ag.name)} (${esc(ag.firm)})`}</span><span class="small muted">${(AG_STYLE[ag.style]||AG_STYLE.rel).l} · 친분 ${relLabel(agRel(ag))}</span></div>
+  return `${includeFinal&&typeof faFinalControls==='function'?faFinalControls(p):''}<section class="card"><div class="row between"><span class="eyebrow">${ag.self?`본인 협상 · ${esc(p.name)}`:`에이전트 협상 · ${esc(ag.name)} (${esc(ag.firm)})`}</span><span class="small muted">${(AG_STYLE[ag.style]||AG_STYLE.rel).l} · 친분 ${relLabel(agRel(ag))}</span></div>
     ${n?(()=>{ const RM=agRoundsMax(p), cool=n.fold!=null&&n.fold>G.day, left=Math.max(0,RM-Math.min(n.rounds||0,RM)), mc=n.mood>=60?'good':n.mood>=35?'warn':'bad'; /* 남은 제안 횟수·분위기를 크게(운영 결정 11-17) */
       return `<div class="ng-kpi"><div class="ng-kp ${cool||n.closed?'bad':left<=1?'warn':''}"><i>남은 제안 횟수</i><b class="num">${n.closed?'결렬':cool?'중단':`${left}회`}</b><em>${cool?`${n.grace===n.fold?'원소속 구단 유예 · ':'협상 접음 · '}${dsh(n.fold)}부터 다시(${CT_COOL_DAYS}일)`:`${RM}회 중 ${Math.min(n.rounds||0,RM)}회 사용`}</em></div><div class="ng-kp ${mc}"><i>협상 분위기</i><b class="num">${n.mood} · ${ngtMoodLab(n.mood)}</b><em>${FA_CLOSE_MOOD} 아래로 내려가면 결렬</em><span class="gauge"><i style="width:${n.mood}%;background:var(--${mc})"></i></span></div></div>`; })():''}
     ${log?`<div class="chats">${log}</div>`:'<p class="small muted">제안 전 · 너무 낮은 조건을 반복하면 협상이 깨집니다.</p>'}
