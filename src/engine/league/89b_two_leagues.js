@@ -76,6 +76,54 @@ function lg2DivRounds(y){ const D=[0,1].map(i=>[0,1].map(d=>lg2DivTeams(i,d,y).m
   for(let r=0;r<5;r++){ const pr=[]; for(const i of [0,1])for(const d of [0,1])pr.push(...dr[i][d][r]);
     for(const d of [0,1]){ const idle=i=>D[i][d].find(t=>!dr[i][d][r].some(p=>p.includes(t))); const a=idle(0), b=idle(1); pr.push([a,b]); part[a]=b; } out.push({pr,lens:[2,2]}); }
   const Bo=A.map(a=>part[a]); for(let r=1;r<10;r++){ if((r-1+y)%9>=7)continue; out.push({pr:A.map((a,i)=>[a,Bo[(i+r)%10]]),lens:[2,2]}); } return out; }
+/* The first nine rounds give every league pair three 3-game series. Give each club
+   two of those series at home against two of its four division rivals. The fourth
+   series against the other division goes to the minority host. No draws. */
+function lg2DivFlags(rounds,RL,y){
+  const shared=new Set(calStadGroups().flat()), same=(a,b)=>lg2Of(a)===lg2Of(b)&&lg2Div(a)===lg2Div(b);
+  const park=rounds.map(pr=>pr.filter(([a,b])=>shared.has(a)||shared.has(b)));
+  const major=G.teams.map(()=>[]), set=(a,b,f)=>{ major[a][b]=f; major[b][a]=!f; };
+  /* buildCalendar already put the two park users on opposite sides. Try the 2^9
+     possible hosting orders for that ground, also requiring opposite return trips. */
+  let found=false;
+  for(let mask=0;mask<512&&!found;mask++){
+    const n=G.teams.map(()=>0);
+    for(let r=0;r<9;r++)for(const p of park[r]){
+      const f=(mask>>r)&1, a=p[f], b=p[1-f]; set(a,b,true); if(same(a,b))n[a]++;
+    }
+    found=[...shared].every(a=>n[a]===2)&&park.slice(9,14).every(pr=>pr.every(([a,b])=>major[a][b]===major[pr[0][0]][pr[0][1]]));
+  }
+  if(!found)return calHomeFlags(rounds,RL);
+  /* Finish the five-team groups independently. Each unassigned pair awards one
+     extra home series. At most ten remaining pairs to consider in a division. */
+  const split=new Set();
+  for(const league of [0,1])for(const div of [0,1]){
+    const ids=lg2DivTeams(league,div,y).map(t=>t.id), rest=[], need=[];
+    for(const a of ids){
+      need[a]=2-ids.filter(b=>major[a][b]).length;
+      for(const b of ids)if(b<a&&major[a][b]==null)rest.push([a,b]);
+    }
+    const fill=i=>{
+      if(i===rest.length)return ids.every(a=>!need[a]);
+      const [a,b]=rest[i];
+      for(const h of [a,b])if(need[h]>0){ need[h]--; set(a,b,h===a); if(fill(i+1))return true; need[h]++; }
+      return false;
+    };
+    if(!fill(0))return calHomeFlags(rounds,RL);
+    if(ids.some(a=>shared.has(a)))ids.forEach(a=>split.add(a));
+  }
+  /* Rotate the edge next season. Two 2-game series usually go to the minority
+     (6:7). Divisions sharing a ground split the doubles (5:8) so they can always
+     alternate with the interleague series in a club's bye round. */
+  const reverse=y%2===1;
+  return rounds.map((pr,r)=>pr.map(([a,b])=>{
+    if(major[a][b]==null)set(a,b,(a+b)%2===1?a<b:a>b);
+    const f=major[b][a]!==reverse;
+    if(r<9)return {3:[f,!f,f]};
+    if(r<14)return {3:[!f]};
+    return {2:same(a,b)&&!split.has(a)?[!f,!f]:[reverse,!reverse]};
+  }));
+}
 /* ---------- council vote ---------- */
 function lg2Lean(t,y,N){ return .25*(N-15)+((t.market??1)<1?.05:-.05)+hn('lg2'+y,t.id)*.35; } /* small markets like the regional league (rivals nearby), big ones the national gate */
 function lg2Vote(t,P){ let v=lg2Lean(t,P.y,P.n); if(P.by===G.user&&t.id!==G.user&&!G.unemp){ const r=t.rel??50; v+=r>=70?.2:r>=60?.1:r<35?-.1:0; } return v>0; }

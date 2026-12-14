@@ -119,7 +119,7 @@ function suspFix(s,day,at,half){ const here=p=>p&&p.team===s.tid&&healthy(p)&&!i
 const suspFns=()=>[typeof sprAdd==='function'?sprAdd:null,typeof splAdd==='function'?splAdd:null,typeof playStyleGameStats==='function'?playStyleGameStats:null];
 function suspFreeze(root){ const ids=new Map(), F=suspFns(); let n=0;
   const enc=v=>{ if(typeof v==='function'){ const i=F.indexOf(v); return i>=0?{$f:i}:null; } if(typeof v==='number'&&!Number.isFinite(v))return {$n:String(v)}; if(v===undefined)return {$u:1}; if(v==null||typeof v!=='object')return v;
-    if(Number.isFinite(v.id)&&G.players[v.id]===v)return {$p:v.id}; if(Number.isFinite(v.id)&&G.teams&&G.teams[v.id]===v)return {$t:v.id};
+    if(Number.isFinite(v.id)&&(G.players[v.id]===v||v.twV&&G.players[v.id]?.tw))return {$p:v.id}; if(Number.isFinite(v.id)&&G.teams&&G.teams[v.id]===v)return {$t:v.id};
     if(ids.has(v))return {$r:ids.get(v)}; const id=n++; ids.set(v,id);
     if(v instanceof Map)return {$i:id,$m:[...v].map(([k,x])=>[enc(k),enc(x)])}; if(v instanceof Set)return {$i:id,$s:[...v].map(enc)};
     if(Array.isArray(v))return {$i:id,$a:v.map(enc)}; const o={}; for(const k of Object.keys(v))o[k]=enc(v[k]); return {$i:id,$o:o}; };
@@ -132,7 +132,15 @@ function suspThaw(snap){ const R0=new Map(), F=suspFns(), GH=new Map();
     if('$s' in v){ const s=new Set(); R0.set(v.$i,s); for(const x of v.$s)s.add(dec(x)); return s; }
     if('$a' in v){ const a=[]; R0.set(v.$i,a); for(const x of v.$a)a.push(dec(x)); return a; }
     if('$o' in v){ const o={}; R0.set(v.$i,o); for(const k of Object.keys(v.$o))o[k]=dec(v.$o[k]); return o; } return v; };
-  return dec(JSON.parse(JSON.stringify(snap.x))); }
+  const T=dec(JSON.parse(JSON.stringify(snap.x)));
+  /* A two-way DH is a batting view of the current pitcher. Rebind the lineup and substitutions together.
+     Older saves embedded a detached copy of that view, including the old team, fatigue and batting history. */
+  for(const s of [T?.S?.h,T?.S?.a])if(s?.twB){
+    const id=s.twB.id, p=G.players[id], dh=p?.tw?twView(p):ghost(id)||s.twB;
+    s.twB=dh;
+    for(const list of [s.order,s.out])if(list)for(let i=0;i<list.length;i++)if(list[i]?.id===id)list[i]=dh;
+  }
+  return T; }
 
 /* review8 12-12 #1: a player who is removed from G.players (release, retirement, leaving abroad) while a suspended game he played in is pending.
    Before he is archived (dropP), his pre-stoppage line in that game is added to his season record for the club he played for (s.tid), and the
@@ -143,7 +151,7 @@ function suspGhostOf(p){ const o={}; for(const k of Object.keys(p)){ const v=p[k
   const g=JSON.parse(JSON.stringify(o)); g.team=null; g.gone=1; return g; }
 function suspCredit(p,s,x,y){ const isP=!!p.isP&&s.pitchers.includes(p.id);
   if(isP){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0}); return; }
-  if(!((x.pa||0)>0||(x.r||0)>0))return; const h=lineFor(p,y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); const ps0=s.posOf[p.id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; }
+  if(!((x.pa||0)>0||(x.r||0)>0))return; const h=lineFor(twAs(s,p),y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); const ps0=s.posOf[p.id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; }
 function suspGone(p){ if(!p||!(G.suspG||[]).length)return 0; let n=0;
   for(const e of G.suspG){ if(e.y!==G.year||!e.snap||(e.snap.gone&&e.snap.gone[p.id]))continue; let T; try{ T=suspThaw(e.snap); }catch(x){ continue; } let hit=false;
     for(const k of ['h','a']){ const s=T.S&&T.S[k]; if(!s)continue; const inSide=(s.order||[]).includes(p)||(s.out||[]).includes(p)||(s.pitchers||[]).includes(p.id)||(s.box&&s.box.has(p.id)); if(!inSide)continue; hit=true;
