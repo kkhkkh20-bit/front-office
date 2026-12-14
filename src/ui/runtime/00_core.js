@@ -63,6 +63,61 @@ function inappBanner(){ const k=inappKind(); if(!k||UI.inappX||inappOff())return
   return `<div class="note warn inapp" role="note" style="margin:0 0 12px">앱 안의 브라우저로 열었습니다. 이 상태의 저장은 이 앱 브라우저에만 남고, 앱이 정리하면 사라질 수 있습니다. Chrome이나 Safari에서 열어 플레이하시길 권합니다.<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center">${how}<button class="btn small" data-a="inappGo" data-v="close">닫기</button></div></div>`; }
 function inappCopy0(t){ try{ const x=document.createElement('textarea'); x.value=t; x.setAttribute('readonly',''); x.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(x); x.select(); const ok=document.execCommand('copy'); x.remove(); return !!ok; }catch(e){ return false; } }
 function inappCopy(t){ try{ if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>inappCopy0(t)); }catch(e){} return Promise.resolve(inappCopy0(t)); }
+// Shared by the light website menu and the full title. Keep this outside save metadata.
+function fbBindTitle(host){
+  const title=host.querySelector('.fb-title'),button=title?.querySelector('[data-title-view]');
+  if(!button)return;
+  const key='fronttime-title-view',menu=title.querySelector('.fb-themes');
+  const choices=Array.from(menu.querySelectorAll('[data-title-theme]'));
+  const find=id=>choices.find(b=>b.dataset.titleTheme===id);
+  let selected=choices[0];
+  try{selected=find(localStorage.getItem(key))||selected;}catch(e){}
+  function show(){
+    const view=selected.dataset.titleTheme,classic=view==='classic';
+    title.classList.toggle('fb-park',!classic);
+    title.classList.toggle('fb-ivory',view==='ivory');
+    document.getElementById('boot-status')?.classList.toggle('fb-classic',classic);
+    const desc=title.querySelector('[data-v="mode"].primary span');
+    if(desc)desc.textContent=classic?'단장 취임 또는 창단 드래프트로 시작합니다':'단장 취임 · 창단 드래프트';
+    for(const b of choices)b.setAttribute('aria-pressed',String(b===selected));
+    button.setAttribute('aria-label','화면 선택, 현재 '+selected.textContent);
+    button.hidden=false;
+  }
+  function close(restore){
+    if(menu.hidden)return;
+    menu.hidden=true;
+    button.setAttribute('aria-expanded','false');
+    if(restore)button.focus({preventScroll:true});
+  }
+  button.addEventListener('click',()=>{
+    if(!menu.hidden)return close(true);
+    menu.hidden=false;
+    button.setAttribute('aria-expanded','true');
+    selected.focus({preventScroll:true});
+  });
+  for(const b of choices)b.addEventListener('click',()=>{
+    selected=b;
+    try{localStorage.setItem(key,b.dataset.titleTheme);}catch(e){}
+    show();
+    close(true);
+  });
+  const outside=target=>!menu.contains(target)&&!button.contains(target);
+  title.addEventListener('pointerdown',e=>{if(outside(e.target))close(false);});
+  title.addEventListener('focusout',e=>{if(e.relatedTarget&&outside(e.relatedTarget))close(false);});
+  title.addEventListener('keydown',e=>{
+    if(menu.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}
+    else if(e.key==='Tab'&&e.target===choices[e.shiftKey?0:choices.length-1]){
+      close(true);
+      if(e.shiftKey)e.preventDefault();
+    }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      e.preventDefault();
+      const i=choices.indexOf(document.activeElement),n=choices.length;
+      choices[(i+(e.key==='ArrowUp'?-1:1)+n)%n].focus();
+    }
+  });
+  show();
+}
 /* 저장이 지워지지 않게 브라우저에 영구 보관을 요청한다(지원하는 브라우저만, 결과는 기록만) */
 let SAVE_PERSIST=null; function savePersistAsk(){ try{ if(navigator.storage&&navigator.storage.persist&&!saveEmbedded())navigator.storage.persist().then(v=>{ SAVE_PERSIST=!!v; }).catch(()=>{}); }catch(e){} }
 function sbOk(){ try{ return !!SaveStore.big.ok(); }catch(e){ return false; } }

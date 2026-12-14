@@ -34,6 +34,15 @@
 - [선수 비교·명단·경기 전 화면에서 능력치가 두 번 반올림되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c)
 - [20~80점 선수 비교에서 동점인데도 우위를 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c)
 - [보직 미배정 투수의 숨은 체력으로 보직·리그 평균을 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/7e5da9e9841bc3ac06f049591ff23d3f68664c6e)
+- [20~80점 설정에서 신인·외국인·해외 선수 평가 범위가 80점을 넘는 오류](https://github.com/kkhkkh20-bit/front-office/commit/d3f3ea6016628e1c594eb644e6b8b2543f2da6ee)
+- [신인 능력 막대·차트의 점수 척도와 1군 기준선 불일치](https://github.com/kkhkkh20-bit/front-office/commit/d3f3ea6016628e1c594eb644e6b8b2543f2da6ee)
+- [미관찰 야수의 수비 위치별 점수·다재다능 노출](https://github.com/kkhkkh20-bit/front-office/commit/74baad2342e4147d3abd70a2e490a611e0ab139e)
+- [이적 야수의 과거 수비 평가가 현재 능력에 따라 바뀌는 오류](https://github.com/kkhkkh20-bit/front-office/commit/74baad2342e4147d3abd70a2e490a611e0ab139e)
+- [보고서에서 보직 미배정 투수를 모두 불펜으로 분류하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/74baad2342e4147d3abd70a2e490a611e0ab139e)
+- [에디터를 켠 채 이적한 선수의 실제 잠재력이 당시 평가로 저장되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
+- [국내 스카우트 이동 후 미관찰 선수에게 에디터 공개값이 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
+- [해외 스카우트 이동 후 외국인 후보의 실제 능력이 관찰 결과로 고정되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
+- [에디터로 본 신인 잠재력이 지명 후에도 스카우트 평가에 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
 
 ## 선수단·인사·계약
 
@@ -83,6 +92,7 @@
 - [훈련 지도 범례·인원 표시와 스크롤 영역](https://github.com/kkhkkh20-bit/front-office/commit/6629ee21b82f0bd131eb0de9cbd88c2f2b080ffb)
 - [훈련 지도 확대 후 버스가 화면 밖으로 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6030f77dde38933fcaf08f1da2d36690ce60a637)
 - [가로 화면에서 투자 시설의 선택 위치가 초기화되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/2486cbeb88c89ff3d1620ed11a81bed246275bdf)
+- [은퇴 선수·통산 순위에서 ‘우리 구단’을 빠르게 다시 누르면 반응하지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/f0411b3a1dbfc3abe6447db62b76d9e9c70daa0a)
 
 ## 검사 도구·회귀 검사
 
@@ -103,3 +113,12 @@
 - [신인 카드의 현재 능력·잠재력 별점 표시와 겹침 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/e64239239b78e425e1146850ed56e8d93431f658)
 - [은퇴 행사 위임 완료 메일의 실제 지출액 표시 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/fe295e0de3e05f92a85f17a1812cb080a96b1cc3)
 - [미관찰·이적·관찰 완료 선수와 에디터 공개 모드의 평가·정렬 검사](https://github.com/kkhkkh20-bit/front-office/commit/7e5da9e9841bc3ac06f049591ff23d3f68664c6e)
+- [신인·해외 선수 평가 상한과 차트 기준선 검사](https://github.com/kkhkkh20-bit/front-office/commit/d3f3ea6016628e1c594eb644e6b8b2543f2da6ee)
+- [수비 위치표·배치도·에디터의 평가 공개 범위 검사](https://github.com/kkhkkh20-bit/front-office/commit/5887c8ab605d144eb9a80abb258cba21cc12837e)
+- [에디터 공개 해제 후 이적·국내외 관찰·신인 지명 기록 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
+- [기록된 모교와 학교 정보가 없는 선수의 고향 구단 FA 선호 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/ae37edfb42e31c149e7e51255624e21b1493234b)
+- [포스트시즌 기록만 있는 은퇴 선수의 당시 구단명·기록 보존 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a979285fb9811f71eb81e99023aa3833f7e830a8)
+- [AI가 보강 트레이드 때 미래 지명권 2장 한도를 지키는지 검사](https://github.com/kkhkkh20-bit/front-office/commit/a979285fb9811f71eb81e99023aa3833f7e830a8)
+- [은퇴 선수·통산 순위의 구단 필터 연속 터치 검사](https://github.com/kkhkkh20-bit/front-office/commit/f0411b3a1dbfc3abe6447db62b76d9e9c70daa0a)
+- [영구결번 메뉴 이동·이직·복귀·저장 복원 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a59a8784189f89fc68c4e82979d101b3691ffa65)
+- [웹 첫 화면에서 지명권 거래 화면으로 진입하는 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a59a8784189f89fc68c4e82979d101b3691ffa65)

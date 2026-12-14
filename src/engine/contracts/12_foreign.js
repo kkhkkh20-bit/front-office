@@ -246,6 +246,12 @@ function fCandEst(tid,p){
   const sd=fCandSd(p,I);
   return Object.assign(fCandMix(p,I,sd,fCandCur(p,I,sd)),{sd,lv:I.lv});
 }
+// Clamp only the displayed endpoints. The estimate and its uncertainty
+// also feed scouting confidence and must stay on their original scales.
+function scoutBounds(mid,band){
+  if(mid==null)return {lo:null,hi:null};
+  return {lo:Math.max(20,mid-band),hi:Math.min(dv20()?80:100,mid+band)};
+}
 function fScout(p,rp){ rp=rp||scoutReport(p); const sd=rp.sd||0; const n=sd>=8?0:sd>=5.5?1:sd>=3.5?2:3; const S=FSTEP[n];
   const I=fInfo(G.user,p), {r,lv,k,mine}=I, isc=I.isc, sc=rp.cur; let {m,ms,m0,rc}=fCandMix(p,I,sd,sc);
   const mid=m==null?null:dv(m), band=m==null?null:dvSd(m,ms*1.3);
@@ -256,10 +262,10 @@ function fScout(p,rp){ rp=rp||scoutReport(p); const sd=rp.sd||0; const n=sd>=8?0
   const saved=scRulesOn()&&p.team==null?p.scRanges?.[G.user]?.wide:null;
   if(saved){
     const mid=dv(saved.raw), band=dvSd(saved.raw,saved.ms*1.3);
-    return {...saved,mid,band,lo:Math.max(20,mid-band),hi:Math.min(100,mid+band),
+    return {...saved,mid,band,...scoutBounds(mid,band),
       sc:rp.cur==null?null:dvG(rp.cur),why:[...saved.why,'기존 리포트 · 새 관찰을 기다립니다.']};
   }
-  return {n,l:S.l,cls:S.cls,d:S.d,mid,lo:mid==null?null:Math.max(20,mid-band),hi:mid==null?null:Math.min(100,mid+band),band,why,tip,
+  return {n,l:S.l,cls:S.cls,d:S.d,mid,...scoutBounds(mid,band),band,why,tip,
     sc:sc==null?null:dvG(sc),rec:rc?dv(rc.m):null,raw:m,m0,ms,score:m==null?-99:m}; }
 /* 관찰을 다 마쳐도(파악도 100%) 남는 종합 범위 폭(±): 지금 스카우트망·파견 스카우트 그대로 파악도만 100%로 놓고 같은 식으로 계산한다(표시용, 계산식은 그대로).
    툴로는 안 보이는 실전 감각(KBO 적응)과 기록 해석 오차가 남아서다(리아네트 11-16: 100% 찍어도 범위가 보임) */
@@ -271,7 +277,8 @@ function scHoldForeign(tid,r){
   for(const id of G.fmarket||[]){
     const p=G.players[id];
     if(!p||p.team!=null||origOf(p)!==r||p.scRanges?.[tid])continue;
-    const snap=tid===ME()?{wide:fScout(p),report:scoutReport(p)}:{ai:fCandEst(tid,p)};
+    const report=tid===ME()?scoutReportBase(p):null;
+    const snap=report?{wide:fScout(p,report),report}:{ai:fCandEst(tid,p)};
     (p.scRanges=p.scRanges||{})[tid]=snap;
   }
 }
@@ -300,7 +307,7 @@ function scoutPitchSlot(p,rp){
   return isSP({isP:true,r:{sta}})?'SP':'RP';
 }
 function scoutShow(p,rp){ rp=rp||scoutReport(p); const fc=p.foreign&&p.team==null?fScout(p,rp):null, rsd=rp.exact?0:(rp.sd||0)*.9;
-  const rg=v=>{ if(v==null)return null; const mid=dvG(v,rp.exact), b=rsd>=1.5?dvSd(v,rsd):0; return b>=2?{v,mid,lo:Math.max(20,mid-b),hi:Math.min(100,mid+b)}:{v,mid}; };
+  const rg=v=>{ if(v==null)return null; const mid=dvG(v,rp.exact), b=rsd>=1.5?dvSd(v,rsd):0; return b>=2?{v,mid,...scoutBounds(mid,b)}:{v,mid}; };
   const cur=fc&&fc.mid!=null?{v:fc.raw,mid:fc.mid,lo:fc.lo,hi:fc.hi}:rg(rp.cur);
   const tools=(rp.tools||[]).map(t=>Object.assign({k:t.k,fut:t.fut},rg(scoutToolValue(p,rp,t))));
   return {cur,tools,fc,exact:!!rp.exact,rg}; }

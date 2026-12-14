@@ -25,7 +25,7 @@ function edrLog(kind,txt,g){ g=g||G; const L=g.editLog=Array.isArray(g.editLog)?
 function edrCommit(kind,txt,taint){ if(taint)markEdited(kind); edrLog(taint?kind:'cosm',txt); G.mvN=(G.mvN||0)+1; }
 const edrR1=x=>Math.round(x*10)/10;
 const edrNum=v=>{ if(v===''||v==null)return NaN; const x=+v; return Number.isFinite(x)?x:NaN; };
-const EDR_CT=/^(연봉|남은 계약|다년 계약|구단 옵션|옵트아웃|등록 연수|재계약 연차|계약 마지막)/;
+const EDR_CT=/^(연봉|남은 계약|다년 계약|구단 옵션|옵트아웃|등록 연수|재계약 연차|현 구단 1군 시즌|계약 마지막)/;
 /* foreign deal: first season the editor can set as the last one (this contract season, or the next season already agreed) and the current last season */
 const edrFBase=p=>Math.max(sponSeason(),p.fCtY||0,p.fy||0);
 const edrFEnd=p=>Math.max(edrFBase(p),p.fMulti||0);
@@ -87,13 +87,14 @@ function exlXlsxRules(){ const L={}, R={}, team=(()=>{ try{ return typeof G!=='u
   L['특성']=edrStyLabels(); if(team.length){ L['구단']=[...team,'소속 없음']; L['그해 구단']=team; }
   Object.assign(L,{'포지션':['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'],'투타':['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],'외국인':['용병','아시아'],
     '국적':['미국','도미니카공화국','베네수엘라','쿠바','멕시코','푸에르토리코','콜롬비아','파나마','니카라과','캐나다','일본','대만','호주'],'학력':['고졸','대졸'],
-    '병역':['군필','미필','면제','상무 복무 중','현역 복무 중'],'등록':['정식','육성'],'다년 계약':['Y','N'],'역할':['타자','투수'],'리그':['1군','퓨처스'],'삭제':['Y']});
+    '병역':['군필','미필','면제','상무 복무 중','현역 복무 중','사회복무 중'],'등록':['정식','육성'],'다년 계약':['Y','N'],'역할':['타자','투수'],'리그':['1군','퓨처스'],'삭제':['Y']});
   const rg=(l,min,max,dec)=>{ (R[l]??={}).min=min; R[l].max=max; R[l].dec=!!dec; };
   try{ for(const l of Object.values(EDR_RL)){ rg(l,20,80,1); rg('겸업 '+l,20,80,1); } }catch(e){}
   rg('잠재력',20,80,1); rg('겸업 잠재력',20,80,1); rg('키',150,215); rg('몸무게',50,150); rg('등번호',0,99); rg('나이',16,45); rg('사기',0,100); rg('피로',0,100);
-  rg('FA 연수',0,20); rg('외국인 재계약 연차',0,20); rg('계약 남은 연수',1,8); rg('구단 옵션',0,3); rg('지난 시즌 순위',1,20);
+  rg('전역 월',1,12); rg('현 구단 1군 시즌',0,46); rg('FA 연수',0,20); rg('외국인 재계약 연차',0,20); rg('계약 남은 연수',1,8); rg('구단 옵션',0,3); rg('지난 시즌 순위',1,20);
   try{ rg('부상 체질',EDR_INJ_MIN,EDR_INJ_MAX); for(const [l,,lo,hi] of Object.values(EDR_PERS))rg(l,lo,hi); }catch(e){}
-  const help=[]; try{ help.push(...EXL_BULK,...EXL_PLAY,...RS_MIL_COLS,RS_STY_COL,...EXL_CLUB); }catch(e){}
+  exlDetailRules(L,rg);
+  const help=[]; try{ help.push(...EXL_BULK,...exlPlayerCols(),...RS_MIL_COLS,RS_MONTH_COL,RS_FRAN_COL,RS_STY_COL,...EXL_CLUB); }catch(e){}
   for(const c of help){ const [,l,h]=c||[]; if(l&&h&&!(R[l]&&R[l].note))(R[l]??={}).note=h; }
   (R['특성']??={}).note='목록에서 특성을 하나 고릅니다. 특성1~특성4 칸에 하나씩, 고정 특성 포함 4개까지. 비우면 게임이 정하고, 없음이면 고정 특성만 남습니다.';
   return {lists:L,rules:R}; }
@@ -132,6 +133,24 @@ function edrFieldErr(p,k,v,y){ const s=String(v??'').trim(), n=edrNum(s), int=(l
     if(s.endsWith('복무 중')&&y!==undefined){ const Y=String(y??'').trim(); if(!/^\d{4}$/.test(Y)||+Y<G.year||+Y>G.year+1)return `${s}이면 전역 연도를 ${G.year} 또는 ${G.year+1}로 넣어 주세요.`; } return ''; }
   if(k==='milY')return /^\d{4}$/.test(s)&&+s>=G.year&&+s<=G.year+1?'':`전역 연도는 ${G.year} 또는 ${G.year+1}입니다.`;
   return ''; }
+// Edits correct the pre-roster baseline. Never rewrite a simulated season,
+// the previous club's manual value, or a locked cap designation.
+function edrFranWhy(p){
+  if(!Number.isInteger(G?.rosterSet?.y))return '제작 로스터로 시작한 게임에서만 고칠 수 있습니다.';
+  if(!p||p.team==null||p.foreign||p.prospect||p.fdPool)return '구단 소속 국내 선수만 고칠 수 있습니다.';
+  if(p.rsFran&&p.rsFran.t!==p.team)return '이전 구단에 입력한 시즌 수를 유지합니다.';
+  if(!preSeason(sponSeason()))return '결산 뒤부터 다음 시즌 개막 전까지 고칠 수 있습니다.';
+  return franLockWhy(p.team);
+}
+const edrFranMax=p=>Math.max(0,Math.min(G.rosterSet.y-EXL_STAT_Y0,p.age-(G.year-G.rosterSet.y)));
+const edrFranBase=p=>p.rsFran?.t===p.team?String(p.rsFran.n):'자동';
+const edrFranObserved=p=>franYrs({...p,rsFran:null},p.team,G.rosterSet.y);
+function edrFranError(p,v){
+  const why=edrFranWhy(p);
+  if(why)return why;
+  const s=String(v).trim(), max=edrFranMax(p);
+  return s==='자동'||/^\d+$/.test(s)&&+s<=max?'':`현 구단 1군 시즌은 자동 또는 0~${max} 사이 정수로 넣어 주세요.`;
+}
 function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const p=G.players&&G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0,txt:''}; P=P||{};
   const key=patchPlayerKey(p);
   const ch=[], cos=[], A=[]; const bad=m=>({err:m,n:0,txt:''});
@@ -193,6 +212,16 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
     if(v!==cur){ if(v>0&&(p.team==null||p.foreign||!fc1))return bad('구단 옵션은 다년 계약 중인 국내 선수에게만 넣을 수 있습니다.'); if(v>0&&p.ctT!=null&&p.ctT!==p.team)return bad('지금 구단과 맺은 계약이 아니라 구단 옵션을 넣을 수 없습니다.');
       A.push(()=>{ if(!v){ delete p.cOpt; ch.push('구단 옵션 삭제'); return; } if(p.ctT==null)p.ctT=p.team; p.cOpt={y:v,a:p.sal,at:ctSeason()+Math.max(1,p.yrs||1)-1}; ch.push(`구단 옵션 ${v}년(연 ${money(p.sal)})`); }); } }
   if(P.poutOff&&p.pOut&&!p.pOut.used)A.push(()=>{ delete p.pOut; ch.push('옵트아웃 조항 삭제'); });
+  if(P.rsTenure!=null){
+    const err=edrFranError(p,P.rsTenure); if(err)return bad(err);
+    const s=String(P.rsTenure).trim(), val=s==='자동'?s:String(+s), prev=edrFranBase(p);
+    if(P.age!=null&&val!=='자동'&&+val>edrFranMax({...p,age:+P.age}))return bad('로스터 시작 시점의 나이를 넘어서는 경력입니다.');
+    if(prev!==val)A.push(()=>{
+      if(val==='자동')delete p.rsFran;
+      else p.rsFran={t:p.team,y:G.rosterSet.y,n:+val};
+      ch.push(`현 구단 1군 시즌(${G.rosterSet.y-1}년까지) ${prev}→${val}`);
+    });
+  }
   /* FA service years (p.svc, 등록 연수): domestic only. FA grade is decided when a player files (faGradeOf), so it is not a stored field to edit */
   if(P.svc!=null){ if(p.foreign)return bad('외국인 선수는 FA 등록 연수가 없습니다.'); const x=edrNum(P.svc); if(isNaN(x))return bad('등록 연수에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,20); if(v!==(p.svc||0)){ const o=p.svc||0; A.push(()=>{ p.svc=v; ch.push(`등록 연수 ${o}년→${v}년`); }); } }
   /* foreign: re-sign years with the club (p.rsy: +10만 달러 cap each, 01_rules fYBCap) and the last season of the deal (p.fMulti: no re-sign talk until then) */
@@ -227,10 +256,11 @@ function edrArsenalErr(p,A){ if(!p||!p.isP)return '투수만 구종을 고칠 �
     const q=+x.q, u=+x.u; if(!Number.isFinite(q)||Math.abs(q)>EDR_ARS_Q)return `${x.k} 완성도는 구위 기준 ±${EDR_ARS_Q} 안이어야 합니다.`; if(!Number.isFinite(u)||u<0||u>100)return `${x.k} 비율은 0~100입니다.`; }
   const fb=+A.fbU; if(!Number.isFinite(fb)||fb<0||fb>100)return '직구 비율은 0~100입니다.'; if(fb+L.reduce((a,x)=>a+(+x.u),0)<=0)return '비율 합이 0입니다. 한 구종 이상은 비율을 넣어 주세요.';
   if(A.velo!=null&&A.velo!==''){ const v=+A.velo; if(!Number.isFinite(v)||v<EDR_VELO[0]||v>EDR_VELO[1])return `평균 구속은 ${EDR_VELO[0]}~${EDR_VELO[1]}km/h입니다.`; } return ''; }
+const edrVeloOffset=(p,v)=>Math.round((Math.round(v)-(146+(p.r.stf-41.5)*VELO_K))*100)/100;
 function edrArsenal(id,A){ const why=edrWhy(); if(why)return {err:why}; const p=G.players[id], e=edrArsenalErr(p,A); if(e)return {err:e};
   const sh=edrArsNorm([+A.fbU,...A.list.map(x=>+x.u)]), ars=A.list.map((x,i)=>({k:x.k,q:Math.round(+x.q*10)/10,u:sh[i+1]}));
   const v=A.velo!=null&&A.velo!==''?Math.round(+A.velo):null, vNow=veloOf(p);
-  edrRun('ars'+id,()=>{ p.ars=ars; p.fbU=sh[0]; if(v!=null&&v!==vNow)p.velo=Math.round((v-(146+(p.r.stf-41.5)*VELO_K))*100)/100; });
+  edrRun('ars'+id,()=>{ p.ars=ars; p.fbU=sh[0]; if(v!=null&&v!==vNow)p.velo=edrVeloOffset(p,v); });
   const txt=`${p.name} 구종: 직구 ${sh[0]}%${ars.map(x=>`, ${x.k} ${x.u}%`).join('')}${v!=null&&v!==vNow?` · 구속 ${vNow}→${veloOf(p)}km/h`:''}`; edrCommit('rating',txt,true); return {ok:true,txt}; }
 /* 영구결번 (cafe 12-12): add or lift a club's retired number from the club popup, any club. Rows go in the same books as retireNumberDisc (user: G.retNos, others: G.orgT[tid].retNos),
    tagged ed:true and never disc (so the 10-year discretionary cap is untouched). Club-history (lore) numbers are view-only. A current player wearing an added number gets a new one (same path as retireNumberDisc). */

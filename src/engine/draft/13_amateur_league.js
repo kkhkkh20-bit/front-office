@@ -89,7 +89,7 @@ function amNewName(city,col,tid,i,taken){ const S=col?AM_NEW_UN:AM_NEW_HS, o=Mat
   for(let k=0;k<S.length*2;k++){ const n=city+S[(o+k)%S.length]+(k>=S.length?'B':''); if(!taken.has(n))return n; } return city+(col?'대':'고')+(i+2); }
 /* plan for one new club (at the club's founding; y0 = the year the vote passed) */
 function amGrowPlan(tid,y0){ if(!G||!G.teams[tid])return 0; const A=G.amGrow=G.amGrow||{cl:{},P:[]}; if(A.cl[tid])return 0; A.cl[tid]=1;
-  const t=G.teams[tid], P=popGet(), cp=P&&P.c&&P.c[t.city], pf=clamp(Math.sqrt(((cp&&cp.pop)||100)/120),.8,1.3);
+  const t=G.teams[tid], P=popGet(), cp=P&&P.c&&P.c[t.city], pf=clamp(Math.sqrt(((cp&&cp.pop)||100)/120),.8,1.3)*(typeof popTrMode==='function'&&popTrMode()==='boom'?1.25:1); /* 12-14 baseball boom: more youth programs */
   const nH=Math.max(1,Math.round(AM_HS0/TEAM_DEF.length*pf)), nC=Math.max(1,Math.round(AM_COL0/TEAM_DEF.length*pf)), home=amCityArea(t.city), taken=amNewTaken(), tot=AREA.reduce((s,a)=>s+a.w,0);
   let k=0; const add=(col,i,n)=>{ let a=home, city=t.city; if(!col&&i%2===1){ let x=u01('amAr'+tid,i)*tot; for(const b of AREA){ x-=b.w; if(x<=0){ a=b.k; break; } } if(a!==home){ const b=areaDef(a); city=b.city[Math.floor(u01('amCt'+tid,i)*b.city.length)]; } }
     const nm=amNewName(city,col,tid,k++,taken); taken.add(nm); const y=y0+1+Math.min(AM_NEW_YRS-1,Math.floor((i+u01('amYr'+tid+':'+(col?1:0),i))*AM_NEW_YRS/n)); A.P.push({y,n:nm,a,c:col?1:0,tid}); };

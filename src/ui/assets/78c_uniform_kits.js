@@ -51,8 +51,11 @@ function kitDomestic(id){
   const home=kitColor(edit.homeColor,cLum(cap)>.84?'#101c30':'#f7f8fc');
   const away=kitColor(edit.awayColor,kitRoad(home,cap,accent));
   const badge=domesticBadgeData(id),upload=clubLogoSrc(id);
-  const vector=!!(t&&(logo.emb||logo.code||t.disp||t.abbr||TEAM_DEF[id]&&t.nick!==TEAM_DEF[id].nick));
-  const alternate=!!(vector||logo.c2||edit.homeColor||edit.awayColor);
+  const edited=!!(t&&(logo.emb||logo.code||t.disp||t.abbr||TEAM_DEF[id]&&t.nick!==TEAM_DEF[id].nick));
+  // The profile badge also switches to clubVectorArt on palette edits.
+  // A cap-only colour edit can keep the native home photograph.
+  const vector=!!(edited||logo.c1||logo.c2);
+  const alternate=!!(edited||logo.c2||edit.homeColor||edit.awayColor);
   const custom=!!(alternate||logo.c1||upload);
   // A player-edited name or symbol must not leave the old club's letter on the cap.
   const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s);
@@ -93,6 +96,17 @@ function kitAway(tid){
 }
 function kitJacket(kit){
   return kitAway(kit.key)?kit.away:kit.jacket||kit.cap;
+}
+// Use the same midtone for the kit preview, drawn players and panels made
+// from the cap fabric. Keep independent shirt colours and the badge intact.
+function kitClothView(kit){
+  if(!kit)return kit;
+  const gold=kitGold(photoRGB(kit.cap));
+  if(!gold)return kit;
+  const cap='#'+gold.map(v=>v.toString(16).padStart(2,'0')).join('');
+  const same=c=>c?.toLowerCase()===kit.cap.toLowerCase()?cap:c;
+  return {...kit,cap,home:same(kit.home),away:same(kit.away),jacket:same(kit.jacket),
+    version:JSON.stringify([kit.version,kit.cap])};
 }
 function kitVersion(kit){
   if(!kit)return '';
@@ -137,6 +151,7 @@ function kitCapArt(kit,size){
 }
 function kitRow(kit,size=104){
   if(!kit)return '';
+  kit=kitClothView(kit);
   const t=typeof kit.key==='number'?G.teams[kit.key]:{nick:kit.name};
   const shirt=(kind,label)=>`<figure><img src="${clubVectorArt(t,kit.key,kind,kit)}" width="${size}" height="${size}" alt=""><figcaption>${label} 유니폼</figcaption></figure>`;
   return `<div class="uni-row uni-vector kit-row" aria-label="${esc(kit.name)} 유니폼과 모자">${shirt('home','홈')}${shirt('away','원정')}<figure>${kitCapArt(kit,size)}<figcaption>모자</figcaption></figure></div>`;

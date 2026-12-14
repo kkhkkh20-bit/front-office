@@ -845,6 +845,8 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 
 ### Savant 1214
 
+See also [staff opinions and manager conversations](#staff-talk-1214).
+
 - 2026-12-14 · `savant-report-1214-ready` through `aa26e2d26` on `c2fa5fa42`. Player 분석 still opens the original view. Its optional 서번트 리포트 compares two players or seasons from the regular-season ledgers. Only the view persists. Switching saves clears the comparison. No engine, save or pitch collection changes. Tracking covers selected plate appearances. No rating fallback, xERA, extension or pitch run values.
 - Both builds and static passed. Rule filters `12-11` (135), `11-09b` (42), `선수 분석` (7), `백분위` (11), `투구 지표` (4), `세이번트 투구` (3) and `기록 출처` (6) passed. The old pinned foreign-market world hash differs on main too. The engine file and fresh world with RNG matched a clean main build via `FOREIGN_MARKET_BASE_ENGINE`.
 - Checked 10,017 metrics on 608 player seasons, plus 1,099 pitch-type rows. With 90,000 additional unrelated archive rows in a local fixture, two-year rendering went from 4.16–4.45 s to 0.26 s. Missing pitch ledgers stay empty. Browser tests cover 1366×768 and 390px, Korean composition and seven skins. 390px WebKitGTK passed. No physical iPhone test.
@@ -914,3 +916,101 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - [Change titles](qc-1213-list.md) · [Test results and main releases](qc-1213.md) · [Rule snapshots](qc-1213-rules.md). Release `d9ed61f65` verified at 14:11:52 UTC.
 - `209bd6a0f` and `7e5da9e98` use recorded grades for former players, leave unknown speed and role unknown, and compare the grades visible on either scale. Trade sorting, the roster, pregame and comparison share the report. To repeat, run `node tools/check-ratings-s1-1214.cjs index.html <output-directory>` and the rule filter `국내평가검수`. No save migration.
 - Passed 317 units, 221 distinct rules, initial world/RNG, three seeds through opening + 40, both comparison layouts, roster, trade, two-way, match entry and player cards. `fe295e0de` restores the retirement notice fixture. `e64239239` checks real prospect stars at four sizes. The separate 4,927-title snapshot still has work pending. The next 20–80 issue is the amateur card's scale and upper bound.
+
+## 2026-12-14 · codex-roster-studio-1214 · abb03e2a8 + dae7e67e0 + b4d09ff99
+
+- [Creator guide](roster-guide-1211.md) and [round trips](roster-studio-1214.md). Save an edited roster as a new-game copy, combine selected players from Excel and another save, paste one player's seasons, merge clubs, share portable files and reuse visuals. Late photos now update in place while editing. Only fictional test data.
+- Builds and static passed. Passing filters: 로스터 제작 12-14 (22), 기본 선수 목록 (1), 엑셀 (23), 패치 파일 (1), 구종 (28), 시작 전 우승 (4), 통산 WAR (3), 12-10r (2), 12-12 roster-easy (14), 11-09b (42), 12-11 (133), 스태프 사진 (3), 사진·로고 (2), 사진 묶음 (4), 보직 (40). Direct comparisons against 319c86af6 matched the initial world and RNG, plus three seeds through opening +40.
+- Chromium at 1366/390/320: offline HTML, all three start seasons, 1,080 synthetic images, local hub worker (7 tests and 63 requests), old Excel plus edited save across ten human clubs, workbook import after third-party edits, undo and repeat start. The old Excel plus save case fell from 722 candidate differences to one intentional player edit. The imported 213 games, 3593 outs, 30.2 WAR and one 2026 title survived a reload and play through opening 2028. Editor 1206/1208, bulk, picture, guide, crop and delayed portrait controls (18 player and 26 staff checks) passed. Packaged site (dae7e67e0331) passed after using the lightweight title entry in both test visits. A standalone screenshot timed out once and the full standalone rerun passed.
+- Also reproduced on unmodified 319c86af6: stale fixed hash dfe8… vs c074… (same RNG), the 11-08g postponed-game assertion under 로스터, and check-roster-start-1206's staff:train budget chip at 360/390. The creator's own files, physical phones and production services were not tested. No public upload or deploy.
+
+## 2026-12-14 · codex-roster-studio-1214 · 7fd0b11db + 192d13cd8 + 6c2192372
+
+- [Creator guide](roster-guide-1211.md) · [Korean reply and how-to](../cafe/2026-12-14-roster-ai.md) · [Maintenance](roster-studio-1214.md). Local prompts support opt-in groups of 20, team rosters, records-only copies, registration, prior standings and a separate champion. Public hub links work from both title screens.
+- Fixed a previous winner supplied only through 우승 연도 being lost when saving a copy. The optional `rosterSet.defaultRanks` marker keeps missing ranks blank for that start year. An older roster with no postseason result uses a fallback without migration.
+- Both builds, static, packaged site, title and hub worker checks passed. Passing filters include `로스터 AI 12-14` (12), `로스터 제작 12-14` (23), `11-09b` (42), `12-11` (133), `기본 선수 목록` (1), `시작 전 우승` (4) and `12-11h 로스터 지난 시즌` (1). The fixed foreign-market digest fails as on the original tree (expected dfe8…, actual c074…). Against `3a35fd94d`, full newGame and RNG match. A three-seed five-stage comparison also passed during development. No baselines changed.
+- Chromium at 1366/390/320 passed offline and packaged imports, undo, 750 players and 1,500 records, 1,080 pictures, .fopatch reimport, new game, shared links and 66 local hub requests. The 390px packaged replay updated a pitcher's career from 213 to 215 games and kept both portraits matched by player, pitch usage, personality, salary and the 2026 winner through a different club start. No deployment, public posting, live AI, real-league data or creator's own workbook tested. Verify sources and reuse rights separately.
+
+## 2026-12-14 · codex-roster-studio-1214 · 5baec0ddd
+
+- [Guide](roster-guide-1211.md) · [Cafe reply](../cafe/2026-12-14-roster-ai.md). Missing career totals stay distinguishable from seasonal sums. Export a scoped records or registration worksheet, match photos by name and birth date, send one team with optional images and staff, or combine same-season files by club number with one undo.
+- Both builds, static, `로스터 AI 12-14` (14), `로스터 제작 12-14` (27), `사진 묶음` (4), `사진·로고` (2), `스태프 사진` (3), `11-09b` (42), `12-11` (133), worker and title tests (11) passed. The pinned foreign-market digest still expects dfe8… instead of c074… on both revisions. Compared with `8b11b54bb`, full newGame and main RNG match (1,511,372 draws). The direct same-output check also passed three seeds at five stages each through opening +40.
+- Chromium 1366/390/320 passed three start years, ten club files in reverse order (750 players), 1,080 images, duplicate names, worksheet round trips, transfer, rollback, 66 local hub requests and a fresh recipient starting a different club from .fopatch. Only synthetic data. No public listing or automatic external AI requests.
+- Deployment requested. No Wrangler authentication or egress to api.cloudflare.com and fronttime.kkhkkh-20.workers.dev at handoff. Verify live ancestry before publishing from the integrated primary checkout and confirm the release.json commit afterward.
+
+## 2026-12-14 · codex-roster-studio-1214 · 8c7f0c19e + 183f5440d
+
+- Integrated main through 9f8691bdc including the updated appointment screen, editor finder and player reports. For the [creator reply](../cafe/2026-12-14-roster-ai.md), use Shift+F2 or the home pencil → 도구 → 새 게임용 로스터 저장.
+- Passed both builds, static, 로스터 AI 12-14 (14), 로스터 제작 12-14 (27), 11-09b (42), 12-11 (135), 기본 선수 목록, 로스터 파일 12-13, QC 12-14 이적 평가, desktop/phone replays, 750 players, 1,080 photos, independent Excel/ZIP import, editor restart and shared links. The old fixed dfe8… digest still fails on the base. Direct comparison with 9f8691bdc passes for the full initial state (c074…) and all 1,511,372 main RNG calls.
+- The previous Wrangler blocker applies to local access. On the owner's deployment request, checked the existing main deployment and live release.json verification on runs 530 and 531. Use a normal fast-forward push with current main included, check the resulting job and match its reported live commit. No local API token needed. No real roster or photos bundled and no live hub writes in tests.
+- Follow-up b1113b674: kept 594337c27's default interview delegation. The interview test and packaged 390px home pencil, Tools and copy save passed. The subsequent ef918ba3e adds hashed school fields to the starting world. Compare to that current base, not a pre-school hash.
+
+## 2026-12-15 · work · e215f8bf2 · scout editing
+
+- Cafe 970 reproduced on a known scout. Update the three edited office offsets in the attached profile and any existing contact bio together. Undo restores both. Both forms show effective ratings and bounds. No migration for previously lost inputs.
+- Passed HTML, engine, site, static, new-game RNG baseline, editor (58), 11-09b (42), 12-11 (135). Packaged Chromium at 1366 and 390 passed range rejection, apply, undo and slot reload. No physical phone test.
+
+## Staff talk 1214
+
+- 2026-12-15 KST, `savant-staff-talk-1214-ready`, through f6d8dad04 on d0f2434f5fca. Player analysis retains its original view. The optional Savant report has staff opinions, two-player and season comparisons, a manager handoff and follow-ups. Radar charts fill today's or the historical evaluation, keep the first-team reference, and drop the per-tool potential row.
+- The manager's office offers topics and the earlier question list. Check `90c_manager_requests` for training observations (7 days, then 5 with rapport and completed cases), mediation or pep talks sharing one weekly limit, and non-binding one-use facility/FA endorsements. The club owns the cooldown. A new manager does not inherit rapport or a pending evaluation. No booking or expense on reading.
+- All-Star club, league and poll mail uses publication-order IDs for body and table. Old mail uses season snapshots and follows replacements back to selection. Ambiguous or missing players stay unlinked. Scout exit uses the existing confirmation dialog with changes and network cost. Cancel preserves edits. Confirm rechecks the save, day and cost before resuming. Browser reload/close still uses its own unsaved-changes warning.
+- Both builds, static, whole new game and main RNG comparison vs `d0f2434f5fca` (1,511,372 calls) passed. Builder filters passed: `12-11` 135, `11-09b` 42, `감독실 동행` 7, `구단주 요청` 2, `FA지원검수` 13, `잠재력 추정` 8, `감독 대화` 7, `기용 건의` 2, `백분위` 11, `세이번트 투구` 3, `출전약속검수` 10, `올스타 소식 연결` 2, `친분·화면 후속 11-22` 11, `스카우트 지역 정보망`, `12-14 능력치 S1` and `QC 12-14 이적 평가`. Rechecked changed high school cases after merging main.
+- Browser checks: desktop 1366×768, touch 390×844, small screens and landscape. See `check-savant-staff-talk-1214`, `check-manager-requests-1214`, `check-allstar-mail-1215`, `check-cash-scout-1213`, `check-meeting`, `check-ratings-s1-1214` and `check-ui-frame-1213`. Reproduced a fast second tap dropped on the landscape player chooser, limited the exemption to navigation and passed the seven sizes. Packaged 1366/390 history back opened then closed the review twice in one event. Removed the second popstate handler and checked real back → stay → back → confirm. Return to Home if the phone has no previous tab. No physical iPhone test. Screenshots and cafe materials stay outside git.
+
+## 2026-12-15 · codex-portrait-jaw-1215 · 9f397c95e + 739793596
+
+- Reproduced Cafe 971 with hsPortrait 169 and f17 972. The five saved variation bits now affect only the eyes, nose and mouth. Preserved all slots and the original chin, sides and neck. Filtered crest edges by area and alpha, excluded the blue-grey wall on the older navy sets, and matched the player card on palette edits. [Reply and comparison](../cafe/2026-12-15-portraits.md) in d20f8e390. No cafe post.
+- Both builds, static, full newGame/RNG vs 1d2e4371c, 얼굴 (16), 장기 얼굴 12-14 (2), 유니폼 12-14 (3) passed. The integrated engine is byte-identical to that base. No save migration. The 11-09b (42) and 12-11 (135) filters also passed on the preceding integration with d0f2434f5.
+- Checked 6,804 guides × 32 variations on a test pattern, 330 real renders, 370 navy mattes, 352 assignments, crest, badge and sheet suites. Saved a reproduction in the pre-fix build and reopened it at 1366 and 390 in standalone and split builds. Both fixed builds retained the same slots and produced matching images. The reporter’s save and custom yellow cap artwork were unavailable.
+- Standalone and packaged career and uniform suites passed. Checked 322 kits, including 20 domestic clubs, and 3,259 wearable photos across two kits at both sizes.
+- The packaged Savant staff report also passed at 1366 and 390. Previewing an unassigned manager, coach or department employee left the save untouched and matched the photo at hire.
+
+## Entrance 1215
+
+- 2026-12-15 KST, `entrance-style-1215-ready` through `39cd72297`, integrated `e6726681c` at `f85f031cf`. Lightweight and full menus share the stadium, lit board, saved club and date, and classic switch (`fronttime-title-view` in browser storage, outside the save). Website progress drives the ball and three lights. Standalone loading never estimates a percentage. Reduced motion and retry stop the bounce.
+- Passed HTML, engine, packaged site, static, new-game comparison to main (1,511,372 RNG calls), patch 12-12 and patch image 12-12 (1 each), 12-11 (135), 11-09b (42), site title selection (4), standalone, and neighbouring start/scenario/draft tests. Fixed horizontal overflow of the moving ball, then passed `CHECK_SLOW=1 node tools/check-startup.cjs` including failed download, retry and a changed active slot in another tab. Chromium menu checks passed at 23 sizes including 1366x768 and 390x844. No physical phone test.
+
+## 2026-12-15 KST · codex-qc-1213 · scouting and editor snapshots
+
+- [96 Korean change titles](qc-1213-list.md) · [reproductions, integration checks and deployment table](qc-1213.md) · [rule audit](qc-1213-rules.md). The first 19 QC releases have live commit matches in the table. Current tree includes the staff, radar, roster, portrait and stadium updates through `797df0e10`.
+- `d3f3ea601` bounds scouting displays on the selected scale. `74baad234` uses visible grades in position diagrams and role comparisons. `00449699a` records normal estimates when an editor user drafts a player, loses one or moves a scout. Existing overwritten estimates are not reconstructed. `ae37edfb4` separates the recorded-school and fallback hometown test cases.
+- Full world and RNG identical to the integrated base. Verified 318 units, 385 distinct selected rules, subsequent portrait checks, both screen sizes through a real IndexedDB reload, and standalone and packaged browser flows. Run `ONLY='QC 12-15 에디터 보관' node tools/check-logic.js` and `node tools/check-ratings-s1-1214.cjs index.html <output-directory>`. The 5,001-title inventory is a registration check. Keep it separate from the ongoing `c2fa5fa42` audit.
+
+## Roster careers 1215
+
+- 2026-12-15 KST · `codex-roster-studio-1214` · `668739abe`, `57bc986d8`, integrated with `f9646ee63` at `a52565a10`. [Guide](roster-guide-1211.md) · [Import rules](roster-studio-1214.md). Imported first-team seasons by club and an optional pre-start count now support the franchise cap rule. Affinity uses recorded seasons and titles. Added a scoped research template, owner names, service months, candidate preview, visible finance controls, missing-counter notes and protection against legacy name cleanup. Previously renamed and resaved names require the creator's source.
+- Passed builds, static, full world and RNG vs pristine `f9646ee63` (1,511,372 calls, same hash and next draw, fixed archival hash predates upstream changes). Passed 프랜차이즈 19, 병역 73, 샐러리캡 23, 12-11 135, 11-09b 43 during integration. Final targeted checks passed 로스터 경력 12-15 (6), 12-11z 로스터 기록 (1), 호감 12-12 (5), 기본 선수 목록 (1), 로스터 파일 12-13 (1), 로스터 AI 12-14 (14), 로스터 제작 12-14 (27). Hub/title 11. Packaged Playwright passed tenure, studio and assist stress, collaboration, shared-file reuse, finance and budget at 1366/390/320. No private data or live hub post. No full unfiltered suite.
+
+## 2026-12-15 KST · codex-qc-1213 · league history
+
+- [102 linked Korean titles](qc-1213-list.md) · [evidence, commands and live checks](qc-1213.md) · [rule audit](qc-1213-rules.md). The 20th release `f9646ee63` was verified live. This pass includes roster career and import changes through `8d5fb9a9c`.
+- `f0411b3a1` fixes dropped taps on 우리 구단 in 은퇴 선수 and 통산 순위. Verified 40 of 40 after 14 of 40 on the base. The game engine is byte-identical to upstream. `a979285fb` and `a59a87841` restore archive, retired-number and draft pick checks. See `tools/check-retired-club-filter-1211.cjs`, `tools/check-retired-navigation.cjs` and `tools/check-pick-trade-ui-1118.cjs`.
+- 318 units and 345 distinct targeted rules passed. Separately, 1,077 of 4,927 titles ran in the second frozen audit. All nine exceptions have passing replays at this checkpoint.
+
+## Roster service edits · 2026-12-15 KST
+
+- `codex-roster-studio-1214` · `d3ea58afc` and `5ce929abb`, integrated with `080dba3c1` at `49348c4f9`. [Guide](roster-guide-1211.md) · [Cafe answer and cards](../cafe/2026-12-15-roster-tenure.md). Preview opens an independent one-club or all-club editing view. Existing custom saves can correct pre-start service on the contract screen or from finance before opening day. Keep FA and simulated service separate. Names in AI worksheets require opting in. All committed examples are fictional.
+- The preceding import release `8d5fb9a9c` matched production in run 540. Checks for the follow-up include static, full new-game state and RNG vs clean `080dba3c1` (1,511,372 draws, identical hash and next value), 11 hub and title tests, 로스터 현재 경력 12-15 (2), 로스터 경력 12-15 (6), 프랜차이즈 (19), 12-11 (135), 11-09b (43) and targeted table, safety and popup checks. The empty filter 에디터 팝업 was replaced by 12-13 에디터 떠 있는 창 (1).
+- Packaged browser checks at 1366, 390 and 320 px passed for a three-season workbook, optional service data, saving a copy, cap designation, player review, undo and hard-mode locks. The studio, assist and collaboration checks also cover reverse-order 10-club import and media round trips. Verified reopening an existing native save, editing two players, changes to the cap, exporting and reverting to automatic service.
+
+<a id="editor-977"></a>
+## 2026-12-15 KST · work · 7c523ca35 · editor viewport
+
+- Cafe 977. The default club editor used raw viewport height under root zoom. At 3440×1400 the end of Apply was at 1783 even after scrolling. It now ends at 1363. Keep dragged windows within the remaining height when errors appear. Focus clears the sticky club selector. Resize positions the actual consent or finder without remounting the draft.
+- Passed both builds, static, site, byte-identical engine and initial-world/RNG comparison with 9cac7e4a3. Rules passed for 에디터 (62), 11-09b (43) and 12-11 (135). After the roster merge at 99b8f2e99, also passed 로스터 현재 경력 12-15 (2), 12-15 에디터 (5), roster tenure and another packaged editor run.
+- Packaged check-editor-release now covers consent resize, default club placement in settings, 4K wheel, end controls, facility apply/undo and dragged errors. Editor world, finder, settings tabs, wheel and focus passed. Additional Chromium checks covered 36 sizes, fullscreen, keyboard, touch swipes and rotation. No physical handset test.
+
+## Frontdesk 1215
+
+- 2026-12-15 KST · `frontdesk-1215-ready` · `4bd84b0f2` and `5e4aeab17`. The title now offers Ivory, Red and Classic. Keep `fronttime-title-view` values `stadium` and `classic`. An unset preference gets Ivory, independent of slots, scenario view and in-game skin.
+- Shared by the lightweight site and bundled game. Only the main action has the new ball. The picker supports touch, arrows and Escape. Classic keeps the patch action at least 44px high and fits short desktop windows with a saved club.
+- HTML, engine, packaged site, static, full newGame and RNG vs `9cac7e4a3` (1,511,372 calls), patch and photo 12-12 (1 each), 12-11 (135), 11-09b (43), title selection (4), slow/retry, standalone and start/scenario/draft passed. Short Classic windows initially scrolled at 1280×600. After the fix, resize checks passed at 44 sizes with all three views and actual menu round trips passed at 1366 and 390. Chromium touch emulation only, no device.
+
+## 2026-12-15 KST · codex-portrait-gold-1215 · 6ad1819dd · yellow caps
+
+- [Six pairs and draft reply](../cafe/2026-12-15-portraits.md). The first pair uses school slot 169, look 14 and a sample crest. No reporter save or uploaded crest was available. The reply has not been posted.
+- Use the raw team swatch for storage and crests, then map yellow to warm cloth at draw time. Recover the brightness of the dark college set and protect the eye line on edited native caps. Keep the side probes clear on off-centre detail crops. See [Yellow fabric](PORTRAITS.md#yellow-fabric).
+- Passed both builds, static and the full new-game and RNG baseline. Rules passed for 얼굴 (16), 유니폼 12-14 (3), 구단 주색 변경 (1), 남색 모자 (1), 11-09b (43) and 12-11 (135).
+- Passed cap-crest, face21 recolouring (600), foreign-photo, portraits27, face-pipeline (352), sheet-face (five viewports and densities), careers and uniforms. The catalogue covers 3,259 photos in blue, red and gold at two sizes. A separate native scan caught three rejected detail masks on team 2. Added slots 187, 191 and 199 to the permanent test.
+- After the fix, both sizes of all 4,320 native slots passed the colour, mark and eye checks. Loaded a save from `080dba3c1` in the split build at 1366 and 390. It kept the palette and both identities, updated the yellow photo and kept the blue photo byte-identical. Verified 3,866 release entries and 50 portrait sheet hashes.

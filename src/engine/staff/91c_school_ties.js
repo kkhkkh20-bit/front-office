@@ -48,7 +48,7 @@ function schTieDo(S,tid,k){ const w=schTieWhy(S,tid,k); if(w)return w; const T=S
 function schClinic(n){ const S=(G.schools||{})[n]; const e=schTieDo(S,G.user,'c'); if(e)return e; const L=S.tl[0]; return `${L.who} 코치가 ${n}에서 코칭 클리닉을 열었습니다(${money(SCH_TIE.c.cost)}). ${S.coach?S.coach.name+' 감독과 ':''}친분 ${schRelLbl(schRel(S))}.`; }
 function schPractice(n){ const S=(G.schools||{})[n]; const e=schTieDo(S,G.user,'p'); if(e)return e; return `2군이 ${n}와(과) 연습경기를 했습니다(${money(SCH_TIE.p.cost)}). 그 학교 선수들을 한 번 더 봤습니다. 친분 ${schRelLbl(schRel(S))}.`; }
 /* ---------- AI clubs: same actions, hashed rules (1st of the month) ---------- */
-function schTieAi(o){ if(schWB()||!G.schools||o.d!==1||G.schTieA===G.day)return 0; G.schTieA=G.day; let n=0;
+function schTieAi(o){ if(schWB()||!G.schools||o.d!==1||G.schTieA===G.day)return 0; G.schTieA=G.day; let n=0; try{ almaFloorAll(); }catch(e){ console.error(e); } /* alumni-coach floor (91g), every club */
   for(const t of G.teams||[]){ if(t.id===G.user||t.indie)continue; const A0=areaDef(teamArea(t.id)); if(!A0)continue;
     for(const k of ['c','p']){ const T=SCH_TIE[k]; if(!T.mon.includes(o.m)||schTieU('stAi',G.year,o.m,t.id,k)>=.5)continue;
       const pool=k==='c'?A0.hs:AREA.filter(a=>a.reg===A0.reg).flatMap(a=>a.hs); /* clinics at home-area schools, practice games within the region */

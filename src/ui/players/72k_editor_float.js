@@ -43,9 +43,11 @@ function edrFlPlace(el){ const w=el&&el.querySelector('.edr-pp'); if(!w)return;
   const P=UI.edrFlPos; if(!P){ w.style.left=w.style.top=w.style.maxHeight=''; return; }
   const z=uiZ(), W=innerWidth/z, H=innerHeight/z;
   // Re-measure at the natural height on every open. Dragging cannot hide the close button or the footer.
-  w.style.maxHeight='calc('+H+'px - 16px)';
-  const x=clamp(P.x,8,Math.max(8,W-w.offsetWidth-8)), y=clamp(P.y,8,Math.max(8,H-w.offsetHeight-8));
-  w.style.left=Math.round(x)+'px'; w.style.top=Math.round(y)+'px';
+  w.style.maxHeight=(H-16)+'px';
+  const x=clamp(P.x,8,Math.max(8,W-w.offsetWidth-8)), y=Math.round(clamp(P.y,8,Math.max(8,H-w.offsetHeight-8)));
+  w.style.left=Math.round(x)+'px'; w.style.top=y+'px';
+  // Inline errors and hints can grow without a redraw. Keep their extra height inside the window.
+  w.style.maxHeight=(H-y-8)+'px';
 }
 if(typeof document!=='undefined'){
   document.addEventListener('pointerdown',e=>{ if(edrFlPhone()||e.button!==0)return; const h=e.target.closest&&e.target.closest('.edr-fw [data-drag]'); if(!h||e.target.closest('button,input,select,textarea,a,label'))return;
@@ -60,7 +62,7 @@ const EDR_FL_ACT={edrRnAdd:'flRnAdd',edrRnDel:'flRnDel',edrClubPresetA:'flClubPr
 function flClubHtml(F){ let h=edrTeamView({tid:F.tid}); for(const [a,b] of Object.entries(EDR_FL_ACT))h=h.split(`data-a="${a}"`).join(`data-a="${b}"`); return h; }
 function flStaffHtml(F){ const t=G.teams[F.tid]||G.teams[G.user], rows=patchStaffRows().filter(r=>r.club===t.id), row=F.sid==null?rows[0]:rows.find(r=>String(r.p.id)===String(F.sid));
   return `<div class="row edr-bar">${edrSel('flClub',t.id,G.teams.map(c=>[c.id,tfull(c)]))}${row?edrSel('flStaff',row.p.id,rows.map(r=>[r.p.id,r.role+' · '+r.p.name])):''}</div>`+
-    (!row?'<p class="pp-g">편집할 스태프가 없습니다.</p>':`<div class="edr-grid2">${patchInput('name','이름',row.p.name)}${patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')}${Object.entries({...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})}).map(([k,l])=>patchInput('ability-'+k,l,patchStaffValue(row,k)??'','number')).join('')}</div>`); }
+    (!row?'<p class="pp-g">편집할 스태프가 없습니다.</p>':`<div class="edr-grid2">${patchInput('name','이름',row.p.name)}${patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')}${patchStaffAbilities(row)}</div>${patchScoutRatings(row)}`); }
 function flHtml(){ const F=UI.edrFl; if(F?.k==='world')return flWorldHtml(F); if(!F||!G.teams[F.tid])return ''; const club=F.k==='club', last=edrStack()[0];
   const batch=club&&typeof edrFinder!=='undefined'?edrFinder.controls(F):'';
   const name=club?tfull(G.teams[F.tid]):(edrStaffRow(F.tid,F.sid)?.p.name||'스태프');

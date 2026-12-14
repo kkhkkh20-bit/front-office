@@ -11,7 +11,7 @@
  --info:#8cdaff;--info-bg:#193e53;--warn-bg:#403522;--danger-bg:#422b24;--good-bg:#193c32;
  --control-mark:#85b5cf;--state-ink:#101b22;--state-0:#ff816b;--state-1:#ffbc58;--state-2:#aab9c8;--state-3:#b5dc74;--state-4:#4adc99;
  --delta-up:#9cc7e6;--delta-up-bg:#22384b;--delta-down:#ffaf83;--delta-down-bg:#48332c;
- --chart-ink:#152427;--chart-ref:#fff;--chart-grid:#273e34;
+ --chart-ink:#142b34;--chart-area:#195468;--chart-ref:#fff;--chart-grid:#e3f6f8;
  --chart-20:#db7758;--chart-40:#edb958;--chart-60:#e6dc73;--chart-80:#a1c96a;--chart-100:#558d6d;
  --grade-low:#97a8b9;--grade-40:#eef2f5;--grade-55:#f7e762;--grade-70:#ffc348;--grade-80:#ff805d;
  /* Earlier red-to-blue steps, lightened for unboxed text on dark surfaces.

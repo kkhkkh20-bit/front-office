@@ -123,6 +123,8 @@ body:has(#edr-menu,#edr-pp,#edr-fl) #edr-pin{visibility:hidden}
 .edr-fw .edr-keyboard .pp-body{overflow:visible;flex:none}
 .edr-fw .edr-keyboard .pp-f{position:sticky;bottom:0;background:var(--panel)}
 #edr-fl :is(.edr-fl-body,.pp-f .btn)[hidden]{display:none}
+/* The sticky club selector covers the scroll edge. Keep the focused field and its label below it. */
+#edr-fl .edr-fl-body:has(>.fl-jump){padding-top:0;scroll-padding-top:calc(var(--h-bar) + var(--space-2) + 1.5em)}
 #edr-fl .edr-bar.fl-jump{position:sticky;top:0;background:var(--panel);z-index:1;padding-block:var(--space-1)}
 #edr-fl .edr-bar.fl-jump select{flex:1;min-width:0}
 #edr-fl .edr-fl-body .chg{border-color:var(--warn)}

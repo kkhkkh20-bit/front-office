@@ -270,7 +270,6 @@ const edrFinder=(()=>{
       el.style.top=clamp(UI.edrFlPos.y,8,Math.max(8,innerHeight/uiZ()-el.offsetHeight-8))+'px';
     }
   }
-  if(typeof window!=='undefined')window.addEventListener('resize',()=>{ if(state())place(host()); });
   function preview(tid,k){
     const pend={};
     for(const p of playersOf(tid))if(!p.prospect){
@@ -370,5 +369,5 @@ const edrFinder=(()=>{
       e.preventDefault(); e.stopPropagation(); if(state())close(); else open();
     }
   },true);
-  return {sync,draw,controls,fit};
+  return {sync,draw,controls,fit,place};
 })();
