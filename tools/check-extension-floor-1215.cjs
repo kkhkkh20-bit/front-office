@@ -37,6 +37,23 @@ async function check(page,url,width,split){
     await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   }
   const pid=await page.evaluate(setup);
+  const market=await page.evaluate(()=>{
+    const p=domestic(G.user).filter(q=>canExtend(q)&&q.age<=30&&faSvc(q)-(q.svc||0)>=4)
+      .sort((a,b)=>ovr(b)-ovr(a)).find(q=>{
+        const r=extParts(q,4);
+        return r.faP>r.expFA*1.2&&money(r.faP)!==money(r.expFA);
+      });
+    if(!p)throw Error('no pre-FA example');
+    A.ngtClose(); A.ngtOpen('ext:'+p.id); A.ngtSet('years:=4');
+    const x=extParts(p,4),basis=document.querySelector('#sheet .ng-why').innerText.replace(/\s+/g,' ');
+    const report=document.querySelector('#sheet .ng-rep').innerText.replace(/\s+/g,' ');
+    A.ngtClose();
+    return {basis,report,fa:money(x.faP),blended:money(x.expFA)};
+  });
+  console.log(width,market.fa,market.blended,market.basis.replace(/\s+/g,' ').slice(0,107));
+  assert.ok(market.basis.includes('예상 FA 시장가 연 '+market.fa),'expected the FA price before service-time adjustment');
+  for(const block of [market.basis,market.report])assert.ok(block.includes('계약 기준액 연 '+market.blended),'separate basis for reserve years');
+  await page.evaluate(id=>A.ngtOpen('ext:'+id),pid);
   const box=page.locator('#sheet [data-money="ngt:annual"]');
   const read=()=>box.inputValue().then(s=>Math.round(Number(s)*100));
   const pick=async sel=>{
@@ -45,8 +62,14 @@ async function check(page,url,width,split){
   };
   const year=n=>pick('[data-a="ngtSet"][data-v="years:='+n+'"]');
   const initial=await read();
+  const minimum=()=>page.evaluate(id=>{
+    const p=G.players[id],y=UI.ngt.T.years;
+    return document.querySelector('#sheet .ng-why').innerText.includes('연봉 하한 '+money(extHeldFloor(p,y)));
+  },pid);
+  assert.ok(await minimum(),'two-year protected minimum missing');
   await year(1);
   const one=await read();
+  assert.ok(await minimum(),'one-year protected minimum missing');
   await year(2);
   const two=await read();
   await pick('[data-a="ngtDemand"]');

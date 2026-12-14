@@ -167,6 +167,23 @@ function ngtPlayer(N,D){ const p=G.players[N.id]; if(!p)return ''; try{ initPers
     <dl class="ng-pl-d"><div><dt>현재 · 잠재</dt><dd>${rchipRep(rp)}</dd></div>${sty?`<div><dt>유형</dt><dd>${esc(sty)}</dd></div>`:''}<div><dt>원하는 조건</dt><dd>${esc(want)}</dd></div><div><dt>지금 계약</dt><dd>${money(p.sal)} · ${esc(ctText(p))}</dd></div></dl>
     <h4>성격 · 기분</h4><dl class="ng-pl-d">${r('pro','성실함')}${r('amb','야망')}${r('loy','충성')}${r('temp','기질')}<div><dt>지금 기분</dt><dd class="${mor>=55?'good':mor<40?'bad':''}">${ml}</dd></div></dl>
     ${inj?`<p class="small warn">최근 2시즌 부상 ${inj}번</p>`:''}<p class="small muted">성격은 스카우트·코치가 파악한 만큼만 보입니다. 충성이 높으면 우리 구단에 남는 쪽을, 야망이 높으면 돈과 우승을 더 봅니다.</p></section>`; }
+function ngtExtBasis(p,years){
+  const x=extParts(p,years), m=Math.round((x.mkt-1)*100);
+  const market=x.faP??x.expFA, fl=extFloor(p,years), d=ngtExtDem(p,years);
+  // Service years affect the offer, not the player's estimated FA price.
+  const base=x.ytf>0&&market!==x.expFA?` · 이 계약 기준액 연 <b>${money(x.expFA)}</b>`:'';
+  let minimum='';
+  if(extHeld(p)){
+    const why=fl<p.sal?`자진 삭감 한도 ${EXT_VOL_CUT*100}%`:'남은 계약의 연봉 보장';
+    minimum=`<p class="small">${years}년 계약 시 연봉 하한 <b>${money(fl)}</b> · ${why}</p>`;
+  }else if(fl&&d<=fl){
+    const cut=fl<p.sal?(extFloor(p,1)>=p.sal?` − ${years}년 보장 할인 ${Math.round((1-fl/p.sal)*100)}%`:'의 감액 한도'):'';
+    minimum=`<p class="small">${years}년 하한 연 <b>${money(fl)}</b> = 지금 연봉 ${money(p.sal)}${cut} · 요구액은 이 하한을 기준으로 합니다.</p>`;
+  }
+  return `<div class="ng-why"><span class="eyebrow">요구액 근거 · 전력분석팀</span>
+    <p class="small">${x.ytf?`FA까지 ${x.ytf}시즌`:'지금 FA 자격'} · FA 시장 분위기 <b>${faMktLabel(x.mkt)}</b>(${m>=0?'+':''}${m}%) · 예상 FA 시장가 연 <b>${money(market)}</b>${base}</p>
+    <p class="small muted keep">${x.why.map(esc).join(' · ')}</p>${minimum}</div>`;
+}
 function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; const D=ngtDemand(N); const T=N.T;
   const fn=N.k==='fa'&&G.fa&&G.fa.neg?G.fa.neg[p.id]:null; const [gc,gt]=ngtGap(N,D); const R=ngtRound(N); const C=ngtCtr(N);
   const closed=fn&&fn.closed&&!(N.k==='fa'&&faReopenOk(p.id)); /* 다시 열 수 있는 날이 되면 제안 버튼을 살린다 */
@@ -179,7 +196,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
     <div class="ng3 ctw3">
       <div class="ctw-l">${ctwHeadInfo(N.k,p,N)}${ngtChat(N,D)}<details class="ctw-pl"><summary>선수 성격 · 기분</summary>${ngtPlayer(N,D)}</details></div>
       <div class="ng-right ctw-m"><section class="ng-mid"><h3 class="ctw-h">조건</h3>
-        ${N.k==='ext'?(()=>{ const x=extParts(p,T.years); const m=Math.round((x.mkt-1)*100); return `<div class="ng-why"><span class="eyebrow">요구액 근거 · 전력분석팀</span><p class="small">${x.ytf?`FA까지 ${x.ytf}시즌`:'지금 FA 자격'} · FA 시장 분위기 <b>${faMktLabel(x.mkt)}</b>(${m>=0?'+':''}${m}%) · 예상 FA 시장가 연 <b>${money(x.expFA)}</b></p><p class="small muted keep">${x.why.map(esc).join(' · ')}</p>${(()=>{ const fl=extFloor(p,T.years), d=ngtExtDem(p,T.years); return fl&&d<=fl?`<p class="small">${T.years}년 하한 연 <b>${money(fl)}</b> = 지금 연봉 ${money(p.sal)}${fl<p.sal?(extFloor(p,1)>=p.sal?` − ${T.years}년 보장 할인 ${Math.round((1-fl/p.sal)*100)}%`:'의 감액 한도'):''} · 예상 FA 시장가보다 높아 요구가 이 하한 근처입니다</p>`:''; })()}</div>`; })():''}
+        ${N.k==='ext'?ngtExtBasis(p,T.years):''}
         ${ngtMil(N)}${p.postPromise&&p.team===G.user?`<div class="ng-mil small"><b>포스팅 약속</b> ${p.postPromise}년 포스팅 허락을 약속했습니다. 이 계약을 맺어도 약속은 남습니다.</div>`:''}
         <div class="ng-rows">${ngtRows(N,D)}</div>
         ${N.k==='ext'&&N.kept?`<div class="note warn small">기간을 바꿨지만 직접 정한 금액은 그대로 두었습니다. ${T.years}년 기준 요구는 ${esc(termsTxt(D,true))}입니다.</div>`:''}

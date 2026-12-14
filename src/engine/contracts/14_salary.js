@@ -133,7 +133,7 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
   if(elite&&ytf<=1){ disc=1.04; why.push('초특급이라 시장에 나가면 경쟁이 붙는다고 봅니다(+4%)'); } /* 시장 분위기는 예상 FA 시장가에 이미 들어 있다(예전: 분위기를 한 번 더 더해 과열 +18%가 초특급 +22%로 겹쳤다) */
   else { /* 구단주 보충(11-17): 선수는 길게 받기보다 빨리 많이 받기를 원한다. 다년 보장을 이유로 연봉을 깎아 주지 않는 것이 기본이고,
        30대 중반·부상 이력·하락세만 안정을 조금 더 원한다(각 -3~4%). 에이전트 성향: 경매형·강경형은 연봉 극대화 +2%, 관계형·실속형은 기간을 조금 봐 -2% */
-    disc=1; { const W=extWill(p,years); why.push(W.w>0?`${years}년 보장이면 연 ${Math.round(W.w*100)}% 낮춰 받습니다(${W.why.join(', ')}${W.w>=EXT_WMAX?', 상한 28%':''})`:'1년 계약은 보장 할인이 없습니다'); } /* 카페 11-21·구단주 보충: 모든 나이가 보장 기간만큼 덜 받는다(extWill) */
+    disc=1; { const W=extWill(p,years); why.push(W.w>0?`${years}년 보장이면 요구액 산정에 ${Math.round(W.w*100)}% 할인을 적용합니다(${W.why.join(', ')}${W.w>=EXT_WMAX?', 상한 28%':''})`:'1년 계약은 보장 할인이 없습니다'); } /* 카페 11-21·구단주 보충: 모든 나이가 보장 기간만큼 덜 받는다(extWill) */
     if(ytf>=2){ const k=.015*Math.min(ytf-1,3); disc-=k; why.push(`FA까지 ${ytf}시즌 남음 -${(k*100).toFixed(1).replace(/\.0$/,'')}%`); }
     if(p.age>=34){ disc-=.04; why.push('30대 중반, 안정 선호 -4%'); }
     if(p.inj>.2){ disc-=.03; why.push('부상 이력, 안정 선호 -3%'); }
