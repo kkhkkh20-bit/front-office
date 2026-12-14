@@ -8,7 +8,7 @@ function rsWelcome(s){
       <li><b>2</b><div><strong>선수·스태프 사진과 구단 로고</strong><p>파일 이름으로 연결하고 동명이인은 직접 선택하세요. 연고지 표시와 홈·원정 유니폼 색도 바꿀 수 있습니다.</p><button class="btn small" data-a="rsQuick" data-v="pictures">사진으로 시작하기</button></div></li>
       <li><b>3</b><div><strong>저장하고 공유하기</strong><p>함께 만든 명단은 ‘구단 주고받기’로 합치세요. 미리보기에서 사진을 포함하거나 뺀 공유 파일을 만들 수 있습니다.</p></div></li>
     </ol>
-    <p class="small muted">새 게임마다 이 목록에서 다시 고를 수 있습니다. 진행 중인 게임은 에디터 → 파일 받기 → 내 로스터에서 사진과 구단 정보를 골라 적용하세요.</p></div>`;
+    <p class="small muted">새 게임마다 이 목록에서 다시 고를 수 있습니다. 진행 중인 게임에서는 에디터의 도구 → 선수단 한꺼번에 고치기 → 파일 받기 → 내 로스터에서 사진과 구단 정보를 골라 적용하세요.</p></div>`;
 }
 function rsClubList(p){
   return `<details class="rs-squads"><summary>구단별 인원과 사진 확인</summary>

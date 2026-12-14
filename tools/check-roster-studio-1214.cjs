@@ -461,7 +461,11 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
       pitches:[['투심',26],['포크',15],['체인지업',17]],fastball:42,g:213,outs:3593,war:30.2,
       champ:champion[0],runner:champion[1],titles:1,author:'가상 제작자',photo:true,logo:true,staff:true
     });
-    await page.evaluate(()=>{A.edrMenuOpen();});await click('edrMenuPick','rs');
+    // Enter through the same finder and Tools action a creator sees.
+    await page.keyboard.press('Shift+F2');
+    await click('efTools');
+    assert.equal(await act('edrMenuPick','rs').locator('b').textContent(),'새 게임용 로스터 저장');
+    await click('edrMenuPick','rs');
     await fit('restart');
     // One randomly generated assistant's name can match the nickname filter.
     // A failed rename must never make the entire snapshot unusable.
