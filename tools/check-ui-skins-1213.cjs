@@ -75,7 +75,9 @@ function controls(s,w,key){
   assert.equal(s.w,0,'page overflow on '+w);
 }
 function sameSize(a,b,tag){
-  assert.notEqual(a.panel,b.panel,tag+' must change theme');
+  assert.notEqual(a.skin,b.skin,tag+' must change preset');
+  assert.equal(a.panel,b.panel,tag+' keep panels neutral');
+  if(![a.skin,b.skin].every(k=>['classic','charcoal'].includes(k)))assert.notEqual(a.colors[4],b.colors[4],tag+' action must carry the preset colour');
   assert(a.grade.every(Boolean));
   assert.deepEqual(a.grade,b.grade,tag+' ability colors changed');
   assert.deepEqual(a.marks.map(({v,ink,action,stroke})=>[v,ink,action,stroke]),b.marks.map(({v,ink,action,stroke})=>[v,ink,action,stroke]),tag+' another skin leaked into the preview');
@@ -103,6 +105,8 @@ async function main(){
         await choose('base').scrollIntoViewIfNeeded();await settle();
         await choose('team').click();await settle();
         controls(await snap(),w,'team');
+        const tone=p.locator('[data-a=foSkinTone]:visible');
+        assert.equal(await tone.count(),0);
         await shot('settings-team-'+w);
         await choose('custom').click();await settle();
         controls(await snap(),w,'custom');
@@ -131,6 +135,14 @@ async function main(){
           assert.equal(next.stored,id);
           controls(next,w,id);sameSize(a,next,'settings '+id+' '+w);
           await shot('settings-'+id+'-'+w);
+          if(id==='gold'){
+            await tone.click();await settle();
+            const original=await snap();
+            assert.equal(original.panel.trim(),'#1e1d1a');
+            assert.deepEqual(original.grade,next.grade);
+            await tone.click();await settle();
+            assert.equal((await snap()).panel,next.panel);
+          }
         }
         await choose('base').click();await settle();
         assert.equal((await snap()).stored,'base');
@@ -185,11 +197,14 @@ async function main(){
       await choose('classic').click();await settle(150);
       controls(await snap(),w,'classic');
       await shot('title-skins-'+w);
+      await p.locator('[data-a=foSkinTone]:visible').click();await settle();
       await p.reload({timeout:90000});
       await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
       assert.equal(await p.evaluate(()=>foSkin()),'classic','reload lost selection');
       await p.evaluate(()=>A.tsGo('settings'));await settle(360);
       controls(await snap(),w,'classic');
+      assert.equal((await snap()).panel.trim(),'#1a2229','full tone should survive reload');
+      await p.locator('[data-a=foSkinTone]:visible').click();await settle();
       // Two manual colours must survive a reload before any club is loaded.
       await choose('custom').click();await settle(160);
       const fields=p.locator('.fo-custom-fields input[type=text]');

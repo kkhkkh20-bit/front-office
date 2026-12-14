@@ -797,3 +797,6 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 - Chromium passed check-editor-world, check-editor-finder, check-editor-release, check-editor-1206, check-editor2-1208, check-editor-bulk-1212, overseas cards and ability checks, save tabs and review2 records. Tested widths from 320 to 2560, rotation, a reduced visual viewport and touch gestures. Both reserve and watch-list profile routes passed on the roster merge. Physical phones and first-time user testing are unverified.
 - Checked all 4,473 indexed overseas and amateur records for identity, affiliation and a read-only round trip in one save. Simulated an edited 2026 season through January 1, 2027 with a midseason reload. Verified 44 new schools and 616 first-year members at rollover, plus an edit and undo on a new student.
 - check-same-output matched bd6b252a5 for all three seeds and five stages through opening day +40. The merged roster build also passed depthFlow, customWatch, right-click and long-press, the pinned editor across five screens and a 915 x 1179 one-panel check.
+
+## 12-14 · Preset tone
+- skin-neutral-1214. Test the local 색감 switch, contrasts, preview, device storage and geometry via tools/check-ui-skins-1213.cjs. No engine change. Menu indication uses inset lines to preserve layout.
