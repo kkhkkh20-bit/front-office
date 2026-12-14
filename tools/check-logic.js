@@ -29375,6 +29375,30 @@ T('[로스터 제작 12-14] 공동 제작 · 보내지 않은 스태프 보직�
   ok(!q.errors.length&&q.staff===1&&q.sheets.스태프.length===3&&q.sheets.스태프[1][0]==='예스카'&&q.sheets.스태프[1][1]==='스카우트.png'&&q.sheets.스태프[2][0]==='새감독','보낸 한 자리만 갱신');
   ok(before===__rngCalls(),'본 난수 보존');
 });
+const FA1215=(rej)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=30;p.agId=agInit().findIndex(a=>a.style==='hard');G.day=KD(11,6);G.fa.openDay=G.day;
+  const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});const T={years:5,bonus:D.bonus,annual:Math.round(D.annual*1.2),opt:0,role:null,ntc:false};faNegotiate(p.id,{annual:T.annual,years:5,terms:T});
+  const mk=agMk(p),d0=KD(11,17),n=negOf(p.id);mk.round=mk.need;mk.done=true;mk.next=d0+4;mk.final={tid:G.user,day:d0,round:mk.need,state:'failed',turn:0,bid:{annual:G.fa.offers[p.id].annual,years:5},bids:[],answered:d0+1,finished:d0+1};
+  n.log.push({d:d0,w:'에이전트',t:'시장 보고 '+mk.need+'/'+mk.need+': 우리 제안이 가장 좋음'});if(rej){const o=G.fa.offers[p.id];o.rej=true;o.annual=Math.round(o.annual*.4);o.terms={...o.terms,annual:Math.round(o.terms.annual*.4),bonus:0};}
+  const Z=faRzS();Z.st[p.id]=G.day;G.day=dnum(G.year+1,1,17);G.fa.ai[p.id]={};Z.it[p.id]={};return {p,mk,n,Z};};
+T('[카페 12-15 폰세형 그립다] 시장 확인 3/3에서 우리 제안이 가장 좋았던 우리 FA는 결정이 계속 미뤄져도 다음 날 결론이 나고 대화에 남는다 [FA협상검수]',()=>{
+  const {p,mk,n,Z}=FA1215(false);ok(faOfferLive(p.id)&&!faDecisionBlock(),'준비: 걸린 협상(살아 있는 제안, 막힘 없음)');
+  let d=G.day;for(let k=0;k<3&&p.team==null;k++){d=G.day+1;G.day=d;Z.lr[p.id]={d,tid:0,a:1,y:1,o:1}; /* a club (re)opens every day: the old roll stays at 0 (faRzPr) */
+    ok(faRzPr(p,d,1)===0,'준비: 일반 결정 확률 0');faDay(d);}
+  ok(p.team!=null,'결정일이 지났는데 계속 미계약');
+  ok(n.log.some(l=>String(l.t||'').startsWith('결론:')&&l.t.includes(p.team===G.user?'단장님 제안':tname(p.team))),'대화에 결론이 없음 '+JSON.stringify(n.log.slice(-3)));
+  ok(mk.fin===KD(11,18),'결정 기준일이 최종 답변일이 아님 '+mk.fin);});
+T('[카페 12-15 폰세형 그립다] 시장 확인 뒤 계약할 수 없는 우리 제안은 거절 사유와 지금 요구를 대화·메일로 한 번 알린다 [FA협상검수]',()=>{
+  const {p,mk,n}=FA1215(true);
+  for(let i=1;i<=2;i++){const d=G.day+1;G.day=d;faDay(d);}
+  const L=n.log.filter(l=>String(l.t||'').startsWith('결론:'));
+  if(p.team==null){ok(L.length===1&&L[0].t.includes('거절')&&L[0].t.includes('지금 요구는'),'거절 결론이 없거나 중복: '+JSON.stringify(L));ok(G.mail.some(m=>JSON.stringify(m).includes('시장 확인 뒤 결론')),'결론 메일 없음');}
+  else ok(L.length>=1,'계약했는데 결론 로그 없음');});
+T('[카페 12-15 폰세형 그립다] 최종 답변 뒤 계약이 안 되면 그 자리에서 사유를 알리고, 주간 요구액 변화도 대화에 사유와 함께 남는다 [FA협상검수]',()=>{
+  const {p,mk,n}=FA1215(true);mk.final.state='keep';delete mk.final.answered;const d=G.day;const c0=__rngCalls();ok(faFinalSettle(p,d),'준비: 최종 처리');ok(__rngCalls()===c0,'메인 난수 호출 수 변경');
+  ok(mk.final.state==='failed'&&n.log.some(l=>String(l.t||'').startsWith('결론:')&&l.t.includes('거절')),'최종 답변 실패 사유 없음');
+  const S=faAskSnap();ok(S[p.id],'준비: 협상 중 선수 스냅샷');const a=p.ask.annual;p.ask.annual=a+50;faAskNote(S);
+  ok(n.log.some(l=>String(l.t||'').startsWith('요구 변경:')&&l.t.includes(money(a))&&l.t.includes(money(a+50))),'요구 변경 안내 없음');
+  const k=n.log.length;faAskNote(faAskSnap());ok(n.log.length===k,'변화 없는 주에 안내');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
