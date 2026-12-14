@@ -576,6 +576,7 @@
       "src/ui/players/72f_roster_editor.js",
       "src/ui/players/72k_editor_float.js",
       "src/ui/players/72l_editor_finder.js",
+      "src/ui/players/72m_editor_review.js",
       "src/ui/runtime/72_telemetry.js",
       "src/ui/players/73_team_build.js",
       "src/ui/matches/74_game_results.js",

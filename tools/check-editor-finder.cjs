@@ -25,18 +25,35 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+1)));
       };
       const click=(a,v)=>page.locator('[data-a="'+a+'"]'+(v==null?'':'[data-v="'+v+'"]')).first().click();
-      await page.keyboard.press('Control+Shift+e');
+      await shot('home');
+      if(width===390){
+        await page.tap('.bnav [data-a="menu"]');
+        await shot('menu');
+        assert.ok(await page.locator('.menu-quick .edr-lock-m').isVisible());
+        await page.tap('.menu-quick .edr-lock-m');
+      }else await page.click('.fm-r .edr-lock');
+      await shot('consent');
+      assert.equal(await page.locator('.menu-sheet').count(),0);
       await click('edrMenuAck');
+      assert.equal(await page.evaluate(()=>!!G.edited),false);
       await click('efClose');
-      await page.evaluate(()=>A.edrLock());
+      // Ctrl+Shift+E was reserved for the schedule before the editor shipped.
+      await page.keyboard.press('Shift+F2');
+      await click('efTools');
       await page.click('#edr-menu [data-a="edrFind"]');
       await click('efPin');
       await shot('find');
+      await page.fill('.ef-query input','zzz000notfound');
+      await click('efReset');
       await page.fill('.ef-query input','#'+info.id);
+      assert.equal(await page.locator('.ef-list [data-a="efPick"]').count(),1);
       assert.equal(await page.locator('.ef-list button').first().getAttribute('data-v'),'p:'+info.id);
       await page.fill('.ef-query input',info.name);
       await page.selectOption('.ef-query select',String(info.tid));
-      await click('efPick','p:'+info.id);
+      await page.focus('.ef-query input');
+      await page.keyboard.press('ArrowDown');
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.v),'p:'+info.id);
+      await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(()=>UI.edrPP.id),info.id);
       await shot('player');
       await click('ppTab','abil');
@@ -103,7 +120,8 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       assert.equal(await page.locator('#edr-pin,#edr-fl').count(),0);
       await page.evaluate(()=>{UI.tab='home';edrWindowSync(true);A.edrFind()});
       await click('efKind','recent');
-      assert.equal(await page.locator('.ef-list button,#edr-pin').count(),0);
+      // Empty list without actions → one reset action, still no old targets or pin.
+      assert.deepEqual(await page.locator('.ef-list button,#edr-pin').evaluateAll(bs=>bs.map(b=>b.dataset.a)),['efReset']);
       await page.keyboard.press('Escape');
       await page.evaluate(()=>{G.cfg.hard=true;A.edrFind()});
       assert.equal(await page.locator('#edr-menu').count(),0);

@@ -15,7 +15,7 @@ const edrFinder=(()=>{
     if(b)return;
     b=document.createElement('button');
     b.id='edr-pin'; b.className='btn primary'; b.dataset.a='edrFind';
-    b.title='편집 대상 찾기 (Ctrl+Shift+E) · 끌어서 이동'; b.textContent='✎ 편집';
+    b.title='편집 대상 찾기 (Shift+F2) · 끌어서 이동'; b.textContent='✎ 편집';
     let drag=null, moved=false;
     b.onpointerdown=e=>{
       if(e.button!==0||!e.isPrimary)return;
@@ -40,7 +40,7 @@ const edrFinder=(()=>{
   }
   function open(){
     if(!allowed())return;
-    if(UI.menu){ UI.menu=false; render(); }
+    if(UI.menu){ UI.menu=false; renderSheet(); }
     UI.edrMenu={at:Date.now(),finder:{kind:'all',team:'',q:'',ret:document.activeElement}};
     edrMenuDraw();
   }
@@ -51,34 +51,49 @@ const edrFinder=(()=>{
   }
   function index(){
     const rows=[], teams=new Map(G.teams.map(t=>[t.id,tfull(t)]));
-    function add(ref,name,team,info){
+    function add(ref,name,team,info,avatar,extra=''){
       const label=teams.get(team)||'소속 없음';
-      rows.push({ref,name,team,info,key:clean([name,initials(name),label,info,ref].join(' '))});
+      rows.push({ref,name,team,info,avatar,key:clean([name,initials(name),label,info,extra].join(' '))});
     }
-    for(const t of G.teams)add('c:'+t.id,teams.get(t.id),t.id,'구단 · 재정 · 시설');
+    for(const t of G.teams)add('c:'+t.id,teams.get(t.id),t.id,'선수단 · 재정 · 시설',null,tnick(t.id));
     for(const p of Object.values(G.players)){
       if(!p?.r||p.retired)continue;
-      add('p:'+p.id,p.name,p.team,[teams.get(p.team)||(p.prospect?'드래프트 대상':'소속 없음'),posLabel(p),p.age+'세','#'+p.id].join(' · '));
+      const label=teams.get(p.team)||(p.prospect?'드래프트 대상':'소속 없음');
+      const info=[label,posLabel(p),p.age+'세','#'+p.id].join(' · ');
+      add('p:'+p.id,p.name,p.team,info,p,[p.pos,p.role,p.isP?'투수':'타자'].join(' '));
     }
-    for(const r of patchStaffRows())add('s:'+r.club+':'+r.p.id,r.p.name,r.club,teams.get(r.club)+' · '+r.role);
+    for(const r of patchStaffRows()){
+      const face={persona:r.kind,pid:r.p.id,name:r.p.name,age:r.p.age,team:r.club};
+      add('s:'+r.club+':'+r.p.id,r.p.name,r.club,teams.get(r.club)+' · '+r.role,face,'스태프');
+    }
     const current=edrLockEnt(), own='c:'+G.user;
-    const rank=r=>r.ref===current?0:r.ref===own?1:2;
+    const rank=r=>r.ref===current?0:r.ref===own?1:r.team===G.user?2:3;
     return rows.sort((a,b)=>rank(a)-rank(b));
+  }
+  function resultButton(r){
+    const avatar=r.avatar?avImg(r.avatar):badge(r.team,28);
+    const tag=r.ref==='c:'+G.user?'우리 구단':kinds[r.ref[0]];
+    return `<button type="button" class="edr-dd-i" data-a="efPick" data-v="${esc(r.ref)}">
+      <span class="ef-portrait" aria-hidden="true">${avatar}</span>
+      <span class="ef-person"><b>${esc(r.name)}</b><span>${esc(r.info)}</span></span>
+      <span class="ef-tag">${tag}</span></button>`;
   }
   function results(F){
     const words=F.q.trim().toLowerCase().normalize('NFC').split(/\s+/);
     const list=F.kind==='recent'?recent.map(ref=>F.rows.find(r=>r.ref===ref)).filter(Boolean):F.rows;
     const hits=list.filter(r=>(F.team===''||String(r.team??'fa')===F.team)&&
-      (F.kind==='all'||F.kind==='recent'||F.kind===r.ref[0])&&words.every(w=>r.key.includes(w)));
+      (F.kind==='all'||F.kind==='recent'||F.kind===r.ref[0])&&
+      words.every(w=>/^#\d+$/.test(w)?r.ref==='p:'+w.slice(1):r.key.includes(w)));
     const query=clean(F.q);
     if(query){
-      const exact=r=>clean(r.name)===query||r.ref==='p:'+query.replace(/^#/,'');
+      const exact=r=>clean(r.name)===query||r.ref==='p:'+query;
       hits.sort((a,b)=>Number(exact(b))-Number(exact(a)));
     }
     const page=24, start=F.page*page;
     const box=host().querySelector('.ef-list');
-    box.innerHTML=hits.slice(start,start+page).map(r=>`<button class="edr-dd-i" data-a="efPick" data-v="${esc(r.ref)}"><b>${esc(r.name)}</b><span>${esc(r.info)}</span></button>`).join('')||
-      `<p>${F.kind==='recent'&&!recent.length?'검색에서 연 대상이 여기에 표시됩니다.':'조건에 맞는 대상이 없습니다.'}</p>`;
+    box.innerHTML=hits.slice(start,start+page).map(resultButton).join('')||
+      `<p>${F.kind==='recent'&&!recent.length?'검색에서 연 대상이 여기에 표시됩니다.':'조건에 맞는 대상이 없습니다.'}</p>
+      <button type="button" class="btn" data-a="efReset">전체 목록 보기</button>`;
     box.scrollTop=0;
     host().querySelector('.ef-pages').innerHTML=`<span role="status">${hits.length?start+1:0}–${Math.min(start+page,hits.length)} / ${hits.length}</span>
       <button class="btn" data-a="efPage" data-v="-1" ${start?'':'disabled'}>이전</button><button class="btn" data-a="efPage" data-v="1" ${start+page<hits.length?'':'disabled'}>다음</button>`;
@@ -88,11 +103,12 @@ const edrFinder=(()=>{
     el.style.cssText='';
     F.rows??=index(); F.page??=0;
     el.innerHTML=`<header class="ui-bar"><strong>편집 대상 찾기</strong>
-      <button class="btn" data-a="efPin" aria-pressed="${pinned}">${pinned?'고정 해제':'편집 버튼 고정'}</button>
+      <button class="btn" data-a="efTools" title="숨은 값 보기 · 일괄 편집 · 편집 기록">도구</button>
+      <button class="btn" data-a="efPin" aria-pressed="${pinned}" title="다른 화면에서도 편집 버튼을 표시합니다. 끌어서 옮길 수 있습니다.">${pinned?'고정 해제':'버튼 고정'}</button>
       <button class="btn" data-a="efClose" aria-label="닫기">×</button></header>
       <div class="ef-query"><input type="search" aria-label="편집 대상 검색" placeholder="이름, 초성, 포지션, #ID" value="${esc(F.q)}">
-      <select aria-label="소속 구단"><option value="">모든 구단</option>${G.teams.map(t=>`<option value="${t.id}">${esc(tfull(t))}</option>`).join('')}<option value="fa">소속 없음</option></select></div>
-      <nav class="subtabs" aria-label="대상 유형">${Object.entries(kinds).map(([k,l])=>`<button data-a="efKind" data-v="${k}" class="${k===F.kind?'on':''}">${l}</button>`).join('')}</nav>
+      <select aria-label="소속 구단"><option value="">모든 구단</option>${G.teams.map(t=>`<option value="${t.id}">${t.id===G.user?'우리 · ':''}${esc(tfull(t))}</option>`).join('')}<option value="fa">소속 없음</option></select></div>
+      <nav class="subtabs" aria-label="대상 유형">${Object.entries(kinds).map(([k,l])=>`<button data-a="efKind" data-v="${k}" class="${k===F.kind?'on':''}" aria-pressed="${k===F.kind}">${l}</button>`).join('')}</nav>
       <div class="ef-list"></div><footer class="ef-pages"></footer>`;
     const input=el.querySelector('input'), select=el.querySelector('select');
     select.value=F.team;
@@ -103,14 +119,17 @@ const edrFinder=(()=>{
       if(e.key==='Enter'){ e.preventDefault(); first?.click(); }
       if(e.key==='ArrowDown'){ e.preventDefault(); first?.focus(); }
     };
+    el.querySelector('.ef-list').onkeydown=e=>{
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+      const b=e.target.closest('button');
+      if(!b)return;
+      e.preventDefault(); e.stopPropagation();
+      const next=e.key==='ArrowDown'?b.nextElementSibling:b.previousElementSibling||input;
+      next?.focus();
+    };
     results(F);
     const focus=edrFlPhone()?el.querySelector('[data-a="efClose"]'):input;
     focus.focus({preventScroll:true});
-  }
-  function dirty(){
-    if(UI.edrPP&&(edtCount(UI.edrPP.pend)||UI.edrPP.arsChg))return true;
-    return [...document.querySelectorAll('#edr-fl [data-o],#edr-fl [data-patch-field],#edr-fl [data-rn]')]
-      .some(e=>e.type==='checkbox'?e.checked!==e.defaultChecked:e.value!==(e.dataset.o??e.defaultValue));
   }
   function preview(tid,k){
     const pend={};
@@ -140,16 +159,25 @@ const edrFinder=(()=>{
   }
   Object.assign(A,{
     edrFind:open,efClose:close,
-    efPin(){ pinned=!pinned; sync(false); edrMenuDraw(); },
+    efPin(){
+      const button=host()?.querySelector('[data-a="efPin"]');
+      if(!button||!state()||!allowed())return;
+      pinned=!pinned; sync(false);
+      button.textContent=pinned?'고정 해제':'버튼 고정';
+      button.setAttribute('aria-pressed',String(pinned));
+      if(pinned)toast('편집 버튼을 끌어 원하는 위치로 옮기세요.');
+    },
+    efReset(){ const F=state(); if(F){ Object.assign(F,{q:'',kind:'all',team:'',page:0}); edrMenuDraw(); } },
     efKind(k){ const F=state(); if(!F||!Object.hasOwn(kinds,k))return;
       F.kind=k; F.page=0;
-      for(const b of host().querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.v===k);
+      for(const b of host().querySelectorAll('nav button')){
+        b.classList.toggle('on',b.dataset.v===k);
+        b.setAttribute('aria-pressed',String(b.dataset.v===k));
+      }
       results(F); },
     efPage(v){ const F=state(); if(F){ F.page+=Number(v); results(F); } },
     efPick(ref){
       const F=state(); if(!F||!allowed()||!edrAcked()||!F.rows.some(r=>r.ref===ref))return;
-      if(dirty()&&!confirm('적용하지 않은 변경을 버리고 다른 대상을 열까요?'))return;
-      close();
       if(edrEntOpen(ref))recent=[ref,...recent.filter(r=>r!==ref)].slice(0,12);
     },
     efAll(v){
@@ -159,7 +187,7 @@ const edrFinder=(()=>{
     },
     efPreview(k){
       const F=UI.edrFl; if(F?.k!=='club'||!allowed()||!edrAcked()||!Object.hasOwn(presets,k))return;
-      if(dirty()){ toast('구단 변경을 먼저 적용해 주세요.'); return; }
+      if(edrDraftDirty()){ toast('구단 변경을 먼저 적용해 주세요.'); return; }
       const pend=preview(F.tid,k);
       F.msg=''; F.batch={k,pend,before:snapshot(pend),day:G.day,year:G.year}; flDraw();
     },
@@ -174,14 +202,14 @@ const edrFinder=(()=>{
       }
       const label=tnick(F.tid)+' '+presets[op.k][0];
       const pend=Object.fromEntries(ids.map(id=>[id,op.pend[id]]));
-      const r=edrWithUndo(label,ids,[],()=>edtApply(F.tid,pend));
+      const r=edrWithUndo(label,ids,[],()=>edtApply(F.tid,pend),{keys:['patchEdits']});
       flSay(r,label+' · '+ids.length+'명에게 적용했습니다.');
     }
   });
   if(typeof window!=='undefined')window.addEventListener('keydown',e=>{
     if(e.isComposing||e.repeat)return;
     if(state()&&e.key==='Escape'){ e.stopPropagation(); e.preventDefault(); close(); return; }
-    if((e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.code==='KeyE'&&allowed()){
+    if(!e.ctrlKey&&!e.metaKey&&e.shiftKey&&!e.altKey&&e.key==='F2'&&allowed()){
       e.preventDefault(); e.stopPropagation(); if(state())close(); else open();
     }
   },true);

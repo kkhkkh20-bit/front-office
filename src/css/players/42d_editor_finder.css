@@ -22,3 +22,37 @@
 .ef-diff b{margin-left:auto;white-space:nowrap}
 .ef-diff label:has(input:not(:checked)){opacity:.65}
 @media(max-width:700px){#edr-fl .ef-diff label{min-height:var(--h-touch)}}
+/* In-game entry and the session palette share the frame and current club skin. */
+#app .fm-r>.edr-lock{gap:var(--space-1);font-size:var(--fs-ctl);flex:none}
+#app .fm-r>.edr-lock .ico{width:var(--h-icon);height:var(--h-icon)}
+#app .fm-r>.edr-lock.shut{opacity:.6;cursor:help}
+.ef-panel .ui-bar{flex:none}
+.ef-panel nav.subtabs .on{background:var(--fr-open,#354458);color:var(--ink)}
+.ef-panel .ef-list .edr-dd-i{display:grid;align-items:center;grid-template-columns:var(--h-bar) minmax(0,1fr) auto;gap:var(--space-2);padding:var(--space-2) var(--space-1);min-height:var(--h-touch)}
+.ef-portrait{display:grid;place-items:center}
+.ef-portrait>:is(img,.av){width:var(--h-bar);height:var(--h-bar);object-fit:cover}
+.ef-person{display:grid;gap:var(--space-1);min-width:0}
+.ef-person b{color:var(--ink);font-size:var(--fs-body)}
+.ef-tag{background:var(--panel2);border-radius:var(--r-sm);padding:var(--space-1) var(--space-2)}
+.ef-panel .ef-query input::placeholder{color:var(--muted)}
+.ef-panel .ef-pages{flex:none}
+#edr-menu:has(.edr-dd-ack){color:var(--ink)}
+#edr-menu .edr-dd-ack p{line-height:1.6}
+#edr-menu .edr-dd-ack p b{color:var(--warn)}
+@media(max-width:1240px){#app .fm-r>.edr-lock span{display:none}}
+@media(max-width:360px){
+  .ef-panel .ui-bar strong{flex-basis:100%}
+  .ef-panel .ui-bar [data-a="efClose"]{margin-inline-start:auto}
+  .ef-query{grid-template-columns:minmax(0,1fr)}
+}
+#edr-pp .pp-hint{display:flex;align-items:center;gap:var(--space-2)}
+#edr-pp .pp-hint span{flex:1;min-width:0;overflow-wrap:anywhere}
+#edr-pp .pp-hint button[hidden]{display:none}
+#edr-pp .pp-review .pp-row span{min-width:0;overflow-wrap:anywhere}
+#edr-pp .pp-review .pp-row b{display:block;margin-bottom:var(--space-1)}
+#edr-pp .pp-review .pp-row .bad{display:block}
+#edr-pp .pp-review .pp-row button{flex:none}
+.edr-fw .pp-f{flex:none;flex-wrap:wrap}
+.edr-fw .pp-f .btn:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:55%}
+.edr-fw :is(.pp-err,.pp-msg){max-height:12dvh;overflow:auto;margin:var(--space-1) 0;overflow-wrap:anywhere}
+.edr-fw .pp-h h2{overflow-wrap:anywhere}
