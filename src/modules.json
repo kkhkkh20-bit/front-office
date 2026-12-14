@@ -357,6 +357,7 @@
       "src/ui/assets/00t_badges_ov_data.js",
       "src/ui/assets/00u_badges_school_data.js",
       "src/ui/assets/00c_match_stadium_data.js",
+      "src/ui/shell/01_skin.js",
       "src/ui/shell/01_layout.js",
       "src/ui/shell/01a_background.js",
       "src/ui/shell/01b_fm_shell.js",

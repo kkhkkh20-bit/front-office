@@ -238,7 +238,14 @@ function inspectFrame([route,variant]){
     // 12-13 review: replace 22px rows with a 32px minimum. Allow wrapped
     // names on very small screens. Long rows must never compress the portrait.
     for(const tr of all('table.rt-slot tbody tr.click')){
-      check(tr.offsetHeight===32||(!pc&&tr.offsetHeight>32&&one('.rt-player-name',tr).offsetHeight>18),'roster row '+tr.offsetHeight);
+      // 32px single line → phone default combines identity and age in a 44px row.
+      if(tr.closest('.rt-phone')){
+        check(!pc&&tr.offsetHeight>=44,'phone roster target '+tr.offsetHeight);
+        const bio=one('.rt-bio',tr),meta=one('.rt-info',tr);
+        check(meta.innerText.includes('세')&&meta.children.length===2&&box(meta).top>=box(one('.rt-player-name',tr)).bottom-1,'two-line identity');
+        check(bio.scrollWidth<=bio.clientWidth+1&&box(meta).bottom<=box(tr).bottom,'identity clipped');
+        check(all('.stc',tr).every(el=>box(el).bottom<=box(tr).bottom&&box(el).top>=box(tr).top),'status overflow');
+      }else check(tr.offsetHeight===32||(!pc&&tr.offsetHeight>32&&one('.rt-player-name',tr).offsetHeight>18),'roster row '+tr.offsetHeight);
       const portrait=box(one('.rtc-name .av',tr)), rowBox=box(tr);
       check(portrait.height===24&&portrait.top>=rowBox.top+3&&portrait.bottom<=rowBox.bottom-3,'portrait clearance');
       const fatigue=all('.p-state-fat',tr)[0];

@@ -61,7 +61,7 @@ function tryRun(){ const T=tryCur(); if(!T||T.ran)return; T.ran=G.day; T.ids=T.i
 function trySd(p,tid){ const T=G.tryout, k=tryKindOf(p); let sd={vet:3.5,indie:6.5,ud:6,ovs:6.5}[k]||6;
   let f; if(tid===G.user){ const sk=(G.scouts||[]).reduce((a,s)=>Math.max(a,s.skill||0),0); f=SCOUT_SD[clamp(sk,0,5)]/SCOUT_SD[3]; } else f=((team(tid)||{}).scoutSd||6)/SCOUT_SD[3];
   sd*=clamp(f,.7,1.6); if(T&&T.att&&T.att[tid])sd*=.55; if(!(T&&T.ran))sd*=1.2; return sd; }
-function tryEst(p,tid){ const sd=trySd(p,tid), y=(G.tryout&&G.tryout.y)||G.year; const cur=ovr(p)+hn('tryc'+tid+':'+y,p.id)*sd*.6, pot=Math.max(cur,p.pot+hn('tryp'+tid+':'+y,p.id)*sd);
+function tryEst(p,tid){ const sd=trySd(p,tid), y=(G.tryout&&G.tryout.y)||G.year; const cur=ovr(p)+hn('tryc'+tid+':'+y,p.id)*sd*.6, hp=tid===G.user?hidPen(p,null):0, pot0=Math.max(cur,p.pot-hp+hn('tryp'+tid+':'+y,p.id)*sd), pot=ageNew()?Math.min(pot0,Math.max(cur,potAgeCap(p,Math.round(ovr(p))))):pot0; /* cafe 12-13 pot-est: a 29-30-year-old with a high unrealised ceiling showed 5 stars here; same center/age rule as the scout (potCtr), for every club. AI clubs know true potential (G.aiTruth), our list misses unrevealed hidden talent like our scouts */
   const cw=curBand(cur) /* owner 12-12: shared band table (was a tryout-only 4-step table) */, g=pot-cur, pw=p.age<=25&&g>=10?'크게 클 여지':g>=5?'조금 더 클 여지':'지금이 거의 완성';
   return {cur,pot,sd,cw,pw,conf:sdConf(sd)}; }
 const tryVal=(e,p)=>e.cur*.55+e.pot*.45-Math.max(0,p.age-27)*1.2;

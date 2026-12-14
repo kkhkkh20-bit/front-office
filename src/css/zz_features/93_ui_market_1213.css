@@ -407,3 +407,101 @@
    #app .trade-workspace .bk-act>.bkw:has(select+select) select{width:100%!important;min-width:0!important}
  }
 }
+
+/* The phone negotiation desk uses the workspace body as its only scroll
+   owner. Keep the basket reachable even on a short phone with large type. */
+#app .trade-phone-desk :is(.trade-phone-flow,.trade-pick-set,.trade-pool-options,.trws,.tpool-head,.trw,.mr-p){min-width:0}
+#app .trade-phone-desk .trade-basket{
+ position:static;margin:0;min-width:0;display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap;
+ padding:var(--space-1) var(--space-2);border:0;border-radius:0;color:var(--muted);font-size:var(--fs-ctl);
+}
+#app .trade-phone-desk .trade-basket>b{display:flex;align-items:center;gap:var(--space-1);min-width:0;overflow-wrap:anywhere}
+#app .trade-phone-desk .trade-basket b{color:var(--ink);font-size:var(--fs-body)}
+#app .trade-phone-desk .trade-basket .btn{margin-inline-start:auto}
+#app .trade-phone-desk .trade-basket>span{margin-left:auto}
+#app .trade-phone-desk .trade-phone-flow{padding:0 var(--space-2) var(--space-1)}
+#app .trade-phone-desk .trade-draft-heading{
+ display:flex;align-items:center;gap:var(--space-1);margin:var(--space-1) 0;flex-wrap:wrap;justify-content:start;
+}
+#app .trade-phone-desk .trade-draft-heading .btn{margin-inline-start:auto;flex:none}
+#app .trade-phone-desk .trade-partner{
+ display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--space-1);margin:var(--space-1) 0;
+}
+#app .trade-phone-desk .trade-partner>.btn{align-self:center}
+#app .trade-phone-desk .tpool-head{gap:var(--space-1);padding:var(--space-1) 0;background:var(--panel);z-index:2}
+#app .trade-phone-desk .tpool-pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}
+#app .trade-phone-desk .tpool-pick button{min-width:0;--ctl-pad:var(--space-1)}
+#app .trade-phone-desk .trade-pool-options{display:grid;grid-template-columns:1.12fr .78fr 1.10fr;gap:var(--space-1);margin:0}
+#app .trade-phone-desk .trade-pool-options select:only-child{grid-column:1/-1}
+#app .trade-phone-desk :is(.trade-pool-options,.trade-partner) select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+#app .trade-phone-desk .trade-pick-set .trw-h,
+#app .trade-phone-desk .trade-pick-set .trw{grid-template-columns:minmax(0,1fr) auto var(--h-touch);gap:var(--space-1)}
+#app .trade-phone-desk .trade-pick-set .trw-b{width:100%;--ctl-pad:var(--space-1)}
+#app .trade-phone-desk .trw-r{justify-self:end;flex-direction:column;gap:var(--space-1)}
+#app .trade-phone-desk .trw-h{align-items:center}
+#app .trade-phone-desk .trw.on{background:var(--fr-open)}
+#app .trade-phone-desk .trw .mr-p :is(span,b,i){max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;word-break:keep-all}
+#app .trade-phone-desk .trw .mr-p .trh{white-space:normal}
+#app .trade-phone-desk .trw .mr-p .trh-t{margin:0;white-space:normal}
+#app .trade-phone-desk .tboard{margin:0;min-width:0}
+@media(max-height:499px){#app .trade-phone-desk .tpool-head{position:static}}
+@layer frame{
+ #app main.content .trade-workspace .trade-phone-desk{padding:0!important;gap:0!important}
+ #app .trade-phone-desk .trade-draft-heading>.btn{width:auto!important}
+ #app .trade-phone-desk .trade-pick-set :is(.trw,.trw-h){padding-inline:0!important}
+ #app .trade-phone-desk .trw .trw-r .ptier{padding:0!important;border:0!important;background:none!important}
+ #app .trade-phone-desk .trw .trw-r :is(.pst,.pst-fill){font-size:var(--fs-ctl)!important}
+ #app .trade-phone-desk .trade-pick-set .trw-b{padding-inline:0!important}
+ #app .trade-phone-desk .trade-pick-set .trw .mr-p{padding:var(--space-1) 0!important}
+}
+
+
+/* Portrait FA comparison. The parent workspace scrolls vertically. Only the
+   optional detailed table pans sideways. Let real names and warnings wrap. */
+#app .fa-phone-market .market-tools{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-1)}
+#app .fa-phone-market .market-tools .fbar{margin-left:auto}
+#app .faroom>.ui-bar{justify-content:space-between}
+#app .fa-phone-list.m4-w{min-width:0;overflow:visible}
+#app .fa-phone-list table.mkt4:not(#_){
+ table-layout:fixed;width:100%;min-width:0;max-width:100%;margin:0;
+}
+#app .fa-phone-list table.mkt4:not(#_) :is(th,td){
+ height:auto;padding:var(--space-1) 0;white-space:normal;text-align:center;line-height:1.35;overflow-wrap:anywhere;
+}
+#app .fa-phone-list table.mkt4:not(#_) :is(th,td):first-child{text-align:left}
+#app .fa-phone-list table.mkt4:not(#_) :is(th,td):last-child:not(.m4-empty){width:var(--h-touch)}
+#app .fa-phone-list table.mkt4:not(#_) .fa-rank{width:var(--h-bar)}
+#app .fa-phone-list table.mkt4:not(#_) .fa-terms{width:calc(7 * var(--fs-body) + var(--space-2));font-size:var(--fs-body)}
+#app .fa-phone-list table.mkt4:not(#_) thead th{background:var(--sf0);font-size:var(--fs-ctl)}
+#app .fa-phone-list .fa-person{
+ display:flex;align-items:center;gap:var(--space-1);min-width:0;min-height:var(--h-touch);width:100%;
+ background:none;border:0;margin:0;padding:0;text-align:left;font:400 var(--fs-ctl)/1.5 var(--f-ui);color:var(--muted);
+ white-space:normal;word-break:keep-all;overflow-wrap:anywhere;
+}
+#app .fa-person>.av{width:var(--face-sm);height:var(--face-sm);flex:none;border-radius:var(--r-sm);margin:0}
+#app .fa-person>span{min-width:0}
+#app .fa-person b{display:block;font-size:var(--fs-body);font-weight:650;color:var(--ink)}
+#app .fa-phone-list .fa-grade{position:relative;margin:0;width:var(--h-ctl);min-height:var(--h-ctl)}
+#app .fa-phone-list .fa-grade-label{position:absolute;clip-path:inset(50%);white-space:nowrap;max-width:var(--hairline);overflow:hidden}
+#app .fa-flags{display:flex;gap:var(--space-1);flex-wrap:wrap;align-items:center;font-size:var(--fs-ctl);margin-left:var(--space-1)}
+#app .fa-skill{display:flex;align-items:center;gap:var(--space-1);justify-content:center}
+#app .fa-skill :is(.pst,.pst-fill){font-size:var(--fs-ctl)}
+#app .fa-ask{display:block;font-variant-numeric:tabular-nums;word-break:keep-all;font-size:var(--fs-ctl);color:var(--muted)}
+#app .fa-ask>b{color:var(--ink);font-size:var(--fs-body);font-weight:550}
+#app .fa-phone-list td>.btn{width:100%;--ctl-pad:var(--space-1)}
+@layer frame{
+ #app main.content .fa-phone-market.card{padding:var(--space-1)!important;position:relative;overflow:visible!important}
+ #app main.content .fa-phone-market .fa-phone-list.m4-w{overflow:visible!important}
+ #app main.content .ws-stack[data-ws-fixed]>.ws-stack-head{flex:none}
+ #app .fa-phone-market .market-tools{margin:0!important;padding:var(--space-1)!important}
+ @media(max-width:359px){
+  #app .fa-phone-market .market-tools{column-gap:var(--space-1)!important}
+  #app .fa-phone-market .market-tools .fbar .fbar-b{min-width:var(--h-touch)!important}
+  #app .fa-phone-market .market-tools :is(.fbar-b,[data-a=faPhoneView]){padding-inline:var(--space-1)!important}
+ }
+ #app .fa-phone-list .fa-terms .pst,#app .fa-phone-list .fa-terms .pst-fill{font-size:var(--fs-ctl)!important}
+ #app .fa-phone-list button.fa-person{white-space:normal!important;overflow-wrap:anywhere}
+ #app .fa-phone-list .fa-terms .rc{font-size:var(--fs-body)!important}
+ #app .fa-phone-list table.mkt4 thead th.fa-terms{font-size:var(--fs-ctl)!important}
+ #app .fa-phone-list table.mkt4 tr.sel td{background:var(--fr-open)!important}
+}

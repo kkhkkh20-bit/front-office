@@ -35,6 +35,27 @@
  --bg:#0b1320;--panel:#141f30;--panel2:#182539;--head:#1e2f47;--line:var(--fr-line);--line2:var(--fr-line2);
  --ink:#eef4fc;--muted:#adbed5;--dim:#91a8c4;--go:#255fcc;--go-hi:#2c6ace;
 }
+/* Runtime colour slots affect the two configurable skins only. */
+:root:is([data-fo-skin=team],[data-fo-skin=custom]){
+ --bg:var(--fo-paint-bg);--panel:var(--fo-paint-panel);--panel2:var(--fo-paint-panel2);--head:var(--fo-paint-head);
+ --fr-top:var(--fo-paint-fr-head);--fr-head:var(--fo-paint-fr-head);--fr-open:var(--fo-paint-fr-open);--fr-chip:var(--fo-paint-fr-chip);--fr-hover:var(--fo-paint-fr-hover);
+ --fr-line:var(--fo-paint-fr-line);--fr-line2:var(--fo-paint-fr-line2);
+ --sf0:var(--fo-paint-sf0);--sf1:var(--fo-paint-sf1);--sf2:var(--fo-paint-sf2);
+ --go:var(--fo-paint-go);--go-hi:var(--fo-paint-go-hi);--go-ink:var(--fo-paint-go-ink);
+ --acc-btn:var(--fo-paint-acc-btn);--acc-btn-hi:var(--fo-paint-acc-btn-hi);--focus:var(--fo-paint-focus);
+ --ink:#f0f3f8;--muted:#b6c1cf;--dim:#9aaabd;
+}
+/* The team skin keeps the old dark navigation surfaces. Its title bar
+   and selected controls follow the club. Custom colours still cover all bars. */
+:root[data-fo-skin=team] :is(.fm2,.fm-sub,nav.subtabs){--fr-head:#1a232c}
+:root[data-fo-skin=team] aside.fmside{--fr-head:#0b1116}
+:root[data-fo-skin=team] nav.bnav{--fr-head:#0a0f13}
+.fo-skin[data-v=team]{
+ --bg:var(--fo-team-bg);--panel2:var(--fo-team-panel2);--go:var(--fo-team-go);--go-ink:var(--fo-team-go-ink);
+}
+.fo-skin[data-v=custom]{
+ --bg:var(--fo-custom-bg);--panel2:var(--fo-custom-panel2);--go:var(--fo-custom-go);--go-ink:var(--fo-custom-go-ink);
+}
 :root[data-fo-skin=charcoal],.fo-skin[data-v=charcoal]{
  --fr-head:#14171b;--fr-open:#303a45;--fr-chip:#485869;--fr-hover:#2a333d;
  --fr-line:#2b333b;--fr-line2:#424e5a;--sf0:#15191d;--sf1:#2b343e;--sf2:#3a4957;
@@ -82,6 +103,14 @@
 :is(#app,#sheet) .ui-bar>.ui-tools{margin-inline-start:auto}
 :is(#app,#sheet) .ui-scroll{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 :is(#app,#sheet) :is(.ui-scroll,.ws-scroll,.sf-tw,.tw,.ibx-list){scrollbar-color:var(--fr-chip) transparent}
+/* Native horizontal panning still owns the whole table. On iOS contain
+   allows rubber-banding past column one. Suppress that edge effect on the
+   scroll owner only. Leave vertical hand-off, zoom and tab swipes alone. */
+@media(max-width:1099px),(pointer:coarse){
+ :is(#app,#sheet) :is(main.ws-frame,.card,.ws-panel,.sheet-body) :is(.tw,.sat-tw,.fdt-w,.m4-w,.stx-scroll,[data-tw-scroll],.ws-scroll:has(> .tw,> table)){
+   overscroll-behavior-x:none;
+ }
+}
 :is(#app,#sheet) :is(.card,.ws-panel,.hw-panel,.fx-p) :is(h2.sec,h3){letter-spacing:-.015em}
 :is(#app,#sheet) :is(.num,table,.rc,.chipn,.pf-score){font-variant-numeric:tabular-nums}
 
@@ -106,15 +135,23 @@
  :is(#app,#sheet,#cfm) .btn.danger{color:var(--bad)!important;background:var(--danger-bg)!important}
  :is(#app,#sheet,#cfm) .btn.danger:not(:disabled):hover{color:#fff!important;background:var(--pos-c)!important}
  :is(#app,#sheet,#cfm) .btn.primary{color:var(--go-ink)!important;background:var(--go)!important}
+ :root:is([data-fo-skin=team],[data-fo-skin=custom]) :is(#app,#sheet,#cfm) :is(.btn.primary,.goset .continue,.goset .advdrop):not(:disabled){
+   box-shadow:inset 0 0 0 1px var(--fo-paint-go-edge)!important;
+ }
  #app .goset :is(.continue,.advdrop):not(:disabled),#app .goset .continue .cl :is(b,i){color:var(--go-ink)!important}
- :root[data-fo-skin=gold] #app .goset .continue .cl i{opacity:1!important}
- :root:is([data-fo-skin=gold],[data-fo-skin=burgundy]) #app :is(.fmside,.subtabs,.bnav) button.on{color:var(--focus)!important}
+ :root:is([data-fo-skin=gold],[data-fo-skin=team],[data-fo-skin=custom]) #app .goset .continue .cl i{opacity:1!important}
+ :root:is([data-fo-skin=gold],[data-fo-skin=burgundy],[data-fo-skin=team],[data-fo-skin=custom]) #app :is(.fmside,.subtabs,.bnav) button.on{color:var(--focus)!important}
  :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.pgr button,.seg>button,.ibx-q,.ibx-opt,.sec-row2>button,.stx-other>button,.ui-ctl):is(.on,[aria-pressed=true],[aria-selected=true]):not(.primary,.danger){
    background:var(--fr-chip)!important;color:#fff!important;
  }
  :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.pgr button,.chips button,.seg>button,.ibx-q,.ibx-opt,.ui-ctl):disabled{opacity:.55;cursor:default}
  :is(#app,#sheet,#cfm) :is(.btn,.tc-i,.chips button,.seg>button,.ui-ctl):is(:has(> :is(div,p,br,ul,table,small)),.ui-multi){
    line-height:1.4!important;height:auto!important;white-space:normal!important;overflow-wrap:anywhere;
+ }
+ /* Native selects reserve their own arrow. A second arrow-width inset
+    clips the last Korean character even with room to the right. */
+ :is(#app,#sheet,#cfm) select[data-list-action]:not([multiple]){
+   padding-inline:var(--space-2) var(--space-1)!important;
  }
  :is(#app,#sheet,#cfm) select:not([multiple]){
    box-sizing:border-box;height:var(--h-ctl)!important;min-height:var(--h-ctl)!important;
@@ -192,8 +229,8 @@
  #app nav.subtabs button:hover{background:var(--fr-hover)!important;color:var(--ink)!important}
  #app nav.subtabs button.on{background:var(--fr-open)!important;color:#fff!important;font-weight:700!important}
  #app nav.subtabs button::after,#app .fm2::after,#app .fm-sub::after{content:none!important}
- /* The club crest, kit and content keep their colours on a neutral navigation surface. */
- #app :is(.fmtop,.top,.top .tbar){background:var(--panel)!important;box-shadow:none!important}
+ /* Keep the title colour independent from the dark navigation in team mode. */
+ #app :is(.fmtop,.top,.top .tbar){background:var(--fr-top,var(--panel))!important;box-shadow:none!important}
  /* Header utilities and primary actions draw from the active skin. */
  #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp){
    border:0!important;border-radius:var(--r)!important;background:var(--utility-bg)!important;color:var(--utility-ink)!important;
@@ -304,11 +341,22 @@
 .menu-sheet .menu-quick .menu-q{box-shadow:none!important}
 .menu-sheet .menu-quick .menu-q.on{background:var(--fr-open)!important;color:#fff!important}
 .menu-sheet .menu-sec{padding:0!important;border-radius:var(--r)!important}
-.menu-sheet .menu-sec .menu-h:not(#_){height:var(--h-bar)!important;font-size:var(--fs-title)!important;font-weight:700;padding:0 12px!important;background:var(--panel2,#1d2630)!important;width:100%;justify-content:flex-start;border-bottom:1px solid var(--fr-line)!important}
-.menu-sheet .menu-subs{display:flex!important;flex-direction:column!important;gap:0!important;padding:0!important}
-.menu-sheet .menu-subs>button:not(#_){display:flex!important;align-items:center;width:100%;height:var(--h-touch)!important;min-height:var(--h-touch)!important;padding:0 12px!important;border:0!important;border-top:1px solid var(--fr-line)!important;border-radius:0!important;background:none!important;color:var(--ink,#e6edf3)!important;font-size:var(--fs-body)!important;text-align:left;justify-content:flex-start}
+.menu-sheet .menu-sec .menu-h:not(#_){height:var(--menu-row,var(--h-bar))!important;font-size:var(--fs-title)!important;font-weight:700;padding:0 12px!important;background:var(--panel2,#1d2630)!important;width:100%;justify-content:flex-start;border-bottom:1px solid var(--fr-line)!important}
+.menu-sheet .menu-subs{display:grid!important;grid-template-columns:minmax(0,1fr);gap:0!important;padding:0!important}
+.menu-sheet .menu-subs>button:not(#_){display:flex!important;align-items:center;width:100%;min-width:0;min-height:var(--h-touch)!important;padding:var(--space-1) var(--space-2)!important;overflow-wrap:anywhere;word-break:keep-all;white-space:normal;border:0!important;border-top:1px solid var(--fr-line)!important;border-radius:0!important;background:none!important;color:var(--ink,#e6edf3)!important;font-size:var(--fs-body)!important;text-align:left;justify-content:flex-start}
 .menu-sheet .menu-subs>button:first-child:not(#_){border-top:0!important}
 .menu-sheet .menu-subs>button.on:not(#_){background:var(--fr-open)!important;color:#fff!important}
+@media(max-width:699px){
+ .menu-sheet .menu-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-1);margin-block-end:var(--space-2)}
+ .menu-sheet .menu-quick .menu-q{min-height:var(--h-touch);padding:var(--space-1);flex-direction:row;gap:var(--space-1);font-size:var(--fs-ctl)}
+ .menu-sheet .menu-quick .menu-q .ico{width:var(--h-icon);height:var(--h-icon);flex:none}
+ .menu-sheet{--menu-row:var(--h-touch)}
+ .menu-sheet .menu-subs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .menu-sheet .menu-subs>button:nth-child(2):not(#_){border-top:0!important}
+ .menu-sheet .menu-subs>button:nth-child(even):not(#_){border-inline-start:1px solid var(--fr-line)!important}
+ .menu-sheet .menu-subs>button:last-child:nth-child(odd){grid-column:1/-1}
+ .menu-sheet .menu-subs .sdot{flex:none}
+}
 @media (min-width:700px){.menu-sheet .menu-subs>button:not(#_){height:var(--h-bar)!important;min-height:var(--h-bar)!important}}
 
 /* No coloured accent bars anywhere: selected/"mine" markers become a lighter neutral fill. */
@@ -588,18 +636,34 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
   #app .top .tbar>.hbud .bud-alert>b{font-size:inherit}
 }
 
-/* The buttons are always equal in size. Each has a labeled sample of the
+/* Each row has equal controls. Each has a labeled sample of the
    toolbar actions and state marks. The selected check also works in grayscale. */
 :is(#app,#sheet) .fo-skin-card.card{padding:0;overflow:visible;min-width:0;gap:0}
 :is(#app,#sheet) .fo-skin-card>.ui-bar{justify-content:space-between;gap:var(--space-1);margin:0}
 :is(#app,#sheet) .fo-skin-note{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
-.fo-skins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
+.fo-skins{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
+.fo-skins .fo-skin{grid-column:span 2}
+.fo-skins .fo-skin:is([data-v=team],[data-v=custom]){grid-column:span 5}
+.fo-custom-fields:not([hidden]){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 var(--space-2) var(--space-2);gap:var(--space-2);
+}
+.fo-custom-fields>.row,.fo-custom-wall{grid-column:1/-1;margin:0;line-height:1.5;font-size:var(--fs-ctl);color:var(--muted)}
+.fo-custom-fields .row>span{flex:1;min-width:9em}
+:root:not([data-fo-bg]) .fo-custom-wall{display:none}
+.fo-skin-field,.fo-skin-field label{display:flex;align-items:center;gap:var(--space-1);min-width:0;flex-wrap:wrap}
+.fo-skin-field label{flex:1;min-width:5em;font-size:var(--fs-body);white-space:nowrap}
+.fo-skin-field input{box-sizing:border-box;min-width:0;height:var(--h-compact-touch);border:1px solid var(--fr-line2);border-radius:var(--r);background:var(--sf0)}
+.fo-skin-field input[type=color]{cursor:pointer;padding:0 var(--space-1);flex:1;width:var(--h-compact-touch)}
+.fo-skin-field input[type=text]{width:9ch;flex:1 0 9ch;text-align:center;font:normal var(--fs-body)/1.5 monospace;color:var(--ink);padding:0}
+.fo-skin-field input:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+
 :is(#app,#sheet) .fo-skins .fo-skin{
  display:grid;grid-template-rows:auto auto;gap:var(--space-1);text-align:center;min-width:0;
  border:0;min-height:var(--h-touch);padding:var(--space-1) 2px;cursor:pointer;border-radius:var(--r);
  font:600 var(--fs-ctl)/1.5 var(--f-ui);background:var(--panel2);color:var(--ink);white-space:nowrap;
 }
 .fo-skin .fo-skin-name{min-width:0}
+.fo-skin-demo>.badge{flex:none}
 .fo-skin .fo-skin-demo{
  display:flex;align-items:center;justify-content:space-evenly;gap:2px;min-width:0;
  padding:var(--space-1) 0;background:var(--bg);border-radius:var(--r-sm);pointer-events:none;
@@ -634,7 +698,15 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app .spt td.sp-s b,#app .spt td.sp-n{white-space:nowrap}
 #app .spt td .spd{display:inline-block;margin:0 0 0 var(--sp-1,4px)}#app .spt td .spd[open]{display:block}
 #app .spt td{padding-top:var(--sp-1,4px);padding-bottom:var(--sp-1,4px)}
-@media (min-width:700px){#app .ws-panels:has(.spt){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+@media (min-width:700px){
+ #app .ws-panels:has(.spt):not(.ws-stack){flex:0 1 auto}
+ #app .ws-panels:has(.spt):has(.spo-side){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ #app .ws-panels:has(.spt):not(.ws-stack)>.ws-panel{align-self:start;max-height:100%}
+ #app .ws-panels:has(.spt):not(.ws-stack)>.ws-panel>.ws-scroll{flex:0 1 auto}
+}
+#app .spo-l{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+#app .spo{container-type:inline-size;min-width:0;overflow-wrap:anywhere}
+@container (max-width:270px){#app .spo-n{grid-template-columns:1fr 1fr}}
 #app .spt td.num,#app .spt td.sp-e,#app .spt td .lnk{white-space:nowrap}
 /* Keep the title slot surface and the other-actions menu usable at either width. */
 .save-slot{position:relative;overflow-wrap:anywhere}

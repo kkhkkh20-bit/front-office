@@ -52,7 +52,7 @@ function aiProtect(tid,n){ const t=team(tid); const V=new Map(compPool(tid).map(
    behind paid veterans. Protection decides who stays for years: the club knows its own players (true ovr/pot), counts most of a young player's
    upside, and a young starting pitcher (the scarcest piece) gets a premium. Salary barely matters (the taker inherits the deal). Same rule for every
    club, also the staff's recommended list for the user; no RNG */
-function protVal(t,p){ const ps=pvShift(p), o=ovr(p)+ps, pt=(p.pot||0)+ps; const yw=p.age<=23?.8:p.age<=25?.7:p.age<=27?.45:p.age<=29?.15:0;
+function protVal(t,p){ const ps=pvShift(p), o=ovr(p)+ps, pt=potAI(p)+ps; const yw=p.age<=23?.8:p.age<=25?.7:p.age<=27?.45:p.age<=29?.15:0;
   let eff=o+Math.max(0,pt-o)*yw; if(p.age>=32)eff-=(p.age-31)*1.3; if(p.isP&&p.age<=27&&isSPr(p))eff+=3;
   let v=Math.pow(Math.max(0,eff-36),1.7)/10-(p.sal||0)/100*.08; if(t&&t.mode==='rebuild'&&p.age>=30)v*=.8; if(t&&t.mode==='contend'&&p.age>=29)v*=1.05; return v; }
 /* 우리 구단의 일회성 현금 지출·수입은 결산 장부(G.spend)에 올려 예산 여유와 결산에 함께 반영한다 */

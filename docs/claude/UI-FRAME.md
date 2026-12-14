@@ -1,4 +1,4 @@
-# Front Office UI standard · 2026-12-13
+# Front Office UI standard · 2026-12-14
 
 Use this guide when adding a feature, including screens contributed by a different session. The current owner review supersedes the early screenshots and the 22px roster target in the original handoff. The [visual review](ui-review-1213/index.html) opens on the roster. Move to the injury page to compare positions.
 
@@ -18,9 +18,13 @@ Use this guide when adding a feature, including screens contributed by a differe
 
 - Give a destination one visible way in per navigation level. On PC the sidebar owns 소식함 and its unread count. Keep F4 and the broadcast shortcut when the sidebar is absent. The bottom bar serves phones.
 - Use `headerBudgetAlert` for the compact warning. Keep the full balance in the accessible name and the link to finance, even when label and amount stack on small phones. Test a late October date and a negative balance, both on the home page and in trade. The title, date, search, calendar and advance controls must still fit at 320px.
-- `showHeaderBudget()` governs the header in both shells. Show the full budget during negotiation and on trade, recruitment, staff hiring, scouting, camp and financial or facility screens. A negative balance or exceeded budget retains a link to 재정 even when the normal figures are hidden. Never change spending limits or the underlying financial summary to simplify a header.
+- `showHeaderBudget()` governs the header in both shells. Show the full budget on the phone home page, during negotiation and on trade, recruitment, staff hiring, scouting, camp and financial or facility screens. A negative balance or exceeded budget retains a link to 재정 even when the normal figures are hidden. Never change spending limits or the underlying financial summary to simplify a header.
 - 특성 도감 is in 설정 at `cfg:traits`. Preserve both routes through `A.go('roster:traits')` and `A.itab('roster:traits')`. Reuse the privacy checks for other clubs.
 - When a picker has many people, keep the selection in view and give the choices their own pager, as in `plContacts`. Paging, sorting or closing a list must never perform an action on someone else.
+
+- For a fixed-height mobile workspace, keep the safe area and visible viewport offset inside the shell. Its title starts at the first usable pixel. The content follows it and ends at the bottom navigation. Check the open keyboard, a collapsed browser toolbar and a full-screen display.
+- When a group heading spans the whole table, pin its inner label and count within the cell. Test both scroll edges while a touch is down.
+- A single-player fan post can resolve a duplicate name from its player reference. Keep explicit player identity markers and staff roles first. Avoid resolving multiple-player posts from a single reference.
 
 ### A new list
 
@@ -48,7 +52,7 @@ The source of truth is `src/css/zz_features/90_ui_frame_1213.css`. Files 91 thro
 | Button, select, compact tab, pager | `--h-ctl` | 24px, 28px at widths below 700px |
 | Primary tab strip and panel titles | `--h-bar` | 30px |
 | One-line action strip | `--h-toolbar` | 32px on PC, 44px for mobile person navigation |
-| Roster and public roster | `--h-person-row`, `--face-sm` | 32px minimum, 24px portrait, 4px clearance above and below |
+| Roster and public roster | `--h-person-row`, `--face-sm` | 32px minimum, 24px portrait, 4px clearance above and below. The default phone overview uses `--h-touch` (44px minimum). |
 | Tags, icons, phone touch targets | `--h-tag`, `--h-icon`, `--h-touch` | 18px, 16px, 44px |
 | Controls and metadata, body, titles | `--fs-ctl`, `--fs-body`, `--fs-title` | 12px, 13px (14px on phones), 15px bold |
 | Person attribute name and score | `--fs-attribute`, `--fs-rating` | 14px and 16px in the detail pane |
@@ -62,30 +66,33 @@ Use the full 44px touch height for isolated actions, stacked itinerary choices a
 
 ## Colour and identity
 
-- Neutral slate surfaces use `--bg`, `--panel`, `--panel2`, `--head`, `--sf0`, `--sf1` and `--sf2`. Use `--ink`, `--muted` and `--dim` for text. Keep dividers neutral. Use `--fr-open` and `--fr-hover` for selected and hovered elements. No accent stripes, coloured button outlines, pink selection fills or team-colour tab highlights.
+- Neutral slate surfaces use `--bg`, `--panel`, `--panel2`, `--head`, `--sf0`, `--sf1` and `--sf2`. Use `--ink`, `--muted` and `--dim` for text. Keep dividers neutral. Use `--fr-open` and `--fr-hover` for selected and hovered elements. Use a tinted surface on the active tab. Use the navigation colours supplied by the active skin. Keep the entire tab row on one surface, including empty space. Avoid accent stripes, coloured outlines and saturated fills on reading surfaces.
 - Pair `--go` with `--go-ink` on progression and primary actions. Gold needs dark text. It comes from the selected skin. Reserve `--good`, `--warn`, `--bad` and `--info` for meaning. Keep a text label or icon next to status colour. Use a visible focus ring on keyboard focus. Keep neutral toasts and monochrome navigation icons.
 - Use `staffIdentity(staff, options)` for a compact face, name and role. The surrounding button or link owns the action. Use `personHero`, `personAttrs`, `personGrid` and `profileMetric` for full cards. Use an edge-to-edge portrait, a small team crest and the existing edit control. Preserve words when the game reports a qualitative trait.
 - In scrolling lists, use `avImg` or an equivalent registered `faceViewAttrs` portrait. When a batch of photos arrives, update the registered images with `faceViewRefresh`. A full redraw detaches the row held by the pointer, drops ongoing touch input and cancels an action that still needs the original button. Preserve the full redraw on screens with custom, unregistered portraits. Exercise both a late image and an interrupted swipe.
+- An uploaded club mark belongs on the original embroidery. Check the entire replacement box against the crown before ranking candidates and clip erasure and drawing to the same mask. Keep the source when uncertain. Preserve aspect ratio and the separate calibrated portrait paths. Verify the list crop and profile after upload, replacement and removal.
 - Keep season, record label and value together in `.pm-stat`. A role, service record or injury alert may push the whole statistic onto a new line. Use the same profile target and alignment in search, offers and history. Keep the club crest and name next to the player where space permits.
 - Use `uiCountry(name)` for a known nationality and `uiClubSeason(teamId, year)` for an identified domestic season. Both retain readable text. The game supplies the current crest and the correct season name. A region, an unknown origin or edited text must never receive an invented flag. The offline sprite covers 32 flags. See `tools/build-country-flags-1213.cjs` and [the licence](../licenses/flag-icons.txt).
 - Use existing navigation icons and `reportMark` to identify the source of reports. Give icon-only actions an accessible name. Escape names and other untrusted text before interpolation into HTML.
 
 ### Skin choice
 
-Choose a skin in the title screen’s 설정 or under 설정 → 게임 설정 → 표시 on a phone. On PC look at the top of 표시·구단 이름. The same setting is available between jobs. All five options share dimensions, markup, tab order, status thresholds, ability colours and scroll behavior.
+Choose a skin in the title screen’s 설정 or under 설정 → 게임 설정 → 표시 on a phone. On PC look at the top of 표시·구단 이름. The same setting is available between jobs. All seven options share dimensions, markup, tab order, status thresholds, ability colours and scroll behavior.
 
 | Skin | Navigation and panels | Player state |
 |---|---|---|
-| 블루 (default) | Dark navy, blue selection and blue primary actions. Keep green for performance and positive status. | Thin expressions and arrows. Only the fatigue bar carries a colour. |
+| 구단 색 · 기본 | Use the employer’s colours on the title bar, main action and selection. Keep neutral tabs (`#1a232c`), sidebar (`#0b1116`) and phone bar (`#0a0f13`). Between jobs the fallback is blue. | Same as blue. |
+| 직접 설정 | Use the saved primary and background colours, including the title, tabs, sidebar and phone bar. Dim bright reading surfaces and choose a contrasting label for the primary action. | Same as blue. |
+| 블루 | Dark navy, blue selection and blue primary actions. Keep green for performance and positive status. | Thin expressions and arrows. Only the fatigue bar carries a colour. |
 | 차콜 | Charcoal with green primary actions. The utility buttons pick up a surface on hover, focus or selection. | Thin expressions and directional arrows. The fatigue bar carries its warning colour. |
 | 클래식 | Blue slate. Each utility has a filled surface. | Filled expressions and arrows. The fatigue number also carries the bar colour. |
 | 버건디 | Oxblood navigation, warm dark panels and a brick-red primary button. Preserve separate warning marks and labels. | Outlined expressions and arrows. |
 | 골드 | Warm graphite, gold selection and bright gold primary actions with dark text. Keep the star rating independent. | Outlined expressions and arrows. |
 
-- Reuse `foSkinCard()`. The browser stores `fronttime-ui-skin` separately from saves. Invalid values use `base`. A blocked write keeps the current choice in this window. Update the document and pressed states in place so neither the selected tab nor the scroll offset changes.
-- Put appearance tokens in `src/css/zz_features/90_ui_frame_1213.css`. The sample and live views share variables. A rule that changes colour must preserve target size and contrast on all five skins. Never branch on skin in game rules, page content or feature availability.
-- Use native checkboxes and radio buttons with the shared `--control-mark` accent and visible labels. For new toolbar icons, use `--utility-bg` and `--utility-ink`. Keep player status art in `conditionArt` and `moraleArt`. Health or contract alerts need a text cue. Use `--go-hi` for the main action on hover. Do not use the club colour as a control accent.
-- Open a populated table and a long player name on all five skins. At the same scroll position check identical geometry, visible focus and the same grades. Check keyboard activation, phone taps and persistence after a reload.
+- Reuse `foSkinCard()` in `src/ui/shell/01_skin.js`. The browser stores `fronttime-ui-skin` and `fronttime-ui-skin-colors` separately from saves. Missing, invalid or incomplete preferences use `team`. Respect all explicit presets, including `base`. Only `team` follows a club change. In `custom`, 구단 색 가져오기 copies the current pair once. Accept only two six-digit hex colours. A blocked write keeps the current choice in this window. Update the document and pressed states in place so neither the selected tab nor the scroll offset changes.
+- Put appearance tokens in `src/css/zz_features/90_ui_frame_1213.css`. The sample and live views share variables. Preserve target size and contrast on all seven skins. Use `foSkinTeam` for `tpal` changes and `foSkinPalette` to keep bright backgrounds, white photos and primary actions readable. Never branch on skin in game rules, page content or feature availability.
+- Use native checkboxes and radio buttons with the shared `--control-mark` accent and visible labels. For new toolbar icons, use `--utility-bg` and `--utility-ink`. Keep player status art in `conditionArt` and `moraleArt`. Health or contract alerts need a text cue. Use `--go-hi` for the main action on hover. Let the active skin provide control colours. Avoid references to an individual club in a component.
+- Open a populated table and a long player name on all seven skins. At the same scroll position check identical geometry, visible focus and the same grades. Check keyboard activation, phone taps and persistence after a reload.
 
 ### Background choice
 
@@ -128,7 +135,7 @@ Use the display scale once. Pass `absolute:true` for an explicitly fixed 100-poi
 - Reuse `condChip(p)` on a compact card and `playerStateIcon(p,'cond')` for the signed number and icon on our own roster. The field uses `conditionArt(condLv(p))` for the same drawing. A null result means unknown. A retired player in a past transaction has no current form.
 - Keep the game’s `condOf(p)` and its sort value intact. Never substitute a color, an overall rating or a development delta. Use the five directions below in every view. Show the number in the tooltip and the accessible name. Reserve private fatigue and mood details for the user’s own players.
 - Morale uses five expressions with the existing thresholds of 30, 45, 65 and 80. The number remains legible beside the expression. Keep fatigue on its five-part bar. Use the `--state-*` tokens for these marks. Ability numbers keep the grade colors above.
-- The header’s global help toggle uses `ICO.help` with `aria-pressed`. Section tips use `ICO.info` and the existing localized tooltip. Keep the actual control centered. A larger hit area must leave its neighbor usable on a 320px phone and a 568px landscape phone.
+- The header’s global help toggle uses `ICO.help` with `aria-pressed`. Section tips use `ICO.info` and the existing localized tooltip. Keep the actual control centered. A larger hit area must leave its neighbor usable on a 320px phone and a 568px landscape phone. Back or Escape should close an open hint before its parent. Dismiss a hint when its anchor scrolls away, and allow long hints to scroll internally.
 
 | Form | Direction | Description |
 |---|---|---|
@@ -146,10 +153,16 @@ On a short landscape phone, a pitcher needs a draggable portrait, an independent
 - **Attribute density.** Use three groups across the desktop skills pane when space allows. Give the attribute name and the score their own columns. Wrap long labels and expose the last rating by scrolling the skills pane. On narrow screens adapt the number of groups before reducing the text. A selected role highlights the matching row. The overall is still an unboxed number.
 - **Position map.** In the desktop player profile keep the eight position labels in HTML over the drawing. Use the displayed defensive assessment and mark the main position with a light outline. Preserve hidden values for unsigned players and prospects in visible text, tooltips and accessible labels. The shared inbox field still uses SVG coordinates.
 - **Squad.** Keep the role and name pinned, followed by number, status, selected columns and traits. The face and name share a cell. Always keep position. Fit the widest visible set of status tags, including injury or suspension days. Long phone names may wrap. Keep starters on position fills and reserves on neutral fills. Never overlap chips to save width. Keep number and fatigue gauge apart.
+- **Classic desktop roster.** PC 선수단 → 선수 명단 → 목록 → 클래식 uses the existing roster rows, saved column order and rating scale. The optional view uses 40px rows, 28px portraits, 14px names and 13px scores at standard size. Keep the preference in `fronttime-roster-classic` on this device. Global sorting hides the section titles until 기본 배치로. Clearing filters keeps the preferred layout. Phones and the default desktop list keep their existing sizes.
+- **Phone roster.** At `TWP_W` or narrower, place number below role and position and age below the name on the default team list. Preserve sorting on those fields. Keep current rating and potential together, with condition and fatigue visible at 390px even after sorting by rating. Leave the entire help icon clear of the squad selector at 320 × 568. In player comparison mode tapping the potential stars selects the row. Outside comparison it opens the scouting explanation. A user-defined column set keeps its order. Allow two or more lines for long names, suspension and injury duration.
 - **Defensive lineup.** In 경기 운영 → 수비, keep 타순, 자리 and 이름 separate. Default to batting order 1–9 with blank order cells for reserves. The 자리 heading switches to field order, starting with the catcher. Keep the role description on the position and the shared condition indicator in its own column. Test both headings on phones as well as desktop.
 - **Squad controls.** Lead with 야수 and 투수, scope and filters. The regular summary shows only current numbers and changes affecting opening day. Use 정원 for the full breakdown. Put number assignment, trimming and allowed editing under 관리. Keep saved column sets intact and offer 필터 → 열 구성 → 상세 기록 for the full line. Keep native select padding clear of the system arrow. On mobile constrain help hit targets to their column.
+- **Native selects.** Reserve the browser arrow once. Measure the longest option, including 포지션 전체, with the active font. Check it at 1100, 1280 and 1366px, and change the selection both ways. Do not reduce the type size to fit a label.
 - **Player decisions.** Use 관리 → 두 선수 비교 to pick two visible rows and open `pcmp2View`. Keep the selected players on the same sides in the cards, bars and chart. Canceling preserves the existing comparison. Retain the filters, table scroll position, keyboard actions and original profile links. Existing custom views are under 필터 → 열 구성. In 세부 능력, 역할 강조 changes the emphasis of displayed labels only. Use `PF_ROLE_FOCUS` and `profileMetric`. Avoid adding grades, changing scouting ranges or writing a new score to the player.
 - **Trade.** Use the four existing routes for 선수 찾기, 선수 제안, 받은 제안 and 거래 기록. Keep full descriptions in navigation search. Share `tradePlayerRow`, `tradePersonLine`, `pMiniLayout` and `pMiniBody`. At 390px the avatar starts at 20px, has a 44px edge and the name starts at 72px. Under 360px use 36px portraits with names at 60px. Put the team crest and name on the identity line, with wrap space for long names. In historical records label the receiving club once. Never infer old salary, form or age from today's player.
+- **Phone negotiation.** Use `tradePhoneDesk()` for portrait and short touch landscape. One workspace scrolls through controls and the available players. Keep the summary and review action reachable. Assign `data-ws-fixed` to the panel and scope `data-ws-key` to the list or review. Test the initial swipe, reversing at both ends, changing pages, selecting, reviewing and returning to the same list.
+- **Phone free agents.** In 전체 FA below 700px, default to `faPhoneTable` with the same public `mkt4FaRows` as the full table. Show name, grade, age, position, rating, potential, asking terms and negotiation together. In both tables use the photo and player name to open the profile. Keep the rest of the row and the negotiation button linked to the negotiation room. Preserve offer state, notices and 상세 표. Use `wsTarget` in the stack and leave clearance for the sticky heading when returning from a negotiation. For short landscape screens use `data-ws-fixed="short"` to keep the secondary controls in the same scrolling region as the players. Test at 568 × 320 and 320 × 568 as well as 390 × 844.
+- **Phone menu.** Preserve the destinations and indicators, pair short actions in two columns and let text wrap. Keep targets at least 44px tall. Check the final destination and the return route.
 - **Scouting reports.** For one read-only request, use `requestTradeReport`. The temporary roster and league-slot caches end before rendering. Keep the control busy while it starts and discard a pending request if the filter or view changes. Confirm UI results, save contents and RNG with `REPORT_PARITY=1 node tools/check-ui-trade-1213.cjs`.
 - **Trade actions.** Use `findTable` on wide screens and `trade-task-tools` for the two equal controls above the results. Keep the identity and action columns visible. Separate profile targets from market value, negotiation and offer buttons. Short mobile action rows use equal width tracks. State why a report is empty directly below its inputs. Use `moreMenu` for short-lived choices. Close on activation and Escape.
 - **Loading.** The site title shows progress and the standalone game uses the existing wordmark while loading saved state. Reuse the logo and background in `.fb-loading`. Keep a live status, a distinct stalled message and a retry button on failure. Use real progress and remove the loading layer on completion without a minimum wait.
@@ -162,6 +175,7 @@ On a short landscape phone, a pitcher needs a draggable portrait, an independent
 - **Analysts.** Use 상대 전력분석, 트래킹, 영상 분석 in that order. Group by actual assignment. Show the assigned skill and identify the strongest match explicitly, including ties. Keep empty groups and all nine people if the distribution is uneven. Never reassign anyone while rendering. Drag a portrait to a different column on PC. Use the role buttons for touch or keyboard access. Keep the monthly and league report reachable from the same toolbar.
 - **Scouting.** Reserve independent space for the controls, map, key and table. Constrain the SVG to its own track. Allow the panel to scroll on short screens. Keep region names, investment levels and recruitment controls separate.
 - **Tables.** Use sticky headers, the existing sort indicator and one scroll wrapper. Put term explanations on headings via `title` and a shared glossary in the panel header. Keep essential information inline. Write counts directly after labels, such as 주전 9명.
+- **Scroll edges.** Keep native horizontal pan, vertical pan and zoom. Apply `overscroll-behavior-x:none` to the actual wide table scroller. Avoid page-level touch cancellation. At each edge check the sticky offset and seam between pinned columns. After returning to the first column the left gutter must be zero. Check touch in both directions and flag when a physical iPhone was unavailable.
 
 ### Stadium, training facilities and bus
 
@@ -194,6 +208,8 @@ node tools/check-ui-facilities-1213.cjs
 node tools/check-stadium-40k-1211.cjs
 node tools/check-gameplan-1208.cjs
 node tools/check-ui-skins-1213.cjs
+node tools/check-mobile-club-1214.cjs
+node tools/check-cap-crest-1214.cjs --all
 node tools/check-ui-background-1213.cjs
 node tools/check-player-status-assets-1123.cjs
 node tools/check-ui-trade-1213.cjs
@@ -202,4 +218,4 @@ CHECK_SLOW=1 node tools/check-startup.cjs
 node tools/check-onboard-winter-ui-1212.cjs
 ```
 
-For quick iteration, use `WIDTHS=1366,390 ROUTES='player:bat|roster:status' node tools/check-ui-frame-1213.cjs`. Restore the full matrix before handing off shared styles. Run the [capture workflow and targeted checks](UI-QA-1213.md) for systemic changes. Measure edges, verify that long content is reachable by touch and keyboard, inspect screenshots and confirm that user actions still open the intended records.
+For quick iteration, use `WIDTHS=1366,390 ROUTES='player:bat|roster:status' node tools/check-ui-frame-1213.cjs`. Restore the full matrix before handing off shared styles. See [phone and logo checks](UI-QA-1214.md) for the scenarios and market deadline cases. Run the [capture workflow and targeted checks](UI-QA-1213.md) for systemic changes. Measure edges, verify that long content is reachable by touch and keyboard, inspect screenshots and confirm that user actions still open the intended records.

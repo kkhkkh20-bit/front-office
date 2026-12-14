@@ -174,7 +174,9 @@ function workspaceFit(host){
   }
   const deck=document.createElement('div');deck.className='ws-panels';root.insertBefore(deck,panels[0]);
   const innerTabs=[...root.querySelectorAll('.itabs button.on')].map(b=>b.dataset.v).join('|');
-  const key=(host?'detail:'+UI.sheet+':'+UI.ptab:fmKey())+':'+innerTabs;
+  // Distinct views inside one route may have unrelated lists or forms.
+  const viewKey=panels.length===1&&panels[0].dataset.wsKey;
+  const key=(host?'detail:'+UI.sheet+':'+UI.ptab:fmKey())+':'+innerTabs+(viewKey?'|'+viewKey:'');
   const positions=UI.workspaceScroll=UI.workspaceScroll||{};
   const scrollSelectors='.tw,.fdt-w,.tgrid,.cgrid,.cgr,.fl,.trh-list,.feed,.dealg,.sched,.stop-l,.tn-l,.slots,.bud-t,.cpwrap,.ltiles,.covm';
   const label=el=>{if(el.dataset&&el.dataset.wsl)return el.dataset.wsl; /* 칸이 직접 짧은 이름을 주면 그것으로(전력 구성 묶음 탭, 11-17) */const h=el.querySelector('h2,h3,.sec,.eyebrow,summary');if(!h)return '보고';const c=h.cloneNode(true);c.querySelectorAll('.hi-i,button,.tc-i').forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim()||'보고';};
@@ -187,10 +189,19 @@ function workspaceFit(host){
     if(panels.some(panel=>panel.hasAttribute('data-ws-fixed')))deck.setAttribute('data-ws-fixed','');
     deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
     { const pk=key+':stack', pos=positions[pk]; if(pos){ deck.scrollTop=pos[0]; wsPosRetry(deck,pos); } deck.addEventListener('scroll',()=>{ if(wsKeepPos())positions[pk]=[deck.scrollTop,deck.scrollLeft]; },{passive:true}); } /* back from a player/detail returns to the same place */
+    // On short phones a pinned second toolbar, deadline and jump strip
+    // can leave less than a single row. Keep them inside the same scroller.
+    const foldTools=innerHeight<500&&panels.some(p=>p.dataset.wsFixed==='short');
+    if(foldTools){
+      const head=[...root.querySelectorAll(':scope > :is(.seg.itabs,.lim-line,.ws-navigation)')];
+      for(const item of head)item.classList.add('ws-stack-head');
+      deck.prepend(...head);
+    }
     if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set(),links=[];
       panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b);links.push([panel,b]); });
       if(nav.children.length>1){
-        deck.before(nav);
+        if(foldTools)panels[0].before(nav);
+        else deck.before(nav);
         if(deck.hasAttribute('data-ws-fixed'))wsStackLocation(deck,nav,links);
       } }
     return; }
@@ -342,7 +353,10 @@ function wsViewport(){ if(typeof document==='undefined')return; const r=document
   if(ae&&ae.matches&&ae.matches('input:not([type=button],[type=checkbox],[type=radio],[type=range]),textarea,select,[contenteditable=true]')&&(!v||v.height<innerHeight*.8))return; /* 12-06: skip only while the soft keyboard is really up; a focused search box with no keyboard must not freeze a stale height (black band above the bottom nav) */
   const zoomed=v&&Math.abs((v.scale||1)-1)>.01, h=Math.round(v&&!zoomed?Math.min(innerHeight,v.offsetTop+v.height):innerHeight), gap=Math.max(0,innerHeight-h);
   const set=(k,val)=>{ if(r.style.getPropertyValue(k)!==val)r.style.setProperty(k,val); };
-  set('--app-h',h+'px'); set('--vv-gap',gap+'px');
+  /* h is the bottom of the visible viewport, not its height. Reserve its
+     top offset too when a phone toolbar or the keyboard moves the view. */
+  const top=v&&!zoomed?Math.max(0,Math.round(Math.min(v.offsetTop,innerHeight-v.height))):0;
+  set('--app-h',h+'px'); set('--vv-gap',gap+'px'); set('--vv-top',top+'px');
   const nav=document.querySelector('#app .bnav'), bh=nav&&nav.offsetHeight; if(bh)set('--bnav-real',bh+'px'); }
 if(typeof addEventListener!=='undefined'){ const sync=()=>requestAnimationFrame(wsViewport); addEventListener('resize',sync); addEventListener('orientationchange',sync); addEventListener('focusout',()=>setTimeout(sync,350)); window.visualViewport?.addEventListener('resize',sync); window.visualViewport?.addEventListener('scroll',sync);
   /* 12-06 (cafe "밑에 검은화면으로 짤려요", Samsung Internet): the toolbar can show/hide without a resize event, leaving --app-h / --vv-gap stale and a black strip between the content and the bottom nav. Re-measure on scroll/touch/visibility and on a slow timer (two reads, writes only when the value changed) */

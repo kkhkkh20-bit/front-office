@@ -717,3 +717,29 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The [Korean cafe article](../cafe/2026-12-14-patch-notes.md) follows the simulated Seoul–Incheon game on April 1, 2026. The three viewing modes showed 13 / 72 / 376 pitches in this game. The owner posts to the cafe. The [posting kit](../cafe/2026-12-14-cafe.zip) has eleven full-size stills, cover choices, editable copy, preview, script and captions. Keep the video separate. The deployed app has the short note `2026-12-14-broadcast` with one 44,920-byte image. The media in `docs/cafe` stays outside the site manifest.
 - The [40-second game cut](../cafe/2026-12-14-match.mp4) and [Korean script](../cafe/2026-12-14-script.txt) use the same game. Added score graphics, camera cuts and game sounds. No recorded narration. H.264/AAC, 1080p30, 1,200 frames, -15.9 LUFS and -1.1 dBTP. Continuous decode, three browser viewport sizes, five seeks and 31 frame comparisons passed. SHA-256 starts with 487d6ebdc926. The two optional stills outside the kit are the score graphic and a contract test.
 - Both builds, site, static, main-relative identity, 91 targeted unit tests and a replay with the saved game unchanged passed. Rule groups passed for 중계 (42), 11-09b (40), 12-14 스폰서 (3) and 스폰서1213 (7). Earlier in integration 12-11 passed (133). The media kit is outside the site build. The owner will upload it separately.
+
+## 2026-12-14 codex-mobile-1214
+
+- UI through `fe4aad920`, main `8c613cb07` merged in `028749a47`, profile checks `bc54ac609`. The team skin keeps dark navigation and tints the title, selections and primary action. Presets, custom colours and photos persist independently. Phone roster, FA, trade, filters, hints, player comparison and uploaded cap marks follow [UI-FRAME](UI-FRAME.md).
+- Both builds, static, identical engine and full new-game/RNG comparison passed. Filtered checks passed during integration for 구단 색 (4), 구단 로고 (1), 구단 주색 변경 (1), cafe-1213 (1), 선수 명단 (1), 트레이드 힌트 (3), FA 결정 기한 (1), FA 최종 (3), 12-11 (133), 11-09b (40), family-fix 12-13 (2), 12-13 프런트 (5), 12-14 카페 (2) and review11 12-12 (6).
+- Browser suites passed after correcting star taps, stale hint dismissal, FA name targets and outdated selectors. The final 1366/390 smoke pass covered 27 checks including renewal buttons, end-of-list gestures, inbox swipes and box scores. See [QA and FA proposal](UI-QA-1214.md) for 210 frame checks, phone gestures, logo fallbacks (18 of 10,640), the January cash question and seven closing-date cases. No FA rules changed. Verified on Chromium and WebKitGTK. Physical iOS remains unverified. Branch handoff only.
+
+## 2026-12-14 · codex-qc-1213 · 874de4716
+
+- [QC history and confirmed releases](qc-1213.md). Production served `1f38df0d3358` before the sponsor and broadcast changes. The sponsor screen fix `874de4716` restores 전체 after a retired group loses its final contract. Keep the exact attendance threshold on offers, signed deals and receipts. Keep the offer grid within its panel, including narrow landscape (`1aa00a4e7`). Read the latest checkpoint for integration tests.
+- The club in seed 121301 can win before the first settlement. Its 30-day sponsor rewards are distinct from Nov 10 bids (`73e44b726`). Recovery checks distinguish a player's own rating from club facilities (`436fb8036`). Contract transfer tests keep the trade ledger through Jan 1 (`4b4dd2bd4`). Ladder tests include both old and new first-base and relay timing under legacy ratings, as well as the untouched default series and complete holds (`ec02ff3be`).
+- Continue recording frozen `dc7529b0f` first attempts separately from newer-engine checks. A pass on a later build does not alter an earlier result.
+
+## 2026-12-14 codex-roster-pins-1214
+
+- The earlier phone and skin branch landed in `6cb558b63`. Deployment verified `d86f7a22a26b` after the scout merge. This follow-up includes main `c47347850`.
+- `62afbbe9c` keeps the visible phone header, home budget and satisfaction group counts in place. Fan mail and gallery links use the identified player in single-player posts. `2bee465bb` adds optional PC 목록 → 클래식, with device-local preference, grouped rows and unchanged default. See [UI QA](UI-QA-1214.md).
+- Both builds, static, byte-identical engine, full newGame/RNG, 선수 명단 (1), 팬 게시판 여론 투표 (1), 카페 11-27 동명이인 기록 (1), 카페 11-25 선수 화면 (2), QC 12-14 스폰서 (2), 12-11 (133) and 11-09b (40) passed. The first 12-11 process was interrupted by a runtime restart.
+- Chromium passed 210 frame checks on the phone fixes and 16 interaction flows on the combined UI. Fixed a missed gallery link and retested 클래식 with an unambiguous filter button and the same injured player before and after reset. WebKitGTK passed the phone pin, home budget and fan link checks. Inset and toolbar movement were simulated. No physical iPhone was available.
+
+## 2026-12-14 · codex-qc-1213 · 6b67e6acf
+
+- [QC history, verified production commits and reproductions](qc-1213.md). The previous sponsor merge reached production as `c47347850b6a`. Follow the current `main` and check its version before comparing a running game.
+- `6b67e6acf` fixes an entry overflow introduced with ten-pitcher emergency registration. A normal 29-man entry with nine active pitchers should survive a load and an opponent's emergency unchanged. Keep the actual staff minimum for the depleted team. Run `ONLY="순연·투수 12-14"` and `ONLY="에디터 안전 12-13"`.
+- `12afcaca8` keeps a marked FA poll linked when the board drops it after four more polls. It also guards stale board actions. Run `node tools/check-mobile-club-1214.cjs inboxNames`. `23f9a0664` keeps sponsor history on the full-width table when the current filter has no offers. Budget coverage uses phone home and PC trade.
+- Frozen results on `dc7529b0f` and subsequent replays are counted separately. A partial group interrupted at 04:00 UTC had no completed lane.

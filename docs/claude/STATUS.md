@@ -3,7 +3,7 @@
 Updated 2026-12-14 KST.
 
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
-- UI `767742d21090` verified in production 12-14 KST. Renewals, skins and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
+- [UI](UI-FRAME.md) · [codex-roster-pins-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
 
 ## hs-improve-1213-ready
 
