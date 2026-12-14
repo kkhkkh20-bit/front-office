@@ -6168,6 +6168,11 @@ T('[검수 11-09l] 선수 보관 전후 끝난 경기 팀 통계가 같고, BABI
 });
 T('[피드백 11-09d] 고향·모교: FA 선호, 구단주 자금, 팬·구단주 명분, 선수 카드',()=>{ fresh(); const hk=teamArea(G.user); const oth=G.teams.find(t=>teamArea(t.id)&&teamArea(t.id)!==hk).id;
   const p=Object.values(G.players).find(q=>!q.foreign&&!q.prospect&&q.team!=null&&q.team!==G.user&&!q.retired); ok(p&&hk,'준비 실패'); p.area=hk; p.age=28; delete p.draft;
+  /* 12-14b: initial players now carry a school. Keep the recorded-school and missing-school cases separate. */
+  const recorded=AREA.find(a=>a.k!==hk&&a.hs.length).hs[0];
+  const actual=homeTie({...p,school:recorded,schH:0},G.user);
+  ok(actual&&actual.sch===recorded&&actual.v===.04&&actual.l.includes(recorded),'다른 지역에 기록된 모교 보존');
+  delete p.school; delete p.schH;
   const h=homeTie(p,G.user); ok(h&&h.v===.04&&!h.vet&&AREA.find(a=>a.k===hk).hs.includes(h.sch),'고향 연결 '+JSON.stringify(h)); ok(!homeTie(p,oth),'다른 권역 구단은 고향 아님');
   const A=faAppeal(p,G.user); ok(A.parts.some(x=>/^고향 팀 · .+ 출신/.test(x[0])&&x[1]===.04),'협상 화면 이유 줄 '+JSON.stringify(A.parts));
   p.age=35; p.draft={y:G.year-14,rd:1,no:3,tid:G.user}; const h2=homeTie(p,G.user); ok(h2.vet&&h2.first&&Math.abs(h2.v-.09)<1e-9&&/친정/.test(h2.l),'귀향 베테랑 가중 '+h2.v);
