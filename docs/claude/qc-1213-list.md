@@ -92,6 +92,7 @@
 - [훈련 지도 범례·인원 표시와 스크롤 영역](https://github.com/kkhkkh20-bit/front-office/commit/6629ee21b82f0bd131eb0de9cbd88c2f2b080ffb)
 - [훈련 지도 확대 후 버스가 화면 밖으로 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6030f77dde38933fcaf08f1da2d36690ce60a637)
 - [가로 화면에서 투자 시설의 선택 위치가 초기화되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/2486cbeb88c89ff3d1620ed11a81bed246275bdf)
+- [은퇴 선수·통산 순위에서 ‘우리 구단’을 빠르게 다시 누르면 반응하지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/f0411b3a1dbfc3abe6447db62b76d9e9c70daa0a)
 
 ## 검사 도구·회귀 검사
 
@@ -116,3 +117,8 @@
 - [수비 위치표·배치도·에디터의 평가 공개 범위 검사](https://github.com/kkhkkh20-bit/front-office/commit/5887c8ab605d144eb9a80abb258cba21cc12837e)
 - [에디터 공개 해제 후 이적·국내외 관찰·신인 지명 기록 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
 - [기록된 모교와 학교 정보가 없는 선수의 고향 구단 FA 선호 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/ae37edfb42e31c149e7e51255624e21b1493234b)
+- [포스트시즌 기록만 있는 은퇴 선수의 당시 구단명·기록 보존 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a979285fb9811f71eb81e99023aa3833f7e830a8)
+- [AI가 보강 트레이드 때 미래 지명권 2장 한도를 지키는지 검사](https://github.com/kkhkkh20-bit/front-office/commit/a979285fb9811f71eb81e99023aa3833f7e830a8)
+- [은퇴 선수·통산 순위의 구단 필터 연속 터치 검사](https://github.com/kkhkkh20-bit/front-office/commit/f0411b3a1dbfc3abe6447db62b76d9e9c70daa0a)
+- [영구결번 메뉴 이동·이직·복귀·저장 복원 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a59a8784189f89fc68c4e82979d101b3691ffa65)
+- [웹 첫 화면에서 지명권 거래 화면으로 진입하는 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a59a8784189f89fc68c4e82979d101b3691ffa65)
