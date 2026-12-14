@@ -104,7 +104,7 @@ function satView(){ if(G.unemp)return ''; const tid=G.user, M=pfHier(tid), L=pfS
    <p class="sqs-why">선수들이 구단 생활 전반에 얼마나 만족하는지와 그 이유를 보는 화면입니다. 불편한 점을 확인하고, 줄을 눌러 선수 화면에서 면담·계약으로 풀어 주세요.</p>
    <div class="sqs-sum">${st(nG(2),'불만',nG(2)?'bad':'','종합 만족도가 불만 이상인 선수')}${st(nG(1),'아쉬움',nG(1)?'warn':'','종합 만족도가 아쉬움인 선수')}${st(nG(0),'만족','good','종합 만족도가 만족인 선수')}<div class="sqs-cause"><span class="small muted">불편한 점</span>${cause.length?cause.map(([l,n])=>`<span class="pill">${esc(l)} ${n}명</span>`).join(''):'<span class="small muted">없음</span>'}</div></div>
    <div class="sat-tw"><table class="sat-t sats-t"><thead><tr><th>선수</th><th>종합 만족도</th><th>불편한 점</th>${SAT_WHY.map(([,l])=>`<th>${l}</th>`).join('')}<th>사기</th><th>약속</th></tr></thead>
-   ${grp.map(g=>`<tbody><tr class="sat-g"><th colspan="10">${PF_HIER_L[g.k]} <span class="small muted">${g.L.length}명</span></th></tr>${g.L.map(row).join('')}</tbody>`).join('')}</table></div>
+   ${grp.map(g=>`<tbody><tr class="sat-g"><th scope="rowgroup" colspan="10"><span class="sat-group-label">${PF_HIER_L[g.k]} <span class="small muted">${g.L.length}명</span></span></th></tr>${g.L.map(row).join('')}</tbody>`).join('')}</table></div>
    <p class="small muted keep">대우는 연봉·계약, 구단은 구단 운영과 약속, 감독은 감독의 기용과 관계입니다. 칸에 마우스를 올리면 그렇게 느끼는 이유가 나옵니다. 팀 리더는 주장과 선수단이 따르는 고참입니다. 줄을 누르면 선수 화면이 열립니다.</p></section>`; }
 Object.assign(A,{
   pfHy(v){ const [id,y]=String(v).split(':'); UI.pfHy=y==='x'||(UI.pfHy&&UI.pfHy.id===+id&&UI.pfHy.y===+y)?null:{id:+id,y:+y}; renderSheet(); },

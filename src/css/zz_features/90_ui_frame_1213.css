@@ -107,7 +107,7 @@
    allows rubber-banding past column one. Suppress that edge effect on the
    scroll owner only. Leave vertical hand-off, zoom and tab swipes alone. */
 @media(max-width:1099px),(pointer:coarse){
- :is(#app,#sheet) :is(main.ws-frame,.card,.ws-panel,.sheet-body) :is(.tw,.fdt-w,.m4-w,.stx-scroll,[data-tw-scroll],.ws-scroll:has(> .tw,> table)){
+ :is(#app,#sheet) :is(main.ws-frame,.card,.ws-panel,.sheet-body) :is(.tw,.sat-tw,.fdt-w,.m4-w,.stx-scroll,[data-tw-scroll],.ws-scroll:has(> .tw,> table)){
    overscroll-behavior-x:none;
  }
 }

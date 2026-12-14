@@ -87,17 +87,26 @@ function tradeFanLines(){ const t=(G.trades||[])[G.trades.length-1]; if(!t)retur
 function gameFanLines(g){ if(!g)return []; const th=fanThreads().find(x=>x.id==='g'+g.day); return th?th.cm.filter(c=>!c.re).slice(0,2):[]; }
 /* ---- 화면 ---- */
 const FCAT={썰:'lk',여론:'pl',경기:'',트레이드:'tr',오피셜:'of',감독:'mg',선수:'pl',기록:'ft',외국인:'fo',잡담:'',기사:'nw'};
-function cmtRow(c){ return `<div class="fcm${c.best?' best':''}${c.re?' re':''}"><div class="fcm-h">${c.re?'<i class="fre">└</i>':''}${c.best?'<i class="fbest">베스트</i>':''}${c.tid!=null?badge(c.tid,12):''}<b>${esc(c.nick)}</b><span>${c.ago<60?c.ago+'분 전':Math.floor(c.ago/60)+'시간 전'}</span><em>추천 ${c.like}${c.dis?` · 비추 ${c.dis}`:''}</em></div><p>${lk(c.t)}</p></div>`; }
+/* Match only posts whose template has one subject. In trades, games and
+   multi-player polls ref can be just the first of several players. */
+function fanThreadLink(t){
+  if(t?.ref==null||!/^(?:poll\d+(?:fa|pros)|(?:hot|cold)\d+)$/.test(t.fb||t.id))return lk;
+  const subject=G.players[t.ref];
+  if(!subject||subject.id!==t.ref)return lk;
+  const context={...linkMap(),subject};
+  return text=>linkify(esc(lgTxt(text)),false,context);
+}
+function fanCommentsHTML(comments,link=lk){ return comments.map(c=>`<div class="fcm${c.best?' best':''}${c.re?' re':''}"><div class="fcm-h">${c.re?'<i class="fre">└</i>':''}${c.best?'<i class="fbest">베스트</i>':''}${c.tid!=null?badge(c.tid,12):''}<b>${esc(c.nick)}</b><span>${c.ago<60?c.ago+'분 전':Math.floor(c.ago/60)+'시간 전'}</span><em>추천 ${c.like}${c.dis?` · 비추 ${c.dis}`:''}</em></div><p>${link(c.t)}</p></div>`).join(''); }
 function fanBoard(){ const L=fanThreads(); const f=UI.fbf||'all'; const cats=['all','경기','트레이드','감독','선수','여론','썰','기사'];
   const pass=t=>f==='all'||(f==='트레이드'?(t.cat==='트레이드'||t.cat==='오피셜'):f==='선수'?(t.cat==='선수'||t.cat==='외국인'||t.cat==='기록'):t.cat===f);
   const R=L.filter(pass); const open=UI.fbo;
-  const row=t=>{ const o=open===t.id; const best=t.cm.filter(c=>c.best).length; return `<div class="fth${o?' open':''}"><button class="fth-h" data-a="fbo" data-v="${esc(t.id)}"><span class="fcat ${FCAT[t.cat]||''}">${t.cat}</span><span class="fth-t"><b>${lk(t.title)}</b> <i class="fcn">[${t.cm.length}]</i>${t.hot?'<i class="fhot">인기</i>':''}${t.leak&&t.leak.res?`<i class="fleak ${t.leak.res}">${t.leak.res==='hit'?'썰 적중':'빗나감'}</i>`:''}</span><span class="fth-m">${t.tid!=null?badge(t.tid,12):''}${esc(fNick(fRng(t.id+'w'),t.tid))} · ${(()=>{ const d=Math.max(0,t.d), y=dobj(d).y; return y!==G.year?`${y}년 ${dsh(d)}`:dsh(d); })()} · 조회 ${t.views.toLocaleString()} · 추천 ${Math.floor(t.views/40)}</span></button>
-      ${o?`<div class="fth-b">${t.body?`<p class="fbody">${lk(t.body)}</p>`:''}${t.ref!=null&&G.players[t.ref]?`<button class="tc-i" data-a="player" data-v="${t.ref}">${esc(G.players[t.ref].name)} 카드</button>`:''}<div class="fcms">${t.cm.map(cmtRow).join('')}</div>${t.poll?fpollBox(t.poll):''}</div>`:''}</div>`; };
+  const row=t=>{ const o=open===t.id, link=o?fanThreadLink(t):lk; const best=t.cm.filter(c=>c.best).length; return `<div class="fth${o?' open':''}"><button class="fth-h" data-a="fbo" data-v="${esc(t.id)}"><span class="fcat ${FCAT[t.cat]||''}">${t.cat}</span><span class="fth-t"><b>${lk(t.title)}</b> <i class="fcn">[${t.cm.length}]</i>${t.hot?'<i class="fhot">인기</i>':''}${t.leak&&t.leak.res?`<i class="fleak ${t.leak.res}">${t.leak.res==='hit'?'썰 적중':'빗나감'}</i>`:''}</span><span class="fth-m">${t.tid!=null?badge(t.tid,12):''}${esc(fNick(fRng(t.id+'w'),t.tid))} · ${(()=>{ const d=Math.max(0,t.d), y=dobj(d).y; return y!==G.year?`${y}년 ${dsh(d)}`:dsh(d); })()} · 조회 ${t.views.toLocaleString()} · 추천 ${Math.floor(t.views/40)}</span></button>
+      ${o?`<div class="fth-b">${t.body?`<p class="fbody">${link(t.body)}</p>`:''}${t.ref!=null&&G.players[t.ref]?`<button class="tc-i" data-a="player" data-v="${t.ref}">${esc(G.players[t.ref].name)} 카드</button>`:''}<div class="fcms">${fanCommentsHTML(t.cm,link)}</div>${t.poll?fpollBox(t.poll,link):''}</div>`:''}</div>`; };
   return `<section class="card"><div class="row between"><h2 class="sec">팬 게시판</h2><span class="small muted">팬 여론 ${Math.round(G.pr?G.pr.fan:50)} · 글을 누르면 댓글</span></div>
     <div class="chips">${cats.map(k=>`<button data-a="fbf" data-v="${k}" class="${f===k?'on':''}">${k==='all'?'전체':k}</button>`).join('')}</div>
     ${R.length?`<div class="fboard">${R.map(row).join('')}</div>`:'<p class="small muted">아직 글이 없습니다. 경기가 시작되면 팬들이 글을 올립니다.</p>'}
     <p class="small muted">팬 게시판은 경기·트레이드·감독 선임·선수 성적·기사를 보고 팬들이 남기는 반응입니다. '썰'은 공식 발표 전에 도는 소문이라 틀릴 수도 있습니다. 팬 여론이 높을수록 우리 구단에 너그럽습니다.</p></section>`; }
 /* 여론 정리 box at the end of a poll thread: bars + summary line */
-function fpollBox(P){ return `<div class="fpoll"><span class="eyebrow">여론 정리</span>${(P.bars||[]).map(([l,v,id])=>`<div class="fpoll-r"><span class="fpoll-l">${id!=null&&G.players[id]?`<button class="lnk" data-a="player" data-v="${esc(String(id))}">${esc(l)}</button>`:esc(l)}</span><span class="fpoll-b"><i style="width:${clamp(+v||0,0,100)}%"></i></span><b class="num">${v}%</b></div>`).join('')}<p class="small">${lk(P.sum)}</p></div>`; }
+function fpollBox(P,link=lk){ return `<div class="fpoll"><span class="eyebrow">여론 정리</span>${(P.bars||[]).map(([l,v,id])=>`<div class="fpoll-r"><span class="fpoll-l">${id!=null&&G.players[id]?`<button class="lnk" data-a="player" data-v="${esc(String(id))}">${esc(l)}</button>`:esc(l)}</span><span class="fpoll-b"><i style="width:${clamp(+v||0,0,100)}%"></i></span><b class="num">${v}%</b></div>`).join('')}<p class="small">${link(P.sum)}</p></div>`; }
 function fanLinesHtml(L,title){ return L.length?`<div class="fanl"><span class="eyebrow">${title||'팬 반응'}</span>${L.map(c=>`<p><b>${esc(c.nick)}</b> ${lk(c.t)} <em>추천 ${c.like}</em></p>`).join('')}</div>`:''; }
 

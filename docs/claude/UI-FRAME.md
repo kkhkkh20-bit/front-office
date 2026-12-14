@@ -18,9 +18,13 @@ Use this guide when adding a feature, including screens contributed by a differe
 
 - Give a destination one visible way in per navigation level. On PC the sidebar owns 소식함 and its unread count. Keep F4 and the broadcast shortcut when the sidebar is absent. The bottom bar serves phones.
 - Use `headerBudgetAlert` for the compact warning. Keep the full balance in the accessible name and the link to finance, even when label and amount stack on small phones. Test a late October date and a negative balance, both on the home page and in trade. The title, date, search, calendar and advance controls must still fit at 320px.
-- `showHeaderBudget()` governs the header in both shells. Show the full budget during negotiation and on trade, recruitment, staff hiring, scouting, camp and financial or facility screens. A negative balance or exceeded budget retains a link to 재정 even when the normal figures are hidden. Never change spending limits or the underlying financial summary to simplify a header.
+- `showHeaderBudget()` governs the header in both shells. Show the full budget on the phone home page, during negotiation and on trade, recruitment, staff hiring, scouting, camp and financial or facility screens. A negative balance or exceeded budget retains a link to 재정 even when the normal figures are hidden. Never change spending limits or the underlying financial summary to simplify a header.
 - 특성 도감 is in 설정 at `cfg:traits`. Preserve both routes through `A.go('roster:traits')` and `A.itab('roster:traits')`. Reuse the privacy checks for other clubs.
 - When a picker has many people, keep the selection in view and give the choices their own pager, as in `plContacts`. Paging, sorting or closing a list must never perform an action on someone else.
+
+- For a fixed-height mobile workspace, keep the safe area and visible viewport offset inside the shell. Its title starts at the first usable pixel. The content follows it and ends at the bottom navigation. Check the open keyboard, a collapsed browser toolbar and a full-screen display.
+- When a group heading spans the whole table, pin its inner label and count within the cell. Test both scroll edges while a touch is down.
+- A single-player fan post can resolve a duplicate name from its player reference. Keep explicit player identity markers and staff roles first. Avoid resolving multiple-player posts from a single reference.
 
 ### A new list
 
