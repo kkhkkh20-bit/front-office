@@ -24,6 +24,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
         G.day=dnum(y,9,1); amSeasonEnd(S);
         const n=G.hs5.years[y].rank[0][0], s=G.schools[n];
         schSetCoach(s,{...s.coach,id:'ui-replacement',name:'새 지도자',y0:y},'dir');
+        const tc=Object.values(G.coach[G.teams[0].id]).find(Boolean); tc.cpSchool=n; /* living world 12-14: alumni coach card */
         const p=Object.values(G.players).find(p=>!p.foreign&&!p.isP&&p.team!=null);
         p.school=n; p.retY=y; p.hist=[{...ZB,y,t:p.team,lvl:'1군',g:20,pa:70,ab:60,h:20,hr:3}];
         archPlayer(p); delete G.players[p.id];
@@ -34,7 +35,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       const view=page.locator('.hs5-page');
       await view.getByRole('heading',{name:/전국 최종 순위/}).waitFor();
       const body=await view.innerText();
-      for(const title of ['올해 신입생 평균','올해의 학교','올해의 선수','프로 졸업생','은퇴','해외 현역','역대 감독','새 지도자']){
+      for(const title of ['올해 신입생 평균','올해의 학교','올해의 선수','프로 졸업생','은퇴','해외 현역','역대 감독','새 지도자','지도자가 된 동문']){
         assert.ok(body.includes(title),`Missing ${title} at ${width}`);
       }
       const size=await page.evaluate(()=>{const d=document.documentElement;return [d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight];});
@@ -47,6 +48,8 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
         if(width===390){
           await view.getByRole('heading',{name:'역대 감독'}).scrollIntoViewIfNeeded();
           await page.screenshot({path:path.join(process.env.SHOT,`history-${width}.png`)});
+          await view.getByRole('heading',{name:/지도자가 된 동문/}).scrollIntoViewIfNeeded();
+          await page.screenshot({path:path.join(process.env.SHOT,`alumni-coach-${width}.png`)});
         }
       }
       await page.evaluate(()=>{
