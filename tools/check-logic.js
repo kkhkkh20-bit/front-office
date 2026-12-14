@@ -28,7 +28,7 @@ globalThis.__ovrLeak1212Ui=()=>{
   };
   const core='src/ui/runtime/00_core.js';
   return ['(()=>{const esc=x=>String(x??""),avImg=()=>"",tfPot=()=>"",tfRec=()=>"",csec=(t,b)=>"<h2>"+t+"</h2>"+b,hiI=()=>"",emptyState=x=>x;',
-    read(core,'const RC_ELITE=','function rcol('),__w1202Src(core,['rcol','rchip','rchipG']),
+    read(core,'const FO_GRADES=','function rcol('),__w1202Src(core,['rcol','ratingChip','rchip','rchipG']),
     read('src/ui/market/45c_mkt4.js','const MKT4_H=','function mkt4FaRows('),
     read('src/ui/market/44_moves.js','function wvBox(){','/* 2차 드래프트: 명단에 넣지 않아도'),
     'return wvBox(); })()'].join('\n');
