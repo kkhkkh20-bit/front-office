@@ -31,21 +31,23 @@ function analysisSprayEstimate(pos,o,id,y,ordinal){
   if(o==='HR'){
     angle=cf?[0,16]:[16,44.5];
     depth=[101,103,107,114,130];
-  }else if(xb){
-    angle=cf?[0,11,13,15,20]:o==='3B'?[12,16,18,21,44.5]:[12,17,19,32,44.5];
-    depth=[32,58,74,92,100];
+  }else if(xb&&of){
+    // The new corner positioning lets more doubles and triples reach
+    // the lines. Use broad ranges from the three outfield test seasons.
+    angle=cf?[0,11,13,15,20]:o==='3B'?[12,38,41,43,44.5]:[12,23,39,42,44.5];
+    depth=cf?[32,56,68,87,100]:[32,62,85,94,100];
   }else if(of){
-    angle=cf?[0,3,6,9,18]:[11,22,28,35,44.5];
-    depth=out?[55,70,78,86,100]:[23,51,62,70,99];
+    angle=cf?[0,3,6,9,18]:out?[10,19,25,31,44.5]:[12,21,26,33,44.5];
+    depth=out?(cf?[59,74,81,88,100]:[56,68,76,85,100]):[23,51,62,70,99];
   }else{
     const zone=SPRA_Z[pos]||[-45,45];
     angle=zone.slice(0,2);
-    // In the position-only model a grounder past the infield still
-    // belongs to the infielder's zone. Not all these singles stopped there.
-    depth=pos==='C'?[2,10]:pos==='P'?[6,22]:out?[22,44]:[12,27,46,57,79];
+    // The old model could record an extra-base grounder against an
+    // infielder's sector. Keep that direction, even when it rolled deep.
+    depth=xb?[54,72,84,95,100]:pos==='C'?[2,10]:pos==='P'?[6,22]:out?[22,44]:[12,27,46,57,79];
   }
   const sign=(cf||pos==='P'||pos==='C')?(u('side')<.5?-1:1):pos==='LF'||pos==='SS'||pos==='3B'?-1:1;
-  return [sample(angle,'a')*(of||xb||o==='HR'?sign:1),sample(depth,'d')];
+  return [sample(angle,'a')*(of||o==='HR'?sign:1),sample(depth,'d')];
 }
 function analysisSprayPoints(p,a,recordedOnly=false){
   const points=a.s?.points||[];

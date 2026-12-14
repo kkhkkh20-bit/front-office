@@ -26,6 +26,13 @@ function checkGeometry(){
   const rows=previous.flatMap(({p,s})=>analysisSprayPoints(p,{y:s.y,s}).filter(t=>t.o!=='OUT'));
   const deep=rows.filter(r=>r.o==='2B'||r.o==='3B');
   check(rows.every(r=>r.estimated&&Math.abs(r.angle)<=45&&r.depth>0&&(r.o==='HR'?r.depth>100:r.depth<=100)),'legacy bounds');
+  for(const pos of ['C','P','1B','2B','SS','3B']){
+    const [left,right]=SPRA_Z[pos];
+    for(let i=0;i<30;i++){
+      const [a,d]=analysisSprayEstimate(pos,'2B',b.id,G.year,i);
+      check(a>=left&&a<=right&&d>50&&d<=100,'old double left the recorded infield sector '+pos);
+    }
+  }
   check(gaps(rows).every(n=>n>rows.length*.06)&&gaps(deep).every(n=>n>deep.length*.12),'missing alleys in historical diagram');
   check(new Set(rows.filter(r=>r.o==='HR').map(r=>Math.round(r.depth))).size>=10,'identical historical HR distances');
   const countRows=s=>analysisSprayPoints(b,{y:G.year,s});
