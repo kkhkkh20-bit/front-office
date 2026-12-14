@@ -350,14 +350,20 @@ function expPortraitCanvas(im,cs,cell,photo){
   const source=new Uint8ClampedArray(data);
   // Test the original fabric before the green sleeves are recoloured.
   // Otherwise a light sleeve could be mistaken for the white shirt front.
-  if(photo.uniform&&!photo.coach)kitJersey(data,cs,photo.uniform,true);
+  if(photo.uniform&&!photo.coach)kitJersey(data,cs,photo);
   // Compression moves blue within a few levels of green, especially at
   // the bill and shoulder. Red separation still excludes skin and walls.
-  const greenAt=i=>clamp(Math.min((source[i+1]-source[i]-7)/12,(source[i+1]-source[i+2]+5)/7),0,1);
-  const step=cs/128;
+  const greenAt=i=>{
+    const r=source[i],g=source[i+1],b=source[i+2];
+    // Blue-grey studio walls have weak green/red separation after compression.
+    return clamp(Math.min((g-r-7-Math.max(0,b-g))/12,(g-b+5)/7),0,1);
+  };
+  // The v23 staff photo includes the entire torso. Its brim ends much
+  // higher and some jacket collars start before the middle of the cell.
+  const step=cs/128,brim=cs*(photo.coach ? .33 : .49),collar=cs*(photo.coach ? .43 : .6);
   for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
-    const capBand=y<cs*.49;
-    if(!capBand&&y<cs*(photo.coach?.50:.64))continue;
+    const capBand=y<brim;
+    if(!capBand&&y<collar)continue;
     const i=(y*cs+x)*4, r=source[i],g=source[i+1],b=source[i+2];
     const green=greenAt(i);
     let gold=capBand?0:clamp(Math.min((g-b-23)/14,(g-b-.92*Math.max(0,r-g)-8)/14),0,1);

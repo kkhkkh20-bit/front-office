@@ -93,7 +93,7 @@ function kitPhotoCanvas(im,n,cell,photo){
       if(anchor)foreignPhotoPaint(d.data,n,rgb,anchor,mark,128,128,family?180:id,mask);
     }
   }
-  kitJersey(d.data,n,kit);
+  kitJersey(d.data,n,photo);
   g.putImageData(d,0,0);
   return c;
 }
@@ -111,21 +111,23 @@ function kitWorldCanvas(im,n,cell,photo){
   }
   const mark=photo.mark?.ok?markPixels(photo.mark):null;
   foreignPhotoPaint(data,n,photoRGB(photo.uniform.cap),[0,0,384,146,164,12,56],mark,128,128,180,mask);
-  kitJersey(data,n,photo.uniform,false,.7);
+  kitJersey(data,n,photo);
   g.putImageData(d,0,0);
   return c;
 }
 /* A neutral jersey under studio lighting. Limit the print to light cloth
    below the chin. Preserve skin, shadows, the neck opening and the dark
    background. Coordinates are fractions of the uncropped photo. */
-function kitJersey(data,n,kit,raglan=false,shoulder=.58){
+function kitJersey(data,n,photo){
+  const kit=photo.uniform,raglan=!!photo.expansion,shoulder=photo.world ? .7 : .58;
   const base=kitAway(kit.key)?kit.away:kit.home;
   const p=kit.cap,a=kit.accent,k=kit.pattern;
   const trim=Math.abs(cLum(p)-cLum(base))>.26?p:Math.abs(cLum(a)-cLum(base))>.26?a:cLum(base)>.5?'#14223c':'#eef1f6';
   const body=photoRGB(base),ink=photoRGB(trim),edge=photoRGB(a);
-  // The expansion sheets have a grey studio wall and a few bright edge
-  // pixels. The white panel sits inside the already coloured raglan sleeves.
-  const low=raglan?174:148,fade=raglan?26:40,inset=raglan?Math.ceil(n/64):0;
+  // FACE21 and expansion sets have brighter grey walls than the other
+  // portraits. The raglan shirt front also stops short of the sheet edges.
+  const grey=raglan||photo.am;
+  const low=grey?174:148,fade=grey?26:40,inset=raglan?Math.ceil(n/64):0;
   for(let y=Math.ceil(n*.585);y<n;y++){
     const v=y/n;
     for(let x=inset;x<n-inset;x++){

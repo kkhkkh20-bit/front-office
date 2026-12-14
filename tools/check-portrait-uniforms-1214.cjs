@@ -1,5 +1,6 @@
 /* Real UI, saved people and decoded images. Set SITE_DIR=site to run the
-   same scenarios on the split release instead of the standalone build. */
+   same scenarios on the split release instead of the standalone build.
+   Add --all for the two-colour pixel check on every wearable source. */
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
@@ -350,10 +351,12 @@ async function checkCloth(page){
       const src=await warm(teams.map(t=>()=>faceCut(addr(t),true)));
       await compare(name,...src);
     }
-    // The v18A and B expansion sets include light grey walls. A dark
-    // shirt and pinstripes must stay below the shoulders.
-    for(const c of [161,167,169,320,332,336])for(const big of [false,true]){
-      const a=portraitProAddress('MLB:0',c);
+    // Keep pinstripes off both light and blue-grey studio walls.
+    const wallSamples=[
+      ...[144,161,167,169,320,332,336].map(c=>portraitProAddress('MLB:0',c)),
+      ...[4,27,64,70,108,161].map(c=>({s:'am',c,t:FACE21.photo.source,u:'MLB:0'}))
+    ];
+    for(const a of wallSamples)for(const big of [false,true]){
       await warm([()=>faceCut(a,big)]);
       const x=kitPhotoSheets(a,big,kitForPhoto(a))[0],n=x.cs;
       const {d}=capCell(x.im,n,x.cell);
@@ -362,7 +365,7 @@ async function checkCloth(page){
       for(let y=Math.ceil(n*.63);y<n*.70;y++)for(let u=0;u<n*.1;u++){
         for(const col of [u,n-u-1]){
           const i=4*(y*n+col);
-          ok([0,1,2].every(k=>d.data[i+k]===out[i+k]),'paint outside jersey '+[c,n,col,y]);
+          ok([0,1,2].every(k=>d.data[i+k]===out[i+k]),'paint outside jersey '+[a.s,a.c,n,col,y]);
         }
       }
     }
@@ -459,6 +462,56 @@ async function checkClippedCaps(page){
     return renders;
   });
 }
+// The main path checks actual UI crops. This optional exhaustive pass compares
+// whole source cells before cropping, including the wall outside the shoulders.
+async function checkCatalogue(page,big){
+  return page.evaluate(async big=>{
+    const base=kitForKey('MLB:0'),destination=base.key;
+    const variants=[
+      {...base,cap:'#174ea9',home:'#f7f7f7',accent:'#0e4487',pattern:2},
+      {...base,cap:'#ce2143',home:'#7c1d40',accent:'#ebad21',pattern:5}
+    ];
+    const schoolCount=schoolPortraitConfig().offset+AM_FACES.length;
+    const groups=[
+      ['p',FACE6.ids.length,TEAM_DEF.length],['am',FACE21.ids.length,FACE21.photo.source],
+      ['f17',FACE17.ids.length,destination],['hsPortrait',schoolCount,'덕수고'],
+      ['f7c',FACE7.coach.ids.length,TEAM_DEF.length],['f8',PATCH_FACE_COUNT],
+      ['f8',KIT_COACH_F.length,null,196],['worldStaff',WORLD_STAFF_SHEETS.length*16]
+    ];
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=128;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    let count=0;
+    for(const [s,n,t,offset=0] of groups)for(let c=offset;c<offset+n;c++){
+      if(s==='hsPortrait'&&!schoolPortraitSlotOK(c,n))continue;
+      const a={s,c,t,u:destination};
+      const source=kitPhotoSheets(a,big,base)[0];
+      if(!source?.photo)throw Error('No kit for '+JSON.stringify(a));
+      const {im,cs,cell,photo}=source;
+      await Promise.all([im,photo.cap,photo.jacket,photo.mark].filter(Boolean).map(x=>x.decode()));
+      const [l,r]=variants.map(uniform=>{
+        const input={...photo,uniform};
+        if(photo.expansion)input.expansion={pal:[uniform.cap,uniform.accent]};
+        ctx.drawImage(kitPhotoCanvas(im,cs,cell,input),0,0,128,128);
+        return ctx.getImageData(0,0,128,128).data;
+      });
+      // Original staff photos show more torso than player photos.
+      const faceRow=s==='f8'||s==='f7c'&&c<COACH25.offset?43:57;
+      let cap=0,shirt=0,face=0,wall=0;
+      for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+        const i=(y*128+x)*4;
+        if(Math.abs(l[i]-r[i])+Math.abs(l[i+1]-r[i+1])+Math.abs(l[i+2]-r[i+2])<17)continue;
+        if(y<42)cap++;
+        if(y>102)shirt++;
+        if(y>=faceRow&&y<faceRow+11&&x>=48&&x<80)face++;
+        if((x<5||x>122)&&y>56&&y<84)wall++;
+      }
+      if(face||wall||cap<100||shirt<100)throw Error('Incorrect garment region '+JSON.stringify({s,c,big,cap,shirt,face,wall}));
+      count++;
+    }
+    return count;
+  },big);
+}
 async function main(){
   const server=await startSiteServer(split?path.resolve(split):root);
   let browser;
@@ -502,6 +555,12 @@ async function main(){
     log('expansion, international, amateur and staff careers',await checkCareers(page,person));
     log('decoded cap, jersey and face pixels, edits, road and reset',await checkCloth(page));
     log('edited crests on previously clipped cap photos',await checkClippedCaps(page));
+    if(process.argv.includes('--all')){
+      const small=await checkCatalogue(page,false),large=await checkCatalogue(page,true);
+      assert.ok(small>=1711);
+      assert.equal(large,small);
+      log('all photographed cells, two kits, both sizes',{small,large});
+    }
     assert.deepEqual(errors,[]);
     log('portrait uniforms');
   }finally{
