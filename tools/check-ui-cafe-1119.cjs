@@ -46,7 +46,7 @@ if(mob){assert.equal(await p.locator('.fullbtn').evaluateAll(L=>L.filter(e=>e.of
   await hit('.bnav [data-a="menu"]');await p.locator('#sheet [aria-label="전체 메뉴"]').waitFor();
   if(fx.full){const b=p.locator('#sheet .menu-full[data-a="fullTg"]');await into('#sheet .menu-full');assert.ok(await b.isVisible(),'전체 메뉴에 전체 화면 단추');const r=await b.boundingBox();assert.ok(r.height>=40&&r.x>=0&&r.x+r.width<=width+1,'전체 화면 단추 크기·위치 '+JSON.stringify(r));assert.match(await b.innerText(),/전체 화면/);await minFont('#sheet .menu-full','전체 메뉴');await shot('1-menu-fullscreen');}
   await p.evaluate(()=>{UI.menu=false;closeSheets();renderSheet();});}
-await p.evaluate(()=>{UI.it=Object.assign(UI.it||{},{setg:'view'});A.go('cfg:set');});
+await p.evaluate(()=>{UI.it=Object.assign(UI.it||{},{setg:fmOn()?'view':'menu'});A.go('cfg:set');});
 {const card=p.locator('.set-full').first();await into('.set-full');assert.ok(await card.isVisible(),'설정에 전체 화면 칸');assert.match(await card.innerText(),/주소창 없이 쓰려면: 브라우저 메뉴 › 홈 화면에 추가/);
   if(fx.full){const b=card.locator('[data-a="fullTg"]');assert.ok(await b.isVisible(),'설정의 전체 화면 단추');if(mob)assert.ok((await b.boundingBox()).height>=34,'설정 전체 화면 단추 높이');
     /* 눌러서 실제로 전체 화면 요청이 나가는지(헤드리스에서도 requestFullscreen 호출은 확인할 수 있다) */

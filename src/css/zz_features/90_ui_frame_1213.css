@@ -744,3 +744,70 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
   #app:has(>#save-status:not(:empty)+.gut){display:flex;flex-direction:column;height:calc(100dvh / var(--z,1))}
   #app>#save-status:not(:empty)+.gut{flex:1;min-height:0}
 }
+
+/* 게임 설정 — keep the picker in reach, even with a magnified UI or an
+   expanded logo editor. Existing settings in other sections keep their flow. */
+.cfg-hub{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;gap:var(--space-2);overflow:hidden}
+.cfg-hub>.setx,.cfg-scroll{min-width:0;min-height:0;flex:1}
+.cfg-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.cfg-toolbar{--h-ctl:var(--h-compact-touch);--fs-ctl:var(--fs-body);display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-width:0;flex:none}
+.cfg-old-title{font-size:var(--fs-title)}
+.cfg-toolbar .seg{display:flex;align-items:stretch;flex:none;min-width:0;margin:0;padding:0;background:var(--sf0)}
+#app .cfg-toolbar .seg>button{
+ display:inline-flex;gap:var(--space-1);align-items:center;justify-content:center;
+ min-height:var(--h-bar);white-space:nowrap;line-height:1.25
+}
+.cfg-toolbar .ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:var(--h-icon);height:var(--h-icon)}
+#app .cfg-toolbar .cfg-layout>button{display:block}
+.cfg-grid,.cfg-column{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:var(--space-2)}
+#app .cfg-column>section.card{min-width:0;margin:0}
+.cfg-column #secNameIn{min-width:0;flex:1;border:1px solid var(--line2);border-radius:var(--r);background:var(--sf0);color:var(--ink);padding:var(--space-2)}
+.cfg-column .tn-r input::placeholder,.cfg-column #secNameIn::placeholder{color:var(--muted);opacity:.85}
+.cfg-column .stop-r{align-items:center}
+.cfg-column .stop-r input{margin-block:0}
+.cfg-column .stop-r:hover{background:var(--sf1)}
+.cfg-column .stop-r:has(input:checked:not(:disabled)) b{color:var(--ink)}
+.cfg-column .stop-r input[type=checkbox]{accent-color:var(--control-mark)}
+@media(min-width:1100px){
+ #app .cfg-toolbar .cfg-tabs>button{min-width:106px;font-size:var(--fs-body)}
+ .cfg-grid{--h-ctl:30px;--h-bar:34px;--fs-ctl:var(--fs-body);grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+ .cfg-column .stop-l{gap:0;margin-top:0}
+ .cfg-column .stop-r{min-height:var(--h-compact-touch);border-bottom:1px solid var(--fr-line)}
+ .cfg-column .stop-r:last-child{border:0}
+ .cfg-column .stop-r .hi-i{margin-left:auto}
+ .cfg-grid :is(.small.keep,.sc-net-state){font-size:var(--fs-body);line-height:1.55}
+ .cfg-grid.cfg-rule>.cfg-column>.card,.cfg-run>.cfg-column:last-child>.card,.cfg-team>.cfg-column:last-child>.card{row-gap:var(--space-3);padding-bottom:var(--space-4)}
+ .cfg-grid.cfg-rule>.cfg-column{gap:var(--space-4)}
+ .cfg-grid.cfg-rule p{margin-block:var(--space-1)}
+ .cfg-team .tn-r button{width:100%}
+ .cfg-grid.cfg-view{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cfg-grid.cfg-team{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ .cfg-team .tn-l{gap:var(--space-1);margin-top:var(--space-1)}
+ .cfg-team .tn-r,.cfg-team-head{display:grid;grid-template-columns:28px 50px minmax(0,1fr) minmax(0,1.5fr) minmax(0,.65fr) 52px;gap:var(--space-2)}
+ .cfg-team-head{font-size:var(--fs-ctl);color:var(--muted);margin-top:var(--space-2)}
+ .cfg-team-head span:first-child{grid-column:span 2}
+ .cfg-team-head span:last-child{text-align:center}
+ .cfg-team .tn-x{display:contents}
+ .cfg-team input[data-tn]{width:100%;min-width:0;box-sizing:border-box}
+ .cfg-view{--cfg-wall-h:clamp(40px,7vh,74px)}
+ #app .cfg-view .fo-wall-choices .fo-wall-swatch{grid-template-rows:var(--cfg-wall-h) auto}
+ .cfg-view .fo-wall-chip img{height:var(--cfg-wall-h)}
+}
+@media(min-width:1100px) and (min-height:850px){
+ .cfg-grid{--h-ctl:34px;--h-bar:40px;--fs-ctl:14px;--fs-body:14px;--fs-title:16px}
+ .cfg-column{gap:var(--space-3)}
+ .cfg-team .tn-r input{padding-block:var(--space-2)}
+ .cfg-column .stop-r{min-height:var(--h-touch)}
+ .cfg-grid.cfg-rule>.cfg-column>.card,.cfg-run>.cfg-column:last-child>.card,.cfg-team>.cfg-column:last-child>.card{row-gap:var(--space-4)}
+ .cfg-grid.cfg-rule p{margin-block:var(--space-2);max-width:66ch}
+ .cfg-team .tn-l{gap:var(--space-2)}
+}
+@media(max-width:1099px){
+ .cfg-toolbar{--fs-ctl:13px;gap:var(--space-1)}
+ .cfg-toolbar .cfg-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:1}
+ #app .cfg-toolbar .seg>button{min-width:0;min-height:var(--h-compact-touch);padding-inline:var(--space-1)}
+}
+@media(max-width:599px){
+ #app .cfg-toolbar .cfg-layout>button.on{display:none}
+ #app .cfg-toolbar .cfg-layout>button{min-width:var(--h-touch)}
+}

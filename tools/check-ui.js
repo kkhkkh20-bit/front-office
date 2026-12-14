@@ -199,7 +199,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
       let bad=0; for(const e of L){ const n=e.getTotalLength(); const a=e.getPointAtLength(0), b=e.getPointAtLength(n*.97); const pt=svg.createSVGPoint(); pt.x=b.x; pt.y=b.y; if(!st.isPointInFill(pt))bad++; } return {n:L.length,bad}; });
     if(r&&r.n&&r.bad)add('홈구장 그림',`관중석 방사선 ${r.n}개 중 ${r.bad}개가 관중석 밖으로 나감`); }
   /* 구단 이름 바꾸기(설정): 입력하고 저장하면 화면 이름이 바뀌고, 기본 이름으로 되돌릴 수 있다 */
-  { where='구단 이름 바꾸기'; const r=await ev(()=>{ closeSheets(); UI.it=Object.assign(UI.it||{},{setg:'view'}); /* 휴대폰 게임 설정 안쪽 탭(표시) */ A.go('cfg:set'); const c=document.querySelector('input[data-tn="0"][data-k="nick"]'); if(!c)return {no:1}; c.value='점검트윈스'; A.tnSave(); const a=tshort(0); const shown=document.body.innerText.includes('점검트윈스'); A.tnReset(); return {a,shown,b:tshort(0)}; });
+  { where='구단 이름 바꾸기'; const r=await ev(()=>{ closeSheets(); UI.it=Object.assign(UI.it||{},{setg:'team'}); A.go('cfg:set'); const c=document.querySelector('input[data-tn="0"][data-k="nick"]'); if(!c)return {no:1}; c.value='점검트윈스'; A.tnSave(); const a=tshort(0); const shown=document.body.innerText.includes('점검트윈스'); A.tnReset(); return {a,shown,b:tshort(0)}; });
     if(!r||r.no)add('구단 이름','설정에 구단 이름 바꾸기가 없음'); else { if(!/점검트윈스/.test(r.a))add('구단 이름','저장해도 이름이 안 바뀜: '+r.a); if(/점검트윈스/.test(r.b))add('구단 이름','기본 이름으로 안 돌아옴'); } }
   /* 백업 권유: itch처럼 다른 사이트 안에서 실행 중이면 게임 날짜 60일마다 상단에 백업 권유가 뜨고, '나중에'를 누르면 닫힌다 */
   { where='백업 권유'; const r=await ev(()=>{ const f0=inFrame; inFrame=()=>true; try{ G.bkAt=G.day-61; closeSheets(); A.tab('home'); const on=!!document.querySelector('.blk.bkn'); A.bkLater(); const off=!document.querySelector('.blk.bkn'); G.bkAt=G.day; A.expCode(); const set=G.bkAt===G.day; UI.expCode=null; return {on,off,set}; } finally { inFrame=f0; render(); } });
@@ -632,7 +632,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='진행 멈춤 설정'; const r=await ev(()=>{ if(typeof stopCard!=='function')return {none:true}; const keep=G.stopCfg; G.stopCfg={}; const h=stopCard(); const out={};
       out.tg=['trade','inj','mgr','squad','owner','spon','press','info'].every(k=>h.indexOf('data-a="stopTg" data-v="'+k+'"')>=0)&&/checked disabled/.test(h);
       A.stopTg('spon'); out.off=G.stopCfg.spon===false&&!stopOn({kind:'스폰서',from:'마케팅팀'}); A.stopTg('spon'); out.on=G.stopCfg.spon===true;
-      out.link=/data-v="cfg:set"/.test(authView()); G.stopCfg=keep; render(); return out; });
+      out.link=/data-a="stopCfg"/.test(authView()); G.stopCfg=keep; render(); return out; });
     if(r){ if(r.none)add('진행 멈춤','진행 멈춤 설정이 없음'); else { if(!r.tg)add('진행 멈춤','분류별 켜고 끄기·필수 잠금이 없음'); if(!r.off||!r.on)add('진행 멈춤','스폰서 멈춤을 끄고 켜도 반영되지 않음'); if(!r.link)add('진행 멈춤','위임 화면에서 진행 멈춤 설정으로 가는 길이 없음'); } } }
   /* 에셋 v2.1·v3·v4·v5: 유니폼·모자(v5 실사 WebP)는 구단명으로 매핑해 구단 소개·국가대표에, 수상은 종류별 v4 실사 트로피(WebP)(상패 부문·대기록 숫자는 글자로 겹침), 포스트시즌·한국시리즈 마크와 트로피는 엔진 상태(G.ps)의 실제 진출팀·전적으로, 구장 배경은 구장 화면에. 이미지가 깨지지 않는다 */
   { where='에셋 v2.1·v3'; const r=await ev(()=>{ if(typeof ASSET==='undefined')return {none:true}; const out={}; const S3=ASSET.v4&&ASSET.v4.img||{}, TRO=(typeof TRO16!=='undefined'&&TRO16.series)||S3.championship_trophy||ASSET.comp.trophy; /* v16 우승 트로피가 있으면 그것(trophyImg) */

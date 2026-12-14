@@ -54,7 +54,7 @@ const setup=()=>{ DEMO.on=false; newGame(6); fdStart(); fdAdvance(false); let n=
       const fid17=await page.evaluate(()=>{ const q=Object.values(G.players).find(x=>x.foreign&&x.team==null); if(!q)return null; closeSheets(); UI.sheet=q.id; UI.ptab='sum'; renderSheet(); A.pEditOpen(q.id); return q.id; });
       if(fid17!=null){ await page.waitForFunction(()=>{ renderSheet(); return document.querySelectorAll('#sheet .pe-box .pe-face img').length>=6; },null,{timeout:20000,polling:1000}); await page.screenshot({path:path.join(OUT,`${w}-foreign-faces.png`)}); }
       /* 2) 설정 › 게임 설정 › 표시 카드 → 일괄 창 */
-      await page.evaluate(()=>{ closeSheets(); UI.pEdit=null; UI.it=Object.assign(UI.it||{},{setg:'view'}); A.go('cfg:set'); });
+      await page.evaluate(()=>{ closeSheets(); UI.pEdit=null; UI.it=Object.assign(UI.it||{},{setg:'team'}); A.go('cfg:set'); });
       await page.waitForSelector('[data-a="cosmOpen"]'); await page.click('[data-a="cosmOpen"]'); await page.waitForSelector('#sheet .cosm-sheet'); await page.waitForTimeout(1200); await page.evaluate(()=>renderSheet());
       const n0=await page.locator('#sheet .cosm-nm').count(); assert.ok(n0>=20,'표 줄 '+n0);
       const first=page.locator('#sheet .cosm-nm').first(); await first.fill('일괄이름'); assert.match(await page.locator('#sheet [data-a="cosmSave"]').innerText(),/1명/);

@@ -170,7 +170,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
 function foChoiceMark(){
   return '<svg class="fo-picked" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 8.2 3.2 3.3 6.8-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
-function foSkinCard(){
+function foSkinCard(){return foSkinPicker()+foRatingCard()+foBackground.card();}
+function foSkinPicker(){
   const current=foSkin();
   const choice=([key,label])=>`<button type="button" class="fo-skin" data-a="foSkinChoose" data-v="${key}" aria-pressed="${current===key}">
     <span class="fo-skin-name">${label}</span>
@@ -183,6 +184,6 @@ function foSkinCard(){
     <div class="fo-custom-fields"${current==='custom'?'':' hidden'}>
       ${[['main','메인색'],['bg','배경색']].map(field).join('')}
       <div class="row between"><span>밝은 배경은 읽기 편하게 어두워집니다.</span><button type="button" class="btn" data-a="foSkinFromTeam">${foSkinClub?'구단 색 가져오기':'기본 색 가져오기'}</button></div>
-      <p class="fo-custom-wall">선택한 사진이나 단색이 우선합니다. 아래에서 ‘스킨 기본’을 고르면 배경색이 보입니다.</p>
-    </div></section>${foRatingCard()}${foBackground.card()}`;
+      <p class="fo-custom-wall">선택한 사진이나 단색이 우선합니다. 화면 배경에서 ‘스킨 기본’을 고르면 배경색이 보입니다.</p>
+    </div></section>`;
 }
