@@ -28000,6 +28000,22 @@ T('[감독 후보 12-14] 초기 후보는 유지하고 정기 갱신에서 사�
   ok(exercised,'사단 규모가 바뀌는 정기 갱신을 재현하지 못함');
 });
 
+T('[12-15 에디터] 교류한 스카우트의 세 평가 보정이 함께 적용되고 교류 기록까지 복원된다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  for(const mine of [true,false]){
+    const row=patchStaffRows().find(r=>r.kind==='scout'&&(r.club===G.user)===mine), p=row.p;
+    staffAttach(p,'scout'); p.staff.rels.me=60; personNetworkRememberStaff(p,'scout');
+    const c=personNetworkEvidence(p,'scout').c, before=JSON.stringify(c), old={...p.staff.office};
+    const abilities={pitch:19,bat:18,potential:17};
+    ok(c.staffBio&&patchStaffEditUndo(row,{abilities:{pitch:21}}).err,'보정 범위 검사 실패');
+    ok(patchStaffEditUndo(row,{abilities}).n===1,'스카우트 적용 실패');
+    for(const [k,n] of Object.entries(abilities))
+      ok(p.staff.office[k]===n&&patchStaffValue(row,k)===n&&c.staffBio.office[k]===n,k+' 보정이 남지 않음');
+    ok(edrUndoLast().ok&&JSON.stringify(personNetworkEvidence(p,'scout').c)===before,'교류 기록 복구 실패');
+    ok(PATCH_SCOUT_DETAIL.every(k=>patchStaffValue(row,k)===old[k]&&p.staff.office[k]===old[k]),'평가 보정 복구 실패');
+  }
+});
+
 T('[12-14 에디터] 스태프 편집을 되돌리면 능력·패치와 구단 평가가 복원되고 교체된 직원은 건드리지 않는다',()=>{
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
   const rows=patchStaffRows(), picked=new Set(), start=__rngCalls();
