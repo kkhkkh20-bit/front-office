@@ -5,7 +5,6 @@
    Owner 12-06: lineup and late-relief board are edited by drag and drop (mouse; 12-11 also touch after a long press) or tap-to-select then tap-to-place.
    Drag/tap tokens: b:<pid> bench bat, s:<i> batting slot, p:<i> slot position, pen:<pid> reliever, late:a|b|cl board slot (gpAct). */
 let gpDraftGame=null;
-let gpSortDef='slot'; /* default sort key of the squad table shown last (def tab: batting order) */
 function gpDraft(){ const tid=G.user, roster=actOf(tid).map(p=>p.id).sort((a,b)=>a-b).join(',');
   const D=UI.gpD; if(D&&gpDraftGame===G&&D._day===G.day&&D._tid===tid&&D._mid===(G.mgr[tid]||{}).id&&D._roster===roster)return D;
   if(D){ UI.gpFieldRow=null; UI.gpSel=null; UI._gpDrag=null; UI.gpMenu=null; UI.gpRes=null; }
@@ -67,6 +66,16 @@ function gpBoardCondition(r){
   for(const [k,[,options]] of Object.entries(GP_FIELD_WHEN))if(w[k]!=='any')result.push(options[w[k]]);
   return result.join(' · ')||'조건을 선택하세요';
 }
+/* Preserve shared sorts across tabs. A hidden column must not order the rows or change the first click on the visible default. */
+function gpSquadTable(){
+  const tab=['off','pit'].includes(UI.gpTab)?UI.gpTab:'def';
+  const splitMode=tab==='off'?UI.gpSplit||'season':'season';
+  const COLS=tab==='pit'?[['slot','역할'],['name','이름'],['th','좌우',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],['era','ERA',1],['ip','이닝',1],['rest','휴식',1]]:[...(tab==='def'?[['bo','타순']]:[]),['slot','자리'],['name','이름'],['pos','포지션'],['bt','타석',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],...(splitMode==='season'?[['avg','타율',1],['obp','출루율',1],['ops','OPS',1]]:[['splitPA','타석'],['splitOPS','OPS']])];
+  const compact=typeof matchMedia==='function'&&matchMedia('(max-width:520px)').matches; /* .gt-x */
+  const s=UI.gpSort;
+  const sort=s&&COLS.some(([k,,x])=>k===s.k&&!(x&&compact))?s:{k:tab==='def'?'bo':'slot',d:1};
+  return {tab,splitMode,COLS,sort};
+}
 function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단이 없습니다.'); const m=G.mgr[tid]; if(!m)return `<div class="empty-state gp-nomgr" role="status"><p><b>감독이 없어 경기 운영 계획을 세울 수 없습니다.</b> 경기 운영은 감독과 합의해 정하므로, 감독을 먼저 선임해 주세요.</p><button type="button" class="btn primary" data-a="go" data-v="staff:mgr">감독 선임하러 가기</button></div>`; /* UI audit 12-12 item 16: reason + shortcut */
   const D=gpNorm(gpDraft()); const chk={err:gpCheck(D,tid,gpChanged(D,tid)).err,warn:gpCheck(D,tid).warn}; const odds=chk.err.length?[]:gpOdds(D,tid); const g=gpCur(tid); const hand=UI.gpH==='L'?'L':'R', key='ln'+hand;
   const bats=actOf(tid).filter(p=>!p.isP).sort((a,b)=>ovr(b)-ovr(a)), pits=actOf(tid).filter(p=>p.isP&&healthy(p)).sort((a,b)=>spV(b)-spV(a));
@@ -74,7 +83,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const sel=(act,x,cur,opts,lab,extra)=>`<select class="gp-sel" data-list-action="${act}" data-list-x="${x}" aria-label="${esc(lab)}"${extra||''}${UI.advRun?' disabled':''}>${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(cur)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
   const cur=gplDefault(tid), chg=k=>!gpSame(k,D,cur)?'<span class="gp-chg">변경</span>':g&&g.L[k]!=null?'<span class="gp-agr">합의</span>':'';
   /* two tabs (owner 12-06: "실행은 감독이 하되 플랜은 단장이"): 수비 = field positions + pitching plan, 공격 = batting order + pinch plan (phase 2) */
-  const tab=['off','pit'].includes(UI.gpTab)?UI.gpTab:'def';
+  const {tab,splitMode,COLS,sort:{k:SK,d:SD}}=gpSquadTable();
   const L=D[key], hd=hand==='L'?'좌':'우', selT=UI.gpSel||'';
   const tok=(t,cls,body,lab)=>`<button type="button" class="gp-tok ${cls}${selT===t?' sel':''}${selT&&gpFits(selT,t)?' tgt':''}" data-a="gpTap" data-v="${t}" data-gpd="${t}" data-gpt="${t}" aria-label="${esc(lab)}"${UI.advRun?' disabled':''}>${body}</button>`;
   /* 12-07 owner (FM-style, image first): face card = portrait, position/role chips on top, overall in the corner, condition arrow, name, one small line */
@@ -292,18 +301,14 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const stOf=p=>{ const h=typeof seasonTotal==='function'?seasonTotal(p,G.year,'1군'):null; if(isP)return {era:h&&h.outs?pRate(h).era:null,ip:h?h.outs||0:null,rest:p.lastApp==null?null:Math.max(0,G.day-p.lastApp)}; return {avg:h&&h.ab?h.h/h.ab:null,obp:h&&h.pa?bRate(h).obp:null,ops:h&&h.pa?bRate(h).ops:null}; };
   const posL=p=>{ const px=pexpOf(p)||{}; return [p.pos,...Object.keys(px).filter(k=>k!==p.pos&&k!=='DH'&&px[k]>=80).sort((a,b)=>px[b]-px[a]).slice(0,2)].filter(Boolean).join(' '); };
   const rowsD=pool.map(p=>{ const sl=act.has(p.id)?slot.get(p.id):null, st=stOf(p); return {p,sl,st,o:sl?sl.o:999,bo:sl&&sl.bo!=null?sl.bo:null,ovr:ovr(p),cond:typeof condOf==='function'?condOf(p):0,fat:p.fat||0}; });
-  const SK0=tab==='def'?'bo':'slot'; gpSortDef=SK0; /* cafe 12-12 (마스터쉐프): the defense tab lists starters in batting order by default; 자리 (position weight) stays a header sort */
-  const SK=UI.gpSort&&UI.gpSort.k||SK0, SD=UI.gpSort&&UI.gpSort.d||1;
   const kv={slot:r=>r.o*1000-r.ovr,bo:r=>(r.bo!=null?r.bo:r.o)*1000-r.ovr,name:r=>r.p.name,ovr:r=>-r.ovr,cond:r=>-r.cond,fat:r=>r.fat,avg:r=>-(r.st.avg??-1),obp:r=>-(r.st.obp??-1),ops:r=>-(r.st.ops??-1),era:r=>r.st.era??99,ip:r=>-(r.st.ip??-1),rest:r=>-(r.st.rest??-1)};
   rowsD.sort((a,b)=>{ const f=kv[SK]||kv.slot, x=f(a), y=f(b); return (typeof x==='string'?x.localeCompare(y,'ko'):x-y)*SD||kv.slot(a)-kv.slot(b); });
-  const splitMode=tab==='off'?UI.gpSplit||'season':'season';
   const splitTabs=tab==='off'?`<div class="seg gp-splits" role="group" aria-label="타격 기록">${[['season','시즌'],['recent','최근 10경기'],['L','좌투 상대 성적'],['R','우투 상대 성적']].map(([v,l])=>`<button type="button" data-a="gpSplit" data-v="${v}" class="${splitMode===v?'on':''}" aria-pressed="${splitMode===v}">${l}</button>`).join('')}</div>`:'';
   const splitOf=p=>{
     if(splitMode!=='recent')return splLine(p.spl?.y===G.year?p.spl[splitMode]:null);
     const b=cwRecentB(p,10);
     return splLine([b.pa,b.ab,b.h,b.h+b.d+2*b.tr+3*b.hr,b.bb,b.so,b.hr,b.hbp,b.sf]);
   };
-  const COLS=isP?[['slot','역할'],['name','이름'],['th','좌우',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],['era','ERA',1],['ip','이닝',1],['rest','휴식',1]]:[...(tab==='def'?[['bo','타순']]:[]),['slot','자리'],['name','이름'],['pos','포지션'],['bt','타석',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],...(splitMode==='season'?[['avg','타율',1],['obp','출루율',1],['ops','OPS',1]]:[['splitPA','타석'],['splitOPS','OPS']])];
   const thH=COLS.map(([k,l,x])=>`<th class="gt-${k}${x?' gt-x':''}">${['th','bt','pos','splitPA','splitOPS'].includes(k)?esc(l):`<button type="button" data-a="gpSort" data-v="${k}">${esc(l)}${SK===k?(SD>0?'▾':'▴'):''}</button>`}</th>`).join('');
   const cell=(k,r)=>{ const p=r.p, st=r.st; switch(k){
     case 'bo': return r.bo!=null?String(r.bo+1):'';
@@ -545,7 +550,7 @@ Object.assign(A,{
     if(UI.advRun||!GP_BOARD_FORMATIONS.includes(v))return;
     const rows=gpDraft().field.rules, r=rows[UI.gpFieldRow]||rows.at(-1), preset=gpFieldPreset(v);
     for(const k of Object.keys(GP_FIELD_AXES))r[k]=preset[k];
-    delete r.legacy;
+    if(r.legacy)r.legacy.fo=1; /* review10 12-12: a migrated row keeps its old trigger (manager-style innings); only the formation is replaced */
     UI.gpRes=null; gpRenderFieldRule(el);
   },
   gpFieldWhen(v,el){
@@ -592,7 +597,7 @@ Object.assign(A,{
       if(!L||L.length!==9){ toast('불러올 지난 경기 타순이 없습니다'); return; } const miss=L.filter(x=>!act.has(x.id)); if(miss.length){ toast('지난 경기 선수 중 지금 1군에 없는 선수가 있습니다: '+miss.map(x=>x.n).join(', ')); return; }
       D[key]=[...L].sort((a,b)=>a.o-b.o).map(x=>[x.id,x.pos]); }
     render(); },
-  gpSort(v){ const o=UI.gpSort||{k:gpSortDef,d:1}; UI.gpSort=o.k===v?{k:v,d:-o.d}:{k:v,d:1}; render(); },
+  gpSort(v){ const o=gpSquadTable().sort; UI.gpSort=o.k===v?{k:v,d:-o.d}:{k:v,d:1}; render(); },
   gpPhClr(v){ const D=gpDraft(); if(v==='R'||v==='L'){ D.php=Object.assign({R:null,L:null},D.php); D.php[v]=null; } UI.gpRes=null; render(); },
   gpCopy(v){ const D=gpDraft(); const a=v==='L'?'lnL':'lnR', b=v==='L'?'lnR':'lnL'; D[b]=D[a].map(x=>[...x]); UI.gpRes=null; render(); },
   gpRot(v,el){ const D=gpDraft(), n=+(el&&el.dataset.listX), id=+v; const j=D.rot.indexOf(id); if(j>=0&&j!==n){ const t=D.rot[n]; D.rot[n]=D.rot[j]; D.rot[j]=t; } else if(j<0)D.rot[n]=id; gpNorm(D); UI.gpRes=null; render(); },

@@ -218,8 +218,15 @@ function expSdPool(tid){ const t=team(tid), E=G.exp, out=[]; for(const o of G.te
 function expSdTake(tid,oid,pid){ const p=G.players[pid], o=team(oid), E=expInit(); if(!p||!o||p.team!==oid)return ''; mvLog('특별지명',p,oid,tid); p.team=tid; delete p.listed; delete p.aiListed; { const nt=team(tid); if(nt&&nt.born!=null)p.expSd={t:tid,y:nt.born}; } /* trade lock through the first season (94 expSdLock) */ o.cash+=1000; E.comp=(E.comp||0)+1000;
   const s=`${tshort(oid)} ${p.name}(${posLabel(p)}, ${dvSeen(p)})`; (E.sdL=E.sdL||[]).push(s); return s; }
 /* 나머지: 독립리그·신인급으로 국내 선수 n명까지 */
-function expFill(tid,n){ const bpos=['C','C','C','1B','2B','2B','3B','SS','SS','LF','CF','CF','RF']; let i=0; while(domestic(tid).length<n&&i<80){ const isP=domestic(tid).filter(p=>p.isP).length<26; const age=ri(20,31), b=clamp(N(41,5),28,56);
-    const p=newPlayer({age,isP,pos:isP?undefined:bpos[i%bpos.length],base:b,pot:b+ri(0,age<=25?12:4),team:tid,svc:clamp(age-20,0,8)}); p.sal=round5(Math.max(MIN_SAL,marketSal(ovr(p))*.5)); i++; } }
+/* review10 12-12: off = (pitchers the pre-12-12 aiVal picks would have taken) - (pitchers actually taken). newPlayer draws main R() differently for pitchers and
+   batters, so the main-stream loop decides pitcher/batter as it did before the expSdVal ranking; afterwards the |off| players of the wrong kind are replaced by
+   players drawn on a club-seeded stream, so the roster still ends at 26 pitchers. off=0 (user path, old saves) is the old function exactly. */
+function expFillMk(tid,i,isP){ const bpos=['C','C','C','1B','2B','2B','3B','SS','SS','LF','CF','CF','RF']; const age=ri(20,31), b=clamp(N(41,5),28,56);
+  const p=newPlayer({age,isP,pos:isP?undefined:bpos[i%bpos.length],base:b,pot:b+ri(0,age<=25?12:4),team:tid,svc:clamp(age-20,0,8)}); p.sal=round5(Math.max(MIN_SAL,marketSal(ovr(p))*.5)); return p; }
+function expFill(tid,n,off){ off=off||0; let i=0; const made=[]; while(domestic(tid).length<n&&i<80){ const isP=domestic(tid).filter(p=>p.isP).length+off<26; made.push(expFillMk(tid,i,isP)); i++; }
+  if(!off)return; const wrongP=off<0, k=Math.abs(off), drop=made.filter(p=>!!p.isP===wrongP).slice(-k);
+  for(const p of drop){ delete G.players[p.id]; } if(drop.length)apDirty();
+  withRng(rngHash('expfill1212',tid,G.year),()=>{ for(let j=0;j<drop.length;j++)expFillMk(tid,i+j,!wrongP); }); }
 function expSdNews(tid){ const E=expInit(); news('리그',`${tshort(tid)} 특별지명 결과`,`구단마다 보호선수 20명 밖에서 1명씩 지명했습니다(보상금 구단당 10억, ${E.parent} 창단 출자금으로 지급).\n`+(E.sdL||[]).join('\n'),2,{tid}); }
 /* 특별지명 */
 function expDraft(){ const E=expInit(); const pre=E.pre!=null&&team(E.pre)?E.pre:null; const tid=pre??expAddTeam(); E.comp=0; E.sdL=[]; delete E.sd; /* 보상금은 모기업이 창단 출자금으로 따로 낸다(실제 KBO 신생 구단처럼). 구단 운영 자금에서 빼면 첫 시즌 전부터 -60억으로 시작해 빚이 불어났다(창단 테스트 11-13) */
@@ -227,7 +234,8 @@ function expDraft(){ const E=expInit(); const pre=E.pre!=null&&team(E.pre)?E.pre
   const pool=expSdPool(tid), user=!!(E.userGm&&!G.gameOver);
   delete E.protection; delete E.protectAsked; const arrived=pre!=null&&E.gmD!=null; delete E.pre; if(E.gmD==null)E.gmD=G.day;
   E.stage='idle'; E.last=G.year; E.tid=tid; E.hist.push({y:G.year,city:E.city,ok:true,tid,parent:E.parent}); try{ expParentSync(); }catch(e){} /* 창단을 마치면 다시 '검토' 단계로: 예전에는 'done'에 머물러 12구단 추진이 영영 시작되지 않았다(검수 11-17 #158). 쉼은 E.last로 */
-  if(!user){ for(const x of pool)expSdTake(tid,x.o,x.c[0]); expFill(tid,50); expSdNews(tid); return tid; }
+  if(!user){ const t0=team(tid); let off=0; for(const x of pool){ const old=x.c.map(id=>G.players[id]).filter(Boolean).sort((a,b)=>aiVal(t0,b)-aiVal(t0,a))[0], now=G.players[x.c[0]]; off+=(old&&old.isP?1:0)-(now&&now.isP?1:0); }
+    for(const x of pool)expSdTake(tid,x.o,x.c[0]); expFill(tid,50,off); expSdNews(tid); return tid; }
   if(pre==null)expFill(tid,50-pool.length); /* one place kept for each club's pick (a club founded after the Korean Series was filled then) */
   try{ const m=arrived&&G.user===tid?(E.preM||null):expGmArrive(tid); delete E.preM; /* old saves / late Korean Series: the GM arrives on draft day as before */
     E.sd={tid,end:dnum(G.year,11,30),left:Object.fromEntries(pool.map(x=>[x.o,x.c])),mgr:m?m.id:null,mgrO:m||null};

@@ -175,6 +175,9 @@ function venueReveal(key){
     if(!el.isConnected)return;
     const panel=el.closest('.ws-panel');
     if(panel?.hidden)return;
+    // The picker can leave just a few pixels for the list. Finish the normal panel fit before targeting it.
+    // Otherwise a late ResizeObserver replaces the scroller and loses the selected facility.
+    if(panel?._workspaceFit)workspaceRefit();
     const scroll=el.closest('.ws-scroll')||panel?.querySelector('.ws-scroll');
     if(scroll)wsTarget(scroll,whole?(scroll.classList.contains('ws-stack')?panel:null):el);
     else el.scrollIntoView({block:'start',inline:'nearest'});

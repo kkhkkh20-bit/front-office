@@ -57,7 +57,8 @@ function frtPreviewOffice(){
 }
 function frtCandidatePanel([d,r]){
   const yrs=UI.foYrs||2,cur=frtSeat(G.user,d,r),role=frtJob(r);
-  const L=frtCands(G.user,d,r,true).sort((a,b)=>UI.foOrder==='cost'?a.sal-b.sal||b.ab-a.ab:b.ab-a.ab||a.sal-b.sal).slice(0,24);
+  // The candidate list scrolls. Keep every eligible OB available in either order.
+  const L=frtCands(G.user,d,r,true).sort((a,b)=>UI.foOrder==='cost'?a.sal-b.sal||b.ab-a.ab:b.ab-a.ab||a.sal-b.sal);
   const choices=L.map(x=>{
     const c=x.c,delta=cur?dv(x.ab)-dv(frtAb(cur,d)):null,why=frtHireWhy(G.user,d,r,c,yrs);
     return `<li class="fdp-candidate nolink">
