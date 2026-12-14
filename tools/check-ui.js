@@ -353,7 +353,15 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   { where='드래프트 추천 순번'; const r=await ev(()=>{ if(typeof draftCenter!=='function'||typeof mockDraft!=='function')return null; const mk=mockDraft(12); if(!mk.some(m=>m.mine))return null; const all=(G.draftClass||[]).map(id=>G.players[id]).filter(Boolean).map(p=>({p,rp:scoutReport(p)})); if(!all.length)return null; const h=draftCenter(all,false); return {grp:/까지 남을 확률/.test(h)&&/우리 차례에도 남을 듯|반반|앞에서 데려갈 듯/.test(h)}; }); /* 스카우트 1단계(11-16): 순번 기준 묶음이 '우리 차례까지 남을 확률' 구간으로 바뀜 */
     if(r&&!r.grp)add('드래프트 추천','추천이 우리 지명 순번을 고려하지 않음'); }
   /* 추천 트레이드의 다른 자리 공백·예산 이름(외부 리뷰 B) */
-  { where='트레이드 공백·예산'; const r=await ev(()=>{ const d=depth(G.user); const sp=d.sp[4]||d.sp[0]; const o=G.teams.find(t=>t.id!==G.user); const q=domestic(o.id).find(x=>!x.isP); const h=typeof dealSide==='function'?dealSide([sp.id],[q.id]):''; A.go('home');
+  { where='트레이드 공백·예산'; const r=await ev(()=>{ const d=depth(G.user); const sp=d.sp[4]||d.sp[0]; const o=G.teams.find(t=>t.id!==G.user); const q=domestic(o.id).find(x=>!x.isP); const h=typeof dealSide==='function'?dealSide([sp.id],[q.id]):'';
+      /* Header budgets live on the mobile home screen and the PC trade screen. PC home only carries an alert when needed. */
+      const pc=wide();
+      A.go('home');
+      if(pc){
+        const full=[...document.querySelectorAll('#app .chipn.bud[data-v="club:fin"]')].some(x=>x.getClientRects().length&&!x.querySelector('.bud-alert'));
+        if(full)return {gap:/선발 대체 필요/.test(h),bud:false,budgetResult:'PC 홈에 예산 전체가 표시됨'};
+        A.go('trade');
+      }
       const chip=[...document.querySelectorAll('#app .chipn.bud[data-v="club:fin"]')].find(x=>x.getClientRects().length);
       if(!chip)return {gap:/선발 대체 필요/.test(h),bud:false,budgetResult:'예산 칩이 보이지 않음'};
       const cap=capInfo(G.user), cash=money(team(G.user).cash);
@@ -368,7 +376,7 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
       A.go('home');
       return {gap:/선발 대체 필요/.test(h),bud:finance&&hasCash&&capText===remaining,
         budgetResult:{finance,cashText,cash,capText,remaining}}; });
-    if(r){ if(!r.gap)add('추천 트레이드','선발을 내주는 거래에 선발 공백 안내가 없음'); if(!r.bud)add('예산','홈 예산 칩에서 재정의 보유 현금 또는 샐러리캡 여유·초과를 확인할 수 없음: '+JSON.stringify(r.budgetResult)); } }
+    if(r){ if(!r.gap)add('추천 트레이드','선발을 내주는 거래에 선발 공백 안내가 없음'); if(!r.bud)add('예산','모바일 홈 또는 PC 트레이드의 예산 칩에서 재정의 보유 현금 또는 샐러리캡 여유·초과를 확인할 수 없음: '+JSON.stringify(r.budgetResult)); } }
   /* 선수단 계획 합계·캡 여유, 코치 후보 성격(외부 리뷰 B) */
   { where='계획·코치'; const r=await ev(()=>{ const tx=plannerCard().replace(/<[^>]+>/g,' '); UI.tab='staff'; UI.sub=Object.assign({},UI.sub||{},{staff:'coach'}); UI.it=Object.assign({},UI.it||{},{mg_staff_coach:'coach'}); render(); const tc=(document.querySelector('#app')||{}).textContent||''; UI.tab='home'; render(); return {plan:/캡 여유/.test(tx),coach:/후보$|후보 ·|강한 후보|메우는 후보/.test(tc)}; });
     if(r){ if(!r.plan)add('선수단 계획','내년 연봉 합계·캡 여유가 없음'); } }

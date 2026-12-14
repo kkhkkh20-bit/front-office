@@ -311,12 +311,37 @@ async function inboxNames({page:p,settle}){
     await p.evaluate(()=>closeSheets());await settle(410);
     assert(await mail.isVisible());
   }
-  await p.evaluate(v=>A.fbOpen(v),info.thread);await settle(420);
+  const original=mail.locator('button').filter({hasText:'게시판에서 보기'});
+  if(phone)await original.tap();else await original.click();await settle(420);
   const ids=await p.locator('.gal-post :is(.gal-ph h3,.fbody,.fcm p) [data-a=player]').filter({hasText:info.name}).evaluateAll(els=>els.map(e=>e.dataset.v));
   assert.deepEqual(ids,Array(info.reactions+2).fill(info.id));
   const extra=await p.locator('.gal-post :is(.gal-bcm,.fpoll) [data-a=player]').filter({hasText:info.name}).evaluateAll(els=>els.map(e=>e.dataset.v));
   assert(extra.length>0&&extra.every(id=>id===info.id),JSON.stringify(extra));
   await frame(p,'fan-board-'+w);
+  // Keep the saved mail, then roll the original post out of the four-poll window.
+  const action=await p.evaluate(({mid,thread})=>{
+    const i=G.mail.findIndex(m=>m.id===mid),m=G.mail[i]=JSON.parse(JSON.stringify(G.mail[i]));
+    for(let j=0;j<FP_KEEP;j++){G.day+=FP_BLK;fanPolls();}
+    if(fanThreads().some(t=>t.id===thread))throw Error('old poll still on the board');
+    A.openMail(mid);
+    return mid+':'+m.acts.findIndex(a=>a.a==='fbOpen');
+  },info);await settle(430);
+  assert(await original.isDisabled());
+  assert(await mail.locator('.ibm-act-state').filter({hasText:'원문 없음'}).isVisible());
+  assert(await mail.locator('button').filter({hasText:'여론 현황'}).isEnabled());
+  assert.equal(await mail.locator('.fcm').count(),0);
+  const links=mail.locator(':is(.ibm-s,.mailbody) [data-a=player]').filter({hasText:info.name});
+  assert.deepEqual(await links.evaluateAll(els=>els.map(e=>e.dataset.v)),[info.id,info.id]);
+  if(phone)await links.first().tap();else await links.first().click();await settle(420);
+  assert.equal(await p.evaluate(()=>String(UI.sheet)),info.id);
+  await p.evaluate(()=>closeSheets());await settle(410);
+  await p.evaluate(v=>A.mailAct(v),action);await settle(410);
+  assert(await mail.isVisible());
+  assert.equal(await p.locator('.gal-post').count(),0);
+  await frame(p,'inbox-fan-expired-'+w);
+  // A legacy message without an identity marker must not guess between namesakes.
+  await p.evaluate(mid=>{const m=G.mail.find(v=>v.id===mid);m.body=m.body.replace(/\u2063[\u200b\u200c]+\u2064/g,'');render();},info.mid);
+  await settle(350);assert.equal(await links.count(),0);assert(await original.isDisabled());
 }
 
 async function menu({page:p,settle}){

@@ -96,6 +96,20 @@ function fanThreadLink(t){
   const context={...linkMap(),subject};
   return text=>linkify(esc(lgTxt(text)),false,context);
 }
+/* Fan mail can outlive the four polls kept on the board. A stored FA poll
+   body has an exact player marker, while its title intentionally has none. */
+function fanMailThread(m){
+  if(!m.fth||G.unemp||(m.ctx?.tid!=null&&m.ctx.tid!==G.user))return null;
+  try{ return fanThreads().find(t=>t.id===m.fth)||null; }catch(e){ return null; }
+}
+function fanMailLink(m,t){
+  if(t)return fanThreadLink(t);
+  if(!/^poll\d+fa$/.test(m.fth))return lk;
+  const marks=[...new Set((m.body||'').match(/\u2063[\u200b\u200c]+\u2064/g))];
+  if(marks.length!==1)return lk;
+  const p=G.players[pnmId(marks[0])];
+  return p&&p.name&&m.body.includes(pidName(p))?fanThreadLink({id:m.fth,ref:p.id}):lk;
+}
 function fanCommentsHTML(comments,link=lk){ return comments.map(c=>`<div class="fcm${c.best?' best':''}${c.re?' re':''}"><div class="fcm-h">${c.re?'<i class="fre">└</i>':''}${c.best?'<i class="fbest">베스트</i>':''}${c.tid!=null?badge(c.tid,12):''}<b>${esc(c.nick)}</b><span>${c.ago<60?c.ago+'분 전':Math.floor(c.ago/60)+'시간 전'}</span><em>추천 ${c.like}${c.dis?` · 비추 ${c.dis}`:''}</em></div><p>${link(c.t)}</p></div>`).join(''); }
 function fanBoard(){ const L=fanThreads(); const f=UI.fbf||'all'; const cats=['all','경기','트레이드','감독','선수','여론','썰','기사'];
   const pass=t=>f==='all'||(f==='트레이드'?(t.cat==='트레이드'||t.cat==='오피셜'):f==='선수'?(t.cat==='선수'||t.cat==='외국인'||t.cat==='기록'):t.cat===f);
