@@ -1021,3 +1021,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - `c9eca2389` follows the packaged title in touch and experience checks and compares committed save contents across import. The ten portrait and landscape combinations are Chromium emulation. Both builds, static checks, initial world and RNG, 318 units and packaged UI passed on `fe7fd62db` with the engine identical to `b42452c6e`.
 - The first [full audit](qc-1213-rules.md) is separate. In the second snapshot at `c2fa5fa42`, 2,155 of 4,927 have run so far. All 15 exceptions have passing replays. Keep the two snapshots and targeted checks distinct.
 - Integrated through `6f4919af9` at `0ee5b8c04`. The engine is byte-identical to that parent. All 374 selected rules passed, including the updated rain reconciliation. The 21 café checks, galleries, profiles, editor, roster tenure, coach role fit, uniform and photo controls and both sort builds passed. See `384e5a71b` for the tiebreak and poll checks.
+
+## FA 979
+
+- 2026-12-15 KST · `fa-name-979-ready` · `1f9ea5abd`. Other clubs' upcoming FA rows now stack when the actual panel cannot fit both columns. Long names and eligibility wrap. Desktop records keep a readable minimum width. No changes to FA rules or saves.
+- HTML, engine, site, static, full newGame and RNG vs `2b6f545b5` (1,511,372 calls), FA 예정자 (2), 12-11 (135) and 11-09b (43) passed. `tools/check-fa-upcoming-1215.cjs` covered 8 widths, filters, full list, player links, long names and page bounds. A first diagnostic counted invisible touch padding as text. The final check measures the actual text bounds. Tablet portrait and rotation passed in Chromium. WebKit download returned 403, no physical iPad test.
