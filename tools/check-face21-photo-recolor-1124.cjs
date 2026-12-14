@@ -4,13 +4,18 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require('playwright'),root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const originalData=read('src/ui/assets/00m_faces_v21_data.js');cp.execFileSync('python3',[path.join(root,'tools/gen-faces-v21.py')]);assert.equal(read('src/ui/assets/00m_faces_v21_data.js'),originalData,'FACE21 generator reproduces committed data exactly');
 const sourceSHA=Object.fromEntries(['src/ui/assets/77_assets_ui.js','src/ui/assets/00m_faces_v21_data.js','tools/gen-faces-v21.py','tools/data/face21-neutral-photo-1124.json'].map(f=>[f,crypto.createHash('sha256').update(read(f)).digest('hex')]));
-const ui=read('src/ui/assets/77_assets_ui.js'),code=ui.slice(ui.indexOf('function amPhotoSkin('),ui.indexOf('function amPhotoMark('));
+const ui=read('src/ui/assets/77_assets_ui.js'),code=ui.slice(ui.indexOf('function kitGold('),ui.indexOf('function faceCapHex('))+
+  ui.slice(ui.indexOf('function amPhotoSkin('),ui.indexOf('function amPhotoMark('));
 const FACE21=Function(read('src/ui/assets/00m_faces_v21_data.js')+';return FACE21;')(),BADGE=Function(read('src/ui/assets/00a2_badges_exp_data.js')+';return BADGE_EXP;')();
+// Exercise the bright custom cap against the same independent face, hair
+// and background probes as the two original expansion kits.
+FACE21.photo.kits.gold={tid:10,rgb:[239,183,52]};
 const sheets=Object.fromEntries(['A','B'].map(s=>[s,'data:image/webp;base64,'+fs.readFileSync(path.join(root,'assets/v21/amateur200/sheets/'+s+'/384/hs_home.webp')).toString('base64')]));
 const config={out:!!process.env.PHOTO21_OUT,contact:process.env.PHOTO21_CONTACT==='1',ids:process.env.PHOTO21_IDS||''};
 const proof=String.raw`// Independently reviewed interior fringe points, not inferred from the painter's skin/matte rules.
 const protectedBackground={152:[[121,27],[125,30],[130,35],[270,30],[273,35],[274,50]]};
 const protectedHair={20:[[201,80],[205,80],[221,80]],51:[[183,98],[191,98],[211,98]],184:[[181,100],[185,100],[209,100]]};
+const brimStitches={47:[151,92],89:[168,113],184:[208,82]};
 const samples=[0,2,16,33,52,74,98,114,152,180,181,184,188,199,20,24,51,64,67],out=config.out;let checked=0,changed=0,skin=0,background=0,hair=0;const rows=[],failures=[];
 for(const r of [0,10,40,100])assert.equal(matte(r,r,r,190,180,[100,0,180,140],[130,130,130]),0,'neutral/black face or hair below the cap stays untouched');
 for(const r of [0,10])assert.equal(matte(r,r,r,190,65,[100,0,180,140],[130,130,130]),0,'deepblack cap shadows and hair are never tinted');
@@ -22,10 +27,11 @@ for(let id=0;id<200;id++){
  for(const [kit,K] of Object.entries(FACE21.photo.kits)){
   const mark=marks[kit],result=new Uint8ClampedArray(original);paint(result,384,K.rgb,anchor,mark,128,128);
   if(config.contact){const key=(id<100?'A':'B')+'-'+kit;let c=contacts[key];if(!c){c=contacts[key]=document.createElement('canvas');c.width=1600;c.height=1740;c.getContext('2d').fillStyle='#10171f';c.getContext('2d').fillRect(0,0,1600,1740);}const tile=document.createElement('canvas');tile.width=tile.height=384;tile.getContext('2d').putImageData(new ImageData(result,384,384),0,0);const g=c.getContext('2d'),x=(id%10)*160,y=Math.floor((id%100)/10)*174;g.drawImage(tile,x,y,160,160);g.fillStyle='white';g.font='12px sans-serif';g.fillText('c'+id+' '+kit,x+3,y+171);}
-  let diff=0,capChanged=0,skinN=0,bgN=0,hairN=0,maxY=0;const detail=[];
+  let diff=0,capChanged=0,skinN=0,bgN=0,hairN=0,maxY=0,amber=0;const detail=[];
   for(let y=0;y<384;y++)for(let x=0;x<384;x++){
    const i=(y*384+x)*4,R=original[i],G=original[i+1],B=original[i+2],d=result[i]!==R||result[i+1]!==G||result[i+2]!==B;if(!d)continue;diff++;if(x>=cap[0]&&x<cap[0]+cap[2]&&y>=cap[1]&&y<cap[1]+cap[3]&&!(x>=anchor[4]-2&&x<anchor[4]+anchor[6]+2&&y>=anchor[5]-2&&y<anchor[5]+anchor[6]+2))capChanged++;
    if(y<245&&(x<cap[0]||x>=cap[0]+cap[2]||y<cap[1]||y>=cap[1]+cap[3]))assert.fail('changed outside independently reviewed cap box '+id+' '+kit+' '+x+','+y);
+   if(kit==='gold'&&y<245&&result[i]>130&&result[i]-result[i+1]>22&&result[i+1]-result[i+2]>45)amber++;
    const Cb=128-.168736*R-.331264*G+.5*B,Cr=128+.5*R-.418688*G-.081312*B;
    if(R>80&&G>45&&R>G&&R>B&&Cb>=95&&Cb<=145&&Cr>=135&&Cr<=190){skinN++;if(detail.length<8)detail.push({kind:'skin',x,y,rgb:[R,G,B]});}
    if(y<235&&(x<65||x>320))bgN++;
@@ -37,6 +43,11 @@ for(let id=0;id<200;id++){
   for(const [x,y] of protectedBackground[id]||[]){const i=(y*384+x)*4;assert.deepEqual([...result.subarray(i,i+3)],[...original.subarray(i,i+3)],'independent known background '+id+' '+x+','+y+' '+kit);}
   for(const [x,y] of protectedHair[id]||[]){const i=(y*384+x)*4;assert.deepEqual([...result.subarray(i,i+3)],[...original.subarray(i,i+3)],'independent known hair '+id+' '+x+','+y+' '+kit);}
   if([180,184,188].includes(id))for(let yy=140;yy<250;yy++)for(let xx=142;xx<248;xx++){const pi=(yy*384+xx)*4;assert.equal(result[pi],original[pi],'known face ROI R '+id);assert.equal(result[pi+1],original[pi+1],'known face ROI G '+id);assert.equal(result[pi+2],original[pi+2],'known face ROI B '+id);}
+  if(kit==='gold')assert.ok(amber>100,'dark navy under custom yellow '+id+' '+amber);
+  if(kit==='gold'&&brimStitches[id]){
+   const [x,y]=brimStitches[id],i=(y*384+x)*4;
+   assert.ok(original[i+2]>original[i]&&result[i]>130&&result[i]-result[i+1]>22&&result[i+1]-result[i+2]>45,'navy fleck on a gold bill '+id);
+  }
   if(skinN||bgN||hairN||diff<=100||capChanged<=100||maxY>=1.1)failures.push({id,kit,skinN,bgN,hairN,changed:diff,capChanged,maxY,detail});
   checked++;changed+=diff;skin+=skinN;background+=bgN;hair+=hairN;
   if(samples.includes(id))rows.push({id,kit,changed:diff,capChanged});

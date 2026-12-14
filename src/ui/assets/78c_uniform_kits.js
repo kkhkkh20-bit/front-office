@@ -97,6 +97,17 @@ function kitAway(tid){
 function kitJacket(kit){
   return kitAway(kit.key)?kit.away:kit.jacket||kit.cap;
 }
+// Use the same midtone for the kit preview, drawn players and panels made
+// from the cap fabric. Keep independent shirt colours and the badge intact.
+function kitClothView(kit){
+  if(!kit)return kit;
+  const gold=kitGold(photoRGB(kit.cap));
+  if(!gold)return kit;
+  const cap='#'+gold.map(v=>v.toString(16).padStart(2,'0')).join('');
+  const same=c=>c?.toLowerCase()===kit.cap.toLowerCase()?cap:c;
+  return {...kit,cap,home:same(kit.home),away:same(kit.away),jacket:same(kit.jacket),
+    version:JSON.stringify([kit.version,kit.cap])};
+}
 function kitVersion(kit){
   if(!kit)return '';
   return JSON.stringify([kit.key,kit.cap,kit.accent,kit.home,kit.away,kit.jacket,kit.pattern,kit.version,kitAway(kit.key)]);
@@ -140,6 +151,7 @@ function kitCapArt(kit,size){
 }
 function kitRow(kit,size=104){
   if(!kit)return '';
+  kit=kitClothView(kit);
   const t=typeof kit.key==='number'?G.teams[kit.key]:{nick:kit.name};
   const shirt=(kind,label)=>`<figure><img src="${clubVectorArt(t,kit.key,kind,kit)}" width="${size}" height="${size}" alt=""><figcaption>${label} 유니폼</figcaption></figure>`;
   return `<div class="uni-row uni-vector kit-row" aria-label="${esc(kit.name)} 유니폼과 모자">${shirt('home','홈')}${shirt('away','원정')}<figure>${kitCapArt(kit,size)}<figcaption>모자</figcaption></figure></div>`;

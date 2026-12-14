@@ -126,7 +126,7 @@ function kitWorldCanvas(im,n,cell,photo){
    below the chin. Preserve skin, shadows, the neck opening and the dark
    background. Coordinates are fractions of the uncropped photo. */
 function kitJersey(data,n,photo){
-  const kit=photo.uniform,raglan=!!photo.expansion,shoulder=photo.world ? .7 : .58;
+  const kit=kitClothView(photo.uniform),raglan=!!photo.expansion,shoulder=photo.world ? .7 : .58;
   const base=kitAway(kit.key)?kit.away:kit.home;
   const p=kit.cap,a=kit.accent,k=kit.pattern;
   const trim=Math.abs(cLum(p)-cLum(base))>.26?p:Math.abs(cLum(a)-cLum(base))>.26?a:cLum(base)>.5?'#14223c':'#eef1f6';
@@ -285,7 +285,7 @@ function kitStaffJacket(g,n,photo){
 function kitCoachCanvas(im,n,cell,photo){
   const {c,g,d}=capCell(im,n,cell),kit=photo.uniform;
   const [cx,brim,width,collar]=photo.fit,scale=n/192;
-  const cloth=photoRGB(kitJacket(kit)),trim=photoRGB(kit.accent);
+  const cloth=photoRGB(kitJacket(kitClothView(kit))),trim=photoRGB(kit.accent);
   const outline=KIT_JACKET_EDGES[photo.slot],w=photo.slot-36;
   const exposure=photo.woman?[216,211,200,73,84,64,79,77,57,66,200,64][w]:photo.slot<12?56:45;
   for(let x=0;x<n;x++){
