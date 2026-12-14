@@ -213,7 +213,7 @@ Object.assign(A,{ psy(v){ UI.psy=+v; render(); } }); /* 리그 역사 > 포스�
 /* 능력치 설명 펼치기(선수 상세 i) */
 Object.assign(A,{attrHelp(){ UI.attrHelpOpen=!UI.attrHelpOpen; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
 /* 12-14 player profile: '세부' unfolds the detail rows; on phones the core-tool box switches between current and potential */
-Object.assign(A,{pfDet(){ UI.pfDet=!UI.pfDet; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }, pfCorePot(){ UI.pfCorePot=!UI.pfCorePot; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
+Object.assign(A,{pfDet(){ UI.pfDet=!UI.pfDet; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
 
 /* 구장 이름 바꾸기(카페 11-30) */
 Object.assign(A,{stadRename(){ const el=document.querySelector('.stad-rn-in'); const e=stadRenameSet(G.user,el?el.value:''); if(e){ toast(e); return; } save(); render(); toast('구장 이름을 바꿨습니다.'); }});

@@ -129,9 +129,11 @@ function profileRadar(ax,rgLab,exact){
     const dot=range||score==null?'':`<circle cx="${px}" cy="${py}" r="3.2"/>`;
     return `<g class="rd-axis"><title>${esc(label)} ${esc(shown)} · 1군 기준 ${ref}</title><path d="M${cx} ${cy} L${xy(1).join(' ')}"/>${dot}${text}</g>`;
   }).join('');
+  const benchmark=ring(unit(ref));
   const summary=axes.map(x=>x.label+' '+x.shown).join(', ');
   return `<svg class="radar rd-big" viewBox="0 0 276 246" text-anchor="middle" role="img" aria-label="능력 차트 · ${small?'20–80':'100점'} · 1군 기준 ${ref} · ${esc(summary)}">
-    ${guide}<g class="rd-spokes">${spokes}</g><polygon class="rd-ref" points="${ring(unit(ref))}"/>${area}${labels}</svg>`;
+    ${guide}${area}<g class="rd-spokes">${spokes}</g>
+    <polygon class="rd-ref-edge" points="${benchmark}"/><polygon class="rd-ref" points="${benchmark}"/>${labels}</svg>`;
 }
 function radarSVG(ax,showFut,big,rgLab,ex){
   if(big)return profileRadar(ax,rgLab,ex); /* No individual potential layer, owner 11-30. */
