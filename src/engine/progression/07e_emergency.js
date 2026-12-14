@@ -8,9 +8,23 @@
       even mid-series (injured or away entries go down first; over the limit only when nobody can go down).
    simFailNote: a game that still fails keeps its cause (error, code location, per-club counts, players in odd states) in G.simFail
    (last 10, saved, so the next report's save shows it) and console.error.
-   Same rule for every club; no RNG; off while the world is built. */
-const EMG_B=9, EMG_P=1, EMG_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+   Same rule for every club; no RNG; off while the world is built.
+   sched-pitch 12-14 (cafe: two AI clubs whose pitchers were all edited to 20 lost them to injury and release; one healthy pitcher
+   started every day, games were postponed again and again because no unattached pitcher existed):
+   - EMG_P is a staff a club can play with day after day (a five-man rotation and a short bullpen), not a single arm: with one or
+     five arms the same tired pitchers threw 200-300 pitches a game and broke down in turn. Normal clubs carry 25+ healthy pitchers,
+     so the floor only matters for clubs gutted by injury, editor changes or releases.
+   - The rescue also runs before a game, not only after a failed one: a club (user or AI) with fewer than EMG_P healthy registrable
+     pitchers in its whole organization, or an AI club whose 1군 has fewer than EMG_P, is topped up so games are never postponed
+     for want of pitchers (07_daily playDay).
+   - Order: unattached free agents (emgSign), then the club's own healthy 육성 players registered as regular players from May 1 as
+     usual (emgYs), then league replacement players from independent ball (emgMake, decision-keyed side RNG, never main R()). */
+const EMG_B=9, EMG_P=10, EMG_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 const emgCan=p=>healthy(p)&&!p.ys&&!(p.joinY>G.year)&&psOk(p);
+/* roster cuts (13_roster trimRoster, aiDeadwood) keep the floor: held(q) is true while removing q would leave fewer than EMG_P healthy
+   registrable pitchers (EMG_B position players); drop(q) books a removal. Off while the world is built (new worlds unchanged) */
+function emgFloor(t){ const n={P:0,B:0}, on=!(WORLD_BUILD>0); if(on)for(const q of playersOf(t))if(emgCan(q))n[q.isP?'P':'B']++;
+  return {held:q=>on&&emgCan(q)&&n[q.isP?'P':'B']<=(q.isP?EMG_P:EMG_B), drop:q=>{ if(on&&emgCan(q))n[q.isP?'P':'B']--; return true; }}; }
 function emgShort(t){ const E=playersOf(t).filter(emgCan); return {b:Math.max(0,EMG_B-E.filter(p=>!p.isP).length),p:Math.max(0,EMG_P-E.filter(p=>p.isP).length)}; }
 function emgPool(){ return Object.values(G.players).filter(p=>isFree(p)&&!p.faLeft&&!p.wv&&!p.retired&&!p.ys&&healthy(p)&&!isAway(p)).sort((a,b)=>(ovr(b)-ovr(a))||(a.id-b.id)); }
 function emgSign(t,day){ if(WORLD_BUILD>0||!G.teams[t])return []; const need=emgShort(t); if(!need.b&&!need.p)return [];
@@ -23,13 +37,31 @@ function emgSign(t,day){ if(WORLD_BUILD>0||!G.teams[t])return []; const need=emg
   try{ wire('리그',`${tname(t)}, 경기에 나설 선수가 모자라 리그 긴급 등록 ${got.length}명(${L})`,{tid:t}); }catch(e){}
   if(t===G.user&&!G.unemp)try{ mail('운영팀',`리그 긴급 등록 ${got.length}명`,`${dmd(day)} 경기에 나설 건강한 선수가 모자라(야수 ${EMG_B}명·투수 ${EMG_P}명 기준) 리그가 무적 선수 중 능력 순으로 최소 인원만 임시 계약했습니다: ${L}. 연봉은 최저 연봉, 계약은 이번 시즌까지입니다. 선수를 영입하거나 부상자가 돌아오면 방출해도 됩니다.`,{}); }catch(e){}
   return got; }
+/* own 육성 players next: same registration window as fromYS/aiYsUp (May 1, not postseason or before settlement) */
+function emgYs(t,day){ if(WORLD_BUILD>0||!G.teams[t]||!ysRegOpen())return []; const need=emgShort(t); if(!need.b&&!need.p)return [];
+  const got=[], L=ysList(t).filter(p=>!p.foreign&&healthy(p)&&!(p.joinY>G.year)&&!isAway(p)&&psOk(p)).sort((a,b)=>(ovr(b)-ovr(a))||(a.id-b.id));
+  for(const [isP,n] of [[false,need.b],[true,need.p]])for(const p of L.filter(q=>!!q.isP===isP).slice(0,n)){ ysUnset(p); p.emg={y:G.year,d:day,ys:1}; story(p,`리그 긴급 등록으로 ${tname(t)} 정식 선수 등록`,'move'); got.push(p); }
+  if(got.length)emgNote(t,day,got,'육성선수 정식 등록');
+  return got; }
+/* nobody left to register: independent-league replacement players at the minimum salary for this season. Side RNG keyed by the
+   decision (year, day, club, slot), so the main RNG stream and new worlds are untouched */
+function emgMake(t,day){ if(WORLD_BUILD>0||!G.teams[t])return []; const need=emgShort(t); if(!need.b&&!need.p)return [];
+  const got=[];
+  for(const [isP,n] of [[false,need.b],[true,need.p]])for(let i=0;i<n;i++){
+    const p=withRng(rngHash('emgMake',G.year,day,t,isP?'P':'B',i),()=>{ const b=clamp(N(34,2.5),30,40); return newPlayer({age:ri(23,29),isP,base:b,pot:b+ri(0,4),team:t}); });
+    p.sal=MIN_SAL; p.yrs=1; p.e1=false; p.emg={y:G.year,d:day,gen:1}; mvLog('리그 긴급 등록',p,null,t,`독립리그 · 연 ${money(MIN_SAL)}`,MIN_SAL); story(p,`독립리그에서 리그 긴급 등록으로 ${tname(t)}와(과) 임시 계약`,'move'); got.push(p); }
+  if(got.length){ G.mvN=(G.mvN||0)+1; emgNote(t,day,got,'독립리그 선수 임시 계약'); }
+  return got; }
+function emgNote(t,day,got,what){ const L=got.map(p=>`${p.name}(${posLabel(p)})`).join(', ');
+  try{ wire('리그',`${tname(t)}, 경기에 나설 선수가 모자라 리그 긴급 등록 ${got.length}명(${what}: ${L})`,{tid:t}); }catch(e){}
+  if(t===G.user&&!G.unemp)try{ mail('운영팀',`리그 긴급 등록 ${got.length}명`,`${dmd(day)} 경기에 나설 건강한 선수가 모자라(야수 ${EMG_B}명·투수 ${EMG_P}명 기준) ${what}으로 최소 인원을 채웠습니다: ${L}.`,{}); }catch(e){} }
 function emgEntry(t){ if(!entryOn()||!G.teams[t])return 0; const lim=entryLimit(); let n=0;
   for(let g=0;g<EMG_B+EMG_P+2;g++){ const PS=playersOf(t), E=PS.filter(p=>p.e1), H=E.filter(p=>healthy(p)); const nb=EMG_B-H.filter(p=>!p.isP).length, np=EMG_P-H.filter(p=>p.isP).length; if(nb<=0&&np<=0)break;
     const wantP=np>0, c=PS.filter(p=>!p.e1&&!!p.isP===wantP&&emgCan(p)).sort((a,b)=>(ovr(b)-ovr(a))||(a.id-b.id))[0]; if(!c)break;
     if(E.length>=lim){ const out=E.filter(p=>!healthy(p)).sort((a,b)=>a.id-b.id)[0]; if(out){ out.e1=false; out.downDay=G.day; } }
     c.e1=true; c.upDay=G.day; n++; }
   return n; }
-function emgRescue(h,a,day){ if(WORLD_BUILD>0)return 0; let n=0; for(const t of [h,a]){ try{ n+=emgSign(t,day).length; }catch(e){ console.error('리그 긴급 등록 실패',t,e); } try{ n+=emgEntry(t); }catch(e){ console.error('긴급 콜업 실패',t,e); } } return n; }
+function emgRescue(h,a,day){ if(WORLD_BUILD>0)return 0; let n=0; for(const t of [h,a]){ try{ n+=emgSign(t,day).length; }catch(e){ console.error('리그 긴급 등록 실패',t,e); } try{ n+=emgYs(t,day).length; }catch(e){ console.error('육성 긴급 등록 실패',t,e); } try{ n+=emgMake(t,day).length; }catch(e){ console.error('독립리그 긴급 등록 실패',t,e); } try{ n+=emgEntry(t); }catch(e){ console.error('긴급 콜업 실패',t,e); } } return n; }
 function simDiag(t){ const P=playersOf(t), E=P.filter(p=>p.e1), bad=[];
   for(const p of Object.values(G.players)){ if(p.team!==t)continue; const w=[];
     if(!p.r||typeof p.r!=='object')w.push('능력치 없음'); else if(Object.values(p.r).some(v=>typeof v!=='number'||!isFinite(v)))w.push('능력치 값 이상');
