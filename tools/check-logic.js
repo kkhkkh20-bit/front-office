@@ -26810,24 +26810,35 @@ T('[중계 수비 12-13] 실제 경기 삼중살·협살은 타석을 고정하�
   // Natural games from alternating home/away sweeps. No injected plate, field or runner decisions.
   // Old → new: retain the original 11 routes in their pre-ratings world and exercise fresh games under current ratings.
   const original=[
-    [921202,8,6,'SS'],[921273,6,7,'2B'],[921948,7,6,'SS'],[921171,6,3,'3B'],
+    [921202,8,6,'SS'],[921273,6,7,'2B'],[921948,7,6,'SS'],
+    // 921171 now has a third-inning double on a routine relay. Keep that game for its
+    // rundown and check the same natural 5-4-3 triple play in 922357 after 922303.
+    [921171,6,3,'CS','C-SS-1B-SS'],[922357,6,1,'3B',null,[922303,6,1]],
     [918000,0,6,'PKE','P-1B-SS'],[918027,6,0,'CS','C-SS-1B'],
     [918029,6,2,'PK','P-1B-SS'],[918029,6,2,'tag','RF-3B-SS'],
     [918350,9,6,'PKE','P-1B-SS-1B'],[918089,6,9,'PK','P-1B-SS-1B'],[918117,6,0,'CS','C-2B-1B-2B']
   ];
   const current=[
-    [918415,6,1,'3B',null,918406],[920508,7,6,'SS'],[921948,7,6,'SS'],
-    [918000,0,6,'PKE','P-1B-SS'],[918021,6,3,'CS','C-SS-1B',918012],[918029,6,2,'PK','P-1B-SS'],
-    [918062,9,6,'PKE','P-1B-SS-1B',918053],[921171,6,3,'CS','C-SS-1B-SS'],
+    [918415,6,1,'3B',null,[918406,1,6]],[920508,7,6,'SS'],[921948,7,6,'SS'],
+    [918000,0,6,'PKE','P-1B-SS'],[918021,6,3,'CS','C-SS-1B',[918012,3,6]],[918029,6,2,'PK','P-1B-SS'],
+    [918062,9,6,'PKE','P-1B-SS-1B',[918053,6,9]],[921171,6,3,'CS','C-SS-1B-SS'],
     [918122,5,6,'tag','LF-3B-2B'],[921935,6,2,'tag','RF-3B-SS'],[922644,0,6,'tag','CF-3B-2B']
   ];
   const check=([seed,h,a,type,route,first])=>{
     const play=save=>{
       ma903Fresh();
-      // Some fixtures use the lineups after the reverse fixture. Replay that game too in both recording modes.
-      if(first){globalThis.__seed(first);simGame(G.day,a,h,false,{pitchRecords:save});}
+      // Repeat the actual preceding matchup to set up the same lineups in both recording modes.
+      if(first){
+        const [prior,home,away]=first;
+        globalThis.__seed(prior);simGame(G.day,home,away,false,{pitchRecords:save});
+      }
       globalThis.__seed(seed);
       const g=simGame(G.day,h,a,false,{pitchRecords:save}),label=seed+' '+type+' ';
+      if(seed===921171&&!RT2_ON()){
+        const hit=g.pbp[19],relay=hit[24]?.relay;
+        ok(hit[3]==='2B'&&hit[5][1]===hit[1]&&hit[5][2]!==0&&hit[6]===0,label+'외야 중계 때 타자 2루타와 선행 주자 3루 정지');
+        if(save)ok(relay?.base===4&&relay.via==='2B'&&relay.result==='hold',label+'홈 중계와 주자 정지 기록');
+      }
       const i=g.pbp.findIndex(r=>{
         const d=r[24];if(!d)return false;
         if(!route)return d.triple&&d.pos===type;
