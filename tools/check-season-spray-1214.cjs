@@ -132,7 +132,13 @@ async function run(){
           assert.ok(info.text.includes('일반 파울 '+row.fouls+'개 / 컨택 '+row.contacts+'개'));
           assert.ok(info.text.includes((100*row.fouls/row.contacts).toFixed(1)+'%'));
           assert.ok(info.text.includes('페어 타구 '+(row.contacts-row.fouls-row.seasonCaught)+'개 · 파울 아웃 '+row.seasonCaught+'개'));
-          await card.screenshot({path:path.join(dir,dev+'-'+row.id+'-'+mode+'.png')});
+          // Let the season-opening transaction notice finish fading away.
+          // Its mobile position can cover the counts at the bottom of the chart.
+          await page.waitForFunction(()=>{
+            const notice=document.getElementById('toast');
+            return !notice||getComputedStyle(notice).opacity==='0';
+          },null,{timeout:10000});
+          await card.screenshot({path:path.join(dir,dev+'-'+row.id+'-'+mode+'.png'),animations:'disabled'});
         }
       }
       assert.deepEqual(errors,[]);

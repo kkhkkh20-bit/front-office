@@ -1822,8 +1822,9 @@ T('[검수 11-18 퓨처스 정상 RNG] 건강한 실제 한 경기의 점수 박
     check(false,[9,3],83470276,1861849316,871);
     check(true,[4,2],1706611156,1245166246,737);
     PITCH_ENGINE=1;
-    check(false,[10,5],920784052,-1481576325,834);
-    check(true,[6,5],1925117425,-289422482,905);
+    // old→new: live contact and outfield play change 10–5, 6–5 to 3–7, 4–8.
+    check(false,[3,7],693531956,-217904985,830);
+    check(true,[4,8],1814006585,974248858,901);
   }finally{PITCH_ENGINE=TEST_PE_DEFAULT;}
 });
 T('[검수 #896 기존순번] 기존 주간 선발 안의 투수도 새 수업 요청이면 밀려 있던 순번을 바로 앞당긴다 [퓨처스편성검수]',()=>{const {h,d}=fr893Fresh(),P=flPool(h,d).P;G.mgr[h].interim=true;futuresWeek();const p=G.players[G.futLn[h].rot[3]];ok(p,'준비: 기존 선발 없음');p.age=24;const r=proleSet(p.id,'sp2');ok(rpPlanOf(h,p)==='sp2','준비: 기존선발 수업미수락 '+r);G.fl.rot[h]=1;const S=flSide(h,d);ok(S?.sp.id===p.id,'기존 선발표에 있다는 이유로 새 수업 순서를 무시');});
@@ -1870,8 +1871,9 @@ T('[검수 #903 정상 RNG] 휴식 지시가 없는 실제 정상 경기는 점�
     check(1920663028,2125200406,775,0,4);
     RT2_OFF=off+1;check(374916871,-977613047,846,1,13);
     PITCH_ENGINE=1;
-    RT2_OFF=off;check(876398971,406364387,896,5,8);
-    RT2_OFF=off+1;check(92990689,-1289742732,813,7,3);
+    // old→new: 5–8, 7–3 → 6–5, 1–11 after applying contact and outfield play.
+    RT2_OFF=off;check(5800382,286058293,842,6,5);
+    RT2_OFF=off+1;check(3812585321,-985189347,914,1,11);
   }finally{RT2_OFF=off;PITCH_ENGINE=TEST_PE_DEFAULT;}
 });
 
@@ -1961,7 +1963,8 @@ T('[검수 11-18 #928 콜드조회] 능력필드없는옛AI후임의첫능력조
 /* 949~950 READONLY. 실제 시뮬레이션으로 끝내기 최종전을 고정한 뒤 실제 psDay·복구·누적 기록 경로를 실행한다. */
 // Detailed ratings, with fdStart still using the original founding draft. Select a 7–6 walk-off that reproduces in both engines.
 // 12-14 old→new: 949035 → 949157. Full pitch mode changes the score. Both fixtures test an actual 7–6 championship walk-off.
-let PA949_BASE=null,PA949_SEED=949157;const PA949_NORMAL_HASH=1956947218; // old→new: 2806790377 → 1956947218. Two outs are now recorded in foul ground, same 7–6, 27 players and 54 draws.
+// old→new: full 7–6 walk-off with placement and outfield play, seed 949157 → 949051, 27 → 28 players, 54 → 63 draws.
+let PA949_BASE=null,PA949_SEED=949051;const PA949_NORMAL_HASH=3154459833;
 function PA949(){if(!PA949_BASE){__seed(949001);fresh();G.noRain=true;G.makeup=[];G.res=null;G.last=null;G.psSer={};for(const p of Object.values(G.players)){p.inj=0;p.injOut=0;p.fat=0;delete p.psY;}for(const t of G.teams)setEntry(t.id);const U=G.user,A=G.teams.find(t=>t.id!==U).id,start=KD(10,20),s=mkSeries('ks',U,A,start),ids=[U,A,...G.teams.map(t=>t.id).filter(t=>t!==U&&t!==A)];s.wh=3;s.wl=3;s.gi=6;s.pts=Array.from({length:6},(_,i)=>s.homes[i]===(i%2?A:U)?[2,1]:[1,2]);G.day=s.days[6];G.cal.end=G.day-15;G.ps={y:G.year,seeds:ids.slice(0,5),order:ids.map(tid=>({tid})),res:{wc:[ids[3],ids[4],1,0],spo:[ids[2],ids[3],3,0],po:[A,ids[2],3,1]},round:'ks',done:false,cur:s};PA949_BASE=JSON.stringify(G);}
   const reset=()=>{G=JSON.parse(PA949_BASE);worldReset();};reset();if(PA949_SEED==null){for(let i=1;i<=240;i++){reset();const s=G.ps.cur,g=withRng(949000+i,()=>simGame(G.day,G.user,s.lo,{elim:true,fin:true,elimT:[s.lo,s.hi],noTie:false}));if(g.walk&&g.score.h>g.score.a){PA949_SEED=949000+i;break;}}ok(PA949_SEED!=null,'실제 끝내기 우승 경기 seed 준비');reset();}__seed(949042);return{U:G.user,A:G.ps.cur.lo,d:G.day,seed:PA949_SEED};}
 function PA949_PLAY(f,fail){const sg=simGame,gr=gameRecord;let last=null,n=0,hit=false,error=false;try{simGame=(...a)=>{n++;last=withRng(f.seed,()=>sg(...a));ok(last.walk&&last.score.h>last.score.a,'실제 끝내기 경기 재현 불일치');return last;};if(fail)gameRecord=(...a)=>{hit=true;throw Error('PA949 result-card injected');};try{psDay(f.d);}catch(e){error=true;}}finally{simGame=sg;gameRecord=gr;}
@@ -2003,9 +2006,9 @@ T('[PS원자정상] [검수 11-18 #949~950] 정상 실제 끝내기 최종전은
     check(949035,26,59,689149609,2345293895,3537857901);
     RT2_OFF=off+1;check(949027,30,58,-1142416204,1202190799,3269288840);
     PITCH_ENGINE=1;
-    RT2_OFF=off;check(949157,27,54,121255136,PA949_NORMAL_HASH);
-    // old→new: 2013904196 → 4052439759. HR in play 80 now flies at 18° instead of 20° after removing the empty sector.
-    RT2_OFF=off+1;check(949147,27,54,121255136,4052439759);
+    RT2_OFF=off;check(949051,28,63,-574521731,PA949_NORMAL_HASH,1568763756);
+    // old→new: alternate ratings 7–6 finish, seed 949147 → 949067, still 27 players and 54 draws.
+    RT2_OFF=off+1;check(949067,27,54,121255136,4034838658,499019530);
   }finally{RT2_OFF=off;PITCH_ENGINE=TEST_PE_DEFAULT;}
 });
 
@@ -27251,8 +27254,8 @@ T('[중계 수비 12-13] 만루 사구 이후 폭투·포일은 밀어내기와 
 // alignment and throw metadata are checked separately in the full-save hash.
 function fieldLedger1213(g){return ge765Hash(JSON.stringify(g.pbp.map(r=>Array.from({length:18},(_,i)=>r[i]))));}
 T('[중계 수비 12-13] 외야 중계 판단이 달라져도 같은 주루 결과의 다음 타석은 기존 순서를 지킨다',()=>{
-  // 12-14 old→new: preserve the 93-play selective game. The same seed
-  // now has 87 plays. 949118 reproduces the exact same three runners,
+  // 12-14 old→new: preserve the 93-play selective game. With placement
+  // 87 → 97 plays. 949118 → 949028 reproduces the exact same three runners,
   // relay, hold and next single with both PAs played pitch by pitch.
   const off=RT2_OFF,sg=simGame,mode=PITCH_ENGINE,prior=PA949_BASE;
   const run=(full,seed)=>{
@@ -27272,9 +27275,9 @@ T('[중계 수비 12-13] 외야 중계 판단이 달라져도 같은 주루 결�
     const old=run(0,949002);check(old,69,false);
     ok(old.score.a===7&&old.score.h===6&&old.pbp.length===93&&fieldLedger1213(old)===221810213,'원본 93개 경기 기록 불일치');
     const same=run(1,949002);
-    ok(same.score.a===5&&same.score.h===4&&same.pbp.length===87&&fieldLedger1213(same)===1125681536,'같은 시드의 공별 기록 불일치');
-    const g=run(1,949118);check(g,14,true);
-    ok(g.score.a===8&&g.score.h===9&&g.pbp.length===91&&fieldLedger1213(g)===2785601357,'공별 91개 경기 기록 불일치');
+    ok(same.score.a===10&&same.score.h===4&&same.pbp.length===97&&fieldLedger1213(same)===2953552021,'같은 시드의 공별 기록 불일치');
+    const g=run(1,949028);check(g,60,true);
+    ok(g.score.a===6&&g.score.h===4&&g.pbp.length===86&&fieldLedger1213(g)===2856589644,'공별 86개 경기 기록 불일치');
   }finally{simGame=sg;RT2_OFF=off;PITCH_ENGINE=mode;PA949_BASE=prior;}
 });
 T('[중계 수비 12-13] 직송·중계에 따라 주자를 멈추거나 보내도 원래의 판단만 본 난수를 쓴다',()=>{
@@ -27319,13 +27322,21 @@ T('[중계 수비 12-13] 실제 경기 삼중살·협살은 타석을 고정하�
   /* 12-14 old→new: keep all original selective-mode games below. The
      different PA results in full mode also produce natural triples and
      rundowns. Repeat each one with and without the pitch recording. */
+  // old→new: select the same live routes after outfield and pitch-location changes.
   const full=[
-    [921649,6,4,'3B',null,[921640,4,6]],
-    [918029,6,2,'PK','P-1B-SS'],[918273,6,3,'PK','P-1B-SS-1B'],
-    [918196,8,6,'PKE','P-1B-SS'],[918350,9,6,'PKE','P-1B-SS-1B'],
-    [918192,3,6,'CS','C-SS-1B'],[918117,6,0,'CS','C-SS-1B-SS',[918108,0,6]],
-    [918232,8,6,'CS','C-2B-1B-2B',[918223,6,8]],[919437,6,7,'CS','C-3B-2B'],
-    [918035,6,9,'tag','LF-3B-2B',[918026,9,6]],[921935,6,2,'tag','RF-3B-SS']
+    [923249,6,7,'3B',null],
+    [918383,6,5,'SS',null,[918374,5,6]],
+    [918042,7,6,'PK','P-1B-SS'],
+    [918104,5,6,'PK','P-1B-SS-1B',[918095,6,5]],
+    [918120,3,6,'PKE','P-1B-SS',[918111,6,3]],
+    [918278,9,6,'PKE','P-1B-SS-1B',[918269,6,9]],
+    [918012,3,6,'CS','C-SS-1B',[918003,6,3]],
+    [918299,6,2,'CS','C-SS-1B-SS'],
+    [918119,6,2,'CS','C-2B-1B-2B'],
+    [920994,7,6,'CS','C-3B-2B'],
+    [918168,7,6,'tag','LF-3B-2B'],
+    [918027,6,0,'tag','RF-3B-SS',[918018,0,6]],
+    [921994,8,6,'tag','CF-3B-2B',[921985,6,8]]
   ];
   const check=([seed,h,a,type,route,first])=>{
     const play=save=>{
@@ -28620,7 +28631,8 @@ T('[공별 검증 12-14] 취임 전 포스트시즌만 예전 모형으로 치�
 });
 
 T('[공별 검증 12-14 직선타 병살 타점] 득점한 직선타·땅볼 병살의 타점, 희생플라이, 구종별 상대 타수가 맞는다',()=>{
-  for(const [seed,type,sf] of [[120937,'LD',1],[120258,'GB',0]]){
+  // old→new: runs scored on line and ground double plays, 120937 → 120891 and 120258 → 120209.
+  for(const [seed,type,sf] of [[120891,'LD',1],[120209,'GB',0]]){
     __seed(11);
     const {U,O}=BM1202();
     const g=withRng(seed,()=>{
@@ -28705,10 +28717,11 @@ T('[공별 검증 12-14 파울] 실제 경기의 포수·내외야 파울 아웃
   __seed(11);BM1202();
   const ids=G.teams.filter(t=>!t.indie).map(t=>t.id);for(const id of ids)setEntry(id);
   const U=eval(globalThis.__gameCommentaryUISrc());
-  for(const i of [0,1,2,94,108,229]){
+  // old→new: after the trajectory change, direct / SS / 2B sacrifice flies move from 94/108/229 to 737/712/57.
+  // Start every fixture from the original pregame roster.
+  const positions=new Set(),snapshot=JSON.stringify(G);
+  for(const [i,via] of [[1],[5],[8],[20],[30],[737,null],[712,'SS'],[57,'2B']]){
     const h=ids[i%ids.length],a=ids[(i+1+i%7)%ids.length];
-    // Game setup can initialize the roster. Compare the same pregame save, including all player state.
-    const snapshot=JSON.stringify(G);
     const run=pitchRecords=>{
       G=JSON.parse(snapshot);worldReset();
       return withRng(123600+i,()=>simGame(G.day,h,a,false,{pitchRecords}));
@@ -28727,13 +28740,14 @@ T('[공별 검증 12-14 파울] 실제 경기의 포수·내외야 파울 아웃
       if(r[19])ok(validBearing1214(r),'파울선과 타구 결과 '+i);
       if(seq)ok(seq.every((p,k)=>!!p.foulOut===(fo&&k===seq.length-1)),'공과 포구 연결');
       if(!fo)continue;
+      positions.add(r[19][3]);
       ok(r[15].simulated&&seq.at(-1).res==='타격'&&seq.at(-1).foulOut,'마지막 공 '+i);
       ok(gamePA(r).ab===1-(r[13]||0)&&!r[9]&&!r[18].fc&&!r[18].error,'공식 타수와 실책');
       const side=g.S[r[0]%2?'h':'a'], field=g.S[r[0]%2?'a':'h'];
       ok(side.bx.get(r[1]).qb[10]&&field.bx.get(r[2]).qp[10],'타자·투수 뜬공 추적');
     }
-    if(i<94)continue;
-    const r=all.find(r=>r[13]), via=i===94?null:i===108?'SS':'2B';
+    if(via===undefined)continue;
+    const r=all.find(r=>r[13]);
     ok(r&&r[6]===1&&r[12]===1&&r[13]===1&&gamePA(r).ab===0,'파울 희생플라이 타점과 타수 '+i);
     ok(r[14]?.some(m=>m.from===3&&m.to===4&&m.result==='safe')&&r[24]?.relay?.tag&&(r[24].relay.via||null)===via,'태그업 경로 '+i);
     const last=storedPitchSequence(r).at(-1).t;
@@ -28742,6 +28756,7 @@ T('[공별 검증 12-14 파울] 실제 경기의 포수·내외야 파울 아웃
     const rec=gameRecord(G.day,h,a,g,'정규시즌'), call=U.live(rec,g.pbp.indexOf(r)).c;
     ok(U.paK(r)[0]==='희생플라이'&&['파울 플라이','태그업','희생플라이'].every(w=>call.includes(w)),'희생플라이 설명 '+call);
   }
+  ok(['C','1B','2B','SS','3B','LF','RF'].every(k=>positions.has(k)),'포수·양쪽 내외야의 파울 포구');
 });
 
 T('[공별 검증 12-14 타구 추적] 95마일 경계와 옛 시즌을 구분하고 1군·퓨처스, 이적, 중단 경기, 백분위, 기대 타율의 원자료를 보존한다',()=>{
@@ -28800,6 +28815,229 @@ T('[공별 검증 12-14 타구 추적] 배럴은 타구 속도를 마일 단위�
     results.push(JSON.stringify([h.qg,h.qh]));
   }
   ok(results[0]===results[1]&&__rngCalls()===calls,'기대 타율 격자 또는 난수 변경');
+});
+
+T('[공별 검증 12-14 타구방향] 마지막 투구의 안팎과 높이가 타석 방향에 맞게 타구의 각도와 궤적을 바꾼다',()=>{
+  fresh();
+  const hitter=playersOf(G.user).find(p=>!p.isP),arm=playersOf(G.user).find(p=>p.isP);
+  const state=__rngState(),calls=__rngCalls();
+  for(const [bt,th,side] of [['우','우','R'],['좌','우','L'],['양','우','L'],['양','좌','R']]){
+    const batter={...hitter,bt},pitcher={...arm,th},sign=side==='R'?-1:1;
+    ok(bipSide(batter,pitcher)===side,'타석 방향 '+bt+th);
+    const draw=(x,y)=>{
+      let count=0;
+      const q=bpDraw(batter,pitcher,.3,{d2:.2,d3:.015},{x2:1},side,()=>.5,()=>{count++;return 0;},{x,y});
+      ok(count===3,'발사각·속도·방향의 추출 횟수');
+      return q;
+    };
+    const inner=draw(.5+.4*sign,.5),outer=draw(.5-.4*sign,.5),center=draw(.5,.5);
+    ok((inner.a-center.a)*sign>0&&(center.a-outer.a)*sign>0,'몸쪽과 바깥쪽이 뒤집힘 '+bt+th);
+    ok(inner.ev===outer.ev&&inner.la===outer.la,'같은 높이의 안팎 위치로 속도·높이 변경');
+    ok(draw(.5,.1).la>center.la&&center.la>draw(.5,.9).la,'상하 방향');
+    ok(draw(-.3,.5).a===draw(0,.5).a&&draw(.5,1.3).la===draw(.5,1).la,'존 밖 보정 한계');
+  }
+  ok(calls===__rngCalls()&&state===__rngState(),'투구 코스가 주 난수를 추가로 사용함');
+});
+
+T('[공별 검증 12-14 타구방향] 실전의 마지막 공과 물리 판정을 대조하고 같은 난수에서 안팎만 바꾸면 수비와 결과까지 달라진다',()=>{
+  const {U,O}=BM1202(),save=bpPlay,rows=[];
+  let shifted=0,changed=0;
+  try{
+    bpPlay=function(...args){
+      const [b,p,,,,,seed,prior,pitch]=args;
+      const r=save.apply(this,args);
+      // The dedicated wall-double path shares OFFWALL with balls that
+      // reach the fence naturally. Compare unambiguous plays on both sides.
+      if(!pitch||[BCT.HR,BCT.ROBBED,BCT.OFFWALL].includes(r.ct))return r;
+      ok(!prior&&pitch.res==='타격'&&Number.isFinite(seed),'실전 타구가 아닌 공을 사용');
+      rows.push([b.id,p.id,pitch.t,pitch.x,pitch.y,Math.round(r.ev*3.6),Math.floor(r.la),Math.round(r.a)]);
+      const mirror=save(...args.slice(0,8),{...pitch,x:1-pitch.x});
+      if(r.pos!==mirror.pos)shifted++;
+      if(r.res!==mirror.res)changed++;
+      return r;
+    };
+    const calls=__rngCalls(),state=__rngState(),recorded=[];
+    for(let i=0;i<4;i++){
+      const g=withRng(121414+i,()=>simGame(G.day,U,O,false));
+      for(const x of g.pbp){
+        const ph=x[20];if(!ph||[BCT.HR,BCT.ROBBED,BCT.OFFWALL].includes(ph[7]))continue;
+        const t=storedPitchSequence(x)?.at(-1);
+        ok(t?.res==='타격'&&x[15]?.simulated,'실제 투구 기록이 없음');
+        recorded.push([x[1],x[2],t.t,t.x,t.y,...ph.slice(0,3)]);
+      }
+    }
+    ok(calls===__rngCalls()&&state===__rngState(),'보조 판정의 난수 누출');
+    ok(recorded.length>=100&&JSON.stringify(recorded)===JSON.stringify(rows),'마지막 공과 경기 중계의 타구가 다름 '+[recorded.length,rows.length]);
+    ok(shifted>0&&changed>0,'코스가 수비 위치와 실제 판정에 이어지지 않음');
+  }finally{bpPlay=save;}
+});
+
+T('[공별 검증 12-14] 서스펜디드 두 경기 사이에 팀을 떠나면 보관 타수와 초구는 즉시, 공별 장부는 각 경기 확정 때 한 번씩만 쌓인다',()=>{
+  __seed(11);
+  const {U:h,O:a}=BM1202(), y=G.year;
+  G.makeup=[];
+  // old→new: 121422/23 → 121446/47. The new trajectories yield
+  // two interrupted games with a first-pitch hit and one non-AB.
+  G=JSON.parse(JSON.stringify(G));worldReset();
+  const games=[0,1].map(i=>{
+    const day=G.day+i,g=withRng(121446+i,()=>simGame(day,h,a,false,{halt:{inn:3+i},pitchRecords:i===0}));
+    ok(g.susp,'중단 경기 '+i);
+    return {e:suspPark(day,h,a,g),pbp:g.pbp};
+  });
+  const rows=(g,id)=>g.pbp.filter(r=>r[1]===id);
+  const first=r=>r[22]?.n===1&&gamePA(r).ab;
+  const b=playersOf(a).find(p=>!p.isP&&games.every(g=>rows(g,p.id).some(r=>r[20]))&&
+    games.flatMap(g=>rows(g,p.id)).some(first)&&games.every(g=>rows(g,p.id).every(r=>!r[18]?.bunt&&!r[18]?.ibb&&r[3]!=='SAC')));
+  ok(b,'두 경기 모두 타구가 있는 초구 타격 타자');
+  const id=b.id, both=games.flatMap(g=>rows(g,id));
+  ok(!seasonTotal(b,y,'1군')?.pa&&!G.batPY?.[y]?.[id]?.n,'첫 경기 전 타석');
+  const pitches=rs=>rs.reduce((n,r)=>n+r[22].n,0);
+  const ab=both.reduce((n,r)=>n+gamePA(r).ab,0), fa=both.filter(first);
+  ok(both.length===4&&ab===3&&pitches(both)===13&&fa.length===1&&['1B','2B','3B','HR'].includes(fa[0][3]),'4타석 3타수 13구 중 초구 안타 한 개');
+  const check=done=>{
+    const rec=G.arch[id], h=archSeason(rec,y), f=rec.playStyleStats;
+    ok(h.pa===both.length&&h.ab===ab&&h.qb[0]===both.filter(r=>r[20]).length,'두 경기의 타석·타수·타구');
+    ok(f.pa===both.length&&f.pitches===pitches(both)&&f.firstAB===fa.length&&
+       f.firstH===fa.filter(r=>['1B','2B','3B','HR'].includes(r[3])).length,'보관 타자의 초구·투구 누적');
+    ok((G.batPY?.[y]?.[id]?.n||0)===done,'확정 경기의 투구 수 '+done);
+  };
+  dropP(id);
+  ok(!G.players[id]&&G.suspG.length===2&&G.suspG.every(e=>e.snap.gone?.[id]),'중단 경기 양쪽에 보관');
+  check(0);
+  G=JSON.parse(JSON.stringify(G));worldReset();check(0);
+  let done=0;
+  for(const e of G.suspG.slice().sort((x,z)=>x.to-z.to)){
+    const original=games.find(v=>v.e.id===e.id), part=rows(original,id);
+    const g=withRng(121430+e.id,()=>simGame(e.to,h,a,false,{resume:e.snap}));
+    ok(g.resumed&&!g.susp&&rows(g,id).length===part.length,'떠난 타자 재출전');
+    applyGame(e.to,h,a,g,false);
+    G.suspG=G.suspG.filter(x=>x!==e);
+    done+=pitches(part);
+    check(done);
+  }
+  ok(done===pitches(both),'두 경기 재개 후 누락');
+});
+
+
+T('[공별 검증 12-14 타구방향 외야 수비] 출발 지점과 전진·후퇴, 송구 전 몸을 돌리는 시간을 따로 확인한다',()=>{
+  const D={lf:96,cf:122,rf:101},same=(a,b)=>Math.abs(a-b)<1e-8;
+  const eq=(a,b)=>ok(dist2(a,b)<1e-8,a+' / '+b);
+  for(const pos of ['LF','CF','RF']){
+    const v=pos==='LF'?-1:pos==='CF'?0:1;
+    const old=xyA(.775*fenceAt(D,28*v),28*v),r=(v===0?.81:.75)*fenceAt(D,26*v);
+    eq(bpStart(null,pos,D,'L',true),old);
+    for(const side of ['L','R'])for(const of of [-7,0,7]){
+      eq(bpStart({align:{of}},pos,D,side),xyA(r+of,26*v));
+    }
+  }
+  for(const pos of ['P','C','1B','2B','SS','3B']){
+    const fs={align:{ifIn:true,shift:.4}};
+    eq(bpStart(fs,pos,D,'L'),bpStart(fs,pos,D,'L',true));
+  }
+  const get=(xy,t)=>bpGather({xy},[0,74],t,3);
+  ok(same(get([0,60],3),1.75)&&same(get([0,60],4),.75),'등지고 달린 뒤 남은 전환 시간');
+  ok(!get([0,60],5)&&!get([0,88],3)&&!get([0,74],3),'기다리거나 전진하거나 움직이지 않은 수비');
+  ok(same(get([5,74],3),.875)&&same(get([-5,74],3),.875),'좌우 대칭');
+});
+
+T('[공별 검증 12-14 타구방향 외야 수비] 담장에 맞고 돌아온 공은 포구점에 먼저 도착한 야수가 처리하고 선상에서는 회수 시간이 든다',()=>{
+  const player=(pos,xy)=>({xy,ab:{of:true,pos,dRe:0,kR:0,spd:55,kS:0,dR:0,kV:0}});
+  const st={LF:player('LF',[3,118]),CF:player('CF',[0,114])},order=['LF','CF'];
+  let calls=0;
+  const roll=()=>{calls++;return .5;};
+  const at=(s,live,qs=order)=>bpChase(st,qs,[0,1],s,3,15,120,roll,null,false,live);
+  const old=at(119,false),hit=at(119,true);
+  ok(calls===2&&old.wall&&hit.wall&&old.q==='LF'&&hit.q==='CF','담장과 포구점에서 선착 순서가 다름');
+  ok(dist2(hit.pt,[0,114])<1e-8&&hit.tb===3&&Math.abs(hit.tp-(3+.5+BP.pick+.25))<1e-8,'담장에 도달하고 튀어나올 때까지 대기');
+  ok(at(114,false).q==='LF'&&at(114,true).q==='CF'&&at(114,true,order.slice().reverse()).q==='CF'&&calls===2,'미리 도착한 야수끼리는 배열 순서와 무관');
+  for(const angle of [-45,45]){
+    const pos=angle<0?'LF':'RF',pts={[pos]:player(pos,xyA(114,angle))};
+    const line=bpChase(pts,[pos],xyA(1,angle),119,3,15,120,roll,null,false,true);
+    ok(line.q===pos&&line.wall&&Math.abs(line.tp-hit.tp-.75)<1e-8,'좌우 선상의 포구와 회수 '+angle);
+  }
+  ok(calls===4,'담장마다 기존 난수 하나만 사용');
+});
+
+T('[공별 검증 12-14 타구방향 담장] 같은 구장과 투구에서 홈런·담장 타구도 타석과 마지막 코스, 타자의 당겨치기 성향을 따르고 두 선을 넘지 않는다',()=>{
+  const id=1214,pull=value=>({id,rx:{pull:(value-hn('pull',id))*10}});
+  const modes=[pull(-1.2),pull(0),pull(1.2)],calls=__rngCalls(),state=__rngState();
+  for(const side of ['R','L']){
+    const s=side==='R'?-1:1,inside={x:.5+.4*s},outside={x:.5-.4*s};
+    const tilt=(b,q)=>bpDriveOffset(b,side,q);
+    const a=tilt(modes[1],inside),b=tilt(modes[1],outside);
+    ok(a>0&&b<0&&Math.abs(a+b)<1e-7,'몸쪽과 바깥쪽의 부호');
+    ok(tilt(modes[0],inside)<a&&tilt(modes[2],inside)>a,'밀어치기와 당겨치기');
+    for(const pos of ['LF','CF','RF']){
+      const L={t:'FB',pos,side};
+      for(const off of [-18,b,0,a,18]){
+        let prev=-100;
+        for(let k=0;k<=200;k++){
+          const z=s*bpZoneA(pos,side,k/200,off);
+          ok(z>=-44&&z<=44&&z>prev,'선상 압축·순서 역전 '+[pos,side,off,k,z]);
+          prev=z;
+        }
+      }
+      for(const launch of [bpHRBall,bpWallBall]){
+        const fly=off=>launch(L,null,121415,false,off),lo=fly(b),mid=fly(0),hi=fly(a);
+        ok(s*lo.a<s*mid.a&&s*mid.a<s*hi.a,'동일 난수의 반대 방향 변화');
+        ok(lo.la===hi.la&&hi.ct===lo.ct&&lo.pos===bpOFAt(lo.a)&&hi.pos===bpOFAt(hi.a),'방향과 처리 야수');
+        for(const r of [lo,mid,hi]){
+          const dist=Math.hypot(r.lx,r.ly),fence=fenceAt(bpDim(),r.a);
+          ok(r.ct===BCT.HR?dist>=fence:r.ct===BCT.OFFWALL&&dist<=fence&&dist>=fence-2,'홈런·담장 거리');
+          ok(dist2(xyA(dist,r.a),[r.lx,r.ly])<1e-6,'좌표와 각도');
+        }
+      }
+    }
+  }
+  ok(calls===__rngCalls()&&state===__rngState(),'보조 판정의 주 난수 소비');
+});
+
+T('[공별 검증 12-14 타구방향 외야 수비 담장] 경기의 타격 코스·외야수 출발점·타구 기록이 일치하고 재개 전 중계는 남는다',()=>{
+  __seed(11);
+  const {U:h,O:a}=BM1202(),mode=PITCH_ENGINE,original=bpDriveOffset;
+  let starts=0,drives=0,explicit=0;
+  const check=(g,start,old)=>{
+    const order=['LF','CF','RF'];
+    for(const r of g.pbp.slice(start)){
+      if(old&&r[23]?.[0]==='')explicit++;
+      const ph=r[20],i=ph?order.indexOf(r[19]?.[3]):-1;
+      if(i<0)continue;
+      const xy=r[23]||g.broadcast.neutral;
+      ok(ph[6]===7+i&&[0,1].every(j=>Math.abs(ph[8+j]-xy[9+2*i+j]/100)<=.5051),'중계와 포구 야수 출발점 '+[r[1],r[19],ph,xy]);
+      starts++;
+    }
+  };
+  try{
+    PITCH_ENGINE=0;
+    const stopped=withRng(121442,()=>simGame(G.day,h,a,false,{halt:{inn:3},pitchRecords:true}));
+    const snap=JSON.parse(JSON.stringify(stopped.snap)),prior=suspThaw(snap),before=JSON.stringify(prior.broadcast.neutral);
+    ok(stopped.susp&&prior.broadcast.neutral?.length===15,'업데이트 전 중단 기록');
+    const earlier=JSON.stringify(prior.pbp.map(r=>r[23]));
+    PITCH_ENGINE=1;
+    const pitch=[];
+    bpDriveOffset=function(b,side,t){
+      ok(t?.res==='타격'&&t===PE_SEQ.at(-1),'홈런·담장 코스는 마지막 투구');
+      pitch.push([b.id,t.t,t.x,t.y]);
+      return original(b,side,t);
+    };
+    for(let i=0;i<8;i++){
+      const start=i?0:stopped.pbp.length;
+      const g=withRng(121443+i,()=>simGame(G.day+(i?0:1),h,a,false,i?{pitchRecords:true}:{resume:snap}));
+      if(!i){
+        ok(g.resumed&&JSON.stringify(g.broadcast.neutral)===before,'과거의 정상 수비 위치 덮어쓰기');
+        ok(JSON.stringify(g.pbp.slice(0,start).map(r=>r[23]))===earlier,'이전 타석의 개별 위치 변경');
+      }
+      check(g,start,!i);
+      for(const x of g.pbp.slice(start)){
+        const ph=x[20];if(!ph||![BCT.HR,BCT.ROBBED].includes(ph[7]))continue;
+        const t=storedPitchSequence(x).at(-1);
+        ok(pitch.some(q=>q[0]===x[1]&&q[1]===t.t&&q[2]===t.x&&q[3]===t.y),'홈런 처리 코스 누락');
+        drives++;
+      }
+      pitch.length=0;
+    }
+    ok(drives>=3&&starts>=60&&explicit>0,'홈런·외야 처리·재개 위치 '+[drives,starts,explicit]);
+  }finally{PITCH_ENGINE=mode;bpDriveOffset=original;}
 });
 
 `;
