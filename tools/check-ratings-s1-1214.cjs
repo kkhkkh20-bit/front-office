@@ -34,6 +34,65 @@ function data(){ const P=G.players, I=window.__ids, ob=P[I.ob], op=P[I.op], xb=P
   const dOb=detailOf(ob,scoutReport(ob),true), dOp=detailOf(op,scoutReport(op),true), rx=scoutReport(xb), dX1=detailOf(xb,rx), dX2=detailOf(xb,scoutReport(xb)), dXe=(()=>{ const t=xb.team; xb.team=G.user; try{ return detailOf(xb,scoutReport(xb)); }finally{ xb.team=t; } })();
   let diff=0; dX1.groups.forEach((g,i)=>g[1].forEach((r,j)=>{ const e=dXe.groups[i]&&dXe.groups[i][1][j]; if(e&&typeof r[1]==='number'&&Math.abs(r[1]-e[1])>1e-9)diff++; }));
   return {ob:rows(dOb),op:rows(dOp),same:JSON.stringify(dX1.groups)===JSON.stringify(dX2.groups),diff,engine:RT2_FIELDS.every((f,i)=>v0[i]===(rt2Applies(xb,f[0])?rt2Val(xb,f[0]):null)),velo:[veloOf(op),veloMax(op)]}; }
+// The same report must drive the chart, pitch summary and compact player sheet.
+// Only disposable copies get the exaggerated hidden grades and unused sinker.
+function reportChecks(){
+  const b=G.players[window.__ids.xb];
+  const src=Object.values(G.players).find(p=>p.isP&&!p.foreign&&!p.prospect&&p.team!=null&&p.team!==G.user&&scoutReport(p)?.tools?.length);
+  const group=(d,k)=>d.groups.find(g=>g[0]===k)[1];
+  const box=document.createElement('div');
+  const p={...src,role:'RP',velo:-9,addP:null,pitchDn:null,fbU:50,ars:[{k:'커브',q:-14,u:13},{k:'투심',q:-9,u:20},{k:'싱커',q:20,u:17}]};
+  const report={...scoutReport(src),exact:false,sd:6,tools:['stf','ctl','sta'].map(k=>({k,cur:42,fut:45}))};
+  const show=v=>String(showRg(scoutShow(p,report).rg(v)));
+  const view=stf=>{
+    const q={...p,r:{...p.r,stf}};
+    delete q.lead; delete q.pers; delete q.mor;
+    const saved=JSON.stringify(q);
+    const d=detailOf(q,report), rows=group(d,'구종'), best=rows.find(r=>r[0].endsWith(' · 결정구'));
+    const velo=group(d,'투구').find(r=>r[0]==='구속(km/h)')[1];
+    const chart=profileRadar(d.radar,show,false);
+    box.innerHTML=chart;
+    const axes=[...box.querySelectorAll('.rd-axis')], axis=k=>axes.find(e=>e.querySelector('.rd-n').textContent===k)?.querySelector('.rd-v')?.textContent;
+    const speedOk=axis('구속(km/h)')===velo&&!!box.querySelector('.rd-area');
+    const bestOk=!!best&&axis('결정구')===show(best[1])&&d.radar.at(-1)[1]===best[1]&&rows.some(r=>r[0].endsWith(' · 보유')&&r[1]>best[1]);
+    box.innerHTML=pitcherRepertoireCard(q,report);
+    const grades=[...box.querySelectorAll('.pr-pitch strong')].map(x=>x.textContent);
+    return {chart,speedOk,bestOk,consistent:JSON.stringify(grades)===JSON.stringify(rows.map(r=>show(r[1]))),pure:saved===JSON.stringify(q)};
+  };
+  // A raw grade and its rounded report can fall on opposite sides of a km/h boundary.
+  let precise=false;
+  for(let i=321;i<600;i++){
+    const q={...p,r:{...p.r,stf:i/10}}, rounded=Math.round(i/10);
+    const now=veloRangeTxt(q,q.r.stf,''), then=veloRangeTxt(q,rounded,'');
+    if(now===then)continue;
+    const exact={...report,exact:true,tools:report.tools.map(t=>t.k==='stf'?{...t,cur:rounded}:t)};
+    const speed=r=>group(detailOf(q,r),'투구').find(x=>x[0]==='구속(km/h)')[1];
+    precise=speed(exact)===now&&speed({...exact,historicalTools:true})===then;
+    break;
+  }
+  const cfg=G.cfg;
+  const checks=[];
+  try{
+    for(const mode of ['100','2080']){
+      G.cfg={...cfg,scale:mode};
+      const u=view(22),v=view(74);
+      const r=scoutReport(b), shown={...r,tools:r.tools.map(t=>({...t,cur:r.exact?b.r[t.k]:t.cur}))};
+      const def=group(detailOf(b,shown),'수비'), label=k=>showRg(scoutShow(b,r).rg(def.find(x=>x[0]===k)[1]));
+      box.innerHTML=playerReadout(b,r);
+      const defense=box.textContent.includes('수비 범위 '+label('수비 범위')+' · 송구 '+label('송구 강도')+' · 포구 '+label('포구'));
+      // The labels are speeds, not 130 or 155 points. Hidden raw values cannot change the ranking.
+      const side=(km,raw)=>{
+        box.innerHTML=profileHighlights({exact:true,radar:[['구속(km/h)',raw,raw,km+'~'+(km+4)]]});
+        return box.querySelector('.pf-signal')?.classList.contains('strong')?'high':
+          box.querySelector('.pf-signal')?.classList.contains('train')?'low':'missing';
+      };
+      const ranks=side(130,80)==='low'&&side(155,20)==='high'&&side(130,20)==='low';
+      checks.push({mode,precise,ranks,same:u.chart===v.chart,speed:u.speedOk&&v.speedOk,best:u.bestOk&&v.bestOk,
+        grades:u.consistent&&v.consistent,pure:u.pure&&v.pure,defense});
+    }
+  }finally{ if(cfg===undefined)delete G.cfg;else G.cfg=cfg; }
+  return {id:src.id,checks};
+}
 async function open(page,id){ await page.evaluate(id=>{ closeSheets(); UI.pfDet=false; UI.pfCorePot=false; A.player(id); A.ptab('abil'); },id); await wait(600); }
 const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.documentElement.scrollHeight,innerHeight]);
 (async()=>{
@@ -55,8 +114,22 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
         assert.ok(D.same&&D.diff>=5&&D.engine,'fog '+JSON.stringify({same:D.same,diff:D.diff,engine:D.engine}));
         console.log('tendency',JSON.stringify(tb),JSON.stringify(tp),'velo',v[2],'fog rows',D.diff); }
       const ids=await page.evaluate(()=>window.__ids);
-      for(const [k,id] of [['own-bat',ids.ob],['own-pit',ids.op],['other-bat',ids.xb]]){
+      const report=await page.evaluate(reportChecks);
+      for(const row of report.checks)assert.ok(row.precise&&row.ranks&&row.same&&row.speed&&row.best&&row.grades&&row.pure&&row.defense,'shared report '+JSON.stringify(row));
+      console.log(dev,'PASS scouting estimates, active out pitch, velocity range and defense on both scales');
+      for(const [k,id] of [['own-bat',ids.ob],['own-pit',ids.op],['other-bat',ids.xb],['other-pit',report.id]]){
         await open(page,id);
+        if(k.endsWith('-pit')){
+          const ok=await page.evaluate(id=>{
+            const p=G.players[id],rp=scoutReport(p),sn=scoutShow(p,rp);
+            const tools=rp.tools.map(t=>({...t,cur:rp.exact?p.r[t.k]:t.cur}));
+            const rows=detailOf(p,{...rp,tools}).groups.find(g=>g[0]==='구종')[1];
+            const expected=rows.filter(r=>!r[0].endsWith(' · 보유')).map(r=>r[0].split(' · ')[0]+' '+showRg(sn.rg(r[1])));
+            const items=[...document.querySelectorAll('.pf-insights .pf-status .pill')].map(e=>e.textContent.trim());
+            return expected.length>0&&expected.every(x=>items.includes(x));
+          },id);
+          assert.ok(ok,k+' active pitch grades disagree');
+        }
         const st=await page.evaluate(()=>{ const det=[...document.querySelectorAll('.pf-attributes .pf-attribute-row.det')], vis=e=>!!e.getClientRects().length;
           const fut=[...document.querySelectorAll('.pf-core-cell .pf-core-fut')];
           return {det:det.length,detVis:det.filter(e=>vis(e)&&!e.classList.contains('dom')).length,tend:!!document.querySelector('.pf-attribute-group[data-group="성향"]'),fut:fut.length,futVis:fut.filter(vis).length}; });

@@ -32,10 +32,7 @@ function reportMark(key){
    No hidden attributes or new scouting information enter the board. */
 function profileHighlights(d,range){
   if(!d)return '';
-  const rows=d.radar.map(([label,v,,alias])=>{
-    const shown=alias??(range?range(v):dvG(v,d.exact));
-    return {label,shown,score:ratingMid(shown)};
-  }).filter(x=>x.score!=null);
+  const rows=d.radar.map(axis=>radarField(axis,range,d.exact)).filter(x=>x.score!=null);
   const ref=radarReference();
   const group=(title,icon,positive)=>{
     const list=rows.filter(x=>positive?x.score>ref:x.score<ref).sort((a,b)=>positive?b.score-a.score:a.score-b.score).slice(0,2);
@@ -43,7 +40,7 @@ function profileHighlights(d,range){
     return `<div class="pf-signal ${positive?'strong':'train'}"><span class="pf-signal-title"><i aria-hidden="true">${navIco(icon)}</i>${title}</span>${list.map(x=>`<span>${esc(x.label)} <b class="num" style="color:${ratingInk(x.score)}">${esc(String(x.shown))}</b></span>`).join('')}</div>`;
   };
   const pairs=group('강점','star',true)+group('보완','target',false);
-  return pairs?`<div class="pf-signals" title="능력 차트 6개 항목 중 1군 기준 ${ref}점보다 높거나 낮은 분야입니다.${range?' 추정 범위는 중간값으로 비교합니다.':''}">${pairs}</div>`:'';
+  return pairs?`<div class="pf-signals" title="능력 차트 6개 항목 중 1군 기준 ${ref}점보다 높거나 낮은 분야입니다.${rows.some(x=>x.label==='구속(km/h)')?' 구속은 표시된 평균 구속을 점수로 환산해 비교합니다.':''}${range?' 추정 범위는 중간값으로 비교합니다.':''}">${pairs}</div>`:'';
 }
 
 /* Keep the identity independent of the action. A row may open a person,

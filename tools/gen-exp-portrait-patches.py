@@ -12,7 +12,7 @@ from PIL import Image
 from scipy.ndimage import find_objects, label, maximum_filter
 
 ROOT = Path(__file__).resolve().parents[1]
-SETS = {'v6c': 100, 'v13': 60, 'v18A': 100, 'v18B': 100}
+SETS = {'v6c': 100, 'v13': 60, 'v18A': 100, 'v18B': 100, 'staff': 60}
 
 
 def patch(delta, start, stop, minimum):
@@ -38,6 +38,8 @@ def source(version, sheet, size, kit):
 def locate(kit, with_chest):
     patches = {}
     for sheet, count in SETS.items():
+        if sheet == 'staff' and not with_chest:
+            continue
         for size in (128, 256):
             a = source('v23', sheet, size, kit)
             b = source('v23b', sheet, size, kit)
@@ -48,10 +50,16 @@ def locate(kit, with_chest):
                 y = (cell // 10) * pitch + 8
                 area = np.s_[y:y+size, x:x+size]
                 delta = np.abs(a[area] - b[area]).max(axis=2)
-                cap = patch(delta, 0, size//2, size**2//600)
+                # The staff sheet is wider (down to the waist). Its marks
+                # occupy considerably fewer pixels than on a player bust.
+                staff = sheet == 'staff'
+                cap = patch(delta, 0, size//2, size**2//1800 if staff else size**2//600)
                 assert cap is not None, (kit, sheet, size, cell)
                 if with_chest:
-                    chest = patch(delta, size*2//3, size, size**2//400)
+                    chest = patch(delta, size//2 if staff else size*2//3, size,
+                                  size**2//1800 if staff else size**2//400)
+                    if staff:
+                        assert chest and size*.4 < cap[0] < size*.55 and chest[0] > size*.6
                     entries.append([cap, chest])
                 else:
                     entries.append(cap)
