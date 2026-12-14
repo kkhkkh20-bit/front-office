@@ -36,7 +36,7 @@ async function check(page,width,url){
   const go=async(a,v)=>{ await btn(a,v).click(); };
   const fl=k=>page.locator('#edr-fl [data-edr="'+k+'"]');
   const query=()=>page.locator('.ef-query input');
-  const shot=async label=>{
+  const shot=async (label,openEditors=1)=>{
     const state=await page.evaluate(()=>{
       const find=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
       const all=find('#edr-menu,.edr-fw .edr-pp'),bad=[];
@@ -51,7 +51,7 @@ async function check(page,width,url){
       return [all.length,bad,document.documentElement.scrollWidth>innerWidth+1||innerWidth>=1100&&document.documentElement.scrollHeight>innerHeight+1];
     });
     if(process.env.SHOT)await page.screenshot({path:path.join(process.env.SHOT,'world-'+label+'-'+width+'.png')});
-    assert.deepEqual(state,[1,[],false],label+' '+JSON.stringify(state));
+    assert.deepEqual(state,[openEditors,[],false],label+' '+JSON.stringify(state));
   };
   const topic=async k=>{
     await page.keyboard.press('Shift+F2');
@@ -170,6 +170,17 @@ async function check(page,width,url){
   assert.equal(await fl('name').inputValue(),'해외검수'); await go('flClose');
   await page.evaluate(id=>A.ovlPlayer(id),E.op.id);
   assert.equal(await page.evaluate(()=>edrLockEnt()),E.op.ref);
+  if(!await page.evaluate(()=>fmOn())){
+    const edit=page.locator('.ov-player-card .pf-name '+select('edrEnt',E.op.ref));
+    const inView=()=>edit.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+    assert.ok(await inView(),'overseas edit opens without scrolling to the scouting report');
+    await page.locator('.ov-player-card .ptabs [data-v="rec"]').click();
+    assert.ok(await inView(),'overseas editor remains available on records');
+    await shot('ov-profile',0);
+  }
   await go('edrEnt',E.op.ref); await shot('card');
   assert.equal(await page.evaluate(()=>UI.edrFl?.ref),E.op.ref);
   await go('flClose'); await page.evaluate(()=>{closeSheets(); A.go('roster:list');});
