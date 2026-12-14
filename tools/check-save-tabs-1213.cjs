@@ -55,7 +55,7 @@ function coveredMenuItems(menu){
       const second=await tab();
       await second.evaluate(async()=>{
         const old=await sbCommitted(1), g=unpack(old.body);
-        g.slotProbe='newer';g.day++;
+        g.slotProbe='newer';g.day++;g.teams[g.user].disp='검수 <팀> & 새 구단';
         if(!await writeSlotConfirmed(1,packJ(JSON.stringify(g)),slotInfoOf(g),old.info.rev,{forceIDB:true,body:old.body}))throw Error(SAVE_ERR);
       });
       await first.waitForFunction(()=>meta().slots[1]?.idb&&!slotHas(1)&&slotHas(2));
@@ -68,12 +68,14 @@ function coveredMenuItems(menu){
           SaveStore.use({...w,big:{...w.big,read:async()=>{throw Error('temporary read error');}}});
           A.tsGo('main');
           const target=document.querySelector('[data-a=tsCont]')?.dataset.v;
+          const label=document.querySelector('[data-a=tsCont] span')?.textContent;
           const ok=await A.tsCont();
-          return [target,ok,curSlot(),G.slotProbe,UI.title,meta().active,UI.slotMsg];
+          return [target,ok,curSlot(),G.slotProbe,UI.title,meta().active,UI.slotMsg,label];
         }finally{SaveStore.use(w);}
       });
       assert.deepEqual(failed.slice(0,6),['1',false,1,'first',true,1]);
       assert.match(failed[6],/슬롯 1의 최신 저장을 읽지 못해/);
+      assert.match(failed[7],/^검수 <팀> & 새 구단 · /,'show the new slot name even when its old body is still open');
       await first.evaluate(()=>{UI.slotMsg='';A.tsGo('slots');});
       await card.click();
       await first.waitForFunction(()=>!UI.title||UI.slotMsg);

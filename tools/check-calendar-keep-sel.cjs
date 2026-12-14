@@ -1,5 +1,5 @@
 /* 달력 고른 날 유지(국사왕 11-18): 7/31을 고르고 '이 날까지 진행'을 눌렀다가 중간(사흘 뒤)에 멈춘 뒤
-   오른쪽 위 달력 아이콘·F10(PC)이나 달력 버튼(휴대폰)으로 돌아와도 7/31이 그대로 골라져 있어야 한다. 왼쪽 일정 탭과 같다.
+   오른쪽 위 더 보기의 캘린더·F10(PC)이나 달력 버튼(휴대폰)으로 돌아와도 7/31이 그대로 골라져 있어야 한다. 왼쪽 일정 탭과 같다.
    고른 날이 지났거나 없으면 오늘을 보인다. 390·1366에서 확인하고 가로 넘침·PC 페이지 스크롤이 없는지 본다. */
 const assert=require('node:assert/strict'),path=require('node:path');const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 (async()=>{const server=await startHtmlServer(process.env.CALENDAR_HTML||path.join(__dirname,'../index.html')),browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});const results=[];
@@ -13,12 +13,17 @@ try{for(const [width,height] of [[390,844],[1366,768]]){const pc=width>=1100,c=a
   await p.evaluate(v=>A.advTo(String(v)),fx.T);await p.waitForFunction(()=>!UI.advRun,null,{timeout:120000});
   const day=await p.evaluate(()=>G.day);assert.ok(day>fx.start&&day<fx.T,'중간에 멈춤: '+day);
   const back=async how=>{await p.evaluate(()=>{closeSheets();A.tab('home');});
-    if(how==='key'){await p.keyboard.press('F10');}else if(how==='icon'){await p.locator('.fm-r [data-a=calOpen]').first().click();}else{await p.evaluate(()=>A.calOpen());}
+    if(how==='key')await p.keyboard.press('F10');
+    else if(how==='menu'){
+      const menu=p.locator('.fm-r .fm-more');
+      await menu.locator('summary').click();
+      await menu.locator('[data-a=calOpen]').click();
+    }else await p.locator('#app .calbtn[data-a=calOpen]').tap();
     await p.waitForFunction(()=>UI.tab==='cal');};
-  for(const how of pc?['icon','key']:['btn']){await back(how);assert.equal(await selOf(),fx.T,how+': 진행 목표 7/31이 오늘로 바뀜');}
+  for(const how of pc?['menu','key']:['btn']){await back(how);assert.equal(await selOf(),fx.T,how+': 진행 목표 7/31이 오늘로 바뀜');}
   /* 왼쪽 일정 탭도 그대로 */await p.evaluate(()=>{A.tab('home');A.tab('cal');});assert.equal(await selOf(),fx.T,'일정 탭');
   /* 고른 날이 지났으면 오늘 */await p.evaluate(v=>{A.calDay(String(G.day-2));},fx.T);await back(pc?'key':'btn');assert.equal(await selOf(),day,'지난 날을 골랐으면 오늘');
-  /* 고른 날이 없어도 아직 남은 진행 목표일은 지킨다 */await p.evaluate(()=>{UI.calSel=null;});await back(pc?'icon':'btn');assert.equal(await selOf(),fx.T,'선택이 없으면 진행 목표일');
+  /* 고른 날이 없어도 아직 남은 진행 목표일은 지킨다 */await p.evaluate(()=>{UI.calSel=null;});await back(pc?'menu':'btn');assert.equal(await selOf(),fx.T,'선택이 없으면 진행 목표일');
   await p.evaluate(()=>{UI.calSel=null;UI.calTgt=null;});await back(pc?'key':'btn');assert.equal(await selOf(),day,'아무것도 없으면 오늘');
   const fit=await p.evaluate(()=>({w:document.documentElement.scrollWidth<=innerWidth+2,h:document.scrollingElement.scrollHeight<=innerHeight+2}));assert.ok(fit.w,'가로 넘침');if(pc)assert.ok(fit.h,'PC 페이지 스크롤');
   assert.deepEqual(errors,[]);results.push({width,pass:true});await c.close();}
