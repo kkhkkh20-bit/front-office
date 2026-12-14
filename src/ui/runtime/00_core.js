@@ -67,23 +67,54 @@ function inappCopy(t){ try{ if(navigator.clipboard&&navigator.clipboard.writeTex
 function fbBindTitle(host){
   const title=host.querySelector('.fb-title'),button=title?.querySelector('[data-title-view]');
   if(!button)return;
-  const key='fronttime-title-view';
-  let classic=false;
-  try{classic=localStorage.getItem(key)==='classic';}catch(e){}
+  const key='fronttime-title-view',menu=title.querySelector('.fb-themes');
+  const choices=Array.from(menu.querySelectorAll('[data-title-theme]'));
+  const find=id=>choices.find(b=>b.dataset.titleTheme===id);
+  let selected=choices[0];
+  try{selected=find(localStorage.getItem(key))||selected;}catch(e){}
   function show(){
+    const view=selected.dataset.titleTheme,classic=view==='classic';
     title.classList.toggle('fb-park',!classic);
+    title.classList.toggle('fb-ivory',view==='ivory');
     document.getElementById('boot-status')?.classList.toggle('fb-classic',classic);
     const desc=title.querySelector('[data-v="mode"].primary span');
     if(desc)desc.textContent=classic?'단장 취임 또는 창단 드래프트로 시작합니다':'단장 취임 · 창단 드래프트';
-    const label=classic?'새 화면':'기존 화면';
-    button.querySelector('span').textContent=label;
-    button.setAttribute('aria-label',label+'으로 보기');
+    for(const b of choices)b.setAttribute('aria-pressed',String(b===selected));
+    button.setAttribute('aria-label','화면 선택, 현재 '+selected.textContent);
     button.hidden=false;
   }
+  function close(restore){
+    if(menu.hidden)return;
+    menu.hidden=true;
+    button.setAttribute('aria-expanded','false');
+    if(restore)button.focus({preventScroll:true});
+  }
   button.addEventListener('click',()=>{
-    classic=!classic;
-    try{localStorage.setItem(key,classic?'classic':'stadium');}catch(e){}
+    if(!menu.hidden)return close(true);
+    menu.hidden=false;
+    button.setAttribute('aria-expanded','true');
+    selected.focus({preventScroll:true});
+  });
+  for(const b of choices)b.addEventListener('click',()=>{
+    selected=b;
+    try{localStorage.setItem(key,b.dataset.titleTheme);}catch(e){}
     show();
+    close(true);
+  });
+  const outside=target=>!menu.contains(target)&&!button.contains(target);
+  title.addEventListener('pointerdown',e=>{if(outside(e.target))close(false);});
+  title.addEventListener('focusout',e=>{if(e.relatedTarget&&outside(e.relatedTarget))close(false);});
+  title.addEventListener('keydown',e=>{
+    if(menu.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);}
+    else if(e.key==='Tab'&&e.target===choices[e.shiftKey?0:choices.length-1]){
+      close(true);
+      if(e.shiftKey)e.preventDefault();
+    }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      e.preventDefault();
+      const i=choices.indexOf(document.activeElement),n=choices.length;
+      choices[(i+(e.key==='ArrowUp'?-1:1)+n)%n].focus();
+    }
   });
   show();
 }
