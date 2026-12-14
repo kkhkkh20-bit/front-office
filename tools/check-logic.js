@@ -2802,6 +2802,40 @@ T('[코치 순환 12-14] 경력 있는 코치가 감독 후보가 되고, 데려
   ok(!coachesOf(G.user).pc&&G.mail.some(x=>x.subj&&x.subj.includes(tshort(other.id)+' 감독으로')),'AI 구단이 우리 투수코치를 데려가면 자리가 비고 메일');
   ok(pcObj.cmRet===G.year&&!cpCatch(pcObj),'감독이 된 코치는 코치 풀로 가지 않음');
 });
+T('[구종 추가 12-14] 세계 생성 뒤 새로 만든 투수에게만 싱커·스플리터·너클커브·너클볼이 붙고, 새 게임 세계와 주 난수 호출 수는 그대로 [구종추가]',()=>{
+  const one=off=>{ XP_OFF=off; try{ __seed(1214); DEMO.on=false; newGame(6); return {c:__rngCalls(),h:JSON.stringify(Object.values(G.players).map(p=>[p.id,p.r,p.xpt||0])),x:Object.values(G.players).filter(p=>p.xpt).length}; } finally{ XP_OFF=0; } };
+  const a=one(1), b=one(0); ok(a.c===b.c&&a.h===b.h&&b.x===0,'기본 새 게임이 달라짐: 호출 '+a.c+'/'+b.c+', 새 구종 선수 '+b.x);
+  fresh(); ok(!Object.values(G.players).some(p=>p.xpt),'새 게임 세계 선수에 새 구종');
+  ok(G.startY!=null&&!xpLive(),'새 게임의 첫 시즌에는 아직 붙지 않음 '+G.startY+'/'+G.year); const sy=G.startY; G.startY=G.year-2; ok(xpLive(),'첫 시즌 뒤에는 붙음');
+  const L=Array.from({length:3000},()=>newPlayer({isP:true,age:22,base:45})); for(const p of L)delete G.players[p.id]; apDirty(); const on={L};
+  const c0=__rngCalls(); for(const p of L){ const x=p.xpt; delete p.xpt; xpAssign(p); ok(JSON.stringify(p.xpt)===JSON.stringify(x),'같은 선수는 같은 새 구종'); pitchOwnK(p); arsenal(p,p.r.stf); } ok(__rngCalls()===c0,'새 구종 배정·조회가 주 난수를 씀 '+(__rngCalls()-c0));
+  XP_OFF=1; try{ const q=newPlayer({isP:true,age:22,base:45}); ok(!q.xpt,'끈 상태에서 새 구종'); delete G.players[q.id]; apDirty(); } finally{ XP_OFF=0; }
+  const n=k=>on.L.filter(p=>pitchOwnK(p).includes(k)).length, si=n('싱커'), fs=n('스플리터'), kc=n('너클커브'), kn=n('너클볼');
+  ok(si>=450&&si<=1200&&fs>=400&&fs<=1100,'싱커·스플리터는 흔하게(3000명 중 '+si+'·'+fs+')'); ok(kc>=80&&kc<si/2,'너클커브는 가끔 '+kc); ok(kn>=2&&kn<=40,'너클볼은 아주 드물게 '+kn);
+  ok(on.L.every(p=>{ const o=pitchOwnK(p); return new Set(o).size===o.length&&o.length>=3; }),'구종 중복·부족 없음');
+  const q=on.L.find(p=>p.xpt&&p.xpt[0][0]==='너클볼'); ok(q&&pitchOwnK(q)[0]==='너클볼'&&arsenalAll(q,q.r.stf).some(x=>x[0]==='너클볼'),'너클볼 투수의 첫 구종은 너클볼');
+  const sw=XP_SWAP.map(x=>x[0]); ok(!sw.includes('너클볼')&&PITCHES_ALL.length===11&&PITCHES.length===7,'캠프는 너클볼을 가르치지 않고, 기존 구종 목록 순서는 그대로');
+  const W=G.teams[0].id; WORLD_BUILD++; try{ const w=newPlayer({isP:true,age:22,base:45,team:W}); ok(!w.xpt,'세계 생성 중 새 구종'); delete G.players[w.id]; apDirty(); } finally{ WORLD_BUILD--; }
+  G.startY=sy; const late=newPlayer({isP:true,age:22,base:45}); ok(!late.xpt||XP_OFF,'첫 시즌 중 생성에 새 구종'); delete G.players[late.id]; apDirty();
+  const pr=on.L.find(p=>pitchOwnK(p).includes('스플리터')); ok(edrArsenalErr(pr,{fbU:50,list:[{k:'너클볼',q:0,u:50}]})==='','에디터가 새 구종을 받음 '+edrArsenalErr(pr,{fbU:50,list:[{k:'너클볼',q:0,u:50}]}));
+});
+T('[구종 추가 12-14] 너클볼 투수는 볼넷·폭투·포일이 늘고, 싱커 투수는 땅볼이 늘어난다 [구종추가]',()=>{ fresh(); G.noRain=true; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); G.day=G.cal.open+20;
+  const [H,A]=G.teams.filter(t=>t.id!==G.user).map(t=>t.id), snap=JSON.stringify(G);
+  const run=kn=>{ G=JSON.parse(snap); _ak.clear(); _pn.clear(); for(const t of [H,A])for(const p of playersOf(t))if(p.isP){ delete p.ars; if(kn)p.xpt=[['너클볼','*']]; else delete p.xpt; }
+    let wp=0,pb=0,bb=0,bf=0; for(let i=0;i<30;i++){ const g=withRng(121400+i,()=>simGame(G.day,i%2?H:A,i%2?A:H,false));
+      for(const x of g.pbp)if(x[1]==='SB'){ if(x[5]==='WP')wp++; else if(x[5]==='PB')pb++; }
+      for(const s of [g.S.h,g.S.a])for(const [id,r] of s.box)if(G.players[id]&&G.players[id].isP){ bb+=r.bb||0; bf+=r.bf||0; } }
+    _ak.clear(); _pn.clear(); return {wp,pb,bb,bf}; };
+  const base=run(false), kn=run(true);
+  ok(kn.pb>=base.pb*2.5&&kn.wp>=base.wp*1.6&&kn.pb+kn.wp>=8,'너클볼 폭투·포일 '+JSON.stringify(base)+' -> '+JSON.stringify(kn));
+  ok(kn.bf>0&&base.bf>0&&kn.bb/kn.bf>=base.bb/base.bf*1.12,'너클볼 볼넷 비율 '+(base.bb/base.bf).toFixed(3)+' -> '+(kn.bb/kn.bf).toFixed(3));
+  G=JSON.parse(snap); _ak.clear(); _pn.clear(); const sp=playersOf(H).filter(p=>p.isP&&!p.ars).find(p=>gbT(p)<.4&&gbT(p)>-1), b=playersOf(A).find(p=>!p.isP); ok(sp&&b,'시험 투수·타자');
+  delete sp.xpt; const g0=gbT(sp), m0=bipMix(b,sp).GB, h0=pitProbs(sp,0).hr; sp.xpt=[['싱커',pitchOwnK0(sp)[0]]]; _ak.clear(); _pn.clear();
+  ok(pitchOwnK(sp).includes('싱커')&&gbT(sp)>=g0+.75&&bipMix(b,sp).GB>=m0+.035&&pitProbs(sp,0).hr<h0,'싱커: 땅볼 성향 '+g0.toFixed(2)+'->'+gbT(sp).toFixed(2)+', 땅볼 '+m0.toFixed(3)+'->'+bipMix(b,sp).GB.toFixed(3));
+  delete sp.xpt; _ak.clear(); _pn.clear(); ok(gbT(sp)===g0,'싱커가 없으면 그대로');
+  const cases={'싱커':[2000,2200],'스플리터':[1350,1650],'너클커브':[2550,2850]}; for(const [k,[lo,hi]] of Object.entries(cases))ok(PE_SPIN[k]>=lo&&PE_SPIN[k]<=hi,k+' 회전수');
+  ok(PE_SPIN['너클커브']>PE_SPIN['커브']&&PE_SPIN['너클볼']<500&&PE_VOFF['스플리터']>PE_VOFF['포크']&&PE_VOFF['너클볼']<PE_VOFF['커브']&&PE.T['너클커브'][1]>PE.T['커브'][1],'너클커브 회전↑·헛스윙↑, 스플리터는 포크보다 빠르고, 너클볼은 가장 느림');
+  const kp=playersOf(H).find(p=>p.isP); kp.xpt=[['너클볼','*']]; const sp1=[0,1,2,3,4,5].map(i=>peSpin(kp,'너클볼',118,i,i)); ok(sp1.every(v=>v>=40&&v<500),'너클볼 회전수 '+sp1.join(','));
 T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창단 규칙으로 들어오고 첫 시즌은 16구단 단일 리그, 그 시즌 12월에 양대 리그 의무 표결 [시나리오] [양대리그]',()=>{
   scnWorld(); const j0=JSON.stringify(G), c0=__rngCalls(), P=scnPicks(), plan=scnL16Plan(); ok(__rngCalls()===c0&&JSON.stringify(G)===j0,'후보 계산이 세계나 주 난수를 바꿈');
   ok(!SCN_IDS.includes('league16')&&SCN_WORLD_IDS.includes('league16')&&SCN.league16.soft,'세계 시나리오 목록');

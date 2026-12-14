@@ -306,7 +306,7 @@ function newPlayer(o){
   setOvr(p,o.base); bodyFit(p); /* body type pulls speed/power/range toward it, overall kept (22e_body; off during world build) */
   p.pot=clamp(Math.max(ovr(p),o.pot??ovr(p)),20,80); p.dt=rollDT();
   initPers(p,true); /* 성격은 만들 때 정한다(읽기 경로에서 난수를 쓰지 않게) */
-  if(p.isP)p.delivery=o.delivery||pitchDelivery(p);
+  if(p.isP){ p.delivery=o.delivery||pitchDelivery(p); xpAssign(p); } /* new pitch types for pitchers made after world build (48_sim_traits, hash only) */
   G.players[p.id]=p; apDirty(); if(!isP)dsubBase(p); /* 세부 수비 모양(난수 없음, 03b_def_sub) */ return p;
 }
 let PROJ_FX=0; /* 1이면 KBO 1군 실적이 없는 외국인을 빼고 본다(예상 전력의 외국인 불확실성, 03_depth projRating) */
