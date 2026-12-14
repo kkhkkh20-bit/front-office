@@ -85,8 +85,8 @@ function expManPanel(){ if(expPace()!=='manual')return ''; const E=G.exp||{};
 /* 12-14 direct proposal: a city under the manual bar goes to a harder vote (89_league_expansion expDirGo) */
 function expDirPanel(){ const D=expDirCands(); if(!D.length)return ''; const w=expDirWhy(); UI.expDC=D.some(x=>x.city===UI.expDC)?UI.expDC:D[0].city; const x=D.find(q=>q.city===UI.expDC), N=G.teams.length, need=expNeed({dir:1,score:x.sd},N);
   const tip=hiI(`후보 점수가 ${EXP_MIN}점에 못 미쳐도, 후보 점수에 야구 기반(그 도시 이름을 단 고교·대학 야구부. 다른 구단 창단 뒤 새로 생긴 야구부도 셉니다)을 더해 ${EXP_DIR_MIN}점 이상이면 창단안을 구단 표결에 올릴 수 있습니다.\n점수가 낮을수록 찬성해야 하는 구단이 늘고, 구단들도 시장이 작다며 더 망설입니다.\n통과하면 첫 몇 시즌은 팬과 시장 규모가 작게 시작해 5시즌에 걸쳐 회복합니다. 부결되면 3년 동안 직접 제안을 할 수 없습니다.`);
-  return `<div class="exp-man"><p class="small">직접 제안(표결) ${tip}</p><div class="chips">${D.slice(0,8).map(q=>`<button data-a="expDC" data-v="${esc(q.city)}" class="${UI.expDC===q.city?'on':''}">${esc(q.city)} ${q.sd.toFixed(1)}</button>`).join('')}</div>
-    <p class="small muted">${esc(x.city)}: 야구 기반 ${popBaseWord(x.bb)} · 표결 찬성 ${need}/${N} 필요</p>${w?`<p class="small muted">${esc(w)}</p>`:`<button class="btn small" data-a="expDirGo">${esc(x.city)} 창단 표결 제안</button>`}</div>`; }
+  return `<div class="exp-man"><h4>직접 제안(표결) ${tip}</h4><div class="chips">${D.slice(0,8).map(q=>`<button data-a="expDC" data-v="${esc(q.city)}" class="${UI.expDC===q.city?'on':''}">${esc(q.city)} ${q.sd.toFixed(1)}</button>`).join('')}</div>
+    <p class="small keep">${esc(x.city)}: 야구 기반 ${popBaseWord(x.bb)} · 표결 찬성 ${need}/${N} 필요</p>${w?`<p class="small keep">${esc(w)}</p>`:`<button class="btn small" data-a="expDirGo">${esc(x.city)} 창단 표결 제안</button>`}</div>`; }
 Object.assign(A,{ expDC(v){ UI.expDC=v; render(); }, expDirGo(){ toast(expDirGo(UI.expDC)); save(); render(); }, expMC(v){ UI.expMC=v; render(); }, expMY(v){ UI.expMY=+v; render(); },
   expManGo(){ toast(expManGo(UI.expMC,UI.expMY)); save(); render(); }, expManX(){ toast(expManCancel()); save(); render(); },
   expPace(v){ toast(expPaceSet(v)); save(); render(); }, popTr(v){ toast(popTrSet(v)); save(); render(); }, sexp(v){ UI.expPace=EXP_PACE[v]?v:'base'; render(); } });
