@@ -4,6 +4,6 @@
 .ngl>b>.hi-i{margin-left:5px;vertical-align:0}
 .ng-mil>b>.hi-i{margin:0 4px 0 4px}
 /* the '0.01억 = 100만원' unit line under every money input: kept for screen readers (aria-describedby), off screen visually; foreign deals keep the converted dollar line */
-.money-edit>span.small.muted[id$="-hint"]:not(:has(output)){position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.money-edit>span.small.muted[id$="-hint"]:not(:has(output)){position:absolute!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* a label's own tip has no inline copy of its text, so it stays visible when the 'show explanations' mode hides the other icons */
 body.help .hi-i.hq{display:inline-grid}
