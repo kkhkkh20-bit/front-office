@@ -711,7 +711,8 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 #app .spt td .spd{display:inline-block;margin:0 0 0 var(--sp-1,4px)}#app .spt td .spd[open]{display:block}
 #app .spt td{padding-top:var(--sp-1,4px);padding-bottom:var(--sp-1,4px)}
 @media (min-width:700px){
- #app .ws-panels:has(.spt){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ #app .ws-panels:has(.spt):not(.ws-stack){flex:0 1 auto}
+ #app .ws-panels:has(.spt):has(.spo-side){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
  #app .ws-panels:has(.spt):not(.ws-stack)>.ws-panel{align-self:start;max-height:100%}
  #app .ws-panels:has(.spt):not(.ws-stack)>.ws-panel>.ws-scroll{flex:0 1 auto}
 }
