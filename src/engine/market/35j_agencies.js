@@ -103,6 +103,9 @@ function agcMonthly(){
   if(WORLD_BUILD)return;
   const o=dobj(G.day), early=o.d!==1;
   if(early&&![8,15,22].includes(o.d))return;
+  return kwBatch(()=>agcIntroduceAll(early));
+}
+function agcIntroduceAll(early){
   const groups={}, out=[];
   for(const e of rfRowsAll())(groups[agcOf(e)]||=[]).push(e);
   const active=ME();

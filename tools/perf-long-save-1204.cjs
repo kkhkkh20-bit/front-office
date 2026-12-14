@@ -9,7 +9,8 @@
      MEASURE=<snapshot.json> node tools/perf-long-save-1204.cjs   only measure: field sizes, stringify/deflate, 7 days of advance
      SNAP_POST=1: also write OUT/long-<n>-post.json on the first postseason day of each season
      NO_DAYS=1 with MEASURE: sizes and load only
-     TO_NEW_YEAR=1 with MEASURE: advance to the next new year (season end + winter) instead of 7 days
+     TO_NEW_YEAR=1 with MEASURE: advance through winter, print timings by phase, main RNG calls and peak process RSS,
+       and fail on engine errors or a stuck calendar. Compare DUMP_AFTER files and the next R of both builds.
      SYNTH=<n> with MEASURE: first pad the save's history to ~n seasons by copying archived seasons (profiling only, not a real save)
    DAYSN=<n> with MEASURE: advance n days and print per-period median/p95 (DUMP_AFTER=<file> writes the end state). EVERY=1: size report every season. CPU=1: CPU time instead of wall time.
    EXPAND=<n>: expansion pace 'manual'; the autopilot schedules one new club per year (first candidate city, earliest join season) until n clubs (cafe 12-10: 16-club saves).
@@ -18,10 +19,11 @@ const fs=require('fs'),path=require('path'),zlib=require('zlib'); const {perform
 const ENGINE=process.env.ENGINE||path.join(__dirname,'..','dist','engine.js'); if(!fs.existsSync(ENGINE)){ console.error('missing dist/engine.js'); process.exit(2); }
 const SEED=+process.env.SEED||7, TEAM=+process.env.TEAM||6, SEASONS=+process.env.SEASONS||10, TOP=+process.env.TOP||20;
 const SNAP=new Set(String(process.env.SNAP||'').split(',').filter(Boolean).map(Number)), OUT=process.env.OUT||path.join(__dirname,'..','artifacts','perf-long');
-{ let a=SEED; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+let mainDraws=0;
+{ let a=SEED; Math.random=()=>{ mainDraws++; a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const errs=[]; console.error=(...a)=>errs.push(a.map(String).join(' ').slice(0,200));
 const cpuNow=()=>{ const u=process.cpuUsage(); return (u.user+u.system)/1000; }; /* CPU=1: time with this process's CPU time (busy PC: wall time swings with other jobs) */
-const host={now:process.env.CPU?cpuNow:()=>performance.now(),log:(...a)=>process.stdout.write(a.join(' ')+'\n'),fs,path,zlib,errs,OUT,SNAP,SEASONS,TEAM,TOP,
+const host={draws:()=>mainDraws,now:process.env.CPU?cpuNow:()=>performance.now(),log:(...a)=>process.stdout.write(a.join(' ')+'\n'),fs,path,zlib,errs,OUT,SNAP,SEASONS,TEAM,TOP,
   resume:process.env.RESUME?fs.readFileSync(process.env.RESUME,'utf8'):null, measure:process.env.MEASURE?fs.readFileSync(process.env.MEASURE,'utf8'):null, synth:+process.env.SYNTH||0, synthOut:process.env.SYNTH_OUT||'', expand:+process.env.EXPAND||0, snapPost:!!process.env.SNAP_POST, toNewYear:!!process.env.TO_NEW_YEAR, noDays:!!process.env.NO_DAYS};
 new Function('H','require',fs.readFileSync(ENGINE,'utf8')+String.raw`
 const now=H.now, log=H.log;
@@ -45,7 +47,19 @@ const step=()=>{ const a=now(); G.live=null; G.res=null; G.stops=[]; G.matchAwai
   try{ replyFA(); }catch(x){}
   if(H.expand&&G.teams.length<H.expand)try{ if(expPace()!=='manual')expPaceSet('manual',true); const c=expManCands()[0], y=expManYears()[0]; if(c&&!expManWhy(c.city,y)){ const m=expManGo(c.city,y); H.log('  expand: '+dstr(G.day)+' '+m); } }catch(x){ H.errs.push('expand '+x.message); }
   try{ if(!G.unemp){ const L=ysList(G.user).filter(p=>!(p.joinY>G.year)).sort((a,b)=>ovr(a)-ovr(b)); for(let i=0;i<L.length-YS_MAX;i++)releasePlayer(L[i].id); } }catch(x){} /* over the development-player cap: release the weakest (a stop the autopilot could not clear) */
-  gmMs+=now()-a; const d0=G.day, b=now(); try{ advance('day'); }catch(e){ H.errs.push('advance '+dstr(G.day)+' '+e.message); G.day++; } return {ms:now()-b,moved:G.day!==d0}; };
+  gmMs+=now()-a;
+  const d0=G.day, b=now();
+  try{ advance('day'); }
+  catch(e){
+    // Only the fixture generator can recover and keep going. A timing run
+    // that did less work must never count as an improvement.
+    if(H.measure)throw e;
+    H.errs.push('advance '+dstr(G.day)+' '+e.message);
+    G.day++;
+  }
+  if(H.measure&&H.errs.length)throw new Error(H.errs.slice(0,5).join(' | '));
+  return {ms:now()-b,moved:G.day!==d0};
+};
 let loadMs=0; const loadSnap=s=>{ const a=now(); G=JSON.parse(s); migrateDraft(); loadMs=now()-a; setup(); };
 /* Profiling only: pad the history to about N seasons by copying the archive with shifted ids/years. Not a playable save. */
 /* Books that grew every season in a real 3-season run and have no cap in the engine (rels, chron, news, mail, overseas archive etc. are capped). */
@@ -64,12 +78,30 @@ const report=label=>{ const c=saveCost(); log('== '+label+' · '+dstr(G.day)+' �
   log('  player fields: '+playerSizes().slice(0,12).map(([k,n])=>k+' '+(n/1e3).toFixed(0)+'K').join(' · ')); return c; };
 const CNT={}; for(const fn of String(process.env.COUNT||'').split(',').filter(Boolean)){ const f0=eval(fn); if(typeof f0!=='function')continue; const c=CNT[fn]={n:0,ms:0}; eval(fn+'=function(...a){ c.n++; const t=now(); try{ return f0.apply(this,a); } finally{ c.ms+=now()-t; } }'); } /* COUNT=fnA,fnB: calls and inclusive ms (nested calls of the same function counted twice) */
 const cntLog=()=>{ if(Object.keys(CNT).length)log('  calls: '+Object.entries(CNT).map(([k,c])=>k+' '+c.n+'x '+c.ms.toFixed(0)+'ms ('+(c.ms/Math.max(1,c.n)).toFixed(3)+'ms/call)').join(' · ')); };
+const perfDaily=per=>Object.entries(per).map(([phase,times])=>{
+  const sorted=times.slice().sort((a,b)=>a-b);
+  const ms=f=>sorted[Math.floor(sorted.length*f)].toFixed(0);
+  return phase+' '+ms(.5)+'/'+ms(.95)+'/'+sorted.length;
+}).join(' · ');
 if(H.measure){ loadSnap(H.measure); if(H.synth){ log('synth x'+synth(H.synth)); if(H.synthOut){ H.fs.writeFileSync(H.synthOut,JSON.stringify(G)); log('  wrote '+H.synthOut); } } report('measure'); log('  load (parse + migrateDraft): '+loadMs.toFixed(0)+'ms');
-  if(H.toNewYear){ const y=G.year, per={}, L=[]; let g=0; while(G.year===y&&g++<400){ const d=G.day,p=period(); const r=step(); per[p]=(per[p]||0)+r.ms; L.push([r.ms,dstr(d),p]); }
+  if(H.toNewYear){
+    const y=G.year, per={}, daily={}, L=[];
+    while(G.year===y&&L.length<400){
+      const d=G.day, p=period(), r=step();
+      per[p]=(per[p]||0)+r.ms;
+      (daily[p]||(daily[p]=[])).push(r.ms);
+      L.push([r.ms,dstr(d),p]);
+    }
+    if(G.year!==y+1)throw new Error('incomplete year at '+dstr(G.day));
+    const total=Object.values(per).reduce((s,t)=>s+t,0);
+    log('  total '+(total/1000).toFixed(2)+'s · per-day ms (median/p95/n): '+perfDaily(daily));
+    // Include load and migration, exclude the optional end-state dump and hashing.
+    log('  '+L.length+' steps · '+H.draws()+' main draws · peak RSS '+Math.round(process.resourceUsage().maxRSS/1024)+' MiB');
+    cntLog();
     if(process.env.DUMP_AFTER)H.fs.writeFileSync(process.env.DUMP_AFTER,JSON.stringify(G)); L.sort((a,b)=>b[0]-a[0]); log('  to new year: '+Object.entries(per).map(([k,v])=>k+' '+(v/1e3).toFixed(1)+'s').join(' · ')+' · slowest '+L.slice(0,5).map(x=>x[1]+' '+x[2]+' '+x[0].toFixed(0)+'ms').join(', '));
     { const k=G.amBootMs; G.amBootMs=0; const j=JSON.stringify(G); G.amBootMs=k; log('  end state: '+j.length+' chars · sha '+require('crypto').createHash('sha1').update(j).digest('hex').slice(0,12)+' · without clubHist sha '+require('crypto').createHash('sha1').update(JSON.stringify(G,(k,v)=>k==='clubHist'||k==='amBootMs'?undefined:v)).digest('hex').slice(0,12)+' · next R '+R()); } return; }
-  if(process.env.DUMP)H.fs.writeFileSync(process.env.DUMP,JSON.stringify(G)); if(H.noDays)return; const ND=+process.env.DAYSN||7; if(process.env.DAYSN){ const per={}, SL=[]; for(let i=0;i<ND;i++){ const p=period(), d=G.day; const r=step(); (per[p]=per[p]||[]).push(r.ms); SL.push([r.ms,dstr(d)]); } SL.sort((a,b)=>b[0]-a[0]); log('  total '+(SL.reduce((x,y)=>x+y[0],0)/1e3).toFixed(1)+'s · slowest days: '+SL.slice(0,6).map(x=>x[1]+' '+x[0].toFixed(0)+'ms').join(', ')); const q=(L,f)=>{ const a=L.slice().sort((x,y)=>x-y); return a[Math.min(a.length-1,Math.floor(a.length*f))]; };
-    cntLog(); log('  '+ND+' days to '+dstr(G.day)+' per-day ms (median/p95/n): '+Object.entries(per).map(([k,L])=>k+' '+q(L,.5).toFixed(0)+'/'+q(L,.95).toFixed(0)+'/'+L.length).join(' · ')+' (auto-GM '+gmMs.toFixed(0)+'ms)'); if(process.env.DUMP_AFTER)H.fs.writeFileSync(process.env.DUMP_AFTER,JSON.stringify(G)); return; }
+  if(process.env.DUMP)H.fs.writeFileSync(process.env.DUMP,JSON.stringify(G)); if(H.noDays)return; const ND=+process.env.DAYSN||7; if(process.env.DAYSN){ const per={}, SL=[]; for(let i=0;i<ND;i++){ const p=period(), d=G.day; const r=step(); (per[p]=per[p]||[]).push(r.ms); SL.push([r.ms,dstr(d)]); } SL.sort((a,b)=>b[0]-a[0]); log('  total '+(SL.reduce((x,y)=>x+y[0],0)/1e3).toFixed(1)+'s · slowest days: '+SL.slice(0,6).map(x=>x[1]+' '+x[0].toFixed(0)+'ms').join(', '));
+    cntLog(); log('  '+ND+' days to '+dstr(G.day)+' per-day ms (median/p95/n): '+perfDaily(per)+' (auto-GM '+gmMs.toFixed(0)+'ms)'); if(process.env.DUMP_AFTER)H.fs.writeFileSync(process.env.DUMP_AFTER,JSON.stringify(G)); return; }
   const D=[]; for(let i=0;i<7;i++){ const r=step(); D.push(r.ms); } log('  7 days advance: '+D.map(x=>x.toFixed(0)).join(' ')+' ms (auto-GM '+gmMs.toFixed(0)+'ms)'); return; }
 DEMO.on=false; let season=0;
 if(H.resume){ loadSnap(H.resume); season=G.perfSeason||0; }
@@ -80,7 +112,7 @@ while(season<end){ const y=G.year, per={}, perL={}; let slow={ms:0}, same=0, g=0
   while(G.year===y&&g++<1200){ const d=G.day, p=period(); if(H.snapPost&&p==='post'&&G.perfPost!==y){ G.perfPost=y; const f=H.path.join(H.OUT,'long-'+(season+1)+'-post.json'); H.fs.writeFileSync(f,JSON.stringify(G)); log('  wrote '+f); } const r=step(); per[p]=(per[p]||0)+r.ms; (perL[p]=perL[p]||[]).push(r.ms); if(r.ms>slow.ms)slow={ms:r.ms,d:dstr(d),p}; if(!r.moved){ if(++same>=40)throw new Error('stuck at '+dstr(G.day)+' '+(typeof blocker==='function'?String(blocker()).slice(0,80):'')); } else same=0; }
   season++; G.perfSeason=season;
   log('season '+season+' ('+y+'): '+Object.entries(per).map(([k,v])=>k+' '+(v/1e3).toFixed(1)+'s').join(' · ')+' · slowest '+slow.d+' '+slow.p+' '+slow.ms.toFixed(0)+'ms · auto-GM '+(gmMs/1e3).toFixed(1)+'s'+(G.unemp?' · UNEMPLOYED':'')); gmMs=0;
-  { const q=(L,f)=>{ const a=L.slice().sort((x,y)=>x-y); return a[Math.min(a.length-1,Math.floor(a.length*f))]; }; log('  per-day ms (median/p95/n): '+Object.entries(perL).map(([k,L])=>k+' '+q(L,.5).toFixed(0)+'/'+q(L,.95).toFixed(0)+'/'+L.length).join(' · ')); }
+  log('  per-day ms (median/p95/n): '+perfDaily(perL));
   if(H.SNAP.has(season)||season===end||process.env.EVERY){ report('after season '+season); if(H.SNAP.has(season)){ const f=H.path.join(H.OUT,'long-'+season+'.json'); H.fs.writeFileSync(f,JSON.stringify(G)); log('  wrote '+f); } }
 }
 if(H.errs.length)log('errors '+H.errs.length+': '+H.errs.slice(0,5).join(' | '));

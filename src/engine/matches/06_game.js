@@ -636,12 +636,12 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
 }
 /* 실제 수비 위치는 선발·교체표 전체에서 경기당 한 번씩 센다. 선발 g/pos/slot 장부는 그대로 둔다. */
 function gameFieldPositions(s){ const M=new Map(),add=(id,pos)=>{ const p=G.players[id]; if(!p||p.isP||!s.box.has(id)||!ORDER.includes(pos))return; if(!M.has(id))M.set(id,new Set()); M.get(id).add(pos); }; for(const x of s.start||[])add(x.id,x.pos); for(const c of s.changes||[])for(const x of c.lineup||[])add(x.id,x.pos); for(const p of s.order||[])add(p.id,s.posOf[p.id]); return M; }
-function gameFieldRecord(s,y){ for(const [id,positions] of gameFieldPositions(s)){ const p=G.players[id],u=p.use&&p.use.y===y?p.use:(p.use={y,g:0,pos:{},slot:{}}); if(!u.fpos){ u.fpos=Object.assign({},u.pos); u.fOf=['LF','CF','RF'].reduce((n,k)=>n+(u.pos[k]||0),0); } for(const pos of positions)u.fpos[pos]=(u.fpos[pos]||0)+1; if(['LF','CF','RF'].some(k=>positions.has(k)))u.fOf=(u.fOf||0)+1; } }
+function gameFieldRecord(s,y,fields=gameFieldPositions(s)){ for(const [id,positions] of fields){ const p=G.players[id],u=p.use&&p.use.y===y?p.use:(p.use={y,g:0,pos:{},slot:{}}); if(!u.fpos){ u.fpos=Object.assign({},u.pos); u.fOf=['LF','CF','RF'].reduce((n,k)=>n+(u.pos[k]||0),0); } for(const pos of positions)u.fpos[pos]=(u.fpos[pos]||0)+1; if(['LF','CF','RF'].some(k=>positions.has(k)))u.fOf=(u.fOf||0)+1; } }
 function applyGame(day,hid,aid,g,ps){
   if(!ps)relPlayGame(g,day); /* 실제 정규시즌 기용은 당시 감독 개인에게만 귀속(검수 #933). */
   let turfM=1; try{ turfM=stadTurfM(hid); }catch(e){}
   const y=G.year;
-  for(const k of ['h','a']){ const s=g.S[k]; if(!ps)gameFieldRecord(s,y); const FP=ps?null:gameFieldPositions(s); const bm=(k==='a'?1+BUS[busLv(s.tid)].f:1)*(ps?1:medFatF(s.tid)); /* 원정 이동 피로 · 12-09 S&C late-season fatigue */
+  for(const k of ['h','a']){ const s=g.S[k]; const FP=ps?null:gameFieldPositions(s); if(FP)gameFieldRecord(s,y,FP); const bm=(k==='a'?1+BUS[busLv(s.tid)].f:1)*(ps?1:medFatF(s.tid)); /* 원정 이동 피로 · 12-09 S&C late-season fatigue */
     const club=team(s.tid), manageFatigue=fatigueOn(), prev=manageFatigue&&club.fatGame?.year===y?club.fatGame:null;
     const trip=k==='a'?(prev?.trip&&(day-prev.day)<=2?prev.trip+1:1):0;
     const travel=manageFatigue?(trip?Math.min(3,trip-1)+(prev?.park!==hid?2:0):prev&&prev.park!==hid?1:0):0;

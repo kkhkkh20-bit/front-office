@@ -108,7 +108,31 @@ function advProgressPaint(){ const R=UI.advRun;if(!R||R.game!==G)return;let el=d
   const date=document.querySelector('.fmtop .fm-date,.top .tbar .club>div>span');if(date){const o=dobj(G.day),g=calGame(G.day);if(fmOn()){const b=date.querySelector('b');if(b)b.textContent=`${WD[o.w]} ${o.m}월 ${o.d}일`;}else date.innerHTML=`<b class="ap-date-label">${o.m}/${o.d} ${WD[o.w]}</b>`;let result=date.querySelector('.fm-dres');if(g&&g.res){if(!result){result=document.createElement('i');result.className='fm-dres ap-dres';date.appendChild(result);}result.innerHTML=`${fmOn()?badge(g.op,14)+' ':''}<em class="${g.res.r==='승'?'w':g.res.r==='패'?'l':''}">${esc(g.res.r)} ${g.res.my}:${g.res.op}</em>`;}else result?.remove();}if(h)el.style.top=(h.getBoundingClientRect().bottom/uiZ())+'px';
 }
 function advRunEnd(R,paused=false,error=null){if(UI.advRun!==R)return;clearTimeout(R.timer);if(paused||error)R.it.return();UI.advRun=null;document.getElementById('adv-progress')?.remove();tkDone();try{R.finish(paused);}catch(e){console.error(e);save();render();}if(error){console.error(error);toast('진행 중 오류가 발생해 현재 날짜에서 멈췄습니다.');}else if(paused)toast(`${dmd(G.day)}에서 진행을 멈췄습니다.`);R.resolve(G.lastAdv);}
-function advRunPulse(R){if(UI.advRun!==R)return;if(R.game!==G){clearTimeout(R.timer);UI.advRun=null;document.getElementById('adv-progress')?.remove();R.resolve(null);return;}try{const before=G.day,r=R.it.next();save();advProgressPaint();tkShow(G.day);if(r.done){if(G.day===before)advRunEnd(R);else R.timer=setTimeout(()=>advRunEnd(R),220);}else R.timer=setTimeout(()=>advRunPulse(R),260);}catch(e){advRunEnd(R,false,e);}}
+function advRunPulse(R){
+  if(UI.advRun!==R)return;
+  if(R.game!==G){
+    clearTimeout(R.timer);
+    UI.advRun=null;
+    document.getElementById('adv-progress')?.remove();
+    R.resolve(null);
+    return;
+  }
+  try{
+    const start=performance.now(), before=G.day, r=R.it.next();
+    save();
+    advProgressPaint();
+    tkShow(G.day);
+    if(r.done){
+      if(G.day===before)advRunEnd(R);
+      else R.timer=setTimeout(()=>advRunEnd(R),220);
+      return;
+    }
+    // Count simulation and paint time toward the date strip's 260 ms cadence.
+    // Even a slow game day yields to the browser for input and animation frames.
+    const delay=Math.max(80,260-(performance.now()-start));
+    R.timer=setTimeout(()=>advRunPulse(R),delay);
+  }catch(e){ advRunEnd(R,false,e); }
+}
 function advRunStart(it,finish){if(UI.advRun){advRunEnd(UI.advRun,true);return Promise.resolve(null);}(dayTick._steps||[]).forEach(clearTimeout);clearTimeout(dayTick._t);clearTimeout(dayTick._t2);dayTick._until=0;document.getElementById('fmadv')?.classList.remove('on');document.getElementById('dtick')?.classList.remove('on');tkDone();closeSheets();return new Promise(resolve=>{const R=UI.advRun={it,finish,resolve,game:G,timer:null};render();advProgressPaint();advRunPulse(R);});}
 function* advToSteps(T){const d0=G.day,r0=G.sea.rec[G.user],w0=r0.w,l0=r0.l,sea0=G.sea.y;let n=0;const ev0=(G.evs||[]).filter(e=>!e.done&&evStops(e)).length;try{while(G.day<T&&n++<200){if(blocker())break;const d=G.day;advance('day');if(G.matchAwait||G.stops.length||(G.evs||[]).filter(e=>!e.done&&evStops(e)).length>ev0||G.live)break;if(G.res)G.res=null;if(G.day===d)break;if(G.day<T&&n<200)yield G.day;}}finally{const r=G.sea.rec[G.user];G.lastAdv={from:d0,to:G.day,days:G.day-d0,w:r.w-(G.sea.y===sea0?w0:0),l:r.l-(G.sea.y===sea0?l0:0)};}}
 
