@@ -134,8 +134,8 @@ function pressDinner(S,m=1,tid=G.user,mine=tid===G.user){const pr=personalPR(tid
  return `기자 접대: 논조가 ${plWord(pr.press-p0,PERSONAL_ACT.press.fx.press)}${m<.6?' 자주 만나 예전만 못합니다':''}. 날마다 조금씩 원래대로 돌아갑니다. 다음 접대가 들킬 위험: ${pressRiskWord(S)}.`;}
 /* OB 후원: 우리 구단 출신 OB 친분 +5, 명성 +1. 아직 자리가 없는 우리 레전드가 친분에 따라 코치로 돕겠다고 나선다(은퇴식 '구단에 남기기'와 같은 우선 협상·20% 할인) */
 function obSupport(S=personalState(),m=1,tid=G.user,mine=tid===G.user){const belongs=o=>o.tys?!!o.tys[tid]?.ys:o.team===tid;obInit();const L=G.ob.filter(belongs); /* 우리 구단에서 뛰다 다른 구단에서 은퇴한 OB도 후원 대상(OB 명단과 같은 기준, 검수 11-22) */if(!L.length)return null;const X=PERSONAL_ACT.ob.fx;for(const o of L){if(mine)o.bond=(o.bond||0)+X.ob*m;else {o.bonds=o.bonds||{};o.bonds[tid]=(o.bonds[tid]||0)+X.ob*m;}}const rv=plRepAdd(S,plRound(X.rep*m),tid,mine);
- const C=obCands('coach').filter(o=>belongs(o)&&!(G.cmarket||[]).some(c=>c.ob===o.id&&c.res===tid)).sort((a,b)=>b.fame-a.fame)[0];let extra='';
- if(C&&R()<clamp(.15+(mine?C.bond:C.bonds?.[tid]||0)/200,.15,.6)){const c=obCoach(C);c.sal=round5(c.sal*.8);c.res=tid;G.cmarket=(G.cmarket||[]).filter(x=>x.ob!==C.id);G.cmarket.unshift(c);extra=` ${C.name}: "단장님이 이렇게까지 챙기시는데 저도 돕겠습니다." 코치 후보 맨 앞에 올라왔습니다(${CROLE[c.role].l}, 연 ${money(c.sal)}, 몸값을 낮춰 줌).`;}
+ const C=obCands('coach').filter(o=>belongs(o)&&!(G.cmarket||[]).some(c=>c.ob===o.id&&c.res!=null)) /* review11 12-12: never take a candidate any club already holds first rights on */.sort((a,b)=>b.fame-a.fame)[0];let extra='';
+ if(C&&R()<clamp(.15+(mine?C.bond:C.bonds?.[tid]||0)/200,.15,.6)){const c=obCoach(C);c.sal=round5(c.sal*.8);c.res=tid;if(!mine)c.aob=tid;G.cmarket=(G.cmarket||[]).filter(x=>x.ob!==C.id);G.cmarket.unshift(c);extra=` ${C.name}: "단장님이 이렇게까지 챙기시는데 저도 돕겠습니다." 코치 후보 맨 앞에 올라왔습니다(${CROLE[c.role].l}, 연 ${money(c.sal)}, 몸값을 낮춰 줌).`;}
  return `OB회 후원: 우리 구단 출신 OB ${L.length}명과 가까워졌습니다${rv?'. 단장 평판도 조금 올랐습니다':''}.${extra}`;}
 /* 해외 프런트 견학: 스토브리그에 1년 한 번, 2주 출장. 실무 교육을 한 단계 올린다(이미 5단계면 명성 +2) */
 /* 견학 공통 효과: 실무 교육 +study, 이미 5단계면 대신 명성 +done */
@@ -251,8 +251,11 @@ function gmContactBulk(targets,expectedTid=G.user){const rows=gmContactBulkView(
 PERSONAL_ACT.owner={l:'구단주와 사비 식사',cost:2,days:30,fx:{own:1}};
 PERSONAL_ACT.agent={l:'에이전트와 사비 식사',cost:2,days:30,fx:{rel:1}};
 function personalPR(tid){if(tid===G.user){prInit();return G.pr;}return fanAwayPr(tid,G.clubT?.[tid]);}
-function aiPersonalState(tid){const g=team(tid)?.gm;if(!g||g.interim)return null;return g.personal||(g.personal={cash:0,spent:0,advance:{},settled:{},months:{},last:{},contacts:{},history:[],study:0});}
-function aiPersonalPay(tid){if(WORLD_BUILD>0)return;const g=team(tid)?.gm,S=aiPersonalState(tid);if(!S)return;const c=gmCon(g,tid),o=dobj(G.day),k=o.y+':'+o.m;if(S.months[k]!=null||S.settled[o.y]||o.y!==G.year||g.recordY>o.y)return;const y=o.y,paid=S.advance[y]||0,amount=Math.max(0,Math.min(o.m===12?c.sal-paid:Math.round(c.sal/12),c.sal-paid));S.months[k]=amount;S.advance[y]=paid+amount;S.cash+=amount;personalLog(S,'단장 월급',amount);}
+function aiPersonalState(tid){return aiPersonalStateOf(team(tid)?.gm);}
+function aiPersonalStateOf(g){if(!g||g.interim)return null;return g.personal||(g.personal={cash:0,spent:0,advance:{},settled:{},months:{},last:{},contacts:{},history:[],study:0});}
+/* review11 12-12: the AI GM a season payroll snapshot names, wherever he is now (another club or the ex-GM pool) */
+function aiGmById(id){if(id==null)return null;for(const t of G.teams||[])if(t.gm&&t.gm.id===id)return t.gm;return (G.exGM||[]).find(x=>x&&x.g&&x.g.id===id)?.g||null;}
+function aiPersonalPay(tid){if(WORLD_BUILD>0)return;const g=team(tid)?.gm,S=aiPersonalState(tid);if(!S)return;const c=gmCon(g,tid),o=dobj(G.day),k=o.y+':'+o.m;if(S.months[k]!=null||S.settled[o.y]||o.y!==G.year||g.recordY>o.y)return;const y=o.y,paid=S.advance[y]||0,amount=Math.max(0,Math.min(Math.round(c.sal/12),c.sal-paid)); /* review11 12-12: same monthly share as the user; the balance comes at settlement */S.months[k]=amount;S.advance[y]=paid+amount;S.cash+=amount;personalLog(S,'단장 월급',amount);}
 function aiPersonalWeek(tid,actor){if(WORLD_BUILD>0)return;const g=actor||team(tid)?.gm;if(!g||g.interim)return;const S=actor?personalState(tid):aiPersonalState(tid),w=Math.floor(G.day/7);if(S.decisionWeek===w)return;S.decisionWeek=w;if(!actor)cwRapWeek(tid);
  return withRng(rngHash('aiPersonalWeek',g.id,G.year,w),()=>{const rate=g.trait==='loyal'?.9:g.trait==='miser'?.2:.55;if(R()>rate)return;const acts=Object.keys(PERSONAL_ACT);const kind=acts[Math.floor(R()*acts.length)];let target;
  if(kind==='agent'){const L=(G.agents||[]).filter(a=>!a.self);target=L[Math.floor(R()*L.length)]?.id;}
@@ -264,4 +267,5 @@ function aiPersonalDaily(){if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0||!
 function personalTradeRelation(a,b){const u=ME();return a===u?(team(b).rel??50):b===u?(team(a).rel??50):relAsRel(a,b);}
 
 /* Salary is already in AI operating costs; only the personal remainder is credited here. */
-function aiPersonalSettle(tid,y,ps,order){if(WORLD_BUILD>0)return 0;const g=team(tid)?.gm;if(!g||g.interim||g.recordY>y)return 0;const snap=G.gmSeasonPay?.y===y?G.gmSeasonPay.by[tid]:null;if(snap&&snap.id!==g.id)return 0;const S=aiPersonalState(tid);if(S.settled[y])return 0;const sal=gmSeasonAIPay(tid,y),paid=S.advance[y]||0;S.settled[y]=true;const rest=Math.max(0,sal-paid);S.cash+=rest;personalLog(S,'단장 연봉 잔액 정산',rest);delete S.advance[y];const bonus=gmPersonalBonus(sal,tid,ps,order);if(bonus){S.cash+=bonus;personalLog(S,'단장 성과급',bonus);}return bonus;}
+/* review11 12-12: when the user took the club after the season, the payroll snapshot names the AI GM who worked it; he is paid even though he left. */
+function aiPersonalSettle(tid,y,ps,order){if(WORLD_BUILD>0)return 0;const snap=G.gmSeasonPay?.y===y?G.gmSeasonPay.by[tid]:null;let g=team(tid)?.gm;if(snap){if(!snap.ai||snap.id==null)return 0;if(g?.id!==snap.id)g=aiGmById(snap.id);}else if(tid===ME())return 0;if(!g||g.interim||g.recordY>y)return 0;const S=aiPersonalStateOf(g);if(!S||S.settled[y])return 0;const sal=gmSeasonAIPay(tid,y),paid=S.advance[y]||0;S.settled[y]=true;const rest=Math.max(0,sal-paid);S.cash+=rest;personalLog(S,'단장 연봉 잔액 정산',rest);delete S.advance[y];const bonus=gmPersonalBonus(sal,tid,ps,order);if(bonus){S.cash+=bonus;personalLog(S,'단장 성과급',bonus);}return bonus;}

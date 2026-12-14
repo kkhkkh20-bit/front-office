@@ -3,11 +3,21 @@ import {CanvasTexture,SRGBColorSpace} from 'three';
 /* 타자 소개(사용자 11-16, OOTP 전광판 참고): 새 타자가 나오면 몇 초 동안 사진·등번호·포지션·시즌 성적·오늘 기록을 크게 보여 준다 */
 const faces=new Map();
 function face(src,redraw){if(!src)return null;let f=faces.get(src);if(!f){const img=new Image();f={ok:false,bmp:null};img.onload=()=>{(typeof createImageBitmap==='function'?createImageBitmap(img):Promise.reject()).then(b=>{f.bmp=b;},()=>{f.bmp=img;}).finally(()=>{f.ok=true;redraw();});};img.src=src;faces.set(src,f);}return f.ok?f.bmp:null;} /* 다 풀린 그림(ImageBitmap)으로 그린다: 막 읽힌 <img>를 바로 그리면 빈 칸으로 올라가는 일이 있었다 */
-export function createScoreboard(onRedraw){const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=625;const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.flipY=false;let data={};
- function update(next){data={...data,...next};const x=canvas.getContext('2d'),d=data;x.fillStyle='#04121a';x.fillRect(0,0,1600,625);
+export function createScoreboard(onRedraw){const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=625;const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.flipY=false;let data={},dirty=false;
+ // The numeric state is immediate. In live play the 1-megapixel outfield
+ // screen can remain out of shot for dozens of pitches between camera cuts.
+ function update(next,defer=false){
+  data={...data,...next};dirty=true;
+  if(!defer)paint();
+  return data;
+ }
+ function paint(){
+  if(!dirty)return;
+  dirty=false;
+  const x=canvas.getContext('2d'),d=data;x.fillStyle='#04121a';x.fillRect(0,0,1600,625);
  const text=(s,px,py,size=38,color='#e3eced',align='left')=>{x.fillStyle=color;x.font=`700 ${size}px "Noto Sans KR",sans-serif`;x.textAlign=align;x.fillText(String(s??''),px,py);};
  if(d.intro){const it=d.intro,col=it.color||'#123947';x.fillStyle=col;x.fillRect(0,0,1600,80);text(d.inning||'',1550,56,38,'#fff','right');text(it.team||'',45,56,37,'#fff');
-  const img=face(it.img,()=>{update({});onRedraw?.();});x.fillStyle='#0b222d';x.fillRect(40,110,430,470);if(img){const r=Math.min(410/img.width,450/img.height),w=img.width*r,h=img.height*r;x.drawImage(img,40+(430-w)/2,110+(470-h),w,h);}else text((it.name||'?').slice(0,1),255,400,200,'#3d5b66','center');
+  const img=face(it.img,()=>{if(data.intro?.img===it.img){dirty=true;onRedraw?.();}});x.fillStyle='#0b222d';x.fillRect(40,110,430,470);if(img){const r=Math.min(410/img.width,450/img.height),w=img.width*r,h=img.height*r;x.drawImage(img,40+(430-w)/2,110+(470-h),w,h);}else text((it.name||'?').slice(0,1),255,400,200,'#3d5b66','center');
   if(it.no!=null)text('#'+it.no,520,215,96,'#fff09c');text(it.name||'',520,330,96,'#ffffff');text([it.pos,it.hand].filter(Boolean).join(' · '),525,400,40,'#9fc0cb');
   x.fillStyle='#23424d';x.fillRect(520,432,1040,2);text(it.season||'',525,500,44,'#e8f1f3');text(it.today||'',525,565,36,'#f0d890');
   texture.needsUpdate=true;return data;}
@@ -21,5 +31,5 @@ export function createScoreboard(onRedraw){const canvas=document.createElement('
  text(d.batterLine||'',165,518,30,'#b3cbd4');text(d.pitcherLine||'',955,518,30,'#b3cbd4');
  x.fillStyle='#122e3a';x.fillRect(24,548,1552,62);text(d.playText||'경기 중계',50,590,36,'#f0d890');
  texture.needsUpdate=true;return data;
- }update({});return {canvas,texture,update,get data(){return data;}};
+ }update({});return {canvas,texture,update,paint,get data(){return data;}};
 }

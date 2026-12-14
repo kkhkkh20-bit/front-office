@@ -25,16 +25,82 @@ function broadcastTeamFacts(day,home,away){
 }
 function broadcastSeriesFacts(day,home,away){const s=G.ps?.cur;if(!s||![s.hi,s.lo].includes(home)||![s.hi,s.lo].includes(away))return null;const round=ROUNDK[s.round];if(!round)return null;
   const seen=new Set(),games=(G.games||[]).concat(G.gamesOff||[]).filter(g=>{const key=g.gid??g.day+':'+g.home+':'+g.away+':'+g.kind;if(seen.has(key))return false;seen.add(key);return dobj(g.day).y===dobj(day).y&&g.day<=day&&g.kind?.startsWith(round)&&[g.home,g.away].includes(home)&&[g.home,g.away].includes(away);}).sort((a,b)=>a.day-b.day||(a.gid??0)-(b.gid??0)).map(g=>({gid:g.gid,day:g.day,kind:g.kind,home:g.home,away:g.away,hs:g.hs,as:g.as,box:JSON.parse(JSON.stringify(g.box))}));return {round,games,wins:{[s.hi]:s.wh||0,[s.lo]:s.wl||0}};}
+/* Store only motion directions. No raw personality scores or undisclosed
+   scouting labels are needed by the stage, including in old replays. */
+function broadcastMotion(p){
+  const temp=persV(p,'temp'),pro=persV(p,'pro'),amb=persV(p,'amb');
+  const style=playStylesOn()?playStyles(p):[];
+  const rush=style.includes('run')||style.includes('steal');
+  const tempo=temp>=15||style.includes('free')?1:temp<9||style.includes('take')?-1:0;
+  const flair=temp>=15&&pro<17||amb>=17&&temp>=12?1:pro>=16||temp<=8?-1:0;
+  const bat=style.includes('upper')?1:style.includes('level')||style.includes('contact')?-1:0;
+  const slide=style.includes('headfirst')?1:style.includes('slide')?-1:0;
+  return {tempo,flair,bat,slide,...(rush?{break:1}:{}),...(style.includes('dive')?{reach:1}:{})};
+}
 function gameBroadcastContext(day,S,regular){
   if(S.h.tid!==G.user&&S.a.tid!==G.user)return null;
   const players={},year=dobj(day).y;
   for(const side of ['h','a'])for(const id of new Set([...S[side].box.keys(),...playersOf(S[side].tid).filter(p=>p.e1||!entryOn()).map(p=>p.id)])){
     const p=G.players[id];if(!p)continue;
     const rows=(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2&&h.y<=year),season={},career={},t=seasonTotal(p,year,'1군'),pre={};
-    for(const key of ['h','hr','so']){career[key]=sum(rows.map(h=>h[key]||0));season[key]=sum(rows.filter(h=>h.y===year).map(h=>h[key]||0));}
+    for(const key of ['g','h','hr','so']){career[key]=sum(rows.map(h=>h[key]||0));season[key]=sum(rows.filter(h=>h.y===year).map(h=>h[key]||0));}
     for(const key of ['pa','ab','h','d','tr','hr','bb','hbp','so','sf','rbi','outs','er','w','l','gs','g'])pre[key]=t?.[key]||0;
     const f=p.isP?null:broadcastFormOf(p);
-    players[id]={season,career,pre,power:!p.isP&&(p.r.pow||0)>=65,hitless:f?.known?f.hitless:null,streak:f?.streak||0};
+    const line=players[id]={season,career,pre,motion:broadcastMotion(p),power:!p.isP&&(p.r.pow||0)>=65,hitless:f?.known?f.hitless:null,streak:f?.streak||0};
+    if(!p.isP){
+      // Streaks and time since the last hit have different denominators.
+      // Game logs include appearances with no official AB. A missing season
+      // prefix is OK if we can see the last hit, never guess across a gap.
+      const log=p.gl?.y===year?p.gl.g:null;
+      if(regular&&Array.isArray(log)&&log.length===pre.g){
+        for(let j=log.length-1;j>=0;j--)if(log[j][3]>0){
+          line.sinceHit=log.length-j-1;break;
+        }
+      }
+      if(p.vs?.y===year){
+        const opponent=S[side==='h'?'a':'h'].tid;
+        for(const [pid,totals] of Object.entries(p.vs.m||{})){
+          if(G.players[pid]?.team!==opponent||!Array.isArray(totals)||totals.length<6||!totals[0])continue;
+          (line.vs||(line.vs={}))[pid]=totals.slice(0,6);
+        }
+      }
+    }
   }
-  return {v:2,day,year,regular,teams:{h:tshort(S.h.tid),a:tshort(S.a.tid)},players,pregame:{...broadcastTeamFacts(day,S.h.tid,S.a.tid),series:regular?null:broadcastSeriesFacts(day,S.h.tid,S.a.tid)}};
+  const staff={};
+  for(const side of ['h','a']){
+    const m=G.mgr?.[S[side].tid];
+    if(m?.name&&Number.isFinite(m.small))staff[side]={name:m.name,small:m.small};
+  }
+  return {v:3,day,year,regular,staff,teams:{h:tshort(S.h.tid),a:tshort(S.a.tid)},players,pregame:{...broadcastTeamFacts(day,S.h.tid,S.a.tid),series:regular?null:broadcastSeriesFacts(day,S.h.tid,S.a.tid)}};
+}
+/* Capture resolved alignments only. A new tactics board, a trade, or a
+   changed spray chart after this game must not reposition its defense.
+   The normal infield has no extra payload. Keep the old depth key at 21. */
+function broadcastSetField(row,fs,b,p,home,context,overrides=null){
+  if(fs.alK!=null)row[21]=fs.alK;
+  const F=fs.gpPosition||{},A=overrides?{...fs.align,...overrides}:fs.align;
+  const axes={...(F.axes||{})},keys=['id','ia','od','oa','sp','cover'];
+  const side=bipSide(b,p);
+  if(A?.ifIn)axes.id='in';
+  else if(A?.dp)axes.id='dp';
+  if(A?.shift)axes.ia=(side==='R'?-1:1)*A.shift>0?'left':'right';
+  if(A?.of)axes.od=A.of<0?'in':'deep';
+  if(A?.ln)axes.sp='line';
+  if(A?.cin)axes.id='corners';
+  if(A?.hrun)axes.cover=side==='R'?'2B':'SS';
+  const flags=keys.filter(key=>axes[key]&&!['normal','none'].includes(axes[key]));
+  const positions=['1B','2B','SS','3B','LF','CF','RF'];
+  const custom=F.players&&positions.some(pos=>{
+    const offset=F.players[fielderAt(fs,pos)?.id];
+    return offset&&(offset.a||offset.d);
+  });
+  const dim=G.teams[home]?.stad?.dim||STAD_DIM[home]||STAD_DIM[0];
+  const coords=pos=>bpStart(overrides?{...fs,align:A}:fs,pos,dim,side).map(n=>Math.round(n*100));
+  if(!flags.length&&!custom&&!A?.cin&&!A?.hrun&&(!F.pick||F.pick==='base'||F.active)){
+    if(context&&!context.neutral)context.neutral=['',...positions.flatMap(coords)];
+    return null;
+  }
+  const key=flags.map(k=>k+'='+axes[k]).join(',');
+  const xy=positions.flatMap(coords);
+  row[23]=[key,...xy]; // field coordinates in cm, +x toward right field
 }

@@ -54,5 +54,5 @@ Object.assign(A,{
   asgWatch(v){ const y=+v||G.year, S=(G.allStars||{})[y]; if(!asgCanWatch(S)){ toast('올스타전 중계 기록이 없습니다.'); return; }
     if(UI.cast)A.castClose(true); try{ closeSheets(); }catch(e){} UI.mail=null; asgCastLend(S);
     UI.sheet=null; UI.posSheet=null; UI.game=null; UI.menu=false; UI.castRet=null; UI.tab='league'; UI.lseg='asg'; UI.asgY=y;
-    UI.cast={g:'asg',k:0,play:true,pre:1,spd:UI.castSpd||1,mode:'all',hold:0,asg:y}; render(); }
+    UI.cast={g:'asg',k:0,play:true,pre:1,spd:UI.castSpd||1,mode:'hl',hold:0,asg:y}; render(); }
 });

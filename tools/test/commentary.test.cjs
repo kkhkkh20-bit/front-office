@@ -60,3 +60,48 @@ test('대주자는 교체 직후와 투수 교체 뒤에도 실제 득점 주자
  assert.equal(ctx.pcBefore(g,2).bases[1],11);
  assert.equal(g.pbp[0][5][1],10);
 });
+test('병살은 타구와 수비 연결을 나눠 보여 주고, 문자 중계는 같은 문장을 유지한다',()=>{
+ const {ctx,game}=fixture(),row=[0,12,1,'DP',3,[0,0,0],0,0,0];
+ row[17]='GB:SS';
+ const g=game([[0,10,1,'1B',1,[10,0,0],0,0,0],row]);
+ g.box.h.lineup=[{id:2,pos:'SS',n:'김수호'}];
+ const before=JSON.stringify(g),live=ctx.pbpCall(g,1,true),plain=ctx.pbpCall(g,1);
+ assert.deepEqual(Array.from(live.turns,q=>q.play),['attack','defense']);
+ assert.match(live.turns[0].t,/타자12.*땅볼/);
+ assert.match(live.turns[1].t,/유격수 김수호.*2루.*1루.*6-4-3.*병살/);
+ assert.equal(live.turns.map(q=>q.t).join(' '),plain.c);
+ assert.equal(live.c,plain.c);
+ assert.equal(JSON.stringify(g),before);
+});
+test('선취·동점·역전·끝내기 멘트에 해당 공격 팀이 나온다',()=>{
+ const {ctx,game}=fixture(),g=game([
+  [0,10,1,'HR',0,[0,0,0],1,1,0],
+  [1,11,1,'HR',0,[0,0,0],1,1,1],
+  [3,12,1,'HR',0,[0,0,0],1,1,2],
+  [4,13,1,'HR',0,[0,0,0],2,3,2],
+  [17,14,1,'HR',0,[0,0,0],2,3,4]
+ ]);
+ const before=JSON.stringify(g);
+ for(const [k,pattern] of [/원정팀.*먼저/,/홈팀.*동점/,/홈팀.*균형/,/원정팀.*역전/,/끝내기.*홈팀/].entries()){
+  assert.match(ctx.pbpCall(g,k,true).c,pattern);
+ }
+ assert.equal(JSON.stringify(g),before);
+});
+test('A historical ejection stamped one PA early keeps the visible hitter and the saved order intact',()=>{
+ const path=require('node:path'),fs=require('node:fs');
+ const src=fs.readFileSync(path.resolve(__dirname,'../../src/ui/matches/23_match_dashboard.js'),'utf8');
+ const earlier={id:10,n:'원타자',o:0,pos:'RF'},after={id:11,n:'교체타자',o:0,pos:'RF'};
+ const {ctx}=fixture(),order=[after];
+ ctx.UI={cast:{}};
+ ctx.castSnapshot=()=>({batter:11,attack:'a',teams:{a:{next:0,lineup:order.slice()}}});
+ vm.runInContext(src.slice(src.indexOf('function castDashboardSnapshot'),src.indexOf('function castDashboardRoster')),ctx);
+ const row=[0,10,1,'K',3,[0,0,0],0,0,0];
+ const g={pbp:[row],box:{a:{bat:[earlier,after]}}};
+ const pre=ctx.castDashboardSnapshot(g,0);
+ assert.equal(pre.batter,10);assert.equal(pre.teams.a.lineup[0].id,10);
+ assert.equal(order[0].id,11);
+ row[3]='HR';row[6]=4;
+ assert.deepEqual(ctx.castDashboardSnapshot(g,0),pre);
+ row[1]='PC';
+ assert.equal(ctx.castDashboardSnapshot(g,0).batter,11);
+});
