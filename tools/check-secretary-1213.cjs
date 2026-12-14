@@ -26,7 +26,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       });
       const settings=async()=>{
         await page.evaluate(()=>{UI.patchClosed=true;closeSheets();A.go('cfg:set');});
-        if(width===390)await page.locator('[data-a=secgo][data-v="cfg|set|itab|setg:view"], [data-a=itab][data-v="setg:view"]').first().click();
+        await page.locator('[data-a=itab][data-v="setg:team"]').click();
       };
       const input=page.locator('#secNameIn');
       const change=async value=>{

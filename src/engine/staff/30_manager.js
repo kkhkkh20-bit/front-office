@@ -56,7 +56,40 @@ function setPolicy(k){
   return {msg,follow};
 }
 function mgrStyle(m){ const t=[]; mgrAttr(m); t.push(mgrType(m).n); t.push(m.small>=62?'스몰볼':m.small<=38?'빅볼':'균형 공격'); if(m.dfn>=62)t.push('수비 중시'); else if(m.dfn<=38)t.push('타격 중시'); t.push(m.pen>=62?'불펜 적극 운용':m.pen<=38?'선발에 긴 이닝':'보통 투수 운용'); mgrAttr(m); if(m.arm>=65)t.push('투수 혹사형(연투·멀티이닝)'); else if(m.arm<=35)t.push('투수 보호형'); if(m.youth>=62)t.push('육성형'); if(m.disc>=65)t.push('강한 장악력'); else if(m.disc<=35)t.push('자율형'); return t.join(' · '); }
-function refreshMgrMarket(carry){ const old=carry&&!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)?(G.mmarket||[]):[]; G.mmarket=[1,2,3,4,5].map(mkMgr); if(!G.mmarket.some(m=>m.fame>=70)){ for(let i=0;i<60;i++){ const m=mkMgr(); if(m.fame>=70){ G.mmarket[0]=m; break; } } } if(!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD))withRng(rngHash('mmFloor',G.year,G.day),()=>{ G.mmarket=G.mmarket.map(m=>{ if(!mgrWeak(m))return m; for(let i=0;i<40;i++){ const n=mkMgr(); if(!mgrWeak(n))return n; } return m; }); }); /* cafe 12-14 (마스터쉐프): no head-coach applicants weak across the board; replacements come from a side stream so main R() is unchanged, world build untouched */ G.mmarket.forEach(m=>m.clan=mkClan(m)); if(stPoolK()>1)withRng(rngHash('mmPx',G.year,G.day,G.teams.length),()=>{ for(let i=stPoolX(5);i>0;i--){ let m=mkMgr(); for(let j=0;j<40&&mgrWeak(m);j++)m=mkMgr(); m.px=1; m.clan=mkClan(m); G.mmarket.push(m); } }); /* 12-10: 5 fresh candidates per 10 clubs */ for(const m of mmCarry(old))G.mmarket.push(m); /* cafe 12-09: the Nov 1 refresh no longer wipes candidates the user was looking at */ try{ exMgrMarket(); }catch(e){} /* 쉬던 전 감독이 다시 후보로 */ try{ if(G.ob)for(const ob of obMgrCands().sort((a,b)=>(b.team===G.user)-(a.team===G.user)||b.fame-a.fame).slice(0,3))G.mmarket.push(obMgr(ob)); /* 우리 구단 레전드 출신 지도자를 먼저 */ }catch(e){} }
+function refreshMgrMarket(carry,initial=false){
+  const building=typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD;
+  const old=carry&&!building?(G.mmarket||[]):[];
+  const legacy=G.mmarket=[1,2,3,4,5].map(mkMgr);
+  if(!legacy.some(m=>m.fame>=70)){
+    for(let i=0;i<60;i++){ const m=mkMgr(); if(m.fame>=70){ legacy[0]=m; break; } }
+  }
+  /* Keep the original clan draws and name reservations on the main stream. */
+  legacy.forEach(m=>m.clan=mkClan(m));
+  const withMarketRng=(seed,make)=>{
+    const names=_nmSet, nameDay=_nmDay, allNames=_nmAll, nameCount=G.nmK;
+    _nmSet=names&&new Set(names);
+    _nmAll={...allNames,s:allNames.s&&new Set(allNames.s)};
+    try{ return withRng(seed,make); }
+    finally{
+      _nmSet=names; _nmDay=nameDay; _nmAll=allNames;
+      if(nameCount===undefined)delete G.nmK; else G.nmK=nameCount;
+    }
+  };
+  if(!building&&!initial)G.mmarket=withMarketRng(rngHash('mmFloor',G.year,G.day),()=>legacy.map(m=>{
+    if(!mgrWeak({...m}))return m;
+    for(let i=0;i<40;i++){
+      const candidate=mkMgr();
+      if(mgrWeak(candidate))continue;
+      candidate.clan=withRng(rngHash('mmFloorClan',G.year,G.day,candidate.id),()=>mkClan(candidate));
+      return candidate;
+    }
+    return m;
+  }));
+  if(stPoolK()>1)withMarketRng(rngHash('mmPx',G.year,G.day,G.teams.length),()=>{ for(let i=stPoolX(5);i>0;i--){ let m=mkMgr(); for(let j=0;j<40&&mgrWeak(m);j++)m=mkMgr(); m.px=1; m.clan=mkClan(m); G.mmarket.push(m); } }); /* 12-10: 5 fresh candidates per 10 clubs */
+  for(const m of mmCarry(old))G.mmarket.push(m); /* cafe 12-09: the Nov 1 refresh no longer wipes candidates the user was looking at */
+  try{ exMgrMarket(); }catch(e){} /* 쉬던 전 감독이 다시 후보로 */
+  try{ if(G.ob)for(const ob of obMgrCands().sort((a,b)=>(b.team===G.user)-(a.team===G.user)||b.fame-a.fame).slice(0,3))G.mmarket.push(obMgr(ob)); /* 우리 구단 레전드 출신 지도자를 먼저 */ }catch(e){}
+}
 /* Candidates kept over the Nov 1 refresh (cafe 12-09 리아네트): an unhired outside candidate stays one more winter (aged a year), a pre-signed successor (preT) always stays. OB candidates are rebuilt from G.ob each year, so only a pre-signed one is kept. RNG-free */
 function mmCarry(old){ const out=[]; for(const m of old||[]){ if(!m||m._ipFrom)continue; if(m.preT==null){ if(m.ob||m.mmC!=null)continue; if(m.age)m.age++; if((m.age||0)>=STAFF_RET_AGE)continue; m.mmC=G.year; } out.push(m); } return out; }
 /* 감독 잔여 연봉 정산: 약속 위반 2회 이상이면 계약 위반 조항으로 절반(경질 후 선임·바로 선임 모두 같은 계산) */

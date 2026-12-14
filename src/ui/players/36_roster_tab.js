@@ -171,21 +171,20 @@ function rEditBtn(cls=''){
   return own&&!edrLockWhy()?edrRosBtn(cls):'';
 }
 function rosterLayoutOptions(){
-  const opts=[['table','목록'],['rate','능력치'],['card','상세'],['growth','성장 추이']];
-  if(fmOn())opts.splice(1,0,['classic','클래식']);
-  return opts;
+  return [['table','목록'],['classic','클래식'],['rate','능력치'],['card','상세'],['growth','성장 추이']];
 }
-/* Remember the desktop table style separately from column presets and game saves. */
+/* Switching desktop / touch layouts must not change the other table preference,
+   the saved columns or the career. */
 function rosterClassic(on){
-  if(!fmOn())return false;
-  const key='fronttime-roster-classic';
+  const desktop=fmOn(), field=desktop?'_rosterClassic':'_rosterClassicMobile';
+  const key=desktop?'fronttime-roster-classic':'fronttime-roster-classic-mobile';
   if(typeof on==='boolean'){
-    UI._rosterClassic=on;
+    UI[field]=on;
     try{ if(on)localStorage.setItem(key,'1');else localStorage.removeItem(key); }catch(e){}
-  }else if(UI._rosterClassic==null){
-    try{ UI._rosterClassic=localStorage.getItem(key)==='1'; }catch(e){ UI._rosterClassic=false; }
+  }else if(UI[field]==null){
+    try{ UI[field]=localStorage.getItem(key)==='1'; }catch(e){ UI[field]=false; }
   }
-  return UI._rosterClassic;
+  return UI[field];
 }
 /* 12-11 owner (UI reference mockup 8): ratings at a glance. Real rating keys only (batters 6, pitchers 3); the 현재 column (overall number + yearly change) is labelled 종합 here; 잠재력 and three season stats that follow the 시즌 filter */
 const RATE_KEYS={bat:['cur','pos','fut','age','cond','t_con','t_pow','t_eye','t_spd','t_def','t_vit','avg','hr','ops'],pit:['cur','pos','fut','age','cond','t_stf','t_ctl','t_sta','velo','era','ip','so']};
@@ -349,8 +348,10 @@ function rstList(p,pub){
   }
   return L;
 }
-function rstCell(p,pub){
-  const L=rstList(p,pub); if(!L.length)return '';
+function rstCell(p,pub,secondTeam=false){
+  const L=rstList(p,pub);
+  if(secondTeam)L.unshift({k:'second',g:'2군',c:'info',t:'2군 선수'});
+  if(!L.length)return '';
   const chip=x=>`<span class="stc ${x.c}" data-status="${esc(x.k)}" data-tip="${esc(x.t)}" title="${esc(x.t)}">${esc(x.g)}</span>`;
   return `<span class="stk" aria-label="${esc(L.map(x=>x.t).join(' · '))}">${L.map(chip).join('')}</span>`;
 }
@@ -373,6 +374,7 @@ function rosterTable(groups,pit,context){
   const selected=pub?(ctx.keys||rcolFull(pit)).filter(k=>allowed.has(k)&&!['mor','cond','fat','arm','org'].includes(k)):ctx.rate?RATE_KEYS[pit?'pit':'bat'].filter(k=>allowed.has(k)):rcolKeys(pit);
   // Keep every saved column configuration intact. On the phone's default
   // list stack age and position under the name, number under role.
+  const mobile=!pub&&!fmOn();
   const overview=!pub&&!ctx.rate&&rcolPhone()&&!rcolLoad()[pit?'pit':'bat']?.length;
   const keys=[...selected,'traits'];
   const cells=overview?keys.filter(k=>k!=='pos'&&k!=='age'):keys;
@@ -386,7 +388,9 @@ function rosterTable(groups,pit,context){
     <th class="rtc-name"><span class="rt-sorts">${sortKey('name','선수')}${sortKey('pos',pit?'역할':'포지션')}${sortKey('age','나이')}</span></th>`:
     `<th class="rtc-slot">구분</th>${th('name','선수')}${th('no','#')}`;
   const head=`<tr>${idHead}<th class="rta-c rtc-st" title="부상·출장 정지는 남은 일수를 표시합니다. 상태에 마우스를 올리면 세부 정보를 볼 수 있습니다.">상태</th>${cells.map(k=>['traits','ct','org'].includes(k)?`<th class="${al(k)} rtc-${k}">${lab(k)}</th>`:th(k,lab(k))).join('')}</tr>`;
-  const row=({p,pos,g})=>{ const rp=rpv(p); const h=rline(p,season); const fut=h&&h.lvl==='퓨처스'; const mine=p.team===G.user;
+  const row=({p,pos,g},index)=>{
+    const split=mobile&&!ctx.classic&&!sk&&index>0&&allR[index-1].g!==g;
+    const rp=rpv(p); const h=rline(p,season); const fut=h&&h.lvl==='퓨처스'; const mine=p.team===G.user;
     const jn=p.team!=null&&(pub?noAt(p,p.team)!=null:true)?(pub?noAt(p,p.team):jno(p)):null;
     const td=k=>td0(k).replace(/^<td(?: class="([^"]*)")?/,(m,c)=>`<td class="${al(k)} rtc-${k}${c?' '+c:''}"`);
     const td0=k=>{ switch(k){ case 'traits':return `<td>${traitRosterPreview(p)}</td>`; case 'cur':return `<td class="abtd">${pub?rchipG(rp.cur,rp.exact):abilCell(p,rp,!keys.includes('cond'))}</td>`; /* 1년 전 대비 증감(카페 11-18) */ case 'sal':return `<td class="num">${money(p.sal)}${!pub&&extSoon(p)?`<button class="rt-ext" data-a="extOpen" data-v="${p.id}" title="비FA 다년계약(연장 협상) 열기">연장</button>`:''}</td>`; /* 카페 11-25: 계약 마지막 해 선수는 명단 연봉 칸에서 바로 연장 협상(canExtend와 같은 조건, 휴대폰은 연봉 칸이 첫 쪽) */
@@ -398,11 +402,14 @@ function rosterTable(groups,pit,context){
     const picking=ctx.pair&&mine&&!pub, picked=picking&&ctx.pair.ids.includes(p.id);
     const name=`<span class="rt-player-name" title="${esc(p.name)}">${esc(p.name)}</span>`;
     const identity=overview?`<span class="rt-bio">${name}<span class="rt-info"><span>${rosterPosition(p,pos)}</span> <span>${p.age}세</span></span></span>`:name;
-    return `<tr class="click${fut?' fut':''}${picked?' rpair-on':''}" data-rowtap tabindex="0" role="button" data-a="${picking?'rPairPick':'player'}"${picking?` aria-pressed="${picked}"`:''} data-v="${p.id}">${rosterSlot(p,g,pos,overview?jn:null)}<td class="rta-l rtc-name"><span class="pn">${pub?clubProfileAvatar(p):avImg(p)}${identity}</span></td>${overview?'':`<td class="rta-c rtc-no num">${jn??''}</td>`}<td class="rta-c rtc-st">${rstCell(p,pub)}</td>${cells.map(td).join('')}</tr>`; };
+    return `<tr class="click${split?' rt-break':''}${fut?' fut':''}${picked?' rpair-on':''}" data-rowtap tabindex="0" role="button" data-a="${picking?'rPairPick':'player'}"${picking?` aria-pressed="${picked}"`:''} data-v="${p.id}">${rosterSlot(p,g,pos,overview?jn:null)}<td class="rta-l rtc-name"><span class="pn">${pub?clubProfileAvatar(p):avImg(p)}${identity}</span></td>${overview?'':`<td class="rta-c rtc-no num">${jn??''}</td>`}<td class="rta-c rtc-st">${rstCell(p,pub,mobile&&UI.rscope==='all'&&g==='2군')}</td>${cells.map(td).join('')}</tr>`; };
   const cfg=pub?(ctx.controls?`<div class="row between rcol-toolbar"><span></span>${ctx.controls}</div>`:''):ctx.rate?`<div class="row between rcp-bar"><span></span></div><p class="small muted rt-rate-leg">종합은 지금 실력, 세부는 ${pit?'구위·제구·체력':'컨택·파워·선구·주력·수비·체력'}. 색 <b class="rc" style="--c:${rcol(35)}">부족</b> <b class="rc" style="--c:${rcol(50)}">보통</b> <b class="rc" style="--c:${rcol(60)}">좋음</b> <b class="rc" style="--c:${rcol(70)}">뛰어남</b> · 기록 칸은 시즌 필터를 따릅니다</p>`:`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<span class="row rcp-r">${rcolPhone()?rcolControl(pit?'pit':'bat',rcolAll(pit),rcolDef(pit)):`<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button>`}</span></div>${!rcolPhone()&&UI.rcolOpen?rcolPanel(pit):''}`;
   const allR=[],sections=[];
   for(const [g,arr,posf] of groups){
-    if(ctx.classic&&!sk&&arr.length)sections.push({g,start:allR.length,n:arr.length});
+    if(ctx.classic&&!sk&&arr.length){
+      const label=mobile&&(g==='주전'||g==='선발 로테이션')?'1군 '+g:g;
+      sections.push({g:label,start:allR.length,n:arr.length});
+    }
     for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   }
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
@@ -415,7 +422,7 @@ function rosterTable(groups,pit,context){
   if(!allR.length)body=`<tbody><tr class="rt-empty"><td colspan="${span}"><span>조건에 맞는 선수가 없습니다.</span></td></tr></tbody>`;
   else if(sections.length)body=sections.map(({g,start,n})=>`<tbody><tr class="rt-section"><th scope="rowgroup" colspan="${span}"><span>${esc(g)} <small>${n}명</small></span></th></tr>${allR.slice(start,start+n).map(row).join('')}</tbody>`).join('');
   else body=`<tbody>${allR.map(row).join('')}</tbody>`;
-  return cfg+sorting+`<div class="tw" data-tw-scroll tabindex="0" role="region" aria-label="선수 명단 표"><table class="sqt rt rt-slot${overview?' rt-phone':ctx.classic?' rt-classic':''}"><thead>${head}</thead>${body}</table></div>`;
+  return cfg+sorting+`<div class="tw" data-tw-scroll tabindex="0" role="region" aria-label="선수 명단 표"><table class="sqt rt rt-slot${overview?' rt-phone':''}${ctx.classic?' rt-classic':''}"><thead>${head}</thead>${body}</table></div>`;
 }
 function posDiag(seg,fut){
   const all=G.teams.map(t=>({t:t.id,d:diagnosisDepth(t.id,fut)}));

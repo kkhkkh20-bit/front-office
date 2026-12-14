@@ -20,8 +20,8 @@ Object.assign(A,{
   edrRevOn(){ const r=edrRevealSet(true); if(UI.edr)UI.edr.revAsk=false; toast(r.err||'숨은 값 보기를 켰습니다. 이 저장에 편집 표시가 붙었습니다.'); try{ save(); render(); }catch(e){} edrRedraw(); },
   edrRevOff(){ edrRevealSet(false); toast('숨은 값 보기를 껐습니다.'); try{ save(); render(); }catch(e){} edrRedraw(); },
   /* a hidden value opens the player popup (72i) on its tab with that field focused */
-  edrPPAt(v){ const [id,tab,k]=String(v).split('|'); A.edrPP(+id); const P=UI.edrPP; if(!P)return; P.tab=tab; ppDraw(id+'|'+k); },
-  edrPresetA(v){ const [id,k]=String(v).split('|'); const r=edrPreset(+id,k); toast(r.err||`${EDR_PRESETS[k]}: ${r.txt||''}`); if(!r.err)try{ save(); render(); }catch(e){} edrHvRedraw(); },
+  edrPPAt(v){ const [id,tab,k]=String(v).split('|'); if(A.edrPP(+id)===false)return; const P=UI.edrPP; if(!P)return; P.tab=tab; ppDraw(id+'|'+k); },
+  edrPresetA(v){ const [id,k]=String(v).split('|'); if(A.edrPP(+id))A.ppPreset(k); },
   edrClubPresetA(v){ const S=UI.edr, r=edrClubPreset(v,S&&S.tid!=null?S.tid:G.user); toast(r.err||r.txt); if(!r.err)try{ save(); render(); }catch(e){} edrRedraw(); },
   edrUndoA(){ const r=edrUndoLast(); toast(r.err||`되돌렸습니다: ${r.label}`); if(!r.err)try{ save(); render(); }catch(e){} try{ renderSheet(); }catch(e){} }
 });

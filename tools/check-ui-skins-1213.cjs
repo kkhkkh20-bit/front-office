@@ -35,11 +35,13 @@ function skinSnapshot(){
     goText:style.getPropertyValue('--go-ink').trim(),
     alphas:['--fo-surface-alpha','--fo-stripe-alpha'].map(k=>style.getPropertyValue(k).trim()),
     colors:['--panel','--panel2','--fr-hover','--fr-open','--go','--go-hi'].map(k=>style.getPropertyValue(k).trim()),
-    grade:[30,40,55,70,80].map(n=>style.getPropertyValue('--grade-'+(n===30?'low':n))),
+    grade:['--grade-low','--grade-40','--grade-55','--grade-70','--grade-80',
+      '--prev-red','--prev-orange','--prev-yellow','--prev-lime','--prev-green','--prev-cyan','--prev-blue','--prev-sky']
+      .map(k=>style.getPropertyValue(k).trim()),
     ink:getComputedStyle(document.querySelector('.goset .continue b')||root).color,
     action:getComputedStyle(document.querySelector('.goset .continue')||root).backgroundColor,
     panel:style.getPropertyValue('--panel'),w:page.scrollWidth-page.clientWidth,h:page.scrollHeight-page.clientHeight,
-    layout:visible('.fo-skin,.fo-skin-card,nav.subtabs,nav.bnav,.roster-actions,.rname,.rt-slot thead th,.rt-slot tbody tr,.pc2-card,.detail-navigation,.pf-attributes,.staff-identity,.trade-result,.trade-task-tools,.gp-wrap,.p-state,.helpbtn,.goset').map(rect),
+    layout:visible('.fo-skin,.fo-skin-card,.fo-rating-choice,.fo-rating-card,nav.subtabs,nav.bnav,.roster-actions,.rname,.rt-slot thead th,.rt-slot tbody tr,.pc2-card,.detail-navigation,.pf-attributes,.staff-identity,.trade-result,.trade-task-tools,.gp-wrap,.p-state,.helpbtn,.goset').map(rect),
     dims:[...visible('.rt-slot .state-glyph,.p-state .state-glyph').slice(0,8)].map(rect)};
 }
 function controls(s,w,key){

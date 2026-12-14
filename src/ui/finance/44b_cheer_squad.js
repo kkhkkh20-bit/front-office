@@ -11,7 +11,7 @@ function cheer22Pool(tid,cap){ const t=(G.teams||[]).find(t=>String(t.id)===Stri
 function cheer22Tid(S){ if(G.fanOps&&G.fanOps.cs===S)return G.user; for(const [tid,F] of Object.entries(G.fanYrT||{}))if(F&&F.cs===S)return +tid; for(const t of G.teams||[])if(t.fanOps&&t.fanOps.cs===S)return t.id; return G.user; }
 /* 사진만 저장합니다. save()의 튜토리얼·안내 진행은 보기만 한 화면에서 호출하지 않습니다.
    기존 저장 타이머를 써서 탭 닫기/슬롯 전환 때도 사진 배정을 같이 확정합니다. */
-function cheer22Persist(){ if(!G)return; if(_svT)clearTimeout(_svT); _svT=setTimeout(()=>{ _svT=null; saveStoreAsync(); },700); }
+function cheer22Persist(){ svSchedule(700); }
 function cheer22Assign(S,tid){ if(!S||!Array.isArray(S.L))return 0; const pool=cheer22Pool(tid,false), valid=new Set(pool), used=new Set(), pending=[]; let changed=0;
   const L=[...S.L].sort((a,b)=>String(a.id).localeCompare(String(b.id),'en',{numeric:true})||String(a.name).localeCompare(String(b.name),'ko'));
   for(const m of L){ if(Object.prototype.hasOwnProperty.call(m,'ph15')){delete m.ph15;changed++;} if(Object.prototype.hasOwnProperty.call(m,'ph')){delete m.ph;changed++;}
