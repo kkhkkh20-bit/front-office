@@ -31,6 +31,12 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     await el.click();
   };
   const wait=async fn=>page.waitForFunction(fn,null,{timeout:300000});
+  const loadTitle=async reload=>{
+    // The split site serves a light title first. Both visits must open the actual game.
+    if(process.env.ROSTER_SITE)return require('./lib/open-site-game.cjs').openSiteGame(page,server.url);
+    if(reload)await page.reload();else await page.goto(server.url);
+    await wait(()=>performance.getEntriesByName('fronttime-menu-ready').length);
+  };
   const fit=async label=>{
     for(const [width,height] of [[1366,768],[390,844],[320,720]]){
       await page.setViewportSize({width,height});
@@ -55,7 +61,7 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     return {name:d.suggestedFilename(),mimeType:'application/zip',buffer:fs.readFileSync(await d.path())};
   };
   try{
-    await page.goto(server.url);await wait(()=>performance.getEntriesByName('fronttime-menu-ready').length);
+    await loadTitle(false);
     await page.evaluate(()=>{DEMO.on=false; A.tsGo('mode');});
     await click('rsOpen'); await wait(()=>RS_WORLDS[RS_Y0]?.j);
     await fit('library');
@@ -488,7 +494,7 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     },Array.from(archive2.buffer));
     assert.deepEqual(checked,{errors:[],year:2027,champ:champion[0],photo:1,staff:1,logo:1,speed:147,ars:expected.pitches,pers:expected.pro,dob:expected.dob,sal:180,g:213});
     const cached=await page.evaluate(()=>RS_WORLDS[2027]);
-    await page.reload();await wait(()=>performance.getEntriesByName('fronttime-menu-ready').length);
+    await loadTitle(true);
     await page.evaluate(w=>{DEMO.on=false;RS_WORLDS[2027]=w;A.tsGo('mode');},cached);
     await click('rsOpen');await wait(()=>UI.rs?.lib?.length===3);
     // The workbook may have been edited further while a second copy was
