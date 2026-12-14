@@ -37,7 +37,7 @@ function edtSt(S){ const T=S.tb??={tid:S.tid??G.user,g:'B',grp:'basic',pend:{},c
 const edtClubSel=(attr,cur,label)=>`<label class="edt-club">${label} <select data-edr="${attr}" aria-label="${label}">${G.teams.map(t=>`<option value="${t.id}"${String(t.id)===String(cur)?' selected':''}>${esc(tfull(t))}${t.id===G.user?' (우리 구단)':''}</option>`).join('')}<option value="${EDT_FA}"${cur===EDT_FA?' selected':''}>자유계약 선수</option></select></label>`;
 const EDT_NUMK=['age','no','sal','yrs','mor','fat','inj','injDays','copt','svc','rsy','fEnd','milY'];
 const edtNarrow=()=>typeof matchMedia==='function'&&matchMedia('(max-width:560px)').matches;
-const EDT_LISTS={multi:['Y','N'],mil:['군필','미필','면제','상무 복무 중','현역 복무 중'],hand:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],edu:['고졸','대졸'],pos:EDR_POS};
+const EDT_LISTS={multi:['Y','N'],mil:RS_MIL,hand:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],edu:['고졸','대졸'],pos:EDR_POS};
 function edtInput(T,p,k,label){ const lock=edtLocked(p,k), id=p.id, key=id+'|'+k, has=T.pend[id]&&Object.hasOwn(T.pend[id],k), v=has?T.pend[id][k]:edtCell(p,k);
   if(lock)return `<span class="edt-ro${k==='injNow'&&edtHurt(p)?' bad':''}"${k==='injNow'?'':` title="${esc(EDT_LOCK_WHY[k]||'고칠 수 없는 칸')}"`}>${esc(edtCell(p,k)||'-')}</span>`;
   const err=T.cell[key]||(has?edtErr(p,k,v):'');

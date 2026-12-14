@@ -457,7 +457,8 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
     assert.deepEqual(expected.pitches.map(x=>x.q),[16,0,0],'changing usage preserves the raw grades');
     assert.deepEqual({...expected,pitches:expected.pitches.map(x=>[x.k,x.u])},{
       team:'연안 파도',year:2027,role:'SP',school:'가상고',sal:180,dob:'2000-04-06',
-      mil:{mil:'상무 복무 중',milY:2027},dev:true,pro:{pro:18,amb:11,loy:8,temp:6},stuff:50,mv:67,velocity:147,
+      // Year only → year and June (the legacy discharge month for a blank cell).
+      mil:{mil:'상무 복무 중',milY:2027,milM:6},dev:true,pro:{pro:18,amb:11,loy:8,temp:6},stuff:50,mv:67,velocity:147,
       pitches:[['투심',26],['포크',15],['체인지업',17]],fastball:42,g:213,outs:3593,war:30.2,
       champ:champion[0],runner:champion[1],titles:1,author:'가상 제작자',photo:true,logo:true,staff:true
     });

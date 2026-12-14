@@ -2,12 +2,15 @@
    the request and explicitly selected identity rows. Never serialize a save. */
 const RS_AI_TASKS=[
   ['replace','구단 선수단 새로 만들기'],['merge','선수 추가·기본 정보 보충'],
-  ['records','시즌·통산 기록만 채우기'],['status','등록·병역만 채우기'],['league','구단·지난 시즌 성적 넣기']
+  ['records','시즌·통산 기록만 채우기'],['tenure','현 구단 1군 시즌만 채우기'],
+  ['status','등록·병역만 채우기'],['league','구단·지난 시즌 성적 넣기']
 ];
 const RS_AI_BIO=['포지션','투타','등번호','키','몸무게','출신 학교','학력','연봉','외국인','국적'];
 function rsAiFields(task,rosterOnly=false){
   if(task==='league')return Object.keys(RS_AI_LEAGUE);
   const partial=rsInPartialFields(task);
+  // A status-only reply must never overwrite a confirmed tenure and vice versa.
+  if(task==='status')return [...RS_IN_IDENTITY,...partial.filter(k=>k!==RS_FRAN_COL[1])];
   return [...RS_IN_IDENTITY,...(partial||[...RS_AI_BIO,'투구손','타격손',...rsInPartialFields('status'),...(task==='replace'&&!rosterOnly?rsInPartialFields('records'):[])])];
 }
 const rsAiPeriod=missing=>['career','careerSeasons','careerAll'].includes(missing)?'career':missing==='last'||missing==='lastAll'?'last':'';
@@ -25,8 +28,10 @@ function rsAiTargets(book,{task,scope='',missing='',selected=null}){
       if(missing==='last'?period==='올해'||period===String(y-1):period==='통산')skip.add(key);
     }
   }
-  const out=[];
+  const out=[], head=book.선수[0], foreign=head.indexOf('외국인'), seasonsAt=head.indexOf(RS_FRAN_COL[1]);
   for(let i=1;i<book.선수.length;i++){
+    const row=book.선수[i];
+    if(task==='tenure'&&(exlText(row[foreign])||missing!=='tenureAll'&&exlText(row[seasonsAt])))continue;
     if(selected&&!selected[i])continue;
     const p=rsHistorySubject(book,i);
     if(!p||p.club==='소속 없음'||(scope&&scope!==p.club)||skip.has(rsInKey(p.name,p.club,p.birth)))continue;
@@ -52,12 +57,14 @@ function rsAiPrompt({y=RS_Y0,task='replace',query='',date='',targets=[],missing=
       '결과는 아래 첫 줄대로 머리글이 있는 UTF-8 CSV 파일 하나로 만들어 다운로드할 수 있게 해 줘. 파일 생성이 안 되면 탭으로 구분한 코드 블록으로 줘. 쉼표가 든 CSV 값은 큰따옴표로 감싸 줘.',
     !worksheet&&fields.map(k=>k==='연봉'?'연봉(백만원)':k).join(','),
     (worksheet?'':'표 전체가 비어 있는 선택 열은 생략해도 돼. ')+'파일을 만든 뒤 다시 열어서 행마다 열 수가 같은지, 중복이나 누락은 없는지 검산해 줘.',
-    league&&`${previous}년 기록만 구단마다 한 줄로 정리하고 시즌에 ${previous}을 적어 줘. 구단명은 14자, 약칭은 공백 없이 6자 이내로 써 줘. 이전 시즌 정규 순위와 승·무·패는 전 구단의 최종 결과를 확인할 수 있을 때만 넣어 줘.`,
+    league&&`${previous}년 기록만 구단마다 한 줄로 정리하고 시즌에 ${previous}을 적어 줘. 구단명은 14자, 약칭은 공백 없이 6자 이내로 써 줘. 구단주는 기준일의 구단주 이름이 확인될 때만 쓰고, 대표이사나 단장 이름으로 대신하지 마. 이전 시즌 정규 순위와 승·무·패는 전 구단의 최종 결과를 확인할 수 있을 때만 넣어 줘.`,
     league&&'최종 결과에는 포스트시즌에서 확정된 우승과 준우승만 각각 한 번 쓰고 나머지는 비워 둬. 정규시즌 순위로 우승팀을 정하지 마.',
     !league&&'이름, 현재 소속 구단, 생년월일(YYYY-MM-DD)이 불명확한 선수는 따로 알려 줘. 동명이인은 합치지 마. 같은 구단의 이름은 일관되게 써 줘.',
     full&&'포지션은 P, SP, RP, C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나가 확인된 선수만 넣어 줘. 투타는 우투좌타처럼, 키는 cm, 몸무게는 kg, 연봉은 백만 원 단위로(1억 원은 100) 적어 줘. 외국인 구분은 용병 또는 아시아야.',
     full&&!stats&&'선수마다 한 줄씩만 작성해 줘. 성적은 나중에 채울 거야.',
-    !league&&task!=='records'&&`정식·육성·복무 중인 선수도 확인해 줘. 등록은 정식 또는 육성, 병역은 군필·미필·면제·상무 복무 중·현역 복무 중 중 하나만 써 줘. 전역 연도는 복무 중인 경우만 ${y} 또는 ${y+1}로 적어 줘. 병역은 공개된 사실만 쓰고 추측하지 마.`,
+    !league&&task!=='records'&&task!=='tenure'&&`정식·육성·복무 중인 선수도 확인해 줘. 등록은 정식 또는 육성, 병역은 군필·미필·면제·상무 복무 중·현역 복무 중·사회복무 중에서 골라 줘. 전역 연도는 복무 중인 경우만 ${y} 또는 ${y+1}로 적어 줘. 전역 월은 확인되면 1~12로 적어 줘. 병역은 공개된 사실만 쓰고 추측하지 마.`,
+    (full||task==='tenure')&&`현 구단 1군 시즌에는 ${previous}년까지 국내 선수가 지금 소속된 구단의 1군에 등록된 시즌의 총수를 정수로 적어 줘. 같은 연도는 여러 번 등록돼도 한 번만 세고, 이적한 선수는 현 구단에서 등록된 해만 포함해 줘. 다른 구단, 2군, FA 연수, 단순 재직 기간으로 추산하지 마. 확인할 수 없거나 외국인 선수면 빈칸으로 둬.`,
+    task==='tenure'&&'선수마다 한 행만 작성해 줘. 표 밖에 선수별로 집계한 연도와 확인 근거를 함께 정리해 줘. 최근 몇 년치만 보인다면 합계를 만들지 마.',
     stats&&`기록은 ${previous}년까지 확정된 정규 시즌만 사용해. ${period} 리그는 1군이야.${full?' 기록마다 선수 정보를 반복하고, 기록이 없는 선수도 기본 정보 한 줄은 넣어 줘.':' 확인되는 기록이 있는 선수만 넣어 줘.'}`,
     stats&&wanted!=='career'&&'시즌 중 이적한 경우 그해 구단에 당시 소속을 쓰고 구단별 행만 남겨. 시즌 합계와 구단별 기록을 동시에 넣지 마.',
     stats&&wanted!=='last'&&'통산 행은 그해 구단을 비워 줘. 전 소속 구단 기록도 빠뜨리지 말고 해외 리그·2군·포스트시즌은 제외해 줘.',
@@ -70,8 +77,8 @@ function rsAiPrompt({y=RS_Y0,task='replace',query='',date='',targets=[],missing=
 // A standalone worksheet, not a roster snapshot. Build from the selected
 // identities and the allowed headers only, never from the full player rows.
 function rsAiWorksheet({y=RS_Y0,task,query,date,missing,targets,include}){
-  if(!include||!targets?.length||!['records','status'].includes(task))throw Error('요청할 선수를 먼저 선택하세요.');
-  const records=task==='records', sheet=records?'기록':'등록·병역', header=rsAiFields(task);
+  if(!include||!targets?.length||!['records','status','tenure'].includes(task))throw Error('요청할 선수를 먼저 선택하세요.');
+  const records=task==='records', sheet=records?'기록':task==='tenure'?'프랜차이즈':'등록·병역', header=rsAiFields(task);
   const period=rsAiPeriod(missing);
   const kinds=!records?['']:period==='career'?['통산']:period==='last'?[y-1]:[y-1,'통산'];
   if(targets.length*kinds.length>10000)throw Error('한 번에 10,000행까지 받습니다. 구단별로 나눠 주세요.');
@@ -142,7 +149,7 @@ function rsAiRename(plan,names){
 }
 // CSV writers with nullable numeric columns often add a trailing ".0".
 // Only strip lossless formatting. Never round a count or infer partial innings.
-const RS_AI_NUMBERS=new Set(['등번호','키','몸무게','전역 연도','시즌','지난 시즌 순위','지난 시즌 승','지난 시즌 무','지난 시즌 패',
+const RS_AI_NUMBERS=new Set(['등번호','키','몸무게','전역 연도','전역 월','현 구단 1군 시즌','시즌','지난 시즌 순위','지난 시즌 승','지난 시즌 무','지난 시즌 패',
   ...rsInPartialFields('records').filter(k=>k!=='그해 구단'&&k!=='리그')]);
 function rsAiValue(field,value){
   const v=exlText(value);
@@ -258,7 +265,7 @@ function rsAiPlan(book,rows,opt={}){
 // Standings and the postseason result are independent. Do not invent a champion
 // from win percentage or accept a club ID supplied by an external table.
 const RS_AI_LEAGUE={
-  '구단':['구단명','팀명','팀','club','team'],'약칭':['약자','abbr'],'표시 연고지':['연고지','도시','city'],'구장명':['홈구장','구장','stadium'],
+  '구단':['구단명','팀명','팀','club','team'],'약칭':['약자','abbr'],'표시 연고지':['연고지','도시','city'],'구장명':['홈구장','구장','stadium'],'구단주':['구단주명','owner'],
   '시즌':['연도','년도','year','season'],'지난 시즌 순위':['순위','정규순위','정규시즌 순위','rank'],
   '지난 시즌 승':['승','승리','wins','w'],'지난 시즌 무':['무','무승부','ties','t'],'지난 시즌 패':['패','패배','losses','l'],
   '최종 결과':['시리즈 결과','우승 여부','포스트시즌 결과','결과']
@@ -295,7 +302,8 @@ function rsAiLeaguePlan(book,rows,{map=rsAiMap('league',rows[0]),teams=new Map()
   if(new Set(columns).size!==columns.length)fail('같은 열이 두 번 연결됐습니다.');
   if(!columns.includes('구단')||!columns.includes('시즌'))fail('구단과 시즌 열을 연결해 주세요.');
   if(plan.errors.length)return plan;
-  const [h,...body]=book.구단;
+  const [old,...body]=book.구단, ci=map.indexOf('구단주');
+  const h=identity&&ci>=0&&!old.includes('구단주')&&rows.some((r,i)=>i&&exlText(r[ci]))?[...old,'구단주']:old;
   const out={...book,구단:[h,...body.map(r=>r.slice())],[RS_SHEET]:book[RS_SHEET].map(r=>r.slice())};
   for(let i=1;i<rows.length;i++){
     const r=rows[i], error=msg=>fail((i+1)+'행 · '+msg);
@@ -330,9 +338,10 @@ function rsAiLeaguePlan(book,rows,{map=rsAiMap('league',rows[0]),teams=new Map()
     if(identity){
       if(name!==club&&!value('약칭'))plan.warnings.push(name+'의 약칭이 비어 있어 기존 약칭 ‘'+abbr+'’을 사용합니다.');
       names.set(club,{name,abbr});
-      for(const k of ['표시 연고지','구장명'])if(value(k)&&h.includes(k))row[h.indexOf(k)]=value(k);
+      if(value('구단주')&&rsOwnerErr(value('구단주')))error('구단주 · '+rsOwnerErr(value('구단주')));
+      for(const k of ['표시 연고지','구장명','구단주'])if(value(k)&&h.includes(k))row[h.indexOf(k)]=value(k);
     }
-    plan.items.push({club,name,abbr,rank,rec,mark,city:read('표시 연고지')||read('연고지'),stadium:read('구장명')});
+    plan.items.push({club,name,abbr,rank,rec,mark,city:read('표시 연고지')||read('연고지'),stadium:read('구장명'),owner:read('구단주')});
     plan.clubs.push(club);
   }
   if(ranks.size&&ranks.size!==clubs.length)fail('정규시즌 순위는 '+clubs.length+'개 구단에 모두 넣거나 전부 비워 주세요.');

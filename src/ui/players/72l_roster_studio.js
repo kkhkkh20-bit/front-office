@@ -19,12 +19,12 @@ function rseColumns(s,h){
       pitch:['이름','포지션','구위',...EXL_PITCH_COLS.map(c=>c[1])],
       mind:['이름',...EXL_PERSON_COLS.map(c=>c[1])],
       extra:['이름','포지션',...exlRxCols().map(c=>c[1]),...exlPxCols().map(c=>c[1])],
-      contract:['이름','구단','등록','연봉','계약 남은 연수','다년 계약','FA 연수','병역','전역 연도','외국인','외국인 재계약 연차','외국인 계약 마지막 시즌'],
+      contract:['이름','구단','등록','연봉','계약 남은 연수','다년 계약','FA 연수','현 구단 1군 시즌','병역','전역 연도','전역 월','외국인','외국인 재계약 연차','외국인 계약 마지막 시즌'],
       bio:['이름','사진',RS_PICTURE_KEY,'생년월일','외국인','국적','출신 학교','학력','키','몸무게','투타'],
       all:['이름','사진',...h.filter(k=>!k.startsWith('겸업'))]
     }[g];
   }else if(s.tab==='c'){
-    fields={base:['구단명','로고','약칭','표시 연고지','구장명','연고지','수용 인원'],
+    fields={base:['구단명','로고','약칭','구단주','표시 연고지','구장명','연고지','수용 인원'],
       look:['구단명','로고','주색','보조색','홈 유니폼','원정 유니폼'],
       history:['구단명','지난 시즌 순위','지난 시즌 승','지난 시즌 패','지난 시즌 무','우승 연도']}[g];
   }else if(s.tab==='f'){
@@ -70,16 +70,32 @@ function rseNextNo(sh){
 function rseMemberStats(s,players,change){
   const h=rseHead(s.sheets.선수), sh=s.sheets.기록, head=rseHead(sh);
   const keys=new Set(players.map(p=>rsRowKey(h,p)));
+  const moving=Object.hasOwn(change||{},'구단'), oldTeam=head.indexOf('구단'), seasonTeam=head.indexOf('그해 구단');
+  if(moving&&h.includes(RS_FRAN_COL[1]))for(const r of players){
+    if(exlText(r[h.indexOf('구단')])!==change.구단)r[h.indexOf(RS_FRAN_COL[1])]='';
+  }
   for(let i=sh.length-1;i>0;i--)if(keys.has(rsRowKey(head,sh[i]))){
     if(!change)sh.splice(i,1);
-    else for(const [name,v] of Object.entries(change))sh[i][head.indexOf(name)]=v;
+    else{
+      if(moving&&seasonTeam>=0&&oldTeam>=0&&!exlText(sh[i][seasonTeam])&&exlText(sh[i][head.indexOf('구분')])!=='통산')sh[i][seasonTeam]=sh[i][oldTeam];
+      for(const [name,v] of Object.entries(change))sh[i][head.indexOf(name)]=v;
+    }
   }
 }
 function rseSetCell(s,i,c,v){
   const k=rseKey(s.tab), sh=s.sheets[k], h=rseHead(sh), field=h[c], row=sh[i];
   if(!row||rseLocked(s,field,c,row,h)||String(row[c]??'')===String(v))return;
   const old=exlText(row[c]);
-  if(s.tab==='p'&&/^구종 [1-6]$/.test(field)&&['자동','없음',''].includes(v)){
+  if(s.tab==='p'&&field==='병역'&&(!v||RS_MIL.includes(v))&&!v.endsWith('복무 중')&&['전역 연도','전역 월'].some(k=>exlText(row[h.indexOf(k)]))){
+    rseSnapMany(s,['선수']);
+    for(const label of ['전역 연도','전역 월']){
+      const j=h.indexOf(label);
+      if(j<0)continue;
+      row[j]='';
+      const edit=document.querySelector('[data-rse="'+i+':'+j+'"]');
+      if(edit)edit.value='';
+    }
+  }else if(s.tab==='p'&&/^구종 [1-6]$/.test(field)&&['자동','없음',''].includes(v)){
     rseSnapMany(s,['선수']);
     for(const [,label] of EXL_PITCH_COLS){
       if(v==='자동'?label==='평균 구속':!label.startsWith(field+' '))continue;
@@ -132,7 +148,7 @@ const RSE_MIND_HINT='프로의식·야망·충성심·다혈질은 3~20, 사기�
 const RSE_EXTRA_HINT='세부 능력은 20~80, 보조 수비 위치 경험은 0~100으로 입력하세요. 빈칸은 자동으로 정합니다.';
 function rseFieldHint(s){
   return ({
-    p:{bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 비어 있는 능력치는 기록·나이·포지션으로 정합니다.',contract:'연봉 단위는 백만 원입니다. 1억 원은 100을 적습니다.'},
+    p:{bio:'사진 파일명에 원본 이름이나 사진 번호를 입력하면 사진 한꺼번에에서 연결합니다.',pitch:RSE_PITCH_HINT,mind:RSE_MIND_HINT,extra:RSE_EXTRA_HINT,base:'번호는 사진을 연결할 때 씁니다. 등번호와 구분해 주세요.',ability:'20~80으로 입력합니다. 비어 있는 능력치는 기록·나이·포지션으로 정합니다.',contract:'연봉 1억 원은 100입니다. 현 구단 1군 시즌은 작년까지의 합계입니다. 비우면 연도별 기록을 셉니다. 7시즌부터 프랜차이즈 지정이 가능합니다.'},
     f:{base:'이름과 사진은 보직별로 적용됩니다. 감독·코치·스카우트 탭에서 능력치를 고칩니다.',mgr:'감독 능력은 0~100, 나이는 25~80입니다.',coach:'지도 능력은 0~100입니다.',scout:'등급은 1~5, 평가 보정은 −20~20입니다.'},
     s:{base:'구분에 시즌 연도 또는 통산을 입력합니다. 선수 표에서 이름을 바꾸면 기록도 함께 바뀝니다.',pitch:'이닝은 6, 6.1, 6.2처럼 씁니다. 시즌별로 경기와 이닝이 필요합니다.',bat:'시즌별로 경기와 타석이 필요합니다.'},
     c:{base:'구단명을 바꾸면 선수·스태프·기록도 함께 바뀝니다. 표시 연고지를 바꿔도 구단의 시장 규모와 일정은 유지됩니다.',look:'색을 눌러 고르거나 #RRGGBB를 적습니다. 유니폼을 비우면 기본 색을 씁니다.',history:'우승 연도는 쉼표로 나눕니다. 정보 탭에서 지난 시즌 우승팀과 지명 순서를 정합니다.'}
@@ -217,7 +233,7 @@ function rseInput(s,head,row,i,c){
   const attr=`data-rse="${key}" aria-label="${label}" autocomplete="off" spellcheck="false"`;
   if(s.tab==='m'&&row[0]===RS_KEYS.desc)return `<textarea ${attr} maxlength="300" rows="2">${esc(String(v))}</textarea>`;
   const decimal=EXL_PITCH_HEADERS.has(h)||RSE_RX_FIELD.has(h)||Object.values(EDR_RL).includes(h)||['잠재력','WAR','이닝'].includes(h);
-  const mode=decimal?'decimal':typeof v==='number'||['등번호','키','몸무게','연봉'].includes(h)?'numeric':'';
+  const mode=decimal?'decimal':typeof v==='number'||['등번호','키','몸무게','연봉','전역 연도','전역 월','현 구단 1군 시즌'].includes(h)?'numeric':'';
   return `${color}<input ${attr}${au?' class="rse-auto" title="기록으로 정한 능력치"':''} value="${esc(String(v))}" style="width:${width+(l?1.8:0)}em"${l?` list="${l}"`:''}${mode?` inputmode="${mode}"`:''}>`;
 }
 function rseUpdateTitle(s,sh,row){
