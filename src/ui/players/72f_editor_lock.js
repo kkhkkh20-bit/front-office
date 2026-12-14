@@ -51,5 +51,6 @@ Object.assign(A,{
     A.edrOpen(g.v); const E=UI.edr; if(!E)return;
     if(g.tid!=null&&E.v==='grid')E.tid=g.tid;
     E.ret=ret; if(g.note){ E.msg=g.note; E.bad=false; }
-    renderSheet(); }
+    // edrOpen just focused and highlighted the requested row. Rebuilding would drop both.
+    if(!g.v.startsWith('tbl:'))renderSheet(); }
 });

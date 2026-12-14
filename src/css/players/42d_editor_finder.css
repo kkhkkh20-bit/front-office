@@ -43,7 +43,6 @@
 @media(max-width:360px){
   .ef-panel .ui-bar strong{flex-basis:100%}
   .ef-panel .ui-bar [data-a="efClose"]{margin-inline-start:auto}
-  .ef-query{grid-template-columns:minmax(0,1fr)}
 }
 #edr-pp .pp-hint{display:flex;align-items:center;gap:var(--space-2)}
 #edr-pp .pp-hint span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -56,3 +55,88 @@
 .edr-fw .pp-f .btn:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:55%}
 .edr-fw :is(.pp-err,.pp-msg){max-height:12dvh;overflow:auto;margin:var(--space-1) 0;overflow-wrap:anywhere}
 .edr-fw .pp-h h2{overflow-wrap:anywhere}
+/* Keep form controls, comparisons and focus visible on all club skins. */
+.edr-backup,[data-edr-backup]:not(:empty){margin-top:var(--space-2)}
+[data-edr-backup]{font-size:var(--ui-caption);overflow-wrap:anywhere}
+body:has(#edr-menu,#edr-pp,#edr-fl) #edr-pin{visibility:hidden}
+#edr-menu.ef-panel{max-height:min(640px,calc(var(--edr-view,100dvh) - 24px));overflow:hidden}
+#edr-menu .ef-query>:is(input,select),.edr-fw :is(input.edt-c,select),.edr-fw input:not([type=checkbox],[type=radio],[type=color]){
+  background:color-mix(in srgb,var(--ink) 6%,var(--panel));color:var(--ink);border:1px solid var(--fr-line2,var(--line));border-radius:var(--r-sm);padding-inline:var(--space-2)
+}
+.edr-fw input.chg,.edr-fw .edr-pp input.edt-c.chg{border-color:var(--warn)}
+.edr-fw input.bad,.edr-fw .edr-pp input.edt-c.bad{border-color:var(--bad)}
+:is(.edr-fw,#edr-menu) :is(input,select,button):focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.edr-fw .pp-tabs button.on{background:var(--fr-open,#354458);color:var(--ink)}
+.edr-fw .pp-tabs button::after,.ef-panel nav.subtabs button::after{content:none}
+.edr-fw .pp-h>div:first-child{min-width:0}
+.edr-fw .pp-big{flex:none}
+.edr-fw .pp-review .pp-row strong{color:var(--good)}
+.edr-fw .pp-review .pp-row.pp-invalid :is(strong,.bad){color:var(--bad)}
+.edr-fw .pp-review .pp-row{font-variant-numeric:tabular-nums}
+.edr-fw .pp-body,.ef-panel .ef-list{overscroll-behavior:contain}
+.edr-fw .pp-row select{max-width:66%}
+.edr-fw .pp-hint{max-height:10dvh;overflow:auto}
+.edr-fw :is(input,select){box-sizing:border-box}
+@media(min-width:701px) and (min-height:720px){
+  #edr-menu.ef-panel{top:calc(var(--h-bar) + var(--space-4));max-height:min(640px,calc(var(--edr-view,100dvh) - var(--h-bar) - 32px))}
+}
+@media(max-width:700px){
+  .menu-quick .edr-lock-m+.menu-help:nth-child(7){grid-column:1/-1}
+  #edr-menu.ef-panel{bottom:calc(var(--edr-gap,0px) + var(--space-2) + env(safe-area-inset-bottom));max-height:min(80dvh,calc(var(--edr-view,100dvh) - 16px - env(safe-area-inset-bottom)))}
+  .edr-fw>.edr-pp{bottom:var(--edr-gap,0px);max-height:min(80dvh,calc(var(--edr-view,100dvh) - var(--space-2)));padding-bottom:calc(var(--space-2) + env(safe-area-inset-bottom))}
+  .edr-fw .pp-h{row-gap:var(--space-1)}
+  .edr-fw .pp-h .pp-big{margin-left:0}
+  .edr-fw .pp-pre{flex:none;flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}
+  .edr-fw .pp-pre .btn{flex:none}
+  .edr-fw .pp-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1);overflow:visible}
+  .edr-fw .edr-flw .pp-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .edr-fw .pp-tabs button,.ef-panel nav.subtabs button{padding:var(--space-2) var(--space-1);min-height:var(--h-bar);font-size:var(--fs-ctl)}
+  .edr-fw .pp-f .btn:first-child{max-width:44%}
+  .edr-fw .pp-f{gap:var(--space-1)}
+  .edr-fw .pp-arsv{max-width:100%;flex-wrap:wrap}
+  .edr-fw .pp-ars{flex-wrap:wrap}
+  .edr-fw .pp-row input.edt-c{min-height:var(--h-bar)}
+  .ef-panel .ef-query>*{min-height:var(--h-bar)}
+}
+@media(max-width:360px){
+  .edr-fw>.edr-pp{max-height:calc(var(--edr-view,100dvh) - var(--space-2))}
+  .edr-fw .pp-tabs button{padding-inline:0}
+  .edr-fw .pp-f .btn{padding-inline:var(--space-2)}
+}
+@media(max-height:540px){
+  .edr-fw>.edr-pp{top:var(--space-2);max-height:calc(var(--edr-view,100dvh) - 16px)}
+  .edr-fw .pp-pre{margin-block:var(--space-1)}
+  .edr-fw .pp-hint{min-height:0}
+  .edr-fw .pp-f{padding-top:var(--space-1)}
+}
+/* On short viewports the header and tabs can scroll away while Apply stays in reach. */
+@media(max-height:435px){
+  .edr-fw>.edr-pp{overflow-y:auto;padding-block:var(--space-2)}
+  .edr-fw .edr-pp>.pp-body{min-height:calc(3 * var(--h-bar))}
+  .edr-fw .pp-f{position:sticky;bottom:0;background:var(--panel)}
+}
+@media(max-width:700px) and (max-height:435px){
+  .edr-fw .pp-tabs{display:flex;overflow-x:auto}
+  .edr-fw .pp-tabs button{padding-inline:var(--space-2)}
+}
+.edr-fw .edr-pp.edr-keyboard{max-height:calc(var(--edr-view) - 8px);overflow:auto;overscroll-behavior:contain}
+.edr-fw .edr-keyboard .pp-body{overflow:visible;flex:none}
+.edr-fw .edr-keyboard .pp-f{position:sticky;bottom:0;background:var(--panel)}
+#edr-fl :is(.edr-fl-body,.pp-f .btn)[hidden]{display:none}
+#edr-fl .edr-bar.fl-jump{position:sticky;top:0;background:var(--panel);z-index:1;padding-block:var(--space-1)}
+#edr-fl .edr-bar.fl-jump select{flex:1;min-width:0}
+#edr-fl .edr-fl-body .chg{border-color:var(--warn)}
+#edr-fl .fl-review .pp-row b{display:block;margin-bottom:var(--space-1)}
+#edr-fl .fl-review .pp-row span{min-width:0;overflow-wrap:anywhere}
+#edr-fl .fl-review .pp-row .btn{flex:none}
+@media(max-width:700px){
+  #edr-fl .edr-fl-body :is(input:not([type=checkbox]),select){min-height:var(--h-bar)}
+  #edr-fl .pp-f .btn{padding-inline:var(--space-2)}
+}
+@media(max-width:389px){
+  #edr-pp .pp-pre .btn{flex:1 0 auto;padding-inline:0;font-size:var(--fs-ctl)}
+  #edr-menu.ef-panel .ef-query input{padding-inline:var(--space-1);font-size:var(--fs-ctl)}
+}
+@media(max-width:560px){
+  #edr-pp .pp-row input[data-tc$="|name"]{width:12em;max-width:70%}
+}

@@ -32,14 +32,19 @@ function edrEntName(ref){ const [k,a,...parts]=String(ref).split(':'), b=parts.j
   if(k==='p')return G.players[+a]?.name||''; if(k==='c')return G.teams[+a]?tnick(+a):''; const r=edrStaffRow(+a,b); return r?r.p.name:''; }
 /* ---------- window frame: position + drag ---------- */
 function edrFlPlace(el){ const w=el&&el.querySelector('.edr-pp'); if(!w)return;
+  if(typeof edrFinder!=='undefined')edrFinder.fit();
   if(edrFlPhone()){ w.style.left=w.style.top=w.style.maxHeight=''; return; }
   const P=UI.edrFlPos; if(!P){ w.style.left=w.style.top=w.style.maxHeight=''; return; }
-  const W=innerWidth, H=innerHeight, r=w.getBoundingClientRect(), x=clamp(P.x,8-r.width+80,W-80), y=clamp(P.y,4,H-160);
-  w.style.left=Math.round(x)+'px'; w.style.top=Math.round(y)+'px'; w.style.maxHeight=Math.round(H-y-8)+'px'; } /* the footer (적용) always stays on screen */
+  const z=uiZ(), W=innerWidth/z, H=innerHeight/z;
+  // Re-measure at the natural height on every open. Dragging cannot hide the close button or the footer.
+  w.style.maxHeight='calc('+H+'px - 16px)';
+  const x=clamp(P.x,8,Math.max(8,W-w.offsetWidth-8)), y=clamp(P.y,8,Math.max(8,H-w.offsetHeight-8));
+  w.style.left=Math.round(x)+'px'; w.style.top=Math.round(y)+'px';
+}
 if(typeof document!=='undefined'){
   document.addEventListener('pointerdown',e=>{ if(edrFlPhone()||e.button!==0)return; const h=e.target.closest&&e.target.closest('.edr-fw [data-drag]'); if(!h||e.target.closest('button,input,select,textarea,a,label'))return;
     const w=h.closest('.edr-pp'); if(!w)return; const r=w.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top; e.preventDefault(); w.classList.add('drag');
-    const mv=ev=>{ UI.edrFlPos={x:ev.clientX-dx,y:ev.clientY-dy}; edrFlPlace(w.parentElement); };
+    const mv=ev=>{ UI.edrFlPos={x:(ev.clientX-dx)/uiZ(),y:(ev.clientY-dy)/uiZ()}; edrFlPlace(w.parentElement); };
     const up=()=>{ w.classList.remove('drag'); removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); };
     addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up); });
   addEventListener('resize',()=>{ for(const id of ['edr-pp','edr-fl']){ const el=document.getElementById(id); if(el)edrFlPlace(el); } }); }
@@ -58,13 +63,16 @@ function flHtml(){ const F=UI.edrFl; if(!F||!G.teams[F.tid])return ''; const clu
     <nav class="subtabs pp-tabs" aria-label="편집 대상">${A.edrFind?'<button data-a="edrFind">대상 찾기</button>':''}<button data-a="flKind" data-v="club" class="${club?'on':''}">구단</button><button data-a="flKind" data-v="staff" class="${club?'':'on'}">스태프</button></nav>
     <div class="pp-body edr-fl-body">${batch}${F.batch?'':club?flClubHtml(F):flStaffHtml(F)}</div>
     ${F.msg?`<div class="pp-msg${F.bad?' bad':''}" role="status">${esc(F.msg)}</div>`:''}
-    ${F.batch?"":`<footer class="pp-f"><button class="btn" data-a="flUndo"${last?'':' disabled'}>${last?'되돌리기: '+esc(last.label):'되돌리기'}</button><span class="pp-sp"></span><button class="btn" data-a="flClose">닫기</button><button class="btn primary" data-a="flApply">적용</button></footer>`}</div></div>`; }
+    ${F.batch?"":`<footer class="pp-f"><button class="btn" data-a="flUndo"${last?'':' disabled'}>${last?'되돌리기: '+esc(last.label):'되돌리기'}</button><span class="pp-sp"></span><button class="btn" data-a="flReview" hidden>변경 보기</button><button class="btn" data-a="flClose">닫기</button><button class="btn primary" data-a="flApply">적용</button></footer>`}</div></div>`; }
 function flDraw(){ if(typeof document==='undefined')return; let el=document.getElementById('edr-fl');
   if(!UI.edrFl){ if(el)el.remove(); return; } if(!el){ el=document.createElement('div'); el.id='edr-fl'; document.body.appendChild(el); }
-  const sc=el.querySelector('.pp-body'), y=sc?sc.scrollTop:0; el.innerHTML=flHtml();
+  const sc=el.querySelector('.pp-body'), F=UI.edrFl;
+  const key=[F.k,F.tid,F.sid,F.batch?.k].join('|'), y=sc?.dataset.view===key?sc.scrollTop:0;
+  el.innerHTML=flHtml();
   const staff=el.querySelector('[data-edr="flStaff"]');
   if(staff)UI.edrFl.sid=staff.value;
-  const b=el.querySelector('.pp-body'); if(b)b.scrollTop=y; edrFlPlace(el); }
+  if(typeof flPrepareForm==='function'&&!F.batch)flPrepareForm(el);
+  const b=el.querySelector('.pp-body'); if(b){ b.dataset.view=[F.k,F.tid,F.sid,F.batch?.k].join('|'); b.scrollTop=y; } edrFlPlace(el); }
 function flClose(){ UI.edrFl=null; flDraw(); }
 /* after an edit: same screen, same scroll (render keeps reading position), open sheet redrawn, window redrawn */
 function edrFlAfter(){ try{ save(); }catch(e){} try{ render(); }catch(e){} try{ renderSheet(); }catch(e){} }
@@ -113,6 +121,7 @@ function edrPressOff(){ if(edrPress){ clearTimeout(edrPress.t); edrPress=null; }
 // Player IDs and club IDs recur across saves. Detach the draft and the body-level windows
 // together, without restoring focus to the previous game or redrawing its sheet.
 function edrWindowSync(changed){
+  if(changed)UI.edrFlPos=null;
   if(typeof edrFinder!=='undefined')edrFinder.sync(changed);
   if(!UI.edrPP&&!UI.edrFl&&!UI.edrMenu&&!UI.edrCx&&!edrPress&&!UI._edrLpEat)return;
   if(!changed&&G&&!UI.title&&!edrLockWhy())return;
@@ -148,11 +157,12 @@ function edrRosBtn(cls=''){ const on=edrRosOn(); return `<button type="button" c
 Object.assign(A,{
   edrEnt(v){ edrEntOpen(v); },
   edrCxGo(v){ cxClose(); edrEntOpen(v); },
-  edrRosTog(){ if(edrLockWhy()){ toast(edrLockWhy()); return; } if(!edrAcked()){ UI.edrMenu={at:Date.now()}; edrMenuDraw(); return; }
+  edrRosTog(){ if(edrLockWhy()){ toast(edrLockWhy()); return; } if(!edrAcked()){ UI.edrMenu={at:Date.now(),roster:true}; edrMenuDraw(); return; }
     G.cfg.edrRos=!G.cfg.edrRos; if(!G.cfg.edrRos)delete G.cfg.edrRos; save(); render(); toast(G.cfg.edrRos?'편집 켜짐: 선수를 누르면 편집 창이 열립니다.':'편집을 껐습니다.'); },
-  flClose(){ if(UI.edrFl?.batch)A.efCancel(); else if(edrMayLeave())flClose(); },
+  flClose(){ if(UI.edrFl?.batch)A.efCancel(); else if(flQ('.fl-review'))A.flReview(); else if(edrMayLeave())flClose(); },
   flKind(v){ const F=UI.edrFl; if(!F||v===F.k||!edrMayLeave())return; F.batch=null; F.k=v==='staff'?'staff':'club'; F.msg=''; flDraw(); },
   flApply(){ const F=UI.edrFl; if(!F||F.batch||edrLockWhy()||!edrAcked())return;
+    if(flQ('.fl-review'))A.flReview();
     if([...document.querySelectorAll('#edr-fl [data-rn]')].some(el=>el.value.trim())){
       flSay({err:'영구결번은 ‘영구결번 지정’으로 따로 적용하세요. 다른 값을 먼저 적용하려면 결번 입력란을 비워 주세요.'}); return;
     }
@@ -167,7 +177,7 @@ Object.assign(A,{
     F.sid=row.p.id; const r=patchStaffEditUndo(row,data); flSay(r,r.n?'스태프 정보를 적용했습니다.':'바뀐 값이 없습니다.'); },
   flRnAdd(v){
     if(!UI.edrFl||+v!==UI.edrFl.tid||edrLockWhy()||!edrAcked())return;
-    if(edrDraftDirty(true)){ toast('구단 변경을 먼저 적용해 주세요.'); return; }
+    if(edrDraftDirty(true)){ toast('결번 입력란을 비우고 다른 구단 변경을 먼저 적용해 주세요.'); return; }
     const q=k=>flQ(`[data-rn="${k}"]`); const r=edrRetNo(+v,{no:q('no')?q('no').value:'',name:q('name')?q('name').value:''}); flSay(r,r.txt||''); },
   flRnDel(v){ const [tid,no]=String(v).split(':').map(Number);
     if(!UI.edrFl||tid!==UI.edrFl.tid||edrLockWhy()||!edrAcked())return;

@@ -8,6 +8,23 @@ const edrFinder=(()=>{
   const initials=s=>String(s).replace(/[가-힣]/g,ch=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((ch.charCodeAt(0)-44032)/588)]);
   const clean=s=>String(s).normalize('NFC').replace(/\s/g,'').toLowerCase();
   const host=()=>document.getElementById('edr-menu');
+  // The shell freezes its viewport while typing. Track only the open editor above a soft keyboard.
+  function fit(){
+    const v=window.visualViewport;
+    if(!v)return;
+    const focused=document.activeElement, keyboard=v.height<innerHeight*.8&&Math.abs(v.scale-1)<.01;
+    for(const el of document.querySelectorAll('#edr-menu.ef-panel,.edr-fw>.edr-pp')){
+      const h=keyboard?v.height:innerHeight;
+      el.style.setProperty('--edr-view',Math.round(h/uiZ())+'px');
+      el.style.setProperty('--edr-gap',Math.max(0,Math.round((innerHeight-h-(keyboard?v.offsetTop:0))/uiZ()))+'px');
+      el.classList.toggle('edr-keyboard',keyboard&&edrFlPhone());
+      if(keyboard&&el.contains(focused)&&focused.matches('input,select,textarea'))focused.scrollIntoView({block:'nearest'});
+    }
+  }
+  if(typeof window!=='undefined'&&window.visualViewport){
+    window.visualViewport.addEventListener('resize',fit);
+    window.visualViewport.addEventListener('scroll',fit);
+  }
   function sync(changed){
     if(changed){ recent=[]; pinned=false; }
     let b=document.getElementById('edr-pin');
@@ -28,10 +45,10 @@ const edrFinder=(()=>{
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!moved&&Math.hypot(dx,dy)<6)return;
       moved=true;
-      const x=clamp(drag.left+dx,4,innerWidth-b.offsetWidth-4);
-      const y=clamp(drag.top+dy,4,innerHeight-b.offsetHeight-4);
-      b.style.left='clamp(4px,'+100*x/innerWidth+'vw,calc(100vw - '+(b.offsetWidth+4)+'px))';
-      b.style.top='clamp(4px,'+100*y/innerHeight+'dvh,calc(100dvh - '+(b.offsetHeight+4)+'px))';
+      const z=uiZ(), x=clamp((drag.left+dx)/z,4,innerWidth/z-b.offsetWidth-4);
+      const y=clamp((drag.top+dy)/z,4,innerHeight/z-b.offsetHeight-4);
+      b.style.left='clamp(4px,'+100*x/innerWidth+'vw,calc(100vw / var(--z,1) - '+(b.offsetWidth+4)+'px))';
+      b.style.top='clamp(4px,'+100*y/innerHeight+'dvh,calc(100dvh / var(--z,1) - '+(b.offsetHeight+4)+'px))';
       b.style.right=b.style.bottom='auto';
     };
     b.onlostpointercapture=()=>{ drag=null; };
@@ -106,7 +123,7 @@ const edrFinder=(()=>{
       <button class="btn" data-a="efTools" title="숨은 값 보기 · 일괄 편집 · 편집 기록">도구</button>
       <button class="btn" data-a="efPin" aria-pressed="${pinned}" title="다른 화면에서도 편집 버튼을 표시합니다. 끌어서 옮길 수 있습니다.">${pinned?'고정 해제':'버튼 고정'}</button>
       <button class="btn" data-a="efClose" aria-label="닫기">×</button></header>
-      <div class="ef-query"><input type="search" aria-label="편집 대상 검색" placeholder="이름, 초성, 포지션, #ID" value="${esc(F.q)}">
+      <div class="ef-query"><input type="search" aria-label="편집 대상 검색" placeholder="이름·초성·포지션·#ID" value="${esc(F.q)}">
       <select aria-label="소속 구단"><option value="">모든 구단</option>${G.teams.map(t=>`<option value="${t.id}">${t.id===G.user?'우리 · ':''}${esc(tfull(t))}</option>`).join('')}<option value="fa">소속 없음</option></select></div>
       <nav class="subtabs" aria-label="대상 유형">${Object.entries(kinds).map(([k,l])=>`<button data-a="efKind" data-v="${k}" class="${k===F.kind?'on':''}" aria-pressed="${k===F.kind}">${l}</button>`).join('')}</nav>
       <div class="ef-list"></div><footer class="ef-pages"></footer>`;
@@ -129,7 +146,7 @@ const edrFinder=(()=>{
     };
     results(F);
     const focus=edrFlPhone()?el.querySelector('[data-a="efClose"]'):input;
-    focus.focus({preventScroll:true});
+    focus.focus({preventScroll:true}); fit();
   }
   function preview(tid,k){
     const pend={};
@@ -213,5 +230,5 @@ const edrFinder=(()=>{
       e.preventDefault(); e.stopPropagation(); if(state())close(); else open();
     }
   },true);
-  return {sync,draw,controls};
+  return {sync,draw,controls,fit};
 })();

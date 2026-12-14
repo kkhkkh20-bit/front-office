@@ -1,9 +1,6 @@
-/* ===== FM-style in-game editor (owner 12-12) =====
-   1) The top-bar pencil (72f A.edrLock) drops a context menu right under it: this screen's editor first (player / club / league / staff),
-      then 우리 구단, 숨은 값 보기, 선수단 한꺼번에 고치기 (table · Excel · patch file), 편집 기록. First use in a save shows the confirm (G.cfg.edrAck).
-   2) Player popup (editor view 'pp'): one modal. Left: photo, name, age, position, true overall/potential (live). Center: every rating with a
-      slider and a number. Right tabs: 성격·멘탈 / 몸·부상 / 특성 / 계약 / 기본 정보. Presets + undo on top, one 적용 below. 390px: tabs only.
-   Edits are a pending set (S.pp) applied through edtApply (same checks as the table and the Excel import). */
+/* The pencil opens a contextual editor or the session finder. Tools keeps the full editor,
+   bulk import, history and hidden-value controls available on any game screen.
+   The player popup stages changes in UI.edrPP, checked through the same edtApply as table edits. */
 /* ---------- pencil dropdown ---------- */
 function edrMenuItems(){ const t=edrLockTarget(), v=t.v, L=[];
   const pid=v.startsWith('pp:')?+v.slice(3):null, p=pid!=null?G.players[pid]:null;
@@ -12,17 +9,26 @@ function edrMenuItems(){ const t=edrLockTarget(), v=t.v, L=[];
   else if(v==='team')L.push(['main','구단 편집','자금·예산·빚·스폰서·모기업·시설·인기·영구결번']);
   else if(v==='identity')L.push(['main','리그·구단 이름 편집','구단 이름·약칭·색']);
   else if(v==='staff')L.push(['main','스태프 편집','감독·코치·스카우트 능력·나이·연봉·계약']);
+  const target=UI.edrPP?G.players[UI.edrPP.id]:p;
+  if(target&&(target.team!=null||isFree(target)))L.push(['tbl:'+target.id,`${target.name} 표에서 편집`,'같은 구단 선수와 비교하고 여러 칸을 한꺼번에 수정합니다.']);
   if(v!=='team')L.push([`team:${shownT}`,`${tnick(shownT)} 구단 편집`,'자금·예산·빚·스폰서·모기업·시설·인기·영구결번']);
   L.push(['home','선수단 한꺼번에 고치기','표 · 엑셀 · 패치 파일']);
   L.push(['log','편집 기록','이 저장에서 고친 내용']);
   return L; }
 function edrMenuHtml(){ const ack=!!(G.cfg&&G.cfg.edrAck);
-  if(!ack)return `<div class="edr-dd-ack"><b>에디터를 사용하기 전에</b><p>대상을 찾거나 살펴보는 것은 안전합니다.</p><p>능력·계약·재정 등을 바꾸거나 숨은 값 보기를 켜면 이 저장으로 <b>래더와 프런트컵에 참가할 수 없습니다.</b> 값을 되돌려도 편집 표시는 남습니다.</p><div class="row"><button class="btn primary" data-a="edrMenuAck">확인하고 열기</button><button class="btn" data-a="edrMenuClose">닫기</button></div></div>`;
+  if(!ack)return `<div class="edr-dd-ack"><b>에디터를 사용하기 전에</b>
+    <p>검색하거나 살펴보는 것만으로는 편집 표시가 붙지 않습니다.</p>
+    <p>능력·계약·재정 등을 바꾸거나 숨은 값 보기를 켜면 이 저장으로 <b>래더와 프런트컵에 참가할 수 없습니다.</b></p>
+    <p>되돌려도 편집 표시는 남습니다. 게임을 다시 불러오기 전까지 최근 편집을 최대 ${EDR_UNDO_MAX}건 되돌릴 수 있습니다. 원본은 아래에서 백업하세요.</p>
+    <div class="row"><button class="btn primary" data-a="edrMenuAck">확인하고 열기</button><button class="btn" data-a="edrMenuClose">닫기</button></div>
+    <button class="btn block edr-backup" data-a="edrBackup">현재 저장 파일 백업</button><div role="status" data-edr-backup></div></div>`;
   const rev=edrRevealOn(), ask=UI.edrMenu&&UI.edrMenu.rev;
   const items=edrMenuItems().map(([v,l,d])=>`<button role="menuitem" class="edr-dd-i" data-a="edrMenuPick" data-v="${esc(v)}"><b>${esc(l)}</b><span>${esc(d)}</span></button>`).join('');
   const revH=ask&&!rev?`<div class="edr-dd-ask"><p>숨은 값 보기를 켜면 이 저장에 편집 표시가 붙습니다(꺼도 남습니다).</p><div class="row"><button class="btn primary" data-a="edrMenuRev" data-v="on">켜기</button><button class="btn" data-a="edrMenuRev" data-v="no">취소</button></div></div>`
     :`<button role="menuitemcheckbox" aria-checked="${rev}" class="edr-dd-i" data-a="edrMenuRev" data-v="${rev?'off':'ask'}"><b>숨은 값 보기 <span class="pill${rev?' good':''}">${rev?'켜짐':'꺼짐'}</span></b><span>실제 능력·잠재력·성격·부상 체질·특성을 모든 화면에 보여 줍니다</span></button>`;
-  return `<div class="edr-dd-h">에디터</div>${A.edrFind?`<button role="menuitem" class="edr-dd-i" data-a="edrFind"><b>편집 대상 찾기 · Shift+F2</b><span>선수 · 구단 · 스태프 검색 및 편집 버튼 고정</span></button>`:''}${items}${revH}`; }
+  return `<div class="edr-dd-h">에디터</div>${A.edrFind?`<button role="menuitem" class="edr-dd-i" data-a="edrFind"><b>편집 대상 찾기 · Shift+F2</b><span>선수 · 구단 · 스태프 검색 및 편집 버튼 고정</span></button>`:''}${items}${revH}
+    <button role="menuitem" class="edr-dd-i" data-a="edrBackup"><b>현재 저장 파일 백업</b><span>적용한 내용까지 파일로 받습니다. 불러오기에서 가져올 수 있습니다.</span></button>
+    <div role="status" data-edr-backup></div>`; }
 function edrMenuAnchor(){ const L=[...document.querySelectorAll('.fmtop .edr-lock, .edr-lock-m, .edr-lock')].filter(b=>{ const r=b.getBoundingClientRect(); return r.width&&r.height; }); return L[0]||null; }
 function edrMenuDraw(){ if(typeof document==='undefined')return; let el=document.getElementById('edr-menu');
   if(!UI.edrMenu||edrLockWhy()){ if(el)el.remove(); UI.edrMenu=null; return; }
@@ -30,18 +36,18 @@ function edrMenuDraw(){ if(typeof document==='undefined')return; let el=document
   const finder=UI.edrMenu.finder&&edrAcked()?UI.edrMenu.finder:null;
   el.classList.toggle('ef-panel',!!finder);
   if(finder)return edrFinder.draw(el,finder);
-  el.setAttribute('role','menu'); el.setAttribute('aria-label','에디터 메뉴');
-  el.innerHTML=edrMenuHtml(); const b=edrMenuAnchor(), W=innerWidth, w=Math.min(320,W-16);
+  el.setAttribute('role',edrAcked()?'menu':'dialog'); el.setAttribute('aria-label','에디터 메뉴');
+  el.innerHTML=edrMenuHtml(); const b=edrMenuAnchor(), z=uiZ(), W=innerWidth/z, H=innerHeight/z, w=Math.min(320,W-16);
   el.style.width=w+'px';
-  if(b){ const r=b.getBoundingClientRect(); el.style.top=Math.round(Math.min(r.bottom+4,Math.max(8,innerHeight-420)))+'px'; el.style.left=Math.round(clamp(r.right-w,8,W-w-8))+'px'; }
+  if(b){ const r=b.getBoundingClientRect(); el.style.top=Math.round(Math.min(r.bottom/z+4,Math.max(8,H-420)))+'px'; el.style.left=Math.round(clamp(r.right/z-w,8,W-w-8))+'px'; }
   else { el.style.top='64px'; el.style.left=Math.round((W-w)/2)+'px'; }
-  el.style.maxHeight=Math.max(200,innerHeight-parseInt(el.style.top)-12)+'px';
+  el.style.maxHeight=Math.max(100,H-parseInt(el.style.top)-12)+'px';
   const f=el.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
 if(typeof document!=='undefined'){
   document.addEventListener('pointerdown',e=>{ if(!UI.edrMenu)return; if(e.target.closest('#edr-menu,.edr-lock,.edr-lock-m'))return; UI.edrMenu=null; edrMenuDraw(); },true);
   document.addEventListener('keydown',e=>{ if(UI.edrMenu&&e.key==='Escape'){ e.stopImmediatePropagation(); UI.edrMenu=null; edrMenuDraw(); const b=edrMenuAnchor(); if(b)b.focus(); } },true);
   addEventListener('resize',()=>{ if(UI.edrMenu&&!UI.edrMenu.finder)edrMenuDraw(); }); }
-/* ---------- player popup: centered modal over the dimmed player sheet (FM "Edit Player Attribute Details" look) ---------- */
+/* ---------- player window ---------- */
 const PP_TABS=[['basic','기본'],['abil','능력'],['det','세부'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
 const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),
   pers:p=>['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:p=>['injNow','injDays','injClear','inj','fat'],
@@ -100,19 +106,23 @@ function ppHtml(){ const P=UI.edrPP, p=P&&G.players[P.id]; if(!p)return ''; if(P
     <nav class="subtabs pp-tabs" aria-label="항목">${PP_TABS.filter(([k])=>k!==(p.isP?'pos':'pit')).map(([k,l])=>`<button data-a="ppTab" data-v="${k}" class="${tab===k?'on':''}"${tab===k?' aria-current="page"':''}>${l}</button>`).join('')}</nav>
     ${Object.entries(EDT_LISTS).map(([k,a])=>`<datalist id="edt-l-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('')}
     <div class="pp-body">${body}</div>
-    ${P.msg?`<div class="pp-msg${P.bad?' bad':''}">${esc(P.msg)}</div>`:''}${D.length?`<ul class="pp-err">${D.map(d=>`<li>${esc(d.label)}: ${esc(P.cell[d.id+'|'+d.k]||d.err)}</li>`).join('')}</ul>`:''}
+    ${P.msg?`<div class="pp-msg${P.bad?' bad':''}" role="status">${esc(P.msg)}</div>`:''}${D.length?`<ul class="pp-err">${D.map(d=>`<li>${esc(d.label)}: ${esc(P.cell[d.id+'|'+d.k]||d.err)}</li>`).join('')}</ul>`:''}
     <div class="pp-hint"><span id="pp-hint" aria-live="polite">${esc(P.hint||'칸을 누르면 그 값이 게임에 주는 영향이 여기 나옵니다.')}</span>
       <button class="btn" data-a="ppReview"${c?'':' hidden'}>변경 보기</button></div>
     <footer class="pp-f"><button class="btn" data-a="ppRevert"${c||last?'':' disabled'}>${c?'바꾼 칸 되돌리기':last?'되돌리기: '+esc(last.label):'되돌리기'}</button><span class="pp-sp"></span><button class="btn" data-a="ppClose">닫기</button><button class="btn primary" data-a="ppApply" id="pp-apply"${c?'':' disabled'}>적용${c?`(${c}칸)`:''}</button></footer></div></div>`; }
 function ppDraw(focusKey){ if(typeof document==='undefined')return; let el=document.getElementById('edr-pp');
   if(!UI.edrPP){ if(el)el.remove(); return; } if(!el){ el=document.createElement('div'); el.id='edr-pp'; document.body.appendChild(el); }
-  const a=document.activeElement, k=focusKey||(a&&el.contains(a)&&a.dataset&&a.dataset.tc); const sc=el.querySelector('.pp-body'), y=sc&&UI.edrPP&&sc.dataset.tab===(UI.edrPP.tab||'basic')?sc.scrollTop:0; el.innerHTML=ppHtml(); { const b=el.querySelector('.pp-body'); if(b){ b.dataset.tab=UI.edrPP.tab||'basic'; b.scrollTop=y; } } if(typeof edrFlPlace==='function')edrFlPlace(el); /* 12-13 floating window (72k) */
+  const a=document.activeElement, k=focusKey||(a&&el.contains(a)&&a.dataset&&a.dataset.tc); const sc=el.querySelector('.pp-body'), y=sc&&UI.edrPP&&sc.dataset.tab===(UI.edrPP.tab||'basic')?sc.scrollTop:0; el.innerHTML=ppHtml(); { const b=el.querySelector('.pp-body'); if(b){ b.dataset.tab=UI.edrPP.review?'review':UI.edrPP.tab||'basic'; b.scrollTop=y; } } if(typeof edrFlPlace==='function')edrFlPlace(el); /* 12-13 floating window (72k) */
+  const tabs=el.querySelector('.pp-tabs'), current=tabs?.querySelector('.on');
+  if(current&&tabs.scrollWidth>tabs.clientWidth)tabs.scrollLeft=current.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-current.offsetWidth)/2;
   const f=k&&el.querySelector(`[data-tc="${CSS.escape(k)}"]`)||el.querySelector('.pp-tabs .on,[data-a=ppReviewCancel]'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
 function ppTyped(el){ const P=UI.edrPP; if(!P)return; const [id,k]=el.dataset.tc.split('|'), p=G.players[+id]; if(!p)return;
+  if(P.msg){ P.msg=''; P.bad=false; document.querySelector('#edr-pp .pp-msg')?.remove(); }
   edtSet(P.pend,+id,k,el.type==='checkbox'?(el.checked?'1':''):el.value); delete P.cell[el.dataset.tc];
   const has=!!(P.pend[+id]&&Object.hasOwn(P.pend[+id],k)), e=has?edtErr(p,k,P.pend[+id][k]):'', box=el.type==='checkbox'?el.parentElement:el;
   box.classList.toggle('chg',has); box.classList.toggle('bad',!!e); if(e){ el.title=e; el.setAttribute('aria-invalid','true'); } else { el.removeAttribute('title'); el.removeAttribute('aria-invalid'); }
-  const row=el.closest('.pp-row'); if(row)row.classList.toggle('chg',has); const hint=document.getElementById('pp-hint'); if(hint)hint.textContent=e||row&&row.dataset.hint||'';
+  const row=el.closest('.pp-row'); if(row)row.classList.toggle('chg',has);
+  if(!e&&!edtDiff(P.pend).some(d=>d.err||P.cell[d.id+'|'+d.k]))document.querySelector('#edr-pp .pp-err')?.remove(); const hint=document.getElementById('pp-hint'); if(hint)hint.textContent=e||row&&row.dataset.hint||'';
   ppLive(); }
 function ppLive(){ const P=UI.edrPP; if(!P)return; const n=ppNums(P); for(const [i,k] of [['pp-ovr','ovr'],['pp-pot','pot'],['pp-ovr2','ovr'],['pp-pot2','pot'],['pp-men','men'],['pp-con','con']]){ const el=document.getElementById(i); if(el)el.textContent=n[k]; }
   const c=edtCount(P.pend)+ppArsN(P), b=document.getElementById('pp-apply'); if(b){ b.disabled=!c; b.textContent=c?`적용(${c}칸)`:'적용'; }
@@ -132,11 +142,23 @@ if(typeof document!=='undefined'){
 Object.assign(A,{
   edrMenuClose(){ UI.edrMenu=null; edrMenuDraw(); },
   edrMenuOpen(){ if(edrLockWhy())return; UI.edrMenu=UI.edrMenu?null:{at:Date.now()}; edrMenuDraw(); },
+  async edrBackup(){
+    const el=document.querySelector('#edr-menu [data-a="edrBackup"]');
+    if(!el||el.disabled||!G||UI.title||edrLockWhy())return;
+    const status=document.querySelector('#edr-menu [data-edr-backup]'), game=G;
+    el.disabled=true; status.textContent='저장 파일을 준비하고 있습니다.';
+    let message='저장 파일을 만들지 못했습니다. 설정에서 저장 상태를 확인하세요.';
+    try{ await A.expFile(); message=UI.impMsg||message; }
+    catch(e){ /* Leave consent and all editor drafts untouched if export fails. */ }
+    if(!el.isConnected||G!==game)return;
+    el.disabled=false; status.textContent=message;
+  },
   edrMenuAck(){
     if(!UI.edrMenu||edrLockWhy())return;
-    const ref=UI.edrMenu.ref;
+    const {ref,roster}=UI.edrMenu;
     G.cfg=G.cfg||{}; G.cfg.edrAck=true; save();
-    if(ref){ A.edrMenuClose(); edrEntOpen(ref); } else edrMenuDraw();
+    if(roster){ A.edrMenuClose(); A.edrRosTog(); }
+    else if(ref){ A.edrMenuClose(); edrEntOpen(ref); } else edrMenuDraw();
   },
   efTools(){ if(UI.edrMenu&&!edrLockWhy()){ UI.edrMenu={at:Date.now()}; edrMenuDraw(); } },
   edrMenuPick(v){ v=String(v); if(v.startsWith('team:')){ const tid=+v.slice(5); A.edrMenuGo('team'); if(UI.edr){ UI.edr.tid=G.teams[tid]?tid:G.user; renderSheet(); } return; } A.edrMenuGo(v==='main'?'main':v); },
@@ -169,7 +191,7 @@ Object.assign(A,{
     if(!error){ edtSet(P.pend,p.id,'sty',value); delete P.cell[p.id+'|sty']; }
     P.msg=error||''; P.bad=!!error; P.hint=PLAY_STYLE[k].d||''; ppDraw(); },
   ppRevert(){ const P=UI.edrPP; if(!P)return; if(edtCount(P.pend)||P.arsChg){ P.pend={}; P.cell={}; P.ars=null; P.arsChg=false; P.msg='바꾼 칸을 모두 되돌렸습니다.'; P.bad=false; ppDraw(); return; }
-    const r=edrUndoLast(); P.msg=r.err||`되돌렸습니다: ${r.label}`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },
+    const r=edrUndoLast(); P.ars=null; P.hint=''; P.msg=r.err||`되돌렸습니다: ${r.label}`; P.bad=!!r.err; if(!r.err){ save(); render(); try{ renderSheet(); }catch(e){} } ppDraw(); },
   ppPreset(k){
     const P=UI.edrPP; if(!P||!Object.hasOwn(EDR_PRESETS,k))return;
     if(edtCount(P.pend)||P.arsChg){ P.msg='입력한 값을 먼저 적용하거나 되돌려 주세요.'; P.bad=true; ppDraw(); return; }

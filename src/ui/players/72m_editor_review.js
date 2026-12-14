@@ -24,8 +24,14 @@ function ppReviewRows(P,p,preset){
   const rows=edtDiff(P.pend);
   if(P.arsChg){
     const before=edrArsenalOf(p), after=ppArsReal(P,p);
-    const summary=a=>[a.velo+'km/h','직구 '+a.fbU+'%',...a.list.map(x=>`${x.k} ${dv(x.q+(a===before?p.r.stf:ppDraftStf(P,p)))}점 · ${x.u}%`)].join(' / ');
-    rows.push({k:'arsenal',label:'구종',from:summary(before),to:summary(after),err:edrArsenalErr(p,after)});
+    const err=edrArsenalErr(p,after);
+    const summary=(a,stf,normalized)=>{
+      const ratios=[a.fbU,...a.list.map(x=>x.u)];
+      const use=normalized?edrArsNorm(ratios):ratios;
+      return [Math.round(a.velo)+'km/h','직구 '+use[0]+'%',...a.list.map((x,i)=>`${x.k} ${dv(x.q+stf)}점 · ${use[i+1]}%`)].join(' / ');
+    };
+    rows.push({k:'arsenal',label:'구종',from:summary(before,p.r.stf,false),
+      to:err?'입력 확인':summary(after,ppDraftStf(P,p),true),err});
   }
   return rows;
 }
@@ -44,11 +50,14 @@ function ppReviewHtml(P,p){
   const {rows,preset}=P.review, title=preset?EDR_PRESETS[preset]:'변경 확인';
   const notice=G.edited?'이 저장에는 이미 편집 표시가 있습니다.':
     '능력·계약 등을 적용하면 래더와 프런트컵에 참가할 수 없습니다. 되돌려도 편집 표시는 남습니다.';
-  const special=rows.some(d=>d.k==='team')?'소속을 바꾸면 등록과 라인업도 재정리됩니다.':'';
+  const special=[
+    rows.some(d=>d.k==='team')?'소속이 바뀌면 등록과 라인업도 재정리됩니다.':'',
+    rows.some(d=>d.k==='clrStats')?'선수 기록을 지웁니다. 먼저 파일을 백업해 두세요.':''
+  ].filter(Boolean).join(' ');
   return `<div class="edr-ppw edr-fw"><div class="edr-pp pp-review" role="dialog" aria-modal="false" aria-label="${esc(p.name)} 변경 확인" data-stop="1">
     <header class="pp-h" data-drag="1"><div><div class="eyebrow">적용 전 미리보기</div><h2 class="sec">${esc(p.name)} · ${esc(title)}</h2></div><button type="button" class="x" data-a="ppReviewCancel" aria-label="돌아가기">×</button></header>
-    <div class="pp-body">${rows.map(d=>`<div class="pp-row"><span><b>${esc(d.label)}</b>
-      <span class="pp-g">${esc(d.from||'없음')}</span> → <strong>${esc(d.to||'빈칸')}</strong>
+    <div class="pp-body">${rows.map(d=>`<div class="pp-row${d.err?' pp-invalid':''}"><span><b>${esc(d.label)}</b>
+      <span class="pp-g">${esc(d.from===''||d.from==null?'없음':d.from)}</span> → <strong>${esc(d.to===''||d.to==null?'빈칸':d.to)}</strong>
       ${d.err?`<span class="bad">${esc(d.err)}</span>`:''}</span>
       ${preset?'':`<button class="btn" data-a="ppReviewDrop" data-v="${esc(d.k)}" aria-label="${esc(d.label)} 변경 제외">제외</button>`}</div>`).join('')}</div>
     <div class="pp-msg">${special} ${notice}</div>
@@ -99,5 +108,107 @@ Object.assign(A,{
     P.review=null; P.msg=r.err||`${EDR_PRESETS[preset]} 설정을 적용했습니다.`; P.bad=!!r.err;
     if(!r.err){ P.ars=null; edrFlAfter(); }
     ppDraw();
+  }
+});
+
+/* Club and staff fields live in their form until Apply. Keep that DOM in place while
+   reviewing, including the text of invalid inputs and the user's scroll position. */
+function flFormChanges(){
+  return [...document.querySelectorAll('#edr-fl .edr-fl-body :is([data-o],[data-patch-field])')]
+    .filter(el=>el.value!==(el.dataset.o??el.defaultValue));
+}
+function flFormControls(){
+  const review=flQ('[data-a="flReview"]'), apply=flQ('[data-a="flApply"]');
+  if(!review||!apply)return;
+  const fields=flFormChanges(), n=fields.length;
+  const reviewing=!!flQ('.fl-review');
+  review.hidden=!n;
+  review.textContent=reviewing?'돌아가기':'변경 보기';
+  apply.textContent=n?`적용(${n}칸)`:'적용';
+  apply.disabled=!n;
+  const undo=flQ('.pp-f :is([data-a="flUndo"],[data-a="flReset"])');
+  if(undo){
+    const last=edrStack()[0];
+    undo.disabled=!n&&!last;
+    undo.dataset.a=n?'flReset':'flUndo';
+    undo.textContent=n?'입력 취소':last?'되돌리기: '+last.label:'되돌리기';
+    undo.title=undo.textContent;
+  }
+}
+function flPrepareForm(el){
+  const bar=el.querySelector('.edr-bar');
+  if(!bar)return;
+  for(const sel of bar.querySelectorAll('select'))sel.setAttribute('aria-label',sel.dataset.edr==='flStaff'?'편집할 스태프':'편집할 구단');
+  const headings=[...el.querySelectorAll('.edr-fl-body h3.edr-h')];
+  if(headings.length){
+    const jump=document.createElement('select');
+    jump.setAttribute('aria-label','구단 항목으로 이동');
+    jump.add(new Option('항목 바로가기',''));
+    for(const [i,h] of headings.entries()){
+      const text=h.firstChild.textContent.trim();
+      jump.add(new Option(text==='돈'?'자금·예산':text,String(i)));
+    }
+    jump.onchange=()=>{
+      if(jump.value==='')return;
+      const heading=headings[+jump.value], body=bar.closest('.pp-body');
+      const diff=heading.getBoundingClientRect().top-bar.getBoundingClientRect().bottom;
+      body.scrollTop+=diff/uiZ()-8;
+      jump.value='';
+    };
+    bar.classList.add('fl-jump'); bar.appendChild(jump);
+  }
+  const body=el.querySelector('.edr-fl-body');
+  const mark=e=>{
+    if(!e.target.matches('[data-o],[data-patch-field]'))return;
+    flQ('.pp-msg')?.remove();
+    if(UI.edrFl)UI.edrFl.msg='';
+    e.target.classList.toggle('chg',e.target.value!==(e.target.dataset.o??e.target.defaultValue));
+    flFormControls();
+  };
+  body.oninput=body.onchange=mark;
+  flFormControls();
+}
+function flInputReview(){
+  const body=flQ('.edr-fl-body'), fields=flFormChanges();
+  if(!body||!fields.length)return;
+  const review=document.createElement('div');
+  review.className='pp-body pp-review fl-review';
+  const rows=fields.map((el,i)=>{
+    const k=el.dataset.edr, unit=['cash','pay','sign','ops','debt'].includes(k)?'백만 원':'';
+    const title=el.closest('label')?.firstChild.textContent.trim()||k;
+    const show=v=>{
+      const text=el.options?[...el.options].find(o=>o.value===v)?.textContent:v;
+      if(!text)return '빈칸';
+      return unit&&Number.isFinite(+text)?Number(text).toLocaleString('ko-KR')+unit:text;
+    };
+    return `<div class="pp-row"><span><b>${esc(title)}</b><span class="pp-g">${esc(show(el.dataset.o??el.defaultValue))}</span> → <strong>${esc(show(el.value))}</strong></span>
+      <button class="btn" data-a="flDrop" data-v="${i}" aria-label="${esc(title)} 변경 제외">제외</button></div>`;
+  });
+  review.innerHTML=`<h3 class="edr-h">적용 전 입력값 확인</h3>${rows.join('')}<p class="pp-g">능력·계약·재정 등을 변경하면 편집 표시가 남습니다. 허용 범위를 벗어난 값은 적용 시 조정되거나 거절됩니다.</p>`;
+  body.after(review); body.hidden=true;
+  flFormControls(); edrFlPlace(body.closest('.edr-fw'));
+}
+Object.assign(A,{
+  flReview(){
+    if(!UI.edrFl||UI.edrFl.batch||edrLockWhy())return;
+    const review=flQ('.fl-review');
+    if(!review){ flInputReview(); return; }
+    review.remove();
+    const body=flQ('.edr-fl-body');
+    body.hidden=false; flFormControls(); edrFlPlace(body.closest('.edr-fw'));
+  },
+  flDrop(v){
+    if(!flQ('.fl-review'))return;
+    const el=flFormChanges()[+v]; if(!el)return;
+    el.value=el.dataset.o??el.defaultValue; el.classList.remove('chg');
+    A.flReview(); if(flFormChanges().length)flInputReview();
+  },
+  flReset(){
+    if(!UI.edrFl||UI.edrFl.batch||edrLockWhy())return;
+    for(const el of flFormChanges()){
+      el.value=el.dataset.o??el.defaultValue; el.classList.remove('chg');
+    }
+    if(flQ('.fl-review'))A.flReview();
+    flQ('.pp-msg')?.remove(); flFormControls();
   }
 });
