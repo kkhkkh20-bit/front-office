@@ -144,11 +144,44 @@ const edrFinder=(()=>{
     return opts.map(([v,l])=>`<option value="${esc(String(v))}">${esc(l)}</option>`).join('');
   }
   function mark(r){
-    if(r.avatar)return avImg(r.avatar);
+    if(r.avatar)return `<span class="ef-mark">${esc(String(r.name||'?').slice(0,1))}</span>`;
     if(!r.world)return badge(r.team,28);
     const [kind,id,c]=String(r.team).split(':');
     const crest=kind==='oc'?ovBadge(id,+c,28):kind==='hs'?schBadge(id,28):'';
     return crest||`<span class="ef-mark">${esc(r.kind==='c'?r.name.slice(0,2):r.school?'고교':r.foreign?'용병':'해외')}</span>`;
+  }
+  // A cold portrait may need a canvas crop. Keep name matching, scrolling and
+  // keyboard navigation independent of photo work. Only paint the current list.
+  function portraits(box,rows){
+    const pending=new Map();
+    rows.forEach((r,i)=>{
+      if(r.avatar)pending.set(box.children[i].querySelector('.ef-portrait'),r.avatar);
+    });
+    let busy=false;
+    function schedule(){
+      if(busy||!pending.size)return;
+      busy=true;
+      if(window.requestIdleCallback)window.requestIdleCallback(draw,{timeout:150});
+      else requestAnimationFrame(draw);
+    }
+    function draw(){
+      busy=false;
+      if(!box.isConnected||box.onscroll!==schedule)return;
+      const bounds=box.getBoundingClientRect();
+      const visible=[...pending.keys()].filter(slot=>{
+        const b=slot.getBoundingClientRect();
+        return b.height&&b.top<bounds.bottom&&b.bottom>bounds.top;
+      });
+      const start=performance.now();
+      for(const slot of visible){
+        slot.innerHTML=avImg(pending.get(slot));
+        pending.delete(slot);
+        if(performance.now()-start>6){ schedule(); break; }
+      }
+      if(!pending.size)box.onscroll=null;
+    }
+    box.onscroll=pending.size?schedule:null;
+    schedule();
   }
   function resultButton(r){
     const avatar=mark(r);
@@ -177,10 +210,12 @@ const edrFinder=(()=>{
     const box=host().querySelector('.ef-list');
     const visible=hits.slice(start,start+page);
     if(box.childElementCount)box.scrollTop=0;
-    if(!visible.length||box.childElementCount!==visible.length||visible.some((r,i)=>box.children[i].dataset.v!==r.ref))
+    if(!visible.length||box.childElementCount!==visible.length||visible.some((r,i)=>box.children[i].dataset.v!==r.ref)){
       box.innerHTML=visible.map(resultButton).join('')||
       `<p>${F.kind==='recent'&&!recent.length?'검색에서 연 대상이 여기에 표시됩니다.':'조건에 맞는 대상이 없습니다.'}</p>
       <button type="button" class="btn" data-a="efReset">전체 목록 보기</button>`;
+      portraits(box,visible);
+    }
     host().querySelector('.ef-pages').innerHTML=`<span role="status">${hits.length?start+1:0}–${Math.min(start+page,hits.length)}${deferred.has(F)?'':' / '+hits.length}</span>
       <button class="btn" data-a="efPage" data-v="-1" ${start?'':'disabled'}>이전</button><button class="btn" data-a="efPage" data-v="1" ${start+page<hits.length?'':'disabled'}>다음</button>`;
   }
@@ -221,6 +256,7 @@ const edrFinder=(()=>{
   }
   function place(el){
     if(!el)return;
+    el.querySelector('.ef-list')?.onscroll?.();
     el.style.left=el.style.top='';
     if(!edrFlPhone()&&UI.edrFlPos&&(UI.edrPP||UI.edrFl)){
       el.style.left=clamp(UI.edrFlPos.x,8,Math.max(8,innerWidth/uiZ()-el.offsetWidth-8))+'px';

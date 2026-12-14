@@ -55,7 +55,7 @@ function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small mut
   const ct=edrCtView(p);
   const mvWhy=edrMoveWhy(p,p.team==null?G.user:null)||'';
   const mv=`<div class="edr-mv row">${edrSel('to',p.team==null?'fa':p.team,[['fa','소속 없음(자유계약)'],...G.teams.map(t=>[t.id,tfull(t)])])}<button class="btn small" data-a="edrMove" data-v="${p.id}">소속 옮기기</button></div>${p.foreign||p.prospect?`<p class="small muted">${esc(mvWhy)}</p>`:''}`;
-  return `<div class="edr-p"><div class="edr-who">${avImg(p)}<div><b>${esc(p.name)}</b><span class="small muted">${esc(p.team!=null?tfull(p.team):'소속 없음')} · ${esc(posLabel(p))} · OVR ${dv(ovr(p))}</span></div></div>
+  return `<div class="edr-p"><div class="edr-who"><span class="edr-photo"></span><div><b>${esc(p.name)}</b><span class="small muted">${esc(p.team!=null?tfull(p.team):'소속 없음')} · ${esc(posLabel(p))} · OVR ${dv(ovr(p))}</span></div></div>
     <div class="edr-grid2"><label>이름<input data-edr="name" maxlength="${typeof COSM_NAME_MAX!=='undefined'?COSM_NAME_MAX:12}" value="${esc(p.name)}" data-o="${esc(p.name)}" autocomplete="off"></label><label>나이<input data-edr="age" inputmode="numeric" value="${p.age}" data-o="${p.age}" autocomplete="off"></label>${p.foreign?`<label>국적<input data-edr="nat" maxlength="12" value="${esc(p.nat||'')}" data-o="${esc(p.nat||'')}" autocomplete="off"></label>`:p.prospect?'':`<label>출신 학교<input data-edr="school" maxlength="20" value="${esc(p.school||'')}" data-o="${esc(p.school||'')}" placeholder="예: 별마루고" autocomplete="off"></label><label>학력<select data-edr="edu" data-o="${p.college?'대졸':'고졸'}">${['고졸','대졸'].map(v=>`<option${(p.college?'대졸':'고졸')===v?' selected':''}>${v}</option>`).join('')}</select></label>`}
     <label>던지는 손${edrSel('th',p.th,EDR_TH.map(x=>[x,x]))}</label>${p.isP?'':`<label>치는 손${edrSel('bt',p.bt,EDR_BT.map(x=>[x,x]))}</label><label>주 포지션${edrSel('pos',p.pos,EDR_POS.map(k=>[k,POSK[k]||k]))}</label>`}
     <label>사기<input data-edr="mor" inputmode="numeric" value="${Math.round(p.mor??50)}" data-o="${Math.round(p.mor??50)}" autocomplete="off"></label></div>
@@ -112,17 +112,24 @@ function edrRenderSheet(el){
   const S=UI.edr, html=edrSheet();
   if(!['p','team','grid'].includes(S.v)){ el.innerHTML=html; return; }
   const key=[S.v,S.tid,S.id,S.g].join(':'), msg=edrMsgH(S), base=msg?html.replace(msg,''):html;
-  const old=EDR_FORMS.get(el.firstElementChild);
+  let old=EDR_FORMS.get(el.firstElementChild);
   if(old&&old.game===G&&old.state===S&&old.key===key&&old.base===base){
     if(old.msg!==msg){
       el.querySelector('.edr-msg')?.remove();
       if(msg)el.querySelector('.edr-body')?.insertAdjacentHTML('beforebegin',msg);
       old.msg=msg;
     }
-    return;
+  }else{
+    el.innerHTML=html;
+    old={game:G,state:S,key,msg,base};
+    EDR_FORMS.set(el.firstElementChild,old);
   }
-  el.innerHTML=html;
-  EDR_FORMS.set(el.firstElementChild,{game:G,state:S,key,msg,base});
+  // A late portrait replaces its placeholder without invalidating a native input.
+  const slot=S.v==='p'&&el.querySelector('.edr-who .edr-photo');
+  if(slot){
+    const face=avImg(G.players[S.id]);
+    if(old.face!==face){ slot.innerHTML=face; old.face=face; }
+  }
 }
 const edrQ=s=>document.querySelector('#sheet '+s);
 /* changed value of [data-edr=k] or undefined */

@@ -75,6 +75,26 @@ async function check(page,width,url){
   assert.deepEqual(immediate,[true,true,'c:'+tid]);
   await page.waitForFunction(()=>document.querySelector('.ef-pages [role="status"]')?.textContent.includes('/'));
   assert.equal(await page.locator('.ef-list button').first().getAttribute('data-v'),'c:'+tid);
+  // The photo for an old query must never replace the result of a later keystroke.
+  const syncWork=await page.evaluate(({id,q})=>{
+    const input=document.querySelector('.ef-query input'),original=avImg;
+    let calls=0;
+    try{
+      avImg=(...args)=>{ calls++; return original(...args); };
+      for(const key of [q,id]){
+        input.value='#'+key; input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      return calls;
+    }finally{ avImg=original; }
+  },{id,q});
+  assert.equal(syncWork,0,'Rendering the filtered names must not wait for player photos');
+  const chosen=btn('efPick','p:'+id);
+  await chosen.locator('.ef-portrait .av').waitFor();
+  assert.equal(await chosen.locator('.ef-person b').innerText(),data.name);
+  await query().fill('');
+  const last=page.locator('.ef-list button').last();
+  await last.scrollIntoViewIfNeeded();
+  await last.locator('.ef-portrait .av').waitFor();
   await go('efClose');
   await topic('s');
   await page.locator('.ef-list button').first().click();

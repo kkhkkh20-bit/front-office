@@ -37,7 +37,17 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.evaluate(id=>A.edrOpen('p:'+id),ids.f); await page.locator('.edr-p [data-edr="rsy"]').waitFor(); await shot('foreign'); await fit('foreign');
    assert.ok(await page.locator('.edr-p [data-edr="fEnd"]').count()===1,'foreign last-season select missing');
    const years=page.locator('.edr-p [data-edr="rsy"]'),salary=page.locator('.edr-p [data-edr="sal"]');
-   await years.fill('4'); await page.evaluate(()=>render());
+   await years.fill('4');
+   // Force the asynchronous placeholder -> portrait transition during a native edit.
+   const refreshed=await page.evaluate(id=>{
+     const draw=avImg, input=document.querySelector('.edr-p [data-edr="rsy"]');
+     try{
+       avImg=(o,big)=>o?.id===id?'<span class="av" data-test-portrait="ready"></span>':draw(o,big);
+       render();
+       return [input.isConnected,!!document.querySelector('.edr-who [data-test-portrait="ready"]')];
+     }finally{ avImg=draw; renderSheet(); }
+   },ids.f);
+   assert.deepEqual(refreshed,[true,true],'A portrait refresh must update the photo and retain the input');
    assert.equal(await years.inputValue(),'4','A background render discarded the re-sign years');
    await salary.fill('틀림'); await page.locator('[data-a="edrApply"]').click();
    assert.match(await page.locator('.edr-msg').innerText(),/숫자/);
