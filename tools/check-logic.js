@@ -28409,11 +28409,33 @@ T('[공별 검증 12-14] 부분 저장을 두 번 복구해도 기존 지표를 
   row[15]={v:1,simulated:1,pitches:seq};
   const P={},B={};pitchStatsPA(P,p.id,seq,'OUT',0);batPitchPA(B,b.id,seq);
   const RS={pitchStats:JSON.parse(JSON.stringify(P)),batPitch:JSON.parse(JSON.stringify(B)),pbp:[row]};
-  const r=RS.pitchStats[p.id],calls=__rngCalls(); delete r.zwhiffs;delete r.types.직구.zone;delete r.types.커브.chases;delete RS.batPitch[b.id].inplay;
+  const r=RS.pitchStats[p.id],calls=__rngCalls(); delete r.zwhiffs;delete r.types.직구.zone;delete r.types.커브.chases;
+  // old→new: foulOuts follows inplay. The legacy record lacks both fields.
+  // Keep the byte comparison for it and separately test gaps in any order.
+  delete RS.batPitch[b.id].inplay;delete RS.batPitch[b.id].foulOuts;
   ok(pitchResumeFix(RS)&&!pitchResumeFix(RS),'부분 복구가 반복됨');
   for(const k of PITCH_ROW_K)ok(r[k]===P[p.id][k],'투수 복구 중복 '+k);
   for(const name in r.types)for(const k of PITCH_TYPE_K)ok(r.types[name][k]===P[p.id].types[name][k],'구종 복구 중복 '+name+k);
   ok(JSON.stringify(RS.batPitch)===JSON.stringify(B),'기존 타자 줄 중복');
+  const keys=['n','swings','whiffs','outside','chases','called','zone','zswings','zwhiffs','fouls','inplay','foulOuts'];
+  for(const caught of [false,true]){
+    const play=JSON.parse(JSON.stringify(row)), deliveries=play[15].pitches;
+    if(caught)deliveries[1].foulOut=true;
+    const expected={};batPitchPA(expected,b.id,deliveries);
+    const full=expected[b.id], fields=Object.keys(full);
+    ok(keys.every(k=>fields.includes(k))&&full.foulOuts===+caught&&full.inplay===1,'파울 포구 원본');
+    for(let mask=1;mask<2**keys.length;mask++){
+      const part={...full};
+      for(let j=0;j<keys.length;j++)if(mask&(1<<j))delete part[keys[j]];
+      const snap={batPitch:{[b.id]:part},pbp:[play]};
+      ok(pitchResumeFix(snap),'누락 타자 항목 복구 '+mask);
+      const restored=snap.batPitch[b.id];
+      ok(Object.keys(snap.batPitch).length===1&&fields.length===Object.keys(restored).length&&
+        fields.every(k=>Object.hasOwn(restored,k)&&restored[k]===full[k]),'기존 타자 줄과 값이 다름 '+mask);
+      const once=JSON.stringify(snap);
+      ok(!pitchResumeFix(snap)&&JSON.stringify(snap)===once,'두 번째 복원에서 저장을 변경 '+mask);
+    }
+  }
   const replay=JSON.parse(JSON.stringify(row));delete replay[15].simulated;
   const blank={pbp:[replay]},missing={pbp:[row,replay]};
   ok(!pitchResumeFix(blank)&&!blank.pitchStats&&!blank.batPitch,'중계 재구성 공으로 빈 집계를 만듦');
