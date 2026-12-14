@@ -395,10 +395,10 @@ function rosterTable(groups,pit,context){
   const ctx=context||{}, pub=!!ctx.public, season=pub?ctx.season:UI.rsea, allowed=new Set(rcolAll(pit).map(x=>x[0]));
   const rs=UI.rs||{},all=rcolAll(pit);
   const selected=pub?(ctx.keys||rcolFull(pit)).filter(k=>allowed.has(k)&&!['mor','cond','fat','arm','org'].includes(k)):ctx.rate?RATE_KEYS[pit?'pit':'bat'].filter(k=>allowed.has(k)):rcolKeys(pit);
-  // Keep every saved column configuration intact. On the phone's default
+  // Keep every saved column configuration intact. On the phone's
   // list stack age and position under the name, number under role.
   const mobile=!pub&&!fmOn();
-  const overview=!pub&&!ctx.rate&&rcolPhone()&&!rcolLoad()[pit?'pit':'bat']?.length;
+  const overview=!pub&&!ctx.rate&&rcolPhone();
   const keys=[...selected,'traits'];
   const cells=overview?keys.filter(k=>k!=='pos'&&k!=='age'):keys;
   if(!keys.includes('pos'))keys.splice(Math.min(keys.indexOf('fut')+1||2,keys.length-1),0,'pos');
@@ -408,7 +408,7 @@ function rosterTable(groups,pit,context){
   const al=k=>RT_LEFT.has(k)?'rta-l':'rta-c', th=(k,l)=>`<th data-a="${pub?'publicRosterSort':'rsort'}" data-v="${k}" class="sortable ${al(k)} rtc-${k}${sk?.k===k?' on':''}"${sk?.k===k?` aria-sort="${sk.dir<0?'descending':'ascending'}"`:''}>${l}${!overview&&sk?.k===k?(sk.dir<0?' ▼':' ▲'):''}</th>`;
   const sortKey=(key,text)=>`<button type="button" data-a="rsort" data-v="${key}" class="rt-key${sk?.k===key?' on':''}" aria-label="${lab(key)} 정렬${sk?.k===key?(sk.dir<0?' · 내림차순':' · 오름차순'):''}">${text}</button>`;
   const idHead=overview?`<th class="rtc-slot">${sortKey('no','구분 #')}</th>
-    <th class="rtc-name"><span class="rt-sorts">${sortKey('name','선수')}${sortKey('pos',pit?'역할':'포지션')}${sortKey('age','나이')}</span></th>`:
+    <th class="rtc-name"><span class="rt-sorts">${sortKey('name','선수')}${keys.includes('pos')?sortKey('pos',pit?'역할':'포지션'):''}${keys.includes('age')?sortKey('age','나이'):''}</span></th>`:
     `<th class="rtc-slot">구분</th>${th('name','선수')}${th('no','#')}`;
   const head=`<tr>${idHead}<th class="rta-c rtc-st" title="부상·출장 정지는 남은 일수를 표시합니다. 상태에 마우스를 올리면 세부 정보를 볼 수 있습니다.">상태</th>${cells.map(k=>['traits','ct','org'].includes(k)?`<th class="${al(k)} rtc-${k}">${lab(k)}</th>`:th(k,lab(k))).join('')}</tr>`;
   const row=({p,pos,g},index)=>{
@@ -424,7 +424,8 @@ function rosterTable(groups,pit,context){
       default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k,season,pub),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
     const picking=ctx.pair&&mine&&!pub, picked=picking&&ctx.pair.ids.includes(p.id);
     const name=`<span class="rt-player-name" title="${esc(p.name)}">${esc(p.name)}</span>`;
-    const identity=overview?`<span class="rt-bio">${name}<span class="rt-info"><span>${rosterPosition(p,pos)}</span> <span>${p.age}세</span></span></span>`:name;
+    const bio=overview?[keys.includes('pos')?rosterPosition(p,pos):'',keys.includes('age')?p.age+'세':''].filter(Boolean).map(v=>`<span>${v}</span>`).join(' '):'';
+    const identity=overview?`<span class="rt-bio">${name}${bio?`<span class="rt-info">${bio}</span>`:''}</span>`:name;
     return `<tr class="click${split?' rt-break':''}${fut?' fut':''}${picked?' rpair-on':''}" data-rowtap tabindex="0" role="button" data-a="${picking?'rPairPick':'player'}"${picking?` aria-pressed="${picked}"`:''} data-v="${p.id}">${rosterSlot(p,g,pos,overview?jn:null)}<td class="rta-l rtc-name"><span class="pn">${pub?clubProfileAvatar(p):avImg(p)}${identity}</span></td>${overview?'':`<td class="rta-c rtc-no num">${jn??''}</td>`}<td class="rta-c rtc-st">${rstCell(p,pub,mobile&&UI.rscope==='all'&&g==='2군')}</td>${cells.map(td).join('')}</tr>`; };
   const cfg=pub?(ctx.controls?`<div class="row between rcol-toolbar"><span></span>${ctx.controls}</div>`:''):ctx.rate?`<div class="row between rcp-bar"><span></span></div><p class="small muted rt-rate-leg">종합은 지금 실력, 세부는 ${pit?'구위·제구·체력':'컨택·파워·선구·주력·수비·체력'}. 색 <b class="rc" style="--c:${rcol(35)}">부족</b> <b class="rc" style="--c:${rcol(50)}">보통</b> <b class="rc" style="--c:${rcol(60)}">좋음</b> <b class="rc" style="--c:${rcol(70)}">뛰어남</b> · 기록 칸은 시즌 필터를 따릅니다</p>`:`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<span class="row rcp-r">${rcolPhone()?rcolControl(pit?'pit':'bat',rcolAll(pit),rcolDef(pit)):`<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button>`}</span></div>${!rcolPhone()&&UI.rcolOpen?rcolPanel(pit):''}`;
   const allR=[],sections=[];
