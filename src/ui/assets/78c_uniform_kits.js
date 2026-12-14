@@ -32,7 +32,7 @@ function kitAustralian(c){
   if(!club||!KIT_AU[c]||!Number.isInteger(c))return null;
   const [code,cap,accent,home,pattern]=KIT_AU[c],key=lg+':'+c,name=club.split(' ').pop();
   const mark=clubVectorArt({nick:name,logo:{code}},key,'mini',{cap,accent,pattern});
-  return {key,name,cap,accent,home,pattern,mark,away:kitRoad(home,cap,accent)};
+  return {key,name,cap,accent,home,pattern,mark,stitch:{letters:code},away:kitRoad(home,cap,accent)};
 }
 function kitOverseas(lg,c){
   lg=ovlKey(lg);
@@ -55,12 +55,14 @@ function kitDomestic(id){
   // The profile badge also switches to clubVectorArt on palette edits.
   // A cap-only colour edit can keep the native home photograph.
   const vector=!!(edited||logo.c1||logo.c2);
-  const alternate=!!(edited||logo.c2||edit.homeColor||edit.awayColor);
-  const custom=!!(alternate||logo.c1||upload);
+  const custom=!!(vector||edit.homeColor||edit.awayColor||upload);
+  const stock=tpBase(t)||e?.pal;
+  const shirtEdit=!!(kitAway(id)?edit.awayColor:edit.homeColor||logo.c2&&accent.toLowerCase()!==stock?.[1]?.toLowerCase());
   // A player-edited name or symbol must not leave the old club's letter on the cap.
-  const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s);
+  const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s),stitch=kitStitchSpec(t,id);
+  const version=JSON.stringify([upload?clubLogoTok(upload):badge?.n,stitch,vector&&[tnick(t),logo.emb,logo.c3],shirtEdit]);
   return {key:id,name:t?tnick(t):e.key,cap,accent,home,away,jacket:kitColor(edit.homeColor,cap),pattern:clubUniformPattern(id),
-    mark,custom,alternate,upload:!!upload,version:upload?clubLogoTok(upload):vector?[tnick(t),logo.code,logo.emb,logo.c3].join('|'):badge?.n||''};
+    mark,custom,shirtEdit,stitch,version,upload:!!upload};
 }
 function kitEditedMark(t,id){
   const emb=t.logo?.emb;
@@ -117,11 +119,11 @@ function kitMark(kit){
   if(kit.upload)return clubLogoMark(kit.key);
   return faceImg('kit:'+JSON.stringify([kit.key,kit.version,kit.cap,kit.accent]),kit.mark);
 }
-// A drawn avatar is itself an SVG image. Embed a tiny copy of the same
-// decoded crest so it also works when the site serves the badge separately.
+// The drawn avatar is an SVG image. Embed the same cap glyph so it also
+// works when the site serves the badge separately.
 function kitDrawnCrest(kit){
   if(!kit?.mark||typeof document==='undefined')return '';
-  const im=kitMark(kit);
+  const im=kitEmbroidery(kit,kit.upload&&kitMark(kit));
   if(!im?.ok)return '';
   if(im.drawnCrest!=null)return im.drawnCrest;
   const c=document.createElement('canvas');c.width=c.height=56;
@@ -135,6 +137,8 @@ function kitDrawnCrest(kit){
    relative badge URL when the split site extracts the original WebPs. */
 function kitCapArt(kit,size){
   const p=kit.cap,a=kit.accent,peak=kit.pattern%3===1&&Math.abs(cLum(p)-cLum(a))>.22?a:p;
+  const im=kit.mark&&kitEmbroidery(kit,kit.upload&&kitMark(kit));
+  const src=im?.toDataURL?(im.capURL??=im.toDataURL()):im?.src;
   return `<svg class="kit-cap" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
     <ellipse cx="49" cy="79" rx="43" ry="4" fill="#0a101d" opacity=".24"/>
     <path fill="${p}" stroke="#0e192b" d="M14 61Q12 20 51 18Q86 19 89 54L87 66Q46 57 14 61"/>
@@ -147,7 +151,7 @@ function kitCapArt(kit,size){
     <path fill="${peak}" stroke="#101b2d" d="M14 57Q59 50 84 65Q64 79 38 79Q14 78 6 72Q3 68 14 57Z"/>
     <path fill="none" stroke="#fff" stroke-opacity=".34" d="M9 70Q31 82 57 74L79 65M15 58Q50 54 76 63"/>
     <path fill="none" stroke="#101826" stroke-opacity=".38" stroke-dasharray="1.6 1.2" d="M10 68Q35 80 75 64M11 66Q30 76 69 63"/>
-    ${kit.mark?`<image href="${esc(kit.mark)}" x="32" y="28" width="24" height="24" preserveAspectRatio="xMidYMid meet"/>`:''}</svg>`;
+    ${src?`<image href="${esc(src)}" x="32" y="27" width="25" height="25" preserveAspectRatio="xMidYMid meet"/>`:''}</svg>`;
 }
 function kitRow(kit,size=104){
   if(!kit)return '';

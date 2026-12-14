@@ -43,8 +43,14 @@ function kitPhotoSheets(a,b,kit){
   if((a.s==='p'||coach)&&!p27){
     // The first 100 home/road sets have native road photos at list size.
     const road=away&&a.v==='a'&&!b&&FACE6.away?.[tid];
-    const edited=coach?kit.custom:kit.alternate||kit.custom&&KIT_CENTRED_CAPS[tid]?.includes(c);
-    if((native||road)&&!edited&&a.t===tid)return faceSheets(a,b);
+    // Names and cap marks do not require a lower-resolution substitute
+    // pose. Keep the measured exceptions and custom jersey colours.
+    const edited=coach?kit.custom:kit.shirtEdit||kit.custom&&KIT_CENTRED_CAPS[tid]?.includes(c);
+    if((native||road)&&!edited&&a.t===tid){
+      const L=faceSheets(a,b);
+      if(kit.custom)capTag(a,b,L,kit);
+      return L;
+    }
     const set=coach?'staff':c<100?'v6c':c<160?'v13':c<260?'v18A':'v18B';
     const L=faceSheets({s:a.s,t:TEAM_DEF.length,c},b),mark=kitMark(kit);
     for(const x of L){
@@ -78,6 +84,7 @@ function kitPhotoCanvas(im,n,cell,photo){
   if(photo.world)return kitWorldCanvas(im,n,cell,photo);
   if(photo.fit)return kitCoachCanvas(im,n,cell,photo);
   const kit=photo.uniform;
+  if(photo.mark?.ok)photo={...photo,mark:kitEmbroidery(kit,photo.mark)};
   let c,g,d;
   if(photo.school){
     c=paintSchoolPortrait(im,n,{...photo,unchanged:false,school:{v:JSON.stringify([kit.cap,kit.home])}});
@@ -87,12 +94,12 @@ function kitPhotoCanvas(im,n,cell,photo){
     const rgb=photoRGB(kit.cap),mark=photo.mark?.ok?markPixels(photo.mark):null;
     if(photo.am){
       const anchor=FACE21.photo.anchors[photo.id];
-      if(anchor)amPhotoPaint(d.data,n,rgb,anchor,mark,128,128);
+      if(anchor)amPhotoPaint(d.data,n,rgb,anchor,mark,128,128,kit);
     }else{
       const family=photo.p27,id=photo.id;
       const anchor=family?PORTRAITS27[family].anchors[id]:FOREIGN_CAP_MASK_DATA.a[id];
       const mask=family?portrait27CapMask(family,id,n):null;
-      if(anchor)foreignPhotoPaint(d.data,n,rgb,anchor,mark,128,128,family?180:id,mask);
+      if(anchor)foreignPhotoPaint(d.data,n,rgb,anchor,mark,128,128,family?180:id,mask,kit);
     }
   }
   kitJersey(d.data,n,photo);
@@ -110,14 +117,13 @@ function kitGridCell(im,n,cell,cols){
 }
 function kitWorldCanvas(im,n,cell,photo){
   const c=kitGridCell(im,n,cell,photo.grid||4),g=c.getContext('2d');
-  const d=g.getImageData(0,0,n,n),data=d.data,mask=new Float32Array(n*n);
-  for(let y=0;y<n*.38;y++)for(let x=0;x<n;x++){
-    const k=y*n+x,i=k*4;
-    mask[k]=clamp((data[i+2]-Math.max(data[i],data[i+1])-8)/22,0,1);
+  const d=g.getImageData(0,0,n,n),data=d.data,mask=kitStudioMask(data,n);
+  const mark=photo.mark?.ok?markPixels(kitEmbroidery(photo.uniform,photo.mark)):null;
+  if(!kitStudioCap(data,n,mask,photo.uniform,mark)){
+    const anchor=photo.grid?[0,0,384,146,163,29,58]:[0,0,384,146,164,12,56];
+    foreignPhotoPaint(data,n,photoRGB(photo.uniform.cap),anchor,null,0,0,180,mask);
+    amPhotoCrest(data,n,anchor,mark,128,128,mask);
   }
-  const mark=photo.mark?.ok?markPixels(photo.mark):null;
-  const anchor=photo.grid?[0,0,384,146,163,29,58]:[0,0,384,146,164,12,56];
-  foreignPhotoPaint(data,n,photoRGB(photo.uniform.cap),anchor,mark,128,128,180,mask);
   kitJersey(data,n,photo);
   g.putImageData(d,0,0);
   return c;
@@ -126,52 +132,31 @@ function kitWorldCanvas(im,n,cell,photo){
    below the chin. Preserve skin, shadows, the neck opening and the dark
    background. Coordinates are fractions of the uncropped photo. */
 function kitJersey(data,n,photo){
-  const kit=kitClothView(photo.uniform),raglan=!!photo.expansion,shoulder=photo.world ? .7 : .58;
-  const base=kitAway(kit.key)?kit.away:kit.home;
-  const p=kit.cap,a=kit.accent,k=kit.pattern;
-  const trim=Math.abs(cLum(p)-cLum(base))>.26?p:Math.abs(cLum(a)-cLum(base))>.26?a:cLum(base)>.5?'#14223c':'#eef1f6';
-  const body=photoRGB(base),ink=photoRGB(trim),edge=photoRGB(a);
+  const raglan=!!photo.expansion,shoulder=photo.world ? .7 : .58;
+  const y0=Math.ceil(n*.585),mask=new Float32Array(n*n);
   // FACE21 and expansion sets have brighter grey walls than the other
   // portraits. The raglan shirt front also stops short of the sheet edges.
   const grey=raglan||photo.am;
   const low=grey?174:148,fade=grey?26:40,inset=raglan?Math.ceil(n/64):0;
   // A white beard can be as bright as a jersey. On neutral studio shots
   // follow fabric upwards from the shoulders, allowing diagonal edges.
-  // Reuse two scanlines instead of building a mask for the entire photo.
-  const stride=n+2,cloth=photo.world?new Uint8Array(stride*2):null;
-  for(let y=n-1;y>=Math.ceil(n*.585);y--){
+  for(let y=n-1;y>=y0;y--){
     const v=y/n;
-    const row=(y&1)*stride,below=stride-row;
-    if(cloth)cloth.fill(0,row,row+stride);
+    const next=(y+1)*n;
     for(let x=inset;x<n-inset;x++){
-      if(cloth&&y<n-2&&!cloth[below+x]&&!cloth[below+x+1]&&!cloth[below+x+2])continue;
+      if(photo.world&&y<n-2&&!mask[next+x]&&!(x&&mask[next+x-1])&&!(x+1<n&&mask[next+x+1]))continue;
       const i=(y*n+x)*4,r=data[i],g=data[i+1],b=data[i+2],u=Math.abs((x+.5)/n-.5);
       const level=(r+g+b)/3,spread=Math.max(r,g,b)-Math.min(r,g,b);
-      if(level<low||spread>=46||r>b+15||v<shoulder+Math.max(0,.128-u)*.84)continue;
-      const alpha=clamp((level-low)/fade,0,1)*clamp((46-spread)/22,0,1)*clamp((v-.585)/.03,0,1);
-      if(!alpha)continue;
-      if(cloth)cloth[row+x+1]=1;
-      const seam=u-(.22+.46*(v-.66)),rib=Math.abs(seam);
-      const stripe=Math.abs((u+(v-.7)*u*.14)*16-Math.round((u+(v-.7)*u*.14)*16));
-      const pins=(k===0||k===3||k===7)?clamp((.085-stripe)*10,0,.58):0;
-      let panel=0,accent=0;
-      if(!raglan){
-        if(k===1||k===3)panel=clamp(seam*n+.5,0,1);
-        if(k===2||k===6)panel=clamp((.03-rib)*n,0,1);
-        if(k===4)panel=v<.84||v>.856&&v<.868?1:0;
-        if(k===5)panel=v<.88-u*.37?1:0;
-        if(k===7)panel=clamp((.043-Math.abs(u-.23-.11*(v-.7)))*n,0,1);
-        if(k===1||k===3||k===6)accent=clamp((.007-rib)*n,0,1);
-      }
-      const amount=Math.max(pins,panel);
-      const shade=Math.pow(level/225,1.45);
-      for(let j=0;j<3;j++){
-        const rgb=(body[j]*(1-amount)+ink[j]*amount)*(1-accent)+edge[j]*accent;
-        const dyed=rgb*Math.min(1,shade)+(255-rgb)*clamp((shade-1)*.51,0,.48);
-        data[i+j]+=alpha*(dyed-data[i+j]);
-      }
+      const cool=!grey&&b>=r&&b>=g&&v>=.7,limit=cool?68:46;
+      // Only feather a shoulder pixel into a bright piece of fabric
+      // directly below it. A grey studio background can be equally cool.
+      const floor=cool&&photo.world&&u>.245&&mask[next+x]>.65?52:low;
+      if(level<floor||spread>=limit||r>b+25||v<shoulder+Math.max(0,.128-u)*.84)continue;
+      const alpha=clamp((level-floor)/fade,0,1)*clamp((limit-spread)/22,0,1)*clamp((v-.585)/.03,0,1)*clamp((25-r+b)/15,0,1);
+      mask[y*n+x]=alpha;
     }
   }
+  kitTailor(data,n,photo,mask,y0);
 }
 
 /* Coach25, coach27 and the field-coach section of staff10 were shot
@@ -261,7 +246,7 @@ function kitCoachCap(photo){
   const kit=photo.uniform,n=photo.cap.naturalWidth,key=kit.cap+'-'+n;
   if(KIT_CAP_LAYERS.has(key))return KIT_CAP_LAYERS.get(key);
   const {c,g,d}=capCell(photo.cap,n,0),mask=portrait27CapMask('pro',3,n);
-  foreignPhotoPaint(d.data,n,photoRGB(kit.cap),PORTRAITS27.pro.anchors[3],null,0,0,180,mask);
+  foreignPhotoPaint(d.data,n,photoRGB(kit.cap),PORTRAITS27.pro.anchors[3],null,0,0,180,mask,kit);
   for(let i=0;i<mask.length;i++)d.data[i*4+3]=255*mask[i];
   g.putImageData(d,0,0);
   if(KIT_CAP_LAYERS.size>=24)KIT_CAP_LAYERS.delete(KIT_CAP_LAYERS.keys().next().value);
@@ -342,7 +327,7 @@ function kitCoachCanvas(im,n,cell,photo){
     const top=brim-width*.46,s=cap.width/128;
     g.drawImage(cap,40*s,14*s,49*s,38*s,cx-width*.5,top,width,width*.74);
     g.shadowColor='transparent';
-    if(photo.mark?.ok)drawContain(g,photo.mark,cx-width*.113,top+width*.12,width*.226,width*.226);
+    if(photo.mark?.ok)drawContain(g,kitEmbroidery(photo.uniform,photo.mark),cx-width*.127,top+width*.10,width*.254,width*.254);
   }
   return c;
 }

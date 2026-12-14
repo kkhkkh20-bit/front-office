@@ -35,6 +35,16 @@ The five saved variation bits affect nose width, eye height, eye spacing, lip po
 
 The older navy school and international sets have a blue-grey backdrop. `portraitNavyMask` measures the backdrop and selects cloth connected to the crown. `amPhotoCrest` filters each mark by pixel coverage and alpha. The uniform check exercises thin strokes, fractional placement, transparent margins and a bright cap against this backdrop.
 
+## Cap embroidery and jerseys
+
+[Compare studio players against finished club photographs](../cafe/2026-12-15-portraits-978.png) or [follow the same player through a club edit](../cafe/2026-12-15-portraits-978-edit.png). The 44 px insets use the list render. The larger images use the profile render.
+
+`78j_portrait_fabric.js` draws a short mark on the front panel of the photographed cap. Keep the complete badge in `kit.mark` for club screens and chest patches. `kitStitchSpec` resolves stock symbols, editor symbols, short codes and name initials. Expansion clubs can use the city and nickname. School caps use the school initial and overseas clubs use city letters. `kitSingleThread` preserves simple uploaded glyphs. It uses colour variance and horizontal runs, so individual artwork near the thresholds may need visual review. Neither operation writes a logo or a new property to the save.
+
+For a new neutral sheet, measure the crown and visor with `kitCapProfile`. Keep any reviewed per-player mark anchor. Apply light and texture inside the existing cap matte. The source supplies the face, hair, brim and shadows. This is a static portrait with material shading. Keep the finished home photographs for the native players when only names or cap graphics change. Continue using the checked alternate poses for clipped crowns.
+
+`kitJersey` selects the light cloth. On the dark studio sets, keep the bottom-up connection to the shoulders to protect white beards. `kitNeckline` follows both sides of the opening and `kitTailor` puts the collar and sleeves relative to that opening. College, legacy foreign and expansion photos with sewn trim keep their existing piping. Only the first 180 foreign source indices have that piping. Check both dark sleeves against the background and white shirts at actual list size.
+
 ## Yellow fabric
 
 [Compare six portraits before and after the colour change](../cafe/2026-12-15-cap-colors.png). Both renders use the same face, team colours and badge. The first pair uses a sample crest.
