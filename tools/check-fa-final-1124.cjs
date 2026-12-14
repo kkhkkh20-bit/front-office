@@ -1,6 +1,8 @@
 /* Real final-market reports, calendar guards and contractual choices. */
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),path=require('node:path'),os=require('node:os');
 const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');const built=build({write:false});
+const {startSiteServer}=require('./lib/site-server.cjs');
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 const results=new Function('assert',built.engine+String.raw`
 DEMO.on=false;withRng(407396,()=>{buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});G.tut={done:true,step:99};G.medSet=true;G.day=KD(11,20);G.rolled=G.year;G.last={y:G.year,order:[]};for(const t of G.teams)t.cash=100000;legTrack();const saved=JSON.stringify(G),tests=[],fixtures={};
 const reset=()=>{G=JSON.parse(saved);worldReset();};const pure=f=>{const old=FO_RNG;FO_RNG=()=>{throw Error('read consumed shared RNG');};try{return f();}finally{FO_RNG=old;}};
@@ -48,7 +50,7 @@ async function openRoom(page,f){
     closeSheets();A.faOpen(String(f.id));
   },f);
 }
-async function visibleReply(page,panel){
+async function visibleReply(panel){
   // Check the actual hit target after scrolling the negotiation room. Playwright
   // would otherwise scroll the button back into view before clicking it.
   const ok=await panel.evaluate(async box=>{
@@ -68,15 +70,29 @@ async function visibleReply(page,panel){
   assert.ok(ok,'final actions remain reachable while the terms scroll');
 }
 async function browser(){
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fa-final-')),file=path.join(dir,'index.html');
-  fs.writeFileSync(file,built.html);
-  const server=await startHtmlServer(file),browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+  const split=process.env.FA_FINAL_SITE;
+  const dir=split?null:fs.mkdtempSync(path.join(os.tmpdir(),'fa-final-'));
+  let server,browser;
   try{
+    if(split)server=await startSiteServer(path.resolve(split));
+    else{
+      const file=path.join(dir,'index.html');
+      fs.writeFileSync(file,built.html);
+      server=await startHtmlServer(file);
+    }
+    browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
     for(const [width,height] of [[1366,900],[390,844],[320,568],[568,320]]){
       const context=await browser.newContext({viewport:{width,height},isMobile:width<700,hasTouch:width<700}),page=await context.newPage(),errors=[];
-      page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
-      await page.route('https://**/*',r=>r.abort());await page.goto(server.url);
-      await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length);
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.route('https://**/*',r=>r.abort());
+      // The standalone build loads all assets in one document. Give startup its own budget.
+      page.setDefaultTimeout(90000);
+      if(split)await openSiteGame(page,server.url);
+      else{
+        await page.goto(server.url);
+        await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length);
+      }
+      page.setDefaultTimeout(10000);
       const {pending,counter,ll}=results.fixtures;
       await openRoom(page,pending);
       const panel=await finalPanel(page,pending.id);
@@ -90,7 +106,7 @@ async function browser(){
       assert.match(text,/추가 입찰 1/);assert.match(text,/경쟁 구단도 다시 제안/);
       const prices=await page.evaluate(id=>G.fa.mk[id].final.bids.map(b=>tshort(b.tid)+' '+b.years+'년 연 '+money(b.annual)),counter.id);
       assert.ok(prices.length&&prices.every(price=>text.includes(price)),'visible club, term and annual salary from the counter-report');
-      if(height>700)await visibleReply(page,raised);
+      if(height>700)await visibleReply(raised);
       assert.equal(await page.evaluate(()=>G.players[+UI.faSel].team),null);
       await raised.locator('[data-a=faFinalDrop]').click();assert.equal(await page.evaluate(()=>faDecisionBlock()),'');
       assert.equal(await page.evaluate(()=>G.players[+UI.faSel].team),null);
@@ -124,6 +140,6 @@ async function browser(){
       assert.deepEqual(errors,[]);results.tests.push({name:'native final reply '+width,pass:true});
       console.log('PASS browser '+width);await context.close();
     }
-  }finally{await browser.close();await server.close();fs.rmSync(dir,{recursive:true,force:true});}
+  }finally{await browser?.close();await server?.close();if(dir)fs.rmSync(dir,{recursive:true,force:true});}
 }
 (async()=>{if(process.argv.includes('--world')){const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),run=source=>new Function('hash',source+String.raw`;DEMO.on=false;let calls=0;const random=FrontOfficeCore.createSeededRandom(4071124);FO_RNG=()=>{calls++;return random();};buildWorld();claimTeam(6);hireMgr(G.mmarket[0].id,3);const s=JSON.parse(JSON.stringify(G));delete s.amBootMs;return {calls,hash:hash(s)};`)(hash);const old=run(fs.readFileSync(process.env.FA_BASELINE||'/dev/shm/front-feedback-1124-evidence/baseline-e477-engine.js','utf8')),now=run(built.engine);assert.deepEqual(now,old);console.log('PASS normal initial world and shared RNG identical '+JSON.stringify(now));}if(!process.argv.includes('--rules-only'))await browser();console.log(JSON.stringify({passed:results.tests.length,total:results.tests.length}));})().catch(e=>{console.error(e.stack);process.exitCode=1;});
