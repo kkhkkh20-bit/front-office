@@ -15,7 +15,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     p(tid,o={}){const template=Object.values(G.players).find(p=>!p.foreign&&p.isP===!!o.isP)||Object.values(G.players).find(p=>!p.foreign),p=JSON.parse(JSON.stringify(template));p.id=G.nextId++;p.name=o.name||'검수후보'+p.id;p.team=tid;p.age=o.age??24;p.foreign=null;p.isP=!!o.isP;p.pos=p.isP?'P':'RF';p.sal=MIN_SAL;p.yrs=1;p.ys=false;p.e1=false;p.hist=[];p.regD={};p.svc=0;p.mil={done:true};p.injOut=0;p.prospect=false;p.pot=o.pot??50;for(const k of ['joinY','draft','capB','ctT','ext','extNext','cyrs','hold','wv','freeSince','freeDay','tryK','tryS','relT','relD','relBan','retMin','newSal','faFrom','ask','frehab'])delete p[k];G.players[p.id]=p;setOvr(p,o.ovr??40);p.pot=o.pot??50;if(tid==null){p.freeSince=G.year;p.freeDay=G.day;}return p;},
     roster(tid,n){for(const p of Object.values(G.players))if(p.team===tid){p.team=null;delete p.freeSince;}const L=[];for(let i=0;i<n;i++)L.push(DCT1057.p(tid,{isP:i%2===0}));worldReset();return L;},
     trial(p){const T=tryInit(G.year);T.ids=[p.id];T.ann=tryAnnD(G.year);T.ran=tryDayD(G.year);T.day=tryDayD(G.year);return T;},
-    view(p,kind='tryout'){if(kind==='free')UI.freeMarket={q:p.name,type:'all',pos:'all',sort:'name',page:0,size:25};A.go('transfer:'+kind);},
+    view(p,kind='tryout'){
+      if(kind==='free'){
+        // Name search was removed. Select the page that contains the candidate.
+        UI.freeMarket={type:'all',pos:'all',sort:'name',page:0,size:25};
+        const d=freeWorkspaceData(),i=d.rows.findIndex(r=>r.p.id===p.id);
+        if(i<0)throw Error('missing free agent '+p.id);
+        UI.freeMarket.page=Math.floor(i/d.f.size);
+      }
+      A.go('transfer:'+kind);
+    },
     state(p){return JSON.stringify([p,G.tryLog,team(G.user).trust,team(G.user).cash,G.spend,G.moves,G.capOwn]);}
    };
   });
@@ -58,8 +67,32 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    const id=await page.evaluate(()=>{const {tid}=DCT1057.fresh();DCT1057.roster(tid,67);const p=DCT1057.p(null,{name:'정상트라이아웃'});p.tryK='indie';DCT1057.trial(p);DCT1057.view(p);return p.id;});await commit('[data-a="trySign"][data-v^="'+id+':0"]');const got=await page.evaluate(id=>({team:G.players[id].team,user:G.user,n:rosterProj(G.user),yrs:G.players[id].yrs,sal:G.players[id].sal,min:MIN_SAL}),id);assert.equal(got.team,got.user);assert.equal(got.n,68);assert.equal(got.yrs,1);assert.equal(got.sal,got.min);await shot('normal-last-tryout-slot');
   });
   await test('normal-future-tryout-after-planned-enlistment',async()=>{
-   const fx=await page.evaluate(()=>{const {tid}=DCT1057.fresh(),L=DCT1057.roster(tid,68),from=G.day+14;L[0].mil={unit:'현역',from,until:from+MIL_DAYS};const p=DCT1057.p(null,{name:'입대예정과미래계약'});p.tryK='indie';DCT1057.trial(p);worldReset();if(rosterN(tid)!==68||rosterProj(tid)!==67)throw Error('planned-enlistment current68/opening67 fixture');DCT1057.view(p,'free');return {id:p.id,year:G.year};});assert.equal(await page.locator('[data-a="signFree"][data-v="'+fx.id+'"]').isDisabled(),true,'current free contract cannot use a slot that only opens later');await shot('current-free-full-future-slot');
-   await page.evaluate(id=>DCT1057.view(G.players[id]),fx.id);const sel='[data-a="trySign"][data-v^="'+fx.id+':0"]';assert.equal(await page.locator(sel).isEnabled(),true,'future tryout contract can use the projected opening slot');await commit(sel);const got=await page.evaluate(id=>({team:G.players[id].team,user:G.user,current:rosterN(G.user),future:rosterProj(G.user),joinY:G.players[id].joinY}),fx.id);assert.deepEqual(got,{team:got.user,user:got.user,current:68,future:68,joinY:fx.year+1});await shot('future-tryout-valid-after-enlistment');
+   // Once a player registers for the tryout, his ordinary free-agent row is hidden.
+   // First prove that a future vacancy cannot be used for an immediate signing.
+   const fx=await page.evaluate(()=>{
+     const {tid}=DCT1057.fresh(),L=DCT1057.roster(tid,68),from=G.day+14;
+     L[0].mil={unit:'현역',from,until:from+MIL_DAYS};
+     const p=DCT1057.p(null,{name:'입대예정과미래계약'});
+     worldReset();
+     if(rosterN(tid)!==68||rosterProj(tid)!==67)throw Error('planned-enlistment current68/opening67 fixture');
+     const full=domesticRosterWhy(tid);
+     if(!full||freeWhy(p,tid)!==full)throw Error('expected only the current roster limit');
+     DCT1057.view(p,'free');
+     return {id:p.id,year:G.year,full};
+   });
+   const immediate=page.locator('[data-a="signFree"][data-v="'+fx.id+'"]');
+   assert.ok(await immediate.isVisible(),'immediate contract shown before tryout registration');
+   assert.equal(await immediate.isDisabled(),true,'current free contract cannot use a slot that only opens later');
+   assert.equal(await immediate.getAttribute('title'),fx.full);
+   await shot('current-free-full-future-slot');
+   await page.evaluate(id=>{
+     const p=G.players[id];
+     p.tryK='indie'; DCT1057.trial(p); worldReset(); render();
+     if(!tryHeld(p)||freeShown().includes(p)||!freeWhy(p,G.user).includes('트라이아웃'))throw Error('free signing still available during tryout');
+   },fx.id);
+   assert.equal(await immediate.count(),0,'registered candidate leaves the regular list');
+   await page.evaluate(id=>DCT1057.view(G.players[id]),fx.id);
+   const sel='[data-a="trySign"][data-v^="'+fx.id+':0"]';assert.equal(await page.locator(sel).isEnabled(),true,'future tryout contract can use the projected opening slot');await commit(sel);const got=await page.evaluate(id=>({team:G.players[id].team,user:G.user,current:rosterN(G.user),future:rosterProj(G.user),joinY:G.players[id].joinY}),fx.id);assert.deepEqual(got,{team:got.user,user:got.user,current:68,future:68,joinY:fx.year+1});await shot('future-tryout-valid-after-enlistment');
   });
   await test('normal-one-opening-slot-free-contract',async()=>{
    const id=await page.evaluate(()=>{const {tid}=DCT1057.fresh();DCT1057.roster(tid,67);const p=DCT1057.p(null,{name:'정상무적계약'});DCT1057.view(p,'free');return p.id;});await commit('[data-a="signFree"][data-v="'+id+'"]');const got=await page.evaluate(id=>({team:G.players[id].team,user:G.user,n:rosterProj(G.user),current:rosterN(G.user),yrs:G.players[id].yrs}),id);assert.equal(got.team,got.user);assert.equal(got.n,68);assert.equal(got.current,68);assert.equal(got.yrs,1);const mail=await page.evaluate(()=>G.mail.find(m=>m.kind==='결재'));assert.match(mail?.subj||'',/결재 완료/);assert.doesNotMatch(mail?.subj||'',/불발/);await shot('normal-last-free-slot');

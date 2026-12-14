@@ -1,7 +1,34 @@
 /* FA list position filter (cafe 12-02): main position, pitchers split into starters and relievers */
 const FA_PP=['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'], FA_PPL={SP:'선발',RP:'불펜',C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자'};
 function faPPok(p){ const k=UI.faPP||'all'; if(k==='all')return true; if(p.isP)return k===(isSPr(p)?'SP':'RP'); return p.pos===k; }
-function faFinalControls(p){const f=faFinalRecord(p.id),ll=G.fa?.mk?.[p.id]?.ll;const liveLL=ll&&ll.tid===G.user&&G.day<=ll.until&&!G.fa.closed&&!G.fa.neg?.[p.id]?.closed;if(!f&&!liveLL)return '';return `<div class="note keep fa-final-decision" role="status"><b>${f?.q.turn?`경쟁 구단 추가 입찰 ${f.q.turn} · 답변 필요`:'FA 최종 답변이 필요합니다'}</b><p class="small keep">조건을 올려 입찰하면 경쟁 구단도 다시 제안할 수 있습니다. 새 보고에 답하기 전에는 날짜와 계약이 넘어가지 않습니다. 현재 조건을 그대로 유지하면 경쟁을 마무리합니다.</p>${f?.q.turn?`<p class="small keep">새 경쟁 조건: ${[...f.q.bids].sort((a,b)=>faScore(p,b)-faScore(p,a)).slice(0,3).map(b=>`${esc(tshort(b.tid))} ${b.years}년 연 ${money(b.annual)}`).join(' · ')}</p>`:''}${f&&G.fa.offers[p.id]?.rej?'<p class="small warn keep">선수가 거절한 조건입니다. 그대로 유지해도 계약이 보장되지는 않습니다.</p>':''}<div class="talk">${f?`<button class="btn small primary" data-a="faFinalKeep" data-v="${p.id}:${f.q.turn||0}">${f.q.bid&&offScore(G.fa.offers[p.id]||{})>offScore(f.q.bid)?'수정 조건으로 입찰':'현재 조건 유지·경쟁 마무리'}</button><button class="btn small" data-a="faFinalDrop" data-v="${p.id}:${f.q.turn||0}">영입 포기</button>`:`<button class="btn small" data-a="faLLDrop" data-v="${p.id}">마지막 제안 거절</button>`}</div></div>`;}
+function faFinalControls(p){
+  const f=faFinalRecord(p.id),ll=G.fa?.mk?.[p.id]?.ll;
+  const showLL=ll&&(ll.tid==null||ll.tid===G.user)&&G.day<=ll.until;
+  if(!f&&!showLL)return '';
+  const why=showLL?agLastLookBlock(p.id):'';
+  const match=showLL?`<button class="btn primary" data-a="faLL" data-v="${p.id}" ${why?'disabled':''}>라스트 룩 맞추기 (${ll.years}년 연 ${money(ll.annual)})</button>`:'';
+  const lastLook=showLL?`${why?`<p class="small bad keep" role="status">${esc(why)}</p>`:''}<div class="row">${match}</div>`:'';
+  if(!f){
+    if(why||ll.tid!==G.user)return lastLook;
+    return `<div class="note keep fa-final-decision" role="status">
+      <b>라스트 룩 · ${dsh(ll.until)}까지 답변 필요</b>
+      <p class="small keep">조건을 맞춰 결재하면 바로 계약합니다. 거절하면 영입을 포기합니다.</p>
+      <div class="talk">${match}<button class="btn small" data-a="faLLDrop" data-v="${p.id}">마지막 제안 거절</button></div>
+    </div>`;
+  }
+  const turn=f.q.turn||0,offer=G.fa.offers?.[p.id];
+  const bids=turn?[...f.q.bids].sort((a,b)=>faScore(p,b)-faScore(p,a)).slice(0,3):[];
+  return `<div class="note keep fa-final-decision" role="status">
+    <b>${turn?`경쟁 구단 추가 입찰 ${turn} · 답변 필요`:'FA 최종 답변이 필요합니다'}</b>
+    ${bids.length?`<p class="small keep">새 경쟁 조건: ${bids.map(b=>`${esc(tshort(b.tid))} ${b.years}년 연 ${money(b.annual)}`).join(' · ')}</p>`:''}
+    <p class="small keep">조건을 올리면 경쟁 구단도 다시 제안할 수 있습니다. 답하기 전에는 날짜와 계약이 넘어가지 않습니다.</p>
+    ${offer?.rej?'<p class="small warn keep">선수가 거절한 조건입니다. 그대로 유지해도 계약이 보장되지는 않습니다.</p>':''}
+    <div class="talk">
+      <button class="btn small primary" data-a="faFinalKeep" data-v="${p.id}:${turn}">${f.q.bid&&offScore(offer||{})>offScore(f.q.bid)?'수정 조건으로 입찰':'현재 조건 유지·경쟁 마무리'}</button>
+      <button class="btn small" data-a="faFinalDrop" data-v="${p.id}:${turn}">영입 포기</button>
+    </div>
+  </div>${lastLook}`;
+}
 /* ---------- FA 센터 ---------- */
 function agAv(ag,expr){ return avImg({persona:'agent',pid:'agt'+ag.id+ag.name,age:agAge(ag),female:!!ag.female,expr:expr||null,name:ag.name}); }
 function agentAv(p,expr){ const ag=agentOf(p); return ag?agAv(ag,expr):avImg(p); } /* 에이전트가 없으면 선수 본인 얼굴 */
@@ -60,12 +87,11 @@ function faRoom(p){ const ag=agNeg(p); const n=G.fa.neg&&G.fa.neg[p.id]; const e
       return `<div class="faap"><span class="eyebrow">${esc(p.name)}이(가) 보는 우리 구단</span>${A.parts.map(([l,v])=>`<span class="pill ${v>0?'good':v<0?'bad':''}">${esc(l)} ${v?`${effWord(v,.1,.04)} ${v>0?'유리':'불리'}`:'보통'}</span>`).join('')}<span class="small ${d>=0?'good':'bad'}">같은 돈이면 다른 구단보다 ${d?`${effWord(d,10,4)} ${d>0?'유리':'불리'}`:'비슷'}</span></div>`; })()}
     <div class="note ${mk&&mk.ll?'warn':''}">${mkTxt}${need?` <span class="small muted">· ${agTier(p)==='star'?'대어':'준척'} FA는 시장을 돌아본 뒤 결정</span>`:''}</div>
     ${ai.length&&!(mk&&mk.done)&&G.day>=G.fa.openDay?faRivalHtml(p,true):''}
-    ${mk&&mk.ll&&(mk.ll.tid==null||mk.ll.tid===G.user)&&G.day<=mk.ll.until?(()=>{ const why=agLastLookBlock(p.id); return `${why?`<p class="small bad keep" role="status">${esc(why)}</p>`:''}<div class="row"><button class="btn primary" data-a="faLL" data-v="${p.id}" ${why?'disabled':''}>라스트 룩 맞추기 (${mk.ll.years}년 연 ${money(mk.ll.annual)})</button></div>`; })():''}
     ${G.fa.pitch&&G.fa.pitch[p.id]&&G.day<=G.fa.pitch[p.id].until?`<div class="row"><button class="btn primary" data-a="agPitchOk" data-v="${p.id}">우선 제안 수락 (${G.fa.pitch[p.id].years}년 연 ${money(G.fa.pitch[p.id].annual)})</button></div>`:''}
     ${p.faFrom!==G.user&&sntOk(p)&&G.day-G.fa.openDay>=SNT_DAY?(()=>{ const why=sntUserWhy(p); if(why)return `<div class="note small fa-snt"><b>사인 앤 트레이드</b> · ${esc(why)}</div>`; const k=sntUserTerms(p); return `<div class="note small fa-snt">${esc(tshort(p.faFrom))}이(가) ${k.years}년 연 ${money(k.annual)}에 계약해 넘김 · 우리는 현금 ${money(k.ret)}, FA 보상 없음</div><div class="row"><button class="btn" data-a="sntReq" data-v="${p.id}">사인 앤 트레이드 제안</button></div>`; })():''}
     ${(()=>{ if(UI.faMsg&&UI.faMsg.d==null)UI.faMsg.d=G.day; return UI.faMsg&&UI.faMsg.id===p.id&&UI.faMsg.d===G.day?`<div class="note">${esc(UI.faMsg.t)}</div>`:''; })()}
     <div class="row">${budgetTag(Math.round(((UI.offer&&UI.offer.id===p.id?UI.offer:(G.fa.offers[p.id]||p.ask)).annual)*b.rem))}<span class="small muted">연봉 상한까지 ${money(b.ci.cap-b.ci.pay)} · ${faRoomTxt(b)}</span></div>
-    ${ngtDoor('fa',p)}${negPanel(p)}</section>`; }
+    ${ngtDoor('fa',p)}${negPanel(p,false)}</section>`; }
 function faCelebrate(){ const F=G.fa; if(!F||!F.results)return; G.faCel=G.faCel||[]; const r=F.results.find(x=>x.to===G.user&&x.from!==G.user&&!G.faCel.includes(x.id+':'+x.day)); if(!r)return;
   G.faCel.push(r.id+':'+r.day); if(G.faCel.length>40)G.faCel.splice(0,10); UI.stamp={title:'FA 영입',msg:`${r.name} · ${esc(ctRecShort(r))}${r.compPlayer?` · 보상선수 ${r.compPlayer} 이탈`:''}`}; sfx('cheer_big',.7); }
 function faCenter(){ const cv=compView(); if((G.comp||[]).some(c=>(c.stage==='protect'&&c.to===G.user)||(c.stage==='pick'&&c.from===G.user)))return cv; /* 진행을 막는 보상 절차 중에는 그 카드만(작업 화면 위에 얹으면 아래 목록이 잘려 안 보였다) */ return cv+limDlLine('fa')+(fmOn()?faFM():faCenter0()); } /* limits-ui-1212: market close date */
