@@ -908,3 +908,9 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - [Owner's list of changes](qc-1213-list.md) · [QC log](qc-1213.md) · [Rule snapshots](qc-1213-rules.md).
 - `bdc2a5681`, `50d583867` and `36e6dda40` align both recruiting explanations with the existing one-time prestige rule. Keep limits and dates visible. Check all displayed chances before, during and after fee relief in `tools/check-hs-heritage-ui-1212.cjs`.
 - Integrated staff and player portraits through `3014ad014`. Both builds, static, the upstream world/RNG, 317 units and 210 distinct filtered rules passed. The QC log gives the filters. Both portrait checks, school recruiting and history, 20 player frame routes, ratings, 24 profile opens and the 252-player comparison passed. Follow-up needed for retained reports and the unobserved-player comparison on the last line of the log.
+
+## 2026-12-14 · codex-qc-1213 · e64239239
+
+- [Change titles](qc-1213-list.md) · [Test results and main releases](qc-1213.md) · [Rule snapshots](qc-1213-rules.md). Release `d9ed61f65` verified at 14:11:52 UTC.
+- `209bd6a0f` and `7e5da9e98` use recorded grades for former players, leave unknown speed and role unknown, and compare the grades visible on either scale. Trade sorting, the roster, pregame and comparison share the report. To repeat, run `node tools/check-ratings-s1-1214.cjs index.html <output-directory>` and the rule filter `국내평가검수`. No save migration.
+- Passed 317 units, 221 distinct rules, initial world/RNG, three seeds through opening + 40, both comparison layouts, roster, trade, two-way, match entry and player cards. `fe295e0de` restores the retirement notice fixture. `e64239239` checks real prospect stars at four sizes. The separate 4,927-title snapshot still has work pending. The next 20–80 issue is the amateur card's scale and upper bound.
