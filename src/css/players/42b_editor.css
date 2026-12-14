@@ -223,7 +223,8 @@
 .pb-t th:first-child,.pb-t td:first-child{padding-inline:8px 4px}
 /* 12-13 floating editor window (72k): no backdrop, page stays usable; PC draggable by the header, phone bottom sheet */
 .edr-ppw.edr-fw{background:none;pointer-events:none;display:block;padding:0}
-.edr-fw>.edr-pp{pointer-events:auto;position:fixed;right:16px;top:64px;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 80px);margin:0}
+/* The desktop shell scales the whole document. Reserve the header and bottom gap in its own units. */
+.edr-fw>.edr-pp{pointer-events:auto;position:fixed;right:16px;top:64px;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 80px);margin:0}
 .edr-fw>.edr-pp[style*="left"]{right:auto}
 .edr-fw .pp-h[data-drag]{cursor:move;user-select:none}.edr-fw>.edr-pp.drag{opacity:.92}
 .edr-fw .pp-h{padding-right:76px}.edr-fw .pp-h>.pp-more{position:absolute;top:8px;right:44px;border:0;background:transparent;color:inherit}

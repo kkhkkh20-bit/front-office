@@ -47,17 +47,22 @@ function edrMenuDraw(){ if(typeof document==='undefined')return; let el=document
   el.classList.toggle('ef-panel',!!finder);
   if(finder)return edrFinder.draw(el,finder);
   el.setAttribute('role',edrAcked()?'menu':'dialog'); el.setAttribute('aria-label','에디터 메뉴');
-  el.style.cssText=''; el.innerHTML=edrMenuHtml(); const b=edrMenuAnchor(), z=uiZ(), W=innerWidth/z, H=innerHeight/z;
+  el.style.cssText=''; el.innerHTML=edrMenuHtml(); edrMenuPlace(el);
+  const f=el.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
+function edrMenuPlace(el){
+  // A pending finder can still be showing consent. Reposition the visible panel without replacing its contents.
+  if(el.classList.contains('ef-panel'))return edrFinder.place(el);
+  const b=edrMenuAnchor(), z=uiZ(), W=innerWidth/z, H=innerHeight/z;
   const edge=edrToolbarEdge(), w=Math.min(edge&&H<420?440:320,W-16);
   el.style.width=w+'px';
   if(b){ const r=b.getBoundingClientRect(); el.style.top=(edge||Math.round(Math.min(r.bottom/z+4,Math.max(8,H-420))))+'px'; el.style.left=Math.round(clamp(r.right/z-w,8,W-w-8))+'px'; }
   else { el.style.top='64px'; el.style.left=Math.round((W-w)/2)+'px'; }
   el.style.maxHeight=Math.max(100,H-parseInt(el.style.top)-12)+'px';
-  const f=el.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
+}
 if(typeof document!=='undefined'){
   document.addEventListener('pointerdown',e=>{ if(!UI.edrMenu)return; if(e.target.closest('#edr-menu,.edr-lock,.edr-lock-m'))return; UI.edrMenu=null; edrMenuDraw(); },true);
   document.addEventListener('keydown',e=>{ if(UI.edrMenu&&e.key==='Escape'){ e.stopImmediatePropagation(); UI.edrMenu=null; edrMenuDraw(); const b=edrMenuAnchor(); if(b)b.focus(); } },true);
-  addEventListener('resize',()=>{ if(UI.edrMenu&&!UI.edrMenu.finder)edrMenuDraw(); }); }
+  addEventListener('resize',()=>{ const el=document.getElementById('edr-menu'); if(el)edrMenuPlace(el); }); }
 /* ---------- player window ---------- */
 const PP_TABS=[['basic','요약'],['abil','능력'],['det','세부'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
 const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),

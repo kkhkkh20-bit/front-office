@@ -43,9 +43,11 @@ function edrFlPlace(el){ const w=el&&el.querySelector('.edr-pp'); if(!w)return;
   const P=UI.edrFlPos; if(!P){ w.style.left=w.style.top=w.style.maxHeight=''; return; }
   const z=uiZ(), W=innerWidth/z, H=innerHeight/z;
   // Re-measure at the natural height on every open. Dragging cannot hide the close button or the footer.
-  w.style.maxHeight='calc('+H+'px - 16px)';
-  const x=clamp(P.x,8,Math.max(8,W-w.offsetWidth-8)), y=clamp(P.y,8,Math.max(8,H-w.offsetHeight-8));
-  w.style.left=Math.round(x)+'px'; w.style.top=Math.round(y)+'px';
+  w.style.maxHeight=(H-16)+'px';
+  const x=clamp(P.x,8,Math.max(8,W-w.offsetWidth-8)), y=Math.round(clamp(P.y,8,Math.max(8,H-w.offsetHeight-8)));
+  w.style.left=Math.round(x)+'px'; w.style.top=y+'px';
+  // Inline errors and hints can grow without a redraw. Keep their extra height inside the window.
+  w.style.maxHeight=(H-y-8)+'px';
 }
 if(typeof document!=='undefined'){
   document.addEventListener('pointerdown',e=>{ if(edrFlPhone()||e.button!==0)return; const h=e.target.closest&&e.target.closest('.edr-fw [data-drag]'); if(!h||e.target.closest('button,input,select,textarea,a,label'))return;
