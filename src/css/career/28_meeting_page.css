@@ -44,3 +44,18 @@
 .team-meeting-section li+li{margin-top:5px}
 .team-meeting .mt-opts p{margin:4px 0}
 @media(max-width:600px){.team-meeting-split{grid-template-columns:minmax(0,1fr);gap:6px}.team-meeting .mt-opts>p{grid-column:1/-1}}
+
+/* Player review uses the normal meeting topics and the same two scrollports. */
+.meet-page .mt-players,.meet-page .mt-brief{width:100%;min-width:0;max-width:100%;flex:none;grid-column:1/-1}
+.meet-page .mt-brief{
+  color:var(--muted);font-size:var(--ui-caption);line-height:1.55;
+  overflow-wrap:anywhere;word-break:keep-all;padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line2)
+}
+.meet-page .mt-brief b{color:var(--ink);font-size:var(--ui-body)}
+.meet-page .mt-brief span{display:block;margin-top:var(--space-1)}
+.meet-page .mt-room .mt-o{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.meet-page .mt-room .mt-o b{font-size:var(--ui-caption)}
+.meet-page .mt-opts .mt-o:is([data-v="room:choose"],[data-v="room:offer"]){
+  background:color-mix(in srgb,var(--team-hi) 16%,var(--panel2));color:var(--ink)
+}
+.meet-page .mt-room .mt-o[data-v="uz:back"]{grid-column:1/-1}

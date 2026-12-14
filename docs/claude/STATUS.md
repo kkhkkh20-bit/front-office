@@ -1,8 +1,8 @@
 # Status
 
-2026-12-14 KST.
+2026-12-15 KST.
 
-- [Career portraits and uniforms](PORTRAITS.md) · `bf268f37a`.
+- [Portraits](PORTRAITS.md) · `bf268f37a` · [Caps](../cafe/2026-12-15-portraits.md) · `739793596`.
 - Editor ✎ · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
@@ -10,11 +10,11 @@
 ## work
 
 - [Roster studio](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
-- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
 ## ext-cut-1215-ready
 
-- 14_salary extHeld/extVolOk/extDoneNow: offseason pay-cut extension blocked for players under contract (vet 36+/34+ decline: rare, 2y+, max 20%), 1 ext/season (p.extY), cut -> mor/grv. Test 연장삭감1215. same-output baseline file stale (PASS vs main engine).
+- 14_salary extHeld/extVolOk/extDoneNow: no offseason pay-cut extension while under contract (rare vet 20%/2y+), 1 per season, cut->mor. Test 연장삭감1215.
 
 ## living-world-s2-1214-ready
 
@@ -103,8 +103,3 @@
 ## editor-bulk-1212-ready
 
 - 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
-
-## pitch-calib-1212-ready
-
-- [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
-
