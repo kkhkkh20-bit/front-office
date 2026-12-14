@@ -53,15 +53,15 @@ function fpoCm(key,L,vv,tid,n){ const r=fRng(key), out=[], used=new Set(); for(l
   out.sort((a,b)=>b.like-a.like); if(out[0]&&out[0].like>=40)out[0].best=true; return out; }
 function fpThread(x){ if(!x||!x.k)return null; const me=G.user, r=fRng('fpt'+x.b+x.k), T=tnick(me), id='poll'+x.b+x.k;
   if(x.k==='covet'){ const L=x.c.map(([pid,v])=>({p:G.players[pid],v})).filter(z=>z.p); if(!L.length)return null; const w=x.weak?fpSlotL(x.weak.k):'뎁스';
-    const cm=[]; L.forEach((z,i)=>cm.push(...fpoCm(id+':'+z.p.id,FP_C.covet,{p:z.p.name,w,O:z.p.team!=null?tnick(z.p.team):'',T},me,Math.max(1,Math.round(z.v/4))))); cm.sort((a,b)=>b.like-a.like);
-    const sum0=`여론 정리: ${L.slice(0,3).map((z,i)=>`${i+1}위 ${z.p.name}(${z.p.team!=null?tshort(z.p.team):'-'}) ${Math.round(z.v/x.n*100)}%`).join(' · ')}.${x.weak?` 우리 ${w} 자리가 약하다는 말이 많았습니다(올 시즌 우리 ${w} ${x.weak.k==='SP'||x.weak.k==='RP'?`평균자책점 ${x.weak.v.toFixed(2)} · 리그 평균 ${x.weak.lg.toFixed(2)}`:`OPS ${fmt3(x.weak.v)} · 리그 평균 ${fmt3(x.weak.lg)}`}).`:''}`;
+    const cm=[]; L.forEach((z,i)=>cm.push(...fpoCm(id+':'+z.p.id,FP_C.covet,{p:pidName(z.p),w,O:z.p.team!=null?tnick(z.p.team):'',T},me,Math.max(1,Math.round(z.v/4))))); cm.sort((a,b)=>b.like-a.like);
+    const sum0=`여론 정리: ${L.slice(0,3).map((z,i)=>`${i+1}위 ${pidName(z.p)}(${z.p.team!=null?tshort(z.p.team):'-'}) ${Math.round(z.v/x.n*100)}%`).join(' · ')}.${x.weak?` 우리 ${w} 자리가 약하다는 말이 많았습니다(올 시즌 우리 ${w} ${x.weak.k==='SP'||x.weak.k==='RP'?`평균자책점 ${x.weak.v.toFixed(2)} · 리그 평균 ${x.weak.lg.toFixed(2)}`:`OPS ${fmt3(x.weak.v)} · 리그 평균 ${fmt3(x.weak.lg)}`}).`:''}`;
     return {id,d:x.d,cat:'여론',title:fPick(r,FP_T.covet),body:`팬 ${x.n}명 투표.`,tid:null,ref:L[0].p.id,hot:true,cm,poll:{sum:sum0,bars:L.map(z=>[z.p.name,Math.round(z.v/x.n*100),z.p.id])}}; }
-  if(x.k==='fa'){ const p=G.players[x.pid]; if(!p)return null; const vv={p:p.name,T}, yesN=Math.round(x.yes/10), noN=10-yesN;
+  if(x.k==='fa'){ const p=G.players[x.pid]; if(!p)return null; const vv={p:pidName(p),T}, yesN=Math.round(x.yes/10), noN=10-yesN;
     const cm=[...fpoCm(id+'y',FP_C.faYes,vv,me,Math.max(1,Math.round(yesN*.7))),...fpoCm(id+'n',FP_C.faNo,vv,me,Math.max(1,Math.round(noN*.7)))].sort((a,b)=>b.like-a.like);
-    const big=x.pop>=62||(x.rk!=null&&x.rk<=3); const hint=big?`${p.name}은(는) 우리 팀 유니폼 판매 ${x.rk!=null?x.rk+'위':'상위'}(${popWord(x.pop)})라, 놓치면 상품 판매와 팬 여론이 떨어질 수 있습니다.`:`인기(${popWord(x.pop)})가 크지 않아 놓쳐도 마케팅 손해는 작겠다는 의견이 많았습니다.`;
-    return {id,d:x.d,cat:'여론',title:fFill(fPick(r,FP_T.fa),vv),body:`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 올 시즌 뒤 FA 자격을 얻습니다.`,tid:me,ref:p.id,hot:true,cm,poll:{sum:`여론 정리: 재계약 찬성 ${x.yes}% · 반대 ${100-x.yes}%. ${hint}`,bars:[['잡아라',x.yes],['보내도 된다',100-x.yes]]}}; }
-  if(x.k==='pros'){ const p=G.players[x.pid]; if(!p)return null; const s=p.college?'대학':'고교', vv={p:p.name,s}, mid=Math.max(0,100-x.r1-x.bub);
+    const big=x.pop>=62||(x.rk!=null&&x.rk<=3); const hint=big?`${pidName(p)}은(는) 우리 팀 유니폼 판매 ${x.rk!=null?x.rk+'위':'상위'}(${popWord(x.pop)})라, 놓치면 상품 판매와 팬 여론이 떨어질 수 있습니다.`:`인기(${popWord(x.pop)})가 크지 않아 놓쳐도 마케팅 손해는 작겠다는 의견이 많았습니다.`;
+    return {id,d:x.d,cat:'여론',title:fFill(fPick(r,FP_T.fa),{...vv,p:p.name}),body:`${pidName(p)}(${posLabel(p)}, ${p.age}세)이(가) 올 시즌 뒤 FA 자격을 얻습니다.`,tid:me,ref:p.id,hot:true,cm,poll:{sum:`여론 정리: 재계약 찬성 ${x.yes}% · 반대 ${100-x.yes}%. ${hint}`,bars:[['잡아라',x.yes],['보내도 된다',100-x.yes]]}}; }
+  if(x.k==='pros'){ const p=G.players[x.pid]; if(!p)return null; const s=p.college?'대학':'고교', vv={p:pidName(p),s}, mid=Math.max(0,100-x.r1-x.bub);
     const cm=[...fpoCm(id+'y',FP_C.prosY,vv,null,Math.max(1,Math.round(x.r1/14))),...fpoCm(id+'n',FP_C.prosN,vv,null,Math.max(1,Math.round(x.bub/14))),...fpoCm(id+'m',FP_C.prosM,vv,null,Math.max(1,Math.round(mid/18)))].sort((a,b)=>b.like-a.like);
     const pub=`${p.school||s} · ${posLabel(p)} · 언론 순위 ${x.press}위${p.isP?` · 최고 구속 ${amVmax(p)}km/h`:''}`;
-    return {id,d:x.d,cat:'여론',title:fFill(fPick(r,FP_T.pros),vv),body:`${s} 유망주 ${p.name}: ${pub}.`,tid:null,ref:p.id,cm,poll:{sum:`여론 정리: '1라운드감' ${x.r1}% · '거품' ${x.bub}% · '지켜보자' ${mid}%. 팬 평가는 아마 기록·영상·언론 순위만 보고 한 것이라 실제 잠재력과 다를 수 있습니다.`,bars:[['1라운드감',x.r1],['거품',x.bub],['지켜보자',mid]]}}; }
+    return {id,d:x.d,cat:'여론',title:fFill(fPick(r,FP_T.pros),{...vv,p:p.name}),body:`${s} 유망주 ${pidName(p)}: ${pub}.`,tid:null,ref:p.id,cm,poll:{sum:`여론 정리: '1라운드감' ${x.r1}% · '거품' ${x.bub}% · '지켜보자' ${mid}%. 팬 평가는 아마 기록·영상·언론 순위만 보고 한 것이라 실제 잠재력과 다를 수 있습니다.`,bars:[['1라운드감',x.r1],['거품',x.bub],['지켜보자',mid]]}}; }
   return null; }
