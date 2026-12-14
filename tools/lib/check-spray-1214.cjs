@@ -4,6 +4,16 @@
 const path=require('node:path');
 const assert=require('node:assert/strict');
 
+// The open player sheet can be replaced between font loading and the
+// screenshot's scroll step. Resolve the locator again only for that race.
+async function capture(locator,file){
+  for(let attempt=1;;attempt++){
+    await locator.waitFor({state:'visible',timeout:6000});
+    try{return await locator.screenshot({path:file});}
+    catch(e){if(attempt>=3||!e.message.includes('not attached to the DOM'))throw e;}
+  }
+}
+
 function checkGeometry(){
   const check=(x,s)=>{if(!x)throw Error('Spray: '+s);};
   const b=G.players[window.__bt], old=FO_RNG, before=JSON.stringify(b);
@@ -77,7 +87,7 @@ async function checkSpray(page,dev,outDir){
   const verify=async (file,count,old,mode)=>{
     await card.evaluate(e=>e.scrollIntoView({block:'center'}));
     await page.waitForTimeout(180);
-    await card.screenshot({path:path.join(outDir,'spray-'+file+'-'+dev+'.png')});
+    await capture(card,path.join(outDir,'spray-'+file+'-'+dev+'.png'));
     const view=await card.evaluate(el=>{
       const svg=el.querySelector('svg.an-field'),screen=document.querySelector('.pf-screen');
       const over=[el,screen,document.documentElement].map(x=>x.scrollWidth-x.clientWidth);
@@ -97,7 +107,7 @@ async function checkSpray(page,dev,outDir){
   await select(data.id,data.y);
   const zones=page.locator('.pf-screen .an-grid .card:has(.spr-g)');
   await zones.evaluate(e=>e.scrollIntoView({block:'start'}));
-  await zones.screenshot({path:path.join(outDir,'spray-zones-'+dev+'.png')});
+  await capture(zones,path.join(outDir,'spray-zones-'+dev+'.png'));
   const zoneCheck=await zones.evaluate(e=>{
     const table=e.querySelector('table.spr-z'),t=table.closest('.tw');
     const n=Array.from(table.tBodies[0].rows).reduce((sum,row)=>sum+Number(row.cells[1].textContent),0);

@@ -3,6 +3,7 @@
    The default saves the record tabs. --check also checks the analysis, skills
    and batted-ball tabs against the same game's ledgers in both viewports. */
 const fs=require('node:fs'), path=require('node:path');
+const assert=require('node:assert/strict');
 const [repo,file,outDir]=process.argv.slice(2);
 const {chromium}=require('playwright');
 const {startHtmlServer}=require(path.join(repo,'tools/lib/ui-server.cjs'));
@@ -52,6 +53,34 @@ const shots=[
   ['sp','rec','.ppt-w','구종별 투구'],
   ['sp','bip','.pf-screen','']
 ];
+// In addition to playing a season independently on each device, load the
+// exact same save on both after the spray preference reload. Compare the
+// field and both pitch cards, then play one more game from that position.
+function sameSave({save,bat,pit}){
+  DEMO.on=false;
+  G=JSON.parse(save);
+  worldReset();
+  UI.analysisY=G.year;
+  const data=id=>{
+    const root=document.createElement('div');
+    root.innerHTML=playerAnalysisTab(G.players[id]);
+    const contact=root.querySelector('.an-contact')?.textContent;
+    const bars=Array.from(root.querySelectorAll('.an-bar'),n=>n.textContent);
+    const circles=Array.from(root.querySelectorAll('.an-field circle'),n=>[n.getAttribute('cx'),n.getAttribute('cy'),n.textContent]);
+    if(!contact||bars.length<3||id===bat&&!circles.length)throw Error('Empty metric in reloaded save');
+    return {contact,bars,circles};
+  };
+  const batter=data(bat),pitcher=data(pit);
+  const next=withRng(12142026,()=>{
+    const away=G.teams.find(t=>t.id!==G.user).id;
+    const g=simGame(G.day,G.user,away,false);
+    const rows=g.pbp.filter(r=>r[15]?.simulated);
+    if(!g.pitchStats||!g.batPitch||rows.length<40)throw Error('No tracked game on reload');
+    return {score:g.score,pa:rows.length,pitches:JSON.stringify([g.pitchStats,g.batPitch]),
+      plays:JSON.stringify(g.pbp.map(r=>[r[1],r[2],r[3],r[15],r[19],r[20]])),rng:R()};
+  });
+  return {batter,pitcher,next};
+}
 /* Independent threshold check: one current batter, 12 archived batters,
    and the batting sides of one active and one archived two-way player.
    The best of 15 is the 97th percentile with half the ties counted. */
@@ -160,7 +189,7 @@ async function inspect(page,dev,role,tab,sel,label){
 (async()=>{
   fs.mkdirSync(outDir,{recursive:true});
   const server=await startHtmlServer(path.resolve(file));
-  let browser;
+  let browser,shared,control;
   const errors=[];
   try{
     browser=await chromium.launch({executablePath:exe,headless:true,args:['--disable-dev-shm-usage']});
@@ -178,6 +207,7 @@ async function inspect(page,dev,role,tab,sel,label){
         await page.close();
         continue;
       }
+      if(!shared)shared=await page.evaluate(()=>({save:JSON.stringify(G),bat:window.__bt,pit:window.__sp}));
       for(const shot of shots){try{await inspect(page,dev,...shot)}catch(e){errors.push([dev,shot.join(' '),e.message]);await page.screenshot({path:path.join(outDir,'err-'+dev+'-'+shot[0]+'-'+shot[1]+'.png')})}}
       console.log(dev,'15 / 14 peers',await page.evaluate(checkPeers));
       console.log(dev,'screening',await page.evaluate(()=>{
@@ -187,6 +217,12 @@ async function inspect(page,dev,role,tab,sel,label){
         }finally{spoilG=old;}
       }));
       await require('./lib/check-spray-1214.cjs')(page,dev,outDir);
+      const reloaded=await page.evaluate(sameSave,shared);
+      if(!control)control=reloaded;
+      else{
+        assert.deepEqual(reloaded,control,'Cross-device records or next game changed');
+        console.log('PASS same save on PC and mobile',control.batter.circles.length,'points and',control.next.pa,'simulated PAs');
+      }
       await page.close();
     }
     if(errors.length)throw Error(JSON.stringify(errors));
