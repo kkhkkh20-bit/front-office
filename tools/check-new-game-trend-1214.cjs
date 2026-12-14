@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { startHtmlServer } = require('./lib/ui-server.cjs');
 
 const sizes = [[1366,768],[390,844],[320,568],[360,740],[412,920],[768,1024],[1024,600],[1536,864],[1920,1080]];
-const modes = ['dec','flat','grow'];
+const modes = ['dec','flat','grow','boom'];
 
 function checkMenu() {
   const selected = document.querySelectorAll('[data-a="spop"].on');
