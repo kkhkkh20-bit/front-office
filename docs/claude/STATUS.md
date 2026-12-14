@@ -5,13 +5,17 @@ Updated 2026-12-14 KST.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [codex-roster-pins-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
 
+## codex-roster-studio-1214
+
+- `abb03e2a8` + `dae7e67e0` [Roster reuse](roster-studio-1214.md) · [Creator guide](roster-guide-1211.md).
+
 ## hs-improve-1213-ready
 
-- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
+- userRole(), hsSquadN, director decisions card/mail and fill promotion (13n_hs_decide). Member check in [QC](qc-1213.md).
 
 ## staff-ui-1213-ready
 
-- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+- Analyst board (34f_analyst_board, 93_staff_ui_1213). Scout confirmation uses main's scDraft. Dropped 33i.
 
 ## fopatch-skip-1213-ready
 
@@ -28,6 +32,7 @@ Updated 2026-12-14 KST.
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
+
 ## save-safety-1213-ready
 
 - Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
@@ -90,7 +95,7 @@ Updated 2026-12-14 KST.
 
 ## editor-bulk-1212-ready
 
-- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
+- 284746033 → 898159ef1. Club export and ID-only preview. Apply marks save and excludes ladder play. See HANDOFF.md.
 
 ## pitch-calib-1212-ready
 
