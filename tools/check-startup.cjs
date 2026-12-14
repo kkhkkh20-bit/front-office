@@ -28,6 +28,7 @@ async function checkLoading(page, state) {
         inert: document.getElementById('site-title').inert,
         percent: el.querySelector('#boot-percent').textContent,
         value: progress.value, max: progress.max,
+        bases: Number(el.dataset.bases),
         distance: Math.abs((ball.left + ball.right) / 2 - track.left - track.width * progress.value / progress.max),
         moving: getComputedStyle(el.querySelector('.fb-ball')).animationName !== 'none',
         fits: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 &&
@@ -39,6 +40,7 @@ async function checkLoading(page, state) {
     });
     assert.ok(m.logo && m.inert && m.fits && m.order, `${state} ${width} ${JSON.stringify(m)}`);
     assert.equal(m.percent, Math.floor(m.value * 100 / m.max) + '%');
+    assert.equal(m.bases, [.25, .5, .75].filter(x => m.value / m.max >= x).length);
     assert.ok(m.distance <= 1, 'ball must stop at the real download fraction ' + JSON.stringify(m));
     if (state === 'loading-retry') assert.equal(m.moving, false);
     assert.ok(m.value > 0 && m.value < m.max);
@@ -89,8 +91,8 @@ async function checkLoading(page, state) {
     assert.equal(await page.locator('#site-title .fb-park').count(), 1);
     await closeNotice(page);
     assert.equal(await page.locator('#boot-status').isVisible(), false);
-    for (const width of [1366, 390]) {
-      await page.setViewportSize({width, height: width === 390 ? 844 : 768});
+    for (const [width, height] of [[1366,768], [768,1024], [568,320], [320,568], [390,844]]) {
+      await page.setViewportSize({width, height});
       const layout = await page.evaluate(async () => {
         const image = async (selector, pseudo) => {
           const style = getComputedStyle(document.querySelector(selector), pseudo);
@@ -106,11 +108,16 @@ async function checkLoading(page, state) {
           logo: await image('.fb-wordmark'),
           width: document.documentElement.scrollWidth,
           height: document.documentElement.scrollHeight,
+          controlsFit: [...document.querySelectorAll('#site-title button:not([hidden]), #site-title a')].every(b => {
+            const r = b.getBoundingClientRect();
+            return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight + 1 &&
+              b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1;
+          }),
         };
       });
       assert.ok(layout.background > 100 && layout.logo > 100);
       assert.ok(layout.width <= width);
-      if (width === 1366) assert.ok(layout.height <= 768);
+      assert.ok(layout.height <= height && layout.controlsFit, width + ' title layout ' + JSON.stringify(layout));
     }
     assert.equal(requests.some(p => release.onMenu.includes(p) || p === release.lazy3d || p.endsWith('.glb')), false);
     let unblock;

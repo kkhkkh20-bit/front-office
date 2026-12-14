@@ -259,6 +259,7 @@ function prepareTitle(scripts, fontURL) {
           const share = progress.value / progress.max;
           percent.textContent = Math.floor(share * 100) + '%';
           box.style.setProperty('--fb-progress', String(share));
+          box.dataset.bases = String(Math.min(3, Math.floor(share * 4)));
           if (share >= .75) box.dataset.finishing = '1';
         }
         await ready();
