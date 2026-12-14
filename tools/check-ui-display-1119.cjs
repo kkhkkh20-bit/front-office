@@ -80,7 +80,7 @@ assert.ok(tr.L.some(x=>x.estRaw!==x.real),'실제 능력 숫자를 그대로 내
 await minFont('table.tf-t td.try-est','트라이아웃 추정 칸');await noOver('트라이아웃');await noPageScroll('트라이아웃');await p.evaluate(()=>document.querySelector('table.tf-t td.try-est .ptier')?.scrollIntoView({block:'center',inline:'center'}));await shot('1-tryout');
 
 /* ---- 4) 전력 구성: 부상·재활 아래 병역 현황 ---- */
-await p.evaluate(()=>{UI.tab='roster';UI.it.roster='depth';render();});await reveal('[data-milp]');if(mob)await into('[data-milp]');
+await p.evaluate(()=>{UI.tab='roster';UI.it.roster='depth';A.depthCards('cards');});await reveal('[data-milp]');if(mob)await into('[data-milp]');
 const mil=await p.evaluate(ids=>{const m=document.querySelector('[data-milp]'),sec=m.closest('section'),h=[...sec.querySelectorAll('h2')].map(e=>e.textContent.trim()),card=id=>{const b=m.querySelector(`[data-a="player"][data-v="${id}"]`);return b?(b.closest('.pcard,.tc,.item,article,div')||b).textContent:'';};
   return {h,text:m.textContent,serv:milText(G.players[ids.serv]),pend:milText(G.players[ids.pend]),below:!!(sec.querySelector('h2').compareDocumentPosition(m)&Node.DOCUMENT_POSITION_FOLLOWING),pills:[...m.querySelectorAll('.milp-r .pill')].map(e=>e.textContent),rows:m.querySelectorAll('.milp-r').length,rowH:Math.max(...[...m.querySelectorAll('.milp-r')].map(e=>e.getBoundingClientRect().height))};},fx);
 assert.match(mil.h[0],/부상·재활/);assert.ok(mil.h.includes('병역 현황'),'병역 현황 제목');assert.ok(mil.below,'부상·재활 아래');
