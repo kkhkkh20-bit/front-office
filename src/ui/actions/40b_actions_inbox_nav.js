@@ -119,7 +119,7 @@ Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if
   secmenu(v,el){ const [tab,s]=String(v).split('|'); if(!secHovPC())return; secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
   rosterStart(v){ try{ localStorage.setItem(ROSTER_START_KEY,ROSTER_START_OPTS.some(x=>x[0]===v)?v:'list'); }catch(e){} render(); }, /* 설정 > 선수단 첫 화면 (12-06, per device) */
   moneyView(v){ moneyRealSet(v==='real'); render(); }, /* 설정 › 금액 표시 (owner 12-11, per device, display only) */
-  foSkinChoose,foSkinFromTeam,foRatingChoose,
+  foSkinChoose,foSkinTone,foSkinFromTeam,foRatingChoose,
   cfgLayout:setCfgLayout,
   moneyCfg(){
     UI.it=Object.assign(UI.it||{},{setg:fmOn()||cfgLegacy()?'view':'menu'});

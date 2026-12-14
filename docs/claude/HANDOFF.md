@@ -788,3 +788,6 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 - roster-depth-1214. The reserve count on the 1군 footer opens 전체 at 2군 under the active filters. 전력 구성 opens the matching reserve section. Default order and legacy switch in UI-FRAME.md. No engine, assignment or save changes.
 - Built page and engine, static clean. 390/1366 depthFlow, phoneClassic and classic passed. Checked the boundary, jumps and legacy switch at widths 320/390/768/1366/1728 in Chromium. No physical iPhone check.
 - Follow-up for cafe 961/962: customWatch covers overseas position filtering, player and report clicks, trim labels and saved mobile columns. Cap usage feedback is separate. No AI spending changes.
+
+## 12-14 · Preset tone
+- skin-neutral-1214. Test the local 색감 switch, contrasts, preview, device storage and geometry via tools/check-ui-skins-1213.cjs. No engine change. Menu indication uses inset lines to preserve layout.

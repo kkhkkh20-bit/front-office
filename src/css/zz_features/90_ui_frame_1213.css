@@ -89,6 +89,29 @@
  --ink:#faf6ed;--muted:#c6bfaf;--dim:#afa590;--go:#e1b65e;--go-hi:#f2cc79;--go-ink:#231b0d;--focus:#ffe0a3;
  --acc-btn:#846021;--acc-btn-hi:#956c24;
 }
+/* Preset accent mode keeps large surfaces neutral. Full mode uses the
+   original palettes above. Team and custom colours have their own rules. */
+:root:not([data-fo-tone=full]):is([data-fo-skin=base],[data-fo-skin=charcoal],[data-fo-skin=classic],[data-fo-skin=burgundy],[data-fo-skin=gold]),
+:root:not([data-fo-tone=full]) .fo-skin:not([data-v=team],[data-v=custom]){
+ --fr-top:#181819;--fr-head:#111112;--fr-hover:#29292b;
+ --fr-line:#313133;--fr-line2:#48484b;--sf0:#151516;--sf1:#29292b;--sf2:#37373a;
+ --bg:#101011;--panel:#1a1a1c;--panel2:#202022;--head:#242426;
+ --ink:#f3f3f3;--muted:#bcbcbf;--dim:#a3a3a7;
+ --fr-open:#2b2b2e;
+ --fr-chip:color-mix(in srgb,var(--focus) 22%,#232324);
+}
+:root:not([data-fo-tone=full])[data-fo-skin=gold]{--focus:#edc677}
+:root:not([data-fo-tone=full])[data-fo-skin=burgundy]{--focus:#ff9d9b}
+:root:not([data-fo-tone=full]):is([data-fo-skin=classic],[data-fo-skin=charcoal]){--focus:#83dcad}
+@layer frame{
+ #app .fo-skin-card [data-a=foSkinTone][hidden],#sheet .fo-skin-card [data-a=foSkinTone][hidden]{display:none!important}
+ :root:not([data-fo-tone=full],[data-fo-skin=team],[data-fo-skin=custom]) #app{
+   & :is(.fmside,.subtabs,.bnav) button.on{color:var(--focus)!important}
+   & aside.fmside button.on{box-shadow:inset 3px 0 var(--focus)!important}
+   & nav.subtabs button.on{box-shadow:inset 0 -2px var(--focus)!important}
+   & nav.bnav button.on{box-shadow:inset 0 2px var(--focus)!important}
+ }
+}
 @media(max-width:699px){:root{--h-ctl:28px;--fs-body:14px}}
 
 @media(min-width:380px) and (max-width:699px){:root{--face-profile:var(--h-identity)}}

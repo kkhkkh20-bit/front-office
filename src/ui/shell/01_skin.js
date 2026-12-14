@@ -1,5 +1,6 @@
 /* Device display preferences. Follow the employer until the player explicitly
    chooses a skin. Never write palette data to a career, club, logo or photo. */
+const FO_TONE_KEY='fronttime-preset-tone';
 const FO_SKIN_KEY='fronttime-ui-skin', FO_SKIN_COLORS='fronttime-ui-skin-colors';
 const FO_SKINS=[['team','구단 색 · 기본'],['custom','직접 설정'],['base','블루'],['charcoal','차콜'],['classic','클래식'],['burgundy','버건디'],['gold','골드']];
 const FO_SKIN_BLUE={main:'#255fcc',bg:'#0b1320'};
@@ -58,6 +59,15 @@ function foSkinPalette({main,bg},club){
 }
 let foSkinClub=null,foSkinCustom=null,foSkinLocalOnly=false;
 function foSkinPair(){return foSkinCustom||foSkinClub||FO_SKIN_BLUE;}
+function foPresetSkin(skin){return skin!=='team'&&skin!=='custom';}
+function foSkinTone(value){
+  const tone=value==='full'?'full':'accent';
+  let local=false;
+  try{localStorage.setItem(FO_TONE_KEY,tone);}catch(e){local=true;}
+  document.documentElement.dataset.foTone=tone;
+  foApplySkin(foSkin(),local||foSkinLocalOnly);
+}
+function foToneLabel(){return document.documentElement.dataset.foTone==='full'?'색감 · 기존':'색감 · 포인트';}
 function foSkinStatus(){return foSkinLocalOnly?'지금 열린 창에만 적용':'이 기기에 저장';}
 function foSkinPaint(skin){
   const style=document.documentElement.style;
@@ -87,6 +97,12 @@ function foApplySkin(value,sessionOnly=false){
     card.querySelector('.fo-skin-note').textContent=foSkinStatus();
     for(const button of card.querySelectorAll('[data-a="foSkinChoose"]')){
       button.setAttribute('aria-pressed',String(button.dataset.v===skin));
+    }
+    const tone=card.querySelector('[data-a="foSkinTone"]');
+    if(tone){
+      tone.hidden=!foPresetSkin(skin);
+      tone.dataset.v=document.documentElement.dataset.foTone==='full'?'accent':'full';
+      tone.textContent=foToneLabel();
     }
     card.querySelector('.fo-custom-fields').hidden=skin!=='custom';
     for(const field of card.querySelectorAll('[data-skin-color]')){
@@ -142,13 +158,18 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   try{foApplyRating(localStorage.getItem(FO_RATING_KEY));}catch(e){foApplyRating(null,true);}
   let initial='',unavailable=false;
   try{
+    document.documentElement.dataset.foTone=localStorage.getItem(FO_TONE_KEY)==='full'?'full':'accent';
     initial=localStorage.getItem(FO_SKIN_KEY);
     foSkinCustom=foSkinReadColors(localStorage.getItem(FO_SKIN_COLORS));
   }catch(e){unavailable=true;}
   foApplySkin(initial==='custom'&&!foSkinCustom?'team':initial,unavailable);
   window.addEventListener('storage',e=>{
-    if(e.key!==FO_SKIN_KEY&&e.key!==FO_SKIN_COLORS&&e.key!==FO_RATING_KEY&&e.key!==null)return;
+    if(![FO_SKIN_KEY,FO_SKIN_COLORS,FO_RATING_KEY,FO_TONE_KEY,null].includes(e.key))return;
     if(e.storageArea&&e.storageArea!==window.localStorage)return;
+    if(e.key===FO_TONE_KEY||e.key===null){
+      document.documentElement.dataset.foTone=e.newValue==='full'?'full':'accent';
+      if(e.key===FO_TONE_KEY)return foApplySkin(foSkin());
+    }
     if(e.key===FO_RATING_KEY||e.key===null)foApplyRating(e.newValue);
     if(e.key===FO_RATING_KEY)return;
     if(e.key!==FO_SKIN_KEY)foSkinCustom=foSkinReadColors(e.newValue);
@@ -179,7 +200,7 @@ function foSkinPicker(){
   const field=([key,label])=>`<div class="fo-skin-field">
     <label>${label}<input type="color" data-skin-color="${key}" value="${foSkinPair()[key]}"></label>
     <input type="text" aria-label="${label} 색상 코드" spellcheck="false" autocomplete="off" maxlength="7" data-skin-color="${key}" value="${foSkinPair()[key]}"></div>`;
-  return `<section class="card fo-skin-card"><header class="ui-bar"><h2>화면 스킨</h2><span class="fo-skin-note" role="status">${foSkinStatus()}</span></header>
+  return `<section class="card fo-skin-card"><header class="ui-bar"><h2>화면 스킨</h2><button class="tc-i" type="button" data-a="foSkinTone" data-v="${document.documentElement.dataset.foTone==='full'?'accent':'full'}" title="포인트 색감과 기존 색감 전환"${foPresetSkin(current)?'':' hidden'}>${foToneLabel()}</button><span class="fo-skin-note" role="status">${foSkinStatus()}</span></header>
     <div class="fo-skins" role="group" aria-label="화면 스킨">${FO_SKINS.map(choice).join('')}</div>
     <div class="fo-custom-fields"${current==='custom'?'':' hidden'}>
       ${[['main','메인색'],['bg','배경색']].map(field).join('')}
