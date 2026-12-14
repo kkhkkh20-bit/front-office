@@ -29,21 +29,39 @@ function attrHelpList(){ return `<p class="small">${ratingKey()}</p><dl class="a
    Pitch selection and simulation still read the original engine profile. */
 const reportDerived=(p,rp,k,v)=>clamp(v+rt2Fog(p,rp,k),20,80);
 const reportPitchName=k=>k==='직구'?k:k+' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)];
+function reportPlayerView(p,rp){
+  if(rp?.exact&&!scoutSaved(rp)&&!rp.historicalTools)return p;
+  const r={...p.r};
+  for(const t of rp?.tools||[])if(t.cur!=null&&Object.hasOwn(r,t.k))r[t.k]=t.cur;
+  return {...p,r};
+}
+// Compare and sort only the velocity available in this report. A missing
+// grade cannot fall back to the live player's fastball.
+function reportVelocity(p,rp){
+  if(!p?.isP)return null;
+  const t=rp?.tools?.find(t=>t.k==='stf');
+  const stf=scoutToolValue(p,rp,t);
+  if(!Number.isFinite(stf))return null;
+  const v=stf===p.r.stf?p:{...p,r:{...p.r,stf}};
+  return {avg:veloOf(v),max:veloMax(v)};
+}
 function reportPitchProfile(p,rp){
   const t=rp?.tools?.find(x=>x.k==='stf');
   if(!p?.isP||!t)return null;
   // Exact reports round tool grades for display. Use the unrounded current
   // stuff for km/h. The comparison arrows supply their own historical grades.
-  const stf=rp.exact&&!rp.historicalTools?p.r.stf:t.cur;
+  const stf=scoutToolValue(p,rp,t);
   if(!Number.isFinite(stf))return null;
-  const raw=pitchProfile(p,stf);
+  const raw=pitchProfile(reportPlayerView(p,rp),stf);
   const pitches=raw.pitches.map(x=>({...x,value:reportDerived(p,rp,'pt'+x.name,x.value)}));
   const best=pitches.filter(x=>x.active).reduce((a,x)=>x.value>a.value?x:a);
   const bonus=rt2FogSd(p,rp)?clamp((best.value-stf-4)*.0016,-.012,.025):raw.bonus;
   return {...raw,pitches,best,bonus};
 }
 const velocityGrade=km=>clamp(20+(km-130)/25*60,20,80);
-function detailOf(p,rp,showInjuryRisk=false){ const tv={}, tf={}; for(const t of rp.tools){ tv[t.k]=t.cur; tf[t.k]=t.fut; } const id=p.id; const o=(k,s)=>hn('dt'+k,id)*(s||4);
+function detailOf(p,rp,showInjuryRisk=false){
+  if(scoutSaved(rp))p=reportPlayerView(p,rp);
+  const tv={}, tf={}; for(const t of rp.tools){ tv[t.k]=t.cur; tf[t.k]=t.fut; } const id=p.id; const o=(k,s)=>hn('dt'+k,id)*(s||4);
   const c=v=>clamp(v,20,80), cf=(k,v)=>reportDerived(p,rp,k,v);
   const pitch=p.isP?reportPitchProfile(p,rp):null;
   if(p.isP&&!pitch)return {groups:[],radar:[],pitch:null,exact:false};
@@ -156,7 +174,7 @@ function trackCard(p){ if(p.prospect)return ''; const T=trackOf(p); if(!T)return
   const L=p.isP?[it('직구 평균',T.velo+'km/h','경기 계산 공통 구속'),it('직구 최고 상한',T.vmax+'km/h','평균 구속 기반 환산')]
     :[it('평균 타구속도',T.ev+'km',`최고 ${T.evmax}km`),it('강한 타구',T.hh+'%','150km 이상'),it('헛스윙률',T.whiff+'%'),it('볼 스윙률',T.chase+'%'),it('1루 도달',T.run.toFixed(2)+'초'),it('송구 속도',T.arm+'km')];
   return `<section class="card"><div class="row between"><h2 class="sec">능력 환산 추정값</h2><span class="small muted">경기 기록이 아닌 핵심 능력 환산 추정</span></div><div class="trk">${L.join('')}</div></section>`; }
-function detailCard(p){ const rp=scoutReport(p); if(hideOvr(p)||!rp.tools||!rp.tools.length)return ''; const shown=rp.exact?{...rp,tools:rp.tools.map(t=>({...t,cur:p.r[t.k]}))}:rp; const d=detailOf(p,shown,true); const fut=false; /* owner 11-30: no per-ability potential (radar layer off) */
+function detailCard(p){ const rp=scoutReport(p); if(hideOvr(p)||!rp.tools||!rp.tools.length)return ''; const shown=rp.exact?{...rp,tools:rp.tools.map(t=>({...t,cur:scoutToolValue(p,rp,t)}))}:rp; const d=detailOf(p,shown,true); const fut=false; /* owner 11-30: no per-ability potential (radar layer off) */
   /* 능력치 변화(FM 화살표): 우리 선수는 약 6개월 전 능력과 비교해 오른 항목은 ▲와 막대의 밝은 부분, 떨어진 항목은 ▼ */
   const OLD={}; let RT=''; const DL=p.team===G.user&&rp.exact?rDelta(p):null; if(DL&&rp.tools.some(t=>Math.abs(DL.d[t.k]||0)>=.5)){ RT=`${dsh(DL.from)} 대비`; const od=detailOf(p,{...rp,historicalTools:true,tools:shown.tools.map(t=>({...t,cur:t.cur-(DL.d[t.k]||0)}))}); for(const [,L] of od.groups)for(const [l,v,t] of L)if(!t)OLD[String(l).split(' · ')[0]]=v; }
   const bar=r=>{ const h=bar0(r), t=attrHelp(r[0]); return t&&!h.startsWith('<div class="dt" title=')?h.replace('<div class="dt"','<div class="dt" title="'+esc(t)+'"'):h; };
