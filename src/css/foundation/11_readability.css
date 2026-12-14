@@ -30,7 +30,10 @@ button.lnk{min-height:30px}
 #cfm .cfm-changes svg{flex:none}
 #cfm .cfm-changes strong{color:var(--ink)}
 #cfm .cfm-changes p{margin:0;padding:8px 12px;font-size:var(--ui-caption);color:var(--muted);line-height:1.5}
-#cfm .cfm-review .cfm-b{margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+#cfm .cfm-review .cfm-b{margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);--h-ctl:var(--h-compact-touch);--fs-ctl:var(--ui-body)}
+@media(max-width:1099px),(pointer:coarse){
+  #cfm .cfm-review .cfm-b{--h-ctl:var(--h-touch)}
+}
 @media(max-width:520px),(max-height:480px){
   #cfm .cfm-review{padding:12px}
   #cfm .cfm-review .cfm{padding:16px;gap:8px}

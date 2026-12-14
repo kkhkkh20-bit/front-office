@@ -75,6 +75,7 @@ const out=process.env.CAPTURE_DIR||'/tmp/cash-flat/screenshots';
    assert.match(await dialog.innerText(),/총비용.*증가/);
    assert.equal(await dialog.locator('li strong').innerText(),'3단계');
    assert.equal(await dialog.locator('li span').innerText(),'0단계');
+   if(width===390)for(const b of [apply,stay])assert.ok((await b.boundingBox()).height>=44,'touch target');
    assert(await page.evaluate(()=>document.activeElement?.getAttribute('role')==='dialog'));
    await page.screenshot({path:path.join(out,'scout-leave-network-'+width+'.png')});
    await page.keyboard.press('Escape');

@@ -113,7 +113,7 @@ function scDraftAsk(d,resume){
 function scDraftBar(){
   const d=scDraftCurrent();if(!d)return '';
   const rows=scDraftChanges(d).map(r=>esc(r.label+' · '+r.after));
-  return `<section class="card sc-draft" aria-live="polite"><div class="row between"><b>변경 ${d.ops.length}건</b><span class="row"><button class="btn primary" data-a="scDraftApply">확정</button><button class="btn" data-a="scDraftUndo">되돌리기</button></span></div><div>${rows.join('<br>')}</div><p>추가 확정 비용 ${money(d.preview.cost)} · ${d.preview.year}년 정보망 총비용 ${money(d.preview.total)}</p></section>`;
+  return `<section class="card sc-draft" aria-live="polite"><div class="row between"><b>변경 ${d.ops.length}건</b><span class="row"><button class="btn primary" data-a="scDraftApply">확정</button><button class="btn" data-a="scDraftUndo">되돌리기</button></span></div><div>${rows.join('<br>')}</div><p>${d.preview.cost<0?'절감 비용':'추가 확정 비용'} ${money(Math.abs(d.preview.cost))} · ${d.preview.year}년 정보망 총비용 ${money(d.preview.total)}</p></section>`;
 }
 Object.assign(A,{
   scDraftUndo(){scDraft=null;render();},
@@ -163,7 +163,7 @@ function scDraftView(fn){
   try{G=d.preview.copy;scDraftViewing=true;return withRng(rngHash('scoutDraftView',G.year,G.day),fn);}
   finally{G=live;scDraftViewing=false;}
 }
-for(const name of ['go','tab','itab','inbox','fmBack','fmForward','adv']){
+for(const name of ['go','tab','itab','inbox','fmBack','fmFwd','adv']){
   const run=A[name];if(run)A[name]=function(...args){
     const d=scDraftCurrent();if(!d)return run.apply(this,args);
     scDraftAsk(d,()=>run.apply(this,args));
