@@ -818,3 +818,7 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 - The mobile pencil opens the current target or finder. A second tap uses the normal close and draft guards. The menu shortcut remains available. The display choice in settings is stored on the device under `fronttime-editor-entry`. Existing consent, difficulty and online checks still apply.
 - Both builds, the packaged site and static checks passed. The engine matched upstream byte for byte after merging 4e0978476 in 731799502. Rules passed for 에디터 (53), 11-09b (42) and 12-11 (135). The editor-lock, 12-13 에디터, scenario startup and logo filters passed separately.
 - Chromium passed the editor finder, release, world, top bar, budget, mobile club, 210 frame cases and 22 scrolling cases. The budget and inbox checks now use the current phone home and PC sidebar. Extra touch runs covered 103 toolbar layouts, rotation, preference reload and the new 16-team scenario at 320, 390 and 844px. Physical phones and native keyboards remain untested.
+
+### New game presentation · 12-14
+
+Photo / previous at the top of new game. Covers the mode cards, scenario difficulty filter, round-two order hints and live founding order strip. No save or simulation changes. tools/check-start-view-1214.cjs exercises both layouts, reload, league16, order changes and opening the draft.
