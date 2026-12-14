@@ -28279,6 +28279,75 @@ T('[빠른 진행 12-14] A futures lineup uses the same ordered priority list an
   ok(JSON.stringify(a)===JSON.stringify(b)&&__rngState()===before,'different lineup or draws');
 });
 
+T('[QC 12-14 구종] 계투의 대기 구종·노화로 잃은 구종은 땅볼·볼넷·폭투·포일에 반영하지 않는다',()=>{
+  fresh();
+  const p=playersOf(G.user).find(x=>x.isP), draws=__rngCalls();
+  p.role='RP'; p.fbU=10; p.ars=['커브','커터','너클볼','싱커','스플리터'].map((k,i)=>({k,q:0,u:[5,5,70,5,5][i]}));
+  const active=()=>pitchProfile(p).pitches.filter(x=>x.active).map(x=>x.name);
+  ok(active().length<=3&&xpGb(p)===0&&knShare(p)===0&&knWP(p)===1&&knPB(p)===1,'계투가 던지지 않는 공의 효과 '+active());
+  const base=pitProbs(p,0).bb;
+  p.role='SP';
+  ok(active().length===6&&xpGb(p)===1.25&&knShare(p)===1&&knWP(p)===2.5&&knPB(p)===5&&pitProbs(p,0).bb>base,'선발 전환 후 효과');
+  p.pitchDn={'싱커':AGCL_LOST,'너클볼':AGCL_LOST};
+  ok(xpGb(p)===.25&&knShare(p)===0&&pitProbs(p,0).bb===base,'잃은 구종의 효과');
+  p.role='RP'; p.ars.unshift(p.ars.pop());
+  ok(active()[1]==='스플리터'&&xpGb(p)===.25,'앞으로 옮긴 공');
+  delete p.ars; delete p.xpt; p.addP=[{k:'싱커',q:0}]; delete p.pitchDn;
+  ok(active().includes('싱커')&&xpGb(p)===.8,'캠프에서 익힌 구종은 계투도 사용');
+  p.pitchDn={'싱커':AGCL_LOST};
+  ok(!active().includes('싱커')&&xpGb(p)===0&&__rngCalls()===draws,'캠프 구종 상실 또는 난수');
+});
+T('[QC 12-14 구종] 선수에게 배정된 신구종과 체인지업 훈련 후 실제로 쓰는 구종의 효과가 일치한다',()=>{
+  fresh();
+  const seed=playersOf(G.user).find(x=>x.isP), draws=__rngCalls();
+  const probe={id:42001}, expected=pitchOwnK0(probe).join();
+  pitchOwnK0(probe).pop();
+  ok(pitchOwnK0(probe).join()===expected,'구종 목록 사본');
+  probe.id=42002;
+  ok(pitchOwnK0(probe).join()===pitchOwnK0({id:probe.id}).join(),'선수 번호 변경 후 구종');
+  let displaced=0, counted=0;
+  G.startY=G.year-1;
+  for(let i=0;i<240;i++){
+    const p={...seed,id:42000+i,role:i%2?'RP':'SP',xpt:null,ars:null,pitchDn:null,addP:null,hsChange:0};
+    xpAssign(p); if(!p.xpt)continue;
+    const before=pitchOwnK(p); p.hsChange=1;
+    if(before.some(k=>['싱커','스플리터'].includes(k)&&!pitchOwnK(p).includes(k)))displaced++;
+    const live=arsenal(p,p.r.stf).map(x=>x[0]);
+    const want=(live.includes('싱커')?.8:0)+(live.includes('스플리터')?.25:0)+(live.includes('너클볼')?.2:0);
+    ok(xpGb(p)===want,'실제 구종과 땅볼 성향 불일치 '+p.id+' '+live+' '+xpGb(p)+' / '+want);
+    counted++;
+  }
+  ok(displaced&&counted>20&&__rngCalls()===draws,'체인지업 교체 표본과 난수');
+});
+T('[QC 12-14 구종] 에디터 투수의 캠프 구종은 비율 합 100과 변화구 여섯 개 한도를 지킨다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const p=playersOf(G.user).find(x=>x.isP);
+  p.role='RP';
+  ok(!edrArsenal(p.id,{list:[{k:'커브',q:2,u:50},{k:'너클볼',q:-2,u:0}],fbU:50}).err,'구종 준비');
+  const draws=__rngCalls();
+  for(let i=2;i<EDR_ARS_MAX;i++){
+    const k=addPitch(p,1);
+    ok(k&&p.ars.length===i+1&&p.ars[i].k===k&&p.ars[1].u===0,'캠프 구종 보유·순서·0% 보존');
+    ok(p.fbU+p.ars.reduce((a,x)=>a+x.u,0)===100&&p.ars[i].u>0,'캠프 후 구사 비율');
+    ok(!edrArsenalErr(p,edrArsenalOf(p))&&pitchProfile(p).pitches.reduce((a,x)=>a+x.use,0)===100,'다시 열어 확인');
+  }
+  const saved=JSON.stringify(p);
+  ok(addPitch(p,0)===null&&JSON.stringify(p)===saved&&__rngCalls()===draws,'한도 도달 후 추가·덮어쓰기·난수 금지');
+});
+T('[QC 12-14 구종] 예전 캠프 저장의 비율 누락과 초과 보유 구종은 읽을 때 원본을 보존하고 다시 편집할 수 있다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const p=playersOf(G.user).find(x=>x.isP);
+  p.fbU=30; p.ars=PITCHES.map((k,i)=>i<5?{k,q:0,u:14}:{k,q:1});
+  const saved=JSON.stringify(p), draws=__rngCalls(), a=edrArsenalOf(p);
+  ok(a.list.length===7&&a.fbU+a.list.reduce((r,x)=>r+x.u,0)===100&&pitchProfile(p).pitches.reduce((r,x)=>r+x.use,0)===100,'누락된 비율 복구');
+  ok(!edrArsenalErr(p,a)&&JSON.stringify(p)===saved&&__rngCalls()===draws,'기존 목록을 읽을 때 변경하지 않음');
+  ok(edrArsenalErr(p,{...a,list:[...a.list,{k:'싱커',q:1,u:1}]})&&edrArsenalErr(p,{...a,list:[...a.list.slice(1),{k:'싱커',q:1,u:1}]}),'초과 상태에서 새 구종을 넣을 수 없음');
+  a.list.reverse();
+  ok(!edrArsenal(p.id,a).err&&p.ars.length===7&&p.ars[0].k===a.list[0].k,'원래 일곱 구종을 잃지 않고 정렬');
+  a.list.pop();
+  ok(!edrArsenal(p.id,a).err&&p.ars.length===EDR_ARS_MAX,'기존 초과분 삭제');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

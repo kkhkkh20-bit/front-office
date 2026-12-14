@@ -32,12 +32,22 @@ function xpAssign(p){ if(!p||!p.isP||WORLD_BUILD>0||XP_OFF||Array.isArray(p.ars)
   const base=new Set(XP_SWAP.map(x=>x[1]));
   for(const [n,o,a,b] of XP_SWAP){ if(own.includes(o)){ if(u(n)<a)L.push([n,o]); } else if(b&&u(n)<b){ const t=[...own].reverse().find(k=>!base.has(k)&&!L.some(x=>x[1]===k)); if(t)L.push([n,t]); } }
   if(L.length)p.xpt=L; }
-/* does the pitcher throw pitch k (editor arsenal, assigned new pitch or camp-learned) */
-function xpHas(p,k){ if(Array.isArray(p.ars))return p.ars.some(x=>x.k===k); return !!(p.xpt&&p.xpt.some(x=>x[0]===k))||!!(p.addP&&p.addP.some(x=>x.k===k)); }
+/* Match the live repertoire. Relievers leave later pitches unused, development can
+   replace one, and a lost pitch should no longer affect contact or wild pitches. */
+function xpHas(p,k){
+  if(Array.isArray(p.ars)){
+    if(!p.ars.some(x=>x.k===k))return false;
+  }else{
+    if(p.addP&&p.addP.some(x=>x.k===k))return pitchDnOf(p,k)>AGCL_LOST;
+    if(!p.xpt||!p.xpt.some(x=>x[0]===k))return false;
+  }
+  return pitchActiveK(p).includes(k);
+}
 /* ground-ball lean of the new pitches (MLB: sinkerballers ~52% GB vs ~43% league; splitters a little above average). 0 for every player without one */
 function xpGb(p){ if(!p.xpt&&!p.ars&&!p.addP)return 0; return (xpHas(p,'싱커')?.8:0)+(xpHas(p,'스플리터')?.25:0)+(xpHas(p,'너클볼')?.2:0); }
 /* knuckleball share 0..1: 1 for a knuckleballer, editor arsenals by the usage share (70% or more counts fully) */
-function knShare(p){ if(!p)return 0; if(Array.isArray(p.ars)){ if(!p.ars.some(x=>x.k==='너클볼'))return 0; return clamp((pitchUseOf(p,'너클볼')||0)/70,0,1); } return p.xpt&&p.xpt[0][0]==='너클볼'?1:0; }
+function knShare(p){ if(!p||(!p.ars&&!p.xpt)||!xpHas(p,'너클볼'))return 0;
+  return Array.isArray(p.ars)?clamp((pitchUseOf(p,'너클볼')||0)/70,0,1):1; }
 const knWP=p=>1+1.5*knShare(p), knPB=p=>1+4*knShare(p); /* knuckleballers: wild pitches x2.5, passed balls x5 (MLB knuckleball catchers) */
 function gbT(p){ return clamp(hn('gb',p.id)+rxD(p,'gb')/15+xpGb(p),-1.6,1.6); } /* +면 땅볼형 */
 /* 삼진 회피(세부 능력): 경기 계산의 삼진 확률과 같은 비중(컨택 .7·선구 .3, 11-15)과 삼진 성향 */
@@ -47,9 +57,30 @@ function kAvoidV(p){ return p.r.con*.7+p.r.eye*.3+trt(p,'k'); }
    선발은 보유 구종을 모두 쓰고, 계투는 주로 쓰는 1~2개만 던진다(나머지는 보유로 남아 선발로 돌아가면 다시 쓴다). 쓰는 구종 수가 경기 계산(타순 세 바퀴째)에 들어간다 */
 /* editor arsenal override (owner 12-12 구종 tab): p.ars=[{k,q,u}] replaces the hash-drawn pitches (q = grade offset vs 구위, u = usage share), p.fbU = fastball share. Absent = unchanged. */
 const pitchArsE=(p,k)=>Array.isArray(p.ars)?p.ars.find(x=>x.k===k):null;
-function pitchUseOf(p,name){ if(!Array.isArray(p.ars))return null; const d=100/(p.ars.length+1); if(name==='직구')return Number.isFinite(p.fbU)?p.fbU:d; const e=pitchArsE(p,name); return e&&Number.isFinite(e.u)?e.u:d; }
+/* Camp pitches in older edited saves may lack u. Use the old fallback weight,
+   then normalize once to the same 100 points used by the editor, without writing on read. */
+function pitchShares(p){
+  const d=100/(p.ars.length+1);
+  const weights=[p.fbU,...p.ars.map(x=>x.u)].map(u=>Number.isFinite(u)&&u>=0?u:d);
+  return edrArsNorm(weights)||edrArsNorm(weights.map(()=>1));
+}
+function pitchUseOf(p,name,shares){
+  if(!Array.isArray(p.ars))return null;
+  if(name==='직구')return (shares||pitchShares(p))[0];
+  const i=p.ars.findIndex(x=>x.k===name);
+  return i<0?null:(shares||pitchShares(p))[i+1];
+}
 function pitchQ(p,k,stfV){ const e=pitchArsE(p,k); return e?stfV+(+e.q||0)+pitchDnOf(p,k):stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k)+(k==='너클볼'?5:0); } /* a knuckleballer's knuckleball is his best pitch */
-function pitchOwnK0(p){ const id=p.id; return [...PITCHES].sort((a,b)=>hn('pt'+a,id)-hn('pt'+b,id)).slice(0,3+(u01('np',id)>.5?1:0)); }
+// Only the original draw is a pure function of the id. Give every caller a copy
+// so role changes, training and pitch swaps never modify the cached order.
+const pitchBaseOrder=new WeakMap();
+function pitchOwnK0(p){
+  const id=p.id, old=pitchBaseOrder.get(p);
+  if(old&&old.id===id)return old.keys.slice();
+  const keys=[...PITCHES].sort((a,b)=>hn('pt'+a,id)-hn('pt'+b,id)).slice(0,3+(u01('np',id)>.5?1:0));
+  pitchBaseOrder.set(p,{id,keys});
+  return keys.slice();
+}
 function pitchOwnK(p){ if(Array.isArray(p.ars))return p.ars.map(x=>x.k);
   let own=pitchOwnK0(p);
   if(p.xpt)for(const [n,o] of p.xpt){ if(o==='*'){ own=[n,...own.slice(0,2)]; break; } const i=own.indexOf(o); if(i>=0)own[i]=n; }
@@ -59,8 +90,9 @@ function pitchOwnK(p){ if(Array.isArray(p.ars))return p.ars.map(x=>x.k);
 const pitchHsGain=(p,k)=>k==='체인지업'?(p.hsChange||0):0;
 function pitchUseN(p){ return isSPr(p)?99:1+(u01('np',p.id)>.4?1:0); }
 function arsenalAll(p,stfV){ const velo=veloSim(p); const own=pitchOwnK(p); const add=Array.isArray(p.ars)?[]:(p.addP||[]).filter(x=>!own.includes(x.k)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...own.map(k=>[k,pitchQ(p,k,stfV)]),...add]; } /* 보유 구종 전체 */
-function arsenal(p,stfV){ const id=p.id; const velo=veloSim(p); const n=pitchUseN(p);
-  const pool=pitchOwnK(p).filter(k=>!(pitchDnOf(p,k)<=AGCL_LOST)).slice(0,n); /* cafe 12-02: a pitch that collapsed with age (04c_age_cliff) leaves the used repertoire */
+function pitchActiveK(p){ return pitchOwnK(p).filter(k=>pitchDnOf(p,k)>AGCL_LOST).slice(0,pitchUseN(p)); }
+function arsenal(p,stfV){ const velo=veloSim(p);
+  const pool=pitchActiveK(p);
   const add=Array.isArray(p.ars)?[]:(p.addP||[]).filter(x=>!pool.includes(x.k)&&!(pitchDnOf(p,x.k)<=AGCL_LOST)).map(x=>[x.k,stfV+x.q+pitchDnOf(p,x.k)]); /* 캠프에서 새로 익힌 구종 */
   return [['직구',stfV+(velo-145)*.8+trt(p,'fb',3)],...pool.map(k=>[k,pitchQ(p,k,stfV)]),...add]; }
 const _ak=new Map();
@@ -147,9 +179,10 @@ const arsenal_=arsenal;
 /* 화면과 경기가 공유하는 구종 자료. 추정 구위로 볼 때는 원본 선수를 변경하지 않는다. */
 function pitchProfile(p,stf){
   if(!p||!p.isP)return null; const v={...p,r:{...p.r,stf:stf??p.r.stf}}, a=arsenal(v,v.r.stf), used=new Map(a);
+  const shares=Array.isArray(p.ars)?pitchShares(p):null;
   const all=arsenalAll(v,v.r.stf), best=Math.max(...a.map(x=>x[1]));
   return {velo:veloOf(v),max:veloMax(v),activeCount:a.length,third:ttoPenalty(a.length,18), /* 세 바퀴째 불이익(ttoPen과 같은 식) */bonus:clamp((best-v.r.stf-4)*.0016,-.012,.025),
-    pitches:all.map(([name,value])=>({name,value:used.has(name)?used.get(name):value,active:used.has(name),...(Array.isArray(p.ars)?{use:pitchUseOf(p,name)}:{})})),tendency:gbT(v)};
+    pitches:all.map(([name,value])=>({name,value:used.has(name)?used.get(name):value,active:used.has(name),...(shares?{use:pitchUseOf(p,name,shares)}:{})})),tendency:gbT(v)};
 }
 /* 저장된 현재 상태만 읽는다. depth()를 호출해 보직을 새로 배정하지 않는다. */
 function playerState(p){
