@@ -124,13 +124,16 @@ const BOX_UNDO_KEYS=[
 ];
 // A failed game must not leave player load, decisions or a partial score behind.
 function boxSnap(g){
+  const {h,a}=g.S;
+  return matchRollback(h.tid,h.box.keys(),a.tid,a.box.keys());
+}
+function matchRollback(home,homeIds,away,awayIds){
   const snap=stateRollback();
   snap.watch(G,BOX_UNDO_KEYS);
   snap.watch(G.sea,['rec','tl']);
-  for(const k of ['h','a']){
-    const side=g.S[k];
-    snap.take(team(side.tid));
-    for(const id of side.box.keys())snap.player(G.players[id]);
+  for(const [tid,ids] of [[home,homeIds],[away,awayIds]]){
+    snap.take(team(tid));
+    for(const id of ids)snap.player(G.players[id]);
   }
   return snap.restore;
 }

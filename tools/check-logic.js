@@ -26669,6 +26669,52 @@ T('[성능 12-14] Coach screen filter and weekly depth agree when training reads
     }
   }finally{ Object.assign(TRN1C,restore); }
 });
+T('[성능 12-14] Futures depth keeps entry and pre-entry ordering without building a registered first-team lineup',()=>{
+  FC889();
+  const original=depth;
+  for(const enrolled of [false,true]){
+    G.entryY=enrolled?G.year:G.year-1;
+    for(const {id:t} of G.teams){
+      if(enrolled)playersOf(t).forEach((p,i)=>{p.e1=i%2===0;});
+      const full=original(t);
+      try{
+        if(enrolled)depth=()=>{throw Error('rebuilt first-team lineup');};
+        const farm=farmDepth(t);
+        for(const k of ['futB','futP'])ok(full[k].length===farm[k].length&&full[k].every((p,i)=>p===farm[k][i]),'farm order '+k);
+        const {B,P}=flPool(t,G.day);
+        ok(B.every(p=>farm.futB.includes(p))&&P.every(p=>farm.futP.includes(p)),'eligible pool mismatch');
+      }finally{depth=original;}
+    }
+  }
+});
+T('[성능 12-14] A failed futures box restores the whole eligible pool including reserves before a retry',()=>{
+  const {F,d,P}=FC889();
+  const [h,a]=P.find(pair=>!pair.includes(FL_SM));
+  G.entryY=G.year;
+  for(const t of [h,a])for(const p of playersOf(t))p.e1=false;
+  const home=flPool(h,d), away=flPool(a,d);
+  const pool=[...home.B,...home.P,...away.B,...away.P], bench=home.B.at(-1);
+  ok(home.B.length>=10&&away.B.length>=6&&home.P.length>=2&&away.P.length>=2,'futures setup');
+  const career={y:G.year-5,g:3};
+  bench.hist.push(career);
+  const before=JSON.stringify(pool), record=flRecord;
+  let injected=false;
+  try{
+    flRecord=(f,day,t,u,g,...args)=>{
+      record(f,day,t,u,g,...args);
+      if(t!==h||u!==a)return;
+      injected=true;
+      for(const p of pool)p.gc={d:day,x:5};
+      career.g=-1;
+      throw Error('failed after farm box');
+    };
+    flPlayDay(d);
+  }finally{flRecord=record;}
+  ok(injected&&!F.games.some(x=>x.d===d&&x.h===h&&x.a===a),'failed box committed');
+  ok(JSON.stringify(pool)===before&&bench.hist.at(-1)===career&&career.g===3,'eligible pool not restored');
+  flPlayDay(d);
+  ok(F.games.filter(x=>x.d===d&&x.h===h&&x.a===a).length===1,'failed fixture must be replayable');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

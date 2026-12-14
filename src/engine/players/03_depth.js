@@ -308,7 +308,7 @@ function depthPitchers(tid,pit,rotation,pb){
   const gp=G.gplan&&gpDepth(tid,sp,rest,pit);
   return gp?{sp:gp.sp,pen:gp.pen}:{sp,pen:rest};
 }
-function depth(tid,rotation=spRotationSize(tid)){
+function depthPools(tid){
   const ps=playersOf(tid), act=actOf(tid,ps), active=new Set(act.map(p=>p.id));
   const bats=[], pit=[], farmB=[], farmP=[], inj=[];
   // Preserve roster order for tie-breaking, and test availability once per player.
@@ -317,6 +317,18 @@ function depth(tid,rotation=spRotationSize(tid)){
     if(active.has(p.id))(p.isP?pit:bats).push(p);
     else (p.isP?farmP:farmB).push(p);
   }
+  return {bats,pit,farmB,farmP,inj};
+}
+function farmOrder({farmB,farmP}){
+  return {futB:depthOrder(farmB,ovr),futP:depthOrder(farmP,ovr)};
+}
+// Before entry registration the last bench and relief spots depend on the
+// major-league lineup. Once registered, the two pools are disjoint.
+function farmDepth(tid){
+  return entryOn()?farmOrder(depthPools(tid)):depth(tid);
+}
+function depth(tid,rotation=spRotationSize(tid)){
+  const pools=depthPools(tid), {bats,pit,inj}=pools;
   const ln=lineupBats(tid,bats), startIds=new Set(Object.values(ln).map(p=>p.id));
   const lean=teamLean(tid), bonuses=new Map();
   const pb=p=>{
@@ -325,7 +337,7 @@ function depth(tid,rotation=spRotationSize(tid)){
     return v;
   };
   const bat=depthOrder(bats.filter(p=>!startIds.has(p.id)),p=>ovr(p)+pb(p));
-  const futB=depthOrder(farmB,ovr), futP=depthOrder(farmP,ovr);
+  const {futB,futP}=farmOrder(pools);
   const {sp,pen}=depthPitchers(tid,pit,rotation,pb);
   const start=ORDER.filter(k=>ln[k]).map(k=>ln[k]), on=entryOn();
   return {ln,start,bench:on?bat:bat.slice(0,5),futB:on?futB:bat.slice(5).concat(futB),
