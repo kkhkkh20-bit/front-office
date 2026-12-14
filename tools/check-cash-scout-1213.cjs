@@ -81,6 +81,12 @@ const out=process.env.CAPTURE_DIR||'/tmp/cash-flat/screenshots';
    await page.keyboard.press('Escape');
    assert.equal(await dialog.count(),0);
    assert(await page.evaluate(()=>intlNet('jp')===0&&!!scDraftCurrent()),'Esc applied or discarded network change');
+   // Use the actual history stack. A synthetic popstate alone does not pop the guard.
+   for(const state of ['visible','hidden']){
+    await page.evaluate(()=>history.back());
+    await dialog.waitFor({state,timeout:5000});
+    assert(await page.evaluate(()=>history.state?.foGuard&&intlNet('jp')===0&&!!scDraftCurrent()),'back applied or discarded network change');
+   }
    await press(home);await press(stay);
    assert(await page.evaluate(()=>intlNet('jp')===0&&!!scDraftCurrent()),'stay applied or discarded network change');
    await page.locator('[data-a="scDraftApply"]').click();

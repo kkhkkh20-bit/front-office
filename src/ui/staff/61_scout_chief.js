@@ -179,7 +179,3 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();e.stopImmediatePropagation();
   if(!e.repeat)scDraftBack(d);
 },true);
-window.addEventListener('popstate',e=>{
-  const d=scDraftCurrent();if(!d)return;
-  e.stopImmediatePropagation();foGuardPush();scDraftBack(d);
-},true);
