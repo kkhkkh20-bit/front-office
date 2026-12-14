@@ -154,7 +154,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const move=(id,pos)=>{
     if(!BP_IF[pos]&&!BP_OF[pos])return '';
     const D0={lf:99,cf:122,rf:99}, start=bpStart(null,pos,D0,previewSide);
-    const [r,a]=BP_POS[pos], end=bpTacticsStart(pos,BP_OF[pos]?BP.ofD*fenceAt(D0,a):r,a,position.active?position.axes:position.pick,fieldBands?.[id],previewSide);
+    const [r,a]=bpOrigin(pos,D0), end=bpTacticsStart(pos,r,a,position.active?position.axes:position.pick,fieldBands?.[id],previewSide);
     const dy=pos==='CF'&&position.axes.ia==='five'?24+(42-end[1])*1.22:(start[1]-end[1])*1.22;
     return ' style="--gp-dx:'+((end[0]-start[0])*1.22).toFixed(2)+'%;--gp-dy:'+dy.toFixed(2)+'%"';
   };

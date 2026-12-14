@@ -78,11 +78,14 @@ let BIP_X=0;
 function bipResolve(b,p,babip,qb,qp,fs,follow,pitch){
   const o=bipResolve0(b,p,babip,qb,qp,fs);
   if(BPH&&fs){
-    const side=LBIP.side, seed=rngHash('bph1124',BIP_X,b.id,p.id),rec=bpPlay(b,p,babip,qb,qp,fs,seed,false,pitch);
+    // In full mode the first resolution only supplies the old main-stream
+    // decisions. The physical ball with the final pitch follows separately.
+    const control=!!follow&&peOn()&&!pitch;
+    const side=LBIP.side, seed=rngHash('bph1124',BIP_X,b.id,p.id),rec=bpPlay(b,p,babip,qb,qp,fs,seed,control,pitch);
     // Fielding changes and caught fouls may affect who can throw or advance.
     // The old play still owns the conditional draws for runner decisions
     // and errors, even if a pitch trait replaces it.
-    if(follow&&WORLD_BUILD<=0&&(rec.foul||rec.first||!rec.out&&BP_OF[rec.pos])){
+    if(follow&&!control&&WORLD_BUILD<=0&&(rec.foul||rec.first||!rec.out&&BP_OF[rec.pos])){
       const old=bpPlay(b,p,babip,qb,qp,fs,seed,true);
       if(rec.foul||old.res!==rec.res||old.pos!==rec.pos||old.ct!==rec.ct||old.tp!==rec.tp||
          old.rp?.[0]!==rec.rp?.[0]||old.rp?.[1]!==rec.rp?.[1]){
