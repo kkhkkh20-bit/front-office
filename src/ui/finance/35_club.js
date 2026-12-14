@@ -436,8 +436,14 @@ function resultBody0(){
     </div><div class="res2-c"><div class="eyebrow">시즌 리더</div><div class="list">${L.leaders.map(l=>{const p=G.players[l.id]; return `<button class="item" data-a="player" data-v="${l.id}" ${p||(G.arch&&G.arch[l.id])?'':'disabled'}><span class="nm">${l.k} · ${esc(l.nm||(p?p.name:'은퇴 선수'))}</span><span class="sub">${l.t!=null&&G.teams[l.t]?tname(l.t):p&&p.team!=null?tname(p.team):''}</span><span class="rt num">${l.v}</span></button>`}).join('')}</div></div></div>`;
 }
 /* 결산 요약(11-20): 보유 현금 전후와 적자를 누가 메웠는지, 회수·다음 시즌 한도 축소 이유, 우승 특별 자금. 옛 결산 기록(cash0 없음)은 표만 */
-function finSummary(f){ if(!f||f.cash0==null)return ''; const L=[], sup=f.support||0, net=f.net||0, D=Math.max(0,sup-net), own=Math.max(0,-net);
-  if(D>0)L.push(`적자 ${money(D)} 중 구단 현금 ${money(own)}${f.supCap||sup?` · 모기업 지원 ${money(sup)}(한도 ${money(f.supCap||0)} 중)`:''}`);
+function finSummary(f){ if(!f||f.cash0==null)return ''; const L=[], sup=f.support||0;
+  const relief=sum((f.inc||[]).filter(x=>/부채 정리/.test(x[0])).map(x=>x[1]));
+  const investment=(f.inc||[]).some(x=>x[0]==='투자사 증자(부채 정리)');
+  const cover=Math.max(0,sup-(investment?0:relief));
+  const gap=Math.max(0,cover+relief+(f.capital||0)-(f.net||0)-(f.back||0)), own=Math.max(0,gap-cover);
+  if(gap>0)L.push(`운영 적자 ${money(gap)} 중 구단 부담 ${money(own)}${f.supCap||cover?` · 모기업 보전 ${money(cover)}(${cover>(f.supCap||0)?'긴급 지원 포함 · ':''}기본 한도 ${money(f.supCap||0)})`:''}`);
+  if(relief>0)L.push(`기존 부채 정리 등 추가 ${investment?'투자사 출자':'모기업 지원'} ${money(relief)}`);
+  if(f.postEar>0)L.push(`포스팅 보강 자금 ${money(f.postEar)}만큼 유보금 상한을 높였습니다. 수입을 받은 해에는 전액, 다음 해에는 절반을 보호합니다.`);
   if(f.sweep>0)L.push(`모기업 유보금 회수 ${money(f.sweep)}(쓰지 않고 쌓인 현금이 상한을 넘은 몫)`);
   if(f.back>0)L.push(`흑자 조정 ${money(f.back)}(흑자가 난 만큼 모기업 광고·후원을 덜 집행)`);
   const C=f.cutN; if(C&&C.amt>0)L.push(`다음 시즌 지원 한도 ${money(C.amt)} 축소: 보유 현금${f.ear>0?'(우승 특별 자금 제외)':''} ${money(C.basis)}이 기준 ${money(C.th)}을 넘었습니다${C.self>0?`. 올해 구단 현금으로 적자를 메운 ${money(C.self)}만큼 덜 줄였습니다`:''}`);

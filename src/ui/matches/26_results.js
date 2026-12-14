@@ -70,9 +70,9 @@ function schedView(){
 }
 function venueBusPurchase(lv,wrap){
   if(lv>=BUS.length-1)return '<div class="note good">최고 등급입니다.</div>';
-  const next=lv+1,x=BUS[next],short=spendable(G.user)<x.c;
+  const next=lv+1,x=BUS[next],room=finBuildRoom(),short=room.available<x.c;
   return `<div class="${wrap}"><button type="button" class="btn small primary" data-a="buyBus" data-v="${next}" ${short?'disabled':''}>${esc(x.l)} 구입 · ${money(x.c)}</button></div>
-    ${short?`<p class="small muted">구입에 쓸 수 있는 돈 ${money(Math.max(0,spendable(G.user)))}</p>`:''}`;
+    ${short?`<p class="small muted">구입에 쓸 수 있는 돈 ${money(room.available)}${room.available<room.funds?` · 시설 예산 한도`:``}</p>`:''}`;
 }
 function busView(){
   return csec('구단 버스',`<div id="fci-bus">${busIsoPic()}${venueBusPurchase(busLv(),'venue-buy')}
@@ -111,7 +111,7 @@ function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=te
   };
   const trT=FACKA.map(k=>{ const lv=F.it[k]||0, b=F.bld[k], mx=facMax(k); return tile('fac:'+k,FACI[k].l,lv,mx,FACI[k].lv[lv],venueRank(lv,fAll(k)),b?`${b.pm>G.day?'인허가':'공사'} · ${dmdA(b.done)} 완공`:'',lv<mx?money(FACI[k].c[lv+1]):''); }).join('');
   const lgLv=tids.map(facLv), rkAll=venueRank(F.lv,lgLv);
-  const tr=`<section class="card fvx-box"><h3>${navIco('dumbbell')}훈련·육성 시설 <em>종합 ${F.lv}단계 · ${rkAll}</em><span class="fvx-k" title="${esc(capexTxt())}"><span>연 유지비 <b>${money(facUpkeep())}</b></span><span>가용 자금 <b>${money(Math.max(0,spendable(G.user)))}</b></span><span>공사 <b>${nb}/2</b></span></span></h3><div class="fvx-tiles fvx-tiles9">${trT}</div></section>`;
+  const tr=`<section class="card fvx-box"><h3>${navIco('dumbbell')}훈련·육성 시설 <em>종합 ${F.lv}단계 · ${rkAll}</em><span class="fvx-k" title="${esc(capexTxt())}"><span>연 유지비 <b>${money(facUpkeep())}</b></span><span>가용 자금 <b>${money(finBuildRoom().available)}</b></span><span>공사 <b>${nb}/2</b></span></span></h3><div class="fvx-tiles fvx-tiles9">${trT}</div></section>`;
   const bl=busLv(), buses=tids.map(busLv);
   const sdT=STAD_ITEMS.map(it=>{ const lv=S.lv[it.k], b=(S.build||[]).find(x=>x.k===it.k); return tile('stad:'+it.k,it.l,lv,STAD_MAX,`${lv}단계`,venueRank(lv,sAll(it.k)),b?`${b.lv}단계 공사 · ${dmdA(b.done)} 완공`:'',lv<STAD_MAX?money(STAD_COST[lv+1]):''); }).join('')+tile('bus','구단 버스',bl,BUS.length-1,BUS[bl].l,venueRank(bl,buses),'',BUS[bl+1]?money(BUS[bl+1].c):'');
   const sd=`<section class="card fvx-box"><h3>${ICO4.f_stadium}구장·버스 <em>시 소유 구장 · 임대 운영</em></h3><div class="fvx-tiles">${sdT}</div></section>`;
@@ -146,7 +146,7 @@ function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=te
     dh=`<h2>${esc(it.l)}<small>${venueRank(lv,sAll(k))}</small></h2>
       ${venueFigure(sel)}<p>${esc(it.d)}</p>
       ${b?`<div class="note warn">${b.lv}단계 공사 중 · ${dmdA(b.done)} 완공</div>`:lv>=STAD_MAX?'<div class="note good">최고 단계입니다.</div>':`<dl class="fvx-nx"><div><dt>다음 단계</dt><dd>${nx}단계</dd></div><div><dt>공사비</dt><dd>${money(STAD_COST[nx])}</dd></div><div><dt>공사 기간</dt><dd>${STAD_DAYS[nx]}일</dd></div><div><dt>유지비 증가</dt><dd>연 +${money(STAD_UP[nx]-STAD_UP[lv])}</dd></div></dl><p class="fvx-eff">효과: ${stadGainTxt(k)}</p>
-      <div class="fvx-btn"><button class="btn small${can?' primary':''}" data-a="stadBuild" data-v="${k}" ${can?'':'disabled'}>구단 현금으로 · ${money(STAD_COST[nx])}</button><button class="btn small" data-a="capex" data-v="stad:${k}" ${can?'':'disabled'}>지자체 분담 협의 · ${oddsShort(capexOdds('stad',STAD_COST[nx]))}</button></div>${can?'':'<p class="muted">구장 공사는 시즌이 끝난 뒤(10월~2월)에만 시작할 수 있습니다.</p>'}${spendHelp(STAD_COST[nx],{hints:[`지자체 분담 협의(구단 부담 절반 ${money(Math.round(STAD_COST[nx]/2))})`]})}`}
+      <div class="fvx-btn"><button class="btn small${can?' primary':''}" data-a="stadBuild" data-v="${k}" ${can?'':'disabled'}>구단 현금으로 · ${money(STAD_COST[nx])}</button><button class="btn small" data-a="capex" data-v="stad:${k}" ${can?'':'disabled'}>지자체 분담 협의 · ${oddsShort(capexOdds('stad',STAD_COST[nx]))}</button></div>${can?'':'<p class="muted">구장 공사는 시즌이 끝난 뒤(10월~2월)에만 시작할 수 있습니다.</p>'}${spendHelp(STAD_COST[nx],{hints:[can&&finBuildRoom().available>=Math.round(STAD_COST[nx]/2)&&`지자체 분담 협의(구단 부담 절반 ${money(Math.round(STAD_COST[nx]/2))})`]})}`}
       <p class="fvx-note">수입 효과는 올해 예상 관중·가격 기준으로, 효과가 계속 이어진다고 보고 계산했습니다(공사 기간·팬 여론 변화 제외). 6단계부터는 효과가 덜 늘어납니다.</p>`; }
   else {
     dh=`<h2>구단 버스<small>${venueRank(bl,buses)}</small></h2>

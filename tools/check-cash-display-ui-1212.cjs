@@ -8,7 +8,7 @@ async function phoneHeader(page) {
   await page.evaluate(()=>{ G.day=dnum(G.year,10,28); });
   for(const width of [320,340,341,360,375,380,381,390,420]){
     await page.setViewportSize({width,height:844});
-    for(const tab of ['trade','home']){
+    for(const tab of ['trade','home','roster:list']){
       await page.evaluate(tab=>{ A.go(tab); render(); },tab);
       const state=await page.evaluate(async()=>{
         await document.fonts.ready;
@@ -16,7 +16,8 @@ async function phoneHeader(page) {
         const bar=document.querySelector('#app .top .tbar'), q=s=>bar.querySelector(s);
         const title=q('.club>div>b'), date=q('.club>div>span');
         const fits=e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth&&e.scrollHeight<=e.clientHeight+1;
-        // 12-13: always-on figures → full budget on money pages, actionable debt alert elsewhere.
+        // 12-14 (62afbbe9c): phone home debt alert → full three-line budget.
+        // Keep checking the debt-only alert on the roster at every width.
         const budget=q('.hbud :is(.bud-s,.bud-alert)');
         const controls=['.clubbtn','.hbud','.gsearch-toggle','.calbtn','.goset .continue','.advdrop'];
         const missed=controls.filter(sel=>{
@@ -31,9 +32,14 @@ async function phoneHeader(page) {
       });
       const why=width+' '+tab+' '+JSON.stringify(state);
       assert.match(state.date,/10\/28/,why);
-      assert.match(state.budget,/현금\s*-178억/,why);
+      // 12-14: rounded -178 → -178.44, identical to the cash book at all widths.
+      assert.match(state.budget,/현금\s*-178\.44억/,why);
       assert.match(state.budgetLabel,/현금\s*-178\.44억/,why);
-      assert.equal(state.budgetKind,tab==='trade'?'bud-s':'bud-alert',why);
+      assert.equal(state.budgetKind,tab==='roster:list'?'bud-alert':'bud-s',why);
+      if(tab!=='roster:list'){
+        assert.match(state.budget,/영입/,why);
+        assert.match(state.budget,/운영/,why);
+      }
       assert.ok(state.fitsBudget,why);
       assert.ok(state.fits&&state.height<=56&&state.overflow<=1,why);
       assert.deepEqual(state.missed,[],why);
@@ -52,7 +58,7 @@ async function phoneHeader(page) {
         assert.ok(tabs.every(t=>t.ok),width+' trade '+JSON.stringify(tabs));
       }
       if(process.env.SHOT&&[320,360,390].includes(width)){
-        await page.screenshot({path:path.join(process.env.SHOT,'cash-header-'+width+'-'+tab+'.png'),clip:{x:0,y:0,width,height:tab==='trade'?128:100}});
+        await page.screenshot({path:path.join(process.env.SHOT,'cash-header-'+width+'-'+tab.replace(':','-')+'.png'),clip:{x:0,y:0,width,height:tab==='trade'?128:100}});
       }
     }
   }

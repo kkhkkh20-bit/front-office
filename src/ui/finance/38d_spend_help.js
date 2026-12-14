@@ -1,16 +1,38 @@
-/* cash-display 12-12 (cafe: top bar said 운영 75억 left, construction said 쓸 수 있는 돈 0원). Shared line for construction screens and finance:
-   시설 공사 가용 자금 (= spendable) with its parts (spendableParts/spendWhy, 94) and, when short, the real ways out on this save:
-   구단주 자금 요청 (parent clubs, raises the support goal and cap by the grant), 대출 (independent clubs only: loanTerms), and caller hints (모기업 요청·지자체). Display only */
-const SPEND_TIP='예산(영입·연봉·운영)은 올해 쓰기로 정한 한도이고, 보유 현금은 실제 잔고입니다. 시설·구장 공사, 버스, 아카데미는 시설 공사 가용 자금(보유 현금 + 예산 여유 - 유보금, 독립구단은 현금 - 유보금)으로 냅니다. FA·트레이드 현금은 영입 예산에서 나갑니다.';
-function spendHelp(need,o){ if(!G||G.unemp)return ''; o=o||{}; const tid=G.user, t=team(tid), av=spendable(tid), short=need!=null?av<need:av<=0;
-  const line=`<p class="sph-l">시설 공사 가용 자금 <b class="num" style="color:${av>0?'var(--good)':'var(--bad)'}">${money(Math.max(0,av))}</b>${need!=null?` · 필요 ${money(need)}`:''} ${hiI(SPEND_TIP)}</p>`;
-  if(!short)return `<div class="sph">${line}</div>`;
+/* Both conditions also apply to a club's share of a co-funded project.
+   A loan creates funds, not spending authority. A transfer does the reverse. */
+const SPEND_TIP='시설·구장 공사, 버스, 아카데미에 쓸 수 있는 돈입니다. 보유 현금과 구단주 지원 여유에서 갚거나 남겨 둘 돈을 뺍니다. 독립구단은 자체 자금만 씁니다. 시설 예산이 확정되면 그 잔액도 넘을 수 없습니다. 시설 유지비는 운영비에서 냅니다.';
+function spendHelp(need,o={}){
+  if(!G||G.unemp)return '';
+  const tid=G.user, t=team(tid), {funds,approved,available}=finBuildRoom(tid);
+  const needed=need??1, cashShort=funds<needed, capShort=approved!=null&&approved<needed;
+  const short=cashShort||capShort, limited=approved!=null&&approved<funds;
+  const detail=approved!=null&&(short||limited)?`<p class="sph-w">조달 가능액 ${money(funds)} · 시설 예산 잔액 ${money(approved)} 중 적은 금액까지 쓸 수 있습니다.</p>`:'';
+  const line=`<p class="sph-l">시설 공사 가용 자금 <b class="num" style="color:${available>0?'var(--good)':'var(--bad)'}">${money(available)}</b>${need!=null?` · 필요 ${money(need)}`:''} ${hiI(SPEND_TIP)}</p>`;
+  if(!short)return `<div class="sph">${line}${detail}</div>`;
   const B=[], H=(o.hints||[]).filter(Boolean);
-  if(short){ if(!t.indie&&typeof ownAskLeft==='function')B.push(ownAskLeft()?'<button class="btn small" data-a="go" data-v="club:owner">구단주에게 자금 요청</button>':`<span class="sph-x">구단주 자금 요청: 지금은 할 수 없습니다</span>`);
-    const LT=['bank','parent'].map(k=>{ try{ return loanTerms(tid,k); }catch(e){ return null; } }).find(x=>x&&x.ok); if(LT)B.push(`<button class="btn small" data-a="spendLoan">대출 · 남은 한도 ${money(LT.room)}</button>`); }
-  return `<div class="sph${short?' short':''}">${line}${o.noWhy?'':`<p class="sph-w">${esc(spendWhy(tid))}</p>`}${short&&H.length?`<p class="sph-w">다른 방법: ${esc(H.join(' · '))}</p>`:''}${B.length?`<div class="sph-b">${B.join('')}</div>`:''}</div>`; }
+  if(capShort)B.push(`<button class="btn small" data-a="go" data-v="club:owner">시설 예산 ${t.indie?'옮기기':'전용 요청'}</button>`);
+  if(cashShort){
+    if(!t.indie&&typeof ownAskLeft==='function')B.push(ownAskLeft()?'<button class="btn small" data-a="go" data-v="club:owner">구단주에게 자금 요청</button>':'<span class="sph-x">지금은 구단주에게 자금을 요청할 수 없습니다.</span>');
+    const LT=['bank','parent'].map(k=>{ try{ return loanTerms(tid,k); }catch(e){ return null; } }).find(x=>x&&x.ok);
+    if(LT)B.push(`<button class="btn small" data-a="spendLoan">대출 · 남은 한도 ${money(LT.room)}</button>`);
+  }
+  return `<div class="sph short">${line}${detail}
+    ${cashShort&&!o.noWhy?`<p class="sph-w">${esc(spendWhy(tid))}</p>`:''}
+    ${H.length?`<p class="sph-w">다른 방법으로 ${esc(H.join(' · '))}</p>`:''}
+    ${B.length?`<div class="sph-b">${B.join('')}</div>`:''}</div>`;
+}
+/* The simulation may move a club's budgets automatically. A user must
+   request a transfer first. Check only the share the club has to pay. */
+function facUserRoutes(k,c){
+  const I=facRouteInfo(G.user,k);
+  for(const route of ['cash','spon','city']){
+    const due=route==='cash'?c:facOwnPart(route,c);
+    if(I[route].ok&&!ownerCapitalOK(G.user,due))I[route]={ok:false,why:OWNER_CAPITAL_SHORT};
+  }
+  return I;
+}
 /* hints for a training facility k: other routes that are open now (facRouteInfo ok: their club share fits) */
-function facSpendHints(k){ try{ const t=team(G.user), lv=facOf(k), c=FACI[k].c[lv+1], I=facRouteInfo(G.user,k), H=[];
+function facSpendHints(k){ try{ const t=team(G.user), lv=facOf(k), c=FACI[k].c[lv+1], I=facUserRoutes(k,c), H=[];
   if(!t.indie&&I.cap.ok)H.push('모기업 요청(승인되면 공사비 전액을 모기업이 냄)');
   if(I.spon.ok)H.push(`명명권 후원(구단 부담 ${money(facOwnPart('spon',c))})`);
   if(I.city.ok)H.push(`지자체 보조(구단 부담 ${money(facOwnPart('city',c))})`); return H; }catch(e){ return []; } }

@@ -47,7 +47,19 @@ function ovsAutoDone(k,tid=G.user){ return !!(G.ovsAutoClubY&&G.ovsAutoClubY[tid
 function ovsAutoMark(k){ const B=G.ovsAutoClubY=G.ovsAutoClubY||{},C=B[G.user]=B[G.user]||{}; C[k]=G.year; }
 /* 매주 월요일(또는 켠 날 바로): 실제 성공한 업무 종류와 범위를 기록합니다. */
 function autoRoutine(keys,only){ if(G.unemp)return ''; trainingDelegationMigrate(); const L=[], D=[], W=[];
-  if(keys.includes('schg')&&autoOn('schg'))for(const a of only||autoScope('schg')){ const n=schGiftTargets(a).length; if(!n)continue; schGiftMany(a); L.push(`${a} 고교 ${n}곳 후원 ${money(10*n)}`); W.push({k:'schg',x:a}); }
+  if(keys.includes('schg')&&autoOn('schg'))for(const a of only||autoScope('schg')){
+    const n=schGiftTargets(a).length;
+    if(!n)continue;
+    const cost=SCH_GIFT_COST*n, short=schOpsWhy(G.user,cost);
+    // An explicit switch-on shows the shortage. A weekly retry must not
+    // send a success report or repeatedly mail the same refusal.
+    if(short){
+      if(only?.length===1&&keys.length===1)return `${a} 후원 보류 · ${short}`;
+      continue;
+    }
+    schGiftMany(a);
+    L.push(`${a} 고교 ${n}곳 후원 ${money(cost)}`); W.push({k:'schg',x:a});
+  }
   if(keys.includes('sisv')&&autoOn('sisv'))for(const c of only||autoScope('sisv')){ const T=sisVisitTargets(c); if(!T.length)continue; sisVisitMany(c); L.push(`${OCN[c]} 구단 ${T.length}곳 방문단 ${money(SIS_VIS*T.length)}`); D.push(...T.map(x=>x.n)); W.push({k:'sisv',x:c}); }
   if(keys.includes('ovsb')&&autoOn('ovsb'))for(const k of only||autoScope('ovsb')){ if(ovsAutoDone(k))continue; const V=ovsBulkView(k); const ids=V.ok?V.rows.filter(r=>r.on).map(r=>r.id):[]; if(!ids.length)continue; const r=ovsBulk(k,ids); if(r.n){ ovsAutoMark(k); L.push(`${OVS[k].l} ${r.n}명 신청 ${money(r.cost)}`); D.push(...r.names); W.push({k:'ovsb',x:k}); } } /* 단장이 뺀 자리를 그 구단에서 같은 해 다시 채우지 않습니다. */
   if(keys.includes('stalk')&&autoOn('stalk')){ const T=[...Object.values(G.coach?.[G.user]||{}),...(G.coachX||[])].filter(Boolean).map(s=>({kind:'coach',id:s.id,s})).concat((G.scouts||[]).filter(Boolean).map(s=>({kind:'scout',id:s.id,s})),(G.analysts||[]).filter(Boolean).map(s=>({kind:'analyst',id:s.id,s}))).map(t=>({...t,topic:stalkTopicFor(t.s)})).filter(t=>t.id!=null&&!staffTalkCheck(t.kind,t.id,t.topic));

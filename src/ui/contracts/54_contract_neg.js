@@ -124,8 +124,45 @@ function ngtMsgs(N,D,ag){ const p=G.players[N.id]; let L=[];
   const line=x=>x.w==='구단'?`<div class="ngm me"><i>우리 제안${x.acc?' · 역제안 수락':''}${x.lk&&x.lk.length?` · 잠금 ${x.lk.length}`:''} <s>${dsh(x.d)}</s></i>${esc(x.tm?termsTxt(x.tm,true):x.t?x.t:x.a!=null?`${x.y?x.y+'년 ':''}연 ${money(x.a)}`:'')}</div>`:`<div class="ngm ag${x.k==='fold'?' bad':''}"><i>${who} <s>${dsh(x.d)}</s></i>${esc(x.t)}</div>`;
   const tail=N.msg?`<div class="ngm sys"><i>운영팀</i>${esc(N.msg)}</div>`:'';
   return `${mem?`<div class="ngm ag"><i>${who} · 지난 협상</i>${esc(mem)}</div>`:''}<div class="ngm ag"><i>${who}</i>${esc(open)}</div>${L.map(line).join('')}${tail}`; }
+/* Show the same maximum cash compensation and the same salary assessment
+   that faFundsCheck will use when an offer is submitted. */
+function ngtFinOffer(N,p){
+  const bonus=N.T.bonus||0, comp=faCompMax(p,G.user), need=bonus+comp;
+  const avg=N.T.annual+Math.round(bonus/Math.max(1,N.T.years||1));
+  const s=ngtSeasons(N)[0], PX=postCapOut(G.user,s);
+  const W=capPayWith(G.user,p.id,avg,s,PX.ids.size?PX.ids:null);
+  const left=b3Left(G.user,'s'), r=team(G.user).b3;
+  const limit=r&&r.fy===s?b3PayrollLimit(r):null;
+  // Settlement includes pending postings. The owner alone may assume departure.
+  const counted=PX.ids.size?capPayWith(G.user,p.id,avg,s):W;
+  return {bonus,comp,need,PX,W,counted,left,limit};
+}
+function ngtFinStrip(F){
+  if(F?.limit==null||F.left==null)return '';
+  const pending=F.counted!==F.W;
+  const line=(label,v,neg)=>`<span>${label} <b class="${v<0?'bad':''}">${money(Math.abs(v))} ${v<0?neg:'여유'}</b></span>`;
+  return `<div class="ng-fin-check" role="status" aria-live="polite" title="영입 예산에서 계약금 ${money(F.bonus)}과 최대 현금 보상 ${money(F.comp)}을 차감합니다.">
+    <strong>계약 후 예상${F.need>0?` · 영입 예산에서 최대 ${money(F.need)} 사용`:''}</strong>${line('영입 예산',F.left-F.need,'부족')}${line(pending?'연봉 예산(심사)':'연봉 예산',Math.floor(F.limit-F.W.tot),'부족')}${line(pending?'상한(잔류 시)':'상한',Math.floor(F.counted.cap-F.counted.tot),'초과')}</div>`;
+}
+function ngtBudgetRows(N,b,F){
+  const bonus=N.T.bonus||0, comp=F?.comp??0, need=bonus+comp;
+  const s=F?F.left:b3Left(G.user,'s'), left=s??b.roomGoal, lab=s==null?'예산 여유':'영입 예산 남음';
+  const details=[bonus?`계약금 ${money(bonus)}`:'계약금 없음',comp?`최대 현금 보상 ${money(comp)}`:'',
+    need>0?left<need?`${money(need-left)} 부족`:`계약 후 ${money(left-need)} 남음`:''].filter(Boolean);
+  const limit=F?.limit;
+  const sign=`<div><i>${lab}</i><b class="num">${money(left)}</b><em class="${need>0&&need>left?'bad':''}">${details.join(' · ')}</em></div>`;
+  if(limit==null)return sign;
+  const gap=Math.floor(limit-F.W.tot);
+  return sign+`<div><i>계약 후 연봉 예산</i><b class="num ${gap<0?'bad':''}">${money(Math.abs(gap))} ${gap<0?'부족':'남음'}</b><em>상위 40명 기준 · 예산 ${money(limit)}${F.PX.amt>0?` · 심사에서만 포스팅 신청자 제외 · 심사액 ${money(F.W.tot)}`:''}</em></div>`;
+}
+function ngtLevyRow(X,cc){
+  const status=cc?.hard?'승인 불가':cc?.small||cc?.grant||cc?.ordered?'승인 범위':cc?`승인 가능성 ${capPLabel(cc.p)}`:`제재금 약 ${money(X.tax)}`;
+  const title=cc?.hard?'구단주 허용 한도 초과':cc?'구단주 결재':'상한 초과';
+  const info=[X.exempt?`포스팅 복귀 ${money(X.exempt)} 면제`:'',X.taxable?`결산까지 유지하면 ${X.n}회째 초과로 ${money(X.tax)}(${Math.round(capRate(X.n)*100)}%) 납부`:'과세 대상 없음',X.pen?'다음 해 1라운드 지명 9단계 하락':''].filter(Boolean);
+  return `<div><i>${title}</i><b class="num ${cc?.hard?'bad':'warn'}">${status}</b><em>${info.join(' · ')}</em></div>`;
+}
 /* 왼쪽 선수 보고서 */
-function ngtReport(N,D){ const p=G.players[N.id]; const T=N.T; const b=budget(); let rp=null; try{ rp=scoutReport(p); }catch(e){}
+function ngtReport(N,D,F){ const p=G.players[N.id]; const T=N.T; const b=budget(); let rp=null; try{ rp=scoutReport(p); }catch(e){}
   const ask=Math.round(termsEq(D,D)); let v=ask, XB=null; if(N.k==='ext'){ try{ const x=extParts(p,T.years||1); v=x.faP??x.expFA; if(x.ytf>0&&x.expFA<v*.9)XB={b:x.expFA,ytf:Math.min(x.ytf,T.years||1),y:T.years||1}; }catch(e){} } /* 12-05b playtest (ovr 63 shown 시장가 1.45억): 시장가 is the FA market price (same mktPrice as FA asks); the reserve-clause blend for pre-FA years is shown apart as the contract basis */ const lo=round5(v*.9), hi=round5(v*1.1); /* 카페 11-21: 다년계약의 '시장 가치'는 요구액(지금 연봉 하한)이 아니라 예상 FA 시장가 ±10% */
   const stars=`<div class="ng-st"><span><i>현재</i>${rp?(()=>{ try{ return currentAbilityStars(rp); }catch(e){ return '-'; } })():'-'}</span><span><i>잠재</i>${potChipP(p)||'-'}</span></div>`;
   const tot=(T.bonus||0)+T.annual*(T.years||1); const capAvg=T.annual+Math.round((T.bonus||0)/(T.years||1));
@@ -135,20 +172,21 @@ function ngtReport(N,D){ const p=G.players[N.id]; const T=N.T; const b=budget();
     <div><i>인상률</i><b class="num ${d>0?'warn':''}">${d>=0?'+':''}${p.sal?Math.round(d/p.sal*100):0}%</b><em>${money(p.sal)} → ${money(T.annual)}</em></div>
     <div><i>예산 여유(구단주 목표 기준)</i><b class="num">${money(b.roomGoal)}</b><em>${dobj(G.day).m<=3&&G.day>KD(1,10)?'1월 31일 마감 · 미합의면 구단 마지막 제시액으로 확정':(p.svc||0)>=ARB_SVC?'1월 10일까지 안 되면 연봉조정 신청 가능':'연봉조정 신청 대상 아님'}</em></div>
     ${cc?`<div><i>${cc.hard?'구단주 허용 한도 초과':'구단주 결재 필요'}</i><b class="num ${cc.hard?'bad':'warn'}">${cc.hard?'승인 불가':`승인 가능성 ${capPLabel(cc.p)}`}</b><em>${cc.s}시즌 상위 40명 연봉이 상한을 ${money(cc.over)} 넘습니다</em></div>`:''}</div></aside>`; }
-  const [s0]=ngtSeasons(N); const PX=N.k==='fa'&&!p.foreign?postCapOut(G.user,s0):null; const W=capPayWith(G.user,p.id,p.foreign?null:capAvg,s0,PX&&PX.ids.size?PX.ids:null); const over=W.tot-W.cap; /* FA 결재와 같은 기준: 포스팅 신청 선수는 이적 예상으로 뺀다 */ const cc=over>0?ngtCapC(N):null; const X=over>0?capTaxEst(over):null;
+  const [s0]=ngtSeasons(N); const PX=F?.PX; const W=F?.counted??capPayWith(G.user,p.id,p.foreign?null:capAvg,s0); const over=W.tot-W.cap;
+  const cc=(F?F.W.tot>F.W.cap:over>0)?ngtCapC(N):null; const X=over>0?capTaxEst(over,G.user,s0):null;
   return `<aside class="ng-rep"><div class="ng-sum">
     <div><i>시장 가치(운영팀 추정)</i><b class="num">연 ${money(lo)}~${money(hi)}</b><em>${N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${Object.keys(G.fa.ai[p.id]||{}).length}곳`:`예상 FA 시장가 기준${ask>hi?' · 요구는 지금 연봉 기준이라 더 높습니다':''}${XB?` · 이 계약 기준액 연 ${money(XB.b)}(${XB.ytf>=XB.y?'계약 기간 전체가 FA 전이라 보류권 연봉 기준':`FA 전 ${XB.ytf}시즌은 보류권 연봉 기준`})`:''}`}</em></div>
     <div><i>지금 연봉 · 계약</i><b class="num">${money(p.faPrevSal&&N.k==='fa'?p.faPrevSal:p.sal)}</b><em>${N.k==='fa'?`원소속 ${esc(tshort(p.faFrom))}`:esc(ctText(p))}</em></div>${stars}
     <div><i>적용 시즌 · 보장 총액</i><b class="num">${ngtSeasons(N).join('~')} · ${money(tot)}</b><em>${T.opt?`옵션 포함 최대 ${money(tot+T.opt*(T.years||1))}`:'옵션 없음'}</em></div>
     ${ngtCashRow(T,s0,p.foreign?null:capAvg)}
-    <div><i>${W.s}시즌 상한 합계(계약 후)</i><b class="num ${over>0?'bad':''}">${money(W.tot)}</b><em>상한 ${money(W.cap)}${over>0?` · ${money(over)} 초과`:` · 여유 ${money(-over)}`} · 상한 반영 연 ${money(capAvg)}${PX&&PX.amt>0?` · ${esc(postCapTxt(PX))}`:''}</em></div>
-    ${over>0?`<div><i>${cc?(cc.hard?'구단주 허용 한도 초과':'구단주 결재 필요'):'넘겨도 계약할 수 있습니다'}</i><b class="num ${cc&&cc.hard?'bad':'warn'}">${cc?(cc.hard?'승인 불가':`승인 가능성 ${capPLabel(cc.p)}`):`제재금 약 ${money(X.tax)}`}</b><em>시즌 끝까지 넘으면 초과분의 ${Math.round(capRate(X.n)*100)}%를 냅니다(${X.n}회 연속). 트레이드 마감 전에 줄이면 내지 않습니다.</em></div>`:''}
-    ${(()=>{ const s3=typeof b3Left==='function'?b3Left(G.user,'s'):null, L=s3==null?b.roomGoal:s3, lab=s3==null?'예산 여유':'영입 예산 남음'; /* cafe 12-11: since the three budgets (19d) FA bonus and compensation come out of 영입 예산; the old single room was shown here and flagged a false shortfall */ return `<div><i>${lab}</i><b class="num">${money(L)}</b><em class="${T.bonus>L?'bad':''}">${T.bonus?`계약금 ${money(T.bonus)} 즉시 지급${T.bonus>L?' · '+lab.replace(' 남음','')+'을 넘습니다':''}`:'계약금 없음'}</em></div>`; })()}
+    <div><i>${W.s}시즌 상한 합계(계약 후)</i><b class="num ${over>0?'bad':''}">${money(W.tot)}</b><em>상한 ${money(W.cap)}${over>0?` · ${money(over)} 초과`:` · 여유 ${money(Math.floor(-over))}`} · 상한 반영 연 ${money(capAvg)}${PX?.amt>0?' · 포스팅 신청자가 남는 경우입니다. 이적이 확정되면 다시 계산합니다.':''}</em></div>
+    ${X?ngtLevyRow(X,cc):''}
+    ${ngtBudgetRows(N,b,F)}
     ${N.k==='fa'&&faCompTxt(p)?`<div><i>영입 보상</i><em>${esc(faCompTxt(p))}</em></div>`:''}</div></aside>`; }
 /* 연도별 현금 지출(접는 줄): 계약금은 합의 때 바로(지금 결산 연도), 연봉은 계약 시즌마다, 옵션은 달성할 때만. 상한 반영액(연봉 + 계약금 ÷ 기간)은 따로 적는다(외부 검수 11-17: 3칸 협상 화면에서 빠짐) */
 function ngtCashRow(T,s0,capAvg){ if(!T||(T.years||1)<2&&!(T.bonus>0))return ''; let cy=[]; try{ cy=ctCashYears(T,s0); }catch(e){ return ''; } if(!cy.length)return '';
   const row=x=>`<li><span class="num">${x.y}</span><b class="num">${money(x.v)}</b><em>${[x.bon?`계약금 ${money(x.bon)}`:'',x.sal?`연봉 ${money(x.sal)}`:'',T.opt>0&&x.sal?`옵션(달성 시) 최대 +${money(T.opt)}`:'',capAvg!=null&&x.y>=s0?`상한 반영 ${money(capAvg)}`:''].filter(Boolean).join(' · ')}</em></li>`;
-  return `<details class="ng-cash"><summary><i>연도별 지출</i><b class="num">${cy.map(x=>money(x.v)).join(' / ')}</b></summary><ul>${cy.map(row).join('')}</ul><p class="small muted">${T.bonus>0?`계약금은 합의 때 바로 지급(${sponSeason()} 결산) · `:''}연봉은 ${s0}시즌부터${T.opt>0?' · 옵션은 달성한 해에만 더 나갑니다':''}${capAvg!=null?' · 상한 반영액은 연봉에 계약금을 기간으로 나눠 더한 값':''}</p></details>`; }
+  return `<details class="ng-cash"><summary><i>연도별 지출</i><b class="num">${cy.map(x=>money(x.v)).join(' / ')}</b></summary><ul>${cy.map(row).join('')}</ul><p class="small muted">${T.bonus>0?`계약금은 합의 때 바로 지급이 확정되어 영입 예산에서 빠지고 현금은 ${sponSeason()}년 결산에 반영됩니다. `:''}연봉은 ${s0}시즌부터${T.opt>0?' · 옵션은 달성한 해에만 더 나갑니다':''}${capAvg!=null?' · 상한 반영액은 연봉에 계약금을 기간으로 나눠 더한 값':''}</p></details>`; }
 /* 오른쪽 에이전트 칸 */
 function ngtChat(N,D){ const p=G.players[N.id]; const ag=hasAgent(p)||N.k==='fa'?agentOf(p):null; const fn=N.k==='fa'&&G.fa&&G.fa.neg?G.fa.neg[p.id]:null; const R=ngtRound(N); const C=ngtCtr(N);
   const expr=fn?(fn.counter?'flat':fn.hot||fn.deal?'smile':fn.mood<40?'angry':null):null; const st=ag?(AG_STYLE[ag.style]||AG_STYLE.rel):null; const pf=ag?agPref(ag):null;
@@ -170,6 +208,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
   const closed=fn&&fn.closed&&!(N.k==='fa'&&faReopenOk(p.id)); /* 다시 열 수 있는 날이 되면 제안 버튼을 살린다 */
   const cool=R&&R.cool; const salLock=N.k==='sal'&&(()=>{ const n=salNeg(N.id); return n&&n.wk===Math.floor(G.day/7)&&T.annual<n.ask; })();
   const tot=(T.bonus||0)+T.annual*(T.years||1); const nAI=N.k==='fa'?Object.keys(G.fa.ai[p.id]||{}).length:0; const dl=N.k==='fa'?faDL():null;
+  const F=N.k==='fa'&&!p.foreign?ngtFinOffer(N,p):null;
   const allLk=!ngtSim(N)&&['annual','bonus'].every(f=>(N.lk||[]).includes(f));
   return `<div class="scrim" data-a="ngtClose"><div class="sheet gut ngt ngt3 ctw" data-stop="1" role="dialog" aria-label="계약 협상">
     <div class="sheet-head"><div class="ng-h">${avImg(p)}<div><span class="eyebrow">${NGT_K[N.k]} · ${esc(posLabel(p))} · ${p.age}세</span><h2 class="sec">${esc(p.name)}</h2><span class="small muted">${N.k==='ret'&&p.retAsk?`${esc(p.retAsk.lg||'해외')} ${p.retAsk.n||''}년 뒤 복귀 · ${p.retAsk.post?`보류권: 우리 구단과만 계약 · 기한 ${dsh(p.retAsk.exp)} 넘기면 구단안 1년 연 ${money(ovsRetImpSal(p))}`:`원소속 우선협상 · 기한 ${dsh(p.retAsk.exp)}`}`:N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${nAI}곳 · 마감 ${dsh(dl)}(D-${Math.max(0,dl-G.day)})`:`지금 연봉 ${money(p.sal)} · ${ctText(p)}`}${!p.foreign&&N.k!=='sal'?` · ${esc(milText(p))}`:''}</span></div></div><button class="x" data-a="ngtClose" aria-label="닫기">×</button></div>
@@ -183,11 +222,12 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
         ${N.k==='ext'&&N.kept?`<div class="note warn small">기간을 바꿨지만 직접 정한 금액은 그대로 두었습니다. ${T.years}년 기준 요구는 ${esc(termsTxt(D,true))}입니다.</div>`:''}
         <div class="ng-tot ng-gap ${gc}"><span><i>제안서</i><b class="num">${N.k==='sal'?money(T.annual):`${T.years}년 총 ${money(tot)}`}</b></span><span><i>요구 대비</i><b>${gt}</b></span>${allLk?'<span class="small warn">금액을 모두 잠갔습니다. 모자라면 에이전트가 풀 잠금을 알려 줍니다.</span>':''}${N.k==='fa'?`<span class="small muted">${esc(agCtxTxt(p,nAI,dl)||'아직 다른 구단 제안은 없습니다.')}</span>`:''}</div>
       </section>
-      ${ngtReport(N,D)}</div>
+      ${ngtReport(N,D,F)}</div>
       <aside class="ctw-r">${ctwRight(N,D)}</aside>
     </div>
     ${N.k==='fa'&&!closed&&G.day>=G.fa.openDay?faRivalHtml(p,false):''}
     <div class="ng-acts">
+      ${ngtFinStrip(F)}
       ${closed?`<span class="note bad small">에이전트가 협상을 끝냈습니다. ${esc(ngtReopenTxt(N,{st:'closed'}))}</span>`:''}
       <button class="btn" data-a="ngtDemand"${closed?' disabled':''}>요구대로 채우기</button>${N.k==='fa'&&!closed&&G.day>=G.fa.openDay&&(()=>{ try{ const V=faRivalView(p.id); return V&&!V.dBeats; }catch(e){ return false; } })()?'<button class="btn" data-a="ngtBeat" title="요구 묶음 모양 그대로, 다른 구단 최고 조건보다 앞서는 금액으로 채웁니다(결재·예산은 제안할 때 확인)">다른 구단 넘기기</button>':''}${N.k==='fa'&&G.fa.offers[p.id]?'<button class="btn danger" data-a="ngtWithdraw">제안 철회</button>':''}
       <button class="btn ng-close" data-a="ngtClose">닫기</button>

@@ -1,5 +1,5 @@
 /* 훈련 시설 공사 재원 버튼(구단 현금·모기업·명명권·지자체): 시설 화면·훈련 단지 지도·휴대폰 카드가 함께 쓴다(57_club_econ) */
-function facRouteBtns(k,wrap){ const t=team(G.user), lv=facOf(k), c=FACI[k].c[lv+1], pre=facCanStart(G.user,k), I=facRouteInfo(G.user,k);
+function facRouteBtns(k,wrap){ const t=team(G.user), lv=facOf(k), c=FACI[k].c[lv+1], pre=facCanStart(G.user,k), I=facUserRoutes(k,c);
   if(pre)return `<p class="small muted">${esc(pre)}</p>`;
   const big=facBig(k,lv+1), b=(l,a,v,ok,tip)=>`<button class="btn small" data-a="${a}" data-v="${v}"${ok?'':' disabled'}${tip?` title="${esc(tip)}"`:''}>${l}</button>`;
   const L=[b(`구단 현금 · ${money(c)}`,'buildFacItem',k,I.cash.ok,I.cash.why)];

@@ -1,0 +1,345 @@
+/* Finance workspaces use the shell's scroll area. The comparison table
+   alone may move horizontally on narrow screens. */
+#app :is(.fin-lab,.fin-league).ws-own{
+ display:grid;flex:1 1 auto;min-width:0;min-height:0;max-height:100%;
+ gap:var(--space-2);align-items:start;align-content:start;overflow:hidden auto;
+ scrollbar-width:thin;overscroll-behavior:contain;color:var(--ink);
+ font:400 var(--fs-body)/1.45 var(--f-ui);word-break:keep-all;overflow-wrap:anywhere;
+}
+#app .fin-lab{grid-template-columns:minmax(0,1fr) minmax(0,1.58fr)}
+#app .fin-left{display:grid;gap:var(--space-2);min-width:0;grid-column:1}
+#app .fin-preview{display:grid;gap:var(--space-2);min-width:0;grid-column:2}
+#app .fin-league{grid-template-columns:minmax(0,1fr)}
+#app :is(.fin-lab,.fin-league) .card{
+ min-width:0;margin:0;padding:0;overflow:visible;max-height:none;
+ background:var(--panel);border:1px solid var(--fr-line)
+}
+#app :is(.fin-lab,.fin-league) .ui-bar{row-gap:var(--space-1);padding-block:var(--space-1)}
+#app :is(.fin-lab,.fin-league) :is(.fin-pad,.fin-gate,.fin-actions,.fin-fields,.fin-fields label){
+ min-width:0;display:grid;gap:var(--space-2)
+}
+#app .fin-pad{padding:var(--space-2) var(--space-3)}
+#app .fin-pad p{margin:0;padding:0;line-height:1.45}
+#app :is(.fin-lab,.fin-league) .fin-caption{font-size:var(--fs-ctl);color:var(--muted)}
+#app .fin-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .fin-fields label{font-weight:600;gap:var(--space-1)}
+#app .fin-fields label>span{display:flex;align-items:center;min-width:0;gap:var(--space-1)}
+#app .fin-fields :is(input,select){
+ width:100%;min-width:0;min-height:var(--h-ctl);background:var(--sf0);color:var(--ink);
+ border:1px solid var(--fr-line2);border-radius:var(--r);padding-inline:var(--space-2)
+}
+#app .fin-fields input{font-variant-numeric:tabular-nums;text-align:right}
+#app .fin-fields i{font-style:normal;color:var(--muted)}
+#app .fin-fields [aria-invalid=true]{border-color:var(--bad)}
+#app .fin-fields :is(input,select):focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+#app .fin-lab .fin-gate{grid-template-columns:auto 1fr;align-items:center}
+#app .fin-gate .seg{display:flex;justify-self:end}
+#app .fin-gate .seg>button{flex:1}
+#app .fin-actions:empty{display:none}
+#app .fin-actions .btn{white-space:normal}
+#app :is(.fin-lab,.fin-league) .bad{color:var(--bad)!important}
+#app :is(.fin-lab,.fin-league) .good{color:var(--good)!important}
+#app :is(.fin-lab,.fin-league) .warn{color:var(--warn)!important}
+#app .fin-verdict{background:var(--sf0);border-left:var(--space-1) solid currentColor;padding:var(--space-2)}
+#app .fin-verdict b{font-size:var(--fs-title)}
+#app .fin-verdict p{color:var(--ink);margin-top:var(--space-1)}
+#app .fin-stats{display:grid;min-width:0;gap:var(--space-2);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#app .fin-stats>div{padding:var(--space-1) var(--space-2);background:var(--sf1);border-radius:var(--r-sm)}
+#app .fin-stats span{display:block;color:var(--muted);font-size:var(--fs-ctl)}
+#app .fin-stats b{display:block;font-size:var(--fs-title);font-variant-numeric:tabular-nums}
+#app :is(.fin-numbers,.fin-club-list table){width:100%;font-size:var(--fs-body);border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#app :is(.fin-numbers,.fin-club-list table) :is(th,td){
+ padding:var(--space-1) var(--space-2);text-align:right;line-height:1.35;white-space:nowrap;
+ font-size:inherit;height:auto;min-width:0
+}
+#app :is(.fin-numbers,.fin-club-list table) th:first-child{text-align:left}
+#app .fin-numbers tbody th{font-weight:500}
+#app .fin-numbers tbody td:nth-child(3){font-weight:700}
+#app .fin-numbers tr.fin-total>*{background:var(--sf1);font-weight:700}
+#app .fin-bar-label{display:flex;justify-content:space-between;gap:var(--space-1);align-items:center;flex-wrap:wrap}
+#app .fin-meter{display:flex;position:relative;overflow:hidden;height:var(--space-2);background:var(--sf2);border-radius:var(--r-sm)}
+#app .fin-meter i{background:var(--info)}
+#app .fin-meter .fin-added{background:var(--good);box-shadow:inset 2px 0 var(--panel)}
+#app .fcl-gauge:has(.bad) .fin-meter i{background:var(--bad)}
+#app .fcl-gauge:has(.warn) .fin-meter i{background:var(--warn)}
+#app .fin-meter u{position:absolute;inset-block:0;border-left:2px solid var(--ink)}
+#app .fin-club-list{overflow-x:auto;overscroll-behavior-y:auto}
+#app .fin-club-list th:first-child{position:sticky;left:0;z-index:1;background:var(--panel);border-right:1px solid var(--fr-line)}
+#app .fin-club-list :is(thead th:first-child,tr.me th){background:var(--head)}
+#app .fin-club-list tr.me>*{background:var(--fr-open)}
+#app .fin-club-list .lnk{display:flex;align-items:center;gap:var(--space-1);max-width:12em;min-height:var(--h-ctl);min-width:0}
+#app .fin-club-list .lnk>:is(.fcl-full,.fcl-nick){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .fin-club-list .fcl-gauge{display:flex;gap:var(--space-2);justify-content:flex-end;align-items:center}
+#app .fcl-gauge .fin-meter{flex:1;min-width:4em}
+#app .fcl-gauge b{min-width:3em}
+#app .fin-club-list .fcl-cap+.fcl-income,#app .fin-club-list .fcl-income+.fcl-book{border-left:1px solid var(--fr-line2)}
+#app .fcl-mobile,#app .fin-club-list .fcl-nick{display:none}
+#app .fin-inflation summary{cursor:pointer;font-weight:600;color:var(--info)}
+#app .fin-inflation details p{margin-top:var(--space-1)}
+@media(max-width:1040px){
+ #app .fin-lab .fin-gate{grid-template-columns:1fr}
+ #app .fin-gate .seg{justify-self:stretch}
+}
+@media(max-width:900px){
+ #app .fin-lab{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+ #app .fin-left{display:contents}
+ #app .fin-entry{grid-row:1}
+ #app .fin-preview{grid-column:1;grid-row:2}
+ #app .fin-learn{grid-row:3}
+ #app .fcl-mobile{display:flex}
+ #app .fcl-mobile .seg{display:flex;flex:1}
+ #app .fcl-mobile button{flex:1}
+ #app [data-fin-league=book] :is(.fcl-cap,.fcl-income),
+ #app [data-fin-league=income] :is(.fcl-cap,.fcl-book),
+ #app [data-fin-league=cap] :is(.fcl-book,.fcl-income){display:none}
+ #app .fin-club-list :is(.fcl-income,.fcl-book){border-left:0}
+ #app .fin-club-list .fcl-cap+.fcl-income,#app .fin-club-list .fcl-income+.fcl-book{border-left:0}
+ #app .fin-league .fin-stats{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:699px){
+ #app .fin-pad{padding:var(--space-2)}
+ #app .fin-stats{gap:var(--space-1)}
+ #app .fin-stats>div{padding-inline:var(--space-1)}
+ #app .fin-numbers{font-size:var(--fs-ctl);table-layout:fixed}
+ #app :is(.fin-numbers,.fin-club-list table) :is(th,td){padding-inline:var(--space-1)}
+ #app .fin-lab .fin-numbers :is(th,td){white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+ #app .fin-club-list .fcl-nick{display:inline}
+ #app .fin-club-list .fcl-full{display:none}
+ #app .fin-league .ui-tools{margin-inline-start:0}
+ #app .fin-club-list .lnk{max-width:7em}
+ #app .fin-club-list .fin-meter{display:none}
+ #app .fin-club-list .fcl-gauge b{min-width:auto}
+ #app .fin-club-list table{font-size:var(--fs-ctl)}
+ #app .fin-league .fin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .fin-league .fin-stats>div:last-child:nth-child(odd){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ #app .fin-entry .fin-actions .btn{min-height:var(--h-touch)!important}
+}
+@media(max-width:359px){
+ #app .fin-stats b{font-size:var(--fs-body)}
+ #app .fin-lab .fin-numbers :is(th,td){padding-inline:calc(var(--space-1)/2)}
+ #app .fin-clubs .ui-tools .seg>button{--ctl-pad:var(--space-1)}
+}
+#app .fo-pay .fin-pay-switch{display:flex;margin-block-end:var(--space-2)}
+#app .fo-pay .fin-pay-switch button{flex:1}
+
+/* Always visible while the contract terms scroll. */
+#sheet .sheet.ngt .ng-fin-check{
+ display:flex;flex:1 1 100%;min-width:0;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+ gap:var(--space-1) var(--space-4);padding:var(--space-1) var(--space-2);
+ background:var(--sf1);color:var(--muted);font-size:var(--fs-ctl);
+ font-variant-numeric:tabular-nums;word-break:keep-all
+}
+#sheet .ng-fin-check strong{margin-right:auto;color:var(--ink)}
+#sheet .ng-fin-check b{color:var(--ink)}
+#sheet .ng-fin-check b.bad{color:var(--bad)}
+@media(max-width:699px){
+ #sheet .sheet.ngt .ng-fin-check{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-1);text-align:center
+ }
+ #sheet .ng-fin-check strong{display:block;grid-column:1/-1;text-align:start}
+ #sheet .ng-fin-check b{display:block}
+}
+
+#app .fin-policy-links{display:flex;align-items:start;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+#app .fin-policy-links details[open]{flex-basis:100%}
+@media(max-width:699px){
+ #app .fin-rights .fin-local{display:none}
+}
+
+#app .fin-how{display:flex;flex-wrap:wrap;align-items:start;column-gap:var(--space-4,16px);min-width:0}
+#app .fin-how details{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#app .fin-how details[open]{flex:1 0 100%}
+#app .fin-guide-in{padding-bottom:var(--space-2);word-break:keep-all}
+#app .fin-guide dl{margin:0 0 var(--space-2);font:400 var(--fs-body)/1.45 var(--f-ui)}
+#app .fin-guide dl>div{display:grid;grid-template-columns:minmax(155px,26%) minmax(0,1fr);gap:var(--space-2);padding:var(--space-2) 0;border-top:1px solid var(--fr-line)}
+#app .fin-guide dt b{display:block;font-variant-numeric:tabular-nums}
+#app .fin-guide dd{margin:0;color:var(--muted)}
+#app .fin-guide .fin-actions{display:flex;gap:var(--space-2)}
+#app .fin-guide summary .warn{color:var(--warn)!important}
+/* Expanded help takes the space of the two trend charts until closed.
+   Keep a single scrolling surface when the available height is short. */
+@media(min-width:1100px){
+ #app .fin-d:has(.fin-guide[open]){grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"sum sum bud" "rule rule bud"}
+ #app .fin-d:has(.fin-guide[open]) :is(.fmd-cash,.fmd-room){display:none}
+ #app .fin-d .fin-guide dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--space-4,16px)}
+ #app .fin-d .fin-guide dl>div{display:block;padding-block:var(--space-2)}
+ #app .fin-d .fin-guide dl>div:last-child{grid-column:span 2}
+ #app .fin-guide dt{margin-bottom:var(--space-1)}
+ #app .fin-guide dt b{display:inline;margin-inline-start:var(--space-1)}
+}
+@media(max-width:699px){
+ #app .fin-guide dl>div{display:block}
+ #app .fin-guide dt{display:flex;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-1)}
+}
+#app .fin-years summary{padding:var(--space-2) var(--space-3);color:var(--ink);font-weight:600}
+#app .fin-years summary b{display:inline-block;margin-inline-start:var(--space-2);color:var(--muted);font-weight:500;font-size:var(--fs-ctl)}
+#app .fin-years details[open] summary{background:var(--head);border-bottom:1px solid var(--fr-line)}
+#app .fin-years .fin-numbers th:first-child{width:17%}
+#app .fin-intro:has(button),#app .fin-fa-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+#app .fin-fa-line>div,#app .fin-intro:has(button) p{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+#app .fin-comp-help summary{cursor:pointer;color:var(--info)}
+#app .fin-comp-help p{margin-top:var(--space-1)}
+@media(min-width:901px) and (min-height:735px){
+ #app .fin-left{position:sticky;top:0}
+}
+#app .fo-cash .fin-close{margin-block-start:var(--space-3);border-block-start:1px solid var(--line)}
+#app .fo-cash .fin-close summary{cursor:pointer;padding-block:var(--space-2);color:var(--info)}
+#app .fo-cash .fin-close summary b{display:inline-block;margin-inline-start:var(--space-1)}
+#app .fo-cash .fin-close th{text-align:start;color:var(--ink)}
+#app .fo-cash .fo-note{line-height:1.5;word-break:keep-all}
+
+/* The amounts the GM can allocate now take precedence over annual totals.
+   Phones keep each label, amount and breakdown together without panning. */
+#app .b3 .fin-balances{font:400 var(--fs-body)/1.35 var(--f-ui);font-variant-numeric:tabular-nums}
+#app .fin-balances :is(th,td){
+  padding:var(--space-1) var(--space-2);vertical-align:middle;
+  white-space:normal;overflow:visible;word-break:keep-all;overflow-wrap:anywhere
+}
+#app .fin-balances thead th{font-size:var(--fs-ctl)}
+#app .fin-balances thead th:first-child,#app .fin-balances th[scope="row"]{width:29%}
+#app .fin-balances thead th:nth-child(2){width:22%;color:var(--ink)}
+#app .fin-balances th[scope="row"]{font-size:var(--fs-body);color:var(--ink)}
+#app .fin-balances th span,#app .fin-part span,#app .fin-example span{
+ display:block;font-size:var(--fs-ctl);font-weight:400;color:var(--muted)
+}
+#app .fin-balances .fin-free{background:var(--sf1)}
+#app .fin-free b{font-weight:700;font-size:var(--ui-heading,16px)}
+#app .fin-free i{display:block;width:100%;background:var(--line);height:var(--space-1);overflow:hidden;margin-top:var(--space-1)}
+#app .fin-free i u{display:block;height:100%;background:var(--good)}
+#app .fin-free.bad i{background:var(--bad)}
+#app .fin-part b{font-weight:500}
+#app .fin-part span{display:none}
+#app .fin-example,#app .fin-quick{display:flex;align-items:center;gap:var(--space-2)}
+#app .fin-example{
+ padding:var(--space-2);justify-content:space-between;flex-wrap:wrap;
+ font-size:var(--fs-body);line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;background:var(--sf1)
+}
+#app .fin-example>div:first-child{flex:1 1 300px;min-width:0}
+#app .fin-quick{flex-wrap:wrap}
+#app .fin-example b{color:var(--ink)}
+#app .fin-balances tr[data-budget="s"] .fin-part[data-part="held"] span,
+#app .fin-balances tr[data-budget="o"] .fin-part[data-part="held"] span{display:block}
+#app .fin-d .fin-cash{margin-top:0}
+@media(max-width:730px){
+ #app .b3 .fin-balances,#app .fin-balances :is(thead,tbody){display:block;width:100%}
+ #app .fin-balances tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:var(--space-2) var(--space-1);border-bottom:1px solid var(--line);padding-block:var(--space-2)}
+ #app .fin-balances thead tr{display:flex;align-items:center;justify-content:space-between;padding:var(--space-1);background:var(--head)}
+ #app .fin-balances :is(thead,tbody) tr th{background:transparent}
+ #app .fin-balances thead tr th{height:auto}
+ #app .fin-balances tbody th span{margin-block-start:var(--space-1)}
+ #app .fin-balances thead th:first-child,#app .fin-balances thead th:nth-child(2),#app .fin-balances th[scope="row"]{width:auto}
+ #app .b3 .fin-balances :is(th,td){
+  display:block;min-width:0;height:auto;min-height:0;padding:0;border:none;line-height:1.4;background:transparent
+ }
+ #app .fin-balances thead th:nth-child(n+3){display:none}
+ #app .b3 .fin-balances th[scope="row"]{grid-column:1/3;text-align:left}
+ #app .fin-balances .fin-free{grid-column:3;background:none;align-self:center}
+ #app .b3 .fin-balances .fin-part{display:grid;justify-items:end;gap:var(--space-1)}
+ #app .b3 .fin-balances .fin-part[data-part="used"]{justify-items:start}
+ #app .b3 .fin-balances .fin-part[data-part="held"]{justify-items:center}
+ #app .fin-part span{display:block}
+ #app .fin-quick{order:-1;flex:1 0 100%}
+ #app .fin-quick button{flex:1}
+ #app .fin-balances tr[data-budget="p"] td[data-part="held"]{visibility:hidden}
+}
+@media(min-width:1100px){
+ #app .fin-d:has(.b3od[open]){grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"sum sum bud" "rule rule bud"}
+ #app .fin-d:has(.b3od[open]) :is(.fmd-cash,.fmd-room){display:none}
+}
+@media(min-width:1100px) and (max-height:850px){
+ #app .fin-d .fmc{min-height:var(--h-bar)}
+ #app .fin-d .fmd-top{gap:var(--space-1) var(--space-2)}
+}
+
+/* Separate current costs from the original allocation and last year's books. */
+#app .fin-ops-body{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:var(--space-2);padding-bottom:var(--space-2)}
+#app .fin-ops-body :is(.seg,.b3od-in,[data-fin-ops]){min-width:0}
+#app .fin-ops-body .seg{justify-self:start}
+/* Keep one scrollable surface, including long-running clubs with many costs. */
+#app .fin-ops-body .b3od-in{display:block;max-height:none;overflow:visible}
+#app .fin-ops-body p{margin:0 0 var(--space-2);word-break:keep-all;line-height:1.45}
+#app .fin-ops-total{color:var(--ink);font-size:var(--fs-body)}
+#app .fin-ops-total b{font-size:var(--ui-heading)}
+#app .fin-ops-total b:not(.bad){color:var(--good)}
+#app .fin-ops-body .fin-op-lines{
+ width:100%;min-width:0;table-layout:fixed;font:400 var(--fs-body)/1.4 var(--f-ui);
+ font-variant-numeric:tabular-nums
+}
+#app .fin-ops-body :is(.fin-op-lines,.b3ot) :is(th,td){
+ height:auto;text-align:right;white-space:normal;word-break:keep-all;
+ overflow-wrap:anywhere;vertical-align:middle;padding:var(--space-1);
+}
+#app .fin-ops-body :is(.fin-op-lines,.b3ot) th:first-child{width:34%;text-align:left}
+#app .fin-ops-body :is(.fin-op-lines,.b3ot) thead th{position:sticky;top:0;z-index:1;background:var(--head)}
+#app .fin-op-lines tfoot :is(th,td){background:var(--sf1);font-weight:700}
+@media(max-width:420px){
+ #app .fin-ops-body :is(.fin-op-lines,.b3ot) :is(th,td){font-size:var(--fs-ctl);padding-inline:0}
+ #app .fin-ops-body :is(.fin-op-lines,.b3ot) th:first-child{width:28%}
+}
+
+/* Keep the same amounts, order and mobile breakdown in the narrower
+   outlook. The adjacent department table gives the itemised costs. */
+@media(min-width:731px){
+ #app .fo-bud .fin-balances :is(th,td){padding-inline:var(--space-1)}
+ #app .fo-bud .fin-balances thead th:first-child,
+ #app .fo-bud .fin-balances th[scope="row"]{width:19%}
+ #app .fo-bud .fin-balances thead th:nth-child(2){width:25%}
+ #app .fo-bud .fin-balances th[scope="row"] span{display:none}
+ #app .fo-bud .fin-balances .fin-free b{font-size:var(--fs-body)}
+ #app .fo-bud .fin-balances tr[data-budget] td[data-part="held"] span{display:none}
+}
+#app .fin-example .fin-restriction{color:var(--warn);font-weight:600;margin-top:var(--space-1)}
+
+/* The frame can lay out two or three panels at the same viewport width.
+   Adapt to the actual panel so totals cannot disappear under a card edge. */
+#app .fo.ws-own :is(.fo-bud,.fo-pay){container:finance-panel / inline-size}
+@container finance-panel (width < 390px){
+ #app .fo.ws-own .fo-t{width:100%;min-width:0;table-layout:auto}
+ #app .fo.ws-own .fo-t :is(th,td){
+  padding-inline:var(--space-1);font-size:var(--fs-ctl);font-variant-numeric:tabular-nums
+ }
+ #app .fo.ws-own .fo-t th,#app .fo.ws-own .fo-bud .fo-t td:first-child{
+  white-space:normal;word-break:keep-all;overflow-wrap:anywhere;height:auto;min-width:0
+ }
+ #app .fo.ws-own .fo-t td.num{white-space:nowrap}
+}
+@container finance-panel (width < 330px){
+ #app .fo.ws-own .fo-t :is(th,td){padding-inline:1px}
+ #app .fo.ws-own .fo-bud .fo-t td:first-child{width:29%}
+}
+@media(min-width:731px){
+ @container finance-panel (width < 345px){
+  #app .fo.ws-own .fin-balances :is(th,td){padding-inline:1px}
+  #app .fo.ws-own .fin-balances .num b{font-size:var(--fs-ctl)}
+ }
+}
+/* Match a shortfall even between the slider's percentage steps. */
+.fin-cover {
+  display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-2); align-items:center;
+  margin:var(--space-1) 0; font-size:var(--fs-ctl);
+}
+.fin-cover [role="status"] { font-variant-numeric:tabular-nums; }
+.fin-cover .btn, .fin-verdict .b3adj { min-height:var(--h-toolbar); }
+.fin-verdict .b3adj {
+  margin-top:6px; max-width:100%; height:auto;
+  white-space:normal; overflow-wrap:anywhere; text-align:left;
+}
+@media (max-width:700px) {
+  .fin-cover .btn, #app .fin-verdict .b3adj { min-height:var(--h-touch)!important; }
+}
+@media (max-height:530px) {
+  .b3pop { max-height:calc(100dvh - 16px); overflow-y:auto; overscroll-behavior:contain; }
+}
+/* The phone value indicator owns a line. A floating badge obscured
+   the top amount after the cash balance was added as a third row. */
+.b3pop-h>b{white-space:nowrap}
+.b3pop .b3pt td.bad{color:var(--bad)}
+.b3pop-h>span{min-width:0;text-align:center;word-break:keep-all}
+@media(max-width:699px){
+ #app .top .tbar>.hbud.mvreal{flex-direction:column;gap:0;height:auto}
+ #app .top .tbar>.hbud.mvreal::after{
+  position:static;order:-1;padding:0 3px;line-height:1;font-size:var(--fs-ctl);
+  color:var(--ink);background:var(--sf0);flex:none
+ }
+ #app .top .tbar>.hbud.mvreal>.bud-s{line-height:12px}
+}

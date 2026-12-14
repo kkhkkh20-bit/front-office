@@ -301,16 +301,29 @@ document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if
 /* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): one pool split 연봉 | 영입 | 운영 in 1% steps. Drag or arrow keys only preview (G untouched, no page render);
    확인 applies once through b3SplitSet; 취소, Esc or a click outside discards */
 let _b3drag=null, _b3pv=null; /* _b3pv: pending preview of the open panel {bar,d,p,o,hit} (p = 연봉 share, o = 운영 share of the pool) */
-function b3BarPaint(bar,d,p,o,hit){ const s=b3BarState(d,p,o,hit), q=k=>bar.querySelector(k), pc=v=>clamp(v,0,100).toFixed(2)+'%', T=Math.max(1,d.pool), on=d.pool>0;
+// The popup and its drag handlers run outside the normal render pass.
+function b3BarPaint(bar,d,p,o,hit){ return mvRun(()=>b3BarPaintView(bar,d,p,o,hit)); }
+function b3BarPaintView(bar,d,p,o,hit){ const s=b3BarState(d,p,o,hit), q=k=>bar.querySelector(k), pc=v=>clamp(v,0,100).toFixed(2)+'%', T=Math.max(1,d.pool), on=d.pool>0;
   q('.b3-p').style.width=pc(s.x1); const bs=q('.b3-s'); bs.style.left=pc(s.x1); bs.style.width=pc(s.x2-s.x1); const bo=q('.b3-o'); bo.style.left=pc(s.x2); bo.style.right='0';
   const za=q('.b3no-a'), zb=q('.b3no-b'), A0=100-d.oHi/T*100, B0=100-d.oLo/T*100; /* right handle cannot go left of A0 (owner cap) nor right of B0 */
   za.style.left='0'; za.style.width=pc(on?A0:0); za.style.display=on&&A0>.2?'':'none'; zb.style.left=pc(B0); zb.style.right='0'; zb.style.display=on&&B0<99.8?'':'none';
   const L=b3BarRange(d,'l',p,o), R=b3BarRange(d,'r',p,o), hl=q('.b3h-l'), hr=q('.b3h-r'), P=v=>Math.round(v/T*100);
   const hs=(h,x,ok,mn,mx,now,txt)=>{ h.style.left=pc(x); h.classList.toggle('off',!ok); h.setAttribute('tabindex',ok?'0':'-1'); if(ok)h.removeAttribute('aria-disabled'); else h.setAttribute('aria-disabled','true'); h.setAttribute('aria-valuemin',mn); h.setAttribute('aria-valuemax',mx); h.setAttribute('aria-valuenow',now); h.setAttribute('aria-valuetext',txt); };
   bar.classList.toggle('b3ov',on&&(s.x2-s.x1)/100*(q('.b3track').offsetWidth||300)<20); /* cafe 12-07: handles on top of each other are drawn side by side (연봉 left, 운영 right) so each can be grabbed */
-  hs(hl,s.x1,on&&L[1]>L[0],0,P(L[1]),P(p),s.lt); hs(hr,s.x2,on&&R[1]>R[0],100-P(R[1]),100-P(R[0]),100-P(o),s.rt); /* values are bar positions in %: right handle right = less 운영 */
+  hs(hl,s.x1,on&&L[1]>L[0],0,P(L[1]),P(p),s.lt); hs(hr,s.x2,on&&R[1]>R[0],P(d.pool-R[1]),P(d.pool-R[0]),P(d.pool-o),s.rt); /* values are bar positions in %: right handle right = less 운영 */
   const set=(k,v)=>{ const e=q(`[data-b3="${k}"]`); if(e)e.textContent=v; };
-  set('pp',s.pp+'%'); set('ps',s.ps+'%'); set('po',s.po+'%'); for(const k of ['p','s','o']){ set('a'+k,s.a[k]); set('l'+k,s.l[k]); } set('hint',s.hint); set('chg',s.chg); set('cap',s.cap); }
+  set('pp',s.pp+'%'); set('ps',s.ps+'%'); set('po',s.po+'%'); for(const k of ['p','s','o']){ set('a'+k,s.a[k]); set('l'+k,s.l[k]); } set('hint',s.hint); set('chg',s.chg); set('cap',s.cap);
+  const left={p:p-d.p,s:d.pool-p-o-d.s,o:o-d.o};
+  for(const k of ['p','s','o'])q('[data-b3="l'+k+'"]').classList.toggle('bad',d.L[k]+left[k]<0);
+  if(q('.fin-cover')){
+    const gap=b3BarGap(d,p,o), btn=q('[data-b3pop="fill"]');
+    set('gap',gap?'합계 '+money(gap)+' 부족':'부족한 예산 없음');
+    if(btn){
+      const fill=b3CoverSplit(d);
+      btn.textContent=p===fill.p&&o===fill.o?'되돌리기':fill.rest?'가능한 만큼 채우기':'부족분 맞추기';
+    }
+  }
+}
 /* a bar position (% of the pool, snapped to whole %) to the wanted share of the dragged handle */
 function b3BarAt(d,k,pct){ const a=clamp(Math.round(pct),0,100), T=d.pool; return k==='l'?Math.round(T*a/100):T-Math.round(T*a/100); }
 /* k 'l': wanted 연봉 share, k 'r': wanted 운영 share (may push the 연봉 handle, b3BarMove) */
@@ -318,14 +331,49 @@ function b3PvSet(k,v){ const P=_b3pv; if(!P)return; const m=b3BarMove(P.d,k,P.p,
 function b3PopOff(e){ const t=e.target; if(t&&t.closest&&(t.closest('.b3pop')||t.closest('.b3adj')||t.closest('.tip,.gtip,[role="tooltip"]')))return; b3PopClose(); }
 function b3PopClose(){ document.querySelectorAll('.b3pop').forEach(p=>p.remove()); _b3pv=null; _b3drag=null; document.querySelectorAll('.b3adj[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
   removeEventListener('pointerdown',b3PopOff,true); removeEventListener('scroll',b3PopOff,true); }
-function b3PopOpen(btn){ b3PopClose(); try{ secMenuClose(); }catch(e){} const html=b3PopHtml(); if(!html||!btn)return; const w=document.createElement('div'); w.innerHTML=html; const p=w.firstElementChild; document.body.append(p);
-  const bar=p.querySelector('.b3bar'), d=JSON.parse(bar.dataset.b3bar); _b3pv={bar,d,p:d.p,o:d.o,hit:null}; b3BarPaint(bar,d,d.p,d.o,null);
+function b3PopOpen(btn){ b3PopClose(); try{ secMenuClose(); }catch(e){} if(!btn)return;
+  const shift=Number(btn.dataset.b3Shift||0), d=b3BarData();
+  if(!d)return;
+  if(!Number.isSafeInteger(shift)||shift>d.s||-shift>d.p){ toast('예산이 바뀌었습니다. 남은 금액을 다시 확인하세요.'); return; }
+  const w=document.createElement('div');
+  w.innerHTML=mvRun(()=>b3PopHtml(d,!!shift));
+  const p=w.firstElementChild, bar=p.querySelector('.b3bar');
+  document.body.append(p);
+  _b3pv={bar,d,p:d.p+shift,o:d.o,hit:null,tid:G.user,y:sponSeason()};
+  b3BarPaint(bar,d,d.p+shift,d.o,null);
   const r0=btn.getBoundingClientRect(), Z=+(document.documentElement.style.zoom||1)||1, VW=innerWidth/Z, VH=innerHeight/Z, r={right:r0.right/Z,top:r0.top/Z,bottom:r0.bottom/Z}; /* cafe 12-05 (마스터쉐프): big screens zoom the page (appZoom), so fixed boxes are placed in zoomed px */ if(innerWidth<700){ p.style.left='8px'; p.style.right='8px'; p.style.width='auto'; } else { const pw=p.offsetWidth; p.style.left=Math.max(8,Math.min(r.right-pw,VW-pw-8))+'px'; }
-  const h=p.offsetHeight, below=r.bottom+4, up=r.top-4-h; p.style.top=Math.round(below+h<=VH-8||up<8?Math.max(8,Math.min(below,VH-h-8)):up)+'px'; /* under the button; above it when there is no room below (PC right column) */
+  // The three mobile rows make the button sit halfway down the screen.
+  // Center once so dragging a handle never shifts it when the hint wraps.
+  const h=p.offsetHeight, below=r.bottom+4, up=r.top-4-h;
+  const top=innerWidth<700?Math.max(8,(VH-h)/2):
+    below+h<=VH-8||up<8?Math.max(8,Math.min(below,VH-h-8)):up;
+  p.style.top=Math.round(top)+'px';
   btn.setAttribute('aria-expanded','true'); const f=p.querySelector('.b3h:not(.off)')||p.querySelector('[data-b3pop="cancel"]'); if(f)f.focus({preventScroll:true});
   setTimeout(()=>{ if(!document.querySelector('.b3pop'))return; addEventListener('pointerdown',b3PopOff,true); addEventListener('scroll',b3PopOff,true); },0); }
-function b3PopApply(){ const P=_b3pv; if(!P)return; const {d,p,o}=P; b3PopClose(); if(p===d.p&&o===d.o)return; const r=b3SplitSet(G.user,{p,o}); if(typeof r==='string')toast(r); save(); render(); }
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-b3pop]'); if(!b)return; e.preventDefault(); if(b.dataset.b3pop==='ok')b3PopApply(); else b3PopClose(); });
+function b3PopFill(){
+  const P=_b3pv;
+  if(!P)return;
+  const next=b3CoverSplit(P.d);
+  if(!next)return;
+  const x=P.p===next.p&&P.o===next.o?P.d:next;
+  P.p=x.p; P.o=x.o; P.hit=null;
+  b3BarPaint(P.bar,P.d,P.p,P.o,null);
+}
+function b3PopApply(){
+  const P=_b3pv;
+  if(!P)return;
+  const {d,p,o}=P;
+  b3PopClose();
+  if(p===d.p&&o===d.o)return;
+  // A pending approval is only valid for the budget that was previewed.
+  if(P.tid!==G.user||G.unemp||P.y!==sponSeason()||JSON.stringify(d)!==JSON.stringify(b3BarData())){
+    toast('예산이 바뀌었습니다. 남은 금액을 다시 확인하세요.'); return;
+  }
+  const r=b3SplitSet(G.user,{p,o});
+  if(typeof r==='string'){ toast(r); return; }
+  save(); render();
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-b3pop]'); if(!b)return; e.preventDefault(); if(b.dataset.b3pop==='ok')b3PopApply(); else if(b.dataset.b3pop==='fill')b3PopFill(); else b3PopClose(); });
 document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.b3pop .b3h'); if(!h||h.classList.contains('off')||!_b3pv)return; const P=_b3pv, bar=P.bar;
   e.preventDefault(); try{ h.setPointerCapture(e.pointerId); }catch(err){} h.focus({preventScroll:true}); const k=h.dataset.b3h;
   const o=bar.querySelector('.b3h-'+(k==='l'?'r':'l')), cx=el=>{ const b=el.getBoundingClientRect(); return b.left+b.width/2; }, both=o&&!o.classList.contains('off')&&Math.abs(cx(o)-cx(h))<10; /* handles on top of each other: the first move direction picks the one that can move */

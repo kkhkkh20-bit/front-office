@@ -34,7 +34,9 @@ function schTieWhy(S,tid,k){ tid=tid??G.user; const T=SCH_TIE[k]; if(!S||!T)retu
   if(tid!==G.user&&(t.cash||0)<60)return '운영 자금이 모자랍니다.';
   return ''; }
 /* one action, same for every club. Returns '' or the reason it failed */
-function schTieDo(S,tid,k){ const w=schTieWhy(S,tid,k); if(w)return w; const T=SCH_TIE[k], me=tid===G.user, r0=schRel(S,tid);
+function schTieDo(S,tid,k){ const w=schTieWhy(S,tid,k); if(w)return w; const T=SCH_TIE[k], me=tid===G.user;
+  const short=schOpsWhy(tid,T.cost); if(short)return short;
+  const r0=schRel(S,tid);
   if(me)ledgerMe('etc',T.cost); else ledger(tid,'etc',T.cost);
   if(!S.tie||typeof S.tie!=='object')S.tie={}; const x=S.tie[tid]||(S.tie[tid]={}); x[k]=G.year; let d=T.rel, c=null, al=false;
   if(k==='c'){ c=schTieCoach(tid); al=schTieCoachAlum(c,S); if(al)d+=T.alum; }
