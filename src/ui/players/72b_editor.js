@@ -6,8 +6,11 @@
 const EDR_BK=['con','pow','eye','spd','def','vit'], EDR_PK=['stf','ctl','sta'];
 function edrUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); const C=FrontOfficeCore; let lo=20,hi=80; if(v<=C.dvRaw(lo))return lo; if(v>=C.dvRaw(hi))return hi; for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(C.dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
 const edrDvS=x=>String(dv(x));
-function edrBtn(p){ if(!p||!G||!G.players[p.id]||edrWhy())return ''; const t=p.team!=null||isFree(p); /* roster-easy 12-12: club players open their row in the editor table */
-  return `<button class="pe-b edr-b" data-a="edrOpen" data-v="${t?'tbl:':'p:'}${p.id}" title="${t?'에디터 표에서 이 선수 고치기':'능력·계약·소속 편집(에디터)'}">✎ 편집</button>`; }
+// One pencil opens the same window from a profile or toolbar. The player's table row is in Tools.
+function edrBtn(p){
+  if(!p||!G||!G.players[p.id]||edrLockWhy())return '';
+  return `<button class="pe-b edr-b" data-a="edrOpen" data-v="pp:${p.id}" title="이 선수의 능력·계약·소속 편집">✎ 편집</button>`;
+}
 function edrLogHtml(n){ const L=Array.isArray(G.editLog)?G.editLog:[]; if(!L.length)return '<p class="small muted">아직 편집 기록이 없습니다.</p>'; return `<ol class="edr-log">${L.slice(0,n||L.length).map(x=>`<li><span class="ticker">${String(x.y).slice(2)}년 ${typeof dsh==='function'?dsh(x.d):x.d}</span> ${x.k==='cosm'?'<em class="muted">(편집 표시 없음)</em> ':''}${esc(x.t)}</li>`).join('')}</ol>`; }
 function edrStatus(){ const e=G&&G.edited; if(!e)return '<p class="small">이 저장은 편집 기록이 없습니다. 래더 등록·프런트컵 신청을 할 수 있습니다.</p>'; return `<p class="small bad">이 저장은 ${e.y?e.y+'년 ':''}${typeof dsh==='function'&&e.d!=null?dsh(e.d)+'에 ':''}처음 편집했습니다(편집 ${e.n|0}회). ${esc(EDITED_MSG)}</p>`; }
 function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();

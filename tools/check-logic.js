@@ -27665,6 +27665,29 @@ T('[감독 후보 12-14] 초기 후보는 유지하고 정기 갱신에서 사�
   ok(exercised,'사단 규모가 바뀌는 정기 갱신을 재현하지 못함');
 });
 
+T('[12-14 에디터] 스태프 편집을 되돌리면 능력·패치와 구단 평가가 복원되고 교체된 직원은 건드리지 않는다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const rows=patchStaffRows(), picked=new Set(), start=__rngCalls();
+  for(const row of rows){
+    const group=(row.club===G.user?'user':'ai')+(row.key.slot.startsWith('assistant:')?'assistant':row.kind);
+    if(picked.has(group))continue; picked.add(group);
+    const p=row.p, k=row.kind==='mgr'?'tac':row.kind==='coach'?Object.keys(CAB)[0]:'skill';
+    const prev=patchStaffValue(row,k), n=k==='skill'?(prev===4?3:4):(prev===72?62:72), sd=G.teams[row.club].scoutSd;
+    const old=JSON.stringify(G.patchEdits), r=patchStaffEditUndo(row,{abilities:{[k]:n}});
+    ok(r.n===1&&patchStaffValue(row,k)===n,group+' 적용 실패 '+r.err);
+    ok(edrUndoLast().ok&&patchStaffValue(row,k)===prev,group+' 되돌리기 실패');
+    ok(JSON.stringify(G.patchEdits)===old&&G.teams[row.club].scoutSd===sd,group+' 패치 또는 평가가 남음');
+  }
+  ok(picked.has('aimgr')&&picked.has('aicoach')&&picked.has('aiscout'),'감독·코치·스카우트 누락');
+  const row=rows.find(r=>r.kind==='mgr'&&r.club!==G.user);
+  const n=row.p.tac===70?80:70; ok(patchStaffEditUndo(row,{abilities:{tac:n}}).n===1,'교체 전 적용 실패');
+  const replacement=G.mgr[row.club]={...row.p,id:'replacement'};
+  ok(edrUndoLast().err&&replacement.tac===n,'같은 값을 가진 후임 감독이 변경됨');
+  ok(patchStaffEditUndo(row,{abilities:{tac:30}}).err&&replacement.tac===n,'예전 감독 참조를 허용함');
+  G.cfg.hard=true; const current=patchStaffRows().find(r=>r.p===replacement);
+  ok(patchStaffEditUndo(current,{abilities:{tac:30}}).err&&replacement.tac===n,'어려움에서 편집됨');
+  ok(__rngCalls()===start,'주 난수 변경');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

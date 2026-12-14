@@ -266,7 +266,7 @@ function edrWithUndo(label,pids,tids,apply,opt){
   const delta=exlDelta(before,read());
   if(delta.length){
     const list=edrStack();
-    list.unshift({label,delta:structuredClone(delta),cosm:!!(opt&&opt.cosm),names:(opt&&opt.names)||null});
+    list.unshift({label,delta:structuredClone(delta),identity:opt?.identity,cosm:!!(opt&&opt.cosm),names:(opt&&opt.names)||null});
     if(list.length>EDR_UNDO_MAX)list.pop();
   }
   return result;
@@ -275,6 +275,8 @@ const edrUndoList=()=>edrStack().map((s,i)=>({i,label:s.label}));
 function edrUndoLast(){
   const top=edrStack()[0], why=edrWhy(); if(why&&!(top&&top.cosm))return {err:why};
   const s=edrStack().shift(); if(!s)return {err:'되돌릴 편집이 없습니다.'};
+  // A replacement in the same staff slot can have the same numeric values.
+  if(s.identity&&!exlDeltaCheck([s.identity],2))return {err:'스태프가 이동하거나 바뀌어 해당 편집을 되돌릴 수 없습니다.'};
   // Skip removed players and paths subsequently changed by play. Preserve later sibling fields.
   const undo=s.delta.filter(change=>exlDeltaCheck([change],2));
   if(!undo.length)return {err:'편집한 값이 이미 바뀌어 되돌릴 수 없습니다.'};
@@ -292,7 +294,7 @@ function edrPresetP(p,k){ const o=Math.round(ovr(p)), pot=Math.round(p.pot??o), 
   return null; }
 function edrPreset(id,k){ const why=edrWhy(); if(why)return {err:why}; const p=G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.'}; const P=edrPresetP(p,k); if(!P)return {err:'알 수 없는 설정입니다.'};
   for(const x of Object.keys(P))if(P[x]===undefined)delete P[x]; if(!Object.keys(P).length)return {err:'바꿀 값이 없습니다.'};
-  const label=`${p.name} ${EDR_PRESETS[k]}`; const r=edrWithUndo(label,[id],[],()=>edrPlayer(id,P)); if(r.err||!r.n){ return {err:r.err||'바꿀 값이 없습니다.'}; } return {ok:true,txt:r.txt,label}; }
+  const label=`${p.name} ${EDR_PRESETS[k]}`; const r=edrWithUndo(label,[id],[],()=>edrPlayer(id,P),{keys:['patchEdits']}); if(r.err||!r.n){ return {err:r.err||'바꿀 값이 없습니다.'}; } return {ok:true,txt:r.txt,label}; }
 /* Club presets: 전력 평준화 (every club's ratings move half way toward the league average club) and 약팀 보강 (one club +3 on every rating). */
 const EDR_CPRESETS={even:'전력 평준화',boost:'약팀 보강'};
 function edrClubPreset(k,tid){ const why=edrWhy(); if(why)return {err:why}; const L=t=>Object.values(G.players).filter(p=>p.team===t&&!p.prospect);
