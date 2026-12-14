@@ -4,11 +4,10 @@ const vm = require('node:vm');
 function titleMarkup(ui, engine) {
   const first = ui.indexOf('function startScreen0(){');
   const next = ui.indexOf("  if(st==='cuphof')", first);
-  const cafe = ui.match(/function cafeMark\(sz\)\{[^\r\n]+/);
   const version = engine.match(/const GAME_VER='([^']+)'/);
   const feedback = ui.match(/const FEEDBACK_URL='([^']+)'/);
   const ladder = engine.match(/\bLADDER_ON=(true|false)\b/);
-  if (first < 0 || next < 0 || !cafe || !version || !feedback || !ladder) {
+  if (first < 0 || next < 0 || !version || !feedback || !ladder) {
     throw new Error('Website title source is missing');
   }
   const context = {
@@ -17,7 +16,7 @@ function titleMarkup(ui, engine) {
     FEEDBACK_URL: feedback[1], titleResumeSlot: () => 1, slotIsLive: () => false, worldEarly() {},
     cupEventOn: () => false, inFrame: () => false, esc: value => value,
   };
-  const source = cafe[0] + '\n' + ui.slice(first, next) + '}\nstartScreen0()';
+  const source = ui.slice(first, next) + '}\nstartScreen0()';
   return vm.runInNewContext(source, context).replace(/<button(?=[^>]*data-a=")/g, '<button disabled')
     .replace('data-a="tsCont"', 'data-a="tsCont" hidden');
 }
@@ -48,7 +47,6 @@ function titleNotices(ui) {
     const esc=value=>String(value).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
     ${ui.slice(from,to)}
     const title=document.getElementById('site-title');
-    fbBindTitle(title);
     title.insertAdjacentHTML('afterbegin',saveEmbedBanner()+inappBanner());
     const banner=title.querySelector('.inapp');
     if(banner)banner.addEventListener('click',event=>{
