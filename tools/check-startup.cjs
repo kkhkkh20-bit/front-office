@@ -18,6 +18,8 @@ async function checkLoading(page, state) {
       await img.decode();
       const box = n => n.getBoundingClientRect();
       const progress = el.querySelector('progress');
+      const ball = box(el.querySelector('.fb-ball'));
+      const track = box(el.querySelector('.fb-track'));
       const retry = el.querySelector('#boot-retry');
       const inner = box(el.firstElementChild);
       const center = box(mark).left + box(mark).width / 2;
@@ -26,6 +28,8 @@ async function checkLoading(page, state) {
         inert: document.getElementById('site-title').inert,
         percent: el.querySelector('#boot-percent').textContent,
         value: progress.value, max: progress.max,
+        distance: Math.abs((ball.left + ball.right) / 2 - track.left - track.width * progress.value / progress.max),
+        moving: getComputedStyle(el.querySelector('.fb-ball')).animationName !== 'none',
         fits: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 &&
           inner.top >= 0 && inner.bottom <= innerHeight + 1 && Math.abs(center - innerWidth/2) <= 1,
         order: box(mark).bottom <= box(el.querySelector('p')).top &&
@@ -35,6 +39,8 @@ async function checkLoading(page, state) {
     });
     assert.ok(m.logo && m.inert && m.fits && m.order, `${state} ${width} ${JSON.stringify(m)}`);
     assert.equal(m.percent, Math.floor(m.value * 100 / m.max) + '%');
+    assert.ok(m.distance <= 1, 'ball must stop at the real download fraction ' + JSON.stringify(m));
+    if (state === 'loading-retry') assert.equal(m.moving, false);
     assert.ok(m.value > 0 && m.value < m.max);
     if (process.env.SHOT_DIR) {
       fs.mkdirSync(process.env.SHOT_DIR,{recursive:true});
@@ -65,6 +71,22 @@ async function checkLoading(page, state) {
     await page.goto(server.url);
     const newGame = page.locator('.fb-menu [data-v="mode"]');
     await newGame.waitFor();
+    const news = page.getByRole('dialog', {name:'업데이트 소식'});
+    await news.waitFor();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.matches('.tpn-ok')), true);
+    await page.keyboard.press('Escape');
+    await news.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(() => document.activeElement.matches('.fb-menu [data-v="mode"]')), true);
+    const view = page.locator('#site-title [data-title-view]');
+    await view.click();
+    await page.reload();
+    await view.waitFor();
+    assert.equal(await view.innerText(), '새 화면');
+    assert.equal(await page.locator('.fb-park,.tpn-w').count(), 0);
+    await view.click();
+    assert.equal(await view.innerText(), '기존 화면');
+    assert.equal(await page.locator('#site-title .fb-park').count(), 1);
     await closeNotice(page);
     assert.equal(await page.locator('#boot-status').isVisible(), false);
     for (const width of [1366, 390]) {
@@ -105,7 +127,16 @@ async function checkLoading(page, state) {
       const p = document.querySelector('#boot-status progress');
       return p && p.value === p.max - 1;
     });
+    await page.waitForFunction(() => {
+      const track=document.querySelector('#boot-status .fb-track').getBoundingClientRect();
+      const ball=document.querySelector('#boot-status .fb-ball').getBoundingClientRect();
+      const p=document.querySelector('#boot-status progress');
+      return Math.abs(ball.x+ball.width/2-track.x-track.width*p.value/p.max)<1;
+    });
     await checkLoading(page, 'loading');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await page.locator('#boot-status').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+    await page.emulateMedia({reducedMotion:'no-preference'});
     if (process.env.CHECK_SLOW) {
       await page.locator('#boot-retry').waitFor();
       assert.match(await page.locator('#boot-message').textContent(), /느리면/);
@@ -141,6 +172,10 @@ async function checkLoading(page, state) {
     await resume.waitFor();
     await closeNotice(page);
     assert.match(await resume.innerText(), /테스트 구단 2/);
+    const metaBefore=await page.evaluate(()=>localStorage.getItem('danjang-meta'));
+    await view.click();
+    await view.click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('danjang-meta')),metaBefore);
     const selected = await resume.getAttribute('data-v');
     await page.evaluate(() => {
       const meta = JSON.parse(localStorage.getItem('danjang-meta'));
