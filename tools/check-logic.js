@@ -26911,6 +26911,33 @@ T('[중계 수비 12-13] 실제 경기 삼중살·협살은 타석을 고정하�
   const off=RT2_OFF;
   try{RT2_OFF=off+1;original.forEach(check);}finally{RT2_OFF=off;}
 });
+T('[2차 드래프트 12-14 카페] 보호 명단을 낸 뒤 합류한 선수(해외 복귀·영입)는 그해 지명 대상이 아니다: 자동 보호, 다시 내도 자리를 쓰지 않으며 지명에 주 난수를 쓰지 않는다',()=>{ fresh(); G.teams.forEach((t,i)=>{ G.sea.rec[t.id]={w:i,l:10-i,t:0}; }); G.day=KD(11,12); G.ps=null;
+  sdOpen(); const S=G.sd2, me=G.user; ok(S&&S.stage==='protect','준비 실패: 보호 단계 아님');
+  ok(String(sdSubmit(sdProtAI(me))).includes('명단을 냈습니다'),'준비 실패: 제출');
+  const B=G.teams.map(t=>t.id).find(t=>t!==me), q=sdPool(B).sort((a,b)=>keepScore(b)-keepScore(a))[0]; ok(q&&!sdExempt(q),'준비 실패: 영입할 선수');
+  q.team=me; try{ apDirty(); }catch(e){} G.day=KD(11,14);
+  ok(!sdPool(me).some(p=>p.id===q.id),'제출 뒤 합류 선수가 보호 대상 명단에 다시 나옴(자리를 씀)'); ok(/자동 보호/.test(sdWhyOut(q)),'자동 보호 안내 없음: '+sdWhyOut(q));
+  ok(String(sdSubmit(sdProtAI(me))).includes('명단을 냈습니다')&&!S.prot[me].includes(q.id),'다시 제출 실패 또는 늦게 온 선수가 자리를 씀');
+  const C=G.teams.map(t=>t.id).find(t=>t!==me&&t!==B), r=sdPool(C).sort((a,b)=>keepScore(b)-keepScore(a))[0]; r.team=B; try{ apDirty(); }catch(e){} /* AI club: its list is confirmed on the start day, so a player it got before then is in its pool as usual */
+  const before=__rngCalls(); G.day=S.exp; sd2Daily(G.day); ok(__rngCalls()===before,'보호 확정·지명에 주 난수 사용');
+  ok(S.stage!=='protect'&&!(S.pool[me]||[]).includes(q.id),'제출 뒤 합류 선수가 지명 대상 명단에 있음');
+  ok((S.pool[B]||[]).includes(r.id)||(S.prot[B]||[]).includes(r.id)||sdExempt(r),'AI 구단: 확정 전 영입 선수가 명단에서 빠짐');
+  for(const t of G.teams)if(t.id!==me)ok(!sdCands(t.id).some(p=>p.id===q.id),tshort(t.id)+' 후보에 제출 뒤 합류 선수');
+  let g=0; while(S.stage==='pick'&&g++<40){ if(S.seq[S.cur].tid===me&&S.wait===S.cur)sdPick(null); else { G.day=Math.max(G.day,S.exp+1); sd2Daily(G.day); } }
+  ok(S.stage==='done'&&q.team===me,'제출 뒤 합류 선수가 지명돼 나감');
+  });
+T('[창단 특별지명 12-14 카페] 보호 명단을 낸 뒤 영입한 선수와 이번 겨울 FA 계약(재계약 포함) 선수는 신생 구단 특별지명 대상이 아니다(유저·AI 같음, 주 난수 없음)',()=>{ fresh();
+  G.day=dnum(G.year,11,6); expPropose(); Object.assign(G.exp,{stage:'approved',ay:G.year,userGm:false});
+  const me=G.user; expDaily(G.day); const e=G.evs.find(x=>x.k==='expProtect'&&!x.done); ok(e,'준비 실패: 보호 결정');
+  const ranked=expProtectState(e), ids=ranked.slice(0,20).map(p=>p.id); const before=__rngCalls(); expProtectSubmit(e.id,ids); ok(e.done&&G.exp.protection[me],'준비 실패: 제출');
+  const fa=ranked[20]; fa.lastFA=G.year; /* re-signed FA after the list */
+  const [B,C]=G.teams.map(t=>t.id).filter(t=>t!==me); const q=expProtectRank(B,expProtectPool(B))[0]; q.team=me; try{ apDirty(); }catch(err){} /* joined after the list */
+  const aiFa=expProtectRank(C,expProtectPool(C))[25]; aiFa.lastFA=G.year; /* AI club's FA signing this winter */
+  G.day=dnum(G.year,11,20); G.exp=JSON.parse(JSON.stringify(G.exp)); const P=expSdPool(B), mine=(P.find(x=>x.o===me)||{c:[]}).c, cC=(expSdPool(B).find(x=>x.o===C)||{c:[]}).c;
+  ok(mine.length>0,'준비 실패: 우리 구단 후보 없음'); ok(!mine.includes(q.id),'보호 명단 뒤 영입 선수가 특별지명 후보');
+  ok(!mine.includes(fa.id),'이번 겨울 재계약 FA가 특별지명 후보'); ok(!cC.includes(aiFa.id),'AI 구단 이번 겨울 FA가 특별지명 후보');
+  ok(!expProtectPool(me).some(p=>p.id===q.id||p.id===fa.id),'자동 보호 선수가 보호 20명 자리 대상');
+  ok(__rngCalls()===before,'특별지명 후보 계산에 주 난수 사용'); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
