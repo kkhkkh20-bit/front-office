@@ -45,7 +45,7 @@ function ovfAllOpen(src){ try{ document.querySelector('.ovf-full')?.remove(); co
 function ovfMark(){ try{ for(const e of document.querySelectorAll(OVF_SEL)){ const more=e.scrollHeight>e.clientHeight+4&&e.clientHeight>40; if(!more){ if(e.classList.contains('ovf'))e.classList.remove('ovf','ovf-end'); continue; } const oy=getComputedStyle(e).overflowY; if(oy!=='auto'&&oy!=='scroll')continue; e.classList.add('ovf'); const upd=()=>e.classList.toggle('ovf-end',e.scrollTop+e.clientHeight>=e.scrollHeight-4); upd(); if(!e._ovf){ e._ovf=1; e.addEventListener('scroll',upd,{passive:true}); } } }catch(x){} }
 function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.lseg='stand';}appZoom();document.documentElement.classList.toggle('meeting-page-open',!!(G&&!UI.title&&UI.meet)); UI._rN=(UI._rN||0)+1;
   const app=$('#app');
-  if(!G||UI.title){ setTeamVars(null); app.innerHTML=saveStatusHost()+startScreen()+(typeof patchPopTitle==='function'?patchPopTitle():''); fbBindTitle(app); renderSheet(); return; } /* owner 12-04: update popup on the start screen too */
+  if(!G||UI.title){ setTeamVars(null); app.innerHTML=saveStatusHost()+startScreen()+(typeof patchPopTitle==='function'?patchPopTitle():''); renderSheet(); return; } /* owner 12-04: update popup on the start screen too */
   if(saveEmbedded()&&!UI._embWarn){ UI._embWarn=1; setTimeout(()=>{ try{ toast('다른 사이트 안에서 열린 화면이라 휴대폰에서는 저장이 사라질 수 있습니다. 처음 화면의 "새 창에서 열기"로 직접 열어 주세요.'); }catch(e){} },400); } /* 카페 11-13: 끼워 연 화면 저장 유실 */
   try{ annCheck(); }catch(e){} try{ ibAutoRead(); }catch(e){}
   setTimeout(()=>{ try{ document.querySelectorAll('nav.subtabs,.itabs,.tstrip').forEach(n=>{ const ov=n.scrollWidth>n.clientWidth+2; n.classList.toggle('ovx',ov); const b=n.querySelector('button.on'); if(ov&&b)n.scrollLeft=Math.max(0,b.offsetLeft-n.clientWidth/2+b.offsetWidth/2); }); }catch(e){} },0);
@@ -462,30 +462,18 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const cs=tit
   const foot=`<p class="small muted" style="margin-top:14px">${NOT_AFFIL} 일정 흐름, 샐러리캡, FA 등급과 보상, 외국인 선수 한도, 트레이드 마감, 포스트시즌 배당은 실제 한국 프로야구 규정을 단순화해 반영했습니다.</p>`;
   const back=(v,l)=>`<button class="lnk tsback" data-a="tsGo" data-v="${v}">← ${l}</button>`;
   if(st==='main'){ worldEarly(); const tn=act?.name||(act?.tid!=null&&TEAM_DEF[act.tid]?tfull(TEAM_DEF[act.tid]):''); /* Only legacy slots without a name need the founding club list. */
-    const mark=d=>`<svg class="fb-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
-    const ball=`<svg class="fb-baseball" viewBox="0 0 44 36" width="44" height="36" aria-hidden="true" focusable="false">
-      <path d="M3 12h9M1 18h9M6 24h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-      <g>
-        <circle cx="28" cy="18" r="15" fill="currentColor"/>
-        <path d="M17 7q11 11 0 22M39 7q-11 11 0 22" fill="none" stroke="var(--fb-cream)" stroke-width="1.4"/>
-        <path d="m18 12 3-1.6m-1.4 5.3 3.4-.8m-3 4h3m-4 3.7 3.5 1M17 26l3 1.7M38 12l-3-1.6m1.4 5.3-3.4-.8m3 4h-3m4 3.7-3.5 1M39 26l-3 1.7" fill="none" stroke="var(--fb-cream)" stroke-width="1.25" stroke-linecap="round"/>
-      </g></svg>`;
-    const choice=`<button type="button" class="fb-view" data-title-view hidden aria-expanded="false" aria-controls="fb-themes">${mark('M3 5h18v14H3zM3 9h18M10 9v10')}<span>화면 선택</span></button>`;
-    const themes=`<div id="fb-themes" class="fb-themes" role="group" aria-label="첫 화면 선택" hidden>${[['ivory','아이보리'],['stadium','레드'],['classic','클래식']].map(([key,label])=>`<button type="button" data-title-theme="${key}"><i aria-hidden="true"></i>${label}</button>`).join('')}</div>`;
-    return `<main class="fb-title fb-park fb-ivory" aria-label="프런트야구 시작 화면"><div class="fb-board" aria-hidden="true"></div><div class="fb-title-content">
+    return `<main class="fb-title fb-park" aria-label="프런트야구 시작 화면"><div class="fb-board" aria-hidden="true"></div><div class="fb-title-content">
       <div class="fb-brand"><h1 class="fb-wordmark"><span class="fb-sr">프런트야구</span></h1></div>
       <nav class="fb-menu" aria-label="시작 메뉴">
         ${typeof hubInviteButton==='function'?hubInviteButton():''}
-        ${canCont?`<button class="fb-button primary" data-a="tsCont" data-v="${cs}">${ball}<b>이어하기</b><span>${tn?esc(tn):`슬롯 ${cs}`}${act&&(act.date||act.y)?` · ${esc(act.date||act.y+'년')}`:''}</span></button>`:''}
-        <button class="fb-button ${canCont?'':'primary'}" data-a="tsGo" data-v="mode">${ball}${mark('M12 2 22 12 12 22 2 12Z M9 12h6M12 9v6')}<b>새 게임</b>${canCont?'':'<span>단장 취임 · 창단 드래프트</span>'}</button>
-        
-        <button class="fb-button" data-a="tsGo" data-v="slots">${mark('M3 18V5a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2M3 18l2.4-7.2a1 1 0 0 1 1-.8H22l-2.6 8a2 2 0 0 1-2 1.5H5A2 2 0 0 1 3 18Z')}<b>불러오기</b><span>이 기기 저장 · 클라우드 · 계정</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
-        
+        ${canCont?`<button class="fb-button primary" data-a="tsCont" data-v="${cs}"><b>이어하기</b><span>${tn?esc(tn):`슬롯 ${cs}`}${act&&(act.date||act.y)?` · ${esc(act.date||act.y+'년')}`:''}</span></button>`:''}
+        <button class="fb-button ${canCont?'':'primary'}" data-a="tsGo" data-v="mode"><b>새 게임</b>${canCont?'':'<span>단장 취임 · 창단 드래프트</span>'}</button>
+        <button class="fb-button" data-a="tsGo" data-v="slots"><b>불러오기</b><span>이 기기 저장 · 클라우드 · 계정</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
         ${cupEventOn()?CUP_HOF_BTN:''}
-        <button class="fb-button" data-a="tsGo" data-v="settings">${mark('M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z')}<b>설정</b></button>
+        <button class="fb-button" data-a="tsGo" data-v="settings"><b>설정</b></button>
       </nav>${UI.slotMsg?`<div class="note" role="alert">${esc(UI.slotMsg)}</div>`:''}
       ${inFrame()&&isIOS()?`<p class="small ts-warn">Safari에서는 설정의 '파일로 내보내기'로 가끔 백업해 두세요. <a href="${esc(location.href)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`:''}
-      </div><div class="fb-bottom"><footer class="fb-footer"><span>프런트야구 <i>v${GAME_VER}</i></span><button class="lnk" data-a="tsGo" data-v="patch">${mark('M5 4h14v17H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1ZM4 19a2 2 0 0 1 2-2h13M8 9h7M8 12h4')}패치 노트</button><a class="lnk fb-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(22)}<span>공식 카페</span></a>${choice}</footer><p class="fb-legal">가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.</p>${themes}</div></main>`; }
+      </div><div class="fb-bottom"><footer class="fb-footer"><span>프런트야구 <i>v${GAME_VER}</i></span><button class="lnk" data-a="tsGo" data-v="patch">패치 노트</button><a class="lnk fb-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">공식 카페</a></footer><p class="fb-legal">가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.</p></div></main>`; }
   if(st==='fopatch')return patchTitleView();
   if(st==='roster')return rsTitleView();
   if(st==='rsedit')return rseView();

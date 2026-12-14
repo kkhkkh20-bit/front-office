@@ -59,6 +59,13 @@
 - [트레이드 승인 결과의 언론 평가·팬 반응 누락과 제목 중복](https://github.com/kkhkkh20-bit/front-office/commit/26a3a1957041421d5342a5d03ba11885f51d4847)
 - [만료된 스폰서 필터와 관중 목표·특약 표시](https://github.com/kkhkkh20-bit/front-office/commit/874de4716f1f8781bdaf59981c0611d9b0f2eb7e)
 - [스폰서 제안 표 잘림과 중복 문구](https://github.com/kkhkkh20-bit/front-office/commit/1aa00a4e74b233fe78a33a4b59c364a87c579ea7)
+- [연봉 반올림으로 베테랑의 자진 삭감 한도 20%를 넘기는 오류](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [잔여 계약 연장 시 첫 제안·기간 변경 후의 자동 입력액이 보장 연봉 하한보다 낮아지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [잔여 계약 연장 시 ‘요구대로 채우기’에 선수가 거절할 금액이 입력되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [비FA 다년계약 협상을 다시 열면 유효한 역제안 연봉이 줄어드는 오류](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [마지막 협상에서 옵션이 포함된 역제안을 그대로 다시 내면 결렬되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [FA 전 보류권 연봉을 반영한 계약 기준액이 예상 FA 시장가로 표시되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
+- [다년계약의 요구액 할인과 기존 연봉 삭감 한도를 혼동시키는 안내](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
 
 ## 경기·일정·기록
 
@@ -102,6 +109,12 @@
 - [의무실 부상 날짜 연속 정렬 누락](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
 - [래더 선수 기록 연속 정렬 누락](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
 - [로스터 편집 표의 오름차순·내림차순·원래 순서 전환 누락](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
+- [선수 사진이 늦게 뜰 때 협상 중 연봉 입력 초점과 선택 영역이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a0b4670fa924d1a61fb0b80c6a234619ac5ce17d)
+- [계약 연도별 지출을 읽는 중 사진 로딩으로 보고서가 다시 그려지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/a0b4670fa924d1a61fb0b80c6a234619ac5ce17d)
+- [FA 협상실 최종 답변·영입 포기 버튼 중복 표시](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
+- [모바일 FA 추가 입찰 보고서의 경쟁 구단·기간·연봉과 답변 안내 누락](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
+- [모바일에서 제안서를 스크롤하면 최종 답변 버튼이 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
+- [FA 라스트 룩에서 거절 버튼만 먼저 보이고 재입찰 안내가 나오는 오류](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
 
 ## 검사 도구·회귀 검사
 
@@ -140,3 +153,16 @@
 - [웹 첫 화면·선수단 필터·목록 스크롤·경기 결과 이어하기 터치 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/c9eca238903a4977ee4bd1bbc34d83f5a1c76dfc)
 - [선수 상세 펼침·트레이드 검색·구단 정보의 휴대폰·태블릿 화면 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/c9eca238903a4977ee4bd1bbc34d83f5a1c76dfc)
 - [파일 내보내기·가져오기 후 대용량 저장 원본·새 슬롯 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/c9eca238903a4977ee4bd1bbc34d83f5a1c76dfc)
+- [단일 HTML·웹 버전에서 게임 로딩 후 FA 최종 답변 동작 검사](https://github.com/kkhkkh20-bit/front-office/commit/ab735fcafb892b575f6c9d09f5b19652c38abe9b)
+- [시장 확인 후 FA 계약 결정·거절 사유·요구액 변경 안내 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/63fd4ec557d371db147bec3346709061443de536)
+- [FA 보장 연봉과 연령별 만료 예정 계약 하한 분리 검사](https://github.com/kkhkkh20-bit/front-office/commit/63fd4ec557d371db147bec3346709061443de536)
+- [연봉 인상 적용 시점별 불만 감소와 같은 시즌 재연장 방지 검사](https://github.com/kkhkkh20-bit/front-office/commit/63fd4ec557d371db147bec3346709061443de536)
+- [사진 지연 시 계약서의 금액 선택·보고서·초점·저장 데이터·난수 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/a0b4670fa924d1a61fb0b80c6a234619ac5ce17d)
+- [FA 협상실·별도 협상창의 최종 답변 개수와 경쟁 조건·스크롤 후 터치 검사](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
+- [라스트 룩 수락·거절과 기한 만료·이전 구단·일반 입찰 동시 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/aa45798df7ff78a3f5e5474d2a15bd4371e1f7f5)
+- [예상 FA 시장가·계약 기준액·연봉 하한의 화면 표시 검사](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
+- [계약 협상 화면에서 연도별 지출 내역 펼침·스크롤·금액 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/e56edad0efb202ed7133dc64d5516ef76c0d4cc1)
+- [입대 예정 선수가 있는 구단의 즉시 계약과 다음 시즌 트라이아웃 계약 정원 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/9d98a46707ce2f5e367466bf6b122858fe2c679e)
+- [사용자·AI 구단의 자진 삭감 한도와 보장 연봉 하한 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [옵션 포함 역제안과 수정·만료된 역제안의 처리 구분 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)
+- [휴대폰·태블릿·PC에서 다년계약 제안·직접 입력·재협상·체결 금액 검사](https://github.com/kkhkkh20-bit/front-office/commit/af861a02c8c03c21ee3f49e44c6b560acc75264f)

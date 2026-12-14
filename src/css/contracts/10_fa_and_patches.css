@@ -200,8 +200,15 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 .tp-r.tp-rf{display:flex;flex-direction:column;align-items:flex-end;gap:4px;line-height:1.2;min-width:0;flex:none;text-align:right;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.04)}
 .tp-r.tp-rf i{font-size:var(--ui-caption);color:var(--muted)}.tp-r.tp-rf b{font-size:20px;line-height:1.1;font-family:'Black Han Sans',sans-serif;letter-spacing:.3px}.tp-r.tp-rf span{font-size:var(--ui-caption);color:var(--muted)!important;white-space:nowrap}
 
-/* FA 예정자(휴대폰): 구단·등급·자격·전망을 한 줄로 */
-.fur{padding:3px 0;gap:0;border-bottom:1px solid var(--line)}.fur .pm{padding:1px 0;background:none;border:0;min-height:0}.fur .pm b,.fur .pm i{line-height:1.25}.fur>.small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+/* A tablet can have two narrow panels. Stack eligibility below the player
+   unless the row itself has space for both columns. */
+.fur{border-bottom:1px solid var(--line)}
+.flr.fur{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:4px 12px;padding:8px 0}
+.flr.fur .pm{padding:1px 0;background:none;border:0;min-height:0}
+.flr.fur .pm b,.flr.fur .pm i{line-height:1.25}
+.flr.fur .pm b,.flr.fur>.small{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:visible}
+.flr.fur>.small{display:block;text-wrap:balance;font-size:var(--ui-caption);line-height:1.4}
+.flr.fur>.small>span:last-child{white-space:nowrap}
 /* 휴대폰 외국인 후보 목록 */
 .fr-list{display:flex;flex-direction:column;border:1px solid var(--line,#2a323c);border-radius:10px;overflow:hidden}
 .fr-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"n est ask" "rec rec act";gap:4px 10px;align-items:center;padding:8px 10px;border-top:1px solid var(--line,#2a323c)}
@@ -263,6 +270,9 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 @media(max-width:700px){.free-table{min-width:0;width:100%;font-size:12px}.free-table th:nth-child(5),.free-table td:nth-child(5),.free-table th:nth-child(7),.free-table td:nth-child(7){display:none}.free-table th:last-child,.free-table td:last-child{position:static}.free-table .free-player{min-width:104px;max-width:112px;width:auto}.free-table .pm-n .av{width:24px;height:24px}.free-table th,.free-table td{padding:7px 4px}.free-action .btn{min-width:0;white-space:nowrap;font-size:var(--ui-caption);padding:5px}.free-table td.free-action{width:auto;min-width:58px}.free-table td.free-action .btn{white-space:nowrap;word-break:keep-all}} /* 병합 때 겹친 세 블록을 하나로(UI 리뷰 11-13) */
 /* 플레이 테스트 11-13: FA 예정자 '자격' 열이 글자마다 줄바꿈되고 '신청 전망'이 잘림, 외국인 후보 관찰·협상 버튼이 오른쪽에서 잘림 */
 #app .tf-up .tf-t td.wrap{min-width:6em;white-space:normal;word-break:keep-all}
+#app .tf-up .tf-t :is(th,td){padding-inline:4px}
+#app .tf-up .tf-t td:nth-child(7){min-width:9em;max-width:12em;white-space:normal;word-break:keep-all;overflow-wrap:normal}
+@media(max-width:1320px){#app .tf-up .tf-t :is(th,td){padding-inline:3px}}
 #app .tf-up .tf-t td:last-child,#app .tf-up .tf-t th:last-child{white-space:nowrap}
 #app .foreign-candidates .tf-t td:last-child{white-space:nowrap;min-width:4.5em;padding-left:4px;padding-right:4px}
 @media(max-width:1440px){#app .foreign-candidates .tf-t td:last-child .tc-i,#app .foreign-candidates .tf-t td:last-child .btn{display:block;width:100%;margin:2px 0}} /* 좁은 PC·태블릿만 버튼을 세로로(넓은 화면은 한 줄, UI 리뷰 11-13) */
@@ -270,7 +280,6 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* 플레이 테스트 11-13: 스폰서 표가 가로로 밀려 '자리' 열이 잘림 → 자리 열 고정, 좁은 화면은 줄바꿈 */
 #app .spt-w .spt th:first-child,#app .spt-w .spt td:first-child{position:sticky;left:0;z-index:1;background:var(--panel,var(--bg));min-width:7.5em}
 #app .spt-w .spt td{white-space:normal;word-break:keep-all}
-#app .tf-up .tf-t td:nth-child(7){max-width:9em;white-space:normal;word-break:keep-all}
 @media(max-width:1440px){#app .foreign-candidates .tf-t td:nth-child(6),#app .foreign-candidates .tf-t td:nth-child(8){max-width:9em;white-space:normal;word-break:keep-all}}
 #app .foreign-candidates .tf-t td:first-child{min-width:11em;word-break:keep-all}
 #app .foreign-candidates .tf-t td:nth-child(8) *{white-space:normal!important}

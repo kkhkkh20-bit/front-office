@@ -543,6 +543,79 @@ async function checkCrestSampling(){
   }finally{if(old===undefined)delete team.logo;else team.logo=old;}
   return {phases:4,wall,palettes:2};
 }
+// Café 978. Check the decoded trade-card portraits, not only SVG names
+// or the existence of a badge. A full roundel and the old parallel bands
+// could pass all of the transfer/colour tests.
+async function checkTailoring(){
+  const {ok,warm,safe}=kitAudit,t=team(7),saved={...t};
+  const caps=new Set();
+  for(let id=0;id<10;id++){
+    const kit=kitDomestic(id),art=safe(()=>kitEmbroidery(kit));
+    ok(art?.stitched,'Missing cap silhouette '+id);
+    caps.add(art.toDataURL());
+  }
+  ok(caps.size===10,'Two founding clubs share the same cap');
+  const badge=document.createElement('canvas'),g=badge.getContext('2d');
+  badge.width=badge.height=96;
+  g.fillStyle='#ffffff';g.beginPath();g.arc(48,48,48,0,Math.PI*2);g.fill();
+  g.fillStyle='#163986';g.beginPath();g.arc(48,48,41,0,Math.PI*2);g.fill();
+  g.fillStyle='#ffffff';g.fillRect(20,40,56,16);
+  const upload=badge.toDataURL();
+  let middle=0,maxBand=0,profiles=0;
+  try{
+    const card=(c,b)=>safe(()=>faceCut(portraitProAddress(7,c),b));
+    const native=[104,176].map(c=>faceSheets(portraitProAddress(7,c),true)[0]);
+    t.logo={img:upload,c1:'#0955a6'};
+    t.abbr='SB';
+    const serial=JSON.stringify(t);
+    const sources=await warm([()=>card(421,false),()=>card(421,true),()=>card(104,true),()=>card(176,true)]);
+    const k=kitDomestic(7),full=kitMark(k),glyph=kitEmbroidery(k,full);
+    ok(k.mark===upload&&full.ok&&glyph.stitched&&glyph!==full,'Club roundel copied onto cap');
+    ok(k.stitch.letters==='SB'&&kitRow(k).includes(glyph.capURL),'Edited initials missing from preview');
+    for(const [i,c] of [104,176].entries()){
+      const x=kitPhotoSheets(portraitProAddress(7,c),true,k)[0];
+      ok(x.im===native[i].im&&x.cell===native[i].cell&&x.photo?.recap,'Replaced native head on badge edit '+c);
+    }
+    for(const big of [false,true])for(const c of [421,434,513,713]){
+      await warm([()=>card(c,big)]);
+      const {im,cs:n,cell,photo}=kitPhotoSheets(portraitProAddress(7,c),big,k)[0];
+      const raw=kitGridCell(im,n,cell,photo.grid).getContext('2d').getImageData(0,0,n,n).data;
+      const out=kitPhotoCanvas(im,n,cell,photo).getContext('2d').getImageData(0,0,n,n).data;
+      for(let j=4*n*Math.ceil(n*.39);j<4*n*Math.floor(n*.69);j++){
+        ok(raw[j]===out[j],'Altered face '+[c,n,j]);middle++;
+      }
+      // Original suspenders crossed these shoulder rows in strips 6% wide.
+      // Pinstripes must remain visible but separated by the jersey fabric.
+      if(c===421||c===434){
+        let runs=0;
+        for(let y=Math.floor(.94*n);y<n-1;y++)for(const side of [0,1]){
+          let run=0;
+          for(let x=Math.round(n*.07);x<.235*n;x++){
+            const i=4*(y*n+(side?n-1-x:x));
+            if(out[i+2]>out[i]+36&&out[i+2]>96){
+              if(!run)runs++;
+              run++;maxBand=Math.max(maxBand,run/n);
+            }else run=0;
+          }
+        }
+        ok(runs>n*.075&&maxBand<.03,'Missing pinstripes or apron bands '+[c,n,runs,maxBand]);
+      }
+      profiles++;
+    }
+    ok(JSON.stringify(t)===serial,'Drawing changed the club editor');
+    t.logo={...t.logo,code:'PC'};
+    const changed=await warm([()=>card(421,false),()=>card(421,true)]);
+    ok(kitDomestic(7).stitch.letters==='PC'&&changed.every((s,i)=>s!==sources[i]),'Stale cap for same uploaded badge');
+    g.clearRect(0,0,96,96);g.fillStyle='#4df989';g.fillRect(18,10,16,74);g.fillRect(18,10,63,16);
+    t.logo={img:badge.toDataURL()};
+    await warm([()=>card(421,true)]);
+    const simple=kitDomestic(7),mark=kitMark(simple);
+    ok(kitEmbroidery(simple,mark)===mark,'Lost the custom single-colour cap glyph');
+    return {caps:caps.size,profiles,middle,maxBand};
+  }finally{
+    for(const prop of ['logo','abbr'])if(Object.hasOwn(saved,prop))t[prop]=saved[prop];else delete t[prop];
+  }
+}
 async function checkGoldCloth(){
   const {ok,warm,pixels,safe}=kitAudit;
   const ids=[2,3,7],logos=ids.map(t=>team(t).logo);
@@ -672,6 +745,7 @@ async function checkCatalogue(page,big){
         if(y>=faceRow&&y<faceRow+11&&x>=48&&x<80)face++;
         if(jaw&&y>=faceRow&&y<jaw[2]&&x>=jaw[0]&&x<=jaw[1])face++;
         if((x<5||x>122)&&y>56&&y<84)wall++;
+        if(photo.world&&y<48&&(x<10||x>117))wall++;
       }
       if(face||wall||cap<100||shirt<100||amber<80)throw Error('Incorrect garment region '+JSON.stringify({s,c,big,cap,shirt,face,wall,amber}));
       count++;
@@ -723,6 +797,7 @@ async function main(){
     log('decoded cap, jersey and face pixels, edits, road and reset',await checkCloth(page));
     log('edited crests on previously clipped cap photos',await checkClippedCaps(page));
     log('filtered cap marks and clean backdrop',await page.evaluate(checkCrestSampling));
+    log('cap silhouettes, edited initials, native photos and narrow pinstripes',await page.evaluate(checkTailoring));
     log('gold fabric, original marks and eye protection',await page.evaluate(checkGoldCloth));
     if(process.argv.includes('--all')){
       const small=await checkCatalogue(page,false),large=await checkCatalogue(page,true);

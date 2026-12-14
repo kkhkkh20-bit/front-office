@@ -1021,3 +1021,29 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - `c9eca2389` follows the packaged title in touch and experience checks and compares committed save contents across import. The ten portrait and landscape combinations are Chromium emulation. Both builds, static checks, initial world and RNG, 318 units and packaged UI passed on `fe7fd62db` with the engine identical to `b42452c6e`.
 - The first [full audit](qc-1213-rules.md) is separate. In the second snapshot at `c2fa5fa42`, 2,155 of 4,927 have run so far. All 15 exceptions have passing replays. Keep the two snapshots and targeted checks distinct.
 - Integrated through `6f4919af9` at `0ee5b8c04`. The engine is byte-identical to that parent. All 374 selected rules passed, including the updated rain reconciliation. The 21 café checks, galleries, profiles, editor, roster tenure, coach role fit, uniform and photo controls and both sort builds passed. See `384e5a71b` for the tiebreak and poll checks.
+
+## FA 979
+
+- 2026-12-15 KST · `fa-name-979-ready` · `1f9ea5abd`. Other clubs' upcoming FA rows now stack when the actual panel cannot fit both columns. Long names and eligibility wrap. Desktop records keep a readable minimum width. No changes to FA rules or saves.
+- HTML, engine, site, static, full newGame and RNG vs `2b6f545b5` (1,511,372 calls), FA 예정자 (2), 12-11 (135) and 11-09b (43) passed. `tools/check-fa-upcoming-1215.cjs` covered 8 widths, filters, full list, player links, long names and page bounds. A first diagnostic counted invisible touch padding as text. The final check measures the actual text bounds. Tablet portrait and rotation passed in Chromium. WebKit download returned 403, no physical iPad test.
+
+## 2026-12-15 KST · codex-qc-1213 · extensions and FA decisions
+
+- [Korean titles with commits](qc-1213-list.md) · [reproductions and commands](qc-1213.md) · [full audit by revision](qc-1213-rules.md). GitHub verified the previous release `2b6f545b5` live at 20:13:27 UTC on Dec 14.
+- `af861a02c` enforces the protected extension floor in whole millions and recognizes a valid last-round counter including its incentives. `e56edad0e` separates the FA estimate from the service-adjusted contract price. Signed agreements stay unchanged. `aa45798df` keeps a single FA decision and exposes the competing terms on mobile. `a0b4670fa` keeps a late photo from interrupting annual pay entry or the open expense report.
+- Preserve the setup `FA1215` from `63fd4ec55` beside its three registered tests. Reuse `check-profile-photo-1215`, `check-extension-floor-1215` and `check-fa-final-1124`. The previous entry explains how to keep the two full registry snapshots and current checks separate.
+- At `ab735fcaf` the same engine and registry passed the 455-rule targeted rerun. The current browser builds passed the final-decision scenarios (21 each), all nine delayed-image checks, the contract test groups and both builds of the extension checks. Direct merges only. The repository deployment workflow checks live `release.json`.
+- `8fe208dd3` integrates the FA 979 update above. Both FA checks passed on the standalone and packaged game. The upcoming list covers eight viewport sizes. Another 33 selected rules passed. The preceding comparison covered 122 routes at two sizes per revision. The 16-club replay reconciled 2,352 games across two full seasons and recovered the January 2028 save byte for byte.
+
+## Night 1215
+
+- 2026-12-15 KST · `first-night-1215-ready` · `92b56c7f6`. One stadium title for the website, the in-game return and the single HTML. The owner retired the title picker and both of its announcements. Ignore old title preferences and keep game skins, scenario and draft views, and slots intact.
+- Passed both builds, static, packaged site, four title units, identical engine, newGame and RNG vs `9dab39655` (1,511,372 calls), 패치 12-12 (1), 패치 사진 12-12 (1), 12-11 (135), 11-09b (43). Startup including retry, standalone loading and start-view passed.
+- Chromium passed 32 viewports, 744 resize checks and opening and returning from settings, saves and patch notes. A local probe initially counted the invisible 2px link extension. Text bounds, pointer behavior and taps passed. No physical Safari test.
+
+## Portraits 978
+
+- 2026-12-15 KST · `codex-portrait-tailoring-1215` · `8eb192efc` · [comparison and reply draft](../cafe/2026-12-15-portraits-978.md) from `15418f83b`. Integrated the contracts and title updates in `42a6bcd9a` and `01bc0f057`. [Portrait guide](PORTRAITS.md#cap-embroidery-and-jerseys).
+- Keep native home images for badge edits. Fit the embroidery, visor shadow and fabric to the cap. Follow the actual neck and shoulders for trim, pinstripes and sleeves. Keep the badge in the club UI and on jackets. Static photos only. No face allocation, engine or save changes.
+- Passed both builds, static, identical engine and full newGame and RNG against `5eacd97f5` (1,511,372 draws). Passed 장기 얼굴 12-14 (2), 유니폼 12-14 (3), 얼굴 (16), 구단 주색 변경 (1), 남색 모자 (1) and earlier 11-09b (43), 12-11 (135). Both standalone and split sites passed the uniform audit including 322 kits and 3,259 cells at two sizes in three colours. Checked all 1,580 neutral cap fits at both sizes.
+- Passed portrait career, pipeline, crest, logo crop, badge, former FA and staff checks. Loaded a pre-change save at 390, 684 and 1366 px in Chromium and checked the trade list, profile and roster. The comparison uses built-in artwork and simulated club edits. The reporter's save, custom artwork and physical iOS devices were unavailable. No café post.

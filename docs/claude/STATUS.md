@@ -2,8 +2,8 @@
 
 2026-12-15 KST.
 
-- [Portraits](PORTRAITS.md) · [Caps](../cafe/2026-12-15-portraits.md) · [Gold](PORTRAITS.md#yellow-fabric) · `6ad1819dd`.
-- [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Start screen](HANDOFF.md#frontdesk-1215) · `5e4aeab17`.
+- [Portraits](PORTRAITS.md) · [Caps 978](../cafe/2026-12-15-portraits-978.md) · [Gold](PORTRAITS.md#yellow-fabric) · `8eb192efc`.
+- [Editor](HANDOFF.md#editor-977) ✎ · Shift+F2. [Title](HANDOFF.md#night-1215) · [FA](HANDOFF.md#fa-979).
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 

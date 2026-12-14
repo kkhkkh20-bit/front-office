@@ -133,7 +133,7 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
   if(elite&&ytf<=1){ disc=1.04; why.push('초특급이라 시장에 나가면 경쟁이 붙는다고 봅니다(+4%)'); } /* 시장 분위기는 예상 FA 시장가에 이미 들어 있다(예전: 분위기를 한 번 더 더해 과열 +18%가 초특급 +22%로 겹쳤다) */
   else { /* 구단주 보충(11-17): 선수는 길게 받기보다 빨리 많이 받기를 원한다. 다년 보장을 이유로 연봉을 깎아 주지 않는 것이 기본이고,
        30대 중반·부상 이력·하락세만 안정을 조금 더 원한다(각 -3~4%). 에이전트 성향: 경매형·강경형은 연봉 극대화 +2%, 관계형·실속형은 기간을 조금 봐 -2% */
-    disc=1; { const W=extWill(p,years); why.push(W.w>0?`${years}년 보장이면 연 ${Math.round(W.w*100)}% 낮춰 받습니다(${W.why.join(', ')}${W.w>=EXT_WMAX?', 상한 28%':''})`:'1년 계약은 보장 할인이 없습니다'); } /* 카페 11-21·구단주 보충: 모든 나이가 보장 기간만큼 덜 받는다(extWill) */
+    disc=1; { const W=extWill(p,years); why.push(W.w>0?`${years}년 보장이면 요구액 산정에 ${Math.round(W.w*100)}% 할인을 적용합니다(${W.why.join(', ')}${W.w>=EXT_WMAX?', 상한 28%':''})`:'1년 계약은 보장 할인이 없습니다'); } /* 카페 11-21·구단주 보충: 모든 나이가 보장 기간만큼 덜 받는다(extWill) */
     if(ytf>=2){ const k=.015*Math.min(ytf-1,3); disc-=k; why.push(`FA까지 ${ytf}시즌 남음 -${(k*100).toFixed(1).replace(/\.0$/,'')}%`); }
     if(p.age>=34){ disc-=.04; why.push('30대 중반, 안정 선호 -4%'); }
     if(p.inj>.2){ disc-=.03; why.push('부상 이력, 안정 선호 -3%'); }
@@ -176,7 +176,11 @@ const extNowWin=()=>(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre';
 const extSeasonKey=()=>extNowWin()?ctSeason():G.year;
 const extHeld=p=>!!(p&&!p.foreign&&p.faC&&(p.yrs||0)>=1&&extNowWin());
 function extVolOk(p){ if(!p)return false; let dec=false; try{ const a=perfOvr(p,1),c=perfOvr(p,3); dec=a!=null&&c!=null&&a<=c-2; }catch(e){} return (p.age>=36||(p.age>=34&&dec))&&hn('extVol'+extSeasonKey(),p.id)>.5; }
-function extHeldFloor(p,years){ if(!extHeld(p))return 0; return extVolOk(p)&&(years||1)>=2?Math.max(MIN_SAL,round5(p.sal*(1-EXT_VOL_CUT))):p.sal; }
+function extHeldFloor(p,years){
+  if(!extHeld(p))return 0;
+  // Contract inputs accept whole millions. A lower bound cannot round down to the nearest five.
+  return (years||1)>=2&&extVolOk(p)?Math.max(MIN_SAL,Math.ceil(p.sal*(1-EXT_VOL_CUT))):p.sal;
+}
 const extDoneNow=p=>!!p&&p.extY!=null&&p.extY===extSeasonKey();
 function extMark(p){ if(p&&!WORLD_BUILD)p.extY=extSeasonKey(); }
 function extCutMood(p,pay,old){ if(!p||WORLD_BUILD||!(old>0)||!(pay<old))return; const c=1-pay/old; if(c<.02)return; if(typeof p.mor==='number')p.mor=clamp(p.mor-clamp(Math.round(c*40),2,10),0,100); try{ grvAdd(p,'sal',clamp(Math.round(c*150)/10,1,4)); }catch(e){} }
@@ -225,7 +229,11 @@ function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; const vetera
   return Math.max(hf,veteran?Math.min(floor,salCutFloor(p,true)):floor); } /* years 없으면 1년(할인 없음) */
 /* 12-06d review: the winner's ask once. The market cap (lim, from faAsk) already carries it, so it goes on the uncapped demand before the cap */
 function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(Math.min(x.expFA*x.disc*x.yadj*x.mood*winAskMul(p),x.lim)+x.fut,vetExtLimit(p,years))); }
-function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*affWantMul(p,tid??G.user,extDemandW(p,years))*relWantMul(p,tid??G.user)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
+function extDemandAll(p,years,tid){
+  const floor=extFloor(p,years);
+  const ask=round5(Math.max(floor,Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*affWantMul(p,tid??G.user,extDemandW(p,years))*relWantMul(p,tid??G.user))));
+  return extHeld(p)?Math.max(floor,ask):ask;
+} /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
 /* 다년계약 판정(계약 2단계: 사용자·AI 구단이 같은 함수). annual: 환산 연평균(조건 묶음이면 termsVal). 순서도 사용자 판정과 같다:
    최소 기간 → 감액 한도(eq: 연봉+계약금 연평균, 제보 11-17) → FA 시장 확인(요구의 98% 미만이면 거절) → 에이전트 역제안(요구의 90~98%) → 합의(98% 이상 또는 보여 준 역제안 수락) → 거절 */
 function extJudge(p,annual,years,tid,acc,eq){ const ag=hasAgent(p)?agentOf(p):null; const d=extDemandAll(p,years,tid);
@@ -254,8 +262,10 @@ function offerExtension0(id,annual,years,acc,T,lock){
   const cc=extCapCheck(p,T?T.annual:annual,T?T.bonus:0,years); if(cc&&!cc.ok)return {ok:false,st:'owner',msg:cc.msg}; /* 결재가 안 나면 선수에게 내밀지 못한다(라운드·역제안 그대로) */
   const who=agWho(p); const ag=hasAgent(p)?agentOf(p):null; const S=extNgOf(p); const RM=ctRoundsMax(ag);
   const ec=p.extCounter&&p.extCounter.until>=G.day?p.extCounter:null;
-  if(!acc&&ec&&T&&ec.terms&&termsSame({...T,years},ec.terms))acc=true; /* 역제안을 그대로 다시 내면 수락과 같다(라운드를 쓰지 않음) */
-  if(acc&&ec&&annual>=ec.annual&&years===ec.years){ delete p.extCounter; annual=Math.max(annual,0); }
+  // The form sends guaranteed base pay. ec.annual includes the value of options and promises.
+  // Identical terms are an acceptance even on the final round.
+  const same=ec&&T&&ec.terms&&termsSame({...T,years},ec.terms);
+  if(ec&&years===ec.years&&(same||(acc&&annual>=ec.annual))){ acc=true; delete p.extCounter; annual=Math.max(annual,0); }
   else { acc=false; const g=ctGate(S,RM); /* 유효한 역제안이 아니면 일반 제안으로 본다 */
     if(g==='cool')return {ok:false,st:'locked',msg:`${who}: 지금은 더 이야기하지 않겠습니다. ${dsh(S.fold)}부터 다시 제안해 주십시오.`};
     if(g){ ctFold(S); delete p.extCounter; if(ag){ agRelAdd(ag,-1,`${p.name} 다년계약 협상 지연`); agMemSet(ag,G.user,'fold',p.id); } relNegOut(p,G.user,'fold'); return {ok:false,st:'fold',msg:`${who}: ${ctFoldTxt(g)} ${dsh(S.fold)}부터 다시 제안해 주십시오.`}; }
