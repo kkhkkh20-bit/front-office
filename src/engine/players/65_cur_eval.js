@@ -110,6 +110,7 @@ function prospectLateRise(p,age){
   if(chance>=PROSPECT_LATE_CHANCE||age!==24+Math.floor(when*4))return 0;
   const old=p.pot;
   p.pot=Math.min(64,Math.round((old+5+amount*3)*10)/10);
+  p.potRe=Math.round(((p.potRe||0)+p.pot-old)*10)/10; /* review10 12-12: 12-12 review changes kept apart so older main-R() gates read the potential without them (04_growth) */
   p.realK=Math.max(p.realK??0,.86);
   if(p.potB==null)p.potB=ovr(p);
   p.prospectBloomY=G.year;
@@ -130,7 +131,7 @@ function prospectYearReview(p,evidence){
     const delta=scale*(merit+training-(streak>=2?Math.min(1.2,.65+(streak-2)*.2):0));
     if(Math.abs(delta)>=.1){
       const next=delta>0?Math.min(p.pot+delta,Math.max(p.pot,68)):p.pot+delta;
-      p.pot=clamp(Math.max(ovr(p),Math.round(next*10)/10),20,80);
+      const was=p.pot; p.pot=clamp(Math.max(ovr(p),Math.round(next*10)/10),20,80); if(p.pot!==was)p.potRe=Math.round(((p.potRe||0)+p.pot-was)*10)/10; /* review10 12-12: see prospectLateRise */
     }
   }
   prospectLateRise(p,age);

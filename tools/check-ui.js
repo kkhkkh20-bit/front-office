@@ -106,7 +106,11 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   const monkey=async(label,per)=>{ const list=(await ev(()=>{ const L=[]; for(const [k] of NAV){ for(const [s] of (SUBS[k]||[]))L.push(k+':'+s); } return L; }))||[];
     for(const t of list){ for(let i=0;i<per;i++){ await ev(t=>{ closeSheets(); UI.cfm=null; A.go(t); },t);
         const r=rnd(); where=`${label} · ${t} · 누름`; const hit=await ev(([NO,r])=>{ const L=[...document.querySelectorAll('#app [data-a]')].filter(x=>!x.disabled&&x.offsetParent!==null&&!NO.includes(x.dataset.a)&&typeof A[x.dataset.a]==='function'); if(!L.length)return null; const x=L[Math.floor(r*L.length)]; const info=[x.dataset.a,x.dataset.v||'']; if(x.click)x.click(); else x.dispatchEvent(new MouseEvent('click',{bubbles:true})); return info; },[[...NO],r]);
-        if(!hit)break; clicks++; where=`${label} · ${t} · 누름 ${hit[0]}(${hit[1]})`; await pg.waitForTimeout(40); await ev(()=>{ if(UI.cfm){ UI.cfm=null; } }); await blank(5); } } await ev(()=>{ closeSheets(); UI.cfm=null; render(); }); };
+        if(!hit)break; clicks++; where=`${label} · ${t} · 누름 ${hit[0]}(${hit[1]})`; await pg.waitForTimeout(40); await ev(()=>{
+          UI.cfm=null;
+          // A random scout edit stages a draft. Undo it before navigating. check-cash-scout-1213 covers the confirmation dialog.
+          if(scDraftCurrent()){ A.scDraftUndo(); if(scDraftCurrent())throw Error('스카우트 미확정 변경 취소 실패'); }
+        }); await blank(5); } } await ev(()=>{ closeSheets(); UI.cfm=null; render(); }); };
   /* 계약 협상 결과가 눈에 보이는지: 선수단 화면에서 연 다년계약 협상. 거절은 결과 줄(.ng-res)과 다음 제안 가능일, 합의는 계약 창이 닫히고 선수명과 조건을 알림으로 보여 준다 */
   const negResult=async label=>{ where=`${label} · 다년계약 결과`;
     const r=await ev(()=>{ const out={}; closeSheets(); A.tab('roster'); const L=playersOf(G.user).filter(p=>canExtend(p)).sort((a,b)=>ovr(b)-ovr(a)); if(L.length<2)return {skip:true};
@@ -431,12 +435,32 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   /* 트레이드 비교: 선발을 보내면 빠지는 선발과 선발 가능 인원 변화가 보인다 */
   { where='트레이드 비교 선발'; const r=await ev(()=>{ const sp=spRot(rosterList(G.user))[2]; /* 1군 선발 로테이션 안의 선수(2군·엔트리 밖 선발은 로테이션 변화가 없다) */ if(!sp)return null; const tid=G.teams.find(t=>t.id!==G.user).id; const x=spSwap(tid,[sp.id],[]); const h=tradeInsight(tid,[sp.id],[]); const x2=spSwap(tid,[sp.id],[]); if(x&&!x2)return {line:false,why:'tradeInsight 뒤 spSwap이 바뀜(상태 변경)'}; return {line:/선발 가능 \d+명 → \d+명/.test(h)&&!!x&&x.n1===x.n0-1&&h.includes(esc(spSwapTxt(x))),why:x?(x.n0+'→'+x.n1+' 빠짐 '+x.out.map(o=>o.p.name).join(',')+' / 고른 선발 '+sp.name+' / 줄 '+((h.match(/선발진:[^<]*/)||[''])[0])):'spSwap 없음'}; }); /* 고른 선발이 상위 5명이 아니면(역할 재배정 등) 이름 대신 인원 변화로 본다 */
     if(r&&!r.line)add('트레이드 비교','선발을 보낼 때 빠지는 선발·선발 인원 변화가 없음: '+(r.why||'')); }
-  /* 선수 찾기: 조건에 맞는 전체 인원, 능력별 정렬 */
-  { where='선수 찾기 전체'; const r=await ev(()=>{ const K=['findName','findAge','findSal','findMil','findPos','findTeam','findSort','findT']; const keep={}; K.forEach(k=>keep[k]=UI[k]); Object.assign(UI,{findName:'',findAge:0,findSal:0,findMil:'all',findPos:'all',findTeam:'all',findSort:'cur',findT:null});
-      const n=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.foreign&&!p.ys&&!(p.joinY>G.year)).length; const h=tcFind(); const m=h.match(/조건에 맞는 (\d+)명/);
-      UI.findSort='velo'; tcFind(); const P=UI._findPool||[]; const allP=P.length>0&&P.every(p=>p.isP); let sorted=P.length>0; for(let i=1;i<P.length;i++)if(veloOf(P[i])>veloOf(P[i-1]))sorted=false;
-      K.forEach(k=>UI[k]=keep[k]); return {n,got:m?+m[1]:null,allP,sorted,opt:/data-list-action="findSort"/.test(h)&&/<option value="velo"/.test(h)}; });
-    if(r){ if(r.got!==r.n)add('선수 찾기',`조건에 맞는 전체 인원이 안 보임(${r.got}/${r.n})`); if(!r.opt||!r.allP||!r.sorted)add('선수 찾기','구속 순 정렬이 안 됨'); } }
+  /* old→new: search hides hard blocks by default. Verify exact IDs and counts with and without the filter. */
+  { where='선수 찾기 전체'; const r=await ev(()=>{
+      const opts={findName:'',findAge:0,findSal:0,findMil:'all',findPos:'all',findTeam:'all',findSort:'cur',findT:null,findM:null,findBlk:'all',findNT:'hide'};
+      const keep=Object.fromEntries([...Object.keys(opts),'_findPool'].map(k=>[k,UI[k]]));
+      try{
+        Object.assign(UI,opts);
+        const all=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.foreign&&!p.ys&&!(p.joinY>G.year));
+        const ids=ps=>ps.map(p=>p.id).sort((a,b)=>a-b).join(',');
+        const view=(mode,expected)=>{
+          UI.findNT=mode;
+          const h=tcFind(), m=h.match(/조건에 맞는 (\d+)명|검색 결과 <b>(\d+)명/);
+          const hidden=all.length-expected.length;
+          return {count:m?+(m[1]||m[2]):null,n:expected.length,exact:ids(UI._findPool)===ids(expected),
+            notice:!hidden||h.includes('트레이드 불가 '+hidden+'명 숨김')};
+        };
+        const filtered=view('hide',all.filter(p=>!tradeHard(p))), full=view('show',all);
+        UI.findSort='velo';
+        const h=tcFind(), P=UI._findPool;
+        return {filtered,full,opt:/data-list-action="findSort"/.test(h)&&/<option value="velo"/.test(h),
+          allP:P.length>0&&ids(P)===ids(all.filter(p=>p.isP)),sorted:P.every((p,i)=>!i||veloOf(P[i-1])>=veloOf(p))};
+      }finally{Object.assign(UI,keep);}
+    });
+    if(r){
+      for(const v of [r.filtered,r.full])if(v.count!==v.n||!v.exact||!v.notice)add('선수 찾기','인원·선수·제외 안내 불일치 '+JSON.stringify(v));
+      if(!r.opt||!r.allP||!r.sorted)add('선수 찾기','구속 순 정렬이 안 됨');
+    } }
   /* 다년계약 협상: 기간만 바꾸면 금액도 따라가고, 직접 고친 금액은 유지 표시. 병역·적용 시즌 */
   { where='다년계약 기간 변경'; const r=await ev(()=>{ closeSheets(); A.tab('roster'); const L=playersOf(G.user).filter(p=>canExtend(p)).sort((a,b)=>ovr(b)-ovr(a)); const p=L.find(q=>milFree(q))||L[0]; if(!p)return {skip:1};
       A.player(p.id); A.ngtOpen('ext:'+p.id); const y0=UI.ngt.T.years, y1=y0===2?5:2; const t0=UI.ngt.T.annual+UI.ngt.T.bonus; A.ngtSet('years:='+y1); const t1=UI.ngt.T.annual+UI.ngt.T.bonus; const diff=ngtExtDem(p,y0)!==ngtExtDem(p,y1);
@@ -486,25 +510,32 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
       return {h:/확정 잔여 보장액/.test(h)&&/내년/.test(h),ext}; });
     if(r){ if(!r.h)add('트레이드','거래 돈 표시가 올해·내년·확정 보장액으로 나뉘지 않음'); if(!r.ext)add('다년계약','협상창에 연도별 지출·계약 후 상한 합계가 없음'); } }
   /* 선수단 목록: 능력 열(우리 평가 범위), 표시 범위 1군/2군/전체, 성적 기준 올 시즌/지난 시즌/통산 */
-  { where='선수단 열·범위·시즌'; const r=await ev(()=>{ closeSheets(); const keep={seg:UI.seg,rscope:UI.rscope,rsea:UI.rsea,rosterTeam:UI.rosterTeam,rlayout:UI.rlayout,rpos:UI.rpos,it:UI.it};
-      Object.assign(UI,{seg:'bat',rosterTeam:G.user,it:{...UI.it,roster:'list'},rlayout:'table',rpos:{bat:'all',pit:'all'}});
+  { where='선수단 열·범위·시즌'; const r=await ev(()=>{ closeSheets(); const keep={seg:UI.seg,rscope:UI.rscope,rsea:UI.rsea,rosterTeam:UI.rosterTeam,rlayout:UI.rlayout,rpos:UI.rpos,rstf:UI.rstf,it:UI.it};
+      Object.assign(UI,{seg:'bat',rosterTeam:G.user,it:{...UI.it,roster:'list'},rlayout:'table',rpos:{bat:'all',pit:'all'},rstf:'all'});
       const abil=['t_stf','t_ctl','velo'].every(k=>rcolAll(true).some(x=>x[0]===k))&&['t_def','t_spd','t_pow'].every(k=>rcolAll(false).some(x=>x[0]===k));
       // A group heading with a count → a slot cell per player. Check the actual IDs in all three views.
-      const expected=gpShowDepth(G.user).futB.map(p=>String(p.id)).sort().join(',');
+      // 12-13 old→new: role-only title → role and position. Check the starters by ID too.
+      const depth=gpShowDepth(G.user);
+      const ids=L=>L.map(p=>String(p.id)).sort().join(',');
+      const expected=ids(depth.futB),starters=ids(depth.order||depth.start);
       const view=sc=>{
         UI.rscope=sc;
         const box=document.createElement('template');box.innerHTML=rosterView();
         const table=box.content.querySelector('table.rt'),select=box.content.querySelector('select[data-list-action="rscope"]');
         const rows=[...table.querySelectorAll('tr[data-a=player]')];
-        const futures=rows.filter(row=>row.querySelector('.rslot[title="2군"]')).map(row=>row.dataset.v).sort().join(',');
+        const group=label=>rows.filter(row=>{
+          const slot=row.querySelector('.rslot');
+          return slot&&slot.textContent&&slot.title===label+' · '+slot.textContent;
+        }).map(row=>row.dataset.v).sort().join(',');
+        const futures=group('2군');
         return {futures,values:[...select.options].map(o=>o.value).join(','),selected:select.value,
-          first:rows.some(row=>row.querySelector('.rslot[title="주전"]')),season:!!box.content.querySelector('[data-list-action="rsea"]')};
+          first:group('주전'),season:!!box.content.querySelector('[data-list-action="rsea"]')};
       };
       let one,two,all,prev;
       try{one=view('one');two=view('two');all=view('all');UI.rsea='prev';prev=rosterView();}
       finally{Object.assign(UI,keep);}
       const scope=one.values==='one,two,all'&&one.selected==='one'&&two.selected==='two'&&all.selected==='all'&&
-        one.first&&!one.futures&&!two.first&&two.futures===expected&&all.first&&all.futures===expected;
+        !!starters&&one.first===starters&&!one.futures&&!two.first&&two.futures===expected&&all.first===starters&&all.futures===expected;
       return {abil,scope,sea:one.season&&prev.includes(String(statY()-1))}; });
     if(r){ if(!r.abil)add('선수단','열 설정에 능력 항목(구위·제구·구속·수비·주력·파워)이 없음'); if(!r.scope)add('선수단','1군/2군/전체 표시 범위가 없음'); if(!r.sea)add('선수단','성적 기준(올 시즌/지난 시즌/통산) 선택이 없음'); } }
   /* 선수 비교(같은 시즌·같은 군), 열 구성을 내 보기로 저장 */
@@ -631,11 +662,20 @@ else (async()=>{ const serving=await startHtmlServer(FILE); let b; try{ b=await 
   /* 트레이드 비교판: 예상 주전(한 선수 한 자리)과 야수 주전 변화, 활용 가능 자원(겹침 허용)을 나눠 보여 준다(리뷰 2026-11-01 22:35 1번) */
   { where='트레이드 예상 주전'; const r=await ev(()=>{ const S=posStarters(rosterList(G.user)); const p=S.who.SS||S.who['2B']; if(!p)return null; const tid=G.teams.find(t=>t.id!==G.user).id; const h=tradeInsight(tid,[p.id],[]); return {head:/트레이드 후 예상 주전/.test(h), /* 11-13 괄호 정리: 제목 괄호 설명을 뺌 */swap:h.indexOf('야수 예상 주전')>=0&&h.indexOf(esc(p.name)+'(')>=0,depth:/가용 자원|활용 가능 자원/.test(h)}; });
     if(r){ if(!r.head)add('트레이드 비교','트레이드 후 예상 주전 표시가 없음'); if(!r.swap)add('트레이드 비교','야수 주전 변화(누가 빠지고 누가 들어가는지)가 없음'); if(!r.depth)add('트레이드 비교','포지션별 활용 가능 자원이 없음'); } }
-  /* 소식함: 끝난 인터뷰·결정은 참여한 일이라 파란 강조(안 읽음 점·선택 강조)를 두지 않는다. 고른 줄 표시는 무채색(사용자 2026-11-01 22:58) */
+  /* 12-13 old→new: neutral selected row → the skin’s selected surface, without an unread marker or accent stripe. */
   { where='소식함 끝난 일 강조'; const r=await ev(()=>{ const m=mail('홍보팀','[인터뷰 요청] 점검일보: 시즌 결산','본문',{kind:'언론',acts:[{l:'인터뷰하기',a:'ivOpen',v:'999999'}]}); m.read=false; const keepIv=G.iv; G.iv={id:999999,done:true,ans:[{}],day:G.day-1,exp:G.day+3,qs:[],i:1};
-      UI.tab='inbox'; UI.mf='all'; UI.ibSel=m.id; render(); const row=document.querySelector('.ibr[data-mid="'+m.id+'"]'); const out={}; out.row=!!row; if(row){ out.unread=row.classList.contains('unread'); out.need=row.classList.contains('need'); const c=getComputedStyle(row); const rgb=(c.backgroundColor.match(/\d+/g)||[0,0,0]).map(Number); const bl=(c.borderLeftColor.match(/\d+/g)||[0,0,0]).map(Number); const sat=x=>Math.max(...x.slice(0,3))-Math.min(...x.slice(0,3)); out.cur=row.classList.contains('cur'); out.satBg=sat(rgb); out.satBl=sat(bl); }
+      UI.tab='inbox'; UI.mf='all'; UI.ibSel=m.id; render(); const row=document.querySelector('.ibr[data-mid="'+m.id+'"]'); const out={}; out.row=!!row; if(row){ out.unread=row.classList.contains('unread'); out.need=row.classList.contains('need');
+        const chip=document.createElement('span');
+        chip.style.backgroundColor='var(--fr-open)';
+        row.appendChild(chip);
+        const st=getComputedStyle(row);
+        out.cur=row.classList.contains('cur');
+        out.selected=!!st.getPropertyValue('--fr-open').trim()&&st.backgroundColor===getComputedStyle(chip).backgroundColor;
+        out.stripe=parseFloat(st.borderLeftWidth)>0;
+        chip.remove();
+      }
       G.iv=keepIv; G.mail=G.mail.filter(x=>x!==m); UI.ibSel=null; render(); return out; });
-    if(r&&r.row){ if(r.unread||r.need)add('소식함','끝난 인터뷰가 안 읽음·확인 필요로 강조됨'); if(r.cur&&(r.satBg>24||r.satBl>40))add('소식함','고른 줄이 파란색 강조(무채색이 아님)'); } }
+    if(r&&r.row){ if(r.unread||r.need)add('소식함','끝난 인터뷰가 안 읽음·확인 필요로 강조됨'); if(r.cur&&(!r.selected||r.stripe))add('소식함','선택한 스킨과 강조색이 다르거나 왼쪽 강조선이 남음'); } }
   /* 트레이드 돈: 연간 연봉 변화·일회성 현금·올해 총부담·거래 후 예산 여유·승인 필요를 나눠 적고, 현금을 얹으면 예산 여유에도 반영(리뷰 2026-11-01 22:35 2번) */
   { where='트레이드 돈 표시'; const r=await ev(()=>{ const mine=rosterList(G.user).filter(p=>!p.foreign).sort((a,b)=>a.sal-b.sal); const tid=G.teams.find(t=>t.id!==G.user).id; const th=rosterList(tid).filter(p=>!p.foreign).sort((a,b)=>b.sal-a.sal);
       const give=[mine[0].id], get=[th[0].id]; const ra=roomAfter(give,get); const cash=1000; const h0=dealMoney(give,get,0), h1=dealMoney(give,get,cash); const out={};
