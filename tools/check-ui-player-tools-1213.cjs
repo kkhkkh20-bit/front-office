@@ -123,6 +123,7 @@ async function main(){
       await click('.roster-actions .hi-i');
       check(await q('#tipb').isVisible(),'roster hint');
       await p.keyboard.press('Escape');await settle(150);
+      check(!await q('#tipb').isVisible(),'Escape closes roster hint');
     }
     // At 568px the centre of the first row falls on the potential stars.
     // Normal lists show the hint there. Picking a pair must select the row.
@@ -130,7 +131,25 @@ async function main(){
     if(w===568||w===390||w===1366){
       await click('.rt-slot tbody '+stars);
       check(await q('#tipb').isVisible(),'potential hint outside comparison');
-      await p.keyboard.press('Escape');await settle(140);
+      if(w===390){
+        const removed=await p.evaluate(()=>{
+          const before=foBackSig();
+          return foAppBack()&&foBackSig()===before&&!document.querySelector('#tipb.on');
+        });
+        check(removed,'phone back closes the hint and stays on roster');
+        await click('.rt-slot tbody '+stars);
+        check(await q('#tipb').isVisible(),'potential hint reopens');
+        const scroll=q('.rt-slot').first();
+        await scroll.evaluate(n=>{n.closest('.ws-scroll').scrollTop=156;});await settle(180);
+        check(!await q('#tipb').isVisible(),'dismiss hint as its row scrolls away');
+        await scroll.evaluate(n=>{n.closest('.ws-scroll').scrollTop=0;});await settle(160);
+      }else{
+        if(w===568){
+          await q('#tipb').evaluate(n=>{n.scrollTop=n.scrollHeight;});await settle(170);
+          check(await q('#tipb').isVisible(),'long hint scrolls independently');
+        }
+        await p.keyboard.press('Escape');await settle(140);
+      }
     }
     await click('.roster-manage .mmenu-b');
     await click('.roster-manage [data-a=rPairStart]');
