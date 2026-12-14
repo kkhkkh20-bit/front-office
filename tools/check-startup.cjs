@@ -226,8 +226,16 @@ async function checkLoading(page, state) {
     assert.match(await resume.innerText(), /테스트 구단 2/);
     const metaBefore=await page.evaluate(()=>localStorage.getItem('danjang-meta'));
     await choose('classic');
+    await page.setViewportSize({width:1280, height:600});
+    const classicPatch = page.locator('#site-title .fb-footer [data-v="patch"]');
+    assert.ok(await classicPatch.evaluate(b => {
+      const r = b.getBoundingClientRect();
+      return r.height >= 44 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+    }), 'a short desktop window must still fit the classic footer with a save');
+    assert.ok(await view.evaluate(b => b.getBoundingClientRect().bottom <= innerHeight));
     await choose('stadium');
     await choose('ivory');
+    await page.setViewportSize({width:390, height:844});
     assert.equal(await resume.locator('.fb-baseball').isVisible(), true);
     assert.equal(await newGame.locator('.fb-baseball').isVisible(), false);
     assert.equal(await page.evaluate(()=>localStorage.getItem('danjang-meta')),metaBefore);
