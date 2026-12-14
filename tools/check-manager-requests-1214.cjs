@@ -46,6 +46,12 @@ async function check(app,width){
     };
     const close=()=>press(p.locator('.meet-page [data-a=meetClose]'));
     const checkMode=async v=>assert.equal(await button('desk:mode:'+v).getAttribute('aria-pressed'),'true');
+    // Reproduce a new button landing under the previous tap. Moving
+    // between questions is harmless. A new commitment must stay protected.
+    const sameSpot=async v=>button('desk:'+v).evaluate(e=>{
+      UI._clk={x:42,y:25,t:performance.now(),r:UI._rN-1,sig:'svDiscuss'};
+      e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:42,clientY:25}));
+    });
     await checkMode('tree');
     assert.equal(await button('pitch').count(),0);
     await p.evaluate(()=>{
@@ -60,7 +66,7 @@ async function check(app,width){
     await desk('go:'+panel);if(panel==='help')await desk('go:care');await desk('go:home');
     await desk('go:game');assert.equal(await button('pitch').count(),1);
     await desk('go:home');await desk('go:market');assert.equal(await button('young').count(),1);
-    await desk('go:home');await desk('mode:all');await checkMode('all');
+    await desk('go:home');await sameSpot('mode:all');await checkMode('all');
     assert.equal(await button('pitch').count(),1);await desk('mode:tree');
     await desk('go:watch');await choose(id);
     assert.equal(await p.locator('.mt-opts 유망주').count(),0,'unescaped option');
@@ -106,7 +112,14 @@ async function check(app,width){
     assert.ok(await p.evaluate(id=>G.players[id].mor>=40&&G.players[id].grv.sal===8,salary));
     await desk('go:home');await desk('recent');
     assert.match(await p.locator('.mt-l.them').last().innerText(),/집중 관찰|관찰을 마쳤/);
-    await desk('go:fund');await desk('fund:fac');
+    // A single tap used to commit the recommendation. Both shortlists
+    // and the full picker now give the same preview and confirmation.
+    await desk('go:fund');await desk('case:fac');
+    assert.match(await p.locator('.mt-l.them').last().innerText(),/공사비|구장 공사/);
+    assert.match(await p.locator('.mt-brief').innerText(),/50%/);
+    await sameSpot('fund:fac');
+    assert.equal(await p.evaluate(()=>mgrOffice.active(G.user)),null,'accidental second tap endorsed a facility');
+    await desk('fund:fac');
     await press(button('desk:owner'));
     const form=p.locator('.ow-fund');
     assert.match(await form.innerText(),/감독 동의/);
@@ -115,10 +128,32 @@ async function check(app,width){
     assert.ok(rect.y>0&&rect.y+rect.height<=(touch?844:768),'grant request inaccessible');
     await press(form.locator('[data-a=owAmt]').nth(1));
     assert.equal(await p.evaluate(()=>G.grants.length),0);
-    await press(form.locator('[data-a=owGo]'));
+    assert.match(await form.innerText(),/10억 이상/);
+    const outcome=async(ok,action)=>{
+      await p.evaluate(ok=>{window.realRng=FO_RNG;FO_RNG=()=>ok?0:.999999;},ok);
+      try{await press(form.locator('[data-a=owGo]'));}
+      finally{await p.evaluate(()=>{FO_RNG=window.realRng;});}
+      await p.evaluate(layout);
+      const reply=form.locator('.ow-joint');
+      assert.ok(await reply.isVisible(),'request closed before reply');
+      assert.match(await reply.innerText(),ok?/승인/:/반려/);
+      assert.equal(await reply.locator('[data-a="'+action+'"]').count(),ok?1:0);
+      assert.ok(await reply.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().bottom<=innerHeight));
+      assert.ok(await p.evaluate(()=>grantLine(G.grants[0]).includes('공동 요청')));
+      return reply;
+    };
+    const facility=await outcome(!touch,'go');
+    assert.match(await facility.innerText(),/시설 투자/);
     assert.ok(await p.evaluate(()=>G.grants.length===1&&G.grants[0].pur.k==='fac'&&G.grants[0].mgrPoints>=5&&!mgrOffice.active(G.user)));
+    if(!touch){
+      await press(facility.locator('[data-v="club:inv"]'));
+      assert.equal(await p.evaluate(()=>UI.tab+':'+curSub('club')),'club:inv');
+    }
     await p.evaluate(()=>{A.go('staff:mgr');A.meetOpen('mgr');});
     const [b,a]=await p.evaluate(market);
+    await desk('go:fund');await desk('case:'+a);
+    assert.match(await p.locator('.mt-brief').innerText(),/요구 연봉.*요청할 금액/);
+    assert.equal(await p.evaluate(()=>mgrOffice.active(G.user)),null);
     await desk('go:fund');await choose(b);
     assert.equal(await p.evaluate(()=>mgrOffice.active(G.user)),null,'selection consumed the only endorsement');
     await desk('fund:fa:'+b);
@@ -129,10 +164,16 @@ async function check(app,width){
     await press(form.locator(`[data-a=owPid][data-v="${a}"]`));
     assert.doesNotMatch(await form.innerText(),/감독 동의/);
     await press(form.locator(`[data-a=owPid][data-v="${b}"]`));
-    await press(form.locator('[data-a=owGo]'));
+    const fa=await outcome(touch,'negOpen');
+    assert.ok((await fa.innerText()).includes(await p.evaluate(id=>G.players[id].name,b)),'reply names wrong FA');
+    assert.ok(await p.evaluate(()=>UI.ow.pid==null),'picker silently moved to a different player');
     assert.ok(await p.evaluate(id=>G.grants[0]?.pur?.pid===id&&G.grants[0].mgrPoints>0&&!mgrOffice.active(G.user),b));
     await p.evaluate(layout);
     assert.ok(await p.evaluate(id=>!pitchCard(G.players[id]).includes('감독 동의'),b),'spent approval still on FA screen');
+    if(touch){
+      await press(fa.locator('[data-a="negOpen"]'));
+      assert.equal(await p.evaluate(()=>UI.ngt?.id),b,'joint reply opened another negotiation');
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS',width,'grouped/list, report mail, frozen read, player opinion, protected claims, care and pep, facility + FA grants');
   }finally{

@@ -121,9 +121,10 @@ function rememberCoachSource(key,c,woman){
   else if(G.fieldPhotoMen)delete G.fieldPhotoMen[key];
 }
 function fieldPhotoChoice(o,pool,scope){
-  const m=G.f7,r=G.f7r,used=new Set(),offers=new Set(),totals=new Uint16Array(pool.length);
+  const read=!!o.portraitReadOnly;
+  const m=G.f7||{},r=read?{...G.f7r}:G.f7r,used=new Set(),offers=new Set(),totals=new Uint16Array(pool.length);
   const variants=new Map();
-  const released=G.fieldPhotoReleased??={};
+  const released=read?{...G.fieldPhotoReleased}:(G.fieldPhotoReleased??={});
   const age=o.age||50;
   const identity=o.persona+':'+o.pid,preferred=rosterPhotoPlan().coach.get(identity);
   function reserve(person,job,tid){
@@ -159,7 +160,7 @@ function fieldPhotoChoice(o,pool,scope){
     if(score<best){best=score;chosen=c;}
   }
   if(chosen!=null)delete released[scope+':'+chosen];
-  if(chosen!=null&&G.f29){
+  if(!read&&chosen!=null&&G.f29){
     // A manager or coach may be out of both the market and a club for
     // several winters. Keep their features available when they return.
     // If all 33 variations have been seen, protect current jobs and offers.

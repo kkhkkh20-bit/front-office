@@ -166,6 +166,7 @@ async function check(app,width){
   assert.ok((await p.locator('.mt-l.me').last().innerText()).includes(proof));
   assert.equal(await p.evaluate(()=>UI.meet.room.id),game.id);
   await hit('meetDo','desk:mode:all');
+  assert.equal(await el('meetDo','desk:mode:all').getAttribute('aria-pressed'),'true','flat view not activated after discussion');
   await room('stats');assert.match(await last(),new RegExp(game.y+'년'));
   await room('staff');assert.match(await last(),/백분위/);
   await room('doubt');await p.evaluate(layout);
@@ -234,6 +235,17 @@ async function check(app,width){
   for(let i=0;i<8&&await p.evaluate(()=>!!UI.meet.sc);i++)await hit('meetDo');
   assert.equal(await p.evaluate(()=>!!UI.meet.sc),false);
   assert.ok(await el('meetDo','room:choose').count());
+  // A reporter or a new hire may have no saved photo yet. A preview
+  // must not displace the other coaches or choose another face on hire.
+  await p.evaluate(()=>{
+    for(const extra of [{persona:'mgr'},{persona:'coach'},{persona:'staff',role:'ana'}]){
+      const o={team:G.user,pid:'preview-test-'+extra.persona,age:47,...extra};
+      const before=JSON.stringify(G),f=face7Idx({...o,portraitReadOnly:true,previewFace:true});
+      if(f?.c==null||JSON.stringify(G)!==before)throw Error('preview booked a portrait');
+      const assigned=face7Idx(o);
+      if(f.c!==assigned.c||f.k!==assigned.k)throw Error('different face on assignment');
+    }
+  });
   await p.evaluate(refusal);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'roles + sample/visibility rules, comparisons, manager branches, no save/RNG mutation, acceptance and refusal, manager change, scene resumption, layout');

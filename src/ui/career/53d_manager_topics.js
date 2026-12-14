@@ -168,6 +168,33 @@ const managerMenu=(()=>{
     if(next<=G.day&&low)picks.push(['desk:give:low','기운이 없는 선수부터 챙겨 주세요','기분 55 미만 '+low+'명 · 더 큰 회복']);
     return menu('선수단 격려',[...picks,back('care','선수단 사기·불만')],brief('격려 방식',msg));
   }
+  function facilityCase(){
+    const m=managerRoom.preview(),injured=own().filter(p=>p.injOut>0||p.frehab).length;
+    const prefer=injured>=3?'rehab':m.youth>=65?'fut':mgrTalkSty(m)==='data'?'lab':'indoor';
+    const level=k=>facLvN(facOf(k),k);
+    const score=k=>level(k)-(k===prefer?1:0);
+    const k=FACK.filter(k=>!G.fac?.bld?.[k]&&level(k)<facMax(k))
+      .sort((a,b)=>score(a)-score(b)||Number(b===prefer)-Number(a===prefer))[0];
+    if(!k)return '훈련 시설은 당장 올릴 만한 곳이 없어요. 구장 공사 계획이 있는지 먼저 확인해 보시죠.';
+    const lv=level(k)+1,f=FACI[k];
+    const reason={
+      rehab:injured>=3?'몸이 좋지 않은 선수가 '+injured+'명입니다. 돌아온 뒤 회복까지 챙겨야 합니다.':'연전 때 회복할 곳이 있어야 합니다.',
+      fut:'어린 선수들은 2군에서 뛰는 시간이 더 깁니다. 거기부터 바꿔 주시죠.',
+      indoor:'비가 와도 타격 훈련을 거르지 않게 해 주고 싶어요.',
+      weight:'시즌 막판에도 버틸 힘은 매일 몸을 만들면서 나옵니다.',
+      lab:'공이 왜 좋아졌는지 영상과 수치로 선수에게 보여 주고 싶습니다.',
+      dorm:'특히 어린 선수들은 잘 자고 잘 먹어야 훈련을 따라옵니다.'
+    }[k];
+    return '저라면 '+f.l+'부터 손보겠습니다. '+reason+'\n'+lv+'단계 공사비는 '+money(f.c[lv])+', 공사 기간은 '+f.days[lv]+'일입니다.';
+  }
+  function faCase(p){
+    const slot=pSlot(p),rank=slotRanks(G.user)[slot]?.rank;
+    const line=rank?'우리 팀 '+(SLOTK[slot]||posLabel(p))+' 전력은 리그 '+rank+'위입니다. ':'';
+    const reason=p.faFrom===G.user?'다른 팀에 보냈을 때 누구로 그 자리를 메울지부터 짚어 보죠.':
+      rank&&rank<=3?'이미 강한 자리입니다. 단순히 선수가 모자란다는 말로는 설득하기 어려워요.':
+      p.isP?'지금 투수들이 나눠 맡는 이닝을 얼마나 덜어 줄지 제가 말씀드리죠.':'타순에 넣으면 누구와 어느 자리를 나눌지 제가 설명하겠습니다.';
+    return line+reason;
+  }
   function funding(M){
     const t=G.user,a=mgrOffice.active(t),items=[];
     if(a){
@@ -181,14 +208,17 @@ const managerMenu=(()=>{
     const players=ok.slice(0,3),extra=ok.slice(3).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
     const noTarget=!market?'FA는 시장이 열리면 고를 수 있습니다.':
       pool.length?mgrOffice.supportWhy(t,'fa',pool[0].id):'지금은 지원 가능한 FA가 없습니다.';
-    const target=extra.find(p=>p.id===M.deskId);
+    if(!why&&M.deskId==='fac')return menu('시설 투자',[
+      ['desk:fund:fac','시설 확충을 같이 건의하시죠','감독 동의 받기 · 자금 요청은 직접 진행'],
+      back('fund','다른 안건')],brief('시설 투자 자금','승인 후 '+FAC_GRANT_DAYS+'일 안에 지원액의 '+Math.round(BOOST_SAL*100)+'% 이상을 시설·구장 공사에 써야 합니다.'));
+    const target=ok.find(p=>p.id===M.deskId);
     if(target)return menu('FA 영입 자금',[
       ['desk:fund:fa:'+target.id,'영입을 함께 건의하시죠','감독 동의 받기 · 자금 요청은 직접 진행'],
       back('fund','다른 안건')],brief(role(target),'요구 연봉 '+money(target.ask.annual)+' · 구단주께 요청할 금액 '+money(faGrantAmt(target,target.ask.annual))));
     const picker=list(extra.map(p=>[p,posLabel(p)+' · 연봉 '+money(p.ask.annual)]),'fund','다른 FA 선수 선택');
     if(!why){
-      items.push(['desk:fund:fac','시설 확충을 같이 건의하시죠','시설 투자 자금 · 승인 뒤 '+FAC_GRANT_DAYS+'일 안에 착공']);
-      for(const p of players)items.push(['desk:fund:fa:'+p.id,'FA '+p.name+' 영입을 도와주세요',posLabel(p)+' · 연봉 '+money(p.ask.annual)]);
+      items.push(['desk:case:fac','어떤 시설이 가장 급합니까?','시설 투자 · 감독 의견 듣기']);
+      for(const p of players)items.push(['desk:case:'+p.id,'FA '+p.name+' 영입은 어떻습니까?',posLabel(p)+' · 연봉 '+money(p.ask.annual)]);
     }
     return menu('구단주 설득',[...items,back()],brief('감독의 지원 의견',why||
       '한 안건에만 동의를 받습니다. 실제 자금 요청은 구단주에게 따로 합니다.'+(players.length?'':' '+noTarget))+picker);
@@ -292,11 +322,17 @@ const managerMenu=(()=>{
       }else say(M,'sys','이 선수의 관찰 보고를 지금 확인할 수 없습니다.');
       return;
     }
-    if(k==='fund'&&M.panel==='fund'&&more==null&&/^\d+$/.test(arg)){
+    if(k==='case'&&choice&&arg==='fac'){
+      M.deskId='fac';say(M,'me',choice[1]);say(M,'them',facilityCase());return;
+    }
+    if((k==='fund'||k==='case')&&M.panel==='fund'&&M.deskId==null&&more==null&&/^\d+$/.test(arg)){
       // Selecting a player just opens the confirmation. Re-evaluate the
       // eligibility list even for a stale native picker event.
-      const offer=funding({...M,deskId:+arg});
-      if(offer.items.some(x=>x[0]==='desk:fund:fa:'+arg))M.deskId=+arg;
+      const p=G.players[+arg];
+      if(!p||mgrOffice.supportWhy(t,'fa',p.id))return;
+      M.deskId=p.id;
+      say(M,'me','FA '+p.name+' 영입은 어떻습니까?');
+      say(M,'them',faCase(p));
       return;
     }
     if(k==='watch'||k==='help'){
