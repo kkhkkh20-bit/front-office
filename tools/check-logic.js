@@ -37,7 +37,15 @@ globalThis.__ovrTrueSites1212=()=>{const root=path.join(__dirname,'..'),ok=JSON.
 globalThis.__proLock1213=()=>{const root=path.join(__dirname,'..'),walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.js')?[path.join(d,e.name)]:[]);return {src:fs.readFileSync(path.join(root,'src/ui/runtime/98_pro_lock.js'),'utf8'),ui:walk(path.join(root,'src/ui')).filter(f=>!f.endsWith('98_pro_lock.js')).map(f=>fs.readFileSync(f,'utf8')).join('\n'),mods:fs.readFileSync(path.join(root,'src/modules.json'),'utf8')};};
 globalThis.__faSupportUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function pitchCard('),s.indexOf('/* 최근 3년 한눈에:',s.indexOf('function pitchCard(')))+'\n;({UI,pitchCard})';};
 
-globalThis.__draft1033UiSrc=()=>{const read=f=>__readSrc(path.join(__dirname,'..'),f);return 'const UI={},render=()=>{},save=()=>{},toast=()=>{},renderSheet=()=>{},document={querySelector:()=>null};\n'+read('src/ui/draft/31_draft_board.js')+'\n'+read('src/ui/actions/40_actions.js')+'\n;({A,dbSortOf,dbAutoApply})';}; /* old: no document stub -> new: A.star/A.fwatch are wrapped by keepWatch (src/ui/actions), which reads the scouting-watch scroll box; headless it finds none */
+globalThis.__draft1033UiSrc=()=>{
+  // The action object binds references at construction time. Load the same display, layout
+  // and club handlers as the browser, even when a draft case only calls A.star or A.fwatch.
+  const files=['shell/01_skin','shell/01a_background','shell/01f_club_cmp','finance/35_club','draft/31_draft_board','actions/40_actions'];
+  const read=f=>__readSrc(path.join(__dirname,'..'),'src/ui/'+f+'.js');
+  // keepWatch reads the scouting list's scroll box. No list is mounted in the rule runner.
+  return ['const UI={},render=()=>{},save=()=>{},toast=()=>{},renderSheet=()=>{},document={querySelector:()=>null};',
+    ...files.map(read),';({A,dbSortOf,dbAutoApply})'].join('\n');
+};
 
 globalThis.__calendar1054UiSrc=()=>require(path.join(__dirname,'lib','calendar-1054-ui.cjs'))(path.join(__dirname,'..'));
 
@@ -2828,6 +2836,7 @@ T('[구종 추가 12-14] 너클볼 투수는 볼넷·폭투·포일이 늘고, �
   const cases={'싱커':[2000,2200],'스플리터':[1350,1650],'너클커브':[2550,2850]}; for(const [k,[lo,hi]] of Object.entries(cases))ok(PE_SPIN[k]>=lo&&PE_SPIN[k]<=hi,k+' 회전수');
   ok(PE_SPIN['너클커브']>PE_SPIN['커브']&&PE_SPIN['너클볼']<500&&PE_VOFF['스플리터']>PE_VOFF['포크']&&PE_VOFF['너클볼']<PE_VOFF['커브']&&PE.T['너클커브'][1]>PE.T['커브'][1],'너클커브 회전↑·헛스윙↑, 스플리터는 포크보다 빠르고, 너클볼은 가장 느림');
   const kp=playersOf(H).find(p=>p.isP); kp.xpt=[['너클볼','*']]; const sp1=[0,1,2,3,4,5].map(i=>peSpin(kp,'너클볼',118,i,i)); ok(sp1.every(v=>v>=40&&v<500),'너클볼 회전수 '+sp1.join(','));
+});
 T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창단 규칙으로 들어오고 첫 시즌은 16구단 단일 리그, 그 시즌 12월에 양대 리그 의무 표결 [시나리오] [양대리그]',()=>{
   scnWorld(); const j0=JSON.stringify(G), c0=__rngCalls(), P=scnPicks(), plan=scnL16Plan(); ok(__rngCalls()===c0&&JSON.stringify(G)===j0,'후보 계산이 세계나 주 난수를 바꿈');
   ok(!SCN_IDS.includes('league16')&&SCN_WORLD_IDS.includes('league16')&&SCN.league16.soft,'세계 시나리오 목록');
@@ -5462,10 +5471,30 @@ T('[검수 11-08f] 5위 결정전: 잠정 6위 팀도 로스터 상한 검사, �
   fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); let nd=G.day+2; while(!ourGameOn(nd))nd++; G.simPlanned={day:nd}; G.watchPlanned=null; let n=0; while(!G.matchAwait&&G.day<nd&&n++<9){ G.res=null; G.stops=[]; advance('event'); }
   ok(G.matchAwait&&G.matchAwait.day===nd&&G.day===nd-1,'결과만 보기 예약 경기 전날에 멈추지 않음: '+dmd(G.day)+' 예약 '+dmd(nd));
   G.watchPlanned={day:nd}; leaveTeamState(G.user); ok(!G.watchPlanned&&!G.simPlanned&&!G.matchAwait,'이직 후 옛 구단 관전 예약 남음'); });
+// Old: injuring every hitter reliably deferred a game. Since emergency registration (12-13)
+// the league can field a team. Keep the injuries and fail only the chosen matchup after rescue.
+function deferMatch1214(day,[h,a]){
+  const original=simGame, reason='scheduled game failure 1214';
+  let attempts=0, ready=false;
+  G.noRain=true;
+  try{
+    simGame=(d,home,away,...rest)=>{
+      if(d!==day||h!==home||a!==away)return original(d,home,away,...rest);
+      if(attempts===0)ready=actOf(h).filter(p=>!p.isP&&healthy(p)).length>=9;
+      attempts++;
+      throw Error(reason);
+    };
+    processDay();
+  }finally{simGame=original;}
+  ok(ready&&attempts>=2,'긴급 등록 후 같은 대진 재시도 누락: '+attempts);
+  ok(G.simFail?.some(x=>x.d===day&&x.h===h&&x.a===a&&x.msg===reason),'실패한 경기의 원인 누락');
+  const pending=(G.makeup||[]).filter(x=>x.h===h&&x.a===a&&x.sourceDay===day);
+  ok(pending.length===1&&pending[0].tries===1,'첫 연기 기록 누락 또는 중복: '+JSON.stringify(pending));
+}
 T('[검수 11-08g] 경기일: 한 경기 오류는 다음 경기일에 치르고, 입대·전역 당일 인원과 로스터 상한을 미리 검사',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.res=null; G.stops=[];
   let dd=G.day+1; while(!(G.cal.sched[dd]||[]).some(m=>!m.includes(G.user)))dd++; while(G.day<dd-1){ G.res=null; G.stops=[]; G.live=null; processDay(); } const pr=G.cal.sched[dd].find(m=>!m.includes(G.user)), a=pr[0];
   const H=playersOf(a).filter(q=>!q.isP); H.forEach(q=>q.injOut=30); const gp=()=>{ const r=G.sea.rec[a]; return r.w+r.l+(r.t||0); }; const g0=gp(); let exp=0;
-  G.res=null; processDay(); exp+=1; ok(G.day===dd,'날짜 진행 실패'); ok(gp()===g0&&(G.makeup||[]).some(x=>x.h===pr[0]&&x.a===pr[1]),'오류 경기가 미뤄지지 않음: '+JSON.stringify(G.makeup));
+  G.res=null; deferMatch1214(dd,pr); exp+=1; ok(G.day===dd,'날짜 진행 실패'); ok(gp()===g0&&(G.makeup||[]).some(x=>x.h===pr[0]&&x.a===pr[1]),'오류 경기가 미뤄지지 않음: '+JSON.stringify(G.makeup));
   H.forEach(q=>q.injOut=0); let n=0; while((G.makeup||[]).length&&n++<6){ if((G.cal.sched[G.day+1]||[]).some(m=>m.includes(a)))exp++; G.res=null; G.stops=[]; G.live=null; processDay(); } ok(!(G.makeup||[]).length,'미룬 경기를 치르지 않음'); ok(gp()===g0+exp,'경기 수 어긋남: '+(gp()-g0)+' 기대 '+exp);
   fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3&&ourGameOn(G.day+1)); trimRoster(G.user,ROSTER_MAX); G.res=null; G.stops=[];
   const B=playersOf(G.user).filter(q=>!q.isP&&!q.ys); const keep=B.filter(q=>q.e1).slice(0,9); B.forEach(q=>{ if(!keep.includes(q))q.injOut=20; }); ok(!/야수/.test(blocker()),'준비 실패: '+blocker());
@@ -6044,7 +6073,7 @@ T('[검수 11-09i] 스폰서: 해지 뒤 대체 계약은 같은 자리 지급 �
 });
 T('[검수 11-09k] 연기 경기: 최종일에 미룬 경기를 치르기 전에는 순위·시드를 확정하지 않고, 휴식일 우리 연기 경기도 경기 전 검사',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const E=G.cal.end; G.day=E-1; G.res=null; G.stops=[];
   const pr=G.cal.sched[E].find(m=>!m.includes(G.user)), a=pr[0]; const H=playersOf(a).filter(q=>!q.isP); H.forEach(q=>q.injOut=30); const gp=()=>{ const r=G.sea.rec[a]; return r.w+r.l+(r.t||0); }; const g0=gp();
-  processDay(); ok(G.day===E&&(G.makeup||[]).some(x=>x.h===pr[0]&&x.a===pr[1]),'최종일 오류 경기가 미뤄지지 않음'); ok(!G.ps&&period()==='season','연기 경기가 남았는데 정규시즌이 끝남: '+period());
+  deferMatch1214(E,pr); ok(G.day===E&&(G.makeup||[]).some(x=>x.h===pr[0]&&x.a===pr[1]),'최종일 오류 경기가 미뤄지지 않음'); ok(!G.ps&&period()==='season','연기 경기가 남았는데 정규시즌이 끝남: '+period());
   H.forEach(q=>q.injOut=0); G.res=null; G.stops=[]; const ce=console.error, why=[]; console.error=(...x)=>why.push(x.map(v=>v&&v.stack?v.stack.split(String.fromCharCode(10)).slice(0,3).join(' | '):String(v)).join(' ').slice(0,400)); try{ processDay(); } finally{ console.error=ce; } ok(!(G.makeup||[]).length&&gp()===g0+1,'미룬 최종일 경기를 치르지 않음: '+JSON.stringify(G.makeup)+' 기간 '+period()+' 날 '+G.day+' 끝 '+G.cal.end+' '+why.filter(x=>x.includes('경기 처리 실패')).join(' / ')); ok(!G.ps,'미룬 경기를 치른 날 시드를 정함');
   G.res=null; G.stops=[]; processDay(); ok(G.ps&&G.ps.seeds&&G.ps.seeds.length===5&&!(G.makeup||[]).length,'연기 경기를 치른 뒤 포스트시즌이 열리지 않음');
   fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); let d=G.day; while((G.cal.sched[d+1]||[]).length)d++; G.day=d; G.res=null; G.stops=[]; const op=G.teams.find(t=>t.id!==G.user).id; G.makeup=[{y:G.year,h:G.user,a:op,d:d-1}];
