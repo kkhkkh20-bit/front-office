@@ -95,7 +95,13 @@ globalThis.__gm922UiSrc=()=>{
   return 'const esc=x=>String(x??""),badge=()=>"",csec=(t,s)=>s,gmProfileView=()=>"";\n'+a.slice(a.indexOf('function gmLineDetail('),a.indexOf('function gmSuccView('))+'\n'+b.slice(b.indexOf('function gmCardView('),b.indexOf('/* 단장 프로필:'))+'\n;({gmLineDetail,gmCardView})';
 };
 
-globalThis.__champ948UiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x??""),badge=()=>"";\n'+s.slice(s.indexOf('function psTable('),s.indexOf('/* 통산 기록 범위'))+'\n'+s.slice(s.indexOf('function archSheet('),s.indexOf('/* 상단바와 메뉴'))+'\n;({psTable,archSheet})';};
+globalThis.__champ948UiSrc=()=>[
+  'const UI={},esc=x=>String(x??""),badge=()=>"";',
+  __p2s1203('src/ui/components/53_person_card.js','function uiClubSeason(','function reportMark('),
+  __p2s1203('src/ui/players/39_player_sheet.js','function psTable(','/* 통산 기록 범위'),
+  __p2s1203('src/ui/players/39_player_sheet.js','function archSheet(','/* 상단바와 메뉴'),
+  ';({psTable,archSheet})'
+].join('\n');
 
 globalThis.__postHistory954CalSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/league/27_calendar.js'),'utf8');return s.slice(0,s.indexOf('/* 그날 우리 경기 */'))+'\n;({calEvents})';};
 globalThis.__lr957HomeSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/home/06_home_workspace.js'),'utf8');return s.slice(s.indexOf('function homeNewsPanel()'),s.indexOf('function homeFinancePanel()'));};
@@ -2031,7 +2037,7 @@ T('[검수 11-18 #953] 실제시리즈MVP후보가은퇴보관된뒤우승해도
 T('[검수 11-18 #969] 유상6단계공사뒤시설포상을골라도기존공사·납부액·완공일을지우지않는다 [우승보관948검수]',()=>{const {U,Y}=ca948(),t=team(U);t.indie=false;facInit();for(const k of FACK)G.fac.it[k]=FAC_MAX;G.fac.it.rehab=FAC_MAX-1;G.fac.bld={};const opts=champGiftOpts(t,Y),i=opts.findIndex(o=>o.l==='훈련 시설 투자');ok(i>=0,'공사전시설포상선택준비');const e=evNew('champGift','시설포상검수','지급직전공사를시작한상태',opts,{exp:14,def:1,data:{tid:U,y:Y}});const paid=FACI.rehab.c[FAC_MAX];G.fac.bld.rehab={lv:FAC_MAX,c:paid,done:G.day+100,pm:G.day+10,from:G.day};t.cash-=paid;const contract=JSON.stringify(G.fac.bld.rehab),cash=t.cash;evPick(e.id,i);ok(JSON.stringify(G.fac.bld.rehab)===contract&&G.fac.it.rehab===FAC_MAX-1,'시설선물이이미낸공사를소진 '+JSON.stringify(G.fac.bld.rehab));ok(t.champFacY!==Y&&t.cash>=cash,'실제추가업그레이드없이3년제한/추가현금손해');});
 T('[검수 11-18 #948 종료영수증] 실제종료감독snapshot은후임선임뒤반복종료·반복역사저장으로바뀌지않는다 [우승보관948검수]',()=>{const {U,Y}=ca948();G.day=G.cal.open-1;ok(hireMgr(G.mmarket[0].id,3)==='','실제전임준비');const m=G.mgr[U];G.day=G.cal.end+10;histManagerFinish([U],G.day,Y);const fixed=JSON.stringify(G.mgrFinish);ok(hireMgr(G.mmarket[0].id,3)==='','실제후임준비');const r=__rngState();histManagerFinish([U],G.day,Y);ok(JSON.stringify(G.mgrFinish)===fixed&&__rngState()===r,'반복종료가실제감독덮어씀/주난수');const h={y:Y,champ:U,order:G.teams.map(t=>({tid:t.id,w:74,l:68,t:2}))};histSnapSeason(h);ok(h.cr.mg===m.name,'보관된감독snapshot조회실패');const rec=JSON.stringify([h,G.mgrH]);histSnapSeason(h);ok(JSON.stringify([h,G.mgrH])===rec&&__rngState()===r,'반복역사저장중복/주난수');});
 T('[검수 11-18 #948 옛저장] 종료근거없는과거시즌감독을현재새감독으로추정저장하지않는다 [우승보관948검수]',()=>{const {U,Y}=ca948();G.mgr[U]=mkMgr();G.year=Y+1;const h={y:Y,champ:U,order:[{tid:U,w:74,l:68,t:2}]},raw=JSON.stringify(G),r=__rngState(),a=histChampionSnap(h);ok(!a.mg,'근거없는과거우승감독을현재이름으로작성');ok(JSON.stringify(G)===raw&&__rngState()===r,'옛우승조회가저장/주난수변경');histSnapSeason(h);ok(!(G.mgrH[U]||[]).length,'근거없는과거시즌감독경력신규작성');});
-T('[검수 11-18 #952 독립복사] PS보관은현역후속변경과분리되고PS전용선수의카드조회·보관보호는순수하다 [우승보관948검수]',()=>{const {p,Y}=ca952(false);archPlayer(p);const id=p.id,kept=JSON.stringify(G.arch[id].psY);p.psY[Y].hr=99;p.psY[Y+1]={g:1,pa:5};ok(JSON.stringify(G.arch[id].psY)===kept,'PS보관이현역객체와별칭공유');delete G.players[id];G=JSON.parse(JSON.stringify(G));const a=G.arch[id],ui=eval(__champ948UiSrc()),raw=JSON.stringify(G),r=__rngState(),html=ui.archSheet(a);ok(archKeep(a,new Set(),new Set())&&html.includes('포스트시즌')&&html.includes(String(Y)),'PS전용보관보호/생산카드조회실패');ok(JSON.stringify(G)===raw&&__rngState()===r,'PS보관조회가저장/주난수변경');});
+T('[검수 11-18 #952 독립복사] PS보관은현역후속변경과분리되고PS전용선수의카드조회·보관보호는순수하다 [우승보관948검수]',()=>{const {p,Y}=ca952(false);archPlayer(p);const id=p.id,kept=JSON.stringify(G.arch[id].psY);p.psY[Y].hr=99;p.psY[Y+1]={g:1,pa:5};ok(JSON.stringify(G.arch[id].psY)===kept,'PS보관이현역객체와별칭공유');delete G.players[id];G=JSON.parse(JSON.stringify(G));const a=G.arch[id],ui=eval(__champ948UiSrc()),raw=JSON.stringify(G),r=__rngState(),html=ui.archSheet(a);ok(archKeep(a,new Set(),new Set())&&html.includes('포스트시즌')&&html.includes(String(Y))&&html.includes('ui-club-season')&&html.includes(tshort(a.psY[Y].t,Y)),'PS전용보관보호/생산카드조회실패');ok(JSON.stringify(G)===raw&&__rngState()===r,'PS보관조회가저장/주난수변경');});
 T('[검수 11-18 #952·953 실제로드] 실제시리즈·발표증거만PS와보관MVP를복구하고전체저장두번째로드는멱등이다 [우승보관948검수]',()=>{const {p,Y,U}=ca952(true);migrateDraft();archPlayer(p);const id=p.id;delete G.players[id];delete G.arch[id].psY;delete G.arch[id].aw;const unknown=id+900000;G.arch[unknown]={id:unknown,name:'복구근거없는보관',isP:false,y:Y,age:32,rows:[]};G.champNew={tid:U,y:Y,mvp:{id,n:p.name,line:'4타수3안타1홈런',games:1}};G.champEvents={[U+':'+Y]:{tid:U,y:Y,news:JSON.parse(JSON.stringify(G.champNew))}};G=JSON.parse(JSON.stringify(G));const r=__rngState();migrateDraft();ok(G.arch[id].psY?.[Y]?.g===1&&(G.arch[id].aw||[]).filter(l=>l===Y+' 한국시리즈 최우수선수').length===1,'실제PS/MVP영수증옛보관복구누락');ok(!G.arch[unknown].psY&&!G.arch[unknown].aw,'근거없는옛보관PS/수상추정');const raw=JSON.stringify(G);G=JSON.parse(raw);migrateDraft();ok(JSON.stringify(G)===raw&&__rngState()===r,'실제2로드전체저장/주난수비멱등');});
 T('[검수 11-18 #953 수상반복] 보관MVP의반복우승처리는같은상을한번만기록하고이미발표된ID를유지한다 [우승보관948검수]',()=>{const {p,U,O,Y}=ca952(true);retireOut(p,'MVP은퇴');G.ps={y:Y,done:true,champ:U,runner:O,res:{ks:[U,O,4,3]},finDay:G.day+2};champCelebrate();const id=p.id,record=champRecord(U,Y),aw=JSON.stringify(G.arch[id].aw),r=__rngState();G.psSer[Y].ks={};champMvpAward(Y,U,record);ok(JSON.stringify(G.arch[id].aw)===aw&&record.news.mvp.id===id&&__rngState()===r,'확정MVP재선정/중복수상/주난수');});
 T('[검수 11-18 #969 다른시설] 유상공사를보존하면서다른공사없는두시설만추가포상하고정상난수·현금은보존한다 [우승보관948검수]',()=>{const {U,Y}=ca948(),t=team(U);t.indie=false;facInit();for(const k of FACK)G.fac.it[k]=FAC_MAX;G.fac.it.rehab=5;G.fac.it.indoor=2;G.fac.it.weight=3;G.fac.bld={rehab:{lv:6,c:FACI.rehab.c[6],done:G.day+100,pm:G.day+10}};const job=JSON.stringify(G.fac.bld),cash=t.cash,r=__rngState();ok(champFacilityCan(t,Y),'정상포상자격');champFacilityGift(t,Y);ok(JSON.stringify(G.fac.bld)===job&&G.fac.it.rehab===5&&G.fac.it.indoor===3&&G.fac.it.weight===4,'기존유상공사소진/다른두곳포상누락');ok(t.cash===cash&&t.champFacY===Y&&__rngState()===r,'정상시설포상현금/난수/쿨다운변경');});
@@ -10636,7 +10642,39 @@ T('[카페 11-18 지명권 트레이드] 미래 지명권: 그다음 드래프�
   const p=domestic(U).find(x=>!x.ys&&!x.foreign), q=domestic(lo).find(x=>!x.ys&&!x.foreign); const g=['1:'+U+':'+y1,'2:'+U+':'+y1,'3:'+U+':'+y1];
   ok(pkCheck(lo,[p.id],[q.id],{give:g.slice(0,2)})==='','두 장은 넘길 수 있어야 함'); ok(/2장까지/.test(pkCheck(lo,[p.id],[q.id],{give:g})),'세 장째 한도가 없음');
   pkMove({give:g.slice(0,2),get:[]},lo); ok(pkOwner(y1,1,U)===lo&&pkFutOut(U)===2,'장부 '+JSON.stringify(G.pkOwn)); ok(/2장까지/.test(pkCheck(lo,[p.id],[q.id],{give:[g[2]]})),'이미 두 장 넘겼는데 더 넘김');
-  ok(pkFutWhy(lo,['1:'+lo+':'+y1])===''&&String(fdStrengthen).includes('pkHeldF(A.id)')&&String(fdStrengthen).includes('pkFutWhy(A.id'),'AI 보강 거래가 미래 지명권·같은 한도를 쓰지 않음'); });
+  // The price search moved out of fdStrengthen. Keep its call path and exercise
+  // real pick ownership and the two-pick limit before final package approval.
+  ok(pkFutWhy(lo,['1:'+lo+':'+y1])===''&&String(fdStrengthen).includes('fdOfferPrice('),'AI 보강 거래가 지명권 가격 검토를 건너뜀');
+  const A=G.teams.find(t=>t.id!==U&&t.id!==lo&&!relTradeRefuse(lo,t.id));
+  const old={plan:B.plan,tval,pkVal,aiTradePackage}, key=rd=>rd+':'+A.id+':'+y1;
+  const state=__rngState(), calls=__rngCalls();
+  try{
+    B.plan={k:'build'};
+    // Make the price affordable on both sides. Record each proposed pick and
+    // decline at the approval step so no trade is actually completed.
+    tval=(t,x)=>x===q&&t.id===A.id?500:0;
+    pkVal=()=>50;
+    const quote=()=>{
+      const offered=[];
+      aiTradePackage=(a,b,give,get,cash,pk)=>{
+        if(a.id===A.id&&b.id===B.id&&get.includes(q.id))offered.push(...(pk?.give||[]));
+        return {ok:false};
+      };
+      withRng(1,()=>fdOfferPrice(A,B,q,{buyers:[A]},false,false));
+      return offered;
+    };
+    ok(pkFutOut(A.id)===0&&quote().includes(key(2)),'AI가 보유한 미래 2라운드 지명권을 검토하지 않음');
+    pkSet(key(3),B.id);
+    ok(pkFutOut(A.id)===1&&quote().includes(key(2)),'한 장을 양도하자 남은 한 장도 검토하지 않음');
+    pkSet(key(4),B.id);
+    const capped=quote();
+    ok(pkFutOut(A.id)===2&&pkHeldF(A.id).includes(key(2))&&pkFutWhy(A.id,[key(2)])&&!capped.includes(key(2))&&capped.includes('2:'+A.id),'한도에 도달한 뒤 미래 지명권 또는 올해 지명권을 잘못 처리함 '+capped);
+  }finally{
+    tval=old.tval; pkVal=old.pkVal; aiTradePackage=old.aiTradePackage;
+    if(old.plan===undefined)delete B.plan; else B.plan=old.plan;
+  }
+  ok(state===__rngState()&&calls===__rngCalls(),'AI 지명권 검수로 주 난수 변경');
+});
 T('[카페 11-18 지명권 트레이드] 넘긴 미래 지명권은 그해 드래프트 순서에 새 구단으로 들어가고, 거래 기록·소식에 연도와 함께 남는다',()=>{ fresh(); const U=G.user, y1=pkYear()+1; const lo=draftOrders().r1.find(o=>o!==U); const p=domestic(U).find(x=>!x.ys&&!x.foreign&&healthy(x)&&!hasNtc(x)), q=domestic(lo).find(x=>!x.ys&&!x.foreign&&healthy(x));
   const k='2:'+lo+':'+y1; const r=evOK(()=>proposeTrade(lo,[p.id],[q.id],0,{get:[k]})); ok(r.ok,'거래 실패: '+r.msg); ok(pkOwner(y1,2,lo)===U,'보유 구단 안 바뀜');
   const T0=G.trades[G.trades.length-1]; ok(T0.pk&&T0.pk.get[0]===tshort(lo)+' '+y1+' 2라운드','거래 기록 이름 '+JSON.stringify(T0.pk)); ok((G.wire||[]).some(w=>String(w.t).includes(tshort(lo)+' '+y1+' 2라운드')),'소식에 지명권 연도 없음');
