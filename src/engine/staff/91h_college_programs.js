@@ -15,10 +15,11 @@ const colProg=n=>colSt()?.P?.[n]||null;
 /* the programs: strongest college levels (amCols is hashed and cached), ties by name; chosen once and stored */
 function colPickNames(){ return Object.values(amCols()).sort((a,b)=>b.lv-a.lv||a.n.localeCompare(b.n,'ko')).slice(0,COL_N).map(c=>c.n); }
 function colGenCoach(n,area,k){
+  const nm0=_nmSet?new Set(_nmSet):null, nd0=_nmDay;
   try{ return withRng(rngHash('col-coach',n,G.year,k||0),()=>{ const c=schGenCoach({n,area});
     c.id='u'+String(c.id).replace(/^h/,''); c.alma=false; c.car=`${exCareer('bc')} · 대학 지도자`; c.dv=Math.round(clamp(42+c.rep*.3+(R()-.5)*14,35,82)); c.sk=Math.round(clamp(38+c.rep*.3,35,75));
     c.y0=Math.min(G.year,c.y0); c.ch=[]; c.ar=area; return c; });
-  }finally{ _nmDay=null; } } /* genName cached the name for today: rebuild the cache so later same-day draws see the old set */
+  }finally{ _nmSet=nm0; _nmDay=nd0; } } /* genName cached the new name for today: restore the cache exactly so later same-day main draws do not change */
 /* creates the programs once (live game only); later calls only fill a missing coach */
 function colEnsure(){
   if(!colOn())return null;
