@@ -33,35 +33,33 @@ function portraitAgeGuide(a,photo){
   return row?.length===12?row:null;
 }
 
-// Local, smoothly blended adjustments for automatic templates that are
-// shared by multiple people. Sample from the untouched frame, in eye units.
-// No resampling of the uniform, crest, backdrop or other parts of the card.
-function portraitShapePaint(g,n,shape,X,Y,gap,tilt,half,ala,lip,depth,drift){
+// Keep the five saved bits, but confine each displacement to facial features.
+// Pulling the cheeks and jaw in opposite directions used to warp the neck
+// too. Leave both side contours and the bottom fifth of the face untouched.
+function portraitShapePaint(g,n,shape,X,Y,gap,tilt,left,right,ala,lip,depth,drift){
   if(!Number.isInteger(shape)||shape<1||shape>32)return;
   const bit=b=>(shape-1)&b?1:-1;
-  const jaw=bit(1)*.079,cheek=bit(2)*.063,eye=bit(4)*.044;
-  const length=bit(8)*.067,mouth=bit(16)*.086;
-  const x0=Math.max(0,Math.floor(X-gap*(half+.48))),x1=Math.min(n,Math.ceil(X+gap*(half+.48)));
-  const y0=Math.max(0,Math.floor(Y-gap*.38)),y1=Math.min(n,Math.ceil(Y+gap*(depth+.39)));
+  const width=bit(1)*.09,rise=bit(2)*.024,eye=bit(4)*.034;
+  const length=bit(8)*.037,mouth=bit(16)*.075;
+  const x0=Math.max(0,Math.floor(X-gap)),x1=Math.min(n,Math.ceil(X+gap));
+  const y0=Math.max(0,Math.floor(Y-gap*(.25+Math.abs(tilt)))),y1=Math.min(n,Math.ceil(Y+gap*depth*.8)+1);
   const w=x1-x0,h=y1-y0;
   if(w<4||h<4)return;
   const pixels=g.getImageData(x0,y0,w,h),dst=pixels.data,src=dst.slice();
   const ramp=t=>t<0?0:t>1?1:t*t*(3-2*t);
   const bump=t=>t<=-1||t>=1?0:(1-t*t)**2;
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-    const dx=(x0+x+.5-X)/gap,v=(y0+y+.5-Y)/gap-dx*tilt;
-    if(v<-.25||v>depth+.26)continue;
-    const u=dx-drift*Math.min(1.1,Math.max(0,v/lip)),d=Math.abs(u);
-    const face=ramp((half+.37-d)/.38)*ramp((v+.25)/.2)*ramp((depth+.26-v)/.35);
+    const dx=(x0+x+.5-X)/gap,dy=(y0+y+.5-Y)/gap,v=dy-dx*tilt;
+    const side=Math.min(.9,.8*(dx<0?left:right));
+    const face=ramp((side-Math.abs(dx))/.22)*ramp((v+.2)/.15)*ramp((depth*.8-Math.max(v,dy))/.2);
     if(!face)continue;
-    const lower=bump((v-depth*.74)/(.52*depth));
-    const mid=bump((v-ala*.78)/.69);
-    const orbit=bump((d-.51)/.47)*bump(v/.38);
-    const lips=bump((v-lip)/.36)*bump(u/.97);
-    const nose=bump((v-ala)/.37)*bump(u/.54);
-    const horiz=u*(jaw*lower+cheek*mid+mouth*lips-mouth*.66*nose)+
-      eye*orbit*((u<0?-1:1)+(d-.5)*1.15);
-    const vert=length*(.64*nose+lower*.93)+cheek*.31*orbit;
+    const u=dx-drift*Math.min(1.1,Math.max(0,v/lip)),d=Math.abs(u);
+    const orbit=bump((d-.5)/.44)*bump(v/.36);
+    const lips=bump((v-lip)/.38)*bump(u/.85);
+    const nose=bump((v-ala)/.4)*bump(u/.57);
+    if(!orbit&&!lips&&!nose)continue;
+    const horiz=u*(mouth*lips+width*nose)+(u<0?-eye:eye)*orbit;
+    const vert=length*(.5*nose+lips)+rise*orbit;
     const sx=Math.max(0,Math.min(w-1.001,x-gap*face*horiz));
     const sy=Math.max(0,Math.min(h-1.001,y-gap*face*vert));
     const l=Math.floor(sx),t=Math.floor(sy),fx=sx-l,fy=sy-t;
@@ -88,7 +86,7 @@ function portraitRenderDetails(g,n,a,cs,x,y,w,pad,photo){
   const depth=(chin-cy)/d,lip=(mouth-cy)/d,smile=(corner-cy)/d;
   const ala=(nose-cy)/d,edge=(rm-lm)/(2*d),half=(right-left)/(2*d);
   const jawOffset=((lm+rm)/2-cx)/d;
-  if(a.shape)portraitShapePaint(g,n,a.shape,X,Y,gap,tilt,half,ala,lip,depth,jawOffset);
+  if(a.shape)portraitShapePaint(g,n,a.shape,X,Y,gap,tilt,(cx-left)/d,(right-cx)/d,ala,lip,depth,jawOffset);
   if(!a.ageStage)return;
   const x0=Math.max(0,Math.floor(X-gap*(half+.32))),x1=Math.min(n,Math.ceil(X+gap*(half+.32)));
   const y0=Math.max(0,Math.floor(Y-gap*(hat?.14:1.98))),y1=Math.min(n,Math.ceil(Y+gap*depth));

@@ -1,8 +1,8 @@
 # Status
 
-2026-12-14 KST.
+2026-12-15 KST.
 
-- [Career portraits and uniforms](PORTRAITS.md) · `bf268f37a`.
+- [Portraits](PORTRAITS.md) · `bf268f37a` · [Caps](../cafe/2026-12-15-portraits.md) · `739793596`.
 - Editor ✎ · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
