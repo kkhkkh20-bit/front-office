@@ -117,7 +117,6 @@ function coachStudySend(ref,program,focus,tid=G.user,cid,automatic=false){const 
   // Keep the immediate cash + paid-ledger path for both sides. The ordinary
   // ledger hook also debits the AI running allowance and survives a GM switch.
   ledger(tid,'opsP',P.cost,{me:false,ho:'코치 교육·연수'});
-  if(team(tid).indie)b3IndieCover(tid);
   if(S.ct&&!S.ct.done)(S.ctq=S.ctq||[]).push(S.ct);S.ct=T;(S.ctUsed=S.ctUsed||{})[tid+':'+y]=coachStudyQuota(tid,y);c.sisAway=T.to;
   (c.studyHist=Array.isArray(c.studyHist)?c.studyHist:[]).push({key,id:c.id,y,tid,program,focus,from:T.from,to:T.to,cost:P.cost,status:'away',name:c.name});
   chron('coach',`${c.name} ${P.l} 출발 · ${CAB[focus]} · ${P.days}일 · 구단 지원 ${money(P.cost)} · ${dmd(T.to)} 복귀 예정`,null,tid,{source:key+':start'});if(tid===G.user&&!G.unemp)addLog(`${c.name} 코치의 ${P.l}를 구단에서 지원했습니다(${money(P.cost)}). ${dmd(T.to)}까지 보직은 빈자리로 운영합니다.`);return '';}

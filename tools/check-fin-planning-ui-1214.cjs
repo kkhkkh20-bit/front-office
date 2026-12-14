@@ -183,10 +183,56 @@ const widths=[[1366,768],[390,844],[320,640]];
           return {amount:money(v),room:v-left};
         },cash);
         assert.equal(await page.locator('.fin-indie-ops b').innerText(),canPay.amount);
+        assert.equal(await page.locator('[data-budget="o"] + .fin-indie-row').count(),1);
+        assert.ok((await chip.getAttribute('aria-label')).includes('운영비는 '+canPay.amount));
+        if(cash===20)assert.equal(await page.locator('.fin-indie-ops b.warn').count(),1);
         assert.ok(cash===20?canPay.room<0:canPay.room>0);
         await fit(cash===20?'indie-cash':'indie-pool');
         await page.evaluate(()=>{Object.assign(team(G.user),window.originalClub);});
       }
+      const independentLine=page.locator('.fin-balances [data-budget="o"] + .fin-indie-row .fin-indie-ops');
+      await page.evaluate(()=>{
+        const t=team(G.user);
+        window.beforeIndieBill={club:{cash:t.cash,indie:t.indie,b3:t.b3},spend:G.spend};
+        G.spend={...G.spend};
+        t.indie=true;t.cash=50000;
+        const r=t.b3={...t.b3,cx:{base:0,used:0,net:0,d:G.day,moves:[]}};
+        r.uS+=b3Left(t.id,'s')-43;
+        r.gO+=5-b3Left(t.id,'o');
+        render();
+      });
+      assert.equal(await independentLine.locator('b').innerText(),'4,800만','five million of operations plus 43 of eligible signing room');
+      assert.match(await independentLine.innerText(),/4,300만/);
+      assert.match(await page.evaluate(()=>coachStudyBudget(38)),/3,300만 자동 이동 · 영입 예산 4,300만 → 1,000만/);
+      await verifyHeader();
+      await fit('indie-small');
+      await page.evaluate(()=>{ledgerMe('etc',38);render();});
+      assert.equal(await independentLine.locator('b').innerText(),'1,000만');
+      assert.equal(await page.locator('[data-budget="s"] .fin-free b').first().innerText(),'1,000만');
+      assert.equal(await page.locator('[data-budget="o"] .fin-free b').first().innerText(),'0원');
+      assert.deepEqual(await page.evaluate(()=>team(G.user).b3.cx.moves.map(m=>m.amt)),[33]);
+      await verifyHeader();
+      await fit('indie-paid');
+      await page.evaluate(()=>{
+        const t=team(G.user),prev=window.beforeIndieBill;
+        t.b3={...prev.club.b3};
+        t.cash=200;
+        G.spend={...prev.spend,etc:50,trC:30,fan:40,goods:0,merch:0,dev:60};
+        t.cash+=170-sdCash(t.id)+newStadDue(t.id);
+        render();
+      });
+      assert.equal(await independentLine.locator('b.warn').innerText(),'5,000만');
+      assert.match(await independentLine.innerText(),/지급 약정과 유보금/);
+      assert.equal(await page.evaluate(()=>sprcFree(G.user)),50);
+      await fit('indie-committed');
+      await page.evaluate(()=>A.itab('fin:out'));
+      await page.locator('.fin-indie-ops b.warn').waitFor({state:'attached'});
+      assert.equal(await page.locator('.fin-indie-ops b.warn').textContent(),'5,000만');
+      await page.evaluate(()=>A.itab('fin:bud'));
+      await page.evaluate(()=>{
+        Object.assign(team(G.user),window.beforeIndieBill.club);G.spend=window.beforeIndieBill.spend;
+        delete window.beforeIndieBill;render();
+      });
       const target=await page.evaluate(()=>{
         const t=team(G.user),r=t.b3;
         window.originalOperating=r.gO;

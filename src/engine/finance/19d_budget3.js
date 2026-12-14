@@ -64,7 +64,10 @@ function b3OpsParts(){ const b=budget(), S=G.spend||{}, M=new Map(), add=(l,v)=>
 function b3OpsLines(){ if(_b3In)throw new Error('b3OpsLines re-entered'); _b3In++; try{ return Object.fromEntries(b3OpsParts()); }finally{ _b3In--; } }
 function b3Hold(t){ return (t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(t.id):0)+champFundReserve(t.id)+loanHold(t.id); }
 /* T: user = spendable (cash + owner goal room - holds); AI parent club = the same sum from its own books (cash - holds - self-cover + aiTradeRoom); independent = cash - holds */
-function b3Pool(t){ const sp=spendable(t.id)-Math.max(0,champFundEarmark(t.id)-champFundReserve(t.id)); /* the unspent title FA fund comes in through b3GiftNext, not twice */ if(b3MeRun(t.id)||t.indie)return sp; const P=aiTradeParts(t.id); return sp-P.selfC+P.room; }
+// A legacy save can already have open compensation at budget creation.
+// spendable() has withheld it from cash. Build the gross allowance here,
+// then reserve it once in the signing row, just as for a later signing.
+function b3Pool(t){ const sp=spendable(t.id)+faCompReserve(t.id)-Math.max(0,champFundEarmark(t.id)-champFundReserve(t.id)); /* the unspent title FA fund comes in through b3GiftNext, not twice */ if(b3MeRun(t.id)||t.indie)return sp; const P=aiTradeParts(t.id); return sp-P.selfC+P.room; }
 function b3Make(t,fy,src){ const tid=t.id, EI=ecoIdx(fy), T=Math.max(0,Math.round(b3Pool(t))), free=Math.max(0,Math.round((t.cash||0)-b3Hold(t)));
   const D=T>0?Math.min(clamp(Math.round(T*B3_OPS_R),Math.round(B3_OPS_MIN*EI),Math.round(B3_OPS_MAX*EI)),Math.round(T*.3)):Math.min(Math.round(B3_OPS_MIN*EI),Math.round(free*.3)); /* at most 30% of the pool: a small (independent) club keeps most of it for signings */
   const rest=Math.max(0,T-D), sh=b3ShareOf(t), sign=Math.round(rest*sh), N=t.b3n&&t.b3n.fy===fy?t.b3n:null;
@@ -168,15 +171,23 @@ function b3GiftNext(t,amt,k){ if(!b3On()||!t||!amt)return; const fy=G.last&&G.la
 function b3GrantKind(pur,why){ const k=(pur&&pur.k)||null; if(k==='fac'||why==='fac')return 'x'; if(k==='fa'||k==='frep'||k==='boost'||why==='fa'||why==='frep'||why==='push')return 's'; return 'o'; }
 /* ledger hook (19_budget ledger): FA bonus and compensation/second-draft fees are signing spends; compensation received returns a share */
 const B3_OPS_KEYS={etc:1,dev:1,fan:1,opsP:1}; /* AI one-off running spends (camps, study, fall league, events). Staff pay and severance are fixed costs; the user's are in the budget() projection */ let _b3NoOps=0;
-function b3Led(tid,key,amt,inc){ if(!b3On()||!amt)return; if(!inc&&(key==='faB'||key==='comp'))b3Use(tid,'s',amt); else if(!inc&&B3_OPS_KEYS[key]&&!_b3NoOps)b3Use(tid,'o',amt); else if(inc&&key==='compIn'&&amt>0)b3Gain(tid,amt); }
+function b3Led(tid,key,amt,inc){
+  if(!b3On()||!amt)return false;
+  if(!inc&&(key==='faB'||key==='comp'))b3Use(tid,'s',amt);
+  else if(!inc&&B3_OPS_KEYS[key]&&!_b3NoOps){
+    b3Use(tid,'o',amt);
+    return amt>0&&!_b3Busy&&!_b3In&&!!team(tid)?.indie;
+  }else if(inc&&key==='compIn'&&amt>0)b3Gain(tid,amt);
+  return false;
+}
 /* a signing spend paid from cash through the operating ledger (NTC waiver, school-player promise): counts on 영입, kept out of 운영비 */
 function b3SignPay(tid,cost,me){ if(!cost)return 0; try{ b3Use(tid,'s',cost); }catch(e){} if(me&&G.spend)G.spend.sgnX=(G.spend.sgnX||0)+cost; _b3NoOps++; try{ return ledgerPay(tid,'opsP',cost,{me}); }finally{ _b3NoOps--; } }
 /* gates used by the spend sites. Before the record exists (world build) they fall back to the old pools */
 function signFunds(tid){ const x=b3Left(tid,'s'); return x==null?spendable(tid):x; }
 function payLeft(tid){ const x=b3Left(tid,'p'); return x==null?Infinity:x; }
 /* FM-style slider: amt>0 moves 영입 → 연봉 (1억 for 1억), amt<0 back. Bounded by what is left on the giving side */
-function b3MoveRange(tid){ const r=b3Of(tid); if(!r)return null; const s=Math.max(0,b3Left(tid,'s')), p=Math.max(0,b3Left(tid,'p')); return {lo:Math.max(r.mv-p,-r.room),hi:r.mv+s,mv:r.mv}; } /* 연봉 → 영입 only gives back money-backed room (the owner's payroll line is not cash) */
-function b3Set(tid,v){ const R0=b3MoveRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; const r=b3Of(tid); r.mv=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); return r; }
+function b3MoveRange(tid){ const r=b3Of(tid); if(!r)return null; const s=Math.max(0,b3Left(tid,'s')), p=Math.max(0,b3Left(tid,'p')); return {lo:Math.min(r.mv,Math.max(r.mv-p,-r.room)),hi:r.mv+s,mv:r.mv}; } /* 연봉 → 영입 only gives back money-backed room (the owner's payroll line is not cash) */
+function b3Set(tid,v){ const R0=b3MoveRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; const r=b3Of(tid); r.mv=clamp(Math.round(+v||0),R0.lo,R0.hi); return r; }
 /* cafe 12-03 다다고 (owner option 1): 영입 → 운영 move (r.mo). Independent clubs: every budget is their own cash, so the move is free both ways.
    Parent-company clubs: up to B3_MO_R of the year's 영입 base with the owner's OK (refused below trust B3_MO_TR); any net move costs owner trust B3_MO_PEN at settlement. AI clubs cover an ops shortfall the same way (b3AiOps). No RNG */
 const B3_MO_R=.2, B3_MO_TR=35, B3_MO_PEN=-1;
@@ -185,7 +196,7 @@ function b3OpsRange(tid){ const r=b3Of(tid); if(!r)return null; const t=team(tid
   if(t.indie)return {lo:mo-o,hi:mo+s,mo,free:true};
   if(r.cx){ const mc=ownerMoveCap(r), used=false, no=(t.trust??55)<OWNER_MOVE_TRUST; return {lo:no?mo:Math.max(mo-o,mo-mc),hi:no?mo:Math.min(mo+s,mo+mc),mo,cap:mc,no,why:used?'올해 예산 전용 승인 횟수를 모두 사용했습니다.':''}; } /* cafe 12-13: range stops at the owner's per-move cap and count, so neither the screen nor AI asks for a move the owner rule refuses */
   const cap=Math.round(b3MoBase(r)*B3_MO_R), no=(t.trust??50)<B3_MO_TR; return {lo:Math.min(mo,Math.max(0,mo-o)),hi:no?mo:Math.max(mo,Math.min(mo+s,cap)),mo,cap,no}; }
-function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; if(R0.no&&(+v||0)>R0.mo)return R0.why||'구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.'; const r=b3Of(tid), next=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); if(r.cx){ if(+v===R0.mo)return r; const why=ownerOpsMove(tid,next-R0.mo); if(why)return why; } else r.mo=next; return r; }
+function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; if(R0.no&&(+v||0)>R0.mo)return R0.why||'구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.'; const r=b3Of(tid), next=clamp(Math.round(+v||0),R0.lo,R0.hi); if(r.cx){ if(+v===R0.mo)return r; const why=ownerOpsMove(tid,next-R0.mo); if(why)return why; } else r.mo=next; return r; }
 function b3AiOps(t,migrate=false){
   const tid=t.id;
   if(b3MeRun(tid))return;
@@ -201,15 +212,20 @@ function b3AiOps(t,migrate=false){
   }
   const R0=b3OpsRange(tid);
   if(!R0||R0.hi<=R0.mo)return;
-  b3OpsSet(tid,R0.mo+Math.ceil(-o/100)*100);
+  b3OpsSet(tid,R0.mo-o);
 }
 /* cafe 12-04 (고양): an independent club's three budgets are all its own cash, so a 운영비 shortfall is covered from the 영입 money left (r.mo, the same move the
-   예산 조정 panel makes). Every independent club, user and AI, every day and right when a camp is booked; parent clubs keep the owner's limit. Returns the amount moved. No RNG */
+   예산 조정 panel makes). Every independent club, user and AI, every day and as soon as an operating expense is booked; parent clubs keep the owner's limit. Returns the amount moved. No RNG */
 function b3IndieCover(tid,need=0){ const t=team(tid); if(!t||!t.indie)return 0; const r=b3Of(tid); if(!r)return 0; const o=b3Left(tid,'o'); if(o==null)return 0;
-  const short=Math.max(0,(+need||0)-o); if(short<=0)return 0; const s=Math.max(0,b3Left(tid,'s')), approved=s, mv=Math.min(Math.ceil(short/100)*100,Math.floor(approved/100)*100); if(mv<=0)return 0;
+  // Use the same whole millions as the adjustment preview. A smaller
+  // expense cannot tie up a full 1억, or strand the last part of a budget.
+  const short=Math.max(0,Math.ceil((+need||0)-o));
+  if(!short)return 0;
+  const mv=Math.min(short,Math.max(0,b3Left(tid,'s')));
+  if(!mv)return 0;
   if(r.cx)return ownerTransfer(tid,'s','o',mv)?0:mv; r.mo=Math.round((r.mo||0)+mv); return mv; }
 /* 운영비 an independent club can still spend: 운영비 left + 영입 money left (fungible). Others: 운영비 left */
-function b3OpsFungible(tid){ const o=b3Left(tid,'o'); if(o==null)return null; const t=team(tid); if(!t?.indie)return o; const s=Math.max(0,b3Left(tid,'s')); const r=t.b3; if(!r?.cx)return o+s; const extra=Math.floor(s/100)*100; return o+(extra&&!ownerTransferCheck(tid,'s','o',extra)?extra:0); } /* cafe 12-13: independent moves need no approval (19f ownerTransferCheck) */
+function b3OpsFungible(tid){ const o=b3Left(tid,'o'); if(o==null)return null; const t=team(tid); if(!t?.indie)return o; const s=Math.max(0,b3Left(tid,'s')); if(t.b3?.cx&&s&&ownerTransferCheck(tid,'s','o',s))return o; return o+s; } /* cafe 12-13: independent moves need no approval (19f ownerTransferCheck) */
 function b3Move(tid,amt){ const r=b3Of(tid); if(!r)return '올해 예산이 아직 없습니다.'; return b3Set(tid,r.mv+(+amt||0)); }
 /* owner 12-04 (FM 100분위): the unspent money of the three budgets (each line's 남음, floored at 0) is ONE pool the GM splits 연봉 | 영입 | 운영 (FM wage/transfer adjuster).
    연봉 ↔ 영입 is free (no cash-room / 영입-left limit beyond the pool). No line can go below what it already spent or committed (share >= 0; 연봉 used = committed payroll, winter = agreed next-season payroll).

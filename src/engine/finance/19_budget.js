@@ -4,11 +4,23 @@
  o.me: 우리 장부 판정을 호출부가 정할 때(기본 tid===ME()). 장부 회차·이직 여부까지 보는 곳은 그 판정을 넘긴다
  o.ho: AI 구단 연간 장부(hoBook) 항목. 이름이면 지출(o.inc면 수입)로 amt를 적고, [수입목록, 지출목록]이면 그대로 넘긴다
  돌려주는 값: 우리 장부에 적었으면 true */
-function ledger(tid,key,amt,o){ try{ b3Led(tid,key,amt,!!(o&&o.inc)); }catch(e){} /* three budgets (19d): signing spends and compensation received */ const me=o&&o.me!=null?!!o.me:tid===ME();
-  if(me){ G.spend=G.spend||{}; G.spend[key]=(G.spend[key]||0)+amt; return true; }
-  const inc=!!(o&&o.inc); if(inc)team(tid).cash+=amt; else team(tid).cash-=amt;
-  const ho=o&&o.ho; if(ho){ if(Array.isArray(ho))hoBook(tid,ho[0],ho[1]); else if(inc)hoBook(tid,[[ho,amt]],[]); else hoBook(tid,[],[[ho,amt]]); }
-  return false; }
+function ledger(tid,key,amt,o){
+  const me=o&&o.me!=null?!!o.me:tid===ME(),inc=!!(o&&o.inc);
+  let cover=false;
+  try{ cover=b3Led(tid,key,amt,inc); }catch(e){}
+  if(me){
+    G.spend=G.spend||{};
+    G.spend[key]=(G.spend[key]||0)+amt;
+  }else{
+    if(inc)team(tid).cash+=amt; else team(tid).cash-=amt;
+    const ho=o&&o.ho;
+    if(ho){ if(Array.isArray(ho))hoBook(tid,ho[0],ho[1]); else if(inc)hoBook(tid,[[ho,amt]],[]); else hoBook(tid,[],[[ho,amt]]); }
+  }
+  // Read the actual shortfall only after the charge reaches the books.
+  // The same signing money cannot finance another action before tomorrow.
+  if(cover)b3IndieCover(tid);
+  return me;
+}
 /* 지금 단장이 맡은 구단의 결산 장부에만 적는 일회성 지출·수입(이벤트 비용 등). 호출부가 이미 우리 구단 일로 정한 곳 */
 function ledgerMe(key,amt){ return ledger(G.user,key,amt,{me:true}); }
 /* 공사·보수처럼 그 자리에서 치르는 지출: 우리 구단은 현금에서 낼 수 있는 만큼(spendPay)만 그 항목에 적고 모자란 몫은 spendPay가 기타 지출로 넘긴다.

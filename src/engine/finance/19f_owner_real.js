@@ -6,7 +6,9 @@ const OWNER_GOAL_DELTA=[-5,-3,-1,1,2], OWNER_GOAL_MIN=3, OWNER_GOAL_BONUS=500;
 function ownerRealOn(){ return !WORLD_BUILD&&Number.isFinite(G?.startY); }
 function ownerCapitalInit(t,r){
   if(!ownerRealOn()||!G.cal||G.year===G.startY&&G.day<G.cal.open||r.cx)return;
-  const available=Math.max(0,r.sign+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain-r.mv-(r.mo||0)-r.uS);
+  // New capital authority cannot spend FA-only support or an open award.
+  // Neither the cash gate nor the signing budget may use that money.
+  const available=Math.max(0,b3SigningLimit(r)-(r.fab||0)-r.uS-faCompReserve(t.id));
   const base=Math.max(0,Math.round(Math.min(available*.10,2500*ecoIdx(r.fy),Math.max(0,t.cash-b3Hold(t)))));
   r.cx={d:G.day,base,net:0,used:0,moves:[]};
 }

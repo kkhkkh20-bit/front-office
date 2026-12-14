@@ -16,7 +16,7 @@ function finOutView(){ const O=finOutlook(); if(!O)return '<section class="card"
     <div class="fo-kpi"><div><span>지금 보유 현금</span><b class="num">${m(O.cash)}</b></div><div><span>4월 말 예상 현금</span><b class="num ${O.end<0?'bad':''}">${m(O.end)}</b></div><div><span>다음 결산</span><b>${O.set!=null?dmd(O.set)+' 예상':'4월 이후'}</b></div></div>
     ${settlement}<div class="fo-mo">${mo}</div>${set}
     <p class="small keep fo-note">연봉·운영비·입장 수입·${team(G.user).indie?'투자사 배당':'모기업 지원'}은 시즌 결산일에 반영됩니다. ${O.set==null?'1월에 예산이 바뀌어도 현금은 자동으로 늘지 않습니다.':'공사비와 대출처럼 즉시 주고받는 돈은 그날 현금에 반영됩니다.'}</p></section>`;
-  const bud=O.bud?`<div class="b3">${finBudgetTable(O)}${finIndieOpsNote(team(G.user),O)}</div>`:
+  const bud=O.bud?`<div class="b3">${finBudgetTable(O)}</div>`:
     '<p class="small muted">올해 예산이 아직 없습니다.</p>';
   const dt=O.dept&&O.dept.length?`<h3 class="fo-h">운영비 부서별 <em>${m(sum(O.dept.map(d=>d.v)))}</em></h3><table class="sf-t fo-t"><thead><tr><th>부서</th><th>쓴 돈</th><th>지출 예정</th><th>합계</th></tr></thead><tbody>${O.dept.map(d=>`<tr title="${esc(d.rows.map(([l,v])=>l+' '+m(v)).join(' · '))}"><td>${esc(d.l)}</td><td class="num">${m(d.sp)}</td><td class="num">${m(d.pl)}</td><td class="num"><b>${m(d.v)}</b></td></tr>`).join('')}</tbody></table>`:'';
   const pay=O.pay.length?finPayPreview(O.pay):'';

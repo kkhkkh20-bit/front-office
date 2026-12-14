@@ -3,6 +3,7 @@
    are the same rows used in the monthly outlook and the contract review.
    Spent and reserved are mutually exclusive, including an open FA award. */
 function finBudgetTable({bud}){
+  const t=team(G.user);
   const row=({k,l,u,r,left,a})=>{
     const desc=k==='s'?'계약금·보상금·트레이드 현금':k==='o'?'직원·캠프·시설 유지':'상위 40명 · 계약금 연간 몫 포함';
     const spent=k==='o'?'쓴 돈':k==='p'?'산정액':'사용·확정';
@@ -14,17 +15,17 @@ function finBudgetTable({bud}){
       <th scope="row">${l}<span>${desc}</span></th>
       <td class="num fin-free ${left<0?'bad':left>0?'good':''}"><b>${remain}</b><i aria-hidden="true"><u style="width:${percent.toFixed(2)}%"></u></i></td>
       ${cell(spent,money(u),'used') + cell(held,k==='p'?'–':money(r),'held') + cell('총예산',money(a),'total')}
-    </tr>`;
+    </tr>${k==='o'&&t.indie?finIndieOpsNote(t,{left}):''}`;
   };
   return `<table class="b3t fin-balances" aria-label="올해 예산별 사용액과 남은 예산"><thead>
-    <tr><th scope="col">사용처</th><th scope="col">더 쓸 수 있는 예산</th><th scope="col">사용·확정</th><th scope="col">지출 예정</th><th scope="col">총예산</th></tr>
+    <tr><th scope="col">사용처</th><th scope="col">${t.indie?'남은 예산':'더 쓸 수 있는 예산'}</th><th scope="col">사용·확정</th><th scope="col">지출 예정</th><th scope="col">총예산</th></tr>
     </thead><tbody>${['s','o','p'].map(k=>row(bud.find(x=>x.k===k))).join('')}</tbody></table>`;
 }
 function finOpsBreakdown(usage){
   const o=usage.bud.find(x=>x.k==='o');
   const lines=[...usage.parts].sort((a,b)=>b.sp-a.sp||b.pl-a.pl);
   const row=(l,u,r)=>`<tr><th scope="row">${esc(l)}</th><td>${money(u)}</td><td>${money(r)}</td><td>${money(u+r)}</td></tr>`;
-  const result=o.left>=0?`<b>${money(o.left)}</b> 더 쓸 수 있습니다.`:`<b class="bad">${money(-o.left)}</b> 부족합니다.`;
+  const result=o.left>=0?`<b>${money(o.left)}</b>${team(G.user).indie?' 남습니다.':' 더 쓸 수 있습니다.'}`:`<b class="bad">${money(-o.left)}</b> 부족합니다.`;
   return `<p class="fin-ops-total">총예산 ${money(o.a)}에서 쓴 돈 ${money(o.u)}과 지출 예정액 ${money(o.r)}을 빼면 ${result}</p>
     <p class="fin-caption">쓴 돈은 지금까지 장부에 반영한 비용입니다. 남은 급여와 유지비 등은 지출 예정에 포함합니다. 신구장 분담금과 대출 이자는 따로 결산합니다.</p>
     <table class="tbl fin-op-lines" aria-label="항목별 운영비 사용액과 예정액">
@@ -33,13 +34,18 @@ function finOpsBreakdown(usage){
       <tfoot>${row('전체',o.u,o.r)}</tfoot>
     </table>`;
 }
-function finIndieOpsNote(t,usage){
-  if(!t.indie)return '';
-  const o=usage.bud.find(x=>x.k==='o');
+function finIndieOpsNote(t,o){
   const available=Math.max(0,Math.floor(opsFunds(t.id)));
-  const note=available>o.left&&available>0?'운영비가 모자라면 남은 영입 예산에서 옮겨 씁니다. 두 한도를 더하면 안 됩니다.':
-    '보유 현금에서 약정액과 유보금을 뺀 금액까지만 쓸 수 있습니다.';
-  return `<p class="fin-caption fin-indie-ops">독립구단 · 지금 한 번에 쓸 수 있는 운영비 <b>${money(available)}</b>. ${note}</p>`;
+  const limited=available<o.left, fromSign=available>0?Math.max(0,available-o.left):0;
+  const cash=Math.round(t.cash||0);
+  const note=fromSign>0?`영입 예산에서 옮겨 쓸 수 있는 ${money(fromSign)} 포함. 옮긴 만큼 영입 잔액도 줄어듭니다.`:
+    limited&&cash>available?`보유 현금 ${money(cash)} 중 ${money(cash-available)}은 지급 약정과 유보금으로 남겨 둡니다.`:
+    limited?'약정액과 유보금을 뺀 보유 현금까지만 결제할 수 있습니다.':
+    '약정액과 유보금을 뺀 현금 안에서 운영비를 씁니다.';
+  return `<tr class="fin-indie-row"><td colspan="5">
+    <div class="fin-indie-ops"><div>독립구단 · 지금 쓸 수 있는 운영비 <b class="${limited?'warn':''}">${money(available)}</b></div>
+      <span>${note}</span></div>
+  </td></tr>`;
 }
 /* A financial limit is not permission to register another player.
    Read the external quota without repairing an older save on a view. */

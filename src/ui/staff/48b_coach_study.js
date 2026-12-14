@@ -14,7 +14,10 @@ function coachStudyBudget(cost){
   const t=team(G.user),left=coachStudyOpsLeft(),free=coachStudyFunds(G.user);
   if(free<cost)return `운영비로 쓸 수 있는 돈 ${money(free)} · ${money(cost-free)} 부족`;
   const charge=`현금 ${money(t.cash)} → ${money(t.cash-cost)}`;
-  if(t.indie&&left<cost)return `운영비가 모자라 영입 예산에서 옮겨 씁니다. ${charge}`;
+  if(t.indie&&left!=null&&left<cost){
+    const move=cost-left,sign=b3Quote(t.id,()=>b3Left(t.id,'s'));
+    return `운영비로 ${money(move)} 자동 이동 · 영입 예산 ${money(sign)} → ${money(sign-move)} · ${charge}`;
+  }
   return `운영비 ${money(left)} → ${money(left-cost)} · ${charge}`;
 }
 function coachStudyPanel(c){if(typeof coachStudyOptions!=='function')return '';const role=Object.keys(coachesOf(G.user)).find(k=>coachesOf(G.user)[k]?.id===c.id)||c.id;

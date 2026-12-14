@@ -207,6 +207,17 @@
 #app .fin-free i{display:block;width:100%;background:var(--line);height:var(--space-1);overflow:hidden;margin-top:var(--space-1)}
 #app .fin-free i u{display:block;height:100%;background:var(--good)}
 #app .fin-free.bad i{background:var(--bad)}
+#app .fin-indie-row td{grid-column:1/-1;text-align:left}
+#app .fin-indie-ops{
+  padding:var(--space-1) var(--space-2);word-break:keep-all;background:var(--sf1);
+  font-size:var(--fs-ctl);line-height:1.4;overflow-wrap:anywhere;color:var(--muted)
+}
+#app .fin-indie-ops div{
+  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:var(--space-1);
+  margin-bottom:var(--space-1);color:var(--ink);font-weight:500
+}
+#app .fin-indie-ops b{margin-inline-start:auto;font-size:var(--fs-body)}
+#app .fin-indie-ops b.warn{color:var(--warn)}
 #app .fin-part b{font-weight:500}
 #app .fin-part span{display:none}
 #app .fin-example,#app .fin-quick{display:flex;align-items:center;gap:var(--space-2)}

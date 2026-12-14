@@ -32,7 +32,31 @@ function sdCash(tid){ let c=team(tid).cash||0; if(tid===ME()){ const P=G.spend||
    before, spending inside the self-cover band left both numbers unchanged. (b) Over the owner goal the overrun comes out of own cash; the old max(0,roomGoal) clamp let every further spend leave the chip unchanged until the support cap.
    Equivalent: cash + goal support - projected net deficit. Settlement is unchanged (the owner still covers up to the cap with the trust penalty), so this is a budget limit, not a cash forecast */
 /* Operating funds (owner 12-02, cafe 마스터쉐프: 104억 in cash but no 4억 spring camp because 영입 가능액 was 0). Running costs such as camps and coach study are paid from cash the way a real club runs its year: the projected-deficit hold and the owner budget room only limit signings. Hard obligations stay held (loan repayment due, FA compensation, champion-fund return, deferred FA bonus). AI clubs: spendable is already cash-based, unchanged (parity: both pay from cash) */
-function opsFunds(tid){ const t=team(tid); if(!t)return 0; { const x=b3OpsFungible(tid); /* cafe 12-04: independent clubs may use 영입 money left too (19d b3IndieCover moves it) */ if(x!=null)return Math.max(0,tid===ME()&&!t.indie?x:Math.min(x,sdCash(tid)-(t.indie?newStadDue(tid):0)-(tid===ME()?Math.max(0,((G.spend||{}).etc||0)-((G.spend||{}).trC||0)):0))); } /* 12-06x econ review: an independent club has no parent to cover a deficit, so the user's indie club is capped by free cash too (as AI, which pays at once; the user's booked-not-yet-paid spends are taken off) */ /* AI clubs pay running costs in cash at once: they need the cash as well as the 운영비 */ /* owner 12-02 three budgets (19d): the 운영비 left this year, same for every club. Below: the old pool (world build) */ const sp=spendable(tid); if(tid!==ME()||t.indie)return Math.max(0,sp); const hold=(t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(tid):0)+champFundReserve(tid)+loanHold(tid); return Math.max(0,sp,(t.cash||0)-hold); }
+// The user's unpaid operating commitments reduce free cash at an
+// independent club. Trade cash is already held in sdCash. Immediate
+// payments already left the bank. Merchandise offsets its own event only.
+function opsUnpaid(S){
+  return Math.max(0,(S.etc||0)-(S.trC||0))+Math.max(0,S.dev||0)+
+    Math.max(0,(S.fan||0)-(S.goods||0)-(S.merch||0));
+}
+function opsFunds(tid,refund=0,cashRefund=refund){
+  const t=team(tid);
+  if(!t)return 0;
+  const x=b3OpsFungible(tid);
+  if(x!=null){
+    // Apply a cancellation before flooring a negative balance at zero.
+    // Returning a booking first pays down any uncovered shortfall.
+    if(tid===ME()&&!t.indie)return Math.max(0,x+refund);
+    const booked=tid===ME()?opsUnpaid(G.spend||{}):0;
+    const cash=sdCash(tid)-(t.indie?newStadDue(tid):0)-booked;
+    return Math.max(0,Math.min(x+refund,cash+cashRefund));
+  }
+  // Keep the pre-budget pool during world construction.
+  const sp=spendable(tid);
+  if(tid!==ME()||t.indie)return Math.max(0,sp)+refund;
+  const hold=(t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(tid):0)+champFundReserve(tid)+loanHold(tid);
+  return Math.max(0,sp,(t.cash||0)-hold)+refund;
+}
 function spendable(tid){ const t=team(tid); if(tid!==ME()||t.indie)return sdCash(tid)-(t.indie?newStadDue(tid):0); /* 독립구단은 결산 때 낼 신구장 분담금도 쓸 수 없는 돈(AI 포함, 검수 11-09zza) */ const b=budget(); return (t.cash||0)-(b.selfCL||0)+Math.min(b.roomGoal,b.roomCap)-(t.faBDue||0)-(typeof faCompReserve==='function'?faCompReserve(tid):0)-champFundReserve(tid)-loanHold(tid); }
 /* cash-display 12-12 (cafe: 운영 75억 left but 쓸 수 있는 돈 0원): spendable() split into its terms for screens. Same terms, same order, so the sum equals spendable() exactly. Display only */
 function spendableParts(tid){ const t=team(tid), P=[], add=(k,l,v)=>P.push({k,l,v}), fc=typeof faCompReserve==='function'?faCompReserve(tid):0; add('cash','보유 현금',t.cash||0);

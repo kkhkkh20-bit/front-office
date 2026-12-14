@@ -133,10 +133,11 @@ function schOpsWhy(tid,cost){
   const room=b3Quote(tid,()=>b3Of(tid)?Math.floor(opsFunds(tid)):Infinity);
   return room>=cost?'':`운영비가 ${money(cost-room)} 부족합니다. 필요 ${money(cost)} · 지금 쓸 수 있는 돈 ${money(room)}`;
 }
-function schGiftPost(S){
-  schSponsor(S,G.user);
+function schGiftPost(schools){
+  for(const S of schools)schSponsor(S,G.user);
   try{ _dcc=null; }catch(e){} /* refresh the draft claim cache */
-  ledgerMe('etc',SCH_GIFT_COST);
+  // One bill and, if needed, one independent-club transfer per order.
+  ledgerMe('etc',SCH_GIFT_COST*schools.length);
 }
 function schGift(n){
   if(G.unemp)return '구단을 맡고 있지 않습니다.';
@@ -145,7 +146,7 @@ function schGift(n){
   if(schGave(S))return `${n}에는 올해 이미 후원했습니다.`;
   const w=schOpsWhy(G.user,SCH_GIFT_COST);
   if(w)return w;
-  schGiftPost(S);
+  schGiftPost([S]);
   return `${n} 야구부에 장비를 후원했습니다(${money(SCH_GIFT_COST)}). ${S.coach.name} 감독과 친분 ${schRelLbl(schRel(S))}.`;
 }
 /* 학교 친분이 평가 오차에 주는 배수(우리 구단만): 친분 0이면 1.08배, 100이면 0.92배, 귀띔받은 선수는 0.85배 더 */
@@ -159,7 +160,7 @@ function schGiftMany(area){
   if(!L.length)return '이 권역 학교는 올해 모두 후원했습니다.';
   const bill=SCH_GIFT_COST*L.length, w=schOpsWhy(G.user,bill);
   if(w)return w;
-  for(const S of L)schGiftPost(S);
+  schGiftPost(L);
   return `${area==='all'?'전국':area} 고교 ${L.length}곳 야구부에 장비를 후원했습니다(${money(bill)}). 학교 감독들과 친분이 올랐습니다.`;
 }
 
