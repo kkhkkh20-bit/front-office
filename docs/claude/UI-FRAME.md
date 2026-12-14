@@ -2,6 +2,12 @@
 
 Use this guide when adding a feature, including screens contributed by a different session. The current owner review supersedes the early screenshots and the 22px roster target in the original handoff. The [visual review](ui-review-1213/index.html) opens on the roster. Move to the injury page to compare positions.
 
+## Preserve familiar views (owner, 12-14)
+
+When changing the UI, always keep the previous presentation selectable alongside the new one. Keep earlier options stable across updates. Place the choice where people use it and make switching back obvious. Persist the user's choice across reloads, independently of unrelated settings. Share one set of actions, data, bug fixes and game rules across views. Check both presentations with the same players, switch in both directions and verify the stored choice after a reload. Give the menu path and a comparison in the release notes.
+
+For example, the PC roster keeps 목록 and 클래식. The separate ability colour control offers 현재 색 and 이전 색 in the display settings. Selecting a skin must leave both preferences intact.
+
 ## Start with the page
 
 1. Register each destination once in the shell. Reuse the section definitions in `src/ui/shell/01b_fm_shell.js`. Keep existing route keys and old links working. Open 경기 운영 from the sidebar on PC and from 메뉴 on phones. Keep it out of the squad tab row.
@@ -127,6 +133,8 @@ Use `FO_GRADES`, `ratingChip(displayedValue)`, `ratingDelta(difference)` and `ra
 | 양호 | 55–69 | 50–59 | `--grade-55` | #F7E762 |
 | 우수 | 70–79 | 60–67 | `--grade-70` | #FFC348 |
 | 최상 | 80–100 | 68–80 | `--grade-80` | #FF805D |
+
+The table above describes the default and the unchanged assessment labels. For colours use `ratingInk`, `ratingTextInk` and `ratingRanges`, which respect the separate device preference `fronttime-rating-colors`. 이전 색 uses the eight historical hues adjusted for text contrast. The colour boundaries use only displayed values. See `FO_PREVIOUS_INKS` and run `node tools/check-rating-colors-1214.cjs` for both scales, previews, independent settings and reloads.
 
 Use the display scale once. Pass `absolute:true` for an explicitly fixed 100-point value and `text:true` for qualitative labels. Use the public midpoint of an estimated range for the band and chart. Preserve the range on screen. Never reveal a hidden value through colour, shape, a tooltip or a data attribute.
 

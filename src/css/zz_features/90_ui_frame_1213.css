@@ -14,6 +14,10 @@
  --chart-ink:#152427;--chart-ref:#fff;--chart-grid:#273e34;
  --chart-20:#db7758;--chart-40:#edb958;--chart-60:#e6dc73;--chart-80:#a1c96a;--chart-100:#558d6d;
  --grade-low:#97a8b9;--grade-40:#eef2f5;--grade-55:#f7e762;--grade-70:#ffc348;--grade-80:#ff805d;
+ /* Earlier red-to-blue steps, lightened for unboxed text on dark surfaces.
+    Keep these separate from --r* (used by statistics and non-ability ranks). */
+ --prev-red:#ff8478;--prev-orange:#f59a52;--prev-yellow:#e0ba42;--prev-lime:#aaca4b;
+ --prev-green:#55c77b;--prev-cyan:#34c6d6;--prev-blue:#7aaaff;--prev-sky:#8bc4ff;
  --r20:var(--grade-low);--r35:var(--grade-low);--r45:var(--grade-40);--r50:var(--grade-40);
  --r55:var(--grade-55);--r65:var(--grade-55);--r70:var(--grade-70);--r75:var(--grade-70);
  --ui-caption:var(--fs-ctl);--ui-body:var(--fs-body);--ui-heading:var(--fs-title);
@@ -638,10 +642,18 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 
 /* Each row has equal controls. Each has a labeled sample of the
    toolbar actions and state marks. The selected check also works in grayscale. */
-:is(#app,#sheet) .fo-skin-card.card{padding:0;overflow:visible;min-width:0;gap:0}
-:is(#app,#sheet) .fo-skin-card>.ui-bar{justify-content:space-between;gap:var(--space-1);margin:0}
-:is(#app,#sheet) .fo-skin-note{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
-.fo-skins{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
+:is(#app,#sheet) :is(.fo-skin-card,.fo-rating-card).card{padding:0;overflow:visible;min-width:0;gap:0}
+:is(#app,#sheet) :is(.fo-skin-card,.fo-rating-card)>.ui-bar{justify-content:space-between;gap:var(--space-1);margin:0}
+:is(#app,#sheet) :is(.fo-skin-note,.fo-rating-note){color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+.fo-skins,.fo-rating-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-2);gap:var(--space-1)}
+.fo-skins{grid-template-columns:repeat(10,minmax(0,1fr))}
+.fo-rating-choice>span{position:relative;display:flex;align-items:center;justify-content:center}
+.fo-rating-choice .fo-picked{position:absolute;right:var(--space-1);visibility:hidden}
+.fo-rating-choice[aria-pressed=true] .fo-picked{visibility:visible}
+.fo-rating-choice .fo-rating-preview{
+ background:var(--bg);border-radius:var(--r-sm);justify-content:space-evenly;
+ font-variant-numeric:tabular-nums;font-size:var(--fs-body);line-height:var(--h-ctl)
+}
 .fo-skins .fo-skin{grid-column:span 2}
 .fo-skins .fo-skin:is([data-v=team],[data-v=custom]){grid-column:span 5}
 .fo-custom-fields:not([hidden]){
@@ -657,7 +669,7 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 .fo-skin-field input[type=text]{width:9ch;flex:1 0 9ch;text-align:center;font:normal var(--fs-body)/1.5 monospace;color:var(--ink);padding:0}
 .fo-skin-field input:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 
-:is(#app,#sheet) .fo-skins .fo-skin{
+:is(#app,#sheet) :is(.fo-skins .fo-skin,.fo-rating-options .fo-rating-choice){
  display:grid;grid-template-rows:auto auto;gap:var(--space-1);text-align:center;min-width:0;
  border:0;min-height:var(--h-touch);padding:var(--space-1) 2px;cursor:pointer;border-radius:var(--r);
  font:600 var(--fs-ctl)/1.5 var(--f-ui);background:var(--panel2);color:var(--ink);white-space:nowrap;
@@ -677,8 +689,8 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 .fo-skin .fo-skin-go .fo-picked,.fo-skin[aria-pressed=true] .fo-skin-go svg:not(.fo-picked){visibility:hidden}
 .fo-skin[aria-pressed=true] .fo-skin-go svg.fo-picked{visibility:visible}
 @layer frame{
- :is(#app,#sheet) .fo-skins .fo-skin[aria-pressed=true]{background:var(--fr-open)!important;box-shadow:inset 0 0 0 1px var(--focus)!important}
- :is(#app,#sheet) .fo-skins .fo-skin:focus-visible{outline:2px solid var(--focus)!important;outline-offset:1px!important}
+ :is(#app,#sheet) :is(.fo-skins .fo-skin,.fo-rating-options .fo-rating-choice)[aria-pressed=true]{background:var(--fr-open)!important;box-shadow:inset 0 0 0 1px var(--focus)!important}
+ :is(#app,#sheet) :is(.fo-skins .fo-skin,.fo-rating-options .fo-rating-choice):focus-visible{outline:2px solid var(--focus)!important;outline-offset:1px!important}
 }
 @media(hover:hover){.fo-skin:hover .fo-skin-name{color:var(--info)}}
 

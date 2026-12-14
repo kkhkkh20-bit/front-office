@@ -109,7 +109,37 @@ function foSkinFromTeam(){
   foSkinCustom=foSkinClub||FO_SKIN_BLUE;
   foSkinChoose('custom');
 }
+/* A separate device preference, also available before a career is open. */
+const FO_RATING_KEY='fronttime-rating-colors';
+let foRatingLocalOnly=false;
+function foRatingStatus(){return foRatingLocalOnly?'지금 열린 창에만 적용':'이 기기에 저장';}
+function foApplyRating(value,sessionOnly=false){
+  ratingUsePrevious=value==='previous';
+  foRatingLocalOnly=sessionOnly;
+  for(const card of document.querySelectorAll('.fo-rating-card')){
+    card.querySelector('.fo-rating-note').textContent=foRatingStatus();
+    for(const b of card.querySelectorAll('[data-a="foRatingChoose"]')){
+      b.setAttribute('aria-pressed',String((b.dataset.v==='previous')===ratingUsePrevious));
+    }
+  }
+}
+function foRatingChoose(value){
+  if(value!=='previous'&&value!=='current')return;
+  let saved=true;
+  try{localStorage.setItem(FO_RATING_KEY,value);}catch(e){saved=false;}
+  foApplyRating(value,!saved);
+}
+function foRatingCard(){
+  const small=dv20(), samples=small?[30,45,55,65,70]:[30,45,60,75,85];
+  const option=(key,label,bands)=>`<button type="button" class="fo-rating-choice" data-a="foRatingChoose" data-v="${key}" aria-pressed="${bands===ratingPalette()}">
+    <span>${label}${foChoiceMark()}</span><span class="fo-rating-preview" aria-hidden="true">${samples.map(n=>`<b style="color:${ratingInk(n,small,bands)}">${n}</b>`).join('')}</span></button>`;
+  return `<section class="card fo-rating-card"><header class="ui-bar"><h2>능력치 색상</h2><span class="fo-rating-note" role="status">${foRatingStatus()}</span></header>
+    <div class="fo-rating-options" role="group" aria-label="선수와 스태프 능력치 색상">
+      ${option('current','현재 색',FO_GRADES)}${option('previous','이전 색',FO_PREVIOUS_INKS)}
+    </div></section>`;
+}
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  try{foApplyRating(localStorage.getItem(FO_RATING_KEY));}catch(e){foApplyRating(null,true);}
   let initial='',unavailable=false;
   try{
     initial=localStorage.getItem(FO_SKIN_KEY);
@@ -117,8 +147,10 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   }catch(e){unavailable=true;}
   foApplySkin(initial==='custom'&&!foSkinCustom?'team':initial,unavailable);
   window.addEventListener('storage',e=>{
-    if(e.key!==FO_SKIN_KEY&&e.key!==FO_SKIN_COLORS&&e.key!==null)return;
+    if(e.key!==FO_SKIN_KEY&&e.key!==FO_SKIN_COLORS&&e.key!==FO_RATING_KEY&&e.key!==null)return;
     if(e.storageArea&&e.storageArea!==window.localStorage)return;
+    if(e.key===FO_RATING_KEY||e.key===null)foApplyRating(e.newValue);
+    if(e.key===FO_RATING_KEY)return;
     if(e.key!==FO_SKIN_KEY)foSkinCustom=foSkinReadColors(e.newValue);
     const skin=e.key===FO_SKIN_COLORS?foSkin():e.newValue;
     foApplySkin(skin==='custom'&&!foSkinCustom?'team':skin);
@@ -152,5 +184,5 @@ function foSkinCard(){
       ${[['main','메인색'],['bg','배경색']].map(field).join('')}
       <div class="row between"><span>밝은 배경은 읽기 편하게 어두워집니다.</span><button type="button" class="btn" data-a="foSkinFromTeam">${foSkinClub?'구단 색 가져오기':'기본 색 가져오기'}</button></div>
       <p class="fo-custom-wall">선택한 사진이나 단색이 우선합니다. 아래에서 ‘스킨 기본’을 고르면 배경색이 보입니다.</p>
-    </div></section>${foBackground.card()}`;
+    </div></section>${foRatingCard()}${foBackground.card()}`;
 }
