@@ -68,11 +68,11 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    const dimensions=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));assert.ok(dimensions.sw<=dimensions.w+1,`${width}: no horizontal page overflow`);
    await page.evaluate(()=>{closeSheets();A.go('staff:med');});
    assert.equal(await page.locator('.ops-photo,.scene-im').count(),0,'Decorative photos are hidden by default');assert.equal(photos.length,0,'Hidden decorations do not request photo assets');
-   await page.evaluate(()=>{A.go('cfg:set');A.itab('setg:view');});await page.locator('[data-a="decorPhotos"]').check();
+   await page.evaluate(()=>{A.go('cfg:set');A.itab(fmOn()?'setg:view':'setg:menu');});await page.locator('[data-a="decorPhotos"]').check();
    await page.evaluate(()=>A.go('staff:med'));assert.equal(await page.locator('.ops-photo').count(),3,'Opting in restores medical photos');
    await page.locator('.ops-photo').first().evaluate(i=>i.decode());assert.equal(await page.evaluate(()=>localStorage.getItem('fronttime-decor-photos')),'1');
    assert.ok(await page.evaluate(()=>!!avImg(Object.values(G.players).find(p=>p.team===G.user),36)),'Player portraits remain enabled');
-   await page.evaluate(()=>{A.go('cfg:set');A.itab('setg:view');});await page.locator('[data-a="decorPhotos"]').uncheck();await page.evaluate(()=>A.go('staff:med'));
+   await page.evaluate(()=>{A.go('cfg:set');A.itab(fmOn()?'setg:view':'setg:menu');});await page.locator('[data-a="decorPhotos"]').uncheck();await page.evaluate(()=>A.go('staff:med'));
    assert.equal(await page.locator('.ops-photo').count(),0);assert.deepEqual(errors,[]);await context.close();
    console.log(`${width}: 해외 선수·후보·구단·과거 시즌·뒤로 이동·정보 제한·장식 사진 설정 통과`);
   }

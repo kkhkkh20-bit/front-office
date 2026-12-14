@@ -13,7 +13,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
     const city0=await p.evaluate(()=>({city:team(G.user).city,region:team(G.user).region,market:team(G.user).market}));
     /* 1) 가로로 긴(3:1) 투명 PNG: 양 끝에 빨강·파랑 막대를 그려, 잘리면 끝 색이 사라진다 */
     const png=await p.evaluate(()=>{ const c=document.createElement('canvas'); c.width=300; c.height=100; const x=c.getContext('2d'); x.clearRect(0,0,300,100); x.fillStyle='#ff0000'; x.fillRect(0,20,40,60); x.fillStyle='#0000ff'; x.fillRect(260,20,40,60); x.fillStyle='#00aa00'; x.fillRect(120,30,60,40); return c.toDataURL('image/png').split(',')[1]; });
-    await p.evaluate(()=>{ UI._clk=null; A.go('club:set'); UI.lgEdit=G.user; render(); });
+    await p.evaluate(()=>{ UI._clk=null; A.go('club:set'); A.itab('setg:team'); UI.lgEdit=G.user; render(); });
     const inp=p.locator(`input[data-lgimg="${await p.evaluate(()=>G.user)}"]`); check(await inp.count()===1,'로고 이미지 올리기 칸이 없음');
     await inp.setInputFiles({name:'wide.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
     await p.waitForFunction(()=>team(G.user).logo&&team(G.user).logo.img,null,{timeout:5000});
@@ -51,7 +51,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
     await p.setViewportSize({width:390,height:844}); await p.evaluate(()=>{ UI._clk=null; A.go('league:stand'); });
     check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'휴대폰 순위표 가로 넘침'); const mtxt=await p.locator('main, #app').first().innerText(); check(mtxt.includes('라이온즈'),'휴대폰 순위표에 약칭이 없음'); await p.evaluate(()=>{ UI._clk=null; A.tab('home'); }); const mtop=await p.locator(TOP).first().innerText(); await shot(p,'topbar-mobile.png',p.locator('header').first()); check(mtop.replace(/\s+/g,' ').includes('라이온즈')&&!mtop.includes(city0.city+' '),'휴대폰 윗줄 구단 이름: '+mtop);
     await shot(p,'standings-mobile.png');
-    await p.evaluate(()=>{ UI._clk=null; UI.it=Object.assign(UI.it||{},{setg:'view'}); A.go('club:set'); }); check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'휴대폰 설정 가로 넘침'); await p.locator('.tn-l').scrollIntoViewIfNeeded(); await shot(p,'settings-mobile.png');
+    await p.evaluate(()=>{ UI._clk=null; UI.it=Object.assign(UI.it||{},{setg:'team'}); A.go('club:set'); }); check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'휴대폰 설정 가로 넘침'); await p.locator('.tn-l').scrollIntoViewIfNeeded(); await shot(p,'settings-mobile.png');
     /* 4) 새 게임에도 쓰기: 저장·복원 */
     await p.setViewportSize({width:1366,height:900}); await p.evaluate(()=>{ UI._clk=null; A.go('club:set'); });
     const pre=await p.evaluate(()=>{ localStorage.removeItem(TN_KEY); tnStore(true); const o=JSON.parse(localStorage.getItem(TN_KEY)); const me=o.L.find(x=>x.id===G.user); const u=G.user; newGame(u); const r={disp:me.disp,abbr:me.abbr,img:!!(me.logo&&me.logo.img),after:tshort(u),afterLogo:!!(team(u).logo&&team(u).logo.img)}; tnStore(false); localStorage.removeItem(TN_KEY); return r; });
