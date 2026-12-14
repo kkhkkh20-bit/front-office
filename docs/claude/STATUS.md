@@ -2,6 +2,7 @@
 
 Updated 2026-12-14 KST.
 
+- Editor finder · Ctrl+Shift+E · work 2035312ea · see HANDOFF.md.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [codex-roster-pins-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
 

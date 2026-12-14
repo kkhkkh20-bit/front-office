@@ -743,3 +743,8 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `6b67e6acf` fixes an entry overflow introduced with ten-pitcher emergency registration. A normal 29-man entry with nine active pitchers should survive a load and an opponent's emergency unchanged. Keep the actual staff minimum for the depleted team. Run `ONLY="순연·투수 12-14"` and `ONLY="에디터 안전 12-13"`.
 - `12afcaca8` keeps a marked FA poll linked when the board drops it after four more polls. It also guards stale board actions. Run `node tools/check-mobile-club-1214.cjs inboxNames`. `23f9a0664` keeps sponsor history on the full-width table when the current filter has no offers. Budget coverage uses phone home and PC trade.
 - Frozen results on `dc7529b0f` and subsequent replays are counted separately. A partial group interrupted at 04:00 UTC had no completed lane.
+
+## 2026-12-14 · work · 2035312ea
+
+- Added the session-only editor finder (Ctrl+Shift+E), movable pin, recent targets and reviewed multi-player fatigue, morale and recovery actions. Uses existing consent, online locks and edit transactions. Fixed live revert and staff targeting.
+- Both builds, static, ONLY="에디터" (45/45) and tools/check-editor-finder.cjs at 1366×768 and 390×844 passed. The default foreign-market fixture expects dfe8b663, while both this build and clean 319c86af6 give c0740254. Engine files match byte for byte. FOREIGN_MARKET_BASE_ENGINE pointing to the rebuilt 319c86af6 passed the full newGame and main RNG comparison (1,511,372 calls). No deployment or full suite.
