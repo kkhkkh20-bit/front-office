@@ -301,6 +301,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         await touch('touchStart',p.from);
         await page.waitForFunction(()=>gpDndState()?.on);
         await touch('touchMove',p.y);
+        await page.waitForFunction(start=>document.querySelector('.gp-wrap').scrollTop!==start,p.start,{timeout:3000});
         const samples=await page.evaluate(async p=>{
           const w=document.querySelector('.gp-wrap'), samples=[];
           for(let i=0;i<14;i++){

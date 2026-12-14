@@ -463,7 +463,7 @@ if(typeof document!=='undefined'&&!globalThis._gpDnd){ globalThis._gpDnd=1;
     t?.classList.add('over');
     s.ov=t;
   };
-  const tick=()=>{
+  const tick=now=>{
     const s=H.s; if(!s||!s.on)return;
     let el=document.elementFromPoint(s.x,s.y);
     const sc=scroller(el);
@@ -472,14 +472,17 @@ if(typeof document!=='undefined'&&!globalThis._gpDnd){ globalThis._gpDnd=1;
       const r=sc.getBoundingClientRect();
       const top=sc.querySelector(':scope > .gp-phtabs')?.getBoundingClientRect().bottom||r.top;
       const bottom=sc.querySelector(':scope > .gp-mbar')?.getBoundingClientRect().top||r.bottom;
-      const E=Math.min(36,(bottom-top)/2), y=Math.max(top,Math.min(bottom,s.y));
+      const E=Math.min(36,(bottom-top)/8), y=Math.max(top,Math.min(bottom,s.y));
       const v=y<top+E?y-top-E:y>bottom-E?y-bottom+E:0;
-      if(v){
+      /* Give quick drops on a visible edge row time to land before the row starts moving. */
+      if(!v)s.edge=null;
+      else if(s.edge?.sc!==sc||s.edge.dir!==Math.sign(v))s.edge={sc,dir:Math.sign(v),since:now};
+      else if(now-s.edge.since>=200){
         const before=sc.scrollTop;
         sc.scrollTop+=Math.round(v/3);
         if(sc.scrollTop!==before)el=document.elementFromPoint(s.x,s.y);
       }
-    }
+    }else s.edge=null;
     /* A stationary pointer gets no pointermove while cards scroll beneath it. Use the same hit test as pointerup. */
     hover(s,el);
     s.raf=requestAnimationFrame(tick);
