@@ -31,6 +31,10 @@ On the first load of an older career, `foreign26Prepare` also prepares version 2
 
 `78h_portrait_age.js` renders age and facial proportions in both sizes. A young stock photo starts to age at 33 at the earliest, in four-year steps. Manual photos and picks skip these effects. The small and large image caches include age stage and variation. Never use the current year, a destination club or a screen visit as a new identity seed.
 
+The five saved variation bits affect nose width, eye height, eye spacing, lip position and mouth width. Preserve both side contours and the lower fifth of the face. The career check compares all 33 renders of each fixture at both sizes, including the older school photo 169 and the international photo 972.
+
+The older navy school and international sets have a blue-grey backdrop. `portraitNavyMask` measures the backdrop and selects cloth connected to the crown. `amPhotoCrest` filters each mark by pixel coverage and alpha. The uniform check exercises thin strokes, fractional placement, transparent margins and a bright cap against this backdrop.
+
 ## Adding a kit
 
 Use `kitForKey` in `src/ui/assets/78c_uniform_kits.js`. A kit provides `cap`, `accent`, `home`, `away`, an optional `jacket`, a pattern number from 0 through 7, and a mark. `kitRow(kit)` renders the two shirts and cap on a team page.

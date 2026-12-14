@@ -153,6 +153,46 @@ async function transitions(){
   return {staff:[a.s,b.s,c.s,d.s],alumnus:[playing,candidate,department,history].map(x=>[x.s,x.c,kitForPhoto(x)?.key])};
 }
 
+// These two reported slots use different generations of artwork. Both
+// frames are full, uncropped, lossless renders, as are the v29 staff slots.
+async function contours(){
+  restore();
+  const cases=[{s:'hsPortrait',t:0,c:169},{s:'f17',t:'AAA:21',c:972},
+    {s:'p',t:7,c:421},{s:'f7c',t:2,c:102},{s:'worldStaff',u:'MLB:2',c:109}];
+  let renders=0;
+  for(const a of cases)for(const big of [false,true]){
+    const [lx,ly,rx,ry,,,,,chin,left,right]=portraitAgeGuide(a);
+    const cx=(lx+rx)/2,cy=(ly+ry)/2;
+    const urls=new Set();
+    let original;
+    for(let shape=0;shape<PORTRAIT_LOOK_COUNT;shape++){
+      const address={...a,shape};
+      const url=await readyPhoto(()=>{
+        const u=quiet(()=>faceCut(address,big));
+        return F6C.get((big?'B':'S')+faceKeyOf(address))?.done&&u;
+      });
+      const im=new Image();im.src=url;await im.decode();
+      const c=document.createElement('canvas'),n=c.width=c.height=im.naturalWidth;
+      const g=c.getContext('2d');g.drawImage(im,0,0);
+      const data=g.getImageData(0,0,n,n).data;
+      urls.add(url);renders++;
+      if(!shape){original=data;continue;}
+      let changed=0;
+      for(let i=0;i<data.length;i+=4){
+        if(data[i]===original[i]&&data[i+1]===original[i+1]&&data[i+2]===original[i+2])continue;
+        const x=(i/4%n+.5)*1000/n,y=(Math.floor(i/4/n)+.5)*1000/n;
+        if(x<=left+.2*(cx-left)||x>=right-.2*(right-cx)||y>=chin-.2*(chin-cy)||y<cy-.3*(rx-lx)){
+          throw Error('Silhouette, neck or clothing changed '+JSON.stringify({a,big,shape,x,y}));
+        }
+        changed++;
+      }
+      expectPhoto(changed>n*n*.005,'No visible variation '+JSON.stringify(address));
+    }
+    expectPhoto(urls.size===33,'Collapsed saved variations '+JSON.stringify(a));
+  }
+  return {cases:cases.length,renders};
+}
+
 async function ageing(){
   restore();
   const slots=Object.values(PORTRAIT_GUIDES).flat();
@@ -680,6 +720,7 @@ async function main(){
       log('offices',await page.evaluate(offices));
     }
     log('overseas',await page.evaluate(overseas));
+    log('unchanged contours',await page.evaluate(contours));
     log('ageing',await page.evaluate(ageing));
     assert.deepEqual(errors,[]);
     console.log('PASS career photographs');

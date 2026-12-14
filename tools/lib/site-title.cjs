@@ -48,6 +48,7 @@ function titleNotices(ui) {
     const esc=value=>String(value).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
     ${ui.slice(from,to)}
     const title=document.getElementById('site-title');
+    fbBindTitle(title);
     title.insertAdjacentHTML('afterbegin',saveEmbedBanner()+inappBanner());
     const banner=title.querySelector('.inapp');
     if(banner)banner.addEventListener('click',event=>{
@@ -70,8 +71,7 @@ function titleNotices(ui) {
 }
 
 
-// Lazy title (12-11) shows the update popup only after the game bundle loads, so returning players saw nothing on the title.
-// When the newest patch ids include unseen ones, load the game at once so its update popup appears (owner 12-12).
+// Show unseen notes directly on the light title without fetching the game (owner 12-12).
 function titlePatchNew(ui) {
   const key = ui.match(/const PATCH_KEY='([^']+)'/);
   const from = ui.indexOf('const PATCH=[');
@@ -95,12 +95,30 @@ function titlePatchNew(ui) {
     if(!seen)seen=new Set();
     if(!n.length)return;
     const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    const w=document.createElement('div'); w.className='tpn-w';
-    w.innerHTML='<div class="tpn"><div class="tpn-h">업데이트 소식</div><div class="tpn-b">'+n.map(x=>'<div class="tpn-e"><div class="tpn-d">'+e(x[1])+'</div><div class="tpn-t">'+e(x[2])+'</div><ul>'+x[3].map(i=>typeof i==='string'?'<li>'+e(i)+'</li>':'<li class="tpn-fl"><figure class="tpn-f"><img src="'+e(i.img)+'" alt=""'+(i.w&&i.h?' width="'+i.w+'" height="'+i.h+'"':'')+' loading="lazy" decoding="async" onerror="this.remove()">'+(i.t?'<figcaption>'+e(i.t)+'</figcaption>':'')+'</figure></li>').join('')+'</ul></div>').join('')+'</div><button type="button" class="tpn-ok">확인</button></div>';
+    const shell=document.getElementById?.('site-title');
+    const w=document.createElement('div'); w.className=shell?.querySelector('.fb-park')?'tpn-w tpn-park':'tpn-w';
+    w.innerHTML='<div class="tpn" role="dialog" aria-modal="true" aria-labelledby="tpn-label"><div class="tpn-h" id="tpn-label">업데이트 소식</div><div class="tpn-b" tabindex="0" role="region" aria-label="업데이트 내용">'+n.map(x=>'<div class="tpn-e"><div class="tpn-d">'+e(x[1])+'</div><div class="tpn-t">'+e(x[2])+'</div><ul>'+x[3].map(i=>typeof i==='string'?'<li>'+e(i)+'</li>':'<li class="tpn-fl"><figure class="tpn-f"><img src="'+e(i.img)+'" alt=""'+(i.w&&i.h?' width="'+i.w+'" height="'+i.h+'"':'')+' loading="lazy" decoding="async" onerror="this.remove()">'+(i.t?'<figcaption>'+e(i.t)+'</figcaption>':'')+'</figure></li>').join('')+'</ul></div>').join('')+'</div><button type="button" class="tpn-ok">확인</button></div>';
     const st=document.createElement('style'); st.textContent='.tpn-w{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}.tpn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:12px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box}.tpn-h{font-weight:700;font-size:17px;padding:14px 16px;border-bottom:1px solid #30363d}.tpn-b{overflow:auto;padding:8px 16px}.tpn-e{padding:10px 0;border-bottom:1px solid #21262d}.tpn-d{font-size:12px;color:#8b949e}.tpn-t{font-weight:700;margin:2px 0 6px;word-break:keep-all}.tpn ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c9d1d9}.tpn li{margin:3px 0;word-break:keep-all;overflow-wrap:anywhere}.tpn li.tpn-fl{list-style:none;margin:8px 0 8px -18px}.tpn-f{margin:0;display:grid;gap:5px;min-width:0}.tpn-f img{width:100%;max-width:720px;height:auto;border-radius:8px;border:1px solid #30363d;display:block}.tpn-f figcaption{font-size:12.5px;line-height:1.5;color:#8b949e}.tpn-ok{margin:12px 16px 14px;padding:10px;border-radius:8px;border:0;background:#2f81f7;color:#fff;font-weight:700;font-size:15px;cursor:pointer}';
-    const close=()=>{ for(const x of L)seen.add(x[0]); for(const i of ALL)seen.add(i); try{localStorage.setItem(K,JSON.stringify([...seen]));}catch(e){} w.remove(); };
-    w.querySelector('.tpn-ok').onclick=close; w.onclick=ev=>{ if(ev.target===w)close(); };
-    const add=()=>{ document.head.appendChild(st); document.body.appendChild(w); };
+    const body=w.querySelector('.tpn-b'),ok=w.querySelector('.tpn-ok');
+    const close=()=>{
+      for(const i of ALL)seen.add(i);
+      try{localStorage.setItem(K,JSON.stringify([...seen]));}catch(e){}
+      w.remove();st.remove();
+      if(shell){
+        shell.inert=false;
+        shell.querySelector('.fb-button.primary:not([hidden])')?.focus({preventScroll:true});
+      }
+    };
+    ok.onclick=close; w.onclick=ev=>{ if(ev.target===w)close(); };
+    w.onkeydown=ev=>{
+      if(ev.key==='Escape'){ev.preventDefault();close();}
+      else if(ev.key==='Tab'){ev.preventDefault();(document.activeElement===ok?body:ok).focus();}
+    };
+    const add=()=>{
+      document.head.appendChild(st);document.body.appendChild(w);
+      if(shell)shell.inert=true;
+      body.focus?.({preventScroll:true});
+    };
     if(document.body)add(); else document.addEventListener('DOMContentLoaded',add);
   })();`;
 }
@@ -153,7 +171,7 @@ function prepareTitle(scripts, fontURL) {
   if (continueButton.hidden) {
     newButton.classList.add('primary');
     const description = document.createElement('span');
-    description.textContent = '단장 취임 또는 창단 드래프트로 시작합니다';
+    description.textContent = '단장 취임 · 창단 드래프트';
     newButton.append(description);
   }
   let flight;
@@ -207,6 +225,7 @@ function prepareTitle(scripts, fontURL) {
     if (flight) return flight;
     shell.inert = true;
     box.hidden = false;
+    box.removeAttribute('data-failed');
     retry.hidden = true;
     message.textContent = '불러오는 중…';
     if (fontURL) {
@@ -237,7 +256,11 @@ function prepareTitle(scripts, fontURL) {
           await download(scripts[index]);
           if (index === scripts.length - 1) executed = true;
           progress.value = index + 1;
-          percent.textContent = Math.floor(progress.value * 100 / progress.max) + '%';
+          const share = progress.value / progress.max;
+          percent.textContent = Math.floor(share * 100) + '%';
+          box.style.setProperty('--fb-progress', String(share));
+          box.dataset.bases = String(Math.min(3, Math.floor(share * 4)));
+          if (share >= .75) box.dataset.finishing = '1';
         }
         await ready();
         window.removeEventListener('hashchange', showRosterInvite);
@@ -248,6 +271,7 @@ function prepareTitle(scripts, fontURL) {
         if (notice) notice.addEventListener('click', () => setTimeout(replay, 0), {once: true});
         else replay();
       } catch (error) {
+        box.dataset.failed = '1';
         message.textContent = '게임을 불러오지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.';
         retry.hidden = false;
         window.fronttimeBoot?.fail(executed ? error.message : error.message + ' 파일 받기 실패', executed ? 1 : 0);
