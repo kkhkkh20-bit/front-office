@@ -2,7 +2,7 @@
 
 2026-12-14 KST.
 
-- Global editor · Shift+F2.
+- Editor ✎ · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 
