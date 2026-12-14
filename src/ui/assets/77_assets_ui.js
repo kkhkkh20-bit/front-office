@@ -651,7 +651,10 @@ function faceImageRefresh(){
     // Unapplied editor fields can live only in the DOM. A portrait can
     // arrive between two edits or after blur but before the Apply click.
     const editing=(UI.edr||UI.rse)&&document.querySelector('.edr-sheet,.edr-pp,.rse-wrap');
-    if(editing||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // The player sheet also uses bound avatars. Rebuilding it on image load
+    // detaches the focused control and interrupts reading expanded details.
+    const profile=UI.sheet!=null&&document.querySelector('#sheet .pf-screen [data-face-view]');
+    if(editing||profile||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();
