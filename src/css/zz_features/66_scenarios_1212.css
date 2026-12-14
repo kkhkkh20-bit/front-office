@@ -29,4 +29,5 @@
 .scn-club{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);cursor:pointer}
 .scn-club:hover{border-color:var(--acc,#3b82f6)}.scn-club>.btn{flex:none;margin-left:auto}
 .scn-ci{display:flex;flex-direction:column;gap:2px;min-width:0}.scn-ci>b{font-size:14px}.scn-why{font-size:13px;font-weight:700;color:var(--warn)}
+.scn-clubs-c{grid-template-columns:repeat(auto-fill,minmax(225px,1fr))}.scn-clubs-c .scn-club{padding:7px 10px;gap:8px}.scn-clubs-c .scn-why{font-size:12px}.scn-clubs-c .scn-club>.btn{padding-left:8px;padding-right:8px}
 @media(max-width:480px){.scn-clubs{grid-template-columns:1fr}.scn-club{flex-wrap:wrap}.scn-club>.btn{margin-left:0}}
