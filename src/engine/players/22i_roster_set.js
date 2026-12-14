@@ -331,7 +331,7 @@ function rsMilCells(p){
   if(m.done||(m.until&&m.until<=G.day))return o('군필');
   if(m.until&&m.from<=G.day&&['상무','현역',MIL_SOC].includes(m.unit)){
     const d=dobj(m.until);
-    return o((m.unit===MIL_SOC?'사회복무':m.unit)+' 복무 중',d.y,d.m);
+    return o(m.unit===MIL_SOC?'사회복무 중':m.unit+' 복무 중',d.y,d.m);
   }
   return o('미필'); // an application or a scheduled enlistment: kept unless the row changes the label
 }

@@ -436,8 +436,12 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     if(invalid){pair.invalid=true;continue;}
     if(v.war!=null&&v.war!==''){ if(lvl!=='1군'){error('WAR은 1군 기록에만 넣습니다.');pair.invalid=true;continue;}
       if(!/^-?\d{1,3}(\.\d)?$/.test(v.war)||Math.abs(+v.war)>300){error('WAR은 -300~300, 소수 첫째 자리까지 입력해 주세요.');pair.invalid=true;continue;} h.impWar=+v.war; }
-    pair[slot]={h,label,fields};
+    // In a creator's partial career table an empty optional counter is
+    // unknown, not an instruction to erase the recorded seasons.
+    const blanks=seasonOnly&&kind==='통산'?new Set(fields.filter(([k])=>v[k]==null).map(([k])=>k)):null;
+    pair[slot]={h,label,fields,blanks};
   }
+  const retained=new Set(), coveredNames=new Set();
   for(const [id,pair] of groups){
     if(pair.invalid)continue;
     const p=game.players[id], career=pair['통산'], seasons=Object.keys(pair).filter(k=>k!=='통산').sort().map(k=>pair[k]);
@@ -450,17 +454,20 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
       // 통산 wins for the 1군 career: what the listed 1군 seasons (and the game's own pre-start 1군 lines) do not cover becomes one earlier-total line
       const first=seasons.filter(s=>s.h.lvl==='1군');
       const y0=first.length?Math.min(...first.map(s=>s.h.y)):y, total={...career.h,y:Math.min(y0-1,p.joinY||y0-1),y2:y0-1};
-      for(const [k] of career.fields){
+      for(const [k,title] of career.fields){
         const key=exlStatKey(k);
         for(const s of first)total[key]-=s.h[key]??0;
         // the game's own pre-start 1군 seasons the file does not list are part of the career too
         for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군')&&(key!=='outs'||p.isP))total[key]-=h[key]||0;
+        if(total[key]<0&&career.blanks?.has(k)){
+          total[key]=0; retained.add(id); coveredNames.add(title);
+        }
         if((key==='hbp'||key==='sf'||key==='cs')&&total[key]<0)total[key]=0; // optional columns: a blank career cell does not block the row
       }
       if(career.h.impWar!=null){ let w=career.h.impWar; for(const x of first)w-=x.h.impWar??0; for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군'))w-=warOf(h,p); total.impWar=Math.round(w*10)/10; } /* WAR may be negative: no 'below the season sum' check */
       // seasons above the entered career: an error, nothing changes (review 12-11: never show the larger season sum as the career)
       const bad=career.fields.find(([k])=>total[exlStatKey(k)]<0);
-      if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 시즌 기록 합보다 작습니다. 통산을 늘리거나 시즌 줄을 고쳐 주세요.');continue;}
+      if(bad){result.errors.push(career.label+': '+p.name+'의 '+bad[1]+' 통산 기록이 시즌 기록 합보다 작습니다. 통산을 늘리거나 시즌 줄을 고쳐 주세요.');continue;}
       if(career.fields.some(([k])=>total[exlStatKey(k)]>0)||total.impWar)next.push(total);
     }
     // Report a missing career line to the roster preview only. The user's
@@ -475,6 +482,7 @@ function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
     result.rows.push({label:[...seasons.map(s=>s.label),career?.label].filter(Boolean).join(' · '),name:p.name,
       changes:['시작 전 기록 '+before+' → '+after],clamped:[]});
   }
+  if(retained.size)result.notes.push('통산에 비어 있는 항목('+[...coveredNames].join('·')+')은 입력된 1군 기록만 합했습니다. 이전 기록이 있으면 통산을 채워 주세요. 해당 선수 '+retained.size+'명');
   return result;
 }
 function exlDate(v){

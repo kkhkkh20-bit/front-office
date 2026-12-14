@@ -212,7 +212,8 @@ async function create(actions){
   const preview=await profile(page),{photos,...data}=preview;
   assert.ok(photos.every(Boolean)&&photos[0]!==photos[1]);
   assert.deepEqual(data,{people:[[180,18,147,[['투심',35]],213,3593],[180,18,147,[['투심',35]],96,1495]],
-    youth:[true,false],service:[{mil:'현역 복무 중',milY:2028},{mil:'상무 복무 중',milY:2027}],winner:0});
+    // Year only → year and June (the legacy discharge month for a blank cell).
+    youth:[true,false],service:[{mil:'현역 복무 중',milY:2028,milM:6},{mil:'상무 복무 중',milY:2027,milM:6}],winner:0});
   const pack=await download(()=>click('rsShare'));
   assert.ok(pack.name.endsWith('.fopatch'));
   return {pack,preview};
