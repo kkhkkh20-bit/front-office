@@ -9,7 +9,7 @@
      MEASURE=<snapshot.json> node tools/perf-long-save-1204.cjs   only measure: field sizes, stringify/deflate, 7 days of advance
      SNAP_POST=1: also write OUT/long-<n>-post.json on the first postseason day of each season
      NO_DAYS=1 with MEASURE: sizes and load only
-     TO_NEW_YEAR=1 with MEASURE: advance through winter, print the total and median/p95 by phase,
+     TO_NEW_YEAR=1 with MEASURE: advance through winter, print timings by phase, main RNG calls and peak process RSS,
        and fail on engine errors or a stuck calendar. Compare DUMP_AFTER files and the next R of both builds.
      SYNTH=<n> with MEASURE: first pad the save's history to ~n seasons by copying archived seasons (profiling only, not a real save)
    DAYSN=<n> with MEASURE: advance n days and print per-period median/p95 (DUMP_AFTER=<file> writes the end state). EVERY=1: size report every season. CPU=1: CPU time instead of wall time.
@@ -19,10 +19,11 @@ const fs=require('fs'),path=require('path'),zlib=require('zlib'); const {perform
 const ENGINE=process.env.ENGINE||path.join(__dirname,'..','dist','engine.js'); if(!fs.existsSync(ENGINE)){ console.error('missing dist/engine.js'); process.exit(2); }
 const SEED=+process.env.SEED||7, TEAM=+process.env.TEAM||6, SEASONS=+process.env.SEASONS||10, TOP=+process.env.TOP||20;
 const SNAP=new Set(String(process.env.SNAP||'').split(',').filter(Boolean).map(Number)), OUT=process.env.OUT||path.join(__dirname,'..','artifacts','perf-long');
-{ let a=SEED; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+let mainDraws=0;
+{ let a=SEED; Math.random=()=>{ mainDraws++; a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const errs=[]; console.error=(...a)=>errs.push(a.map(String).join(' ').slice(0,200));
 const cpuNow=()=>{ const u=process.cpuUsage(); return (u.user+u.system)/1000; }; /* CPU=1: time with this process's CPU time (busy PC: wall time swings with other jobs) */
-const host={now:process.env.CPU?cpuNow:()=>performance.now(),log:(...a)=>process.stdout.write(a.join(' ')+'\n'),fs,path,zlib,errs,OUT,SNAP,SEASONS,TEAM,TOP,
+const host={draws:()=>mainDraws,now:process.env.CPU?cpuNow:()=>performance.now(),log:(...a)=>process.stdout.write(a.join(' ')+'\n'),fs,path,zlib,errs,OUT,SNAP,SEASONS,TEAM,TOP,
   resume:process.env.RESUME?fs.readFileSync(process.env.RESUME,'utf8'):null, measure:process.env.MEASURE?fs.readFileSync(process.env.MEASURE,'utf8'):null, synth:+process.env.SYNTH||0, synthOut:process.env.SYNTH_OUT||'', expand:+process.env.EXPAND||0, snapPost:!!process.env.SNAP_POST, toNewYear:!!process.env.TO_NEW_YEAR, noDays:!!process.env.NO_DAYS};
 new Function('H','require',fs.readFileSync(ENGINE,'utf8')+String.raw`
 const now=H.now, log=H.log;
@@ -46,7 +47,19 @@ const step=()=>{ const a=now(); G.live=null; G.res=null; G.stops=[]; G.matchAwai
   try{ replyFA(); }catch(x){}
   if(H.expand&&G.teams.length<H.expand)try{ if(expPace()!=='manual')expPaceSet('manual',true); const c=expManCands()[0], y=expManYears()[0]; if(c&&!expManWhy(c.city,y)){ const m=expManGo(c.city,y); H.log('  expand: '+dstr(G.day)+' '+m); } }catch(x){ H.errs.push('expand '+x.message); }
   try{ if(!G.unemp){ const L=ysList(G.user).filter(p=>!(p.joinY>G.year)).sort((a,b)=>ovr(a)-ovr(b)); for(let i=0;i<L.length-YS_MAX;i++)releasePlayer(L[i].id); } }catch(x){} /* over the development-player cap: release the weakest (a stop the autopilot could not clear) */
-  gmMs+=now()-a; const d0=G.day, b=now(); try{ advance('day'); }catch(e){ H.errs.push('advance '+dstr(G.day)+' '+e.message); G.day++; } return {ms:now()-b,moved:G.day!==d0}; };
+  gmMs+=now()-a;
+  const d0=G.day, b=now();
+  try{ advance('day'); }
+  catch(e){
+    // Only the fixture generator can recover and keep going. A timing run
+    // that did less work must never count as an improvement.
+    if(H.measure)throw e;
+    H.errs.push('advance '+dstr(G.day)+' '+e.message);
+    G.day++;
+  }
+  if(H.measure&&H.errs.length)throw new Error(H.errs.slice(0,5).join(' | '));
+  return {ms:now()-b,moved:G.day!==d0};
+};
 let loadMs=0; const loadSnap=s=>{ const a=now(); G=JSON.parse(s); migrateDraft(); loadMs=now()-a; setup(); };
 /* Profiling only: pad the history to about N seasons by copying the archive with shifted ids/years. Not a playable save. */
 /* Books that grew every season in a real 3-season run and have no cap in the engine (rels, chron, news, mail, overseas archive etc. are capped). */
@@ -79,12 +92,11 @@ if(H.measure){ loadSnap(H.measure); if(H.synth){ log('synth x'+synth(H.synth)); 
       (daily[p]||(daily[p]=[])).push(r.ms);
       L.push([r.ms,dstr(d),p]);
     }
-    // The multi-season generator can recover and skip a failed day. A
-    // benchmark that did less work must never count as an improvement.
-    if(H.errs.length)throw new Error(H.errs.slice(0,5).join(' | '));
     if(G.year!==y+1)throw new Error('incomplete year at '+dstr(G.day));
     const total=Object.values(per).reduce((s,t)=>s+t,0);
     log('  total '+(total/1000).toFixed(2)+'s · per-day ms (median/p95/n): '+perfDaily(daily));
+    // Include load and migration, exclude the optional end-state dump and hashing.
+    log('  '+L.length+' steps · '+H.draws()+' main draws · peak RSS '+Math.round(process.resourceUsage().maxRSS/1024)+' MiB');
     cntLog();
     if(process.env.DUMP_AFTER)H.fs.writeFileSync(process.env.DUMP_AFTER,JSON.stringify(G)); L.sort((a,b)=>b[0]-a[0]); log('  to new year: '+Object.entries(per).map(([k,v])=>k+' '+(v/1e3).toFixed(1)+'s').join(' · ')+' · slowest '+L.slice(0,5).map(x=>x[1]+' '+x[2]+' '+x[0].toFixed(0)+'ms').join(', '));
     { const k=G.amBootMs; G.amBootMs=0; const j=JSON.stringify(G); G.amBootMs=k; log('  end state: '+j.length+' chars · sha '+require('crypto').createHash('sha1').update(j).digest('hex').slice(0,12)+' · without clubHist sha '+require('crypto').createHash('sha1').update(JSON.stringify(G,(k,v)=>k==='clubHist'||k==='amBootMs'?undefined:v)).digest('hex').slice(0,12)+' · next R '+R()); } return; }
