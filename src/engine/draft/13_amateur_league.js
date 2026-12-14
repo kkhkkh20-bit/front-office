@@ -406,6 +406,7 @@ function amMat(e){ const ageS=e.c?22:18; const p=newPlayer({age:ageS,base:clamp(
   }
   if(e.obsBy)p.obsBy=JSON.parse(JSON.stringify(e.obsBy));if(e.obsView)p.obsView=JSON.parse(JSON.stringify(e.obsView));
   delete G.players[p.id]; apDirty(); p.id=e.id; G.players[p.id]=p; apDirty(); p.th=e.t; p.bt=e.b; p.velo=e.v; p.inj=e.inj;
+  if(e.race)p.race=e.race;
   if(!WORLD_BUILD&&!HSD_REPLAY){ if(e.hsWork)p.hsWork=1; if(e.hsChange)p.hsChange=e.hsChange; }
   for(const k in e.r)p.r[k]=clamp(e.r[k],20,80); roundR(p); p.pot=clamp(Math.max(ovr(p),e.pot),20,80); p.prospect=true; p.school=e.s; p.area=e.a; p.region=(areaDef(e.a)||{}).reg||p.region; p.ht=e.ht; p.wt=e.wt;
   if(R()<AM_SL_P)p.amSl=R()<.5?'inj':'form'; /* 졸업 학년 부진(가벼운 부상·컨디션): 그해 아마 경기에서만 조금 못 하고, 능력·잠재력은 그대로. 어느 구단도 직접 보지 못한다 */

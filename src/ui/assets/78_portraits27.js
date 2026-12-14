@@ -181,7 +181,7 @@ function paintSchoolPortrait(im,cs,photo){
     d[j+k]=d[j+k]*(1-hat)+dyed*hat;
    }
   }
-  if(cloth>0){
+  if(cloth>0&&!photo.uniform){
    const shade=Math.pow(light/222,1.3);
    const strength=cloth*.94;
    for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-strength)+clamp(shirtRGB[k]*shade,0,255)*strength;

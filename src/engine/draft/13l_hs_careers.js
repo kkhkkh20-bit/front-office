@@ -78,7 +78,7 @@ function hs4Entry(p){
 /* review8 12-12: a high-school senior who enters college keeps his real high-school game rows (hsY, apart from the college rows in y) and every
    club's scouting record (amObs, obsBy, obsView, obsD, obsDT, obsDTid: the fields amMat reads back), so the returnee card shows both and the
    college observations keep adding to what the clubs saw in high school. Deep copies (the high-school player object is removed after the draft). */
-const HS4_KEEP=['amObs','obsBy','obsView','obsD','obsDT','obsDTid'];
+const HS4_KEEP=['amObs','obsBy','obsView','obsD','obsDT','obsDTid','race'];
 function hs4Keep(p){ const o={}; const cp=v=>v==null||typeof v!=='object'?v:JSON.parse(JSON.stringify(v));
   if(Array.isArray(p.amY)&&p.amY.length)o.hsY=cp(p.amY); for(const k of HS4_KEEP)if(p[k]!=null)o[k]=cp(p[k]); return o; }
 function hs4Filler(f,n,a){
@@ -132,6 +132,9 @@ function hs4Finish(d,tryout){
     }
     if(plan.varsity)slots.set(school.n,slots.get(school.n)-1);
     const id=typeof e.id==='number'?e.id:H.next++;
+    // A reserve may have been photographed before receiving a permanent ID.
+    const source=G.players[e.id]?.amDep??e.id;
+    if(source!==id&&G.schoolFaces?.[source]!=null)G.schoolFaces[id]=G.schoolFaces[source];
     const entry={...e,id,s:school.n,a:school.area,c:1,gy:y+HS4_COL_YEARS,hs4School:e.s,hs4Grad:y,r:{...e.r},y:[],gp:[],spl:1};
     if(plan.varsity)U[id]=entry;
     else (H.campus||(H.campus={}))[id]=entry;

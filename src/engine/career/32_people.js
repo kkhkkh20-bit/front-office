@@ -37,18 +37,23 @@ function suitSwap(svg,jk,tie,female){ const L=svg.split('\n'); let i=L.findIndex
 function faceBust(src){ if(src&&typeof F6B!=='undefined'&&F6B.has(src)){ const u=face6Bust(F6B.get(src)); if(u)return u; } /* 실사 얼굴: 큰 자리는 가슴까지 */ return src&&src.replace('-30%2070%20460%20460','-65%2075%20530%20530'); }
 /* 사용자가 직접 넣은 사진(G.cimg): 선수는 p:id, 인물(감독·코치·단장·구단주·직원)은 P:역할:pid */
 function cimgKey(o){ if(!o||o==='sec')return null; return o.persona?'P:'+o.persona+':'+o.pid:o.id!=null?'p:'+o.id:null; }
-function faceSVG(o){ { const k=cimgKey(o); const id=o?.pid??o?.id, image=k&&patchImage(k)||id!=null&&patchImage(patchPhotoPath(id)); if(image)return image; if(k&&G?.cimg?.[k])return G.cimg[k]; const face=o?.patchFace??G?.patchEdits?.staff?.[id]?.values?.face; if(face!=null&&typeof face8Src==='function'){const tpl=face8Src(face);if(tpl)return tpl;} }
+function faceSVG(o){ { const k=cimgKey(o); const id=o?.pid??o?.id, image=k&&patchImage(k)||id!=null&&patchImage(patchPhotoPath(id)); if(image)return image; if(k&&G?.cimg?.[k])return G.cimg[k]; const face=o?.patchFace??G?.patchEdits?.staff?.[id]?.values?.face; if(face!=null&&o.persona!=='coach'&&o.persona!=='mgr'&&typeof face8Src==='function'){const tpl=face8Src(face);if(tpl)return tpl;} }
+  if(o?.portraitRecord&&typeof portraitOverseas==='function'){ const ph=portraitOverseas(o.portraitRecord,false); if(ph)return ph; }
   if(typeof face6Src==='function'&&o&&o.id!=null&&!o.persona){ const ph=face6Src(o); if(ph)return ph; }
   // Prefer the uniform-aware portrait. The amateur pool also covers cards without a school kit.
   if(o&&o.id!=null&&!o.persona&&!o.foreign&&(o.am||o.prospect)&&typeof AM_FACES!=='undefined'&&AM_FACES.length&&typeof G!=='undefined'&&!G?.f6off)
     return AM_FACES[rngHash('amface',o.amDep||o.id)%AM_FACES.length];
   if(typeof face7Src==='function'&&o&&o.persona){ const ph=face7Src(o); if(ph)return ph; } /* 감독·코치·단장·구단주·직원: v7 실사 얼굴 시범 */ /* 우리 구단 선수: v6b 실사 얼굴 시범(77_assets_ui.js) */
-  const key=faceKey(o); if(FACEC.has(key))return FACEC.get(key);
+  if((o.persona==='mgr'||o.persona==='coach')&&typeof portraitDrawnCoach==='function')o=portraitDrawnCoach(o);
+  const kit=typeof portraitDrawnKit==='function'?portraitDrawnKit(o):null;
+  const crest=kit&&typeof kitDrawnCrest==='function'&&kitDrawnCrest(kit);
+  const race=typeof cRaceKey==='function'&&cRaceKey(o.race)||(o.persona?'asian':raceOf(o));
+  const key=faceKey(o)+':'+race+(kit?kitVersion(kit):'')+(crest?':crest':''); if(FACEC.has(key))return FACEC.get(key);
   let out='';
   try{ if(typeof window!=='undefined'&&window.FJS){
     const orig=Math.random; let f;
-    const seed=o==='sec'?'sec':o.persona?(G&&G.obFace&&G.obFace[o.pid]!=null?G.obFace[o.pid]:'P'+o.pid):o.id; Math.random=seededRand('face'+seed);
-    try{ f=window.FJS.generate(undefined,{race:o.persona?'asian':raceOf(o),gender:o==='sec'||o.female?'female':'male'}); } finally{ Math.random=orig; }
+    const seed=o==='sec'?'sec':o.persona?(o.portraitSeed??G?.obFace?.[o.pid]??'P'+o.pid):o.id; Math.random=seededRand('face'+seed);
+    try{ f=window.FJS.generate(undefined,{race,gender:o==='sec'||o.female?'female':'male'}); } finally{ Math.random=orig; }
     faceTone(f,seededRand('tone'+seed)); let suit=null;
     if(o.persona){ const t=o.team!=null&&G.teams[o.team]?G.teams[o.team]:null; const rr=seededRand('pz'+o.pid); const tp=t?tpal(t):null; const dk=t?tp[2]:'#26313c', mid=t?tp[0]:'#4b5b6c';
       if(o.persona==='mgr'||o.persona==='coach'){ f.teamColors=[mid,mid,tp&&tp[1]!=='#ffffff'?tp[1]:'#f2f4f6']; f.jersey={id:t?['baseball','baseball2','baseball3','baseball4'][t.id%4]:'baseball'}; f.accessories={id:'hat'}; }
@@ -74,7 +79,7 @@ function faceSVG(o){ { const k=cimgKey(o); const id=o?.pid??o?.id, image=k&&patc
       f.teamColors=t?[tpal(t)[0],tpal(t)[0],tpal(t)[1]==='#ffffff'?'#f2f4f6':tpal(t)[1]]:o.schoolHue!=null?[hslHex(o.schoolHue,42,36),'#f2f4f6',hslHex(o.schoolHue,40,20)]:['#6b7785','#3a4652','#e3e9ee'];
       f.jersey={id:t?['baseball','baseball2','baseball3','baseball4'][t.id%4]:'baseball'};
       f.accessories={id:'hat'}; f.glasses={id:u01('gl',o.id)>.94?'glasses2-black':'none'};
-      if(raceOf(o)==='asian'&&u01('fh',o.id)>.12)f.facialHair={id:'none'};
+      if(race==='asian'&&u01('fh',o.id)>.12)f.facialHair={id:'none'};
       { const bf=typeof bodyFat==='function'?bodyFat(o):null; f.fatness=bf!=null?bf:(f.fatness||.3)*.45; } /* lean players get lean faces, heavy players round faces (BMI, 22e_body) */
       const mm=moodMouth(o.mor??60); if(mm)f.mouth={id:mm,flip:false};
       /* 나이에 따라 얼굴이 변한다: 해가 갈수록 눈가·이마 주름이 생긴다 */
@@ -86,7 +91,16 @@ function faceSVG(o){ { const k=cimgKey(o); const id=o?.pid??o?.id, image=k&&patc
       else if(ab===2){ f.eyeLine={id:['line1','line2'][Math.floor(ra()*2)]}; f.smileLine={id:'line1',size:1}; f.miscLine={id:ra()<.35?'forehead1':'none'}; }
       else { f.eyeLine={id:['line3','line4','line5','line6'][Math.floor(ra()*4)]}; f.smileLine={id:['line2','line3','line4'][Math.floor(ra()*3)],size:1}; f.miscLine={id:['forehead2','forehead3','forehead4','chin1'][Math.floor(ra()*4)]}; f.fatness=Math.min(1,(f.fatness||.2)+.08); }
     }
+    if(kit&&!suit){
+      // The drawing library uses the secondary colour for the hat. Its
+      // fourth jersey also uses that colour for the body, so keep the
+      // independent shirt and cap channels of the first three designs.
+      const base=o.persona?kitJacket(kit):kitAway(kit.key)?kit.away:kit.home;
+      f.teamColors=[base,kit.cap,kit.accent];
+      f.jersey={id:['baseball2','baseball','baseball3','baseball2','baseball','baseball','baseball3','baseball2'][kit.pattern]};
+    }
     let svg=window.FJS.faceToSvgString(f); if(suit)svg=suitSwap(svg,suit[0],suit[1],o==='sec'||!!o.female);
+    if(crest&&!suit)svg=svg.replace('</svg>',crest+'</svg>');
     out='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   } }catch(err){ out=''; }
   FACEC.set(key,out); return out;

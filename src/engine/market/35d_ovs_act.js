@@ -46,6 +46,7 @@ function ovqRosterQuote(e){const L=e.L||[],last=L.slice(-1)[0],prev=L.slice(-2,-
 /* Public-record fields of an expanded roster person (shared by the real inquiry and the read-only full profile view). Pure: copies only. */
 function ovqRosterFill(p,e){
   p.foreign=ovqRosterKind(e);
+  if(e.race)p.race=e.race;
   p.th=e.th||p.th;p.bt=e.bt||p.bt;p.adapt=50;p.sx=e.sx||0;p.mlbG=e.m||0;
   if(e.ij&&e.ij.y>=G.year-1){p.flaw='inj';p.inj=Math.max(p.inj||0,.3);}
   const L=JSON.parse(JSON.stringify(e.L||[])),last=L.slice(-1)[0],prev=L.slice(-2,-1)[0];
@@ -83,7 +84,7 @@ function ovqReask(tid,id){const why=ovqReaskWhy(tid,id);if(why)return {why};cons
    person as a later inquiry; never put in G.players, never saved, no main R() and no G.nextId use. Cached per world/day/record
    state outside G (a later read in the same day reuses it; day/year/club/record changes rebuild it). */
 let _ovView=null;
-function ovViewKey(e){return [e.i,G.year,G.day,e.lg??e.l??'',e.c??'',e.a,(e.L||[]).length,JSON.stringify(e.r||{})].join('|');}
+function ovViewKey(e){return [e.i,e.race||'',G.year,G.day,e.lg??e.l??'',e.c??'',e.a,(e.L||[]).length,JSON.stringify(e.r||{})].join('|');}
 function ovViewPlayer(kind,e){
   if(!G||!e||!e.r)return null;if(!_ovView||_ovView.g!==G)_ovView={g:G,m:new Map()};
   const M=_ovView.m,k=kind+':'+ovViewKey(e);if(M.has(k))return M.get(k);
@@ -91,6 +92,7 @@ function ovViewPlayer(kind,e){
   if(kind==='wps'){p=wpsExpand(e);if(p)ovqRosterFill(p,e);}
   else if(kind==='pool'){const n0=G.nextId,keep=G.players[n0];
     try{p=withRng(rngHash('ovpX',e.i),()=>{const q=newPlayer({age:e.a,isP:!!e.P,base:50,pos:e.ps,foreign:e.k?'아시아':'용병',nat:e.na||null,name:e.n});if(G.players[q.id]===q)delete G.players[q.id]; apDirty();
+      if(e.race)q.race=e.race;
       q.id=e.i;q.r=Object.assign({},e.r);q.th=e.th||q.th;q.bt=e.bt||q.bt;if(e.ro)q.role=e.ro;if(e.v!=null)q.velo=e.v;if(e.in!=null)q.inj=e.in;if(e.ap)q.addP=e.ap.slice();q.team=null;q.orig=e.o;q.adapt=e.ad??50;q.sx=e.sx||0;q.mlbG=e.m||0;return q;});}
     finally{G.nextId=n0;if(keep)G.players[n0]=keep; apDirty();}}
   if(M.size>=40)M.clear();M.set(k,p);return p;

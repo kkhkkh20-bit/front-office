@@ -10,13 +10,21 @@ const COSM_PG=40, COSM_FACE_N=36;
 /* 그 선수가 고를 수 있는 템플릿 사진 묶음: {k:'6'|'17'|'21', tid, L:[번호]} 또는 null */
 function cosmFace(p){ if(!p||p.persona||p.id==null||!G||G.f6off||!G.players[p.id]||typeof FACE6==='undefined'||typeof face6Pool!=='function')return null;
   if(p.team!=null){ if(!FACE6.sheet||typeof f6T!=='function'||f6T(p.team)==null)return null; const res=new Set(); for(const k in G.f6s||{}){ const [t,i]=k.split(':'); if(G.f6s[k]&&t===String(p.team))res.add(+i); } /* 선수 출신 지도자가 쓰는 얼굴은 뺀다 */
-    return {k:'6',tid:f6T(p.team),L:face6Pool(p).filter(i=>!res.has(i))}; }
+    const L=new Set(face6Pool(p)),race=p.race&&cRaceKey(p.race);
+    if(race)for(const i of portraitPresetPool(race))L.add(i);
+    const picked=G.f6u?.[p.id]?G.f6?.[p.id]:null;
+    if(picked!=null&&FACE6.ids[picked])L.add(picked);
+    return {k:'6',tid:f6T(p.team),L:[...L].filter(i=>!res.has(i))}; }
   if(p.foreign){ if(typeof FACE17==='undefined'||!FACE17.ids)return null; const q=p.foreign==='아시아'?1:0; return {k:'17',L:FACE17.ids.map((x,i)=>i).filter(i=>FACE17.ids[i].q===q)}; }
   if(typeof FACE21!=='undefined'&&FACE21.ids&&FACE21.ids.length&&typeof amFaceOn==='function'&&amFaceOn(p))return {k:'21',L:FACE21.ids.map((x,i)=>i)};
   return null; }
 const cosmIds=F=>F.k==='6'?FACE6.ids:F.k==='17'?FACE17.ids:FACE21.ids;
 /* 지금 쓰는 얼굴 번호(그 묶음 기준). 아마추어 시절 사진·소속 없을 때 사진을 이어 쓰는 중이면 null */
 function cosmFaceCur(p){ const F=cosmFace(p); if(!F)return null; try{
+  const n=typeof portraitPresetSlot==='function'?portraitPresetSlot(p):null;
+  if(n!=null)return F.k==='6'&&F.L.includes(n)?n:null;
+  if(F.k==='6'&&G.f6u?.[p.id]&&G.f6?.[p.id]!=null)return G.f6[p.id];
+  if(G.schoolFaces?.[p.amDep||p.id]!=null&&(F.k==='6'||F.k==='21'&&!portraitPicked(p)))return null;
   if(F.k==='6'){ if(typeof FACE21!=='undefined'&&G.fam&&G.fam[p.id])return null; if(p.foreign&&G.f17&&G.f17[p.id]!=null)return null; return face6Idx(p); }
   if(F.k==='17')return face17Idx(p); const a=amIdx(p); return a?a.c:null; }catch(e){ return null; } }
 function cosmFaceErr(p,n){ const F=cosmFace(p); if(!F)return '이 선수는 고를 수 있는 템플릿 사진이 없습니다(직접 사진은 넣을 수 있음).'; n=+n; if(!Number.isInteger(n)||!F.L.includes(n))return `얼굴 번호 ${n}은(는) 이 선수에게 쓸 수 없습니다(이 선수 묶음 ${F.L.length}장: ${F.L[0]}~${F.L[F.L.length-1]} 중).`; return ''; }
@@ -24,14 +32,17 @@ function cosmFaceErr(p,n){ const F=cosmFace(p); if(!F)return '이 선수는 고�
 function cosmSetFace(p,n){ const F=cosmFace(p); if(!F||cosmFaceErr(p,n))return false; n=+n;
   if(F.k==='6'){ G.f6=G.f6||{}; G.f6r=G.f6r||{}; const t=p.team, k=t+':'+n, prev=G.f6r[k]; if(prev!=null&&prev!==p.id)delete G.f6[prev]; /* 같은 구단에서 이 얼굴을 쓰던 선수는 다른 얼굴을 받는다 */
     const cur=G.f6[p.id]; if(cur!=null&&G.f6r[t+':'+cur]===p.id)delete G.f6r[t+':'+cur]; G.f6[p.id]=n; G.f6r[k]=p.id; (G.f6u=G.f6u||{})[p.id]=1; /* user-picked template wins over the school/amateur photo paths (cafe 12-02) */ if(G.f6cd)delete G.f6cd[k]; /* 사용자가 고르면 쉬는 중인 얼굴도 쓴다(배정과 같이 그 칸의 쉬는 기록을 지움). 밀려난 선수는 face6Idx가 쉬는 기간 규칙대로 새 얼굴을 고른다 */ if(G.fam)delete G.fam[p.id]; if(G.f17)delete G.f17[p.id]; }
-  else if(F.k==='17')(G.f17=G.f17||{})[p.id]=n;
+  else if(F.k==='17'){
+    (G.f17=G.f17||{})[p.id]=n;
+    if(G.f6u)delete G.f6u[p.id];
+  }
   else (G.fam=G.fam||{})[p.id]={k:'21',c:n};
   patchRecord('players',patchPlayerKey(p),{face:n}); patchImageSet('p:'+p.id,null);
   if(G.cimg)delete G.cimg['p:'+p.id]; if(G.cimgO)delete G.cimgO['p:'+p.id];
   return true; }
 const COSM_F={cur:cosmFaceCur,err:cosmFaceErr,set:cosmSetFace};
 /* 템플릿 사진 작은 그림(번호로). 못 그리면 null(번호만 보인다) */
-function cosmThumb(F,n,p){ if(typeof faceCut!=='function')return null; try{ if(F.k==='6')return faceCut({s:'p',t:F.tid,c:n}); if(F.k==='17')return faceCut({s:'f17',c:n}); const vk=p&&typeof amVar==='function'?amVar(p):null; return vk?faceCut({s:'am',t:vk,c:n}):null; }catch(e){ return null; } } /* 얼굴 주소 → 77_assets_ui.js faceCut(같은 자르기·캐시) */
+function cosmThumb(F,n,p){ if(typeof faceCut!=='function')return null; try{ if(F.k==='6')return face6At(F.tid,n); if(F.k==='17')return faceCut({s:'f17',c:n,t:p?portraitAffiliation(p):null}); return p?faceCut(portraitAmAddress(p,n,portraitAffiliation(p))):null; }catch(e){ return null; } } /* 얼굴 주소 → 77_assets_ui.js faceCut(같은 자르기·캐시) */
 function cosmOwn(p){ return !!(G.cimg?.['p:'+p.id]||patchImage('p:'+p.id)); }
 /* 얼굴 고르기 칸(선수 화면 고치기 상자·사진 바꾸기 창·일괄 창 공용) */
 /* cafe 12-10: who else already shows template face n (same club sheet for '6'; foreign/amateur picks by id). Read-only */
@@ -49,10 +60,11 @@ function cosmFacePick(p,o){ o=o||{}; const F=cosmFace(p), own=cosmOwn(p), k='p:'
   const up=o.noUp?'':`<div class="row cosm-up"><button type="button" class="btn small" data-a="phMenu" data-v="${k}">직접 사진 넣기</button>${own?`<button type="button" class="btn small" data-a="cimgDel" data-v="${k}">직접 넣은 사진 지우기</button>`:''}</div>`;
   if(!F)return `<div class="cosm-face"><p class="small muted">${p.team==null&&!p.prospect&&!p.foreign?'소속 구단이 없는 국내 선수는 템플릿 사진이 없습니다.':'이 선수가 고를 수 있는 템플릿 사진이 아직 없습니다.'}${own?' 지금은 직접 넣은 사진을 씁니다.':''}</p>${up}</div>`;
   const ids=cosmIds(F), cur=cosmFaceCur(p), age=p.age||25, more=(UI.cosmMore||{})[p.id]||COSM_FACE_N;
-  const L=F.L.slice().sort((a,b)=>(a===cur?-1:b===cur?1:0)||Math.abs((ids[a].a||age)-age)-Math.abs((ids[b].a||age)-age)||a-b), show=L.slice(0,more);
+  const preset=F.k==='6'&&cRaceKey(p.race),preferred=i=>preset&&portraitPreset(i)===preset?1:0;
+  const L=F.L.slice().sort((a,b)=>(a===cur?-1:b===cur?1:0)||preferred(b)-preferred(a)||Math.abs((ids[a].a||age)-age)-Math.abs((ids[b].a||age)-age)||a-b), show=L.slice(0,more);
   const U=cosmFaceUsers(F,p), sel=UI.cosmSel&&UI.cosmSel.id===p.id&&F.L.includes(UI.cosmSel.n)&&UI.cosmSel.n!==cur?UI.cosmSel.n:null;
   const tiles=show.map(i=>{ const src=cosmThumb(F,i,p), q=U[i]; return `<button type="button" class="pe-face${i===cur?' on':''}${i===sel?' sel':''}${q?' used':''}" data-a="cosmFaceSel" data-v="${p.id}:${i}" title="얼굴 ${i}번 · 사진 나이 ${ids[i].a??'-'}세${q?` · 사용 중: ${esc(cosmWho(q))}`:''}" aria-label="얼굴 ${i}번${q?` · ${esc(cosmWho(q))} 사용 중`:''}"${i===cur||i===sel?' aria-pressed="true"':''}>${src&&src!==F6WAIT?`<img src="${src}" alt="" loading="lazy">`:`<span class="av ini">${i}</span>`}${q?'<em class="pe-used">사용 중</em>':''}<i>${i}</i></button>`; }).join('');
-  return `<div class="cosm-face"><p class="small"><b>얼굴 템플릿</b> <span class="muted">${L.length}장 · 나이 가까운 순 · 지금 ${cur!=null?cur+'번':'아마추어·이전 사진'}${own?' · <b>직접 넣은 사진 사용 중</b>(템플릿을 고르면 지웁니다)':''}</span></p>${sel!=null?cosmFacePrev(p,F,cur,sel,U):''}<div class="pe-faces">${tiles}</div>${L.length>show.length?`<button type="button" class="btn small" data-a="cosmMore" data-v="${p.id}">사진 더 보기 (${L.length-show.length}장 남음)</button>`:''}${up}${F.k==='6'?'<p class="small muted">같은 구단에서 그 얼굴을 쓰던 선수는 다른 얼굴로 바뀝니다.</p>':''}</div>`; }
+  return `<div class="cosm-face"><p class="small"><b>얼굴 템플릿</b> <span class="muted">${L.length}장 · ${preset?'기본 외형과 가까운 순':'나이 가까운 순'} · 지금 ${cur!=null?cur+'번':portraitPresetSlot(p)!=null?'인종 설정에 맞춘 기본 사진':G.schoolFaces?.[p.amDep||p.id]!=null?'고교 사진':'아마추어·이전 사진'}${own?' · <b>직접 넣은 사진 사용 중</b>(템플릿을 고르면 지웁니다)':''}</span></p>${sel!=null?cosmFacePrev(p,F,cur,sel,U):''}<div class="pe-faces">${tiles}</div>${L.length>show.length?`<button type="button" class="btn small" data-a="cosmMore" data-v="${p.id}">사진 더 보기 (${L.length-show.length}장 남음)</button>`:''}${up}${F.k==='6'?'<p class="small muted">같은 구단에서 그 얼굴을 쓰던 선수는 다른 얼굴로 바뀝니다.</p>':''}</div>`; }
 /* 선수 화면의 고치기 상자: 이름·등번호·얼굴(능력·나이·계약은 바꾸지 않음) */
 /* 고치기 상자 입력 중인 값(저장 전): 얼굴 고르기·오류 표시 등으로 다시 그려도 입력이 남게(외부 검수 11-17). 상자의 모든 입력칸(id)을 그대로 옮긴다 */
 let _peGame,_peSlot,_peScope=0;
@@ -164,8 +176,9 @@ function pEditMore(p,D){ const b=bdOf(p), hw=cosmHomeWhy(p), ar=D['pe-ar']??area
   const home=hw?(p.foreign?'':`<p class="small muted">${esc(hw)}</p>`):`<label>고향<select id="pe-ar">${ar===''?'<option value="" selected>고르기</option>':''}${AREA.map(a=>`<option value="${esc(a.k)}"${a.k===ar?' selected':''}>${esc(a.k)}</option>`).join('')}</select></label><label>출신 학교<input id="pe-sc" maxlength="14" value="${esc(sc)}" autocomplete="off"></label>`;
   const bo=G.players[p.id]?bodyOf(p):null, body=!bo?'':`<label>키·몸무게<span class="pe-bd"><input id="pe-ht" inputmode="numeric" maxlength="3" value="${esc(D['pe-ht']??String(bo.ht))}" aria-label="키" autocomplete="off">cm <input id="pe-wt" inputmode="numeric" maxlength="3" value="${esc(D['pe-wt']??String(bo.wt))}" aria-label="몸무게" autocomplete="off">kg</span></label>`;
   const preset=cRaceKey(D['pe-race']??p.race);
-  const race=!bo?'':`<label>인종 (경기 외형)<select id="pe-race">
+  const race=!bo?'':`<label>인종 (기본 얼굴·경기 외형)<select id="pe-race">
     <option value="">기본 · ${CAST_RACES[cBaseRace(p)]}</option>
     ${Object.entries(CAST_RACES).map(([v,name])=>`<option value="${v}"${preset===v?' selected':''}>${name}</option>`).join('')}
   </select></label>`;
-  return bd+body+race+home; }
+  const hint=race&&(cosmOwn(p)||portraitPicked(p))?'<p class="small muted">직접 넣거나 선택한 사진이 우선입니다. 인종 설정은 경기 외형에 적용됩니다.</p>':'';
+  return bd+body+race+home+hint; }

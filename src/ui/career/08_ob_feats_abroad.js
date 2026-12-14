@@ -7,7 +7,16 @@ function obRetNoText(o){ const L=[],seen=new Set(),add=(tid,no)=>{ if(tid==null|
   return L.length?L.join(' / '):o.retNo&&o.no!=null?`${o.no}번 영구결번`:''; }
 function obTag(id){ const o=obOf(id); if(!o)return ''; const rn=obRetNoText(o), k=rn?` · ${esc(rn)}`:o.hof?' · 명예의 전당':(o.fame||0)>=70?' · 레전드':''; /* 레전드 출신을 이름만으로 알아보기 어렵다(카페 11-09c) */ return obMine(o)?` <span class="pill good">우리 구단 출신${k}</span>`:` <span class="pill">${esc(tshort(o.team))} 출신${k}</span>`; }
 function obAv(ob,w,big){ return avImg(obAvO(ob,w),big); }
-function obAvO(ob,w){ const per=w.k==='mgr'?'mgr':w.k==='coach'?'coach':w.k==='gm'?'gm':w.k==='scout'||w.k==='front'?'staff':ob.path==='media'?'agent':'staff'; const pid='obv'+ob.id+per; G.obFace=G.obFace||{}; G.obFace[pid]=ob.fid;
+function obAvO(ob,w){
+  if(w.k==='hs'){
+    const entry=Object.entries(G.schools||{}).find(([,s])=>s.coach?.ob===ob.id);
+    if(entry)return schCoachAvO(entry[0],entry[1].coach);
+  }
+  if(w.k==='abroad'){
+    const f=G.fob?.find(x=>x.o===ob.id),j=f?.j;
+    if(j&&['mgr','bc','pc'].includes(j.r))return portraitForeignStaff(j.lg,j.c,j.r,{n:f.n,a:f.a,sy:j.y},f);
+  }
+  const per=w.k==='mgr'?'mgr':w.k==='coach'?'coach':w.k==='gm'?'gm':w.k==='scout'||w.k==='front'?'staff':ob.path==='media'?'agent':'staff'; const pid='obv'+ob.id+per; G.obFace=G.obFace||{}; G.obFace[pid]=ob.fid;
   return {persona:per,pid,team:w.tid??null,age:ob.age,name:ob.name}; }
 function obFrontWhy(o,w=obWhere(o)){
   if(G.unemp||!obMine(o))return '소속 구단 변경';
