@@ -5,7 +5,7 @@ const ADV_SPEED=['기본','빠른 진행','화면 우선'];
 const ADV_SPEED_HINT=[
   '하루씩 일정을 보여 줍니다. 진행 속도를 바꿔도 멈춤 조건은 그대로 적용합니다.',
   '날짜 사이의 대기 시간을 줄이고 경기 결과를 간단히 보여 줍니다.',
-  '지원 기기에서는 7일 이상 진행할 때 경기를 따로 계산합니다. 저장 파일이 크면 더 오래 걸릴 수 있습니다.'
+  '지원 기기에서는 7일 이상 진행할 때 경기를 따로 계산합니다. 저장 파일이 크면 시간과 메모리가 더 들 수 있습니다.'
 ];
 let advSpeedPref;
 function advSpeed(){
@@ -33,18 +33,33 @@ function advSpeedSet(v){
   for(const p of document.querySelectorAll('.adv-speed p'))p.textContent=ADV_SPEED_HINT[advSpeedPref];
 }
 
+function advPhaseLabel(phase=period()){
+  return G.unemp?'야인 · 명성 '+G.rep:PERIOD[phase];
+}
+function advTopDate(day,label){
+  const date=document.querySelector('.fmtop .fm-date,.top .tbar .club>div>span');
+  if(!date)return null;
+  const o=dobj(day);
+  if(fmOn()){
+    const b=date.querySelector('b'), sub=date.querySelector('span');
+    if(b)b.textContent=WD[o.w]+' '+dmd(day);
+    if(sub)sub.textContent=o.y+' · '+label;
+  }else date.innerHTML='<b class="ap-date-label">'+dsh(day)+' '+WD[o.w]+'</b>';
+  return date;
+}
+
 // Send a small, display-only result after a completed day. Do not build the
 // full calendar and its event lists while the fast strip is on screen.
 function advDayView(){
-  const day=G.day, me=G.user;
-  if(G.live||G.castHold)return {day,rows:[],table:[]};
+  const day=G.day, me=G.user, phase=period(), label=advPhaseLabel(phase);
+  if(G.live||G.castHold)return {day,label,rows:[],table:[]};
   const rows=(G.games||[]).filter(g=>g.day===day&&(g.home===me||g.away===me))
     .map(g=>g.home===me?[g.away,g.hs,g.as]:[g.home,g.as,g.hs]);
   let table=[];
-  if(period()==='season'&&G.sea?.rec){
+  if(phase==='season'&&G.sea?.rec){
     try{ table=standingsNow().map(({tid,w,l,t})=>({tid,w,l,t})); }catch(e){}
   }
-  return {day,rows,table};
+  return {day,label,rows,table};
 }
 function advFastPaint(R){
   const view=R.view||(R.view=advDayView()), day=view.day;
@@ -75,15 +90,7 @@ function advFastPaint(R){
     meter.hidden=false;
   }
   el.querySelector('.ap-run span').textContent=(target>R.from?dmd(target)+'까지 · ':'')+(day-R.from)+'일 진행';
-  const date=document.querySelector('.fmtop .fm-date,.top .tbar .club>div>span');
-  if(date){
-    const o=dobj(day);
-    if(fmOn()){
-      const b=date.querySelector('b');
-      if(b)b.textContent=WD[o.w]+' '+dmd(day);
-      date.querySelector('.fm-dres')?.remove();
-    }else date.textContent=dsh(day)+' '+WD[o.w];
-  }
+  advTopDate(day,view.label)?.querySelector('.fm-dres')?.remove();
   if(view.rows.length&&day>R.from&&day!==R.lastResult){
     R.lastResult=day;
     R.results.unshift(...view.rows.map(([op,a,b])=>({day,op,a,b})));

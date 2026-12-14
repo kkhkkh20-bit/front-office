@@ -80,11 +80,12 @@ function advWorkerRuntime(){
       interval=d.interval;
       it=advPlanSteps(d.plan);
       last=performance.now();
-      // The first pending save already has a deadline on the page. Budget
-      // for returning a clone based on the time it took to receive one.
+      // An earlier navigation save already has a deadline on the page.
+      // Leave time for the last unsplittable day and the return clone. A
+      // large clone can otherwise queue a second save of the starting day.
       if(d.first!=null){
-        const now=Date.now();
-        last-=Math.min(interval*.6,Math.max(0,now-d.first)+Math.max(0,now-d.sent));
+        const now=Date.now(), reserve=Math.max(interval/4,2*(now-d.sent));
+        last-=Math.min(interval*.75,Math.max(0,now-d.first)+reserve);
       }
       step();
     }catch(e){ fail(e); }
@@ -96,7 +97,7 @@ function advWorkerRuntime(){
 // face assignments. Share their implementations without shipping the UI,
 // analytics or the image bundles to the worker.
 function advWorkerSource(engine){
-  const functions=[advWorkerRuntime,advWorkerRetries,advPlanSteps,advToSteps,advDayView,saveDayHooks,
+  const functions=[advWorkerRuntime,advWorkerRetries,advPlanSteps,advToSteps,advPhaseLabel,advDayView,saveDayHooks,
     f6Gone,guideY,guidePhase,guideOn,guideMailTick,guideMailList,
     draftFan,fbStreakCool,gameChar,gmTrend,streakOf,fanThreads];
   const helpers=Object.entries({tlOf,sn,wpsPos,guideAuto,guideEasy})

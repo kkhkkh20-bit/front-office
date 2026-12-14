@@ -182,6 +182,7 @@ async function check(browser,url,width){
   await page.evaluate(()=>{ _reset(1,'late'); window._held=null; _start(); });
   await page.waitForFunction(()=>_held&&document.querySelectorAll('#adv-progress .ap-game').length);
   await inspect('results');
+  if(!mobile)assert.match(await page.locator('.fmtop .fm-date span').innerText(),/정규시즌/);
   const late=await page.evaluate(async()=>{ A.advStop(); advRunPulse(_held,true); return _end(); });
   clean(late);
   same(late,await stopped(late.summary.days));
