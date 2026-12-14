@@ -10693,14 +10693,29 @@ T('[국내영입추가검수 골든] 기존 세 인수 AI 상한 판단과 계�
 
 T('[대조 해외1063 시즌골든] 정상 단일리그 시즌 기록·마감·은퇴추첨의 난수 953회와 실제 기록을 보존한다 [해외경력후속검수]',()=>{
   const main=typeof __rngState==='function'?__rngState():null,outer=FO_RNG;
-  /* 기존 골든의 실제 시작 세계를 고정한다. 공통 fresh의 창단/선임 진행이 리그 환경을 바꾸지 않게 한다. */
-  withRng(1063069,()=>{DEMO.on=false;_achMem=achMetaFix(null);_achChamp0={};newGame(6);});worldReset();G.day=KD(6,10);G.abroad=[];G.ovsInq=null;G.ovw=[];G.fwatch=[];G.fwNo=[];G.fmarket=[];G.ovp={v:1,L:[]};
-  const a=ov106Rec(-106003);let out;
-  withRng(1063003,()=>{const source=FO_RNG;let used=0;FO_RNG=()=>{used++;return source();};ovsPregen();ovsForeignYear(a,[]);out={lines:a.lines,lg:a.lg,ci:a.ci,end:a.end??null,next:R(),calls:used};});
-  /* owner 11-29 step 3: NPB 2군 offsets -1,6 -> -9,-6 (league ladder), and this fixture's season includes an NPB 2군 line: old 953 / 0.11386965145356953 / 2121897023 -> new 938 / 0.2752848688978702 / 1489564446 *//* 938/0.2752848688978702/1489564446 → 953/0.11386965145356953/847308830: revised overseas simulation and season line fields */ ok(out.calls===953,'정상 시즌 난수 호출 수 변경: '+out.calls);
-  ok(out.next===0.11386965145356953,'정상 시즌 다음 난수 변경: '+out.next);
-  ok(rngHash(JSON.stringify(out))===847308830,'정상 실제 시즌 기록·리그·구단·은퇴 결과 변경: '+rngHash(JSON.stringify(out)));
-  ok(FO_RNG===outer&&(main==null||__rngState()===main),'고정 난수 검사에서 외부 난수원/본게임 상태 변경');
+  /* 69fbc64a2 made simBat use detailed strikeout, BABIP and gap ratings.
+     Legacy → detailed on this same player: 953 → 948 draws and 847308830 → 627404689.
+     Keep both complete season lines, retirement outcomes and next draws pinned. */
+  const check=(detailed,calls,next,hash)=>{
+    /* 기존 골든의 실제 시작 세계를 고정한다. 공통 fresh의 창단/선임 진행이 리그 환경을 바꾸지 않게 한다. */
+    withRng(1063069,()=>{DEMO.on=false;_achMem=achMetaFix(null);_achChamp0={};newGame(6);});worldReset();G.day=KD(6,10);G.abroad=[];G.ovsInq=null;G.ovw=[];G.fwatch=[];G.fwNo=[];G.fmarket=[];G.ovp={v:1,L:[]};
+    const a=ov106Rec(-106003), off=RT2_OFF, label=detailed?'세부':'기존'; let out;
+    try{
+      if(!detailed)RT2_OFF=off+1;
+      withRng(1063003,()=>{
+        const source=FO_RNG; let used=0;
+        FO_RNG=()=>{used++;return source();};
+        ovsPregen(); ovsForeignYear(a,[]);
+        out={lines:a.lines,lg:a.lg,ci:a.ci,end:a.end??null,next:R(),calls:used};
+      });
+    }finally{ RT2_OFF=off; }
+    ok(out.calls===calls,label+' 정상 시즌 난수 호출 수 변경: '+out.calls);
+    ok(out.next===next,label+' 정상 시즌 다음 난수 변경: '+out.next);
+    ok(rngHash(JSON.stringify(out))===hash,label+' 정상 실제 시즌 기록·리그·구단·은퇴 결과 변경: '+rngHash(JSON.stringify(out)));
+    ok(FO_RNG===outer&&(main==null||__rngState()===main),label+' 고정 난수 검사에서 외부 난수원/본게임 상태 변경');
+  };
+  check(false,953,0.11386965145356953,847308830);
+  check(true,948,0.6487861573696136,627404689);
 });
 
 T('[검수 #1068 관측왕복] 날짜만 흐른 원본500은 pool 재등장·재복귀·JSON 뒤에도 원본과 현재 관측을 따로 보존한다 [해외경력후속검수]',()=>{ov106Fresh();const e=ov106Pool(-106820),p=ovsInquire(G.user,e.i).p;ok(p&&p.now.pa===203,'203입장관측준비');G.day+=81;const rng=__rngState();ok(ovpBack(p),'pool복귀');delete G.players[p.id];let back=G.ovp.L.find(x=>x.i===p.id);ok(back.cur.pa===500&&!back.obs,'정체된203을새관측으로추정');const before=ovpTopRows(G.year).find(x=>x.id===p.id).h.pa;G=JSON.parse(JSON.stringify(G));worldReset();back=G.ovp.L.find(x=>x.i===p.id);const q=withRng(106820,()=>ovpP(back));ok(q.now.pa===before&&q.ovpCur.pa===500,'재등장때원본/현재관측혼동');ok(ovpBack(q),'재복귀');delete G.players[q.id];ok(ovpTopRows(G.year).find(x=>x.id===p.id).h.pa===before,'왕복한번더비례축소');const raw=JSON.stringify(G);ovpTopRows(G.year);ovsSeasonRecordFix();const fixed=JSON.stringify(G);ovsSeasonRecordFix();ok(raw===fixed&&fixed===JSON.stringify(G)&&__rngState()===rng,'관측JSON/조회/보정이저장·난수변경');});
