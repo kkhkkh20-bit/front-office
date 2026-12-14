@@ -165,6 +165,7 @@ async function check(app,width){
   await hit('svDiscuss');await p.evaluate(layout);
   assert.ok((await p.locator('.mt-l.me').last().innerText()).includes(proof));
   assert.equal(await p.evaluate(()=>UI.meet.room.id),game.id);
+  await hit('meetDo','desk:mode:all');
   await room('stats');assert.match(await last(),new RegExp(game.y+'년'));
   await room('staff');assert.match(await last(),/백분위/);
   await room('doubt');await p.evaluate(layout);
@@ -238,7 +239,8 @@ async function check(app,width){
   console.log('PASS',width,'roles + sample/visibility rules, comparisons, manager branches, no save/RNG mutation, acceptance and refusal, manager change, scene resumption, layout');
   await p.close();
 }
-(async()=>{
+module.exports={layout};
+if(require.main===module)(async()=>{
   const app=await reviewBrowser(process.argv[2]||path.resolve(__dirname,'../index.html'),{site:!!process.env.SITE});
   try{for(const width of (process.env.WIDTHS||'1366,390').split(',').map(Number))await check(app,width);}
   finally{await app.close();}

@@ -19,7 +19,10 @@ function potEsts(p,rp){ try{ if(!p||!rp||p.prospect||p.fdPool||p.foreign||rp.ofp
     const mk=(k,fut,sd,cur,src,full,role)=>{ const R=potRangeI(fut,sd,cur); return R?{k,R,S:potRangeShow(R),src,full,role:role(R)}:null; };
     if(own){ const cur=Math.round(ovr(p)), cv=typeof coachPotView==='function'?coachPotView(p):null; /* 우리 선수: 매일 보는 코치진이 주, 감독이 보조 */
       if(cv){ const x=mk('co',cv.fut,cv.sd,cur,cv.coach.name+' '+cv.role,cv.coach.name+' '+cv.role+' · 평가 '+cv.q+' · 함께한 '+cv.n+'시즌',R=>potTierRange(R,cur)); if(x)L.push(x); }
-      const v=typeof mgrView==='function'?mgrView(p):null, m=G.mgr&&G.mgr[G.user]; if(v&&!v.mute&&m){ const x=mk('mg',v.fut,potSdShow(v.sd,p.age),cur,m.name+' 감독',m.name+' 감독 · 안목 '+dv(v.eye),R=>potTierRange(R,cur)); if(x)L.push(x); }
+      const watch=typeof mgrOffice!=='undefined'&&mgrOffice.report(p,G.user);
+      const v=watch?.read||(typeof mgrView==='function'?mgrView(p):null),m=G.mgr&&G.mgr[G.user];
+      if(v&&!v.mute&&m){ const title=m.name+' 감독'+(watch?' · 집중 관찰':'');
+        const x=mk('mg',v.fut,potSdShow(v.sd,watch?v.age:p.age),cur,title,title+' · 안목 '+dv(v.eye)+(watch?' · '+dmd(watch.d)+' 보고':''),R=>potTierRange(R,cur)); if(x)L.push(x); }
       if(rp.draftEstimate||!L.length){ const x=mk('sc',rp.ofp,rp.sd,rp.cur,rp.draftEstimate?'영입 전 스카우트 평가':(rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0]),String(rp.who||''),R=>potRoleRange(R,p)); if(x)L.push(x); } }
     else { const x=mk('sc',rp.ofp,rp.sd,rp.cur,rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0],String(rp.who||''),R=>potRoleRange(R,p)); if(x)L.push(x); }
     if(!L.length)return null; const mn=Math.min(...L.map(x=>x.S.e)), low=L.filter(x=>x.S.e===mn), best=L.length>1&&low.length===1?low[0]:null; let hint='';

@@ -261,6 +261,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
   if(a==='svPick'&&el.tagName==='SELECT'){ savantReport.pick(el.dataset.v,el.value); return; }
+  if(a==='deskPlayer'&&el.tagName==='SELECT'){ if(el.value&&UI.meet?.panel===el.dataset.v)A.meetDo('desk:'+el.dataset.v+':'+el.value); return; }
   if(a==='roomPlayer'&&el.tagName==='SELECT'){ if(el.value&&UI.meet?.room?.choose)A.meetDo('room:pick:'+el.value); return; }
   if(a==='tsel'||a==='mkt')A[a](el.dataset.v,el,e);
   if(a==='lfTeam'){UI.lf.team=el.value;render();}

@@ -1,0 +1,23 @@
+/* Keep both topic views inside the existing meeting frame and scrollports. */
+.meet-page .mt-name{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);
+  flex-wrap:wrap;white-space:normal;letter-spacing:normal
+}
+.meet-page .mt-view{display:inline-flex;min-width:0;gap:var(--space-1);padding:0;flex-wrap:wrap}
+.meet-page .mt-view button{font-size:var(--ui-caption);letter-spacing:normal;padding-inline:var(--space-2)}
+.meet-page .mt-room .mt-o:is([data-v^="desk:go:"],[data-v^="desk:drill:"]){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--space-1);align-content:center
+}
+.meet-page .mt-room .mt-o:is([data-v^="desk:go:"],[data-v^="desk:drill:"])>*{grid-column:1}
+.meet-page .mt-room .mt-o:is([data-v^="desk:go:"],[data-v^="desk:drill:"]):has(i)::after{
+  content:"";grid-column:2;grid-row:1 / span 2;align-self:center;box-sizing:border-box;
+  width:.52em;height:.52em;border:solid var(--muted);border-width:0 .12em .12em 0;transform:rotate(-45deg)
+}
+.meet-page .mt-room .mt-o:is([data-v^="desk:finish:"],[data-v="desk:owner"]){
+  box-shadow:inset 3px 0 var(--team-hi);background:var(--panel2)
+}
+@media(max-width:600px) and (min-height:501px){
+  .meet-page .mt-opts.mt-room{max-height:43%;overscroll-behavior:contain}
+  .meet-page .mt-room .mt-view button{min-height:var(--ui-ctl-h,32px)}
+  .meet-page .mt-room .mt-o[data-v="desk:recent"]{grid-column:1/-1}
+}

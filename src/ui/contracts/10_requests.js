@@ -15,9 +15,10 @@ function ownFundView(){ const t=team(G.user); if(t.indie||G.unemp)return ''; con
   if(S.k){ const W=OWN_WHY[S.k]; let pick='';
     if(S.k==='fa'||S.k==='frep'){ const L=S.k==='fa'?ownWhyFA():ownWhyBadF(); if(L.length){ if(!L.some(p=>p.id===S.pid))S.pid=L[0].id; pick=`<div class="small">${S.k==='fa'?'영입할 FA':'바꿀 외국인'}</div><div class="chips">${L.map(p=>chip('owPid',p.id,`${esc(p.name)} · ${money(S.k==='fa'?p.ask.annual:frepAmtOf(p))}`,S.pid===p.id)).join('')}</div>`; } else S.pid=null; }
     if(!(S.k==='fa'&&S.pid!=null)&&S.k!=='frep'){ const A=OWN_AMT[S.k]; if(!A.includes(S.amt))S.amt=A[0]; pick+=`<div class="small">금액</div><div class="chips">${A.map(a=>chip('owAmt',a,money(a),S.amt===a)).join('')}</div>`; }
-    const w=ownWhy(S.k,S.amt,S.pid); const F=w.f.filter(x=>x[0]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,4);
+    const w=ownWhy(S.k,S.amt,S.pid),help=mgrOffice.backing(G.user,w.pur); const F=w.f.filter(x=>x[0]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,4);
     body+=pick+`<div class="ow-box">${w.block?`<p class="small warn">${esc(w.block)}</p>`:`<p class="ow-odds"><b>가능성: ${ownChance(ownAskP(w.amt??0,w.pur||null,w))}</b><span class="small muted">${esc(W.d)}</span></p>
       ${F.length?`<ul class="small ow-f">${F.map(x=>`<li class="${x[0]>0?'good':'bad'}">${x[0]>0?'+':'−'} ${esc(x[1])}</li>`).join('')}</ul>`:''}
+      ${help?`<p class="small good"><b>${esc(G.mgr[G.user].name)} 감독 동의</b> · ${esc(managerMenu.supportText(help))}</p>`:''}
       <p class="small ow-my">내 말: "${esc(w.my)}"</p><button class="btn primary block" data-a="owGo"${left?'':' disabled'}>${left?`${esc(W.l)} 자금 ${money(w.amt)} 요청하기`:'지금은 요청할 수 없습니다'}</button>${limWhy(LIM_CNT.ownAsk())}`}</div>`; }
   const R0=S.res; if(R0)body+=`<div class="note ${R0.ok?'good':R0.said?'bad':''}" role="status">${R0.said?`${esc(B.own.name)} 회장: "${esc(R0.said)}"<br>`:''}${esc(R0.msg)}</div>`;
   return `<div class="ow-fund"><div class="eyebrow">자금 요청 ${limChip(LIM_CNT.ownAsk())}</div>${body}</div>`; }
@@ -57,9 +58,9 @@ function mgrBondView(){ const m=G.mgr[G.user]; if(!m||m.interim)return ''; mgrAt
     <p class="small"><b>최근 부담 큰 투수</b> ${hiI('최근 7일 60구 이상·연투·누적 부하 80% 이상인 투수를 보여 줍니다.')} ${u.heavy.length?u.heavy.map(x=>`<button class="lnk" data-a="player" data-v="${x.p.id}">${esc(x.p.name)}</button>(${posLabel(x.p)} · 최근 7일 ${x.w}구${x.c>=2?` · ${x.c}연투`:''} · 누적 부하 ${Math.round(x.a*100)}%)`).join(', '):'없음'}</p>
     <p class="small muted">휴식 관리가 낮은 감독은 주전을 끝까지 써서 전력이 안정적이지만 피로와 부상이 쌓입니다. 투수 혹사가 높은 감독은 선발을 길게 끌고 필승조를 연투시켜 접전에 강하지만 투수 부상이 늘어납니다. 지시는 관계와 감독 고집에 따라 거부될 수 있고, 그래도 안 되면 시즌 중에도 감독을 교체할 수 있습니다(감독대행 체제 후 새 감독 선임).</p>
     ${UI.dirMsg?`<div class="note">${esc(UI.dirMsg)}</div>`:''}`); }
-function mgrOpinion(p){ const v=mgrView(p); if(!v)return ''; const m=G.mgr[G.user]; if(v.mute)return `<div class="mop"><b>감독 의견</b><span class="small muted">${esc(m.name)} 감독이 말을 아낍니다(껄끄러운 사이).</span></div>`;
+function mgrOpinion(p){ const watch=mgrOffice.report(p,G.user),v=watch?.read||mgrView(p); if(!v)return ''; const m=G.mgr[G.user]; if(v.mute)return `<div class="mop"><b>감독 의견</b><span class="small muted">${esc(m.name)} 감독이 말을 아낍니다(껄끄러운 사이).</span></div>`;
   const pk=G.mpick&&G.mpick.y===G.year&&G.mpick.ids.includes(p.id);
-  return `<div class="mop"><b>감독 의견${pk?' · <span class="pill good">감독이 미는 선수</span>':''}</b><span>"${esc(v.line)}." 잠재력 예상 ${(()=>{ const c=Math.round(ovr(p)),M=potRangeI(v.fut,potSdShow(v.sd,p.age),c); /* 등급 말은 같은 범위의 양 끝에서(58_pot_tier) */ return M?`<b>${potTierRange(M,c)}</b> <span class="num">${potEstText(potRangeShow(M))}</span>`:`<b>${potTier(v.fut,c).s}</b>`; })()}</span><span class="small muted">${esc(m.name)} 감독 · 안목 ${dv(v.eye)} (오차 ±${dvSd(v.fut,potSdShow(v.sd,p.age))}점) ${hiI('스카우트 평가와 다르면 안목이 높은 쪽을 믿는 편이 낫습니다.')}</span></div>`; }
+  return `<div class="mop"><b>감독 의견${watch?' · '+dmd(watch.d)+' 집중 관찰':''}${pk?' · <span class="pill good">감독이 미는 선수</span>':''}</b><span>"${esc(v.line)}." 잠재력 예상 ${(()=>{ const c=Math.round(ovr(p)),M=potRangeI(v.fut,potSdShow(v.sd,p.age),c); /* 등급 말은 같은 범위의 양 끝에서(58_pot_tier) */ return M?`<b>${potTierRange(M,c)}</b> <span class="num">${potEstText(potRangeShow(M))}</span>`:`<b>${potTier(v.fut,c).s}</b>`; })()}</span><span class="small muted">${esc(m.name)} 감독 · 안목 ${dv(v.eye)} (오차 ±${dvSd(v.fut,potSdShow(v.sd,p.age))}점) ${hiI('스카우트 평가와 다르면 안목이 높은 쪽을 믿는 편이 낫습니다.')}</span></div>`; }
 function starPanel(){
   const T=teamStar(G.user),L=T.L,f=clamp((finYearEnd()-G.day)/365,0,1),bonus=smBonus(G.user),total=starIncome(G.user);
   const C=[...new Set([...L.map(x=>x.p),...playersOf(G.user).filter(smActive),...playersOf(G.user).map(p=>({p,s:starPower(p)})).filter(x=>x.s>=10).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.p)])].slice(0,6);
