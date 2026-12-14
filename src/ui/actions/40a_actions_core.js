@@ -61,6 +61,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   shuffleS(){ UI.shuffleS=!UI.shuffleS; if(UI.shuffleS)UI.weakS=false; render(); },
   weakS(v){ if(v==='1')UI.shuffleS=false; UI.weakS=v==='1'; render(); },
   sdiff(v){ UI.diff=v==='hard'||v==='soft'?v:'norm'; render(); },
+  spop(v){ UI.popTr=v==='dec'||v==='flat'?v:'grow'; render(); }, /* 12-11 population trend (new game) */
   seasy(v){ UI.easy=v==='1'; render(); }, sguide(v){ UI.guideNo=v==='0'; render(); }, /* 새 게임 진행 방식(첫 시즌 안내, 55_guide_bar.js) */
   softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; save(); toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
   /* owner 11-26: difficulty can only go up during a game (easy -> normal -> hard); lowering hard was removed. Two taps arm then apply (irreversible). */
