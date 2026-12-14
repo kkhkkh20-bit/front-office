@@ -230,7 +230,8 @@ async function fa({page:p,settle}){
       const checkBar=async()=>{
         const fit=await bar.evaluate(n=>{
           const b=e=>e.getBoundingClientRect();
-          const controls=[...n.querySelectorAll('select,.fbar-b,[data-a=faPhoneView]')].map(b);
+          // The closed filter sheet also owns form fields outside the toolbar.
+          const controls=[...n.querySelectorAll('.fbar-row select[data-list-action=faPos],.fbar-row .fbar-b,[data-a=faPhoneView]')].map(b);
           return controls.length===3&&controls.every(c=>c.width>=44&&c.left>=b(n).left-1&&c.right<=b(n).right+1&&
             Math.abs(c.top+c.height/2-b(n).top-b(n).height/2)<2);
         });

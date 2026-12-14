@@ -496,7 +496,7 @@
  #app .fa-phone-market .market-tools{margin:0!important;padding:var(--space-1)!important}
  @media(max-width:359px){
   #app .fa-phone-market .market-tools{column-gap:var(--space-1)!important}
-  #app .fa-phone-market .market-tools .fbar .fbar-b{min-width:var(--h-touch)}
+  #app .fa-phone-market .market-tools .fbar .fbar-b{min-width:var(--h-touch)!important}
   #app .fa-phone-market .market-tools :is(.fbar-b,[data-a=faPhoneView]){padding-inline:var(--space-1)!important}
  }
  #app .fa-phone-list .fa-terms .pst,#app .fa-phone-list .fa-terms .pst-fill{font-size:var(--fs-ctl)!important}
