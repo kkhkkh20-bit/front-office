@@ -74,27 +74,35 @@ function schoolPortraitSlotOK(slot,size){
 function schoolPortraitAssignments(rosters,size){
  const slots=G.schoolFaces||(G.schoolFaces={}),{excluded}=schoolPortraitConfig();
  // Revalidate saved slots even when the roster object survives a save reload.
- const totals=new Uint16Array(size),groups=[];
- for(const {lvl,B,P} of Object.values(rosters)){
+ const totals=new Uint16Array(size),groups=[],year=G.year||0;
+ const history=G.schoolPhotoYears??={};
+ const vary=typeof schoolPhotoVariants==='function'?schoolPhotoVariants(rosters,slots):null;
+ for(const [school,{lvl,B,P}] of Object.entries(rosters)){
   if(lvl!=='hs')continue;
+  const held=history[school]??={};
+  for(const slot of Object.keys(held))if(year-held[slot]>=4)delete held[slot];
   const ids=[...new Set([...B,...P].map(u=>schoolPortraitKey(u.src)))].sort();
   const used=new Uint16Array(size);
   for(const id of ids){
    const slot=slots[id];
-   if(schoolPortraitSlotOK(slot,size)){used[slot]++;totals[slot]++;}
+   if(schoolPortraitSlotOK(slot,size)){used[slot]++;totals[slot]++;held[slot]=year;}
   }
-  groups.push({ids,used});
+  groups.push({ids,used,held});
  }
- for(const {ids,used} of groups)for(const id of ids){
+ for(const {ids,used,held} of groups)for(const id of ids){
   if(schoolPortraitSlotOK(slots[id],size))continue;
   const start=rngHash('school-portrait-roster',id)%size;
-  let choice=null;
+  let choice=null,best=Infinity;
   for(let step=0;step<size;step++){
    const slot=(start+step)%size;
    if(excluded.has(slot))continue;
-   if(choice===null||used[slot]<used[choice]||(used[slot]===used[choice]&&totals[slot]<totals[choice]))choice=slot;
+   const rest=held[slot]==null?0:4+held[slot]-year;
+   const score=used[slot]*100000+rest*1000+totals[slot];
+   if(score<best){best=score;choice=slot;}
   }
   slots[id]=choice;
+  if(vary)vary(id,choice);
+  held[choice]=year;
   used[choice]++;
   totals[choice]++;
  }

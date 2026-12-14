@@ -8,6 +8,7 @@ function obRetNoText(o){ const L=[],seen=new Set(),add=(tid,no)=>{ if(tid==null|
 function obTag(id){ const o=obOf(id); if(!o)return ''; const rn=obRetNoText(o), k=rn?` · ${esc(rn)}`:o.hof?' · 명예의 전당':(o.fame||0)>=70?' · 레전드':''; /* 레전드 출신을 이름만으로 알아보기 어렵다(카페 11-09c) */ return obMine(o)?` <span class="pill good">우리 구단 출신${k}</span>`:` <span class="pill">${esc(tshort(o.team))} 출신${k}</span>`; }
 function obAv(ob,w,big){ return avImg(obAvO(ob,w),big); }
 function obAvO(ob,w){
+  if(w.k==='front')return {persona:'staff',role:'front',pid:'fob'+ob.id,fid:ob.fid,team:w.tid,age:ob.age,name:ob.name};
   if(w.k==='hs'){
     const entry=Object.entries(G.schools||{}).find(([,s])=>s.coach?.ob===ob.id);
     if(entry)return schCoachAvO(entry[0],entry[1].coach);

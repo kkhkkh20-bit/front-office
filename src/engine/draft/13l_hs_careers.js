@@ -134,7 +134,7 @@ function hs4Finish(d,tryout){
     const id=typeof e.id==='number'?e.id:H.next++;
     // A reserve may have been photographed before receiving a permanent ID.
     const source=G.players[e.id]?.amDep??e.id;
-    if(source!==id&&G.schoolFaces?.[source]!=null)G.schoolFaces[id]=G.schoolFaces[source];
+    amCopySchoolPhoto(source,id);
     const entry={...e,id,s:school.n,a:school.area,c:1,gy:y+HS4_COL_YEARS,hs4School:e.s,hs4Grad:y,r:{...e.r},y:[],gp:[],spl:1};
     if(plan.varsity)U[id]=entry;
     else (H.campus||(H.campus={}))[id]=entry;

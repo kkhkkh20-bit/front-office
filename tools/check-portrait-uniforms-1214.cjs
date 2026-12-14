@@ -52,13 +52,19 @@ async function checkEditor(page){
       const p=G.players[id],sel=document.querySelector('#pe-race');
       sel.value=race; A.pEditSave(id);
       const a=portraitPlayerAddress(p);
-      return {race:p.race||'',match:portraitPreset(a.c),c:a.c,cast:cAppearance(p).race,cur:cosmFaceCur(p),base:G.f6[id]};
+      return {race:p.race||'',match:portraitPreset(a.c),c:a.c,cast:cAppearance(p).race,cur:cosmFaceCur(p),base:G.f6[id],
+        assigned:G.f29.profiles?.[id]?.[race]?.[0]};
     },{id:person.id,race});
     assert.equal(result.race,race);
     assert.equal(result.base,person.c);
     assert.equal(result.cur,result.c);
     if(race){assert.equal(result.match,race);assert.equal(result.cast,race);}
     else assert.equal(result.c,person.c);
+    if(race==='brown'){
+      assert.equal(result.assigned,result.c,'Saving an appearance did not reserve its photograph');
+      if(person.brown!=null)assert.equal(result.c,person.brown,'Reapplying an appearance changed the photo');
+      person.brown=result.c;
+    }
     person.current=result.c;
   }
   await settled(page);
@@ -130,8 +136,8 @@ async function checkAllTeams(page){
     ok(australian.length===6&&new Set(australian.map(k=>k.mark)).size===6,'Australian market clubs');
     const kits=[...clubs,...schools,...overseas,...australian];
     ok(new Set(kits.map(k=>k.key)).size===kits.length,'kit key collision');
-    const schoolSlots=new Set();
-    const snapshot=()=>JSON.stringify([G.f7,G.f6,G.f17,G.fam,G.schoolFaces,G.nextId]);
+    const schoolSlots=new Set(),worldSlots=new Set();
+    const snapshot=()=>JSON.stringify([G.f7,G.f6,G.f17,G.fam,G.schoolFaces,G.nextId,G.f29]);
     const old=snapshot();
     let players=0,coaches=0;
     for(let i=0;i<kits.length;i+=20){
@@ -168,7 +174,10 @@ async function checkAllTeams(page){
           add(()=>portraitOverseas(e,false),k.key);players++;
           const roles=['mgr','pc','bc'].map(r=>portraitForeignStaff(lg,ci,r,staff[r],fobAt(lg,ci,r)));
           ok(new Set(roles.map(o=>o.slot??o.worldSlot)).size===3,'duplicate staff '+k.key);
-          for(const o of roles){add(()=>face7Src(o),k.key);coaches++;}
+          for(const o of roles){
+            worldSlots.add(o.worldSlot!=null?'world/'+o.worldSlot:'coach/'+o.slot);
+            add(()=>face7Src(o),k.key);coaches++;
+          }
         }
       }
       const images=await warm(fns).catch(e=>{throw Error(refs.join(',')+' '+e.message);});
@@ -179,7 +188,8 @@ async function checkAllTeams(page){
       await Promise.all(shirts);
     }
     ok(snapshot()===old,'public clubs changed face assignments or player identifiers');
-    ok(schoolSlots.size>35,'school staff lack variety '+schoolSlots.size);
+    ok(schoolSlots.size>=150,'school staff lack variety '+schoolSlots.size);
+    ok(worldSlots.size===294,'shared international coaches '+worldSlots.size);
     return {kits:kits.length,players,coaches,schoolStaff:schoolSlots.size};
   });
 }
@@ -262,7 +272,10 @@ async function checkCareers(page,person){
     G.coach[17].hc=h;
     const proHead=await read({persona:'coach',team:17,pid:h.id,name:h.name,age:h.age},17);
     ok(schoolHead.a.c===proHead.a.c&&schoolHead.src!==proHead.src,'school coach turned professional');
-    G.mgr[17]={...mgr,id:'audit-promotion',inner:{tid:17,coach:h.id}};
+    // Old → new. Once portraits age, cloning a different manager would
+    // compare two age stages. Exercise the real age-preserving promotion.
+    G.mgr[17]=withRng(121414,()=>coachToMgr(h,17));
+    ok(G.mgr[17].inner.coach===h.id&&G.mgr[17].age===h.age,'school promotion broke the contract link');
     const nextHead=await read({persona:'mgr',pid:G.mgr[17].id,team:17},17);
     ok(nextHead.src===proHead.src,'school coach identity lost on second promotion');
     const retired={persona:'coach',pid:'audit-retired',team:16};
@@ -476,7 +489,7 @@ async function checkCatalogue(page,big){
       ['p',FACE6.ids.length,TEAM_DEF.length],['am',FACE21.ids.length,FACE21.photo.source],
       ['f17',FACE17.ids.length,destination],['hsPortrait',schoolCount,'덕수고'],
       ['f7c',FACE7.coach.ids.length,TEAM_DEF.length],['f8',PATCH_FACE_COUNT],
-      ['f8',KIT_COACH_F.length,null,196],['worldStaff',WORLD_STAFF_SHEETS.length*16]
+      ['f8',KIT_COACH_F.length,null,196],['worldStaff',WORLD_COACH_PHOTOS.ids.length]
     ];
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=128;
@@ -497,6 +510,8 @@ async function checkCatalogue(page,big){
       });
       // Original staff photos show more torso than player photos.
       const faceRow=s==='f8'||s==='f7c'&&c<COACH25.offset?43:57;
+      const guide=photo.world&&PORTRAIT_GUIDES[s][c];
+      const jaw=guide&&[Math.ceil(guide[0]*.128),Math.floor(guide[2]*.128),Math.floor(guide[8]*.128)];
       let cap=0,shirt=0,face=0,wall=0;
       for(let y=0;y<128;y++)for(let x=0;x<128;x++){
         const i=(y*128+x)*4;
@@ -504,6 +519,7 @@ async function checkCatalogue(page,big){
         if(y<42)cap++;
         if(y>102)shirt++;
         if(y>=faceRow&&y<faceRow+11&&x>=48&&x<80)face++;
+        if(jaw&&y>=faceRow&&y<jaw[2]&&x>=jaw[0]&&x<=jaw[1])face++;
         if((x<5||x>122)&&y>56&&y<84)wall++;
       }
       if(face||wall||cap<100||shirt<100)throw Error('Incorrect garment region '+JSON.stringify({s,c,big,cap,shirt,face,wall}));
@@ -557,7 +573,8 @@ async function main(){
     log('edited crests on previously clipped cap photos',await checkClippedCaps(page));
     if(process.argv.includes('--all')){
       const small=await checkCatalogue(page,false),large=await checkCatalogue(page,true);
-      assert.ok(small>=1711);
+      // Old → new. Include the 1,548 wearable v29 templates.
+      assert.ok(small>=3259);
       assert.equal(large,small);
       log('all photographed cells, two kits, both sizes',{small,large});
     }

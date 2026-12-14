@@ -5,6 +5,11 @@
    The same 352 people keep their slots and all eight assignment maps. Former
    players working in the front office now wear a neutral kit. Record composed
    PNG busts separately instead of counting them as missing WebP portraits.
+   12-14 careers old → new. Fresh games reserve faces for the entire roster,
+   including the expanded pools. Of the same 352 cases, 145 local players,
+   eight school graduates, nine managers, 30 coaches, one reporter, three
+   inbox personas and eight alumni change slots. Foreign and alumni links
+   (f17, f19s and obFace) match exactly. Check old saves separately.
    - 큰 자리(faceBust)가 실사 흉상을 돌려주는지, 큰 시트를 받는 중이면 다 받은 뒤 다시 그려 큰 시트 결과로 바뀌는지도 본다(소식함 발신자 큰 사진).
    사용: node tools/check-face-pipeline.cjs [--write] [html 경로]   (사진 시트는 저장소 assets/에서 읽는다) */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');

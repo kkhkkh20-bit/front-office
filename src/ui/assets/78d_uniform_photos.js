@@ -7,6 +7,8 @@
 const KIT_CENTRED_CAPS={2:[183],4:[163],5:[172,176,177,178,179],8:[245,332,336]};
 function kitPhotoSheets(a,b,kit){
   if(!kit)return faceSheets(a,b);
+  const sheet=portrait29Sheets(a,b,kit);
+  if(sheet)return sheet;
   const c=a.c,tid=kit.key,domestic=typeof tid==='number',away=kitAway(tid);
   const native=domestic&&tid<TEAM_DEF.length+2&&!away;
   if(a.s==='worldStaff'){
@@ -99,18 +101,23 @@ function kitPhotoCanvas(im,n,cell,photo){
 }
 // These two 4 by 4 sheets have a blue cap and no lettering. Sample inside
 // each cell so fractional sheet boundaries never show a neighbour's jersey.
-function kitWorldCanvas(im,n,cell,photo){
+function kitGridCell(im,n,cell,cols){
   const c=document.createElement('canvas');c.width=c.height=n;
-  const g=c.getContext('2d'),step=im.naturalWidth/4;
+  const g=c.getContext('2d'),step=im.naturalWidth/cols;
   g.imageSmoothingQuality='high';
-  g.drawImage(im,step*(cell%4)+2,step*Math.floor(cell/4)+2,step-4,step-4,0,0,n,n);
+  g.drawImage(im,step*(cell%cols)+2,step*Math.floor(cell/cols)+2,step-4,step-4,0,0,n,n);
+  return c;
+}
+function kitWorldCanvas(im,n,cell,photo){
+  const c=kitGridCell(im,n,cell,photo.grid||4),g=c.getContext('2d');
   const d=g.getImageData(0,0,n,n),data=d.data,mask=new Float32Array(n*n);
   for(let y=0;y<n*.38;y++)for(let x=0;x<n;x++){
     const k=y*n+x,i=k*4;
     mask[k]=clamp((data[i+2]-Math.max(data[i],data[i+1])-8)/22,0,1);
   }
   const mark=photo.mark?.ok?markPixels(photo.mark):null;
-  foreignPhotoPaint(data,n,photoRGB(photo.uniform.cap),[0,0,384,146,164,12,56],mark,128,128,180,mask);
+  const anchor=photo.grid?[0,0,384,146,163,29,58]:[0,0,384,146,164,12,56];
+  foreignPhotoPaint(data,n,photoRGB(photo.uniform.cap),anchor,mark,128,128,180,mask);
   kitJersey(data,n,photo);
   g.putImageData(d,0,0);
   return c;
@@ -128,14 +135,22 @@ function kitJersey(data,n,photo){
   // portraits. The raglan shirt front also stops short of the sheet edges.
   const grey=raglan||photo.am;
   const low=grey?174:148,fade=grey?26:40,inset=raglan?Math.ceil(n/64):0;
-  for(let y=Math.ceil(n*.585);y<n;y++){
+  // A white beard can be as bright as a jersey. On neutral studio shots
+  // follow fabric upwards from the shoulders, allowing diagonal edges.
+  // Reuse two scanlines instead of building a mask for the entire photo.
+  const stride=n+2,cloth=photo.world?new Uint8Array(stride*2):null;
+  for(let y=n-1;y>=Math.ceil(n*.585);y--){
     const v=y/n;
+    const row=(y&1)*stride,below=stride-row;
+    if(cloth)cloth.fill(0,row,row+stride);
     for(let x=inset;x<n-inset;x++){
+      if(cloth&&y<n-2&&!cloth[below+x]&&!cloth[below+x+1]&&!cloth[below+x+2])continue;
       const i=(y*n+x)*4,r=data[i],g=data[i+1],b=data[i+2],u=Math.abs((x+.5)/n-.5);
       const level=(r+g+b)/3,spread=Math.max(r,g,b)-Math.min(r,g,b);
       if(level<low||spread>=46||r>b+15||v<shoulder+Math.max(0,.128-u)*.84)continue;
       const alpha=clamp((level-low)/fade,0,1)*clamp((46-spread)/22,0,1)*clamp((v-.585)/.03,0,1);
       if(!alpha)continue;
+      if(cloth)cloth[row+x+1]=1;
       const seam=u-(.22+.46*(v-.66)),rib=Math.abs(seam);
       const stripe=Math.abs((u+(v-.7)*u*.14)*16-Math.round((u+(v-.7)*u*.14)*16));
       const pins=(k===0||k===3||k===7)?clamp((.085-stripe)*10,0,.58):0;

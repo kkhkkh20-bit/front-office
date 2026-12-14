@@ -18,8 +18,8 @@ let browser;
   const context=await browser.newContext({viewport:{width,height:844}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
   await openSiteGame(page,'http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   await page.evaluate(()=>{DEMO.on=false;withRng(112626,()=>{buildWorld({lite:true});UI.world=G;UI.worldJ=true;G=null;UI.smode='take';A.startGo('0');hireMgr(G.mmarket[0].id,3);ovsWorldStart();wpsMigrate();});if(!G.f26||UI.photo26Fresh)throw Error('New-game action did not initialize photo catalog');G.tut={done:true,step:99};G.medSet=true;UI.title=false;uiSaveSync();A.go('league:ovs');});
-  // Old → new: v28 appended 64 people after the original 480.
-  check(width+' actual website has 544 people and split list photo files',await page.evaluate(()=>FACE17.ids.length===544&&FOREIGN26.ids.length===180&&FOREIGN26.small.every(s=>s.startsWith('assets/images/')||s.startsWith('./assets/images/'))));
+  // Old → new: v29 appends 540 players to 544; the v26 fixtures remain in 180..359.
+  check(width+' actual website has 1084 people and split list photo files',await page.evaluate(()=>FACE17.ids.length===1084&&FOREIGN26.ids.length===180&&FOREIGN26.small.every(s=>s.startsWith('assets/images/')||s.startsWith('./assets/images/'))));
   requests.length=0;await page.evaluate(()=>{for(let c=180;c<360;c++)faceCut({s:'f17',c});});
   await page.waitForFunction(()=>Array.from({length:180},(_,n)=>faceCut({s:'f17',c:180+n})).every(u=>u&&u!==F6WAIT));
   check(width+' all180 new list photos decode without detail downloads',!requests.some(p=>p.startsWith('/assets/v26/')));

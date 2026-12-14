@@ -37,6 +37,7 @@ function portraitPicked(p){
 // production manifest's appearance_brief, indexed after the first 160.
 const PORTRAIT_TAN=new Set([192,193,194,200,203,205,206,207,213,215]);
 function portraitPreset(i){
+  if(FACE6.ids[i]?.preset)return FACE6.ids[i].preset;
   const tag=FACE6.ids[i]?.e;
   if(!tag)return '';
   if(/ White$/.test(tag))return 'white';
@@ -53,20 +54,63 @@ function portraitPresetPool(race){
   }
   return portraitPresetPools.get(race);
 }
+function portraitPresetChoices(p,race,legacy=G.f29?.pre29){
+  const young=G.schoolFaces?.[p.amDep||p.id]!=null||p.amSim||p.amDep||G.amU?.L?.[p.id]||G.fam?.[p.id]||G.arch?.[p.id]?.portraitYouth;
+  return portraitPresetPool(race).filter(i=>(!young||f6Look(i)<=26)&&(!legacy||i<PORTRAIT29_OFFSETS.p));
+}
 function portraitPresetSlot(p){
   if(!p.race)return null;
   const race=cRaceKey(p.race);
   if(!race||portraitPicked(p))return null;
+  const chosen=G.f29?.profiles?.[p.id]?.[race];
+  if(chosen&&portraitPreset(chosen[0])===race)return chosen[0];
   const current=G.f6?.[p.id],school=G.schoolFaces?.[p.amDep||p.id]!=null;
   // Keep the original domestic and school assignments for the default set.
   if(race==='asian'&&!p.foreign&&(school||p.prospect||p.amSim||p.amDep||G.fam?.[p.id]||G.players?.[p.id]&&current==null))return null;
   if(current!=null&&portraitPreset(current)===race)return current;
-  const young=school||p.amSim||p.amDep||G.amU?.L?.[p.id]||G.fam?.[p.id]||G.arch?.[p.id]?.portraitYouth;
-  const all=portraitPresetPool(race);
-  const pool=young?all.filter(i=>f6Look(i)<=26):all;
+  const pool=portraitPresetChoices(p,race);
   // No age, league, contract or team in the seed. Resetting the setting
   // simply uncovers the previous assignment, even after a save reload.
   return pool[rngHash('portrait-preset',p.id,race)%pool.length]??null;
+}
+function portraitProVariation(p,c){
+  if(portraitPicked(p))return 0;
+  const profile=G.f29?.profiles?.[p.id]?.[p.race];
+  if(profile&&profile[0]===c)return profile[1];
+  return G.f6?.[p.id]===c?G.f29?.proLooks?.[p.id]||0:0;
+}
+// Reserve on a successful edit only. Opening a profile, viewing an opponent
+// and replaying a match must not change anybody's face. Keep a previous
+// choice per setting so toggling back restores the exact same appearance.
+function portraitReservePreset(p,remember=false){
+  const state=G.f29,race=cRaceKey(p.race);
+  if(!state||!race||state.profiles?.[p.id]?.[race])return;
+  const preferred=portraitPresetSlot(p);
+  if(preferred==null||G.f6?.[p.id]===preferred)return;
+  const profiles=state.profiles??={},record=profiles[p.id]??={};
+  if(remember){
+    record[race]=[preferred,portraitProVariation(p,preferred)];
+    return;
+  }
+  const pool=portraitPresetChoices(p,race,false),held=new Map(),team=new Set();
+  for(const q of Object.values(G.players||{})){
+    if(q.id===p.id||q.team==null&&p.team!=null)continue;
+    const c=portraitPresetSlot(q)??G.f6?.[q.id];
+    if(c==null||portraitPreset(c)!==race)continue;
+    if(!held.has(c))held.set(c,new Set());
+    held.get(c).add(portraitProVariation(q,c));
+    if(q.team===p.team)team.add(c);
+  }
+  let best=Infinity,slot=preferred;
+  const start=pool.indexOf(preferred);
+  for(let i=0;i<pool.length;i++){
+    const c=pool[(start+i)%pool.length];
+    const staff=p.team!=null&&G.f6s?.[p.team+':'+c];
+    const score=(staff?1000000:0)+(team.has(c)?100000:0)+(portraitLookalike('p',c,team)?10000:0)+
+      (held.get(c)?.size||0)*100+Math.abs(f6Look(c)-f6Tgt(p.age));
+    if(score<best){best=score;slot=c;}
+  }
+  record[race]=[slot,portraitVariation(held.get(slot),p.id)];
 }
 function portraitProAddress(tid,c){
   if(typeof tid!=='number')return {s:'p',t:TEAM_DEF.length,c,u:tid??'free'};
@@ -103,8 +147,12 @@ function portraitPlayerAddress(p,readOnly=!!p?.portraitReadOnly){
   if(!G||G.f6off||!p||p.id==null||p.persona||typeof FACE6==='undefined')return null;
   const key=portraitAffiliation(p),domestic=typeof key==='number';
   if(domestic&&key!==p.team)p={...p,team:key};
-  const pick=portraitPicked(p),saved=G.f6?.[p.id],am=G.fam?.[p.id],slot=portraitPresetSlot(p);
-  if(slot!=null)return portraitProAddress(key,slot);
+  const pick=portraitPicked(p),saved=G.f6?.[p.id],am=G.fam?.[p.id]??G.fam?.[p.amDep],slot=portraitPresetSlot(p);
+  if(slot!=null){
+    const a=portraitProAddress(key,slot),shape=portraitProVariation(p,slot);
+    if(shape)a.shape=shape;
+    return a;
+  }
   if(pick&&saved!=null&&G.f6u?.[p.id]){
     if(domestic&&!readOnly)face6Idx(p);
     return portraitProAddress(key,saved);
@@ -115,23 +163,33 @@ function portraitPlayerAddress(p,readOnly=!!p?.portraitReadOnly){
     const c=readOnly||origin?foreign??face17Choice(origin?{...p,...origin}:p):face17Idx(p);
     if(c!=null){
       const a=face17Address(p,c);
+      if(!pick&&G.f29?.looks?.[p.id]&&G.f29.book[p.id]===c)a.shape=G.f29.looks[p.id];
       return !domestic&&key?{...a,t:key}:a;
     }
   }
   if(!p.foreign&&!pick){
     const s=(!readOnly&&!p.college&&schoolPortraitAddress(p))||portraitSavedSchool(p,key);
     if(s){
+      const shape=G.schoolLooks?.[schoolPortraitKey(p)];
+      if(shape)s.shape=shape;
       if(!domestic&&key!=='sch:'+s.t)s.u=key??'free';
       return s;
     }
     if(amFaceOn(p)||am){
       const x=readOnly?am:amIdx(p);
-      if(x?.k==='21'&&FACE21.ids[x.c])return portraitAmAddress(p,x.c,key);
+      if(x?.k==='21'&&FACE21.ids[x.c]){
+        const a=portraitAmAddress(p,x.c,key);
+        if(a&&x.shape)a.shape=x.shape;
+        return a;
+      }
     }
   }
   if(!domestic&&!key&&!readOnly)return null;
   const c=readOnly||!domestic?saved:face6Idx(p);
-  return c==null?null:portraitProAddress(key,c);
+  if(c==null)return null;
+  const a=portraitProAddress(key,c);
+  if(!pick&&G.f29?.proLooks?.[p.id])a.shape=G.f29.proLooks[p.id];
+  return a;
 }
 function portraitUploaded(p){
   if(!p)return null;
@@ -162,7 +220,10 @@ function portraitOverseas(e,big){
     address=tid!=null?face17Address({team:tid},c):{s:'f17',c};
     if(typeof key==='string')address=ovPortraitKitAddress(a||e,address);
   }
-  return faceCut(address,!!big)||big&&faceCut(address,false)||null;
+  const picked=portraitPicked({id});
+  if(!picked&&address.s==='f17'&&G.f29?.looks?.[id]&&G.f29.book[id]===address.c)address.shape=G.f29.looks[id];
+  const age=picked?null:live?.age??e.a??p?.age;
+  return faceCut(address,!!big,age)||big&&faceCut(address,false,age)||null;
 }
 
 /* Jobs move more often than IDs. Do not use the user's club or a candidate's
@@ -202,8 +263,8 @@ function portraitCoachPost(o){
 function portraitCoachId(o,person){
   return person.inner?.coach??person.cid??person.cp??person.hsCoach??(/^(ch)/.test(o.pid)&&person.hs?String(o.pid).slice(1):o.pid);
 }
-function portraitCoachSlot(age,seed,female,role){
-  const pool=female?F8L('staff',true):FACE7.coach.ids;
+function portraitCoachSlot(age,seed,female,role,legacy=G.f29?.pre29){
+  const pool=female?F8L('staff',true):legacy?FACE7.coach.ids.slice(0,PORTRAIT29_OFFSETS.f7c):FACE7.coach.ids;
   // A school post can later have only its original coach ID left. A broad
   // stable pool keeps that person recognizable across both appointments.
   const candidates=role?pool.filter((_,i)=>i%3===OVS_STF_R.indexOf(role)):pool;
@@ -231,7 +292,7 @@ function portraitFormerPlayer(o,person,key,alias){
     S[hold]=mk;(G.f6sY=G.f6sY||{})[hold]=G.year;
     if(G.f6cd)delete G.f6cd[hold];
   }
-  return faceCut(a);
+  return faceCut(a,false,portraitPicked({id:fid})?null:o.age??person.age??p.age);
 }
 function portraitCoachSrc(o){
   if(!G||G.f6off||o.pid==null)return null;
@@ -252,35 +313,43 @@ function portraitCoachSrc(o){
   const former=portraitFormerPlayer(o,person,key,alias);
   if(former)return former;
   const domestic=typeof key==='number',team=domestic?key:null;
-  const existing=(alias!==o.pid?G.f7?.['coach:'+alias]:null)??G.f7?.[o.persona+':'+o.pid];
-  const woman=!!(o.female||person.female||person.f===true||existing>=196&&existing<208);
+  const roleKey=o.persona+':'+o.pid,previousKey=alias!==o.pid&&G.f7?.['coach:'+alias]!=null?'coach:'+alias:roleKey;
+  const existing=G.f7?.[previousKey];
+  const woman=!!(o.female||person.female||person.f===true||existing>=196&&existing<208&&!G.fieldPhotoMen?.[previousKey]);
+  const age=person.age??o.age;
   let slot=existing;
   if(o.international){
-    if(o.worldSlot!=null)return faceCut({s:'worldStaff',u:key,c:o.worldSlot});
+    if(o.worldSlot!=null)return faceCut({s:'worldStaff',u:key,c:o.worldSlot},false,age);
     slot=o.slot;
   }else if(slot==null&&(school||person.hsCoach||person.cp)){
-    slot=portraitCoachSlot(null,alias,woman);
+    slot=(!woman?G.f29?.schoolBench?.[alias]:null)??portraitCoachSlot(null,alias,woman);
   }else if(!school&&!o.portraitReadOnly&&(existing==null||alias===o.pid)){
     const coach=alias===o.pid?o:{...o,pid:alias,persona:'coach'};
     slot=face7Idx({...coach,team,female:woman})?.c??slot;
   }
   if(slot==null)return null;
   // A later promotion refers to the pro contract ID, not the school pool ID.
-  if(domestic&&!o.portraitReadOnly&&alias!==o.pid)(G.f7??={})[o.persona+':'+o.pid]=slot;
-  if(woman)return faceCut({s:'f8',c:slot,u:key});
-  return faceCut(domestic?{s:'f7c',c:slot,t:key}:{s:'f7c',c:slot,t:TEAM_DEF.length,u:key});
+  const sourceKey=alias!==o.pid&&G.f7?.['coach:'+alias]===slot?'coach:'+alias:previousKey;
+  if(domestic&&!o.portraitReadOnly&&alias!==o.pid){
+    (G.f7??={})[roleKey]=slot;
+    rememberCoachSource(roleKey,slot,woman);
+    const looks=G.f29?.coachLooks;
+    if(looks?.[sourceKey])looks[roleKey]=looks[sourceKey];
+  }
+  if(woman)return faceCut({s:'f8',c:slot,u:key},false,age);
+  const a=domestic?{s:'f7c',c:slot,t:key}:{s:'f7c',c:slot,t:TEAM_DEF.length,u:key};
+  const shape=G.f29?.coachLooks?.[sourceKey];
+  if(shape)a.shape=shape;
+  return faceCut(a,false,age);
 }
 function portraitForeignStaff(lg,c,r,x,f){
-  const u=ovlKey(lg)+':'+c,pid=f?'fob:'+f.i:'ovs:'+u+':'+r+':'+x.sy;
+  lg=ovlKey(lg);
+  const u=lg+':'+c,pid=f?'fob:'+f.i:nativeBenchId(lg,c,r,x.sy);
   const o={persona:r==='mgr'?'mgr':'coach',pid,name:x.n,age:x.a,u,international:true,fid:f?.p};
   const age=x.a-Math.max(0,G.year-x.sy);
-  if(lg==='NPB'||lg==='CPBL'){
-    o.slot=portraitCoachSlot(age,pid,false,r);
-  }else{
-    // Distinct cells for the two coaches at a club, independent of view order.
-    const parity=(c+(r==='pc'?1:0))%2,seed=rngHash('overseas-staff',pid);
-    o.worldSlot=r==='mgr'?seed%16:16+(seed%8)*2+parity;
-  }
+  const slot=G.f29?.bench?.slots[pid]??originalBenchPhoto(lg,c,r,pid,age);
+  if(benchClubAsian(lg))o.slot=slot;
+  else o.worldSlot=slot;
   return o;
 }
 function portraitDrawnCoach(o){

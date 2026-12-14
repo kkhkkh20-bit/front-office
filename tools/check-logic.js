@@ -28,7 +28,8 @@ globalThis.__ovrLeak1212Ui=()=>{
   };
   const core='src/ui/runtime/00_core.js';
   return ['(()=>{const esc=x=>String(x??""),avImg=()=>"",tfPot=()=>"",tfRec=()=>"",csec=(t,b)=>"<h2>"+t+"</h2>"+b,hiI=()=>"",emptyState=x=>x;',
-    read(core,'const RC_ELITE=','function rcol('),__w1202Src(core,['rcol','rchip','rchipG']),
+    // Old → new: rating chips use the shared grade bands and ratingChip.
+    read(core,'const FO_GRADES=','function rcol('),__w1202Src(core,['rcol','ratingChip','rchip','rchipG']),
     read('src/ui/market/45c_mkt4.js','const MKT4_H=','function mkt4FaRows('),
     read('src/ui/market/44_moves.js','function wvBox(){','/* 2차 드래프트: 명단에 넣지 않아도'),
     'return wvBox(); })()'].join('\n');
@@ -27368,6 +27369,44 @@ T('[유니폼 12-14] 해외 원소속팀과 외국인 후보군은 미계약 뒤
   delete G.players[q.id];apDirty();
   const again=ovpP(saved);
   ok(again.id===q.id&&again.race===q.race,'시장 재등장 후 외형');
+});
+T('[장기 얼굴 12-14] 대학 일반 부원의 사진은 드래프트 참가 번호로 이어지고 재호출해도 고정된다',()=>{
+  fresh();
+  const year=G.year,F=amFS();
+  delete F.dsY;
+  for(const k of Object.keys(F.cv))delete F.cv[k];
+  G.fam={};
+  let slot=260;
+  for(const n of AREA.flatMap(a=>a.un))for(const f of amFill(n,year,'col',amLvOf(n))){
+    if(f.ey===year-3)G.fam[f.id]={k:'21',c:slot++%108+260};
+  }
+  const seed=__rngState(),next=G.nextId;
+  const people=amDepSeniors(year),grads=people.filter(p=>p.college);
+  ok(grads.length&&grads.every(p=>G.fam[p.amDep]&&G.fam[p.id]?.c===G.fam[p.amDep].c&&G.fam[p.id].k==='21'),'대학 부원과 참가자의 사진');
+  ok(people.filter(p=>!p.college).every(p=>G.fam[p.id]==null),'고교 사진을 대학 사진으로 덮음');
+  const snapshot=JSON.stringify(G.fam);
+  amDepSeniors(year);
+  ok(JSON.stringify(G.fam)===snapshot&&__rngState()===seed&&G.nextId===next,'사진 재배정이나 주 난수 변경');
+});
+T('[장기 얼굴 12-14] 과거 부원 사진 정리는 재학·졸업생 명단, 현역과 해외 진출 선수의 얼굴을 보존한다',()=>{
+  fresh();
+  const yr=G.year,expired='f동의대#'+(yr-9)+'b0',history='f동의대#'+(yr-8)+'b1';
+  const active='f덕수고#'+(yr-12)+'p2',abroad='f경북고#'+(yr-14)+'b2';
+  const p=playersOf(G.user)[0];
+  p.amDep=active;
+  (G.abroad||(G.abroad=[])).push({id:8008001,pj:JSON.stringify({amDep:abroad})});
+  G.fam={[expired]:{k:'21',c:280},[history]:{k:'21',c:282},[p.id]:{k:'21',c:281}};
+  G.schoolFaces={[p.id]:42,[active]:42,[abroad]:11,[expired]:23};
+  G.schoolLooks={[active]:21,[abroad]:13,[expired]:8};
+  const seed=__rngState();
+  amCopySchoolPhoto(active,p.id);
+  amPrunePhotoKeys(yr);
+  ok(!G.fam[expired]&&G.schoolFaces[expired]==null&&G.fam[history]?.c===282,'보관 기간을 잘못 적용함');
+  ok(G.schoolLooks[p.id]===21&&G.schoolLooks[abroad]===13&&!G.schoolLooks[expired],'졸업생 얼굴 특징 누락');
+  ok(G.fam[p.id]?.c===281&&G.schoolFaces[p.id]===42&&G.schoolFaces[active]===42&&G.schoolFaces[abroad]===11,'선수의 원래 얼굴 삭제');
+  const old=JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks]);
+  amPrunePhotoKeys(yr);
+  ok(old===JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks])&&__rngState()===seed,'정리 재호출 시 값 변경');
 });
 `;
 async function main(){

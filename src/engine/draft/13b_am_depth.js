@@ -61,11 +61,46 @@ function amDepSeniors(Y){ if(!amOn()||!AM_DEP_ON)return []; const F=amFS(), out=
   if(C.some(c=>c.fill)){ const H=C.filter(c=>amFLvl(c.sch)==='hs'), cap=H.filter(c=>!c.fill).length, keep=new Set(H.slice().sort((a,b)=>b.m-a.m||(a.f.id<b.f.id?-1:1)).slice(0,cap)); for(let i=C.length-1;i>=0;i--)if(amFLvl(C[i].sch)==='hs'&&!keep.has(C[i]))C.splice(i,1); }
   for(const {sch,ey,f,e} of C){ {
       const n0=G.nextId, nid=F.nid++; let p=null; try{ withRng(amHash('amdep:'+f.id),()=>{ const e2=Object.assign({},e,{id:nid,y:e.y.map(r=>r.slice())}); p=amMat(e2); p.amDep=f.id; p.amDepY=Y; if(p.isP)p.amVelo=veloOf(p)-(p.college?ri(1,3):ri(3,6)); else p.amRun=(+runOf(p)+.04).toFixed(2); }); } finally { G.nextId=n0; }
-      if(!p)continue; (F.cv[sch+'#'+ey]=F.cv[sch+'#'+ey]||[]).push((f.isP?'p':'b')+f.i); out.push(p);
+      if(!p)continue;
+      // A photographed reserve keeps both the school and draft addresses.
+      if(!WORLD_BUILD&&G.fam?.[f.id]&&!G.fam[p.id])G.fam[p.id]={...G.fam[f.id]};
+      if(!WORLD_BUILD&&G.schoolFaces?.[p.amDep]!=null&&G.schoolFaces[p.id]==null)amCopySchoolPhoto(p.amDep,p.id);
+      (F.cv[sch+'#'+ey]=F.cv[sch+'#'+ey]||[]).push((f.isP?'p':'b')+f.i); out.push(p);
       for(const t in (G.amFw||{})){ const L=G.amFw[t], k=L.indexOf(f.id); if(k>=0)L[k]=p.id; } const P0=G.amPr||{}; for(const t in P0)if(P0[t][f.id]!=null){ P0[t][p.id]=P0[t][f.id]; delete P0[t][f.id]; } } }
   _amRos=null; _amFE=null; return out; }
+function amCopySchoolPhoto(source,id){
+  if(source===id||G.schoolFaces?.[source]==null)return;
+  G.schoolFaces[id]=G.schoolFaces[source];
+  if(G.schoolLooks?.[source])G.schoolLooks[id]=G.schoolLooks[source];
+  else if(G.schoolLooks)delete G.schoolLooks[id];
+}
+// Keep historical class photos for as long as the graduate lists are
+// browsable. Remove only expired reserve keys, never a permanent ID.
+function amPrunePhotoKeys(Y){
+  if(WORLD_BUILD||HSD_REPLAY||!G.schoolFaces&&!G.fam)return;
+  const live=new Set();
+  for(const p of Object.values(G.players||{}))if(p.amDep)live.add(p.amDep);
+  for(const a of G.abroad||[]){
+    if(a.back||a.end!=null)continue;
+    if(a.fr?.amDep)live.add(a.fr.amDep);
+    else if(typeof a.pj==='string'&&a.pj.includes('"amDep"')){
+      try{live.add(JSON.parse(a.pj).amDep);}catch(e){}
+    }
+  }
+  for(const entries of [G.schoolFaces,G.fam]){
+    for(const id of Object.keys(entries||{})){
+      if(id[0]!=='f'||live.has(id))continue;
+      const q=amFId(id);
+      if(q&&q.ey+3<Y-AM_DEP_KEEP){
+        delete entries[id];
+        if(entries===G.schoolFaces&&G.schoolLooks)delete G.schoolLooks[id];
+      }
+    }
+  }
+}
 /* 1월 1일 정리: 시즌 기록 보관 햇수 밖·졸업한 부원의 표시·방문 수를 지운다 */
 function amFClean(Y){ if(!WORLD_BUILD&&!HSD_REPLAY&&G.hs3F)hs3FPrune(Y); const F=amFS(); for(const y in F.fr)if(+y<Y-AM_DEP_KEEP)delete F.fr[y]; for(const k in F.lv){ const ey=+k.split('#').pop(); if(ey<Y-AM_DEP_KEEP)delete F.lv[k]; } for(const k in F.cv){ const ey=+k.split('#').pop(); if(ey<Y-AM_DEP_KEEP)delete F.cv[k]; }
+  amPrunePhotoKeys(Y);
   for(const t in F.sv)for(const s in F.sv[t])for(const y in F.sv[t][s])if(+y<Y-AM_DEP_KEEP)delete F.sv[t][s][y];
   for(const id in F.ob){ const q=amFId(id); if(!q||q.ey<Y-AM_DEP_KEEP)delete F.ob[id]; }
   if(F.hp)for(const id in F.hp){ const q=amFId(id); if(!q||q.ey+(amFLvl(q.sch)==='hs'?3:4)-1<Y)delete F.hp[id]; } /* stage 2 policy records of graduated members (13j hspRecordF) */

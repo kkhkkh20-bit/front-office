@@ -114,6 +114,7 @@ function foreignSignedObservation(p,year){
 }
 function foreignSigningLine(p){
   if(WORLD_BUILD>0)return;
+  if(G.f29&&typeof worldMarketPhoto==='function')worldMarketPhoto(G,p,true);
   const recruit=p.ovRecruit, live=recruit&&!recruit.joined?wpsGet(p.id):null;
   if(!live&&(p.fjD!=null||recruit?.joined)){
     // A later domestic contract preserves the original observation, including a missing legacy line.
