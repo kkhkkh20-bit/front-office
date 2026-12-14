@@ -10,7 +10,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
   let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
-    for(const [width,height] of [[1180,820],[390,844]]){
+    for(const [width,height] of [[1180,820],[390,844],[320,568],[1366,768]]){
       const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:width<700});
       const errors=[];
       page.on('pageerror',error=>errors.push(error.message));
@@ -48,9 +48,12 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       names=await lastTeams();
       assert.ok(names.length===2&&names.every(n=>n===our),'우리 구단 chip filters '+JSON.stringify(names));
       assert.equal(await page.locator('.hist-our[data-a="retT"]').getAttribute('aria-pressed'),'true');
-      await page.waitForTimeout(700); /* the app ignores a repeat tap on the same control within a moment */
+      // This is still the same filter after its target flips to "all".
+      // A second tap must clear it immediately, including on a small screen.
       await page.locator('.hist-our[data-a="retT"]').tap();
       assert.equal((await lastTeams()).length,clubs*2,'second tap clears the club filter');
+      assert.equal(await sel.inputValue(),'all');
+      assert.equal(await chip.getAttribute('aria-pressed'),'false');
       const dims=await page.evaluate(()=>({w:document.documentElement.scrollWidth,iw:innerWidth}));
       assert.ok(dims.w<=dims.iw+1,'no horizontal overflow '+JSON.stringify(dims));
       /* all-time records: same ordering and toggle */
@@ -58,8 +61,13 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       const at=page.locator('select[data-list-action="atT"]');
       await at.waitFor();
       assert.equal(await at.locator('option').nth(1).getAttribute('value'),String(user));
-      await page.locator('.hist-our[data-a="atT"]').tap();
-      assert.equal(await page.evaluate(()=>String(UI.atv.t)),String(user));
+      const allTime=page.locator('.hist-our[data-a="atT"]');
+      for(const value of [String(user),'all',String(user)]){
+        await allTime.tap();
+        assert.equal(await page.evaluate(()=>String(UI.atv.t)),value);
+        assert.equal(await at.inputValue(),value);
+        assert.equal(await allTime.getAttribute('aria-pressed'),String(value!=='all'));
+      }
       assert.deepEqual(errors,[]);
       console.log('PASS '+width+'x'+height+' retired/all-time club filter: all clubs, ours first, select + 우리 구단 toggle');
       await page.close();
