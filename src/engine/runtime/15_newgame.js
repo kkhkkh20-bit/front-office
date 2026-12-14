@@ -210,6 +210,11 @@ function shuffleSeasonRemap(f){ const seen=new Set(), once=o=>o&&typeof o==='obj
     for(const k of ['champ','runner','poLose'])if(P[k]!=null)P[k]=T(P[k]); };
   for(const h of G.history||[]){ rows(h.order); for(const k of ['champ','runner'])if(h[k]!=null)h[k]=T(h[k]); ps(h.ps); }
   if(G.last){ rows(G.last.order); ps(G.last.ps); } ps(G.ps); if(G.winS&&Array.isArray(G.winS.ks))G.winS.ks=G.winS.ks.map(T); }
+/* Keep membership from the same preview as the projected rank. Only IDs
+   leave the temporary world. No extra copy of player records in the save. */
+function takeClubPreview(){
+  return worldPreview().map(x=>({...x,pickIds:playersOf(x.tid).map(p=>p.id)}));
+}
 function newGameShufflePreview(world){
   const previous=G;
   try{
@@ -217,7 +222,7 @@ function newGameShufflePreview(world){
     if(G.realSw)realSwApply(G.realSw);
     const old=G.previewTake||G.preview;
     newGameShuffle();
-    return worldPreview().map(x=>{
+    return takeClubPreview().map(x=>{
       const prior=old.find(row=>row.tid===x.tid);
       const t=team(x.tid);
       return {...x,market:t.market,cash:mktCash(t.id,t),room:prior?.room==null?null:prior.room+prior.pay-x.pay};
@@ -236,7 +241,7 @@ function clubCmpOf(tid){ const t=team(tid); let att=0, ops=0; try{ att=stadProj(
 function pickCards(W,tick,t0,t1){ let js=null; try{ js=JSON.stringify(W); W.preview.forEach((x,i)=>{ if(tick)try{ tick(t0+(t1-t0)*i/W.preview.length); }catch(e){} G=JSON.parse(js); claimTeam(x.tid); x.room=Math.round(budget().roomGoal); try{ x.fin=fdFin(x.tid); x.ownN=bossOf(x.tid).own.name; }catch(e){} try{ x.cmp=clubCmpOf(x.tid); }catch(e){} }); }catch(e){ console.error(e); } return js; }
 /* 단장 취임 cards: rosters after the real-standings rebalance (no main RNG; first-year budget room shifted by the payroll change) */
 function realCards(W,js){ try{ const P0=new Map(W.preview.map(x=>[x.tid,x])); G=JSON.parse(js); const sw=realStartApply(); W.realSw=sw; try{ W.scnPick=scnPicks(); }catch(e){ delete W.scnPick; } /* scenarios 12-12: each scenario's club in the take-mode world (read only) */
-    W.previewTake=worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; } }
+    W.previewTake=takeClubPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; } }
 /* review9 12-12: the winter cards (claimTeam per club draws morale with N) run on a world-keyed side stream, so worldForPick's main R() count
    matches the build before the winter preview came back (it threw and skipped pickCards). G is restored by the caller (worldForPick) */
 function winCards(WW,tick){ withRng(rngHash('wincards1212',WW.winS&&WW.winS.y,WW.players[1]&&WW.players[1].name),()=>{ const js=pickCards(WW,tick,.87,.98); realCards(WW,js); }); }

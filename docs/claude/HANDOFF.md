@@ -788,3 +788,27 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 - roster-depth-1214. The reserve count on the 1군 footer opens 전체 at 2군 under the active filters. 전력 구성 opens the matching reserve section. Default order and legacy switch in UI-FRAME.md. No engine, assignment or save changes.
 - Built page and engine, static clean. 390/1366 depthFlow, phoneClassic and classic passed. Checked the boundary, jumps and legacy switch at widths 320/390/768/1366/1728 in Chromium. No physical iPhone check.
 - Follow-up for cafe 961/962: customWatch covers overseas position filtering, player and report clicks, trim labels and saved mobile columns. Cap usage feedback is separate. No AI spending changes.
+
+## 2026-12-14 · work · 0a52ebbed
+
+- Editor update in ff52b431b, c1a79487a, 4f3ffaf41, c576235e7, d55291167, e5cf5c862. Shift+F2 or the pinned pencil opens one picker. The back button and Escape restore a hidden draft. The player summary links the real hidden values, selected grievances, service status and team budgets. Search portraits render after matching and cannot replace contract inputs. Checking the summary leaves the save eligible. Applying competitive changes or enabling global reveal still flags it.
+- The adapters edit existing overseas records and high school rosters. Overseas teams have strength and player edits. Salaries appear for an active editable contract. School cash is the director's current account or the opening balance before taking charge. Preserve the read-only roster lookup, stable IDs for undo and club/coach identity checks.
+- Both builds, packaged site and static checks passed. Filtered rules passed for 에디터 (53), 12-11 (135), 11-09b (42), 병역, 불만, 대출, 해외 복귀, 외국인 교체, 고교 운영 and 고교 부원. The first two groups ran before the coach-cycle merge. A coach promotion and stale undo check passed after c399d04ea. The roster merge has the same engine bytes.
+- Chromium passed check-editor-world, check-editor-finder, check-editor-release, check-editor-1206, check-editor2-1208, check-editor-bulk-1212, overseas cards and ability checks, save tabs and review2 records. Tested widths from 320 to 2560, rotation, a reduced visual viewport and touch gestures. Both reserve and watch-list profile routes passed on the roster merge. Physical phones and first-time user testing are unverified.
+- Checked all 4,473 indexed overseas and amateur records for identity, affiliation and a read-only round trip in one save. Simulated an edited 2026 season through January 1, 2027 with a midseason reload. Verified 44 new schools and 616 first-year members at rollover, plus an edit and undo on a new student.
+- check-same-output matched bd6b252a5 for all three seeds and five stages through opening day +40. The merged roster build also passed depthFlow, customWatch, right-click and long-press, the pinned editor across five screens and a 915 x 1179 one-panel check.
+
+## 12-14 · Preset tone
+- skin-neutral-1214. Test the local 색감 switch, contrasts, preview, device storage and geometry via tools/check-ui-skins-1213.cjs. No engine change. Menu indication uses inset lines to preserve layout.
+
+## 2026-12-14 · codex-qc-1213 · 5e1e53c88
+
+- [Reproduction, rollout log and prior fixes](qc-1213.md). The previous merge reached production at `9fe230e1008a`. The audit of the older `dc7529b0f` registry is separate from the current release checks.
+- `5e1e53c88` keeps a head or Futures coach's internal promotion and public market listing tied to one person. Search and the hiring list must show the same offer. Close the market row on either hire. Do not remove a namesake. Keep a signed successor reserved through installation, even if he becomes eligible for a different internal deal. The migration removes stale unsigned offers. Existing simultaneous manager contracts are left intact.
+- Run `코치 순환`, `내부승격`, `카페 12-09 리아네트`, `11-09b` and `tools/check-coach-promotion-1214.cjs`. The browser check follows the market ID to confirmation at 1366, 390 and 320 px.
+- `71bdd5986` adds a separate detailed-ratings overseas season trace while keeping the 953-draw legacy check. `2cfa3f6b7` tests the population setting across the title menu, first save and Continue. Both are test-only changes.
+- Integrated through `f6d1c1052`. 235 distinct rules on the combined engine, 317 units and 15 same-output checkpoints passed. Final coach cycle and migration replays passed. `db2a14812` ensures the carry case has at least one unsigned candidate and tests retirement. `a2c970aea` waits for the exact manager mail row. `3ebeeaa40` checks both active tabs on the repainted overseas card. The combined rule inventory is 4,917, separate from the frozen 4,822.
+
+## 12-14 · Pre-appointment club roster
+- club-preview-1214. takeClubPreview records player IDs after real swaps or shuffle on the preview copy. The dialog reads those IDs from the matching winter or file world. No claimTeam while browsing, no change to payroll, draft or swap rules.
+- check-take-squad-1214.cjs passed at 320/390/1366 including a shuffled appointment with 75 matching players. No physical iOS check. Weak start shows the pre-adjustment team.
