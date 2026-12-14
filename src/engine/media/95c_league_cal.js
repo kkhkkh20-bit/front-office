@@ -108,10 +108,13 @@ function lcalCalEv(d){ const c=G.cal, o=dobj(d); if(!c||c.y!==o.y||d<c.open||d>c
   if(d===c.end+1)out.push({k:'lg',t:'정규시즌 관중 결산'}); return out; }
 
 /* Supplemental calendar coverage; lazy, RNG-free state also supports old saves. */
-function lcalEventNews(key,title,body){
+function lcalEventNews(key,title,body,pids){
   if(kbnOff())return; const K=lcalStore(), E=K.events||(K.events={}); if(E[key])return;
   kbnAdd('lg',title,{b:body});
-  if(!G.unemp)mail('리그 사무국',title,body,{kind:'기록'});
+  if(!G.unemp){
+    const m=mail('리그 사무국',title,body,{kind:'기록'});
+    if(pids)m.pids=pids;
+  }
   E[key]=G.day;
 }
 function lcalEventAtt(day){
@@ -128,9 +131,16 @@ function lcalEvents(day){
   if(day===c.open)lcalEventNews('ceremony','개막전 시구 행사','전국 개막전에서 연고 지역을 대표하는 초청 인사의 시구와 선수단 소개가 열립니다. 개막일 관중 수요가 조금 늘어납니다.');
   if(o.m===5&&o.d===3)lcalEventNews('children','어린이날 시리즈 특별 유니폼','5월 3~5일 모든 구단이 어린이날 특별 유니폼과 가족 행사를 준비합니다. 실제 열리는 경기의 관중 수요가 조금 늘어납니다.');
   if(day===c.asg-35)lcalEventNews('vote','올스타 팬 투표 시작',dmd(c.asg-14)+' 명단 발표까지 팬·선수 평가를 모읍니다. 중간 집계는 행사 28일·21일 전에 발표합니다.');
-  for(const n of [1,2]){ const V=G.asVote?.[G.year]?.[n]; if(V&&V.d===day)lcalEventNews('interim:'+n,'올스타 팬 투표 '+n+'차 중간 집계',Object.entries(V.top).map(([side,L])=>side+': '+L.map(x=>x[3]+' '+x[2]+'표').join(', ')).join(' / ')); }
-  if(day===c.asg-14){ const A=(G.allStars||{})[G.year]; if(A){ const L=Object.values(A.teams).flat();
-    lcalEventNews('players','올스타 선수단 투표·감독 추천 결과', '베스트12는 팬 평가 70%와 선수 평가 30%를 합산합니다. '+L.filter(x=>x.starter).map(x=>x.name+'('+tshort(x.t)+')').join(', ')+' / 감독 추천: '+L.filter(x=>!x.starter).map(x=>x.name+'('+tshort(x.t)+')').join(', ')); } }
+  for(const n of [1,2]){
+    const V=G.asVote?.[G.year]?.[n]; if(!V||V.d!==day)continue;
+    const sides=Object.entries(V.top);
+    lcalEventNews('interim:'+n,'올스타 팬 투표 '+n+'차 중간 집계',sides.map(([side,L])=>side+': '+L.map(x=>x[3]+' '+x[2]+'표').join(', ')).join(' / '),sides.flatMap(([,L])=>L.map(x=>x[1])));
+  }
+  if(day===c.asg-14&&G.allStars?.[G.year]){
+    const L=Object.values(G.allStars[G.year].teams).flat(), starters=L.filter(x=>x.starter), reserves=L.filter(x=>!x.starter);
+    const names=rows=>rows.map(x=>x.name+'('+tshort(x.t)+')').join(', ');
+    lcalEventNews('players','올스타 선수단 투표·감독 추천 결과', '베스트12는 팬 평가 70%와 선수 평가 30%를 합산합니다. '+names(starters)+' / 감독 추천: '+names(reserves),[...starters,...reserves].map(x=>x.id));
+  }
   const A=(G.allStars||{})[G.year]; if(A&&A.hrd){const H=A.hrd,w=H.L.find(x=>x[0]===H.w);if(w)lcalEventNews('derby',G.year+' 홈런 더비 결과: '+w[1]+' 우승',hrdNewsBody(H));}
   if(day===tradeDL())lcalEventNews('deadline','오늘 트레이드 마감','오늘을 끝으로 포스트시즌 종료까지 모든 구단의 트레이드가 제한됩니다.');
   if(day===c.end-14){const L=standingsNow();lcalEventNews('race','시즌 막판 순위 경쟁 특집',L.map((x,i)=>(i+1)+'위 '+tshort(x.id??x.tid)+': '+(x.w??0)+'승 '+(x.l??0)+'패').join(' / '));}
