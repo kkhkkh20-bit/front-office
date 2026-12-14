@@ -27318,6 +27318,28 @@ T('[QC 12-14 스폰서] 계약·제안·결산의 관중 보너스 기준이 한
 T('[감독 후보 12-14] 새로 나온 감독 후보에 능력이 전반적으로 낮은 무명 지원자는 없다(카페 마스터쉐프)',()=>{ fresh(); let weak=0, n=0; for(let k=0;k<12;k++){ G.day+=1; refreshMgrMarket(false); for(const m of G.mmarket){ if(m.ob||m.exT!=null)continue; n++; if(mgrWeak(m))weak++; } }
   ok(n>=50,'준비 실패: 후보 '+n); ok(!weak,'약한 감독 후보 '+weak+'명'); const r0=__rngCalls(); refreshMgrMarket(false); const d=__rngCalls()-r0; ok(d>0,'준비 실패: 난수 호출 없음'); });
 
+
+
+T('[감독 후보 12-14] 초기 후보는 유지하고 정기 갱신에서 사단 규모가 달라져도 메인 난수는 유지한다',()=>{
+  fresh(); G.day=KD(11,1); G.ob=[]; G.exMgr=[]; G.aiTruth=true;
+  const refresh=(seed,initial)=>{
+    _nmSet=null; _nmDay=null; _nmAll={g:null,d:null,s:null}; delete G.nmK; __seed(seed);
+    refreshMgrMarket(false,initial);
+    const market=G.mmarket.slice(0,5), nextName=genName();
+    return {market,calls:__rngCalls(),state:__rngState(),nextName};
+  };
+  let exercised=false;
+  for(let seed=1;seed<=200&&!exercised;seed++){
+    const initial=refresh(seed,true);
+    if(!initial.market.some(m=>mgrWeak({...m})))continue;
+    const winter=refresh(seed,false);
+    ok(winter.market.every(m=>!mgrWeak({...m})),'정기 갱신에 약한 감독이 남음');
+    ok(initial.calls===winter.calls&&initial.state===winter.state&&initial.nextName===winter.nextName,'사단을 바꾸며 메인 난수 또는 다음 이름이 달라짐 '+initial.calls+'/'+winter.calls);
+    exercised=initial.market.some((m,i)=>m.clan.length!==winter.market[i].clan.length);
+  }
+  ok(exercised,'사단 규모가 바뀌는 정기 갱신을 재현하지 못함');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
