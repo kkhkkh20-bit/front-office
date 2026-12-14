@@ -83,7 +83,11 @@ function tendRows(p,tv){ let h=null; try{ h=seasonTotal(p,G.year,'1군'); }catch
   return [['타구 방향',sprayLabel(sprayPullShare(p,pow))+pc(11),'t'],['타구 유형',batGbLabel(batGbShare(p,pow))+pc(7),'t'],['도루 시도',(playStyleHas(p,'steal')?'적극':'보통')+(at?' · '+at+'회':''),'t'],['번트 시도',(playStyleHas(p,'buntPref')?'적극':'보통')+(sh?' · '+sh+'회':''),'t']]; }
 /* 정신(ratings-1213): 프로의식은 말(성격, owner 11-12), 승부처·꾸준함·큰 경기·적응력·리더십은 숫자. 정확도는 성격과 같은 정보원(우리 선수는 감독·코치, 다른 구단은 담당 스카우트):
    오차가 작으면 숫자, 크면 범위, 정보원이 없으면 '?'. 에디터 '숨은 값 보기'는 실제 값 */
-function rt2MindRows(p){ initPers(p); const rd=mentalRead(p,'pro'), rev=typeof edrRevealOn==='function'&&edrRevealOn(), sd=rev?0:rd.sd>=99?99:rd.sd*1.2; /* half-width of the shown range, internal points */
+function rt2MindRows(p){
+  // leadOf and initPers can fill missing fields. Viewing a report must not
+  // freeze a player's leadership at the age and ability of the first view.
+  if(!p.lead||!p.pers||p.mor==null)p={...p};
+  initPers(p); const rd=mentalRead(p,'pro'), rev=typeof edrRevealOn==='function'&&edrRevealOn(), sd=rev?0:rd.sd>=99?99:rd.sd*1.2; /* half-width of the shown range, internal points */
   const sh=(k,v)=>{ if(sd>=99)return '?'; if(sd<1)return String(dv(v)); const e=v+hn('mrx'+k+(rd.src||'')+halfK(),p.id)*sd*.5, lo=dv(clamp(e-sd,20,80)), hi=dv(clamp(e+sd,20,80)); return lo===hi?String(lo):`${lo}~${hi}`; };
   return [['프로의식',rev?String(dv(clamp(20+(persV(p,'pro')-4)/16*60,20,80))):rd.t,'t'],['승부처',sh('cmp',mentalRt(p)),'t'],['꾸준함',sh('cns',consRt(p)),'t'],['큰 경기',sh('big',bigRt(p)),'t'],['적응력',sh('adp',adaptRt(p)),'t'],['리더십',sh('ld',leadRt(p)),'t']]; } /* exact: 확인된 능력(정수 그대로). 아니면 5점 단위 스카우트 평가(dvG) */
 /* Player charts use the report the viewer can see. A range is plotted at its

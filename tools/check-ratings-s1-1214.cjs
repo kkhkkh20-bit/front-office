@@ -45,7 +45,9 @@ function reportChecks(){
   const report={...scoutReport(src),exact:false,sd:6,tools:['stf','ctl','sta'].map(k=>({k,cur:42,fut:45}))};
   const show=v=>String(showRg(scoutShow(p,report).rg(v)));
   const view=stf=>{
-    const q={...p,r:{...p.r,stf}}, saved=JSON.stringify(q);
+    const q={...p,r:{...p.r,stf}};
+    delete q.lead; delete q.pers; delete q.mor;
+    const saved=JSON.stringify(q);
     const d=detailOf(q,report), rows=group(d,'구종'), best=rows.find(r=>r[0].endsWith(' · 결정구'));
     const velo=group(d,'투구').find(r=>r[0]==='구속(km/h)')[1];
     const chart=profileRadar(d.radar,show,false);

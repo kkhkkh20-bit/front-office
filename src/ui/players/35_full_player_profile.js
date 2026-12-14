@@ -175,7 +175,7 @@ function careerHub(p){
 /* 선수 상황판 PC 맞춤(UI 3단계 3-0): 화면 전체가 넘치면 낮은 순서부터 상자를 접는다. 접힌 내용은 위 탭에 그대로 있다. 상자 안은 스크롤해도 된다.
    그래도 넘치면(아주 낮은 창) 상자를 자르지 않고 화면 전체를 한 번에 내린다(.pf-scroll). */
 /* 능력 탭 보고서 아래 성격(카페 11-17): 관리 탭(선수와의 관계 · 성향)과 같은 정보·같은 공개 범위. 우리 선수만, 감독·코치진이 본 훈련 태도로(평판 · 오차 있음) */
-function pfPersBox(p){ if(!p||G.unemp||p.team!==G.user||p.joinY>G.year)return ''; initPers(p); const r=mentalRead(p,'pro'); if(r.sd>=99)return '';
+function pfPersBox(p){ if(!p||G.unemp||p.team!==G.user||p.joinY>G.year)return ''; if(!p.pers||p.mor==null)p={...p}; initPers(p); const r=mentalRead(p,'pro'); if(r.sd>=99)return '';
   const row=(l,k)=>`<div class="pf-fact"><span>${l}</span><b>${esc(mentalRead(p,k).t)}</b></div>`;
   return `<div class="pf-rp-pers"><h3>성격 <button class="tc-i" data-a="ptab" data-v="sit" title="상황판의 성격·관계 열기">성격·관계 보기</button></h3>${row('프로의식','pro')}${row('야망','amb')}${row('예민도','temp')}<p class="small muted keep">${esc(r.src)} · 관찰에 따른 추정이며 실제 성격과 다를 수 있습니다.</p></div>`; }
 const PF_FIT_ORDER=['.pf-career','.pf-pos-mini','.pf-pitch-head','.pf-attributes .pf-trend','.pf-report .pf-rp-why','.pf-report .pf-rp-mop','.pf-ctc','.pf-ident','.pf-season-table'];
