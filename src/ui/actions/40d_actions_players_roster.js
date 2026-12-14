@@ -109,7 +109,13 @@ Object.assign(A,{
     const race=$('#pe-race'), raceCh=live&&race&&race.value!==cRaceKey(live.race);
     let e=(raceCh&&race.value&&!cRaceKey(race.value)?'경기 외형을 다시 선택하세요.':'')||(nmCh?cosmNameErr(nm.value):'')||(noCh?playerNoErr(id,no.value):'')||(bdCh?cosmBdErr(live,bm.value,bdd.value):'')||(boCh?cosmBodyErr(htI.value,wtI.value):'')||(hmCh?(cosmHomeWhy(live)||(!areaDef(ar.value)?'권역을 고르세요.':'')||(!scV?'출신 학교를 입력하세요.':'')||(cosmBadWord(scV)?'쓸 수 없는 낱말이 들어 있습니다.':'')):''); /* cosmSetHome이 거르는 것을 모두 먼저 본다(뒤 단계가 실패해 이름·등번호만 바뀌는 일 없게) */
     if(!e&&noCh)e=setPlayerNo(id,no.value); if(!e&&nmCh)e=setPlayerName(id,nm.value); if(!e&&bdCh)e=cosmSetBd(id,bm.value,bdd.value); if(!e&&boCh)e=cosmSetBody(id,htI.value,wtI.value); if(!e&&hmCh)e=cosmSetHome(id,ar.value,sc.value);
-    if(!e&&raceCh){ if(race.value)live.race=race.value; else delete live.race; }
+    if(!e&&raceCh){
+      if(live.race&&typeof portraitReservePreset==='function')portraitReservePreset(live,true);
+      if(race.value){
+        live.race=race.value;
+        if(typeof portraitReservePreset==='function')portraitReservePreset(live);
+      }else delete live.race;
+    }
     if(e){ pEditGrab(); UI.pEditErr=e; renderSheet(); return; } UI.pEdit=null; UI.pEditErr=''; UI.pEditD=null; note('선수',`${p.name}${G.players[id]&&p.team!=null?' · '+jno(p)+'번':''} 저장했습니다.`); save(); render(); },
   noTrade(v){ const p=G.players[+v]; if(!p||p.team!==G.user)return; p.noTrade=!p.noTrade; if(p.noTrade&&p.listed){ try{ blockRemove(p.id); }catch(e){ p.listed=false; } } toast(p.noTrade?`${p.name}을(를) 트레이드 불가로 지정했습니다. 다른 구단이 묻지 않습니다.`:`${p.name} 트레이드 불가를 풀었습니다.`); save(); render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} },
   ovFiltFold(v,el){ const d=el&&el.closest('details'); if(!d)return; UI.ovFiltOpen=!d.open; setTimeout(()=>{ d.open=UI.ovFiltOpen; },0); }, /* 해외 구단 선수단 검색 옵션 접기(휴대폰, 카페 11-28) */

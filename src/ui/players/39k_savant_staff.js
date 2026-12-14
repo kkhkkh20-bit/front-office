@@ -198,7 +198,7 @@ const savantStaff=(()=>{
   }
 
   function portrait(v){
-    const {s,k}=v,person={pid:s.id,name:s.name,age:s.age,previewFace:true};
+    const {s,k}=v,person={pid:s.id,name:s.name,age:s.age,portraitReadOnly:true};
     return avImg(k==='mgr'?{...person,persona:'mgr',team:G.user}:
       k==='coach'||k==='field'?{...person,persona:'coach',team:G.user}:
       {...person,persona:'staff',role:k==='data'?'ana':'sc'});

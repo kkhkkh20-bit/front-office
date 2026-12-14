@@ -38,10 +38,10 @@ function extClubPage(){ const p=clubExtParse(); if(!p)return ''; const T=clubPag
   return clubPageHeadH()+(p.k==='ovs'?ovClubPageBody(String(UI.clubExt).slice(4),tab):schClubPageBody(p.n,tab)); }
 /* where the club was opened from: the page key plus any open card (player card, overseas card trail) */
 function clubPageFrom(){ const fr={nav:fmKey(),person:UI.person||null,sheet:UI.sheet,ptab:UI.ptab,trail:UI.ovCardTrail||null}; UI.clubFrom=(UI.clubFrom||[]).concat([fr]).slice(-20); }
-/* school coach photo (plain staff photo: no pro club cap): assigned once when the page is opened (an action, like chFaces); renders only read it */
-const schCoachAvO=(n,c)=>({persona:'staff',pid:'hsc:'+n+':'+c.name,name:c.name,age:c.age});
-function schCoachAv(n,c){ const o=schCoachAvO(n,c); return G.f7&&G.f7['staff:'+o.pid]!=null?avImg(o,true):`<span class="av ini big" aria-hidden="true">${esc((c.name||'?').slice(0,1))}</span>`; }
-function clubPageOpen(ext,tab,noFrom){ try{ const n=String(ext).startsWith('sch:')?String(ext).slice(4):null, c=n&&schList()[n]&&schList()[n].coach; if(c)avImg(schCoachAvO(n,c),true); }catch(e){} const same=UI.tab==='club'&&UI.clubInspect==null&&UI.clubExt===ext;
+/* The school team page and the person card refer to the same coach. */
+const schCoachAvO=(n,c)=>({persona:'coach',pid:c.id,school:n,name:c.name,age:c.age,female:c.female});
+function schCoachAv(n,c){ return avImg(schCoachAvO(n,c),true); }
+function clubPageOpen(ext,tab,noFrom){ const same=UI.tab==='club'&&UI.clubInspect==null&&UI.clubExt===ext;
   if(!same&&!noFrom)clubPageFrom(); closeSheets(); UI.fromMail=null; UI.clubInspect=null; UI.clubExt=ext; UI.clubExtTab=tab||'home'; UI.tab='club'; render(); try{ window.scrollTo(0,0); }catch(e){} }
 /* ---------- high-school / university team ---------- */
 function schClubPageBody(n,tab){ const S=schList()[n], C=amCols()[n], o=S||C; if(!o)return emptyState('학교 정보가 없습니다.');
@@ -75,7 +75,7 @@ function schClubPageBody(n,tab){ const S=schList()[n], C=amCols()[n], o=S||C; if
   const fin=fxBox('fxc-fin',fxHead('전력 추이'),lh.length?lh.slice(-8).reverse().map(x=>`<div class="fx-li"><b>${x[0]}년</b><span>전력 ${x[1]}</span></div>`).join(''):chNone('전력 기록이 없습니다.'));
   const pers=fxBox('fxc-pers',fxHead(`선수단 · ${yy} 기록`),`<div class="am-sch-r">${roster}</div>`,`<button class="btn small" data-a="schTab" data-v="roster">선수단 전체 ›</button>`);
   const hof=fxBox('fxc-hof',fxHead('대회 성적'),histH,S?`<button class="btn small" data-a="schTab" data-v="heritage">역사·시즌 결산 ›</button>`:'');
-  const uni=fxBox('fxc-uni',fxHead('구단과의 관계'+(S?' '+hiI(schTieHelp()):'')),S?schTieBody(S):chNone('대학 야구부는 구단 교류 기록이 없습니다.'),S?`<button class="btn small" data-a="schTab" data-v="tie">구단과의 관계 ›</button>`:'');
+  const uni=fxBox('fxc-uni',fxHead('유니폼'),kitRow(kitSchool(n)),S?`<button class="btn small" data-a="schTab" data-v="tie">구단과의 관계 · 친분 ${rel} ${schRelLbl(rel)} ›</button>`:'');
   const sch=fxBox('fxc-sch',fxHead(`프로 졸업생 ${al.length}`),alH(8));
   return `<div class="fmx fmx-club nolink ws-own sch-fmx" ${V}>${info}${fac}${fin}${form}${stad}${ppl}${pers}${hof}${uni}${sch}</div>`; }
 /* ---------- actions ---------- */

@@ -14,7 +14,8 @@ function frtSelected(){
   return [FRT_K.find(k=>!frtSeat(G.user,k,'h'))||FRT_K[0],'h'];
 }
 function frtFace(c){
-  return avImg({persona:'staff',role:'front',pid:c.id,name:c.name,age:c.age});
+  const ob=frtObOf(c);
+  return avImg({persona:'staff',role:'front',pid:c.id,name:c.name,age:c.age,female:c.female,fid:ob?.fid,team:ob?frtWhere(c.id)?.tid:null});
 }
 function frtSeatTile(d,r,person,selected){
   const role=frtJob(r),dept=FRT_D[d].l,locked=r==='s'&&!frtSeat(G.user,d,'h');

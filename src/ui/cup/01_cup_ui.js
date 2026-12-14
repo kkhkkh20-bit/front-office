@@ -170,7 +170,12 @@ function cupHofLoad(){ if(HOF.st)return; const c=cupHofCache(); if(c){ HOF.data=
 /* ===== 덱 보기(명예의 전당 우승 덱·유저 래더 공용): 엔트리 하나를 타순·선발·불펜·감독·OVR(총|투|타)·얼굴로 =====
    얼굴: 엔트리에 실린 사진(f)이 있으면 그것, 없으면 이 기기의 얼굴 묶음에서 선수 번호로 고른다(지금 커리어의 얼굴 배정은 건드리지 않는다) */
 function cupFaceOf(s,e){ if(s&&s.f)return s.f; if(!G||typeof face6Src!=='function')return null; { const q=G.players&&G.players[s.id]; if(q&&q.name===s.name&&q.team!=null){ try{ const u=face6Src(q); if(u&&u!==F6WAIT)return u; }catch(x){} } } /* 이 저장의 선수(내 덱·앨범)는 게임에서 보던 얼굴 */ const tid=e&&e.club&&e.club.tid!=null?+e.club.tid%10:0;
-  const k=['f6','f6r','f6v','f17','fam'], keep=k.map(x=>G[x]); G.f6={}; G.f6r={}; delete G.f17; delete G.fam;
+  // A visiting deck can reuse a career player ID. Isolate its temporary
+  // gallery, including the appearance settings, holds and variations.
+  const k=['f6','f6r','f6v','f6u','f6cd','f6s','f6sY','f17','fam','f29','schoolFaces','schoolLooks'];
+  const keep=k.map(x=>G[x]);
+  for(const x of k)delete G[x];
+  G.f6={};G.f6r={};
   try{ const u=face6Src(Object.assign({},s,{team:tid})); return u&&u!==F6WAIT?u:null; }catch(x){ return null; } finally{ k.forEach((x,i)=>{ if(keep[i]===undefined)delete G[x]; else G[x]=keep[i]; }); } }
 const cupPOvr=p=>{ try{ return FrontOfficeCore.dv(ovr(p)); }catch(x){ return '-'; } };
 const CUP_POSK={C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명'};

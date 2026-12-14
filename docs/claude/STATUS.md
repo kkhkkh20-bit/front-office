@@ -2,13 +2,14 @@
 
 2026-12-14 KST.
 
+- [Career portraits and uniforms](PORTRAITS.md) · `2a4f5572b`.
 - Editor ✎ · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 
 ## work
 
-- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214) · [Staff talks](HANDOFF.md#staff-talk-1214).
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant / 감독실](HANDOFF.md#savant-1214).
 
 ## hs-improve-1213-ready
 
