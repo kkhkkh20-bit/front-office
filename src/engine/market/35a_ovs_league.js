@@ -277,8 +277,11 @@ function ovsTake(a,p,o){ const c=a.cur; delete a.cur; const L=c&&c.y===G.year&&M
 /* 그 구단·그 시즌의 KBO 출신 선수 */
 function ovsAlumOn(lg,ci,y){ const K=ovlKey(lg); return (G.abroad||[]).filter(a=>(a.lines||[]).some(l=>l.y===y&&ovsParts(l).some(q=>q.c===ci&&q.lvl!=='NPB 2군'&&ovlKey(q.lvl)===K&&((q.g||0)>0||(q.pa||0)>0||(q.outs||0)>0||(q.bf||0)>0)))); }
 /* 시즌을 마친 해외파 한 줄에 붙이는 처리: 시상·소식 후보 */
-function ovsFinish(a,L,p,N){ const first=!(a.lines||[]).some(l=>l.lvl===a.lg); const legacy=ovsAwards(L,p,a.lg,first,a), played=ovsPlateAbroad(a);
-  if(played){L={...played};delete a.plate;delete a.plateWeek;}
+/* review11 12-12: a played season stores the box-score line, but the legacy line still decides main R() gates (first-season ROY slot, return-to-KBO slot). leg keeps that legacy level and sample. */
+const ovsLegOf=L=>{const c=q=>{const o={lvl:q.lvl};for(const k of ['c','pa','outs','rp'])if(q[k]!=null)o[k]=q[k];return o;},o=c(L);if(L.x)o.x=c(L.x);return o;};
+const ovsGateLine=l=>l&&l.leg?{...l.leg,y:l.y,stint:l.stint}:l;
+function ovsFinish(a,L,p,N){ const first=!(a.lines||[]).some(l=>ovsGateLine(l).lvl===a.lg); const legacy=ovsAwards(L,p,a.lg,first,a), played=ovsPlateAbroad(a);
+  if(played){const leg=ovsLegOf(L);L={...played};L.leg=leg;delete a.plate;delete a.plateWeek;}
   const A=played?withRng(rngHash('ovs-plate-award',a.id,G.year,a.stint??0),()=>ovsAwards(L,p,a.lg,first,a)):legacy; if(A.length)L.aw=A;else delete L.aw;ovsAwardSync(a,L,p,N);
   return L; }
 /* 해외 소식은 한 시즌 6건까지, 중요한 것부터(우리 구단 출신 우선) */
@@ -323,7 +326,7 @@ function ovsTrackCand(p,lg){ if(!p||(G.abroad||[]).some(a=>a.id===p.id))return; 
 const OVS_RLV={MLB:.8,'트리플A':1.3,NPB:.5,'NPB 2군':1.2,CPBL:1.1,ABL:1.1,'멕시코리그':1.1};
 const ovsCandLvlOf=l=>l==='NPB'?'NPB 1군':l; /* 해외 기록 줄 수준 → 외국인 후보 리그 이름(LEAGUE_LV·FREC) */
 function ovsKboWar(id){ const A=G.arch&&G.arch[id], R=(A&&A.rows)||[]; const ys=new Set(R.map(r=>r.y)).size; return ys?R.reduce((s,r)=>s+(r.war||0),0)/ys:0; } /* KBO 시즌당 WAR(보관 기록) */
-function ovsRetChance(a){ const fr=a&&a.fr; if(!fr||!a.foreign||a.cand||a.back||a.end!=null||G.players[a.id])return 0; const L=a.lines||[], l=L[L.length-1]; if(!l)return 0;
+function ovsRetChance(a,gate){ const fr=a&&a.fr; if(!fr||!a.foreign||a.cand||a.back||a.end!=null||G.players[a.id])return 0; const L=gate?(a.lines||[]).map(ovsGateLine):a.lines||[], l=L[L.length-1]; if(!l)return 0;
   const away=G.year-(a.y1??a.y+1)+1; if(away<1||away>4||fr.age>35||ovr(fr)<47)return 0; if(a.rv!=null&&G.year-a.rv<2)return 0; /* 지난겨울 돌아왔다가 계약하지 못한 선수는 한 해 쉰다 */
   const reg=(l.pa||0)>=300||(l.outs||0)>=(l.rp?150:300); if(ovsMlbRegular(L,l.y===G.year?l.y:ovpPrevY()))return 0; /* 보조 기록에 있는 빅리그 주전도 돌아오지 않는다. */
   const lv=(OVS_RLV[l.lvl]||1)*(l.lvl==='NPB'&&reg?.6:1), aw=[0,.8,1.1,1,.7][away], ag=fr.age>=34?.6:1;
@@ -357,7 +360,7 @@ function ovsRevive(a,o){ const fr=a.fr, L=a.lines||[], [l,l2]=ovsPrevLines(L), c
   story(p,`${G.year} 겨울 KBO 복귀 추진(${ovsLvlL((l||cur).lvl)})`,'move'); (G.fmarket=G.fmarket||[]).push(p.id); return p; }
 /* 비시즌 한 번(외국인 시장이 열린 첫 주): 대상마다 확률로 되살린다 */
 function ovsRetWinter(){ const o=dobj(G.day), wk=o.m>=10?G.year:G.year-1; if(G.ovsRetY===wk)return []; G.ovsRetY=wk; const out=[];
-  for(const a of [...(G.abroad||[])]){ const c=ovsRetChance(a); if(c>0&&R()<c){ const p=ovsRevive(a); if(p)out.push(p); } } return out; }
+  for(const a of [...(G.abroad||[])]){ const c=ovsRetChance(a), g=ovsRetChance(a,1)>0, hit=g?R()<c:c>0&&rngHash('ovsRetSide',a.id,G.year)/4294967296<c; if(hit){ /* review11 12-12: the main draw follows the legacy-line gate; real box-score lines decide the chance */ const p=ovsRevive(a); if(p)out.push(p); } } return out; }
 /* 해외파 명단 120명 한도: 넘치면 끝난 기록(복귀·은퇴)·외국인 기록부터, 오래된 것부터 지운다(아직 해외에 있는 국내 선수가 사라지지 않게) */
 const OVS_FMAX=30; /* 외국인·관찰 후보 해외파 기록 한도(10시즌 저장 크기 측정: 이 한도로 약 20KB) */
 function ovsTrim(){ const A=G.abroad||[]; const fo=a=>a.foreign||a.cand;
