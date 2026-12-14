@@ -4879,9 +4879,32 @@ T('[실플레이 11-05c] 트레이드: 선수를 보내며 상대에게 현금�
   const u0=G.spend.tradeIn||0, o0=op.cash; const r=proposeTrade(op.id,[mine.id],[],-100,null); if(r.ok){ ok((G.spend.tradeIn||0)===u0+100&&op.cash===o0-100,'현금 이동 틀림: 우리 '+((G.spend.tradeIn||0)-u0)+' 상대 '+(op.cash-o0)); } /* 우리 구단이 받는 돈은 현금이 아니라 올해 예산 수입(tradeIn, 결산의 트레이드 현금 수령)으로 들어온다 */
   ok(!proposeTrade(op.id,[],[],-100,null).ok,'선수 없이 현금만 받기가 통과'); op.cash=50; const m2=domestic(G.user).find(q=>!q.foreign&&!q.ntc); ok(/현금 여유/.test(proposeTrade(op.id,[m2.id],[],-500,null).msg||''),'상대 현금 부족 확인 없음'); }); /* 앞의 거래가 성사되면 mine은 이미 상대 선수라 다른 선수로 확인 */
 T('[실플레이 11-05b] FA 미계약 선수: 12월·1월에도 다른 구단 FA에게 제안할 수 있다',()=>{ fresh(); simTo(()=>{ const u=team(G.user); if(u&&!G.unemp&&(u.trust??50)<40)u.trust=40; /* 자동 진행 우리 구단이 꼴찌로 경질되면 시험 전제(단장 재임)가 깨진다(AI 판단 2차로 세계가 달라져 꼴찌·경질) */ return G.fa&&!G.fa.closed&&G.day>=dnum(G.fa.y0,12,1)&&G.fa.pool.some(id=>G.players[id]&&G.players[id].team==null&&G.players[id].faFrom!==G.user&&G.players[id].ask); }); /* 시드에 따라 20일엔 남은 타 구단 FA가 없을 수 있어 12월 중 남은 날을 쓴다 */ const F=G.fa;
-  const L=F.pool.map(id=>G.players[id]).filter(q=>q&&q.team==null&&q.faFrom!==G.user&&q.ask); ok(L.length,'준비 실패: 12월에 남은 타 구단 FA 없음'); const p=L[0]; const ng=F.neg&&F.neg[p.id];
-  const r=faNegotiate(p.id,{annual:round5(p.ask.annual*1.2),years:p.ask.years}); ok(!/협상할 수 없는/.test(r.msg||''),'12월 제안 막힘: '+r.msg+' · unemp '+!!G.unemp+' · neg '+JSON.stringify(ng||null).slice(0,160)+' · out '+faOutN(G.user)+'/'+faCapN());
-  const fr=freeList().filter(q=>!(q.relBan&&q.relBan[G.user]>G.day)&&q.relT!==G.user); ok(freeOpen(),'12월 무적 선수 등록 기간 닫힘: '+period()+' · preSettle '+preSettle()); if(fr.length){ while(rosterN(G.user)>=ROSTER_MAX)toFree(domestic(G.user).sort((x,y)=>ovr(x)-ovr(y))[0],'테스트'); const e=signFree(fr[0].id); ok(e==='','12월 무적 선수 계약 막힘: '+e); } });
+  const U=G.user, jan=dnum(F.y0+1,1,1);
+  const outside=q=>q&&q.team==null&&q.faFrom!==U&&q.ask;
+  const offer=(p,m)=>{
+    ok(p,m+'월에 남은 타 구단 FA 없음');
+    const o={annual:round5(p.ask.annual*1.2),years:p.ask.years},r=faNegotiate(p.id,o);
+    ok(!/협상할 수 없는/.test(r.msg||'')&&(p.team===U||G.fa.neg?.[p.id]?.log.some(x=>x.d===G.day&&x.w==='구단'&&x.a===o.annual&&x.y===o.years)),m+'월 제안 막힘: '+r.msg+' · unemp '+!!G.unemp+' · out '+faOutN(U)+'/'+faCapN());
+  };
+  ok(G.day<jan,'12월을 지나침');
+  const dec=F.pool.map(id=>G.players[id]).find(outside);
+  offer(dec,12);
+  ok(freeOpen(),'12월 무적 선수 등록 기간 닫힘: '+period()+' · preSettle '+preSettle());
+  while(rosterN(U)>=ROSTER_MAX)toFree(domestic(U).sort((x,y)=>ovr(x)-ovr(y))[0],'테스트');
+  // Old: freeList()[0] was directly signable. Since 12-13 the list also retains tryout-only applicants for history.
+  const held=freeList().find(q=>tryHeld(q)&&!retOwnMin(q,U)&&q.relT!==U&&!(q.relBan?.[U]>G.day));
+  ok(held&&/트라이아웃/.test(signFree(held.id))&&held.team==null,'공개 신청자를 일반 계약으로 영입');
+  // Another club releases a development player after the list went public. This contract is exempt from waivers.
+  const q=G.teams.filter(t=>t.id!==U).flatMap(t=>domestic(t.id)).find(x=>x.ys&&!x.prospect&&!x.mil&&!x.retAsk&&!(x.relBan?.[U]>G.day)&&!wvNeed(x)&&!G.tryout.ids.includes(x.id));
+  ok(q,'명단 공개 후 방출할 육성선수 없음');
+  toFree(q,'트라이아웃 명단 공개 후 방출');
+  ok(freeList().includes(q)&&!tryHeld(q),'일반 계약 대상이 되지 않음');
+  const e=signFree(q.id);
+  ok(e===''&&q.team===U,'12월 무적 선수 계약 막힘: '+e);
+  simTo(()=>G.day>=jan);
+  ok(G.day===jan&&G.user===U&&G.fa&&!G.fa.closed&&G.fa.y0===F.y0,'같은 FA 시장으로 1월 1일에 도달하지 않음');
+  offer(G.fa.pool.map(id=>G.players[id]).find(x=>outside(x)&&x.id!==dec.id),1);
+});
 T('[검수 11-06c] 우선 제안·라스트 룩: 실제 계약이 안 되면 성공 문구·제안 삭제·관계 보상이 없다',()=>{ fresh(); simTo(()=>G.fa&&!G.fa.closed&&G.fa.pool.some(id=>G.players[id]&&G.players[id].team==null&&G.players[id].faFrom!==G.user)); const F=G.fa;
   const p=F.pool.map(id=>G.players[id]).find(q=>q&&q.team==null&&q.faFrom!==G.user); const ag=agentOf(p);
   F.pitch=F.pitch||{}; F.pitch[p.id]={annual:1000,years:2,until:G.day+3,ag:ag&&ag.id}; F.neg=F.neg||{}; F.neg[p.id]={closed:true}; const r0=ag?agRel(ag):0;
