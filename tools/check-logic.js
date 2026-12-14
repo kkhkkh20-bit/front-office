@@ -27781,6 +27781,61 @@ T('[빠른 진행 12-14] Price search closes the roster memo before consent and 
   ok(inside&&fail&&!_rosM&&!_pofM&&__rngState()===before,'roster memo or RNG');
 });
 
+T('[빠른 진행 12-14] The day cache is private between slices and expires on dictionary changes',()=>{
+  fresh();
+  const cache={}, rows=apHold(()=>apList(),cache), p=rows[0], id=p.id;
+  ok(!_apOn&&!_apC&&apList()===null,'day cache visible between tasks');
+  ok(rows===apHold(()=>apList(),cache),'re-read a stable dictionary');
+  const old=p.team;
+  p.team=G.teams.find(t=>t.id!==old).id;
+  ok(apHold(()=>apList(),cache).includes(p)&&p.team!==old,'membership is a live field');
+  const replacement={...p,name:'교체'};
+  G.players[id]=replacement; apDirty();
+  const freshRows=apHold(()=>apList(),cache);
+  ok(rows!==freshRows&&freshRows.includes(replacement)&&!freshRows.includes(p),'stale player pointer');
+  const original=G.players;
+  G.players={...original};
+  ok(freshRows!==apHold(()=>apList(),cache),'dictionary identity');
+  G.players=original; G.players[id]=p; p.team=old; apDirty();
+  let threw=false;
+  try{ apHold(()=>{ apList(); throw Error('reset'); },cache); }catch(e){ threw=e.message==='reset'; }
+  ok(threw&&!_apOn&&!_apC,'error leaked day state');
+});
+T('[빠른 진행 12-14] Staff spells recheck seats, history, dates, role and name even on in-place edits',()=>{
+  fresh();
+  G.history=[{y:2031,d:130,order:[{tid:1}],champ:2},{y:2032,d:230,order:[{tid:2}],champ:1}];
+  const start={k:'start',role:'감독',d:99,tid:1}, end={k:'end',role:'감독',d:210,tid:1};
+  G.plog={p:{m:[start,end],c:[{k:'start',role:'코치',d:199,tid:1}]},seat:{'1:c:1':{key:'c'}},n:{m:'초대',c:'다음'}};
+  const calls=__rngCalls(), scan=()=>{
+    const before=JSON.stringify([G.history,G.plog]);
+    const memo=figStaffIdx(true);
+    ok(JSON.stringify(memo)===JSON.stringify(figStaffIdx()),'staff spell mismatch');
+    ok(JSON.stringify([G.history,G.plog])===before&&__rngCalls()===calls,'staff read changed state or RNG');
+    return memo;
+  };
+  const first=scan();
+  ok(first.m[1].mgr.ti===1&&first.m===scan().m,'unchanged staff row was rebuilt');
+  start.d=101; ok(scan().m[1].mgr.ys===1,'start day');
+  G.history[1].champ=2; ok(!scan().m[1].mgr.ti,'title');
+  G.history[1].order[0].tid=1; ok(scan().m[1].mgr.pn===1,'rank');
+  G.plog.seat['1:c:1'].key='m'; ok(scan().m[1].coach.now,'current role');
+  end.tid=2; scan(); start.role='코치'; scan(); G.plog.n.m='수정'; scan();
+  delete G.plog.seat['1:c:1']; scan(); G.plog.p.m.length=0; ok(!scan().m,'removed history');
+  G.plog=JSON.parse(JSON.stringify(G.plog)); scan();
+});
+T('[빠른 진행 12-14] A futures lineup uses the same ordered priority list and the same draws',()=>{
+  fresh();
+  G.day=G.cal.open+4; G.entryY=G.year; G.flOn=true;
+  const tid=G.user, ps=playersOf(tid).filter(p=>!p.isP&&healthy(p));
+  for(const p of ps)p.e1=0;
+  for(const [i,p] of ps.slice(0,6).entries())p.futReq={d:G.day,until:G.day+42,tid,seq:i+1};
+  const requests=futReqList(tid);
+  ok(requests.length&&ps.length>=9,'farm selection fixture');
+  const before=__rngState(), run=priority=>withRng(2727,()=>[Object.values(futLineupE(tid,ps,priority)).map(p=>p.id),R()]);
+  const a=run(futReqOn),b=run(p=>requests.includes(p));
+  ok(JSON.stringify(a)===JSON.stringify(b)&&__rngState()===before,'different lineup or draws');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

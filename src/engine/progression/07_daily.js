@@ -118,11 +118,11 @@ function* processDaySteps(sliced){
   // Close the previous manager's tenure before the day (a user decision)
   // and again before play (an AI dismissal can happen earlier in the day).
   try{ legTrack(); legPresSync(); }catch(e){}
-  const parts=dayWork(sliced);
+  const parts=dayWork(sliced), cache=sliced?{}:null;
   // Release the player-list cache at every boundary. No roster scope,
   // alternative random stream or unfinished match crosses an input yield.
   const next=()=>parts.next();
-  try{ while(!apHold(next).done)yield DAY_SLICE; }
+  try{ while(!apHold(next,cache).done)yield DAY_SLICE; }
   finally{ parts.return(); }
 }
 function* dayWork(sliced){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)G.aiTruth=1; if(!WORLD_BUILD&&period()==='pre'&&G.cal&&G.day<G.cal.camp&&G.fat0Y!==G.year){ G.fat0Y=G.year; for(const p of Object.values(G.players))p.fat=0; } /* review 12-05: a new game starts in January with 2025 fatigue still on players (newYear clears it only from the second season). RNG-free, once per year */ try{ finPlanSnap(); }catch(e){} /* budget-by-category snapshot per budget lock (19b, owner 11-26) */ /* owner 11-26: AI sees true potential from the first played day (16_trade potSeenD) */ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
