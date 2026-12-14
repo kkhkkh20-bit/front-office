@@ -1,7 +1,9 @@
 /* Club pick screens (owner 12-11): a patch or roster-mode start shows that world's names and logos; any other start shows the
    built-in clubs, never the logos of a save that happens to be loaded. */
 function pickWorld(){ return (UI.patchStart||UI.rsStart)&&UI.world&&UI.world.teams?UI.world:null; }
-function pickTeam(tid){ const w=pickWorld(); return (w&&w.teams[tid])||TEAM_DEF[tid]; }
+function pickTeam(tid){ const w=pickWorld(); return (w&&w.teams[tid])||TEAM_DEF[tid]||pickNew(tid); }
+/* league16 scenario (12-14): a planned new club exists only in the pick screen's plan (scnPicks().league16 list) until the game starts */
+function pickNew(tid){ const P=UI.scn&&UI.world&&UI.world.scnPick&&UI.world.scnPick[UI.scn], c=P&&P.list&&P.list.find(x=>x.tid===tid&&x.nw); return c?c.nw:null; }
 /* ===== 구단 고르기 비교표 (owner 12-08) =====
    Every number comes from the built world: last season (preview.prev/w/l), the analysts' projection (proj), money from fdFin (fin: expected
    income I, parent support limit sup, available avail, cap) and the first-year budget room (room), and clubCmpOf (engine 15_newgame: expected
@@ -24,15 +26,67 @@ function clubCmpCols(fd,fin){ const C=[
   return C; }
 /* columns where clubs differ; best value per column is marked */
 function clubCmpUse(L,cols){ return cols.filter(c=>{ const V=L.map(c.v).filter(v=>v!=null); return V.length&&new Set(V).size>1; }); }
-function clubCmpTable(L,fd,fin){ if(!L||!L.length||!L.some(x=>x.cmp||x.fin))return ''; const cols=clubCmpUse(L,clubCmpCols(fd,fin)); if(!cols.length)return '';
+function clubCmpTable(L,fd,fin){ if(!L?.length||fd&&!L.some(x=>x.cmp||x.fin))return ''; const cols=clubCmpUse(L,clubCmpCols(fd,fin)); if(!cols.length)return '';
   const best=cols.map(c=>{ const V=L.map(c.v).filter(v=>v!=null); return c.lo?Math.min(...V):Math.max(...V); }); const open=!UI.tpCmpOff;
-  return `<details class="tpcmp"${open?' open':''} ontoggle="UI.tpCmpOff=!this.open"><summary><b>구단 비교표</b><span class="small muted">${cols.map(c=>c.l).join(' · ')}</span></summary>
-    <div class="tw tpcmp-w"><table class="tpcmp-t"><thead><tr><th>구단</th>${cols.map(c=>`<th title="${esc(c.tip)}">${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${L.map(x=>`<tr${UI.fdTid===x.tid?' class="on"':''}><td class="tpcmp-n">${badge(x.tid,18,pickWorld())} <b>${esc(tnick(pickTeam(x.tid)))}</b></td>${cols.map((c,i)=>`<td class="num${c.v(x)===best[i]?' top':''}">${c.s(x)}</td>`).join('')}<td><button class="btn small" data-a="start" data-v="${x.tid}">선택</button></td></tr>`).join('')}</tbody></table></div>
+  return `<details class="tpcmp"${open?' open':''} ontoggle="UI.tpCmpOff=!this.open"><summary><b>구단 비교표</b>${fd?'':'<span class="small">구단명을 누르면 선수단을 볼 수 있습니다.</span>'}<span class="small muted">${cols.map(c=>c.l).join(' · ')}</span></summary>
+    <div class="tw tpcmp-w"><table class="tpcmp-t"><thead><tr><th>구단</th>${cols.map(c=>`<th title="${esc(c.tip)}">${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${L.map(x=>`<tr${UI.fdTid===x.tid?' class="on"':''}><td class="tpcmp-n">${fd?'':`<button class="tp-club" data-a="tpSquad" data-v="${x.tid}" aria-label="${esc(tnick(pickTeam(x.tid)))} 선수단 보기">` }${badge(x.tid,18,pickWorld())} <b>${esc(tnick(pickTeam(x.tid)))}</b>${fd?'':'<span aria-hidden="true">›</span></button>'}</td>${cols.map((c,i)=>`<td class="num${c.v(x)===best[i]?' top':''}">${c.s(x)}</td>`).join('')}<td><button class="btn small" data-a="start" data-v="${x.tid}">선택</button></td></tr>`).join('')}</tbody></table></div>
     <p class="small muted">모두 시작 리그에서 계산한 값입니다. 모든 구단이 같은 값인 항목(새 리그의 인기·여론 등)은 표에서 뺐습니다. 굵은 칸이 그 항목 1위입니다.</p></details>`; }
 /* 창단: money with the picked founding slot's support change and starting cash (same as the founding cards) */
 function cmpFdAdj(x){ const f=x.fin||{}, A=UI.fdPk&&typeof FD_SLOT!=='undefined'?fdSlotA(UI.fdPk,!!UI.fdStr):null; if(!A)return f; const ds=TEAM_DEF[x.tid].indie?0:Math.round((f.sup||0)*A.d); return {...f,sup:(f.sup||0)+ds,avail:(f.avail||0)+ds,cash:A.cash}; }
 /* the picked club against the league on the GM profile step: each value with its league rank */
-function clubCmpCard(tid){ const W=UI.world; if(!W||!W.preview)return ''; const fd=UI.smode!=='take', L=fd?W.preview:(W.previewTake||W.preview); const x=L.find(y=>y.tid===tid); if(!x)return '';
+function clubCmpCard(tid){ const W=UI.world; if(!W||!W.preview)return ''; const fd=UI.smode!=='take', L=fd?W.preview:(UI.shuffleS&&UI.shufflePreview?.rows||W.previewTake||W.preview); const x=L.find(y=>y.tid===tid); if(!x)return '';
   const fin=fd?cmpFdAdj:(y=>y.fin||{}); const cols=clubCmpUse(L,clubCmpCols(fd,fin)); if(!cols.length)return '';
   const rk=c=>{ const V=L.map(c.v).filter(v=>v!=null).sort((a,b)=>c.lo?a-b:b-a); const v=c.v(x); return v==null?null:V.indexOf(v)+1; };
   return `<section class="card tpcmp-me"><h2 class="sec">${badge(tid,20,pickWorld())} ${esc(tfull(pickTeam(tid)))} 한눈에 보기</h2><div class="tpcmp-g">${cols.map(c=>{ const r=rk(c); return `<span title="${esc(c.tip)}"><i>${c.l}</i><b>${c.s(x)}</b>${r&&!['prev','proj'].includes(c.k)?`<em>리그 ${r}위</em>`:''}</span>`; }).join('')}</div>${fd&&UI.fdPk?`<p class="small muted">돈은 고른 창단 ${UI.fdPk}순위 조건을 반영한 값입니다.</p>`:''}</section>`; }
+
+/* Appointment only. Read the pick world, never the save currently loaded in G. */
+function takeSquadRows(world,x){
+  const players=world.players||{};
+  const pool=x.pickIds?x.pickIds.map(id=>players[id]).filter(Boolean):
+    Object.values(players).filter(p=>p.team===x.tid&&!(p.joinY>world.year));
+  const year=world.winS?world.year:world.year-1;
+  return pool.filter(p=>!p.foreign||world.winS||UI.rsStart||UI.patchStart).map(p=>{
+    const h=p.hist?.length?seasonTotal(p,year,'1군',true):null;
+    const rate=p.isP?(h?.outs?pRate(h).era:null):(h?.ab?bRate(h).ops:null);
+    const line=!Number.isFinite(rate)?'–':p.isP?rate.toFixed(2):rate.toFixed(3).replace(/^0\./,'.');
+    return {p,games:h?.g||0,line,star:x.top.some(q=>q.id===p.id)};
+  }).sort((a,b)=>b.star-a.star||b.games-a.games||b.p.sal-a.p.sal||a.p.id-b.p.id);
+}
+function takeSquadBody(world,x,pit){
+  const rows=takeSquadRows(world,x), teamName=esc(tfull(pickTeam(x.tid)));
+  const roster=rows.filter(({p})=>!!p.isP===pit);
+  const rank=UI.weakS?nTeams():x.proj;
+  const year=world.winS?world.year:world.year-1;
+  const strengths=list=>list.map(([k,r])=>esc(SLK[k]||k)+' '+r+'위').join(' · ');
+  const tabs=[false,true].map((v,i)=>`<button class="btn" data-cpick="part" data-v="${i}" aria-pressed="${v===pit}">${v?'투수':'야수'} ${rows.filter(({p})=>!!p.isP===v).length}</button>`).join('');
+  return `<div class="tp-squad-head"><button class="btn" data-cpick="club" data-v="-1" aria-label="이전 구단">‹</button>
+    <strong>${badge(x.tid,30,pickWorld())} ${teamName}</strong><button class="btn" data-cpick="club" data-v="1" aria-label="다음 구단">›</button></div>
+    <div class="tp-overview"><b>예상 ${rank}위</b><span>지난 시즌 ${x.prev}위</span><span>신인 ${dr1Of(x.prev)}순위</span></div>
+    ${UI.weakS?'<p class="small warn">꼴찌 시작 적용 전 명단입니다. 취임할 때 선수 구성이 달라집니다.</p>':`<div class="tp-strength"><span>강점 <b>${strengths(x.best)}</b></span><span>약점 <b>${strengths(x.worst)}</b></span></div>`}
+    <div class="tp-parts">${tabs}</div>
+    <div class="tp-players" tabindex="0" role="region" aria-label="${teamName} ${pit?'투수':'야수'} 명단">
+      <table><thead><tr><th>선수</th><th>나이</th><th>경기</th><th>${pit?'ERA':'OPS'}</th><th>연봉</th></tr></thead>
+      <tbody>${roster.map(({p,games,line,star})=>`<tr><td><b>${esc(p.name)}</b><small>${esc(posLabel(p))}${star?' · 간판':''}${p.ys?' · 육성':''}${p.foreign?' · 외국인':''}</small></td><td>${p.age}</td><td>${games||'–'}</td><td>${line}</td><td>${p.sal==null?'–':money(p.sal)}</td></tr>`).join('')||'<tr><td colspan="5">등록된 선수가 없습니다.</td></tr>'}</tbody></table>
+    </div>
+    <div class="tp-squad-foot"><small>${year}년 1군 성적</small><button class="btn primary" data-cpick="choose" data-v="${x.tid}">이 구단 선택</button></div>`;
+}
+function tpSquad(v,button){
+  if(!UI.world||UI.smode!=='take')return;
+  const W=UI.world, world=W.win&&!UI.patchStart&&!UI.rsStart?W.win:W;
+  const clubs=[...(UI.shuffleS?UI.shufflePreview.rows:W.previewTake||W.preview)].sort((a,b)=>a.proj-b.proj);
+  let index=clubs.findIndex(x=>x.tid===+v),pit=false;
+  if(index<0)return;
+  const body=()=>takeSquadBody(world,clubs[index],pit);
+  listSheetOpen('구단 정보 · 선수단',body(),(action,value)=>{
+    if(UI.world!==W)return listSheetClose();
+    if(action==='choose'){
+      listSheetClose();
+      A.start(String(clubs[index].tid));
+      return;
+    }
+    if(action==='part')pit=value==='1';
+    if(action==='club')index=(index+Number(value)+clubs.length)%clubs.length;
+    listSheetBody(body());
+  },()=>button);
+  LIST_SHEET.dialog.classList.add('tp-squad');
+}

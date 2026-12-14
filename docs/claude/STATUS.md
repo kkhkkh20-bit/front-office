@@ -1,29 +1,32 @@
 # Status
 
-Updated 2026-12-14 KST.
+2026-12-14 KST.
 
+- [Career portraits and uniforms](PORTRAITS.md) · `bf268f37a`.
+- Editor ✎ · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
-- [UI](UI-FRAME.md) · [codex-roster-pins-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
+- [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 
-## codex-roster-studio-1214
+## work
 
-- `5baec0ddd` [Roster collaboration](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
+- [Roster studio](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
 
 ## hs-improve-1213-ready
 
-- userRole(), hsSquadN, director decisions card/mail and fill promotion (13n_hs_decide). Member check in [QC](qc-1213.md).
+- 13n_hs_decide roles, squad, mail, promotions. [QC](qc-1213.md) eligibility.
 
 ## staff-ui-1213-ready
 
-- Analyst board (34f_analyst_board, 93_staff_ui_1213). Scout confirmation uses main's scDraft. Dropped 33i.
+- 34f_analyst_board, 93_staff_ui_1213, scDraft. No 33i queue.
 
 ## fopatch-skip-1213-ready
 
-- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
+- [Editor .fopatch](fopatch-skip-1213.md) to roster mode, zero skipped.
 
 ## codex-qc-1213
 
-- [QC and live merges](qc-1213.md). Saves, trade, mail, Asian quota returns, extensions, OBs, maps and sorting.
+- [Fixes](qc-1213-list.md) · [QC](qc-1213.md) · [Rules](qc-1213-rules.md).
 
 ## cash-flat-1213-ready
 
@@ -32,7 +35,6 @@ Updated 2026-12-14 KST.
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
-
 ## save-safety-1213-ready
 
 - Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
@@ -95,7 +97,7 @@ Updated 2026-12-14 KST.
 
 ## editor-bulk-1212-ready
 
-- 284746033 → 898159ef1. Club export and ID-only preview. Apply marks save and excludes ladder play. See HANDOFF.md.
+- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
 
 ## pitch-calib-1212-ready
 

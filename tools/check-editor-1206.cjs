@@ -1,4 +1,4 @@
-/* In-game editor (owner 12-06, 72b_editor / 22f_editor): first open shows the ladder-consequence confirm; player editor and team grid open as one sheet
+/* In-game editor (owner 12-06, 72b_editor / 22f_editor): first open shows the ladder-consequence confirm; the player window and team grid each have a body
    that scrolls inside (PC no page scroll, 390 no horizontal overflow). Applying a changed rating through the screen sets the sticky G.edited flag,
    writes the edit log and recomputes OVR; the ladder register button is then disabled with the reason. On 어려움 the '편집' button and the settings entry are gone.
    Checked at 1600x900 and 390x844. SHOT=<dir> saves screenshots. */
@@ -17,33 +17,36 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
    const shot=async n=>{ if(process.env.SHOT){ fs.mkdirSync(process.env.SHOT,{recursive:true}); await page.screenshot({path:path.join(process.env.SHOT,`editor-${width}-${n}.png`)}); } };
    const fit=async w=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight,
-     sheet:(()=>{ const s=document.querySelector('.edr-sheet'); if(!s)return null; const r=s.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom}; })()}));
+     sheet:(()=>{ const s=document.querySelector('#edr-menu,#edr-pp .edr-pp,.edr-sheet'); if(!s)return null; const r=s.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom}; })()}));
      assert.ok(m.sw<=m.cw+1,`${w} ${width}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${w} ${width}: PC page scroll ${m.sh}>${m.ch}`);
      if(m.sheet)assert.ok(m.sheet.l>=-1&&m.sheet.r<=width+1&&m.sheet.t>=-1&&m.sheet.b<=height+1,`${w} ${width}: sheet off screen ${JSON.stringify(m.sheet)}`); };
    const pid=await page.evaluate(()=>{
-    DEMO.on=false;newGame(1);G.tut={done:true,step:99};G.medSet=true;UI.title=false;save();render();
+    FO_RNG=FrontOfficeCore.createSeededRandom(1206);DEMO.on=false;newGame(1);G.tut={done:true,step:99};G.medSet=true;UI.title=false;save();render();
     const p=playersOf(G.user).filter(q=>!q.isP&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; UI.sheet=p.id; renderSheet(); return p.id; });
    await page.locator('#sheet .edr-b:visible').first().waitFor(); /* '편집' next to 고치기 on the player sheet */
    await page.locator('#sheet .edr-b:visible').first().click();
-   await page.locator('.edr-ack').waitFor(); await shot('confirm'); await fit('confirm');
+   // Old single-player sheet → contextual window, keeping the same ladder/OVR checks.
+   await page.locator('.edr-dd-ack').waitFor(); await shot('confirm'); await fit('confirm');
    assert.equal(await page.evaluate(()=>G.edited===undefined&&!(G.cfg&&G.cfg.edrAck)),true,'opening the editor tainted the save');
-   await page.locator('[data-a="edrAck"]').click();
-   /* old→new: since 12-12 a club player's pencil opens that row in the table. Follow its detail button to the same player form. */
-   const detail=page.locator(`.edr-body [data-row="${pid}"] [data-a="edrOpen"][data-v="p:${pid}"]`);
-   await detail.waitFor();
-   assert.equal(await page.evaluate(()=>G.edited===undefined&&UI.edr.v==='tbl'),true,'opening the player row tainted the save');
-   await shot('selected-row'); await fit('selected-row');
-   await detail.click(); await page.locator('.edr-p').waitFor();
-   assert.equal(await page.evaluate(()=>UI.edr.id),pid,'player detail opened another player');
+   await page.locator('[data-a="edrMenuAck"]').click(); await page.locator('#edr-pp .edr-pp').waitFor();
+   assert.equal(await page.evaluate(()=>UI.edrPP.id),pid);
    assert.equal(await page.evaluate(()=>G.edited===undefined),true,'confirming tainted the save');
    await shot('player'); await fit('player');
    /* change one rating through the form (display scale) and apply */
-   const inp=page.locator('.edr-p [data-edr="r.con"]'); const cur=+(await inp.inputValue()); await inp.fill(String(cur>=60?cur-6:cur+6));
+   await page.click('#edr-pp [data-a="ppTab"][data-v="abil"]');
+   const inp=page.locator('#edr-pp [data-tc$="|r.con"]'); const cur=+(await inp.inputValue()); await inp.fill(String(cur>=60?cur-6:cur+6));
    const o0=await page.evaluate(id=>ovr(G.players[id]),pid);
-   await page.locator('[data-a="edrApply"]').click(); await page.locator('.edr-msg').waitFor();
-   const st=await page.evaluate(id=>({ed:G.edited,log:(G.editLog||[]).length,o:ovr(G.players[id]),msg:document.querySelector('.edr-msg').textContent}),pid);
-   assert.ok(st.ed&&st.ed.n===1&&st.log===1&&st.o!==o0,'apply did not edit/flag/log/recompute: '+JSON.stringify(st));
+   await page.locator('#edr-pp [data-a="ppApply"]').click(); await page.locator('#edr-pp .pp-msg').waitFor();
+   const st=await page.evaluate(id=>({ed:G.edited,log:(G.editLog||[]).map(x=>x.k),undo:edrStack().length,o:ovr(G.players[id]),msg:document.querySelector('#edr-pp .pp-msg').textContent}),pid);
+   // Direct edrPlayer (one entry) → edtApply records the rating and its roster transaction, one Undo.
+   assert.ok(st.ed&&st.ed.n===2&&st.o!==o0,'apply did not edit/flag/recompute: '+JSON.stringify(st));
+   assert.deepEqual(st.log,['roster','rating']);
+   assert.equal(st.undo,1);
    await shot('player-applied'); await fit('player-applied');
+   await page.click('#edr-pp .pp-more');
+   await page.click(`#edr-menu [data-a="edrMenuPick"][data-v="tbl:${pid}"]`);
+   assert.equal(await page.evaluate(()=>UI.edr.v),'tbl');
+   await page.locator(`[data-row="${pid}"].edt-hit`).first().waitFor();
    await page.evaluate(()=>A.edrOpen('grid')); await page.locator('.edr-t').waitFor(); await shot('grid'); await fit('grid');
    const g0=await page.evaluate(()=>G.edited.n); const gi=page.locator('.edr-t tr[data-id] input.edr-n[data-k="pow"]').first(); const gv=+(await gi.inputValue()); await gi.fill(String(gv>=60?gv-4:gv+4));
    await page.locator('[data-a="edrApply"]').click(); await page.waitForFunction(n=>G.edited.n===n+1,g0);

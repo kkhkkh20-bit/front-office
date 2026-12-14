@@ -91,6 +91,24 @@ function patchStaffEdit(row,v,cosmeticOnly=false){
   edrCommit('staff',p.name+' '+row.role+' 편집',!!next.abilities);
   return {n:1};
 }
+/* Only interactive edits enter the session stack. Imports have their own transaction.
+   Identify the actual storage slot as well as the person before writing or undoing. */
+function patchStaffEditUndo(row,data){
+  if(!row)return {err:'스태프를 찾을 수 없습니다.'};
+  const {kind,club,p}=row, t=String(club), mine=club===G.user&&!G.unemp;
+  let path;
+  if(kind==='mgr')path=['mgr',t];
+  else if(kind==='coach'&&!row.key.slot.startsWith('assistant:'))path=['coach',t,row.key.slot];
+  else {
+    const group=kind==='scout'?(mine?['scouts']:['lgStaff',t,'sc']):(mine?['coachX']:['orgT',t,'coachX']);
+    const list=group.reduce((obj,k)=>obj?.[k],G);
+    path=[...group,String(list?.indexOf(p))];
+  }
+  if(path.reduce((obj,k)=>obj?.[k],G)!==p)return {err:'스태프 명단이 바뀌었습니다. 다시 선택해 주세요.'};
+  const identity=[[...path,'id'],p.id,p.id,0];
+  return edrWithUndo(`${p.name} ${row.role} 편집`,[],[club],()=>patchStaffEdit(row,data),
+    {keys:[path[0],'patchEdits'],identity});
+}
 function patchStaffWrite(row,next){
   const {p,kind}=row;
   if(next.name!=null)p.name=next.name;

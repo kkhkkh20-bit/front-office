@@ -63,7 +63,7 @@ function flOurGame(d){ const F=G.fl; if(!F||F.y!==dobj(d).y)return null; for(let
 /* 그날 나갈 수 있는 2군 선수 */
 function flPool(t,d){
   if(t===FL_SM){ const L=Object.values(G.players).filter(p=>p.team!=null&&!(p.joinY>dobj(d).y)&&milOn(p,d)&&milPeriod(p).unit==='상무'&&healthy(p)&&!(p.ntAway>d&&p.ntFrom<=d)); return {B:L.filter(p=>!p.isP),P:L.filter(p=>p.isP)}; }
-  const dd=depth(t); const ok=p=>healthy(p)&&!futUpToday(p)&&futEligibleDay(p,t,d); return {B:dd.futB.filter(ok),P:dd.futP.filter(ok)}; }
+  const dd=farmDepth(t); const ok=p=>!futUpToday(p)&&futEligibleDay(p,t,d); return {B:dd.futB.filter(ok),P:dd.futP.filter(ok)}; }
 function flRested(p,d){ const L=p.ld||[]; const last=L.length?L[L.length-1][0]:null; return last==null||d-last>=(isSPr(p)?5:1); }
 /* 임시 육성 선수: 2군 인원이 모자란 날 그 경기에만 채운다(실제 KBO 구단은 정식 65명+육성 선수라 2군이 늘 9명 이상, 이 게임은 정원이 작다).
    경기 동안만 선수 명단에 두고 끝나면 지운다. 기록·피로·부상에 남지 않고, 박스스코어에는 '육성 선수'로 남는다 */
@@ -73,19 +73,22 @@ function flSmGames(p){ const u=p.flSmUse,m=milPeriod(p); return u&&m&&u.y===G.ye
 function flTemp(t,isP,pos){ const p=newPlayer({isP,pos,age:ri(19,23)}); for(const k in p.r)if(typeof p.r[k]==="number")p.r[k]=clamp(Math.round(N(44,4)),36,52); /* 2군 하위권 수준 */ p.team=t===FL_SM?null:t; p.flTemp=1; p.name='육성 '+p.name; FL_TMP.push(p.id); return p; }
 /* 경기 도중 교체된 선발도 실제 출전한 선수다. 임시 선수는 applyFarm에서 제외한다. */
 function flFarmBatterUse(p,s,id,pos,d,x){ const played=s.order.some(q=>q.id===id)||(s.out||[]).some(q=>q.id===id)||(s.start||[]).some(q=>q.id===id)||(x.pa||x.ab||x.bb||x.hbp||0)>0; if(played)p.fat=clamp((p.fat||0)+((pos==='C'?12:pos==='DH'?4:8)-(p.r.vit||52)*.04),0,100); return played; }
-function flSide(t,d){ const F=G.fl, {B,P}=flPool(t,d); if(B.length<6||P.length<2)return null; /* 그래도 너무 적으면(6명·2명 미만) 경기 취소 */
+function flSide(t,d,{B,P}=flPool(t,d)){ const F=G.fl; if(B.length<6||P.length<2)return null; /* 그래도 너무 적으면(6명·2명 미만) 경기 취소 */
   const cached=t!==FL_SM&&G.futLn&&G.futLn[t],requests=t===FL_SM?[]:futReqList(t),ids=cached?[...Object.values(cached.ln||{}),...(cached.rot||[])]:[];
+  // The same priority list is used for the batting order and the rotation.
+  // Service-team players still use their own club's list.
+  const priority=t===FL_SM?futReqOn:p=>requests.includes(p);
   const courses=P.filter(p=>rpPlanOf(t,p)==='sp2');
   const stale=!!cached&&(courses.some(p=>!(cached.rot||[]).slice(0,courses.length).includes(p.id))||requests.some(p=>!(p.isP?cached.rot||[]:Object.values(cached.ln||{})).includes(p.id))||playersOf(t).some(p=>{const r=p.futReq;return r&&ids.includes(p.id)&&(r.d??r.until-42)<=cached.d&&r.until>=cached.d&&!futReqOn(p);}));
   const W=stale?null:cached; let ln=null;
   if(W&&W.ln){ const L={}; let ok=true; for(const k in W.ln){ const p=B.find(q=>q.id===W.ln[k]); if(!p){ ok=false; break; } L[k]=p; } if(ok&&Object.keys(L).length>=9){ const c=L.C, realC=B.some(p=>p.pos==='C'&&!p.pconv); if(!(c&&c.pconv&&c.pconv.pos==='C'&&realC&&posExp(c,'C')<40&&(d+c.id)%3))ln=L; } } /* 2군 감독의 주간 라인업 그대로 */
   if(!ln&&t===FL_SM&&B.length>10){ const gp=flSmGames; const S=B.slice().sort((x,y)=>gp(y)-gp(x)); const rest=new Set(S.slice(0,B.length-10)); const B2=B.filter(q=>!rest.has(q)); if(B2.length>=9)ln=futLineupE(t,B2); } /* 상무: 복무 선수가 고르게 뛰도록 많이 뛴 선수부터 번갈아 쉰다 */
-  if(!ln)ln=futLineupE(t,B);
+  if(!ln)ln=futLineupE(t,B,priority);
   if(t===FL_SM){ const gp=flSmGames; const inL=new Set(Object.values(ln)); const low=B.filter(q=>!inL.has(q)).sort((x,y)=>gp(x)-gp(y))[0]; const lo=Object.values(ln).reduce((m,q)=>Math.min(m,gp(q)),1e9);
     if(low&&gp(low)<=lo-3){ ln.DH=low; } } /* 상무: 오래 못 뛴 선수는 지명타자로라도 내보낸다 */
   for(const k of FGPOS)if(!ln[k])ln[k]=flTemp(t,false,k==='DH'?'1B':k); /* 빈 자리는 임시 육성 선수 */
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k; const start=Object.values(ln); const order=orderList(ORDER.filter(k=>ln[k]).map(k=>ln[k]),t===FL_SM?null:t);
-  const requested=stale||requests.some(p=>p.isP)||courses.length>0,rotIds=(W&&W.rot)||P.slice().sort((a,b)=>requested?Number(futReqOn(b))-Number(futReqOn(a))||(rpPlanOf(t,b)==='sp2')-(rpPlanOf(t,a)==='sp2')||(spV(b)+roleBias(t,b)+futYBP(b))-(spV(a)+roleBias(t,a)+futYBP(a)):(spV(b)+futYBP(b))-(spV(a)+futYBP(a))).slice(0,requested?Math.max(5,P.filter(p=>rpPlanOf(t,p)==='sp2'||futReqOn(p)).length):5).map(p=>p.id); const rot=rotIds.map(id=>P.find(p=>p.id===id)).filter(Boolean);
+  const requested=stale||requests.some(p=>p.isP)||courses.length>0,rotIds=(W&&W.rot)||P.slice().sort((a,b)=>requested?Number(priority(b))-Number(priority(a))||(rpPlanOf(t,b)==='sp2')-(rpPlanOf(t,a)==='sp2')||(spV(b)+roleBias(t,b)+futYBP(b))-(spV(a)+roleBias(t,a)+futYBP(a)):(spV(b)+futYBP(b))-(spV(a)+futYBP(a))).slice(0,requested?Math.max(5,P.filter(p=>rpPlanOf(t,p)==='sp2'||priority(p)).length):5).map(p=>p.id); const rot=rotIds.map(id=>P.find(p=>p.id===id)).filter(Boolean);
   const ri0=stale||(!W&&courses.length)?0:F.rot[t]||0; let sp=null,nextRot=null; for(let i=0;i<rot.length&&!sp;i++){ const p=rot[(ri0+i)%rot.length]; if(flRested(p,d)&&(p.fat||0)<70){ sp=p; nextRot=(ri0+i+1)%rot.length; } }
   if(!sp)sp=P.filter(p=>flRested(p,d)&&(p.fat||0)<70).sort((a,b)=>spV(b)-spV(a))[0]||null; if(!sp)sp=flTemp(t,true);
   const pen=P.filter(p=>p!==sp&&!rot.includes(p)&&(p.fat||0)<80).sort((a,b)=>(penV(b)+futYBP(b))-(penV(a)+futYBP(a))).slice(0,8) /* owner 12-05: young arms get the 2군 innings (78_positions futYBP) */; if(pen.length<2)pen.push(...rot.filter(p=>p!==sp&&(p.fat||0)<80&&flRested(p,d)).slice(0,2)); while(pen.length<4)pen.push(flTemp(t,true));
@@ -110,19 +113,70 @@ function flRecord(F,d,h,a,g,round=F.round-1){ const hs=g.score.h, as=g.score.a; 
   const mine=h===G.user||a===G.user; if(mine){ const S=k=>{ const s=g.S[k]; return {sp:s.sp.id,bat:[...(s.start||[]).map(p=>p.id),...s.order.map(p=>p.id),...(s.out||[]).map(p=>p.id),...s.bench.filter(p=>s.box.has(p.id)).map(p=>p.id)].filter((v,i,A)=>A.indexOf(v)===i&&s.box.has(v)).map(id=>{ const b=s.box.get(id)||bz(); return [id,s.posOf[id]||'',b.ab,b.r,b.h,b.rbi,b.hr,b.bb,b.so,(G.players[id]||{}).name||'']; }),pit:s.pitchers.map(id=>{ const b=s.box.get(id)||pz(); return [id,b.outs,b.h,b.r,b.er,b.bb,b.so,b.pc||0,(G.players[id]||{}).name||'']; }),line:g.line[k]}; }; x.box={h:S('h'),a:S('a')}; }
   F.games.push(x); { let n=0; for(let i=F.games.length-1;i>=0;i--){ const q=F.games[i]; if(q.box){ n++; if(n>40)delete q.box; } } } void nm; }
 /* 하루치 퓨처스 경기 */
-function flFarmUndo(F,h,a,g){ const back=boxSnap(g), games=F.games, len=games.length, boxes=games.filter(x=>x.box).map(x=>[x,x.box]), rec=[h,a].map(t=>[t,F.rec[t],F.rec[t]?{...F.rec[t]}:null]);
-  return ()=>{back();games.length=len;F.games=games;for(const [x,b]of boxes)x.box=b;for(const[t,r,v]of rec){if(!v){delete F.rec[t];continue;}F.rec[t]=r;for(const k of Object.keys(r))if(!Object.hasOwn(v,k))delete r[k];Object.assign(r,v);} }; }
-/* 당일 컨디션(gc)도 시뮬레이션 중 갱신된다. 선수 사본은 경기 편성 전에 잡는다. */
-function flBeforeGame(F,h,a,d){ const side=t=>({tid:t,box:new Map((t===FL_SM?Object.values(G.players).filter(p=>p.team!=null&&milOn(p,d)&&milPeriod(p).unit==='상무'):playersOf(t)).map(p=>[p.id,0]))}); return flFarmUndo(F,h,a,{S:{h:side(h),a:side(a)}}); }
-function flPlayDay(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F.playedDays[d])return 0;
+// Back up everyone available to play before choosing a lineup. Even an
+// unused reserve can receive a daily condition during the simulation.
+// Borrow the same pools for selection so a substitute cannot escape rollback.
+function flFarmUndo(F,h,a,home,away){
+  const ids=pool=>pool.B.concat(pool.P).map(p=>p.id);
+  const back=matchRollback(h,ids(home),a,ids(away));
+  const games=F.games, len=games.length;
+  const boxes=games.filter(x=>x.box).map(x=>[x,x.box]);
+  const rec=[h,a].map(t=>[t,F.rec[t],F.rec[t]?{...F.rec[t]}:null]);
+  return ()=>{
+    back();
+    games.length=len;
+    F.games=games;
+    for(const [x,b] of boxes)x.box=b;
+    for(const [t,r,v] of rec){
+      if(!v){ delete F.rec[t]; continue; }
+      F.rec[t]=r;
+      for(const k of Object.keys(r))if(!Object.hasOwn(v,k))delete r[k];
+      Object.assign(r,v);
+    }
+  };
+}
+function flPlayDay(d){ return runStepsSync(flDayWork(d)); }
+function* flDayWork(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F.playedDays[d])return 0;
   let D=F.byDay[d]; if(!D){const r=F.round;D=F.byDay[d]={r,P:flPairsR(F,r),done:{}};F.round=r+1;} let n=0;
   if(D.P.some(p=>p.includes(FL_SM)&&!D.done[p[0]+':'+p[1]]))flEnsureSM(d);
-  for(const[h,a]of D.P){const key=h+':'+a;if(D.done[key])continue;let sh=null,sa=null,committed=false;const nid=G.nextId,back=flBeforeGame(F,h,a,d);FL_TMP=[];
-    try{sh=flSide(h,d);sa=flSide(a,d);if(!sh||!sa){back();(G.flSkip=G.flSkip||{})[sh?a:h]=((G.flSkip||{})[sh?a:h]||0)+1;D.done[key]='skip';continue;}
-      const g=simGame(d,h,a,false,{sides:{h:sh,a:sa},pitchRecords:false,farm:true});applyFarm(d,g);flRecord(F,d,h,a,g,D.r);
-      if(sh.nextRot!=null)F.rot[h]=sh.nextRot;if(sa.nextRot!=null)F.rot[a]=sa.nextRot;D.done[key]='played';committed=true;n++;
-    }catch(e){if(back)back();(G.flErr=(G.flErr||[]).slice(-9)).push(String(e&&e.message).slice(0,80));}
-    finally{for(const id of FL_TMP)delete G.players[id]; apDirty();FL_TMP=[];if(!committed)G.nextId=nid;}}
+  for(const [h,a] of D.P){
+    yield;
+    const key=h+':'+a;
+    if(D.done[key])continue;
+    let back=null, committed=false;
+    const nid=G.nextId;
+    FL_TMP=[];
+    try{
+      const home=flPool(h,d), away=flPool(a,d);
+      back=flFarmUndo(F,h,a,home,away);
+      const sh=flSide(h,d,home), sa=flSide(a,d,away);
+      if(!sh||!sa){
+        back();
+        const skips=G.flSkip||(G.flSkip={}), tid=sh?a:h;
+        skips[tid]=(skips[tid]||0)+1;
+        D.done[key]='skip';
+        continue;
+      }
+      const g=simGame(d,h,a,false,{sides:{h:sh,a:sa},pitchRecords:false,farm:true});
+      applyFarm(d,g);
+      flRecord(F,d,h,a,g,D.r);
+      if(sh.nextRot!=null)F.rot[h]=sh.nextRot;
+      if(sa.nextRot!=null)F.rot[a]=sa.nextRot;
+      D.done[key]='played';
+      committed=true;
+      n++;
+    }catch(e){
+      if(back)back();
+      (G.flErr=(G.flErr||[]).slice(-9)).push(String(e&&e.message).slice(0,80));
+    }finally{
+      if(FL_TMP.length){
+        for(const id of FL_TMP)delete G.players[id];
+        apDirty();
+        FL_TMP=[];
+      }
+      if(!committed)G.nextId=nid;
+    }
+  }
   if(D.P.every(([h,a])=>D.done[h+':'+a]))F.playedDays[d]=1;return n; }
 /* 순위: 리그별 승률(무승부 제외) */
 function flStand(div){ const F=G.fl; if(!F)return []; return (F.div[div]||[]).map(t=>({...(F.rec[t]||{w:0,l:0,d:0,rs:0,ra:0}),t})).map(r=>({...r,pct:r.w+r.l?r.w/(r.w+r.l):0})).sort((a,b)=>b.pct-a.pct||(b.rs-b.ra)-(a.rs-a.ra)); }

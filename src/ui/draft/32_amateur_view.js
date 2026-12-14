@@ -3,7 +3,7 @@
 function amSeasonOf(){ const y=G.year; if(G.amL&&G.amL.y===y)return G.amL; if(G.amLp)return G.amLp; return null; }
 const amLnkS=n=>`<button class="lnk" data-a="amSch" data-v="${esc(n)}">${schBadge(n,20)}${esc(n)}</button>`;
 function amAv(x,school,college,big=false){
- const player=G.players[x.id]||{id:x.id,name:x.n||x.name,school,college,age:x.age,am:1,prospect:true};
+ const player=G.players[x.id]||{id:x.id,name:x.n||x.name,school,college,age:x.age,race:x.race??G.amU?.L?.[x.id]?.race,am:1,prospect:true};
  return avImg(player,big);
 }
 function amLnkP(x){ if(x.kind==='p'&&G.players[x.id])return `<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.n)}</button>`; return `<button class="lnk" data-a="amP" data-v="${x.id}">${esc(x.n)}</button>`; }
@@ -96,10 +96,13 @@ function amPlayerView(id){ const e=amPipe().L[id]||(typeof id==='string'&&id[0]=
     <div class="pf-fm-name"><b>${esc(e.n)}</b><span>${esc(posT)} · ${grT}${e.dep?' 부원':''} · ${esc(e.t)}투${esc(e.b)}타<span class="pf-body" title="키·몸무게"> · ${e.ht}cm ${e.wt}kg</span></span></div>
     <div class="pf-fm-key"><div><span>학년</span><b>${grT}</b></div><div><span>드래프트 대상</span><b>${e.gy}</b></div></div></section>`; /* the scout grade is in the 세부 능력 card and the report, once each */
   const state=`<section class="card pr-readout pf-state"><h3>소속·관찰</h3><p class="small">${amLnkS(e.s)}${u18Of(e)?' <span class="pill acc">U-18 대표</span>':''}</p>${typeof famTag==='function'&&famText(e)?`<p class="small">${famTag(e)}</p>`:''}
-    <p class="small">${esc(amObsTxt(e))}</p><p><button class="btn small${fol?'':' primary'}" data-a="amFollow" data-v="${e.id}">${fol?'관심 해제':'관심 선수'}</button></p></section>`;
+    <p class="small">${esc(amObsTxt(e))}</p><p><button class="btn small${fol?'':' primary'}" data-a="amFollow" data-v="${e.id}">${fol?'관심 해제':'관심 선수'}</button> ${!e.c&&typeof edrInline==='function'?edrInline(edrWorld.amateurRef(e.id)):''}</p></section>`;
   const report=`<aside class="pf-insights">${traitPlayerBox(e)}<section class="card"><h3>스카우트 보고서</h3><p class="small">평가: ${amWord(e)}</p><p class="small">학년별: ${amTrendHtml(e,!!e.P,!!e.c,true)}</p>${e.gy-G.year>0?`<p class="small muted">졸업까지 ${e.gy-G.year}년이 남아 범위가 넓습니다.</p>`:''}${e.ai&&e.ig<=G.year?`<p class="small muted">${esc(e.ai)}</p>`:''}</section></aside>`;
   return `${back}<div class="pf-overview am-pf"><aside class="pf-sidebar">${card}${state}</aside><div class="am-pf-main">${amAbilCard(e)}${csec('학년별 기록',amYearTable(p))}</div>${report}</div>`; } /* owner 12-04: 학년별 기록 under the abilities fills the middle column (no 능력/기록 switch) */
-const amGoHub=()=>{ if(UI.tab==='league'&&UI.lseg==='am'&&!UI.modal){ render(); return; } UI.it=Object.assign(UI.it||{},{scoutpg:'am'}); if(UI.tab==='staff'&&UI.sub&&UI.sub.staff==='scouts'&&!UI.modal)render(); else A.go('staff:scouts'); };
+// Desktop scouting has no amateur tab. Always open the real player card in the league hub there.
+const amGoHub=()=>{ if(UI.tab==='league'&&UI.lseg==='am'&&!UI.modal){ render(); return; }
+  if(fmOn())return A.go('league:am');
+  UI.it=Object.assign(UI.it||{},{scoutpg:'am'}); if(UI.tab==='staff'&&UI.sub&&UI.sub.staff==='scouts'&&!UI.modal)render(); else A.go('staff:scouts'); };
 Object.assign(A,{ amSch(v){ UI.amSch=v; UI.amP=null; amGoHub(); }, amP(v){ UI.amP=String(v)[0]==='f'?String(v):+v; UI.amSch=null; amGoHub(); },
   amBack(){ UI.amSch=null; UI.amP=null; render(); }, amHalf(v){ UI.amHalf=+v; render(); }, amRs(v){ UI.amRs=v; render(); }, amLv(v){ UI.amLv=v==='col'?'col':'hs'; render(); }, amGr(v){ UI.amGr=+v; render(); },
   amFollow(v){ const id=String(v).startsWith('s:')||String(v)[0]==='f'?String(v):+v; const on=amFollow(id); toast(on?'관심 목록에 넣었습니다.':'관심 목록에서 뺐습니다.'); save(); render(); } });

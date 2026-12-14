@@ -496,19 +496,20 @@ function rosterSetApply(sheets,images=null){
     if(!p||p.ys)continue;
     if(ysOk(p)){
       ysSet(p);
-      if(o.id!=null)res.edited.add('선수 '+o.line+'행');
+      if(baseIds.has(p.id))res.edited.add('선수 '+o.line+'행');
     }else res.errors.push(`선수 ${o.line}행(${o.name}): 육성선수는 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만 등록할 수 있습니다.`);
   }
+  // Match the base editor: new players count once as additions, even when military status or traits are applied afterward.
   for(const o of milRows){
     const p=find(o); if(!p)continue;
     if(slots&&p.mil===undefined&&rsMilDraft(p).mil===o.v)continue;
     const r=rsMilSet(p,o.v,o.y);
-    if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err}`); else if(r.ch&&o.id!=null)res.edited.add('선수 '+o.line+'행');
+    if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err}`); else if(r.ch&&baseIds.has(p.id))res.edited.add('선수 '+o.line+'행');
   }
   for(const o of styRows){
     const p=find(o); if(!p)continue;
     const r=rsStySet(p,o.v);
-    if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err} 이 선수는 게임이 정한 특성을 씁니다.`); else if(r.ch&&o.id!=null)res.edited.add('선수 '+o.line+'행');
+    if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err} 이 선수는 게임이 정한 특성을 씁니다.`); else if(r.ch&&baseIds.has(p.id))res.edited.add('선수 '+o.line+'행');
     if(r.clash)res.notes.push(`선수 ${o.line}행(${o.name}): ${r.clash.join(', ')}은(는) 이 선수의 고정 특성과 맞지 않아 넣지 않았습니다.`);
     if(r.cut)res.notes.push(`선수 ${o.line}행(${o.name}): 고정 특성이 붙어 ${r.cut.join(', ')}은(는) 넣지 못했습니다(특성은 고정 특성 포함 4개까지).`);
   }

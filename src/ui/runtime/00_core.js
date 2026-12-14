@@ -279,38 +279,37 @@ function prepJoin(P){ return P.rest.length>2?P.rest.slice(0,-1)+P.img+'}':'{'+P.
 /* 12-12 save size: the deflated text is the column layout of 00z_save_pack (svcPack, lossless, about a third smaller); the LZ fallback stays plain */
 const svcJ=j=>typeof svcPack==='function'?svcPack(j,true):j;
 function packJ(j){ if(ZOK){ try{ return z15(fflate.deflateSync(new TextEncoder().encode(svcJ(j)),{level:6})); }catch(e){ ZERR=String(e&&e.message||e); } } return LZString.compressToUTF16(j); } /* deflate가 실패하면 예전 LZ로 저장 */
-/* 자동 저장 압축은 별도 스레드(Worker)에서: 큰 세이브(JSON 수십 MB)를 UTF-8로 바꾸고 deflate한 뒤 15비트 글자로 담는 일이 화면 스레드를 0.5초 넘게 막았다(성능 11-18). 같은 알고리즘(deflate-raw + z15)이라 결과 문자열은 같다. 못 쓰면 예전처럼 화면 스레드에서 */
-let _zW=null, _zN=0; const _zP=new Map();
-/* 12-12 long save: the Worker gets the save as text pieces (one per top-level key of G) and packs, fingerprints and deflates them
-   one piece at a time (svcPiece), so neither thread ever holds the whole save text twice or a second parsed copy of the save.
-   Reply {s: stored body, h: svcHash of the plain save text}. Photos (big, rarely changed) are sent again only when their version changes. */
-function zWorker(){ if(_zW!==null)return _zW; _zW=false; try{ if(typeof Worker==='undefined'||typeof CompressionStream==='undefined'||typeof URL==='undefined'||!URL.createObjectURL||typeof svcPiece!=='function'||typeof TextEncoder==='undefined'||typeof TextDecoder==='undefined')return false;
-    const svcF=[svcBad,svcPO,svcTab,svcCol,svcEnc,svcUn,svcDec,svcH,svcHAdd,svcHEnd,svcTop,svcPre,svcEnd,svcPiece].map(f=>f.toString()).join('\n')+'\n';
-    const src='const ZMK='+JSON.stringify(ZMK)+';\n'+z15.toString()+'\n'+svcF+'const enc=new TextEncoder(),J={};let IV=-1,IMG={};\n'+
-      /* {id,head,keys,first} opens a job; {id,t} (or {id,img,k,iv[,t]}: a photo text, cached by version) is the next piece, packed as it
-         arrives so only queued pieces and one being packed are in memory; {id,end} finishes. A piece that does not round-trip fails the job */
-      'onmessage=e=>{ const d=e.data; if(d.head){ const cs=new CompressionStream("deflate-raw"),job={pack:svcTop(d.keys,d.first),K:d.keys,H:svcH(),i:0,bad:null,w:cs.writable.getWriter()}; job.rd=new Response(cs.readable).arrayBuffer(); job.rd.catch(()=>{}); svcHAdd(job.H,"{"); const b0=enc.encode(svcPre(job.pack)); job.q=job.w.write(b0); J[d.id]=job; return; }\n'+
-      ' const job=J[d.id]; if(!job)return; const id=d.id;\n'+
-      ' if(!d.end){ let t=d.t; if(d.img){ if(t!=null){ IMG[d.k]=t; IV=d.iv; } else t=IV===d.iv?IMG[d.k]:undefined; } if(job.bad)return; if(typeof t!=="string"){ job.bad="img"; return; } const s=svcPiece(job.H,job.i,job.K[job.i],t,job.pack); job.i++; if(s==null){ job.bad="piece"; return; } const b=enc.encode(s); job.q=job.q.then(()=>job.w.write(b)); return; }\n'+
-      ' delete J[id]; job.q.then(async()=>{ if(job.bad||job.i!==job.K.length)throw new Error(job.bad||"count"); svcHAdd(job.H,"}"); await job.w.write(enc.encode(svcEnd(job.pack))); await job.w.close(); postMessage({id,s:z15(new Uint8Array(await job.rd)),h:svcHEnd(job.H)}); }).catch(err=>{ try{ job.w.abort(); }catch(x){} postMessage({id,err:String(err&&err.message||err)}); }); };';
-    const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-    w.onmessage=e=>{ const r=_zP.get(e.data&&e.data.id); if(!r)return; _zP.delete(e.data.id); if(e.data.err!=null)r.rej(new Error(e.data.err)); else r.res({s:e.data.s,h:e.data.h}); };
-    w.onerror=()=>{ _zW=false; for(const r of _zP.values())r.rej(new Error('worker')); _zP.clear(); try{ w.terminate(); }catch(x){} };
-    _zW=w; }catch(e){ _zW=false; } return _zW; }
-let _zIV=-1; /* Worker가 들고 있는 사진 묶음 판번호: 같으면 사진을 다시 보내지 않는다 */
-/* Posts the save to the Worker piece by piece inside this one synchronous call (so the pieces are one consistent state of G);
-   each text is dropped as soon as it is posted. Resolves {s,h}; null = no Worker */
-function packPartsWorker(){ const w=zWorker(); if(!w)return null; const P=gKeys(), id=++_zN, ik=P.img?P.img.keys:[], iv=P.img?P.img.iv:-1, sendImg=ik.length>0&&iv!==_zIV;
-  return new Promise((res,rej)=>{ _zP.set(id,{res,rej}); try{ w.postMessage({id,head:1,keys:P.keys,first:P.first});
-      for(let i=0;i<P.keys.length;i++){ const k=P.keys[i]; if(ik.includes(k))w.postMessage(sendImg?{id,img:1,k,iv,t:gText(P,i)}:{id,img:1,k,iv}); else w.postMessage({id,t:gText(P,i)}); }
-      w.postMessage({id,end:1}); if(ik.length)_zIV=iv; }catch(e){ _zP.delete(id); _zIV=-1; rej(e); } }); }
 /* the same packing on this thread (no Worker, or a failed one): pieces go through svcPiece and a streaming deflate, one at a time.
    P from gKeys() or gParts(); a text already used (or never made) is made again from G, which does not change inside this synchronous call */
-function packPartsSync(P){ const get=i=>{ const t=P.txt&&P.txt[i]; if(P.txt)P.txt[i]=null; return t!=null?t:gText(P,i); };
-  const run=pack=>{ const enc=new TextEncoder(), out=[], d=new fflate.Deflate({level:6},c=>{ out.push(c); }), H=svcH(); svcHAdd(H,'{'); d.push(enc.encode(svcPre(pack)));
-    for(let i=0;i<P.keys.length;i++){ const s=svcPiece(H,i,P.keys[i],get(i),pack); if(s==null)return null; d.push(enc.encode(s)); }
-    svcHAdd(H,'}'); d.push(enc.encode(svcEnd(pack)),true); let n=0; for(const c of out)n+=c.length; const u=new Uint8Array(n); n=0; for(const c of out){ u.set(c,n); n+=c.length; } return {s:z15(u),h:svcHEnd(H)}; };
-  const r=run(svcTop(P.keys,P.first))||run(false); return r; }
+function packPartsSync(P,knownHash){
+  const get=i=>{
+    const t=P.txt?.[i];
+    if(P.txt)P.txt[i]=null;
+    return t??gText(P,i);
+  };
+  function run(pack,hash){
+    const enc=new TextEncoder(), out=[];
+    const d=new fflate.Deflate({level:6},c=>out.push(c));
+    const H=hash==null?svcH():null;
+    if(H)svcHAdd(H,'{');
+    d.push(enc.encode(svcPre(pack)));
+    for(let i=0;i<P.keys.length;i++){
+      const piece=svcPiece(H,i,P.keys[i],get(i),pack);
+      if(piece==null)return null;
+      d.push(enc.encode(piece));
+    }
+    if(H)svcHAdd(H,'}');
+    d.push(enc.encode(svcEnd(pack)),true);
+    let n=0;
+    for(const chunk of out)n+=chunk.length;
+    const bytes=new Uint8Array(n);
+    n=0;
+    for(const chunk of out){ bytes.set(chunk,n); n+=chunk.length; }
+    return {s:z15(bytes),h:hash??svcHEnd(H)};
+  }
+  // A retry regenerates previously consumed pieces. Hash those texts afresh.
+  return run(svcTop(P.keys,P.first),knownHash)||run(false);
+}
 /* Fingerprint of a save text (12-12 long save): the "same as the last save" memory keeps this 64-bit hash plus length, not the text.
    Streaming (svcHAdd over pieces gives the same value as over the joined text); copied into the save Worker with toString */
 function svcH(){ return [-2128831035,623249553,0]; }
@@ -331,17 +330,91 @@ function saveWriteMessage(e,where){
   const backup=quota&&G?' 창을 닫기 전에 ‘파일로 내보내기’로 백업하세요.':'';
   return (quota?'브라우저 저장 공간이 가득 차 저장하지 못했습니다.':where)+' 마지막 정상 저장은 그대로입니다.'+backup;
 }
-/* 저장은 몰아서 한다: 저장 한 번에 압축(LZ)이 수백 ms 걸리고 시즌이 쌓일수록 길어져, 하루 진행·버튼마다 바로 저장하면 게임이 굼떠졌다.
-   save()는 0.7초 안에 들어온 요청을 한 번으로 묶고, 슬롯 바꾸기·내보내기·처음 화면 같은 곳은 saveNow()로 바로 저장한다.
-   탭을 닫거나 숨기면(pagehide·visibilitychange) 남은 저장을 바로 끝낸다 */
-let _svT=null;
-/* 자동 저장 시점(성능 11-18): 마지막 요청 뒤 SV_IDLE만큼 조용하면(버튼을 연달아 누르는 동안은 미룬다), 그래도 처음 요청 뒤 SV_MAX가 지나면 바로. 브라우저가 한가할 때(requestIdleCallback) 시작한다.
-   예전에는 0.7초마다 세이브 전체(JSON 문자열화·압축·쓰기)를 다시 해 큰 세이브에서 누를 때마다 화면이 멈췄다. 탭을 닫거나 숨기면 saveFlush가 바로 끝낸다 */
-const SV_MAX=12000; let _svFirst=0, _svCost=0; const svIdle=()=>Math.round(Math.min(3000,Math.max(700,_svCost*5))); /* 조용히 기다리는 시간: 작은 세이브는 예전처럼 0.7초, 저장 한 번이 화면 스레드를 오래 쓰는 큰 세이브일수록 길게(최대 3초) */
-function svKick(){ _svT=null; _svFirst=0; const go=()=>saveStoreAsync(); try{ if(typeof requestIdleCallback==='function'){ _svT=-1; requestIdleCallback(()=>{ if(_svT===-1)_svT=null; else return; go(); },{timeout:1500}); return; } }catch(e){} go(); }
-function save(){ if(G){ G.stops=G.stops||[]; tutTick(); try{ guideMailTick(); }catch(e){} } if(!G)return; const now=Date.now(); if(!_svFirst)_svFirst=now; if(_svT&&_svT!==-1)clearTimeout(_svT); if(_svT===-1)return; const wait=Math.max(0,Math.min(svIdle(),_svFirst+SV_MAX-now)); _svT=setTimeout(svKick,wait); }
-function saveNow(){ if(G&&!_saveGStage){ G.stops=G.stops||[]; tutTick(); } _svFirst=0; if(_svT){ clearTimeout(_svT); _svT=null; } return saveStore(); } /* 저장 성공 여부를 돌려준다 */
-function saveFlush(){ const h0=G&&JSON.stringify(G.castHold||null); try{ castHoldSync(); }catch(e){} if(_svT||_svBusy||_svFail||(G&&JSON.stringify(G.castHold||null)!==h0)){ /* 자동 재생으로 지나간 중계 장면도 탭을 숨길 때 저장(검수 11-09zzc #4·#5) */ if(_svT)clearTimeout(_svT); _svT=null; saveStore(); } } /* 몰아 저장이 압축 중이어도 탭을 닫을 땐 바로 저장한다. 실패한 저장은 다음 마감 때 다시 시도한다(검수 11-09zr #8) */
+/* Debounce button presses, but still request a checkpoint every 12 s during a run.
+   A slow Worker may be compressing for several seconds. Queue only the next request,
+   not another copy of the save. A due request samples G when the Worker is free.
+   saveNow / pagehide cancel that request and supersede any in-flight result (_svSeq). */
+const SV_MAX=12000;
+let _svT=null, _svAuto=false, _svCost=0;
+const svIdle=()=>Math.round(Math.min(3000,Math.max(700,_svCost*5)));
+function svCancel(){
+  if(_svT)clearTimeout(_svT.timer);
+  _svT=null;
+}
+function svSchedule(idle=svIdle()){
+  if(!G)return;
+  if(_svT&&_svT.game!==G)svCancel();
+  if(_svT?.due)return;
+  // An outstanding navigation save can otherwise repack the pre-run
+  // state as the worker starts. Preserve the same hard checkpoint deadline.
+  if(UI.advRun?.worker&&!UI.advRun.accepted)idle=SV_MAX;
+  const now=Date.now(), first=_svT?_svT.first:now;
+  svCancel();
+  const job=_svT={game:G,first,due:false};
+  job.timer=setTimeout(()=>{
+    if(_svT!==job)return;
+    job.due=true;
+    if(!_svAuto)svKick(job);
+  },Math.max(0,Math.min(idle,first+SV_MAX-now)));
+}
+function svKick(job){
+  job.deferred=false;
+  const go=async()=>{
+    if(_svT!==job)return;
+    if(UI.advRun?.partial){ job.deferred=true; return; }
+    _svT=null;
+    if(G!==job.game)return;
+    _svAuto=true;
+    try{ await saveStoreAsync(); }
+    finally{
+      _svAuto=false;
+      if(_svT?.due)svKick(_svT);
+    }
+  };
+  try{
+    if(typeof requestIdleCallback==='function'){ requestIdleCallback(go,{timeout:1500}); return; }
+  }catch(e){}
+  go();
+}
+function saveDayHooks(){
+  G.stops=G.stops||[];
+  tutTick();
+  try{ guideMailTick(); }catch(e){}
+}
+function save(){
+  if(!G)return;
+  // Confirming a calendar request also calls save(). Fast runs have not
+  // advanced yet. The day hooks belong to the first completed date, on
+  // whichever thread simulates it, and never to an unfinished slice.
+  const run=UI.advRun;
+  if(!run?.fast||run.began&&!run.partial)saveDayHooks();
+  svSchedule();
+}
+function saveNow(){
+  if(UI.advRun?.partial)advBeforeSave();
+  if(G&&!_saveGStage){ G.stops=G.stops||[]; tutTick(); }
+  svCancel();
+  return saveStore();
+}
+function saveFlush(event){
+  if(UI.advRun?.partial)advBeforeSave();
+  if(UI.advRun?.worker){
+    const R=UI.advRun;
+    R.flush=true;
+    advRunStop(R);
+    // A running worker cannot hand back an unfinished day synchronously.
+    if(event?.type==='beforeunload'&&R.started){
+      event.preventDefault();
+      event.returnValue='';
+    }
+  }
+  const h0=G&&JSON.stringify(G.castHold||null);
+  try{ castHoldSync(); }catch(e){}
+  if(_svT||_svBusy||_svFail||(G&&JSON.stringify(G.castHold||null)!==h0)){
+    svCancel();
+    saveStore();
+  }
+}
 try{ window.addEventListener('pagehide',saveFlush); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')saveFlush(); }); window.addEventListener('beforeunload',saveFlush); }catch(e){}
 /* 저장 순번: 늦게 끝난 몰아 저장(비동기)이 그사이 바로 저장한 더 새 상태를 덮지 않게 한다 */
 let _svSeq=0, _svBusy=false, _svFail=false;
@@ -407,7 +480,17 @@ function slotFix(n,r,body){try{const m=meta();if(revOf(m,n)!==r)return;const row
 /* 같은 상태 기억(_svJ)은 저장이 확정된 뒤에만 바꾼다. IndexedDB로 쓰는 중이면 _svP(확정 대기)로 두고, 실패하면 기억을 지워 같은 상태라도 다시 쓴다(외부 검수 11-17 P1) */
 let _svJ=null, _svN=null, _svP=null, _svWarn=false; function svMark(){ _svJ=G?gFp():null; _svN=curSlot(); _svP=null; }
 /* svFp(prepG()) without making the whole text: one piece at a time (boot of a long save) */
-function gFp(){ if(!prepSides())return svFp(JSON.stringify(G)); const P=gKeys(), H=svcH(); svcHAdd(H,'{'); for(let i=0;i<P.keys.length;i++){ svcHAdd(H,(i?',':'')+JSON.stringify(P.keys[i])+':'); svcHAdd(H,gText(P,i)); } svcHAdd(H,'}'); return svcHEnd(H); } /* _svJ: svFp of the last saved text (12-12: the text itself kept a second whole save in memory) */
+function gFp(){ return prepSides()?gPartsHash(gKeys()):svFp(JSON.stringify(G)); }
+function gPartsHash(P){
+  const H=svcH();
+  svcHAdd(H,'{');
+  for(let i=0;i<P.keys.length;i++){
+    svcHAdd(H,(i?',':'')+JSON.stringify(P.keys[i])+':');
+    svcHAdd(H,P.txt?.[i]??gText(P,i));
+  }
+  svcHAdd(H,'}');
+  return svcHEnd(H);
+}
 function svSame(n,j){ return (j===_svJ&&n===_svN&&slotHas(n))||(!!_svP&&_svP.n===n&&_svP.j===j&&SB_PEND.has(n)); } /* 같은 상태를 쓰는 중이면 겹쳐 쓰지 않는다(결과는 확정 대기가 알린다) */
 function svDone(n,j){ if(!SB_PEND.has(n)){ _svJ=j; _svN=n; _svP=null; return; } const p=_svP={n,j}; sbSettle(n).then(ok=>{ if(_svP!==p)return; _svP=null; if(ok){ _svJ=j; _svN=n; } else svDrop(n); }); }
 function svDrop(n){ if(_svN===n)_svJ=null; if(_svP&&_svP.n===n)_svP=null; if(n===curSlot())_svFail=true; } /* 확정 실패: 같은 상태라도 다시 쓰고, 탭을 숨길 때도 다시 시도한다 */
@@ -416,10 +499,15 @@ function savePend(){ return !!G&&!SAVE_CONFL&&SB_PEND.has(curSlot()); }
 function saveHold(fn,what){ if(!savePend())return false; if(UI._svHold)return true; UI._svHold=true; const n=curSlot(); let fin=false;
   const end=ok=>{ if(fin)return; fin=true; UI._svHold=false; if(ok&&!SB_PEND.has(n)){ fn(); return; } if(!ok&&!SAVE_ERR)SAVE_ERR='보조 저장소(IndexedDB) 저장이 끝나지 않았습니다. 잠시 뒤 다시 시도하거나 파일로 내보내기로 백업하세요.'; const msg=`지금 게임(${G?dstr(G.day):''})의 저장이 확정되지 않아 ${what||'넘어가지'} 않았습니다. ${SAVE_ERR||''}`.trim(); UI.slotMsg=msg; try{ toast(msg); }catch(e){} try{ render(); }catch(e){} };
   sbSettle(n).then(end,()=>end(false)); setTimeout(()=>end(false),8000); return true; }
-function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=false; const same=()=>{ _svFail=false; _svWarn=false; if(!SAVE_CONFL&&!SB_PEND.has(n))setSaveError(''); return true; };
+function saveStore(){ if(!G)return false;
+  // Includes a late synchronous fallback if the compression worker failed.
+  if(UI.advRun?.partial)advBeforeSave();
+  const n=curSlot(); ++_svSeq; _svBusy=false; const same=()=>{ _svFail=false; _svWarn=false; if(!SAVE_CONFL&&!SB_PEND.has(n))setSaveError(''); return true; };
   if(!ZOK){ const j=prepG(), h=svFp(j); if(svSame(n,h))return same(); const pk=packJ(j), ok=writeSlot(n,pk,slotInfo()); if(ok){ svDone(n,h); try{ rpAfterSave(n,pk); }catch(e){} } _svFail=!ok; return ok; }
-  prepSides(); const P=gParts(); { const H=svcH(); svcHAdd(H,'{'); for(let i=0;i<P.keys.length;i++){ svcHAdd(H,(i?',':'')+JSON.stringify(P.keys[i])+':'); svcHAdd(H,P.txt[i]); } svcHAdd(H,'}'); if(svSame(n,svcHEnd(H)))return same(); }
-  let r=null; try{ r=packPartsSync(P); }catch(e){ ZERR=String(e&&e.message||e); } if(!r){ const j=prepG(); r={s:LZString.compressToUTF16(j),h:svFp(j)}; }
+  prepSides();
+  const P=gParts(), hash=gPartsHash(P);
+  if(svSame(n,hash))return same();
+  let r=null; try{ r=packPartsSync(P,hash); }catch(e){ ZERR=String(e&&e.message||e); } if(!r){ const j=prepG(); r={s:LZString.compressToUTF16(j),h:svFp(j)}; }
   const ok=writeSlot(n,r.s,slotInfo()); if(ok){ svDone(n,r.h); try{ rpAfterSave(n,r.s); }catch(e){} } _svFail=!ok; return ok; }
 function saveAutoResult(ok){
   _svFail=!ok;
@@ -434,7 +522,7 @@ async function saveStoreAsync(){ if(!G)return; if(!ZOK||!zWorker())return saveAu
   const W=packPartsWorker(); let tm=performance.now()-t0; /* a piece that does not round-trip (or a Worker error) falls back to saveStore() below: packed or plain on this thread */ if(!W){ _svBusy=false; return saveAutoResult(saveStore()); } try{ const r=await W; if(r&&typeof r.s==='string'&&r.s[0]===ZMK){ data=r.s; h=r.h; } }catch(e){ _zIV=-1; }
   if(seq===_svSeq&&G===g&&h!=null&&svSame(n,h)){ _svBusy=false; _svFail=false; _svWarn=false; if(!SAVE_CONFL&&!SB_PEND.has(n))setSaveError(''); return true; } /* nothing changed since the last save */
   if(SB_PEND.has(n)){ try{ await sbSettle(n); }catch(e){} } /* 앞 저장(IndexedDB 확정)이 끝나길 기다렸다 쓴다: 겹치면 '확정되지 않았습니다'로 실패해 실패 안내와 동기 저장이 뒤따랐다(성능 11-18) */
-  if(seq!==_svSeq||G!==g)return; _svBusy=false; let ok; const t1=performance.now(); if(data==null)ok=saveStore(); else if((ok=writeSlot(n,data,info))){ svDone(n,h); try{ rpAfterSave(n,data,saved); }catch(e){} } tm+=performance.now()-t1; _svCost=_svCost?_svCost*.5+tm*.5:tm; /* 화면 스레드에서 쓴 시간(문자열화·쓰기) */
+  if(seq!==_svSeq)return; _svBusy=false; if(G!==g)return; let ok; const t1=performance.now(); if(data==null)ok=saveStore(); else if((ok=writeSlot(n,data,info))){ svDone(n,h); try{ rpAfterSave(n,data,saved); }catch(e){} } tm+=performance.now()-t1; _svCost=_svCost?_svCost*.5+tm*.5:tm; /* 화면 스레드에서 쓴 시간(문자열화·쓰기) */
   return saveAutoResult(ok); } /* Notify once per failure streak, including on the synchronous fallback. */
 function slotRecover(n,g,body,m0){ if(m0.slots[n])return m0; try{ const m=meta(); if(m.slots[n]||sbGet(n)!==body)return m0;
   const r=revNext(0); m.slots[n]=Object.assign(slotInfoOf(g),{rev:r}); if(!slotHas(m.active))m.active=n;
@@ -462,6 +550,9 @@ function spoilG(){ if(!G)return null; if(G.live){ const g=G.games[G.live.i]; ret
   const c=UI.cast||UI.castRet||(G.castHold&&UI.title?{g:castHoldIdx(G.castHold),k:G.castHold.k,hold:1}:null), g=c&&G.games[c.g]; if(!g||!c.hold||c.fin)return null; if(c.k>=(g.pbp||[]).length){ c.fin=true; delete G.castHold; return null; } return g; } /* 끝 장면에 한 번 닿으면 되감아도 공개 상태 */
 /* 저장된 중계 위치의 경기 번호: 경기 id(gid)로 찾는다(같은 날 두 경기). 장면 번호가 범위 밖이면 -1 */
 function castHoldIdx(H){ const i=H&&H.gid!=null?(G.games||[]).findIndex(x=>x.gid===H.gid):H?H.g:-1, g=G.games&&G.games[i]; return g&&Number.isInteger(H.k)&&H.k>=0&&H.k<=(g.pbp||[]).length?i:-1; }
+/* A tiebreaker or playoff fixture can give away the final regular-season result.
+   Suppress only the later UI schedule until the held broadcast is finished. */
+function spoilFinalSchedule(d,sg){ return d>G.cal?.end&&(sg===undefined?spoilG():sg)?.day===G.cal.end; }
 function liveHidden(){ return !!spoilG(); }
 /* 중계로 볼 경기 날 기사(맞대결·기록·팬 글)는 중계를 마칠 때까지 따로 두었다가(G._nh, 저장에도 남는다) 끝나면 제자리로. render마다 확인 */
 function spoilNews(){ if(!G||!G.news)return; const sg=spoilG();
@@ -492,12 +583,24 @@ const FO_GRADES=[
   [80,68,'var(--grade-80)','최상'],[70,60,'var(--grade-70)','우수'],
   [55,50,'var(--grade-55)','양호'],[40,41,'var(--grade-40)','보통'],[0,0,'var(--grade-low)','낮음']
 ];
-function ratingBand(n,small=dv20()){ return FO_GRADES.find(g=>n>=g[small?1:0])||FO_GRADES[FO_GRADES.length-1]; }
+/* The pre-redesign colour boundaries (75, 68.5, 65, 55, 50, 45, 35)
+   projected once onto each public integer scale. Use the displayed score,
+   never an underlying player value. The five descriptive grades stay put. */
+const FO_PREVIOUS_INKS=[
+  [88,73,'var(--prev-sky)','하늘색'],[78,67,'var(--prev-blue)','파랑'],
+  [74,63,'var(--prev-cyan)','청록'],[58,53,'var(--prev-green)','초록'],
+  [51,48,'var(--prev-lime)','연두'],[43,43,'var(--prev-yellow)','노랑'],
+  [33,33,'var(--prev-orange)','주황'],[0,0,'var(--prev-red)','빨강']
+];
+// Existing players start with the familiar colours unless this device opted into current.
+let ratingUsePrevious=true;
+function ratingPalette(){ return ratingUsePrevious?FO_PREVIOUS_INKS:FO_GRADES; }
+function ratingBand(n,small=dv20(),bands=FO_GRADES){ return bands.find(g=>n>=g[small?1:0])||bands[bands.length-1]; }
 function ratingMid(shown){
   const m=String(shown).match(/^(\d+)(?:~(\d+))?$/);
   return m?m[2]?Math.round((+m[1]+ +m[2])/2):+m[1]:null;
 }
-function ratingInk(n,small=dv20()){ return ratingBand(n,small)[2]; }
+function ratingInk(n,small=dv20(),bands=ratingPalette()){ return ratingBand(n,small,bands)[2]; }
 function ratingTextInk(shown){
   const n=ratingMid(shown);
   return n==null?'var(--muted)':ratingInk(n);
@@ -509,7 +612,7 @@ function ratingDelta(diff){
 }
 function ratingChip(n,small=dv20()){
   const g=ratingBand(n,small);
-  return `<b class="rc" style="--c:${g[2]}" title="${g[3]}" data-grade="${g[0]}">${esc(String(n))}</b>`;
+  return `<b class="rc" style="--c:${ratingUsePrevious?ratingInk(n,small):g[2]}" title="${g[3]}" data-grade="${g[0]}">${esc(String(n))}</b>`;
 }
 /* 글 속 선수·구단 이름을 누를 수 있게 */
 let _lk={k:null};

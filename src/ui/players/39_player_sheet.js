@@ -110,7 +110,7 @@ function foreignClubLabel(row,compact=false){
 }
 function foreignMarketClub(p){
   const current=foreignClubHistory(p)[0];
-  return current?'<span class="foreign-market-club" style="white-space:normal">'+(current.c==null||!OVL_C[current.lg]?'':ovBadge(current.lg,current.c,16)+' ')+esc(foreignClubLabel(current,true))+'</span>':esc(lgName(p.prevLvl,true));
+  return current?'<span class="foreign-market-club" style="white-space:normal">'+(current.c==null?'':ovBadge(current.lg,current.c,16)+' ')+esc(foreignClubLabel(current,true))+'</span>':esc(lgName(p.prevLvl,true));
 }
 /* Market list summary: recorded years per level, latest level first (cafe 12-11 다다고: "트리플A 4년 · 일본 1군 2년") */
 function foreignCareerSum(p){
@@ -139,7 +139,7 @@ function pcmpView(){ const P=(UI.pcmp||[]).map(id=>G.players[id]).filter(Boolean
   const RP=new Map(P.map(p=>[p.id,scoutReport(p)])); const tl=(p,k)=>{ if(p.fdPool&&G.fd&&!G.fd.done){ const z=fdScoutTools(p).L.find(x=>x.k===k); return z?`<b style="color:${fdGc(z.g)}">${z.g}</b> <span class="small muted">${dv(z.raw)}</span>`:'-'; } /* 창단 드래프트 후보: 선수 정보와 같은 스카우트 추정(등급·숫자) */ const t=(RP.get(p.id).tools||[]).find(x=>x.k===k); return t?rchipG(t.cur,RP.get(p.id).exact):'-'; };
   const H=p=>seasonTotal(p,y,lv); const small=(p,h)=>h&&(p.isP?(h.outs||0)<30:(h.pa||0)<60);
   const rows=[['구단 · 포지션 · 나이',p=>`${p.team!=null?esc(tshort(p.team)):'-'} · ${esc(posLabel(p))} · ${p.age}세`],['현재',p=>{ const cv=curView(p,RP.get(p.id)); return hideOvr(p)&&!cv.est?'?':`${rchipG(cv.v,cv.ex)}${cv.est?` <span class="small muted">${cv.lo}~${cv.hi}</span>`:''}`; }],['잠재력',p=>potChip(RP.get(p.id),p)],['평가 확신도',p=>esc(RP.get(p.id).conf||'-')]];
-  if(anyP)rows.push(['구위',p=>p.isP?tl(p,'stf'):'-'],['제구',p=>p.isP?tl(p,'ctl'):'-'],['체력',p=>p.isP?tl(p,'sta'):'-'],['구속',p=>p.isP?`${veloOf(p)}km`:'-']);
+  if(anyP)rows.push(['구위',p=>p.isP?tl(p,'stf'):'-'],['제구',p=>p.isP?tl(p,'ctl'):'-'],['체력',p=>p.isP?tl(p,'sta'):'-'],['구속',p=>{ if(!p.isP)return '-'; const r=RP.get(p.id), t=r.exact?null:(r.tools||[]).find(x=>x.k==='stf'); return veloRangeTxt(p,t?t.cur:undefined); }]);
   if(anyB)rows.push(['컨택',p=>p.isP?'-':tl(p,'con')],['파워',p=>p.isP?'-':tl(p,'pow')],['선구',p=>p.isP?'-':tl(p,'eye')],['주력',p=>p.isP?'-':tl(p,'spd')],['수비',p=>p.isP?'-':tl(p,'def')]);
   rows.push([`${y} ${lv} 성적`,p=>{ const h=H(p); if(!h)return '<span class="muted">기록 없음</span>'; const sm=small(p,h)?' <b class="warn">적은 표본</b>':''; if(p.isP){ const r=pRate(h); return `${ipStr(h.outs||0)}이닝${sm} · ERA ${h.outs?r.era.toFixed(2):'-'} · K/9 ${h.outs?r.k9.toFixed(1):'-'} · BB/9 ${h.outs?r.bb9.toFixed(1):'-'} · WAR ${wOf(h,p).toFixed(1)}`; } const r=bRate(h); return `${h.pa}타석${sm} · 타율 ${fmt3(r.avg)} · OPS ${fmt3(r.ops)} · ${h.hr}홈런 · 볼삼비 ${h.so?(h.bb/h.so).toFixed(2):'-'} · WAR ${wOf(h,p).toFixed(1)}`; }],
     ['계약',p=>`${money(p.sal)} · ${esc(ctText(p))}`],['병역',p=>p.foreign?'해당 없음':esc(milText(p))]);
@@ -248,7 +248,7 @@ function growthCard(p){
     ${lg?`<p class="small muted">지난 겨울 성장 요인: ${lg.y}시즌 ${pl} · ${esc(lg.fac)}${lg.tid===G.user&&lg.manager?` · ${esc(lg.manager.name)} 감독 · ${mgrYouthWord(lg.manager.youth)}`:''}</p>`:''}${why.length?`<p class="small muted">반영 요인: ${why.map(esc).join(' · ')} ${hiI('잠재력 평가는 성장을 보장하지 않습니다. 시즌 폼이나 컨디션은 기본 기량 변화와 다릅니다.')}</p>`:''}</section>`;
 }
 /* 이름·등번호·얼굴 고치기 상자(pEditBox)는 72_cosmetic.js. 능력·잠재력·나이 에디터는 없앴다(구단주 결정 11-17) */
-function face6Thumb(tid,i){ return faceCut({s:'p',t:tid,c:i}); } /* 같은 얼굴 주소·자르기(77_assets_ui.js faceCut) */
+function face6Thumb(tid,i){ return face6At(tid,i); } /* 같은 얼굴 주소·자르기(77_assets_ui.js faceCut) */
 function archSheet(a){ const tw=sum(a.rows.concat(a.tw?.rows||[]).map(r=>r.war||0)); const f3=v=>fmt3(v);
   const row=r=>a.isP?`<tr><td>${r.y}</td><td>${badge(r.t,14)} ${esc(tshort(r.t,r.y))}</td><td>${r.g||'-'}</td><td>${ipStr(r.outs||0)}</td><td>${r.outs?archLine(r).era.toFixed(2):'-'}</td><td>${r.w||0}-${r.l||0}${r.sv?` ${r.sv}세`:''}</td><td>${r.so||0}</td><td>${(r.war||0).toFixed(1)}</td></tr>`
     :(()=>{ const ab=r.ab||0, L=archLine(r); /* 현역과 같은 계산 */ return `<tr><td>${r.y}</td><td>${badge(r.t,14)} ${esc(tshort(r.t,r.y))}</td><td>${r.pa||0}</td><td>${ab}</td><td>${ab?f3(L.avg):'-'}</td><td>${r.hr||0}</td><td>${ab?f3(L.ops):'-'}</td><td>${r.sb||0}</td><td>${(r.war||0).toFixed(1)}</td></tr>`; })();
@@ -378,7 +378,7 @@ function renderSheet0(){
   if(UI.teamSh!=null&&UI.sheet==null){ el.innerHTML=teamSheet(UI.teamSh); return; }
   if(UI.noEdit){ el.innerHTML=noEditSheet(); return; } /* 등번호 한 번에 바꾸기 */
   if(UI.cosm){ el.innerHTML=cosmSheet(); return; }
-  if(UI.edr){ el.innerHTML=edrSheet(); return; } /* 에디터(72b_editor.js) */ /* 이름·얼굴 일괄 수정(72_cosmetic.js) */
+  if(UI.edr){ edrRenderSheet(el); return; } /* 에디터(72b_editor.js) */ /* 이름·얼굴 일괄 수정(72_cosmetic.js) */
   if(UI.myRos&&UI.sheet==null){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; el.innerHTML=myRosterSheet(); return; }
   if(UI.person&&UI.sheet==null){ el.innerHTML=personSheet(UI.person); return; }
   if(UI.game!=null){ el.innerHTML=gameSheet(UI.game); return; }
@@ -450,7 +450,7 @@ function renderSheet0(){
    ${p.fdPool?ctKvHtml(p):''}
    `}${!hasM&&!isFM&&!(p.team!=null&&p.team!==G.user)?actions:''}`:''}
    ${T==='dev'?devTab(p)+personalAdviceBox(p,'training'):''}
-   ${T==='analysis'?playerAnalysisTab(p):''}
+   ${T==='analysis'?savantReport.tab(p):''}
    ${T==='bip'?bipTab(p):''}
    ${T==='rec'&&p.prospect?amRecTab(p):''}${T==='rec'&&!p.prospect?`
    <div class="pf-rec-season" data-wsw="3" data-wsl="시즌·통산">${seasonStatsBlock(p,'<span class="eyebrow">시즌별 기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}</div>

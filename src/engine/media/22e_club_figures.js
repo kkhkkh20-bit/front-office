@@ -58,21 +58,68 @@ function figObTier(o,tid,rn){ const c=o.tys?o.tys[tid]:(o.team===tid?{ys:o.ys,wa
   const tier=(S>=95&&ys>=8)||(row&&o.hof&&ys>=10)?'leg':(ys>=6&&war>=15)||row||(o.hof&&ys>=8)?'sym':ys>=2&&(big>=1||(ti>=1&&ys>=3)||(fame>=70&&ys>=3)||S>=30)?'fav':null;
   return tier?{tier,S:+S.toFixed(1),ys,war:+war.toFixed(1),row,ti,big}:null; }
 /* staff spells from the person ledger: {key:{n,tid:{mgr:{ys,ti,y0,y1},coach:{...}}}} */
-function figStaffIdx(){ const L=G.plog; if(!L||!L.p)return {}; const H=(G.history||[]).filter(h=>h&&h.order&&Number.isFinite(h.d)), out={};
+// Only spells, the current seats and season results affect staff figures.
+// The daily legend pass reads the same careers again even on days when
+// nobody changes jobs. Keep one snapshot keyed by the ledger and compare
+// every relevant field, including in-place edits to a past season.
+const FIG_STAFF=new WeakMap();
+function figStaffMemo(people,history){
+  const prior=FIG_STAFF.get(people);
+  const seasons=history.map(h=>[h.y,h.d,h.champ,h.order[0]?.tid]);
+  if(prior&&seasons.length===prior.seasons.length&&
+    seasons.every((row,i)=>row.every((v,j)=>v===prior.seasons[i][j])))return prior.staff;
+  const staff=new WeakMap();
+  FIG_STAFF.set(people,{seasons,staff});
+  return staff;
+}
+function figStaffSame(prev,key,name,events,seats){
+  if(!prev||prev.key!==key||prev.name!==name||prev.seats.length!==seats.length||
+    prev.facts.length!==events.length*4)return false;
+  for(let i=0;i<seats.length;i++)if(prev.seats[i]!==seats[i])return false;
+  for(let i=0,j=0;i<events.length;i++){
+    const e=events[i], f=prev.facts;
+    if(e?.k!==f[j++]||e?.role!==f[j++]||e?.tid!==f[j++]||e?.d!==f[j++])return false;
+  }
+  return true;
+}
+function figStaffIdx(reuse=false){
+  const L=G.plog;
+  if(!L||!L.p)return {};
+  const H=(G.history||[]).filter(h=>h&&h.order&&Number.isFinite(h.d)), out={};
+  const memo=reuse?figStaffMemo(L.p,H):null;
   const HD=H.map((h,i)=>[h.d-30,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]), lo=v=>{ let a=0,b=HD.length; while(a<b){ const m=(a+b)>>1; if(HD[m][0]<v)a=m+1; else b=m; } return a; };
   const inRange=(a,b)=>{ a=Number(a); b=Number(b); if(Number.isNaN(a)||Number.isNaN(b))return []; const I=[]; for(let k=lo(a);k<HD.length&&HD[k][0]<=b;k++)I.push(HD[k][1]); return I.sort((x,y)=>x-y).map(i=>H[i]); }; /* perf 12-04: same seasons as H.filter(h=>h.d-30>=a&&h.d-30<=b), in H order */
   const seats={}; for(const s in L.seat||{}){ const x=L.seat[s]; if(x&&x.key)(seats[x.key]=seats[x.key]||[]).push(s); }
   const keys=new Set([...Object.keys(L.p),...Object.keys(seats)]);
-  for(const key of keys){ if(String(key).startsWith('me:'))continue; const E=(L.p[key]||[]).filter(e=>e&&(e.k==='start'||e.k==='end')&&e.role&&e.role!=='단장'), iv=[], open={};
+  for(const key of keys){
+    if(String(key).startsWith('me:'))continue;
+    const events=L.p[key]||[], current=seats[key]||[], name=L.n?.[key]||null;
+    const prev=memo?.get(events);
+    if(figStaffSame(prev,key,name,events,current)){
+      out[key]=prev.result;
+      continue;
+    }
+    const E=events.filter(e=>e&&(e.k==='start'||e.k==='end')&&e.role&&e.role!=='단장'), iv=[], open={};
+    if(!E.length&&!current.length)continue;
     const grp=r=>r==='감독'?'mgr':'coach';
     for(const e of E){ const g=grp(e.role)+':'+e.tid; if(e.k==='start')open[g]=e.d; else { iv.push({g,a:open[g]??-Infinity,b:e.d}); delete open[g]; } }
     for(const g in open)iv.push({g,a:open[g],b:Infinity});
-    for(const s of seats[key]||[]){ const tid=+s.split(':')[0], g=(s.split(':')[1]==='mgr'?'mgr':s.split(':')[1]==='c'?'coach':null); if(!g)continue; const k=g+':'+tid; if(!iv.some(x=>x.g===k&&x.b===Infinity))iv.push({g:k,a:-Infinity,b:Infinity}); }
+    for(const s of current){ const tid=+s.split(':')[0], g=(s.split(':')[1]==='mgr'?'mgr':s.split(':')[1]==='c'?'coach':null); if(!g)continue; const k=g+':'+tid; if(!iv.some(x=>x.g===k&&x.b===Infinity))iv.push({g:k,a:-Infinity,b:Infinity}); }
     for(const x of iv){ const [g,t]=x.g.split(':'), tid=+t; const Y=inRange(x.a,x.b); if(!Y.length)continue;
-      const P=out[key]=out[key]||{n:(L.n||{})[key]||null}; const T=(P[tid]=P[tid]||{}), R=T[g]=T[g]||{ys:0,ti:0,pn:0,y0:null,y1:null,now:false,ys_:{}};
+      const P=out[key]=out[key]||{n:name}; const T=(P[tid]=P[tid]||{}), R=T[g]=T[g]||{ys:0,ti:0,pn:0,y0:null,y1:null,now:false,ys_:{}};
       for(const h of Y){ if(R.ys_[h.y])continue; R.ys_[h.y]=1; R.ys++; if(h.champ===tid)R.ti++; if(h.order[0]&&h.order[0].tid===tid)R.pn++; R.y0=R.y0==null?h.y:Math.min(R.y0,h.y); R.y1=R.y1==null?h.y:Math.max(R.y1,h.y); }
-      if(x.b===Infinity)R.now=true; } }
-  return out; }
+      if(x.b===Infinity)R.now=true;
+    }
+    if(memo&&L.p[key]){
+      if(out[key]){
+        const facts=[];
+        for(const e of events)facts.push(e?.k,e?.role,e?.tid,e?.d);
+        memo.set(events,{key,name,seats:current,facts,result:out[key]});
+      }else if(prev)memo.delete(events);
+    }
+  }
+  return out;
+}
 function figStaffTier(R,g){ if(!R)return null; if(g==='mgr'){ const S=R.ys*4+R.ti*14+R.pn*4; const tier=R.ti>=3||(R.ti>=2&&R.ys>=6)?'leg':(R.ti>=1&&R.ys>=3)||R.ys>=8||R.ti>=2?'sym':R.ti>=1||R.ys>=5?'fav':null; return tier?{tier,S}:null; }
   const S=R.ys*2+R.ti*3; const tier=R.ys>=14?'sym':R.ys>=8?'fav':null; return tier?{tier,S}:null; }
 let _figC=null;
@@ -92,7 +139,7 @@ function clubFigures(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))
       retNo:!!f.row,hof:!!o.hof,ys:f.ys,war:f.war,ti:f.ti,big:f.big,retY:o.retY??null,age,score:f.S};
     x.sum=[f.ti?`우승 ${f.ti}회`:'',f.big?'가을 무대의 해결사':'',x.war!=null?`${T} WAR ${x.war}`:''].filter(Boolean).join(' · ');
     L.push(x); byKey[typeof o.fid==='number'?'pl:'+o.fid:'ob:'+o.id]=x; }
-  if(!C.staff){ try{ C.staff=figStaffIdx(); }catch(e){ C.staff={}; } }
+  if(!C.staff){ try{ C.staff=figStaffIdx(true); }catch(e){ C.staff={}; } }
   for(const key in C.staff){ const P=C.staff[key], Q=P[tid]; if(!Q||!P.n)continue;
     for(const g of ['mgr','coach']){ const R=Q[g], f=figStaffTier(R,g); if(!f)continue; const role=g==='mgr'?'감독':'코치', yrs=`${T} ${role} ${R.y0===R.y1?R.y0:R.y0+'–'+(R.now?'':R.y1)}`;
       const sum=[`${R.ys}시즌`,R.ti?`우승 ${R.ti}회`:'',R.pn&&!R.ti?`정규시즌 1위 ${R.pn}회`:''].filter(Boolean).join(' · ');

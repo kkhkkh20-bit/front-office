@@ -9,18 +9,32 @@
    우리 구단은 징계를 정하는 결정이 오고(한 달에 한 번까지), 다른 구단은 기사로 나온다 */
 const MISB=[['늦은 귀가','원정 숙소 통금 시간을 넘겨 들어왔습니다'],['훈련 지각','팀 훈련에 늦게 나왔습니다'],['SNS 논란','개인 SNS에 올린 글이 팬들 사이에서 논란이 됐습니다'],['음주 소동','새벽까지 술자리를 이어 가다 다음 날 훈련을 제대로 소화하지 못했습니다'],['훈련 태만','개인 훈련 과제를 몇 주째 건너뛰고 있다는 말이 코치진에서 나옵니다']];
 function misbehaveMonth(){ const per=period(); if(per==='off'&&dobj(G.day).m===12)return; let mine=false;
-  for(const p of Object.values(G.players)){ if(p.team==null||p.prospect||p.foreign||p.injOut>0||isAway(p)||p.joinY>G.year)continue; /* 대표팀 차출 중도 구단 생활 밖(검수 11-09zj) */ /* 아직 합류하지 않은 신인 제외(검수 11-07) */ /* 구단 생활(원정 숙소·팀 훈련) 사고라 군 복무 중에는 없다 */ initPers(p); const pr=effPro(p); if(pr>8)continue; /* 리더들의 프로의식이 높으면 젊은 선수 사고도 준다 */ const ch=(9-pr)*.005*(p.age<=26?1.3:1); if(R()>=ch)continue;
+  // Reuse a club's leaders during this pass only. Delegated discipline
+  // can suspend a leader immediately, so refresh after a decision.
+  const cultures=new Map();
+  for(const p of apVals()){ if(p.team==null||p.prospect||p.foreign||p.injOut>0||isAway(p)||p.joinY>G.year)continue; /* 대표팀 차출 중도 구단 생활 밖(검수 11-09zj) */ /* 아직 합류하지 않은 신인 제외(검수 11-07) */ /* 구단 생활(원정 숙소·팀 훈련) 사고라 군 복무 중에는 없다 */ const pr=effPro(p,cultures); if(pr>8)continue; /* 리더들의 프로의식이 높으면 젊은 선수 사고도 준다 */ const ch=(9-pr)*.005*(p.age<=26?1.3:1); if(R()>=ch)continue;
     const [k,d]=pick(MISB); p.badY=p.badY&&p.badY.y===G.year?{y:G.year,n:p.badY.n+1}:{y:G.year,n:1}; p.mor=clamp((p.mor??60)-2,0,100); story(p,`${G.year} ${k}`);
     if(p.team===ME()&&!G.unemp&&!mine&&!(G.misbD!=null&&G.day-G.misbD<28)){ mine=true; G.misbD=G.day; const m=G.mgr[G.user]; const mr=m&&!m.interim?(m.disc>=65?`${m.name} 감독은 엄하게 다스려야 한다는 입장입니다.`:m.disc<40?`${m.name} 감독은 선수를 감싸고 싶어 합니다.`:`${m.name} 감독은 구단 판단에 따르겠다고 합니다.`):'';
-      try{ evNew('lead',`${p.name} ${k}`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) ${d}. 코치진은 자기 관리가 안 되는 선수라고 봅니다. 이런 일이 쌓이면 성장도 더뎌집니다. ${mr} 구단 차원의 징계를 정해 주세요.`,[{l:'구단 징계: 출장 정지 5일',fx:'선수 기분이 크게 내려가고 그 기간 못 뜁니다. 선수단이 한동안 바짝 긴장합니다.'},{l:'구단 징계: 벌금',fx:'선수 기분이 내려가고 한동안 기강이 조금 잡힙니다.'},{l:'선처하고 감독에게 맡기기',fx:'선수 기분은 지킵니다. 감독이 엄한 편이면 감독이 직접 다잡습니다.'}],{ref:p.id,data:{pid:p.id},from:'운영팀',def:1}); }catch(e){} }
+      try{ evNew('lead',`${p.name} ${k}`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) ${d}. 코치진은 자기 관리가 안 되는 선수라고 봅니다. 이런 일이 쌓이면 성장도 더뎌집니다. ${mr} 구단 차원의 징계를 정해 주세요.`,[{l:'구단 징계: 출장 정지 5일',fx:'선수 기분이 크게 내려가고 그 기간 못 뜁니다. 선수단이 한동안 바짝 긴장합니다.'},{l:'구단 징계: 벌금',fx:'선수 기분이 내려가고 한동안 기강이 조금 잡힙니다.'},{l:'선처하고 감독에게 맡기기',fx:'선수 기분은 지킵니다. 감독이 엄한 편이면 감독이 직접 다잡습니다.'}],{ref:p.id,data:{pid:p.id},from:'운영팀',def:1}); }catch(e){}
+      cultures.clear(); }
     else if(p.team!==ME()&&(k==='음주 소동'||k==='SNS 논란')&&ovr(p)>=52&&R()<.5)wire('구단',`${tname(p.team)} ${p.name}, ${k}`,{tid:p.team,ref:p.id}); } }
 const FCAMP={skill:'기술 훈련',pitch:'구종 개발',conv:'포지션 전환'};
 const CAMP_AMT={spring:{balance:.4,skill:.65,fitness:.18,game:.18},fall:{skill:.55,pitch:.32,conv:.28}}, WINTER_F=.7; /* 겨울 성장의 4분의 1을 캠프로 옮겨 한 해 총성장은 예전과 비슷하게 */
 /* 다른 구단 캠프 방향: 감독 육성 성향과 구단 계획으로 정한다(우리가 고르는 네 가지와 같은 선택지·같은 효과). 해마다 구단·연도로 고정된 해시라 공용 난수를 건드리지 않는다 */
 function campFocusAi(tid,kind){ const m=mgrOf(tid); if(kind==='fall')return 'skill'; if(m&&(m.youth||50)>=58)return 'skill'; const t=G.teams&&G.teams[tid], pl=t?planOf(t):null, u=u01('campF'+G.year,tid);
   if(pl==='build')return u<.5?'skill':'balance'; if(pl==='win')return u<.3?'game':u<.55?'fitness':'balance'; if(pl==='tight')return u<.4?'fitness':'balance'; return u<.15?'game':u<.3?'fitness':'balance'; }
-function addPitch(p,q){ const have=new Set(arsenalAll(p,p.r.stf).map(x=>x[0])); /* 보유 구종(계투라 안 쓰는 구종 포함)은 새로 익히지 않는다 */ const L=PITCHES.filter(k=>!have.has(k)); if(!L.length)return null; const k=L[Math.floor(u01('np'+G.year+(p.addP||[]).length,p.id)*L.length)];
-  (p.addP=p.addP||[]).push({k,q:Math.round(q*10)/10,y:G.year}); if(Array.isArray(p.ars))p.ars.push({k,q:Math.round(q*10)/10}); /* editor arsenal override keeps camp pitches */ return k; }
+function addPitch(p,q){
+  // Keep the existing camp draw sequence. A full editor list must remain editable.
+  if(Array.isArray(p.ars)&&p.ars.length>=EDR_ARS_MAX)return null;
+  const have=new Set(arsenalAll(p,p.r.stf).map(x=>x[0])); /* 보유 구종(계투라 안 쓰는 구종 포함)은 새로 익히지 않는다 */ const L=PITCHES.filter(k=>!have.has(k)); if(!L.length)return null; let k=L[Math.floor(u01('np'+G.year+(p.addP||[]).length,p.id)*L.length)];
+  { const sw=XP_SWAP.find(x=>x[1]===k); if(sw&&!XP_OFF&&xpLive()&&!have.has(sw[0])&&(rngHash('xpCamp1214',G.year,p.id,(p.addP||[]).length)>>>0)/4294967296<sw[2])k=sw[0]; } /* cafe 12-14: a camp that would teach the base pitch sometimes teaches its new variant instead (sinker for two-seam, splitter for fork, knuckle curve for curve; never the knuckleball). Same pick, hash only */
+  (p.addP=p.addP||[]).push({k,q:Math.round(q*10)/10,y:G.year});
+  if(Array.isArray(p.ars)){
+    p.ars.push({k,q:Math.round(q*10)/10});
+    const shares=pitchShares(p);
+    p.fbU=shares[0]; p.ars.forEach((x,i)=>{x.u=shares[i+1];});
+  }
+  return k; }
 function campGrow(p,kind,focus){ growYearBase(p); const gr0={...p.r}; const ev=campGrow0(p,kind,focus); growYearCap(p,gr0); return ev; } /* 한 해 육성 상한(04_growth YEAR_GROW_CAP): 겨울 성장과 합쳐 +5까지 */
 function campGrow0(p,kind,focus){ const ev=[]; if(p.hold||p.injOut>0||(p.mil&&p.mil.from<=G.day&&p.mil.until>G.day))return ev;
   const f=tbFactors(p,null); const ks=TRN_TOOLS[trnG(p)]; const o0=ovr(p), cap=Math.max(p.pot,o0)+4; const base=(CAMP_AMT[kind][focus]??1)*(p.age<=26?1:p.age<=30?.45:.15);

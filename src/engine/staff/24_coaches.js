@@ -49,7 +49,7 @@ function cStrong(c){ const a=cAb(c); return Object.keys(CAB).filter(k=>a[k]>=60)
 function cWeak(c){ const a=cAb(c); return (CDOM[c.role]||[]).filter(k=>a[k]<45); }
 function mkClan(m){ // 이름난 감독은 사단을 거느린다
   const n=m.fame>=80?5:m.fame>=70?4:m.fame>=55?2:0; if(!n)return [];
-  const roles=['hc',...['pc','bc','cc','rc','dc','fm','bp','ab'].sort(()=>R()-.5)].slice(0,n);
+  const roles=['hc',...legacyDrawOrder(['pc','bc','cc','rc','dc','fm','bp','ab'])].slice(0,n);
   return roles.map(r=>mkCoach(r,{clan:m.id,boost:3})); }
 function coachesOf(tid){ return (G.coach&&G.coach[tid])||{}; }
 function effC(c,tid,k,plan){ if(!c||c.sisAway>G.day||(!plan&&!coachActiveNow(c)))return 45; /* plan: 영입·비교 화면은 합류한 뒤 일할 값으로 본다(다음 시즌 합류 코치를 빈자리 값 58로 보여 궁합 탓처럼 보이던 문제, 카페 11-09) */ /* 해외 연수 중이거나 다음 시즌부터 합류하는 코치는 빈자리와 같다(검수 11-09zv #12) */ const m=G.mgr[tid]; let v=c[k||'sk']; if(m&&c.clan&&c.clan===m.id)v+=6; else if(m&&(m.ego||0)>=70)v-=2; return v; }
@@ -118,7 +118,7 @@ function coachPaySev(tid,c){ const pay=coachSev(c); if(pay)ledger(tid,'coach',pa
 function coachBoost(p){ const C=coachesOf(p.team); if(!C)return 0; const tid=p.team,z=(c,k)=>(effC(c,tid,k)-55)/25;
   let b=z(C.hc)*.1+z(C.tc)*.05; if(p.isP)b+=(isSPr(p)?z(C.pc)*.35+z(C.ap)*.1:z(C.pc)*.23+z(C.bp)*.15+z(C.ap)*.07)+z(C.cc)*.15;else b+=z(C.bc)*.34+z(C.ab)*.11;return b; }
 /* 올해 출전 중 1군 비율(타자 타석, 투수 아웃카운트). 기록이 없으면 2군에서 보낸 것으로 본다 */
-function oneShare(p){ if(SPRC_GROW_CTX?.id===p.id)return SPRC_GROW_CTX.group==='first'?1:0;const y=G.year; const a=seasonTotalT(p,y,'1군',p.team), f=seasonTotalT(p,y,'퓨처스',p.team); const k=p.isP?'outs':'pa'; const x=(a&&a[k])||0, z=(f&&f[k])||0; return x+z>0?x/(x+z):0; }
+function oneShare(p){ if(SPRC_GROW_CTX?.id===p.id)return SPRC_GROW_CTX.group==='first'?1:0;const y=G.year; const a=seasonCounts(p,y,'1군',p.team), f=seasonCounts(p,y,'퓨처스',p.team); const k=p.isP?'outs':'pa'; const x=(a&&a[k])||0, z=(f&&f[k])||0; return x+z>0?x/(x+z):0; }
 /* 11-25: rd (잔류군 수비코치) was read nowhere. Non-catcher fielders' farm defense share (.15) is now fd .1 + rd .05 (same 2:1 fd:rd ratio as coachToolV farm def). Catchers keep fc .15; pitchers unchanged. */
 function coachDevMult(p){ if(p.team==null)return 1;const C=coachesOf(p.team),tid=p.team,s=oneShare(p),v=c=>effC(c,tid,'dv');
   const v1=(p.isP?(isSPr(p)?v(C.pc)*.45+v(C.ap)*.1+v(C.bp)*.1:v(C.pc)*.3+v(C.ap)*.1+v(C.bp)*.25)+v(C.cc)*.1:v(C.bc)*.55+v(C.ab)*.2)+v(C.hc)*.25;
@@ -194,8 +194,9 @@ function coachYear(){ // 겨울: 계약 정리
   }
   const kept=(G.cmarket||[]).filter(c=>c.fromY===G.year||(cpMarketExtra(c)&&c.cpListed===G.year)||(loyWait(c)&&c.res!==G.user)); /* 감독·단장을 따라 나와 기다리는 코치도 남는다(89b_staff_loyalty) */
   const held=new Set((G.cmarket||[]).filter(c=>(c.age||0)<STAFF_RET_AGE&&((c.res!=null&&team(c.res))||(c.folM&&c.folM.id&&G.year-c.folM.y>=0&&G.year-c.folM.y<=CLAN_WAIT))));
+  let cmc=null; try{ cmc=cmCarryPrep(kept,held); }catch(e){ console.error(e); } /* 91e: unhired market coaches carry over or retire (owner 12-14) */
   refreshCoachMarket(); { const ko=new Set(kept.map(c=>c.ob).filter(Boolean)); G.cmarket=G.cmarket.filter(c=>held.has(c)||!(c.ob&&ko.has(c.ob))); } /* 재생성한 OB 중복만 제거하고 유효 우선권·감독 대기 원본은 지킨다(검수 #516~517). */
-  G.cmarket=G.cmarket.concat(kept.filter(c=>c.age<64&&!G.cmarket.includes(c)));
+  G.cmarket=G.cmarket.concat(kept.filter(c=>c.age<64&&!G.cmarket.includes(c))); try{ cmCarryApply(cmc); }catch(e){ console.error(e); }
   try{ coachVacRound(tid=>vacWhy[tid]||{},G.year+1); }catch(e){} /* 새 시장이 열린 뒤 AI 구단과 (맡겼으면) 우리 구단이 같은 규칙·무작위 순서로 빈자리를 채운다 */
   for(const t of G.teams)interimRefresh(t.id); /* 은퇴·계약 만료·후임 영입이 끝난 현직 명단으로 대행을 정한다. */
   const C=G.coach[G.user]; const empty=CKEYS.filter(k=>!C[k]); if(empty.length)cvacMail(mail('운영팀','코치 자리가 비어 있습니다',`계약이 끝나거나 떠나서 ${empty.map(k=>CROLE[k].l).join(', ')} 자리가 비었습니다. 스태프·육성 → 코치진에서 채워 주세요.${cExpMarketTxt(myExp)}`,{imp:true,kind:'감독',acts:[{l:'코치진 보기',a:'go',v:'staff:coach'}]}));  try{ cpCatchGone(cp0); }catch(e){ console.error(e); } }

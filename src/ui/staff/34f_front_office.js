@@ -1,9 +1,9 @@
-const FRT_HELP='능력은 프런트 적성, 프런트 경력(1년에 +1.2, 최대 +12), 이 부서와 맞는 출신(+5)으로 정합니다. 팀원은 능력 45를 넘는 몫의 1/4을 부서 능력에 더합니다. 효과는 부서 능력 40부터 생겨 80에서 최대이고, 빈 부서는 효과가 없습니다. AI 구단도 같은 기준으로 부서장을 두고 같은 효과를 받습니다. 전력분석팀과 스카우트팀은 기존 화면에서 관리합니다.';
-const FRT_FX_HELP={ops:'연봉 협상에서 선수 요구액이 최대 2% 낮아지고, 요구액보다 조금 적게 제시해도 합의하는 폭이 최대 1%p 넓어집니다. AI 구단의 연봉 협상도 같습니다.',
-  dev:'이번 시즌 1군보다 퓨처스에서 더 뛴 27세 이하 선수의 겨울 성장 환경이 최대 3% 좋아지고, 퓨처스 선수의 부상 회복 기간이 최대 5% 줄어듭니다.',
-  pr:'구단에 나쁜 기사가 났을 때 팬 여론과 언론 논조가 떨어지는 폭이 최대 15% 줄어듭니다. 좋은 기사에는 영향이 없습니다.',
-  mkt:'홈 관중 수요가 최대 1.5%, 유니폼·상품 판매가 최대 3%p 늡니다.',
-  intl:'외국인·아시아쿼터 선수의 매달 적응도 변화가 최대 +0.5 좋아집니다. 적응이 빠를수록 한국 무대 궁합이 빨리 나아집니다.'};
+const FRT_HELP='능력은 프런트 적성, 프런트 경력(1년에 +1.2, 최대 +12), 이 부서와 맞는 출신(+5)으로 정합니다. 팀원은 능력 45를 넘는 몫의 1/4을 부서 능력에 더합니다. 효과는 부서 능력 40부터 생겨 50 미만은 약간, 60 미만은 조금, 72 미만은 꽤, 그 이상은 크게이고, 빈 부서는 효과가 없습니다. AI 구단도 같은 기준으로 부서장을 두고 같은 효과를 받습니다. 전력분석팀과 스카우트팀은 기존 화면에서 관리합니다.';
+const FRT_FX_HELP={ops:'연봉 협상에서 선수 요구액이 낮아지고, 요구액보다 적게 제시해도 합의하는 폭이 넓어집니다. AI 구단의 연봉 협상도 같습니다.',
+  dev:'이번 시즌 1군보다 퓨처스에서 더 뛴 27세 이하 선수의 겨울 성장 환경이 좋아지고, 퓨처스 선수의 부상 회복 기간이 줄어듭니다.',
+  pr:'구단에 나쁜 기사가 났을 때 팬 여론과 언론 논조가 떨어지는 폭이 줄어듭니다. 좋은 기사에는 영향이 없습니다.',
+  mkt:'홈 관중 수요와 유니폼·상품 판매가 늡니다.',
+  intl:'외국인·아시아쿼터 선수의 매달 적응도 변화가 좋아집니다. 적응이 빠를수록 한국 무대 궁합이 빨리 나아집니다.'};
 /* Front office workspace. All amounts, ratings, eligibility and effects come
    from 95_front_office. Only the chosen seat and term belong to the view. */
 const frtJob=r=>r==='h'?'팀장':'팀원';
@@ -14,7 +14,8 @@ function frtSelected(){
   return [FRT_K.find(k=>!frtSeat(G.user,k,'h'))||FRT_K[0],'h'];
 }
 function frtFace(c){
-  return avImg({persona:'staff',role:'front',pid:c.id,name:c.name,age:c.age});
+  const ob=frtObOf(c);
+  return avImg({persona:'staff',role:'front',pid:c.id,name:c.name,age:c.age,female:c.female,fid:ob?.fid,team:ob?frtWhere(c.id)?.tid:null});
 }
 function frtSeatTile(d,r,person,selected){
   const role=frtJob(r),dept=FRT_D[d].l,locked=r==='s'&&!frtSeat(G.user,d,'h');

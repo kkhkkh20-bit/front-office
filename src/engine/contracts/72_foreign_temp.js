@@ -88,7 +88,7 @@ function fTmpExitChoice(e){ return e.data.convert===false||e.data.convert==null&
 /* 복귀 결정을 보낸 뒤 원 선수가 다시 다치면 그 결정을 닫고, 회복하면 다시 묻는다(검수 11-17 #235: 다시 다친 원 선수를 복귀시켜 대체 선수만 떠남) */
 function fTmpReinj(q){ const o=q&&q.ftmp?G.players[q.ftmp.o]:null; if(!(o&&o.team===q.team&&o.frehab===q.id&&o.injOut>0))return ''; const why=`${o.name}이(가) 다시 다쳐 재활이 ${o.injOut}일 남았습니다. ${q.name}이(가) 대체 선수로 계속 뛰고, ${o.name}이(가) 회복하면 다시 묻습니다.`; delete q.ftmp.ask; fTmpEvClose(q,why,'ftmp'); return why; }
 /* 옛 저장 수리(불러올 때, 여러 번 불러도 같음): 이미 정리된 대체 선수의 결정 버튼, 다시 다친 원 선수의 복귀 결정을 닫는다(검수 11-17 #233·#235) */
-function fTmpStaleFix(){ let n=0; for(const o of Object.values(G?.players||{})){ if(o.team==null||!o.foreign||o.frehab==null||o.frehab==='hold')continue; const q=G.players[o.frehab]; if(q&&q.team===o.team&&q.ftmp?.o===o.id)continue; delete o.frehab; if(fBackErr(o,null))o.frehab='hold'; n++; }
+function fTmpStaleFix(){ let n=0; for(const o of apList()||Object.values(G?.players||{})){ if(o.team==null||!o.foreign||o.frehab==null||o.frehab==='hold')continue; const q=G.players[o.frehab]; if(q&&q.team===o.team&&q.ftmp?.o===o.id)continue; delete o.frehab; if(fBackErr(o,null))o.frehab='hold'; n++; }
   for(const e of (G&&G.evs)||[]){ if(e.done||!/^ftmp[23]?$/.test(e.k)||!e.data)continue; const q=G.players[e.data.qid]; if(fTmpCardCheck(e,q))n++; else if(e.k==='ftmp'&&fTmpReinj(q))n++; } return n; }
 /* 원 선수가 돌아오면(대체 선수 q는 떠남) 구성 규정·총액 한도가 깨지는가: 깨지면 이유, 아니면 ''. 지금 등록된 선수로 센다: 다른 부상 대체 선수는 넣고 재활 명단 선수는 뺀다(검수 11-09zl).
    신생 구단(일반 외국인 4명)은 정원·같은 유형 제한이 다르다(검수 11-17 #229), 그사이 다른 영입으로 총액이 늘었으면 복귀도 한도를 지킨다(검수 11-17 #228) */
@@ -108,8 +108,13 @@ function fTmpDLWarn(){ if(G.unemp||period()!=='season')return; const dl=foreignD
       [{l:`${o?`${o.name} 방출 · `:''}${q.name} 정식 계약`,fx:can?`교체 횟수 1회 차감, 남은 경기 비율만큼 연봉 ${money(Math.round(q.sal*remainFrac(q.team)))}.`:`지금은 할 수 없습니다: ${fTmpConvertErr(q)}`},{l:'지금은 그대로',fx:'원 선수 복귀를 기다립니다.'}],{from:'운영팀',cat:'must',ref:q.id,data:{qid:q.id,oid:q.ftmp.o,tmpD:q.ftmp.d},def:1,exp:Math.max(1,dl-G.day)}); } }
 /* 매일: 연장 비용, 원 선수 복귀 처리, 시즌 종료 정리, 우리 선수 장기 부상 안내 */
 function fTmpDaily(){ const per=period(); fTmpStaleFix(); try{ fTmpDLWarn(); }catch(e){}
+  // Most clubs have no temporary contract. Resolve the same three passes in
+  // team order for affected clubs, re-reading eligibility after a release.
+  const affected=new Set();
+  for(const p of apList()||Object.values(G.players))if(p.ftmp||p.frehab)affected.add(p.team);
+  const clubs=G.teams.filter(t=>affected.has(t.id));
   const evOpen=(k,q)=>(G.evs||[]).some(e=>!e.done&&e.k===k&&e.data&&e.data.qid===q.id);
-  for(const t of G.teams)for(const q of playersOf(t.id).filter(x=>x.ftmp)){ const o=G.players[q.ftmp.o]; if(t.id===G.user){ if(q.ftmp.ask&&!evOpen('ftmp',q))delete q.ftmp.ask; if(q.ftmp.left&&!evOpen('ftmp2',q))delete q.ftmp.left; } /* 이직으로 결정 메일이 닫혔으면 다시 묻는다(재활 명단에 묶이지 않게, 검수 11-06) */
+  for(const t of clubs)for(const q of playersOf(t.id).filter(x=>x.ftmp)){ const o=G.players[q.ftmp.o]; if(t.id===G.user){ if(q.ftmp.ask&&!evOpen('ftmp',q))delete q.ftmp.ask; if(q.ftmp.left&&!evOpen('ftmp2',q))delete q.ftmp.left; } /* 이직으로 결정 메일이 닫혔으면 다시 묻는다(재활 명단에 묶이지 않게, 검수 11-06) */
     if(per!=='season'&&per!=='pre'){ fTmpEnd(q,'정규시즌 종료'); continue; }
     if(!o||o.team!==t.id||o.frehab!==q.id){ if(t.id===G.user&&!G.unemp){ if(q.ftmp.left)continue; q.ftmp.left=G.day; const ce=fTmpConvertErr(q), can=!ce; /* 안내도 실제 정식 계약 판정으로(검수 11-17 #236) */ /* 우리 구단은 자동 전환하지 않고 묻는다(검수 11-06: 원 선수를 방출했더니 대체 선수가 저절로 정식 계약됨) */
         const linkBad=!!(o&&o.team===t.id); evNew('ftmp2',`대체 선수 ${q.name} 거취`,`${linkBad?'원 선수는 구단에 남아 있지만 재활 명단 연결이 맞지 않습니다. 원 선수는 방출하지 않고 대체 계약을 정리합니다.':'원 선수가 팀을 떠났습니다.'} 부상 대체로 뛰는 ${q.name}(${posLabel(q)}, 능력 ${dvo(q)})을(를) 어떻게 할지 정해야 합니다.`,[...(can?[{l:`${q.name} 정식 계약`,fx:`교체 횟수 1회 차감, 남은 경기 비율만큼 연봉 ${money(Math.round(q.sal*remainFrac(q.team)))}.`}]:[{l:'정식 계약 불가',fx:`${ce} 고르면 대체 계약을 끝냅니다.`}]),{l:'대체 계약 종료',fx:`${q.name}이(가) 떠납니다. 교체 횟수는 그대로입니다.`}],{from:'운영팀',cat:'must',ref:q.id,data:{qid:q.id,oid:q.ftmp.o,tmpD:q.ftmp.d,convert:can,linkBad},def:1,exp:5}); continue; }
@@ -120,8 +125,8 @@ function fTmpDaily(){ const per=period(); fTmpStaleFix(); try{ fTmpDLWarn(); }ca
     evNew('ftmp',`${o.name} 복귀: 대체 선수 ${q.name} 거취`,`${o.name}(${posLabel(o)}, 능력 ${dvo(o)})이(가) 재활을 마쳤습니다. 부상 대체로 뛴 ${q.name}(${posLabel(q)}, 능력 ${dvo(q)})을(를) 어떻게 할지 정해야 합니다. 정할 때까지 ${o.name}은(는) 재활 선수 명단에 남습니다.`,
       [{l:`${o.name} 복귀`,fx:be?`지금은 ${be}. 대체 계약은 유지합니다. 선수 구성을 조정한 뒤 복귀를 다시 선택해 주세요.`:`${q.name}의 대체 계약을 끝냅니다. 교체 횟수는 그대로입니다.`},{l:`${o.name} 방출 · ${q.name} 정식 계약`,fx:can?`${o.name}을(를) 방출하고(남은 연봉 지급) ${q.name}과(와) 정식 계약합니다. 교체 횟수 1회 차감, 남은 경기 비율만큼 연봉 ${money(Math.round(q.sal*remainFrac(q.team)))}.`:`지금은 할 수 없습니다: ${ce}`}],
       {from:'운영팀',cat:'must',ref:q.id,data:{qid:q.id,oid:q.ftmp.o,tmpD:q.ftmp.d},def:0,exp:5}); }
-  if(per==='season'||fTmpWindow(per))for(const t of G.teams)for(const q of playersOf(t.id).filter(x=>x.ftmp&&G.day-x.ftmp.d>=x.ftmp.paid&&x.ftmp.ask!==G.day&&x.ftmp.left!==G.day)){ const nd=Math.min(30,Math.max(0,G.cal.end-G.day+1)); q.ftmp.paid+=30; fTmpCharge(t.id,Math.round(q.ftmp.fee*nd/30)); } /* 그날 복귀·이탈 처리 뒤에도 남은 대체 선수만 한 달치 연장(검수 11-09zl: 복귀일에 연장 비용). 정규시즌 남은 날만큼만(검수 11-08). 결정을 미뤄도 등록돼 있는 동안은 지급(검수 11-06) */
-  for(const t of G.teams)for(const o of playersOf(t.id))if(o.frehab==='hold'&&!fBackErr(o,null)){ delete o.frehab; if(t.id===G.user)note('운영팀',`${o.name}이(가) 재활 선수 명단에서 돌아와 다시 뛸 수 있습니다.`); } /* 다른 외국인을 정리하면 복귀 */
+  if(per==='season'||fTmpWindow(per))for(const t of clubs)for(const q of playersOf(t.id).filter(x=>x.ftmp&&G.day-x.ftmp.d>=x.ftmp.paid&&x.ftmp.ask!==G.day&&x.ftmp.left!==G.day)){ const nd=Math.min(30,Math.max(0,G.cal.end-G.day+1)); q.ftmp.paid+=30; fTmpCharge(t.id,Math.round(q.ftmp.fee*nd/30)); } /* 그날 복귀·이탈 처리 뒤에도 남은 대체 선수만 한 달치 연장(검수 11-09zl: 복귀일에 연장 비용). 정규시즌 남은 날만큼만(검수 11-08). 결정을 미뤄도 등록돼 있는 동안은 지급(검수 11-06) */
+  for(const t of clubs)for(const o of playersOf(t.id))if(o.frehab==='hold'&&!fBackErr(o,null)){ delete o.frehab; if(t.id===G.user)note('운영팀',`${o.name}이(가) 재활 선수 명단에서 돌아와 다시 뛸 수 있습니다.`); } /* 다른 외국인을 정리하면 복귀 */
   if(fTmpWindow(per)){
     if(!G.unemp)for(const o of foreignOf(G.user))fTmpNotify(o);
     if(per==='pre')for(const t of G.teams)if(t.id!==ME())withRng(rngHash('campForeignTemp',G.year,G.day,t.id),()=>aiForeignTemp(t.id));

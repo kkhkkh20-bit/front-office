@@ -46,8 +46,25 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    /* foreign: re-sign years and a cap-breaking salary -> warning */
    await page.evaluate(id=>A.edrOpen('p:'+id),ids.f); await page.locator('.edr-p [data-edr="rsy"]').waitFor(); await shot('foreign'); await fit('foreign');
    assert.ok(await page.locator('.edr-p [data-edr="fEnd"]').count()===1,'foreign last-season select missing');
-   await page.locator('.edr-p [data-edr="rsy"]').fill('4'); await page.locator('.edr-p [data-edr="sal"]').fill('20000');
-   await page.locator('.edr-p [data-edr="sal"]').blur(); await delayedPhoto('foreign contract after blur');
+   const years=page.locator('.edr-p [data-edr="rsy"]'),salary=page.locator('.edr-p [data-edr="sal"]');
+   await years.fill('4');
+   // Force the asynchronous placeholder -> portrait transition during a native edit.
+   const refreshed=await page.evaluate(id=>{
+     const draw=avImg, input=document.querySelector('.edr-p [data-edr="rsy"]');
+     try{
+       avImg=(o,big)=>o?.id===id?'<span class="av" data-test-portrait="ready"></span>':draw(o,big);
+       render();
+       return [input.isConnected,!!document.querySelector('.edr-who [data-test-portrait="ready"]')];
+     }finally{ avImg=draw; renderSheet(); }
+   },ids.f);
+   assert.deepEqual(refreshed,[true,true],'A portrait refresh must update the photo and retain the input');
+   assert.equal(await years.inputValue(),'4','A background render discarded the re-sign years');
+   await salary.fill('틀림'); await page.locator('[data-a="edrApply"]').click();
+   assert.match(await page.locator('.edr-msg').innerText(),/숫자/);
+   assert.equal(await years.inputValue(),'4'); assert.equal(await salary.inputValue(),'틀림');
+   await salary.fill('20000'); await page.evaluate(()=>renderSheet());
+   assert.equal(await years.inputValue(),'4'); assert.equal(await salary.inputValue(),'20000');
+   await salary.blur(); await delayedPhoto('foreign contract after blur');
    await page.locator('[data-a="edrApply"]').click(); await page.locator('.edr-msg').waitFor();
    const fr=await page.evaluate(id=>({rsy:G.players[id].rsy,sal:G.players[id].sal,msg:document.querySelector('.edr-msg').textContent}),ids.f);
    assert.ok(fr.rsy===4&&fr.sal===20000&&/주의: 외국인 선수 연봉 총액/.test(fr.msg),'foreign edit / cap warning: '+JSON.stringify(fr));

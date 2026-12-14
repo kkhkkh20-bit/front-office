@@ -32,10 +32,7 @@ function reportMark(key){
    No hidden attributes or new scouting information enter the board. */
 function profileHighlights(d,range){
   if(!d)return '';
-  const rows=d.radar.map(([label,v,,alias])=>{
-    const shown=alias??(range?range(v):dvG(v,d.exact));
-    return {label,shown,score:ratingMid(shown)};
-  }).filter(x=>x.score!=null);
+  const rows=d.radar.map(axis=>radarField(axis,range,d.exact)).filter(x=>x.score!=null);
   const ref=radarReference();
   const group=(title,icon,positive)=>{
     const list=rows.filter(x=>positive?x.score>ref:x.score<ref).sort((a,b)=>positive?b.score-a.score:a.score-b.score).slice(0,2);
@@ -43,7 +40,7 @@ function profileHighlights(d,range){
     return `<div class="pf-signal ${positive?'strong':'train'}"><span class="pf-signal-title"><i aria-hidden="true">${navIco(icon)}</i>${title}</span>${list.map(x=>`<span>${esc(x.label)} <b class="num" style="color:${ratingInk(x.score)}">${esc(String(x.shown))}</b></span>`).join('')}</div>`;
   };
   const pairs=group('강점','star',true)+group('보완','target',false);
-  return pairs?`<div class="pf-signals" title="능력 차트 6개 항목 중 1군 기준 ${ref}점보다 높거나 낮은 분야입니다.${range?' 추정 범위는 중간값으로 비교합니다.':''}">${pairs}</div>`:'';
+  return pairs?`<div class="pf-signals" title="능력 차트 6개 항목 중 1군 기준 ${ref}점보다 높거나 낮은 분야입니다.${rows.some(x=>x.label==='구속(km/h)')?' 구속은 표시된 평균 구속을 점수로 환산해 비교합니다.':''}${range?' 추정 범위는 중간값으로 비교합니다.':''}">${pairs}</div>`:'';
 }
 
 /* Keep the identity independent of the action. A row may open a person,
@@ -94,15 +91,16 @@ function personRadar(ax,cap,title){ return ''; /* 능력 차트는 선수만(사
    Inferring the band from the midpoint of a public range avoids disclosing hidden ratings. */
 function profileMetric(label,value,o={}){
   const shown=String(value??'—'), range=shown.includes('~'), score=ratingMid(shown);
-  const band=score==null||o.text||o.plain?null:ratingBand(o.lower?100-score:score,!o.absolute&&dv20());
-  const data=band?` data-grade="${band[0]}" style="--c:${band[2]}"`:'';
+  const small=!o.absolute&&dv20(), n=o.lower?100-score:score;
+  const band=score==null||o.text||o.plain?null:ratingBand(n,small);
+  const data=band?` data-grade="${band[0]}" style="--c:${ratingUsePrevious?ratingInk(n,small):band[2]}"`:'';
   const tip=[o.help,band&&(range?'추정 범위 중심 · ':'')+band[3]].filter(Boolean).join(' · ');
-  return `<div class="pf-attribute-row ui-metric${o.text?' text':''}${o.focus?' dom':''}"${o.key?` data-cab="${esc(o.key)}"`:''}${tip?` title="${esc(tip)}"`:''}><span>${o.focus?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${esc(label)}</span>${o.delta||''}<b class="pf-score${range||o.range?' pf-rg':''}"${data}>${esc(shown)}</b></div>`;
+  return `<div class="pf-attribute-row ui-metric${o.text?' text':''}${o.focus?' dom':''}${o.cls?' '+o.cls:''}"${o.key?` data-cab="${esc(o.key)}"`:''}${tip?` title="${esc(tip)}"`:''}><span>${o.focus?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${esc(label)}</span>${o.delta||''}<b class="pf-score${range||o.range?' pf-rg':''}"${data}>${esc(shown)}</b></div>`;
 }
 function ratingRanges(small=dv20()){
-  const i=small?1:0;
-  return FO_GRADES.map((band,j)=>{
-    const lo=band[i], hi=j?FO_GRADES[j-1][i]-1:small?80:100;
+  const i=small?1:0, bands=ratingPalette();
+  return bands.map((band,j)=>{
+    const lo=band[i], hi=j?bands[j-1][i]-1:small?80:100;
     return {label:band[3],ink:band[2],range:lo?(lo+'~'+hi):hi+' 이하'};
   });
 }

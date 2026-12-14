@@ -97,7 +97,7 @@ function ownerGoalsPanel(t,b){
   ];
   return `<ul class="owner-goal-list">${lines.map(([l,target,current,g])=>`<li><b>${l}${g.difficulty?` <span class="pill" aria-label="난이도 ${level[g.difficulty]}">${level[g.difficulty]}</span>`:''}</b><span class="muted">${target}</span><span class="num ${g.ok?'good':''}">${current}${g.ok?' · 달성':''}</span></li>`).join('')}</ul>
     <p class="small"><b>${met}/4개 달성${ended?'':' 중'}</b> · ${OWNER_GOAL_MIN}개 이상 달성 시 계약 연장 심사${t.indie?'':' 및 다음 시즌 영입 예산 포상'}${ended?.bonus?' '+money(ended.bonus):''}</p>
-    <p class="small muted keep">육성은 팀에서 223타석 또는 80이닝 이상 뛴 국내 선수를 셉니다.</p>`;
+    <p class="small muted keep tipme">육성은 팀에서 223타석 또는 80이닝 이상 뛴 국내 선수를 셉니다.</p>`;
 }
 function ownerBudgetPanel(t){
   const r=b3Of(t.id), x=r?.cx;
@@ -105,12 +105,12 @@ function ownerBudgetPanel(t){
   const opts=k=>Object.entries(labels).map(([id,l])=>`<option value="${id}"${id===k?' selected':''}>${l}</option>`).join('');
   const value=n=>n==null?'확정 대기':money(n);
   return `<dl class="owner-buckets">${Object.entries(labels).map(([k,l])=>`<div><dt>${l}</dt><dd class="num">${value(k==='x'?ownerCapitalLeft(t.id):b3Left(t.id,k))}</dd></div>`).join('')}</dl>
-    ${x?`<p class="small keep owner-transfer-terms">${t.indie?'독립구단은 세 예산이 모두 구단 자체 돈이라 승인·횟수 제한 없이 옮깁니다. 이미 쓰거나 약정한 돈만 옮길 수 없습니다.':`전용 승인 ${ownerMovesUsed(x)}/${OWNER_MOVE_LIMIT}회 사용 · 신뢰 ${OWNER_MOVE_TRUST} 이상 · 한 번에 최대 ${money(ownerMoveCap(r))}. 거절된 요청은 횟수에 들어가지 않습니다. 시설 지정 지원금은 전용할 수 없습니다.`}</p>
+    ${x?`<p class="small keep owner-transfer-terms">${t.indie?'독립구단은 세 예산이 모두 구단 자체 돈이라 승인·횟수 제한 없이 옮깁니다. 이미 쓰거나 약정한 돈만 옮길 수 없습니다.':`올해 전용 ${ownerMovesUsed(x)}회 · 신뢰 ${OWNER_MOVE_TRUST} 이상 · 한 번에 최대 ${money(ownerMoveCap(r))}. 거절된 요청은 횟수에 들어가지 않습니다. 시설 지정 지원금은 전용할 수 없습니다.`}</p>
     <div class="owner-move">
       <label>보낼 예산<select id="ownerMoveFrom">${opts('s')}</select></label>
       <label>받을 예산<select id="ownerMoveTo">${opts('x')}</select></label>
       <label>금액 (억원${t.indie?'':`, 최대 ${money(ownerMoveCap(r))}`})<input id="ownerMoveAmount" type="number" min="0.01" step="0.01"${t.indie?'':` max="${ownerMoveCap(r)/100}"`} inputmode="decimal"></label>
-      <button type="button" class="btn small" data-a="ownerBudgetMove"${!t.indie&&ownerMovesUsed(x)>=OWNER_MOVE_LIMIT?' disabled':''}>${t.indie?'예산 옮기기':'전용 요청'}</button>
+      <button type="button" class="btn small" data-a="ownerBudgetMove">${t.indie?'예산 옮기기':'전용 요청'}</button>
     </div>`:'<p class="small muted keep">첫 시즌 시설 예산은 개막일부터 확정합니다.</p>'}`;
 }
 function ownerDash(){ prInit(); const t=team(G.user), currentOw=OWNER[t.owner], ow=OWNER[G.goals&&G.goals.y===G.year&&G.goals.owner||t.owner], w=ow.w, b=budget(), OL=G.ownerLog||[];

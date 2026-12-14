@@ -12,9 +12,7 @@ function fan30Base(t){ const c=t&&popCity(t.city); return c?10000*popFans(c)/Mat
 /* win% shrunk toward .500 by 10 games: no jump at the attendance model's 10-game threshold, so early-season fans move gradually */
 function fan30Wp(tid){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]; return r?((r.w||0)+5)/((r.w||0)+(r.l||0)+10):.5; }
 /* starAttM without the per-day cache */
-function fan30Star(tid){ let m=1+Math.min(.05,teamStar(tid).v/2000); const c=G.cal;
-  if(c&&G.day>=c.open&&G.day<=c.end&&playersOf(tid).some(p=>{ if((p.hstk||0)>=25)return true; const x=seasonTotal(p,G.year,'1군'); return !!x&&((x.hr||0)>=42||(x.h||0)>=180); }))m*=1.08;
-  return m; }
+function fan30Star(tid){ return starAttendance(tid); }
 function fan30Parts(tid){ const t=team(tid), P=prOf(tid); return {pop:(.82+.3*(t.pop??1))/1.12, win:(.9+(fan30Wp(tid)-.5)*1.3)/.9, mood:P?.9+P.fan/500:1, star:fan30Star(tid)}; }
 function fan30Now(tid){ const t=team(tid), b=fan30Base(t); if(b==null)return null; const p=fan30Parts(tid); return Math.round(b*p.pop*p.win*p.mood*p.star); }
 function fan30Games(){ const R=(G.sea&&G.sea.rec)||{}; let n=0; for(const k in R){ const r=R[k]; if(r)n+=(r.w||0)+(r.l||0)+(r.t||0); } return n; }
@@ -22,7 +20,14 @@ function fan30Daily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; 
   let F=G.fan30; if(!F||F.y!==G.year)F=G.fan30={y:G.year,d:[],g:null,v:{},u:[]};
   const tot=fan30Games(); if(F.g!=null&&tot<=F.g)return; if(F.d.length&&F.d[F.d.length-1]===G.day)return;
   const n=F.d.length; F.d.push(G.day); F.g=tot;
-  for(const t of G.teams){ const A=F.v[t.id]||(F.v[t.id]=Array(n).fill(null)); while(A.length<n)A.push(null); A.push(fan30Now(t.id)); }
+  // All clubs are sampled at the same instant. Membership is fixed here.
+  pofHold(()=>{
+    for(const t of G.teams){
+      const A=F.v[t.id]||(F.v[t.id]=Array(n).fill(null));
+      while(A.length<n)A.push(null);
+      A.push(fan30Now(t.id));
+    }
+  });
   for(const k in F.v)while(F.v[k].length<F.d.length)F.v[k].push(null); /* a club no longer in the league */
   if(!G.unemp&&team(G.user)){ const p=fan30Parts(G.user), q=x=>Math.round(x*1000); F.u.push([G.user,q(p.pop),q(p.win),q(p.mood),q(p.star),Math.round((G.fanOps&&G.fanOps.sub)||0)]); } else F.u.push(null);
   if(F.d.length>FAN30_CAP){ const k=F.d.length-FAN30_CAP; F.d.splice(0,k); F.u.splice(0,k); for(const id in F.v)F.v[id].splice(0,k); } }

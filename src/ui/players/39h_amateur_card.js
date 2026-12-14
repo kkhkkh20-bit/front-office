@@ -6,7 +6,7 @@ function amOverview(p,rp){
   const SS=scoutShow(p,rp), rg=v=>showRg(SS.rg(v)), keys=p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
   const tools=keys.map(k=>(rp.tools||[]).find(t=>t.k===k)).filter(Boolean);
   const fact=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`;
-  const ph=!!(p.img||(G.cimg&&G.cimg[cimgKey(p)]))||typeof face6Idx==='function'&&(face6Idx(p)!=null||face17Idx(p)!=null||amIdx(p)!=null)&&!!face6Src(p);
+  const ph=!!portraitUploaded(p)||!!face6Src(p);
   const cur=SS.cur?(SS.cur.lo!=null?`${SS.cur.mid}<small class="pf-rg-s">${SS.cur.lo}~${SS.cur.hi}</small>`:SS.cur.mid):'?';
   const hsx=!draftOrigin(p)&&!p.college&&typeof hsStarN==='function'?(()=>{ try{ return hsStarN(p); }catch(e){ return null; } })():null; /* cafe 12-06h3: HS seniors: 현재 on the HS-stage scale (gold), 잠재 on the pro scale (sky), one glyph per star */
   const pot=rp.ofp!=null?(hsx?hsStarRow(potTierP(rp,p).st,'pot'):potStars(potTierP(rp,p).st)):'<span class="muted">관찰 후 판단</span>';

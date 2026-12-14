@@ -8,7 +8,7 @@
 let _lkC={k:'',m:new Map()};
 function statLuck(p){ const k=G.year+':'+G.day; if(_lkC.k!==k||_lkC.g!==G)_lkC={k,g:G,m:new Map()}; if(_lkC.m.has(p.id))return _lkC.m.get(p.id); let r=null;
   try{ let num=0,num2=0,den=0; const o=ovr(p);
-    for(const [y,wt] of [[G.year,1],[G.year-1,.5]]){ const h=seasonTotal(p,y,'1군'); if(!h)continue;
+    for(const [y,wt] of [[G.year,1],[G.year-1,.5]]){ const h=seasonCounts(p,y,'1군'); if(!h)continue;
       if(p.isP){ const ip=(h.outs||0)/3; if(ip<5)continue; const era=(h.er||0)*27/h.outs, fip=(13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*(h.so||0))/ip+3.1; num+=(era-(13.85-.1885*o))*ip*wt; num2+=(fip-(12.17-.1616*o))*ip*wt; den+=ip*wt; }
       else { const pa=h.pa||0; if(pa<20)continue; const ops=bRate(h).ops; num+=(ops-(-.2346+.01943*offV(p)))*pa*wt; den+=pa*wt; } }
     if(den>0)r=p.isP?{d:-(num/den)/.1885,dF:-(num2/den)/.1616,rel:den/(den+60)}:{d:(num/den)*40.9,dF:(num/den)*40.9,rel:den/(den+200)};
@@ -74,25 +74,71 @@ function pSlot(p){ return p.isP?(isSPr(p)?'SP':'RP'):p.pos; }
 /* 트레이드 평가 중 상대가 내주는 주전 자리: 같은 자리 선수를 받으면 그 빈자리를 메우므로 '쓸모없는 영입'으로 깎지 않는다 */
 let _evOut=null, _evOutB=null; /* _evOutB: 중간급끼리 거래에서 상대가 내주는 비주전 자리(같은 자리 백업을 받으면 그 자리를 채운다, 11-18 4차) */
 /* 주 포지션과 숙련된 보조 포지션을 함께 보되, 실제 빠지는 자리 하나는 영입 한 명만 채운다. */
-function tradeSlotsOf(p){ return !p?[]:p.isP?[pSlot(p)]:[...new Set([p.pos,...subsOf(p.pexp?p:{...p})])]; }
+function tradePositions(p){ return p.isP?[pSlot(p)]:[p.pos,...subsOf(p)]; }
+function tradeSlotsOf(p){
+  if(!p)return [];
+  // subsOf is read-only and already excludes the primary position. During one
+  // AI candidate search, positions and pitching roles cannot change.
+  if(!_rosM?.get('tvOK'))return tradePositions(p);
+  let slots=_rosM.get(tradeSlotsOf);
+  if(!slots){ slots=new WeakMap(); _rosM.set(tradeSlotsOf,slots); }
+  let list=slots.get(p);
+  if(!list){ list=tradePositions(p); slots.set(p,list); }
+  return list;
+}
 function tradeOutSlots(tid,ids){ const L=leagueSlots()[tid]||{}; return new Set(Object.keys(L).filter(k=>(L[k].ps||[]).some(p=>ids.includes(p.id)))); }
-function tradeRoleAt(t,p,k,open){ const L=leagueSlots()[t.id], sl=L&&L[k]; if(!sl)return 1;
+function tradeRoleAt(t,p,k,open,L=leagueSlots()[t.id]){ const sl=L&&L[k]; if(!sl)return 1;
   if(open&&open.has(k))return p.age<=23?.85:.6;
   const base=k==='SP'?(sl.ps.length<5?30:Math.min(...sl.ps.map(spV))):k==='RP'?(sl.ps.length<4?30:Math.min(...sl.ps.map(penV))):sl.v;
   const up=slotGain(k,p)-base; return up>0?1+Math.min(.35,up/20):p.age<=23?.85:.6; }
-function tradeRolePlan(t,give,get,mid){ const L=leagueSlots()[t.id]||{}, front={},back={};
-  for(const id of get){ const p=G.players[id]; if(!p)continue; const ks=Object.keys(L).filter(k=>(L[k].ps||[]).some(q=>q.id===id));
-    if(ks.length)for(const k of ks)front[k]=(front[k]||0)+1; else if(mid){ const k=pSlot(p); back[k]=(back[k]||0)+1; } }
-  const open=new Set(Object.keys(front)), ps=[...new Set(give)].map(id=>G.players[id]).filter(Boolean).sort((a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0), keys=[...Object.keys(front).map(k=>'s:'+k),...Object.keys(back).map(k=>'b:'+k)].sort(), cap=keys.map(k=>(k[0]==='s'?front:back)[k.slice(2)]), memo=new Map();
-  const base=ps.map(p=>Math.max(...tradeSlotsOf(p).map(k=>tradeRoleAt(t,p,k,open)),p.age<=23?.85:.6));
-  const solve=(i,left)=>{ if(i===ps.length)return {v:0,a:[]}; const key=i+':'+left.join(','); if(memo.has(key))return memo.get(key); const rest=solve(i+1,left); let best={v:base[i]+rest.v,a:[base[i],...rest.a]};
-    for(let j=0;j<keys.length;j++){ if(!left[j]||!tradeSlotsOf(ps[i]).includes(keys[j].slice(2)))continue; const f=keys[j][0]==='s'?1.05:TR_TUNE.midSlot; if(f<=base[i])continue; const n=left.slice(); n[j]--; const r=solve(i+1,n),v=f+r.v; if(v>best.v+1e-12)best={v,a:[f,...r.a]}; }
-    memo.set(key,best); return best; }; const a=solve(0,cap).a; return new Map(ps.map((p,i)=>[p.id,a[i]])); }
-let _evRole=null, _evKey=null; /* _evKey: 지금 평가 중인 거래 묶음(받는 구단·주는 선수·받는 선수·중간급 여부). tval 기억 열쇠 */
+// Assign each departing starter's spot to at most one incoming player. Keep
+// player-id and spot ordering stable, including ties in the assignment search.
+function tradeRolePlan(t,give,get,mid,open=new Set()){
+  const L=leagueSlots()[t.id]||{}, front={}, back={};
+  for(const id of get){
+    const p=G.players[id];
+    if(!p)continue;
+    let starter=false;
+    for(const k of Object.keys(L))if((L[k].ps||[]).some(q=>q.id===id)){
+      starter=true;
+      front[k]=(front[k]||0)+1;
+      open.add(k);
+    }
+    if(!starter&&mid){ const k=pSlot(p); back[k]=(back[k]||0)+1; }
+  }
+  const ps=[...new Set(give)].map(id=>G.players[id]).filter(Boolean)
+    .sort((a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
+  const keys=[...Object.keys(front).map(k=>'s:'+k),...Object.keys(back).map(k=>'b:'+k)].sort();
+  const cap=keys.map(k=>(k[0]==='s'?front:back)[k.slice(2)]);
+  const slots=ps.map(tradeSlotsOf);
+  const base=ps.map((p,i)=>Math.max(...slots[i].map(k=>tradeRoleAt(t,p,k,open,L)),p.age<=23?.85:.6));
+  const memo=new Map();
+  function solve(i,left){
+    if(i===ps.length)return {v:0,a:[]};
+    const key=i+':'+left.join(',');
+    if(memo.has(key))return memo.get(key);
+    const rest=solve(i+1,left);
+    let best={v:base[i]+rest.v,a:[base[i],...rest.a]};
+    for(let j=0;j<keys.length;j++){
+      if(!left[j]||!slots[i].includes(keys[j].slice(2)))continue;
+      const f=keys[j][0]==='s'?1.05:TR_TUNE.midSlot;
+      if(f<=base[i])continue;
+      const n=left.slice();
+      n[j]--;
+      const r=solve(i+1,n), v=f+r.v;
+      if(v>best.v+1e-12)best={v,a:[f,...r.a]};
+    }
+    memo.set(key,best);
+    return best;
+  }
+  const factors=keys.length?solve(0,cap).a:base;
+  return new Map(ps.map((p,i)=>[p.id,factors[i]]));
+}
+let _evRole=null;
 function roleFactor(t,p,dir){ const L=leagueSlots()[t.id]; if(!L)return 1;
   if(dir==='out'){ const starter=Object.values(L).some(sl=>sl.ps.some(q=>q.id===p.id)); if(!starter)return 1; return teamCtx(t).contend?1.38:1.22; }
   if(_evRole&&_evRole.tid===t.id&&_evRole.m.has(p.id))return _evRole.m.get(p.id);
-  return Math.max(...tradeSlotsOf(p).map(k=>{ if(_evOut&&_evOut.has(k))return 1.05; const f=tradeRoleAt(t,p,k); return f<1&&_evOutB&&_evOutB.has(k)?Math.max(f,TR_TUNE.midSlot):f; }),p.age<=23?.85:.6); }
+  return Math.max(...tradeSlotsOf(p).map(k=>{ if(_evOut&&_evOut.has(k))return 1.05; const f=tradeRoleAt(t,p,k,null,L); return f<1&&_evOutB&&_evOutB.has(k)?Math.max(f,TR_TUNE.midSlot):f; }),p.age<=23?.85:.6); }
 /* 성장 예측은 불확실하다: 지금 능력보다 높게 잡힌 몫은 깎아서 본다(유망주 한 명에 주전을 내주지 않도록).
    보류 기간이 끝난 뒤에도 KBO는 원 소속 구단 잔류가 많아 그 뒤 가치도 일부 인정한다 */
 /* 11-12 커뮤니티(beeseo·마스터쉐프): 잠재력 가치가 너무 낮아 고잠재 유망주가 주전 한 명에 쉽게 오가고, 반대로 우리 유망주로는 스타를 못 데려왔다.
@@ -102,7 +148,24 @@ function tvCore6(tid){ const pick6=()=>new Set(domestic(tid).filter(q=>!q.ys).so
   const k0=G.year+':'+G.day+':'+(G.trades||[]).length+':'+(G.mvN||0); if(!H.c6||H.c6.k0!==k0||H.c6.g!==G)H.c6={k0,g:G,m:{}}; return H.c6.m[tid]||(H.c6.m[tid]=pick6()); }
 function tval(t,p,dir){ const value=_slHold?tvalM(t,p,dir):slotsHold(()=>tvalM(t,p,dir));
   return value>0&&t?value*traitMarketMul(p,t.id):value; } /* 성능(외부 검수 11-20 ①): 평가 하나 동안 리그 자리표 열쇠는 한 번만(읽기 전용) */
-function tvalM(t,p,dir){ if(!_rosM||!p||!t||!_rosM.get('tvOK')||t.id===G.user||(dir==='in'&&(_evOut||_evRole)&&!_evKey))return tval0(t,p,dir); /* 거래 평가 중(evalTrade의 _evOut·_evRole)에는 값이 그 거래 묶음에 따라 달라 묶음 열쇠(_evKey)까지 붙여 기억한다(묶음 없이 기억하면 다른 묶음 값이 쓰여 기억을 끈 계산과 결과가 달랐다, AI 규칙 동등 11-19) */ let W=_rosM.get('tv'); if(!W){ W=new WeakMap(); _rosM.set('tv',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const k=p.id+':'+dir+(dir==='in'&&(_evOut||_evRole)?'|'+_evKey:''); /* perf 12-10: 'out' values do not read the package (roleFactor 'out' returns before _evRole/_evOut) */ let v=M.get(k); if(v===undefined){ v=tval0(t,p,dir); M.set(k,v); } return v; } /* AI끼리 트레이드 평가 구간(aiTradeTryRun)에서만 같은 구단·선수·방향 값을 한 번만 계산(성능 11-18). 우리 구단이 끼는 평가(묶음 찾기)는 계산 중 값이 바뀔 수 있어 기억하지 않는다 */
+function tvalM(t,p,dir){
+  if(!p||!t||!_rosM?.get('tvOK')||t.id===G.user)return tval0(t,p,dir);
+  // Only the assigned role in roleFactor depends on the other players in a
+  // package. Different packages with the same factor have the same tval0.
+  // Unknown assignments must still execute the fallback vacancy rules.
+  let key=p.id+':'+dir;
+  if(dir==='in'&&(_evOut||_evOutB||_evRole)){
+    if(_evRole?.tid!==t.id||!_evRole.m.has(p.id))return tval0(t,p,dir);
+    key+='|'+_evRole.m.get(p.id);
+  }
+  let clubs=_rosM.get('tv');
+  if(!clubs){ clubs=new WeakMap(); _rosM.set('tv',clubs); }
+  let values=clubs.get(t);
+  if(!values){ values=new Map(); clubs.set(t,values); }
+  let v=values.get(key);
+  if(v===undefined){ v=tval0(t,p,dir); values.set(key,v); }
+  return v;
+}
 /* perf 12-10: tval0 split. tvalPre0 (projection over the years) does not depend on the trade package; only roleFactor('in') reads _evOut/_evRole.
    Inside the AI trade search (tvOK) the projection is computed once per club, player and direction; roleFactor and the factors after it stay per package, in the same order. */
 function tvalPre0(t,p,dir){ const c=teamCtx(t); const ny=ctrlYears(p); let v=0; const sd=seenDelta(t,p), dp=dir==='in'?potSeenIn(t,p):potSeenD(t,p); /* 사 오는 쪽은 좋게 본 몫을 크게 깎는다: 파는 구단이 자기 선수를 더 잘 안다(사람 단장도 남이 내놓는 유망주는 의심한다). 공략 방지 */ const cur=ovr(p)+sd; /* sd: AI 단장 눈에 보이는 능력(성적의 운 반영), dp: 남의 선수 잠재력은 스카우트 추정 */
@@ -266,13 +329,13 @@ function evalTrade(tid,give,get,cash,pk,actorTid,relOv){ return _slHold?evalTrad
 function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??G.user; cash=cash||0; pk=pkNorm(pk); let domX=null; const bench=tid!==actor&&!pk.get.length&&trBenchOnly(tid,get); const parts={dom:0,rep:0,domV:0,repV:0,sub:false,core:false,bench}; /* parts: 거절 때 보여 줄 웃돈 내역(tradeGapNote) */
   const t=team(tid); const P=id=>G.players[id];
   const I=aiInterest(tid,actor); const hit=give.filter(id=>I.includes(id));
-  const mid=bench&&trMidOnly(tid,get); const heldOut=_evOut,heldB=_evOutB,heldRole=_evRole,heldKey=_evKey; /* 11-18 4차: 중간급끼리 */
-  let inV, outV, premiumV, listedV=0,plainV=0; try{ _evOutB=null; _evKey=tid+'|'+give.join(',')+'|'+get.join(',')+'|'+(mid?1:0); _evOut=tradeOutSlots(tid,get); _evRole={tid,m:tradeRolePlan(t,give,get,mid)}; inV=stackIn(give.map(id=>tval(t,P(id),'in')*(I.includes(id)?1.2:1)).concat(pk.give.map(k=>pkVal(t,k)))); /* 현금은 아래에서 상한을 두고 더한다 */ /* 지명권도 여러 장이면 덜 친다(stackIn, 공략 방지) */ const outs=get.map(id=>({p:P(id),v:tval(t,P(id),'out')})), other=sum(pk.get.map(k=>pkVal(t,k)*pkKeep(t,k)*pkHoard(actor,k,pk.give,pk.get)))+cashCost(t,cash); outV=sum(outs.map(x=>x.v))+other; listedV=sum(outs.filter(x=>x.p&&x.p.aiListed).map(x=>Math.max(0,x.v))); plainV=Math.max(0,sum(outs.filter(x=>!x.p||!x.p.aiListed).map(x=>x.v))+other); premiumV=get.some(id=>tradeUrgent(tid,P(id)))?sum(outs.filter(x=>!tradeUrgent(tid,x.p)).map(x=>x.v))+other:outV; /* 급매 선수만 제외: 함께 받는 일반 선수·지명권·현금에는 기존 웃돈을 붙인다 */ } finally { _evOut=heldOut; _evOutB=heldB; _evRole=heldRole; _evKey=heldKey; }
+  const mid=bench&&trMidOnly(tid,get); const heldOut=_evOut,heldB=_evOutB,heldRole=_evRole; /* 11-18 4차: 중간급끼리 */
+  let inV, outV, premiumV, listedV=0,plainV=0; try{ _evOutB=null; _evOut=new Set(); _evRole={tid,m:tradeRolePlan(t,give,get,mid,_evOut)}; inV=stackIn(give.map(id=>tval(t,P(id),'in')*(I.includes(id)?1.2:1)).concat(pk.give.map(k=>pkVal(t,k)))); /* 현금은 아래에서 상한을 두고 더한다 */ /* 지명권도 여러 장이면 덜 친다(stackIn, 공략 방지) */ const outs=get.map(id=>({p:P(id),v:tval(t,P(id),'out')})), other=sum(pk.get.map(k=>pkVal(t,k)*pkKeep(t,k)*pkHoard(actor,k,pk.give,pk.get)))+cashCost(t,cash); outV=sum(outs.map(x=>x.v))+other; listedV=sum(outs.filter(x=>x.p&&x.p.aiListed).map(x=>Math.max(0,x.v))); plainV=Math.max(0,sum(outs.filter(x=>!x.p||!x.p.aiListed).map(x=>x.v))+other); premiumV=get.some(id=>tradeUrgent(tid,P(id)))?sum(outs.filter(x=>!tradeUrgent(tid,x.p)).map(x=>x.v))+other:outV; /* 급매 선수만 제외: 함께 받는 일반 선수·지명권·현금에는 기존 웃돈을 붙인다 */ } finally { _evOut=heldOut; _evOutB=heldB; _evRole=heldRole; }
   const cashCap=trCashCap(outV,bench), cashV=Math.min(cashVal(t,cash),cashCap); inV+=cashV; /* 현금은 내주는 값의 22%까지만 메운다(바닥 1.5, 비주전 거래는 3) */
   const cashFull=cash>0&&cashVal(t,cash)>cashCap+1e-9, cashUse=cashFull?cashFor(t,cashCap):0; /* 한도를 넘긴 현금: 얼마부터 더 얹어도 값이 그대로인지(피드백 11-18: 30억을 붙여도 반응 막대가 안 움직였다) */
   const base=tradeBaseOf(tid), theirN=base.n+give.filter(tradeCntN).length-get.filter(tradeCntN).length;
   if(mid)parts.mid=true;
-  const stOut=tid!==actor?get.map(P).filter(q=>q&&!q.aiListed&&startersOf(tid).has(q.id)):[]; const fit=!!stOut.length&&give.some(id=>trFills(tid,P(id),tradeOutSlots(tid,stOut.map(p=>p.id)))); if(fit)parts.fit=true; /* 11-18 4차: 주전을 내주고 빈 자리를 메우는 선수를 받는다 */
+  const stOut=tid!==actor?get.map(P).filter(q=>q&&!q.aiListed&&startersOf(tid).has(q.id)):[]; const skip=stOut.length?tradeOutSlots(tid,stOut.map(p=>p.id)):null; const fit=!!skip&&give.some(id=>trFills(tid,P(id),skip)); if(fit)parts.fit=true; /* 11-18 4차: 주전을 내주고 빈 자리를 메우는 선수를 받는다 */
   const ov=Math.max(0,outV); let need=(n0=>fit&&n0>0?n0*TR_TUNE.fitNeed:n0)(trNeedAs(t,outV,bench,relOv??(actor===G.user?undefined:relAsRel(tid,actor)),mid))-Math.min(1.5,listedV*.3)-(hit.length?Math.min(.6,.2+ov*.1):0); /* 양보 폭은 선수 값에 비례(커뮤니티 피드백 11-11: 값 0.6짜리 급매 유망주를 1.5 고정 양보로 거의 공짜에 넘겼다) */ /* 매물로 내놓은 선수는 비슷한 값이면 넘긴다(정리하고 싶은 선수다) */ const lstOnly=!!get.length&&get.every(id=>P(id)&&P(id).aiListed)&&!pk.get.length&&cash>=0; /* 지명권·현금을 함께 받아 가면 그 몫에는 웃돈이 그대로(급매 면제와 같은 조건) */ if(lstOnly)parts.lst=true; /* 11-18 4차: 매물·급매만 데려가는 거래는 값이 같으면 대부분 넘긴다(독주 견제·반복 거래 웃돈을 붙이지 않고 그날 기분 폭도 줄인다). 헐값 방지는 그대로: 급매도 값의 70% 아래로는 안 판다(tval 하한) */ if(lstOnly)need=Math.min(need,get.every(id=>P(id).aiUrg)?-Math.min(.9,ov*.3):-Math.min(.3,ov*.12)); /* 급매는 손해를 조금 보더라도 넘긴다(받을 값의 30%까지) */ if(theirN>=ROSTER_MAX-1&&give.length>get.length)need+=.8*(give.length-get.length);
   const theirPay=capPayAs(tid,give,get); /* 연봉 차액을 더하지 않고 상위 40명을 다시 고른다 */
   const capT=tid!==actor?aiCapTake(tid,theirPay,base.pay):null; if(capT&&!capT.hard)need+=cashCost(t,-capT.tax); /* 상한을 넘겨 떠안으면 낼 세금만큼 값을 더 요구한다(소프트캡, 13_roster aiCapTake) */

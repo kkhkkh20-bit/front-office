@@ -12,7 +12,7 @@ function hs5PrestigeView(S){
   return csec('명성과 신입생',`<p>학교 명성 <b>${bits[0]}/100</b> · ${hsPrestigeLbl(bits[0])}${delta}</p>
     <p>올해 신입생 평균 ${intakeText} <small class="muted">(고교 능력 척도)</small></p>
     <p class="small muted">기본 32점에 항목별 점수를 더합니다.${prev?' 괄호는 지난 결산 대비 변화입니다.':''}</p>${rows}
-    <p class="small muted">명성이 높을수록 같은 권역의 신입생이 학교를 더 선호합니다. 방문 영입에서는 명성 20점 차이가 매력 1점 차이입니다. 선수마다 출전 기회·시설·회비와 경쟁 학교도 함께 반영합니다.</p>`);
+    <p class="small muted keep">시즌 결산 뒤에는 학교 명성이 높을수록 같은 권역 신입생의 연고 학교로 선정될 가능성이 커집니다. 최종 진학 확률에는 학교 명성을 다시 더하지 않습니다.</p>`);
 }
 function hs5SeasonView(n){
   const labels=Object.fromEntries(AM_TOURS().map(t=>[t.k,t.n]));
@@ -46,6 +46,12 @@ function hs5CoachView(S){
   const rows=L.map(x=>`<div class="fx-li"><b>${esc(x.n)}</b><span>${x.from??'미상'}–${x.to??'현재'} · ${esc(x.sty||'')}</span></div>`).join('');
   return csec('역대 감독',`<div class="hs5-list" tabindex="0" aria-label="역대 감독">${rows||emptyState('보관된 감독 기록이 없습니다.')}</div>`);
 }
+/* alumni and former head coaches coaching anywhere now (91f hwAlumniCoaches) */
+function hs5AlumniCoachView(n){
+  const L=typeof hwAlumniCoaches==='function'?hwAlumniCoaches(n):[];
+  const rows=L.map(x=>`<div class="fx-li"><b>${esc(x.nm)}</b><span>${esc(x.job)}${x.k==='f'?' · 전 감독':''}</span></div>`).join('');
+  return csec(`지도자가 된 동문 ${L.length}명${hq('이 학교를 나온 지도자와 이 학교 감독을 지내고 프로로 간 지도자가 지금 맡은 자리입니다. 전국 대회 상위권을 꾸준히 낸 고교 감독은 겨울에 프로 코치 후보로 나옵니다.','지도자가 된 동문')}`,`<div class="hs5-list" tabindex="0" aria-label="지도자가 된 동문">${rows||emptyState('지금 지도자로 일하는 동문이 없습니다.')}</div>`);
+}
 function hs5SchoolView(S,attrs){
-  return `<section class="club-page-body ws-own sch-page hs5-page" ${attrs}><div class="club-profile-grid panel-flow">${hs5PrestigeView(S)}${hs5FinalRankView(S.n)}${hs5SeasonView(S.n)}${hs5AlumniView(S.n)}${hs5CoachView(S)}</div></section>`;
+  return `<section class="club-page-body ws-own sch-page hs5-page" ${attrs}><div class="club-profile-grid panel-flow">${hs5PrestigeView(S)}${hs5FinalRankView(S.n)}${hs5SeasonView(S.n)}${hs5AlumniView(S.n)}${hs5AlumniCoachView(S.n)}${hs5CoachView(S)}</div></section>`;
 }

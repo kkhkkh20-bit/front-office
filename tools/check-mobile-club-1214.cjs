@@ -119,7 +119,7 @@ async function roster({page:p,settle}){
   await p.locator('.rseg [data-v="pit"]').first().tap();await settle();
   assert(await p.locator('.rt-phone .rt-info').count()>0);
   await p.evaluate(()=>A.rcolTg('mor'));await settle();
-  assert.equal(await p.locator('table.rt-phone').count(),0,'ignored manual columns');
+  assert.equal(await p.locator('table.rt-phone').count(),1,'keep compact identity when editing columns');
   assert.equal(await p.locator('.rt-slot th.rtc-mor').count(),0);
   await p.evaluate(()=>A.rcolReset());await settle();
   assert.equal(await p.locator('.rt-phone th.rtc-mor').count(),1);
@@ -781,6 +781,85 @@ function readRoster(){
     view:document.querySelector('.roster-fbar select[data-list-action=rviewMode]')?.value,
     keys:[...t.tHead.rows[0].cells].map(c=>c.dataset.v||c.className),rcols:localStorage.getItem('danjang-rcols')};
 }
+async function phoneClassic({page:p,settle}){
+  const read=()=>p.evaluate(readRoster);
+  const filters=p.locator('.roster-fbar .fbar-b[data-a=fbarTog]:visible').first();
+  const mode=p.locator('.roster-fbar select[data-list-action=rviewMode]:visible').first();
+  const scope=p.locator('.roster-fbar select[data-list-action=rscope]:visible').first();
+  const choose=async v=>{
+    if(!await mode.count()){await filters.tap();await settle(360);}
+    if(v==='classic')await frame(p,'phone-classic-filter');
+    await mode.selectOption(v);await settle(380);
+    if(await mode.count()&&await filters.getAttribute('aria-expanded')==='true'){await filters.tap();await settle();}
+  };
+  const scroll=async (left,top=0)=>{
+    await p.locator('table.rt-slot').evaluate((t,[x,y])=>{
+      const s=t.closest('.ws-scroll')||t.parentElement;
+      const heading=[...t.querySelectorAll('.rt-section th')].find(h=>h.textContent.startsWith('2군'));
+      s.scrollLeft=x;
+      s.scrollTop=y==='second'&&heading?s.scrollTop+heading.getBoundingClientRect().top-s.getBoundingClientRect().top-s.clientHeight*.38:y;
+    },[left,top]);await settle(280);return read();
+  };
+  const check=s=>{
+    assert(s.classic&&s.height>=48&&s.name>=15&&!s.over,JSON.stringify(s));
+    assert(s.group.length&&s.group.every(([name,n,actual,span,x,end])=>n>0&&n===actual&&span===s.count&&x>=0&&end<=1),JSON.stringify(s.group));
+    assert.equal(s.rows.length,new Set(s.rows).size);
+    assert(Math.abs(s.pin)<2&&Math.abs(s.slot)<2&&Math.abs(s.head)<2,JSON.stringify(s));
+  };
+  await p.evaluate(()=>{UI.rlayout='table';UI.rscope='one';UI.rs={};UI.seg='bat';rosterClassic(false);A.go('roster:list');});await settle();
+  await scope.selectOption('all');await settle(380);
+  const simple=await read();assert(!simple.classic&&simple.group.length===1&&simple.group[0][0].startsWith('2군')&&simple.height===44);
+  assert(await p.locator('.rt-phone .rt-break').count()>=2);
+  assert(await p.locator('.rt-phone [data-status=second]').count()>0);
+  await p.locator('table.rt-phone').evaluate(t=>{
+    const first=t.querySelector('[data-status=second]'),s=t.closest('.ws-scroll')||t.parentElement;
+    s.scrollTop=first.getBoundingClientRect().top-s.getBoundingClientRect().top-s.clientHeight*.41;
+  });await settle(300);await frame(p,'phone-compact-second');
+  await choose('classic');
+  const initial=await scroll(0);check(initial);
+  assert.deepEqual(initial.rows,simple.rows);assert.deepEqual(initial.keys,simple.keys);
+  assert(initial.group.some(([g])=>g.includes('1군 주전'))&&initial.group.some(([g])=>g.includes('1군 백업')));
+  await frame(p,'phone-classic-bat');
+  const mainKey=await p.evaluate(()=>localStorage.getItem('fronttime-roster-classic'));
+  assert.equal(await p.evaluate(()=>localStorage.getItem('fronttime-roster-classic-mobile')),'1');
+  for(const type of ['bat','pit']){
+    if(type==='pit'){await p.locator('.rseg [data-a=seg][data-v=pit]:visible').first().tap();await settle();}
+    const first=await scroll(0,'second');check(first);
+    assert(first.group.some(([name])=>name.startsWith('2군')));
+    if(type==='pit')assert(first.group.some(([g])=>g.includes('선발'))&&first.group.some(([g])=>g.includes('불펜')));
+    await frame(p,'phone-classic-'+type+'-second');
+    const end=await scroll(9999,'second');check(end);
+    assert(end.maxX>10&&Math.abs(end.x-end.maxX)<2);
+    assert(first.group.every((g,i)=>Math.abs(g[4]-end.group[i][4])<2));
+    await frame(p,'phone-classic-'+type+'-side');
+    const bottom=await scroll(9999,9999);check(bottom);assert(bottom.last<2);
+    await scroll(0);
+    await p.locator('.rt-phone thead .rtc-cur').tap();await settle(400);
+    const sorted=await read();assert(sorted.classic&&!sorted.group.length);
+    assert.deepEqual([...sorted.rows].sort(),[...first.rows].sort());
+    assert(await p.locator('table.rt-phone [data-status=second]').count()>0);
+    await p.locator('.rt-sort [data-a=rsort]').tap();await settle();
+    assert.deepEqual((await read()).rows,first.rows);
+  }
+  await p.evaluate(()=>{
+    const list=(G.teams[G.user]&&playersOf(G.user)||[]).filter(p=>p.isP&&!p.foreign&&!isAway(p)&&!p.injOut);
+    const [a,b]=list.slice(-2);a.mil={from:G.day-5,until:G.day+140,unit:'현역'};b.joinY=G.year+1;render();
+  });await settle(330);
+  for(const [w,h] of [[320,568],[412,915],[390,844]]){
+    await resize(p,w,h);
+    const g=await scroll(0,'second');check(g);
+    for(const key of ['군 복무','입단 예정','2군'])assert(g.group.some(([name])=>name.includes(key)),JSON.stringify(g.group));
+    await frame(p,'phone-classic-special-'+w);
+  }
+  await p.evaluate(()=>{delete UI._rosterClassicMobile;render();});await settle();check(await read());
+  await choose('table');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('fronttime-roster-classic-mobile')),null);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('fronttime-roster-classic')),mainKey);
+  assert(!(await read()).classic);
+  await frame(p,'phone-compact-restored');
+}
+
+
 async function classic({page:p,settle}){
   const read=()=>p.evaluate(readRoster);
   const pick=async key=>{
@@ -841,7 +920,7 @@ async function classic({page:p,settle}){
     await frame(p,'classic-end-'+w);
   }
   await resize(p,390,844);
-  assert.equal(await p.locator('.rt-classic, .roster-fbar option[value=classic]').count(),0);
+  assert.equal(await p.locator('.rt-classic').count(),0,'desktop choice must not switch the phone view');
   assert(await p.locator('.roster-list .rt-phone').isVisible());
   await frame(p,'classic-phone-unchanged');
   await resize(p,1366,768);check(await read());
@@ -898,7 +977,76 @@ async function suite(ctx,w,h,tests){
     }
   }
 }
-const devices=[[390,844,{palette,roster,satisfaction,inboxNames,insets,menu,trade,fa,portrait}],[1366,768,{nav:palette,filters,satisfaction,inboxNames,classic,desktop,profile:portrait}]];
+async function depthFlow({page:p,settle}){
+  await p.evaluate(()=>{UI.rlayout='table';UI.seg='bat';UI.rscope='one';depthCards('list');A.go('roster:list');});await settle();
+  const click=async sel=>{await p.locator(sel).first().click();await settle(420);};
+  await click('[data-a=rShowFarm]');
+  const s=await p.evaluate(readRoster);
+  assert(s.group.some(([g,n,count])=>g.startsWith('2군')&&n===count&&n>0));
+  assert.equal(s.rows.length,new Set(s.rows).size);
+  await p.evaluate(()=>A.rscope('one'));await settle();
+  await click('[data-a=rosterCard]');
+  assert.equal(await p.locator('[data-milp],.stk-jump:visible').count(),0);
+  assert(await p.evaluate(()=>{
+    const cards=['1군 야수·투수진','2군 야수','2군 투수'].map(v=>document.querySelector('[data-wsl="'+v+'"]'));
+    const sc=cards[0].closest('.ws-scroll');
+    return sc&&cards.every((c,i)=>c.closest('.ws-scroll')===sc&&(!i||c.getBoundingClientRect().top>cards[i-1].getBoundingClientRect().top));
+  }));
+  for(const v of ['2군 투수','1군 야수·투수진']){
+    await click('.depth-nav [data-v="'+v+'"]');
+    assert(await p.locator('[data-wsl="'+v+'"] h2').first().evaluate(e=>e.getBoundingClientRect().top>=0&&e.getBoundingClientRect().bottom<innerHeight));
+  }
+  await click('[data-a=depthCards]');assert(await p.locator('[data-milp]').count());
+  await click('[data-a=depthCards]');assert.equal(await p.locator('[data-milp]').count(),0);
+}
+async function customWatch({page:p,settle}){
+  await p.evaluate(()=>{UI.rlayout='table';UI.seg='bat';UI.rscope='all';A.go('roster:list');});await settle();
+  if(p.viewportSize().width<700){
+    for(const seg of ['bat','pit']){
+      await p.evaluate(seg=>{UI.seg=seg;render();A.rcolReset();A.rcolTg('org');},seg);await settle();
+      const t=p.locator('table.rt-phone');
+      assert(await t.locator('td.rtc-org').count());
+      assert.equal(await t.locator('td:is(.rtc-pos,.rtc-age,.rtc-no)').count(),0);
+      assert(await t.locator('.rt-info').count());
+      await t.locator('td.rtc-org').first().scrollIntoViewIfNeeded();await settle();
+      await screen(p,'org-'+seg);
+      await p.evaluate(()=>A.rcolTg('age'));await settle();
+      assert.equal(await t.locator('.rt-info').first().innerText().then(x=>x.includes('세')),false);
+      await p.evaluate(()=>A.rcolReset());await settle();
+    }
+  }
+  await p.evaluate(()=>{
+    const a=trimPool();
+    a[0].draft={y:2023,rd:3};a[1].draft={y:2021,rd:0,terr:true};a[2].draft={y:2020,rd:0,pri:true};
+    A.trimOn();
+  });await settle();
+  const tags=await p.locator('.trim-draft').allTextContents();
+  for(const k of ['2023 3라운드','2021 1차 지명','2020 우선지명'])assert(tags.includes(k),tags.join(','));
+  await p.locator('.tgrid .trim-draft').first().scrollIntoViewIfNeeded();await settle();
+  await screen(p,'trim-'+p.viewportSize().width);
+  const ids=await p.evaluate(()=>{
+    A.trimClose();
+    const ps=G.wps.L.filter(e=>e.lg!=='MLB'&&!e.ret&&!e.out);
+    const players=[ps.find(e=>e.P),ps.find(e=>!e.P&&e.ps==='SS')];
+    G.ovw=players.map(e=>({id:e.i,nm:e.n,since:G.day,h:[]}));
+    A.obsOpen('ow');
+    return players.map(e=>String(e.i));
+  });await settle();
+  const select=p.locator('select[data-a=obsPos]');
+  for(const [k,i] of [['P',0],['IF',1],['SS',1]]){
+    await select.selectOption(k);await settle();
+    const name=p.locator('.obs-list .candidate-name:visible');
+    assert.equal(await name.count(),1);
+    assert.equal(await name.getAttribute('data-v'),ids[i]);
+  }
+  await select.selectOption('all');await settle();
+  await p.locator('.obs-list [data-a=obsSel][data-v="'+ids[1]+'"]:visible').click();await settle();
+  assert.equal(await p.evaluate(()=>String(UI.obsSel)),ids[1]);
+  await screen(p,'watch-'+p.viewportSize().width);
+  await p.locator('.obs-list .candidate-name[data-v="'+ids[0]+'"]:visible').click();await settle();
+  assert.equal(await p.evaluate(()=>UI.person),'ovp:'+ids[0]);
+}
+const devices=[[390,844,{depthFlow,palette,roster,phoneClassic,satisfaction,inboxNames,insets,menu,trade,fa,portrait,customWatch}],[1366,768,{depthFlow,nav:palette,filters,satisfaction,inboxNames,classic,desktop,profile:portrait,customWatch}]];
 async function main(){
   assert(only.every(name=>devices.some(([, ,tests])=>Object.hasOwn(tests,name))),'unknown case');
   const app=await reviewBrowser('index.html');
