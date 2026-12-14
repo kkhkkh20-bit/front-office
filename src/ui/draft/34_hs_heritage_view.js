@@ -46,6 +46,12 @@ function hs5CoachView(S){
   const rows=L.map(x=>`<div class="fx-li"><b>${esc(x.n)}</b><span>${x.from??'미상'}–${x.to??'현재'} · ${esc(x.sty||'')}</span></div>`).join('');
   return csec('역대 감독',`<div class="hs5-list" tabindex="0" aria-label="역대 감독">${rows||emptyState('보관된 감독 기록이 없습니다.')}</div>`);
 }
+/* alumni and former head coaches coaching anywhere now (91f hwAlumniCoaches) */
+function hs5AlumniCoachView(n){
+  const L=typeof hwAlumniCoaches==='function'?hwAlumniCoaches(n):[];
+  const rows=L.map(x=>`<div class="fx-li"><b>${esc(x.nm)}</b><span>${esc(x.job)}${x.k==='f'?' · 전 감독':''}</span></div>`).join('');
+  return csec(`지도자가 된 동문 ${L.length}명${hq('이 학교를 나온 지도자와 이 학교 감독을 지내고 프로로 간 지도자가 지금 맡은 자리입니다. 전국 대회 상위권을 꾸준히 낸 고교 감독은 겨울에 프로 코치 후보로 나옵니다.','지도자가 된 동문')}`,`<div class="hs5-list" tabindex="0" aria-label="지도자가 된 동문">${rows||emptyState('지금 지도자로 일하는 동문이 없습니다.')}</div>`);
+}
 function hs5SchoolView(S,attrs){
-  return `<section class="club-page-body ws-own sch-page hs5-page" ${attrs}><div class="club-profile-grid panel-flow">${hs5PrestigeView(S)}${hs5FinalRankView(S.n)}${hs5SeasonView(S.n)}${hs5AlumniView(S.n)}${hs5CoachView(S)}</div></section>`;
+  return `<section class="club-page-body ws-own sch-page hs5-page" ${attrs}><div class="club-profile-grid panel-flow">${hs5PrestigeView(S)}${hs5FinalRankView(S.n)}${hs5SeasonView(S.n)}${hs5AlumniView(S.n)}${hs5AlumniCoachView(S.n)}${hs5CoachView(S)}</div></section>`;
 }

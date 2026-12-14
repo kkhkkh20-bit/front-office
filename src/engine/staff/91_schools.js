@@ -92,7 +92,7 @@ function schMarketWhy(k){const person=schPerson(k);if(!person)return '';if(schSt
 function schStaffJoined(k,tid){const person=schPerson(k);if(!person||k.schPro||tid==null||!team(tid))return false;const S=schList()[k.hs];
   if(!S||S.coach?.id!==person)return false;const name=S.coach.name,r=schRel(S,tid),ob=S.coach.ob;
   k.hsCoach=person;k.schPro=true;k.schJoined={tid,d:G.day,school:S.n,person,name};
-  schDropMarket(person);schSetCoach(S,S.fill?withRng(rngHash('schJnF',S.n,G.year,G.day),()=>schNewCoach(S,false,ob)):schNewCoach(S,false,ob)); /* fill programs: side stream */S.rel[tid]=Math.max(schRel(S,tid),Math.max(r,40)-10);
+  schDropMarket(person);const old=S.coach;schSetCoach(S,S.fill?withRng(rngHash('schJnF',S.n,G.year,G.day),()=>schNewCoach(S,false,ob)):k.hsWin?hwShadow(withRng(rngHash('hwNext',S.n,G.year,G.day),()=>schNewCoach(S,false,ob)),old):schNewCoach(S,false,ob)); /* fill programs and winning-coach listings (91f): side stream; the latter keeps the old coach as the shadow */S.rel[tid]=Math.max(schRel(S,tid),Math.max(r,40)-10);
   try{wire('아마',`${S.n} ${name} 감독, ${tshort(tid)} ${String(k.id).startsWith('c')?'코치':'스카우트'}로 프로 입성`,{tid});}catch(e){}return true;
 }
 /* obTaken의 호환 경로: 현재 실제 명단에서 소속을 찾을 수 있을 때만 처리한다. */
