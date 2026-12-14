@@ -26498,6 +26498,28 @@ T('[family-fix 12-13] 출산 스토리가 가족 관계 키를 덮어쓰지 않�
   b.fam={k:'pl:99999991',rel:'brother',m:G.year-3,b:G.day}; famKeyFix(); ok(b.fam.k==='pl:99999991'&&b.fam.kc==null,'nothing resolves: key left as is');
   const d=ps.find(p=>p!==a&&p!==b&&p!==c); d.fam={k:'pl:'+a.id,rel:'father'}; famKeyFix(); ok(d.fam.k==='pl:'+a.id&&d.fam.kc==null,'tie without a birth is untouched');
 });
+T('[12-14 신생 모기업] 에디터로 바꾼 신생 구단 모기업 이름은 불러오기·다음 창단 정리 뒤에도 유지된다(기존 구단과 같게)',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard; const E=expInit(); Object.assign(E,{city:'울산',region:'영남',market:1,nick:'테스트',parent:'창단기업'}); const tid=expAddTeam();
+  E.tid=tid; E.hist=E.hist||[]; E.hist.push({y:G.year,city:'울산',ok:true,tid,parent:'창단기업'}); expParentSync();
+  ok(ownershipView(tid).parent==='창단기업','창단 기사 이름으로 맞춤: '+ownershipView(tid).parent);
+  ok(!edrTeam(tid,{pName:'새빛전자'}).err&&ownershipView(tid).parent==='새빛전자','에디터 저장');
+  const r=__rngCalls(); G=JSON.parse(JSON.stringify(G)); expMigrate(); expMigrate(); expParentSync();
+  ok(ownershipView(tid).parent==='새빛전자','불러온 뒤 창단 이름으로 되돌아감: '+ownershipView(tid).parent);
+  ok(__rngCalls()===r,'모기업 동기화가 메인 난수를 씀');
+  const old=G.teams.find(t=>t.id!==tid&&!t.indie).id; ok(!edrTeam(old,{pName:'푸른전자'}).err,'기존 구단 저장'); expMigrate(); ok(ownershipView(old).parent==='푸른전자','기존 구단 유지');
+});
+T('[12-14 신생 외국인] 신생 구단 외국인 한도는 영입 검사·화면·안내·감독 상의가 모두 fMaxYB(4명)로 같다',()=>{
+  fresh(); const u=G.user; team(u).born=sponSeason(); ok(fMaxYB(u)===4,'신생 구단 한도 '+fMaxYB(u));
+  const yb=fStayOf(u).filter(p=>p.foreign==='용병');
+  if(yb.length===3){ const W=mgrWantForeign(); ok(!(W&&W.txt&&W.txt.includes('다 찼')),'감독이 3명에서 다 찼다고 함: '+(W&&W.txt)); }
+  const D='$'+'{';
+  ok(!winSteps.toString().includes(D+'yb}/3')&&!winSteps.toString().includes('yb>=3'),'겨울 할 일 외국인 /3 고정');
+  ok(!mgrVisit.toString().includes('/3명')&&!mgrVisit.toString().includes('yb>=3'),'감독 방문 외국인 /3 고정');
+  const g=__src1122('src/ui/actions/41_guard_boot.js'); ok(!g.includes(D+'m}/3')&&!g.includes('m>=3&&as>=1'),'진행 경고 외국인 /3 고정');
+  const s=__src1122('src/ui/media/18_mail_status.js'); ok(!s.includes("'용병').length>=3&&F.some"),'소식 상태 3명 고정');
+  const f=__src1122('src/ui/contracts/32_transfer.js'); ok(!f.includes('yb.length>=3')&&!f.includes('첫 두 시즌')&&!f.includes('/3명까지|1명까지/'),'외국인 화면 3명 고정');
+  const h=__src1122('src/ui/home/07_home_decisions.js'); ok(!h.includes('if(n<4)'),'홈 할 일 4자리 고정');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
