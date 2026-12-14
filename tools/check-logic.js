@@ -28418,6 +28418,106 @@ T('[살아있는 야구계 12-14] 전국 상위권을 꾸준히 낸 고교 감�
   ok(__rngState()===r&&__rngCalls()===calls,'등록·영입·후임 모두 주 난수 불변');
   const al=hwAlumniCoaches(U.n); ok(Array.isArray(al)&&al.every(x=>x.nm&&x.job),'동문 지도자 목록 형식');
 });
+T('[유니폼 12-14] 고교 일반 부원의 사진과 선수의 외형 설정을 대학 진학과 졸업 뒤에도 유지한다',()=>{
+  fresh(); schList(); const y=G.year;
+  G.day=dnum(y,9,15);
+  const d={y,picks:[],cls:[...G.draftClass]};
+  G.schoolFaces={};
+  for(const n of AREA.flatMap(a=>a.hs)){
+    const lv=G.schools[n]?.lv??G.amHsLv?.[n]?.lv??55;
+    for(const f of amFill(n,y,'hs',lv))if(f.gr===3)G.schoolFaces[f.id]=0;
+  }
+  for(const id of d.cls){
+    const p=G.players[id];
+    if(!p||p.college||!p.prospect)continue;
+    p.race='brown'; G.schoolFaces[p.amDep||id]=53;
+  }
+  const calls=__rngCalls();
+  hs4Finish(d,new Set());
+  const entries=[...Object.values(amPipe().L),...Object.values(G.hs4.campus||{})].filter(e=>e.hs4School);
+  const reserve=entries.find(e=>e.id>=HS4_ID_START&&G.schoolFaces[e.id]===0),senior=entries.find(e=>e.race==='brown');
+  ok(reserve&&senior&&G.schoolFaces[senior.id]===53,'신규 번호와 기존 번호의 사진을 잇지 못함');
+  G.year=y+4; G.day=dnum(G.year,1,1);
+  const grads=hs4DraftCandidates(G.year);
+  ok(grads.find(p=>p.id===senior.id)?.race==='brown'&&grads.some(p=>p.id===reserve.id),'대졸 후보 외형과 번호');
+  ok(__rngCalls()===calls,'진학과 졸업 때 주 난수 변경');
+});
+T('[유니폼 12-14] 외국인 선수의 해외 사본과 보관 카드, 복귀 후보가 외형을 공유한다',()=>{
+  fresh(); G.day=KD(12,1); G.abroad=[];
+  const p=newForeign('용병',{market:true,isP:false});
+  p.team=G.teams.find(t=>t.id!==G.user).id; p.age=29; p.sal=p.ask; p.cyrs=1; setOvr(p,55);
+  const calls=__rngCalls();
+  ok(!Object.hasOwn(ovsSlim(p),'race')&&__rngCalls()===calls,'미지정 외형을 임의로 기록함');
+  p.race='black';
+  Object.assign(lineFor(p,G.year,p.team,'1군'),{g:130,pa:540,ab:470,h:145,d:30,hr:28,bb:55,so:100});
+  releaseForeign(p.id);
+  const a=G.abroad.find(x=>x.id===p.id);
+  ok(a?.fr?.race===p.race&&archP(G.arch[p.id]).race===p.race,'해외 사본과 보관 카드');
+  a.lines=[{y:G.year,lvl:'트리플A',c:3,pa:480,ab:420,h:120,d:25,tr:2,hr:20,bb:50,so:100,hbp:4,sf:3}];
+  const q=ovsRevive(JSON.parse(JSON.stringify(a)));
+  ok(q?.id===p.id&&q.race===p.race,'복귀 후보로 복원한 외형');
+});
+T('[유니폼 12-14] 해외 원소속팀과 외국인 후보군은 미계약 뒤에도 변경한 외형과 초기화를 보존한다',()=>{
+  const list=FM1124(),e=FM1124pick(list);
+  ok(e&&!e.race,'미지정 해외 원소속팀 선수 필요');
+  const p=ovsInquire(G.user,e.i).p;
+  ok(p?.ovRecruit,'해외 선수 문의 준비');
+  const record=JSON.stringify(e.L),calls=__rngCalls();
+  ok(!ovViewPlayer('wps',e).race,'미지정 외형이 생김');
+  p.race='white';
+  ok(ovpBack(p)&&e.race===p.race&&ovViewPlayer('wps',e).race===p.race,'문의가 끝난 뒤 원래 팀 외형');
+  delete p.race;
+  ok(ovpBack(p)&&!e.race&&!ovViewPlayer('wps',e).race&&JSON.stringify(e.L)===record,'외형 초기화가 누락되거나 경력 변경');
+  ok(__rngCalls()===calls,'원소속팀 외형 변경 때 주 난수 변경');
+  const pool=G.ovp.L.find(x=>x.L?.length&&x.a<=32);
+  ok(pool,'상주 후보 필요');
+  const q=ovpP(pool);
+  q.race='brown';
+  ok(ovpBack(q),'후보군 복귀 실패');
+  const saved=G.ovp.L.find(x=>x.i===q.id);
+  ok(saved?.race===q.race&&ovViewPlayer('pool',saved).race===q.race,'후보군·관찰 카드');
+  delete G.players[q.id];apDirty();
+  const again=ovpP(saved);
+  ok(again.id===q.id&&again.race===q.race,'시장 재등장 후 외형');
+});
+T('[장기 얼굴 12-14] 대학 일반 부원의 사진은 드래프트 참가 번호로 이어지고 재호출해도 고정된다',()=>{
+  fresh();
+  const year=G.year,F=amFS();
+  delete F.dsY;
+  for(const k of Object.keys(F.cv))delete F.cv[k];
+  G.fam={};
+  let slot=260;
+  for(const n of AREA.flatMap(a=>a.un))for(const f of amFill(n,year,'col',amLvOf(n))){
+    if(f.ey===year-3)G.fam[f.id]={k:'21',c:slot++%108+260};
+  }
+  const seed=__rngState(),next=G.nextId;
+  const people=amDepSeniors(year),grads=people.filter(p=>p.college);
+  ok(grads.length&&grads.every(p=>G.fam[p.amDep]&&G.fam[p.id]?.c===G.fam[p.amDep].c&&G.fam[p.id].k==='21'),'대학 부원과 참가자의 사진');
+  ok(people.filter(p=>!p.college).every(p=>G.fam[p.id]==null),'고교 사진을 대학 사진으로 덮음');
+  const snapshot=JSON.stringify(G.fam);
+  amDepSeniors(year);
+  ok(JSON.stringify(G.fam)===snapshot&&__rngState()===seed&&G.nextId===next,'사진 재배정이나 주 난수 변경');
+});
+T('[장기 얼굴 12-14] 과거 부원 사진 정리는 재학·졸업생 명단, 현역과 해외 진출 선수의 얼굴을 보존한다',()=>{
+  fresh();
+  const yr=G.year,expired='f동의대#'+(yr-9)+'b0',history='f동의대#'+(yr-8)+'b1';
+  const active='f덕수고#'+(yr-12)+'p2',abroad='f경북고#'+(yr-14)+'b2';
+  const p=playersOf(G.user)[0];
+  p.amDep=active;
+  (G.abroad||(G.abroad=[])).push({id:8008001,pj:JSON.stringify({amDep:abroad})});
+  G.fam={[expired]:{k:'21',c:280},[history]:{k:'21',c:282},[p.id]:{k:'21',c:281}};
+  G.schoolFaces={[p.id]:42,[active]:42,[abroad]:11,[expired]:23};
+  G.schoolLooks={[active]:21,[abroad]:13,[expired]:8};
+  const seed=__rngState();
+  amCopySchoolPhoto(active,p.id);
+  amPrunePhotoKeys(yr);
+  ok(!G.fam[expired]&&G.schoolFaces[expired]==null&&G.fam[history]?.c===282,'보관 기간을 잘못 적용함');
+  ok(G.schoolLooks[p.id]===21&&G.schoolLooks[abroad]===13&&!G.schoolLooks[expired],'졸업생 얼굴 특징 누락');
+  ok(G.fam[p.id]?.c===281&&G.schoolFaces[p.id]===42&&G.schoolFaces[active]===42&&G.schoolFaces[abroad]===11,'선수의 원래 얼굴 삭제');
+  const old=JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks]);
+  amPrunePhotoKeys(yr);
+  ok(old===JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks])&&__rngState()===seed,'정리 재호출 시 값 변경');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

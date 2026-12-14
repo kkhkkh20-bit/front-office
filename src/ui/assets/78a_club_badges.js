@@ -1,13 +1,24 @@
 /* Display-only identities. Unknown and retired affiliations retain text fallbacks. */
-function ovColors(lg,c){const b=typeof BADGE_OV!=='undefined'&&BADGE_OV[String(lg)+':'+c];return b?b.col.slice():null;}
+function ovColors(lg,c){
+ if(lg==='ABL'){const kit=kitAustralian(c);return kit?[kit.cap,kit.accent,kit.home]:null;}
+ const b=typeof BADGE_OV!=='undefined'&&BADGE_OV[String(lg)+':'+c];return b?b.col.slice():null;
+}
 function ovPortraitKitAddress(e,a){
- if(!a||a.s!=='f17'||!e||e.ret||e.out||!Number.isInteger(e.c))return a;
- const col=ovColors(e.lg,e.c);if(!col)return a;
- return {...a,t:e.lg+':'+e.c,v:'overseas-kit24:'+col[0]};
+ const key=portraitOverseasKey(e);
+ if(!a||!key)return a;
+ return a.s==='f17'?{...a,t:key,v:'overseas-kit24:'+kitForKey(key).cap}:{...a,u:key};
 }
 function clubBadgeImage(b,sz){if(!b)return '';const n=Math.max(12,Math.min(128,Number(sz)||24)),url=n>64?b.l:b.s;return `<img class="club-identity" src="${url}" width="${n}" height="${n}" alt="" aria-hidden="true" style="object-fit:contain;vertical-align:middle;flex-shrink:0;margin-right:5px">`;}
-function ovBadge(lg,c,sz=24){return clubBadgeImage(typeof BADGE_OV!=='undefined'&&BADGE_OV[String(lg)+':'+c],sz);}
-function schBadge(name,sz=24){return clubBadgeImage(typeof BADGE_SCH!=='undefined'&&BADGE_SCH[name],sz);}
+function ovBadge(lg,c,sz=24){
+ if(lg==='ABL'){const src=kitAustralian(c)?.mark;return src?clubBadgeImage({s:src,l:src},sz):'';}
+ return clubBadgeImage(typeof BADGE_OV!=='undefined'&&BADGE_OV[String(lg)+':'+c],sz);
+}
+function schBadge(name,sz=24){
+ const b=typeof BADGE_SCH!=='undefined'&&Object.hasOwn(BADGE_SCH,name)&&BADGE_SCH[name];
+ if(b)return clubBadgeImage(b,sz);
+ const mark=kitSchool(name)?.mark;
+ return mark?clubBadgeImage({l:mark,s:mark},sz):'';
+}
 /* Match complete club names in stored prose; never alter save or news records. */
 function ovNewsBadges(n){
  if(!n||typeof OVL_C==='undefined')return '';

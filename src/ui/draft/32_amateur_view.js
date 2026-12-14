@@ -3,7 +3,7 @@
 function amSeasonOf(){ const y=G.year; if(G.amL&&G.amL.y===y)return G.amL; if(G.amLp)return G.amLp; return null; }
 const amLnkS=n=>`<button class="lnk" data-a="amSch" data-v="${esc(n)}">${schBadge(n,20)}${esc(n)}</button>`;
 function amAv(x,school,college,big=false){
- const player=G.players[x.id]||{id:x.id,name:x.n||x.name,school,college,age:x.age,am:1,prospect:true};
+ const player=G.players[x.id]||{id:x.id,name:x.n||x.name,school,college,age:x.age,race:x.race??G.amU?.L?.[x.id]?.race,am:1,prospect:true};
  return avImg(player,big);
 }
 function amLnkP(x){ if(x.kind==='p'&&G.players[x.id])return `<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.n)}</button>`; return `<button class="lnk" data-a="amP" data-v="${x.id}">${esc(x.n)}</button>`; }
