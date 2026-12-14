@@ -64,12 +64,28 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       const flush=await read();
       release.shift()(); await inFlight;
       const final=await read();
-      return {waiting,checkpoint,afterBurst,manual,reads,matches,staleCount,flush,final,started,
+      // A photo assigned while reading a page uses the same queue, even if a save is running.
+      await due(10);
+      const beforePhoto=run();
+      G.probe=11;
+      const member={id:11,name:'테스트'};
+      G.fanOps={cs:{L:[member]}};
+      cheerPh(G.fanOps.cs,member);
+      await new Promise(resolve=>setTimeout(resolve,750));
+      const queuedPhoto=!!_svT?.due&&idle.length===0;
+      release.shift()(); await beforePhoto;
+      const photo=run();
+      release.shift()(); await photo;
+      const photoMark=await read();
+      const savedPhoto=unpack(sbGet(1))?.fanOps?.cs?.L[0].ph22;
+      const photoMatches=Number.isInteger(savedPhoto)&&member.ph22===savedPhoto;
+      return {waiting,checkpoint,afterBurst,manual,reads,matches,staleCount,flush,final,started,queuedPhoto,photoMark,photoMatches,
         pending:[idle.length,release.length,!!_svT,_svBusy,_zP.size],error:SAVE_ERR};
     });
     assert.deepEqual(result,{waiting:[1,0],checkpoint:1,afterBurst:4,manual:6,reads:1,matches:true,staleCount:2,
-      flush:9,final:9,started:[1,4,7],pending:[0,0,false,false,0],error:''});
+      flush:9,final:9,started:[1,4,7,10,11],
+      queuedPhoto:true,photoMark:11,photoMatches:true,pending:[0,0,false,false,0],error:''});
     assert.deepEqual(errors,[]);
-    console.log('PASS coalesced autosaves, manual save, page flush and stale Worker result');
+    console.log('PASS coalesced autosaves, photo assignment, manual save, page flush and stale Worker result');
   }finally{await browser?.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
