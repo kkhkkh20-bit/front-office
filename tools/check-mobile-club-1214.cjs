@@ -185,6 +185,26 @@ async function insets({page:p,settle}){
         await settle(360);await check('home-toolbar-back',top,0,0,true);
       }
     }
+    // The original report was on the first home page after game 6 of the final.
+    await safe(14,35);
+    await p.setViewportSize({width:370,height:683});
+    await p.evaluate(()=>{
+      G.day=KD(11,1);
+      const ids=G.teams.map(t=>t.id),[a,b,c,d,e]=ids;
+      const order=ids.map((tid,i)=>({tid,w:87-4*i,l:55+4*i,t:2}));
+      G.ps={y:G.year,done:true,champ:a,runner:b,seeds:ids.slice(0,5),order,finDay:G.day-1,
+        res:{wc:[d,e,2,0],spo:[c,d,3,2],po:[b,c,3,1],ks:[a,b,4,2]},resD:{ks:G.day-1},
+        days:{ks:{d:[9,8,6,5,3,1].map(n=>G.day-n),h:[a,a,b,b,b,a],p:[[4,3],[2,3],[2,1],[1,3],[1,6],[9,2]]}}};
+      A.go('home');wsViewport();
+    });
+    await settle(460);
+    await check('home-after-final',14,0,0,true);
+    assert.match(await p.locator('.ps-main-match').innerText(),/한국시리즈 6차전/);
+    assert.match(await p.locator('.ps-main-match').innerText(),/2:9/);
+    const hero=p.locator('.ps-main-match');
+    assert(await hero.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.top').getBoundingClientRect().bottom));
+    await p.locator('.ps-main [data-a=psOpen]').first().tap();await settle(460);
+    assert(await p.locator('.bk').count()>0);
   }finally{
     await p.evaluate(()=>{delete visualViewport.offsetTop;delete visualViewport.height;wsViewport();});
     await safe(0,0);await c.detach();
@@ -716,6 +736,104 @@ async function portrait({page:p,settle}){
   }
 }
 
+function readRoster(){
+  const t=document.querySelector('.roster-list .rt-slot'),s=t.closest('.ws-scroll')||t.parentElement;
+  const r=t.querySelector('tbody tr.click'),b=e=>e.getBoundingClientRect();
+  const q=e=>e?getComputedStyle(e):null,first=sel=>r?.querySelector(sel);
+  const player=first('.rt-player-name'),mark=first('.rtc-cur .rc')||first('.rtc-cur b')||first('.rtc-cur');
+  const groups=[...t.querySelectorAll('.rt-section th')].map(h=>{
+    const label=h.querySelector('span');
+    return [h.textContent,Number(h.querySelector('small').textContent.replace(/\D/g,'')),
+      h.closest('tbody').querySelectorAll('tr.click').length,h.colSpan,b(label).left-b(s).left,b(label).right-b(s).right];
+  });
+  const rows=[...t.querySelectorAll('tbody tr.click')];
+  return {classic:t.classList.contains('rt-classic'),group:groups,count:t.tHead.rows[0].cells.length,
+    height:r?b(r).height:0,rows:rows.map(e=>e.dataset.v),name:parseFloat(q(player)?.fontSize),score:parseFloat(q(mark)?.fontSize),
+    head:b(t.tHead.rows[0].cells[0]).top-b(s).top,pin:r?b(r.cells[0]).left-b(s).left:null,
+    slot:r?b(r.cells[1]).left-b(r.cells[0]).right:null,
+    x:s.scrollLeft,maxX:s.scrollWidth-s.clientWidth,y:s.scrollTop,maxY:s.scrollHeight-s.clientHeight,
+    last:rows.length?b(rows.at(-1)).bottom-b(s).bottom:null,over:rows.filter(e=>e.cells.length!==t.tHead.rows[0].cells.length).length,
+    view:document.querySelector('.roster-fbar select[data-list-action=rviewMode]')?.value,
+    keys:[...t.tHead.rows[0].cells].map(c=>c.dataset.v||c.className),rcols:localStorage.getItem('danjang-rcols')};
+}
+async function classic({page:p,settle}){
+  const read=()=>p.evaluate(readRoster);
+  const pick=async key=>{
+    await p.locator('.roster-fbar select[data-list-action=rviewMode]:visible').first().selectOption(key);
+    await settle(450);
+  };
+  const check=g=>{
+    assert(g.classic&&g.view==='classic'&&!g.over&&g.name>=14&&g.score>=13&&g.height>=38&&g.height<=50,JSON.stringify(g));
+    assert(g.group.length&&g.group.every(([name,n,actual,span,x,end])=>n===actual&&n>0&&span===g.count&&x>=0&&end<=1),JSON.stringify(g.group));
+    assert.equal(g.rows.length,new Set(g.rows).size);
+  };
+  await p.evaluate(()=>{localStorage.removeItem('fronttime-roster-classic');delete UI._rosterClassic;UI.rlayout='table';A.go('roster:list');});await settle(450);
+  const before=await read();assert(!before.classic&&!before.group.length);
+  await pick('classic');
+  const first=await read();check(first);
+  assert.deepEqual(first.keys,before.keys);assert.deepEqual(first.rows,before.rows);
+  assert.equal(first.rcols,before.rcols);assert(first.group.some(([g])=>g.includes('주전')));
+  assert(first.height>before.height&&first.name>before.name&&first.score>before.score);
+  assert.equal(await p.locator('.roster-fbar .fbar-n').count(),0);
+  await frame(p,'classic-default');
+  await p.locator('table.rt-classic thead [data-a=rsort][data-v=cur]').click();await settle(420);
+  const sorted=await read();assert(sorted.classic&&!sorted.group.length);
+  assert.deepEqual([...sorted.rows].sort(),[...first.rows].sort());
+  await p.locator('.rt-sort [data-a=rsort]').click();await settle(420);
+  check(await read());assert.deepEqual((await read()).rows,first.rows);
+  const row=p.locator('table.rt-classic tr[data-rowtap]').first();
+  await row.locator('.rt-player-name').click();await settle(440);
+  assert.equal(await p.evaluate(()=>String(UI.sheet)),first.rows[0]);
+  await p.evaluate(()=>closeSheets());await settle(400);
+  await p.locator('.roster-actions .rseg [data-v=pit]').click();await settle(420);
+  // An injury changes rotation order. Compare the same pitching staff before
+  // and after clearing filters, with the test injury already applied.
+  const injured=await p.evaluate(()=>{
+    const id=document.querySelector('.rt-classic tbody tr[data-rowtap]').dataset.v;
+    Object.assign(G.players[id],{name:'라이넬 마르티네스',injOut:388});
+    delete UI._rosterClassic;render();return id;
+  });await settle(460);
+  const pit=await read();check(pit);assert(pit.group.some(([g])=>g.includes('선발')));
+  const injuryRow=p.locator('table.rt-classic tr[data-v="'+injured+'"]');
+  assert.match(await injuryRow.innerText(),/라이넬 마르티네스/);
+  assert.match(await injuryRow.innerText(),/부상 388일/);
+  await p.locator('.roster-fbar select[data-list-action=rscope]:visible').first().selectOption('all');await settle(420);
+  for(const [w,h] of [[1100,680],[1366,768],[1920,1080]]){
+    await resize(p,w,h);
+    const edge=async(left,top)=>{
+      await p.locator('table.rt-classic').evaluate((el,[x,y])=>{
+        const s=el.closest('.ws-scroll')||el.parentElement;s.scrollLeft=x;s.scrollTop=y;
+      },[left,top]);await settle(250);
+      const m=await read();check(m);
+      assert(Math.abs(m.pin)<2&&Math.abs(m.slot)<2&&Math.abs(m.head)<2,JSON.stringify(m));
+      return m;
+    };
+    const start=await edge(0,0);assert(start.group.some(([g])=>g.includes('2군')));
+    await frame(p,'classic-pitchers-'+w);
+    const end=await edge(10000,10000);
+    assert(end.last<2&&Math.abs(end.x-end.maxX)<2&&Math.abs(end.y-end.maxY)<2);
+    assert(start.group.every((g,i)=>Math.abs(g[4]-end.group[i][4])<2));
+    await frame(p,'classic-end-'+w);
+  }
+  await resize(p,390,844);
+  assert.equal(await p.locator('.rt-classic, .roster-fbar option[value=classic]').count(),0);
+  assert(await p.locator('.roster-list .rt-phone').isVisible());
+  await frame(p,'classic-phone-unchanged');
+  await resize(p,1366,768);check(await read());
+  await pick('rate');assert.equal(await p.locator('.rt-classic').count(),0);
+  await p.locator('.roster-fbar .fbar-b[data-a=fbarTog]').click();await settle(420);
+  await p.locator('[data-a=fbarReset][data-v=roster]:visible').click();await settle(420);
+  const reset=await read();check(reset);
+  assert.deepEqual(reset.rows,pit.rows);
+  assert.equal(await p.locator('.roster-fbar .fbar-n').count(),0);
+  const toggle=p.locator('.roster-fbar [data-a=fbarTog][aria-expanded=true]');
+  if(await toggle.count()){await toggle.click();await settle(420);}
+  await pick('table');
+  await p.evaluate(()=>{delete UI._rosterClassic;render();});await settle();
+  const after=await read();assert(!after.classic&&!after.group.length&&after.height===before.height);
+  assert.equal(after.rcols,before.rcols);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('fronttime-roster-classic')),null);
+}
 async function desktop({page:p,settle}){
   await p.evaluate(setupFa,46);await settle(520);
   assert.equal(await p.locator('.fa-phone-list').count(),0);
@@ -755,7 +873,7 @@ async function suite(ctx,w,h,tests){
     }
   }
 }
-const devices=[[390,844,{palette,roster,satisfaction,inboxNames,insets,menu,trade,fa,portrait}],[1366,768,{nav:palette,filters,satisfaction,inboxNames,desktop,profile:portrait}]];
+const devices=[[390,844,{palette,roster,satisfaction,inboxNames,insets,menu,trade,fa,portrait}],[1366,768,{nav:palette,filters,satisfaction,inboxNames,classic,desktop,profile:portrait}]];
 async function main(){
   assert(only.every(name=>devices.some(([, ,tests])=>Object.hasOwn(tests,name))),'unknown case');
   const app=await reviewBrowser('index.html');
