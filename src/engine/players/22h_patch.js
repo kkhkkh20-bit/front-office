@@ -105,9 +105,17 @@ function patchStaffEditUndo(row,data){
     path=[...group,String(list?.indexOf(p))];
   }
   if(path.reduce((obj,k)=>obj?.[k],G)!==p)return {err:'스태프 명단이 바뀌었습니다. 다시 선택해 주세요.'};
-  const identity=[[...path,'id'],p.id,p.id,0];
+  const identity=[[...path,'id'],p.id,p.id,0], keys=[path[0],'patchEdits'];
+  if(kind==='scout'){
+    for(const k of ['skill',...PATCH_SCOUT_DETAIL]){
+      if(!Object.hasOwn(data.abilities||{},k))continue;
+      const n=edrNum(data.abilities[k]), [lo,hi]=k==='skill'?[1,5]:[-20,20];
+      if(!Number.isInteger(n)||n<lo||n>hi)return {err:PATCH_STAFF.scout[k]+' 항목에 '+lo+'~'+hi+' 사이의 정수를 입력해 주세요.'};
+    }
+    if(personNetworkEvidence(p,kind).c?.staffBio?.office)keys.push('personal');
+  }
   return edrWithUndo(`${p.name} ${row.role} 편집`,[],[club],()=>patchStaffEdit(row,data),
-    {keys:[path[0],'patchEdits'],identity});
+    {keys,identity});
 }
 function patchStaffWrite(row,next){
   const {p,kind}=row;
@@ -116,10 +124,15 @@ function patchStaffWrite(row,next){
     if(next.face===null)delete p.patchFace;
     else p.patchFace=next.face;
   }
+  // A known scout's contact profile takes precedence on subsequent reads and rehires.
+  const office=kind==='scout'&&PATCH_SCOUT_DETAIL.some(k=>Object.hasOwn(next.abilities||{},k))
+    ?staffAttach(p,kind).staff.office:null;
+  const remembered=office&&personNetworkEvidence(p,kind).c?.staffBio?.office;
   for(const [k,n] of Object.entries(next.abilities||{})){
     const target=kind==='coach'&&Object.hasOwn(CAB,k)?(p.ab??={...cAb(p)}):
-      kind==='scout'&&PATCH_SCOUT_DETAIL.includes(k)?staffAttach(p,'scout').staff.office:p;
+      office&&PATCH_SCOUT_DETAIL.includes(k)?office:p;
     target[k]=n;
+    if(target===office&&remembered)remembered[k]=n;
   }
   if(kind==='coach'&&Object.keys(next.abilities||{}).some(k=>Object.hasOwn(CAB,k)))coachSync(p);
   if(kind==='scout'&&next.abilities)stSync(row.club);

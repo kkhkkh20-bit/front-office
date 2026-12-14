@@ -207,6 +207,21 @@ function patchImageField(key,label){
     (img?'<button class="btn" data-a="patchImageRemove" data-v="'+esc(key)+'">이미지 지우기</button>':'')+'</div>'+
     (key.startsWith('club:')?'<p style="font-size:var(--ui-caption)">'+PATCH_LOGO_HINT+'</p>':'');
 }
+function patchStaffAbilities(row){
+  const fields={...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})};
+  return Object.entries(fields).map(([k,label])=>{
+    if(row.kind==='scout'){
+      if(k==='skill')label+=' (1~5)';
+      if(PATCH_SCOUT_DETAIL.includes(k))label+=' (-20~20)';
+    }
+    return patchInput('ability-'+k,label,patchStaffValue(row,k)??'','number');
+  }).join('');
+}
+function patchScoutRatings(row){
+  if(row.kind!=='scout')return '';
+  const rating=k=>staffOfficeV(row.p,'scout',k);
+  return '<p class="small muted">현재 평가력 · 투수 '+rating('pitch')+' · 타자 '+rating('bat')+' · 잠재력 '+rating('potential')+'<br>등급과 전문 분야에 보정값을 더해 계산합니다. 최대 90입니다.</p>';
+}
 function patchStaffView(S){
   const t=G.teams[S.tid]||G.teams[0], rows=patchStaffRows().filter(row=>row.club===t.id);
   const row=rows.find(r=>r.p.id===S.patchStaffId)||rows[0];
@@ -214,9 +229,8 @@ function patchStaffView(S){
     (!row?'<p>편집할 스태프가 없습니다.</p>':edrSel('patchStaff',row.p.id,rows.map(r=>[r.p.id,r.role+' · '+r.p.name]))+
     '<div class="row">'+avImg(row.p,false)+esc(row.p.name)+'</div>'+
     '<div class="edr-grid2">'+patchInput('name','이름',row.p.name)+patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')+
-    Object.entries({...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})}).map(([k,label])=>
-      patchInput('ability-'+k,label,patchStaffValue(row,k)??'','number')).join('')+
-    '</div><button class="btn primary" data-a="patchStaffSave" data-v="'+esc(row.p.id)+'">스태프 적용</button>'+
+    patchStaffAbilities(row)+'</div>'+patchScoutRatings(row)+
+    '<button class="btn primary" data-a="patchStaffSave" data-v="'+esc(row.p.id)+'">스태프 적용</button>'+
     patchImageField(patchPhotoPath(row.p.id),'스태프 사진'));
 }
 function patchFields(){
