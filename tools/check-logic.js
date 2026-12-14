@@ -2754,6 +2754,14 @@ T('팬 게시판 FA 글: 동명이인이 있어도 선수 이름이 그 선수�
   ok(!th.title.includes('\u2063'),'제목에 표시 문자가 남음');
   ok(th.cm.every(c=>!c.t.includes(p.name)||c.t.includes(pidName(p))),'댓글 이름에 선수 표시 없음'); }); /* the marker (pidName) is what the UI linkifier uses to link a same-name player; engine-only env has no linkMap */
 
+T('[창단 보호 12-14] 특별지명 보호 명단은 연봉 가성비가 아니라 전력 가치로 정해 팀 상위 5명은 보호된다(카페 히프라시스)',()=>{ fresh(); const rng=__rngCalls(); let bad=[];
+  for(const t of G.teams){ const pool=expProtectPool(t.id), prot=new Set(expProtectRank(t.id,pool).slice(0,EXP_PROTECT_N)); const top=pool.slice().sort((a,b)=>ovr(b)-ovr(a)).slice(0,5); for(const p of top)if(!prot.has(p))bad.push(t.id+':'+p.age+'세/'+Math.round(ovr(p))); }
+  ok(!bad.length,'팀 상위 5명이 보호 밖: '+bad.join(', ')); ok(__rngCalls()===rng,'주 난수 사용'); });
+
+T('[면회 12-14] 군 복무 중인 우리 선수만 면회할 수 있고 친밀도·사기가 오르며 주 난수를 쓰지 않는다(카페 로스바클리)',()=>{ fresh(); const PS=domestic(G.user); const a=PS[0], b=PS[1]; a.mil={until:G.day+300,from:G.day,type:'상무'}; delete b.mil;
+  ok(milServing(a)&&!milServing(b),'준비 실패: 복무 상태'); personalState(G.user).cash=100; const rng=__rngCalls(), m0=a.mor??60;
+  ok(personalActivity('mil',b.id)==='지금 군 복무 중인 선수가 아닙니다.','복무 중이 아닌 선수 면회가 됨'); const txt=personalActivity('mil',a.id); ok(String(txt).includes('입대 선수 면회'),'면회 실패: '+txt); ok((a.mor??60)>m0,'사기 변화 없음'); ok(__rngCalls()===rng,'주 난수 사용'); });
+
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
@@ -24871,7 +24879,7 @@ T('[구단주 재정 현실화 1212] 세 예산 잔액 총합과 전용 승인 �
     ok(x>0&&s>=100&&o>=100,'시설·영입·운영 잔액 준비 실패');
     ok(!ownerTransfer(id,'s','x',100)&&ownerCapitalLeft(id)===x+100&&b3Left(id,'s')===s-100,'영입→시설 차변·대변 실패');
     ok(!ownerTransfer(id,'x','o',100)&&b3Left(id,'o')===o+100&&total()===all,'시설→운영 총합 보존 실패');
-    ok(!!ownerTransfer(id,'o','s',50)&&r.cx.moves.length===2&&total()===all,'3회차가 장부를 변경함');
+    /* old: a 3rd move was refused (yearly limit 2) -> new (owner 12-14): no count limit, the 3rd move goes through and keeps the total */ ok(!ownerTransfer(id,'o','s',50)&&r.cx.moves.length===3&&total()===all,'3회차 전용이 막히거나 총합이 바뀜');
   }
   ok(__rngCalls()===rng,'예산 전용이 주 난수 사용');
 });
@@ -25527,9 +25535,9 @@ T('[12-13 예산 전용 상한] 건당 최대를 넘는 전용·적자 없는 �
   const why=ownerTransfer(id,'s','o',cap+100); ok(why&&why.includes(money(cap)),'건당 최대 안내 없음: '+why); ok(ownerMovesUsed(u.b3.cx)===n0,'거절된 전용이 횟수를 씀');
   const R0=b3OpsRange(id); ok(R0.hi-R0.mo<=cap&&R0.mo-R0.lo<=cap,'운영비 범위가 건당 최대를 넘음');
   const S=b3Split(id); if(S&&S.cx&&!S.cx.lock)ok(S.oHi-S.o<=cap&&S.o-S.oLo<=cap,'예산 조정 손잡이가 건당 최대를 넘음');
-  a.trust=60; a.b3.cx.moves=[]; ok(!ownerTransfer(a.id,'s','o',100)&&!ownerTransfer(a.id,'o','s',100)&&!!ownerTransfer(a.id,'s','o',100)&&ownerMovesUsed(a.b3.cx)===OWNER_MOVE_LIMIT,'AI 횟수 규칙 다름');
-  const R1=b3OpsRange(a.id); ok(R1.no&&R1.hi===R1.mo&&R1.lo===R1.mo,'횟수를 다 쓴 AI 범위가 열려 있음');
-  a.indie=true; a.trust=10; const s0=b3Left(a.id,'s'); ok(!ownerTransfer(a.id,'s','o',Math.min(s0,cap+100)),'독립구단 내부 전용이 막힘'); ok(ownerMovesUsed(a.b3.cx)===OWNER_MOVE_LIMIT,'독립구단 전용이 승인 횟수로 셈'); delete a.indie;
+  a.trust=60; a.b3.cx.moves=[]; /* old: AI's 3rd move refused and range closed after 2 -> new (owner 12-14): no count limit for user and AI alike */ ok(!ownerTransfer(a.id,'s','o',100)&&!ownerTransfer(a.id,'o','s',100)&&!ownerTransfer(a.id,'s','o',100)&&ownerMovesUsed(a.b3.cx)===3,'AI 횟수 규칙 다름');
+  const R1=b3OpsRange(a.id); ok(!R1.no&&R1.hi>R1.mo,'전용 뒤 AI 범위가 닫힘'); const nA=ownerMovesUsed(a.b3.cx);
+  a.indie=true; a.trust=10; const s0=b3Left(a.id,'s'); ok(!ownerTransfer(a.id,'s','o',Math.min(s0,cap+100)),'독립구단 내부 전용이 막힘'); ok(ownerMovesUsed(a.b3.cx)===nA,'독립구단 전용이 승인 횟수로 셈'); delete a.indie;
   ok(__rngCalls()===rng,'주 난수 사용');
   fresh(); const t=team(G.user); t.cash=5000; G.grants=[]; const n1=grants().length; const r=ownerAskWhy('deficit',1000); ok(!r.ok&&r.w&&r.w.block&&grants().length===n1&&ownAskLeft(),'적자 없는 적자 보전 요청이 횟수를 씀'); });
 T('[inbox-1213] 중요도는 기한과 요청부터 보고 일반 보고는 참고로 분류한다',()=>{
@@ -27307,6 +27315,9 @@ T('[QC 12-14 스폰서] 계약·제안·결산의 관중 보너스 기준이 한
   const met=pay();
   ok(met.bonus===Math.round(c.attB*sponHardF(tid))&&met.L.some(x=>x.includes(goal)),'settlement and exact goal disagree');
 });
+T('[감독 후보 12-14] 새로 나온 감독 후보에 능력이 전반적으로 낮은 무명 지원자는 없다(카페 마스터쉐프)',()=>{ fresh(); let weak=0, n=0; for(let k=0;k<12;k++){ G.day+=1; refreshMgrMarket(false); for(const m of G.mmarket){ if(m.ob||m.exT!=null)continue; n++; if(mgrWeak(m))weak++; } }
+  ok(n>=50,'준비 실패: 후보 '+n); ok(!weak,'약한 감독 후보 '+weak+'명'); const r0=__rngCalls(); refreshMgrMarket(false); const d=__rngCalls()-r0; ok(d>0,'준비 실패: 난수 호출 없음'); });
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

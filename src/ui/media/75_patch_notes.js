@@ -8,6 +8,9 @@ const PATCH=[
     '쉬움·보통에서 에디터의 대상 찾기 또는 Ctrl+Shift+E로 선수·구단·스태프를 검색합니다. 편집 버튼을 고정하면 다른 화면에서도 바로 열 수 있습니다.',
     '구단 편집에서 선수단 피로 해소·사기 최대·부상 회복을 선택하면 바뀔 명단을 먼저 확인하고 한꺼번에 적용할 수 있습니다.'
   ]},
+  {id:'2026-12-14-mil-visit',d:'12월 14일',t:'군 복무 중인 선수 면회',items:[
+    '개인 생활 › 선수·감독에 입대 선수 면회가 생겼습니다. 상무나 현역으로 복무 중인 우리 선수를 골라 사비로 찾아가면 친밀도와 사기가 오릅니다. 2년 가까이 팀을 떠나 있는 선수도 단장이 잊지 않았다는 걸 느끼게 해 주는 자리입니다. 다른 구단 단장들도 같은 방식으로 면회를 갑니다.'
+  ]},
   {id:'2026-12-11-two-leagues',d:'12월 11일',t:'20구단과 양대 리그',items:[
     '[왜 넣었나요] 오래 하는 저장에서 구단이 16개까지 늘자, 한 리그에 다 넣으니 일정이 늘어지고 1위 다툼도 흐려진다는 이야기가 많았습니다. 실제 프로야구도 구단이 늘면 리그를 나눕니다. 그래서 구단 수가 커지면 협회 표결로 양대 리그로 나누고, 20구단까지 갈 수 있게 했습니다.',
     '[20구단] 리그가 최대 20구단까지 커집니다. 창단 속도 기본 기준으로 대략 10년째 무렵 11구단, 그 뒤 10년 안팎마다 한 구단씩 늘어납니다.',
@@ -3963,8 +3966,8 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)retu
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
 /* owner 12-04: the start screen (before a save is picked) shows unseen updates once too; first visit (no record) sees the newest 2. In-game the popup still waits for the first-season guide */
 function patchPopTitle(){ if(!PATCH.length||UI.patchClosed)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; return patchPopHtml(); }
-function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
-function patchPopHtml(){ const L=patchUnseen(); if(!L.length)return '';
+function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done&&!UI.pnAfterUpd)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ return patchPopHtml(); }
+function patchPopHtml(){ let L=patchUnseen(); if(!L.length&&UI.pnAfterUpd)L=PATCH.slice(0,1); if(!L.length)return '';
   return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
@@ -4002,4 +4005,7 @@ function updCheck(force){ const me=updMine(); if(!me.b||UI.updNew)return; const 
   fetch('release.json?t='+now,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j)return; const diff=me.c&&j.commit?j.commit!==me.c:!!(j.build&&j.build!==me.b); if(diff&&!UI.updNew){ UI.updNew=true; if(G)render(); } }).catch(()=>{}); }
 function updChip(){ if(!UI.updNew||UI.updHide)return ''; return `<div class="upd-chip" role="status"><span>새 업데이트가 있습니다</span><button class="btn small" data-a="updReload">새로고침</button><button class="btn small text" data-a="updHide">닫기</button></div>`; }
 try{ if(updMine().b&&typeof fetch==='function'){ setInterval(()=>updCheck(true),600000); addEventListener('focus',()=>updCheck()); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')updCheck(); }); } }catch(e){}
-Object.assign(A,{ updReload(){ try{ if(typeof saveFlush==='function')saveFlush(); }catch(e){} location.reload(); }, updHide(){ UI.updHide=true; render(); } });
+Object.assign(A,{ updReload(){ try{ if(typeof saveFlush==='function')saveFlush(); }catch(e){} try{ sessionStorage.setItem(UPD_PN_KEY,'1'); }catch(e){} location.reload(); }, updHide(){ UI.updHide=true; render(); } });
+/* owner 12-14: after the update chip's 새로고침, open the patch notes once (unseen entries, or the newest one when everything was already seen) */
+const UPD_PN_KEY='fronttime-upd-pn';
+try{ if(sessionStorage.getItem(UPD_PN_KEY)){ sessionStorage.removeItem(UPD_PN_KEY); UI.pnAfterUpd=1; } }catch(e){}
