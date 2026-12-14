@@ -2743,7 +2743,15 @@ T('스폰서: 정규시즌이 끝난 뒤 맺은 다음 시즌 계약은 올해 �
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
-  G.day+=31; G.trades=[]; /* 계약 조항 점검은 최근 이적 제한이 끝난 뒤 수행한다 */ G.offers=[{id:'t2',from:other,give:[p.id],get:[q1.id],exp:G.day+7,day:G.day}]; evOK(()=>answerOffer('t2',true)); ok(p.team===G.user,'준비 실패: 되돌아오지 않음');
+  /* Old: trade back after 31 days. A live trade now locks both players through December 31.
+     Keep the first trade on the books and check the real refusal before making a new offer in January. */
+  const back=id=>{ G.offers=[{id,from:other,give:[p.id],get:[q1.id],exp:G.day+7,day:G.day}]; return evOK(()=>answerOffer(id,true)); };
+  G.day+=31;
+  const early=back('early');
+  ok(!early.ok&&early.msg.includes('이번 시즌 재트레이드 불가')&&p.team===other&&q1.team===G.user,'시즌 중 재트레이드가 거절되지 않음: '+early.msg);
+  G.year++; G.day=dnum(G.year,1,1);
+  const again=back('t2');
+  ok(again.ok&&p.team===G.user&&q1.team===other,'준비 실패: 되돌아오지 않음 '+again.msg);
   ok(capBOf(p)===0,'상한 반영액이 되살아남: '+capBOf(p)); /* 조항 점검 11-21: 예전 '트레이드하면 옵션 끝' → 계약 양도라 옵션은 계약과 함께 다녀온다(구두 약속·계약금 상한 반영만 끝) */ ok(ctOn(p)&&p.opt&&p.opt.a===200,'계약 양도인데 성과 옵션이 사라짐'); ok(!(ctOn(p)&&p.roleProm),'주전 약속이 되살아남'); });
 
 T('포스트시즌: 로스터 초과·건강한 야수 부족이면 진행을 막는다(90e6fa8 리뷰)',()=>{ fresh(); simTo(()=>period()==='post'&&G.ps&&!G.ps.done); ok(period()==='post','준비 실패'); if(!G.ps.seeds.includes(G.user))G.ps.seeds[0]=G.user; for(const k in G.ps.res)if(G.ps.res[k]&&G.ps.res[k][1]===G.user)delete G.ps.res[k]; /* 가을야구에 남은 팀이어야 정원 검사 대상(탈락 팀은 막지 않음) */
