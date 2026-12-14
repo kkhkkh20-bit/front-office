@@ -2,6 +2,12 @@ import {Vector3} from 'three';
 const v=(x,y,z)=>new Vector3(x,y,z);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 
+// The eye-level shot loses a high drive a few frames after contact. Follow
+// from the field immediately. Only the broadcast lens cuts to the bat toss.
+export function contactHold(lens,ms){
+ return lens==='hitter'?0:ms;
+}
+
 /* Plan a real centre-field lens from the width available to the battery.
    Keep the release hand, home plate and both players in frame on the narrow
    phone view. The camera stays on its tripod for the whole pitch. */

@@ -24,7 +24,7 @@ import {createKinetics,battingTakes,pitchPoint} from './kinetics.mjs';
 import {fitGround,fenceRadius,fenceHeight} from './venue.mjs';
 import {createSchoolPark} from './school-park.mjs';
 import {createPark} from './ballpark.mjs';
-import {pitchShot,airborneShot} from './broadcast-camera.mjs';
+import {pitchShot,airborneShot,contactHold} from './broadcast-camera.mjs';
 import {makeLabel,updateLabel,layoutLabels} from './labels.mjs';
 import {surface,gradeLights,createContactShadows} from './turf.mjs';
 import {createFooting} from './footing.mjs';
@@ -1071,7 +1071,7 @@ function syncCoaches(s,data){const t=data.targets?.find(t=>/(^| )of( |$)/.test(t
 /* 홈 승부를 기다리는 포수: 송구가 오기 전부터 무릎을 굽히고 미트를 낮춰 선다(사용자 11-13) */
 function brace(key,from){const s=active,a=s?.actors.get(key);if(!a||!a.root.visible)return;a.move=null;if(from){const p=point(from);a.root.rotation.y=Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z);}playPose(a,'catcher_block',{freeze:true,fade:.25});s.dirty=true;}
 function cheer(level=.6,home=true,phase='result'){const s=active;if(!s?.ready)return;cheerStands(s.visibility,level,home,phase);if(phase!=='anticipate'&&level>=.85)cheerBench(s.bench,home);s.dirty=true;}
-function batted(result,hold=0,leap=false,air=null,spot=null){const s=active;if(!s)return;s.playLook=spot?point(spot):null;fieldRead(s,s.playLook,Math.min(258,hold*.38));s.nextBatted={result,air};if(result==='HR')for(const a of s.actors.values())if(a.role==='batter')a.homeRun=true;s.nextLeap=leap;s.followDelay=hold;s.receiver=null;s.thrower=null;s.landing=null;if(s.landingRing)s.landingRing.visible=false;if(s.landingLabel)s.landingLabel.hidden=true;}
+function batted(result,hold=0,leap=false,air=null,spot=null){const s=active;if(!s)return;s.playLook=spot?point(spot):null;fieldRead(s,s.playLook,Math.min(258,hold*.38));s.nextBatted={result,air};if(result==='HR')for(const a of s.actors.values())if(a.role==='batter')a.homeRun=true;s.nextLeap=leap;s.followDelay=contactHold(pitchLens,hold);s.receiver=null;s.thrower=null;s.landing=null;if(s.landingRing)s.landingRing.visible=false;if(s.landingLabel)s.landingLabel.hidden=true;}
 function trackRunner(key){if(active){active.arcLive=false;active.followRunner=key;active.dirty=true;}}
 /* back to the broadcast's home view after a play the camera followed (rundown, owner 12-03): eases back instead of cutting */
 function viewHome(){const s=active;if(!s?.ready)return;s.followRunner=null;s.follow=null;if(s.cameraMode==='field')s.cameraMode='pitch';s.dirty=true;s.cameraFrames=Math.max(s.cameraFrames,90);}

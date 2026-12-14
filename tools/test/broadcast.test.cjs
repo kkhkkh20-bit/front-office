@@ -18,7 +18,14 @@ const scene=buildSync({
 }).outputFiles[0].text;
 const bindings={};
 vm.runInNewContext(scene,{module:bindings,require});
-const {pitchShot,clayAt,playerLook,fitBuild,eyes}=bindings.exports;
+const {pitchShot,contactHold,clayAt,playerLook,fitBuild,eyes}=bindings.exports;
+
+test('타석 시점은 타격 즉시 공을 따라가고 중계 시점은 배트 던지기와 스윙을 끝까지 보여 준다',()=>{
+ for(const speed of [1,2,3])for(const delay of [1550/speed,650/speed]){
+  assert.equal(contactHold('hitter',delay),0);
+  for(const lens of ['broadcast','plate','wide','park'])assert.equal(contactHold(lens,delay),delay);
+ }
+});
 
 test('초·말과 상관없이 현재 플레이를 한 구단이 중계 자막과 기록에 남는다',()=>{
  const g={home:0,away:11,pbp:[]};
