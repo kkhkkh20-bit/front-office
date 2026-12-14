@@ -33,8 +33,39 @@ for(const [width,height,touch] of [[1366,768,false],[768,1024,true],[390,664,tru
    assert.ok(g.b.width<=g.a.width+1);
  }
  if(process.env.REVIEW_OUT){fs.mkdirSync(process.env.REVIEW_OUT,{recursive:true});await p.screenshot({path:path.join(process.env.REVIEW_OUT,'prospect-stars-'+width+'.png'),scale:'css'});}
+ // Frame and radar must agree with the chosen scale. The labelled endpoints,
+ // marker and reference are checked using the actual prospect card.
+ const cards=await p.evaluate(()=>{
+   const old=G.cfg,player=G.players[UI.sheet],out=[];
+   try{
+     for(const scale of ['2080','100']){
+       G.cfg={...old,scale};renderSheet();
+       const cap=scale==='2080'?80:100, pct=x=>scale==='2080'?(x-20)*100/60:x;
+       const root=document.querySelector('#sheet .am-core'), heading=root.querySelector('h3').textContent;
+       const ref=radarReference();
+       if(!heading.includes(scale==='2080'?'20–80':'100점')||!heading.includes('1군')||!heading.includes(String(ref)))throw Error('신인 평가 척도 '+scale+' '+heading);
+       const shown=scoutShow(player).tools, marks=[...root.querySelectorAll('.am-bar')];
+       const cmp=(v,expected)=>Math.abs(parseFloat(v)-expected)<.01;
+       for(const row of marks){
+         const tool=shown.find(t=>TOOLK[t.k]===row.querySelector('.am-bl').textContent);
+         const label=row.querySelector('b').textContent;
+         if(!tool||label!==String(showRg(tool)))throw Error('신인 평가 범위 '+label);
+         const lo=tool.lo??tool.mid,hi=tool.hi??tool.mid;
+         if(!(lo>=20&&lo<=tool.mid&&tool.mid<=hi&&hi<=cap))throw Error('척도 밖 평가 '+label);
+         const band=row.querySelector('.am-bb').style;
+         const w=Math.max(1.5,pct(hi)-pct(lo));
+         if(!cmp(band.width,w)||!cmp(band.left,Math.min(pct(lo),100-w)))throw Error('신인 평가 구간 '+label);
+         if(!cmp(row.querySelector('.am-bm').style.left,pct(Math.round((lo+hi)/2)))||!cmp(row.querySelector('.am-ba').style.left,pct(ref)))throw Error('신인 평가 기준선 '+label);
+       }
+       if(marks.length!==(player.isP?3:6)||root.scrollWidth>root.clientWidth+1)throw Error('신인 능력 막대 누락 또는 잘림');
+       out.push(scale);
+     }
+   }finally{G.cfg=old;renderSheet();}
+   return out;
+ });
+ assert.deepEqual(cards,['2080','100']);
  // 보이는 종합과 별은 외국인 후보의 종합 추정도 같은 값을 쓴다.
  await p.evaluate(()=>{const q=(G.fmarket||[]).map(id=>G.players[id]).find(p=>p&&p.team==null);if(q)A.player(q.id);});if(await p.evaluate(()=>G.players[UI.sheet]?.foreign&&G.players[UI.sheet]?.team==null)){const expectedForeign=await p.evaluate(()=>{const q=G.players[UI.sheet],rp=scoutReport(q),f=fScout(q,rp);return '별 '+potStarN(f.raw??rp.cur)+'개';});assert.equal(await p.locator(selector+' .pst').getAttribute('aria-label'),expectedForeign);}
  if(process.env.REVIEW_OUT){fs.mkdirSync(process.env.REVIEW_OUT,{recursive:true});await p.screenshot({path:path.join(process.env.REVIEW_OUT,'stars-'+width+'.png'),scale:'css'});}assert.deepEqual(errors,[]);console.log(width+'×'+height+' 현재·잠재력 동일 별 척도·미확인·추정·숨은 상한 비노출·외국인·화면 배치 통과');await c.close();
 }
-}finally{await browser?.close();await server.close();}console.log('현재 능력 별 검사 통과');})().catch(e=>{console.error(e.stack);process.exitCode=1;});
+}finally{await browser?.close();await server.close();}console.log('현재 능력 별·신인 평가 척도 검사 통과');})().catch(e=>{console.error(e.stack);process.exitCode=1;});
