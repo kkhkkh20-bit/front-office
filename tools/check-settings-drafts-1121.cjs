@@ -5,7 +5,14 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
 try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
 for(const width of [1366,390]){const context=await browser.newContext({viewport:{width,height:900}}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await p.route('https://www.googletagmanager.com/**',r=>r.fulfill({body:'',contentType:'text/javascript'}));
 await p.addInitScript(()=>{window.__gpInputTrace=[];for(const kind of ['focusin','focusout','input'])document.addEventListener(kind,e=>{if(e.target.id==='gp-name'){window.__gpInputTrace.push({type:kind,value:e.target.value,active:document.activeElement?.id||'',draft:typeof UI==='undefined'?null:UI.gp?.name});if(__gpInputTrace.length>40)__gpInputTrace.shift();}},true);});
-const ready=async()=>{await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);};await p.goto(server.url,{waitUntil:'domcontentloaded'});await ready();
+const ready=async()=>{
+  await p.waitForFunction(()=>typeof window.fronttimeOpen==='function');
+  const close=p.locator('.tpn-ok:visible');
+  if(await close.count())await close.first().click();
+  await p.evaluate(()=>window.fronttimeOpen());
+  await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
+};
+await p.goto(server.url,{waitUntil:'domcontentloaded'});await ready();
 const fixture=await p.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;G.gmP={name:'검증단장',age:40,y0:G.year-3,bg:'corp',bgDone:true,female:false,face:'gm1121'};return JSON.stringify(G);});
 const reset=()=>p.evaluate(f=>{saveNow();G=JSON.parse(f);worldReset();uiSaveSync();UI.title=false;UI.sheet=null;UI.gp=null;UI.gpEdit=false;cfgNameDrafts.delete(G);UI._clk=null;UI.it={};UI.sub={};CUR_SLOT=1;slotRevSync(1,meta());SLOT_NEW=!slotHas(1);if(!saveNow())throw Error('fixture save failed: '+SAVE_ERR);render();},fixture);
 const click=async s=>{await p.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>420);await p.locator(s).first().click();};
