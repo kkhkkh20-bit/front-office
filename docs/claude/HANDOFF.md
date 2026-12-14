@@ -766,5 +766,12 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 
 ## 2026-12-14 · work · 2035312ea
 
-- Added the session-only editor finder (Ctrl+Shift+E), movable pin, recent targets and reviewed multi-player fatigue, morale and recovery actions. Uses existing consent, online locks and edit transactions. Fixed live revert and staff targeting.
+- Added the session-only editor finder (initial shortcut superseded below), movable pin, recent targets and reviewed multi-player fatigue, morale and recovery actions. Uses existing consent, online locks and edit transactions. Fixed live revert and staff targeting.
 - Both builds, static, ONLY="에디터" (45/45) and tools/check-editor-finder.cjs at 1366×768 and 390×844 passed. The default foreign-market fixture expects dfe8b663, while both this build and clean 319c86af6 give c0740254. Engine files match byte for byte. FOREIGN_MARKET_BASE_ENGINE pointing to the rebuilt 319c86af6 passed the full newGame and main RNG comparison (1,511,372 calls). No deployment or full suite.
+
+## 2026-12-14 · work · 98910ef53
+
+- Integrated production through `10dd7595db77`. Shift+E edits the current target and Shift+F2 opens the finder. Ctrl+Shift+E still opens the schedule. Profile → 편집 → ⋯ keeps the old table shortcut. First use and Tools both offer an export before changes.
+- Review and exclude pending edits, confirm presets, keep typed values on errors, and guard staff undo by identity. Added club section navigation. The movable pin, recent targets, and undo history are session-only. Undo does not clear the save's edited flag.
+- Both builds, static, `에디터` 46/46, `11-09b` 42/42 and `12-11` 133/133 passed. The latter ran before the last production integration. Rebuilt `10dd7595db77` matches the new-game state and main RNG (c0740254, 1,511,372 calls). The original November fixture is stale as reported above.
+- Chromium passed `check-editor-1206`, `check-editor-finder`, `check-editor-release` on the packaged site (320–2560px), `check-review2-records-1213`, `check-save-tabs-1213` and `check-save-queue-1214`. Use the deploy workflow's release.json check for production. No physical-device test, full rule suite, or usability study.
