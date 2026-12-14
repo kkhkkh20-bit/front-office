@@ -4,7 +4,7 @@
    1) emgSign: a club whose whole roster (futures incl., not away, not developmental) has fewer than EMG_B healthy position players
       or fewer than EMG_P healthy pitchers signs the missing minimum from unattached domestic free agents, best OVR first (id breaks
       ties), at the minimum salary for one season. The user club gets a mail. No FA with compensation (faLeft) or on waivers.
-   2) emgEntry: if the 1군 entry still lacks EMG_B healthy position players or a healthy pitcher, healthy club players are called up
+   2) emgEntry: if the 1군 entry still lacks the minimum healthy players, healthy club players are called up
       even mid-series (injured or away entries go down first; over the limit only when nobody can go down).
    simFailNote: a game that still fails keeps its cause (error, code location, per-club counts, players in odd states) in G.simFail
    (last 10, saved, so the next report's save shows it) and console.error.
@@ -55,13 +55,39 @@ function emgMake(t,day){ if(WORLD_BUILD>0||!G.teams[t])return []; const need=emg
 function emgNote(t,day,got,what){ const L=got.map(p=>`${p.name}(${posLabel(p)})`).join(', ');
   try{ wire('리그',`${tname(t)}, 경기에 나설 선수가 모자라 리그 긴급 등록 ${got.length}명(${what}: ${L})`,{tid:t}); }catch(e){}
   if(t===G.user&&!G.unemp)try{ mail('운영팀',`리그 긴급 등록 ${got.length}명`,`${dmd(day)} 경기에 나설 건강한 선수가 모자라(야수 ${EMG_B}명·투수 ${EMG_P}명 기준) ${what}으로 최소 인원을 채웠습니다: ${L}.`,{}); }catch(e){} }
-function emgEntry(t){ if(!entryOn()||!G.teams[t])return 0; const lim=entryLimit(); let n=0;
-  for(let g=0;g<EMG_B+EMG_P+2;g++){ const PS=playersOf(t), E=PS.filter(p=>p.e1), H=E.filter(p=>healthy(p)); const nb=EMG_B-H.filter(p=>!p.isP).length, np=EMG_P-H.filter(p=>p.isP).length; if(nb<=0&&np<=0)break;
-    const wantP=np>0, c=PS.filter(p=>!p.e1&&!!p.isP===wantP&&emgCan(p)).sort((a,b)=>(ovr(b)-ovr(a))||(a.id-b.id))[0]; if(!c)break;
-    if(E.length>=lim){ const out=E.filter(p=>!healthy(p)).sort((a,b)=>a.id-b.id)[0]; if(out){ out.e1=false; out.downDay=G.day; } }
-    c.e1=true; c.upDay=G.day; n++; }
-  return n; }
-function emgRescue(h,a,day){ if(WORLD_BUILD>0)return 0; let n=0; for(const t of [h,a]){ try{ n+=emgSign(t,day).length; }catch(e){ console.error('리그 긴급 등록 실패',t,e); } try{ n+=emgYs(t,day).length; }catch(e){ console.error('육성 긴급 등록 실패',t,e); } try{ n+=emgMake(t,day).length; }catch(e){ console.error('독립리그 긴급 등록 실패',t,e); } try{ n+=emgEntry(t); }catch(e){ console.error('긴급 콜업 실패',t,e); } } return n; }
+/* Try an inactive player first, then a spare from the opposite group. Keep
+   the lineup, rotation, late relievers and the last two catchers in place. */
+function emgRoom(t,E,c){
+  const out=E.filter(p=>!healthy(p)).sort((a,b)=>a.id-b.id)[0];
+  if(out)return out;
+  const d=depth(t), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
+  return E.filter(p=>!!p.isP!==!!c.isP&&!core.has(p.id)&&!cProt(p,c,E)).sort((a,b)=>ovr(a)-ovr(b)||a.id-b.id)[0];
+}
+function emgEntry(t,keepStaff=false){
+  if(!entryOn()||!G.teams[t])return 0;
+  /* Loading a playable save and rescuing the other club are not reasons
+     to recall a pitcher the user just sent down. Still repair empty entries. */
+  const target=keepStaff&&playersOf(t).some(p=>p.e1&&p.isP&&emgCan(p))?1:EMG_P;
+  const lim=entryLimit(); let n=0;
+  for(let g=0;g<EMG_B+EMG_P+2;g++){
+    const PS=playersOf(t), E=PS.filter(p=>p.e1), H=E.filter(healthy);
+    const nb=EMG_B-H.filter(p=>!p.isP).length, np=target-H.filter(p=>p.isP).length;
+    if(nb<=0&&np<=0)break;
+    /* Bypass a recall wait only as the last emergency option. */
+    const pick=isP=>PS.filter(p=>!p.e1&&!!p.isP===isP&&emgCan(p))
+      .sort((a,b)=>Number(canUp(b))-Number(canUp(a))||ovr(b)-ovr(a)||a.id-b.id)[0];
+    const c=(np>0&&pick(true))||(nb>0&&pick(false)); if(!c)break;
+    if(E.length>=lim){ const out=emgRoom(t,E,c); if(out){ out.e1=false; out.downDay=G.day; } }
+    c.e1=true; c.upDay=G.day; n++;
+  }
+  return n;
+}
+function emgRescue(h,a,day){ if(WORLD_BUILD>0)return 0; let n=0; for(const t of [h,a]){
+    const keepStaff=t===G.user&&!emgShort(t).p;
+    try{ n+=emgSign(t,day).length; }catch(e){ console.error('리그 긴급 등록 실패',t,e); }
+    try{ n+=emgYs(t,day).length; }catch(e){ console.error('육성 긴급 등록 실패',t,e); }
+    try{ n+=emgMake(t,day).length; }catch(e){ console.error('독립리그 긴급 등록 실패',t,e); }
+    try{ n+=emgEntry(t,keepStaff); }catch(e){ console.error('긴급 콜업 실패',t,e); } } return n; }
 function simDiag(t){ const P=playersOf(t), E=P.filter(p=>p.e1), bad=[];
   for(const p of Object.values(G.players)){ if(p.team!==t)continue; const w=[];
     if(!p.r||typeof p.r!=='object')w.push('능력치 없음'); else if(Object.values(p.r).some(v=>typeof v!=='number'||!isFinite(v)))w.push('능력치 값 이상');
@@ -78,5 +104,5 @@ function simFailNote(day,h,a,e){ const msg=String(e&&e.message||e).slice(0,200),
    and a club whose entry lacks 9 healthy position players or a healthy pitcher calls up from its own players. Idempotent, no RNG. */
 function emgLoadFix(){ if(!G||!G.players||!Array.isArray(G.teams)||(typeof _saveGStage!=='undefined'&&_saveGStage))return 0; let n=0;
   for(const p of Object.values(G.players))if(p.e1&&(p.team==null||p.retired)){ p.e1=false; n++; }
-  if(G.cal&&period()==='season')for(const t of G.teams)n+=emgEntry(t.id);
+  if(G.cal&&period()==='season')for(const t of G.teams)n+=emgEntry(t.id,true);
   return n; }

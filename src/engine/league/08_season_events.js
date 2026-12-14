@@ -54,7 +54,7 @@ function closeRegularSeason(day){
 }
 function seasonEnd(){ try{ bxSeasonEnd(); }catch(e){ console.error(e); } for(const p of Object.values(G.players))if(p.team==null&&p.gl)delete p.gl; /* 소속 없는 선수의 경기별 기록은 지운다(저장 크기, 코드 리뷰 11-13) */
   updateLg(G.year); try{ rainSeasonEnd(); }catch(e){} try{ warFreeze(G.year); }catch(e){} /* 정규시즌 끝: 시상·기록과 같은 WAR로 고정(마무리캠프 능력 변화로 바뀌지 않게, 검수 11-08) */ try{ _pjC={}; projFit(true); projFit(false); }catch(e){} /* 올 시즌 능력→성적 식을 시즌 끝 상태로 남긴다(다음 시즌 초 예측용) */ try{ cOptAsk(); }catch(e){} /* 구단 연장 옵션 결정(스토브리그 전) */
-  const st=standingsNow();
+  const st=standingsNow(); if(typeof lg2Split==='function'&&lg2Split()){ const q=WORLD_BUILD?[]:regularTiePlan(st); if(q.length)return psLg2TieStart(st,q); if(!WORLD_BUILD)teamMeetingReview(G.year,st); return psLg2Start(st); } /* 12-10 two leagues: each league's climax series; a tie for a league's 1st or 3rd place is played first (tiebreak-1212), division ties keep the standings order */
   if(!WORLD_BUILD){
     const queue=regularTiePlan(st);
     if(queue.length||G.cal.postseasonPlaces!=null||G.cal.postseasonGroups?.length){
@@ -87,12 +87,12 @@ function psSeedsNow(P){
   const c=P.cur&&P.cur.round==='tb'?[P.tbPos,...(P.tbq||[]).map(q=>q[0])]:[]; return (P.seeds||[]).map((t,i)=>c.some(k=>i===k||i===k+1)?null:t); }
 /* 대진 기록은 시즌 연도와 당시 명칭을 보관한다. 1월 순연도 다음 시즌 기록으로 옮기지 않는다. */
 function psNameSnapshot(y){const out={};for(const t of G.teams||[]){const L=(G.tnames&&G.tnames[t.id])||[],h=L.filter(x=>x.y0<=y&&(x.y1==null||x.y1>=y)).slice(-1)[0]||t;out[t.id]={city:h.city,nick:h.nick,...(h.disp?{disp:h.disp}:{}),...(h.abbr?{abbr:h.abbr}:{})};}return out;}
-function psArchiveSnapshot(P,y){const r=P.res||P;return JSON.parse(JSON.stringify({y:P.y??y,names:P.names||psNameSnapshot(y),wc:r.wc,spo:r.spo,po:r.po,ks:r.ks,days:P.days||{},resD:P.resD||{},tbRes:P.tbRes||[],rain:P.rain||[]}));}
+function psArchiveSnapshot(P,y){const r=P.res||P;return JSON.parse(JSON.stringify({y:P.y??y,names:P.names||psNameSnapshot(y),wc:r.wc,spo:r.spo,po:r.po,ks:r.ks,...(r.cs1?{lg2:1,cs1:r.cs1,cs1b:r.cs1b,cs2:r.cs2,cs2b:r.cs2b,seedsL:P.seedsL,lgN:P.lgN}:{}),...(r.dw1?{lg2:1,dv:1,dw1:r.dw1,dw2:r.dw2,dw3:r.dw3,dw4:r.dw4,lc0:r.lc0,lc1:r.lc1,seedsL:P.seedsL,lgN:P.lgN}:{}),days:P.days||{},resD:P.resD||{},tbRes:P.tbRes||[],rain:P.rain||[]}));}
 function psArchiveMetaMigrate(){let n=0;const fix=(P,y)=>{if(!P)return;if(P.y==null){P.y=y;n++;}if(!P.names){P.names=psNameSnapshot(P.y);n++;}};fix(G.ps,G.sea&&G.sea.y||G.year);for(const h of G.history||[])fix(h.ps,h.y);if(G.last)fix(G.last.ps,G.last.y);return n;}
 function mkSeries(round,hi,lo,start){
-  const off={tb:[0],wc:[0,1],spo:[0,1,3,4,6],po:[0,1,3,4,6],ks:[0,1,3,4,5,7,8]}[round];
-  const homes={tb:[hi],wc:[hi,hi],spo:[hi,hi,lo,lo,hi],po:[hi,hi,lo,lo,hi],ks:[hi,hi,lo,lo,lo,hi,hi]}[round];
-  const need={tb:[1,1],wc:[1,2],spo:[3,3],po:[3,3],ks:[4,4]}[round];
+  const off={dw1:[0,1,2],dw2:[0,1,2],dw3:[0,1,2],dw4:[0,1,2],lc0:[0,1,3,4,6],lc1:[0,1,3,4,6],cs1:[0,1,2],cs1b:[0,1,2],cs2:[0,1,2,3,4,5],cs2b:[0,1,2,3,4,5],tb:[0],wc:[0,1],spo:[0,1,3,4,6],po:[0,1,3,4,6],ks:[0,1,3,4,5,7,8]}[round];
+  const homes={dw1:[hi,hi,hi],dw2:[hi,hi,hi],dw3:[hi,hi,hi],dw4:[hi,hi,hi],lc0:[hi,hi,lo,lo,hi],lc1:[hi,hi,lo,lo,hi],cs1:[hi,hi,hi],cs1b:[hi,hi,hi],cs2:Array(6).fill(hi),cs2b:Array(6).fill(hi),tb:[hi],wc:[hi,hi],spo:[hi,hi,lo,lo,hi],po:[hi,hi,lo,lo,hi],ks:[hi,hi,lo,lo,lo,hi,hi]}[round];
+  const need={dw1:[2,2],dw2:[2,2],dw3:[2,2],dw4:[2,2],lc0:[3,3],lc1:[3,3],cs1:[2,2],cs1b:[2,2],cs2:[3,4],cs2b:[3,4],tb:[1,1],wc:[1,2],spo:[3,3],po:[3,3],ks:[4,4]}[round];
   return {round,hi,lo,wh:0,wl:0,days:off.map(x=>start+x),homes,need,gi:0};
 }
 const PS_MAXG=40;
@@ -100,7 +100,38 @@ function psOursOn(d){ const P=G.ps,s=P&&!P.done&&P.cur; return !G.unemp&&(!!(s&&
 /* 앞으로 열릴 우리 포스트시즌 경기(지금 시리즈의 남은 날짜). 시리즈가 일찍 끝나면 그 뒤 날짜는 빠진다. 반환: {home, op, n(차전)} */
 function psOursAt(d){ const P=G.ps; const s=P&&!P.done&&P.cur; if(G.unemp)return null; const match=s&&[s.hi,s.lo].includes(G.user)?s:regularTieUpcoming(d); if(!match?.days)return null; const i=match.days.indexOf(d); if(i<match.gi||i<0)return null; const h=match.homes?match.homes[i]:match.hi; return {home:h===G.user,op:match.hi===G.user?match.lo:match.hi,n:i+1,round:match.round,...(match.regularTie?{label:regularTieName(match.regularTie)}:{})}; }
 function psOursTxt(){ const next=psOursAt(G.day+1); if(next?.label)return `${next.label}(${tshort(next.op)}전)`; const s=G.ps&&G.ps.cur; if(!s)return '우리 경기'; const op=s.hi===G.user?s.lo:s.hi; return `${ROUNDK[s.round]} ${s.gi+1}차전(${tshort(op)}전)`; }
+/* owner 12-10 two leagues (89b_two_leagues): climax series per league. cs1 = 2nd v 3rd best-of-3 (2nd at home, a level series goes to the 2nd), cs2 = 1st v cs1 winner, six games at the 1st's park,
+   the 1st starts one win up (needs 3 more wins, the other club 4; level after six = the 1st). Then the two league champions meet in the Korean Series (the better regular-season record at home first).
+   Series run one after another on the existing chain: cs1 (league 0) -> cs1b (league 1) -> cs2 -> cs2b -> ks. */
+const PS_CS={cs1:1,cs1b:1,cs2:1,cs2b:1,dw1:1,dw2:1,dw3:1,dw4:1}; /* dw: a level best-of-3 (ties) goes to the higher seed */
+/* stage 3 (10+10 with divisions): dw1/dw2 = league 0 seeds 1v4 / 2v3, dw3/dw4 = league 1, lc0/lc1 = best-of-5 league championships, then ks */
+const PS_L2LAST={cs2:1,cs2b:1,lc0:1,lc1:1}, PS_L2FIRST={cs1:1,cs1b:1,dw1:1,dw2:1,dw3:1,dw4:1};
+function psL2Losers(res){ const L=o=>Object.keys(o).filter(k=>res[k]).map(k=>res[k][1]); return {cs2Lose:L(PS_L2LAST),cs1Lose:L(PS_L2FIRST)}; }
+function psDvSeeds(st,i){ const L=st.filter(x=>lg2Of(x.tid)===i), w=[0,1].map(d=>L.find(x=>lg2Div(x.tid)===d)).filter(Boolean), W=w.map(x=>x.tid), wc=L.filter(x=>!W.includes(x.tid)).slice(0,2).map(x=>x.tid);
+  return [...L.filter(x=>W.includes(x.tid)).map(x=>x.tid),...wc]; }
+function psLg2Next(P,rd,done){ const W=k=>P.res[k]&&P.res[k][0], S=P.seedsL;
+  if(P.dv){ const lc=i=>{ const a=W(i?'dw3':'dw1'), b=W(i?'dw4':'dw2'), s=S[i]; return s.indexOf(a)<=s.indexOf(b)?[a,b]:[b,a]; };
+    if(rd==='dw1')return ['dw2',S[0][1],S[0][2]]; if(rd==='dw2')return ['dw3',S[1][0],S[1][3]]; if(rd==='dw3')return ['dw4',S[1][1],S[1][2]]; if(rd==='dw4')return ['lc0',...lc(0)]; if(rd==='lc0')return ['lc1',...lc(1)]; if(rd==='lc1'){ const a=W('lc0'), b=done[0], o=(P.order||[]).map(x=>x.tid), ia=o.indexOf(a), ib=o.indexOf(b); return ia<=ib||ib<0?['ks',a,b]:['ks',b,a]; } return null; }
+  if(rd==='cs1')return ['cs1b',S[1][1],S[1][2]]; if(rd==='cs1b')return ['cs2',S[0][0],W('cs1')]; if(rd==='cs2')return ['cs2b',S[1][0],W('cs1b')];
+  if(rd==='cs2b'){ const a=W('cs2'), b=done[0], o=(P.order||[]).map(x=>x.tid), ia=o.indexOf(a), ib=o.indexOf(b); return ia<=ib||ib<0?['ks',a,b]:['ks',b,a]; } return null; }
+/* two leagues: tie games for a league's 1st/3rd place before the climax series (same flow as the single league's regularPostseasonStart) */
+function psLg2TieStart(st,q){ const day=Math.max(G.day,G.cal.end+1); regularTieNotice(st,q,day); stop('일정','정규 일정이 끝났습니다. 리그별 순위 결정전을 치른 뒤 클라이맥스 시리즈 대진을 확정합니다.');
+  const upg=[...new Set(q.flatMap(x=>[x[1],x[2]]))], P=G.ps={y:G.year,names:psNameSnapshot(G.year),seeds:[],order:st,res:{},done:false,upg,tbq:q.slice(),regularTieOrder:true,lg2Pend:1};
+  for(const tid of upg)try{ entryUpgrade(tid,playersOf(tid).filter(canUp),'포스트시즌 최정예'); }catch(e){}
+  for(const t of G.teams)try{ entryManage(t.id,false,true); }catch(e){}
+  const x=P.tbq.shift(); P.round='tb'; P.tbPos=x[0]; P.cur=regularTieSeries(st,x,day); }
+function psLg2Start(st,prev,day0){ const L=[0,1].map(i=>st.filter(x=>lg2Of(x.tid)===i)), dv=typeof lg2DivOn==='function'&&lg2DivOn(), top=dv?[0,1].map(i=>psDvSeeds(st,i)):L.map(x=>x.slice(0,3).map(y=>y.tid)), my=G.unemp?null:lg2Of(G.user);
+  stop('일정',`정규시즌이 끝났습니다.${my!=null?` 우리 구단 ${lg2Name(my)} ${tieRank(L[my],G.user)}위.`:''} ${lg2Name(0)} 1위 ${tname(top[0][0])}, ${lg2Name(1)} 1위 ${tname(top[1][0])}.`);
+  const P=G.ps={y:G.year,names:psNameSnapshot(G.year),lg2:1,lgN:[lg2Name(0),lg2Name(1)],seedsL:top,seeds:[top[0][0],top[1][0],top[0][1],top[1][1],top[0][2],top[1][2],...(dv?[top[0][3],top[1][3]]:[])],order:st,res:{},round:dv?'dw1':'cs1',done:false,tbq:[],...(dv?{dv:1}:{}),...(prev?{tbRes:prev.tbRes,days:prev.days,regularTiePlayed:prev.regularTiePlayed}:{})};
+  P.upg=[]; for(const x of P.seeds){ P.upg.push(x); try{ entryUpgrade(x,playersOf(x).filter(canUp),'포스트시즌 최정예'); }catch(e){} }
+  const d0=(day0??G.day)+2; P.cur=dv?mkSeries('dw1',top[0][0],top[0][3],d0):mkSeries('cs1',top[0][1],top[0][2],d0);
+  try{ psSeedNews(); }catch(e){ console.error(e); }
+  for(const t of G.teams)try{ entryManage(t.id,false,true); }catch(e){}
+  histManagerFinish(G.teams.filter(t=>!P.upg.includes(t.id)).map(t=>t.id),G.day,G.year);
+  try{ psSeriesEntry(P,P.cur,true); }catch(e){ console.error(e); } }
 const ROUNDK={tb:'순위 결정전',wc:'와일드카드 결정전',spo:'준플레이오프',po:'플레이오프',ks:'한국시리즈'};
+for(const [k,i,st] of [['cs1',0,'1단계'],['cs1b',1,'1단계'],['cs2',0,'최종'],['cs2b',1,'최종']])Object.defineProperty(ROUNDK,k,{get(){ return `${lg2Name(i)} 클라이맥스 ${st}`; },enumerable:true});
+for(const [k,i,st] of [['dw1',0,'와일드카드 1'],['dw2',0,'와일드카드 2'],['dw3',1,'와일드카드 1'],['dw4',1,'와일드카드 2'],['lc0',0,'챔피언십'],['lc1',1,'챔피언십']])Object.defineProperty(ROUNDK,k,{get(){ return `${lg2Name(i)} ${st}`; },enumerable:true}); /* 12-10 two leagues: names follow the (editable) league names */
 /* 정규시즌 일정과 분리된 가을 우천 이력. 취소일은 그대로 두고 재편성일만 뒤따라 옮긴다(검수 11-18 #547). */
 function psRainEntries(completed=false){const L=[],seen=new Set(),add=(P,y)=>{if(!P)return;for(const r of Array.isArray(P.rain)?P.rain:[]){if(!r||!Number.isFinite(r.d)||!Number.isFinite(r.rd))continue;const pair=r.hi!=null&&r.lo!=null?[r.hi,r.lo]:r.h!=null&&r.a!=null?[r.h,r.a]:[],key=JSON.stringify([y,r.d,r.round,r.n,pair.slice().sort((a,b)=>a-b)]);if(seen.has(key))continue;seen.add(key);L.push({y,r});}};if(G.ps&&(!completed||G.ps.done))add(G.ps,G.ps.y??G.sea?.y??G.year);if(G.last)add(G.last.ps,G.last.y);for(const h of [...(G.history||[])].reverse())add(h.ps,h.y);return L;}
 function psRainAt(day){return psRainEntries().filter(x=>x.r.d===day).map(x=>({...x.r}));}
@@ -133,7 +164,7 @@ function psGameRetry(P=G.ps){const q=P?.pendingGame,s=P?.cur;return q&&!P.done&&
 function psSeriesWinner(s){
   if(s.wh>=s.need[0])return [s.hi,s.lo];
   if(s.wl>=s.need[1])return [s.lo,s.hi];
-  if(s.round==='wc'&&s.wl+s.days.length-s.gi<s.need[1])return [s.hi,s.lo];
+  if((s.round==='wc'||PS_CS[s.round])&&s.wl+s.days.length-s.gi<s.need[1])return [s.hi,s.lo];
   return null;
 }
 function psCatchUp(day){if(G.ps?.done){const r=G.champEvents?.[G.ps.champ+':'+(G.ps.y??G.year)];if(r?.pending)champCelebrate();}let s=G.ps&&!G.ps.done&&G.ps.cur; /* 옛 저장: 승수·박스는 이미 반영됐는데 후속 보도에서 멈춘 시리즈를 재경기 없이 확정한다(검수 11-18 #548). */
@@ -223,10 +254,10 @@ function psFinishSeries(day,s,g,ownRec){ const P=G.ps; if(!s||!s.need||!P||P.don
     let resultMail=null; try{ resultMail=(!G.unemp&&done.includes(G.user)?stop:note)('포스트시즌',s.round==='tb'?`${P.tbPos+1}위 결정전: ${tname(done[0])}이(가) 이겨 ${P.tbPos+1}위, ${tname(done[1])}은(는) ${P.tbPos+2}위입니다.${P.tbPos===4&&done[1]===G.user?' 우리 구단은 가을야구에 나가지 못합니다.':''}`:msg+(done[1]===G.user?' 우리 구단의 포스트시즌은 여기서 끝났습니다.':done[0]===G.user&&s.round!=='ks'?' 우리 구단이 다음 시리즈에 올랐습니다.':'')); }catch(e){ console.error(e); } if(ownRec&&resultMail)resultMail.sgid=ownRec.gid;
     if(s.round==='tb'){ const i=P.tbPos, h0=P.order[i].tid; if(done[0]!==P.order[i].tid){ const a=P.order[i]; P.order[i]=P.order[i+1]; P.order[i+1]=a; } P.seeds=P.order.slice(0,5).map(x=>x.tid); delete P.res.tb; { const dk=P.days&&P.days['tb'+i]; (P.tbRes=P.tbRes||[]).push({pos:i+1,h:h0 /* 결정전 전 순위 앞 팀(중계 전 대진표가 시드를 되돌려 보인다) */,w:done[0],l:done[1],d:dk&&dk.d?dk.d.slice(-1)[0]:G.day,p:dk&&dk.p?dk.p.slice(-1)[0]:null}); } /* 대진표에서 결정전 날짜·점수를 보여 준다(검수 11-07) */ if(i===4&&P.seeds.includes(done[0])){ P.upg=P.upg||[]; if(!P.upg.includes(done[0])){ P.upg.push(done[0]); try{ entryUpgrade(done[0],playersOf(done[0]).filter(canUp),'포스트시즌 최정예'); }catch(e){} } } /* 5위 결정전 승자도 가을야구 엔트리 보강(검수 11-06) */
       if((P.tbq||[]).length){ const q=P.tbq.shift(); const hi=P.order[q[0]].tid, lo=P.order[q[0]+1].tid; P.tbPos=q[0]; P.cur=mkSeries('tb',hi,lo,day+1); } else { P.round='wc'; P.cur=mkSeries('wc',P.seeds[3],P.seeds[4],day+2); if(!WORLD_BUILD)try{ teamMeetingReview(P.y??G.year,P.order); }catch(e){ console.error(e); } /* review9 12-12: season review with the order after the tiebreakers */ try{ psSeriesEntry(P,P.cur); }catch(e){ console.error(e); } try{ psSeedNews(); }catch(e){ console.error(e); } } return; } /* 결정전 승자가 그 순위를 갖는다 */
-    const nx={wc:['spo',P.seeds[2]],spo:['po',P.seeds[1]],po:['ks',P.seeds[0]]}[s.round];
+    const nx=P.lg2?psLg2Next(P,s.round,done):{wc:['spo',P.seeds[2]],spo:['po',P.seeds[1]],po:['ks',P.seeds[0]]}[s.round];
     try{ psOutNews(s.round,P.res[s.round]); }catch(e){ console.error(e); }
     try{ psMvpSeries(s.round,done[0]); }catch(e){ console.error(e); } /* 와일드카드·준플레이오프·플레이오프 시리즈 MVP(한국시리즈는 champCelebrate) */
-    if(nx){ P.round=nx[0]; P.cur=mkSeries(nx[0],nx[1],done[0],day+2); try{ psLoadWire(P,P.cur); }catch(e){ console.error(e); } try{ psSeriesEntry(P,P.cur); }catch(e){ console.error(e); } }
+    if(nx){ P.round=nx[0]; const fresh2=P.lg2&&![nx[1],nx[2]??done[0]].some(t=>done.includes(t)); P.cur=mkSeries(nx[0],nx[1],nx[2]??done[0],day+(fresh2?1:2)); /* two leagues: a series between two other clubs starts the next day (no travel day) */ try{ psLoadWire(P,P.cur); }catch(e){ console.error(e); } try{ psSeriesEntry(P,P.cur); }catch(e){ console.error(e); } }
     else { P.done=true; P.cur=null; P.champ=done[0]; P.runner=done[1]; P.finDay=day+2; legFinishOwners();champRingCapture(champRecord(P.champ,P.y??G.year),!!g); if(done[0]===G.user&&!G.unemp){ G.champScene={y:G.year,day,op:done[1],w:P.res.ks[2],l:P.res.ks[3]}; if(g&&g.walk&&h===G.user)(G.champWo=G.champWo||{})[G.year]=1; } /* 끝내기 우승은 우승 순간 첫 장면을 '끝내기'로(카페 11-11 안토) */ /* 우승 장면을 한 번 띄운다(사용자 11-08) */ const titleMail=stop('포스트시즌',`${tname(done[0])}이(가) 한국시리즈 우승을 차지했습니다.${done[0]===G.user?' 우리 구단이 정상에 올랐습니다.':''}`); if(ownRec&&titleMail)titleMail.sgid=ownRec.gid; const after=()=>{try{ champCelebrate(); }catch(e){ console.error(e); }try{ titleNews(done[0],done[1]); }catch(e){ console.error(e); }};if(PS_AFTER)PS_AFTER.push(after);else after(); }
   }
 }
@@ -292,11 +323,11 @@ function settlementCore(){
   const y=G.year; const P=G.ps; const prePop=G.teams.map(t=>t.pop);
   const fanSeason=WORLD_BUILD?null:fanSeasonRows();
   const order=P.order.map(x=>({tid:x.tid,w:G.sea.rec[x.tid].w,l:G.sea.rec[x.tid].l,t:G.sea.rec[x.tid].t||0}));
-  const ps={...psArchiveSnapshot(P,y),champ:P.champ,runner:P.runner,poLose:P.res.po[1],spoLose:P.res.spo[1],wcLose:P.res.wc[1],first:order[0].tid};
+  const ps={...psArchiveSnapshot(P,y),champ:P.champ,runner:P.runner,...(P.lg2?psL2Losers(P.res):{poLose:P.res.po[1],spoLose:P.res.spo[1],wcLose:P.res.wc[1]}),first:order[0].tid}; /* 12-10 two leagues: climax losers (final, first stage) */
   const gate=Math.round(rnd(128,162)*100), pool=Math.round(gate*.6);
   const share={}; G.teams.forEach(t=>share[t.id]=0);
   share[ps.first]+=Math.round(pool*.2); const rest=pool*.8;
-  share[ps.champ]+=Math.round(rest*.5); share[ps.runner]+=Math.round(rest*.24); share[ps.poLose]+=Math.round(rest*.14); share[ps.spoLose]+=Math.round(rest*.09); share[ps.wcLose]+=Math.round(rest*.03);
+  share[ps.champ]+=Math.round(rest*.5); share[ps.runner]+=Math.round(rest*.24); share[ps.poLose]+=Math.round(rest*.14); share[ps.spoLose]+=Math.round(rest*.09); share[ps.wcLose]+=Math.round(rest*.03); delete share.undefined; for(const x of ps.cs2Lose||[])share[x]+=Math.round(rest*.08); for(const x of ps.cs1Lose||[])share[x]+=Math.round(rest*.1/ps.cs1Lose.length); /* first-round losers split .10 (2 climax or 4 wildcard losers) */ /* two leagues: .5/.24 + 2x.08 + 2x.05 */
   const fins={}; const fins_self={};
   for(const t of G.teams){
     const o=order.find(x=>x.tid===t.id); const wp=o.w/Math.max(1,o.w+o.l);
@@ -382,8 +413,8 @@ function settlementCore(){
   }
   if(G.hoL)for(const k of Object.keys(G.hoL))if(+k.split(':')[0]<=y)delete G.hoL[k];
   const u=team(G.user),lateGM=gmJoinedAfterSeason(G.user,y); const uo=order.find(x=>x.tid===G.user); const wp=uo.w/Math.max(1,uo.w+uo.l);
-  const made=[ps.champ,ps.runner,ps.poLose,ps.spoLose,ps.wcLose].includes(G.user);
-  const psPart=ps.champ===G.user?10:ps.runner===G.user?6:ps.poLose===G.user?4:made?2:-1;
+  const made=[ps.champ,ps.runner,ps.poLose,ps.spoLose,ps.wcLose,...(ps.cs2Lose||[]),...(ps.cs1Lose||[])].includes(G.user);
+  const psPart=ps.champ===G.user?10:ps.runner===G.user?6:ps.poLose===G.user||(ps.cs2Lose||[]).includes(G.user)?4:made?2:-1;
   const w=OWNER[(G.goals&&G.goals.y===y&&G.goals.owner)||u.owner].w; const fin=fins[G.user];
   const finScore=clamp((fin.net+(fin.back||0)-(fin.capital||0))/2500,-8,5) /* 출자는 영업 성과가 아니며, 흑자 조정·배당은 평가에서 돌려 더한다. */-(fin.supCap?(fin.support/fin.supCap-.5)*4:0);
   /* 공개된 순위 목표를 달성했으면 기대 승률 대비 평가로 깎지 않는다. 창단 첫해는 폭을 줄인다 */
@@ -437,7 +468,7 @@ function settlementCore(){
     ['홀드',top(pits,x=>x.h.hld,()=>true),x=>x.h.hld+'개'],
   ].filter(l=>l[1]).map(l=>({k:l[0],id:l[1].p.id,v:l[2](l[1]),nm:l[1].p.name,t:l[1].h.t??l[1].p.team}));
   const rank=order.findIndex(o=>o.tid===G.user)+1;
-  for(const [i,o] of order.entries()){const tid=o.tid,H=typeof clubChron==='function'?clubChron(tid):(G.chron||[]);if(H.some(x=>x.tid===tid&&x.y===y&&x.k==='season'))continue;const psr=ps.champ===tid?' · 한국시리즈 우승':ps.runner===tid?' · 한국시리즈 준우승':ps.poLose===tid?' · 플레이오프 진출':ps.spoLose===tid?' · 준플레이오프 진출':ps.wcLose===tid?' · 와일드카드 진출':'';const fr=kboFinalRank({order,champ:ps.champ,runner:ps.runner},tid); /* KBO 최종 순위: 한국시리즈 우승 1위·준우승 2위(카페 11-21) */ chron('season',`${o.w}승 ${o.l}패${o.t?` ${o.t}무`:''} ${fr&&fr!==i+1?`정규시즌 ${i+1}위${psr} · 최종 ${fr}위`:`${i+1}위${psr}`}`,null,tid);}
+  for(const [i,o] of order.entries()){const tid=o.tid,H=typeof clubChron==='function'?clubChron(tid):(G.chron||[]);if(H.some(x=>x.tid===tid&&x.y===y&&x.k==='season'))continue;const psr=ps.champ===tid?' · 한국시리즈 우승':ps.runner===tid?' · 한국시리즈 준우승':ps.poLose===tid?' · 플레이오프 진출':ps.spoLose===tid?' · 준플레이오프 진출':ps.wcLose===tid?' · 와일드카드 진출':(ps.cs2Lose||[]).includes(tid)?' · 클라이맥스 최종 진출':(ps.cs1Lose||[]).includes(tid)?' · 클라이맥스 진출':'';const fr=kboFinalRank({order,champ:ps.champ,runner:ps.runner},tid); /* KBO 최종 순위: 한국시리즈 우승 1위·준우승 2위(카페 11-21) */ chron('season',`${o.w}승 ${o.l}패${o.t?` ${o.t}무`:''} ${fr&&fr!==i+1?`정규시즌 ${i+1}위${psr} · 최종 ${fr}위`:`${i+1}위${psr}`}`,null,tid);}
   try{ if(!G.unemp&&typeof teleEv==='function')teleEv('season_end',{rank,champ:ps.champ===G.user?1:0,ps:P.seeds&&P.seeds.includes(G.user)?1:0,trust:team(G.user).trust}); }catch(e){}
   try{ franchiseCheck(); }catch(e){}
   try{ if(!G.unemp)seasonReview(y); }catch(e){}
