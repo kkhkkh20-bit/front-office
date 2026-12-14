@@ -24,7 +24,7 @@
 
 ## codex-qc-1213
 
-- [QC and live merges](qc-1213.md). Saves, trade, mail, Asian quota returns, extensions, OBs, maps and sorting.
+- [QC history](qc-1213.md) · [4,822 rules and 24 replays](qc-1213-rules.md).
 
 ## cash-flat-1213-ready
 
