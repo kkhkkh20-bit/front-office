@@ -362,16 +362,38 @@ function mgrRelWeek(){ const m=G.mgr[G.user]; if(!m||m.interim||period()!=='seas
   if(m.rel<30&&R()<.15){ news('언론',`${tshort(G.user)} 감독-단장 불화설`,`${m.name} 감독이 프런트 결정에 불만을 드러냈습니다.`,-2); G.pr.fan=clamp(G.pr.fan-1,0,100); G.pr.press=clamp(G.pr.press-2,0,100);
     if(m.ego>=65&&m.rel<=15&&R()<.3){ const nm=m.name; resignMgr(); mail('감독실',`${nm} 감독 자진 사퇴`,`${nm} 감독이 "더는 함께하기 어렵다"며 물러났습니다. ${interimWho(G.mgr[G.user])}이(가) 감독대행을 맡습니다. 새 감독을 선임하세요.`,{imp:true,kind:'감독',acts:[{l:'감독 후보',a:'go',v:'staff:mgr'}]}); } } }
 /* ===== 스타 파워: 수상·기록·활약이 마케팅 수입이 된다 ===== */
-function starPower(p){ let s=0; for(const a of (p.aw||[])){ const y=+String(a).slice(0,4); const age=G.year-y; if(age>2||isNaN(y))continue; const w=age===0?1:age===1?.7:.4;
+function starPower(p){
+  let feats=0;
+  for(const x of G.feats||[])if(x.pid===p.id&&x.maj&&x.y>=G.year-1)feats++;
+  return starPowerOf(p,feats,seasonTotal(p,G.year,'1군'));
+}
+function starPowerOf(p,feats,h){ let s=0; for(const a of (p.aw||[])){ const y=+String(a).slice(0,4); const age=G.year-y; if(age>2||isNaN(y))continue; const w=age===0?1:age===1?.7:.4;
     s+=(a.includes('대표팀 영웅')?22:a.includes('MVP')?40:a.includes('신인왕')?20:a.includes('골든')?15:5)*w; }
-  const f=(G.feats||[]).filter(x=>x.pid===p.id&&x.maj&&x.y>=G.year-1).length; s+=f*8; const h=seasonTotal(p,G.year,'1군'); if(h){ const w=warOf(h,p); if(w>=4)s+=(w-3)*5; } if(p.hype&&p.hype.until>=G.day)s+=p.hype.v||0; /* 언론 플레이로 띄운 선수 */ s+=ovsStar(p); /* 해외파 복귀 이름값(카페 11-14) */ if(p.foreign)s*=.6; return Math.round(s); }
+  s+=feats*8; if(h){ const w=warOf(h,p); if(w>=4)s+=(w-3)*5; } if(p.hype&&p.hype.until>=G.day)s+=p.hype.v||0; /* 언론 플레이로 띄운 선수 */ s+=ovsStar(p); /* 해외파 복귀 이름값(카페 11-14) */ if(p.foreign)s*=.6; return Math.round(s); }
 /* 해외파 이름값(카페 11-14: MLB에서 돌아온 스타가 이름값 28점으로 떨어짐). 돌아온 뒤 세 시즌 동안 해외에서 뛴 리그·시즌·성적만큼 더한다(돌아온 해 1, 다음 해 .7, 그다음 .4).
    빅리그는 1군에서 뛴 시즌마다 크게, 마이너·2군 시즌은 조금. 국내 성적이 쌓이면 원래 계산이 그 몫을 이어받는다 */
-function ovsStar(p){ const A=(G.abroad||[]).filter(a=>a.id===p.id&&a.back&&a.backY!=null&&G.year-a.backY<=2); let v=0;
-  for(const a of A){ const w=[1,.7,.4][G.year-a.backY]||0; const big=(a.lines||[]).filter(l=>l.lvl===a.lg&&((l.pa||0)>=200||(l.outs||0)>=240)).length, minor=(a.lines||[]).length-big;
+function ovsStar(p){ let v=0;
+  for(const a of G.abroad||[]){
+    if(a.id!==p.id||!a.back||a.backY==null||!(G.year-a.backY<=2))continue;
+    const w=[1,.7,.4][G.year-a.backY]||0; const big=(a.lines||[]).filter(l=>l.lvl===a.lg&&((l.pa||0)>=200||(l.outs||0)>=240)).length, minor=(a.lines||[]).length-big;
     v+=w*Math.min(60,(a.lg==='MLB'?14:9)*big+3*minor+(big>0&&a.lg==='MLB'?12:0)); }
   return v; }
-function teamStar(tid){ const L=playersOf(tid??G.user).map(p=>({p,s:starPower(p)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,3); return {v:sum(L.map(x=>x.s)),L}; }
+// One roster pass for the top three and the attendance milestone. The daily
+// attendance cache and the uncached fan snapshot deliberately stay separate.
+function clubStarReport(tid){
+  const feats=new Map(), leaders=[], c=G.cal;
+  const season=c&&G.day>=c.open&&G.day<=c.end;
+  let milestone=false;
+  for(const x of G.feats||[])if(x.maj&&x.y>=G.year-1)feats.set(x.pid,(feats.get(x.pid)||0)+1);
+  for(const p of playersOf(tid??G.user)){
+    const h=seasonTotal(p,G.year,'1군'), s=starPowerOf(p,feats.get(p.id)||0,h);
+    if(s>0)leaders.push({p,s});
+    if(season&&(p.hstk>=25||h?.hr>=42||h?.h>=180))milestone=true;
+  }
+  const L=leaders.sort((a,b)=>b.s-a.s).slice(0,3);
+  return {top:{v:sum(L.map(x=>x.s)),L},milestone};
+}
+function teamStar(tid){ return clubStarReport(tid).top; }
 
 /* ===== FA 영입 설득: 꼭 잡아야 하는 FA를 위해 구단주에게 근거를 들고 가서 자금을 받아 온다 =====
    샐러리캡(경쟁균형세 상한) 안에서만 요청할 수 있다. 근거는 실제 데이터로 힘이 정해지고, 구단주 성향마다 귀에 들어오는 근거가 다르다.

@@ -17,12 +17,15 @@ const KW={willTop:59,faHold:58,faAge:31,elite:62.5,no:15,agentKeep:.08,scoutKeep
    outlier. Applies to every club through ovqRosterContractWhy (inquiry, AI fills, opportunity windows). Off in world build and the first preseason. Pure: no RNG */
 KW.mlb=68; KW.mlbOld=70;
 function kwMlbCalibre(e){ return !!(e&&Number.isFinite(e.a)&&e.r&&fImportFutureOn()&&wpsOvr(e)>=(e.a>=34?KW.mlbOld:KW.mlb)); }
-/* Same rule as ovrPromotionBlocked; affiliate depth is memoized only inside one batch read (kwBatch) where rosters cannot move. */
+/* One read-only scan per batch of quotes, introductions or opportunities.
+   Discard the index before a transaction can change the overseas rosters. */
 let KW_M=null;
-function kwBatch(fn){ const o=KW_M; KW_M=o||new Map(); try{ return fn(); } finally{ KW_M=o; } }
-function kwBlocked(e){ if(e?.lg!=='AAA'||typeof ovrLineupPeople!=='function')return false; const role=ovrRole(e),k=e.c+':'+role; let L=KW_M&&KW_M.get(k);
-  if(!L){ L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i); if(KW_M)KW_M.set(k,L); }
-  if(!L.length)return false; const cut=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)]; return wpsOvr(e)<wpsOvr(cut)+5; }
+function kwBatch(fn){
+  if(KW_M)return fn(KW_M);
+  KW_M=new Map();
+  try{ return fn(KW_M); } finally{ KW_M=null; }
+}
+function kwBlocked(e){ return ovrPromotionBlocked(e,KW_M); }
 function kwLines(e){ return (e&&e.L||[]).map(l=>({...l,l:l.l??l.lvl})); }
 /* injury window for the Korea-intent rebound (cafe 12-07 여): the most recent finished season counts, so the reading does not flip on Jan 1 in the middle of one offseason. In season and spring: this or last season (as before). World build keeps calendar year-1 (new world unchanged) */
 function kwInjY(){ if(WORLD_BUILD)return G.year-1; const off=period()==='off'||period()==='post'; return off?G.year:G.year-1; }
