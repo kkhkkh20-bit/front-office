@@ -7707,7 +7707,26 @@ T('[드래프트 보정] [12-05 확대 엔트리] 9월 확대 엔트리: 순위 
   const r0=__rngCalls(); G.day=KD(9,3); ok(debutOn(),'9월 확대 엔트리에 꺼져 있음'); setRec(rec(70,60)); ok(!raceOut(t)&&!youthOn(t),'준비: 순위 경쟁');
   entryManage(t,false,true); const due=()=>playersOf(t).filter(p=>p.e1&&debutDue(p)).length; ok(due()<=1,'경쟁 구단이 첫 1군 기회를 '+due()+'명'); { const fc=playersOf(t).find(p=>p.e1&&debutDue(p)); if(fc){ fc.hist.push({y:G.year,lvl:'1군',t,g:1,pa:1}); G.day+=1; for(const k of kids)k.downDay=null; entryManage(t,true,true); ok(due()===0,'경쟁 구단이 한 시즌에 첫 1군 기회를 두 번째로 줌'); G.day-=1; } } ok(playersOf(t).filter(p=>p.e1).length===entryLimit(),'확대 엔트리를 채우지 않음');
   const d=depth(t); ok([...d.start,...d.sp].every(p=>p.e1),'주전·선발이 빠짐'); ok(playersOf(t).filter(p=>p.e1&&p.isP).length>=Math.min(16,playersOf(t).filter(p=>p.isP&&(p.e1||canUp(p))).length),'불펜 보강 우선이 아님');
-  const k1=kids[1]; k1.e1=true; k1.upDay=G.day-11; k1.downDay=null; entryManage(t,false,true); ok(!k1.e1,'10일 동안 못 뛴 첫 기회 선수가 남음');
+  /* Test the ten-day rule on a full legal bench in a separate world. A fixed rookie index may already
+     have played above, and adding him as #35 only exercises the over-limit cut. */
+  const keepWorld=G;
+  try{
+    G=structuredClone(G); worldReset();
+    const players=playersOf(t), starters=depth(t).start, ids=new Set(kids.map(k=>k.id));
+    const k1=players.find(p=>ids.has(p.id)&&!p.e1&&!p.isP&&debutDue(p));
+    const off=players.filter(p=>p.e1&&!p.isP&&!p.foreign&&!isC(p)&&healthy(p)&&!starters.includes(p)&&!debutDue(p)).sort((a,b)=>ovr(a)-ovr(b))[0];
+    ok(k1&&off,'준비: 미출전 신인과 교체할 벤치 야수');
+    for(const p of players)delete p.fcuY;
+    G.day=KD(9,12);
+    off.e1=false; off.downDay=G.day-8; /* still ineligible on both days, so a better bench option cannot force a recall */
+    Object.assign(k1,{pos:off.pos,pexp:{...off.pexp},e1:true,upDay:G.day-9,downDay:null});
+    const full=()=>players.filter(p=>p.e1).length===entryLimit();
+    ok(debutOn()&&full()&&debutDue(k1)&&!depth(t).start.includes(k1),'준비: 정원 안의 첫 기회 대기 선수');
+    entryManage(t,false,true);
+    ok(!canUp(off)&&full()&&k1.e1&&debutDue(k1)&&!depth(t).start.includes(k1),'9일이 된 미출전 벤치 선수의 등록이 잘못 바뀜');
+    G.day++; entryManage(t,false,true);
+    ok(!canUp(off)&&!k1.e1&&k1.downDay===G.day,'10일 동안 못 뛴 첫 기회 선수가 남음');
+  }finally{ G=keepWorld; worldReset(); }
   setRec(rec(40,95)); ok(raceOut(t)&&youthOn(t),'준비: 가을야구 탈락'); G.day+=1; for(const k of kids)k.downDay=null; const yc=()=>{ const dd=depth(t), core=new Set([...dd.start,...dd.sp,...dd.pen.slice(0,4)].map(p=>p.id)); return playersOf(t).filter(p=>p.e1&&!core.has(p.id)&&!p.foreign&&youthCand(p)); }; const y0=yc().length; entryManage(t,false,true); const up=yc().length; ok(up>=Math.min(DEBUT_N,3)&&up>=y0,'탈락 구단이 유망주를 올리지 않음 '+y0+' -> '+up);
   const k0=yc().find(p=>p.upDay===G.day)||yc()[0]; k0.hist.push({y:G.year,lvl:'1군',t,g:1,pa:1}); G.day+=1; entryManage(t,true,true); ok(k0.e1,'한 번 뛴 유망주를 바로 내림'); ok(playersOf(t).filter(p=>p.e1).length<=entryLimit(),'엔트리 초과');
   /* 12-06 setup old->new: q must be a near-copy of a regular who starts both in and out of the race, so the youth bonus alone decides. Old: w = weakest non-C starter of the out-of-race lineup. In the 12-05 AI-prospect world that is one of this test's own planted rookies (age 21, pot 45, already +YOUTH_LB, starts only because of it), so q was compared with another prospect (on the manager branch alone w was also a youth-bonus player, age 24, and q won by a hair). New: w = weakest non-C starter of the contender lineup who also starts out of the race and gets no youth bonus. Assertions unchanged */
