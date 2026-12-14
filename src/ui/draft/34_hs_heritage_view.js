@@ -12,7 +12,7 @@ function hs5PrestigeView(S){
   return csec('명성과 신입생',`<p>학교 명성 <b>${bits[0]}/100</b> · ${hsPrestigeLbl(bits[0])}${delta}</p>
     <p>올해 신입생 평균 ${intakeText} <small class="muted">(고교 능력 척도)</small></p>
     <p class="small muted">기본 32점에 항목별 점수를 더합니다.${prev?' 괄호는 지난 결산 대비 변화입니다.':''}</p>${rows}
-    <p class="small muted">명성이 높을수록 같은 권역의 신입생이 학교를 더 선호합니다. 방문 영입에서는 명성 20점 차이가 매력 1점 차이입니다. 선수마다 출전 기회·시설·회비와 경쟁 학교도 함께 반영합니다.</p>`);
+    <p class="small muted">시즌 결산 뒤에는 학교 명성이 높을수록 같은 권역 신입생의 연고 학교로 선정될 가능성이 커집니다. 최종 진학 확률에는 학교 명성을 다시 더하지 않습니다.</p>`);
 }
 function hs5SeasonView(n){
   const labels=Object.fromEntries(AM_TOURS().map(t=>[t.k,t.n]));
