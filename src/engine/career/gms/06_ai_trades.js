@@ -68,19 +68,10 @@ function fdStrengthen(o){ o=o||{}; gmInit(); const U=ME(); const ai=G.teams.filt
     cands.sort((x,y)=>y.d-x.d); let done=false;
     slotsHold(()=>{ /* trade-cadence 12-12 (perf, result-identical): one league-slot key for the whole price search, as in aiTradeTry (each tval/evalTrade otherwise rebuilt it from every player). A completed trade changes the key (mvN) */
     for(const best of cands.slice(0,6)){ /* 가장 도움 되는 선수부터, 값이 안 맞으면 다음 후보 */
-    const B=best.B, p=best.p; const preFA=!!o.buyers&&!WORLD_BUILD&&!p.extNext&&faSvc(p)-(p.svc||0)<=1; /* owner 11-26 (real cases): a pre-FA veteran walks next winter, so a rebuilding seller lets him go 20% cheaper (Kiwoom sold pre-FA players for picks), and only a true contender (win plan) pays full price for the rental; others value him 15% lower (KIA's 2022 Park Dong-won trade was judged an overpay for a pre-FA catcher) */ const vOut=tval(B,p,'out')*(preFA&&planOf(B)==='build'?.8:1), vin=tval(A,p,'in')*(preFA&&planOf(A)!=='win'?.85:1); const core=new Set(domestic(A.id).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id));
-    /* 보강 후보는 운영 방향에 맞춰 찾되, 실제 이동은 아래 공통 최종 심사를 통과해야 한다. */
-    if(relTradeRefuse(B.id,A.id))continue; /* 사이가 아주 나쁜 단장과는 거래하지 않는다(aiTradeTry와 같게, 84b_person_rels) */
-    const bchB=trBenchOnly(B.id,[p.id]); const DX=domTradeTax(B,A.id,false,bchB); if(DX.k>=.1)domLog('over',B.id+':'+p.id); const want0=vOut*(nx?.6:o.wantF||.3)+1+trDomBase(vOut,bchB)*DX.k; /* 독주 구단에는 리빌딩 구단도 비싸게 판다 */
-    const want=Math.max(want0*.5,want0+relNeedAdj(B.id,A.id)), needA=Math.max(0,relNeedAdj(A.id,B.id)); /* 두 단장 사이 친분(tradeNeed와 같은 몫): 친하면 덜, 나쁘면 더 받으려 한다. 사는 쪽도 사이가 나쁘면 남는 거래만 */ const pool=domestic(A.id).filter(q=>tradeEligible(q,{foreign:false,joinY:false,ntc:false,recent:'legacy'})&&ntcAskable(q,B.id)&&q.age<=27&&!core.has(q.id)).map(q=>({q,b:tval(B,q,'in'),a:tval(A,q,'out')})).filter(x=>x.b>.3).sort((x,y)=>x.b-y.b);
-    let pay=null, pkGive=null; const okP=(gv,pk,c)=>aiTradePackage(A,B,gv,[p.id],c||0,{y:pkYear(),give:pk?[pk]:[],get:[]},true).ok;
-    /* 유망주 수집 구단에 파는 쪽이면 지명권으로 값을 치른다(지명권만, 또는 어린 선수 한 명 + 지명권). 사는 쪽이 우승 도전이면 지명권을 싸게 보고 파는 쪽은 비싸게 봐서 거래가 선다. 1라운드는 특급(종합 60 이상)을 살 때만 */
-    if(o.buyers&&planOf(B)==='build'&&!(G.draft&&!G.draft.done)&&R()<.7){ try{ const r1=L=>L.filter(k=>+k.split(':')[0]===1).length; const HB=pkHeld(B.id); const H=pkHeldF(A.id).filter(k=>{ const rd=+k.split(':')[0]; return rd<=4&&(rd>1||(ovr(p)>=(hotA?56:60)))&&!pkFutWhy(A.id,[k]); }).map(k=>({k,b:pkVal(B,k),a:pkVal(A,k)*pkKeep(A,k)*pkHoard(B.id,k)})) /* 그다음 드래프트 지명권도 같은 값·한도로(카페 11-18, 우리와 같은 pkFutWhy) */.sort((x,y)=>x.b-y.b);
-        for(const x of H){ if(x.b>=want&&vin-x.a>=needA&&okP([],x.k)){ pay=[]; pkGive=x.k; break; } }
-        if(!pkGive)for(const q of pool.slice(0,8)){ const x=H.find(x=>stackIn([q.b])+x.b>=want&&vin-q.a-x.a>=needA&&okP([q.q.id],x.k)); if(x){ pay=[q]; pkGive=x.k; break; } } }catch(e){ pay=null; pkGive=null; } }
-    { let tries=0; for(let i=0;i<pool.length&&!pay&&tries<40;i++)for(const arr of [[pool[i]],...pool.slice(i+1).map(y=>[pool[i],y])]){ if(stackIn(arr.map(x=>x.b))<want)continue; if(vin-sum(arr.map(x=>x.a))<needA)continue; if(++tries>40)break; if(!okP(arr.map(x=>x.q.id)))continue; pay=arr; break; } } /* 대가는 파는 쪽이 실제로 받아들이는지(evalTrade, 최종 관문과 같은 aiTradePackage)로 고른다: want는 거르기용 하한일 뿐(#204 뒤 want만 맞춘 묶음이 최종 확인에서 늘 떨어져 보강이 0건이 됐다) */
-    let cashC=0; if(!pay&&o.buyers&&(aiCashRich(A)||o.why==='cash')){ for(const q of [null,...pool.slice(0,8)]){ const qa=q?q.a:0; const z=aiTradeCash(A,B,q?[q.q.id]:[],[p.id]); const c=z&&z.cash; if(!c)continue; const ca=c/100*teamCtx(A).money*.9; if(vin-qa-ca<needA)continue; pay=q?[q]:[]; cashC=c; break; } /* 모자란 현금도 파는 쪽 실제 판정으로(aiTradeCash 이분 탐색) */ } /* 현금 트레이드: 돈 많은 구단은 모자란 값을 현금으로 */
-    if(!pay||(!pay.length&&!pkGive&&!cashC))continue; if(o.why==='cash'&&capPayAs(B.id,pay.map(x=>x.q.id),[p.id])<floorOf(sponSeason())*1.05)continue; /* owner 11-30: a cash sale never drops the seller under the salary floor (it would pay the floor levy or raise salaries back, aiFloorFix) */ const give=pay.map(x=>x.q.id); const pkNm=pkGive?pkName(pkGive):null; if(!tradeRosterFits(B.id,1,give.length)||capPayAs(A.id,[p.id],give)>capOf(G.year)*(hotA&&o.buyers?aiCapCeil(A):1))continue;
+    const {B,p}=best;
+    const price=fdOfferPrice(A,B,p,o,nx,hotA);
+    if(!price)continue;
+    const {give,pay,pkGive,pkNm,cashC}=price;
     if(recentTr(p)||give.some(id=>recentTr(G.players[id])))break;
     const fe=aiTradeFinal(A,B,give,[p.id],cashC,{y:pkYear(),give:pkGive?[pkGive]:[],get:[]}); if(!fe.ok)continue; tradeApproveAI(fe,A.id,B.id);
     if(hotA&&o.buyers&&(pkGive||pay.some(x=>x.q.age<=24)))try{ domLog('allinBuy'); if(pkGive&&+pkGive.split(':')[0]===1)domLog('allinR1'); }catch(e){}
@@ -90,6 +81,33 @@ function fdStrengthen(o){ o=o||{}; gmInit(); const U=ME(); const ai=G.teams.filt
     wire('트레이드',`${tshort(A.id)}, ${o.why==='cash'?'재정난':B.mode==='rebuild'?'리빌딩':'상대'} ${tshort(B.id)}에서 ${p.name}(${posLabel(p)}, ${p.age}세) 영입: ${[...give.map(id=>G.players[id].name),...(pkNm?[pkNm+' 지명권']:[])].join(', ')} 내줌`,{tid:A.id,ref:p.id}); n++; done=true; break; } });
     if(!done)break; }
   return n; }
+// Search a single candidate's packages against a fixed roster. Drop the
+// same evaluation memo used by aiTradeTry before asking for consent or
+// transferring anyone. Short-lived hypothetical team assignments used
+// for the initial teamRating screen happen entirely outside this scope.
+function fdOfferPrice(A,B,p,o,nx,hotA){
+  const prior=_rosM;
+  if(!prior&&!WORLD_BUILD){
+    rosterMemoOn();
+    _rosM.set('tvOK',1);
+  }
+  try{
+    const preFA=!!o.buyers&&!WORLD_BUILD&&!p.extNext&&faSvc(p)-(p.svc||0)<=1; /* owner 11-26 (real cases): a pre-FA veteran walks next winter, so a rebuilding seller lets him go 20% cheaper (Kiwoom sold pre-FA players for picks), and only a true contender (win plan) pays full price for the rental; others value him 15% lower (KIA's 2022 Park Dong-won trade was judged an overpay for a pre-FA catcher) */ const vOut=tval(B,p,'out')*(preFA&&planOf(B)==='build'?.8:1), vin=tval(A,p,'in')*(preFA&&planOf(A)!=='win'?.85:1); const core=new Set(domestic(A.id).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id));
+    /* 보강 후보는 운영 방향에 맞춰 찾되, 실제 이동은 아래 공통 최종 심사를 통과해야 한다. */
+    if(relTradeRefuse(B.id,A.id))return null; /* 사이가 아주 나쁜 단장과는 거래하지 않는다(aiTradeTry와 같게, 84b_person_rels) */
+    const bchB=trBenchOnly(B.id,[p.id]); const DX=domTradeTax(B,A.id,false,bchB); if(DX.k>=.1)domLog('over',B.id+':'+p.id); const want0=vOut*(nx?.6:o.wantF||.3)+1+trDomBase(vOut,bchB)*DX.k; /* 독주 구단에는 리빌딩 구단도 비싸게 판다 */
+    const want=Math.max(want0*.5,want0+relNeedAdj(B.id,A.id)), needA=Math.max(0,relNeedAdj(A.id,B.id)); /* 두 단장 사이 친분(tradeNeed와 같은 몫): 친하면 덜, 나쁘면 더 받으려 한다. 사는 쪽도 사이가 나쁘면 남는 거래만 */ const pool=domestic(A.id).filter(q=>tradeEligible(q,{foreign:false,joinY:false,ntc:false,recent:'legacy'})&&ntcAskable(q,B.id)&&q.age<=27&&!core.has(q.id)).map(q=>({q,b:tval(B,q,'in'),a:tval(A,q,'out')})).filter(x=>x.b>.3).sort((x,y)=>x.b-y.b);
+    let pay=null, pkGive=null; const okP=(gv,pk,c)=>aiTradePackage(A,B,gv,[p.id],c||0,{y:pkYear(),give:pk?[pk]:[],get:[]},true).ok;
+    /* 유망주 수집 구단에 파는 쪽이면 지명권으로 값을 치른다(지명권만, 또는 어린 선수 한 명 + 지명권). 사는 쪽이 우승 도전이면 지명권을 싸게 보고 파는 쪽은 비싸게 봐서 거래가 선다. 1라운드는 특급(종합 60 이상)을 살 때만 */
+    if(o.buyers&&planOf(B)==='build'&&!(G.draft&&!G.draft.done)&&R()<.7){ try{ const r1=L=>L.filter(k=>+k.split(':')[0]===1).length; const HB=pkHeld(B.id); const H=pkHeldF(A.id).filter(k=>{ const rd=+k.split(':')[0]; return rd<=4&&(rd>1||(ovr(p)>=(hotA?56:60)))&&!pkFutWhy(A.id,[k]); }).map(k=>({k,b:pkVal(B,k),a:pkVal(A,k)*pkKeep(A,k)*pkHoard(B.id,k)})) /* 그다음 드래프트 지명권도 같은 값·한도로(카페 11-18, 우리와 같은 pkFutWhy) */.sort((x,y)=>x.b-y.b);
+        for(const x of H){ if(x.b>=want&&vin-x.a>=needA&&okP([],x.k)){ pay=[]; pkGive=x.k; break; } }
+        if(!pkGive)for(const q of pool.slice(0,8)){ const x=H.find(x=>stackIn([q.b])+x.b>=want&&vin-q.a-x.a>=needA&&okP([q.q.id],x.k)); if(x){ pay=[q]; pkGive=x.k; break; } } }catch(e){ pay=null; pkGive=null; } }
+    { let tries=0; for(let i=0;i<pool.length&&!pay&&tries<40;i++)for(const arr of [[pool[i]],...pool.slice(i+1).map(y=>[pool[i],y])]){ if(stackIn(arr.map(x=>x.b))<want)continue; if(vin-sum(arr.map(x=>x.a))<needA)continue; if(++tries>40)break; if(!okP(arr.map(x=>x.q.id)))continue; pay=arr; break; } } /* 대가는 파는 쪽이 실제로 받아들이는지(evalTrade, 최종 관문과 같은 aiTradePackage)로 고른다: want는 거르기용 하한일 뿐(#204 뒤 want만 맞춘 묶음이 최종 확인에서 늘 떨어져 보강이 0건이 됐다) */
+    let cashC=0; if(!pay&&o.buyers&&(aiCashRich(A)||o.why==='cash')){ for(const q of [null,...pool.slice(0,8)]){ const qa=q?q.a:0; const z=aiTradeCash(A,B,q?[q.q.id]:[],[p.id]); const c=z&&z.cash; if(!c)continue; const ca=c/100*teamCtx(A).money*.9; if(vin-qa-ca<needA)continue; pay=q?[q]:[]; cashC=c; break; } /* 모자란 현금도 파는 쪽 실제 판정으로(aiTradeCash 이분 탐색) */ } /* 현금 트레이드: 돈 많은 구단은 모자란 값을 현금으로 */
+    if(!pay||(!pay.length&&!pkGive&&!cashC))return null; if(o.why==='cash'&&capPayAs(B.id,pay.map(x=>x.q.id),[p.id])<floorOf(sponSeason())*1.05)return null; /* owner 11-30: a cash sale never drops the seller under the salary floor (it would pay the floor levy or raise salaries back, aiFloorFix) */ const give=pay.map(x=>x.q.id); const pkNm=pkGive?pkName(pkGive):null; if(!tradeRosterFits(B.id,1,give.length)||capPayAs(A.id,[p.id],give)>capOf(G.year)*(hotA&&o.buyers?aiCapCeil(A):1))return null;
+    return {give,pay,pkGive,pkNm,cashC};
+  }finally{ _rosM=prior; }
+}
 /* 해마다 한 번씩(겨울 1월, 시즌 6월 15일~마감): 상한 여유가 있는 우승 도전·내년 도전 구단이 리빌딩 구단에서 전력을 사 온다. 리그 트레이드 한도(20건) 안에서 */
 /* 유망주 수집·긴축 구단이 먼저 움직여 베테랑을 판다(여름 6월 15일~마감, 겨울 11월 중순~1월). 사 가는 쪽은 우승 도전·내년 도전·흥행 구단이고 값은 지명권이나 어린 선수로 받는다.
    한 주에 구단마다 22% 확률로 한 번, 리그 트레이드 한도(20건·구단당 5건) 안에서 */
@@ -121,12 +139,13 @@ function aiTitleShot(t){ if(WORLD_BUILD||!t||t.id===ME()||t.indie||(t.cash||0)<0
 function aiCapCeil(t){ return 1+Math.max(.06,capOwnerLim(t)); }
 function aiStrapped(t){ return !!t&&!t.indie&&t.id!==ME()&&(t.cash||0)<3000&&spendable(t.id)<0; }
 function aiFlush(t){ return !!t&&!t.indie&&t.id!==ME()&&(t.cash||0)>=3000&&spendable(t.id)>=1500; }
-function aiCashSell(){ if(WORLD_BUILD)return 0; const per=period(), o=dobj(G.day); const win=per==='season'?G.day>=KD(5,1)&&G.day<=tradeDL():(per==='off'||per==='pre')&&(o.m===12||o.m===1||o.m===2); if(!win||(G.draft&&!G.draft.done)||lgTradeN()>=18)return 0;
+function aiCashSell(){ return runStepsSync(aiCashSellWork()); }
+function* aiCashSellWork(){ if(WORLD_BUILD)return 0; const per=period(), o=dobj(G.day); const win=per==='season'?G.day>=KD(5,1)&&G.day<=tradeDL():(per==='off'||per==='pre')&&(o.m===12||o.m===1||o.m===2); if(!win||(G.draft&&!G.draft.done)||lgTradeN()>=18)return 0;
   const cap=capOf(sponSeason()); let n=0, TR=null, mean=0;
   for(const B of G.teams){ if(B.id===ME()||['build','tight'].includes(planOf(B))||lgTradeN(B.id)>=4||!aiStrapped(B))continue; if(!withRng(rngHash('cashSell',G.year,G.day,B.id),()=>R()<.25))continue;
     if(!TR){ TR={}; for(const t of G.teams)TR[t.id]=teamRating(t.id); mean=avg(Object.values(TR)); }
     const A=G.teams.filter(t=>t.id!==B.id&&['win','next','star'].includes(planOf(t))&&aiFlush(t)&&capPay(t.id)<cap*(aiTitleShot(t)?aiCapCeil(t)-.02:.96)&&lgTradeN(t.id)<5&&TR[t.id]<mean+(aiTitleShot(t)?2:1.5)).sort((a,b)=>signFunds(b.id)-signFunds(a.id)||a.id-b.id).slice(0,2);
-    for(const a of A){ if(withRng(rngHash('cashSellT',G.year,G.day,B.id,a.id),()=>fdStrengthen({buyers:[a],sellers:[B],per:1,wantF:.4,why:'cash'}))){ n++; break; } } }
+    for(const a of A){ yield; if(withRng(rngHash('cashSellT',G.year,G.day,B.id,a.id),()=>fdStrengthen({buyers:[a],sellers:[B],per:1,wantF:.4,why:'cash'}))){ n++; break; } } }
   return n; }
 /* 올해 AI끼리 거래 건수(tid 없으면 리그 전체) */
 const lgTradeN=tid=>(G.lgTrades||[]).filter(t=>t.y===G.year&&(tid==null||t.a===tid||t.b===tid)).length;
@@ -156,14 +175,22 @@ function delegatedTradeWeek(per,dl,limit,base){
     mail('운영팀',`${tshort(partner)}와 위임 트레이드 성사`,`받은 선수: ${got.join(', ')}\n내준 선수와 조건: ${gave.join(', ')}`,{kind:'트레이드',imp:true});
   });
 }
-function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=period(); const dl=per==='season'&&G.day>=KD(7,1);
+function marketWeek(){ return runStepsSync(marketWeekWork(false)); }
+function* marketWeekWork(sliced){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=period(); const dl=per==='season'&&G.day>=KD(7,1);
   /* 다른 구단끼리 트레이드: 단장 게임답게 시장이 살아 있도록 한 해 15건 안팎(상한 20건, 구단당 5건). 필요한 구단, 압박받는 단장이 먼저 움직이고 마감 직전에 몰린다.
      한 구단이 몰아서 빨아들이지 않게 구단당 횟수는 묶어 둔다. 사용자와의 트레이드(aiOffer)는 따로 돈다 */
   const LGC=WORLD_BUILD?20:32, SWC=WORLD_BUILD?4:6, PB=WORLD_BUILD?.07:.10; /* owner 11-26: livelier AI-AI market outside world build (league cap 20->32, swaps per club 4->6, base weekly try 7%->10%) */
-  { const n=(G.lgTrades||[]).filter(t=>t.y===G.year).length; if(n<LGC){ for(const t of G.teams){ if(t.id===ME())continue; if(lgTradeN()>=LGC)break; /* 한 주에 여러 건이 나도 리그 상한을 넘지 않게(검수 11-09w) */ if(aiTradeWeekly(t,per,dl,PB)===false&&R()<.06){ const B=pick(G.teams.filter(x=>x.id!==ME()&&x.id!==t.id)); wire('루머',`${tshort(t.id)}, ${tshort(B.id)}에 트레이드를 제안했지만 조건이 맞지 않았다는 소식입니다.`,{tid:t.id}); } }
+  { const n=(G.lgTrades||[]).filter(t=>t.y===G.year).length; if(n<LGC){ for(const t of G.teams){ if(sliced)yield; if(t.id===ME())continue; if(lgTradeN()>=LGC)break; /* 한 주에 여러 건이 나도 리그 상한을 넘지 않게(검수 11-09w) */ if(aiTradeWeekly(t,per,dl,PB)===false&&R()<.06){ const B=pick(G.teams.filter(x=>x.id!==ME()&&x.id!==t.id)); wire('루머',`${tshort(t.id)}, ${tshort(B.id)}에 트레이드를 제안했지만 조건이 맞지 않았다는 소식입니다.`,{tid:t.id}); } }
     /* 맞트레이드: 서로 약한 자리를 남는 자원으로 바꾼다(AI끼리 밀어주기). 가치가 비슷한 선수끼리라 전력 쏠림 없이 시장만 활발해진다 */
-    let swN=0; for(const t of G.teams){ if(lgTradeN()>=LGC)break; if(t.id===ME()||lgTradeN(t.id)>=SWC)continue; if(swN>=3)break; if(R()<(per==='season'?(dl?.2:.09):.06)){ swN++; aiTradeTry(t.id,{swap:1}); } /* 한 주 맞트레이드 시도 3번까지(코드 리뷰 11-13: 시도 한 번이 무겁다) */ } } }
-  try{ aiStanceBuy(); }catch(e){} try{ aiBuilderSell(); }catch(e){} try{ aiSalaryDump(); }catch(e){} try{ aiCashSell(); }catch(e){} /* owner 11-30: broke clubs sell paid regulars to clubs with money */ /* owner 11-26: rebuilding clubs buy draft picks with cap room */
+    let swN=0; for(const t of G.teams){ if(sliced)yield; if(lgTradeN()>=LGC)break; if(t.id===ME()||lgTradeN(t.id)>=SWC)continue; if(swN>=3)break; if(R()<(per==='season'?(dl?.2:.09):.06)){ swN++; aiTradeTry(t.id,{swap:1}); } /* 한 주 맞트레이드 시도 3번까지(코드 리뷰 11-13: 시도 한 번이 무겁다) */ } } }
+  if(sliced)yield;
+  try{ aiStanceBuy(); }catch(e){}
+  if(sliced)yield;
+  try{ aiBuilderSell(); }catch(e){}
+  if(sliced)yield;
+  try{ aiSalaryDump(); }catch(e){}
+  if(sliced)yield;
+  try{ if(sliced)yield* aiCashSellWork(); else aiCashSell(); }catch(e){} /* owner 11-30: broke clubs sell paid regulars to clubs with money */ /* owner 11-26: rebuilding clubs buy draft picks with cap room */
   try{ delegatedTradeWeek(per,dl,LGC,PB); }catch(e){ console.error(e); }
   if(G.unemp)return;
   const teams=G.teams.filter(t=>t.id!==ME()); const t=pick(teams); const n=teamNeeds(t.id);

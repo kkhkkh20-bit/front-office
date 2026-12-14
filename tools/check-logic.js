@@ -27584,6 +27584,90 @@ T('[12-14 에디터] 스태프 편집을 되돌리면 능력·패치와 구단 �
   ok(patchStaffEditUndo(current,{abilities:{tac:30}}).err&&replacement.tac===n,'어려움에서 편집됨');
   ok(__rngCalls()===start,'주 난수 변경');
 });
+T('[빠른 진행 12-14] A seeded simulation can hand off either direction without consuming another draw',()=>{
+  const C=FrontOfficeCore, before=__rngState();
+  for(const seed of [0,1,-1,2147483647]){
+    const stream=C.createSeededRandom(seed), control=C.createSeededRandom(seed);
+    for(let i=0;i<37;i++)ok(stream()===control(),'initial stream');
+    const cursor=C.seededCursor(stream), other=C.createSeededRandom(cursor);
+    for(let i=0;i<419;i++)ok(other()===control(),'worker stream');
+    ok(cursor===C.seededCursor(stream),'reading the cursor advanced the source');
+    C.resumeSeeded(stream,C.seededCursor(other));
+    ok(stream()===control(),'resume');
+  }
+  let touched=false;
+  ok(C.seededCursor(()=>{touched=true;})===undefined&&!touched&&__rngState()===before,'custom sources stay local');
+});
+T('[빠른 진행 12-14] Slices preserve scores, stops, full state, weekly market and the next draw',()=>{
+  fresh();
+  G.day=G.cal.open-1; G.res=null; G.stops=[]; G.evs=[]; G.offers=[]; G.noRain=true;
+  G.fOkY=G.entryY=G.year;
+  for(const t of G.teams)setEntry(t.id);
+  const j=JSON.stringify(G), start=G.day;
+  function run(sliced){
+    G=JSON.parse(j); worldReset(); _achMem=achMetaFix(null); _achChamp0={}; __seed(521214);
+    const it=advanceSteps('date',{target:start+7,essential:true,sliced});
+    const complete=[];
+    let n=0,r;
+    do{
+      r=it.next();
+      if(r.value===DAY_SLICE){
+        n++;
+        ok(!_apOn&&!_rosM&&!_pofM&&!_slHold&&FO_RNG===null,'scope leaked across input boundary');
+      }else complete.push(G.day);
+    }while(!r.done);
+    return {end:G.day,j:JSON.stringify(G),n,complete:complete.join(','),calls:__rngCalls(),next:R()};
+  }
+  const a=run(false), b=run(true);
+  ok(a.n===0&&b.n>20&&a.end-start===7,'seven complete days required '+(a.end-start)+' / '+b.n);
+  ok(a.complete===b.complete&&a.calls===b.calls&&a.next===b.next,'yielded dates or random stream changed');
+  ok(a.j===b.j,'different state after sliced week');
+});
+T('[빠른 진행 12-14] A scheduled postseason broadcast stops even with no document',()=>{
+  const f=PA949();
+  G.day=f.d-1; G.stops=[]; G.evs=[]; G.offers=[]; G.res=null; G.cfg={...G.cfg,psNoCast:false};
+  const day=G.day, before=__rngState();
+  advance('day',{interactive:true});
+  ok(G.day===day&&G.matchAwait?.day===f.d&&G.matchAwait.ps,'did not stop before game seven');
+  ok(__rngState()===before,'broadcast consumed game draws');
+});
+T('[빠른 진행 12-14] Signing undo covers all bidders, meeting and forced offers, histories and compensation',()=>{
+  fresh();
+  const [a,b,c,d,e]=G.teams, p=domestic(a.id)[0], game=G, club=G.teams[0];
+  p.faFrom=a.id;
+  const group=[p,...[a,b,c,d].map(t=>domestic(t.id)[1])], rows=[];
+  for(const q of group){
+    const h={y:G.year-10,n:8}; q.hist=[h]; rows.push(h);
+  }
+  const other=domestic(e.id)[0], j=JSON.stringify(G), before=__rngState();
+  const undo=faSigningUndo(p,[{tid:b.id}],[{tid:c.id}],{tid:d.id});
+  for(const q of group){ q.hist[0].n++; q.hist=[]; q.team=d.id; q.sal=900; }
+  other.mor=999; G.teams[0].cash=0; G.players[p.id]=null; G.orphanStage=true;
+  undo();
+  ok(G===game&&G.teams[0]===club&&group.every((q,i)=>G.players[q.id]===q&&q.hist[0]===rows[i]),'lost references');
+  ok(j===JSON.stringify(G)&&before===__rngState(),'signing rollback');
+});
+T('[빠른 진행 12-14] Restoring a playoff card puts a trimmed play log and the original list back',()=>{
+  fresh();
+  const games=G.games=Array.from({length:25},(_,i)=>({gid:i,pbp:[{n:i}]}));
+  const old=games[7], log=old.pbp, before=JSON.stringify(G);
+  const undo=settlementUndo({post:true});
+  keepGame({gid:44,pbp:[]});
+  ok(!old.pbp&&G.games!==games,'fixture did not trim the eighth log');
+  undo();
+  ok(G.games===games&&old===games[7]&&old.pbp===log&&JSON.stringify(G)===before,'postseason cards');
+});
+T('[빠른 진행 12-14] Price search closes the roster memo before consent and clears it on failure',()=>{
+  fresh();
+  const [a,b]=G.teams.filter(t=>t.id!==G.user), p=domestic(b.id).find(q=>q.age>=25);
+  const before=__rngState(), prev=tval; let inside=false,fail=false;
+  try{
+    tval=(...args)=>{ inside=!!_rosM?.get('tvOK'); throw Error('pricing'); };
+    try{ fdOfferPrice(a,b,p,{},false,false); }catch(e){ fail=e.message==='pricing'; }
+  }finally{ tval=prev; }
+  ok(inside&&fail&&!_rosM&&!_pofM&&__rngState()===before,'roster memo or RNG');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

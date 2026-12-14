@@ -132,10 +132,12 @@ function flFarmUndo(F,h,a,home,away){
     }
   };
 }
-function flPlayDay(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F.playedDays[d])return 0;
+function flPlayDay(d){ return runStepsSync(flDayWork(d)); }
+function* flDayWork(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F.playedDays[d])return 0;
   let D=F.byDay[d]; if(!D){const r=F.round;D=F.byDay[d]={r,P:flPairsR(F,r),done:{}};F.round=r+1;} let n=0;
   if(D.P.some(p=>p.includes(FL_SM)&&!D.done[p[0]+':'+p[1]]))flEnsureSM(d);
   for(const [h,a] of D.P){
+    yield;
     const key=h+':'+a;
     if(D.done[key])continue;
     let back=null, committed=false;
