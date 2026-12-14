@@ -7,7 +7,7 @@ Updated 2026-12-14 KST.
 
 ## codex-roster-studio-1214
 
-- `abb03e2a8` `dae7e67e0` `7fd0b11db` `192d13cd8` [Roster AI, links](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
+- `5baec0ddd` [Roster collaboration](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 
 ## hs-improve-1213-ready
 
