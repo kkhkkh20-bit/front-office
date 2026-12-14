@@ -51,7 +51,7 @@ function ctMoneyKv(p){ const o=ctOn(p)&&p.opt&&p.opt.until>=ctSeason()?p.opt:nul
 function rvExt(p,y){ if(canExtend(p))return {a:'ngtOpen',v:'ext:'+p.id};
   if(p.foreign){ if(p.fMulti>y)return {why:`${p.fMulti}시즌까지 계약되어 이번 겨울 재계약 대상이 아닙니다`}; const C=G.contract; if(C&&!C.done&&(C.foreignEnd||[]).includes(p.id))return {a:'go',v:'transfer:contract'}; if(C&&C.done&&C.y!=null&&C.y>=y)return {why:'이번 겨울 외국인 재계약을 이미 마쳤습니다'}; return {why:'외국인 선수는 12월 1일 재계약안이 올라온 뒤 계약 화면에서 정합니다'}; }
   if(p.extNext)return {why:'이미 다년계약에 합의했습니다'}; if(p.faC&&p.yrs>1)return {why:`계약이 ${p.yrs}시즌 남아 있어 아직 재계약을 논의할 수 없습니다`};
-  if(p.age>34)return {why:'34세가 넘어 다년계약을 제안할 수 없습니다'}; return {why:'지금은 다년계약을 제안할 수 없습니다'}; }
+  return {why:extWhy(p)||'지금은 다년계약을 제안할 수 없습니다'}; }
 function rvActsH(m){ const R=m.rv; const L=(R.L||[]).map(x=>({...x,p:G.players[x.id]})).filter(x=>x.p&&x.p.team===G.user); if(!L.length)return ''; const K=G.rvKeep||{};
   return `<div class="rva"><div class="eyebrow">선수별 후속 조치</div>${L.map(x=>{ const p=x.p; const e=rvExt(p,R.y); const kept=K[p.id]===R.y; const slot=pSlot(p);
     return `<div class="rva-r"><button class="rva-n lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${esc(x.k)} · WAR ${(+x.w).toFixed(1)} · ${esc(ctText(p))}</span></button>

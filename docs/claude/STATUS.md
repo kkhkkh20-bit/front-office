@@ -1,8 +1,9 @@
 # Status
 
-Updated 2026-12-13.
+Updated 2026-12-14 KST.
 
-- UI `cc5342aa7` on `53eb530b2`. Renewals, mobile, skins, profiles, front office and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
+- [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
+- UI `767742d21090` verified in production 12-14 KST. Renewals, skins and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
 
 ## hs-improve-1213-ready
 
@@ -18,7 +19,7 @@ Updated 2026-12-13.
 
 ## codex-qc-1213
 
-- [Live QC, main merges and replays](qc-1213.md). Save, restore, trade, editor, fans, school mail and rule coverage.
+- [QC and live merges](qc-1213.md). Saves, trade, mail, Asian quota returns, extensions, OBs, maps and sorting.
 
 ## cash-flat-1213-ready
 
@@ -78,7 +79,6 @@ Updated 2026-12-13.
 ## delegate-defaults-1213-ready
 
 - [Easy delegation](delegate-defaults-1213.md) for draft, vacant manager and roster/YS limits. AI rules and keyed RNG. Blocks 22→0 in 3×5 seasons. Same-output passed. Other failures shared with main.
-
 
 ## scout-lock-1212-ready
 

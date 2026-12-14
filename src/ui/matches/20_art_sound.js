@@ -13,7 +13,7 @@ function awArt(a,sz){ if(a.includes('우승 반지')){ const r=tro16('ring',sz,'
 function cardTier(o){ return o==null?'':o>=64?'t-gold':o>=57?'t-silver':o>=50?'t-bronze':''; }
 
 /* ---------- 효과음 ---------- */
-const SND={ctx:null,buf:{},loops:{}};
+const SND={ctx:null,buf:{},loops:{},shots:new Set()};
 /* 중계 화면에서만 소리를 낸다(메뉴·버튼 효과음은 계속 없음). 끄고 켜기는 중계 화면 '소리' 버튼, 이 브라우저에 기억 */
 function sndPref(){ try{ return localStorage.getItem('fo_snd')!=='0'; }catch(e){ return true; } }
 function sndOn(){ return sndPref()&&typeof UI!=='undefined'&&!!UI.cast; }
@@ -29,6 +29,7 @@ function sndSynth(c){ const soundRandom=FrontOfficeCore.createSeededRandom(0x534
   /* 정타의 묵직한 몸통 소리(사용자 11-13: 타구음이 빗맞은 소리 같다): 낮은 음이 빠르게 내려가는 짧은 '퍽' + 둔한 충격. 타구음에 겹쳐 낸다 */
   SND.buf.thud=mk(.12,(d,n)=>{ for(let i=0;i<n;i++){ const t=i/sr; d[i]=(soundRandom()*2-1)*Math.exp(-t*55); } lp(d,.06); lp(d,.12); norm(d,.9); }); /* '퍽': 음정 없는 짧은 둔탁음(잡음을 낮은 대역으로 거름). 사인파 음정이 들어가면 북·알루미늄처럼 '통' 울린다 */
   SND.buf.crack=mk(.22,(d,n)=>{ for(let i=0;i<n;i++){ const t=i/sr; d[i]=(soundRandom()*2-1)*Math.exp(-t*700)*1.0+Math.sin(2*Math.PI*2600*t)*Math.exp(-t*140)*.35+Math.sin(2*Math.PI*3700*t)*Math.exp(-t*180)*.25+Math.sin(2*Math.PI*1700*t)*Math.exp(-t*160)*.2; } hp(d,.92); norm(d,.95); }); /* 녹음을 못 받을 때의 합성음도 나무 배트처럼: 짧은 충격 + 높은 공명이 금방 사라진다(낮은 울림 없음) */
+  SND.buf.wood=sndBatTakes(c,SND.buf.crack);
   /* 포수 미트 '퍽' */
   SND.buf.bounce=mk(.18,(d,n)=>{ for(let i=0;i<n;i++){ const t=i/sr; d[i]=Math.sin(2*Math.PI*(120+90*Math.exp(-t*60))*t)*Math.exp(-t*34)*.9+(soundRandom()*2-1)*Math.exp(-t*220)*.35; } lp(d,.3); norm(d,.7); }); /* 공이 잔디·흙에 튀는 둔한 소리 */
   SND.buf.mitt=mk(.25,(d,n)=>{ for(let i=0;i<n;i++){ const t=i/sr; d[i]=(soundRandom()*2-1)*Math.exp(-t*160)+Math.sin(2*Math.PI*190*t)*Math.exp(-t*45)*.8; } lp(d,.25); norm(d,.8); });
@@ -39,24 +40,160 @@ function sndSynth(c){ const soundRandom=FrontOfficeCore.createSeededRandom(0x534
   const crowd=(sec,shape,v)=>mk(sec,(d,n,ch)=>{ const L=[[.02,.9],[.05,.6],[.12,.35]]; const tmp=new Float32Array(n); for(const [a,w] of L){ for(let i=0;i<n;i++)tmp[i]=soundRandom()*2-1; lp(tmp,a); hp(tmp,.995); let m=0, ph=soundRandom()*9; for(let i=0;i<n;i++){ if(i%2400===0)m=.6+soundRandom()*.4; d[i]+=tmp[i]*w*(m+.15*Math.sin(ph+i/sr*3)); } } for(let i=0;i<n;i++)d[i]*=shape(i/n); norm(d,v); },2);
   SND.buf.cheer_hit=crowd(2.6,f=>Math.min(1,f/.1)*Math.pow(1-f,1.4),.7);
   SND.buf.cheer_big=crowd(4.5,f=>Math.min(1,f/.08)*(f<.5?1:Math.pow((1-f)/.5,1.2)),.9);
-  /* 배경 웅성임·득점권 응원 반복음은 바람 소리처럼 들려 뺐다(사용자 11-08). 안타·홈런 함성만 짧게 */
+  // Short wood-and-air transition at a cut. No menu or button audio.
+  SND.buf.bong=mk(.25,(d,n)=>{
+    let low=0;
+    for(let i=0;i<n;i++){
+      const t=i/sr;
+      low+=.19*(soundRandom()*2-1-low);
+      const knock=.45*Math.sin(2*Math.PI*184*t)*Math.exp(-31*t);
+      d[i]=knock+low*(1.2*Math.exp(-96*t)+.34*Math.sin(Math.PI*i/n)**2);
+    }
+    norm(d,.44);
+  });
+  // Original ballpark organ accent. Bake both early reflections once, not
+  // a new oscillator graph or a downloaded audio file on every home run.
+  SND.buf.homer=mk(1.28,(d,n,ch)=>{
+    const stops=[[0,293.66,.16],[.107,440,.17],[.216,587.33,.56],[.216,369.99,.51],[.216,220,.44]];
+    const delay=Math.round(sr*(ch?.091:.068));
+    for(const [at,f,dur] of stops){
+      const start=Math.round(at*sr),end=Math.min(n,start+Math.round((dur+.2)*sr));
+      const step=2*Math.PI*f*(ch?1.001:.999)/sr;
+      for(let i=start;i<end;i++){
+        const t=(i-start)/sr,p=step*(i-start),env=Math.min(1,t/.009)*Math.exp(-2.5*t-24*Math.max(0,t-dur));
+        d[i]+=env*(Math.sin(p)+.37*Math.sin(2*p)+.22*Math.sin(3*p)+.09*Math.sin(5*p));
+      }
+    }
+    for(let i=delay;i<n;i++)d[i]+=.23*d[i-delay];
+    norm(d,.46);
+  },2);
+  // The above crowd layers serve as a fallback until recordings decode.
 }
 /* 실제 녹음 효과음(CC0, Freesound. 출처는 assets/match3d/audio/README.md): 경기 화면 3D 묶음에 들어 있어 받아지면 합성음을 대신한다. 못 받으면 합성음 그대로 */
-function sndFiles(c){ if(SND.files||typeof Match3D==='undefined'||typeof Match3D.audioData!=='function')return; SND.files=Promise.resolve(Match3D.audioData()).then(async raw=>{ for(const [k,buf] of Object.entries(raw||{})){ try{ SND.buf[k]=await c.decodeAudioData(buf.slice(0)); }catch(e){} } if(SND.buf.amb1){ SND.buf.amb=SND.buf.amb1; if(UI.cast?.play&&!SND.loops.amb)sndLoop('amb','amb',.4,1.2); } }).catch(()=>{ SND.files=null; }); }
+function sndFiles(c){
+  if(SND.files||typeof Match3D==='undefined'||typeof Match3D.audioData!=='function')return;
+  SND.files=Promise.resolve(Match3D.audioData()).then(async raw=>{
+    const decoded={};
+    await Promise.all(Object.entries(raw||{}).map(async([k,buf])=>{
+      try{decoded[k]=await c.decodeAudioData(buf.slice(0));}catch(e){}
+    }));
+    if(decoded.crack)decoded.wood=sndBatTakes(c,decoded.crack);
+    if(decoded.ooh&&decoded.amb1&&decoded.amb2)sndAudience(c,decoded);
+    else{delete decoded.ooh;delete decoded.sigh;}
+    Object.assign(SND.buf,decoded);
+    if(SND.buf.amb1){
+      SND.buf.amb=SND.buf.amb1;
+      if(UI.cast?.play&&!SND.loops.amb)sndLoop('amb','amb',.33,1.2);
+    }
+  }).catch(()=>{SND.files=null;});
+}
 function sndReady(){ if(!sndOn())return null; sndInit(); const c=SND.ctx; if(!c)return null; if(c.state==='suspended')c.resume(); sndFiles(c); return c; }
-function sfx(k,vol,rate){  const c=sndReady(); if(k==='mitt'&&SND.buf.mitt1)k=matchFxRandom()<.5?'mitt1':'mitt2'; /* 녹음 미트 두 가지를 번갈아 */ if(!c||!SND.buf[k])return null; if(k==='crack'&&(vol??1)>=.6){ if(SND.buf.thud){ const t=c.createBufferSource(), tg=c.createGain(); t.buffer=SND.buf.thud; tg.gain.value=(vol??1)*.35; t.connect(tg); tg.connect(SND.master); t.start(); } } /* 인플레이 타구: 짧은 '퍽' 몸통 소리를 겹친다. 예전에는 타격음을 0.88배로 낮추고 음정 있는 몸통 소리를 더해 알루미늄 배트처럼 '통' 울렸다(커뮤니티 11-17: 나무 배트 '딱'으로). 파울(작은 음량)은 가벼운 소리 그대로 */ const s=c.createBufferSource(); s.buffer=SND.buf[k]; if(rate)s.playbackRate.value=rate;
-  const g=c.createGain(); g.gain.value=vol??1; s.connect(g); g.connect(SND.master); s.start(); return {s,g}; }
+function sndOne(c,buf,vol,rate=1,pan=0,group=''){
+  const s=c.createBufferSource(),g=c.createGain();
+  s.buffer=buf;s.playbackRate.value=rate;g.gain.value=vol;
+  const p=pan&&c.createStereoPanner?c.createStereoPanner():null;
+  s.connect(g);
+  if(p){p.pan.value=pan;g.connect(p);p.connect(SND.master);}else g.connect(SND.master);
+  const entry={s,g,p,group};
+  SND.shots.add(entry);
+  s.onended=()=>{SND.shots.delete(entry);s.disconnect();g.disconnect();p?.disconnect();};
+  s.start();return entry;
+}
+function sndCut(){
+  SND.rally=null;
+  const c=SND.ctx;if(!c)return;
+  // A seek, pause or mute must not carry a previous crowd swell into the next play.
+  for(const {s,g} of SND.shots){
+    try{
+      g.gain.cancelScheduledValues(c.currentTime);
+      g.gain.setValueAtTime(g.gain.value,c.currentTime);
+      g.gain.linearRampToValueAtTime(0,c.currentTime+.03);
+      s.stop(c.currentTime+.035);
+    }catch(e){}
+  }
+  SND.shots.clear();
+}
+// Shape the actual wooden bat recording (or the portable synthesized take).
+// A short pressure wave under the initial crack, then scattered reflections
+// from the two stands. Bake at decode time, no effect nodes on the pitch path.
+function sndBatTakes(c,recording){
+  const sr=c.sampleRate,src=recording.getChannelData(0),body=SND.buf.thud.getChannelData(0);
+  const n=src.length,low=new Float32Array(n),edge=new Float32Array(n),dry=new Float32Array(n);
+  const coef=f=>1-Math.exp(-Math.PI*2*f/sr);
+  const a=coef(96),b=coef(490),e=coef(1730),f=coef(5940);
+  let sub=0,chest=0,mid=0,top=0;
+  for(let i=0;i<n;i++){
+    const x=src[i],t=i/sr;
+    sub+=a*(x-sub);chest+=b*(x-chest);
+    mid+=e*(x-mid);top+=f*(x-top);
+    dry[i]=x-.88*sub;
+    low[i]=(chest-sub)*Math.exp(-t*19);
+    edge[i]=(top-mid)*Math.exp(-t*44);
+  }
+  return [0,.25,.5,.75,1].map(power=>{
+    const size=n+Math.ceil(.235*sr),buffer=c.createBuffer(2,size,sr);
+    const direct=buffer.getChannelData(0);
+    for(let i=0;i<n;i++){
+      // A hard line drive keeps both the woody snap and its lower body on
+      // phone speakers. No sine-wave "ping" and no full-volume bunt.
+      const t=i/sr;
+      const hit=dry[i]*(.83+.46*power)+(.23+power*1.96)*edge[i];
+      const punch=power*(1.28*low[i]+.55*(body[i]||0));
+      direct[i]=.96*Math.tanh((hit+punch)*1.55)*Math.min(1,(n-i)/(sr*.012))*Math.exp(-t*(1-power)*14);
+    }
+    buffer.getChannelData(1).set(direct);
+    const first=direct.slice(0,n);
+    for(let ch=0;ch<2;ch++){
+      const dest=buffer.getChannelData(ch);
+      for(const [delay,pan,volume] of [[.039,.007,.19],[.071,-.009,.14],[.124,.013,.105],[.197,-.017,.069]]){
+        const start=Math.round((delay+pan*ch)*sr),amount=volume*(.24+.76*power);
+        let wall=0;
+        for(let i=0;i<n;i++){
+          wall+=.52*(first[i]-wall);
+          dest[i+start]+=amount*wall;
+        }
+      }
+    }
+    let peak=1;
+    for(let ch=0;ch<2;ch++)for(const x of buffer.getChannelData(ch))peak=Math.max(peak,Math.abs(x));
+    if(peak>1)for(let ch=0;ch<2;ch++){
+      const d=buffer.getChannelData(ch);for(let i=0;i<size;i++)d[i]/=peak;
+    }
+    return buffer;
+  });
+}
+function sndBatMix(row){
+  if(row&&gamePA(row).bunt)return {gain:.31,take:0,rate:1.12};
+  const speed=row?.[20]?.[0];
+  const energy=Number.isFinite(speed)?Math.max(0,Math.min(1,(speed-80)/88)):.72;
+  return {gain:.45+.55*energy,take:Math.round(4*energy),rate:1.07-.12*energy};
+}
+function sfx(k,vol=1,rate=1,row=null){
+  const c=sndReady();if(!c)return null;
+  if(k==='pitch')sndFadeGroup('band',.116);
+  if(k==='mitt')sndFadeGroup('anticipate',.15);
+  if(k==='cheer_run'&&!SND.buf.cheer_run)k='cheer_hit';
+  if(k==='mitt'&&SND.buf.mitt1)k=SND.buf.mitt2&&matchFxRandom()<.5?'mitt2':'mitt1';
+  if(!SND.buf[k])return null;
+  // Sound follows measured contact, never the future result of a deep fly.
+  if(k==='crack'&&vol>=.6){
+    const mix=sndBatMix(row);
+    return sndOne(c,SND.buf.wood?.[mix.take]||SND.buf.crack,vol*mix.gain,rate*mix.rate);
+  }
+  if(k.startsWith('cheer_')||k==='ooh'||k==='sigh'){
+    const home=typeof row==='boolean'?row:row==null?null:row[0]%2===1;
+    const group=k==='ooh'?'anticipate':'fans';
+    sndFadeGroup('anticipate',.115);
+    if(group==='fans')sndFadeGroup('fans',.24);
+    const buf=k==='ooh'&&row&&SND.buf.drive||SND.buf[k];
+    return sndOne(c,buf,vol,rate,home==null?0:home?.18:-.33,group);
+  }
+  return sndOne(c,SND.buf[k],vol,rate);
+}
 function sndLoop(name,k,vol,fade){ if(SND.loops[name]&&SND.loops[name].k===k)return; sndStop(name,.2); const c=sndReady(); if(!c||!SND.buf[k])return; const s=c.createBufferSource(); s.buffer=SND.buf[k]; s.loop=true; if(s.buffer.duration>4){ s.loopStart=.06; s.loopEnd=s.buffer.duration-.06; } /* mp3 앞뒤 인코더 여백을 건너뛰어 이음매 없이 반복 */
   const g=c.createGain(); g.gain.setValueAtTime(0,c.currentTime); g.gain.linearRampToValueAtTime(vol,c.currentTime+(fade??.8)); s.connect(g); g.connect(SND.master); s.start(); SND.loops[name]={s,g,k}; }
 function sndStop(name,fade){ const L=SND.loops[name]; if(!L||!SND.ctx)return; const c=SND.ctx; const f=fade??.6; try{ L.g.gain.cancelScheduledValues(c.currentTime); L.g.gain.setValueAtTime(L.g.gain.value,c.currentTime); L.g.gain.linearRampToValueAtTime(0,c.currentTime+f); L.s.stop(c.currentTime+f+.05); }catch(e){} delete SND.loops[name]; }
-function sndStopAll(){ for(const k in SND.loops)sndStop(k,.3); try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} }
-/* 오르간: 야구장 전통 나팔 신호(차지) 음형. 직접 합성 */
-function organ(seq,vol){ const c=sndReady(); if(!c)return; let t=c.currentTime+.02;
-  for(const [m,d] of seq){ if(m){ const f=440*Math.pow(2,(m-69)/12); const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime((vol||.22),t+.02); g.gain.setValueAtTime((vol||.22),t+d*.85); g.gain.linearRampToValueAtTime(0,t+d);
-      g.connect(SND.master); for(const [mul,a] of [[1,1],[2,.5],[3,.25],[4,.12]]){ const o=c.createOscillator(); o.type='sine'; o.frequency.value=f*mul; const og=c.createGain(); og.gain.value=a; o.connect(og); og.connect(g); o.start(t); o.stop(t+d+.05); } }
-    t+=d; } }
-const ORG_CHARGE=[[67,.16],[72,.16],[76,.16],[79,.3],[76,.14],[79,.6]];
-/* 심판 콜: 한국어 음성 합성(스트라이크 아웃·아웃·세이프)은 쓰지 않는다. 판정은 화면 자막과 효과음으로만 전한다(사용자 11-11). 부르는 곳은 그대로 둔다 */
+function sndStopAll(){ sndCut(); for(const k in SND.loops)sndStop(k,.04); try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} }
 /* 심판 콜: 음성은 없고(녹음 에셋 없음), 3D 중계에서는 주심이 오른팔을 들어 올린다. 세이프는 동작 없음 */
 function umpCall(t){ if(typeof Match3D==='undefined'||typeof Match3D.umpireCall!=='function')return; if(/스트라이크|아웃|세이프|파울/.test(t||''))Match3D.umpireCall(/스트라이크 아웃/.test(t)?'strikeout':/스트라이크/.test(t)?'strike':/세이프/.test(t)?'safe':/파울/.test(t)?'foul':'out'); }
 function buzz(ms){ try{ if(navigator.vibrate)navigator.vibrate(ms); }catch(e){} }

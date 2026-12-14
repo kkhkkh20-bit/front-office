@@ -108,13 +108,13 @@ function ovrDepth(y,used=ovrNames(),ids=ovrIds(),rebuild=false,seasonEnd=false){
       const left=group.filter(e=>!removed.has(e)).length; if(!WORLD_BUILD&&left>OVR_DN.max){let over=left-OVR_DN.max; /* owner 11-28 step 2b: the role-safe pass can leave a club above the hard max (raised leagues move more people between MLB/AAA); drop the weakest non-spotlight veterans past max */
         for(const e of group.filter(e=>!removed.has(e)&&!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(over<=0)break;over--;e.out=G.year;if(e.cu?.sim)ovrSaveObserved(e);delete e.cu;S.A.push(e);removed.add(e);n++;}}
       if(removed.size)for(let k=group.length-1;k>=0;k--)if(removed.has(group[k]))group.splice(k,1);}
-    const add=k=>{const e=ovrMakeDepth(lg,c,k,used,ids);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);n++;};
+    const add=k=>{const e=ovrMakeDepth(lg,c,k,used,ids),earlier=ovrLine(e,y,1);if(!ovsPlateOn(lg,y))e.L.push(earlier); /* review11 12-12: a depth add in a played season has no games that year */if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);n++;};
     const reg0=ovrTiers(lg,c,group);let pros=group.filter(e=>e.a<=23&&!reg0.has(e.i)).length;const nP=ovrDeepN(lg,c);
     while(pros<nP&&group.length<OVR_DN.max){add('p');pros++;}
     while(group.length<OVR_DN.n)add('d');
     const reg=ovrTiers(lg,c,group);
     for(const e of group){if(wset.has(e))continue;const t=ovrTierOf(e,reg),was=e.dp;e.dp=t;
-      if(rebuild&&was!==t){e.L=e.L.filter(l=>l.y!==y);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);}}
+      if(rebuild&&was!==t){const line=ovrLine(e,y,1);if(!ovsPlateOn(lg,y)){e.L=e.L.filter(l=>l.y!==y);e.L.push(line);}if(y<G.year)e.cu=ovrLine(e,G.year,1);}}
   }}
   if(removed.size)S.L=S.L.filter(e=>!removed.has(e));
   return n;

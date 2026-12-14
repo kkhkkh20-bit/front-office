@@ -67,14 +67,20 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
           assert.deepEqual(top.cut,[],tab+' board selects clipped');
         }
       }
-      /* owner 12-11: on phones 경기 운영 is a visible tab in the 선수단 row */
-      if(width<700){
-        await page.evaluate(()=>A.go('roster:list'));
-        const entry=await page.evaluate(()=>{ const b=[...document.querySelectorAll('.subtabs button')].find(x=>/roster:gplan$/.test(x.dataset.v||'')); if(!b)return null; const r=b.getBoundingClientRect(); return {l:r.left,r:r.right,w:r.width,iw:innerWidth}; });
-        assert.ok(entry&&entry.w>0&&entry.l>=0&&entry.r<=entry.iw,'경기 운영 tab visible in the 선수단 row '+JSON.stringify(entry));
-        await page.locator('.subtabs button[data-v$="roster:gplan"]').tap();
-        await page.locator('.gp-wrap').waitFor();
-      }
+      /* 12-13 mobile-fix 8–9 old→new: 경기 운영 moved from the squad row to the main menu. Keep one route and exercise the actual link. */
+      await page.evaluate(()=>A.go('roster:list'));
+      await page.locator('.gp-wrap').waitFor({state:'detached'});
+      assert.equal(await page.locator('.subtabs button').filter({hasText:'경기 운영'}).count(),0,'duplicate 경기 운영 in squad tabs');
+      if(phone)await page.locator('.bnav [data-a="menu"]').tap();
+      const open=page.locator((phone?'.menu-quick':'.fmside')+' [data-a="go"][data-v="roster:gplan"]');
+      await open.waitFor();
+      assert.equal(await open.count(),1,'경기 운영 main entry');
+      assert.equal((await open.innerText()).trim(),'경기 운영');
+      const entry=await open.boundingBox();
+      assert.ok(entry&&entry.width>0&&entry.x>=0&&entry.x+entry.width<=width&&entry.y>=0&&entry.y+entry.height<=height,'경기 운영 entry off screen '+JSON.stringify(entry));
+      if(phone)await open.tap();else await open.click();
+      await page.locator('.gp-wrap').waitFor();
+      assert.equal(await page.locator('.menu-sheet:visible').count(),0,'menu still covers the game plan');
 
       await page.evaluate(()=>{
         A.gpTab('def');
@@ -277,6 +283,41 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       }
       await page.locator('[data-a="gpLnAct"][data-v="undo"]').click();
       assert.deepEqual(await order(),ord0,'되돌리기 still restores after a drag');
+      /* A held finger need not move while rows scroll past it. The sticky tabs and decision bar are outside the playable area. */
+      if(phone)for(const up of [true,false]){
+        const p=await page.evaluate(up=>{
+          const wrap=document.querySelector('.gp-wrap');
+          const top=document.querySelector('.gp-phtabs')?.getBoundingClientRect().bottom||wrap.getBoundingClientRect().top;
+          const bottom=document.querySelector('.gp-mbar').getBoundingClientRect().top;
+          const slot=i=>document.querySelector('.fmr[data-gpt="s:'+i+'"]').getBoundingClientRect();
+          const dst=up?2:innerWidth<600?8:4, src=dst+(up?3:-3), y=up?top+12:bottom-12;
+          wrap.scrollTop+=slot(dst).top+slot(dst).height/2-y;
+          const r=slot(src), x=r.left+r.width/2, from=r.top+r.height/2;
+          const at=y=>document.elementFromPoint(x,y)?.closest('[data-gpt]')?.dataset.gpt;
+          return {x,y,from,start:wrap.scrollTop,h:r.height,ready:at(from)==='s:'+src&&at(y)==='s:'+dst};
+        },up);
+        assert.ok(p.ready,'edge drag starts on visible lineup cards '+JSON.stringify(p));
+        const touch=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:y==null?[]:[{x:p.x,y,id:1}]});
+        await touch('touchStart',p.from);
+        await page.waitForFunction(()=>gpDndState()?.on);
+        await touch('touchMove',p.y);
+        await page.waitForFunction(start=>document.querySelector('.gp-wrap').scrollTop!==start,p.start,{timeout:3000});
+        const samples=await page.evaluate(async p=>{
+          const w=document.querySelector('.gp-wrap'), samples=[];
+          for(let i=0;i<14;i++){
+            await new Promise(r=>requestAnimationFrame(r));
+            const t=document.elementFromPoint(p.x,p.y)?.closest('[data-gpt]')?.dataset.gpt;
+            const over=document.querySelector('[data-gpt].over')?.dataset.gpt;
+            samples.push([w.scrollTop-p.start,t&&gpFits(gpDndState().t,t)?t:null,over||null]);
+          }
+          return samples;
+        },p);
+        await touch('touchCancel');
+        assert.ok(samples.some(([d])=>(up?-d:d)>=p.h),'scroll at visible edge '+JSON.stringify(samples));
+        assert.ok(samples.every(([,target,over])=>target===over),'hover follows the card under a stationary finger '+JSON.stringify(samples));
+        assert.equal(await page.locator('.gp-ghost,[data-gpt].over,[data-dnd]').count(),0);
+        assert.deepEqual(await order(),ord0,'cancelling the held drag preserves batting order');
+      }
       await page.evaluate(()=>A.gpTab('def'));
       const posOf=()=>page.evaluate(()=>Object.fromEntries(gpDraft().lnR.map(x=>[x[1],x[0]])));
       const pos0=await posOf();

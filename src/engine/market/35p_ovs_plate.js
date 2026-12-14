@@ -238,3 +238,19 @@ function ovsPlateDeparture(p){
   const current=(G.ovp?.L||[]).some(e=>e.i===p.id&&e.plate===p.ovPlateLive);
   if(!current)ovsPlateArchive(p.id,p.name,p.ovPlateLive);
 }
+/* review11 12-12: an unsigned market candidate keeps his played season when he is
+   still on the market at season close (next season's first game starts a new
+   row). Keyed by season/level/club, so repeated calls change nothing. No RNG. */
+function ovsPlateMarketClose(y=G.year){
+  if(WORLD_BUILD||ovsPlateHold)return 0;
+  let n=0;
+  for(const id of G.fmarket||[]){
+    const p=G.players[id],row=p?.ovPlateLive;
+    if(!p||p.team!=null||!row?.sim||row.y!==y||!ovsPlatePlayed(row))continue;
+    const q=ovpLineE({...row,lvl:row.l},y),L=p.ovpL=p.ovpL||[];
+    const i=L.findIndex(l=>l.y===q.y&&l.l===q.l&&(l.c??'')===(q.c??'')&&(l.stint??'')===(q.stint??''));
+    if(i<0)L.push(q);else L[i]=q;
+    ovsPlateArchive(p.id,p.name,row);n++;
+  }
+  return n;
+}

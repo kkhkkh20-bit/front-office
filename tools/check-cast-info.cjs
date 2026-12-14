@@ -23,15 +23,38 @@ const R=await p.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false
    let so=0,pc=0,ok=true;for(let i=0;i<k;i++){const y=g.pbp[i];if(typeof y[1]!=='number'||y[2]!==pid)continue;if(y[3]==='K')so++;const q=storedPitchSequence(y);if(q)pc+=q.length;else ok=false;}
    const ps=document.querySelector('.cs-face.pit .cf-today')?.textContent||'';if(!ps.includes(`${so}삼진`)||ok&&!ps.includes(`${pc}구`))bad.push({gi,k,t:'pitcher today',got:ps.slice(0,40),want:`${so}삼진 ${pc}구`});
    cnt.faces++;
-   // score bug
-   { const rows=[...document.querySelectorAll('.mb-teams > *')].map(e=>{const m=(e.textContent||'').match(/(\d+)\s*$/);return m?+m[1]:null;}); const dia=[...document.querySelectorAll('.mb-dia i')].map(e=>e.classList.contains('on')); const inn=+(document.querySelector('.mb-inn b')?.textContent||-1);
-     if(rows.length===2){cnt.score++; if(rows[0]!==b.sa||rows[1]!==b.sh)bad.push({gi,k,t:'score',got:rows,want:[b.sa,b.sh]});}
-     const wantDia=[1,0,2].map(i=>!!b.bases[i]); if(dia.length===3&&JSON.stringify(dia)!==JSON.stringify(wantDia))bad.push({gi,k,t:'bases',got:dia,want:wantDia});
-     if(inn!==Math.floor(b.half/2)+1)bad.push({gi,k,t:'inning',got:inn,want:Math.floor(b.half/2)+1}); }
+   // old→new: the legacy mb-* bug was removed. Check every actual HUD node,
+   // including the inning arrow and team backing the current call.
+   const scores=['cs-sa','cs-sh'].map(key=>document.getElementById(key));
+   const rows=scores.map(e=>e?Number(e.textContent):null);
+   const dia=[1,2,3].map(i=>document.querySelector(`#md-hud-diamond [data-base="${i}"]`)?.classList.contains('on'));
+   const inn=document.getElementById('cs-inn'),team=b.half%2?g.home:g.away;
+   const call=document.getElementById('cs-cap');
+   if(rows[0]!==b.sa||rows[1]!==b.sh)bad.push({gi,k,t:'score',got:rows,want:[b.sa,b.sh]});
+   if(!dia.every((on,i)=>on===!!b.bases[i]))bad.push({gi,k,t:'bases',got:dia,want:b.bases.map(Boolean)});
+   if(+inn?.dataset.inning!==Math.floor(b.half/2)+1||inn?.textContent!==cHalfTxt(b.half)||inn?.dataset.arrow!==(b.half%2?'▼':'▲'))bad.push({gi,k,t:'inning',got:inn?.textContent,want:cHalfTxt(b.half)});
+   if(call?.dataset.team!==String(team)||call.style.getPropertyValue('--cap-bg')!==tpal(team)[0]||call.querySelector('.cs-cap-club span')?.textContent!==tshort(team))bad.push({gi,k,t:'team',got:call?.dataset.team,want:team});
+   cnt.score++;
    // commentary
    const c=pbpCall(g,k).c||'';cnt.call++;const kw=KW[x[3]];if(kw&&!kw.test(c))bad.push({gi,k,t:'call kw '+x[3],got:c.slice(0,60)});
    if(!kw&&/삼진|볼넷|병살|홈런/.test(c)&&['1B','2B','3B','OUT'].includes(x[3])&&!/홈런 타자|홈런왕|병살타 이후/.test(c))bad.push({gi,k,t:'call wrong '+x[3],got:c.slice(0,70)});
-   if(['2B','3B'].includes(x[3])||(x[3]==='1B'&&!/내야 안타/.test(c))){ const hs=hitShape(g,k,x[3]); cnt.shape=(cnt.shape||0)+1; if(!hs||!c.includes(hs.c))bad.push({gi,k,t:'call shape '+x[3],got:c.slice(0,70),want:hs&&hs.c}); } /* 해설의 타구 묘사가 화면 타구(hitShape)와 같은지 */
+   if(['1B','2B','3B'].includes(x[3])){
+    // old→new: a physical hit has a recorded trajectory and multi-team
+    // calls. Test that exact call plus independent result/direction checks.
+    // Records without tracking data still use the entire hitShape sentence.
+    const hs=hitShape(g,k,x[3]),ph=x[20],recorded=ph&&pcPlayBeats(g,k),bip=gamePA(x);
+    const live=pbpCall(g,k,true);
+    cnt.shape=(cnt.shape||0)+1;
+    if(live.c!==c||live.turns&&live.turns.map(turn=>turn.t).join(' ')!==live.beats.join(' '))bad.push({gi,k,t:'live call',got:live.turns,want:c});
+    const want=recorded||(/내야 안타/.test(c)&&!ph?'내야 안타':hs?.c);
+    if(!hs||!want||!c.includes(want))bad.push({gi,k,t:'call shape '+x[3],got:c.slice(0,86),want});
+    if(recorded){
+     const a=bip.spray.a,inf=ph[12]===1&&ph[6]<7;
+     const label=inf?'내야 안타':x[3]==='1B'?(a< -15?'좌전':a>15?'우전':'중전')+' 안타':x[3][0]+'루타';
+     if(hs.th!==a||!c.includes(label))bad.push({gi,k,t:'hit direction',got:[hs.th,c],want:[a,label]});
+     if(bip.bipType==='GB'&&!inf&&!/땅볼|굴러|빠집니다|빠져나갑니다/.test(c))bad.push({gi,k,t:'ground ball',got:c});
+    }
+   }
    const other=others.find(n=>c.includes(n));if(other)bad.push({gi,k,t:'call other-team name',got:other,c:c.slice(0,60)});
    // align consistency
    const al=cAlign(g,b,b.half%2===0?g.away:g.home)._k;cnt.align+=al?1:0;
