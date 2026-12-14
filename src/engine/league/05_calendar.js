@@ -73,6 +73,53 @@ function calHomeFlags(rounds,RL){ const home={}, H=x=>home[x]||0, part={}; try{ 
       L.forEach((len,k)=>{ let f; if(sj>=0&&sj!==j){ const q=pr[sj], i=out[sj][len].length>out[j][len].length?out[j][len].length:out[j][len].length, pf=out[sj][len][i], pHome=pf?q[1]:q[0]; f=s===a?pHome===part[s]:pHome!==part[s]; }
         else f=H(b)<H(a)||(H(b)===H(a)&&k%2===1); out[j][len].push(f); const h=f?b:a; home[h]=H(h)+len; }); }
     return out; }); }
+/* Try reversing complete series within a round. Only swaps preserving each matchup's
+   home totals qualify, and users of a shared ground move together. No changes to
+   dates, opponents, series lengths, draws or already scheduled games. */
+function calShortenTrips(series,sched,n){
+  const park=new Set(calStadGroups().flat()), games=Array.from({length:n},()=>[]), rounds=[];
+  for(const [r,days] of series){
+    const ms=sched[days[0]], round=rounds[r]||(rounds[r]=ms.map(()=>[]));
+    ms.forEach((p,j)=>{ const e={p,days,j}; round[j].push(e); games[p[0]].push(e); games[p[1]].push(e); });
+  }
+  /* Penalize successive home or away series beyond a normal six-game week.
+     The two passes are a bounded improvement, not a hard limit on trip length. */
+  const cost=t=>{
+    let v=0, last=null, run=0;
+    for(const e of games[t]){
+      const home=e.p[0]===t; run=(last===home?run:0)+e.days.length; last=home;
+      if(run>6)v+=(run-6)**3;
+    }
+    return v;
+  };
+  const groups=[];
+  for(const round of rounds){
+    const linked=[];
+    for(const row of round)if(row[0].p.some(t=>park.has(t)))linked.push(row); else groups.push([row]);
+    if(linked.length)groups.push(linked);
+  }
+  const balanced=(row,m)=>{
+    let diff=0;
+    for(let i=0;i<row.length;i++)if(m>>i&1){
+      const e=row[i]; diff+=(e.p[0]===row[0].p[0]?1:-1)*e.days.length;
+    }
+    return diff===0;
+  };
+  /* Each matchup has at most six series in a round. A bit selects a whole series. */
+  for(let pass=0;pass<2;pass++)for(const rows of groups){
+    const clubs=rows.flatMap(row=>row[0].p), score=()=>clubs.reduce((v,t)=>v+cost(t),0);
+    let best=score(), choice=0; if(!best)continue;
+    const flip=m=>{ for(const row of rows)for(let i=0;i<row.length;i++)if(m>>i&1)row[i].p.reverse(); };
+    for(let m=1;m<1<<rows[0].length;m++){
+      if(!rows.every(row=>balanced(row,m)))continue;
+      flip(m); const v=score(); flip(m);
+      if(v<best){ best=v; choice=m; }
+    }
+    if(choice)flip(choice);
+  }
+  for(const round of rounds)for(const row of round)for(const {p,days,j} of row)
+    for(let i=1;i<days.length;i++)if(sched[days[i]][j][0]!==p[0])sched[days[i]][j]=p.slice();
+}
 function buildCalendar(y){
   const open=onOrAfter(y,3,25,6);
   const asg=onOrAfter(y,7,8,6);
@@ -102,7 +149,7 @@ function buildCalendar(y){
   if(tail.length){ if(w<=asg&&asg<=w+5)w+=7; take(tail); }
   /* 라운드 배정: 같은 상대 시리즈가 연달아 오지 않게, 3연전·2연전 묶음별로 라운드를 나눠 쓴다. 홈·원정은 같은 라운드·길이가 나올 때마다 번갈아 */
   const pool={3:[],2:[]}; for(let r=0;r<rounds.length;r++)RL[r].forEach(len=>pool[len].push(r)); shuffle(pool[3]); shuffle(pool[2]);
-  const cnt={}; const sched={}; let l1=-1,l2=-1; const oddR=RL.map(L=>L.some(len=>L.filter(x=>x===len).length%2));
+  const cnt={}; const sched={}, series=[]; let l1=-1,l2=-1; const oddR=RL.map(L=>L.some(len=>L.filter(x=>x===len).length%2));
   /* In 7+7 the first seven rounds have 17 meetings per opponent. Rotate the 9:8 edge yearly.
      Interleague pairs and non-division 9+9 / 10+10 split exactly with the usual 2/3-series flips.
      The 10+10 divisions revisit pairs in separate rounds. Balance those series together. */
@@ -115,7 +162,9 @@ function buildCalendar(y){
   }else if(NT>16)HF=calHomeFlags(rounds,RL);
   else if(NT===12||NT===14)HF=calOddFlags(rounds,RL);
   for(const sl of slots){ const P=pool[sl.len]; let i=P.findIndex(r=>r!==l1&&r!==l2); if(i<0)i=P.findIndex(r=>r!==l1); if(i<0)i=0; const r=P.splice(i,1)[0]; const ck=r+':'+sl.len; const flip=oddR[r]?RL[r].filter(x=>x===sl.len).length%2===1:(cnt[ck]=(cnt[ck]||0)+1)%2===0; /* 라운드마다 같은 길이 시리즈가 홀수 개면(12구단 2연전 3개) 번갈아 두면 한쪽이 홈을 더 갖는다: 3연전 둘은 한 구단, 2연전 셋은 다른 구단이 모두 홈(6경기씩) */
-    const hr=HF&&HF[r], hk=r+':'+sl.len, hi=hr?(hu[hk]=(hu[hk]||0)+1)-1:0; for(const d of sl.days)sched[d]=rounds[r].map(([a,b],j)=>(hr?hr[j][sl.len][hi]:flip)?[b,a]:[a,b]); l2=l1; l1=r; }
+    const hr=HF&&HF[r], hk=r+':'+sl.len, hi=hr?(hu[hk]=(hu[hk]||0)+1)-1:0; if(NT>10)series.push([r,sl.days]);
+    for(const d of sl.days)sched[d]=rounds[r].map(([a,b],j)=>(hr?hr[j][sl.len][hi]:flip)?[b,a]:[a,b]); l2=l1; l1=r; }
+  if(series.length)calShortenTrips(series,sched,NT);
   const days=Object.keys(sched).map(Number).sort((a,b)=>a-b);
   return {y,nt:NT,...(L2?{lg2:1}:{}),...(!L2&&(NT===12||NT===14)?{lv:2}:{}),open,asg,end:days[days.length-1],sched,flDays:Object.keys(sched).map(Number),draft:onOrAfter(y,9,14,3),camp:dnum(y,1,25),campEnd:dnum(y,3,5),exh:dnum(y,3,12)};
 }

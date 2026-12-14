@@ -27401,6 +27401,27 @@ T('[QC 12-14 양대 일정] 20구단 지구제는 같은 상대를 전부 홈이
   ok(a.every((row,i)=>row.every((n,j)=>lg2Of(i)!==lg2Of(j)||n===b[j][i])),'지구제 홈·원정 순환');
 });
 
+T('[QC 12-14 원정] 13구단 3연전·2연전이 한쪽에 몰리지 않고 시리즈를 통째로 배정한다',()=>{
+  __seed(1211); fresh(); LG2ADD(13);
+  const r0=__rngCalls(), parks=calStadGroups();
+  for(const y of [G.year,G.year+1,G.year+2]){
+    const c=withRng(rngHash('expansionChecks',y,13,'one-13'),()=>buildCalendar(y));
+    const m=G.teams.map(()=>G.teams.map(()=>0)), runs=G.teams.map(()=>0); let longest=0;
+    for(const [day,games] of Object.entries(c.sched)){
+      const home=new Set(), prev=c.sched[day-1]||[];
+      for(const [h,a] of games){
+        ok(!prev.some(([x,z])=>x===a&&z===h),'연전 도중 홈·원정이 바뀜');
+        m[h][a]++; home.add(h); runs[h]=Math.max(0,runs[h])+1; runs[a]=Math.min(0,runs[a])-1;
+        longest=Math.max(longest,runs[h],-runs[a]);
+      }
+      ok(parks.every(ids=>ids.filter(i=>home.has(i)).length<=1),'공유 구장 중복');
+    }
+    ok(m.every((row,h)=>row.every((v,a)=>v===(h===a?0:6))),'상대별 6홈·6원정 위반');
+    ok(longest<=18,'고정 일정에서 3주 넘게 연속 홈 또는 원정 '+[y,longest]);
+  }
+  ok(__rngCalls()===r0,'일정 검증이 외부 난수에 영향');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
