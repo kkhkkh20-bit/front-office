@@ -27062,6 +27062,17 @@ T('[review11 12-12 aigm-pay] 결산 전 우리가 맡은 구단의 전임 AI 단
   G.day=dnum(y,12,1); t.gm.recordY=y; const P=aiPersonalState(t.id); P.settled={}; P.months={}; P.advance={[y]:0}; P.cash=0;
   aiPersonalPay(t.id); ok(P.months[y+':12']===Math.round(c.sal/12)&&P.cash===Math.round(c.sal/12),'12월도 월 몫 '+P.months[y+':12']+'/'+c.sal);
 });
+T('[pot-est 13-13] 29~30세 선수의 잠재력 추정은 스카우트·코치·감독·트라이아웃 목록·AI 가치가 모두 같은 중심(현재+4/+2 상한) 안에서 각자의 오차로만 다르다',()=>{ fresh(); const U=G.user, m=G.mgr[U]; ok(m,'준비 실패: 감독 없음'); m.interim=false; m.rel=60; mgrAttr(m); m.eye=85;
+  const p=domestic(U).find(q=>!q.isP&&!q.prospect&&!q.foreign); ok(p,'준비 실패: 우리 야수'); setOvr(p,35); p.pot=72; delete p.hidT; delete p.hidR; p.rh={[G.year]:Object.assign({},p.r)}; p.injOut=0;
+  const c=coachesOf(U).bc; ok(c&&coachActiveNow(c),'준비 실패: 타격코치'); const tryRep=eval('(function(){ '+__p2s1203('src/ui/market/45_tryout.js','function tryRep(','function tryRows(')+'; return tryRep; })()'); const r0=__rngCalls();
+  for(const age of [29,30]){ p.age=age; const cur=Math.round(ovr(p)), cap=cur+(31-age)*2, ctr=potCtr(p,hidPen(p,null,true),cur); ok(ctr<=cur+4&&ctr===cap,age+'세 중심이 현재+4를 넘음: '+ctr+' / '+cur);
+    const rp=scoutReport(p); ok(rp.ofp!=null&&Math.abs(rp.ofp-ctr)<=3*rp.sd+1&&rp.ofp<=cap,age+'세 스카우트 추정이 중심 밖: '+rp.ofp+' ±'+rp.sd+' / 중심 '+ctr);
+    const cv=coachPotView(p); ok(cv&&Math.abs(cv.fut-ctr)<=3*cv.sd+1&&cv.fut<=cap,age+'세 코치 추정이 중심 밖: '+(cv&&cv.fut)+' / 중심 '+ctr);
+    const mv=mgrView(p); ok(mv&&!mv.mute&&Math.abs(mv.fut-ctr)<=3*Math.max(3.5,mv.sd)+1&&mv.fut<=cap,age+'세 감독 추정이 중심 밖: '+(mv&&mv.fut)+' / 중심 '+ctr); ok(mv.line.indexOf('기둥')<0,age+'세 감독이 팀의 기둥이 된다고 함: '+mv.line);
+    const T0=G.tryout; G.tryout={y:G.year,ids:[p.id],att:{},ran:G.day,res:{}}; try{ for(const tid of [U,G.teams.find(t=>t.id!==U).id]){ const e=tryEst(p,tid); ok(e.pot<=Math.max(e.cur,cap)+1e-9&&Math.abs(e.pot-ctr)<=3*e.sd+1,age+'세 트라이아웃 추정이 중심 밖('+tid+'): '+e.pot.toFixed(1)+' / 중심 '+ctr); if(tid===U){ const T1=potTierP(tryRep(p,e),p); ok(T1&&T1.st<=potStarN(cap+1),age+'세 트라이아웃 별이 너무 높음: '+(T1&&T1.st)); ok(T1.st<5,'트라이아웃 목록이 별 다섯'); } } } finally{ G.tryout=T0; }
+    ok(potAI(p)<=ovr(p)+4+1e-9,age+'세 AI 잠재력 가치가 상한 밖: '+potAI(p)); }
+  p.age=24; ok(potCtr(p,0)===72&&potAI(p)===72,'젊은 선수 중심은 잠재력 그대로여야 함');
+  ok(__rngCalls()===r0,'추정 읽기가 주 난수를 씀'); });
 T('[QC 12-14 스폰서] 남은 마지막 파트너 계약이 끝나면 전체 자리와 다른 제안이 다시 보인다 [스폰서화면검수]',()=>{
   sp881Fresh(); G.sponV2=G.year;
   const S=G.spon, ui=sp881Ui({sponG:'part'});
