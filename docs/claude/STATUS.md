@@ -12,6 +12,10 @@
 - [Roster studio](roster-studio-1214.md) · [Guide](roster-guide-1211.md).
 - [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
 
+## ext-cut-1215-ready
+
+- 14_salary extHeld/extVolOk/extDoneNow: offseason pay-cut extension blocked for players under contract (vet 36+/34+ decline: rare, 2y+, max 20%), 1 ext/season (p.extY), cut -> mor/grv. Test 연장삭감1215. same-output baseline file stale (PASS vs main engine).
+
 ## living-world-s2-1214-ready
 
 - [Stage 2](LIVING-WORLD-PLAN.md): hashed home schools (91g), ex-manager/64+ coach second careers, alum-coach floor. OB alma heads still ~0: free OBs at vacancies 0-6.
