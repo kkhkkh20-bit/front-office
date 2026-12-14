@@ -29815,6 +29815,25 @@ T('[로스터 경력 12-15] AI 경력만 보충할 때 국내 선수만 고르�
   ok(JSON.stringify(q.sheets.기록)===JSON.stringify(b.기록)&&JSON.stringify(b)===before,'기록과 원본 유지');
   ok(!rsAiFields('status').includes(f)&&rsAiFields('merge').includes(f)&&__rngCalls()===calls,'등록·병역만 수정할 때는 경력 보호');
 });
+T('[카페 12-15 폰세형 그립다] 시장 확인 3/3에서 우리 제안이 가장 좋았던 우리 FA는 결정이 계속 미뤄져도 다음 날 결론이 나고 대화에 남는다 [FA협상검수]',()=>{
+  const {p,mk,n,Z}=FA1215(false);ok(faOfferLive(p.id)&&!faDecisionBlock(),'준비: 걸린 협상(살아 있는 제안, 막힘 없음)');
+  let d=G.day;for(let k=0;k<3&&p.team==null;k++){d=G.day+1;G.day=d;Z.lr[p.id]={d,tid:0,a:1,y:1,o:1}; /* a club (re)opens every day: the old roll stays at 0 (faRzPr) */
+    ok(faRzPr(p,d,1)===0,'준비: 일반 결정 확률 0');faDay(d);}
+  ok(p.team!=null,'결정일이 지났는데 계속 미계약');
+  ok(n.log.some(l=>String(l.t||'').startsWith('결론:')&&l.t.includes(p.team===G.user?'단장님 제안':tname(p.team))),'대화에 결론이 없음 '+JSON.stringify(n.log.slice(-3)));
+  ok(mk.fin===KD(11,18),'결정 기준일이 최종 답변일이 아님 '+mk.fin);});
+T('[카페 12-15 폰세형 그립다] 시장 확인 뒤 계약할 수 없는 우리 제안은 거절 사유와 지금 요구를 대화·메일로 한 번 알린다 [FA협상검수]',()=>{
+  const {p,mk,n}=FA1215(true);
+  for(let i=1;i<=2;i++){const d=G.day+1;G.day=d;faDay(d);}
+  const L=n.log.filter(l=>String(l.t||'').startsWith('결론:'));
+  if(p.team==null){ok(L.length===1&&L[0].t.includes('거절')&&L[0].t.includes('지금 요구는'),'거절 결론이 없거나 중복: '+JSON.stringify(L));ok(G.mail.some(m=>JSON.stringify(m).includes('시장 확인 뒤 결론')),'결론 메일 없음');}
+  else ok(L.length>=1,'계약했는데 결론 로그 없음');});
+T('[카페 12-15 폰세형 그립다] 최종 답변 뒤 계약이 안 되면 그 자리에서 사유를 알리고, 주간 요구액 변화도 대화에 사유와 함께 남는다 [FA협상검수]',()=>{
+  const {p,mk,n}=FA1215(true);mk.final.state='keep';delete mk.final.answered;const d=G.day;const c0=__rngCalls();ok(faFinalSettle(p,d),'준비: 최종 처리');ok(__rngCalls()===c0,'메인 난수 호출 수 변경');
+  ok(mk.final.state==='failed'&&n.log.some(l=>String(l.t||'').startsWith('결론:')&&l.t.includes('거절')),'최종 답변 실패 사유 없음');
+  const S=faAskSnap();ok(S[p.id],'준비: 협상 중 선수 스냅샷');const a=p.ask.annual;p.ask.annual=a+50;faAskNote(S);
+  ok(n.log.some(l=>String(l.t||'').startsWith('요구 변경:')&&l.t.includes(money(a))&&l.t.includes(money(a+50))),'요구 변경 안내 없음');
+  const k=n.log.length;faAskNote(faAskSnap());ok(n.log.length===k,'변화 없는 주에 안내');});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
