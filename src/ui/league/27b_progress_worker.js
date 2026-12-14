@@ -1,6 +1,33 @@
 /* Fast, multi-day calendar runs use the same engine and step iterator as the
    regular calendar. Only a complete checkpoint may replace the page's state.
    Neither storage nor the DOM is available to the simulation worker. */
+// A failure inside the engine can leave a replay tape even when the day
+// returns normally. Clone it in the SAME message as G so market and series
+// references still alias their owners. A function cannot be cloned, so the
+// page reattaches its corresponding random source.
+function advWorkerRetries(){
+  const copy=book=>{
+    const rows=book.get(G);
+    if(!rows)return null;
+    const pending=[];
+    for(const [key,r] of rows)if(r.source===FO_RNG)pending.push([key,{...r,source:null}]);
+    return pending;
+  };
+  const s=SETTLEMENT_RETRY.get(G);
+  return {post:copy(POST_RETRY),fa:copy(FA_SIGN_RETRY),
+    settlement:s&&s.source===FO_RNG?{...s,source:null}:null};
+}
+function advApplyRetries(retries){
+  const apply=(book,rows)=>{
+    if(!rows?.length){ book.delete(G); return; }
+    for(const [,row] of rows)row.source=FO_RNG;
+    book.set(G,new Map(rows));
+  };
+  apply(POST_RETRY,retries.post);
+  apply(FA_SIGN_RETRY,retries.fa);
+  if(retries.settlement)SETTLEMENT_RETRY.set(G,{...retries.settlement,source:FO_RNG});
+  else SETTLEMENT_RETRY.delete(G);
+}
 function advWorkerRuntime(){
   let it,tick,last,interval,finished=false;
   const events=[];
@@ -8,7 +35,7 @@ function advWorkerRuntime(){
   function sendState(done,paused){
     const achievements=_achTxn.save?{memory:achMeta(),title:_achTxn.title}:null;
     _achTxn={save:false,title:false};
-    postMessage({state:G,done,paused,achievements,events:events.splice(0),cursor:FrontOfficeCore.seededCursor(FO_RNG),
+    postMessage({state:G,done,paused,achievements,retries:advWorkerRetries(),events:events.splice(0),cursor:FrontOfficeCore.seededCursor(FO_RNG),
       names:_nmSet,nameDay:_nmDay,spoil:SPOIL_SNAP});
     last=performance.now();
   }
@@ -53,6 +80,12 @@ function advWorkerRuntime(){
       interval=d.interval;
       it=advPlanSteps(d.plan);
       last=performance.now();
+      // The first pending save already has a deadline on the page. Budget
+      // for returning a clone based on the time it took to receive one.
+      if(d.first!=null){
+        const now=Date.now();
+        last-=Math.min(interval*.6,Math.max(0,now-d.first)+Math.max(0,now-d.sent));
+      }
       step();
     }catch(e){ fail(e); }
   };
@@ -63,7 +96,7 @@ function advWorkerRuntime(){
 // face assignments. Share their implementations without shipping the UI,
 // analytics or the image bundles to the worker.
 function advWorkerSource(engine){
-  const functions=[advWorkerRuntime,advPlanSteps,advToSteps,advDayView,saveDayHooks,
+  const functions=[advWorkerRuntime,advWorkerRetries,advPlanSteps,advToSteps,advDayView,saveDayHooks,
     f6Gone,guideY,guidePhase,guideOn,guideMailTick,guideMailList,
     draftFan,fbStreakCool,gameChar,gmTrend,streakOf,fanThreads];
   const helpers=Object.entries({tlOf,sn,wpsPos,guideAuto,guideEasy})
@@ -97,7 +130,7 @@ function advWorkerFailed(R,error){
 function advWorkerApply(R,d){
   const g=d.state;
   if(!g||!Number.isInteger(g.day)||g.day<R.day||g.wid!==G.wid||!g.players||!Array.isArray(g.teams)
-    ||!g.sea||!g.cal||R.source&&!Number.isInteger(d.cursor))throw Error('calendar state');
+    ||!g.sea||!g.cal||!d.retries||R.source&&!Number.isInteger(d.cursor))throw Error('calendar state');
   // Keep G itself so the slot, UI, queued autosave and current run keep
   // their identity. A single structured clone retains aliases and holes.
   const props=Object.getOwnPropertyDescriptors(d.state);
@@ -109,9 +142,17 @@ function advWorkerApply(R,d){
   _nmDay=d.nameDay;
   SPOIL_SNAP=d.spoil;
   if(R.source)FrontOfficeCore.resumeSeeded(R.source,d.cursor);
+  advApplyRetries(d.retries);
   R.cursor=d.cursor;
   R.day=G.day;
   R.accepted=true;
+  // A suspended iterator has not written its range summary yet. Keep the
+  // durable checkpoint self-contained even if the worker later goes away.
+  if(!d.done){
+    const r=G.sea.rec[G.user], same=G.sea.y===R.record.year;
+    G.lastAdv={days:G.day-R.from,from:R.from,to:G.day,
+      w:r.w-(same?R.record.w:0),l:r.l-(same?R.record.l:0)};
+  }
   if(d.achievements){
     _achMem=d.achievements.memory;
     achMetaSave(d.achievements.title);
@@ -130,8 +171,10 @@ function advWorkerReceive(R,d){
       if(R.stopping)return advRunEnd(R,true);
       R.source=FO_RNG;
       R.cursor=FrontOfficeCore.seededCursor(FO_RNG);
+      const {w,l}=G.sea.rec[G.user];
+      R.record={w,l,year:G.sea.y};
       R.worker.postMessage({game:G,plan:R.plan,ach:achMeta(),cursor:R.cursor,interval:SV_MAX,
-        demo:DEMO,names:_nmSet,nameDay:_nmDay,spoil:SPOIL_SNAP});
+        demo:DEMO,names:_nmSet,nameDay:_nmDay,spoil:SPOIL_SNAP,first:_svT?.first,sent:Date.now()});
       R.started=true;
       return;
     }

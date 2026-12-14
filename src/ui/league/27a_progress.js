@@ -5,7 +5,7 @@ const ADV_SPEED=['기본','빠른 진행','화면 우선'];
 const ADV_SPEED_HINT=[
   '하루씩 일정을 보여 줍니다. 진행 속도를 바꿔도 멈춤 조건은 그대로 적용합니다.',
   '날짜 사이의 대기 시간을 줄이고 경기 결과를 간단히 보여 줍니다.',
-  '7일 이상은 별도로 계산해 화면 멈춤을 줄입니다. 저장 파일이 크면 더 오래 걸릴 수 있습니다.'
+  '지원 기기에서는 7일 이상 진행할 때 경기를 따로 계산합니다. 저장 파일이 크면 더 오래 걸릴 수 있습니다.'
 ];
 let advSpeedPref;
 function advSpeed(){
@@ -53,7 +53,10 @@ function advFastPaint(R){
     el=document.createElement('section');
     el.id='adv-progress';
     el.setAttribute('aria-label','빠른 진행');
-    el.innerHTML='<div class="ap-top"><div><b>빠른 진행 중</b><span role="status" aria-live="polite"></span></div><button class="btn" data-a="advStop">진행 멈추기</button></div><div class="ap-main"><div class="ap-fast"><div class="ap-run"><span></span><progress aria-label="날짜 진행률" hidden></progress></div><div class="ap-results"></div><p class="ap-note">진행 멈추기 또는 Space·Esc를 누르면 계산 중인 하루를 마치고 멈춥니다.</p></div></div>';
+    el.innerHTML='<div class="ap-top"><div><b>빠른 진행 중</b><span role="status" aria-live="polite"></span></div><button class="btn" data-a="advStop">진행 멈추기</button></div><div class="ap-main"><div class="ap-fast"><div class="ap-run"><span></span><progress aria-label="날짜 진행률" hidden></progress></div><div class="ap-results"></div><p class="ap-note"></p></div></div>';
+    el.querySelector('.ap-note').textContent=innerWidth<700
+      ?'진행 멈추기를 누르면 계산 중인 하루를 마치고 멈춥니다.'
+      :'진행 멈추기를 누르거나 Space 또는 Esc를 누르면 계산 중인 하루를 마치고 멈춥니다.';
     document.body.appendChild(el);
   }
   const h=document.querySelector('#app .fmtop,#app .top,#app .dtop');
@@ -72,10 +75,14 @@ function advFastPaint(R){
     meter.hidden=false;
   }
   el.querySelector('.ap-run span').textContent=(target>R.from?dmd(target)+'까지 · ':'')+(day-R.from)+'일 진행';
-  const date=document.querySelector('.fmtop .fm-date b,.top .tbar .club>div>span b');
+  const date=document.querySelector('.fmtop .fm-date,.top .tbar .club>div>span');
   if(date){
     const o=dobj(day);
-    date.textContent=fmOn()?WD[o.w]+' '+dmd(day):o.m+'/'+o.d+' '+WD[o.w];
+    if(fmOn()){
+      const b=date.querySelector('b');
+      if(b)b.textContent=WD[o.w]+' '+dmd(day);
+      date.querySelector('.fm-dres')?.remove();
+    }else date.textContent=dsh(day)+' '+WD[o.w];
   }
   if(view.rows.length&&day>R.from&&day!==R.lastResult){
     R.lastResult=day;
@@ -90,7 +97,8 @@ function advFastPaint(R){
   el.classList.toggle('has-stand',!!stand);
   el.querySelector('.ap-stand')?.remove();
   if(stand)el.querySelector('.ap-main').insertAdjacentHTML('beforeend',stand);
-  for(const node of document.querySelectorAll('.goset [data-a=advStop] .cl i'))node.textContent=dmd(day)+' · '+status;
+  const label=innerWidth<700?dsh(day)+' · '+(day-R.from)+'일':dmd(day)+' · '+status;
+  for(const node of document.querySelectorAll('.goset [data-a=advStop] .cl i'))node.textContent=label;
 }
 
 function advPlanSteps(plan,sliced=false){
@@ -116,6 +124,16 @@ function advRelease(R){
 function advAbandon(R){
   advRelease(R);
   R.resolve(null);
+}
+// A replacement game must never inherit a busy toolbar or inert controls.
+// Release the old run before rendering the replacement, even if its worker
+// has not responded to the first message yet.
+function advKeepDisplay(){
+  const R=UI.advRun;
+  if(!R?.mounted)return false;
+  if(R.game===G&&R.slot===curSlot()&&!UI.title)return true;
+  advAbandon(R);
+  return false;
 }
 function advRunEnd(R,paused=false,error=null){
   if(UI.advRun!==R)return;

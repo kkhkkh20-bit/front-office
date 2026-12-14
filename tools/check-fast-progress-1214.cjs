@@ -61,14 +61,23 @@ async function check(browser,url,width){
       window.Worker=action==='blocked'?class { constructor(){ throw Error('worker blocked'); } }:NativeWorker;
       advWorkerReceive=(r,d)=>{
         _check.active=true;
+        if(d.ready&&action==='checkpoint'){
+          // Force the first checkpoint after day one without a 12s delay.
+          const post=r.worker.postMessage.bind(r.worker);
+          r.worker.postMessage=msg=>post(msg.game?{...msg,interval:1}:msg);
+        }
         if(d.error)_check.error=d.error;
         receive(r,d);
         if(d.view&&++_check.views===1&&action==='pause')A.advStop();
+        if(d.state&&!d.done&&action==='checkpoint'&&!_check.checkpoint){
+          _check.checkpoint={day:G.day,summary:G.lastAdv};
+          document.dispatchEvent(new KeyboardEvent('keydown',{ctrlKey:true,key:'s',bubbles:true,cancelable:true}));
+        }
       };
       advNextTask=r=>{
         if(r.partial){
           _check.partial=true;
-          if(action==='hold'){ window._held=r; return; }
+          if(action==='hold'||action==='late'&&r.before>=r.from+3){ window._held=r; return; }
         }
         next(r);
       };
@@ -158,11 +167,24 @@ async function check(browser,url,width){
   const partial=await page.evaluate(async()=>{
     if(!_held.stopping)throw Error('stop was ignored');
     advRunPulse(_held,true);
+    await _result;
+    const t=Date.now();
+    while(_svT||_svBusy||_svAuto){
+      if(Date.now()-t>20000)throw Error('deferred autosave did not finish');
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
     const result=await _end();
     await sbSettle(1);
     return {...result,packed:unpack(sbGet(1))?.day};
   });
   same(partial,one);
+  assert.equal(partial.packed,partial.day,'deferred save did not commit the completed day');
+  await page.evaluate(()=>{ _reset(1,'late'); window._held=null; _start(); });
+  await page.waitForFunction(()=>_held&&document.querySelectorAll('#adv-progress .ap-game').length);
+  await inspect('results');
+  const late=await page.evaluate(async()=>{ A.advStop(); advRunPulse(_held,true); return _end(); });
+  clean(late);
+  same(late,await stopped(late.summary.days));
   if(!mobile){
     const fallback=await play(2,'blocked');
     assert.ok(!fallback.active&&fallback.partial);
@@ -181,12 +203,83 @@ async function check(browser,url,width){
     });
     same(manual,one);
     assert.deepEqual([manual.err,manual.packed],['',manual.day]);
+    const checkpoint=await page.evaluate(async()=>{
+      _reset(2,'checkpoint'); _start();
+      const result=await _end();
+      await sbSettle(1);
+      return {...result,packed:unpack(sbGet(1))?.day,err:SAVE_ERR};
+    });
+    assert.deepEqual([checkpoint.err,checkpoint.packed],['',checkpoint.day]);
+    assert.equal(checkpoint.checkpoint.day,one.day);
+    assert.deepEqual(checkpoint.checkpoint.summary,one.summary);
+    assert.ok(checkpoint.active&&checkpoint.summary.days<7);
+    same(checkpoint,await stopped(checkpoint.summary.days));
+    const watch=await page.evaluate(async()=>{
+      const original=A.awaitGo;
+      try{
+        _reset(2);
+        const next=G.day+1;
+        if(!ourGameOn(next))throw Error('test opening fixture missing');
+        G.watchPlanned={day:next};
+        let called=0;
+        A.awaitGo=()=>{ called++; };
+        _start();
+        await _result;
+        svCancel();
+        return [_check.active,called,G.matchAwait?.day===next,G.watchPlanned?.day===next,G.day===_check.from,G.lastAdv?.days];
+      }finally{ A.awaitGo=original; }
+    });
+    assert.deepEqual(watch,[true,1,true,true,true,0]);
+    // A recoverable transaction failure is normally caught by the day
+    // loop. The next try must replay its draw even on the other thread.
+    const replay=await page.evaluate(async()=>{
+      const build=advWorkerSource;
+      function probe(){
+        const hooks=saveDayHooks;
+        saveDayHooks=()=>{
+          hooks();
+          if(POST_RETRY.has(G))return;
+          try{ postAtomic('test',()=>{ R(); throw Error('injected'); },null,()=>{}); }catch(e){}
+          // Shared references must be cloned in the same message as G.
+          FA_SIGN_RETRY.set(G,new Map([[1,{source:FO_RNG,market:G.sea,values:[]}]]));
+          SETTLEMENT_RETRY.set(G,{source:FO_RNG,ps:G.cal,values:[]});
+        };
+      }
+      try{
+        _reset(2,'pause');
+        advWorkerSource=engine=>build(engine)+'\n;('+probe.toString()+')();';
+        _start();
+        await _result;
+        svCancel();
+        const retry=POST_RETRY.get(G)?.get('test');
+        const fa=FA_SIGN_RETRY.get(G)?.get(1), settlement=SETTLEMENT_RETRY.get(G);
+        const before=FrontOfficeCore.seededCursor(FO_RNG);
+        const value=postAtomic('test',()=>R(),null,()=>{});
+        const ok=_check.active&&retry?.values[0]===value&&before===FrontOfficeCore.seededCursor(FO_RNG)&&
+          !POST_RETRY.has(G)&&fa?.market===G.sea&&settlement?.ps===G.cal&&fa.source===FO_RNG&&settlement.source===FO_RNG;
+        advApplyRetries({post:null,fa:null,settlement:null});
+        return ok&&!SETTLEMENT_RETRY.has(G)&&!FA_SIGN_RETRY.has(G);
+      }finally{ advWorkerSource=build; }
+    });
+    assert.ok(replay,'worker retry did not preserve the source or its aliases');
+    const immediate=await page.evaluate(async()=>{
+      _reset(2);
+      const summary=G.lastAdv={from:G.day-2,to:G.day,days:2,w:0,l:0};
+      _start(); A.advStop();
+      await _result;
+      return G.lastAdv===summary&&G.day===_check.from&&!UI.advRun&&!document.getElementById('adv-progress');
+    });
+    assert.ok(immediate,'stop during startup failed');
     const stale=await page.evaluate(async()=>{
       _reset(2); _start();
+      const old=UI.advRun;
       const fresh=G={...G,wid:'replacement'};
       fresh.day++;
+      render();
+      advWorkerReceive(old,{state:old.game,events:[],done:true});
       await _result;
-      return G===fresh&&!UI.advRun&&G.wid==='replacement'&&G.day===_check.from+1;
+      return G===fresh&&!UI.advRun&&G.wid==='replacement'&&G.day===_check.from+1&&
+        !document.querySelector('#adv-progress,.goset [data-a=advStop],#app main.content[inert]');
     });
     assert.ok(stale,'a stale response overwrote another game');
   }

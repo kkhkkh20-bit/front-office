@@ -4,7 +4,9 @@
    prefix and packing mode too. Never treat a hash or an object as proof. */
 function saveWorkerRuntime(){
   const enc=new TextEncoder(), jobs=new Map(), photos=new Map(), pieces=new Map();
-  const budget=56*1024*1024;
+  // Keep less text on lower-memory devices and when the hint is absent.
+  const ram=self.navigator?.deviceMemory;
+  const budget=(ram>=8?56:ram<=4?16:32)*1024*1024;
   let idle, used=0;
   function clear(){ pieces.clear(); used=0; }
   function piece(job,t,img){
