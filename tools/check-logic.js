@@ -28490,6 +28490,28 @@ T('[공별 검증 12-14] 백분위 · 같은 날 중계 보관 없이 경기를 
   ok(after.length===prior.length+1&&after===pctPool(false,y),'비교 집단 갱신 후 같은 화면에서 재사용');
 });
 
+T('[공별 검증 12-14 타구방향] 좌우 타석의 홈런과 담장 타구는 두 외야수 사이를 포함해 모든 페어 각도를 덮는다',()=>{
+  fresh();
+  const before=__rngCalls(),rng=__rngState();
+  for(const side of ['L','R']){
+    const directions=new Set(),homer=new Set(),wall=new Set();
+    for(const pos of ['LF','CF','RF']){
+      const L={pos,side,t:'FB'};
+      for(let i=0;i<1024;i++){
+        const u=(i+.5)/1024, a=bpZoneA(pos,side,u);
+        const mirror=bpZoneA(({LF:'RF',RF:'LF',CF:'CF'})[pos],side==='L'?'R':'L',u);
+        ok(a===-mirror&&Math.abs(a)<=44,'좌우 대칭 '+side+'/'+pos+'/'+i);
+        directions.add(Math.round(a));
+        const seed=rngHash('gap-check',i,pos,side), hr=bpHRBall(L,null,seed), wb=bpWallBall(L,null,seed);
+        ok(hr.a===wb.a&&hr.pos===wb.pos&&hr.pos===bpOFAt(hr.a),'타구와 처리 야수');
+        homer.add(Math.round(hr.a));wall.add(Math.round(wb.a));
+      }
+    }
+    for(let a=-44;a<=44;a++)ok(directions.has(a)&&homer.has(a)&&wall.has(a),side+' 누락 '+a+'도');
+  }
+  ok(before===__rngCalls()&&rng===__rngState(),'방향이 주 난수를 소비함');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

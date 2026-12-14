@@ -134,7 +134,14 @@ const _bpSpC={}; function bpSpray(t,u){ let C=_bpSpC[t]; if(!C){ const w=SPRAY_W
   u=clamp(u,0,1); let i=0; while(i<C.length-2&&u>C[i+1])i++; const f=(u-C[i])/Math.max(1e-9,C[i+1]-C[i]); return clamp(-45+(i+clamp(f,0,1))*5,-44,44); } /* inverse CDF, linear inside a bin */
 function bpPhi(z){ const t=1/(1+.2316419*Math.abs(z)), d=.3989423*Math.exp(-z*z/2), p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z>0?1-p:p; } /* standard normal CDF */
 /* home-run / wall-ball direction (12-06): the zone (pull/mid/oppo) comes from the main-stream pick; inside it the angle leans to the pull side so HRs split ~65/25/10 (real: mostly pulled). The fielder follows the angle */
-function bpZoneA(pos,side,u){ const z=pos==='CF'?'mid':(pos==='LF')===(side==='R')?'pull':'oppo', r=z==='pull'?[16,44]:z==='mid'?[-10,26]:[-44,-12], s=r[0]+u*(r[1]-r[0]); return side==='R'?-s:s; }
+function bpZoneA(pos,side,u){
+  // Opposite and middle must meet. Ending the former at -12 made -11
+  // unreachable for both homers and wall balls on either batting side.
+  const seam=-10, z=pos==='CF'?'mid':(pos==='LF')===(side==='R')?'pull':'oppo';
+  const r=z==='pull'?[16,44]:z==='mid'?[seam,26]:[-44,seam];
+  const s=r[0]+u*(r[1]-r[0]);
+  return side==='R'?-s:s;
+}
 const bpOFAt=a=>Math.abs(a)<16?'CF':a<0?'LF':'RF';
 const bpType=la=>la<10?'GB':la<25?'LD':la<50?'FB':'PU';
 /* the whole play for one ball in play. Returns '1B'|'2B'|'3B'|'OUT' and fills LBIP (t,pos,side,fid,a,d,k,ph) */
