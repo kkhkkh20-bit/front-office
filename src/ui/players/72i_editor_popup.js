@@ -14,6 +14,7 @@ function edrMenuItems(){ const t=edrLockTarget(), v=t.v, L=[];
   else if(v==='staff')L.push(['main','스태프 편집','감독·코치·스카우트 능력·나이·연봉·계약']);
   if(v!=='team')L.push([`team:${shownT}`,`${tnick(shownT)} 구단 편집`,'자금·예산·빚·스폰서·모기업·시설·인기·영구결번']);
   L.push(['home','선수단 한꺼번에 고치기','표 · 엑셀 · 패치 파일']);
+  if(G.rosterSet)L.push(['rs','새 게임용 로스터 저장','현재 명단과 에디터 수정 사항을 함께 저장']);
   L.push(['log','편집 기록','이 저장에서 고친 내용']);
   return L; }
 function edrMenuHtml(){ const ack=!!(G.cfg&&G.cfg.edrAck);
@@ -62,8 +63,24 @@ const ppStyOn=p=>{ const fixed=p.isP?[]:playStyleFixed(p); return (Array.isArray
 function ppStyHtml(P,p){ const fixed=p.isP?[]:playStyleFixed(p);
   return `<div class="pp-g">특성을 누르면 바로 적용하고, 다시 누르면 뺍니다. 고정 특성은 숨은 타격 성향으로 정해져 바꿀 수 없습니다. 되돌리기로 되돌릴 수 있습니다.</div>${styPickHtml({on:ppStyOn(p),fixed,isP:p.isP,act:'ppSty'})}`; }
 /* 구종 tab: draft {velo,fbU,list:[{k,g,u}]} in display grades; applied with edrArsenal on 확인 */
-function ppArsDraft(P,p){ if(!P.ars){ const a=edrArsenalOf(p); P.ars={velo:a.velo,fbU:a.fbU,list:a.list.map(x=>({k:x.k,g:dv(Math.round((p.r.stf+x.q)*10)/10),u:x.u}))}; } return P.ars; }
-function ppArsReal(P,p){ const A=P.ars; return {velo:A.velo,fbU:A.fbU,list:A.list.map(x=>({k:x.k,q:Math.round((edtUnDv(x.g)-p.r.stf)*10)/10,u:x.u}))}; }
+/* UI grades are rounded on both display scales. A usage-only change must
+   keep the pitch's unrounded offset. Validate against the pending stuff too. */
+function ppArsCell(p,k,q,u){
+  const shown=dv(edrR1(p.r.stf+q));
+  return {k,g:shown,shown,q,u};
+}
+function ppArsDraft(P,p){
+  if(!P.ars){
+    const a=edrArsenalOf(p);
+    P.ars={velo:a.velo,fbU:a.fbU,list:a.list.map(x=>ppArsCell(p,x.k,p.ars?.find(z=>z.k===x.k)?.q??x.q,x.u))};
+  }
+  return P.ars;
+}
+function ppArsReal(P,p){
+  const A=P.ars, pending=P.pend?.[p.id]?.['r.stf'];
+  const stf=pending==null?p.r.stf:edrR1(edtUnDv(pending));
+  return {velo:A.velo,fbU:A.fbU,list:A.list.map(x=>({k:x.k,q:+x.g===x.shown?x.q:edrR1(edtUnDv(x.g)-stf),u:x.u}))};
+}
 function ppArsHtml(P,p){ if(!p.isP)return '<div class="pp-g">타자는 구종이 없습니다.</div>'; const A=ppArsDraft(P,p), err=P.arsChg?edrArsenalErr(p,ppArsReal(P,p)):'', tot=(+A.fbU||0)+A.list.reduce((a,x)=>a+(+x.u||0),0);
   const H={velo:'직구 평균 구속. 빠를수록 직구가 좋아지고 다른 구종 구속도 같이 오릅니다.',g:'구종 완성도. 높을수록 헛스윙이 늘고 많이 던집니다.',u:'던지는 비율. 확인하면 합이 100이 되도록 맞춥니다. 볼카운트에 따라 조금씩 달라집니다.'};
   const row=(i,x)=>`<div class="pp-row pp-ars" data-hint="${esc(H.g)}"><span>${esc(x.k)}${i<2?'':''}</span><span class="pp-arsv"><input type="number" class="edt-c num" min="${dv(Math.max(20,p.r.stf-EDR_ARS_Q))}" max="${dv(Math.min(80,p.r.stf+EDR_ARS_Q))}" data-ars="${i}|g" value="${esc(x.g)}" aria-label="${esc(x.k)} 완성도"><input type="number" class="edt-c num" min="0" max="100" data-ars="${i}|u" value="${esc(x.u)}" aria-label="${esc(x.k)} 비율"><button class="btn small" data-a="ppArsUp" data-v="${i}" aria-label="${esc(x.k)} 위로"${i?'':' disabled'}>↑</button><button class="btn small" data-a="ppArsDel" data-v="${i}" aria-label="${esc(x.k)} 빼기">빼기</button></span></div>`;
@@ -127,7 +144,7 @@ Object.assign(A,{
   ppClose(){ ppClose(); },
   ppTab(v){ const P=UI.edrPP; if(!P||!PP_TABS.some(([k])=>k===v))return; P.tab=v; P.hint=''; ppDraw(); const t=document.querySelector('#edr-pp .pp-tabs .on'); if(t)try{ t.scrollIntoView({block:'nearest',inline:'center'}); }catch(e){} },
   ppArsAdd(){ const P=UI.edrPP; if(!P)return; const p=G.players[P.id], A=ppArsDraft(P,p), sel=document.querySelector('#edr-pp [data-ars="add"]'); const k=sel&&sel.value; if(!k||A.list.some(x=>x.k===k)||A.list.length>=EDR_ARS_MAX)return;
-    A.list.push({k,g:dv(Math.round(p.r.stf)),u:Math.round(100/(A.list.length+2))}); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
+    A.list.push(ppArsCell(p,k,0,Math.round(100/(A.list.length+2)))); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
   ppArsDel(i){ const P=UI.edrPP; if(!P||!P.ars)return; P.ars.list.splice(+i,1); P.arsChg=true; ppDraw(); },
   ppArsUp(i){ const P=UI.edrPP; if(!P||!P.ars||!(+i>0))return; const L=P.ars.list, x=L.splice(+i,1)[0]; L.splice(+i-1,0,x); P.arsChg=true; ppDraw(); },
   ppPx(v){ const P=UI.edrPP; if(!P)return; const [k,n]=String(v).split('|'), p=G.players[P.id]; if(!p||!k.startsWith('px.'))return; edtSet(P.pend,p.id,k,String(+n)); delete P.cell[p.id+'|'+k]; P.hint=edtHint(k); ppDraw(); },

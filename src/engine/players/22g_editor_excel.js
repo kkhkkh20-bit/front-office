@@ -92,7 +92,9 @@ const EXL_STAT_KEYS={ph:'h',phr:'hr',pr:'r'};
 const exlStatKey=k=>EXL_STAT_KEYS[k]||k;
 /* cafe 12-12: career WAR as a pre-start legacy figure (h.impWar on import rows). Shown in career totals (careerOf(p,true)) only, never in season stats, awards, salary or HOF. 1군 only, optional. */
 const EXL_STAT_WAR=[['war','WAR','1군만. 소수 첫째 자리까지, 음수 가능. 비우면 WAR 없이 기록만 넣습니다. 시작 전 통산 WAR로만 보이며 연봉·시상·명예의 전당 심사에는 쓰지 않습니다.']];
-const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P,...EXL_STAT_WAR];
+// Keep the last column in the same position as the original roster template.
+const EXL_STAT_CS=['cs','도루실패','타자의 도루실패 수입니다. 비우면 0입니다.'];
+const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P,...EXL_STAT_WAR,EXL_STAT_CS];
 const EXL_STAFF=['이름','구단','보직'];
 const exlHead=cols=>cols.map(c=>c[1]);
 const exlText=v=>String(v??'').trim();
@@ -166,7 +168,8 @@ function exlAutoPhotos(sheets,names){
   const pics=(names||[]).filter(exlPicFile);
   if(!sheets||!pics.length)return {sheets,rep};
   const out={...sheets}, clubs=exlClubKeys(sheets), named=new Set();
-  const cells=[];
+  const logo=exlText(rsLeagueLogo(sheets)?.[1]);
+  const cells=logo?[{v:logo}]:[];
   for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진']]){ const R=sheets[sheet]; if(!Array.isArray(R)||!R.length)continue; const i=R[0].map(exlText).indexOf(label); if(i<0)continue; for(const r of R.slice(1)){ const v=exlText(r?.[i]); if(v&&!EXL_IMAGE_OFF.includes(v))cells.push({v}); } }
   for(const p of exlImagePick(cells,pics).pick.values())named.add(p);
   const free=pics.filter(n=>!named.has(n)), logoF=[], staffF=[], playerF=[];
@@ -219,6 +222,8 @@ const tfullDef=tid=>{ try{ return typeof G!=='undefined'&&G&&G.teams&&G.teams[ti
 function exlImageRename(book,ren){
   if(!book)return book;
   const out={...book};
+  const logo=rsLeagueLogo(book);
+  if(logo&&ren.league&&exlText(logo[1]))out[RS_SHEET]=book[RS_SHEET].map(r=>r===logo?[r[0],ren.league]:r);
   for(const [sheet,label] of [['선수','사진'],['구단','로고'],['스태프','사진']]){
     const rows=book[sheet]; if(!Array.isArray(rows)||!rows.length)continue;
     const i=rows[0].map(exlText).indexOf(label); if(i<0)continue;
@@ -234,11 +239,12 @@ function exlImageSrc(key,g=G){
 function exlImageName(key,g=G){
   const src=exlImageSrc(key,g), ext=/^data:image\/(png|webp|jpeg|gif)/.exec(src)?.[1];
   if(!ext)return '';
-  return (key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('staff:')?'staff-'+key.slice(6):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
+  return (key==='league'?'league':key.startsWith('club:')?'club-'+key.slice(5):key.startsWith('staff:')?'staff-'+key.slice(6):'p'+key.slice(2))+'.'+(ext==='jpeg'?'jpg':ext);
 }
 /* every image a workbook names, by its file path inside an image zip */
 function exlImageFiles(g=G){
   const out={};
+  const league=exlImageName('league',g); if(league)out['logos/'+league]=patchImage('league',g);
   for(const t of g.teams){ const n=exlImageName('club:'+t.id,g); if(n)out['logos/'+n]=exlImageSrc('club:'+t.id,g); }
   for(const p of Object.values(g.players)){ const n=exlImageName('p:'+p.id,g); if(n)out['photos/'+n]=exlImageSrc('p:'+p.id,g); }
   for(const k of Object.keys(g.patchImageOwners||{}))if(k.startsWith('staff:')){ const n=exlImageName(k,g); if(n)out['photos/'+n]=exlImageSrc(k,g); }
@@ -253,14 +259,14 @@ function exlImagePut(key,cell,images){
   if(err)return err;
   if(key.startsWith('club:')){ const t=G.teams[+key.slice(5)]; if(t?.logo?.img){delete t.logo.img; delete t.logo.imgSmall;} }
   else if(G.cimg){ delete G.cimg[key]; if(G.cimgO)delete G.cimgO[key]; }
-  edrCommit('cosm',(key.startsWith('club:')?tfull(+key.slice(5))+' 로고':(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
+  edrCommit('cosm',(key==='league'?'리그 로고':key.startsWith('staff:')?'스태프 사진':key.startsWith('club:')?tfull(+key.slice(5))+' 로고':(G.players[+key.slice(2)]?.name||'')+' 사진')+(off?' 되돌림':' 변경'),false);
   return '';
 }
 const exlTeamName=id=>id==null?'소속 없음':tfull(id);
 const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
-  return {id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',
+  return {...exlDetailCells(p),id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',
     birth:exlBirth(p),photo:exlImageName('p:'+p.id),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',nat:p.foreign?p.nat||'':'',school:p.foreign?'':p.school||'',edu:p.foreign||p.prospect?'':p.college?'대졸':'고졸',pot:p.pot,twpot:p.tw?.pot,
     sal:signed?p.sal:'',yrs:signed&&!foreign?(p.yrs??0):'',multi:signed&&!foreign?(p.faC?'Y':'N'):'',
     svc:foreign?'':p.svc??0,rsy:signed&&foreign?p.rsy??0:'',fEnd:signed&&foreign?edrFEnd(p):'',
@@ -300,7 +306,8 @@ function exlWorkbook(template=false,playersOnly=false){
       {...pitcher,kind:'올해',role:'투수',g:27,gs:27,w:10,l:8,outs:'152.1',ph:141,phr:12,bb:48,so:139,pr:65,er:58},
       {...pitcher,kind:'통산',role:'투수',g:56,gs:53,w:20,l:17,outs:'303.2',ph:287,phr:26,bb:95,so:270,pr:139,er:121}
     ];
-    const sheets={'선수':[exlHead(EXL_PLAY),...(template?[sample,pitcher].map(p=>exlRow(EXL_PLAY,p)):players.map(p=>exlRow(EXL_PLAY,exlPlayerCells(p))))]};
+    const playCols=exlPlayerCols();
+    const sheets={'선수':[exlHead(playCols),...(template?[sample,pitcher].map(p=>exlRow(playCols,p)):players.map(p=>exlRow(playCols,exlPlayerCells(p))))]};
     if(playersOnly)return sheets;
     const clubs=template?[{disp:'은하 여우',abbr:'은하',city:'별마루',stad:'별마루 구장',cap:18000,c1:'#215381',c2:'#EFCA72',parent:'은하정밀'}]:G.teams.map(exlClubCells);
     const stats=[], staff=[];
@@ -320,7 +327,7 @@ function exlWorkbook(template=false,playersOnly=false){
       '스태프':[exlHead(staffCols),...(template?[exlRow(staffCols,{name:'유새봄',club:sample.team,role:'감독',age:49,tac:57})]:staff.map(p=>exlRow(staffCols,p)))],
       '설명':[['시트','열','설명'],
         ...EXL_CLUB.map(([,label,help])=>['구단',label,help]),
-        ...EXL_PLAY.map(([,label,help])=>['선수',label,help]),
+        ...playCols.map(([,label,help])=>['선수',label,help]),
         ['선수','새 선수 등록','id를 비우고 이름·구단·포지션·생년월일을 넣으면 새 선수로 등록합니다. 자유계약 선수는 구단에 소속 없음. 빈 능력치는 같은 포지션 선수 평균, 빈 잠재력은 나이·능력치·최근 성적으로 추정하고(넣기 권장), 빈 연봉·키·몸무게는 기본값으로 채우고 능력치는 20~80으로 보정합니다.'],
         ['선수','방출','기존 선수 행의 삭제 열에 Y를 넣으면 방출해 자유계약 풀로 보냅니다. 외국인 선수와 드래프트 대상은 방출할 수 없습니다.'],
         ...(template?EXL_STAT_INPUT.map(([k,label,help])=>['기록',label,help||
@@ -402,7 +409,7 @@ function exlApplyStats(game, rows, roster=game, clubIds){
     if(pair[slot]){error('앞 행과 선수·구분·리그·구단이 같습니다.');pair.invalid=true;continue;}
     if(v.role!==(p.isP?'투수':'타자')){error('역할이 선수의 주 역할과 일치해야 합니다.');pair.invalid=true;continue;}
     const h=Object.assign({y:kind==='통산'?y:+kind,...sc,lvl,src:'import'},p.isP?ZP:ZB);
-    const fields=[...EXL_STAT_COMMON,...(p.isP?EXL_STAT_P:EXL_STAT_B)];
+    const fields=[...EXL_STAT_COMMON,...(p.isP?EXL_STAT_P:[...EXL_STAT_B,EXL_STAT_CS])];
     let invalid=false;
     for(const [k,name] of fields){
       const val=v[k]??(['g','pa','outs'].includes(k)?'':'0');
@@ -433,7 +440,7 @@ function exlApplyStats(game, rows, roster=game, clubIds){
         for(const s of first)total[key]-=s.h[key]??0;
         // the game's own pre-start 1군 seasons the file does not list are part of the career too
         for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군')&&(key!=='outs'||p.isP))total[key]-=h[key]||0;
-        if((key==='hbp'||key==='sf')&&total[key]<0)total[key]=0; // optional columns: a blank career cell does not block the row
+        if((key==='hbp'||key==='sf'||key==='cs')&&total[key]<0)total[key]=0; // optional columns: a blank career cell does not block the row
       }
       if(career.h.impWar!=null){ let w=career.h.impWar; for(const x of first)w-=x.h.impWar??0; for(const h of kept)if(h.lvl==='1군'&&h.y<=y&&!h.y2&&!h.agg&&!given.has(h.y+'|1군'))w-=warOf(h,p); total.impWar=Math.round(w*10)/10; } /* WAR may be negative: no 'below the season sum' check */
       // seasons above the entered career: an error, nothing changes (review 12-11: never show the larger season sum as the career)
@@ -489,7 +496,18 @@ function exlClubEdit(id,input,old){
   }
   return '';
 }
-function exlPlayerEdit(id,input,old,clubs){
+// The normal career editor calls jno on every teammate. That allocates previously
+// unassigned numbers during validation. A pre-game roster can reserve hundreds of
+// explicit numbers, so only check actual owners here and leave the rest unnumbered.
+function exlNoErr(id,value,roster){
+  if(!roster)return playerNoErr(id,value);
+  const p=G.players[id], err=playerNoValueErr(p,value);
+  if(err)return err;
+  const other=Object.values(G.players).find(q=>q!==p&&q.team===p.team&&q.noT===p.team&&q.no===+value);
+  return other?value+'번은 '+other.name+' 선수가 쓰고 있습니다.':'';
+}
+const exlRosterPos=p=>p.isP&&['SP','RP'].includes(p.role)?p.role:p.pos;
+function exlPlayerEdit(id,input,old,clubs,roster=false){
   const p=G.players[id], P={};
   if(input.del!=null){
     if(!/^[YN]$/i.test(input.del))return '삭제는 Y 또는 N으로 넣어 주세요.';
@@ -506,9 +524,11 @@ function exlPlayerEdit(id,input,old,clubs){
     if(r.err)return r.err;
   }
   if(input.foreign!=null&&input.foreign!==old.foreign)return '외국인 구분은 확인용입니다.';
+  const pitch=exlPitchPlan(p,input,old);
+  if(pitch?.err)return pitch.err;
   let birth,body;
   for(const [k,v] of Object.entries(input)){
-    if(exlText(old[k])===v||['id','team','foreign','no','del'].includes(k))continue;
+    if(k.startsWith('ars.')||exlText(old[k])===v||['id','team','foreign','no','del'].includes(k))continue;
     if(k==='ht'||k==='wt'){ body=1; continue; }
     if(k==='hand'){
       const h=/^([우좌])투([우좌양])타$/.exec(v);
@@ -519,8 +539,12 @@ function exlPlayerEdit(id,input,old,clubs){
       if(date===old.birth)continue;
       const d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
       if(!d)return '생년월일은 YYYY-MM-DD 형식으로 넣어 주세요.';
-      if(+d[1]!==bdYear(p))return '생년월일에서 태어난 해는 바꿀 수 없습니다.';
-      const err=cosmBdErr(p,d[2],d[3]);
+      if(+d[1]!==bdYear(p)){
+        if(!roster)return '생년월일에서 태어난 해는 바꿀 수 없습니다.';
+        P.age=G.year-+d[1];
+        if(P.age<16||P.age>45)return '생년월일로 계산한 나이는 16~45세여야 합니다.';
+      }
+      const err=cosmBdErr(P.age?{age:P.age}:p,d[2],d[3]);
       if(err)return err;
       birth=d;
     }else if(k==='multi'){
@@ -531,6 +555,11 @@ function exlPlayerEdit(id,input,old,clubs){
       (P[group]??={})[key]=v;
     }else P[k]=v;
   }
+  let role;
+  if(roster&&p.isP&&P.pos!=null&&Object.hasOwn(EXL_PIT_POS,P.pos.toUpperCase())){
+    role=EXL_PIT_POS[P.pos.toUpperCase()]||null;
+    delete P.pos;
+  }
   if(P.pos!=null){
     const pos=EDR_POS.find(k=>k===P.pos.toUpperCase()||POSK[k]===P.pos);
     if(!pos&&P.pos!==p.pos)return `포지션 ‘${P.pos}’을 알 수 없습니다.`;
@@ -538,7 +567,7 @@ function exlPlayerEdit(id,input,old,clubs){
   }
   const number=input.no!=null&&input.no!==exlText(old.no);
   if(number){
-    const e=playerNoErr(id,input.no);
+    const e=exlNoErr(id,input.no,roster);
     if(e)return e;
   }
   let ht,wt;
@@ -547,15 +576,23 @@ function exlPlayerEdit(id,input,old,clubs){
     const e=cosmBodyErr(ht,wt);
     if(e)return e;
   }
+  const later=exlLatePlan(p,P);
+  if(later?.err)return later.err;
   const r=edrPlayer(id,P);
   if(r.err)return r.err;
+  exlLateApply(p,later);
+  exlPitchApply(p,pitch);
   if(body){
     cosmSetBody(id,ht,wt);
     edrCommit('cosm',`${p.name} 키·몸무게 ${old.ht}cm·${old.wt}kg → ${ht}cm·${wt}kg`,false);
   }
   if(number){
-    setPlayerNo(id,input.no);
+    if(roster)playerNoWrite(p,+input.no); else setPlayerNo(id,input.no);
     edrCommit('cosm',`${p.name} 등번호 ${old.no??'없음'} → ${p.no}`,false);
+  }
+  if(role!==undefined&&role!==(p.role||null)){
+    if(role)p.role=role; else delete p.role;
+    edrCommit('roster',p.name+' 투수 보직 '+(role||'자동'),true);
   }
   if(birth){
     cosmSetBd(id,birth[2],birth[3]);
@@ -628,7 +665,7 @@ function exlFreeNo(p,tid){
   if(used.has(n)||claim.has(n))return false;
   p.no=n; p.noT=tid; return true;
 }
-function exlPlayerNew(v,clubs){
+function exlPlayerNew(v,clubs,roster=false){
   const miss=EXL_NEW_NEED.filter(k=>v[k]==null);
   if(miss.length)return {err:'새 선수 등록에는 '+miss.map(k=>EXL_PLAY.find(c=>c[0]===k)[1]).join('·')+' 열이 필요합니다.'};
   if(v.del!=null&&/^y$/i.test(v.del))return {err:'삭제할 선수를 찾을 수 없습니다.'};
@@ -654,16 +691,22 @@ function exlPlayerNew(v,clubs){
   const foreign=v.foreign??null;
   if(foreign!=null&&!['용병','아시아'].includes(foreign))return {err:'외국인은 용병, 아시아 또는 빈칸으로 넣어 주세요.'};
   if(foreign&&tid==null)return {err:'새 외국인 선수는 소속 구단을 함께 넣어 주세요.'};
-  const ysRow=!foreign&&tid!=null&&rsYsRow(v); /* roster file 육성 row (22i rosterSetApply): outside the 정식 cap, ysSet after the import */
+  const pending=!foreign&&tid!=null&&RS_PENDING?rsPendKey(v.name,v.team,v.birth):null;
+  const outside=pending&&RS_PENDING.keys.has(pending);
+  const youth=outside&&RS_PENDING.youth.has(pending);
   if(tid!=null){
-    if(!ysRow&&rosterN(tid)-rsYsPend(tid)>=ROSTER_MAX)return {err:`${tnick(tid)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`};
+    if(!outside&&rsPendingCount(tid)>=ROSTER_MAX)return {err:`${tnick(tid)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`};
     const fs=foreign?fStayOf(tid):[];
     if(foreign==='아시아'&&fs.some(x=>x.foreign==='아시아'))return {err:'아시아쿼터는 구단당 1명까지입니다.'};
     if(foreign==='용병'&&fs.filter(x=>x.foreign==='용병').length>=fMaxYB(tid))return {err:`외국인 선수(아시아쿼터 제외)는 ${fMaxYB(tid)}명까지입니다.`};
   }
   for(const [k,x] of Object.entries(v)){
     if(k.startsWith('r.'))(P.r??={})[k.slice(2)]=x;
-    else if(['pot','sal','yrs','svc','rsy','fEnd'].includes(k))P[k]=x;
+    else if(['pot','sal','yrs','svc','rsy','fEnd','mor','pop','inj'].includes(k))P[k]=x;
+    else if(k.startsWith('pers.')||k.startsWith('rx.')||k.startsWith('px.')){
+      const [group,key]=k.split('.');
+      (P[group]??={})[key]=x;
+    }
     else if(k==='multi'){
       if(!/^[YN]$/i.test(x))return {err:'다년 계약은 Y 또는 N으로 넣어 주세요.'};
       P.multi=x.toUpperCase()==='Y';
@@ -700,7 +743,7 @@ function exlPlayerNew(v,clubs){
       G.fmarket=(G.fmarket||[]).filter(x=>x!==q.id);
     }else{
       q.team=tid;
-      q.sal=clamp(round5(marketSal(ovr(q))*.45),MIN_SAL,EDR_SAL_MAX);
+      q.sal=youth?MIN_SAL:clamp(round5(marketSal(ovr(q))*.45),MIN_SAL,EDR_SAL_MAX);
     }
     return q;
   });
@@ -719,16 +762,23 @@ function exlPlayerNew(v,clubs){
     if(e)return fail(e);
   }
   if(v.no!=null){
-    const e=playerNoErr(id,v.no);
+    const e=exlNoErr(id,v.no,roster);
     if(e)return fail(e);
   }
+  const pitch=exlPitchPlan(p,v);
+  if(pitch?.err)return fail(pitch.err);
+  const later=exlLatePlan(p,P);
+  if(later?.err)return fail(later.err);
   const r=Object.keys(P).length?edrPlayer(id,P):{err:''};
   if(r.err)return fail(r.err);
+  exlLateApply(p,later);
+  exlPitchApply(p,pitch);
   // Default potential follows the final ratings: a young player keeps some headroom.
   if(P.pot==null){ p.pot=exlDefPot(p,name,v.birth); exlPotAuto.add(id); }
   p.bd=+d[2]*100+ +d[3];
   if(ht!=null)cosmSetBody(id,ht,wt);
-  if(v.no!=null)setPlayerNo(id,v.no);
+  if(roster&&role)p.role=role;
+  if(v.no!=null){ if(roster)playerNoWrite(p,+v.no); else setPlayerNo(id,v.no); }
   else if(tid!=null)exlFreeNo(p,tid);
   const club=tid==null?'소속 없음(자유계약)':tfull(tid);
   story(p,tid==null?'에디터로 자유계약 선수 등록':`에디터로 ${tname(tid)} 입단`,'move');
@@ -739,7 +789,7 @@ function exlPlayerNew(v,clubs){
   for(const [k,x] of Object.entries(P.r||{}))chk(EDR_RL[k],x,p.r[k]);
   chk('잠재력',P.pot,p.pot);
   chk('연봉',P.sal,p.sal);
-  if(ysRow)RS_YS.ids.add(p.id);
+  if(outside)RS_PENDING.outIds.add(p.id);
   return {p,changes:[`신규 등록 · ${club} · ${posLabel(p)} · ${p.age}세 · 종합 ${dv(ovr(p))}`],clamped};
 }
 
@@ -793,7 +843,7 @@ function exlStateKey(){
   return [G.year,G.day,G.mvN,G.user,+!!G.unemp,G.sea?.ulog?.length||0,
     G.games?.[0]?.day,G.games?.[0]?.gid,G.games?.[0]?.kind].join(':');
 }
-function exlPreview(sheets,images=null){
+function exlPreview(sheets,images=null,options={}){
   const why=edrWhy();
   if(why)return {err:why};
   return exlDraft(base=>{
@@ -858,7 +908,7 @@ function exlPreview(sheets,images=null){
     const clubs=clubNames();
     for(const [name,id] of clubIds)if(!clubs.has(name))clubs.set(name,id);
     exlNoClaim=exlNoClaims(sheets['선수'],clubs);
-    run('선수',EXL_PLAY,({values:v,hasId})=>{
+    run('선수',exlPlayerCols(),({values:v,hasId})=>{
       if(hasId&&v.id!=null)return /^\d+$/.test(v.id)?+v.id:null;
       const tid=v.team==='소속 없음'?null:clubIds.get(v.team);
       if(tid==null&&v.team!=='소속 없음')return undefined;
@@ -869,15 +919,18 @@ function exlPreview(sheets,images=null){
         const p=G.players[id];
         if(!p)return null;
         const cells=exlPlayerCells(p);
+        // Old sheets wrote P for every pitcher, even if he was a starter.
+        // Only a role-aware export can mean "switch to automatic" by writing P.
+        if(options.roster&&options.roles)cells.pos=exlRosterPos(p);
         // A simultaneous club rename must not turn the old exported club name into a transfer.
         if(p.team!=null&&p.team===base.players[id]?.team)cells.team=originalTeams[p.team].disp;
         return cells;
-      },(id,v,old)=>exlPlayerEdit(id,v,old,clubs),(v,old)=>
-        (v.team!=null&&v.team!==old.team)||(v.no!=null&&v.no!==exlText(old.no))||/^y$/i.test(v.del??''),
-      v=>exlPlayerNew(v,clubs),{col:'photo',label:'사진',key:id=>'p:'+id});
+      },(id,v,old)=>exlPlayerEdit(id,v,old,clubs,options.roster),(v,old)=>
+        (v.team!=null&&v.team!==old.team&&(!options.roster||clubs.get(v.team)!==clubIds.get(old.team)))||(!options.roster&&v.no!=null&&v.no!==exlText(old.no))||/^y$/i.test(v.del??''),
+      v=>exlPlayerNew(v,clubs,options.roster),{col:'photo',label:'사진',key:id=>'p:'+id});
     const staffById=new Map(patchStaffRows().map(row=>[row.p.id,row]));
     // staff rows without an id: name + club + role, else the only staff member of that club and role (roster files, owner 12-11)
-    const staffPick=v=>{ const R=patchStaffRows(), c=clubIds.get(v.club); const a=R.find(row=>row.p.name===v.name&&row.club===c&&row.role===v.role); if(a)return a.p.id; const L=R.filter(row=>row.club===c&&row.role===v.role); return L.length===1?L[0].p.id:undefined; };
+    const staffPick=v=>{ const R=patchStaffRows(), c=clubs.get(v.club); const a=R.find(row=>row.p.name===v.name&&row.club===c&&row.role===v.role); if(a)return a.p.id; const L=R.filter(row=>row.club===c&&row.role===v.role); return L.length===1?L[0].p.id:undefined; };
     run('스태프',exlStaffColumns(),({values:v,hasId})=>hasId?v.id:staffPick(v),
       id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
       (id,v,old)=>exlStaffEdit(staffById.get(id),v,old,clubs),()=>false,null,{col:'photo',label:'사진',key:id=>patchPhotoPath(id)});
@@ -945,8 +998,9 @@ const EXL_BULK=[
   ['mil','병역','군필, 미필, 면제, 상무 복무 중, 현역 복무 중 중 하나. 국내 선수만.'], /* RS_MIL loads later (22i) */
   ['milY','전역 연도','상무·현역 복무 중일 때 올해 또는 다음 해.']
 ];
-const EXL_BULK_KEYS=new Set(EXL_BULK.map(([k])=>k));
-const EXL_BULK_READ=[...EXL_BULK,...EXL_PLAY.filter(([k])=>!EXL_BULK_KEYS.has(k))];
+// File-only fields stay out of the direct table adapter (edtBulkKey). The club
+// sheet shows full birthdays so its edits can also be matched to a draft.
+const exlBulkCols=()=>[...EXL_BULK,...EXL_PITCH_COLS,...exlRxCols(),...exlPxCols(),EXL_PERSON_COLS.find(c=>c[0]==='pop')];
 const exlBulkRoster=tid=>Object.values(G.players).filter(p=>p.team===tid);
 function exlBulkCells(p){
   const pe=edrPersOf(p), m=rsMilCells(p), dom=p.team!=null&&!p.foreign, sty=Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!(p.isP?[]:playStyleFixed(p)).includes(k));
@@ -958,8 +1012,9 @@ function exlBulkWorkbook(tid){
   const why=edrWhy();
   if(why)throw Error(why);
   if(!Number.isInteger(tid)||!G.teams[tid])throw Error('구단을 선택해 주세요.');
-  return {'선수':[exlHead(EXL_BULK),...exlBulkRoster(tid).map(p=>exlRow(EXL_BULK,exlBulkCells(p)))],
-    '설명':[['열','설명'],...EXL_BULK.map(([k,label,help])=>[label,
+  const cols=[...exlBulkCols(),['birth','생년월일','확인용. 다른 로스터에서 동명이인을 구분할 때 씁니다.']];
+  return {'선수':[exlHead(cols),...exlBulkRoster(tid).map(p=>exlRow(cols,exlBulkCells(p)))],
+    '설명':[['열','설명'],...cols.map(([k,label,help])=>[label,
       k==='id'?'현재 저장의 선수 ID를 유지합니다.':k==='team'?'확인용. 소속 구단은 유지합니다.':help]),
       ['빈칸','빈칸은 기존 값을 유지합니다. 선수 ID는 필수입니다.']]};
 }
@@ -1013,11 +1068,12 @@ function exlBulkPreview(sheets,tid){
   const state=exlStateKey();
   return exlDraft(base=>{
     const result={rows:[],errors:[],notes:[],delta:[],base,state,tid,club:exlTeamName(tid),targets:[]};
-    const input=exlReadRows(sheets.선수,EXL_BULK_READ,'선수',result);
+    const cols=exlBulkCols(), writable=new Set(cols.map(c=>c[0])), readable=[...cols,...EXL_PLAY.filter(([k])=>!writable.has(k))];
+    const input=exlReadRows(sheets.선수,readable,'선수',result);
     result.errors.push(...result.notes.map(t=>'선수 1행: '+t));
     if(!sheets.선수[0].some(v=>exlText(v).replace(/^\uFEFF/,'').toLowerCase()==='id'))result.errors.push('선수 1행: id 열이 필요합니다.');
     const roster=exlBulkRoster(tid), byId=new Map(roster.map(p=>[p.id,p])), seen=new Set(), changes=new Map();
-    const labels=new Map(EXL_BULK_READ.map(([k,label])=>[k,label]));
+    const labels=new Map(readable.map(([k,label])=>[k,label]));
     for(const {line,values} of input){
       const label=`선수 ${line}행`, id=/^\d+$/.test(values.id??'')?+values.id:null;
       const p=byId.get(id);
@@ -1028,7 +1084,7 @@ function exlBulkPreview(sheets,tid){
       const changed=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='id'&&v!==exlText(old[k])&&
         (k!=='no'||!/^\d{1,2}$/.test(v)||+v!==old.no)));
       for(const [k,v] of Object.entries(changed)){
-        if(k==='team'||!EXL_BULK_KEYS.has(k)){
+        if(k==='team'||!writable.has(k)){
           result.errors.push(`${label}: ${labels.get(k)} 열은 확인용입니다.`);
           delete changed[k]; continue;
         }
@@ -1044,7 +1100,7 @@ function exlBulkPreview(sheets,tid){
       const {name,no,nat,school,...fields}=values;
       const err=exlPlayerEdit(id,fields,old,new Map());
       if(err){ result.errors.push(label+': '+err); continue; }
-      const {clamped}=exlChanges(EXL_BULK,old,exlBulkCells(p),fields);
+      const {clamped}=exlChanges(cols,old,exlBulkCells(p),fields);
       if(clamped.length){ result.errors.push(label+': '+clamped.join(' · ')+' (계약 조건을 확인해 주세요.)'); continue; }
       if(name!=null)rename.push({id,name});
       if(nat!=null)p.nat=nat;
@@ -1054,7 +1110,7 @@ function exlBulkPreview(sheets,tid){
     for(const {p,values} of changes.values())if(values.no!=null)playerNoWrite(p,+values.no);
     if(rename.length)cosmRenameMany(rename);
     for(const {p,old,label,values} of changes.values()){
-      const {changes:diff}=exlChanges(EXL_BULK,old,exlBulkCells(p),values);
+      const {changes:diff}=exlChanges(cols,old,exlBulkCells(p),values);
       if(diff.length){ result.rows.push({label,id:p.id,name:old.name,changes:diff}); result.targets.push(p.id); }
     }
     if(result.rows.length){

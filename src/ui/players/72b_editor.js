@@ -16,7 +16,7 @@ function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
 const EDR_FREE=['patch','prof','clubs'];
 function edrSt(){ return UI.edr||(UI.edr={v:'home',tid:G.user,g:'B',msg:'',bad:false}); }
 const edrMsgH=S=>{
-  const tag=['excel','bulk','tbl','wiz','home','more'].includes(S.v)?'div':'p'; // Sheet status must stay visible when help hints are hidden.
+  const tag=['excel','bulk','tbl','wiz','home','more','rs'].includes(S.v)?'div':'p'; // Sheet status must stay visible when help hints are hidden.
   return S.msg?`<${tag} class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</${tag}>`:'';
 };
 const edrSel=(attr,cur,opts)=>`<select data-edr="${attr}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
@@ -98,7 +98,7 @@ function edrPriceSel(t){ const cur=t.stad?t.stad.price:1; return `<label>티켓 
 function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edrWhy();
   /* roster-easy 12-12: home cards + 더 보기 replace the nine-tab row (72g_editor_easy) */
   const xl=S.v==='excel'||S.v==='bulk', free=EDR_FREE.includes(S.v)&&S.v!=='patch';
-  const body=S.v==='patch'?patchEditorView(S):free?(S.v==='prof'?prfView(S):clbView(S)):why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='home'?edrHomeView():S.v==='more'?edrMoreView(S):S.v==='tbl'?edtView(S):S.v==='wiz'?wzView(S):S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:S.v==='photo'?pbView(S):xl?edrXlHead(S)+(S.v==='excel'?exlView(S):exlBulkView(S)):S.v==='staff'?patchStaffView(S):S.v==='identity'?patchClubView(S):edrGridView(S);
+  const body=S.v==='patch'?patchEditorView(S):free?(S.v==='prof'?prfView(S):clbView(S)):why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='rs'?rsRestartView(S):S.v==='home'?edrHomeView():S.v==='more'?edrMoreView(S):S.v==='tbl'?edtView(S):S.v==='wiz'?wzView(S):S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:S.v==='photo'?pbView(S):xl?edrXlHead(S)+(S.v==='excel'?exlView(S):exlBulkView(S)):S.v==='staff'?patchStaffView(S):S.v==='identity'?patchClubView(S):edrGridView(S);
   const apply=free?(S.v==='prof'?prfFoot(S):clbFoot(S)):why||!ack?'':S.v==='tbl'?edtFoot(S):['p','grid','team'].includes(S.v)?`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`:'';
   return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">${S.v==='patch'?'파일 불러오기·내보내기':free?'에디터 · 모든 난이도':'에디터 · 쉬움·보통 난이도 전용'}</div><h2 class="sec">${free?esc(S.v==='prof'?'선수 정보 표':'구단 표'):'에디터'}</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
     ${ack&&!why?edrNav(S):''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
@@ -116,7 +116,7 @@ Object.assign(A,{
     else if(s.startsWith('tbl:')){ /* pencil shortcut: that player's row in the table */ const p=G.players[+s.slice(4)]; E.v='tbl'; if(p&&(p.team!=null||isFree(p))){ const T=edtSt(E), to=p.team??EDT_FA; if(T.tid!==to&&edtCount(T.pend)){ E.msg='표에 적용하지 않은 칸이 있어 그 구단 표를 그대로 열었습니다. 적용하거나 되돌린 뒤 다시 눌러 주세요.'; E.bad=true; } else { T.tid=to; T.g=p.isP?'P':'B'; T.focus=p.id; T.hit=p.id; } } }
     else if(s==='xl'){ E.v='bulk'; const t=E.tb&&E.tb.tid; if(E.bulkTid==null||(t!=null&&t!==EDT_FA))E.bulkTid=t!=null&&t!==EDT_FA?t:E.tid??G.user; }
     else if(s==='wiz'){ E.v='wiz'; E.wz=null; }
-    else E.v=['home','more','tbl','grid','team','log','excel','bulk','photo','staff','identity','patch',...EDR_FREE].includes(s)?s:'home'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet();
+    else E.v=['home','more','tbl','grid','team','log','excel','bulk','photo','rs','staff','identity','patch',...EDR_FREE].includes(s)?s:'home'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet();
     if(E.v==='tbl'&&E.tb&&E.tb.focus!=null){ const id=E.tb.focus; E.tb.focus=null; const row=document.querySelector(`#sheet [data-row="${id}"]`); if(row){ try{ row.scrollIntoView({block:'center'}); }catch(e){} row.classList.add('edt-hit'); const c=row.querySelector('[data-tc]'); if(c)c.focus({preventScroll:true}); } }
     if(E.v==='excel'&&G.cfg?.edrAck)exlLoad().then(codec=>{if(!codec&&!E.msg&&!E.exlPreview)exlMessage(E,EXL_FALLBACK,true);}); },
   edrClose(v,el,e){ if(e&&el&&el.classList&&el.classList.contains('scrim')&&e.target&&e.target.closest&&e.target.closest('[data-stop]'))return; const ret=UI.edr&&UI.edr.ret; UI.edr=null; if(ret&&ret.sheet!=null&&G.players[ret.sheet])UI.sheet=ret.sheet; /* top-bar lock: back to the player sheet it was opened from */ renderSheet(); render(); },

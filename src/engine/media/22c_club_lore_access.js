@@ -108,6 +108,10 @@ function histList(){ return (typeof G!=='undefined'&&G&&G.history||[]).map(histD
 function histChamp(h){ const D=histPsDerived(h); return D?D.champ:h?h.champ:null; }
 /* cafe 12-12 (hist2026): the first season the GM plays. A winter start (G.winS) plays the Y1 season (champion stored) before the start, so it is
    pre-start history like the derived 2025 title. Pure read, no RNG; old saves need no migration. */
-function clubPreEnd(){ const g=typeof G!=='undefined'&&G?G:null; return Math.max(CLUB_LORE_SIM_FROM+1,g&&g.winS&&g.winS.y||0); }
+function clubPreEnd(){
+  // A roster start has no winter flag. Its prior champion still belongs to pre-career history.
+  const g=typeof G!=='undefined'&&G?G:null;
+  return Math.max(CLUB_LORE_SIM_FROM+1,g?.winS?.y||0,Math.min(g?.year||0,g?.rosterSet?.y||0));
+}
 function clubPreTitles(id){ if(typeof G==='undefined'||!G||!Array.isArray(G.history))return []; const e=clubPreEnd(), ys=new Set(); for(const h of G.history)if(h&&h.y>=CLUB_LORE_SIM_FROM&&h.y<e&&histChamp(h)===id)ys.add(h.y); return [...ys].sort((a,b)=>a-b).map(y=>({y,kind:'ks',der:1})); }
 function histDerivedChampOf(y){ if(typeof G==='undefined'||!G||!Array.isArray(G.history))return null; const h=G.history.find(x=>x&&x.y===y); return histPsDerived(h); }

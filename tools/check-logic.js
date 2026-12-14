@@ -27307,6 +27307,455 @@ T('[QC 12-14 스폰서] 계약·제안·결산의 관중 보너스 기준이 한
   const met=pay();
   ok(met.bonus===Math.round(c.attB*sponHardF(tid))&&met.L.some(x=>x.includes(goal)),'settlement and exact goal disagree');
 });
+
+T('[로스터 제작 12-14] 영문 표와 여러 시즌 기록은 외부 ID를 무시하고 구단·이름·생년월일로 갱신한다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명','약칭'],[0,'구름 파도','파도'],[1,'연안 별','별']],
+    선수:[['번호','id','이름','구단','생년월일','포지션','투타','등록','연봉','컨택','등번호','사진'],[10,72,'예시준','구름 파도','2004-02-29','SS','우투우타','정식',60,42,8,'old.webp'],[11,73,'예시준','연안 별','2004-02-29','CF']],
+    기록:[rsStatCols().map(x=>x[1]),['예시준','구름 파도','2004-02-29',2026,'타자','1군','구름 파도',40]]};
+  const rows=[['ID','Team','Player Name','DOB','Position','Throws','Bats','Season','G','PA','H','HR','IP','ER','WAR','Salary','Contact','Jersey'],
+    [73,'ONE','예시준','20040229','유격수','R','L',2026,82,280,80,6,'','',2.3,'15,000',75,12],
+    [73,'ONE','예시준','20040229','유격수','R','L',2025,66,201,61,3,'','',1.2,'15,000',75,12],
+    [72,'ONE','예민호','2001.2.3','선발투수','L','R',2026,26,'',126,12,'155.2',62,3.5,17000,'',15]];
+  const orig=JSON.stringify(b), opts={teams:new Map([['one','구름 파도']]),salary:'man',scale:'100'}, calls=__rngCalls();
+  const x=rsInPlan(b,rows,opts);
+  ok(!x.errors.length&&x.add===1&&x.edit===1&&x.records===3&&x.removed===0,JSON.stringify(x.errors));
+  const P=x.sheets.선수,S=x.sheets.기록;
+  ok(P[1][1]===72&&P[1][6]==='우투좌타'&&P[1][8]==='150'&&+P[1][9]===65&&P[1][11]==='old.webp','갱신은 사진·ID를 보존하고 단위를 바꾼다');
+  ok(P[2]===b.선수[2]&&P[3][0]===12&&P[3][1]===''&&P[3][4]==='2001-02-03'&&P[3][5]==='SP','타 구단 동명이인과 신규 ID');
+  ok(S.length===4&&S[3][S[0].indexOf('피안타')]==='126'&&S[3][S[0].indexOf('WAR')]==='3.5','같은 시즌은 대체하고 투수 기록을 구분');
+  const y=rsInPlan(b,rows,{...opts,replace:true});
+  ok(y.add===2&&y.removed===1&&y.sheets.선수[1][1]===73,'교체는 지정 구단만');
+  ok(!rsInPlan(b,[...rows,rows[1]],opts).sheets&&!rsInPlan(b,rows).sheets,'중복 시즌과 미연결 구단은 초안을 만들지 않음');
+  const bad=structuredClone(rows); bad[1][3]='20030229';
+  ok(rsInPlan(b,bad,opts).errors.some(x=>x.includes('생년월일')),'유효하지 않은 윤일');
+  ok(JSON.stringify(b)===orig&&calls===__rngCalls(),'원본·난수 불변');
+});
+T('[로스터 제작 12-14] 사진 묶음은 구단 폴더, 명단 번호와 등번호를 구분하고 동명이인·중복을 자동 선택하지 않는다',()=>{
+  const b={구단:[['id','구단명','약칭','로고'],[0,'구름 파도','파도',''],[1,'연안 별','별','']],
+    선수:[['번호','id','이름','구단','생년월일','사진','등번호'],[4,21,'예시준','구름 파도','2001-02-03','old.webp',7],[7,4,'예시준','연안 별','2003-04-05','',13],[12,7,'여울빛','구름 파도','2000-01-01','',17]],
+    스태프:[['이름','구단','보직','사진'],['예시준','연안 별','감독','']]};
+  const paths=['예시준.png','사진/파도/예시준.png','7.jpg','17_여울빛.jpg','18_여울빛.jpg','스태프사진/별/예시준.webp','로고/연안 별.svg','id4.png'];
+  const n=__rngCalls(), orig=JSON.stringify(b), plan=rsPicturePlan(b,paths), ct=rsPictureStatus(plan).counts;
+  ok(plan.items.map(i=>i.key).join(',')===',p1,p2,p3,,f1,c2,','번호·등번호·경로');
+  ok(ct.ok===4&&ct.kept===1&&ct.choose===1&&ct.none===2&&rsPictureStatus(plan,true).counts.ok===5,'기존 그림 보호');
+  const flat=rsPicturePlan(b,['예시준.jpg','파도.jpg','스태프/별/예시준.jpg']);
+  ok(flat.items[0].choices.join(',')==='p1,p2,f1'&&!flat.items[0].key&&flat.items[1].key==='c1'&&flat.items[2].key==='f1','폴더 없는 파일도 스태프·구단에서 찾고 이름 충돌은 직접 선택');
+  ok(rsPicturePlan(b,['예시준.jpg'],{kind:'f'}).items[0].key==='f1','그림 종류 지정');
+  const dup=rsPicturePlan(b,['12.jpg','여울빛.png']);
+  ok(dup.items.every(x=>!x.key&&x.conflict),'두 그림을 자동으로 붙이지 않음');
+  dup.items.forEach(x=>x.key='p3'); ok(rsPictureStatus(dup).counts.duplicate===2,'수동 선택 충돌 차단');
+  ok(orig===JSON.stringify(b)&&n===__rngCalls(),'원본·난수 불변');
+});
+T('[로스터 제작 12-14] 리그·유니폼·스태프 편집과 사진이 취임 뒤 같은 보직에 남고 기본 선수 재등록이 없다',()=>{
+  DEMO.on=false;
+  const W=withRng(rngHash('rosterWorld',2027),()=>worldForPick(null,2027));
+  G=JSON.parse(JSON.stringify(W)); worldReset();
+  const n0=__rngCalls(), png='data:image/png;base64,iVBORw0KGgo=';
+  patchStartingStaff();
+  const b=rosterSetWorkbook('파도 리그','가상',G.year,{ids:true,studio:true}), C=b.구단,P=b.선수,F=b.스태프;
+  const set=(rows,row,fields)=>{for(const [label,v] of Object.entries(fields))row[rows[0].indexOf(label)]=v;};
+  const jobs=[[6,'mgr','새바람'],[6,'hc','이초록'],[6,'scout:1','유청해'],[4,'mgr','주나리'],[4,'hc','해오름'],[4,'scout:1','민시월']];
+  for(const [club,slot,name] of jobs){
+    const row=F.find(r=>r[2]===tfull(club)&&r[4]===slot);
+    ok(row,'보직 있음 '+slot);set(F,row,{이름:name,사진:'mark.png','스태프 나이':43});
+  }
+  set(C,C[7],{구단명:'연안 파도',약칭:'파도','홈 유니폼':'#3D22FE','원정 유니폼':'#4D3399','표시 연고지':'연안'});
+  set(P,P[1],{이름:'예문별',생년월일:'2004-02-29'});
+  b.로스터.find(r=>r[0]===RS_KEYS.league)[1]='별빛 야구';rsLeagueLogo(b)[1]='mark.png';
+  const r=withRng(123,()=>rosterSetApply(b,{mark:png})); rsBindStaff();
+  ok(!r.errors.length&&!r.removed&&!r.players&&r.ids,r.errors.slice(0,5).join(' / '));
+  ok(G.patchLeagueName==='별빛 야구'&&patchImage('league')===png&&G.teams[6].patchIdentity.homeColor==='#3D22FE','리그와 유니폼');
+  ok(exlBirth(G.players[P[1][1]])==='2004-02-29'&&G.players[P[1][1]].age===23,'선수 출생 연도 변경');
+  ok(n0===__rngCalls(),'샌드박스가 본 난수를 쓰지 않음');
+  rsClaimTeam(6,W);
+  for(const [club,slot,name] of jobs){
+    const row=patchStaffRows().find(r=>r.club===club&&r.key.slot===slot);
+    ok(row?.p.name===name&&row.p.age===43&&patchImage(patchPhotoPath(row.p.id))===png,'취임 후 '+club+' '+slot);
+  }
+});
+T('[로스터 제작 12-14] 같은 파일을 진행 중인 게임에 쓸 때 이름·생년월일만 신뢰하고 어려움에서도 외형만 적용·복원한다',()=>{
+  fresh(); (G.cfg??={}).hard=true;
+  const png='data:image/png;base64,iVBORw0KGgo=', a=domestic(G.user)[0], b=domestic(G.user)[1], t=patchStaffRows().find(r=>r.club===G.user);
+  const data={sheets:{로스터:[['항목','값'],['리그명','바다 야구'],['리그 로고','logo.png']],
+    구단:[['id','구단명','약칭','홈 유니폼','로고'],[G.user,'연안 파도','파도','#112233','logo.png']],
+    선수:[['id','이름','구단','생년월일','사진','연봉','컨택'],[b.id,a.name,'연안 파도',exlBirth(a),'face.png',1,80],[a.id,b.name,'연안 파도','1840-10-25','wrong.png',2,20]],
+    스태프:[['이름','구단','보직','사진'],[t.p.name,'연안 파도',t.role,'face.png']]},images:{logo:png,face:png,wrong:png}};
+  const orig=JSON.stringify(G), before=__rngCalls(), player=JSON.stringify(a), p=rsLivePreview(data,{clubs:true});
+  ok(p.report.skip.length===1&&p.players===1&&p.staff===1&&p.report.logos===2&&!p.errors.length,'대조 '+JSON.stringify(p.report));
+  ok(orig===JSON.stringify(G)&&before===__rngCalls(),'미리보기가 진행 중인 리그에 쓰지 않음');
+  ok(!patchApply(p).err&&tfull(G.user)==='연안 파도'&&patchImage('p:'+a.id)===png&&!patchImage('p:'+b.id),'다른 사람 번호 무시');
+  ok(JSON.stringify(a)===player&&!G.edited,'선수 능력·연봉·경력 보존');
+  const undo={base:G,after:exlStateKey(),delta:p.delta};
+  ok(!rsLiveUndo(undo).err&&orig===JSON.stringify(G),'되돌리기');
+  const stale=rsLivePreview(data); G.day++; ok(!!patchApply(stale).err,'날짜가 바뀌면 적용하지 않음');
+});
+T('[로스터 제작 12-14] 사진 제외 패키지는 선수·스태프·리그·구단 그림과 참조를 모두 비우고 다른 편집은 남긴다',()=>{
+  const b={로스터:[['항목','값'],['리그명','구름 야구'],['리그 로고','cup.png']],선수:[['이름','사진','사진 파일명'],['예시준','face.png','735001.jpg']],구단:[['구단명','로고'],['파도','crest.png']],스태프:[['이름','사진'],['예민호','manager.png']]};
+  const payload={images:{a:'image'},identity:{league:{image:'cup'},clubs:[{id:0,image:'crest'}]},players:[{values:{photo:true,image:'face',no:5}}],staff:[{values:{image:'manager',name:'예민호'}}]};
+  const refs=rsBookImages(b,{'logos/cup.png':'a','photos/face.png':'b','other.png':'c'});
+  ok(Object.keys(refs).length===2&&!refs['other.png'],'사용하는 그림만 내보냄');
+  rsOmitPictures(payload,b);
+  rsVisitImages(b,(row,c)=>ok(!row[c],'남은 그림 칸 없음'));
+  ok(!b.선수[1][2],'원본 사진 파일명 없음');
+  ok(!Object.keys(payload.images).length&&!JSON.stringify(payload).includes('"image"')&&!payload.players[0].values.photo,'그림 JSON 없음');
+  ok(b.로스터[1][1]==='구름 야구'&&payload.players[0].values.no===5&&payload.staff[0].values.name==='예민호','비그림 정보 유지');
+});
+T('[로스터 제작 12-14] 번호를 비운 선수가 공유 파일의 등번호를 가져가지 않고 보직과 연도별 기록이 다시 열린다',()=>{
+  DEMO.on=false;
+  const W=withRng(rngHash('rosterWorld',2027),()=>worldForPick(null,2027));
+  const start=()=>{G=JSON.parse(JSON.stringify(W));worldReset();patchStartingStaff();};
+  start();
+  const take=()=>rosterSetWorkbook('번호 확인','가상',2027,{ids:true,studio:true});
+  const prior=rsListed().filter(p=>p.isP&&p.role).map(p=>[p.id,p.role]);
+  const oldSheet=rosterSetWorkbook('구형 목록','',2027,{ids:true});
+  const oldResult=withRng(243,()=>rosterSetApply(oldSheet));
+  ok(prior.length&&!oldResult.errors.length&&prior.every(([id,role])=>G.players[id]?.role===role),'예전 양식의 P는 원래 선발·구원 보직 보존');
+  start();
+  const automatic=take(), oldId=prior[0][0];
+  automatic.선수.find((r,i)=>i&&+r[1]===oldId)[5]='P';
+  const autoResult=withRng(244,()=>rosterSetApply(automatic));
+  ok(!autoResult.errors.length&&!G.players[oldId].role&&prior.slice(1).every(([id,role])=>G.players[id]?.role===role),'새 양식에서 지정한 한 명만 투수 보직 자동으로 변경');
+  start();
+  const b=take(), P=b.선수, first=P.find((r,i)=>i&&r[4]===tfull(0)&&['P','SP','RP'].includes(r[5]));
+  first[5]='SP';
+  const n=__rngCalls(), rows=[['이름','생년월일','구단','포지션','시즌','경기','이닝','승','WAR'],
+    ['예시봄','2001-02-28',tfull(0),'RP',2025,15,'14.2',2,0.4],
+    ['예시봄','2001-02-28',tfull(0),'RP',2026,31,'33.1',4,1.2]];
+  const plan=rsInPlan(b,rows);
+  ok(plan.add===1&&plan.records===2&&!plan.errors.length,'한 선수로 등록');
+  const a=withRng(245,()=>rosterSetApply(plan.sheets)), p=rsListed().find(q=>q.name==='예시봄');
+  ok(!a.errors.length&&p&&p.no!=null&&p.role==='RP'&&G.players[first[1]].role==='SP','첫 적용 '+a.errors.slice(0,4));
+  const file=take();
+  start();
+  const r=withRng(246,()=>rosterSetApply(file)), q=rsListed().find(x=>x.name==='예시봄');
+  ok(!r.errors.length&&q?.no===p.no&&q?.role==='RP','두 번째 적용 '+r.errors.slice(0,4));
+  ok(q.hist.filter(h=>h.src==='import'&&!h.y2&&h.impWar!=null).length===2,'두 시즌의 WAR 유지');
+  const L=rsListed().filter(x=>x.team===0);
+  ok(new Set(L.map(x=>jno(x))).size===L.length&&jno(q)===p.no,'등번호 선점, 중복 없음');
+  ok(n===__rngCalls(),'본 난수 보존');
+});
+T('[로스터 제작 12-14] 구단 가져오기는 원본·다른 구단·순위·리그를 보존하고 사진 경로와 드래프트 구단명을 연결한다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027],['리그명','여름 야구'],['기본 목록','원본'],['지명 1순위','구름 파도']],
+    구단:[['id','구단명','약칭','로고','지난 시즌 순위'],[0,'구름 파도','파도','',1],[1,'별 은하','은하','',2]],
+    선수:[['번호','id','이름','구단','생년월일','사진'],[11,10,'예시준','구름 파도','2000-02-03','A.png'],[12,20,'예시별','별 은하','1994-08-01','B.png']],
+    기록:[['이름','구단','생년월일','구분','그해 구단'],['예시준','구름 파도','2000-02-03',2025,'별 은하'],['예시별','별 은하','1994-08-01',2024,'구름 파도']],
+    스태프:[['이름','사진','구단','보직','보직 코드'],['가상별','A.png','구름 파도','감독','mgr'],['여름별','','별 은하','감독','mgr']]};
+  const f=structuredClone(b), calls=__rngCalls();
+  f.로스터[2][1]='겨울 야구';f.구단[1]=[0,'연안 바다','바다','A.png',7];
+  f.선수[1]=[12,10,'한겨울','연안 바다','2001-05-17','A.png'];
+  f.스태프[1]=['이겨울','B.png','연안 바다','감독','mgr'];
+  f.기록[1]=['한겨울','연안 바다','2001-05-17',2026,'연안 바다'];
+  const opts={ids:[0],identity:true,staff:true,pictures:true,patch:true,images:{a:'image-one',b:'image-two'},used:{'club-import-1.webp':'kept'}};
+  const old=JSON.stringify([b,f]), x=rsTeamPlan(b,f,opts), v=x.sheets;
+  ok(!x.errors.length&&x.players===1&&x.removed===1&&x.staff===1&&x.records===1&&x.photos===3,'한 구단 교체 '+x.errors);
+  ok(rsSettings(v).origin&&rsSettings(v).league==='여름 야구'&&v.로스터[4][1]==='연안 바다'&&v.구단[1][4]===1,'리그와 순위, 이름 연결, 원본 표시');
+  ok(v.선수[1][5]==='B.png'&&v.선수[2][0]!==12&&x.images[v.선수[2][5]]==='image-one'&&!x.images['club-import-1.webp'],'번호와 경로 충돌 방지');
+  ok(v.기록[1][4]==='연안 바다'&&v.스태프[2][0]==='이겨울'&&old===JSON.stringify([b,f]),'과거 구단명 연결과 원본 보존');
+  const no=rsTeamPlan(b,f,{...opts,staff:false,pictures:false,identity:false});
+  ok(no.sheets.선수[2][3]==='구름 파도'&&!no.sheets.선수[2][5]&&no.sheets.스태프[1][0]==='가상별'&&!no.photos,'옵션 제외');
+  f.선수[1][1]=20;
+  ok(!rsTeamPlan(b,f,opts).sheets,'다른 팀의 같은 기본 선수 차단');
+  f.로스터[1][1]=2026;
+  ok(rsTeamPlan(b,f,opts).errors.some(e=>e.includes('시작 시즌'))&&calls===__rngCalls(),'시즌과 난수 확인');
+});
+T('[로스터 제작 12-14] 전체 구단 교체는 id가 모두 비어도 누락된 기본 선수를 남기지 않으며 사진 제외는 연결 충돌을 푼다',()=>{
+  DEMO.on=false;globalThis.__seed(121412); buildWorld({lite:true,year:2027});patchStartingStaff();
+  const b=rosterSetWorkbook('전체 교체','',G.year,{ids:true,studio:true}), clubs=b.구단.slice(1).map(c=>c[1]);
+  const rows=[['이름','구단','포지션','생년월일'],...clubs.map((c,i)=>['가상'+String.fromCharCode(44032+i),c,'SS','2001-04-25'])];
+  const t=rsInPlan(b,rows,{replace:true});
+  ok(t.sheets&&t.add===clubs.length&&!t.sheets.선수.slice(1).some(r=>r[1]),'빈 내부 ID');
+  const result=withRng(121412,()=>rosterSetApply(t.sheets));
+  ok(result.ids&&!result.errors.length&&rsListed().length===clubs.length,'전체 교체 '+result.errors.slice(0,3));
+  const plan=rsPicturePlan(t.sheets,['1.png','1.jpg']);
+  for(const it of plan.items)it.key='p1';
+  plan.items[1].skip=true;
+  const c=rsPictureStatus(plan).counts;
+  ok(c.ok===1&&c.skip===1&&!c.duplicate,'제외한 사진은 충돌 아님');
+});
+T('[로스터 제작 12-14] 기록만 붙여넣기와 등록·병역은 동명이인·미등록·잘못된 생일을 건너뛰지 않고 알린다',()=>{
+  const h=['번호','id','이름','구단','생년월일','포지션','연봉','등록','병역','전역 연도','프로의식','사진','구종 1','구종 1 완성도'];
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명','약칭'],[0,'연안 파도','파도'],[1,'산별 구름','구름']],
+    선수:[h,[1,21,'예시원','연안 파도','2000-04-06','SP',120,'정식','미필','',11,'mine.webp','투심',60],
+      [2,22,'가온별','연안 파도','2003-07-03','LF',30,'정식','상무 복무 중',2027],[3,23,'가온별','산별 구름','2003-07-04','C',35]],
+    기록:[rsStatCols().map(c=>c[1])]};
+  const before=JSON.stringify(b), calls=__rngCalls();
+  const rows=[['이름','경기','이닝','WAR','연봉'],['예시원',213,'1197.2',30.2,1]];
+  const first=rsInPlan(b,rows,{mode:'records',replace:true});
+  ok(rsInSuggestedMode(rsInMap(rows[0]))==='records'&&first.records===1&&!first.add&&!first.removed,'자동 감지·교체 금지');
+  const next=rsInPlan(first.sheets,[['Name','G','IP'],['예시원',215,'1208.1']],{mode:'records'});
+  const [header,stat]=next.sheets.기록;
+  ok(next.sheets.기록.length===2&&stat[header.indexOf('구분')]==='통산'&&+stat[header.indexOf('WAR')]===30.2&&+stat[header.indexOf('경기')]===215,'통산 갱신·원래 WAR 남김');
+  ok(JSON.stringify(next.sheets.선수)===JSON.stringify(b.선수),'연봉·사진·이름·포지션·구종 보존');
+  const yr=rsInPlan(next.sheets,rows,{mode:'records',period:'2026'});
+  ok(yr.sheets.기록.length===3&&yr.sheets.기록[2][3]==='2026','기본 시즌 선택');
+  const amb=rsInPlan(b,[['이름','등록'],['가온별','육성']],{mode:'status',onlyMatched:true});
+  ok(!amb.sheets&&amb.errors[0].includes('동명이인'),'동명이인은 건너뛰기에서도 선택 금지');
+  const byClub=rsInPlan(b,[['이름','팀','등록','병역'],['가온별','파도','육성선수','군필']],{mode:'status'});
+  ok(byClub.sheets.선수[2][7]==='육성'&&byClub.sheets.선수[2][9]===''&&byClub.sheets.선수[3]===b.선수[3],'약칭으로 지정·전역 연도 지움');
+  const byDate=rsInPlan(b,[['이름','생일','병역','전역년도'],['가온별','20030704','상무','2028년']],{mode:'status'});
+  ok(byDate.sheets.선수[3][8]==='상무 복무 중'&&byDate.sheets.선수[3][9]==='2028','생일로 지정');
+  for(const [name,dob] of [['연안별',''],['예시원','2000-01-02']]){
+    const m=rsInPlan(b,[['이름','생일','프로의식'],[name,dob,17]],{mode:'details'});
+    ok(!m.sheets&&m.errors[0].includes('일치'),'이름이나 생일이 다르면 추가 금지');
+  }
+  const detail=rsInPlan(b,[['이름','프로의식','연봉','구종 1 완성도'],['예시원',18,999,66],['빠진선수',19,999,67]],{mode:'details',onlyMatched:true});
+  const q=detail.sheets.선수[1];
+  ok(detail.skipped===1&&+q[10]===18&&+q[13]===66&&q[6]===120&&q[11]==='mine.webp','선택한 세부 값만 반영');
+  ok(JSON.stringify(b)===before&&calls===__rngCalls(),'입력·본 난수 보존');
+});
+T('[로스터 제작 12-14] 작업용 엑셀에서 선수 추가·통산·복무·육성·구종을 한 번에 검사하고 한 시트 오류도 부분 적용하지 않는다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명','약칭'],[0,'연안 파도','파도']],
+    선수:[['번호','id','이름','구단','생년월일','포지션','등록','병역','전역 연도','프로의식','평균 구속','구종 1','구종 1 비율','연봉'],
+      [21,120,'예누리','연안 파도','2001-04-09','RP'],[22,121,'예하늘','연안 파도','2002-03-08','3B']],
+    기록:[rsStatCols().map(c=>c[1])]};
+  const w=rsInWorkBook(b), before=JSON.stringify(b);
+  ok(w['투수 기록'][1][0]==='예누리'&&w['타자 기록'][1][0]==='예하늘'&&w['등록·병역'].length===3,'명단을 미리 채움');
+  ok(!rsInWorkPlan(b,w).sheets,'빈 양식은 적용 안 함');
+  const plus=(k,o)=>w[k].push(w[k][0].map(h=>o[h]??''));
+  const p={이름:'예시주',구단:'연안 파도',생년월일:'2001-01-04',포지션:'SP',연봉:65};
+  plus('선수 추가',p);
+  plus('투수 기록',{...p,경기:26,이닝:'145.1',구분:2026,WAR:3.4});
+  plus('투수 기록',{...p,경기:213,이닝:'1197.2',WAR:30.2});
+  plus('구종·성격',{...p,프로의식:19,'평균 구속':147,'구종 1':'포크','구종 1 비율':37});
+  plus('등록·병역',{...p,병역:'현역','전역 연도':2027});
+  w['등록·병역'][2][3]='육성';
+  const t=rsInWorkPlan(b,w), row=t.sheets?.선수[3];
+  ok(t.sheets&&t.records===2&&t.add===1&&t.edit===1&&t.parts.length===4&&t.empty>0,JSON.stringify(t.errors));
+  ok(row[7]==='현역 복무 중'&&row[8]==='2027'&&+row[9]===19&&+row[10]===147&&row[11]==='포크'&&+row[13]===65&&t.sheets.선수[2][6]==='육성','한 선수 여러 시트 반영');
+  w['등록·병역'][2][3]='알수없음';
+  const err=rsInWorkPlan(b,w);
+  ok(!err.sheets&&err.errors[0].includes('등록·병역')&&JSON.stringify(b)===before,'단일 오류로 전체 변경 보류');
+});
+T('[로스터 제작 12-14] 엑셀로 넣은 선발의 통산과 에디터에서 정한 구종·성격·세부 능력 및 직전 우승이 같은 시즌 새 게임으로 이어진다',()=>{
+  DEMO.on=false;
+  const W=withRng(rngHash('rosterWorld',2027),()=>worldForPick(null,2027));
+  const start=()=>{G=structuredClone(W);worldReset();patchStartingStaff();};
+  const activate=()=>withRng(710,()=>{rsBindStaff();rsClaimTeam(0,structuredClone(W));clubLoreStart(true);});
+  start();
+  const calls=__rngCalls(), s=rosterSetWorkbook('시험용','가상',2027,{ids:true,studio:true});
+  const order=G.history.find(h=>h.y===2026).order, win=order[1].tid, second=order[0].tid, club=tfull(win);
+  s.로스터.find(r=>r[0]===RS_KEYS.champ)[1]=club; s.로스터.find(r=>r[0]===RS_KEYS.runner)[1]=tfull(second);
+  const plan=rsInPlan(s,[['이름','구단','포지션','생년월일','구분','경기','이닝','자책점','WAR','출신 학교','연봉','구위'],
+    ['예시바다',club,'SP','2000-04-06',2026,26,'145.1',52,3.4,'가상고',180,50],
+    ['예시바다',club,'SP','2000-04-06','통산',213,'1197.2',500,30.2,'가상고',180,50]]);
+  ok(!plan.errors.length,'엑셀 계획');
+  const first=withRng(111,()=>rosterSetApply(plan.sheets)); activate();
+  const get=()=>rsListed().find(p=>p.name==='예시바다');
+  ok(!first.errors.length&&get()?.role==='SP','입력된 선발 '+first.errors.slice(0,3));
+  const edit=edrPlayer(get().id,{pers:{pro:18,amb:11,loy:8,temp:6},pop:70,mor:77,rx:{mv:67,hold:47,cns:34},inj:10});
+  const ar=edrArsenal(get().id,{velo:147,fbU:42,list:[{k:'투심',q:16,u:26},{k:'체인지업',q:3,u:17},{k:'포크',q:6,u:15}]});
+  ok(!edit.err&&!ar.err,'게임 내 에디터');
+  const details=p=>[p.name,p.team,p.role,exlBirth(p),p.r.stf,p.school,p.sal,p.pers,p.mor,p.pop,p.inj,edrArsenalOf(p),
+    ['mv','hold','cns'].map(k=>edrR1(rt2Val(p,k))),p.hist.filter(h=>h.src==='import').map(h=>[h.y,h.g,h.outs,h.impWar])];
+  const orig=JSON.stringify(details(get())), old=JSON.stringify(G);
+  const b=rsPatchBook('다시 시작','');
+  ok(rsSettings(b).y===2027&&JSON.stringify(G)===old,'현재 로스터 시즌과 저장 불변');
+  const row=b.선수.find(r=>r[2]==='예시바다'), cell=k=>row[b.선수[0].indexOf(k)];
+  ok(cell('구종 1')==='투심'&&+cell('구종 1 완성도')===66&&+cell('프로의식')===18&&+cell('평균 구속')===147,'명시한 수치 그대로 내보내기');
+  start();
+  const result=withRng(112,()=>rosterSetApply(b)); activate();
+  ok(!result.errors.length&&get()&&JSON.stringify(details(get()))===orig,'재시작 일치 '+result.errors.slice(0,3));
+  const p=get(), hist=p.hist.filter(h=>h.src==='import');
+  ok(hist.reduce((n,h)=>n+h.g,0)===213&&hist.reduce((n,h)=>n+h.outs,0)===3593&&Math.round(hist.reduce((n,h)=>n+h.impWar,0)*10)===302,'통산과 2026년은 중복하지 않음');
+  ok(G.rosterSet.champ===win&&G.rosterSet.runner===second&&clubLoreFor(win).titles.filter(t=>t.y===2026).length===1&&clubPreTitles(win).some(t=>t.y===2026),'구단 역사 표시');
+  ok(!rsWasPatch(G)&&!rsSettings(b).origin,'원본 엑셀 출처 유지');
+  markEdited('patch',G);
+  ok(rsWasPatch(G)&&!G.rosterSet.origin&&rsSettings(rsPatchBook('예전 패치 사본','')).origin,'종전 패치 저장의 참가 제한을 사본에 보존');
+  ok(calls===__rngCalls(),'주 난수 보존');
+});
+T('[로스터 제작 12-14] 2026년 우승팀은 순위와 구분하고 대진이 성립하지 않아도 표시하며 상충하는 두 우승을 경고한다',()=>{
+  DEMO.on=false;
+  const W=withRng(rngHash('rosterWorld',2027),()=>worldForPick(null,2027));
+  const start=()=>{G=structuredClone(W);worldReset();};
+  start();
+  const order=G.history.find(h=>h.y===2026).order, a=order.at(-1).tid, b=order[0].tid, calls=__rngCalls();
+  const test=(season,rows)=>{start();return withRng(513,()=>rosterSetApply({로스터:[['항목','값'],['시즌',2027],...season],구단:[['id','구단명','우승 연도'],...rows]}));};
+  const x=test([[RS_KEYS.champ,tfull(a)],[RS_KEYS.runner,tfull(b)]],[]);
+  const h=G.history.find(h=>h.y===2026);
+  ok(!x.errors.length&&histChamp(h)===a&&!h.ps&&x.notes.some(m=>m.includes('대진표'))&&clubPreTitles(a).some(t=>t.y===2026),'무리하게 대진을 만들지 않는다 '+x.errors);
+  const fromYears=test([],[[b,tfull(b),2026]]);
+  ok(!fromYears.errors.length&&G.rosterSet.champ===b&&clubPreTitles(b).some(t=>t.y===2026),'우승 연도 칸만 사용');
+  const conflict=test([[RS_KEYS.champ,tfull(a)]],[[b,tfull(b),2026]]);
+  ok(conflict.errors.some(m=>m.includes('우승 구단'))&&G.rosterSet.champ===a,'서로 다른 우승 구단 표시');
+  ok(calls===__rngCalls(),'주 난수 보존');
+});
+T('[로스터 제작 12-14] 일반 엑셀도 선수 구종·성격·수비 경험을 보존하고 잘못된 구종은 같은 행의 계약을 바꾸지 않는다',()=>{
+  fresh(); DEMO.on=false;
+  const p=rsListed().find(x=>x.isP&&!x.foreign), q=rsListed().find(x=>!x.isP&&!x.foreign&&x.pos!=='3B');
+  const pid=p.id, qid=q.id, orig=JSON.stringify([p,q]), calls=__rngCalls();
+  const bad=exlPreview({선수:[['id','구종 1','구종 2','연봉'],[pid,'커브','커브',123]]});
+  ok(bad.errors.some(m=>m.includes('두 번'))&&!bad.delta.length&&JSON.stringify([G.players[pid],G.players[qid]])===orig,'중복 구종·같은 행 적용 금지 '+bad.errors);
+  const invalid=exlPreview({선수:[['id','구종 1','구종 1 완성도'],[pid,'커브',999]]});
+  ok(invalid.errors.length&&!invalid.delta.length,'완성도 범위');
+  const t=exlPreview({선수:[['id','프로의식','사기','평균 구속','직구 비율','구종 1','구종 1 비율','3루수 경험'],[pid,17,75,149,70,'커브',30],[qid,15,68,'','','','',73]]});
+  ok(!t.errors.length&&exlApply(t).n===2,'두 선수 반영 '+t.errors);
+  const r=G.players[pid], f=G.players[qid];
+  ok(edrPersOf(r).pro===17&&veloOf(r)===149&&r.fbU===70&&r.ars[0].k==='커브'&&r.ars[0].u===30&&f.pexp?.['3B']===73,'실제 투구와 수비 경험');
+  const b=exlWorkbook(false), preview=exlPreview({선수:b.선수});
+  ok(!preview.errors.length&&!preview.delta.length,'전체 명단 무변경 재입력 '+preview.errors.slice(0,3));
+  ok(!exlUndo().err&&JSON.stringify([G.players[pid],G.players[qid]])===orig&&calls===__rngCalls(),'되돌리기와 난수');
+});
+T('[로스터 제작 12-14] 사진 파일명은 외부 번호를 고치지 않고 연결하되 동명이인과 중복 사진을 사용자가 구분한다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명','약칭'],[0,'연안 파도','파도'],[1,'서산 별','별']],
+    선수:[['번호','이름','구단','생년월일','포지션','사진','사진 파일명'],
+      [201,'예목진','연안 파도','2000-04-06','RP','',''],[202,'예목진','서산 별','1998-01-04','C','','']],
+    기록:[rsStatCols().map(c=>c[1])]};
+  const r=rsInPlan(b,[['이름','팀','photoID'],['예목진','파도',202],['예목진','별','photo_99.JPG']],{mode:'photos'});
+  ok(!r.errors.length&&r.edit===2&&r.sheets.선수[2][6]==='photo_99.JPG','사진 코드 붙여넣기');
+  const x=rsPicturePlan(r.sheets,['202.JPG','photo_99.png','예목진.png']);
+  ok(x.items[0].key==='p1'&&x.items[1].key==='p2'&&x.items[2].key===''&&x.items[2].choices.length===2,'사진 키가 명단 번호에 우선하며 동명이인은 선택 보류');
+  r.sheets.선수[2][6]='202.png';
+  const y=rsPicturePlan(r.sheets,['202.webp','사진/파도/202.jpg']);
+  ok(y.items[0].choices.length===2&&y.items[0].key===''&&y.items[1].key==='p1','중복 코드는 구단 단서 필요');
+  ok(!rsInPlan(b,[['이름','팀','파일명'],['예목진','파도','https://example.org/a.png']],{mode:'photos'}).sheets,'사진 주소는 연결하지 않음');
+});
+T('[로스터 제작 12-14] 정식 한도가 찬 구단에 육성·복무 중인 선수를 순서와 무관하게 더하고 정식 전환도 실제 인원에 반영한다',()=>{
+  DEMO.on=false;
+  const W=withRng(rngHash('rosterWorld',2027),()=>worldForPick(null,2027));
+  const start=()=>{G=structuredClone(W);worldReset();patchStartingStaff();};
+  start();
+  const b=rosterSetWorkbook('군 보류','',2027,{ids:true,studio:true}), club=tfull(0), y0=ysN(0), need=ROSTER_MAX-rosterN(0);
+  const fields=['이름','구단','생년월일','포지션','등록','병역','전역 연도'];
+  const regs=Array.from({length:need},(_,i)=>['예정'+String.fromCharCode(44032+i*28),club,'2001-01-04','SS','정식','군필','']);
+  const others=[['예육성',club,'2006-06-02','RP','육성','미필',''],['예상무',club,'2003-05-08','SP','정식','상무',2027],['예현역',club,'2002-03-05','C','정식','현역',2028]];
+  const calls=__rngCalls();
+  for(const rows of [[...regs,...others],[...others,...regs]]){
+    start();
+    const plan=rsInPlan(b,[fields,...rows]), a=withRng(104,()=>rosterSetApply(plan.sheets));
+    ok(!a.errors.length&&rosterN(0)===ROSTER_MAX&&ysN(0)===y0+1,a.errors.slice(0,5)+' 정식 '+rosterN(0)+' 육성 '+ysN(0));
+    ok(rsListed().filter(p=>['예상무','예현역'].includes(p.name)&&milServing(p)).length===2,'상무·현역 명단');
+    ok(!RS_PENDING,'대기 상태 제거');
+  }
+  start();
+  const extra=rsInPlan(b,[fields,...regs,...others,['예초과',club,'2005-08-07','SP','정식','미필','']]);
+  const fail=withRng(105,()=>rosterSetApply(extra.sheets));
+  ok(fail.errors.some(v=>v.includes('명단이 가득'))&&rosterN(0)===ROSTER_MAX,'정식 한도는 그대로');
+  start();
+  const ys=rsListed().find(p=>p.team===0&&p.ys), r=rsInPlan(b,[['이름','구단','생년월일','등록'],[ys.name,club,exlBirth(ys),'정식']],{mode:'status'});
+  const registered=withRng(106,()=>rosterSetApply(r.sheets));
+  ok(!registered.errors.length&&!G.players[ys.id].ys&&ysN(0)===y0-1&&rosterN(0)===ROSTER_MAX-need+1,'정식 전환');
+  ok(calls===__rngCalls(),'본 난수 불변');
+});
+T('[로스터 제작 12-14] 구단 선수단 엑셀에서 구종과 세부 능력을 한 번에 고치고 다시 열 때 변경이 없다',()=>{
+  fresh();DEMO.on=false;
+  const p=rsListed().find(x=>x.isP&&!x.foreign), tid=p.team, n=__rngCalls(), id=p.id;
+  const file=exlBulkWorkbook(tid), h=file.선수[0], row=file.선수.find(r=>r[0]===id);
+  ok(h.includes('평균 구속')&&h.includes('세부 무브먼트')&&h.includes('구종 6')&&h.includes('생년월일'),'구단 파일 열');
+  for(const [k,v] of Object.entries({'평균 구속':149,'구종 1':'커브','직구 비율':58,'구종 1 비율':42,'세부 무브먼트':58,'프로의식':18}))row[h.indexOf(k)]=v;
+  const t=exlBulkPreview(file,tid);
+  ok(!t.errors.length&&t.targets.length===1&&!exlBulkApply(t).err,'구단별 반영 '+t.errors.slice(0,4));
+  const q=G.players[id]; ok(q.fbU===58&&q.ars[0].k==='커브'&&q.ars[0].u===42&&veloOf(q)===149&&edrPersOf(q).pro===18&&edrR1(rt2Val(q,'mv'))===58,'구종과 세부값');
+  const u=exlBulkPreview(exlBulkWorkbook(tid),tid);
+  ok(!u.errors.length&&!u.delta.length&&n===__rngCalls(),'다시 불러오면 변경 없음');
+});
+T('[로스터 제작 12-14] 한국어 금액 단위, 쉼표와 분수 이닝을 읽고 통산 도루실패를 시즌과 중복 없이 다시 쓴다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명'],[0,'숲별']],
+    선수:[['번호','구단','이름','생년월일','포지션','연봉','등록']],
+    기록:[rsStatCols().map(c=>c[1])]};
+  ok(rsInSalary('2억 3,500만원')===235&&rsInSalary('4,700만')===47&&Number.isNaN(rsInSalary('2억 14,000만원')),'복합 단위와 만원 약식');
+  const rows=[['구단','이름','생년월일','포지션','연봉(만원)','경기','이닝','시즌'],['숲별','예아람','2000-01-02','SP','15,000',213,'1,197 2/3','통산'],['숲별','예미소','2001-02-03','RP','4.7억',31,'31⅓',2026]];
+  const t=rsInPlan(b,rows);
+  ok(!t.errors.length&&+t.sheets.선수[1][5]===150&&+t.sheets.선수[2][5]===470,'표의 단위와 셀별 단위 '+t.errors);
+  const S=t.sheets.기록, i=S[0].indexOf('이닝');
+  ok(S[1][i]==='1197.2'&&S[2][i]==='31.1','세 자리 쉼표와 분수 이닝');
+  fresh(); DEMO.on=false;
+  const p=rsListed().find(q=>!q.isP&&!q.foreign&&!q.hist?.length)||rsListed().find(q=>!q.isP&&!q.foreign);
+  p.hist=[];
+  const L=[exlHead(EXL_STAT_INPUT),...[[String(G.year-1),80,250,3],['통산',210,700,8]].map(([kind,g,pa,cs])=>exlRow(EXL_STAT_INPUT,{id:p.id,role:'타자',kind,g,pa,cs}))];
+  const a=exlApplyStats(G,L), lines=rsStatRows([p],G.year-1);
+  ok(!a.errors.length&&lines.find(o=>o.kind==='통산')?.cs===8&&lines.find(o=>o.kind===String(G.year-1))?.cs===3,'도루실패의 시즌과 통산');
+});
+T('[로스터 제작 12-14] 구종 자동 복원 시 같은 줄에 충돌하는 비율은 알리고 나중에 넣은 구종은 보존한다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명'],[0,'숲별']],
+    선수:[['번호','구단','이름','생년월일','포지션','구종 1','구종 1 비율','구종 2','평균 구속'],[1,'숲별','예아람','2001-06-01','SP','포크',47,'',147]],
+    기록:[rsStatCols().map(c=>c[1])]};
+  const apply=(book,...arr)=>rsInPlan(book,[['이름','구종 1','구종 1 비율','구종 2'],['예아람',...arr]],{mode:'details'});
+  const conflict=apply(b,'자동',30);
+  ok(!conflict.sheets&&conflict.errors[0].includes('자동')&&b.선수[1][6]===47,'충돌한 행 유지');
+  const reset=apply(b,'자동');
+  ok(reset.sheets.선수[1].slice(5).join('|')==='자동|||147','기존 구종부터 지움');
+  const next=apply(reset.sheets,'','','커브');
+  ok(next.sheets.선수[1].slice(5).join('|')==='||커브|147','이후 수정 유지');
+  ok(exlPitchPlan({isP:true},{'ars.k0':'자동','ars.k1':'커브'}).err.includes('자동'),'전체 엑셀도 확인');
+  ok(exlPitchPlan({isP:true},{'ars.k0':'자동'},{'ars.k0':'커브','ars.u0':30}).reset,'기존 설정은 복원 가능');
+});
+T('[로스터 제작 12-14] 사본의 구종과 성격을 골라 옮겨도 원본·연봉·사진·기록은 유지되고 패치 출처를 잇는다',()=>{
+  const header=['번호','구단','이름','생년월일','포지션','사진','연봉','프로의식',...EXL_PITCH_HEADERS];
+  const row=o=>header.map(k=>o[k]??'');
+  const p={구단:'숲별',이름:'예노을',생년월일:'2001-12-03',포지션:'SP','구종 1':'포크','구종 2':'커브','구종 2 비율':35,프로의식:13,연봉:120,사진:'처음.jpg'};
+  const q={...p,이름:'예한강',생년월일:'1997-09-12'};
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명'],[0,'숲별']],선수:[header,row(p),row(q)],기록:[rsStatCols().map(c=>c[1])]};
+  const fields=[header,row({...p,프로의식:20,연봉:200,사진:'사본.jpg','구종 1':'투심','구종 2':'','구종 2 비율':'','평균 구속':141}),row(q)];
+  const pitch=rsInPlan(b,fields,{mode:'pitch',snapshot:true,patch:true});
+  ok(pitch.edit===1&&pitch.unchanged===1&&pitch.sheets&&rsSettings(pitch.sheets).origin&&!rsSettings(b).origin,'한 명만 변경·패치 출처 '+pitch.errors);
+  const v=(x,k)=>x.sheets.선수[1][header.indexOf(k)];
+  ok(pitch.items[0].changes.some(v=>v.field==='구종 2'&&v.before==='커브'&&v.after===''),'구종 삭제 미리보기');
+  ok(v(pitch,'구종 1')==='투심'&&v(pitch,'구종 2')===''&&v(pitch,'구종 2 비율')===''&&+v(pitch,'프로의식')===13,'완성된 구종 목록 교체');
+  const mind=rsInPlan(pitch.sheets,fields,{mode:'mind',snapshot:true});
+  ok(+v(mind,'프로의식')===20&&+v(mind,'연봉')===120&&v(mind,'사진')==='처음.jpg'&&v(mind,'구종 1')==='투심','성격만 옮기기');
+  ok(JSON.stringify(b.선수[1])===JSON.stringify(row(p))&&JSON.stringify(b.기록)===JSON.stringify(mind.sheets.기록),'원본·통산 보존');
+  const same=rsInPlan(mind.sheets,fields,{mode:'details',snapshot:true});
+  ok(same.errors[0]?.includes('같습니다')&&!same.sheets,'동일 내용으로 덮지 않음');
+  const single=rsInPlan(b,[['이름','구종 1'],['예노을','투심']],{mode:'pitch'});
+  ok(v(single,'구종 2')==='커브','일반 표는 일부 수정');
+});
+T('[로스터 제작 12-14] 자동 스태프 이름이 편집 기준에 맞지 않아도 해당 보직 능력과 계약은 옮기고 새 이름 검사는 유지한다',()=>{
+  fresh(); DEMO.on=false;
+  patchStartingStaff();
+  const job=patchStaffRows().find(x=>x.kind==='coach'), name=job.p.name;
+  const before=rsStaffSheet(), head=before[0], slot=head.indexOf(RS_SLOT);
+  const pick=sh=>sh.find(r=>r[slot]===job.key.slot&&r[head.indexOf('구단')]===tfull(job.club));
+  const original=pick(before);
+  job.p.name='시험!';
+  const bad=rsStaffSheet(), safe=pick(bad), col=head.indexOf('이름');
+  ok(safe[col]===''&&job.p.name==='시험!'&&safe.every((v,i)=>i===col||v===original[i]),'문제가 있는 이름만 빈칸, 원본과 보직 보존');
+  job.p.name=name;
+  const clubs=rsClubNames({}), res={errors:[],notes:[]}, age=head.indexOf('스태프 나이');
+  safe[age]=job.p.age===50?51:50;
+  rsStudioStaff([head,safe],clubs,null,res);
+  ok(!res.errors.length&&job.p.name===name&&job.p.age===safe[age],'기본 이름과 나이 반영 '+res.errors);
+  safe[col]='시험!';
+  rsStudioStaff([head,safe],clubs,null,res);
+  ok(res.errors.length&&job.p.name===name,'입력한 이름 검사는 유지');
+});
+T('[로스터 제작 12-14] 기록 미리보기에서 선수 한 명만 선택하면 그 선수의 여러 시즌과 통산만 갱신한다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명'],[0,'숲별'],[1,'연안별']],
+    선수:[['번호','구단','이름','생년월일','포지션'],[1,'숲별','예노을','2001-12-03','SP'],[2,'연안별','예노을','1998-09-01','SP']],
+    기록:[rsStatCols().map(c=>c[1])]};
+  const rows=[['이름','구단','경기','이닝','시즌'],['예노을','숲별',10,50,2026],['예노을','연안별',8,18,2026],
+    ['예노을','숲별',20,80,2025],['예노을','숲별',32,140,'통산']];
+  const k=rsInKey('예노을','숲별','2001-12-03');
+  const chosen=rsInPlan(b,rows,{mode:'records',onlyKeys:new Set([k])});
+  ok(!chosen.errors.length&&chosen.items.length===1&&chosen.clubs.join()==='숲별'&&chosen.records===3&&chosen.sheets.기록.every((r,i)=>!i||r[1]==='숲별'),'선수 한 명의 세 행 보존');
+  const other=rsInPlan(b,rows,{mode:'records',sourceClub:exlNameKey('연안별')});
+  ok(other.sheets.기록.length===2&&other.sheets.기록[1][1]==='연안별'&&other.edit===1,'원본 구단 필터');
+  ok(!rsInPlan(b,rows,{mode:'records',onlyKeys:new Set()}).sheets&&b.기록.length===1,'선수 없는 변경 방지');
+});
+T('[로스터 제작 12-14] 선수 상세에서 이름 없는 시즌·통산 표를 붙여넣고 그해 구단과 동명이인을 구분한다',()=>{
+  const b={로스터:[['항목','값'],['시즌',2027]],구단:[['id','구단명','약칭'],[0,'숲별','숲'],[1,'연안별','연안']],
+    선수:[['번호','구단','이름','생년월일','포지션'],[1,'숲별','예노을','2001-12-03','SP'],[2,'연안별','예노을','1998-09-01','SP'],[3,'연안별','예별빛','2002-03-07','SS']],
+    기록:[rsStatCols().map(c=>c[1])]};
+  const p=rsHistoryPlan(b,2,[['연도','팀명','G','IP','ER','WAR'],['2026 시즌','숲',26,'145 1/3',52,3.4],['통산','합계','213','1197.2',500,30.2]]);
+  ok(!p.errors.length&&p.records===2&&p.sheets.기록.length===3&&p.history.length===3,'두 줄 기록 '+p.errors);
+  const val=(i,k)=>p.history[i][p.history[0].indexOf(k)];
+  ok(val(1,'구단')==='연안별'&&val(1,'생년월일')==='1998-09-01'&&val(1,'그해 구단')==='숲별'&&val(1,'구분')==='2026'&&val(1,'이닝')==='145.1','구단별 이적 기록과 동명이인');
+  ok(!val(2,'그해 구단')&&+val(2,'WAR')===30.2&&b.기록.length===1,'통산·원본');
+  const split=rsHistoryPlan(b,2,[['구분','구단','출장경기','이닝'],[2026,'2개 팀',30,100],[2026,'숲별',10,30],[2026,'연안별',20,70]]);
+  ok(!split.sheets&&split.errors.some(e=>e.includes('합계와 구단별')),'구단 합계와 소속별 성적의 중복 차단');
+  const again=rsHistoryPlan(p.sheets,2,[['시즌','팀','경기','이닝'],['올해','TOT',30,160]]);
+  ok(!again.sheets&&again.errors.some(e=>e.includes('기존 구단별'))&&p.sheets.기록.length===3,'이미 넣은 시즌도 합계와 중복 차단');
+  const otherYear=rsHistoryPlan(p.sheets,2,[['시즌','팀','경기','이닝'],[2025,'TOT',24,142]]);
+  ok(!otherYear.errors.length&&otherYear.sheets.기록.length===4,'다른 시즌의 합계 허용');
+  const t=rsHistoryPlan(p.sheets,3,[['경기','타석','안타','도루실패'],[75,200,60,4]]);
+  ok(!t.errors.length&&t.history[1][3]==='통산'&&t.history[1][4]==='타자'&&t.sheets.기록.length===4,'타자 통산 한 줄');
+  let n=0;
+  for(const [k,v] of [['이름','다른이'],['생년월일','2001-12-03']]){
+    try{ rsHistoryPlan(b,2,[[k,'경기','이닝'],[v,1,'2.2']]); }catch(e){ if(e.message.includes('선수와 다릅니다'))n++; }
+  }
+  ok(n===2&&b.기록.length===1,'선수 혼동 방지');
+  const err=rsHistoryPlan(b,3,[['경기','이닝'],[17,34]]);
+  ok(!err.sheets&&err.errors.some(e=>e.includes('타석')),'투수 기록을 타자에게 적용하지 않음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

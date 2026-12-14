@@ -44,10 +44,11 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    });
    await page.setInputFiles('[data-rs-file]',{name:'사진-로스터.zip',mimeType:'application/zip',buffer:Buffer.from(zip.b)});
    await page.waitForFunction(()=>UI.rs&&UI.rs.preview&&document.querySelector('[data-rs-photo]'),null,{timeout:300000,polling:500});
-   const res=await page.evaluate(()=>({txt:document.querySelector('[data-rs-photo]').innerText,ph:UI.rs.preview.photo,W:(()=>{ const W=JSON.parse(UI.rs.preview.j); return {photos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('p:')).length,logos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('club:')).length}; })()}));
+   /* old→new: one logo now has two owners. Check the full mark and its list thumbnail separately. */
+   const res=await page.evaluate(()=>({txt:document.querySelector('[data-rs-photo]').innerText,ph:UI.rs.preview.photo,W:(()=>{ const W=JSON.parse(UI.rs.preview.j); return {photos:Object.keys(W.patchImageOwners||{}).filter(k=>k.startsWith('p:')).length,logos:Object.keys(W.patchImageOwners||{}).filter(k=>/^club:\d+$/.test(k)).length,small:Object.keys(W.patchImageOwners||{}).filter(k=>/^club:\d+:small$/.test(k)).length}; })()}));
    assert.ok(res.ph.linked===3&&res.ph.logos===1&&res.ph.ambiguous.length===1&&res.ph.unknown.length===1&&res.ph.noPhoto===zip.n-3,`photo report ${JSON.stringify(res.ph)}`);
    assert.ok(/사진 3장 연결/.test(res.txt)&&/이름이 겹쳐 못 붙인 사진 1장/.test(res.txt)&&/구단 폴더/.test(res.txt)&&/사진 없는 선수/.test(res.txt),`result text ${res.txt}`);
-   assert.ok(res.W.photos===3&&res.W.logos===1,`world pictures ${JSON.stringify(res.W)}`);
+   assert.ok(res.W.photos===3&&res.W.logos===1&&res.W.small===1,`world pictures ${JSON.stringify(res.W)}`);
    await page.evaluate(()=>{ const d=document.querySelector('[data-rs-photo]'); if(d)d.scrollIntoView(); });
    await shot('result'); await fit('result');
    /* ---- pictures only ---- */
