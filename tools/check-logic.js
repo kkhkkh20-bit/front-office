@@ -28499,6 +28499,39 @@ T('[살아있는 야구계 12-14] 전국 상위권을 꾸준히 낸 고교 감�
   ok(__rngState()===r&&__rngCalls()===calls,'등록·영입·후임 모두 주 난수 불변');
   const al=hwAlumniCoaches(U.n); ok(Array.isArray(al)&&al.every(x=>x.nm&&x.job),'동문 지도자 목록 형식');
 });
+T('[12-14 창단 지역] 인구 추세 야구 붐·야구 기반·직접 제안: 기본 추세 점수는 예전 그대로, 붐에서 작은 도시 점수가 오르고, 수동 직접 제안은 더 어려운 표결(곁 난수)과 작은 출발, 자동 창단 기준은 그대로 [창단지역]',()=>{
+  let E=sp1207('manual'); const L0=popExpScores();
+  ok(L0.every(x=>x.score===Math.round(x.fans*x.st*x.room*10)/10),'성장 추세에서 후보 점수가 바뀜');
+  ok(popBase('강릉')>=1&&popBaseWord(popBase('강릉'))!=='없음'&&popBase('없는도시')===0,'야구 기반 '+popBase('강릉'));
+  ok(popTrMode()==='grow'&&POP_TR.boom&&(G.cfg.popTr='boom',popTrMode()==='boom')&&popNat(0)>POP_NAT0,'야구 붐 모드'); delete G.cfg.popTr;
+  const save=JSON.stringify(G.pop), r0=__rngCalls(); const run=m=>{ G.pop=JSON.parse(save); if(m)G.cfg.popTr=m; else delete G.cfg.popTr; const y0=G.year; for(let y=y0;y<y0+20;y++)popYear(y); const o={}; for(const c of ['원주','강릉','제주','춘천'])o[c]=popExpScores().find(x=>x.city===c); delete G.cfg.popTr; return o; };
+  const g=run(null), b=run('boom'); ok(__rngCalls()===r0,'인구 변화에 주 난수');
+  for(const c in g){ ok(b[c].sd-b[c].bb>g[c].sd-g[c].bb&&b[c].score>g[c].score+b[c].bb*.99,c+' 붐 점수 '+g[c].score+' → '+b[c].score); ok(g[c].score===Math.round((g[c].sd-g[c].bb)*10)/10||Math.abs(g[c].score+g[c].bb-g[c].sd)<.11,c+' 성장 추세에 기반 섞임'); }
+  G.pop=JSON.parse(save);
+  const D=expDirCands(); ok(D.length&&D.every(x=>x.score<EXP_MIN&&x.sd>=EXP_DIR_MIN),'직접 제안 후보 '+D.length);
+  ok(!expManCands().some(x=>D.some(d=>d.city===x.city)),'수동 확정 후보와 겹침'); expPaceSet('base',true); ok(!expDirCands().length&&/수동/.test(expDirWhy()),'자동 속도에서 직접 제안'); expPaceSet('manual',true);
+  const lowC=popExpScores().find(x=>x.sd<EXP_DIR_MIN); if(lowC)ok(/점 이상/.test(expDirGo(lowC.city)),'하한 미달 도시 허용');
+  const x=D[D.length-1], N=G.teams.length; G.day=dnum(G.year,5,1); const msg=expDirGo(x.city);
+  ok(E.stage==='talk'&&E.dir&&E.city===x.city&&E.score===x.sd&&E.vd===dnum(G.year,6,30),'제안 '+msg);
+  ok(expNeed(E,N)>Math.ceil(N*2/3)&&expNeed({},N)===Math.ceil(N*2/3)&&expNeed({dir:1,score:EXP_MIN},N)===Math.ceil(N*2/3),'필요 찬성 '+expNeed(E,N)+'/'+N);
+  const t1=G.teams[1]; ok(expVoteP(t1,E,true,N).p<expVoteP(t1,{...E,dir:0},true,N).p,'작은 시장 감점');
+  ok(/진행 중/.test(expDirWhy(x.city))&&/진행 중/.test(expManWhy()),'제안 중 또 제안');
+  const need=expNeed(E,N); let calls=spVote1207(E,need-2); ok(calls===0,'직접 제안 표결 주 난수 '+calls); ok(E.stage==='idle'&&E.cool===G.year+3&&/부결/.test(expDirWhy()),'부결 뒤 3년 쉼 '+E.cool);
+  E=sp1207('manual'); G.day=dnum(G.year,8,1); expDirGo(x.city); ok(E.vd===dnum(G.year+1,6,30),'6월 뒤 제안은 다음 해 표결');
+  calls=spVote1207(E,need); ok(calls===0&&E.stage==='approved'&&E.ay===G.year,'통과 '+E.stage+' '+calls);
+  const tid=withRng(rngHash('t-dir',1),()=>expAddTeam()), t=G.teams[tid]; ok(t.dir&&t.dir.y===G.year+1&&t.pop===.8,'작은 출발 '+JSON.stringify(t.dir));
+  ok(Math.abs(popDirMk(t,t.dir.y)-.88)<1e-9&&popDirMk(t,t.dir.y+5)===1&&popDirMk(G.teams[0])===1,'시장 회복 '+popDirMk(t,t.dir.y));
+  ok(t.market<(t.mkt0)+1e-9,'시장 규모 '+t.market+' '+t.mkt0);
+  E.stage='idle'; expPropose(popExpScores()[0]); ok(!E.dir&&expNeed(E,G.teams.length)===Math.ceil(G.teams.length*2/3),'다음 일반 창단에 직접 제안 표식이 남음');
+});
+T('[12-14 인구 추세 변경] 저장 중 인구 추세를 바꾸면 다음 해 인구 갱신부터 반영되고, 같은 해 다시 바꿀 수 없으며, 주 난수는 그대로 [창단지역]',()=>{ fresh(); popInit(); G.cfg=G.cfg||{}; delete G.cfg.popTr;
+  const y=G.year, r0=__rngCalls(); ok(/바꿨습니다/.test(popTrSet('boom'))&&popTrMode()==='grow'&&G.cfg.popTrNext==='boom'&&G.cfg.popTrY===y,'예약');
+  ok(/한 해에 한 번/.test(popTrSet('dec'))&&G.cfg.popTrNext==='boom','같은 해 재변경');
+  const save=JSON.stringify(G.pop); G.year=y+1; popYear(y+1); ok(popTrMode()==='boom'&&!G.cfg.popTrNext,'다음 해 반영 '+popTrMode());
+  const b=Object.values(G.pop.c).reduce((s,c)=>s+c.pop,0); G.pop=JSON.parse(save); G.cfg.popTr='flat'; popYear(y+1); const f=Object.values(G.pop.c).reduce((s,c)=>s+c.pop,0); ok(b>f,'붐 인구 증가 '+b+' '+f);
+  ok(/바꿨습니다/.test(popTrSet('grow'))&&G.cfg.popTrY===y+1,'다음 해에는 변경 가능'); G.year=y+2; popYear(y+2); ok(popTrMode()==='grow'&&!('popTr' in G.cfg),'성장으로 돌아가면 필드 삭제');
+  ok(__rngCalls()===r0,'주 난수 '+(__rngCalls()-r0)); delete G.cfg.popTrY;
+});
 T('[유니폼 12-14] 고교 일반 부원의 사진과 선수의 외형 설정을 대학 진학과 졸업 뒤에도 유지한다',()=>{
   fresh(); schList(); const y=G.year;
   G.day=dnum(y,9,15);

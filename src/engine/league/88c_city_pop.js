@@ -44,34 +44,49 @@ function popMktModel(tid){ const t=team(tid), c=t&&popCity(t.city); if(!c)return
 function popMktOf(city){ const c=popCity(city); const ms=(typeof G!=='undefined'&&G&&G.pop&&G.pop.ms)||0; return c?Math.round(clamp(.47+.14*Math.log(Math.max(1,popFans(c)))-ms,.7,1.35)*100)/100:.88; }
 function popBlendW(y){ const s=(typeof G!=='undefined'&&G&&G.startY)||2026; return clamp(.1+.01*(y-s-1),.1,1); }
 /* t.market from the stored blend weight; RNG-free so load repairs (ciMigrate) can call it */
-function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market; if(!P||!(P.w>0))return b; return Math.round(((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*1000)/1000; }
+function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market, f=popDirMk(t); if(!P||!(P.w>0))return f<1?Math.round(b*f*1000)/1000:b; return Math.round(((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*f*1000)/1000; }
+/* 12-14 a club founded by a direct (under-the-bar) proposal starts small: market x0.88 in its first 1군 season, back to x1 over five seasons (t.dir.y = first season). Every other club 1 */
+function popDirMk(t,y){ if(!t||!t.dir)return 1; y=y??(typeof G!=='undefined'&&G?G.year:t.dir.y); return 1-.12*clamp((t.dir.y+5-y)/5,0,1); }
 /* growth anchor: if population growth lifts the league-average model above REF+ROOM, every club's model drops by the excess (relative markets kept, money level kept) */
 function popMktShift(){ const L=(G.teams||[]).map(t=>popMktModel(t.id)); if(!L.length)return 0; const a=L.reduce((s,x)=>s+x,0)/L.length; return Math.round(Math.max(0,a-POP_MKT_REF-POP_MKT_ROOM)*1000)/1000; }
 function popMarketAll(){ const P=popInit(); if(!P)return; P.w=popBlendW(G.year); const ms=popMktShift(); if(ms)P.ms=ms; else delete P.ms; for(const t of G.teams){ if(t.mkt0==null)t.mkt0=t.market; t.market=popMkt(t); } }
 /* national trend per season (owner 12-08: population trends up slowly over a long save; regions still differ through each city's own trend) */
 /* 12-11 population trend, a new-game setting (G.cfg.popTr): 'dec' realistic decline (ageing: -0.3%/yr steepening to -0.7%/yr over 60 seasons), 'flat' stable (0); missing = growth (the 12-08 behaviour, default). Only the national term changes; each city keeps its own trend */
-const POP_TR={dec:{l:'현실적 감소',d:'저출산·고령화로 인구가 해마다 조금씩 줄고, 갈수록 빨라집니다'},flat:{l:'안정',d:'전국 인구는 그대로이고, 도시마다 오르내림만 있습니다'},grow:{l:'성장',d:'전국 인구가 아주 천천히 늘어납니다(기본)'}};
-function popTrMode(){ const v=typeof G!=='undefined'&&G&&G.cfg&&G.cfg.popTr; return v==='dec'||v==='flat'?v:'grow'; }
-function popNat(yrs){ const m=popTrMode(), k=Math.min(yrs,60)/60; return m==='flat'?0:m==='dec'?-(.003+.004*k):POP_NAT0+POP_NAT1*k; }
+const POP_TR={dec:{l:'현실적 감소',d:'저출산·고령화로 인구가 해마다 조금씩 줄고, 갈수록 빨라집니다'},flat:{l:'안정',d:'전국 인구는 그대로이고, 도시마다 오르내림만 있습니다'},grow:{l:'성장',d:'전국 인구가 아주 천천히 늘어납니다(기본)'},boom:{l:'야구 붐',d:'인구와 야구 팬이 함께 늘고, 작은 도시도 창단 후보로 자랍니다'}};
+/* 12-14 'boom' (cafe: small regions never reach the expansion bar): national +0.6%/yr rising to +0.8%, fan share drifts toward f0 + up to 6%p over 30 seasons,
+   ballpark readiness grows 1.5x, new clubs open 25% more school programs (amGrowPlan), and the baseball base (popBase) counts in every candidate score. New-game only, same for AI and user */
+function popTrMode(){ const v=typeof G!=='undefined'&&G&&G.cfg&&G.cfg.popTr; return v==='dec'||v==='flat'||v==='boom'?v:'grow'; }
+/* 12-14 (cafe: change the trend in an existing save): the choice waits in G.cfg.popTrNext and takes effect at the next yearly drift (popYear); seasons already drifted stay.
+   One change a season (G.cfg.popTrY = the season it was chosen). Choosing the current trend cancels a pending one (still counts). Same world setting for AI and user. RNG-free */
+function popTrSet(v){ if(typeof G==='undefined'||!G)return ''; if(!POP_TR[v])return '알 수 없는 설정입니다.'; G.cfg=G.cfg||{}; if(G.cfg.popTrY===G.year)return `인구 추세는 한 해에 한 번만 바꿀 수 있습니다. ${G.year+1}년부터 다시 바꿀 수 있습니다.`;
+  G.cfg.popTrY=G.year; if(v===popTrMode()){ delete G.cfg.popTrNext; return `인구 추세를 ${POP_TR[v].l}(으)로 유지합니다.`; } G.cfg.popTrNext=v; return `인구 추세를 ${POP_TR[v].l}(으)로 바꿨습니다. 올해 겨울 인구 갱신부터 적용됩니다.`; }
+function popTrApply(){ const c=G.cfg, v=c&&c.popTrNext; if(!v)return; if(v==='grow')delete c.popTr; else if(POP_TR[v])c.popTr=v; delete c.popTrNext; }
+function popNat(yrs){ const m=popTrMode(), k=Math.min(yrs,60)/60; return m==='flat'?0:m==='dec'?-(.003+.004*k):m==='boom'?.006+.002*k:POP_NAT0+POP_NAT1*k; }
 /* yearly drift: y = the season that just ended (called right after G.year++) */
 function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const P=popInit(); if(!P||(P.y!=null&&P.y>=y))return; const s=G.startY||2026, yrs=Math.max(0,y-s);
   if(!Object.keys(P.dec).length){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y-1]=D; } /* starting snapshot (before the first drift) */
-  const nat=popNat(yrs); /* 12-08 owner: mild national growth (was an ageing decline steepening to -0.7%/yr) */ const H=(G.history||[]).find(h=>h.y===y), ord=H&&H.order?H.order.map(x=>x.tid):[], N=G.teams.length;
+  popTrApply(); /* 12-14 a trend chosen in the save applies from this drift on */
+  const nat=popNat(yrs), boom=popTrMode()==='boom', fT=boom?.06*Math.min(yrs,30)/30:0; /* 12-08 owner: mild national growth (was an ageing decline steepening to -0.7%/yr) */ const H=(G.history||[]).find(h=>h.y===y), ord=H&&H.order?H.order.map(x=>x.tid):[], N=G.teams.length;
   for(const name of Object.keys(P.c).sort()){ const c=P.c[name]; withRng(rngHash('pop',y,name),()=>{ const e1=R()-.5, e2=R()-.5, e3=R();
     const base=c.b>0?c.b*Math.pow(.5,yrs/40):c.b; c.tr=c.tr*.85+base*.15+e1*.004; const g=clamp(c.tr+nat,-POP_MAX_G,POP_MAX_G); c.pop=Math.max(3,Math.round(c.pop*(1+g)*10)/10);
-    const C=popClubs(name); let d=(c.f0-c.fan)*.03+e2*.002;
+    const C=popClubs(name); let d=(c.f0+fT-c.fan)*.03+e2*.002;
     for(const t of C){ const i=ord.indexOf(t.id); if(i>=0&&N>1)d+=.004*(N-1-2*i)/(N-1); if(H&&H.champ===t.id)d+=.004; const S=t.stad; if(S&&S.opened!=null&&dobj(S.opened).y===y)d+=.003; }
     c.fan=Math.round(clamp(c.fan+clamp(d,-POP_MAX_F,POP_MAX_F),.08,.45)*1000)/1000;
-    c.st=C.length?1:Math.round(Math.min(.9,c.st+(.002+.006*e3)*(c.pop>=50?1:.5))*1000)/1000;
+    c.st=C.length?1:Math.round(Math.min(.9,c.st+(.002+.006*e3)*(c.pop>=50?1:.5)*(boom?1.5:1))*1000)/1000;
     c.h=(c.h||[]).concat([[y,c.pop,c.fan]]).slice(-11); }); }
   if(y%10===0){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y]=D; }
   P.y=y; popMarketAll(); }
 /* 10-season (or shorter) trend for a city: {pop,fan,dp (pop % change), df (fan %p change), yrs} */
 function popTrend(city){ const c=popCity(city); if(!c)return null; const h=c.h||[], o=h[0]; return {pop:c.pop,fan:c.fan,st:c.st,r:c.r,dp:o?(c.pop/o[1]-1)*100:0,df:o?(c.fan-o[2])*100:0,yrs:o?h[h.length-1][0]-o[0]:0}; }
+/* 12-14 baseball base (cafe: a city needs 'something' to be a home): school programs carrying the city's name (high school + college, incl. programs the
+   youth-participation growth opens after expansions; amNewSync adds them to AREA). 0.5 a program, at most 2 points. Pure read. It counts in the candidate score
+   only in 'boom' saves; the direct proposal (89_league_expansion expDirCands) always adds it (x.sd), so automatic expansion in existing saves is unchanged */
+function popBase(city){ if(typeof AREA==='undefined'||!city)return 0; let n=0; for(const a of AREA)for(const x of a.hs.concat(a.un))if(x.startsWith(city))n++; return Math.min(2,n*.5); }
+const popBaseWord=b=>b>=2?'크게':b>=1.5?'꽤':b>=1?'조금':b>0?'약간':'없음';
 /* expansion candidates: cities without a club (and not a pending relocation target), best first */
-function popExpScores(){ const P=popGet(), used=new Set((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).map(t=>t.city)); for(const t of G.teams||[])if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city);
+function popExpScores(){ const boom=popTrMode()==='boom', P=popGet(), used=new Set((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).map(t=>t.city)); for(const t of G.teams||[])if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city);
   const regF={}, regN={}; for(const n in P.c){ const c=P.c[n]; if(POP_X.has(n)&&!used.has(n))continue; regF[c.r]=(regF[c.r]||0)+popFans(c); } /* 12-11: the added cities count toward regional room only once they host a club (expansion pace unchanged) */ for(const t of G.teams||[]){ const r=popReg(t.city,t); if(r)regN[r]=(regN[r]||0)+1; }
-  return Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n], room=clamp((regF[c.r]||0)/((regN[c.r]||0)+1)/60,.3,1.5); return {city:n,region:c.r,fans:popFans(c),st:c.st,room,score:Math.round(popFans(c)*c.st*room*10)/10}; }).sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
+  return Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n], room=clamp((regF[c.r]||0)/((regN[c.r]||0)+1)/60,.3,1.5), bb=popBase(n), s0=popFans(c)*c.st*room; return {city:n,region:c.r,fans:popFans(c),st:c.st,room,bb,score:Math.round((s0+(boom?bb:0))*10)/10,sd:Math.round((s0+bb)*10)/10}; }).sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
 /* the association's pick: best candidate at or above the threshold; within 10% of the best, a hash-weighted pick (deterministic). force: best even under the threshold (tests, old callers) */
 function popExpPick(force,th){ th=th??POP_TH; const L=popExpScores(); if(!L.length)return null; const best=L[0]; if(best.score<th&&!force)return null;
   const close=L.filter(x=>x.score>=best.score*.9&&(force||x.score>=th)); if(close.length<2)return best;
