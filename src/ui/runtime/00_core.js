@@ -277,7 +277,7 @@ function gText(P,i){ const k=P.keys[i]; return P.img&&P.img.keys.includes(k)?img
 function gParts(){ const P=gKeys(); P.txt=P.keys.map((k,i)=>gText(P,i)); return P; }
 function prepJoin(P){ return P.rest.length>2?P.rest.slice(0,-1)+P.img+'}':'{'+P.img.slice(1)+'}'; } /* 무적 선수의 기용 기록(use·l10)도 지우지 않는다: 시상·기록에 쓰인다(검수 11-06) */
 /* 12-12 save size: the deflated text is the column layout of 00z_save_pack (svcPack, lossless, about a third smaller); the LZ fallback stays plain */
-const svcJ=j=>typeof svcPack==='function'?svcPack(j):j;
+const svcJ=j=>typeof svcPack==='function'?svcPack(j,true):j;
 function packJ(j){ if(ZOK){ try{ return z15(fflate.deflateSync(new TextEncoder().encode(svcJ(j)),{level:6})); }catch(e){ ZERR=String(e&&e.message||e); } } return LZString.compressToUTF16(j); } /* deflate가 실패하면 예전 LZ로 저장 */
 /* 자동 저장 압축은 별도 스레드(Worker)에서: 큰 세이브(JSON 수십 MB)를 UTF-8로 바꾸고 deflate한 뒤 15비트 글자로 담는 일이 화면 스레드를 0.5초 넘게 막았다(성능 11-18). 같은 알고리즘(deflate-raw + z15)이라 결과 문자열은 같다. 못 쓰면 예전처럼 화면 스레드에서 */
 let _zW=null, _zN=0; const _zP=new Map();

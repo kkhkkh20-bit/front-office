@@ -550,7 +550,7 @@ Object.assign(A,{
     if(UI.advRun||!GP_BOARD_FORMATIONS.includes(v))return;
     const rows=gpDraft().field.rules, r=rows[UI.gpFieldRow]||rows.at(-1), preset=gpFieldPreset(v);
     for(const k of Object.keys(GP_FIELD_AXES))r[k]=preset[k];
-    delete r.legacy;
+    if(r.legacy)r.legacy.fo=1; /* review10 12-12: a migrated row keeps its old trigger (manager-style innings); only the formation is replaced */
     UI.gpRes=null; gpRenderFieldRule(el);
   },
   gpFieldWhen(v,el){
