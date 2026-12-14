@@ -134,6 +134,34 @@ async function check(page,width,url){
   assert.notEqual(await velocity.inputValue(),before); assert.equal(await actualVelocity(),await velocity.inputValue());
   await act('ppRevert');
   assert.equal(await actualVelocity(),before); assert.equal(await velocity.inputValue(),before);
+  // Reproduce a legacy editor list that received two camp pitches without usage weights.
+  const legacy=await page.evaluate(id=>{
+    const q=playersOf(G.user).find(p=>p.id!==id&&p.isP&&!p.foreign&&!p.prospect);
+    q.role='RP'; q.fbU=30;
+    q.ars=['커브','포크','체인지업','투심','스플리터','너클볼','싱커'].map((k,i)=>i<5?{k,q:0,u:14}:{k,q:1});
+    return q.id;
+  },info.pit);
+  await find(legacy); await act('ppTab','pit');
+  assert.match(await page.innerText('#edr-pp'),/기존 변화구 7개/);
+  assert.match(await page.innerText('#edr-pp'),/비율 합 100%/);
+  assert.equal(await page.locator('#edr-pp [data-ars="add"]').count(),0);
+  const checkLegacy=()=>page.evaluate(id=>{
+    const p=G.players[id];
+    return [p.ars.length,p.ars[0].k,p.ars.filter(x=>x.u==null).length,xpGb(p),knShare(p)];
+  },legacy);
+  assert.deepEqual(await checkLegacy(),[7,'커브',2,0,0]);
+  await shot('legacy-arsenal');
+  for(let i=6;i>0;i--)await act('ppArsUp',i);
+  await act('ppReview'); await act('ppConfirm');
+  assert.deepEqual(await checkLegacy(),[7,'싱커',0,.8,0]);
+  assert.deepEqual(await page.evaluate(async id=>{
+    if(!await saveCurrentConfirmed())throw Error(SAVE_ERR);
+    const p=unpack((await sbCommitted(1)).body).players[id];
+    return [p.ars.length,p.ars[0].k,p.fbU+p.ars.reduce((a,x)=>a+x.u,0)];
+  },legacy),[7,'싱커',100]);
+  await act('ppRevert');
+  assert.deepEqual(await checkLegacy(),[7,'커브',2,0,0]);
+  console.log(width,'PASS legacy camp pitches, active effects, saved shares and undo');
   await act('edrFind'); await act('efPick','c:'+info.team);
   const jump=loc('.fl-jump select[aria-label="구단 항목으로 이동"]');
   await jump.selectOption({label:'시설 단계'});
