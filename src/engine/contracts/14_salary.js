@@ -280,7 +280,7 @@ function offerExtension0(id,annual,years,acc,T,lock){
   return fin({ok:false,st:'no',msg:`${who}: ${T?`${years}년이면 ${termsTxt(termsDemand(p,'ext',{annual:hint,years}),true)}${D&&D.ntc?' · 트레이드 거부권':''} 안팎`:`${years}년이면 연 ${money(hint)} 안팎`}은 되어야 생각해 보겠습니다.${ag&&ag.style==='hard'?' 그 아래로는 내려가지 않습니다.':''}`});
 }
 /* cafe 11-27: growth runs to the development type's end (normal 28), so 25~27-year-olds with room keep more of the youth weight (aiGrowOn/aiGrowEnd in 16_trade: own player, off in world build) */
-function keepScore(p){ return ovr(p)+Math.max(0,p.pot-ovr(p))*(p.age<=22?.4:p.age<=24?.28:aiGrowOn()?Math.max(.1,.28*clamp((aiGrowEnd(null,p)-p.age+.5)/3.5,0,1)):.1)+(p.faC?3:0)+(p.age>=26&&p.age<=33?1.2:0); }
+function keepScore(p){ return ovr(p)+Math.max(0,potAI(p)-ovr(p))*(p.age<=22?.4:p.age<=24?.28:aiGrowOn()?Math.max(.1,.28*clamp((aiGrowEnd(null,p)-p.age+.5)/3.5,0,1)):.1)+(p.faC?3:0)+(p.age>=26&&p.age<=33?1.2:0); }
 /* 방출 후보 풀: 육성선수는 빼고, 남길 가치가 낮은 순. 연봉 협상 중(미계약) 선수도 넣는다: 겨울에는 재계약 대상 대부분이 미계약이라 빼면 신입·주력만 남는다(커뮤니티 제보 11-11). 방출하면 협상 목록에서도 빠진다(toFree) */
 /* Release decisions (owner 11-28, cafe 고양스톰 김태환: a 100-defense 2B/SS was cut as a weak bat): cut lists rank by keepScore (overall + potential room)
    plus position value (pvShift, the same value lineups/trades/FA/waivers use), so glove-first middle infielders and catchers are not cut on the bat alone.
