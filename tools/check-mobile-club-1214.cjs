@@ -204,6 +204,11 @@ function setupFa(n=25){
   for(let i=0;i<n;i++){
    const p=newPlayer({age:27+i%9,isP:i%3===0,base:74-i%34,pot:80-i%33});p.team=null;p.foreign=null;p.faFrom=G.teams.filter(t=>t.id!==G.user)[i%5].id;
    p.faGrade=['A','B','C'][i%3];p.faPrevSal=1200-i;p.ask={annual:i===0?2750:Math.max(45,1490-i*51),years:4-i%4};p.ask0=p.ask.annual;p.mil={done:true};p.svc=9;p.agId=agInit().find(a=>a.act!==false).id;
+   // A brand new free agent may have neither a first-team record nor
+   // scouting coverage. Give this comparison set both, like a veteran FA.
+   const h=lineFor(p,G.year,p.faFrom,'1군');
+   Object.assign(h,p.isP?{g:16,outs:129,er:16,h:39}:{g:35,pa:113,ab:104,h:30,bb:9});
+   p.proObs={[G.user]:3};
    if(i===2)p.name='라이넬 마르티네스';if(i===3)p.name='아주아주 긴 이름의 선수';
    const ag=agentOf(p);agRels(ag)[G.user]=30;G.fa.pool.push(p.id);
    G.fa.ai[p.id]=i%2?{[p.faFrom]:{annual:1100,years:4}}:{};if(i===1||i===4)G.fa.offers[p.id]={annual:600,years:4,rej:i===4};
@@ -231,7 +236,10 @@ async function fa({page:p,settle}){
            !label.textContent.includes(player.name)||!label.textContent.includes(posLabel(player))||
            !label.textContent.includes(player.age+'세')||!cost.textContent.includes(player.ask.years+'년 연 '+money(player.ask.annual))||
            !rank.textContent.includes(player.faGrade)||!rank.getAttribute('data-tip')||!row.querySelector('.fa-skill .rc')||
-           !row.querySelector('.fa-skill .pst'))bad.push([player.name,nodes.map(e=>[e.className,e.clientWidth,e.scrollWidth])]);
+           !row.querySelector('.fa-skill .pst')||row.querySelector('.fa-skill .rc.q')){
+          bad.push([player.name,label.innerText,cost.innerText,row.querySelector('.fa-skill').innerText,
+            nodes.map(e=>[e.className,e.clientWidth,e.scrollWidth,b(e).bottom-b(row).bottom])]);
+        }
       }
       return {n:rows.length,max:deck.scrollWidth-deck.clientWidth,list:list.scrollWidth-list.clientWidth,bad:bad.slice(0,1),
         height:deck.clientHeight,inner:panel.scrollHeight-panel.clientHeight,
@@ -304,6 +312,22 @@ async function fa({page:p,settle}){
   await frame(p,'fa-return');
   await last.locator('.fa-person').tap();await settle(400);
   assert.equal(await p.evaluate(()=>String(UI.sheet)),id);
+  // Also exercise the opposite case without unmasking any unknown rating.
+  await p.evaluate(id=>{
+    closeSheets();
+    G.scouts=G.scouts.filter(s=>s.role!=='pro');
+    const player=G.players[id];
+    player.hist=[];player.proObs={};
+    render();
+  },id);
+  await settle(380);
+  const unknown=panel.locator('tbody [data-rowtap][data-v="'+id+'"]');
+  const hidden=await unknown.evaluate(row=>{
+    const report=scoutReport(G.players[row.dataset.v]);
+    return [report.cur,report.ofp,row.querySelector('.fa-skill .rc.q')?.textContent,
+      row.querySelector('.fa-skill .muted')?.textContent,!!row.querySelector('.pst')];
+  });
+  assert.deepEqual(hidden,[null,null,'-','?',false]);
 }
 async function filters({page:p,settle}){
   await p.evaluate(()=>{UI.seg='bat';A.go('roster:list');A.rsort('cur');});await settle(420);

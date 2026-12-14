@@ -11,7 +11,8 @@ const colors=JSON.parse(ui.match(/const FOREIGN_CAP_PHOTO=(.*);/)[1]);
 const slice=(a,b)=>ui.slice(ui.indexOf(a),ui.indexOf(b,ui.indexOf(a)+1));
 const code=[read('00l2_exp_portrait_data'),slice('function f23Key(','function f6A('),slice('const CAP_REF_T=','function face8Src('),ui.match(/function drawContain\(.*$/m)[0],
   slice('function expPortraitHeal(','function expPortraitCanvas('),
-  slice('function fcWin(','/* Foreign portraits retain'),slice('function amPhotoCanvas(','/* ===== v7')].join('\n');
+  read('00j2_face_centers_data'),slice('function fcAt(','/* Foreign portraits retain'),
+  slice('function amPhotoCanvas(','/* ===== v7')].join('\n');
 const cases=[
   ['A',3,64,68,14],['A',3,75,68,14],['v13',0,44,61,25],['v13',6,48,56,24],['v6',6,46,64,30],
   ['A',10,0,63,16],['B',11,16,58,14],['v6',11,0,64,27],['v13',10,15,62,25],
@@ -98,14 +99,16 @@ async function inspect({family,n,base,ref,color,checks,full,club,kit}){
         // Render the final thumbnail. The original legacy crop starts at
         // row 25 and can cut straight through a correctly placed mark.
         const [x,y,w]=legacy?[26/k,25/k,76/k]:[19,9,90];
-        const thumb=await load(face6Cut(im,n,id,x,y,w,128,0,false,null,photo));
+        const fc=family==='v6'?null:legacy?fcAt('v13',club,id):fcAt('v18',family+club,id);
+        const thumb=await load(face6Cut(im,n,id,x,y,w,128,0,false,fc,photo));
         context.drawImage(thumb,512,0);
         const d=context.getImageData(512,0,128,128).data;
         let ink=0,low=0;
         for(let j=0;j<128*128;j++)if(d[4*j]<30&&d[4*j+1]>222&&d[4*j+2]>70){
           ink++;low=Math.max(low,Math.floor(j/128));
         }
-        const top=Math.min(y,painted.crestTop),area=green*(128/(w+y-top))**2;
+        const [,cutY,cutW]=fcWin(n,x,y,w,fc),top=Math.min(cutY,painted.crestTop);
+        const area=green*(128/(cutW+cutY-top))**2;
         check(ink>.7*area&&low<46,'cropped crest at '+[id,ink,area,low]);
       }
     }
