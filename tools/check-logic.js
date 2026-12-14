@@ -2780,10 +2780,10 @@ T('[코치 순환 12-14] 몇 해 안 뽑힌 코치 시장 사람은 은퇴하고
   WORLD_BUILD++; try{ ok(cmCarryPrep([],[])===null&&cmMgrSwap(G.mmarket.slice())===0,'새 세계 만들 때는 꺼짐'); }finally{ WORLD_BUILD--; }
 });
 T('[코치 순환 12-14] 경력 있는 코치가 감독 후보가 되고, 데려가면 원래 구단 자리가 빈다(우리·AI 같은 규칙)',()=>{ fresh();
-  const ai=G.teams.find(t=>t.id!==G.user).id, Ca=coachesOf(ai), Cu=coachesOf(G.user); ok(Ca.hc&&Cu.pc,'준비: 수석·투수코치');
+  const ai=G.teams.find(t=>t.id!==G.user).id, Ca=coachesOf(ai), Cu=coachesOf(G.user); ok(Ca.hc&&Cu.pc,'준비: 수석·투수코치'); for(const c of [Ca.hc,Cu.pc])if(c.ob){ delete c.ob; c.id='ccyc'+c.role; } /* OB coaches go through obMgrCands; test the plain coach path */
   Object.assign(Ca.hc,{age:52,sk:78,dv:66}); delete Ca.hc.interim; Object.assign(Cu.pc,{age:50,sk:77,dv:64}); delete Cu.pc.interim;
   for(const t of G.teams){ const C=coachesOf(t.id); for(const r of CM_MGR_ROLES)if(C[r]&&C[r]!==Ca.hc&&C[r]!==Cu.pc)C[r].sk=Math.min(C[r].sk||50,55); } for(const c of G.cmarket||[])if(c.sk>60)c.sk=58;
-  const pool=cmMgrPool(); ok(pool.some(x=>x.c===Ca.hc&&x.tid===ai)&&pool.some(x=>x.c===Cu.pc&&x.tid===G.user),'AI 구단·우리 구단 코치 모두 같은 기준으로 후보');
+  const pool=cmMgrPool(); ok(pool.some(x=>x.c===Ca.hc&&x.tid===ai)&&pool.some(x=>x.c===Cu.pc&&x.tid===G.user),'AI 구단·우리 구단 코치 모두 같은 기준으로 후보 '+cmMgrWhy(Ca.hc)+'/'+cmMgrWhy(Cu.pc));
   G.mmarket=[1,2,3,4,5].map(()=>{ const m=mkMgr(); m.clan=[]; return m; }); const r0=__rngCalls(); const k=cmMgrSwap(G.mmarket.slice()); ok(__rngCalls()===r0,'후보 교체에 주 난수 없음');
   ok(G.mmarket.length===5&&k>=1&&G.mmarket.filter(m=>!m.cm).length>=1,'시장 크기 그대로, 바깥 후보 한 명은 남음 '+k);
   const ma=G.mmarket.find(m=>m.cm&&m.cm.cid===Ca.hc.id), mu=G.mmarket.find(m=>m.cm&&m.cm.cid===Cu.pc.id); ok(ma&&mu,'두 코치 모두 감독 후보에');
