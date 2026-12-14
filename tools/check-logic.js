@@ -28593,6 +28593,24 @@ T('[카페 12-14 뤼롱] 코치 보직 전환: 지도·육성은 원래 값 × �
   const z=mk('dc',4); z.sk=90; z.dv=80; z.role='hc'; z.hm={r:'dc',sk:90,dv:80,f:.9}; const y=mk('dc',5); y.role='hc'; y.sk=55; y.dv=52; G.cmarket.push(z,y); const fz=cRoleRatio(z,'dc','hc'); z.sk=58; z.dv=55;
   const q0=__rngCalls(); coachFill(); ok(z.sk===Math.round(90*fz)&&z.dv===Math.round(80*fz)&&z.hm.f===fz,'옛 저장 다시 계산 '+[z.sk,z.dv]); const snap=JSON.stringify([z,y]); coachFill(); ok(JSON.stringify([z,y])===snap&&y.sk===55&&!y.hm&&__rngCalls()===q0,'마이그레이션 멱등·난수 없음');
 });
+T('[대표 12-15] 코치 빼 오기 승격 자리 선호: 괜찮음 -0.10·싫어함 -0.25 수락 확률, 같은 자리 영향 없음, 우리와 AI 같은 규칙, 본게임 난수 그대로',()=>{ fresh();
+  const tid=G.teams.find(t=>t.id!==G.user).id, TC=G.coach[tid], r0=__rngCalls(), s0=__rngState();
+  const B={0:[],.1:[],.25:[]}; let bad=0, same=0, nAi={0:[0,0],.1:[0,0],.25:[0,0]};
+  for(let i=0;i<240;i++){ const k=Object.keys(PROMO)[i%Object.keys(PROMO).length], to=PROMO[k]; if(!CKEYS.includes(k))continue; const x=withRng(rngHash('t1215p',k,i),()=>mkCoach(k)); x.clan=null; x.ob=null;
+    const pen=cRolePoachPen(x,to), pf=cRolePrefV(x,to)>=8?'wish':cRolePref(x,to); if(pen!==({wish:0,like:0,ok:.1,dislike:.25})[pf])bad++; if(cRolePoachPen(x,k)!==0)same++;
+    const keep=TC[k]; TC[k]=x; try{ const T1=poachTerms(tid,k,k), T2=poachTerms(tid,k,to); B[pen].push(T2.chance);
+      if(T1.chance>.05&&T1.chance<.9&&T2.chance>.05&&T2.chance<.9&&Math.abs(T2.chance-T1.chance-(.25-pen))>1e-9)bad++; } finally { TC[k]=keep; }
+    const no=cRolePoachNo(x,to,tid); if(no!==cRolePoachNo(x,to,tid))bad++; if(pen===0&&no)bad++; nAi[pen][0]+=no?1:0; nAi[pen][1]++; }
+  ok(bad===0&&same===0,'선호 감점 규칙 어긋남 '+[bad,same]);
+  const m=L=>L.length?avg(L):NaN; ok(B[.25].length>=8&&B[0].length>=8&&m(B[.25])<m(B[0])&&m(B[.1])<m(B[0]),'우리 수락 확률 좋아함 '+m(B[0]).toFixed(3)+' 괜찮음 '+m(B[.1]).toFixed(3)+' 싫어함 '+m(B[.25]).toFixed(3)+' n='+[B[0].length,B[.1].length,B[.25].length]);
+  const rt=k=>nAi[k][0]/Math.max(1,nAi[k][1]); ok(rt(0)===0&&rt(.25)>rt(0)&&nAi[.25][0]>0,'AI 거절률 '+[rt(0),rt(.1),rt(.25)]+' n='+[nAi[0][1],nAi[.1][1],nAi[.25][1]]);
+  ok(__rngCalls()===r0&&__rngState()===s0,'선호 감점·AI 판정이 본게임 난수를 씀');
+  /* AI poach pass: a refusal leaves the coach where he is and spends no poach slot */
+  const no0=cRolePoachNo, sc0=cmScore, pl0=stAiPlan, vr0=coachVacRound; let asked=0; G.day=KD(12,1); G.poachN={};
+  cRolePoachNo=()=>{ asked++; return true; }; cmScore=(c,t,s,r,home)=>home?0:1000; stAiPlan=()=>({rich:1}); coachVacRound=()=>[];
+  try{ for(let i=0;i<20&&asked<3;i++)cmAiMonthly(); } finally { cRolePoachNo=no0; cmScore=sc0; stAiPlan=pl0; coachVacRound=vr0; }
+  ok(asked>0&&!G.teams.some(t=>t.id!==G.user&&poachN(t.id)>0),'AI 빼 가기: 거절 판정이 불리지 않거나 거절했는데 빼 감 '+asked+' '+JSON.stringify(G.poachN));
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
