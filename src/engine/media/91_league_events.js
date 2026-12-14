@@ -71,7 +71,8 @@ function allStarSelect(){
   }
   const mine=Object.values(A.teams).flat().filter(x=>x.t===G.user);
   news('선수',`${y} ${A.lg?`${A.lg[0]}·${A.lg[1]} 리그 대항`:'나눔·드림'} 올스타 선정 발표`,`${dmd(A.event-2)}~${dmd(A.event+1)}은 올스타 휴식기입니다. ${mine.length?`${tshort(G.user)}에서는 ${mine.map(x=>x.name+(x.starter?'(베스트12)':'(추천)')).join(', ')} 선수가 뽑혔습니다.`:'우리 구단의 선정 선수는 없습니다.'} 명단은 팬·선수 평가와 추천으로 꾸렸고, 올 시즌 1군 기록을 기준으로 했습니다.`,0,{tid:G.user,act:{l:'올스타 명단',a:'leagueEvents',v:String(y)}});
-  mail('홍보팀',`${y} 올스타 명단 발표`,`${dmd(A.event)} ${A.lg?`${A.lg[0]}·${A.lg[1]} 리그 대항`:'나눔·드림'} 올스타 행사.\n우리 구단: ${mine.map(x=>x.name).join(', ')||'선정 선수 없음'}\n올스타 휴식기 ${dmd(A.event-2)}~${dmd(A.event+1)}에는 정규시즌 경기가 없습니다.`,{kind:'기록',acts:[{l:'올스타 명단',a:'leagueEvents',v:y}]});
+  const notice=mail('홍보팀',`${y} 올스타 명단 발표`,`${dmd(A.event)} ${A.lg?`${A.lg[0]}·${A.lg[1]} 리그 대항`:'나눔·드림'} 올스타 행사.\n우리 구단: ${mine.map(x=>x.name).join(', ')||'선정 선수 없음'}\n올스타 휴식기 ${dmd(A.event-2)}~${dmd(A.event+1)}에는 정규시즌 경기가 없습니다.`,{kind:'기록',acts:[{l:'올스타 명단',a:'leagueEvents',v:y}]});
+  notice.pids=mine.map(x=>x.id); /* 발표 순서 그대로. 이후 부상 교체나 이적과 무관하다. */
   return A;
 }
 function allStarDaily(){

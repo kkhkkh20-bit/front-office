@@ -29519,6 +29519,46 @@ T('[감독실 동행] 선수별 FA 설득은 실제 보고에서만 감독 동�
     ok(!D.backing(t.id,{k:'fa',pid:p.id})&&D.progress(t.id).n===1,'다른 경로 중복 보상');
   }finally{FO_RNG=old;}
 });
+T('[올스타 소식 연결] 구단·리그 발표와 두 차례 중간 집계는 본문 순서대로 선수 ID를 보관한다',()=>{
+  const A=asg997Fresh(), u=eval(__contactCoach1122Ui()), L=Object.values(A.teams).flat();
+  const mine=L.filter(x=>x.t===G.user), all=[...L.filter(x=>x.starter),...L.filter(x=>!x.starter)];
+  const check=(subject,ids)=>{
+    const m=G.mail.find(x=>x.subj===subject);
+    ok(m&&ids.length>0&&JSON.stringify(m.pids)===JSON.stringify(ids),'발표 순서 '+subject);
+    const copy=JSON.parse(JSON.stringify(m)), before=JSON.stringify(copy), rng=__rngState();
+    ok(JSON.stringify(u.ibdPlayersIn(copy).map(p=>p.id))===JSON.stringify([...new Set(ids)]),'첨부 명단 '+subject);
+    ok(before===JSON.stringify(copy)&&rng===__rngState(),'읽으면서 변경 '+subject);
+    delete copy.pids;
+    ok(JSON.stringify(u.ibStarMail(copy).ids)===JSON.stringify(ids),'구 저장 '+subject);
+  };
+  lcalEvents(G.day);
+  check(G.year+' 올스타 명단 발표',mine.map(x=>x.id));
+  check('올스타 선수단 투표·감독 추천 결과',all.map(x=>x.id));
+  G.asVote={};
+  for(const n of [1,2]){
+    G.day=G.cal.asg-(n===1?28:21);
+    const v=asgVoteNews(n);
+    lcalEvents(G.day);
+    check('올스타 팬 투표 '+n+'차 중간 집계',Object.values(v.top).flat().map(x=>x[1]));
+  }
+});
+T('[올스타 소식 연결] 같은 이름·이적·연속 교체·팀 이동 뒤에도 최초 명단을 가리키며 없는 ID를 동명이인으로 바꾸지 않는다',()=>{
+  const A=asg997Fresh(), u=eval(__contactCoach1122Ui()), L=Object.values(A.teams).flat(), me=G.user, other=G.teams.find(t=>t.id!==me).id;
+  const [a,b,c,d]=L.slice(0,4).map(x=>({...x,name:'한이름',t:other,t0:me}));
+  for(const r of [a,b,c,d])G.players[r.id].name=r.name;
+  const m={day:G.day,from:'홍보팀',ctx:{tid:me},subj:G.year+' 올스타 명단 발표',body:'우리 구단: 한이름, 한이름'};
+  A.teams={나눔:[{...c,d:G.day+10},d],드림:[]};A.withdrawn=[{...a,replacement:b.id},{...b,d:G.day+9,replacement:c.id}];
+  const initial=JSON.stringify([A,m]);G.user=other;
+  ok(u.ibStarMail(m).ids.join(',')===[a.id,d.id].join(','),'같은 이름의 원선수');
+  ok(initial===JSON.stringify([A,m]),'이전 소식 조회가 저장 변경');
+  ok(!u.ibStarMail({...m,body:'우리 구단: 한이름'}).ids.length,'순서가 불명확하면 추정 금지');
+  const ref={...m,pids:[a.id,d.id]};delete G.allStars[G.year];
+  ok(u.ibdPlayersIn(ref).map(p=>p.id).join(',')===[a.id,d.id].join(','),'명단이 정리된 뒤에도 ID 보존');
+  delete G.players[a.id];G.arch=G.arch||{};G.arch[a.id]={name:a.name,id:a.id};
+  ok(u.ibStarMail(ref).ids[0]===a.id,'은퇴 선수');
+  delete G.arch[a.id];
+  ok(u.ibStarMail(ref).ids.join(',')===String(d.id),'없는 ID를 현역 이름으로 대체');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

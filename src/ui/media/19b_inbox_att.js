@@ -8,9 +8,64 @@ const ibdRank=tid=>{ const S=standOrder(), o=S.order||[]; const i=o.findIndex(x=
 /* 남의 선수는 스카우트가 아는 만큼만(모르면 '?') */
 function ibdOvr(p){ if(!p||hideOvr(p))return null; if(p.team===G.user)return ovr(p); const r=scoutReport(p); return r&&r.cur!=null?r.cur:null; }
 function ibdTeamsIn(m){ const s=ibdTxt(m); const at=id=>{ const a=[s.indexOf(tshort(id)),s.indexOf(tnick(id))].filter(i=>i>=0); return a.length?Math.min(...a):-1; }; return G.teams.map(t=>t.id).filter(id=>id!==G.user&&at(id)>=0).sort((a,b)=>at(a)-at(b)); } /* 본문에 먼저 나온 구단부터(플레이 테스트 11-13: 구단 번호순이라 엉뚱한 구단이 '소식 속 구단'으로 나왔다) */
+/* Both the article and its player table use publication order, never a name
+   search in today's roster. Older saves retain the selection and poll snapshots. */
+function ibStarMail(m){
+  const club=/^(\d+) 올스타 명단 발표$/.exec(m.subj), vote=/^올스타 팬 투표 ([12])차 중간 집계$/.exec(m.subj);
+  const league=m.subj==='올스타 선수단 투표·감독 추천 결과';
+  if(!club&&!league&&!vote)return null;
+  const y=club?+club[1]:dobj(m.day0??m.day).y, A=G.allStars?.[y];
+  const line=(m.body||'').split('\n').find(s=>club?s.startsWith('우리 구단: '):vote?s.includes(': '):s.includes(' / 감독 추천: '));
+  if(!line)return null;
+  // Walk replacements backwards to the players on the day of the announcement.
+  const withdrawn=A?.withdrawn||[], original=new Map(withdrawn.filter(x=>x.replacement!=null).map(x=>[x.replacement,x]));
+  const selected=Object.values(A?.teams||{}).flat().map(x=>{
+    for(let i=0;i<withdrawn.length&&original.has(x.id);i++)x=original.get(x.id);
+    return x;
+  }).concat(withdrawn.filter(x=>x.replacement==null)).filter(x=>x.d==null);
+  const parts=[],refs=[];
+  function group(prefix,raw,rows,format){
+    parts.push(prefix);
+    if(!raw||club&&raw==='선정 선수 없음'){parts.push(raw);return;}
+    const tokens=rows.map(format), exact=tokens.join(', ')===raw;
+    (exact?tokens:raw.split(', ')).forEach((token,i)=>{
+      if(i)parts.push(', ');
+      // If an old roster lost a slot, only a unique full match is reliable.
+      const matches=exact?[rows[i]]:rows.filter((x,j)=>tokens[j]===token);
+      const name=matches.length===1?matches[0].name:league?token.replace(/\([^()]*\)$/,''):vote?token.replace(/ \d+표$/,''):token;
+      const ref={name,id:matches.length===1?matches[0].id:null};
+      refs.push(ref);parts.push(ref,token.slice(name.length));
+    });
+  }
+  if(club){
+    const label='우리 구단: ', raw=line.slice(label.length), tid=m.ctx?.tid;
+    const rows=selected.filter(x=>tid==null||(x.t0??x.t)===tid);
+    group(label,raw,rows,x=>x.name);
+  }else if(league){
+    const sep=' / 감독 추천: ', [first,rest]=line.split(sep), start=first.indexOf('. ')+2;
+    if(start<2||rest==null)return null;
+    const label=x=>x.name+'('+tshort(x.t0??x.t,y)+')';
+    group(first.slice(0,start),first.slice(start),selected.filter(x=>x.starter),label);
+    group(sep,rest,selected.filter(x=>!x.starter),label);
+  }else{
+    const top=G.asVote?.[y]?.[vote[1]]?.top;
+    line.split(' / ').forEach((s,i)=>{
+      const k=s.indexOf(': '), side=s.slice(0,k);
+      const rows=(top?.[side]||[]).map(x=>({id:x[1],name:x[3],votes:x[2]}));
+      group((i?' / ':'')+side+': ',s.slice(k+2),rows,x=>x.name+' '+x.votes+'표');
+    });
+  }
+  if(Array.isArray(m.pids)&&m.pids.length===refs.length)refs.forEach((r,i)=>r.id=m.pids[i]);
+  const live=id=>Number.isSafeInteger(id)&&(G.players[id]||G.arch?.[id]);
+  const html=r=>typeof r==='string'?lk(r):live(r.id)
+    ?`<a class="pl" data-a="player" data-v="${r.id}">${esc(r.name)}</a>`
+    :`<span class="nolink">${esc(r.name)}</span>`;
+  return {ids:refs.map(r=>r.id).filter(live),link:s=>s===line?parts.map(html).join(''):lk(s)};
+}
 /* Trade snapshots/live offer IDs and marked names take precedence. Ambiguous legacy names stay unlinked. */
-function ibdPlayersIn(m,skip){ const s=ibdTxt(m), seen=new Set(), L=[];
+function ibdPlayersIn(m,skip,star=ibStarMail(m)){ const s=ibdTxt(m), seen=new Set(), L=[];
   const add=id=>{const p=G.players[id];if(p&&p.id!==skip&&!seen.has(p.id)){seen.add(p.id);L.push(p);}};
+  if(star){star.ids.forEach(add);return L;}
   const offer=m.oid!=null&&(G.offers||[]).find(o=>o.id===m.oid),ids=Array.isArray(m.pids)?m.pids:offer?[...(offer.give||[]),...(offer.get||[])]:null;
   if(ids){ids.forEach(add);return L.slice(0,8);}
   for(const mark of s.match(/\u2063[\u200b\u200c]+\u2064/g)||[])add(pnmId(mark));
@@ -21,8 +76,12 @@ function ibdPlayersIn(m,skip){ const s=ibdTxt(m), seen=new Set(), L=[];
   const names=new Set(L.map(p=>p.name)),counts=new Map();for(const p of Object.values(G.players))if(p.name)counts.set(p.name,(counts.get(p.name)||0)+1);
   for(const p of all){ if(names.has(p.name)||counts.get(p.name)!==1||!s.includes(p.name)||!asPlayer(p.name))continue;names.add(p.name);add(p.id);if(L.length>=8)break; }
   return L.slice(0,8); }
-function ibdPlayers(L){ const sy=period()!=='season'&&period()!=='post'&&dobj(G.day).m<=3?G.year-1:G.year; /* 겨울(1~3월)에는 지난 시즌 기록: 연봉조정 근거(사용자 피드백 11-05) */ return ibdSec(`소식에 나온 선수 <em>${L.length}명</em>`,`<table class="ibd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>${sy===G.year?'올해':sy+'년'} 1군</th></tr></thead><tbody>${L.map(p=>{ const o=ibdOvr(p);
-    return `<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${p.team!=null?badge(p.team,14)+' '+esc(tnick(p.team)):'-'}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td><b style="color:${o!=null?rcol(o):'var(--muted)'}">${o!=null?dv(o):'?'}</b></td><td class="small">${esc(statLine(seasonTotal(p,sy,'1군'),p))}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
+function ibdPlayers(L){ const sy=period()!=='season'&&period()!=='post'&&dobj(G.day).m<=3?G.year-1:G.year; /* 겨울(1~3월)에는 지난 시즌 기록: 연봉조정 근거(사용자 피드백 11-05) */
+  const table=rows=>`<table class="ibd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>${sy===G.year?'올해':sy+'년'} 1군</th></tr></thead><tbody>${rows.map(p=>{ const o=ibdOvr(p);
+    return `<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${p.team!=null?badge(p.team,14)+' '+esc(tnick(p.team)):'-'}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td><b style="color:${o!=null?rcol(o):'var(--muted)'}">${o!=null?dv(o):'?'}</b></td><td class="small">${esc(statLine(seasonTotal(p,sy,'1군'),p))}</td></tr>`; }).join('')}</tbody></table>`;
+  const body=L.length>8?table(L.slice(0,8))+`<details class="mfold"><summary>나머지 ${L.length-8}명 보기</summary>${table(L.slice(8))}</details>`:table(L);
+  return ibdSec(`소식에 나온 선수 <em>${L.length}명</em>`,body,'ibd-wide');
+}
 /* 수비 배치: 세로로 본 구장 위에 선발 야수(타순 번호), 옆에 선발진·불펜 */
 function ibdForm(tid,title){ const d=gpShowDepth(tid), ord=new Map((d.order||orderList(d.start,tid)).map((p,i)=>[p.id,i+1])); /* 실제 타순(경기와 같은 orderList). d.start는 포지션 순서라 번호가 어긋났다(카페 12-01) */
   const dot=(p,x,y,lab)=>{ if(!p)return ''; const o=ibdOvr(p), r=11;
@@ -51,7 +110,7 @@ function ibdFin(){ let b; try{ b=budget(); }catch(e){ return ''; } const top=(L,
   return ibdSec('올해 예산',`${ibdRow('예상 수입',money(b.I))}${ibdRow('예상 지출',money(b.E))}${ibdRow('예산 여유',`<span class="${b.roomGoal<0?'bad':''}">${money(b.roomGoal)}</span>`)}${ibdRow('보유 현금',money(b.cash))}${b.support?ibdRow('구단주 보전',money(b.support)):''}`)
     +ibdSec('큰 수입',bars(top(b.inc,5),'good'))+ibdSec('큰 지출',bars(top(b.exp,5),'')); }
 /* 소식 종류별 구성 */
-function ibKindAtt(m,pid){ const k=m.kind, T=ibdTeamsIn(m), nx=(nextGames(1)||[])[0], S=[]; const add=h=>{ if(h)S.push(h); };
+function ibKindAtt(m,pid){ const k=m.kind, star=ibStarMail(m), T=star?[]:ibdTeamsIn(m), nx=(nextGames(1)||[])[0], S=[]; const add=h=>{ if(h)S.push(h); };
   const opp=T[0]!=null?T[0]:['분석','월간','감독'].includes(k)&&nx?nx.op:null, oppL=T[0]!=null?'소식 속 구단':'다음 상대';
   const per=period(), live=per==='season'||per==='post';
   if(k==='월간'||(k==='분석'&&m.from==='전력분석팀'&&/월 전력 분석 보고/.test(m.subj||'')))add(teamReport(m)); /* 월간 소식에는 팀 성적 보고서 문서를 맨 앞에 */
@@ -67,7 +126,7 @@ function ibKindAtt(m,pid){ const k=m.kind, T=ibdTeamsIn(m), nx=(nextGames(1)||[]
   if(deal)add(ibdDeal(m,pid));
   else if(!['분석','월간','감독','언론'].includes(k)&&T.length)add(ibdOpp(T[0],'소식 속 구단'));
   if(k==='감독'&&live&&nx)add(ibdForm(nx.op,'다음 상대 수비 배치')); /* 감독 경기 전 보고: 다음 상대 배치까지 */
-  const P=ibdPlayersIn(m,pid); if(P.length>=(pid!=null?2:1))add(ibdPlayers(P));
+  const P=ibdPlayersIn(m,pid,star); if(P.length>=(pid!=null?2:1))add(ibdPlayers(P));
   return S; }
 /* owner 12-04: 영입·계약 소식 곁 정보는 '우리가 데려올 여유'만: 외국인 소식이면 외국인·아시아쿼터 자리, 그다음 영입 예산 남음 */
 function ibdDeal(m,pid){ try{ const s=ibdTxt(m), fo=/외국인|아시아쿼터|달러/.test(s)||(pid!=null&&G.players[pid]&&G.players[pid].foreign), L=fStayOf(G.user)||[], yb=L.filter(p=>p.foreign==='용병').length, as=L.filter(p=>p.foreign==='아시아').length, left=b3Left(G.user,'s');
