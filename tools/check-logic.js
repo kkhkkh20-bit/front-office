@@ -2816,7 +2816,7 @@ T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창�
   const cal=withRng(1214,()=>buildCalendar(Y0)), g={}; for(const d in cal.sched)for(const [a,b] of cal.sched[d]){ g[a]=(g[a]||0)+1; g[b]=(g[b]||0)+1; }
   ok(calNT(cal)===16&&!cal.lg2&&G.teams.every(t=>g[t.id]===150)&&scnL16Games()===150,'첫 시즌 16구단 단일 리그 150경기 '+JSON.stringify(g));
   const J=JSON.stringify(G);
-  claimTeam(ids[2]); let S=scnStart('league16',ids[2]); ok(S&&G.scn===S&&S.wp===.4&&S.born&&scnOn()&&G.user===ids[2],'신생 구단으로 시작');
+  claimTeam(ids[2]); let S=scnStart('league16',ids[2]); ok(S&&G.scn===S&&S.wp===.4&&S.born&&scnOn()&&G.user===ids[2],'신생 구단으로 시작'); ok(G.news.some(n=>n.t.includes('창단 단장'))&&!G.news.some(n=>n.t.includes(tshort(ids[2]))&&n.t.includes('경질')),'신생 구단 취임 기사(전임 경질 없음)');
   const m=G.mail.find(x=>x.kind==='구단주'&&x.subj.includes('16구단')); ok(m&&m.body.includes('양대 리그')&&m.body.includes(Y0+'년 12월')&&!/KBO/.test(m.body),'구단주 메일');
   const st=scnStatus(); ok(st&&st.soft&&st.goal.includes('경질되지')&&st.now,'목표 줄 '+JSON.stringify(st).slice(0,160));
   G.day=KD(12,3); lg2Daily(G.day); ok(!G.lg2.prop,'취임 겨울에 표결 안건'); ok(lg2CanPropose().includes(Y0+'년 12월'),'상정 안내 '+lg2CanPropose());

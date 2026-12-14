@@ -112,6 +112,7 @@ function winPredWhy(tid){ const P=winPrev(tid);
 function winterArrive(tid,pred){ const W=G.winS, P=winPrev(tid), t=team(tid), r=G.sea&&G.sea.y===P.Y1&&G.sea.rec&&G.sea.rec[tid]||{};
   G.gmJoin={y:P.Y1,tid,w:r.w||0,l:r.l||0,t:r.t||0,psDone:true}; /* Y1 results and titles are not the new GM's */
   try{ const C=myCInit(); if(C&&C.y1<W.y+2)C.y1=W.y+2; }catch(e){}
+  if(t.born!=null&&t.born>G.year){ t.gm=null; const nm=meName()||'새 단장', head=`${tshort(tid)}, 창단 단장에 ${nm} 선임`; wire('단장',head,{tid}); const it=news('구단',head,`${tname(tid)}이(가) ${meName()?meName()+' 단장':'새 단장'}을 창단 단장으로 선임했습니다. ${W.y}시즌 1군 진입을 앞두고 곧바로 스토브리그 준비에 들어갑니다.`,0,{tid}); W.pred={name:'',id:null,nid:it&&it.id,d:G.day,found:1}; if(G.rolled!==G.year)try{ cOptAsk(); }catch(e){} return; } /* league16 scenario (12-14): a club founded this winter has no predecessor to fire */
   if(!pred||pred.interim)pred=withRng(rngHash('winPred',G.year,tid),()=>mkGM(tid)); t.gm=null; try{ gmExAdd(pred,tid); }catch(e){}
   const soft=P.champ||P.runner, nm=meName()||'새 단장', why=winPredWhy(tid), head=`${tshort(tid)}, ${pred.name} 단장 ${soft?'교체':'경질'}… 후임에 ${nm} 선임`;
   wire('단장',head,{tid}); chron('fired',`${pred.name} 단장 ${soft?'퇴임':'경질'} · ${why}`,null,tid);
@@ -120,7 +121,7 @@ function winterArrive(tid,pred){ const W=G.winS, P=winPrev(tid), t=team(tid), r=
   if(P.H.champ!=null)news('리그',`${P.Y1} 한국시리즈 우승 ${tshort(P.H.champ)}`,`${tname(P.H.champ)}이(가) 한국시리즈에서 ${P.H.runner!=null?tname(P.H.runner)+'을(를) 꺾고 ':''}${P.Y1} 시즌 정상에 올랐습니다. 이제 스토브리그가 시작됩니다.`,0,{tid:P.H.champ});
   if(G.rolled!==G.year)try{ cOptAsk(); }catch(e){} /* the stove league has not opened: our club's pending club options are asked again (switchTeam) */ }
 /* the GM's name is chosen after claimTeam (gpStart): put it into the day-1 appointment news */
-function winterNameFix(){ const W=G&&G.winS, P=W&&W.pred, nm=meName(); if(!P||!nm||P.named)return; P.named=1; const f=x=>typeof x==='string'?x.split('후임에 새 단장').join('후임에 '+nm).split(' 새 단장을 새로').join(` ${nm} 단장을 새로`):x;
+function winterNameFix(){ const W=G&&G.winS, P=W&&W.pred, nm=meName(); if(!P||!nm||P.named)return; P.named=1; const f=x=>typeof x==='string'?x.split('후임에 새 단장').join('후임에 '+nm).split(' 새 단장을 새로').join(` ${nm} 단장을 새로`).split('창단 단장에 새 단장').join('창단 단장에 '+nm).split(' 새 단장을 창단 단장으로').join(` ${nm} 단장을 창단 단장으로`):x;
   for(const n of G.news||[])if(n.id===P.nid){ n.t=f(n.t); n.b=f(n.b); }
   for(const w of G.wire||[])if(w.k==='단장'&&w.d===P.d)w.t=f(w.t); }
 function winterOwnerMail(tid){ const t=team(tid), P=winPrev(tid), own=bossOf(tid).own.name, ty=t.owner||'win', L=[];
