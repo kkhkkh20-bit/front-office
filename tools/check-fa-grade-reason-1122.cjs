@@ -32,9 +32,25 @@ async function playerCategories(page,width){
  await page.locator('#sheet .negw [data-a="negClose"]:visible').first().click();await page.screenshot({path:path.join(out,'foreign-ability-'+width+'.png')});
  await page.evaluate(()=>{closeSheets();if(!(G.draftClass||[]).length)withRng(11243902,()=>makeDraftClass());UI.df={pos:'all',typ:'all',reg:'all',star:false,sort:'rk',seg:'board',more:20};UI.drv=null;UI.dview='table';A.go('transfer:draft');});
  const amateur=page.locator('main.content [data-a="player"]:visible').first(),aid=+(await amateur.getAttribute('data-v'));await amateur.click();await tabs('amateur candidate');
- const am=await page.evaluate(()=>{const p=G.players[UI.sheet],r=scoutReport(p);return {id:p.id,prospect:!!p.prospect,exact:r.exact,current:String(dvG(r.cur,r.exact)??'?'),school:p.school,years:(p.amY||[]).length,following:amFollowing(G.user,p.id)};});
- check(width+' amateur ability keeps its masked scouting estimate',am.prospect&&!am.exact&&(await page.locator('#sheet .kbar .kb').first().locator('b').first().innerText())===am.current);
- const amText=await page.locator('#sheet .psh').innerText();check(width+' school and school-year records survive summary removal',amText.includes(am.school)&&amText.includes('학년별 기록')&&await page.locator('#sheet table tbody tr').count()>=Math.min(am.years,3));
+ // 12-05: single .kbar estimate → scout range on the photo card and school years on 기록.
+ const am=await page.evaluate(()=>{
+   const p=G.players[UI.sheet],r=scoutReport(p),estimate=scoutShow(p,r).cur;
+   return {id:p.id,prospect:!!p.prospect,exact:r.exact,current:estimate?String(estimate.mid)+(estimate.lo==null?'':estimate.lo+'~'+estimate.hi):'?',
+     phone:estimate==null?'미확인':estimate.lo==null?String(estimate.mid):estimate.lo+'~'+estimate.hi,
+     school:p.school,years:(p.amY||[]).length,following:amFollowing(G.user,p.id)};
+ });
+ // On phones the visible estimate is in the shared header. The desktop photo card also shows its midpoint.
+ const phone=width<1100;
+ const score=page.locator(phone?'#sheet .pf-masthead .pf-contract-head>span:first-child>b':'#sheet .am-fmcard .pf-current-score');
+ const shown=await score.textContent(),expected=phone?am.phone:am.current;
+ check(width+' amateur ability keeps its masked scouting estimate',am.prospect&&!am.exact&&await score.isVisible()&&shown===expected,{shown,expected});
+ const amText=await page.locator('#sheet .psh').innerText();
+ // Desktop moves the active tab strip into the shared navigation.
+ const amTab=k=>page.locator('[data-a="ptab"][data-v="'+k+'"]:visible').first();
+ await amTab('rec').click();
+ const records=page.locator('#sheet .am-rec');
+ check(width+' school and school-year records survive summary removal',amText.includes(am.school)&&await records.isVisible()&&(await records.innerText()).includes('학년별 기록')&&await records.locator('table tbody tr').count()>=Math.min(am.years,3));
+ await amTab('abil').click();
  await page.locator('#sheet [data-a="star"][data-v="'+aid+'"]:visible').first().click();check(width+' amateur interest action remains functional',await page.evaluate(({id,old})=>amFollowing(G.user,id)!==old,{id:aid,old:am.following}));
  await page.screenshot({path:path.join(out,'amateur-ability-'+width+'.png')});
  // Founding drafts require the real new-game historical records and waiting flow.
@@ -85,7 +101,7 @@ async function playerCategories(page,width){
    check(width+' compact grade control remains accessible',badge.tag==='BUTTON'&&badge.tab>=0&&!!badge.label);
    check(width+' grade reason stays plain text beside its badge',badge.plain);
    await page.screenshot({path:path.join(out,'grades-clean-'+width+'.png')});
-   await chip.click();check(width+' touch/click opens reason without starting negotiation',await page.evaluate(()=>document.body.textContent.includes('두 번째 FA')&&UI.faSel==null));await page.keyboard.press('Escape');
+   await chip.click();check(width+' touch/click opens reason without starting negotiation',await page.evaluate(()=>document.querySelector('#tipb.on')?.textContent.includes('두 번째 FA')&&UI.faSel==null));await page.keyboard.press('Escape');
    await page.evaluate(()=>{UI.faPos='gA';render();});check(width+' A filter keeps its real membership',await page.evaluate(()=>{const ids=faListIds();return ids.includes(gradeIds.low)&&!ids.includes(gradeIds.high)&&!ids.includes(gradeIds.middle);}));
    await page.evaluate(()=>{UI.faPos='gB';render();});check(width+' B filter keeps its real membership',await page.evaluate(()=>{const ids=faListIds();return ids.includes(gradeIds.high)&&ids.includes(gradeIds.middle)&&!ids.includes(gradeIds.low);}));
    await page.evaluate(()=>{UI.faPos='all';UI.faSel=null;render();});
@@ -101,7 +117,9 @@ async function playerCategories(page,width){
    const first=await page.evaluate(()=>UI.sheet);await next(1).click();const second=await page.evaluate(()=>UI.sheet);check(width+' FA next preserves chosen records',second!==first&&await page.evaluate(()=>UI.ptab==='rec'));
    await next(-1).click();check(width+' FA previous restores player and chosen records',await page.evaluate(id=>UI.sheet===id&&UI.ptab==='rec',first));
    await ptab('abil').click();await next(1).click();check(width+' next also preserves explicit ability',await page.evaluate(id=>UI.sheet===id&&UI.ptab==='abil',second)&&await page.locator('#sheet .pf-overview').isVisible());
-   await page.locator('[data-a="negOpen"][data-v="fa:'+second+'"]:visible').first().click();check(width+' FA negotiation remains available',await page.locator('#sheet .negw').isVisible()&&await page.evaluate(id=>UI.negWin.k==='fa'&&UI.negWin.id===id,second));
+   // 12-12: the FA preview (.negw) → direct contract terms (.ngt). Foreign players still use .negw.
+   await page.locator('[data-a="negOpen"][data-v="fa:'+second+'"]:visible').first().click();
+   check(width+' FA negotiation remains available',await page.locator('#sheet .sheet.ngt').isVisible()&&await page.evaluate(id=>UI.ngt?.k==='fa'&&UI.ngt.id===id&&UI.ngt.tab==='terms',second));
    await page.keyboard.press('Escape');
    check(width+' no document overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+2)));await page.screenshot({path:path.join(out,'grades-'+width+'.png')});}
   await playerCategories(page,width);
