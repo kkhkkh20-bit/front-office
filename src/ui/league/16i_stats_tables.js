@@ -19,7 +19,7 @@ function stxSources(){
   const archived=Object.entries(G.arch||{}).filter(([id])=>!G.players[id]).map(([,a])=>archP(a));
   return live.concat(archived).flatMap(p=>[p,twOther(p)].filter(Boolean));
 }
-const stxRecorded=h=>!h.pre&&!h.y2&&h.src!=='import'&&(h.lvl==='1군'||h.lvl==='퓨처스');
+const stxRecorded=h=>!h.pre&&!h.y2&&h.src!=='import'&&(h.lvl==='1군'||h.lvl==='퓨처스'&&!(h.qe>0)); /* review10 12-12: a futures line holding weekly rating estimates (qe, old saves where the futures league opened mid-season) cannot be split from its real games, so it stays out of player and league tables */
 function stxFarmRecorded(y){
   return !!G.bxLg?.[y]?.퓨처스||G.fl?.y===y&&Object.values(G.fl.rec||{}).some(r=>(r.w||0)+(r.l||0)+(r.d||0)>0);
 }
