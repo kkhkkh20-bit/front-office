@@ -229,7 +229,7 @@
  #app nav.subtabs button:hover{background:var(--fr-hover)!important;color:var(--ink)!important}
  #app nav.subtabs button.on{background:var(--fr-open)!important;color:#fff!important;font-weight:700!important}
  #app nav.subtabs button::after,#app .fm2::after,#app .fm-sub::after{content:none!important}
- /* Custom and club skins use one background for header, tabs and sidebar. */
+ /* Keep the title colour independent from the dark navigation in team mode. */
  #app :is(.fmtop,.top,.top .tbar){background:var(--fr-top,var(--panel))!important;box-shadow:none!important}
  /* Header utilities and primary actions draw from the active skin. */
  #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp){
