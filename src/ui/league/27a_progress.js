@@ -219,7 +219,11 @@ function advRunStart(it,finish,plan){
   tkDone();
   closeSheets();
   return new Promise(resolve=>{
-    const R=UI.advRun={it,finish,resolve,plan,game:G,slot:curSlot(),from:G.day,fast:!!plan&&advFastOn(),results:[],timer:null};
+    // A confirmation that writes a receipt (e.g. an empty foreign slot)
+    // bundles the first day's mail as soon as its action returns. Keep
+    // that one request synchronous. Routine pre-advance prompts are silent.
+    const receipt=UI._cfmPass&&!UI._cfmPass.noMail;
+    const R=UI.advRun={it,finish,resolve,plan,game:G,slot:curSlot(),from:G.day,fast:!!plan&&!receipt&&advFastOn(),results:[],timer:null};
     // On an already visible page only the toolbar changes. A sheet, game
     // switch or pending acknowledgement still needs the regular full draw.
     const buttons=R.fast&&_uiG===G&&!UI.stamp&&!document.querySelector('#sheet [role=dialog],#app [role=dialog]')&&document.querySelectorAll('#app .goset');

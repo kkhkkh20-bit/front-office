@@ -40,7 +40,7 @@ async function check(browser,url,width){
     G.tut={done:true,step:99}; G.startY=G.year; G.medSet=true; G.fOkY=G.entryY=G.year;
     G.day=G.cal.open-1; G.res=null; G.stops=[]; G.offers=[]; G.evs=[]; G.noRain=true; G.matchAwait=null;
     for(const t of G.teams)setEntry(t.id);
-    for(const m of G.mail){ m.read=true; m.closed={text:'확인 완료'}; }
+    for(const m of G.mail){ m.read=true; m.closed={label:'확인 완료',text:'확인한 소식입니다.'}; }
     G.cfg={...G.cfg,advEssential:true};
     UI.title=false; CUR_SLOT=1; SLOT_REV=0; SLOT_NEW=true;
     localStorage.setItem(RP_CFG,'off');
@@ -119,6 +119,7 @@ async function check(browser,url,width){
   await inspect('settings');
   await page.evaluate(()=>{ closeSheets(); A.go('inbox'); });
   await inspect('inbox');
+  assert.doesNotMatch(await page.locator('#app').innerText(),/\bundefined\b/,'missing inbox status label');
 
   const clean=r=>{
     assert.ok(!r.error&&!r.activeRun&&!r.inert&&!r.overlay,JSON.stringify(r));
@@ -187,6 +188,43 @@ async function check(browser,url,width){
   clean(late);
   same(late,await stopped(late.summary.days));
   if(!mobile){
+    // The confirmation's save used to run a day's hooks on the starting
+    // date only in fast modes, even when the simulation itself was identical.
+    const confirmed=speed=>page.evaluate(async speed=>{
+      _reset(speed);
+      // Complete the opener with the actual RNG cursor, as in a slot
+      // prepared by the headless engine without browser-side guide mail.
+      const opener=advPlanSteps({mode:'date',target:G.day+8,essential:true});
+      const first=opener.next(); opener.return();
+      if(first.done||G.day!==G.cal.open)throw Error('opening fixture stopped');
+      _check.from=G.day;
+      delete G.guideMail;
+      UI.cfm={k:'advTo',v:String(G.day+7),doc:{noMail:true}};
+      A.cfmOk();
+      if(!_result)throw Error('confirmation did not start');
+      return _end();
+    },speed);
+    const afterPrompt=await confirmed(0);
+    assert.equal(afterPrompt.guide,afterPrompt.from+1);
+    assert.equal(afterPrompt.summary.days,7,JSON.stringify(afterPrompt));
+    for(const speed of [1,2]){
+      const r=await confirmed(speed);
+      assert.ok(speed===1?r.partial:r.active);
+      same(r,afterPrompt);
+    }
+    // The once-per-season vacancy approval has a real receipt and combines
+    // the first day's mail before returning to the next browser task.
+    const receipt=speed=>page.evaluate(async speed=>{
+      _reset(speed);
+      UI.cfm={k:'adv',v:'day',doc:{subj:'외국인 자리가 비어 있습니다',lines:[]}};
+      A.cfmOk();
+      if(!_result||G.day!==_check.from+1||UI.advRun?.partial)throw Error('receipt before the first full day');
+      await _result; svCancel();
+      return [svcHash(prepG()),R(),G.mail.filter(m=>m.kind==='결재').length];
+    },speed);
+    const baselineReceipt=await receipt(0);
+    assert.ok(baselineReceipt[2]>0);
+    for(const speed of [1,2])assert.deepEqual(await receipt(speed),baselineReceipt);
     const fallback=await play(2,'blocked');
     assert.ok(!fallback.active&&fallback.partial);
     same(fallback,regular);
@@ -283,6 +321,24 @@ async function check(browser,url,width){
         !document.querySelector('#adv-progress,.goset [data-a=advStop],#app main.content[inert]');
     });
     assert.ok(stale,'a stale response overwrote another game');
+  }
+  if(!mobile){
+    // Repeated monthly hiring on Chromium could take a different number
+    // of draws from a cold worker even with the same seed and nine clubs.
+    const stable=await page.evaluate(()=>{
+      const sample=()=>[0,1,2,3,4,5,7,8,9];
+      const seed=666043408, original=FO_RNG;
+      const expected=withRng(seed,()=>[sample().sort(()=>R()-.5).join(','),R()]);
+      for(let i=0;i<12000;i++){
+        const ok=withRng(seed,()=>{
+          const ids=sample(), sorted=legacyDrawOrder(ids);
+          return sorted===ids&&sorted.join(',')===expected[0]&&R()===expected[1];
+        });
+        if(!ok)return false;
+      }
+      return FO_RNG===original;
+    });
+    assert.ok(stable,'a warmed sort changed the team order or next draw');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS calendar '+width+'x'+height+', speeds, summary, full state, next draw, first week, day boundaries and controls');

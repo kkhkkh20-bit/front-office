@@ -383,7 +383,11 @@ function saveDayHooks(){
 }
 function save(){
   if(!G)return;
-  saveDayHooks();
+  // Confirming a calendar request also calls save(). Fast runs have not
+  // advanced yet. The day hooks belong to the first completed date, on
+  // whichever thread simulates it, and never to an unfinished slice.
+  const run=UI.advRun;
+  if(!run?.fast||run.began&&!run.partial)saveDayHooks();
   svSchedule();
 }
 function saveNow(){
