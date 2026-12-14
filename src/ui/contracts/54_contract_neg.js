@@ -9,13 +9,15 @@ function ngtExtDem(p,y){ return extDemandAll(p,y); }
 function ngtDemand(N){ const p=G.players[N.id];
   if(N.k==='fa')return termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});
   if(N.k==='ret'){ const y=N.T.years||((p.retAsk||{}).yrs)||1; return {years:y,annual:ovsRetWant(p,y),bonus:0,opt:0,role:null,ntc:false}; }
-  if(N.k==='ext'){ const y=Math.max(N.T.years||1,typeof extMinY==='function'?extMinY(p)||1:1); /* fill-to-demand meets the agent minimum (Codex review 12-02: a 1-year draft burned a negotiation turn) */ const d=ngtExtDem(p,y); const ag=hasAgent(p)?agentOf(p):null; const k=ag?agRel(ag):50; const est=round5(d*(1+(k>=60?0:k>=40?.03:.06)+hn('xe'+G.year,p.id)*.02)); return termsDemand(p,'ext',{annual:est,years:y}); }
+  if(N.k==='ext'){ const y=Math.max(N.T.years||1,typeof extMinY==='function'?extMinY(p)||1:1); /* fill-to-demand meets the agent minimum (Codex review 12-02: a 1-year draft burned a negotiation turn) */ const d=ngtExtDem(p,y); const ag=hasAgent(p)?agentOf(p):null; const k=ag?agRel(ag):50; const est=round5(d*(1+(k>=60?0:k>=40?.03:.06)+hn('xe'+G.year,p.id)*.02)); return termsDemand(p,'ext',{annual:Math.max(est,extHeldFloor(p,y)),years:y}); }
   const n=salNeg(N.id); return {years:1,annual:n?n.ask:p.sal,bonus:0,opt:0,role:null,ntc:false}; }
 const ngtClean=T=>{ const X={...T}; delete X.ov; return X; };
+// Keep generated offers within the current guarantee. A manager's own edit is kept as entered.
+function ngtExtDraft(p,y,ask){ return Math.max(extHeldFloor(p,y),round5(Math.max(MIN_SAL,ask*.94))); }
 function ngtOpen(k,id){ const p=G.players[id]; if(!p)return; let T;
   if(k==='fa'){ const o=G.fa&&G.fa.offers[id], u=UI.offer&&UI.offer.id===id?UI.offer:null; /* 조건 추가는 지금 넣어 둔 제시(입력 중인 값 → 낸 제시)에서 시작한다. 요구대로 채우기는 따로 누를 때만(겨울 리뷰 12-02) */
     if(!u&&o&&o.terms)T={...o.terms}; else { const s=u||o; const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); T=s&&s.annual>0&&s.years>0?{...D,years:s.years,annual:s.annual,bonus:0,opt:0,role:null,ntc:false}:D; } }
-  else if(k==='ext'){ const ec=p.extCounter&&p.extCounter.until>=G.day&&p.extCounter.terms?p.extCounter:null; /* 기한이 지난 역제안은 기본값으로 쓰지 않는다(검수 11-09s) */ const y=ec?ec.years:p.age<=29?4:p.age<=32?3:2; T=ec?{...ec.terms}:{...termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}),role:null}; T.annual=round5(Math.max(MIN_SAL,T.annual*.94)); }
+  else if(k==='ext'){ const ec=p.extCounter&&p.extCounter.until>=G.day&&p.extCounter.terms?p.extCounter:null; /* 기한이 지난 역제안은 기본값으로 쓰지 않는다(검수 11-09s) */ const y=ec?ec.years:p.age<=29?4:p.age<=32?3:2; T=ec?{...ec.terms}:{...termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}),role:null}; if(!ec)T.annual=ngtExtDraft(p,y,T.annual); }
   else if(k==='ret'){ const q=p.retAsk; if(!q||p.retFrom!==G.user)return; const c=q.ng&&q.ng.ctr; T={years:c?c.yrs:q.yrs,annual:c?c.sal:q.sal,bonus:0,opt:0,role:null,ntc:false}; }
   else { const n=salNeg(id); T={years:1,annual:n?(n.cur??n.off):p.sal,bonus:0,opt:0,role:null,ntc:false}; }
   T=ngtClean(T); const sim=k==='sal'||k==='ret'; if(!sim&&!T.optC)T.optC=optCrit(p); if(!sim)T.pm={...(T.pm||{})};
@@ -23,7 +25,7 @@ function ngtOpen(k,id){ const p=G.players[id]; if(!p)return; let T;
 /* 기간을 바꿨을 때: 금액을 직접 고치지 않았으면 새 기간 기준으로 다시 잡고(요구대로 채웠으면 새 요구로), 고쳤으면 그대로 두고 알린다 */
 function ngtYears(N,y){ const p=G.players[N.id]; const T=N.T; T.years=y; if(N.k==='ret'){ if(!N.ed)T.annual=ovsRetWant(p,y); else N.kept=true; return; } if(N.k!=='ext')return;
   if(N.ed==='dem'){ const D=ngtDemand(N); Object.assign(T,{bonus:D.bonus,annual:D.annual,opt:D.opt}); N.kept=false; return; }
-  if(!N.ed){ const D=termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}); Object.assign(T,{bonus:D.bonus,opt:D.opt,annual:round5(Math.max(MIN_SAL,D.annual*.94))}); N.kept=false; return; }
+  if(!N.ed){ const D=termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}); Object.assign(T,{bonus:D.bonus,opt:D.opt,annual:ngtExtDraft(p,y,D.annual)}); N.kept=false; return; }
   N.kept=true; }
 function ngtSeasons(N){ const now=(G.rolled===G.year&&G.day>=KD(11,1))||period()==='pre'; const st=N.k==='ext'?(now?ctSeason():G.year+1):sponSeason(); return [st,st+(N.T.years||1)-1]; } /* 다년계약 시작 시즌은 실제 저장(14_salary extOffer)과 같은 기준(검수 11-08: 한국시리즈 뒤~결산 전 표시가 한 해 이름) */
 function ngtMil(N){ const p=G.players[N.id]; if(p.foreign||N.k==='sal')return ''; const m=p.mil; const free=milFree(p), srv=!!(m&&m.until&&m.until>G.day); if(!free&&!srv)return '';
