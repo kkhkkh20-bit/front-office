@@ -16,7 +16,15 @@ function bxYears(p){ const S=new Set(); for(const h of p.hist||[])if(h.lvl==='1ê
 let _bxPool={k:null};
 function bxPool(y){ const k=y+':'+G.day+':'+(G.games||[]).length+':'+Object.keys(G.arch||{}).length; if(_bxPool.k===k&&_bxPool.g===G)return _bxPool.v; const B=[],P=[],D=[];
   const add=(p,isP)=>{ const h=seasonTotal(p,y,'1êµ°'); if(!h)return; const s=bxStats(h,isP); if(s&&s.n>=40)(isP?P:B).push(s); if(!isP){ const d=dzSeason(h); if(d&&d.ch>=40)D.push(d); } };
-  for(const p of Object.values(G.players))add(p,!!p.isP); for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; add(archP(a),!!a.isP); }
+  for(const p of Object.values(G.players))add(p,!!p.isP);
+  // archP expands every season. Only rows or preStats can supply a first-team
+  // line for this year, so skip unrelated careers before expanding them.
+  const inYear=h=>h?.y===y;
+  for(const id in (G.arch||{})){
+    if(G.players[id])continue;
+    const a=G.arch[id];
+    if(a?.rows?.some(inYear)||a?.preStats?.some(inYear))add(archP(a),!!a.isP);
+  }
   const v={B,P,D}; _bxPool={k,v,g:G}; return v; }
 const bxRank=(L,k,v,dir)=>{ const A=L.map(x=>x[k]).filter(x=>x!=null&&isFinite(x)); if(A.length<15||v==null||!isFinite(v))return null; const lo=A.filter(x=>dir>0?x<v:x>v).length, eq=A.filter(x=>x===v).length; return Math.round((lo+eq/2)/A.length*100); };
 function bxPctBars(p,y,h){ const isP=!!p.isP, s=bxStats(h,isP), d=isP?null:dzSeason(h), Pl=bxPool(y); const col=v=>{ const t=(v-50)/50; const a=[59,111,182],m=[178,178,178],b=[210,59,59]; const c=t<0?a.map((x,i)=>Math.round(m[i]+(x-m[i])*-t)):b.map((x,i)=>Math.round(m[i]+(x-m[i])*t)); return `rgb(${c.join(',')})`; };

@@ -52,6 +52,22 @@ function boundaries(id){
     if(locked.querySelector('.sv-card')||!locked.textContent.includes('중계'))throw Error('spoiler');
   }finally{G.live=null;ledger[id]=row;G.pitchY[y]=ledger;}
 }
+function archivePool(id){
+  const y=G.year,old=G.arch,base=bxPool(y).P.length;
+  const n=Math.max(...Object.keys(old||{}),...Object.keys(G.players))+1;
+  const h=seasonTotal(G.players[id],y,'1군');
+  const row={y,lvl:'1군',t:h.t,qp:h.qp},prior={...row,y:y-1};
+  try{
+    G.arch={...old,
+      [n]:{id:n,isP:true,rows:[prior,row]},
+      [n+1]:{id:n+1,isP:true,rows:[prior],preStats:[row]},
+      [n+2]:{id:n+2,isP:true,rows:[prior]},
+      [n+3]:{id:n+3,isP:true,rows:[],preStats:[{...row,src:'import'}]},
+      [id]:{id,isP:true,rows:[row]}
+    };
+    if(bxPool(y).P.length!==base+2)throw Error('archived seasons, imports or duplicate player in comparison pool');
+  }finally{G.arch=old;}
+}
 function layout(){
   const html=document.documentElement, sheet=sheetScrollHost();
   if(html.scrollWidth>innerWidth+1||html.scrollHeight>innerHeight+1||sheet.scrollWidth>sheet.clientWidth+1)throw Error('page or sheet overflow');
@@ -96,7 +112,7 @@ async function check(app,width){
   await click(stat('whiff'));
   assert.match(await text('#tipb.on'),new RegExp('스윙 '+data.sw.toLocaleString('ko-KR')+'회'));
   await p.keyboard.press('Escape');assert.equal(await p.locator('#tipb.on').count(),0);
-  await p.evaluate(boundaries,data.id);
+  await p.evaluate(boundaries,data.id);await p.evaluate(archivePool,data.id);
   await mode('years');await change('year',data.y-1);await p.evaluate(layout);
   assert.deepEqual(await p.locator('.sv-person strong span').allTextContents(),[String(data.y-1),String(data.y)]);
   await change('base',data.y-1);assert.equal(await p.inputValue('select.sv-year'),String(data.y));
