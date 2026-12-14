@@ -262,6 +262,7 @@
  #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp){
    border:0!important;border-radius:var(--r)!important;background:var(--utility-bg)!important;color:var(--utility-ink)!important;
  }
+ body:has(#edr-menu,#edr-fl,#edr-pp) #app .top .edr-top:not(.shut),
  #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp):is(.on,:focus-visible,[aria-pressed=true]):not(:disabled){background:var(--fr-open)!important;color:#fff!important}
  @media(hover:hover){
    #app :is(.fm-a,.fm-i,.gsearch-toggle,.mailbtn,.helpbtn,.tophelp):hover:not(:disabled){background:var(--fr-hover)!important;color:#fff!important}
@@ -298,15 +299,17 @@
  #app aside.fmside button:not(.on):hover{background:var(--fr-hover)!important;color:#fff!important}
  @media(max-width:699px){
    #app .shell .sec-row>button{padding:0 var(--space-2)!important;font-size:var(--fs-body)!important}
+   #app .top .tbar{--top-slot:var(--h-bar)}
+   #app .top .tbar:has(>.edr-top){--top-slot:clamp(var(--h-bar),12vw - 10px,var(--h-touch))}
    #app .top .tbar :is(.gsearch-toggle,.mailbtn,.gsearch){
-     place-items:center;justify-content:center;flex:0 0 var(--h-bar)!important;box-sizing:border-box;
-     width:var(--h-bar)!important;min-width:var(--h-bar)!important;max-width:var(--h-bar)!important;
-     height:var(--h-bar)!important;min-height:var(--h-bar)!important;padding:0!important;border-radius:var(--r)!important;
+     place-items:center;justify-content:center;flex:0 0 var(--top-slot)!important;box-sizing:border-box;
+     width:var(--top-slot)!important;min-width:var(--top-slot)!important;max-width:var(--top-slot)!important;
+     height:var(--top-slot)!important;min-height:var(--top-slot)!important;padding:0!important;border-radius:var(--r)!important;
    }
    #app .top .tbar :is(.gsearch-toggle,.mailbtn)>svg{width:var(--h-tag)!important;height:var(--h-tag)!important}
    #app nav.bnav .in>button{height:calc(var(--h-touch) + var(--space-2))!important;min-height:0!important;padding-block:var(--space-1)!important;line-height:var(--h-icon)!important}
    #app .goset .step.advdrop,#app .goset .continue{height:var(--h-touch)!important;min-height:var(--h-touch)!important}
-   #app .top .tbar .gsearch-toggle::before,#app .top .tbar .mailbtn::before{content:"";position:absolute;inset:calc((var(--h-bar) - var(--h-touch)) / 2) 0}
+   #app .top .tbar .gsearch-toggle::before,#app .top .tbar .mailbtn::before{content:"";position:absolute;inset:calc((var(--top-slot) - var(--h-touch)) / 2) 0}
    #app .top .tbar :is(.gsearch-toggle,.mailbtn){position:relative}
    #app nav.bnav button{font-size:var(--fs-ctl)!important}
    :is(#app,#sheet,#cfm) :is(.btn,.chips button,.seg>button,.pgr button,.ui-ctl,.ibx-q,.ibx-opt){position:relative}
@@ -452,7 +455,7 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
    #app nav.bnav button>.bcnt{left:auto!important;right:var(--hairline)!important}
  }
  @media(max-width:365px){
-   #app .top .tbar .goset{width:clamp(94px,32vw,116px)!important;min-width:0!important}
+   #app .top .tbar:not(:has(>.edr-top)) .goset{width:clamp(94px,32vw,116px)!important;min-width:0!important}
    #app .top .tbar .goset .step.advdrop{width:var(--h-bar)!important;min-width:var(--h-bar)!important}
    #app .top .tbar .goset .continue{padding-inline:var(--space-1)!important}
    #app .top .tbar .goset .continue>.ico{display:none!important}
@@ -658,6 +661,44 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
 
 #app .bud-alert{color:var(--warn);font-weight:700;font-size:var(--fs-ctl);white-space:nowrap}
 #app .bud-alert>b{color:var(--bad);font-variant-numeric:tabular-nums}
+/* Keep the pencil between search and calendar. Give the date and budget the
+   space normally used by the decorative chevrons. The action menu stays separate. */
+#app .top .tbar>.edr-top.shut{opacity:.65;cursor:help}
+@media(max-width:699px){
+  #app .top .tbar:has(>.edr-top)>.club:not(.dclub){container:club-title / inline-size}
+}
+@container club-title (max-width:160px){
+  #app .top .club .cb-p{display:none}
+}
+/* The school director's title already contains the role printed on this tile. */
+@container club-title (max-width:120px){
+  #app .top .club>.tdi{display:none!important}
+}
+@container club-title (max-width:92px){
+  #app .top .club :is(.cb-y,.cb-v){display:none}
+  #app .top .tbar>.club>div>b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:var(--fs-body);line-height:var(--h-tag);overflow-wrap:anywhere}
+}
+@media(max-width:499px){
+  #app .top .tbar:has(>.edr-top){gap:2px}
+  #app .top .tbar:has(>.edr-top)>.gsearch{margin-inline:0}
+  #app .top .tbar:has(>.edr-top) .continue>.ico{display:none}
+  #app .top .tbar:has(>.edr-top) .continue{padding-inline:var(--space-1)}
+  #app .top .tbar:has(>.edr-top) .continue .cl i{max-width:clamp(50px,26vw - 38px,76px)}
+  #app .top .tbar:has(>.edr-top) .goset .step.advdrop{min-width:var(--h-bar)}
+}
+@media(max-width:419px){
+  #app .top>.gut:has(>.tbar>.edr-top){
+    --side:min(2vw,var(--space-2));
+    padding-left:max(var(--side),env(safe-area-inset-left,0px));
+    padding-right:max(var(--side),env(safe-area-inset-right,0px));
+  }
+  #app .top .tbar:has(>.edr-top)>.hbud{padding-inline:2px}
+  #app .top .tbar:has(>.edr-top)>.dclub{gap:var(--space-1)}
+  #app .top .tbar:has(>.edr-top)>.dclub .dc-i>:is(b,span){white-space:normal;word-break:keep-all;line-height:16px}
+}
+@media(max-width:365px){
+  #app .top .tbar:has(>.edr-top)>.dclub .dc-i>b{font-size:var(--fs-ctl)}
+}
 @media(max-width:420px){
   #app .top .tbar>.hbud .bud-alert:has(>b){display:grid;justify-items:center;line-height:1.3;color:var(--muted)}
   #app .top .tbar>.hbud .bud-alert>b{font-size:inherit}
