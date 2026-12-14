@@ -14,7 +14,7 @@
 let PITCH_ENGINE=1; /* 0 retains the selective path for comparisons. Runtime only, never saved. */
 let PE_SEQ=null; /* pitch list of the PA outcome() just resolved through the pitch engine; simGame0 takes it and clears it */
 let PE_BAB=0; /* BABIP shift of the ball in play outcome() is about to resolve (contact quality) */
-const peOn=()=>!!PITCH_ENGINE&&!(WORLD_BUILD>0);
+const peOn=()=>!!PITCH_ENGINE&&!(WORLD_BUILD>0||WORLD_WINTER>0);
 /* Calibration constants (one object so tools/pitch-engine-micro.cjs can tune them in place). Counts are indexed c=b*3+s (b 0..3, s 0..2).
    Stage-2 values tuned with the micro run to the reference table in PITCH-ENGINE.md section 5 (zone ~50, swing ~47, whiff/swing ~23, P/PA by outcome). */
 const PE={

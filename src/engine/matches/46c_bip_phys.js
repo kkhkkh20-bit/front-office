@@ -138,7 +138,7 @@ function bpZoneA(pos,side,u){
   // Opposite and middle must meet. Ending the former at -12 made -11
   // unreachable for both homers and wall balls on either batting side.
   const seam=-10, z=pos==='CF'?'mid':(pos==='LF')===(side==='R')?'pull':'oppo';
-  const r=z==='pull'?[16,44]:z==='mid'?[seam,26]:[-44,seam];
+  const r=z==='pull'?[16,44]:z==='mid'?[seam,26]:[-44,WORLD_WINTER>0?-12:seam];
   const s=r[0]+u*(r[1]-r[0]);
   return side==='R'?-s:s;
 }

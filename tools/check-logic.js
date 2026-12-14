@@ -28541,6 +28541,26 @@ T('[공별 검증 12-14] 타구 백분위의 40타구·수비 기회는 이도�
   ok(__rngCalls()===calls&&__rngState()===rng,'타구 집단이 주 난수를 소비함');
 });
 
+T('[공별 검증 12-14] 취임 전 포스트시즌만 예전 모형으로 치르고 예외 뒤에도 투구·타구 모형을 복원한다',()=>{
+  fresh();
+  const run=worldWinter0,hold=ovsPlateHold,mode=PITCH_ENGINE,calls=__rngCalls(),state=__rngState();
+  const angle=()=>Math.round(bpZoneA('RF','R',.99)), marker={};
+  let caught=false;
+  try{
+    ok(peOn()&&angle()===10,'취임 전 점검의 시작 상태');
+    worldWinter0=()=>{
+      ok(!peOn()&&WORLD_BUILD===0&&WORLD_WINTER===1&&angle()===12,'지난 시즌 경기 경계');
+      throw marker;
+    };
+    try{worldWinter();}catch(e){if(e!==marker)throw e;caught=true;}
+    ok(caught&&peOn()&&angle()===10&&WORLD_WINTER===0&&ovsPlateHold===hold,'오류 뒤 복원');
+    PITCH_ENGINE=0;
+    worldWinter0=()=>!peOn()&&WORLD_WINTER===1;
+    ok(worldWinter()&&!peOn()&&WORLD_WINTER===0&&ovsPlateHold===hold&&angle()===10,'선택 모드 보존');
+  }finally{worldWinter0=run;PITCH_ENGINE=mode;}
+  ok(__rngCalls()===calls&&__rngState()===state,'시작 세계 경계가 난수를 사용함');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
