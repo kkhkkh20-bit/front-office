@@ -187,8 +187,8 @@
 #app .rs-wrap .rs-how strong{font-size:var(--fs-title)}
 #app .rs-wrap .rs-how p{color:var(--muted)}
 #app .rs-wrap .rs-prev{background:transparent;border:0;padding:0;display:flex;flex-direction:column;gap:var(--space-2)}
-#app .rs-heading{display:flex;align-items:center;gap:var(--space-2);min-width:0}
-#app .rs-heading>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#app .rs-heading{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-width:0}
+#app .rs-heading>div{flex:1 1 11em;min-width:0;overflow-wrap:anywhere}
 #app .rs-heading img{width:var(--face-md);height:var(--face-md);object-fit:contain}
 #app .rs-wrap :is(.rs-heading,.rs-result,.rs-welcome) h3.sec{margin:0 0 var(--space-1);font-size:var(--fs-lead);background:transparent;overflow-wrap:anywhere;white-space:normal}
 #app .rs-wrap .rs-num{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1)}
@@ -316,4 +316,37 @@
   #app .rsx-columns>.card{max-height:100%;min-width:0}
   #app .rsx-columns .rsx-maps,#app .rsx-columns .rsx-problems{flex:0 1 auto}
   #app .rsx-columns .rsx-entry:not(.rsx-pick){align-self:stretch}
+}
+
+/* Local research prompts and review, using the same controls as table import. */
+#app .rs-guide.card{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);overflow:hidden}
+#app .rs-guide.card>.row{flex:none}
+#app .rs-guide.card>.ui-scroll{min-height:0;overflow:auto;overflow-wrap:anywhere}
+#app .rse-wrap .rsa-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .rse-wrap .rsa-columns .rsa-form{gap:var(--space-2)}
+#app .rse-wrap .rsa-form h3{margin:0}
+#app .rse-wrap .rsa-form :is(.rsx-sheet,.rsa-field){display:grid;grid-template-columns:minmax(7em,1fr) minmax(0,3fr);align-items:center;gap:var(--space-2)}
+#app .rse-wrap :is(.rsa-field,.rsa-rename) input{
+  font:inherit;background:var(--bg);border:var(--hairline) solid var(--line);color:var(--ink);border-radius:var(--r);
+  min-height:var(--h-toolbar);padding:var(--space-1) var(--space-2);min-width:0;width:100%;
+}
+#app .rse-wrap :is(.rsa-targets,.rsa-rename,.rsa-review),#app :is(.rse-wrap,.rs-wrap) .rsa-copy{display:grid;min-width:0;gap:var(--space-2)}
+#app .rse-wrap :is(.rsa-targets,.rsa-rename,.rsa-review){padding-block:var(--space-2);border-block:var(--hairline) solid var(--line)}
+#app :is(.rse-wrap,.rs-wrap) :is(.rsa-copy,.rsa-share) summary{cursor:pointer;color:var(--muted)}
+#app .rs-wrap .rsa-share>.rsa-copy{margin-top:var(--space-2)}
+#app :is(.rse-wrap,.rs-wrap) .rsa-copy textarea{
+  font:inherit;font-size:var(--fs-ctl);width:100%;min-width:0;margin-block:var(--space-1);
+  background:var(--bg);color:var(--ink);padding:var(--space-2);border:var(--hairline) solid var(--line);
+  border-radius:var(--r);white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical;
+}
+#app .rse-wrap .rsa-copy .row{margin-block:0}
+#app .rse-wrap .rsa-form .rsx-shown input{flex:none}
+@media(max-width:899px){
+  #app .rse-wrap .rsa-form :is(.rsx-sheet,.rsa-field){grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
+  #app .rse-wrap :is(.rsa-field,.rsa-rename) input{min-height:var(--h-touch);font-size:var(--fs-rating)}
+  #app .rse-wrap .rsa-columns :is(.btn,.rsx-shown),#app :is(.rse-wrap,.rs-wrap) .rsa-copy .btn{min-height:var(--h-touch)}
+}
+#app .rs-wrap .rs-top>[data-a=rseNew]{flex-grow:1.4}
+@media(max-width:899px){
+  #app .rse-wrap .rsa-map>.rsx-info{order:-1}
 }

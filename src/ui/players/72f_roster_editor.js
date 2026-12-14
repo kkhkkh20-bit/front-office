@@ -19,6 +19,7 @@ function rseClubs(s){ const c=s.sheets['구단']||[], ci=rseHead(c).indexOf('구
   if(ti>=0)for(const r of p.slice(1)){ const n=exlText(r[ti]); if(n&&!out.includes(n)&&n!=='소속 없음')out.push(n); }
   return out; }
 function rseMeta(s,key,val){ const sh=s.sheets['로스터']??=[['항목','값']]; const r=sh.find((x,i)=>i&&exlText(x[0])===key); if(r)r[1]=val; else sh.push([key,val]); }
+const rseCopyTitle=s=>(rsSettings(s.sheets).title||'로스터').slice(0,35)+' (사본)';
 /* the file's own 로스터 sheet wins (title, author, champion, draft order); keys it lacks come from the generated one */
 function rseMergeMeta(gen,mine){ if(!Array.isArray(mine)||mine.length<2)return gen; const out=gen.map(r=>[...r]);
   for(const r of mine.slice(1)){ const k=exlText(r?.[0]); if(!k)continue; const o=out.find((x,i)=>i&&exlText(x[0])===k); if(o)o[1]=r[1]??''; }
@@ -85,6 +86,7 @@ function rseBuild(){
       s.bad=!!p.errors.length;
     }
     s.src=null;
+    if(s.firstTool==='ai'&&!s.fresh)rseMeta(s,RS_KEYS.title,rseCopyTitle(s));
     if(s.firstTool){ rseNewTool(s.firstTool); s.firstTool=null; }
     if(s.tableFile){ rseLoadTableFile(s,s.tool,s.tableFile); s.tableFile=null; }
     if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
@@ -207,7 +209,7 @@ function rseView(){
     <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small" data-a="rseExport">내보내기</button>
     <button class="btn small" data-a="rseSave"${s.saving?' disabled':''}>저장</button><button class="btn small primary" data-a="rseSavePreview"${s.saving?' disabled':''}>저장 후 미리보기</button></span></div>
     <div class="row rse-top"><div class="seg itabs" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
-      <span class="rse-acts"><button class="btn small" data-a="rseTable">표 가져오기</button><button class="btn small" data-a="rsePictures">사진 한꺼번에</button><button class="btn small" data-a="rseTeams">구단 가져오기</button><label class="btn small">엑셀·ZIP 열기<input type="file" data-rse-file accept=".xlsx,.zip,.fopatch" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
+      <span class="rse-acts"><button class="btn small" data-a="rseAi">AI로 만들기</button><button class="btn small" data-a="rseTable">표 가져오기</button><button class="btn small" data-a="rsePictures">사진 한꺼번에</button><button class="btn small" data-a="rseTeams">구단 가져오기</button><label class="btn small">엑셀·ZIP 열기<input type="file" data-rse-file accept=".xlsx,.zip,.fopatch" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small rse-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
     <div class="rse-body"><section class="rse-main">${rseBar(s)}${rseFieldGroups(s)}${hint?`<p class="small muted rse-hint">${esc(hint)}</p>`:''}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>${rseStyView(s)}${rsGuideView()}`);
 }
@@ -240,12 +242,13 @@ Object.assign(A,{
   rseStyX(){ const s=UI.rse; if(!s)return; s.sty=null; s.styMsg=''; render(); },
   rseHome(){ if(UI.rse&&(UI.rse.sheets||!UI.rse.fail)){ UI.rse.back='main'; UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0); } else rseOpen({back:'main'}); },
   rseNew(){ rseOpen({back:'roster'}); },
-  async rseLib(id){
-    const r=rsSt();
+  async rseLib(id,el){
+    const r=rsSt(), assist=el?.dataset?.rseAssist==='1';
     try{ const rec=await rsLibGet(id); if(!rec)throw Error('로스터 파일을 찾을 수 없습니다.');
       const data=await rsReadFile(new File([rec.bytes],rec.name));
-      if(UI.rs!==r||UI.sstep!=='roster')return;
-      rseOpen({back:'roster',libId:rec.editor?id:null,raw:rec.editor,data}); }
+      if(UI.rs!==r||UI.sstep!=='roster'||assist&&r.sel!==id)return;
+      // The preview shortcut always starts a copy, even for an editable draft.
+      rseOpen({back:'roster',libId:rec.editor&&!assist?id:null,raw:rec.editor,tool:assist?'ai':null,data}); }
     catch(e){ r.msg=e.message||'파일을 열 수 없습니다.'; r.bad=true; render(); }
   },
   rseTab(v){ const s=UI.rse; if(!s||s.tab===v)return; s.tab=v; s.page=0; s.sel={}; s.missing=false; if(v!=='p'&&s.pos&&s.pos!=='B'&&s.pos!=='P')s.pos=''; rseMatchPosition(s); render(); },
@@ -291,7 +294,7 @@ Object.assign(A,{
       }
       const rev=s.revision, copy=mode==='copy';
       const target=copy?{...s,sheets:rseOut(s)}:s;
-      if(copy)rseMeta(target,RS_KEYS.title,(rsSettings(s.sheets).title||'로스터').slice(0,35)+' (사본)');
+      if(copy)rseMeta(target,RS_KEYS.title,rseCopyTitle(s));
       const {sheets,zip,bytes}=await rseFileBytes(target,codec), name=rseFileName(target,zip);
       const rec={editor:true,id:(!copy&&s.libId)||'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta({sheets},{name}),added:Date.now(),bytes:new Uint8Array(bytes)};
       const kept=await rsLibPut(rec);

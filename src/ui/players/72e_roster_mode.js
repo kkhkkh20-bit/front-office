@@ -101,7 +101,9 @@ async function rsReadFile(file,parsed=null){
 }
 /* 로스터 만드는 법 · 등록하는 법 (owner 12-11): the same steps as docs/claude/roster-guide-1211.md and 사용법.txt in the 양식 zip */
 const RS_GUIDE_STEPS=[
-  ['양식 받기','새 게임 → 로스터 모드에서 기준 시즌을 고르세요. ‘새 로스터 만들기’로 시작하거나 ‘양식 받기’에서 가상 예시 엑셀, 연습용 CSV, 사진 폴더와 사용법을 받으세요. 받은 로스터에는 파일의 시즌을 사용합니다.'],
+  ['양식 받기','새 게임 → 로스터 모드에서 기준 시즌을 고르세요. ‘새 로스터 만들기’로 시작하거나 ‘양식 받기’에서 가상 예시 엑셀, 연습용 CSV, AI 요청문, 사진 폴더와 사용법을 받으세요. 받은 로스터에는 파일의 시즌을 사용합니다.'],
+  ['AI로 만들기','새 명단은 ‘AI로 만들기’, 기존 로스터는 미리보기에서 ‘AI로 사본 보충’을 누릅니다. 할 일과 찾을 자료를 정하고 ‘AI 요청문 복사’를 눌러 외부 AI에 붙여넣으세요. 답변이 길면 ‘명단만 먼저 받기’를 켜세요. 검색이 안 되면 이용이 허용된 원본을 첨부하세요. 게임은 AI에 자료를 전송하지 않습니다.'],
+  ['AI 답변 확인','AI 결과 파일 열기에서 CSV·엑셀을 고르거나 표를 붙여넣으세요. 열과 구단을 맞추고 출처·인원·날짜를 확인합니다. 오류가 나면 ‘수정 요청 복사’로 다시 요청하세요. 이미 만든 명단은 ‘시즌·통산 기록만 채우기’에서 ‘통산 미입력 선수만’을 골라 20명씩 보충할 수 있습니다.'],
   ['명단과 기록 채우기','기본 명단을 고치거나 ‘표 가져오기’로 연습용-선수표.csv 또는 내 표를 여세요. 이름·생년월일·포지션을 연결하고 구단을 고릅니다. 같은 구단·이름·생년월일은 갱신됩니다. 시즌 기록은 연도와 경기 수, 타자는 타석, 투수는 이닝을 포함하세요. 새 선수의 능력치는 비우면 게임이 추정합니다.'],
   ['기존 선수에 더하기','표 가져오기 → 작업용 엑셀 받기에는 이름·구단·생년월일이 미리 들어갑니다. 고칠 칸만 입력하고 표 파일 열기 → 작업한 시트 모두 → 변경 확인을 선택하세요. 통산만 넣을 때는 이름·경기와 타석 또는 이닝을 붙여넣어도 됩니다. 동명이인은 구단이나 생년월일로 구분하세요.'],
   ['한 선수의 통산·시즌 기록','선수 옆 열기 → 기록 붙여넣기에서 첫 줄에 열 이름을 포함한 한 선수의 표를 넣으세요. 이름·생년월일은 반복해서 적지 않아도 됩니다. 구단은 그해 구단으로 연결됩니다.'],
@@ -113,12 +115,12 @@ const RS_GUIDE_STEPS=[
   ['구단별로 합치기','같은 시즌의 기본 명단에서 각자 담당 구단을 편집하세요. ‘구단 가져오기’에서 다른 로스터를 열고 교체할 구단과 사진·스태프·구단 정보를 고릅니다. 순위와 지명 순서는 작업 중인 로스터에 맞춥니다.'],
   ['사진 넣기','‘사진 한꺼번에’에서 사진 여러 장이나 폴더, ZIP을 여세요. 이름.jpg 또는 선수 시트 번호(12.jpg)로 연결됩니다. 사진 파일명이 다르면 작업용 엑셀의 사진 연결 시트에 그 파일명을 적고 먼저 반영하세요. 동명이인은 사진/구단명/이름.jpg, 스태프는 스태프사진/구단명/이름.jpg, 로고는 로고/구단명.png로 구분합니다.'],
   ['검사하고 시작하기','저장 후 미리보기에서 인원과 사진을 확인하고 ‘이 로스터로 구단 고르기’를 누르세요. 받은 파일은 ‘파일 추가’로 열면 목록에 남아 다음 새 게임에도 쓸 수 있습니다.'],
-  ['공유하기','미리보기에서 ‘공유 파일 받기’로 .fopatch를 만들거나 로스터 공유소에 직접 올리세요. 공유소의 코드를 복사해 전달하면 받은 사람이 검색할 수 있습니다. 사진과 로고를 뺄 수 있습니다. 직접 만들었거나 공유할 권리가 있는 자료만 사용하세요.']];
+  ['공유하기','미리보기에서 ‘공유 파일 받기’로 .fopatch를 만들거나 로스터 공유소에 직접 올리세요. ‘적용 안내 복사’로 파일 사용법을 함께 전하세요. 공유소의 ‘링크 복사’로 전달하면 시작 화면 → 공유 로스터 보기 → 받기로 열립니다. 공유 코드로도 찾을 수 있습니다. 사진과 로고를 뺄 수 있습니다. 직접 만들었거나 공유할 권리가 있는 자료만 사용하세요.']];
 function rsGuideView(){
   if(!UI.rsGuide)return '';
   return `<div class="rs-guide-ov" role="dialog" aria-modal="true" aria-label="로스터 만드는 법 · 등록하는 법"><div class="rs-guide card"><div class="row between"><h3 class="sec">로스터 만드는 법 · 등록하는 법</h3><button class="btn small" data-a="rsGuide">닫기</button></div>
-    <ol>${RS_GUIDE_STEPS.map(([h,t])=>`<li><b>${esc(h)}</b><p class="small">${esc(t)}</p></li>`).join('')}</ol>
-    <p class="small muted">게임은 가상 예시만 제공합니다. 파일 추가와 저장은 이 브라우저에서 처리하며, 공유소의 올리기를 눌러야 공개됩니다.</p></div></div>`;
+    <div class="ui-scroll" tabindex="0" aria-label="로스터 안내 단계"><ol>${RS_GUIDE_STEPS.map(([h,t])=>`<li><b>${esc(h)}</b><p class="small">${esc(t)}</p></li>`).join('')}</ol>
+    <p class="small muted">게임은 가상 예시만 제공합니다. 파일 추가와 저장은 이 브라우저에서 처리하며, 공유소의 올리기를 눌러야 공개됩니다.</p></div></div></div>`;
 }
 const RS_HOWTO_TXT=()=>['프런트야구 로스터 만드는 법','',...RS_GUIDE_STEPS.map(([h,t],i)=>(i+1)+'. '+h+' - '+t),''].join('\r\n');
 /* bulk photo result (owner 12-11): what attached, what could not and how to fix it. Never silent. */
@@ -142,7 +144,8 @@ function rsPreviewView(p,file){
   return `<div class="rs-prev">
     <div class="rs-heading">${a.logo?`<img src="${esc(a.logo)}" alt="">`:''}<div><h3 class="sec">${esc(p.title||file||'로스터')}</h3>
       <p class="small muted">${[a.league,p.y+'시즌',p.author,p.ver&&'v'+p.ver].filter(Boolean).map(esc).join(' · ')}</p></div>
-      ${s.sel?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}">편집</button>`:''}</div>
+      ${s.sel?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}">편집</button>`:''}
+      ${s.sel&&!p.errors.length&&s.data?.sheets?.선수?.length>1?`<button class="btn small" data-a="rseLib" data-v="${esc(s.sel)}" data-rse-assist="1">AI로 사본 보충</button>`:''}</div>
     ${p.desc?`<p class="rs-desc">${esc(p.desc)}</p>`:''}
     <div class="rs-num"><span><b>${a.players}</b><i>전체 선수</i></span><span><b>${a.photos}</b><i>선수 사진</i></span><span><b>${a.staff}</b><i>스태프 사진</i></span><span><b>${a.logos} / ${a.clubs.length}</b><i>구단 로고</i></span></div>
     ${p.ids?`<p class="small rs-bulk">기본 명단에서 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명 · 기록 반영 ${p.stats}명</p>`:''}
@@ -206,6 +209,7 @@ function rsTitleView(){
     <div class="rs-grid"><section class="card rs-card ui-scroll"><div class="seg itabs hub-tabs" role="group" aria-label="로스터 파일"><button class="${s.tab==='hub'?'':'on'}" data-a="rsTab" data-v="lib">내 로스터 파일</button><button class="${s.tab==='hub'?'on':''}" data-a="rsTab" data-v="hub">로스터 공유소</button></div>
     ${s.tab==='hub'&&typeof hubView==='function'?hubView():`<label class="rs-year"><b>새 명단 기준 시즌</b>${rsYearPicker('data-rs-year',year,'새 명단 기준 시즌')}</label>
     <div class="rs-top"><button class="btn primary" data-a="rseNew">새 로스터 만들기</button>
+    <button class="btn" data-a="rsQuick" data-v="ai">AI로 만들기</button>
     <label class="btn rs-add">파일 추가<input type="file" data-rs-file accept=".xlsx,.zip,.fopatch,.csv,.tsv,.txt" aria-label="로스터 파일 추가"></label></div>
     ${rsLibView(s)}
     <div class="rs-downloads"><div class="row between"><b>엑셀로 만들기</b><button class="lnk" data-a="rsGuide">만드는 법</button></div>
@@ -229,7 +233,7 @@ Object.assign(A,{
   rsGuide(){ UI.rsGuide=!UI.rsGuide; render(); },
   /* 양식 받기 (owner 12-11): the Excel form, an empty 사진/<club>/ folder per club, 로고/ and 사용법.txt in one zip */
   async rsSimple(){ const codec=await exlLoad(); const s=rsSt(); if(!codec||!globalThis.fflate){ s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; }
-    try{ const year=rsCreateYear(), book=rosterSetSimpleTemplate(year), {zipSync,strToU8}=globalThis.fflate, files={'로스터-양식.xlsx':codec.write(book),'로고/':new Uint8Array(0),'연습용-선수표.csv':strToU8(exlCsv(rsExampleTable(year,book['구단'][1][1]))),'사용법.txt':strToU8('\uFEFF'+RS_HOWTO_TXT())};
+    try{ const year=rsCreateYear(), book=rosterSetSimpleTemplate(year), {zipSync,strToU8}=globalThis.fflate, files={'로스터-양식.xlsx':codec.write(book),'로고/':new Uint8Array(0),'연습용-선수표.csv':strToU8(exlCsv(rsExampleTable(year,book['구단'][1][1]))),'사용법.txt':strToU8('\uFEFF'+RS_HOWTO_TXT()),'AI-요청문.txt':strToU8('\uFEFF'+rsAiPrompt({y:year}))};
       for(const r of (book['구단']||[]).slice(1)){ const n=exlText(r[1]).replace(/[\\/:*?"<>|]/g,'_'); if(n){ files['사진/'+n+'/']=new Uint8Array(0); files['스태프사진/'+n+'/']=new Uint8Array(0); } }
       exlDownload(zipSync(files,{level:6}),'로스터-양식.zip','application/zip'); }
     catch(e){ s.msg='양식을 만들지 못했습니다. '+(e.message||''); s.bad=true; render(); } },

@@ -236,6 +236,7 @@ function rsInPlan(book,rows,opt={}){
         for(const [a,b] of [['안타','피안타'],['홈런','피홈런'],['득점','실점']])if(st[a]&&!st[b]){ st[b]=st[a]; delete st[a]; }
       }
       if(!st.경기||!(isP?st.이닝:st.타석))fail('기록을 넣을 때 경기와 '+(isP?'이닝':'타석')+'을 함께 적어 주세요.');
+      if(opt.assist)for(const issue of rsAiStatIssues(st,isP))fail(name+' · '+st.구분+' · '+issue);
       const slot=rsInStatSlot(st,y);
       if(t.stats.has(slot))fail('같은 선수의 시즌·리그·구단 기록이 겹칩니다.');
       t.stats.set(slot,SH.map(k=>st[k]??''));
@@ -275,7 +276,7 @@ function rsInPlan(book,rows,opt={}){
       if(t.seasons?.get(rsInStatSeason(old,y)))error(t.line,t.name+'의 '+old.구분+' 합계와 기존 구단별 기록이 겹칩니다. 구단별로 넣거나 기존 시즌 기록을 먼저 지워 주세요.');
       return true;
     }
-    if(opt.showHistory)(t.previous??=new Map()).set(changes,r);
+    if(opt.showHistory||opt.assist)(t.previous??=new Map()).set(changes,r);
     if(records)for(const k of statFields){
       const c=SH.indexOf(k);
       if(!exlText(changes[c]))changes[c]=r[c]??'';
@@ -307,9 +308,21 @@ function rsInPlan(book,rows,opt={}){
     if(t.fields.병역&&!t.fields.병역.endsWith('복무 중')&&H.includes('전역 연도'))row[H.indexOf('전역 연도')]='';
     if(t.fields['전역 연도']&&!exlText(row[H.indexOf('병역')]).endsWith('복무 중'))error(t.line,'상무 또는 현역 복무 중인 선수만 전역 연도를 적어 주세요.');
     const changes=[];
-    if(i&&partial&&!records)for(let c=0;c<H.length;c++){
+    if(i&&(partial&&!records||opt.assist))for(let c=0;c<H.length;c++){
       const before=exlText(players[i][c]), after=exlText(row[c]);
       if(before!==after)changes.push({field:H[c],before,after});
+    }
+    if(!i&&opt.assist)for(const [field,after] of Object.entries(t.fields)){
+      if(!RS_IN_IDENTITY.includes(field)&&field!=='포지션')changes.push({field:field==='연봉'?'연봉(백만원)':field,after});
+    }
+    if(opt.assist)for(const stat of t.stats.values()){
+      const get=k=>exlText(stat[SH.indexOf(k)]);
+      const old=t.previous?.get(stat), field=[get('구분'),get('리그')==='1군'?'':get('리그'),get('그해 구단')].filter(Boolean).join(' ');
+      const summary=statFields.filter(k=>get(k)).map(k=>{
+        const v=old&&exlText(old[SH.indexOf(k)]);
+        return k+' '+(v&&v!==get(k)?v+' → ':'')+get(k);
+      });
+      changes.push({field,after:summary.join(' · ')});
     }
     if(i&&opt.snapshot&&partial&&!records&&!changes.length){
       result.unchanged=(result.unchanged||0)+1;

@@ -9,7 +9,7 @@ const HUB_MAX=20*1024*1024, HUB_COVER_MAX=160*1024;
 const HUB_TAGS=[['real','실제 기반'],['fiction','가상'],['fantasy','판타지']];
 const HUB_REASONS=[['photo','사진 문제'],['name','이름 문제'],['offensive','불쾌한 내용'],['broken','파일 오류'],['other','기타']];
 const HUB_NOTICE='누구나 받을 수 있는 공개 파일입니다. 직접 만들었거나 공유할 권리를 가진 이름·기록·사진·로고만 올려 주세요. 게임은 실제 선수 자료를 제공하지 않습니다.';
-const HUB_HELP='로스터 공유소: 다른 유저가 만든 로스터(.fopatch)를 받아 새 게임을 시작하거나 지금 게임에 적용합니다. 받기 수가 많은 순(인기순)이나 올린 순(새 로스터)으로 보고, 제목이나 공유 코드로 찾습니다. 코드 복사로 원하는 로스터를 바로 알려 줄 수 있습니다. 공유소에 올리기는 에디터 › 파일 받기 또는 새 게임 › 로스터 모드에서 고른 로스터로 합니다. 파일은 20MB까지, 하루 5개까지 올릴 수 있습니다. 올린 사람은 닉네임만 보입니다. 신고가 3번 모이면 운영자가 확인할 때까지 목록에서 숨깁니다.\n\n'+HUB_NOTICE;
+const HUB_HELP='로스터 공유소: 다른 유저가 만든 로스터(.fopatch)를 받아 새 게임을 시작하거나 지금 게임에 적용합니다. 받기 수가 많은 순(인기순)이나 올린 순(새 로스터)으로 보고, 제목이나 공유 코드로 찾습니다. 링크 복사로 전달하면 받은 사람이 시작 화면에서 ‘공유 로스터 보기’를 눌러 찾습니다. 코드 복사로도 전달할 수 있습니다. 공유소에 올리기는 에디터 › 파일 받기 또는 새 게임 › 로스터 모드에서 고른 로스터로 합니다. 파일은 20MB까지, 하루 5개까지 올릴 수 있습니다. 올린 사람은 닉네임만 보입니다. 신고가 3번 모이면 운영자가 확인할 때까지 목록에서 숨깁니다.\n\n'+HUB_NOTICE;
 function hubSt(){ return UI.hub??={sort:'pop',q:'',page:0,items:null,more:false,busy:false,msg:'',bad:false,view:'list',mine:null,form:null,rep:null,req:0}; }
 function hubDraw(){ try{ if(UI.title)render(); else edrRedraw(); }catch(e){} }
 function hubSay(msg,bad){ const s=hubSt(); s.msg=msg||''; s.bad=!!bad; hubDraw(); }
@@ -37,6 +37,17 @@ const hubDay=t=>{ const d=new Date(t); return d.getFullYear()+'.'+(d.getMonth()+
 const hubTag=k=>(HUB_TAGS.find(x=>x[0]===k)||['',''])[1];
 const hubMineIds=()=>new Set((hubSt().mine||[]).map(x=>x.id));
 
+// The fragment only carries a public share code. A visit opens no file.
+// The recipient must request the listing, then choose whether to download it.
+function hubInviteId(hash){
+  return /^#roster=FO-(r[0-9a-f]{12})$/i.exec(hash||'')?.[1].toLowerCase()||'';
+}
+function hubInviteButton(){
+  return hubOk()&&hubInviteId(location.hash)?'<button class="fb-button" data-a="hubOpenLink"><b>공유 로스터 보기</b></button>':'';
+}
+function hubInviteAddress(id){
+  return hubOk()&&/^r[0-9a-f]{12}$/.test(id)?location.origin+location.pathname+'#roster=FO-'+id:'';
+}
 /* ---------- list ---------- */
 async function hubLoad(more){
   const s=hubSt();
@@ -85,7 +96,7 @@ function hubItem(it,mine){
   const rep=s.rep===it.id?`<div class="hub-rep" role="group" aria-label="신고 이유">${HUB_REASONS.map(([k,l])=>`<button class="btn" data-a="hubReport" data-v="${esc(it.id)}:${k}">${l}</button>`).join('')}<button class="btn" data-a="hubRepAsk" data-v="">취소</button></div>`:'';
   return `<li class="hub-it"><span class="hub-cv">${hubCover(it)}</span><div class="hub-tx"><b class="hub-t">${esc(it.title)}</b><span class="hub-tag">${esc(hubTag(it.tag))}</span>${hubBalBadge(it)}${state}
     <span class="hub-m">${meta}</span>${it.desc?`<span class="hub-d">${esc(it.desc)}</span>`:''}</div>
-    <div class="hub-act">${!it.state||it.state==='shown'?`<button class="btn primary" data-a="hubGet" data-v="${esc(it.id)}"${s.getting?' disabled':''}>${s.getting===it.id?'받는 중':'받기'}</button><button class="btn" data-a="hubCopy" data-v="${esc(it.id)}">코드 복사</button>`:''}${mine?`<button class="btn" data-a="hubDel" data-v="${esc(it.id)}">${s.delAsk===it.id?'정말 지우기':'지우기'}</button>`:`<button class="btn" data-a="hubRepAsk" data-v="${esc(it.id)}">신고</button>`}</div>${rep}</li>`;
+    <div class="hub-act">${!it.state||it.state==='shown'?`<button class="btn primary" data-a="hubGet" data-v="${esc(it.id)}"${s.getting?' disabled':''}>${s.getting===it.id?'받는 중':'받기'}</button><button class="btn" data-a="hubCopy" data-v="${esc(it.id)}">코드 복사</button>${hubInviteAddress(it.id)?`<button class="btn" data-a="hubLink" data-v="${esc(it.id)}">링크 복사</button>`:''}`:''}${mine?`<button class="btn" data-a="hubDel" data-v="${esc(it.id)}">${s.delAsk===it.id?'정말 지우기':'지우기'}</button>`:`<button class="btn" data-a="hubRepAsk" data-v="${esc(it.id)}">신고</button>`}</div>${rep}</li>`;
 }
 function hubListView(){
   const s=hubSt();
@@ -95,7 +106,7 @@ function hubListView(){
   const tabs=[['pop','인기순'],['new','새 로스터'],['mine','내가 올린 것']].map(([k,l])=>`<button class="${s.sort===k?'on':''}" data-a="hubSort" data-v="${k}" aria-pressed="${s.sort===k}">${l}</button>`).join('');
   const empty=s.busy&&!rows.length?'목록을 받는 중입니다.':mineTab?'아직 공유소에 올린 로스터가 없습니다.':s.q?'찾는 제목의 로스터가 없습니다.':'아직 올라온 로스터가 없습니다.';
   return `<div class="hub-bar"><div class="seg itabs" role="group" aria-label="정렬">${tabs}</div><button type="button" class="hi-i" data-tip="${esc(HUB_HELP)}" aria-label="로스터 공유소 설명">?</button>
-      <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목 또는 공유 코드" aria-label="제목 또는 공유 코드 검색" maxlength="40"><button class="btn" data-a="hubFind">찾기</button></span>
+      <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목·공유 코드·링크" aria-label="제목 또는 공유 코드 검색" maxlength="512"><button class="btn" data-a="hubFind">찾기</button></span>
       <button class="btn" data-a="hubPubOpen">공유소에 올리기</button></div>
     ${s.msg?`<p class="hub-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
     ${rows.length?`<ul class="hub-list">${rows.map(it=>hubItem(it,mineTab||mineIds.has(it.id))).join('')}</ul>`:`<p class="hub-empty">${esc(empty)}</p>`}
@@ -247,7 +258,17 @@ function rhAdminHtml(){
 Object.assign(A,{
   hubSort(v){ const s=hubSt(); s.sort=v; s.rep=null; s.delAsk=null; if(v==='mine'){ s.mine=null; hubMine(); hubDraw(); } else hubLoad(false); },
   hubMore(){ hubLoad(true); },
-  hubFind(){ const s=hubSt(), el=document.querySelector('[data-hub-q]'); s.q=el?String(el.value||'').trim().slice(0,40):''; if(s.sort==='mine')s.sort='pop'; hubLoad(false); },
+  hubFind(){
+    const s=hubSt(), q=document.querySelector('[data-hub-q]')?.value.trim()||'';
+    if(/^https?:\/\//i.test(q)){
+      let code='';
+      try{ const url=new URL(q); if(url.origin===location.origin)code=hubInviteId(url.hash); }catch(e){}
+      if(!code)return hubSay('공유소에서 복사한 링크 또는 FO-로 시작하는 공유 코드를 입력하세요.',true);
+      s.q='FO-'+code;
+    }else s.q=q.slice(0,40);
+    if(s.sort==='mine')s.sort='pop';
+    hubLoad(false);
+  },
   hubRepAsk(v){ const s=hubSt(); s.rep=v||null; hubDraw(); },
   async hubReport(v){ const [id,reason]=String(v).split(':'), s=hubSt(); s.rep=null;
     if(!(await hubSignIn()))return hubSay(HUB_OFFLINE,true);
@@ -257,6 +278,20 @@ Object.assign(A,{
     const r=await hubReq('DELETE','/rosters/'+encodeURIComponent(v),{auth:true});
     if(r.ok){ s.mine=(s.mine||[]).filter(x=>x.id!==v); s.items=(s.items||[]).filter(x=>x.id!==v); }
     hubSay(r.ok?'공유소에서 지웠습니다.':hubErr(r,'지우지'),!r.ok); },
+  hubOpenLink(){
+    if(!UI.title||(UI.sstep||'main')!=='main'||!hubOk())return;
+    const id=hubInviteId(location.hash); if(!id)return;
+    UI.hub=null; hubSt().q='FO-'+id;
+    A.hubOpenTitle();
+  },
+  async hubLink(v){
+    const link=hubInviteAddress(v), s=hubSt();
+    if(!link)return;
+    try{
+      await navigator.clipboard.writeText(link);
+      if(UI.hub===s)hubSay('링크를 복사했습니다. 받은 분은 시작 화면에서 ‘공유 로스터 보기’를 누르세요.');
+    }catch(e){ if(UI.hub===s)hubSay('이 주소를 복사해 주세요. '+link); }
+  },
   async hubCopy(v){
     if(!/^r[0-9a-f]{12}$/.test(v))return;
     const code='FO-'+v;
@@ -289,6 +324,9 @@ Object.assign(A,{
   async rhaDel(v){ if(!confirm('이 로스터를 공유소에서 지웁니다.'))return; const {r,j}=await ldaApi('/api/v1/admin/rosters/'+encodeURIComponent(v),{method:'DELETE'}).catch(()=>({r:{ok:false},j:{}})); RHA.msg=r.ok?'':j.message||'지우지 못했습니다.'; RHA.st=''; render(); },
 });
 if(typeof document!=='undefined'){
+  window.addEventListener('hashchange',()=>{
+    if(UI.title&&(UI.sstep||'main')==='main'&&(hubInviteId(location.hash)||document.querySelector('#app [data-a="hubOpenLink"]')))render();
+  });
   document.addEventListener('input',e=>{ const el=e.target, f=UI.hub&&UI.hub.form, k=el&&el.dataset&&el.dataset.hubF; if(!f||!k||k==='cover'||k==='tag'||k==='ack'||k==='include'||f.busy)return; f[k]=el.value; });
   document.addEventListener('change',async e=>{
     const el=e.target, s=UI.hub, f=s&&s.form; if(!f||!el||!el.dataset)return;

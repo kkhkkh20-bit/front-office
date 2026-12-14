@@ -27756,6 +27756,182 @@ T('[로스터 제작 12-14] 선수 상세에서 이름 없는 시즌·통산 표
   const err=rsHistoryPlan(b,3,[['경기','이닝'],[17,34]]);
   ok(!err.sheets&&err.errors.some(e=>e.includes('타석')),'투수 기록을 타자에게 적용하지 않음');
 });
+function __rosterAiBook(){
+  const sh=rsStatCols().map(c=>c[1]), row=o=>sh.map(k=>o[k]??'');
+  const one={이름:'온별솔',구단:'해안 별',생년월일:'2000-10-10',리그:'1군',구분:2026,역할:'투수',경기:22,이닝:'123.2',승:9,삼진:110};
+  return {로스터:[['항목','값'],['이름','연습용'],['시즌',2027],['패치 원본','Y'],['지난 시즌 우승','별'],['지난 시즌 준우승','산림 숲'],['지명 1순위','해안 별'],['지명 2순위','산림 숲']],
+    구단:[['id','구단명','약칭','연고지','표시 연고지','구장명','지난 시즌 순위','지난 시즌 승','지난 시즌 무','지난 시즌 패','로고'],
+      [0,'해안 별','별','해안','','해안구장',1,80,0,64,'별.png'],[1,'산림 숲','숲','산림','','산림구장',2,64,0,80,'숲.png']],
+    스태프:[['이름','구단','사진'],['새물결','해안 별','코치.png']],
+    선수:[['번호','구단','이름','생년월일','포지션','구종 1','프로의식','연봉','등록','병역','전역 연도','사진','id','투타'],
+      [1,'해안 별','온별솔','2000-10-10','SP','포크',18,190,'정식','군필','','해안.png',5,'우투우타'],
+      [2,'산림 숲','온별솔','1999-01-01','SS','',7,100,'정식','군필','','산림.jpg',7,'좌투좌타'],
+      [3,'해안 별','예노을','2003-04-12','C','',10,50,'육성','미필','','별.jpg',19,'우투좌타']],
+    기록:[sh,row(one),row({이름:'온별솔',구단:'산림 숲',생년월일:'1999-01-01',구분:2023,타석:92,경기:41,'그해 구단':'별'}),
+      row({이름:'온별솔',구단:'산림 숲',생년월일:'1999-01-01',구분:'통산',타석:120,경기:55}),
+      row({이름:'예노을',구단:'해안 별',생년월일:'2003-04-12',구분:'올해',리그:'퓨처스',타석:82,경기:28})]};
+}
+T('[로스터 AI 12-14] 요청문은 연도·작업별 표와 명시한 선수만 담고 게임 정보와 난수를 쓰지 않는다',()=>{
+  const b=__rosterAiBook(), n=__rngCalls(), query='예시리그', date='2026-11-09';
+  for(const [task] of RS_AI_TASKS)for(const y of [2026,2027,2028]){
+    const prompt=rsAiPrompt({y,task,query,date}), first=prompt.split(String.fromCharCode(10)).find(t=>t.startsWith(task==='league'?'구단,약칭':'이름,구단'));
+    const h=first.split(','), mapped=rsAiMap(task,h);
+    ok(mapped.every(Boolean)&&new Set(mapped).size===h.length,'요청한 제목 모두 인식 '+task);
+    ok(prompt.includes(y+'시즌')&&prompt.includes(date)&&prompt.includes(query)&&prompt.includes('출처')&&prompt.includes('재배포'),'작업 시점·출처 확인');
+    ok(!prompt.includes('온별솔')&&!prompt.includes('프로의식')&&!prompt.includes('포크')&&!prompt.includes('해안.png'),'선수 정보의 자동 포함 금지');
+    if(['records','league','replace'].includes(task))ok(prompt.includes(y-1+'년'),'직전 시즌 지정');
+  }
+  const who=rsAiTargets(b,{task:'records',selected:{3:true}}), t=rsAiPrompt({task:'records',targets:who});
+  ok(who.length===1&&who[0].length===3&&t.includes('예노을')&&t.includes('2003-04-12')&&!t.includes('온별솔')&&!t.includes('별.jpg'),'선택한 신원 세 칸만 전달');
+  ok(n===__rngCalls(),'메인 난수 불변');
+});
+T('[로스터 AI 12-14] 통산과 직전 1군 시즌의 미입력 여부를 동명이인·퓨처스와 구별한다',()=>{
+  const b=__rosterAiBook(), seen=JSON.stringify(b), get=(missing,scope)=>rsAiTargets(b,{task:'records',scope,missing});
+  ok(get('career').length===2&&get('career','산림 숲').length===0&&get('career','해안 별').length===2,'통산 제외');
+  ok(get('last').map(r=>r[0]).join()==='온별솔,예노을'&&get('last','해안 별')[0][0]==='예노을','퓨처스만 있으면 대상');
+  ok(rsAiTargets(b,{task:'status',scope:'해안 별'}).length===2&&!rsAiTargets(b,{task:'replace'}).length,'기존 명단 한정');
+  ok(JSON.stringify(b)===seen,'원본 불변');
+});
+T('[로스터 AI 12-14] 요청한 선수의 기록만 변경한다. 비어 있는 이전 값과 에디터 작업, 사진, 원본 구분을 보전한다',()=>{
+  const b=__rosterAiBook(), prev=JSON.stringify(b), targets=rsAiTargets(b,{task:'records',missing:'career'});
+  const table=[['Player','Team','DOB','Season','G','IP','SO','W','연봉','프로의식','구종 1','id','등록','사진'],
+    ['온별솔','별','20001010','2026년',24,'140⅓',119,'—',999,2,'체인지업',7,'육성','변경.jpg'],
+    ['온별솔','별','20001010','통산',110,'604 2/3',420,32]];
+  const p=rsAiPlan(b,table,{task:'records',targets});
+  ok(p.sheets&&!p.add&&p.edit===1&&p.records===2&&p.missing.length===1&&p.missing[0][0]==='예노을','누락 대상 따로 표시 '+p.errors);
+  const st=p.sheets.기록, val=(i,k)=>st.at(i)[st[0].indexOf(k)];
+  ok(val(-2,'이닝')==='140.1'&&val(-1,'이닝')==='604.2'&&+val(-2,'승')===9&&+val(-2,'삼진')===119&&st.length===6,'빈칸은 기존 값 유지');
+  ok(p.items[0].changes.some(o=>o.after.includes('110 → 119')),'이전 기록과 변경값 대조');
+  ok(JSON.stringify(b.선수)===JSON.stringify(p.sheets.선수)&&rsSettings(p.sheets).origin&&JSON.stringify(b)===prev,'기록 외 변경 금지');
+  const mixed=rsAiPlan(b,table,{task:'records',targets,missing:'career'});
+  ok(!mixed.sheets&&mixed.errors.some(m=>m.includes('기록 범위')),'요청하지 않은 시즌 수정 차단');
+  const wrong=rsAiPlan(b,table,{task:'records',targets:targets.slice(1)});
+  ok(!wrong.sheets&&wrong.errors.some(m=>m.includes('요청 대상')),'선택 범위 밖 응답 차단');
+  const blank=rsAiPlan(b,[table[0],['온별솔','별','20001010','미확인',12,25]],{task:'records'});
+  ok(!blank.sheets&&blank.errors.some(m=>m.includes('연도')),'연도 없는 성적 보호');
+});
+T('[로스터 AI 12-14] 등록·병역만 보충하고 비공개 값과 허용되지 않은 열을 무시한다',()=>{
+  const b=__rosterAiBook(), n=__rngCalls(), table=[['이름','구단','생년월일','등록','병역','전역 연도','연봉','구종 1','프로의식','id'],
+    ['예노을','해안 별','2003-04-12','육성선수','상무','2027년',2,'잘못된 구종',1,1]];
+  const p=rsAiPlan(b,table,{task:'status',scope:'해안 별'});
+  ok(p.sheets&&p.edit===1&&!p.records&&!p.add&&p.items[0].changes.length===2,'선택 항목만 변경 '+p.errors);
+  ok(p.sheets.선수[3].slice(5,13).join()===[ '',10,50,'육성','상무 복무 중',2027,'별.jpg',19].join(),'등록·병역 외 유지');
+  ok(!rsAiPlan(b,table,{task:'status',scope:'산림 숲'}).sheets,'다른 구단 대상 제외');
+  for(const v of ['','-','N/A','미확인','2003-02-29','2003-04-11']){
+    const r=table[1].slice();r[2]=v;
+    ok(!rsAiPlan(b,[table[0],r],{task:'status'}).sheets,'생일 누락·오류 차단 '+v);
+  }
+  ok(!rsAiPlan(b,[['이름','등록'],['예노을','정식']],{task:'status'}).sheets&&__rngCalls()===n,'생일 열 누락·난수');
+});
+T('[로스터 AI 12-14] 한 구단 교체는 명시한 구단만 바꾸며 다른 구단 이적 기록과 지명 순서의 참조를 고친다',()=>{
+  const b=__rosterAiBook(), prev=JSON.stringify(b), rows=[['구단','이름','생년월일','포지션','연봉(만원)','등록','구분','경기','타석','id','프로의식'],
+    ['큰 파도','예한별','20010609','유격수',12500,'육성',2026,23,66,99,20]];
+  const opts={task:'replace',teams:new Map([['큰 파도','해안 별']]),names:new Map([['해안 별',{name:'큰 파도',abbr:'파도'}]])};
+  const p=rsAiPlan(b,rows,opts), a=p.sheets;
+  ok(a&&p.removed===2&&p.add===1&&p.records===1&&p.clubs.join()==='큰 파도','선택한 구단만 교체 '+p.errors);
+  ok(a.구단[1][1]==='큰 파도'&&a.구단[1].at(-1)==='별.png'&&a.스태프[1][1]==='큰 파도'&&a.기록[1][a.기록[0].indexOf('그해 구단')]==='큰 파도','다른 시트 참조');
+  ok(a.선수[1][1]==='산림 숲'&&a.선수[2][1]==='큰 파도'&&a.선수[2][7]==='125'&&!a.선수[2][6]&&!a.선수[2][12],'연봉 단위·외부 id·성격');
+  const kv=rsSettings(a).kv;
+  ok(kv.get(RS_KEYS.champ)==='큰 파도'&&kv.get(rsPick(1))==='큰 파도'&&JSON.stringify(b)===prev,'우승 및 지명 순서 연결·원본 불변');
+  const invalid=rsAiPlan(b,rows,{...opts,names:new Map([['해안 별',{name:'산림 숲',abbr:'파도'}]])});
+  ok(!invalid.sheets&&JSON.stringify(b)===prev,'구단명 충돌 시 변경 없음');
+});
+T('[로스터 AI 12-14] 같은 사람의 두 구단 등록과 여러 원본 구단을 한 곳에 연결한 경우를 모두 차단한다',()=>{
+  const b=__rosterAiBook(), h=['이름','팀','포지션','생일','연봉','구종 1','프로의식'], one=['온별솔','해안 별','SS','1999-01-01',70,'포크',8];
+  const p=rsAiPlan(b,[h,one],{task:'merge'});
+  ok(!p.sheets&&p.errors.some(m=>m.includes('다른 구단')),'이적 선수 중복 경고');
+  const rows=[h,['한나래','새팀','SS','2002-09-09',50],['원모래','바다','SS','1999-02-02',80]];
+  const both=rsAiPlan(b,rows,{task:'replace',teams:new Map([['새팀','산림 숲'],['바다','산림 숲']])});
+  ok(!both.sheets&&both.errors.some(m=>m.includes('서로 다른 원본')),'여러 구단 합치기 차단');
+  const merge=rsAiPlan(b,[h,['온별솔','별','SP','2000-10-10','2억 6000만원','자동',1],['한나래','별','SS','2002-09-09','0.8억']],{task:'merge'});
+  ok(merge.sheets&&merge.edit===1&&merge.add===1&&!merge.removed&&merge.sheets.선수[1].slice(5,8).join()==='포크,18,260','연봉만 보충·수기 구종과 성격 유지');
+  ok(merge.sheets.선수.at(-1)[7]==='80'&&b.선수.length===4&&b.선수[1][7]===190,'새 선수 추가·원본 보전');
+});
+T('[로스터 AI 12-14] 구단별 표에서 정규시즌 2위가 우승하고 1위가 준우승할 수 있다',()=>{
+  const b=__rosterAiBook(), prev=JSON.stringify(b), n=__rngCalls(), rows=[['팀','약칭','연고지','홈구장','연도','순위','승','무','패','시리즈 결과'],
+    ['해안 빛','빛','해안','별빛구장','2026년','1위',81,1,62,'준우승'],['산림 강','강','산림','숲길구장',2026,2,62,1,81,'우승']];
+  const map=rsAiMap('league',rows[0]), teams=rsAiClubHints(b,rows,map);
+  ok(teams.size===2&&teams.get('산림 강')==='산림 숲','같은 연고지 한 곳');
+  const p=rsAiPlan(b,rows,{task:'league',teams}), a=p.sheets;
+  ok(!p.errors.length&&!p.warnings.length&&p.items[1].old==='산림 숲'&&p.items[1].name==='산림 강','구단 결과 '+p.errors);
+  const m=rsSettings(a).kv;
+  ok(m.get(RS_KEYS.champ)==='산림 강'&&m.get(RS_KEYS.runner)==='해안 빛'&&m.get(rsPick(1))==='해안 빛','우승과 지명 순서는 별도');
+  ok(a.구단[1].slice(4,10).join()==='해안,별빛구장,1,81,1,62'&&a.선수[1][1]==='해안 빛'&&a.선수[1][5]==='포크','구단 열과 기존 선수 연결');
+  const noNames=rsAiLeaguePlan(b,rows,{map,teams,identity:false});
+  ok(noNames.sheets.구단[2][1]==='산림 숲'&&rsSettings(noNames.sheets).kv.get(RS_KEYS.champ)==='산림 숲'&&b.구단[2][5]==='산림구장','기존 구단명만 사용');
+  const same=rows.map(r=>r.slice());same[1][2]='산림';
+  ok(rsAiClubHints(b,same,map).size===0&&JSON.stringify(b)===prev&&__rngCalls()===n,'연고지 겹치면 선택·원본·난수');
+});
+T('[로스터 AI 12-14] 부분 순위·시즌 불일치·중복 우승·서로 다른 구단 번호로 인한 잘못된 연결을 거부한다',()=>{
+  const b=__rosterAiBook(), prev=JSON.stringify(b), rows=[['구단','시즌','정규 순위','승','무','패','최종 결과','id'],
+    ['해안 별',2026,1,81,1,62,'준우승',1],['산림 숲',2026,2,62,1,81,'우승',0]];
+  for(const [i,k,v] of [[1,1,2025],[1,2,2],[1,4,''],[1,6,'우승'],[2,6,''],[2,0,'해안 별'],[1,0,'없는 구단'],[1,1,2027]]){
+    const r=rows.map(x=>x.slice());r[i][k]=v;
+    const p=rsAiLeaguePlan(b,r);
+    ok(!p.sheets&&p.errors.length&&JSON.stringify(b)===prev,'거부 '+i+' '+k+' '+v);
+  }
+  const p=rsAiLeaguePlan(b,rows.slice(0,2));
+  ok(!p.sheets&&p.errors.length,'일부 순위 차단');
+  const r=rows.map(row=>row.slice());r[1][6]='';r[2][6]='';r[1][3]=83;
+  const other=rsAiLeaguePlan(b,r);
+  ok(other.sheets&&other.warnings.length>=2&&rsSettings(other.sheets).kv.get(RS_KEYS.champ)==='별'&&other.sheets.구단[1][7]==='83','외부 번호 무시·승패 불균형·우승 누락 알림');
+  ok(JSON.stringify(b)===prev,'원본 변경 없음');
+});
+T('[로스터 AI 12-14] 여러 구단의 타자와 투수에게 최근 시즌과 통산을 한 번에 반영하고 다시 적용해도 인원과 기록이 같다',()=>{
+  const b=__rosterAiBook(), h=['이름','구단','생년월일','포지션','등록','구분','경기','타석','이닝','홈런','삼진'], rows=[h], n=__rngCalls();
+  for(const club of ['산림 숲','해안 별'])for(let i=0;i<60;i++){
+    const pitch=i<30, name=(club==='산림 숲'?'강':'별')+'가나도라새솔'[Math.floor(i/10)]+'빛강하은봄산여눈별솔'[i%10];
+    for(const career of [false,true])rows.push([name,club,'2001-03-09',pitch?'SP':'SS',i>54?'육성':'정식',career?'통산':2026,career?100:18,
+      pitch?'':career?350:70,pitch?career?'400.1':'93.2':'',pitch?'':5,career?170:22]);
+  }
+  const p=rsAiPlan(b,rows,{task:'replace'});
+  ok(p.sheets&&p.items.length===120&&p.add===120&&p.removed===3&&p.records===240&&p.clubs.length===2,'교체 내용 '+p.errors.slice(0,3));
+  ok(p.squads.length===2&&p.squads.every(c=>c.n===60&&c.pitchers===30&&c.development===5&&!c.service)&&p.squads.reduce((n,c)=>n+c.before,0)===3,'구단마다 반영 전후 인원 비교');
+  const again=rsAiPlan(p.sheets,rows,{task:'replace'});
+  ok(again.sheets&&again.removed===120&&again.records===240&&JSON.stringify(again.sheets)===JSON.stringify(p.sheets)&&n===__rngCalls(),'반복 적용 중복 없음');
+});
+T('[로스터 AI 12-14] 명단만 먼저 받으면 기록과 임의 열을 쓰지 않고 한쪽 역할이 없는 결과를 알린다',()=>{
+  const b=__rosterAiBook(), opt={task:'replace',rosterOnly:true}, prompt=rsAiPrompt(opt);
+  ok(prompt.includes('선수마다 한 줄')&&!prompt.includes('이닝')&&!prompt.includes('삼진')&&prompt.includes('연봉(백만원)'),'간단한 명단 요청');
+  const table=[['이름','구단','생년월일','포지션','등록','병역','전역 연도','구분','경기','이닝','연봉','구종 1','사진'],
+    ['푸른달','별','2002-03-04','SP','정식','상무',2027,2026,12,'64.1',80,'포크','사진.jpg']];
+  const m=rsAiMap('replace',table[0],true);
+  ok(!m[7]&&!m[8]&&!m[9]&&m[10]==='연봉'&&!m[11]&&!m[12],'연결할 수 있는 항목만 표시');
+  const p=rsAiPlan(b,table,{...opt,map:table[0]});
+  ok(p.sheets&&p.records===0&&p.removed===2&&p.squads[0].pitchers===1&&p.squads[0].service===1&&p.warnings.some(v=>v.includes('타자')),'잘렸을 수 있는 답변 경고');
+  ok(p.items[0].changes.some(c=>c.field==='연봉(백만원)'&&c.after==='80')&&!p.sheets.선수.at(-1)[5]&&!p.sheets.선수.at(-1)[11],'신규 선수도 입력한 항목 대조');
+});
+T('[로스터 AI 12-14] 이미 채워진 통산만 또는 직전 시즌만 다시 가져온다. 기존 시즌과 타 구단은 보전한다',()=>{
+  const b=__rosterAiBook(), who='산림 숲', opts={task:'records',scope:who,missing:'careerAll'}, targets=rsAiTargets(b,opts);
+  ok(targets.length===1&&targets[0][2]==='1999-01-01'&&rsAiPrompt({...opts,targets}).includes('1군 통산만'),'통산이 있는 선수 포함');
+  const rows=[['이름','구단','생년월일','구분','경기','타석'],[...targets[0],'통산',90,300]];
+  const p=rsAiPlan(b,rows,{...opts,targets}), other=rsAiPlan(b,rows,{...opts,missing:'lastAll',targets});
+  ok(p.sheets&&p.records===1&&p.sheets.기록.length===b.기록.length&&p.items[0].changes[0].after.includes('55 → 90'),'통산만 갱신');
+  ok(p.sheets.기록.includes(b.기록[1])&&p.sheets.기록.includes(b.기록[2])&&p.sheets.기록.includes(b.기록[4]),'그 밖의 시즌 행은 그대로');
+  ok(!other.sheets&&other.errors.some(m=>m.includes('기록 범위')),'직전 시즌만 요청했을 때 통산 거부');
+  const years={task:'records',missing:'lastAll',scope:'해안 별',reportMissing:false};
+  const rec=[['이름','구단','생년월일','구분','경기','이닝'],['온별솔','별','2000-10-10',2026,23,'131.1']];
+  const recent=rsAiPlan(b,rec,{...years,targets:rsAiTargets(b,years)});
+  ok(rsAiTargets(b,years).length===2&&rsAiPrompt(years).includes('2026년 1군 기록만')&&recent.sheets&&!recent.missing,'명단을 보내지 않은 경우 누락 선수로 처리하지 않음');
+  ok(recent.sheets.기록.includes(b.기록[3])&&recent.sheets.기록.length===b.기록.length,'다른 구단 통산 보전');
+});
+T('[로스터 AI 12-14] 표 제작 도구의 정수 소수점·날짜를 읽고 타격·투수 기록의 모순은 적용 전에 표시한다',()=>{
+  const b=__rosterAiBook(), old=JSON.stringify(b), task='records';
+  const h=['이름','구단','생년월일','구분','경기','타석','타수','안타','홈런','볼넷','삼진','이닝','승','패','세이브','실점','자책점','WAR'];
+  const a=['예노을','별','2003-04-12 00:00:00','2026.0','42.00','130.0',112,32,4,14,50,'','','','','','','-0.20'];
+  const r=['온별솔','별','2000-10-10T00:00:00.000Z',2026,24,'','','','',30,90,'122.20',12,7,0,53,41];
+  const apply=rows=>rsAiPlan(b,[h,...rows],{task}), p=apply([a,r]);
+  ok(p.sheets&&p.records===2&&!p.errors.length,'정상 기록 '+p.errors);
+  const sh=p.sheets.기록, read=(i,k)=>sh.at(i)[sh[0].indexOf(k)];
+  ok(read(-2,'경기')==='42'&&read(-2,'타석')==='130'&&read(-2,'WAR')==='-0.2'&&read(-1,'이닝')==='122.2','정수·소수 표기');
+  ok(rsAiValue('경기','12.5')==='12.5'&&rsAiValue('이닝','152.33')==='152.33'&&rsAiValue('구단','01.0')==='01.0','반올림과 구단명 변형 금지');
+  for(const [row,col,val,msg] of [[a,7,113,'타수'],[a,8,35,'홈런'],[a,9,22,'타석'],[r,12,19,'경기'],[r,16,61,'실점']]){
+    const bad=row.slice();bad[col]=val;
+    const refused=apply([bad]);
+    ok(!refused.sheets&&refused.errors.some(e=>e.includes(msg)&&e.includes(row[0])),'모순한 기록 거부 '+msg);
+  }
+  ok(JSON.stringify(b)===old,'원본 불변');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

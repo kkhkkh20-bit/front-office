@@ -60,14 +60,24 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    await shot('photos-only'); await fit('photos-only');
    /* ---- guide ---- */
    await page.click('[data-a="rsGuide"]');
-   /* old→new: six steps expanded to thirteen. Check the individual topics and the routes for existing drafts. */
+   /* old→new: thirteen steps plus two for research and review. Check the individual topics and the routes for existing drafts. */
    const guide=await page.locator('.rs-guide-ov li b').allTextContents();
-   assert.deepEqual(guide,['양식 받기','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','시즌 기록과 병역',
+   assert.deepEqual(guide,['양식 받기','AI로 만들기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','시즌 기록과 병역',
      '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','리그 꾸미기','구단별로 합치기','사진 넣기','검사하고 시작하기','공유하기']);
    const help=await page.locator('.rs-guide-ov').innerText();
-   for(const label of ['기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 가져오기','사진 한꺼번에','공유 파일 받기'])
+   for(const label of ['AI로 사본 보충','통산 미입력 선수만','AI 요청문 복사','AI 결과 파일 열기','수정 요청 복사','링크 복사','적용 안내 복사','기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 가져오기','사진 한꺼번에','공유 파일 받기'])
      assert.ok(help.includes(label),'missing guide route '+label);
    await shot('guide'); await fit('guide');
+   /* The close action must stay reachable after the last step. The shell
+      suppresses a second tap in the opening button's spot for 400 ms. */
+   await page.locator('.rs-guide-ov li').last().scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=410);
+   const visible=await page.evaluate(()=>['.rs-guide-ov li:last-child b','.rs-guide-ov [data-a="rsGuide"]'].every(sel=>{
+     const el=document.querySelector(sel),r=el.getBoundingClientRect();
+     return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }));
+   assert.ok(visible,'both the last guide step and the close button remain visible');
+   await shot('guide-end');
    await page.click('.rs-guide-ov [data-a="rsGuide"]');
    assert.ok(!(await page.$('.rs-guide-ov')),'guide closes');
    assert.deepEqual(errors,[],`page errors ${width}`);

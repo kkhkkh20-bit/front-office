@@ -84,12 +84,18 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('[data-a="hubCopy"][data-v="'+mine.id+'"]').click();
       const code=await page.evaluate(()=>window.testCode);
       assert.equal(code,'FO-'+mine.id);
+      await page.locator('[data-a="hubLink"][data-v="'+mine.id+'"]').click();
+      const invite=await page.evaluate(()=>window.testCode);
+      assert.equal(invite,site.url+'#roster='+code,'the share URL only contains the public code');
       const search=page.locator('[data-hub-q]');
       await search.fill(code.toUpperCase()); await search.press('Enter');
       await page.waitForFunction(q=>UI.hub.q===q&&!UI.hub.busy,code.toUpperCase());
       assert.deepEqual(await page.evaluate(()=>UI.hub.items.map(i=>i.id)),[mine.id],'exact share code');
       assert.ok(apiLog.some(l=>l.startsWith('GET /api/v1/rosters/'+mine.id+' 200')),'item endpoint');
       await fit('share code lookup','.edr-body');
+      await search.fill(invite); await search.press('Enter');
+      await page.waitForFunction(q=>UI.hub.q===q&&!UI.hub.busy,code);
+      assert.deepEqual(await page.evaluate(()=>UI.hub.items.map(i=>i.id)),[mine.id],'an invite pasted into search');
       /* 받기 -> patch preview on this save */
       await page.locator('.hub-it .btn',{hasText:'받기'}).first().click();
       await page.waitForFunction(()=>UI.edr&&UI.edr.patchPreview,null,{timeout:60000});
@@ -118,6 +124,14 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('.hub-tabs button',{hasText:'로스터 공유소'}).click();
       await page.waitForFunction(()=>UI.hub&&UI.hub.items&&UI.hub.items.length>0&&!UI.hub.busy,null,{timeout:30000});
       await fit('title hub'); await shot('title-hub-list');
+      const downloads=()=>apiLog.filter(l=>l.includes('/rosters/'+mine.id+'/file')).length, count=downloads();
+      await page.evaluate(h=>{ UI.title=true; UI.sstep='main'; UI.rs=null; location.hash=h; render(); },'#roster='+code);
+      await page.locator('#app [data-a="hubOpenLink"]').click();
+      await page.waitForFunction(q=>UI.sstep==='roster'&&UI.rs.tab==='hub'&&UI.hub?.q===q&&UI.hub.items?.length&&!UI.hub.busy,code);
+      assert.deepEqual(await page.evaluate(()=>UI.hub.items.map(i=>i.id)),[mine.id],'invite shows only the requested item');
+      assert.equal(downloads(),count,'opening the listing must not download the file');
+      await fit('title invite');await shot('title-invite');
+      await page.evaluate(()=>history.replaceState(null,'',location.pathname));
       await page.locator('.hub-it .btn',{hasText:'받기'}).first().click();
       await page.waitForFunction(()=>UI.rs&&UI.rs.preview,null,{timeout:180000});
       if(!phone)console.log('roster-mode skipped items from an editor upload:',JSON.stringify(await page.evaluate(()=>{ const e=UI.rs.preview.errors; const k={}; for(const x of e){ const t=x.replace(/\d+/g,'#').slice(0,60); k[t]=(k[t]||0)+1; } return {n:e.length,kinds:k}; })));

@@ -2,7 +2,7 @@
    content to the server. The original file remains available even for partial imports. */
 function rsWelcome(s){
   return `<div class="rs-welcome">
-    <div><h3 class="sec">나만의 리그 만들기</h3><p class="muted">기본 선수단에서 시작하거나 다른 게임에서 내보낸 표를 옮겨 보세요. 가상 예시로 먼저 연습할 수 있습니다.</p></div>
+    <div><h3 class="sec">나만의 리그 만들기</h3><p class="muted">‘AI로 만들기’에서 원하는 구단의 자료를 요청하고 받은 표를 확인하세요. 직접 만든 엑셀과 다른 게임에서 내보낸 표도 쓸 수 있습니다.</p></div>
     <ol class="rs-how">
       <li><b>1</b><div><strong>명단과 시즌 기록</strong><p>CSV·엑셀을 열거나 표를 붙여넣고 구단과 열을 맞춥니다. 새 선수의 능력치는 기록으로 추정할 수 있습니다.</p><button class="btn small" data-a="rsQuick" data-v="table">선수 표 가져오기</button></div></li>
       <li><b>2</b><div><strong>선수·스태프 사진과 구단 로고</strong><p>파일 이름으로 연결하고 동명이인은 직접 선택하세요. 연고지 표시와 홈·원정 유니폼 색도 바꿀 수 있습니다.</p><button class="btn small" data-a="rsQuick" data-v="pictures">사진으로 시작하기</button></div></li>
@@ -30,6 +30,7 @@ function rsSharePanel(s,p){
       <button class="btn small" data-a="rsPublish"${p.errors.length?' disabled':''}>공유소에 올리기</button>
       <button class="lnk" data-a="rsOriginal">원본 받기</button></div>
     ${s.shareMsg?`<p class="small ${s.shareBad?'bad':'good'}" role="status">${esc(s.shareMsg)}</p>`:''}
+    ${p.errors.length?'':`<details class="rsa-share"><summary>공유할 때 함께 보낼 안내문</summary>${rsAssistCopy(rsShareInstructions(p),'적용 안내 복사')}</details>`}
     <p class="small muted">.fopatch로 시작하면 래더와 프런트컵에 참여할 수 없습니다.</p>
   </div>`;
 }

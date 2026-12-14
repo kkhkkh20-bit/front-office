@@ -13,6 +13,14 @@
 | Another creator's team file | One or more club slots | `rsTeamPlan` requires matching seasons and numeric club slots. History for the league stays in the destination. |
 | A local roster or file | An active career | `rsLivePreview` builds a presentation-only payload in a draft. Keep the existing roster, money, contracts and results. The separate full patch importer still has its own rules. |
 
+## Research and table import
+
+- `22p_roster_assist.js` builds a Korean request for a user-selected research tool. The game has no provider credentials, scraping endpoint or model calls. The user can copy a request or save it as text. The template ZIP also contains a generic request. No league data is bundled.
+- `72r_roster_assist.js` handles delimited text, fenced blocks, Markdown and the existing workbook codec. Requesting an identity list is opt-in every time. It contains only the requested names, clubs and birthdays. The out-of-band correction message can quote a validation error. A user must choose to copy it.
+- `rsAiPlan` whitelists columns before calling `rsInPlan`. Use the short list option if an answer cuts off. Preview club size changes even for valid CSV. Inspecting a draft never modifies it. Full replacement deletes the old club's players and records only after confirmation. Records-only keeps old values for empty cells, including zeroes. Missing filters are based on actual draft rows. A re-export can already contain a computed career total, so users can also request just career or prior-year corrections including existing rows.
+- `rsAiLeaguePlan` changes the prior season separately. The regular-season order never determines the explicit playoff winner. Only unambiguous cities give a suggested team slot. Club renames carry players, other teams' historical club references, staff, the previous winner and the draft order in one undo unit.
+- See the [Korean forum draft](../cafe/2026-12-14-roster-ai.md) and [link entry](roster-hub-1213.md). Nothing here verifies an external source's facts, licensing or rights to redistribute content.
+
 ## Invariants for maintenance
 
 - An old save can differ from its original roster in hundreds of randomly assigned morale values. Only when overlaying details or personality from a complete roster, include morale by explicit choice. Full roster starts and partial worksheets keep the provided morale. Search accepts space-separated terms and comma-separated alternatives. It preserves the global selection and reports any selected players outside the results. 검색 결과만 선택 narrows it. A filtered apply always rechecks the selected set without the search filter.
@@ -31,9 +39,11 @@ Run the normal builds and project checks first. Run the checks below sequentiall
 
 ```sh
 JOBS=2 ONLY='로스터 제작 12-14' node tools/check-logic.js
+JOBS=2 ONLY='로스터 AI 12-14' node tools/check-logic.js
+ROSTER_OFFLINE=1 ROSTER_STRESS=1 node tools/check-roster-assist-1214.cjs
 ROSTER_SEASONS=1 ROSTER_STRESS=1 ROSTER_OFFLINE=1 node tools/check-roster-studio-1214.cjs
-node --test tools/test/roster-hub.test.cjs
+node --test --test-concurrency=1 tools/test/roster-hub.test.cjs tools/test/site-title-selection.test.cjs
 node tools/check-roster-hub-1213.cjs
 ```
 
-Set `SHOT` to a scratch directory for screenshots, downloads and the round-trip ZIP. For the split build set `ROSTER_SITE` to the built site directory and omit `ROSTER_OFFLINE`. The studio test blocks production API access. The separate hub test exercises local worker storage.
+Set `SHOT` to a scratch directory for screenshots, downloads and the round-trip ZIP. For the split build set `ROSTER_SITE` to the built site directory and omit `ROSTER_OFFLINE`. Both the studio and assist tests block production API access. In online mode the assist test also checks the actual title's share-link entry with a local fixture. The separate hub test exercises local worker storage.
