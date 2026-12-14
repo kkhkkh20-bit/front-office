@@ -1034,3 +1034,9 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Preserve the setup `FA1215` from `63fd4ec55` beside its three registered tests. Reuse `check-profile-photo-1215`, `check-extension-floor-1215` and `check-fa-final-1124`. The previous entry explains how to keep the two full registry snapshots and current checks separate.
 - At `ab735fcaf` the same engine and registry passed the 455-rule targeted rerun. The current browser builds passed the final-decision scenarios (21 each), all nine delayed-image checks, the contract test groups and both builds of the extension checks. Direct merges only. The repository deployment workflow checks live `release.json`.
 - `8fe208dd3` integrates the FA 979 update above. Both FA checks passed on the standalone and packaged game. The upcoming list covers eight viewport sizes. Another 33 selected rules passed. The preceding comparison covered 122 routes at two sizes per revision. The 16-club replay reconciled 2,352 games across two full seasons and recovered the January 2028 save byte for byte.
+
+## Night 1215
+
+- 2026-12-15 KST · `first-night-1215-ready` · `92b56c7f6`. One stadium title for the website, the in-game return and the single HTML. The owner retired the title picker and both of its announcements. Ignore old title preferences and keep game skins, scenario and draft views, and slots intact.
+- Passed both builds, static, packaged site, four title units, identical engine, newGame and RNG vs `9dab39655` (1,511,372 calls), 패치 12-12 (1), 패치 사진 12-12 (1), 12-11 (135), 11-09b (43). Startup including retry, standalone loading and start-view passed.
+- Chromium passed 32 viewports, 744 resize checks and opening and returning from settings, saves and patch notes. A local probe initially counted the invisible 2px link extension. Text bounds, pointer behavior and taps passed. No physical Safari test.
