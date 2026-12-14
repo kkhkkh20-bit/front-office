@@ -27147,6 +27147,7 @@ T('[QC 12-14 스폰서] 남은 마지막 파트너 계약이 끝나면 전체 �
   const before=ui.sponView();
   ok(sp881Button(before,'sponG','part').includes('class="on"')&&before.includes('spn:p_bank')&&!sp881Button(before,'sponAcc','977'),'active partner filter');
   ok(before.includes('재계약 없이')&&!before.includes('경쟁사가 더 높은 금액'),'retired partner help');
+  ok(!before.includes('class="spo-side"')&&before.includes('받은 제안 없음'),'empty filtered offers occupy a separate panel');
   ok(sponCancel('p_bank','계약 종료'),'partner release');
   const state=JSON.stringify(S), calls=__rngCalls(), after=ui.sponView();
   ok(!sp881Button(after,'sponG','part')&&sp881Button(after,'sponG','all').includes('class="on"'),'missing group must fall back to all');
@@ -27154,6 +27155,9 @@ T('[QC 12-14 스폰서] 남은 마지막 파트너 계약이 끝나면 전체 �
   ok(after.includes('>기준 ')&&!after.includes('data-l="기준">기준 '),'mobile base price has two labels');
   ok(!after.includes('재계약 없이')&&!after.includes('다섯 묶음'),'inactive sponsor group in help');
   ok(JSON.stringify(S)===state&&__rngCalls()===calls,'render changed the sponsor book or main RNG');
+  ok(after.includes('class="spo-side"')&&after.includes('지난 계약'),'pending offer and history panel');
+  S.off=[]; const none=ui.sponView();
+  ok(!none.includes('class="spo-side"')&&none.includes('지난 계약')&&none.includes('다온은행'),'contract history must remain without the empty offer panel');
 });
 T('[QC 12-14 스폰서] 계약·제안·결산의 관중 보너스 기준이 한 명 차이까지 일치한다 [스폰서화면검수]',()=>{
   sp881Fresh(); G.sponV2=G.year; G.day=G.cal.end+1;
