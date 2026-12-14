@@ -43,6 +43,9 @@
 - [국내 스카우트 이동 후 미관찰 선수에게 에디터 공개값이 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
 - [해외 스카우트 이동 후 외국인 후보의 실제 능력이 관찰 결과로 고정되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
 - [에디터로 본 신인 잠재력이 지명 후에도 스카우트 평가에 남는 오류](https://github.com/kkhkkh20-bit/front-office/commit/00449699a0116d71caa69153e0d91079c0684598)
+- [한국시리즈 MVP와 기타 수상이 있어도 트로피 진열장이 비어 보이는 오류](https://github.com/kkhkkh20-bit/front-office/commit/74196c8a264d91e6ada6cb382ff5c481b4d8c2fd)
+- [포스트시즌에만 출전한 선수의 소속 구단·연도 누락](https://github.com/kkhkkh20-bit/front-office/commit/74196c8a264d91e6ada6cb382ff5c481b4d8c2fd)
+- [포스트시즌 기록이 있는 선수에게 전체 무기록으로 안내하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/74196c8a264d91e6ada6cb382ff5c481b4d8c2fd)
 
 ## 선수단·인사·계약
 
@@ -64,6 +67,7 @@
 - [20구단 지구 내 맞대결의 홈 경기 편중과 공용 구장 배정](https://github.com/kkhkkh20-bit/front-office/commit/f836de69b7dc05030a95833bc8cf75223d033544)
 - [확장 리그의 장기 연속 원정·홈 일정 완화](https://github.com/kkhkkh20-bit/front-office/commit/62a73fb54ae9cfb36038e729d85876d53e363296)
 - [최종전 중계가 끝나기 전 순위 결정전 대진 노출](https://github.com/kkhkkh20-bit/front-office/commit/c6f760b8e852b822a389c5cf9990111d8ce820ac)
+- [팀 기록 OPS와 타구 분석 기본 정렬이 첫 클릭에 바뀌지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
 
 ## 메일·학교·팬
 
@@ -93,6 +97,11 @@
 - [훈련 지도 확대 후 버스가 화면 밖으로 사라지는 오류](https://github.com/kkhkkh20-bit/front-office/commit/6030f77dde38933fcaf08f1da2d36690ce60a637)
 - [가로 화면에서 투자 시설의 선택 위치가 초기화되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/2486cbeb88c89ff3d1620ed11a81bed246275bdf)
 - [은퇴 선수·통산 순위에서 ‘우리 구단’을 빠르게 다시 누르면 반응하지 않는 오류](https://github.com/kkhkkh20-bit/front-office/commit/f0411b3a1dbfc3abe6447db62b76d9e9c70daa0a)
+- [선수 사진이 늦게 뜰 때 읽던 상세 화면과 입력 초점이 초기화되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/7bd422b524290cd3ac1286190f9e35440dceacf4)
+- [팀 기록·타구 분석 표의 연속 정렬 누락](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
+- [의무실 부상 날짜 연속 정렬 누락](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
+- [래더 선수 기록 연속 정렬 누락](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
+- [로스터 편집 표의 오름차순·내림차순·원래 순서 전환 누락](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
 
 ## 검사 도구·회귀 검사
 
@@ -122,3 +131,12 @@
 - [은퇴 선수·통산 순위의 구단 필터 연속 터치 검사](https://github.com/kkhkkh20-bit/front-office/commit/f0411b3a1dbfc3abe6447db62b76d9e9c70daa0a)
 - [영구결번 메뉴 이동·이직·복귀·저장 복원 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a59a8784189f89fc68c4e82979d101b3691ffa65)
 - [웹 첫 화면에서 지명권 거래 화면으로 진입하는 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/a59a8784189f89fc68c4e82979d101b3691ffa65)
+- [우천 순연 후 정규 편성과 순위 결정전의 날짜·홈·상대·승패 대조 검사](https://github.com/kkhkkh20-bit/front-office/commit/384e5a71b46a398331d68338a7c82f3e459b43eb)
+- [갤러리 영입·FA·유망주 여론 투표의 득표율과 필터 해제 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/384e5a71b46a398331d68338a7c82f3e459b43eb)
+- [선수 사진 지연 시 스크롤·키보드 초점·화면 유지와 저장 데이터·난수 불변 검사](https://github.com/kkhkkh20-bit/front-office/commit/7bd422b524290cd3ac1286190f9e35440dceacf4)
+- [타자·투수의 기대 wOBA 기본 정렬 방향과 연속 전환 검사](https://github.com/kkhkkh20-bit/front-office/commit/fe7fd62dbbd4a3d3ab08af07ee00c1a3470afea1)
+- [우승 당시 감독·은퇴 선수 MVP·이도류 소속·시설 포상 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/74196c8a264d91e6ada6cb382ff5c481b4d8c2fd)
+- [휴대폰·태블릿·PC에서 정렬 방향과 실제 행 순서 검사](https://github.com/kkhkkh20-bit/front-office/commit/1d3b8f8f879d5fcfedf976763b121a8c41d29944)
+- [웹 첫 화면·선수단 필터·목록 스크롤·경기 결과 이어하기 터치 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/c9eca238903a4977ee4bd1bbc34d83f5a1c76dfc)
+- [선수 상세 펼침·트레이드 검색·구단 정보의 휴대폰·태블릿 화면 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/c9eca238903a4977ee4bd1bbc34d83f5a1c76dfc)
+- [파일 내보내기·가져오기 후 대용량 저장 원본·새 슬롯 보존 검사](https://github.com/kkhkkh20-bit/front-office/commit/c9eca238903a4977ee4bd1bbc34d83f5a1c76dfc)
