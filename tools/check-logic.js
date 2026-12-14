@@ -28518,6 +28518,24 @@ T('[장기 얼굴 12-14] 과거 부원 사진 정리는 재학·졸업생 명단
   amPrunePhotoKeys(yr);
   ok(old===JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks])&&__rngState()===seed,'정리 재호출 시 값 변경');
 });
+T('[QC 12-14 이적 평가] 이적 당시의 정확한 핵심 능력은 선수·소식함 공통 표시에서도 고정되고 에디터 공개만 현재 값을 쓴다 [국내평가검수]',()=>{
+  for(const isP of [false,true]){
+    const p=sc666Setup(38,61,isP), from=G.user, to=G.teams.find(t=>t.id!==from).id;
+    delete p.dEst; p.acq=null; G.scouts=[];
+    let i=0; for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=38.4+i++;
+    const own=scoutReport(p);
+    ok(own.exact&&scoutShow(p,own).tools.every(t=>t.v===p.r[t.k]),'현재 보고서는 소수점 앞당겨 반올림하지 않음');
+    mvLog('보상선수',p,from,to,''); p.team=to; G.day+=14;
+    const saved=scoutReport(p);
+    ok(saved.historical&&saved.exact&&saved.tools.length>=3,'이적 당시 평가가 없음');
+    for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=71.2;
+    const snap=JSON.stringify(G), seed=__rngState(), rolls=__rngCalls();
+    const old=scoutReport(p), shown=scoutShow(p,old), reveal=scoutShow(p,edrRevealRep(p,old));
+    ok(shown.tools.length===saved.tools.length&&shown.tools.every(t=>t.v===saved.tools.find(x=>x.k===t.k).cur&&t.mid===dvG(t.v,true)),'표시값에 현재 숨은 능력치가 섞임');
+    ok(reveal.tools.length===shown.tools.length&&reveal.tools.every(t=>t.v===p.r[t.k]),'에디터의 현재 능력 공개');
+    ok(JSON.stringify(G)===snap&&__rngState()===seed&&__rngCalls()===rolls,'평가 조회로 게임·난수 변경');
+  }
+});
 
 /* Manager's office. Keep the seed, ordinary potential read and cash ledger
    unchanged until the user actually submits a request. */

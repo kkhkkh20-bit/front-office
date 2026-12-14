@@ -28,6 +28,12 @@
 - [구속 차트에서 실제 구위가 드러나는 오류와 구속 반올림](https://github.com/kkhkkh20-bit/front-office/commit/d64079b5c4977e5e16585a2ed843250ce30da842)
 - [구속 단위 혼동으로 느린 공이 강점으로 표시되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/822cbc72aa71157549f48b251bb74f5f93c2266d)
 - [선수 조회만으로 리더십·성격이 저장되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/efb59c7e0ed2c6940832513260298fea53e5f25b)
+- [이적 당시 평가에 선수의 현재 능력치가 섞이는 오류](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c)
+- [미관찰 투수의 선수 비교·명단·트레이드 검색 구속 노출](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c)
+- [숨은 종합 능력치로 팀 내 순위와 비슷한 선수를 제시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c)
+- [선수 비교·명단·경기 전 화면에서 능력치가 두 번 반올림되는 오류](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c)
+- [20~80점 선수 비교에서 동점인데도 우위를 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/209bd6a0f8a53c788e88c20e6e74b11f2121198c)
+- [보직 미배정 투수의 숨은 체력으로 보직·리그 평균을 표시하는 오류](https://github.com/kkhkkh20-bit/front-office/commit/7e5da9e9841bc3ac06f049591ff23d3f68664c6e)
 
 ## 선수단·인사·계약
 
@@ -94,3 +100,6 @@
 - [구형·상세 능력치 모드별 2군 경기 기록과 난수 검사](https://github.com/kkhkkh20-bit/front-office/commit/9543d03606c5c6af12f6d26e0a60989172d2d6a0)
 - [표시 능력치와 삼진 회피 상관관계 검사](https://github.com/kkhkkh20-bit/front-office/commit/e54bbd57daf385c2650bfcb185486e552ec0e899)
 - [새 게임 인구 추세 선택·첫 저장·이어하기 검사](https://github.com/kkhkkh20-bit/front-office/commit/2cfa3f6b7ed2a72366699034d422b7071dc30cbd)
+- [신인 카드의 현재 능력·잠재력 별점 표시와 겹침 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/e64239239b78e425e1146850ed56e8d93431f658)
+- [은퇴 행사 위임 완료 메일의 실제 지출액 표시 검사 복구](https://github.com/kkhkkh20-bit/front-office/commit/fe295e0de3e05f92a85f17a1812cb080a96b1cc3)
+- [미관찰·이적·관찰 완료 선수와 에디터 공개 모드의 평가·정렬 검사](https://github.com/kkhkkh20-bit/front-office/commit/7e5da9e9841bc3ac06f049591ff23d3f68664c6e)
