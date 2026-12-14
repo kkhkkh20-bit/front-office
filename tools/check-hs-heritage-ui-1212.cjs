@@ -66,6 +66,8 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       // odds, not a second prestige bonus in the final choice.
       const odds=page.locator('.hsd-ms-b').filter({has:page.locator(`button[data-a="hsdVisit"][data-v="${visited}"]`)});
       await odds.waitFor();
+      const recruiting=await page.locator('.hsd-rec').innerText();
+      assert.match(recruiting,/이번 달 방문 .*12월 31일 결정/);
       const tip=await page.locator('.hsd-rec .hi-i[data-tip*="중학교 3학년"]').getAttribute('data-tip');
       assert.match(tip,/학교 명성은 연고 학교.*다시 더하지 않습니다/);
       async function checkOdds(){
