@@ -5956,8 +5956,10 @@ T('[검수 11-09n] 말소 직후 콜업 요청 보류, 같은 날 두 번 등판
   const B=G.teams.find(t=>t.id!==U).id; const sp=playersOf(U).find(q=>q.isP&&!q.foreign); G.prole={[sp.id]:{k:'sp2',d:G.day,tid:U}}; G.user=B; rpWeek(); G.user=U; ok(rpPlanOf(U,sp)==='sp2','이직 뒤 주간 처리로 A 구단 선발 수업 요청이 지워짐'); });
 T('[검수 11-09l] 선수 보관 전후 끝난 경기 팀 통계가 같고, BABIP·0점대 ERA·복귀 소속·시상 실제 날짜가 맞다',()=>{ fresh(); simTo(()=>G.day>=G.cal.open+6); const y=G.year;
   const tot=()=>{ const T=G.teams.map(()=>({})); for(const z of y1Rows(y)){ const X=T[z.h.t]; if(!X)continue; const K=Object.keys(z.isP?ZP:ZB).concat(z.isP?['roe']:[]); for(const k of K){ const q=(z.isP?'p':'b')+k; X[q]=(X[q]||0)+(z.h[k]||0); } } return JSON.stringify(T.map(X=>Object.keys(X).sort().map(k=>[k,X[k]]))); }; /* 키 순서는 보관 순서에 따라 달라지므로 정렬해 비교 */
-  const pit=Object.values(G.players).find(p=>p.isP&&p.team!=null&&p.hist.some(h=>h.y===y&&h.lvl==='1군'&&h.outs>0)); ok(pit,'준비 실패: 등판한 투수 없음'); pit.hist.find(h=>h.y===y&&h.lvl==='1군'&&h.outs>0).roe=4;
-  const bat=Object.values(G.players).find(p=>!p.isP&&p.team!=null&&p.hist.some(h=>h.y===y&&h.lvl==='1군'&&h.pa>0)); const w0=bat.hist.filter(h=>h.y===y&&h.lvl==='1군').reduce((a,h)=>a+warOf(h,bat),0);
+  /* old → new: pick players from completed games only. dropP also credits pending boxes, tested separately under review89 and QC 12-14. */
+  const pending=new Set((G.suspG||[]).flatMap(e=>Object.values(suspThaw(e.snap).S).flatMap(s=>[...s.box.keys()])));
+  const pit=Object.values(G.players).find(p=>p.isP&&p.team!=null&&!pending.has(p.id)&&p.hist.some(h=>h.y===y&&h.lvl==='1군'&&h.outs>0)); ok(pit,'준비 실패: 등판한 투수 없음'); pit.hist.find(h=>h.y===y&&h.lvl==='1군'&&h.outs>0).roe=4;
+  const bat=Object.values(G.players).find(p=>!p.isP&&p.team!=null&&!pending.has(p.id)&&p.hist.some(h=>h.y===y&&h.lvl==='1군'&&h.pa>0)); const w0=bat.hist.filter(h=>h.y===y&&h.lvl==='1군').reduce((a,h)=>a+warOf(h,bat),0);
   const before=tot(); dropP(pit.id); dropP(bat.id); ok(tot()===before,'보관 뒤 팀 통계가 달라짐');
   const w1=G.arch[bat.id].rows.filter(r=>r.y===y).reduce((a,r)=>a+(r.war||0),0); ok(Math.abs(w1-w0)<1e-9,'보관 WAR 반올림 '+w0+' → '+w1);
   ok(Math.abs(babipOf({ab:10,h:4,hr:1,so:2,sf:2})-1/3)<1e-9,'BABIP 희생플라이 '+babipOf({ab:10,h:4,hr:1,so:2,sf:2}));
@@ -27313,6 +27315,33 @@ T('[QC 12-14 스폰서] 계약·제안·결산의 관중 보너스 기준이 한
 });
 T('[감독 후보 12-14] 새로 나온 감독 후보에 능력이 전반적으로 낮은 무명 지원자는 없다(카페 마스터쉐프)',()=>{ fresh(); let weak=0, n=0; for(let k=0;k<12;k++){ G.day+=1; refreshMgrMarket(false); for(const m of G.mmarket){ if(m.ob||m.exT!=null)continue; n++; if(mgrWeak(m))weak++; } }
   ok(n>=50,'준비 실패: 후보 '+n); ok(!weak,'약한 감독 후보 '+weak+'명'); const r0=__rngCalls(); refreshMgrMarket(false); const d=__rngCalls()-r0; ok(d>0,'준비 실패: 난수 호출 없음'); });
+
+T('[QC 12-14] 서스펜디드 이도류 지명타자의 재개·이적·방출 전 타격 기록은 원소속팀에 한 번만 남는다',()=>{
+  fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6); G.aiTruth=1;
+  const [h,a,other]=G.teams.filter(x=>x.id!==G.user).map(x=>x.id), day=G.day, y=G.year;
+  const dh=tid=>{ const s=gameSide(tid,day,null), p=depth(tid).sp.filter(q=>q.id!==s.sp.id&&healthy(q)).at(-1);
+    TW1127(p,{m:'two',v:80,pot:80}); p.tw.r.vit=70; p.fat=0; p.injOut=0; p.lastStart=day-3; p.lastApp=day-3; return p; };
+  const keep=dh(h), gone=dh(a), g=simGame(day,h,a,false,{halt:{inn:3}});
+  ok(g.susp&&g.S.h.twB?.id===keep.id&&g.S.a.twB?.id===gone.id,'양 팀 지명타자 준비');
+  const sum=(rows,t,k)=>(rows||[]).filter(x=>x.y===y&&x.t===t&&!x.y2).reduce((v,x)=>v+(x[k]||0),0);
+  const pa=g.S.a.box.get(gone.id).pa, gp=sum(gone.hist,a,'g'), hp=sum(keep.hist,h,'g'); ok(pa>0,'중단 전 타석');
+  G.makeup=[]; const e=suspPark(day,h,a,g), load=()=>suspThaw(JSON.parse(JSON.stringify(e.snap))), r0=__rngCalls();
+  const old=load(), side=old.S.a;
+  ok(side.twB.hist===gone.tw.hist&&side.order.includes(side.twB)&&!side.twB.isP,'재개 타선이 원래 타격 기록과 분리됨');
+  const copy={...side.twB}; side.order[side.order.indexOf(side.twB)]=side.twB=copy; /* detached view in pre-fix saves */
+  const legacy=suspFreeze(old); gone.team=other;
+  const traded=suspThaw(JSON.parse(JSON.stringify(legacy))).S.a;
+  ok(traded.twB.hist===gone.tw.hist&&traded.twB.team===other,'구 저장 이적 선수 연결');
+  suspFix(traded,e.to,0,6); ok(!traded.order.some(q=>q.id===gone.id),'이적한 지명타자 재출전'); gone.team=a;
+  dropP(gone.id); const arch=G.arch[gone.id], rows=arch.tw?.rows;
+  ok(sum(rows,a,'pa')===pa&&sum(rows,a,'g')===1&&sum(arch.rows,a,'g')===gp&&!sum(arch.rows,a,'pa'),'타석 누락 또는 투수 기록 혼입');
+  const saved=JSON.stringify(arch); ok(__rngCalls()===r0&&!suspGone(gone),'재연결·보관 중 난수 소비 또는 중복 집계');
+  const resumed=simGame(e.to,h,a,false,{resume:JSON.parse(JSON.stringify(e.snap))});
+  ok(resumed.resumed&&!resumed.S.a.order.some(q=>q.id===gone.id)&&resumed.S.a.box.get(gone.id).pa===pa,'방출된 지명타자 재출전');
+  applyGame(e.to,h,a,resumed,false);
+  ok(JSON.stringify(G.arch[gone.id])===saved&&!G.players[gone.id],'재개 시 방출 선수 중복 반영');
+  ok(sum(keep.tw.hist,h,'g')===1&&sum(keep.tw.hist,h,'pa')===resumed.S.h.box.get(keep.id).pa&&sum(keep.hist,h,'g')===hp,'남은 지명타자의 재개 기록 누락');
+});
 
 `;
 async function main(){
