@@ -1,0 +1,186 @@
+/* Fast, multi-day calendar runs use the same engine and step iterator as the
+   regular calendar. Only a complete checkpoint may replace the page's state.
+   Neither storage nor the DOM is available to the simulation worker. */
+function advWorkerRuntime(){
+  let it,tick,last,interval,finished=false;
+  const events=[];
+  self.teleEv=(...args)=>events.push(args);
+  function sendState(done,paused){
+    const achievements=_achTxn.save?{memory:achMeta(),title:_achTxn.title}:null;
+    _achTxn={save:false,title:false};
+    postMessage({state:G,done,paused,achievements,events:events.splice(0),cursor:FrontOfficeCore.seededCursor(FO_RNG),
+      names:_nmSet,nameDay:_nmDay,spoil:SPOIL_SNAP});
+    last=performance.now();
+  }
+  function finish(paused){
+    clearTimeout(tick);
+    if(finished)return;
+    finished=true;
+    if(paused)it.return();
+    postMessage({finishing:true});
+    sendState(true,paused);
+  }
+  function fail(e){
+    finished=true;
+    clearTimeout(tick);
+    postMessage({error:String(e?.message||e)});
+  }
+  function step(){
+    try{
+      const result=it.next();
+      saveDayHooks();
+      postMessage({view:advDayView()});
+      if(result.done)return finish(false);
+      if(performance.now()-last>=interval)sendState(false,false);
+      tick=setTimeout(step,0);
+    }catch(e){ fail(e); }
+  }
+  self.onmessage=({data:d})=>{
+    try{
+      if(d.stop){ if(it)finish(true); return; }
+      if(it||!d.game)return;
+      G=d.game;
+      worldReset();
+      _nmSet=d.names;
+      _nmDay=d.nameDay;
+      SPOIL_SNAP=d.spoil;
+      _achMem=d.ach;
+      _achChamp0={..._achMem.champ};
+      _achTxn={save:false,title:false};
+      DEMO.on=d.demo.on;
+      DEMO.seasons=d.demo.seasons;
+      FO_RNG=d.cursor==null?null:FrontOfficeCore.createSeededRandom(d.cursor);
+      interval=d.interval;
+      it=advPlanSteps(d.plan);
+      last=performance.now();
+      step();
+    }catch(e){ fail(e); }
+  };
+  postMessage({ready:true});
+}
+
+// A handful of browser-side helpers also produce saved news, guide mail or
+// face assignments. Share their implementations without shipping the UI,
+// analytics or the image bundles to the worker.
+function advWorkerSource(engine){
+  const functions=[advWorkerRuntime,advPlanSteps,advToSteps,advDayView,saveDayHooks,
+    f6Gone,guideY,guidePhase,guideOn,guideMailTick,guideMailList,
+    draftFan,fbStreakCool,gameChar,gmTrend,streakOf,fanThreads];
+  const helpers=Object.entries({tlOf,sn,wpsPos,guideAuto,guideEasy})
+    .map(([k,f])=>'const '+k+'='+f.toString()+';').join('\n');
+  return [engine,...functions,helpers,'const SLOTS_S='+JSON.stringify(SLOTS_S)+';',
+    'const GUIDE_MAIL=guideMailList();','advWorkerRuntime();'].join('\n');
+}
+function advWorkerRelease(R){
+  R.worker?.terminate();
+  R.worker=null;
+  if(R.url)URL.revokeObjectURL(R.url);
+  R.url=null;
+}
+function advWorkerCurrent(R){
+  return R.game===G&&R.slot===curSlot()&&R.day===G.day&&!UI.title;
+}
+function advWorkerFailed(R,error){
+  if(UI.advRun!==R)return;
+  clearTimeout(R.timer);
+  advWorkerRelease(R);
+  if(!advWorkerCurrent(R))return advAbandon(R);
+  if(R.stopping&&!R.started)return advRunEnd(R,true);
+  // Startup, blocked URL or clone failure: nothing has been published.
+  if(!R.accepted&&!R.started){
+    R.view=null;
+    advRunPulse(R);
+    return;
+  }
+  advRunEnd(R,true,error);
+}
+function advWorkerApply(R,d){
+  const g=d.state;
+  if(!g||!Number.isInteger(g.day)||g.day<R.day||g.wid!==G.wid||!g.players||!Array.isArray(g.teams)
+    ||!g.sea||!g.cal||R.source&&!Number.isInteger(d.cursor))throw Error('calendar state');
+  // Keep G itself so the slot, UI, queued autosave and current run keep
+  // their identity. A single structured clone retains aliases and holes.
+  const props=Object.getOwnPropertyDescriptors(d.state);
+  for(const key of Object.keys(G))delete G[key];
+  Object.defineProperties(G,props);
+  worldReset();
+  apDirty();
+  _nmSet=d.names;
+  _nmDay=d.nameDay;
+  SPOIL_SNAP=d.spoil;
+  if(R.source)FrontOfficeCore.resumeSeeded(R.source,d.cursor);
+  R.cursor=d.cursor;
+  R.day=G.day;
+  R.accepted=true;
+  if(d.achievements){
+    _achMem=d.achievements.memory;
+    achMetaSave(d.achievements.title);
+  }
+  for(const args of d.events)try{ teleEv(...args); }catch(e){}
+  svSchedule(d.done?svIdle():0);
+}
+function advWorkerReceive(R,d){
+  if(UI.advRun!==R)return;
+  if(!advWorkerCurrent(R))return advAbandon(R);
+  try{
+    clearTimeout(R.timer);
+    R.timer=setTimeout(()=>advWorkerFailed(R,Error('calendar timeout')),90000);
+    if(d.error)throw Error(d.error);
+    if(d.ready){
+      if(R.stopping)return advRunEnd(R,true);
+      R.source=FO_RNG;
+      R.cursor=FrontOfficeCore.seededCursor(FO_RNG);
+      R.worker.postMessage({game:G,plan:R.plan,ach:achMeta(),cursor:R.cursor,interval:SV_MAX,
+        demo:DEMO,names:_nmSet,nameDay:_nmDay,spoil:SPOIL_SNAP});
+      R.started=true;
+      return;
+    }
+    if(d.view||d.finishing){
+      if(d.view)R.view=d.view;
+      if(d.finishing)R.committing=true;
+      advFastPaint(R);
+      return;
+    }
+    if(R.source!==FO_RNG||R.cursor!==FrontOfficeCore.seededCursor(FO_RNG))throw Error('calendar source changed');
+    advWorkerApply(R,d);
+    if(d.done){
+      clearTimeout(R.timer);
+      advWorkerRelease(R);
+      // Let the page present the completed date before rebuilding the
+      // full inbox, result sheets and calendar.
+      R.timer=setTimeout(()=>advRunEnd(R,d.paused||R.stopping),16);
+    }
+  }catch(e){ advWorkerFailed(R,e); }
+}
+function advWorkerStart(R){
+  // Avoid a round trip for one day and short series. A pending retry may
+  // reference the page's replay tape, which must remain on this thread.
+  const p=R.plan;
+  if(!(p.mode==='week'||p.mode==='month'||p.mode==='fa'||p.mode==='date'&&p.target-R.from>=7)
+    ||navigator.deviceMemory<=2||!Object.isExtensible(G)
+    ||Object.keys(G).some(k=>!Object.getOwnPropertyDescriptor(G,k).configurable)
+    ||typeof Worker==='undefined'||typeof Blob==='undefined'||!URL.createObjectURL
+    ||FO_RNG&&FrontOfficeCore.seededCursor(FO_RNG)==null
+    ||FA_SIGN_RETRY.has(G)||POST_RETRY.has(G)||SETTLEMENT_RETRY.has(G)
+    ||UI.cast||UI.castRet||G.live||_saveGStage||SAVE_CONFL)return false;
+  const el=document.getElementById('engine');
+  if(!el)return false;
+  try{
+    if(el.src&&new URL(el.src).origin!==location.origin)return false;
+    const src=advWorkerSource(el.src?'importScripts('+JSON.stringify(el.src)+');':el.textContent);
+    R.url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    R.day=G.day;
+    const worker=R.worker=new Worker(R.url);
+    if(_svT&&!_svT.due)svSchedule(SV_MAX);
+    worker.onmessage=e=>advWorkerReceive(R,e.data);
+    worker.onerror=worker.onmessageerror=e=>{
+      e.preventDefault();
+      advWorkerFailed(R,Error(e.message||'calendar worker'));
+    };
+    R.timer=setTimeout(()=>advWorkerFailed(R,Error('calendar startup')),15000);
+    return true;
+  }catch(e){
+    advWorkerRelease(R);
+    return false;
+  }
+}

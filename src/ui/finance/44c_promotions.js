@@ -8,7 +8,7 @@ function promoCalEv(d){ if(G.unemp||!G.sea||!G.sea.promo)return []; const P=G.se
   const L=P.log.find(x=>x.d===d); return L?[{k:'me',t:`프로모션: ${PROMO_EV[L.k].l} +${promoN(L.xa)}명`}]:[]; }
 function promoEstLine(e){ return `예상 +${promoN(e.xa)}명 · ${promoSign(e.net)}${e.fan?` · 여론 +${Math.round(e.fan*10)/10}`:''}`; }
 /* 날짜 상세(27_calendar calDetail): 홈경기 날 행사 예약·결과 */
-function promoBox(d){ if(G.unemp||!G.sea||G.sea.y!==G.year)return ''; const booked=G.sea.promo?.[G.user]?.bk?.[d],a=booked?.a??promoHomeOpp(G.user,d); const P=promoOf(G.user); if(a==null||!P)return '';
+function promoBox(d){ if(G.unemp||!G.sea||G.sea.y!==G.year)return ''; const booked=G.sea.promo?.[G.user]?.bk?.[d],a=booked?.a??promoHomeOpp(G.user,d); const P=d<=G.day?G.sea.promo?.[G.user]:promoOf(G.user); if(a==null||!P)return '';
   const L=P.log.find(x=>x.d===d);
   if(L)return `<div class="gpl promo"><div class="row between"><span class="eyebrow">프로모션 결과</span>${promoTip(promoReport(L))}</div><div class="small"><b>${esc(PROMO_EV[L.k].l)}</b> · 관중 ${promoN(L.att)}명${L.so?'(매진)':''} · 효과 +${promoN(L.xa)}명 · 손익 ${promoSign(L.net)}</div></div>`;
   if(!(d>G.day))return '';
