@@ -88,11 +88,22 @@ function playStyleRoll(p){
 /* A rolled trait never contradicts a hidden-value one (first-pitch swinger vs patient hitter; pull/opposite vs all-fields). */
 const playStyleClash=(fixed,k)=>(k==='take'||k==='eye')&&fixed.includes('first')||k==='spray'&&(fixed.includes('pull')||fixed.includes('oppo'));
 /* Store once: new worlds (after buildWorld), loaded saves (migrateDraft) and players created later (each advance). Idempotent, RNG-free. */
-/* A player seen before he is stored keeps the roll first shown (ratings edited in between do not flip it). reset: a new world or another save. */
-const _psSeen=new Map();
-function playStyleFill(reset){ if(reset)_psSeen.clear(); if(!G||!G.players||WORLD_BUILD>0)return 0; let n=0;
-  for(const p of Object.values(G.players))if(p&&Number.isFinite(p.id)&&!Array.isArray(p.sty)){ p.sty=_psSeen.get(p.id)??playStyleRoll(p); n++; }
-  _psSeen.clear(); return n; }
+/* Player ids are local to a world. A temporary game may use the same ids
+   before the original roster's first advance. Keep the traits first shown
+   through edits and roster copies, without retaining discarded worlds. */
+const _psSeen=new WeakMap();
+function playStylePending(){
+  if(!G)return null;
+  let seen=_psSeen.get(G);
+  if(!seen||seen.size>20000)_psSeen.set(G,seen=new Map());
+  return seen;
+}
+function playStyleFill(reset){
+  if(!G||!G.players||WORLD_BUILD>0)return 0;
+  const seen=reset?null:_psSeen.get(G); let n=0;
+  for(const p of Object.values(G.players))if(p&&Number.isFinite(p.id)&&!Array.isArray(p.sty)){ p.sty=seen?.get(p.id)??playStyleRoll(p); n++; }
+  _psSeen.delete(G); return n;
+}
 const _playStyleCache=new WeakMap();
 /* first/cut/pull/oppo stay derived from the hidden values their batting/spray effects read (batterPlatePreference/batterSprayPreference). */
 function playStyleFixed(p){
@@ -103,10 +114,12 @@ function playStyleFixed(p){
 }
 function playStyles(p){
   if(!p||!Number.isFinite(p.id))return [];
-  const c=_playStyleCache.get(p); if(c&&c.sty===p.sty&&c.pos===p.pos&&c.isP===p.isP)return c.v;
-  const fixed=p.isP?[]:playStyleFixed(p), rolled=Array.isArray(p.sty)?p.sty:_psSeen.get(p.id)??(()=>{ const v=playStyleRoll(p); if(_psSeen.size>20000)_psSeen.clear(); _psSeen.set(p.id,v); return v; })();
+  const stored=Array.isArray(p.sty), seen=stored?null:playStylePending();
+  const c=_playStyleCache.get(p); if(c&&c.seen===seen&&c.sty===p.sty&&c.pos===p.pos&&c.isP===p.isP)return c.v;
+  const fixed=p.isP?[]:playStyleFixed(p), rolled=stored?p.sty:seen?.get(p.id)??playStyleRoll(p);
+  if(seen)seen.set(p.id,rolled);
   const v=Object.freeze([...fixed,...rolled.filter(k=>PLAY_STYLE[k]&&!fixed.includes(k)&&!playStyleClash(fixed,k)&&(!p.isP)===!PS_PIT[k])].slice(0,PLAY_STYLE_MAX));
-  _playStyleCache.set(p,{sty:p.sty,pos:p.pos,isP:p.isP,v}); return v;
+  _playStyleCache.set(p,{seen,sty:p.sty,pos:p.pos,isP:p.isP,v}); return v;
 }
 const PS_PIT={gbp:1,fbp:1,nibble:1,attack:1,fbPref:1,workhorse:1,pickoff:1,mix:1,kArtist:1};
 function playStyleHas(p,k){ return !!p&&playStylesOn()&&playStyles(p).includes(k); }
