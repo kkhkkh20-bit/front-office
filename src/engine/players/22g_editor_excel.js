@@ -1013,8 +1013,8 @@ const EXL_BULK=[
   ['copt','구단 옵션','0~3년. 다년 계약 중인 국내 선수만.'],
   ['svc','FA 연수','국내 선수의 FA 등록 연수 0~20.'],
   ['rsy','외국인 재계약 연차','구단에 있는 외국인 선수 0~20.'],
-  ['mil','병역','군필, 미필, 면제, 상무 복무 중, 현역 복무 중 중 하나. 국내 선수만.'], /* RS_MIL loads later (22i) */
-  ['milY','전역 연도','상무·현역 복무 중일 때 올해 또는 다음 해.']
+  ['mil','병역','군필, 미필, 면제, 상무 복무 중, 현역 복무 중, 사회복무 중에서 선택. 국내 선수만.'], /* RS_MIL loads later (22i) */
+  ['milY','전역 연도','복무 중일 때 올해 또는 다음 해.']
 ];
 // File-only fields stay out of the direct table adapter (edtBulkKey). The club
 // sheet shows full birthdays so its edits can also be matched to a draft.

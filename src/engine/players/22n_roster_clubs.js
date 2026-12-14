@@ -136,7 +136,7 @@ function rsTeamBundle(book,inputs,opt){
     }
     if(!use)continue;
     const h=out.구단[0], old=part.sheets.구단[0];
-    for(const label of ['구단명','약칭','구장명','주색','보조색',...RS_KIT.map(c=>c[1])]){
+    for(const label of ['구단명','약칭','구장명','주색','보조색',...RS_CLUB_EXTRAS.map(c=>c[1])]){
       if(h.includes(label)&&old.includes(label))t.row[h.indexOf(label)]=other.row[old.indexOf(label)]??'';
     }
     const logo=exlText(other.row[old.indexOf('로고')]);

@@ -127,7 +127,8 @@ function rseTableView(s,t){
     replace:'연결한 구단의 선수와 기록을 모두 지운 뒤 표의 명단만 넣습니다. 다른 구단은 유지합니다.',
     merge:'구단·이름·생년월일이 모두 같으면 채운 칸만 갱신합니다. 같은 시즌·리그·구단의 기록은 그 줄 전체를 교체합니다.',
     records:'경기와 타석 또는 이닝을 넣으세요. 구분에 적힌 연도·통산을 우선합니다. 통산은 시즌별로 적은 1군 기록을 포함합니다. 같은 기록의 빈칸은 기존 값을 유지합니다.',
-    status:'등록은 정식 또는 육성입니다. 상무·현역 복무 중이면 전역 연도를 '+year+' 또는 '+(year+1)+'로 적습니다.',
+    tenure:RS_FRAN_COL[2],
+    status:'등록은 정식 또는 육성입니다. 복무 중이면 전역 연도를 '+year+' 또는 '+(year+1)+'로 적습니다. 월은 1~12입니다. 현 구단 1군 시즌은 지난 시즌까지의 합계입니다.',
     photos:'폴더 없이 파일 이름 또는 사진 번호만 넣으세요. 표 적용 후 사진 한꺼번에에서 사진을 선택하면 파일명으로 연결합니다.',
     pitch:'투수의 구속과 구종별 완성도·비율만 옮깁니다. 완성도는 현재 구위에서 ±20 이내로 적습니다.',
     mind:'선수의 성격·사기·인기·부상 체질만 옮깁니다.',
@@ -324,7 +325,7 @@ async function rseLoadTableFile(s,t,file,id){
       }
       const batch=!t.ai&&RS_IN_TASKS.every(([n])=>names.includes(n));
       t.work={codec,data,names,batch};
-      const prefer=t.ai?.task==='league'?'구단':t.ai?.task==='records'?'기록':t.ai?.task==='status'&&names.includes('등록·병역')?'등록·병역':'선수';
+      const prefer=t.ai?.task==='league'?'구단':t.ai?.task==='records'?'기록':t.ai?.task==='tenure'?'프랜차이즈':t.ai?.task==='status'&&names.includes('등록·병역')?'등록·병역':'선수';
       rsePickSheet(t,batch?RS_TASKS_ALL:names.includes(prefer)?prefer:names[0]);
     }else{
       try{ t.text=new TextDecoder('utf-8',{fatal:true}).decode(data); }
@@ -433,7 +434,7 @@ Object.assign(A,{
     }
     rseSnapMany(s,['선수','기록',...(p.renamed?.length?['구단','스태프',RS_SHEET]:t.work?.patch?[RS_SHEET]:[])]);
     s.sheets=p.sheets; s.tab=t.mode==='records'?'s':'p';
-    s.groups[s.tab]=({status:'contract',details:'mind',pitch:'pitch',mind:'mind',photos:'bio'})[t.mode]||'base';
+    s.groups[s.tab]=({status:'contract',tenure:'contract',details:'mind',pitch:'pitch',mind:'mind',photos:'bio'})[t.mode]||'base';
     s.sort=null; s.sel={}; s.prevPos=''; s.pos=t.mode==='pitch'?'P':''; s.q=''; s.missing=false;
     if(p.renamed?.length)s.move='';
     s.club=p.clubs.length===1?p.clubs[0]:'';

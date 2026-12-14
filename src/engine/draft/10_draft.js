@@ -222,7 +222,13 @@ function makeDraftClass(){
   G.draftClass=cls;
 }
 /* 예전 저장: 낱말처럼 읽히는 이름(예: 탁지기)을 새 이름으로 바꾼다. 같은 사람은 어디서나 같은 새 이름, 소식 글의 이름도 함께 바꾼다. 단장 본인 이름은 그대로 */
-function nameMigrate(){ if(G.nmFix>=1)return; G.nmFix=1; const M=new Map(); const seen=new Set();
+function nameMigrate(){
+  if(G.nmFix>=1)return;
+  G.nmFix=1;
+  // Roster starts postdate this generated-name repair. It would also rewrite
+  // user-entered names and their appearances in staff lists and news.
+  if(G.rosterSet)return;
+  const M=new Map(); const seen=new Set();
   const walk=(o,d)=>{ if(!o||typeof o!=='object'||d>6||seen.has(o)||o===G.gmP||o===G.mail)return; seen.add(o);
     if(typeof o.name==='string'&&nameBad(o.name)&&/^[가-힣]{3}$/.test(o.name)){ if(!M.has(o.name))M.set(o.name,genName()); o.name=M.get(o.name); }
     for(const k in o){ const v=o[k]; if(v&&typeof v==='object')walk(v,d+1); } };
