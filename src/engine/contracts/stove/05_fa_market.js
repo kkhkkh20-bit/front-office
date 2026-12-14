@@ -54,7 +54,16 @@ const faTop=()=>Math.round(capOf(sponSeason())*.2);
 function payTarget(t){ const pl=planOf(t); if(pl)return ({win:.94,star:.88,next:.84,build:.7,tight:.6}[pl])+(t.owner==='win'?.06:t.owner==='profit'?-.08:0)+(t.allIn===sponSeason()?.08:0); /* 운영 전략별 연봉 목표 */ const b=t.mode==='contend'?(t.owner==='win'?1:.92):t.owner==='profit'?.7:.82; return b-(t.mode==='rebuild'?.08:0)+(t.allIn===sponSeason()?.08:0); }
 /* 남는 돈은 급이 높은 선수에게 몰린다(사용자 11-13: S급은 모두가 원하고, 어중간한 급은 값 차이가 벌어지는 게 시장). 특급(종합 60+)은 여유를 그대로, 주전급(56+)은 60%, 그 아래는 25%만 얹는다.
    돈이 없는 구단(현금 마이너스)·리빌딩 구단은 얹지 않는다: 그런 구단은 FA 대신 유망주를 모은다 */
-function faRoomPush(t,p,ai){ if(!t||t.id===ME()&&!ai||(t.cash||0)<0)return 1; const r=capPay(t.id)/capOf(sponSeason()); const k=clamp(1+(payTarget(t)-r)*1.1,1,1.4); if(!p)return k; if(t.mode==='rebuild'&&p.age>=29)return 1; const o=ovr(p), st=o>=60?1:o>=56?.6:.25; return 1+(k-1)*st; }
+function faRoomPush(t,p,ai){ if(!t||t.id===ME()&&!ai||(t.cash||0)<0)return 1; const r=capPay(t.id)/capOf(sponSeason()); const k=clamp(1+(payTarget(t)-r)*1.1,1,1.4); if(!p)return k; if(t.mode==='rebuild'&&p.age>=29)return 1;
+  const o=ovr(p), st=o>=60?1:o>=56?.6:.25, ordinary=1+(k-1)*st;
+  if(p.team!=null||p.foreign||p.faFrom==null||p.age+(p.ask?.years||1)>36)return ordinary;
+  const plan=aiPayrollPlan(t);
+  if(!plan?.push||p.ask?.annual>plan.room)return ordinary;
+  const gain=aiFaFit(t.id,p).wins;
+  // An established starter at the right position can be worth a competitive
+  // bid even without a star's overall grade. The normal auction still decides.
+  return Math.max(ordinary,1+.35*plan.push*clamp((gain-.5)/1.5,0,1));
+}
 function faTgt(t,p){ const F=G.fa; return !!(t&&p&&F&&!F.closed&&F.tgt&&F.tgt[t.id]===p.id); } /* 시장이 닫히면 찍은 선수도 끝(다음 해 다년계약 요구액에 옛 웃돈이 붙지 않게) */
 function faOverpay(t){ return t.allIn===sponSeason()?1.35:t.owner==='win'||despOf(t)>=.5?1.25:1.15; } /* 자리가 위태로운 단장도 웃돈을 쓴다 */
 /* 값이 내려와 그 구단 평가액 아래가 되면 관심이 커진다(싸면 구단이 붙는다): 평가액이 요구액의 2배면 +0.25까지 */
@@ -135,6 +144,37 @@ function faDelegateClean(tid=ME(),all=false){
 function faAiQuote(tid,offer){
   return {tid:+tid,annual:offer.annual,years:offer.years,...(+tid===ME()&&offer.auto?{auto:true}:{})};
 }
+// Review the market at opening and after each weekly price change. Interest
+// still needs an affordable offer, then the ordinary agent and auction rules.
+function aiFaPriorities(t){
+  const F=G.fa, tid=t.id;
+  if(planOf(t)==='tight'||faRosterFull(tid)||faOutN(tid)>=faCapLimit(F))return [];
+  const win=planOf(t)==='win'||aiWinLv(t)===2, budget=capOf(sponSeason());
+  const ready=(aiPayrollPlan(t)?.push||0)>=.5&&planOf(t)!=='build';
+  const targets=[];
+  for(const id of F.pool){
+    const p=G.players[id];
+    if(!p||p.team!=null||p.foreign||p.faFrom===tid||!p.ask||ovr(p)<47||
+       tid===G.user&&delegateAiOffice&&!faDelegateCanBid(p))continue;
+    const fit=aiFaFit(tid,p);
+    if(fit.wins<(win?.6:.85))continue;
+    const {annual,years}=p.ask, cost=annual+mktCompCost(p)/Math.max(1,years);
+    const ageRisk=Math.max(0,p.age+years-1-32);
+    const score=fit.wins-(win?.7:ready?.8:1)*cost/(budget*.055)-ageRisk*(win?.1:.2);
+    if(score>0)targets.push({id,k:fit.k,score});
+  }
+  const picks=[], roles=new Set(), limit=Math.min(win||ready?2:1,faCapLimit(F)-faOutN(tid));
+  for(const {id,k} of targets.sort((a,b)=>b.score-a.score||a.id-b.id)){
+    if(roles.has(k))continue;
+    const p=G.players[id], o=p.ask;
+    if(faWorth(t,p)<o.annual*.9||!faAiOk(tid,p,o))continue;
+    picks.push(id);
+    roles.add(k);
+    if(picks.length>=limit)break;
+  }
+  return picks;
+}
+
 function faAiInitial(p,t,day,rz,meeting){
   const F=G.fa, id=p.id, own=t.id===p.faFrom, po=ovr(p), since=day-F.openDay;
   if(own&&po<50&&since<50)return;
@@ -154,6 +194,9 @@ function faAiInitial(p,t,day,rz,meeting){
       agOfferRel(agentOf(p),r,t.id,p.name,id);
       if(r<1){ bid.rounds=1; bid.d0=day; }
     }
+  }else if(rz&&p0>0&&!own&&aiRecruitOn(t.id)&&since>=0&&since%7===0&&
+           rosterMemo('faPriority:'+t.id,()=>faMeetingRoll(rngHash('faPriority',day,t.id),()=>aiFaPriorities(t)),faPC()?.dep).includes(id)){
+    faMeetingRoll(rngHash('faPriorityTerms',day,t.id,id),()=>faRzInterest(p,t,p.ask,day));
   }else if(meeting&&teamMeetingAiBonus('fa',t.id,p)>0){
     const p1=faMeetingRoll(rngHash('faMeetIt',G.year,day,t.id,id),()=>dm(faInterest(t,p,false,true)));
     if(p1>p0&&withRng(rngHash('faMeetBid',G.year,day,t.id,id),()=>R()<(p1-p0)/(1-p0))){
@@ -209,6 +252,7 @@ function faDayRun0(day){
   const F=G.fa, since=day-F.openDay;
   if(!WORLD_BUILD&&since>=0&&F.aiRoom!==F.y0){
     F.aiRoom=F.y0;
+    for(const t of G.teams)aiPayrollPrepare(t);
     for(const t of G.teams)if(t.id!==ME())withRng(rngHash('faAiRoom',F.y0,t.id),()=>{ try{ aiFaRoom(t.id); }catch(e){} });
   }
   // Keep automatic releases out of the fall camp roster. Even a seeded release

@@ -30,8 +30,13 @@ function faRzPerWar(p){ const a=p.age, af=a<=27?1.2:a<=29?1.1:a<=30?1:a<=31?.92:
 function faRzAskAdj(p,mkt){ if(p.foreign||p.team!=null||!faRzOn()||!(G.fa.pool||[]).includes(p.id))return mkt; const e=faExpWar(p); if(e==null)return mkt;
   return clamp(e*faRzPerWar(p)*.6+mkt*.4,mkt*.75,mkt*1.35); }
 /* ---- Club valuation: normal/easy read the player through their scouts (fixed error per club/winter/player); hard after the first day sees the truth ---- */
-function faRzW(t,p,rec){ if(rec&&rec.wd!=null&&G.day-rec.wd<7)return Math.min(rec.w,vetValue(p,rec.y??p.ask.years)); let w=faWorth(t,p); if(!(HARD()&&G.aiTruth)){ const sd=clamp(.05*(t.scoutSd||6)/6,.025,.09); w*=1+clamp(hn('rzW'+t.id+':'+(G.fa.y0??G.year),p.id),-2,2)*sd; }
-  w=Math.min(round5(w),vetValue(p,rec?.y??p.ask.years)); if(rec){ rec.w=w; rec.wd=G.day; } return w; }
+function faRzW(t,p,rec){
+  // A new signing, departure or compensation pick can close or reopen the job
+  // on the same day. Earlier saves have no roster stamp and reprice once.
+  const live=aiRecruitOn(t.id), stamp=G.mvN||0;
+  if(rec&&rec.wd!=null&&G.day-rec.wd<7&&(!live||rec.wmv===stamp))return Math.min(rec.w,vetValue(p,rec.y??p.ask.years));
+  let w=faWorth(t,p); if(!(HARD()&&G.aiTruth)){ const sd=clamp(.05*(t.scoutSd||6)/6,.025,.09); w*=1+clamp(hn('rzW'+t.id+':'+(G.fa.y0??G.year),p.id),-2,2)*sd; }
+  w=Math.min(round5(w),vetValue(p,rec?.y??p.ask.years)); if(rec){ rec.w=w; rec.wd=G.day; if(live)rec.wmv=stamp; } return w; }
 function faRzEq(o,y){ return offScore(o)/(1+.06*(y-1)); } /* annual at y years worth the same as offer o (offScore) */
 function faRzLog(id,t){ const Z=faRzS(); const L=Z.log[id]=Z.log[id]||[]; L.push({d:G.day,t}); if(L.length>8)L.splice(0,L.length-8); }
 function faRzUserIn(p){ if(G.unemp||G.user==null)return false; const Z=faRzS(), I=Z.it[p.id]||{}; return !!I[G.user]||faOfferLive(p.id)||p.faFrom===G.user; }

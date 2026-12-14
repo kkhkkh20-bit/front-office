@@ -172,6 +172,7 @@ function tvalPre0(t,p,dir){ const c=teamCtx(t); const ny=ctrlYears(p); let v=0; 
   const pw=trProsMul(p,dp)>1?TR_TUNE.prosW:0; /* 11-18 4차: 고잠재 유망주는 성장 반영을 +0.1, 내다보는 기간 +1년 */ const E=aiGrowOn()?aiGrowEnd(t,p):null; const HL=c.H+(pw?1:0), XT=prosTail(p,dp,HL), GW0=aiGrowOn()?aiGrowW(t):0, GW=XT?GW0*(dir==='in'?.6:1):1, OWN=!!GW0&&dir==='out'&&p.team===t.id&&p.age<=24; /* owner 12-05: prime years of a growing prospect, weighted by the club's growth weight; a buying club counts only 60% of it (another club's prospect is trusted less, anti-exploit) */ for(let i=0;i<HL+XT;i++){ const tw=i>=HL?GW:1; let o=projO(p,i,dp,E)+sd; if(o>cur){ const rb=t.mode==='rebuild'; let f=i===0?(rb?.85:.8):i<=1?(rb?.7:.62):(rb?.6:.5); if(OWN&&i>=1)f=Math.max(f,i<=1?.62+.15*GW0:.55+.25*GW0); o=cur+(o-cur)*Math.min(1,f+pw); } /* owner 12-05: a club trusts the growth of its OWN young player more (it sees him daily and knows his potential), by its growth weight; buying stays as before (anti-exploit) */ /* 먼 미래 성장일수록 더 불확실하다 */ const d=Math.pow(.85,i); const w=seasonWorth(o)*(i===0?c.now:1)*d; /* KBO 구단은 먼 미래보다 지금을 더 친다 */
     if(i>=ny){ v+=w*.55*tw; continue; }
     const sal=p.faC||p.foreign?p.sal/100:Math.min(seasonWorth(o),p.sal/100*Math.pow(1.3,i)); v+=(w-sal*c.money*d)*tw; }
+  if(dir==='in')v+=aiPayrollTradeValue(t,p,sd);
   return {v,sd,dp,c}; }
 function tvalPre(t,p,dir){ if(!_rosM||!_rosM.get('tvOK')||t.id===G.user)return tvalPre0(t,p,dir); let W=_rosM.get('tvp'); if(!W){ W=new WeakMap(); _rosM.set('tvp',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const k=p.id+':'+dir; let r=M.get(k); if(r===undefined){ r=tvalPre0(t,p,dir); M.set(k,r); } return r; }
 function tval0(t,p,dir){ if(!p)return 0; const P=tvalPre(t,p,dir), c=P.c, sd=P.sd, dp=P.dp; let v=P.v;
@@ -323,6 +324,43 @@ function trCore3(tid){ const f=()=>new Set(domestic(tid).filter(q=>!q.ys&&!q.aiL
 function trProsCoreH(t){ const H=tradeHoldState(); if(!H||!t)return trProsCore(t); let v=H.pros.get(t.id); if(!v){ v=trProsCore(t); H.pros.set(t.id,v); } return v; }
 function trPairCounts(tid,actor){ const f=()=>{ const trades=[...(G.trades||[]).flatMap(x=>trPairs(x).map(([a,b])=>({y:x.y,d:x.d,a,b}))),...(G.lgTrades||[])], mine=x=>x.y===G.year&&(x.a===actor||x.b===actor), mine365=x=>(x.a===actor||x.b===actor)&&(WORLD_BUILD?x.y===G.year:(x.d!=null?x.d>G.day-365:x.y===G.year)); return {nT:trades.filter(x=>mine(x)&&(x.a===tid||x.b===tid)).length,nA:trades.filter(mine365).length}; };
   const H=tradeHoldState(); if(!H)return f(); const k=tid+':'+actor+':'+(WORLD_BUILD?1:0); let v=H.trN.get(k); if(!v){ v=f(); H.trN.set(k,v); } return v; }
+// Use the same short-lived snapshot as the trade evaluator. A club in the
+// pennant race prices a real hole in the lineup, even for an offer with a big
+// name at another position. Give credit for ready replacements and position
+// changes. Prospects and picks keep their ordinary multi-year trade value.
+function aiTradeBoard(tid,out=[]){
+  const H=tradeHoldState(), cache=H?(H.needs??=new Map()):null;
+  const key=tid+':'+out.join(',');
+  return rosterMemo(key,()=>{
+    if(!out.length)return aiRecruitBoard(tid);
+    return aiRoleBoard(aiTradeBoard(tid).squad.filter(p=>!out.includes(p.id)),tid);
+  },cache);
+}
+function aiTradeGap(t,give,get){
+  const before=aiTradeBoard(t.id);
+  if(!get.some(id=>before.core.has(id)))return 0;
+  const after=aiTradeBoard(t.id,get);
+  let loss=before.total-after.total;
+  if(loss<=.75)return 0;
+  const day=G.day+projBack(), additions=[];
+  for(const id of give){
+    const p=G.players[id];
+    if(!p||!aiRecruitReady(p,day,t.id))continue;
+    const adj=seenDelta(t,p), fit=aiRecruitFit(after,p,adj);
+    if(fit.wins>0)additions.push({p,adj,fit});
+  }
+  if(additions.length===1)loss-=additions[0].fit.wins;
+  else if(additions.length>1){
+    // Two catchers cannot both fill the same vacancy. Use a joint lineup
+    // only when several incoming players could actually start.
+    const next=aiRoleBoard(after.squad.concat(additions.map(x=>x.p)),t.id);
+    let credit=next.total-after.total;
+    for(const {p,adj,fit} of additions)if(next.core.has(p.id))
+      credit+=adj*aiJobRate(fit.k);
+    loss-=Math.max(0,credit);
+  }
+  return Math.max(0,loss-.75);
+}
 function tradeBaseOf(tid){ const H=tradeHoldState(); if(H&&H.base.has(tid))return H.base.get(tid); const v={n:rosterN(tid),pay:capInfo(tid).pay}; if(H)H.base.set(tid,v); return v; }
 function tradeActorCount(tid){ const H=tradeHoldState(); if(H&&H.count.has(tid))return H.count.get(tid); const n=Object.values(G.players).filter(p=>p.team===tid).length; if(H)H.count.set(tid,n); return n; }
 function evalTrade(tid,give,get,cash,pk,actorTid,relOv){ return _slHold?evalTrade0(tid,give,get,cash,pk,actorTid,relOv):slotsHold(()=>evalTrade0(tid,give,get,cash,pk,actorTid,relOv)); }
@@ -356,7 +394,23 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
   /* 올해 전력: 리빌딩이 아닌 구단은 주전을 내줄 때 올해 당장 그만큼 뛸 선수를 받아야 한다(연봉이 부담스러워도 순위 싸움을 포기하지 않는다).
      없으면 고액 주전을 어린 백업 하나와 바꿔 줘서, 첫 시즌부터 연봉만 떠안으면 손쉽게 전력을 끌어올릴 수 있었다. 매물로 내놓은 선수는 예외 */
   { const sp=!!teamCtx(t).strap, reb=t.mode==='rebuild'||sp; /* owner 11-30: a cash-strapped club sells its 29+ regulars like a rebuilding one (salary relief over this year's standings) */ const k=sp?.6:planOf(t)==='win'?.9:teamCtx(t).contend?.8:reb?.6:.7; /* 우승 도전 구단은 주전(에이스)을 지명권·유망주와 바꾸지 않는다 */ const S=startersOf(t.id); const st=get.map(P).filter(q=>q&&!q.aiListed&&S.has(q.id)&&(!reb||q.age<=28)); /* 리빌딩 구단은 서른 넘은 주전은 정리하지만 젊은 주전은 지킨다 */
-    if(st.length){ const nowOut=Math.max(...st.map(q=>seasonWorth(projO(q,0)+seenDelta(t,q)))); const nowIn=Math.max(0,...give.map(id=>P(id)?seasonWorth(projO(P(id),0)+seenDelta(t,P(id))):0)); if(nowIn<nowOut*k){ need+=(nowOut*k-nowIn)*1.3; parts.sub=true; }
+    if(stOut.length&&t.mode!=='rebuild'&&aiRecruitOn(tid)){
+      const gap=aiTradeGap(t,give,get);
+      if(gap>0){
+        // A cash-strapped club can move a high-salary veteran. Credit only the
+        // payroll actually saved against the price of replacing the lost wins.
+        // The young core still has next year's value at the trade discount.
+        const price=gap*MKT.win, relief=sp?Math.max(0,base.pay-theirPay):0;
+        const next=st.some(p=>ctrlYears(p)>1)?price*.85:0;
+        const cost=Math.max(0,price-relief)+next;
+        if(cost>0){
+          need+=cost/100*(teamCtx(t).contend||aiWinLv(t)===2?1:.75);
+          parts.sub=true;
+        }
+      }
+    }
+    if(st.length){
+      const nowOut=Math.max(...st.map(q=>seasonWorth(projO(q,0)+seenDelta(t,q)))); const nowIn=Math.max(0,...give.map(id=>P(id)?seasonWorth(projO(P(id),0)+seenDelta(t,P(id))):0)); if(nowIn<nowOut*k){ need+=(nowOut*k-nowIn)*1.3; parts.sub=true; }
       /* 리빌딩이 아닌 구단은 주전을 포지션 가치까지 넣어 8점 넘게 처지는 선수와 바꾸지 않는다(밸런스 조정 뒤 32세 주전 3루수 58을 20세 투수 54 하나와 바꿔 줬다, 11-16). 사용자 단장도 순위 싸움 중에는 하지 않는 거래 */
       /* 리빌딩 구단도 더 어린 선수를 받는 게 아니면 같다(22세 주전 59를 22세 48 하나와 바꿔 줬다: 고액 연봉 주전은 값이 하한에 붙어 연봉 싼 백업이 더 비싸 보였다). 차이가 클수록 더 받아야 한다 */
       const ya=Math.min(...st.map(q=>q.age)); if(!reb||!give.some(id=>P(id)&&P(id).age<ya)){ const sv=x=>ovr(x)+pvShift(x)+seenDelta(t,x); const bo=Math.max(...st.map(sv)), bi=Math.max(-99,...give.map(P).filter(Boolean).map(sv)); if(bi<bo-8){ need+=Math.max(3,outV)*(.6+.3*(bo-8-bi)); parts.sub=true; } } } }

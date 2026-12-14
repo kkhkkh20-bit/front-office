@@ -77,15 +77,47 @@ function aiTurnFA(t){ if(WORLD_BUILD||SOFT()||!t||t.id===ME()||!t.plan||t.plan.p
    scouts, so a club can lock up a player who only looks like a future star. Error ~ club scouting x .6 (own player, seen every day), fixed per
    club/player/year (hn, no RNG); it narrows with pro experience (svc). */
 function aiOwnPot(t,p){ if(HARD()&&G.aiTruth)return p.pot; const sd=Math.max(1.5,(t.scoutSd||6)*.6*(p.svc>=4?.6:p.svc>=2?.8:1)); return p.pot+hn('ownPot'+t.id+':'+G.year,p.id)*sd; }
+// A cheaper starter can be difficult to replace on an otherwise deep roster.
+// Extend only a proven regular for a few seasons across FA eligibility. Leave
+// long prospect deals and players reaching this year's FA market alone.
+function aiPayrollCore(t,ps){
+  const plan=aiPayrollPlan(t,G.year+1);
+  if(!plan||plan.push<.4)return null;
+  const board=aiRecruitBoard(t.id), offers=new Map();
+  for(const p of ps){
+    if(p.faC||p.ext||p.extNext||p.age>29||p.foreign||p.ys||!board.core.has(p.id))continue;
+    const remaining=faSvc(p)-(p.svc||0), o=ovr(p);
+    // The earlier star round has already approached players at 58 and above.
+    if(remaining<1||remaining>3||o<53||o>=58||Math.max(o,aiOwnPot(t,p))<56)continue;
+    const cost=board.total-aiRecruitBoard(t.id,p.id).total;
+    if(cost<.8)continue;
+    const years=Math.max(extMinY(p),remaining+(p.age<=27?3:2));
+    const max=Math.min(faTop(),round5(Math.max(marketSal(o+pvShift(p)),cost*MKT.win)*1.1));
+    offers.set(p.id,{years,max});
+  }
+  return {offers,room:plan.room};
+}
 function aiExtYoung(all,done,only){ const got=new Set(done.map(x=>x.p.id));
   for(const t of G.teams)if(only==null||t.id===only)withRng(rngHash('aiExtYoung',G.year,t.id),()=>{ if(t.id===ME()||t.cash<-3000)return; const cap=capOf(G.year+1), use=capPay(t.id)/cap; let lim=use<.8?3:use<.9?2:use<.97?1:0; if(!lim)return; let room=cap-capPay(t.id);
     const ps=domestic(t.id).filter(q=>!q.ys&&!q.foreign), seen=q=>aiOwnPot(t,q), potTop=ps.slice().sort((a,b)=>seen(b)-seen(a)).slice(0,6).map(q=>q.id), top=new Set(potTop);
     const ytf=q=>faSvc(q)-(q.svc||0), star=q=>q.age<=25&&ytf(q)>=3&&ovr(q)>=dvInv(68)&&seen(q)>=70; /* owner 11-29: clubs extend core players 1-2 years before FA; only a player who is already a domestic star is locked for ~10 years early (노시환 type). A prospect with potential alone is not locked years ahead */
     const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=30&&(star(p)||(ytf(p)>=1&&ytf(p)<=2&&ovr(p)>=dvInv(58)&&(seen(p)>=64||top.has(p.id))))).sort((a,b)=>(star(b)-star(a))||seen(b)-seen(a)||ovr(b)-ovr(a));
-    for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),star(p)?Math.min(10,ytf(p)+5):ytf(p)+(p.age<=27?4:p.age<=29?3:2)); /* star: 8-10 years; core near FA: covers 2-4 FA years (4-6 in total) */
-      const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0<=p.sal||d0-p.sal>room)continue;
-      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+    const extra=aiPayrollCore(t,ps);
+    if(extra?.offers.size){
+      // Preserve the existing queue and don't reopen a negotiation.
+      for(const p of C)extra.offers.delete(p.id);
+      C.push(...all.filter(p=>p.team===t.id&&!got.has(p.id)&&extra.offers.has(p.id))
+        .sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id));
+    }
+    for(const p of C){
+      if(lim<=0)break;
+      const add=extra?.offers.get(p.id);
+      const years=add?.years??Math.max(extMinY(p),star(p)?Math.min(10,ytf(p)+5):ytf(p)+(p.age<=27?4:p.age<=29?3:2)); /* star: 8-10 years; core near FA: covers 2-4 FA years (4-6 in total) */
+      const budget=add?Math.min(room,extra.room,add.max-p.sal):room;
+      const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0<=p.sal||d0-p.sal>budget)continue;
+      const ng=aiExtNeg(p,t,years,budget); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); room-=p.extNext.annual-p.sal; lim--; got.add(p.id);
+      if(extra)extra.room-=p.extNext.annual-p.sal;
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`유망주 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,young:1}); } }); } /* helpers (initPers, agent terms) may draw randomness: seeded per club/year, never the main R() */
 /* cafe 12-13 (마인2라): the 34-age cap on 비FA 다년계약 is gone for every club. AI clubs may extend a 34+ pre-FA core player by the same

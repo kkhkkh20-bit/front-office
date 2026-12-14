@@ -73,7 +73,21 @@ function faAiOk(tid,p,o){ if(tid===ME()){
   const interest=G.fa?.rz?.it?.[p.id]?.[tid];
   return faDelegateBid(p,o||interest)?withDelegateAiOffice(()=>faAiOk(tid,p,o)):false;
 } /* 전임 단장의 AI 제안은 우리 구단 이름으로 남지 않는다 */ return (!o||o.annual<=vetValue(p,o.years))&&!faOutBlocked(tid,p)&&!faRosterFull(tid)&&faInterest(team(tid),p)>0&&faAiCapOk(tid,p,o)&&(!o||!faFundsCheck(p,o,tid)); }
-function faPruneAi(id){ const ai=G.fa&&G.fa.ai&&G.fa.ai[id]; const p=G.players[id]; if(!ai||!p)return; for(const k of Object.keys(ai))if(!faAiOk(+k,p,ai[k]))delete ai[k]; }
+function faPruneAi(id){
+  const F=G.fa, ai=F?.ai?.[id], p=G.players[id];
+  if(!ai||!p)return;
+  for(const k of Object.keys(ai)){
+    const tid=+k, o=ai[k];
+    if(!faAiOk(tid,p,o)){ delete ai[k]; continue; }
+    // Don't keep bidding starter money for a job we have already filled.
+    // Leave renewals, user offers and final negotiations alone.
+    const rec=F.rz?.it?.[id]?.[k];
+    if(!o||!rec||!aiRecruitOn(tid)||tid===G.user&&!G.unemp||tid===p.faFrom||p.foreign||
+       !faRzOn()||F.mk?.[id]?.final||rec.wmv===(G.mvN||0))continue;
+    const worth=faMeetingRoll(rngHash('faReview',G.day,tid,id),()=>faRzW(team(tid),p,rec));
+    if(o.annual>Math.max(MIN_SAL*3,worth*1.25)&&aiFaFit(tid,p).wins<.2)delete ai[k];
+  }
+}
 /* 이미 닫힌 옛 FA 시장에 고립된 미계약 선수 복구: 은퇴 추첨 없이 무적 시장에 한 번만 편입한다. */
 function faClosedFix(){ const F=G.fa; if(!F||!F.closed||!Array.isArray(F.pool))return 0; let n=0; const keep=[];
   for(const id of F.pool){ const p=G.players[id]; if(!p||p.team!=null)continue; if(p.foreign||p.prospect||p.ovsWait){ keep.push(id); continue; }
