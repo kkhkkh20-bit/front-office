@@ -60,7 +60,7 @@ function personalActivity(kind,target,tid=G.user,ai=false){const mine=tid===G.us
  if(kind==='study'&&(S.study||0)>=5)return '실무 교육을 모두 마쳤습니다.';let text='',contact=null,p=null;const m=plDim(S.uses&&S.uses[kind]);
  if(kind==='press')text=pressDinner(S,m,tid,mine);
  if(kind==='ob'){text=obSupport(S,m,tid,mine);if(!text)return '우리 구단 출신 OB가 아직 없습니다.';}
- if(['chat','meal','rehab'].includes(kind)){p=G.players[+target];if(!p||p.team!==tid)return '우리 구단 선수를 골라 주세요.';if(kind==='rehab'&&!(p.injOut>0))return '현재 재활 중인 선수가 아닙니다.';contact=contactRecord('pl:'+p.id,tid,S);const mc=plDim(contact.uses&&contact.uses.meet);plUse(contact,'meet');contact.bond=clamp(contact.bond+A.bond*mc,0,100);p.mor=clamp((p.mor??60)+A.fx.mor*mc,0,100);text=`${p.name} · ${A.l}: ${friendshipLabel(p,tid)}.${mc<.6?' 자주 만나 새로운 이야기는 줄었습니다.':''} 능력치·출전은 바꾸지 않습니다.`;}
+ if(['chat','meal','rehab','mil'].includes(kind)){p=G.players[+target];if(!p||p.team!==tid)return '우리 구단 선수를 골라 주세요.';if(kind==='rehab'&&!(p.injOut>0))return '현재 재활 중인 선수가 아닙니다.';if(kind==='mil'&&!milServing(p))return '지금 군 복무 중인 선수가 아닙니다.';contact=contactRecord('pl:'+p.id,tid,S);const mc=plDim(contact.uses&&contact.uses.meet);plUse(contact,'meet');contact.bond=clamp(contact.bond+A.bond*mc,0,100);p.mor=clamp((p.mor??60)+A.fx.mor*mc,0,100);text=`${p.name} · ${A.l}: ${friendshipLabel(p,tid)}.${mc<.6?' 자주 만나 새로운 이야기는 줄었습니다.':''} 능력치·출전은 바꾸지 않습니다.`;}
  if(kind==='network'){const t=G.teams.find(t=>t.id===+target&&t.id!==tid);if(!t)return '다른 구단 단장을 골라 주세요.';contact=mine?personalGMContact(t.id):contactRecord('gm-person:'+(t.id===ME()?'user':t.gm?.id),tid,S);if(contact.meal!=null&&G.day-contact.meal<45)return `${(t.id===ME()?G.gmP:t.gm)?.name} 단장과는 ${dmd(contact.meal+45)}부터 다시 식사할 수 있습니다.`;
   const mc=plDim(contact.uses&&contact.uses.meal);plUse(contact,'meal');contact.meal=G.day;contact.bond=clamp(contact.bond+A.bond*mc,0,100);const MY=plMealY(S),r0=personalTradeRelation(tid,t.id),dr=Math.min(plRound(A.fx.rel*mc),Math.max(0,PL_MEAL_REL_CAP-MY.n)),r1=gmTalkRel(r0,dr);MY.n+=Math.max(0,r1-r0); /* plRound draws before the cap: same R() count capped or not */if(mine)t.rel=r1;else if(t.id===ME())team(tid).rel=r1;else relAdd(relGmKey(t.id),relGmKey(tid),(r1-r0)*2,'meal',null,true);
   /* 최근 거래한 구단 단장과 잦은 식사는 뒷말이 더 붙는다 */ const traded=(mine?(G.trades||[]):(G.lgTrades||[])).some(x=>(x.with===t.id||x.a===tid&&x.b===t.id||x.b===tid&&x.a===t.id)&&x.d!=null&&G.day-x.d<90);plHeat(S,'network',PL_HEAT.network+(traded?2:0));
@@ -250,6 +250,7 @@ function gmContactBulk(targets,expectedTid=G.user){const rows=gmContactBulkView(
 /* Personal relationship menu uses the same dispatcher, prices, diminishing returns and weekly limits for every actor. */
 PERSONAL_ACT.owner={l:'구단주와 사비 식사',cost:2,days:30,fx:{own:1}};
 PERSONAL_ACT.agent={l:'에이전트와 사비 식사',cost:2,days:30,fx:{rel:1}};
+PERSONAL_ACT.mil={l:'입대 선수 면회',cost:1,days:14,bond:4,fx:{mor:1}}; /* cafe 12-14 (로스바클리): visit a player serving in 상무 or active duty, like the rehab visit; user and AI alike */
 function personalPR(tid){if(tid===G.user){prInit();return G.pr;}return fanAwayPr(tid,G.clubT?.[tid]);}
 function aiPersonalState(tid){return aiPersonalStateOf(team(tid)?.gm);}
 function aiPersonalStateOf(g){if(!g||g.interim)return null;return g.personal||(g.personal={cash:0,spent:0,advance:{},settled:{},months:{},last:{},contacts:{},history:[],study:0});}
@@ -260,7 +261,7 @@ function aiPersonalWeek(tid,actor){if(WORLD_BUILD>0)return;const g=actor||team(t
  return withRng(rngHash('aiPersonalWeek',g.id,G.year,w),()=>{const rate=g.trait==='loyal'?.9:g.trait==='miser'?.2:.55;if(R()>rate)return;const acts=Object.keys(PERSONAL_ACT);const kind=acts[Math.floor(R()*acts.length)];let target;
  if(kind==='agent'){const L=(G.agents||[]).filter(a=>!a.self);target=L[Math.floor(R()*L.length)]?.id;}
  if(kind==='network'){const L=G.teams.filter(t=>t.id!==tid);target=L[Math.floor(R()*L.length)]?.id;}
- if(['chat','meal','rehab'].includes(kind)){const L=playersOf(tid).filter(p=>kind!=='rehab'||p.injOut>0);target=L[Math.floor(R()*L.length)]?.id;}
+ if(['chat','meal','rehab','mil'].includes(kind)){const L=playersOf(tid).filter(p=>kind==='rehab'?p.injOut>0:kind==='mil'?milServing(p):true);target=L[Math.floor(R()*L.length)]?.id;}
  return personalActivity(kind,target,tid,!actor);});}
 function aiPersonalDaily(){if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0||!G?.teams)return;const o=dobj(G.day);for(const t of G.teams){if(t.id===G.user&&!G.unemp)continue;if(!t.gm||t.gm.interim)continue;if(o.d===1){aiPersonalPay(t.id);const S=aiPersonalState(t.id);withRng(rngHash('aiPersonalMonth',t.gm.id,o.y,o.m),()=>{plHeatMonth(S,t.id,true);plBondDecay(S,false);});}if(G.day%7===0)aiPersonalWeek(t.id);}}
 
