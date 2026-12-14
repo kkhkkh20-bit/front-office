@@ -7,7 +7,7 @@
     "command": "npm --prefix tools ci --no-audit --no-fund && node tools/build-site.cjs"
   },
   // 기기 옮기기 API(/api/transfer)만 Worker가 먼저 받고, 나머지는 ./site 정적 파일을 그대로 낸다.
-  "main": "worker/index.js",
+  "main": "worker/entry.mjs",
   "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // 기기 옮기기 저장소(Workers KV). 운영자가 대시보드에서 만든 namespace id를 넣고 주석을 푼다: docs/save-transfer.md
   // fronttime-save-transfer (11-16 운영자 생성)
