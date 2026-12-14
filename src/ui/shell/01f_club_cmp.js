@@ -1,7 +1,9 @@
 /* Club pick screens (owner 12-11): a patch or roster-mode start shows that world's names and logos; any other start shows the
    built-in clubs, never the logos of a save that happens to be loaded. */
 function pickWorld(){ return (UI.patchStart||UI.rsStart)&&UI.world&&UI.world.teams?UI.world:null; }
-function pickTeam(tid){ const w=pickWorld(); return (w&&w.teams[tid])||TEAM_DEF[tid]; }
+function pickTeam(tid){ const w=pickWorld(); return (w&&w.teams[tid])||TEAM_DEF[tid]||pickNew(tid); }
+/* league16 scenario (12-14): a planned new club exists only in the pick screen's plan (scnPicks().league16 list) until the game starts */
+function pickNew(tid){ const P=UI.scn&&UI.world&&UI.world.scnPick&&UI.world.scnPick[UI.scn], c=P&&P.list&&P.list.find(x=>x.tid===tid&&x.nw); return c?c.nw:null; }
 /* ===== 구단 고르기 비교표 (owner 12-08) =====
    Every number comes from the built world: last season (preview.prev/w/l), the analysts' projection (proj), money from fdFin (fin: expected
    income I, parent support limit sup, available avail, cap) and the first-year budget room (room), and clubCmpOf (engine 15_newgame: expected

@@ -2794,6 +2794,43 @@ T('[코치 순환 12-14] 경력 있는 코치가 감독 후보가 되고, 데려
   ok(!coachesOf(G.user).pc&&G.mail.some(x=>x.subj&&x.subj.includes(tshort(other.id)+' 감독으로')),'AI 구단이 우리 투수코치를 데려가면 자리가 비고 메일');
   ok(pcObj.cmRet===G.year&&!cpCatch(pcObj),'감독이 된 코치는 코치 풀로 가지 않음');
 });
+T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창단 규칙으로 들어오고 첫 시즌은 16구단 단일 리그, 그 시즌 12월에 양대 리그 의무 표결 [시나리오] [양대리그]',()=>{
+  scnWorld(); const j0=JSON.stringify(G), c0=__rngCalls(), P=scnPicks(), plan=scnL16Plan(); ok(__rngCalls()===c0&&JSON.stringify(G)===j0,'후보 계산이 세계나 주 난수를 바꿈');
+  ok(!SCN_IDS.includes('league16')&&SCN_WORLD_IDS.includes('league16')&&SCN.league16.soft,'세계 시나리오 목록');
+  const L=scnClubs('league16',P), nw=L.filter(c=>c.nw); ok(L.length===16&&nw.length===6&&plan.length===6,'16구단 후보(신생 6) '+L.length);
+  ok(nw.every((c,i)=>c.tid===G.teams.length+i&&c.nw.city===plan[i].city&&c.nw.nick&&c.nw.parent&&c.why.includes('신생')),'신생 구단 후보 정보');
+  ok(new Set(plan.map(x=>x.city)).size===6&&plan.every(x=>!G.teams.some(t=>t.city===x.city||t.nick===x.nick)),'연고 도시·별칭이 겹침');
+  const Y0=G.year+1, r0=__rngState(), c1=__rngCalls(), old=G.teams.map(t=>({id:t.id,n:domestic(t.id).length,cash:t.cash})), ids=scnL16Apply();
+  ok(__rngState()===r0&&__rngCalls()===c1,'창단이 주 난수를 씀');
+  ok(Array.isArray(ids)&&ids.length===6&&G.teams.length===16&&G.l16&&G.l16.y===Y0,'16구단 '+G.teams.length);
+  ok(scnL16Apply()===null&&G.teams.length===16,'두 번 창단');
+  ids.forEach((tid,i)=>{ const t=team(tid), x=plan[i], D=domestic(tid); ok(t.city===x.city&&t.nick===x.nick&&t.born===Y0,'계획과 같은 구단 '+tid);
+    ok(D.length===50,'신생 선수단 50명 '+tid+' '+D.length); ok(D.filter(p=>p.isP).length>=20&&D.filter(p=>!p.isP).length>=20,'투타 '+tid);
+    ok(D.filter(p=>p.expSd&&p.expSd.t===tid).length===10*SCN_L16_RD,'기존 10구단에서 '+SCN_L16_RD+'명씩 '+tid);
+    ok(G.mgr[tid]&&t.gm&&G.coach&&stadOf(tid).name.includes(t.city)&&expKit(tid)&&scnL16Par(tid)===x.parent,'감독·단장·구장·엠블럼·모기업 '+tid);
+    ok(t.cash>0&&t.market>0&&t.region&&G.sea.rec[tid],'예산·시장 '+tid); });
+  for(const o of old){ ok(domestic(o.id).length===o.n-6*SCN_L16_RD,'기존 구단은 신생 구단마다 '+SCN_L16_RD+'명을 내줌 '+o.id); ok(team(o.id).cash===o.cash+6*SCN_L16_RD*SCN_L16_COMP,'보상금 '+o.id); }
+  ok(new Set(G.teams.map(t=>scnL16Par(t.id))).size===16,'모기업 이름이 겹침');
+  const rn=ids.map(teamRating), ro=old.map(o=>teamRating(o.id)); ok(Math.max(...rn)-Math.min(...rn)<4,'신생 구단끼리 전력 차 '+rn.map(x=>x.toFixed(1))); ok(avg(rn)>avg(ro)-5.5,'기존 구단과 전력 차 '+avg(ro).toFixed(1)+' / '+avg(rn).toFixed(1));
+  ok(G.news.some(n=>n.t.includes('16구단')),'창단 기사');
+  const cal=withRng(1214,()=>buildCalendar(Y0)), g={}; for(const d in cal.sched)for(const [a,b] of cal.sched[d]){ g[a]=(g[a]||0)+1; g[b]=(g[b]||0)+1; }
+  ok(calNT(cal)===16&&!cal.lg2&&G.teams.every(t=>g[t.id]===150)&&scnL16Games()===150,'첫 시즌 16구단 단일 리그 150경기 '+JSON.stringify(g));
+  const J=JSON.stringify(G);
+  claimTeam(ids[2]); let S=scnStart('league16',ids[2]); ok(S&&G.scn===S&&S.wp===.4&&S.born&&scnOn()&&G.user===ids[2],'신생 구단으로 시작');
+  const m=G.mail.find(x=>x.kind==='구단주'&&x.subj.includes('16구단')); ok(m&&m.body.includes('양대 리그')&&m.body.includes(Y0+'년 12월')&&!/KBO/.test(m.body),'구단주 메일');
+  const st=scnStatus(); ok(st&&st.soft&&st.goal.includes('경질되지')&&st.now,'목표 줄 '+JSON.stringify(st).slice(0,160));
+  G.day=KD(12,3); lg2Daily(G.day); ok(!G.lg2.prop,'취임 겨울에 표결 안건'); ok(lg2CanPropose().includes(Y0+'년 12월'),'상정 안내 '+lg2CanPropose());
+  G.day=KD(12,12); lg2Daily(G.day); ok(!G.lg2.on&&!G.lg2.hist.length,'취임 겨울 표결');
+  G.year=Y0; G.day=KD(12,3); lg2Daily(G.day); ok(G.lg2.prop&&G.lg2.prop.must&&G.lg2.prop.y===Y0,'첫 시즌 12월 의무 안건'); ok((G.evs||[]).some(e=>e.k==='lg2'&&!e.done),'우리 표를 묻는 결정');
+  G.day=KD(12,12); lg2Daily(G.day); const h=G.lg2.hist.slice(-1)[0]; ok(h&&h.y===Y0&&h.must&&h.n===16&&h.yes+h.no>=15,'12월 12일 16구단 표결 '+JSON.stringify(h));
+  ok(h.pass?G.lg2.on&&G.lg2.from===Y0+1&&[0,1].every(i=>G.teams.filter(t=>G.lg2.L[t.id]===i).length===8):!G.lg2.on,'가결이면 다음 시즌 8+8');
+  G=JSON.parse(J); worldReset(); claimTeam(0); S=scnStart('league16',0); ok(S&&S.wp===.5&&!S.born&&G.user===0,'기존 구단으로 시작');
+  let r=scnSettle(Y0,12,{},{net:0},{w:60,l:90}); ok(r&&!r.fail&&r.d===0&&S.st==='miss'&&!G.unemp&&G.mail.some(x=>x.subj.includes('첫 시즌 결산')),'미달: 경질 없음');
+  G=JSON.parse(J); worldReset(); claimTeam(0); S=scnStart('league16',0); r=scnSettle(Y0,3,{},{net:0},{w:80,l:70}); ok(r&&r.d===SCN_TRUST_OK&&S.st==='ok','5할: 달성');
+  const N=__src1122('src/engine/runtime/15_newgame.js'), A=__src1122('src/ui/actions/40b_actions_inbox_nav.js');
+  ok(N.includes("if(o.scn==='league16')scnL16Apply();")&&A.includes("if(sc==='league16')scnL16Apply();"),'창단은 16구단 시나리오를 고를 때만');
+  DEMO.on=false; __seed(1214); newGame(ids[4],{real:true,scn:'league16'}); ok(G.teams.length===16&&G.user===ids[4]&&G.scn&&G.scn.tid===ids[4]&&G.l16,'newGame: 신생 구단으로 16구단 시작');
+});
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
