@@ -27584,6 +27584,15 @@ T('[12-14 에디터] 스태프 편집을 되돌리면 능력·패치와 구단 �
   ok(patchStaffEditUndo(current,{abilities:{tac:30}}).err&&replacement.tac===n,'어려움에서 편집됨');
   ok(__rngCalls()===start,'주 난수 변경');
 });
+T('[review10 12-12 home] 예전 저장에서 새 선발 등판 뒤에도 이전 선발 기록을 함께 보여 준다',()=>{
+  const bind=new Function('G',__fnSrc1122('src/ui/home/06_home_workspace.js','hwLastStarts')+';return hwLastStarts;');
+  const id=27, old1=[10,20,15,5,0,4,0,1,1], old2=[16,21,18,5,1,4,1,2,2], latest=[22,25,21,4,0,3,0,0,0,9,1,1];
+  const p={id,gl:{y:2026,g:[old1,old2,latest]}};
+  const game=(day,outs)=>({day,box:{h:{pit:[{id,outs,r:0,er:0}]},a:{pit:[]}}});
+  const starts=bind({year:2026,games:[game(22,21),game(16,18),game(10,15),game(5,27)]});
+  ok(starts(p).map(x=>x.outs).join()==='21,18,15','새 기록이 예전 선발 기록을 가리거나 중복함');
+  ok(starts({id,gl:{y:2026,g:[latest]}}).map(x=>x.outs).join()==='21','기록이 없는 날짜를 포함함');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
