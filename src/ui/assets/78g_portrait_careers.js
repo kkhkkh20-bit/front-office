@@ -59,7 +59,10 @@ function officeFaceAssign(book,id,age,female){
         const left=released[x.c],rest=left==null?0:Math.max(0,OFFICE_REST_YEARS-(G.year-left));
         // Exhaustion: use the longest rested slot before sharing with anyone
         // still in the directory. Age is never allowed to defeat a hold.
-        const score=(alive.has(x.c)?100000:rest*1000)+(portraitLookalike('f8',x.c,alive)?500:0)+Math.abs(x.a-(age||40))+
+        // Keep the usual assignments when possible. Use the extra sheet
+        // before shortening the five-season break in a large league.
+        const reserve=x.sheet==='staff-g'?1000:0;
+        const score=(alive.has(x.c)?100000:rest*2000)+reserve+(portraitLookalike('f8',x.c,alive)?500:0)+Math.abs(x.a-(age||40))+
           rngHash('front-photo',id,x.c)/4294967296;
         if(score<best){c=x.c;best=score;}
       }
