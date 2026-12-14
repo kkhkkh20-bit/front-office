@@ -51,8 +51,11 @@ function kitDomestic(id){
   const home=kitColor(edit.homeColor,cLum(cap)>.84?'#101c30':'#f7f8fc');
   const away=kitColor(edit.awayColor,kitRoad(home,cap,accent));
   const badge=domesticBadgeData(id),upload=clubLogoSrc(id);
-  const vector=!!(t&&(logo.emb||logo.code||t.disp||t.abbr||TEAM_DEF[id]&&t.nick!==TEAM_DEF[id].nick));
-  const alternate=!!(vector||logo.c2||edit.homeColor||edit.awayColor);
+  const edited=!!(t&&(logo.emb||logo.code||t.disp||t.abbr||TEAM_DEF[id]&&t.nick!==TEAM_DEF[id].nick));
+  // The profile badge also switches to clubVectorArt on palette edits.
+  // A cap-only colour edit can keep the native home photograph.
+  const vector=!!(edited||logo.c1||logo.c2);
+  const alternate=!!(edited||logo.c2||edit.homeColor||edit.awayColor);
   const custom=!!(alternate||logo.c1||upload);
   // A player-edited name or symbol must not leave the old club's letter on the cap.
   const mark=upload||(vector?kitEditedMark(t,id):badge?.l||badge?.s);

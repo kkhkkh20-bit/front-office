@@ -450,6 +450,7 @@ function expPortraitCanvas(im,cs,cell,photo){
     }
   }
   ctx.putImageData(pixels,0,0);
+  ctx.imageSmoothingQuality='high';
   if(photo.mark?.ok)for(const patch of photo.patches){
     if(!patch)continue;
     // The player's custom upload is a cap mark. Do not stamp it twice.
@@ -674,7 +675,7 @@ const faceKeyOf=(a,kit=typeof kitForPhoto==='function'?kitForPhoto(a):null)=>a.s
 const F6_MAX=2000; function f6Put(M,k,v){ if(M.has(k))M.delete(k); M.set(k,v); if(M.size>F6_MAX)M.delete(M.keys().next().value); }
 function faceCut(a,b,age){ if(!a)return null;
   if(age!=null&&typeof portraitAgeAddress==='function')a=portraitAgeAddress(a,age);
-  b=!!b; const kit=typeof kitForPhoto==='function'?kitForPhoto(a):null,k=(b?'B':'S')+faceKeyOf(a,kit); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=kit?kitPhotoSheets(a,b,kit):faceSheets(a,b); if((a.r||a.l)&&!L[0]?.photo)capTag(a,b,L); }catch(e){ return null; }
+  b=!!b; const kit=typeof kitForPhoto==='function'?kitForPhoto(a):null,k=(b?'B':'S')+faceKeyOf(a,kit); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=kit?kitPhotoSheets(a,b,kit):faceSheets(a,b); if((a.r||a.l)&&!L[0]?.photo)capTag(a,b,L,kit); }catch(e){ return null; }
   let wait=false; for(const x of L){ const im=x.im;
     if(x.photo?.uniform){
       const {mark,cap,jacket}=x.photo;
@@ -704,8 +705,10 @@ const CAP_REF_T=7;
 function faceCapHex(tid){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null, c=t&&t.logo&&t.logo.c1; return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null; }
 const capRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function capSrcRgb(t){ const T=typeof FACE21!=='undefined'&&FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, k=T[String(t)]||(typeof FACE23!=='undefined'&&FACE23.teams[String(t)]); return k&&FOREIGN_CAP_PHOTO[k]||null; }
-function capTag(a,b,L){ if(a.s!=='p'||!(a.r||a.l)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
-  const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t), logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):null; let R=null;
+function capTag(a,b,L,kit){ if(a.s!=='p'||!(a.r||a.l)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
+  const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t);
+  const logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):kit?.custom?kitMark(kit):null;
+  let R=null;
   if(a.c<160&&+a.t!==CAP_REF_T){ try{ R=faceSheets({s:'p',t:CAP_REF_T,c:a.c,...(a.v?{v:a.v}:{})},b); }catch(e){ R=null; } }
   /* mark gates the crop: the reference sheet must be there, and the uploaded logo decoded (a logo that fails to decode is skipped) */
   const gate=ref=>({get ok(){ return (!ref||ref.ok)&&(!logo||logo.ok||logo.bad); }, get bad(){ return !!(ref&&ref.bad); }});
@@ -815,7 +818,7 @@ function capDrawCrest(g,logo,m,n,box){
       else if(start>=0){g.rect(start,row,col-start,1);start=-1;}
     }
   }
-  g.clip();drawContain(g,logo,left,top,size,size);g.restore();
+  g.clip();g.imageSmoothingQuality='high';drawContain(g,logo,left,top,size,size);g.restore();
   g.canvas.crestTop=Math.max(0,Math.floor(top-n/128));
 }
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;

@@ -481,7 +481,7 @@ async function checkClippedCaps(page){
   });
 }
 async function checkCrestSampling(){
-  const {ok}=kitAudit;
+  const {ok,warm}=kitAudit;
   // Thin strokes used to disappear or turn into solid pixels depending on
   // the subpixel position. Include hidden white RGB in transparent pixels
   // to catch non-premultiplied filtering.
@@ -520,7 +520,28 @@ async function checkCrestSampling(){
     }
     ok(gold>1200,'Lost centre panel '+c);
   }
-  return {phases:4,wall};
+  // Colour edits can be saved without an explicit new club name or symbol.
+  // Both the native home shirt and the shared school photo use the small
+  // badge shown on the player's card. Restore all edits after this probe.
+  const team=G.teams[0],old=team.logo;
+  try{
+    for(const patch of [{c1:'#efb734'},{c2:'#17223d'}]){
+      delete team.logo;
+      ok(!setTeamLogo(0,patch),'Could not edit club colours');
+      const t=document.createElement('template');t.innerHTML=badge(0,22);
+      const expected=t.content.querySelector('img').getAttribute('src'),kit=kitDomestic(0);
+      ok(kit.mark===expected,'Old crest left on recoloured kit');
+      for(const a of [portraitProAddress(0,3),{s:'hsPortrait',t:0,c:169},{s:'p',t:0,c:421}]){
+        const list=kitPhotoSheets(a,true,kit);
+        if(!list[0].photo)capTag(a,true,list,kit);
+        const photo=list[0].photo,logo=photo.recap?photo.logo:photo.mark;
+        ok(logo?.getAttribute('src')===expected,'Cap and profile badge differ '+JSON.stringify(a));
+        await warm([()=>faceCut(a,true)]);
+        ok(logo.ok,'Crest did not decode');
+      }
+    }
+  }finally{if(old===undefined)delete team.logo;else team.logo=old;}
+  return {phases:4,wall,palettes:2};
 }
 // The main path checks actual UI crops. This optional exhaustive pass compares
 // whole source cells before cropping, including the wall outside the shoulders.
