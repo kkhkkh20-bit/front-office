@@ -235,7 +235,16 @@ function clubLogoTag(tid){ const u=clubLogoSrc(tid); return u?tid+'~'+clubLogoTo
 function clubLogoMark(tid){ const u=clubLogoSrc(tid); if(!u)return null; const im=faceImg('clubLogo:'+tid+':'+clubLogoTok(u),u); if(im)im.fit=1; return im; }
 /* draw a mark inside a box keeping its aspect ratio (uploaded logos are not always square) */
 function drawContain(g,im,x,y,w,h){ const iw=im.naturalWidth||im.width||1, ih=im.naturalHeight||im.height||1, k=Math.min(w/iw,h/ih), dw=iw*k, dh=ih*k; g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh); }
-function markPixels(mark){ if(!mark.amPixels){ const m=document.createElement('canvas'); m.width=m.height=128; const mg=m.getContext('2d'); if(mark.fit)drawContain(mg,mark,0,0,128,128); else mg.drawImage(mark,0,0,128,128); mark.amPixels=mg.getImageData(0,0,128,128).data; } return mark.amPixels; }
+function markPixels(mark){
+  if(!mark.amPixels){
+    const m=document.createElement('canvas');m.width=m.height=128;
+    const mg=m.getContext('2d');mg.imageSmoothingQuality='high';
+    if(mark.fit)drawContain(mg,mark,0,0,128,128);
+    else mg.drawImage(mark,0,0,128,128);
+    mark.amPixels=mg.getImageData(0,0,128,128).data;
+  }
+  return mark.amPixels;
+}
 function foreignPhotoMark(key){const k=foreignPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(cm)return cm;const b=(typeof BADGE_OV!=='undefined'&&BADGE_OV[key])||k&&domesticBadgeData(k.tid);return b?faceImg('foreignPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
 function face17Address(p,c){const a={s:'f17',c},t=p&&p.team!=null&&typeof FACE21!=='undefined'&&photoTeamKey(p.team),kit=t&&foreignPhotoKit(t);if(kit){a.t=t;a.v='photo-kit26:'+kit.rgb.join(',')+expPhotoVersion(kit.tid);const l=clubLogoTag(kit.tid);if(l)a.l=l;}return a;}
 function face17Idx(p){ if(typeof FACE17==='undefined'||typeof FACE6==='undefined'||!G||G.f6off||!p||p.persona||!p.foreign||p.id==null)return null;
@@ -325,14 +334,40 @@ function amPhotoPaint(data,cs,rgb,anchor,mark,mw,mh){
   }
   return amPhotoCrest(data,cs,anchor,mark,mw,mh);
 }
-function amPhotoCrest(data,cs,anchor,mark,mw,mh){ const scale=384/cs;
+// Average the entire source footprint of each cap pixel in premultiplied
+// alpha. A single sample can turn fine white outlines into scattered dots.
+function amPhotoCrest(data,cs,anchor,mark,mw,mh,mask){
   if(!mark||!mw||!mh)return data;
+  const scale=384/cs;
   const [ax,ay,aw]=anchor.slice(4),ox=ax/scale,oy=ay/scale,w=aw/scale;
-  let mean=0,n=0;for(let y=Math.max(0,Math.floor(oy));y<Math.min(cs,Math.ceil(oy+w));y++)for(let x=Math.max(0,Math.floor(ox));x<Math.min(cs,Math.ceil(ox+w));x++){const i=(y*cs+x)*4;mean+=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];n++;}mean/=Math.max(1,n);
-  for(let y=Math.max(0,Math.floor(oy));y<Math.min(cs,Math.ceil(oy+w));y++)for(let x=Math.max(0,Math.floor(ox));x<Math.min(cs,Math.ceil(ox+w));x++){
-    const u=clamp(Math.floor((x-ox)/w*mw),0,mw-1),v=clamp(Math.floor((y-oy)/w*mh),0,mh-1),mi=(v*mw+u)*4,a=mark[mi+3]/255*.94;if(!a)continue;
-    const i=(y*cs+x)*4,Y=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2],shade=clamp(.65+.35*Y/Math.max(1,mean),.65,1.12);
-    for(let k=0;k<3;k++)data[i+k]=Math.round(clamp(data[i+k]*(1-a)+mark[mi+k]*shade*a,0,255));
+  if(!(w>0))return data;
+  const x0=Math.max(0,Math.floor(ox)),x1=Math.min(cs,Math.ceil(ox+w));
+  const y0=Math.max(0,Math.floor(oy)),y1=Math.min(cs,Math.ceil(oy+w));
+  const du=mw/w,dv=mh/w;
+  const light=i=>.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
+  let mean=0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)mean+=light((y*cs+x)*4);
+  mean=Math.max(1,mean/Math.max(1,(y1-y0)*(x1-x0)));
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const pixel=y*cs+x,cloth=mask?mask[pixel]:1;
+    if(!cloth)continue;
+    const u0=Math.max(0,(x-ox)*du),u1=Math.min(mw,(x+1-ox)*du);
+    const v0=Math.max(0,(y-oy)*dv),v1=Math.min(mh,(y+1-oy)*dv);
+    let r=0,g=0,b=0,coverage=0;
+    for(let v=Math.floor(v0);v<v1;v++){
+      const h=Math.min(v+1,v1)-Math.max(v,v0);
+      for(let u=Math.floor(u0);u<u1;u++){
+        const j=(v*mw+u)*4;
+        const a=mark[j+3]*h*(Math.min(u+1,u1)-Math.max(u,u0));
+        coverage+=a;r+=mark[j]*a;g+=mark[j+1]*a;b+=mark[j+2]*a;
+      }
+    }
+    if(!coverage)continue;
+    const i=pixel*4,opacity=.94*cloth/(255*du*dv),base=1-coverage*opacity;
+    const dye=opacity*clamp(.65+.35*light(i)/mean,.65,1.12);
+    data[i]=Math.min(255,Math.round(data[i]*base+r*dye));
+    data[i+1]=Math.min(255,Math.round(data[i+1]*base+g*dye));
+    data[i+2]=Math.min(255,Math.round(data[i+2]*base+b*dye));
   }
   return data;
 }
@@ -415,6 +450,7 @@ function expPortraitCanvas(im,cs,cell,photo){
     }
   }
   ctx.putImageData(pixels,0,0);
+  ctx.imageSmoothingQuality='high';
   if(photo.mark?.ok)for(const patch of photo.patches){
     if(!patch)continue;
     // The player's custom upload is a cap mark. Do not stamp it twice.
@@ -476,24 +512,29 @@ function face7Idx(o){ if(!o||o.pid==null||(G&&G.f6off))return null; const pid=St
   if(o.persona==='staff'&&/^gm/.test(pid))return null; /* 그림 얼굴 후보 */
   if(o.persona==='staff'&&o.role==='front')return officeFaceIndex(o);
   const pl=face7Pool(o); if(!pl||!pl.ids.length)return null; const team=pl.k==='c'?(()=>{ const t0=o.team, ft=typeof faceTeamOf==='function'?faceTeamOf(t0):t0; return ft??t0??"free"; })():'L'; /* 감독·코치 사진도 구단 유니폼 시트: 신생 구단은 빌린 시트(그 구단 코치와 겹치지 않게 같은 범위) */ const scope=pl.k+team+(pl.k==='8'?face8Role(o):''); const t1=o.team, rt=pl.k==='c'&&(typeof f23Key==='function'&&f23Key(t1)||typeof expKit==='function'&&expKit(t1))?+t1:team; /* 배정 범위는 빌린 시트 그대로(같은 사람), 그림은 신생 구단 전용 시트(v23) */
-  const M=G.f7=G.f7||{}, Rv=G.f7r=G.f7r||{}, key=o.persona+':'+pid; const mf=String((G.gmP&&G.gmP.face)||''), mine=/^p[78]:/.test(mf)?+mf.slice(3):-1, mk=mf.startsWith('p8:')?'8':'v';
+  // The report can be the first place the user sees this person.
+  // Preview the same choice without reserving or releasing a photo.
+  const read=!!o.portraitReadOnly;
+  const M=read?(G.f7||{}):(G.f7=G.f7||{}), Rv=read?(G.f7r||{}):(G.f7r=G.f7r||{}), key=o.persona+':'+pid; const mf=String((G.gmP&&G.gmP.face)||''), mine=/^p[78]:/.test(mf)?+mf.slice(3):-1, mk=mf.startsWith('p8:')?'8':'v';
   // The reverse map records only one holder. A shared slot can have more
   // than one after a move or after the field staff pool fills up.
   const cur=M[key];
   if(cur!=null&&!(pl.k===mk&&cur===mine)&&(Rv[scope+':'+cur]===key||pl.ids.some(x=>x.c===cur))){
-    if(Rv[scope+':'+cur]==null)Rv[scope+':'+cur]=key;
+    if(!read&&Rv[scope+':'+cur]==null)Rv[scope+':'+cur]=key;
     return {k:pl.k,c:cur,team:rt};
   }
   if(pl.k==='c'&&typeof fieldPhotoChoice==='function'){
     const c=fieldPhotoChoice(o,pl.ids,scope);
     if(c==null)return null;
-    M[key]=c;Rv[scope+':'+c]=key;
-    rememberCoachSource(key,c,false);
+    if(!read){
+      M[key]=c;Rv[scope+':'+c]=key;
+      rememberCoachSource(key,c,false);
+    }
     return {k:'c',c,team:rt};
   }
   const free=x=>{ const h=Rv[scope+':'+x.c]; return (h==null||h===key)&&!(pl.k===mk&&x.c===mine); };
   let C=pl.ids.filter(free); if(!C.length)C=pl.ids.filter(x=>!(pl.k===mk&&x.c===mine)); if(!C.length)return null; /* 다 쓰면 겹치는 것을 허용 */
-  const age=o.age||50; C=[...C].sort((a,b)=>Math.abs(a.a-age)-Math.abs(b.a-age)||hn('f7'+a.c,pid)-hn('f7'+b.c,pid)); const c=C[0].c; M[key]=c; Rv[scope+':'+c]=key; return {k:pl.k,c,team:rt}; }
+  const age=o.age||50; C=[...C].sort((a,b)=>Math.abs(a.a-age)-Math.abs(b.a-age)||hn('f7'+a.c,pid)-hn('f7'+b.c,pid)); const c=C[0].c; if(!read){ M[key]=c; Rv[scope+':'+c]=key; } return {k:pl.k,c,team:rt}; }
 /* 단장 나이 변화(v14): v9 단장 사진 20명은 사진 나이보다 8살 이상 많아지면 +10, 18살 이상이면 +20 사진(요청서 기준). 사진이 없는 사람은 그대로 */
 function gmAgeC(c,age){ if(typeof FACE8==='undefined'||age==null)return c; const b=FACE8.ids[c]; if(!b||b.r!=='gm'||b.v!=='9')return c; const d=age-b.a, s=d>=18?20:d>=8?10:0; if(!s)return c; const j=FACE8.ids.findIndex(x=>x.r==='gmage'&&x.b===c&&x.s===s); return j<0?c:j; }
 /* ===== v19 비서 20명(00k_people_v19_data.js, 여 16·남 4): 비서 사진은 v19에서 배정한다(사용자 요청 11-16) =====
@@ -529,7 +570,7 @@ function faceViewAttrs(o,big){
   if(FACE_VIEW_G!==G){FACE_VIEWS.clear();FACE_VIEW_KEYS.clear();FACE_VIEW_G=G;}
   /* Fresh metadata objects for the same portrait must produce identical markup.
      Keep the identity tuple private; the DOM receives only the reusable token. */
-  const identity=JSON.stringify([faceKey(o),o.role,o.age,o.foreign,o.race,o.school,o.amDep,o.u,!!o.portraitReadOnly,!!big]);
+  const identity=JSON.stringify([faceKey(o),o.role,o.age,o.foreign,o.race,o.school,o.amDep,o.u,!!o.portraitReadOnly,!!o.previewFace,!!big]);
   let key=FACE_VIEW_KEYS.get(identity);if(!key){key=String(++FACE_VIEW_SEQ);FACE_VIEW_KEYS.set(identity,key);}
   FACE_VIEWS.set(key,{o,big:!!big,identity});
   if(FACE_VIEWS.size>2000){const first=FACE_VIEWS.keys().next().value;FACE_VIEW_KEYS.delete(FACE_VIEWS.get(first).identity);FACE_VIEWS.delete(first);}
@@ -551,7 +592,10 @@ function faceImageRefresh(){
     // or clear a locally previewed venue. These screens use registered avatars.
     const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
       '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash'));
-    if(UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // Unapplied editor fields can live only in the DOM. A portrait can
+    // arrive between two edits or after blur but before the Apply click.
+    const editing=(UI.edr||UI.rse)&&document.querySelector('.edr-sheet,.edr-pp,.rse-wrap');
+    if(editing||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();
@@ -636,7 +680,7 @@ const faceKeyOf=(a,kit=typeof kitForPhoto==='function'?kitForPhoto(a):null)=>a.s
 const F6_MAX=2000; function f6Put(M,k,v){ if(M.has(k))M.delete(k); M.set(k,v); if(M.size>F6_MAX)M.delete(M.keys().next().value); }
 function faceCut(a,b,age){ if(!a)return null;
   if(age!=null&&typeof portraitAgeAddress==='function')a=portraitAgeAddress(a,age);
-  b=!!b; const kit=typeof kitForPhoto==='function'?kitForPhoto(a):null,k=(b?'B':'S')+faceKeyOf(a,kit); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=kit?kitPhotoSheets(a,b,kit):faceSheets(a,b); if((a.r||a.l)&&!L[0]?.photo)capTag(a,b,L); }catch(e){ return null; }
+  b=!!b; const kit=typeof kitForPhoto==='function'?kitForPhoto(a):null,k=(b?'B':'S')+faceKeyOf(a,kit); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=kit?kitPhotoSheets(a,b,kit):faceSheets(a,b); if((a.r||a.l)&&!L[0]?.photo)capTag(a,b,L,kit); }catch(e){ return null; }
   let wait=false; for(const x of L){ const im=x.im;
     if(x.photo?.uniform){
       const {mark,cap,jacket}=x.photo;
@@ -666,8 +710,10 @@ const CAP_REF_T=7;
 function faceCapHex(tid){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null, c=t&&t.logo&&t.logo.c1; return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null; }
 const capRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function capSrcRgb(t){ const T=typeof FACE21!=='undefined'&&FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, k=T[String(t)]||(typeof FACE23!=='undefined'&&FACE23.teams[String(t)]); return k&&FOREIGN_CAP_PHOTO[k]||null; }
-function capTag(a,b,L){ if(a.s!=='p'||!(a.r||a.l)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
-  const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t), logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):null; let R=null;
+function capTag(a,b,L,kit){ if(a.s!=='p'||!(a.r||a.l)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
+  const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t);
+  const logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):kit?.custom?kitMark(kit):null;
+  let R=null;
   if(a.c<160&&+a.t!==CAP_REF_T){ try{ R=faceSheets({s:'p',t:CAP_REF_T,c:a.c,...(a.v?{v:a.v}:{})},b); }catch(e){ R=null; } }
   /* mark gates the crop: the reference sheet must be there, and the uploaded logo decoded (a logo that fails to decode is skipped) */
   const gate=ref=>({get ok(){ return (!ref||ref.ok)&&(!logo||logo.ok||logo.bad); }, get bad(){ return !!(ref&&ref.bad); }});
@@ -777,7 +823,7 @@ function capDrawCrest(g,logo,m,n,box){
       else if(start>=0){g.rect(start,row,col-start,1);start=-1;}
     }
   }
-  g.clip();drawContain(g,logo,left,top,size,size);g.restore();
+  g.clip();g.imageSmoothingQuality='high';drawContain(g,logo,left,top,size,size);g.restore();
   g.canvas.crestTop=Math.max(0,Math.floor(top-n/128));
 }
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
@@ -803,7 +849,7 @@ function obPhotoSrc(o){
 function face7Src(o){
   const alumnus=obPhotoSrc(o);if(alumnus)return alumnus;
   if(o?.persona==='coach'||o?.persona==='mgr')return portraitCoachSrc(o);
-  if(o?.portraitReadOnly&&G?.f7?.[o.persona+':'+o.pid]==null)return null;
+  if(o?.portraitReadOnly&&!o.previewFace&&G?.f7?.[o.persona+':'+o.pid]==null)return null;
   if(face8Role(o)==='sec'){ const u=secSrc(o); if(u!==undefined)return u; }
   let x=face7Idx(o); if(!x)return null; if(x.k==='8'&&(o.persona==='gm'||String(o.pid??'').startsWith('p8:')))x={...x,c:gmAgeC(x.c,o.age)};
   return faceCut(x.k==='8'?{s:'f8',c:x.c}:x.k==='c'?{s:'f7c',t:x.team,c:x.c}:{s:'f7v',c:x.c},false,o.age); }

@@ -79,6 +79,23 @@ function fakeR2(){ const m=new Map(); return {m,
       assert.ok(await page.locator('.hub-it .rb-tag').count()>=1,'balance badge on the hub card');
       assert.ok(['표준 균형','강화됨','판타지'].includes((await page.locator('.hub-it .rb-tag').first().innerText()).trim()));
       await fit('editor hub list with item','.edr-body'); await shot('editor-hub-list');
+      // Capture this test's copy without changing the tester's system clipboard.
+      await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{window.testCode=v;}}});});
+      await page.locator('[data-a="hubCopy"][data-v="'+mine.id+'"]').click();
+      const code=await page.evaluate(()=>window.testCode);
+      assert.equal(code,'FO-'+mine.id);
+      await page.locator('[data-a="hubLink"][data-v="'+mine.id+'"]').click();
+      const invite=await page.evaluate(()=>window.testCode);
+      assert.equal(invite,site.url+'#roster='+code,'the share URL only contains the public code');
+      const search=page.locator('[data-hub-q]');
+      await search.fill(code.toUpperCase()); await search.press('Enter');
+      await page.waitForFunction(q=>UI.hub.q===q&&!UI.hub.busy,code.toUpperCase());
+      assert.deepEqual(await page.evaluate(()=>UI.hub.items.map(i=>i.id)),[mine.id],'exact share code');
+      assert.ok(apiLog.some(l=>l.startsWith('GET /api/v1/rosters/'+mine.id+' 200')),'item endpoint');
+      await fit('share code lookup','.edr-body');
+      await search.fill(invite); await search.press('Enter');
+      await page.waitForFunction(q=>UI.hub.q===q&&!UI.hub.busy,code);
+      assert.deepEqual(await page.evaluate(()=>UI.hub.items.map(i=>i.id)),[mine.id],'an invite pasted into search');
       /* 받기 -> patch preview on this save */
       await page.locator('.hub-it .btn',{hasText:'받기'}).first().click();
       await page.waitForFunction(()=>UI.edr&&UI.edr.patchPreview,null,{timeout:60000});
@@ -107,6 +124,14 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('.hub-tabs button',{hasText:'로스터 공유소'}).click();
       await page.waitForFunction(()=>UI.hub&&UI.hub.items&&UI.hub.items.length>0&&!UI.hub.busy,null,{timeout:30000});
       await fit('title hub'); await shot('title-hub-list');
+      const downloads=()=>apiLog.filter(l=>l.includes('/rosters/'+mine.id+'/file')).length, count=downloads();
+      await page.evaluate(h=>{ UI.title=true; UI.sstep='main'; UI.rs=null; location.hash=h; render(); },'#roster='+code);
+      await page.locator('#app [data-a="hubOpenLink"]').click();
+      await page.waitForFunction(q=>UI.sstep==='roster'&&UI.rs.tab==='hub'&&UI.hub?.q===q&&UI.hub.items?.length&&!UI.hub.busy,code);
+      assert.deepEqual(await page.evaluate(()=>UI.hub.items.map(i=>i.id)),[mine.id],'invite shows only the requested item');
+      assert.equal(downloads(),count,'opening the listing must not download the file');
+      await fit('title invite');await shot('title-invite');
+      await page.evaluate(()=>history.replaceState(null,'',location.pathname));
       await page.locator('.hub-it .btn',{hasText:'받기'}).first().click();
       await page.waitForFunction(()=>UI.rs&&UI.rs.preview,null,{timeout:180000});
       if(!phone)console.log('roster-mode skipped items from an editor upload:',JSON.stringify(await page.evaluate(()=>{ const e=UI.rs.preview.errors; const k={}; for(const x of e){ const t=x.replace(/\d+/g,'#').slice(0,60); k[t]=(k[t]||0)+1; } return {n:e.length,kinds:k}; })));
@@ -124,6 +149,18 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('[data-hub-f=title]').fill('다시 올린 로스터'+(phone?' 폰':''));
       await page.locator('[data-hub-f=tag]').selectOption('fantasy');
       await page.locator('[data-hub-f=ack]').check();
+      await page.locator('[data-hub-f=include]').uncheck();
+      assert.equal(await page.locator('[data-hub-f=cover]').count(),0,'no cover choice after opt-out');
+      assert.equal(await page.locator('[data-hub-f=ack]').isChecked(),false,'confirm the changed package');
+      const clean=await page.evaluate(async()=>{
+        const pack=await hubPack(UI.hub.form), files=fflate.unzipSync(pack.bytes);
+        const refs=[], wb=(await exlLoad()).read(files['data.xlsx']);
+        rsVisitImages(wb,(row,c)=>{if(row[c])refs.push(row[c]);});
+        return {media:Object.keys(files).filter(k=>/\.(webp|png|jpe?g)$/i.test(k)),refs,cover:pack.coverSrc};
+      });
+      assert.deepEqual(clean,{media:[],refs:[],cover:''},'no pictures, cover or dangling workbook references');
+      await page.locator('[data-hub-f=include]').check();
+      await page.locator('[data-hub-f=ack]').check();
       await fit('title publish'); await shot('title-publish-form');
       await page.locator('.hub-fa .btn').click();
       await page.waitForFunction(()=>UI.hub&&UI.hub.view==='list'&&UI.hub.sort==='mine',null,{timeout:120000}).catch(async e=>{ throw Error('title publish failed: '+await page.evaluate(()=>UI.hub&&UI.hub.form&&UI.hub.form.msg)); });
@@ -133,6 +170,10 @@ function fakeR2(){ const m=new Map(); return {m,
       await page.locator('.hub-it .btn',{hasText:'정말 지우기'}).first().click();
       await page.waitForFunction(id=>!UI.hub.mine.some(x=>x.id===id),m2.id,{timeout:15000}).catch(async e=>{ throw Error('delete failed: '+JSON.stringify(await page.evaluate(()=>({msg:UI.hub.msg,mine:UI.hub.mine.map(x=>x.id),del:UI.hub.delAsk})))+' want '+m2.id+' '+apiLog.slice(-3).join(' | ')); });
       await shot('title-mine');
+      await page.locator('[data-hub-q]').fill('FO-'+m2.id);
+      await page.locator('[data-a="hubFind"]').click();
+      await page.waitForFunction(()=>!UI.hub.busy&&UI.hub.bad);
+      assert.match(await page.locator('.hub>.hub-msg').innerText(),/코드를 확인/,'deleted item never listed by code');
       /* ---- the 패치로 새 게임 step links to the hub ---- */
       await page.evaluate(()=>{ UI.hub=null; A.tsGo('fopatch'); });
       assert.equal(await page.locator('[data-a=hubOpenTitle]').count(),1);

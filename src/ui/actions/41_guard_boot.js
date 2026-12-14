@@ -146,9 +146,15 @@ function cfmFocusIn(el){ const was=!!el.querySelector('[role="dialog"]'); return
 function cfmFocusBack(){ const r=UI._cfmRet; UI._cfmRet=null; if(!r)return; setTimeout(()=>{ if(UI.cfm||UI.advMore||document.querySelector('#cfm [role="dialog"]'))return; const ae=document.activeElement; if(ae&&ae!==document.body&&ae.isConnected)return; /* 다음 화면이 이미 초점을 잡았으면 그대로 */
   let t=r.el&&r.el.isConnected?r.el:null; if(!t&&r.a){ try{ t=document.querySelector(`[data-a="${CSS.escape(r.a)}"]${r.v!=null?`[data-v="${CSS.escape(r.v)}"]`:''}`); }catch(e){} } if(t&&!t.disabled&&t.getClientRects().length)try{ t.focus({preventScroll:true}); }catch(e){} },0); }
 function cfmRender(){ return mvRun(cfmRenderMv); }
+/* Read-only comparison for a pending batch. Every value is text, including edited names. */
+function cfmChanges(d){
+  const arrow='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M2 8h12m-5-5 5 5-5 5"/></svg>';
+  return `<div class="cfm-changes"><ul>${d.changes.map(r=>`<li><b>${esc(r.label)}</b><div>${r.before?`<span>${esc(r.before)}</span>${arrow}`:''}<strong>${esc(r.after)}</strong></div></li>`).join('')}</ul>
+    ${d.lines.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join('')}</div>`;
+}
 function cfmRenderMv(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); }
   const c=UI.cfm; if(!c){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const d=c.doc; const fin=cfmFocusIn(el);
-  el.innerHTML=`<div class="cfm-w"><div class="cfm" role="dialog" aria-modal="true" aria-labelledby="cfm-t" tabindex="-1"><div class="cfm-h"><span>${esc(d.head||'결재 요청')}</span><span>${d.head?'':'운영팀 · '}${G?dsh(G.day):''}</span></div><h3 id="cfm-t">${esc(d.subj)}</h3><ul>${d.lines.filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${d.warn?`<p class="cfm-x">${esc(d.warn)}</p>`:''}<div class="cfm-b">${d.primaryNo?`<button class="btn" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button><button class="btn primary" data-a="cfmNo">${esc(d.no||'취소')}</button>`:`<button class="btn" data-a="cfmNo">${esc(d.no||'취소')}</button><button class="btn primary" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button>`}</div></div></div>`;
+  el.innerHTML=`<div class="cfm-w${d.changes?' cfm-review':''}"><div class="cfm" role="dialog" aria-modal="true" aria-labelledby="cfm-t" tabindex="-1"><div class="cfm-h"><span>${d.changes?navIco('search'):''}${esc(d.head||'결재 요청')}</span><span>${d.head?'':'운영팀 · '}${G?dsh(G.day):''}</span></div><h3 id="cfm-t">${esc(d.subj)}</h3>${d.changes?cfmChanges(d):`<ul>${d.lines.filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`}${d.warn?`<p class="cfm-x">${esc(d.warn)}</p>`:''}<div class="cfm-b">${d.primaryNo?`<button class="btn" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button><button class="btn primary" data-a="cfmNo">${esc(d.no||'취소')}</button>`:`<button class="btn" data-a="cfmNo">${esc(d.no||'취소')}</button><button class="btn primary" data-a="cfmOk">${esc(d.ok||'진행(결재)')}</button>`}</div></div></div>`;
   try{ josaFix(el); }catch(e){} if(d.armMs){ const b=el.querySelector('[data-a="cfmOk"]'), t0=Date.now(), ok=d.ok||'진행(결재)'; b.disabled=true; b.setAttribute('aria-disabled','true'); const tick=()=>{ if(UI.cfm!==c||!b.isConnected)return; const left=Math.ceil((d.armMs-(Date.now()-t0))/1000); if(left>0){ b.textContent=`${ok} (${left}초)`; setTimeout(tick,200); } else { b.disabled=false; b.removeAttribute('aria-disabled'); b.textContent=ok; } }; tick(); } /* 되돌릴 수 없는 일괄 처리: 확인 버튼을 잠깐 잠근다(카페 11-19) */ fin(); }
 /* 길게 진행(플레이테스트 3: 시즌 한 번에 시리즈 단위 70번 클릭): 1주일 · 한 달 · 다음 주요 일정 전날까지. 중요한 소식·결정이 생기면 그 전에 멈춘다 */
 function advKeyList(){ const c=G.cal||{}, d=G.day, y=G.year, L=[]; const add=(n,t)=>{ if(Number.isFinite(n)&&n-1>d&&!L.some(x=>x[0]===n))L.push([n,t]); };
@@ -198,7 +204,11 @@ function foBackSig(){ return JSON.stringify([UI.tcPhone,UI.gpMenu,!!UI.gpTacOpen
 function foAppBack(){ if(foBackground.closePreview()||tipHide())return true; const s0=foBackSig(); try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); }catch(e){}
   if(foBackSig()!==s0)return true; try{ if(UI.navI>0&&A.fmBack){ A.fmBack(); if(foBackSig()!==s0)return true; } }catch(e){} return false; }
 window.addEventListener('pointerdown',()=>{ if(G&&!UI.title)foGuardPush(); },{capture:true});
-window.addEventListener('popstate',()=>{ try{ if(UI._castPop){ UI._castPop=0; if(G&&!UI.title)foGuardPush(); return; } /* the cast view popped its own entry (castView 'field'), not the user */ if(history.state&&history.state.foGuard){ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); return; } /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
+window.addEventListener('popstate',()=>{ try{ if(UI._castPop){ UI._castPop=0; if(G&&!UI.title)foGuardPush(); return; } /* the cast view popped its own entry (castView 'field'), not the user */
+  // A real back also dispatches Escape below. Consume a pending edit exactly once.
+  const pending=G&&!UI.title&&typeof scDraftCurrent==='function'&&scDraftCurrent();
+  if(pending){ UI.backExit=0; foGuardPush(); scDraftBack(pending); return; }
+  if(history.state&&history.state.foGuard){ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); return; } /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
   if(!G||UI.title)return; if(foAppBack()){ UI.backExit=0; foGuardPush(); return; }
   if(UI.backExit&&Date.now()-UI.backExit<2500){ UI.backExit=0; history.back(); return; } UI.backExit=Date.now(); toast('한 번 더 누르면 게임을 닫습니다'); foGuardPush(); }catch(e){} });
 document.addEventListener('keydown',e=>{if(!UI.advRun)return;e.stopImmediatePropagation();if(e.key==='Escape'||e.key===' '){e.preventDefault();if(!e.repeat)A.advStop();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(UI.advRun.worker){ UI.advRun.flush=true; A.advStop(); }else saveNow();}},true);
@@ -221,7 +231,10 @@ document.addEventListener('click',e=>{
      예) 인터뷰 답을 누르고 손가락을 한 번 더 대면 다음 질문의 같은 자리 답이 나가던 문제(커뮤니티 제보 2026-10-31). 같은 버튼(＋/− 등)의 빠른 연타는 그대로 */
   { const now=performance.now(), L=UI._clk, sig=a+'|'+(el.dataset.v||'')+'|'+(el.textContent||'').trim().slice(0,40);
     const navigation=['invSel','invPreview','secgo','secfold','secfoldm','ovGo', /* 12-04: shell tab row and its ▾ menus are navigation; a quick second tab tap was dropped */'ovlClub','ovlPlayer','ovlPerson','ovClubKind','publicRosterMode','publicRosterSort','lrec','stxSort','rcolPick','advStop','tab','sub','go','retiredGo','trophyGo','itab','ovsPick','ovsList','ovsFlt','ovsBulkOpen','ovsBulkClose','ovsBulkTog','ovsCenter','protOpt','cpPos','peopleStep','relGo','pgGo','ptab','cardFlip','cardNext','cardPrev','cardHome','stopTg','advAskTog','crole','csort','coachSlot','coachFind','smkGo','smkK','smkSrc','findPos','findTeam','findSort','tside','tpool','tsideGo','dpick','jumpTo','tradePick','tradeReview','tpartner','tradeGm','toTrade','toTradeGive','networkOpen','networkPerson','networkRecruit','networkFilter','networkSearch','networkReset','networkPage','coachStudyOpen','coachStudyProgram','coachStudyFocus','relBulkMode','relBulkToggle','relBulkAll','relBulkClear','relBulkTopic','freePage','freeSort','freeReset','fbarTog','fbarReset','fbqClear','freeOpt','gpTap','gpSplit','gpSort'].includes(a);
-    if(!navigation&&L&&now-L.t<400&&Math.hypot((e.clientX||0)-L.x,(e.clientY||0)-L.y)<30&&L.r!==UI._rN&&L.sig!==sig){ e.preventDefault(); return; }
+    // The view switch may appear directly under the report's discussion button.
+    // Only navigation is exempt. Answers, visits and requests stay guarded.
+    const topicNav=a==='meetDo'&&/^(?:desk:(mode|go|drill):|room:choose$)/.test(el.dataset.v||'');
+    if(!navigation&&!topicNav&&L&&now-L.t<400&&Math.hypot((e.clientX||0)-L.x,(e.clientY||0)-L.y)<30&&L.r!==UI._rN&&L.sig!==sig){ e.preventDefault(); return; }
     UI._clk={t:now,x:e.clientX||0,y:e.clientY||0,r:UI._rN,sig}; }
   if(A[a]){ e.preventDefault(); guardWrap(a); UI._tapAnchor=tapAnchor(el); const rN0=UI._rN; try{ A[a](el.dataset.v,el,e); }finally{ UI._tapAnchor=null; if(UI._rN===rN0)try{ metaSync(); }catch(e){} } } /* 이 클릭으로 이미 다시 그렸으면 상단 칩(예산 계산)을 또 만들지 않는다(성능 11-18) */ /* 다시 그린 뒤 누른 버튼 위치 유지(52_reading_state) */
 });
@@ -261,6 +274,8 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
   if(a==='svPick'&&el.tagName==='SELECT'){ savantReport.pick(el.dataset.v,el.value); return; }
+  if(a==='deskPlayer'&&el.tagName==='SELECT'){ if(el.value&&UI.meet?.panel===el.dataset.v)A.meetDo('desk:'+el.dataset.v+':'+el.value); return; }
+  if(a==='roomPlayer'&&el.tagName==='SELECT'){ if(el.value&&UI.meet?.room?.choose)A.meetDo('room:pick:'+el.value); return; }
   if(a==='tsel'||a==='mkt')A[a](el.dataset.v,el,e);
   if(a==='lfTeam'){UI.lf.team=el.value;render();}
   if(a==='anaRole'){ setAnaRole(el.dataset.v,el.value); save(); render(); return; }

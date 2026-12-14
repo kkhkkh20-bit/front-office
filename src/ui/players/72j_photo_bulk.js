@@ -12,7 +12,7 @@ const pbKb=n=>n>=1e6?(n/1e6).toFixed(1)+'MB':Math.max(1,Math.round(n/1e3))+'KB';
 function pbTargets(B){ const out=[], used=new Set(); (B.rows||[]).forEach((r,i)=>{ if(B.list[i].big)return; const id=r.st==='ok'?r.pid:B.pick[i]!=null?+B.pick[i]:null; if(id==null||used.has(id)||!G.players[id])return; used.add(id); out.push({i,id}); }); return out; }
 function pbView(S){
   const B=pbSt(S), undo=UI.pbUndo&&UI.pbUndo.g===G?UI.pbUndo:null, dir=typeof document!=='undefined'&&'webkitdirectory' in document.createElement('input');
-  const help='파일 이름으로 선수를 찾습니다. 이름(최주진.png), 등번호_이름(17_최주진.png), 선수 ID(id2481.png 또는 2481.png)를 쓸 수 있습니다. ‘이 구단 선수만’을 켜면 숫자만 적은 파일(17.png)은 그 구단 등번호로 찾습니다. 폴더나 zip 안에 구단 이름 폴더(LG/최주진.png)가 있으면 그 구단에서 찾습니다. 리그에 같은 이름이 여럿이면 고른 구단 선수를 먼저 보고, 그래도 여럿이면 표에서 직접 고릅니다. 사진은 160px 정사각형(세로 사진은 위쪽 기준)으로 줄여 이 기기 저장에만 넣고, 한 장에 20MB, 한 번에 '+PB_MAX+'장까지 고를 수 있습니다.';
+  const help='파일 이름으로 선수를 찾습니다. 이름(최주진.png), 이름_생년월일(최주진_20010406.png), 등번호_이름(17_최주진.png), 선수 ID(id2481.png 또는 2481.png)를 쓸 수 있습니다. ‘이 구단 선수만’을 켜면 숫자만 적은 파일(17.png)은 그 구단 등번호로 찾습니다. 폴더나 zip 안에 구단 이름 폴더(LG/최주진.png)가 있으면 그 구단에서 찾습니다. 리그에 같은 이름이 여럿이면 고른 구단 선수를 먼저 보고, 그래도 여럿이면 표에서 직접 고릅니다. 사진은 160px 정사각형(세로 사진은 위쪽 기준)으로 줄여 이 기기 저장에만 넣고, 한 장에 20MB, 한 번에 '+PB_MAX+'장까지 고를 수 있습니다.';
   const clubs=G.teams.map(t=>`<option value="${t.id}"${t.id===B.tid?' selected':''}>${esc(tfull(t))}${t.id===G.user?' (우리 구단)':''}</option>`).join('');
   let pv='';
   if(B.rows){ const T=pbTargets(B), n={ok:0,dup:0,none:0,big:0}; B.rows.forEach((r,i)=>{ n[B.list[i].big?'big':r.st]++; });
