@@ -173,9 +173,11 @@ function amPitQ(p){ const r=p.r, be=0, b=0; return {k:PW.k0+cc(r.stf,0)*.24, bb:
 /* 일반 부원: 입학 연도(학년 묶음)마다 학교·입학 연도 시드로 늘 같게 만든다(저장 안 함). 같은 부원이 1학년부터 졸업까지 이어지고, 학년이 오를 때마다 fg만큼 낫다.
    학년마다 타자·투수 수(AM_FN). 이름·포지션·체격도 시드로 정해 학교 페이지 선수단에 그대로 보인다 */
 const AM_FN={hs:[4,3],col:[3,2]}, AM_FPOS=['C','SS','2B','CF','3B','1B','LF','RF'];
-function amFill(sch,y,lvl,lv,all,keep){ const C=AMC[lvl], nG=lvl==='hs'?3:4, mid=lvl==='hs'?2:2.5, L=[], ageS=lvl==='hs'?18:22, fy=amFillY(sch);
+function amFill(sch,y,lvl,lv,all,keep,readOnly=false){ const C=AMC[lvl], nG=lvl==='hs'?3:4, mid=lvl==='hs'?2:2.5, L=[], ageS=lvl==='hs'?18:22, fy=amFillY(sch);
   for(let gr=1;gr<=nG;gr++){ const ey=y-gr+1; if(fy!=null&&ey<fy)continue; /* fill programs: nobody enrolled before the school opened */ const [nb0,np0]=hsiFN(sch,ey,lvl), fc=fy!=null&&ey===fy, nb=fc?Math.max(nb0,9):nb0, np=fc?Math.max(np0,5):np0, /* founding class is a full squad so the first season fields nine */ rnd0=seededRand('amf:'+sch+':'+ey), /* default members per grade: fixed 4+3, or the intake quota fill (13i_hs_intake) */ n=(m,s)=>{ let u=0,v=0; while(!u)u=rnd0(); v=rnd0(); return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
-    const mu=C.fm+(amFLv(sch,ey,lv,keep)-55)*.13; /* 입학 때 학교 전력(13b_am_depth): 해마다 바뀌는 지금 전력에 따라 같은 사람 능력이 출렁이지 않게 */
+    // Roster lookup in the editor must not initialize amF or lock in a school's level.
+    const entryLv=readOnly?(G.amF?.lv?.[sch+'#'+ey]??lv):amFLv(sch,ey,lv,keep);
+    const mu=C.fm+(entryLv-55)*.13; /* 입학 때 학교 전력(13b_am_depth): 해마다 바뀌는 지금 전력에 따라 같은 사람 능력이 출렁이지 않게 */
     const mk=(isP,i)=>{ const id='f'+sch+'#'+ey+(isP?'p':'b')+i, P0=amFPers(id,ageS); const base=mu+(1-mid)*C.fg+n(0,C.fsd*.6)+(isP?C.fmp||0:0)+amFGrow(P0,gr,C.fg); /* 사람마다 성장 빠르기(사용자 11-17) */ /* fmp: 일반 부원 투수는 타자보다 처진다(학교마다 쓸 만한 투수가 적다) */ const r=isP?{stf:n(base,5),ctl:n(base,5),sta:n(base,7)}:{con:n(base,5),pow:n(base,5),eye:n(base,5),spd:n(base,6),def:n(base,5)};
       const nm=surAt(rnd0())+GN[Math.floor(rnd0()*GN.length)], ht=Math.round(n(isP?180:176,5))-(nG-gr), t=rnd0()<.2?'좌':'우', b=isP?t:rnd0()<.3?'좌':'우';
       const o={id,isP,r,gr,ey,i,n:nm,pos:isP?'P':AM_FPOS[(i+ey)%AM_FPOS.length],ht,wt:Math.round(ht-104+n(0,5)),t,b,P0}; hspFApply(o,y); if(lvl==='hs'&&G.hs3F)hs3FApply(o); return o; };
