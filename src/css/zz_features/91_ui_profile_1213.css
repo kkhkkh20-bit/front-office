@@ -289,7 +289,7 @@
 .rd-big .rd-axis:hover .rd-n{fill:var(--ink);font-weight:800}
 .rd-big .rd-axis .rd-v{font-size:calc(1.2 * var(--fs-title));font-weight:800;font-variant-numeric:tabular-nums}
 .rd-big .rd-axis .rd-v.rd-rg{font-size:var(--fs-title)}
-.pf-rd-key i.k1{height:.62em;border:1px solid #8bc9d2;border-radius:2px;background:var(--chart-area)}
+.pf-rd-key i.k1{height:var(--space-2);border:1px solid #8bc9d2;border-radius:var(--r-sm);background:var(--chart-area)}
 .pf-rd-key i.k3{border-color:var(--chart-ref)}
 @layer frame {
  #sheet .pf-board .pf-radar>.ui-bar{gap:var(--space-1)!important;margin-bottom:var(--space-1)!important}
