@@ -35,9 +35,10 @@ function cheerPay(){ const S=!G.unemp&&G.fanOps&&G.fanOps.cs; return S?sum(S.L.m
 /* 오늘(다음) 홈경기 무대: 자동이면 덜 지친 단원부터, 직접이면 선발로 둔 단원 중 덜 지친 순 */
 function cheerStage(S){ const L=S.L.filter(m=>!m.inj&&(S.auto||m.on)); return L.sort((a,b)=>a.fat-b.fat||b.pop-a.pop).slice(0,cheerNeed()); }
 /* 무대 힘(10 안팎): 댄스·팬서비스·인기, 피로·슬럼프만큼 깎이고 인원이 모자라면 줄어든다. 치어리더 팀장 호응 유도가 조금 보탠다 */
+const cheerCaptainPower=c=>c?(c.hype-10)*.1:0;
 function cheerPower(S){ const U=cheerStage(S); if(!U.length)return 0; const need=cheerNeed();
   const v=avg(U.map(m=>(m.dance*.4+m.svc*.3+m.pop*.3)*(1-Math.max(0,m.fat-60)/100)*(m.sl?.75:1))); const cap=(G.fanOps.crew||{}).cap;
-  return (v+(cap?(cap.hype-10)*.1:0))*Math.min(1,U.length/need); }
+  return (v+cheerCaptainPower(cap))*Math.min(1,U.length/need); }
 /* 경기 하나의 열쇠(더블헤더·같은 날 미룬 경기도 따로): 상대:그날 같은 대진 몇 번째(93_rain RAIN_GI, 검수 11-17 #303) */
 function cheerGid(day){ const x=typeof RAIN_GI!=='undefined'?RAIN_GI:null; return x&&x.day===day&&x.h===G.user?x.a+':'+x.i:'0:1'; }
 function cheerAtt(day,gid){ if(G.unemp||!G.fanOps||!G.fanOps.cs)return 0; const S=G.fanOps.cs, L=S.last; let pw=null; if(day!=null&&L&&L.d===day){ const g=L.g||{}; gid=gid??cheerGid(day); pw=g[gid]??(Object.values(g)[0]??L.pw); } if(pw==null)pw=cheerPower(S); return clamp((pw-10)*.004,-.02,.03); } /* 공연한 날은 실제로 무대에 선 조의 힘(피로가 오른 뒤 다시 고르지 않게, 검수 11-09j) */ /* 무대 힘 17이면 홈 관중 +3% */
@@ -45,7 +46,7 @@ function cheerAtt(day,gid){ if(G.unemp||!G.fanOps||!G.fanOps.cs)return 0; const 
 /* 매일(그날 경기를 다 치른 뒤): 부상·슬럼프가 풀리고, 오늘 무대에 서지 않은 단원은 쉰다. 떠난 구단 응원단도 그 구단이 운영한다(검수 11-09zza) */
 function cheerDaily(){ if(!G._away){ try{ fanBkDaily(); }catch(e){} for(const k of Object.keys(G.fanYrT||{}))if(+k!==G.user||G.unemp){ fanAway(+k,fanBkDaily,true); fanAway(+k,cheerDaily); } } /* 잡아 둔 행사 우천 순연·환불(검수 11-17 #292): 떠난 구단은 그 구단 장부로 */
   if(G.unemp||!G.fanOps||!G.fanOps.cs)return; const S=G.fanOps.cs; /* 대행사와 계약한 응원단만(유튜브만 켜도 만들어지지 않게, 검수 11-09j) */ const hg=!!(S.last&&S.last.d===G.day);
-  for(const m of S.L){ if(m.inj>0){ if(m.injD!==G.day)m.inj--; m.fat=Math.max(0,m.fat-12); } else if(m.sl>0)m.sl--; if(m.inj||m.pd===G.day)continue; m.fat=Math.max(0,Math.round(m.fat-(hg?6:10)-m.sta*.3)); } }
+  for(const m of S.L){ if(m.inj>0)m.inj=0; /* owner 12-12: injuries removed; old saves heal at once (RNG-free) */ if(m.inj>0){ if(m.injD!==G.day)m.inj--; m.fat=Math.max(0,m.fat-12); } else if(m.sl>0)m.sl--; if(m.inj||m.pd===G.day)continue; m.fat=Math.max(0,Math.round(m.fat-(hg?6:10)-m.sta*.3)); } }
 const cheerNews=(t,b,tone)=>fanNews(t,b,tone,1); /* 떠난 구단 대리 처리 중엔 리그 소식으로(검수 11-09zza), 기사 효과는 그 구단 여론에 똑같이(검수 11-17 #298) */
 /* 단원 사진 키는 구단별: 단원 번호는 구단 응원단마다 1부터라 다른 구단 단원과 겹친다(검수 11-17 #302) */
 const cheerKey=(m,tid)=>'P:cheerm:'+(tid??G.user)+':'+m.id;
@@ -56,7 +57,7 @@ function cheerGame(day,h){ if(h!==G.user||G.unemp){ if(!G._away&&(G.fanYrT||{})[
     m.fat=clamp(Math.round(m.fat+14-m.sta*.4),0,100); m.app++; m.fol+=Math.round(m.pop*rnd(20,60)*(1+(m.svc-10)/20));
     if(R()<(m.dance+m.svc)/800)m.pop=Math.min(20,m.pop+1);
     const risk=m.fat>=70?(m.fat-65)/250*(1.3-m.dil/30):0;
-    if(R()<risk*.4){ m.inj=ri(7,20); m.injD=day; m.fat=Math.max(m.fat,60); mail('마케팅팀',`치어리더 ${m.name} 부상`,`연속 무대로 지친 ${m.name}이(가) 공연 중 발목을 다쳤습니다. ${m.inj}일 동안 무대에 서지 못합니다. 피로가 높은 단원은 휴식을 주세요.`,{kind:'구단'}); fanLog(`치어리더 ${m.name} 부상(${m.inj}일)`); }
+    if(R()<risk*.4){ ri(7,20); /* owner 12-12: no cheerleader injuries; same draws as before so main R() order is unchanged */ }
     else if(R()<risk)m.sl=ri(5,12);
     else if(!viral&&!m.sl&&R()<.004*(1+(m.vis+m.dance+m.pop-30)/30))viral=m; }
   if(viral){ const m=viral; m.pop=Math.min(20,m.pop+ri(1,2)); m.fol=Math.round(m.fol*rnd(1.2,1.5)); G.pr.fan=clamp(G.pr.fan+1,0,100);

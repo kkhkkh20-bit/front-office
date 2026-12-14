@@ -18,10 +18,10 @@ function promoBox(d){ if(G.unemp||!G.sea||G.sea.y!==G.year)return ''; const book
   const cur=B?E.find(e=>e.k===B.k):null;
   const chip=e=>`<button class="btn small${B&&B.k===e.k?' primary':''}" data-a="promoBook" data-v="${d}:${e.k}" title="${esc(PROMO_EV[e.k].d)}"${full?' disabled':''}>${esc(PROMO_EV[e.k].l)} <i class="muted">${promoSign(e.net)}</i></button>`;
   const top=E.slice(0,4), rest=E.slice(4);
-  return `<div class="gpl promo"><div class="row between"><span class="eyebrow">프로모션 데이 <i class="muted">${used}/${PROMO_MAX}</i></span>${promoTip(PROMO_HELP)}</div>
+  return `<div class="gpl promo"><div class="row between"><span class="eyebrow">프로모션 데이 ${limChip(LIM_CNT.promo())}</span>${promoTip(PROMO_HELP)}</div>
     ${cur?`<div class="row between"><span class="small"><span class="pill acc">${esc(PROMO_EV[cur.k].l)}</span> ${promoEstLine(cur)}</span><span class="row">${cur.why.length?promoTip(cur.why.join('\n')):''}<button class="btn small" data-a="promoCancel" data-v="${d}">취소</button></span></div>`:''}
     <div class="gpl-r">${top.map(chip).join('')}</div>${rest.length?`<details class="mfold"><summary class="small">다른 행사 ${rest.length}개</summary><div class="gpl-r">${rest.map(chip).join('')}</div></details>`:''}
-    ${full?`<p class="small muted keep">올해 프로모션 ${PROMO_MAX}번 소진</p>`:''}</div>`; }
+    ${full?limWhy(LIM_CNT.promo()):''}</div>`; }
 /* 팬 마케팅 화면 목록 */
 function promoCard(){ if(G.unemp||!G.sea||!G.cal)return ''; const P=promoOf(G.user); if(!P)return ''; const used=promoUsed(G.user);
   const bk=Object.keys(P.bk).map(Number).filter(d=>!P.bk[d].done).sort((x,y)=>x-y);
@@ -30,7 +30,7 @@ function promoCard(){ if(G.unemp||!G.sea||!G.cal)return ''; const P=promoOf(G.us
   const lgH=P.log.slice().reverse().slice(0,6).map(L=>row(L.d,L.k,`${tshort(L.a)}전 · +${promoN(L.xa)}명 · ${promoSign(L.net)}`,promoTip(promoReport(L)))).join('');
   const net=P.xtk+P.inc-P.cost; const left=PROMO_MAX-used;
   const per=period(), can=(per==='season'||per==='pre')&&G.day<G.cal.end;
-  return csec(`프로모션 데이 ${promoTip(PROMO_HELP)}`,`<div class="fo-sum small"><span>올해 <b>${used}/${PROMO_MAX}</b></span>${P.log.length?`<span>추가 관중 <b>${promoN(P.xatt)}명</b></span><span>손익 <b>${promoSign(net)}</b></span>`:''}</div>
+  return csec(`프로모션 데이 ${promoTip(PROMO_HELP)}`,`<div class="fo-sum small"><span>올해 ${limChip(LIM_CNT.promo())}</span>${P.log.length?`<span>추가 관중 <b>${promoN(P.xatt)}명</b></span><span>손익 <b>${promoSign(net)}</b></span>`:''}</div>
     ${bkH?`<div class="eyebrow">잡아 둔 행사</div>${bkH}`:`<p class="small muted keep">캘린더의 홈경기 날을 눌러 행사 지정</p>`}
     ${can&&left>0?`<div class="row"><button class="btn small primary" data-a="promoAuto">추천대로 ${left}개 채우기</button><span class="small muted">남은 홈경기에서 예상 손익·여론이 좋은 날로 잡습니다.</span></div>`:''}
     ${lgH?`<details class="mfold"${bkH?'':' open'}><summary class="small">치른 행사 ${P.log.length}번</summary>${lgH}</details>`:''}`).replace('<section class="card"','<section class="card promo-card"'); }

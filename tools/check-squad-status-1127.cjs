@@ -71,7 +71,7 @@ const OUT=process.env.SQ1127_OUT||path.join(os.tmpdir(),'squad-status-1127');
 
   await t('만족도 screen shows the same playing-time word as the 출전 시간 view',async()=>{
    await page.evaluate(()=>{closeSheets();A.go('roster');A.itab('roster:sat');});await page.locator('#app .sat-t').waitFor();
-   const w=await page.evaluate(id=>{const tr=document.querySelector('#app .sat-t tr[data-v="'+id+'"]');return tr?tr.children[7].textContent:'';},fx.pid);const want=await page.evaluate(id=>sqSat(G.players[id]).l,fx.pid);assert.equal(w,want,'same satisfaction word');});
+   const w=await page.evaluate(id=>{const tr=document.querySelector('#app .sat-t tr[data-v="'+id+'"]');const ci=[...document.querySelectorAll('#app .sat-t thead th')].findIndex(th=>th.textContent.trim()==='출전 시간');return tr&&ci>=0?tr.children[ci].textContent:'';},fx.pid) /* 12-12: column found by its header (was children[7]; 만족도 columns reordered) */;const want=await page.evaluate(id=>sqSat(G.players[id]).l,fx.pid);assert.equal(w,want,'same satisfaction word');});
 
   assert.deepEqual(errors,[],'page errors '+errors.join(' | '));
   await ctx.close();}

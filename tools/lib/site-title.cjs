@@ -14,7 +14,7 @@ function titleMarkup(ui, engine) {
   const context = {
     UI: {}, G: null, meta: () => ({slots: {1: {name: '저장된 게임'}}}),
     NOT_AFFIL: '', LADDER_ON: ladder[1] === 'true', GAME_VER: version[1],
-    FEEDBACK_URL: feedback[1], contSlot: () => 1, worldEarly() {},
+    FEEDBACK_URL: feedback[1], titleResumeSlot: () => 1, slotIsLive: () => false, worldEarly() {},
     cupEventOn: () => false, inFrame: () => false, esc: value => value,
   };
   const source = cafe[0] + '\n' + ui.slice(first, next) + '}\nstartScreen0()';
@@ -76,17 +76,32 @@ function titlePatchNew(ui) {
   const key = ui.match(/const PATCH_KEY='([^']+)'/);
   const from = ui.indexOf('const PATCH=[');
   if (!key || from < 0) throw new Error('Website title patch ids are missing');
-  const ids = [...ui.slice(from, from + 400000).matchAll(/\{id:'([^']+)',d:'[^']*',t:'([^']*)'/g)].slice(0, 15).map(m => [m[1], m[2]]);
-  if (!ids.length) throw new Error('Website title patch ids are missing');
+  const src = ui.slice(from, from + 400000);
+  const heads = [...src.matchAll(/\{id:'([^']+)',d:'([^']*)',t:'([^']*)',items:\[/g)].slice(0, 15);
+  if (!heads.length) throw new Error('Website title patch ids are missing');
+  /* every game patch id, so closing the title popup marks the whole list seen (the in-game popup compares all ids) */
+  const end0 = ui.indexOf('\n];', from); const all = [...ui.slice(from, end0 > from ? end0 : undefined).matchAll(/\{id:'([^']+)',d:'/g)].map(m => m[1]);
+  /* owner 12-12: the update popup shows on the title itself (no game bundle download first); entries keep the game's id/date/title/items */
+  const L = heads.map((m, k) => { const end = k + 1 < heads.length ? heads[k + 1].index : src.indexOf(']}', m.index) + 2; const body = src.slice(m.index + m[0].length, end); const un = v => v.replace(/\\'/g, "'"); const items = [...body.matchAll(/\{(?:[^{}']|'(?:[^'\\]|\\.)*')*\}|'((?:[^'\\]|\\.)*)'/g)].map(x => { if (x[0][0] !== '{') return un(x[1]); const f = k => { const v = x[0].match(new RegExp('\\b' + k + ":(?:'((?:[^'\\\\]|\\\\.)*)'|(\\d+))")); return v ? un(v[1] ?? v[2]) : ''; }; return f('img') ? { img: f('img'), t: f('t'), w: +f('w') || 0, h: +f('h') || 0 } : null; }).filter(Boolean).slice(0, 8); return [m[1], m[2], m[3], items]; }); /* picture items {img,t,w,h} (owner 12-12) become figures; the <img> is lazy and exists only while the popup is open */
   return `(()=>{
-    const L=${JSON.stringify(ids)};
-    let s='';try{s=localStorage.getItem(${JSON.stringify(key[1])})||'';}catch(e){}
-    if(!s||s[0]!=='[')return;
-    let seen;try{seen=new Set(JSON.parse(s));}catch(e){return;}
-    const n=L.filter(x=>!seen.has(x[0]));
+    const L=${JSON.stringify(L)}, ALL=${JSON.stringify(all)}, K=${JSON.stringify(key[1])};
+    let s='';try{s=localStorage.getItem(K)||'';}catch(e){}
+    /* same rules as the game's patchSeenSet: no record -> newest 2; old single-id record -> that id and every older-dated id count as seen */
+    const day=i=>/^\\d{4}-\\d{2}-\\d{2}/.test(i||'')?i.slice(0,10):'';
+    let seen=null;
+    if(s&&s[0]==='['){try{seen=new Set(JSON.parse(s));}catch(e){seen=null;}}
+    else if(s){const d=day(s);seen=new Set(ALL.filter(i=>i===s||(d&&day(i)&&day(i)<d)));}
+    const n=seen?L.filter(x=>!seen.has(x[0])).slice(0,6):L.slice(0,2);
+    if(!seen)seen=new Set();
     if(!n.length)return;
-    /* owner 12-12: open the game right away so its update popup shows, instead of a small notice */
-    let tries=0; const go=()=>{ if(typeof window.fronttimeOpen==='function')window.fronttimeOpen(); else if(++tries<100)setTimeout(go,100); }; go();
+    const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const w=document.createElement('div'); w.className='tpn-w';
+    w.innerHTML='<div class="tpn"><div class="tpn-h">업데이트 소식</div><div class="tpn-b">'+n.map(x=>'<div class="tpn-e"><div class="tpn-d">'+e(x[1])+'</div><div class="tpn-t">'+e(x[2])+'</div><ul>'+x[3].map(i=>typeof i==='string'?'<li>'+e(i)+'</li>':'<li class="tpn-fl"><figure class="tpn-f"><img src="'+e(i.img)+'" alt=""'+(i.w&&i.h?' width="'+i.w+'" height="'+i.h+'"':'')+' loading="lazy" decoding="async" onerror="this.remove()">'+(i.t?'<figcaption>'+e(i.t)+'</figcaption>':'')+'</figure></li>').join('')+'</ul></div>').join('')+'</div><button type="button" class="tpn-ok">확인</button></div>';
+    const st=document.createElement('style'); st.textContent='.tpn-w{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}.tpn{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:12px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-sizing:border-box}.tpn-h{font-weight:700;font-size:17px;padding:14px 16px;border-bottom:1px solid #30363d}.tpn-b{overflow:auto;padding:8px 16px}.tpn-e{padding:10px 0;border-bottom:1px solid #21262d}.tpn-d{font-size:12px;color:#8b949e}.tpn-t{font-weight:700;margin:2px 0 6px;word-break:keep-all}.tpn ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c9d1d9}.tpn li{margin:3px 0;word-break:keep-all;overflow-wrap:anywhere}.tpn li.tpn-fl{list-style:none;margin:8px 0 8px -18px}.tpn-f{margin:0;display:grid;gap:5px;min-width:0}.tpn-f img{width:100%;max-width:720px;height:auto;border-radius:8px;border:1px solid #30363d;display:block}.tpn-f figcaption{font-size:12.5px;line-height:1.5;color:#8b949e}.tpn-ok{margin:12px 16px 14px;padding:10px;border-radius:8px;border:0;background:#2f81f7;color:#fff;font-weight:700;font-size:15px;cursor:pointer}';
+    const close=()=>{ for(const x of L)seen.add(x[0]); for(const i of ALL)seen.add(i); try{localStorage.setItem(K,JSON.stringify([...seen]));}catch(e){} w.remove(); };
+    w.querySelector('.tpn-ok').onclick=close; w.onclick=ev=>{ if(ev.target===w)close(); };
+    const add=()=>{ document.head.appendChild(st); document.body.appendChild(w); };
+    if(document.body)add(); else document.addEventListener('DOMContentLoaded',add);
   })();`;
 }
 
@@ -97,17 +112,26 @@ function prepareTitle(scripts, fontURL) {
   const message = document.getElementById('boot-message');
   const retry = document.getElementById('boot-retry');
   const progress = box.querySelector('progress');
+  const percent = document.getElementById('boot-percent');
   const continueButton = shell.querySelector('[data-a="tsCont"]');
   const newButton = shell.querySelector('[data-v="mode"]');
   try {
-    const meta = JSON.parse(localStorage.getItem('danjang-meta') || 'null');
-    const slots = meta?.slots || {};
-    const slot = slots[meta?.active] || Object.values(slots).find(Boolean);
-    const saved = slot ||
-      Object.keys(localStorage).some(key => /^danjang-v4(?:-s(?:[1-9]|10))?$/.test(key));
-    if (saved) {
+    const raw = localStorage.getItem('danjang-meta');
+    let meta;
+    try { meta = JSON.parse(raw); } catch { /* Numbered local saves can still be recovered by the game. */ }
+    const slots = meta?.slots && !Array.isArray(meta.slots) ? meta.slots : {};
+    // Bind the displayed save before the game bundle loads. Reading storage keys
+    // avoids loading large slot bodies into the lightweight title page.
+    const keys = new Set(Object.keys(localStorage));
+    const ids = Array.from({length: 10}, (_, i) => i + 1);
+    const order = ids.includes(meta?.active) ? [meta.active, ...ids] : ids;
+    const id = order.find(n => keys.has('danjang-v4-s' + n) || (slots[n]?.idb && !slots[n].lost));
+    if (id || keys.has('danjang-v4')) {
+      const slot = slots[id];
       const label = [slot?.name, slot?.date].filter(x => typeof x === 'string' && x).join(' · ');
-      if (label) continueButton.querySelector('span').textContent = label;
+      if (id) continueButton.dataset.v = String(id);
+      else delete continueButton.dataset.v; // A legacy unnumbered save is assigned a slot at boot.
+      continueButton.querySelector('span').textContent = label || (id ? '슬롯 ' + id : '저장된 게임');
       continueButton.hidden = false;
     }
   } catch (error) { /* Save access is checked again by the game. */ }
@@ -161,11 +185,12 @@ function prepareTitle(scripts, fontURL) {
     const target = Array.from(document.querySelectorAll('#app [data-a]')).find(el =>
       el.dataset.a === action.a && el.dataset.v === action.v);
     if (target) target.click();
-    else if (action.a === 'tsCont') A.tsCont();
+    else if (action.a === 'tsCont') A.tsCont(action.v);
     else if (action.v === 'cuphof') A.tsGo('cuphof');
   }
   function open() {
     if (flight) return flight;
+    shell.inert = true;
     box.hidden = false;
     retry.hidden = true;
     message.textContent = '불러오는 중…';
@@ -197,6 +222,7 @@ function prepareTitle(scripts, fontURL) {
           await download(scripts[index]);
           if (index === scripts.length - 1) executed = true;
           progress.value = index + 1;
+          percent.textContent = Math.floor(progress.value * 100 / progress.max) + '%';
         }
         await ready();
         shell.remove();

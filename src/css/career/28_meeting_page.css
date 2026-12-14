@@ -40,3 +40,7 @@
 .team-meeting-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .team-meeting .mt-opts{min-width:0}
 @media(max-width:600px){.team-meeting-content{flex:1;padding:8px 10px}.team-meeting .mt-opts{min-height:0;max-height:none}}
+
+.team-meeting-section li+li{margin-top:5px}
+.team-meeting .mt-opts p{margin:4px 0}
+@media(max-width:600px){.team-meeting-split{grid-template-columns:minmax(0,1fr);gap:6px}.team-meeting .mt-opts>p{grid-column:1/-1}}

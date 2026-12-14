@@ -14,7 +14,7 @@ function originOf(p){ if(!p||p.team!==G.user)return ''; if(p.foreign)return '외
 function cgElapsed(p,a,b){ let n=0; for(let y=a;y<b;y++)if(!milOn(p,faAssessDay(y)))n++; return n; }
 function cgCell(p,k,Y){ const y=Y+k; const m=p.mil; const srv=m&&m.until&&dobj(m.from).y<=y&&dobj(m.until).y>=y; const due=!p.foreign&&milFree(p)&&G.year+Math.max(0,27-p.age)===y;
   const tag=srv?' <i class="cg-m">복무</i>':due?' <i class="cg-m">입대 기한</i>':''; const fr=s=>s<3?.35:s<6?.55:s<faSvc(p)?.78:1;
-  if(p.foreign)return k===0?{t:'fix',v:p.sal,h:`${money(p.sal)}`}:{t:'neg',v:0,h:'재계약 협상'};
+  if(p.foreign){ const v=foreignCommitSalary(p,y); return v==null?{t:'neg',v:0,h:'재계약 협상'}:{t:'fix',v,h:money(v)}; }
   if(p.extNext){ if(k===0)return {t:'fix',v:Math.round(p.sal*payFrac(p,y)),h:`${money(p.sal)}${tag}`}; const elapsed=cgElapsed(p,Y+1,y); if(elapsed<p.extNext.years)return {t:'fix',v:Math.round(p.extNext.annual*payFrac(p,y)),h:`${money(p.extNext.annual)}${tag}`}; return elapsed===p.extNext.years?{t:'fa',v:0,h:'FA'}:{t:'none',v:0,h:'미계약'}; }
   if(p.faC){ const n=Math.max(1,p.yrs||1), elapsed=cgElapsed(p,Y,y); if(elapsed<n)return {t:'fix',v:Math.round(p.sal*payFrac(p,y)),h:`${money(p.sal)}${tag}`}; const rq=faRqHold(p)?faRqY(p):null; /* owner 12-04: short FA deal -> reserve until re-qualification */ if(rq!=null&&y<=rq){ const v=Math.max(MIN_SAL,round5(marketSal(projPlan(p,k)))); return {t:'est',v:Math.round(v*payFrac(p,y)),h:`~${money(v)} 보류${tag}`}; } return (rq!=null?y===rq+1:elapsed===n)?{t:'fa',v:0,h:'FA'}:{t:'none',v:0,h:'미계약'}; }
   const cy=ctrlYears(p); if(k===0)return {t:'fix',v:Math.round(p.sal*payFrac(p,y)),h:`${money(p.sal)}${tag}`};
@@ -30,7 +30,7 @@ function contractGrid(){ const Y=sponSeason(); const K=[0,1,2,3]; const ps=Objec
   <div class="tw cg-w"><table class="cg"><thead><tr>${th('name','선수')}${th('exp','계약 만료')}${K.map(k=>`<th>${Y+k}${k===0?'':''}</th>`).join('')}</tr></thead>
   <tfoot><tr><th>확정 합계</th><td></td>${fix.map(v=>`<td class="num">${money(v)}</td>`).join('')}</tr><tr><th>협상 예상 포함</th><td></td>${K.map(k=>`<td class="num">${money(fix[k]+est[k])}</td>`).join('')}</tr><tr><th>샐러리캡</th><td></td>${K.map(k=>`<td class="num">${money(capOf(Y+k))}</td>`).join('')}</tr></tfoot>
   <tbody>${R.map(x=>`<tr class="click" data-a="player" data-v="${x.p.id}"><th><span class="pn">${esc(x.p.name)}</span> <i class="f">${esc(posLabel(x.p))} · ${x.p.age}세${x.p.foreign?' · 외국인':''}</i></th><td class="small">${(()=>{ const i=exp(x); return i>=9?`${Y+3} 이후`:`${Y+i-1}년까지`; })()}</td>${x.c.map(c=>`<td class="cg-c ${c.t}" title="${L[c.t]||''}">${c.h}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-  <p class="small muted">확정은 이미 정해진 연봉, ~ 표시는 연봉 협상 예상입니다. ${hiI('확정액은 다년·FA 계약과 올해 연봉입니다. 보류권 선수의 협상액은 코치진 평가로 추정합니다. FA 이후는 미계약이며, 복무 중 연봉은 예산·상한·합계에서 뺍니다. 외국인은 1년 계약으로, 매년 재계약 협상이 필요합니다.')}</p>`; }
+  <p class="small muted">확정은 이미 정해진 연봉, ~ 표시는 연봉 협상 예상입니다. ${hiI('확정액은 다년·FA 계약과 올해 연봉입니다. 보류권 선수의 협상액은 코치진 평가로 추정합니다. FA 이후는 미계약이며, 복무 중 연봉은 예산·상한·합계에서 뺍니다. 외국인은 확정 계약의 마지막 시즌 뒤 재계약을 논의합니다.')}</p>`; }
 function projPlan(p,k){ let o=ovr(p), a=p.age; const pot=Math.max(scoutReport(p).ofp??o,o); /* 진짜 잠재력이 아니라 스카우트 추정으로 내다본다 */ for(let i=0;i<k;i++){ a++; o+=a<=24?(pot-o)*.3:a<=27?(pot-o)*.22:a<=30?0:a<=33?-1.5:-3; } return o; }
 /* 선수단 계획(모바일 plannerCard·PC planFM 공용). KBO 병역: 만 28세가 되는 해까지 입대(게임 규칙), 복무 1년 6개월.
    그해 7월(시즌 한가운데)에 복무 중이면 그 시즌 계획에서 뺀다. 아직 입대 일정이 없는 미필 선수는 기한 다음 해를 복무로 본다 */
@@ -140,13 +140,14 @@ function planFM(){ const Y=G.year; if(!G.plEx||G.plEx.y!==Y)G.plEx={y:Y,ids:[]};
   const lg=sfChart(`지금 주전 전력 · 리그 ${G.teams.length}개 구단`,PSLOTS.map(k=>({l:SLOTS_S[k]+(k===pos?' ◀':''),v:lgv(LD[G.teams.findIndex(t=>t.id===G.user)],k),all:LD.map(d=>lgv(d,k))})),0,0,v=>dv(v));
   const det=`<section class="card spn-pos"><h3 title="프런트 예상 배치입니다. 감독의 실제 기용과 다를 수 있습니다.${sk?' ×로 내년 이후 계획에서 빼면 빈자리와 연봉 전망이 다시 계산됩니다(실제 기용·기분에는 영향 없음).':''}">${SLOTS_S[pos]} 후보 <em>${Y+sk} ${YL[sk]}</em>${wtag(W0)}</h3>
     <div class="sf-tw"><table class="sf-t spn-dt"><thead><tr><th>역할</th><th>선수</th><th>그해 예상</th><th>잠재력</th><th>연봉 · FA</th><th>병역</th><th></th></tr></thead><tbody>${R.length?R.map(row).join(''):'<tr><td colspan="7" class="muted">이 자리를 볼 선수가 없습니다.</td></tr>'}</tbody></table></div>
-    ${exL.length?`<p class="spn-leg">${Y+1}년 이후 계획에서 뺀 선수: ${exL.map(p=>esc(p.name)).join(', ')} <button class="tc-i" data-a="plExClear">되돌리기</button></p>`:''}${lg}</section>`;
+    ${exL.length?`<p class="spn-leg">${Y+1}년 이후 계획에서 뺀 선수: ${exL.map(p=>esc(p.name)).join(', ')} <button class="tc-i" data-a="plExClear">되돌리기</button></p>`:''}</section>`;
+  const b5=`<section class="card spn-lgc">${lg}</section>`;
   /* 아래: 보강 경고 · 유망주 · 계약 만료·병역 · 연봉 전망 */
   const holes=[0,1,2].flatMap(y=>PSLOTS.map(k=>[y,k,warn(C[y],k)]).filter(x=>x[2].length));
   const b1=`<section class="card"><h3>보강이 필요한 자리 <em>${Y}~${Y+2}</em></h3><div class="sf-tw">${holes.length?holes.map(([y,k,W])=>{ const cc=C[y], p=k==='SP'||k==='RP'?null:cc.ln[k]; return `<div class="spn-w"><b>${Y+y}</b><button class="lnk" data-a="planPick" data-v="${y}:${k}">${SLOTS_S[k]}</button><span>${p?esc(p.name):''}</span>${wtag(W)}</div>`; }).join(''):'<p class="good">세 시즌 모두 자리가 채워져 있습니다.</p>'}</div><div class="row spn-act"><button class="btn small" data-a="go" data-v="transfer:fa">FA 시장</button><button class="btn small" data-a="go" data-v="trade:market">선수 찾기</button></div></section>`;
   const yp=mine.filter(p=>!p.foreign&&p.age<=24).map(p=>{ const rp=scoutReport(p); return {p,pv:potVal(rp),T:potTierP(rp,p),cur:rp.cur,ex:rp.exact}; }).filter(x=>x.T&&!x.T.done&&x.T.n>=3).sort((a,b)=>b.pv-a.pv).slice(0,12);
   const b2=`<section class="card"><h3>유망주 · 후계 후보 <em>${yp.length}명</em></h3><div class="sf-tw"><table class="sf-t"><thead><tr><th>선수</th><th>지금</th><th>${Y+2}</th><th>잠재력</th></tr></thead><tbody>${yp.length?yp.map(x=>`<tr><td><button class="lnk" data-a="player" data-v="${x.p.id}">${esc(x.p.name)}</button> <span class="muted">${esc(posLabel(x.p))} · ${x.p.age}세</span></td><td>${rchipG(x.cur,x.ex)}</td><td>${planRng(x.p,2)}</td><td>${potStars(x.T.st)}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">1군 자원 이상으로 보는 24세 이하 선수가 없습니다.</td></tr>'}</tbody></table></div></section>`;
-  const ev=[]; for(const p of mine){ if(p.joinY>Y)continue; if(p.foreign){ ev.push([Y,p,'외국인 1년 계약 · 재계약 협상','warn']); continue; }
+  const ev=[]; for(const p of mine){ if(p.joinY>Y)continue; if(p.foreign){ ev.push([Math.max(Y,p.fMulti||0,p.fCtY||0,p.fy||0),p,`외국인 ${ctText(p)} · 만료 뒤 재계약 협상`,'warn']); continue; }
     const fy=Y+ctrlYears(p)-1; if(fy<=Y+2&&projPlan(p,0)>=45)ev.push([fy,p,'시즌 뒤 FA','bad']);
     const d=planDueY(p); if(d!=null&&d<=Y+2)ev.push([d,p,'입대 기한','warn']);
     if(p.mil&&p.mil.until&&p.mil.until>G.day)ev.push([dobj(p.mil.until).y,p,milText(p),'']); }
@@ -157,7 +158,12 @@ function planFM(){ const Y=G.year; if(!G.plEx||G.plEx.y!==Y)G.plEx={y:Y,ids:[]};
     <tr><td>확정</td>${PY.map(x=>`<td>${money(x.fix)}</td>`).join('')}</tr><tr><td>협상 예상</td>${PY.map((x,k)=>`<td>${k?money(x.est):'-'}</td>`).join('')}</tr>
     <tr><td>FA 재계약</td>${PY.map((x,k)=>`<td title="${x.faN}명">${k&&x.faN?money(x.fa):'-'}</td>`).join('')}</tr><tr><td>샐러리캡</td>${PY.map(x=>`<td>${money(x.cap)}</td>`).join('')}</tr>
     <tr><td>캡 여유</td>${PY.map((x,k)=>{ const r=x.cap-x.fix-(k?x.est:0); return `<td class="${r<0?'bad':'good'}">${r<0?'초과 ':''}${money(Math.abs(r))}</td>`; }).join('')}</tr></tbody></table></div></section>`;
-  return `<div class="spn ws-own">${fld}${grid}${det}<div class="spn-bt">${b1}${b2}${b3}${b4}</div></div>`; }
+  /* UI audit 12-12 item 13: 포지션 배치 stays; the right side shows one card at a time (3년 계획 first) under a title strip with short summaries, so no card is squeezed or cut */
+  const cap0=PY[0].cap-PY[0].fix;
+  const P=[['plan','3년 계획','',grid],['pos',`${SLOTS_S[pos]} 후보`,`${R.length}명`,det],['hole','보강이 필요한 자리',`${holes.length}곳`,b1],['prosp','유망주 · 후계',`${yp.length}명`,b2],['exp','계약 만료 · 병역',`${ev.length}건`,b3],['pay','연봉 전망',`${Y} 캡 여유 ${cap0<0?'초과 ':''}${money(Math.abs(cap0))}`,b4],['lg','리그 비교','',b5]];
+  const cur=P.some(x=>x[0]===(UI.it||{}).spnc)?(UI.it||{}).spnc:'plan', on=P.find(x=>x[0]===cur);
+  const strip=`<div class="spn-strip seg" role="group" aria-label="선수단 계획에서 비교할 항목">${P.map(([k,l,s])=>`<button type="button" data-a="itab" data-v="spnc:${k}" class="${k===cur?'on':''}" aria-pressed="${k===cur}"><b>${esc(l)}</b>${s?`<i>${esc(s)}</i>`:''}</button>`).join('')}</div>`;
+  return `<div class="spn spn2 ws-own">${fld}<div class="spn-main">${strip}${on[3]}</div></div>`; }
 function glanceRow(p,lab,own,lvl){ const rp=scoutReport(p); const y=G.year; const h1=lvl==='2'?null:seasonTotal(p,y,'1군'); const h=lvl==='2'?seasonTotal(p,y,'퓨처스'):(h1&&(p.isP?h1.outs:h1.pa)&&period()!=='pre'?h1:curLine(p)); /* 올해 1군 기록이 있으면 표본이 적어도 올해 것을 */
   const fu=lvl==='2'&&!p.isP&&p.fuse&&p.fuse.y===y?Object.entries(p.fuse.pos).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,n])=>`${POSS[k]||k} ${n}`).join('·'):''; const st=(!h?'기록 없음':(lvl==='2'?'':yrTag(h)+' ')+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)} · ${ipStr(h.outs)}이닝`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)} · ${h.hr}홈런`:'-')))+(fu?` · ${fu}`:'');
   const gd=own?growDelta(p):null; const gt=gd==null||Math.abs(gd)<.5?'':`<em class="gr ${gd>0?'up':'dn'}" title="올해 들어 능력 ${gd>0?'상승':'하락'}">${gd>0?'▲':'▼'}</em>`;

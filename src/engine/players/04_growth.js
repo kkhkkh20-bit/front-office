@@ -106,6 +106,15 @@ function lateBloomHit(p,age){ if(!p.lbY||G.year<p.lbY||!ageNew())return false; p
   const u=withRng(rngHash('lateB2',p.id,G.year),()=>[R(),R()]); p.pot=potRaise(p,Math.max(p.pot,LB_POT[0]+u[0]*(LB_POT[1]-LB_POT[0]))); p.realK=Math.max(p.realK??0,Math.round((.85+u[1]*.15)*100)/100);
   story(p,`${G.year} 하위 지명의 반란: 늦게 감을 잡았다`); return true; }
 function potEffOf(p){ if(p.realK==null)return p.pot; const b=p.potB!=null&&ageNew()?Math.max(p.potB,p.pot-RK_SPAN):p.potB; return b+Math.max(0,p.pot-b)*p.realK; }
+/* cafe 12-13 pot-est (29-30-year-olds: scout 36~41 but coach/manager 67~77, tryout list 5 stars): ONE center for every potential read (scout, coaches, manager,
+   tryout list, manager picks) and the same age rule in AI valuation. Past 28 a player barely grows (04_growth), so from 29 the read stays near current ability:
+   29 cur+4, 30 cur+2, 31+ cur (the scout's old rule). Base is the ceiling p.pot, not potEffOf: realK is the hidden boom/bust roll that neither our evaluators
+   nor AI clubs see; after 28 the age cap already closes the gap a low realK leaves. hp = hidden-talent share this viewer cannot see (hidPen). Read-only, no RNG */
+function potAgeCap(p,cur){ return p&&!p.prospect&&p.age>=29?cur+Math.max(0,31-p.age)*2:Infinity; }
+function potFix(p,v,cur){ return Math.min(Math.max(v,cur),potAgeCap(p,cur)); }
+function potCtr(p,hp,cur){ if(cur==null)cur=Math.round(ovr(p)); return potFix(p,(p.pot||0)-(hp||0),cur); }
+/* AI valuation: true ceiling (AI clubs know it) under the same age rule. Off while the world is built (start world unchanged) */
+function potAI(p){ return ageNew()?Math.min(p.pot||0,Math.max(potAgeCap(p,ovr(p)),ovr(p))):p.pot; }
 function youngGrowF(p,age,play,svc){ if(!ageNew()||p.foreign||age>YOUNG_GROW_AGE||svc==='현역')return 1; return 1+YOUNG_GROW_X*clamp((play-.8)/.35,0,1); }
 function develop(p){
   try{ proDrift(p); }catch(e){} try{ hidReveal(p); }catch(e){} potShape(p); /* ceiling shape (10_draft, owner 11-29): once per player, before this winter reads the potential */
@@ -132,11 +141,11 @@ function develop(p){
   const gap=Math.max(0,potEff-o); let base=0, dB=0;
   if(age<=T.grow){
     const tf=p.dt==='early'?1.25:p.dt==='late'?(T.vl&&age<=28?.35:.85):p.dt==='stall'?.35:1; const rate=clamp(tf/(T.grow-age+1.5),tf>=.85?(ageNew()&&age<=YOUNG_GROW_AGE&&!p.foreign?YOUNG_RATE_LO:GROW_RATE_LO):.04,GROW_RATE_HI); /* 남은 성장 연수에 맞춰 조금씩: 18세 1순위도 20대 중반에 정점(예전엔 남은 잠재력의 20~34%를 해마다 채워 20~21세에 리그 정상급이 됐다) */
-    const env0=play*fac.g*yf*(club&&G.coach?coachDevMult(p):1)*(club?mpickMult(p):1)*(club?teamMeetingDevMult(p):1)*ti, env=Math.min(Math.min(env0,GROW_ENV_CAP)*pg,GROW_ENV_CAP); p.devLog.env=+(env0*pg).toFixed(3); if(club&&teamMeetingDevMult(p)>1)p.devLog.reasons.push('meeting-focus'); if(env0>GROW_ENV_CAP||env0*pg>GROW_ENV_CAP)p.devLog.reasons.push('env-cap'); base=gap*rate*(p.ovsEnv?1:WINTER_F)*rnd(.65,1.35)*(p.dt==='stall'?Math.pow(env,.3):env)*youngGrowF(p,age,play,svc)+N(0,1); /* 겨울(1월 1일) 성장. 일부는 스프링·마무리캠프로 옮겼다(WINTER_F). 해외파(ovsEnv)는 우리 캠프에 가지 않으니 한 해 몫을 겨울에 다 받는다(11-17: 캠프 몫 30%를 통째로 잃어 해외 유망주·젊은 빅리거가 국내 또래보다 덜 컸다) */ /* 정체형: 환경을 아무리 갖춰 줘도 효과가 작다 */
+    const env0=play*fac.g*yf*(club&&G.coach?coachDevMult(p):1)*(club?mpickMult(p):1)*(club?teamMeetingDevMult(p):1)*(club?frtDevGrowM(p):1)*ti, env=Math.min(Math.min(env0,GROW_ENV_CAP)*pg,GROW_ENV_CAP); p.devLog.env=+(env0*pg).toFixed(3); if(club&&teamMeetingDevMult(p)>1)p.devLog.reasons.push('meeting-focus'); if(env0>GROW_ENV_CAP||env0*pg>GROW_ENV_CAP)p.devLog.reasons.push('env-cap'); base=gap*rate*(p.ovsEnv?1:WINTER_F)*rnd(.65,1.35)*(p.dt==='stall'?Math.pow(env,.3):env)*youngGrowF(p,age,play,svc)+N(0,1); /* 겨울(1월 1일) 성장. 일부는 스프링·마무리캠프로 옮겼다(WINTER_F). 해외파(ovsEnv)는 우리 캠프에 가지 않으니 한 해 몫을 겨울에 다 받는다(11-17: 캠프 몫 30%를 통째로 잃어 해외 유망주·젊은 빅리거가 국내 또래보다 덜 컸다) */ /* 정체형: 환경을 아무리 갖춰 줘도 효과가 작다 */
     // 잠재력 변화: 정체형은 해마다 깎이고, 많이 뛰고 좋은 시설이면 가끔 터진다
     if(p.dt==='stall')p.pot-=rnd(.5,2.5);
     if(R()<.05*play*fac.g)p.pot=potRaise(p,p.pot+ri(3,7));
-    if(!p.foreign&&age<=24&&p.pot<54&&p.draft&&p.draft.rd>=3&&R()<.07*play*pg){ const up=ri(4,9); p.pot=potRaise(p,p.pot+up); if(p.team===G.user)story(p,`${G.year} 하위 지명의 반란: 잠재력이 눈에 띄게 올랐다`); } /* 하위 지명 선수도 기대 이상으로 크는 사례(커뮤니티 피드백 11-07) */
+    if(!p.foreign&&age<=24&&p.pot-(p.potRe||0)<54&&p.draft&&p.draft.rd>=3&&R()<.07*play*pg){ /* review10 12-12: gate on the potential without the 12-12 season reviews (potRe), so they add or remove no main R() call */ const up=ri(4,9); p.pot=potRaise(p,p.pot+up); if(p.team===G.user)story(p,`${G.year} 하위 지명의 반란: 잠재력이 눈에 띄게 올랐다`); } /* 하위 지명 선수도 기대 이상으로 크는 사례(커뮤니티 피드백 11-07) */
     if(R()<(p.dt==='stall'?.12:.05))p.pot-=ri(3,8);
     if(p.dt==='late'&&age>=27)p.pot=potRaise(p,p.pot+rnd(0,1.5));
     if(T.vl&&svc!=='현역'&&age>=30&&gap>=3&&R()<.22*pg){ base+=gap*rnd(.35,.7); p.boomY=G.year+1; story(p,`${G.year} ${age}세에 늦깎이로 터짐`); } /* 30대 초반에 터지는 대기만성형 */

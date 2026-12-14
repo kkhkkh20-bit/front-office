@@ -1,0 +1,96 @@
+[
+ {
+  "dev": "pc",
+  "name": "0-newgame-mode",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "1-take-pick",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "2-inbox-owner",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "3-inbox-secretary",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "4-club-news",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "5-league-wire",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "name": "6-home",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "pc",
+  "errors": [],
+  "day": "10월 21일 2025"
+ },
+ {
+  "dev": "m",
+  "name": "0-newgame-mode",
+  "pageScroll": true,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "1-take-pick",
+  "pageScroll": true,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "2-inbox-owner",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "3-inbox-secretary",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "4-club-news",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "5-league-wire",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "name": "6-home",
+  "pageScroll": false,
+  "hOverflow": false
+ },
+ {
+  "dev": "m",
+  "errors": [],
+  "day": "10월 17일 2025"
+ }
+]

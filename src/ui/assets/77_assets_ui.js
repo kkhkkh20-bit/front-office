@@ -4,11 +4,18 @@
  - 구장 배경: 공용 분위기 이미지. 특정 구장 외형·구장 효과와 연결하지 않고, 글자 뒤에는 어두운 겹침
  - 모든 숫자(진출 순위·시리즈 전적·우승 팀)는 엔진 상태(G.ps)에서 읽는다 */
 function hasAsset(){ return typeof ASSET!=='undefined'&&ASSET; }
-function uniRow(tid,opt){ if(!hasAsset())return ''; const U=tid==='kr'?ASSET.nat:ASSET.uni[tid]; if(!U)return ''; const sz=(opt&&opt.sz)||84; const nm=tid==='kr'?'국가대표':(G&&G.teams&&G.teams[tid]?tname(tid):U.n); /* 구단 선택(게임 전)은 G가 없다 */
+function uniRow(tid,opt){
+  const t=tid!=='kr'&&G?.teams?.[tid];
+  if(t&&(clubVectorTeam(t,tid)||clubLogoSrc(tid))){ /* an uploaded logo also uses the drawn kit, which carries it on the chest (cafe 12-13) */
+    const size=opt?.sz||84;
+    return `<div class="uni-row uni-vector" aria-label="${esc(tfull(t))} 유니폼">${[['home','홈'],['away','원정']].map(([kind,label])=>`<figure><img src="${clubVectorArt(t,tid,kind)}" width="${size}" height="${size}" alt=""><figcaption>${label} 유니폼</figcaption></figure>`).join('')}</div>`;
+  }
+  if(!hasAsset())return ''; const U=tid==='kr'?ASSET.nat:ASSET.uni[tid]; if(!U)return ''; const sz=(opt&&opt.sz)||84; const nm=tid==='kr'?'국가대표':(G&&G.teams&&G.teams[tid]?tname(tid):U.n); /* 구단 선택(게임 전)은 G가 없다 */
   return `<div class="uni-row" aria-label="${esc(nm)} 유니폼과 모자">${[['h','홈 유니폼'],['a','원정 유니폼'],['c','모자']].map(([k,l])=>`<figure><img src="${U[k]}" width="${sz}" height="${sz}" alt="" loading="lazy" decoding="async"><figcaption>${l}</figcaption></figure>`).join('')}</div>`; }
 function compMark(k,sz){ if(!hasAsset()||!ASSET.comp[k])return ''; return `<img class="cmark" src="${ASSET.comp[k]}" width="${sz}" height="${sz}" alt="" decoding="async">`; }
 /* 에셋 v3(ASSET.v3): 시상식 무대·대진표 배경. v4(ASSET.v4): 트로피·상·대기록 실사 렌더(v3와 같은 manifest ID). 없으면 '' 또는 예전 그림으로 */
-const v3=k=>hasAsset()&&ASSET.v3?ASSET.v3[k]:null, v4=k=>hasAsset()&&ASSET.v4?ASSET.v4[k]:null;
+/* CSS variables resolve relative URLs against the consuming stylesheet on the split site. */
+const v3=k=>hasAsset()&&ASSET.v3?.[k]?new URL(ASSET.v3[k],document.baseURI).href:null, v4=k=>hasAsset()&&ASSET.v4?ASSET.v4[k]:null;
 /* 트로피·대기록 그림 한 장(v4). txt가 있으면 manifest text_slots 자리(512 기준 비율)에 HTML 글자를 겹치고, 명판의 3/4 투시 기울기만큼 세로로 민다. 글자가 너무 작아지는 크기에서는 생략 */
 function v3Img(id,sz,cls,alt,txt,slot){ const S=v4('img'), u=S&&S[id]; if(!u)return '';
   const img=`<img class="v3 ${cls||''}" src="${u}" width="${sz}" height="${sz}" alt="${esc(alt||'')}" decoding="async">`;
@@ -66,7 +73,11 @@ function f6Gone(id){ if(typeof G==='undefined'||!G||!G.f6r)return; const R=G.f6r
      f6Mates: 배정 시트가 같은 다른 구단들. 새 얼굴을 고를 때 이 구단들이 쓰는 칸은 피한다(대체 경로로 빌린 시트를 그려도 같은 유니폼·같은 얼굴이 두 구단에 보이지 않게) */
 function f23Key(tid){ return tid==null||typeof FACE23==='undefined'?null:FACE23.teams[String(tid)]||null; }
 function f23Img(set,cs,tid){ const k=f23Key(tid); if(!k)return null; const F=FACE23, e=cs===128&&F.s128[set], h=F.h[set+'/'+cs+'/'+k], src=e&&e[k]?e[k]:h?F.base+set+'/'+cs+'/'+k+'.webp?v='+h:null;
-  return src?faceImg('23'+set+cs+':'+k,src,{f6:1,pitch:F.pitch[cs],big:cs>128}):null; } /* set: v6c|v13|v18A|v18B|staff. 128 v6c·v13·staff는 HTML 안, 나머지는 파일 */
+  const im=src?faceImg('23'+set+cs+':'+k,src,{f6:1,pitch:F.pitch[cs],big:cs>128}):null;
+  // Kit B has a different cap crop. Bind the guide to the actual sheet so
+  // borrowed photos and failed loads never inherit another kit's coordinates.
+  if(im&&set!=='staff')im.capKit={key:set+'/'+cs,kit:k};
+  return im; } /* set: v6c|v13|v18A|v18B|staff. 128 v6c·v13·staff는 HTML 안, 나머지는 파일 */
 function f6A(tid){ if(tid==null||typeof FACE6==='undefined')return null; const t=typeof faceTeamOf==='function'?faceTeamOf(tid):tid; return t!=null&&FACE6.sheet[String(t)]?t:null; }
 function domesticBadgeData(tid,world=G){
   const b=typeof expBadge==='function'?expBadge(tid,world?.teams?.[tid]?.nick):null;
@@ -114,6 +125,13 @@ function fcWin(cs,x,y,w,fc){ if(fc==null)return [x,y,w]; const c0=fc*cs; if(c0-w
 function face6Cut(im,cs,i,x,y,w,o,pad,big,fc,photo){ [x,y,w]=fcWin(cs,x,y,w,fc);
   const c=document.createElement('canvas'); c.width=c.height=o; const g=c.getContext('2d'); g.imageSmoothingQuality='high'; const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0, sx=(i%10)*(P||cs)+O, sy=Math.floor(i/10)*(P||cs)+O; /* v6c 시트는 칸 사이 여백이 있다. im.pitch: 시트마다 칸 간격을 따로 가진 경우(v18 384·v19 비서) */
   const painted=photo?amPhotoCanvas(im,cs,i,photo):null,source=painted||im,dx=painted?0:sx,dy=painted?0:sy;
+  // Small portraits normally trim the cap. For an uploaded crest, enlarge
+  // the crop upwards and keep the chin and the horizontal centre in view.
+  if(painted?.crestTop!=null&&painted.crestTop<y){
+    const extra=y-painted.crestTop;
+    w+=extra;y=painted.crestTop;
+    x=Math.max(0,Math.min(cs-w,x-extra/2));
+  }
   /* 머리 위 여백: 원본 칸에는 모자 위가 거의 없어서, 배경(칸 위 양쪽 모서리 평균색, 왼→오 그라데이션)으로 채운 뒤 사진을 pad 비율만큼 내려 그린다(사용자 11-05) */
   const pd=Math.round(o*(pad||0)), sh=w*(o-pd)/o; if(pd){ const px=(ax)=>{ const t=document.createElement('canvas'); t.width=t.height=1; const tg=t.getContext('2d'); tg.drawImage(im,ax,sy+2,Math.round(cs*.08),Math.round(cs*.08),0,0,1,1); const d=tg.getImageData(0,0,1,1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
     const gr=g.createLinearGradient(0,0,o,0); gr.addColorStop(0,px(sx+2)); gr.addColorStop(1,px(sx+cs-2-Math.round(cs*.08))); g.fillStyle=gr; g.fillRect(0,0,o,pd+2);
@@ -172,8 +190,18 @@ const FOREIGN_CAP_PHOTO={"seoul_comets":[105,33,48],"seoul_hounds":[38,36,54],"i
 function foreignPhotoKit(key){const ov=typeof BADGE_OV!=='undefined'&&BADGE_OV[key];if(ov)return {tid:null,rgb:[1,3,5].map(i=>parseInt(ov.col[0].slice(i,i+2),16))};const expansion=amPhotoKit(key);
   if(expansion&&expPhotoKit(expansion.tid))return expansion;
   if(typeof FACE21==='undefined'||!FACE21.teams||!FOREIGN_CAP_PHOTO[key])return null;const id=Object.keys(FACE21.teams).find(k=>FACE21.teams[k]===key);if(id==null)return null;const custom=G&&G.teams&&G.teams[id]&&G.teams[id].logo&&G.teams[id].logo.c1,rgb=/^#[0-9a-f]{6}$/i.test(custom||'')?[1,3,5].map(i=>parseInt(custom.slice(i,i+2),16)):FOREIGN_CAP_PHOTO[key];return {tid:+id,rgb};}
-function foreignPhotoMark(key){const k=foreignPhotoKit(key),b=(typeof BADGE_OV!=='undefined'&&BADGE_OV[key])||k&&domesticBadgeData(k.tid);return b?faceImg('foreignPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
-function face17Address(p,c){const a={s:'f17',c},t=p&&p.team!=null&&typeof FACE21!=='undefined'&&photoTeamKey(p.team),kit=t&&foreignPhotoKit(t);if(kit){a.t=t;a.v='photo-kit26:'+kit.rgb.join(',')+expPhotoVersion(kit.tid);}return a;}
+/* cafe 12-13: a club's uploaded logo (editor image or patch image) replaces its built-in crest on portrait caps and the uniform drawing.
+ clubLogoTag goes into portrait addresses (a.l), so a logo change never reuses a crop with the old crest. UI-only, nothing saved, no RNG. */
+function clubLogoSrc(tid){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; if(!t)return ''; const u=(typeof patchImage==='function'&&patchImage('club:'+tid))||t.logo?.img||''; return typeof u==='string'&&clubLogoTok(u)?u:''; }
+const CLUB_LOGO_TOK=new Map();
+function clubLogoTok(src){ if(!src)return ''; let k=CLUB_LOGO_TOK.get(src); if(k!=null)return k; if(!/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src)){ CLUB_LOGO_TOK.set(src,''); return ''; } let h=2166136261; for(let i=0;i<src.length;i++){ h^=src.charCodeAt(i); h=Math.imul(h,16777619); } k=src.length.toString(36)+(h>>>0).toString(36); if(CLUB_LOGO_TOK.size>32)CLUB_LOGO_TOK.clear(); CLUB_LOGO_TOK.set(src,k); return k; }
+function clubLogoTag(tid){ const u=clubLogoSrc(tid); return u?tid+'~'+clubLogoTok(u):''; }
+function clubLogoMark(tid){ const u=clubLogoSrc(tid); if(!u)return null; const im=faceImg('clubLogo:'+tid+':'+clubLogoTok(u),u); if(im)im.fit=1; return im; }
+/* draw a mark inside a box keeping its aspect ratio (uploaded logos are not always square) */
+function drawContain(g,im,x,y,w,h){ const iw=im.naturalWidth||im.width||1, ih=im.naturalHeight||im.height||1, k=Math.min(w/iw,h/ih), dw=iw*k, dh=ih*k; g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh); }
+function markPixels(mark){ if(!mark.amPixels){ const m=document.createElement('canvas'); m.width=m.height=128; const mg=m.getContext('2d'); if(mark.fit)drawContain(mg,mark,0,0,128,128); else mg.drawImage(mark,0,0,128,128); mark.amPixels=mg.getImageData(0,0,128,128).data; } return mark.amPixels; }
+function foreignPhotoMark(key){const k=foreignPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(cm)return cm;const b=(typeof BADGE_OV!=='undefined'&&BADGE_OV[key])||k&&domesticBadgeData(k.tid);return b?faceImg('foreignPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
+function face17Address(p,c){const a={s:'f17',c},t=p&&p.team!=null&&typeof FACE21!=='undefined'&&photoTeamKey(p.team),kit=t&&foreignPhotoKit(t);if(kit){a.t=t;a.v='photo-kit26:'+kit.rgb.join(',')+expPhotoVersion(kit.tid);const l=clubLogoTag(kit.tid);if(l)a.l=l;}return a;}
 function face17Idx(p){ if(typeof FACE17==='undefined'||typeof FACE6==='undefined'||!G||G.f6off||!p||p.persona||!p.foreign||p.id==null)return null;
   const old=G.f17?.[p.id];if(old!=null&&FACE17.ids[old])return old; /* Every previously saved identity keeps its original slot, including signed and archived players. */
   if(p.team!=null)return face17SignedDefault(p)?face17Choice(p):null;
@@ -273,14 +301,15 @@ function foreignPhotoPaint(data,cs,rgb,anchor,mark,mw,mh,id,maskOverride){
   for(let y=0;y<cs;y++){const l=y*cs*4,r=(y*cs+cs-1)*4;let clothLeft=cs,clothRight=-1;if(y*scale>=245)for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2];if(Math.min(R,G,B)>140&&Math.max(R,G,B)-Math.min(R,G,B)<36){clothLeft=Math.min(clothLeft,x);clothRight=Math.max(clothRight,x);}}for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2],f=x/Math.max(1,cs-1),bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f],a=y*scale<245?(id>=180&&R>=G&&R>B?0:mask[y*cs+x]):id>=180?0:x>=clothLeft&&x<=clothRight?amPhotoMatte(R,G,B,x*scale,y*scale,anchor,bg):0;if(!a)continue;const Y=.2126*R+.7152*G+.0722*B,shade=1+.6*Math.tanh(Math.log(Math.max(1,Y)/base));for(let k=0;k<3;k++)data[i+k]=Math.round(clamp(data[i+k]*(1-a)+rgb[k]*shade*a,0,255));}}
   return amPhotoCrest(data,cs,anchor,mark,mw,mh);
 }
-function amPhotoMark(key){const k=amPhotoKit(key),b=k&&domesticBadgeData(k.tid);return b?faceImg('amPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
+function amPhotoMark(key){const k=amPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(cm)return cm;const b=k&&domesticBadgeData(k.tid);return b?faceImg('amPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
 /* The delivered green sheet is a shared photograph source for the new kits.
    Replace embroidery locally, then transfer dye through the source lighting. */
-function expPortraitHeal(data,cs,patch){
+function expPortraitHeal(data,cs,patch,mask){
   const [x,y,w,h]=patch;
   for(let row=y;row<y+h;row++){
     const left=(row*cs+Math.max(0,x-1))*4, right=(row*cs+Math.min(cs-1,x+w))*4;
     for(let col=x;col<x+w;col++){
+      if(mask&&mask[row*cs+col]<.9)continue;
       const j=(row*cs+col)*4, mix=(col-x+1)/(w+1);
       for(let k=0;k<3;k++)data[j+k]=data[left+k]*(1-mix)+data[right+k]*mix;
     }
@@ -326,7 +355,10 @@ function expPortraitCanvas(im,cs,cell,photo){
   if(photo.mark?.ok)for(const patch of photo.patches){
     if(!patch)continue;
     const [x,y,w,h]=patch, size=Math.max(w,h)*1.14;
-    ctx.drawImage(photo.mark,x+(w-size)/2,y+(h-size)/2,size,size);
+    if(photo.mark.fit){
+      if(patch===cap)canvas.crestTop=Math.max(0,Math.floor(y+(h-size)/2-cs/128));
+      drawContain(ctx,photo.mark,x+(w-size)/2,y+(h-size)/2,size,size);
+    } else ctx.drawImage(photo.mark,x+(w-size)/2,y+(h-size)/2,size,size);
   }
   return canvas;
 }
@@ -348,8 +380,7 @@ function amPhotoCanvas(im,cs,cell,photo){
   if(photo.expansion)return expPortraitCanvas(im,cs,cell,photo);
   const p=FACE21.photo,kit=photo.foreign?foreignPhotoKit(photo.key):amPhotoKit(photo.key),anchor=photo.foreign?FOREIGN_CAP_MASK_DATA.a[photo.id]:p.anchors[photo.id];if(!kit||!anchor||!photo.mark||!photo.mark.ok)return null;
   const c=document.createElement('canvas');c.width=c.height=cs;const g=c.getContext('2d'),pitch=im.pitch||FACE21.pitch[cs],off=im.off??8;if(photo.foreign)g.drawImage(im,0,0,cs,cs);else g.drawImage(im,(cell%10)*pitch+off,Math.floor(cell/10)*pitch+off,cs,cs,0,0,cs,cs);
-  const d=g.getImageData(0,0,cs,cs),mark=photo.mark;
-  if(!mark.amPixels){const m=document.createElement('canvas');m.width=m.height=128;const mg=m.getContext('2d');mg.drawImage(mark,0,0,128,128);mark.amPixels=mg.getImageData(0,0,128,128).data;}
+  const d=g.getImageData(0,0,cs,cs),mark=photo.mark;markPixels(mark);
   (photo.foreign?foreignPhotoPaint:amPhotoPaint)(d.data,cs,photo.rgb||kit.rgb,anchor,mark.amPixels,128,128,photo.id);if(photo.foreign&&expPhotoKit(kit.tid))expNeutralJersey(d.data,cs,photoRGB(expPhotoKit(kit.tid).pal[1]));g.putImageData(d,0,0);return c;
 }
 
@@ -438,8 +469,11 @@ function faceViewRefresh(){
 }
 function faceImageRefresh(){
   try{
-    const rosterList=UI.tab==='roster'&&!UI.person; /* Preserve bound row controls while a player thumbnail arrives. */
-    if(UI.sheet==null&&(UI.tab==='staff'||rosterList||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // Late portraits must not detach the scroller, cancel a pressed action
+    // or clear a locally previewed venue. These screens use registered avatars.
+    const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
+      '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash'));
+    if(UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();
@@ -486,7 +520,7 @@ function faceSheets(a,b){ const L=[], add=(im,cs,cell,x,y,w,o,pad,fc)=>{ if(!im)
   }
   if(s==='f17'){ const im=typeof FACE17==='undefined'?null:faceImg('f17',FACE17.s256,{f6:1}); if(b)add(im,256,c,14,14,228,464,0); else add(im,256,c,52,50,152,256,0); return L; }
   if(s==='am'){ if(typeof FACE21==='undefined')return L; const sh=c<100?'A':'B', cc=c%100, ld=cs=>{ if(!FACE21.pitch||!FACE21.pitch[cs])return null; const variant=amPhotoKit(a.t)?FACE21.photo.source:a.t,h=FACE21.h&&FACE21.h[sh+cs+'/'+variant]; return faceImg('am21'+sh+cs+variant,FACE21.base+sh+'/'+cs+'/'+variant+'.webp'+(h?'?v='+h:''),{f6:1,pitch:FACE21.pitch[cs],big:cs>128}); };
-    if(b){ add(ld(384),384,cc,6,0,372,576,0); add(ld(256),256,cc,4,0,248,464,0); } else add(ld(256),256,cc,38,18,180,128,0); /* 작은 자리 이마~턱, 큰 자리 머리~가슴 */ if(amPhotoKit(a.t)){const mark=amPhotoMark(a.t);for(const x of L)x.photo={key:a.t,id:c,mark};}return L; }
+    if(b){ add(ld(384),384,cc,6,0,372,576,0); add(ld(256),256,cc,4,0,248,464,0); } else add(ld(256),256,cc,38,18,180,128,0); /* 작은 자리 이마~턱, 큰 자리 머리~가슴 */ if(amPhotoKit(a.t)){const mark=amPhotoMark(a.t),rgb=a.r?capRgb(a.r):null;for(const x of L)x.photo={key:a.t,id:c,mark,...(rgb?{rgb}:{})};}return L; }
   if(s==='f7v'){ if(typeof FACE7==='undefined')return L; const hd=faceImg('v7b',FACE7.civ.s256,{big:1}), lo=faceImg('v7s',FACE7.civ.s128);
     if(b){ add(hd,256,c,36,0,184,464,0); add(lo,128,c,18,0,92,232,0); } else { add(hd,256,c,52,0,152,256,0); add(lo,128,c,26,0,76,128,0); } return L; }
   if(s==='f7c'){ if(typeof FACE7==='undefined')return L;
@@ -516,11 +550,11 @@ function f23P(a,b,add){ const tid=a.t, c=a.c, kit=expPhotoKit(tid), source=kit?T
   const hd=ld('v6c',256), lo=ld('v6c',128); if(b){ add(hd,256,c,14,14,228,464,0); add(lo,128,c,7,7,114,232,0); } else { add(hd,256,c,52,50,152,256,0); add(lo,128,c,26,25,76,128,0); } }
 /* 전용 시트를 하나도 못 받았을 때(못 받는 중이면 기다린다): 예전처럼 빌린 원년 구단 시트의 같은 칸(같은 사람) */
 function f23Fb(a,b,L){ const bt=typeof faceTeamOf==='function'?faceTeamOf(a.t):null; return bt!=null&&bt!==+a.t&&!f23Key(bt)?faceSheets(Object.assign({},a,{t:bt}),b):L; }
-const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c+(a.r?':'+a.r:''); /* a.r: club main color (cafe 12-12), so a color change never reuses a crop painted in the old color */
+const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c+(a.r?':'+a.r:'')+(a.l?':L'+a.l:''); /* a.l: uploaded club logo (cafe 12-13) */ /* a.r: club main color (cafe 12-12), so a color change never reuses a crop painted in the old color */
 /* 자른 얼굴 캐시: {u: 그림, im: 자른 시트}. 지금 받아진 가장 선명한 시트가 그대로면 다시 자르지 않는다(더 선명한 시트를 받는 중이어도). 더 선명한 시트가 오면 그 얼굴만 다시 자른다.
    예전에는 받는 중이면 캐시하지 않아 화면을 그릴 때마다 보이는 얼굴 전부를 캔버스로 다시 잘랐고(toDataURL), 큰 시트가 올 때마다 캐시를 통째로 비웠다(성능 11-18). 오래 안 쓴 것부터 F6_MAX개까지만 둔다 */
 const F6_MAX=2000; function f6Put(M,k,v){ if(M.has(k))M.delete(k); M.set(k,v); if(M.size>F6_MAX)M.delete(M.keys().next().value); }
-function faceCut(a,b){ if(!a)return null; b=!!b; const k=(b?'B':'S')+faceKeyOf(a); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=faceSheets(a,b); if(a.r)capTag(a,b,L); }catch(e){ return null; }
+function faceCut(a,b){ if(!a)return null; b=!!b; const k=(b?'B':'S')+faceKeyOf(a); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=faceSheets(a,b); if(a.r||a.l)capTag(a,b,L); }catch(e){ return null; }
   let wait=false; for(const x of L){ const im=x.im; if(x.photo&&(!x.photo.school||x.photo.mark)&&(!x.photo.mark||!x.photo.mark.ok)){if(x.photo.mark&&!x.photo.mark.bad){wait=true;continue;}if(!x.photo.school&&!x.photo.expansion)continue;}if(!im.ok){ if(!im.bad)wait=true; continue; }
     if(c&&c.im===im){ if(!wait)c.done=1; if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; }
     try{ const u=face6Cut(im,x.cs,x.cell,...x.cr,b,x.fc,x.photo); f6Put(F6C,k,{u,im,done:wait?0:1}); if(!b)f6Put(F6B,u,a); return u; }catch(e){ return null; } }
@@ -532,10 +566,10 @@ function face6Src(o){ /* An unsigned FA borrows its former club only for drawing
   if(o&&o.team==null&&!o.persona&&!o.foreign&&!o.prospect&&o.faFrom!=null&&G&&G.fa&&Array.isArray(G.fa.pool)&&G.fa.pool.includes(o.id)&&f6T(o.faFrom)!=null)o={...o,team:o.faFrom};
   if(o&&o.foreign&&o.id!=null&&(o.team==null||(G&&G.f17&&G.f17[o.id]!=null)||face17SignedDefault(o))){ const c=face17Idx(o); return c==null?null:faceCut(face17Address(o,c)); } /* Keep the candidate's identity after signing; photograph cloth follows the club. */
   const upick=!!(o&&G&&G.f6u&&G.f6u[o.id]&&o.team!=null); /* template picked by the user (72_cosmetic): skip the school/amateur identity paths */ if(!upick){const school=schoolPortraitAddress(o);if(school){const u=faceCut(school);if(u)return u;}}
-  if(!upick&&typeof FACE21!=='undefined'&&o&&o.id!=null&&!o.foreign&&!o.persona&&(amFaceOn(o)||G&&G.fam&&G.fam[o.id])){ const x=amIdx(o),vk=x&&amVar(o),a=vk?{s:'am',t:vk,c:x.c}:null;if(a&&amPhotoKit(vk))a.v=FACE21.photo.v+expPhotoVersion(o.team); if(a&&o.team!=null&&!expPhotoKit(o.team)){ const r=faceCapHex(o.team); if(r)a.r=r; }const u=a?faceCut(a):null; if(u)return u; }
+  if(!upick&&typeof FACE21!=='undefined'&&o&&o.id!=null&&!o.foreign&&!o.persona&&(amFaceOn(o)||G&&G.fam&&G.fam[o.id])){ const x=amIdx(o),vk=x&&amVar(o),a=vk?{s:'am',t:vk,c:x.c}:null;if(a&&amPhotoKit(vk))a.v=FACE21.photo.v+expPhotoVersion(o.team); if(a&&o.team!=null&&!expPhotoKit(o.team)){ const r=faceCapHex(o.team); if(r)a.r=r; } if(a&&o.team!=null){ const l=clubLogoTag(o.team); if(l)a.l=l; }const u=a?faceCut(a):null; if(u)return u; }
   const i=face6Idx(o); if(i==null)return null; return face6At(o.team,i); }
 /* 구단 tid 유니폼의 FACE6 칸 i(선수 사진, 은퇴 후 지도자 사진도 같은 길). 원정 경기 중계 중에는 원정 유니폼(v6c 100명만) */
-function face6At(tid,i){ let aw=false; if(i<100)try{ const c=UI.cast, g=c&&G.games[c.g]; aw=!!(g&&g.away===tid&&g.home!==tid&&!expPhotoKit(tid)&&FACE6.away&&FACE6.away[String(f6T(tid)??tid)]); }catch(e){} const st=f6T(tid)??tid; /* 신생 구단은 전용 시트(v23, 원정 유니폼 없음), 없으면 빌린 시트 */ const a={s:'p',t:st,c:i}, version=aw?'a':expPhotoVersion(tid); if(version)a.v=version; const r=expPhotoKit(tid)?null:faceCapHex(tid); if(r)a.r=r; return faceCut(a); }
+function face6At(tid,i){ let aw=false; if(i<100)try{ const c=UI.cast, g=c&&G.games[c.g]; aw=!!(g&&g.away===tid&&g.home!==tid&&!expPhotoKit(tid)&&FACE6.away&&FACE6.away[String(f6T(tid)??tid)]); }catch(e){} const st=f6T(tid)??tid; /* 신생 구단은 전용 시트(v23, 원정 유니폼 없음), 없으면 빌린 시트 */ const a={s:'p',t:st,c:i}, version=aw?'a':expPhotoVersion(tid); if(version)a.v=version; const r=expPhotoKit(tid)?null:faceCapHex(tid); if(r)a.r=r; const l=clubLogoTag(tid); if(l)a.l=l; return faceCut(a); }
 /* ===== cafe 12-12: club main color -> cap color on every club photo =====
  Only the v27 portraits and foreign photos repainted the cap from the club's main color (logo.c1); the club uniform sheets (v6c, v13, v18, v23,
  cells 0-359) have the cap baked in, so a color change recolored some players' caps and not others. The address now carries the club color (a.r)
@@ -549,37 +583,129 @@ const CAP_REF_T=7;
 function faceCapHex(tid){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null, c=t&&t.logo&&t.logo.c1; return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null; }
 const capRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function capSrcRgb(t){ const T=typeof FACE21!=='undefined'&&FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, k=T[String(t)]||(typeof FACE23!=='undefined'&&FACE23.teams[String(t)]); return k&&FOREIGN_CAP_PHOTO[k]||null; }
-function capTag(a,b,L){ if(a.s!=='p'||!a.r||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
-  const rgb=capRgb(a.r), src=capSrcRgb(a.t); let R=null;
+function capTag(a,b,L){ if(a.s!=='p'||!(a.r||a.l)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
+  const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t), logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):null; let R=null;
   if(a.c<160&&+a.t!==CAP_REF_T){ try{ R=faceSheets({s:'p',t:CAP_REF_T,c:a.c,...(a.v?{v:a.v}:{})},b); }catch(e){ R=null; } }
+  /* mark gates the crop: the reference sheet must be there, and the uploaded logo decoded (a logo that fails to decode is skipped) */
+  const gate=ref=>({get ok(){ return (!ref||ref.ok)&&(!logo||logo.ok||logo.bad); }, get bad(){ return !!(ref&&ref.bad); }});
   for(const x of L){ if(x.photo)continue; const ref=a.c<160?(+a.t===CAP_REF_T?{im:x.im,cs:x.cs,cell:x.cell}:(R||[]).find(y=>y.cs===x.cs&&y.cell===x.cell&&y.im&&!y.im.bad)):null;
-    if(ref){ x.photo={recap:1,rgb,ref:ref.im,rcs:ref.cs,rcell:ref.cell,mark:ref.im===x.im?{ok:1}:ref.im}; continue; }
-    if(src)x.photo={recap:1,rgb,src,mark:{ok:1}}; } }
+    if(ref){ x.photo={recap:1,rgb,logo,ref:ref.im,rcs:ref.cs,rcell:ref.cell,mark:gate(ref.im===x.im?null:ref.im)}; continue; }
+    if(src)x.photo={recap:1,rgb,logo,src,mark:gate(null)}; } }
 const capCellXY=(im,cs,i)=>{ const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0; return [(i%10)*(P||cs)+O,Math.floor(i/10)*(P||cs)+O]; }
 function capCell(im,cs,i){ const c=document.createElement('canvas'); c.width=c.height=cs; const g=c.getContext('2d'); const [x,y]=capCellXY(im,cs,i); g.drawImage(im,x,y,cs,cs,0,0,cs,cs); return {c,g,d:g.getImageData(0,0,cs,cs)}; }
 /* reference mask: blue cap pixels of the reference club, logo hole filled per row, top 50% of the cell */
 function capRefMask(D,n){ const m=new Float32Array(n*n), H=Math.floor(n*.5); for(let y=0;y<H;y++){ let lo=-1,hi=-1; for(let x=0;x<n;x++){ const i=(y*n+x)*4, v=Math.min(1,Math.max(0,(D[i+2]-Math.max(D[i],D[i+1])-15)/30)); m[y*n+x]=v; if(v>.5){ if(lo<0)lo=x; hi=x; } } if(hi-lo>2)for(let x=lo;x<=hi;x++)m[y*n+x]=1; } return m; }
-/* self mask: flood fill from the crown over pixels near the photographed cap color, cut below the brim */
-function capSelfMask(D,n,C){ const H=Math.floor(n*.55), lum=(r,g,b)=>.2126*r+.7152*g+.0722*b, Lc=lum(C[0],C[1],C[2]), cs0=Math.max(1,C[0]+C[1]+C[2]), cc=C.map(v=>v/cs0), sat=(Math.max(...C)-Math.min(...C))/Math.max(1,Math.max(...C));
-  const ok=new Uint8Array(n*n); for(let y=0;y<H;y++)for(let x=0;x<n;x++){ const i=(y*n+x)*4, r=D[i],g=D[i+1],b=D[i+2], L=lum(r,g,b), s=Math.max(1,r+g+b), cd=Math.abs(r/s-cc[0])+Math.abs(g/s-cc[1])+Math.abs(b/s-cc[2]);
-    let k=L>=Lc*.3-6&&L<=Lc*2.1+40; if(k)k=sat>.35?cd<.22:cd<.10+.25*(1-sat)&&L<=Lc*1.7+28; ok[y*n+x]=k?1:0; }
+/* self mask: flood fill from the crown over pixels near the photographed cap color, cut below the brim.
+ cafe 12-13: a navy cap's chroma is close to a grey backdrop, so the fill ran into the background on some v18 photos (busan B sheet) and the
+ per-row fill then covered the whole face. A fill that reaches the cell's side edges is retried with the row's backdrop rejected; if it still
+ reaches them, or covers an implausible share of the cell, the cell is left as photographed (null). */
+function capSelfMask(D,n,C){ return capSelfFill(D,n,C,0)||capSelfFill(D,n,C,1); }
+function capSelfFill(D,n,C,bgCut){ const H=Math.floor(n*.55), lum=(r,g,b)=>.2126*r+.7152*g+.0722*b, Lc=lum(C[0],C[1],C[2]), cs0=Math.max(1,C[0]+C[1]+C[2]), cc=C.map(v=>v/cs0), sat=(Math.max(...C)-Math.min(...C))/Math.max(1,Math.max(...C));
+  const ok=new Uint8Array(n*n); for(let y=0;y<H;y++){ const l=y*n*4, rr=(y*n+n-1)*4; for(let x=0;x<n;x++){ const i=(y*n+x)*4, r=D[i],g=D[i+1],b=D[i+2], L=lum(r,g,b), s=Math.max(1,r+g+b), cd=Math.abs(r/s-cc[0])+Math.abs(g/s-cc[1])+Math.abs(b/s-cc[2]);
+    let k=L>=Lc*.3-6&&L<=Lc*2.1+40; if(k)k=sat>.35?cd<.22:cd<.10+.25*(1-sat)&&L<=Lc*1.7+28;
+    if(k&&bgCut){ const f=x/Math.max(1,n-1); let dl=0; for(let c=0;c<3;c++)dl=Math.max(dl,Math.abs(D[i+c]-(D[l+c]+(D[rr+c]-D[l+c])*f))); k=dl>=22; }
+    ok[y*n+x]=k?1:0; } }
   const seen=new Uint8Array(n*n), q=[]; for(let y=Math.floor(n*.12);y<Math.floor(n*.32);y++)for(let x=Math.floor(n*.3);x<Math.floor(n*.7);x++){ const j=y*n+x; if(ok[j]){ seen[j]=1; q.push(j); } }
   for(let h=0;h<q.length;h++){ const j=q[h], y=(j/n)|0, x=j-y*n; for(const [dy,dx] of [[1,0],[-1,0],[0,1],[0,-1]]){ const a=y+dy, b=x+dx; if(a<0||a>=H||b<0||b>=n)continue; const t=a*n+b; if(!seen[t]&&ok[t]){ seen[t]=1; q.push(t); } } }
+  const e=Math.max(1,Math.round(n*.03)); let side=0; for(let y=0;y<H;y++)for(let x=0;x<e;x++)side+=seen[y*n+x]+seen[y*n+n-1-x]; if(side>n*.04)return null; /* ran into the backdrop */
   const cnt=new Array(H).fill(0); for(let y=0;y<H;y++)for(let x=0;x<n;x++)cnt[y]+=seen[y*n+x]; const mx=Math.max(1,...cnt); let cut=0; for(let y=0;y<H;y++)if(cnt[y]>=.45*mx)cut=y+1;
-  const m=new Float32Array(n*n); for(let y=0;y<cut;y++){ let lo=-1,hi=-1; for(let x=0;x<n;x++)if(seen[y*n+x]){ if(lo<0)lo=x; hi=x; } if(hi-lo>2)for(let x=lo;x<=hi;x++)m[y*n+x]=1; }
+  const m=new Float32Array(n*n); let area=0; for(let y=0;y<cut;y++){ let lo=-1,hi=-1; for(let x=0;x<n;x++)if(seen[y*n+x]){ if(lo<0)lo=x; hi=x; } if(hi-lo>2)for(let x=lo;x<=hi;x++){ m[y*n+x]=1; area++; } }
+  if(!area||area>n*n*.3||mx>n*.85)return null;
   if(sat>.35)for(let y=cut;y<Math.min(H,cut+Math.floor(n*.07));y++)for(let x=0;x<n;x++)if(ok[y*n+x]&&y>0&&m[(y-1)*n+x]>0)m[y*n+x]=1; /* brim lip */
   return m; }
 /* repaint: luminance transfer to the new color over the mask; pixels far from the cap's own color (crest, skin) keep theirs */
 function capPaint(D,n,m,rgb,ct){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2], Ls=[], ch=[[],[],[]];
   for(let j=0;j<n*n;j++)if(m[j]>.9){ const i=j*4; Ls.push(lum(i)); ch[0].push(D[i]); ch[1].push(D[i+1]); ch[2].push(D[i+2]); } if(!Ls.length)return; const med=a=>a.sort((x,y)=>x-y)[a.length>>1]; /* medians: the crest inside the filled mask must not pull the cap color */
-  const base=Math.max(12,med(Ls)), sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms);
-  for(let j=0;j<n*n;j++){ if(!(m[j]>0))continue; const i=j*4, L=lum(i), s=Math.max(1,D[i]+D[i+1]+D[i+2]), d=Math.abs(D[i]/s-mc[0])+Math.abs(D[i+1]/s-mc[1])+Math.abs(D[i+2]/s-mc[2]);
+  const base=Math.max(12,med(Ls)), sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms), tone=(r,g,b)=>r>g*1.045+4&&r>b*1.06+4, skin=!tone(sr[0],sr[1],sr[2]); /* a non-red cap never repaints skin-toned pixels (cafe 12-13; amPhotoSkin test, inline for the rule-test slice) */
+  for(let j=0;j<n*n;j++){ if(!(m[j]>0))continue; const i=j*4; if(skin&&tone(D[i],D[i+1],D[i+2]))continue; const L=lum(i), s=Math.max(1,D[i]+D[i+1]+D[i+2]), d=Math.abs(D[i]/s-mc[0])+Math.abs(D[i+1]/s-mc[1])+Math.abs(D[i+2]/s-mc[2]);
     const w=m[j]*Math.min(1,Math.max(0,(ct-d)/.1))*Math.min(1,Math.max(0,(base*2.2+50-L)/30)); if(!(w>0))continue; const sh=L/base, hl=Math.min(.42,Math.max(0,(sh-1)*.36));
     for(let c=0;c<3;c++){ const dy=Math.min(255,Math.max(0,rgb[c]*Math.min(1,sh)+(255-rgb[c])*hl)); D[i+c]=D[i+c]*(1-w)+dy*w; } } }
+/* A long, high-contrast line at the brim can outscore the photographed crest.
+   Validate each candidate before ranking, including the final square used for
+   transparent uploads. A rejected brim must not rule out a smaller real crest. */
+function capCrestSize(w,h){return Math.min(Math.max(w,h)*1.1,Math.min(w,h)*1.4);}
+function capCrownFits(m,n,box,top,height){
+  const [x,y,w,h]=box, cx=x+w/2, cy=y+h/2, size=capCrestSize(w,h);
+  const center=(cy-top)/height;
+  if(center<.16||center>.57||w>h*1.85||h>w*1.55)return false;
+  const left=Math.floor(cx-Math.max(w,size)/2), right=Math.ceil(cx+Math.max(w,size)/2)-1;
+  const bottom=Math.ceil(cy+Math.max(h,size)/2)-1;
+  if(left<0||right>=n||bottom>=top+height*.83)return false;
+  // The sides of the crown and the space immediately below the replacement
+  // must be fabric. Mask holes at the curved top are clipped during painting.
+  for(const row of [Math.floor(cy),bottom]){
+    if(m[row*n+left]<.9||m[row*n+right]<.9||m[row*n+Math.floor(cx)]<.9)return false;
+  }
+  return true;
+}
+function capGuide(im,cell){
+  if(!im.capKit)return null;
+  const {key,kit}=im.capKit;
+  if(kit==='expansion_a')return EXP_PORTRAIT_PATCHES[key]?.[cell]?.[0];
+  if(kit==='expansion_b')return EXP_PORTRAIT_CAPS_B[key]?.[cell];
+  return null;
+}
+function capCrestBox(D,n,m,ct,guide){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2], ch=[[],[],[]]; let x0=n,x1=-1,y0=n,y1=-1;
+  for(let j=0;j<n*n;j++)if(m[j]>.9){ const i=j*4,x=j%n,y=(j/n)|0; ch[0].push(D[i]); ch[1].push(D[i+1]); ch[2].push(D[i+2]); if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(ch[0].length<n*n*.02)return null;
+  // These tiny marks are too small for general contrast detection. The
+  // checked-in rectangles come from the two original garment deliveries.
+  if(guide)return capCrownFits(m,n,guide,y0,y1-y0+1)?guide:null;
+  const med=a=>a.sort((p,q)=>p-q)[a.length>>1], sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms), Lb=Math.max(12,lum2(sr));
+  function lum2(c){ return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
+  const off=new Uint8Array(n*n), cw=x1-x0+1, chh=y1-y0+1, lx=x0+cw*.22, hx=x1-cw*.22, hy=y0+chh*.8;
+  for(let j=0;j<n*n;j++){ if(!(m[j]>.9))continue; const x=j%n,y=(j/n)|0; if(x<lx||x>hx||y>hy)continue; const i=j*4, s=Math.max(1,D[i]+D[i+1]+D[i+2]), d=Math.abs(D[i]/s-mc[0])+Math.abs(D[i+1]/s-mc[1])+Math.abs(D[i+2]/s-mc[2]);
+    if(d>=ct+.12||Math.abs(lum(i)-Lb)>55)off[j]=1; } /* clear contrast only: cap shading and highlights stay cap */
+  // Thin light embroidery can be split into a letter, dots and fine lines.
+  // Look for them together in the upper crown before ranking connected shapes.
+  let ax=n,bx=-1,ay=n,by=-1,count=0;
+  const light=Math.max(142,Lb+65);
+  for(let y=y0;y<=y0+chh*.6;y++)for(let x=Math.ceil(lx);x<=hx;x++){
+    const j=y*n+x;
+    if(!off[j]||lum(j*4)<light)continue;
+    ax=Math.min(ax,x);bx=Math.max(bx,x);ay=Math.min(ay,y);by=Math.max(by,y);count++;
+  }
+  if(count>=n*n*.00155&&bx-ax>=n*.05&&by-ay>=n*.04&&bx-ax<n*.165&&by-ay<n*.158){
+    const pad=Math.max(1,Math.round(n/92)),y=Math.max(0,ay-pad);
+    const box=[ax-pad,y,bx-ax+1+2*pad,by-y+1+pad];
+    if(capCrownFits(m,n,box,y0,chh))return box;
+  }
+  const rr=Math.max(1,Math.round(n/96)), lab=new Uint8Array(n*n); let best=null; /* thin crest strokes (bolt, letters) join within rr pixels */
+  for(let j=0;j<n*n;j++){ if(!off[j]||lab[j])continue; const q=[j]; lab[j]=1; let bx0=n,bx1=-1,by0=n,by1=-1;
+    for(let h=0;h<q.length;h++){ const k=q[h],x=k%n,y=(k/n)|0; if(x<bx0)bx0=x; if(x>bx1)bx1=x; if(y<by0)by0=y; if(y>by1)by1=y;
+      for(let dy=-rr-1;dy<=rr+1;dy++)for(let dx=-rr-1;dx<=rr+1;dx++){ const a=y+dy,b=x+dx; if(a<0||a>=n||b<0||b>=n)continue; const t=a*n+b; if(off[t]&&!lab[t]){ lab[t]=1; q.push(t); } } }
+    const bw=bx1-bx0+1, bh=by1-by0+1; if(q.length<n*n*.0025||bw>cw*.6||bh>chh*.75||bw<n*.04||bh<n*.04||by1>=y1-1)continue; /* skin under the brim or a sliver is not the crest */
+    const x=Math.max(0,bx0-1), y=Math.max(0,by0-1);
+    const box=[x,y,Math.min(n,bx1+2)-x,Math.min(n,by1+2)-y];
+    if((!best||q.length>best.n)&&capCrownFits(m,n,box,y0,chh))best={n:q.length,b:box};
+  }
+  return best?best.b:null;
+}
+function capDrawCrest(g,logo,m,n,box){
+  const [x,y,w,h]=box, size=capCrestSize(w,h), left=x+(w-size)/2, top=y+(h-size)/2;
+  const lo=Math.max(0,Math.floor(left)), hi=Math.min(n,Math.ceil(left+size));
+  // Clip the upload to the very same mask used to remove the old mark. This
+  // also protects the background with opaque square or extreme-aspect logos.
+  g.save();g.beginPath();
+  for(let row=Math.max(0,Math.floor(top));row<Math.min(n,Math.ceil(top+size));row++){
+    let start=-1;
+    for(let col=lo;col<=hi;col++){
+      if(col<hi&&m[row*n+col]>.9){if(start<0)start=col;}
+      else if(start>=0){g.rect(start,row,col-start,1);start=-1;}
+    }
+  }
+  g.clip();drawContain(g,logo,left,top,size,size);g.restore();
+  g.canvas.crestTop=Math.max(0,Math.floor(top-n/128));
+}
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
   if(photo.ref){ const r=photo.ref===im&&photo.rcell===cell?d:capCell(photo.ref,photo.rcs,photo.rcell).d; m=capRefMask(r.data||r,cs); }
   else if(photo.src){ m=capSelfMask(d.data,cs,photo.src); ct=.35; }
-  if(!m)return null; capPaint(d.data,cs,m,photo.rgb,ct); g.putImageData(d,0,0); return c; }
+  if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct,capGuide(im,cell)):null;
+  if(photo.rgb)capPaint(d.data,cs,m,photo.rgb,ct); else if(!box)return null;
+  if(box)expPortraitHeal(d.data,cs,box,m); /* cover the club's own crest with the cap cloth around it */
+  g.putImageData(d,0,0);
+  if(box)capDrawCrest(g,logo,m,cs,box);
+  return c; }
 function face8Src(c){ return faceCut({s:'f8',c}); }
 /* 비서 v19 작은 자리. undefined = 시트를 못 받음(v8 비서 사진으로 돌아감) */
 function face19Src(c){ if(typeof FACE19==='undefined')return undefined; const u=faceCut({s:'f19',c}); return u==null?undefined:u; }

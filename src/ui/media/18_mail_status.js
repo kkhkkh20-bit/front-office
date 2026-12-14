@@ -65,13 +65,22 @@ function mailActionStatus(m,a){
   }
   if(a.a==='retNo'){const r=String(a.v)[0]==='p'?(G.legends||[]).find(r=>'p'+r.pid===String(a.v)):(G.legends||[])[+a.v];return !r||r.retNo||!r.canRetNo||(r.tid!=null&&r.tid!==G.user)?mailEnd('이미 영구결번을 지정했거나 지정 대상이 아닙니다.'):null;}
   if(a.a==='cwOpen'){const S=G.cwS,id=c.cw??a.v,same=!!S&&(id!=null?String(S.id)===String(id):S.day===d);if(same&&S.done)return mailEnd('구단주와 함께 본 경기 이야기를 마쳤습니다.'); /* 마친 건의를 '기한 종료'로 표시하던 문제(플레이테스트 4 #23) */return !same||G.day>S.until?mailEnd('이 경기 관전 뒤 건의 기간은 끝났습니다.',true):null;}
-  if(a.a==='expGmCancel')return expGmCanCancel()?null:mailEnd(G.exp&&!G.exp.userGm&&G.exp.gmBack!=null?'창단 단장 수락을 취소했습니다.':'11월 20일 부임 뒤에는 되돌릴 수 없습니다.');
+  if(a.a==='expGmCancel')return expGmCanCancel()?null:mailEnd(G.exp&&!G.exp.userGm&&G.exp.gmBack!=null?'창단 단장 수락을 취소했습니다.':'부임한 뒤에는 되돌릴 수 없습니다.');
   if(a.a==='stRenew'){const f=staffRenewFind(a.v);if(!f)return mailEnd('이미 떠났거나 바뀐 사람입니다.',true);if(f.s.yrs>1)return mailEnd('이미 재계약했습니다.');const w=staffRenewWhy(a.v);return w?mailEnd(w,true):null;}
   if(a.a==='stRenewAll'){const K=String(a.v||'').split(',');if(K.every(k=>{const f=staffRenewFind(k);return f&&f.s.yrs>1;}))return mailEnd('모두 재계약했습니다.');return K.some(k=>!staffRenewWhy(k))?null:mailEnd('지금 재계약할 수 있는 사람이 없습니다.',true);}
   if(a.a==='fdBegin')return !G.fdWait?mailEnd('이미 창단 드래프트를 시작했습니다.'):null;
   return null;
 }
+/* 12-12 long save: inbox renders call mailStatus several times per mail (auto-read, row, open body, each button). Memo only inside one render pass (same UI._rN and G); outside a render it always recomputes. */
+let _msMemo={g:null,r:null,m:null};
 function mailStatus(m){
+  const r=typeof UI!=='undefined'&&UI._rendering?UI._rN:null;
+  if(r==null||!m||typeof m!=='object')return mailStatus0(m);
+  if(_msMemo.g!==G||_msMemo.r!==r)_msMemo={g:G,r,m:new WeakMap()};
+  const M=_msMemo.m;if(M.has(m))return M.get(m);
+  const v=mailStatus0(m);M.set(m,v);return v;
+}
+function mailStatus0(m){
   const H=(m.acts||[]).filter(mailHoldAction);
   if(m.closed&&m.closed.text!==MAIL_CLUB_TXT&&!(H.length&&m.closed.text===MAIL_CONTRACT_ENDED))return m.closed; /* 이전 저장에 잘못 캐시된 미계약 완료 상태도 실제 대상과 다시 대조한다. */
   if(m.done)return mailEnd('이미 처리한 소식입니다.');
@@ -92,7 +101,7 @@ function mailStatus(m){
   if(/감독이 정한 선수단 배치/.test(s)&&(G.tutFlags?.roster||(G.cal&&G.day>G.cal.open+7)))return end('이미 선수단 배치를 확인했거나 안내 기간이 지났습니다.');
   if(/개막 준비가 끝났습니다/.test(s)&&(old||G.day>=G.cal.camp))return end('스프링캠프가 이미 시작됐습니다.');
   if(/창단 드래프트(가 끝|: 모든)/.test(s)&&G.fd?.done)return end('이미 창단 드래프트를 마쳤습니다.');
-  if(/외국인 선수를 구성/.test(s)){const F=foreignOf(G.user);if(F.filter(p=>p.foreign==='용병').length>=3&&F.some(p=>p.foreign==='아시아'))return end('이미 외국인 3명과 아시아쿼터 1명을 영입했습니다.');if(old||G.day>=G.cal.open)return end('개막 전 외국인 구성 안내 기간이 지났습니다.',true);}
+  if(/외국인 선수를 구성/.test(s)){const F=foreignOf(G.user);if(F.filter(p=>p.foreign==='용병').length>=fMaxYB(G.user)&&F.some(p=>p.foreign==='아시아'))return end(`이미 외국인 ${fMaxYB(G.user)}명과 아시아쿼터 1명을 영입했습니다.`);if(old||G.day>=G.cal.open)return end('개막 전 외국인 구성 안내 기간이 지났습니다.',true);}
   if(/연봉 협상이 시작|연봉 미계약|연봉 계약 마감|연봉조정 신청/.test(s)){const C=G.contract,y=c.contract??(dobj(d).m<=2?dobj(d).y-1:dobj(d).y);return !C||C.done||C.y!==y?end(MAIL_CONTRACT_ENDED):null;}
   if(/신인 드래프트가 열립니다/.test(s))return !G.draft||G.draft.done||G.draft.y!==dobj(d).y?end('이 신인 드래프트는 끝났습니다.'):null;
   if(/스프링캠프가 시작/.test(s))return old||!G.camp||G.camp.done?end('이 스프링캠프는 끝났습니다.',true):G.camp.seen?end('이미 스프링캠프 훈련 방향을 확인했습니다.'):null;
@@ -106,5 +115,9 @@ function mailStatus(m){
   const tasks=A.filter(a=>MAIL_TASK_ACTS.has(a.a)||a.done);if(tasks.length){const S=tasks.map(a=>mailActionStatus(m,a));if(S.every(Boolean))return S[0];}
   return null;
 }
-function mailButtonStatus(m,a){if(a.done)return mailActionStatus(m,a);const st=mailActionStatus(m,a);if(st)return st;return /^(player|fbOpen|cerOpen|wkOpen|leagueEvents|asgHub|asgWatch|fdEvalGo)$/.test(a.a)||/^mgr\|use:/.test(a.v)?null:mailStatus(m);} /* 선수 기용 건의는 양해를 구한 뒤에도 할 수 있다(11-09w) */
-function mailActionHTML(m,a,i){const st=mailButtonStatus(m,a);return `<span class="ibm-act${st?' ended':''}"><button class="btn${st?' ibm-act-done':i===0?' primary':''}" ${st?`disabled aria-disabled="true" title="${esc(st.text)}"`:`data-a="mailAct" data-v="${m.id}:${i}"`}>${esc(a.l)}</button>${st?`<span class="ibm-act-state">${esc(st.label)}</span>`:''}</span>`;}
+function mailButtonStatus(m,a,thread){
+  if(a.done)return mailActionStatus(m,a);
+  if(a.a==='fbOpen'&&m.fth&&(a.v!==m.fth||!(thread===undefined?fanMailThread(m):thread)))
+    return {text:'이 글은 더 이상 팬 게시판에 없습니다. 당시 내용은 소식함에서 확인하세요.',label:'원문 없음'};
+  if(typeof proLocked==='function'&&proLocked()&&PRO_GM_ACTS.includes(a.a))return {text:PRO_LOCK_MSG,label:'프로 구단 권한 없음'}; /* cafe 12-13: decisions for the old club end with the job */const st=mailActionStatus(m,a);if(st)return st;return /^(player|fbOpen|cerOpen|wkOpen|leagueEvents|asgHub|asgWatch|fdEvalGo)$/.test(a.a)||/^mgr\|use:/.test(a.v)?null:mailStatus(m);} /* 선수 기용 건의는 양해를 구한 뒤에도 할 수 있다(11-09w) */
+function mailActionHTML(m,a,i,plain=false,thread){const st=mailButtonStatus(m,a,thread);return `<span class="ibm-act${st?' ended':''}"><button class="btn${st?' ibm-act-done':plain?' small':i===0?' primary':''}" ${st?`disabled aria-disabled="true" title="${esc(st.text)}"`:`data-a="mailAct" data-v="${m.id}:${i}"`}>${esc(a.l)}</button>${st?`<span class="ibm-act-state">${esc(st.label)}</span>`:''}</span>`;}

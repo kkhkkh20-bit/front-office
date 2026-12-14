@@ -1,10 +1,10 @@
 /* ===== Players' association (선수협, owner 12-02): president, secretary-general, club player reps =====
- Fictional body modelled on the real Korean pro players' association: a president elected by the club player reps
+ Fictional body modelled on the real Korean pro players' association: a president elected by active players
  (이사회, one veteran per club), a non-player secretary-general who runs the office, a welfare fund, agent
  certification, statements on discipline and on clubs that treat players harshly, and yearly talks with the league.
  Rules (same for the user club and AI clubs):
  - Reps: one domestic veteran per club, re-chosen every Feb 1 and when the rep leaves (hash among the top 3 by stature).
- - President: elected by the reps every 2 years (Dec 1, candidates Nov 20). Rep vote = stature + club ties + hash noise;
+ - President: elected by active domestic players every 2 years (Dec 1, candidates Nov 20). Vote = stature + club ties + hash noise;
    no majority with 3 candidates -> run-off. Term to Dec of year+2. Rare activity-fee scandal (KPA_SCAN per year) or
    retirement -> resignation, an acting rep, by-election 14 days later for the rest of the term.
  - Talks with the league (Dec 20): up to 3 agenda items. Bounded outcomes through existing rule fields only:
@@ -16,7 +16,7 @@
    release waves (30-day releases >= max(8, 2x league median) with 3+ veterans). Harsh statements lower that club's
    relation and its domestic players' morale by 1 (2 when relation < 35), capped at -3 per club per season;
    the Nov 30 model-club mention gives +1 (cap +2). Relation drifts a quarter back to 50 every Feb 1.
- Main RNG: never used. Decisions use uniform hashes (kpaU); name generation runs inside withRng(rngHash(...)).
+ Main RNG: never used. Existing league decisions use uniform hashes; member ballots and name generation use isolated streams.
  New game: nothing runs during buildWorld; G.kpa is created on the first played day. */
 const KPA={name:'프로야구선수협회',s:'선수협',head:'회장'};
 const KPA_MIN_STEP=3, KPA_MIN_MAX=6, KPA_CAP_BIAS=.006, KPA_SCAN=.04, KPA_NEG_CAP=-3, KPA_POS_CAP=2;
@@ -37,7 +37,11 @@ function kpaMigrate(){ const S=typeof G!=='undefined'&&G&&G.kpa; if(!S||typeof S
   for(const k of ['log','deals','els'])if(!Array.isArray(S[k]))S[k]=[];
   if(S.log.length>40)S.log.length=40; if(S.deals.length>30)S.deals.length=30; if(S.els.length>10)S.els.length=10;
   if(!S.fund||typeof S.fund!=='object')S.fund={bal:3000,hist:[]}; if(!Array.isArray(S.fund.hist))S.fund.hist=[];
-  if(!Array.isArray(S.agenda))S.agenda=[]; S.v=1; }
+  if(!Array.isArray(S.agenda))S.agenda=[];
+  for(const k of ['meet','concern'])if(S[k]!=null&&(typeof S[k]!=='object'||Array.isArray(S[k])))S[k]={};
+  if(S.presHist!=null&&!Array.isArray(S.presHist))S.presHist=[];
+  if(S.award!=null&&!Array.isArray(S.award.winners))delete S.award;
+  S.v=1; }
 /* --- people --- */
 function kpaCareer(p){ let g=0, war=0; const tids=new Set(); for(const h of p.hist||[]){ if(h.src==='import'||h.y2||h.lvl!=='1군')continue; g+=h.g||0; if(h.t!=null)tids.add(h.t); try{ war+=warOf(h,p)||0; }catch(e){} } return {g,war,tids}; }
 function kpaStature(p){ if(!p)return 0; const c=kpaCareer(p); return Math.round((ovr(p)*.6+Math.min(p.svc||0,16)*1.5+clamp(c.war,0,60)*.35+Math.min(c.g,1800)/120)*10)/10; }
@@ -54,47 +58,76 @@ function kpaPresP(){ const S=G.kpa, P=S&&S.pres; return P&&P.pid!=null?G.players
 function kpaInit(){ if(kpaOn()){ kpaMigrate(); return G.kpa; }
   const S=G.kpa={v:1,reps:{},rel:{},mood:{},minAdd:{},fails:{},sp:{},cd:{},seen:{},log:[],deals:[],els:[],agenda:[],fund:{bal:3000,hist:[]},el:null,pres:null,sg:null,faCut:null,capPush:null,y0:G.year,d0:G.day};
   kpaRepsCheck(S,true); kpaMkSG(S,'init');
-  const C=kpaCands(null); const w=C.slice().sort((a,b)=>b.s-a.s)[0];
+  const C=kpaCands(null,false); const w=C.slice().sort((a,b)=>b.s-a.s)[0];
   if(w){ const ey=G.day>KD(11,20)?G.year+1:G.year+(G.year%2); S.pres={pid:w.pid,name:w.name,tid:w.tid,st:kpaStOf(w.pid),since:G.year,until:Math.max(ey,G.year),terms:1}; }
   for(const p of Object.values(G.players))if(p&&p.team!=null&&p.susp>G.day)S.sp[p.id]=p.susp; /* baseline: no statements on old cases */
   kpaAgendaSet(S); return S; }
 function kpaRel(tid){ const S=G.kpa; const v=S&&S.rel&&S.rel[tid]; return Number.isFinite(v)?v:50; }
 function kpaRelAdd(tid,d){ const S=kpaInit(); S.rel[tid]=clamp(Math.round(kpaRel(tid)+d),0,100); }
 const kpaRelWord=v=>v>=65?'우호적':v>=45?'무난함':v>=30?'긴장':'대립';
-function kpaLog(k,t,tid){ const S=kpaInit(); S.log.unshift({d:G.day,y:G.year,k,t,tid:tid??null}); if(S.log.length>40)S.log.length=40; }
+function kpaLog(k,t,tid){
+  const S=kpaInit(), entry={d:G.day,y:G.year,k,t,tid:tid??null};
+  S.log.unshift(entry); if(S.log.length>40)S.log.length=40;
+  if(tid!=null&&['salary','workload','wave','imp'].includes(k))(S.concern??={})[tid]=entry;
+}
 /* morale: bounded per club per season */
-function kpaMood(tid,d){ if(!d||!team(tid))return 0; const S=kpaInit(); const M=S.mood[tid]&&S.mood[tid].y===G.year?S.mood[tid]:(S.mood[tid]={y:G.year,p:0,n:0});
+function kpaMood(tid,d,reason='선수협 성명'){ if(!d||!team(tid))return 0; const S=kpaInit(); const M=S.mood[tid]&&S.mood[tid].y===G.year?S.mood[tid]:(S.mood[tid]={y:G.year,p:0,n:0});
   const x=d>0?Math.min(d,KPA_POS_CAP-M.p):-Math.min(-d,M.n-KPA_NEG_CAP); if(!x)return 0; if(x>0)M.p+=x; else M.n+=x;
-  for(const p of domestic(tid)){ const m0=p.mor??60; p.mor=clamp(m0+x,0,100); try{ morLog(p,'ev',p.mor-m0,'선수협 성명'); }catch(e){} } return x; }
+  for(const p of domestic(tid)){ const m0=p.mor??60; p.mor=clamp(m0+x,0,100); try{ morLog(p,'ev',p.mor-m0,reason); }catch(e){} } return x; }
 /* --- elections --- */
-function kpaCands(excl){ const L=[]; for(const t of G.teams)for(const p of domestic(t.id)){ if(!kpaActive(p)||p.age<30||(p.svc||0)<8||p.id===excl)continue; L.push({pid:p.id,name:p.name,tid:t.id,age:p.age,s:kpaStature(p)}); }
+function kpaElectionScore(p){
+  const leadership=(p.pers?.pro??10)*.65+(p.pers?.loy??10)*.25+(p.lead?.cha??10)*.3;
+  return kpaStature(p)+Math.min(30,p.pop??starPower(p))*.20+leadership+(team(p.team)?.cap===p.id?3:0);
+}
+function kpaCands(excl,member=true){ const L=[]; for(const t of G.teams)for(const p of domestic(t.id)){ if(!kpaActive(p)||p.age<30||(p.svc||0)<8||p.id===excl)continue; L.push({pid:p.id,name:p.name,tid:t.id,age:p.age,s:member?kpaElectionScore(p):kpaStature(p)}); }
   return L.sort((a,b)=>b.s-a.s||a.pid-b.pid).slice(0,8); }
 function kpaElCall(by){ const S=kpaInit(); if(S.el)return S.el; const P=S.pres, inc=by==='reg'&&P&&(P.terms||1)<2&&kpaActive(kpaPresP())?P.pid:null;
   const pool=kpaCands(by==='scandal'&&P&&P.prev?P.prev.pid:null); /* the resigned president cannot run */ const n=kpaU('elN',G.year,G.day)<.45?3:2;
   const pick=pool.filter(c=>c.pid!==inc).map(c=>({c,k:c.s+kpaU('elPick',G.year,G.day,c.pid)*6})).sort((a,b)=>b.k-a.k).map(x=>x.c);
-  const C=[]; if(inc!=null&&kpaU('inc',G.year,inc)<.55){ const p=G.players[inc]; C.push({pid:inc,name:p.name,tid:p.team,age:p.age,s:kpaStature(p),inc:true}); }
+  const C=[]; if(inc!=null&&kpaU('inc',G.year,inc)<.55){ const p=G.players[inc]; C.push({pid:inc,name:p.name,tid:p.team,age:p.age,s:kpaElectionScore(p),inc:true}); }
   for(const c of pick){ if(C.length>=n)break; C.push(c); } if(C.length<2&&pool.length>=2)for(const c of pool){ if(C.length>=2)break; if(!C.some(x=>x.pid===c.pid))C.push(c); }
   if(!C.length)return null; for(const c of C)c.st=kpaStOf(c.pid);
-  S.el={y:G.year,by,day:by==='reg'?KD(12,1):G.day+14,c:C};
-  const why=by==='reg'?`${P?`${P.name} ${KPA.head}의 임기가 올해로 끝납니다. `:''}12월 1일 정기총회에서 구단별 선수 대표가 투표합니다.`:`${by==='scandal'?'회장 사퇴로':'회장 은퇴로'} 보궐선거를 엽니다. ${dmd(S.el.day)} 선수 대표 투표로 남은 임기(${P?P.until:G.year+2}년 12월까지)를 맡을 회장을 뽑습니다.`;
+  S.el={y:G.year,by,day:by==='reg'?KD(12,1):G.day+14,c:C,member:true};
+  const why=by==='reg'?`${P?`${P.name} ${KPA.head}의 임기가 올해로 끝납니다. `:''}12월 1일 정기총회에서 국내 현역 선수가 투표합니다.`:`${by==='scandal'?'회장 사퇴로':'회장 은퇴로'} 보궐선거를 엽니다. ${dmd(S.el.day)} 국내 현역 선수 투표로 남은 임기(${P?P.until:G.year+2}년 12월까지)를 맡을 회장을 뽑습니다.`;
   news('리그',`${KPA.s} ${by==='reg'?'차기 회장':'보궐선거'} 후보 ${C.length}명 확정`,`${why}\n${C.map(c=>`${c.name}(${tshort(c.tid)}, ${c.age}세, ${KPA_ST[c.st].l}${c.inc?', 현직':''})`).join(', ')}.`,0,{});
   return S.el; }
-function kpaVotePref(rep,c){ const r=G.players[rep]; if(!r)return -99; const cp=G.players[c.pid]; const rc=kpaCareer(r), cc=cp?kpaCareer(cp):{tids:new Set()};
-  let x=c.s/10+(c.tid===r.team?1.2:0)+(cc.tids.has(r.team)?.5:0)+([...rc.tids].some(t=>cc.tids.has(t))?.3:0)+(c.inc?.3:0);
-  return x+(kpaU('vote',G.year,rep,c.pid)-.5)*1.2; }
+function kpaVotePref(rep,c,clubs,member){
+  const r=G.players[rep]; if(!r)return -99;
+  const rc=clubs.get(rep), cc=clubs.get(c.pid);
+  let x=c.s/10+(c.tid===r.team?1.2:0)+(cc.has(r.team)?.5:0)+([...rc].some(t=>cc.has(t))?.3:0)+(c.inc?.3:0);
+  const noise=member?withRng(rngHash('kpa-member-ballot',G.year,rep,c.pid),()=>R()):kpaU('vote',G.year,rep,c.pid);
+  return x+(noise-.5)*1.2; }
 function kpaElect(){ const S=kpaInit(), E=S.el; if(!E)return null; kpaRepsCheck(S,false);
-  const C=E.c.filter(c=>kpaElig(G.players[c.pid])); if(!C.length){ S.el=null; if(S.pres&&!S.pres.acting&&S.pres.until<=G.year)S.pres.until=G.year+1; return null; }
-  const reps=G.teams.map(t=>S.reps[t.id]).filter(id=>id!=null), half=Math.floor(reps.length/2)+1;
-  const run=(set)=>{ const v={}; for(const r of reps)v[r]=set.slice().sort((a,b)=>kpaVotePref(r,b)-kpaVotePref(r,a)||b.s-a.s)[0].pid; const cn={}; for(const c of set)cn[c.pid]=0; for(const r of reps)cn[v[r]]++; return {v,cn}; };
+  const C=E.c.filter(c=>kpaElig(G.players[c.pid]));
+  const reps=G.teams.map(t=>S.reps[t.id]).filter(id=>id!=null);
+  const voters=E.member?Object.values(G.players).filter(kpaActive).map(p=>p.id):reps;
+  if(!C.length||!voters.length){ S.el=null; if(S.pres&&!S.pres.acting&&S.pres.until<=G.year)S.pres.until=G.year+1; return null; }
+  const voterLabel=E.member?'국내 현역 선수':'선수 대표', half=Math.floor(voters.length/2)+1;
+  const clubs=new Map([...new Set([...voters,...C.map(c=>c.pid)])].map(id=>[id,new Set(
+    (G.players[id]?.hist||[]).filter(h=>h.t!=null&&h.src!=='import'&&!h.y2&&h.lvl==='1군').map(h=>h.t))]));
+  const run=set=>{ const v={}, cn=Object.fromEntries(set.map(c=>[c.pid,0]));
+    for(const r of voters){
+      const ballot=set.map(c=>({c,score:kpaVotePref(r,c,clubs,E.member)}));
+      ballot.sort((a,b)=>b.score-a.score||b.c.s-a.c.s||a.c.pid-b.c.pid);
+      const vote=ballot[0].c.pid;
+      v[r]=vote; cn[vote]++;
+    }
+    return {v,cn}; };
   const rounds=[]; let set=C, R1=run(set); rounds.push({l:'1차',cn:R1.cn}); let lead=set.slice().sort((a,b)=>R1.cn[b.pid]-R1.cn[a.pid]||b.s-a.s)[0], fin=R1;
   if(R1.cn[lead.pid]<half&&set.length>2){ set=set.slice().sort((a,b)=>R1.cn[b.pid]-R1.cn[a.pid]||b.s-a.s).slice(0,2); fin=run(set); rounds.push({l:'결선',cn:fin.cn}); lead=set.slice().sort((a,b)=>fin.cn[b.pid]-fin.cn[a.pid]||b.s-a.s)[0]; }
   const P=S.pres, regular=E.by==='reg', same=P&&P.pid===lead.pid&&!P.acting;
   const until=regular?G.year+2:(P?P.until:G.year+2);
+  const former=P?.acting?P.prev:P;
+  if(former&&former.pid!=null&&(!same||P.acting)){
+    const H=S.presHist??=[];
+    H.unshift({pid:former.pid,name:former.name,tid:former.tid,since:former.since??P.since,until:G.year});
+    if(H.length>20)H.length=20;
+  }
   S.pres={pid:lead.pid,name:lead.name,tid:G.players[lead.pid].team??lead.tid,st:lead.st,since:G.year,until:Math.max(until,G.year),terms:same?(P.terms||1)+1:1};
   if(!same&&(E.by!=='reg'||kpaU('sgKeep',G.year,lead.pid)>=.4))kpaMkSG(S,'el'+lead.pid);
-  const rec={y:G.year,d:G.day,by:E.by,c:E.c.map(c=>({pid:c.pid,name:c.name,tid:c.tid,st:c.st,inc:!!c.inc})),rounds,win:lead.pid,votes:fin.v,n:reps.length}; S.els.unshift(rec); if(S.els.length>10)S.els.length=10; S.el=null;
+  const rec={y:G.year,d:G.day,by:E.by,c:E.c.map(c=>({pid:c.pid,name:c.name,tid:c.tid,st:c.st,inc:!!c.inc})),rounds,win:lead.pid,votes:Object.fromEntries(reps.filter(id=>fin.v[id]!=null).map(id=>[id,fin.v[id]])),n:voters.length,...(E.member?{member:true}:{})}; S.els.unshift(rec); if(S.els.length>10)S.els.length=10; S.el=null;
   const r1=E.c.map(c=>`${c.name} ${rounds[0].cn[c.pid]??0}표`).join(', ');
-  news('리그',`${KPA.s} ${regular?'새 회장':'보궐선거'}: ${lead.name}(${tshort(S.pres.tid)}) ${same?'연임':'당선'}`,`구단별 선수 대표 ${reps.length}명이 투표했습니다. 1차 ${r1}.${rounds.length>1?` 과반이 없어 결선을 치렀고 ${lead.name} ${fin.cn[lead.pid]}표.`:''} 임기는 ${S.pres.until}년 12월까지이고, ${KPA_ST[lead.st].l}로 분류됩니다. 사무총장은 ${S.sg.name}(${S.sg.car}).`,0,{tid:S.pres.tid,ref:lead.pid});
+  news('리그',`${KPA.s} ${regular?'새 회장':'보궐선거'}: ${lead.name}(${tshort(S.pres.tid)}) ${same?'연임':'당선'}`,`${voterLabel} ${voters.length}명이 투표했습니다. 1차 ${r1}.${rounds.length>1?` 과반이 없어 결선을 치렀고 ${lead.name} ${fin.cn[lead.pid]}표.`:''} 임기는 ${S.pres.until}년 12월까지이고, ${KPA_ST[lead.st].l}로 분류됩니다. 사무총장은 ${S.sg.name}(${S.sg.car}).`,0,{tid:S.pres.tid,ref:lead.pid});
   if(!G.unemp){ const myRep=S.reps[G.user], mv=myRep!=null?fin.v[myRep]:null, mc=mv!=null?E.c.find(c=>c.pid===mv):null;
     mail(KPA.name,`${KPA.s} ${KPA.head} ${regular?'선거':'보궐선거'} 결과`,`${lead.name}(${tshort(S.pres.tid)})이(가) ${KPA.head}에 ${same?'연임':'당선'}됐습니다(${KPA_ST[lead.st].l}). ${KPA_ST[lead.st].d}\n1차 투표: ${r1}.\n${mc?`우리 구단 선수 대표 ${G.players[myRep].name}은(는) ${mc.name}에게 표를 던졌습니다.`:''}${S.pres.tid===G.user?'\n우리 구단 선수가 회장이 되어 협회와 대화 창구가 넓어집니다.':''}`,{kind:'리그'}); }
   if(S.pres.tid!=null&&team(S.pres.tid))kpaRelAdd(S.pres.tid,2);
@@ -175,7 +208,7 @@ function kpaFundYear(){ const S=G.kpa, F=S.fund; if(F.y===G.year)return; F.y=G.y
   F.bal=Math.max(0,F.bal+inc-out); F.hist.unshift({y:G.year,inc,out,ret,rel,inj,bal:F.bal}); if(F.hist.length>12)F.hist.length=12;
   news('리그',`${KPA.s} 복지기금 ${money(out)} 집행`,`은퇴 선수 진로 지원 ${ret}명, 방출 베테랑 재취업 지원 ${rel}명, 장기 부상 선수 재활 지원 ${inj}명. 올해 적립 ${money(inc)}, 기금 잔액 ${money(F.bal)}.`,0,{});
   /* model club: highest relation among clubs without a harsh statement this year */
-  const harsh=new Set(S.log.filter(r=>r.y===G.year&&(r.k==='imp'||r.k==='wave')).map(r=>r.tid));
+  const harsh=new Set(S.log.filter(r=>r.y===G.year&&['imp','wave','salary','workload'].includes(r.k)).map(r=>r.tid));
   const best=G.teams.filter(t=>!harsh.has(t.id)).sort((a,b)=>kpaRel(b.id)-kpaRel(a.id)||kpaU('model',G.year,a.id)-kpaU('model',G.year,b.id))[0];
   if(best&&kpaRel(best.id)>=55){ kpaRelAdd(best.id,2); const fx=kpaMood(best.id,1); kpaLog('model',`${tshort(best.id)} 선수 존중 모범 구단`,best.id);
     if(best.id===ME()){ news('리그',`${KPA.s}, ${tshort(best.id)}을(를) 선수 존중 모범 구단으로 꼽아`,`선수협은 "올해 선수와의 계약·방출 과정이 가장 투명했다"고 밝혔습니다.${fx?' 선수단 분위기가 조금 좋아졌습니다.':''}`,1,{tid:best.id}); }
@@ -222,6 +255,7 @@ function kpaDaily(day){ if(WORLD_BUILD>0||typeof G==='undefined'||!G||!G.teams||
     try{ kpaDiscScan(); }catch(e){}
     if(day%7===0){ try{ kpaRepsCheck(S,false); }catch(e){} try{ kpaRelWave(); }catch(e){} }
     if(day===KD(2,1))try{ kpaSpring(); }catch(e){}
+    if(day===KD(7,1)||day===KD(11,25))try{ kpaClubMeetings(day,day===KD(7,1)?'summer':'winter'); }catch(e){}
     if(day===KD(11,15))try{ kpaAgentExam(); }catch(e){}
     if(day===KD(11,20)&&S.pres&&S.pres.until<=G.year&&!S.el)try{ kpaElCall('reg'); }catch(e){}
     if(day===KD(11,30))try{ kpaFundYear(); }catch(e){}

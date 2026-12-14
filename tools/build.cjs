@@ -22,7 +22,14 @@ function build({ root = path.resolve(__dirname, '..'), manifest = loadManifest(r
   const uiFiles = [...manifest.bundles.graphics, ...manifest.bundles.ui];
   const match3d = buildMatch3d(root, manifest, {embedded:embedded3d});
   const packed = embedded3d ? packEmbeddedAssets(uiFiles, read, match3d) : null;
-  const ui = packed ? packed.ui : concatenate(uiFiles);
+  const fieldArt = fs.readFileSync(path.join(root, 'assets/game-plan/night-ballpark.svg'));
+  // The standalone copy is self contained. The web build extracts hashed
+  // WebPs, so opening settings only downloads the small preview strip.
+  const wallpapers = Object.fromEntries(['park','gate','office','dugout','glove'].map(key =>
+    [key, ['', '-sm'].map(size => 'data:image/webp;base64,' + fs.readFileSync(path.join(root,'assets/backgrounds',key+size+'.webp')).toString('base64'))]));
+  const ui = 'const FO_WALL_ART=' + JSON.stringify(wallpapers) + ';\n'
+    + 'const GP_FIELD_ART=' + JSON.stringify('data:image/svg+xml;base64,' + fieldArt.toString('base64')) + ';\n'
+    + (packed ? packed.ui : concatenate(uiFiles));
   new vm.Script(engine, { filename: 'dist/engine.js' });
   new vm.Script(ui, { filename: '화면 번들' });
   const vendor = manifest.vendor;

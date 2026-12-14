@@ -16,7 +16,7 @@ function mgAsk(MG,info,mk){ const i=MG.n++, L=MG.log; info.gi=MG.gi; if(i<(L.at|
 const mgClean=d=>d&&typeof d==='object'?d:null;
 /* the driver records a decision at the paused ask and moves on */
 function mgLogPut(log,i,d){ if(!log.d)log.d={}; if(d&&typeof d==='object'&&Object.keys(d).length)log.d[i]=d; else delete log.d[i]; log.at=Math.max(log.at|0,i+1); return log; }
-function mgReset(){ CLUTCH=0; RSP0=false; LBIP=null; MGQ=null; BPH=0; } /* after a pause thrown out of simGame0 */
+function mgReset(){ PSG=0; CLUTCH=0; RSP0=false; LBIP=null; MGQ=null; BPH=0; } /* after a pause thrown out of simGame0 */
 const mgMine=(MG,s)=>!!MG&&MG.sd===s;
 const mgMan=(MG,s,k)=>!!MG&&MG.sd===s&&MG.so[k]==='m';
 /* manual pitching: the AI does not change our pitcher (half-start, pitch limit, blow-up, late fire) until the safety cap */
@@ -57,8 +57,12 @@ function mgPinchRun(MG,X,pr){ const bs=X.bs; if(!Array.isArray(pr))return false;
 function mgPickoff(MG,X){ const fs=X.fs, k=X.base[0]&&!X.base[1]?0:X.base[1]&&!X.base[2]?1:-1; if(k<0)return null; const r=X.base[k], u=MG.R('pko');
   const pO=clamp(.03+(holdOf(fs.cur)-50)*.0012-((r.r&&r.r.spd||50)-50)*.0004+(k===1?-.012:0),.008,.07), pE=.012;
   MG.pkN=(MG.pkN||0)+1;
-  if(u<pO){ X.base[k]=null; X.outs++; fs.box.get(fs.cur.id).outs++; fdThrow(fs,'P',k?'SS':'1B'); fdAt(fs,'P','pko'); X.earnedPlay({o:'CS',runner:X.runnerRefs.get(r.id),from:k+1,to:k+2}); if(X.pbp.length<1000)X.pbp.push([X.half,'CS',r.id,X.outs,X.base.map(x=>x?x.id:0),'PK']); if(X.ev.length<400)X.ev.push({h:X.half,t:`견제사: ${r.name}`}); return 'c'; }
-  if(u<pO+pE)X.calAdv('PKE',k?[[1,2]]:[[0,1]],'P'); else if(X.ev.length<400)X.ev.push({h:X.half,t:`견제: ${r.name} 귀루`}); return null; }
+  if(u<pO){ X.base[k]=null; X.outs++; fs.box.get(fs.cur.id).outs++; const trap=fdPickOut(fs,r,k+2,u/pO); X.earnedPlay({o:'CS',runner:X.runnerRefs.get(r.id),from:k+1,to:k+2}); if(X.pbp.length<1000){
+      const x=[X.half,'CS',r.id,X.outs,X.base.map(x=>x?x.id:0),'PK'];
+      if(trap)x[24]=trap;
+      X.pbp.push(x);
+    } if(X.ev.length<400)X.ev.push({h:X.half,t:`견제사: ${r.name}`}); return 'c'; }
+  if(u<pO+pE)fdPickError(fs,r,k+2,(u-pO)/pE,X.calAdv); else if(X.ev.length<400)X.ev.push({h:X.half,t:`견제: ${r.name} 귀루`}); return null; }
 /* the step at the top of the PA loop: ask, then apply standing orders and between-PA moves. Returns 'c' when the loop must start again (out made). */
 function mgPA(MG,X){ const off=MG.sd===X.bs, def=MG.sd===X.fs; MG.cur=null; if(!off&&!def)return null;
   const info={pt:'pa',k:X.pbp.length,inn:X.inn,top:!X.isBot,outs:X.outs,off,risp:!!(X.base[1]||X.base[2]),on:X.base.filter(Boolean).length,lead:off?X.lead():-X.lead()};

@@ -55,7 +55,7 @@ function lcalFa(day){ const c=G.cal; if(!c||!c.asg||day!==c.asg-1||!G.fl||G.fl.y
   const ln=X=>X.H.concat(X.P).map(x=>`${x.p.name}(${tshort(x.p.team)})`).join(', ');
   kbnAdd('pl',`퓨처스 올스타전 북부 ${K.fa.sc[0]}:${K.fa.sc[1]} 남부… MVP ${mvp.name}`,{tid:mvp.team,ref:mvp.id,b:`올스타 전날 퓨처스 올스타전이 열렸습니다. MVP는 ${tshort(mvp.team)} ${mvp.name}.\n북부: ${ln(N)}\n남부: ${ln(S)}\n명단은 올 시즌 퓨처스 기록(타자 OPS, 투수 평균자책점)으로 뽑았습니다.`});
   if(!G.unemp){ const mine=all.filter(p=>p.team===G.user); if(mine.length)try{ mail('운영팀',`퓨처스 올스타전 출전 ${mine.length}명`,`${mine.map(p=>p.name+(p===mvp?'(MVP)':'')).join(', ')}. 뽑힌 선수 기분 +1${mine.includes(mvp)?', MVP +3':''}.`,{kind:'기록'}); }catch(e){} } }
-function lcalDaily(day){ if(kbnOff()||!G.teams)return; try{ lcalAtt(day); }catch(e){ console.error(e); } try{ lcalEntryWeek(day); }catch(e){ console.error(e); } try{ lcalHb(day); }catch(e){ console.error(e); } try{ lcalFa(day); }catch(e){ console.error(e); }
+function lcalDaily(day){ if(kbnOff()||!G.teams)return; try{ lcalEvents(day); }catch(e){ console.error(e); } try{ lcalAtt(day); }catch(e){ console.error(e); } try{ lcalEntryWeek(day); }catch(e){ console.error(e); } try{ lcalHb(day); }catch(e){ console.error(e); } try{ lcalFa(day); }catch(e){ console.error(e); }
   try{ const K=G.lcal; if(K&&K.y===G.year&&K.chu&&!K.chu.done&&day>lcalChuseok(G.year)+1)lcalChuEnd(); lcalSeasonAtt(day); }catch(e){ console.error(e); } }
 /* ===== 12-11 additions (owner 12-02 approval, branch league-events-1211). Checked first: everything listed in the header above already exists.
    New, all from real state, same rule for every club, no main R() calls, off during WORLD_BUILD (lcalDaily -> kbnOff):
@@ -106,3 +106,34 @@ function lcalCalEv(d){ const c=G.cal, o=dobj(d); if(!c||c.y!==o.y||d<c.open||d>c
   const CD=lcalChuDays(o.y); if(CD.includes(d)){ const gm=CD.some(x=>c.sched&&c.sched[x]); if(gm||d===CD[1])out.push({k:'lg',span:d!==CD[0]&&gm,t:!gm?'추석':d===CD[1]?'추석 · 연휴 시리즈':'추석 연휴 시리즈'}); } /* no games in the holiday (e.g. national-team break): just 추석 */
   if(c.asg){ if(d===c.asg-1)out.push({k:'lg',t:'퓨처스 올스타전'}); if(d===c.asg-28||d===c.asg-21)out.push({k:'lg',t:`올스타 팬 투표 ${d===c.asg-28?1:2}차 중간 발표`}); }
   if(d===c.end+1)out.push({k:'lg',t:'정규시즌 관중 결산'}); return out; }
+
+/* Supplemental calendar coverage; lazy, RNG-free state also supports old saves. */
+function lcalEventNews(key,title,body){
+  if(kbnOff())return; const K=lcalStore(), E=K.events||(K.events={}); if(E[key])return;
+  kbnAdd('lg',title,{b:body});
+  if(!G.unemp)mail('리그 사무국',title,body,{kind:'기록'});
+  E[key]=G.day;
+}
+function lcalEventAtt(day){
+  if(kbnOff()||!G.cal||G.day<G.cal.open||_stY!=null||day<G.cal.open||day>G.cal.end)return 1; /* Initial preseason budget locks and next-season projections retain main's values. */
+  const o=dobj(day); if(day===G.cal.open)return 1.02;
+  if(o.m===5&&o.d>=3&&o.d<=5)return 1.04;
+  if(o.m===6&&o.d===6||o.m===8&&o.d===15)return 1.02;
+  return 1;
+}
+function lcalEvents(day){
+  if(kbnOff()||!G.cal)return; const c=G.cal, o=dobj(day);
+  if(day===c.open-1){ const lines=G.teams.map(t=>tshort(t.id)+': '+playersOf(t.id).filter(p=>p.e1&&!p.retired).map(p=>p.name).join(', '));
+    lcalEventNews('entry','개막 엔트리 발표',lines.join(' / ')); }
+  if(day===c.open)lcalEventNews('ceremony','개막전 시구 행사','전국 개막전에서 연고 지역을 대표하는 초청 인사의 시구와 선수단 소개가 열립니다. 개막일 관중 수요가 조금 늘어납니다.');
+  if(o.m===5&&o.d===3)lcalEventNews('children','어린이날 시리즈 특별 유니폼','5월 3~5일 모든 구단이 어린이날 특별 유니폼과 가족 행사를 준비합니다. 실제 열리는 경기의 관중 수요가 조금 늘어납니다.');
+  if(day===c.asg-35)lcalEventNews('vote','올스타 팬 투표 시작',dmd(c.asg-14)+' 명단 발표까지 팬·선수 평가를 모읍니다. 중간 집계는 행사 28일·21일 전에 발표합니다.');
+  for(const n of [1,2]){ const V=G.asVote?.[G.year]?.[n]; if(V&&V.d===day)lcalEventNews('interim:'+n,'올스타 팬 투표 '+n+'차 중간 집계',Object.entries(V.top).map(([side,L])=>side+': '+L.map(x=>x[3]+' '+x[2]+'표').join(', ')).join(' / ')); }
+  if(day===c.asg-14){ const A=(G.allStars||{})[G.year]; if(A){ const L=Object.values(A.teams).flat();
+    lcalEventNews('players','올스타 선수단 투표·감독 추천 결과', '베스트12는 팬 평가 70%와 선수 평가 30%를 합산합니다. '+L.filter(x=>x.starter).map(x=>x.name+'('+tshort(x.t)+')').join(', ')+' / 감독 추천: '+L.filter(x=>!x.starter).map(x=>x.name+'('+tshort(x.t)+')').join(', ')); } }
+  const A=(G.allStars||{})[G.year]; if(A&&A.hrd){const H=A.hrd,w=H.L.find(x=>x[0]===H.w);if(w)lcalEventNews('derby',G.year+' 홈런 더비 결과: '+w[1]+' 우승',hrdNewsBody(H));}
+  if(day===tradeDL())lcalEventNews('deadline','오늘 트레이드 마감','오늘을 끝으로 포스트시즌 종료까지 모든 구단의 트레이드가 제한됩니다.');
+  if(day===c.end-14){const L=standingsNow();lcalEventNews('race','시즌 막판 순위 경쟁 특집',L.map((x,i)=>(i+1)+'위 '+tshort(x.id??x.tid)+': '+(x.w??0)+'승 '+(x.l??0)+'패').join(' / '));}
+  const P=G.ps; for(const s of P?.cur?[P.cur]:[])if(['spo','po','ks'].includes(s.round)&&s.days?.[0]===day+1)
+    lcalEventNews('ps:'+s.round+':'+s.hi+':'+s.lo,ROUNDK[s.round]+' 미디어데이',tshort(s.hi)+' · '+tshort(s.lo)+' 감독과 선수들이 첫 경기를 앞두고 출사표를 밝혔습니다.');
+}

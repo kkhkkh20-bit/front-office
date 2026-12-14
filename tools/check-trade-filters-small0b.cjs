@@ -24,8 +24,31 @@ for(const [width,height,touch] of [[1366,768,false],[390,664,true]]){
  const tags=await p.locator('.trtag').allInnerTexts();assert.ok(tags.includes('매물')&&tags.includes('급매'),'매물·급매 꼬리표 '+tags.join(','));
  await shot('find-blk');
  await p.evaluate(()=>{UI.findBlk='all';UI.findNT='show';render();});pool=await ids();assert.ok(pool.includes(fx.fa)&&pool.includes(fx.ntc),'트레이드 불가 포함');
- const why=await p.evaluate(()=>[...document.querySelectorAll('.trtag')].filter(e=>e.textContent==='트레이드 불가').map(e=>e.dataset.tip));assert.ok(why.some(t=>/FA로 계약/.test(t))&&why.some(t=>/거부권/.test(t)),'불가 이유 말풍선 '+why.join('|'));
- await p.waitForTimeout(250);const tg=p.locator('.trtag:visible',{hasText:'트레이드 불가'}).first();await tg.scrollIntoViewIfNeeded();await tg.click();assert.ok(await p.locator('#tipb.on').isVisible(),'꼬리표를 누르면 이유가 뜸');
+ // Test the actual fixture players. High-rated pitchers can push either
+ // batter onto another page, particularly in the ten-row mobile list.
+ for(const [id,reason] of [[fx.fa,/FA로 계약/],[fx.ntc,/거부권/]]){
+   const pos=pool.indexOf(id),per=await p.evaluate(()=>tradeListSize());
+   const pageNo=Math.floor(pos/per);
+   const pager=p.locator('.trade-finder .pgr');
+   if(await pager.count()){
+     const current=async()=>parseInt(await pager.locator('.num').innerText(),10)-1;
+     let index=await current();
+     while(index!==pageNo){
+       const step=Math.sign(pageNo-index);
+       await pager.locator('button').nth(step>0?1:0).click();
+       assert.equal(await current(),index+step,'선수 찾기 페이지 이동');
+       index+=step;
+     }
+   }
+   const tag=p.locator(`.trade-finder [data-a="player"][data-v="${id}"] .trtag`,{hasText:'트레이드 불가'}).first();
+   await tag.waitFor({state:'visible'});
+   assert.match(await tag.getAttribute('data-tip'),reason,'선수별 불가 이유');
+   await tag.scrollIntoViewIfNeeded();await tag.click();
+   await p.locator('#tipb.on').waitFor({state:'visible'});
+   assert.match(await p.locator('#tipb.on').innerText(),reason,'꼬리표를 누르면 이유가 뜸');
+   assert.equal(await p.evaluate(()=>UI.sheet==null),true,'꼬리표로 선수창을 열지 않음');
+   await p.keyboard.press('Escape');
+ }
  await shot('find-nt');
  await p.evaluate(()=>{UI.findNT='hide';UI.findName='';render();});
  /* 2. 협상하기: 상대 선수 숨김·표시, 우리 선수는 숨기지 않음 */
@@ -49,16 +72,29 @@ for(const [width,height,touch] of [[1366,768,false],[390,664,true]]){
  await shot('watch');
  /* 4. 통산 기록: 1군만(기본) · 2군 포함 · 2군만 */
  const cid=await p.evaluate(()=>{const q=domestic(G.user).find(q=>!q.isP&&!q.ys);const Y=G.year;const B=(y,lvl,pa,h,hr)=>Object.assign({},ZB,{y,lvl,t:G.user,g:30,pa,ab:pa-5,h,hr,bb:5,so:20,d:5,tr:0,r:10,rbi:12,sb:1});q.hist=[B(Y-1,'1군',300,80,10),B(Y-2,'1군',200,50,5),B(Y-1,'퓨처스',100,30,4),B(Y-2,'퓨처스',150,40,6)];q.prev=null;q.am=null;UI.cLvl=undefined;A.player(q.id);return q.id;});
- const rows=()=>p.evaluate(()=>[...document.querySelectorAll('.sheet .tw table:not(.sqt), .pf-season-table .tw table:not(.sqt)')].slice(0,1).flatMap(t=>[...t.querySelectorAll('tbody tr')].map(r=>r.children[1].textContent+'|'+r.children[13]?.textContent)));
- await p.evaluate(()=>{const b=document.querySelector('[data-a="ptab"][data-v="stats"],[data-a="ptab"][data-v="rec"]');if(b)b.click();});
+ // Old bare cell → separate estimate badge. Keep the same home runs and team checks.
+ const rows=()=>p.evaluate(()=>[...document.querySelectorAll('.sheet .tw table:not(.sqt), .pf-season-table .tw table:not(.sqt)')].filter(t=>t.offsetWidth).slice(0,1).flatMap(t=>[...t.querySelectorAll('tbody tr')].map(r=>{
+   const cell=r.children[1].cloneNode(true);cell.querySelectorAll('.st-est').forEach(tag=>tag.remove());
+   return cell.textContent.trim()+'|'+r.children[13]?.textContent;
+ })));
+ // PC hoists the active tabs into the shell. Mobile keeps them in the profile.
+ const rec=p.locator('[data-a="ptab"]:is([data-v="stats"],[data-v="rec"]):visible').first();
+ await rec.click();
+ const level=async v=>{
+   const select=p.locator('select[data-list-action="cLvl"]:visible');
+   if(await select.count())await select.first().selectOption(v);
+   else await p.locator(`[data-a="opt"][data-k="cLvl"][data-v="${v}"]:visible`).first().click();
+   await p.waitForFunction(x=>UI.cLvl===x,v);
+ };
+ await p.locator('[data-k="cLvl"]:visible,select[data-list-action="cLvl"]:visible').first().waitFor();
  let R=await rows();
  if(!R.length){ const tabs=await p.evaluate(()=>[...document.querySelectorAll('[data-a="ptab"]')].map(b=>b.dataset.v+':'+b.textContent)); throw Error('기록 표를 찾지 못함 '+tabs.join(',')); }
  assert.ok(R.some(r=>r.startsWith('1군 합계'))&&!R.some(r=>r.startsWith('2군 합계'))&&!R.some(r=>/ F\|/.test(r)),'1군만 기본 '+R);
  assert.ok(R.find(r=>r.startsWith('1군 합계')).endsWith('|15'),'1군 합계 홈런 15 '+R);
  await shot('career-1');
- await (async()=>{ const sl=p.locator('select[data-list-action="cLvl"]:visible'); if(await sl.count())await sl.first().selectOption('2'); else await p.locator('[data-a="opt"][data-k="cLvl"][data-v="2"]').first().click(); })(); /* 12-03: 조건은 고르기 칸일 수 있다 */R=await rows();
+ await level('2'); R=await rows();
  assert.ok(R.some(r=>r.startsWith('2군 합계|10'))||R.find(r=>r.startsWith('2군 합계')).endsWith('|10'),'2군만 합계 '+R);assert.ok(!R.some(r=>r.startsWith('1군 합계'))&&R.filter(r=>/ F\|/.test(r)).length===2,'2군만 '+R);
- await (async()=>{ const sl=p.locator('select[data-list-action="cLvl"]:visible'); if(await sl.count())await sl.first().selectOption('all'); else await p.locator('[data-a="opt"][data-k="cLvl"][data-v="all"]').first().click(); })(); /* 12-03: 조건은 고르기 칸일 수 있다 */R=await rows();
+ await level('all'); R=await rows();
  assert.ok(R.some(r=>r.startsWith('1군 합계'))&&R.some(r=>r.startsWith('2군 합계'))&&R.length===6,'2군 포함 '+R);
  await shot('career-all');
  assert.equal(await p.evaluate(()=>UI.cLvl),'all','선택이 UI 상태에 남음');

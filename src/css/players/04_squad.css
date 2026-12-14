@@ -46,7 +46,7 @@ div.dg{cursor:default}.dg:hover{border-color:var(--line2);border-left-color:var(
 .trend{font-size:var(--ui-caption);font-weight:700;padding:0 4px;border-radius:2px}.trend.up{color:var(--good);background:#4fc27c1c}.trend.dn{color:var(--bad);background:#ef6b5e1c}
 
 .mailbody{font-size:16px;line-height:1.75;max-width:68ch}.mailbody p{margin:0 0 .8em}
-.field .ovt{font:700 11px var(--f-num);fill:#071014}
+.field .ovt{font:700 12px var(--f-num)}
 select[data-a=rosterTeam]{max-width:100%;font-size:13px;padding:7px 10px}
 .covc p{margin:0}
 
@@ -115,6 +115,19 @@ textarea.code{width:100%;min-height:80px;background:#0b1014;color:var(--ink);bor
   .spn-bt .sf-t td.bad{color:var(--bad)}.spn-bt .sf-t td.warn{color:var(--warn)}.spn-bt .sf-t td.good{color:var(--good)}
   .spn-pay td,.spn-pay th{padding:4px 4px;font-size:var(--ui-caption)}.spn-pay td:not(:first-child),.spn-pay th:not(:first-child){text-align:right;font-family:var(--f-num)}
   .spn-w>b{font:700 12px var(--f-num);color:var(--muted);min-width:34px}
+  /* UI audit 12-12 item 13: 배치도 | one card at a time under a title strip */
+  .spn.spn2{grid-template-columns:330px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .spn2>.spn-fld{grid-row:1}
+  .spn-main{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+  .spn-main>.card{flex:1 1 0;margin:0;min-height:0;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}
+  .spn-main>.card>.sf-tw{flex:1 1 auto;min-height:0}
+  .spn2 .spn-pos>.sf-tw{flex:none;min-height:0;overflow:visible}
+  .spn-strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:none}
+  .spn-strip>button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:grid;gap:1px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:13px;line-height:16px;white-space:nowrap}
+  .spn-strip>button>i{font-style:normal;font-size:12px;color:var(--muted)}
+  .spn-strip>button.on{border-color:var(--team-hi,#4fa3ff);background:color-mix(in srgb,var(--team-hi,#4fa3ff) 14%,var(--panel))}
+  .spn-strip>button:focus-visible{outline:2px solid var(--team-hi,#4fa3ff);outline-offset:1px}
+  .spn2 .spn-pay td,.spn2 .spn-pay th{font-size:12px}
 }
 @media(min-width:1100px) and (max-height:900px){
   .spn-pos{overflow:auto!important;scrollbar-width:thin}.spn-pos>.sf-tw{flex:none;min-height:0;overflow:visible}
@@ -197,8 +210,6 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
  #app .roster-heading .rcnt{padding:3px 8px}
  #app .roster-heading .rcnt-top{align-items:center;min-height:28px}
  #app .roster-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
- #app .roster-fbar>.fbar-row{flex:0 1 210px;min-width:160px}
- #app .roster-fbar>.fbar-row:not(:has(.fbar-q)){display:none}
  #app .roster-fbar>.fbar-inl{display:contents}
  #app .roster-fbar>.fbar-inl>.fbar-ig:nth-child(3){flex:1 1 auto}
  #app .roster-fbar .roster-filter-body{margin-left:auto}
@@ -233,7 +244,12 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 @media(max-width:699px) and (min-height:600px){#app .roster-tools{position:relative}#app .roster-tools .fbar-inl>.tc-i{position:absolute;right:0;bottom:1px;min-height:32px}#app .roster-tools>.twpg{margin-left:0!important;margin-right:auto}}
 /* Small status assets keep actual game scales and labels. */
 .p-state{display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;color:var(--state-c);white-space:nowrap;line-height:1}
-.p-state b{font:700 12px var(--f-num,inherit);color:var(--state-c)}.p-state svg{flex:none;overflow:visible}.p-state-cond{width:32px;height:32px}.p-state-fat{flex-direction:column;gap:3px;min-width:40px}.p-state-unknown{color:var(--muted)}
+.p-state b{font:var(--state-weight) var(--fs-ctl)/1 var(--f-num,inherit);color:var(--ink)}
+:root[data-fo-skin=classic] .p-state-fat b{color:var(--state-c)}
+.p-state svg{flex:none;overflow:visible}.p-state-mor,.p-state-cond{gap:4px;color:var(--ink);font-variant-numeric:tabular-nums}
+.p-state-mor b,.p-state-cond b{min-width:2ch;color:var(--ink);text-align:center}
+.p-state .state-glyph{width:var(--h-tag);height:var(--h-tag);display:block}
+.p-state-fat{flex-direction:column;gap:3px;min-width:40px}.p-state-unknown{color:var(--muted)}
 .player-state-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 0}
 .player-state-strip>div{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--panel2)}
 .player-state-strip>div>span:first-child{font-size:12px;color:var(--muted)}

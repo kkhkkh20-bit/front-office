@@ -119,8 +119,8 @@ const TALK={praise:'칭찬하기',push:'분발 촉구',promise:'출전 기회 �
 function mgrForeignAvailable(p){ if(!p||p.team!=null||p.foreign!=='용병'||!foreignOpen()||!fKnows(G.user,p))return false; const ask=period()==='season'?Math.min(p.ask,fNewCap()):p.ask; return !foreignCheck(G.user,ask===p.ask?p:{...p,ask}); }
 function mgrWantForeign(){ const m=G.mgr[G.user]; if(!m||m.interim||G.unemp)return null; const rk=slotRanks(G.user); const f=fStayOf(G.user).filter(p=>p.foreign==='용병'); const fp=f.filter(p=>p.isP).length, fb=f.length-fp;
   const fieldW=PSLOTS.filter(k=>k!=='SP'&&k!=='RP').sort((a,b)=>rk[b].rank-rk[a].rank)[0];
-  let want; if(f.length>=3)want=null; else if(fp<2&&(rk.SP.rank>=4||fp===0))want={isP:true,k:'SP'}; else if(fb<1||rk[fieldW].rank>=6)want={isP:false,k:fieldW}; else want={isP:true,k:rk.RP.rank>rk.SP.rank?'RP':'SP'};
-  if(!want)return {want:null,txt:'외국인 세 자리는 다 찼습니다. 지금 선수들로 가겠습니다.'};
+  let want; if(f.length>=fMaxYB(G.user))want=null; else if(fp<2&&(rk.SP.rank>=4||fp===0))want={isP:true,k:'SP'}; else if(fb<1||rk[fieldW].rank>=6)want={isP:false,k:fieldW}; else want={isP:true,k:rk.RP.rank>rk.SP.rank?'RP':'SP'};
+  if(!want)return {want:null,txt:`일반 외국인 ${fMaxYB(G.user)}자리는 다 찼습니다. 지금 선수들로 가겠습니다.`};
   if(!foreignOpen())return {want:null,txt:'지금은 외국인 영입·등록 기간이 아닙니다. 다음 시장에서 필요한 자리를 다시 의논하겠습니다.'};
   if(period()==='season'&&fReplLeft(G.user,'용병')<=0)return {want:null,txt:'일반 외국인 교체 횟수를 다 써 이번 시즌은 새로 등록할 수 없습니다. 지금 선수들로 가겠습니다.'};
   const blocked=rosterN(G.user)-(foreignOf(G.user).length-fStayOf(G.user).length)>=ROSTER_MAX?'선수단 정원이 차 있어 먼저 자리를 비워야 영입할 수 있습니다. ':'';
@@ -183,10 +183,11 @@ function talkLogPush(p,kind,a){ (p.talkLog=p.talkLog||[]).unshift({d:G.day,k:kin
 /* 주간 면담 횟수 기록(우리·AI 구단 공통). 반환: 이번 주 이미 고민을 물었는지(askAgain) */
 function talkMark(p,kind){ const wk=Math.floor(G.day/7), grp=TALK_GRP[kind]; p.tk=p.tk||{}; const askAgain=kind==='ask'&&p.tk.ask===wk; if(grp)p.tk[grp]=wk; else p.tk.ask=wk; p.talkWk=wk; return askAgain; }
 /* 다른 구단 단장의 면담(99b_ai_people): 우리와 같은 주간 횟수·같은 talkOutcome·같은 기분 적용. 말투·연락 기록·면담 기록만 남기지 않는다 */
-function aiTalk(id,kind){ const p=G.players[id]; if(!p||p.team==null||p.team===ME()||kind==='futreq')return null;
+function aiTalk(id,kind,delegated=false){ const p=G.players[id]; if(!p||p.team==null||p.team===ME()&&!delegated||kind==='futreq')return null;
   initPers(p); if(talkUsed(p,kind))return null; const askAgain=talkMark(p,kind);
   const {d}=talkOutcome(p,kind,{askAgain}); p.mor=clamp(p.mor+d,0,100); return {d}; }
 function talk(id,kind){
+  if(userRole()!=='pro')return {msg:'맡은 프로 구단이 없어 면담할 수 없습니다.'}; /* cafe 12-13: out of a job (HS director included) */
   const p=G.players[id]; if(!p||p.team!==G.user)return {msg:'우리 선수만 면담할 수 있습니다.'};
   initPers(p); const grp=TALK_GRP[kind];
   if(talkUsed(p,kind))return {msg:`${p.name}: 이번 주 ${TALK_GRPL[grp]}는 이미 했습니다. 다음 주에 다시 이야기하세요.`};
@@ -229,8 +230,8 @@ function talkOutcome(p,kind,o){ o=o||{}; initPers(p); const askAgain=!!o.askAgai
     if(d2<d){ if(kind==='praise'){ line=p.mor>=cap?'말씀은 감사합니다. 지금도 충분히 좋습니다.':n>=2?'자꾸 그러시면 민망합니다. 경기로 보여 드리겠습니다.':n?line+' 지난번에도 같은 말씀을 해 주셨습니다.':line; rep=p.mor>=cap?'cap':n>=2?'rep2':n?'rep1':''; } } d=d2; }
   return {d,line,out,rep,ex,ev};
 }
-function listPlayer(id){ const p=G.players[id]; if(!p||p.team!==G.user||G.unemp)return; if(p.foreign)return; /* 외국인 선수는 트레이드 대상이 아니다(커뮤니티 제보 11-11) */ p.listed=true; const req=p.treq&&!p.treq.done; if(req){ p.treq.done=true; p.mor=clamp(p.mor+6,0,100); relPlGm(p,G.user,'hon'); } /* 기분은 트레이드 요청에 응했을 때 한 번만 */ note('면담',`${p.name}을(를) 트레이드 명단에 올렸습니다. 다른 구단이 관심을 보이면 제안이 올 수 있습니다.`,id); }
-function keepPlayer(id){ const p=G.players[id]; if(!p||p.team!==G.user||G.unemp)return; if(!(p.treq&&!p.treq.done)){ note('면담',`${p.name}: "이미 말씀 나눴습니다."`,id); return; } p.treq.done=true; const ok=p.pers.loy>=11||R()<.35; p.mor=clamp(p.mor+(ok?8:-6),0,100); if(!ok)relPlGm(p,G.user,'ign',-3); note('면담',ok?`${p.name}: "단장님 말씀을 믿고 한 번 더 해 보겠습니다."`:`${p.name}: "생각은 달라지지 않았습니다."`,id); }
+function listPlayer(id){ const p=G.players[id]; if(!p||p.team!==G.user||userRole()!=='pro')return; if(p.foreign)return; /* 외국인 선수는 트레이드 대상이 아니다(커뮤니티 제보 11-11) */ p.listed=true; const req=p.treq&&!p.treq.done; if(req){ p.treq.done=true; p.mor=clamp(p.mor+6,0,100); relPlGm(p,G.user,'hon'); } /* 기분은 트레이드 요청에 응했을 때 한 번만 */ note('면담',`${p.name}을(를) 트레이드 명단에 올렸습니다. 다른 구단이 관심을 보이면 제안이 올 수 있습니다.`,id); }
+function keepPlayer(id){ const p=G.players[id]; if(!p||p.team!==G.user||userRole()!=='pro')return; if(!(p.treq&&!p.treq.done)){ note('면담',`${p.name}: "이미 말씀 나눴습니다."`,id); return; } p.treq.done=true; const ok=p.pers.loy>=11||R()<.35; p.mor=clamp(p.mor+(ok?8:-6),0,100); if(!ok)relPlGm(p,G.user,'ign',-3); note('면담',ok?`${p.name}: "단장님 말씀을 믿고 한 번 더 해 보겠습니다."`:`${p.name}: "생각은 달라지지 않았습니다."`,id); }
 /* 후보 선수의 트레이드 요청(피드백 11-09k): 실력은 주전과 비슷한데 출전이 적은 백업이 단장실을 찾아온다. 구단 전체로 30일에 한 번, 한 해 3번까지.
    시즌 중에는 evWeek가 check()로 고르고, 시즌 밖(스토브리그·캠프)에는 treqWeek가 따로 본다 */
 /* 그 시즌을 우리 구단에서 보내지 않은 선수(시즌 중간 이후·시즌 뒤 합류)는 그 시즌 출전으로 불만을 말하지 않는다 */

@@ -1,0 +1,154 @@
+/* The model loader owns the same host for all states. A failed renderer leaves
+   a playable, separately framed diamond, including during background retries. */
+.match-dashboard .cs-stage:not([data-renderer="fallback"])>:is(.cs-diamond,#cs-map){display:none;visibility:hidden}
+.cast.match-dashboard .cs-stage[data-renderer="fallback"]{
+ position:absolute;inset:0;overflow:hidden;clip-path:none;height:100%;width:100%;margin:0;
+ aspect-ratio:auto;container-type:size;background:#183449;
+}
+.match-dashboard .cs-stage>.cs-diamond{
+ position:absolute;inset:1.5% 14% 3%;container-type:size;
+}
+.cs-diamond .map-base{
+ position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:clamp(6px,2.8cqh,15px);
+ aspect-ratio:1;background:#faf7e8;border:1px solid #e2dcc9;border-radius:var(--hairline);box-shadow:1px 1px 2px #1b243370;
+}
+.cs-diamond .map-base.on{background:#ffcf4c;border-color:#ffffc9;box-shadow:0 0 8px #ffd452}
+.match-dashboard .cs-stage[data-renderer="fallback"]>.cs-view-options{top:8px}
+.cast.match-dashboard .cs-diamond .cc{
+ --player-size:clamp(25px,min(11cqh,13cqw),66px);width:var(--player-size);height:var(--player-size);
+ transform:translate(-50%,-77%);max-width:none;filter:none;display:block;
+}
+.cast.match-dashboard .cs-diamond .cc-f{display:block;width:100%;height:100%;margin:0;filter:drop-shadow(0 2px 1px #07142552)}
+.cast.match-dashboard .cs-diamond .cc:not(.err) .cc-f::before{content:none}
+.cast.match-dashboard .cs-diamond .cc.ctch{--player-size:clamp(22px,min(8cqh,10cqw),50px);transform:translate(-50%,-84%)}
+.cast.match-dashboard .cs-diamond .cc-n,.cast.match-dashboard .cs-diamond .cc-h{
+ position:absolute;top:91%;left:50%;transform:translateX(-50%);padding:2px 5px;
+ font:650 var(--ui-caption,12px)/1.1 var(--f-ui);border:1px solid #ffffff28;
+ color:white;border-radius:var(--r);background:#081624d9;text-shadow:none;max-width:24cqw;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;
+}
+.cast.match-dashboard .cs-diamond .cc:is(.run,.bat) .cc-n{color:#ffdf94;border-color:#ffe3a376;background:#151e2fef}
+.cast.match-dashboard .cs-diamond .cc.ctch .cc-n{left:92%;top:56%;transform:none}
+.cast.match-dashboard .cs-diamond:has(.cc.lhb) .cc.ctch .cc-n{left:auto;right:92%}
+.cast.match-dashboard .cs-diamond .cc.pit .cc-n{left:97%;top:37%;transform:none}
+.cast.match-dashboard .cs-diamond .cc-h{font-size:var(--ui-tiny,11px);line-height:1;background:#142b4e;padding:2px 4px}
+.cast.match-dashboard .cs-diamond .cc.pit .cc-h{left:3%;top:38%;transform:translateX(-100%)}
+.cast.match-dashboard .cs-diamond .cc.bat .cc-h{left:3%;top:55%;transform:translateX(-100%)}
+.cast.match-dashboard .cs-diamond .cc.lhb .cc-h{left:97%;transform:none}
+.cast.match-dashboard .cs-diamond .cc-o{top:1%;right:89%;width:max-content;white-space:nowrap;line-height:1.25;font-size:var(--ui-tiny,11px)}
+.cast.match-dashboard .cs-diamond .cc.lhb .cc-o{right:auto;left:89%}
+.cast.match-dashboard .cs-diamond .cc.run .cc-n{top:99%}
+.cast.match-dashboard .cs-diamond .cc.run{transform:translate(-50%,-86%)}
+.cast.match-dashboard .cs-diamond .cc:hover{z-index:6}
+.cast.match-dashboard .cs-diamond .cc:hover .cc-n{background:#13293c;max-width:44cqw;outline:1px solid white}
+.cs-diamond .cc .map-leg,.cs-diamond .cc .map-torso{transform-origin:0 7px}
+.cs-diamond .map-arm{transform-origin:-8px -6px}
+.cs-diamond .map-swing{transform-origin:-5px -4px}
+@media(prefers-reduced-motion:no-preference){
+ .cs-diamond .cc.mv .map-leg{animation:map-run .22s ease-in-out infinite alternate}
+ .cs-diamond .cc.mv .map-leg.lead{animation-delay:-.22s}
+ .cs-diamond .cc.th .map-torso{animation:map-wind var(--throw-time,.55s) ease-in-out}
+ .cs-diamond .cc.th .map-leg.lead{animation:map-stride var(--throw-time,.55s) ease-in-out}
+ .cs-diamond .cc.th .map-arm{animation:map-release var(--throw-time,.55s) linear}
+ .cs-diamond .cc.sw .map-torso{animation:map-bat var(--swing-time,.4s) ease-in-out}
+ .cs-diamond .cc.sw .map-swing{animation:map-knock var(--swing-time,.4s) ease-in-out}
+}
+@keyframes map-run{from{transform:rotate(-17deg) scaleY(.78)}to{transform:rotate(28deg)}}
+@keyframes map-wind{30%{transform:translateY(-2px) rotate(-12deg)}64%{transform:translate(3px,1px) rotate(24deg)}}
+@keyframes map-stride{32%{transform:translateY(-5px) rotate(-38deg) scaleY(.8)}65%{transform:translate(2px,1px) rotate(15deg)}}
+@keyframes map-release{10%{transform:rotate(0)}42%{transform:rotate(115deg)}51%{transform:rotate(158deg)}66%{transform:rotate(315deg)}100%{transform:rotate(360deg)}}
+@keyframes map-bat{25%{transform:rotate(-7deg)}60%{transform:translateX(2px) rotate(9deg)}}
+@keyframes map-knock{22%{transform:rotate(-24deg)}57%{transform:rotate(135deg)}75%{transform:rotate(211deg)}}
+/* The retry panel stays accessible next to the home-run graphic. */
+.cast.match-dashboard .md-field-body{--map-retry-width:clamp(120px,19%,176px)}
+@media(min-width:1001px){
+ .md-field-body:has(.cs-3d[data-state="fallback"]) .md-contact-layer{left:calc(12px + var(--map-retry-width))}
+}
+/* On a short field the large moment card would sit on top of the numbers.
+   Only the headline is unique during this play. */
+@container (height < 340px) or (width < 530px){
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch{
+  top:calc((100% + var(--map-notice,0px) - 60px)/2);width:max-content;
+  border-width:1px;border-radius:var(--r);padding:4px 12px;
+ }
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch span{display:none}
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch b{font-size:clamp(var(--fs-rating),11cqh,24px);line-height:1.2}
+}
+@container (height < 110px){
+ .md-field-body:has(.md-contact-card:not([hidden])) .md-clutch{display:none}
+}
+/* A failed download may leave a WebGL canvas attached. Its intrinsic height
+   must not push the retry action above the viewport. */
+.cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"]>canvas{position:absolute;inset:0;visibility:hidden}
+.cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"]{
+ display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-end;gap:6px;
+ inset:auto auto 12px 12px;width:var(--map-retry-width);padding:9px;box-sizing:border-box;
+ color:#c8d7e6;background:#0a1729eb;border:1px solid #ffffff29;border-radius:var(--r);
+}
+.cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"] .cs-3d-status{
+ position:static;min-height:0;max-width:none;background:transparent;border:0;padding:0;line-height:1.42;
+ font-size:var(--ui-caption,12px);color:inherit;word-break:keep-all;overflow-wrap:anywhere;
+}
+.cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"] .cs-3d-acts{position:static;gap:4px;flex-wrap:wrap}
+.cast.match-dashboard #cs-stage .cs-3d-acts>button{font-size:var(--ui-caption,12px);border-color:#758599;background:#27394f;padding:5px 7px}
+.cast.match-dashboard #cs-stage .cs-3d-acts>button:hover{background:#415c74}
+@media(max-width:1000px) and (orientation:portrait){
+ .cast.match-dashboard .cs-stage[data-renderer="fallback"]{--map-notice:clamp(64px,17cqi,78px)}
+ .cast.match-dashboard .cs-stage[data-renderer="fallback"] #cs-map{height:calc(100% - var(--map-notice));top:var(--map-notice)}
+ .cast.match-dashboard .cs-stage>.cs-diamond{inset:calc(var(--map-notice) + 1%) 3% 4%}
+ .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"]{
+  inset:0 0 auto;width:100%;height:var(--map-notice);align-items:center;justify-content:space-between;
+  flex-direction:row;padding:6px;border-radius:0;border:0;
+ }
+ .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"] .cs-3d-status{font-size:var(--ui-tiny,11px);line-height:1.35;max-height:100%;overflow:auto;pointer-events:auto}
+ .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"] .cs-3d-acts{flex-direction:column;flex:none;align-items:stretch}
+ .cast.match-dashboard #cs-stage .cs-3d-acts>button{padding:4px 6px;font-size:var(--ui-tiny,11px)}
+}
+@media(max-width:1000px) and (orientation:landscape){
+ .cast.match-dashboard .md-field-body{--map-retry-width:26%}
+ .md-field-body:has(.cs-3d[data-state="fallback"]) .md-contact-layer{right:calc(5px + var(--map-retry-width))}
+ html.cast-page-open #sheet .cast.match-dashboard .cs-stage>.cs-diamond{inset:4% 28% 6% 12%}
+ html.cast-page-open #sheet .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"]{
+  inset:auto 5px 5px auto;padding:6px;gap:4px;max-height:96%;
+ }
+ html.cast-page-open #sheet .cast.match-dashboard #cs-stage .cs-3d[data-state="fallback"] .cs-3d-status{
+  font-size:var(--ui-tiny,11px);max-width:100%;overflow:auto;pointer-events:auto;min-height:0;
+ }
+ html.cast-page-open #sheet .cast.match-dashboard #cs-stage .cs-3d-acts>button{padding:3px 5px;font-size:var(--ui-tiny,11px)}
+}
+@container (height < 350px) or (width < 410px){
+ .cast.match-dashboard .cs-diamond .cc-n,.cast.match-dashboard .cs-diamond .cc-h{
+  font-size:var(--ui-tiny,11px);padding:1px 3px;
+ }
+ .cast.match-dashboard .cs-diamond .cc.ctch .cc-n{top:54%}
+}
+@container (height < 290px){
+ .cast.match-dashboard .cs-diamond .cc-n{left:98%;top:36%;transform:none}
+ .cast.match-dashboard .cs-diamond .cc.bat .cc-n{left:0;transform:translateX(-100%);top:14%}
+ .cast.match-dashboard .cs-diamond .cc.lhb .cc-n{left:100%;transform:none}
+ .cast.match-dashboard .cs-diamond .cc.bat .cc-h{top:75%}
+ .cast.match-dashboard .cs-diamond .cc-o{right:110%;top:-42%;font-size:calc(var(--ui-tiny) - 1px)}
+ .cast.match-dashboard .cs-diamond .cc.pit .cc-o{top:-25%}
+ .cast.match-dashboard .cs-diamond .cc:is(.df:not(.pit,.ctch),.run) .cc-n{top:24%}
+}
+/* Reserve the three bags for runners. Infielders label outward so even a
+   bases-loaded frame has an unobstructed path between every pair of bags. */
+.cast.match-dashboard .cs-diamond .cc[data-slot="1B"] .cc-n{left:97%;top:36%;transform:none}
+.cast.match-dashboard .cs-diamond .cc[data-slot="3B"] .cc-n{left:auto;right:97%;top:36%;transform:none}
+@container (width < 535px){
+ .cast.match-dashboard .cs-diamond .cc:is([data-slot="3B"],[data-slot="1B"]) .cc-n{max-width:19cqw}
+ .cast.match-dashboard .cs-diamond .cc.pit .cc-n{left:50%;top:96%;transform:translateX(-50%);max-width:27cqw}
+ .cast.match-dashboard .cs-diamond .cc.pit .cc-h{left:91%;top:48%;transform:none}
+ .cast.match-dashboard .cs-diamond .cc.pit .cc-o{right:91%;top:48%}
+}
+@container (height < 290px){
+ .cast.match-dashboard .cs-diamond .cc.run[data-slot="R3"] .cc-n{left:auto;right:91%;top:79%;transform:none}
+ .cast.match-dashboard .cs-diamond .cc.run[data-slot="R1"] .cc-n{left:91%;top:79%;transform:none}
+ .cast.match-dashboard .cs-diamond .cc.run[data-slot="R2"] .cc-n{left:95%;top:42%}
+ .cast.match-dashboard .cs-diamond .cc.pit .cc-n{top:96%;left:50%;transform:translateX(-50%)}
+}
+.cast.match-dashboard .cs-stage[data-renderer="fallback"]>.cs-sit{
+ top:calc(var(--map-notice,0px) + 4px);left:50%;transform:translateX(-50%);
+}
+.cs-map-trace{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:6;filter:drop-shadow(0 1px 1px #1126389c)}
+@media(prefers-reduced-motion:reduce){.cs-map-trace{opacity:.4}}

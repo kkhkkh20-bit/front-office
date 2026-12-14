@@ -24,6 +24,8 @@ function lg2Of(tid){ const S=typeof G!=='undefined'&&G&&G.lg2; if(!S||!S.on||!S.
 function lg2Split(y){ if(typeof G==='undefined'||!G||!G.lg2||!G.teams)return false; const S=G.lg2; if(!S.on||S.from==null)return false;
   y=y??((G.sea&&G.sea.y)??G.year); if(S.from>y)return false; const T=seaTeams(y); if(T.length<LG2_PROP||T.length%2)return false;
   let n0=0; for(const t of T){ const v=S.L[t.id]; if(v===0)n0++; else if(v!==1)return false; } return n0*2===T.length; }
+/* tiebreak-1212 pools for the two leagues: a tie for a league's 1st or 3rd (last climax) place is played off; with divisions none (standings order) */
+function lg2TieGroups(){ if(!lg2Split())return null; if(lg2DivOn())return []; return [0,1].map(i=>({name:lg2Name(i),teams:lg2Teams(i).map(t=>t.id),places:3})); }
 function lg2Teams(i,y){ return seaTeams(y).filter(t=>lg2Of(t.id)===i); }
 /* region split: northern half = league 0 (ties: lower id first) */
 function lg2Assign(){ const S=lg2St(), T=G.teams.slice().sort((a,b)=>lg2Lat(b)-lg2Lat(a)||a.id-b.id), h=Math.ceil(T.length/2); S.L={}; T.forEach((t,i)=>{ S.L[t.id]=i<h?0:1; }); return S.L; }

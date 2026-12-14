@@ -3,7 +3,7 @@
  "새로고침"은 같은 저장소 위에 새 탭을 띄워 부팅(99_boot)을 다시 돌리는 것으로 본다. 사용: node tools/check-save-failure.cjs */
 const fs=require('fs'), path=require('path');
 const rd=f=>require('./lib/src-read.cjs').readAbs(path.join(__dirname,'..',f));
-const SRC=[rd('src/ui/runtime/00_core.js'),'SaveStore.use(__impl);',rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js'),rd('src/ui/runtime/99_boot.js')].join('\n;\n');
+const SRC=[rd('src/engine/runtime/00z_save_pack.js'),rd('src/ui/runtime/00_core.js'),'SaveStore.use(__impl);',rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js'),rd('src/ui/runtime/99_boot.js')].join('\n;\n');
 const store=new Map(), big=new Map();
 const DN=Math.round((Date.UTC(2026,0,1)-Date.UTC(2024,0,1))/864e5);
 

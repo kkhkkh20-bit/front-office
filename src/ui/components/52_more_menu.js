@@ -24,6 +24,12 @@ function mmClose(m,focus){ m=m||mmOpenNow(); if(!m)return; m.classList.remove('o
 function mmOpen(m){ const cur=mmOpenNow(); if(cur&&cur!==m)mmClose(cur); const b=m.querySelector('.mmenu-b'), p=m.querySelector('.mmenu-p'); if(!b||!p)return;
   if(!p.id)p.id='mmenu-'+(++_mmSeq); b.setAttribute('aria-controls',p.id);
   const r=b.getBoundingClientRect(); m.classList.toggle('up',r.top>innerHeight*.55); m.classList.toggle('left',r.left+r.width/2<innerWidth/2); /* 화면 아래쪽 버튼(PC 오른쪽 아래 행동 줄)은 위로, 왼쪽 버튼은 왼쪽 맞춤 */
+  // This action bar lives in a clipped workspace with a sticky table.
+  if(m.classList.contains('roster-manage')&&innerWidth>700){
+    p.style.setProperty('--rm-top',Math.round(r.bottom+4)+'px');
+    p.style.setProperty('--rm-right',Math.max(8,Math.round(innerWidth-r.right))+'px');
+    p.style.setProperty('--rm-height',Math.max(70,Math.round(innerHeight-r.bottom-16))+'px');
+  }
   m.classList.add('open'); p.hidden=false; b.setAttribute('aria-expanded','true'); if(innerWidth<=700)document.documentElement.classList.add('mmenu-sheet-open');
   const f=p.querySelector('.mmenu-i:not([disabled])'); if(f)f.focus({preventScroll:true}); }
 document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest)return;

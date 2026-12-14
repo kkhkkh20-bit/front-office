@@ -118,6 +118,15 @@
 .staff-talk-top{display:grid;gap:6px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 
 .fan-league { min-width:0; }
+/* Keep full filter labels within the shared touch controls. The season picker can wrap below. */
+@media(max-width:700px) {
+  #app .fan-league .row.wrapr > .seg.sm { flex:1 1 auto; }
+  #app .fan-league .row.wrapr > .seg.sm > button { flex:1 0 auto; white-space:nowrap; }
+  #app .fan-league .fan-rank { table-layout:auto; }
+  #app .fan-league .fan-rank :is(th,td) { padding-inline:4px; }
+  #app .fan-league .fan-rank th:first-child { width:auto; }
+  #app .fan-league .fan-rank th:nth-child(2) { width:7em; min-width:6em; max-width:9em; white-space:normal; line-height:1.35; }
+}
 .fan-league .fan-rank { width:100%; table-layout:fixed; white-space:normal; }
 .fan-rank th:first-child { width:9%; }
 .fan-rank th:nth-child(2) { width:23%; }
@@ -126,3 +135,10 @@
 @media(max-width:600px) {
   .fan-league .cch-cg em { font-size:8px; transform:translateX(-50%) rotate(-55deg); }
 }
+/* pitch metrics 12-12: pitch-type rows on the Savant card (fits 390px: fixed layout, wrapping headers) */
+.ppt-w{max-width:100%}.ppt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;margin:2px 0 6px}
+.ppt th,.ppt td{padding:4px 2px;text-align:right;vertical-align:top;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ppt th:first-child{text-align:left;width:22%}.ppt thead th{font-size:11px;color:var(--muted);font-weight:600}
+.ppt th span{display:block;font-size:10px;font-weight:400;color:var(--muted)}.ppt td b{display:block;font-weight:600}
+.ppt-pc{display:inline-block;min-width:22px;margin-top:2px;padding:0 3px;border-radius:8px;font-style:normal;font-size:10px;line-height:15px;color:#fff;text-align:center}
+.ppt-pc.off{background:transparent;color:var(--muted);padding:0}.ppt-na{color:var(--muted);font-size:10px}

@@ -1,0 +1,34 @@
+/* Contract window (12-12): one 3-column window for every contract. left: statements, interest, role outlook | middle: terms | right: promises */
+.ctw3{display:grid;gap:12px;min-height:0}
+.ctw3>*{order:0!important;min-width:0}
+.ctw-l{display:flex;flex-direction:column;gap:8px}
+.ctw-l>.ng-chat{overflow:visible!important;min-height:auto}
+.ctw-int,.ctw-role{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel);display:grid;gap:4px}
+.ctw-int .gauge{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.ctw-int .gauge>i{display:block;height:100%}
+.ctw-comp{list-style:none;margin:0;padding:0;display:grid;gap:2px}.ctw-comp li{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.ctw-h{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--muted)}
+.ctw-r{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--panel)}
+.ctw-r .ng-rows{display:flex;flex-direction:column;gap:6px}
+.ctw .ngc.seg{flex-wrap:wrap}.ctw .ngr{overflow-wrap:anywhere}
+.ctw-pl>summary{cursor:pointer;font-size:12px;color:var(--muted);padding:4px 0}
+.ctw-roo{display:grid;gap:6px}.ctw-roo>div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ctw-roo i{color:var(--muted);font-style:normal}.ctw-roo em{width:100%;font-size:12px;color:var(--muted);font-style:normal;text-align:right}
+@media(min-width:1100px){
+  #sheet .sheet.ctw{width:min(1320px,calc(100vw - 32px));max-width:min(1320px,calc(100vw - 32px))!important;height:calc(100vh - 32px);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden}
+  #sheet .sheet.ctw>.ng3.ctw3{display:grid!important;grid-template-columns:minmax(260px,.95fr) minmax(400px,1.35fr) minmax(300px,1fr)!important;flex:1 1 auto;min-height:0}
+  .ctw3>.ctw-l,.ctw3>.ctw-m,.ctw3>.ctw-r{min-height:0;overflow:auto;scrollbar-width:thin}
+  .ctw3>.ctw-m.ng-right{display:flex;flex-direction:column;gap:10px}
+}
+@media(max-width:1099px){
+  .ctw3{display:flex!important;flex-direction:column}
+  .ctw3>.ctw-m{order:1!important}.ctw3>.ctw-r{order:2!important}.ctw3>.ctw-l{order:3!important}
+  .ctw3 .ngr{grid-template-columns:minmax(0,1fr)!important}.ctw3 .ngr>*{grid-column:1/-1!important;grid-row:auto!important}
+}
+/* promise rows: label + value pill on one line, choices on the next (no lock column) */
+#sheet .ctw .ctw-r .ngr{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:4px 8px;align-items:start;padding:8px 6px}
+#sheet .ctw .ctw-r .ngr>.ngl{grid-column:1!important;grid-row:1!important;min-width:0}
+#sheet .ctw .ctw-r .ngr>.ngd{grid-column:2!important;grid-row:1!important}
+#sheet .ctw .ctw-r .ngr>.ngc{grid-column:1/-1!important;grid-row:2!important;display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+#sheet .ctw .ctw-r .ngr>.ng-chips{grid-column:1/-1!important;grid-row:3!important}
+#sheet .ctw .ctw-r .ngl>i{display:block}
+#sheet .ctw .ctw-r .ng-rows{display:flex!important;flex-direction:column!important;gap:6px;height:auto!important;max-height:none!important;overflow:visible!important}
+#sheet .ctw .ctw-r .ngr{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;flex:none!important}

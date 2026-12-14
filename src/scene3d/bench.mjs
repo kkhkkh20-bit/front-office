@@ -2,18 +2,22 @@
  * 벤치에 앉은 선수(가슴 번호·피부 밝기 반영)와 난간 쪽에 선 감독·코치.
  * 장면 좌표: 홈 더그아웃 = 1루 쪽(x<0), 원정 = 3루 쪽(x>0). 벤치는 파울선과 나란한 대각선. */
 import * as T from 'three';
+import {benchTopology} from './portraits.mjs';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 const BODY=['Gear_Cap','Jersey','Undershirt','Pants','Socks','Cleats','Gear_Belt'],SKIN=['Head','Hand_L_Relaxed','Hand_R_Relaxed'],DECAL=['Jersey_FrontNumberDecal'];
 const TINT={uniform_jersey:'S',cap:'H',uniform_socks:'H',uniform_undershirt:'H',piping:'H'};
-const FIXED={skin:'#c69472',cleats:'#1b1d22',belt:'#1b1d22'};
+const FIXED={skin:'#ffffff',cleats:'#1b1d22',belt:'#1b1d22'};
 const SEATS=9,STAFF=4,GAP=1.28,BENCH=[23.74,6.45],FLOOR_Y=-.6,BACK=.3,FRONT=1.05; /* BACK: 벤치 쪽으로 물려 앉힌다. FRONT: 코치진은 난간 쪽에 선다 */
 const STAFF_T=[-6.6,6.6,-7.7,7.7],ORDER=[4,2,6,1,7,3,5,0,8];
 const rnd=(i,salt)=>{const x=Math.sin(i*127.1+salt*311.7)*43758.5453;return x-Math.floor(x);};
 /* 굳힌 자세에서 이름이 names에 든 메시만 모아 하나의 지오메트리로 만든다. slot: 0 상의, 1 모자·양말·언더셔츠, 2 고정색 */
 function collect(o,names,uvs){const pos=[],col=[],uv=[],slot=[],index=[],p=new T.Vector3(),c=new T.Color();
  o.traverse(n=>{if(!n.isSkinnedMesh||!names.includes(n.name))return;n.skeleton.update();const g=n.geometry,base=pos.length/3,m=Array.isArray(n.material)?n.material[0]:n.material,key=TINT[m.name],s=key==='S'?0:key==='H'?1:2;c.set(FIXED[m.name]||(s===2?'#'+m.color.getHexString():'#ffffff'));
-  for(let i=0;i<g.attributes.position.count;i++){n.getVertexPosition(i,p).applyMatrix4(n.matrixWorld);pos.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b);slot.push(s);if(uvs)uv.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i));}
-  const ix=g.index;if(ix)for(let i=0;i<ix.count;i++)index.push(base+ix.getX(i));else for(let i=0;i<g.attributes.position.count;i++)index.push(base+i);});
+  const baseMesh=benchTopology.get(g),count=baseMesh?.count??g.attributes.position.count;
+  for(let i=0;i<count;i++){n.getVertexPosition(i,p).applyMatrix4(n.matrixWorld);pos.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b);slot.push(s);if(uvs)uv.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i));}
+  const indices=baseMesh?.index||g.index?.array;
+  if(indices)for(const i of indices)index.push(base+i);
+  else for(let i=0;i<count;i++)index.push(base+i);});
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));if(uvs)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));else g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.userData.slot=Uint8Array.from(slot);g.setIndex(index);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}
 function bake(player,clip,time){const o=cloneSkeleton(player.scene),mixer=new T.AnimationMixer(o);if(clip){mixer.clipAction(clip).play();mixer.setTime(time);}o.updateMatrixWorld(true);
  const out={body:collect(o,BODY),skin:collect(o,SKIN),decal:collect(o,DECAL,true)};mixer.stopAllAction();mixer.uncacheRoot(o);out.floor=Math.min(out.body.boundingBox.min.y,out.skin.boundingBox.min.y);return out;}
@@ -31,17 +35,27 @@ export function createBench(scene,player){const find=n=>player.animations.find(c
   const decals=[];for(let i=0;i<SEATS;i++){const mesh=new T.Mesh(poses[0].decal,new T.MeshLambertMaterial({alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mesh.name='BenchNo_'+side+i;mesh.visible=false;mesh.matrixAutoUpdate=false;mesh.castShadow=false;scene.add(mesh);decals.push(mesh);}
   state.sides[side]={sets,seats,stands,decals,sign,on:true};}
  state.place=(side,now=0)=>{const b=state.sides[side],people=state.people[side]||[],staff=Math.min(STAFF,state.staff[side]||0),used=b.sets.map(()=>0),cheer=state.cheer?.side===side&&b.sets[2]?state.cheer:null;
-  const put=(spot,v,hop,shade)=>{const set=b.sets[v],i=used[v]++;dummy.position.set(spot.x,state.floorY-set.pose.floor+hop,spot.z);dummy.rotation.set(0,spot.yaw,0);dummy.updateMatrix();set.body.setMatrixAt(i,dummy.matrix);set.skin.setMatrixAt(i,dummy.matrix);set.skin.setColorAt(i,tone.setScalar(shade));};
+  const put=(spot,v,hop,look)=>{
+   const set=b.sets[v],i=used[v]++,h=look?.scale??1,build=look?.build;
+   // Seated instances use a single baked pose. Scale all three layers
+   // together, including the number. Keep the feet planted on the floor.
+   const width=h*(build?1-.1*build.build_lean+.06*build.build_muscular+.11*build.build_stocky+.16*build.build_heavy:1);
+   dummy.scale.set(width,h,width);
+   dummy.position.set(spot.x,state.floorY-set.pose.floor*h+hop,spot.z);
+   dummy.rotation.set(0,spot.yaw,0);dummy.updateMatrix();
+   set.body.setMatrixAt(i,dummy.matrix);set.skin.setMatrixAt(i,dummy.matrix);
+   set.skin.setColorAt(i,tone.set(look?.skin??'#c69472'));
+  };
   b.decals.forEach(d=>d.visible=false);
   people.slice(0,SEATS).forEach((person,j)=>{const i=ORDER[j],seat=b.seats[i],v=cheer&&i%3!==1?2:seat.variant,hop=v===2?Math.abs(Math.sin((now-(cheer.start??now))/170+i*1.7))*.09:0; /* 환호: 셋 중 둘이 일어나 조금씩 뛴다 */
-   put(seat,v,hop,person.tone??1);const map=person.no!=null&&state.opts.tex?state.opts.tex(person.no,state.uniformOf?.[side]):null,d=b.decals[j];if(map&&b.on&&!b.cut){if(d.material.map!==map){const fresh=!d.material.map;d.material.map=map;if(fresh)d.material.needsUpdate=true;}d.geometry=b.sets[v].pose.decal;d.matrix.copy(dummy.matrix);d.visible=true;}});
-  for(let k=0;k<staff;k++)if(b.sets[b.stands[k].variant])put(b.stands[k],b.stands[k].variant,0,.94);
+   put(seat,v,hop,person.look);const map=person.no!=null&&state.opts.tex?state.opts.tex(person.no,state.uniformOf?.[side]):null,d=b.decals[j];if(map&&b.on&&!b.cut){if(d.material.map!==map){const fresh=!d.material.map;d.material.map=map;if(fresh)d.material.needsUpdate=true;}d.geometry=b.sets[v].pose.decal;d.matrix.copy(dummy.matrix);d.visible=true;}});
+  for(let k=0;k<staff;k++)if(b.sets[b.stands[k].variant])put(b.stands[k],b.stands[k].variant,0);
   b.sets.forEach((set,v)=>{if(!set)return;for(const m of [set.body,set.skin]){m.count=used[v];m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();}if(set.skin.instanceColor)set.skin.instanceColor.needsUpdate=true;});state.count[side]=Math.min(SEATS,people.length);};
  return state;}
 /* 벤치: 경기에서 받은 명단(data.bench)이 있으면 그 선수들(번호·피부 밝기), 없으면 공격 9명·수비 6명. 유니폼은 그 순간 경기장 선수의 것 */
 export function syncBench(state,data,opts){if(!state||!data)return;if(opts)state.opts=opts;const top=(data.half??0)%2===0,bat=top?'a':'h',fld=top?'h':'a',o=data.targets?.find(t=>t.k[0]==='o'),d=data.targets?.find(t=>t.k[0]==='d');state.uniformOf=state.uniformOf||{};
  const set=(side,u,n)=>{if(u){state.uniformOf[side]=u;const key=JSON.stringify([u.S,u.H]);if(state.uniform[side]!==key){state.uniform[side]=key;state.sides[side].sets.forEach(s=>s&&paint(s.body.geometry,u));}}
-  const list=data.bench?.[side];state.people[side]=list?list.players.slice(0,n).map(p=>({no:p.no,tone:state.opts.tone?state.opts.tone(p):1})):Array.from({length:n},()=>({no:null,tone:1}));state.staff[side]=list?list.staff:0;if(state.uniform[side])state.place(side);};
+  const list=data.bench?.[side];state.people[side]=list?list.players.slice(0,n).map(p=>({no:p.no,look:state.opts.look?.(p)})):Array.from({length:n},()=>({no:null}));state.staff[side]=list?list.staff:0;if(state.uniform[side])state.place(side);};
  set(bat,o?.u,9);set(fld,d?.u,6);showBench(state,true);}
 const meshesOf=b=>b.sets.flatMap(s=>s?[s.body,s.skin]:[]);
 /* 더그아웃 구조물이 카메라 때문에 숨겨질 때 그 안의 사람도 함께 숨긴다(맨바닥에 앉은 것처럼 보이지 않게) */

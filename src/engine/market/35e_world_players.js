@@ -71,12 +71,12 @@ function wpsBuild(){ const y0=wpsDone()?G.year:G.year-1;
 function wpsMigrate(){ if(!G||!G.teams||!G.teams.length)return null; const W=G.wps&&(G.wps.v||0)>=WPS.v?G.wps:wpsBuild();ovrMigrate();return W; }
 function wpsEv(t,id){ const W=G.wps; (W.ev=W.ev||[]).unshift({y:G.year,t,id}); if(W.ev.length>WPS.evMax)W.ev.length=WPS.evMax; }
 /* 관찰 중인 주목 선수: 관찰을 시작한 시즌부터 해마다 한 줄씩 남긴다(은퇴·이적해도 관찰 기록은 남는다) */
-function wpsWatchLog(e,L){ for(const w of G.ovw||[]){ if(String(w.id)!==String(e.i))continue; const y0=w.y0??G.year; if(L.y<y0)continue; w.h=w.h||[]; if(!w.h.some(x=>ovrLineKey(x)===ovrLineKey(L))){ const x=Object.assign({},L,{lg:ovlKey(L.l||L.lvl)||e.lg}); w.h.push(x); w.h.sort((a,b)=>a.y-b.y); } } }
+function wpsWatchLog(e,L){ for(const w of G.ovw||[]){ if(String(w.id)!==String(e.i))continue; const y0=w.y0??G.year; if(L.y<y0)continue; w.h=w.h||[]; const i=w.h.findIndex(x=>ovrLineKey(x)===ovrLineKey(L)); if(i<0){ w.h.push({...L,lg:ovlKey(L.l||L.lvl)||e.lg}); w.h.sort((a,b)=>a.y-b.y); } else if(L.sim&&w.h[i].sim&&(L.pa||L.outs||0)>(w.h[i].pa||w.h[i].outs||0))w.h[i]={...L,lg:ovlKey(L.l||L.lvl)||e.lg}; } }
 /* 시즌 마감(09_stoveleague 시즌 정리, 해외 리그 마감 바로 뒤): 올해 기록 확정 → 계약 1년 줄이기 → 은퇴·승격·강등·이적 → 빈 구단에 새 얼굴 */
 function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeasonEnd();return 0;} W.y=G.year; let ch=0;
   withRng(wpsSeed('end',W.nid,W.L.length),()=>{ const used=new Set(W.L.map(e=>e.n)), out=new Set(), watched=new Set((G.ovw||[]).map(w=>String(w.id))), cnt0={}; for(const e of W.L)cnt0[e.lg+':'+e.c]=(cnt0[e.lg+':'+e.c]||0)+1;
     const room=(lg,c)=>(cnt0[lg+':'+c]||0)<WPS.cap, mv=(e,lg,c)=>{ cnt0[e.lg+':'+e.c]--; cnt0[lg+':'+c]=(cnt0[lg+':'+c]||0)+1; e.lg=lg; e.c=c; }; /* 한 구단에 주목 선수가 몰리지 않게(WPS.cap) */
-    for(const e of W.L){ const L=e.cu&&e.cu.y===G.year?ovrObserved(e,1):wpsLine(e,G.year,1); delete e.cu;delete e.osf;delete e.osn;delete e.ose;if(!e.L.some(l=>ovrLineKey(l)===ovrLineKey(L)))e.L.push(L);ovrKeepLines(e); wpsWatchLog(e,L);
+    for(const e of W.L){ const L=ovsPlateCompact(e)||(e.cu&&e.cu.y===G.year?ovrObserved(e,1):wpsLine(e,G.year,1)); delete e.cu;delete e.osf;delete e.osn;delete e.ose;ovrCommitSeasonLine(e,L);ovrKeepLines(e);
       if(e.ct){ e.ct.y--; if(e.ct.y<=0)e.fa=1; }
       const o=wpsOvr(e), st=wpsSt(e.lg), sd=wpsSd(e.lg);
       const retP=e.a>=39?.85:e.a>=37?.45:e.a>=35?.2:e.a>=33?.06:0, dropP=o<st-sd*1.6?(watched.has(String(e.i))?.0:.35):0;
@@ -91,7 +91,7 @@ function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeason
     if(out.size){ W.L=W.L.filter(e=>!out.has(e)); ch+=out.size; }
     /* 빈자리: 구단마다 최소 인원까지 새 얼굴(신인·반등·새로 뜬 선수). 번호는 저장소 번호로 */
     const cnt={}; for(const e of W.L){ const k=e.lg+':'+e.c; cnt[k]=(cnt[k]||0)+1; }
-    for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){ let n=cnt[lg+':'+c]||0; const min=WPS.n[lg][0]; while(n<min){ const t=wpick({p:45,r:40,i:15}); const e=wpsNew(lg,c,t,used); e.L.push(wpsLine(e,G.year,e.ij?rnd(.4,.8):1)); W.L.push(e); n++; ch++; } } });
+    for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){ let n=cnt[lg+':'+c]||0; const min=WPS.n[lg][0]; while(n<min){ const t=wpick({p:45,r:40,i:15}); const e=wpsNew(lg,c,t,used); const earlier=wpsLine(e,G.year,e.ij?rnd(.4,.8):1);if(!ovsPlateOn(lg))e.L.push(earlier); W.L.push(e); n++; ch++; } } });
   ovrSeasonEnd();return ch; }
 /* 새해(ovlNewYear): 나이·가벼운 성장 곡선 → 올해 부상 추첨 → 올해 기록 미리 만들기 */
 function wpsNewYear(){ const W=G.wps; if(!W)return 0;if(W.ny>=G.year){ovrNewYear();return 0;} W.ny=G.year;
@@ -107,7 +107,7 @@ function wpsExpand(e){ if(!e)return null; const n0=G.nextId, keep=G.players[n0];
       p.id=e.i; p.r=Object.assign({},e.r); p.pot=Math.max(wpsOvr(e),e.pt||0); if(e.ro)p.role=e.ro; p.team=null; p.wps=e.lg; p.orig=e.o; if(e.bd!=null)p.bd=e.bd; return p; }); }
   finally{ G.nextId=n0; if(keep)G.players[n0]=keep; apDirty(); } }
 /* 화면: 시즌 줄들(끝난 시즌 + 올해 진행 중) */
-function wpsLines(e){ const isP=!!e.P, out=e.L.map(l=>wpsH(l,isP)); const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0){ const q=wpsH(ovrObserved(e,f),isP); q.live=f<1?1:0; out.push(q); } return out; }
+function wpsLines(e){ const isP=!!e.P, out=e.L.map(l=>wpsH(l,isP)); const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0){ const q=wpsH(ovrObserved(e,f),isP); if(q&&(!q.sim||ovsPlatePlayed(q))){q.live=f<1?1:0;out.push(q);} } return out; }
 /* 표시 꼬리표: 노장 · 유망주 · 부상 중 · 부상 후 부진 · 부진. 공개 기록(나이·기록·부상 소식)으로만 정한다 */
 function wpsFlags(e){ const F=[], isP=!!e.P, L=wpsLines(e), v=l=>l?ovsVal(l,isP)/Math.max(.35,(isP?(l.outs||0)/(l.rp?180:540):(l.pa||0)/600)):0;
   if(e.a>=34)F.push(['노장','warn']); else if(e.a<=23)F.push(['유망주','acc']);

@@ -192,8 +192,10 @@ a.tl,.lnk{text-decoration:none}a.tl:hover,.lnk:hover{text-decoration:underline}
 .agl{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .faroom .agl{margin:3px 0}
 /* 컨디션 화살표 */
-.cnd.ca{display:inline-flex;align-items:center;justify-content:center;color:var(--cc);margin-left:4px;vertical-align:-1px;width:14px;height:14px}
-.cnd.ca svg{display:block;transition:none}
+.cnd.ca{display:inline-flex;flex:none;align-items:center;justify-content:center;margin-left:4px;vertical-align:middle;width:var(--h-icon);height:var(--h-icon)}
+.cnd.ca svg{display:block;width:100%;height:100%;transition:none}
+.pm .pm-o{justify-items:center;row-gap:2px}
+.pm .pm-o .cnd.ca{margin:0}
 /* 선수 표 열 설정 */
 .rcp-bar{margin:-4px 0 6px}
 .rcp{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;display:flex;flex-direction:column;gap:8px}
@@ -571,7 +573,7 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 
 /* owner 12-05: fixed layout takes widths from the first row (thead), so the label column was a full third on phones */
 .pl-t tr>th:first-child{width:44px}
-.pn-fig{margin:6px 0 4px;display:grid;gap:6px}.pn-fig img{width:100%;max-width:640px;height:auto;border-radius:8px;border:1px solid var(--line,#333);display:block}.pn-fig figcaption{font-size:12.5px;line-height:1.55;color:var(--ink2,inherit)}.pn-l li:has(>.pn-fig){list-style:none;margin-left:-18px}
+.pn-fig{margin:6px 0 4px;display:grid;gap:6px;min-width:0;max-width:100%}.pn-fig img{width:100%;max-width:720px;height:auto;border-radius:8px;border:1px solid var(--line,#333);display:block}.pn-fig figcaption{font-size:12.5px;line-height:1.55;color:var(--ink2,inherit)}.pn-l li:has(>.pn-fig){list-style:none;margin-left:-18px}
 /* Roster editor (72f): grid scrolls inside its box, so PC has no page scroll and 390px has no page overflow */
 .rs-top{display:flex;gap:6px;flex-wrap:wrap}.rs-ed{margin-left:auto;align-self:center}
 .rse-wrap{max-width:1320px;display:grid;gap:8px}.rse-head{gap:10px;align-items:baseline;flex-wrap:wrap}.rse-head .ts-h{margin:0}

@@ -116,9 +116,10 @@ function faAsk(p){
 /* 한 선수 연평균 상한: 리그 연봉 상한의 25%(실제 KBO 최고 연봉은 상한의 20~25%). 시장가·다년계약 요구·연봉 협상 요구가 모두 넘지 않는 안전선(우리·AI 같은 값) */
 const SAL_CEIL_R=.25; function salCeil(s){ return round5(capOf(s??sponSeason())*SAL_CEIL_R); }
 /* FA 시장 분위기(겨울마다 다름): 지난해 분위기를 절반쯤 이어받고, 리그 구단들의 상한 여유가 클수록 과열된다. FA 요구액·구단 평가액에 함께 곱한다 */
+const FA_MKT_MIN=.92;
 function faMktOf(y){ G.faMkt=G.faMkt||{}; if(G.faMkt[y]!=null)return G.faMkt[y]; const prev=G.faMkt[y-1]!=null?G.faMkt[y-1]:1.08;
   const rooms=G.teams.map(t=>Math.max(0,capOf(y)-capPay(t.id))/capOf(y)); const room=sum(rooms)/rooms.length;
-  return Math.round(clamp(1.08+(prev-1.08)*.35+((G.faMkR=G.faMkR||{})[y]??(G.faMkR[y]=clamp(N(0,1),-2.5,2.5)))*.045+clamp((room-.2)*.4,-.04,.04),.92,1.18)*1000)/1000; } /* 과열 상한 1.25 → 1.18(커뮤니티 피드백 11-08) */
+  return Math.round(clamp(1.08+(prev-1.08)*.35+((G.faMkR=G.faMkR||{})[y]??(G.faMkR[y]=clamp(N(0,1),-2.5,2.5)))*.045+clamp((room-.2)*.4,-.04,.04),FA_MKT_MIN,1.18)*1000)/1000; } /* 과열 상한 1.25 → 1.18(커뮤니티 피드백 11-08) */
 function faMktNow(){ return G.fa&&!G.fa.closed&&G.fa.y0!=null?faMktOf(G.fa.y0):faMktOf(G.year); }
 function faMktFix(y){ G.faMkt=G.faMkt||{}; G.faMkt[y]=faMktOf(y); return G.faMkt[y]; }
 function faMktLabel(v){ return v>=1.15?'과열':v>=1.06?'뜨거움':v>.99?'보통':v>.95?'차가움':'냉각'; }
@@ -169,7 +170,7 @@ function extFut(p,years,ytf,yadj){ const Z={v:0,post:0,txt:''}; if(!p||p.foreign
   const r5=x=>Math.round(x/5)*5, sk=1-(1-yadj)/2, v=r5(tot/years*sk); if(v<5)return Z; /* round5는 최저 연봉 바닥이 있어 쓰지 않는다 */ const n=Math.max(0,years-ytf);
   return {v,post:r5(post/years*sk),txt:`성장 기대 반영 연 +${money(v)}(${n?`FA 자격 이후 ${n}년은 시장가 기준으로 요구`:'FA 전 연봉 인상 기대'}, 잠재력 실현 ${Math.round(EXT_POT_R*100)}%·보장 할인 절반)`}; }
 function extDemand(p,years){ const x=extParts(p,years); const d=x.expFA*x.disc*x.yadj*x.mood; return round5(Math.min(Math.min(d,x.lim)+x.fut,vetExtLimit(p,years))); } /* 초특급도 시장가 상한을 넘지 않는다(예전: 초특급만 상한이 없어 연 120억까지 불렀다) */
-function canExtend(p){ return p&&p.team===G.user&&!p.foreign&&!p.ys&&!p.extNext&&!(p.joinY>G.year)&&(!p.faC||p.yrs<=1)&&p.age<=34&&!p.prospect; } /* 연봉 협상 기간에도 다년계약은 따로 제안할 수 있다 */
+function canExtend(p){ return p&&p.team===G.user&&!p.foreign&&!p.ys&&!p.extNext&&!(p.joinY>G.year)&&(!p.faC||p.yrs<=1)&&!p.prospect; } /* cafe 12-13 (마인2라): no age limit, as in the real league. Veterans still get short, cheap offers (extDec/extFloor/extWill) */ /* 연봉 협상 기간에도 다년계약은 따로 제안할 수 있다 */
 /* 다년계약(연장 협상)을 지금 열 수 없는 이유. 열 수 있으면 ''(canExtend와 같은 조건). 연장 요구 결정·면담 계약 이야기에서 버튼 대신 이유를 보여 준다(피드백 11-17 연장) */
 function extWhy(p){ if(!p)return '선수가 없습니다.'; if(G.unemp||p.team!==G.user)return `${p.name}은(는) 우리 구단 선수가 아닙니다.`;
   if(p.foreign)return '외국인 선수는 비FA 다년계약 대상이 아닙니다. 재계약은 시즌 뒤 외국인 재계약에서 정합니다.';
@@ -177,11 +178,10 @@ function extWhy(p){ if(!p)return '선수가 없습니다.'; if(G.unemp||p.team!=
   if(p.ys)return '육성선수는 다년계약을 맺을 수 없습니다. 정식 선수로 등록한 뒤 제안하세요.';
   if(p.extNext)return `이미 다음 시즌부터 ${p.extNext.years}년 연 ${money(p.extNext.annual)} 다년계약에 합의했습니다.`;
   if(p.faC&&p.yrs>1)return `FA 계약이 ${p.yrs}년 남아 있습니다. 계약 마지막 해부터 연장 협상을 할 수 있습니다.`;
-  if(p.age>34)return `${p.age}세 선수는 비FA 다년계약 대상이 아닙니다(34세까지). 계약이 끝나면 시즌 뒤 FA·재계약 협상에서 정합니다.`;
   return canExtend(p)?'':'지금은 다년계약을 제안할 수 없는 선수입니다.'; }
 /* 다년계약 제안 결과: st = ok(합의) · counter(역제안, 7일 안에 수락 가능) · no(거절) · market(FA 시장을 보겠다며 거절) · locked(이번 주 협상 끝) · na(대상 아님).
    결과는 선수에게 남겨(p.extLast) 협상 창을 닫았다 열어도, 선수 정보에서도 볼 수 있게 한다 */
-function offerExtension(id,annual,years,acc,T,lock){ const r=offerExtension0(id,annual,years,acc,T,lock); const p=G.players[id];
+function offerExtension(id,annual,years,acc,T,lock){ if(userRole()!=='pro')return {ok:false,st:'na',msg:'맡은 프로 구단이 없습니다.'}; /* cafe 12-13 */ const r=offerExtension0(id,annual,years,acc,T,lock); const p=G.players[id];
   if(p&&!r.ok&&r.st&&r.st!=='na'&&r.st!=='owner'&&p.team===G.user){ const S=extNgOf(p); const L=S.log=S.log||[]; L.push({d:G.day,w:'구단',...(T?{tm:{...T,years}}:{a:annual,y:years}),...(acc?{acc:true}:{})},{d:G.day,w:'에이전트',t:r.msg.replace(/^[^:]+: /,'')}); if(L.length>12)L.splice(0,L.length-12); } /* 협상 대화 기록(계약 1단계): 합의하면 extNg째로 지운다 */
   if(p&&r.st&&r.st!=='na'&&r.st!=='locked'&&r.st!=='owner')p.extLast={d:G.day,st:r.st,t:r.msg.replace(/^[^:]+: /,''),next:r.st==='ok'||r.st==='counter'?null:extNextDay(p)};
   if(r.st==='locked'&&p)r.next=extNextDay(p); return r; }
@@ -214,7 +214,7 @@ function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; const vetera
   return veteran?Math.min(floor,salCutFloor(p,true)):floor; } /* years 없으면 1년(할인 없음) */
 /* 12-06d review: the winner's ask once. The market cap (lim, from faAsk) already carries it, so it goes on the uncapped demand before the cap */
 function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(Math.min(x.expFA*x.disc*x.yadj*x.mood*winAskMul(p),x.lim)+x.fut,vetExtLimit(p,years))); }
-function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*relWantMul(p,tid??G.user)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
+function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*affWantMul(p,tid??G.user,extDemandW(p,years))*relWantMul(p,tid??G.user)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
 /* 다년계약 판정(계약 2단계: 사용자·AI 구단이 같은 함수). annual: 환산 연평균(조건 묶음이면 termsVal). 순서도 사용자 판정과 같다:
    최소 기간 → 감액 한도(eq: 연봉+계약금 연평균, 제보 11-17) → FA 시장 확인(요구의 98% 미만이면 거절) → 에이전트 역제안(요구의 90~98%) → 합의(98% 이상 또는 보여 준 역제안 수락) → 거절 */
 function extJudge(p,annual,years,tid,acc,eq){ const ag=hasAgent(p)?agentOf(p):null; const d=extDemandAll(p,years,tid);
@@ -266,6 +266,7 @@ function offerExtension0(id,annual,years,acc,T,lock){
     if(G.contract&&!G.contract.done&&G.contract.ended.includes(p.id)){ G.contract.ended=G.contract.ended.filter(x=>x!==p.id); if(G.contract.neg)delete G.contract.neg[p.id]; delete p.newSal; }
     if(T&&T.pm)T={...T,pm:{...T.pm,d:G.day}}; /* 보강 약속은 합의한 날부터의 영입을 센다 */
     const pay=T?T.annual:annual; const tx=T?termsTxt(T,false):`${years}년 연 ${money(annual)}(총 ${money(annual*years)})`;
+    woSalRaise(p,pay);
     if(now){ p.sal=pay; p.yrs=years; p.cyrs=years; p.faC=true; p.ext=true; { const C=G.contract; if(C&&C.neg)delete C.neg[p.id]; if(C&&C.ended)C.ended=C.ended.filter(x=>x!==p.id); delete p.newSal; delete p.hold; } } /* 다년계약을 맺었으면 연봉 미계약 협상은 끝(개막 직전 자동 합의가 덮어쓰지 않게) */ else p.extNext={annual:pay,years,...(T?{terms:T.opt>0?{...T,optC:T.optC||optCrit(p)}:T}:{})};
     if(T&&now)termsApply(p,T,'ext',ctSeason()); else if(T&&T.bonus>0)ledgerMe('faB',T.bonus); /* 다음 시즌 계약: 계약금만 지금 주고 나머지 조건은 새 계약이 시작될 때 반영 */
     if(now&&!T)termsClear(p); story(p,`비FA 다년계약 ${T?termsTxt(T,true):`${years}년 연 ${money(annual)}`}`,'move');
@@ -279,7 +280,7 @@ function offerExtension0(id,annual,years,acc,T,lock){
   return fin({ok:false,st:'no',msg:`${who}: ${T?`${years}년이면 ${termsTxt(termsDemand(p,'ext',{annual:hint,years}),true)}${D&&D.ntc?' · 트레이드 거부권':''} 안팎`:`${years}년이면 연 ${money(hint)} 안팎`}은 되어야 생각해 보겠습니다.${ag&&ag.style==='hard'?' 그 아래로는 내려가지 않습니다.':''}`});
 }
 /* cafe 11-27: growth runs to the development type's end (normal 28), so 25~27-year-olds with room keep more of the youth weight (aiGrowOn/aiGrowEnd in 16_trade: own player, off in world build) */
-function keepScore(p){ return ovr(p)+Math.max(0,p.pot-ovr(p))*(p.age<=22?.4:p.age<=24?.28:aiGrowOn()?Math.max(.1,.28*clamp((aiGrowEnd(null,p)-p.age+.5)/3.5,0,1)):.1)+(p.faC?3:0)+(p.age>=26&&p.age<=33?1.2:0); }
+function keepScore(p){ return ovr(p)+Math.max(0,potAI(p)-ovr(p))*(p.age<=22?.4:p.age<=24?.28:aiGrowOn()?Math.max(.1,.28*clamp((aiGrowEnd(null,p)-p.age+.5)/3.5,0,1)):.1)+(p.faC?3:0)+(p.age>=26&&p.age<=33?1.2:0); }
 /* 방출 후보 풀: 육성선수는 빼고, 남길 가치가 낮은 순. 연봉 협상 중(미계약) 선수도 넣는다: 겨울에는 재계약 대상 대부분이 미계약이라 빼면 신입·주력만 남는다(커뮤니티 제보 11-11). 방출하면 협상 목록에서도 빠진다(toFree) */
 /* Release decisions (owner 11-28, cafe 고양스톰 김태환: a 100-defense 2B/SS was cut as a weak bat): cut lists rank by keepScore (overall + potential room)
    plus position value (pvShift, the same value lineups/trades/FA/waivers use), so glove-first middle infielders and catchers are not cut on the bat alone.
@@ -322,7 +323,7 @@ const relSettled=()=>!!(G.last&&G.last.y>=G.year); /* 올해 결산을 마쳤다
 function relCurFrac(p){ if(relSettled())return 0; const per=period(); if(per==='pre'&&(trimUnsigned(p)||p.hold))return 0; if(per==='season'||per==='pre'){ const [a,b]=payWin(G.year), start=per==='season'?Math.max(a,G.day):a, m=milPeriod(p); const away=m?Math.max(0,Math.min(b,m.until)-Math.max(start,m.from)):0; return clamp((b-start-away)/(b-a),0,1); } return 0; }
 function relCost(p){ if(!p||p.foreign||(p.stfOf&&p.stfOf.tid===G.user))return {cur:0,next:0,fut:0,tot:0}; /* stfOf: 방출 대신 은퇴(stfRelease) */ const c0=Math.round((p.sal||0)*relCurFrac(p)); const left=(p.yrs||1)-(relSettled()&&G.rolled===G.year?0:1); /* 계약 넘김(rolled) 뒤 겨울에는 남은 연수가 모두 다음 시즌부터 */ const fut=p.faC?Math.round(p.sal*Math.max(0,left)*REL_FUT):0, next=p.extNext?Math.round(p.extNext.annual*p.extNext.years*REL_FUT):0; const cur=c0+fut; return {cur,next,fut,tot:cur+next}; }
 function releasePlayer(id){
-  const p=G.players[id]; if(!p||p.team!==G.user)return;
+  const p=G.players[id]; if(!p||p.team!==G.user||userRole()!=='pro')return; /* audit 12-13: not while out of a pro job */
   if(p.foreign){ releaseForeign(id); return; }
   if(p.stfOf&&p.stfOf.tid===G.user&&typeof stfRelease==='function'){ stfRelease(p); return; } /* 은퇴 후 스태프 합의 선수: 무적으로 풀지 않고 지금 은퇴해 합의한 자리로 */
   const c=relCost(p), cost=c.tot, cd=capDeadAmt(p,G.user); payOut(G.user,cost,'rel'); /* 상한에 남는 금액은 방출 전 계약으로 미리 잰다 */
@@ -371,7 +372,7 @@ function faRqHold(p){ if(!faRqOn()||!p||!p.faC||p.ext||p.lastFA==null||p.faHold!
 function faLeft(p){ const n=Math.max(0,faSvc(p)-(p.svc||0)); const re=p.lastFA!=null?faRqY(p)-ctSeason()+1:0; return Math.max(1,n,re,ovsRetFaLeft(p,ctSeason())); } /* posting returnee: 4 seasons back home (cafe 12-03) */
 function ctText(p){ if(G.fa&&(G.fa.pool||[]).includes(p.id)&&!p.faC&&!p.ext&&(p.team==null||!G.fa.closed))return p.team==null?'FA 미계약':'FA 신분 · 협상 중'; /* 지금 FA인 선수를 다음·올 시즌 뒤 FA로 보이던 것(사용자 피드백 11-05) */ const c=ctInfo(p); if(c){ const kind=p.ext?'다년':'FA'; const ox=(ctOn(p)&&p.cOpt&&!p.cOpt.used?` · 구단 옵션 ${p.cOpt.y}년`:'')+(ctOn(p)&&p.pOut&&!p.pOut.used?` · ${p.pOut.y}시즌 뒤 옵트아웃`:''); return (c.tot===1?`${kind} 1년 계약`:c.last?`${kind} ${c.tot}년 중 마지막 해`:`${kind} ${c.tot}년 중 ${c.k}년차`)+ox+(faRqHold(p)?` · 계약 만료 뒤 보류(재자격 ${faRqY(p)} 시즌 뒤)`:''); }
   if(p.retAsk&&p.retFrom!=null&&p.team==null)return `해외 복귀 · ${tshort(p.retFrom)} ${typeof ovsRetPost==='function'&&ovsRetPost(p)?'보류(원소속 구단과만 계약, FA 아님)':'우선협상 중'}`; /* 포스팅 복귀 선수는 FA가 아니다(카페 11-17) */
-  if(p.extNext)return `다년 ${p.extNext.years}년 합의`; if(p.foreign)return '1년 계약';
+  if(p.extNext)return `다년 ${p.extNext.years}년 합의`; if(p.foreign){ const end=p.fMulti; return p.team!=null&&end>=sponSeason()?`2년 계약 · ${end-1}~${end}시즌`:'1년 계약'; }
   if(typeof milServing==='function'&&milServing(p)){ const m=milPeriod(p); return `군 복무 중(FA 연차 정지${m&&m.until?` · ${dmdY(m.until)} 전역`:''})`; } /* 복무 중에는 FA 연차가 쌓이지 않고 FA 신청도 못 한다(플레이 테스트 11-13) */
   const n=Math.max(0,faSvc(p)-(p.svc||0)); const off=G.rolled===G.year;
   /* 등록 연수를 채운 선수: 재자격(직전 FA 후 4시즌)이 남았으면 그만큼, 아니면 이번(다음) 시즌 뒤 */

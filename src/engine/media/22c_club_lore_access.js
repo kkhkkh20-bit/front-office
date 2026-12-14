@@ -15,7 +15,7 @@ function clubLoreFor(tid,preview=false){
   /* Simulated seasons (>= CLUB_LORE_SIM_FROM) take their results from G.history only: the static titles
      and title/series events for those years are never shown, so lore and standings cannot disagree. */
   const simRes=e=>e&&e.y>=CLUB_LORE_SIM_FROM&&/우승|준우승|한국시리즈|포스트시즌|가을야구|정규시즌/.test(e.text||'');
-  const dc=histDerivedChampOf(CLUB_LORE_SIM_FROM), dt=dc&&dc.champ===id?[{y:CLUB_LORE_SIM_FROM,kind:'ks',der:1}]:[]; /* 12-04: the derived 2025 title (histPsDerived) */
+  const dt=clubPreTitles(id); /* 12-04: the derived 2025 title (histPsDerived); cafe 12-12: every stored season before the first played one (winter start) */
   /* roster files (cafe 12-11): 우승 연도 for seasons before the stored history; a year the file gives to another club drops the static title */
   const RT=typeof G!=='undefined'&&G&&G.rosterSet&&G.rosterSet.titles||null, own=RT&&(RT[id]||[]).map(y=>({y,kind:'ks',der:1})), taken=new Set(RT?Object.values(RT).flat():[]);
   const base=(D.titles||[]).filter(x=>x.y<CLUB_LORE_SIM_FROM&&!(taken.has(x.y)&&!(own||[]).some(o=>o.y===x.y))).concat(dt), titles=own?base.concat(own.filter(o=>!base.some(x=>x.y===o.y))).sort((a,b)=>a.y-b.y):base;
@@ -75,7 +75,9 @@ function clubLoreKeepEnd(){ const out=[]; for(const p of Object.values(G.players
    plus a small home edge. Pure: no state write, no main RNG, same answer on every call and for every save of the same world.
    Only for a season whose stored champion is null and has no stored postseason (the start season). Records: [winner, loser, winner wins, loser wins] like P.res */
 const HIST_PSD_C={k:null,v:null};
-function histPsDerived(h){ if(!h||h.y!==CLUB_LORE_SIM_FROM||h.champ!=null||h.ps||!Array.isArray(h.order)||h.order.length<5)return null;
+function histPsDerived(h){ if(!h||h.y!==CLUB_LORE_SIM_FROM||h.champ!=null||h.ps||!Array.isArray(h.order)||h.order.length<5)return null; return histPsLadder(h); }
+/* the same ladder for any stored season with standings (roster files, cafe 12-12: the file's last season had standings but no champion) */
+function histPsLadder(h){ if(!h||!Array.isArray(h.order)||h.order.length<5)return null;
   const O=h.order.slice(0,5).map(o=>({tid:o.tid,w:o.w||0,l:o.l||0,t:o.t||0,rs:o.rs,ra:o.ra})); if(O.some(o=>o.tid==null))return null;
   const key=rngHash('ps-derived',h.y,h.order.length,O.map(o=>[o.tid,o.w,o.l,o.t,o.rs??'',o.ra??''].join(':')).join('|')); if(HIST_PSD_C.k===key)return HIST_PSD_C.v;
   const rnd=mulberry(key), str=o=>{ const g=o.w+o.l; let p=g?o.w/g:.5; if(o.rs>0&&o.ra>0){ const py=Math.pow(o.rs,1.83)/(Math.pow(o.rs,1.83)+Math.pow(o.ra,1.83)); p=(p+py)/2; } return Math.min(.75,Math.max(.25,p)); };
@@ -104,4 +106,8 @@ function histPsFixed(h,champ,runner){ if(!h||!Array.isArray(h.order)||h.order.le
 function histDisp(h){ const D=histPsDerived(h); return D?{...h,champ:D.champ,runner:D.runner,ps:D.ps,psD:1}:h; }
 function histList(){ return (typeof G!=='undefined'&&G&&G.history||[]).map(histDisp); }
 function histChamp(h){ const D=histPsDerived(h); return D?D.champ:h?h.champ:null; }
+/* cafe 12-12 (hist2026): the first season the GM plays. A winter start (G.winS) plays the Y1 season (champion stored) before the start, so it is
+   pre-start history like the derived 2025 title. Pure read, no RNG; old saves need no migration. */
+function clubPreEnd(){ const g=typeof G!=='undefined'&&G?G:null; return Math.max(CLUB_LORE_SIM_FROM+1,g&&g.winS&&g.winS.y||0); }
+function clubPreTitles(id){ if(typeof G==='undefined'||!G||!Array.isArray(G.history))return []; const e=clubPreEnd(), ys=new Set(); for(const h of G.history)if(h&&h.y>=CLUB_LORE_SIM_FROM&&h.y<e&&histChamp(h)===id)ys.add(h.y); return [...ys].sort((a,b)=>a-b).map(y=>({y,kind:'ks',der:1})); }
 function histDerivedChampOf(y){ if(typeof G==='undefined'||!G||!Array.isArray(G.history))return null; const h=G.history.find(x=>x&&x.y===y); return histPsDerived(h); }

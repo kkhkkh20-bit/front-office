@@ -4,7 +4,10 @@ function exlLoad(){
   if(!exlLoader)exlLoader=new Promise(resolve=>{
     const script=document.createElement('script');
     script.src='./assets/vendor/frontoffice-xlsx-v3.js';
-    const done=()=>resolve(globalThis.fflate?globalThis.FrontOfficeXlsx||null:null);
+    const done=()=>{ const c=globalThis.fflate?globalThis.FrontOfficeXlsx||null:null;
+      /* 12-13: 특성 becomes 특성1~4 with dropdown lists on write; read joins them back (old one-column files still work) */
+      if(c&&!c.foSty){ const w=c.write, rd=c.read; c.write=(s,o)=>w(exlStySplit(s),{...exlXlsxRules(),...(o||{})}); c.read=b=>exlStyJoin(rd(b)); c.foSty=1; }
+      resolve(c); };
     script.onload=done;
     script.onerror=done;
     document.head.append(script);
@@ -103,13 +106,14 @@ async function exlBundleImages(sheets,files,alias={}){
   let size=0;
   for(const [k,n] of pick){
     const logo=[...want].some(([v,l])=>l&&exlImageRef(v)===k);
-    if(done.has(n+'|'+logo)){ map[k]=done.get(n+'|'+logo); continue; }
+    if(done.has(n+'|'+logo)){ const v=done.get(n+'|'+logo); map[k]=v.src; if(v.small)map[k+':small']=v.small; continue; }
     const ext=EXL_IMG_RE.exec(n)[1].toLowerCase();
     const type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
     try{
-      const src=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true);
-      if((size+=src.length)>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
-      map[k]=src; done.set(n+'|'+logo,src);
+      const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+      const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
+      if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.');break;}
+      map[k]=src; if(small)map[k+':small']=small; done.set(n+'|'+logo,{src,small});
     }catch(e){errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.'));}
   }
   return {map,errors,size};
@@ -131,9 +135,11 @@ async function exlReadBundle(file,opts={}){
     const photos=[], errors=[]; let size=0;
     for(const n of pics.slice(0,3000)){
       const ext=EXL_IMG_RE.exec(n)[1].toLowerCase(), type=ext==='svg'?'image/svg+xml':ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
-      try{ const src=await patchNormalizeImage(new Blob([files[n]],{type}),exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d)),true);
-        if((size+=src.length)>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
-        photos.push({path:n,src}); }
+      try{ const logo=exlFileParts(n).dirs.some(d=>EXL_LOGO_DIR.test(d));
+        const img=await patchNormalizeImage(new Blob([files[n]],{type}),logo,true,logo);
+        const src=logo?img.large:img, small=logo&&img.small!==src?img.small:null;
+        if((size+=src.length+(small?.length||0))>PATCH_IMAGES_MAX){ errors.push('그림 용량 합계가 '+PATCH_IMAGES_MAX/1e6+'MB를 넘어 나머지 그림은 건너뜁니다.'); break; }
+        photos.push({path:n,src,small}); }
       catch(e){ errors.push(n+' · '+(e.message||'그림을 읽지 못했습니다.')); }
     }
     if(pics.length>3000)errors.push('그림은 한 번에 3000장까지 읽습니다.');
@@ -256,4 +262,88 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
     S.exlPreview=p;
     exlMessage(S,'');
   }catch(e){if(current())exlMessage(S,e.message||'파일을 읽을 수 없습니다.',true);}
+});
+
+const exlBulkTeamOf=S=>G.teams[S.bulkTid]?.id??G.teams[S.tid]?.id??G.teams[0]?.id;
+const exlBulkActive=S=>!!S&&UI.edr===S&&S.v==='bulk'&&!!G.cfg?.edrAck&&!edrWhy();
+function exlBulkView(S){
+  const tid=exlBulkTeamOf(S), p=S.bulkPreview;
+  return `<section class="edr-bulk">
+    <div class="edr-bulk-tools">
+      <div class="row edr-foot">
+        <button class="btn" data-a="exlBulkExport" data-v="xlsx">엑셀 내보내기</button>
+        <button class="btn" data-a="exlBulkExport" data-v="csv">CSV 내보내기</button>
+      </div>
+    </div>
+    <p class="edr-bulk-help keep">${esc(tfull(tid))} 선수단 파일입니다. 적용한 저장은 편집됨으로 표시되며 래더에 등록할 수 없습니다.</p>
+    <label class="exl-file">수정한 파일 <input type="file" data-exl-bulk-file accept=".xlsx,.csv" aria-label="수정한 선수단 파일"></label>
+    ${isEdited()?edrStatus():''}
+    ${p?`<section class="exl-preview edr-bulk-preview" aria-label="변경 미리보기">
+      <div class="edr-bulk-top"><h3 class="edr-h">${esc(p.club)} 변경 미리보기</h3><strong>${p.errors.length?'오류 '+p.errors.length+'건':'변경 '+p.rows.length+'명'}</strong></div>
+      <div class="row edr-foot">
+        <button class="btn primary" data-a="exlBulkApply"${p.errors.length||!p.delta.length?' disabled':''}>이 변경 적용</button>
+        <button class="btn" data-a="exlBulkCancel">취소</button>
+      </div>
+      ${p.errors.length?`<ul class="edr-bulk-errors">${p.errors.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:p.rows.length?
+        `<div class="edr-bulk-changes">${p.rows.map(r=>`<article><h4>${esc(r.name)} <small>${esc(r.label)} · ID ${r.id}</small></h4><ul>${r.changes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></article>`).join('')}</div>`
+        :'<p class="small">변경된 값이 없습니다.</p>'}
+    </section>`:''}
+  </section>`;
+}
+function exlBulkMessage(S,msg,bad=false){
+  if(!exlBulkActive(S))return;
+  S.msg=msg; S.bad=bad; edrRedraw();
+}
+Object.assign(A,{
+  exlBulkTeam(v){
+    const S=UI.edr, tid=Number(v);
+    if(!exlBulkActive(S)||!Number.isInteger(tid)||!G.teams[tid])return;
+    S.bulkTid=tid; S.bulkPreview=null; S.bulkRequest=null;
+    exlBulkMessage(S,'');
+  },
+  async exlBulkExport(format){
+    const S=UI.edr, g=G;
+    if(!exlBulkActive(S)||!['csv','xlsx'].includes(format))return;
+    const tid=exlBulkTeamOf(S);
+    try{
+      if(format==='csv'){
+        exlDownload(exlCsv(exlBulkWorkbook(tid).선수),'프런트야구-선수단-'+tid+'.csv','text/csv;charset=utf-8');
+        return;
+      }
+      const codec=await exlLoad();
+      if(G!==g||!exlBulkActive(S)||tid!==exlBulkTeamOf(S))return;
+      if(!codec){ exlBulkMessage(S,EXL_FALLBACK,true); return; }
+      exlDownload(codec.write(exlBulkWorkbook(tid)),'프런트야구-선수단-'+tid+'.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }catch(e){ exlBulkMessage(S,e.message||'파일을 만들지 못했습니다.',true); }
+  },
+  exlBulkCancel(){
+    const S=UI.edr;
+    if(!exlBulkActive(S))return;
+    S.bulkPreview=null; S.bulkRequest=null; exlBulkMessage(S,'');
+  },
+  exlBulkApply(){
+    const S=UI.edr;
+    if(!exlBulkActive(S)||S.bulkPreview?.tid!==exlBulkTeamOf(S))return;
+    const r=exlBulkApply(S.bulkPreview);
+    if(!r.err)S.bulkPreview=null;
+    edrSay(r,`${r.n||0}명의 변경을 적용했습니다.`);
+  }
+});
+if(typeof document!=='undefined')document.addEventListener('change',async e=>{
+  const S=UI.edr, input=e.target;
+  if(!input?.matches?.('[data-exl-bulk-file]')||!input.files?.[0]||!exlBulkActive(S))return;
+  const file=input.files[0], g=G, tid=exlBulkTeamOf(S), request={};
+  S.bulkRequest=request; S.bulkPreview=null;
+  exlBulkMessage(S,'파일을 확인하고 있습니다.');
+  const current=()=>G===g&&exlBulkActive(S)&&S.bulkRequest===request&&exlBulkTeamOf(S)===tid;
+  try{
+    if(!/\.(xlsx|csv)$/i.test(file.name))throw Error('엑셀(.xlsx) 또는 CSV 파일을 골라 주세요.');
+    const {sheets}=await exlReadBundle(file);
+    if(!current())return;
+    const p=exlBulkPreview(sheets,tid);
+    if(p.err)throw Error(p.err);
+    S.bulkPreview=p;
+    exlBulkMessage(S,'');
+  }catch(e){ if(current())exlBulkMessage(S,e.message||'파일을 읽을 수 없습니다.',true); }
 });

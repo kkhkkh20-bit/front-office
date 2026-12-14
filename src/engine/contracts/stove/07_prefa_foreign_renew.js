@@ -15,11 +15,13 @@ function fForeignEnd(p,tid,free){ if(!p||p.team!==tid)return null;free=!!(free||
   if(mkt){delete p.newSal;delete p.fInc;delete p.fRel;delete p.fleft;delete p.fCtY;delete p.fMulti;delete p.kept;termsClear(p);p.team=null;p.e1=false;p.fsrc='agent';p.fday=G.day;p.fpub=G.day;p.fExitD=G.day;p.ask=round5(fAsk(p));p.ask0=p.ask;G.fmarket=Array.from(new Set((G.fmarket||[]).concat(p.id)));wire('외국인',`${tshort(tid)}, ${p.name} 보류권 해제. 다른 구단과 계약 가능`,{tid,ref:p.id});}else{if(!free)foResAdd(p,tid);dropP(p.id);}return {free,mkt}; }
 function fAiReOut(w,free){return fForeignEnd(w,w.team,free);}
 
+function fAiReCut(tid,sy,over){ if(typeof affForeignCutK!=='function')return false; const q=foreignOf(tid).filter(x=>x.foreign==='용병'&&x.fCtY===sy&&x.affCutY!==sy&&affForeignCutK(x,tid)>0).sort((a,b)=>affClub(b,tid)-affClub(a,tid)||a.id-b.id)[0]; if(!q)return false;
+  const k=affForeignCutK(q,tid), s0=q.sal, s1=round5(Math.max(s0*(1-k),s0-over)); q.affCutY=sy; if(!(s1<s0))return false; q.sal=s1; q.newSal=s1; try{ affCutNews(q,tid,s0,s1); }catch(e){} return true; }
 function fAiRePrune(tid,sy){ const before=foreignOf(tid).filter(x=>x.foreign==='용병'),weak=[...before].sort((a,b)=>ovr(a)-ovr(b))[0];
   /* 기존 보장 연봉 초과 분기의 난수 한 자리는 그대로 소비한다. 새 인센티브·정원 위반은 고정 해시로 판단한다. */
   const oldCap=(fNewBonus(tid)?100*USD:0)+Math.round(F_TOTAL_CAP*(lgRuleNow().fcap||1)*fEcoK())+Math.round(10*USD*fEcoK())*sum(playersOf(tid).filter(x=>x.foreign==='용병').map(x=>x.rsy||0));
   const oldOver=sum(before.map(x=>x.sal))>oldCap,draw=oldOver&&weak&&ovr(weak)>=55&&weak.age<=33?R():null;
-  for(let n=0;n<before.length;n++){ const L=fReRoster(tid,sy),f=fYBInfo(tid,L,sy); if(!f.over&&!f.mix)break; const yb=L.filter(x=>x.foreign==='용병'),np=yb.filter(x=>x.isP).length,kind=np>=f.max?true:yb.length-np>=f.max?false:null;
+  for(let n=0;n<before.length;n++){ const L=fReRoster(tid,sy),f=fYBInfo(tid,L,sy); if(!f.over&&!f.mix)break; if(f.over&&!f.mix&&fAiReCut(tid,sy,f.over)){ n--; continue; } /* 12-12 (84e): a loyal favourite takes a cut first, like ours (foReFloor) */ const yb=L.filter(x=>x.foreign==='용병'),np=yb.filter(x=>x.isP).length,kind=np>=f.max?true:yb.length-np>=f.max?false:null;
     const w=yb.filter(x=>kind==null||x.isP===kind).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!w)break; const q=G.players[w.id],v=n===0&&weak&&w.id===weak.id&&draw!=null?draw:hn('fReRule'+sy+':'+tid,w.id); fAiReOut(q,ovr(q)>=55&&q.age<=33&&v<.5); } }
 function contractStart(){
   const ended=[], foreignEnd=[], aiSal=[];
@@ -37,7 +39,7 @@ function contractStart(){
   /* Perf 12-05f: every AI ask prices the market, which re-added each club's cap payroll (all players, franchise tag) for every player (~10 clubs x 600 players).
      Club payrolls are kept for the loop; only the negotiating player's club is recomputed after his salary is set (same values as before). Depth is not kept (dep: no cache). */
   const C0=_faPC; _faPC={k:null,g:null,pay:new Map(),dep:{get(){},set(){},clear(){}}};
-  try{ pofHold(()=>{ for(const p of aiSal){ const tid=p.team; let r=null; try{ r=aiSalNeg(p); }catch(e){} if(r&&r.st==='hold'&&p.team!==G.user)holdStart(p,r.sal,r.ask,true); else { p.sal=Math.max(MIN_SAL,r?r.sal:p.newSal); delete p.newSal; } if(_faPC){ _faPC.pay.delete(tid); _faPC.pay.delete(p.team); } } }); } /* club lists are fixed here: a salary or hold never moves a player (pofHold) */
+  try{ pofHold(()=>{ for(const p of aiSal){ const tid=p.team; let r=null; try{ r=aiSalNeg(p); }catch(e){} if(r&&r.st==='hold'&&p.team!==G.user)holdStart(p,r.sal,r.ask,true); else { applyRenewalPay(p,r?r.sal:p.newSal,G.year); delete p.newSal; } if(_faPC){ _faPC.pay.delete(tid); _faPC.pay.delete(p.team); } } }); } /* club lists are fixed here: a salary or hold never moves a player (pofHold) */
   finally{ _faPC=C0; } /* AI도 같은 요구·판정으로 협상하고, 차이가 크면 미계약(계약 2단계) */
   /* AI 구단: 기량이 크게 떨어진 고액 연봉 베테랑은 정리한다 */
   for(const t of G.teams){ if(t.id===ME())continue; /* 야인 기간에는 AI가 맡은 전 소속 구단도 정리한다 */ for(const p of domestic(t.id)){ if(p.age>=32&&retO(p)<VET_REL_O&&p.sal>=800&&!p.ys){ wire('방출',`${tname(t.id)}, 베테랑 ${p.name} 방출`,{tid:t.id,ref:p.id}); const c=relCost(p).tot; payOut(t.id,c,'rel'); /* 일반 방출과 같은 보장계약 정산(검수 11-09g) */ if(relGoFree(p))toFree(p,`${tname(t.id)}에서 방출`,c); else retireOut(p,`${tname(t.id)}에서 방출된 뒤 은퇴`); } } }
@@ -84,9 +86,9 @@ function fReFinish(C,tid){ const me=tid===G.user;
     if(C.foreignDrop.includes(id)){fForeignEnd(p,tid,(C.fFree||[]).includes(id)||p.fRel);}
     else { if(p.newSal!=null)p.sal=p.newSal; delete p.newSal; p.rsy=(p.rsy||0)+1; p.fCtY=C.y+1; delete p.fleft; if(p.fInc){ optLedKeep(p); p.ctT=p.team; p.opt={a:p.fInc,from:C.y+1,until:C.y+1,c:optCrit(p)}; delete p.fInc; } else if(C.fre&&C.fre[id]&&C.fre[id].ok){ optLedKeep(p); delete p.opt; } } } }
 /* 이직할 때: 떠나는 구단의 남은 연봉 협상은 그 구단(이제 AI)이 정리하고, 새 구단은 이미 연봉을 마친 상태로 시작한다 */
-function contractHandOff(oldTid){ const C=G.contract; if(!C||C.done)return; for(const [id,n] of Object.entries(C.neg||{})){ const p=G.players[id]; if(n.st==='arb'&&p&&p.team===oldTid){ p.arbP={club:n.arb.club,player:n.arb.player,tid:oldTid}; n.st='arbOut'; } } /* 조정 신청은 1월 20일 위원회 결정까지 그대로(검수 11-09zzb) */ try{ salTalkClose(true); }catch(e){} /* 사인 거부 선수는 전 구단에서도 미계약으로 남아 holdDaily 일정대로 정리된다(검수 11-09zzb) */
+function contractHandOff(oldTid){ const C=G.contract; if(!C||C.done)return; for(const [id,n] of Object.entries(C.neg||{})){ const p=G.players[id]; if(n.st==='arb'&&p&&p.team===oldTid){ p.arbP={club:n.arb.club,player:n.arb.player,tid:oldTid,y:C.y}; n.st='arbOut'; } } /* 조정 신청은 1월 20일 위원회 결정까지 그대로(검수 11-09zzb) */ try{ salTalkClose(true); }catch(e){} /* 사인 거부 선수는 전 구단에서도 미계약으로 남아 holdDaily 일정대로 정리된다(검수 11-09zzb) */
   fReAutoDrop(C,oldTid);
-  for(const id of C.ended){ const p=G.players[id]; if(p&&p.team===oldTid&&p.newSal!=null){ p.sal=Math.max(MIN_SAL,p.newSal); delete p.newSal; } }
+  for(const id of C.ended){ const p=G.players[id]; if(p&&p.team===oldTid&&p.newSal!=null){ applyRenewalPay(p,p.newSal,C.y); delete p.newSal; } }
   fReFinish(C,oldTid); /* 단장이 내린 결별·합의(인센티브 포함)를 그대로 마무리한다 */
   G.contract={y:C.y,tid:null,ended:[],foreignEnd:[],foreignDrop:[],released:[],done:true}; }
 function confirmContracts(force){ /* force: 1월 31일 마감·이직 정리(조정도 바로 판정) */
@@ -95,7 +97,7 @@ function confirmContracts(force){ /* force: 1월 31일 마감·이직 정리(조
   { const f=force?fReAutoDrop(C,G.user):fReCapInfo(); if(f&&f.over>0)return `외국인 ${f.max}명 총액이 한도를 ${money(f.over)} 넘습니다. 한 명과 재계약하지 않거나 금액을 낮춰 협상하세요.`; if(f&&f.mix)return `재계약 선수까지 합치면 ${f.mix}. 한 명과 결별하세요.`; }
   if(!force&&C.neg&&G.day<dnum((C.y??G.year)+1,1,20)&&Object.entries(C.neg).some(([id,n])=>n.st==='arb'&&G.players[id]&&G.players[id].team===G.user))return '연봉조정 중인 선수가 있어 1월 20일 결정이 나온 뒤에 확정됩니다. 그 전에 선수안을 받아들이면 바로 확정할 수 있습니다.'; /* 일괄 확정으로 조정이 앞당겨 끝나지 않게(검수 11-06) */
   salTalkClose();
-  for(const id of C.ended){ const p=G.players[id]; if(p&&p.newSal!=null){p.sal=Math.max(MIN_SAL,p.newSal); delete p.newSal;} }
+  for(const id of C.ended){ const p=G.players[id]; if(p&&p.newSal!=null){applyRenewalPay(p,p.newSal,C.y); delete p.newSal;} }
   fReFinish(C,G.user);
   C.done=true; addLog('연봉 계약을 마쳤습니다.');
 }

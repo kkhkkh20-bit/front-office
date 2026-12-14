@@ -1,0 +1,277 @@
+/* Roster hub (owner 12-13): publish and download .fopatch rosters inside the app.
+ - Server: worker/v1/rosterhub.js (/api/v1/rosters). Author = the v1 anonymous player's nickname (same account as the ladder/cloud save).
+ - Publish packs with the existing exporter (patchPayload + workbook copy + patchWriteFile): editor = the current save
+   (same as '패치 파일로 저장' with 엑셀 사본), new-game screen = the roster previewed in roster mode (rosterSetWorkbook ids, like the roster editor).
+   Photos are already stored at the custom-photo size, so the packed file is what a file export would give.
+ - Download: title screen -> the roster-mode library (rsAddFile) and its preview -> new game; editor -> patchOpenFile -> 패치 적용 on this save.
+ - Any network failure only shows a message; file export/import never depends on the hub. */
+const HUB_MAX=20*1024*1024, HUB_COVER_MAX=160*1024;
+const HUB_TAGS=[['real','실제 기반'],['fiction','가상'],['fantasy','판타지']];
+const HUB_REASONS=[['photo','사진 문제'],['name','이름 문제'],['offensive','불쾌한 내용'],['broken','파일 오류'],['other','기타']];
+const HUB_NOTICE='직접 만든 내용만 올려 주세요. 올린 이름과 사진에 대한 책임은 올린 사람에게 있습니다. 이 게임에는 실제 선수 데이터가 들어 있지 않습니다.';
+const HUB_HELP='로스터 공유소: 다른 유저가 만든 로스터(.fopatch)를 받아 새 게임을 시작하거나 지금 게임에 적용합니다. 받기 수가 많은 순(인기순)이나 올린 순(새 로스터)으로 보고, 제목으로 찾습니다. 공유소에 올리기는 에디터 › 파일 받기 또는 새 게임 › 로스터 모드에서 고른 로스터로 합니다. 파일은 20MB까지, 하루 5개까지 올릴 수 있습니다. 올린 사람은 닉네임만 보입니다. 신고가 3번 모이면 운영자가 확인할 때까지 목록에서 숨깁니다.\n\n'+HUB_NOTICE;
+function hubSt(){ return UI.hub??={sort:'pop',q:'',page:0,items:null,more:false,busy:false,msg:'',bad:false,view:'list',mine:null,form:null,rep:null,req:0}; }
+function hubDraw(){ try{ if(UI.title)render(); else edrRedraw(); }catch(e){} }
+function hubSay(msg,bad){ const s=hubSt(); s.msg=msg||''; s.bad=!!bad; hubDraw(); }
+function hubOk(){ return typeof xfAvail==='function'&&xfAvail()&&typeof fetch==='function'; }
+const HUB_OFFLINE='로스터 공유소에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요. 파일로 저장·불러오기는 그대로 쓸 수 있습니다.';
+function hubErr(r,what){
+  if(r.offline)return HUB_OFFLINE;
+  if(r.status===503)return '로스터 공유소가 아직 준비되지 않았습니다. 파일로 저장·불러오기를 써 주세요.';
+  return (r.data&&r.data.message)||what+' 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+}
+/* never throws -> {ok,status,data,res,offline} */
+async function hubReq(method,path,o){ o=o||{};
+  const h={}; let tok=''; try{ tok=ulNet().account().token||''; }catch(e){}
+  if(o.auth&&tok)h.Authorization='Bearer '+tok;
+  if(o.json!=null)h['Content-Type']='application/json';
+  let r; try{ r=await fetch('/api/v1'+path,{method,headers:h,body:o.json!=null?JSON.stringify(o.json):o.body,cache:'no-store',credentials:'same-origin'}); }
+  catch(e){ return {ok:false,status:0,offline:true,data:null}; }
+  if(o.raw&&r.ok)return {ok:true,status:r.status,res:r};
+  let data=null; try{ data=await r.json(); }catch(e){}
+  return {ok:r.ok,status:r.status,data};
+}
+async function hubSignIn(){ try{ if(ulNet().signedIn())return true; return await clPlayer(); }catch(e){ return false; } }
+const hubMB=b=>(b/1048576).toFixed(b<10485760?1:0)+'MB';
+const hubDay=t=>{ const d=new Date(t); return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate(); };
+const hubTag=k=>(HUB_TAGS.find(x=>x[0]===k)||['',''])[1];
+const hubMineIds=()=>new Set((hubSt().mine||[]).map(x=>x.id));
+
+/* ---------- list ---------- */
+async function hubLoad(more){
+  const s=hubSt();
+  if(!hubOk()){ s.items=s.items||[]; hubSay('로스터 공유소는 웹 게임 주소에서 열립니다. 파일로 저장·불러오기는 그대로 쓸 수 있습니다.',true); return; }
+  const token=++s.req, page=more?s.page+1:0;
+  s.busy=true; if(!more)s.msg=''; hubDraw();
+  const q=new URLSearchParams({sort:s.sort,page:String(page)}); if(s.q)q.set('q',s.q);
+  const r=await hubReq('GET','/rosters?'+q);
+  if(s!==UI.hub||token!==s.req)return;
+  s.busy=false;
+  if(r.ok&&r.data&&Array.isArray(r.data.items)){ s.items=more&&s.items?s.items.concat(r.data.items):r.data.items; s.more=!!r.data.more; s.page=page; s.msg=''; s.bad=false; }
+  else { s.items=s.items||[]; s.msg=hubErr(r,'목록을 받지'); s.bad=true; }
+  hubDraw();
+  if(s.mine==null&&r.ok)hubMine();
+}
+async function hubMine(){
+  const s=hubSt(); let signed=false; try{ signed=ulNet().signedIn(); }catch(e){}
+  if(!signed||!hubOk()){ s.mine=[]; return; }
+  const r=await hubReq('GET','/rosters/mine',{auth:true});
+  if(s!==UI.hub)return;
+  s.mine=r.ok&&r.data&&Array.isArray(r.data.items)?r.data.items:s.mine||[];
+  hubDraw();
+}
+function hubCover(it){
+  return it.cover?`<img class="hub-cvi" loading="lazy" alt="" src="/api/v1/rosters/${esc(it.id)}/cover">`:`<span class="hub-cv0" aria-hidden="true">${esc([...String(it.title||'?')][0]||'?')}</span>`;
+}
+/* roster balance (22j_roster_bal): download preview block and hub card badge. b/b0 are raw rosterBal results; shown on the display scale */
+function rbDv(v){ try{ return dv(v); }catch(e){ return Math.round(v); } }
+function rbSpread(b){ return Math.max(0,Math.round(rbDv(b.avg+b.spread/2)-rbDv(b.avg-b.spread/2))); }
+function rbBadge(t){ return t?`<span class="rb-tag rb-${t}">${esc(RB_TAG[t]||'')}</span>`:''; }
+function rbView(b,b0,o){
+  if(!b||typeof rosterBal!=='function')return '';
+  o=o||{}; const ref=b0||RB_REF, lbl=b0?(o.base||'기본 리그'):'기본 리그 평균', sg=x=>x>0?'+'+x:String(x);
+  const a=rbDv(b.avg), a0=rbDv(ref.avg), sp=rbSpread(b), sp0=rbSpread(ref);
+  const cell=(k,v,w)=>`<span><i>${k}</i><b>${v}</b><em>${lbl} ${w}</em></span>`;
+  return `<div class="rb"><div class="rb-h"><b>전력 비교</b>${rbBadge(rosterBalTag(b,b0))}<button type="button" class="hi-i" data-tip="${esc('평균 종합: 구단마다 종합이 높은 '+RB_TOP+'명의 평균을 다시 리그 평균으로 냅니다. 특급 선수: 종합 '+rbDv(RB_STAR)+' 이상. 구단 전력 차: 가장 강한 구단과 가장 약한 구단의 차이입니다. 표준 균형·강화됨·판타지는 이 세 값을 '+lbl+'와 비교해 자동으로 정합니다.')}" aria-label="전력 비교 설명">?</button></div>
+    <div class="rb-row">${cell('평균 종합',a,`${a0} (${sg(a-a0)})`)}${cell('특급 선수',b.stars+'명',ref.stars+'명')}${cell('구단 전력 차',sp,String(sp0))}</div>
+    ${o.patch?`<p class="rb-note">${esc(EDITED_PATCH_MSG)}</p>`:''}</div>`;
+}
+function hubBalBadge(it){ const b=it&&it.bal; if(!b||typeof rosterBalTag!=='function')return ''; return rbBadge(rosterBalTag({avg:b.a,stars:b.s,spread:b.d})); }
+function hubItem(it,mine){
+  const s=hubSt(), state=mine&&it.state&&it.state!=='shown'?`<span class="hub-st">${it.state==='review'?'신고로 숨김 · 검토 대기':'운영자가 내림'}</span>`:'';
+  const meta=[esc(it.author),it.season?it.season+'시즌':'',`구단 ${it.clubs}`,`선수 ${it.players}`,`사진 ${it.photos}`,`받기 ${it.downloads}`,hubDay(it.created),hubMB(it.bytes)].filter(Boolean).join(' · ');
+  const rep=s.rep===it.id?`<div class="hub-rep" role="group" aria-label="신고 이유">${HUB_REASONS.map(([k,l])=>`<button class="btn" data-a="hubReport" data-v="${esc(it.id)}:${k}">${l}</button>`).join('')}<button class="btn" data-a="hubRepAsk" data-v="">취소</button></div>`:'';
+  return `<li class="hub-it"><span class="hub-cv">${hubCover(it)}</span><div class="hub-tx"><b class="hub-t">${esc(it.title)}</b><span class="hub-tag">${esc(hubTag(it.tag))}</span>${hubBalBadge(it)}${state}
+    <span class="hub-m">${meta}</span>${it.desc?`<span class="hub-d">${esc(it.desc)}</span>`:''}</div>
+    <div class="hub-act">${!it.state||it.state==='shown'?`<button class="btn primary" data-a="hubGet" data-v="${esc(it.id)}"${s.getting?' disabled':''}>${s.getting===it.id?'받는 중':'받기'}</button>`:''}${mine?`<button class="btn" data-a="hubDel" data-v="${esc(it.id)}">${s.delAsk===it.id?'정말 지우기':'지우기'}</button>`:`<button class="btn" data-a="hubRepAsk" data-v="${esc(it.id)}">신고</button>`}</div>${rep}</li>`;
+}
+function hubListView(){
+  const s=hubSt();
+  if(s.items==null&&!s.busy)setTimeout(()=>{ if(hubSt().items==null&&!hubSt().busy)hubLoad(false); },0);
+  const mineTab=s.sort==='mine', mineIds=hubMineIds();
+  const rows=mineTab?(s.mine||[]):(s.items||[]);
+  const tabs=[['pop','인기순'],['new','새 로스터'],['mine','내가 올린 것']].map(([k,l])=>`<button class="${s.sort===k?'on':''}" data-a="hubSort" data-v="${k}" aria-pressed="${s.sort===k}">${l}</button>`).join('');
+  const empty=s.busy&&!rows.length?'목록을 받는 중입니다.':mineTab?'아직 공유소에 올린 로스터가 없습니다.':s.q?'찾는 제목의 로스터가 없습니다.':'아직 올라온 로스터가 없습니다.';
+  return `<div class="hub-bar"><div class="seg itabs" role="group" aria-label="정렬">${tabs}</div><button type="button" class="hi-i" data-tip="${esc(HUB_HELP)}" aria-label="로스터 공유소 설명">?</button>
+      <span class="hub-find"><input type="search" data-hub-q value="${esc(s.q)}" placeholder="제목 검색" aria-label="제목 검색" maxlength="40"><button class="btn" data-a="hubFind">찾기</button></span>
+      <button class="btn" data-a="hubPubOpen">공유소에 올리기</button></div>
+    ${s.msg?`<p class="hub-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
+    ${rows.length?`<ul class="hub-list">${rows.map(it=>hubItem(it,mineTab||mineIds.has(it.id))).join('')}</ul>`:`<p class="hub-empty">${esc(empty)}</p>`}
+    ${!mineTab&&s.more?`<button class="btn hub-more" data-a="hubMore"${s.busy?' disabled':''}>더 보기</button>`:''}`;
+}
+function hubView(){ const s=hubSt(); return `<div class="hub">${s.view==='pub'&&s.form?hubFormView(s.form):hubListView()}</div>`; }
+
+/* ---------- download ---------- */
+async function hubGetFile(id){
+  const s=hubSt(), it=(s.items||[]).concat(s.mine||[]).find(x=>x.id===id);
+  s.getting=id; hubSay('로스터 파일을 받는 중입니다.');
+  const r=await hubReq('GET','/rosters/'+encodeURIComponent(id)+'/file',{raw:true});
+  let bytes=null;
+  if(r.ok){ try{ bytes=new Uint8Array(await r.res.arrayBuffer()); }catch(e){ r.offline=true; } }
+  s.getting=null;
+  if(!bytes){ hubSay(hubErr(r,'파일을 받지'),true); return null; }
+  if(it)it.downloads=(it.downloads|0)+1;
+  return new File([bytes],String(it&&it.title||'로스터').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)+'.fopatch');
+}
+
+/* ---------- publish ---------- */
+/* every club can be the cover: an uploaded logo, else the drawn badge (img src or inline svg) */
+function hubBadgeSrc(tid,g){
+  const t=g&&g.teams[tid]; if(!t)return '';
+  const up=patchImage('club:'+tid,g)||t.logo&&t.logo.img; if(up)return up;
+  let h=''; try{ h=badge(tid,128,g)||''; }catch(e){ return ''; }
+  const m=h.match(/<img[^>]*\ssrc="([^"]+)"/); if(m)return m[1].replace(/&amp;/g,'&');
+  const v=h.match(/<svg[\s\S]*<\/svg>/); if(!v)return '';
+  const svg=v[0].includes('xmlns=')?v[0]:v[0].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function hubCoverClubs(g){ return (g&&g.teams||[]).map(t=>['club:'+t.id,tfull(t)+' 로고']); }
+function hubPubCtx(){
+  if(!UI.title){ if(typeof edrWhy==='function'&&edrWhy())return {err:edrWhy()}; return {g:G,title:edrSt().patchTitle||'',season:G.year}; }
+  const p=UI.rs&&UI.rs.preview;
+  if(!p||!p.j)return {err:'먼저 ‘내 로스터 파일’에서 올릴 로스터를 고르세요. 오른쪽에 미리보기가 나오면 올릴 수 있습니다.'};
+  return {preview:p,title:p.title||UI.rs.file||'',season:p.y};
+}
+/* run fn with G = the roster-mode preview world (same swap as rsApplyData) */
+function hubWithPreview(p,fn){
+  const base=G, ns=_nmSet, nd=_nmDay;
+  try{ G=JSON.parse(p.j); worldReset(); _nmSet=p.nm?new Set(p.nm):null; _nmDay=p.nd??null; return fn(G); }
+  finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
+}
+function hubNick(){ try{ const p=ulNet().player(); if(p&&p.nickname)return p.nickname; }catch(e){} try{ if(G&&typeof ulNick==='function')return ulNick(); }catch(e){} return ''; }
+function hubPubOpen(){
+  const s=hubSt(), c=hubPubCtx();
+  if(c.err){ hubSay(c.err,true); return; }
+  if(!hubOk()){ hubSay('로스터 공유소는 웹 게임 주소에서 열립니다. 파일로 저장·불러오기는 그대로 쓸 수 있습니다.',true); return; }
+  const covers=c.preview?hubWithPreview(c.preview,g=>hubCoverClubs(g)):hubCoverClubs(G);
+  const mine=!UI.title&&G.user!=null?covers.find(x=>x[0]==='club:'+G.user):null;
+  s.form={title:String(c.title||'').slice(0,40),desc:'',season:c.season||'',tag:'',covers,cover:(mine||covers[0]||['none'])[0],coverSrc:null,nick:hubNick(),ack:false,busy:false,msg:'',bad:false};
+  s.view='pub'; s.msg=''; hubDraw();
+}
+function hubFormView(f){
+  const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  const cov=f.cover==='file'&&f.coverSrc?f.coverSrc:'';
+  return `<div class="hub-form"><div class="hub-fh"><b>공유소에 올리기</b><button type="button" class="hi-i" data-tip="${esc('지금 '+(UI.title?'고른 로스터':'게임의 선수·구단·스태프 편집과 사진·로고')+'를 .fopatch 파일로 묶어 올립니다. 엑셀 사본이 함께 들어가 받은 사람이 새 게임을 시작할 수 있습니다. 사진은 게임에 저장된 크기 그대로 들어갑니다. 파일은 20MB까지입니다.')}" aria-label="올리기 설명">?</button><button class="btn" data-a="hubPubClose">목록으로</button></div>
+    <div class="hub-grid">
+      <label>제목<input data-hub-f="title" maxlength="40" value="${esc(f.title)}" placeholder="2~40자"></label>
+      <label>닉네임<input data-hub-f="nick" maxlength="12" value="${esc(f.nick)}" placeholder="올린 사람으로 보일 이름"></label>
+      <label class="hub-wide">짧은 설명<input data-hub-f="desc" maxlength="200" value="${esc(f.desc)}" placeholder="어떤 로스터인지 한 줄로"></label>
+      <label>시즌<input data-hub-f="season" type="number" min="1982" max="2200" value="${esc(String(f.season))}"></label>
+      <label>분류<select data-hub-f="tag">${opt('','고르세요',f.tag)}${HUB_TAGS.map(([k,l])=>opt(k,l,f.tag)).join('')}</select></label>
+      <label>표지<select data-hub-f="cover">${f.covers.map(([v,l])=>opt(v,l,f.cover)).join('')}${opt('file','그림 직접 고르기',f.cover)}${opt('none','표지 없음',f.cover)}</select></label>
+      ${f.cover==='file'?`<label class="btn hub-pick">${cov?'다른 그림':'그림 고르기'}<input type="file" hidden data-hub-cover accept="image/png,image/jpeg,image/webp"></label>${cov?`<img class="hub-cvi hub-cvp" alt="" src="${esc(cov)}">`:''}`:''}
+    </div>
+    <p class="hub-notice">${esc(HUB_NOTICE)}</p>
+    <label class="hub-ack"><input type="checkbox" data-hub-f="ack"${f.ack?' checked':''}> 위 내용을 확인했고, 직접 만든 로스터만 올립니다.</label>
+    ${f.msg?`<p class="hub-msg${f.bad?' bad':''}" role="status">${esc(f.msg)}</p>`:''}
+    <div class="hub-fa"><button class="btn primary" data-a="hubPublish"${f.busy?' disabled':''}>${f.busy?'올리는 중':'올리기'}</button></div></div>`;
+}
+function hubFormSay(msg,bad){ const f=hubSt().form; if(!f)return; f.msg=msg||''; f.bad=!!bad; hubDraw(); }
+async function hubCoverBytes(src,logo){
+  if(!src)return null;
+  const norm=logo?await patchNormalizeImage(await (await fetch(src)).blob(),true):src;
+  const bytes=patchFileBytes(norm).bytes;
+  return bytes.length<=HUB_COVER_MAX?bytes:null;
+}
+/* the existing exporter. Returns {bytes, clubs, players, cover:{src}} or throws */
+async function hubPack(f){
+  const c=hubPubCtx(); if(c.err)throw Error(c.err);
+  const take=g=>{
+    const payload=patchPayload(f.title,f.nick,GAME_VER);
+    const book=c.preview?rosterSetWorkbook(f.title,f.nick,g.year,{ids:true}):rsPatchBook(f.title,f.nick); /* roster-mode workbook either way (22i rsPatchBook) */
+    const coverSrc=f.cover.startsWith('club:')?hubBadgeSrc(+f.cover.slice(5),g):'';
+    return {payload,book,clubs:g.teams.length,players:typeof rsListed==='function'?rsListed().length:0,coverSrc,bal:typeof rosterBal==='function'?rosterBal(g):null};
+  };
+  const x=c.preview?hubWithPreview(c.preview,take):take(G);
+  const codec=await exlLoad();
+  if(!codec||!globalThis.fflate)throw Error('엑셀 도구를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  let bytes=await patchWriteFile(structuredClone(x.payload),x.book); /* the writer renames image paths in place */
+  if(bytes.length>HUB_MAX)bytes=await patchWriteFile(x.payload,null); /* without the workbook copy */
+  if(bytes.length>HUB_MAX)throw Error('로스터 파일이 '+hubMB(bytes.length)+'입니다. 공유소에는 20MB까지 올릴 수 있습니다. 사진 수를 줄인 뒤 다시 올려 주세요.');
+  return {bytes,clubs:x.clubs,players:x.players,coverSrc:x.coverSrc,bal:x.bal};
+}
+async function hubPublish(){
+  const s=hubSt(), f=s.form; if(!f||f.busy)return;
+  const title=String(f.title||'').trim();
+  if([...title].length<2)return hubFormSay('제목을 2자 이상 적어 주세요.',true);
+  if(!f.tag)return hubFormSay('분류(실제 기반·가상·판타지)를 골라 주세요.',true);
+  if(!f.ack)return hubFormSay('올리기 전에 안내를 확인하고 체크해 주세요.',true);
+  f.busy=true; hubFormSay('로스터 파일을 묶는 중입니다.');
+  try{
+    const pack=await hubPack(f);
+    hubFormSay('공유소에 올리는 중입니다. ('+hubMB(pack.bytes.length)+')');
+    if(!(await hubSignIn()))throw Error(HUB_OFFLINE);
+    const nick=String(f.nick||'').trim();
+    if(nick&&nick!==hubNick()){ const r=await ulNet().rename(nick); if(!r.ok)throw Error(hubErr(r,'닉네임을 바꾸지')); }
+    let cover=null;
+    try{ cover=f.cover==='file'?await hubCoverBytes(f.coverSrc,false):await hubCoverBytes(pack.coverSrc,true); }catch(e){ cover=null; }
+    const fd=new FormData();
+    fd.set('meta',JSON.stringify({title,desc:f.desc,season:+f.season||null,tag:f.tag,clubs:pack.clubs,players:pack.players,ver:String(GAME_VER),bal:pack.bal?{a:pack.bal.avg,s:pack.bal.stars,d:pack.bal.spread}:null}));
+    fd.set('file',new Blob([pack.bytes],{type:'application/zip'}),'roster.fopatch');
+    if(cover)fd.set('cover',new Blob([cover]),'cover');
+    const r=await hubReq('POST','/rosters',{body:fd,auth:true});
+    if(UI.hub!==s)return;
+    if(!r.ok||!r.data||!r.data.item)throw Error(hubErr(r,'올리지'));
+    f.busy=false; s.form=null; s.view='list'; s.sort='mine';
+    s.mine=[r.data.item].concat((s.mine||[]).filter(x=>x.id!==r.data.item.id)); s.items=null;
+    hubSay('공유소에 올렸습니다. 지우려면 ‘내가 올린 것’에서 지우기를 누르세요.');
+  }catch(e){ f.busy=false; hubFormSay(e.message||'올리지 못했습니다.',true); }
+}
+
+/* ---------- admin review (ladder admin page, CUP_ADMIN) ---------- */
+const RHA={st:'',items:null,msg:''};
+function rhAdminHtml(){
+  if(typeof ldaApi!=='function')return '';
+  if(!RHA.st){ RHA.st='loading'; ldaApi('/api/v1/admin/rosters?state=review').then(({r,j})=>{ RHA.st=r.ok?'ok':'err'; RHA.items=r.ok?j.items||[]:[]; RHA.msg=r.ok?'':j.message||'받지 못했습니다.'; },()=>{ RHA.st='err'; RHA.items=[]; RHA.msg='서버에 연결하지 못했습니다.'; }).then(()=>{ try{ render(); }catch(e){} }); }
+  const L=RHA.items||[];
+  return `<section class="card rha"><div class="row between"><h2 class="sec">로스터 공유소 검토</h2><button class="btn" data-a="rhaLoad">새로고침</button></div>
+    ${RHA.msg?`<p class="bad">${esc(RHA.msg)}</p>`:''}${RHA.st==='loading'?'<p>받는 중입니다.</p>':!L.length?'<p>신고된 로스터가 없습니다.</p>':`<ul class="hub-list">${L.map(it=>`<li class="hub-it"><div class="hub-tx"><b class="hub-t">${esc(it.title)}</b><span class="hub-st">${it.state==='review'?'숨김 · 검토 대기':it.state==='removed'?'운영자가 내림':'공개'}</span>
+      <span class="hub-m">${esc(it.author)} · 신고 ${it.reports} (${Object.entries(it.reasons||{}).map(([k,n])=>esc((HUB_REASONS.find(x=>x[0]===k)||[k,k])[1])+' '+n).join(', ')}) · ${hubDay(it.created)}</span></div>
+      <div class="hub-act"><a class="btn" href="/api/v1/rosters/${esc(it.id)}/cover" target="_blank" rel="noopener">표지</a><button class="btn" data-a="rhaHide" data-v="${esc(it.id)}:0">다시 공개</button><button class="btn" data-a="rhaHide" data-v="${esc(it.id)}:1">내림</button><button class="btn" data-a="rhaDel" data-v="${esc(it.id)}">삭제</button></div></li>`).join('')}</ul>`}</section>`;
+}
+
+Object.assign(A,{
+  hubSort(v){ const s=hubSt(); s.sort=v; s.rep=null; s.delAsk=null; if(v==='mine'){ s.mine=null; hubMine(); hubDraw(); } else hubLoad(false); },
+  hubMore(){ hubLoad(true); },
+  hubFind(){ const s=hubSt(), el=document.querySelector('[data-hub-q]'); s.q=el?String(el.value||'').trim().slice(0,40):''; if(s.sort==='mine')s.sort='pop'; hubLoad(false); },
+  hubRepAsk(v){ const s=hubSt(); s.rep=v||null; hubDraw(); },
+  async hubReport(v){ const [id,reason]=String(v).split(':'), s=hubSt(); s.rep=null;
+    if(!(await hubSignIn()))return hubSay(HUB_OFFLINE,true);
+    const r=await hubReq('POST','/rosters/'+encodeURIComponent(id)+'/report',{json:{reason},auth:true});
+    hubSay(r.ok?'신고했습니다. 신고가 모이면 운영자가 확인할 때까지 목록에서 숨깁니다.':hubErr(r,'신고하지'),!r.ok); },
+  async hubDel(v){ const s=hubSt(); if(s.delAsk!==v){ s.delAsk=v; hubDraw(); return; } s.delAsk=null;
+    const r=await hubReq('DELETE','/rosters/'+encodeURIComponent(v),{auth:true});
+    if(r.ok){ s.mine=(s.mine||[]).filter(x=>x.id!==v); s.items=(s.items||[]).filter(x=>x.id!==v); }
+    hubSay(r.ok?'공유소에서 지웠습니다.':hubErr(r,'지우지'),!r.ok); },
+  async hubGet(v){
+    const file=await hubGetFile(v); if(!file)return;
+    if(UI.title){ const rs=rsSt(); rs.tab='lib'; hubSay(''); await rsAddFile(file); return; }
+    const S=edrSt(); S.hubTab='file'; hubSay(''); await patchOpenFile(file);
+  },
+  hubPubOpen(){ hubPubOpen(); },
+  hubPubClose(){ const s=hubSt(); s.view='list'; s.form=null; hubDraw(); },
+  hubPublish(){ hubPublish(); },
+  /* editor tab switch (파일 / 로스터 공유소) and the editor's '공유소에 올리기' */
+  edrHubTab(v){ const S=edrSt(); S.hubTab=v==='hub'?'hub':'file'; edrRedraw(); },
+  edrHubPub(){ const S=edrSt(); S.hubTab='hub'; hubPubOpen(); edrRedraw(); },
+  /* title screen: roster mode tabs, and the link from 패치로 새 게임 */
+  rsTab(v){ const s=rsSt(); s.tab=v==='hub'?'hub':'lib'; render(); },
+  hubOpenTitle(){ A.rsOpen(); rsSt().tab='hub'; render(); },
+  rhaLoad(){ RHA.st=''; render(); },
+  async rhaHide(v){ const [id,h]=String(v).split(':'); const {r,j}=await ldaApi('/api/v1/admin/rosters/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({hide:h==='1'})}).catch(()=>({r:{ok:false},j:{}})); RHA.msg=r.ok?'':j.message||'바꾸지 못했습니다.'; RHA.st=''; render(); },
+  async rhaDel(v){ if(!confirm('이 로스터를 공유소에서 지웁니다.'))return; const {r,j}=await ldaApi('/api/v1/admin/rosters/'+encodeURIComponent(v),{method:'DELETE'}).catch(()=>({r:{ok:false},j:{}})); RHA.msg=r.ok?'':j.message||'지우지 못했습니다.'; RHA.st=''; render(); },
+});
+if(typeof document!=='undefined'){
+  document.addEventListener('input',e=>{ const el=e.target, f=UI.hub&&UI.hub.form, k=el&&el.dataset&&el.dataset.hubF; if(!f||!k||k==='cover'||k==='tag'||k==='ack')return; f[k]=el.value; });
+  document.addEventListener('change',async e=>{
+    const el=e.target, s=UI.hub, f=s&&s.form; if(!f||!el||!el.dataset)return;
+    const k=el.dataset.hubF;
+    if(k==='tag'||k==='ack'){ if(k==='tag')f.tag=el.value; else f.ack=el.checked; if(f.bad&&f.msg){ f.msg=''; f.bad=false; hubDraw(); } return; }
+    if(k==='cover'){ f.cover=el.value; hubDraw(); return; }
+    if(el.hasAttribute('data-hub-cover')&&el.files&&el.files[0]){
+      try{ f.coverSrc=await patchNormalizeImage(el.files[0],false); f.msg=''; }catch(err){ f.msg=err.message||'그림을 읽지 못했습니다.'; f.bad=true; }
+      try{ el.value=''; }catch(x){} hubDraw();
+    }
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target&&e.target.matches&&e.target.matches('[data-hub-q]')&&!e.isComposing){ e.preventDefault(); A.hubFind(); } });
+}

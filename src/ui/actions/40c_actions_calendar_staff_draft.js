@@ -24,8 +24,26 @@ Object.assign(A,{
   offerYes(v){ const r=answerOffer(v,true); if(!(G.offers||[]).some(x=>x.id===v))offerMailDone(v); /* 불발돼 받은 목록에 남은 제안은 메일도 그대로(검수 11-09v) */ if(!r.ok)UI._cfmWhy=r.msg; note('트레이드',r.msg); G.stops=G.stops.filter(s=>s.oid!==v); /* 이 제안 알림만 정리 */ save(); render(); },
   offerNo(v){ offerMailDone(v); answerOffer(v,false); G.stops=G.stops.filter(s=>s.oid!==v); save(); render(); },
   buildFacItem(v){ UI.facMsg=buildFacItem(v)||null; save(); render(); },
-  invSel(v){ UI.invSel=v; UI.facMsg=null; UI.stadMsg=null; render(); },
-  campZoom(v){ campZoomTo(null); },
+  invSel(v,el){
+    const y=el?.closest('.fvx-tiles')?.scrollTop||0;
+    UI.invSel=v; UI.facMsg=null; UI.stadMsg=null; render();
+    const panel=document.querySelector('.fvx-db');
+    if(panel)panel.scrollTop=0;
+    if(el){
+      const current=document.querySelector('.fvx-t[aria-pressed=true]');
+      if(current){
+        current.closest('.fvx-tiles').scrollTop=y;
+        current.focus({preventScroll:true});
+        current.scrollIntoView({block:'nearest',inline:'nearest'});
+      }
+    }
+  },
+  invPreview(v,el){venuePreview(v,el);},
+  campZoom(v){
+    UI.cpSel=null;
+    UI.cpJump=document.activeElement?.matches(':focus-visible')?'key':'map';
+    campZoomTo(null);
+  },
   buyBus(v){ UI.facMsg=buyBus(v)||null; save(); render(); },
   anaHire(v){ const [aid,rz]=String(v).split(':'); const res=stOffer('an',aid,+rz||0); toast(res.msg); save(); render(); }, /* 명단 반영·기록은 stOffer. 정원이 차 있으면 수락 순간 누구 대신 데려올지 고르는 창이 뜬다(stAccSheet) */
   stAccOut(v){ toast(stAccDecide(v)); save(); render(); }, stAccNo(){ toast(stAccDecide(null)); save(); render(); }, stAccSel(v){ UI.stAccSel=v; render(); },
@@ -71,6 +89,14 @@ Object.assign(A,{
   dchk(v){ const [id,k]=v.split(':'); const m=dmemoOf(+id); const r=rchkAsk(+id,k); const q=rchkOf(+id,k), i=m.chk.indexOf(k); if(q&&i<0)m.chk.push(k); if(!q&&i>=0)m.chk.splice(i,1); toast(r); save(); render(); }, /* 재확인 칩: 실제 요청(64_scout_obs rchkAsk) */
   dplan(v){ const [g,r]=String(v).split(':'); const P=dplanOf(); if(+r)P[g]=+r; else delete P[g]; save(); render(); },
   star(v){G.shortlist=G.shortlist||[]; const id=+v,p=G.players[id]; if(p&&p.prospect&&p.team==null)amFollow(id,!obsFollowSet(G.user).has(id)); else {const i=G.shortlist.indexOf(id); i>=0?G.shortlist.splice(i,1):G.shortlist.push(id); if(i>=0&&amFollowing(G.user,id))amFollow(id,false);} save(); render(); renderSheet();}, /* 후보 관심은 아마추어 명단과 같은 80명을 쓴다 */
+  combinePick(v){ UI.combineFocus=+v; (UI.pg=UI.pg||{})['cb-draft']=0; A.dpick('combine'); },
+  combineBook(v){
+    if(G.unemp)return;
+    const err=combineBook(G.user,G.players[v]);
+    if(err){ toast(err); return; }
+    toast(`개인 테스트를 ${dmd(G.day+1)}에 예약했습니다.`);
+    save(); render();
+  },
   dset(v){const [k,x]=v.split(':'); UI.df=UI.df||{pos:'all',typ:'all',reg:'all',sort:'rk',seg:'board',more:20}; UI.df[k]=k==='more'?+x:x; if(k!=='more')UI.df.more=30; render();},
   dreset(){UI.df=Object.assign(UI.df||{seg:'board',sort:'rk'},{pos:'all',typ:'all',reg:'all',unseen:false,more:20});render();},
   autoPick(){const id=userAutoPick(); if(id)return A.pick(id); save();render();},

@@ -1,8 +1,19 @@
+# Regular-season tiebreaks
+
+- Branch `tiebreak-1212-ready`, based on main `ca82ed02e`. To configure independent eligibility pools, pass `{name,teams,places}` entries in `G.cal.postseasonGroups`. Main currently uses a single domestic ladder.
+- [Rules, regression results and captures](tiebreak-1212.md). Reproduce the captures with `node tools/capture-tiebreak-1212.cjs` after building the page.
+
 # Expansion nicknames handoff
 
 - Branch: exp-nick-1212-ready, based on main 1ee9b38ac. The nickname draw and its main RNG boundary stay in 89_league_expansion.js.
 - Regenerate nickname and fallback imagery with tools/gen-badges-v23.py. The eight illustrated kits accept every new and legacy nickname; first two kits retain their approved marks.
 - [Designs, captures and check results](exp-nick-1212.md).
+
+## 2026-12-12 — Player portrait age and build
+
+- Ready branch: `face-age-wt-1212-ready`, based on main `e6082bbe6`. Source integration: `34ca9fd65`.
+- Derive four age and four build appearances at crop time from the original cells. Age/build participate in the crop cache, with the same assignee, uniform and image loading schedule. No engine changes or save migration.
+- [Thresholds, byte counts, verification and screenshots](face-age-wt-1212.md). Use `tools/gen-face-life-landmarks.py` to rebuild the coordinate table and `tools/capture-face-life-1212.cjs` to reproduce captures.
 
 # Balance harness handoff
 
@@ -460,9 +471,275 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - The first defense run passed 73/74. The tracking fixture's sum left out archived and two-way rows. Read the league's regular-season record set and keep the same tolerance. The targeted rerun passed.
 - Sequential build, static, 11-09zx (2/2), 12-11 (128/128, including six seeded FA comparisons) and 11-09b (27/27) passed. The fresh world matched the rebuilt latest main including 1,511,372 main calls and next draw. Across 30 paired games with both pitch engine settings, main RNG calls, state, next draw and scores matched. The broadcast gained 2,373 alignment rows. Main player-style source guard passed.
 
+## 2026-12-12 — high-school league stage 4
+
+- Ready branch: `hsl-stage4-1212-ready`, from main `0b3ae2c9b`. The live draft records careers for high-school graduates and admits eligible students to the existing college league. Those players enter the draft four years later under the same identity.
+- The graduation table, school prestige and both candidate views share the career data. Legacy years remain unrecorded. New career, growth and press draws use side streams.
+- Both builds and static checks passed. High-school rules 89, final added cases 2, 12-11 cases 128 and 11-09b cases 28. Direct same-output and the complete world comparison matched main. Desktop and mobile browser checks passed.
+- Three seeds × five amateur seasons: 12,540 undrafted graduates and 94 eligible college returnees. Seven returnees were drafted, out of 1,650 total draft picks. The fifth-year control matched the main RNG with and without the incoming college class. See `hs-league4-1212.md` for the table and six browser captures.
+
 ## 2026-12-12 — review4-fix-1212-ready
 
 - Source fix `64f234c74`, integrated with tested main `0b3ae2c9b` in `d9c26af38`. Both sides' rule tests and the main broadcast alignment update were retained.
 - Replay the original PA follow-up decisions with scratch state on the main RNG, then apply the changed PA from a keyed stream. A renewed school shadow rolls its candidate even when the current director's published market card is reused. Freeze the overseas total at regular and injury-replacement signing. Legacy careers read stored observations and confirmed records without a migration or RNG.
 - After merging main, both builds and static passed, along with review4 (3/3), `ONLY=12-11` (128/128), and `ONLY=11-09b` (28/28). Fresh-world comparison passed for seeds 11, 22 and 33, plus the full-world check (1,511,372 main calls, next 0.6247502127662301).
 - The checked-in same-output baseline differs at setup for 11 and 22 and at foundingDraft for 33. Rebuilt main already has the seed-33 foundingDraft hash. Against rebuilt main all three first diverge at setup. Removing the four new `ovpSigned` snapshots per seed makes the setup save hashes identical, and the main calls and next draw already match. Opening and open+40 hashes differ with the saved snapshots and corrected game decisions. The baseline was left intact.
+
+## 2026-12-12 — high-school league stage 5
+
+- Work branch hsl-stage5-1212 starts at stage 4 ready commit `213ff29a3`. Merge `f950c9a93` brings in main `b078df67c`. Feature commits are `0d8e3fbae` and `795f571cc`.
+- The school history tab uses actual school tournament results, school and player season honors, career lines for domestic and overseas alumni, and head-coach changes. It reads the existing records it can attribute on old saves. New seasons record all tournament rounds and retain the finished rankings and awards.
+- The prestige calculation retains the stage 4 component totals. It reports the difference from the previous closing snapshot, and school preference applies a prestige weight once a live season has been recorded. Recruiting decisions use their displayed normalized probabilities and a keyed uniform side draw. New-game history generation stays outside the feature.
+- Three seeds over ten seasons played 32,370 official high-school games. Annual standings top-ten turnover averaged 5.00, 5.56 and 4.44 schools. Six standings entries and four prestige entries differed from year 1 to year 10 in every seed. The report includes all 30 ranked lists and the UI captures.
+- Both builds, static (14,033 declarations), the two stage 5 regressions, high-school rules (94/94), and 11-09b (28/28) passed. Playwright checked school history and recruiting odds at 1366×768 and 390×844. PC document height and phone horizontal fit passed.
+- Full new-game state matched rebuilt main b078df67c, including 1,511,169 main draws and next value 0.45699127251282334. Three seeds also matched all pre-play hashes and main RNG through opening +40. New live history snapshots are intentionally present in the save during play.
+- 12-11 passed 128/129. The directed-steal versus hold test failed with three uncancelled attempts on both this branch and a clean main b078df67c on targeted reruns.
+
+## 2026-12-12 — pitch-calib-1212-ready
+
+- Base main 7a5c7d85b, source/tools a4ad8b6b2. Full-engine-only chase x1.10 and strike-count whiff factors [1.25,1,.80], consistently used in draws, chain and CQ normalization. Cache distinguishes modes. Preserve original eye/contact/type effects and BB/K/HBP anchors. Default0/selective preferences/world build remain exact; no UI, storage or patch note. pePA and peResolve bodies byte-identical to main; no new draw sites.
+- Serial verification: both builds, static14,252, ONLY=투구54/55 then failed old fixture1/1; own4 included and all pass; ONLY=12-11 129/129; ONLY=11-09b 29/29; full new-world guard; RAW direct same-output vs rebuilt main3seeds5stages PASS without exclusions/baseline rewrite. The old infield-in scenario also had4 opportunities on pristine main; only its120->360 fixed-seed sample setup changed, all8-minimum/scoring/IBB assertions kept.
+- Six real seasons: three seeds per version, each720games, raw/type/both-role/standings audits and0warnings/0fallbacks. Pooled whiff20.53->23.73%, chase25.76->28.50%, swing46.03->47.01%; AVG+.0028, OPS+.0096, K-.11pp, BB+.11pp, P/IP+2.38%. All three target pitch-rate rows pass. Individual seed11 OPS+.0152 is slightly beyond .015, zone48.83 is .17pp below approximate49. Report discloses limits; no seed cherry-picking or artificial record scaling.
+- Korean report and before/after raw counters: pitch-calib-1212.md and pitch-calib-1212-before/after.json. New collector preserves all arguments (old wrapper omitted preference); public/default GM choices, no date/error skipping. Optional private pair samples are not committed; probe computes Markov expectations only, never UI records. Push named ready branch only; no main/PR/Actions.
+
+## 2026-12-12 — prospect-1212-ready
+
+- Feature `1f4d87a86`, mobile reporting `b25466d29`, founding-state correction `55c5672ad`, season report `53c3a8458`. Final integration `25b9f1c37` merges main `284746033`. The prospect patch note comes first, and all prior notes and tests are retained.
+- Assess young professionals from major and minor results, training and consecutive stalls. The late-bloom check uses a player-keyed RNG stream. Age-adjusted estimates narrow with the public combine, private testing and observations. Each club writes seasonal evaluation history during its annual review.
+- Fifteen seasons on the corrected build based on main `8e2cd21c0` tracked 6,014 player-seasons and 29 new late-bloom events. The report includes one- to four-season WAR correlations and captures at PC and mobile sizes. In the measurement, the harness handled the projected military return roster blocker with the normal trim routine.
+- Both builds, static (14,342 declarations), prospect (3/3), draft growth (5/5), combine (3/3), 11-09b (30/30) and both Playwright sizes passed on the integrated branch. The 12-11 run passed 127/129 before restoring the two injury test fixtures that the injury-rate deployment omitted. `dcf1baf34` restores the setup from `742fac8de`, with all assertions and game code intact.
+- The full initial-world guard and direct fresh-world checks passed against `284746033`. Quick raw hashes match through setup and first diverge at opening (seeds 22, 33) or open+40 (seed 11) with the wider live scouting model affecting saved watch lists, observations and monthly growth snapshots.
+- The restored weekly report passed in the subsequent 11-09b run. The restored AI rest case passed its targeted rerun.
+- `LEGEND_CHECK=1 BASE_ENGINE=<284746033 engine> node tools/check-same-output.cjs` matched all pre-play hashes and main RNG counts and next values across all three seeds through opening +40.
+
+## 2026-12-12 — staff-world-1212-ready
+
+- Base main `c43f32cb9`. Staff-world code is in `22d529056`, `3583dd353` and `43eedbbc8`. The final UI date labels are in `1d11bfbe1`.
+- The existing coach pool now connects one- and two-year training, high-school assistant jobs, winter recruitment after strong official school results, and first-team vacancies. Former pro staff can return to a school. Candidate selection and added contract draws use hashed streams. Founding cuts do not enroll trainees. The migration keeps historical terms and removes duplicate school employment from the waiting pool without RNG.
+- [Measurement](staff-world-1212.md) covers official amateur seasons, drafts and pro personnel turnover with fixed pro game results. All three seeds end at 40 waiting, 24–25 in training and 8 school assistants. There were 39 candidate listings and seven futures contracts. First-team moves and returns to school were verified by targeted rule cases, with zero occurrences in the 30 sampled seasons.
+- Main had a missing foreign retirement scenario helper, restored verbatim from `fb89e42b3` in `f4c66219e`. It also contained an obsolete school-shadow assertion duplicated alongside its approved replacement from `35e5638fa`. `a76c3c9c0` removes the obsolete copy and retains both current assertions.
+- Serial checks passed on the retained cases: app and engine builds, static (14,400 declarations), new staff world rules (3/3), staff (34 passed initially and the outstanding case passed in the 4/4 foreign-retirement rerun), high-school (102 retained cases and both shadow reruns), 12-11 (129/129), and 11-09b (31/31). Both fixture failures were reproduced against pristine main. Direct same-output matched raw hashes and main RNG for all three seeds through opening +40, and the independent full newGame guard passed.
+- [Desktop](staff-world-1212-ui/staff-world-1366.png) and [mobile](staff-world-1212-ui/staff-world-390.png) captures use the built site. The test covers layout bounds with long labels and page errors; the standalone static server returns the expected missing-worker 404 on its two public cup probes.
+
+## 2026-12-12 — logo-hd-1212-ready
+
+- Source `9e0b5f811`, merged and validated against main `b1506a586` in `5795ec079`. Club uploads use 256px at WebP 0.88 and a 64px derivative at 0.84 for badges up to 32 CSS px. The existing single-image save fields still work, and no migration is needed. Patch and spreadsheet archives regenerate the thumbnail at import.
+- See `logo-hd-1212.md` for the 12-crest storage comparison and captured club screens. Chromium covered direct editor and settings uploads, legacy fallbacks, the shared editor dialog, the standings, and patch archive re-import at both viewport sizes.
+- Both builds, static, roster 31/31, editor 16/16, and direct full initial-world guard passed. `12-11` 128/129 and `11-09b` 33/34, with the respective pickoff RNG comparison and missing overseas test helper reproducing on unchanged main.
+
+## 2026-12-12 — trait-show-1212-ready
+
+- Verified implementation 4246b55a2 with origin/main a918327c1 merged. All 40 traits have a sentence and a quantitative guide. Player cards, roster rows, tactics and the trait book reuse club-specific visibility. Trade and free-agent valuations read the acting club's known traits. School traits stay stable across observation and promotion. Founding setup and the simulated winter before real-club appointment run with trait discovery and valuation suspended.
+- Both builds and static validation passed (14,524 declarations). The final eight new rule checks passed. Standard and real-club winter starts matched the entire normalized main save and the following main draw. The standard start consumed 1,511,372 main draws and the real winter start consumed 1,399,496 for the verification seeds.
+- The full trait filter ran before the last initialization guards. Its one fixture failure was corrected by selecting a player with a positive trade value, and the focused rerun passed. The scout filter ran before the school-trait stability follow-up (114/116). The date filters returned 128/129 for 12-11 and 33/34 for 11-09b. The scout assignment, `fob1212Pl` undefined, defensive hold/steal draw comparison and `ovsPlateFixture` undefined failures all reproduced on pristine main 160c460ce. The final school, founding, loss and no-main-draw checks passed on a918327c1 plus the feature.
+- The direct 40-day comparison matched all three seeds through founding and initial setup. Opening hashes differed once after-start scouting began. The opening main-draw counts matched for seeds 11 and 22. Seed 33 first selected a different AI trade package on day 741, when both builds still had 1,561,688 main draws. The different rosters were followed by the first main draw divergence on day 748. At opening there were 1,683,118 draws on main and 1,677,776 on the feature branch. Trait event draws stay on their keyed stream. The full gameplay trajectories and their cumulative RNG counts can diverge when AI decisions change.
+- Final measurements ran three full 720-game regular seasons plus 15, 19 and 15 postseason games for seeds 11, 22 and 33. The winter trait step consumed zero main draws in each run.
+
+| Seed | Gains | Losses | Mentoring | Postseason | Slump | Injury return | Aging |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 11 | 34 | 11 | 32 | 2 | 11 | 0 | 0 |
+| 22 | 37 | 11 | 35 | 2 | 11 | 0 | 0 |
+| 33 | 30 | 15 | 27 | 3 | 15 | 0 | 0 |
+
+- The controlled winter rule fixture exercised injury-return and age losses. Reproduce the season counts with `node tools/measure-trait-show-1212.cjs`.
+- [Browser captures](trait-show-1212-ui/) at 1366×768 and 390×844 cover the player card, roster and trait book. Playwright checked a long name, opened trait rows, hidden rival traits, a pinned first column while the roster scrolls horizontally, tactic badges in all three panels and an open tactic dialog. Reproduce with `node tools/check-trait-show-1212-ui.cjs [output-directory]`.
+
+## 2026-12-12 · review89-fix-1212-ready
+
+- Codex review 8+9 fixes (21 items, r8-rv6 and r9-combine #1 skipped), tests [review89 12-12] 20. Restored lost helpers fob1212Pl/winGame. Checks: build, static, review89 20/20, 12-12 incidents 4/4, 11-09b 30/30, 12-11 129/129; same-output vs 6e4656285: main RNG calls identical, seeds 22/33 differ at open+40 only by the r8 #4 ejection fix (batter who kept fielding is no longer ejected). Merged main 160c460ce (faWorthAll takes the trait market factor); after merge build/static/review89 pass.
+
+## 2026-12-13 · main-green-1212-ready
+
+- Baseline `2c87fde4a`, final main merge `d5ef9966e`. Contract 589/601 and FA 285/291 reached 601/601 and 291/291 after focused reruns. Expansion moved from 28/29 to 29/29. Final serial checks passed for both builds, static, 12-11 (133/133), migration (35/35), and the full browser traversal. Three seeds matched the complete new-game state and main RNG through opening +40 days. The later save hashes exclude only the new earned-run lists on scoring WP/PB rows. [Main regression report and captures](main-green-1212.md)
+
+## 2026-12-12 — owner-real-1212-ready
+
+- Verified engine `5abd1a6c9` based on main `c43f32cb9`. Both user and AI clubs use annual recruitment, operating and facilities balances with trust, amount and frequency limits for reassignment. Objectives close for all clubs before winter contract review. The rules, migration and captures are in `owner-real-1212.md`.
+- Serial checks passed for both builds, static, feature rules (6), owners (7), budgets (16), 12-11 (129), 11-09b (30), full fresh-world identity and both responsive sizes. The finance group passed 31/32. The same midseason overseas-recruitment fixture failed on pristine main because it did not find a candidate. Raw same-output first diverged at opening because of the new saved budgets, goals and mail. All stage main RNG counts and final next RNG values matched across three seeds.
+- Measured all 15 delegated seasons with zero logged engine warnings. One dismissal and one contract nonrenewal occurred. Regular-season trust median was 58 and settlement changes ranged from −22 to +4. Every observed season met at least three goals. The per-season data and screenshots are in `docs/claude/owner-real-1212/`.
+
+## 2026-12-12 — owner-real2-1212-ready
+
+- The calibration engine is `127270ceb` based on `owner-real-1212-ready` at `67a743436`. Final verification includes main `b40b14a1c`. Existing plans in old midseason saves retain their rules and initialization uses no RNG.
+- [Report](owner-real2-1212.md) records 45 real delegated seasons per version. Goal success fell from 81.1% to 50.0%, perfect seasons from 37.8% to 15.6%, and dismissals rose from 11.1% to 15.6%. Good settlements gained 3–8. One failing season was already at zero trust before settlement.
+- Both builds and static passed. Owner rule groups passed 3/3 and 6/6, settlement passed 11/11, 12-11 passed 129 cases plus its repaired fixture on a focused rerun, and 11-09b passed 34/34. Owner finance passed 9/10; case #852 fails identically on the unmodified comparison main. Three seeds matched full pre-play output and main RNG in all five tested stages. Both captures passed layout, transfer and modal checks.
+
+## 2026-12-12 kit-crest-1212-ready
+- 6ba6f7d6d on 525e42ea7. Eight SVG shield and home/away shirt variants for expansion and renamed clubs. Preserves explicit images and selected symbols. Portrait compositing unchanged.
+- HTML +7,205 bytes, gzip -1,545. Build, static, 로고 9/9, 11-09b 35/35, newGame vs main and check-kit-crest-1212.cjs passed. Captures in kit-crest-1212/. Extra 12-11 130/133 with the known hold, coach pool and obsolete playStylesVisible failures. Engine byte-identical to main and rule files unchanged.
+
+## 2026-12-13 — inbox-1213-ready
+
+- Main base `68b7c32b2`, final main merge `75ad16263`, implementation `3e4beaf81`. Inbox rows use three priorities; summaries aggregate the day's nonimportant delegated mail without modifying the original mail IDs or stop behavior.
+- Delegated-work features can use the generic `mail(..., {delegated: true})` option. Explicit `importance: 'important'` and actionable/deadline messages retain their individual rows. [Integration details, captures and verification](inbox-1213.md).
+- Serial build, static, feature 5/5, 12-11 133/133, 11-09b 37/37 and both viewport checks passed. The recorded same-output baseline differs equally on pristine main and this branch; direct comparison passed all 5 stages on 3 seeds. Full new-game state and main RNG match.
+
+## 2026-12-13 review2-records-1213-ready
+
+- Base 588bc9685. Five fixes ec84eb3a4, sparse XLSX cells 7a077a35f. [Reproduction, captures and verification](review2-records-1213.md). No migration or deployment. Older restore index entries remain untouched.
+- Serial builds/static, review2-rec 12-13 (6 + 1), split-site browser, bulk editor browser and rule, roster-easy (14), player screens (3), 12-11 (133), full world/RNG and direct same-output (3×5) passed. 11-09b initially 36/38. Both failures reproduced on main, then passed separately with restored FA fixtures. Extra spreadsheet fix followed engine checks and passed its own builds/static, regression and XLSX/CSV browser checks.
+
+## 2026-12-13 cash-flat-1213
+
+- Based on d841b42da. Implementation e731b131e. [Settlement audit and deferred scouting](cash-flat-1213.md). No deployment. The original reporter save was unavailable.
+- Easy/default delegation completed 3 seeds × 10 seasons, 300 club settlements. Seed33 naturally held user cash at -24.28 for three years. Exact paired settlement replay matched original ledgers, kept AI ledgers and main RNG calls, and corrected five user outcomes. The after table is independent replay, not another continuous decade.
+- Serial builds/static, four finance rules, 12-11 (133), 11-09b (39), full world/RNG identity and both viewport browser checks passed. Browser tests cover pending state, real controls, atomic apply, costs, cancel/navigation/save isolation and settlement tooltip. Raw observations/captures remain outside git in /tmp/cash-flat.
+## 2026-12-13 stat-real-1213-ready
+
+- Base 0d5a02b37, code 1356ffbb2. [Nine-season comparison, diagnostics and reproduction](stat-real-1213.md). Legacy departed Futures totals cannot recover unstored sacrifices.
+- Serial builds, static, 23 record rules, 12-11 (133), 11-09b (38) and full world identity passed. Direct same-output differs at open+40 only in league PA and R/PA. All 15 comparison snapshots matched outside those fields. All nine season box totals and main RNG counts matched. No probability changes or deployment.
+## 2026-12-13 — Save safety and recovery
+
+- Branch `save-safety-1213-ready`, merged main `84c741994`. The save UI and recovery implementation is in `cb570f7c7` and `4802c9f74`.
+- Load cards use the existing resume path. Overwrite needs the shared confirmation with the slot's club, date and season. Leaving setup clears the permission. Slot revision and storage stamp are checked again before writing a new game.
+- Restore points preserve the timestamp and season of the packed body. Legacy index rows get verified against their stored bodies. A restore waits for a committed pre-restore point and cancels if that point cannot be written. Deletion from the save warning is limited to the oldest restore point and confirmed separately.
+- Reproduced the absent live banner on the starting main by denying both save destinations. The old save survived and the storage error stayed internal until render. The new browser test forces quota and IndexedDB failures, verifies recovery and cleanup, exercises overwrite cancel/confirm and both restore destinations, and confirms that the existing `visibilitychange` and `pagehide` listeners flush queued progress.
+- Engine bytes are identical to merged main. No game save migration or RNG calls were added. Browser captures stay in scratch.
+- Serial verification passed for `check-save-safety-1213.cjs` at 1366×768 and 390×844, IndexedDB, mobile/iframe, save slots, failed writes (31 assertions), save actions (10), save validation (6), restore metadata (1), `12-11` (133) and `11-09b` (39).
+- Repaired test-only gaps in inherited save tools by loading the actual codec and waiting in the iframe that owns the readiness mark. This exposed the missing automatic failure notification on the synchronous fallback, fixed in `6a9b71180`. Existing assertions were preserved.
+- Exact fresh-world and three-seed quick comparisons against `84c741994` passed. The historical stored baseline reports the same three hash differences on main and this branch and was left unchanged.
+
+- Remote branch e8ba66b91 already existed at push time. Merged it without force, retained its report as cash-flat-1213-prior.md and preserved its latest main changes. Unified the relief helper and kept legacy R consumption while checking post-relief cash for actual neglect effects. The original 30-season audit remains based on d841b42da. Merged build/static, six combined cash rules and both viewport browser tests passed. Common-rule and fresh-world guards are rerun after this merge before push.
+- Final merged tree passed both builds, static (15,158 declarations), combined cash rules (6), browser 1366/390, 12-11 (133), 11-09b (39), and full fresh-world/main RNG comparison against e8ba66b91.
+
+## 2026-12-13 · codex-qc-1213 · checkpoint 5284aa03c
+- Base `a295ceed2`. [QC log, reproductions, checks and limitations](qc-1213.md). No deployment.
+- Corrected cross-tab Continue and recovery, web title replay, quota backup, secretary senders and alternate-role scouting. Restored merged-out rule fixtures and local runner.
+- First checks passed for static, main-relative world and RNG, save tabs/writer, startup, actual backup, two-way visibility and secretary at desktop/phone widths. Filters and first failures in the QC log. Extended validation in progress.
+
+## 2026-12-13 · Front Office QC 1213 · first integration
+- `codex-qc-1213` through `6f4fe1af1` on `6104832db`. [Reproductions, fixes, exact commands and follow-up](qc-1213.md). See the latest dated checkpoint there.
+- Protect save choice and cross-tab writes, prevent duplicate winter draft cohorts and migration draws, mask unscouted second roles, use the saved secretary name, and fix menu hit targets, trade history and panel sizing. Added three QC scenarios and restored local checks lost in merges.
+- Passed targeted browser save/transfer, roster, two-way and mail checks, static, world/RNG, cold winter reload and season saves. First UI sweep found issues, with focused replays after fixes. Direct merge requested by owner. Integration and remaining checks are tracked in the QC log. Public release verification is network-restricted here.
+
+## 2026-12-13 · codex-qc-land-1213 · rule runner repair after ec2b4e593
+- First QC merge `f2cee0f0e` was verified on remote main. [QC log](qc-1213.md).
+- After the column editor merge, even listing rules failed with a syntax error. The new column scenario and an obsolete copy of the runner had landed inside the serial execution path. Kept the entire column scenario above the closing line of `const scenarios` and restored the working runner tail from `02977b7a0`. Fixed the obsolete insertion instructions in AGENTS.md.
+- Verified the syntax failure on `ec2b4e593`, then passed `node --check tools/check-logic.js`, the six command/shard tests, and a list comparison against all 4,774 previous registrations in order plus the new column case. No game source changed in this repair.
+
+## 2026-12-13 · codex-qc-1213 through 26a3a1957 on adb9d41a7
+- [QC history, reproduction and checks](qc-1213.md). Three-way help now matches the season trade hold. Approval mail retains the press grade and fan comments. Removed a duplicate in the toast. Repaired portrait fixtures, packaged-site startup, three-way selection and receipt checks.
+- Static, world/RNG, trade hold and sanity rules, the three long-career checks, column and at-bat checks, packaged WebGL retry, trade UI at 1920/1366/390 and Node 244/244 passed. Full-suite results and public release status are separate checks.
+
+## 2026-12-13 · codex-qc-1213 through 0127d11de
+- [Reproduction and verification history](qc-1213.md). `3652e8855` fixed truncated rule lists piped to other commands. The seven runner tests passed and all 4,784 names at that revision matched the file output.
+- `7cad9f8f9` cleared obsolete profile-table number conflicts and club color errors. Verified before/after typing and undo in Chromium. New roster, patch and ratings changes are included through `69fbc64a2`. See the last checkpoint in the QC log for the final revision and results.
+
+## 2026-12-13 · codex-qc-1213 · floating editor isolation
+- `72f34fef2` stops an unapplied name in one slot from being applied to the same player ID in a different save. Editor windows and menus also close on title or a locked screen. In-game navigation keeps the draft. Reproduced before the fix on desktop. Verified after at 1366 and 390 with disposable slots. [QC history](qc-1213.md).
+- Earlier integration on `edc84bd11` passed static, world/RNG, cold first winter, 40 migration checks, four roster editor and three detailed rating cases, both roster screen sizes, save tabs and all 252 unit tests. See the latest checkpoint for later branches and publication.
+
+## 2026-12-13 · main merge 3eda8d40c
+- [QC history, first-parent revisions, repro steps and test results](qc-1213.md). Pushed and verified directly on main with parent `e79413516`. Both HTML and engine built, static and world parity passed. Latest draft, editor and profile cases passed. Local build `6e99a21894ba9936` verified. Public Worker version unavailable from this network.
+- Full rule run anchored to `3eda8d40c` with 4,808 registered cases. Reproduce with `RULE_SHARD=i/32 JOBS=2 STK=1 node tools/check-logic.js` using a number in place of i. Check the end of the QC history for results and any newer base.
+
+## 2026-12-13 codex-ready-merge-1213
+
+- Merged asst-renew-1212-ready e0ba945b4 at 294210714 from a295ceed2. Compared ONLY=코치 on both trees. All 189 results matched, including four existing errors in promotion, external offer 11-09zv item 13, playing-coach acceptance and high-school staff selection. ONLY=11-09b passed 39/39. All four individual checks passed on the later edc84bd11.
+- Synced main 1f86e02a8 in b707b402c, then integrated mobile-fix-1213-ready fdc205094. Preserved main plus one leading staff-renew patch entry. Both builds, static checks, byte-identical engines and newGame/RNG comparisons passed. ONLY=12-11 133/133 and ONLY=11-09b 40/40 passed.
+- The extra native swipe check reproduced report 916 on the 40-card trait book. Constrained its container at phone widths so the inner list owns scrolling. Rebuilt both outputs, checked static and engine identity and verified the last trait and player via touch. Home checks switch the desktop scoreboard to leaders and cover 2 columns plus the long-name fallback on mobile.
+- Both supplied browser scripts and Chromium checks of staff, roster, inbox, home and box scores passed at 1366×768 and 390×844. Exercised single/bulk renewal and emulated touch settling. No physical iOS or Android device. Captures stay out of Git.
+- Mobile merge 04407731c. Main 3eda8d40c brought a per-save floating player editor. Its opt-in flow, save isolation and hard/online locks are retained behind one roster toggle.
+- Rechecked both builds, static, the per-save floating editor scenario, full world/RNG identity and both phone and desktop scripts on this merge. Also checked first-use consent, editing the tapped player, turning off edit mode, extra swipes, long and short names, and box-score pagination.
+
+## 2026-12-13 · codex-qc-1213 through c85207f4d
+
+- [Reproductions, original merge hashes, tested revisions and commands](qc-1213.md). Based on `17801f3ca`. The league fan breakdown now requires the current club to span the full comparison window. The selected phone subtab, filter text and wide fan tables stay readable. Use `node tools/check-fan-window-1213.cjs` on the built game.
+- The first broad check found two failures in 151 titles on `3eda8d40c`. Focused replays passed for pitch calibration (4/4), sponsorship (7/7) and the separate high-school tournament identity check. Preserved all 4,814 incoming titles and added one. Also passed two builds, static, full new-game identity, the 252 Node tests and desktop/phone save and staff probes on the respective candidates. See the latest checkpoint in the log for wider coverage. Public Worker release lookup is still blocked from this environment.
+
+## 2026-12-13 · codex-qc-1213 · f268ccff5
+
+- The manual restore point now keeps its own verified body even if another tab saves next. Recheck state after async readback before any retry or change to the saved marker. See [the reproduction and verification log](qc-1213.md). Five receipt cases and both account guards passed. The earlier fan merge passed its five cases, 40 migration checks and the display checks at three widths.
+- Integrated the six new school cases from 63a0cf92b in order. Use the last entry of the linked log for combined QA and public version status.
+
+## 2026-12-13 · codex-qc-1213 · ec921621a and dc7529b0f
+
+- On top of 63a0cf92b, school decisions now retire stale renewal and transfer buttons by school and issue date. Kept all incoming tests plus two new regressions. The [QC log](qc-1213.md) records the red/green save and school cases, 257 passing Node tests, the three viewport checks and the exact engine comparison.
+- 183 distinct rule passes including 11-09b, 12-11 and the school and fan groups. Ladder save and rollback passed 76 browser assertions. The site package has 3,790 assets and five models. Public Worker version still unverified.
+
+## 2026-12-13 · codex-qc-1213 · 5446732c0
+
+- Main `f55605875` verified on GitHub. Compact headers now keep the date, club name and Trade readable with large negative cash. Cash and fan browser checks passed including 320, 390 and 1366. Node 257/257, build and static passed.
+- `1a219fb37` isolates the detailed ratings change in #864 and #980. Same engine, two reference modes. Cold `임시복귀검수` 11/11 and `래더덱검수` 17/17. See [the QC log](qc-1213.md) for the frozen `dc7529b0f` audit, verified merges and remaining work. Public Worker revision unverified.
+- `25770ee25` also fixes the four destinations in the old three-column Trade strip. The new cash display browser assertion turned green. Checked 52/52 real tab changes at 13 widths.
+
+## 2026-12-13 · codex-qc-1213 · 9d79d256c
+
+- Verified main `5c555d111` at 18:45. No engine changes since `dc7529b0f`. Public revision still unverified. Keep the [frozen audit and replays](qc-1213.md) separate.
+- `fa96f7b61` restored the real walk-off and both result controls. `PS원자` 8/8 and `PS우승원자` 4/4. `5e95c1d7f` and `9d79d256c` restored eligible two-club trade cases. Both cooldown and delegation passed, plus `매물 조건` 3/3 and `트레이드검수 trade-sanity-1213` 2/2. All cold, 19 distinct. The 4,822 titles are unchanged. Cash-only offers were rare in the first-day sample, with no balance adjustment.
+
+## 2026-12-13 · codex-qc-1213 · dd6fa506b
+
+- Verified main `95d5053c5`. `9f304c68e` and `dd6fa506b` repair the no-rest, spring exhibition and winter preview controls for detailed ratings. Same game engine. Cold `감독회의검수` 17/17, `1071` 4/4, `창단 드래프트 준비 속도` 1/1. Browser setup 71/71 including Worker parity, winter onboarding passed both widths.
+- See [the QC log](qc-1213.md) for 288 first passes and six corrected replays across all 294 remaining names from old shards 31 and 32. The 4,822-case audit is separate and still in progress. Public Worker revision remains unverified.
+
+## 2026-12-13 · codex-ui-1213 · 644ddf7b8
+
+- Integrated main `13f05b221`, including `fefa054a5` with both requested release branches. The UI branch includes P2 `6afc1076d`. Five skins, independent backgrounds, shared profiles, front office and analyst boards, roster, trade, winter actions and club-colour facility illustrations. See [UI rules](UI-FRAME.md), [checks and reproduced failures](UI-QA-1213.md) and [unpublished cafe notice](UI-NOTICE-1213.md).
+- Builds, static, byte-identical engine, full world and main RNG matched. `11-09b` 40/40, `12-13 프런트` 5/5, `staff-ui 12-13` 1/1, `12-13 에디터` 2/2 and `cash-display 12-12` 1/1. The single `12-11w 기록 표시` failure in `12-11` passed after `9c7a609c0` supplied the missing formatter. The four original `코치` failures matched main exactly.
+- Chromium desktop and emulated touch covered 122 routes per size, interrupted swipes, final list items, hiring, previews, purchases and map links. Fixed the 844px map legend and scroll destination, late portrait redraws and offer line breaks. Physical iOS and Android remain unverified. Local captures are excluded from git. The cloud network denied the public Workers manifest during the first rollout, so a Git push alone does not verify the live commit.
+- `a2ab7cd57` is the last game UI change. After a runner timeout, `644ddf7b8` keeps the same interaction assertions and gives a map tap as much time as a facility link. Both sizes passed all 16 facilities. The offline gallery loaded 488 references to 481 unique captures. The QC merge `53ca074b3` preserves all concurrent controls and changes no site sources.
+- `cc5342aa7` integrated `53eb530b2` before push. The defense list keeps the new batting-order column and sorting, position hints and shared condition symbols. Main provides all seven engine changes. Patch notes match main plus the one top UI entry, 815 unique IDs. Recheck `node tools/shot-lineup-order-1212.cjs` on both sizes when editing this table.
+
+## 2026-12-14 · codex-ui-1213 · 77f736bd3
+
+- The deployment jobs confirmed `fefa054a5968` and `767742d21090` against the live manifest. The subsequent `64bf0bcd3323` includes both. For the GitHub connector, query commit runs with event `push`. The default filter omits these runs. See [production comparisons and regression history](UI-QA-1213.md).
+- `77f736bd3` corrects the loopback SVG MIME type. Four identical files failed to decode as generic bytes and passed as SVG. Packaged field, tab selection, sort, venue comparisons, both 18-page passes and photo controls passed on Chromium. No game source changes. Physical phones remain untested.
+- Rechecked earlier controls on `767742d21`. Stock roster 1/1, `카페 11-28 뤼롱` 5/5 including season totals and recent rivals, and coach depth 17/17. The four initial coach failures were identical on main and on the renewals merge and passed individually on `edc84bd11`.
+
+## 2026-12-13 codex-match-broadcast
+
+- From 44e186125. 43b1b70b5 adds recorded defense, team calls, GM highlights, uniforms, crowds, ballparks, school practice and audio. c939ab6ad fixes foot contact and loading. f53ff572e isolates decisions from subsequent main draws. 9a41068bf covers 11 natural game situations. d6486d33f syncs close plays, scores and captions. cf58425a8 sets explicit reliever changes in the old 11-09zt test fixture.
+- Read optional field plans in `g.pbp[k][24]`. Old records retain the fallback. 주요 장면 is the default. Players share a 3D face mesh with saved skin tone and body dimensions. Team art supports 20 clubs. The league size limit is unchanged. School grounds show practice with four umpires. There are no pitch logs for historic school tournaments.
+- Both build targets, static, 79 targeted unit tests, WebGL (34 field checks and a full 88-play replay matching 5–6 runs, 11–10 hits and 1–1 errors), phone/desktop, 2D fallback, highlights, sound, cutoffs, title and roster checks passed. Passed filters include 중계 (42), 중계 수비 12-13 (7), 경기해설검수, PS원자, 사구, 11-09zt, 병살, 승계, 공별, 투수 정보, 견제, 수비 기록 11-22, 12-07b 해설, 11-09b, 12-11, 12-12 선수 특성3, 고교 운영, 신구장, 스폰서 and 유니폼. Three seasons (seeds 908–910) and 5,000 sampled games (918000–922999) yielded 5 triple plays, 696 rundown outs and 60 escapes on error. All 382,423 pitcher outs matched putouts by team.
+- The fixed 1124 baseline is stale. Direct comparison against 44e186125 passed (c0740254, 1,511,372 calls). Existing failures also reproduced on base in 정상 RNG, 정상난수, 자책, 12-13 (review2-money), 창단 and 달력경기교육검수. The full unit set passed 284/289. Five require absent CI workflow files. Chromium used software WebGL and emulated screen sizes. No live deployment or device checks.
+- 2026-12-13 follow-up on `codex-match-broadcast`, af4ac7c89. A scored homer shows the batting club, hitter, distance, exit velocity and launch angle. The same values appear in the five recent plays. Both views require a matching flight in `pbp[k][20]`. No save or simulation changes.
+- Both builds, static, direct 1124 comparison to f567bc01e (identical engine), 39 focused unit tests, rule filters `12-07b 해설` (2), `타구 물리 11-24` (1), `12-11` (133) and `11-09b` (39) passed. Chromium highlights, 3D crowd and HUD checks passed after fixing open pitch history overlap. A local sample matched all 571 homers across 278 simulated games, including a 195 m outlier. No physical phone or live deployment tested.
+
+## 2026-12-14 · codex-qc-1213 · 1a42b5bf3
+
+- [QC history and verified production commits](qc-1213.md). Merged upstream through `830bfa42c`. The main game changes are `e5e42171c` (Asian quota re-entry), `f1f336344` and `df12a1f6c` (extension reasons), `88e69ae62` and `9a369ade1` (visible sorts and fast reversal), `6629ee21b`, `6030f77dd` and `2486cbeb8` (map, zoom and investment links), `7f8bce596` (department candidates), `8bcc85d06` and `1a42b5bf3` (inbox and closed menu state).
+- A returning typed Asian quota player must retain existing ratings. The fix cannot recreate losses from earlier returns. Do not reapply the age cutoff to club-initiated extension offers. Agents can still initiate requests only through age 34. Check eligibility and active employment again before changing an OB's club.
+- The frozen audit is on `dc7529b0f` (4,822 names). Keep first results, identical-engine retests and later-engine results separate. The current registry has 4,826. The same-output comparison uses `0edc14110` immediately before the department change. Compare the full new world to the incoming engine. See the dated sections in the QC log for commands and test counts.
+
+## 2026-12-14 · codex-qc-1213 · 4282d0bfc
+
+- [QC history and production checks](qc-1213.md). The release job confirmed `20ffee7d5cd7` on the live manifest. Integrated upstream through `93c7221a7`.
+- On the game plan, scrolling now starts 200ms after reaching the visible edge of the cards. A held pointer that stops moving still tracks the card that will receive the drop. `a0dfa05b1` and `4282d0bfc` include touch coverage for the sticky tabs, decision bar and drag cancellation in both phone orientations.
+- `e54bbd57d` checks the displayed avoidance rating. `9543d0360` covers the old and new Futures outcomes. Keep both rating modes. Frozen regression runs stay on `dc7529b0f` and updated tests are recorded separately. See the latest dated section of the QC history for exact coverage.
+
+## 2026-12-14 codex-match-release
+
+- Integrated main through `5bf4af97a`. See [the match branch](#2026-12-13-codex-match-broadcast) for the event fields and old-save fallback. A one-game recap keeps an inning-ending double play from the ninth on in a tie or one-run game. Replaying it reads the saved events without running the game again. The short matchup card shows previous at-bats and hits. The full commentary retains the opponent's home runs and strikeouts.
+- `e98202a36` measures extra bases against normal relay speed. Reserve the maximum-effort direct throw for an actual contest. Keep both ratings modes in the Futures fixture. At `fd0f4f89c`, seed 921171 protects a runner held at third on a double and a rundown. For a natural 5–4–3 use 922357 after 922303 with the same clubs. Verify both with and without pitch logs. Compared with incoming main, the new world remains identical (hash prefix `c0740254`, 1,511,372 main draws).
+- `c0b9132ce` holds the pivot cleat on the raised bag through the stretch, transfer and reaction. The 3D checks cover both glove hands. In a close-up from the saved game, the receiver turned through the play without losing contact. Fielding, reactions, 3D crowd, fallback, highlights, audio, HUD and mobile checks passed on software WebGL or the fallback as appropriate. Screen sizes were emulated. No physical handset test.
+- `9e849d8e0` uses existing `G.sponAI[tid].c` contracts for active AI slots. Respect each sponsor's `s0` and `until`. An inherited contract takes precedence. Do not project new deals during playback. The broadcast and sponsor entries both remain in the patch notes.
+- The [Korean cafe article](../cafe/2026-12-14-patch-notes.md) follows the simulated Seoul–Incheon game on April 1, 2026. The three viewing modes showed 13 / 72 / 376 pitches in this game. The owner posts to the cafe. The [posting kit](../cafe/2026-12-14-cafe.zip) has eleven full-size stills, cover choices, editable copy, preview, script and captions. Keep the video separate. The deployed app has the short note `2026-12-14-broadcast` with one 44,920-byte image. The media in `docs/cafe` stays outside the site manifest.
+- The [40-second game cut](../cafe/2026-12-14-match.mp4) and [Korean script](../cafe/2026-12-14-script.txt) use the same game. Added score graphics, camera cuts and game sounds. No recorded narration. H.264/AAC, 1080p30, 1,200 frames, -15.9 LUFS and -1.1 dBTP. Continuous decode, three browser viewport sizes, five seeks and 31 frame comparisons passed. SHA-256 starts with 487d6ebdc926. The two optional stills outside the kit are the score graphic and a contract test.
+- Both builds, site, static, main-relative identity, 91 targeted unit tests and a replay with the saved game unchanged passed. Rule groups passed for 중계 (42), 11-09b (40), 12-14 스폰서 (3) and 스폰서1213 (7). Earlier in integration 12-11 passed (133). The media kit is outside the site build. The owner will upload it separately.
+
+## 2026-12-14 codex-mobile-1214
+
+- UI through `fe4aad920`, main `8c613cb07` merged in `028749a47`, profile checks `bc54ac609`. The team skin keeps dark navigation and tints the title, selections and primary action. Presets, custom colours and photos persist independently. Phone roster, FA, trade, filters, hints, player comparison and uploaded cap marks follow [UI-FRAME](UI-FRAME.md).
+- Both builds, static, identical engine and full new-game/RNG comparison passed. Filtered checks passed during integration for 구단 색 (4), 구단 로고 (1), 구단 주색 변경 (1), cafe-1213 (1), 선수 명단 (1), 트레이드 힌트 (3), FA 결정 기한 (1), FA 최종 (3), 12-11 (133), 11-09b (40), family-fix 12-13 (2), 12-13 프런트 (5), 12-14 카페 (2) and review11 12-12 (6).
+- Browser suites passed after correcting star taps, stale hint dismissal, FA name targets and outdated selectors. The final 1366/390 smoke pass covered 27 checks including renewal buttons, end-of-list gestures, inbox swipes and box scores. See [QA and FA proposal](UI-QA-1214.md) for 210 frame checks, phone gestures, logo fallbacks (18 of 10,640), the January cash question and seven closing-date cases. No FA rules changed. Verified on Chromium and WebKitGTK. Physical iOS remains unverified. Branch handoff only.
+
+## 2026-12-14 · codex-qc-1213 · 874de4716
+
+- [QC history and confirmed releases](qc-1213.md). Production served `1f38df0d3358` before the sponsor and broadcast changes. The sponsor screen fix `874de4716` restores 전체 after a retired group loses its final contract. Keep the exact attendance threshold on offers, signed deals and receipts. Keep the offer grid within its panel, including narrow landscape (`1aa00a4e7`). Read the latest checkpoint for integration tests.
+- The club in seed 121301 can win before the first settlement. Its 30-day sponsor rewards are distinct from Nov 10 bids (`73e44b726`). Recovery checks distinguish a player's own rating from club facilities (`436fb8036`). Contract transfer tests keep the trade ledger through Jan 1 (`4b4dd2bd4`). Ladder tests include both old and new first-base and relay timing under legacy ratings, as well as the untouched default series and complete holds (`ec02ff3be`).
+- Continue recording frozen `dc7529b0f` first attempts separately from newer-engine checks. A pass on a later build does not alter an earlier result.
+
+## 2026-12-14 codex-roster-pins-1214
+
+- The earlier phone and skin branch landed in `6cb558b63`. Deployment verified `d86f7a22a26b` after the scout merge. This follow-up includes main `c47347850`.
+- `62afbbe9c` keeps the visible phone header, home budget and satisfaction group counts in place. Fan mail and gallery links use the identified player in single-player posts. `2bee465bb` adds optional PC 목록 → 클래식, with device-local preference, grouped rows and unchanged default. See [UI QA](UI-QA-1214.md).
+- Both builds, static, byte-identical engine, full newGame/RNG, 선수 명단 (1), 팬 게시판 여론 투표 (1), 카페 11-27 동명이인 기록 (1), 카페 11-25 선수 화면 (2), QC 12-14 스폰서 (2), 12-11 (133) and 11-09b (40) passed. The first 12-11 process was interrupted by a runtime restart.
+- Chromium passed 210 frame checks on the phone fixes and 16 interaction flows on the combined UI. Fixed a missed gallery link and retested 클래식 with an unambiguous filter button and the same injured player before and after reset. WebKitGTK passed the phone pin, home budget and fan link checks. Inset and toolbar movement were simulated. No physical iPhone was available.
+
+## 2026-12-14 · codex-qc-1213 · 6b67e6acf
+
+- [QC history, verified production commits and reproductions](qc-1213.md). The previous sponsor merge reached production as `c47347850b6a`. Follow the current `main` and check its version before comparing a running game.
+- `6b67e6acf` fixes an entry overflow introduced with ten-pitcher emergency registration. A normal 29-man entry with nine active pitchers should survive a load and an opponent's emergency unchanged. Keep the actual staff minimum for the depleted team. Run `ONLY="순연·투수 12-14"` and `ONLY="에디터 안전 12-13"`.
+- `12afcaca8` keeps a marked FA poll linked when the board drops it after four more polls. It also guards stale board actions. Run `node tools/check-mobile-club-1214.cjs inboxNames`. `23f9a0664` keeps sponsor history on the full-width table when the current filter has no offers. Budget coverage uses phone home and PC trade.
+- Frozen results on `dc7529b0f` and subsequent replays are counted separately. A partial group interrupted at 04:00 UTC had no completed lane.

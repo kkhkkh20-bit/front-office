@@ -134,4 +134,23 @@ function fieldingClips(clips,throwing,release){
  reverse.name='throw_backhand_run';
  return [...pickup,reverse];
 }
-export function athleticClips(clips,events={}){const swing=clips.find(c=>c.name==='swing'),throwing=clips.find(c=>c.name==='throw'),crouch=clips.find(c=>c.name==='catcher_crouch');if(!swing||!throwing||!crouch)return clips;return [...clips.map(c=>c===swing?swingExtend(powerSwing(batStance(c,[.35,.7]))):c.name==='batting_stance'?batStance(c):c.name==='pitcher_set'?pitchSideOn(c,null):/^pitch_.*_stretch$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name]):/^pitch_.*_windup$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name],true):c),catcherThrow(throwing,crouch),...playerReactions(clips),...fieldingClips(clips,throwing,events.throw?.release||THROW_RELEASE)];}
+// The clip also advances the hips by 1.6 m. The base-to-base motion
+// already covers that distance. Locate the body behind its leading cleat
+// or hand instead, without moving the recorded destination of the runner.
+function slideContact(clip){
+ const end={slide_head:-.89,slide_feet:-.973,slide_hook_left:-.775,slide_hook_right:-.775,
+  field_slide_ground:-.072,field_slide_catch:-.063,field_dive_ground:-.77}[clip.name];
+ if(end==null)return clip;
+ const tracks=clip.tracks.map(track=>{
+  if(!track.name.endsWith('Hips.position'))return track;
+  const k=track.clone();
+  for(let i=0;i<k.times.length;i++){
+   const phase=smooth((k.times[i]-.13)/.622);
+   k.values[i*3+2]=end*phase;
+   if(clip.name.startsWith('slide_'))k.values[i*3+1]+=.044*phase;
+  }
+  return k;
+ });
+ return new AnimationClip(clip.name,clip.duration,tracks);
+}
+export function athleticClips(clips,events={}){const swing=clips.find(c=>c.name==='swing'),throwing=clips.find(c=>c.name==='throw'),crouch=clips.find(c=>c.name==='catcher_crouch');if(!swing||!throwing||!crouch)return clips;return [...clips.map(c=>c===swing?swingExtend(powerSwing(batStance(c,[.35,.7]))):c.name==='batting_stance'?batStance(c):c.name==='pitcher_set'?pitchSideOn(c,null):/^pitch_.*_stretch$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name]):/^pitch_.*_windup$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name],true):c),catcherThrow(throwing,crouch),...playerReactions(clips),...fieldingClips(clips,throwing,events.throw?.release||THROW_RELEASE)].map(slideContact);}

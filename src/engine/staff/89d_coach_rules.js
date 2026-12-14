@@ -31,6 +31,7 @@ const coachMaxYrs=c=>(c&&(c.age||0)>=COACH_OLD_AGE)?1:4;
 const coachContractYears=(c,wanted)=>Math.min(wanted,coachMaxYrs(c));
 /* o: {to: 앉힐 자리(기본 c.role), from: 지금 소속 구단(빼 오기), years: 계약 연수, sal: 줄 연봉(기본 c.sal), auto: AI·위임·제안 수락처럼 단장이 직접 누르지 않은 결정} */
 function coachHireWhy(tid,c,o){ o=o||{}; if(!c||typeof c!=='object')return '후보가 없습니다.'; const nm=c.name||'그'; const to=o.to||c.role;
+  const path=cpFirstWhy(c,to); if(path)return path;
   if((c.age||0)>=STAFF_RET_AGE)return `${nm} 코치(${c.age}세)는 은퇴 나이라 새 계약을 맺지 않습니다.`;
   if(o.years!=null&&o.years>coachMaxYrs(c))return `${nm} 코치(${c.age}세)는 은퇴를 앞둬 1년 계약만 맺습니다.`;
   if(o.from==null&&c.res!=null&&c.res!==tid)return `${nm} 코치는 ${team(c.res)?tshort(c.res):'다른 구단'}이(가) 우선 협상권을 가진 후보입니다.`;

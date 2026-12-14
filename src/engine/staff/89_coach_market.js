@@ -46,7 +46,7 @@ function cmAiMonthly0(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).
   try{ coachVacRound('코치진 공백 보강'); }catch(e){} /* 빈자리부터: AI와 (맡겼으면) 우리 구단이 같은 규칙으로(89c_coach_vacancy) */
   const ids=G.teams.map(t=>t.id).filter(id=>id!==ME()).sort(()=>R()-.5); /* 사임했으면 전 구단도 후임 단장이 채용(검수 11-09zw #20) */
   const took=new Set(); /* 한 달에 구단마다 한 명 */ for(let tid of ids){ const t=team(tid), C=G.coach[tid]; if(!C)continue; R(); if(took.has(tid)||(!WORLD_BUILD&&t.coachHireM===G.year*100+m))continue; /* 경쟁에서 이겨 이미 이번 달 영입을 마친 구단(난수 자리는 그대로) */ /* 예전 무작위(비시즌 55%·시즌 12%) 자리: 난수 순서만 지킨다. AI 판단 점검 #19: 비시즌에는 매달 시장을 보고, 시즌 중에는 빈자리이거나 확실히 나은(값 +16) 코치만 데려온다. 계약이 남은 코치를 바꾸면 잔여 연봉 절반을 내니(coachPaySev) 비시즌에도 +14 이상일 때만 */
-    let best=null; for(const c of G.cmarket){ const cur=C[c.role], gain=cmVal(c)-cmVal(cur);
+    let best=null; for(const c of G.cmarket){ if(cpMarketExtra(c))continue; const cur=C[c.role], gain=cmVal(c)-cmVal(cur);
       if(xr&&!(top>=2&&cmVal(c)>=128))for(const k of CKEYS){ if(k===c.role||cRolePref(c,k)==='dislike')continue; const cu=C[k], sal=cmPremSal(c,cRoleMinPrem(c,k)); if(!cmMarketCanHireAs(tid,c,k,cu,off,sal))continue; /* 89e: the same free-role offer as ours; liked roles at the asking salary, ok roles with +10% */ const sc=(cmValAs(c,k)-cmValAs(cu,k))*2+cmScore(c,tid,sal,k,false)*.3+cRolePrefAdj(c,k)-4+relHireBias(tid,c,'coach'); if(!best||sc>best.sc)best={c,cur:cu,sc,k,sal}; }
       if(!cmMarketCanHire(tid,c,cur,off)||(top>=2&&cmVal(c)>=128))continue; /* 공통 규칙(89d): 다른 구단 우선 협상 후보·합류 전 코치가 있는 자리·연봉 여력(검수 11-17 #256·#258) */ const sc=gain*2+cmScore(c,tid,c.sal,c.role,false)*.3+relHireBias(tid,c,'coach'); /* 단장과의 관계(84b_person_rels) */ if(!best||sc>best.sc)best={c,cur,sc,k:c.role}; }
     if(!best)continue; const {c}=best; if(cmVal(c)>=128)top++;
@@ -63,7 +63,7 @@ function cmAiMonthly0(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).
     coachCompPay(tid,o,coachPoachComp(c)); /* 원 소속 구단에 보상금: 우리가 빼 올 때와 같은 금액(검수 11-17 #262) */ G.coach[o][k]=null; coachInterimLeft(o,c); c.role=to; coachSync(c); c.sal=sal; c.clan=null; c.from=o; c.loy=15; staffCt(c,coachContractYears(c,2),G.year+1); C[to]=c; staffHistory('coach',{...c,role:k},'이적',o,`${tshort(tid)} ${CROLE[to].l}(으)로 승격 영입`); staffHistory('coach',c,'영입',tid,`${tshort(o)}에서 ${CROLE[to].l}(으)로 승격 · 연 ${money(sal)}`); try{ coachVacFill(o,`${c.name} 코치 이적에 따른 후임 선임`,[k],G.year+1); }catch(e){} /* 후임도 시장에서(89c_coach_vacancy) */ poachAdd(tid);
     const txt=`${tshort(tid)}, ${tshort(o)} ${CROLE[k].l} ${c.name}을(를) ${CROLE[to].l}(으)로 영입`; moved.push(txt); try{ wire('코치',txt,{tid}); }catch(e){} }
   try{ for(const tid of ids)aiAsstMonthly(tid,off); }catch(e){} /* 보조 코치 자리도 우리와 같은 정원(시설 4단계 이상)으로 채운다(99_ai_parity) */
-  return moved; }
+  return moved.concat(cpRecruit(off)); }
 /* 다른 구단이 우리 코치를 노린다(11월 20일·12월 20일). 감독 사단 코치는 감독 곁에 남는다 */
 const CM_RAID_M=[11,12], CM_RAID_K=.5; /* 구단주 11-19: 계약 정리 기간(포스트시즌 뒤~12월 31일)의 11월 20일·12월 20일 두 번만. 1·2월 제안은 없앴다(확률은 그대로라 한 해 건수는 절반쯤) */
 function cmRaid(){ if(G.unemp||!G.coach||!G.coach[G.user]||!staffMoveOpen())return []; /* 계약 정리 기간에만(89d) */ const C=G.coach[G.user], um=G.mgr[G.user]; G.cmRaid=G.cmRaid||[]; const out=[];

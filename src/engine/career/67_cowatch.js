@@ -52,18 +52,18 @@ function cwFrom(who){ return who==='ceo'?'사장실':'구단주실'; }
 const cwPct=x=>Math.floor(x*1000+1e-6)/10+'%'; /* 반올림하면 89.5%가 90%로 보여 목표를 넘은 것처럼 보인다(검수 11-09zzd) */
 
 /* ---------- 친밀도 ---------- */
-function cwRapP(who){ const B=bossOf(G.user); const x=who==='ceo'?B.ceo:B.own; if(x.rap==null){ x.rap=30; x.rapD=G.day; } return x; }
-function cwRap(who){ return Math.round(cwRapP(who).rap); }
+function cwRapP(who,tid=G.user){ const B=bossOf(tid); const person=who==='ceo'?B.ceo:B.own,S=tid===G.user&&!G.unemp?null:aiPersonalState(tid);const x=S?((S.rapport=S.rapport||{})[person.id]||((S.rapport)[person.id]={})):person; if(x.rap==null){ x.rap=30; x.rapD=G.day; } return x; }
+function cwRap(who,tid=G.user){ return Math.round(cwRapP(who,tid).rap); }
 /* Owner 12-03: rapport gains shrink as rapport rises (30 or below full, 65 half, 82+ a quarter) and are capped at 10 a season per person. Drops stay immediate */
 const CW_RAP_CAP=10;
-function cwRapAdd(who,d){ const x=cwRapP(who); let v=d; if(d>0){ const y=sponSeason(); if(!x.rapG||x.rapG.y!==y)x.rapG={y,n:0}; v=Math.min(d*clamp(1-(x.rap-30)/70,.25,1),Math.max(0,CW_RAP_CAP-x.rapG.n)); v=Math.floor(v*10+1e-9)/10; x.rapG.n=Math.round((x.rapG.n+v)*10)/10; }
+function cwRapAdd(who,d,tid=G.user){ const x=cwRapP(who,tid); let v=d; if(d>0){ const y=sponSeason(); if(!x.rapG||x.rapG.y!==y)x.rapG={y,n:0}; v=Math.min(d*clamp(1-(x.rap-30)/70,.25,1),Math.max(0,CW_RAP_CAP-x.rapG.n)); v=Math.floor(v*10+1e-9)/10; x.rapG.n=Math.round((x.rapG.n+v)*10)/10; }
   x.rap=clamp(Math.round((x.rap+v)*10)/10,0,100); x.rapD=G.day; return v; }
 /* 승인 확률 보정: 구단주 친밀도 70%, 사장 30%를 섞어 30을 기준으로 4.5점에 1%p. 최대 +10%p(구단주 70·사장 60 무렵), 최저 -4%p */
-function cwRapMod(){ try{ if(G.user==null||G.unemp||team(G.user).indie)return 0; return clamp(((cwRapP('own').rap-30)*.7+(cwRapP('ceo').rap-30)*.3)/450,-.04,.1); }catch(e){ return 0; } }
+function cwRapMod(tid=G.user){ try{ if(tid==null||team(tid).indie)return 0; if(tid===G.user&&!G.unemp)return clamp(((cwRapP('own').rap-30)*.7+(cwRapP('ceo').rap-30)*.3)/450,-.04,.1);if(WORLD_BUILD>0)return 0;return clamp(((cwRapP('own',tid).rap-30)*.7+(cwRapP('ceo',tid).rap-30)*.3)/450,-.04,.1); }catch(e){ return 0; } }
 function cwRapLbl(r){ return r>=70?'각별함':r>=50?'가까움':r>=30?'보통':'서먹함'; }
 /* 오래 함께 보지 않으면 주마다 0.5씩 내려간다(마지막 동석 뒤 60일부터). 처음 값 30 아래로는 내려가지 않는다(사양·무관심에 따른 불이익 없음) */
 /* 함께 볼 경기가 없는 비시즌·시즌 준비에는 시계를 멈춘다(커뮤니티 11-17: 겨울을 지나면 친밀도가 한꺼번에 떨어졌다). 시즌 중 60일 넘게 못 보면 주마다 조금씩 */
-function cwRapWeek(){ const on=period()==='season'; for(const w of ['own','ceo']){ const x=cwRapP(w); if(x.rapD==null)x.rapD=G.day; if(!on){ x.rapD=Math.min(G.day,x.rapD+7); continue; } if(G.day-x.rapD>=60&&x.rap>30)x.rap=Math.max(30,x.rap-.5); } }
+function cwRapWeek(tid=G.user){ const on=period()==='season'; for(const w of ['own','ceo']){ const x=cwRapP(w,tid); if(x.rapD==null)x.rapD=G.day; if(!on){ x.rapD=Math.min(G.day,x.rapD+7); continue; } if(G.day-x.rapD>=60&&x.rap>30)x.rap=Math.max(30,x.rap-.5); } }
 
 /* ---------- 기록 도우미 ---------- */
 function cwRecentB(p,n){ const o={g:0,pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,so:0,sf:0,hbp:0}; for(const g of (G.games||[])){ if(o.g>=n)break; if(!g.box||dobj(g.day).y!==G.year)continue; const s=g.box[g.home===G.user?'h':'a']; const b=s&&s.bat.find(x=>x.id===p.id); if(!b||!(b.ab+b.bb+(b.hbp||0)+(b.sf||0)))continue; o.g++; for(const k of ['ab','h','d','tr','hr','bb','so','sf','hbp'])o[k]+=b[k]||0; o.pa+=b.ab+b.bb+(b.hbp||0)+(b.sf||0); }
@@ -237,7 +237,7 @@ function cwOrdCands(){ const t=team(G.user); const sec=cwSec(); const C=G.cal; c
   let b=null; try{ b=budget(); }catch(e){} if(b){ const e2=Math.min(G.day+28,C.end+30); if(b.roomGoal<0)L.push({k:'cut',w:(t.owner==='profit'?3:.8)*(sec==='money'?2:1),t:'이번 분기 적자 줄이기',crit:`${dmd(e2)}까지 예산 여유를 3억 이상 개선(지금 ${money(b.roomGoal)})`,until:e2,base:{room:b.roomGoal}});
     else L.push({k:'keep',w:(t.owner==='profit'?1.5:.4)*(sec==='money'?1.5:1),t:'예산 여유 지키기',crit:`${dmd(e2)}까지 예산 여유를 0원 이상으로 유지(지금 ${money(b.roomGoal)})`,until:e2,base:{room:b.roomGoal}}); }
   if(games>=10&&playersOf(G.user).some(p=>!p.foreign&&p.age<=23))L.push({k:'young',w:(sec==='youth'?3:.6)*(t.owner==='pr'?1.2:1),t:'유망주 한 명 1군에서 써 보기',crit:`${dmd(end)}까지 23세 이하 선수 한 명이 1군 30타석 또는 8이닝 이상(지시 이후 기록)`,until:end,base:{snap:cwYoungSnap()}});
-  const st=playersOf(G.user).filter(p=>!p.foreign&&canExtend(p)&&!p.extNext&&(p.faC?p.yrs<=1:Math.max(0,faSvc(p)-(p.svc||0))<=1)).filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&warOf(h,p)>=1.5; }).sort((a,b)=>ovr(b)-ovr(a))[0];
+  const st=playersOf(G.user).filter(p=>!p.foreign&&canExtend(p)&&p.age<=34&&!p.extNext&&(p.faC?p.yrs<=1:Math.max(0,faSvc(p)-(p.svc||0))<=1)).filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&warOf(h,p)>=1.5; }).sort((a,b)=>ovr(b)-ovr(a))[0];
   if(st)L.push({k:'ext',w:(sec==='star'?3:.6)*(t.owner==='pr'?1.3:1),t:`${st.name} 붙잡게`,crit:`${dmd(Math.min(G.day+28,C.end+30))}까지 ${st.name}와(과) 다년계약 합의`,until:Math.min(G.day+28,C.end+30),base:{pid:st.id}});
   return L; }
 function cwYoungSnap(){ const o={}; for(const p of playersOf(G.user)){ if(p.foreign||p.age>23)continue; const h=seasonTotalT(p,G.year,'1군',G.user); o[p.id]=[(h&&h.pa)||0,(h&&h.outs)||0]; } return o; }

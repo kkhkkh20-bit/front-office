@@ -16,13 +16,42 @@
 | animation-events.json | assets/players/player_manifest.json의 clips.events_s를 추출 |
 | field-look.ts | src/engine/fieldLook.ts |
 
-`src/scene3d/scene.mjs`가 모델·구장 재질을 렌더링하고 기존 중계의 선수·주자·공 이동과 연결한다. `tools/build-match3d.cjs`가 Three.js, Meshopt, Basis 디코더와 모델을 HTML에 포함한다. 런타임 CDN이나 모델 서버가 필요하지 않는다. HTML 크기는 약 34 MB다.
+The match engine owns the recorded results and pitches. The adapter in
+`src/scene3d/scene.mjs` stages those records, including interpolated movements
+when an event has no coordinates. `tools/build-match3d.cjs` packages Three.js,
+the Meshopt and Basis decoders and the models in the offline HTML build.
 
-현재 중계에 필요한 역할은 투수·타자·포수·수비수·주자이며, 추가 감독·심판 모델이나 원작 시뮬레이션 코드는 가져오지 않았다. 경기 결과·투구 기록은 기존 게임 엔진이 결정한다. 기록에 없는 타구 좌표와 움직임은 중계 연출이다.
+The default centre-field camera changes sides with the batter. The two other
+pitch views sit behind the plate and above home. `broadcast-camera.mjs` also
+frames fly balls. An independent fixed-camera option keeps the entire field
+in view after contact. `21d_field_map.js` draws the same play from above on
+devices without WebGL.
 
-기본 카메라는 타자 뒤, 타격 후에는 같은 위치에서 타구 방향을 바라본다. `ResizeObserver`로 카메라 종횡비를 갱신하며 이미지를 늘려 맞추지 않는다. 모바일은 그림자를 끄고 픽셀 비율을 제한한다. 정지 장면은 매 프레임 다시 그리지 않는다. WebGL 실패 시 기존 2D 중계로 돌아간다.
+## Player appearance
 
-검사: `CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium CAPTURE=1 node tools/check-match3d.cjs`
+The player editor stores an optional `p.race` for the 3D match. The four
+palette keys `asian`, `white`, `brown` and `black` select skin, brow and hair
+colours on one shared face. Clearing the selection removes the override.
+`cAppearance` in `21_cast.js` reads the explicit key or the existing
+`raceOf(p)` default and passes `bodyOf(p)` height in cm and weight in kg to
+field and bench actors. This path does not read photo pixels, modify a
+portrait, call the simulation RNG or require a save conversion.
+
+`portraits.mjs` prepares the shared face mesh and its headwear, and blends
+the model's four build targets by relative weight. The jersey, belt, pants
+and catcher equipment receive the same weights on each skeleton clone.
+Height is applied at the root, with inverse scaling for balls and bats. At
+the set position the eyes track the throwing hand, then follow the live ball.
+`kinetics.mjs` keeps the cleats planted and directs contact to the recorded
+pitch. To test the packaged models, start with a fresh build and run
+
+```sh
+export CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium
+node --test tools/test/broadcast.test.cjs
+node tools/check-cosmetic-ui.cjs
+node tools/check-match3d-playback.cjs --broadcast
+node tools/check-match3d.cjs
+```
 
 타격 모델 방향은 원본 에셋의 좌표 규칙을 따른다. 모델의 기본 정면은 +Z이고 타격 자세는 왼쪽 어깨 너머로 투수를 본다. 따라서 +X의 우타자는 Y 회전 -90도, -X의 좌타자는 모델 X 반사와 Y 회전 +90도를 적용해야 둘 다 +Z의 마운드를 바라본다. 모델을 단순히 정면에 세우면 머리와 스윙 방향이 옆으로 틀어진다. 방향·릴리스·카메라 검사는 `node tools/check-match3d-review.cjs`로 실행한다.
 
@@ -38,3 +67,23 @@
 
 `clip-mx-*.json`은 Mixamo(Adobe) 애니메이션 Baseball Pitching·Hit·Idle·Catcher·Umpire·Bunt를 `tools/match3d-fbx-clip.mjs`로 같은 mixamorig 골격에 옮긴 것이다. Mixamo 애니메이션은 게임에 넣어 배포하는 상업적 사용이 허용된다(원본 FBX 파일 자체는 저장소에 넣지 않는다).
 `replace:true` 클립은 모델의 같은 이름 클립(오버핸드 와인드업·타격·타격 대기·포수 대기·심판 스트라이크·번트)을 대신하고, 투구·타격은 원본과 같은 리듬 보정(retimeBaseballClips)을 거친다. 원본 클립에 얹던 몸 보정은 Mixamo 클립에는 쓰지 않는다. 점검용으로 `FO3D_NO_MIXAMO=1`이면 원본 클립을 쓴다.
+## Grandstand kit
+
+`grandstand.glb` is original geometry generated for this game by
+`tools/art/make-grandstand.py`. It does not come from the upstream model
+collection listed above. No external textures, fonts, add-ons or linked .blend
+files are needed. Rebuild it from the repository root with Blender 4.3.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/art/make-grandstand.py
+bash build.sh
+```
+
+`Fan0` through `Fan9` share the stadium seat transforms. `FanFar0` through
+`FanFar2` and `SeatFar` are the distance models. Vertex colours, tint weights
+and the `_HINGE` elbow data drive articulated cheers in `visibility.mjs`.
+`CameraBay` places a staffed TV camera behind the backstop. The remaining
+objects supply the backstop, covered seats, lighting, club levels and
+flagpoles to `ballpark.mjs` and `outfield.mjs`. `DugoutKit` fits the original
+18 m concrete shells. `PenKit` and `FairPole` share the foul-line axes.
+Team artwork for the two dugouts and signs is supplied at game time. There is no request to an external image service.

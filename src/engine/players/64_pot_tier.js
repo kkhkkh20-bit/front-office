@@ -10,6 +10,9 @@ function potVal(rp){ if(!rp||rp.ofp==null)return null; const sd=Math.min(8,rp.sd
 /* 별(반 칸 단위): 축구 FM처럼 한눈에. 등급 경계와 맞춘다(국가대표감 5, 간판감 4~4.5, 주전감 3~3.5, 1군 백업 2~2.5, 1.5군 1.5, 2군 1 이하) */
 const POT_ST=[[66,5],[63,4.5],[60,4],[56.5,3.5],[53,3],[50.5,2.5],[48,2],[44,1.5],[40,1],[0,.5]];
 const potStarN=v=>(POT_ST.find(t=>v>=t[0])||[0,.5])[1];
+/* owner 12-12: star range when the estimate straddles a tier; band from the report's own sd (draft board, 31_draft_board) */
+function potStarRange(rp){ const v=potVal(rp); if(v==null)return null; const b=Math.min(2.5,Math.max(.8,(rp.sd||9)*.3)); const lo=potStarN(Math.max(rp.cur??0,v-b)), hi=potStarN(v+b); return {v,lo,hi,st:potStarN(v)}; }
+function potRangeTxt(R){ return !R?'':R.lo===R.hi?`${R.st}성`:`${R.lo}~${R.hi}성`; }
 function potTier(v,cur){ if(v==null||isNaN(v))return null; const tf=x=>POT_T.find(t=>x>=t[0])||POT_T[POT_T.length-1]; if(cur!=null&&v<=cur+1){ const t=tf(v); return {l:`지금이 거의 다 큰 모습: ${t[1]}`,s:t[2],n:Math.max(1,t[3]),st:potStarN(v),done:true}; } /* 성장 끝도 수준을 함께 말한다 */
   const t=tf(v); return {l:t[1],s:t[2],n:t[3],st:potStarN(v)}; }
 /* 우리 쪽 추정으로 본 '더 클 여지'(진짜 잠재력은 쓰지 않는다) */

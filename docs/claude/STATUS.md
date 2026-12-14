@@ -1,52 +1,98 @@
 # Status
 
-Updated 2026-12-12.
+Updated 2026-12-14 KST.
 
-## review6-fix-1212-ready
+- [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
+- [UI](UI-FRAME.md) · [codex-roster-pins-1214](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md).
 
-- 5 main-RNG fixes (schools card, draft rdy0 velocity, claim morale, usHs full-roster click, foreign fpt counts). Tests `ONLY="review6 12-12"` (5); updated postreview3 #1/#2, review4 school, 12-11 usHs tests with old->new notes.
-- Passed: build, static, review6, postreview3, review4 1212, foreign 12-12, 12-11 (129), 11-09b (28).
-- Same-output: fix vs origin/main differs only at newGame by item 3 (+158/+302/+239 calls, seeds 11/22/33); newGame call count equals 009161aa. Items 1,2,4,5: PASS 5 stages vs main+item3 only. Baseline NOT rewritten: origin/main already fails it at "setup" (same calls, different hash).
+## hs-improve-1213-ready
 
-## postreview3-1212-ready
+- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
 
-- 9 post-deploy review items, tests `ONLY="postreview3"`. Item 3 (stadium) not reproduced: test shows one main R() already. Item 4 rewrote the 12-11 usHs test (full-roster click now blocked).
-- Same-output baseline rewritten (newGame stage, claim morale RNG). origin/main already differs from its own baseline at "opening" (not from this branch).
+## staff-ui-1213-ready
 
-## Review 5 fixes
+- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
 
-- Ready branch review5-fix-1212-ready starts at 0b3ae2c9b and includes main 009161aa9.
-- FA meeting quotes stay out of ordinary bid and raise state. The regular signing roll and candidate draws run before any supplementary quote is compared on its own stream.
-- High-school training stores director edits until deadline rosters are known. The pitching board shows the latest actual outing, including gaps in the director's tenure. Records screens apply roster overrides independently before summing two-way WAR.
-- Verification details are in HANDOFF.md.
+## fopatch-skip-1213-ready
 
-## High-school league stage 4
+- Editor .fopatch -> roster mode: 0 skipped (roster workbook copy, 육성 outside cap, staff photo rows only). [Report](fopatch-skip-1213.md).
 
-- Ready branch: hsl-stage4-1212-ready, based on main 0b3ae2c9b.
-- High-school senior careers, college returnees, school prestige and the two candidate views are described in hs-league4-1212.md. Calibration applies a 44-player varsity limit and records general college entrants separately.
-- Push only the ready branch. Keep the game build artifacts local.
+## codex-qc-1213
 
-## High-school league stage 3
+- [QC and live merges](qc-1213.md). Saves, trade, mail, Asian quota returns, extensions, OBs, maps and sorting.
 
-- Ready branch: hsl-stage3-1212-ready, based on main d32833e83.
-- Director-mode training assignments and game-derived pitcher fatigue apply to all 102 schools. See hs-league3-1212.md for verification and measured season time.
-- Push only the ready branch. Keep the game build artifacts local.
+## cash-flat-1213-ready
 
-## Expansion nicknames ready
+- [Cash audit and scout confirmation](cash-flat-1213.md). Debt relief for all clubs. 11-08i/11-09j passed on dc7529b0f.
 
-- exp-nick-1212-ready is based on main 1ee9b38ac. Ten new names and marks preserve the stored names and art of existing clubs. Evidence and captures are in [exp-nick-1212.md](exp-nick-1212.md).
-- Build, static, badges, 12-11, 11-09b and three-seed initial world/RNG checks passed. Founding tests passed 55/58, with all three failures reproduced on unchanged main.
+## stat-real-1213-ready
 
-## Other handoffs from main
+- [Nine seasons and wRC+ baselines](stat-real-1213.md).
+## save-safety-1213-ready
 
-- carry-foreign-1212-ready: budget carryover + winter foreign top-up; tables and checks in docs/claude/carry-foreign-1212.md.
-- fix-1211-tests-ready: deployed fixture repairs; see HANDOFF.md.
-- postreview-fix-1211-ready: four post-deploy fixes and rule tests.
-- cx-light-1211-ready: stadium/display assets; HANDOFF.md has measurements.
-- drules-1211-ready: merge bab71fda33e6, requested local checks passed.
-- ui-fix-1211: items 5, 7, 8, 15, 18; screenshots in ui-fix-1211/. Main also has cast HUD overflow at 844x390 and a continue timeout at smkGo.
-- bmap-1210, medical-staff-1209, cx-req-1209, cx-batch2-1208 and save restoration have their prior entries in HANDOFF.md.
+- Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
 
-## Working constraints
+## review2-records-1213-ready
 
-Other checkouts can contain independent work; do not switch/reset/stash/clean them. Never commit index.html, dist/, site/, node_modules, artifacts/, long11old.txt, long22.txt or notice-draft-1129.md. Follow the owner's explicit ready-branch push instruction; no PR/CI or main deployment in this task. Run heavy checks one at a time. Preserve main R() calls, full start-world identity and RNG-free idempotent old-save behavior.
+- [Editor undo, records, backgrounds and restore dates](review2-records-1213.md).
+
+## inbox-1213-ready
+
+- [Inbox priority and summaries](inbox-1213.md).
+
+## affinity-1212-ready
+
+- [Club affinity, trade rivalries, pay cuts and savvy asks](affinity-1212.md). Same world/RNG, no cuts in 3×5 seasons.
+
+## main-green-1212-ready
+
+- Baseline `2c87fde4a`, final main merge `d5ef9966e`. Build/static, 12-11 (133), load (35), engine comparison, and UI pass. [Regression report](main-green-1212.md).
+
+## job-offer-toggle-1212-ready
+
+- 다른 구단 단장 제의 받기 + mail link. Meal costs halved, seasonal GM meal relationship cap 8. Same world/RNG, AI wallets differ. Three 12-11 failures shared with main.
+
+## long-save-crash-1212-ready
+
+- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+
+## kit-crest-1212-ready
+
+- UI 6ba6f7d6d on 525e42ea7. [Gallery and verification](kit-crest-1212/README.md). Requested checks passed. Extra 12-11 has three known failures.
+
+## cash-display-1212-ready
+
+- Cash chip and finance cash row show available spending and clarify the FA/trade signing budget. Direct engine comparison passed.
+
+## war-drs-1212-ready
+
+- [WAR by DRS](war-drs-1212.md) on a6948ceb. Older seasons keep * values. Build/static, DRS 4/4 and 11-09b 34/34 passed. 기록/수비/12-11 failures shared with main. Only open+40 WAR news differed, equal RNG calls.
+
+## rest-rule-fix-1212-ready
+
+- Rest-rule rows follow the game-plan lineup. [Report](rest-rule-fix-1212.md).
+
+## sal-grv-ext-1212-ready
+
+- 187a92b6b → 0aaf65ad9. A signed raise immediately eases salary grievance for both user and AI. Mail explains the effect. Checks in HANDOFF.md.
+
+## delegate-defaults-1213-ready
+
+- [Easy delegation](delegate-defaults-1213.md) for draft, vacant manager and roster/YS limits. AI rules and keyed RNG. Blocks 22→0 in 3×5 seasons. Same-output passed. Other failures shared with main.
+
+## scout-lock-1212-ready
+
+- Inquiry counts + assignment locks. [Report](scout-lock-1212.md).
+
+## staff-world-1212-ready
+
+- Shared staff pool (training, school coaching, futures, promotions). [Report](staff-world-1212.md).
+
+## editor-bulk-1212-ready
+
+- 284746033 → 898159ef1. Single-club export and ID-only spreadsheet preview. Apply marks the save and excludes ladder play. Checks and captures in HANDOFF.md.
+
+## pitch-calib-1212-ready
+
+- [Pitch report](pitch-calib-1212.md) 7a5c7d85b → a4ad8b6b2. Full engine only, chase ×1.10 and whiff by strikes ×[1.25,1,.80]. No new main draws, UI, migration or patch note.
+

@@ -11,7 +11,7 @@
 .sqp-t td{text-align:center}.sqp-t td:first-child,.sqp-t th:first-child{text-align:left}
 .sqp-sub{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .sqp-g{font-size:13px}
-.sqb{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
+
 .sqb>.card,.sqb-col>.card{margin:0;min-width:0}.sqb-col{display:grid;gap:12px;min-width:0}
 .sqb h3{font-size:16px;margin:0 0 8px}.sqb h4{font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
 .sqb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.sqb-two h4{margin-top:4px}
@@ -25,8 +25,32 @@
 .sqb-menu>summary{font-size:13px}
 .sqb-grp li{font-size:13px}
 .sqb-act .sqb-menu>ul{left:0;right:auto}
-@media(max-width:600px){.sqb{grid-template-columns:minmax(0,1fr)}.sqb-col{display:contents}.sqb-sat{order:1}.sqb-plan{order:2}.sqb-rel{order:3}.sqb-pow{order:4}.sqb-menu>ul,.sqb-act .sqb-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}.sqb-ag .sqb-menu{flex-basis:100%}}
+@media(max-width:600px){.sqb-menu>ul,.sqb-act .sqb-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}.sqb-ag .sqb-menu{flex-basis:100%}}
 .sqp-sort.on::after{content:" ▼";font-size:12px}.sqp-sort.on.up::after{content:" ▲"}
 
 /* owner 12-05: column widths no longer shift with the sort column (the ▼ mark widened whichever header was sorted) */
-.sqp-t{table-layout:fixed;width:100%;min-width:780px}.sqp-t th:nth-child(1){width:150px}.sqp-t th:nth-child(2),.sqp-t th:nth-child(3){width:104px}.sqp-t th:nth-child(4){width:120px}.sqp-t th:nth-child(5){width:120px}.sqp-t th:nth-child(6){width:110px}.sqp-t th:nth-child(7){width:96px}.sqp-t th .sqp-sort{white-space:nowrap}
+.sqp-t{table-layout:fixed;width:786px;min-width:786px}.sqp-t th:nth-child(1){width:170px}.sqp-t th:nth-child(2){width:96px}.sqp-t th:nth-child(3){width:104px}.sqp-t th:nth-child(4){width:104px}.sqp-t th:nth-child(5){width:112px}.sqp-t th:nth-child(6){width:112px}.sqp-t th:nth-child(7){width:88px} /* owner 12-12: fixed content width instead of the full card width */.sqp-t th .sqp-sort{white-space:nowrap}
+
+/* owner 12-12: 출전 시간 / 만족도 read as different screens: purpose line, summary tiles, content-width tables, zebra rows */
+.sqs-k{font-size:12px;font-weight:600;color:var(--muted);margin-left:6px}
+.sqs-why{margin:8px 0 6px;font-size:13px}
+.sqs-sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.sqs-st{display:flex;align-items:baseline;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.sqs-st b{font-size:16px}.sqs-st span{font-size:12px;color:var(--muted)}
+.sqs-st.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}.sqs-st.bad b{color:var(--bad)}
+.sqs-st.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}.sqs-st.warn b{color:var(--warn)}
+.sqs-st.good b{color:var(--good)}
+.sqs-cause{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:4px}.sqs-cause .pill{font-size:12px}
+.sats-t{width:auto;max-width:none;table-layout:auto}
+/* The group cell spans every column. Only its label has room to stick. */
+.sats-t .sat-g>th[scope=rowgroup]{position:static}
+.sats-t .sat-group-label{display:inline-block;position:sticky;left:var(--space-3);white-space:nowrap}
+.sqp-t .sat-c,.sats-t .sat-c{min-width:48px;padding:2px 6px}
+.sats-t th:nth-child(2),.sats-t td:nth-child(2){border-right:1px solid var(--line)}
+.sats-t th:nth-child(-n+3),.sats-t td:nth-child(-n+3){text-align:left}
+.sats-t .sat-mw{font-size:12px;color:var(--warn);min-width:96px}
+.sats-t .sat-pr{max-width:160px}
+.sqp-t tbody tr.sat-r:nth-child(even) td,.sats-t tbody tr.sat-r:nth-child(odd) td{background:color-mix(in srgb,var(--panel2) 45%,var(--panel))}
+.sqp-t tbody tr.sat-r:hover td,.sats-t tbody tr.sat-r:hover td,.sqp-t tbody tr.sat-r:focus-visible td,.sats-t tbody tr.sat-r:focus-visible td{background:var(--panel2)}
+.sqp-t tr.sqp-below td:first-child,.sats-t tr.sat-bad td:first-child{box-shadow:inset 3px 0 var(--bad)}
+.sqp-below .sqp-sub{color:var(--bad)}

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "remaining-two",
+    "width": 1366,
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "name": "remaining-zero",
+    "width": 1366,
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "name": "inquiry-disabled",
+    "width": 1366,
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "name": "assignment-locked",
+    "width": 1366,
+    "dimensions": [
+      1366,
+      1366,
+      768,
+      768
+    ]
+  },
+  {
+    "name": "remaining-two",
+    "width": 390,
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "name": "remaining-zero",
+    "width": 390,
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "name": "inquiry-disabled",
+    "width": 390,
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  },
+  {
+    "name": "assignment-locked",
+    "width": 390,
+    "dimensions": [
+      390,
+      390,
+      844,
+      844
+    ]
+  }
+]

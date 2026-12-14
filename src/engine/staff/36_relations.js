@@ -204,10 +204,10 @@ function ownerAsk(amt,pur,w){ const t=team(G.user); if(t.indie)return '독립구
   const p=ownAskP(amt,pur,w); /* 하드 모드: 구단주 승인이 더 어렵다 */ const ok=R()<p; const B=bossOf(G.user); const o=dobj(G.day); const g={y:sponSeason(),mk:o.y*100+o.m,d:G.day,amt,pur:pur||null,ok,by:'gm', /* y: 이 돈이 들어가는 시즌(겨울 승인분은 다음 시즌, 검수 11-08) */st:ok?'open':'no',until:pur&&pur.k==='fa'?grantFaEnd():pur&&pur.k==='frep'?Math.min(G.day+30,foreignDL()):pur&&(pur.k==='boost'||pur.k==='fac')?(w&&w.until):null};
   if(w)g.why=w.k; grantAdd(g); if(G.grants.length>40)G.grants.length=40; const what=w?`${OWN_WHY[w.k].l} 자금${pur&&pur.k==='fa'?`(${G.players[pur.pid]?.name||''})`:pur&&pur.k==='frep'?`(${G.players[pur.pid]?.name||''})`:''}`:pur?pur.k==='fa'?`FA ${G.players[pur.pid]?.name||''} 영입 자금`:pur.k==='frep'?'외국인 교체 자금':'운영 자금':'운영비 증액';
   const say=w?(ok?w.lineOk:w.lineNo):null; if(w)w.said=say;
-  if(ok){ grantApply(amt,b3GrantKind(pur,w&&w.k)); if(!pur)g.st='done'; mail('구단주실',`구단주 승인: ${what} ${money(amt)}`,`${B.own.name} 회장이 ${what} ${money(amt)}을(를) 승인했습니다.${say?` "${say}"`:''} ${pur?pur.k==='fac'?'두 달 안에 공사를 시작하지 않으면 돌려받습니다. ':'목적대로 쓰지 않으면 신뢰가 깎입니다. ':''}${g.y>G.year?`${g.y}시즌`:'올해'} 모기업 지원 한도와 구단주 목표가 그만큼 늘었습니다.`,{kind:'구단주'}); return `승인됐습니다. ${what} ${money(amt)}.`; }
+  if(ok){ const dst=grantPay(amt,pur,w&&w.k,g); if(!pur)g.st='done'; mail('구단주실',`구단주 승인: ${what} ${money(amt)}`,`${B.own.name} 회장이 ${what} ${money(amt)}을(를) 승인했습니다.${say?` "${say}"`:''} ${pur?pur.k==='fac'?'두 달 안에 공사를 시작하지 않으면 돌려받습니다. ':'목적대로 쓰지 않으면 신뢰가 깎입니다. ':''}${dst.b>0?`${g.y>G.year?`${g.y}시즌`:'올해'} 모기업 지원 한도와 구단주 목표가 ${money(dst.b)}만큼 늘었습니다. `:''}${dst.mail}`,{kind:'구단주'}); return `승인됐습니다. ${what} ${money(amt)}(${dst.l}).`; }
   t.trust=clamp(t.trust-1,0,100); { const sj=`구단주 반려: ${what}`, bd=`${B.own.name} 회장이 요청을 반려했습니다. "${say||(t.owner==='profit'?'지금 적자부터 줄이세요.':t.owner==='win'?'성적으로 먼저 증명하세요.':'지금은 때가 아닙니다.')}" 구단주 신뢰 조금 하락.`; if(!ownPushOffer({k:'fund',amt},sj,bd,g))mail('구단주실',sj,bd,{kind:'구단주'}); } /* 7일 안에 다시 설득하기(94_owner_push) */ return `반려됐습니다. 구단주 신뢰 조금 하락.`; }
 /* ===== 사유를 들고 가는 자금 요청: 사유 × 상황(구단주 성향·신뢰·순위·시기·재정·지난 지원의 결과)으로 확률과 대답이 달라진다 ===== */
-const OWN_WHY={fa:{l:'FA 영입',d:'FA 시장에서 데려올 선수 몫'},frep:{l:'외국인 교체',d:'부진한 외국인을 바꿀 돈'},fac:{l:'시설 투자',d:'훈련·구장 시설에 쓸 돈'},dev:{l:'육성·스카우트',d:'2군·스카우트에 쓸 돈. 금액이 작다'},push:{l:'우승 도전 보강',d:'트레이드·외국인으로 당장 전력을 채울 돈'},deficit:{l:'재정 적자 메우기',d:'구멍 난 살림을 메울 돈'}};
+const OWN_WHY={fa:{l:'FA 영입',d:'FA 시장에서 데려올 선수 몫'},frep:{l:'외국인 교체',d:'부진한 외국인을 바꿀 돈'},fac:{l:'시설 투자',d:'훈련·구장 시설에 쓸 돈'},dev:{l:'육성·스카우트',d:'2군·스카우트에 쓸 돈. 금액이 작다'},push:{l:'우승 도전 보강',d:'트레이드·외국인으로 당장 전력을 채울 돈'},deficit:{l:'재정 적자 메우기',d:'구멍 난 살림을 메울 돈. 승인되면 보유 현금에 바로 들어간다'}};
 const OWN_AMT={fac:[1000,2000,3000],dev:[500,1000,1500],push:[1000,2000,3000],deficit:[1000,2000,3000],fa:[1000,2000,3000]};
 function ownWhyFA(){ return G.fa&&G.fa.open&&!G.fa.closed?G.fa.pool.map(id=>G.players[id]).filter(p=>!faSupportTargetWhy(p)).sort((a,c)=>ovr(c)-ovr(a)).slice(0,3):[]; }
 function ownWhyBadF(){ return foreignOf(G.user).filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=60&&pRate(h).era>5):(h.pa>=100&&bRate(h).ops<fOpsBar(p,.700))); }); }
@@ -223,7 +223,7 @@ function ownWhy(k,amt,pid){ const t=team(G.user); const W=OWN_WHY[k]; if(!W)retu
       if(ow==='win')f(.08,'우승이라면 내가 마다할 리 있어요.'); if(ow==='profit')f(-.06,'우승도 좋지만 돈은 돌아와야 해요.'); } }
   if(k==='fac'){ pur={k:'fac'}; until=G.day+FAC_GRANT_DAYS; if(!inS)f(.06,'공사는 비시즌에 하는 게 맞아요.'); else f(-.04,'시즌 한복판에 공사판을 벌이자는 거예요?'); if(tr>=60)f(.06,'그동안 맡긴 일은 해냈으니 믿어 보겠어요.'); if((t.cash||0)<0)f(-.12,'통장이 마이너스인데 시설부터 짓자는 거예요?'); if(ow==='pr')f(.05,'팬들이 좋아할 시설이면 환영이에요.'); if(ow==='profit')f(-.06,'시설은 돈 먹는 하마예요.'); }
   if(k==='dev'){ if(t.mode==='rebuild'||rk>=7||lastRk>=7)f(.12,'멀리 보는 건 좋아요. 이번엔 씨앗에 투자합시다.'); else if(ow==='win'&&rk<=3)f(-.06,'우승 경쟁 중에 2군 걱정이에요?'); if(ow==='profit')f(.06,'적은 돈으로 오래 쓸 선수를 만든다니 마음에 들어요.'); f(.04,'액수가 크지 않으니 부담은 덜해요.'); }
-  if(k==='deficit'){ const hole=(t.cash||0)<0||room<0; if(!hole)f(-.7,'적자도 아닌데 무슨 메울 구멍이 있다는 거예요.'); /* 메울 적자가 없으면 사실상 반려(구단주 대사와 결과가 어긋나지 않게) */ else if(tr<40)f(-.3,'구멍을 낸 사람에게 또 돈을 맡기라는 거예요?'); else if(tr>=65)f(.06,'살림 사정은 알아요. 이번엔 막아 줄게요.'); if(ow==='profit')f(-.12,'적자는 메우는 게 아니라 안 내는 거예요.'); if(ow==='pr')f(.04,'팬들 앞에서 구단이 휘청이는 건 보기 싫어요.'); }
+  if(k==='deficit'){ const hole=(t.cash||0)<0||room<0; if(!hole)block='지금은 메울 적자가 없습니다(보유 현금과 예산 여유가 모두 플러스). 적자일 때만 요청할 수 있습니다.'; /* cafe 12-13: an invalid request is blocked before it is sent, so it never uses one of the season's requests (was a near-certain refusal that did) */ else if(tr<40)f(-.3,'구멍을 낸 사람에게 또 돈을 맡기라는 거예요?'); else if(tr>=65)f(.06,'살림 사정은 알아요. 이번엔 막아 줄게요.'); if(ow==='profit')f(-.12,'적자는 메우는 게 아니라 안 내는 거예요.'); if(ow==='pr')f(.04,'팬들 앞에서 구단이 휘청이는 건 보기 싫어요.'); }
   /* 지난 1년 지원금의 결과: 목적을 지킨 돈은 믿음, 못 지킨 돈은 의심 */
   const past=grants().filter(g=>g.by==='gm'&&g.ok&&g.pur&&(g.tid==null||g.tid===G.user)&&g.d>G.day-365); const nf=past.filter(g=>g.st==='fail').length, nd=past.filter(g=>g.st==='done').length;
   if(nf)f(-Math.min(.3,nf*.12),`지난번 받아 간 돈은 목적대로 못 썼잖아요(${nf}건).`); else if(nd)f(Math.min(.15,nd*.05),`지난번 돈은 제대로 썼더군요(${nd}건).`);
@@ -248,6 +248,17 @@ const BOOST_SAL=.5, FAC_GRANT_DAYS=60;
 function grantFacSpent(d,until){ const F=(G.fac&&G.fac.hist||[]).filter(h=>h.d>=d&&h.d<=until&&h.k!=='acad'); const S=(stadOf(G.user).build||[]).filter(b=>b.st!=null&&b.st>=d&&b.st<=until); return sum(F.map(h=>h.c||0))+sum(S.map(b=>b.totalC??b.c??0)); }
 /* 목적대로 쓰지 않은 지원금 반납: 아직 그 시즌이면 지원 한도에서, 결산이 끝났으면 구단 현금에서 */
 function grantReturn(g){ const t=team(g.tid??G.user); if(g.y===sponSeason()&&t.grant&&t.grant.y===g.y)grantApply(-Math.min(g.amt,t.grant.amt),b3GrantKind(g.pur,g.why)); else t.cash=(t.cash||0)-g.amt; }
+/* owner 12-13 (cafe): where approved owner money goes. 적자 메우기 pays the cash hole now (보유 현금, like a loan: 19b loanTake), up to the hole;
+   only what is above the hole goes to 운영비 as before. Other reasons stay budget headroom (19d b3GrantKind). The cash part does not raise t.grant
+   (support cap), so the settlement does not cover the same hole twice. AI owners use the same grantDeficitCash (99_ai_parity aiOwnerAsk). No RNG. */
+function grantDeficitCash(tid,amt){ const t=team(tid), c=Math.max(0,Math.min(Math.round(amt),-Math.round(t.cash||0))); if(c>0)t.cash=(t.cash||0)+c; return c; }
+const GRANT_DST={s:'영입 예산',o:'운영비 예산',x:'시설 투자 자금'};
+function grantFy(){ return (G.last&&G.last.y>=G.year)?G.year+1:G.year; } /* fiscal year whose settlement comes next (19 finYearEnd) */
+function grantPay(amt,pur,why,g){ const k=b3GrantKind(pur,why), c=why==='deficit'?grantDeficitCash(G.user,amt):0, b=amt-c; if(c>0&&g){ g.cash=c; g.fy=grantFy(); } if(b>0)grantApply(b,k);
+  const L=[...(c>0?[`보유 현금 +${money(c)}`]:[]),...(b>0?[`${GRANT_DST[k]} +${money(b)}`]:[])];
+  return {c,b,l:L.join(', '),mail:c>0?`적자를 메우는 돈이라 보유 현금에 바로 들어갔습니다(+${money(c)}).${b>0?` 적자를 넘는 ${money(b)}은(는) 운영비 예산에 넣었습니다.`:''}`:`${GRANT_DST[k]}에 들어갑니다.`}; }
+/* cash already paid in this fiscal year by 적자 메우기 grants (shown in 수입·지출; not in the settlement income) */
+function grantCashIn(){ const fy=grantFy(); return sum(grants().filter(g=>g.cash>0&&g.fy===fy&&(g.tid==null||g.tid===G.user)).map(g=>g.cash)); }
 function grantApply(amt,k){ try{ b3Grant(G.user,amt,k||'s'); }catch(e){} /* owner 12-02 (19d): approved money goes to the 영입 예산, running-cost requests to 운영비, facility money stays capex */ const t=team(G.user),sy=sponSeason(),g=G.goals,base=g&&g.y===sy?goalSupportBase(t,g,sy):null;t.grant={y:sy,amt:(t.grant&&t.grant.y===sy?t.grant.amt:0)+amt};if(base!=null){const cap=supportCap(t);g.sup=clamp((base*(cap-t.grant.amt)+t.grant.amt)/Math.max(1,cap),0,1.5);} } /* 기본 지원 목표율과 추가 승인 금액을 따로 보관한다. 평가에는 총 한도 대비 목표율을 쓴다. */
 /* 목적이 있는 지원금: 지켰는지 */
 function grantCheck(){ const t=team(G.user); for(const g of grants()){ if(g.st!=='open'||!g.pur)continue; let ok=false, fail=false;
@@ -289,7 +300,7 @@ function setMgrDir(k,on){ const m=G.mgr[G.user]; if(!m||m.interim)return '감독
   return `${m.name} 감독: "${k==='arm'?'이길 수 있는 경기는 잡아야 합니다. 투수 운용은 제게 맡겨 주십시오':'주전은 뛰어야 주전입니다'}." 지시를 따르지 않습니다. ${rep?`올해 같은 문제로 ${fr+1}번째 부딪혀 감독 관계 악화(선수단 분위기에도 영향).`:'첫 의견 충돌이라 관계는 그대로입니다. 올해 다시 부딪히면 관계가 나빠집니다.'}`; }
 /* 감독의 눈: 잠재력 예측. 안목이 좋을수록 실제와 가깝다 */
 function mgrView(p){ const m=G.mgr[G.user]; if(!m||m.interim||!p||p.team!==G.user)return null; mgrAttr(m); if(m.rel<30)return {mute:true};
-  let sd=Math.max(1.5,9.5-m.eye/10); let fut=clamp(Math.round(p.pot+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80); const cur=Math.round(ovr(p));
+  let sd=Math.max(1.5,9.5-m.eye/10); const cur=Math.round(ovr(p)); let fut=potFix(p,clamp(Math.round(p.pot-hidPen(p,null,true)+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80),cur); /* cafe 12-13 pot-est: same center and age rule as the scout (potCtr) */
   const pk=pastPeak(p); if(pk.old){ fut=Math.min(fut,cur+(pk.decl?-2:1)); sd=Math.min(sd,3.5); } /* cafe 12-09: a 35-year-old whose ratings fall was told "조금 더 올라옵니다" (46~56). Display only */
   const line=pk.old&&pk.decl?'내려가는 중입니다. 지금이 최선입니다':fut-cur>=8?(fut>=62?'2~3년 안에 팀의 기둥이 됩니다':'꾸준히 쓰면 1군 주전감입니다'):fut-cur>=3?'조금 더 올라옵니다':p.age>=31?'내려가는 길입니다. 길게 보지 않는 게 좋습니다':'지금이 거의 다 큰 모습입니다';
   return {fut,line,sd,eye:m.eye}; }
@@ -303,7 +314,7 @@ function pastPeak(p){ if(!p||!p.r)return {old:false,decl:false,d:0}; const R0=p.
 function coachPotView(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.foreign||!p.r)return null; const k=p.isP?'pc':'bc', c=coachesOf(G.user)[k]; if(!c||!coachActiveNow(c))return null; const a=cAb(c); if(!a)return null;
   const ys=new Set(); for(const h of (p.hist||[]))if(h.t===G.user&&h.y!=null)ys.add(h.y); const n=Math.max(ys.size,p.joinY!=null?Math.max(0,G.year-p.joinY):0);
   const q=a.ana*.5+a.yng*.3+(c.sk||50)*.2, sd=Math.max(3.5,(9.5-q/10)*(1-.08*Math.min(5,n)))+(p.age<=21?2:p.age<=23?1.2:p.age<=25?.5:0); /* 바닥 ±3.5: 코치도 틀린다. 어리고 덜 자란 선수일수록 더 넓다. 상한(도달 가능한 최대치) 추정이라 실제로 그만큼 클지는 알려 주지 않는다 */
-  let fut=clamp(Math.round(p.pot+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80), sdS=sd; const pk=pastPeak(p); if(pk.old){ const cur=Math.round(ovr(p)); fut=Math.min(fut,cur+(pk.decl?-2:1)); sdS=3.5; } /* same age/trend read as mgrView (cafe 12-09) */
+  const cur=Math.round(ovr(p)); let fut=potFix(p,clamp(Math.round(p.pot-hidPen(p,null,true)+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80),cur), sdS=sd; /* cafe 12-13 pot-est: same center and age rule as the scout (potCtr) */ const pk=pastPeak(p); if(pk.old){ fut=Math.min(fut,cur+(pk.decl?-2:1)); sdS=3.5; } /* same age/trend read as mgrView (cafe 12-09) */
   return {fut,sd:sdS,n,coach:c,role:CROLE[k].l,q:Math.round(q)}; }
 /* 감독이 미는 선수: 시즌마다 1~2명. 단장이 함께 밀어주면 성장이 빨라진다 */
 function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiCpPlan(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;

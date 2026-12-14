@@ -10,7 +10,7 @@ const OBS_MAX=60, OBS_W=[.5,1,1.5], OBS_SP=[.1,.2,.3], OBS_VB=[0,.25,.5], OBS_PR
 const obsRaw=(x,tid)=>(x&&x.amObs&&x.amObs[tid??G.user])||0;
 /* 화면·판단이 함께 쓰는 관찰 횟수: 방문·경기장 관찰 + (우리 구단이면) 단장 직접 관전 */
 function obsCount(x,tid){ tid=tid??G.user; return Math.round((obsRaw(x,tid)+(tid===G.user&&x&&x.prospect?gmObsCount(x):0))*100)/100; }
-function obsAdd(x,tid,w){ if(!x||!(w>0))return; if(!G.obsLogV)obsLogMigrate(); x.amObs=x.amObs||{}; x.amObs[tid]=Math.min(OBS_MAX,Math.round(((x.amObs[tid]||0)+w)*100)/100); (x.obsDT=x.obsDT||{})[tid]=G.day; if(tid===G.user){x.obsD=G.day;x.obsDTid=tid;} }
+function obsAdd(x,tid,w){ if(!x||!(w>0))return; if(!G.obsLogV)obsLogMigrate(); x.amObs=x.amObs||{}; x.amObs[tid]=Math.min(OBS_MAX,Math.round(((x.amObs[tid]||0)+w)*100)/100); (x.obsDT=x.obsDT||{})[tid]=G.day; if(tid===G.user){x.obsD=G.day;x.obsDTid=tid;} traitObserve(x,tid,'scout'); }
 /* 관찰 횟수가 오차에 주는 배수(모든 구단 같은 식): 0회 1.2배 → 6회 이상 0.9배 */
 const obsF=n=>1.2-.3*Math.min(1,(n||0)/6);
 /* 마지막으로 본 날(우리 구단): 방문 보고 줄 또는 관찰 기록 날짜 */
@@ -52,7 +52,7 @@ function obsBySchool(){ const by={}; for(const e of Object.values(amPipe().L))(b
 const obsSpon=(n,tid)=>{ const S=(G.schools||{})[n]; return !!S&&schGave(S,tid); };
 function clubAmScouts(tid){ return ((tid===G.user&&!G.unemp?G.scouts:G.lgStaff&&G.lgStaff[tid]&&G.lgStaff[tid].sc)||[]).filter(s=>(s.role||'am')==='am'&&s.region); }
 function obsVisitWeek(day){ if(!amOn()||!G.amU||!G.teams)return 0; const by=obsBySchool(); const win=(m=>m===12||m<=2)(dobj(day).m); let n=0; G.obsVis=G.obsVis||{};
-  for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; const scs=clubAmScouts(tid).filter(s=>{ const k=tripOf(s); return k==='sch'||k==='camp'; }); if(!scs.length)continue; /* 대회 출장 중인 스카우트는 학교 방문을 쉰다(스카우트 2단계) */
+  for(const t of G.teams){ const tid=t.id; if(tid===G.user&&G.unemp)continue; const scs=clubAmScouts(tid).filter(s=>{ if(combineBusy(tid,s.id,day))return false; const k=tripOf(s); return k==='sch'||k==='camp'; }); if(!scs.length)continue; /* 대회 출장 중인 스카우트는 학교 방문을 쉰다(스카우트 2단계) */
     obsFocusFix(tid); const F=obsFollowSet(tid), P=obsPriL(tid), V=G.obsVis[tid]=G.obsVis[tid]||{}, used=new Set();
     const mo=dobj(day).m, nV=mo>=3&&mo<=8?2:1; /* 시즌(3~8월)에는 한 주에 두 곳, 겨울 전지훈련 출장도 두 곳 */
     for(let v=0;v<2;v++)for(const s of scs){ if(v>=nV&&tripOf(s)!=='camp')continue; const L=obsSchoolsOf(s.region).filter(x=>!used.has(x)&&(V[x]==null||day-V[x]>=OBS_GAP)); if(!L.length)continue;

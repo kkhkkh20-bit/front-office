@@ -9,7 +9,7 @@
  관성: 시즌이 끝나고 FA 시장이 열리기 전에 한 번, 7월 1일에 한 번만 다시 본다. 유망주 수집은 세 시즌은 이어 가고(뜻밖에 우승권이면 예외), 우승 도전은 순위가 두 계단 넘게 밀려야 접는다.
  계획은 t.plan={k,y(시작 시즌),d,prev}에 두고 t.mode(contend/mid/rebuild)·t.stance(win/next/rebuild)를 거기서 맞춘다. 화면에는 수치로 보이지 않고 리그 소식·단장 대화·트레이드 답변으로만 드러난다 */
 const AIPLAN={win:{l:'우승 도전',mode:'contend',st:'win'},next:{l:'내년 도전',mode:'mid',st:'next'},build:{l:'유망주 수집',mode:'rebuild',st:'rebuild'},tight:{l:'긴축',mode:'rebuild',st:'rebuild'},star:{l:'흥행',mode:'mid',st:'next'}};
-function planOf(t){ if(!t||t.id===ME())return null; if(t.plan&&AIPLAN[t.plan.k])return t.plan.k; return t.mode==='rebuild'?'build':t.mode==='contend'?'win':'next'; }
+function planOf(t,ai){ if(!t||t.id===ME()&&!ai)return null; /* ai: the AI rule for any club (review9 12-12 meeting quotes) */ if(t.plan&&AIPLAN[t.plan.k])return t.plan.k; return t.mode==='rebuild'?'build':t.mode==='contend'?'win':'next'; }
 function planYears(t){ return t&&t.plan?Math.max(0,sponSeason()-t.plan.y):0; }
 /* 예전 판단(순위·나이·구단주·현금 → contend/mid/rebuild). 계획이 없는 예전 저장과 점검에서 쓴다 */
 function aiPlanBase(rk,age,owner,cash){ if(cash<-5000)return 'rebuild'; if(rk<=3||(rk<=5&&owner==='win'))return 'contend'; if(rk>=8&&(age>=29.5||cash<-2000))return 'rebuild'; return 'mid'; }
@@ -17,7 +17,7 @@ function aiPlanBase(rk,age,owner,cash){ if(cash<-5000)return 'rebuild'; if(rk<=3
 function aiPlanChoose(c,cur,yrs,free,prev){ const tr=c.tr, ow=c.owner; if(free)cur=null;
   /* 긴축: 시즌 뒤에 정한다(시즌 중에는 빚이 40억을 넘을 때만). 빚을 다 갚거나 네 시즌이 지나면 푼다(빚이 30억 넘게 남았으면 계속) */
   const tightIn=c.mid?c.cash<-4000:c.cash<-3000||((ow==='profit'||tr==='miser'||c.allInY)&&c.cash<-1500); /* 올인 뒤 빚이 남으면 긴축이 빨리 온다 */
-  if(cur==='tight'?(c.mid||c.cash<-3000||(c.cash<0&&yrs<4)):tightIn)return 'tight';
+  if(cur==='tight'?(c.mid||c.cash<-3000||(c.cash<0&&yrs<4)||c.over):tightIn||c.over)return 'tight'; /* longrun 12-12: a club over its affordable payroll after a losing season cuts payroll (aiPlanCtx over) */
   const winIn=3.2+(ow==='win'?1:ow==='profit'?-.4:0)+(tr==='gambler'?1.2:tr==='data'||tr==='prospect'?-.6:tr==='miser'?-.4:0)+(c.arms||0)+(c.desp||0)*1.2; /* 군비 경쟁(독주 구단이 있으면 상위권이 우승 도전을 앞당김)·벼랑 끝 단장의 승부수(86b_dynasty) */
   const bldIn=7.6+(ow==='pr'?.9:ow==='win'?.5:0)+(tr==='gambler'?1.2:tr==='data'||tr==='prospect'?-1.1:0)+(c.age>=30?-.6:c.age<=26.5?.8:0);
   const soft=()=>ow==='pr'&&c.cash>1500?'star':'next';
@@ -56,7 +56,9 @@ function aiPlanCtx(t,mid,rate){ const n=G.teams.length; rate=rate||G.teams.map(x
   /* 구단 설계가 서툰 단장은 자기 전력을 실제보다 높게 본다(무리한 우승 도전·늦은 리빌딩). 구단·연도로 고정된 값이라 난수 흐름을 건드리지 않는다 */
   const ab=t.gm?gmAbil(t.gm):null; if(ab&&!mid&&u01('plm'+G.year,t.id*13+7)<(1-ab.plan/100)*.35)rk-=2;
   let arms=0, desp=0; try{ arms=domArms(t,rk); desp=despOf(t); }catch(e){}
-  return {rk,rkL,rkS,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
+  /* longrun 12-12: over budget = the season closed with negative cash and the payroll is over 105% of what last season's books can carry (19d b3PayAfford). Off before the first played settlement */
+  let over=false; if(!mid&&!t.indie)try{ const f=G.last&&G.last.fins&&G.last.fins[t.id], A=b3PayAfford(t,sponSeason()); over=!!(f&&f.cash<0&&Number.isFinite(A)&&capPay(t.id)>A*1.05); }catch(e){}
+  return {rk,rkL,rkS,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,over,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
 /* owner 11-29 ("AI does not spend = does not really play"): long runs had 5 of 9 AI clubs rebuilding at once from the 2030s, each holding payroll at 42-64% of the cap.
    At most AI_BUILD_MAX AI clubs may START a rebuild while others are in one; a club already in its first three rebuild seasons keeps going. A club refused a new rebuild
    takes the 'next' plan (or 'star') and its title window moves to two seasons out, so the window does not push it back into a rebuild next year. Our club is not counted.
@@ -130,7 +132,7 @@ function planStar(t,p){ try{ return !!p&&!p.foreign&&(starPower(p)>=15||(!!t.reg
 /* 지명권 값 배율: 우승 도전 구단도 지명권을 헐값에 넘기지 않는다(사용자 11-13: 지명권을 소중히). 싸게 내주는 건 올인·벼랑 끝 구단뿐이다 */
 const planPickMul=t=>{ const m={build:1.5,tight:1.3,win:.9,next:1,star:.95}[planOf(t)]; if(!m)return null; return t.allIn===sponSeason()?Math.min(m,.7):despOf(t)>=.5?Math.min(m,.8):m; };
 /* FA 평가액 배율 */
-function planFaMul(t,p){ const pl=planOf(t); return pl==='star'&&planStar(t,p)?1.18:pl==='build'&&p.age>=29?.85:pl==='tight'?.8:pl==='win'&&ovr(p)>=58?1.05:1; }
+function planFaMul(t,p,ai){ const pl=planOf(t,ai); return pl==='star'&&planStar(t,p)?1.18:pl==='build'&&p.age>=29?.85:pl==='tight'?.8:pl==='win'&&ovr(p)>=58?1.05:1; }
 /* 구단 카드의 운영 방침 표시(예전부터 보이던 큰 갈래만: 세부 계획은 보여 주지 않는다). 예전에는 전력 정비(mid) 구단도 '리빌딩'으로 나왔다 */
 function modeLabel(t){ return t.mode==='contend'?'우승 경쟁':t.mode==='rebuild'?'리빌딩':'전력 정비'; }
 /* 단장 대화·트레이드 센터의 '구단 사정' 한마디 */

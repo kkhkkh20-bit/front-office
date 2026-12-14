@@ -1,6 +1,20 @@
 /* 동작(이어서): FA·보상·보호 명단·기타 */
 Object.assign(A,{
-  faSel(v){ UI.faSel=UI.faSel===+v?null:+v; UI.offer=null; render(); if(UI.faSel){ const el=document.querySelector('.faroom'); if(el)el.scrollIntoView({block:'start'}); } },
+  faPhoneView(){ UI.faPhoneDetail=!UI.faPhoneDetail; render(); },
+  faSel(v){
+    UI.faSel=UI.faSel===+v?null:+v; UI.offer=null; render();
+    const market=document.querySelector('.fa-phone-market');
+    const room=document.querySelector('.faroom');
+    if(!market){if(UI.faSel&&room)room.scrollIntoView({block:'start'});return;}
+    const deck=market.closest('.ws-stack.ws-scroll');
+    const target=UI.faSel?room:market.querySelector(`[data-rowtap][data-v="${+v}"]`);
+    if(deck){
+      if(deck._wsJ)deck._wsJ.stop(true);
+      wsTarget(deck,target||market);
+      // Leave the sticky comparison header above the returning player.
+      if(!UI.faSel&&target)deck.scrollTop-=market.querySelector('thead')?.offsetHeight||0;
+    }
+  },
   faPos(v){ UI.faPos=v; render(); }, faPP(v){ UI.faPP=v; render(); },
   agSel(v){ UI.agSel=+v; if(UI.tab==='transfer'&&curSub('transfer')==='agents'){ render(); return; } A.go('transfer:agents'); }, /* 에이전트 명단에서 담당자 고르기 */
   agPitchOk(v){ const r=agPitchOk(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
@@ -44,26 +58,40 @@ Object.assign(A,{
   retWar(v){ G.cfg=G.cfg||{}; G.cfg.retWar=+v; save(); render(); },
   goalTalk(v){ const r=goalTalk(v); if(r)toast(r); save(); render(); },
   ivFolNow(){ if(G.iv&&G.iv.k==='follow'&&!G.iv.done){ ivAuto(); toast('홍보팀이 후속 질문에 대신 답했습니다.'); save(); try{ renderSheet(); }catch(e){} render(); } },
+  jobOfferCfg(v){ jobMuteSet(v==='0'); save(); render(); }, /* 설정 › 진행 › 다른 구단 단장 제의 받기 (owner 12-12) */
+  jobMute(){ jobMuteSet(true); toast('앞으로 다른 구단 단장 제의를 받지 않습니다. 설정 › 진행에서 다시 켤 수 있습니다.'); save(); render(); },
   psNoCast(v){ G.cfg=G.cfg||{}; G.cfg.psNoCast=v==='1'; save(); render(); },
   ivFolDel(v){ G.cfg=G.cfg||{}; G.cfg.ivFolDel=v==='1'; if(v==='1'&&G.iv&&G.iv.k==='follow'&&!G.iv.done)ivAuto(); save(); render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} },
   actMode(v){ try{ localStorage.setItem(ACT_MODE_KEY,v==='compact'?'compact':'all'); }catch(e){} render(); if(UI.sheet!=null)try{ renderSheet(); }catch(e){} }, /* 선수 화면 버튼 표시(기기마다) */
   ratScale(v){ G.cfg=G.cfg||{}; G.cfg.scale=v==='2080'?'2080':'100'; save(); render(); if(UI.sheet!=null)try{ renderSheet(); }catch(e){} }, /* 능력치 표기 */
   obCer(v){ const ob=obOf(v); if(!ob)return; const r=obLateCer(ob.id); save(); toast(r); render(); },
-  obAct(v){ const [id,k]=v.split(':'); const ob=obOf(id); if(!ob)return; G.obFace=G.obFace||{};
+  obAct(v){ const [id,k]=v.split(':'); const ob=obOf(id); if(!ob)return;
+    if(k==='front'){
+      const why=obFrontWhy(ob);
+      if(why){ toast('프런트에 영입할 수 없습니다. '+why,{error:true}); render(); return; }
+    }
+    G.obFace=G.obFace||{};
     if(k==='coach'){ let c=(G.cmarket||[]).find(x=>x.ob===id); if(!c){ c=obCoach(ob); G.cmarket.unshift(c); } UI.crole=c.role; UI.smkK='coach'; UI.smkSrc='free'; A.go('staff:smkt'); return; }
     if(k==='mgr'){ if(!(G.mmarket||[]).some(m=>m.ob===id))G.mmarket.unshift(obMgr(ob)); A.go('staff:mgr'); return; }
     if(k==='scout'){ if(scCount()>=scoutMax())return; const s=(G.scoutMarket||[]).find(x=>x.ob===id)||obScout(ob); G.scoutMarket=(G.scoutMarket||[]).filter(x=>x.ob!==id); s.since=G.day; G.scouts.push(s); staffHistory('scout',s,'선임',G.user,'OB 출신 영입 · 연 '+money(s.sal)); obHireBonus(id,'스카우트'); addLog(`OB ${ob.name}을(를) 스카우트로 영입했습니다.`); save(); render(); return; }
-    if(k==='front'){ ob.alt={k:'front',tid:G.user,t:`${tshort(G.user)} 프런트`}; ob.bond+=5; obHireBonus(id,'프런트'); addLog(`OB ${ob.name}이(가) 우리 프런트에 합류했습니다.`); save(); render(); } },
+    if(k==='front'){ ob.alt={k:'front',tid:G.user,t:`${tshort(G.user)} 프런트`}; ob.bond+=5; obHireBonus(id,'프런트'); if(typeof frtOn==='function'&&frtOn()){ addLog(`OB ${ob.name}이(가) 우리 프런트 부서 후보에 올랐습니다.`); save(); toast(`${ob.name}을(를) 프런트 후보에 올렸습니다. 부서의 팀장·팀원 교체에서 자리를 정해 주세요.`); A.go('staff:front'); return; } /* cafe 12-14: the OB front path only set a label; with front departments the OB joins as a seat candidate (frtObCands) */ addLog(`OB ${ob.name}이(가) 우리 프런트에 합류했습니다.`); save(); render(); } },
   reroll(){ UI.world=null; render(); },
   psTab(v){ UI.psTab=v; renderSheet(); }, /* 인물 카드 구역 탭(UI 3단계 3-0) */
   tsTab(v){ UI.tsTab=v; renderSheet(); }, /* 구단 정보 창 구역 탭(UI 3단계 3-0) */
+  ownerBudgetMove(){
+    if(G.unemp)return;
+    const from=document.getElementById('ownerMoveFrom'), to=document.getElementById('ownerMoveTo'), amount=document.getElementById('ownerMoveAmount');
+    const why=ownerTransfer(G.user,from?.value,to?.value,Math.round((amount?.valueAsNumber??NaN)*100));
+    if(why){ toast(why); return; }
+    save(); render(); toast(team(G.user).indie?'예산을 옮겼습니다.':'구단주가 예산 전용을 승인했습니다.');
+  },
   ownView(v){ UI.ownView=v; render(); }, ownGo(v){ UI.it=UI.it||{}; if(v==='rel')UI.it.mg_club_owner='rel'; else { delete UI.it.mg_club_owner; UI.ownView=v==='rec'?'rec':'main'; } render(); }, /* owner 12-04: 구단주 세 칸 한 줄 */ /* 구단주 화면 구역(UI 3단계 3-0) */
   person(v,el){ peopleCapture(v,el);UI.sheet=null; UI.person=v; UI.personMsg=null; UI.teamSh=null; renderSheet(); }, /* 선수 정보 안의 인물 링크(11-09r)와 구단 정보 창의 감독·코치(카페 11-09c)도 인물 창으로 */
   peopleStep(v){peopleStep(v);},
   relGo(v){ peopleCapture(v);const [a,id]=relKey({k:v}); UI.relK=v; A[a](id); }, /* 관계도 인물·선수 이전/다음(카페 11-10) */
   gmCall(v){ const r=gmContact(+v,'call'); UI.gmRes={t:+v,m:r.msg,ok:r.ok}; UI.personMsg=r.msg; if(r.ok)sfx('confirm',.5); save(); render(); },
   gmMeal(v){ const r=gmContact(+v,'meal'); UI.gmRes={t:+v,m:r.msg,ok:r.ok}; UI.personMsg=r.msg; if(r.ok)sfx('confirm',.5); save(); render(); },
-  findMore(){ UI.findMore=!UI.findMore; render(); }, /* owner 12-05: trade-finder detail filters */
+  findMore(v){ UI.findMore=v?v==='open':!UI.findMore; render(); }, /* owner 12-05: trade-finder detail filters */
   findT(v){ UI.findT=v===''?null:+v; UI.deskMsg=null; A.go('trade:find'); },
   findMine(v){ UI.findM=v===''?null:+v; UI.deskMsg=null; UI.it=UI.it||{}; UI.it.tsv='value'; A.go('trade:sell'); }, /* 가치 보기는 '보낼 선수' 탭에서 바로 결과를(플레이 테스트 11-13: 선수 검색 탭으로 튕겼다) */
   findPos(v){ UI.findPos=v; render(); },
@@ -95,25 +123,54 @@ Object.assign(A,{
   extOffer(v){ const e=UI.ext; if(!e)return; const r=offerExtension(+v,e.annual,e.years); e.msg=r.msg; e.ok=r.ok; save(); render(); },
   mkt(v,el){G.marketing=+el.value;save();render();}, b3sl(v,el){ const r=b3Set(G.user,+el.value); if(typeof r==='string')toast(r); save(); render(); }, b3pop(v,el){ const b=el&&el.closest?el.closest('button'):null; if(document.querySelector('.b3pop')){ b3PopClose(); return; } b3PopOpen(b); }, /* owner 12-04 예산 조정 ▾ (41_guard_boot) */ b3so(v,el){ const r=b3OpsSet(G.user,+el.value); if(typeof r==='string')toast(r); save(); render(); }, /* owner 12-02: 영입 ↔ 연봉 예산 슬라이더 (19d) */ mktStep(v){ if(period()!=='pre')return; G.marketing=clamp((G.marketing||2000)+(+v||0),500,6000); save(); render(); }, /* 1억 단위 조정(플레이 테스트 11-13: 트랙을 누르면 한 번에 12억씩 바뀌었다) */
   askNew(){UI.confirmNew=true;render();},
-  newgame(){ if(G&&!saveOK()){ toast(`지금 게임(${dstr(G.day)})을 저장하지 못해 새 구단을 시작하지 않았습니다. ${SAVE_ERR||''}`.trim()); return; } if(saveHold(()=>A.newgame(),'새 구단을 시작하지'))return; if(!confDrop('new'))return; /* 저장 실패면 현재 게임을 닫지 않는다(검수 11-06) */ G=null; UI.confirmNew=false; UI.newSlot=null; UI.tab='home'; closeSheets(); render(); window.scrollTo(0,0); },
+  newgame(){ if(G&&!saveOK()){ toast(`지금 게임(${dstr(G.day)})을 저장하지 못해 새 구단을 시작하지 않았습니다. ${SAVE_ERR||''}`.trim(),{error:true}); return; } if(saveHold(()=>A.newgame(),'새 구단을 시작하지'))return; if(!confDrop('new'))return; /* 저장 실패면 현재 게임을 닫지 않는다(검수 11-06) */ slotClearConflict(); G=null; UI.confirmNew=false; UI.newSlot=null; UI.tab='home'; closeSheets(); render(); window.scrollTo(0,0); },
   /* 보관(읽기 전용) 표시: 자동 저장과 덮어쓰기가 이 슬롯에 쓰지 않는다. 진행 중 슬롯은 보관할 수 없다(플레이테스트 3) */
   slotLock(v){ const n=+v, m=meta(), s=m.slots[n]; if(!s)return; if(G&&n===curSlot()){ UI.slotMsg=`슬롯 ${n}은(는) 지금 진행 중이라 보관할 수 없습니다. "빈 슬롯에 따로 저장"으로 사본을 만든 뒤 그 사본을 보관하세요.`; render(); return; } s.lock=!s.lock; if(!setMeta(m)){ UI.slotMsg='저장 공간이 가득 차 보관 표시를 바꾸지 못했습니다.'; render(); return; } UI.slotMsg=s.lock?`슬롯 ${n}을(를) 보관했습니다. 이 슬롯은 덮어쓰지 않으며, 불러오면 빈 슬롯에 사본을 만들어 이어 합니다.`:`슬롯 ${n}의 보관을 풀었습니다.`; render(); },
   /* 새 슬롯에 이어하기: 고른 슬롯의 본문을 빈 슬롯에 복사한 뒤 그 사본을 연다. 원본은 그대로 남는다(플레이테스트 3) */
   async slotLoadNew(v){const n=+v,source=saveActionSource();if(!SLOT_IDS.includes(n))return false;if(!await saveCanLeave(source,'copy:'+n))return false;if(sbFlag(meta(),n)&&!await sbRefresh([n])){UI.slotMsg=`슬롯 ${n}의 최신 저장을 읽지 못해 복사하지 않았습니다.`;render();return false;}if(!saveActionSame(source,false))return false;const m=meta(),body=sbGet(n),src=m.slots[n],g=unpack(body);if(!g||!src){slotBad(n,'저장 본문을 읽을 수 없습니다');UI.slotMsg=`슬롯 ${n}을(를) 불러오지 못했습니다. 저장 본문이 비었거나 손상됐습니다.`;render();return false;}let prepared;try{prepared=savePrepareGame(g);}catch(e){UI.slotMsg=`슬롯 ${n}의 데이터를 복원하지 못해 복사하지 않았습니다.`;render();return false;}const to=SLOT_IDS.find(k=>!slotUsed(k,m));if(!to){UI.slotMsg='빈 슬롯이 없어 새 슬롯에 이어 할 수 없습니다. 슬롯 하나를 지운 뒤 다시 누르세요.';render();return false;}if(src.memo!=null)prepared.info.memo=src.memo;if(revOf(meta(),n)!==revOf(m,n)||sbGet(n)!==body){UI.slotMsg=`슬롯 ${n}이(가) 그사이 다시 저장돼 복사하지 않았습니다.`;render();return false;}UI.slotMsg='새 슬롯에 저장하는 중입니다.';render();const liveBeforeWrite=JSON.stringify(G);const ok=await writeSlotConfirmed(to,prepared.data,prepared.info,0,{replace:true,body:null,activate:true});if(!ok){UI.slotMsg=`새 슬롯에 복사하지 못했습니다. ${SAVE_ERR||''}`.trim();render();return false;}if(source.g!==G||source.slot!==curSlot()||source.title!==!!UI.title||JSON.stringify(G)!==liveBeforeWrite){if(meta().active===to&&curSlot()!==to&&slotHas(curSlot()))setActive(curSlot());UI.slotMsg=`슬롯 ${to}에 사본을 저장했지만 게임이 바뀌어 자동으로 열지 않았습니다.`;render();return false;}saveOpenGame(g,to,meta());UI.slotMsg=`슬롯 ${n}의 저장을 슬롯 ${to}에 복사해 이어 합니다. 슬롯 ${n}은(는) 그대로 남습니다.`;render();window.scrollTo(0,0);return true;},
   async slotLoad(v){const n=+v;if(!SLOT_IDS.includes(n))return false;if(meta().slots[n]?.lock)return A.slotLoadNew(n);const source=saveActionSource();if(!await saveCanLeave(source,'open:'+n))return false;if(sbFlag(meta(),n)&&!await sbRefresh([n])){UI.slotMsg=`슬롯 ${n}의 최신 저장을 읽지 못해 열지 않았습니다.`;render();return false;}if(!saveActionSame(source,false))return false;const m=meta(),g=unpack(sbGet(n));if(!g){slotBad(n,'저장 본문을 읽을 수 없습니다');UI.slotMsg=`슬롯 ${n}을(를) 불러오지 못했습니다. 저장 본문이 비었거나 손상됐습니다. 내보내기 백업이 있으면 그걸로 가져오세요.`;render();return false;}try{savePrepareGame(g);}catch(e){slotBad(n,'복원 오류');UI.slotMsg=`슬롯 ${n}의 데이터를 복원하다 오류가 나 열지 않았습니다(${String(e?.message||e).slice(0,60)}).`;render();return false;}if(!setActive(n)){UI.slotMsg=`슬롯 ${n}(으)로 바꾸는 기록을 저장하지 못해 열지 않았습니다. 지금 게임은 그대로입니다.`;render();return false;}saveOpenGame(g,n,m);UI.slotMsg=slotRollbackNotice(n,g);render();window.scrollTo(0,0);return true;},
-  slotNew(v){ if(G&&!saveOK()){ UI.slotMsg=`지금 게임을 저장하지 못해 새 게임을 시작하지 않았습니다. ${SAVE_ERR||''}`.trim(); render(); return; } if(saveHold(()=>A.slotNew(v),'새 게임을 시작하지'))return; if(!confDrop('new'+v))return; UI.newSlot=+v; UI.newSlotRev=(meta().slots[+v]||{}).rev||0; UI.newSlotUsed=slotUsed(+v,meta()); /* 고른 뒤 다른 탭이 이 슬롯에 저장하면 시작 때 알린다(검수 11-08) */ /* 활성 슬롯·저장 대상은 구단을 골라 시작할 때 바꾼다(검수 11-07: 고르기 전에 돌아오면 이어하기가 사라짐) */ G=null; UI.slotMsg=''; UI.title=true; UI.sstep='mode'; render(); window.scrollTo(0,0); },
+  slotContinue(v){
+    const n=+v;
+    if(!UI.title||!SLOT_IDS.includes(n))return false;
+    return A.tsCont(n);
+  },
+  slotNew(v){
+    const n=+v;
+    if(!SLOT_IDS.includes(n))return false;
+    if(G&&!saveOK()){
+      UI.slotMsg=`지금 게임을 저장하지 못해 새 게임을 시작하지 않았습니다. ${SAVE_ERR||''}`.trim(); render(); return false;
+    }
+    if(saveHold(()=>A.slotNew(n),'새 게임을 시작하지')||!confDrop('new'+n))return false;
+    const m=meta(), row=m.slots[n], used=slotUsed(n,m), rev=revOf(m,n), stamp=sbStamp(row), source=G, title=UI.title;
+    const start=()=>{
+      const cur=meta();
+      if(G!==source||UI.title!==title||revOf(cur,n)!==rev||slotUsed(n,cur)!==used||sbStamp(cur.slots[n])!==stamp||cur.slots[n]?.lock){
+        UI.slotMsg=`슬롯 ${n} 또는 진행 상태가 바뀌어 새 게임을 시작하지 않았습니다. 다시 확인해 주세요.`;
+        render(); return false;
+      }
+      UI.newSlot=n; UI.newSlotRev=rev; UI.newSlotUsed=used; UI.newSlotStamp=stamp;
+      slotClearConflict(); G=null; UI.slotMsg=''; UI.title=true; UI.sstep='mode'; render(); window.scrollTo(0,0); return true;
+    };
+    if(!used)return start();
+    if(row?.lock){ UI.slotMsg=`슬롯 ${n}은(는) 보관 중입니다. 보관을 푼 뒤 새 게임을 시작하세요.`;render();return false; }
+    const info=row?.date?row:slotInfoOf(unpack(sbGet(n))||{});
+    saveConfirm({subj:'슬롯을 덮어쓰고 새 게임을 시작할까요?',lines:saveSlotDetails(n,info),
+      warn:'새 게임을 저장하면 이 슬롯의 기존 진행이 바뀝니다.',ok:'덮어쓰고 새 게임'},start);
+    return false;
+  },
   async slotDel(v){ v=+v; if((meta().slots[v]||{}).lock){ UI.slotMsg=`슬롯 ${v}은(는) 보관 중입니다. 보관을 푼 뒤 지우세요.`; render(); return false; } if(G&&v===curSlot()){ UI.slotMsg=`슬롯 ${v}은(는) 이 탭에서 진행 중이라 지울 수 없습니다.`; render(); return false; } let claimed=null;const body=()=>{ try{ return claimed?sbBaseGet(v,claimed):sbGet(v); }catch(e){ return undefined; } };
-    if(!UI.delAsk||UI.delAsk.n!==v){ UI.delAsk={n:v,rev:revOf(meta(),v),body:body()}; UI.slotMsg=`슬롯 ${v}을(를) 지우려면 삭제를 한 번 더 누르세요.`; render(); return; }
-    const ask=UI.delAsk; UI.delAsk=null; const busy=()=>{ UI.slotMsg=`슬롯 ${v}에 다른 탭(창)이 그사이 저장해 지우지 않았습니다. 목록을 확인하고 다시 누르세요.`; render(); };
+    const ask=slotPromptCurrent('delAsk');
+    if(!ask||ask.n!==v){ slotPrompt('delAsk',{n:v,rev:revOf(meta(),v),body:body()},`슬롯 ${v}을(를) 지우려면 삭제를 한 번 더 누르세요.`); render(); return; }
+    slotPromptClear(); const busy=()=>{ UI.slotMsg=`슬롯 ${v}에 다른 탭(창)이 그사이 저장해 지우지 않았습니다. 목록을 확인하고 다시 누르세요.`; render(); };
     /* 본문 전체와 판번호를 지우기 직전에 다시 확인하고, 목록에 새 판번호를 먼저 적어 슬롯을 차지한 뒤 지운다: 그 뒤 다른 탭 저장은 충돌로 막힌다(검수 11-09 #2, 11-09zr #2: 본문 길이만 비교, 확인과 삭제 사이 저장) */
     const m0=meta(); if(revOf(m0,v)!==ask.rev||body()!==ask.body)return busy(); const oldInfo=m0.slots[v], r=revNext(ask.rev); m0.slots[v]=Object.assign({},m0.slots[v]||{name:''},{rev:r,deleting:{old:oldInfo,at:Date.now()}}); /* at: 지우다 멈춘 표시를 나중에 풀 수 있게 */ if(!setMeta(m0)){ UI.slotMsg=`슬롯 ${v}을(를) 지우지 못했습니다. 저장 목록을 기록하지 못했습니다.`; render(); return false; }claimed=oldInfo||{rev:ask.rev};
     if(body()!==ask.body){ slotFix(v,r); return busy(); }
     let gone=false; try{ gone=await sbRemove(v,r)&&sbGet(v)==null; }catch(e){} if(!gone){ let alive=true; try{ alive=await sbAlive(v,oldInfo); }catch(e){} if(!alive&&revOf(meta(),v)===r)gone=true; /* 본문이 이미 없으면 목록을 되돌리지 않는다(예전: 빈 본문을 가리키는 항목이 되살아나 지울 수 없게 됨) */ else{ try{ const m=meta(); if(revOf(m,v)===r&&body()===ask.body){ if(oldInfo)m.slots[v]=oldInfo; else delete m.slots[v]; setMeta(m); } }catch(e){} UI.slotMsg=`슬롯 ${v}을(를) 지우지 못했습니다. 브라우저 저장소가 삭제를 막았습니다. 잠시 뒤 다시 눌러 보세요.`; render(); return false; } } /* 실제로 지워졌을 때만 목록에서 뺀다(검수 11-06) */
     const m=meta(); if(revOf(m,v)===r)delete m.slots[v]; delete SLOT_BAD[v]; if(m.active===v){ const k=contSlot(m); if(k!=null)m.active=k; } /* 다른 탭이 활성으로 만든 슬롯을 지우면 남은 슬롯으로(검수 11-09 #11) */ UI.slotMsg=setMeta(m)?`슬롯 ${v}을(를) 지웠습니다.`:`슬롯 ${v}의 저장 내용은 지웠지만 저장 목록을 갱신하지 못했습니다. 목록 정보만 남은 칸은 삭제를 다시 눌러 정리하세요.`; render(); },
-  async expFile(){ if(!G)return; const g0=G, n0=curSlot(), d0=G.day, bk0=G.bkAt; G.bkAt=d0; let code; try{ code=LZString.compressToBase64(prepG()); }finally{ G.bkAt=bk0; } /* 파일에는 백업일을 넣어 두고, 게임에는 내려받기가 끝난 뒤에만 적는다(검수 11-09zr #16) */ /* 로컬 저장과 같은 내용(중계 재개 위치 포함, 검수 11-06) */
+  async expFile(){ if(!G)return; slotPromptClear(); const g0=G, n0=curSlot(), d0=G.day, bk0=G.bkAt; G.bkAt=d0; let code; try{ code=LZString.compressToBase64(prepG()); }finally{ G.bkAt=bk0; } /* 파일에는 백업일을 넣어 두고, 게임에는 내려받기가 끝난 뒤에만 적는다(검수 11-09zr #16) */ /* 로컬 저장과 같은 내용(중계 재개 위치 포함, 검수 11-06) */
     const done=()=>{ backupMark(g0,d0); if(G===g0&&curSlot()===n0){ try{ saveNow(); }catch(e){} } }; /* 완료 순서가 뒤집혀도 더 최근 파일의 백업일을 보존한다. */
-    if(!DL){ try{ const blob=new Blob([code],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`danjang-${(()=>{ try{ return g0.unemp?'야인':tshort(g0.user); }catch(e){ return ''; } })()}-${g0.year}.txt`.replace('--','-'); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); done(); UI.impMsg='파일을 내려받았습니다. 내려받기가 막혀 있으면 "코드 만들기"를 쓰세요.'; }catch(err){ UI.impMsg='이 화면에서는 파일 저장을 쓸 수 없습니다. "코드 만들기"를 쓰세요.'; } render(); return; }
-    try{ await DL.save({filename:`danjang-${tshort(g0.user)}-${g0.year}.txt`,data:code}); done(); UI.impMsg='파일을 저장했습니다.'; }catch(err){ UI.impMsg=err&&err.code==='declined'?'파일 저장을 취소했습니다.':err&&err.code==='rate_limited'?'잠시 뒤 다시 눌러 주세요.':'파일로 저장하지 못했습니다. "코드 만들기"를 쓰세요.'; } render(); },
+    if(!DL){ try{ const blob=new Blob([code],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`danjang-${(()=>{ try{ return g0.unemp?'야인':tshort(g0.user); }catch(e){ return ''; } })()}-${g0.year}.txt`.replace('--','-'); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); done(); UI.impMsg='파일을 내려받았습니다. 내려받기가 막혀 있으면 "코드 만들기"를 쓰세요.'; }catch(err){ UI.impMsg='이 화면에서는 파일 저장을 쓸 수 없습니다. "코드 만들기"를 쓰세요.'; } if(UI.title&&G===g0)UI.slotMsg=UI.impMsg; render(); return; }
+    try{ await DL.save({filename:`danjang-${tshort(g0.user)}-${g0.year}.txt`,data:code}); done(); UI.impMsg='파일을 저장했습니다.'; }catch(err){ UI.impMsg=err&&err.code==='declined'?'파일 저장을 취소했습니다.':err&&err.code==='rate_limited'?'잠시 뒤 다시 눌러 주세요.':'파일로 저장하지 못했습니다. "코드 만들기"를 쓰세요.'; } if(UI.title&&G===g0)UI.slotMsg=UI.impMsg; render(); },
   expCode(){ if(G)G.bkAt=G.day; UI.expCode=LZString.compressToBase64(prepG()); saveNow(); render(); A.expCopy(true); }, /* 만들자마자 자동 복사도 시도 */
   async expCopy(auto){ const t=UI.expCode||''; if(!t)return; let ok=false; try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(t); ok=true; } }catch(e){ ok=false; /* 권한이 막힌 곳(일부 iframe)은 아래 방식으로 */ }
     if(!ok){ const el=document.getElementById('expCodeBox'); if(el){ el.focus(); el.select(); try{ ok=document.execCommand('copy'); }catch(e){ ok=false; } } }
@@ -126,6 +183,7 @@ Object.assign(A,{
   lgReset(v){ lgApply(+v,null,'기본 로고로 되돌렸습니다.'); },
   injDelegTg(){ G.injDeleg=G.injDeleg!==true; UI.mf='default'; save(); render(); },
  stopTg(v){ if(!STOP_DEF.hasOwnProperty(v))return; G.stopCfg=G.stopCfg||{}; const cur=G.stopCfg[v]!=null?!!G.stopCfg[v]:STOP_DEF[v]; G.stopCfg[v]=!cur; save(); render(); },
+  secSave(){ const el=document.getElementById('secNameIn'); const v=String(el&&el.value||'').trim().slice(0,6); if(v&&v!==SEC_DEF)G.secName=v; else delete G.secName; UI.secMsg='비서 이름을 '+secName()+'(으)로 바꿨습니다. 이미 받은 소식의 이름은 그대로입니다.'; save(); render(); },
   tnSave(){ const r=applyTeamNames(tnRead()); if(!r)UI.tnDraft=null; UI.tnMsg=r||'구단 이름을 바꿨습니다.'; if(!r){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); },
   tnReset(){ resetTeamNames(); UI.tnDraft=null; UI.tnMsg='기본 이름으로 되돌렸습니다.'; let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); render(); },
   tnPre(){ let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on){ tnStore(false); UI.tnMsg='새 게임에는 기본 이름을 씁니다.'; } else { tnStore(true); UI.tnMsg='새 게임에도 지금 이름을 씁니다.'; } render(); },

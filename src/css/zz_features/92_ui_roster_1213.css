@@ -1,0 +1,373 @@
+/* The squad grid is shared by our roster and public club rosters. Keep the two
+   pinned identifiers independent of the selected stat set and sort order. */
+:is(#app,#sheet) table.rt-slot{
+ /* Keep 4px above and below the portrait. A control height is too short for two-line cells. */
+ --rt-slot-w:46px;--rt-row:var(--h-person-row);--rt-face:var(--face-sm);
+ --rt-name:76px;--rt-traits:clamp(76px,7vw,128px);
+}
+:is(#app,#sheet) table.rt-slot .rslot{
+ display:inline-flex;justify-content:center;align-items:center;vertical-align:middle;
+ width:calc(var(--rt-slot-w) - 6px);height:var(--h-tag);padding:0;border:0;
+ border-radius:var(--r-sm);font:600 var(--fs-ctl)/1 var(--f-ui);color:var(--ink);
+ background:var(--sf1);white-space:nowrap;text-align:center;
+}
+:is(#app,#sheet) .rt-slot .rslot.s0{color:white}
+:is(#app,#sheet) .rt-slot .rslot.s0.pl-c{background:var(--pos-c)}
+:is(#app,#sheet) .rt-slot .rslot.s0.pl-if{background:var(--pos-if)}
+:is(#app,#sheet) .rt-slot .rslot.s0.pl-of{background:var(--pos-of)}
+:is(#app,#sheet) .rt-slot .rslot.s0.pl-dh{background:var(--pos-dh)}
+:is(#app,#sheet) .rt-slot .rslot.s0.pl-p{background:var(--pos-p)}
+:is(#app,#sheet) .rt-slot .stk{
+ display:inline-flex;position:relative;align-items:center;vertical-align:middle;
+ width:max-content;gap:2px;
+}
+:is(#app,#sheet) .rt-slot .stc{
+ display:inline-grid;flex:none;place-items:center;width:var(--h-icon);height:var(--h-icon);
+ color:white!important;background:#3e5062;border-radius:var(--r-sm);font:600 var(--fs-ctl)/1 var(--f-ui);
+}
+:is(#app,#sheet) .rt-slot .stc.bad{background:var(--pos-c)}
+:is(#app,#sheet) .rt-slot .stc.warn{background:var(--pos-dh)}
+:is(#app,#sheet) .rt-slot .stc.info{background:var(--pos-of)}
+:is(#app,#sheet) .rt-slot .stc.good{background:var(--pos-if)}
+:is(#app,#sheet) .rt-slot .stc.acc{background:var(--pos-p)}
+/* A second condition must never obscure the first. Reserve the widest group
+   actually present in this view, including days out, with no hover reflow. */
+:is(#app,#sheet) .rt-slot .stc[data-status="inj"]{
+ width:auto;white-space:nowrap;height:var(--h-tag);padding-inline:var(--space-1);
+ background:var(--danger-bg);color:var(--bad)!important;font-variant-numeric:tabular-nums;
+}
+:is(#app,#sheet) .rt-slot .stc:hover{filter:brightness(1.24)}
+:is(#app,#sheet) .rt-slot .rt-sub{font-style:normal;color:var(--muted);font-size:var(--fs-ctl)}
+:is(#app,#sheet) .rt-slot .rt-pos{display:inline-block;max-width:7em;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+:is(#app,#sheet) .rt-slot .rt-empty span{position:sticky;left:var(--space-3);display:inline-block;line-height:var(--h-touch);color:var(--muted)}
+#app .roster-list .rt-sort{padding:var(--space-1) var(--space-2)}
+
+/* The classic desktop view uses the same columns and rating scale. */
+@media(min-width:1100px){
+ #app table.rt-slot.rt-classic{
+   --rt-row:calc(var(--h-person-row) + var(--space-2));--rt-face:calc(var(--face-sm) + var(--space-1));
+   --fs-body:var(--fs-attribute);--fs-ctl:var(--ui-body);--h-tag:var(--face-xs);
+ }
+ #app table.rt-classic .rt-section>th>span{
+   display:inline-flex;align-items:baseline;gap:var(--space-2);white-space:nowrap;
+   position:sticky;left:var(--space-3);
+ }
+ #app table.rt-classic .rt-section small{color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+}
+@media(max-width:699px){
+ :is(#app,#sheet) table.rt-slot{--rt-slot-w:42px;--rt-name:80px}
+}
+@layer frame {
+ :is(#app,#sheet) table.rt-slot .rt-player-name{
+   display:block!important;white-space:nowrap!important;min-width:max-content!important;max-width:none!important;
+   height:auto!important;max-height:none!important;line-height:var(--h-tag)!important;
+   overflow:visible!important;text-overflow:clip!important;
+ }
+ :is(#app,#sheet) table.rt-slot .rtc-name .av{
+   min-width:var(--rt-face)!important;max-width:var(--rt-face)!important;max-height:var(--rt-face)!important;
+ }
+ :is(#app,#sheet) .roster-list:has(.rt-slot){padding:0!important;gap:0!important;border-radius:var(--r)!important}
+ :is(#app,#sheet) .roster-list>.roster-caption{
+   box-sizing:border-box;min-height:var(--h-bar)!important;padding:2px var(--space-1)!important;
+   margin:0!important;gap:var(--space-1)!important;background:var(--head)!important;
+ }
+ :is(#app,#sheet) .roster-list>.tw:has(.rt-slot){
+   margin:0!important;padding:0!important;width:100%!important;min-height:0!important;max-width:100%!important;
+   flex:0 1 auto!important;height:auto!important;overflow:auto!important;overscroll-behavior-y:contain;
+   border:0!important;border-radius:0!important;scrollbar-width:thin;scrollbar-gutter:auto!important;
+ }
+ :is(#app,#sheet) .roster-list>.r2link{
+   display:block!important;flex:none!important;margin:var(--space-1)!important;width:calc(100% - 2 * var(--space-1))!important;
+   white-space:normal!important;text-align:center;
+ }
+ :is(#app,#sheet) table.rt-slot{
+   border-collapse:separate!important;border-spacing:0!important;table-layout:auto!important;
+   min-width:100%!important;width:100%!important;height:auto!important;
+ }
+ :is(#app,#sheet) table.rt-slot :is(th,td){
+   box-sizing:border-box;vertical-align:middle!important;white-space:nowrap;
+   border:0!important;border-bottom:1px solid var(--fr-line)!important;box-shadow:none!important;
+   padding:0 3px!important;font-size:var(--fs-body)!important;line-height:var(--h-tag)!important;
+   background-image:none!important;height:var(--rt-row)!important;min-height:0!important;
+ }
+ :is(#app,#sheet) table.rt-slot thead th{
+   position:sticky!important;top:0!important;z-index:6!important;background:var(--sf0)!important;
+   height:calc(var(--rt-row) - var(--space-1))!important;color:var(--muted)!important;font-size:var(--fs-ctl)!important;font-weight:600!important;
+ }
+ :is(#app,#sheet) table.rt-slot th:is(.on,.sortable:hover){color:var(--ink)!important;background:var(--fr-open)!important}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rta-c{text-align:center!important}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rta-l{text-align:left!important}
+ #app table.rt-classic .rt-section th{
+   position:static!important;text-align:left!important;height:var(--h-bar)!important;
+   padding-inline:var(--space-3)!important;color:var(--ink)!important;background:var(--fr-head)!important;
+ }
+ :is(#app,#sheet) table.rt-slot tbody tr.click{height:var(--rt-row)!important}
+ :is(#app,#sheet) table.rt-slot tbody tr.click td{background:var(--panel)!important}
+ :is(#app,#sheet) table.rt-slot tbody tr.click:nth-child(even) td{background:var(--panel2)!important}
+ :is(#app,#sheet) table.rt-slot tbody tr.click:is(:hover,:focus-visible) td{background:var(--fr-open)!important}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-slot{
+   position:sticky!important;left:0!important;z-index:3;
+   width:var(--rt-slot-w)!important;min-width:var(--rt-slot-w)!important;max-width:var(--rt-slot-w)!important;
+   text-align:center!important;
+ }
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-name{
+   position:sticky!important;left:var(--rt-slot-w)!important;z-index:3;
+   min-width:var(--rt-name)!important;width:1%!important;padding-inline:var(--space-1)!important;
+ }
+ :is(#app,#sheet) table.rt-slot th:is(.rtc-slot,.rtc-name){z-index:7!important}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-no{
+   position:static;min-width:var(--h-ctl)!important;width:var(--h-ctl)!important;
+   color:var(--muted)!important;font-size:var(--fs-ctl)!important;text-align:center!important;
+ }
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-st{min-width:var(--h-bar)!important;width:1%!important;padding-inline:3px!important;text-align:left!important}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-ct{max-width:7em!important;overflow:hidden!important;text-overflow:ellipsis}
+ :is(#app,#sheet) table.rt-slot :is(th,td).rtc-traits{min-width:var(--rt-traits)!important;width:var(--rt-traits)!important}
+ :is(#app,#sheet) table.rt-slot :is(th,td):is(.rtc-ct,.rtc-sal,.rtc-org){font-size:var(--fs-ctl)!important}
+ :is(#app,#sheet) table.rt-slot .rtc-name .pn{
+   display:flex!important;align-items:center!important;gap:var(--space-1)!important;
+   min-width:100%!important;width:max-content!important;max-width:none!important;
+   margin:0!important;padding:0!important;font-size:var(--fs-body)!important;
+ }
+ :is(#app,#sheet) table.rt-slot .rtc-name :is(img,.av){
+   width:var(--rt-face)!important;height:var(--rt-face)!important;flex:none!important;
+   min-height:0!important;border:0!important;margin:0!important;border-radius:var(--r-sm)!important;
+ }
+ :is(#app,#sheet) table.rt-slot :is(.abc,.abc-t,.ptier,.rc,.p-state){
+   display:inline-flex!important;align-items:center!important;justify-content:center!important;
+   vertical-align:middle!important;gap:1px!important;min-height:0!important;min-width:0!important;
+   margin:0!important;padding:0!important;border:0!important;width:auto!important;
+   height:var(--h-tag)!important;line-height:var(--h-icon)!important;font-size:var(--fs-ctl)!important;
+ }
+ :is(#app,#sheet) table.rt-slot .abc>span:empty{display:none!important}
+ :is(#app,#sheet) table.rt-slot .rc{min-width:var(--h-ctl)!important;padding-inline:0!important}
+ :is(#app,#sheet) table.rt-slot .ptier{background:none!important;box-shadow:none!important}
+ :is(#app,#sheet) table.rt-slot :is(.pst,.pst-fill){font-size:var(--fs-ctl)!important;line-height:var(--h-icon)!important}
+ :is(#app,#sheet) table.rt-slot .p-state b{font-size:var(--fs-ctl)!important;font-weight:var(--state-weight)!important;line-height:1!important}
+ :is(#app,#sheet) table.rt-slot :is(.p-state-mor,.p-state-cond){gap:3px!important}
+ :is(#app,#sheet) table.rt-slot .p-state .state-glyph{width:var(--h-icon);height:var(--h-icon)}
+ :is(#app,#sheet) table.rt-slot .p-state-fat{flex-direction:column!important;height:var(--rt-face)!important;gap:2px!important}
+ :is(#app,#sheet) table.rt-slot .p-state-fat svg{width:var(--h-bar)!important;height:calc(var(--h-icon) / 3)!important}
+ :is(#app,#sheet) table.rt-slot .rt-ext{
+   min-height:0!important;height:var(--h-tag)!important;line-height:var(--h-tag)!important;
+   font-size:var(--fs-ctl)!important;padding:0 3px!important;border:0!important;
+   background:var(--sf2)!important;border-radius:var(--r-sm)!important;color:var(--ink)!important;
+ }
+ :is(#app,#sheet) table.rt-slot .trait-preview{
+   margin:0!important;width:calc(var(--rt-traits) - 6px)!important;min-width:0!important;max-width:none!important;
+   font-size:var(--fs-ctl)!important;line-height:var(--h-tag)!important;
+ }
+ :is(#app,#sheet) table.rt-slot .trait-preview summary{
+   white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;
+   min-height:0!important;line-height:var(--h-tag)!important;padding:0!important;
+ }
+ :is(#app,#sheet) table.rt-slot .trait-preview[open] :is(summary,ul,li){white-space:normal!important;overflow-wrap:anywhere;word-break:keep-all}
+ @media(min-width:1100px){
+   #app .roster-caption .roster-fbar select[data-list-action=rviewMode]{width:calc(4.5em + 36px)!important;min-width:0!important;flex:none}
+   #app .roster-caption .roster-fbar select[data-list-action=rscope]{width:80px!important;min-width:0!important}
+   #app .roster-caption .roster-fbar select[data-list-action=rpos]{width:calc(6em + 42px)!important;min-width:0!important;flex:none}
+ }
+ @media(min-width:1100px),(min-height:600px) and (max-width:699px){
+   #app .roster-page .ws-panels:has(.rt-slot){align-content:start!important;grid-template-rows:minmax(0,max-content)!important}
+   #app .roster-page .roster-list:has(.rt-slot){min-height:0!important;height:auto!important;max-height:100%!important}
+ }
+ @media(max-height:599px) and (max-width:1099px){
+   #app .roster-page .roster-list:has(.rt-slot){overflow:hidden!important}
+   #app .roster-list:has(.rt-slot) .roster-caption{flex-wrap:nowrap!important;min-height:calc(var(--h-ctl) + var(--space-1))!important}
+   #app .roster-list:has(.rt-slot) .roster-tools{margin-left:auto!important;min-width:0!important}
+   #app .roster-list:has(.rt-slot)>.ws-scroll{min-height:0!important;min-width:0!important;padding:0!important;overflow:auto!important}
+   #app .roster-list:has(.rt-slot) .ws-scroll .tw{margin:0!important;padding:0!important}
+   #app .roster-list .ws-scroll .r2link{
+     box-sizing:border-box;position:sticky!important;left:var(--space-1);display:flex!important;
+     justify-content:center;align-items:center;margin:var(--space-1)!important;width:calc(100% - 2 * var(--space-1))!important;
+   }
+ }
+ @media(max-width:365px){
+   #app .roster-list .roster-caption{--ctl-pad:var(--space-1);gap:2px!important}
+   #app .roster-list .roster-tools .fbar-row{gap:2px!important}
+   #app .roster-list .roster-tools select[data-list-action=rscope]{min-width:0!important;width:78px!important}
+ }
+ @media(max-width:699px){
+   /* Fit fatigue after status and form on a 390px handset without
+      shrinking faces, the text size, or the space for an injury count. */
+   :is(#app,#sheet) table.rt-slot .p-state-fat{min-width:var(--h-bar)}
+   :is(#app,#sheet) table.rt-slot :is(th,td).rtc-no{width:var(--face-sm)!important;min-width:var(--face-sm)!important}
+   :is(#app,#sheet) table.rt-slot .rt-sub{display:none!important}
+   :is(#app,#sheet) table.rt-slot .rtc-pos{min-width:3em!important;width:auto!important}
+   :is(#app,#sheet) table.rt-slot .rt-pos{max-width:none!important}
+   #app .roster-page.ws-page{gap:0!important;padding-top:0!important}
+   :is(#app,#sheet) table.rt-slot .rtc-name .pn{
+     min-width:0!important;max-width:calc(48vw - var(--rt-slot-w))!important;
+   }
+   :is(#app,#sheet) table.rt-slot .rtc-name .rt-player-name{
+     min-width:0!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;
+   }
+   #app .roster-list :is(.roster-caption,.roster-tools,.roster-tools .fbar-row){height:auto!important}
+   #app .roster-page .rcnt-top>span{font-size:var(--fs-ctl)!important}
+ }
+}
+
+/* Military service already lives inside the roster workspace. Its table
+   can pan horizontally, but vertical swipes belong to the workspace. */
+#app .ws-scroll>.mil-roster-scroll{max-height:none;overflow-x:auto}
+
+/* The primary row is for choosing players. Keep capacity and management at
+   the far end. The breakdown expands in normal flow above the scroll area. */
+@layer frame {
+ #app main.content .roster-list>.roster-actions{
+   display:flex!important;align-items:center!important;justify-content:flex-start!important;
+   min-height:var(--h-toolbar)!important;height:auto!important;flex-wrap:wrap!important;
+   gap:var(--space-1)!important;padding:var(--space-1)!important;
+ }
+ #app .roster-actions .rseg-cap{margin:0!important}
+ #app main.content .roster-list .roster-actions .roster-tools{
+   flex:0 0 auto!important;margin:0!important;order:0!important;
+ }
+ #app .roster-actions .roster-limit{
+   display:inline-flex!important;align-items:center!important;justify-content:center;
+   margin:0 0 0 auto!important;gap:var(--space-1)!important;
+   color:var(--muted)!important;font-weight:500!important;font-size:var(--fs-ctl)!important;
+ }
+ #app .roster-actions :is(.roster-limit,.roster-manage>.mmenu-b){
+   min-height:var(--h-ctl)!important;height:var(--h-ctl)!important;white-space:nowrap;
+   padding:0 var(--space-2)!important;border-radius:var(--r)!important;
+   background:var(--sf1)!important;line-height:var(--h-tag)!important;
+ }
+ #app .roster-actions .roster-limit .rc-wide{display:inline-flex;align-items:center;gap:var(--space-3)}
+ #app .roster-actions .roster-limit b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}
+ #app .roster-actions .roster-limit i{margin-inline:2px;color:var(--warn);font-style:normal}
+ #app .roster-actions .roster-limit:is(.bad,.warn) :is(.rc-short,.rc-wide>span:last-child,.rc-wide>span:last-child>b){color:var(--warn)!important}
+ #app .roster-actions .roster-limit.bad :is(.rc-short,.rc-wide>span:last-child,.rc-wide>span:last-child>b){color:var(--bad)!important}
+ #app .roster-actions .roster-limit .rc-short{display:none}
+ #app .roster-actions .roster-limit[aria-expanded=true] .mmenu-ico{transform:rotate(180deg)}
+ #app .roster-actions .roster-manage{flex:none;display:inline-flex;align-items:center}
+ #app .roster-actions .roster-manage>.mmenu-b{width:auto!important;gap:var(--space-1)!important;display:inline-flex;align-items:center}
+ #app .roster-actions :is(.roster-manage>.mmenu-b,.roster-limit):is([aria-expanded=true],:hover){background:var(--fr-open)!important}
+ #app .roster-actions .roster-counts[hidden]{display:none!important}
+ #app .roster-actions .roster-counts:not([hidden]){
+   display:grid!important;flex:1 1 100%!important;grid-template-columns:minmax(0,1fr);
+   min-height:0!important;max-height:min(30dvh,16rem)!important;overflow:auto!important;
+   align-content:start!important;order:10!important;gap:var(--space-2)!important;
+   margin:0!important;padding:var(--space-2)!important;background:var(--panel)!important;
+   font-size:var(--fs-ctl)!important;color:var(--muted);
+ }
+ #app .roster-actions .roster-counts .rcnt-top{
+   display:flex;align-items:center;flex-wrap:wrap!important;gap:var(--space-1) var(--space-3)!important;
+   color:var(--muted);font-size:var(--fs-ctl)!important;
+ }
+ #app .roster-counts .rcnt-top>span{white-space:nowrap}
+ #app .roster-counts .rcnt-top b{color:var(--ink);font-size:var(--fs-body)!important}
+ #app .roster-counts .rcnt-top b.bad{color:var(--bad)}
+ #app .roster-counts .rcnt-parts{display:flex!important;flex-wrap:wrap!important}
+ #app .roster-counts .rcnt-pop{position:static!important;max-width:100%!important;min-width:0!important;max-height:none!important;overflow:visible!important;box-shadow:none}
+ #app .roster-counts .rcnt-i[open]{flex:1 1 100%}
+ #app .roster-counts :is(.rcnt-warn,.rcnt-parts,.rcnt-none){white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+ #app .roster-actions .roster-alt-season{color:var(--muted);font-size:var(--fs-ctl);margin-inline-start:var(--space-1)}
+ #app .roster-actions .roster-basis{display:block;color:var(--muted);text-align:left}
+ #app .roster-list table.rt-slot :is(.rtc-age,.rtc-mor,.rtc-g,.rtc-sal){border-inline-start:1px solid var(--line)!important}
+ @media(min-width:1100px){
+   #app .roster-actions .roster-tools{padding-inline-start:var(--space-1)}
+   #app .roster-list table.rt-slot{--rt-traits:clamp(108px,10vw,170px)}
+ }
+ @media(min-width:701px){
+   #app .roster-actions .roster-manage.open{z-index:65}
+   #app .roster-actions .roster-manage .mmenu-p{
+     position:fixed!important;inset:var(--rm-top,auto) var(--rm-right,var(--page-x)) auto auto!important;
+     max-height:var(--rm-height,55vh)!important;overflow:auto!important;z-index:70;
+   }
+
+ }
+ @media(max-width:1099px){
+   #app .roster-actions .roster-limit .rc-wide,#app .roster-actions .roster-alt-season{display:none!important}
+   #app .roster-actions .roster-limit .rc-short{display:inline}
+   #app .roster-actions .roster-manage>.mmenu-b>span{display:none}
+   #app .roster-actions .roster-manage>.mmenu-b{padding:0!important;width:var(--h-ctl)!important}
+   #app .roster-actions .roster-limit{padding-inline:var(--space-1)!important;gap:0!important}
+   #app .roster-actions .roster-limit svg{width:var(--fs-ctl);height:var(--fs-ctl)}
+   #app main.content .roster-actions .roster-fbar select[data-list-action=rscope]{
+     width:68px!important;min-width:0!important;padding-inline:var(--space-1) 0!important;
+   }
+   #app .roster-actions .roster-counts .rcnt-i>summary{min-height:var(--h-touch)!important}
+ }
+ @media(max-width:389px){
+   #app main.content .roster-list>.roster-actions{--ctl-pad:var(--space-1);gap:2px!important}
+   #app main.content .roster-actions .roster-fbar select[data-list-action=rscope]{width:52px!important}
+   #app main.content .roster-actions button.roster-limit .mmenu-ico{display:none!important}
+   #app .roster-actions .rseg-cap button{padding-inline:var(--space-1)!important}
+ }
+}
+@layer frame {
+ @media(max-width:699px){
+   #app main.content .roster-list>.roster-actions>.sec:has(.hi-i){
+     width:var(--h-tag)!important;min-width:var(--h-tag)!important;flex:0 0 var(--h-tag)!important;
+     height:var(--h-ctl)!important;align-items:center!important;justify-content:center!important;
+     padding:0!important;margin:0!important;gap:0!important;
+   }
+   /* The former 44px square sat over the pitcher and scope buttons. Keep
+      the extra vertical hit area bounded by the edges of this column. */
+   #app main.content .roster-list>.roster-actions>.sec .hi-i{margin-inline:0!important}
+   #app main.content .roster-list>.roster-actions>.sec .hi-i::before{content:none!important}
+   #app main.content .roster-list>.roster-actions>.sec .hi-i::after{
+     width:100%!important;height:var(--h-ctl)!important;
+   }
+   #app main.content .roster-actions .roster-fbar .fbar-b{
+     width:auto!important;min-width:0!important;padding-inline:var(--space-2)!important;
+   }
+   #app main.content .roster-actions button.roster-limit{
+     padding-inline:var(--space-1)!important;
+   }
+ }
+ @media(max-width:389px){
+   #app main.content .roster-list .roster-actions .rseg-cap>button,
+   #app main.content .roster-list .roster-actions .fbar-b{padding-inline:var(--space-1)!important}
+ }
+}
+
+/* Comparison is optional. Preserve identity, columns and scroll ownership. */
+#app .roster-list>.rpair{
+  display:flex;align-items:center;flex:none;flex-wrap:nowrap;gap:var(--space-1);
+  margin:0;padding:var(--space-1);background:var(--fr-open);font-size:var(--fs-ctl);
+}
+#app .rpair-names{display:flex;align-items:center;gap:var(--space-1);flex:1;min-width:0}
+#app .rpair .rpair-item{display:inline-flex;align-items:center;min-width:0;gap:var(--space-1);color:var(--ink);background:var(--sf2)}
+#app .rpair-item>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .rpair>.btn{flex:none;white-space:nowrap}
+#app table.rt-slot tr.rpair-on>td{background:var(--info-bg)!important}
+#app table.rt-slot tr.rpair-on>.rtc-name{box-shadow:inset 3px 0 var(--info)}
+#app table.rt-slot tr.rpair-on .rt-player-name{color:var(--info)!important;font-weight:700}
+
+/* Two-line identity for the default phone list. Use the same semantic cells,
+   pinned columns, rating renderer, statuses and scrolling wrapper as on PC. */
+#app table.rt-slot.rt-phone{--rt-name:96px;--rt-row:var(--h-touch)}
+#app .rt-phone .rt-sorts{display:flex;justify-content:space-between;align-items:center;gap:var(--space-1)}
+#app .rt-phone th[aria-sort]::after{
+ content:"";display:inline-block;vertical-align:middle;margin-left:1px;
+ border-inline:3px solid transparent;border-top:5px solid currentColor;
+}
+#app .rt-phone th[aria-sort=ascending]::after{transform:rotate(180deg)}
+#app .rt-phone .rt-key{
+ appearance:none;background:none;border:0;border-radius:var(--r-sm);margin:0;padding:0;
+ min-height:var(--h-ctl);min-width:var(--h-ctl);font:inherit;color:inherit;white-space:nowrap;cursor:pointer;
+}
+#app .rt-phone .rt-key:is(:hover,:focus-visible,.on){color:var(--ink);background:var(--fr-open)}
+#app .rt-phone .rt-jersey,#app .rt-phone .rt-info{
+ display:block;line-height:var(--h-tag);font-weight:400;font-size:var(--fs-ctl);color:var(--muted);
+ font-variant-numeric:tabular-nums;
+}
+#app .rt-phone .rt-bio{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+#app .rt-phone .rt-player-name{font-weight:600}
+#app .rt-phone .rt-info{display:flex;gap:0 var(--space-1);flex-wrap:wrap}
+#app .rt-phone .rt-info .rt-pos{display:block}
+#app .rt-phone .rt-info>span{white-space:nowrap}
+#app table.rt-slot.rt-phone .rtc-st .stk{max-width:calc(2 * var(--h-tag) + 2px);flex-wrap:wrap}
+#app table.rt-slot.rt-phone .rtc-st .stc[data-status=inj]{
+ max-width:100%;white-space:normal;word-break:keep-all;line-height:1.3;padding:0 2px;height:auto;min-height:var(--h-tag);
+}
+@layer frame{
+ #app table.rt-slot.rt-phone .rtc-name .pn{width:var(--rt-name)!important;max-width:var(--rt-name)!important;overflow:visible!important}
+ #app table.rt-phone .rtc-name .rt-bio{flex:1;min-width:0}
+ #app main.content .roster-list table.rt-slot.rt-phone :is(th,td):is(.rtc-st,.rtc-name,.rtc-cur,.rtc-cond){padding-inline:2px!important}
+ #app table.rt-phone th{height:var(--h-bar)!important}
+ #app table.rt-phone :is(th,td).rtc-name{min-width:var(--rt-name)!important}
+ #app table.rt-phone tr.click :is(.rc,.p-state b){font-size:var(--fs-body)!important}
+ #app table.rt-phone tr.click .pst,#app table.rt-phone tr.click .pst-fill{font-size:var(--fs-ctl)!important}
+}
