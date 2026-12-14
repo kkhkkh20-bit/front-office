@@ -44,9 +44,14 @@ const path=require('node:path');
   await click(old);assert.equal(await p.evaluate(()=>UI.fdPk),4);await show('order-old');
   await click(modern);await click('[data-a=fdStr][data-v="0"]');
   await click('.tpg [data-a=start].btn');await p.fill('#gp-name','점검단장');
-  await click('[data-a=gpStart]');await p.waitForSelector('[data-a=fdBegin]',{timeout:180000});
-  await click('[data-a=fdBegin]');await show('draft');assert.equal(await p.locator('.draft-strip li').count(),10);
+  await click('[data-a=gpStart]');await p.waitForFunction(()=>!UI.title&&G.fdWait,null,{timeout:120000});
+  await p.evaluate(()=>A.mailJump(G.mail.find(m=>m.acts?.some(a=>a.a==='fdBegin')).id));
+  await shot('welcome');
+  await p.getByText('창단 드래프트 시작',{exact:true}).click();await p.waitForSelector('[data-a=fdOpen]');await show('draft');assert.equal(await p.locator('.draft-strip li').count(),10);
   await click('[data-a=fdOpen]');await p.waitForFunction(()=>G.fd.open!==false);
-  await show('round');assert.deepEqual(errors,[]);console.log('PASS');
+  await show('round');
+  assert.equal(await p.locator('.draft-strip .ours').count(),1);
+  await p.evaluate(()=>A.startView('1'));assert.equal(await p.locator('.draft-strip').count(),0);
+  await p.evaluate(()=>A.startView('0'));assert.equal(await p.locator('.draft-strip li').count(),10);assert.deepEqual(errors,[]);console.log('PASS');
  }finally{await b.close();await server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
