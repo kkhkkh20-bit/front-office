@@ -877,3 +877,9 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - A local daily run from 2026 to 2034 sampled 41 rosters and 529 transfers. No player changed face or shared the exact slot and variation on an active roster. Same-club source reuse occurred in 405 of 29,863 observations. Separate tests covered 15 school cohorts, 20 years of offices and 32 international seasons.
 - Filtered rules passed for 얼굴, 장기 얼굴 12-14, 유니폼 12-14, 프런트, 스카우트, 코치, 보직, 로고, 고교 감독, 고교4단계, 야구부 창단, 지도자 세계, 해외 구단, 해외 복귀, 외국인 교체, 외국인시장 11-24, 대체 외국인, 역수출, 11-09b, 12-11, 12-12 editor-lock, 프런트컵, 컵·래더 덱 and 검수 #985 해시충돌.
 - Two issues reproduced on 319c86af6. The stale default world hash still fails. Direct comparison against that engine passed for the entire starting state and RNG. The local cup test passed player flows but could not find the admin cup tab after the shell moved the buttons. Admin steps after that remain unverified. No deployment.
+
+## 2026-12-14 · codex-portrait-uniforms-1214 · 6743fd2d3 + 2a4f5572b
+
+- A 20-season domestic run found a manager and a returning coach sharing a photo in season 12. Reserve the appearance of staff between jobs. In separate 20-season staff rotation tests, 1,033 rehires at 10 clubs and 2,049 at 20 clubs had zero identity changes or duplicate combinations.
+- Integrated ratings and winning school coaches through `1197e6d48`. A market ID now carries the school identity. Verified the same slot at school, on the hiring list and after an AI signing. The club kit changes at signing.
+- Passed both builds, static, the exact upstream world and RNG comparison, 16 photo units, the 352-case fixture, split career and uniform checks, and filters 얼굴, 유니폼 12-14, 장기 얼굴 12-14, 11-09b, 12-11 and 살아있는 야구계 12-14. The owner requested production. The current deploy workflow runs on main pushes and checks the live release commit. The older manual Wrangler guidance predates that workflow.
