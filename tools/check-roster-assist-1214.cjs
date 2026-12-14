@@ -79,13 +79,38 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
         const codec=await exlLoad(),zip=fflate.unzipSync(Uint8Array.from(bytes)),plain=zip['로스터-양식.xlsx'];
         const b=codec.read(plain),h=b.구단[0],row=b.구단.find((r,i)=>i&&String(r[h.indexOf('id')])==='0');
         row[h.indexOf('우승 연도')]='2026';
-        return {blank:Array.from(plain),marked:Array.from(codec.write(b)),winner:row[h.indexOf('구단명')]};
+        const marked=Array.from(codec.write(b)), files={}, head=b.선수[0];
+        head.push('사진','프로의식','평균 구속','직구 비율','구종 1','구종 1 비율');
+        for(const [name,color,file] of [['온새결','#7b3294','pitcher.png'],['하별솔','#018571','batter.png']]){
+          const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+          canvas.width=canvas.height=200;ctx.fillStyle=color;ctx.fillRect(0,0,200,200);
+          files['photos/'+file]=new Uint8Array(await (await new Promise(r=>canvas.toBlob(r))).arrayBuffer());
+          const person=b.선수.find(r=>r[head.indexOf('이름')]===name);
+          person[head.indexOf('사진')]=file;
+          if(name==='온새결')for(const [key,value] of Object.entries({'연봉':180,'프로의식':18,'평균 구속':147,'직구 비율':65,'구종 1':'투심','구종 1 비율':35}))person[head.indexOf(key)]=value;
+        }
+        files['로스터.xlsx']=codec.write(b);
+        return {blank:Array.from(plain),marked,pictures:Array.from(fflate.zipSync(files)),winner:row[h.indexOf('구단명')]};
       },Array.from(template.buffer));
-      for(const [key,winner] of [['blank',''],['marked',sample.winner]]){
+      // Compare images by player. A head count would also pass if the two
+      // pictures had been swapped when opening the game as an editable copy.
+      const profile=()=>page.evaluate(()=>hubWithPreview(UI.rs.preview,()=>{
+        const [p,q]=['온새결','하별솔'].map(n=>rsListed().find(o=>o.name===n&&o.team===0));
+        return {images:[p,q].map(o=>exlImageSrc('p:'+o.id)),salary:p.sal,pro:edrPersOf(p).pro,
+          speed:veloOf(p),arsenal:p.ars.map(o=>[o.k,o.u]),games:p.hist.filter(o=>o.src==='import'&&o.lvl==='1군').reduce((n,o)=>n+o.g,0)};
+      }));
+      for(const [key,winner] of [['blank',''],['marked',sample.winner],['pictures',sample.winner]]){
         const old=await page.evaluate(()=>UI.rs.sel);
-        await q('[data-rs-file]').setInputFiles({name:key+'.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(sample[key])});
+        const zip=key==='pictures';
+        await q('[data-rs-file]').setInputFiles({name:key+(zip?'.zip':'.xlsx'),mimeType:zip?'application/zip':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(sample[key])});
         await page.waitForFunction(id=>UI.rs?.preview&&UI.rs.sel!==id,old,{timeout:90000});
         assert.deepEqual(await page.evaluate(()=>[UI.rs.preview.errors,UI.rs.preview.champ]),[[],winner]);
+        const original=zip?await profile():null;
+        if(zip){
+          const {images,...bio}=original;
+          assert.ok(images.length===2&&images.every(Boolean)&&images[0]!==images[1]);
+          assert.deepEqual(bio,{salary:180,pro:18,speed:147,arsenal:[['투심',35]],games:96});
+        }
         await q('[data-rse-assist]').click();
         await wait(()=>UI.rse?.tool?.ai);
         const copy=await page.evaluate(()=>{
@@ -94,13 +119,16 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
         });
         assert.deepEqual(copy.slice(0,4),[winner,'records',false,null]);
         await option('missing','careerAll');
-        await file('통산.csv','이름,구단,생년월일,구분,리그,경기,이닝\n온새결,'+copy[4]+','+copy[5]+',통산,1군,110,569.1');
+        const header='이름,구단,생년월일,구분,리그,경기,이닝', data='온새결,'+copy[4]+','+copy[5]+',통산,1군,110,569.1';
+        await file('통산.csv',zip?header+',구종 1,프로의식,연봉\n'+data+',포크,5,900':header+'\n'+data);
         assert.deepEqual(await plan(),[[],0,1,1,0]);
         await click('rsePlanApply');await wait(()=>!UI.rse.tool);
         await click('rseSavePreview');await wait(()=>UI.sstep==='roster'&&UI.rs?.preview||UI.rse?.bad);
         assert.deepEqual(await page.evaluate(()=>[UI.rs.preview.errors,UI.rs.preview.champ,!!UI.rs.preview.set.season.rank]),[[],winner,false]);
+        if(zip)assert.deepEqual(await profile(),{...original,games:110});
       }
       console.log('PASS uploaded workbook → career-only copy keeps both a blank result and a title supplied solely by year');
+      console.log('PASS ZIP → career-only copy preserves both photo assignments, pitches, salary and personality');
     }
     await click('rsQuick','ai'); await wait(()=>UI.rse?.tool?.ai);
     const before=await page.evaluate(()=>{
