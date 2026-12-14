@@ -311,25 +311,52 @@ function amPhotoMatte(r,g,b,x,y,cap,bg){
 }
 /* Trace only source cloth connected to the reviewed cap-front patch. This keeps
    neutral cap panels together without growing into skin or disconnected hair. */
-function amPhotoCapMatte(data,cs,anchor){
+function amPhotoCapMatte(data,cs,anchor,bright=false){
   const cap=anchor.slice(0,4),scale=384/cs,mask=new Float32Array(cs*cs),seen=new Uint8Array(cs*cs),queue=new Int32Array(cs*cs);
   const x0=Math.max(0,Math.floor((cap[0]-cap[2]*.2)/scale)),x1=Math.min(cs,Math.ceil((cap[0]+cap[2]*1.2)/scale)),y1=Math.min(cs,Math.ceil((cap[1]+cap[3])/scale));
   /* A slight horizontal allowance handles antialiased cloth edges. Background
      rejection remains tied to the original photograph, not a generic hat shape. */
   const broad=[x0*scale,0,(x1-x0)*scale,y1*scale];
   for(let y=0;y<y1;y++){const l=y*cs*4,r=(y*cs+cs-1)*4;
-    for(let x=x0;x<x1;x++){const i=(y*cs+x)*4;if(y*scale>=cap[1]+cap[3]*.6&&!(data[i+2]>1.5*data[i]+4&&data[i+2]>1.22*data[i+1]+3))continue;const f=x/Math.max(1,cs-1),bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f];mask[y*cs+x]=amPhotoMatte(data[i],data[i+1],data[i+2],x*scale,y*scale,broad,bg);}
+    const lower=y*scale>=cap[1]+cap[3]*.6;
+    for(let x=x0;x<x1;x++){
+      const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2];
+      // Lit navy stitches on the lower bill lose saturation. A bright dye
+      // exposes the untouched dark dots. Keep the cap box, hair check and
+      // connection to the crown even when the blue channel is distinctive.
+      const stitch=bright&&lower?clamp((B-Math.max(R,G)-11)/9,0,1):0;
+      if(lower&&!stitch&&!(B>1.5*R+4&&B>1.22*G+3))continue;
+      const f=x/Math.max(1,cs-1),bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f];
+      const alpha=amPhotoMatte(R,G,B,x*scale,y*scale,broad,bg);
+      mask[y*cs+x]=alpha?Math.max(alpha,stitch):0;
+    }
   }
   let head=0,tail=0;const [ax,ay,aw]=anchor.slice(4);
   for(let y=Math.max(0,Math.floor(ay/scale));y<Math.min(y1,Math.ceil((ay+aw)/scale));y++)for(let x=Math.max(x0,Math.floor(ax/scale));x<Math.min(x1,Math.ceil((ax+aw)/scale));x++){const n=y*cs+x;if(mask[n]>0&&!seen[n]){seen[n]=1;queue[tail++]=n;}}
   while(head<tail){const n=queue[head++],x=n%cs,y=Math.floor(n/cs);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<x0||xx>=x1||yy<0||yy>=y1)continue;const k=yy*cs+xx;if(!seen[k]&&mask[k]>0){seen[k]=1;queue[tail++]=k;}}}
   for(let i=0;i<mask.length;i++){const x=(i%cs)*scale,y=Math.floor(i/cs)*scale;if(!seen[i]||x<cap[0]||x>=cap[0]+cap[2]||y<cap[1]||y>=cap[1]+cap[3])mask[i]=0;}return mask;
 }
+function capMidtone(data,mask){
+  const levels=[];
+  for(let k=0;k<mask.length;k++)if(mask[k]>.9){
+    const i=k*4;
+    levels.push(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2]);
+  }
+  levels.sort((a,b)=>a-b);
+  return levels.length?Math.max(12,levels[levels.length>>1]):40;
+}
 function amPhotoPaint(data,cs,rgb,anchor,mark,mw,mh){
-  const den=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2],cap=anchor.slice(0,4),scale=384/cs,capMask=amPhotoCapMatte(data,cs,anchor);
+  const den=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2],cap=anchor.slice(0,4),scale=384/cs;
+  // This source is a navy cap. Keeping its absolute luminance makes a
+  // yellow cap nearly black. Re-expose only the connected cap pixels.
+  const dye=kitGold(rgb),capMask=amPhotoCapMatte(data,cs,anchor,!!dye);
+  const gold=dye&&capGoldRamp(dye,capMidtone(data,capMask));
   for(let y=0;y<cs;y++){const l=y*cs*4,r=(y*cs+cs-1)*4;
     for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2],f=x/Math.max(1,cs-1),bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f],a=y*scale<245?capMask[y*cs+x]:amPhotoMatte(R,G,B,x*scale,y*scale,cap,bg);
-      if(!a)continue;const Y=.2126*R+.7152*G+.0722*B;let t=1;for(let k=0;k<3;k++){const v=Y*rgb[k]/den;if(v>255)t=Math.min(t,(255-Y)/(v-Y));}for(let k=0;k<3;k++){const v=Y+(Y*rgb[k]/den-Y)*t;data[i+k]=Math.round(clamp(data[i+k]*(1-a)+v*a,0,255));}
+      if(!a)continue;
+      const Y=.2126*R+.7152*G+.0722*B;
+      if(gold&&y*scale<245){capDyeGold(data,i,Y,a,gold);continue;}
+      let t=1;for(let k=0;k<3;k++){const v=Y*rgb[k]/den;if(v>255)t=Math.min(t,(255-Y)/(v-Y));}for(let k=0;k<3;k++){const v=Y+(Y*rgb[k]/den-Y)*t;data[i+k]=Math.round(clamp(data[i+k]*(1-a)+v*a,0,255));}
     }
   }
   return amPhotoCrest(data,cs,anchor,mark,mw,mh);
@@ -383,8 +410,34 @@ function foreignPhotoCapMask(data,cs,anchor,id){
 }
 /* Keep warm antialiased ear edges outside new cap recolors; preserve source white jerseys. */
 function foreignPhotoPaint(data,cs,rgb,anchor,mark,mw,mh,id,maskOverride){
-  const mask=maskOverride||foreignPhotoCapMask(data,cs,anchor,id),levels=[];for(let k=0;k<mask.length;k++)if(mask[k]>.9){const i=k*4;levels.push(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2]);}levels.sort((a,b)=>a-b);const base=levels.length?Math.max(12,levels[Math.floor(levels.length/2)]):40,scale=384/cs;
-  for(let y=0;y<cs;y++){const l=y*cs*4,r=(y*cs+cs-1)*4;let clothLeft=cs,clothRight=-1;if(y*scale>=245)for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2];if(Math.min(R,G,B)>140&&Math.max(R,G,B)-Math.min(R,G,B)<36){clothLeft=Math.min(clothLeft,x);clothRight=Math.max(clothRight,x);}}for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2],f=x/Math.max(1,cs-1),bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f],a=y*scale<245?(id>=180&&R>=G&&R>B?0:mask[y*cs+x]):id>=180?0:x>=clothLeft&&x<=clothRight?amPhotoMatte(R,G,B,x*scale,y*scale,anchor,bg):0;if(!a)continue;const Y=.2126*R+.7152*G+.0722*B,shade=1+.6*Math.tanh(Math.log(Math.max(1,Y)/base));for(let k=0;k<3;k++)data[i+k]=Math.round(clamp(data[i+k]*(1-a)+rgb[k]*shade*a,0,255));}}
+  const mask=maskOverride||foreignPhotoCapMask(data,cs,anchor,id);
+  const base=capMidtone(data,mask),scale=384/cs,gold=capGoldRamp(kitGold(rgb),base);
+  for(let y=0;y<cs;y++){
+    const l=y*cs*4,r=(y*cs+cs-1)*4,cap=y*scale<245;
+    let clothLeft=cs,clothRight=-1;
+    if(!cap)for(let x=0;x<cs;x++){
+      const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2];
+      if(Math.min(R,G,B)>140&&Math.max(R,G,B)-Math.min(R,G,B)<36){
+        clothLeft=Math.min(clothLeft,x);clothRight=Math.max(clothRight,x);
+      }
+    }
+    for(let x=0;x<cs;x++){
+      const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2];
+      let a;
+      if(cap)a=id>=180&&R>=G&&R>B?0:mask[y*cs+x];
+      else{
+        if(id>=180||x<clothLeft||x>clothRight)continue;
+        const f=x/Math.max(1,cs-1);
+        const bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f];
+        a=amPhotoMatte(R,G,B,x*scale,y*scale,anchor,bg);
+      }
+      if(!a)continue;
+      const Y=.2126*R+.7152*G+.0722*B;
+      if(gold&&cap){capDyeGold(data,i,Y,a,gold);continue;}
+      const shade=1+.6*Math.tanh(Math.log(Math.max(1,Y)/base));
+      for(let k=0;k<3;k++)data[i+k]=Math.round(clamp(data[i+k]*(1-a)+rgb[k]*shade*a,0,255));
+    }
+  }
   return amPhotoCrest(data,cs,anchor,mark,mw,mh);
 }
 function amPhotoMark(key){const k=amPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(cm)return cm;const b=k&&domesticBadgeData(k.tid);return b?faceImg('amPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
@@ -409,7 +462,9 @@ function expPortraitCanvas(im,cs,cell,photo){
   expPortraitHeal(data,cs,cap);
   if(chest)expPortraitHeal(data,cs,chest);
   const primary=photoRGB(photo.expansion.pal[0]), trim=photoRGB(photo.expansion.pal[1]);
-  const jacket=photo.coach&&photo.uniform?photoRGB(kitJacket(photo.uniform)):primary;
+  // The staff sheet has a brighter green crown than the player sheets.
+  const fabric=kitGold(primary),capDye=capGoldRamp(fabric,photo.coach?63:51);
+  const jacket=photo.coach&&photo.uniform?photoRGB(kitJacket(kitClothView(photo.uniform))):fabric||primary;
   const source=new Uint8ClampedArray(data);
   // Test the original fabric before the green sleeves are recoloured.
   // Otherwise a light sleeve could be mistaken for the white shirt front.
@@ -443,6 +498,7 @@ function expPortraitCanvas(im,cs,cell,photo){
     const alpha=Math.max(green,gold);
     if(!alpha)continue;
     const lum=.2126*r+.7152*g+.0722*b, shade=lum/(gold>green?150:47);
+    if(capBand&&capDye){capDyeGold(data,i,lum,alpha,capDye);continue;}
     const rgb=gold>green?trim:capBand?primary:jacket;
     for(let k=0;k<3;k++){
       const target=rgb[k]*Math.min(1,shade)+(255-rgb[k])*clamp((shade-1)*.34,0,.65);
@@ -707,19 +763,65 @@ function face6At(tid,i){ return faceCut(portraitProAddress(tid,i)); }
    photographed cap color (FOREIGN_CAP_PHOTO), cut below the brim (last row at least 45% as wide as the widest cap row).
  Shading is kept (luminance transfer, as foreignPhotoPaint); the club's own crest stays. UI-only memory caches; nothing is saved, no RNG. */
 const CAP_REF_T=7;
+// Translate saturated yellow swatches to a warm cloth midtone. The team
+// palette, UI, uploaded art and embroidery still use the original swatch.
+// Fade out on either side of yellow so that orange, cream and lime stay put.
+function kitGold(rgb){
+  const [r,g,b]=rgb,span=r-b;
+  if(r<=150||span<=98||g<=b||b>=122)return null;
+  const u=(g-b)/span;
+  const fade=t=>Math.max(0,Math.min(1,t));
+  const w=fade((r-150)/62)*fade((span-98)/52)*fade((122-b)/44)*
+    fade((u-.55)/.10)*fade((1.12-u)/.12);
+  if(!w)return null;
+  const red=245+.42*(r-240),blue=18+.27*b;
+  const green=blue+(red-blue)*(.65+.115*(u-.65));
+  return [red,green,blue].map((v,k)=>Math.round(rgb[k]+(v-rgb[k])*w));
+}
+// Make one exposure curve per cap. Multiplying a bright yellow by source
+// luminance clips red first and turns the lit panels lemon yellow. Roll
+// highlights towards light amber and deepen the shaded side of the brim.
+function capGoldRamp(gold,base){
+  if(!gold)return null;
+  const ramp=new Uint8ClampedArray(256*3);
+  // Light custom yellow swatches can already be paler than the standard
+  // highlight. Preserve the direction of the gradient on every channel.
+  const green=Math.max(208,gold[1]+.32*(255-gold[1]));
+  const blue=Math.max(86,gold[2]+.2*(255-gold[2]));
+  for(let i=0;i<256;i++){
+    const x=i/Math.max(12,base);
+    if(x<1){
+      const shade=x*(1+.23*(1-x));
+      ramp[i*3]=gold[0]*shade;
+      ramp[i*3+1]=gold[1]*shade*(.87+.13*shade);
+      ramp[i*3+2]=gold[2]*shade*(.78+.22*shade);
+    }else{
+      const light=1-Math.exp(-1.5*(x-1));
+      ramp[i*3]=gold[0]+(255-gold[0])*light;
+      ramp[i*3+1]=gold[1]+(green-gold[1])*light;
+      ramp[i*3+2]=gold[2]+(blue-gold[2])*light;
+    }
+  }
+  return ramp;
+}
+function capDyeGold(data,i,light,alpha,ramp){
+  const offset=Math.round(light)*3;
+  for(let k=0;k<3;k++)data[i+k]+=alpha*(ramp[offset+k]-data[i+k]);
+}
 function faceCapHex(tid){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null, c=t&&t.logo&&t.logo.c1; return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null; }
 const capRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function capSrcRgb(t){ const T=typeof FACE21!=='undefined'&&FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, k=T[String(t)]||(typeof FACE23!=='undefined'&&FACE23.teams[String(t)]); return k&&FOREIGN_CAP_PHOTO[k]||null; }
 function capTag(a,b,L,kit){ if(a.s!=='p'||!(a.r||a.l)||!L.length)return; if(typeof portrait27Entry==='function'&&portrait27Entry(a))return; /* v27 portraits repaint from the club color already */
   const rgb=a.r?capRgb(a.r):null, src=capSrcRgb(a.t);
   const logo=a.l?clubLogoMark(+String(a.l).split('~')[0]):kit?.custom?kitMark(kit):null;
+  const eyes=rgb&&portraitAgeGuide(a);
   let R=null;
   if(a.c<160&&+a.t!==CAP_REF_T){ try{ R=faceSheets({s:'p',t:CAP_REF_T,c:a.c,...(a.v?{v:a.v}:{})},b); }catch(e){ R=null; } }
   /* mark gates the crop: the reference sheet must be there, and the uploaded logo decoded (a logo that fails to decode is skipped) */
   const gate=ref=>({get ok(){ return (!ref||ref.ok)&&(!logo||logo.ok||logo.bad); }, get bad(){ return !!(ref&&ref.bad); }});
   for(const x of L){ if(x.photo)continue; const ref=a.c<160?(+a.t===CAP_REF_T?{im:x.im,cs:x.cs,cell:x.cell}:(R||[]).find(y=>y.cs===x.cs&&y.cell===x.cell&&y.im&&!y.im.bad)):null;
-    if(ref){ x.photo={recap:1,rgb,logo,ref:ref.im,rcs:ref.cs,rcell:ref.cell,mark:gate(ref.im===x.im?null:ref.im)}; continue; }
-    if(src)x.photo={recap:1,rgb,logo,src,mark:gate(null)}; } }
+    if(ref){ x.photo={recap:1,rgb,logo,eyes,ref:ref.im,rcs:ref.cs,rcell:ref.cell,mark:gate(ref.im===x.im?null:ref.im)}; continue; }
+    if(src)x.photo={recap:1,rgb,logo,eyes,src,mark:gate(null)}; } }
 const capCellXY=(im,cs,i)=>{ const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0; return [(i%10)*(P||cs)+O,Math.floor(i/10)*(P||cs)+O]; }
 function capCell(im,cs,i){ const c=document.createElement('canvas'); c.width=c.height=cs; const g=c.getContext('2d'); const [x,y]=capCellXY(im,cs,i); g.drawImage(im,x,y,cs,cs,0,0,cs,cs); return {c,g,d:g.getImageData(0,0,cs,cs)}; }
 /* reference mask: blue cap pixels of the reference club, logo hole filled per row, top 50% of the cell */
@@ -728,15 +830,26 @@ function capRefMask(D,n){ const m=new Float32Array(n*n), H=Math.floor(n*.5); for
  cafe 12-13: a navy cap's chroma is close to a grey backdrop, so the fill ran into the background on some v18 photos (busan B sheet) and the
  per-row fill then covered the whole face. A fill that reaches the cell's side edges is retried with the row's backdrop rejected; if it still
  reaches them, or covers an implausible share of the cell, the cell is left as photographed (null). */
-function capSelfMask(D,n,C){ return capSelfFill(D,n,C,0)||capSelfFill(D,n,C,1); }
-function capSelfFill(D,n,C,bgCut){ const H=Math.floor(n*.55), lum=(r,g,b)=>.2126*r+.7152*g+.0722*b, Lc=lum(C[0],C[1],C[2]), cs0=Math.max(1,C[0]+C[1]+C[2]), cc=C.map(v=>v/cs0), sat=(Math.max(...C)-Math.min(...C))/Math.max(1,Math.max(...C));
+function capSelfMask(D,n,C,hue=0){ return capSelfFill(D,n,C,0,hue)||capSelfFill(D,n,C,1,hue); }
+// Red and blue cloth can be much more saturated in a fold or at the bill
+// than at the centre. Only admit the same hue to the existing flood fill.
+function capSourceHue(r,g,b){
+  if(b>r+24&&b>g+20)return 2;
+  if(r>g+29&&r>b+23&&(b>=g+1||g<24&&b>g-8))return 1;
+  return 0;
+}
+function capSelfFill(D,n,C,bgCut,hue){ const H=Math.floor(n*.55), lum=(r,g,b)=>.2126*r+.7152*g+.0722*b, Lc=lum(C[0],C[1],C[2]), cs0=Math.max(1,C[0]+C[1]+C[2]), cc=C.map(v=>v/cs0), sat=(Math.max(...C)-Math.min(...C))/Math.max(1,Math.max(...C));
+  // The side strips are background probes. Extra matches in that region
+  // would reject a correctly detected cap on an off-centre portrait.
+  const e=Math.max(1,Math.round(n*.03));
   const ok=new Uint8Array(n*n); for(let y=0;y<H;y++){ const l=y*n*4, rr=(y*n+n-1)*4; for(let x=0;x<n;x++){ const i=(y*n+x)*4, r=D[i],g=D[i+1],b=D[i+2], L=lum(r,g,b), s=Math.max(1,r+g+b), cd=Math.abs(r/s-cc[0])+Math.abs(g/s-cc[1])+Math.abs(b/s-cc[2]);
     let k=L>=Lc*.3-6&&L<=Lc*2.1+40; if(k)k=sat>.35?cd<.22:cd<.10+.25*(1-sat)&&L<=Lc*1.7+28;
+    if(!k&&hue&&x>=e&&x<n-e&&L<=Lc*2.1+58&&capSourceHue(r,g,b)===hue)k=true;
     if(k&&bgCut){ const f=x/Math.max(1,n-1); let dl=0; for(let c=0;c<3;c++)dl=Math.max(dl,Math.abs(D[i+c]-(D[l+c]+(D[rr+c]-D[l+c])*f))); k=dl>=22; }
     ok[y*n+x]=k?1:0; } }
   const seen=new Uint8Array(n*n), q=[]; for(let y=Math.floor(n*.12);y<Math.floor(n*.32);y++)for(let x=Math.floor(n*.3);x<Math.floor(n*.7);x++){ const j=y*n+x; if(ok[j]){ seen[j]=1; q.push(j); } }
   for(let h=0;h<q.length;h++){ const j=q[h], y=(j/n)|0, x=j-y*n; for(const [dy,dx] of [[1,0],[-1,0],[0,1],[0,-1]]){ const a=y+dy, b=x+dx; if(a<0||a>=H||b<0||b>=n)continue; const t=a*n+b; if(!seen[t]&&ok[t]){ seen[t]=1; q.push(t); } } }
-  const e=Math.max(1,Math.round(n*.03)); let side=0; for(let y=0;y<H;y++)for(let x=0;x<e;x++)side+=seen[y*n+x]+seen[y*n+n-1-x]; if(side>n*.04)return null; /* ran into the backdrop */
+  let side=0; for(let y=0;y<H;y++)for(let x=0;x<e;x++)side+=seen[y*n+x]+seen[y*n+n-1-x]; if(side>n*.04)return null; /* ran into the backdrop */
   const cnt=new Array(H).fill(0); for(let y=0;y<H;y++)for(let x=0;x<n;x++)cnt[y]+=seen[y*n+x]; const mx=Math.max(1,...cnt); let cut=0; for(let y=0;y<H;y++)if(cnt[y]>=.45*mx)cut=y+1;
   const m=new Float32Array(n*n); let area=0; for(let y=0;y<cut;y++){ let lo=-1,hi=-1; for(let x=0;x<n;x++)if(seen[y*n+x]){ if(lo<0)lo=x; hi=x; } if(hi-lo>2)for(let x=lo;x<=hi;x++){ m[y*n+x]=1; area++; } }
   if(!area||area>n*n*.3||mx>n*.85)return null;
@@ -746,8 +859,13 @@ function capSelfFill(D,n,C,bgCut){ const H=Math.floor(n*.55), lum=(r,g,b)=>.2126
 function capPaint(D,n,m,rgb,ct){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2], Ls=[], ch=[[],[],[]];
   for(let j=0;j<n*n;j++)if(m[j]>.9){ const i=j*4; Ls.push(lum(i)); ch[0].push(D[i]); ch[1].push(D[i+1]); ch[2].push(D[i+2]); } if(!Ls.length)return; const med=a=>a.sort((x,y)=>x-y)[a.length>>1]; /* medians: the crest inside the filled mask must not pull the cap color */
   const base=Math.max(12,med(Ls)), sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms), tone=(r,g,b)=>r>g*1.045+4&&r>b*1.06+4, skin=!tone(sr[0],sr[1],sr[2]); /* a non-red cap never repaints skin-toned pixels (cafe 12-13; amPhotoSkin test, inline for the rule-test slice) */
+  const gold=capGoldRamp(kitGold(rgb),base),hue=gold&&capSourceHue(...sr);
   for(let j=0;j<n*n;j++){ if(!(m[j]>0))continue; const i=j*4; if(skin&&tone(D[i],D[i+1],D[i+2]))continue; const L=lum(i), s=Math.max(1,D[i]+D[i+1]+D[i+2]), d=Math.abs(D[i]/s-mc[0])+Math.abs(D[i+1]/s-mc[1])+Math.abs(D[i+2]/s-mc[2]);
-    const w=m[j]*Math.min(1,Math.max(0,(ct-d)/.1))*Math.min(1,Math.max(0,(base*2.2+50-L)/30)); if(!(w>0))continue; const sh=L/base, hl=Math.min(.42,Math.max(0,(sh-1)*.36));
+    const band=hue&&capSourceHue(D[i],D[i+1],D[i+2])===hue ? .65 : ct;
+    const w=m[j]*Math.min(1,Math.max(0,(band-d)/.1))*Math.min(1,Math.max(0,(base*2.2+50-L)/30));
+    if(!(w>0))continue;
+    if(gold){capDyeGold(D,i,L,w,gold);continue;}
+    const sh=L/base,hl=Math.min(.42,Math.max(0,(sh-1)*.36));
     for(let c=0;c<3;c++){ const dy=Math.min(255,Math.max(0,rgb[c]*Math.min(1,sh)+(255-rgb[c])*hl)); D[i+c]=D[i+c]*(1-w)+dy*w; } } }
 /* A long, high-contrast line at the brim can outscore the photographed crest.
    Validate each candidate before ranking, including the final square used for
@@ -826,10 +944,30 @@ function capDrawCrest(g,logo,m,n,box){
   g.clip();g.imageSmoothingQuality='high';drawContain(g,logo,left,top,size,size);g.restore();
   g.canvas.crestTop=Math.max(0,Math.floor(top-n/128));
 }
+// A black cap and a pair of glasses can pass the same colour test.
+// End the dye above the brows, following the eye line and the curved
+// bill. Guides are per photo and measured in thousandths of the raw cell.
+function capProtectEyes(m,n,[lx,ly,rx,ry],saturated){
+  const gap=rx-lx;
+  if(gap<70)return;
+  for(let x=0;x<n;x++){
+    const u=((x+.5)*1000/n-lx)/gap;
+    // The saturated red and blue brims can be followed farther down the
+    // sides. Dark caps need more clearance over brows and black frames.
+    const d=(u-.5)**2;
+    const curve=Math.max(.16,saturated ? .48-.25*d : .5-.19*d);
+    const bottom=(ly+(ry-ly)*u-gap*curve)*n/1000;
+    for(let y=Math.max(0,Math.floor(bottom));y<n*.55;y++)m[y*n+x]*=Math.max(0,bottom-y);
+  }
+}
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
+  const hue=photo.src&&photo.rgb&&kitGold(photo.rgb)?capSourceHue(...photo.src):0;
   if(photo.ref){ const r=photo.ref===im&&photo.rcell===cell?d:capCell(photo.ref,photo.rcs,photo.rcell).d; m=capRefMask(r.data||r,cs); }
-  else if(photo.src){ m=capSelfMask(d.data,cs,photo.src); ct=.35; }
+  else if(photo.src){
+    m=capSelfMask(d.data,cs,photo.src,hue);ct=.35;
+  }
   if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct,capGuide(im,cell)):null;
+  if(photo.eyes)capProtectEyes(m,cs,photo.eyes,hue);
   if(photo.rgb)capPaint(d.data,cs,m,photo.rgb,ct); else if(!box)return null;
   if(box)expPortraitHeal(d.data,cs,box,m); /* cover the club's own crest with the cap cloth around it */
   g.putImageData(d,0,0);

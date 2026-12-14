@@ -366,5 +366,5 @@ function portraitDrawnCoach(o){
 function portraitDrawnKit(o){
   if(!o||o==='sec'||!G)return null;
   if(o.persona&&o.persona!=='mgr'&&o.persona!=='coach')return null;
-  return kitForKey(o.persona?portraitCoachPost(o).key:portraitAffiliation(o));
+  return kitClothView(kitForKey(o.persona?portraitCoachPost(o).key:portraitAffiliation(o)));
 }

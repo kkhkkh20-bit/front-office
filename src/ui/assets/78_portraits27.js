@@ -221,6 +221,14 @@ function paintSchoolPortrait(im,cs,photo){
  const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0,cs,cs);
  const pixels=ctx.getImageData(0,0,cs,cs),d=pixels.data;
  const {mask:capMask,light:capLight}=photo.generated?portraitNavyMask(d,cs):{mask:portrait27CapMask('pro',photo.n,cs),light:49};
+ const gold=capGoldRamp(kitGold(capRGB),capLight);
+ // Lifting a dark navy photo to gold amplifies its compression speckles.
+ // Soften only the lighting inside the crown before adding embroidery.
+ const levels=gold&&photo.generated?new Uint8Array(cs*(Math.ceil(cs*.39)+1)):null;
+ if(levels)for(let i=0;i<levels.length;i++){
+  const j=i*4;
+  levels[i]=Math.round(.2126*d[j]+.7152*d[j+1]+.0722*d[j+2]);
+ }
  for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
   const i=y*cs+x,j=i*4,r=d[j],g=d[j+1],b=d[j+2];
   const light=.2126*r+.7152*g+.0722*b;
@@ -228,7 +236,11 @@ function paintSchoolPortrait(im,cs,photo){
   const cloth=clamp((y/cs-.65)/.08,0,1)*clamp((light-125)/55,0,1)
    *clamp((40-(Math.max(r,g,b)-Math.min(r,g,b)))/28,0,1);
   // Transfer dye colors through the source luminance so fabric folds and seams keep their contrast.
-  if(hat>0){
+  if(hat>0&&gold){
+   const smooth=levels&&hat>.8&&y>0&&Math.min(capMask[i-1],capMask[i+1],capMask[i-cs],capMask[i+cs])>.5;
+   const level=smooth ? .4*light+.15*(levels[i-1]+levels[i+1]+levels[i-cs]+levels[i+cs]) : light;
+   capDyeGold(d,j,level,hat,gold);
+  }else if(hat>0){
    const ratio=(light+4)/(capLight+4);
    const shade=photo.generated?1+.75*Math.tanh(Math.log(ratio)):Math.pow(ratio,1.18);
    const highlight=clamp((shade-1)*.36,0,.42);

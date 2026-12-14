@@ -1,6 +1,6 @@
 /* Real UI, saved people and decoded images. Set SITE_DIR=site to run the
    same scenarios on the split release instead of the standalone build.
-   Add --all for the two-colour pixel check on every wearable source. */
+   Add --all for the blue, red and gold pixel check on every wearable source. */
 'use strict';
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require('playwright');
@@ -543,6 +543,85 @@ async function checkCrestSampling(){
   }finally{if(old===undefined)delete team.logo;else team.logo=old;}
   return {phases:4,wall,palettes:2};
 }
+async function checkGoldCloth(){
+  const {ok,warm,pixels,safe}=kitAudit;
+  const ids=[2,3,7],logos=ids.map(t=>team(t).logo);
+  const school={s:'hsPortrait',t:7,c:169,shape:14};
+  const read=async a=>(await warm([()=>safe(()=>faceCut(a)),()=>safe(()=>faceCut(a,true))]));
+  const before=await read(school);
+  let count=0,protectedPixels=0;
+  try{
+    for(const id of ids){
+      setTeamLogo(id,null);
+      ok(!setTeamLogo(id,{c1:'#ffff00'}),'yellow edit rejected');
+    }
+    const kit=kitDomestic(7),preview=kitClothView(kit);
+    ok(kit.cap==='#ffff00'&&team(7).logo.c1===kit.cap&&preview.mark===kit.mark,'recoloured swatch or badge');
+    ok(kitRow(kit).includes('fill="'+preview.cap+'"'),'different cap in kit preview');
+    const sample=kitClothView({...kit,cap:'#efb734',home:'#EFB734',away:'#222244'});
+    ok(sample.cap==='#f5ab20'&&sample.home===sample.cap&&sample.away==='#222244','matching shirt fabric');
+    for(const cap of ['#ffff00','#efb734','#d0a060','#fff065']){
+      const tone=kitGold(photoRGB(cap)),ramp=capGoldRamp(tone,38);
+      ok(tone&&tone.every((v,k)=>ramp[38*3+k]===v),'shifted cloth midtone '+cap);
+      for(let j=3;j<ramp.length;j++)ok(ramp[j]>=ramp[j-3],'inverted fold shading '+cap);
+    }
+    for(const cap of ['#f37321','#ff8000','#f0f0d0','#9bde31','#003080','#c80825','#ffffff','#121212']){
+      ok(!kitGold(photoRGB(cap))&&kitClothView({...kit,cap}).cap===cap,'unrelated colour changed '+cap);
+    }
+    // These off-centre caps can pass at list size yet fail in the detail sheet.
+    const edge=[187,191,199].map(c=>portraitProAddress(2,c));
+    const photos=[school,...edge,portraitProAddress(7,134),portraitProAddress(2,304),portraitProAddress(3,205),
+      portraitProAddress(7,373),portraitProAddress(7,421),{s:'am',c:89,t:photoTeamKey(7),u:7},
+      {s:'f7c',c:7,t:7},{s:'f7c',c:61,t:7},{s:'worldStaff',c:17,u:7},
+      {s:'f17',t:'MLB:24',c:972},{s:'hsPortrait',t:'율곡고',c:169}];
+    for(const addr of photos){
+      for(const url of await read(addr)){
+        const d=await pixels(url),hues=[];
+        for(let i=0;i<44*128*4;i+=4){
+          const r=d[i],g=d[i+1],b=d[i+2];
+          if(r>120&&g>75&&r-b>80&&g-b>48)hues.push((g-b)/(r-b));
+        }
+        hues.sort((a,b)=>a-b);
+        const h=hues[hues.length>>1];
+        ok(hues.length>110&&h>.55&&h<.75,'dim or lemon cap '+JSON.stringify([addr,hues.length,h]));
+        count++;
+      }
+    }
+    // The old blue v13 left dark patches on the crown. The black v18
+    // treated the glasses, brows and even the pupils as part of the hat.
+    for(const [tid,c] of [[7,134],[3,205],[2,304]]){
+      const a=portraitProAddress(tid,c),k=kitForPhoto(a);
+      for(const big of [false,true]){
+        const list=kitPhotoSheets(a,big,k);
+        capTag(a,big,list,k);
+        const {im,cs:n,cell,photo}=list[0];
+        await Promise.all([im,photo.ref,photo.logo].filter(Boolean).map(im=>im.decode()));
+        const src=capCell(im,n,cell).d.data;
+        const dst=capRecolorCanvas(im,n,cell,photo).getContext('2d').getImageData(0,0,n,n).data;
+        const [lx,ly,rx,ry]=portraitAgeGuide(a).map(v=>v*n/1000),gap=rx-lx;
+        let cloth=0,residue=0;
+        for(let y=0;y<n*.5;y++)for(let x=0;x<n;x++){
+          const u=(x+.5-lx)/gap,v=(ly+u*(ry-ly)-y-.5)/gap,dx=Math.abs(u-.5),i=4*(y*n+x);
+          if(dx<.66&&v<.34&&v>-.22){
+            for(let j=i;j<i+3;j++)ok(src[j]===dst[j],'cap spilled onto glasses or eyes '+[tid,c,n,x,y]);
+            protectedPixels++;
+          }
+          if(tid===7&&dx>.68&&dx<1&&v>.72&&v<1.4&&src[i+2]>src[i+1]+28){
+            cloth++;
+            if(dst[i+2]>dst[i]+12)residue++;
+          }
+        }
+        if(tid===7)ok(cloth>20&&residue<cloth*.05,'blue left under yellow '+[n,residue,cloth]);
+      }
+    }
+    const gold=await read(school),transfer=await read({...school,t:1});
+    ok(gold.every((url,i)=>url!==transfer[i]&&url!==before[i]),'stale kit after edit or transfer');
+  }finally{
+    ids.forEach((id,i)=>{if(logos[i]===undefined)delete team(id).logo;else team(id).logo=logos[i];});
+  }
+  ok((await read(school)).every((url,i)=>url===before[i]),'old colours not restored');
+  return {count,protectedPixels};
+}
 // The main path checks actual UI crops. This optional exhaustive pass compares
 // whole source cells before cropping, including the wall outside the shoulders.
 async function checkCatalogue(page,big){
@@ -550,7 +629,8 @@ async function checkCatalogue(page,big){
     const base=kitForKey('MLB:0'),destination=base.key;
     const variants=[
       {...base,cap:'#174ea9',home:'#f7f7f7',accent:'#0e4487',pattern:2},
-      {...base,cap:'#ce2143',home:'#7c1d40',accent:'#ebad21',pattern:5}
+      {...base,cap:'#ce2143',home:'#7c1d40',accent:'#ebad21',pattern:5},
+      {...base,cap:'#ffff00',home:'#f7f7f7',accent:'#0e4487',pattern:2}
     ];
     const schoolCount=schoolPortraitConfig().offset+AM_FACES.length;
     const groups=[
@@ -570,7 +650,7 @@ async function checkCatalogue(page,big){
       if(!source?.photo)throw Error('No kit for '+JSON.stringify(a));
       const {im,cs,cell,photo}=source;
       await Promise.all([im,photo.cap,photo.jacket,photo.mark].filter(Boolean).map(x=>x.decode()));
-      const [l,r]=variants.map(uniform=>{
+      const [l,r,gold]=variants.map(uniform=>{
         const input={...photo,uniform};
         if(photo.expansion)input.expansion={pal:[uniform.cap,uniform.accent]};
         ctx.drawImage(kitPhotoCanvas(im,cs,cell,input),0,0,128,128);
@@ -580,17 +660,20 @@ async function checkCatalogue(page,big){
       const faceRow=s==='f8'||s==='f7c'&&c<COACH25.offset?43:57;
       const guide=photo.world&&PORTRAIT_GUIDES[s][c];
       const jaw=guide&&[Math.ceil(guide[0]*.128),Math.floor(guide[2]*.128),Math.floor(guide[8]*.128)];
-      let cap=0,shirt=0,face=0,wall=0;
+      let cap=0,shirt=0,face=0,wall=0,amber=0;
       for(let y=0;y<128;y++)for(let x=0;x<128;x++){
         const i=(y*128+x)*4;
-        if(Math.abs(l[i]-r[i])+Math.abs(l[i+1]-r[i+1])+Math.abs(l[i+2]-r[i+2])<17)continue;
-        if(y<42)cap++;
-        if(y>102)shirt++;
+        const redChange=Math.abs(l[i]-r[i])+Math.abs(l[i+1]-r[i+1])+Math.abs(l[i+2]-r[i+2])>=17;
+        const goldChange=Math.abs(l[i]-gold[i])+Math.abs(l[i+1]-gold[i+1])+Math.abs(l[i+2]-gold[i+2])>=17;
+        if(!redChange&&!goldChange)continue;
+        if(redChange&&y<42)cap++;
+        if(redChange&&y>102)shirt++;
+        if(goldChange&&y<42&&gold[i]>125&&gold[i]-gold[i+1]>22&&gold[i+1]-gold[i+2]>45)amber++;
         if(y>=faceRow&&y<faceRow+11&&x>=48&&x<80)face++;
         if(jaw&&y>=faceRow&&y<jaw[2]&&x>=jaw[0]&&x<=jaw[1])face++;
         if((x<5||x>122)&&y>56&&y<84)wall++;
       }
-      if(face||wall||cap<100||shirt<100)throw Error('Incorrect garment region '+JSON.stringify({s,c,big,cap,shirt,face,wall}));
+      if(face||wall||cap<100||shirt<100||amber<80)throw Error('Incorrect garment region '+JSON.stringify({s,c,big,cap,shirt,face,wall,amber}));
       count++;
     }
     return count;
@@ -640,12 +723,13 @@ async function main(){
     log('decoded cap, jersey and face pixels, edits, road and reset',await checkCloth(page));
     log('edited crests on previously clipped cap photos',await checkClippedCaps(page));
     log('filtered cap marks and clean backdrop',await page.evaluate(checkCrestSampling));
+    log('gold fabric, original marks and eye protection',await page.evaluate(checkGoldCloth));
     if(process.argv.includes('--all')){
       const small=await checkCatalogue(page,false),large=await checkCatalogue(page,true);
       // Old → new. Include the 1,548 wearable v29 templates.
       assert.ok(small>=3259);
       assert.equal(large,small);
-      log('all photographed cells, two kits, both sizes',{small,large});
+      log('all photographed cells, blue, red and gold, both sizes',{small,large});
     }
     assert.deepEqual(errors,[]);
     log('portrait uniforms');
