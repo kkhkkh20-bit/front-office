@@ -22,14 +22,21 @@ function castClubStyle(tid){
 // or invent company names for the automatic revenue of an AI club.
 function castSponsors(g,tid){
   const book=typeof sponBook==='function'&&sponBook(tid);
-  if(!book)return {};
+  const ai=G.sponAI?.[tid]?.c;
+  if(!book&&!ai)return {};
   const day=g.day??G.day,year=dobj(day).y,ads={};
-  function add(slot,c){
+  function add(slot,c,start=c?.y0){
     if(!['kit','sleeve','helmet','back','main','fence'].includes(slot)||!c?.co||c.ns)return;
-    if(!(c.y0<=year&&year<=c.until)||c.d0!=null&&c.d0>day||c.cut?.d!=null&&day>=c.cut.d)return;
-    if(year===c.y0&&c.first===0)return;
+    if(!(start<=year&&year<=c.until)||c.d0!=null&&c.d0>day||c.cut?.d!=null&&day>=c.cut.d)return;
+    if(year===start&&c.first===0)return;
     ads[slot]=String(c.co).trim().slice(0,20);
   }
+  // Empty slots at an AI club can have a separate stored contract. Read
+  // its actual term only. Projecting a missing book would roll new deals.
+  if(ai&&tid!==ME()&&sponV2On(year)){
+    for(const slot of ['kit','sleeve','helmet','back','fence'])add(slot,ai[slot],ai[slot]?.s0);
+  }
+  if(!book)return ads;
   // A replay can predate a cancellation or a change of management.
   for(const c of book.hist||[])add(c.slot,c);
   for(const c of book.cutL||[])add(c.slot,c);

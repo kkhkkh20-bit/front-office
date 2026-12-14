@@ -158,6 +158,27 @@ test('경기일에 유효한 구단별 후원만 표시하고 계약과 난수�
  assert.deepEqual(get(99,4),{});
  assert.equal(JSON.stringify(books),before);
 });
+test('상대 팀은 장부에 남은 경기일 후원만 쓰고 기존 계약이 비어 있는 자리에만 AI 후원을 더한다',()=>{
+ const deal=(co,s0=2026,until=2027)=>({co,s0,until});
+ const ai={4:{c:{sleeve:deal('원정은행'),back:deal('원정상사'),helmet:deal('내년보험',2027),kit:deal('옛용품',2025,2025),fence:deal('펜스'),p_card:deal('만료 자리')}},
+  7:{c:{helmet:deal('헬멧'),back:deal('이전 자동 계약')}}};
+ const G={user:0,day:122,sponV2:2026,sponAI:ai},before=JSON.stringify(G);
+ const forbid=()=>assert.fail('reading a uniform must not generate offers or consume RNG');
+ const ctx=vm.createContext({
+  G,ME:()=>G.user,dobj:d=>({y:2026+Math.floor(d/365)}),sponV2On:y=>y>=G.sponV2,
+  sponBook:tid=>tid===7?{c:{back:{co:'승계 계약',y0:2026,until:2026}}}:null,
+  R:forbid,sponAiRoll:forbid,sponAiBook:forbid,sponAiBookFor:forbid,sponInit:forbid
+ });
+ vm.runInContext(fs.readFileSync(path.join(base,'ui/matches/21b_broadcast.js'),'utf8'),ctx);
+ const get=(tid,day=122)=>({...ctx.castSponsors({day},tid)});
+ assert.deepEqual(get(4),{sleeve:'원정은행',back:'원정상사',fence:'펜스'});
+ assert.deepEqual(get(7),{helmet:'헬멧',back:'승계 계약'});
+ assert.equal(get(4,365).helmet,'내년보험');
+ assert.deepEqual(get(4,-1),{});assert.deepEqual(get(4,750),{});
+ assert.deepEqual(get(6),{});
+ G.user=4;assert.deepEqual(get(4),{});G.user=0;
+ assert.equal(JSON.stringify(G),before);
+});
 test('같은 프레임의 중계 내역은 마지막 상태만 스크롤하고 사라진 창은 건드리지 않는다',()=>{
  const frames=[];
  ui.requestAnimationFrame=callback=>frames.push(callback);
