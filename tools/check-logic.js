@@ -23367,7 +23367,8 @@ T('[review89 12-12 A r8-incid#1] 서스펜디드 대기 중 방출·은퇴한 �
 T('[review89 12-12 A r9-pitch#1] 업데이트 전에 중단된 경기 재개: 빠진 투구 집계는 0에서 시작하고 저장된 투구 로그로 중단 전 신규 집계를 한 번 복원(NaN 없음)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
   const [h,a]=G.teams.filter(x=>x.id!==G.user).map(x=>x.id); const g=simGame(G.day,h,a,false,{halt:{inn:4}}); ok(g.susp,'중단되지 않음'); if(!g.susp)return;
   const T1=suspThaw(g.snap); ok(T1.pitchStats&&T1.batPitch,'시험 전제: 투구 집계'); if(!T1.pitchStats)return; const want=JSON.stringify([T1.pitchStats,T1.batPitch]);
-  for(const r of Object.values(T1.pitchStats)){ for(const k of ['zone','zswings','zwhiffs','fouls','inplay'])delete r[k]; for(const t of Object.values(r.types))for(const k of ['swings','whiffs','outside','chases','zone'])delete t[k]; } delete T1.batPitch;
+  // 5 → 6 missing counters. The pre-update fixture also predates foulOuts.
+  for(const r of Object.values(T1.pitchStats)){ for(const k of ['zone','zswings','zwhiffs','fouls','inplay','foulOuts'])delete r[k]; for(const t of Object.values(r.types))for(const k of ['swings','whiffs','outside','chases','zone'])delete t[k]; } delete T1.batPitch;
   const r0=__rngCalls(); ok(pitchResumeFix(T1)===true&&__rngCalls()===r0,'복원 안 됨 또는 난수'); ok(JSON.stringify([T1.pitchStats,T1.batPitch])===want,'복원 값이 원래 집계와 다름'); ok(pitchResumeFix(T1)===false,'두 번 복원');
   const old=suspFreeze(T1); const g2=simGame(G.day+1,h,a,false,{resume:old}); ok(Object.values(g2.pitchStats||{}).every(r=>Number.isFinite(r.zone)&&Number.isFinite(r.fouls)&&Object.values(r.types).every(t=>Number.isFinite(t.zone))),'재개 뒤 NaN'); });
 T('[review89 12-12 B r9-rv7#3] 회의에서 이긴 구단이 아직 계약할 수 있으면 다른 입찰 구단이 모두 정원을 채워도 계약한다',()=>{ ffinSetup(); const [t1,t2]=G.teams.filter(x=>x.id!==G.user).map(x=>x.id); const p=ffinP(t1);
@@ -28301,6 +28302,8 @@ T('[공별 검증 12-14] 세이번트의 타자·투수 공식 타수와 희생�
   ok(line.sfa===1&&line.sha===1&&before.xba===1.3/5,'투수에게 귀속된 희생타 또는 옛 기록');
   const B=bxStats(bat,false),P=bxStats(line,true);
   for(const key of ['xba','xslg','xwoba','brlPA'])ok(B[key]===P[key],'투타 분모 불일치 '+key);
+  // 1/6 (wOBA denominator) → 1/7 (all PA, including the sacrifice bunt).
+  ok(B.brl===1/3&&B.brlPA===1/7&&P.brlPA===1/7,'배럴은 타구와 타석을 따로 계산');
   ok(P.xba===1.3/3&&P.xwoba===(1.47+.69+.72)/6,'타수 또는 가중 출루율 분모');
   const total=seasonTotal({hist:[{...line,t:1},{...line,t:2}]},y,'1군');
   ok(total.sha===2&&total.sfa===2&&bxStats(total,true).xba===P.xba,'구단별 이적 합계 중복');
@@ -28770,6 +28773,33 @@ T('[공별 검증 12-14 타구 추적] 95마일 경계와 옛 시즌을 구분�
   G.suspG=[{y:y+2}];ok(bxHardMin(y+2)===152&&bxLgOf(y+2,'1군').hardMin===152,'개막 직후 중단된 옛 경기');
   G.suspG=[{y:y+3,hardMin:153}];ok(bxHardMin(y+3)===153&&bxLgOf(y+3,'1군').hardMin===153,'개막 직후 중단된 새 경기');
   ok(calls===__rngCalls(),'경계값 적용에 본 난수 사용');
+});
+
+T('[공별 검증 12-14 타구 추적] 배럴은 타구 속도를 마일 단위로 반올림하고 구시즌은 타자와 투수 모두 기존 발사각을 유지한다',()=>{
+  fresh();const y=G.year,calls=__rngCalls();
+  for(const [ev,lo,hi] of [[157,26,30],[158,26,30],[160,25,31],[161,24,33],[169,19,40],[174,16,45],[187,8,50],[196,8,50]]){
+    for(let a=-40;a<=90;a++)ok(bxBarrel(ev,a)===(a>=lo&&a<=hi),'배럴 경계 '+[ev,a,lo,hi]);
+  }
+  ok(!bxBarrel(156,28)&&!bxBarrel(169,16)&&!bxBarrel(173,14),'낮은 타구 속도나 얕은 발사각');
+  // Old 158 km/h + 1.1° per km/h → rounded mph with asymmetric angle limits.
+  G.bxLg={[y]:{'퓨처스':{g:[]}}};
+  const results=[];
+  for(const yr of [y,y+1]){
+    const rows=[{},{}],old=yr===y;
+    for(const [i,[v,a]] of [[157,26],[169,16],[173,14],[161,31]].entries()){
+      for(const [k,g] of [['qb','qg'],['qp','qh']]){
+        bxQ(rows[i%2],k,g,[v,a,0],'L',bxCell(v,a),bxLgOf(yr,'1군').hardMin);
+      }
+    }
+    const h={ab:4,pa:5,bf:5,sh:1,sha:1};bxMergeTot(h,rows);
+    for(const [k,p] of [['qb',false],['qp',true]]){
+      const n=old?3:2;
+      ok(h[k][0]===4&&h[k][5]===n&&bxStats(h,p).brl===n/4,'배럴 누계 또는 비율 '+[k,yr,h[k][5]]);
+    }
+    for(const p of [false,true])ok(bxStats(h,p).brlPA===(old?3:2)/5,'타석당 배럴');
+    results.push(JSON.stringify([h.qg,h.qh]));
+  }
+  ok(results[0]===results[1]&&__rngCalls()===calls,'기대 타율 격자 또는 난수 변경');
 });
 
 `;

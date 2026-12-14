@@ -13,7 +13,7 @@ const measurementSeason=(()=>{
   const anchors={bb:'BB',k:'K',hbp:'HBP'};
   const line=keys=>Object.fromEntries(keys.map(k=>[k,0]));
   const start=()=>({games:0,pa:0,bunts:0,ibb:0,ordinary:0,simulated:0,reweighted:0,pc:0,firstAB:0,firstH:0,
-    tracked:0,ev:0,la:0,hard:0,hard95:0,exact152:0,barrels:0,calledK:0,firstSwing:0,
+    tracked:0,ev:0,la:0,hard:0,hard95:0,exact152:0,barrels:0,oldOnly:0,newOnly:0,calledK:0,firstSwing:0,
     foulFielders:{},foulTag:0,foulSF:0,
     gapHits:Object.fromEntries(['1B','2B','3B','HR'].map(k=>[k,{left:0,right:0,deepLeft:0,deepRight:0,n:0}])),
     targets:Object.fromEntries(Object.keys(anchors).map(k=>[k,{expected:0,variance:0,observed:0}])),
@@ -115,7 +115,12 @@ const measurementSeason=(()=>{
       more[pull>15?'pull':pull<-15?'opposite':'middle']++;
       check(batted&&Number.isFinite(v)&&Number.isFinite(a),'unexpected batted ball');
       points.tracked=1;points.ev=v;points.la=a;points.hard=+(v>=(legacy?152:153));
-      points.barrels=+(v>=158&&a>=Math.max(8,26-1.1*(v-158))&&a<=Math.min(50,30+1.1*(v-158)));
+      const oldBarrel=v>=158&&a>=Math.max(8,26-1.1*(v-158))&&a<=Math.min(50,30+1.1*(v-158));
+      const mph=Math.floor(v*1000000/1609344+.5);
+      const barrel=mph>=98&&a>=8&&a<=50&&a+mph>=124&&3*mph-2*a>=234;
+      if(oldBarrel&&!barrel)s.oldOnly++;
+      if(barrel&&!oldBarrel)s.newOnly++;
+      points.barrels=+(legacy?oldBarrel:barrel);
       for(const k in points)s[k]+=points[k];
       const bucket=(v,cuts)=>cuts.filter(c=>v>=c).length;
       cell=8*bucket(v,[100,120,135,145,152,160,170])+bucket(a,[-10,5,12,20,28,36,50]);
@@ -164,6 +169,8 @@ const measurementSeason=(()=>{
       const k=i*4;hits+=n*lg[k+1]/lg[k];tb+=n*lg[k+2]/lg[k];woba+=n*lg[k+3]/lg[k]/1000;
     }
     const actual=bxStats(h,isP),near=(x,y)=>Math.abs(x-y)<1e-10;
+    if(!legacy)check(near(actual?.brl,r.barrels/r.tracked)&&
+      near(actual?.brlPA,r.barrels/(r.ab+r.bb+r.hbp+r.sf+r.sh)),'barrel denominators '+key);
     check(near(actual?.xba,hits/r.ab)&&near(actual?.xslg,tb/r.ab)&&
       near(actual?.xwoba,(woba+.69*r.bb+.72*r.hbp)/(r.ab+r.bb+r.hbp+r.sf)),'expected stats '+key);
   }

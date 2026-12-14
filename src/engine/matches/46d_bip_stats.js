@@ -29,10 +29,21 @@ const BX_TB={'1B':1,'2B':2,'3B':3,HR:4}, BX_W={'1B':890,'2B':1270,'3B':1620,HR:2
 const DZN=23, QBN=14, BX_DPP={P:1,C:1,'1B':1,'2B':1,'3B':1,SS:1};
 const bxBk=(v,E)=>{ let i=0; while(i<E.length&&v>=E[i])i++; return i; };
 const bxCell=(ev,la)=>bxBk(ev,BX_EV)*8+bxBk(la,BX_LA);
-function bxBarrel(ev,la){ if(ev<158)return false; const w=(ev-158)*1.1; return la>=Math.max(8,26-w)&&la<=Math.min(50,30+w); } /* 158 km/h (98 mph) at 26-30 deg, the band widens with EV */
+// The hard-hit cutoff dates the season's contact definitions. A prior
+// season only has cumulative barrel counts, so finish it with its old band.
+function bxBarrel(ev,la,legacy=false){
+  if(legacy){
+    const w=(ev-158)*1.1;
+    return ev>=158&&la>=Math.max(8,26-w)&&la<=Math.min(50,30+w);
+  }
+  // The speed-angle class uses whole mph. At 98 mph the window is 26–30°,
+  // at 100 mph 24–33°, and at 116 mph 8–50°. See the labeled-pitch check.
+  const mph=Math.round(ev/1.609344);
+  return mph>=98&&la>=Math.max(8,124-mph)&&la<=Math.min(50,1.5*mph-117);
+}
 function bxOf(s,id){ const M=s.bx||(s.bx=new Map()); let o=M.get(id); if(!o)M.set(id,o={}); return o; }
 function bxArr(o,k,n){ return o[k]||(o[k]=new Array(n).fill(0)); }
-function bxQ(o,k,gk,ph,side,gi,hardMin){ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=hardMin)q[4]++; if(bxBarrel(ev,la))q[5]++; if(la>=8&&la<=32)q[6]++;
+function bxQ(o,k,gk,ph,side,gi,hardMin){ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=hardMin)q[4]++; if(bxBarrel(ev,la,hardMin===152))q[5]++; if(la>=8&&la<=32)q[6]++;
   q[la<10?7:la<25?8:la<50?9:10]++; const pull=side==='R'?a<-15:a>15, oppo=side==='R'?a>15:a<-15; q[pull?11:oppo?13:12]++; bxArr(o,gk,64)[gi]++; }
 /* one ball in play (06_game, after the PA and the walk-off correction). fs fielding side, bs batting side */
 function bxPA(fs,bs,b,p,o,dp,eRun,moves,L,dpo){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
@@ -135,7 +146,9 @@ function bxStats(h,isP){ const q=h&&h[isP?'qp':'qb']; if(!q||!q[0])return null; 
      wOBA denominator. Old pitcher lines may lack the sacrifice counters. */
   const bb=h.bb||0, hbp=h.hbp||0, sf=(isP?h.sfa:h.sf)||0;
   const ab=isP?Math.max(0,(h.bf||0)-bb-hbp-(h.sha||0)-sf):(h.ab||0), den=ab+bb+sf+hbp;
-  const o={n,ev:q[1]/n,evM:q[2],la:q[3]/n,hh:q[4]/n,brl:q[5]/n,sw:q[6]/n,gb:q[7]/n,ld:q[8]/n,fb:q[9]/n,pu:q[10]/n,pull:q[11]/n,cent:q[12]/n,oppo:q[13]/n,brlPA:den?q[5]/den:null};
+  // A sacrifice bunt is a plate appearance, even though wOBA excludes it.
+  const pa=isP?h.bf:(h.pa||den+(h.sh||0));
+  const o={n,ev:q[1]/n,evM:q[2],la:q[3]/n,hh:q[4]/n,brl:q[5]/n,sw:q[6]/n,gb:q[7]/n,ld:q[8]/n,fb:q[9]/n,pu:q[10]/n,pull:q[11]/n,cent:q[12]/n,oppo:q[13]/n,brlPA:pa?q[5]/pa:null};
   if(x&&ab){ o.xba=x[0]/ab; o.xslg=x[1]/ab; o.xwoba=den?(x[2]+.69*bb+.72*hbp)/den:null; }
   if(!isP&&den){ const s1=(h.h||0)-(h.d||0)-(h.tr||0)-(h.hr||0); o.woba=(.69*bb+.72*hbp+.89*s1+1.27*(h.d||0)+1.62*(h.tr||0)+2.1*(h.hr||0))/den; }
   return o; }

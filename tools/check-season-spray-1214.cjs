@@ -20,6 +20,12 @@ function inspect(save){
   const y=G.year-1, rows=[], old=FO_RNG;
   const check=(x,s)=>{if(!x)throw Error(s);};
   check(G.bxLg[y]['1군'].hardMin===153&&bxMetricTip('hh',y).includes('153km/h'),'95 mph chart label');
+  check(bxMetricTip('brl',y).includes('98마일')&&bxMetricTip('brl',y).includes('24~33도'),'Barrel label');
+  const originalLg=G.bxLg;
+  try{
+    G.bxLg={[y]:{'1군':{}}};
+    check(bxMetricTip('hh',y).includes('152km/h')&&bxMetricTip('brl',y).includes('158km/h'),'Legacy labels');
+  }finally{G.bxLg=originalLg;}
   const sides=['우','좌','양'];
   const types=['1B','2B','3B','HR'];
   const sum={total:0,hits:0,left:0,right:0,line:0,caught:0,both:0};
