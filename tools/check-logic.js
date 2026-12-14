@@ -26039,6 +26039,45 @@ T('[순연·투수 12-14] 미뤄진 경기가 다른 날 비로 취소되면 순
   const r=((G.cal.rain||{})[d]||[]).find(x=>x.h===h&&x.a===a); ok(rows>=1&&r&&r.orig===d-2,'원래 날짜 '+JSON.stringify(r||null)); const m=((G.cal.mk||{})[r.to]||[]).find(x=>x.h===h&&x.a===a);
   ok(m&&m.from===d&&m.orig===d-2,'순연 기록 '+JSON.stringify(m||null)); const t=rainCalEv(r.to).map(x=>x.t).join(' '); ok(t.includes(dmd(d-2)+' 경기')&&t.includes(dmd(d)+' 취소분'),'달력 표시: '+t);
   ok(!((G.cal.rain||{})[d]||[]).some(x=>x.h===b&&x.orig!=null),'정규 경기에 원래 날짜가 붙음'); });
+/* The 10-pitcher emergency target belongs to game-day rescue. A playable 29-man entry may deliberately carry only nine pitchers. */
+const fullEntry1214=(tid,np)=>{
+  const ps=playersOf(tid), list=b=>ps.filter(p=>!!p.isP===b&&emgCan(p));
+  for(const p of ps)p.e1=false;
+  const pitchers=list(true), bats=list(false);
+  for(const p of pitchers.slice(0,np).concat(bats.slice(0,entryLimit()-np)))p.e1=true;
+  for(const p of pitchers.slice(np))p.downDay=G.day;
+  ok(entryOn()&&actOf(tid).length===entryLimit()&&actOf(tid).filter(p=>p.isP).length===np,'준비: 건강한 1군 정원');
+};
+const entryStamp1214=tid=>JSON.stringify(playersOf(tid).map(p=>[p.id,!!p.e1,p.upDay,p.downDay]));
+T('[QC 12-14 긴급 등록] 저장을 불러와도 경기 가능한 1군의 9인 투수진과 당일 말소 기록을 바꾸지 않는다 [순연·투수 12-14]',()=>{
+  const {h,a}=es1213_setup(true);
+  for(const t of [h,a])fullEntry1214(t,9);
+  const snap=[h,a].map(entryStamp1214), calls=__rngCalls(), state=__rngState();
+  migrateDraft(); migrateDraft();
+  for(const [i,t] of [h,a].entries())ok(entryStamp1214(t)===snap[i],'불러오며 엔트리 변경 '+t+' '+actOf(t).length+'/'+entryLimit());
+  ok(__rngCalls()===calls&&__rngState()===state,'불러오며 주 난수 변경');
+});
+T('[QC 12-14 긴급 등록] 상대 팀의 투수 부족을 보충할 때 우리 구단의 정상 엔트리는 유지한다 [순연·투수 12-14]',()=>{
+  const {h,a,d}=es1213_setup(true); fullEntry1214(h,9); fullEntry1214(a,9);
+  for(const p of playersOf(a).filter(q=>q.isP&&emgCan(q)).slice(1))p.injOut=30;
+  const own=entryStamp1214(h), calls=__rngCalls(), state=__rngState();
+  ok(!emgShort(h).p&&emgShort(a).p===EMG_P-1,'준비: 상대 팀 전체 투수 1명');
+  emgRescue(h,a,d);
+  ok(own===entryStamp1214(h),'상대방 보충이 우리 1군을 바꿈');
+  ok(actOf(a).filter(p=>p.isP&&healthy(p)).length>=EMG_P&&actOf(a).length<=entryLimit(),'보충 후 상대 1군 투수 또는 정원');
+  ok(!emgRescue(h,a,d)&&__rngCalls()===calls&&__rngState()===state,'반복 보충 또는 주 난수 변경');
+});
+T('[QC 12-14 긴급 등록] 1군 정원에서 예비 야수와 교체하고 정상 등록 가능한 투수를 먼저 부른다 [순연·투수 12-14]',()=>{
+  const {a}=es1213_setup(false); fullEntry1214(a,9);
+  const spare=playersOf(a).filter(p=>p.isP&&!p.e1&&emgCan(p)).sort((x,y)=>ovr(x)-ovr(y)||y.id-x.id);
+  const free=spare.find(p=>{delete p.downDay;return canUp(p);});
+  ok(free&&free!==spare[spare.length-1],'준비: 말소 기간이 끝난 투수');
+  const starters=depth(a).start.map(p=>p.id), calls=__rngCalls(), state=__rngState();
+  ok(emgEntry(a)===1&&actOf(a).length===entryLimit(),'긴급 콜업으로 1군 정원 초과');
+  ok(free.e1&&free.upDay===G.day&&actOf(a).filter(p=>p.isP).length===EMG_P,'재등록 제한 중인 투수를 먼저 올림');
+  ok(starters.every(id=>G.players[id].e1)&&playersOf(a).some(p=>!p.isP&&!p.e1&&p.downDay===G.day),'선발 야수 제외 또는 말소 기록 누락');
+  ok(!emgEntry(a)&&__rngCalls()===calls&&__rngState()===state,'반복 콜업 또는 주 난수 변경');
+});
 T('[트레이드검수 trade-sanity-1213] 사용자·AI 재거래 제한과 옛 거래일은 시즌 경계에서 난수 없이 같게 판정한다',()=>{
   fresh();
   const tid=otherT(), own=domestic(G.user).find(p=>tradeEligible(p)), other=domestic(tid).find(p=>tradeEligible(p));
