@@ -170,6 +170,66 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
 /* UI audit 12-10 item 10: one home per number; the club page links to it (PC card and phone section) */
 function clubOpsLinks(tid,stad){ const go=(v,l,s)=>`<button class="fx-go" data-a="go" data-v="${v}"><b>${l}</b><span>${s}</span><i aria-hidden="true">›</i></button>`;
   return go('roster:depth','전력 구성','선발 명단 · 수비 위치 · 전력 다각형')+go('club:inv','시설',`훈련·육성 시설 ${FAC[facLv(tid)]?FAC[facLv(tid)].l:''} · 구장 시설`)+go('club:fin','재정','수입 · 지출 · 올해 예산')+(stad?go('club:stad','구장',`${esc(stadName(tid))} · 관중 · 티켓 가격`):''); }
+/* Keep the old grouping available on this device. Only mount the selected
+   controls once, so both layouts use the same game state and unsaved edits. */
+const CFG_LAYOUT_KEY='fronttime-settings-layout';
+function cfgLegacy(){
+  if(UI.cfgLayout)return UI.cfgLayout==='legacy';
+  try{ return localStorage.getItem(CFG_LAYOUT_KEY)==='legacy'; }catch(e){ return false; }
+}
+function setCfgLayout(v){
+  if(v!=='legacy'&&v!=='tabs')return;
+  UI.cfgLayout=v;
+  try{ localStorage.setItem(CFG_LAYOUT_KEY,v); }catch(e){}
+  render();
+}
+/* Show the rule or editing consequences next to the action when there is room. */
+function cfgNoteClass(){ return fmOn()&&!cfgLegacy()?'small muted keep':'small muted'; }
+function gameSettingsView({psc,ivf,dif,ret,scl},col){
+  const pc=fmOn(), old=cfgLegacy();
+  const icons={
+    view:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3M8 20h8"/>',
+    run:'<path d="M6 16v-6a6 6 0 0 1 12 0v6l2 1H4zM10 20a3 3 0 0 0 4 0"/>',
+    rule:'<path d="M6 3h12a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 19a2 2 0 0 1 2-2h14M9 8h6M9 12h4"/>',
+    team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3 3 0 0 1 0 6M18 14q4 1 4 6"/>'
+  };
+  const tabs=old?(pc?[]:[['run','진행'],['rule','경기·규칙'],['view','표시']]):
+    pc?[['view','화면·표시'],['run','진행·알림'],['rule','경기·규칙'],['team','구단·인물']]:
+       [['view','표시'],['menu','메뉴'],['run','진행'],['rule','규칙'],['team','구단']];
+  let key=UI.it?.setg;
+  if((key==='menu'&&(pc||old))||(key==='team'&&old))key='view';
+  if(!tabs.some(([k])=>k===key))key=old&&!pc?'run':'view';
+  const bar=tabs.length?`<div class="seg ptabs cfg-tabs" role="group" aria-label="게임 설정 분류">${tabs.map(([k,label])=>
+    `<button type="button" data-a="itab" data-v="setg:${k}" class="${k===key?'on':''}" aria-pressed="${k===key}">${pc?SV(icons[k]):''}${label}</button>`).join('')}</div>`:'<b class="cfg-old-title">게임 설정</b>';
+  const layout=`<div class="seg ptabs cfg-layout" role="group" aria-label="설정 배치">${[['tabs','탭별'],['legacy','기존']].map(([v,label])=>{
+    const on=old===(v==='legacy');
+    return `<button type="button" data-a="cfgLayout" data-v="${v}" class="${on?'on':''}" aria-pressed="${on}" aria-label="${label} 보기">${label} 보기</button>`;
+  }).join('')}</div>`;
+  const pace=()=>typeof expPaceCard==='function'?expPaceCard():'';
+  const editor=()=>typeof edrCard==='function'?edrCard():'';
+  const secretary=()=>typeof secNameCard==='function'?secNameCard():'';
+  const menu=()=>tabStyleCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard();
+  let body;
+  if(old){
+    const legacy={
+      run:()=>advSetCard()+stopCard()+jobOfferCfgCard()+guideCfgCard(),
+      rule:()=>psc+ivf+dif+pace()+editor()+ret+trHintCfgCard(),
+      view:()=>foSkinCard()+fullCard()+moneyViewCard()+menu()+decorPhotosCard()+scl+teamNameCard()+secretary()+cosmCard()+bdayCfgCard()
+    };
+    body=pc?`<div class="setx setp panel-flow cfg-scroll">${col('진행',legacy.run())+col('경기·규칙',legacy.rule())+col('표시·구단 이름',legacy.view())}</div>`:
+      `<div class="setx setp set-tabs cfg-scroll cfg-page-${key}"><div class="setc">${legacy[key]()}</div></div>`;
+  }else{
+    const groups={
+      view:()=>pc?[foSkinPicker()+foRatingCard()+scl+moneyViewCard(),foBackground.card()+decorPhotosCard(),menu()+fullCard()]:[foSkinCard()],
+      menu:()=>[menu()+scl+moneyViewCard()+fullCard()+decorPhotosCard()],
+      run:()=>[stopCard(),advSetCard()+jobOfferCfgCard()+guideCfgCard()+bdayCfgCard()],
+      rule:()=>[psc+ivf+trHintCfgCard(),dif+pace()+ret],
+      team:()=>[teamNameCard(pc),secretary()+cosmCard()+editor()]
+    };
+    body=`<div class="cfg-scroll cfg-page-${key}"><div class="cfg-grid cfg-${key}">${groups[key]().map(c=>`<div class="cfg-column">${c}</div>`).join('')}</div></div>`;
+  }
+  return `<div class="cfg-hub ws-own${old?' cfg-legacy':''}"><div class="cfg-toolbar">${bar}${layout}</div>${body}</div>`;
+}
 function clubBody(s){
   const H0={auth:authView,rel:relView,ob:obView,owner:()=>fmOn()?ownerDash():fmCols(ownerView()+prestigeCard()+starPanel()+ownerAskView()),media:()=>wsStack(mediaView()),hub:()=>newsHubView(),fans:galleryView,ops:()=>wsStack(fanOpsCard()+promoCard()),crew:()=>G.unemp?'':wsStack(csec('응원단장 · 치어리더 팀장',crewView())+csec('치어리더 단원',cheerView())), /* 팬·언론(UI 3단계 3-9): 팬 게시판과 마케팅을 안쪽 탭 한 줄로 나누고, 휴대폰은 한 탭 안 카드를 세로로 이어 붙여 묶음 버튼 줄을 없앤다 */build:teamBuildView,news:ourNewsView,fin:moneyView,spon:sponView,stad:()=>stadView('now'),inv:invView,chron:chronView,ach:achView,legacy:legacyView,
     result:()=>G.last?csec(`${G.last.y} 시즌 결산`,resultBody()):csec('시즌 결산','<p class="small muted">첫 시즌을 마치면 결산이 올라옵니다.</p>'),
@@ -183,21 +243,17 @@ function clubBody(s){
     set:g=>{ /* 설정(사용자 11-17 '설정칸 좀 정리해야할듯'): 한 페이지 세 줄이 길어 PC에서 페이지가 내려가고 빈 칸이 컸다. 위 하위 탭을 게임 설정·저장·기기·정보·업무 권한으로 나누고, 탭마다 같은 폭 세 칸·칸 안에서만 스크롤 */
       const fb=`<section class="card set-cafe"><div class="set-cafe-t"><span class="eyebrow">공식 카페</span><h2>프런트야구 네이버 카페</h2><p>질문·건의·버그 제보는 카페로. 버그는 '제보용 정보 복사' 내용을 붙여 넣어 주세요.</p></div><div class="set-cafe-b"><a class="btn text" href="${FEEDBACK_URL}" target="_blank" rel="noopener">카페 가기 ›</a><button class="btn small" data-a="fbInfo">제보용 정보 복사</button>${UI.fbOk?`<span class="set-cafe-ok" role="status">게임 정보를 복사했습니다.</span>${cafeLink('카페에 붙여 넣기 ›')}`:''}</div><div class="set-ver"><span>버전 ${GAME_VER} · 진행은 자동 저장</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`;
       const dif=`<section class="card"><h2 class="sec">난이도</h2><p class="small keep">${HARD()?'<b>어려움</b> '+hiI('트레이드 요구 많음, FA 선호 낮음, 스폰서·광고 수입 줄어듦, 흑자 조정 커짐, 구단주 신뢰 하락 빠름, 지원 승인 어려움'):SOFT()?'<b>쉬움</b> '+hiI('트레이드 요구 적음, FA 선호 조금 높음, 스폰서·광고 수입 조금 늘어남, 흑자 조정 작아짐, 구단주 신뢰 하락 느림, 지원 승인 조금 쉬움'):G.cfg&&G.cfg.hardOffY?`보통 (${G.cfg.hardOffY}년 어려움에서 낮춤)`:G.cfg&&G.cfg.softOffY?`보통 (${G.cfg.softOffY}년 쉬움에서 올림)`:'보통'}</p>${G.weakS&&G.weakS.tid===G.user?`<p class="small keep"><b>꼴찌팀으로 시작</b> · ${G.weakS.y}년 예상 ${G.weakS.rank}위 ${hiI(`${G.weakS.y}년 리그 최약체 전력에서 출발. 주축 ${G.weakS.swaps.length}명을 내주고 약한 선수를 받았고, 구단 인기·팬 여론·시작 자금이 낮습니다.`)}</p>`:''}${HARD()?(G.cfg.hardOnY?`<span class="small muted">${G.cfg.hardOnY}년 어려움으로 올림(고정)</span>`:''):`<button class="btn small" data-a="hardOn">${UI.hardArm?'한 번 더 누르면 어려움으로 · 되돌릴 수 없음':'어려움으로 올리기 · 되돌릴 수 없음'}</button>`}${SOFT()?'<button class="btn small" data-a="softOff">보통으로 올리기 · 되돌릴 수 없음</button>':''}</section>`;
-      const ivf=`<section class="card"><h2 class="sec">인터뷰 후속 질문</h2><p class="sc-net-state">홍보팀은 후속 질문의 답변 중 팬 여론·언론 논조와 선수단 반응을 합산한 점수가 높은 답을 고릅니다. 별도 홈 승률 보정은 0%p이며 후속 질문에 답할 수 있는 기간은 ${IV_FOLLOW_DAYS}일입니다.</p><div class="chips">${[['0','직접 답하기'],['1','홍보팀에 맡기기']].map(([v,l])=>`<button data-a="ivFolDel" data-v="${v}" class="${(G.cfg&&G.cfg.ivFolDel?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">인터뷰 발언이 화제가 되면 다른 매체가 후속 질문을 합니다. 홍보팀에 맡기면 팬·언론 손해가 가장 적은 답을 고르고 결과만 알려 줍니다.</p></section>`;
-      const psc=`<section class="card"><h2 class="sec">가을야구 중계</h2><div class="chips">${[['0','우리 경기는 중계로 열기'],['1','결과만 보기']].map(([v,l])=>`<button data-a="psNoCast" data-v="${v}" class="${(G.cfg&&G.cfg.psNoCast?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">포스트시즌 우리 경기의 자동 중계 여부를 정합니다. ‘결과만 보기’로 설정해도 일정에서 직접 관전할 수 있습니다.</p></section>`; /* 플레이 테스트 11-13 */
+      const ivf=`<section class="card"><h2 class="sec">인터뷰 후속 질문</h2><p class="sc-net-state">홍보팀은 후속 질문의 답변 중 팬 여론·언론 논조와 선수단 반응을 합산한 점수가 높은 답을 고릅니다. 별도 홈 승률 보정은 0%p이며 후속 질문에 답할 수 있는 기간은 ${IV_FOLLOW_DAYS}일입니다.</p><div class="chips">${[['0','직접 답하기'],['1','홍보팀에 맡기기']].map(([v,l])=>`<button data-a="ivFolDel" data-v="${v}" class="${(G.cfg&&G.cfg.ivFolDel?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="${cfgNoteClass()}">인터뷰 발언이 화제가 되면 다른 매체가 후속 질문을 합니다. 홍보팀에 맡기면 팬·언론 손해가 가장 적은 답을 고르고 결과만 알려 줍니다.</p></section>`;
+      const psc=`<section class="card"><h2 class="sec">가을야구 중계</h2><div class="chips">${[['0','우리 경기는 중계로 열기'],['1','결과만 보기']].map(([v,l])=>`<button data-a="psNoCast" data-v="${v}" class="${(G.cfg&&G.cfg.psNoCast?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="${cfgNoteClass()}">포스트시즌 우리 경기의 자동 중계 여부를 정합니다. ‘결과만 보기’로 설정해도 일정에서 직접 관전할 수 있습니다.</p></section>`; /* 플레이 테스트 11-13 */
       const scl=`<section class="card"><h2 class="sec">능력치 표기</h2><div class="chips">${[['100','100점 척도'],['2080','20-80 스카우트 척도']].map(([v,l])=>`<button data-a="ratScale" data-v="${v}" class="${((G.cfg&&G.cfg.scale)||'100')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">100점 척도는 모든 리그가 같은 기준인 절대 척도입니다. 국내 1군 주전은 50대(평균 약 55), 상급 60대 초반, 특급 60대 후반, 국내 최정상 70대이고, 메이저 주전은 80대 후반, 메이저 올스타는 90대, 메이저 MVP급은 95 이상입니다. 트리플A는 60~80점, 일본 1군은 70~80점 리그이고, 더블A·일본 2군·윈터리그는 국내와 비슷하거나 조금 위, 대만은 국내보다 조금 아래입니다. 국내에서 80을 넘는 선수는 몇십 년에 한 명입니다.</p><p class="small muted">20-80은 미국 스카우트가 쓰는 척도입니다. 여기서는 국내 1군 주전 평균을 50으로 맞춥니다. 60이면 리그 상위권, 70 이상은 리그 최정상급이고 위아래는 20과 80에서 멈춥니다. 표시만 바뀌고 실제 능력과 계산은 같습니다(100점 척도 ${FrontOfficeCore.dv(51)} = 20-80 ${50+51-DV_K}, ${FrontOfficeCore.dv(58)} = ${50+58-DV_K}, ${FrontOfficeCore.dv(65)} = ${50+65-DV_K}).</p></section>`;
-      const ret=`<section class="card"><h2 class="sec">영구결번 기준</h2><div class="chips">${[[40,'WAR 40 · 8시즌'],[60,'WAR 60 · 10시즌'],[100,'WAR 100 · 10시즌']].map(([v,l])=>`<button data-a="retWar" data-v="${v}" class="${retWarT()===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">우리 구단에서 쌓은 WAR와 시즌 수가 기준을 넘는 선수가 은퇴하면 영구결번을 지정할 수 있습니다. 시즌 WAR는 리그 1위가 7~9 정도라, 100은 15년 내내 최상위급이어야 닿습니다.</p></section>`;
+      const ret=`<section class="card"><h2 class="sec">영구결번 기준</h2><div class="chips">${[[40,'WAR 40 · 8시즌'],[60,'WAR 60 · 10시즌'],[100,'WAR 100 · 10시즌']].map(([v,l])=>`<button data-a="retWar" data-v="${v}" class="${retWarT()===v?'on':''}">${l}</button>`).join('')}</div><p class="${cfgNoteClass()}">우리 구단에서 쌓은 WAR와 시즌 수가 기준을 넘는 선수가 은퇴하면 영구결번을 지정할 수 있습니다. 시즌 WAR는 리그 1위가 7~9 정도라, 100은 15년 내내 최상위급이어야 닿습니다.</p></section>`;
       const col=(h,c)=>c?`<div class="setc"><h3 class="set-g">${h}</h3>${c}</div>`:'', wrap=(cols,x,pre)=>`<div class="setx panel-flow setp${x?' '+x:''} ws-own">${pre||''}${cols}</div>`;
       if(g==='save')return wrap(col('저장 슬롯',slotsCard(false)+`<details class="sv-fold sv-rp" data-sv="rp"${UI.svOpen?.rp?' open':''}><summary>자동 복원 지점 · ${(()=>{ try{ return rpList().length+'개'; }catch(e){ return ''; } })()}</summary>${rpCard(!!UI.svOpen?.rp)}</details>`)+col('파일·코드로 옮기기',exportCard(true))+col('계정 · 클라우드',(typeof accountCard==='function'?accountCard():'')+(typeof cloudCard==='function'?cloudCard()||(xfAvail()&&CL.st==='off'?'<p class="small muted cl-off">클라우드 저장(여러 기기에서 같은 저장 이어 하기)은 준비 중입니다.</p>':''):'')+(transferCard()||'<section class="card"><p class="small muted">기기 옮기기는 웹판(게임 주소로 연 화면)에서만 쓸 수 있습니다. 파일로 내보내기를 써 주세요.</p></section>')));
       if(g==='uld')return wrap(col('자동 참가',typeof ulAutoCard==='function'?ulAutoCard():'')+col('닉네임',typeof ulNickCard==='function'?ulNickCard():'')+col('다시 등록·기록',typeof ulAutoNowCard==='function'?ulAutoNowCard():''),'setp-uld'); /* 설정 › 래더(구단주 11-18 래더 v4 §1) */
       if(g==='info'){ /* 정보: 카페·버전 | 패치 노트 | 대회 기록·크레딧·플레이 기록·관리자. 관리자 들어가는 길은 '설정 › 정보 › 관리자' 그대로(docs) */
         const pn=fmOn()?patchCard():`<section class="card"><details class="mfold"><summary>패치 노트</summary>${patchCard()}</details></section>`;
         return wrap(col('공식 카페',fb)+col('패치 노트',pn)+col('기록·개인정보',cupHofCard()+`<section class="card">${creditsLine()}</section>`+teleCard()+cupAdminLink()),'setp-info'); }
-      const run=advSetCard()+stopCard()+jobOfferCfgCard()+guideCfgCard(), rule=psc+ivf+dif+(typeof expPaceCard==='function'?expPaceCard():'')+(typeof edrCard==='function'?edrCard():'')+ret+trHintCfgCard(), view=foSkinCard()+fullCard()+moneyViewCard()+tabStyleCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard()+decorPhotosCard()+scl+teamNameCard()+(typeof secNameCard==='function'?secNameCard():'')+cosmCard()+bdayCfgCard(); /* 이름·얼굴 일괄 수정(72_cosmetic.js, 구단주 11-17) */
-      if(!fmOn()){ /* 휴대폰·좁은 창: 게임 설정 안은 안쪽 탭 세 개(진행·경기·규칙·표시). 저장·정보는 위 하위 탭으로 옮겼다(사용자 11-17) */
-        const it=inTabs('setg',[['run','진행'],['rule','경기·규칙'],['view','표시']],'run');
-        return wrap(`<div class="setc">${{run,rule,view}[it.cur]}</div>`,'set-tabs',it.bar); }
-      return wrap(col('진행',run)+col('경기·규칙',rule)+col('표시·구단 이름',view)); },
+      return gameSettingsView({psc,ivf,dif,ret,scl},col); },
     setsave:()=>H0.set('save'), setuld:()=>H0.set('uld'), setinfo:()=>H0.set('info')}; if(s==='info')return fmOn()?clubFm():ownershipCard(G.user)+prestigeCard()+(typeof rivCardH==='function'?rivCardH(G.user):'')+(G.unemp?'':csec('구단 운영',`<div class="fx-gos">${clubOpsLinks(G.user,true)}</div>`))+clubLoreView(G.user)+csec('구단 인물',figColsBlock(G.user))+csec('구단 레전드',legendsBlock(G.user,!G.unemp))+csec('우승 트로피 진열장',trophyCase(G.user))+(uniRow(G.user)?csec('유니폼',uniRow(G.user)):''); /* UI audit 12-10: the stadium view lives in 시설(구장) and is linked above; */ /* 구단 정보: 하위 메뉴로 따로(사용자 11-08). 휴대폰은 FM 배치 대신 카드로 */
   const h=mergedBody('club',s,H0);
   return h;

@@ -19,7 +19,7 @@ const dims=page=>page.evaluate(()=>[document.documentElement.scrollWidth,documen
       page.on('pageerror',e=>console.error(dev,'pageerror',e.message)); await page.route(u=>!u.href.startsWith(server.url),r=>r.abort());
       await page.goto(server.url); await page.waitForFunction(()=>typeof window.fronttimeOpen==='function',null,{timeout:120000}); await page.evaluate(()=>window.fronttimeOpen()); await page.waitForFunction(()=>typeof buildWorld==='function'&&typeof A!=='undefined'&&typeof claimTeam==='function',null,{timeout:180000}); await page.evaluate(boot);
       const shot=async n=>{ await page.evaluate(()=>document.querySelectorAll('.tpn-w').forEach(e=>e.remove())); fs.writeFileSync(path.join(outDir,`${n}-${dev}.png`),await page.screenshot()); console.log(dev,n,'scroll',await dims(page)); };
-      await page.evaluate(()=>{ closeSheets(); A.go('cfg:set'); }); await wait(1500); await page.locator('#jobOfferCfg').scrollIntoViewIfNeeded(); await wait(300); await shot('cfg');
+      await page.evaluate(()=>{ closeSheets(); A.go('cfg:set'); A.itab('setg:run'); }); await wait(1500); await page.locator('#jobOfferCfg').scrollIntoViewIfNeeded(); await wait(300); await shot('cfg');
       await page.evaluate(()=>document.querySelectorAll('.tpn-w').forEach(e=>e.remove())); await page.click('#jobOfferCfg button[data-v="0"]'); await wait(800); console.log(dev,'noJobOffer',await page.evaluate(()=>G.noJobOffer)); await page.locator('#jobOfferCfg').scrollIntoViewIfNeeded(); await shot('cfg-off');
       await page.evaluate(()=>{ closeSheets(); UI.tab='me'; render(); }); await wait(1500);
       const vis=()=>page.evaluate(()=>{ const a=[...document.querySelectorAll('article.plc')].find(x=>x.textContent.includes('다른 단장과 식사')); return !!(a&&a.offsetParent); });

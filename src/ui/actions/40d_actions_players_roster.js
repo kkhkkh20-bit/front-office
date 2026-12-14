@@ -10,7 +10,6 @@ Object.assign(A,{
   rviewMode(v){
     if(!['table','classic','rate','card','entry','growth'].includes(v))return;
     if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;
-    if(v==='classic'&&!fmOn())return;
     if(v==='table'||v==='classic')rosterClassic(v==='classic');
     UI.rlayout=v==='classic'?'table':v;
     render();

@@ -2,6 +2,14 @@
 
 Use this guide when adding a feature, including screens contributed by a different session. The current owner review supersedes the early screenshots and the 22px roster target in the original handoff. The [visual review](ui-review-1213/index.html) opens on the roster. Move to the injury page to compare positions.
 
+## Preserve familiar views (owner, 12-14)
+
+When changing the UI, always keep the previous presentation selectable alongside the new one. Keep earlier options stable across updates. Place the choice where people use it and make switching back obvious. Persist the user's choice across reloads, independently of unrelated settings. Share one set of actions, data, bug fixes and game rules across views. Check both presentations with the same players, switch in both directions and verify the stored choice after a reload. Give the menu path and a comparison in the release notes.
+
+The roster offers 목록 and 클래식 on PC and phones. The separate ability colour control offers 현재 색 and 이전 색 in the display settings. Selecting a skin must leave both preferences intact.
+
+Game settings open on 화면·표시 (표시 on phones). The main categories share a pinned toolbar with 탭별 보기 and 기존 보기. Keep both layouts bound to the same controls. Only the active category is mounted. Use the settings shortcut for the intended group and verify both modes with `node tools/check-settings-tabs-1214.cjs` and `node tools/check-rating-colors-1214.cjs`.
+
 ## Start with the page
 
 1. Register each destination once in the shell. Reuse the section definitions in `src/ui/shell/01b_fm_shell.js`. Keep existing route keys and old links working. Open 경기 운영 from the sidebar on PC and from 메뉴 on phones. Keep it out of the squad tab row.
@@ -77,7 +85,7 @@ Use the full 44px touch height for isolated actions, stacked itinerary choices a
 
 ### Skin choice
 
-Choose a skin in the title screen’s 설정 or under 설정 → 게임 설정 → 표시 on a phone. On PC look at the top of 표시·구단 이름. The same setting is available between jobs. All seven options share dimensions, markup, tab order, status thresholds, ability colours and scroll behavior.
+Choose a skin in the title screen’s 설정 or under 설정 → 게임 설정 → 표시 on a phone. On PC open 화면·표시. The same setting is available between jobs. All seven options share dimensions, markup, tab order, status thresholds, ability colours and scroll behavior.
 
 | Skin | Navigation and panels | Player state |
 |---|---|---|
@@ -128,6 +136,8 @@ Use `FO_GRADES`, `ratingChip(displayedValue)`, `ratingDelta(difference)` and `ra
 | 우수 | 70–79 | 60–67 | `--grade-70` | #FFC348 |
 | 최상 | 80–100 | 68–80 | `--grade-80` | #FF805D |
 
+The table above describes the optional 현재 색 and the unchanged assessment labels. The default is 이전 색. Preserve an explicit 현재 색 selection across reloads and skin changes. For colours use `ratingInk`, `ratingTextInk` and `ratingRanges`, which respect the separate device preference `fronttime-rating-colors`. 이전 색 uses the eight historical hues adjusted for text contrast. The colour boundaries use only displayed values. See `FO_PREVIOUS_INKS` and run `node tools/check-rating-colors-1214.cjs` for both scales, previews, independent settings and reloads.
+
 Use the display scale once. Pass `absolute:true` for an explicitly fixed 100-point value and `text:true` for qualitative labels. Use the public midpoint of an estimated range for the band and chart. Preserve the range on screen. Never reveal a hidden value through colour, shape, a tooltip or a data attribute.
 
 ### Player state
@@ -153,7 +163,8 @@ On a short landscape phone, a pitcher needs a draggable portrait, an independent
 - **Attribute density.** Use three groups across the desktop skills pane when space allows. Give the attribute name and the score their own columns. Wrap long labels and expose the last rating by scrolling the skills pane. On narrow screens adapt the number of groups before reducing the text. A selected role highlights the matching row. The overall is still an unboxed number.
 - **Position map.** In the desktop player profile keep the eight position labels in HTML over the drawing. Use the displayed defensive assessment and mark the main position with a light outline. Preserve hidden values for unsigned players and prospects in visible text, tooltips and accessible labels. The shared inbox field still uses SVG coordinates.
 - **Squad.** Keep the role and name pinned, followed by number, status, selected columns and traits. The face and name share a cell. Always keep position. Fit the widest visible set of status tags, including injury or suspension days. Long phone names may wrap. Keep starters on position fills and reserves on neutral fills. Never overlap chips to save width. Keep number and fatigue gauge apart.
-- **Classic desktop roster.** PC 선수단 → 선수 명단 → 목록 → 클래식 uses the existing roster rows, saved column order and rating scale. The optional view uses 40px rows, 28px portraits, 14px names and 13px scores at standard size. Keep the preference in `fronttime-roster-classic` on this device. Global sorting hides the section titles until 기본 배치로. Clearing filters keeps the preferred layout. Phones and the default desktop list keep their existing sizes.
+- **Classic desktop roster.** PC 선수단 → 선수 명단 → 목록 → 클래식 uses the existing roster rows, saved column order and rating scale. The optional view uses 40px rows, 28px portraits, 14px names and 13px scores at standard size. Keep the preference in `fronttime-roster-classic` on this device. Global sorting hides the section titles until 기본 배치로. Clearing filters keeps the preferred layout. The default desktop list keeps its existing size.
+- **Classic phone roster.** 선수단 → 선수 명단 → 필터 → 보기 → 클래식 uses 48px minimum rows and sticky group labels. Store this separately under `fronttime-roster-classic-mobile`. The standard list keeps its row size and separates groups with rules. In 전체 both views keep the 2군 badge on reserve players when globally sorted.
 - **Phone roster.** At `TWP_W` or narrower, place number below role and position and age below the name on the default team list. Preserve sorting on those fields. Keep current rating and potential together, with condition and fatigue visible at 390px even after sorting by rating. Leave the entire help icon clear of the squad selector at 320 × 568. In player comparison mode tapping the potential stars selects the row. Outside comparison it opens the scouting explanation. A user-defined column set keeps its order. Allow two or more lines for long names, suspension and injury duration.
 - **Defensive lineup.** In 경기 운영 → 수비, keep 타순, 자리 and 이름 separate. Default to batting order 1–9 with blank order cells for reserves. The 자리 heading switches to field order, starting with the catcher. Keep the role description on the position and the shared condition indicator in its own column. Test both headings on phones as well as desktop.
 - **Squad controls.** Lead with 야수 and 투수, scope and filters. The regular summary shows only current numbers and changes affecting opening day. Use 정원 for the full breakdown. Put number assignment, trimming and allowed editing under 관리. Keep saved column sets intact and offer 필터 → 열 구성 → 상세 기록 for the full line. Keep native select padding clear of the system arrow. On mobile constrain help hit targets to their column.
