@@ -5,6 +5,11 @@ const EDR_GRV_EVENTS=new Set(['sqmt','treq','pmed','pdem','pboy']);
 function edrCalmEvents(p){
   return (G.evs||[]).filter(e=>!e.done&&EDR_GRV_EVENTS.has(e.k)&&e.data?.pid===p.id&&(e.pt==null||e.pt===p.team));
 }
+function edrCalmFollowups(p){
+  // Disciplinary decisions can schedule a boycott even after the grievance is gone.
+  // Leave existing playing-time and farm-team promises on their normal schedule.
+  return (G.evf||[]).filter(f=>(f.k==='pdem'||f.k==='pmed')&&f.data?.pid===p.id&&(f.tid??G.user)===p.team);
+}
 function edrCalmRows(p){
   if(!p||p.team==null||p.prospect)return [];
   const rows=[], add=(label,from,to)=>rows.push({label,from,to});
@@ -15,20 +20,21 @@ function edrCalmRows(p){
   if(p.treq&&!p.treq.done)add('트레이드 요청','진행 중','종료');
   if(p.wantOut?.tid===p.team)add('이적 의사','이적 희망','철회');
   if(p.boy>G.day)add('훈련 불참',(p.boy-G.day)+'일 남음','복귀');
-  const events=edrCalmEvents(p);
+  const events=edrCalmEvents(p), followups=edrCalmFollowups(p);
   // Low morale alone only counts when it reaches the game's first discontent grade.
-  if((p.mor??60)<50&&(rows.length||events.length||sqGradeS({mor:p.mor})>=SQ_TH[0]))add('사기',p.mor,55);
+  if((p.mor??60)<50&&(rows.length||events.length||followups.length||sqGradeS({mor:p.mor})>=SQ_TH[0]))add('사기',p.mor,55);
   if(events.length)add('미결 면담·요구',events.length+'건','답변 없이 종료');
+  if(followups.length)add('예정된 불만 후속 조치',followups.length+'건','종료');
   return rows;
 }
 function edrCalmKey(p){
-  return [p.id,p.team,p.name,p.grv,p.sqD,p.sqPub,p.pd,p.treq,p.wantOut,p.boy,p.mor,p.sqAsk,edrCalmEvents(p).map(e=>[e.id,e.mid,e.k])];
+  return [p.id,p.team,p.name,p.grv,p.sqD,p.sqPub,p.pd,p.treq,p.wantOut,p.boy,p.mor,p.sqAsk,edrCalmEvents(p).map(e=>[e.id,e.mid,e.k]),edrCalmFollowups(p)];
 }
 function edrCalm(ids,tid){
   const why=edrWhy(); if(why)return {err:why};
   const list=[...new Set(ids)].map(id=>G.players[id]);
   if(!list.length||list.some(p=>!p||p.team!==tid||!edrCalmRows(p).length))return {err:'불만이 있는 소속 선수를 다시 선택해 주세요.'};
-  const events=list.flatMap(edrCalmEvents), track=[];
+  const events=list.flatMap(edrCalmEvents), followups=new Set(list.flatMap(edrCalmFollowups)), track=[];
   const trackRow=(key,row)=>track.push({path:[key,String(G[key].indexOf(row))],by:'id',row});
   const messages=new Set();
   for(const e of events){
@@ -52,12 +58,13 @@ function edrCalm(ids,tid){
       if((p.mor??60)<50)p.mor=55;
       if(p.sqAsk&&events.some(e=>e.id===p.sqAsk.ev))delete p.sqAsk;
     }
+    if(followups.size)G.evf=G.evf.filter(f=>!followups.has(f));
     const reason='에디터에서 불만을 해소해 이 요청을 종료했습니다.';
     for(const e of events){ e.done=true; e.void=true; e.res=reason; }
     for(const m of messages){ m.acts=[]; m.read=true; m.imp=false; m.body=(m.body||'')+'\n\n'+reason; }
     edrCommit('player',label,true);
     return {ok:true,label};
-  },{track});
+  },{track,keys:followups.size?['evf']:[]});
 }
 function edrQuickFields(k){
   if(k==='milDone'||k==='milExempt')return {mil:k==='milDone'?'군필':'면제'};
@@ -68,8 +75,8 @@ function edrQuickFields(k){
 function edrQuickMil(p,detail=false){
   const m=p.mil;
   if(m?.app&&!m.until)return detail?milText(p):'상무 지원 중';
-  if(m?.until>G.day&&m.from>G.day)return detail?milText(p):m.unit+' 입대 예정';
-  if(milServing(p))return detail?milText(p):m.unit+' 복무 중';
+  if(m?.until>G.day&&m.from>G.day)return detail&&m.unit?milText(p):m.unit?m.unit+' 입대 예정':'입대 예정';
+  if(milServing(p))return detail&&m.unit?milText(p):m.unit?m.unit+' 복무 중':'복무 중';
   return edrMilLabel(p);
 }
 function edrQuickRows(p,k){

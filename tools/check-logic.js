@@ -27703,6 +27703,9 @@ T('[12-14 에디터] 불만 해소는 당사자의 미결 요구만 끝내고 �
   const m={id:req.mid,body:'면담',acts:[{k:'reply'}],read:false,imp:true};
   const other={...req,id:'edr-test-2',data:{pid:q.id}}, unrelated={...req,id:'edr-test-3',k:'inj'};
   G.evs=[req,other,unrelated]; G.mail=[m];
+  const next={day:G.day+6,k:'pdem',data:{pid:p.id,ev:'old',hot:1},tid:G.user};
+  const promised={...next,k:'treq',data:{pid:p.id,ev:'kept',c:'promise'}}, teammate={...next,data:{pid:q.id,ev:'other'}};
+  G.evf=[next,promised,teammate];
   Object.assign(p,{grv:{pt:19,dir:4},mor:18,sqD:9,pd:{st:2,d:G.day},treq:{day:G.day},sqPub:{until:G.day+2,tid:p.team},
     boy:G.day+9,wantOut:{tid:p.team},promise:{until:G.day+5},listed:true,sqAsk:{ev:req.id,d:G.day}});
   q.grv={sal:13}; q.mor=94;
@@ -27711,6 +27714,7 @@ T('[12-14 에디터] 불만 해소는 당사자의 미결 요구만 끝내고 �
   ok(edrCalm([p.id,0],G.user).err&&before===JSON.stringify([edrCalmKey(p),m]),'선택 검증 전에 적용됨');
   ok(edrQuickApply(p.id,'calm').ok&&G.edited&&sqGrade(p)===0&&!p.wantOut&&!p.boy&&p.mor===55,'실제 불만이 남음');
   ok(req.done&&req.void&&!m.acts.length&&!p.sqAsk&&p.promise&&p.listed&&!other.done&&!unrelated.done&&q.grv.sal===13,'다른 결정·약속 변경');
+  ok(G.evf.length===2&&G.evf[0]===promised&&G.evf[1]===teammate,'당사자의 불만 후속만 종료해야 함');
   ok(!edrCalmRows(p).length&&edrQuickApply(p.id,'calm').err,'중복 처리');
   G.mail.unshift({id:'new',read:true}); G.evs.push(G.evs.shift());
   ok(edrUndoLast().ok&&before===JSON.stringify([edrCalmKey(p),m])&&G.mail[0].read,'이동한 소식·요구 복구 실패');
@@ -27724,8 +27728,14 @@ T('[12-14 에디터] 병역과 사기·피로 빠른 설정의 미리보기와 �
   p.mil={unit:'상무',from:G.day-15,until:G.day+140}; p.fat=61;p.mor=32;
   ok(milServing(p)&&edrQuickRows(p,'milDone')[0].to==='군필'&&!G.edited,'복무·미리보기');
   ok(!edrQuickApply(p.id,'milDone').err&&!milServing(p)&&p.mil.done&&G.edited,'군필 적용 실패');
+  ok(p.mil.pf===G.day-15&&p.mil.pu===G.day&&milOn(p,G.day-1),'지난 복무 기간 유실');
   ok(edrUndoLast().ok&&milServing(p)&&p.mil.until===G.day+140,'복무 일정 복원 실패');
-  ok(!edrQuickApply(p.id,'milExempt').err&&p.mil.exempt&&!milServing(p),'면제');
+  ok(!edrQuickApply(p.id,'milExempt').err&&p.mil.exempt&&!milServing(p)&&milOn(p,G.day-1),'면제');
+  const q=playersOf(G.user).find(x=>!x.foreign&&x.id!==p.id&&!x.ext&&!x.extNext);
+  G.contract={done:false,neg:{[q.id]:{st:'ok',mil:true}}};
+  q.newSal=q.sal; q.mil={unit:'현역',from:G.day+7,until:G.day+555,neg:{st:'open',ns:78,has:true}};
+  ok(!edrQuickApply(q.id,'milDone').err&&q.mil.done&&!milPeriod(q)&&q.newSal===78&&G.contract.neg[q.id].st==='open','예약 해제 후 협상 복원');
+  ok(edrUndoLast().ok&&q.newSal===q.sal&&q.mil.from===G.day+7&&G.contract.neg[q.id].mil&&G.contract.neg[q.id].st==='ok','예약과 협상 되돌리기');
   ok(f&&!edrQuickRows(f,'milDone').length&&edrQuickApply(f.id,'milExempt').err&&!f.mil,'용병 병역을 변경함');
   ok(!edrQuickApply(p.id,'fat').err&&!p.fat&&!edrQuickApply(p.id,'mor').err&&p.mor===100,'피로·사기');
   ok(edrUndoLast().ok&&edrUndoLast().ok&&p.fat===61&&p.mor===32&&__rngCalls()===start,'되돌리기·난수');

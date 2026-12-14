@@ -5,7 +5,7 @@ function ppFinanceLink(p){
   return t?`<button class="btn small" data-a="edrEnt" data-v="c:${t.id}">${esc(tnick(t.id))} 재정</button>`:'';
 }
 function ppOverview(P,p){
-  const draft=P.pend[p.id]||{}, hidden=edrHidden(p);
+  const draft=P.pend[p.id]||{}, hidden=edrHidden(p), scale=dv20()?'':'/100';
   const stat=(key,tab,label,scale='')=>{
     const value=draft[key]??edtCell(p,key);
     return `<button type="button" class="eq-stat${Object.hasOwn(draft,key)?' chg':''}" data-a="edrPPAt" data-v="${p.id}|${tab}|${key}" title="${esc(edtHint(key)||label)}">
@@ -18,8 +18,8 @@ function ppOverview(P,p){
   return `<section class="eq-overview" aria-label="히든 능력과 빠른 편집">
     <div class="eq-title"><b>히든 능력</b><span>숫자를 누르면 해당 칸을 편집합니다</span></div>
     <div class="eq-grid">${Object.entries(EDR_PERS).map(([k,[label]])=>stat('pers.'+k,'pers',label,'/20')).join('')}
-      ${['cmp','cns','big','adp'].map(k=>stat('rx.'+k,'det',rt2Label(k))).join('')}
-      ${stat('mor','pers','사기','/100')}${stat('fat','body','피로','/100')}${stat('inj','body','부상 체질','%')}${stat('pot','abil','잠재력')}</div>
+      ${['cmp','cns','big','adp'].map(k=>stat('rx.'+k,'det',rt2Label(k),scale)).join('')}
+      ${stat('mor','pers','사기','/100')}${stat('fat','body','피로','/100')}${stat('inj','body','부상 체질','%')}${stat('pot','abil','잠재력',scale)}</div>
     ${p.team!=null&&!p.prospect?`<div class="eq-line"><b>불만</b><span class="${issues.length?'eq-alert':''}">${esc(reason)}</span>${preset('calm',!issues.length)}</div>`:''}
     ${!foreign&&!p.prospect?`<div class="eq-line"><b>병역</b><button class="lnk" data-a="edrPPAt" data-v="${p.id}|ct|mil" title="복무 상태와 전역 연도 편집">${esc(mil||'미등록')} ›</button>
       ${preset('milDone',mil==='군필')}${preset('milExempt',mil==='면제')}</div>`:''}
@@ -32,18 +32,22 @@ function ppOverview(P,p){
   </section>`;
 }
 const FL_FINANCE={cash:'구단 자금',sign:'영입 예산',pay:'연봉 예산',ops:'운영비',debt:'빚'};
+const flMan=n=>Math.round(n*100).toLocaleString('ko-KR')+'만 원';
 const flEok=n=>(n/100).toLocaleString('ko-KR',{maximumFractionDigits:2})+'억 원';
 function flMoneyValue(el,input=el.value){
-  const n=edrNum(String(input).trim());
+  const text=String(input).trim();
+  if(!/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(text))return NaN;
+  const n=edrNum(text.replaceAll(',',''));
   return el.dataset.eok?Number((n*100).toFixed(6)):n;
 }
 function flFinanceText(el){
   const out=el.closest('label')?.querySelector('.eq-amount');
   if(!out)return;
   const v=flMoneyValue(el), delta=v-flMoneyValue(el,el.dataset.o);
-  const label=el.dataset.eok?v.toLocaleString('ko-KR')+'백만 원':flEok(v);
+  const school=['acct','bud'].includes(el.dataset.edr);
+  const label=school?flMan(v):el.dataset.eok?v.toLocaleString('ko-KR')+'백만 원':flEok(v);
   out.classList.toggle('eq-alert',v<0);
-  out.textContent=!Number.isFinite(v)?'숫자를 입력하세요':label+(delta?' ('+(delta>0?'+':'')+flEok(delta)+')':'');
+  out.textContent=!Number.isFinite(v)?'숫자를 입력하세요':label+(delta?' ('+(delta>0?'+':'')+(school?flMan(delta):flEok(delta))+')':'');
 }
 function flFinanceUnit(eok){
   const inputs=[...document.querySelectorAll('#edr-fl .eq-finance [data-o]')];
@@ -57,7 +61,9 @@ function flFinanceUnit(eok){
     el.dataset.o=String(flMoneyValue(el,el.dataset.o)/(eok?100:1));
     el.value=String(amounts[i]/(eok?100:1));
     if(eok)el.dataset.eok='1'; else delete el.dataset.eok;
-    el.inputMode=eok?'decimal':'numeric'; flFinanceText(el);
+    el.inputMode=eok?'decimal':'numeric';
+    el.setAttribute('aria-label',FL_FINANCE[el.dataset.edr]+(eok?' (억 원)':' (백만 원)'));
+    flFinanceText(el);
     el.classList.toggle('chg',el.value!==el.dataset.o);
   });
   for(const btn of document.querySelectorAll('#edr-fl [data-a="flUnit"]')){
@@ -104,7 +110,7 @@ function flFinancePrepare(root,bar){
     out.className='eq-amount'; out.setAttribute('aria-live','polite');
     el.after(out); flFinanceText(el);
   }
-  if(UI.edrFl.eok)flFinanceUnit(true);
+  flFinanceUnit(UI.edrFl.eok!==false);
 }
 function flFinanceCheck(F,P){
   for(const k of Object.keys(FL_FINANCE)){

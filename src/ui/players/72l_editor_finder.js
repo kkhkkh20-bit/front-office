@@ -115,8 +115,15 @@ const edrFinder=(()=>{
     if(!opts.some(([k])=>String(k)===F.team))F.team='';
     return opts.map(([v,l])=>`<option value="${esc(String(v))}">${esc(l)}</option>`).join('');
   }
+  function mark(r){
+    if(r.avatar)return avImg(r.avatar);
+    if(!r.world)return badge(r.team,28);
+    const [kind,id,c]=String(r.team).split(':');
+    const crest=kind==='oc'?ovBadge(id,+c,28):kind==='hs'?schBadge(id,28):'';
+    return crest||`<span class="ef-mark">${esc(r.kind==='c'?r.name.slice(0,2):r.school?'고교':r.foreign?'용병':'해외')}</span>`;
+  }
   function resultButton(r){
-    const avatar=r.avatar?avImg(r.avatar):r.world?`<span class="ef-mark">${esc(r.kind==='c'?r.name.slice(0,2):r.school?'고교':r.foreign?'용병':'해외')}</span>`:badge(r.team,28);
+    const avatar=mark(r);
     const tag=r.ref==='c:'+G.user&&!G.unemp?'우리 구단':r.ref==='hs:'+G.hsDir?.n?'우리 학교':r.tag||kinds[r.kind];
     return `<button type="button" class="edr-dd-i" data-a="efPick" data-v="${esc(r.ref)}">
       <span class="ef-portrait" aria-hidden="true">${avatar}</span>

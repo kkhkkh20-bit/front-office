@@ -135,6 +135,8 @@ async function check(page,width,url){
   assert.ok(await page.evaluate(()=>document.querySelector('.edr-fl-body').scrollTop>0));
   await shot('jump');
   await jump.selectOption({label:'자금·예산'});
+  assert.equal(await club('cash').getAttribute('data-eok'),'1');
+  await act('flUnit','base');
   const trust=info.trust===68?'70':'68', cash=await club('cash').inputValue();
   await club('trust').fill(trust); await club('cash').fill('잘못된 값');
   await act('flApply');

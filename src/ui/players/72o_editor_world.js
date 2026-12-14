@@ -48,9 +48,13 @@ function flWorldHtml(F){
     const range=f.min==null?'':f.min+'~'+f.max;
     const attrs=f.min==null?'maxlength="24"':`inputmode="${f.step===1&&f.min>=0?'numeric':'decimal'}" placeholder="${range}"`;
     const help=range?`<small>${range}</small>`:'';
-    const money=['acct','bud'].includes(f.k)?`<span class="eq-amount" aria-live="polite">${flEok(f.v)}</span>`:'';
+    const money=['acct','bud'].includes(f.k)?`<span class="eq-amount" aria-live="polite">${flMan(f.v)}</span>`:'';
     return `<label>${esc(f.l)}<input data-edr="${f.k}" data-o="${esc(f.v)}" value="${esc(f.v)}" ${attrs} autocomplete="off">${money||help}</label>`;
   };
+  const school=d.group==='hs'?`<div class="eq-funds">
+    <button class="btn" data-a="flSchoolFunds" data-v="10">+1,000만</button>
+    <button class="btn" data-a="flSchoolFunds" data-v="100">+1억</button>
+    ${d.fields.some(f=>f.k==='dis')?'<button class="btn" data-a="flSchoolFunds" data-v="dis">학부모 불만 해소</button>':''}</div>`:'';
   const stats=d.fields.filter(f=>f.k.startsWith('r.'));
   const section=(title,list)=>list.length?`<h3 class="eq-title">${title}</h3><div class="edr-grid2">${list.map(field).join('')}</div>`:'';
   const main=d.fields.filter(f=>!stats.includes(f)&&!['salary','years'].includes(f.k));
@@ -59,7 +63,7 @@ function flWorldHtml(F){
     <header class="pp-h" data-drag="1"><div><div class="eyebrow">에디터 · ${d.label}</div><h2 class="sec">${esc(d.name)}</h2><span class="pp-g">${esc(d.meta)}</span></div><button class="x" data-a="flClose" aria-label="닫기">×</button></header>
     <nav class="subtabs pp-tabs" aria-label="편집 대상"><button data-a="edrFind">대상 찾기</button><button class="on" aria-current="page" disabled>${d.label}</button>
       ${d.group?'<button data-a="efRoster">선수단 보기</button>':d.parent?`<button data-a="edrEnt" data-v="${esc(d.parent)}">${d.parent.startsWith('hs:')?'학교':'소속 구단'}</button>`:''}</nav>
-    <div class="pp-body edr-fl-body"><div class="edr-bar pp-g">${esc(d.hint)}</div>
+    <div class="pp-body edr-fl-body"><div class="edr-bar pp-g">${esc(d.hint)}</div>${school}
       ${section(d.group==='ov'?'구단 전력':d.group==='hs'?'야구부 운영':'기본 정보',main)}
       ${section('실제 능력',stats)}${section('계약',ct)}</div>
     ${F.msg?`<div class="pp-msg${F.bad?' bad':''}" role="status">${esc(F.msg)}</div>`:''}
@@ -67,8 +71,16 @@ function flWorldHtml(F){
       <button class="btn" data-a="flReview" hidden>변경 보기</button><button class="btn" data-a="flClose">닫기</button><button class="btn primary" data-a="flApply">적용</button></footer>
   </div></div>`;
 }
+A.flSchoolFunds=v=>{
+  if(edrLockWhy()||!edrAcked()||!UI.edrFl?.ref?.startsWith('hs:')||flQ('.fl-review'))return;
+  const el=v==='dis'?flQ('[data-edr="dis"]'):flQ(':is([data-edr="bud"],[data-edr="acct"])');
+  if(!el||!['dis','10','100'].includes(v))return;
+  const n=v==='dis'?0:flMoneyValue(el)+Number(v);
+  if(!Number.isFinite(n)||Math.abs(n)>EDR_CASH_MAX){ flSay({err:'야구부 잔액을 확인해 주세요.'}); return; }
+  el.value=String(Number(n.toFixed(6))); el.dispatchEvent(new Event('input',{bubbles:true}));
+};
 function flWorldApply(F){
-  const patch=Object.fromEntries(flFormChanges().map(el=>[el.dataset.edr,el.value]));
+  const patch=Object.fromEntries(flFormChanges().map(el=>[el.dataset.edr,['acct','bud'].includes(el.dataset.edr)?flMoneyValue(el):el.value]));
   if(!flQ('.fl-review')&&(patch.hitters!=null||patch.pitchers!=null)){ flInputReview(); return; }
   if(flQ('.fl-review'))A.flReview();
   const result=edrWorld.apply(F.ref,patch,F.stamp);

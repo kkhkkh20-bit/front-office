@@ -101,6 +101,15 @@ const EDR_STY_MAX=()=>typeof PLAY_STYLE_MAX!=='undefined'?PLAY_STYLE_MAX:4;
 /* personality without writing it (initPers fills a missing one from a hash; same values) */
 const edrPersOf=p=>{ if(p.pers)return p.pers; const q={id:p.id,mor:0}; initPers(q); return q.pers; };
 const edrMilLabel=p=>{ try{ return rsMilCells(p).mil; }catch(e){ return ''; } };
+function edrMilSet(p,label,y){
+  const previous=p.mil, span=milPeriod(p), r=rsMilSet(p,label,y);
+  if(!r.ch||label!=='군필'&&label!=='면제')return r;
+  // End service today. Retain elapsed days for payFrac, futures stats and FA credit.
+  if(span&&span.from<G.day)Object.assign(p.mil,{unit:span.unit,pf:span.from,pu:Math.min(G.day,span.until)});
+  // Only reopen a negotiation that is still live. Do not replay a settled offseason.
+  if(!G.contract?.done&&G.contract?.neg?.[p.id]?.mil)milNegBack(p,previous);
+  return r;
+}
 /* trait text: labels or keys split by , · / ; '없음' or blank = none. Returns {keys, err} */
 function edrStyParse(p,v){ const raw=Array.isArray(v)?v:String(v??'').split(/[,·\/;]/); const keys=[];
   for(let t of raw){ t=String(t).trim(); if(!t||t==='없음')continue; const k=Object.keys(PLAY_STYLE).find(x=>x===t||PLAY_STYLE[x].l===t); if(!k)return {keys,err:`‘${t}’ 특성을 찾을 수 없습니다.`};
@@ -167,7 +176,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.pop!=null){ const n=Math.round(+P.pop), o=Math.round(p.pop||0); if(n!==o)A.push(()=>{ p.pop=n; ch.push(`인기 ${o}→${n}`); }); }
   if(P.px){ const E={...pexpOf(p)}; let d=false; for(const [q,v] of Object.entries(P.px)){ const n=Math.round(+v); if(n!==(E[q]||0)){ d=true; if(n)E[q]=n; else delete E[q]; } } if(d)A.push(()=>{ p.pexp=E; ch.push('포지션 경험 '+Object.entries(E).map(([q,v])=>POSK[q]+' '+v).join(', ')); }); }
   if(P.sty!=null){ const want=edrStyParse(p,P.sty).keys, cur=(Array.isArray(p.sty)?p.sty:playStyles(p).filter(k=>!playStyleFixed(p).includes(k))); if(want.join()!==cur.join()){ A.push(()=>{ p.sty=want; ch.push(`특성 ${want.map(k=>PLAY_STYLE[k].l).join('·')||'없음'}`); }); } }
-  if(P.mil!=null||P.milY!=null){ const lab=P.mil??edrMilLabel(p), y=P.milY??''; const c=rsMilCells(p); if(lab!==c.mil||(lab.endsWith('복무 중')&&String(y)!==String(c.milY))){ A.push(()=>{ const r=rsMilSet(p,lab,y); if(r.ch)ch.push(`병역 ${c.mil||'없음'}→${lab}${lab.endsWith('복무 중')?`(${y}년 전역)`:''}`); }); } }
+  if(P.mil!=null||P.milY!=null){ const lab=P.mil??edrMilLabel(p), y=P.milY??''; const c=rsMilCells(p); if(lab!==c.mil||(lab.endsWith('복무 중')&&String(y)!==String(c.milY))){ A.push(()=>{ const r=edrMilSet(p,lab,y); if(r.ch)ch.push(`병역 ${c.mil||'없음'}→${lab}${lab.endsWith('복무 중')?`(${y}년 전역)`:''}`); }); } }
   if(P.clrStats){ const L=(p.hist||[]).filter(h=>h.y===G.year&&h.src!=='import'); if(L.length)A.push(()=>{ p.hist=p.hist.filter(h=>!(h.y===G.year&&h.src!=='import')); ch.push(`${G.year} 시즌 기록 ${L.length}줄 지움`); }); }
   /* phase 2 (owner 12-08): contracts. Salary for domestic and foreign players; the editor may break the salary cap / foreign caps (rules), the result carries a warning (edrCapWarn) */
   if(P.sal!=null){ if(p.team==null)return bad('소속 구단이 없는 선수는 연봉을 고칠 수 없습니다.'); const x=edrNum(P.sal); if(isNaN(x))return bad('연봉에 숫자를 넣어 주세요.');
@@ -261,7 +270,8 @@ function edrStack(){
    keys = extra top-level G keys to restore (patchEdits, tnOld); names = [[id,from,to]] renamed by the step (records get the old name back). */
 function edrWithUndo(label,pids,tids,apply,opt){
   const pick=(group,ids)=>Object.fromEntries((ids||[]).filter(id=>group[id]).map(id=>[id,group[id]]));
-  const read=()=>({players:pick(G.players,pids),teams:pick(G.teams,tids),goals:G.goals,fac:G.fac,...Object.fromEntries(((opt&&opt.keys)||[]).map(k=>[k,G[k]]))});
+  const read=()=>({players:pick(G.players,pids),teams:pick(G.teams,tids),goals:G.goals,fac:G.fac,
+    contract:{neg:pick(G.contract?.neg||{},pids)},...Object.fromEntries(((opt&&opt.keys)||[]).map(k=>[k,G[k]]))});
   const before=structuredClone(read());
   // A mail item, event or world player may move in a large list. Track just that row,
   // and resolve its current index by stable ID before writing an undo.

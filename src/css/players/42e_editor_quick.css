@@ -21,9 +21,9 @@
 .eq-line span,.eq-line .lnk,.eq-line b:first-child:has(+.btn){margin-inline-end:auto}
 .eq-line span{flex:1;color:var(--muted)}
 .eq-line .btn,.eq-funds .btn{padding-inline:var(--space-2);font-size:var(--fs-ctl)}
-.eq-styles{display:block;width:100%;background:none;text-align:left;color:var(--ink);cursor:pointer}
+.eq-styles{display:block;width:100%;background:none;text-align:left;color:var(--ink);cursor:pointer;border-top:0;border-inline:0;padding-inline:0;overflow-wrap:anywhere}
 .eq-styles b{margin-inline-end:var(--space-2)}
-.eq-styles:hover{color:var(--accent)}
+.eq-styles:hover,.eq-styles:focus-visible{color:var(--accent)}
 .eq-funds{margin-block:var(--space-2)}
 .eq-funds select{flex:1;min-width:0}
 .eq-clear{align-content:center;gap:var(--space-1)}

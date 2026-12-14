@@ -27,7 +27,7 @@ async function check(page,width,url){
     const senior=Object.values(G.players).find(edrWorld.senior);
     if(!await saveCurrentConfirmed())throw Error(SAVE_ERR);
     render();
-    return {tid:G.user,id:p.id,name:p.name,q:q.id,foreign:f?.id,pro:edrPersOf(p).pro,cash:t.cash,sign:b3Left(G.user,'s'),
+    return {tid:G.user,id:p.id,name:p.name,q:q.id,foreign:f?.id,pro:edrPersOf(p).pro,cash:t.cash,sign:b3Left(G.user,'s'),pay:b3Left(G.user,'p'),ops:b3Left(G.user,'o'),
       entries,senior:senior?.id,year:G.year};
   },!!process.env.FULL);
   const {entries:E,id,tid,q}=data;
@@ -100,22 +100,38 @@ async function check(page,width,url){
   await page.locator('#edr-fl [data-ef-id="'+id+'"]').check(); await shot('batch');
   await go('efApply');
   assert.deepEqual(await page.evaluate(([id,q])=>[sqGrade(G.players[id]),G.players[q].grv.sal],[id,q]),[0,21]);
-  await go('flUnit','eok');
+  assert.equal(await btn('flUnit','eok').getAttribute('aria-pressed'),'true');
   assert.equal(+(await fl('cash').inputValue()),data.cash/100);
+  await fl('cash').fill('1,2'); await go('flApply');
+  assert.equal(await page.evaluate(()=>G.teams[G.user].cash),data.cash);
+  assert.match(await page.innerText('#edr-fl .pp-msg'),/숫자/);
+  await fl('cash').fill('1,250.5'); await go('flReview');
+  assert.match(await page.innerText('#edr-fl .fl-review'),/1,250.5억 원 \(125,050백만 원\)/);
+  await go('flReview');
   await fl('cash').fill('12.5'); await go('flUnit','base');
   assert.equal(+(await fl('cash').inputValue()),1250);
   await go('flReset'); await go('flUnit','eok');
   assert.equal(await btn('flApply').isDisabled(),true);
   await go('flFunds','50');
   await page.selectOption('.eq-funds select','sign'); await go('flFunds','10'); await go('flFunds','debt');
+  await page.selectOption('.eq-funds select','pay'); await go('flFunds','100');
+  await page.selectOption('.eq-funds select','ops'); await go('flFunds','10');
   assert.equal(+(await fl('cash').inputValue()),data.cash/100+50);
   await go('flReview'); await shot('money');
   await go('flApply');
   assert.deepEqual(await page.evaluate(()=>[G.teams[G.user].cash,b3Left(G.user,'s'),edrDebt(G.user)]),[data.cash+5000,data.sign+1000,0]);
+  const budgets=()=>page.evaluate(()=>[b3Left(G.user,'p'),b3Left(G.user,'o')]);
+  assert.deepEqual(await budgets(),[data.pay+10000,data.ops+1000]);
   await page.locator('.pp-f [data-a="flUndo"]').click();
+  assert.deepEqual(await budgets(),[data.pay,data.ops]);
   assert.deepEqual(await page.evaluate(()=>[G.teams[G.user].cash,b3Left(G.user,'s'),edrDebt(G.user)]),[data.cash,data.sign,1250]);
   await go('flFunds','10'); await go('flApply'); await go('flClose');
-  note('selected complaints, cash, signing budget, debt and undo');
+  await page.evaluate(id=>A.player(String(id)),id);
+  await go('edrOpen','pp:'+id);
+  assert.equal(await page.evaluate(()=>UI.edrPP?.id),id); await shot('player-card');
+  await go('ppClose');
+  await page.evaluate(()=>{closeSheets();A.go('roster:list');});
+  note('selected complaints, all budgets, debt, undo and profile button');
   await topic('f'); await shot('foreign');
   assert.ok(data.foreign);
   await choose('p:'+data.foreign,'#'+data.foreign);
@@ -154,7 +170,7 @@ async function check(page,width,url){
   await topic('hs'); await choose('p:'+data.senior,'#'+data.senior);
   assert.equal(await page.evaluate(()=>UI.edrPP.id),data.senior); await go('ppClose');
   await page.evaluate(ref=>A.amSch(ref.slice(3)),E.hf.team);
-  if(width>700)await page.evaluate(()=>A.edrLock()); else await go('edrEnt',E.hf.team);
+  if(await page.evaluate(()=>fmOn()))await go('edrLock'); else await go('edrEnt',E.hf.team);
   assert.equal(await page.evaluate(()=>UI.edrFl?.ref),E.hf.team); await go('flClose');
   await page.evaluate(ref=>A.amP(ref.slice(3)),E.hf.ref);
   assert.equal(await page.evaluate(()=>edrLockEnt()),E.hf.ref);
@@ -176,6 +192,31 @@ async function check(page,width,url){
   assert.deepEqual(await readBack(),want); assert.equal(await page.evaluate(()=>edrStack().length),0);
   assert.deepEqual(errors,[]);
   note('high school team, grades, generated members, live shortcuts and reload');
+  const school=await page.evaluate(()=>{
+    G.unemp=true;
+    const n=hsDirOpenings()[0],err=hsDirTake(n);
+    if(err)throw Error(err);
+    A.hsdGo('fin');
+    return {ref:'hs:'+n,bud:G.hsDir.bud,dis:G.hsDir.dis};
+  });
+  if(!await btn('edrLock').count())await go('menu');
+  await go('edrLock');
+  assert.equal(await page.evaluate(()=>UI.edrFl?.ref),school.ref);
+  await shot('director');
+  await fl('bud').fill('211.25'); await go('flSchoolFunds','100'); await go('flSchoolFunds','dis');
+  assert.equal(await fl('bud').inputValue(),'311.25');
+  assert.match(await page.innerText('#edr-fl .eq-amount'),/31,125만 원/);
+  await go('flApply');
+  const balance=()=>page.evaluate(()=>[G.hsDir.bud,G.hsDir.dis]);
+  assert.deepEqual(await balance(),[311.25,0]);
+  await page.locator('.pp-f [data-a="flUndo"]').click();
+  assert.deepEqual(await balance(),[school.bud,school.dis]);
+  await go('flClose');
+  await page.locator('.hsj-h '+select('edrEnt',school.ref)).click();
+  assert.equal(await page.evaluate(()=>UI.edrFl?.ref),school.ref);
+  await go('flClose');
+  assert.deepEqual(errors,[]);
+  note('school director editor shortcut, active balance and parent complaints');
 }
 (async()=>{
   const server=await startSiteServer(path.resolve(process.argv[2]||'site'));
