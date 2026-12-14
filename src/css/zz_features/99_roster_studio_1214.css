@@ -55,7 +55,7 @@
 #app .rse-errors{padding-left:var(--space-4);font-size:var(--fs-body);overflow-wrap:anywhere}
 #app .rse-errors li{margin-block:var(--space-1)}
 #app .rse-errors .lnk{color:inherit;text-decoration:underline}
-#app .rse-wrap :is(.rse-bar input,.rsx-entry input,.rse-field input[data-rse],textarea),#app .rs-wrap input[type=search]{
+#app .rse-wrap :is(.rse-bar input,.rsx-entry input,.rsx-find input,.rse-field input[data-rse],textarea),#app .rs-wrap input[type=search]{
   background:var(--bg);color:var(--ink);border:var(--hairline) solid var(--line);border-radius:var(--r);
   min-width:0;padding:var(--space-1) var(--space-2);font:inherit;
 }
@@ -92,11 +92,17 @@
 #app .rsx-maps table{width:100%}
 #app .rsx-maps th{position:sticky;top:0;background:var(--panel2);z-index:1}
 #app .rsx-maps :is(th,td){text-align:start;white-space:normal;overflow-wrap:anywhere;max-width:18em;padding:var(--space-1)}
-#app .rsx-maps .rsx-history :is(th,td){white-space:nowrap}
+#app .rsx-maps .rsx-history :is(th,td),
+#app .rsx-maps .rsx-choices :is(th,td:nth-child(n+4)){white-space:nowrap}
+#app .rsx-choices td:is(:nth-child(2),:nth-child(3)){min-width:4em}
 #app .rsx-history td span{display:block}
 #app .rsx-maps select{min-width:0;width:100%}
 #app .rsx-maps .rsx-diff td{max-width:none;line-height:1.55;background:var(--panel2);padding-inline:var(--space-2)}
-#app .rsx-shown{display:flex;align-items:center;gap:var(--space-1)}
+#app .rsx-find{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+#app .rsx-find input{flex:1 1 11em;min-height:var(--h-ctl)}
+#app [data-rsx-hint] .warn{display:block}
+#app [data-rsx-person][hidden]{display:none}
+#app .rsx-shown,#app .rsx-info label.rsx-shown{display:flex;align-items:center;gap:var(--space-1)}
 #app .rsx-map summary,#app .rsx-diff summary{cursor:pointer}
 #app .rsx-foot{justify-content:flex-end;border-top:var(--hairline) solid var(--line);padding-top:var(--space-2)}
 #app .rsx-pick .rsx-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:var(--space-2);margin-block:var(--space-3)}

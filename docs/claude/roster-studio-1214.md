@@ -15,6 +15,8 @@
 
 ## Invariants for maintenance
 
+- An old save can differ from its original roster in hundreds of randomly assigned morale values. Only when overlaying details or personality from a complete roster, include morale by explicit choice. Full roster starts and partial worksheets keep the provided morale. Search accepts space-separated terms and comma-separated alternatives. It preserves the global selection and reports any selected players outside the results. 검색 결과만 선택 narrows it. A filtered apply always rechecks the selected set without the search filter.
+- Some editor controls keep pending values in the DOM through blur. `faceImageRefresh` updates registered portraits in place while an editor is open. `check-editor2-1208.cjs` forces a late photo during a multi-year offer and again just before applying a foreign contract.
 - The local library stores files in IndexedDB. Saving a copy, opening a ZIP and downloading a file do not upload anything. Public posting is still an explicit hub operation. Use fictional samples for QA.
 - Engine IDs belong to their own world. External table matching uses name, club and date of birth. Partial updates may narrow a unique name with a club or birthday. Never guess among homonyms. Photo references, worksheet row numbers and jersey numbers are distinct.
 - `22o_roster_details.js` supplies the dynamic player columns to both editors. Keep generated repertoires automatic. A velocity-only edit does not pin pitches. Usage-only edits must preserve raw quality. An explicit complete snapshot replaces the pitch list as a unit.

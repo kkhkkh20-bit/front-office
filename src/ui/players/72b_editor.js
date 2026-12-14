@@ -15,10 +15,8 @@ function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
 /* views that open on every difficulty without the first-use confirm (owner 12-13 roster-edit: profile/club identity never marks the save) */
 const EDR_FREE=['patch','prof','clubs'];
 function edrSt(){ return UI.edr||(UI.edr={v:'home',tid:G.user,g:'B',msg:'',bad:false}); }
-const edrMsgH=S=>{
-  const tag=['excel','bulk','tbl','wiz','home','more','rs'].includes(S.v)?'div':'p'; // Sheet status must stay visible when help hints are hidden.
-  return S.msg?`<${tag} class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</${tag}>`:'';
-};
+// Validation and apply results must remain visible when optional help is hidden.
+const edrMsgH=S=>S.msg?`<div class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</div>`:'';
 const edrSel=(attr,cur,opts)=>`<select data-edr="${attr}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 function edrAckView(){ return `<div class="edr-ack"><p><b>능력·계약 등을 고친 저장은 래더에 등록할 수 없습니다.</b></p><ul class="small"><li>선수단 파일에서 변경을 적용하거나 능력·잠재력·나이·포지션·계약·소속·구단 재정을 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>개별 화면에서 이름·구단 이름·색이나 우리 구단 티켓 가격만 바꾸면 래더 참가 자격을 유지합니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
 /* contract section (phase 2, owner 12-08): domestic salary / multi-year / years left / club option / opt-out / service years; foreign salary / last season / re-sign years. Cap lines show the rule state now */

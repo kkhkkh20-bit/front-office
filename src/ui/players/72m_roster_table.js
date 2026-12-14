@@ -72,6 +72,11 @@ function rseHistoryPreview(t){
     ${rows.map((r,i)=>`<tr>${keys.map(k=>cell(r,i,k)).join('')}</tr>`).join('')}
     </tbody></table></div>`;
 }
+// claimTeam randomizes morale on appointment. When merging traits from
+// a complete save snapshot, avoid hundreds of incidental changes by default.
+// Editable worksheets and full-roster starts keep their original behavior.
+const rseMoraleChoice=t=>t.work?.snapshot&&t.sheet==='선수'&&['mind','details'].includes(t.mode)&&t.map.includes('사기');
+const rseTableMap=t=>rseMoraleChoice(t)&&!t.morale?t.map.map(k=>k==='사기'?'':k):t.map;
 function rseTableView(s,t){
   if(!t.step&&t.who)return rseHistoryInput(s,t);
   if(!t.step)return `<div class="rsx-columns ui-scroll">
@@ -106,7 +111,8 @@ function rseTableView(s,t){
   t.teamNames=[...teamNames].filter(([k])=>!t.sourceClub||t.sourceClub===k);
   const teams=ci>=0&&!t.club?`<div class="rsx-teams">${t.teamNames.slice(0,100).map(([k,v],i)=>`<label><span>${esc(v||'빈 구단')}</span>${rsxSelect('data-rsx-team="'+i+'"',[['','연결할 구단'],...clubs],t.teams.get(k)??byName.get(k),v+' 연결')}</label>`).join('')}</div>${teamNames.size>100?'<p class="bad">원본 구단명이 100개를 넘습니다. 구단 열을 확인하세요.</p>':''}`:'';
   const opt=(k,a,l)=>`<label><span>${l}</span>${rsxSelect('data-rsx-opt="'+k+'"',a,t[k],l)}</label>`;
-  const fields=partial?[...RS_IN_IDENTITY,...partial]:rsInColumns();
+  const morale=rseMoraleChoice(t), skip=morale&&!t.morale;
+  const fields=partial?[...RS_IN_IDENTITY,...partial.filter(k=>!skip||k!=='사기')]:rsInColumns();
   const linked=t.map.filter(k=>k&&fields.includes(k)).length, compact=t.work?.snapshot&&partial&&linked&&linked<t.header.length;
   const clubOptions=t.work?.snapshot&&ci>=0
     ?(teamNames.size>1?opt('sourceClub',[['','전체 구단'],...[...teamNames].filter(([k])=>k)],'원본에서 가져올 구단'):'')
@@ -134,7 +140,9 @@ function rseTableView(s,t){
       return `<tr><td>${esc(h||'열 '+(j+1))}</td><td class="muted">${esc(sample.slice(0,40)||'—')}</td><td>${rsxSelect('data-rsx-map="'+j+'"',[['','건너뛰기'],...fields],t.map[j],h+' 열 연결')}</td></tr>`;
     }).join('')}</tbody></table></div></div>
     <aside class="card rsx-info ui-scroll"><h3 class="sec">가져올 내용</h3>
-    <p class="small ${t.mode==='replace'?'bad':'muted'}">${esc(help)}</p>
+    <p class="small ${t.mode==='replace'?'bad':'muted'}">${esc(skip?help.replace('사기·',''):help)}</p>
+    ${morale?`<div><label class="rsx-shown"><input type="checkbox" data-rsx-morale${t.morale?' checked':''}> 선수 사기도 가져오기</label>
+      <div class="small muted">사기는 구단 취임 때 자동으로 달라질 수 있어 기본으로 제외합니다.</div></div>`:''}
     ${t.work?.snapshot?`<p class="small">${t.work.y}시즌의 표만 읽습니다. 사진과 로고는 옮기지 않습니다.${['pitch','details','merge'].includes(t.mode)?' 직접 지정한 투수의 구종은 목록 전체를 옮깁니다.':''}</p>`:''}
     ${t.work?.patch?'<p class="small warn">.fopatch에서 가져온 내용이 있으면 래더·프런트컵에 참여할 수 없습니다.</p>':''}
     ${t.mode==='records'?opt('period',['통산',...Array.from({length:Math.max(0,year-EXL_STAT_Y0)},(_,j)=>String(year-j-1))],'구분이 없을 때'):''}
@@ -164,25 +172,52 @@ function rsePlanTotals(p,who){
     <p>선수 추가 <b>${p.add}</b>명 · 갱신 <b>${edits}</b>명<br>시즌·통산 기록 <b>${records}</b>행</p>`;
 }
 function rsePickedLabel(p){
-  return p.picks&&p.picks.size!==p.items.length?'선택한 '+p.picks.size+'명 확인':p.removed?'구단 교체':'선수 표에 적용';
+  return p.picks&&(p.shown||p.picks.size!==p.items.length)?'선택한 '+p.picks.size+'명 확인':p.removed?'구단 교체':'선수 표에 적용';
+}
+// Searching narrows the list, never the current selection. A filtered list
+// always gets a second, unfiltered review of the actual target players.
+function rsePlanFind(p,query){
+  const groups=query.split(/[,，]/).map(x=>x.split(/\s+/).map(rsInNorm).filter(Boolean)).filter(g=>g.length);
+  p.query=query; p.shown=null;
+  if(groups.length){
+    p.lookup??=p.items.map(o=>[o.name,o.birth,o.club,o.pos,...(o.changes||[]).map(c=>c.field)].map(rsInNorm).join('|'));
+    p.shown=new Set();
+    p.lookup.forEach((v,i)=>{ if(groups.some(g=>g.every(k=>v.includes(k))))p.shown.add(i); });
+  }
+  document.querySelectorAll('[data-rsx-person]').forEach(group=>{ group.hidden=!!p.shown&&!p.shown.has(+group.dataset.rsxPerson); });
+  const table=document.querySelector('[data-rsx-every]')?.closest('.rsx-maps');
+  if(table)table.scrollTop=0;
+  rsePlanRefresh(p);
+}
+function rsePlanHint(p){
+  const n=p.picks.size;
+  const outside=p.shown?[...p.picks].filter(i=>!p.shown.has(i)).length:0;
+  return `${p.items.length}명 중 <b data-rsx-count>${n}</b>명 선택${p.shown?' · 검색 '+p.shown.size+'명':' · 여러 이름은 쉼표로 구분하세요.'}
+    ${outside?`<span class="warn">검색 결과 밖의 ${outside}명도 선택돼 있습니다.</span>`:''}`;
+}
+function rsePlanRefresh(p){
+  const n=p.picks.size, all=document.querySelector('[data-rsx-every]'), button=document.querySelector('[data-a="rsePlanApply"]');
+  const shown=p.shown?.size??p.items.length, marked=p.shown?[...p.shown].filter(i=>p.picks.has(i)).length:n;
+  all.disabled=!shown; all.checked=!!shown&&marked===shown; all.indeterminate=marked>0&&!all.checked;
+  button.textContent=rsePickedLabel(p); button.disabled=!n||!shown;
+  document.querySelector('[data-rsx-hint]').innerHTML=rsePlanHint(p);
+  document.querySelector('[data-a="rsePickFound"]').disabled=!p.shown?.size;
+  document.querySelector('[data-rsx-totals]').innerHTML=rsePlanTotals(p);
 }
 function rsePlanPick(p,el){
   if(!p?.picks)return;
   if(el.matches('[data-rsx-every]')){
-    p.picks.clear();
     document.querySelectorAll('[data-rsx-player]').forEach(box=>{
+      const i=+box.dataset.rsxPlayer;
+      if(p.shown&&!p.shown.has(i))return;
       box.checked=el.checked;
-      if(box.checked)p.picks.add(+box.dataset.rsxPlayer);
+      if(box.checked)p.picks.add(i);else p.picks.delete(i);
     });
   }else{
     const i=+el.dataset.rsxPlayer;
     if(el.checked)p.picks.add(i);else p.picks.delete(i);
   }
-  const n=p.picks.size, all=document.querySelector('[data-rsx-every]'), button=document.querySelector('[data-a="rsePlanApply"]');
-  all.checked=n===p.items.length; all.indeterminate=n>0&&!all.checked;
-  button.textContent=rsePickedLabel(p); button.disabled=!n;
-  document.querySelector('[data-rsx-count]').textContent=n;
-  document.querySelector('[data-rsx-totals]').innerHTML=rsePlanTotals(p);
+  rsePlanRefresh(p);
 }
 function rsePlanView(t){
   const p=t.plan;
@@ -192,9 +227,11 @@ function rsePlanView(t){
   const checkbox=(o,i)=>`<input type="checkbox" data-rsx-player="${i}" aria-label="${esc(o.club+' '+o.name+' '+o.birth+' 선택')}"${p.picks.has(i)?' checked':''}>`;
   return `<div class="rsx-columns ui-scroll"><div class="card">
     <h3 class="sec">${p.errors.length?'가져오기 전 확인':t.who?'시즌·통산 기록 미리보기':'명단 변경 미리보기'}</h3>
-    ${choose?`<div class="small">${p.items.length}명 중 <b data-rsx-count>${p.picks.size}</b>명 선택 · 옮길 선수만 체크하세요.</div>`:''}
-    ${p.errors.length?`<div class="bad rsx-problems ui-scroll"><b>오류 ${p.errors.length}건</b>${rseErrors(p.errors)}</div>`:t.who?rseHistoryPreview(t):`<div class="rsx-maps ui-scroll"><table class="tbl"><thead><tr><th>${choose?`<input type="checkbox" data-rsx-every aria-label="모든 선수 선택"${p.picks.size===p.items.length?' checked':''}>`:'처리'}</th><th>이름</th><th>구단</th><th>위치</th><th>생년월일</th><th>기록</th></tr></thead><tbody>
-    ${p.items.slice(0,limit).map((o,i)=>`<tr><td class="${o.update?'':'good'}">${choose?checkbox(o,i):o.update?'갱신':'추가'}</td><td>${esc(o.name)}</td><td>${esc(o.club)}</td><td>${esc(o.pos)}</td><td>${esc(o.birth)}</td><td>${o.n||'—'}</td></tr>${rsePlanChanges(o)}`).join('')}</tbody></table>${p.items.length>limit?'<p class="small">처음 200명만 표시합니다.</p>':''}</div>`}</div>
+    ${choose?`<div class="rsx-find"><input type="search" data-rsx-find value="${esc(p.query||'')}" aria-label="변경할 선수 찾기" placeholder="이름·구단·생일·바뀐 항목" maxlength="240">
+      <button class="btn small" data-a="rsePickFound"${p.shown?.size?'':' disabled'}>검색 결과만 선택</button></div>
+      <div class="small" data-rsx-hint role="status">${rsePlanHint(p)}</div>`:''}
+    ${p.errors.length?`<div class="bad rsx-problems ui-scroll"><b>오류 ${p.errors.length}건</b>${rseErrors(p.errors)}</div>`:t.who?rseHistoryPreview(t):`<div class="rsx-maps ui-scroll"><table class="tbl rsx-choices"><thead><tr><th>${choose?`<input type="checkbox" data-rsx-every aria-label="표시된 선수 모두 선택"${p.shown?.size===0?' disabled':(p.shown?[...p.shown].every(i=>p.picks.has(i)):p.picks.size===p.items.length)?' checked':''}>`:'처리'}</th><th>이름</th><th>구단</th><th>위치</th><th>생년월일</th><th>기록</th></tr></thead>
+    ${p.items.slice(0,limit).map((o,i)=>`<tbody data-rsx-person="${i}"${p.shown&&!p.shown.has(i)?' hidden':''}><tr><td class="${o.update?'':'good'}">${choose?checkbox(o,i):o.update?'갱신':'추가'}</td><td>${esc(o.name)}</td><td>${esc(o.club)}</td><td>${esc(o.pos)}</td><td>${esc(o.birth)}</td><td>${o.n||'—'}</td></tr>${rsePlanChanges(o)}</tbody>`).join('')}</table>${p.items.length>limit?'<p class="small">처음 200명만 표시합니다.</p>':''}</div>`}</div>
     <aside class="card rsx-info ui-scroll"><div data-rsx-totals>${rsePlanTotals(p,t.who)}</div>
     ${p.parts?.length?`<p>${esc(p.parts.join(' · '))}</p>`:''}
     ${p.unchanged?`<p class="small muted">기존 명단과 같은 ${p.unchanged}명은 그대로 둡니다.</p>`:''}
@@ -203,7 +240,7 @@ function rsePlanView(t){
     ${p.removed?`<p class="bad">기존 선수 ${p.removed}명과 연결된 기록이 삭제됩니다.</p>`:''}
     ${p.warnings.length?`<details open><summary>확인할 점 ${p.warnings.length}건</summary>${rseErrors(p.warnings)}</details>`:''}
     <p class="small muted">${p.errors.length?'내용을 고친 뒤 다시 확인하세요. 편집 중인 표는 그대로입니다.':'적용하면 편집 표에 반영됩니다. 저장하기 전에도 한 번에 되돌릴 수 있습니다.'}</p></aside></div>
-    <div class="rsx-foot">${rsxBack('연결 수정')}<button class="btn primary" data-a="rsePlanApply"${p.errors.length||p.picks?.size===0?' disabled':''}>${rsePickedLabel(p)}</button></div>`;
+    <div class="rsx-foot">${rsxBack('연결 수정')}<button class="btn primary" data-a="rsePlanApply"${p.errors.length||p.picks?.size===0||p.shown?.size===0?' disabled':''}>${rsePickedLabel(p)}</button></div>`;
 }
 function rseTableRows(t,rows){
   while(rows.length&&!rows[0]?.some(exlText))rows.shift();
@@ -211,7 +248,7 @@ function rseTableRows(t,rows){
   if(rows.length<2||rows.length>10001)throw Error('열 이름과 선수 정보 1~10,000행을 넣어 주세요.');
   const head=Array.from(rows[0],exlText);
   if(head.length>160||head.length<2)throw Error('2~160개 열이 필요합니다. 쉼표나 탭으로 열을 나누고 첫 줄에 열 이름을 적어 주세요.');
-  t.sourceClub=''; t.showAll=false;
+  t.sourceClub=''; t.showAll=false; t.morale=false;
   t.rows=rows; t.header=head; t.map=t.who?rsHistoryMap(head):rsInMap(head); t.teams=new Map(); t.step=1; t.error='';
   t.salary=rsInSalaryUnit(head[t.map.indexOf('연봉')])||'million';
   t.mode=t.who?'records':rsInSuggestedMode(t.map); t.period='통산'; t.matching='all';
@@ -347,7 +384,7 @@ Object.assign(A,{
     try{
       const plan=t.who?rsHistoryPlan(s.sheets,t.who.index,t.rows,t):t.mode==='work'
         ?rsInWorkPlan(s.sheets,t.work.codec.read(t.work.data,{table:true,sheets:RS_IN_TASKS.map(([key])=>key)}))
-        :rsInPlan(s.sheets,t.rows,{...t,onlyKeys,snapshot:t.work?.snapshot,patch:t.work?.patch,onlyMatched:t.matching==='skip',replace:t.mode==='replace'});
+        :rsInPlan(s.sheets,t.rows,{...t,map:rseTableMap(t),onlyKeys,snapshot:t.work?.snapshot,patch:t.work?.patch,onlyMatched:t.matching==='skip',replace:t.mode==='replace'});
       if(plan.sheets){
         const y=rsSettings(plan.sheets).y||RS_Y0, w=rsWorld(y);
         if(!w.j){ t.wait=y; t.error=y+'시즌 리그를 준비하고 있습니다.'; render(); return; }
@@ -358,10 +395,17 @@ Object.assign(A,{
     }catch(e){ t.error=e.message||'표를 확인할 수 없습니다.'; }
     render(); window.scrollTo(0,0);
   },
+  rsePickFound(){
+    const p=UI.rse?.tool?.plan;
+    if(!p?.picks||!p.shown?.size)return;
+    p.picks=new Set(p.shown);
+    document.querySelectorAll('[data-rsx-player]').forEach(box=>{ box.checked=p.picks.has(+box.dataset.rsxPlayer); });
+    rsePlanRefresh(p);
+  },
   rsePlanApply(){
     const s=UI.rse,t=s.tool,p=t?.plan;
-    if(!p?.sheets||p.errors.length||t.step!==2||p.picks?.size===0)return;
-    if(p.picks&&p.picks.size<p.items.length)return A.rsePlan('selected');
+    if(!p?.sheets||p.errors.length||t.step!==2||p.picks?.size===0||p.shown?.size===0)return;
+    if(p.picks&&(p.shown||p.picks.size<p.items.length))return A.rsePlan('selected');
     if(p.removed&&!confirm(p.clubs.join(', ')+'의 기존 선수 '+p.removed+'명과 기록을 지우고 새 명단으로 교체할까요?'))return;
     if(t.who){
       rseSnapMany(s,['기록']); s.sheets.기록=p.sheets.기록;
@@ -384,7 +428,9 @@ Object.assign(A,{
 if(typeof document!=='undefined'){
   document.addEventListener('input',e=>{
     const t=UI.rse?.tool;
-    if(UI.title&&UI.sstep==='rsedit'&&t?.type==='table'&&e.target.matches?.('[data-rsx-text]')){
+    if(!UI.title||UI.sstep!=='rsedit'||t?.type!=='table')return;
+    if(e.target.matches?.('[data-rsx-find]')&&t.plan?.picks)return rsePlanFind(t.plan,e.target.value);
+    if(e.target.matches?.('[data-rsx-text]')){
       t.text=e.target.value; t.file=''; t.work=null; t.read=null;
     }
   });
@@ -401,6 +447,7 @@ if(typeof document!=='undefined'){
       try{ rsePickSheet(t,el.value); }catch(err){ t.error=err.message||'시트를 읽을 수 없습니다.'; }
       render(); window.scrollTo(0,0); return;
     }
+    if(el.matches('[data-rsx-morale]')){ t.morale=el.checked; render(); return; }
     if(el.matches('[data-rsx-all]')){ t.showAll=el.checked; render(); return; }
     if(el.matches('[data-rsx-team]')){ t.teams.set(t.teamNames[+el.dataset.rsxTeam][0],el.value); return; }
     if(el.matches('[data-rsx-opt]')){

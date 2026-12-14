@@ -473,7 +473,10 @@ function faceImageRefresh(){
     // or clear a locally previewed venue. These screens use registered avatars.
     const stableView=!UI.person&&!UI.meet&&(UI.tab==='roster'||document.querySelector(
       '#app main.inbox-workspace,#app .trade-workspace,#app .campc,#app figure[data-venue],#app .fin-cash'));
-    if(UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    // Unapplied editor fields can live only in the DOM. A portrait can
+    // arrive between two edits or after blur but before the Apply click.
+    const editing=(UI.edr||UI.rse)&&document.querySelector('.edr-sheet,.edr-pp,.rse-wrap');
+    if(editing||UI.sheet==null&&(UI.tab==='staff'||stableView||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();

@@ -60,8 +60,13 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    await shot('photos-only'); await fit('photos-only');
    /* ---- guide ---- */
    await page.click('[data-a="rsGuide"]');
-   const g=await page.evaluate(()=>({n:document.querySelectorAll('.rs-guide-ov li').length,first:document.querySelector('.rs-guide-ov li b').textContent}));
-   assert.ok(g.n===6&&g.first==='양식 받기',`guide ${JSON.stringify(g)}`);
+   /* old→new: six steps expanded to thirteen. Check the individual topics and the routes for existing drafts. */
+   const guide=await page.locator('.rs-guide-ov li b').allTextContents();
+   assert.deepEqual(guide,['양식 받기','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','시즌 기록과 병역',
+     '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','리그 꾸미기','구단별로 합치기','사진 넣기','검사하고 시작하기','공유하기']);
+   const help=await page.locator('.rs-guide-ov').innerText();
+   for(const label of ['기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 가져오기','사진 한꺼번에','공유 파일 받기'])
+     assert.ok(help.includes(label),'missing guide route '+label);
    await shot('guide'); await fit('guide');
    await page.click('.rs-guide-ov [data-a="rsGuide"]');
    assert.ok(!(await page.$('.rs-guide-ov')),'guide closes');

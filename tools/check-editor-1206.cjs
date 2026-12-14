@@ -27,7 +27,14 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.locator('#sheet .edr-b:visible').first().click();
    await page.locator('.edr-ack').waitFor(); await shot('confirm'); await fit('confirm');
    assert.equal(await page.evaluate(()=>G.edited===undefined&&!(G.cfg&&G.cfg.edrAck)),true,'opening the editor tainted the save');
-   await page.locator('[data-a="edrAck"]').click(); await page.locator('.edr-p').waitFor();
+   await page.locator('[data-a="edrAck"]').click();
+   /* old→new: since 12-12 a club player's pencil opens that row in the table. Follow its detail button to the same player form. */
+   const detail=page.locator(`.edr-body [data-row="${pid}"] [data-a="edrOpen"][data-v="p:${pid}"]`);
+   await detail.waitFor();
+   assert.equal(await page.evaluate(()=>G.edited===undefined&&UI.edr.v==='tbl'),true,'opening the player row tainted the save');
+   await shot('selected-row'); await fit('selected-row');
+   await detail.click(); await page.locator('.edr-p').waitFor();
+   assert.equal(await page.evaluate(()=>UI.edr.id),pid,'player detail opened another player');
    assert.equal(await page.evaluate(()=>G.edited===undefined),true,'confirming tainted the save');
    await shot('player'); await fit('player');
    /* change one rating through the form (display scale) and apply */
