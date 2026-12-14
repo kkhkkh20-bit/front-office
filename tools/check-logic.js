@@ -2758,6 +2758,10 @@ T('[창단 보호 12-14] 특별지명 보호 명단은 연봉 가성비가 아�
   for(const t of G.teams){ const pool=expProtectPool(t.id), prot=new Set(expProtectRank(t.id,pool).slice(0,EXP_PROTECT_N)); const top=pool.slice().sort((a,b)=>ovr(b)-ovr(a)).slice(0,5); for(const p of top)if(!prot.has(p))bad.push(t.id+':'+p.age+'세/'+Math.round(ovr(p))); }
   ok(!bad.length,'팀 상위 5명이 보호 밖: '+bad.join(', ')); ok(__rngCalls()===rng,'주 난수 사용'); });
 
+T('[면회 12-14] 군 복무 중인 우리 선수만 면회할 수 있고 친밀도·사기가 오르며 주 난수를 쓰지 않는다(카페 로스바클리)',()=>{ fresh(); const PS=domestic(G.user); const a=PS[0], b=PS[1]; a.mil={until:G.day+300,from:G.day,type:'상무'}; delete b.mil;
+  ok(milServing(a)&&!milServing(b),'준비 실패: 복무 상태'); personalState(G.user).cash=100; const rng=__rngCalls(), m0=a.mor??60;
+  ok(personalActivity('mil',b.id)==='지금 군 복무 중인 선수가 아닙니다.','복무 중이 아닌 선수 면회가 됨'); const txt=personalActivity('mil',a.id); ok(String(txt).includes('입대 선수 면회'),'면회 실패: '+txt); ok((a.mor??60)>m0,'사기 변화 없음'); ok(__rngCalls()===rng,'주 난수 사용'); });
+
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
