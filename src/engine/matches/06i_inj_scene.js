@@ -44,9 +44,9 @@ function injSceneField(s,p,C){ const i=s.order.indexOf(p); if(i<0)return null; c
   return q; }
 /* trainer's call and the substitution; one record per injury on the side, one line in the game log */
 function injSceneAct(s,h,C){ const p=G.players[h.id]; const minor=h.k==='contus'||h.k==='liner', pol=fatiguePolicy(s.tid);
-  const stay=minor&&(pol==='minimal'||(pol==='normal'&&Math.abs(C.lead)<4)); let rep=null; const onField=s.order.includes(p)||s.cur===p;
-  if(C.live&&onField&&!stay){ if(s.cur===p){ if(C.bring(s))rep=s.cur!==p?s.cur:null; } else rep=injSceneField(s,p,C); }
-  const tail=!C.live||!onField?'트레이너가 상태를 확인했습니다.':rep?`트레이너가 나와 상태를 살핀 뒤 ${rep.name}(으)로 교체합니다.`:stay?'트레이너가 나와 상태를 살폈고, 그대로 경기를 이어 갑니다.':'트레이너가 나와 상태를 살폈지만 바꿀 선수가 없어 그대로 뜁니다.';
+  const stay=minor&&(pol==='minimal'||(pol==='normal'&&Math.abs(C.lead)<4)); let rep=null, later=false; const onField=s.order.includes(p)||s.cur===p;
+  if(C.live&&onField&&!stay){ if(s.cur===p){ const b=C.bring(s); if(b==='later')later=true; else if(b)rep=s.cur!==p?s.cur:null; } else rep=injSceneField(s,p,C); }
+  const tail=!C.live||!onField?'트레이너가 상태를 확인했습니다.':later?'트레이너가 나와 상태를 살폈고, 다음 수비 때 투수를 바꿉니다.':rep?`트레이너가 나와 상태를 살핀 뒤 ${rep.name}(으)로 교체합니다.`:stay?'트레이너가 나와 상태를 살폈고, 그대로 경기를 이어 갑니다.':'트레이너가 나와 상태를 살폈지만 바꿀 선수가 없어 그대로 뜁니다.';
   const t=`${p.name}, ${INJ_SCENE_T[h.kind]}. ${tail}`;
   const rec={id:p.id,tid:s.tid,kind:h.kind,i:h.i,k:h.k,at:Math.max(0,C.pbp.length-1),h:C.half,t,...(rep?{rep:rep.id}:{}),...(stay?{stay:1}:{})}; s.injS.push(rec);
   if(C.ev.length<400)C.ev.push({h:C.half,t:`부상: ${t}`,inj:1}); return rec; }
