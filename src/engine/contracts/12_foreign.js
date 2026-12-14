@@ -277,7 +277,8 @@ function scHoldForeign(tid,r){
   for(const id of G.fmarket||[]){
     const p=G.players[id];
     if(!p||p.team!=null||origOf(p)!==r||p.scRanges?.[tid])continue;
-    const snap=tid===ME()?{wide:fScout(p),report:scoutReport(p)}:{ai:fCandEst(tid,p)};
+    const report=tid===ME()?scoutReportBase(p):null;
+    const snap=report?{wide:fScout(p,report),report}:{ai:fCandEst(tid,p)};
     (p.scRanges=p.scRanges||{})[tid]=snap;
   }
 }
