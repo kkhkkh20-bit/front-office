@@ -8269,7 +8269,21 @@ T('[우천 일정] 취소 경기는 예비일·9월 월요일·더블헤더로 �
   const spans=rainNtSpans(y); for(const d in c.mk||{}){ const dd=+d; ok(!(dd>=c.asg-5&&dd<=c.asg+2),'올스타 휴식기에 잔여 경기 '+dmd(dd)); ok(!spans.some(([a,b])=>dd>=a&&dd<=b),'대표팀 소집 기간에 잔여 경기 '+dmd(dd)); for(const m of c.mk[d]){ ok(dd>m.from,'취소일보다 앞선 재편성'); if(m.dh&&m.k!=='ext')ok(!rainHeat(dd),'혹서기 더블헤더 '+dmd(dd)); } }
   ok(c.end<=rainCap()+RAIN_EXT,'정규시즌이 상한보다 늦게 끝남 '+dmd(c.end)); ok(R.some(r=>r.dh),'더블헤더 재편성이 하나도 없음'); ok(R.some(r=>r.k==='reserve'),'예비일 재편성이 없음'); });
 T('[우천 순위] 실제 진행: 비로 밀린 경기까지 치러 모든 구단이 144경기를 마치고 포스트시즌은 정규시즌 뒤에 시작한다',()=>{ fresh(); simTo(()=>G.ps&&!G.ps.done&&period()==='post'); const c=G.cal, r=G.sea.rec;
-  for(const t of G.teams){ const x=r[t.id]; ok(x.w+x.l+(x.t||0)===seasonG(),'경기 수 '+tname(t.id)+' '+(x.w+x.l+(x.t||0))); }
+  // 12-12 changed tiebreaks to count in regular-season totals. Still require every scheduled game exactly once.
+  const scheduled=Object.entries(c.sched).flatMap(([d,L])=>L.map(([h,a])=>[+d,h,a]));
+  const ties=(G.ps.tbRes||[]).filter(m=>m.regular);
+  for(const m of ties)ok(m.d>c.end&&m.d<=G.day&&m.w!==m.l&&[m.w,m.l].includes(m.h),'순위 결정전 날짜·대진 오류');
+  for(const {id} of G.teams){
+    const plan=scheduled.filter(([,h,a])=>id===h||id===a);
+    ok(plan.length===seasonG(),'정규 편성 경기 수 '+tname(id)+' '+plan.length);
+    for(const m of ties)if(id===m.w||id===m.l)plan.push([m.d,m.h,m.h===m.w?m.l:m.w]);
+    const x=r[id], log=G.sea.tl[id];
+    const keys=plan.map(([d,h,a])=>[d,+(id===h),id===h?a:h].join(':')).sort();
+    const played=log.map(row=>[row[5],+row[3],row[4]].join(':')).sort();
+    ok(x.w+x.l+(x.t||0)===plan.length&&log.length===plan.length,'경기 수 '+tname(id)+' '+(x.w+x.l+(x.t||0))+'/'+plan.length);
+    ok(keys.every((key,k)=>key===played[k]),'우천 재편성 또는 순위 결정전 날짜·홈·상대 불일치 '+tname(id));
+    ok(log.filter(row=>row[0]===1).length===x.w&&log.filter(row=>row[0]===-1).length===x.l,'경기 기록과 순위표 불일치 '+tname(id));
+  }
   const R=Object.values(c.rain||{}).flat(); ok(R.length>0,'시즌 내내 우천 취소가 없음'); ok(G.ps.cur.days[0]>c.end,'포스트시즌이 정규시즌 안에 시작'); ok(c.end<=rainCap()+RAIN_EXT,'정규시즌 종료 상한 초과');
   const h=(G.rainHist||[]).find(x=>x.y===G.year); ok(h&&h.tot===R.length,'시즌 우천 집계가 없음'); });
 T('[우천 더블헤더] 2경기는 주전 포수를 대개 쉬게 하고 관중이 따로 들며, 사람·AI 구단 감독이 같은 규칙을 쓴다',()=>{ fresh(); G.day=G.cal.open+20; for(const t of G.teams)setEntry(t.id); for(const p of Object.values(G.players))p.fat=0; const op=G.teams.find(t=>t.id!==G.user).id; let tested=0, ai=0;
