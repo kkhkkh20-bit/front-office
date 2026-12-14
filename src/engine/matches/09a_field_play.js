@@ -84,9 +84,9 @@ function fdOutfieldRoute(k,play,armStyle,homeStyle){
 // A strong throw in the air saves the pivot, but long direct throws still
 // lose some time to the higher release angle. Keep the old baseline for
 // pre-generated history and records without a specific thrower.
-function fdThrowDelay(k,to,d,q,withoutArm=false){
+function fdThrowDelay(k,to,d,q,withoutArm=false,result='out'){
   if(WORLD_BUILD>0||!q||!BP_OF[k.pos])return d>BP.relay?BP.rly:0;
-  const plan=fdOutfieldRoute(k,{base:to,result:'out'},!withoutArm&&playStyleHas(q,'arm'),playStyleHas(q,'homeThrow'));
+  const plan=fdOutfieldRoute(k,{base:to,result},!withoutArm&&playStyleHas(q,'arm'),playStyleHas(q,'homeThrow'));
   return plan.via?BP.rly:clamp((d-BP.relay)*.013,0,.43);
 }
 function fdThrowPlan(fs,L,moves,holds,air){

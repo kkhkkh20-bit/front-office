@@ -79,6 +79,21 @@ test('An outfielder makes a direct throw or hits the cutoff. The chosen route se
   assert.equal(count('LF','po'),1);assert.equal(count('SS','a'),strong?0:1);
  }
 });
+test('A routine return to the infield does not borrow a maximum-effort throw from a tag play',()=>{
+ const {c,field}=game(),rf=c.fielderAt(field,'RF');
+ const k={pos:'RF',rp:[35.6,101.6],arm:30.56,tp:6.30,t:'LD'};
+ const route=result=>c.fdOutfieldRoute(k,{base:2,result},false,false);
+ const d=Math.hypot(k.rp[0],k.rp[1]-38.8);
+ assert.equal(route('out').via,undefined);
+ assert.equal(route('return').via,'2B');
+ const bases=(runner,prior=false)=>c.bpExtra({...k},{arm:k.arm,q:rf},runner,()=>.5,()=>0,prior);
+ // An ordinary runner reaches second on the relay. The ball would beat him on a direct throw.
+ assert.equal(bases(player(77)),'2B');
+ assert.equal(bases(player(77),true),'2B');
+ assert.equal(bases(player(78,20)),'1B');
+ assert.ok(c.fdThrowDelay(k,2,d,rf)<.25);
+ assert.equal(c.fdThrowDelay(k,2,d,rf,false,'return'),.7);
+});
 test('An outfield hold does not invent an assist, an out, or an advance',()=>{
  const {c,field,count}=game(),k={pos:'RF',rp:[35,70],arm:30,t:'GB'},L={pos:'RF',k};
  const plan=c.fdFieldPlay(field,player(11),L,'1B',false,false,false,[],[{id:12,from:1,to:3}],0,false);
