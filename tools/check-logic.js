@@ -29936,6 +29936,52 @@ T('[카페 12-15 연장 악용] 계약이 남은 선수는 비시즌 삭감 연�
 
 /* Manager's office. Keep the seed, ordinary potential read and cash ledger
    unchanged until the user actually submits a request. */
+
+T('[로스터 현재 경력 12-15] 기존 로스터를 새로 만들지 않고 3년치 기록에 총 7시즌을 지정하고, 취소·자동·다음 시즌과 사본을 확인한다',()=>{
+  fresh(); G.cfg=G.cfg||{};delete G.cfg.hard;
+  const t=G.user, y=G.year, calls=__rngCalls(), p=edtRows(t,'P').find(p=>!p.foreign&&!p.ys&&!milServing(p)&&p.age>26);
+  ok(p&&preSeason(sponSeason()),'개막 전');
+  const id=p.id, F='rsTenure', pend={};
+  ok(edtLocked(p,F)&&edrPlayer(id,{rsTenure:7}).err&&!p.rsFran,'기본 게임에서는 편집 불가');
+  G.rosterSet={y};
+  const row={t,lvl:'1군',g:10,src:'import',outs:30};
+  p.hist=[1,2,3].map(i=>({...row,y:y-i}));delete p.regD;p.svc=4;
+  const history=JSON.stringify(p.hist), v=()=>G.players[id];
+  ok(edtCols('P',t,'fran').map(c=>c[0]).join()==='name,rsTenure,rsCount,rsState','전용 구단 경력 열');
+  ok(edtCell(p,F)==='자동'&&edrFranObserved(p)===3&&edtCell(p,'rsCount')==='3시즌'&&edtCell(p,'rsState')==='4시즌 부족','기록 자동 집계');
+  ok(edtSet(pend,id,F,'7')&&!edtCheck(t,pend).errors.length&&!p.rsFran,'확인만 하면 원본 그대로');
+  const r=edrWithUndo('7시즌',[id],[],()=>edtApply(t,pend));
+  ok(!r.err&&r.n===1&&franYrs(v(),t)===7&&franOk(v(),t)&&edrFranObserved(v())===3,'이미 입력한 3시즌을 중복하지 않음 '+r.err);
+  ok(edtCell(v(),F)==='7'&&edtCell(v(),'rsState')==='7시즌 충족'&&v().svc===4&&JSON.stringify(v().hist)===history&&isEdited(),'FA 연수·기록 독립과 편집 표시');
+  ok(!edrUndoLast().err&&edtCell(v(),F)==='자동'&&franYrs(v(),t)===3,'마지막 편집 되돌리기');
+  ok(!edrPlayer(id,{rsTenure:'0'}).err&&franYrs(v(),t)===0&&rsFranExport(v(),y)===0,'0시즌 수동 설정과 엑셀 값 보전');
+  ok(!edrPlayer(id,{rsTenure:'자동'}).err&&!v().rsFran&&franYrs(v(),t)===3&&rsFranExport(v(),y)==='','자동 복원');
+  ok(!edrPlayer(id,{rsTenure:7}).err,'다시 지정');
+  v().hist.push({...row,src:'play',y});
+  ok(franYrs(v(),t)===8&&rsFranExport(v(),y)===7&&rsFranExport(v(),y+1)===8,'직접 뛴 시뮬레이션 시즌과 사본의 기준 연도');
+  ok(calls===__rngCalls(),'본 난수 변화 없음');
+});
+T('[로스터 현재 경력 12-15] 잠금 시점·자격·이적과 여러 칸 편집이 잘못된 경력으로 덮어쓰지 않는다',()=>{
+  fresh(); G.cfg=G.cfg||{};delete G.cfg.hard;G.rosterSet={y:G.year};
+  const t=G.user, dest=(t+1)%G.teams.length;
+  const [a,b]=edtRows(t,'B').filter(q=>!q.foreign&&!q.ys&&!q.prospect&&q.age>=24);
+  ok(a&&b,'시험 선수');
+  const svc=a.svc, before=__rngCalls(), F='rsTenure';
+  const mixed=edtApply(t,{[a.id]:{svc:'12',rsTenure:'8'},[b.id]:{rsTenure:'-1'}});
+  ok(mixed.err&&!a.rsFran&&!b.rsFran&&svc===a.svc,'한 칸이 잘못된 표는 전체 거부');
+  ok(edtApply(t,{[a.id]:{rsTenure:'7',team:String(dest)}}).err&&a.team===t&&!a.rsFran,'소속 변경과 동시 편집 금지');
+  ok(edrPlayer(a.id,{name:'예소리',rsTenure:100}).err&&a.name!=='예소리'&&!a.rsFran,'범위 초과는 부분 반영 없음');
+  for(const val of ['','7.1','무제한','1e1','-3'])ok(edrFranError(a,val),'잘못된 값 '+val);
+  ok(edtLocked({...a,foreign:'용병'},F)&&edtLocked({...a,team:null},F)&&edtLocked({...a,prospect:true},F),'외국인·무적·지명 전 잠금');
+  G.cfg.hard=true;ok(edrPlayer(a.id,{rsTenure:7}).err,'어려움 잠금');delete G.cfg.hard;
+  a.rsFran={t:dest,n:11,y:G.year};ok(edtLocked(a,F)&&edrPlayer(a.id,{rsTenure:7}).err&&a.rsFran.t===dest,'예전 팀 경력 보존');
+  delete a.rsFran; const D=G.day;
+  G.day=G.cal.open+3;
+  ok(edtLocked(a,F)&&edrPlayer(a.id,{rsTenure:7}).err&&!a.rsFran,'시즌 중 잠금');
+  G.day=D;G.capDead={y:G.year,L:[{t,fr:true,pid:b.id}]};
+  ok(edtLocked(a,F)&&edrPlayer(a.id,{rsTenure:7}).err&&!a.rsFran,'지정 선수 방출에 따른 상한 규정 유지');
+  ok(before===__rngCalls(),'주 난수 변화 없음');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -67,7 +67,7 @@ if(typeof document!=='undefined'){
 const PP_TABS=[['basic','요약'],['abil','능력'],['det','세부'],['pers','성격·멘탈'],['body','몸·부상'],['sty','특성'],['pos','포지션'],['pit','구종'],['ct','계약']];
 const PP_KEYS={basic:p=>['name','age','no','hand','school','edu','nat','team','pop','clrStats'],abil:p=>[...EDT_RK[p.isP?'P':'B'].map(k=>'r.'+k),'pot'],det:p=>rt2EdKeys(!!p.isP).filter(k=>rt2Applies(p,k.slice(3))),
   pers:p=>['mor',...Object.keys(EDR_PERS).map(k=>'pers.'+k)],body:p=>['injNow','injDays','injClear','inj','fat'],
-  pos:p=>p.isP?[]:['pos',...FIELDK.filter(k=>k!==p.pos).map(k=>'px.'+k)],ct:p=>['sal','yrs','multi','copt','svc','rsy','fEnd','mil','milY']};
+  pos:p=>p.isP?[]:['pos',...FIELDK.filter(k=>k!==p.pos).map(k=>'px.'+k)],ct:p=>['sal','yrs','multi','copt','svc',...(G?.rosterSet?.y&&p.team!=null&&!p.foreign?['rsTenure']:[]),'rsy','fEnd','mil','milY']};
 function ppClone(p,pend){ const q={...p,r:{...p.r},pers:{...edrPersOf(p)}};
   for(const [k,v] of Object.entries(pend||{})){ const n=k==='pot'||k.startsWith('r.')?edtUnDv(v):+v; if(!Number.isFinite(n))continue;
     if(k.startsWith('r.'))q.r[k.slice(2)]=clamp(n,20,80); else if(k==='pot')q.pot=clamp(n,20,80); else if(k.startsWith('pers.'))q.pers[k.slice(5)]=n; }
@@ -75,7 +75,7 @@ function ppClone(p,pend){ const q={...p,r:{...p.r},pers:{...edrPersOf(p)}};
 function ppNums(P){ const p=G.players[P.id], q=ppClone(p,P.pend[p.id]); const o=Math.round(ovr(q));
   return {ovr:dv(o),pot:dv(Math.round(q.pot??o)),men:mentalRt(q),con:consRt(q)}; }
 const PP_RANGE=k=>k.startsWith('r.')||k.startsWith('rx.')||k==='pot'?[dv(20),dv(80)]:k.startsWith('pers.')?[EDR_PERS[k.slice(5)][2],EDR_PERS[k.slice(5)][3]]:{mor:[0,100],fat:[0,100],pop:[0,100],inj:[EDR_INJ_MIN,EDR_INJ_MAX],age:[16,45],no:[0,99],svc:[0,20],rsy:[0,20],copt:[0,3]}[k]||(k.startsWith('px.')?[0,100]:null);
-function ppRow(P,p,k){ const l=edtLabel(k), h=edtHint(k), R=PP_RANGE(k); let inp=edtInput(P,p,k,l);
+function ppRow(P,p,k){ const l=edtLabel(k), h=k==='rsTenure'?edrFranWhy(p)||edtHint(k):edtHint(k), R=PP_RANGE(k); let inp=edtInput(P,p,k,l);
   if(R)inp=inp.replace('<input class="edt-c',`<input type="number" min="${R[0]}" max="${R[1]}" class="edt-c`);
   if(k.startsWith('px.')){ const pv=P.pend[p.id]&&Object.hasOwn(P.pend[p.id],k)?+P.pend[p.id][k]:+edtCell(p,k)||0, on=pv>=50; /* 12-13: secondary position add/remove = experience 60 / 0 (same field) */
     inp=`<span class="pp-arsv">${inp}<button class="btn small" data-a="ppPx" data-v="${esc(k)}|${on?0:60}" aria-label="${esc(POSK[k.slice(3)]||'')} 서브 포지션 ${on?'빼기':'추가'}">${on?'빼기':'추가'}</button></span>`; }
@@ -235,7 +235,7 @@ Object.assign(A,{
     const P=UI.edrPP; if(!P||edrLockWhy()||!edrAcked())return;
     const p=G.players[P.id]; if(!p||!(edtCount(P.pend)||P.arsChg))return;
     const fields=P.pend[p.id]||{};
-    if(!P.review&&['clrStats','team','mil'].some(k=>Object.hasOwn(fields,k))){ ppShowReview(P); return; }
+    if(!P.review&&['clrStats','team','mil','rsTenure'].some(k=>Object.hasOwn(fields,k))){ ppShowReview(P); return; }
     P.review=null;
     const ars=P.arsChg?ppArsReal(P,p):null;
     if(ars){ const e=edrArsenalErr(p,ars); if(e){ P.tab='pit'; P.msg=e; P.bad=true; ppDraw(); return; } }

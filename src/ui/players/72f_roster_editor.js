@@ -47,8 +47,8 @@ function rseUsedImages(s){ const out={};
     for(const r of sh.slice(1)){ const v=exlText(r?.[i]), src=v&&rseImg(s,v); if(src)out[dir+v.split(/[\\/]/).pop()]=src; } }
   return out; }
 function rseOpen(o){
-  const s=UI.rse={images:{},tab:'p',club:'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
-    firstTool:o.tool,tableFile:o.tableFile,raw:!!o.raw,groups:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
+  const s=UI.rse={images:{},tab:'p',club:o.tenure||'',pos:'',q:'',sort:null,page:0,sel:{},undo:[],back:o.back||'main',libId:o.libId||null,src:o.data||null,
+    firstTool:o.tool,tableFile:o.tableFile,raw:!!o.raw,groups:o.tenure!=null?{p:'tenure'}:{},missing:false,sheets:null,check:null,stale:false,msg:'',bad:false,dirty:false,fail:false,fresh:!o.data,y:o.y||(o.back==='roster'&&!o.data?rsCreateYear():RS_Y0)};
   if(o.data&&o.data.sheets)s.y=rsSettings(o.data.sheets).y||RS_Y0;
   UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0);
 }
@@ -96,7 +96,10 @@ function rseBuild(){
       s.bad=!!p.errors.length;
     }
     s.src=null;
-    if(s.firstTool==='ai'&&!s.fresh)rseMeta(s,RS_KEYS.title,rseCopyTitle(s));
+    if(!s.fresh&&(s.firstTool==='ai'||rseGroup(s)==='tenure'))rseMeta(s,RS_KEYS.title,rseCopyTitle(s));
+    if(rseGroup(s)==='tenure'&&s.club&&!rseClubs(s).includes(s.club)){
+      s.club=''; s.msg='해당 구단 이름을 찾지 못해 모든 구단을 표시합니다. 구단을 선택해 주세요.';
+    }
     if(s.firstTool){ rseNewTool(s.firstTool); s.firstTool=null; }
     if(s.tableFile){ rseLoadTableFile(s,s.tool,s.tableFile); s.tableFile=null; }
     if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
@@ -130,6 +133,10 @@ function rseRows(s){
   let idx=[]; for(let i=1;i<sh.length;i++)idx.push(i);
   if(['p','s','f'].includes(s.tab)){
     const group=rseGroup(s);
+    if(s.tab==='p'&&group==='tenure'){
+      const foreign=head.indexOf('외국인');
+      idx=idx.filter(i=>!exlText(sh[i][foreign])&&exlText(sh[i][ti])&&exlText(sh[i][ti])!=='소속 없음');
+    }
     if(s.tab==='p'&&group==='pitch')idx=idx.filter(i=>['P','SP','RP'].includes(rsInPos(sh[i][pi])));
     if(s.tab==='f'&&['mgr','coach','scout'].includes(group))idx=idx.filter(i=>rseRole(sh[i][head.indexOf(RS_SLOT)])===group);
     if(s.missing&&s.tab!=='s')idx=idx.filter(i=>!rseImg(s,sh[i][head.indexOf('사진')]));
@@ -253,12 +260,12 @@ Object.assign(A,{
   rseHome(){ if(UI.rse&&(UI.rse.sheets||!UI.rse.fail)){ UI.rse.back='main'; UI.sstep='rsedit'; rseBuild(); render(); window.scrollTo(0,0); } else rseOpen({back:'main'}); },
   rseNew(){ rseOpen({back:'roster'}); },
   async rseLib(id,el){
-    const r=rsSt(), assist=el?.dataset?.rseAssist==='1';
+    const r=rsSt(), assist=el?.dataset?.rseAssist==='1', tenure=el?.dataset?.rseTenure, copy=assist||tenure!=null;
     try{ const rec=await rsLibGet(id); if(!rec)throw Error('로스터 파일을 찾을 수 없습니다.');
       const data=await rsReadFile(new File([rec.bytes],rec.name));
-      if(UI.rs!==r||UI.sstep!=='roster'||assist&&r.sel!==id)return;
+      if(UI.rs!==r||UI.sstep!=='roster'||copy&&r.sel!==id)return;
       // The preview shortcut always starts a copy, even for an editable draft.
-      rseOpen({back:'roster',libId:rec.editor&&!assist?id:null,raw:rec.editor,tool:assist?'ai':null,data}); }
+      rseOpen({back:'roster',libId:rec.editor&&!copy?id:null,raw:rec.editor,tool:assist?'ai':null,tenure,data}); }
     catch(e){ r.msg=e.message||'파일을 열 수 없습니다.'; r.bad=true; render(); }
   },
   rseTab(v){ const s=UI.rse; if(!s||s.tab===v)return; s.tab=v; s.page=0; s.sel={}; s.missing=false; if(v!=='p'&&s.pos&&s.pos!=='B'&&s.pos!=='P')s.pos=''; rseMatchPosition(s); render(); },

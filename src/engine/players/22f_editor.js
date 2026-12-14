@@ -25,7 +25,7 @@ function edrLog(kind,txt,g){ g=g||G; const L=g.editLog=Array.isArray(g.editLog)?
 function edrCommit(kind,txt,taint){ if(taint)markEdited(kind); edrLog(taint?kind:'cosm',txt); G.mvN=(G.mvN||0)+1; }
 const edrR1=x=>Math.round(x*10)/10;
 const edrNum=v=>{ if(v===''||v==null)return NaN; const x=+v; return Number.isFinite(x)?x:NaN; };
-const EDR_CT=/^(연봉|남은 계약|다년 계약|구단 옵션|옵트아웃|등록 연수|재계약 연차|계약 마지막)/;
+const EDR_CT=/^(연봉|남은 계약|다년 계약|구단 옵션|옵트아웃|등록 연수|재계약 연차|현 구단 1군 시즌|계약 마지막)/;
 /* foreign deal: first season the editor can set as the last one (this contract season, or the next season already agreed) and the current last season */
 const edrFBase=p=>Math.max(sponSeason(),p.fCtY||0,p.fy||0);
 const edrFEnd=p=>Math.max(edrFBase(p),p.fMulti||0);
@@ -133,6 +133,24 @@ function edrFieldErr(p,k,v,y){ const s=String(v??'').trim(), n=edrNum(s), int=(l
     if(s.endsWith('복무 중')&&y!==undefined){ const Y=String(y??'').trim(); if(!/^\d{4}$/.test(Y)||+Y<G.year||+Y>G.year+1)return `${s}이면 전역 연도를 ${G.year} 또는 ${G.year+1}로 넣어 주세요.`; } return ''; }
   if(k==='milY')return /^\d{4}$/.test(s)&&+s>=G.year&&+s<=G.year+1?'':`전역 연도는 ${G.year} 또는 ${G.year+1}입니다.`;
   return ''; }
+// Edits correct the pre-roster baseline. Never rewrite a simulated season,
+// the previous club's manual value, or a locked cap designation.
+function edrFranWhy(p){
+  if(!Number.isInteger(G?.rosterSet?.y))return '제작 로스터로 시작한 게임에서만 고칠 수 있습니다.';
+  if(!p||p.team==null||p.foreign||p.prospect||p.fdPool)return '구단 소속 국내 선수만 고칠 수 있습니다.';
+  if(p.rsFran&&p.rsFran.t!==p.team)return '이전 구단에 입력한 시즌 수를 유지합니다.';
+  if(!preSeason(sponSeason()))return '결산 뒤부터 다음 시즌 개막 전까지 고칠 수 있습니다.';
+  return franLockWhy(p.team);
+}
+const edrFranMax=p=>Math.max(0,Math.min(G.rosterSet.y-EXL_STAT_Y0,p.age-(G.year-G.rosterSet.y)));
+const edrFranBase=p=>p.rsFran?.t===p.team?String(p.rsFran.n):'자동';
+const edrFranObserved=p=>franYrs({...p,rsFran:null},p.team,G.rosterSet.y);
+function edrFranError(p,v){
+  const why=edrFranWhy(p);
+  if(why)return why;
+  const s=String(v).trim(), max=edrFranMax(p);
+  return s==='자동'||/^\d+$/.test(s)&&+s<=max?'':`현 구단 1군 시즌은 자동 또는 0~${max} 사이 정수로 넣어 주세요.`;
+}
 function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const p=G.players&&G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0,txt:''}; P=P||{};
   const key=patchPlayerKey(p);
   const ch=[], cos=[], A=[]; const bad=m=>({err:m,n:0,txt:''});
@@ -194,6 +212,16 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
     if(v!==cur){ if(v>0&&(p.team==null||p.foreign||!fc1))return bad('구단 옵션은 다년 계약 중인 국내 선수에게만 넣을 수 있습니다.'); if(v>0&&p.ctT!=null&&p.ctT!==p.team)return bad('지금 구단과 맺은 계약이 아니라 구단 옵션을 넣을 수 없습니다.');
       A.push(()=>{ if(!v){ delete p.cOpt; ch.push('구단 옵션 삭제'); return; } if(p.ctT==null)p.ctT=p.team; p.cOpt={y:v,a:p.sal,at:ctSeason()+Math.max(1,p.yrs||1)-1}; ch.push(`구단 옵션 ${v}년(연 ${money(p.sal)})`); }); } }
   if(P.poutOff&&p.pOut&&!p.pOut.used)A.push(()=>{ delete p.pOut; ch.push('옵트아웃 조항 삭제'); });
+  if(P.rsTenure!=null){
+    const err=edrFranError(p,P.rsTenure); if(err)return bad(err);
+    const s=String(P.rsTenure).trim(), val=s==='자동'?s:String(+s), prev=edrFranBase(p);
+    if(P.age!=null&&val!=='자동'&&+val>edrFranMax({...p,age:+P.age}))return bad('로스터 시작 시점의 나이를 넘어서는 경력입니다.');
+    if(prev!==val)A.push(()=>{
+      if(val==='자동')delete p.rsFran;
+      else p.rsFran={t:p.team,y:G.rosterSet.y,n:+val};
+      ch.push(`현 구단 1군 시즌(${G.rosterSet.y-1}년까지) ${prev}→${val}`);
+    });
+  }
   /* FA service years (p.svc, 등록 연수): domestic only. FA grade is decided when a player files (faGradeOf), so it is not a stored field to edit */
   if(P.svc!=null){ if(p.foreign)return bad('외국인 선수는 FA 등록 연수가 없습니다.'); const x=edrNum(P.svc); if(isNaN(x))return bad('등록 연수에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,20); if(v!==(p.svc||0)){ const o=p.svc||0; A.push(()=>{ p.svc=v; ch.push(`등록 연수 ${o}년→${v}년`); }); } }
   /* foreign: re-sign years with the club (p.rsy: +10만 달러 cap each, 01_rules fYBCap) and the last season of the deal (p.fMulti: no re-sign talk until then) */

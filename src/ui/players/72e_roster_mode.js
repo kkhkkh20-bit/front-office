@@ -154,7 +154,7 @@ function rsPreviewView(p,file){
     ${p.ids?`<p class="small rs-bulk">기본 명단에서 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명 · 기록 반영 ${p.stats}명</p>`:''}
     ${p.errors.length?`<details class="bad" open><summary>건너뛴 항목 ${p.errors.length}건</summary>${rseErrors(p.errors)}</details>`:''}
     ${p.warnings?.length?`<details><summary>확인할 점 ${p.warnings.length}건 (시작할 수 있습니다)</summary>${rseErrors(p.warnings)}</details>`:''}
-    ${rsPhotoView(p.photo)}${rsClubList(p)}${rsFranchisePreview(p)}
+    ${rsPhotoView(p.photo)}${rsClubList(p)}${rsFranchisePreview(s,p)}
     ${typeof rbView==='function'?rbView(p.bal,p.bal0,{base:'기본 리그',patch:p.patch||p.set?.origin}):''}
     ${p.auto?`<p class="small">능력치 자동 설정 ${p.auto}명 · 기록 참고 ${p.autoEst}명</p>`:''}
     <p class="small muted">${p.champ?`<b>${p.y-1}년 우승 ${esc(p.champ)}</b>${p.runner?' · 준우승 '+esc(p.runner):''}<br>`:''}지난 순위는 ${p.set?.season?.rank?'파일 기준':'게임 기준'} · 첫 지명은 ${p.order?'지정 순서':'지난 순위의 역순'}${p.titleN?' · 우승 연도 '+p.titleN+'개':''}</p>

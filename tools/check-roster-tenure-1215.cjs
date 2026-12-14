@@ -67,14 +67,62 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit,download,q,o
   }));
   const values=[[],7,true,3,'사회복무 중',11,'예해솔'];
   assert.deepEqual(await verify(),values);
-  await q('.rs-franchise summary').click();
+  const openCandidates=async()=>{
+    await wait(()=>UI.rs.lib?.some(r=>r.id===UI.rs.sel));
+    // Restoring the previous reading position can also reopen this section.
+    if(!await q('.rs-franchise').evaluate(el=>el.open))await q('.rs-franchise summary').click();
+    await q('.rs-franchise[open] [data-rse-tenure]').waitFor({state:'visible',timeout:6000});
+  };
+  await openCandidates();
   const preview=q('.rs-franchise');
   assert.ok((await preview.innerText()).includes('예솔기 7시즌'));
   await preview.scrollIntoViewIfNeeded();await fit('career-preview');
   await q('.rs-franchise [data-a=rsInspect][data-v="0"]').click();
   await wait(()=>UI.rs?.inspect);
   assert.ok((await q('.rs-inspect').innerText()).includes('7시즌'));
-  await fit('career-team');await click('rsInspect','back');
+  await fit('career-team');
+  // Enter via the club list before starting. An editable source still opens a copy.
+  const saved=await page.evaluate(()=>UI.rs.sel);
+  const target=q('.rs-inspect [data-rse-tenure]');
+  assert.equal(await target.getAttribute('data-rse-tenure'),first.team);
+  await target.click();
+  await wait(()=>!!UI.rse?.sheets);
+  const focus=await page.evaluate(()=>{
+    const s=UI.rse,{sh,head,idx}=rseRows(s);
+    return [rseGroup(s),s.club,s.libId,idx.map(i=>sh[i][head.indexOf('이름')]).sort(),rseColumns(s,head).slice(0,2).map(i=>head[i])];
+  });
+  assert.deepEqual(focus,['tenure',first.team,null,['예솔기','예바다'].sort(),['이름','현 구단 1군 시즌']]);
+  const focused=(await get('예솔기')).i;
+  assert.equal(await (await cell(focused,'현 구단 1군 시즌')).inputValue(),'7');
+  assert.equal(await (await cell(focused,'현 구단 1군 시즌')).getAttribute('placeholder'),'자동');
+  await fit('career-direct');
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:800});
+    const rect=await (await cell(focused,'현 구단 1군 시즌')).boundingBox();
+    assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=width,'editable season visible at '+width);
+  }
+  await page.setViewportSize({width:1366,height:768});
+  await page.waitForTimeout(240);
+  await fill(await cell(focused,'현 구단 1군 시즌'),'6');
+  await click('rseSavePreview');
+  await page.waitForFunction(id=>UI.rs?.preview&&UI.rs.sel!==id&&UI.sstep==='roster',saved);
+  assert.deepEqual(await verify(),[[],6,false,3,'사회복무 중',11,'예해솔']);
+  await openCandidates();
+  assert.ok((await preview.innerText()).includes('래리 버드 룰'));
+  await q('.rs-franchise [data-rse-tenure]').click();await wait(()=>!!UI.rse?.sheets);
+  assert.deepEqual(await page.evaluate(()=>[rseGroup(UI.rse),UI.rse.club,UI.rse.libId]),['tenure','',null]);
+  const old=await page.evaluate(async id=>{
+    const rec=await rsLibGet(id),data=await rsReadFile(new File([rec.bytes],rec.name)),P=data.sheets.선수;
+    return +P.find(r=>r[P[0].indexOf('이름')]==='예솔기')[P[0].indexOf('현 구단 1군 시즌')];
+  },saved);
+  assert.equal(old,7);
+  const again=await get('예솔기'); assert.equal(again.values['현 구단 1군 시즌'],'6');
+  await fill(q('[data-rse-f=q]'),'예솔기');
+  await wait(()=>rseRows(UI.rse).idx.length===1);
+  await fill(await cell(again.i,'현 구단 1군 시즌'),'7');await click('rseSavePreview');
+  await wait(()=>UI.sstep==='roster'&&UI.rs?.preview);
+  assert.deepEqual(await verify(),values);
+  console.log('PASS club and all-team copy shortcuts leave the original unchanged');
   const pack=await download(()=>click('rsShare'));assert.ok(pack.name.endsWith('.fopatch'));
   const prev=await page.evaluate(()=>UI.rs.sel);
   await q('[data-rs-file]').setInputFiles(pack);
@@ -86,7 +134,57 @@ require('./lib/roster-browser-1214.cjs')(async({page,click,wait,fit,download,q,o
   const card=q('.fran-card');
   await card.waitFor({state:'visible',timeout:8000});
   assert.ok((await card.innerText()).includes('예솔기'));
+  assert.ok((await card.innerText()).includes('래리 버드 룰'));
+  assert.ok((await card.innerText()).includes('7시즌 이상'));
   await fit('career-finance');
+  const pid=await page.evaluate(()=>{
+    G.cfg??={};G.cfg.hard=false;G.cfg.edrAck=false;render();
+    return rsListed().find(p=>p.name==='예솔기').id;
+  });
+  await click('edtFran'); await click('edrAck');
+  await wait(()=>UI.edr?.tb?.grp==='fran'&&G.cfg.edrAck);
+  await click('edtG','P');
+  const years=()=>q('[data-tc="'+pid+'|rsTenure"]');
+  const live=()=>page.evaluate(id=>{
+    const p=G.players[id];
+    return [franYrs(p,0),franNow(0)===id,edrFranBase(p),p.svc,edrFranObserved(p)];
+  },pid);
+  assert.equal(await years().inputValue(),'7');
+  assert.ok((await years().innerText()).includes('자동 · 3시즌'));
+  await fit('career-table');
+  await years().selectOption('자동');
+  assert.deepEqual(await live(),[7,true,'7',3,3]);
+  await click('edtApply');
+  assert.deepEqual(await live(),[3,false,'자동',3,3]);
+  await q('[data-a=fmBack]:visible, [data-a=detailBack]:visible').click({timeout:8000});
+  await wait(()=>!UI.edr);
+  await fit('career-empty');
+  assert.ok((await card.innerText()).includes('구단 경력 편집'));
+  await page.evaluate(id=>A.edrPP(id),pid);
+  await click('ppTab','ct');
+  await years().selectOption('7');
+  await fit('career-player');
+  await click('ppApply');await wait(()=>UI.edrPP?.review);
+  assert.ok((await q('.pp-review').innerText()).includes('샐러리캡'));
+  await fit('career-review');
+  await click('ppConfirm');
+  assert.deepEqual(await live(),[7,true,'7',3,3]);
+  await click('ppRevert');
+  assert.deepEqual(await live(),[3,false,'자동',3,3]);
+  await years().selectOption('7');
+  await click('ppApply');await click('ppConfirm');
+  await page.keyboard.press('Escape');await wait(()=>!UI.edrPP);
+  const exported=await page.evaluate(()=>{
+    const b=rsPatchBook('수정본',''), a=b.선수, H=a[0];
+    const row=a.find(r=>r[H.indexOf('이름')]==='예솔기');
+    return ['현 구단 1군 시즌','FA 연수'].map(k=>+row[H.indexOf(k)]);
+  });
+  assert.deepEqual(exported,[7,3]);
+  assert.ok((await card.innerText()).includes('예솔기'));
+  await page.evaluate(()=>{G.cfg.hard=true;render();});
+  assert.equal(await page.locator('[data-a=edtFran]').count(),0);
+  await page.evaluate(()=>{G.cfg.hard=false;render();});
+  console.log('PASS live roster before opening: finance table, automatic count, player review, undo, export, locked difficulty');
   await page.evaluate(()=>A.itab('fin:bud'));await fit('career-budget');
   console.log('PASS old 3-year workbook, tenure-only AI Excel, service undo, owner, preview and shared file, visible cap designation');
 }).catch(e=>{console.error(e);process.exitCode=1;});
