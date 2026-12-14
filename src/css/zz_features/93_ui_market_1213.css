@@ -494,6 +494,11 @@
  #app main.content .fa-phone-market .fa-phone-list.m4-w{overflow:visible!important}
  #app main.content .ws-stack[data-ws-fixed]>.ws-stack-head{flex:none}
  #app .fa-phone-market .market-tools{margin:0!important;padding:var(--space-1)!important}
+ @media(max-width:359px){
+  #app .fa-phone-market .market-tools{column-gap:var(--space-1)!important}
+  #app .fa-phone-market .market-tools .fbar .fbar-b{min-width:var(--h-touch)}
+  #app .fa-phone-market .market-tools :is(.fbar-b,[data-a=faPhoneView]){padding-inline:var(--space-1)!important}
+ }
  #app .fa-phone-list .fa-terms .pst,#app .fa-phone-list .fa-terms .pst-fill{font-size:var(--fs-ctl)!important}
  #app .fa-phone-list button.fa-person{white-space:normal!important;overflow-wrap:anywhere}
  #app .fa-phone-list .fa-terms .rc{font-size:var(--fs-body)!important}

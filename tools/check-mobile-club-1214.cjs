@@ -225,6 +225,25 @@ async function fa({page:p,settle}){
   for(const [w,h] of [[320,568],[568,320],[360,625],[412,900],[390,844]]){
     await resize(p,w,h);await settle(180);
     await frame(p,'fa-'+w);
+    if(w===320){
+      const bar=p.locator('.fa-phone-market .market-tools');
+      const checkBar=async()=>{
+        const fit=await bar.evaluate(n=>{
+          const b=e=>e.getBoundingClientRect();
+          const controls=[...n.querySelectorAll('select,.fbar-b,[data-a=faPhoneView]')].map(b);
+          return controls.length===3&&controls.every(c=>c.width>=44&&c.left>=b(n).left-1&&c.right<=b(n).right+1&&
+            Math.abs(c.top+c.height/2-b(n).top-b(n).height/2)<2);
+        });
+        assert(fit,'compact FA controls share one row');
+      };
+      await checkBar();
+      const grade=bar.locator('select[data-list-action=faPos]'),toggle=bar.locator('[data-a=faPhoneView]');
+      await grade.selectOption('gA');await settle(260);
+      await toggle.tap();await settle(300);
+      await checkBar();await frame(p,'fa-filtered-detail-'+w);
+      await toggle.tap();await settle(300);
+      await grade.selectOption('all');await settle(280);
+    }
     const report=await p.evaluate(()=>{
       const panel=document.querySelector('.fa-phone-market'),deck=panel.closest('.ws-scroll'),list=panel.querySelector('.fa-phone-list');
       const rows=[...list.querySelectorAll('tbody [data-rowtap]')],b=e=>e.getBoundingClientRect(),bad=[];
