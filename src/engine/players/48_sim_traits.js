@@ -20,12 +20,14 @@ const PITCHES=['슬라이더','커브','체인지업','포크','커터','투심'
 /* New pitch types (cafe 12-14): sinker, splitter, knuckle curve, knuckleball. PITCHES (and so every hash-drawn base arsenal) is unchanged.
    Only pitchers made after the new-game world is built get them: xpAssign (called by newPlayer) stores p.xpt=[[new, replaced base pitch]]
    from rngHash on the id (no main R()); a knuckleballer is [['너클볼','*']] (knuckleball + his first two base pitches). Old players never change.
-   Camps can teach the first three (79_camps addPitch); the editor offers all four (PITCHES_ALL). XP_OFF>0 turns assignment off (newGame, harness). */
+   Camps can teach the first three (79_camps addPitch); the editor offers all four (PITCHES_ALL). XP_OFF>0 turns assignment off (newGame, harness).
+   A brand-new save starts them after its first regular season (xpLive): the start world, its founding draft, foreign market and first season stay as on main. */
+function xpLive(){ if(!G||G.startY==null)return true; return G.year>G.startY||(G.year===G.startY&&!!G.cal&&G.cal.y===G.year&&G.day>G.cal.end); } /* startY = the first season */
 const PITCHES_X=['싱커','스플리터','너클커브','너클볼'], PITCHES_ALL=[...PITCHES,...PITCHES_X];
 const XP_SWAP=[['싱커','투심',.45,.10],['스플리터','포크',.40,.10],['너클커브','커브',.18,0]]; /* [new, its usual base pitch, chance when that base pitch is owned, chance to replace another non-base pitch otherwise] */
 const XP_KN=.004; /* knuckleballers are very rare: about 1 in 250 new pitchers */
 let XP_OFF=0;
-function xpAssign(p){ if(!p||!p.isP||WORLD_BUILD>0||XP_OFF||Array.isArray(p.ars))return; const u=k=>(rngHash('xpt1214',p.id,k)>>>0)/4294967296, own=pitchOwnK0(p), L=[];
+function xpAssign(p){ if(!p||!p.isP||WORLD_BUILD>0||XP_OFF||Array.isArray(p.ars)||!xpLive())return; const u=k=>(rngHash('xpt1214',p.id,k)>>>0)/4294967296, own=pitchOwnK0(p), L=[];
   if(u('kn')<XP_KN){ p.xpt=[['너클볼','*']]; return; }
   const base=new Set(XP_SWAP.map(x=>x[1]));
   for(const [n,o,a,b] of XP_SWAP){ if(own.includes(o)){ if(u(n)<a)L.push([n,o]); } else if(b&&u(n)<b){ const t=[...own].reverse().find(k=>!base.has(k)&&!L.some(x=>x[1]===k)); if(t)L.push([n,t]); } }
