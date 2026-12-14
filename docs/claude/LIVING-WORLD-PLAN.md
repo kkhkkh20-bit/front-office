@@ -61,6 +61,14 @@ idempotent RNG-free migrations, effects shown as step words (약간/조금/꽤/�
 ### Stage 3: college programs
 - 8-12 college teams as objects (coach, roster from hs4 college path, prestige). Undrafted college seniors split
   into indie/training/leave by hashed rule; college coaches join the shared pool; scouts can watch college games.
+- Built (living-s3-1215, 91h_college_programs.js + ui/draft/34b_college_view.js): G.col.P = 10 strongest amCols programs (chosen once,
+  colEnsure on the 1st of each month / winter, off in WORLD_BUILD/HSD_REPLAY). Coach from schGenCoach on a hashed stream (id 'u...';
+  _nmDay reset so same-day genName draws match). Roster = amPipe entries of that college + college draft candidates (colRoster).
+  Prestige = lv + last 3 seasons (wins, championship, picks, hs4 recruits), words only. Coach dv scales hs4GrowCollege x0.94-1.10.
+  Winter colYear (cpYear, before cpSchoolYear): hist row once per season, rep moves, step-down (64+, or hashed 6%/yr +8% losing +8% 60+)
+  -> pool (stint 'u') and the vacancy takes cpCands like HS schools, else generated. colSeniorFate (finishDraft, tryClose): undrafted
+  college seniors -> indie 18-50% / training 10-26% (cpTrainee force, alma = HS) / leave; G.col.out[y][college]. Scouts: existing
+  'ul:' U-league trips already watch college games for every club; the college page button sends our region scout there (tripSet).
 
 ### Stage 4: relation effects on signings and cooperation
 - Close relation (60+) raises the chance an undrafted player from that school accepts a club's tryout/육성 offer
