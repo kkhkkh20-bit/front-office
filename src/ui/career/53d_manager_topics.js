@@ -188,12 +188,16 @@ const managerMenu=(()=>{
     return '저라면 '+f.l+'부터 손보겠습니다. '+reason+'\n'+lv+'단계 공사비는 '+money(f.c[lv])+', 공사 기간은 '+f.days[lv]+'일입니다.';
   }
   function faCase(p){
-    const slot=pSlot(p),rank=slotRanks(G.user)[slot]?.rank;
+    // Do not infer an unassigned pitcher's role from his hidden live stamina.
+    const report=p.isP&&!p.role?scoutReport(p):null;
+    const slot=p.isP?(p.role||report?scoutPitchSlot(p,report):null):p.pos;
+    const rank=slot&&slotRanks(G.user)[slot]?.rank;
+    const asOf=scoutSaved(report)?'우리 팀을 떠날 때 받은 평가로 보겠습니다. ':'';
     const line=rank?'우리 팀 '+(SLOTK[slot]||posLabel(p))+' 전력은 리그 '+rank+'위입니다. ':'';
     const reason=p.faFrom===G.user?'다른 팀에 보냈을 때 누구로 그 자리를 메울지부터 짚어 보죠.':
       rank&&rank<=3?'이미 강한 자리입니다. 단순히 선수가 모자란다는 말로는 설득하기 어려워요.':
       p.isP?'지금 투수들이 나눠 맡는 이닝을 얼마나 덜어 줄지 제가 말씀드리죠.':'타순에 넣으면 누구와 어느 자리를 나눌지 제가 설명하겠습니다.';
-    return line+reason;
+    return asOf+line+reason;
   }
   function funding(M){
     const t=G.user,a=mgrOffice.active(t),items=[];
@@ -204,8 +208,12 @@ const managerMenu=(()=>{
     const why=mgrOffice.supportWhy(t,'fac');
     const market=G.fa?.open&&!G.fa.closed;
     const pool=market&&!why?G.fa.pool.map(id=>G.players[id]).filter(p=>p?.ask&&p.team==null):[];
-    const ok=pool.filter(p=>!mgrOffice.supportWhy(t,'fa',p.id)).sort((a,b)=>ovr(b)-ovr(a));
-    const players=ok.slice(0,3),extra=ok.slice(3).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    const ok=pool.filter(p=>!mgrOffice.supportWhy(t,'fa',p.id));
+    // Use the same shortlist the owner already shows. Keep other eligible
+    // players accessible by name even when a suggestion is cap-blocked.
+    const top=ok.length?ownWhyFA().filter(p=>ok.includes(p)):[];
+    const players=top.concat(ok.filter(p=>!top.includes(p))).slice(0,3);
+    const extra=ok.filter(p=>!players.includes(p)).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
     const noTarget=!market?'FA는 시장이 열리면 고를 수 있습니다.':
       pool.length?mgrOffice.supportWhy(t,'fa',pool[0].id):'지금은 지원 가능한 FA가 없습니다.';
     if(!why&&M.deskId==='fac')return menu('시설 투자',[

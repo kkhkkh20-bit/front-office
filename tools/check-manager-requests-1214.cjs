@@ -19,12 +19,16 @@ function market(){
   G.day=dnum(G.year,12,7);
   G.grants=[];G.mgr[G.user].rel=85;
   for(const x of playersOf(G.user).filter(p=>!p.e1&&!p.ys&&!p.foreign).slice(0,12))x.team=null;
-  const ps=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.ys&&!p.foreign&&!p.prospect&&!p.arch).slice(0,5);
-  for(const p of ps){p.faFrom=p.team;p.team=null;p.faGrade='C';p.ask={annual:500,years:2};}
+  const ps=Object.values(G.players).filter(p=>p.isP&&p.team!=null&&p.team!==G.user&&!p.ys&&!p.foreign&&!p.prospect&&!p.arch).slice(0,5);
+  for(const p of ps){p.faFrom=p.team;p.team=null;p.role=null;p.faGrade='C';p.ask={annual:500,years:2};}
   G.fa={pool:ps.map(p=>p.id),offers:{},ai:{},open:true,openDay:G.day,closed:false,results:[],cap:3,outN:{},y0:G.year};
   const list=ownWhyFA().filter(p=>!mgrOffice.supportWhy(G.user,'fa',p.id));
   const extra=ps.find(p=>!list.includes(p)&&!mgrOffice.supportWhy(G.user,'fa',p.id));
   if(list.length!==3||!extra)throw Error('no FA recipients');
+  // A former pitcher's last available report puts him in the opposite role.
+  const old=list[0],r=scoutReport(old),d=G.day-60;
+  old.tLog=[...(old.tLog||[]),{f:G.user,t:old.faFrom,d}];
+  old.proScoutPast={[G.user]:{d,r:{...r,tools:r.tools.map(t=>t.k==='sta'?{...t,cur:isSP(old)?31:68}:t)}}};
   list.unshift(extra);
   A.go('staff:mgr');A.meetOpen('mgr');
   return list.map(x=>x.id);
@@ -152,6 +156,9 @@ async function check(app,width){
     await p.evaluate(()=>{A.go('staff:mgr');A.meetOpen('mgr');});
     const [b,a]=await p.evaluate(market);
     await desk('go:fund');await desk('case:'+a);
+    const memo=await p.locator('.mt-l.them').last().innerText();
+    assert.match(memo,/떠날 때 받은 평가/);
+    assert.ok(memo.includes(await p.evaluate(id=>isSP(G.players[id])?'불펜 전력':'선발진 전력',a)),'FA role used hidden stamina');
     assert.match(await p.locator('.mt-brief').innerText(),/요구 연봉.*요청할 금액/);
     assert.equal(await p.evaluate(()=>mgrOffice.active(G.user)),null);
     await desk('go:fund');await choose(b);
