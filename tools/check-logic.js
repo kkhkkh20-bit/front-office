@@ -6782,7 +6782,24 @@ T('[KBO 규정] 포스팅 신청은 11월 1일~12월 5일',()=>{ fresh(); const 
 T('[검수 11-09zy] 상무 복무 선수의 재활 기간·영구 후유증·피로 회복·겨울 훈련 비용에는 원소속 구단 병원·시설이 들지 않는다',()=>{ fresh(); const u=G.user, p=domestic(u).find(q=>!q.ys&&!q.foreign&&q.isP&&q.age<=24)||domestic(u).find(q=>!q.ys&&!q.foreign&&q.isP); p.mil={unit:'상무',from:G.day-10,until:G.day+500}; G.med.hosp='a';
   ok(recMult(p)===facAiRec(null),'상무 재활 기간에 원소속 병원·시설: '+recMult(p)); p.mil=null; ok(recMult(p)<1,'준비 실패: 구단 선수는 병원 효과'); p.mil={unit:'상무',from:G.day-10,until:G.day+500};
   const perm=h=>{ G.med.hosp=h; const q=JSON.parse(JSON.stringify(p)); __seed(77); return injApply(q,'cuffS',300).P.stf||0; }; ok(perm('a')===perm('none'),'상무 영구 손실이 원소속 병원에 따라 다름: '+perm('a')+' / '+perm('none')); p.mil=null; ok(perm('a')!==perm('none'),'준비 실패: 구단 선수는 병원에 따라 달라야 함'); p.mil={unit:'상무',from:G.day-10,until:G.day+500};
-  p.fat=80; recoverAll(1); const exp=80-(15.4+(p.r.sta-45)*.2)*facAiFat(null); ok(Math.abs(p.fat-Math.max(0,exp))<1e-9,'상무 피로 회복에 원소속 시설: '+p.fat+' 기대 '+exp);
+  /* Pre-69fbc64a2 recovery was flat (62). The pitcher's own recovery rating now applies even on service
+     (62.00808186424911). Club facilities still must have zero effect there, in both modes. */
+  const mode=RT2_OFF, levels=G.fac.it, duty=p.mil, calls=__rngCalls();
+  const rest=(away,lv)=>{
+    G.fac.it=Object.assign({},levels,{rehab:lv,weight:lv,dorm:lv}); p.mil=away?duty:null;
+    p.fat=80; recoverAll(1); return p.fat;
+  };
+  try{
+    for(const off of [1,0]){
+      RT2_OFF=off;
+      const factor=off?1:clamp(1+(recV(p)-50)*.006,.8,1.2);
+      const expected=Math.max(0,80-(15.4+(p.r.sta-45)*.2)*facAiFat(null)*factor);
+      const low=rest(true,0), high=rest(true,5);
+      ok(Math.abs(low-expected)<1e-9&&low===high,'상무 피로 회복에 원소속 시설: '+low+' / '+high+' 기대 '+expected);
+      ok(rest(false,5)<rest(false,0),'준비 실패: 복귀한 선수는 구단 시설 효과');
+    }
+    ok(__rngCalls()===calls,'피로 회복 중 주난수 사용');
+  } finally { RT2_OFF=mode; G.fac.it=levels; p.mil=duty; }
   const tc0=trnCost; let used=0; trnCost=q=>{ used++; return tc0(q); }; try{ const q=JSON.parse(JSON.stringify(p)); q.trD={y:G.year,f:'stf',s:3,by:{stf:3}}; develop(q); ok(!used&&!q.trD,'입대 전 집중 훈련 비용이 복무 중 겨울 성장에 들어감'); q.mil=null; q.trD={y:G.year,f:'stf',s:3,by:{stf:3}}; develop(q); ok(used,'준비 실패: 구단 선수는 비용 계산'); }finally{ trnCost=tc0; } });
 T('[검수 11-09zy] 트레이드로 온 재활 선수는 병원 해지 때 다른 구단 병원 몫까지 되돌리지 않고, 우리 병원에서 단축된 선수만 늘어난다',()=>{ fresh(); const u=G.user, op=G.teams.find(t=>t.id!==u).id; setHospital('a'); const clean=q=>!q.ys&&!q.foreign&&!(q.injOut>0)&&!injRecords(q).some(h=>h.ret>G.day&&h.bk==null), a=domestic(op).find(clean), b=domestic(u).find(clean); /* 11-20 준비 보정: 세계가 달라져 첫 선수에게 아직 끝나지 않은 옛 부상 기록이 남아 있으면 병원 해지가 그 기록으로 재활을 다시 잰다. 열린 부상 기록이 없는 선수로 준비한다 */
   injure(a); a.injOut=20; a.team=u; injure(b); b.injOut=20; setHospital('none'); ok(a.injOut===20,'이적 선수 재활이 늘어남: 20일 → '+a.injOut+'일'); ok(b.injOut>20,'준비 실패: 우리 병원 단축분은 되돌려야 함 '+b.injOut); });
