@@ -118,7 +118,7 @@ function coachToolV(p,k,week){ const v=coachToolV0(p,k,week); if((k!=='pow'&&k!=
 function medFxTxt(c,tid){ if(!c)return []; const L=[]; const pct=x=>Math.round(x*100);
   if(c.role==='md'){ const p=clamp(.1+(c.ab.dx-55)*.005,.02,.22), w=clamp(1-(c.ab.dx-55)*.018,.55,1.5), a=clamp(INJ_PAIN_AGG-(c.ab.trt-55)*.004,.2,.4);
     L.push(`21일 넘는 부상의 ${pct(p)}%를 초기에 잡아 결장을 약 ${pct(1-MED_EARLY_F)}% 줄입니다(리그 평균 의사 10%).`); L.push(`결장 예상 범위가 평균의 ${pct(w)}% 폭으로 ${w<.95?'좁습니다':w>1.05?'넓습니다':'보통입니다'}.`); L.push(`진통제 투혼 뒤 악화 확률 ${pct(a)}%(평균 30%).`); }
-  else { const r=(c.ab.rehab-55)*.3, t=(c.ab.trt-55)*.4; L.push(`재활 지도 ${c.ab.rehab}: 부상 회복 기간을 정하는 재활 평가에 30% 반영(평균 대비 ${r>=0?'+':''}${r.toFixed(1)}점).`); L.push(`치료·처치 ${c.ab.trt}: 같은 부위 재발 위험을 낮추는 평가에 40% 반영(평균 대비 ${t>=0?'+':''}${t.toFixed(1)}점).`); }
+  else { const r=(c.ab.rehab-55)*.3, t=(c.ab.trt-55)*.4; L.push(`재활 지도 ${dv(c.ab.rehab)}: 부상 회복 기간을 정하는 재활 평가에 30% 반영(평균 대비 ${r>=0?'+':''}${r.toFixed(1)}점).`); L.push(`치료·처치 ${dv(c.ab.trt)}: 같은 부위 재발 위험을 낮추는 평가에 40% 반영(평균 대비 ${t>=0?'+':''}${t.toFixed(1)}점).`); }
   return L; }
 function cnFxTxt(c,tid,farm){ if(!c)return []; const s=cStr(c), a=cAb(c).sta, v=s*.6+a*.4, f=clamp(1-(v-55)/500,.95,1.04), pc=Math.round(Math.abs(1-f)*1000)/10;
   return [`근력 강화 ${s}·체력 관리 ${a}: 파워·구위 훈련 평가의 ${farm?'3.6':'8.4'}%를 맡습니다(${v>=55?'평균보다 좋음':'평균보다 낮음'}).`,...(farm?[]:[f<1?`8월부터 경기 피로가 ${pc}% 덜 쌓입니다.`:f>1?`8월부터 경기 피로가 ${pc}% 더 쌓입니다.`:'8월 이후 경기 피로는 평균 수준입니다.'])]; }

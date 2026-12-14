@@ -191,6 +191,7 @@
       "src/engine/market/50_moves.js",
       "src/engine/staff/51_staff_league.js",
       "src/engine/staff/52_staff_profiles.js",
+      "src/engine/staff/52s_staff_rt.js",
       "src/engine/media/52_interviews.js",
       "src/engine/media/52b_iv_variety.js",
       "src/engine/players/29b_player_drama.js",
