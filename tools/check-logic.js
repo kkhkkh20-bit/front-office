@@ -20605,7 +20605,7 @@ T('[12-11 고교 2차 검수] 새 학교 감독은 은퇴 선수 후보를 쓰�
   fresh(); schList(); const fills=Object.values(AM_FILL).flat(), k=Object.keys(AM_FILL)[0], nm=AM_FILL[k][0];
   const busy=new Set(Object.values(G.schools).map(x=>x.coach&&x.coach.ob).filter(Boolean));
   const o=(G.ob||[]).find(x=>!busy.has(x.id)&&x.age>=33&&x.age<=64&&x.path!=='media'&&obWhere(x).k==='free'); ok(!!o,'준비: 빈 은퇴 선수');
-  if(o){ o.school=nm; o.area=k; }
+  if(o){ o.school=nm; o.area=k; delete o.schH; delete o.areaH; } /* 12-14b: initial OBs carry hashed school/area flags (old: no school); these values are recorded ones */
   const c0=__rngCalls(), r0=__rngState(); amFillOpen(G.year+1); ok(__rngCalls()===c0&&__rngState()===r0,'새 학교 감독 선임이 주 난수를 씀');
   ok(fills.every(n=>!G.schools[n]||(G.schools[n].coach&&!G.schools[n].coach.ob)),'새 학교 감독이 은퇴 선수 후보를 가져감');
   ok(!o||!o.alt,'새 학교가 은퇴 선수에게 감독 자리를 줌');
