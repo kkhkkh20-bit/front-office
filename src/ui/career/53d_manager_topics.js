@@ -176,12 +176,14 @@ const managerMenu=(()=>{
     }
     const why=mgrOffice.supportWhy(t,'fac');
     const market=G.fa?.open&&!G.fa.closed,players=why?[]:ownWhyFA();
+    const fa=market&&G.fa.pool.map(id=>G.players[id]).find(p=>p?.ask&&p.team==null);
+    const noTarget=!market?'FA는 시장이 열리면 고를 수 있습니다.':fa&&faSupportTargetWhy(fa,t)||'지금은 지원 가능한 FA가 없습니다.';
     if(!why){
-      items.push(['desk:fund:fac','시설 확충을 같이 건의하시죠','시설 투자 자금 · 60일 안에 착공']);
+      items.push(['desk:fund:fac','시설 확충을 같이 건의하시죠','시설 투자 자금 · 승인 뒤 '+FAC_GRANT_DAYS+'일 안에 착공']);
       for(const p of players)items.push(['desk:fund:fa:'+p.id,'FA '+p.name+' 영입을 도와주세요',posLabel(p)+' · 연봉 '+money(p.ask.annual)]);
     }
     return menu('구단주 설득',[...items,back()],brief('감독의 지원 의견',why||
-      '한 안건에만 동의를 받습니다. 실제 자금 요청은 구단주에게 따로 합니다.'+(players.length?'':market?' 지금은 지원 가능한 FA가 없습니다.':' FA는 시장이 열리면 고를 수 있습니다.')));
+      '한 안건에만 동의를 받습니다. 실제 자금 요청은 구단주에게 따로 합니다.'+(players.length?'':' '+noTarget)));
   }
   function supportText(a){
     return `${date(a.until)}까지 승인 가능성 최대 +${a.points}%p · 승인 또는 반려 시 한 번 사용`;

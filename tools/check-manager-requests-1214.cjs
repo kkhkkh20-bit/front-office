@@ -8,7 +8,7 @@ function setup(){
   m.rel=85;G.grants=[];
   const ps=playersOf(G.user).filter(p=>!hideOvr(p)&&D.canWatch(p,G.user)&&!p.promise&&!p.sqUp&&!rpLive(p));
   const [p,q,r]=ps.filter(p=>!D.complaint(p,G.user)?.block);
-  q.mor=33;q.sqD=4;q.grv={pt:8};
+  q.mor=33;q.sqD=4;q.sqMt0=null;q.grv={pt:8};
   r.mor=37;r.grv={sal:8};
   p.name='관찰 <유망주> & "선수"';
   A.go('staff:mgr');A.meetOpen('mgr');

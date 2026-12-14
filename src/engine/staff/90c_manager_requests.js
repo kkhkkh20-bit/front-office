@@ -116,8 +116,9 @@ const mgrOffice=(()=>{
     let block='';
     if(sqAskEv(p))block='선수가 단장 면담을 요청했습니다. 그 답은 직접 해 주셔야 합니다.';
     else if(p.sqTr||sqDemand(p)||p.listed||p.aiListed)block='거취가 걸린 문제입니다. 단장님이 진로부터 정해 주십시오.';
-    else if(p.promise||p.sqUp||rpLive(p)&&!promKept(p,p.roleProm))block='먼저 선수와 한 약속을 확인해 주세요. 제 말로 그 약속을 대신할 수는 없습니다.';
+    else if(p.promise||p.sqUp||sqMgOn(p)||rpLive(p)&&!promKept(p,p.roleProm))block='먼저 선수와 한 약속을 확인해 주세요. 제 말로 그 약속을 대신할 수는 없습니다.';
     else if(key==='sal'||key==='prom')block=key==='sal'?'연봉 문제는 계약 협상에서 풀어야 합니다.':'지키지 못한 약속은 격려 한마디로 지울 수 없습니다.';
+    else if(sq&&p.sqMt0&&G.day-p.sqMt0.d<28)block=`최근 출전 문제로 면담했습니다. ${dmd(p.sqMt0.d+28)}부터 다시 부탁할 수 있습니다.`;
     else if(p.mgrCare?.tid===tid&&G.day-p.mgrCare.d<28)block=`${dmd(p.mgrCare.d+28)}부터 다시 이 선수와 따로 이야기할 수 있습니다.`;
     return {key,why:GRV_L[key]||(sq?'출전 시간':'기분 저하'),sq,block};
   }
@@ -155,6 +156,9 @@ const mgrOffice=(()=>{
         if(c.sq)p.sqD=Math.max(0,Math.round((before-(k==='role'?1.4:.7))*100)/100);
         if(c.key)grvCut(p,fit?.65:.85,c.key);
       }
+      // Share the usage meeting date with the existing weekly escalation
+      // and playing-time screen. This conversation never promises more starts.
+      if(c.sq)p.sqMt0={d:G.day,r:ok&&k==='role'&&p.sqD<SQ_MT?'ok':'stay',mid,office:true};
       p.mgrCare={d:G.day,tid};
       result={k,id,why:c.why,ok,morale,eased:(p.sqD||0)<before||(p.grv?.[c.key]||0)<g};
     }else return null;

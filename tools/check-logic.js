@@ -28425,7 +28425,7 @@ T('[감독실 동행] 개인 중재와 단체 격려는 같은 주 한 번, 남�
   fresh();
   const t=G.user,m=G.mgr[t],D=mgrOffice; m.rel=85;
   const ps=playersOf(t).filter(p=>D.canWatch(p,t)&&!p.promise&&!p.sqUp&&!p.roleProm&&!p.listed);
-  const [p,q,r]=ps; p.mor=41;q.mor=64;r.mor=78;
+  const [p,q,r]=ps; p.mor=41;q.mor=64;r.mor=78;p.sqMt0=null;
   p.grv={sal:8};p.sqD=3;
   const act=k=>D.care(t,m.id,k,p.id);
   ok(!act('listen')&&p.grv.sal===8,'연봉');
@@ -28436,6 +28436,7 @@ T('[감독실 동행] 개인 중재와 단체 격려는 같은 주 한 번, 남�
     for(let i=0;i<60&&sqU01('desk-visit',t,p.id,Math.floor(G.day/7))>.15;i++)G.day+=7;
     const a=act('role');
     ok(a&&a.ok&&a.eased&&p.grv.pt<6&&p.sqD<3&&p.mor===45&&D.limit(t)===G.day+7,'중재와 실제 기분');
+    ok(p.sqMt0.mid===m.id&&p.sqMt0.office&&p.sqMt0.d===G.day,'출전 시간 화면 면담 기록');
     ok(!act('team')&&!act('low')&&!act('role'),'같은 주 반복');
     G.day+=7;ok(!act('listen'),'같은 선수 28일');
     const before=p.mor,b=act('low');
