@@ -230,3 +230,30 @@ test('A frame spanning the whole salute displays the hand and the dugout glance 
  assert.equal(runner.atBag.hand,0);
  assert.deepEqual([runner.atBag.x,runner.atBag.z],[0,18.44]);
 });
+test('득점 장면이 많은 단일 경기에서도 9회 이후 한 점 차 이내의 이닝 종료 병살을 보여 준다',()=>{
+ const ctx=ui();
+ // The eight scores and the much larger swing at 8 already exhaust the
+ // optional places. Only the late, close double play should force a cut.
+ const make=(half,margin,outs=3)=>{
+  const pbp=Array.from({length:8},(_,i)=>[i,100+i,200,'HR',0,[0,0,0],1,Math.ceil((i+1)/2),Math.floor((i+1)/2)]);
+  pbp.push([15,108,200,'OUT',3,[0,0,0],0,4,4]);
+  pbp.push([half,109,201,'DP',outs,[0,0,0],0,4+margin,4]);
+  pbp.push([half+1,110,202,'HR',1,[0,0,0],3,4+margin,7]);
+  return {home:0,away:1,day:2,pbp};
+ };
+ Object.assign(ctx,{
+  castWinIdx:g=>g.pbp.length-1,cHlSegs:()=>({keep:new Set([8,9])}),
+  cBefore:(g,k)=>{const x=g.pbp[k];return {sa:x[7]-(x[6]&&x[0]%2===0?1:0),sh:x[8]-(x[0]%2?x[6]:0),bases:k===8?[0,1,1]:[1,0,0]};},
+  castScoreKind:(g,k)=>k===10?'끝내기':'',castOddsChange:(g,k)=>({from:15,to:k===8?98:k===4?65:16}),
+  castMatchup:()=>({}),castNotable:()=>false
+ });
+ for(const [half,margin,outs,retain] of [[16,1,3,true],[17,-1,3,true],[20,0,3,true],[15,0,3,false],[20,2,3,false],[20,0,2,false]]){
+  const g=make(half,margin,outs),saved=JSON.stringify(g);
+  const cuts=ctx.castRecapEdit(g,false),week=ctx.castRecapEdit(g,true);
+  assert.equal(cuts.keep.has(9),retain,JSON.stringify({half,margin,outs}));
+  assert.deepEqual(Array.from(week.scenes,q=>q.s),[0,4,8,10],'multi-game recap should still rank the play');
+  const indices=Array.from(cuts.scenes,q=>q.s);
+  assert.deepEqual(indices,[0,1,2,3,4,5,6,7,8,...(retain?[9]:[]),10]);
+  assert.equal(JSON.stringify(g),saved);
+ }
+});

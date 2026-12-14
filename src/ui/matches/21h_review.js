@@ -28,7 +28,10 @@ function castRecapEdit(g,series){
     const sub=move.sub&&hit||move.inherited&&escape;
     // One game includes every scoring play. Multi-game roundups retain the
     // first and decisive runs and late lead changes, plus a break in the action.
-    if(k===final||scoring&&(!series||first||tag==='끝내기'||x[0]>=12&&['역전','동점','앞서 가는'].includes(tag))||
+    // In a close finish, keep the inning-ending double play even when scoring
+    // has filled the one-game cut. The shorter multi-game edit still ranks it.
+    const lateTurn=!series&&x[0]>=16&&escape&&x[3]==='DP'&&Math.abs(b.sa-b.sh)<=1;
+    if(k===final||lateTurn||scoring&&(!series||first||tag==='끝내기'||x[0]>=12&&['역전','동점','앞서 가는'].includes(tag))||
        castNotable(g,k))pick.add(k);
     else if(!x[18]?.ibb&&(key.keep.has(k)||escape||sub||acquired||scoring||swing>=5)){
       const weight=swing+(escape?12:0)+(acquired?19:0)+(sub?14:0)+(x[3]==='HR'?10:0)+
