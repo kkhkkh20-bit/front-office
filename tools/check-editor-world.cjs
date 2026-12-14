@@ -191,14 +191,19 @@ async function check(page,width,url){
   await page.evaluate(id=>A.ovlPlayer(id),E.op.id);
   assert.equal(await page.evaluate(()=>edrLockEnt()),E.op.ref);
   if(!await page.evaluate(()=>fmOn())){
-    const edit=page.locator('.ov-player-card .pf-name '+select('edrEnt',E.op.ref));
-    const inView=()=>edit.evaluate(el=>{
+    // A portrait repaint can detach a resolved button while the tab is switching.
+    // Read the active tab and centre hit target in one frame, without scrolling the sheet.
+    const edit='.ov-player-card .pf-name '+select('edrEnt',E.op.ref);
+    const checkTarget=tab=>page.waitForFunction(({edit,tab})=>{
+      const card=document.querySelector('.ov-player-card');
+      const el=document.querySelector(edit);
+      if(!el||card?.querySelector('.ptabs .on')?.dataset.v!==tab)return false;
       const r=el.getBoundingClientRect();
       return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-    });
-    assert.ok(await inView(),'overseas edit opens without scrolling to the scouting report');
+    },{edit,tab});
+    await checkTarget('abil');
     await page.locator('.ov-player-card .ptabs [data-v="rec"]').click();
-    assert.ok(await inView(),'overseas editor remains available on records');
+    await checkTarget('rec');
     await shot('ov-profile',0);
   }
   await go('edrEnt',E.op.ref); await shot('card');

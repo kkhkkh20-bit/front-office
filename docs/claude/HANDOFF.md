@@ -801,6 +801,14 @@ Branch codex-rating-colors-1214. The colour picker for players and staff default
 ## 12-14 · Preset tone
 - skin-neutral-1214. Test the local 색감 switch, contrasts, preview, device storage and geometry via tools/check-ui-skins-1213.cjs. No engine change. Menu indication uses inset lines to preserve layout.
 
+## 2026-12-14 · codex-qc-1213 · 5e1e53c88
+
+- [Reproduction, rollout log and prior fixes](qc-1213.md). The previous merge reached production at `9fe230e1008a`. The audit of the older `dc7529b0f` registry is separate from the current release checks.
+- `5e1e53c88` keeps a head or Futures coach's internal promotion and public market listing tied to one person. Search and the hiring list must show the same offer. Close the market row on either hire. Do not remove a namesake. Keep a signed successor reserved through installation, even if he becomes eligible for a different internal deal. The migration removes stale unsigned offers. Existing simultaneous manager contracts are left intact.
+- Run `코치 순환`, `내부승격`, `카페 12-09 리아네트`, `11-09b` and `tools/check-coach-promotion-1214.cjs`. The browser check follows the market ID to confirmation at 1366, 390 and 320 px.
+- `71bdd5986` adds a separate detailed-ratings overseas season trace while keeping the 953-draw legacy check. `2cfa3f6b7` tests the population setting across the title menu, first save and Continue. Both are test-only changes.
+- Integrated through `f6d1c1052`. 235 distinct rules on the combined engine, 317 units and 15 same-output checkpoints passed. Final coach cycle and migration replays passed. `db2a14812` ensures the carry case has at least one unsigned candidate and tests retirement. `a2c970aea` waits for the exact manager mail row. `3ebeeaa40` checks both active tabs on the repainted overseas card. The combined rule inventory is 4,917, separate from the frozen 4,822.
+
 ## 12-14 · Pre-appointment club roster
 - club-preview-1214. takeClubPreview records player IDs after real swaps or shuffle on the preview copy. The dialog reads those IDs from the matching winter or file world. No claimTeam while browsing, no change to payroll, draft or swap rules.
 - check-take-squad-1214.cjs passed at 320/390/1366 including a shuffled appointment with 75 matching players. No physical iOS check. Weak start shows the pre-adjustment team.

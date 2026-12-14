@@ -175,9 +175,15 @@ function mgrPreSign(m,years,withClan,pl){ if(!mgrPreAble(m))return '지금은 �
   const cur=G.mgr[G.user]; m.preT=G.user; G.mgrPre={tid:G.user,y:G.year,id:m.id,yrs:years,clan:!!withClan,pl,d:G.day};
   const t=`현 ${cur.name} 감독 계약이 올해 끝나므로 재계약하지 않고 ${m.name} 감독과 ${years}년 계약을 미리 맺었습니다. 11월 1일 ${cur.name} 감독 계약이 끝나면 부임해 ${G.year+1} 시즌부터 지휘합니다(경질 아님, 정산금 없음).`;
   addLog(t); mail('운영팀',`${m.name} 감독 ${G.year+1} 시즌 선임`,t,{kind:'감독'}); return ''; }
-function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const m=(G.mmarket||[]).find(x=>x.id===P.id); if(m)delete m.preT; if(!m||G.unemp||P.tid!==G.user)return; const cur=G.mgr[G.user];
-  if(cur&&!cur.interim&&!mgrDone(cur)){ mail('운영팀','후임 감독 계약 취소',`${cur.name} 감독 계약이 이어져 ${m.name} 감독과 미리 맺은 계약이 없던 일이 됐습니다.`,{kind:'감독'}); return; }
-  const err=hireMgr(m.id,P.yrs,P.clan,P.pl); if(err)mail('운영팀','후임 감독 부임 실패',`${m.name} 감독이 부임하지 못했습니다: ${err}`,{imp:true,kind:'감독',acts:[{l:'감독 후보 보기',a:'goWork',v:'감독'}]}); }
+function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const m=(G.mmarket||[]).find(x=>x.id===P.id);
+  if(!m)return;
+  /* Keep the signed terms through hireMgr, even if the same coach now qualifies for a different internal offer. */
+  try{
+    if(G.unemp||P.tid!==G.user)return; const cur=G.mgr[G.user];
+    if(cur&&!cur.interim&&!mgrDone(cur)){ mail('운영팀','후임 감독 계약 취소',`${cur.name} 감독 계약이 이어져 ${m.name} 감독과 미리 맺은 계약이 없던 일이 됐습니다.`,{kind:'감독'}); return; }
+    const err=hireMgr(m.id,P.yrs,P.clan,P.pl); if(err)mail('운영팀','후임 감독 부임 실패',`${m.name} 감독이 부임하지 못했습니다: ${err}`,{imp:true,kind:'감독',acts:[{l:'감독 후보 보기',a:'goWork',v:'감독'}]});
+  }finally{ delete m.preT; }
+}
 
 /* ---------- 구단주의 간섭 ---------- */
 function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=uRank();
