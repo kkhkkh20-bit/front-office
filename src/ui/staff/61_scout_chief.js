@@ -114,6 +114,9 @@ window.addEventListener('change',e=>{
 },true);
 window.addEventListener('beforeunload',e=>{if(scDraftCurrent()){e.preventDefault();e.returnValue='';}});
 
+/* Cafe 12-14 (다다고): the reassignment lock reads the committed scout, not the preview copy.
+   Staging a role change marks the copy as just moved, which used to lock that scout's area select too. */
+function scLockWhy(s){ if(scDraftViewing&&scDraft&&s){ const o=(scDraft.game.scouts||[]).find(x=>x.id===s.id); if(o)return scMoveWhy(o); } return scMoveWhy(s); }
 function scDraftView(fn){
   const d=scDraftCurrent();if(!d)return fn();const live=G;
   try{G=d.preview.copy;scDraftViewing=true;return withRng(rngHash('scoutDraftView',G.year,G.day),fn);}
