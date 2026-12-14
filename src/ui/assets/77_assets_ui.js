@@ -235,7 +235,16 @@ function clubLogoTag(tid){ const u=clubLogoSrc(tid); return u?tid+'~'+clubLogoTo
 function clubLogoMark(tid){ const u=clubLogoSrc(tid); if(!u)return null; const im=faceImg('clubLogo:'+tid+':'+clubLogoTok(u),u); if(im)im.fit=1; return im; }
 /* draw a mark inside a box keeping its aspect ratio (uploaded logos are not always square) */
 function drawContain(g,im,x,y,w,h){ const iw=im.naturalWidth||im.width||1, ih=im.naturalHeight||im.height||1, k=Math.min(w/iw,h/ih), dw=iw*k, dh=ih*k; g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh); }
-function markPixels(mark){ if(!mark.amPixels){ const m=document.createElement('canvas'); m.width=m.height=128; const mg=m.getContext('2d'); if(mark.fit)drawContain(mg,mark,0,0,128,128); else mg.drawImage(mark,0,0,128,128); mark.amPixels=mg.getImageData(0,0,128,128).data; } return mark.amPixels; }
+function markPixels(mark){
+  if(!mark.amPixels){
+    const m=document.createElement('canvas');m.width=m.height=128;
+    const mg=m.getContext('2d');mg.imageSmoothingQuality='high';
+    if(mark.fit)drawContain(mg,mark,0,0,128,128);
+    else mg.drawImage(mark,0,0,128,128);
+    mark.amPixels=mg.getImageData(0,0,128,128).data;
+  }
+  return mark.amPixels;
+}
 function foreignPhotoMark(key){const k=foreignPhotoKit(key),cm=k&&clubLogoMark(k.tid);if(cm)return cm;const b=(typeof BADGE_OV!=='undefined'&&BADGE_OV[key])||k&&domesticBadgeData(k.tid);return b?faceImg('foreignPhotoMark:'+key+(b.n?':'+b.n:''),b.l||b.s):null;}
 function face17Address(p,c){const a={s:'f17',c},t=p&&p.team!=null&&typeof FACE21!=='undefined'&&photoTeamKey(p.team),kit=t&&foreignPhotoKit(t);if(kit){a.t=t;a.v='photo-kit26:'+kit.rgb.join(',')+expPhotoVersion(kit.tid);const l=clubLogoTag(kit.tid);if(l)a.l=l;}return a;}
 function face17Idx(p){ if(typeof FACE17==='undefined'||typeof FACE6==='undefined'||!G||G.f6off||!p||p.persona||!p.foreign||p.id==null)return null;
@@ -325,14 +334,40 @@ function amPhotoPaint(data,cs,rgb,anchor,mark,mw,mh){
   }
   return amPhotoCrest(data,cs,anchor,mark,mw,mh);
 }
-function amPhotoCrest(data,cs,anchor,mark,mw,mh){ const scale=384/cs;
+// Average the entire source footprint of each cap pixel in premultiplied
+// alpha. A single sample can turn fine white outlines into scattered dots.
+function amPhotoCrest(data,cs,anchor,mark,mw,mh,mask){
   if(!mark||!mw||!mh)return data;
+  const scale=384/cs;
   const [ax,ay,aw]=anchor.slice(4),ox=ax/scale,oy=ay/scale,w=aw/scale;
-  let mean=0,n=0;for(let y=Math.max(0,Math.floor(oy));y<Math.min(cs,Math.ceil(oy+w));y++)for(let x=Math.max(0,Math.floor(ox));x<Math.min(cs,Math.ceil(ox+w));x++){const i=(y*cs+x)*4;mean+=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];n++;}mean/=Math.max(1,n);
-  for(let y=Math.max(0,Math.floor(oy));y<Math.min(cs,Math.ceil(oy+w));y++)for(let x=Math.max(0,Math.floor(ox));x<Math.min(cs,Math.ceil(ox+w));x++){
-    const u=clamp(Math.floor((x-ox)/w*mw),0,mw-1),v=clamp(Math.floor((y-oy)/w*mh),0,mh-1),mi=(v*mw+u)*4,a=mark[mi+3]/255*.94;if(!a)continue;
-    const i=(y*cs+x)*4,Y=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2],shade=clamp(.65+.35*Y/Math.max(1,mean),.65,1.12);
-    for(let k=0;k<3;k++)data[i+k]=Math.round(clamp(data[i+k]*(1-a)+mark[mi+k]*shade*a,0,255));
+  if(!(w>0))return data;
+  const x0=Math.max(0,Math.floor(ox)),x1=Math.min(cs,Math.ceil(ox+w));
+  const y0=Math.max(0,Math.floor(oy)),y1=Math.min(cs,Math.ceil(oy+w));
+  const du=mw/w,dv=mh/w;
+  const light=i=>.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
+  let mean=0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)mean+=light((y*cs+x)*4);
+  mean=Math.max(1,mean/Math.max(1,(y1-y0)*(x1-x0)));
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const pixel=y*cs+x,cloth=mask?mask[pixel]:1;
+    if(!cloth)continue;
+    const u0=Math.max(0,(x-ox)*du),u1=Math.min(mw,(x+1-ox)*du);
+    const v0=Math.max(0,(y-oy)*dv),v1=Math.min(mh,(y+1-oy)*dv);
+    let r=0,g=0,b=0,coverage=0;
+    for(let v=Math.floor(v0);v<v1;v++){
+      const h=Math.min(v+1,v1)-Math.max(v,v0);
+      for(let u=Math.floor(u0);u<u1;u++){
+        const j=(v*mw+u)*4;
+        const a=mark[j+3]*h*(Math.min(u+1,u1)-Math.max(u,u0));
+        coverage+=a;r+=mark[j]*a;g+=mark[j+1]*a;b+=mark[j+2]*a;
+      }
+    }
+    if(!coverage)continue;
+    const i=pixel*4,opacity=.94*cloth/(255*du*dv),base=1-coverage*opacity;
+    const dye=opacity*clamp(.65+.35*light(i)/mean,.65,1.12);
+    data[i]=Math.min(255,Math.round(data[i]*base+r*dye));
+    data[i+1]=Math.min(255,Math.round(data[i+1]*base+g*dye));
+    data[i+2]=Math.min(255,Math.round(data[i+2]*base+b*dye));
   }
   return data;
 }
