@@ -25,8 +25,28 @@ const ATTR_HELP={
 function attrHelp(l){ const k=String(l).replace(/\(.*?\)/g,'').replace(/·?\s*(결정구|보유.*)$/,'').trim(); if(ATTR_HELP[k])return ATTR_HELP[k]; for(const x in ATTR_HELP)if(k===x||k.startsWith(x))return ATTR_HELP[x]; return ''; }
 function attrHelpList(){ return `<p class="small">${ratingKey()}</p><dl class="attr-help">${Object.entries(ATTR_HELP).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`; }
 /* ---------- 세부 능력치 · 레이더 · 성장 차트 ---------- */
+/* One scouted view for the attribute list, summary, chart and broadcast.
+   Pitch selection and simulation still read the original engine profile. */
+const reportDerived=(p,rp,k,v)=>clamp(v+rt2Fog(p,rp,k),20,80);
+const reportPitchName=k=>k==='직구'?k:k+' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)];
+function reportPitchProfile(p,rp){
+  const t=rp?.tools?.find(x=>x.k==='stf');
+  if(!p?.isP||!t)return null;
+  // Exact reports round tool grades for display. Use the unrounded current
+  // stuff for km/h. The comparison arrows supply their own historical grades.
+  const stf=rp.exact&&!rp.historicalTools?p.r.stf:t.cur;
+  if(!Number.isFinite(stf))return null;
+  const raw=pitchProfile(p,stf);
+  const pitches=raw.pitches.map(x=>({...x,value:reportDerived(p,rp,'pt'+x.name,x.value)}));
+  const best=pitches.filter(x=>x.active).reduce((a,x)=>x.value>a.value?x:a);
+  const bonus=rt2FogSd(p,rp)?clamp((best.value-stf-4)*.0016,-.012,.025):raw.bonus;
+  return {...raw,pitches,best,bonus};
+}
+const velocityGrade=km=>clamp(20+(km-130)/25*60,20,80);
 function detailOf(p,rp,showInjuryRisk=false){ const tv={}, tf={}; for(const t of rp.tools){ tv[t.k]=t.cur; tf[t.k]=t.fut; } const id=p.id; const o=(k,s)=>hn('dt'+k,id)*(s||4);
-  const c=v=>clamp(v,20,80), fg=k=>rt2Fog(p,rp,k), cf=(k,v)=>c(v+fg(k)); /* 12-14: another club's player shows each derived field through the scout's fixed error (48r rt2Fog); core tools are already the report's values */
+  const c=v=>clamp(v,20,80), cf=(k,v)=>reportDerived(p,rp,k,v);
+  const pitch=p.isP?reportPitchProfile(p,rp):null;
+  if(p.isP&&!pitch)return {groups:[],radar:[],pitch:null,exact:false};
   const G2=[];
   /* ratings-1213: every row is the same number the game engine reads (48r_ratings rt2Val with the shown/scouted core tools). FM grouping: 기술(타격·구종별 대응·주루·수비 / 투구·구종) · 정신 · 신체.
      12-14: tendencies (spray, batted-ball type, steal/bunt preference) are words in their own group '성향', not 1-100 fields */
@@ -37,19 +57,22 @@ function detailOf(p,rp,showInjuryRisk=false){ const tv={}, tf={}; for(const t of
     const ds=dsubVals(p,tv.def), isC=p.pos==='C'; /* 세부 수비 능력(03b_def_sub): 경기·AI 평가와 같은 값. 종합 수비는 범위 40%·송구 30%·포구 30%의 평균 */
     G2.push(['수비',[['종합 수비',c(tv.def)],['수비 범위',cf('rng',ds.rng)],['반응 속도',cf('rea',ds.rng+reaOff(p))],['포구',cf('fld',ds.fld)],['송구 강도',cf('arm',ds.arm)],['송구 정확도',cf('acc',ds.arm+accOff(p))],...(isC?[['블로킹',cf('blk',tv.def+blkOff(p))],['도루 저지',cf('cs',catArm(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))],['투수 리드',cf('lead',catLead(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))]]:[['병살 처리',cf('dp',dpShow(p,tv.def))]])]]); } /* 포수 리드: 투수 전원의 결과에 더해진다 */
   else {
-    const viewP={...p,r:{...p.r,stf:tv.stf}}; const arsenal=arsenal_(viewP,tv.stf).map(([k,v])=>[k,cf('pt'+k,v)]); const best=[...arsenal].sort((a,b)=>b[1]-a[1])[0][0];
+    const active=pitch.pitches.filter(x=>x.active);
+    const held=pitch.pitches.filter(x=>!x.active);
     const L=p.th==='좌'?3:-2;
-    G2.push(['투구',[['구속(km/h)',veloRangeTxt(p,tv.stf,''),'t'],['구위',c(tv.stf)],['무브먼트',cf('mv',(tv.stf+tv.ctl)/2+mvT(p))],['제구',c(tv.ctl)],['좌타 상대',cf('vl',tv.stf+L+o('vl',3)+rxD(p,'vl'))],['우타 상대',cf('vr',tv.stf-L/2+o('vr',3)+rxD(p,'vr'))],['견제',cf('hold',holdOf(p))],['퀵모션',cf('qk',quickV(p))]]]);
-    { const use=new Set(arsenal.map(x=>x[0])); const fam=k=>k==='직구'?'':' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)]; /* family of each pitch (ratings-1213 matchups) */ const rest=arsenalAll(viewP,tv.stf).filter(([k])=>!use.has(k)).map(([k,v])=>[k+fam(k)+' · 보유',cf('pt'+k,v)]); G2.push(['구종',arsenal.map(([k,v])=>[k+fam(k)+(k===best?' · 결정구':''),v]).concat(rest)]); }
-    G2.push(['투구 정보',[['투구 팔',p.th==='좌'?'좌완':'우완','t'],['타순 세 바퀴째',(()=>{ const n=arsenal.length, pn=clamp(1.6-.3*(n-2),.4,1.6); return `구종 ${n}개 · ${pn<=.7?'잘 버팀':pn<=1.1?'보통':'맞기 쉬움'}`; })(),'t']]]); }
+    G2.push(['투구',[['구속(km/h)',pitch.velo+'~'+pitch.max,'t'],['구위',c(tv.stf)],['무브먼트',cf('mv',(tv.stf+tv.ctl)/2+mvT(p))],['제구',c(tv.ctl)],['좌타 상대',cf('vl',tv.stf+L+o('vl',3)+rxD(p,'vl'))],['우타 상대',cf('vr',tv.stf-L/2+o('vr',3)+rxD(p,'vr'))],['견제',cf('hold',holdOf(p))],['퀵모션',cf('qk',quickV(p))]]]);
+    G2.push(['구종',[...active,...held].map(x=>[
+      reportPitchName(x.name)+(x===pitch.best?' · 결정구':x.active?'':' · 보유'),x.value
+    ])]);
+    G2.push(['투구 정보',[['투구 팔',p.th==='좌'?'좌완':'우완','t'],['타순 세 바퀴째',(()=>{ const n=pitch.activeCount, pn=clamp(1.6-.3*(n-2),.4,1.6); return `구종 ${n}개 · ${pn<=.7?'잘 버팀':pn<=1.1?'보통':'맞기 쉬움'}`; })(),'t']]]); }
   G2.push(['정신',rt2MindRows(p)]);
   const body=[[p.isP?'스태미나':'체력',c(p.isP?tv.sta:tv.vit)],['내구성',cf('dur',80-(clamp(medInj(p),.03,.42)-.03)/.39*60)],['회복력',cf('rec',recV(p))]];
   if(showInjuryRisk&&!p.prospect&&p.retY==null)body.push(['부상 위험',injProfileRisk(p),'t']);
   G2.push(['체력·몸',body]);
   G2.push(['성향',tendRows(p,tv)]);
   const radar=!p.isP?[['컨택',c(tv.con),c(tf.con)],['파워',c(tv.pow),c(tf.pow)],['선구안',c(tv.eye),c(tf.eye)],['주루',c(tv.spd),c(tf.spd)],['수비',tv.def,tf.def],['체력',c(tv.vit),c(tf.vit)]]
-    :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',cf('mv',(tv.stf+tv.ctl)/2+mvT(p)),cf('mv',(tf.stf+tf.ctl)/2+mvT(p))],['구속',c(20+(veloOf(p)-130)/25*60),c(20+(veloOf(p)-130)/25*60)],['결정구',Math.max(...G2[1][1].map(x=>x[1])),Math.max(...G2[1][1].map(x=>x[1]))]];
-  return {groups:G2,radar,exact:!!rp.exact}; }
+    :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',cf('mv',(tv.stf+tv.ctl)/2+mvT(p)),cf('mv',(tf.stf+tf.ctl)/2+mvT(p))],['구속(km/h)',velocityGrade(pitch.velo),velocityGrade(pitch.velo),pitch.velo+'~'+pitch.max],['결정구',pitch.best.value,pitch.best.value]];
+  return {groups:G2,radar,pitch,exact:!!rp.exact}; }
 /* 12-14: fastball speed as a km/h range (average ~ top) from the shown stuff (scouted for another club's pitcher) */
 function veloRangeTxt(p,stf,unit='km'){ const vp=stf==null||stf===p.r.stf?p:{...p,r:{...p.r,stf}}; return veloOf(vp)+'~'+veloMax(vp)+unit; }
 /* 12-14 성향 (owner: "당겨치기는 특성이지 능력치가 아니다"): words from the engine's own shares (48r sprayPullShare / batGbShare / pitGbLabel, play styles steal·buntPref)
@@ -77,7 +100,9 @@ function profileRadar(ax,rgLab,exact){
     const a=i*2*Math.PI/ax.length, sx=Math.sin(a), sy=-Math.cos(a);
     const xy=r=>[(cx+sx*R*r).toFixed(1),(cy+sy*R*r).toFixed(1)];
     const shown=String(alias??(rgLab?rgLab(v):dvG(v,exact))??'—');
-    const score=ratingMid(shown), range=alias!=null||!!rgLab;
+    // A velocity range is average to maximum. Scale the visible average for the polygon.
+    const km=label==='구속(km/h)'&&alias!=null;
+    const score=km?dv(velocityGrade(parseInt(shown,10))):ratingMid(shown), range=alias!=null||!!rgLab;
     return {label,shown,score,range,xy,sx,sy,point:xy(score==null?0:unit(score))};
   });
   const ring=r=>axes.map(x=>x.xy(r).join(',')).join(' ');
@@ -124,7 +149,7 @@ function trackCard(p){ if(p.prospect)return ''; const T=trackOf(p); if(!T)return
   return `<section class="card"><div class="row between"><h2 class="sec">능력 환산 추정값</h2><span class="small muted">경기 기록이 아닌 핵심 능력 환산 추정</span></div><div class="trk">${L.join('')}</div></section>`; }
 function detailCard(p){ const rp=scoutReport(p); if(hideOvr(p)||!rp.tools||!rp.tools.length)return ''; const shown=rp.exact?{...rp,tools:rp.tools.map(t=>({...t,cur:p.r[t.k]}))}:rp; const d=detailOf(p,shown,true); const fut=false; /* owner 11-30: no per-ability potential (radar layer off) */
   /* 능력치 변화(FM 화살표): 우리 선수는 약 6개월 전 능력과 비교해 오른 항목은 ▲와 막대의 밝은 부분, 떨어진 항목은 ▼ */
-  const OLD={}; let RT=''; const DL=p.team===G.user&&rp.exact?rDelta(p):null; if(DL&&rp.tools.some(t=>Math.abs(DL.d[t.k]||0)>=.5)){ RT=`${dsh(DL.from)} 대비`; const od=detailOf(p,{...rp,tools:shown.tools.map(t=>({...t,cur:t.cur-(DL.d[t.k]||0)}))}); for(const [,L] of od.groups)for(const [l,v,t] of L)if(!t)OLD[String(l).split(' · ')[0]]=v; }
+  const OLD={}; let RT=''; const DL=p.team===G.user&&rp.exact?rDelta(p):null; if(DL&&rp.tools.some(t=>Math.abs(DL.d[t.k]||0)>=.5)){ RT=`${dsh(DL.from)} 대비`; const od=detailOf(p,{...rp,historicalTools:true,tools:shown.tools.map(t=>({...t,cur:t.cur-(DL.d[t.k]||0)}))}); for(const [,L] of od.groups)for(const [l,v,t] of L)if(!t)OLD[String(l).split(' · ')[0]]=v; }
   const bar=r=>{ const h=bar0(r), t=attrHelp(r[0]); return t&&!h.startsWith('<div class="dt" title=')?h.replace('<div class="dt"','<div class="dt" title="'+esc(t)+'"'):h; };
   const bar0=([l,v,t])=>t==='t'?`<div class="dt" title="${esc(attrHelp(l))}"><span>${esc(l)}</span><b class="dt-t">${esc(String(v))}</b></div>`:t==='n'||t==='i'?`<div class="dt" title="${esc(attrHelp(l)||(t==='n'?'성향: 좋고 나쁨이 없습니다':'낮을수록 구단에 유리합니다'))}"><span>${esc(l)}</span><b class="num" style="text-align:center;color:${t==='n'?'var(--ink)':rcol(100-v)}">${Math.round(v)}</b><span class="track"><span class="mid"></span><span class="now" style="width:${Math.round((v-20)/60*100)}%;--c:${t==='n'?'var(--dim)':rcol(100-v)}"></span></span></div>`:(()=>{ const o=OLD[String(l).split(' · ')[0]]; const dd=o!=null?dvG(v,d.exact)-dvG(o,d.exact):0; /* 화면에 보이는 숫자(rchip과 같은 기준)로 오르내림을 센다 */ const w=x=>Math.round((clamp(x,20,80)-20)/60*100);
     const ar=dd>=1?`<i class="dar up" title="${esc(RT)} ${dvG(o,d.exact)} → ${dvG(v,d.exact)}">▲${dd}</i>`:dd<=-1?`<i class="dar dn" title="${esc(RT)} ${dvG(o,d.exact)} → ${dvG(v,d.exact)}">▼${-dd}</i>`:'';

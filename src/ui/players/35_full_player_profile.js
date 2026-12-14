@@ -53,7 +53,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
   const shown={...rp,tools}, d=tools.length?detailOf(p,shown,true):null;
   /* 능력 변화(FM '최근 능력치 변화'처럼, 사용자 11-08): 우리 선수만. 기준 시점의 핵심 능력으로 세부 능력도 같은 식으로 다시 계산해 차이를 보인다 */
   const cmpM=own&&rp.exact&&!p.prospect?'1y' /* 능력 변화 고르기·흐름 막대는 뺐다(사용자 11-16). 세부 능력 옆 화살표와 증감 숫자는 1년 전 기록 기준(카페 11-18: 지난 시즌 대비 증감) */:'off', dl=cmpM!=='off'?rmDelta(p,cmpM):null;
-  const dOld=dl&&d?detailOf(p,{...shown,tools:tools.map(t=>({...t,cur:dl.r[t.k]??t.cur}))}):null; const oldV=new Map(); if(dOld)for(const g of dOld.groups)for(const r of g[1])oldV.set(g[0]+'|'+r[0],r[1]);
+  const dOld=dl&&d?detailOf(p,{...shown,historicalTools:true,tools:tools.map(t=>({...t,cur:dl.r[t.k]??t.cur}))}):null; const oldV=new Map(); if(dOld)for(const g of dOld.groups)for(const r of g[1])oldV.set(g[0]+'|'+r[0],r[1]);
   const dTag=(a,b,ph)=>{ const E=ph?'<i class="pf-ar"></i>':''; if(a==null||b==null||typeof a!=='number'||typeof b!=='number')return E; const x=dv(a)-dv(b); if(Math.abs(x)<1)return E; const o=dv(b), n=dv(a); return `<i class="pf-ar ${x>0?'up':'dn'}${Math.abs(x)>=3?' big':''}" title="${dl?dmd(dl.from)+' 대비':'이전'} ${o} → 지금 ${n} (${x>0?'+':''}${x})" aria-label="${x>0?'상승':'하락'} ${Math.abs(x)}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${x>0?'M2 10 L10 2 M5 2 H10 V7':'M2 2 L10 10 M10 5 V10 H5'}"/></svg><b>${Math.abs(x)}</b></i>`; }; /* 에펨처럼 숫자 왼쪽 화살표, 누르거나 올리면 이전 → 지금(사용자 11-08) */
   /* 모르는 능력은 범위로(외국인 후보·확인 전 선수): 스카우트 오차(rp.sd)를 100점 척도 폭으로 바꿔 '62~70'처럼 보인다 */
   const SS=scoutShow(p,rp), fsx=SS.fc, rsd=rp.exact?0:(rp.sd||0)*.9; /* 소식함 첨부 상자와 같은 숫자(scoutShow) */
@@ -72,7 +72,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
   };
   const attributes=d?cols.map(col=>`<div class="pf-attribute-column" role="group" aria-label="${col.map(name=>GLB[name]||name).join(' · ')}">${col.map(name=>{const g=d.groups.find(g=>g[0]===name);return g?`<section class="pf-attribute-group" data-group="${name}"><h3>${GLB[name]||name}</h3>${g[1].map(r=>row(r,name)).join('')}</section>`:'';}).join('')}</div>`).join(''):'<p class="small muted keep">평가 자료가 없습니다. 스카우트 관찰이 필요합니다.</p>';
   const stateRow=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`;
-  const pitch=p.isP&&tools.length?pitchProfile(p,rp.exact?undefined:tools.find(t=>t.k==='stf').cur):null;
+  const pitch=d?.pitch;
   const active=pitch?pitch.pitches.filter(x=>x.active):[];
   /* FM 상황판처럼: 왼쪽 위 인물 상자(얼굴·등번호·포지션·종합·잠재력·연봉·올해 성적 3개), 오른쪽에 장점·약점 */
   const pot=rp.ofp==null?'미확인':potTierP(rp,p).s, cur=fsx&&fsx.mid!=null?`${fsx.mid}<small class="pf-rg-s">${fsx.lo}~${fsx.hi}</small>`:rp.cur==null?'?':rg(rp.cur);
