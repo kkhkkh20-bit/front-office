@@ -750,7 +750,7 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
    expanded logo editor. Existing settings in other sections keep their flow. */
 .cfg-hub{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;gap:var(--space-2);overflow:hidden}
 .cfg-hub>.setx,.cfg-scroll{min-width:0;min-height:0;flex:1}
-.cfg-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.cfg-hub>.cfg-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .cfg-toolbar{--h-ctl:var(--h-compact-touch);--fs-ctl:var(--fs-body);display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-width:0;flex:none}
 .cfg-old-title{font-size:var(--fs-title)}
 .cfg-toolbar .seg{display:flex;align-items:stretch;flex:none;min-width:0;margin:0;padding:0;background:var(--sf0)}
@@ -781,6 +781,8 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  .cfg-grid.cfg-rule>.cfg-column{gap:var(--space-4)}
  .cfg-grid.cfg-rule p{margin-block:var(--space-1)}
  .cfg-team .tn-r button{width:100%}
+ .cfg-team .tn-r[hidden]{display:none}
+ .cfg-team-pages{margin-left:auto}
  .cfg-grid.cfg-view{grid-template-columns:repeat(3,minmax(0,1fr))}
  .cfg-grid.cfg-team{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
  .cfg-team .tn-l{gap:var(--space-1);margin-top:var(--space-1)}
@@ -803,10 +805,18 @@ nav.bnav button::before,nav.bnav button.on::before{content:none!important;backgr
  .cfg-grid.cfg-rule p{margin-block:var(--space-2);max-width:66ch}
  .cfg-team .tn-l{gap:var(--space-2)}
 }
+@media(min-width:1100px) and (max-height:749px), (min-width:1100px) and (max-width:1250px) and (max-height:800px){
+ .cfg-grid{--h-ctl:24px;--h-bar:30px;--fs-ctl:12px}
+ .cfg-grid.cfg-rule>.cfg-column>.card,.cfg-team>.cfg-column:last-child>.card{row-gap:var(--space-2);padding-bottom:var(--space-3)}
+ .cfg-grid.cfg-rule>.cfg-column{gap:var(--space-2)}
+}
 @media(max-width:1099px){
  .cfg-toolbar{--fs-ctl:13px;gap:var(--space-1)}
  .cfg-toolbar .cfg-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:1}
  #app .cfg-toolbar .seg>button{min-width:0;min-height:var(--h-compact-touch);padding-inline:var(--space-1)}
+}
+@media(max-width:699px){
+ .cfg-column .fo-wall-note{margin-block:0}
 }
 @media(max-width:599px){
  #app .cfg-toolbar .cfg-layout>button.on{display:none}

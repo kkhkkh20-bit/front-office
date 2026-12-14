@@ -497,11 +497,27 @@ function fdSteps(cur){ const S=['구단 선택','드래프트','시즌 준비'];
 /* ===== 구단 이름 바꾸기(설정) ===== 기본은 가상 구단. 원하면 별칭·표시 이름·약칭을 직접 바꾼다(연고지는 지역·시장 규칙용이라 고정). '새 게임에도 쓰기'를 켜면 이 브라우저에 저장해 새 게임에도 적용 */
 const TN_KEY='fronttime-teamnames';
 function teamNamesPreset(){ try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); return o&&o.on&&Array.isArray(o.L)?o.L:null; }catch(e){ return null; } }
-function secNameCard(){ if(!G)return ''; return `<section class="card"><h2 class="sec">비서 이름</h2><div class="row"><input id="secNameIn" value="${esc(G.secName||'')}" maxlength="6" placeholder="${esc(SEC_DEF)}" aria-label="비서 이름"><button class="btn" data-a="secSave">저장</button></div>${UI.secMsg?`<p class="small">${esc(UI.secMsg)}</p>`:''}</section>`; }
-function teamNameCard(table=false){ if(!G||!G.teams)return ''; let pre=null; try{ pre=JSON.parse(localStorage.getItem(TN_KEY)||'null'); }catch(e){}
-  return `<section class="card"><h2 class="sec">구단 이름·로고 바꾸기</h2><p class="small muted">기본은 가상 구단입니다. 별칭(10자)을 바꾸거나, 구단 표시 이름(14자, 선택)을 적으면 '연고지 별칭' 대신 그 이름이 화면에 나옵니다. 약칭(6자, 선택)은 순위표처럼 좁은 자리에 쓰고, 비우면 표시 이름의 마지막 낱말을 씁니다. 로고는 구단마다 '로고'를 눌러 상징·색·글자를 고르거나 이미지를 올립니다(색을 바꾸면 그 구단의 화면 강조색도 바뀝니다). 이미 나온 기사·기록의 이름은 바뀌지 않습니다.</p><p class="small tn-note${table?' keep':''}">연고지(지역·시장 규모)는 게임 규칙에 그대로 쓰여 바뀌지 않습니다.</p>
+/* Names stay in this game’s unsaved form across selection changes.
+   Only the existing Save actions may apply them. */
+const cfgNameDrafts=new WeakMap();
+function cfgNames(){
+  if(!cfgNameDrafts.has(G))cfgNameDrafts.set(G,{});
+  return cfgNameDrafts.get(G);
+}
+if(typeof document!=='undefined')document.addEventListener('input',e=>{
+  if(!G||!e.target?.matches?.('input[data-tn],#secNameIn'))return;
+  if(e.target.id==='secNameIn')cfgNames().secretary=e.target.value;
+  else tnKeep();
+});
+function secNameCard(){ if(!G)return ''; return `<section class="card"><h2 class="sec">비서 이름</h2><div class="row"><input id="secNameIn" value="${esc(cfgNames().secretary??G.secName??'')}" maxlength="6" placeholder="${esc(SEC_DEF)}" aria-label="비서 이름"><button class="btn" data-a="secSave">저장</button></div>${UI.secMsg?`<p class="small">${esc(UI.secMsg)}</p>`:''}</section>`; }
+function teamNameCard(table=false){ if(!G||!G.teams)return '';
+  const count=G.teams.length, size=10, pages=table?Math.ceil(count/size):1;
+  const page=Math.min(pages-1,cfgNames().page||0);
+  const picker=pages>1?`<div class="seg ptabs cfg-team-pages" role="group" aria-label="구단 목록">${Array.from({length:pages},(_,i)=>`<button type="button" data-a="cfgTeamPage" data-v="${i}" aria-pressed="${i===page}" class="${i===page?'on':''}">${i*size+1}~${Math.min((i+1)*size,count)}구단</button>`).join('')}</div>`:'';
+  let pre=null; try{ pre=JSON.parse(localStorage.getItem(TN_KEY)||'null'); }catch(e){}
+  return `<section class="card"><h2 class="sec">구단 이름·로고 바꾸기${picker}</h2><p class="small muted">기본은 가상 구단입니다. 별칭(10자)을 바꾸거나, 구단 표시 이름(14자, 선택)을 적으면 '연고지 별칭' 대신 그 이름이 화면에 나옵니다. 약칭(6자, 선택)은 순위표처럼 좁은 자리에 쓰고, 비우면 표시 이름의 마지막 낱말을 씁니다. 로고는 구단마다 '로고'를 눌러 상징·색·글자를 고르거나 이미지를 올립니다(색을 바꾸면 그 구단의 화면 강조색도 바뀝니다). 이미 나온 기사·기록의 이름은 바뀌지 않습니다.</p><p class="small tn-note${table?' keep':''}">연고지(지역·시장 규모)는 게임 규칙에 그대로 쓰여 바뀌지 않습니다.</p>
   ${table?'<div class="cfg-team-head" aria-hidden="true"><span>구단</span><span>별칭</span><span>표시 이름</span><span>약칭</span><span>로고</span></div>':''}
-  <div class="tn-l">${G.teams.map(t=>{ const D=(UI.tnDraft||{})[t.id]||{}; /* 저장 전 입력값(로고 편집으로 다시 그려도 유지, 외부 검토 11-20) */ return `<div class="tn-r">${badge(t.id,24)}<b class="tn-c" title="기본 이름: ${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(t.city+' '+t.nick)}">${esc(t.city)}</b><input class="tn-n" data-tn="${t.id}" data-k="nick" value="${esc(D.nick??t.nick)}" maxlength="10" aria-label="별칭"><span class="tn-x"><input class="tn-d" data-tn="${t.id}" data-k="disp" value="${esc(D.disp??(t.disp||''))}" maxlength="14" placeholder="${esc(t.city+' '+t.nick)}" aria-label="구단 표시 이름(선택)" title="구단 표시 이름(선택, 14자)"><input class="tn-a" data-tn="${t.id}" data-k="abbr" value="${esc(D.abbr??(t.abbr||''))}" maxlength="6" placeholder="약칭" aria-label="약칭(선택)" title="약칭(선택, 6자): 순위표·일정처럼 좁은 자리"></span><span class="small muted">${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(tfull(t))}</span><button class="tc-i${UI.lgEdit===t.id?' on':''}" data-a="lgOpen" data-v="${t.id}">로고</button></div>${UI.lgEdit===t.id?lgEditor(t):''}`; }).join('')}</div>
+  <div class="tn-l">${G.teams.map((t,i)=>{ const show=pages===1||Math.floor(i/size)===page; const D=cfgNames().teams?.[t.id]||{}; /* 저장 전 입력값(로고 편집으로 다시 그려도 유지, 외부 검토 11-20) */ return `<div class="tn-r"${show?'':' hidden'}>${badge(t.id,24)}<b class="tn-c" title="기본 이름: ${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(t.city+' '+t.nick)}">${esc(t.city)}</b><input class="tn-n" data-tn="${t.id}" data-k="nick" value="${esc(D.nick??t.nick)}" maxlength="10" aria-label="별칭"><span class="tn-x"><input class="tn-d" data-tn="${t.id}" data-k="disp" value="${esc(D.disp??(t.disp||''))}" maxlength="14" placeholder="${esc(t.city+' '+t.nick)}" aria-label="구단 표시 이름(선택)" title="구단 표시 이름(선택, 14자)"><input class="tn-a" data-tn="${t.id}" data-k="abbr" value="${esc(D.abbr??(t.abbr||''))}" maxlength="6" placeholder="약칭" aria-label="약칭(선택)" title="약칭(선택, 6자): 순위표·일정처럼 좁은 자리"></span><span class="small muted">${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(tfull(t))}</span><button class="tc-i${UI.lgEdit===t.id?' on':''}" data-a="lgOpen" data-v="${t.id}">로고</button></div>${show&&UI.lgEdit===t.id?lgEditor(t):''}`; }).join('')}</div>
   <label class="chk"><input type="checkbox" data-a="tnPre" ${pre&&pre.on?'checked':''}> 새 게임에도 이 이름 쓰기(이 브라우저에 저장)</label>
   <div class="row"><button class="btn" data-a="tnSave">이름 저장</button><button class="btn" data-a="tnReset">기본 이름으로</button></div>${UI.tnMsg?`<p class="small">${esc(UI.tnMsg)}</p>`:''}</section>`; }
 /* 로고 편집: 상징(원래 10개 구단 엠블럼 + 별·왕관·배트·산 + 글자), 주색·보조색·바탕색, 글자(3자), 이미지 올리기 */
@@ -522,7 +538,7 @@ function lgImgFile(tid,file){
 if(typeof document!=='undefined')document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset)return;
   if(el.dataset.lg){ const [tid,k]=el.dataset.lg.split(':'); lgApply(+tid,{[k]:el.value},k==='code'?'로고 글자를 바꿨습니다.':'로고 색을 바꿨습니다.'); }
   else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); try{ el.value=''; }catch(x){} } });
-function tnKeep(){ if(typeof document==='undefined'||!document.querySelector('input[data-tn]'))return; const L=tnRead(), D={}; for(const r of L)D[r.id]=r; UI.tnDraft=D; } /* 다시 그리기 전에 저장 전 이름 입력을 기억 */
+function tnKeep(){ if(typeof document==='undefined'||!document.querySelector('input[data-tn]'))return; const L=tnRead(), D={}; for(const r of L)D[r.id]=r; cfgNames().teams=D; } /* 다시 그리기 전에 저장 전 이름 입력을 기억 */
 function tnRead(){ const L={}; document.querySelectorAll('input[data-tn]').forEach(el=>{ const id=+el.dataset.tn; (L[id]=L[id]||{id})[el.dataset.k]=el.value; }); return Object.values(L); }
 function tnStore(on){ try{ if(on===false){ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null')||{}; o.on=false; localStorage.setItem(TN_KEY,JSON.stringify(o)); return; } localStorage.setItem(TN_KEY,JSON.stringify({on:true,L:G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||'',logo:t.logo||null}))})); }catch(e){} }
 

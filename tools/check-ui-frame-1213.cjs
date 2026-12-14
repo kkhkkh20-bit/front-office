@@ -339,6 +339,9 @@ async function run(){
       const group=widths.filter(w=>phone===(w<1100));
       if(!group.length)continue;
       const {page,go,errors,settle}=await app.prepare(group[0],heights[group[0]]);
+      // Exercise the five-grade option here. check-rating-colors-1214 covers the
+      // eight-colour default, switching back, and all cutoffs on both scales.
+      await page.evaluate(()=>foApplyRating('current'));
       await page.emulateMedia({reducedMotion:'reduce'});
       for(const width of group){
         const height=heights[width], testActions=width===1366||width===390;

@@ -8,6 +8,8 @@ When changing the UI, always keep the previous presentation selectable alongside
 
 For example, the PC roster keeps 목록 and 클래식. The separate ability colour control offers 현재 색 and 이전 색 in the display settings. Selecting a skin must leave both preferences intact.
 
+Game settings open on 화면·표시 (표시 on phones). The main categories share a pinned toolbar with 탭별 보기 and 기존 보기. Keep both layouts bound to the same controls. Only the active category is mounted. Use the settings shortcut for the intended group and verify both modes with `node tools/check-settings-tabs-1214.cjs` and `node tools/check-rating-colors-1214.cjs`.
+
 ## Start with the page
 
 1. Register each destination once in the shell. Reuse the section definitions in `src/ui/shell/01b_fm_shell.js`. Keep existing route keys and old links working. Open 경기 운영 from the sidebar on PC and from 메뉴 on phones. Keep it out of the squad tab row.
@@ -134,7 +136,7 @@ Use `FO_GRADES`, `ratingChip(displayedValue)`, `ratingDelta(difference)` and `ra
 | 우수 | 70–79 | 60–67 | `--grade-70` | #FFC348 |
 | 최상 | 80–100 | 68–80 | `--grade-80` | #FF805D |
 
-The table above describes the default and the unchanged assessment labels. For colours use `ratingInk`, `ratingTextInk` and `ratingRanges`, which respect the separate device preference `fronttime-rating-colors`. 이전 색 uses the eight historical hues adjusted for text contrast. The colour boundaries use only displayed values. See `FO_PREVIOUS_INKS` and run `node tools/check-rating-colors-1214.cjs` for both scales, previews, independent settings and reloads.
+The table above describes the optional 현재 색 and the unchanged assessment labels. The default is 이전 색. Preserve an explicit 현재 색 selection across reloads and skin changes. For colours use `ratingInk`, `ratingTextInk` and `ratingRanges`, which respect the separate device preference `fronttime-rating-colors`. 이전 색 uses the eight historical hues adjusted for text contrast. The colour boundaries use only displayed values. See `FO_PREVIOUS_INKS` and run `node tools/check-rating-colors-1214.cjs` for both scales, previews, independent settings and reloads.
 
 Use the display scale once. Pass `absolute:true` for an explicitly fixed 100-point value and `text:true` for qualitative labels. Use the public midpoint of an estimated range for the band and chart. Preserve the range on screen. Never reveal a hidden value through colour, shape, a tooltip or a data attribute.
 

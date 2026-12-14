@@ -114,7 +114,7 @@ const FO_RATING_KEY='fronttime-rating-colors';
 let foRatingLocalOnly=false;
 function foRatingStatus(){return foRatingLocalOnly?'지금 열린 창에만 적용':'이 기기에 저장';}
 function foApplyRating(value,sessionOnly=false){
-  ratingUsePrevious=value==='previous';
+  ratingUsePrevious=value!=='current';
   foRatingLocalOnly=sessionOnly;
   for(const card of document.querySelectorAll('.fo-rating-card')){
     card.querySelector('.fo-rating-note').textContent=foRatingStatus();
@@ -135,7 +135,7 @@ function foRatingCard(){
     <span>${label}${foChoiceMark()}</span><span class="fo-rating-preview" aria-hidden="true">${samples.map(n=>`<b style="color:${ratingInk(n,small,bands)}">${n}</b>`).join('')}</span></button>`;
   return `<section class="card fo-rating-card"><header class="ui-bar"><h2>능력치 색상</h2><span class="fo-rating-note" role="status">${foRatingStatus()}</span></header>
     <div class="fo-rating-options" role="group" aria-label="선수와 스태프 능력치 색상">
-      ${option('current','현재 색',FO_GRADES)}${option('previous','이전 색',FO_PREVIOUS_INKS)}
+      ${option('previous','이전 색 · 기본',FO_PREVIOUS_INKS)}${option('current','현재 색',FO_GRADES)}
     </div></section>`;
 }
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
@@ -184,6 +184,6 @@ function foSkinPicker(){
     <div class="fo-custom-fields"${current==='custom'?'':' hidden'}>
       ${[['main','메인색'],['bg','배경색']].map(field).join('')}
       <div class="row between"><span>밝은 배경은 읽기 편하게 어두워집니다.</span><button type="button" class="btn" data-a="foSkinFromTeam">${foSkinClub?'구단 색 가져오기':'기본 색 가져오기'}</button></div>
-      <p class="fo-custom-wall">선택한 사진이나 단색이 우선합니다. 화면 배경에서 ‘스킨 기본’을 고르면 배경색이 보입니다.</p>
+      <p class="fo-custom-wall">배경색은 ‘스킨 기본’에서 보입니다.</p>
     </div></section>`;
 }

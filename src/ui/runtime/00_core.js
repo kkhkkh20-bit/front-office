@@ -501,7 +501,8 @@ const FO_PREVIOUS_INKS=[
   [51,48,'var(--prev-lime)','연두'],[43,43,'var(--prev-yellow)','노랑'],
   [33,33,'var(--prev-orange)','주황'],[0,0,'var(--prev-red)','빨강']
 ];
-let ratingUsePrevious=false;
+// Existing players start with the familiar colours unless this device opted into current.
+let ratingUsePrevious=true;
 function ratingPalette(){ return ratingUsePrevious?FO_PREVIOUS_INKS:FO_GRADES; }
 function ratingBand(n,small=dv20(),bands=FO_GRADES){ return bands.find(g=>n>=g[small?1:0])||bands[bands.length-1]; }
 function ratingMid(shown){

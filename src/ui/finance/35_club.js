@@ -198,7 +198,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
        [['view','표시'],['menu','메뉴'],['run','진행'],['rule','규칙'],['team','구단']];
   let key=UI.it?.setg;
   if((key==='menu'&&(pc||old))||(key==='team'&&old))key='view';
-  if(!tabs.some(([k])=>k===key))key=pc?'view':'run';
+  if(!tabs.some(([k])=>k===key))key=old&&!pc?'run':'view';
   const bar=tabs.length?`<div class="seg ptabs cfg-tabs" role="group" aria-label="게임 설정 분류">${tabs.map(([k,label])=>
     `<button type="button" data-a="itab" data-v="setg:${k}" class="${k===key?'on':''}" aria-pressed="${k===key}">${pc?SV(icons[k]):''}${label}</button>`).join('')}</div>`:'<b class="cfg-old-title">게임 설정</b>';
   const layout=`<div class="seg ptabs cfg-layout" role="group" aria-label="설정 배치">${[['tabs','탭별'],['legacy','기존']].map(([v,label])=>{
@@ -216,8 +216,8 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
       rule:()=>psc+ivf+dif+pace()+editor()+ret+trHintCfgCard(),
       view:()=>foSkinCard()+fullCard()+moneyViewCard()+menu()+decorPhotosCard()+scl+teamNameCard()+secretary()+cosmCard()+bdayCfgCard()
     };
-    body=pc?`<div class="setx setp panel-flow">${col('진행',legacy.run())+col('경기·규칙',legacy.rule())+col('표시·구단 이름',legacy.view())}</div>`:
-      `<div class="setx setp set-tabs cfg-scroll"><div class="setc">${legacy[key]()}</div></div>`;
+    body=pc?`<div class="setx setp panel-flow cfg-scroll">${col('진행',legacy.run())+col('경기·규칙',legacy.rule())+col('표시·구단 이름',legacy.view())}</div>`:
+      `<div class="setx setp set-tabs cfg-scroll cfg-page-${key}"><div class="setc">${legacy[key]()}</div></div>`;
   }else{
     const groups={
       view:()=>pc?[foSkinPicker()+foRatingCard()+scl+moneyViewCard(),foBackground.card()+decorPhotosCard(),menu()+fullCard()]:[foSkinCard()],
@@ -226,7 +226,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
       rule:()=>[psc+ivf+trHintCfgCard(),dif+pace()+ret],
       team:()=>[teamNameCard(pc),secretary()+cosmCard()+editor()]
     };
-    body=`<div class="cfg-scroll"><div class="cfg-grid cfg-${key}">${groups[key]().map(c=>`<div class="cfg-column">${c}</div>`).join('')}</div></div>`;
+    body=`<div class="cfg-scroll cfg-page-${key}"><div class="cfg-grid cfg-${key}">${groups[key]().map(c=>`<div class="cfg-column">${c}</div>`).join('')}</div></div>`;
   }
   return `<div class="cfg-hub ws-own${old?' cfg-legacy':''}"><div class="cfg-toolbar">${bar}${layout}</div>${body}</div>`;
 }

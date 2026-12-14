@@ -73,10 +73,12 @@ async function verify(app,w,h){
   };
   try{
     await settings();await checkSettings();
-    assert.equal(await button('current').getAttribute('aria-pressed'),'true');
-    await p.evaluate(checkPalette,false);await snap('setting-current');
+    assert.equal(await p.evaluate(()=>localStorage.getItem(FO_RATING_KEY)),null);
+    assert.equal(await button('previous').getAttribute('aria-pressed'),'true');
+    await p.evaluate(checkPalette,true);await snap('setting-previous');
     await p.evaluate(()=>{window.__ratingsWorld=JSON.stringify(G);});
-    await pick('previous');await snap('setting-previous');
+    await pick('current');await snap('setting-current');
+    await pick('previous');
     assert.equal(await p.evaluate(()=>JSON.stringify(G)===window.__ratingsWorld),true,'display choice changed career');
     await p.evaluate(()=>{A.foSkinChoose('gold');A.foRatingChoose('invalid')});
     await settle();
@@ -121,22 +123,27 @@ async function verify(app,w,h){
     await settings();await checkSettings();await pick('current');await pick('previous');
     await p.evaluate(()=>{UI.title=true;UI.sstep='settings';render();});await settle();
     assert.equal(await button('previous').getAttribute('aria-pressed'),'true');
-    await pick('current');await pick('previous');
+    await pick('current');
     await p.reload({timeout:90000});
     await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
-    assert.equal(await p.evaluate(()=>ratingUsePrevious),true,'reload');
+    assert.equal(await p.evaluate(()=>ratingUsePrevious),false,'explicit current choice lost after reload');
+    await p.evaluate(()=>A.foRatingChoose('previous'));
+    await p.reload({timeout:90000});
+    await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
+    assert.deepEqual(await p.evaluate(()=>[ratingUsePrevious,localStorage.getItem(FO_RATING_KEY)]),[true,'previous'],'explicit previous choice lost after reload');
     if(w>=1100)assert.equal(await p.evaluate(()=>localStorage.getItem('fronttime-roster-classic')),'1','lost PC roster choice');
     await p.evaluate(()=>{
       const changes=v=>window.dispatchEvent(new StorageEvent('storage',{key:FO_RATING_KEY,newValue:v}));
-      changes('bad');if(ratingUsePrevious)throw Error('invalid stored colour');
+      changes('current');if(ratingUsePrevious)throw Error('unseen current choice');
+      changes('bad');if(!ratingUsePrevious)throw Error('invalid stored colour');
       changes('previous');if(!ratingUsePrevious)throw Error('unseen tab choice');
       window.dispatchEvent(new StorageEvent('storage',{key:null,newValue:null}));
-      if(ratingUsePrevious)throw Error('cleared storage');
+      if(!ratingUsePrevious)throw Error('cleared storage');
       const put=Storage.prototype.setItem;
       try{
         Storage.prototype.setItem=function(){throw Error('blocked')};
-        A.foRatingChoose('previous');
-        if(!ratingUsePrevious||!foRatingLocalOnly)throw Error('blocked storage lost the choice');
+        A.foRatingChoose('current');
+        if(ratingUsePrevious||!foRatingLocalOnly)throw Error('blocked storage lost the choice');
       }finally{Storage.prototype.setItem=put;}
     });
     assert.deepEqual(errors,[]);
