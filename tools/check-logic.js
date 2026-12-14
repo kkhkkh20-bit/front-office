@@ -27541,6 +27541,26 @@ T('[성능 12-14] A failed futures box restores the whole eligible pool includin
   flPlayDay(d);
   ok(F.games.filter(x=>x.d===d&&x.h===h&&x.a===a).length===1,'failed fixture must be replayable');
 });
+T('[감독 후보 12-14] 초기 후보는 유지하고 정기 갱신에서 사단 규모가 달라져도 메인 난수는 유지한다',()=>{
+  fresh(); G.day=KD(11,1); G.ob=[]; G.exMgr=[]; G.aiTruth=true;
+  const refresh=(seed,initial)=>{
+    _nmSet=null; _nmDay=null; _nmAll={g:null,d:null,s:null}; delete G.nmK; __seed(seed);
+    refreshMgrMarket(false,initial);
+    const market=G.mmarket.slice(0,5), nextName=genName();
+    return {market,calls:__rngCalls(),state:__rngState(),nextName};
+  };
+  let exercised=false;
+  for(let seed=1;seed<=200&&!exercised;seed++){
+    const initial=refresh(seed,true);
+    if(!initial.market.some(m=>mgrWeak({...m})))continue;
+    const winter=refresh(seed,false);
+    ok(winter.market.every(m=>!mgrWeak({...m})),'정기 갱신에 약한 감독이 남음');
+    ok(initial.calls===winter.calls&&initial.state===winter.state&&initial.nextName===winter.nextName,'사단을 바꾸며 메인 난수 또는 다음 이름이 달라짐 '+initial.calls+'/'+winter.calls);
+    exercised=initial.market.some((m,i)=>m.clan.length!==winter.market[i].clan.length);
+  }
+  ok(exercised,'사단 규모가 바뀌는 정기 갱신을 재현하지 못함');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
