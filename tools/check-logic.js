@@ -2831,6 +2831,29 @@ T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창�
   ok(N.includes("if(o.scn==='league16')scnL16Apply();")&&A.includes("if(sc==='league16')scnL16Apply();"),'창단은 16구단 시나리오를 고를 때만');
   DEMO.on=false; __seed(1214); newGame(ids[4],{real:true,scn:'league16'}); ok(G.teams.length===16&&G.user===ids[4]&&G.scn&&G.scn.tid===ids[4]&&G.l16,'newGame: 신생 구단으로 16구단 시작');
 });
+T('[살아있는 야구계 12-14] 전국 상위권을 꾸준히 낸 고교 감독은 프로 코치 후보가 되고 학교는 후임을 맞는다 (사용자·AI 같은 규칙, 주 난수 불변, 새 세계에서는 꺼짐)',()=>{
+  fresh(); const y=G.year; G.day=dnum(y,11,10); const L=Object.values(schList()).filter(s=>s.coach&&!s.fill&&!s.coach.user);
+  const pass=L.filter(s=>cpU('hwPro',s.coach.id+':'+y)<HW_P), S=pass[0], U=pass[1], others=L.filter(s=>s!==S&&s!==U).slice(0,10), W=others[5];
+  for(const s of L)s.hs5CoachSince=y; /* nobody else has official seasons under the current coach */
+  for(const s of [S,U,W]){ s.coach.age=45; delete s.coach.tmp; delete s.coach.sh; s.hs5CoachSince=y-3; }
+  const drop=id=>{ G.cmarket=(G.cmarket||[]).filter(x=>schPerson(x)!==id); G.scoutMarket=(G.scoutMarket||[]).filter(x=>schPerson(x)!==id); }; drop(S.coach.id); drop(U.coach.id);
+  G.hs5={years:{[y-1]:{rank:[[S.n,0,0,0,0,0,1],...others.map(s=>[s.n])]},[y]:{rank:[...others.slice(0,3).map(s=>[s.n]),[S.n]]}}};
+  ok(hwQual(S)&&hwBest(S)===1&&!hwQual(W)&&!hwQual(U),'두 시즌 상위 8위만 후보 (한 번만 상위권이거나 순위가 없으면 아님)');
+  WORLD_BUILD++; try{ ok(hwYear()===0,'새 세계(buildWorld) 중에는 꺼짐'); }finally{ WORLD_BUILD--; }
+  const r=__rngState(), calls=__rngCalls(), c=S.coach, tid=G.teams[1].id;
+  ok(hwYear()===1,'한 명 등록'); const k=G.cmarket.find(x=>schPerson(x)===c.id);
+  ok(k&&k.hsWin===y&&cpMarketExtra(k)&&CROLE[k.role].g===2&&/전국 최고 1위/.test(k.car)&&!schMarketWhy(k),'프로 2군 코치 후보로 등록, 성적이 경력란에');
+  ok(hwYear()===0&&G.cmarket.filter(x=>schPerson(x)===c.id).length===1,'같은 감독 중복 등록 없음');
+  ok(k.ch.some(e=>e[2]==='h'&&e[3]===S.n&&e[5]===1)&&cpHistTxt(k.ch)[0].includes('전국 최고 1위'),'지도자 경력에 학교와 최고 순위');
+  withRng(rngHash('t-hw',1),()=>cmAiTake(tid,k,G.coach[tid][k.role]));
+  ok(G.coach[tid][k.role]===k&&k.schPro&&S.coach!==c&&S.coach.sh&&S.coach.sh.age===45&&S.coach.sh.rep===c.rep,'AI 구단 영입: 학교는 후임, 옛 감독은 그림자로 남아 옛 겨울 추첨 유지');
+  ok(hwAlumniCoaches(S.n).some(x=>x.nm===c.name&&x.k==='f'&&x.job.startsWith(tshort(tid))),'학교 화면: 프로로 간 전 감독');
+  G.hs5.years[y-1].rank.unshift([U.n]); G.hs5.years[y].rank.unshift([U.n]); const cu=U.coach;
+  ok(hwYear()===1,'사용자 구단도 같은 후보 목록'); const ku=G.cmarket.find(x=>schPerson(x)===cu.id);
+  ok(ku&&schStaffJoined(ku,G.user)&&U.coach!==cu&&U.coach.sh?.age===45,'사용자 영입도 같은 후임 규칙');
+  ok(__rngState()===r&&__rngCalls()===calls,'등록·영입·후임 모두 주 난수 불변');
+  const al=hwAlumniCoaches(U.n); ok(Array.isArray(al)&&al.every(x=>x.nm&&x.job),'동문 지도자 목록 형식');
+});
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
