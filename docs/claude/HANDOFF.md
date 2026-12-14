@@ -965,3 +965,8 @@ See also [staff opinions and manager conversations](#staff-talk-1214).
 - Checked 6,804 guides × 32 variations on a test pattern, 330 real renders, 370 navy mattes, 352 assignments, crest, badge and sheet suites. Saved a reproduction in the pre-fix build and reopened it at 1366 and 390 in standalone and split builds. Both fixed builds retained the same slots and produced matching images. The reporter’s save and custom yellow cap artwork were unavailable.
 - Standalone and packaged career and uniform suites passed. Checked 322 kits, including 20 domestic clubs, and 3,259 wearable photos across two kits at both sizes.
 - The packaged Savant staff report also passed at 1366 and 390. Previewing an unassigned manager, coach or department employee left the save untouched and matched the photo at hire.
+
+## Entrance 1215
+
+- 2026-12-15 KST, `entrance-style-1215-ready` through `39cd72297`, integrated `e6726681c` at `f85f031cf`. Lightweight and full menus share the stadium, lit board, saved club and date, and classic switch (`fronttime-title-view` in browser storage, outside the save). Website progress drives the ball and three lights. Standalone loading never estimates a percentage. Reduced motion and retry stop the bounce.
+- Passed HTML, engine, packaged site, static, new-game comparison to main (1,511,372 RNG calls), patch 12-12 and patch image 12-12 (1 each), 12-11 (135), 11-09b (42), site title selection (4), standalone, and neighbouring start/scenario/draft tests. Fixed horizontal overflow of the moving ball, then passed `CHECK_SLOW=1 node tools/check-startup.cjs` including failed download, retry and a changed active slot in another tab. Chromium menu checks passed at 23 sizes including 1366x768 and 390x844. No physical phone test.
