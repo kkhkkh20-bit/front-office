@@ -161,6 +161,14 @@
   .fb-park .primary span{font-size:13px;margin-top:1px}
   .fb-park .fb-bottom{margin-top:6px;padding-top:2px}
 }
+/* Frame the mark in the sky above the scoreboard. The menu stays bottom-aligned. */
+@media(max-width:700px) and (orientation:portrait),(min-height:740px) and (orientation:portrait){
+  .fb-park{
+    --fb-scene:max(calc(284px + 2 * env(safe-area-inset-top)),56.3vw,calc(100svh - 332px));
+    padding-top:max(env(safe-area-inset-top),calc(var(--fb-scene) * .13 - 12px))
+  }
+  .fb-park .fb-brand{width:min(88%,calc(var(--fb-scene) * .69));filter:drop-shadow(0 2px 9px #06132161)}
+}
 @media(max-height:540px) and (min-width:520px) and (orientation:landscape),
        (min-width:520px) and (max-width:700px) and (orientation:landscape){
   .fb-park{padding:max(6px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}

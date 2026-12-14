@@ -106,7 +106,7 @@ async function checkLoading(page, state) {
     for (const id of ['classic','stadium','ivory']) await checkLegacy(page,id,'tsGo');
     await closeNotice(page);
     assert.equal(await page.locator('#boot-status').isVisible(), false);
-    for (const [width, height] of [[1366,768], [1280,600], [768,1024], [568,320], [320,568], [390,844]]) {
+    for (const [width, height] of [[1366,768], [1280,600], [768,1024], [568,320], [320,568], [375,667], [390,844], [430,932]]) {
       await page.setViewportSize({width, height});
       const layout = await page.evaluate(async () => {
         const image = async (selector, pseudo) => {
@@ -118,7 +118,9 @@ async function checkLoading(page, state) {
           await img.decode();
           return img.naturalWidth;
         };
+        const mark = document.querySelector('.fb-wordmark').getBoundingClientRect();
         return {
+          markTop: mark.top, markBottom: mark.bottom, menuTop: document.querySelector('.fb-menu').getBoundingClientRect().top,
           background: await image('.fb-title', '::before'),
           logo: await image('.fb-wordmark'),
           width: document.documentElement.scrollWidth,
@@ -132,6 +134,10 @@ async function checkLoading(page, state) {
         };
       });
       assert.ok(layout.background > 100 && layout.logo > 100);
+      if (width < height) {
+        assert.ok(layout.markTop >= height * (height >= 800 ? .055 : .04), width + ' title headroom');
+        assert.ok(layout.markBottom < layout.menuTop && layout.markBottom < height * .24, width + ' portrait mark');
+      }
       assert.ok(layout.width <= width);
       assert.ok(layout.height <= height && layout.controlsFit, width + ' title layout ' + JSON.stringify(layout));
     }
