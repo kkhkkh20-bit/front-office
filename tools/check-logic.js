@@ -179,7 +179,16 @@ globalThis.__tradeAiUiSrc=()=>{const fs=require('fs'),s=fs.readFileSync(path.joi
 globalThis.__spoilMaskSrc=()=>{ const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8'); return 'const spoilG=()=>g;\n'+s.slice(s.indexOf('function spoilMaskKeys('),s.indexOf('function sheetFocusKey('))+'\n;({mask:spoilMask})'; };
 globalThis.__co501Actions=()=>__readSrc(path.join(__dirname,'..'),'src/ui/actions/40_actions.js');
 globalThis.__bk529ActionsSrc=()=>__readSrc(path.join(__dirname,'..'),'src/ui/actions/40_actions.js');
-globalThis.__schedCalSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/league/27_calendar.js'),'utf8');return 'const UI={};const spoilG=()=>null;const esc=s=>String(s);const badge=()=>"";\n'+s.slice(0,s.indexOf('function calView('))+'\n'+s.slice(s.indexOf('function calDetail('),s.indexOf('/* 다가오는 주요 일정'))+'\n;({calGame,calDetail'+(s.includes('function calGames(')?',calGames':'')+'})';};
+globalThis.__schedCalSrc=()=>{
+  const read=f=>fs.readFileSync(path.join(__dirname,'..','src/ui',f),'utf8');
+  const s=read('league/27_calendar.js'),core=read('runtime/00_core.js');
+  // Load the calendar's actual final-game visibility rules with a fresh UI for each check.
+  const begin=core.indexOf('function spoilG('),end=core.indexOf('function liveHidden(',begin);
+  if(begin<0||end<=begin)throw Error('Calendar visibility helpers missing');
+  return ['const UI={};const esc=s=>String(s);const badge=()=>"";',core.slice(begin,end),
+    s.slice(0,s.indexOf('function calView(')),s.slice(s.indexOf('function calDetail('),s.indexOf('/* 다가오는 주요 일정')),
+    ';({calGame,calGames,calDetail})'].join('\n');
+};
 const oe=console.error; console.error=()=>{};
 const scenarios=`
 const ok=(c,msg)=>{ if(!c)throw new Error(msg); };
@@ -28372,6 +28381,18 @@ T('[QC 12-14 구종] 예전 캠프 저장의 비율 누락과 초과 보유 구�
   ok(!edrArsenal(p.id,a).err&&p.ars.length===7&&p.ars[0].k===a.list[0].k,'원래 일곱 구종을 잃지 않고 정렬');
   a.list.pop();
   ok(!edrArsenal(p.id,a).err&&p.ars.length===EDR_ARS_MAX,'기존 초과분 삭제');
+});
+
+T('[QC 12-14 달력] 최종전 시청 중에는 가을야구 대진을 숨기고 시청을 마치면 같은 달력에서 공개한다 [시리즈달력검수]',()=>{
+  const {a}=sc540_setup(), last=G.cal.end, next=last+1;
+  G.day=last;
+  G.ps={done:false,cur:{round:'wc',hi:G.user,lo:a,days:[next],homes:[G.user],gi:0}};
+  G.games=[{day:last,home:G.user,away:a,line:{a:[0],h:[1]}}];
+  G.live={i:0,upto:1};
+  const F=eval(globalThis.__schedCalSrc());
+  ok(psOursAt(next)?.op===a&&!F.calGame(next)&&F.calGames(next).length===0,'시청 중 대진 노출 또는 실제 일정 삭제');
+  G.live.upto=2;
+  ok(F.calGames(next).length===1&&F.calGame(next)?.op===a,'시청 완료 후 대진 미공개');
 });
 
 `;
