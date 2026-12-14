@@ -18111,36 +18111,87 @@ T('[12-08 포스팅 빈도] 전성기 주축 선수만 자동 요청하며 우�
   ok(!postApplied(p)&&p.team===G.user,'동의 없이 이적');
 });
 T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 투구부하가 실제 경기에서 반영된다',()=>{
-  batch1208Fresh();
-  const seeds=G.proj.slice(0,5), hi=seeds[0], lo=seeds[1], first=G.cal.end+10;
-  const saved=JSON.stringify(G), n=48; let wins=0;
-  for(let i=0;i<n;i++){
-    G=JSON.parse(saved); worldReset(); G.unemp={from:G.user,since:G.day};
-    G.ps={y:G.year,seeds,res:{},days:{},round:'ks',done:false,cur:mkSeries('ks',hi,lo,first)};
-    for(const p of playersOf(lo).filter(q=>q.isP)){p.lastStart=first-2; p.ld=[[first-2,65],[first-4,80]];}
-    for(const p of playersOf(hi).filter(q=>q.isP)){delete p.lastStart; delete p.ld;}
-    const tired=depth(lo).sp[0], rested=depth(hi).sp[0];
-    ok(psArmCarry(tired,first)>psArmCarry(rested,first),'휴식에도 투구 부하 차이가 없다');
-    // Keep the existing rotation eligibility and apply the new recovery rule after relief.
-    rested.lastStart=first-4;
-    ok(psStarter(hi,{sp:[rested]},first,{elim:false})===rested,'사흘을 쉰 정상 선발 불가');
-    delete rested.lastStart;
-    const {lastApp,lastPc}=rested;
-    rested.lastApp=first-2; rested.lastPc=45;
-    ok(!psStarter(hi,{sp:[rested]},first,{elim:true}),'긴 구원 등판 뒤 하루만 쉬고 선발 등판');
-    Object.assign(rested,{lastApp,lastPc});
-    withRng(rngHash('1208-ks',i),()=>{
-      G.day=first-1;
-      let limit=0;
-      while(!G.ps.done&&limit++<35){
-        const s=G.ps.cur, day=s.days[s.gi];
-        recoverAll(day-G.day); G.day=day; psDayCore(day);
-      }
-    });
-    ok(G.ps.done,'한국시리즈 종료되지 않음');
-    if(G.ps.champ===hi)wins++;
+  // 12-14 old→new: keep the original 48-series selective trial. On full
+  // pitches the same projected leader won 18/48 with the rival tired
+  // and 20/48 with both clubs rested. Check the same floor on
+  // the original cohort plus all six audit worlds. Reverse the workload
+  // in each pair without changing the rosters, schedule or series seed.
+  const initial=__rngState(), worlds=[initial,11,22,33,44,55,66], n=48;
+  const result=()=>({n:0,champ:0,first:0,margin:0,tiredPA:0,restedPA:0});
+  const normal=result(), reverse=result(), legacy=result();
+  const load=paArmLoad; let active=null;
+  function play(saved,swap,out){
+    const {json,seeds,first}=saved, [hi,lo]=seeds;
+    const weary=swap?hi:lo, freshClub=swap?lo:hi;
+    for(let i=0;i<n;i++){
+      G=JSON.parse(json); worldReset(); G.unemp={from:G.user,since:G.day};
+      G.ps={y:G.year,seeds,res:{},days:{},round:'ks',done:false,cur:mkSeries('ks',hi,lo,first)};
+      for(const p of playersOf(weary).filter(q=>q.isP)){p.lastStart=first-2; p.ld=[[first-2,65],[first-4,80]];}
+      for(const p of playersOf(freshClub).filter(q=>q.isP)){delete p.lastStart; delete p.ld;}
+      const tired=depth(weary).sp[0], rested=depth(freshClub).sp[0];
+      ok(psArmCarry(tired,first)===38&&psArmCarry(rested,first)===0,'휴식에도 투구 부하 차이가 없다');
+      // Keep the existing rotation eligibility and apply the new recovery rule after relief.
+      rested.lastStart=first-4;
+      ok(psStarter(freshClub,{sp:[rested]},first,{elim:false})===rested,'사흘을 쉰 정상 선발 불가');
+      delete rested.lastStart;
+      const {lastApp,lastPc}=rested;
+      rested.lastApp=first-2; rested.lastPc=45;
+      ok(!psStarter(freshClub,{sp:[rested]},first,{elim:true}),'긴 구원 등판 뒤 하루만 쉬고 선발 등판');
+      Object.assign(rested,{lastApp,lastPc});
+      const series=G.ps.cur;
+      active=PITCH_ENGINE===1?{first,weary,out}:null;
+      withRng(rngHash('1208-ks',i),()=>{
+        G.day=first-1;
+        let limit=0;
+        while(!G.ps.done&&limit++<35){
+          const s=G.ps.cur, day=s.days[s.gi];
+          recoverAll(day-G.day); G.day=day; psDayCore(day);
+        }
+      });
+      ok(G.ps.done&&(G.ps.champ===hi||G.ps.champ===lo),'한국시리즈 종료되지 않음');
+      ok(series.pts.length>=4&&series.pts.length===series.gi&&series.homes[0]===hi,'시리즈 첫 경기나 점수 누락');
+      const [h,a]=series.pts[0];
+      out.n++; out.champ+=+(G.ps.champ===hi); out.first+=+(h>a); out.margin+=h-a;
+    }
   }
-  ok(wins*12>=5*n,n+'개 시리즈 중 1위 우승 '+wins);
+  function floor(r){
+    ok(r.champ*12>=5*r.n,r.n+'개 시리즈 중 1위 우승 '+r.champ);
+  }
+  try{
+    // In the actual opener the previous 65 and 80 pitches contribute
+    // 26 + 12 to the pitch clock. A rain delay changes the carry, so
+    // only compare this exact number on the originally scheduled day.
+    paArmLoad=(p,day,pc0,estimate,follow)=>{
+      const fp=load(p,day,pc0,estimate,follow);
+      if(active&&day===active.first&&p.isP){
+        const tired=p.team===active.weary, carry=tired?38:0;
+        const expected=pc0+carry-(PW.ft0+p.r.sta*PW.fts);
+        ok(follow.arm?.excess===expected,'실제 투구 피로에 지난 등판 부하 누락 '+p.id);
+        active.out[tired?'tiredPA':'restedPA']++;
+      }
+      return fp;
+    };
+    for(const seed of worlds){
+      active=null;
+      __seed(seed);batch1208Fresh();
+      const saved={json:JSON.stringify(G),seeds:G.proj.slice(0,5),first:G.cal.end+10};
+      if(seed===initial){
+        PITCH_ENGINE=0;
+        play(saved,false,legacy);
+        ok(legacy.n===n,'기존 모드 대조군 누락');
+        floor(legacy);
+      }
+      PITCH_ENGINE=1;
+      play(saved,false,normal);
+      play(saved,true,reverse);
+    }
+    ok(normal.n===worlds.length*n&&reverse.n===normal.n,'시리즈 대조 표본 누락');
+    floor(normal);
+    for(const group of [normal,reverse]){
+      ok(group.tiredPA>10*group.n&&group.restedPA>10*group.n,'투구 부하 실측 표본 부족');
+    }
+    ok(normal.first>reverse.first&&normal.margin>reverse.margin,'휴식한 팀의 첫 경기 승수·득실 '+JSON.stringify({normal,reverse}));
+  }finally{paArmLoad=load;PITCH_ENGINE=TEST_PE_DEFAULT;}
 });
 T('[12-08 에디터 계약] (owner 12-08) 국내 다년 계약 전환·해제, 남은 기간, 구단 옵션, 옵트아웃 삭제, FA 등록 연수, 외국인 연봉·계약 마지막 시즌·재계약 연차를 편집하고 범위로 맞추며, 한도를 넘으면 경고, 기록·표시·주 난수 그대로',()=>{ fresh(); const r0=__rngCalls();
   const p=playersOf(G.user).find(q=>!q.foreign&&!q.faC&&q.team===G.user); ok(p,'준비 실패: 1년 계약 국내 선수');
