@@ -359,8 +359,9 @@ const managerRoom=(()=>{
     const p=G.players[r.id];
     if(!publicPlayer(p))return '';
     const d=depth(G.user),empty=!rival(p,d)&&!useUnavailableForClub(p)?'지금은 같은 자리를 맡을 비교 후보가 없습니다.':'';
-    const warning=period()==='season'?'':' 출전 약속은 정규시즌만 셉니다. 비시즌에 기한이 오면 30일 연장됩니다.';
-    const help=M.use!=null?'건의를 선택하면 바로 전달됩니다. 거절되면 관계가 나빠지고 7일 뒤 다시 건의할 수 있습니다. 고집이 센 감독은 수락해도 관계가 나빠질 수 있습니다.'+warning:
+    const warning=period()==='season'?'':' 비시즌에 기한이 오면 출전 약속은 30일 연장됩니다.';
+    const cost=M.use!=null&&G.mgr[G.user].ego>=65&&!mplOn('listen')?' 수락해도 관계가 나빠질 수 있습니다.':'';
+    const help=M.use!=null?'고른 건의는 바로 전달됩니다. 거절되면 관계가 나빠지고 7일 뒤 다시 건의할 수 있습니다.'+cost+warning:
       useUnavailableForClub(p)||empty||(own(p)&&!r.sent?proposal(p,d):'');
     return `<div class="mt-brief"><b>${esc(p.name)}</b> · ${esc(posLabel(p))} · ${r.y}년 기록${help?`<span>${esc(help)}</span>`:''}</div>`;
   }

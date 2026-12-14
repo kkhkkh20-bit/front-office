@@ -103,7 +103,7 @@ function meetWire(){const box=document.querySelector('.meet-page'),M=UI.meet;if(
   if(!bound){log.dataset.meetBound='1';log.addEventListener('scroll',()=>{if(UI.meet===M){M.logY=log.scrollTop;M.logEnd=log.scrollHeight-log.clientHeight-log.scrollTop<=4;}},{passive:true});
    if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{if(!log.isConnected){ro.disconnect();return;}if(UI.meet===M&&M.logEnd)toEnd();});ro.observe(log);for(const c of log.children)ro.observe(c);}
    requestAnimationFrame(()=>{if(log.isConnected&&UI.meet===M&&M.logEnd)toEnd();});}}
- const opts=box.querySelector('.mt-opts');if(opts&&!opts.dataset.meetBound){opts.scrollTop=M.optsY||0;opts.dataset.meetBound='1';opts.addEventListener('scroll',()=>{if(UI.meet===M)M.optsY=opts.scrollTop;},{passive:true});}}
+ const opts=box.querySelector('.mt-opts');if(opts&&!opts.dataset.meetBound){opts.scrollTop=M.optsY||0;opts.dataset.meetBound='1';opts.addEventListener('scroll',()=>{if(opts.isConnected&&UI.meet===M)M.optsY=opts.scrollTop;},{passive:true});}}
 
 /* 면담 입구: 상대 얼굴 + 들어가기 */
 function meetDoor(k){ const W=meetWho({k}); if(!W)return ''; const t=team(G.user);

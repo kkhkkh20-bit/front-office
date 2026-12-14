@@ -203,8 +203,11 @@ async function check(app,width){
   assert.match(await last(),/선발|계투/);
   await room('choose');await choose(team.spare);
   const before=await p.evaluate(()=>[G.mgr[G.user].rel,JSON.stringify(G.mgr[G.user].scn),G.players[UI.meet.room.id].mor]);
-  await room('try');await room('keep');await room('offer');await p.evaluate(layout);
+  await room('try');await room('keep');
+  await el('meetDo','room:offer').evaluate(e=>e.scrollIntoView({block:'center'}));
+  await room('offer');await p.evaluate(layout);
   assert.match(await p.locator('.mt-brief').innerText(),/7일/);
+  assert.equal(await p.locator('.mt-opts').evaluate(e=>e.scrollTop),0,'previous scroll hid delivery conditions');
   await hit('meetDo','uz:back');
   assert.deepEqual(await p.evaluate(()=>[G.mgr[G.user].rel,JSON.stringify(G.mgr[G.user].scn),G.players[UI.meet.room.id].mor]),before);
   assert.equal(await p.evaluate(()=>!!G.players[UI.meet.room.id].promise),false);
