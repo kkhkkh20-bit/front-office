@@ -73,7 +73,11 @@ function f6Gone(id){ if(typeof G==='undefined'||!G||!G.f6r)return; const R=G.f6r
      f6Mates: 배정 시트가 같은 다른 구단들. 새 얼굴을 고를 때 이 구단들이 쓰는 칸은 피한다(대체 경로로 빌린 시트를 그려도 같은 유니폼·같은 얼굴이 두 구단에 보이지 않게) */
 function f23Key(tid){ return tid==null||typeof FACE23==='undefined'?null:FACE23.teams[String(tid)]||null; }
 function f23Img(set,cs,tid){ const k=f23Key(tid); if(!k)return null; const F=FACE23, e=cs===128&&F.s128[set], h=F.h[set+'/'+cs+'/'+k], src=e&&e[k]?e[k]:h?F.base+set+'/'+cs+'/'+k+'.webp?v='+h:null;
-  return src?faceImg('23'+set+cs+':'+k,src,{f6:1,pitch:F.pitch[cs],big:cs>128}):null; } /* set: v6c|v13|v18A|v18B|staff. 128 v6c·v13·staff는 HTML 안, 나머지는 파일 */
+  const im=src?faceImg('23'+set+cs+':'+k,src,{f6:1,pitch:F.pitch[cs],big:cs>128}):null;
+  // Kit B has a different cap crop. Bind the guide to the actual sheet so
+  // borrowed photos and failed loads never inherit another kit's coordinates.
+  if(im&&set!=='staff')im.capKit={key:set+'/'+cs,kit:k};
+  return im; } /* set: v6c|v13|v18A|v18B|staff. 128 v6c·v13·staff는 HTML 안, 나머지는 파일 */
 function f6A(tid){ if(tid==null||typeof FACE6==='undefined')return null; const t=typeof faceTeamOf==='function'?faceTeamOf(tid):tid; return t!=null&&FACE6.sheet[String(t)]?t:null; }
 function domesticBadgeData(tid,world=G){
   const b=typeof expBadge==='function'?expBadge(tid,world?.teams?.[tid]?.nick):null;
@@ -121,6 +125,13 @@ function fcWin(cs,x,y,w,fc){ if(fc==null)return [x,y,w]; const c0=fc*cs; if(c0-w
 function face6Cut(im,cs,i,x,y,w,o,pad,big,fc,photo){ [x,y,w]=fcWin(cs,x,y,w,fc);
   const c=document.createElement('canvas'); c.width=c.height=o; const g=c.getContext('2d'); g.imageSmoothingQuality='high'; const P=im.pitch||(im.f6&&FACE6.pitch?FACE6.pitch[cs]:0), O=P?(im.off??FACE6.off):0, sx=(i%10)*(P||cs)+O, sy=Math.floor(i/10)*(P||cs)+O; /* v6c 시트는 칸 사이 여백이 있다. im.pitch: 시트마다 칸 간격을 따로 가진 경우(v18 384·v19 비서) */
   const painted=photo?amPhotoCanvas(im,cs,i,photo):null,source=painted||im,dx=painted?0:sx,dy=painted?0:sy;
+  // Small portraits normally trim the cap. For an uploaded crest, enlarge
+  // the crop upwards and keep the chin and the horizontal centre in view.
+  if(painted?.crestTop!=null&&painted.crestTop<y){
+    const extra=y-painted.crestTop;
+    w+=extra;y=painted.crestTop;
+    x=Math.max(0,Math.min(cs-w,x-extra/2));
+  }
   /* 머리 위 여백: 원본 칸에는 모자 위가 거의 없어서, 배경(칸 위 양쪽 모서리 평균색, 왼→오 그라데이션)으로 채운 뒤 사진을 pad 비율만큼 내려 그린다(사용자 11-05) */
   const pd=Math.round(o*(pad||0)), sh=w*(o-pd)/o; if(pd){ const px=(ax)=>{ const t=document.createElement('canvas'); t.width=t.height=1; const tg=t.getContext('2d'); tg.drawImage(im,ax,sy+2,Math.round(cs*.08),Math.round(cs*.08),0,0,1,1); const d=tg.getImageData(0,0,1,1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
     const gr=g.createLinearGradient(0,0,o,0); gr.addColorStop(0,px(sx+2)); gr.addColorStop(1,px(sx+cs-2-Math.round(cs*.08))); g.fillStyle=gr; g.fillRect(0,0,o,pd+2);
@@ -344,7 +355,10 @@ function expPortraitCanvas(im,cs,cell,photo){
   if(photo.mark?.ok)for(const patch of photo.patches){
     if(!patch)continue;
     const [x,y,w,h]=patch, size=Math.max(w,h)*1.14;
-    if(photo.mark.fit)drawContain(ctx,photo.mark,x+(w-size)/2,y+(h-size)/2,size,size); else ctx.drawImage(photo.mark,x+(w-size)/2,y+(h-size)/2,size,size);
+    if(photo.mark.fit){
+      if(patch===cap)canvas.crestTop=Math.max(0,Math.floor(y+(h-size)/2-cs/128));
+      drawContain(ctx,photo.mark,x+(w-size)/2,y+(h-size)/2,size,size);
+    } else ctx.drawImage(photo.mark,x+(w-size)/2,y+(h-size)/2,size,size);
   }
   return canvas;
 }
@@ -624,13 +638,38 @@ function capCrownFits(m,n,box,top,height){
   }
   return true;
 }
-function capCrestBox(D,n,m,ct){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2], ch=[[],[],[]]; let x0=n,x1=-1,y0=n,y1=-1;
+function capGuide(im,cell){
+  if(!im.capKit)return null;
+  const {key,kit}=im.capKit;
+  if(kit==='expansion_a')return EXP_PORTRAIT_PATCHES[key]?.[cell]?.[0];
+  if(kit==='expansion_b')return EXP_PORTRAIT_CAPS_B[key]?.[cell];
+  return null;
+}
+function capCrestBox(D,n,m,ct,guide){ const lum=i=>.2126*D[i]+.7152*D[i+1]+.0722*D[i+2], ch=[[],[],[]]; let x0=n,x1=-1,y0=n,y1=-1;
   for(let j=0;j<n*n;j++)if(m[j]>.9){ const i=j*4,x=j%n,y=(j/n)|0; ch[0].push(D[i]); ch[1].push(D[i+1]); ch[2].push(D[i+2]); if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
-  if(ch[0].length<n*n*.02)return null; const med=a=>a.sort((p,q)=>p-q)[a.length>>1], sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms), Lb=Math.max(12,lum2(sr));
+  if(ch[0].length<n*n*.02)return null;
+  // These tiny marks are too small for general contrast detection. The
+  // checked-in rectangles come from the two original garment deliveries.
+  if(guide)return capCrownFits(m,n,guide,y0,y1-y0+1)?guide:null;
+  const med=a=>a.sort((p,q)=>p-q)[a.length>>1], sr=ch.map(med), ms=Math.max(1,sr[0]+sr[1]+sr[2]), mc=sr.map(v=>v/ms), Lb=Math.max(12,lum2(sr));
   function lum2(c){ return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
   const off=new Uint8Array(n*n), cw=x1-x0+1, chh=y1-y0+1, lx=x0+cw*.22, hx=x1-cw*.22, hy=y0+chh*.8;
   for(let j=0;j<n*n;j++){ if(!(m[j]>.9))continue; const x=j%n,y=(j/n)|0; if(x<lx||x>hx||y>hy)continue; const i=j*4, s=Math.max(1,D[i]+D[i+1]+D[i+2]), d=Math.abs(D[i]/s-mc[0])+Math.abs(D[i+1]/s-mc[1])+Math.abs(D[i+2]/s-mc[2]);
     if(d>=ct+.12||Math.abs(lum(i)-Lb)>55)off[j]=1; } /* clear contrast only: cap shading and highlights stay cap */
+  // Thin light embroidery can be split into a letter, dots and fine lines.
+  // Look for them together in the upper crown before ranking connected shapes.
+  let ax=n,bx=-1,ay=n,by=-1,count=0;
+  const light=Math.max(142,Lb+65);
+  for(let y=y0;y<=y0+chh*.6;y++)for(let x=Math.ceil(lx);x<=hx;x++){
+    const j=y*n+x;
+    if(!off[j]||lum(j*4)<light)continue;
+    ax=Math.min(ax,x);bx=Math.max(bx,x);ay=Math.min(ay,y);by=Math.max(by,y);count++;
+  }
+  if(count>=n*n*.00155&&bx-ax>=n*.05&&by-ay>=n*.04&&bx-ax<n*.165&&by-ay<n*.158){
+    const pad=Math.max(1,Math.round(n/92)),y=Math.max(0,ay-pad);
+    const box=[ax-pad,y,bx-ax+1+2*pad,by-y+1+pad];
+    if(capCrownFits(m,n,box,y0,chh))return box;
+  }
   const rr=Math.max(1,Math.round(n/96)), lab=new Uint8Array(n*n); let best=null; /* thin crest strokes (bolt, letters) join within rr pixels */
   for(let j=0;j<n*n;j++){ if(!off[j]||lab[j])continue; const q=[j]; lab[j]=1; let bx0=n,bx1=-1,by0=n,by1=-1;
     for(let h=0;h<q.length;h++){ const k=q[h],x=k%n,y=(k/n)|0; if(x<bx0)bx0=x; if(x>bx1)bx1=x; if(y<by0)by0=y; if(y>by1)by1=y;
@@ -656,11 +695,12 @@ function capDrawCrest(g,logo,m,n,box){
     }
   }
   g.clip();drawContain(g,logo,left,top,size,size);g.restore();
+  g.canvas.crestTop=Math.max(0,Math.floor(top-n/128));
 }
 function capRecolorCanvas(im,cs,cell,photo){ const {c,g,d}=capCell(im,cs,cell); let m=null, ct=.22;
   if(photo.ref){ const r=photo.ref===im&&photo.rcell===cell?d:capCell(photo.ref,photo.rcs,photo.rcell).d; m=capRefMask(r.data||r,cs); }
   else if(photo.src){ m=capSelfMask(d.data,cs,photo.src); ct=.35; }
-  if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct):null;
+  if(!m)return null; const logo=photo.logo&&photo.logo.ok?photo.logo:null, box=logo?capCrestBox(d.data,cs,m,ct,capGuide(im,cell)):null;
   if(photo.rgb)capPaint(d.data,cs,m,photo.rgb,ct); else if(!box)return null;
   if(box)expPortraitHeal(d.data,cs,box,m); /* cover the club's own crest with the cap cloth around it */
   g.putImageData(d,0,0);
