@@ -62,7 +62,10 @@ function faRoomPush(t,p,ai){ if(!t||t.id===ME()&&!ai||(t.cash||0)<0)return 1; co
   const gain=aiFaFit(t.id,p).wins;
   // An established starter at the right position can be worth a competitive
   // bid even without a star's overall grade. The normal auction still decides.
-  return Math.max(ordinary,1+.35*plan.push*clamp((gain-.5)/1.5,0,1));
+  const need=clamp((gain-.5)/1.5,0,1);
+  if(!need)return ordinary;
+  const proven=clamp((faExpWar(p)??0)/2,0,1);
+  return Math.max(ordinary,1+(.35+.05*proven)*plan.push*need);
 }
 function faTgt(t,p){ const F=G.fa; return !!(t&&p&&F&&!F.closed&&F.tgt&&F.tgt[t.id]===p.id); } /* 시장이 닫히면 찍은 선수도 끝(다음 해 다년계약 요구액에 옛 웃돈이 붙지 않게) */
 function faOverpay(t){ return t.allIn===sponSeason()?1.35:t.owner==='win'||despOf(t)>=.5?1.25:1.15; } /* 자리가 위태로운 단장도 웃돈을 쓴다 */
@@ -362,7 +365,29 @@ function faLostWhy(p,mine,best,now){ try{ if(!p||!mine||!best||mine.tid===best.t
    보상금은 직전 '연봉'(계약금 제외) 기준이라, 계약금 비중이 클수록 다음 FA 때 보상금이 줄어든다. 총액은 같다(계약금은 계약할 때 구단 현금에서 바로 나가고, 상한에는 연평균으로 들어간다) */
 function aiFaSplit(p,best){ const y=Math.max(1,best.years||1), annual=Math.max(MIN_SAL,best.annual), tot=annual*y, o=ovr(p); if(tot<600)return {annual,bonus:0};
   const bs=(o>=60?.45:o>=55?.38:.28)*(y===1?.7:1), target=round5(tot*bs), an=round5(Math.max(MIN_SAL,(tot-target)/y)); return an>=annual?{annual,bonus:0}:{annual:an,bonus:tot-an*y}; } /* 연봉을 반올림한 나머지를 계약금으로 잡아 보장 총액을 보존 */
-function aiFaBonus(p,best){ const y=Math.max(1,best.years||1), B=aiFaSplit(p,best); if(!B.bonus)return;
+// Some useful FAs were unaffordable only because a fixed fraction of the
+// guarantee was due up front. Reserve the full compensation first. The GM
+// can shift bonus into salary, never change AAV, defer compensation, or
+// increase either budget. The auction still scores the same guaranteed AAV.
+function faCashComp(p,o,tid){
+  if(o.snt)return Math.max(0,Math.round(o.snt.ret||0));
+  return tid===p.faFrom?0:Math.round((p.faPrevSal??p.sal??0)*((COMP[p.faGrade]||{}).cash||0));
+}
+function aiFaPayment(p,o,tid=o.tid){
+  const fixed=aiFaSplit(p,o);
+  if(!fixed.bonus||o.snt||o.terms||p.faFrom==null||p.foreign||p.team!=null||
+     !aiRecruitOn(tid)||p.age+o.years>36)return fixed;
+  const t=team(tid);
+  if(t?.b3?.fy!==sponSeason())return fixed;
+  const available=signFunds(tid)-faCashComp(p,o,tid);
+  if(available<0||available>=fixed.bonus)return fixed;
+  const plan=aiPayrollPlan(t);
+  if(!plan?.push||o.annual>plan.room||aiFaFit(tid,p).wins<.6)return fixed;
+  const years=Math.max(1,o.years), total=o.annual*years;
+  const annual=Math.min(o.annual,Math.ceil((total-available)/(years*5))*5);
+  return {annual,bonus:total-annual*years};
+}
+function aiFaBonus(p,best,B=aiFaSplit(p,best)){ const y=Math.max(1,best.years||1); if(!B.bonus)return;
   const sy=ctSeason(); p.sal=B.annual; p.ctT=p.team; p.capB={a:Math.round(B.bonus/y),until:sy+y-1,b:B.bonus,pd:-1}; p.ctB={b:B.bonus,sy}; const t=team(p.team); if(t){ t.faBDue=(t.faBDue||0)+B.bonus; try{ b3Use(t.id,'s',B.bonus); }catch(e){} } } /* AI 계약금은 다음 결산 지출로 잡는다 */
 /* 지급할 수 있는 최대 현금보상액을 정산될 때까지 묶는다. 구버전 prev 누락은 선수에서 읽되 상태를 바꾸지 않는다. */
 function faCompReserve(tid){ return sum((G.comp||[]).filter(c=>c.to===tid&&c.stage!=='done').map(c=>{ const p=G.players[c.pid], prev=Number.isFinite(c.prev)?c.prev:p?(p.faPrevSal??p.sal??0):0; return Math.round(prev*((COMP[c.grade]||{}).cash||0)); })); }
@@ -374,7 +399,7 @@ function aiFaRoom(tid){ const over=rosterProj(tid)-(ROSTER_MAX-3); if(over>0)ret
 function faSupportTargetWhy(p,tid=G.user){ if(tid===G.user&&G.unemp)return '단장으로 재임 중일 때 요청할 수 있습니다.'; if(!(G.fa&&G.fa.open&&!G.fa.closed)||G.day>grantFaEnd())return 'FA 시장이 열려 있을 때만 요청할 수 있습니다.'; if(!p||p.team!=null||!p.ask||!(G.fa.pool||[]).includes(p.id))return '지금 계약할 수 있는 FA 선수가 아닙니다.'; if(tid!==p.faFrom&&faOutN(tid)>=faCapLimit())return '이번 겨울 외부 FA 영입 한도를 모두 썼습니다.'; if(faRosterFull(tid))return rosterFullMsg(tid); return ''; }
 function faSupportCap(p,annual=p.ask.annual,tid=G.user){ const s=sponSeason(),X=postCapOut(tid,s),c=capPayWith(tid,p.id,annual,s,X.ids.size?X.ids:null); return {s,cap:c.cap,pay:c.tot,room:c.room,ok:c.tot<=c.cap,postOut:X.amt}; }
 function faFundsCheck(p,o,tid=G.user){
-  if(tid===ME()&&o?.auto)return withDelegateAiOffice(()=>faFundsCheck(p,o,tid)); const t=team(tid), r3=t?b3Of(tid):null; /* owner 12-02 three budgets (19d): every club (user, AI, independent) pays bonus + compensation from its 영입 예산 and the salary must fit its 연봉 예산 */ if(!t||!p||!o||tid!==ME()&&!t.indie&&!r3)return null; const B=o.terms?{annual:o.terms.annual,bonus:o.terms.bonus||0}:tid!==ME()?aiFaSplit(p,o):{annual:o.annual,bonus:0}, bonus=B.bonus||0; const snt=!!o.snt, comp=snt?Math.max(0,Math.round(o.snt.ret||0)):tid!==p.faFrom?Math.round((p.faPrevSal??p.sal??0)*((COMP[p.faGrade]||{}).cash||0)):0; /* 사인 앤 트레이드는 FA 보상 대신 원소속 구단에 주는 현금만 낸다(훈련·계약 리뷰 12-02) */ const need=bonus+comp; const ear=!r3&&tid===ME()&&!t.indie?faGrantGap(p.id):0, cash=(r3?signFunds(tid):spendable(tid))+ear+(!r3&&p.faFrom!==tid&&typeof champFundReserve==='function'?champFundReserve(tid):0); /* 19d: the title FA fund is already in the 영입 예산 */ /* 구단주가 이 선수 몫으로 낸 영입 자금은 영입 예산에 바로 더해진다(19d b3Grant). 예전 풀: 예산 여유가 마이너스면 지원 한도에 더한 돈이 그 구멍에 먼저 묻혀 가용자금이 반만 늘었다(피드백 11-18) */
+  if(tid===ME()&&o?.auto)return withDelegateAiOffice(()=>faFundsCheck(p,o,tid)); const t=team(tid), r3=t?b3Of(tid):null; /* owner 12-02 three budgets (19d): every club (user, AI, independent) pays bonus + compensation from its 영입 예산 and the salary must fit its 연봉 예산 */ if(!t||!p||!o||tid!==ME()&&!t.indie&&!r3)return null; const B=o.terms?{annual:o.terms.annual,bonus:o.terms.bonus||0}:tid!==ME()?aiFaPayment(p,o,tid):{annual:o.annual,bonus:0}, bonus=B.bonus||0; const snt=!!o.snt, comp=faCashComp(p,o,tid); /* 사인 앤 트레이드는 FA 보상 대신 원소속 구단에 주는 현금만 낸다(훈련·계약 리뷰 12-02) */ const need=bonus+comp; const ear=!r3&&tid===ME()&&!t.indie?faGrantGap(p.id):0, cash=(r3?signFunds(tid):spendable(tid))+ear+(!r3&&p.faFrom!==tid&&typeof champFundReserve==='function'?champFundReserve(tid):0); /* 19d: the title FA fund is already in the 영입 예산 */ /* 구단주가 이 선수 몫으로 낸 영입 자금은 영입 예산에 바로 더해진다(19d b3Grant). 예전 풀: 예산 여유가 마이너스면 지원 한도에 더한 돈이 그 구멍에 먼저 묻혀 가용자금이 반만 늘었다(피드백 11-18) */
   if(need>0&&cash<need){ const gr=tid===ME()?faGrantOpen(p.id):0; return {ok:false,funds:true,need,cash,msg:`FA 계약 자금 부족 · 계약금 ${money(bonus)}과 ${snt?`원소속 구단에 줄 현금 ${money(comp)}`:`보상금 ${money(comp)}(최대 현금 보상)`}에 ${money(need)}이 필요하지만 ${r3?'영입 예산 남은 돈':'가용자금'}은 ${money(Math.max(0,cash))}입니다${gr?`(구단주 영입 자금 ${money(gr)} 포함)`:''}. 계약금을 줄이고 연봉으로 돌리면 당장 필요한 돈이 줄어듭니다. 미결 보상금은 정산될 때까지 유보합니다.`}; }
   if(r3){ const a=Math.round((B.annual||0)+bonus/Math.max(1,o.years||1)), c=faSupportCap(p,a,tid), A=b3Allow(tid,r3); if(c.pay>A.p)return {ok:false,funds:true,pay:true,need:c.pay-A.p,cash:Math.max(0,Math.round(A.p-capInfo(tid).pay)),msg:`연봉 예산 초과 · 계약하면 연봉 총액이 ${money(c.pay)}로 올해 연봉 예산 ${money(A.p)}을 ${money(c.pay-A.p)} 넘습니다. 재정 화면에서 영입 예산을 연봉 예산으로 옮기거나 연봉을 낮추세요.`}; }
   return null; }

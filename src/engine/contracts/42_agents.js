@@ -261,7 +261,7 @@ function agMatchOffer(id){ const p=G.players[id]; { const n0=G.fa&&G.fa.neg&&G.f
    보여 주는 값만 계산한다: 난수·상태를 바꾸지 않는다. 협상이 결렬됐으면 null(agMatchOffer와 같은 조건) */
 function faRivalView(id){ const F=G.fa, p=G.players[id]; if(!F||!p||!F.ai||p.team!=null)return null; const mo=agMatchOffer(id); if(!mo)return null;
   const L=Object.entries(F.ai[id]||{}).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>faAiOk(o.tid,p,o)); const rv=faBestOf(p,L); if(!rv)return null;
-  const sp=aiFaSplit(p,rv); const M=faScoreParts(p,{tid:G.user,annual:rv.annual,years:rv.years}), B=faScoreParts(p,rv); const ag=agNeg(p);
+  const sp=aiFaPayment(p,rv); const M=faScoreParts(p,{tid:G.user,annual:rv.annual,years:rv.years}), B=faScoreParts(p,rv); const ag=agNeg(p);
   const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}), dv=Math.round(termsVal(D,D)); const dBeats=faScore(p,{tid:G.user,annual:dv,years:D.years})>=faScore(p,rv)*1.01;
   return {tid:rv.tid,named:!ag.self&&agRel(ag)>=60,own:rv.tid===p.faFrom,years:rv.years,avg:rv.annual,tot:rv.annual*rv.years,bonus:sp.bonus,sal:sp.annual,need:mo.annual,needY:mo.years,why:faWhyW(M,B),dem:dv,demY:D.years,dBeats}; }
 /* '다른 구단 넘기기' 묶음: 요구 묶음 모양(역할·거부권·계약금 비중) 그대로, 다른 구단 최고 조건 기간에 맞춰 앞서는 환산 연봉까지 올린다.

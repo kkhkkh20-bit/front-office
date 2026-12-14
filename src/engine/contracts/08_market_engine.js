@@ -15,7 +15,11 @@ function mktBase(p){ const pf=perfOvr(p,3); return (pf==null?ovr(p):pf*.6+ovr(p)
 function mktWins(t,p){
   if(aiRecruitOn(t.id)&&p.team==null&&!p.foreign&&(p.faFrom!=null||p.faLeft)){
     const fit=aiFaFit(t.id,p);
-    return Math.max(0,fit.wins,(fit.value-MKT.repl)*aiJobRate(fit.k)*MKT.depth);
+    const quality=Math.max(0,(fit.value-MKT.repl)*aiJobRate(fit.k));
+    // Upgrading a starter also moves the previous regular to the bench or
+    // bullpen. Count only his depth value, never the new starter twice.
+    const reserve=Math.max(0,quality-Math.max(0,fit.wins))*MKT.depth;
+    return Math.max(0,fit.wins)+reserve;
   }
   const d=mktDepth(t.id); const adj=mktBase(p)-ovr(p); let gain=0, own=0;
   if(p.isP){ const sp=isSPr(p); if(sp){ const L=d.sp.filter(x=>x.id!==p.id).slice(0,5).map(spV); const inc=L.length>=5?Math.min(...L):42; const v=spV(p)+adj; gain=Math.max(0,v-inc)*MKT.sp; own=Math.max(0,v-MKT.repl)*MKT.sp; }

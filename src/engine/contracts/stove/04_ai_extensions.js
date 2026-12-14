@@ -54,6 +54,19 @@ function delegatedExtensions(all,manual=new Set()){
   }
   return ids;
 }
+// A four-year deal five seasons before FA guarantees a raise but secures
+// no free-agent seasons. When funded, price two extra years of control for
+// an established regular. Never start another negotiation if he declines.
+function aiEarlyControl(t,p,years,room){
+  if(!aiRecruitOn(t.id)||p.age>28)return null;
+  const left=faSvc(p)-(p.svc||0), term=Math.min(7,left+2);
+  if(term<=years||term+p.age>34)return null;
+  const plan=aiPayrollPlan(t,G.year+1);
+  if(!plan||plan.push<.4||!aiRecruitBoard(t.id).core.has(p.id))return null;
+  const budget=Math.floor(Math.min(room,plan.room,marketSal(ovr(p)+pvShift(p))*1.15-p.sal)/5)*5;
+  if(budget<5||extDemandAll(p,term,t.id)>p.sal+budget)return null;
+  return {years:term,budget};
+}
 /* owner 11-26: AI clubs lock up good players early with long multi-year deals (2nd pass, after the unchanged pass above so its R() order stays).
    Who: domestic, 29 or younger, ovr>=62 or club top-5 with ovr>=58, 1..3 seasons before FA, no deal yet. Up to 2 per club a year, room up to 102% of next year's cap
    (owner support; easy mode keeps the old 96-100% line). Years: ovr>=66 6, ovr>=62 5, else 4 (agent minimum kept). Same negotiation as everyone (aiExtNeg); no RNG */
@@ -61,9 +74,12 @@ function aiExtEarly(all,done,only){ const got=new Set(done.map(x=>x.p.id));
   for(const t of G.teams){ if(t.id===ME()||(only!=null&&t.id!==only)||(SOFT()&&t.cash<-3000))continue; let room=capOf(G.year+1)*(SOFT()?(t.mode==='contend'?1.0:.96)*aiCapMul(t):1.02)-capPay(t.id); let n=0;
     const ps=domestic(t.id).filter(q=>!q.ys), top5=new Set(ps.slice().sort((a,b)=>ovr(b)-ovr(a)).slice(0,5).map(q=>q.id));
     const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=29&&(ovr(p)>=62||(top5.has(p.id)&&ovr(p)>=58))).filter(p=>{ const y=faSvc(p)-(p.svc||0); return y>=1&&y<=(SOFT()?3:5); }) /* owner 11-26: normal/hard lock regulars up to 5 seasons before FA (easy keeps 1-3) */.sort((a,b)=>ovr(b)-ovr(a));
-    for(const p of C){ if(n>=2)break; const years=Math.max(extMinY(p),ovr(p)>=66?6:ovr(p)>=62?5:4);
-      const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0-p.sal>room)continue;
-      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+    for(const p of C){ if(n>=2)break;
+      const regular=Math.max(extMinY(p),ovr(p)>=66?6:ovr(p)>=62?5:4);
+      const control=aiRecruitOn(t.id)&&withRng(rngHash('extraControl',G.year,p.id),()=>aiEarlyControl(t,p,regular,room));
+      const years=control?.years??regular, budget=control?.budget??room;
+      const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0-p.sal>budget)continue;
+      const ng=aiExtNeg(p,t,years,budget); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; woSalRaise(p,p.extNext.annual); room-=p.extNext.annual-p.sal; n++; got.add(p.id);
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`비FA 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } } }
@@ -120,6 +136,71 @@ function aiExtYoung(all,done,only){ const got=new Set(done.map(x=>x.p.id));
       if(extra)extra.room-=p.extNext.annual-p.sal;
       if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years);
       story(p,`유망주 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,young:1}); } }); } /* helpers (initPers, agent terms) may draw randomness: seeded per club/year, never the main R() */
+// One week before Opening Day the winter roster and the salary awards are
+// known. A funded club can keep a proven regular through his first FA years.
+// It never changes a signed FA, a rookie, an outstanding option or a promise.
+function aiSpringTarget(t,p,board){
+  if(p.foreign||p.ys||p.prospect||isRookie(p)||!(p.svc>0)||p.age>31||p.svc>faSvc(p)||
+     p.extNext||p.faC&&(!p.ext||p.yrs!==1)||faSignLock(p)||p.hold||p.newSal!=null||
+     p.extNg||p.extCounter||p.capB||p.opt||p.cOpt||p.pOut||p.ntc||p.roleProm||p.cprom||
+     !board.core.has(p.id)||milOn(p,G.day)||relNoTalk(p,t.id)||woExtNo(p,t.id))return null;
+  const left=faSvc(p)-p.svc, o=ovr(p);
+  if(o<52||left>=4&&o<55||left>=6&&o<60)return null;
+  const war=seasonWar(p,G.year-1)||0;
+  if(o<56&&war<1||left>=4&&o<60&&(war<1.25||aiOwnPot(t,p)<60))return null;
+  const memory=hasAgent(p)?agMemOf(agentOf(p),t.id):null;
+  if(memory?.pid===p.id&&memory.c==='fold'&&memory.y>=G.year-1)return null;
+  const loss=board.total-aiRecruitBoard(t.id,p.id).total;
+  if(loss<.75)return null;
+  const years=Math.max(extMinY(p),Math.min(o>=60?EXT_YMAX:7,left+(p.age<=27?3:2)));
+  if(years<left+2||p.age+years>34)return null;
+  const ask=extDemandAll(p,years,t.id);
+  const value=Math.max(marketSal(o+pvShift(p)),MKT.win*Math.max(loss,Math.min(3,war)));
+  const max=Math.min(faTop(),Math.floor(value*1.1/5)*5);
+  if(ask*.98<=p.sal||ask>max)return null;
+  return {p,years,ask,max,score:loss+Math.min(3,war)*.3-ask/MKT.win*.35};
+}
+
+function aiSpringKeep(t){
+  if(!t||!aiRecruitOn(t.id)||t.id===G.user&&!G.unemp||period()!=='pre'||
+     t.aiKeepY===G.year||t.cash<1000||spendable(t.id)<0)return 0;
+  const first=aiPayrollPlan(t);
+  if(!first||first.push<.4)return 0;
+  return withRng(rngHash('springKeep',G.year,t.id),()=>{
+    const board=aiRecruitBoard(t.id);
+    const targets=board.squad.map(p=>aiSpringTarget(t,p,board)).filter(Boolean)
+      .sort((a,b)=>b.score-a.score||a.p.id-b.p.id);
+    const limit=first.room>=first.cap*.18?2:1;
+    let n=0;
+    for(const {p,years,ask,max} of targets){
+      if(n>=limit)break;
+      // A previous contract can change both the top forty and the franchise
+      // deduction. Check the complete proposed payroll and leave a cushion.
+      const plan=aiPayrollPlan(t);
+      const line=Math.min(plan.target,plan.limit,plan.cap*.985*aiCapMul(t))-plan.cap*.03;
+      const high=Math.min(max,p.sal+Math.floor(line-plan.pay),Math.ceil(ask*1.06/5)*5);
+      const ceiling=Math.floor(high/5)*5;
+      if(ceiling<ask||capPayWith(t.id,p.id,ceiling,G.year).tot>line)continue;
+      t.aiKeepY=G.year;
+      const ng=aiExtNeg(p,t,years,ceiling-p.sal);
+      if(!ng)continue;
+      const terms=aiExtTerms(p,t,ng.a,years), pay=terms?.annual??ng.a;
+      p.extNext={annual:pay,years,...(terms?{terms}:{})};
+      woSalRaise(p,pay);
+      extNextApply(p,G.year);
+      if(hasAgent(p)){
+        agRelAdd(agentOf(p),3,p.name+' 다년계약',t.id);
+        agDealAdd(p,t.id);
+        agMemSet(agentOf(p),t.id,'ok',p.id);
+      }
+      relNegOut(p,t.id,'ok',pay,years);
+      story(p,'비FA 다년계약 '+years+'년 연 '+money(pay)+' ('+tshort(t.id)+')','move');
+      if(pay>=800)wire('계약',tname(t.id)+', '+p.name+'와(과) 개막 전 다년계약 '+years+'년 총 '+money(pay*years),{tid:t.id,ref:p.id});
+      n++;
+    }
+    return n;
+  });
+}
 /* cafe 12-13 (마인2라): the 34-age cap on 비FA 다년계약 is gone for every club. AI clubs may extend a 34+ pre-FA core player by the same
    judgement as the main pass (aiExtWant: core and not dearer than his expected FA price) and the same talks (aiExtNeg); at most one a club a year,
    2 years (agent minimum kept). Veteran economics stay in the shared functions (extDec/extFloor/extWill), so few deals happen. Separate pass after

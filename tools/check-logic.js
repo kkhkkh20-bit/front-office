@@ -28091,6 +28091,136 @@ T('[구단 AI 12-14] 리빌딩 매물이 없어도 저지출 구단은 추가 �
   }finally{aiTradeTry=keep;domLead=lead;}
   ok(seen.length===1&&seen[0]===tid,'추가 탐색 누락 또는 재시도 '+seen);
 });
+function clubBid1214(){
+  const c=club1214(), {A,B,tid,add}=c;
+  const p=add('C',59,null);
+  Object.assign(p,{faFrom:B.id,faGrade:'C',faPrevSal:200,ask:{annual:900,years:4},ask0:900});
+  G.fa.pool=[p.id]; G.fa.results=[]; G.fa.ai[p.id]={};
+  const o={tid,annual:900,years:4};
+  const comp=faCashComp(p,o,tid), r=clubPay1214(A,6000,comp+300);
+  return {...c,p,o,r,comp};
+}
+T('[구단 AI 12-14] 계약금이 부족한 주전 FA는 보상금과 보장 총액을 지키며 실제 사인과 장부까지 맞춘다',()=>{
+  fresh();const {A,tid,p,o,r,comp}=clubBid1214();
+  const base=aiFaSplit(p,o), funded=aiFaPayment(p,o), due=A.faBDue||0, spent=r.uS;
+  ok(base.bonus+comp>signFunds(tid)&&funded.bonus>0&&funded.bonus+comp<=signFunds(tid),'보상금을 확보하지 못함');
+  ok(funded.annual*o.years+funded.bonus===o.annual*o.years&&!faFundsCheck(p,o,tid),'보장액이 바뀌거나 자금 부족');
+  const before=capPayWith(tid,p.id,o.annual,sponSeason()).tot;
+  withRng(rngHash('checkPayment',p.id),()=>faSign(p,[o]));
+  ok(p.team===tid&&p.sal===funded.annual&&p.ctB?.b===funded.bonus&&p.capB.a+p.sal===o.annual,'실제 계약이 달라짐');
+  ok(A.faBDue===due+funded.bonus&&r.uS>=spent+funded.bonus&&capPayNext(tid)===before,'지급액·상한 반영 오류');
+  ok(G.fa.results[0].annual===o.annual&&faOutN(tid)===1,'외부 FA 집계 오류');
+});
+T('[구단 AI 12-14] FA 계약금 조정으로 보상금·연봉 예산을 우회할 수 없고 명시 조건을 고치지 않는다',()=>{
+  fresh();const {A,tid,p,o,r,comp}=clubBid1214();
+  const fixed=aiFaSplit(p,o);
+  const custom={...o,terms:{annual:fixed.annual,bonus:fixed.bonus}};
+  ok(faFundsCheck(p,custom,tid)?.funds,'명시한 계약금을 임의로 바꿈');
+  r.sign=comp-1;
+  ok(faFundsCheck(p,o,tid)?.funds,'보상금도 없는데 영입');
+  r.sign=comp;
+  const zero=aiFaPayment(p,o);
+  ok(!zero.bonus&&zero.annual===o.annual&&!faFundsCheck(p,o,tid),'전액 연봉으로 가능한 FA 누락');
+  r.line=r.pay0;
+  ok(faFundsCheck(p,o,tid)?.funds,'연봉 예산 초과');
+  r.sign=5000;
+  ok(faFundsCheck(p,o,tid)?.pay,'계약금을 충분히 줘도 연봉 예산 초과');
+});
+T('[구단 AI 12-14] 중복 자리·쉬움·긴축·사인 앤 트레이드는 FA 계약금 분할을 그대로 쓴다',()=>{
+  fresh();const {A,p,o,add}=clubBid1214();
+  const same=add('1B',59,null); same.faFrom=p.faFrom; same.faGrade=p.faGrade; same.faPrevSal=p.faPrevSal;
+  const original=(q,b=o)=>aiFaSplit(q,b).bonus===aiFaPayment(q,b).bonus;
+  ok(original(same)&&original(p,{...o,snt:{from:p.faFrom,ret:300}}),'중복 자리 또는 사인 앤 트레이드까지 조정');
+  G.cfg.soft=true; ok(original(p),'쉬움 분할 변경');
+  G.cfg.soft=false; A.plan.k='tight'; ok(original(p),'긴축 분할 변경');
+});
+T('[구단 AI 12-14] 주전 보강 때 기존 선수가 벤치에서 더해 줄 가치만 반영한다',()=>{
+  fresh();const {A,tid,p,add}=clubBid1214();
+  add('C',54);
+  const f=aiFaFit(tid,p), w=mktWins(A,p);
+  const total=(f.value-MKT.repl)*aiJobRate(f.k);
+  ok(f.wins>0&&w>f.wins&&w<total&&Math.abs(w-f.wins-(total-f.wins)*MKT.depth)<1e-7,'중복 승수 '+[w,f.wins,total]);
+});
+function spring1214(){
+  const c=club1214(),{A,tid,add}=c;
+  G.day=G.cal.open-7;
+  for(const p of domestic(tid)){ p.faC=true; p.yrs=3; }
+  const p=add('C',59); p.age=26; p.svc=faSvc(p)-2; p.pot=63;
+  const r=clubPay1214(A,7500,3000);
+  return {...c,p,r};
+}
+T('[구단 AI 12-14] 개막 직전 주전 다년계약은 올해 효력·한도·주 난수·재실행을 지킨다',()=>{
+  fresh();const {A,tid,p,r}=spring1214();
+  const before=capPayNext(tid), sal=p.sal, sign=signFunds(tid), bank=A.cash, n=__rngCalls();
+  const k=aiSpringKeep(A), again=aiSpringKeep(A);
+  ok(k===1&&!again&&p.ext&&p.faC&&p.yrs===5&&p.yrs===p.cyrs&&p.sal>sal&&!p.extNext,'올해부터 5년 실제 연장 실패 '+[k,again,p.yrs,p.sal]);
+  ok(__rngCalls()===n&&sign===signFunds(tid)&&bank===A.cash,'주 난수 또는 계약금 변경');
+  ok(capPayNext(tid)>before&&capPayNext(tid)<=r.line,'연봉 예산 불일치');
+  const copy=JSON.parse(JSON.stringify(G)); G=copy; worldReset();
+  ok(!aiSpringKeep(team(tid)),'불러온 뒤 중복 연장');
+});
+T('[구단 AI 12-14] 개막 전에는 신인·기존 FA·미결 협상·조항·잠재력만 높은 선수에게 추가 보장을 주지 않는다',()=>{
+  fresh();const {A,tid,p,add}=spring1214();
+  const board=aiRecruitBoard(tid);
+  for(const data of [{draft:{y:G.year-1}},{faC:true,ext:false,yrs:1},{hold:1},{extNext:{annual:500,years:5}},{extNg:{rounds:1}},{ntc:G.year},{pOut:{y:G.year}},{roleProm:{until:G.year}},{capB:{until:G.year}}]){
+    ok(!aiSpringTarget(A,{...p,...data},board),'제외 실패 '+JSON.stringify(data));
+  }
+  p.svc=1;p.age=20;p.pot=80;
+  for(const k in p.r)p.r[k]=50;
+  ok(!aiSpringKeep(A)&&!p.ext,'현재 기량 없는 유망주 장기계약');
+});
+T('[구단 AI 12-14] 개막 전 추가 계약은 자금난·긴축·쉬움·월드 생성·사용자 계약에 관여하지 않는다',()=>{
+  fresh();const {A,p,r}=spring1214(); const bank=A.cash;
+  A.cash=-1;ok(!aiSpringKeep(A),'자금난');
+  A.cash=bank;A.plan.k='tight';ok(!aiSpringKeep(A),'긴축');
+  A.plan.k='win';G.cfg.soft=true;ok(!aiSpringKeep(A),'쉬움');
+  G.cfg.soft=false;const w=WORLD_BUILD;
+  try{WORLD_BUILD=1;ok(!aiSpringKeep(A),'월드 생성');}finally{WORLD_BUILD=w;}
+  ok(!aiSpringKeep(team(G.user))&&!withDelegateAiOffice(()=>aiSpringKeep(team(G.user))),'사용자 계약 변경');
+  r.line=r.pay0+100;ok(!aiSpringKeep(A)&&!p.ext,'여유 없는 계약');
+});
+T('[구단 AI 12-14] 조기 연장 때 남은 보류권보다 짧은 보장을 FA 2년까지 늘릴 여력을 확인한다',()=>{
+  fresh();const {A,p}=spring1214();
+  p.age=23;p.svc=faSvc(p)-5;
+  const out=aiEarlyControl(A,p,4,5000);
+  ok(out&&out.years===7&&out.budget<=5000&&!aiEarlyControl(A,p,4,0),'연장 기간·한도 '+JSON.stringify(out));
+  const result=[];aiExtEarly([p],result);
+  ok(p.extNext?.years===7&&p.extNext.annual-p.sal<=out.budget,'협상에 기간·가격 한도 미반영 '+JSON.stringify(p.extNext));
+});
+T('[구단 AI 12-14] 당장 쓸 현금이 적어도 저연봉 구단은 계약이 남은 주전을 염가 매각하지 않는다',()=>{
+  fresh();const {A,p}=spring1214(), cap=capOf(sponSeason());
+  Object.assign(p,{age:30,faC:true,yrs:3,sal:2200});
+  const cost=pay=>aiTradeVacancy(A,[],[p.id],pay,pay-2200,true);
+  const low=cost(cap*.7), stressed=cost(cap);
+  ok(low>stressed&&low>0,'보유 연수 무시 '+[low,stressed]);
+  p.yrs=1;p.svc=faSvc(p);p.ext=true;
+  ok(cost(cap*.7)<low,'계약 마지막 해까지 같은 값');
+  p.yrs=3; A.cash=-300;
+  ok(cost(cap*.7)===stressed,'현금 적자인데 실제 연봉 절감 무시');
+  A.cash=20000;G.cfg.soft=true;
+  ok(!cost(cap*.7),'쉬움 가격 변경');
+});
+T('[구단 AI 12-14] 매물로 올린 뒤 주전이 된 선수도 공백을 확인하고 긴급 매물과 대체 선수를 구분한다',()=>{
+  fresh();const {A,B,p,add}=spring1214();
+  const q=add('C',65,B.id);
+  const value=give=>aiTradeVacancy(A,give,[p.id],8000,8000,false);
+  const regular=value([]);
+  p.aiListed=true; p.aiLd=G.day;
+  ok(value([])>0&&value([])<regular&&!value([q.id]),'일반 매물 할인 또는 대체 포수 반영 실패');
+  p.aiUrg=true;ok(!value([]),'긴급 매물에 일반 주전 가격 적용');
+});
+T('[구단 AI 12-14] 새해에 체결된 전년도 최저액 FA 제안은 실제 지급액과 같은 연봉으로 기록한다',()=>{
+  fresh();const {p,tid}=clubBid1214(), old=MIN_SAL;
+  const o={tid,annual:old,years:2};
+  p.faFrom=tid;
+  try{
+    MIN_SAL=old+3;
+    const projected=capPayWith(tid,p.id,MIN_SAL,sponSeason()).tot;
+    withRng(rngHash('carriedBid',p.id),()=>faSign(p,[o]));
+    ok(p.team===tid&&p.sal===MIN_SAL&&G.fa.results[0]?.annual===p.sal&&capPayNext(tid)===projected,'최저액 인상 전 제시액을 체결액으로 기록');
+    ok(o.annual===old&&!p.ctB,'제출 원본 또는 계약금을 변경');
+  }finally{MIN_SAL=old;}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
