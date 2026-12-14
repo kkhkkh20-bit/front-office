@@ -8,8 +8,30 @@ for(const [width,height,touch] of [[1366,768,false],[768,1024,true],[390,664,tru
  const selector=width>=1100?'.pf-fm-key .current-rating-stars':'.pf-contract-head .current-rating-stars';assert.ok(await p.locator(selector).isVisible());const expected=await p.evaluate(()=>{const rp=scoutReport(G.players[UI.sheet]);return '별 '+potStarN(rp.cur)+'개';});assert.equal(await p.locator(selector+' .pst').getAttribute('aria-label'),expected);
  const semantics=await p.evaluate(()=>{const rp={cur:53,ofp:60,sd:0,exact:true},p={id:98765,age:23,pot:21};const current=currentAbilityStars(rp),future=potChip(rp,p);p.pot=80;return {current,future,sameHidden:future===potChip(rp,p),unknown:currentAbilityStars({cur:null}),estimated:currentAbilityStars({cur:53,exact:false}),help:POT_HELP};});assert.ok(semantics.current.includes('별 3개'));assert.ok(semantics.future.includes('별 4개'));assert.ok(semantics.sameHidden,'추정 별 표시에 실제 숨은 잠재력 미사용');assert.ok(!semantics.unknown.includes('class="pst"'),'미확인은 별을 지어내지 않음');assert.ok(semantics.estimated.includes('스카우트 추정'));assert.ok(semantics.help.includes('100점')&&semantics.help.includes('최대 5개'));
  await p.locator(selector).first().waitFor({state:'visible',timeout:15000});const box=await p.locator(selector).boundingBox();assert.ok(box.width>15&&box.height>6&&box.x>=0&&box.x+box.width<=width+1,'별이 잘리지 않음');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'가로 넘침 없음');
- // 제보 화면인 신인 상세 kbar에서도 회색 바탕별과 금색 채움별의 글꼴·원점을 맞춘다.
- await p.evaluate(()=>{const q=G.players[G.draftClass[0]];q.gmSeen=G.year;A.player(q.id);});const geometry=await p.locator('.kbar .pst').evaluateAll(es=>es.map(e=>{const fill=e.querySelector('i'),a=e.getBoundingClientRect(),b=fill.getBoundingClientRect(),s=getComputedStyle(e),t=getComputedStyle(fill);return {a:a.toJSON(),b:b.toJSON(),same:['fontFamily','fontWeight','fontSize','lineHeight','letterSpacing'].every(k=>s[k]===t[k])};}));assert.ok(geometry.length>=2,'현재·잠재력 별 모두 표시');for(const g of geometry){assert.ok(g.same,'바탕별과 채움별 글꼴 일치');assert.ok(Math.abs(g.a.x-g.b.x)<1&&Math.abs(g.a.y-g.b.y)<1&&Math.abs(g.a.height-g.b.height)<1,'바탕별과 채움별 겹침 원점 일치 '+JSON.stringify(g));assert.ok(g.b.width<=g.a.width+1);}
+ // The current draft profile shows a university player's two star overlays
+ // in the desktop portrait card or the compact masthead. A high school
+ // senior's desktop card uses a different set of individual glyphs.
+ const prospect=await p.evaluate(()=>{
+   const q=G.draftClass.map(id=>G.players[id]).find(p=>p?.prospect&&p.college&&bestScout(p.region,p));
+   if(!q)throw Error('No scouted university prospect');
+   gmObserve(q);
+   const rp=scoutReport(q);
+   if(rp.cur==null||rp.ofp==null||rp.exact)throw Error('Missing prospect estimates');
+   A.player(q.id);A.ptab('abil');
+   return [potStarN(rp.cur),potTierP(rp,q).st].map(n=>'별 '+n+'개');
+ });
+ const starRoot=width>=1100?'#sheet .am-fmcard .pf-fm-key':'#sheet .pf-masthead .pf-contract-head';
+ const stars=p.locator(starRoot+' .pst');
+ await stars.nth(1).waitFor({state:'visible'});
+ await p.evaluate(()=>document.fonts.ready);
+ const geometry=await stars.evaluateAll(es=>es.map(e=>{const fill=e.querySelector('i'),a=e.getBoundingClientRect(),b=fill.getBoundingClientRect(),s=getComputedStyle(e),t=getComputedStyle(fill);return {label:e.getAttribute('aria-label'),a:a.toJSON(),b:b.toJSON(),same:['fontFamily','fontWeight','fontSize','lineHeight','letterSpacing'].every(k=>s[k]===t[k])};}));
+ assert.deepEqual(geometry.map(g=>g.label),prospect,'현재·잠재력 별 모두 표시');
+ for(const g of geometry){
+   assert.ok(g.a.width>15&&g.a.height>6&&g.a.x>=0&&g.a.right<=width+1,'신인 별점 가로 잘림 없음');
+   assert.ok(g.same,'바탕별과 채움별 글꼴 일치');
+   assert.ok(Math.abs(g.a.x-g.b.x)<1&&Math.abs(g.a.y-g.b.y)<1&&Math.abs(g.a.height-g.b.height)<1,'바탕별과 채움별 겹침 원점 일치 '+JSON.stringify(g));
+   assert.ok(g.b.width<=g.a.width+1);
+ }
  if(process.env.REVIEW_OUT){fs.mkdirSync(process.env.REVIEW_OUT,{recursive:true});await p.screenshot({path:path.join(process.env.REVIEW_OUT,'prospect-stars-'+width+'.png'),scale:'css'});}
  // 보이는 종합과 별은 외국인 후보의 종합 추정도 같은 값을 쓴다.
  await p.evaluate(()=>{const q=(G.fmarket||[]).map(id=>G.players[id]).find(p=>p&&p.team==null);if(q)A.player(q.id);});if(await p.evaluate(()=>G.players[UI.sheet]?.foreign&&G.players[UI.sheet]?.team==null)){const expectedForeign=await p.evaluate(()=>{const q=G.players[UI.sheet],rp=scoutReport(q),f=fScout(q,rp);return '별 '+potStarN(f.raw??rp.cur)+'개';});assert.equal(await p.locator(selector+' .pst').getAttribute('aria-label'),expectedForeign);}

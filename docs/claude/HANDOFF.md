@@ -909,6 +909,12 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - `bdc2a5681`, `50d583867` and `36e6dda40` align both recruiting explanations with the existing one-time prestige rule. Keep limits and dates visible. Check all displayed chances before, during and after fee relief in `tools/check-hs-heritage-ui-1212.cjs`.
 - Integrated staff and player portraits through `3014ad014`. Both builds, static, the upstream world/RNG, 317 units and 210 distinct filtered rules passed. The QC log gives the filters. Both portrait checks, school recruiting and history, 20 player frame routes, ratings, 24 profile opens and the 252-player comparison passed. Follow-up needed for retained reports and the unobserved-player comparison on the last line of the log.
 
+## 2026-12-14 · codex-qc-1213 · e64239239
+
+- [Change titles](qc-1213-list.md) · [Test results and main releases](qc-1213.md) · [Rule snapshots](qc-1213-rules.md). Release `d9ed61f65` verified at 14:11:52 UTC.
+- `209bd6a0f` and `7e5da9e98` use recorded grades for former players, leave unknown speed and role unknown, and compare the grades visible on either scale. Trade sorting, the roster, pregame and comparison share the report. To repeat, run `node tools/check-ratings-s1-1214.cjs index.html <output-directory>` and the rule filter `국내평가검수`. No save migration.
+- Passed 317 units, 221 distinct rules, initial world/RNG, three seeds through opening + 40, both comparison layouts, roster, trade, two-way, match entry and player cards. `fe295e0de` restores the retirement notice fixture. `e64239239` checks real prospect stars at four sizes. The separate 4,927-title snapshot still has work pending. The next 20–80 issue is the amateur card's scale and upper bound.
+
 ## 2026-12-14 · codex-roster-studio-1214 · abb03e2a8 + dae7e67e0 + b4d09ff99
 
 - [Creator guide](roster-guide-1211.md) and [round trips](roster-studio-1214.md). Save an edited roster as a new-game copy, combine selected players from Excel and another save, paste one player's seasons, merge clubs, share portable files and reuse visuals. Late photos now update in place while editing. Only fictional test data.
@@ -929,3 +935,9 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - Both builds, static, `로스터 AI 12-14` (14), `로스터 제작 12-14` (27), `사진 묶음` (4), `사진·로고` (2), `스태프 사진` (3), `11-09b` (42), `12-11` (133), worker and title tests (11) passed. The pinned foreign-market digest still expects dfe8… instead of c074… on both revisions. Compared with `8b11b54bb`, full newGame and main RNG match (1,511,372 draws). The direct same-output check also passed three seeds at five stages each through opening +40.
 - Chromium 1366/390/320 passed three start years, ten club files in reverse order (750 players), 1,080 images, duplicate names, worksheet round trips, transfer, rollback, 66 local hub requests and a fresh recipient starting a different club from .fopatch. Only synthetic data. No public listing or automatic external AI requests.
 - Deployment requested. No Wrangler authentication or egress to api.cloudflare.com and fronttime.kkhkkh-20.workers.dev at handoff. Verify live ancestry before publishing from the integrated primary checkout and confirm the release.json commit afterward.
+
+## 2026-12-14 · codex-roster-studio-1214 · 8c7f0c19e + 183f5440d
+
+- Integrated main through 9f8691bdc including the updated appointment screen, editor finder and player reports. For the [creator reply](../cafe/2026-12-14-roster-ai.md), use Shift+F2 or the home pencil → 도구 → 새 게임용 로스터 저장.
+- Passed both builds, static, 로스터 AI 12-14 (14), 로스터 제작 12-14 (27), 11-09b (42), 12-11 (135), 기본 선수 목록, 로스터 파일 12-13, QC 12-14 이적 평가, desktop/phone replays, 750 players, 1,080 photos, independent Excel/ZIP import, editor restart and shared links. The old fixed dfe8… digest still fails on the base. Direct comparison with 9f8691bdc passes for the full initial state (c074…) and all 1,511,372 main RNG calls.
+- The previous Wrangler blocker applies to local access. On the owner's deployment request, checked the existing main deployment and live release.json verification on runs 530 and 531. Use a normal fast-forward push with current main included, check the resulting job and match its reported live commit. No local API token needed. No real roster or photos bundled and no live hub writes in tests.
