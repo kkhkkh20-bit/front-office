@@ -19101,12 +19101,21 @@ T('[카페 12-09 리아네트] 계약 마지막 해 감독: 후임을 미리 계
   ok(!hireMgr(c.id,2),'미리 계약 실패'); ok(G.mgr[G.user]===cur,'현 감독이 바로 바뀜'); ok(c.preT===G.user&&G.mgrPre&&G.mgrPre.id===c.id&&G.mmarket.includes(c),'예약 기록 없음');
   ok(/이미/.test(hireMgr(keep.id,2)||''),'다른 후보 선임을 막지 않음'); ok(/연장하지/.test((mgrExtTerms(1)||{}).why||''),'연장을 막지 않음');
   const ot=G.teams.find(t=>t.id!==G.user); for(let i=0;i<4;i++)ok(aiMgrHire(ot)!==c,'AI 구단이 예약된 후보를 데려감');
+  /* With coach carry-over both remaining applicants can sign with AI clubs. Leave enough real outside applicants
+     for a non-empty carry group even if all nine other clubs change managers on Nov 1. */
+  const extra=G.teams.length-G.mmarket.filter(x=>!x.ob&&x.preT==null&&x.age<STAFF_RET_AGE-1).length;
+  withRng(120901,()=>{ for(let i=0;i<extra;i++){ const m=mkMgr(); m.age=52; m.clan=[]; G.mmarket.push(m); } });
   const old=G.mmarket.filter(x=>!x.ob&&x!==c&&x.preT==null);
   G.day=KD(11,1); G.rolled=G.year; offseasonMgr();
   const m=G.mgr[G.user]; ok(m===c,'11월 1일 부임 안 함'); ok(c.preT==null&&!G.mgrPre,'예약 정리 안 됨'); ok(m.cs===G.year+1&&m.yrs===2,'계약 시즌 오류 '+JSON.stringify({cs:m.cs,yrs:m.yrs}));
   ok(((G.me&&G.me.c&&G.me.c.mgrFire)||0)===fire0,'경질로 셈'); ok((G.exMgr||[]).includes(cur),'전 감독 기록 없음'); ok(team(G.user).cash===cash0,'정산금 지급');
   const left=old.filter(x=>!Object.values(G.mgr).includes(x)); ok(left.length&&left.every(x=>G.mmarket.includes(x)&&x.mmC===G.year),'11월 1일 갱신에 후보가 사라짐');
-  refreshMgrMarket(true); ok(!left.some(x=>G.mmarket.includes(x)),'두 겨울째에도 남음'); });
+  ok(!old.some(x=>Object.values(G.mgr).includes(x)&&G.mmarket.includes(x)),'선임된 감독을 후보로 이월함');
+  const [younger,retiring]=withRng(120902,()=>[mkMgr(),mkMgr()]);
+  younger.age=STAFF_RET_AGE-2; retiring.age=STAFF_RET_AGE-1; G.mmarket.push(younger,retiring);
+  refreshMgrMarket(true); ok(!left.some(x=>G.mmarket.includes(x)),'두 겨울째에도 남음');
+  ok(G.mmarket.includes(younger)&&younger.age===STAFF_RET_AGE-1&&younger.mmC===G.year&&!G.mmarket.includes(retiring),'은퇴 직전과 은퇴 나이 후보 이월 경계');
+});
 T('[12-09c 창단 속도 예약] 시즌 중에 고르면 예약되고 시즌이 끝난 뒤 적용된다',()=>{
   fresh(); popInit(); G.day=dnum(G.year,5,1); const msg=expPaceSet('fast'); ok(/예약/.test(msg)&&expPace()==='base'&&G.cfg.expPaceNext==='fast','reserved in season: '+msg);
   ok(/취소/.test(expPaceSet('base'))&&!G.cfg.expPaceNext,'choosing the current pace cancels'); expPaceSet('fast');
