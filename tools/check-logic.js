@@ -2133,8 +2133,8 @@ T('[검수 #980 자동실제] 실제자동엔트리와강제계획은건강한�
 T('[검수 #980 투수] 건강한투수가없는덱은수동등록과기존리그시작에서 같은이유로거절한다 [래더덱검수]',()=>{const e=ld980Fresh();for(const p of e.P)if(p.isP)p.injOut=1;const rng=__rngState(),raw=JSON.stringify(G),msg=ulSetDeck(e,'now');ok(msg.includes('건강한 투수')&&JSON.stringify(G)===raw&&__rngState()===rng,'불가투수등록/변경');});
 T('[검수 #980 정상경기RNG] 공통편성추출뒤 건강한정상덱 실제경기의전체박스와주난수는기준그대로다 [래더덱검수]',()=>{
   // old→new (69fbc64a2): a69f4c52 → f4eacf56. The very same decks play differently with detailed ratings.
-  // Keep the earlier complete result as a control, including the play-by-play. Only the later hld field is checked separately.
-  const check=expected=>{
+  // Retain the earlier complete result and the original hld-independent reference. Also check every hold in the full result.
+  const check=(expected,full)=>{
     const e=ld980Fresh(),op=cupEntryNow({tid:G.teams.find(t=>t.id!==G.user).id,name:'정상상대980'});
     for(const x of [e,op]){ for(const p of x.P)p.injOut=0; x.h=FrontOfficeCore.cupEntryHash(x); }
     ok(e.h==='f4590df0'&&op.h==='40d84dce','정상 경기 덱 변화 '+e.h+' / '+op.h);
@@ -2146,11 +2146,20 @@ T('[검수 #980 정상경기RNG] 공통편성추출뒤 건강한정상덱 실제
     const hash=FrontOfficeCore.cupHashStr(JSON.stringify(res,(k,v)=>k==='hld'?undefined:v));
     ok(res.games.every(g=>g.stats.pit.every(p=>p.hld===0||p.hld===1)),'투수 줄 홀드 칸');
     ok(hash===expected,'GOLDEN980 '+hash+' / '+__rngState()+' expected '+expected);
+    ok(FrontOfficeCore.cupHashStr(JSON.stringify(res))===full,'GOLDEN980 complete series including holds');
     ok(__rngState()===rng&&__rngCalls()===0&&JSON.stringify(G)===raw,'정상실경기가커리어/주난수변경');
   };
-  const off=RT2_OFF;
-  try{ RT2_OFF=off+1; check('a69f4c52'); }finally{ RT2_OFF=off; }
-  ok(RT2_ON(),'세부 능력 기본 모드'); check('f4eacf56');
+  const off=RT2_OFF, resolve=bpResolveBall, delay=fdThrowDelay;
+  try{
+    RT2_OFF=off+1;
+    // df40c62ad: a69f4c52 → bcf58faf only with ratings off. Game 1 changes at the first-base race,
+    // game 3 at the throw from right. Replay both prior clocks as a control, using the original seeds.
+    check('bcf58faf','b47e62fc');
+    bpResolveBall=(B,t,b,fs,D,fd,side,u,n,cq)=>resolve(B,t,b,fs,D,fd,side,u,n,cq,true);
+    fdThrowDelay=(k,to,d)=>delay(k,to,d,null);
+    check('a69f4c52','015bcfd4');
+  }finally{ bpResolveBall=resolve; fdThrowDelay=delay; RT2_OFF=off; }
+  ok(RT2_ON(),'세부 능력 기본 모드'); check('f4eacf56','70a12e73');
 });
 function ld985Legacy(){const e=ld980Fresh();for(const p of e.P){delete p.pexp;delete p.vers;delete p.dsb;}const q=e.P.find(p=>p.id===e.ln.find(x=>x[1]==='SS')[0]);q.injOut=3;for(const p of e.P.filter(p=>!p.isP&&e.bn.includes(p.id))){p.pos='RF';p.r={con:50,pow:50,eye:50,spd:50,def:50,vit:50};}e.h=FrontOfficeCore.cupEntryHash(e);return e;}
 function ld985Installed(a,b){return withRng(985101,()=>ladderSwap(JSON.parse(ladderWorldJson({season:'cup'})),()=>{const kA=cupIdBase(a),CA=cupInstall(0,a,kA),CB=cupInstall(1,b,cupIdBase(b,kA)),D=FrontOfficeCore.dv;return [CA,CB].map(C=>{const s=ladderSide(C,G.day),rot=C.rot.filter(p=>!(p.injOut>0)),pen=C.pen.filter(p=>!(p.injOut>0)).map(penV).sort((a,b)=>b-a).slice(0,5);return{ids:s.order.map(p=>p.id),p:{off:D(avg(s.order.map(offV))),pow:D(avg(s.order.map(p=>p.r.pow))),con:D(avg(s.order.map(p=>p.r.con))),def:D(avg(s.order.filter(p=>s.posOf[p.id]!=='DH').map(p=>defAt(p,s.posOf[p.id])))),sp:D(avg(rot.map(spV))),pen:D(pen.length?avg(pen):0)}};});}));}
