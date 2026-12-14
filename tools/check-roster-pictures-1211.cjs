@@ -30,10 +30,16 @@ const SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle
    await page.evaluate(()=>A.edrOpen('identity')); await page.locator(`[data-patch-image="club:${ids.user}"]`).waitFor({state:'attached'});
    /* one step: a redraw between typing and the click would reset the inputs */
    await page.evaluate(()=>{ const set=(k,v)=>{ document.querySelector('[data-patch-field="'+k+'"]').value=v; }; set('disp','별빛 여우단'); set('abbr','여우단'); document.querySelector('[data-a="patchClubSave"]').click(); });
-   await page.setInputFiles(`[data-patch-image="club:${ids.user}"]`,{name:'fox.svg',mimeType:'image/svg+xml',buffer:Buffer.from(SVG)});
-   await page.waitForFunction(u=>/^data:image\/webp/.test(patchImage('club:'+u)),ids.user,{polling:250});
-   const logo=await page.evaluate(u=>{ const src=patchImage('club:'+u), im=new Image(); im.src=src; return im.decode().then(()=>({len:src.length,w:im.naturalWidth,name:tfull(u)})); },ids.user);
-   assert.ok(logo.w===128&&logo.len<64000&&logo.name==='별빛 여우단',`logo ${JSON.stringify(logo)}`);
+   await page.waitForFunction(()=>document.querySelector('[data-patch-field="disp"]')?.defaultValue==='별빛 여우단');
+   await page.locator(`[data-patch-image="club:${ids.user}"]`).setInputFiles({name:'fox.svg',mimeType:'image/svg+xml',buffer:Buffer.from(SVG)});
+   /* old→new: the one-step 128px upload is now an explicit crop with 256px and 64px copies. */
+   await page.locator('#phdlg [data-a="phCropOk"]').click();
+   await page.waitForFunction(u=>!!patchImage('club:'+u)&&!!patchImage('club:'+u+':small'),ids.user,{polling:250});
+   const logo=await page.evaluate(async u=>{
+     const size=async src=>{const im=new Image(); im.src=src; await im.decode();return {len:src.length,w:im.naturalWidth,h:im.naturalHeight,ok:/^data:image\/(webp|png);/.test(src)};};
+     return {big:await size(patchImage('club:'+u)),small:await size(patchImage('club:'+u+':small')),name:tfull(u)};
+   },ids.user);
+   assert.ok(logo.big.w===256&&logo.big.h===256&&logo.small.w===64&&logo.small.h===64&&logo.big.ok&&logo.small.ok&&logo.big.len<64000&&logo.small.len<64000&&logo.name==='별빛 여우단',`logo ${JSON.stringify(logo)}`);
    await shot('identity'); await fit('identity');
    /* ---- Excel + photo zip ---- */
    await page.evaluate(()=>A.edrOpen('excel')); await page.locator('[data-exl-file]').waitFor({state:'attached'});
@@ -68,10 +74,14 @@ const SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle
    await page.evaluate(()=>{ A.rseTab('c'); });
    await page.locator('[data-rse-img]').first().waitFor({state:'attached'});
    await page.locator('[data-rse-img]').first().setInputFiles({name:'logo.svg',mimeType:'image/svg+xml',buffer:Buffer.from(SVG)});
+   await page.locator('#phdlg [data-a="phCropOk"]').click();
    await page.waitForFunction(()=>document.querySelector('.rse-ph img'));
    await shot('rse-clubs'); await fit('rse-clubs');
    await page.evaluate(()=>{ A.rseTab('p'); });
    await page.locator('[data-rse-img]').first().setInputFiles({name:'face.jpg',mimeType:'image/jpeg',buffer:faceBuf});
+   /* old→new: center-crop on selection → user can reframe the portrait and confirm. */
+   await page.locator('#phdlg .phc-stage').press('ArrowRight');
+   await page.locator('#phdlg [data-a="phCropOk"]').click();
    await page.waitForFunction(()=>document.querySelector('.rse-ph img'));
    const cell=await page.evaluate(()=>{ const s=UI.rse, sh=s.sheets['선수'], i=sh[0].indexOf('사진'), ni=sh[0].indexOf('이름'); const r=sh.slice(1).find(r=>r[i]); return {name:r[ni],file:r[i],used:Object.keys(rseUsedImages(s))}; });
    assert.ok(cell.used.length===2&&cell.used.some(n=>n.startsWith('logos/'))&&cell.used.some(n=>n.startsWith('photos/')),`editor cells ${JSON.stringify(cell)}`);
@@ -86,8 +96,8 @@ const SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle
    await page.evaluate(id=>A.rsPick(id),libId);
    await page.waitForFunction(()=>UI.rs&&UI.rs.preview,null,{timeout:240000});
    const rs=await page.evaluate(n=>{ const W=JSON.parse(UI.rs.preview.j); const owners=W.patchImageOwners||{};
-     const p=Object.values(W.players).find(q=>q.name===n&&owners['p:'+q.id]); return {photo:!!p,logos:Object.keys(owners).filter(k=>k.startsWith('club:')).length,errors:UI.rs.preview.errors.filter(e=>e.includes('그림'))}; },cell.name);
-   assert.ok(rs.photo&&rs.logos===1&&!rs.errors.length,`roster mode world ${JSON.stringify(rs)}`);
+     const p=Object.values(W.players).find(q=>q.name===n&&owners['p:'+q.id]); return {photo:!!p,logos:Object.keys(owners).filter(k=>/^club:\d+$/.test(k)).length,small:Object.keys(owners).filter(k=>/^club:\d+:small$/.test(k)).length,errors:UI.rs.preview.errors.filter(e=>e.includes('그림'))}; },cell.name);
+   assert.ok(rs.photo&&rs.logos===1&&rs.small===1&&!rs.errors.length,`roster mode world ${JSON.stringify(rs)}`);
    await shot('roster-mode'); await fit('roster-mode');
    await page.evaluate(()=>A.rsGo()); await page.waitForTimeout(300);
    const pick=await page.evaluate(()=>({own:pickWorld()===UI.world,logo:document.querySelectorAll('img.bup').length,mine:badge(0,18,pickWorld()).includes('bimg bup'),other:badge(1,18,pickWorld()).includes('bimg bup')}));

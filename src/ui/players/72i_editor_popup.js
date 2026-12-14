@@ -13,6 +13,7 @@ function edrMenuItems(){ const t=edrLockTarget(), v=t.v, L=[];
   if(target&&(target.team!=null||isFree(target)))L.push(['tbl:'+target.id,`${target.name} 표에서 편집`,'같은 구단 선수와 비교하고 여러 칸을 한꺼번에 수정합니다.']);
   if(v!=='team')L.push([`team:${shownT}`,`${tnick(shownT)} 구단 편집`,'자금·예산·빚·스폰서·모기업·시설·인기·영구결번']);
   L.push(['home','선수단 한꺼번에 고치기','표 · 엑셀 · 패치 파일']);
+  if(G.rosterSet)L.push(['rs','새 게임용 로스터 저장','현재 명단과 에디터 수정 사항을 함께 저장']);
   L.push(['log','편집 기록','이 저장에서 고친 내용']);
   return L; }
 function edrMenuHtml(){ const ack=!!(G.cfg&&G.cfg.edrAck);
@@ -86,12 +87,26 @@ function ppDraftStyles(P,p){
 function ppStyHtml(P,p){ const fixed=p.isP?[]:playStyleFixed(p);
   return `<div class="pp-g">특성을 고른 뒤 적용을 누르세요. 다시 누르면 선택을 취소합니다. 고정 특성은 바꿀 수 없습니다.</div>${styPickHtml({on:ppDraftStyles(P,p),fixed,isP:p.isP,act:'ppSty'})}`; }
 /* 구종 tab: draft {velo,fbU,list:[{k,g,u}]} in display grades; applied with edrArsenal on 확인 */
-function ppArsDraft(P,p){ if(!P.ars){ const a=edrArsenalOf(p); P.ars={velo:a.velo,fbU:a.fbU,list:a.list.map(x=>({k:x.k,g:dv(Math.round((p.r.stf+x.q)*10)/10),u:x.u}))}; } return P.ars; }
+/* UI grades are rounded on both display scales. A usage-only change must
+   keep the pitch's unrounded offset. Validate against the pending stuff too. */
+function ppArsCell(p,k,q,u){
+  const shown=dv(edrR1(p.r.stf+q));
+  return {k,g:shown,shown,q,u};
+}
+function ppArsDraft(P,p){
+  if(!P.ars){
+    const a=edrArsenalOf(p);
+    P.ars={velo:a.velo,fbU:a.fbU,list:a.list.map(x=>ppArsCell(p,x.k,p.ars?.find(z=>z.k===x.k)?.q??x.q,x.u))};
+  }
+  return P.ars;
+}
 function ppArsReal(P,p){
   const A=P.ars, stf=ppDraftStf(P,p);
-  return {velo:edrNum(A.velo),fbU:edrNum(A.fbU),list:A.list.map(x=>({
-    k:x.k,q:x.g===''?NaN:Math.round((edtUnDv(x.g)-stf)*10)/10,u:edrNum(x.u)
-  }))};
+  return {velo:edrNum(A.velo),fbU:edrNum(A.fbU),list:A.list.map(x=>{
+    const g=edrNum(x.g);
+    const q=!Number.isFinite(g)?NaN:g===x.shown?x.q:edrR1(edtUnDv(g)-stf);
+    return {k:x.k,q,u:edrNum(x.u)};
+  })};
 }
 function ppArsHtml(P,p){ if(!p.isP)return '<div class="pp-g">타자는 구종이 없습니다.</div>'; const A=ppArsDraft(P,p), err=P.arsChg?edrArsenalErr(p,ppArsReal(P,p)):'', tot=(+A.fbU||0)+A.list.reduce((a,x)=>a+(+x.u||0),0);
   const H={velo:'직구 평균 구속. 빠를수록 직구가 좋아지고 다른 구종 구속도 같이 오릅니다.',g:'구종 완성도. 높을수록 헛스윙이 늘고 많이 던집니다.',u:'던지는 비율. 확인하면 합이 100이 되도록 맞춥니다. 볼카운트에 따라 조금씩 달라집니다.'};
@@ -193,7 +208,7 @@ Object.assign(A,{
   ppClose(){ if(UI.edrPP?.review)A.ppReviewCancel(); else if(edrMayLeave())ppClose(); },
   ppTab(v){ const P=UI.edrPP; if(!P||!PP_TABS.some(([k])=>k===v))return; P.tab=v; P.hint=''; ppDraw(); const t=document.querySelector('#edr-pp .pp-tabs .on'); if(t)try{ t.scrollIntoView({block:'nearest',inline:'center'}); }catch(e){} },
   ppArsAdd(){ const P=UI.edrPP; if(!P)return; const p=G.players[P.id], A=ppArsDraft(P,p), sel=document.querySelector('#edr-pp [data-ars="add"]'); const k=sel&&sel.value; if(!k||A.list.some(x=>x.k===k)||A.list.length>=EDR_ARS_MAX)return;
-    A.list.push({k,g:dv(Math.round(p.r.stf)),u:Math.round(100/(A.list.length+2))}); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
+    A.list.push(ppArsCell(p,k,0,Math.round(100/(A.list.length+2)))); P.arsChg=true; P.hint='새 구종은 구위만큼의 완성도로 들어갑니다. 비율을 정해 주세요.'; ppDraw(); },
   ppArsDel(i){ const P=UI.edrPP; if(!P||!P.ars)return; P.ars.list.splice(+i,1); P.arsChg=true; ppDraw(); },
   ppArsUp(i){ const P=UI.edrPP; if(!P||!P.ars||!(+i>0))return; const L=P.ars.list, x=L.splice(+i,1)[0]; L.splice(+i-1,0,x); P.arsChg=true; ppDraw(); },
   ppPx(v){ const P=UI.edrPP; if(!P)return; const [k,n]=String(v).split('|'), p=G.players[P.id]; if(!p||!k.startsWith('px.'))return; edtSet(P.pend,p.id,k,String(+n)); delete P.cell[p.id+'|'+k]; P.hint=edtHint(k); ppDraw(); },

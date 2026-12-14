@@ -115,6 +115,21 @@ function prepareTitle(scripts, fontURL) {
   const percent = document.getElementById('boot-percent');
   const continueButton = shell.querySelector('[data-a="tsCont"]');
   const newButton = shell.querySelector('[data-v="mode"]');
+  // Mirror the game's one optional entry. Don't load the game or request a
+  // public listing until the recipient actually opens the shared roster.
+  const showRosterInvite = () => {
+    if (!shell.isConnected) return;
+    const current = shell.querySelector('[data-a="hubOpenLink"]');
+    if (!/^#roster=FO-r[0-9a-f]{12}$/i.test(location.hash)) { current?.remove(); return; }
+    if (current) return;
+    const button = document.createElement('button');
+    button.className = 'fb-button';
+    button.dataset.a = 'hubOpenLink';
+    button.appendChild(document.createElement('b')).textContent = '공유 로스터 보기';
+    continueButton.before(button);
+  };
+  showRosterInvite();
+  window.addEventListener('hashchange', showRosterInvite);
   try {
     const raw = localStorage.getItem('danjang-meta');
     let meta;
@@ -225,6 +240,7 @@ function prepareTitle(scripts, fontURL) {
           percent.textContent = Math.floor(progress.value * 100 / progress.max) + '%';
         }
         await ready();
+        window.removeEventListener('hashchange', showRosterInvite);
         shell.remove();
         document.getElementById('app').hidden = false;
         box.remove();
