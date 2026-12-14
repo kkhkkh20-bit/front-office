@@ -1,8 +1,12 @@
 # Status
 
-Updated 2026-12-13.
+Updated 2026-12-14.
 
 - UI `cc5342aa7` on `53eb530b2`. Renewals, mobile, skins, profiles, front office and facilities. See [UI standard](UI-FRAME.md), [QA](UI-QA-1213.md) and [cafe draft](UI-NOTICE-1213.md).
+
+## work
+
+- [Long careers](perf-1214.md) `d401224a3`. Roster, lineup, rollback, calendar and autosave. Local only.
 
 ## hs-improve-1213-ready
 
@@ -18,7 +22,7 @@ Updated 2026-12-13.
 
 ## codex-qc-1213
 
-- [Live QC, main merges and replays](qc-1213.md). Save, restore, trade, editor, fans, school mail and rule coverage.
+- [Live QC, main merges and replays](qc-1213.md). Save, trade, editor, fans, mail.
 
 ## cash-flat-1213-ready
 
@@ -27,6 +31,7 @@ Updated 2026-12-13.
 ## stat-real-1213-ready
 
 - [Nine seasons and wRC+ baselines](stat-real-1213.md).
+
 ## save-safety-1213-ready
 
 - Continue-first load screen, confirmed overwrite and restore, immediate save warnings, and restore cleanup. Checks in HANDOFF.md.
@@ -53,7 +58,7 @@ Updated 2026-12-13.
 
 ## long-save-crash-1212-ready
 
-- Cafe 12-12 iPhone inbox crash (75-season save): streamed autosave, render memos, 20-season pitch ledgers. Spike 701-796 -> 248-268 MB, click 204-261 ms at 4x. `long-save-crash-1212.md`.
+- [iPhone inbox crash](long-save-crash-1212.md). Streamed autosave, render memos and 20-season pitch ledgers.
 
 ## kit-crest-1212-ready
 
