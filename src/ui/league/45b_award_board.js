@@ -32,12 +32,13 @@ function awbRace(y){ if(period()!=='season'||!G.sea||G.sea.y!==y)return ''; let 
 function awbPredText(A,k){ const P=A.pred&&A.pred[k]; if(!P)return ''; const nmOf=id=>{ const c=[...(A.cand.mvp||[]),...(A.cand.roy||[]),...Object.values(A.cand.gg||{}).flat()].find(c=>c.id===id); return c?`${esc(c.name)}(${esc(tshort(c.t,AWB_Y))})`:'-'; };
   return k==='mvp'?`<p class="small">시상식 전 예상 · MVP ${nmOf(P.mvp)} · 신인왕 ${nmOf(P.roy)}</p>`:`<p class="small">골든글러브 예상 · ${GG_PK.filter(x=>P.g[x]!=null).map(x=>`${ggPosName(x)} ${(Array.isArray(P.g[x])?P.g[x]:[P.g[x]]).map(nmOf).join(', ')}`).join(' · ')}</p>`; }
 function awbHit(A,k){ const h=A.pred&&A.pred[k]&&awPredHit(A,k); return h&&h.n?` <span class="pill ${h.hit===h.n?'good':''}">예상 ${h.hit}/${h.n} 적중</span>`:''; }
+/* stage 3: per-league awards: one block per league, the second built from A.L1 (no predictions, no ceremony replay) */
 function awBoard(A,y){ AWB_Y=y??null; if(!A)return awbRace(y);
-  const mv=awShown(A,'mvp'), gg=awShown(A,'gg');
-  return `<div class="awb">
-    <div class="awb-sec"><h3 class="awb-t">${y} MVP · 신인왕${mv?awbHit(A,'mvp'):''}${mv&&A.cand?` <button class="btn small" data-a="cerOpen" data-v="${y}:mvp">시상식 다시 보기</button>`:''}</h3>${mv?`<div class="awb-hs">${awbHero(A,'mvp','MVP',A.mvp)}${awbHero(A,'roy','신인왕',A.roy)}</div>`:`<p class="small muted">${A.days?awDateText(A.days.mvp,y):dmd(KD(11,24))} ${ASSOC.s} 시상식에서 발표합니다.</p>${awbPredText(A,'mvp')}`}</div>
-    <div class="awb-sec"><h3 class="awb-t">${y} 골든글러브${gg?awbHit(A,'gg'):''}${gg&&A.cand?` <button class="btn small" data-a="cerOpen" data-v="${y}:gg">시상식 다시 보기</button>`:''}</h3>${gg?awbGG(A):`<p class="small muted">${A.days?awDateText(A.days.gg,y):dmd(KD(12,9))} 골든글러브 시상식에서 발표합니다.</p>${awbPredText(A,'gg')}`}</div>
-    ${awbPS(y)}</div>`; }
+  if(A.L1){ const B=[{...A,L1:null},{...A,mvp:A.L1.mvp,roy:A.L1.roy,gg:A.L1.gg||{},cand:A.L1.cand||{},pred:null,L1:null,_l1:1}]; return `<div class="awb">${B.map((x,i)=>awbSecs(x,y,(A.lgN||[])[i]+' ')).join('')}${awbPS(y)}</div>`; }
+  return `<div class="awb">${awbSecs(A,y,'')}${awbPS(y)}</div>`; }
+function awbSecs(A,y,tag){ const mv=awShown(A,'mvp'), gg=awShown(A,'gg'), rp=A.cand&&!A._l1;
+  return `<div class="awb-sec"><h3 class="awb-t">${y} ${tag}MVP · 신인왕${mv?awbHit(A,'mvp'):''}${mv&&rp?` <button class="btn small" data-a="cerOpen" data-v="${y}:mvp">시상식 다시 보기</button>`:''}</h3>${mv?`<div class="awb-hs">${awbHero(A,'mvp','MVP',A.mvp)}${awbHero(A,'roy','신인왕',A.roy)}</div>`:`<p class="small muted">${A.days?awDateText(A.days.mvp,y):dmd(KD(11,24))} ${ASSOC.s} 시상식에서 발표합니다.</p>${awbPredText(A,'mvp')}`}</div>
+    <div class="awb-sec"><h3 class="awb-t">${y} ${tag}골든글러브${gg?awbHit(A,'gg'):''}${gg&&rp?` <button class="btn small" data-a="cerOpen" data-v="${y}:gg">시상식 다시 보기</button>`:''}</h3>${gg?awbGG(A):`<p class="small muted">${A.days?awDateText(A.days.gg,y):dmd(KD(12,9))} 골든글러브 시상식에서 발표합니다.</p>${awbPredText(A,'gg')}`}</div>`; }
 /* 포스트시즌 경기 기록의 경기 MVP(이 업데이트 전 경기는 박스스코어로 같은 식) */
 function gameMvpOf(g){ if(!g||!/차전/.test(g.kind||'')||/결정전/.test(g.kind||'')&&!/와일드카드/.test(g.kind||''))return null; if(g.mvp)return g.mvp; try{ return g.box?psGameMvpBox(g.box,g.hs>g.as?'h':g.as>g.hs?'a':null):null; }catch(e){ return null; } }
 Object.assign(A,{
