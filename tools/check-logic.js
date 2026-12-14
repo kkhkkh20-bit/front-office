@@ -1793,7 +1793,28 @@ T('[검수 11-18 #896 주간있음] 기존 주간표 뒤 선발 수업을 지정
 T('[검수 11-18 #897] 포수 전환 훈련생의 쉬는 날짜는 주간표와 달라도 실제 당일 전문 포수로 편성한다 [퓨처스편성검수]',()=>{const {h}=fr893Fresh(),B=flPool(h,G.day).B,p=B.find(p=>p.pos==='SS')||B.find(p=>p.pos!=='C'),c=B.find(p=>p.pos==='C');ok(p&&c,'준비: 전문포수/전환생 부족');p.pconv={pos:'C',d:G.day};p.pexp={...(p.pexp||{}),C:10};while((G.day+p.id)%3!==0)G.day++;futuresWeek();ok(G.futLn[h].ln.C===p.id,'준비: 전환생 주간 포수 아님');G.day++;const today=futLineupE(h,flPool(h,G.day).B);ok(today.C&&today.C.id!==p.id,'준비: 실제 오늘은 전환생 휴식일 아님');const S=flSide(h,G.day);ok(S&&S.posOf[p.id]!=='C'&&S.order.some(q=>q.pos==='C'&&S.posOf[q.id]==='C'),'어제 주간 포수 표 때문에 쉬는 날에도 전환생이 마스크를 씀');});
 T('[검수 11-18 #896 정상주간] 주간 재계산을 마친 선발 수업 투수는 현재도 실제 첫 선발로 나간다 [퓨처스편성검수]',()=>{const {h,d,p}=fr893Course();proleSet(p.id,'sp2');futuresWeek();G.fl.rot[h]=0;const S=flSide(h,d);ok(G.futLn[h].rot[0]===p.id&&S?.sp.id===p.id,'정상 주간 계산의 선발 수업 우선권 변경');});
 T('[검수 11-18 #894 정상경계] 쉴 투수 한 명을 빼도 건강한 후보가 충분하면 정상 편성한다 [퓨처스편성검수]',()=>{const {h,d}=fr893Fresh(),P=flPool(h,d).P;ok(P.length>=10,'준비: 건강한 투수 경계 부족');const bad=P[P.length-1];bad.fat=95;const S=flSide(h,d);ok(S&&S.sp&&S.pen.length>=4&&!S.sp.flTemp&&!S.pen.some(p=>p.id===bad.id)&&S.sp.id!==bad.id,'정상 건강 명단에서도 피로95 투수 또는 잘못된 취소');});
-T('[검수 11-18 퓨처스 정상 RNG] 건강한 실제 한 경기의 점수 박스 선발 순번과 주 난수는 기준과 같다 [퓨처스편성검수]',()=>{const {h,a,d}=fr893Fresh(),pair=flPairsR;try{flPairsR=()=>[[h,a]];__seed(893009);const n=flPlayDay(d);ok(n===1&&G.fl.games.length===1,'준비: 정상 실제 한 경기 안열림');const b=G.fl.games[0],hash=fr893Hash({score:[b.hs,b.as,b.inn,b.w,b.l,b.sv],box:b.box,rot:G.fl.rot}),rng=__rngState();/* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 4074860186/797577867 → 352905196/334836888 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 352905196/334836888 → 1329720789/191801894 */ /* 11-22 수비 보정(퓨처스 경기도 같은 경기 엔진): 1329720789/191801894 → 300096429/263319391 */ /* 11-24 타구 물리(구단주 승인, 퓨처스도 같은 엔진): 인플레이 결과가 달라져 박스와, 본 난수로 진행한 경기의 타석 수만큼 끝 상태가 달라짐(타구 지점 R() 호출 수는 그대로): 300096429/263319391 → 2132178949/-281846182 */ /* 11-26 느린 땅볼(카페 댄싱고구마, 타구 물리 bpResolveBall): 홈 앞·내야에서 멈추는 땅볼을 포수·투수·코너 내야수가 처리하고 투수 땅볼 반응이 느려져 인플레이 결과가 달라짐. 타구 지점 본 R() 호출 수는 그대로([타구 물리 11-26 느린 땅볼] 점검), 본 난수로 진행한 경기의 흐름만큼 끝 상태가 달라짐: 2132178949/-281846182 → 2916996761/150589597 */ /* 12-01 경기 엔진: 투구 수·타구 결과와 경기 흐름 변경. */ ok(/* 805011810/-353363679 → 83470276/1861849316: current futures rosters and game engine on 75ad16263 */ hash===83470276&&rng===1861849316,'정상 점수/박스/순번/주난수 기준 변화 '+hash+' / '+rng);ok(b.box?.h?.bat?.length>=9&&b.box?.a?.bat?.length>=9,'정상 경기 박스 부족');}finally{flPairsR=pair;}});
+T('[검수 11-18 퓨처스 정상 RNG] 건강한 실제 한 경기의 점수 박스 선발 순번과 주 난수는 기준과 같다 [퓨처스편성검수]',()=>{
+  const check=(box,expectedState,calls,home,away)=>{
+    const {h,a,d}=fr893Fresh(),pair=flPairsR;
+    try{
+      flPairsR=()=>[[h,a]];__seed(893009);
+      const n=flPlayDay(d);
+      ok(n===1&&G.fl.games.length===1,'준비: 정상 실제 한 경기 안열림');
+      const b=G.fl.games[0],hash=fr893Hash({score:[b.hs,b.as,b.inn,b.w,b.l,b.sv],box:b.box,rot:G.fl.rot}),rng=__rngState();
+      ok(hash===box&&rng===expectedState&&__rngCalls()===calls&&b.hs===home&&b.as===away,
+        '정상 점수/박스/순번/주난수 기준 변화 '+[b.hs,b.as,hash,rng,__rngCalls()].join(' / '));
+      ok(b.box?.h?.bat?.length>=9&&b.box?.a?.bat?.length>=9,'정상 경기 박스 부족');
+    }finally{flPairsR=pair;}
+  };
+  /* 11-19 성장 상한(+5)·성적 보상으로 세계가 달라져 기준값 갱신 */ /* 4074860186/797577867 → 352905196/334836888 *//* 11-20 정년 완화·상단 분포 조정으로 세계가 달라져 기준값 갱신 */ /* 352905196/334836888 → 1329720789/191801894 */ /* 11-22 수비 보정(퓨처스 경기도 같은 경기 엔진): 1329720789/191801894 → 300096429/263319391 */ /* 11-24 타구 물리(구단주 승인, 퓨처스도 같은 엔진): 인플레이 결과가 달라져 박스와, 본 난수로 진행한 경기의 타석 수만큼 끝 상태가 달라짐(타구 지점 R() 호출 수는 그대로): 300096429/263319391 → 2132178949/-281846182 */ /* 11-26 느린 땅볼(카페 댄싱고구마, 타구 물리 bpResolveBall): 홈 앞·내야에서 멈추는 땅볼을 포수·투수·코너 내야수가 처리하고 투수 땅볼 반응이 느려져 인플레이 결과가 달라짐. 타구 지점 본 R() 호출 수는 그대로([타구 물리 11-26 느린 땅볼] 점검), 본 난수로 진행한 경기의 흐름만큼 끝 상태가 달라짐: 2132178949/-281846182 → 2916996761/150589597 */ /* 12-01 경기 엔진: 투구 수·타구 결과와 경기 흐름 변경. */
+  // 75ad16263: 805011810/-353363679 → 83470276/1861849316.
+  // On main 20ffee7d5 the same rosters with detailed ratings change 9–3 to 4–2.
+  // Keep the original 83470276/1861849316 with ratings off and verify 1706611156/1245166246 with them on.
+  ok(RT2_ON(),'세부 능력 기본 모드');
+  check(1706611156,1245166246,737,4,2);
+  const off=RT2_OFF;
+  try{RT2_OFF=off+1;check(83470276,1861849316,871,9,3);}finally{RT2_OFF=off;}
+});
 T('[검수 #896 기존순번] 기존 주간 선발 안의 투수도 새 수업 요청이면 밀려 있던 순번을 바로 앞당긴다 [퓨처스편성검수]',()=>{const {h,d}=fr893Fresh(),P=flPool(h,d).P;G.mgr[h].interim=true;futuresWeek();const p=G.players[G.futLn[h].rot[3]];ok(p,'준비: 기존 선발 없음');p.age=24;const r=proleSet(p.id,'sp2');ok(rpPlanOf(h,p)==='sp2','준비: 기존선발 수업미수락 '+r);G.fl.rot[h]=1;const S=flSide(h,d);ok(S?.sp.id===p.id,'기존 선발표에 있다는 이유로 새 수업 순서를 무시');});
 T('[검수 #896 캐시없이순번] 주간표 없이 남은 선발 순번이 있어도 새 수업투수가 다음 실제 선발을 맡는다 [퓨처스편성검수]',()=>{const {h,d,p}=fr893Course();delete G.futLn[h];proleSet(p.id,'sp2');G.fl.rot[h]=3;const S=flSide(h,d);ok(S?.sp.id===p.id,'주간표 없는 이전 선발 순번이 새 수업 우선권을 무시');});
 
