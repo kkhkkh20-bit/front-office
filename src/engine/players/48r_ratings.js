@@ -19,7 +19,7 @@ const rxD=(p,k)=>{ const x=p&&p.rx&&p.rx[k]; return typeof x==='number'&&Number.
 const rtH=(k,p,s)=>RT2_ON()&&p&&p.id!=null?hn('rt2'+k,p.id)*s:0;
 /* pitch families: owner 12-13 (fastball / breaking: slider, curve, cutter, sweeper / off-speed: changeup, splitter, fork) */
 const PFAM_K=['fb','brk','off'], PFAM_L={fb:'직구',brk:'변화구',off:'오프스피드'}, PFAM_U={fb:.55,brk:.3,off:.15}; /* U: league pitch usage share, used to center the shape */
-const pitchFam=n=>/직구|투심|싱커/.test(n)?'fb':/체인지업|포크|스플리터/.test(n)?'off':'brk';
+const pitchFam=n=>/직구|투심|싱커/.test(n)?'fb':/체인지업|포크|스플리터|너클볼/.test(n)?'off':'brk';
 /* --- batting --- */
 const babOff=p=>rtH('bab',p,5); /* BABIP contact vs strikeout contact split of the core contact rating (mean 0, composite unchanged) */
 const conBabV=(p,con)=>(con??p.r.con)+babOff(p)+rxD(p,'bab');
@@ -123,7 +123,7 @@ const rt2Label=(k,p)=>{ const f=RT2_FIELDS.find(x=>x[0]===k); if(!f)return k; if
 /* editor columns (table group 세부, popup tab 세부 능력): fields of batters or pitchers; catcher-only fields stay locked for other batters */
 const rt2EdKeys=isP=>RT2_FIELDS.filter(f=>f[3]==='a'||(isP?f[3]==='p':f[3]!=='p')).map(f=>'rx.'+f[0]);
 const RT2_HINT={bab:'인플레이 타구가 안타가 되는 확률. 컨택은 BABIP와 삼진 회피 쪽의 평균입니다.',avk:'삼진 확률. 투 스트라이크 헛스윙도 줄어듭니다.',gap:'2루타 비율.',bunt:'희생번트·번트 안타 성공률.',pull:'당겨 친 타구 비율(시프트가 이 값을 봅니다). 좋고 나쁨 없음.',
-  pffb:'직구 계열 상대: 그 투수 배합에 따라 삼진·장타 확률, 투구 엔진의 헛스윙·타구 질.',pfbrk:'변화구 상대: 슬라이더·커브·커터·스위퍼.',pfoff:'오프스피드 상대: 체인지업·포크.',vl:'왼손 상대 능력(타자는 좌투수, 투수는 좌타자).',vr:'오른손 상대 능력.',
+  pffb:'직구 계열 상대: 그 투수 배합에 따라 삼진·장타 확률, 투구 엔진의 헛스윙·타구 질.',pfbrk:'변화구 상대: 슬라이더·커브·너클커브·커터·스위퍼.',pfoff:'오프스피드 상대: 체인지업·포크·스플리터·너클볼.',vl:'왼손 상대 능력(타자는 좌투수, 투수는 좌타자).',vr:'오른손 상대 능력.',
   sb:'도루 성공률.',br:'추가 진루 판단.',rng:'인플레이 타구를 아웃으로 만드는 범위.',rea:'라인드라이브·첫발 반응.',fld:'포구 실책.',arm:'송구 강도: 외야 주자 진루 억제, 포수 도루 저지.',acc:'내야 송구 실책.',dp:'병살 완성.',blk:'포일 감소, 투수 리드 15%.',cs:'도루 시도·성공 억제(포수).',
   mv:'피홈런·인플레이 안타 감소.',gb:'땅볼/뜬공 성향(병살·피홈런).',hold:'견제: 도루 억제와 투수 앞 타구 처리.',qk:'퀵모션: 도루 시도·성공 억제.',cmp:'득점권·접전 후반 능력 보정.',cns:'경기별 컨디션·슬럼프 폭.',big:'포스트시즌 능력 보정.',adp:'이적 뒤 첫 30일 적응(외국인은 한국 생활 적응).',rec:'하루 피로 회복량.'};
 /* scouting line: batter strengths/weaknesses by pitch family as the report's evaluator sees them (same error sd as the report, fixed per half season) */

@@ -20,7 +20,14 @@ function fan30Daily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; 
   let F=G.fan30; if(!F||F.y!==G.year)F=G.fan30={y:G.year,d:[],g:null,v:{},u:[]};
   const tot=fan30Games(); if(F.g!=null&&tot<=F.g)return; if(F.d.length&&F.d[F.d.length-1]===G.day)return;
   const n=F.d.length; F.d.push(G.day); F.g=tot;
-  for(const t of G.teams){ const A=F.v[t.id]||(F.v[t.id]=Array(n).fill(null)); while(A.length<n)A.push(null); A.push(fan30Now(t.id)); }
+  // All clubs are sampled at the same instant. Membership is fixed here.
+  pofHold(()=>{
+    for(const t of G.teams){
+      const A=F.v[t.id]||(F.v[t.id]=Array(n).fill(null));
+      while(A.length<n)A.push(null);
+      A.push(fan30Now(t.id));
+    }
+  });
   for(const k in F.v)while(F.v[k].length<F.d.length)F.v[k].push(null); /* a club no longer in the league */
   if(!G.unemp&&team(G.user)){ const p=fan30Parts(G.user), q=x=>Math.round(x*1000); F.u.push([G.user,q(p.pop),q(p.win),q(p.mood),q(p.star),Math.round((G.fanOps&&G.fanOps.sub)||0)]); } else F.u.push(null);
   if(F.d.length>FAN30_CAP){ const k=F.d.length-FAN30_CAP; F.d.splice(0,k); F.u.splice(0,k); for(const id in F.v)F.v[id].splice(0,k); } }

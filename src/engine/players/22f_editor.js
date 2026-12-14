@@ -221,7 +221,7 @@ function edrArsNorm(us){ const t=us.reduce((a,b)=>a+b,0); if(!(t>0))return null;
   raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ out[i]++; left--; } }); return out; }
 function edrArsenalErr(p,A){ if(!p||!p.isP)return '투수만 구종을 고칠 수 있습니다.'; const L=A&&Array.isArray(A.list)?A.list:null; if(!L)return '구종 목록이 없습니다.';
   if(L.length>EDR_ARS_MAX)return `변화구는 최대 ${EDR_ARS_MAX}개입니다(직구 별도).`; const seen=new Set();
-  for(const x of L){ if(!PITCHES.includes(x.k))return `없는 구종입니다: ${x.k}`; if(seen.has(x.k))return `${x.k}이(가) 두 번 들어 있습니다.`; seen.add(x.k);
+  for(const x of L){ if(!PITCHES_ALL.includes(x.k))return `없는 구종입니다: ${x.k}`; if(seen.has(x.k))return `${x.k}이(가) 두 번 들어 있습니다.`; seen.add(x.k);
     const q=+x.q, u=+x.u; if(!Number.isFinite(q)||Math.abs(q)>EDR_ARS_Q)return `${x.k} 완성도는 구위 기준 ±${EDR_ARS_Q} 안이어야 합니다.`; if(!Number.isFinite(u)||u<0||u>100)return `${x.k} 비율은 0~100입니다.`; }
   const fb=+A.fbU; if(!Number.isFinite(fb)||fb<0||fb>100)return '직구 비율은 0~100입니다.'; if(fb+L.reduce((a,x)=>a+(+x.u),0)<=0)return '비율 합이 0입니다. 한 구종 이상은 비율을 넣어 주세요.';
   if(A.velo!=null&&A.velo!==''){ const v=+A.velo; if(!Number.isFinite(v)||v<EDR_VELO[0]||v>EDR_VELO[1])return `평균 구속은 ${EDR_VELO[0]}~${EDR_VELO[1]}km/h입니다.`; } return ''; }

@@ -138,9 +138,34 @@ function matchRollback(home,homeIds,away,awayIds){
   return snap.restore;
 }
 
-// Also used by FA signings and the postseason retry path.
-function settlementUndo(){
+// A signing can also transfer a compensation player from any bidder. Capture
+// every possible destination before evaluating offers, including meeting quotes.
+// The selling club may receive the transfer and update the players left behind.
+function faSigningUndo(p,offers,meeting,force){
+  const clubs=new Set([p.faFrom]);
+  for(const list of [offers,meeting])if(list)for(const o of list)clubs.add(o.tid);
+  if(force)clubs.add(force.tid);
+  return settlementUndo({clubs,signing:p});
+}
+
+// FA signings and individual playoff games do not run a world day, season
+// change or settlement. Keep the roots of the independent leagues, amateur
+// schedules, farm scores and archived boxes without descending into them.
+// keepGame may trim an old play log or replace the list, so also keep each
+// existing record's fields. A regular-season tiebreak uses the full snapshot.
+function transactionBooks(game,snap){
+  for(const k of ['ovr','ovl','hs4','hs5','amU','amF','amL','campA','fl','gamesOff']){
+    snap.remember(game[k]);
+  }
+  if(Array.isArray(game.games)){
+    snap.remember(game.games);
+    for(const record of game.games)snap.remember(record);
+  }
+}
+
+function settlementUndo(scope){
   const game=G, snap=stateRollback();
+  if(scope)transactionBooks(game,snap);
   // Settlement leaves older archive records untouched. Keep their containers
   // (insertions and removals must roll back), and capture recent rows in full.
   if(game&&Number.isInteger(game.year)){
@@ -168,7 +193,16 @@ function settlementUndo(){
   const players=game&&game.players;
   if(players&&typeof players==='object'&&!Array.isArray(players)&&!(players instanceof Map)&&!(players instanceof Set)){
     const s=snap.remember(players);
-    if(s)for(const p of s.vs)snap.player(p,true);
+    if(s)for(const p of s.vs){
+      // Every player retains all direct fields. Include nested data for the
+      // signing, both sides of any compensation, or all rostered players for
+      // playoff games (the next series may open and set two other entries).
+      const full=!scope||!p||(scope.clubs
+        ? p===scope.signing||scope.clubs.has(p.team)
+        : p.team!=null);
+      if(full)snap.player(p,true);
+      else snap.remember(p);
+    }
   }
   snap.take(game);
   return ()=>{ G=game; snap.restore(); };

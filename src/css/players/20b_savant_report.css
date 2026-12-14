@@ -1,0 +1,145 @@
+/* Stays in the normal player sheet and uses its only vertical scrollport. */
+#sheet .an-head:has(.sv-entry){flex-wrap:wrap;gap:var(--space-2)}
+#sheet .sv-entry{align-items:center;gap:var(--space-2)}
+#sheet .sv-entry .sec{margin:0}
+#sheet .sv-report{min-width:0;max-width:100%;font-size:var(--fs-body);color:var(--ink);font-variant-numeric:tabular-nums}
+#sheet .sv-tools,#sheet .sv-picks,#sheet .sv-identity,#sheet .sv-person,#sheet .sv-summary,
+#sheet .sv-guide,#sheet .sv-guide>div,#sheet .sv-heading,#sheet .sv-note{
+  display:flex;align-items:center;gap:var(--space-2);min-width:0
+}
+#sheet .sv-tools{min-height:var(--h-toolbar);flex-wrap:wrap;margin-bottom:var(--space-2)}
+#sheet .sv-tools .sec{font-size:var(--fs-title);line-height:1.3;margin:0}
+#sheet .sv-tools>.btn{margin-left:auto}
+#sheet .sv-picks{gap:var(--space-1);flex-wrap:wrap}
+#sheet .sv-picks select{min-width:0;max-width:20em;text-overflow:ellipsis}
+#sheet .sv-picks .sv-base{max-width:12em}
+#sheet .sv-picker{margin:0 0 var(--space-2);padding:var(--space-3);scroll-margin-top:calc(var(--h-toolbar) + var(--space-4))}
+#sheet .sv-find{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2)}
+#sheet .sv-find b{font-size:var(--fs-title);margin-right:auto;overflow-wrap:anywhere}
+#sheet .sv-find .ui-ctl{min-width:0;width:12em}
+#sheet .sv-results{margin-top:var(--space-2);color:var(--muted)}
+#sheet .sv-results>.row{min-height:var(--h-ctl);flex-wrap:wrap}
+#sheet .sv-candidates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin-top:var(--space-2)}
+#sheet .sv-candidates .sv-candidate{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);
+  min-width:0;min-height:var(--h-touch);height:auto;white-space:normal;text-align:left;
+  padding:var(--space-2);font-size:var(--fs-ctl);line-height:1.45;font-weight:400;color:var(--muted)
+}
+#sheet .sv-candidate span{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+#sheet .sv-candidate b,#sheet .sv-candidate strong{color:var(--ink);font-size:var(--fs-body)}
+#sheet .sv-candidate b{display:block}
+#sheet .sv-candidate strong{white-space:nowrap}
+#sheet .sv-candidate[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+#sheet .sv-message{margin:0 0 var(--space-2);padding:var(--space-3);color:var(--muted);background:var(--panel2);border-radius:var(--r)}
+#sheet .sv-card.card{padding:0;margin:0;min-width:0;overflow:clip}
+#sheet .sv-identity{justify-content:space-between;padding:var(--space-2) var(--space-4);background:var(--panel2)}
+#sheet .sv-person{line-height:1.5;overflow-wrap:anywhere;word-break:keep-all;color:var(--muted)}
+#sheet .sv-person>div{min-width:0}
+#sheet .sv-person>div>strong{display:block;color:var(--ink);font-size:var(--fs-lead);line-height:1.4}
+#sheet .sv-person strong span{font-size:var(--fs-body);color:var(--muted)}
+#sheet .sv-person+.sv-person{flex-direction:row-reverse;text-align:right}
+#sheet .sv-duo .sv-person{flex:1}
+#sheet .sv-summary{gap:var(--space-4);text-align:right;color:var(--muted);font-size:var(--fs-ctl)}
+#sheet .sv-summary b{display:block;font-size:var(--fs-lead);color:var(--ink)}
+#sheet .sv-guide,#sheet .sv-note{
+  padding:var(--space-2) var(--space-4);background:var(--sf0);line-height:1.5;
+  color:var(--muted);flex-wrap:wrap;border-top:1px solid var(--line);font-size:var(--fs-ctl)
+}
+#sheet .sv-guide{justify-content:space-between;border-bottom:1px solid var(--line);padding-block:var(--space-1)}
+#sheet .sv-guide b,#sheet .sv-note b{color:var(--ink);font-size:var(--fs-body)}
+#sheet .sv-guide>div{flex-wrap:wrap;gap:var(--space-1)}
+#sheet .sv-legend i{height:var(--space-1);width:6em;background:linear-gradient(to right,#498ada,#a7adb8,#e94d5a);border-radius:var(--r-sm)}
+#sheet .sv-legend span:first-child{color:#83b7ff}
+#sheet .sv-legend span:last-child{color:#ff8f92}
+#sheet .sv-note{gap:var(--space-1) var(--space-4);font-size:var(--fs-body)}
+#sheet .sv-note strong{color:var(--warn)}
+#sheet .sv-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-block:var(--space-2)}
+#sheet .sv-columns>div{min-width:0;padding-inline:var(--space-4)}
+#sheet .sv-columns>div+div{border-left:1px solid var(--line)}
+#sheet .sv-columns .sv-note{margin-top:var(--space-2);padding-inline:var(--space-2)}
+#sheet .sv-empty{color:var(--muted);line-height:1.5;margin:var(--space-2) 0}
+#sheet .sv-group+.sv-group{border-top:1px solid var(--line);padding-top:var(--space-1);margin-top:var(--space-1)}
+#sheet .sv-heading{justify-content:space-between;min-height:var(--h-ctl);gap:var(--space-1);margin-bottom:var(--space-1)}
+#sheet .sv-heading h3{margin:0;font-size:var(--fs-title);color:var(--ink);font-weight:700;line-height:1.45;flex-shrink:0}
+#sheet .sv-heading>span{font-size:var(--fs-ctl);color:var(--muted);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;text-align:right}
+#sheet .sv-duo .sv-heading>span{flex:1;min-width:0}
+#sheet .sv-duo .sv-heading>span:first-child{text-align:left}
+#sheet .sv-stat{
+  display:grid;grid-template-columns:8em minmax(0,1fr) 5.75em;align-items:center;gap:var(--space-1);
+  width:100%;padding:0;min-height:var(--h-person-row);color:var(--ink);background:transparent;border:0;
+  font:inherit;line-height:1.35;white-space:normal;text-align:left;cursor:pointer;
+  --sv-disc:calc(var(--fs-ctl)*2.2);--sv-radius:calc(var(--sv-disc)/2)
+}
+#sheet .sv-stat:hover,#sheet .sv-stat:focus-visible{background:var(--fr-hover)}
+#sheet .sv-stat:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#sheet .sv-value{font-weight:700;text-align:right;white-space:nowrap}
+#sheet .sv-value small,#sheet .sv-pitches small{margin-left:var(--hairline);color:var(--muted);font-size:var(--fs-ctl);font-weight:400}
+#sheet .sv-track{
+  position:relative;display:block;margin-inline:var(--sv-radius);
+  background:color-mix(in srgb,var(--muted) 21%,var(--panel));height:var(--space-2);border-radius:var(--r-sm)
+}
+#sheet .sv-track::after{content:"";position:absolute;inset:calc(-1 * var(--space-1)) auto calc(-1 * var(--space-1)) 50%;border-inline-start:1px solid var(--muted)}
+#sheet .sv-track i{display:block;width:var(--sv-pc);height:100%;background:var(--sv-tone);border-radius:inherit}
+#sheet .sv-track b{
+  position:absolute;z-index:1;top:50%;left:var(--sv-pc);transform:translate(-50%,-50%);
+  display:grid;place-items:center;line-height:1;white-space:nowrap;font-size:var(--fs-ctl);
+  width:var(--sv-disc);height:var(--sv-disc);color:#fff;background:var(--sv-tone);
+  border-radius:50%;box-shadow:0 0 0 var(--hairline) var(--panel);letter-spacing:-.04em
+}
+#sheet .sv-absent{color:var(--muted);font-size:var(--fs-ctl);text-align:center;line-height:1.35}
+#sheet .sv-duo .sv-stat{grid-template-columns:minmax(0,1fr) 7.5em minmax(0,1fr)}
+#sheet .sv-duo .sv-label{text-align:center;word-break:keep-all}
+#sheet .sv-side{display:flex;align-items:center;align-self:stretch;min-width:0}
+#sheet .sv-side:last-child{flex-direction:row-reverse}
+#sheet .sv-side .sv-track,#sheet .sv-side .sv-absent{flex:1;min-width:0}
+#sheet .sv-side .sv-value{width:5.6em;text-align:center}
+#sheet .sv-side:first-child .sv-track{transform:scaleX(-1)}
+#sheet .sv-side:first-child .sv-track b{transform:translate(-50%,-50%) scaleX(-1)}
+#sheet .sv-group>.tw{margin:0;max-width:100%}
+#sheet .sv-pitches{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
+#sheet .sv-pitches :is(td,th){font-size:inherit;padding:calc(2 * var(--hairline)) var(--space-1);white-space:nowrap;text-align:right;border-top:1px solid var(--line);line-height:1.4}
+#sheet .sv-pitches th:first-child{text-align:left;padding-left:0}
+#sheet .sv-pitches :is(td,th):last-child{padding-right:0}
+#sheet .sv-pitches thead th{font-size:var(--fs-ctl);font-weight:500;color:var(--muted);border:0}
+#sheet .sv-dot{display:inline-grid;place-items:center;min-width:2em;line-height:1.55;border-radius:var(--r-sm);margin-left:var(--space-1);color:white;font-size:var(--fs-ctl);font-weight:700}
+@media(max-width:1240px){
+  #sheet .sv-candidates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sheet .sv-duo .sv-columns{grid-template-columns:minmax(0,1fr)}
+  #sheet .sv-duo .sv-columns>div+div{border-left:0;border-top:1px solid var(--line);padding-top:var(--space-2);margin-top:var(--space-2)}
+}
+@media(max-width:819px){
+  #sheet .sv-columns{grid-template-columns:minmax(0,1fr)}
+  #sheet .sv-columns>div+div{border-left:0;border-top:1px solid var(--line);padding-top:var(--space-2);margin-top:var(--space-2)}
+  #sheet .sv-tools{display:grid;grid-template-columns:1fr auto}
+  #sheet .sv-tools>.btn{grid-area:1/2}
+  #sheet .sv-tools .sv-modes,#sheet .sv-picks{grid-column:1/-1;display:flex}
+  #sheet .sv-tools .sv-modes button{flex:1}
+  #sheet .sv-picks select{flex:1 1 36%;max-width:none}
+  #sheet .sv-picker{padding:var(--space-2)}
+  #sheet .sv-find b{flex-basis:100%}
+  #sheet .sv-find .ui-ctl{flex:1 1 40%;width:0}
+  #sheet .sv-candidates{grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
+  #sheet .sv-candidates .sv-candidate{padding-block:var(--space-1)}
+  #sheet .sv-guide,#sheet .sv-identity,#sheet .sv-note,#sheet .sv-columns>div{padding-inline:var(--space-3)}
+  #sheet .sv-card .sv-summary{gap:var(--space-3);flex-wrap:wrap}
+  #sheet .sv-summary>div{display:flex;align-items:baseline;gap:var(--space-1)}
+  #sheet .sv-summary b,#sheet .sv-person>div>strong{font-size:var(--fs-title)}
+  #sheet .sv-duo .sv-person{display:block}
+  #sheet .sv-identity{flex-wrap:wrap;gap:var(--space-2)}
+  #sheet .sv-heading>span{font-size:var(--fs-ctl)}
+  #sheet .sv-stat{min-height:var(--h-compact-touch);grid-template-columns:7.25em minmax(0,1fr) 5.4em}
+  #sheet .sv-duo .sv-stat{min-height:calc(var(--h-touch) + var(--space-3));grid-template-columns:minmax(0,1fr) 7em minmax(0,1fr)}
+  #sheet .sv-duo .sv-side{flex-direction:column;gap:var(--space-1);justify-content:center}
+  #sheet .sv-duo .sv-side .sv-track{flex:none;align-self:stretch;margin-block:calc(var(--sv-radius) - var(--space-1))}
+  #sheet .sv-duo .sv-side .sv-absent{flex:none}
+  #sheet .sv-duo .sv-side .sv-value{width:auto}
+  #sheet .sv-note{flex-direction:column;align-items:flex-start}
+  #sheet .sv-legend i{width:4em}
+  #sheet .sv-pitches :is(td,th){padding:var(--space-1) var(--hairline)}
+}
+@media(max-width:374px){
+  #sheet .sv-guide,#sheet .sv-identity,#sheet .sv-note,#sheet .sv-columns>div{padding-inline:var(--space-2)}
+  #sheet .sv-stat{font-size:var(--fs-body);grid-template-columns:6.5em minmax(0,1fr) 5.3em}
+  #sheet .sv-pitches{font-size:var(--fs-ctl)}
+  #sheet .sv-dot{margin-left:var(--hairline)}
+}

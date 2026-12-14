@@ -450,7 +450,7 @@ function renderSheet0(){
    ${p.fdPool?ctKvHtml(p):''}
    `}${!hasM&&!isFM&&!(p.team!=null&&p.team!==G.user)?actions:''}`:''}
    ${T==='dev'?devTab(p)+personalAdviceBox(p,'training'):''}
-   ${T==='analysis'?playerAnalysisTab(p):''}
+   ${T==='analysis'?savantReport.tab(p):''}
    ${T==='bip'?bipTab(p):''}
    ${T==='rec'&&p.prospect?amRecTab(p):''}${T==='rec'&&!p.prospect?`
    <div class="pf-rec-season" data-wsw="3" data-wsl="시즌·통산">${seasonStatsBlock(p,'<span class="eyebrow">시즌별 기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}</div>

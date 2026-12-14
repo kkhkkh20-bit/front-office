@@ -12,7 +12,7 @@ function pickPitch(pitches,b,s,first,random){ const two=s===2, behind=b>s, ahead
   let t=random()*w.reduce((a,x)=>a+x,0); for(let i=0;i<w.length;i++){ t-=w[i]; if(t<=0)return pitches[i]; } return pitches[pitches.length-1]; }
 export function buildPitchSequence({outcome,target=4,profile},random){
   const pitches=profile.pitches.filter(p=>p.active!==false);
-  const off={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22};
+  const off={'직구':0,'투심':-3,'커터':-5,'슬라이더':-12,'스위퍼':-14,'체인지업':-15,'포크':-13,'커브':-22,'싱커':-2,'스플리터':-10,'너클커브':-20,'너클볼':-28};
   const n=Math.max(outcome==='BB'?4:outcome==='K'?3:1,Math.round(target));
   const BB=outcome==='BB', K=outcome==='K';
   /* 남은 공(rem, 마지막 결정구 제외)으로 결과에 닿을 수 있는지: 볼넷은 3볼, 삼진은 2스트라이크까지 필요하고 나머지 공은 파울로 채운다 */
