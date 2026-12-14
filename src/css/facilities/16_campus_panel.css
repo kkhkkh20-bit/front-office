@@ -1,7 +1,7 @@
 /* ---------- 훈련장 지도: 정보 패널(모바일은 지도 아래, 넓은 화면은 옆)·선택 강조·범례 ---------- */
-.cpwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0}
+/* The frame owns the tracks for every viewport. An unlayered one-column
+   rule here used to put the inspector below the fold on landscape phones. */
 .cpwrap .campst{margin:0}
-@media (min-width:1100px){.cpwrap{grid-template-columns:minmax(0,1fr) 290px;align-items:start}}
 .cppanel{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:13px;display:grid;gap:6px;align-content:start}
 .cppanel p{margin:0}
 .cpph{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}

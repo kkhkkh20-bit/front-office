@@ -23,15 +23,21 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
    if(await page.locator('.tpn-ok').count())await page.locator('.tpn-ok').click();
   }
   const fit=async label=>{const b=await page.evaluate(()=>({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight}));assert.ok(b.sw<=b.w+1,label+' horizontal '+JSON.stringify(b));assert.ok(b.sh<=b.h+1,label+' page scroll '+JSON.stringify(b));console.log('PASS',label,b);};
-  const open=async id=>{await page.locator(`[data-a="rcolPick"][data-v="${id}"]:visible`).click();await page.locator('dialog.list-sheet[open]').waitFor();};
+  // Column controls live in the roster filter panel. Test the actual entry point.
+  const filters=async()=>{
+   const button=page.locator('.roster-caption .fbar-b');
+   if(await button.getAttribute('aria-expanded')!=='true')await button.click();
+   await page.locator('#fbp-roster:visible').waitFor();
+  };
+  const open=async id=>{if(['bat','pit'].includes(id))await filters();await page.locator(`[data-a="rcolPick"][data-v="${id}"]:visible`).click();await page.locator('dialog.list-sheet[open]').waitFor();};
   const toggle=async k=>page.locator(`dialog input[data-v="${k}"]`).tap();
   const close=async()=>{await page.keyboard.press('Escape');await page.locator('dialog.list-sheet').waitFor({state:'detached'});};
   await boot();
   await page.evaluate(()=>{localStorage.setItem('danjang-rcols',JSON.stringify({bat:['pos','cur','age','sal'],pit:['pos','era','ip']}));delete UI.rcols;delete UI._rcolMode;delete UI._rcolDevices;render();});
   assert.deepEqual(await page.evaluate(()=>rcolKeys(false)),['pos','cur','age','sal']);
-  await page.locator('[data-a="rcolCfg"]:visible').click();await fit('PC inline picker');fs.mkdirSync(OUT,{recursive:true});await page.screenshot({path:path.join(OUT,'mobile-cols-1366.png')});
+  await filters();await page.locator('[data-a="rcolCfg"]:visible').click();await fit('PC inline picker');fs.mkdirSync(OUT,{recursive:true});await page.screenshot({path:path.join(OUT,'mobile-cols-1366.png')});
   await page.locator('[data-a="rcolCfg"]:visible').last().click();
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>render());
+  await page.keyboard.press('Escape');await page.setViewportSize({width:390,height:844});await page.evaluate(()=>render());
   assert.notDeepEqual(await page.evaluate(()=>rcolKeys(false)),['pos','cur','age','sal']);
   await open('bat');await fit('phone open');
   await page.setViewportSize({width:390,height:800});assert.equal(await page.locator('dialog.list-sheet[open]').count(),1,'address-bar height resize keeps picker open');await page.setViewportSize({width:390,height:844});
@@ -39,10 +45,18 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   for(let i=0;i<5;i++)await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>!!document.activeElement.closest('dialog.list-sheet')),true,'modal focus containment');
   await page.evaluate(()=>{window._colSave=JSON.stringify(G);window._colRng=FO_RNG;window._colCalls=0;FO_RNG=()=>{_colCalls++;return _colRng();};});
   await toggle('age');await toggle('t_pow');
-  for(let i=0;i<3;i++)await page.locator('dialog button[data-cpick="move"][data-v="pos:-1"]').tap();
+  // 12-13 old position at index 3 -> position starts first on phones. Exercise
+  // all three moves in both directions, including the disabled first boundary.
+  const movePos=async step=>page.locator('dialog button[data-cpick="move"][data-v="pos:'+step+'"]').tap();
   assert.equal(await page.evaluate(()=>rcolKeys(false)[0]),'pos');
-  // The name and trait preview columns are fixed by the existing roster renderer.
-  assert.equal(await page.locator('.roster-list table thead th:not(.rtc-name):not(.rtc-traits)').first().getAttribute('data-v'),'pos');
+  for(let i=0;i<3;i++)await movePos(1);
+  assert.equal(await page.evaluate(()=>rcolKeys(false)[3]),'pos');
+  for(let i=0;i<3;i++)await movePos(-1);
+  assert.ok(await page.locator('dialog button[data-cpick="move"][data-v="pos:-1"]').isDisabled());
+  assert.equal(await page.evaluate(()=>rcolKeys(false)[0]),'pos');
+  // Old name-only prefix -> four fixed columns, then the user-defined order.
+  const headings=await page.locator('.roster-list table thead th').evaluateAll(cells=>cells.map(c=>[...c.classList].find(k=>k.startsWith('rtc-')).slice(4)));
+  assert.deepEqual(headings,['slot','name','no','st',...await page.evaluate(()=>rcolKeys(false)),'traits']);
   assert.equal(await page.locator('.roster-list .rtc-age').count(),0);
   assert.ok(await page.locator('.roster-list .rtc-t_pow').count()>1);
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('danjang-rcols')).bat),['pos','cur','age','sal']);
@@ -59,6 +73,7 @@ const OUT=process.env.SHOT||path.join(__dirname,'../artifacts/mobile-cols-1212')
   assert.deepEqual(await page.evaluate(()=>rcolKeys(false)),await page.evaluate(()=>RVIEW.pay[1].bat));
   await page.evaluate(()=>{UI.seg='pit';render();});await open('pit');await toggle('fip');await close();
   assert.ok(await page.evaluate(()=>rcolKeys(true).includes('fip')));assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('danjang-rcols')).pit),['pos','era','ip']);
+  await page.keyboard.press('Escape');
   await page.evaluate(()=>{UI.seg='bat';A.lteam('1');A.teamInspectTab('roster');});
   await page.locator('.public-domestic-roster table.rt').waitFor();await open('public:bat');
   for(const k of ['mor','cond','fat','arm','org'])assert.equal(await page.locator(`dialog input[data-v="${k}"]`).count(),0,'public disclosure '+k);

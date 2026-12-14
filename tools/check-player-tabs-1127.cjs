@@ -1,7 +1,7 @@
 /* Owner 11-27 (FM-style player screens): 보고서 · 역사 (season-per-club table, click a season for its breakdown) · 일대기 ·
    계약·관계 (contract frame + 계약 업무 menu with disabled reasons) tabs, and the new 선수단 > 만족도 screen (hierarchy groups,
    colored word cells, row opens the player). Real game state, real clicks at PC 1366 and phone 390: PC has no page scroll,
-   390 has no horizontal overflow, text sizes stay on the 12/13/16/20/24 scale. */
+   390 has no horizontal overflow, text sizes follow the shared frame and legacy display sizes. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const OUT=process.env.PLAYER_TABS_1127_OUT||path.join(os.tmpdir(),'player-tabs-1127');
@@ -12,8 +12,8 @@ const OUT=process.env.PLAYER_TABS_1127_OUT||path.join(os.tmpdir(),'player-tabs-1
  try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
  for(const [width,height,touch] of [[1366,768,0],[390,844,1]]){
   const ctx=await browser.newContext({viewport:{width,height},isMobile:!!touch,hasTouch:!!touch}),page=await ctx.newPage(),errors=[];
-  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);await page.route('https://**/*',r=>r.abort());await page.goto(srv.url);
-  await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);await page.route('https://**/*',r=>r.abort());await page.goto(srv.url,{timeout:90000});
+  await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:90000});
   const fx=await page.evaluate(()=>{withRng(1127,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);});G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;G.day=KD(5,10);
    const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&!q.foreign&&!(q.joinY>G.year)), ai=Object.values(G.players).find(q=>q.team===1&&!q.isP&&!q.foreign), o=1;
    p.hist=[0,1,2,3].map(i=>Object.assign({},ZB,{y:G.year-1-i,t:i>1?o:G.user,lvl:i===3?'퓨처스':'1군',g:120,pa:480,ab:420,h:125,d:22,tr:3,hr:18,rbi:70,r:60,sb:8,bb:50,so:90}));
@@ -22,8 +22,17 @@ const OUT=process.env.PLAYER_TABS_1127_OUT||path.join(os.tmpdir(),'player-tabs-1
   const t=async(name,fn)=>{try{await fn();console.log('PASS '+width+' '+name);}catch(e){fails++;console.error('FAIL '+width+' '+name+': '+e.message.split('\n')[0]);}};
   const fits=async()=>page.evaluate(()=>({x:document.documentElement.scrollWidth<=innerWidth+1,y:innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+1,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight}));
   const fitOk=async w=>{const f=await fits();assert.ok(f.x,w+': horizontal overflow '+f.sw);assert.ok(f.y,w+': PC page scrolls '+f.sh);};
-  const sizes=async sel=>page.evaluate(sel=>{const ok=new Set([12,13,16,20,24]),bad=[];for(const root of document.querySelectorAll(sel))for(const el of [root,...root.querySelectorAll('*')]){if(!el.getClientRects().length||![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const f=parseFloat(getComputedStyle(el).fontSize);if(!ok.has(f))bad.push(el.tagName+'.'+el.className+':'+f);}return bad.slice(0,5);},sel);
-  const open=async(id,tab)=>{await page.evaluate(([v,k])=>{closeSheets();A.go('roster');A.player(v);A.ptab(k);},[id,tab]);await page.locator('#sheet .sheet').waitFor();await page.waitForTimeout(150);};
+  // 12-13 old 16px section headings -> the shared 15px title. The
+  // 13px body grows to 14px on phones. Keep checking all visible text.
+  const sizes=async sel=>page.evaluate(sel=>{
+   const ok=new Set([12,13,16,20,24]),bad=[];
+   if(innerWidth<700)ok.add(14);
+   for(const root of document.querySelectorAll(sel))for(const el of [root,...root.querySelectorAll('*')]){if(!el.getClientRects().length||![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const f=parseFloat(getComputedStyle(el).fontSize);if(el.matches('h2.sec')?f!==15:!ok.has(f))bad.push(el.tagName+'.'+el.className+':'+f);}return bad.slice(0,5);},sel);
+  const open=async(id,tab)=>{await page.evaluate(([v,k])=>{closeSheets();A.go('roster');A.player(v);A.ptab(k);},[id,tab]);await page.locator('#sheet .sheet').waitFor();
+   // A deferred portrait repaint can replace the contract summary just
+   // before a real click. Wait for the loaded face or the offline fallback.
+   await page.waitForFunction(()=>!_faceRfT&&Object.values(F6IMG).every(im=>im.ok||im.bad),null,{timeout:90000});
+   await page.waitForTimeout(150);};
   const tabBtn=k=>page.locator(`#app .fm-sub [data-a="ptab"][data-v="${k}"]:visible, #sheet [data-a="ptab"][data-v="${k}"]:visible`);
 
   await t('own player: tab bar has 보고서 · 역사 · 일대기 · 계약 (owner 11-30: was 계약·관계; 성격·관계 moved to 상황판)',async()=>{

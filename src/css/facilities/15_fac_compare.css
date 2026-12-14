@@ -65,3 +65,22 @@
 .fvx-tiles9 .fvx-t .fvx-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fvx-tiles9 .fvx-lv{font-size:20px;line-height:24px}
 .fvx-tiles9 .fvx-t>em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Stack the stadium measurements before either label can cross the gutter.
+   The two facility grids get their own intrinsic row height for long names. */
+@media(min-width:1100px){
+  #app .fvx-kv{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:0 var(--space-2)}
+  #app .fvx-kv>div{min-width:0;flex-wrap:wrap;gap:0 var(--space-2)}
+  #app .fvx-kv>div>b{min-width:0;margin-left:auto;text-align:end}
+  #app .fvx-kv>div :is(b,b span){white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+  #app .fvx-tiles{grid-auto-rows:minmax(min-content,1fr);overflow-y:auto;scrollbar-width:thin}
+  #app .fvx-tiles:not(.fvx-tiles9){grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr))}
+  #app .fvx-tiles .fvx-t{padding:var(--space-1) 6px;gap:0 var(--space-1);border:0;min-width:0;overflow:visible}
+  #app .fvx-tiles .fvx-t.on{background:var(--fr-open);color:var(--ink)}
+  #app .fvx-tiles .fvx-t :is(.fvx-n,.fvx-g,em){
+    white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;
+    overflow-wrap:anywhere;line-height:var(--h-icon);
+  }
+  #app .fvx-tiles .fvx-lv{font-size:var(--fs-title);line-height:var(--h-tag);grid-row:1}
+  #app .fvx-tiles .fvx-t>em{grid-column:1/-1!important}
+}

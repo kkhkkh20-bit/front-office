@@ -33,7 +33,8 @@ function meta(){ try{ const m=JSON.parse(SaveStore.get(META)||'null'); if(m&&typ
 /* 본문을 꽉 채워도 비동기 저장의 임시 목록을 적을 여유는 남긴다. 실제 세이브가 아닌 예비 공간이다. */
 const SAVE_RESERVE=SAVE+'-reserve';
 function saveReserve(){try{if(SaveStore.get(SAVE_RESERVE)==null)SaveStore.set(SAVE_RESERVE,' '.repeat(2048));}catch(e){}}
-function setMeta(m){const s=JSON.stringify(m);try{SaveStore.set(META,s);return SaveStore.get(META)===s;}catch(e){try{if(SaveStore.get(SAVE_RESERVE)==null)return false;SaveStore.remove(SAVE_RESERVE);SaveStore.set(META,s);return SaveStore.get(META)===s;}catch(x){return false;}}} /* 목록 갱신은 예비 공간을 먼저 비워 한 번 더 시도한다. */
+let _metaWriteErr=null;
+function setMeta(m){const s=JSON.stringify(m);_metaWriteErr=null;try{SaveStore.set(META,s);return SaveStore.get(META)===s;}catch(e){_metaWriteErr=e;try{if(SaveStore.get(SAVE_RESERVE)==null)return false;SaveStore.remove(SAVE_RESERVE);SaveStore.set(META,s);_metaWriteErr=null;return SaveStore.get(META)===s;}catch(x){_metaWriteErr=x;return false;}}} /* 목록 갱신은 예비 공간을 먼저 비워 한 번 더 시도한다. */
 const slotKey=n=>`${SAVE}-s${n}`;
 /* ===== 슬롯 본문 보조 저장소: IndexedDB(사용자 11-12, 커뮤니티 "빈 슬롯인데 저장 공간 부족") =====
    브라우저 localStorage는 모든 슬롯을 합쳐 5~10MB 안팎이라, 오래 한 세이브 여러 개를 두면 저장이 막혔다.
@@ -92,6 +93,23 @@ async function sbSettle(n){ for(;;){ const w=SB_WAIT.get(n); if(!w)return true; 
 let _sbNonce=0;
 const sbToken=rev=>{try{if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID();}catch(e){}let clock='';try{clock=performance.timeOrigin+':'+performance.now();}catch(e){}return rev+':'+clock+':'+(++_sbNonce);};
 const sbPrefix=n=>'slot:'+n+':';
+/* Announce a live writer before publishing its pending row. The lock is scoped
+   to the unique write key. It covers only this operation and is released on tab
+   close. The request callback runs after the synchronous claim and sbSet. */
+function sbHoldWriter(c){
+  try{ window.navigator?.locks?.request('danjang:'+c.key,()=>SB_CTX.get(c.n)===c?SB_WAIT.get(c.n):undefined).catch(()=>{}); }catch(e){}
+}
+async function sbWriterReleased(key){
+  let timer;
+  try{
+    const locks=window.navigator?.locks;
+    if(!locks||!key)return true;
+    const stop=new AbortController();
+    timer=setTimeout(()=>stop.abort(),4000);
+    await locks.request('danjang:'+key,{mode:'shared',signal:stop.signal},()=>{});
+    return true;
+  }catch(e){ return e?.name!=='AbortError'; }finally{ if(timer)clearTimeout(timer); }
+}
 function sbUndo(c,failed){const m=meta();if(!sbOwn(c,m))return false;
   try{if(c.lsTouched&&sbLsGet(c.n)===c.data){if(c.ls0!=null)SaveStore.set(slotKey(c.n),c.ls0);else SaveStore.remove(slotKey(c.n));}}catch(e){}
   if(c.old)m.slots[c.n]=Object.assign({},c.old,failed&&c.own?{fail:c.info.day}:{});else delete m.slots[c.n];
@@ -103,19 +121,19 @@ function sbFinish(c,idb){if(c.options?.valid&&!c.options.valid())return false;co
 async function sbClean(n){if(!sbOk())return;try{const keys=await SaveStore.big.keys();for(const k of keys){if(k!==n&&!String(k).startsWith(sbPrefix(n)))continue;const it=meta().slots[n];if(!it)continue;const refs=[it.idbKey,it.idbCommit,it.writeKey,it.pending?.key,it.pending?.commit,it.pending?.old?.idbKey,it.pending?.old?.idbCommit,it.deleting?.old?.idbKey,it.deleting?.old?.idbCommit];if(it.idb&&!it.idbKey||it.pending?.old?.idb&&!it.pending.old.idbKey||it.deleting?.old?.idb&&!it.deleting.old.idbKey)refs.push(n);if(!refs.includes(k))await sbDrop(k);}}catch(e){}}
 /* localStorage에 못 들어간 크기는 기억해 두고(10분), 그보다 큰 본문은 바로 IndexedDB로: 수 MB를 매번 써 보다 실패하는 비용을 줄인다(성능 11-18) */
 let _lsFail=null;
-function sbSet(n,data,c){let ls=false;const skip=_lsFail&&data.length>=_lsFail.n&&Date.now()-_lsFail.t<600e3;if(!c.options.forceIDB&&!skip){try{c.lsTouched=true;SaveStore.set(slotKey(n),data);ls=sbLsGet(n)===data;}catch(e){} if(!ls&&data.length>500000)_lsFail={n:data.length,t:Date.now()};}
+function sbSet(n,data,c){let ls=false;const skip=_lsFail&&data.length>=_lsFail.n&&Date.now()-_lsFail.t<600e3;if(!c.options.forceIDB&&!skip){try{c.lsTouched=true;SaveStore.set(slotKey(n),data);ls=sbLsGet(n)===data;}catch(e){c.writeError=e;} if(!ls&&data.length>500000)_lsFail={n:data.length,t:Date.now()};}
   if(ls){if(!sbFinish(c,false)){sbUndo(c,true);return false;}sbForget(n);SB_WAIT.delete(n);SB_CTX.delete(n);saveReserve();sbClean(n);return true;}
   if(!sbOk()){sbUndo(c,true);return false;}
   const m=meta();if(!sbOwn(c,m))return false;m.slots[n].idb=true;
-  if(!setMeta(m)&&!setMeta(m)){SAVE_ERR_SB='저장 목록에 보조 저장소(IndexedDB) 위치를 기록하지 못했습니다.';sbUndo(c,true);return false;}
+  if(!setMeta(m)&&!setMeta(m)){SAVE_ERR_SB=saveWriteMessage(_metaWriteErr,'저장 목록에 보조 저장소(IndexedDB) 위치를 기록하지 못했습니다.');sbUndo(c,true);return false;}
   SB.set(n,data);SB_REV.set(n,sbStamp(c.info));SB_PEND.add(n);let done;SB_WAIT.set(n,new Promise(r=>{done=r;}));
   (async()=>{let ok=false;try{await sbPut(c.key,data);if(await SaveStore.big.read(c.key)!==data)throw Error('verify');if(!sbOwn(c))throw Error('changed');
       if(c.options.valid&&!c.options.valid())throw Error('stale');const finalInfo={...c.info,idb:true,idbKey:c.key,idbCommit:c.commit};
       await sbPut(c.commit,JSON.stringify({saveCommit:1,n,rev:c.rev,key:c.key,info:finalInfo}));
       const mark=JSON.parse(await SaveStore.big.read(c.commit));if(mark.rev!==c.rev||mark.key!==c.key)throw Error('commit');
       if(!sbFinish(c,true))throw Error('changed');try{SaveStore.remove(slotKey(n));}catch(e){}ok=true;
-    }catch(e){const stale=c.options.valid&&!c.options.valid();sbUndo(c,!stale);try{await sbDrop(c.commit);}catch(x){}if(!stale){svDrop(n);SAVE_ERR='보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다. 마지막으로 저장된 진행을 보존했습니다. 파일로 내보내기로 백업하세요.';try{toast(SAVE_ERR);}catch(x){}}}
-    finally{if(SB_CTX.get(n)===c){SB_PEND.delete(n);SB_CTX.delete(n);if(!ok&&SB_REV.get(n)===sbStamp(c.info))sbForget(n);}done(ok);if(ok){saveReserve();sbClean(n);if(!c.options.forceIDB)sbOffload(n);}}
+    }catch(e){const stale=c.options.valid&&!c.options.valid();sbUndo(c,!stale);try{await sbDrop(c.commit);}catch(x){}if(!stale){svDrop(n);setSaveError(saveWriteMessage(e,'보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다.'));try{toast(SAVE_ERR,{error:true});}catch(x){}}}
+    finally{if(SB_CTX.get(n)===c){SB_PEND.delete(n);SB_CTX.delete(n);if(!ok&&SB_REV.get(n)===sbStamp(c.info))sbForget(n);}done(ok);if(ok){if(c.own&&SAVE_ERR===c.error0)setSaveError('');saveReserve();sbClean(n);if(!c.options.forceIDB)sbOffload(n);}}
   })();return true;}
 let SAVE_ERR_SB='';
 /* 진행 중이 아닌 슬롯도 동일한 확정 절차로 옮긴다. */
@@ -135,7 +153,15 @@ async function sbOrphan(n,keys){const found=[];for(const k of keys)if(String(k).
   found.sort((a,b)=>(b.info.rev||0)-(a.info.rev||0));if(found.length)return found[0];const body=await SaveStore.big.read(n),g=unpack(body);return g?{body,info:{...slotInfoOf(g),rev:revNext(0),idb:true}}:null;}
 async function sbRefresh(ns){if(!sbOk())return !(ns||SLOT_IDS).some(n=>sbFlag(meta(),n));let all=true,keys=[];try{keys=await SaveStore.big.keys();}catch(e){}
   for(const n of ns||SLOT_IDS){if(SB_PEND.has(n)){if(!await sbSettle(n))all=false;continue;}let m=meta(),it=m.slots[n],rev=revOf(m,n);try{if(it?.deleting){if(!sbStaleDel(it)){all=false;continue;}const row={...it};delete row.deleting;m=meta();if(sbStamp(m.slots[n])!==sbStamp(it)||!m.slots[n]?.deleting){all=false;continue;}m.slots[n]=row;if(!setMeta(m)){all=false;continue;}it=row;rev=row.rev||0;}
-    if(it?.pending){const p=it.pending,old=p.old,body=old?.idb?await SaveStore.big.read(sbBodyKey(n,old)):sbLsGet(n);m=meta();if(sbStamp(m.slots[n])!==sbStamp(it)){all=false;continue;}
+    if(it?.pending){
+      const key=it.pending.key;
+      if(!await sbWriterReleased(key)){all=false;continue;}
+      m=meta();it=m.slots[n];
+      if(it?.deleting||(it?.pending&&it.pending.key!==key)){all=false;continue;}
+    }
+    if(it?.pending){const p=it.pending,old=p.old,body=old?.idb?await SaveStore.big.read(sbBodyKey(n,old)):sbLsGet(n);m=meta();
+      // A successful commit removes pending without changing the revision or tag.
+      if(!m.slots[n]?.pending||m.slots[n].pending.key!==p.key||sbStamp(m.slots[n])!==sbStamp(it)){all=false;continue;}
       if(old&&unpack(body)){m.slots[n]={...old,fail:it.day};if(!setMeta(m)){all=false;continue;}it=m.slots[n];rev=it.rev||0;if(it.idb){SB.set(n,body);SB_REV.set(n,sbStamp(it));}}
       else{delete m.slots[n];setMeta(m);sbForget(n);all=false;continue;}}
     if(!it){const o=await sbOrphan(n,keys);if(!o)continue;m=meta();if(m.slots[n]){all=false;continue;}m.slots[n]=o.info;if(!setMeta(m)){all=false;continue;}SB.set(n,o.body);SB_REV.set(n,sbStamp(o.info));continue;}
@@ -165,7 +191,12 @@ function backupMark(g,day){if(g&&Number.isFinite(day))g.bkAt=Math.max(Number.isF
 /* 이 탭이 연 슬롯: 저장은 늘 여기로. 다른 탭이 활성 슬롯 기록을 바꿔도 이 탭의 저장 대상은 바뀌지 않는다(검수 11-06) */
 let CUR_SLOT=null; function curSlot(){ return CUR_SLOT??(meta().active||1); }
 /* 슬롯 판번호(rev): 이 탭이 열거나 저장할 때 기억한 판번호와 지금 목록의 판번호가 다르면 다른 탭이 그사이 저장한 것. 늦게 쓴 탭이 앞선 진행을 덮지 않게 이 탭의 저장을 막는다(검수 11-07) */
-let SLOT_REV=0, SLOT_TAG='', SAVE_CONFL=false, SLOT_NEW=false; function slotRevSync(n,m){ m=m||meta(); SLOT_REV=revOf(m,n);SLOT_TAG=sbTag(m.slots[n]);SAVE_CONFL=false;SLOT_NEW=false; } /* SLOT_NEW: 이 슬롯에 다른 게임(새 게임·가져온 백업)을 처음 쓰는 중 */
+function slotClearConflict(){
+  if(!SAVE_CONFL)return;
+  SAVE_CONFL=false;
+  setSaveError('');
+}
+let SLOT_REV=0, SLOT_TAG='', SAVE_CONFL=false, SLOT_NEW=false; function slotRevSync(n,m){ m=m||meta(); SLOT_REV=revOf(m,n);SLOT_TAG=sbTag(m.slots[n]);slotClearConflict();SLOT_NEW=false; } /* SLOT_NEW: 이 슬롯에 다른 게임(새 게임·가져온 백업)을 처음 쓰는 중 */
 function revOf(m,n){ return (m.slots[n]&&m.slots[n].rev)||0; }
 /* 새 판번호: 무작위 소수를 붙여, 슬롯을 지우고 같은 번호로 다시 만들어도 옛 탭의 판번호와 겹치지 않는다(검수 11-09 #1: 복사본 판번호가 늘 0이라 옛 탭이 새 복사본을 덮음) */
 function revNext(r0){ let nonce; try{const a=new Uint32Array(1);crypto.getRandomValues(a);nonce=a[0]/4294967296;}catch(e){const t=typeof performance!=='undefined'?performance.now():Date.now();nonce=((t*1000+(revNext.seq=(revNext.seq||0)+1))%1048576)/1048576;} return Math.max(Math.floor(r0)+1,Date.now())+nonce; } /* 저장 판번호는 경기 난수와 독립된 보조 값을 사용한다. */
@@ -176,10 +207,31 @@ function slotBad(n,why){ SLOT_BAD[n]=why; try{ SLOT_BAD_AT[n]={body:sbGet(n),rev
 function slotBadCurrent(n,m){ if(!SLOT_BAD[n])return false; const old=SLOT_BAD_AT[n]; try{ if(old&&(old.rev!==revOf(m,n)||old.body!==sbGet(n))){ delete SLOT_BAD[n]; delete SLOT_BAD_AT[n]; return false; } }catch(e){} return true; }
 /* 이어하기 대상: 활성 슬롯에 본문이 있으면 그것, 없으면(지워짐·첫 저장 실패·목록 유실) 본문이 남은 다른 슬롯(검수 11-09 #9·#11·#12) */
 function contSlot(m){ m=m||meta(); return [m.active,...SLOT_IDS].find(n=>SLOT_IDS.includes(n)&&!slotBadCurrent(n,m)&&slotHas(n))??null; }
+/* An IndexedDB write in another tab invalidates the cached body. The slot can still
+   be opened via slotLoad, which reads and verifies the new body before switching. */
+function slotCanOpen(n,m){
+  const it=m.slots[n];
+  return slotHas(n)||!!(it?.idb&&!it.pending&&!it.deleting&&!it.lost&&sbOk()&&!slotBadCurrent(n,m));
+}
+function titleResumeSlot(m){
+  if(G&&slotCanOpen(curSlot(),m))return curSlot();
+  if(SLOT_IDS.includes(m.active)&&!slotBadCurrent(m.active,m)&&slotCanOpen(m.active,m))return m.active;
+  return contSlot(m);
+}
+function slotIsLive(n,m){
+  return !!G&&!SAVE_CONFL&&n===curSlot()&&slotHas(n)&&revOf(m,n)===SLOT_REV&&sbTag(m.slots[n])===SLOT_TAG;
+}
 function setActive(n){ const m=meta(); m.active=n; return setMeta(m); } /* 목록을 새로 읽어 활성 번호만 바꾼다(검수 11-09 #4: 예전에 읽은 목록 전체를 다시 써 다른 탭 판번호를 되돌림) */
 function slotInfoOf(g){ const t=(g.teams||[]).find(x=>x.id===g.user); return {tid:g.user,name:t?`${tfull(t)}`:'',date:Number.isFinite(g.day)?dstr(g.day):'',day:g.day,y:g.year,at:Date.now(),...(g.wid?{wid:g.wid}:{})}; }
 /* 다른 탭과 겹쳐 저장하지 못한 진행을 버리기 전 한 번 묻는다(불러오기와 같은 방식). 같은 것을 다시 누르면 true(검수 11-09zr #5: 새 게임 준비만 열어도 진행이 사라짐) */
-function confDrop(k){ if(!G||!SAVE_CONFL||UI.confDrop===k){ UI.confDrop=null; return true; } UI.confDrop=k; UI.slotMsg=`이 탭의 진행(${dstr(G.day)})은 다른 탭과 겹쳐 저장되지 않았습니다. 새 게임을 시작하면 이 진행은 사라집니다. 남기려면 먼저 "빈 슬롯에 따로 저장"을 누르세요. 그래도 시작하려면 한 번 더 누르세요.`; try{ toast(UI.slotMsg); }catch(e){} try{ render(); }catch(e){} return false; }
+function confDrop(k){
+  const ask=slotPromptCurrent('confDrop');
+  if(!G||!SAVE_CONFL||(ask?.key===k&&saveActionSame(ask.source))){slotPromptClear();return true;}
+  slotPrompt('confDrop',{key:k,source:saveActionSource()},`새 게임을 시작하면 이 탭의 미저장 진행(${dstr(G.day)})이 사라집니다. 남기려면 먼저 파일로 내보내세요. 그래도 시작하려면 한 번 더 누르세요.`);
+  if(!UI.title)try{ toast(UI.slotMsg,{error:true}); }catch(e){}
+  try{ render(); }catch(e){}
+  return false;
+}
 /* 화면을 옮기기 전 저장: 다른 탭과 겹쳐 저장을 막은 상태면 이미 안내했으니 그대로 옮긴다 */
 function saveOK(){ return saveNow()||SAVE_CONFL; }
 function slotUsed(n,m){ m=m||meta(); try{ return !!m.slots[n]||sbGet(n)!=null; }catch(e){ return !!m.slots[n]; } } /* 목록에 빠졌어도 본문이 있으면 빈 슬롯이 아니다 */
@@ -269,6 +321,16 @@ const svFp=j=>svcHash(j);
 function packG(){ return packJ(prepG()); }
 function unpack(s){ if(!s)return null; try{ const txt=s[0]==='{'?s:s[0]===ZMK?new TextDecoder().decode(fflate.inflateSync(unz15(s))):LZString.decompressFromUTF16(s); const g=typeof svcOpen==='function'?svcOpen(JSON.parse(txt)):JSON.parse(txt); return g&&!saveCheck(g)?g:null; }catch(e){ return null; } }
 let SAVE_ERR='';
+function setSaveError(text){
+  if(SAVE_ERR===text)return;
+  SAVE_ERR=text;
+  if(typeof saveStatusUpdate==='function')saveStatusUpdate();
+}
+function saveWriteMessage(e,where){
+  const quota=e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED';
+  const backup=quota&&G?' 창을 닫기 전에 ‘파일로 내보내기’로 백업하세요.':'';
+  return (quota?'브라우저 저장 공간이 가득 차 저장하지 못했습니다.':where)+' 마지막 정상 저장은 그대로입니다.'+backup;
+}
 /* 저장은 몰아서 한다: 저장 한 번에 압축(LZ)이 수백 ms 걸리고 시즌이 쌓일수록 길어져, 하루 진행·버튼마다 바로 저장하면 게임이 굼떠졌다.
    save()는 0.7초 안에 들어온 요청을 한 번으로 묶고, 슬롯 바꾸기·내보내기·처음 화면 같은 곳은 saveNow()로 바로 저장한다.
    탭을 닫거나 숨기면(pagehide·visibilitychange) 남은 저장을 바로 끝낸다 */
@@ -288,9 +350,13 @@ function slotInfo(){ return Object.assign({tid:G.user,name:tname(G.user),date:ds
    exp: 쓰기 직전 기대하는 판번호. 이 탭이 연 슬롯이면 SLOT_REV, 빈 슬롯에 새로 쓰는 복사는 0.
    순서(검수 11-09 #3: 두 탭이 같은 판번호를 확인하고 둘 다 성공): 목록을 새로 읽어 판번호 확인 → 목록에 새 판번호를 먼저 적어 슬롯을 차지 → 본문 쓰기 → 목록·본문이 여전히 이 탭 것인지 다시 확인.
    차지한 뒤에는 다른 탭이 판번호가 달라 쓰지 않으므로 그 탭의 본문을 덮지 않는다. 본문 쓰기가 실패하면 목록을 되돌린다 */
-function writeSlot(n,data,info,exp,options={}){if(options.valid&&!options.valid())return false; const own=n===curSlot()&&exp==null; if(own)exp=SLOT_REV;
-  const confl=()=>{ if(own){ if(!SAVE_CONFL){ try{ toast('다른 탭(창)에서 이 슬롯을 더 최근에 저장했습니다. 이 탭의 진행은 저장하지 않습니다. 남기려면 설정의 "빈 슬롯에 따로 저장"을, 최신 저장을 보려면 처음 화면의 이어하기를 누르세요.'); }catch(e){} } SAVE_CONFL=true; SAVE_ERR='다른 탭(창)에서 이 슬롯을 더 최근에 저장해, 이 탭의 진행은 저장하지 않았습니다. 이 탭 진행을 남기려면 "빈 슬롯에 따로 저장"이나 파일로 내보내기를 하세요.'; } else SAVE_ERR=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 쓰지 않았습니다.`; return false; };
-  const full=()=>{ let mb=''; try{ mb=` (지금 모든 슬롯 합계 약 ${(SLOT_IDS.reduce((x,k)=>x+slotSize(k),0)/1024).toFixed(1)}MB)`; }catch(e){} SAVE_ERR=`브라우저 저장 공간이 가득 차 저장하지 못했습니다${mb}. 저장 공간은 모든 슬롯이 함께 쓰므로, 빈 슬롯이 있어도 전체가 차면 저장되지 않습니다. 안 쓰는 슬롯을 지우거나 내보내기로 백업한 뒤 지우세요.`; return false; }; /* 커뮤니티 11-12: 빈 슬롯이 있는데 공간 부족이라 나와 헷갈림 */
+function writeSlot(n,data,info,exp,options={}){
+  try{return writeSlotInner(n,data,info,exp,options);}
+  finally{if(typeof saveStatusUpdate==='function')saveStatusUpdate();}
+}
+function writeSlotInner(n,data,info,exp,options){if(options.valid&&!options.valid())return false; const own=n===curSlot()&&exp==null; if(own)exp=SLOT_REV;
+  const confl=()=>{ if(own){ if(!SAVE_CONFL){ try{ toast('다른 탭(창)에서 이 슬롯을 더 최근에 저장했습니다. 이 탭의 진행은 저장하지 않습니다. 남기려면 설정의 "빈 슬롯에 따로 저장"을, 최신 저장을 보려면 처음 화면의 이어하기를 누르세요.',{error:true}); }catch(e){} } SAVE_CONFL=true; SAVE_ERR='다른 탭(창)에서 이 슬롯을 더 최근에 저장해, 이 탭의 진행은 저장하지 않았습니다. 이 탭 진행을 남기려면 "빈 슬롯에 따로 저장"이나 파일로 내보내기를 하세요.'; } else SAVE_ERR=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 쓰지 않았습니다.`; return false; };
+  const full=e=>{setSaveError(saveWriteMessage(e,'브라우저 저장소에 기록하지 못했습니다.'));return false;};
   if(own&&SAVE_CONFL)return confl();
   try{ const m=meta(), old=m.slots[n]?{...m.slots[n]}:null, act0=m.active, b0=sbGet(n); if(old&&old.lock){ SAVE_ERR=`슬롯 ${n}은(는) 보관 슬롯이라 덮어쓰지 않습니다. 보관을 풀어야 쓸 수 있습니다.`; return false; } /* 보관 슬롯은 자동 저장·덮어쓰기가 절대 쓰지 않는다(플레이테스트 3) */ if(revOf(m,n)!==exp)return confl();
     if(old?.pending||old?.deleting||SB_PEND.has(n)){SAVE_ERR='이 슬롯의 이전 저장 또는 삭제가 아직 확정되지 않았습니다. 잠시 뒤 다시 시도하세요.';return false;}
@@ -299,22 +365,42 @@ function writeSlot(n,data,info,exp,options={}){if(options.valid&&!options.valid(
     if(Object.prototype.hasOwnProperty.call(options,'body')&&options.body!==b0)return confl();
     info=Object.assign({},info,{rev:revNext(exp)});delete info.pending;delete info.fail;delete info.idb;delete info.idbKey;delete info.idbCommit;
     if(old&&old.memo!=null&&info.memo==null&&!options.replace&&!(own&&SLOT_NEW))info.memo=old.memo;
-    const key=sbPrefix(n)+sbToken(info.rev);info.writeKey=key;const c={n,rev:info.rev,info,old,active:act0,activate:own||!!options.activate,own,body0:b0,ls0:sbLsGet(n),data,key,commit:key+':commit',options};
-    m.slots[n]={...info,pending:{old,key,commit:c.commit}};SB_CTX.set(n,c);
-    if(!setMeta(m)){ SB_CTX.delete(n);SAVE_ERR='저장 목록을 기록하지 못했습니다. 저장 공간을 확인한 뒤 다시 저장하세요.'; return false; }
+    const key=sbPrefix(n)+sbToken(info.rev);info.writeKey=key;const c={n,rev:info.rev,info,old,active:act0,activate:own||!!options.activate,own,body0:b0,ls0:sbLsGet(n),data,key,commit:key+':commit',options,error0:SAVE_ERR};
+    m.slots[n]={...info,pending:{old,key,commit:c.commit}};SB_CTX.set(n,c);sbHoldWriter(c);
+    if(!setMeta(m)){ SB_CTX.delete(n);setSaveError(saveWriteMessage(_metaWriteErr,'저장 목록을 기록하지 못했습니다.')); return false; }
     /* 판번호를 확인한 뒤 차지하기 전에 다른 탭이 저장을 끝냈으면 본문이 바뀌어 있다: 그 본문을 덮지 않고 충돌로 본다. 목록은 그 본문 기준으로 고치고 새 판번호를 남겨 옛 판번호 탭도 막는다(검수 11-09zr #1: 두 탭 모두 성공) */
     if(!sbOwn(c)){SB_CTX.delete(n);return confl();}
     if(sbBaseGet(n,old)!==b0||sbLsGet(n)!==c.ls0){slotFix(n,c.rev,sbLsGet(n)??sbBaseGet(n,old));SB_CTX.delete(n);return confl();}
-    SAVE_ERR_SB=''; if(!sbSet(n,data,c)){sbUndo(c,true);SB_CTX.delete(n);if(SAVE_ERR_SB){ SAVE_ERR=SAVE_ERR_SB; return false; } return full(); }
+    SAVE_ERR_SB=''; if(!sbSet(n,data,c)){sbUndo(c,true);SB_CTX.delete(n);if(SAVE_ERR_SB){ setSaveError(SAVE_ERR_SB); return false; } return full(c.writeError); }
     const mine=sbOwn(c);if(!mine)return confl();if(sbGet(n)!==data){sbUndo(c,true);return full();}
-    if(own){SLOT_REV=info.rev;SLOT_TAG=key;SLOT_NEW=false;}SAVE_ERR='';return true;}catch(e){return full();}}
+    if(own){SLOT_REV=info.rev;SLOT_TAG=key;SLOT_NEW=false;}if(!SB_PEND.has(n))setSaveError('');return true;}catch(e){return full(e);}}
 /* 외부에서 가져오기·복사·슬롯 변경은 이 약속이 true로 끝난 뒤에만 화면과 활성 게임을 바꾼다. */
 async function writeSlotConfirmed(n,data,info,exp,options={}){n=+n;if(SB_PEND.has(n)&&!await sbSettle(n))return false;
   if(meta().slots[n]?.pending||meta().slots[n]?.deleting){SAVE_ERR='다른 탭의 저장 또는 삭제가 아직 확정되지 않아 덮어쓰지 않았습니다.';return false;}
   if(sbFlag(meta(),n)&&!options.lost&&!await sbCommitted(n)){SAVE_ERR='최신 저장 본문을 읽지 못해 덮어쓰지 않았습니다.';return false;}
   if(options.valid&&!options.valid())return false;if(!writeSlot(n,data,info,exp,options))return false;const stamp=sbStamp(meta().slots[n]);if(!await sbSettle(n))return false;
   const z=await sbCommitted(n);return !!(z&&sbStamp(z.info)===stamp&&z.body===data);}
-async function saveCurrentConfirmed(){if(!G)return true;const g=G,n=curSlot();for(let attempt=0;attempt<2;attempt++){if(!saveNow())return false;const j=prepG();if(!await sbSettle(n)||G!==g||curSlot()!==n||prepG()!==j)return false;const z=await sbCommitted(n),disk=z&&unpack(z.body);if(disk&&JSON.stringify(disk)===j){_svJ=svFp(j);_svN=n;_svP=null;return true;}if(!z)return false;/* 불러오기 복원이 svMark한 내용도 실제 본문이 다르면 한 번 확정해 쓴다. */svDrop(n);}return false;}
+async function saveCurrentConfirmed(){ return !G||!!(await saveCurrentSnapshot()); }
+async function saveCurrentSnapshot(){
+  const g=G,n=curSlot();
+  if(!g)return null;
+  for(let attempt=0;attempt<2;attempt++){
+    if(!saveNow())return null;
+    const j=prepG();
+    if(!await sbSettle(n)||G!==g||curSlot()!==n)return null;
+    const z=await sbCommitted(n);
+    // Reading the body and commit receipt can yield again. Never mark or retry a different game.
+    if(!z||G!==g||curSlot()!==n||prepG()!==j)return null;
+    const disk=unpack(z.body);
+    if(disk&&JSON.stringify(disk)===j){
+      _svJ=svFp(j); _svN=n; _svP=null;
+      return {body:z.body,game:disk};
+    }
+    // A restored game marked by svMark can still differ from disk. Force one fresh write.
+    svDrop(n);
+  }
+  return null;
+}
 /* 목록 항목을 지금 본문 기준으로 고친다(판번호 r이 그대로일 때만). 본문이 없으면 항목을 뺀다 */
 function slotFix(n,r,body){try{const m=meta();if(revOf(m,n)!==r)return;const row=m.slots[n]||{},ls=sbLsGet(n),prior=row.pending?.old||row.deleting?.old||row,raw=body??ls??sbBaseGet(n,prior),h=unpack(raw),memo=row.memo;if(h){m.slots[n]=Object.assign(slotInfoOf(h),{rev:r},row.writeKey?{writeKey:row.writeKey}:{},memo!=null?{memo}:{},row.lock?{lock:true}:{},ls==null&&prior.idb?{idb:true,idbKey:prior.idbKey,idbCommit:prior.idbCommit}:{});if(prior.idb&&ls==null){SB.set(n,raw);SB_REV.set(n,sbStamp(m.slots[n]));}else sbForget(n);}else delete m.slots[n];setMeta(m);}catch(e){}}
 /* 바뀐 것이 없으면 쓰지 않는다: 진행 없이 처음 화면으로 나간 탭이 판번호를 올려 다른 탭 저장을 막지 않게(검수 11-09 #7) */
@@ -330,17 +416,26 @@ function savePend(){ return !!G&&!SAVE_CONFL&&SB_PEND.has(curSlot()); }
 function saveHold(fn,what){ if(!savePend())return false; if(UI._svHold)return true; UI._svHold=true; const n=curSlot(); let fin=false;
   const end=ok=>{ if(fin)return; fin=true; UI._svHold=false; if(ok&&!SB_PEND.has(n)){ fn(); return; } if(!ok&&!SAVE_ERR)SAVE_ERR='보조 저장소(IndexedDB) 저장이 끝나지 않았습니다. 잠시 뒤 다시 시도하거나 파일로 내보내기로 백업하세요.'; const msg=`지금 게임(${G?dstr(G.day):''})의 저장이 확정되지 않아 ${what||'넘어가지'} 않았습니다. ${SAVE_ERR||''}`.trim(); UI.slotMsg=msg; try{ toast(msg); }catch(e){} try{ render(); }catch(e){} };
   sbSettle(n).then(end,()=>end(false)); setTimeout(()=>end(false),8000); return true; }
-function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=false; const same=()=>{ _svFail=false; _svWarn=false; if(!SAVE_CONFL)SAVE_ERR=''; return true; };
+function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=false; const same=()=>{ _svFail=false; _svWarn=false; if(!SAVE_CONFL&&!SB_PEND.has(n))setSaveError(''); return true; };
   if(!ZOK){ const j=prepG(), h=svFp(j); if(svSame(n,h))return same(); const pk=packJ(j), ok=writeSlot(n,pk,slotInfo()); if(ok){ svDone(n,h); try{ rpAfterSave(n,pk); }catch(e){} } _svFail=!ok; return ok; }
   prepSides(); const P=gParts(); { const H=svcH(); svcHAdd(H,'{'); for(let i=0;i<P.keys.length;i++){ svcHAdd(H,(i?',':'')+JSON.stringify(P.keys[i])+':'); svcHAdd(H,P.txt[i]); } svcHAdd(H,'}'); if(svSame(n,svcHEnd(H)))return same(); }
   let r=null; try{ r=packPartsSync(P); }catch(e){ ZERR=String(e&&e.message||e); } if(!r){ const j=prepG(); r={s:LZString.compressToUTF16(j),h:svFp(j)}; }
   const ok=writeSlot(n,r.s,slotInfo()); if(ok){ svDone(n,r.h); try{ rpAfterSave(n,r.s); }catch(e){} } _svFail=!ok; return ok; }
-async function saveStoreAsync(){ if(!G)return; if(!ZOK||!zWorker())return saveStore(); const t0=performance.now(); const n=curSlot(), seq=++_svSeq, g=G, info=slotInfo(); prepSides(); _svBusy=true; let data=null, h=null;
-  const W=packPartsWorker(); let tm=performance.now()-t0; /* a piece that does not round-trip (or a Worker error) falls back to saveStore() below: packed or plain on this thread */ if(!W){ _svBusy=false; return saveStore(); } try{ const r=await W; if(r&&typeof r.s==='string'&&r.s[0]===ZMK){ data=r.s; h=r.h; } }catch(e){ _zIV=-1; }
-  if(seq===_svSeq&&G===g&&h!=null&&svSame(n,h)){ _svBusy=false; _svFail=false; _svWarn=false; if(!SAVE_CONFL)SAVE_ERR=''; return true; } /* nothing changed since the last save */
+function saveAutoResult(ok){
+  _svFail=!ok;
+  if(ok)_svWarn=false;
+  else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`,{error:true}); }catch(e){} }
+  return ok;
+}
+async function saveStoreAsync(){ if(!G)return; if(!ZOK||!zWorker())return saveAutoResult(saveStore()); const t0=performance.now(); const n=curSlot(), seq=++_svSeq, g=G, info=slotInfo();
+  // Compression can finish on a different game day. Freeze restore keys with the slot header.
+  const saved={day:info.day,year:info.y,name:info.name,user:info.tid,wid:info.wid,cal:{draft:g.cal?.draft},fa:{openDay:g.fa?.openDay}};
+  prepSides(); _svBusy=true; let data=null, h=null;
+  const W=packPartsWorker(); let tm=performance.now()-t0; /* a piece that does not round-trip (or a Worker error) falls back to saveStore() below: packed or plain on this thread */ if(!W){ _svBusy=false; return saveAutoResult(saveStore()); } try{ const r=await W; if(r&&typeof r.s==='string'&&r.s[0]===ZMK){ data=r.s; h=r.h; } }catch(e){ _zIV=-1; }
+  if(seq===_svSeq&&G===g&&h!=null&&svSame(n,h)){ _svBusy=false; _svFail=false; _svWarn=false; if(!SAVE_CONFL&&!SB_PEND.has(n))setSaveError(''); return true; } /* nothing changed since the last save */
   if(SB_PEND.has(n)){ try{ await sbSettle(n); }catch(e){} } /* 앞 저장(IndexedDB 확정)이 끝나길 기다렸다 쓴다: 겹치면 '확정되지 않았습니다'로 실패해 실패 안내와 동기 저장이 뒤따랐다(성능 11-18) */
-  if(seq!==_svSeq||G!==g)return; _svBusy=false; let ok; const t1=performance.now(); if(data==null)ok=saveStore(); else if((ok=writeSlot(n,data,info))){ svDone(n,h); try{ rpAfterSave(n,data); }catch(e){} } tm+=performance.now()-t1; _svCost=_svCost?_svCost*.5+tm*.5:tm; /* 화면 스레드에서 쓴 시간(문자열화·쓰기) */
-  _svFail=!ok; if(ok)_svWarn=false; else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`); }catch(e){} } } /* 자동 저장 실패를 바로 알린다(검수 11-09 #10). 실패가 이어지는 동안은 한 번만 */
+  if(seq!==_svSeq||G!==g)return; _svBusy=false; let ok; const t1=performance.now(); if(data==null)ok=saveStore(); else if((ok=writeSlot(n,data,info))){ svDone(n,h); try{ rpAfterSave(n,data,saved); }catch(e){} } tm+=performance.now()-t1; _svCost=_svCost?_svCost*.5+tm*.5:tm; /* 화면 스레드에서 쓴 시간(문자열화·쓰기) */
+  return saveAutoResult(ok); } /* Notify once per failure streak, including on the synchronous fallback. */
 function slotRecover(n,g,body,m0){ if(m0.slots[n])return m0; try{ const m=meta(); if(m.slots[n]||sbGet(n)!==body)return m0;
   const r=revNext(0); m.slots[n]=Object.assign(slotInfoOf(g),{rev:r}); if(!slotHas(m.active))m.active=n;
   if(!setMeta(m))return m0;
@@ -385,13 +480,37 @@ function spoilStand0(fn){ const g=spoilG(), S=G&&G.sea; if(!g||/차전/.test(g.k
   if(o.tl)S.tl=o.tl.map((L,t)=>t===h||t===a?cut(L||[],x=>x[5]===g.day&&x[4]===(t===h?a:h)&&x[1]===(t===h?g.hs:g.as)&&x[2]===(t===h?g.as:g.hs)):L);
   if(o.rh)S.rh=o.rh.filter(s=>s[0]<g.day); if(o.ulog)S.ulog=cut(o.ulog,x=>x.gid!=null&&g.gid!=null?x.gid===g.gid:x.d===g.day&&x.h===h&&x.a===a); /* 같은 날 두 경기는 경기 id로(검수 11-09zzc #17) */
   try{ return fn(); } finally{ for(const k in o)if(o[k]!==undefined)S[k]=o[k]; } }
-const ICO={full:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',cal:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',mail:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>',brief:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18.15 18.15 0 0 1-20 0"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>',users:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>',trophy:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg>',wallet:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',ff:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>'};
+const ICO={
+  help:'<svg class="ico ico-help" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9.2a2.95 2.95 0 0 1 5.84.54c0 2.4-2.94 2.4-2.94 4.06"/><circle cx="12" cy="17" r="1.15" fill="currentColor" stroke="none"/></svg>',
+  info:'<svg class="ico ico-info" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.5"/><path d="M10 9.5v4.3"/><circle cx="10" cy="6.25" r="1.07" fill="currentColor" stroke="none"/></svg>',
+  full:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',cal:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',mail:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>',brief:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18.15 18.15 0 0 1-20 0"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>',users:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>',trophy:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg>',wallet:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',ff:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>'};
 const wide=()=>typeof matchMedia!=='undefined'&&matchMedia('(min-width:980px)').matches;
-/* 능력 색 구간(내부 20~80 값 기준, 색 꼬리표가 나오는 모든 곳이 이 함수 하나를 쓴다). 화면 100점 / 20-80 표기로는
-   ~51/~32 빨강 · 52~57/33~42 주황 · 58~61/43~47 노랑 · 62~67/48~52 연두 · 68~83/53~62 초록 · 84~89/63~66 청록 · 90~97/67~72 진한 파랑(카페 11-19 추가) · 98~/73~ 파랑.
-   68.5는 화면 숫자가 90(20-80은 67)으로 반올림되는 경계라 숫자와 색이 어긋나지 않는다 */
-const RC_ELITE=68.5;
-function rcol(v){ return v>=75?'var(--r75)':v>=RC_ELITE?'var(--r70)':v>=65?'var(--r65)':v>=55?'var(--r55)':v>=50?'var(--r50)':v>=45?'var(--r45)':v>=35?'var(--r35)':'var(--r20)'; }
+/* Display only. Grade bands shared by numeric chips, plain text, bars and charts.
+   The second cutoff in each row is the equivalent displayed 20–80 grade.
+   Use the displayed estimate, never the player's hidden ability. */
+const FO_GRADES=[
+  [80,68,'var(--grade-80)','최상'],[70,60,'var(--grade-70)','우수'],
+  [55,50,'var(--grade-55)','양호'],[40,41,'var(--grade-40)','보통'],[0,0,'var(--grade-low)','낮음']
+];
+function ratingBand(n,small=dv20()){ return FO_GRADES.find(g=>n>=g[small?1:0])||FO_GRADES[FO_GRADES.length-1]; }
+function ratingMid(shown){
+  const m=String(shown).match(/^(\d+)(?:~(\d+))?$/);
+  return m?m[2]?Math.round((+m[1]+ +m[2])/2):+m[1]:null;
+}
+function ratingInk(n,small=dv20()){ return ratingBand(n,small)[2]; }
+function ratingTextInk(shown){
+  const n=ratingMid(shown);
+  return n==null?'var(--muted)':ratingInk(n);
+}
+function rcol(v){ return ratingInk(dv(v)); }
+/* A difference is secondary text. Retain the sign even without color. */
+function ratingDelta(diff){
+  return Number.isFinite(diff)?`<em class="ui-delta" data-sign="${diff>0?'up':diff<0?'down':'same'}">${diff>0?'+':''}${diff}</em>`:'';
+}
+function ratingChip(n,small=dv20()){
+  const g=ratingBand(n,small);
+  return `<b class="rc" style="--c:${g[2]}" title="${g[3]}" data-grade="${g[0]}">${esc(String(n))}</b>`;
+}
 /* 글 속 선수·구단 이름을 누를 수 있게 */
 let _lk={k:null};
 /* 12-12 long save: inside one render (G is only read) later calls reuse the map without listing every player and the whole archive again */
@@ -474,8 +593,8 @@ function lgScrub(root){ if(!root||typeof lgTxt!=='function')return;
 const GCOL={S:'var(--r75)',A:'var(--r65)',B:'var(--r55)',C:'var(--r50)',D:'var(--r45)',E:'var(--r35)',F:'var(--r20)'}; const rcolG=v=>GCOL[GRD(v)]; /* 등급 글자와 같은 색 */
 function fdGrade(p){ if(!G.fd||!p)return null; const S=fdSeenBy(G.user,p); return {g:GRD(S.o),c:rcolG(S.o),up:p.age<=26&&S.pot-S.o>=6,o:S.o}; }
 const gchip=x=>x?`<b class="gch" style="--c:${x.c}" title="스카우트 추정 등급">${x.g}${x.up?'<i>↑</i>':''}</b>`:'';
-const rchip=v=>v==null?'<b class="rc q" title="알 수 없음">-</b>':`<b class="rc" style="--c:${rcol(v)}">${dv(v)}</b>`;
-const rchipG=(v,exact)=>v==null?rchip(v):`<b class="rc" style="--c:${rcol(v)}">${dvG(v,exact)}</b>`; /* 스카우트 평가 값(dvG): exact면 rchip과 같다 */
+const rchip=v=>v==null?'<b class="rc q" title="알 수 없음">-</b>':ratingChip(dv(v));
+const rchipG=(v,exact)=>v==null?rchip(v):ratingChip(dvG(v,exact)); /* 스카우트 평가 값(dvG): exact면 rchip과 같다 */
 const rchipRep=rp=>rchipG(rp&&rp.cur!=null?Math.round(rp.cur):null,rp&&rp.exact);
 /* 구단 엠블럼: 구단 상징을 직접 그린 오리지널 SVG */
 const EMB={
@@ -496,6 +615,8 @@ const EMB={
 };
 function badge(tid,sz,world=G){ const t=(world&&world.teams[tid])||TEAM_DEF[tid]; if(!t)return ''; const P=tpal(t); const c1=P[0],c2=P[1]==='#ffffff'?'#e8ecf2':P[1],c3=P[2]; const LG=t.logo||{}; const custom=t.patchIdentity||t.disp||t.abbr||LG.c1||LG.c2; const code=LG.code||(custom?tnick(t):t.code)||''; const key='club:'+tid; const large=patchImage(key,world); const image=large?(sz<=32&&patchImage(key+':small',world)||large):LG.img&&(sz<=32&&LG.imgSmall||LG.img);
   const big=sz>=34;
+  if(!image&&(!LG.emb||LG.emb==='글자')&&clubVectorTeam(t,tid))
+    return `<img class="badge bimg" data-bt="${esc(tid)}" src="${clubVectorArt(t,tid,sz<48?'mini':'crest')}" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false">`;
   { const B=!custom&&!t.logo&&!image?domesticBadgeData(t.id??tid,world):null; /* 게임 전(구단 선택)은 TEAM_DEF라 id가 없어 번호로 찾는다 */ if(B)return `<img class="badge bimg${B.c?' bcrest':''}" data-bt="${t.id!=null?t.id:tid}" src="${B.c&&!(B.m&&sz<B.m)?B.c:(sz>32?B.l:B.s)}" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false">`; } /* 구단 엠블럼은 크기와 관계없이 메인 로고(v2 crest)로 통일(사용자 11-07). 신생 구단(v23b)은 B.m(40)보다 작은 자리에 글자 없는 마크를 쓴다(리본의 XI·XII가 작은 크기에서 뭉개져서). 모자·유니폼 마크는 3D·사진 쪽에서 따로 쓴다. 예전 설명: 승인된 구단 원형 배지(assets/badges/v1): 이미지에 배경·테두리가 있어 효과를 더하지 않는다. 32px 이하는 64px, 그보다 크면 128px 원본. 플레이어가 로고를 바꾸면 그쪽이 우선 */
   if(image&&/^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(image))return `<img class="badge bimg bup" src="${image}" width="${sz}" height="${sz}" alt="" decoding="async" draggable="false">`; /* 플레이어가 올린 로고 이미지: 방패에 넣어 자르지 않고 그림 그대로(contain, 투명 배경 유지. 마인2 11-16). 예전 96px 정사각형 저장도 그대로 보인다 */
   const ek=LG.emb||(custom?'글자':(TEAM_DEF[t.id]||t).nick); const g=ek==='글자'?null:(EMB[ek]||EMB[t.nick]); /* 구단 이름을 바꿔도 엠블럼은 원래 구단 것(로고를 따로 고르면 그것) */
@@ -514,9 +635,31 @@ function moneyShort(v){ v=mvAdj(v); const n=v<0, a=Math.abs(Math.round(v)); cons
 /* summary strip: games behind a live (spoiler-hidden) game are left out, like myRec/myRank. Click = standings */
 function sumStrip(r){ let L=typeof tlOf==='function'?tlOf(G.user):[]; const sg=spoilG(); if(sg&&!/차전/.test(sg.kind||''))L=L.slice(0,-1); const rd=L.reduce((a,x)=>a+(x[1]||0)-(x[2]||0),0); let sk=''; if(L.length){ const v=Math.sign(L[L.length-1][0]); let n=0; for(let i=L.length-1;i>=0&&Math.sign(L[i][0])===v;i--)n++; sk=v>0?n+'연승':v<0?n+'연패':''; }
   const rk=myRank(), rec=`${r.w}승 ${r.t?r.t+'무 ':''}${r.l}패`; return `<button class="chipn lk sumst" data-a="go" data-v="league:stand" title="${esc(`${rk}위 · ${rec} · 득실차 ${rd>=0?'+':''}${rd}${sk?' · '+sk:''} · 누르면 순위표`)}" aria-label="${esc(`${rk}위, ${rec}, 득실차 ${rd}${sk?', '+sk:''}. 누르면 순위표`)}"><b class="ss-rk">${rk}위</b><span class="ss-rec">${rec}</span>${L.length?`<span class="ss-rd ${rd>=0?'pos':'neg'}">득실 ${rd>=0?'+':''}${rd}</span>`:''}${sk?`<span class="ss-sk ${sk.endsWith('승')?'w':'l'}">${sk}</span>`:''}</button>`; }
-function metaChips(){ const t=team(G.user); const per=period(); const ci=capInfo(G.user); const r=myRec(); const c=[];
-  if(per==='season'||per==='post')c.push(sumStrip(r)); /* 12-11 owner (UI reference mockup 1): rank · record · run difference · streak strip (old: "w-l · n위" chip) */
+/* Keep the row about the current task. The finance page still owns the
+   full statement and its legacy spending restrictions. Never suppress debt. */
+function showHeaderBudget(){
+  if(UI.negWin||UI.ngt)return true;
+  if(UI.cast||UI.meet||UI.sheet!=null||UI.person)return false;
+  if(UI.tab==='trade'||UI.tab==='transfer')return true;
+  const sub=UI.sub?.[UI.tab];
+  return UI.tab==='club'&&['fin','inv','ops','fans','spon'].includes(sub)||
+    UI.tab==='staff'&&['smkt','scouts'].includes(sub)||
+    UI.tab==='train'&&sub==='camp';
+}
+function headerBudgetAlert(cash,over){
+  if(cash>=0&&!over.length)return '';
+  const detail=over.length?over.join('·')+' 예산 초과':'';
+  const label=(cash<0?'현금 -'+money(-cash):'예산 초과');
+  const hint=[cash<0?label:'',detail,'예산은 올해 쓰기로 정한 한도입니다. 재정 화면에서 확인하세요.'].filter(Boolean).join(' · ');
+  // Keep the full balance available to assistive tech and the finance link.
+  // Allow the debt caption and amount to stack beside the date on small phones.
+  const content=cash<0?`현금 <b>-${esc(wide()?money(-cash):moneyShort(-cash))}</b>`:esc(label);
+  return `<button class="chipn lk bud" data-a="go" data-v="club:fin" title="${esc(hint)}" aria-label="${esc(hint)}"><span class="bud-alert">${content}</span></button>`;
+}
+function metaChips(context=false){ const t=team(G.user); const per=period(); const ci=capInfo(G.user); const r=myRec(); const c=[];
+  if((per==='season'||per==='post')&&!wide())c.push(sumStrip(r)); /* owner 12-13: PC top bar drops rank/record (home and standings show them); phones keep it. 12-11 owner (UI reference mockup 1): rank · record · run difference · streak strip (old: "w-l · n위" chip) */
   if(!G.unemp&&b3Of(G.user)){ const b=budget(), sm=v=>v>=0?money(v):'-'+money(-v), sk=v=>v>=0?moneyShort(v):'-'+moneyShort(-v), S3=b3Left(G.user,'s'), P3=b3Left(G.user,'p'), O3=b3Left(G.user,'o'), sw=b.sweepEst>0&&(per!=='off'||!(G.last&&G.last.y>=G.year))?b.sweepEst:0, col=v=>v>0?'var(--good)':'var(--bad)', C=Math.round(t.cash||0), cc=C>=0?'var(--good)':'var(--bad)', av=Math.max(0,spendable(G.user)); /* owner 12-02 three budgets (19d): the two numbers the GM spends from; cash-display 12-12 (cafe): 보유 현금 added, since construction pays from cash, not 운영비 */
+    if(context&&!showHeaderBudget())return c.join('')+headerBudgetAlert(C,[S3<0&&'영입',O3<0&&'운영',P3<0&&'연봉'].filter(Boolean));
     if(typeof moneyViewChip==='function')c.push(moneyViewChip());
     c.push(`<button class="chipn lk bud" data-a="go" data-v="club:fin" title="올해 예산(구단주가 시즌을 시작할 때 정함). 영입 예산 ${sm(S3)} 남음: FA 계약금·보상금, 트레이드 현금, 2차 드래프트 양도금. 연봉 예산 ${sm(P3)} 남음: 선수 연봉 총액 한도까지. 운영비 ${sm(O3)} 남음: 캠프·코치 연수·팬 행사·직원 등 1년 운영 비용. 보유 현금 ${sm(C)}: 실제 잔고. 예산은 올해 쓰기로 정한 한도이고 보유 현금과 다릅니다. 시설·구장 공사는 예산이 아니라 시설 공사 가용 자금(지금 ${money(av)})으로 냅니다.${sw?` 지금 그대로면 결산 때 쌓인 현금 중 ${money(sw)}를 모기업이 회수합니다.`:''} 누르면 재정 화면." aria-label="영입 예산 ${sm(S3)} 남음, 운영비 ${sm(O3)} 남음, 보유 현금 ${sm(C)}, 누르면 재정 화면"><span class="bud-f">영입 <b style="color:${col(S3)}">${sm(S3)}</b> · 운영 <b style="color:${col(O3)}">${sm(O3)}</b> 남음 · 현금 <b style="color:${cc}">${sm(C)}</b>${sw?`<em class="small bud-sw" style="font-style:normal;color:var(--warn)"> · 회수 예정 ${money(sw)}</em>`:''}</span><span class="bud-m" aria-hidden="true">영입 <b style="color:${col(S3)}">${sk(S3)}</b> · 운영 <b style="color:${col(O3)}">${sk(O3)}</b> · 현금 <b style="color:${cc}">${sk(C)}</b>${sw?'<em class="small" style="font-style:normal;color:var(--warn)"> ⚠</em>':''}</span><span class="bud-s" aria-hidden="true"><i>영입 <b style="color:${col(S3)}">${sk(S3)}</b></i><i>운영 <b style="color:${col(O3)}">${sk(O3)}</b>${sw?'<em style="font-style:normal;color:var(--warn)">⚠</em>':''}</i><i>현금 <b style="color:${cc}">${sk(C)}</b></i></span></button>`); }
   else if(!G.unemp){ const b=budget(); const buy=Math.max(0,Math.round(spendable(G.user))), cash=t.cash||0; const R=G.buySeen; if(!R||R.y!==G.year){ G.buySeen={y:G.year,v:buy,d:G.day,dv:0}; } else if(R.d!==G.day){ const dv=buy-R.v; G.buySeen={y:G.year,v:buy,d:G.day,dv:Math.abs(dv)>=5000?dv:0}; } const dv=G.buySeen.dv||0;
@@ -524,6 +667,7 @@ function metaChips(){ const t=team(G.user); const per=period(); const ci=capInfo
        예산 여유 (owner target, judged at settlement) moved to the tooltip and the finance screen. A projected season-end reserve sweep shows as 회수 예정 so it is never a surprise (cafe 카르텔 11-26). */
     const sm=v=>v>=0?money(v):'-'+money(-v), sw=b.sweepEst>0&&(per!=='off'||!(G.last&&G.last.y>=G.year))?b.sweepEst:0;
     const bdn=(()=>{ try{ const t=team(G.user); if(!t||t.indie)return ''; const sp=spendable(G.user), lh=loanHold(G.user), rs=(t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(G.user):0)+champFundReserve(G.user), cash=t.cash||0, def=cash-lh-rs-sp; return ` 계산: 보유 현금 ${sm(cash)}${def>0?` − 올해 예상 적자·목표 초과 ${money(def)}`:def<0?` + 구단주 지원 여유 ${money(-def)}`:''}${lh?` − 올해 대출 상환 ${money(lh)}`:''}${rs?` − 보상금 등 유보 ${money(rs)}`:''} = ${sm(sp)}. 캠프·코치 연수 같은 운영비는 보유 현금에서 냅니다(지금 ${money(opsFunds(G.user))}).`; }catch(e){ return ''; } })(); /* owner 12-02: show why 영입 가능액 is what it is */
+    if(context&&!showHeaderBudget())return c.join('')+headerBudgetAlert(cash,[]);
     if(typeof moneyViewChip==='function')c.push(moneyViewChip());
     c.push(`<button class="chipn lk bud" data-a="go" data-v="club:fin" title="영입 가능액 = 지금 한 번에 쓸 수 있는 돈(트레이드 현금·FA 계약금·보상금·시설 공사 등)${b.indie?': 독립구단은 보유 현금만(약정분·신구장 분담금 제외)':': 보유 현금 + 구단주 지원 목표 안의 여유 - 약정분. 목표를 넘겨 쓴 돈과 결산 때 구단 현금으로 메울 적자도 미리 뺍니다(결산 때 낼 돈도 쓰는 즉시 줄어듦)'}.${bdn} 보유 현금 = 실제 가진 돈. 예산 여유 ${sm(b.roomGoal)}는 구단주가 정한 올해 지출 목표까지 남은 폭으로, 결산 때 이 목표를 지켰는지로 평가받습니다(음수여도 돈이 없다는 뜻은 아님). 연봉 상한까지 남은 금액은 재정 화면에 따로 있습니다.${sw?` 지금 그대로면 결산 때 쓰지 않고 쌓인 현금 중 ${money(sw)}를 모기업이 회수합니다. 결산 전에 쓰면 회수액이 줄어듭니다.`:''} 누르면 재정 화면." aria-label="영입 가능액 ${money(buy)}, 보유 현금 ${sm(cash)}${sw?`, 결산 회수 예정 ${money(sw)}`:''}, 누르면 재정 화면"><span class="bud-f">영입 가능액 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${money(buy)}</b>${dv?`<em class="small" style="font-style:normal;color:${dv>0?'var(--good)':'var(--bad)'}"> ${dv>0?'▲':'▼'}${money(Math.abs(dv))}</em>`:''}<span class="bud-cash"> · 보유 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${sm(cash)}</b></span>${sw?`<em class="small bud-sw" style="font-style:normal;color:var(--warn)"> · 회수 예정 ${money(sw)}</em>`:''}</span><span class="bud-m" aria-hidden="true">영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b> · 현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em class="small" style="font-style:normal;color:var(--warn)"> ⚠</em>':''}</span><span class="bud-s" aria-hidden="true"><i>영입 <b style="color:${buy>0?'var(--good)':'var(--bad)'}">${moneyShort(buy)}</b></i><i>현금 <b style="color:${cash>=0?'var(--good)':'var(--bad)'}">${moneyShort(cash)}</b>${sw?'<em style="font-style:normal;color:var(--warn)">⚠</em>':''}</i></span></button>`); } void ci;
   return c.join(''); }

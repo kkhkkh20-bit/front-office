@@ -26,7 +26,7 @@ function scoutPlan(){ const sc=(G.scouts||[]).filter(s=>!s.nat); /* 현지 계�
     if(!best)break; used.add(best.id); out.push({s:best,role:sl.role,key:sl.key,why:sl.why,move:!((best.role||'am')===sl.role&&best.region===sl.key)}); }
   for(const s of sc)if(!used.has(s.id))out.push({s,role:s.role||'am',key:s.region,why:'지금 담당 유지',move:false}); /* 자리보다 사람이 많으면 남는 사람도 배치안에 넣는다(검수 11-09e #23) */
   return out; }
-function scoutSlotTxt(role,key){ return `${SROLE[role]} · ${role==='intl'?IREG[key].l:key}`; }
+function scoutSlotTxt(role,key){ const [lg,h]=String(key).split(':'), hl=typeof WK_HALF_L==='object'?WK_HALF_L[h]:null; return `${SROLE[role]||role} · ${role==='intl'?(IREG[key]?.l||(lg+(hl?' '+hl:''))):key}`; } /* scout-board overseas keys are league keys (MLB:E, NPB), not IREG regions: cafe 12-14 crash */
 /* 팀장이 미국으로 보낸 스카우트의 리그·동서: 다른 스카우트가 맡지 않은 넷(트리플A·미국 프로야구 × 동부·서부) 중 지식이 가장 낮은 곳. 같으면 트리플A 먼저(데려올 만한 선수가 많다) */
 function scoutChiefUs(s){ const taken=new Set((G.scouts||[]).filter(x=>x.id!==s.id&&x.role==='intl'&&x.region==='us'&&x.half).map(x=>sbLg(x)+':'+x.half)); let best=null,bk=1e9;
   for(const k of ['AAA:E','AAA:W','MLB:E','MLB:W']){ if(taken.has(k))continue; const [lg,h]=k.split(':'), K=wkKnow(G.user,lg,h); if(K<bk){ bk=K; best=k; } } return best||'AAA:E'; }

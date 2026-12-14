@@ -20,6 +20,9 @@ const TRY_K={vet:'방출 선수',indie:'독립리그',ud:'미지명 신인',ovs:
 const tryAnnD=y=>dnum(y,11,24), tryDayD=y=>dnum(y,12,2), tryCloseD=y=>dnum(y+1,1,20);
 /* 지금 열려 있는(또는 준비 중인) 트라이아웃: 드래프트 해 기준 y. 1월에는 지난해 것 */
 function tryCur(){ const T=G.tryout; if(!T)return null; return G.day<=tryCloseD(T.y)&&!T.done?T:null; }
+/* cafe 12-13 (다다고): a tryout applicant also sat in the 무적 선수 list, so any club could sign him there before the test day and skip the tryout.
+   From the list announcement to the close he signs only through the tryout (trySign), every club alike. Off during buildWorld. No RNG */
+function tryHeld(p){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return false; const T=tryCur(); return !!(T&&T.ann!=null&&p&&p.team==null&&T.ids.includes(p.id)); }
 function tryIsDay(d){ return d===tryDayD(dobj(d).y); }
 /* 드래프트가 끝날 때(11_founding_draft finishDraft): 미지명 중 재목만 남긴다 */
 function tryUdPick(cls){ const L=(cls||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.ovsRet); return new Set(L.map(p=>({p,v:p.pot*.7+ovr(p)*.3+hn('tryud',p.id)*2})).sort((a,b)=>b.v-a.v).slice(0,TRY_UD).map(x=>x.p.id)); }

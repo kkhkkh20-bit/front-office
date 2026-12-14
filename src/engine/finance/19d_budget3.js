@@ -117,18 +117,18 @@ function b3Set(tid,v){ const R0=b3MoveRange(tid); if(!R0)return '올해 예산�
 const B3_MO_R=.2, B3_MO_TR=35, B3_MO_PEN=-1;
 function b3MoBase(r){ return Math.max(0,r.sign+(r.fab||0)+r.carry+(r.lean||0)-r.cutS+r.gS+r.gain); }
 function b3OpsRange(tid){ const r=b3Of(tid); if(!r)return null; const t=team(tid), mo=r.mo||0, s=Math.max(0,b3Left(tid,'s')), o=Math.max(0,b3Left(tid,'o'));
-  if(r.cx)return {lo:mo-o,hi:mo+s,mo,cap:ownerMoveCap(r),no:(t.trust??55)<OWNER_MOVE_TRUST};
   if(t.indie)return {lo:mo-o,hi:mo+s,mo,free:true};
+  if(r.cx){ const mc=ownerMoveCap(r), used=ownerMovesUsed(r.cx)>=OWNER_MOVE_LIMIT, no=used||(t.trust??55)<OWNER_MOVE_TRUST; return {lo:no?mo:Math.max(mo-o,mo-mc),hi:no?mo:Math.min(mo+s,mo+mc),mo,cap:mc,no,why:used?'올해 예산 전용 승인 횟수를 모두 사용했습니다.':''}; } /* cafe 12-13: range stops at the owner's per-move cap and count, so neither the screen nor AI asks for a move the owner rule refuses */
   const cap=Math.round(b3MoBase(r)*B3_MO_R), no=(t.trust??50)<B3_MO_TR; return {lo:Math.min(mo,Math.max(0,mo-o)),hi:no?mo:Math.max(mo,Math.min(mo+s,cap)),mo,cap,no}; }
-function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; if(R0.no&&(+v||0)>R0.mo)return '구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.'; const r=b3Of(tid), next=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); if(r.cx){ if(+v===R0.mo)return r; const why=ownerOpsMove(tid,next-R0.mo); if(why)return why; } else r.mo=next; return r; }
+function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; if(R0.no&&(+v||0)>R0.mo)return R0.why||'구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.'; const r=b3Of(tid), next=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); if(r.cx){ if(+v===R0.mo)return r; const why=ownerOpsMove(tid,next-R0.mo); if(why)return why; } else r.mo=next; return r; }
 function b3AiOps(t){ if(b3MeRun(t.id))return; const o=b3Left(t.id,'o'); if(o==null||o>=0)return; const R0=b3OpsRange(t.id); if(!R0||R0.hi<=R0.mo)return; b3OpsSet(t.id,R0.mo+Math.ceil(-o/100)*100); }
 /* cafe 12-04 (고양): an independent club's three budgets are all its own cash, so a 운영비 shortfall is covered from the 영입 money left (r.mo, the same move the
    예산 조정 panel makes). Every independent club, user and AI, every day and right when a camp is booked; parent clubs keep the owner's limit. Returns the amount moved. No RNG */
 function b3IndieCover(tid,need=0){ const t=team(tid); if(!t||!t.indie)return 0; const r=b3Of(tid); if(!r)return 0; const o=b3Left(tid,'o'); if(o==null)return 0;
-  const short=Math.max(0,(+need||0)-o); if(short<=0)return 0; const s=Math.max(0,b3Left(tid,'s')), approved=r.cx?Math.min(s,ownerMoveCap(r)):s, mv=Math.min(Math.ceil(short/100)*100,Math.floor(approved/100)*100); if(mv<=0)return 0;
+  const short=Math.max(0,(+need||0)-o); if(short<=0)return 0; const s=Math.max(0,b3Left(tid,'s')), approved=s, mv=Math.min(Math.ceil(short/100)*100,Math.floor(approved/100)*100); if(mv<=0)return 0;
   if(r.cx)return ownerTransfer(tid,'s','o',mv)?0:mv; r.mo=Math.round((r.mo||0)+mv); return mv; }
 /* 운영비 an independent club can still spend: 운영비 left + 영입 money left (fungible). Others: 운영비 left */
-function b3OpsFungible(tid){ const o=b3Left(tid,'o'); if(o==null)return null; const t=team(tid); if(!t?.indie)return o; const s=Math.max(0,b3Left(tid,'s')); const r=t.b3; if(!r?.cx)return o+s; const extra=Math.floor(Math.min(s,ownerMoveCap(r))/100)*100; return o+(extra&&!ownerTransferCheck(tid,'s','o',extra)?extra:0); }
+function b3OpsFungible(tid){ const o=b3Left(tid,'o'); if(o==null)return null; const t=team(tid); if(!t?.indie)return o; const s=Math.max(0,b3Left(tid,'s')); const r=t.b3; if(!r?.cx)return o+s; const extra=Math.floor(s/100)*100; return o+(extra&&!ownerTransferCheck(tid,'s','o',extra)?extra:0); } /* cafe 12-13: independent moves need no approval (19f ownerTransferCheck) */
 function b3Move(tid,amt){ const r=b3Of(tid); if(!r)return '올해 예산이 아직 없습니다.'; return b3Set(tid,r.mv+(+amt||0)); }
 /* owner 12-04 (FM 100분위): the unspent money of the three budgets (each line's 남음, floored at 0) is ONE pool the GM splits 연봉 | 영입 | 운영 (FM wage/transfer adjuster).
    연봉 ↔ 영입 is free (no cash-room / 영입-left limit beyond the pool). No line can go below what it already spent or committed (share >= 0; 연봉 used = committed payroll, winter = agreed next-season payroll).
@@ -137,8 +137,9 @@ function b3Move(tid,amt){ const r=b3Of(tid); if(!r)return '올해 예산이 아�
    its own decisions (b3AiOps, which stays inside this range). The screen moves the handles in 1% steps of the pool (b3SplitPct). No RNG */
 function b3Split(tid){ const r=b3Of(tid); if(!r)return null; const t=team(tid), z=k=>Math.max(0,Math.round(b3Left(tid,k)));
   const p=z('p'), s=z('s'), o=z('o'), pool=p+s+o, mo=r.mo||0, cap=Math.round(b3MoBase(r)*B3_MO_R), no=!t.indie&&(t.trust??50)<B3_MO_TR;
-  const oLo=t.indie?0:Math.min(o,Math.max(0,o-mo)), oHi=t.indie?pool:Math.max(o,Math.min(pool,o+(no?0:Math.max(0,cap-mo)))); /* parent: net move into 운영 stays in 0..cap; never forced off where it already is */
-  return {pool,p,s,o,mo,mv:r.mv,oLo,oHi,cap:t.indie?0:cap,no,free:!!t.indie}; }
+  let oLo=t.indie?0:Math.min(o,Math.max(0,o-mo)), oHi=t.indie?pool:Math.max(o,Math.min(pool,o+(no?0:Math.max(0,cap-mo)))); /* parent: net move into 운영 stays in 0..cap; never forced off where it already is */
+  let cx=null; if(r.cx&&!t.indie){ const mc=ownerMoveCap(r), left=Math.max(0,OWNER_MOVE_LIMIT-ownerMovesUsed(r.cx)), lock=!left||(t.trust??55)<OWNER_MOVE_TRUST; cx={mc,left,lock}; oLo=lock?o:Math.max(oLo,o-mc); oHi=lock?o:Math.max(oLo,Math.min(oHi,o+mc)); } /* cafe 12-13: each confirmed 운영 change is one owner approval (19f ownerOpsMove): the handle stops at the per-move cap and locks when the year's approvals are used, so a refused move is never offered */
+  return {pool,p,s,o,mo,mv:r.mv,oLo,oHi,cap:t.indie?0:cap,no,free:!!t.indie,cx}; }
 /* clamp a wanted split {p,o} (amounts of the pool; 영입 = the rest) to the rule. Pure: the screen previews with it, b3SplitSet applies it */
 function b3SplitFit(S,p,o){ o=clamp(Math.round(+o||0),S.oLo,S.oHi); p=clamp(Math.round(+p||0),0,S.pool-o); return {p,s:S.pool-p-o,o}; }
 /* 1% steps: a = left handle (연봉 | 영입), b = right handle (영입 | 운영), in % of the pool, 0 <= a <= b <= 100 */

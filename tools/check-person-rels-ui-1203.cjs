@@ -35,7 +35,17 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    let tx=await boxText(); assert.ok(tx.includes('싫어하는 인물')&&tx.includes(S.me)&&/단장/.test(tx),'player disliked list: '+tx); assert.ok(tx.includes('좋아하는 인물')&&tx.includes(S.cn),'player favoured list: '+tx); await fit('player');
    /* the GM link goes to our GM profile */
    await page.locator('.rel-likes-box button[data-a="tab"][data-v="me"]').first().click();
-   await page.waitForFunction(()=>UI.tab==='me'); { const pg=page.locator('button:visible',{hasText:'나를 보는 사람들'}); if(await pg.count())await pg.first().click(); } /* PC splits the profile into pages */
+   await page.waitForFunction(()=>UI.tab==='me');
+   // 12-13 old page buttons -> a native page picker when the group names
+   // are long. Use the same visible control and retain both relationship checks.
+   const picker=page.locator('main select.ws-sel:visible').filter({hasText:'나를 보는 사람들'}).first();
+   if(await picker.count()){
+    const value=await picker.locator('option',{hasText:'나를 보는 사람들'}).first().getAttribute('value');
+    await picker.selectOption(value);
+   }else{
+    const pg=page.locator('button:visible',{hasText:'나를 보는 사람들'});
+    if(await pg.count())await pg.first().click();
+   }
    tx=await boxText(''); assert.ok(tx.includes('나를 싫어하는 인물')&&tx.includes(S.pn)&&tx.includes('나를 좋아하는 인물')&&tx.includes(S.f),'GM profile lists: '+tx); await fit('gm-me');
    /* coach (staff) and an AI GM person card */
    await page.evaluate(r=>{ A.person('c:'+r); A.psTab('rel'); },S.role); /* person cards keep the lists on the 관계·성향 tab */ tx=await boxText(); assert.ok(tx.includes(S.pn)&&!tx.includes('나를'),'coach list: '+tx); await fit('coach');

@@ -70,7 +70,7 @@ function stxBat(h,L,lines,parks){
   const r=bRate(h), q=bxStats(h,false);
   const pa=sum(lines.map(x=>x.pa||0));
   const park=pa?sum(lines.map(x=>(x.pa||0)*(parks.get(x.t)||1)))/pa:1;
-  return {g:h.g||0,pa:h.pa||0,avg:h.ab?r.avg:null,obp:stxObpDen(h)?r.obp:null,slg:h.ab?r.slg:null,
+  return {g:h.g||0,pa:h.pa||0,ab:h.ab||0,avg:h.ab?r.avg:null,obp:stxObpDen(h)?r.obp:null,slg:h.ab?r.slg:null,
     ops:h.ab&&stxObpDen(h)?r.ops:null,hr:h.hr||0,rbi:h.rbi||0,sb:h.sb||0,woba:wobaOf(h),
     wrc:stxWrc(h,L,park),iso:h.ab?r.slg-r.avg:null,
     babip:stxRatio((h.h||0)-(h.hr||0),(h.ab||0)-(h.so||0)-(h.hr||0)+(h.sf||0)),
@@ -140,7 +140,7 @@ function stxQualified(h,p,lines,tid,y,lvl){
 }
 
 const STX_COLS={
-  bat:[['g','G'],['pa','PA'],['avg','AVG','r3'],['obp','OBP','r3'],['slg','SLG','r3'],['ops','OPS','r3'],
+  bat:[['g','G'],['pa','PA'],['ab','AB'],['avg','AVG','r3'],['obp','OBP','r3'],['slg','SLG','r3'],['ops','OPS','r3'],
     ['hr','HR'],['rbi','RBI'],['sb','SB'],['woba','wOBA','r3'],['wrc','wRC+','int'],['iso','ISO','r3'],
     ['babip','BABIP','r3'],['kPct','K%','pct'],['bbPct','BB%','pct'],['ev','타구속도','velo'],
     ['la','발사각','angle'],['hard','강한 타구%','pct']],
@@ -175,7 +175,8 @@ function stxSortRows(rows,k,dir){
   });
 }
 function stxSelect(key,label,choices,current){
-  return `<label class="stx-select"><span>${label}</span><select data-a="stxSelect" data-k="${key}" aria-label="${label}">${choices.map(([v,name])=>
+  const selected=choices.find(([v])=>String(v)===String(current))||choices[0];
+  return `<label class="stx-select"><span>${label}</span><span class="stx-value" aria-hidden="true">${esc(selected?.[1]||'')}</span><select data-a="stxSelect" data-k="${key}" aria-label="${label}">${choices.map(([v,name])=>
     `<option value="${esc(String(v))}"${String(v)===String(current)?' selected':''}>${esc(name)}</option>`).join('')}</select></label>`;
 }
 function stxModel(sources,y,lvl,tab,side,tid,qual,dpos){
@@ -227,8 +228,8 @@ function stxTable(tab,cols,rows){
     <button type="button" data-a="stxSort" data-v="${esc(key)}">${esc(label)}${key===k?(state.dir>0?' ▲':' ▼'):''}</button></th>`).join('');
   const body=sorted.map(r=>`<tr><th scope="row"><button class="lnk" data-a="player" data-v="${r.id}">${esc(r.name)}</button></th>
     ${cols.map(([key,,fmt])=>`<td class="${key===k?'stx-key':''}">${fmt==='club'?esc(r.club):fmt==='wl'?r.wlText:stxDisplay(r[key],fmt)}</td>`).join('')}</tr>`).join('');
-  return `<div class="row between rcol-toolbar"><span></span>${control}</div><div class="stx-scroll" tabindex="0" role="region" aria-label="${STX_TABS[tab]} 표"><table class="stx-table"><thead><tr>${heads}</tr></thead>
-    <tbody>${body||`<tr><td colspan="${all.length}" class="stx-empty">선택한 조건에 해당하는 경기 기록이 없습니다.</td></tr>`}</tbody></table></div>`;
+  return {control,table:`<div class="stx-scroll" tabindex="0" role="region" aria-label="${STX_TABS[tab]} 표"><table class="stx-table"><thead><tr>${heads}</tr></thead>
+    <tbody>${body||`<tr><td colspan="${all.length}" class="stx-empty">선택한 조건에 해당하는 경기 기록이 없습니다.</td></tr>`}</tbody></table></div>`};
 }
 function statsTableView(tab){
   const f=UI.stx||{}, sources=stxSources(), lvl=STX_LEVELS[f.lvl]?f.lvl:'1군';
@@ -251,9 +252,12 @@ function statsTableView(tab){
   };
   const context=tab==='bat'?`리그 wOBA ${stxDisplay(M.league.woba,'r3')} · PA당 득점 ${stxDisplay(M.league.rpa,'r3')}`:
     tab==='pit'?`리그 ERA ${stxDisplay(M.league.era,'r2')} · FIP 상수 ${stxDisplay(M.league.fipC,'r2')}`:'';
+  const {control,table}=stxTable(tab,M.cols,M.rows);
   return `<section class="card stx-page ws-own" aria-label="리그 통계">
-    <header class="stx-head"><h2 class="sec">리그 통계 ${hiI(notes[tab])}</h2><span class="small muted">${M.rows.length}명${context?' · '+context:''}</span></header>
-    ${statsTableTabs(tab)}
+    <div class="stx-top">
+      <header class="stx-head"><h2 class="sec">리그 통계 ${hiI(notes[tab])}</h2><span class="small muted">${M.rows.length}명${context?' · '+context:''}</span></header>
+      <div class="stx-tools">${statsTableTabs(tab)}${control}</div>
+    </div>
     <div class="stx-filters">
       ${stxSelect('year','시즌',years.map(v=>[v,v+'년']),y)}
       ${stxSelect('league','리그',Object.entries(STX_LEVELS),lvl)}
@@ -263,13 +267,15 @@ function statsTableView(tab){
       ${showQual?`<button class="btn small${f.qual?' primary':''}" type="button" data-a="stxQual" aria-pressed="${!!f.qual}">규정 ${isP?'이닝':'타석'}</button>`:''}
     </div>
     ${showQual&&f.qual&&lvl==='퓨처스'&&G.fl?.y!==y?'<p class="small muted stx-note">이 시즌의 구단 경기 수가 보관되어 있지 않습니다.</p>':''}
-    ${stxTable(tab,M.cols,M.rows)}
+    ${table}
   </section>`;
 }
 function statsTableTabs(tab){
-  return `<nav class="seg stx-tabs" aria-label="통계 분류">${Object.entries(STX_TABS).map(([k,l])=>
-    `<button type="button" data-a="lrec" data-v="${k}"${tab===k?' class="on" aria-current="page"':''}>${l}</button>`).join('')}
-    <details class="stx-other"><summary>더 보기</summary>${[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']].map(([k,l])=>
-      `<button type="button" data-a="lrec" data-v="${k}">${l}</button>`).join('')}</details>
+  const extra=[['top','부문별 1위'],['bbe','타구 분석'],['team','팀 기록']];
+  const current=extra.find(([k])=>k===tab);
+  const item=([k,l])=>`<button type="button" data-a="lrec" data-v="${k}"${tab===k?' class="on" aria-current="page"':''}>${l}</button>`;
+  return `<nav class="${Object.hasOwn(STX_TABS,tab)?'':'seg '}stx-tabs" aria-label="통계 분류">
+    ${Object.entries(STX_TABS).map(item).join('')}
+    <details class="stx-other${current?' on':''}"><summary>${current?current[1]:'더 보기'}</summary>${extra.map(item).join('')}</details>
   </nav>`;
 }

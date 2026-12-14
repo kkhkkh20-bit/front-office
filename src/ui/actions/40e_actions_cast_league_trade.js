@@ -43,19 +43,41 @@ Object.assign(A,{
   castBox(){ const c=UI.cast, g=c&&G.games[c.g]; if(g&&g.pbp&&(c.k<g.pbp.length||c.ul)){ A.castView('data'); return; } /* 중계 도중에는 지금까지 기록만(전체 박스스코어는 최종 결과를 미리 보여 줌) */ const gi=c?c.g:null, cw=UI.cwAfter; A.castClose(true); if(gi!=null)A.openGame(gi); if(cw&&G.cwS&&G.cwS.id===cw){ UI.cwAfter=null; A.cwOpen(); } }, /* 함께 본 경기는 박스스코어로 나가도 동석 결과 창(검수 11-07) */
   castPlayer(v){ const c=UI.cast; if(!c||c.ul)return; /* 래더 경기 선수는 커리어 선수 화면이 없다 */ c.wasPlay=!!c.play&&!c.pre; c.play=false; CT.tok++; CT.run=false; UI.castRet=c; UI.cast=null; A.player(v); },
   watch(v){ UI.sheet=null; UI.posSheet=null; UI.game=+v; UI.gtab='pbp'; UI.pbp={g:+v,k:0}; renderSheet(); },
-  async slotCopy(){if(!G)return false;const source=saveActionSource(),m=meta(),to=SLOT_IDS.find(n=>!slotUsed(n,m));if(!to){UI.slotMsg='빈 슬롯이 없습니다. 슬롯 하나를 지운 뒤 다시 누르세요.';render();return false;}const info=slotInfo(),memo=m.slots[source.slot]?.memo;if(memo!=null)info.memo=memo;UI.slotMsg='빈 슬롯에 저장하는 중입니다.';render();const ok=await writeSlotConfirmed(to,packJ(source.j),info,0,{replace:true,body:null});if(!ok){UI.slotMsg=`따로 저장하지 못했습니다. ${SAVE_ERR||''}`.trim();render();return false;}UI.slotMsg=`슬롯 ${to}에 지금 상황(${info.date})을 따로 저장했습니다. 계속 진행하는 곳은 슬롯 ${source.slot}입니다.`;render();return true;},
+  async slotCopy(){
+    if(!G||UI._slotCopyBusy)return false;
+    slotPromptClear();
+    const source=saveActionSource(),m=meta(),to=SLOT_IDS.find(n=>!slotUsed(n,m));
+    const finish=(msg,ok=false)=>{
+      if(G!==source.g)return ok;
+      UI.slotMsg=msg;
+      render();
+      if(SAVE_CONFL&&(!UI.title||!['main','slots'].includes(UI.sstep)))toast(msg,{error:!ok});
+      return ok;
+    };
+    if(!to)return finish('빈 슬롯이 없습니다. 슬롯 하나를 지운 뒤 다시 누르세요.');
+    const info=slotInfo(),memo=m.slots[source.slot]?.memo;
+    if(memo!=null)info.memo=memo;
+    UI._slotCopyBusy=true;
+    try{
+      UI.slotMsg='빈 슬롯에 저장하는 중입니다.';render();
+      const ok=await writeSlotConfirmed(to,packJ(source.j),info,0,{replace:true,body:null});
+      if(!ok)return finish(`따로 저장하지 못했습니다. ${SAVE_ERR||''}`.trim());
+      const next=SAVE_CONFL?`불러오기에서 슬롯 ${to}의 이어하기를 누르세요.`:`계속 진행하는 곳은 슬롯 ${source.slot}입니다.`;
+      return finish(`슬롯 ${to}에 지금 상황(${info.date})을 따로 저장했습니다. ${next}`,true);
+    }finally{UI._slotCopyBusy=false;}
+  },
   /* 지금 진행을 이미 쓰는 다른 슬롯에 덮어 저장(커뮤니티 제보 11-11): 한 번 더 눌러야 덮는다. 계속 진행하는 곳은 지금 슬롯 */
-  async slotOver(v){if(!G)return false;const n=+v;if(n===curSlot()||!SLOT_IDS.includes(n))return false;if(sbFlag(meta(),n)&&!await sbRefresh([n])&&!sbLostRow(n)){UI.slotMsg=`슬롯 ${n}의 최신 저장을 읽지 못해 덮어쓰지 않았습니다.`;render();return false;}const m=meta(),source=saveActionSource(),old=UI.overAsk,body=sbGet(n),lost=sbFlag(m,n)&&body==null; /* 본문을 못 읽는 칸도 덮어쓸 수 있다(카페 11-21) */if(m.slots[n]?.lock){UI.slotMsg=`슬롯 ${n}은(는) 보관 중입니다.`;render();return false;}
-    if(!old||old.n!==n||!saveActionSame(old.source)){const info=slotInfo(),memo=m.slots[source.slot]?.memo;if(memo!=null)info.memo=memo;UI.overAsk={n,rev:revOf(m,n),body,lost,source,data:packJ(source.j),info};UI.slotMsg=`슬롯 ${n}의 저장(${m.slots[n]?.name||''})을 지우고 지금 진행(${dstr(G.day)})으로 덮어씁니다. 되돌릴 수 없습니다. 한 번 더 누르면 덮어씁니다.`;render();return false;}
-    UI.overAsk=null;if(revOf(m,n)!==old.rev||body!==old.body){UI.slotMsg=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 덮어쓰지 않았습니다. 다시 확인해 주세요.`;render();return false;}const ok=await writeSlotConfirmed(n,old.data,old.info,old.rev,{replace:true,body:old.body,lost:!!old.lost&&lost});UI.slotMsg=ok?`슬롯 ${n}에 지금 상황(${old.info.date})을 덮어 저장했습니다. 계속 진행하는 곳은 슬롯 ${old.source.slot}입니다.`:`덮어쓰지 못했습니다. ${SAVE_ERR||''}`.trim();render();return ok;},
-  slotAll(){ UI.slotAll=!UI.slotAll; render(); },
+  async slotOver(v){if(!G)return false;const n=+v;if(n===curSlot()||!SLOT_IDS.includes(n))return false;if(sbFlag(meta(),n)&&!await sbRefresh([n])&&!sbLostRow(n)){UI.slotMsg=`슬롯 ${n}의 최신 저장을 읽지 못해 덮어쓰지 않았습니다.`;render();return false;}const m=meta(),source=saveActionSource(),old=slotPromptCurrent('overAsk'),body=sbGet(n),lost=sbFlag(m,n)&&body==null; /* 본문을 못 읽는 칸도 덮어쓸 수 있다(카페 11-21) */if(m.slots[n]?.lock){UI.slotMsg=`슬롯 ${n}은(는) 보관 중입니다.`;render();return false;}
+    if(!old||old.n!==n||!saveActionSame(old.source)){const info=slotInfo(),memo=m.slots[source.slot]?.memo;if(memo!=null)info.memo=memo;slotPrompt('overAsk',{n,rev:revOf(m,n),body,lost,source,data:packJ(source.j),info},`슬롯 ${n}의 저장(${m.slots[n]?.name||''})을 지우고 지금 진행(${dstr(G.day)})으로 덮어씁니다. 되돌릴 수 없습니다. 한 번 더 누르면 덮어씁니다.`);render();return false;}
+    slotPromptClear();if(revOf(m,n)!==old.rev||body!==old.body){UI.slotMsg=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 덮어쓰지 않았습니다. 다시 확인해 주세요.`;render();return false;}const ok=await writeSlotConfirmed(n,old.data,old.info,old.rev,{replace:true,body:old.body,lost:!!old.lost&&lost});UI.slotMsg=ok?`슬롯 ${n}에 지금 상황(${old.info.date})을 덮어 저장했습니다. 계속 진행하는 곳은 슬롯 ${old.source.slot}입니다.`:`덮어쓰지 못했습니다. ${SAVE_ERR||''}`.trim();render();return ok;},
+  slotAll(){ slotPromptClear(); UI.slotAll=!UI.slotAll; render(); },
   dpick(v){ UI.open=UI.open||{}; UI.open.dviewMenu=false; if(v==='hist'||v==='fd'){ UI.drv=v; render(); return; } UI.drv=null; UI.df=UI.df||{pos:'all',typ:'all',reg:'all',sort:'rk',seg:'board',more:20}; UI.df.seg=v==='card'?'board':v; if(v==='card'||v==='board')UI.dview=v==='card'?'card':'list'; render(); }, /* 드래프트 '보기 ▾'(33_scouting_train draftViewMenu) */
   jumpTo(v){ const e=document.getElementById(v); if(e)e.scrollIntoView({block:'start',behavior:'smooth'}); }, /* 긴 화면 바로 가기(jumpBar) */
   tpOpen(v,el){ const c=el&&el.closest('.tmk'); if(c){ c.classList.toggle('open');const open=c.classList.contains('open');(UI.teamOpen=UI.teamOpen||{})[v]=open;el.textContent=open?'접기':'자세히';el.setAttribute('aria-expanded',String(open)); } },
   lrAll(){ UI.lrAll=!UI.lrAll; render(); },
   extOpen(v){ A.player(v); A.jump('ext'); },
   /* 연장 협상 창 바로 열기(연장 요구 소식·면담 계약 이야기·소식 버튼): 열 수 없으면 이유를 알린다(피드백 11-17 연장) */
-  extNgt(v){ const p=G.players[+v]; const why=extWhy(p); if(why){ toast(`연장 협상을 열 수 없습니다. ${why}`); if(p&&p.team===G.user&&!UI.meet){ A.player(p.id); UI.ptab='mgmt'; renderSheet(); } render(); return; } if(!UI.meet&&UI.sheet!==p.id)A.player(p.id); UI.ptab='mgmt'; UI._ngtY=0; ngtOpen('ext',p.id); render(); },
+  extNgt(v){ const p=G.players[+v]; const why=extWhy(p); if(why){ toast(`연장 협상을 열 수 없습니다. ${why}`,{error:true}); if(p&&p.team===G.user&&!UI.meet){ A.player(p.id); UI.ptab='mgmt'; renderSheet(); } render(); return; } if(!UI.meet&&UI.sheet!==p.id)A.player(p.id); UI.ptab='mgmt'; UI._ngtY=0; ngtOpen('ext',p.id); render(); },
   jump(v){ UI.ptab=v==='bond'?'sit':'mgmt'; renderSheet(); const el=document.getElementById('s-'+v); if(el)el.scrollIntoView({block:'start'}); },
   ptab(v){ UI.ptab=v; renderSheet(); const sh=document.querySelector('#sheet .sheet'); if(sh)sheetScrollTo(0); },
   lsort(v){ const [id,k]=v.split(':'); UI.ls=UI.ls||{}; const c=UI.ls[id]; const asc=['era','whip','ra','hra','bb','so','name','tm','pos','role'].includes(k)&&!(id==='bat'&&k==='bb')&&!(id==='pit'&&k==='so')&&!(id==='team'&&k==='so'); UI.ls[id]={k,dir:c&&c.k===k?-c.dir:(asc?1:-1)}; render(); },
