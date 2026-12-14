@@ -69,11 +69,28 @@ function homeFinancePanel(){const b=budget(),t=team(G.user);
 /* 경기가 없는 기간(시즌 끝): 다음 경기 칸에 올 시즌 결산과 구단 연대기 최근 일 */
 function homeSeasonEnd(){ const C=clubChron(G.user).filter(c=>c.y===G.year), se=C.filter(c=>c.k==='season').pop(), rec=C.filter(c=>c.k!=='season').slice(-4).reverse();
   return `<div class="hw-season"><span class="hw-kicker">${G.year} 시즌 결산</span><b>${esc(se?se.t:(r=>`${r.w}승 ${r.l}패${r.t?' '+r.t+'무':''}`)(G.sea.rec[G.user]))}</b>${rec.length?`<ul>${rec.map(c=>`<li><i>${c.d==null?'일자 기록 없음':dsh(c.d)}</i> ${esc(c.t)}</li>`).join('')}</ul>`:''}<p class="hw-hint">다음 시즌을 준비하고 있습니다.</p></div>`; }
-/* review10 12-12: last 3 starts, newest first, from the pitcher's own game log (start flag [11], every club's games); rows without the flag (old saves) fall back to box scores in G.games, which is newest first */
-function hwLastStarts(p){ const g=p&&p.gl&&p.gl.y===G.year?p.gl.g||[]:[], out=[]; let flagged=false;
-  for(let i=g.length-1;i>=0&&out.length<3;i--){ const r=g[i]; if(r.length>11){ flagged=true; if(r[11])out.push({outs:r[2]||0,r:r[8]??r[7]??0,er:r[7]||0}); } }
-  if(flagged)return out;
-  for(let i=0;i<G.games.length&&out.length<3;i++){ const bx=G.games[i]&&G.games[i].box; if(!bx)continue; for(const sd of ['h','a']){ const q=bx[sd]&&(bx[sd].pit||[])[0]; if(q&&q.id===p.id){ out.push(q); break; } } } return out; }
+/* Recent starts come from the player's log. A save can have both tagged new games and untagged legacy games. */
+function hwLastStarts(p){
+  const rows=p?.gl?.y===G.year?p.gl.g||[]:[], out=[], legacyDays=new Set(), taggedDays=new Set();
+  for(let i=rows.length-1;i>=0&&out.length<3;i--){
+    const r=rows[i];
+    if(r.length<=11){ legacyDays.add(r[0]); continue; }
+    taggedDays.add(r[0]);
+    if(r[11])out.push({outs:r[2]||0,r:r[8]??r[7]??0,er:r[7]||0});
+  }
+  if(out.length>=3||(taggedDays.size&&!legacyDays.size))return out;
+  for(const game of G.games||[]){
+    if(out.length>=3)break;
+    const box=game?.box;
+    if(!box||(taggedDays.size&&(!legacyDays.has(game.day)||taggedDays.has(game.day))))continue;
+    for(const side of ['h','a']){
+      const q=box[side]?.pit?.[0];
+      if(q&&q.id===p.id){ out.push(q); break; }
+    }
+  }
+  return out;
+}
+
 function homeMatchPanel(){const ps=psMainCard(true);if(ps)return ps;const n=nextGames(1)[0],recent=G.res&&G.games[G.res.i],planned=n&&G.watchPlanned?.day===n.d;
   return `<section class="hw-panel hw-match"><header><h2>${G.matchAwait?'경기 시작 대기':'다음 경기'}</h2><button class="tc-i" data-a="go" data-v="league:score">일정</button></header>${n?`<div class="hw-match-main"><span class="hw-kicker">${dmd(n.d)} · ${n.home?'홈':'원정'}${planned?' · 중계 예정':n&&G.simPlanned?.day===n.d?' · 결과만 보기 예정':''}</span>${homeSpDuel(n)||`<div class="hw-match-teams"><span class="hw-mt">${badge(G.user,64)}<b>${esc(tshort(G.user))}</b></span><small>vs</small><span class="hw-mt">${badge(n.op,64)}<b>${esc(tshort(n.op))}</b></span></div>`}<button class="btn${G.matchAwait?' primary':''}" data-a="matchOpen">${G.matchAwait?'중계 선택하고 경기 시작':'경기 중계 선택'}</button><span class="small muted">계속은 3경기씩 진행 · 이 경기만 선택 관전</span></div>`:homeSeasonEnd()}${recent?.pbp?.length?`<button class="hw-recent" data-a="cast" data-v="${G.res.i}">최근 경기 다시 보기 · ${esc(tshort(recent.away))} vs ${esc(tshort(recent.home))}</button>`:''}</section>`;}
 /* 다음 경기 선발 예상(양 팀): 로테이션 순번·휴식일 기준 예상이라 바뀔 수 있다 */
