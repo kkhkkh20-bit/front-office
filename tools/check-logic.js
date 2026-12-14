@@ -28500,6 +28500,21 @@ T('[감독실 동행] 다른 구단도 선수단 격려 상한과 자금 지원 
   ok(!D.active(t.id),'후임 단장');t.gm=other;
 });
 
+T('[감독실 동행] 선수별 FA 설득은 실제 보고에서만 감독 동의를 한 번 쓰고 기존 추첨 수를 유지한다',()=>{
+  const {p,t}=FA1022_WORLD(),m=G.mgr[G.user],D=mgrOffice;t.trust=52;m.rel=85;
+  const base=pitchOdds(p.id,['star'],[]);
+  const a=D.support(t.id,m.id,'fa',p.id);
+  ok(a&&pitchInfo(p.id).mgrPoints===a.points,'선수 협상창 감독 동의');
+  ok(pitchOdds(p.id,['star'],[])===D.bonus(t.id,{k:'fa',pid:p.id},base),'선수 설득 확률');
+  const old=FO_RNG;let draws=0;
+  try{
+    FO_RNG=()=>{draws++;return 0;};
+    ownerPitch(p.id,[],[]);ok(D.active(t.id)===a&&draws===0,'무효 보고가 소모');
+    ok(ownerPitch(p.id,['star'],[]).startsWith('승인')&&draws===1,'기존 추첨 한 번');
+    ok(!D.active(t.id)&&!pitchInfo(p.id).mgrPoints&&G.grants[0].mgrPoints===a.points,'공유 소비');
+    ok(!D.backing(t.id,{k:'fa',pid:p.id})&&D.progress(t.id).n===1,'다른 경로 중복 보상');
+  }finally{FO_RNG=old;}
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

@@ -204,6 +204,7 @@ const mgrOffice=(()=>{
     if(k==='fa'){
       const p=G.players[pid],why=faSupportTargetWhy(p,tid);
       if(why)return why;
+      if(!faSupportCap(p,p.ask.annual,tid).ok)return '샐러리캡을 넘는 계약은 자금 지원으로 해결할 수 없습니다.';
     }
     return '';
   }

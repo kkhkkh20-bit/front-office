@@ -168,22 +168,30 @@ const managerMenu=(()=>{
     if(next<=G.day&&low)picks.push(['desk:give:low','기운이 없는 선수부터 챙겨 주세요','기분 55 미만 '+low+'명 · 더 큰 회복']);
     return menu('선수단 격려',[...picks,back('care','선수단 사기·불만')],brief('격려 방식',msg));
   }
-  function funding(){
+  function funding(M){
     const t=G.user,a=mgrOffice.active(t),items=[];
     if(a){
       items.push(['desk:owner','구단주에게 요청하러 가기',label(a)+' · 금액과 조건 확인']);
       return menu('구단주 설득',[...items,back()],brief(label(a)+' · 감독 동의',supportText(a)));
     }
     const why=mgrOffice.supportWhy(t,'fac');
-    const market=G.fa?.open&&!G.fa.closed,players=why?[]:ownWhyFA();
-    const fa=market&&G.fa.pool.map(id=>G.players[id]).find(p=>p?.ask&&p.team==null);
-    const noTarget=!market?'FA는 시장이 열리면 고를 수 있습니다.':fa&&faSupportTargetWhy(fa,t)||'지금은 지원 가능한 FA가 없습니다.';
+    const market=G.fa?.open&&!G.fa.closed;
+    const pool=market&&!why?G.fa.pool.map(id=>G.players[id]).filter(p=>p?.ask&&p.team==null):[];
+    const ok=pool.filter(p=>!mgrOffice.supportWhy(t,'fa',p.id)).sort((a,b)=>ovr(b)-ovr(a));
+    const players=ok.slice(0,3),extra=ok.slice(3).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    const noTarget=!market?'FA는 시장이 열리면 고를 수 있습니다.':
+      pool.length?mgrOffice.supportWhy(t,'fa',pool[0].id):'지금은 지원 가능한 FA가 없습니다.';
+    const target=extra.find(p=>p.id===M.deskId);
+    if(target)return menu('FA 영입 자금',[
+      ['desk:fund:fa:'+target.id,'영입을 함께 건의하시죠','감독 동의 받기 · 자금 요청은 직접 진행'],
+      back('fund','다른 안건')],brief(role(target),'요구 연봉 '+money(target.ask.annual)+' · 구단주께 요청할 금액 '+money(faGrantAmt(target,target.ask.annual))));
+    const picker=list(extra.map(p=>[p,posLabel(p)+' · 연봉 '+money(p.ask.annual)]),'fund','다른 FA 선수 선택');
     if(!why){
       items.push(['desk:fund:fac','시설 확충을 같이 건의하시죠','시설 투자 자금 · 승인 뒤 '+FAC_GRANT_DAYS+'일 안에 착공']);
       for(const p of players)items.push(['desk:fund:fa:'+p.id,'FA '+p.name+' 영입을 도와주세요',posLabel(p)+' · 연봉 '+money(p.ask.annual)]);
     }
     return menu('구단주 설득',[...items,back()],brief('감독의 지원 의견',why||
-      '한 안건에만 동의를 받습니다. 실제 자금 요청은 구단주에게 따로 합니다.'+(players.length?'':' '+noTarget)));
+      '한 안건에만 동의를 받습니다. 실제 자금 요청은 구단주에게 따로 합니다.'+(players.length?'':' '+noTarget))+picker);
   }
   function supportText(a){
     return `${date(a.until)}까지 승인 가능성 최대 +${a.points}%p · 승인 또는 반려 시 한 번 사용`;
@@ -195,7 +203,7 @@ const managerMenu=(()=>{
     if(M.panel==='care')return careMenu(M,T);
     if(M.panel==='help')return helpMenu(M,valid?p:null);
     if(M.panel==='pep')return pep();
-    if(M.panel==='fund')return funding();
+    if(M.panel==='fund')return funding(M);
     if(M.room)return room(M,T);
     return take(M,T);
   }
@@ -282,6 +290,13 @@ const managerMenu=(()=>{
       if(eligible(p)&&(waiting().some(a=>a.id===p.id)||heard(p))){
         M.panel='watch';M.deskId=p.id;
       }else say(M,'sys','이 선수의 관찰 보고를 지금 확인할 수 없습니다.');
+      return;
+    }
+    if(k==='fund'&&M.panel==='fund'&&more==null&&/^\d+$/.test(arg)){
+      // Selecting a player just opens the confirmation. Re-evaluate the
+      // eligibility list even for a stale native picker event.
+      const offer=funding({...M,deskId:+arg});
+      if(offer.items.some(x=>x[0]==='desk:fund:fa:'+arg))M.deskId=+arg;
       return;
     }
     if(k==='watch'||k==='help'){

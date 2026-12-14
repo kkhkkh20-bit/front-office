@@ -18,11 +18,14 @@ function market(){
   A.meetClose();
   G.day=dnum(G.year,12,7);
   G.grants=[];G.mgr[G.user].rel=85;
-  for(const x of playersOf(G.user).filter(p=>!p.e1&&!p.ys&&!p.foreign).slice(0,8))x.team=null;
-  const ps=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.ys&&!p.foreign&&!p.prospect&&!p.arch).slice(0,3);
+  for(const x of playersOf(G.user).filter(p=>!p.e1&&!p.ys&&!p.foreign).slice(0,12))x.team=null;
+  const ps=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.ys&&!p.foreign&&!p.prospect&&!p.arch).slice(0,5);
   for(const p of ps){p.faFrom=p.team;p.team=null;p.faGrade='C';p.ask={annual:500,years:2};}
   G.fa={pool:ps.map(p=>p.id),offers:{},ai:{},open:true,openDay:G.day,closed:false,results:[],cap:3,outN:{},y0:G.year};
-  const list=ownWhyFA();if(list.length<2)throw Error('no FA recipients');
+  const list=ownWhyFA().filter(p=>!mgrOffice.supportWhy(G.user,'fa',p.id));
+  const extra=ps.find(p=>!list.includes(p)&&!mgrOffice.supportWhy(G.user,'fa',p.id));
+  if(list.length!==3||!extra)throw Error('no FA recipients');
+  list.unshift(extra);
   A.go('staff:mgr');A.meetOpen('mgr');
   return list.map(x=>x.id);
 }
@@ -115,8 +118,11 @@ async function check(app,width){
     await press(form.locator('[data-a=owGo]'));
     assert.ok(await p.evaluate(()=>G.grants.length===1&&G.grants[0].pur.k==='fac'&&G.grants[0].mgrPoints>=5&&!mgrOffice.active(G.user)));
     await p.evaluate(()=>{A.go('staff:mgr');A.meetOpen('mgr');});
-    const [a,b]=await p.evaluate(market);
-    await desk('go:fund');await desk('fund:fa:'+b);
+    const [b,a]=await p.evaluate(market);
+    await desk('go:fund');await choose(b);
+    assert.equal(await p.evaluate(()=>mgrOffice.active(G.user)),null,'selection consumed the only endorsement');
+    await desk('fund:fa:'+b);
+    assert.ok(await p.evaluate(id=>pitchCard(G.players[id]).includes('감독 동의'),b),'player pitch omits support');
     await press(button('desk:owner'));
     assert.equal(await p.evaluate(()=>UI.ow.pid),b,'wrong FA');
     assert.match(await form.innerText(),/감독 동의/);
@@ -126,6 +132,7 @@ async function check(app,width){
     await press(form.locator('[data-a=owGo]'));
     assert.ok(await p.evaluate(id=>G.grants[0]?.pur?.pid===id&&G.grants[0].mgrPoints>0&&!mgrOffice.active(G.user),b));
     await p.evaluate(layout);
+    assert.ok(await p.evaluate(id=>!pitchCard(G.players[id]).includes('감독 동의'),b),'spent approval still on FA screen');
     assert.deepEqual(errors,[]);
     console.log('PASS',width,'grouped/list, report mail, frozen read, player opinion, protected claims, care and pep, facility + FA grants');
   }finally{
