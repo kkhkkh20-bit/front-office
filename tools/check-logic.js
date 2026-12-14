@@ -2762,6 +2762,33 @@ T('[면회 12-14] 군 복무 중인 우리 선수만 면회할 수 있고 친밀
   ok(milServing(a)&&!milServing(b),'준비 실패: 복무 상태'); personalState(G.user).cash=100; const rng=__rngCalls(), m0=a.mor??60;
   ok(personalActivity('mil',b.id)==='지금 군 복무 중인 선수가 아닙니다.','복무 중이 아닌 선수 면회가 됨'); const txt=personalActivity('mil',a.id); ok(String(txt).includes('입대 선수 면회'),'면회 실패: '+txt); ok((a.mor??60)>m0,'사기 변화 없음'); ok(__rngCalls()===rng,'주 난수 사용'); });
 
+T('[코치 순환 12-14] 몇 해 안 뽑힌 코치 시장 사람은 은퇴하고 나머지는 이월된다 (주 난수 없음)',()=>{ fresh(); if(!G.cmarket||!G.cmarket.length)refreshCoachMarket();
+  const gen=G.cmarket.filter(c=>cmFree(c)&&!c.star); ok(gen.length>=4,'준비: 시장 일반 후보');
+  const a=gen[0], b=gen.find(c=>c.role!==a.role)||gen[1]; a.cmIdle=CM_IDLE-1; a.age=50; a.from=G.teams[2].id; a.fromY=G.year-2; delete b.cmIdle; b.age=48;
+  const free=obCands('coach'); const ob=free[0]; if(ob)ob.cmIdle=CM_IDLE-1;
+  const r0=__rngCalls(); const P=cmCarryPrep([],[]); ok(__rngCalls()===r0,'겨울 이월 판단에 주 난수 없음');
+  ok(a.cmRet===G.year&&!P.carry.includes(a),'3해째 안 뽑힌 코치 은퇴'); ok(!cpCatch(a),'은퇴한 코치는 코치 풀로 가지 않음');
+  ok(P.carry.includes(b)&&b.cmIdle===1&&b.age===49,'나머지는 나이·쉰 해 수를 늘려 이월');
+  if(ob){ ok(ob.cRet===G.year&&!obCands('coach').some(o=>o.id===ob.id),'3해 자리를 못 찾은 OB도 지도자의 길을 접음'); }
+  const before=G.cmarket.length; refreshCoachMarket(); const n0=G.cmarket.length; const r1=__rngCalls(); cmCarryApply(P); ok(__rngCalls()===r1,'이월 적용에 주 난수 없음');
+  ok(G.cmarket.includes(b)&&!G.cmarket.includes(a),'이월된 사람은 다음 해 시장에, 은퇴한 사람은 없음'); ok(G.cmarket.length===n0,'시장 크기 그대로(새 얼굴 한 자리를 대신함) '+before+'/'+n0+'/'+G.cmarket.length);
+  WORLD_BUILD++; try{ ok(cmCarryPrep([],[])===null&&cmMgrSwap(G.mmarket.slice())===0,'새 세계 만들 때는 꺼짐'); }finally{ WORLD_BUILD--; }
+});
+T('[코치 순환 12-14] 경력 있는 코치가 감독 후보가 되고, 데려가면 원래 구단 자리가 빈다(우리·AI 같은 규칙)',()=>{ fresh();
+  const ai=G.teams.find(t=>t.id!==G.user).id, Ca=coachesOf(ai), Cu=coachesOf(G.user); ok(Ca.hc&&Cu.pc,'준비: 수석·투수코치');
+  Object.assign(Ca.hc,{age:52,sk:78,dv:66}); delete Ca.hc.interim; Object.assign(Cu.pc,{age:50,sk:77,dv:64}); delete Cu.pc.interim;
+  for(const t of G.teams){ const C=coachesOf(t.id); for(const r of CM_MGR_ROLES)if(C[r]&&C[r]!==Ca.hc&&C[r]!==Cu.pc)C[r].sk=Math.min(C[r].sk||50,55); } for(const c of G.cmarket||[])if(c.sk>60)c.sk=58;
+  const pool=cmMgrPool(); ok(pool.some(x=>x.c===Ca.hc&&x.tid===ai)&&pool.some(x=>x.c===Cu.pc&&x.tid===G.user),'AI 구단·우리 구단 코치 모두 같은 기준으로 후보');
+  G.mmarket=[1,2,3,4,5].map(()=>{ const m=mkMgr(); m.clan=[]; return m; }); const r0=__rngCalls(); const k=cmMgrSwap(G.mmarket.slice()); ok(__rngCalls()===r0,'후보 교체에 주 난수 없음');
+  ok(G.mmarket.length===5&&k>=1&&G.mmarket.filter(m=>!m.cm).length>=1,'시장 크기 그대로, 바깥 후보 한 명은 남음 '+k);
+  const ma=G.mmarket.find(m=>m.cm&&m.cm.cid===Ca.hc.id), mu=G.mmarket.find(m=>m.cm&&m.cm.cid===Cu.pc.id); ok(ma&&mu,'두 코치 모두 감독 후보에');
+  ok(ma.career.includes(tshort(ai))&&ma.career.includes('수석코치')&&ma.name===Ca.hc.name,'출신 구단·보직이 경력에: '+ma.career);
+  const hcId=Ca.hc.id, hcName=Ca.hc.name; const err=hireMgr(ma.id,2); ok(!err,'우리가 AI 구단 수석코치를 감독으로: '+err);
+  ok(G.mgr[G.user].name===hcName&&!Object.values(coachesOf(ai)).some(c=>c&&c.id===hcId),'원래 구단 수석코치 자리가 비고(또는 새 사람으로 채워짐)');
+  const other=G.teams.find(t=>t.id!==G.user&&t.id!==ai), pcObj=Cu.pc; cmMgrTaken(mu,other.id);
+  ok(!coachesOf(G.user).pc&&G.mail.some(x=>x.subj&&x.subj.includes(tshort(other.id)+' 감독으로')),'AI 구단이 우리 투수코치를 데려가면 자리가 비고 메일');
+  ok(pcObj.cmRet===G.year&&!cpCatch(pcObj),'감독이 된 코치는 코치 풀로 가지 않음');
+});
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
