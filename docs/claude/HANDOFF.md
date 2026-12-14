@@ -744,6 +744,13 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `12afcaca8` keeps a marked FA poll linked when the board drops it after four more polls. It also guards stale board actions. Run `node tools/check-mobile-club-1214.cjs inboxNames`. `23f9a0664` keeps sponsor history on the full-width table when the current filter has no offers. Budget coverage uses phone home and PC trade.
 - Frozen results on `dc7529b0f` and subsequent replays are counted separately. A partial group interrupted at 04:00 UTC had no completed lane.
 
+## Colours 1214
+
+Branch codex-rating-colors-1214. The colour picker for players and staff defaults to 이전 색. Keep explicit choices across skin changes and preserve the 20–80 display. Game settings provide grouped tabs and 기존 보기 with the same controls and retained drafts. Phone classic rosters in 0308da577 use independent preferences, group labels and 2군 badges. See [UI rules](UI-FRAME.md).
+
+- Both builds, static checks, identical engine to 326f36b2c, full newGame and main RNG match. Rule groups 12-11 (133), 11-09b (42), stops, name entry, scale and coaching passed.
+- Run check-rating-colors-1214.cjs, check-settings-tabs-1214.cjs and check-mobile-club-1214.cjs phoneClassic from tools after building. Settings and roster flows covered 1366 and 390, with roster edge cases at 320 and 412. The packaged settings draft test opens the game before editing. One image wait timed out and passed on retry. WebKitGTK covered ratings and pinned cells. Physical iOS is unverified.
+
 ## 2026-12-14 · work · 2035312ea
 
 - Added the session-only editor finder (Ctrl+Shift+E), movable pin, recent targets and reviewed multi-player fatigue, morale and recovery actions. Uses existing consent, online locks and edit transactions. Fixed live revert and staff targeting.
