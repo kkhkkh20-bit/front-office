@@ -89,7 +89,12 @@ function calUpcoming(days){ const L=calUpcomingList(10,days);
 /* owner 11-30 (reference game: standings move live while days pass): during a multi-day run in the season, a standings panel sits beside the day strip.
    Rows slide to their new place each day (FLIP: measure, re-render, animate the offset back to 0) and show the move since the run started (▲/▼).
    Display only: reads standingsNow(), touches no game state or RNG. */
-function apStandHtml(R){ if(period()!=='season'||!G.sea||!G.sea.rec)return ''; let st=[]; try{ st=standingsNow(); }catch(e){ return ''; } if(!st.length)return '';
+function apStandHtml(R,st){
+  if(!st){
+    if(period()!=='season'||!G.sea?.rec)return '';
+    try{ st=standingsNow(); }catch(e){ return ''; }
+  }
+  if(!st.length)return '';
   if(!R.rk0){ R.rk0={}; st.forEach((x,i)=>R.rk0[x.tid]=i+1); }
   const top=st[0], gb=x=>{ const g=((top.w-x.w)+(x.l-top.l))/2; return g<=0?'-':g.toFixed(1).replace(/\.0$/,''); };
   return `<aside class="ap-stand" aria-label="실시간 순위"><div class="aps-h"><b>순위</b><span>진행 시작 대비</span></div>${st.map((x,i)=>{ const rk=i+1, d=(R.rk0[x.tid]||rk)-rk, me=x.tid===G.user;
@@ -98,44 +103,15 @@ function apStandFlip(el,prev){ let still=false; try{ still=matchMedia('(prefers-
   el.querySelectorAll('.aps-r').forEach(r=>{ const p=prev[r.dataset.t]; if(p==null||still)return; const dy=p-r.getBoundingClientRect().top; if(Math.abs(dy)<1)return;
     r.style.transition='none'; r.style.transform=`translateY(${dy}px)`; r.classList.add(dy>0?'mv-up':'mv-dn'); requestAnimationFrame(()=>requestAnimationFrame(()=>{ r.style.transition=''; r.style.transform=''; })); }); }
 /* 실제 하루 진행 사이에 브라우저로 돌아와 사용자 중단을 받는다. */
-function advProgressPaint(){ const R=UI.advRun;if(!R||R.game!==G)return;let el=document.getElementById('adv-progress');if(!el){el=document.createElement('section');el.id='adv-progress';el.setAttribute('aria-label','날짜 진행과 일정');document.body.appendChild(el);}
+function advProgressPaint(){ const R=UI.advRun;if(!R||R.game!==G)return;if(R.fast)return advFastPaint(R);let el=document.getElementById('adv-progress');if(!el){el=document.createElement('section');el.id='adv-progress';el.setAttribute('aria-label','날짜 진행과 일정');document.body.appendChild(el);}
   const cols=innerWidth>=1100?7:innerWidth>=700?5:3, first=G.day-1, ds=Array.from({length:cols},(_,i)=>first+i);
   const prevRows={}; el.querySelectorAll('.aps-r').forEach(r=>prevRows[r.dataset.t]=r.getBoundingClientRect().top); const stand=innerWidth>=700?apStandHtml(R):''; el.classList.toggle('has-stand',!!stand);
   el.style.setProperty('--ap-cols',cols);const h=document.querySelector('#app .fmtop,#app .top,#app .dtop');el.style.top=((h?.getBoundingClientRect().bottom||56)/uiZ())+'px';
   el.innerHTML=`<div class="ap-top"><div><b>일정 진행 중</b><span role="status" aria-live="polite">${esc(dstr(G.day))}</span></div><button class="btn" data-a="advStop">진행 멈추기</button></div><div class="ap-main"><div class="ap-days">${ds.map(d=>{const o=dobj(d),g=calGame(d),ev=calEvents(d);return `<div class="ap-day${d===G.day?' cur':''}${d<G.day?' past':''}"><div class="ap-date"><b>${o.m}/${o.d}</b><span>${WD[o.w]}${d===G.day?' · 오늘':''}</span></div>${g?`<div class="ap-game">${badge(g.op,22)}<span>${esc(tshort(g.op))}<small>${g.home?'홈':'원정'}${g.kind?' · '+esc(g.kind):''}</small>${g.res&&d<=G.day?`<small class="ap-score ${g.res.r==='승'?'good':g.res.r==='패'?'bad':''}">${esc(g.res.r)} ${g.res.my}:${g.res.op}</small>`:''}</span></div>`:''}${ev.slice(0,4).map(e=>`<div class="ap-event" style="--ec:${CAL_K[e.k].c}">${esc(e.t)}</div>`).join('')}${ev.length>4?`<small>외 ${ev.length-4}건</small>`:''}${!g&&!ev.length?'<span class="small muted">예정된 일정 없음</span>':''}</div>`;}).join('')}</div>${stand}</div><p class="ap-note">진행 버튼을 다시 누르거나 Space·Esc를 누르면 현재 날짜에서 멈춥니다.</p>`;
   apStandFlip(el,prevRows);
   document.querySelectorAll('.goset [data-a=advStop] .cl i').forEach(e=>e.textContent=dmd(G.day)+' · 일정 진행 중');
-  const date=document.querySelector('.fmtop .fm-date,.top .tbar .club>div>span');if(date){const o=dobj(G.day),g=calGame(G.day);if(fmOn()){const b=date.querySelector('b');if(b)b.textContent=`${WD[o.w]} ${o.m}월 ${o.d}일`;}else date.innerHTML=`<b class="ap-date-label">${o.m}/${o.d} ${WD[o.w]}</b>`;let result=date.querySelector('.fm-dres');if(g&&g.res){if(!result){result=document.createElement('i');result.className='fm-dres ap-dres';date.appendChild(result);}result.innerHTML=`${fmOn()?badge(g.op,14)+' ':''}<em class="${g.res.r==='승'?'w':g.res.r==='패'?'l':''}">${esc(g.res.r)} ${g.res.my}:${g.res.op}</em>`;}else result?.remove();}if(h)el.style.top=(h.getBoundingClientRect().bottom/uiZ())+'px';
+  const date=advTopDate(G.day,advPhaseLabel());if(date){const g=calGame(G.day);let result=date.querySelector('.fm-dres');if(g&&g.res){if(!result){result=document.createElement('i');result.className='fm-dres ap-dres';date.appendChild(result);}result.innerHTML=`${fmOn()?badge(g.op,14)+' ':''}<em class="${g.res.r==='승'?'w':g.res.r==='패'?'l':''}">${esc(g.res.r)} ${g.res.my}:${g.res.op}</em>`;}else result?.remove();}if(h)el.style.top=(h.getBoundingClientRect().bottom/uiZ())+'px';
 }
-function advRunEnd(R,paused=false,error=null){if(UI.advRun!==R)return;clearTimeout(R.timer);if(paused||error)R.it.return();UI.advRun=null;document.getElementById('adv-progress')?.remove();tkDone();try{R.finish(paused);}catch(e){console.error(e);save();render();}if(error){console.error(error);toast('진행 중 오류가 발생해 현재 날짜에서 멈췄습니다.');}else if(paused)toast(`${dmd(G.day)}에서 진행을 멈췄습니다.`);R.resolve(G.lastAdv);}
-function advRunPulse(R){
-  if(UI.advRun!==R)return;
-  if(R.game!==G){
-    clearTimeout(R.timer);
-    UI.advRun=null;
-    document.getElementById('adv-progress')?.remove();
-    R.resolve(null);
-    return;
-  }
-  try{
-    const start=performance.now(), before=G.day, r=R.it.next();
-    save();
-    advProgressPaint();
-    tkShow(G.day);
-    if(r.done){
-      if(G.day===before)advRunEnd(R);
-      else R.timer=setTimeout(()=>advRunEnd(R),220);
-      return;
-    }
-    // Count simulation and paint time toward the date strip's 260 ms cadence.
-    // Even a slow game day yields to the browser for input and animation frames.
-    const delay=Math.max(80,260-(performance.now()-start));
-    R.timer=setTimeout(()=>advRunPulse(R),delay);
-  }catch(e){ advRunEnd(R,false,e); }
-}
-function advRunStart(it,finish){if(UI.advRun){advRunEnd(UI.advRun,true);return Promise.resolve(null);}(dayTick._steps||[]).forEach(clearTimeout);clearTimeout(dayTick._t);clearTimeout(dayTick._t2);dayTick._until=0;document.getElementById('fmadv')?.classList.remove('on');document.getElementById('dtick')?.classList.remove('on');tkDone();closeSheets();return new Promise(resolve=>{const R=UI.advRun={it,finish,resolve,game:G,timer:null};render();advProgressPaint();advRunPulse(R);});}
-function* advToSteps(T){const d0=G.day,r0=G.sea.rec[G.user],w0=r0.w,l0=r0.l,sea0=G.sea.y;let n=0;const ev0=(G.evs||[]).filter(e=>!e.done&&evStops(e)).length;try{while(G.day<T&&n++<200){if(blocker())break;const d=G.day;advance('day');if(G.matchAwait||G.stops.length||(G.evs||[]).filter(e=>!e.done&&evStops(e)).length>ev0||G.live)break;if(G.res)G.res=null;if(G.day===d)break;if(G.day<T&&n<200)yield G.day;}}finally{const r=G.sea.rec[G.user];G.lastAdv={from:d0,to:G.day,days:G.day-d0,w:r.w-(G.sea.y===sea0?w0:0),l:r.l-(G.sea.y===sea0?l0:0)};}}
-
 /* 진행 표시(모션): 계속을 누르면 상단 날짜가 하루씩 넘어가고(달력 넘기듯), 아래에 지나간 날짜 띠가 하루씩 불이 켜진다.
    경기한 날은 상대 로고와 승패가 함께 지나간다. 화면을 막지 않고 끝나면 사라진다 */
 /* 날짜가 넘어가는 동안: 아직 지나가지 않은 날의 경기 결과·소식은 숨겼다가 그날이 지나갈 때 하나씩 보여 준다 */

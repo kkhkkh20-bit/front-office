@@ -1,7 +1,14 @@
 /* 난수원을 주입해 저장·검사와 같은 호출 순서를 유지한다. */
+// A seeded simulation can resume in a worker. Reading the cursor consumes no
+// draws. Arbitrary injected sources stay on the thread that owns them.
+const cursor=Symbol('random cursor');
+export function seededCursor(random){ return random?.[cursor]?.(); }
+export function resumeSeeded(random,state){ random[cursor](state); }
 export function createSeededRandom(seed){
   let a=seed|0;
-  return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+  const draw=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+  draw[cursor]=value=>value===undefined?a:(a=value|0);
+  return draw;
 }
 export function createRandom(random){
   const R=random;

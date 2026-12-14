@@ -46,9 +46,10 @@ function edrMenuDraw(){ if(typeof document==='undefined')return; let el=document
   el.classList.toggle('ef-panel',!!finder);
   if(finder)return edrFinder.draw(el,finder);
   el.setAttribute('role',edrAcked()?'menu':'dialog'); el.setAttribute('aria-label','에디터 메뉴');
-  el.style.cssText=''; el.innerHTML=edrMenuHtml(); const b=edrMenuAnchor(), z=uiZ(), W=innerWidth/z, H=innerHeight/z, w=Math.min(320,W-16);
+  el.style.cssText=''; el.innerHTML=edrMenuHtml(); const b=edrMenuAnchor(), z=uiZ(), W=innerWidth/z, H=innerHeight/z;
+  const edge=edrToolbarEdge(), w=Math.min(edge&&H<420?440:320,W-16);
   el.style.width=w+'px';
-  if(b){ const r=b.getBoundingClientRect(); el.style.top=Math.round(Math.min(r.bottom/z+4,Math.max(8,H-420)))+'px'; el.style.left=Math.round(clamp(r.right/z-w,8,W-w-8))+'px'; }
+  if(b){ const r=b.getBoundingClientRect(); el.style.top=(edge||Math.round(Math.min(r.bottom/z+4,Math.max(8,H-420))))+'px'; el.style.left=Math.round(clamp(r.right/z-w,8,W-w-8))+'px'; }
   else { el.style.top='64px'; el.style.left=Math.round((W-w)/2)+'px'; }
   el.style.maxHeight=Math.max(100,H-parseInt(el.style.top)-12)+'px';
   const f=el.querySelector('button'); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }

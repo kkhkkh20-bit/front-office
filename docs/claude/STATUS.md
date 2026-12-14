@@ -2,21 +2,21 @@
 
 2026-12-14 KST.
 
-- Global editor · Shift+F2.
+- Editor ✎ · Shift+F2.
 - [Broadcast](HANDOFF.md#2026-12-14-codex-match-release) · [Cafe](../cafe/2026-12-14-patch-notes.md).
 - [UI](UI-FRAME.md) · [pins](UI-QA-1214.md) · [draft](UI-NOTICE-1213.md) · [colours](HANDOFF.md#colours-1214).
 
 ## work
 
-- [Long careers and autosave](perf-1214.md) `d401224a3`.
+- [Careers](perf-1214.md) · [Speed](speed-1214.md) · [Savant](HANDOFF.md#savant-1214).
 
 ## hs-improve-1213-ready
 
-- userRole() pro/hs/none, one squad count (hsSquadN), director decisions card + results mail lines, fill member promotion (13n_hs_decide). Member check fixed in [QC](qc-1213.md).
+- userRole() pro/hs/none, hsSquadN, director decisions and results mail, member promotions (13n_hs_decide). [QC](qc-1213.md) fixed eligibility.
 
 ## staff-ui-1213-ready
 
-- Analyst role board only (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft; this branch's queue (33i) was dropped in the main merge.
+- Analyst board (34f_analyst_board, css 93_staff_ui_1213). Scout confirmation uses main's scDraft. The 33i queue was dropped.
 
 ## fopatch-skip-1213-ready
 
@@ -24,7 +24,7 @@
 
 ## codex-qc-1213
 
-- [QC and live merges](qc-1213.md). Saves, trade, mail, Asian quota returns, extensions, OBs, maps and sorting.
+- [QC history](qc-1213.md) · [4,822 rules and 24 replays](qc-1213-rules.md).
 
 ## cash-flat-1213-ready
 

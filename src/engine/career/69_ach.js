@@ -213,8 +213,6 @@ function achSetTitle(t){ const M=achMeta(); M.title=t&&achTitles().includes(t)?t
   /* 구단 이동: 옮기기 전에 기록한다(야인이었는지) */
   wrap('switchTeam',(r,args,b)=>achSwitched(args[0],b.fired,b.from),(tid)=>{ const b={fired:!!G.unemp&&(G.unemp.k||'fired')==='fired',from:G.unemp?.from??G.user}; achCheck({k:'switch',to:tid}); return b; }); /* 물러난 사유·출발 구단을 취임 전에 보존한다(검수 11-18 #579). */
   wrap('claimTeam',(r,args)=>achJoinMark(args[0]));
-  /* 그날 경기를 치른 뒤에도 첫걸음을 본다: 정규시즌 마지막 날 데뷔·선두(검수 143) */
-  wrap('playDay',()=>achFirstDaily());
   /* 협회: 선거·상한 표결 결과 */
   const assocResult=book=>G.assoc?.[book]?.[0];
   wrap('asElect',(r,a,prev)=>{ if(assocResult('els')!==prev)achCheck({k:'election'}); },()=>assocResult('els'));

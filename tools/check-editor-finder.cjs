@@ -27,6 +27,12 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       const click=(a,v)=>page.locator('[data-a="'+a+'"]'+(v==null?'':'[data-v="'+v+'"]')).first().click();
       await shot('home');
       if(width===390){
+        const pencil=page.getByRole('button',{name:'에디터',exact:true}).and(page.locator('.tbar .edr-top'));
+        assert.equal(await pencil.locator('svg').count(),1);
+        await pencil.tap();
+        assert.ok(await page.locator('.edr-dd-ack').isVisible());
+        await pencil.tap();
+        assert.equal(await page.locator('#edr-menu').count(),0);
         await page.tap('.bnav [data-a="menu"]');
         await shot('menu');
         assert.ok(await page.locator('.menu-quick .edr-lock-m').isVisible());
@@ -37,6 +43,23 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       await click('edrMenuAck');
       assert.equal(await page.evaluate(()=>!!G.edited),false);
       await click('efClose');
+      if(width===390){
+        // This entry must work without a menu, explicit pin, or keyboard shortcut.
+        await page.tap('.tbar .edr-top');
+        assert.ok(await page.locator('#edr-menu.ef-panel').isVisible());
+        await page.tap('[data-a="efClose"]');
+        await page.evaluate(()=>{A.go('cfg:set');A.itab('setg:menu')});
+        await page.tap('[data-a="edrEntry"][data-v="menu"]');
+        assert.equal(await page.locator('.edr-top').count(),0);
+        await page.tap('.bnav [data-a="menu"]');
+        assert.ok(await page.locator('.menu-quick .edr-lock-m').isVisible());
+        await page.tap('.menu-quick .edr-lock-m');
+        await page.tap('#edr-menu [data-a="efClose"]');
+        await page.tap('[data-a="edrEntry"][data-v="top"]');
+        await page.evaluate(()=>A.go('home'));
+        assert.ok(await page.locator('.tbar .edr-top').isVisible());
+        assert.equal(await page.evaluate(()=>!!G.edited),false);
+      }else assert.equal(await page.locator('.edr-top').count(),0);
       // Ctrl+Shift+E was reserved for the schedule before the editor shipped.
       await page.keyboard.press('Shift+F2');
       await click('efTools');
@@ -124,6 +147,16 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       assert.deepEqual(await page.locator('.ef-list button,#edr-pin').evaluateAll(bs=>bs.map(b=>b.dataset.a)),['efReset']);
       await page.keyboard.press('Escape');
       await page.evaluate(()=>{G.cfg.hard=true;A.edrFind()});
+      if(width===390){
+        await page.evaluate(()=>{A.go('home');render()});
+        const pencil=page.locator('.tbar .edr-top.shut');
+        assert.equal(await pencil.getAttribute('aria-disabled'),'true');
+        // A real tap can still explain the restriction on a touchscreen.
+        const r=await pencil.boundingBox();
+        await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
+        assert.match(await page.innerText('#toast'),/쉬움·보통/);
+        assert.equal(await page.locator('#edr-pp,#edr-fl').count(),0);
+      }
       assert.equal(await page.locator('#edr-menu').count(),0);
       assert.deepEqual(errors,[]);
       await page.close();

@@ -208,7 +208,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
   const pace=()=>typeof expPaceCard==='function'?expPaceCard():'';
   const editor=()=>typeof edrCard==='function'?edrCard():'';
   const secretary=()=>typeof secNameCard==='function'?secNameCard():'';
-  const menu=()=>tabStyleCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard();
+  const menu=()=>tabStyleCard()+edrEntryCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard();
   let body;
   if(old){
     const legacy={
@@ -506,7 +506,7 @@ function stopCard(){ const S=G.stopCfg||{}; return `<section class="card" id="st
   <div class="stop-l">${STOP_CATS.map(([k,l,d])=>{ const lock=k==='must'; const on=lock||(S[k]!=null?!!S[k]:STOP_DEF[k]); return `<label class="chk stop-r${lock?' lock':''}" data-hgrp="1"><input type="checkbox" ${lock?'checked disabled':`data-a="stopTg" data-v="${k}" ${on?'checked':''}`}> <b>${l}</b> ${hiI(d)}${lock||STOP_DEF[k]?'':' <span class="small muted">기본 꺼짐</span>'}</label>`+(k==='inj'?`<label class="chk stop-r" data-hgrp="1"><input type="checkbox" data-a="injDelegTg" ${G.injDeleg===true?'checked':''}> <b>부상 처리는 팀닥터에게 맡기기</b> ${hiI('기본 치료안을 즉시 적용하고 부상과 복귀를 주간 소식 한 통으로 알려 드립니다. 개별 소식은 소식함의 전체 탭과 의무 화면에서 볼 수 있습니다.')} <span class="small muted">기본 꺼짐</span></label>`:''); }).join('')}</div></section>`; }
 /* owner 12-12: 다른 구단 단장 제의 받기 (engine 07_gm_career jobMuted). Required condition (unemployed still get offers) stays in the body text */
 function jobOfferCfgCard(){ const off=!!G.noJobOffer; return `<section class="card" id="jobOfferCfg"><h2 class="sec">다른 구단 단장 제의 받기</h2><div class="chips">${[['1','받기 (기본)'],['0','받지 않기']].map(([v,l])=>`<button data-a="jobOfferCfg" data-v="${v}" class="${(off?'0':'1')===v?'on':''}" aria-pressed="${(off?'0':'1')===v}">${l}</button>`).join('')}</div><p class="small tipme">받지 않기로 두면 단장으로 일하는 동안 다른 구단의 단장직 제의가 오지 않습니다. 이미 온 제의는 기한까지 답할 수 있습니다. 경질·구단주 신뢰는 그대로이며, 야인이 되면 이 설정과 상관없이 제의를 받습니다.</p></section>`; }
-function advSetCard(){ const on=!!G.advAsk; return `<section class="card"><div class="row between"><h2 class="sec">진행 방식</h2><button class="btn small" data-a="advAskTog">${on?'묻지 않기':'매번 묻기'}</button></div><p class="small muted keep">${on?'매번 확인 창':'남은 결정·중요 소식이 있을 때만 알림'} ${hiI(on?'진행할 때마다 어디까지 갈지 확인 창을 띄웁니다.':'남은 결정·트레이드 제안·읽지 않은 중요 소식이 있으면 진행 전에 알려 줍니다. 없으면 바로 진행합니다.')}</p></section>`; }
+function advSetCard(){ const on=!!G.advAsk; return `<section class="card"><div class="row between"><h2 class="sec">진행 방식</h2><button class="btn small" data-a="advAskTog">${on?'묻지 않기':'매번 묻기'}</button></div><p class="small muted keep">${on?'매번 확인 창':'남은 결정·중요 소식이 있을 때만 알림'} ${hiI(on?'진행할 때마다 어디까지 갈지 확인 창을 띄웁니다.':'남은 결정·트레이드 제안·읽지 않은 중요 소식이 있으면 진행 전에 알려 줍니다. 없으면 바로 진행합니다.')}</p>${advSpeedControl()}</section>`; }
 
 /* 신인 지명권 얹기(KBO 2020~): 다음 드래프트와 그다음 드래프트 지명권(카페 11-18), 선수와 맞바꿀 때만. 연도별로 나눠 보이고, 고른 지명권은 '(구단) 연도 N라운드'로 적는다 */
 function pkRow(tr){ if(G.draft&&!G.draft.done)return ''; const P=pkNorm(tr.pk);
