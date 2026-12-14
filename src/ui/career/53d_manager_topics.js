@@ -16,8 +16,8 @@ const managerMenu=(()=>{
   const own=()=>playersOf(G.user).filter(eligible);
   const waiting=()=>mgrOffice.watches(G.user);
   const progress=()=>mgrOffice.progress(G.user);
-  const opinion=(r,p)=>{
-    const v=potRangeI(r.fut,potSdShow(r.sd,r.age),r.cur);
+  const opinion=(r,p,observed=false)=>{
+    const v=potRangeI(r.fut,potSdShow(r.sd,r.age,observed),r.cur);
     return v?potEstText(potRangeShow(v))+' · '+potRoleRange(v,p):'추정 보류';
   };
   const heard=p=>mgrOffice.report(p,G.user);
@@ -121,7 +121,7 @@ const managerMenu=(()=>{
     let hint=why||'감독이 직접 살펴본 뒤 첫 예상과 달라진 점을 알려 줍니다. 실제 성장과는 차이가 있을 수 있습니다.';
     const picks=[];
     if(last){
-      hint=opinion(last.read,p);
+      hint=opinion(last.read,p,true);
       picks.push(['desk:result:'+p.id,'첫 예상과 다시 비교해 보죠']);
     }else if(a){
       const due=a.due<=G.day;
@@ -215,7 +215,7 @@ const managerMenu=(()=>{
       (warm?'한 번 삐끗해도 또 불러 줍시다.':'한 번 더 기회를 줄 만합니다.'):'지금 맡은 일부터 확실히 해내는지 보죠.';
     return [
       date(r.start)+'부터 본 '+name+' 얘기군요. '+played,
-      '처음 예상한 잠재력은 '+opinion(r.first,p)+'\n다시 본 잠재력은 '+opinion(r.read,p),
+      '처음 예상한 잠재력은 '+opinion(r.first,p)+'\n다시 본 잠재력은 '+opinion(r.read,p,true),
       (bold?'제가 다음에 볼 건 한 가지예요. ':'')+point+' 보겠습니다. '+next
     ].join('\n');
   }
@@ -270,6 +270,13 @@ const managerMenu=(()=>{
       M.drill=M.folder=null;changeMode(arg);return;
     }
     const choice=nav.items.find(row=>row[0]===value&&!row[3]);
+    if(k==='lead'){
+      const lead=leads(M).find(a=>a.k===arg&&a.p.id===+more);
+      if(!lead)return;
+      M.panel=arg;M.deskId=lead.p.id;
+      say(M,'me',lead.p.name+' 선수는 어떤 점이 눈에 띄었습니까?');
+      say(M,'them',lead.answer);return;
+    }
     if(k==='inbox'){
       const p=G.players[+arg];
       if(eligible(p)&&(waiting().some(a=>a.id===p.id)||heard(p))){
@@ -327,6 +334,52 @@ const managerMenu=(()=>{
     if(now.days<prev.days)say(M,'them','단장님이 궁금해하실 곳부터 짚어 보죠. 다음 관찰은 닷새면 됩니다.');
     save();
   }
+  // Before the first exchange, surface one concrete decision per player.
+  // Suggestions only open a conversation. Confirmation stays in its own panel.
+  function leads(M){
+    if(all||!current(M)||M.room||M.folder||M.panel||M.fromReport||M.visit||
+       M.log.some(l=>l.w==='me'))return [];
+    const t=G.user,m=mgrOffice.manager(t),h=progress(),rows=[];
+    const add=(p,k,topic,detail,answer)=>rows.push({p,k,topic,detail,answer});
+    const problem=mgrOffice.limit(t)<=G.day&&complaints().find(([p,c])=>!c.block&&(c.sq||c.key||p.mor<45));
+    if(problem){
+      const [p,c]=problem;
+      const use=c.sq||c.key==='pt'||c.key==='up';
+      const how=use?'맡길 역할부터 설명할까요?':'먼저 얘기를 들어 볼까요?';
+      const txt=use?'출전 문제는 그냥 두면 더 커집니다. 무조건 내보내겠다고 약속하기는 어렵지만, 언제 어떤 역할이 필요한지 설명해 줄 수는 있어요.':
+        '감독 앞에선 괜찮다고 하는 선수들도 있습니다. 훈련 끝나고 따로 불러서 얘기를 들어 보죠.';
+      add(p,'help',c.why,how,txt);
+    }
+    const pending=waiting(),ready=pending.find(a=>mgrOffice.canFinish(G.players[a.id],t,a));
+    if(ready){
+      const p=G.players[ready.id];
+      rows.unshift({p,k:'watch',topic:'관찰 보고 준비',detail:'첫 예상과 비교해 볼까요?',answer:'처음 적어 둔 평가와 새로 본 내용을 같이 준비했습니다.'});
+    }else if(h.rel>=30&&pending.length<h.slots){
+      const c=G.mpick?.mid===m.id&&G.mpick.y===G.year?G.mpick.ids||[]:[];
+      const pool=own().filter(p=>p!==problem?.[0]&&!mgrOffice.watchWhy(p,t));
+      const p=pool.sort((a,b)=>Number(c.includes(b.id))-Number(c.includes(a.id))||
+        Number(!!b.e1)-Number(!!a.e1)||a.age-b.age||a.id-b.id)[0];
+      if(p){
+        const focus=c.includes(p.id)?'제가 기대하는 선수':p.e1?'1군에서 뛰는 '+p.age+'세':'2군에서 뛰는 '+p.age+'세';
+        const idea=p.isP?'한 번 주자를 내보낸 다음에도 자기 공을 던지는지':'상대 배터리가 두 번째로 승부를 걸어올 때 어떻게 대처하는지';
+        add(p,'watch','집중 관찰 제안',focus+' · '+h.days+'일',
+          '지금 성적만 보고 결론 내리기는 이릅니다. '+idea+' 더 보고 싶어요. 맡겨 주시면 '+h.days+'일 뒤에 다시 말씀드리죠.');
+      }
+    }
+    if(m.youth>=65&&!ready)rows.reverse();
+    return rows;
+  }
+  function agenda(M){
+    const rows=leads(M);
+    if(!rows.length)return '';
+    return `<section class="mt-agenda" aria-label="감독이 먼저 꺼낸 이야기">
+      <b class="small muted">감독이 먼저 꺼낸 이야기</b>
+      <div>${rows.map(({p,k,topic,detail})=>`<button class="mt-lead" data-a="meetDo" data-v="desk:lead:${k}:${p.id}">
+        <span class="small">${esc(topic)}</span><strong>${esc(p.name)} <small>${esc(posLabel(p))}</small></strong>
+        <span class="small muted">${esc(detail)}</span>
+      </button>`).join('')}</div>
+    </section>`;
+  }
   function welcome(M){
     if(!current(M)||M.visit)return '';
     const t=G.user,d=mgrOffice.desk(t);
@@ -344,5 +397,5 @@ const managerMenu=(()=>{
     }
     return '';
   }
-  return {render,switcher,act,supportText,welcome};
+  return {render,switcher,act,supportText,welcome,agenda};
 })();

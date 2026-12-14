@@ -49,6 +49,12 @@ async function check(app,width){
       window.preview=JSON.stringify(G);window.prevRand=FO_RNG;
       FO_RNG=()=>{throw Error('main RNG used for menu');};
     });
+    const preview=p.locator('.mt-agenda .mt-lead').first();
+    await press(preview);
+    const panel=await p.evaluate(()=>UI.meet.panel);
+    assert.ok(['watch','help'].includes(panel));
+    assert.equal(await p.evaluate(()=>mgrOffice.desk(G.user)),null,'a lead committed an action');
+    await desk('go:'+panel);if(panel==='help')await desk('go:care');await desk('go:home');
     await desk('go:game');assert.equal(await button('pitch').count(),1);
     await desk('go:home');await desk('go:market');assert.equal(await button('young').count(),1);
     await desk('go:home');await desk('mode:all');await checkMode('all');
@@ -78,6 +84,12 @@ async function check(app,width){
         potEstBox(p,{ofp:r.first.fut,sd:r.first.sd,cur:r.read.cur}).includes('집중 관찰');
     },id),'missing player report');
     await desk('result:'+id);await desk('go:watch');await desk('go:home');
+    if(await button('desk:go:tips').count())await desk('go:tips');
+    await press(button('room:choose'));
+    await p.locator('[data-a="roomPlayer"]').selectOption(String(id));
+    await p.waitForTimeout(480);await desk('drill:stats');
+    await press(button('room:stats'));await p.evaluate(layout);
+    await desk('drill:back');await press(button('room:exit'));
     await desk('go:care');await desk('go:help');await choose(salary);
     assert.equal(await p.locator('[data-v^="desk:give:"]').count(),0);
     assert.match(await p.locator('.mt-brief').innerText(),/연봉/);

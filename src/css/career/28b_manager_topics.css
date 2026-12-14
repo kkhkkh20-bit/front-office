@@ -21,3 +21,27 @@
   .meet-page .mt-room .mt-view button{min-height:var(--h-ctl)}
   .meet-page .mt-room .mt-o[data-v="desk:recent"]{grid-column:1/-1}
 }
+
+/* Short opening notes are replaced by the actual conversation on first reply. */
+.meet-page .mt-agenda{flex:none;min-width:0;margin-block-start:auto}
+.meet-page .mt-agenda>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--space-2);margin-top:var(--space-2)}
+.meet-page .mt-lead{
+  display:grid;gap:var(--space-2);grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  min-width:0;text-align:left;padding:var(--space-3);border:1px solid var(--line2);
+  border-radius:var(--r);background:var(--panel2);color:var(--ink);cursor:pointer;
+  font:inherit;white-space:normal;word-break:keep-all;overflow-wrap:anywhere
+}
+.meet-page .mt-lead>*{grid-column:1}
+.meet-page .mt-lead>span:first-child{font-weight:600;color:color-mix(in srgb,var(--team-hi) 40%,var(--ink))}
+.meet-page .mt-lead strong{font-size:var(--fs-title)}
+.meet-page .mt-lead small{color:var(--muted);font-weight:400;font-size:var(--fs-ctl)}
+.meet-page .mt-lead::after{content:"›";grid-column:2;grid-row:1/span 3;font-size:var(--fs-title);color:var(--muted)}
+.meet-page .mt-lead:is(:hover,:focus-visible){border-color:var(--team-hi)}
+@media(max-width:1000px),(max-height:500px){
+  .meet-page .mt-agenda>div{grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
+  .meet-page .mt-lead{grid-template-columns:minmax(0,1fr) auto auto;gap:var(--space-1);padding:var(--space-2)}
+  .meet-page .mt-lead strong{grid-area:1/1;font-size:var(--fs-body)}
+  .meet-page .mt-lead>span:first-child{grid-area:1/2}
+  .meet-page .mt-lead>span:last-child{grid-column:1 / span 2}
+  .meet-page .mt-lead::after{grid-column:3;grid-row:1 / span 2}
+}

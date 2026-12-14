@@ -30,7 +30,7 @@ function prepareRoom(){
 function layout(){
   const doc=document.documentElement;
   if(doc.scrollWidth>innerWidth+1||doc.scrollHeight>innerHeight+1)throw Error('outer scroll '+doc.scrollWidth+' x '+doc.scrollHeight);
-  const elements=document.querySelectorAll('.sv-card,.sv-tools,.sv-actions,.sv-advice,.sv-speaker,.sv-voices,.sv-evidence,.sv-proof,.meet-page,.mt-opts,.mt-players,.mt-brief,.mt-log,.mt-o,.mt-l p');
+  const elements=document.querySelectorAll('.sv-card,.sv-tools,.sv-actions,.sv-advice,.sv-speaker,.sv-voices,.sv-evidence,.sv-proof,.meet-page,.mt-opts,.mt-players,.mt-brief,.mt-agenda,.mt-lead,.mt-log,.mt-o,.mt-l p');
   for(const e of elements){
     if(!e.getClientRects().length)continue;
     if(e.scrollWidth>e.clientWidth+1)throw Error('wide '+e.className+' '+e.scrollWidth+'/'+e.clientWidth);
