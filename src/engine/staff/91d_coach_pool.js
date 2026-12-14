@@ -34,7 +34,7 @@ function cpSnap(){ return cpOn()&&G.coach?cpAllCoaches():null; }
 /* coaches that were somewhere before and are nowhere now: keep the real ones in the pool */
 function cpCatchGone(before){ if(!before||!cpOn())return 0; const now=new Set(cpAllCoaches().map(c=>c.id)), mg=new Set(Object.values(G.mgr||{}).concat(G.mmarket||[],G.exMgr||[]).filter(Boolean).flatMap(m=>[m.id,m.cid,m.inner&&m.inner.coach])); /* promoted to manager: not a lost coach */ let n=0;
   for(const c of before)if(!now.has(c.id)&&!mg.has(c.id)&&cpCatch(c))n++; return n; }
-function cpCatch(c){ if(!c||c.ob||!c.name||(c.age||0)>=CP_AGE||(!c.cpTrack&&(c.age||0)<28))return false; if(c.hs&&!c.schPro)return false; /* still the head coach of his school */
+function cpCatch(c){ if(!c||c.ob||c.cmRet||!c.name||(c.age||0)>=CP_AGE||(!c.cpTrack&&(c.age||0)<28))return false; if(c.hs&&!c.schPro)return false; /* still the head coach of his school */
   if(!(c.from!=null||c.ch||c.cp||c.sgD!=null))return false; /* generated market filler never worked anywhere */
   const id=c.cp||c.id, P=cpList(); if(P.some(x=>x.id===id))return false;
   let ch=c.ch; if(c.from!=null&&team(c.from))ch=cpChAdd(ch,[Math.min(c.cs??c.fromY??G.year,c.fromY??G.year),c.fromY??G.year,'p',c.from,c.role]);
