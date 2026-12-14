@@ -53,6 +53,14 @@ function bxLine(h,o){ if(o.dz){ const D=h.dz||(h.dz={}); for(const pos in o.dz)D
 function bxLgOf(y,lvl){ const Y=(G.bxLg=G.bxLg||{})[y]||(G.bxLg[y]={}); return Y[lvl]||(Y[lvl]={d:{},g:[],a:new Array(9).fill(0),c:[0,0]}); }
 /* end of a game: lineOf(p) gives the season line, or null to skip (temporary farm players) */
 function bxFlush(g,y,lvl,lineOf){ if(WORLD_BUILD>0)return; const T=bxLgOf(y,lvl);
+  /* Only the settled scorebook distinguishes a sacrifice from a failed bunt
+     or a runner thrown out at home. Charge it to the pitcher of that PA,
+     including the first part of a resumed game, once at commit. */
+  for(const r of g.pbp||[]){
+    if(typeof r[1]!=='number'||!(r[3]==='SAC'||r[13]))continue;
+    const p=G.players[r[2]], h=p&&lineOf(p,g.S[r[0]%2?'a':'h']);
+    if(h){ const k=r[3]==='SAC'?'sha':'sfa'; h[k]=(h[k]||0)+1; }
+  }
   for(const k of ['h','a']){ const s=g.S[k]; if(s.bx)for(const [id,o] of s.bx){ const p=G.players[id]; const h=p&&lineOf(p,s); if(h)bxLine(h,o); }
     const L=s.bxL; if(L){ for(const pos in L.d)T.d[pos]=bxAdd(T.d[pos]||[],L.d[pos]); T.g=bxAdd(T.g||[],L.g); bxAdd(T.a,L.a); }
     if(s.bxL&&s.fd)for(const [id,d] of s.fd)if(d.C&&!G.players[id]?.flTemp){ T.c[0]+=d.C.sb||0; T.c[1]+=d.C.cs||0; } } }
@@ -95,7 +103,10 @@ function dzSeason(h,raw=false){ const fc=h&&h.fd&&h.fd.C, cOk=fc&&(fc.sb||0)+(fc
   t.pm=t.ch?t.dm/t.ch:null; t.xpm=t.ch?t.xo/t.ch:null; const rg=L.reduce((s,x)=>s+(x.rg||0)*x.dm,0); t.rg=t.dm?rg/t.dm:null; t.hold=t.ad?1-t.as/t.ad:null; return t; }
 /* contact quality of a line: batter (isP false: qb) or allowed (pitcher: qp) */
 function bxStats(h,isP){ const q=h&&h[isP?'qp':'qb']; if(!q||!q[0])return null; const n=q[0], x=bxXOf(h,isP);
-  const ab=isP?Math.max(0,(h.bf||0)-(h.bb||0)-(h.hbp||0)):(h.ab||0), bb=h.bb||0, hbp=h.hbp||0, sf=isP?0:(h.sf||0), den=ab+bb+sf+hbp;
+  /* Both sacrifices are excluded from AB. Only sacrifice flies re-enter the
+     wOBA denominator. Old pitcher lines may lack the sacrifice counters. */
+  const bb=h.bb||0, hbp=h.hbp||0, sf=(isP?h.sfa:h.sf)||0;
+  const ab=isP?Math.max(0,(h.bf||0)-bb-hbp-(h.sha||0)-sf):(h.ab||0), den=ab+bb+sf+hbp;
   const o={n,ev:q[1]/n,evM:q[2],la:q[3]/n,hh:q[4]/n,brl:q[5]/n,sw:q[6]/n,gb:q[7]/n,ld:q[8]/n,fb:q[9]/n,pu:q[10]/n,pull:q[11]/n,cent:q[12]/n,oppo:q[13]/n,brlPA:den?q[5]/den:null};
   if(x&&ab){ o.xba=x[0]/ab; o.xslg=x[1]/ab; o.xwoba=den?(x[2]+.69*bb+.72*hbp)/den:null; }
   if(!isP&&den){ const s1=(h.h||0)-(h.d||0)-(h.tr||0)-(h.hr||0); o.woba=(.69*bb+.72*hbp+.89*s1+1.27*(h.d||0)+1.62*(h.tr||0)+2.1*(h.hr||0))/den; }

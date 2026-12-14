@@ -42,7 +42,7 @@ const PLAY_STYLE={
   homeThrow:{l:'홈 보살 선호',d:'외야에서 홈으로 자주 던져 홈 보살이 늘지만 그 사이 다른 주자가 한 베이스 더 가기도 합니다.'},
   hiball:{l:'2스트라이크 하이볼',d:'포수로 나서면 2스트라이크 뒤 높은 직구를 요구해 삼진이 늘지만 몰리면 장타를 맞습니다.'},
   outside:{l:'바깥쪽 승부',d:'포수로 나서면 바깥쪽 코스를 주로 요구해 피홈런이 줄지만 볼넷이 조금 늘어납니다.'},
-  weakspot:{l:'약점 파고들기',d:'포수로 나서면 타자의 약한 코스로 공을 요구해 강한 타구와 피홈런이 줄어듭니다.'},
+  weakspot:{l:'약점 파고들기',d:'포수로 나서면 타자가 약한 구종을 더 자주 요구해 강한 타구와 피홈런이 줄어듭니다.'},
   chatter:{l:'타자 흔들기',d:'포수로 나서면 타자에게 말을 걸어 집중을 흐트러뜨려 유인구에 더 속게 만듭니다.'},
   fbPref:{l:'직구 선호',d:'직구 비중이 높아 볼넷이 줄지만 타자가 노리기 쉬워 피홈런이 조금 늘어납니다.'}
 };
@@ -162,13 +162,17 @@ function playStyleGameStats(S,pbp){
     }
   }
   for(const r of pbp){
-    const n=r[22]?.n, p=G.players[r[1]], o=r[3]; if(n==null||!p||p.isP)continue;
+    const n=r[22]?.n, p=twAs(S[r[0]%2?'h':'a'],G.players[r[1]]), o=r[3]; if(n==null||!p||p.isP)continue;
     add(p.id,'pa',1);add(p.id,'pitches',n);
-    /* review 12-12: only PAs with real pitch events (r[15]) and official at-bats decided on the first pitch */
-    if(n===1&&r[15]?.pitches?.length===1&&!['BB','HBP','SAC','SF','CI'].includes(o)&&!r[13]){add(p.id,'firstAB',1);if(['1B','2B','3B','HR'].includes(o))add(p.id,'firstH',1);}
+    /* The replay builder also emits one-pitch records. Only a simulated delivery can
+       contribute a first-pitch AB, including when replay storage was disabled. */
+    if(n===1&&(r[22].first||r[15]?.simulated&&r[15].pitches?.length===1)&&
+       ['1B','2B','3B','HR','OUT','DP'].includes(o)&&gamePA(r).ab){
+      add(p.id,'firstAB',1);if(['1B','2B','3B','HR'].includes(o))add(p.id,'firstH',1);
+    }
     const bunt=r[18]?.bunt; if(bunt){add(p.id,'buntTry',1);if(bunt==='sac'||bunt==='hit')add(p.id,'buntOK',1);}
   }
-  for(const [id,x] of M){ const p=G.players[id];if(!p||p.isP)continue;
+  for(const [id,x] of M){ const p=twAs(S.h,twAs(S.a,G.players[id]));if(!p||p.isP)continue;
     const a=p.playStyleStats?.y===G.year?p.playStyleStats:(p.playStyleStats={y:G.year});
     for(const k in x)a[k]=(a[k]||0)+x[k];
   }
@@ -267,9 +271,20 @@ function playStylePESetup(S,b,p,fs){ if(!playStylesOn())return; const c=fs&&fiel
   if(playStyleHas(b,'guess'))for(let cc=0;cc<12;cc++){ const bb=(cc/3)|0, s=cc%3; if(s<2)S.szM[cc]*=1.15; S.cqC[cc]+=bb>s?.08:s===2?-.06:0; }
   if(playStyleHas(b,'take'))for(let cc=0;cc<12;cc++)if(cc%3<2){ S.szM[cc]*=.8; S.soM[cc]*=.85; }
   if(playStyleHas(p,'fbPref'))fbW(()=>1.5);
-  if(c&&playStyleHas(c,'hiball')){ fbW(cc=>cc%3===2?1.4:0); for(let cc=2;cc<12;cc+=3)S.zlC[cc]-=.12; }
-  if(c&&playStyleHas(c,'outside'))for(let cc=0;cc<12;cc++){ S.zlC[cc]-=.06; S.cqC[cc]-=.04; }
-  if(c&&playStyleHas(c,'weakspot'))for(let cc=0;cc<12;cc++)S.cqC[cc]-=.05;
+  const high=playStyleHas(c,'hiball'), away=playStyleHas(c,'outside'), weak=playStyleHas(c,'weakspot');
+  if(high){ fbW(cc=>cc%3===2?1.4:0); for(let cc=2;cc<12;cc+=3)S.zlC[cc]-=.12; }
+  if(away)for(let cc=0;cc<12;cc++)S.zlC[cc]-=.06;
+  if(peOn()){
+    /* Shape swings before the solve. playStyleRates already changes the PA targets. */
+    if(playStyleHas(b,'free'))for(let cc=0;cc<12;cc++)if(cc%3<2){ S.szM[cc]*=1.06; S.soM[cc]*=1.06; }
+    if(playStyleHas(b,'eye')){ const m=1-.06*psFit(b,'eye'); for(let cc=0;cc<12;cc++)S.soM[cc]*=m; }
+    if(playStyleHas(p,'nibble'))S.center=-.16;
+    if(playStyleHas(p,'attack'))S.center=.16;
+    S.highFB=high; S.away=away; S.weakSpot=weak;
+    /* A uniform cqC shift disappears in peCQNorm. Apply these absolute
+       contact effects on non-HR contact only. HR has its own anchor. */
+    S.cqBase=(away?-.04:0)+(weak?-.05:0);
+  }
   if(c&&playStyleHas(c,'chatter'))for(let cc=0;cc<12;cc++)S.soM[cc]*=1.05;
 }
 function playStylePEAnchor(A,b,p,fs){ if(!playStylesOn())return; const c=fs&&fielderAt(fs,'C');
