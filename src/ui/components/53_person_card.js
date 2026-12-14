@@ -149,7 +149,7 @@ function mgrProfileView(m,o){ o=o||{}; mgrFix(m); const ty=mgrType(m), v=MV[mgrV
 function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사진 유니폼 구단(후보) */ o=o||{}; const a=coachUiAb(c), D=CDOM[c.role]||[];
   const role=(c.ax?'보조 ':'')+(CROLE[c.role]?.l||'코치'), S=cStrong(c), W=cWeak(c);
   const person={av:{persona:'coach',pid:c.id,name:c.name,age:c.age,team:o.avTeam!==undefined?o.avTeam:o.tid??G.user},tid:o.tid,eyebrow:o.eyebrow||role,name:c.name,sub:`${ageT(c)}${c.car?' · '+esc(c.car):''}${(()=>{ const o=c.ob&&typeof obOf==='function'?obOf(c.ob):null, l=o&&typeof lifeLine==='function'?lifeLine(o.fid):''; return l?' · '+esc(l):''; })()}`,pills:(typeof coachTag==='function'?coachTag(c):'')+(c.ob?obTag(c.ob):''),
-    keys:[['기본 지도',rchip(c.sk),''],['기본 육성',rchip(c.dv),'']],sum:{t:`연 ${money(c.sal||0)}${c.ce?` · ${c.ce}년까지`:''}`,d:c.ax?'선수 육성을 돕는 보조 코치입니다.':(CROLE[c.role]?.d||'')}};
+    keys:(F=>[['기본 지도',rchip(c.sk),F?`${esc(CROLE[F.r].l)} ${dv(F.sk)}`:''],['기본 육성',rchip(c.dv),F?`${esc(CROLE[F.r].l)} ${dv(F.dv)}`:'']])(o.from&&CROLE[o.from.r]&&o.from.r!==c.role?o.from:null), /* o.from: offered in another role (89e), big = that role's value, small = home role's */sum:{t:`연 ${money(c.sal||0)}${c.ce?` · ${c.ce}년까지`:''}`,d:c.ax?'선수 육성을 돕는 보조 코치입니다.':(CROLE[c.role]?.d||'')}};
   if(o.stacked){
     person.note=esc(person.sum.d);
     person.metrics=[...person.keys,['연봉',money(c.sal||0),c.ce?c.ce+'년까지':'']];
