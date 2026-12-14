@@ -76,7 +76,7 @@ function schoolPortraitAssignments(rosters,size){
  // Revalidate saved slots even when the roster object survives a save reload.
  const totals=new Uint16Array(size),groups=[],year=G.year||0;
  const history=G.schoolPhotoYears??={};
- const vary=typeof schoolPhotoVariants==='function'?schoolPhotoVariants(rosters,slots):null;
+ const looks=typeof schoolPhotoVariants==='function'?schoolPhotoVariants(rosters,slots,size):null;
  for(const [school,{lvl,B,P}] of Object.entries(rosters)){
   if(lvl!=='hs')continue;
   const held=history[school]??={};
@@ -97,11 +97,13 @@ function schoolPortraitAssignments(rosters,size){
    const slot=(start+step)%size;
    if(excluded.has(slot))continue;
    const rest=held[slot]==null?0:4+held[slot]-year;
-   const score=used[slot]*100000+rest*1000+totals[slot];
+   // A full source would repeat a graduate's exact appearance even if
+   // every current pupil at this school has a different photo.
+   const score=(looks?.full[slot]?1000000:0)+used[slot]*100000+rest*1000+totals[slot];
    if(score<best){best=score;choice=slot;}
   }
   slots[id]=choice;
-  if(vary)vary(id,choice);
+  if(looks)looks.assign(id,choice);
   held[choice]=year;
   used[choice]++;
   totals[choice]++;

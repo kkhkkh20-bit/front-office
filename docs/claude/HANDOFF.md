@@ -884,6 +884,12 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - Integrated ratings and winning school coaches through `1197e6d48`. A market ID now carries the school identity. Verified the same slot at school, on the hiring list and after an AI signing. The club kit changes at signing.
 - Passed both builds, static, the exact upstream world and RNG comparison, 16 photo units, the 352-case fixture, split career and uniform checks, and filters 얼굴, 유니폼 12-14, 장기 얼굴 12-14, 11-09b, 12-11 and 살아있는 야구계 12-14. The owner requested production. The current deploy workflow runs on main pushes and checks the live release commit. The older manual Wrangler guidance predates that workflow.
 
+## 2026-12-14 · codex-portrait-uniforms-1214 · 8a99bb779
+
+- Production [run 49299395068](https://github.com/kkhkkh20-bit/front-office/actions/runs/49299395068) confirmed `17b4799dca59`. Follow-up covers school graduates, including free agents and players abroad. Prefer another photo for a new pupil once all 33 variations are occupied. Preserve saved choices.
+- A 20-club draft stress test keeps 1,116 active players, replaces 180 by draft and moves 80 each year. The version retaining every unsigned tryout reproduced one same-club collision at year 60. Rerunning with the new allocation passed 100 annual cycles both with regular tryout expiration and with the backlog. Each tracked 19,116 players and 8,000 transfers with no simultaneous exact matches or replacements. This tests roster turnover only. Similar faces can still occur.
+- Both builds and static checks passed. The engine is byte-identical to `17b4799dc`. Two focused browser cases in `check-portrait-careers-1214.cjs` failed on that release and passed with the fix.
+
 ## 2026-12-14 · codex-qc-1213 · 822cbc72a
 
 - [QC history](qc-1213.md) records `30e2bc0bf` in production. `1717e219b` exercises actual AI roster shortage after emergency help is exhausted and the next-day recovery. `4a2323b6a` loads real visibility helpers in the calendar checks. The first 616 titles in the second snapshot had five failures, all with matching passing cold replays. The full audit continues.
