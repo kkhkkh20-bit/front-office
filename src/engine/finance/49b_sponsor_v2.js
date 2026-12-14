@@ -214,11 +214,18 @@ function sponV2Migrate(){ if(!G)return 0; let n=0; if(G.sponV2!=null&&!(G.sponV2
   return n; }
 
 /* ---- display helpers (screen, person card, mail) ---- */
+/* Settlement checks the actual headcount. Rounding to units of 10,000 can put a club on the wrong side of the bonus. */
+function sponAttGoal(n){ return Number(n).toLocaleString('ko-KR')+'명'; }
+function sponExtraTerms(c){
+  const rows=[];
+  if(c.attB&&c.att)rows.push(['관중 보너스',`시즌 관중 ${sponAttGoal(c.att)} 이상이면 +${money(c.attB)}`]);
+  if(c.star)rows.push(['스타 선수 조항',`${c.star.nm} 선수가 팀을 떠나면 다음 해 20% 감액`]);
+  if(c.loc)rows.push(['지역 행사 의무',`연 ${c.loc}회(시즌 결산 때 팬 여론 조금 상승)`]);
+  return rows;
+}
 function sponClauseL(c){ const L=[]; if(!c)return L; if(c.ps||c.champ)L.push(`성과 보너스: 가을야구 +${money(c.ps||0)} · 우승 +${money(c.champ||0)}`);
-  if(c.attB&&c.att)L.push(`관중 보너스: 시즌 관중 ${Math.round(c.att/1e4)}만 명 이상이면 +${money(c.attB)}`);
-  if(c.star)L.push(`스타 선수 조항: ${c.star.nm} 선수가 팀을 떠나면 다음 해 20% 감액`);
+  for(const [label,value] of sponExtraTerms(c))L.push(label+': '+value);
   if(c.img)L.push(c.v2?'이미지 조항: 사건·연패·나쁜 언론 논조면 경고 뒤 조기 해지할 수 있음, 언론 논조 30 밑이면 다음 해 20% 감액':'이미지 조항: 언론 논조 30 밑이면 다음 해 20% 감액');
-  if(c.loc)L.push(`지역 행사 의무: 연 ${c.loc}회(시즌 결산 때 팬 여론 조금 상승)`);
   if(c.clash)L.push(`독점 충돌: ${c.clash.co}의 ${sponDef(c.clash.slot).l} 계약이 해지됨`);
   return L; }
 function sponCoRows(co,ind){ const c=sponCoInfo(co,ind), y=sponSeason(); const R0=[['업종',c.indL||ind||'-']];
