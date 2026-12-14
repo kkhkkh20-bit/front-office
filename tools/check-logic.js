@@ -14893,9 +14893,27 @@ T('[병역 기록 리뷰 12-02 입대 예약 취소] 입대 예약 뒤 트레이
   G.user=O; try{ G.contract={tid:O,done:true,ended:[],neg:{}}; worldReset(); ok(enlistCancel(p.id)==='','준비: 예약 취소'); ok(!p.hold&&p.sal===200,'전 구단 협상이 살아나 미계약: '+JSON.stringify(p.hold)); } finally{ G.user=U; } });
 T('[병역 기록 리뷰 12-02 투수 연봉 감액] 고액 연봉 투수의 2군 감액은 날짜가 아니라 구단 7경기를 치른 뒤부터',()=>{ const {U,np}=BM1202(); const q=np(true); q.sal=1200; q.e1=false; q.regD={y:G.year,n:0,il:0}; G.day=G.cal.open+8;
   G.sea.rec[U]={w:2,l:1,t:0}; regDaily(); ok(!q.regD.cut,'3경기 치렀는데 감액 '+q.regD.cut); G.sea.rec[U]={w:3,l:3,t:0}; regDaily(); ok(!q.regD.cut,'6경기'); G.sea.rec[U]={w:4,l:3,t:0}; regDaily(); ok(q.regD.cut===1,'7경기 뒤에는 감액 '+q.regD.cut); });
-T('[병역 기록 리뷰 12-02 직선타 병살 타점] 런앤히트 직선타 귀루 실패 병살 사이에 3루 주자가 들어오면 타점(희생플라이)이고, 땅볼 병살 득점은 타점이 아니다',()=>{ const {U,O}=BM1202(); let found=null, gbBad=0;
-  /* 12-05 setup: new manager lineups move the first scoring line-drive DP from within 220 games to game 334, so search up to 600 (also checks more GB DPs) */ for(let i=0;i<600&&!found;i++){ const mgr=mgNew(null,'h',null,{pol:info=>info.off?{pl:'hr'}:null}); const g=simGame(G.day,U,O,false,{mgr}); for(const r of g.pbp||[]){ if(r[3]==='DP'&&r[6]>0&&r[18]&&r[18].bipType==='GB'&&r[12]>0)gbBad++; if(!found&&r[3]==='DP'&&r[6]>0&&r[13]>0&&r[18]&&r[18].bipType==='LD')found=r; } }
-  ok(found,'준비: 득점이 난 직선타 병살 없음'); ok(found[12]===found[6],'직선타 병살 득점 '+found[6]+'점에 타점 '+found[12]); ok(gbBad===0,'땅볼 병살 득점에 타점'); });
+T('[병역 기록 리뷰 12-02 직선타 병살 타점] 런앤히트 직선타 귀루 실패 병살 사이에 3루 주자가 들어오면 타점(희생플라이)이고, 땅볼 병살 득점은 타점이 아니다',()=>{
+  // 12-05: lineups moved the scoring LD double play to game 334 (220→600).
+  // 12-14 old→new: the selective fixture now reaches it in game 727
+  // (63 on a077bc36d). Check every scoring GB DP along the way. Both plays
+  // in the new full mode have their own real game seeds at the end.
+  const prior=PITCH_ENGINE;
+  try{
+    PITCH_ENGINE=0;
+    const {U,O}=BM1202(); let found=null, gbBad=0;
+    for(let i=0;i<1000&&!found;i++){
+      const mgr=mgNew(null,'h',null,{pol:info=>info.off?{pl:'hr'}:null});
+      const g=simGame(G.day,U,O,false,{mgr});
+      for(const r of g.pbp||[]){
+        if(r[3]!=='DP'||!(r[6]>0))continue;
+        if(r[18]?.bipType==='GB'&&r[12]>0)gbBad++;
+        if(!found&&r[13]>0&&r[18]?.bipType==='LD')found=r;
+      }
+    }
+    ok(found,'준비: 득점이 난 직선타 병살 없음'); ok(found[12]===found[6],'직선타 병살 득점 '+found[6]+'점에 타점 '+found[12]); ok(gbBad===0,'땅볼 병살 득점에 타점');
+  }finally{PITCH_ENGINE=prior;}
+});
 T('[병역 기록 리뷰 12-02 단장 관찰 횟수] 단장이 직접 본 3번은 평가 정확도에서도 3번으로 센다(화면 관찰 수와 같음)',()=>{ const {np}=BM1202(); const p=np(); p.team=null; p.prospect=true; p.amObs={}; delete p.gmObs; delete p.gmSeen;
   for(let i=0;i<3;i++){ G.day++; gmObserve(p); } ok(obsCount(p,G.user)===3,'준비: 관찰 3번'); ok(dcEvalObs(p,null)===3,'평가에 쓰는 관찰 수 '+dcEvalObs(p,null)); });
 T('[리뷰 13 12-02 미계약 FA 보상] 원구단 할인은 마지막 시장 요구액을 넘지 않고(4.7억이 원구단 8.6억이던 역전), AI 구단도 보상금+연봉을 낼 돈이 없으면 계약하지 못한다(현금 0에서 20억 지급). 사용자·AI 같은 규칙',()=>{ fresh(); G.day=KD(2,1);
@@ -22409,16 +22427,19 @@ T('[창단 12-12] 새 별칭 풀과 소진 시 대체 별칭을 사용하며 저
 T('[review4 1212] 성향 타석의 후속 판정은 원래 결과의 주 난수 흐름을 보존한다',()=>{
   fresh(); G.day=G.cal.open; G.entryY=G.year; for(const t of G.teams)setEntry(t.id);
   const home=G.user, away=G.teams.find(t=>t.id!==home).id, save=JSON.stringify(G);
-  const original={outcome,batterPlatePreference,peResolve,bipResolve,fdPA};
+  const original={outcome,batterPlatePreference,peResolve,bipResolve,fdPA,PITCH_ENGINE};
   const stopped={};
-  function run(originalOut,changed,target){
-    G=JSON.parse(save); worldReset();
+  function run(originalOut,changed,target,mode){
+    G=JSON.parse(save); worldReset(); PITCH_ENGINE=mode;
     const stream=FrontOfficeCore.createSeededRandom(1212), trace=[];
     let pa=0, watch=false, result;
     const main=()=>{const x=stream(); if(watch)trace.push(x); return x;};
     const old=FO_RNG; FO_RNG=main;
     batterPlatePreference=()=>changed&&pa===target?1:0;
-    peResolve=()=>originalOut?'BB':'BIP';
+    // 12-14 old→new: the control now also enters peResolve in full mode.
+    // Replay the injected 0 (walk) / .55 (groundout) there. Only a plate
+    // preference flips that outcome. Keep the selective-mode stub intact.
+    peResolve=(b,p,fs,A,x,pcd,preference)=>mode&&!preference?(x===0?'BB':'BIP'):(originalOut?'BB':'BIP');
     bipResolve=()=>{LBIP={t:'GB',pos:'SS'}; return 'OUT';};
     outcome=(b,p,dv,fp,fs,pcd,follow)=>{
       pa++; watch=pa===target;
@@ -22432,11 +22453,11 @@ T('[review4 1212] 성향 타석의 후속 판정은 원래 결과의 주 난수 
     };
     try{simGame(G.day,home,away,false,{pitchRecords:false});}
     catch(e){if(e!==stopped)throw e;}
-    finally{FO_RNG=old; ({outcome,batterPlatePreference,peResolve,bipResolve,fdPA}=original);}
+    finally{FO_RNG=old; ({outcome,batterPlatePreference,peResolve,bipResolve,fdPA,PITCH_ENGINE}=original);}
     ok(result,'타석 후속 판정에 도달해야 함'); return result;
   }
-  for(const originalOut of [false,true])for(const target of [1,2]){
-    const legacy=run(originalOut,false,target), changed=run(originalOut,true,target);
+  for(const mode of [0,1])for(const originalOut of [false,true])for(const target of [1,2]){
+    const legacy=run(originalOut,false,target,mode), changed=run(originalOut,true,target,mode);
     ok(legacy.o===(originalOut?'OUT':'BB')&&changed.o===(originalOut?'BB':'OUT'),'타석 결과가 실제로 바뀌어야 함 '+JSON.stringify([legacy,changed]));
     if(originalOut)ok(legacy.trace.length>1&&!changed.dp&&!changed.error,'원래 실책·병살 판정은 실제 볼넷에 반영되지 않음');
     ok(JSON.stringify(legacy.trace)===JSON.stringify(changed.trace)&&legacy.next===changed.next,
@@ -28572,6 +28593,47 @@ T('[공별 검증 12-14] 취임 전 포스트시즌만 예전 모형으로 치�
     ok(worldWinter()&&!peOn()&&WORLD_WINTER===0&&ovsPlateHold===hold&&angle()===10,'선택 모드 보존');
   }finally{worldWinter0=run;PITCH_ENGINE=mode;}
   ok(__rngCalls()===calls&&__rngState()===state,'시작 세계 경계가 난수를 사용함');
+});
+
+T('[공별 검증 12-14 직선타 병살 타점] 득점한 직선타·땅볼 병살의 타점, 희생플라이, 구종별 상대 타수가 맞는다',()=>{
+  for(const [seed,type,sf] of [[120937,'LD',1],[120258,'GB',0]]){
+    __seed(11);
+    const {U,O}=BM1202();
+    const g=withRng(seed,()=>{
+      const mgr=mgNew(null,'h',null,{pol:info=>info.off?{pl:'hr'}:null});
+      return simGame(G.day,U,O,false,{mgr});
+    });
+    const r=g.pbp.find(x=>x[3]==='DP'&&x[6]>0&&x[18]?.bipType===type);
+    ok(r?.[15]?.simulated&&r[6]===1,type+' 공별 병살 득점 없음');
+    ok(r[12]===sf&&r[13]===sf&&gamePA(r).ab===1-sf,type+' 타점·희생플라이·타수');
+    const pitch=storedPitchSequence(r).at(-1).t;
+    const count=g.pbp.filter(x=>typeof x[1]==='number'&&x[2]===r[2]&&x[15]?.simulated&&storedPitchSequence(x).at(-1).t===pitch)
+      .reduce((n,x)=>n+gamePA(x).ab,0);
+    ok(g.pitchStats[r[2]].types[pitch].ab===count,type+' 마지막 구종의 상대 타수 불일치');
+  }
+});
+
+T('[공별 검증 12-14 타구방향] 좌중간·우중간 안타는 중계 야수와 무관하게 실제 각도를 쓰고 협살 해설은 120자 안에서 끝난다',()=>{
+  const {g,x}=gc771Fixture('1B','fc'),runner=g.pbp[0][1];
+  const U=eval(globalThis.__gameCommentaryUISrc().replace(';({base:',';({pcPlayBeats,hitShape,pcFielder,base:'));
+  delete x[14];
+  x[15]={v:1,pitches:[{t:'슬라이더',v:138,x:.4,y:.4,b:0,s:0,res:'타격'}]};
+  x[17]='LD:CF';
+  const name=pos=>U.pcFielder(g,0,pos,1);
+  for(const [angle,expected] of [[-24,'좌중간'],[-12,'좌중간'],[12,'우중간'],[24,'우중간']]){
+    x[19]=[angle,74,'LD','CF'];
+    x[20]=[151,16,angle,25,0,73,8,0,0,90,0,-5,0];
+    for(const via of ['2B',null]){
+      const back=via?'SS':'2B';
+      x[24]={pos:'CF',relay:{base:3,id:runner,from:1,result:'out',to:'3B',via,trap:['CF',via,'3B',back].filter(Boolean)}};
+      const turns=[],line=U.pcPlayBeats(g,1,turns);
+      ok(line.length<=120&&turns.map(t=>t.t).join(' ')===line,'해설 잘림 '+line);
+      ok(line.includes(expected+' 안타')&&line.includes(name('CF'))&&line.includes('협살')&&line.includes(name(back))&&line.includes('태그 아웃'),'타구·중계·협살 결과 '+line);
+      ok(U.hitShape(g,1,'1B').c.includes(expected),'단타의 방향 문구');
+    }
+    x[19][1]=30;
+    ok(!/좌중간|우중간/.test(U.pcPlayBeats(g,1)),'짧은 타구를 외야 사이로 표시');
+  }
 });
 
 `;

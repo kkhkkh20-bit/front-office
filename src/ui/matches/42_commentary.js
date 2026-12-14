@@ -17,9 +17,9 @@ function pcDpPat(g,k){
 function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
   const fact=gamePA(g.pbp[k]);if(fact.bunt==='hit')return {th:fact.fielder==='1B'?35:-35,r:13,arc:false,gb:true,c:'짧게 댄 번트, 1루 세이프! 번트 안타'};
   { const ph=g.pbp[k]&&g.pbp[k][20]; if(o==='1B'&&Array.isArray(ph)&&ph[12]===1&&PC_POS[fact.fielder]&&!['LF','CF','RF'].includes(fact.fielder)){ const sp=fact.spray; return {th:sp?sp.a:0,r:Math.max(4,Math.hypot(ph[4],ph[5])*.85),arc:false,gb:fact.bipType==='GB',c:`${PC_POS[fact.fielder]} 앞 내야 안타`}; } } /* 물리 내야 안타(11-26): 잡은 내야수 이름으로 */
-  if(['1B','2B','3B'].includes(o)&&PC_POS[fact.fielder]&&fact.bipType){const sp=fact.spray,th=sp?sp.a:({P:0,C:0,'1B':37,'2B':17,SS:-17,'3B':-37,LF:-29,CF:0,RF:29})[fact.fielder],gb=fact.bipType==='GB',arc=['FB','PU'].includes(fact.bipType),how=gb?'땅볼':fact.bipType==='LD'?'직선 타구':'뜬 타구';const zone=sp?(Math.abs(sp.a)>=38?(sp.a<0?'3루 선상':'1루 선상'):sp.a<=-12&&sp.a>=-24&&!gb?'좌중간':sp.a>=12&&sp.a<=24&&!gb?'우중간':null):null; /* 엔진이 정한 타구 각도·거리(사용자 11-23) */
+  if(['1B','2B','3B'].includes(o)&&PC_POS[fact.fielder]&&fact.bipType){const sp=fact.spray,th=sp?sp.a:({P:0,C:0,'1B':37,'2B':17,SS:-17,'3B':-37,LF:-29,CF:0,RF:29})[fact.fielder],gb=fact.bipType==='GB',arc=['FB','PU'].includes(fact.bipType),how=gb?'땅볼':fact.bipType==='LD'?'직선 타구':'뜬 타구';const zone=sp?(Math.abs(sp.a)>=38?(sp.a<0?'3루 선상':'1루 선상'):pcHitGap(sp)):null; /* 엔진이 정한 타구 각도·거리(사용자 11-23) */
   const r=sp?Math.min(92,sp.d*.9):o==='3B'?87:o==='2B'?78:58;
-  if(sp&&o==='1B'&&['LF','CF','RF'].includes(fact.fielder)){ const w=pcDirWord(sp.a), hole=gb?pcHole(sp.a):null; /* 12-06 bip-dir: the words come from the recorded angle (좌전/중전/우전, 3유간, 1·2루간) */
+  if(sp&&o==='1B'&&['LF','CF','RF'].includes(fact.fielder)){ const w=pcHitGap(sp)||pcDirWord(sp.a), hole=gb?pcHole(sp.a):null; /* 12-06 bip-dir: the words come from the recorded angle (좌전/중전/우전, 3유간, 1·2루간) */
     return {th,r,arc,gb,c:hole?`${hole} 땅볼 안타`:gb?`땅볼로 빠져나가는 ${w} 안타`:arc?`살짝 떠서 떨어지는 ${w} 안타`:`라인드라이브로 뻗는 ${w} 안타`}; }
   const of=sp&&['LF','CF','RF'].includes(fact.fielder)?pcOFAt(sp.a):fact.fielder; /* outfield side named by the angle, so the words never contradict the drawn ball */
   return {th,r,arc,gb,c:zone?`${zone} ${how}${o==='1B'?' 안타':''}`:`${PC_POS[of]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
@@ -37,6 +37,12 @@ function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
   return null; }
 /* 12-06 bip-dir: words for a spray angle (r[19][0], -45 = 3B line, +45 = 1B line), shared by text and tests */
 function pcDirWord(a){ return a<-15?'좌전':a>15?'우전':'중전'; }
+// Match the field diagram. A short ball on the same bearing can still
+// be an infield hit. A relay identifies the thrower, not the landing angle.
+function pcHitGap(sp){
+  if(!(sp?.d>=40&&Math.abs(sp.a)>=12&&Math.abs(sp.a)<=24))return '';
+  return sp.a<0?'좌중간':'우중간';
+}
 function pcHole(a){ return a<=-18&&a>=-36?'3유간을 빠지는':a>=18&&a<=36?'1·2루간을 꿰뚫는':null; }
 function pcOFAt(a){ return Math.abs(a)<16?'CF':a<0?'LF':'RF'; }
 /* 12-07b 해설: a play call built as short beats (pitch + contact, batter, flight vs the fielder, wall, result, fielder + throw, runner + call), every beat read
@@ -104,7 +110,8 @@ function pcPlayBeats(g,k,turns){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number'
   }
   const relayHit=()=>{
     const inf=ph?.[12]===1&&ph[6]<7,dir=pcDirWord(f.spray?.a??ph?.[2]??0);
-    const result=inf?'내야 안타':o==='1B'?dir+' 안타':o==='3B'?'3루타':'2루타';
+    const gap=pcHitGap(f.spray);
+    const result=inf?'내야 안타':o==='1B'?(gap||dir)+' 안타':(gap?gap+' ':'')+(o==='3B'?'3루타':'2루타');
     const ground=f.bipType==='GB'&&!inf?'땅볼이 빠져나갑니다! ':'';
     add(ground+V('relay-hit',[BN+', '+result+'!',BN+'의 '+result+'입니다!']));
   };
@@ -126,8 +133,9 @@ function pcPlayBeats(g,k,turns){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number'
     side='defense';
     add(relay.via?(o==='OUT'?'':fn(plan.pos)+'의 송구, ')+fn(relay.via)+'의 중계 송구!':fn(plan.pos)+', '+bag+'에 바로 뿌립니다!');
     if(relay.trap){
-      add(fn('3B')+', 공을 먼저 받아냅니다! '+pcName(g,relay.id)+', 2루로 돌아섭니다.');
-      add('2루와 3루 사이 협살! '+fn(relay.trap.at(-1))+'의 태그로 아웃! '+PC_POS[plan.pos]+'의 보살입니다.');
+      add(pcJ(fn('3B'),'이','가')+' 먼저 받습니다!',true);
+      add('2루와 3루 사이 협살! '+fn(relay.trap.at(-1))+', 태그 아웃!');
+      add(PC_POS[plan.pos]+'의 보살입니다.',true);
     }else add(relay.result==='out'?bag+'에서 태그 아웃! '+PC_POS[x[24].pos]+'의 보살입니다.':bag+'에서 세이프!',false,relay.result==='out'?'defense':'attack');
     if(f.sf)add(BN+'의 희생플라이입니다.',false,'attack');
     return pcBeatLine(B,turns);
@@ -139,7 +147,7 @@ function pcPlayBeats(g,k,turns){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number'
   if(!PC_POS[pos])return null; contactLine();
   if(o==='HR'){ const d=Math.round(L), area=a<=-27?'좌측 관중석':a>=27?'우측 관중석':a<=-10?'좌중간 담장 너머':a>=10?'우중간 담장 너머':'가운데 담장 너머', kind=runs===4?'만루 홈런':runs>1?runs+'점 홈런':'솔로 홈런';
     add(V('hr-fly',[`${area}로 날아갑니다!`,`크게 뻗습니다! ${area}!`,`${area}, 끝까지 갑니다!`])); if(d>=60)add(`비거리 ${d}m!`,true); add(`${kind}!`); return pcBeatLine(B,turns); }
-  const zone=Math.abs(a)>=38?(a<0?'3루 선상':'1루 선상'):Math.abs(a)>=12&&Math.abs(a)<=26?(a<0?'좌중간':'우중간'):null;
+  const zone=Math.abs(a)>=38?(a<0?'3루 선상':'1루 선상'):pcHitGap(sp);
   if(['1B','2B','3B'].includes(o)){
     if(ph[12]===1&&!OF){ add(`${fn(pos)}, ${L<F-3?'달려 나와 잡아':'잡아서'} 1루 송구!`,false,'defense'); add(ph[11]>=-3?V('ifh-close',['간발의 차로 세이프! 내야 안타!','발이 먼저입니다! 내야 안타!']):V('ifh',['여유 있게 세이프! 내야 안타!','송구가 늦었습니다. 내야 안타!'])); return pcBeatLine(B,turns); }
     if(!OF)return null; const side=({LF:'좌측',CF:'가운데',RF:'우측'})[pos], W=ct===PC_CT.OFFWALL?pcWallAt(g,a):null;
@@ -147,7 +155,7 @@ function pcPlayBeats(g,k,turns){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number'
     if(t==='GB'){ const hole=pcHole(a); fl=zone&&Math.abs(a)>=38?`${zone}을 타고 빠져나갑니다`:hole?`${hole} 땅볼`:Math.abs(a)<10?'투수 옆을 스쳐 가운데로 빠집니다':`${PC_POS[pos]} 앞으로 굴러갑니다`; if(W)fl+=`, 펜스까지 굴러갑니다`; }
     else { const over=L>F+2, front=L<F-3; fl=over?`${PC_POS[pos]}의 키를 넘어 ${zone||side+' 깊숙이'}`:front?`${PC_POS[pos]} 앞에 떨어집니다`:zone?`${zone}에 떨어집니다`:`${PC_POS[pos]} 옆에 떨어집니다`;
       if(W){ fl=(over?fl:`${zone||side}`)+(L>=W.d-3?` ${W.h.toFixed(1)}m 펜스에 맞고 튀어나옵니다`:', 원바운드로 펜스까지 굴러갑니다'); } }
-    add(fl+'!'); { const r=o==='1B'?`${pcDirWord(a)} 안타`:o==='2B'?'2루타':'3루타'; add(V('res',[`${r}!`,`${r}입니다!`])); }
+    add(fl+'!'); { const r=o==='1B'?`${pcHitGap(sp)||pcDirWord(a)} 안타`:o==='2B'?'2루타':'3루타'; add(V('res',[`${r}!`,`${r}입니다!`])); }
     const tp=o==='1B'?null:pcThrowPlan(g,k); if(tp&&relay){
       const dest=relay.base===4?'홈':relay.base+'루';
       add(fn(tp.pos)+', '+(relay.via?fn(relay.via)+'에게 연결합니다.':dest+(dest==='홈'?'으로':'로')+' 송구합니다.'),false,'defense');
