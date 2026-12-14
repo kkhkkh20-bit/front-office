@@ -164,8 +164,9 @@
 /* Frame the mark in the sky above the scoreboard. The menu stays bottom-aligned. */
 @media(max-width:700px) and (orientation:portrait),(min-height:740px) and (orientation:portrait){
   .fb-park{
-    --fb-scene:max(calc(284px + 2 * env(safe-area-inset-top)),56.3vw,calc(100svh - 332px));
-    padding-top:max(env(safe-area-inset-top),calc(var(--fb-scene) * .13 - 12px))
+    /* The top quarter of the mark is transparent. Scale the sky with the cutout. */
+    --fb-scene:max(284px,calc(8 * env(safe-area-inset-top)),56.3vw,calc(100svh - 332px));
+    padding-top:calc(var(--fb-scene) * .13 - 12px)
   }
   .fb-park .fb-brand{width:min(88%,calc(var(--fb-scene) * .69));filter:drop-shadow(0 2px 9px #06132161)}
 }

@@ -238,6 +238,22 @@ async function checkLoading(page, state) {
     await touch.goto(server.url);
     await closeNotice(touch);
     for (const id of ['classic','stadium','ivory']) await checkLegacy(touch,id,'tsGo');
+    // A cutout and a visible browser toolbar leave less sky on a short phone.
+    const screen = await touch.context().newCDPSession(touch);
+    await touch.setViewportSize({width:390,height:695});
+    await screen.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:47,bottom:34}});
+    const clear = await touch.evaluate(() => {
+      const mark = document.querySelector('#site-title .fb-wordmark').getBoundingClientRect();
+      const photo = getComputedStyle(document.querySelector('#site-title .fb-board'));
+      // Visible logo spans 25.6–85.5% of its WebP. The scoreboard starts at 33.4% of the image.
+      const sign = parseFloat(photo.backgroundSize.split(' ').at(-1)) * .334;
+      return mark.top + mark.height * .256 > 47 && mark.top + mark.height * .856 + 4 < sign &&
+        document.querySelector('#site-title .fb-legal').getBoundingClientRect().bottom <= innerHeight - 34;
+    });
+    assert.ok(clear, 'logo must clear the cutout and scoreboard, footer must clear the home indicator');
+    await screen.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,bottom:0}});
+    await screen.detach();
+    await touch.setViewportSize({width:390,height:844});
     await touch.locator('#site-title [data-v="settings"]').tap();
     await touch.locator('#app .tsback[data-v="main"]').tap();
     await touch.locator('#app .fb-park [data-v="mode"]').waitFor();
