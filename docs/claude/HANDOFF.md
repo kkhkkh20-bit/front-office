@@ -902,3 +902,9 @@ Photo / previous at the top of new game. Covers the mode cards, scenario difficu
 - On ratings S1, `d64079b5c` uses the same scouted grades in the profile, compact sheet, radar and broadcast. The chart uses the displayed km/h and an active pitch. `efb59c7e0` prevents leadership or personality writes on player-detail reads. `822cbc72a` uses the visible average speed to rank strengths. No simulation or save migration changes.
 - Verified 252 players on two scales with two report modes, 24 actual profile opens, 50 frame checks, pitch playback, two-way scouting and 679 plate appearances. Reproduce with `node tools/check-ratings-s1-1214.cjs index.html <output-directory>`. The tests cover hidden grade changes, exact and historical velocity rounding, scale changes, inactive pitches, strength rankings, fielding and data purity.
 - `0f7b102dd` passed static, both builds, clean upstream world/RNG, 317 units and `살아있는 야구계 12-14` (1), `고교 감독` (14), `QC 12-14 코치 순환` (3), `12-14 능력치 S1` (1), `투수 정보` (6), `시리즈달력검수` (10), `11-09zn` (10), `11-09b` (42), `12-11` (135). The engine matches `1197e6d48`. The registry now has 4,936 titles.
+
+## 2026-12-14 · codex-qc-1213 · 0404f9716
+
+- [Owner's list of changes](qc-1213-list.md) · [QC log](qc-1213.md) · [Rule snapshots](qc-1213-rules.md).
+- `bdc2a5681`, `50d583867` and `36e6dda40` align both recruiting explanations with the existing one-time prestige rule. Keep limits and dates visible. Check all displayed chances before, during and after fee relief in `tools/check-hs-heritage-ui-1212.cjs`.
+- Integrated staff and player portraits through `3014ad014`. Both builds, static, the upstream world/RNG, 317 units and 210 distinct filtered rules passed. The QC log gives the filters. Both portrait checks, school recruiting and history, 20 player frame routes, ratings, 24 profile opens and the 252-player comparison passed. Follow-up needed for retained reports and the unobserved-player comparison on the last line of the log.
