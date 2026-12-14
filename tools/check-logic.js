@@ -11685,7 +11685,8 @@ T('[구단주 11-21 창단 드래프트 준비 속도] worldForPick(Worker용)�
     winter.realSw=swaps; winter.scnPick=scenarios;
     winter.previewTake=worldPreview().map(x=>{
       const {room,pay,fin,ownN,cmp}=cards.get(x.tid);
-      return {...x,room:room+pay-x.pay,fin,ownN,cmp};
+      // The appointment preview includes the post-rebalance squad in roster order.
+      return {...x,pickIds:playersOf(x.tid).map(p=>p.id),room:room+pay-x.pay,fin,ownN,cmp};
     });
     ok(__rngCalls()===beforeRebalance,'순위 조정·구단 미리보기가 본 난수를 씀'); });
     Object.assign(jan,{realSw:winter.realSw,previewTake:winter.previewTake,scnPick:winter.scnPick,win:winter});
