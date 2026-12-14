@@ -46,7 +46,10 @@ function ulcGo(){ const c=UI.cast; if(!c||!c.ul)return; const u=c.ul; if(u.at)u.
 function ulcDo(d){ const c=UI.cast, u=c&&c.ul, a=u&&u.at, L=ulcL(); if(!a||!L)return; let r=null; try{ if(ulMgAct(L,u.key,u.gi,a[0],d))r=ulMgCast(L,u.gi); }catch(e){ console.error(e); }
   if(!r){ toast('지시를 넣지 못했습니다.'); return ulcGo(); } ulSave(); ulcLend(r.cap); u.asks=r.asks; u.games=r.games; ulcGo(); }
 /* end of the broadcast: mark the game watched; next game or result */
-function ulcEnd(c){ const u=c&&c.ul, L=ulcL(); if(!u||!L||u.end)return; u.end=1; ulcClear(); try{ ulMgSeen(L,u.key,u.gi); ulSave(); }catch(e){}
+function ulcEnd(c){ const u=c&&c.ul, L=ulcL(); if(!u||!L)return;
+  // Visiting the end card again can replace its DOM. Restore the controls
+  // on every visit, while marking the match as watched exactly once.
+  if(!u.end){ u.end=1; ulcClear(); try{ ulMgSeen(L,u.key,u.gi); ulSave(); }catch(e){} }
   const nx=ulMgCur(L), el=document.getElementById('ulc'); if(!el)return; el.hidden=false; el.classList.remove('ulc-run');
   const lab=nx>=0?`${nx+1}차전 ▶`:'결과 반영', act=nx>=0?'ulcNext':'ulcCommit'; el.innerHTML=`<button type="button" class="ulc-b ulc-go" data-a="${act}">${lab}</button>`;
   /* the end card's own buttons are the better place once it is up (no button floating over the result) */

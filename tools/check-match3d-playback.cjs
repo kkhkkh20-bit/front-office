@@ -248,6 +248,37 @@ async function checkFieldingMotions(page){
       const turn=await replay(doublePlay.g);
       result.slidingDoublePlay=turn.did('d'+doublePlay.def.id,'field_slide_ground')
         &&turn.events.some(e=>e.phase.includes('병살')&&e.key==='d'+c3DFielder(doublePlay.g,1,'1B').id);
+      // Sample the actual stretch-to-reaction blend, including the previously
+      // buried midpoint. Use a fresh skeleton per sample, independent of frame rate.
+      const receiverRig=globalThis.__s.actors.get('d'+c3DFielder(doublePlay.g,1,'1B').id);
+      const planted=(mirror,w,relay=false)=>{
+        const root=receiverRig.root.clone(false),model=receiverRig.model.clone(true);
+        root.add(model);model.scale.x=mirror;
+        root.position.set(-18.912,0,19.31);root.rotation.y=.77;
+        const mixer=new receiverRig.mixer.constructor(model);
+        const play=(name,t,weight)=>{
+          const a=mixer.clipAction(receiverRig.clips.find(c=>c.name===name));
+          a.play().setEffectiveWeight(weight);a.time=t;
+          return a;
+        };
+        const stretch=play('catch_stretch',.3333+.18*w,1-w);
+        const motion=!w?'catch_stretch':relay?'throw':'fielder_double_play';
+        const action=w?play(motion,(relay?.5417:.334)*w,w):stretch;
+        mixer.update(0);
+        const pivotThrow=relay?{start:.77,turn:.85,release:.5417}:null;
+        receiverRig.post({root,model,motion,action,catchRecovery:{start:.77,turn:.85},pivotThrow});
+        const ankle=side=>model.getObjectByName('mixamorig'+side+'Foot').getWorldPosition(root.position.clone());
+        const pivot=ankle('Right'),lead=ankle('Left');
+        if(relay){
+          const moved=(root.rotation.y-.77)/.85;
+          return (w===1?Math.abs(moved-1)<.001:moved>0&&moved<1)
+            &&Math.min(pivot.y,lead.y)>.089*root.scale.x+.025;
+        }
+        return Math.hypot(pivot.x+19.1281,pivot.z-19.3975)<.1
+          &&Math.abs(pivot.y-.089*root.scale.x-.102)<.01&&lead.y>.089*root.scale.x+.03;
+      };
+      result.plantedRelay=[1,-1].every(sign=>[0,.25,.5,.75,1].every(w=>planted(sign,w)));
+      result.relayTurn=[1,-1].every(sign=>[.25,.5,1].every(w=>planted(sign,w,true)));
       for(const pos of ['SS','1B']){
         const single=row(batter,'1B',1,[batter,0,0]);single[17]='GB:'+pos;
         single[20]=[67,-12,0,0,2,18,0,0,0,0,0,0,1];
@@ -350,7 +381,9 @@ async function checkBaserunning(page){
       const advances=[Match3D.actorDistance('o'+first,CBS[2]),Match3D.actorDistance('o'+second,CBS[1])];
       results.advance=advances.every(d=>d!=null&&d<.1)||{advances,actors:Match3D.info(true).players.filter(a=>a.role==='runner').map(({id,position,moving})=>({id,position,moving})),bases:cBefore(g,2).bases,cards:[...document.querySelectorAll('#cs-stage .cc.of.run')].map(e=>[e.dataset.k,e.style.left,e.style.top])};
       const pickoff=await play([hit(first,'2B',[0,first,0]),[0,'CS',first,1,[0,0,0],'PK']],1);
-      results.pickoff=pickoff.players.find(a=>a.id===first&&a.role==='runner')?.visible===false;
+      const returning=pickoff.players.find(a=>a.id===first&&a.role==='runner');
+      results.pickoff=returning?.visible===false&&returning.motionHistory.some(m=>m.name==='slide_head')&&
+        pickoff.players.some(a=>a.role==='field'&&a.motionHistory.some(m=>m.name==='tag_glove'));
       const rows=[[0,'PC',reliever],hit(first,'OUT',[0,0,0],reliever)];
       g.pbp=rows;castJump(0,false);
       results.oldPitcher=Match3D.info(true).players.find(a=>a.pitcher)?.id===starter;
@@ -379,20 +412,31 @@ async function checkCrowd(page,homer){
     const dot=document.querySelector('.md-field-zone .md-pitch-dot.latest'),pitch=cPitchSeq(g,k).at(-1);
     return card.hidden&&dot?.getBoundingClientRect().width>0&&+dot.dataset.x===pitch.x&&+dot.dataset.y===pitch.y;
   },homer),'Flight must show the last pitch until the home run is scored');
-  await page.waitForFunction(()=>Match3D.info().crowd.phase==='homer'&&Match3D.info().crowd.raised>0,null,{timeout:60000,polling:50});
-  const result=await page.evaluate(()=>{const {crowd,bench}=Match3D.info();return {crowd,bench,mute:!sndPref()};});
-  assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
-  await page.waitForFunction(k=>{
+  // Previously four separate browser round trips could reach the next
+  // batter in software WebGL. Require the cheers, the committed score and
+  // the measured flight to be present together on the very same frame.
+  const seen=await page.waitForFunction(k=>{
+    const {crowd,bench,board}=Match3D.info();
+    if(crowd.phase!=='homer'||!crowd.raised||UI.cast.completed!==k)return false;
     const row=G.games[0].pbp[k],notice=document.getElementById('md-score-change'),score=document.getElementById('cs-sa');
-    return UI.cast.completed===k&&+score.textContent===row[7]&&score.classList.contains('pop')
-      &&!notice.hidden&&notice.textContent.includes('홈런 +'+row[6]+'점')&&Match3D.info().board.sa===row[7];
-  },homer,{timeout:60000,polling:30});
-  assert(await page.evaluate(k=>{
-    const card=document.getElementById('md-contact-card'),ph=G.games[0].pbp[k][20];
+    const card=document.getElementById('md-contact-card'),ph=row[20];
     const values=[...card.querySelectorAll('dd')].map(e=>parseInt(e.textContent,10));
-    return card.getBoundingClientRect().width>0&&!!card.querySelector('svg circle')&&document.querySelector('.md-field-zone').getBoundingClientRect().width===0
-      &&values[0]===ph[0]&&values[1]===ph[1]&&values[2]===Math.round(Math.hypot(ph[4],ph[5]));
-  },homer),'Scored home run must replace the zone with recorded flight metrics');
+    const scored=+score.textContent===row[7]&&score.classList.contains('pop')&&!notice.hidden
+      &&notice.textContent.includes('홈런 +'+row[6]+'점')&&board.sa===row[7];
+    // Old tracker (speed, angle, distance) → home-run graphic in reading order.
+    const labels=[...card.querySelectorAll('dt')].map(e=>e.textContent);
+    const metrics=card.getBoundingClientRect().width>0&&getComputedStyle(card).visibility==='visible'&&!!card.querySelector('svg circle')&&document.querySelector('.md-field-zone').getBoundingClientRect().width===0
+      &&labels.join('|')==='비거리|타구 속도|발사각'&&values[0]===Math.round(Math.hypot(ph[4],ph[5]))&&values[1]===ph[0]&&values[2]===ph[1];
+    const landing=globalThis.__s.landing?.position;
+    const gap=landing?Math.hypot(landing[0]+ph[4],landing[2]-ph[5]):Infinity;
+    return {crowd,bench,mute:!sndPref(),scored,metrics,gap};
+  },homer,{timeout:60000,polling:30});
+  const result=await seen.jsonValue();
+  await seen.dispose();
+  assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
+  assert(result.scored,'The committed score and the home-run notice must be visible with the crowd response');
+  assert(result.metrics,'Scored home run must replace the zone with recorded flight metrics');
+  assert(result.gap<1,'3D landing must match the recorded homer within rounding distance: '+result.gap);
   await page.evaluate(()=>A.castInning());
   const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer,scoreNotice:document.getElementById('md-score-change').hidden,contact:document.getElementById('md-contact-card').hidden}));
   assert.deepEqual(cleared,{phase:null,bench:null,scoreNotice:true,contact:true});
@@ -411,7 +455,25 @@ async function checkCrowd(page,homer){
   assert.equal(await page.evaluate(()=>Match3D.info().crowd.home),deepOut.home);
   await page.waitForFunction(k=>UI.cast.completed===k,deepOut.k);
   assert(await page.evaluate(()=>document.getElementById('md-contact-card').hidden&&document.querySelector('.md-field-zone').getBoundingClientRect().width>0));
-  console.log('Away home run, committed HUD score, defensive catch, muted crowd animation and reset on inning skip passed');
+  // The open phone pitch box stays open after rotation. On larger screens
+  // the same control becomes a pitch list, which also needs its own space.
+  for(const [width,height] of [[390,844],[640,360],[844,390],[1366,768]]){
+    await page.setViewportSize({width,height});
+    const frame=await page.evaluate(k=>{
+      castFit();castJump(k,false);
+      const g=G.games[0],seq=cPitchSeq(g,k),details=document.getElementById('md-pitch-detail');
+      details.open=true;cShowPitch(g,k,seq,seq.length-1);
+      cBoard(g,pbpState(g,k),true);
+      const card=document.getElementById('md-contact-card');
+      for(const a of card.getAnimations())a.finish();
+      const box=card.getBoundingClientRect(),dock=details.querySelector('.md-pitch-detail-body').getBoundingClientRect();
+      const field=document.querySelector('.md-field-body').getBoundingClientRect();
+      return {inside:box.width>0&&box.top>=field.top&&box.bottom<=field.bottom&&box.left>=field.left&&box.right<=field.right,
+        separate:!!dock.width&&(box.bottom<=dock.top||box.right<=dock.left),count:card.querySelectorAll('dd').length};
+    },homer);
+    assert.deepEqual(frame,{inside:true,separate:true,count:3},width+'px home run vs pitch detail');
+  }
+  console.log('Away home run, committed HUD score, defensive catch, muted crowd animation, inning skip and open pitch history passed');
 }
 
 async function checkBatting(page){
@@ -536,7 +598,7 @@ async function checkBatting(page){
         const scoring=g.pbp.findIndex(row=>typeof row[1]==='number'&&row[6]>0);
         return {scoring,plays:g.pbp.length,final:{sa:g.as,sh:g.hs},awayHomer:g.pbp.findIndex(row=>row[3]==='HR'&&row[0]%2===0)};
       });
-    },crowdOnly);
+    },crowdOnly||process.argv.includes('--showcase'));
     assert(fixture.scoring>=0&&fixture.scoring<fixture.plays-1,'The fixture needs a scoring play before the final play');
     try{
       await page.waitForFunction(()=>Match3D.ready()&&Match3D.info().renderFrames>0,null,{timeout:120000,polling:100});
@@ -550,11 +612,15 @@ async function checkBatting(page){
     console.log('WebGL ready',fixture);
     if(process.argv.includes('--reactions')){await checkReactions(page);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--situational-reactions')){await checkSituationalReactions(page);assert.deepEqual(errors,[]);return;}
+    if(process.argv.includes('--coverage')){await require('./lib/field-playback.cjs')(page);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--fielding-motions')){await checkFieldingMotions(page);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--endings')){await checkEndings(page);return;}
     if(process.argv.includes('--transitions')){await checkTransitions(page);return;}
     if(process.argv.includes('--baserunning')){await checkBaserunning(page);return;}
     if(crowdOnly){await checkCrowd(page,fixture.awayHomer);return;}
+    if(process.argv.includes('--venues')){await require('./lib/venue-playback.cjs')(page);assert.deepEqual(errors,[]);return;}
+    if(process.argv.includes('--showcase')){await require('./lib/showcase-playback.cjs')(page);assert.deepEqual(errors,[]);return;}
+    if(process.argv.includes('--broadcast')){await require('./lib/broadcast-playback.cjs')(page);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--batting')){await checkBatting(page);return;}
     const capture=()=>page.evaluate(()=>{
       const c=UI.cast,info=Match3D.info(),b=info.board;
