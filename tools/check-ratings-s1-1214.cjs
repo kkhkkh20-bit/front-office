@@ -100,7 +100,7 @@ function reportHistoryChecks(){
   const players=Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&!p.foreign&&!p.ys&&!(p.joinY>G.year)&&p.r);
   const own=players.filter(p=>p.team===G.user),away=players.filter(p=>p.team!==G.user);
   G.scouts=[];
-  const [ref,pit]=own.filter(p=>p.isP), bat=own.find(p=>!p.isP);
+  const [ref,pit]=own.filter(p=>p.isP), bat=own.find(p=>!p.isP&&POS_F.includes(p.pos));
   const unseen=away.find(p=>p.isP&&scoutReport(p).unseen);
   const seen=away.find(p=>p.isP&&scoutReport(p).exact&&!scoutReport(p).historical);
   if(!ref||!pit||!bat||!unseen||!seen)throw Error('Missing comparison players');
@@ -114,6 +114,53 @@ function reportHistoryChecks(){
     p.team=dest;
   }
   const div=document.createElement('div');
+  const unseenBat=away.find(q=>!q.isP&&POS_F.includes(q.pos)&&scoutReport(q).unseen);
+  const knownBat=away.find(q=>!q.isP&&POS_F.includes(q.pos)&&scoutReport(q).exact&&!scoutReport(q).historical);
+  if(!unseenBat||!knownBat||!POS_F.includes(bat.pos))throw Error('Missing defensive samples');
+  function positionView(q,r){
+    div.innerHTML=posFieldBox(q,r)+posCard(q,true,r);
+    const diamond=div.querySelector('.pf-diamond'), spots=[...diamond.querySelectorAll('.pf-place')];
+    const numbers=spots.map(e=>e.querySelector('b')?.textContent||null);
+    const cells=[...div.querySelectorAll('.posfit>div')].map(e=>e.querySelector('.rc:not(.q)')?.textContent||null);
+    if(spots.length!==8||JSON.stringify(numbers)!==JSON.stringify(cells))throw Error('Position field and list disagree');
+    const aria=diamond.getAttribute('aria-label');
+    const grades=[...div.querySelectorAll('.card>.row>.small.muted')].filter(t=>t.textContent.startsWith('다재다능 ')).map(t=>t.textContent);
+    if(grades.length!==2)throw Error('Missing versatility');
+    if(r.unseen&&!r.reveal){
+      if(numbers.some(Boolean)||/수비 \d/.test(aria)||grades.some(t=>!t.includes('?')))throw Error('Unscouted defensive grades '+JSON.stringify({numbers,aria,grades}));
+    }else if(!numbers[POS_F.indexOf(q.pos)]||!/수비 \d/.test(aria))throw Error('Missing observed defense');
+    return JSON.stringify({numbers,aria,grades});
+  }
+  function checkPositions(){
+    for(const q of [unseenBat,bat,knownBat]){
+      const old=q.r, fixed=scoutReport(q);
+      const sample=v=>{
+        q.r={...old,def:v,spd:v};
+        const rp=scoutReport(q);
+        const pos=positionView(q,rp), edit=positionView(q,edrRevealRep(q,rp));
+        div.innerHTML=playerProfileOverview(q,rp,null,null,'');
+        if(!div.querySelector('.posfit'))throw Error('Missing defensive list in player profile');
+        const profile=[...div.querySelectorAll('.pf-place b,.posfit .rc:not(.q)')].map(e=>e.textContent).join('/');
+        return {pos,edit,profile};
+      };
+      try{
+        const a=sample(22), b=sample(74), known=q===knownBat;
+        if((a.pos!==b.pos)!==known||(a.profile!==b.profile)!==known||a.edit===b.edit)throw Error('Position disclosure '+q.id);
+        if(fixed.historical&&(!a.profile||!a.pos.includes('수비 ')))throw Error('Missing historical grades');
+        if(fixed.unseen&&a.profile)throw Error('Profile contains unscouted defensive grades');
+      }finally{q.r=old;}
+    }
+    div.innerHTML=pfReportTab(unseen);
+    const none=div.querySelector('.pfr-cmp h3')?.textContent;
+    if(!none?.includes('투수')||/불펜|선발/.test(none))throw Error('Assumed pitcher role '+none);
+    div.innerHTML=pfReportTab(bat);
+    if(div.querySelector('.pfr-k')?.textContent!=='이적 당시 능력')throw Error('Missing departure label');
+    for(const sta of [30,65]){
+      const saved={...scoutReport(pit),tools:scoutReport(pit).tools.map(t=>t.k==='sta'?{...t,cur:sta}:t)};
+      div.innerHTML=pfPosCmp(pit,saved);
+      if(!div.querySelector('.pfr-cmp h3')?.textContent.includes(sta===65?'선발 투수':'불펜 투수'))throw Error('Saved position comparison');
+    }
+  }
   function row(p){
     const r=scoutReport(p), tools=scoutShow(p,r).tools.map(t=>t.v);
     div.innerHTML=playerProfileOverview(p,r,null,null,'');
@@ -161,6 +208,7 @@ function reportHistoryChecks(){
   const out=[];
   for(const scale of ['100','2080']){
     G.cfg={...G.cfg,scale};
+    checkPositions();
     for(const [role,p] of [['unseen',unseen],['formerP',pit],['formerB',bat],['known',seen]]){
       const real=p.r;
       const see=grade=>{
