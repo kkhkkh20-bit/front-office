@@ -28471,6 +28471,44 @@ T('[장기 얼굴 12-14] 과거 부원 사진 정리는 재학·졸업생 명단
   amPrunePhotoKeys(yr);
   ok(old===JSON.stringify([G.fam,G.schoolFaces,G.schoolLooks])&&__rngState()===seed,'정리 재호출 시 값 변경');
 });
+T('[살아있는 야구계 12-14b] 출신 학교 채우기: 국내 선수·OB 전원 고향 권역 학교, 해시만 쓰고 멱등, 능력치·기록 불변 (주 난수 불변)',()=>{
+  fresh(); const P=Object.values(G.players).filter(p=>!p.foreign&&!p.prospect&&!p.am&&!p.amSim&&!p.amDep&&!p.fdPool);
+  const has=P.filter(p=>p.school).length; ok(P.length>500&&has/P.length>=.99,'국내 선수 학교 비율 '+has+'/'+P.length);
+  ok((G.ob||[]).length>0&&G.ob.every(o=>o.school&&AREA.some(a=>a.k===o.area&&a.hs.includes(o.school))),'OB 전원 권역 안 학교');
+  ok(P.filter(p=>p.schH).every(p=>p.school===homeSchool(p)&&areaDef(areaOf(p)).hs.includes(p.school)),'선수 화면에 보이던 고향 학교와 같음');
+  const H=P.filter(p=>p.schH), before=H.map(p=>p.school), strip=o=>{ const x={...o}; delete x.school; delete x.schH; return JSON.stringify(x); }, body=H.map(strip);
+  for(const p of H){ delete p.school; delete p.schH; } for(const o of G.ob){ if(o.schH){ delete o.school; delete o.schH; } }
+  const r=__rngState(), calls=__rngCalls();
+  ok(schHomeFill()>0&&schHomeFill()===0,'두 번째 실행은 바꾸는 것 없음(멱등)');
+  ok(H.every((p,i)=>p.school===before[i]&&p.schH===1),'옛 저장 수리도 같은 학교');
+  ok(H.every((p,i)=>strip(p)===body[i]),'학교 말고 다른 선수 값(능력치·기록)은 그대로');
+  ok(__rngState()===r&&__rngCalls()===calls,'채우기가 주 난수를 씀');
+  WORLD_BUILD++; try{ for(const p of H.slice(0,3)){ delete p.school; } ok(schHomeFill()===0,'세계 생성 중에는 꺼짐'); }finally{ WORLD_BUILD--; } schHomeFill();
+  const ob=G.ob.find(o=>o.schH), S=G.schools&&G.schools[ob.school];
+  if(S){ const c0=withRng(rngHash('t-alma',1),()=>schNewCoach0({...S,rel:{}},true)); ok(!c0||c0.ob!==ob.id||!ob.areaH,'첫 세계 학교 감독 배정은 해시 학교를 보지 않음'); }
+});
+T('[살아있는 야구계 12-14b] 경질 감독의 고교 감독·자문 진로, 64세 코치의 야구부 자문, 동문 코치 구단의 친분 바닥 (사용자·AI 같은 규칙, 주 난수 불변)',()=>{
+  fresh(); schList(); const y=G.year; G.day=dnum(y,11,20); const r=__rngState(), calls=__rngCalls();
+  const mk=i=>({id:'gT'+i,name:'시험감독'+i,age:52,tac:70,youth:60,exY:y-2,exT:G.teams[2].id,career:'',rel:60});
+  let hs=null, adv=null; for(let i=0;i<200&&(!hs||!adv);i++){ const u=almaU('xm','gT'+i,y); if(!hs&&u<ALMA_XM_HS)hs=mk(i); else if(!adv&&u>=ALMA_XM_HS&&u<ALMA_XM_HS+ALMA_XM_ADV)adv=mk(i); }
+  const young={...mk(999),exY:y-1}; G.exMgr=[hs,adv,young]; G.mmarket=(G.mmarket||[]).filter(m=>!/^gT/.test(m.id));
+  WORLD_BUILD++; try{ ok(almaExMgrYear().hs===0,'세계 생성 중에는 꺼짐'); }finally{ WORLD_BUILD--; }
+  const o=almaExMgrYear(); const x=cpList().find(z=>z.id==='xm'+hs.id);
+  ok(o.hs===1&&x&&x.src==='m'&&x.ch[0][2]==='m'&&!G.exMgr.includes(hs)&&G.exMgr.includes(young),'2겨울 쉰 감독만 지도자 풀로');
+  ok(cpStintTxt(x.ch[0]).includes('감독')&&cpCar(x.ch).includes('감독'),'경력에 프로 감독');
+  const S=G.schools[x.s]; ok(S&&cpTie(x,S)===3&&cpHsCoach(x,S).alma&&cpHsCoach(x,S).from===hs.exT,'모교 우선(같은 풀 규칙)');
+  ok(adv.adv&&adv.adv.y===y&&adv.career.includes('자문')&&G.exMgr.includes(adv),'나머지는 자문(기록만), 감독 시장 복귀 가능');
+  ok(almaExMgrYear().hs===0&&cpList().filter(z=>z.id==='xm'+hs.id).length===1,'같은 겨울 재호출 안전');
+  let c=null; for(let i=0;i<200&&!c;i++)if(almaU('adv','cT'+i)<ALMA_ADV_P)c={id:'cT'+i,name:'시험코치',age:64,from:G.teams[3].id,role:'fb',ab:{}};
+  ok(almaAdvisor(c)&&!almaAdvisor(c),'64세 코치 자문 한 번');
+  const n=Object.values(G.schools).find(s=>(s.adv||[]).some(v=>v.id===c.id)).n; ok(hwAlumniCoaches(n).some(v=>v.k==='v'&&v.nm==='시험코치'&&v.job.includes('자문')),'학교 화면 지도자 목록에 자문');
+  ok(!almaAdvisor({...c,id:'cY',age:60}),'64세 전은 아님');
+  const ob=G.ob.find(q=>q.school&&G.schools[q.school]); const SS=G.schools[ob.school]; const ai=G.teams.find(t=>t.id!==G.user&&!t.indie).id;
+  for(const tid of [G.user,ai]){ G.coach[tid].fb={...(G.coach[tid].fb||{}),id:'obc'+tid,ob:ob.id,name:ob.name}; SS.rel[tid]=5; }
+  ok(almaFloorAll()>=2&&schRel(SS,G.user)===ALMA_FLOOR&&schRel(SS,ai)===ALMA_FLOOR&&schRelLbl(ALMA_FLOOR)==='안면 있음','동문 코치 구단은 친분 바닥(사용자·AI 같음)');
+  SS.rel[ai]=80; almaFloorAll(); ok(SS.rel[ai]===80&&almaTie(SS.n,ai),'더 높은 친분은 그대로');
+  ok(__rngState()===r&&__rngCalls()===calls,'주 난수 불변');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

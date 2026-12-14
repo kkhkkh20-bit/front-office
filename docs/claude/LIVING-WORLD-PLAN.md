@@ -50,7 +50,9 @@ idempotent RNG-free migrations, effects shown as step words (약간/조금/꽤/�
 - School screen card "지도자가 된 동문": alumni coaching at pro clubs, managers, HS heads/assistants, and former head coaches now in the pros.
 - Files: 91f_hs_coach_record.js (new), 91d (cpMarketExtra, cpChAdd, stint text, cpYear hook), 91_schools (schStaffJoined successor), 34_hs_heritage_view.
 
-### Stage 2: alma-mater data + second careers for pro managers and old coaches
+### Stage 2: alma-mater data + second careers for pro managers and old coaches (built: living-world-s2-1214, 91g_alma_world.js)
+- Built: schHomeFill (p.school=homeSchool(p), p.schH; initial OBs hashed area/school, schH/areaH; schDonK pre-marked so no gift backlog) after newGame0, in migrateDraft and each winter; first-world HS seeding ignores hashed fields; 33b ob.am keeps main draws for schH OBs.
+  almaExMgrYear (cpYear): exMgr 45-62, 2+ winters idle: 45% pool src 'm' (stint kind 'm'), else 35% advisor (m.adv, career text). almaAdvisor: coaches gone at 64+ (cpCatchGone, cmCarryPrep) 40% -> S.adv (kind 'v'), shown in hwAlumniCoaches. almaFloorAll (schTieAi, 1st of month): alum manager/coach -> relation >= 40.
 - (owner OK needed) hashed home school for players without one (area-weighted, stored once by an idempotent migration after world build) so retired players can coach their alma mater from the first winters.
 - Fired managers (exMgr, 45-62) not re-hired for 2 winters can take an HS head job (same cpAltFor priority, alma first) or a
   league/club advisor role; coaches retiring at 64 may become a school's part-time advisor (no ability effect, history only).
