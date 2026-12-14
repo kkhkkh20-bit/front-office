@@ -74,16 +74,35 @@ const OUT=process.env.CAFE_1128_OUT||path.join(os.tmpdir(),'cafe-1128');
    assert.ok(await fits(),'profile fits');await page.screenshot({path:path.join(OUT,`merch-player-${width}x${height}.png`)});});
 
   for(const k of ['covet','fa','pros'])await t(`팬 게시판 여론 투표 (${k})`,async()=>{
-   const id=await page.evaluate(kind=>{closeSheets();const b=fpBlock(G.day);let x=fpMake(b,kind);
+   const poll=await page.evaluate(kind=>{closeSheets();const b=fpBlock(G.day);let x=fpMake(b,kind);
      /* the lite world has no season lines yet: fixed snapshots exercise the screen (fpMake is covered by the rule test) */
      const oth=Object.values(G.players).filter(q=>q.team!=null&&q.team!==G.user&&!q.prospect).slice(0,3), own=playersOf(G.user).find(q=>!q.foreign&&!q.prospect);
      if(!x&&kind==='covet')x={b,k:'covet',d:G.day,c:oth.map((q,i)=>[q.id,[14,9,7][i]]),n:30,weak:{k:'SS',v:.612,lg:.701}};
      if(!x&&kind==='fa')x={b,k:'fa',d:G.day,y:G.year,pid:own.id,yes:72,pop:70,rk:2};
-     if(!x)return null;G.fanPoll={v:1,L:[x]};const th=fpThread(x);UI.fbf='여론';UI.fbo=th.id;A.go('club:fans');return th.id;},k);
-   assert.ok(id,'poll made');await page.waitForTimeout(400);
-   const r=await page.evaluate(()=>{const b=document.querySelector('.fth.open .fpoll');return b&&{bars:b.querySelectorAll('.fpoll-r').length,txt:b.innerText,cms:document.querySelectorAll('.fth.open .fcm').length,chip:!!document.querySelector('[data-a="fbf"][data-v="여론"].on')};});
-   assert.ok(r&&r.bars>=2&&/여론 정리/.test(r.txt)&&r.cms>=2&&r.chip,'poll thread with 여론 정리: '+JSON.stringify(r));
-   assert.ok(await fits(),'fits');await page.evaluate(()=>document.querySelector('.fth.open .fpoll')?.scrollIntoView({block:'center'}));await page.waitForTimeout(150);await page.screenshot({path:path.join(OUT,`fanpoll-${k}-${width}x${height}.png`)});});
+     if(!x)return null;
+     G.fanPoll={v:1,L:[x]};
+     const th=fpThread(x);
+     // The route now starts at the news hub. Use the mail link to open the post in the gallery.
+     A.fbOpen(th.id);
+     return {post:'fb:'+th.id,bars:th.poll.bars.map(([l,v])=>[l,v+'%'])};
+   },k);
+   assert.ok(poll,'poll made');
+   const post=page.locator('.fth.open .fpoll');
+   await post.waitFor({state:'visible'});
+   assert.equal(await page.evaluate(()=>UI.galO),poll.post);
+   await page.evaluate(()=>A.fbf('여론'));
+   const r=await post.evaluate(b=>({
+     bars:[...b.querySelectorAll('.fpoll-r')].map(el=>[el.querySelector('.fpoll-l').textContent.trim(),el.querySelector('b.num').textContent]),
+     txt:b.innerText,cms:b.closest('.fth.open').querySelectorAll('.fcm').length,
+     chip:!!document.querySelector('[data-a="fbf"][data-v="여론"].on')
+   }));
+   assert.ok(r.bars.length>=2&&/여론 정리/.test(r.txt)&&r.cms>=2&&r.chip,'poll thread with 여론 정리: '+JSON.stringify(r));
+   assert.deepEqual(r.bars,poll.bars,'all poll labels and percentages match this thread');
+   assert.ok(await fits(),'fits');await page.evaluate(()=>document.querySelector('.fth.open .fpoll')?.scrollIntoView({block:'center'}));await page.waitForTimeout(150);await page.screenshot({path:path.join(OUT,`fanpoll-${k}-${width}x${height}.png`)});
+   await page.locator('[data-a="fbf"][data-v="여론"].on').click();
+   assert.equal(await page.evaluate(()=>UI.fbf),'all','clear the legacy chip');
+   assert.equal(await page.locator('[data-a="fbf"][data-v="여론"].on').count(),0);
+  });
 
   assert.deepEqual(errors,[],'page errors '+errors.join(' | '));
   await ctx.close();}

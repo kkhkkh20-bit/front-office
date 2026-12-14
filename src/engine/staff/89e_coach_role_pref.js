@@ -66,6 +66,12 @@ function cRoleAcceptP(c,r,prem){ if(!c||!r||r===c.role)return 1; if(!CROLE[r])re
 const cRoleAcceptL=(c,r,prem)=>{ const p=cRoleAcceptP(c,r,prem); return p>=1?'틀림없이 받아들임':p>=.7?'받아들일 가능성 높음':p>=.5?'받아들일 가능성 보통':p>0?'받아들일 가능성 낮음':'거절'; };
 function cRoleAccepts(c,r,prem,tid){ const p=cRoleAcceptP(c,r,prem); if(p>=1)return true; if(p<=0)return false;
   return withRng(rngHash('crpAccept',c.id,r,tid,G.year*100+dobj(G.day).m),()=>R())<p; }
+/* Poaching into the promoted seat (owner 12-15 "빼오기 수락에 선호 반영"): his preference for that seat (same cRolePref as the market rule
+  above) lowers his acceptance: 희망/liked 0, ok -0.10, disliked -0.25. Same seat (r===c.role) unaffected. Same for every club:
+  poachTerms (ours, subtracted from chance) and the AI poach in cmAiMonthly0 (refuses with that chance, side roll, off during world build). */
+const CRP_POACH_PEN={like:0,ok:.1,dislike:.25};
+const cRolePoachPen=(c,r)=>!c||!r||r===c.role||!CROLE[r]||cRolePrefV(c,r)>=8?0:CRP_POACH_PEN[cRolePref(c,r)]||0;
+function cRolePoachNo(c,r,tid){ const p=cRolePoachPen(c,r); return p>0&&withRng(rngHash('crpPoach',c.id,r,tid,G.year*100+dobj(G.day).m),()=>R())<p; }
 /* Why he refuses role r at premium prem ('' = acceptable) */
 function cRoleWhy(c,r,prem){ if(!c||!r||r===c.role)return ''; if(!CROLE[r])return '없는 보직입니다.'; const p=cRolePref(c,r), nm=c.name||'그', mp=cRoleMinPrem(c,r);
   if(p==='dislike')return `${nm} 코치는 ${CROLE[r].l} 자리를 원하지 않습니다. 연봉을 올려도 받지 않습니다.`;
