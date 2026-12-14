@@ -58,7 +58,16 @@ function emgNote(t,day,got,what){ const L=got.map(p=>`${p.name}(${posLabel(p)})`
 function emgEntry(t){ if(!entryOn()||!G.teams[t])return 0; const lim=entryLimit(); let n=0;
   for(let g=0;g<EMG_B+EMG_P+2;g++){ const PS=playersOf(t), E=PS.filter(p=>p.e1), H=E.filter(p=>healthy(p)); const nb=EMG_B-H.filter(p=>!p.isP).length, np=EMG_P-H.filter(p=>p.isP).length; if(nb<=0&&np<=0)break;
     const wantP=np>0, c=PS.filter(p=>!p.e1&&!!p.isP===wantP&&emgCan(p)).sort((a,b)=>(ovr(b)-ovr(a))||(a.id-b.id))[0]; if(!c)break;
-    if(E.length>=lim){ const out=E.filter(p=>!healthy(p)).sort((a,b)=>a.id-b.id)[0]; if(out){ out.e1=false; out.downDay=G.day; } }
+    if(E.length>=lim){
+      let out=E.filter(p=>!healthy(p)).sort((a,b)=>a.id-b.id)[0];
+      if(!out&&wantP&&nb<0){
+        // Prefer a spare healthy batter to an extra entry, while keeping the starting lineup and bench coverage.
+        const starters=new Set(depth(t).start.map(p=>p.id));
+        out=H.filter(p=>!p.isP&&!starters.has(p.id)&&!cProt(p,c,E)&&shapeOk(E,c,p))
+          .sort((a,b)=>(ovr(a)-ovr(b))||(a.id-b.id))[0];
+      }
+      if(out){ out.e1=false; out.downDay=G.day; }
+    }
     c.e1=true; c.upDay=G.day; n++; }
   return n; }
 function emgRescue(h,a,day){ if(WORLD_BUILD>0)return 0; let n=0; for(const t of [h,a]){ try{ n+=emgSign(t,day).length; }catch(e){ console.error('리그 긴급 등록 실패',t,e); } try{ n+=emgYs(t,day).length; }catch(e){ console.error('육성 긴급 등록 실패',t,e); } try{ n+=emgMake(t,day).length; }catch(e){ console.error('독립리그 긴급 등록 실패',t,e); } try{ n+=emgEntry(t); }catch(e){ console.error('긴급 콜업 실패',t,e); } } return n; }

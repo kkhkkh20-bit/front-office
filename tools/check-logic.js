@@ -27133,6 +27133,27 @@ T('[QC 12-14 스폰서] 계약·제안·결산의 관중 보너스 기준이 한
   const met=pay();
   ok(met.bonus===Math.round(c.attB*sponHardF(tid))&&met.L.some(x=>x.includes(goal)),'settlement and exact goal disagree');
 });
+
+T('[순연·투수 12-14] 1군 정원이 찬 AI 구단은 교체 가능한 야수를 내리고 투수를 올려 정원 안에서 그날 경기한다',()=>{
+  const {h,a,d}=es1213_setup(false), limit=entryLimit();
+  const pool=playersOf(a).filter(emgCan), pitchers=pool.filter(p=>p.isP), batters=pool.filter(p=>!p.isP);
+  ok(pitchers.length>=EMG_P&&batters.length>=limit-EMG_P+1,'구단에 등록할 선수 확보');
+  const active=new Set([...pitchers.slice(0,EMG_P-1),...batters.slice(0,limit-EMG_P+1)]);
+  for(const p of playersOf(a)){ p.e1=active.has(p); delete p.downDay; delete p.upDay; }
+  const n0=G.sea.tl?.[a]?.length||0;
+  const run=simGame; let entry;
+  try{
+    simGame=(...args)=>{
+      const roster=actOf(a);
+      entry={size:roster.length,pitchers:roster.filter(p=>p.isP&&healthy(p)).length};
+      return run(...args);
+    };
+    playDay(d);
+  }finally{ simGame=run; }
+  ok(entry?.size===limit&&entry.pitchers===EMG_P,'경기 전 1군 ' + JSON.stringify(entry) + ' 정원 ' + limit);
+  ok(es1213_played(a,n0)&&!(G.makeup||[]).length,'당일 경기가 순연됨');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
