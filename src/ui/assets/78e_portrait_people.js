@@ -250,8 +250,12 @@ function portraitCoachPost(o){
   }
   const candidate=(manager?G.mmarket:G.cmarket)?.find(matches);
   if(candidate){
-    const n=candidate.hs;
-    if(n&&!candidate.schPro&&G.schools?.[n]?.coach?.id===schPerson(candidate))return {key:'sch:'+n,person:G.schools[n].coach};
+    const n=candidate.hs,head=n&&G.schools?.[n]?.coach;
+    // A market listing has a contract ID even before a club hires the
+    // school coach. Carry the same school ID that the signing will keep.
+    if(head&&!candidate.schPro&&head.id===schPerson(candidate)){
+      return {key:'sch:'+n,person:{...head,hsCoach:head.id}};
+    }
     return {key:'free',person:candidate};
   }
   if(manager){

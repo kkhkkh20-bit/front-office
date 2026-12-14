@@ -268,8 +268,13 @@ async function checkCareers(page,person){
     ok(beforeMove.a.s==='f8'&&beforeMove.a.c===afterMove.a.c&&beforeMove.src!==afterMove.src,'staff10 transfer changed person');
     const s=G.schools['덕수고'],head=s.coach;
     const schoolHead=await read(schCoachAvO(s.n,head),'sch:'+s.n);
-    const h={...head,hs:s.n,id:'c'+head.id,hsCoach:head.id,schPro:true};
-    G.coach[17].hc=h;
+    const h=hwCard(s);
+    G.cmarket=(G.cmarket||[]).filter(x=>schPerson(x)!==head.id);
+    G.cmarket.push(h);
+    const candidate=await read({persona:'coach',team:null,pid:h.id,name:h.name,age:h.age},'sch:'+s.n);
+    ok(schoolHead.src===candidate.src,'school coach changed on the hiring list');
+    withRng(121415,()=>cmAiTake(17,h,G.coach[17][h.role]));
+    ok(G.coach[17][h.role]===h&&h.schPro&&s.coach!==head,'school coach did not accept the pro offer');
     const proHead=await read({persona:'coach',team:17,pid:h.id,name:h.name,age:h.age},17);
     ok(schoolHead.a.c===proHead.a.c&&schoolHead.src!==proHead.src,'school coach turned professional');
     // Old → new. Once portraits age, cloning a different manager would
