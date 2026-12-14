@@ -63,6 +63,30 @@ function inappBanner(){ const k=inappKind(); if(!k||UI.inappX||inappOff())return
   return `<div class="note warn inapp" role="note" style="margin:0 0 12px">앱 안의 브라우저로 열었습니다. 이 상태의 저장은 이 앱 브라우저에만 남고, 앱이 정리하면 사라질 수 있습니다. Chrome이나 Safari에서 열어 플레이하시길 권합니다.<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center">${how}<button class="btn small" data-a="inappGo" data-v="close">닫기</button></div></div>`; }
 function inappCopy0(t){ try{ const x=document.createElement('textarea'); x.value=t; x.setAttribute('readonly',''); x.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(x); x.select(); const ok=document.execCommand('copy'); x.remove(); return !!ok; }catch(e){ return false; } }
 function inappCopy(t){ try{ if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>inappCopy0(t)); }catch(e){} return Promise.resolve(inappCopy0(t)); }
+// Shared by the light website menu and the full title. Keep this outside save metadata.
+function fbBindTitle(host){
+  const title=host.querySelector('.fb-title'),button=title?.querySelector('[data-title-view]');
+  if(!button)return;
+  const key='fronttime-title-view';
+  let classic=false;
+  try{classic=localStorage.getItem(key)==='classic';}catch(e){}
+  function show(){
+    title.classList.toggle('fb-park',!classic);
+    document.getElementById('boot-status')?.classList.toggle('fb-classic',classic);
+    const desc=title.querySelector('[data-v="mode"].primary span');
+    if(desc)desc.textContent=classic?'단장 취임 또는 창단 드래프트로 시작합니다':'단장 취임 · 창단 드래프트';
+    const label=classic?'새 화면':'기존 화면';
+    button.querySelector('span').textContent=label;
+    button.setAttribute('aria-label',label+'으로 보기');
+    button.hidden=false;
+  }
+  button.addEventListener('click',()=>{
+    classic=!classic;
+    try{localStorage.setItem(key,classic?'classic':'stadium');}catch(e){}
+    show();
+  });
+  show();
+}
 /* 저장이 지워지지 않게 브라우저에 영구 보관을 요청한다(지원하는 브라우저만, 결과는 기록만) */
 let SAVE_PERSIST=null; function savePersistAsk(){ try{ if(navigator.storage&&navigator.storage.persist&&!saveEmbedded())navigator.storage.persist().then(v=>{ SAVE_PERSIST=!!v; }).catch(()=>{}); }catch(e){} }
 function sbOk(){ try{ return !!SaveStore.big.ok(); }catch(e){ return false; } }
