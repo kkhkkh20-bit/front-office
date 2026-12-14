@@ -34,6 +34,173 @@ function data(){ const P=G.players, I=window.__ids, ob=P[I.ob], op=P[I.op], xb=P
   const dOb=detailOf(ob,scoutReport(ob),true), dOp=detailOf(op,scoutReport(op),true), rx=scoutReport(xb), dX1=detailOf(xb,rx), dX2=detailOf(xb,scoutReport(xb)), dXe=(()=>{ const t=xb.team; xb.team=G.user; try{ return detailOf(xb,scoutReport(xb)); }finally{ xb.team=t; } })();
   let diff=0; dX1.groups.forEach((g,i)=>g[1].forEach((r,j)=>{ const e=dXe.groups[i]&&dXe.groups[i][1][j]; if(e&&typeof r[1]==='number'&&Math.abs(r[1]-e[1])>1e-9)diff++; }));
   return {ob:rows(dOb),op:rows(dOp),same:JSON.stringify(dX1.groups)===JSON.stringify(dX2.groups),diff,engine:RT2_FIELDS.every((f,i)=>v0[i]===(rt2Applies(xb,f[0])?rt2Val(xb,f[0]):null)),velo:[veloOf(op),veloMax(op)]}; }
+// The same report must drive the chart, pitch summary and compact player sheet.
+// Only disposable copies get the exaggerated hidden grades and unused sinker.
+function reportChecks(){
+  const b=G.players[window.__ids.xb];
+  const src=Object.values(G.players).find(p=>p.isP&&!p.foreign&&!p.prospect&&p.team!=null&&p.team!==G.user&&scoutReport(p)?.tools?.length);
+  const group=(d,k)=>d.groups.find(g=>g[0]===k)[1];
+  const box=document.createElement('div');
+  const p={...src,role:'RP',velo:-9,addP:null,pitchDn:null,fbU:50,ars:[{k:'커브',q:-14,u:13},{k:'투심',q:-9,u:20},{k:'싱커',q:20,u:17}]};
+  const report={...scoutReport(src),exact:false,sd:6,tools:['stf','ctl','sta'].map(k=>({k,cur:42,fut:45}))};
+  const show=v=>String(showRg(scoutShow(p,report).rg(v)));
+  const view=stf=>{
+    const q={...p,r:{...p.r,stf}};
+    delete q.lead; delete q.pers; delete q.mor;
+    const saved=JSON.stringify(q);
+    const d=detailOf(q,report), rows=group(d,'구종'), best=rows.find(r=>r[0].endsWith(' · 결정구'));
+    const velo=group(d,'투구').find(r=>r[0]==='구속(km/h)')[1];
+    const chart=profileRadar(d.radar,show,false);
+    box.innerHTML=chart;
+    const axes=[...box.querySelectorAll('.rd-axis')], axis=k=>axes.find(e=>e.querySelector('.rd-n').textContent===k)?.querySelector('.rd-v')?.textContent;
+    const speedOk=axis('구속(km/h)')===velo&&!!box.querySelector('.rd-area');
+    const bestOk=!!best&&axis('결정구')===show(best[1])&&d.radar.at(-1)[1]===best[1]&&rows.some(r=>r[0].endsWith(' · 보유')&&r[1]>best[1]);
+    box.innerHTML=pitcherRepertoireCard(q,report);
+    const grades=[...box.querySelectorAll('.pr-pitch strong')].map(x=>x.textContent);
+    return {chart,speedOk,bestOk,consistent:JSON.stringify(grades)===JSON.stringify(rows.map(r=>show(r[1]))),pure:saved===JSON.stringify(q)};
+  };
+  // A raw grade and its rounded report can fall on opposite sides of a km/h boundary.
+  let precise=false;
+  for(let i=321;i<600;i++){
+    const q={...p,r:{...p.r,stf:i/10}}, rounded=Math.round(i/10);
+    const now=veloRangeTxt(q,q.r.stf,''), then=veloRangeTxt(q,rounded,'');
+    if(now===then)continue;
+    const exact={...report,exact:true,tools:report.tools.map(t=>t.k==='stf'?{...t,cur:rounded}:t)};
+    const speed=r=>group(detailOf(q,r),'투구').find(x=>x[0]==='구속(km/h)')[1];
+    precise=speed(exact)===now&&speed({...exact,historicalTools:true})===then;
+    break;
+  }
+  const cfg=G.cfg;
+  const checks=[];
+  try{
+    for(const mode of ['100','2080']){
+      G.cfg={...cfg,scale:mode};
+      const u=view(22),v=view(74);
+      const r=scoutReport(b), shown={...r,tools:r.tools.map(t=>({...t,cur:r.exact?b.r[t.k]:t.cur}))};
+      const def=group(detailOf(b,shown),'수비'), label=k=>showRg(scoutShow(b,r).rg(def.find(x=>x[0]===k)[1]));
+      box.innerHTML=playerReadout(b,r);
+      const defense=box.textContent.includes('수비 범위 '+label('수비 범위')+' · 송구 '+label('송구 강도')+' · 포구 '+label('포구'));
+      // The labels are speeds, not 130 or 155 points. Hidden raw values cannot change the ranking.
+      const side=(km,raw)=>{
+        box.innerHTML=profileHighlights({exact:true,radar:[['구속(km/h)',raw,raw,km+'~'+(km+4)]]});
+        return box.querySelector('.pf-signal')?.classList.contains('strong')?'high':
+          box.querySelector('.pf-signal')?.classList.contains('train')?'low':'missing';
+      };
+      const ranks=side(130,80)==='low'&&side(155,20)==='high'&&side(130,20)==='low';
+      checks.push({mode,precise,ranks,same:u.chart===v.chart,speed:u.speedOk&&v.speedOk,best:u.bestOk&&v.bestOk,
+        grades:u.consistent&&v.consistent,pure:u.pure&&v.pure,defense});
+    }
+  }finally{ if(cfg===undefined)delete G.cfg;else G.cfg=cfg; }
+  return {id:src.id,checks};
+}
+// Use a disposable career. An unobserved player has no evaluation. A former
+// club's exact report is still the report on file at departure.
+function reportHistoryChecks(){
+  closeSheets();
+  const players=Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&!p.foreign&&!p.ys&&!(p.joinY>G.year)&&p.r);
+  const own=players.filter(p=>p.team===G.user),away=players.filter(p=>p.team!==G.user);
+  G.scouts=[];
+  const [ref,pit]=own.filter(p=>p.isP), bat=own.find(p=>!p.isP);
+  const unseen=away.find(p=>p.isP&&scoutReport(p).unseen);
+  const seen=away.find(p=>p.isP&&scoutReport(p).exact&&!scoutReport(p).historical);
+  if(!ref||!pit||!bat||!unseen||!seen)throw Error('Missing comparison players');
+  // An exact 55 on the internal scale displays as 53 in 20–80. A fractional
+  // grade must also survive conversion to the 100-point scale.
+  ref.r={...ref.r,stf:55.4,ctl:40.4,sta:45};
+  delete pit.role; delete unseen.role;
+  const dest=unseen.team;
+  for(const p of [pit,bat]){
+    mvLog('보상선수',p,G.user,dest,'');
+    p.team=dest;
+  }
+  const div=document.createElement('div');
+  function row(p){
+    const r=scoutReport(p), tools=scoutShow(p,r).tools.map(t=>t.v);
+    div.innerHTML=playerProfileOverview(p,r,null,null,'');
+    const core=[...div.querySelectorAll('.pf-core-now')].map(t=>t.textContent);
+    const rank=div.querySelector('.pf-teampos')?.textContent;
+    const status=playerState(p,r).labels;
+    if(p===unseen&&!status.includes('보직 미배정'))throw Error('Unknown role was derived from hidden stamina');
+    const chart=div.querySelector('.pf-radar .radar')?.getAttribute('aria-label');
+    const sug=pc2Sugg(p).map(x=>x.p.id);
+    if(!p.isP)return {tools,core,rank,chart,sug};
+    UI.pcmp=[p.id,ref.id];
+    div.innerHTML=pcmpView();
+    const two=div.querySelector('.pc2-tools .pc2-r:last-child .pc2-v.a')?.textContent;
+    const vals=['stf','ctl','sta'].map(k=>String(dvG(ref.r[k],true)));
+    const pr=[...div.querySelectorAll('.pc2-tools .pc2-r')].slice(0,3);
+    if(pr.length!==3)throw Error('Missing pair rows');
+    for(const [i,line] of pr.entries()){
+      const left=line.querySelector('.pc2-v.a'),right=line.querySelector('.pc2-v.b');
+      if(right.textContent!==vals[i])throw Error('1:1 '+right.textContent+' / '+vals[i]);
+      const v=Number(left.textContent),w=Number(right.textContent);
+      if(left.classList.contains('w')!==(v>w)||right.classList.contains('w')!==(v<w))throw Error('Wrong comparison winner');
+    }
+    UI.pcmp.push(bat.id);
+    div.innerHTML=pcmpView();
+    const three=[...div.querySelectorAll('table.pcmp tr')].find(tr=>tr.firstElementChild?.textContent==='구속')?.children[1].textContent;
+    const read=label=>[...div.querySelectorAll('table.pcmp tr')].find(tr=>tr.firstElementChild.textContent===label)?.children[2].textContent.trim();
+    if(!['구위','제구','체력'].every((k,i)=>read(k)===vals[i]))throw Error('Three-player grades');
+    div.innerHTML=rosterTable([['투수',[ref]]],true,{public:true,keys:['t_stf','t_ctl','t_sta']});
+    if(!['stf','ctl','sta'].every((k,i)=>div.querySelector('tbody .rtc-t_'+k)?.textContent.trim()===vals[i]))throw Error('Roster grades');
+    div.innerHTML=rosterTable([['투수',[p,ref]]],true,{public:true,keys:['velo','t_stf','cur']});
+    const roster=div.querySelector('tbody .rtc-velo')?.textContent;
+    const vst=scoutReport(ref), refStf=vst.tools.find(t=>t.k==='stf');
+    if(!refStf||!vst.exact)throw Error('Missing visible reference');
+    const sorted=[['투수',[p,ref]]];
+    for(const dir of [1,-1]){
+      div.innerHTML=rosterTable(sorted,true,{public:true,keys:['velo'],sort:{k:'velo',dir}});
+      const speeds=[...div.querySelectorAll('tbody .rtc-velo')].map(e=>e.textContent);
+      const target=[roster,String(veloOf(ref))].sort((a,b)=>a==='-'?1:b==='-'?-1:dir*(Number(a)-Number(b)));
+      if(JSON.stringify(speeds)!==JSON.stringify(target))throw Error('Roster order '+speeds+' / '+target);
+    }
+    UI.findSort='velo'; UI.findNT='show'; UI.findTeam=String(p.team); tcFind();
+    const order=UI._findPool.findIndex(q=>q.id===p.id);
+    return {tools,core,rank,status,chart,sug,two,three,roster,order};
+  }
+  const out=[];
+  for(const scale of ['100','2080']){
+    G.cfg={...G.cfg,scale};
+    for(const [role,p] of [['unseen',unseen],['formerP',pit],['formerB',bat],['known',seen]]){
+      const real=p.r;
+      const see=grade=>{
+        p.r=Object.fromEntries(Object.entries(real).map(([k,v])=>[k,typeof v==='number'?grade:v]));
+        const before=JSON.stringify(p.r);
+        const result=row(p);
+        if(before!==JSON.stringify(p.r))throw Error('Comparison changed the player');
+        return result;
+      };
+      try{
+        const saved=scoutReport(p);
+        const low=see(22),high=see(74);
+        const delta=Object.keys(low).filter(k=>JSON.stringify(low[k])!==JSON.stringify(high[k]));
+        if(role==='known'){
+          if(!delta.includes('core')||!delta.includes('two')||!delta.includes('roster'))throw Error('A visible player must still update');
+        }else{
+          if(delta.length)throw Error(role+' changed with hidden attributes '+delta.join(', '));
+          if(p.isP&&low.order<0)throw Error('Missing from trade search');
+          if(role==='unseen'){
+            if(low.two!=='?'||low.three!=='-'||low.roster!=='-'||low.sug.length||low.core.length||low.chart)throw Error('Unobserved '+JSON.stringify(low));
+          }else{
+            const grades=saved.tools.map(t=>t.cur);
+            if(!saved.historical||!saved.exact||!low.chart||!low.core.length||JSON.stringify(low.tools)!==JSON.stringify(grades))throw Error(role+' missing recorded tools');
+            const keys=p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
+            const expected=keys.map(k=>String(dvG(saved.tools.find(t=>t.k===k).cur,true)));
+            if(JSON.stringify(low.core)!==JSON.stringify(expected))throw Error(role+' missing recorded grades '+low.core);
+            if(p.isP){
+              const view={...p,r:{...p.r,stf:saved.tools.find(t=>t.k==='stf').cur}};
+              if(low.roster!==String(veloOf(view))||low.two!==veloOf(view)+'km'||low.three!==veloRangeTxt(view,view.r.stf))throw Error('Former club velocity '+JSON.stringify(low));
+            }
+            const revealed=edrRevealRep(p,saved);
+            if(!scoutShow(p,revealed).tools.every(t=>t.v===74))throw Error('Editor reveal did not use live tools');
+          }
+        }
+        out.push({scale,role,delta});
+      }finally{p.r=real;}
+    }
+  }
+  return {out,pit:pit.id,unseen:unseen.id,ref:ref.id};
+}
 async function open(page,id){ await page.evaluate(id=>{ closeSheets(); UI.pfDet=false; UI.pfCorePot=false; A.player(id); A.ptab('abil'); },id); await wait(600); }
 const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.documentElement.scrollHeight,innerHeight]);
 (async()=>{
@@ -55,8 +222,22 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
         assert.ok(D.same&&D.diff>=5&&D.engine,'fog '+JSON.stringify({same:D.same,diff:D.diff,engine:D.engine}));
         console.log('tendency',JSON.stringify(tb),JSON.stringify(tp),'velo',v[2],'fog rows',D.diff); }
       const ids=await page.evaluate(()=>window.__ids);
-      for(const [k,id] of [['own-bat',ids.ob],['own-pit',ids.op],['other-bat',ids.xb]]){
+      const report=await page.evaluate(reportChecks);
+      for(const row of report.checks)assert.ok(row.precise&&row.ranks&&row.same&&row.speed&&row.best&&row.grades&&row.pure&&row.defense,'shared report '+JSON.stringify(row));
+      console.log(dev,'PASS scouting estimates, active out pitch, velocity range and defense on both scales');
+      for(const [k,id] of [['own-bat',ids.ob],['own-pit',ids.op],['other-bat',ids.xb],['other-pit',report.id]]){
         await open(page,id);
+        if(k.endsWith('-pit')){
+          const ok=await page.evaluate(id=>{
+            const p=G.players[id],rp=scoutReport(p),sn=scoutShow(p,rp);
+            const tools=rp.tools.map(t=>({...t,cur:rp.exact?p.r[t.k]:t.cur}));
+            const rows=detailOf(p,{...rp,tools}).groups.find(g=>g[0]==='구종')[1];
+            const expected=rows.filter(r=>!r[0].endsWith(' · 보유')).map(r=>r[0].split(' · ')[0]+' '+showRg(sn.rg(r[1])));
+            const items=[...document.querySelectorAll('.pf-insights .pf-status .pill')].map(e=>e.textContent.trim());
+            return expected.length>0&&expected.every(x=>items.includes(x));
+          },id);
+          assert.ok(ok,k+' active pitch grades disagree');
+        }
         const st=await page.evaluate(()=>{ const det=[...document.querySelectorAll('.pf-attributes .pf-attribute-row.det')], vis=e=>!!e.getClientRects().length;
           const fut=[...document.querySelectorAll('.pf-core-cell .pf-core-fut')];
           return {det:det.length,detVis:det.filter(e=>vis(e)&&!e.classList.contains('dom')).length,tend:!!document.querySelector('.pf-attribute-group[data-group="성향"]'),fut:fut.length,futVis:fut.filter(vis).length}; });
@@ -71,11 +252,22 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
             const f=await page.evaluate(()=>[...document.querySelectorAll('.pf-core-cell .pf-core-fut')].filter(e=>e.getClientRects().length).length); assert.ok(f>0,'phone toggle shows no potential');
             fs.writeFileSync(path.join(outDir,`${k}-pot-${dev}.png`),await page.screenshot()); } } }
       /* compare screen: velocity range in the table */
-      await page.evaluate(()=>{ const I=window.__ids, P=G.players; const p2=Object.values(P).find(q=>q.isP&&!q.prospect&&q.team!=null&&q.team!==G.user); closeSheets(); UI.pcmp=[I.op,p2.id,I.ob]; A.pcmpOpen(); }); await wait(600);
+      await page.evaluate(()=>{ const I=window.__ids, P=G.players; const p2=Object.values(P).find(q=>q.isP&&!q.prospect&&q.team!=null&&q.team!==G.user&&scoutReport(q).tools?.some(t=>t.k==='stf'&&Number.isFinite(t.cur))); closeSheets(); UI.pcmp=[I.op,p2.id,I.ob]; A.pcmpOpen(); }); await wait(600);
       const vt=await page.evaluate(()=>{ const r=[...document.querySelectorAll('table.pcmp tr')].find(tr=>tr.firstElementChild&&tr.firstElementChild.textContent==='구속'); return r?[...r.children].slice(1).map(td=>td.textContent):null; });
       assert.ok(vt&&/^\d+~\d+km$/.test(vt[0])&&/^\d+~\d+km$/.test(vt[1]),'compare velocity '+vt);
       const L=await layout(page); assert.ok(L[0]<=L[1],'compare overflow '+L);
       fs.writeFileSync(path.join(outDir,`compare-${dev}.png`),await page.screenshot());
+      const held=await page.evaluate(reportHistoryChecks);
+      assert.equal(held.out.length,8);
+      await open(page,held.pit);
+      assert.ok((await page.locator('.pf-overview').innerText()).includes('이적 당시'));
+      await page.evaluate(({unseen,ref})=>{ closeSheets(); UI.pcmp=[unseen,ref]; A.pcmpOpen(); },held);
+      const cell=page.locator('.pc2-tools .pc2-r:last-child .pc2-v.a');
+      assert.equal(await cell.innerText(),'?');
+      const size=await layout(page);
+      assert.ok(size[0]<=size[1]&&(phone||size[2]<=size[3]),'1:1 compare overflow '+size);
+      fs.writeFileSync(path.join(outDir,`unseen-${dev}.png`),await page.screenshot());
+      console.log(dev,'PASS unseen, former, observed and editor view on both scales');
       assert.deepEqual(errs,[],'page errors'); console.log(dev,'ok');
       await page.close(); } }
   finally{ await browser.close(); await server.close(); }

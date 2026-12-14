@@ -74,27 +74,37 @@ function schoolPortraitSlotOK(slot,size){
 function schoolPortraitAssignments(rosters,size){
  const slots=G.schoolFaces||(G.schoolFaces={}),{excluded}=schoolPortraitConfig();
  // Revalidate saved slots even when the roster object survives a save reload.
- const totals=new Uint16Array(size),groups=[];
- for(const {lvl,B,P} of Object.values(rosters)){
+ const totals=new Uint16Array(size),groups=[],year=G.year||0;
+ const history=G.schoolPhotoYears??={};
+ const looks=typeof schoolPhotoVariants==='function'?schoolPhotoVariants(rosters,slots,size):null;
+ for(const [school,{lvl,B,P}] of Object.entries(rosters)){
   if(lvl!=='hs')continue;
+  const held=history[school]??={};
+  for(const slot of Object.keys(held))if(year-held[slot]>=4)delete held[slot];
   const ids=[...new Set([...B,...P].map(u=>schoolPortraitKey(u.src)))].sort();
   const used=new Uint16Array(size);
   for(const id of ids){
    const slot=slots[id];
-   if(schoolPortraitSlotOK(slot,size)){used[slot]++;totals[slot]++;}
+   if(schoolPortraitSlotOK(slot,size)){used[slot]++;totals[slot]++;held[slot]=year;}
   }
-  groups.push({ids,used});
+  groups.push({ids,used,held});
  }
- for(const {ids,used} of groups)for(const id of ids){
+ for(const {ids,used,held} of groups)for(const id of ids){
   if(schoolPortraitSlotOK(slots[id],size))continue;
   const start=rngHash('school-portrait-roster',id)%size;
-  let choice=null;
+  let choice=null,best=Infinity;
   for(let step=0;step<size;step++){
    const slot=(start+step)%size;
    if(excluded.has(slot))continue;
-   if(choice===null||used[slot]<used[choice]||(used[slot]===used[choice]&&totals[slot]<totals[choice]))choice=slot;
+   const rest=held[slot]==null?0:4+held[slot]-year;
+   // A full source would repeat a graduate's exact appearance even if
+   // every current pupil at this school has a different photo.
+   const score=(looks?.full[slot]?1000000:0)+used[slot]*100000+rest*1000+totals[slot];
+   if(score<best){best=score;choice=slot;}
   }
   slots[id]=choice;
+  if(looks)looks.assign(id,choice);
+  held[choice]=year;
   used[choice]++;
   totals[choice]++;
  }
@@ -181,7 +191,7 @@ function paintSchoolPortrait(im,cs,photo){
     d[j+k]=d[j+k]*(1-hat)+dyed*hat;
    }
   }
-  if(cloth>0){
+  if(cloth>0&&!photo.uniform){
    const shade=Math.pow(light/222,1.3);
    const strength=cloth*.94;
    for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-strength)+clamp(shirtRGB[k]*shade,0,255)*strength;

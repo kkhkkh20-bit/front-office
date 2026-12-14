@@ -38,7 +38,8 @@ const OUT=process.env.CLUB_FULL_1203_OUT||path.join(os.tmpdir(),'club-full-page-
    await page.evaluate(()=>{A.go('league:stand');A.lteam('1');});await page1(await page.evaluate(()=>tname(1)),'teamInspectTab');
    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('main.content>.fmx-club[data-club-view="1"]>.fbox')].map(e=>[...e.classList].find(c=>c.startsWith('fxc-')))),['fxc-info','fxc-fac','fxc-fin','fxc-form','fxc-stad','fxc-ppl','fxc-pers','fxc-hof','fxc-uni','fxc-sch']);
    assert.doesNotMatch(await page.locator('.fxc-fin').innerText(),/보유 현금/,'no private cash on another club');
-   assert.deepEqual(await tabs(),['overview','roster','lineup','staff','sched','moves','fin','honors','chron']);
+   // Old → new: the current public club added the separate records tab.
+   assert.deepEqual(await tabs(),['overview','roster','lineup','staff','sched','stats','moves','fin','honors','chron']);
    await walk('kbo','main.content>.fmx-club[data-club-view="1"]');
    /* our own screens for another club, read-only: 선수단 list without a nested mode strip, 라인업 field + depth, staff photos, 영입·이적 */
    const tab=async v=>{await page.locator(`nav.club-page-tabs button[data-v="${v}"]:visible`).first().click();await page.waitForTimeout(120);};
@@ -61,7 +62,8 @@ const OUT=process.env.CLUB_FULL_1203_OUT||path.join(os.tmpdir(),'club-full-page-
    await page.evaluate(()=>A.ovlClub('MLB:2'));await page.locator('main.content>.ov-fmx').waitFor();assert.equal(await page.evaluate(()=>UI.person),null,'card closed under the page');
    await page.keyboard.press('Escape');await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>String(UI.person)),'ovp:'+id,'Esc returns to the player card');await page.evaluate(()=>closeSheets());});
   await t('high-school team: school card grid, 학교 정보 · 선수단 · 경기·대회 · 구단과의 관계, ‹ 이전 back to 고교·대학',async()=>{
-   await page.evaluate(n=>{A.go('league:am');A.amSch(n);},school);await page1(school,'schTab');assert.deepEqual(await tabs(),['home','roster','res','tie']);
+   // Old → new: both graduated paths and school history are now public.
+   await page.evaluate(n=>{A.go('league:am');A.amSch(n);},school);await page1(school,'schTab');assert.deepEqual(await tabs(),['home','roster','res','career','heritage','tie']);
    assert.ok(await page.locator('main.content .sch-fmx .am-sch-r tr').count()>0,'roster rows on the school page');
    await walk('school','main.content>.sch-fmx');
    await page.locator('main.content .sch-fmx [data-a="amP"]').first().click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>UI.tab+':'+UI.lseg+':'+(UI.amP!=null)),'league:am:true','school player opens in the 고교·대학 view');
