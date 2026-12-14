@@ -35,6 +35,14 @@ The five saved variation bits affect nose width, eye height, eye spacing, lip po
 
 The older navy school and international sets have a blue-grey backdrop. `portraitNavyMask` measures the backdrop and selects cloth connected to the crown. `amPhotoCrest` filters each mark by pixel coverage and alpha. The uniform check exercises thin strokes, fractional placement, transparent margins and a bright cap against this backdrop.
 
+## Yellow fabric
+
+[Compare six portraits before and after the colour change](../cafe/2026-12-15-cap-colors.png). Both renders use the same face, team colours and badge. The first pair uses a sample crest.
+
+Keep the stored palette and crest unchanged. `kitGold` converts a saturated yellow swatch to its cloth midtone. For example, `#efb734` gives `#f5ab20`. The photographer's exposure still determines the shade at each pixel. The old college set needs exposure relative to the cap because its original fabric is almost black. The older navy set also needs a light smoothing pass before embroidery.
+
+Pass the original kit to the photo renderer. Use `kitClothView` once for the team preview, drawn portraits and matching uniform panels. It leaves a separately chosen shirt colour alone. In the native player sheets, keep the dye above the eye guides and check the underbrim on players with glasses. The uniform test checks raw pixels at both sizes and runs the whole catalogue in blue, red and gold with `--all`.
+
 ## Adding a kit
 
 Use `kitForKey` in `src/ui/assets/78c_uniform_kits.js`. A kit provides `cap`, `accent`, `home`, `away`, an optional `jacket`, a pattern number from 0 through 7, and a mark. `kitRow(kit)` renders the two shirts and cap on a team page.
@@ -75,7 +83,7 @@ node tools/check-face-pipeline.cjs
 node tools/check-sheet-face-1118.cjs
 ```
 
-The `SITE_DIR` run needs a freshly built split site. It checks the same public pages, saved four-preset editor, expansion draft, school and overseas careers, staff transitions, image regions and uploaded caps as the standalone run. The optional `--all` pass decodes every wearable template at both sizes, renders two contrasting uniforms on each source and checks cap, shirt, face and wall regions.
+The `SITE_DIR` run needs a freshly built split site. It checks the same public pages, saved four-preset editor, expansion draft, school and overseas careers, staff transitions, image regions and uploaded caps as the standalone run. The optional `--all` pass decodes every wearable template at both sizes, renders blue, red and yellow uniforms on each source and checks cap, shirt, face and wall regions.
 
 The career check uses real rosters and focused simulation of department turnover, class advancement and international seasons. It also checks the front office and coaching pages on desktop and mobile. Counts of unique combinations refer to the source collection, slot and variation. They do not measure visual resemblance.
 
