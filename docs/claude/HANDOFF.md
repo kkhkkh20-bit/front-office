@@ -736,3 +736,10 @@ The resumed branch took 0.319 s to the title and 18.528 s to the first game at 1
 - `62afbbe9c` keeps the visible phone header, home budget and satisfaction group counts in place. Fan mail and gallery links use the identified player in single-player posts. `2bee465bb` adds optional PC 목록 → 클래식, with device-local preference, grouped rows and unchanged default. See [UI QA](UI-QA-1214.md).
 - Both builds, static, byte-identical engine, full newGame/RNG, 선수 명단 (1), 팬 게시판 여론 투표 (1), 카페 11-27 동명이인 기록 (1), 카페 11-25 선수 화면 (2), QC 12-14 스폰서 (2), 12-11 (133) and 11-09b (40) passed. The first 12-11 process was interrupted by a runtime restart.
 - Chromium passed 210 frame checks on the phone fixes and 16 interaction flows on the combined UI. Fixed a missed gallery link and retested 클래식 with an unambiguous filter button and the same injured player before and after reset. WebKitGTK passed the phone pin, home budget and fan link checks. Inset and toolbar movement were simulated. No physical iPhone was available.
+
+## 2026-12-14 · codex-qc-1213 · 6b67e6acf
+
+- [QC history, verified production commits and reproductions](qc-1213.md). The previous sponsor merge reached production as `c47347850b6a`. Follow the current `main` and check its version before comparing a running game.
+- `6b67e6acf` fixes an entry overflow introduced with ten-pitcher emergency registration. A normal 29-man entry with nine active pitchers should survive a load and an opponent's emergency unchanged. Keep the actual staff minimum for the depleted team. Run `ONLY="순연·투수 12-14"` and `ONLY="에디터 안전 12-13"`.
+- `12afcaca8` keeps a marked FA poll linked when the board drops it after four more polls. It also guards stale board actions. Run `node tools/check-mobile-club-1214.cjs inboxNames`. `23f9a0664` keeps sponsor history on the full-width table when the current filter has no offers. Budget coverage uses phone home and PC trade.
+- Frozen results on `dc7529b0f` and subsequent replays are counted separately. A partial group interrupted at 04:00 UTC had no completed lane.
