@@ -2,3 +2,8 @@
 /* 스카우트 세계 배치도(33f sbWorldMap) */
 .sb-wide{grid-column:1/-1;min-width:0}.sb-map svg{width:100%;height:auto;max-height:300px;display:block}.sb-map .sbm-t{fill:var(--ink);font-size:13px;font-weight:700;paint-order:stroke;stroke:#0b1014;stroke-width:3px}.sb-map .sbm-s{fill:var(--ink);font-size:12px;paint-order:stroke;stroke:#0b1014;stroke-width:3px}
 @media(max-width:700px){.sb-map{overflow-x:auto}.sb-map svg{min-width:640px;max-height:none}}
+
+/* Pending scout changes: one slim strip above the panels, not its own workspace column (cafe 12-14) */
+.sc-draft{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 12px;margin:0 0 6px}
+.sc-draft>.row.between{gap:10px;flex:0 0 auto}
+.sc-draft>div:last-child{flex:1 1 240px;min-width:0;max-height:3.2em;overflow:auto;font-size:.9em}
