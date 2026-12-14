@@ -16,6 +16,9 @@ function edrStaffRef(ref){ /* person card ref (data-a="person") -> staff ref, or
   const row=patchStaffRows().find(r=>String(r.p.id)===String(pid)); return row?`s:${row.club}:${row.p.id}`:null; }
 function edrLockEnt(){ if(!G||!UI)return null;
   if(UI.sheet!=null&&G.players[UI.sheet])return 'p:'+UI.sheet;
+  if(typeof edrWorldHere==='function'){
+    const ref=edrWorldHere(); if(ref||UI.tab==='club'&&UI.clubExt)return ref;
+  }
   if(UI.person){ const r=edrStaffRef(UI.person); if(r)return r; }
   if(UI.tab==='club'){ const t=UI.clubInspect!=null&&G.teams[UI.clubInspect]?UI.clubInspect:G.user; return 'c:'+t; }
   if(UI.tab==='roster'){ const t=UI.rosterTeam!=null&&G.teams[UI.rosterTeam]?UI.rosterTeam:G.user; return 'c:'+t; }
@@ -24,12 +27,15 @@ function edrLockEnt(){ if(!G||!UI)return null;
 /* the element's entity: player rows/links, person cards of staff, club links */
 const EDR_CLUB_ACTS=new Set(['lteamGo','lteam','tpOpen','scnClub','tpartnerGo','teamInspect','clubInspect']);
 function edrElEnt(t){ const el=t&&t.closest&&t.closest('[data-a]'); if(!el||el.closest('#edr-pp,#edr-fl,#edr-menu,#edr-cx'))return null; const a=el.dataset.a, v=el.dataset.v;
+  if(typeof edrWorldLink==='function'){ const ref=edrWorldLink(a,v); if(ref)return ref; }
   if(a==='player'&&v!=null&&G.players[+v])return 'p:'+(+v);
   if(a==='person'&&v)return edrStaffRef(v);
   if(EDR_CLUB_ACTS.has(a)&&v!=null&&G.teams[+v])return 'c:'+(+v);
   return null; }
 function edrEntName(ref){ const [k,a,...parts]=String(ref).split(':'), b=parts.join(':');
-  if(k==='p')return G.players[+a]?.name||''; if(k==='c')return G.teams[+a]?tnick(+a):''; const r=edrStaffRow(+a,b); return r?r.p.name:''; }
+  if(k==='p')return G.players[+a]?.name||''; if(k==='c')return G.teams[+a]?tnick(+a):'';
+  if(k!=='s'&&typeof edrWorld!=='undefined')return edrWorld.view(ref)?.name||'';
+  const r=edrStaffRow(+a,b); return r?r.p.name:''; }
 /* ---------- window frame: position + drag ---------- */
 function edrFlPlace(el){ const w=el&&el.querySelector('.edr-pp'); if(!w)return;
   if(typeof edrFinder!=='undefined')edrFinder.fit();
@@ -55,24 +61,24 @@ function flClubHtml(F){ let h=edrTeamView({tid:F.tid}); for(const [a,b] of Objec
 function flStaffHtml(F){ const t=G.teams[F.tid]||G.teams[G.user], rows=patchStaffRows().filter(r=>r.club===t.id), row=F.sid==null?rows[0]:rows.find(r=>String(r.p.id)===String(F.sid));
   return `<div class="row edr-bar">${edrSel('flClub',t.id,G.teams.map(c=>[c.id,tfull(c)]))}${row?edrSel('flStaff',row.p.id,rows.map(r=>[r.p.id,r.role+' · '+r.p.name])):''}</div>`+
     (!row?'<p class="pp-g">편집할 스태프가 없습니다.</p>':`<div class="edr-grid2">${patchInput('name','이름',row.p.name)}${patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')}${Object.entries({...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})}).map(([k,l])=>patchInput('ability-'+k,l,patchStaffValue(row,k)??'','number')).join('')}</div>`); }
-function flHtml(){ const F=UI.edrFl; if(!F||!G.teams[F.tid])return ''; const club=F.k==='club', last=edrStack()[0];
+function flHtml(){ const F=UI.edrFl; if(F?.k==='world')return flWorldHtml(F); if(!F||!G.teams[F.tid])return ''; const club=F.k==='club', last=edrStack()[0];
   const batch=club&&typeof edrFinder!=='undefined'?edrFinder.controls(F):'';
   const name=club?tfull(G.teams[F.tid]):(edrStaffRow(F.tid,F.sid)?.p.name||'스태프');
   return `<div class="edr-ppw edr-fw"><div class="edr-pp edr-flw" role="dialog" aria-modal="false" aria-label="${esc(name)} 편집" data-stop="1">
-    <header class="pp-h" data-drag="1" title="${edrFlPhone()?'':'머리줄을 끌어 옮길 수 있습니다'}"><div><div class="eyebrow">에디터 · ${club?'구단':'스태프'} 편집</div><h2 class="sec">${esc(name)}</h2></div><button class="x" data-a="flClose" aria-label="닫기">×</button></header>
-    <nav class="subtabs pp-tabs" aria-label="편집 대상">${A.edrFind?'<button data-a="edrFind">대상 찾기</button>':''}<button data-a="flKind" data-v="club" class="${club?'on':''}">구단</button><button data-a="flKind" data-v="staff" class="${club?'':'on'}">스태프</button></nav>
+    <header class="pp-h" data-drag="1" title="${edrFlPhone()?'':'머리줄을 끌어 옮길 수 있습니다'}"><div><div class="eyebrow">에디터 · ${club?'구단 재정·운영':'스태프 편집'}</div><h2 class="sec">${esc(name)}</h2></div><button class="x" data-a="flClose" aria-label="닫기">×</button></header>
+    <nav class="subtabs pp-tabs" aria-label="편집 대상">${A.edrFind?'<button data-a="edrFind">대상 찾기</button>':''}<button data-a="flKind" data-v="club" class="${club?'on':''}">구단</button><button data-a="flKind" data-v="staff" class="${club?'':'on'}">스태프</button>${club&&A.efRoster?'<button data-a="efRoster">선수단</button>':''}</nav>
     <div class="pp-body edr-fl-body">${batch}${F.batch?'':club?flClubHtml(F):flStaffHtml(F)}</div>
     ${F.msg?`<div class="pp-msg${F.bad?' bad':''}" role="status">${esc(F.msg)}</div>`:''}
     ${F.batch?"":`<footer class="pp-f"><button class="btn" data-a="flUndo"${last?'':' disabled'}>${last?'되돌리기: '+esc(last.label):'되돌리기'}</button><span class="pp-sp"></span><button class="btn" data-a="flReview" hidden>변경 보기</button><button class="btn" data-a="flClose">닫기</button><button class="btn primary" data-a="flApply">적용</button></footer>`}</div></div>`; }
 function flDraw(){ if(typeof document==='undefined')return; let el=document.getElementById('edr-fl');
   if(!UI.edrFl){ if(el)el.remove(); return; } if(!el){ el=document.createElement('div'); el.id='edr-fl'; document.body.appendChild(el); }
   const sc=el.querySelector('.pp-body'), F=UI.edrFl;
-  const key=[F.k,F.tid,F.sid,F.batch?.k].join('|'), y=sc?.dataset.view===key?sc.scrollTop:0;
+  const key=[F.k,F.tid,F.sid,F.ref,F.batch?.k].join('|'), y=sc?.dataset.view===key?sc.scrollTop:0;
   el.innerHTML=flHtml();
   const staff=el.querySelector('[data-edr="flStaff"]');
   if(staff)UI.edrFl.sid=staff.value;
   if(typeof flPrepareForm==='function'&&!F.batch)flPrepareForm(el);
-  const b=el.querySelector('.pp-body'); if(b){ b.dataset.view=[F.k,F.tid,F.sid,F.batch?.k].join('|'); b.scrollTop=y; } edrFlPlace(el); }
+  const b=el.querySelector('.pp-body'); if(b){ b.dataset.view=[F.k,F.tid,F.sid,F.ref,F.batch?.k].join('|'); b.scrollTop=y; } edrFlPlace(el); }
 function flClose(){ UI.edrFl=null; flDraw(); }
 /* after an edit: same screen, same scroll (render keeps reading position), open sheet redrawn, window redrawn */
 function edrFlAfter(){ try{ save(); }catch(e){} try{ render(); }catch(e){} try{ renderSheet(); }catch(e){} }
@@ -104,7 +110,13 @@ const flQ=s=>document.querySelector('#edr-fl '+s);
 function edrEntOpen(ref){ if(edrLockWhy()){ toast(edrLockWhy()); return false; }
   if(!edrAcked()){ UI.edrMenu={at:Date.now(),ref}; edrMenuDraw(); return false; } /* first use: the consent box under the pencil (72i) */
   const [k,a,...parts]=String(ref||'').split(':'), b=parts.join(':');
-  if(k==='p'&&G.players[+a])return A.edrPP(+a)!==false;
+  if(k==='p'&&G.players[+a]){
+    if(G.players[+a].ovRecruit&&typeof edrWorld!=='undefined'){
+      const full=edrWorld.playerRef(+a); if(full&&full!==ref)return flWorldOpen(full);
+    }
+    return A.edrPP(+a)!==false;
+  }
+  if(['op','oc','of','oa','hs','ha','hf'].includes(k))return flWorldOpen(ref);
   if(k==='s'&&b&&!edrStaffRow(+a,b)){ toast('스태프 소속이 바뀌었습니다. 다시 검색해 주세요.'); return false; }
   if((k==='c'||k==='s')&&G.teams[+a]){
     const F=UI.edrFl;
@@ -160,8 +172,9 @@ Object.assign(A,{
   edrRosTog(){ if(edrLockWhy()){ toast(edrLockWhy()); return; } if(!edrAcked()){ UI.edrMenu={at:Date.now(),roster:true}; edrMenuDraw(); return; }
     G.cfg.edrRos=!G.cfg.edrRos; if(!G.cfg.edrRos)delete G.cfg.edrRos; save(); render(); toast(G.cfg.edrRos?'편집 켜짐: 선수를 누르면 편집 창이 열립니다.':'편집을 껐습니다.'); },
   flClose(){ if(UI.edrFl?.batch)A.efCancel(); else if(flQ('.fl-review'))A.flReview(); else if(edrMayLeave())flClose(); },
-  flKind(v){ const F=UI.edrFl; if(!F||v===F.k||!edrMayLeave())return; F.batch=null; F.k=v==='staff'?'staff':'club'; F.msg=''; flDraw(); },
+  flKind(v){ const F=UI.edrFl; if(!F||F.k==='world'||v===F.k||!edrMayLeave())return; F.batch=null; F.k=v==='staff'?'staff':'club'; F.msg=''; flDraw(); },
   flApply(){ const F=UI.edrFl; if(!F||F.batch||edrLockWhy()||!edrAcked())return;
+    if(F.k==='world')return flWorldApply(F);
     if(flQ('.fl-review'))A.flReview();
     if([...document.querySelectorAll('#edr-fl [data-rn]')].some(el=>el.value.trim())){
       flSay({err:'영구결번은 ‘영구결번 지정’으로 따로 적용하세요. 다른 값을 먼저 적용하려면 결번 입력란을 비워 주세요.'}); return;
@@ -169,6 +182,8 @@ Object.assign(A,{
     if(F.k==='club'){ const P={}; for(const k of EDR_FL_TEAMK()){ const el=flQ(`[data-edr="${k}"]`); if(!el)continue; const v=el.type==='checkbox'?(el.checked||undefined):el.value!==(el.dataset.o??el.value)?el.value:undefined; if(v!==undefined)P[k]=v; }
       { const el=flQ('[data-edr="owner"]'); if(el&&el.value!==el.dataset.o)P.owner=el.value; } { const el=flQ('[data-edr="price"]'); if(el&&el.value!==el.dataset.o)P.price=+el.value; }
       if(!Object.keys(P).length){ F.msg='바꾼 칸이 없습니다.'; F.bad=false; flDraw(); return; }
+      const issue=typeof flFinanceCheck==='function'?flFinanceCheck(F,P):'';
+      if(issue){ flSay({err:issue}); return; }
       const tid=F.tid, r=edrWithUndo(`${tnick(tid)} 구단 편집`,[],[tid], ()=>edrTeam(tid,P),{keys:['ownership','bLocks','bLock','tnOld','patchEdits']}); flSay(r,r.txt?'적용했습니다: '+r.txt:'적용했습니다.'); return; }
     const row=edrStaffRow(F.tid,F.sid); if(!row){ toast('스태프를 다시 선택해 주세요.'); return; } const fields=Object.fromEntries([...document.querySelectorAll('#edr-fl [data-patch-field]')].filter(el=>el.value!==el.defaultValue).map(el=>[el.dataset.patchField,el.value]));
     if(!Object.keys(fields).length){ F.msg='바꾼 칸이 없습니다.'; F.bad=false; flDraw(); return; }

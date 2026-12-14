@@ -32,10 +32,11 @@ async function check(page,width,url){
     const bad=await page.evaluate(()=>{
       const rows=[];
       if(document.documentElement.scrollWidth>innerWidth+1||innerWidth>=1100&&document.documentElement.scrollHeight>innerHeight+1)rows.push('page');
-      // The form stays mounted but hidden behind its review. Measure the visible editor body.
+      // Overlapping finder + form → one visible surface, with the draft preserved.
+      if([...document.querySelectorAll('#edr-menu,.edr-fw .edr-pp')].filter(e=>e.getClientRects().length).length!==1)rows.push('expected one visible editor');
       if(document.querySelector('.edr-fw')&&!document.querySelector('.edr-fw .pp-body:not([hidden])'))rows.push('missing body');
       for(const q of ['#edr-menu','.edr-fw .edr-pp','.edr-fw .pp-body:not([hidden])','.edr-fw .pp-f','.ef-list','.ef-query']){
-        const el=document.querySelector(q); if(!el)continue; const r=el.getBoundingClientRect();
+        const el=document.querySelector(q); if(!el||el.closest('#edr-pp[hidden],#edr-fl[hidden]'))continue; const r=el.getBoundingClientRect();
         if(r.x< -1||r.right>innerWidth+1||r.top< -1||r.bottom>innerHeight+1||el.scrollWidth>el.clientWidth+2||((q.includes('body')||q==='.ef-list')&&r.height<52))
           rows.push([q,r.x,r.y,r.width,r.height,el.scrollWidth]);
       }
@@ -134,6 +135,8 @@ async function check(page,width,url){
   assert.ok(await page.evaluate(()=>document.querySelector('.edr-fl-body').scrollTop>0));
   await shot('jump');
   await jump.selectOption({label:'자금·예산'});
+  assert.equal(await club('cash').getAttribute('data-eok'),'1');
+  await act('flUnit','base');
   const trust=info.trust===68?'70':'68', cash=await club('cash').inputValue();
   await club('trust').fill(trust); await club('cash').fill('잘못된 값');
   await act('flApply');
