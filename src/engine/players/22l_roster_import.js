@@ -397,7 +397,7 @@ function rsPictureTargets(book){
       const club=kind==='c'?name:get('구단'), num=get('번호'),no=get('등번호'),birth=get('생년월일');
       const label=[name,kind==='c'?'구단 로고':club,kind==='f'?get('보직'):get('포지션'),birth,no?'#'+no:'',num?'번호 '+num:''].filter(Boolean).join(' · ');
       const file=exlText(row[c]), alias=kind==='p'?exlImageKey(get(RS_PICTURE_KEY)):'';
-      targets.set(key,{key,kind,sheet,i,c,name,abbr:kind==='c'?get('약칭'):'',label,club,num,no,file,alias,has:!!file&&!EXL_IMAGE_OFF.includes(file)});
+      targets.set(key,{key,kind,sheet,i,c,name,birth:rsInDate(birth),abbr:kind==='c'?get('약칭'):'',label,club,num,no,file,alias,has:!!file&&!EXL_IMAGE_OFF.includes(file)});
     }
   }
   return targets;
@@ -418,6 +418,7 @@ function rsPicturePlan(book,paths,opt={}){
     const fileKey=exlImageKey(path), named=(!kind||kind==='p')&&aliases.has(fileKey);
     const cands=named?list.filter(t=>t.alias===fileKey):exact.length?exact:list.filter(t=>{
       if(t.kind==='c')return t.club===byName.get(k);
+      if(q.birth)return t.kind==='p'&&t.birth===q.birth&&exlNameKey(t.name)===exlNameKey(q.name);
       if(t.kind==='p'&&q.bare!=null)return /^\d+$/.test(t.num)&&+t.num===q.bare;
       if(t.kind==='p'&&q.no!=null)return t.no!==''&&+t.no===q.no&&exlNameKey(t.name)===exlNameKey(q.name);
       return exlNameKey(t.name)===k;

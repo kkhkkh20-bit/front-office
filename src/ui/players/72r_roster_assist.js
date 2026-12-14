@@ -141,12 +141,14 @@ function rseAiInput(s,t){
       ${a.task==='replace'?toggle('rosterOnly','명단만 먼저 받기 · 기록은 나중에'):''}
       ${partial?`<div class="rsa-targets">
         ${choice('scope','내 명단',[['','모든 구단'],...rsInClubs(s.sheets).clubs])}
-        ${a.task==='records'?choice('missing','요청할 기록',[['',a.y-1+'년과 통산'],['career','통산 미입력 선수만'],['last',a.y-1+'년 미입력 선수만'],['careerAll','통산만 · 기존 기록 포함'],['lastAll',a.y-1+'년만 · 기존 기록 포함']]):''}
+        ${a.task==='records'?choice('missing','요청할 기록',[['',a.y-1+'년과 통산'],['career','통산 미입력 선수만'],['careerSeasons','시즌 기록은 있고 통산만 빈 선수'],['last',a.y-1+'년 미입력 선수만'],['careerAll','통산만 · 기존 기록 포함'],['lastAll',a.y-1+'년만 · 기존 기록 포함']]):''}
         ${a.task==='records'&&a.missing==='career'&&n===0?'<p class="small muted">내보낸 표에는 시즌 합계가 이미 통산으로 들어갈 수 있습니다. 확인하려면 ‘통산만 · 기존 기록 포함’을 고르세요.</p>':''}
         ${s.tab==='p'&&Object.values(s.sel).some(Boolean)?toggle('selected','편집 표에서 선택한 선수만') :''}
         ${toggle('include','요청문에 이름·구단·생년월일 넣기')}
         ${a.include&&chunks.length>1?choice('chunk','나눠서 요청',[...chunks,['all','전체 '+n+'명']]):''}
-        <span class="small muted">${n}명 중 ${a.targets.length}명의 정보를 포함합니다.${a.include?' AI에 제공할 수 있는 정보인지 확인하세요.':' 선수 명단은 복사되지 않습니다.'}</span>
+        <span class="small muted">${n}명 중 ${a.targets.length}명의 정보를 포함합니다.${a.include?' AI에 제공할 수 있는 정보인지 확인하세요.':' 이름을 포함하면 대상자만 엑셀로 받을 수 있습니다.'}</span>
+        ${a.include&&a.targets.length?`<div class="rsa-work"><button type="button" class="btn" data-a="rseAiWorkbook">${a.targets.length}명 작업 엑셀 받기</button>
+          <span class="small muted" role="status" data-rsa-book>직접 채우거나 AI에 파일을 첨부해 ‘AI에게 줄 설명 시트대로 작성해 줘’라고 요청하세요.</span></div>`:''}
         ${empty?'<p class="small warn">이 조건의 선수가 없습니다. 구단이나 기록 범위를 바꿔 주세요.</p>':''}
       </div>`:''}
       ${rsAssistCopy(empty?'':rsAiPrompt(a),'AI 요청문 복사',empty)}
@@ -272,6 +274,26 @@ Object.assign(A,{
     render();
     const input=document.querySelector('[data-rsx-text]');
     if(input){ input.focus(); input.select(); }
+  },
+  async rseAiWorkbook(v,el){
+    const s=UI.rse, t=s?.tool, a=t?.ai;
+    if(!a?.include||!a.targets?.length||t.step!==0||el.disabled)return;
+    const status=el.closest('.rsa-work').querySelector('[data-rsa-book]');
+    const targets=a.targets;
+    el.disabled=true;
+    try{
+      const codec=await exlLoad();
+      if(!el.isConnected||UI.rse!==s||s.tool!==t||a.targets!==targets||!a.include||t.step!==0)return;
+      if(!codec)throw Error('엑셀 도구를 불러오지 못했습니다. 요청문을 복사해 주세요.');
+      const records=a.task==='records', period=rsAiPeriod(a.missing);
+      const title=records?(period==='career'?'통산':period==='last'?(a.y-1)+'년':'시즌과통산'):'등록병역';
+      const lists=records?{리그:['1군']}:{등록:RSE_LISTS.등록,병역:RSE_LISTS.병역,'전역 연도':[a.y,a.y+1]};
+      const name=['로스터',a.scope,title,targets.length+'명',a.chunk==='all'?'':(+a.chunk+1)+'차'].filter(Boolean).join('-').replace(/[\\/:*?"<>|]/g,'_');
+      const bytes=codec.write(rsAiWorksheet(a),{lists,rules:{},roster:true});
+      exlDownload(bytes,name+'.xlsx',RSE_XLSX);
+      status.textContent='작성한 파일은 이 화면의 ‘AI 결과 파일 열기’로 불러오세요.';
+    }catch(e){ status.textContent=e.message||'명단을 내려받지 못했습니다.'; }
+    finally{ el.disabled=false; }
   },
   async rsCopyText(v,el){
     const box=el.closest('.rsa-copy'), area=box.querySelector('[data-rsa-copy]'), status=box.querySelector('[data-rsa-status]');

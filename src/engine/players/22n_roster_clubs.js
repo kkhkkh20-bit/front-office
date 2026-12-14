@@ -1,4 +1,4 @@
-/* Combine team contributions from two pre-game workbooks. Both books use the
+/* Combine team contributions from pre-game workbooks. All books use the
    destination season's studio schema. Only a club slot can be selected: a label
    in a contributed file must never decide which other team gets replaced. */
 function rsTeamRows(book){
@@ -22,24 +22,92 @@ function rsTeamChoices(book,source){
   }
   return list;
 }
+// Keep an exported club usable as an ordinary partial workbook in older
+// builds. Never put the whole-league deletion key on a one-club file.
+const RS_PART_ID='담당 구단 번호', RS_PART_BASE='구단 기준 목록';
+function rsTeamExtract(book,id,{pictures=false,staff=true}={}){
+  const set=rsSettings(book), teams=rsTeamRows(book), target=teams.get(id);
+  if(!target?.name||set.errors.length)throw Error('시즌과 담당 구단을 확인해 주세요.');
+  const key=new Map();
+  for(const t of teams.values())for(const name of [t.name,t.abbr]){
+    if(!name)continue;
+    if(key.has(name)&&key.get(name)!==t.id)throw Error('같은 구단명이나 약칭이 있습니다. 구단 탭에서 확인하세요.');
+    key.set(name,t.id);
+  }
+  const title=target.name+' · '+set.y+'시즌';
+  const out={[RS_SHEET]:[['항목','값'],[RS_KEYS.title,title],[RS_KEYS.author,set.author],[RS_KEYS.y,set.y],
+    [RS_KEYS.ver,set.ver],[RS_KEYS.made,set.made],[RS_PART_ID,id],[RS_PART_BASE,set.base]]};
+  if(set.origin)rsMarkOrigin(out);
+  const h=book.구단[0], skip=new Set(RS_CLUB_HIST.map(c=>c[1]));
+  if(!pictures)skip.add('로고');
+  out.구단=[h.slice(),h.map((k,j)=>skip.has(k)?'':target.row[j]??'')];
+  for(const sheet of ['선수','기록','스태프']){
+    const [head,...rows]=book[sheet], club=head.indexOf('구단'), past=head.indexOf('그해 구단');
+    out[sheet]=[head.slice()];
+    if(!staff&&sheet==='스태프')continue;
+    for(const row of rows){
+      if(key.get(exlText(row[club]))!==id)continue;
+      const r=row.slice();
+      r[club]=target.name;
+      // Other teams may have different nicknames in each contributor's file.
+      // The original slot name is sufficient to carry a past team across files.
+      const other=key.get(exlText(row[past]));
+      if(other!=null&&other!==id&&TEAM_DEF[other])r[past]=TEAM_DEF[other].city+' '+TEAM_DEF[other].nick;
+      if(!pictures)for(const label of ['사진',RS_PICTURE_KEY])if(head.includes(label))r[head.indexOf(label)]='';
+      out[sheet].push(r);
+    }
+  }
+  if(out.선수.length<2)throw Error('선수가 있는 구단을 선택해 주세요.');
+  out.설명=[['시트','열','설명'],[RS_SHEET,RS_PART_ID,'이 구단만 담은 파일입니다. 같은 시즌의 편집 표에서 구단 주고받기 → 파일에서 열기로 합치세요.']];
+  return out;
+}
+// A preview expands a partial input to a full world. Retain only the jobs
+// present in the source or carrying an actual contributed staff picture.
+function rsTeamStaffInput(raw,book,patch){
+  const input=raw.스태프||[], h=input[0]?.map(exlText)||[], job=h.indexOf(RS_SLOT), team=h.indexOf('구단');
+  const ids=exlClubKeys(book), slots=new Set(), tag=(id,v)=>id+'|'+exlText(v);
+  if(job>=0)for(const r of input.slice(1))if(exlText(r?.[job]))slots.add(tag(ids.get(exlNameKey(r[team])),r[job]));
+  if(Array.isArray(patch?.staff))for(const o of patch.staff)if(o?.key?.slot!=null)slots.add(tag(o.key.club,o.key.slot));
+  const [header,...rows]=book.스태프, name=header.indexOf('구단'), code=header.indexOf(RS_SLOT), image=header.indexOf('사진');
+  return [header,...rows.filter(r=>exlText(r[image])||slots.has(tag(ids.get(exlNameKey(r[name])),r[code])))];
+}
 function rsTeamPlan(book,source,opt){
-  const dest=rsSettings(book), src=rsSettings(source);
+  return rsTeamBundle(book,[{sheets:source,ids:opt.ids,patch:opt.patch,images:opt.images}],opt);
+}
+// Remove every selected slot before admitting any new player. This makes a
+// two-team transfer independent of upload order and keeps the entire edit atomic.
+function rsTeamBundle(book,inputs,opt){
+  const dest=rsSettings(book), selected=new Map(), sources=[];
   const result={errors:[],warnings:[],images:{},removed:0,players:0,records:0,staff:0,photos:0,teams:[]};
   const error=msg=>result.errors.push(msg);
-  if(dest.errors.length||src.errors.length||src.y!==dest.y)error('시작 시즌이 같은 로스터를 선택해 주세요.');
-  const chosen=new Set(opt.ids), possible=rsTeamChoices(book,source);
-  result.teams=possible.filter(r=>chosen.has(r.id));
-  if(!chosen.size||chosen.size!==result.teams.length||result.teams.some(r=>!r.n))error('선수 명단이 있는 구단을 고르세요.');
+  for(const input of inputs){
+    const ids=new Set(input.ids);
+    if(!ids.size)continue;
+    const src=rsSettings(input.sheets);
+    if(dest.errors.length||src.errors.length||src.y!==dest.y){ error('시작 시즌이 같은 로스터를 선택해 주세요.'); continue; }
+    const choices=rsTeamChoices(book,input.sheets).filter(c=>ids.has(c.id));
+    if(choices.length!==ids.size||choices.some(c=>!c.n||input.choices&&!input.choices.some(r=>r.id===c.id))){
+      error('선수 명단이 있는 구단을 고르세요.'); continue;
+    }
+    const part={...input,ids,teams:rsTeamRows(input.sheets),after:new Map(),sameBase:src.base&&dest.base===src.base,patch:input.patch||src.origin};
+    for(const c of choices){
+      if(selected.has(c.id)){error(c.old+' 구단을 두 파일에서 선택했습니다. 사용할 파일을 하나 고르세요.'); continue;}
+      selected.set(c.id,part);
+      result.teams.push({...c,file:input.file||''});
+    }
+    sources.push(part);
+  }
+  if(!selected.size&&!result.errors.length)error('선수 명단이 있는 구단을 고르세요.');
   if(result.errors.length)return result;
   const out={...book};
   for(const key of ['구단','선수','기록','스태프',RS_SHEET])out[key]=book[key].map(r=>r.slice());
-  const a=rsTeamRows(out), b=rsTeamRows(source), before=new Map(), after=new Map(), finalNames=new Map();
+  const a=rsTeamRows(out), before=new Map(), finalNames=new Map();
   const occupied=new Set(Object.keys(opt.used||{}).map(exlImageKey));
-  const incoming=opt.images||{}, copies=new Map();
+  const copies=new Map();
   let seq=0;
-  function photo(v){
+  function photo(v,part){
     if(!v||!opt.pictures||EXL_IMAGE_OFF.includes(v))return '';
-    const src=exlImageGet(v,incoming);
+    const src=exlImageGet(v,part.images);
     if(!src){ error('그림 파일 ‘'+v+'’을 찾지 못했습니다.'); return ''; }
     result.photos++;
     if(copies.has(src))return copies.get(src);
@@ -54,8 +122,12 @@ function rsTeamPlan(book,source,opt){
     for(const v of [team.name,team.abbr])if(v)map.set(v,{id:team.id,name:final});
   };
   for(const [id,t] of a){
-    const other=b.get(id), use=opt.identity&&chosen.has(id), final=use?other:t;
-    mapNames(before,t,final.name); if(other)mapNames(after,other,final.name);
+    const part=selected.get(id), other=part?.teams.get(id), use=opt.identity&&!!part, final=use?other:t;
+    mapNames(before,t,final.name);
+    for(const src of sources){
+      const club=src.teams.get(id);
+      if(club)mapNames(src.after,club,final.name);
+    }
     if(!final.name)error('구단명이 비어 있습니다. 구단 정보를 확인해 주세요.');
     for(const name of [final.name,final.abbr])if(name){
       const key=exlNameKey(name);
@@ -63,23 +135,32 @@ function rsTeamPlan(book,source,opt){
       finalNames.set(key,id);
     }
     if(!use)continue;
-    const h=out.구단[0], old=source.구단[0];
+    const h=out.구단[0], old=part.sheets.구단[0];
     for(const label of ['구단명','약칭','구장명','주색','보조색',...RS_KIT.map(c=>c[1])]){
       if(h.includes(label)&&old.includes(label))t.row[h.indexOf(label)]=other.row[old.indexOf(label)]??'';
     }
-    if(opt.pictures)t.row[h.indexOf('로고')]=photo(other.row[old.indexOf('로고')]);
+    const logo=exlText(other.row[old.indexOf('로고')]);
+    if(opt.pictures&&logo)t.row[h.indexOf('로고')]=photo(logo,part);
   }
   if(result.errors.length)return result;
   const remap=(map,v)=>map.get(exlText(v))?.name??v;
   for(const r of out[RS_SHEET].slice(1))if([RS_KEYS.champ,RS_KEYS.runner].includes(r[0])||/^지명 \d+순위$/.test(r[0]))r[1]=remap(before,r[1]);
   // Sharing restrictions follow any team included from a .fopatch.
-  if((src.origin||opt.patch)&&!dest.origin)rsMarkOrigin(out);
-  const nos=new Set(), ids=new Set(), people=new Map(), sameBase=src.base&&dest.base===src.base;
+  if(sources.some(src=>src.patch)&&!dest.origin)rsMarkOrigin(out);
+  const nos=new Set(), ids=new Set(), people=new Map();
   let next=0;
   for(const sheet of ['선수','기록','스태프']){
-    const rows=out[sheet], h=rows[0], sourceRows=source[sheet], sh=sourceRows[0];
+    const rows=out[sheet], h=rows[0];
     const team=h.indexOf('구단'), past=h.indexOf('그해 구단'), img=h.indexOf('사진'), num=h.indexOf('번호'), id=h.indexOf('id');
     const replace=sheet!=='스태프'||opt.staff;
+    const jobs=new Set(), slot=h.indexOf(RS_SLOT);
+    if(sheet==='스태프'&&opt.staff)for(const part of sources){
+      const [head,...staff]=part.sheets.스태프, c=head.indexOf('구단'), j=head.indexOf(RS_SLOT);
+      for(const r of staff){
+        const club=part.after.get(exlText(r[c]));
+        if(club&&part.ids.has(club.id))jobs.add(club.id+'|'+exlText(r[j]));
+      }
+    }
     const keep=[h];
     const track=(r,isNew)=>{
       if(sheet!=='선수')return;
@@ -94,7 +175,7 @@ function rsTeamPlan(book,source,opt){
     };
     for(const row of rows.slice(1)){
       const old=before.get(exlText(row[team]));
-      if(replace&&old&&chosen.has(old.id)){
+      if(replace&&old&&selected.has(old.id)&&(sheet!=='스태프'||jobs.has(old.id+'|'+exlText(row[slot])))){
         if(sheet==='선수')result.removed++;
         continue;
       }
@@ -102,15 +183,16 @@ function rsTeamPlan(book,source,opt){
       if(past>=0)row[past]=remap(before,row[past]);
       track(row,false); keep.push(row);
     }
-    if(replace){
+    if(replace)for(const part of sources){
+      const sourceRows=part.sheets[sheet], sh=sourceRows[0], {after,sameBase}=part;
       const cols=h.map(k=>sh.indexOf(k)), teamCol=sh.indexOf('구단');
       for(const r of sourceRows.slice(1)){
         const t=after.get(exlText(r[teamCol]));
-        if(!t||!chosen.has(t.id))continue;
+        if(!t||!part.ids.has(t.id))continue;
         const row=cols.map(j=>j<0?'':(r[j]??''));
         row[team]=t.name;
         if(past>=0)row[past]=remap(after,row[past]);
-        if(img>=0)row[img]=photo(row[img]);
+        if(img>=0)row[img]=photo(row[img],part);
         if(id>=0&&!sameBase)row[id]='';
         track(row,true); keep.push(row);
         if(sheet==='선수')result.players++;

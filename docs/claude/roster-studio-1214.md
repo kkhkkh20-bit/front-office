@@ -10,13 +10,16 @@
 | A full exported roster and a newer Excel draft | A merged draft | Open the newer file first, then use 표 가져오기 → 내 로스터. Choose the 선수 sheet, the desired attributes and the players to update. |
 | An external table or a worksheet from 작업용 엑셀 | A draft | `rsInPlan` computes changes against workbook rows. `rsInWorkPlan` stages additions before dependent rows. Only apply after the creator reviews the plan. |
 | A table from a single player profile | That player's history | `rsHistoryPlan` supplies identity from the selected row. A team column normally means the historical club. Explicit conflicting identities and overlapping labelled season totals are errors. |
-| Another creator's team file | One or more club slots | `rsTeamPlan` requires matching seasons and numeric club slots. History for the league stays in the destination. |
+| Other creators' team files | One or more club slots | `rsTeamBundle` takes one source per numeric slot in the same season. Remove all chosen teams before adding any replacement. League results stay in the destination. |
 | A local roster or file | An active career | `rsLivePreview` builds a presentation-only payload in a draft. Keep the existing roster, money, contracts and results. The separate full patch importer still has its own rules. |
 
 ## Research and table import
 
 - `22p_roster_assist.js` builds a Korean request for a user-selected research tool. The game has no provider credentials, scraping endpoint or model calls. The user can copy a request or save it as text. The template ZIP also contains a generic request. No league data is bundled.
 - `72r_roster_assist.js` handles delimited text, fenced blocks, Markdown and the existing workbook codec. Requesting an identity list is opt-in every time. It contains only the requested names, clubs and birthdays. The out-of-band correction message can quote a validation error. A user must choose to copy it.
+- `rsAiWorksheet` emits only the current group, its requested period or registration columns and a separate instruction sheet. Re-import through the same partial task. A blank work row must never overwrite a player. `exlApplyStats` marks players with imported seasons but no explicit career in a preview-only `seasonOnly` set. Preserve this distinction in AI drafts, team contributions and hub copies. A career equal to one season can be intentional. Never infer it from the numbers.
+- Bulk photos accept both `이름_YYYYMMDD` and `YYYY-MM-DD_이름`. A mismatched date cannot fall back to a name. In a multi-file contribution, each file resolves images in its own scope, then the bundle assigns unused paths. Only selected sources propagate patch restrictions.
+- `rsTeamExtract` exports one club. Pictures default off. Exclude unrelated staff, images, league results and metadata. Use `구단 기준 목록` for scoped identity matching. A plain `기본 목록` on a one-team file would ask older builds to delete the other nine teams. The importer limits removals to the specified slot. The team picker suggests only unambiguous scoped contributions. Preserve unprovided staff jobs and logos in the destination.
 - `rsAiPlan` whitelists columns before calling `rsInPlan`. Use the short list option if an answer cuts off. Preview club size changes even for valid CSV. Inspecting a draft never modifies it. Full replacement deletes the old club's players and records only after confirmation. Records-only keeps old values for empty cells, including zeroes. Missing filters are based on actual draft rows. A re-export can already contain a computed career total, so users can also request just career or prior-year corrections including existing rows.
 - `rsAiLeaguePlan` changes the prior season separately. The regular-season order never determines the explicit playoff winner. Only unambiguous cities give a suggested team slot. Club renames carry players, other teams' historical club references, staff, the previous winner and the draft order in one undo unit.
 - `rsSeasonApply` consumes the most recent 우승 연도 as a champion. Preserve it in `rseMergeMeta` when the file's champion cell was empty. `rosterSet.defaultRanks` identifies a file with no custom rankings. Never re-export default ranks as creator input for that same season. This would trigger a simulated postseason on a file that originally had no winner. Actual ranked files retain their postseason rules.
@@ -42,6 +45,7 @@ Run the normal builds and project checks first. Run the checks below sequentiall
 JOBS=2 ONLY='로스터 제작 12-14' node tools/check-logic.js
 JOBS=2 ONLY='로스터 AI 12-14' node tools/check-logic.js
 ROSTER_OFFLINE=1 ROSTER_STRESS=1 node tools/check-roster-assist-1214.cjs
+ROSTER_OFFLINE=1 ROSTER_STRESS=1 node tools/check-roster-collab-1214.cjs
 ROSTER_SEASONS=1 ROSTER_STRESS=1 ROSTER_OFFLINE=1 node tools/check-roster-studio-1214.cjs
 node --test --test-concurrency=1 tools/test/roster-hub.test.cjs tools/test/site-title-selection.test.cjs
 node tools/check-roster-hub-1213.cjs

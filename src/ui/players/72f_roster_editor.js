@@ -61,14 +61,14 @@ function rseBuild(){
     if(s.src){ p=rsApplyData(s.src,w); j=p.j; }
     G=JSON.parse(j); worldReset(); if(!p)patchStartingStaff();
     const set=s.src&&s.src.sheets?rsSettings(s.src.sheets):null;
-    const book=rosterSetWorkbook(set?set.title:p?.title||'새 로스터',set?set.author:p?.author||'',G.year,{ids:true,studio:true});
+    const book=rosterSetWorkbook(set?set.title:p?.title||'새 로스터',set?set.author:p?.author||'',G.year,{ids:true,studio:true,seasonOnly:p?.seasonOnly});
     if(set)book[RS_SHEET]=rseMergeMeta(book[RS_SHEET],s.src.sheets[RS_SHEET]?.filter(r=>![RS_KEYS.base,RS_KEYS.logo].includes(exlText(r[0]))),p.set);
     if(s.src?.patch||set?.origin)rsMarkOrigin(book);
     s.sheets=book;
     s.images=Object.fromEntries(Object.entries(exlImageFiles()).map(([k,v])=>[k.split('/').pop(),v]));
     // Our drafts may intentionally contain incomplete or invalid rows. Restore those
     // cells verbatim, including blank ratings, without materializing the preview.
-    if(s.raw&&s.src?.sheets?.스태프?.[0]?.includes(RS_SLOT)&&['구단','스태프','선수','기록',RS_SHEET].every(k=>s.src.sheets[k]?.length)){
+    if(s.raw&&!set?.kv?.has(RS_PART_ID)&&s.src?.sheets?.스태프?.[0]?.includes(RS_SLOT)&&['구단','스태프','선수','기록',RS_SHEET].every(k=>s.src.sheets[k]?.length)){
       for(const k of ['구단','스태프','선수','기록',RS_SHEET]){
         const current=s.sheets[k][0], restored=s.src.sheets[k].map(r=>Array.from(r,v=>v??''));
         for(const key of current)if(!restored[0].includes(key))restored[0].push(key);
@@ -219,7 +219,7 @@ function rseView(){
     <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small" data-a="rseExport">내보내기</button>
     <button class="btn small" data-a="rseSave"${s.saving?' disabled':''}>저장</button><button class="btn small primary" data-a="rseSavePreview"${s.saving?' disabled':''}>저장 후 미리보기</button></span></div>
     <div class="row rse-top"><div class="seg itabs" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
-      <span class="rse-acts"><button class="btn small" data-a="rseAi">AI로 만들기</button><button class="btn small" data-a="rseTable">표 가져오기</button><button class="btn small" data-a="rsePictures">사진 한꺼번에</button><button class="btn small" data-a="rseTeams">구단 가져오기</button><label class="btn small">엑셀·ZIP 열기<input type="file" data-rse-file accept=".xlsx,.zip,.fopatch" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
+      <span class="rse-acts"><button class="btn small" data-a="rseAi">AI로 만들기</button><button class="btn small" data-a="rseTable">표 가져오기</button><button class="btn small" data-a="rsePictures">사진 한꺼번에</button><button class="btn small" data-a="rseTeams">구단 주고받기</button><label class="btn small">엑셀·ZIP 열기<input type="file" data-rse-file accept=".xlsx,.zip,.fopatch" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small rse-msg${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
     <div class="rse-body"><section class="rse-main">${rseBar(s)}${rseFieldGroups(s)}${hint?`<p class="small muted rse-hint">${esc(hint)}</p>`:''}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>${rseStyView(s)}${rsGuideView()}`);
 }
@@ -265,6 +265,7 @@ Object.assign(A,{
   rseSort(v){ const s=UI.rse, c=+v; s.sort=s.sort&&s.sort.t===s.tab&&s.sort.c===c?(s.sort.d>0?{t:s.tab,c,d:-1}:null):{t:s.tab,c,d:1}; render(); },
   rsePg(v){ const s=UI.rse; s.page+=+v; render(); },
   rseUndo(){ const s=UI.rse, u=s&&s.undo.pop(); if(!u)return;
+    if(u.addedImages)for(const name of u.addedImages)delete s.images[name];
     if(u.book){ Object.assign(s.sheets,u.book); s.club=u.club; s.move=u.move; }else if(u.rows)s.sheets[u.k]=u.rows; else{ const row=s.sheets[u.k][u.i]; if(row)row[u.c]=u.v; }
     s.tab=u.t; s.sel={}; rseTouched(s); s.msg='되돌렸습니다.'; s.bad=false; render(); },
   rseAdd(){ const s=UI.rse, sh=rseSheet(s), head=rseHead(sh), row=head.map(()=>''), set=(h,v)=>{ const i=head.indexOf(h); if(i>=0)row[i]=v; };

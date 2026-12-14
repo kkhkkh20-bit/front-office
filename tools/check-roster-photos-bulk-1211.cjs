@@ -60,12 +60,14 @@ const {chromium}=require('playwright'),{startSiteServer}=require('./lib/site-ser
    await shot('photos-only'); await fit('photos-only');
    /* ---- guide ---- */
    await page.click('[data-a="rsGuide"]');
-   /* old→new: thirteen steps plus two for research and review. Check the individual topics and the routes for existing drafts. */
+   /* old→new: the targeted worksheet adds a sixteenth step and team import now supports export. Check headings, worksheet and club hand-off routes in both guides. */
    const guide=await page.locator('.rs-guide-ov li b').allTextContents();
-   assert.deepEqual(guide,['양식 받기','AI로 만들기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','시즌 기록과 병역',
+   assert.deepEqual(guide,['양식 받기','AI로 만들기','대상 선수만 엑셀로 받기','AI 답변 확인','명단과 기록 채우기','기존 선수에 더하기','한 선수의 통산·시즌 기록','시즌 기록과 병역',
      '게임 안에서 보완하기','따로 작업한 파일 합치기','지난 우승팀 정하기','리그 꾸미기','구단별로 합치기','사진 넣기','검사하고 시작하기','공유하기']);
    const help=await page.locator('.rs-guide-ov').innerText();
-   for(const label of ['AI로 사본 보충','통산 미입력 선수만','AI 요청문 복사','AI 결과 파일 열기','수정 요청 복사','링크 복사','적용 안내 복사','기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 가져오기','사진 한꺼번에','공유 파일 받기'])
+   for(const label of ['대상 선수만 엑셀로 받기','작업 엑셀 받기','시즌 기록은 있고 통산만 빈 선수','담당 구단 파일 받기','파일에서 열기','예시준_20010406.jpg'])
+     assert.ok(help.includes(label)&&tpl.txt.includes(label),'missing club/worksheet guide route '+label);
+   for(const label of ['AI로 사본 보충','통산 미입력 선수만','AI 요청문 복사','AI 결과 파일 열기','수정 요청 복사','링크 복사','적용 안내 복사','기록 붙여넣기','작업용 엑셀 받기','내 로스터에 사본 저장','선수 사기도 가져오기','검색 결과만 선택','지난 시즌 우승','구단 주고받기','사진 한꺼번에','공유 파일 받기'])
      assert.ok(help.includes(label),'missing guide route '+label);
    await shot('guide'); await fit('guide');
    /* The close action must stay reachable after the last step. The shell

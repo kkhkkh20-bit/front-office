@@ -263,8 +263,14 @@
 #app .rse-wrap :is(.rsc-list,.rsc-options) input{flex:none}
 #app .rse-wrap :is(.rsc-list,.rsc-options) :is(td,p){overflow-wrap:anywhere}
 #app .rse-wrap .rsc-list tr:has(input:checked){background:var(--fr-open)}
+#app .rse-wrap .rsc-multi{table-layout:fixed}
+#app .rse-wrap .rsc-multi th:first-child{width:33%}
+#app .rse-wrap .rsc-multi select{max-width:100%;text-overflow:ellipsis}
+#app .rse-wrap .rsc-multi tr:has(option:checked:not([value=""])){background:var(--fr-open)}
+#app .rse-wrap .rsc-sources{padding-bottom:var(--space-2);border-bottom:var(--hairline) solid var(--line)}
 @media(max-width:899px){
   #app .rse-wrap :is(.rsc-list,.rsc-options) label{min-height:var(--h-touch)}
+  #app .rse-wrap .rsc-multi select{min-height:var(--h-touch)}
   #app .rse-wrap .rse-top .rse-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #app .rse-wrap .rsx-previews{max-height:48dvh}
 }
@@ -341,6 +347,8 @@
 }
 #app .rse-wrap .rsa-copy .row{margin-block:0}
 #app .rse-wrap .rsa-form .rsx-shown input{flex:none}
+#app .rse-wrap .rsa-work{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+#app .rse-wrap .rsa-work .small{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
 @media(max-width:899px){
   #app .rse-wrap .rsa-form :is(.rsx-sheet,.rsa-field){grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
   #app .rse-wrap :is(.rsa-field,.rsa-rename) input{min-height:var(--h-touch);font-size:var(--fs-rating)}

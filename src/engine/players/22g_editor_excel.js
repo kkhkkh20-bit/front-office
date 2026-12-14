@@ -140,7 +140,16 @@ function exlClubKeys(sheets){
   return m;
 }
 const exlFileParts=f=>{ const parts=exlText(f).replace(/\\/g,'/').split('/').filter(Boolean), file=parts.pop()||''; return {dirs:parts.map(exlNameKey),base:file.replace(/\.[^.]+$/,'').normalize('NFC').trim()}; };
-/* rows: [{num, name, tid, label, has}] ; files: picture paths not named by any cell. Returns {assign: Map(row -> path), ambiguous, unknown, dupes, kept} */
+/* Birth dates disambiguate names across seasons and transfers. Never fall
+   back to a plausible name after a specific birthday failed to match. */
+function exlPhotoBirth(base){
+  if(base.length>80)return null;
+  const last=/^(.+?)[ _-](\d{4})[.-]?(\d\d)[.-]?(\d\d)$/.exec(base);
+  if(last)return {name:last[1].trim(),birth:last.slice(2).join('-')};
+  const first=/^(\d{4})[.-]?(\d\d)[.-]?(\d\d)[ _-](.+)$/.exec(base);
+  return first?{name:first[4].trim(),birth:first.slice(1,4).join('-')}:null;
+}
+/* rows: [{num, name, birth, tid, label, has}] ; files: picture paths not named by any cell. Returns {assign: Map(row -> path), ambiguous, unknown, dupes, kept} */
 function exlPhotoMatch(rows,files,clubs){
   const out={ambiguous:[],unknown:[],dupes:[],kept:[]}, best=new Map(), byNum=new Map(), byName=new Map();
   const push=(m,k,r)=>{ if(!m.has(k))m.set(k,[]); m.get(k).push(r); };
@@ -149,7 +158,13 @@ function exlPhotoMatch(rows,files,clubs){
     const {dirs,base}=exlFileParts(f), tid=dirs.map(d=>clubs.get(d)).find(t=>t!=null);
     let cand, pri;
     if(/^\d+$/.test(base)){ cand=byNum.get(String(+base))||[]; pri=0; }
-    else{ cand=byName.get(exlNameKey(base))||[]; pri=2; if(tid!=null){ cand=cand.filter(r=>r.tid===tid); pri=1; } }
+    else{
+      const dated=exlPhotoBirth(base);
+      cand=byName.get(exlNameKey(dated?.name||base))||[];
+      if(dated)cand=cand.filter(r=>exlDate(exlText(r.birth))===dated.birth);
+      if(tid!=null)cand=cand.filter(r=>r.tid===tid);
+      pri=dated?1:tid!=null?2:3;
+    }
     /* the target is decided by number / club folder / name alone, whether or not a row already has a picture: two same-name players
        stay ambiguous even when one of them has a 사진 cell (review 12-11, owner: same-name players are never guessed) */
     if(cand.length===1){ const r=cand[0];
@@ -190,10 +205,10 @@ function exlAutoPhotos(sheets,names){
   if(Array.isArray(P)&&P.length){
     const R=P.map(r=>Array.isArray(r)?r.slice():r), head=R[0].map(exlText);
     let pi=head.indexOf('사진'); if(pi<0){ pi=head.length; R[0]=[...R[0],'사진']; }
-    const ni=head.indexOf('이름'), ti=head.indexOf('구단'), bi=head.indexOf('번호');
+    const ni=head.indexOf('이름'), ti=head.indexOf('구단'), bi=head.indexOf('번호'), dob=head.indexOf('생년월일');
     const rows=[];
     R.forEach((r,j)=>{ if(!j||!Array.isArray(r))return; const name=exlText(r[ni]); if(!name)return; const club=ti>=0?exlText(r[ti]):'';
-      rows.push({j,num:bi>=0?(/^\d+$/.test(exlText(r[bi]))?String(+exlText(r[bi])):''):String(j),name,tid:clubs.get(exlNameKey(club))??null,label:name+(club?'('+club+')':''),has:!!exlText(r[pi])}); });
+      rows.push({j,num:bi>=0?(/^\d+$/.test(exlText(r[bi]))?String(+exlText(r[bi])):''):String(j),name,birth:r[dob],tid:clubs.get(exlNameKey(club))??null,label:name+(club?'('+club+')':''),has:!!exlText(r[pi])}); });
     const m=exlPhotoMatch(rows,playerF,clubs);
     for(const [r,f] of m.assign){ const row=R[r.j]; while(row.length<=pi)row.push(''); row[pi]=f; rep.linked++; }
     Object.assign(rep,{ambiguous:m.ambiguous,unknown:m.unknown,dupes:m.dupes,kept:m.kept});
@@ -363,7 +378,7 @@ function exlReadRows(rows,cols,sheet,result){
   });
 }
 /* Imported lines are profile data. Match against the roster before workbook edits. */
-function exlApplyStats(game, rows, roster=game, clubIds){
+function exlApplyStats(game, rows, roster=game, clubIds, seasonOnly){
   const result={rows:[],errors:[],notes:[]};
   if(!rows?.length)return result;
   const why=edrWhy(game);
@@ -448,6 +463,9 @@ function exlApplyStats(game, rows, roster=game, clubIds){
       if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 시즌 기록 합보다 작습니다. 통산을 늘리거나 시즌 줄을 고쳐 주세요.');continue;}
       if(career.fields.some(([k])=>total[exlStatKey(k)]>0)||total.impWar)next.push(total);
     }
+    // Report a missing career line to the roster preview only. The user's
+    // intent cannot be recovered from the sum (a true career may equal it).
+    if(seasonOnly&&!career&&seasons.some(s=>s.h.lvl==='1군')&&!kept.some(h=>h.lvl==='1군'))seasonOnly.add(p.id);
     next.push(...seasons.map(s=>s.h).sort((a,b)=>a.y-b.y||(a.lvl==='1군'?-1:1)));
     if(JSON.stringify(old)===JSON.stringify(next))continue;
     p.hist=[...next,...kept];
@@ -934,7 +952,7 @@ function exlPreview(sheets,images=null,options={}){
     run('스태프',exlStaffColumns(),({values:v,hasId})=>hasId?v.id:staffPick(v),
       id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
       (id,v,old)=>exlStaffEdit(staffById.get(id),v,old,clubs),()=>false,null,{col:'photo',label:'사진',key:id=>patchPhotoPath(id)});
-    const stats=exlApplyStats(G,sheets['기록'],base,clubs);
+    const stats=exlApplyStats(G,sheets['기록'],base,clubs,options.seasonOnly);
     for(const id of exlPotAuto)if(G.players[id])exlPotTrend(G.players[id]);
     exlPotAuto=new Set();
     result.rows.push(...stats.rows);

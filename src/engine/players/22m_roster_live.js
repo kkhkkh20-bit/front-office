@@ -112,7 +112,7 @@ function rsLiveCollect(data,opt){
     }
     if(!(isStaff?opt.staff:opt.players))continue;
     const matches=isStaff?staff.filter(r=>exlNameKey(r.p.name)===exlNameKey(base)&&(tid==null||r.club===tid)):
-      roster.filter(p=>q.name&&exlNameKey(p.name)===exlNameKey(q.name)&&(tid==null||p.team===tid)&&(q.no==null||p.noT===p.team&&p.no!=null&&+p.no===q.no));
+      roster.filter(p=>q.name&&exlNameKey(p.name)===exlNameKey(q.name)&&(!q.birth||exlBirth(p)===q.birth)&&(tid==null||p.team===tid)&&(q.no==null||p.noT===p.team&&p.no!=null&&+p.no===q.no));
     if(matches.length!==1){ report.skip.push(photo.path+' · 이름이나 구단을 확인해 주세요.'); continue; }
     link(isStaff?patchPhotoPath(matches[0].p.id):'p:'+matches[0].id,photo.path,photo.src);
   }

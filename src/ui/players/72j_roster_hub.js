@@ -194,7 +194,7 @@ async function hubPack(f){
   if(f.source&&f.source!==(c.preview||c.g))throw Error('선택한 로스터가 바뀌었습니다. 다시 열어 주세요.');
   const take=g=>{
     const payload=patchPayload(f.title,f.nick,GAME_VER);
-    const book=c.preview?rosterSetWorkbook(f.title,f.nick,g.year,{ids:true,studio:true}):rsPatchBook(f.title,f.nick); /* roster-mode workbook either way (22i rsPatchBook) */
+    const book=c.preview?rosterSetWorkbook(f.title,f.nick,g.year,{ids:true,studio:true,seasonOnly:c.preview.seasonOnly}):rsPatchBook(f.title,f.nick); /* roster-mode workbook either way (22i rsPatchBook) */
     if(c.preview){
       payload.manifest.roster=true;
       const meta=book[RS_SHEET];

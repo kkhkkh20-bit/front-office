@@ -10,7 +10,7 @@ function rseToolClose(s){
 function rseToolView(s){
   const t=s.tool;
   const steps=t.ai?['AI 요청·답변','열·구단 연결','변경 확인']:t.who?['표 붙여넣기','열 연결','기록 확인']:t.type==='teams'?['로스터 선택','구단 선택','변경 확인']:t.type==='table'?['표 입력','열·구단 연결','변경 확인']:['사진 선택','연결 확인','사진 적용'];
-  return `<div class="row rse-head"><h2 class="ts-h">${t.ai?'AI로 만들기':t.who?esc(t.who.name)+' 기록':t.type==='teams'?'구단 가져오기':t.type==='table'?'선수 표 가져오기':'사진 한꺼번에 넣기'}</h2>
+  return `<div class="row rse-head"><h2 class="ts-h">${t.ai?'AI로 만들기':t.who?esc(t.who.name)+' 기록':t.type==='teams'?'구단 주고받기':t.type==='table'?'선수 표 가져오기':'사진 한꺼번에 넣기'}</h2>
     <ol class="fdsteps">${steps.map((k,i)=>`<li class="${i<t.step?'done':i===t.step?'on':''}">${k}</li>`).join('')}</ol></div>
     ${t.error?`<p role="alert" class="bad rsx-error">${esc(t.error)}</p>`:''}
     ${t.type==='teams'?rseTeamsView(s,t):t.type==='table'?rseTableView(s,t):rsePictureView(s,t)}`;
@@ -324,7 +324,7 @@ async function rseLoadTableFile(s,t,file,id){
       }
       const batch=!t.ai&&RS_IN_TASKS.every(([n])=>names.includes(n));
       t.work={codec,data,names,batch};
-      const prefer=t.ai?.task==='league'?'구단':t.ai?.task==='records'?'기록':'선수';
+      const prefer=t.ai?.task==='league'?'구단':t.ai?.task==='records'?'기록':t.ai?.task==='status'&&names.includes('등록·병역')?'등록·병역':'선수';
       rsePickSheet(t,batch?RS_TASKS_ALL:names.includes(prefer)?prefer:names[0]);
     }else{
       try{ t.text=new TextDecoder('utf-8',{fatal:true}).decode(data); }

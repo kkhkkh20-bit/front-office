@@ -6,7 +6,7 @@ function rsWelcome(s){
     <ol class="rs-how">
       <li><b>1</b><div><strong>명단과 시즌 기록</strong><p>CSV·엑셀을 열거나 표를 붙여넣고 구단과 열을 맞춥니다. 새 선수의 능력치는 기록으로 추정할 수 있습니다.</p><button class="btn small" data-a="rsQuick" data-v="table">선수 표 가져오기</button></div></li>
       <li><b>2</b><div><strong>선수·스태프 사진과 구단 로고</strong><p>파일 이름으로 연결하고 동명이인은 직접 선택하세요. 연고지 표시와 홈·원정 유니폼 색도 바꿀 수 있습니다.</p><button class="btn small" data-a="rsQuick" data-v="pictures">사진으로 시작하기</button></div></li>
-      <li><b>3</b><div><strong>저장하고 공유하기</strong><p>함께 만든 명단은 ‘구단 가져오기’로 합치세요. 미리보기에서 사진을 포함하거나 뺀 공유 파일을 만들 수 있습니다.</p></div></li>
+      <li><b>3</b><div><strong>저장하고 공유하기</strong><p>함께 만든 명단은 ‘구단 주고받기’로 합치세요. 미리보기에서 사진을 포함하거나 뺀 공유 파일을 만들 수 있습니다.</p></div></li>
     </ol>
     <p class="small muted">새 게임마다 이 목록에서 다시 고를 수 있습니다. 진행 중인 게임은 에디터 → 파일 받기 → 내 로스터에서 사진과 구단 정보를 골라 적용하세요.</p></div>`;
 }
