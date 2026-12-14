@@ -14473,7 +14473,7 @@ T('[owner 12-01 해외 리그 경기 단위] 개막 전 시작해 시즌 끝까�
 T('[owner 12-01 해외 대진표] 해외 포스트시즌은 시리즈마다 기록을 남기고(결승=우승), 기록 여부와 상관없이 난수 사용은 같다',()=>{ fresh(); if(!G.ovl)ovlInit(); for(const lg of ['MLB','NPB','AAA','LMB','CPBL']){ const L=G.ovl[lg], w=L.h[0].w.slice(), r0=__rngState();
   _ovlBrOn=true; let A; try{ A=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ _ovlBrOn=false; } const ra=__rngState(); __seed(r0); const wb=WORLD_BUILD; WORLD_BUILD=1; let B; try{ B=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ WORLD_BUILD=wb; } const rb=__rngState();
   ok(ra===rb&&A.ch===B.ch&&A.sr===B.sr,lg+' 기록이 난수나 결과를 바꿈'); ok(Array.isArray(A.br)&&A.br.length===OVL_BR_N[lg]&&!B.br,lg+' 시리즈 기록 수 '+(A.br&&A.br.length)); const f0=A.br[A.br.length-1]; ok((f0[2]?f0[1]:f0[0])===A.ch,lg+' 마지막 시리즈가 결승이 아님'); } });
-T('[카페 12-01 FA 계약 연장 하한] 연 40억 FA 계약 선수는 시장 가치가 떨어져도 지금 연봉의 55%(31세 이하) 아래로 연장하지 않는다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.prospect); p.faC=true; p.yrs=1; p.sal=4000; p.age=30;
+T('[카페 12-01 FA 계약 연장 하한] 연 40억 FA 계약 선수는 시장 가치가 떨어져도 지금 연봉의 55%(31세 이하) 아래로 연장하지 않는다',()=>{ fresh(); G.day=KD(5,10); /* old->new (cafe 12-15): this is the in-season renewal floor (deal starts next season); before opening the deal replaces this season's pay and the held-contract floor applies (연장삭감1215) */ const p=domestic(G.user).find(q=>!q.isP&&!q.prospect); p.faC=true; p.yrs=1; p.sal=4000; p.age=30;
   ok(extFloor(p,1)===round5(4000*.55),'하한 '+extFloor(p,1)); ok(extDemandAll(p,1,G.user)>=2200,'요구액이 하한보다 낮음 '+extDemandAll(p,1,G.user)); p.age=33; ok(extFloor(p,1)===round5(4000*.45),'32~33세 하한');
   /* old->new: 34+ expired-FA renewal pricing uses projected value without an old-contract anchor. */
   p.age=34; ok(extFloor(p,1)===0&&extDemandAll(p,1,G.user)<=vetValue(p,1),'34세 FA 연장에 옛 계약 하한이 남음');
@@ -29375,6 +29375,30 @@ T('[로스터 제작 12-14] 공동 제작 · 보내지 않은 스태프 보직�
   ok(!q.errors.length&&q.staff===1&&q.sheets.스태프.length===3&&q.sheets.스태프[1][0]==='예스카'&&q.sheets.스태프[1][1]==='스카우트.png'&&q.sheets.스태프[2][0]==='새감독','보낸 한 자리만 갱신');
   ok(before===__rngCalls(),'본 난수 보존');
 });
+T('[카페 12-15 연장 악용] 계약이 남은 선수는 비시즌 삭감 연장을 받지 않고, 같은 선수 연장은 한 해 한 번, 자진 삭감은 하락세 노장·2년 이상·최대 20% (사용자·AI 같은 판정) [연장삭감1215]',()=>{ fresh(); G.day=KD(11,6); G.rolled=G.year; const A=otherT(); let c0=__rngCalls();
+  ok(extNowWin(),'준비 실패: 비시즌 즉시 적용 구간이 아님');
+  for(const q of domestic(G.user)){ if(!q.foreign)q.sal=MIN_SAL; }
+  const prep=p=>{ p.age=36; p.faC=true; p.ext=true; p.yrs=1; p.cyrs=1; delete p.extNext; delete p.extY; delete p.extNg; delete p.extCounter; delete p.wantOut; delete p.ys; delete p.prospect; delete p.joinY; p.sal=5000; p.mor=70; return p; };
+  const U=domestic(G.user).filter(q=>!q.foreign&&!q.ys&&!q.prospect&&!milServing(q)).map(prep), AI=domestic(A).filter(q=>!q.foreign&&!q.ys).slice(0,12).map(prep);
+  const pv=U.find(q=>extVolOk(q)), pn=U.find(q=>!extVolOk(q)), av=AI.find(q=>extVolOk(q)), an=AI.find(q=>!extVolOk(q));
+  ok(pv&&pn&&av&&an,'준비 실패: 자진 삭감 후보·비후보 '+[!!pv,!!pn,!!av,!!an]);
+  for(const [p,tid] of [[pn,G.user],[pv,G.user],[an,A],[av,A]])extDemandAll(p,1,tid); c0=__rngCalls(); /* the first ask reads lazily-initialised state through the main stream (pre-existing, not these rules) */
+  const share=U.filter(q=>extVolOk(q)).length/U.length; ok(share<.6,'자진 삭감이 드물지 않음 '+share);
+  for(const [p,tid] of [[pn,G.user],[an,A]]){ ok(extHeld(p)&&extFloor(p,1)===p.sal&&extFloor(p,3)===p.sal,'계약이 남은 선수 하한이 지금 연봉이 아님 '+tid+' '+extFloor(p,1));
+    ok(extJudge(p,round5(p.sal*.8),1,tid,false).st==='cut'&&extJudge(p,round5(p.sal*.9),3,tid,false).st==='cut','삭감 연장을 받음 '+tid); }
+  for(const [p,tid] of [[pv,G.user],[av,A]]){ const f2=round5(p.sal*(1-EXT_VOL_CUT));
+    ok(extFloor(p,1)===p.sal,'자진 삭감 선수가 1년 삭감을 받음 '+tid); ok(extFloor(p,2)===f2,'자진 삭감 한도가 20%가 아님 '+tid+' '+extFloor(p,2));
+    ok(extJudge(p,round5(p.sal*.7),2,tid,false).st==='cut','20% 넘는 삭감을 받음 '+tid); ok(extJudge(p,round5(p.sal*.8),1,tid,false).st==='cut','1년 삭감을 받음 '+tid); }
+  const s0=pn.sal; let r=offerExtension0(pn.id,round5(s0*.8),1); ok(!r.ok&&pn.sal===s0&&/계약이 남아/.test(r.msg),'삭감 1년 연장이 적용됨 '+JSON.stringify(r).slice(0,120));
+  r=offerExtension0(pn.id,s0,1); if(r.st==='counter')r=offerExtension0(pn.id,pn.extCounter.annual,1,true); ok(r.ok&&pn.extY===extSeasonKey(),'지금 연봉 연장이 안 됨 '+JSON.stringify(r).slice(0,120));
+  ok(!canExtend(pn)&&/재연장/.test(extWhy(pn)),'같은 해 재연장이 열림 '+extWhy(pn)); r=offerExtension0(pn.id,s0,1); ok(!r.ok&&r.st==='na','같은 해 두 번째 연장 '+JSON.stringify(r).slice(0,80));
+  const m0=pv.mor; r=offerExtension0(pv.id,round5(pv.sal*.8),2); if(r.st==='counter')r=offerExtension0(pv.id,pv.extCounter.annual,2,true);
+  ok(r.ok&&pv.sal<5000&&pv.sal>=round5(5000*(1-EXT_VOL_CUT)),'자진 삭감 2년 연장이 안 됨 '+JSON.stringify(r).slice(0,120)+' '+pv.sal); ok(pv.mor<m0&&(pv.grv&&pv.grv.sal>0),'삭감을 받은 선수 사기·연봉 불만 변화 없음 '+m0+'>'+pv.mor);
+  const yr=pv.extY; G.year++; G.rolled=G.year-1; G.day=KD(5,10); ok(extSeasonKey()===yr&&!canExtend(pv),'연장한 시즌 중에 재연장 열림');
+  G.day=KD(11,6); G.rolled=G.year; ok(extSeasonKey()!==yr&&!extDoneNow(pv),'다음 해 비시즌에도 연장 잠김');
+  ok([aiExtensions,aiExtEarly,aiExtVet].every(f=>f.toString().includes('extMark(p)')),'AI 다년계약이 연장 기록을 안 남김');
+  ok(extMark.toString().includes('!WORLD_BUILD')&&extCutMood.toString().includes('WORLD_BUILD'),'세계 생성 중에도 연장 기록');
+  ok(__rngCalls()===c0,'연장 규칙이 본게임 난수를 씀 '+(__rngCalls()-c0)); });
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
