@@ -1,6 +1,7 @@
 
 /* Run on disposable offline leagues. Reuse the real season played in the
-   report test and exercise the actual controls, including touch. */
+   report test and exercise the actual controls, including touch.
+   For a split build use SITE=1 node tools/check-savant-staff-talk-1214.cjs site */
 const assert=require('node:assert/strict'),path=require('node:path');
 const {reviewBrowser}=require('./ui-review-1213.cjs');
 const {moreGames}=require('./check-savant-report-1214.cjs');
@@ -65,6 +66,7 @@ function boundaries(id){
     const empty={...x,m:Object.fromEntries(Object.entries(x.m).map(([k,m])=>[k,{...m,pc:null}])),pitch:null};
     expect(!savantStaff.views([empty]).length,'no ranks, no opinion');
     expect(!savantStaff.views([x,empty]).length,'no comparable pair');
+    expect(!savantStaff.panel([{...x,p:{...x.p,arch:true}}],'mgr').includes('data-a="svDiscuss"'),'inactive player link');
     expect(!savantReport.forReview(p,simY0()-1),'synthetic season');
     G.live={i:0,upto:0};
     expect(spoilG()&&!brief(),'live spoiler');
@@ -96,6 +98,16 @@ function refusal(){
   const pick=M=>managerRoom.act(M,'room:pick:'+p.id);
   const offer=M=>managerRoom.choices(M).some(row=>row[0]==='room:offer');
   const M=fresh();
+  const other=ps.find(q=>q!==p);
+  expect(other,'no second player');
+  const names=[p.name,other.name];
+  p.name=other.name='테스트동명이인';
+  managerRoom.mentioned(M,'scene',p.name+' 이야기를 하죠.');
+  expect(!M.roomNext,'ambiguous name in a daily scene');
+  other.name='구분한선수';
+  managerRoom.mentioned(M,'scene',p.name+' 이야기를 하죠.');
+  expect(M.roomNext===p.id,'lost a named follow-up after a daily scene');
+  [p.name,other.name]=names;
   pick(M);
   expect(offer(M),'no discussion before rejection');
   managerRoom.act(M,'room:offer');
@@ -220,11 +232,11 @@ async function check(app,width){
   assert.ok(await el('meetDo','room:choose').count());
   await p.evaluate(refusal);
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'roles + sample/visibility rules, comparisons, manager branches, no save/RNG mutation, real proposal, scene resumption, layout');
+  console.log('PASS',width,'roles + sample/visibility rules, comparisons, manager branches, no save/RNG mutation, acceptance and refusal, manager change, scene resumption, layout');
   await p.close();
 }
 (async()=>{
-  const app=await reviewBrowser(path.resolve(__dirname,'../index.html'));
+  const app=await reviewBrowser(process.argv[2]||path.resolve(__dirname,'../index.html'),{site:!!process.env.SITE});
   try{for(const width of (process.env.WIDTHS||'1366,390').split(',').map(Number))await check(app,width);}
   finally{await app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
