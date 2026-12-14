@@ -25994,11 +25994,11 @@ T('[에디터 안전 12-13] 경기 날 구단 전체 건강한 야수가 9명이
 T('[에디터 안전 12-13] 사용자 구단도 같은 규칙: 투수·야수가 모두 다쳐도 긴급 등록 후 경기를 치르고 메일로 알린다',()=>{ const {h,a,d}=es1213_setup(true); ok(h===G.user,'준비');
   const keep=playersOf(h).filter(q=>!q.isP).sort((x,y)=>x.id-y.id).slice(0,7); for(const p of playersOf(h))if(p.isP||!keep.includes(p))p.injOut=30;
   ok(emgPool().some(q=>q.isP),'준비: 무적 투수 없음'); const m0=G.mail.length, n0=(G.sea.tl&&G.sea.tl[h]||[]).length; playDay(d);
-  ok(es1213_played(h,n0),'사용자 구단 경기가 미뤄짐'); const E=playersOf(h).filter(q=>q.emg); ok(E.filter(q=>!q.isP).length===2&&E.filter(q=>q.isP).length===1,'최소 인원(야수 2·투수 1)이 아님 '+E.length);
+  ok(es1213_played(h,n0),'사용자 구단 경기가 미뤄짐'); const E=playersOf(h).filter(q=>q.emg); ok(E.filter(q=>!q.isP).length===2&&E.filter(q=>q.isP).length===EMG_P,'최소 인원(야수 2·투수 EMG_P)이 아님 '+E.length); /* 12-14: old 투수 1 -> new EMG_P(5) */
   ok(G.mail.length>m0&&G.mail.some(m=>/리그 긴급 등록/.test(m.subj||'')),'긴급 등록 메일 없음'); });
 T('[에디터 안전 12-13] 1군 등록이 모자라면 연속 경기 중(엔트리 잠금)에도 구단 선수를 긴급 콜업하고 주 난수를 쓰지 않는다',()=>{ const {h,a,d}=es1213_setup(false);
   for(const p of playersOf(a))if(p.e1&&!p.isP)p.e1=false; for(const p of playersOf(a))if(p.e1&&p.isP)p.e1=false; const lock=psEntryOpen; psEntryOpen=()=>false;
-  try{ const c0=__rngCalls(); const n=emgEntry(a); ok(__rngCalls()===c0,'주 난수'); const E=playersOf(a).filter(q=>q.e1&&healthy(q)); ok(n===10&&E.filter(q=>!q.isP).length===9&&E.filter(q=>q.isP).length===1,'긴급 콜업 인원 '+n);
+  try{ const c0=__rngCalls(); const n=emgEntry(a); ok(__rngCalls()===c0,'주 난수'); const E=playersOf(a).filter(q=>q.e1&&healthy(q)); ok(n===9+EMG_P&&E.filter(q=>!q.isP).length===9&&E.filter(q=>q.isP).length===EMG_P,'긴급 콜업 인원 '+n); /* 12-14: old 10 (투수 1) -> new 9+EMG_P */
     ok(emgEntry(a)===0,'다시 부르면 아무것도 안 해야 함'); for(const p of playersOf(a))p.e1=false; const n0=(G.sea.tl&&G.sea.tl[a]||[]).length; playDay(d); ok(es1213_played(a,n0),'엔트리 잠금 중 등록 부족으로 경기가 미뤄짐'); } finally{ psEntryOpen=lock; } });
 T('[에디터 안전 12-13] 끝내 경기 처리가 실패하면 원인(오류·위치·구단별 인원·이상한 선수 id와 상태)을 저장(G.simFail)과 console.error에 남긴다',()=>{ const {h,a,d}=es1213_setup(false);
   const bad=playersOf(h).find(q=>q.e1&&!q.isP); bad.r.con=NaN; const sg=simGame, ce=console.error, logs=[]; console.error=(...x)=>logs.push(x.join(' '));
@@ -26012,6 +26012,28 @@ T('[에디터 안전 12-13] 옛 저장 불러오기: 소속 없는 선수의 1�
   const snap=JSON.stringify(playersOf(a).map(q=>[q.id,!!q.e1])); migrateDraft(); ok(JSON.stringify(playersOf(a).map(q=>[q.id,!!q.e1]))===snap&&emgLoadFix()===0,'멱등이 아님'); ok(__rngCalls()===c0&&__rngState()===s0,'불러오기 정리가 주 난수를 씀');
   for(const p of playersOf(a))p.e1=false; globalThis._saveGStage=true; try{ emgLoadFix(); } finally{ delete globalThis._saveGStage; } ok(!playersOf(a).some(q=>q.e1),'저장할 때 1군을 바꿈'); });
 
+const sp1214_setup=()=>{ const {h,a}=es1213_setup(false); const d=KD(5,12); G.day=d; G.cal.sched={[d]:[[h,a]]}; G.makeup=[];
+  const P=playersOf(a).filter(q=>q.isP&&!q.ys).sort((x,y)=>x.id-y.id); for(const p of P.slice(1))p.injOut=90; for(const q of emgPool().filter(q=>q.isP))q.retAsk=true;
+  return {h,a,d}; };
+T('[순연·투수 12-14] 건강한 투수가 1명뿐인 AI 구단: 무적 투수가 없으면 육성선수 정식 등록, 그래도 모자라면 독립리그 임시 계약으로 투수 EMG_P명을 채우고 1군에 올린다. 주 난수를 쓰지 않는다',()=>{ const {h,a,d}=sp1214_setup();
+  ok(!emgPool().some(q=>q.isP)&&emgShort(a).p===EMG_P-1,'준비: 투수 1명 '+emgShort(a).p); const ysP=ysList(a).filter(q=>q.isP&&!q.foreign&&healthy(q)&&!(q.joinY>G.year)).length;
+  const c0=__rngCalls(), s0=__rngState(); emgRescue(h,a,d); ok(__rngCalls()===c0&&__rngState()===s0,'긴급 등록이 주 난수를 씀');
+  const E=playersOf(a).filter(q=>q.isP&&q.emg&&q.emg.d===d), Y=E.filter(q=>q.emg.ys), M=E.filter(q=>q.emg.gen);
+  ok(emgShort(a).p===0&&E.length===EMG_P-1,'투수 '+EMG_P+'명이 아님 '+E.length); ok(Y.length===Math.min(ysP,EMG_P-1)&&Y.every(q=>!q.ys),'육성선수를 먼저 쓰지 않음 '+Y.length+'/'+ysP);
+  ok(M.length===EMG_P-1-Y.length&&M.every(q=>q.team===a&&q.sal===MIN_SAL&&q.yrs===1&&ovr(q)>=30),'독립리그 임시 계약 '+M.length);
+  ok(actOf(a).filter(q=>q.isP&&healthy(q)).length>=EMG_P,'1군 투수 '+actOf(a).filter(q=>q.isP&&healthy(q)).length); ok(emgRescue(h,a,d)===0,'다시 불러도 그대로여야 함'); });
+T('[순연·투수 12-14] 정원 정리(주간·일간 trimRoster, 주간 방출)는 긴급 등록으로 채운 투수 하한 아래로 자르지 않는다',()=>{ const {h,a,d}=sp1214_setup(); emgRescue(h,a,d); ok(emgShort(a).p===0,'준비');
+  const P0=playersOf(a).filter(q=>q.isP&&emgCan(q)).length; trimRoster(a,rosterN(a)-25); ok(playersOf(a).filter(q=>q.isP&&emgCan(q)).length>=EMG_P,'정리 뒤 투수 '+playersOf(a).filter(q=>q.isP&&emgCan(q)).length+'/'+P0);
+  aiDeadwood(a); ok(emgShort(a).p===0&&emgShort(a).b===0,'주간 방출 뒤 하한 아래'); });
+T('[순연·투수 12-14] 투수가 모자란 구단의 경기는 경기 전에 채워 그날 치르고 다음 날로 미루지 않는다(선발 예고도 생긴다)',()=>{ const {h,a,d}=sp1214_setup();
+  const n0=(G.sea.tl&&G.sea.tl[a]||[]).length; playDay(d); ok(es1213_played(a,n0)&&!(G.makeup||[]).length,'투수 부족으로 미뤄짐'); ok(emgShort(a).p===0,'경기 뒤 투수 부족');
+  G.day=d+1; const sp=pickStarter(a,depth(a),d+1,false,{preview:true}); ok(sp&&sp.isP&&healthy(sp),'다음 경기 선발 미정'); });
+T('[순연·투수 12-14] 미뤄진 경기가 다른 날 비로 취소되면 순연 표시에 원래 경기 날짜를 함께 남긴다',()=>{ fresh(); const ai=G.teams.map(t=>t.id).filter(t=>t!==G.user), h=G.user, a=ai[0], b=ai[1], c=ai[2];
+  const d=KD(7,20); G.day=d; G.noRain=false; G.cal.sched[d]=[[b,c]]; delete G.cal.rChk; G.makeup=[{y:G.year,h,a,d:d-1,rid:901,sourceDay:d-2,sourceOrdinal:1,tries:2}];
+  const ro=rainOut; let rows=0; try{ rainOut=(x)=>x===h; rows=rainDay(d); } finally{ rainOut=ro; }
+  const r=((G.cal.rain||{})[d]||[]).find(x=>x.h===h&&x.a===a); ok(rows>=1&&r&&r.orig===d-2,'원래 날짜 '+JSON.stringify(r||null)); const m=((G.cal.mk||{})[r.to]||[]).find(x=>x.h===h&&x.a===a);
+  ok(m&&m.from===d&&m.orig===d-2,'순연 기록 '+JSON.stringify(m||null)); const t=rainCalEv(r.to).map(x=>x.t).join(' '); ok(t.includes(dmd(d-2)+' 경기')&&t.includes(dmd(d)+' 취소분'),'달력 표시: '+t);
+  ok(!((G.cal.rain||{})[d]||[]).some(x=>x.h===b&&x.orig!=null),'정규 경기에 원래 날짜가 붙음'); });
 T('[트레이드검수 trade-sanity-1213] 사용자·AI 재거래 제한과 옛 거래일은 시즌 경계에서 난수 없이 같게 판정한다',()=>{
   fresh();
   const tid=otherT(), own=domestic(G.user).find(p=>tradeEligible(p)), other=domestic(tid).find(p=>tradeEligible(p));
