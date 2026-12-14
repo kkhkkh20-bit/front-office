@@ -149,7 +149,7 @@ function injuryTabOld(p){ const S=injSummary(p), md=(()=>{ try{ return medReport
   return `<div class="inj-tab">${sum}${list}</div>`; }
 
 /* ---------- 경력·수상: 수상 연표·대기록·통산 이정표·소속 구단·드래프트를 한 화면에(이야기 탭 위쪽) ---------- */
-const AWC=[['mvp','MVP',l=>/(^|\s)MVP/.test(l)],['roy','신인왕',l=>l.includes('신인')],['gg','골든글러브',l=>l.includes('골든글러브')],['ring','우승 반지',l=>l.includes('우승 반지')],['title','개인 타이틀',l=>TITLES.some(t=>l===t[0])],['as','올스타',l=>l.includes('올스타')],['nt','국가대표',l=>/WBC|올림픽|아시안게임|프리미어12/.test(l)]];
+const AWC=[['ksmvp','한국시리즈 MVP',l=>/^(?:한국시리즈 최우수선수|한국시리즈 MVP)$/.test(l)],['mvp','MVP',l=>/(^|\s)MVP/.test(l)],['roy','신인왕',l=>l.includes('신인')],['gg','골든글러브',l=>l.includes('골든글러브')],['ring','우승 반지',l=>l.includes('우승 반지')],['title','개인 타이틀',l=>TITLES.some(t=>l===t[0])],['as','올스타',l=>l.includes('올스타')],['nt','국가대표',l=>/WBC|올림픽|아시안게임|프리미어12/.test(l)],['etc','기타 수상',()=>true]];
 const awCat=l=>(AWC.find(c=>c[2](l))||['etc'])[0];
 /* 우승 반지: 그해 한국시리즈 우승 구단에서 1군 기록이 있으면(저장 없이 계산) */
 function ringYears(p){ return (G.history||[]).filter(h=>h.champ!=null&&(p.hist||[]).some(r=>r.src!=='import'&&r.y===h.y&&r.lvl==='1군'&&r.t===h.champ)).map(h=>({y:h.y,t:h.champ})); }
@@ -169,7 +169,15 @@ function careerHub(p){
   const mile=K.map(k=>{ const got=MILE[k].filter(m=>val[k]>=m), nx=MILE[k].find(m=>val[k]<m); const when=m=>{ const f=mi.find(x=>x.txt===`통산 ${m}${MILEK[k]}`); return f?`${f.y} ${f.vs?esc(String(f.vs).split(' vs ')[0]):''}`:''; };
     return `<div class="ch-mi"><div class="ch-mi-h"><span>통산 ${MILEK[k]}</span><b class="num">${val[k]}</b></div><div class="ch-mi-b">${got.map(m=>`<span class="ch-mb on" title="${when(m)}">${m}${when(m)?`<i>${when(m)}</i>`:''}</span>`).join('')}${nx?`<span class="ch-mb nx"><u style="--w:${Math.round(val[k]/nx*100)}%"></u>${nx}<i>${nx-val[k]} 남음</i></span>`:''}</div></div>`; }).join('');
   /* 소속 구단: 시즌 기록의 구단을 이어 붙인 구간 + 이적 기록(G.moves) */
-  const seg=[]; for(const h of [...(p.hist||[])].sort((a,b)=>a.y-b.y)){ if((h.src==='import'&&h.y2)||h.t==null)continue; const L=seg[seg.length-1]; if(L&&L.t===h.t&&h.y<=L.y1+1){ L.y1=Math.max(L.y1,h.y); if(h.lvl==='1군')L.one=1; } else if(!L||L.t!==h.t||h.y>L.y1)seg.push({t:h.t,y0:h.y,y1:h.y,one:h.lvl==='1군'?1:0}); }
+  const seg=[];
+  // A player may debut in October. Use those club appearances for the timeline only.
+  const stops=[...(p.hist||[])];
+  for(const [year,line] of Object.entries(p.psY||{})){
+    const y=Number(year), t=line?.t;
+    if(!Number.isInteger(y)||y<=0||!Number.isInteger(t)||!G.teams[t]||!(line.g>0||line.tw?.g>0))continue;
+    if(!stops.some(h=>h.y===y&&h.t===t&&h.lvl==='1군'&&!(h.src==='import'&&h.y2)))stops.push({y,t,lvl:'1군'});
+  }
+  for(const h of stops.sort((a,b)=>a.y-b.y)){ if((h.src==='import'&&h.y2)||h.t==null)continue; const L=seg[seg.length-1]; if(L&&L.t===h.t&&h.y<=L.y1+1){ L.y1=Math.max(L.y1,h.y); if(h.lvl==='1군')L.one=1; } else if(!L||L.t!==h.t||h.y>L.y1)seg.push({t:h.t,y0:h.y,y1:h.y,one:h.lvl==='1군'?1:0}); }
   if(p.team!=null&&(!seg.length||seg[seg.length-1].t!==p.team))seg.push({t:p.team,y0:p.joinY||G.year,y1:p.joinY||G.year,cur:1});
   // A transfer can precede the first statistical line at the new club.
   if(p.team!=null&&p.e1&&seg.at(-1)?.t===p.team)seg.at(-1).one=1;
