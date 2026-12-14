@@ -7,7 +7,7 @@
    우리 구단 출신이 감독인 학교는 처음부터 친분이 높다 */
 const HS_STY=['엄격형','자율형','데이터형','육성형'];
 function schList(){ if(!G.schools)schInit(); return G.schools; }
-function schInit(){ const B=G.amHsLv||{}; G.schools={}; G.schOut=G.schOut||[]; for(const a of AREA)for(const n of a.hs){ const S={n,area:a.k,lv:B[n]?B[n].lv:Math.round(clamp(N(55,10),30,85)),coach:null,rel:{},gy:0}; if(B[n]&&B[n].lh&&B[n].lh.length)S.lh=B[n].lh; /* 아마 리그가 먼저 쓴 전력(13_amateur_league) */ G.schools[n]=S; if(amIsFill(n)){ S.fill=1; S.coach=withRng(rngHash('amFillCo',n),()=>schNewCoach(S,true)); } else S.coach=schNewCoach(S,true); } delete G.amHsLv; return G.schools; } /* fill programs (amFillOpen) on a side stream */
+function schInit(){ const B=G.amHsLv||{}; G.schools={}; G.schOut=G.schOut||[]; for(const a of AREA)for(const n of a.hs){ const S={n,area:a.k,lv:B[n]?B[n].lv:Math.round(clamp(N(55,10),30,85)),coach:null,rel:{},gy:0}; if(B[n]&&B[n].lh&&B[n].lh.length)S.lh=B[n].lh; if(Number.isFinite(B[n]?.acct))S.acct=B[n].acct; /* 아마 리그가 먼저 쓴 전력(13_amateur_league) */ G.schools[n]=S; if(amIsFill(n)){ S.fill=1; S.coach=withRng(rngHash('amFillCo',n),()=>schNewCoach(S,true)); } else S.coach=schNewCoach(S,true); } delete G.amHsLv; return G.schools; } /* fill programs (amFillOpen) on a side stream */
 const schOf=p=>p&&p.school?schList()[p.school]||null:null;
 function schRel0(S,tid){ return Math.round(clamp(20+(teamArea(tid)===S.area?15:0)+(S.coach&&S.coach.from===tid?20:0),0,100)); }
 function schRel(S,tid){ tid=tid??G.user; if(S.rel[tid]==null)S.rel[tid]=schRel0(S,tid); return S.rel[tid]; }
