@@ -171,7 +171,11 @@ for(const name of ['go','tab','itab','inbox','fmBack','fmFwd','adv']){
 }
 function scDraftBack(d){
   if(UI.cfm){A.cfmNo();return;}
-  scDraftAsk(d,()=>{if(!foAppBack())render();});
+  scDraftAsk(d,()=>{
+    if(foAppBack())return;
+    // The phone shell has no desktop tab history. Finish the move inside the game.
+    if(UI.tab==='home')render();else A.go('home');
+  });
 }
 window.addEventListener('keydown',e=>{
   if(!(e.key==='Escape'||e.altKey&&e.key==='ArrowLeft'))return;

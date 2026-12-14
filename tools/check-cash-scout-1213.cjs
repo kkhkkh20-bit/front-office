@@ -116,7 +116,14 @@ const out=process.env.CAPTURE_DIR||'/tmp/cash-flat/screenshots';
    await press(home);await press(apply);
    assert.equal(await dialog.count(),0);assert(await page.evaluate(()=>UI.tab==='home'&&!scDraftCurrent()),'did not resume home');
    const got=await page.evaluate(k=>Object.fromEntries(Object.keys(k).map(x=>[x,JSON.stringify(G[x])])),want);assert.deepEqual(got,want,'OK on leave must commit the pending changes');
+   if(width===390){
+    await page.evaluate(()=>{A.go('staff:scouts');scDraftStage('scgdSet',['pool','fa']);history.back();});
+    await dialog.waitFor({state:'visible',timeout:5000});
+    await press(apply);
+    assert(await page.evaluate(()=>UI.tab==='home'&&!scDraftCurrent()&&G.scgd?.pool==='fa'),'phone back did not finish the confirmed move');
+   }
    await page.evaluate(()=>{UI.tab='staff';UI.sub.staff='scouts';UI.it.scoutpg='team';render();scDraftStage('scgdSet',['pos','C']);});
+   assert(await page.evaluate(()=>!!scDraftCurrent()),'missing pending change before switching saves');
    const oldSlot=await page.evaluate(()=>{const old=G;G={...G};const active=!!scDraftCurrent();G=old;return active;});
    assert.equal(oldSlot,false,'pending edits leaked across saves');
    await page.evaluate(()=>{G.last={...(G.last||{}),y:G.year-1,fins:{[G.user]:{inc:[['입장 수입',1000],['모기업 지원',2000]],exp:[['선수 연봉',3000]],support:2000,cash0:-2535,cash:-2535}}};A.go('club:fin');UI.it.fin='out';render();});
