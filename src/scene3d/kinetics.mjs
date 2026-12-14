@@ -641,6 +641,45 @@ export function createKinetics({bone,modelPos,modelQ,rotModelQ,limbIK,headLook,t
    reach(a,side,v(.094*sign,.127,-.044),w,v(sign*.35,.87,-.19));
   }
  }
+ // The stretch and the upright reaction both start with level soles. A
+ // rotation crossfade between them lengthens the stride below the clay.
+ // Keep the back cleat on the bag as the lead leg steps back under the hips.
+ function receiveAtBag(a,t,controls){
+  const finish=a.motion==='fielder_double_play',turn=a.catchRecovery;
+  if(finish&&turn)a.root.rotation.y=turn.start+turn.turn*ease(t,.026,.39);
+  // At second base a throw can replace the upright reaction. Turn from the
+  // incoming throw and release the pivot before the scheduled arm release.
+  const relay=a.motion==='throw'&&a.pivotThrow;
+  const phase=relay?t/relay.release:0;
+  if(relay)a.root.rotation.y=relay.start+relay.turn*ease(phase,0,.76);
+  const p=a.root.position,scale=a.root.scale.x||1;
+  const weight=clamp(a.action.getEffectiveWeight(),0,1);
+  for(let i=1;i<=3;i++){
+   const [x,z]=controls[i][1],cx=x+(2-i)*.269408;
+   const dist=Math.hypot(cx-p.x,z-p.z);
+   if(dist>1.18)continue;
+   const center=toModel(a,v(cx,.102,z));
+   const hold=relay?1-ease(phase,.08,.92):finish?1:ease(t,.037,.268)*weight;
+   const plant=(1-ease(dist,.77,1.18))*hold;
+   // Move the pelvis with the pivot, so a short player need not stretch
+   // his leg past its full length when the throw arrives from an angle.
+   const ankle=pos(a,'RightFoot');
+   center.z-=.038;
+   bone(a,'Hips').position.addScaledVector(center.clone().sub(ankle).setY(0),plant);
+   for(const side of ['Right','Left']){
+    const end=side+'Foot',foot=pos(a,end),q=orientation(a,end);
+    if(side==='Right')foot.y+=(center.y+.089-foot.y)*plant;
+    else if(finish){
+     if(turn)foot.y+=.21*Math.sin(Math.PI*weight);
+     foot.x+=.112*weight;foot.z+=.103*weight;
+    }else if(relay)foot.y+=.155*Math.sin(Math.PI*weight);
+    foot.y=Math.max(foot.y,.089+(.044-p.y)/scale);
+    limbIK(a,[side+'UpLeg',side+'Leg',end],foot);
+    setOrientation(a,end,q);
+   }
+   break;
+  }
+ }
  function showCatch(a,t){
   // Let the legs fold under the fielder before rising. The hips and the
   // shoulder on the ground take the first part of the turn towards home.
@@ -665,7 +704,7 @@ export function createKinetics({bone,modelPos,modelQ,rotModelQ,limbIK,headLook,t
   const down=(1-stand)*ease(t,.023,.168);
   if(down)reach(a,'Right',v(-.373,.107,.032),down,v(-.82,.1,-.42));
  }
- return {onRubber,delivery,recovery,calibrate,batter,bunt,receive,fieldReady,onBase,official,dive,toss,tagRunner,showCatch,levelGaze};
+ return {onRubber,delivery,recovery,calibrate,batter,bunt,receive,fieldReady,onBase,official,dive,toss,tagRunner,showCatch,receiveAtBag,levelGaze};
 }
 
 // Some imported takes face the backstop. Reuse the correctly aligned

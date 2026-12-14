@@ -72,6 +72,7 @@ function sky(day){const c=document.createElement('canvas');c.width=512;c.height=
 function idle(a){return idleClip(a);}
 function pose(a,name,freeze=false,options={}){
  if(name!=='tag_glove')a.tagTarget=null;
+ if(name!=='throw')a.pivotThrow=null;
  if(a.gloves)for(const [fist,open] of a.gloves)if(fist&&open){
   open.visible=a.role==='runner'||!!a.atBag||a.bat?.visible===false;
   fist.visible=!open.visible;
@@ -305,6 +306,7 @@ function runnerMechanics(a){if(baseStance(a)||runLean(a)||globalThis.FO3D_RAW_CL
  const hd=boneByName(a,'Head');if(hd)headLook(a,modelPos(a,hd,new T.Vector3()).add(new T.Vector3(0,-.5,10)),1);}
 function fieldMechanics(a){if(runLean(a))return;if(globalThis.FO3D_RAW_CLIPS||!a.action)return;const m=a.motion||'',t=a.action.time,P=FIELD_MECH,gh=boneByName(a,'LeftHand'),bh=boneByName(a,'RightHand'),hips=boneByName(a,'Hips'),lf=boneByName(a,'LeftFoot'),rf=boneByName(a,'RightFoot');if(!gh||!bh||!hips||!lf||!rf)return;
  if(m==='throw'&&a.underhand){kinetics.toss(a,t,clipEvents.throw?.release||THROW_RELEASE);return;}
+ if(m==='catch_stretch'||m==='fielder_double_play'||(m==='throw'&&a.pivotThrow))kinetics.receiveAtBag(a,t,controls);
  if(m==='fielder_show_glove'&&a.catchRecovery){kinetics.showCatch(a,t);return;}
  const homeM=()=>toModel(a,new T.Vector3(0,1.1,0)),glove=()=>modelPos(a,gh,new T.Vector3());
  if(m==='field_slide_ground'||m==='field_slide_catch'||m==='field_dive_ground'){
@@ -876,12 +878,16 @@ function throwing(key,to,ms,runFrom=null,underhand=false){
  fieldRead(s,pt,Math.max(50,ms*.72),key);
  a.underhand=!!underhand;a.faceYaw=null;
  const catcher=a.role==='catcher',reverse=!underhand&&!!runFrom&&!catcher&&a.clips.some(c=>c.name==='throw_backhand_run');
- if(reverse){
+ const release=(pack.events.throw?.release||THROW_RELEASE)+(catcher?CATCHER_PREP:0);
+ a.pivotThrow=null;
+ if(!reverse&&!underhand&&!catcher&&a.motion==='catch_stretch'&&!globalThis.FO3D_RAW_CLIPS){
+  const start=a.root.rotation.y,d=yaw-start;
+  a.pivotThrow={start,turn:Math.atan2(Math.sin(d),Math.cos(d)),release};
+ }else if(reverse){
   const momentum=from.clone().sub(point(runFrom)).setY(0).normalize();
   a.root.rotation.y=Math.atan2(momentum.x,momentum.z);
   a.move={from,to:from.clone().addScaledVector(momentum,1.15),start:now,duration:ms,yaw,keepPose:true,snapYaw:true};
  }else a.root.rotation.y=yaw;
- const release=(pack.events.throw?.release||THROW_RELEASE)+(catcher?CATCHER_PREP:0);
  pose(a,catcher?'catcher_throw':reverse?'throw_backhand_run':'throw',false,{rate:release/(ms/1000),fade:.12,returnIdle:catcher});
  s.thrower=key;s.receiver=null;focus(key,underhand?'언더핸드 토스':reverse?'역방향 송구':'송구');
 }
@@ -1083,17 +1089,18 @@ function reactToPlay(key,clip,lookAt){
   a.root.position.copy(a.move.to);a.move=null;
  }
  const down=clip==='fielder_show_glove'&&a.motion==='field_slide_catch';
+ const stretch=clip==='fielder_double_play'&&a.motion==='catch_stretch';
  a.catchRecovery=null;
  const greet=clip==='runner_dugout_salute'&&lookAt
    &&(a.atBag||atBase(a,controls,null,performance.now(),true))&&greetBench(a,v(lookAt[0]>50?-23.74:23.74,1.3,6.45),performance.now());
  if(lookAt&&!greet){
   const p=point(lookAt),yaw=Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z);
-  if(down){
+  if(down||stretch){
    const start=a.root.rotation.y,d=yaw-start;
    a.catchRecovery={start,turn:Math.atan2(Math.sin(d),Math.cos(d))};
   }else a.root.rotation.y=yaw;
  }
- pose(a,clip,false,{fade:down?.385:.14,returnIdle:!!greet});
+ pose(a,clip,false,{fade:down?.385:stretch?.334:.14,returnIdle:!!greet});
  hero(key,1000);
  s.dirty=true;
  return true;

@@ -248,6 +248,37 @@ async function checkFieldingMotions(page){
       const turn=await replay(doublePlay.g);
       result.slidingDoublePlay=turn.did('d'+doublePlay.def.id,'field_slide_ground')
         &&turn.events.some(e=>e.phase.includes('병살')&&e.key==='d'+c3DFielder(doublePlay.g,1,'1B').id);
+      // Sample the actual stretch-to-reaction blend, including the previously
+      // buried midpoint. Use a fresh skeleton per sample, independent of frame rate.
+      const receiverRig=globalThis.__s.actors.get('d'+c3DFielder(doublePlay.g,1,'1B').id);
+      const planted=(mirror,w,relay=false)=>{
+        const root=receiverRig.root.clone(false),model=receiverRig.model.clone(true);
+        root.add(model);model.scale.x=mirror;
+        root.position.set(-18.912,0,19.31);root.rotation.y=.77;
+        const mixer=new receiverRig.mixer.constructor(model);
+        const play=(name,t,weight)=>{
+          const a=mixer.clipAction(receiverRig.clips.find(c=>c.name===name));
+          a.play().setEffectiveWeight(weight);a.time=t;
+          return a;
+        };
+        const stretch=play('catch_stretch',.3333+.18*w,1-w);
+        const motion=!w?'catch_stretch':relay?'throw':'fielder_double_play';
+        const action=w?play(motion,(relay?.5417:.334)*w,w):stretch;
+        mixer.update(0);
+        const pivotThrow=relay?{start:.77,turn:.85,release:.5417}:null;
+        receiverRig.post({root,model,motion,action,catchRecovery:{start:.77,turn:.85},pivotThrow});
+        const ankle=side=>model.getObjectByName('mixamorig'+side+'Foot').getWorldPosition(root.position.clone());
+        const pivot=ankle('Right'),lead=ankle('Left');
+        if(relay){
+          const moved=(root.rotation.y-.77)/.85;
+          return (w===1?Math.abs(moved-1)<.001:moved>0&&moved<1)
+            &&Math.min(pivot.y,lead.y)>.089*root.scale.x+.025;
+        }
+        return Math.hypot(pivot.x+19.1281,pivot.z-19.3975)<.1
+          &&Math.abs(pivot.y-.089*root.scale.x-.102)<.01&&lead.y>.089*root.scale.x+.03;
+      };
+      result.plantedRelay=[1,-1].every(sign=>[0,.25,.5,.75,1].every(w=>planted(sign,w)));
+      result.relayTurn=[1,-1].every(sign=>[.25,.5,1].every(w=>planted(sign,w,true)));
       for(const pos of ['SS','1B']){
         const single=row(batter,'1B',1,[batter,0,0]);single[17]='GB:'+pos;
         single[20]=[67,-12,0,0,2,18,0,0,0,0,0,0,1];
