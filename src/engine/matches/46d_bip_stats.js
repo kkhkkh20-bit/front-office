@@ -51,15 +51,18 @@ const bxTrim=A=>{ let n=A.length; while(n&&!A[n-1])n--; A.length=n; return A; };
 function bxLine(h,o){ if(o.dz){ const D=h.dz||(h.dz={}); for(const pos in o.dz)D[pos]=bxAdd(D[pos]||[],o.dz[pos]); }
   for(const k of ['qb','qp'])if(o[k])h[k]=bxAddQ(h[k]||[],o[k]); for(const k of ['qg','qh'])if(o[k])h[k]=bxTrim(bxAdd(h[k]||[],o[k])); }
 function bxLgOf(y,lvl){ const Y=(G.bxLg=G.bxLg||{})[y]||(G.bxLg[y]={}); return Y[lvl]||(Y[lvl]={d:{},g:[],a:new Array(9).fill(0),c:[0,0]}); }
+/* Both a normal commit and a departing pitcher in a suspended game use the
+   official scoring decision. A failed bunt still counts as an at-bat. */
+function bxSacKey(r){ return typeof r?.[1]!=='number'?null:r[3]==='SAC'?'sha':r[13]?'sfa':null; }
 /* end of a game: lineOf(p) gives the season line, or null to skip (temporary farm players) */
 function bxFlush(g,y,lvl,lineOf){ if(WORLD_BUILD>0)return; const T=bxLgOf(y,lvl);
   /* Only the settled scorebook distinguishes a sacrifice from a failed bunt
      or a runner thrown out at home. Charge it to the pitcher of that PA,
      including the first part of a resumed game, once at commit. */
   for(const r of g.pbp||[]){
-    if(typeof r[1]!=='number'||!(r[3]==='SAC'||r[13]))continue;
+    const k=bxSacKey(r); if(!k)continue;
     const p=G.players[r[2]], h=p&&lineOf(p,g.S[r[0]%2?'a':'h']);
-    if(h){ const k=r[3]==='SAC'?'sha':'sfa'; h[k]=(h[k]||0)+1; }
+    if(h)h[k]=(h[k]||0)+1;
   }
   for(const k of ['h','a']){ const s=g.S[k]; if(s.bx)for(const [id,o] of s.bx){ const p=G.players[id]; const h=p&&lineOf(p,s); if(h)bxLine(h,o); }
     const L=s.bxL; if(L){ for(const pos in L.d)T.d[pos]=bxAdd(T.d[pos]||[],L.d[pos]); T.g=bxAdd(T.g||[],L.g); bxAdd(T.a,L.a); }
@@ -72,7 +75,19 @@ function bxXs(grid,y,lvl){ const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y][lvl||'1군'], g=
 function bxXOf(h,isP){ const fin=h[isP?'qy':'qx']; if(fin&&!h[isP?'qh':'qg'])return fin.map(v=>v/1000); return bxXs(h[isP?'qh':'qg'],h.y,h.lvl); }
 function bxFin(h){ for(const [gk,xk] of [['qg','qx'],['qh','qy']]){ if(!h[gk])continue; const x=bxXs(h[gk],h.y,h.lvl); if(x)h[xk]=x.map(v=>Math.round(v*1000)); delete h[gk]; } }
 /* season end: grids older than the season just played become expected sums; league grids of finalized seasons are dropped (save size) */
-function bxSeasonEnd(){ const y=G.year; for(const p of Object.values(G.players||{}))for(const h of p.hist||[])if(h.y<y&&(h.qg||h.qh))bxFin(h); for(const k in G.bxLg||{})if(+k<y)for(const l in G.bxLg[k])delete G.bxLg[k][l].g; }
+function bxSeasonEnd(){
+  const y=G.year;
+  const finish=rows=>{ for(const h of rows||[])if(h.y<y&&(h.qg||h.qh))bxFin(h); };
+  for(const p of Object.values(G.players||{})){ finish(p.hist); finish(p.tw?.hist); }
+  /* Players archived mid-season must use the final league table as well.
+     Archive rows before the season of departure are already compacted. */
+  for(const a of Object.values(G.arch||{})){
+    if(!a||a.y<y-1)continue;
+    finish(a.rows);finish(a.tw?.rows);
+    if(a.playStyleStats?.y<y)delete a.playStyleStats;
+  }
+  for(const k in G.bxLg||{})if(+k<y)for(const l in G.bxLg[k])delete G.bxLg[k][l].g;
+}
 /* ---------- derived (display only) ---------- */
 const BX_RPO=.8, BX_KR=.8, BX_HR=.2, BX_CSR=.65; /* runs: out instead of a hit, runner thrown out, extra base held, caught stealing vs steal */
 /* Outs above average in display units, per position (12-12). The expected outs are unbiased: across 3 seeds x 2 seasons the

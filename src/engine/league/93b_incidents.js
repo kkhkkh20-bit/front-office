@@ -149,13 +149,30 @@ function suspThaw(snap){ const R0=new Map(), F=suspFns(), GH=new Map();
 const SUSP_GHOST_SKIP=new Set(['hist','story','tLog','feats','aw','psY','amY','tw','use','l10','gl','chem','obsBy','obsView','amObs','svc','opt']);
 function suspGhostOf(p){ const o={}; for(const k of Object.keys(p)){ const v=p[k]; if(SUSP_GHOST_SKIP.has(k)||typeof v==='function'||Array.isArray(v)&&v.length>12)continue; o[k]=v; }
   const g=JSON.parse(JSON.stringify(o)); g.team=null; g.gone=1; return g; }
-function suspCredit(p,s,x,y){ const isP=!!p.isP&&s.pitchers.includes(p.id);
-  if(isP){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0}); return; }
-  if(!((x.pa||0)>0||(x.r||0)>0))return; const h=lineFor(twAs(s,p),y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); const ps0=s.posOf[p.id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; }
+function suspCredit(p,s,x,y,T){
+  const isP=!!p.isP&&s.pitchers.includes(p.id);
+  if(!isP&&!((x.pa||0)>0||(x.r||0)>0))return;
+  const h=lineFor(isP?p:twAs(s,p),y,s.tid,'1군');
+  if(isP){
+    addTo(h,{g:1,gs:p.id===s.sp?.id?1:0,outs:x.outs||0,h:x.h||0,hr:x.hr||0,bb:x.bb||0,hbp:x.hbp||0,so:x.so||0,er:x.er||0,w:0,l:0,sv:0,hld:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0});
+    for(const row of T.pbp||[])if(row[2]===p.id){
+      const k=bxSacKey(row); if(k)h[k]=(h[k]||0)+1;
+    }
+  }else{
+    addTo(h,Object.assign({g:1},x));
+    const ps0=s.posOf[p.id]||p.pos;
+    h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0;
+    playStyleGameStats(T.S,T.pbp||[],p.id);
+  }
+  /* The player will no longer exist when bxFlush runs. Keep his contact
+     data now, but leave the league grid and both pitch ledgers for resume. */
+  const contact=s.bx?.get(p.id);
+  if(contact)bxLine(h,contact);
+}
 function suspGone(p){ if(!p||!(G.suspG||[]).length)return 0; let n=0;
   for(const e of G.suspG){ if(e.y!==G.year||!e.snap||(e.snap.gone&&e.snap.gone[p.id]))continue; let T; try{ T=suspThaw(e.snap); }catch(x){ continue; } let hit=false;
     for(const k of ['h','a']){ const s=T.S&&T.S[k]; if(!s)continue; const inSide=(s.order||[]).includes(p)||(s.out||[]).includes(p)||(s.pitchers||[]).includes(p.id)||(s.box&&s.box.has(p.id)); if(!inSide)continue; hit=true;
-      const x=s.box&&s.box.get(p.id); if(x&&!x.cred){ try{ suspCredit(p,s,x,e.y); }catch(err){ console.error(err); } x.cred=1; } }
+      const x=s.box&&s.box.get(p.id); if(x&&!x.cred){ try{ suspCredit(p,s,x,e.y,T); }catch(err){ console.error(err); } x.cred=1; } }
     if(!hit)continue; const gone={...(e.snap.gone||{}),[p.id]:suspGhostOf(p)}; e.snap=suspFreeze(T); e.snap.gone=gone; n++; }
   return n; }
 /* ---------- doping tests (rare, personality-driven, same rule for every club) ---------- */

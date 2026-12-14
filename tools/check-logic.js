@@ -28337,6 +28337,60 @@ T('[공별 검증 12-14] 서로 다른 경기 세계에서 같은 번호의 선�
     ok(calls===__rngCalls()&&rng===__rngState(),'세계별 특성 조회 중 주 난수 변경');
   }finally{G=save;}
 });
+T('[공별 검증 12-14] 보관된 이적 투수와 이도류의 희생타·타구·기대 성적이 현역 합계와 같다',()=>{
+  fresh(); const y=G.year, t=G.user, t2=otherT();
+  const q=[3,420,164,52,1,1,2,1,1,1,0,1,1,1], x=[1300,2000,1470];
+  const sample={y,lvl:'1군',g:1,bb:1,hbp:1,h:1,so:1};
+  const b={...sample,pa:7,ab:3,sf:1,sh:1,qb:q,qx:x};
+  const a={...sample,bf:7,outs:4,er:0,sha:1,sfa:1,qp:q,qy:x};
+  const rows=r=>[{...r,t},{...r,t:t2}];
+  const p={...playersOf(t).find(v=>v.isP),id:-121407,role:'SP',hist:rows(a),
+    tw:{m:'two',pot:60,pos:'DH',r:{...playersOf(t).find(v=>!v.isP).r},hist:rows(b)}};
+  const snapshot=JSON.stringify([p.hist,p.tw.hist]),calls=__rngCalls(),state=__rngState();
+  archPlayer(p);const arc=G.arch[p.id],saved=JSON.stringify(arc),view=archP(arc);
+  const A=seasonTotal(p,y,'1군'),B=seasonTotal(twFlat(p),y,'1군');
+  for(const [isP,h,live] of [[true,archSeason(arc,y),A],[true,seasonTotal(view,y,'1군'),A],[false,seasonTotal(twOther(view),y,'1군'),B]]){
+    if(isP)ok(h.bf===14&&h.sha===2&&h.sfa===2,'보관 뒤 피희생타 분모가 바뀜');
+    const v=bxStats(h,isP),w=bxStats(live,isP);
+    ok(v&&v.n===6&&v.evM===164&&v.xba===1.3/3,'보관 타구 표본·최대치·기대 타율 오류');
+    for(const k of ['ev','hh','brl','brlPA','xba','xslg','xwoba'])ok(v[k]===w[k],'보관 전후 불일치 '+k);
+  }
+  archPlayer(p);
+  ok(saved===JSON.stringify(G.arch[p.id])&&snapshot===JSON.stringify([p.hist,p.tw.hist]),'재보관 중복 또는 원본 변경');
+  ok(calls===__rngCalls()&&state===__rngState(),'보관 중 주 난수 변경');
+});
+T('[공별 검증 12-14] 서스펜디드 재개 전 떠난 선수의 타구와 초구 기록, 투수 희생타를 한 번만 보관한다',()=>{
+  fresh();const y=G.year,h=G.user,a=otherT(),p=playersOf(h).find(q=>q.isP),b=playersOf(a).find(q=>!q.isP);
+  const t=playersOf(a).find(q=>q.isP);
+  const q=[2,305,160,40,1,1,1,0,1,1,0,1,1,0],grid=[2];
+  const side=(tid,id,box,bx)=>({tid,pitchers:[],order:[],out:[],posOf:{},box:new Map([[id,box]]),bx:new Map([[id,bx]])});
+  const S={h:side(h,p.id,{outs:3,bf:4,h:1,so:1,pc:9},{qp:q,qh:grid}),a:side(a,b.id,{ab:2,pa:4,h:1,sf:1,sh:1,so:1},{qb:q,qg:grid})};
+  S.h.pitchers=[p.id];S.h.sp=p;S.a.order=[b];
+  const pbp=['1B','OUT','SAC','K'].map((o,i)=>{const r=[0,b.id,p.id,o];r[22]={n:[1,3,1,4][i]};return r;});
+  pbp[0][22].first=1;pbp[1][13]=1;pbp[2][18]={bunt:'sac'};
+  const snap=suspFreeze({S,pbp}),e={id:1,y,snap}; G.suspG=[e];
+  const prev={y,pa:3,pitches:15,firstAB:1,firstH:1};b.playStyleStats={...prev};
+  const lg=bxLgOf(y,'1군');lg.g=[2,0,0,0];
+  const calls=__rngCalls(),state=__rngState();
+  ok(suspGone(p)===1&&JSON.stringify(b.playStyleStats)===JSON.stringify(prev),'다른 선수의 기록을 미리 누적');
+  ok(suspGone(b)===1&&!suspGone(p)&&!suspGone(b),'중단 전 기록 중복');
+  archPlayer(p);archPlayer(b);
+  const V=G.arch[b.id],A=G.arch[p.id],stat=archP(V).playStyleStats;
+  ok(stat.pa===7&&stat.pitches===24&&stat.firstAB===2&&stat.firstH===2&&stat.buntOK===1,'타석·초구·번트 보관 오류');
+  const ht=archSeason(A,y),bt=archSeason(V,y);
+  ok(ht.sha===1&&ht.sfa===1&&ht.qp[0]===2&&bt.qb[0]===2&&bt.qg[0]===2&&ht.qh[0]===2,'타구 또는 희생타 유실');
+  ok(lg.g[0]===2&&!G.batPY?.[y]&&!G.pitchY?.[y],'중단 중 리그와 투구 집계 반영');
+  lg.g=[4,1,2,1270];
+  t.tw={r:{...b.r},hist:[{y,t:a,lvl:'1군',qb:q,qg:[2],ab:2}]};
+  const X=z=>bxStats(archSeason(z,y),z.isP);
+  ok(X(A).xba===.25&&X(V).xba===.25&&X(V).xslg===.5,'재개 전의 리그 표본으로 기대 성적 고정');
+  G.year=y+1;try{
+    bxSeasonEnd();bxSeasonEnd();
+    ok(!V.playStyleStats&&!lg.g&&!archSeason(V,y).qg&&!archSeason(A,y).qh,'시즌 정리 뒤 임시 자료 잔류');
+    ok(X(A).xba===.25&&X(V).xslg===.5&&t.tw.hist[0].qx[0]===500&&!t.tw.hist[0].qg,'보관 선수·이도류의 기대 성적 압축 오류');
+  }finally{G.year=y;}
+  ok(calls===__rngCalls()&&state===__rngState(),'서스펜디드 보관 중 주 난수 변경');
+});
 
 `;
 async function main(){

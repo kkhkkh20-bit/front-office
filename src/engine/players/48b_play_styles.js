@@ -163,10 +163,12 @@ function playStyleDPRoll(u,chance,r,bs){
 /* review 12-12: diving outs only (46d bxPA dive); dz[14] also holds STOP plays */
 function playStyleDiveOuts(s,p){ return s?.bx?.get(p.id)?.dive||0; }
 function playStyleFatigue(s,p){ return (playStyleHas(p,'dive')?Math.min(1.5,playStyleDiveOuts(s,p)*.18):0)-(playStyleHas(p,'iron')?1.2:0); }
-function playStyleGameStats(S,pbp){
+function playStyleGameStats(S,pbp,onlyId=null){
   if(!playStylesOn())return;
-  playStyleEjectMood(S);
-  const M=new Map(), add=(id,k,n)=>{ if(!n)return; let o=M.get(id); if(!o)M.set(id,o={});o[k]=(o[k]||0)+n; };
+  /* A departure during a rain suspension credits just that player. Mood
+     and all remaining players still wait for the completed game. */
+  if(onlyId==null)playStyleEjectMood(S);
+  const M=new Map(), add=(id,k,n)=>{ if(!n||onlyId!=null&&id!==onlyId)return; let o=M.get(id); if(!o)M.set(id,o={});o[k]=(o[k]||0)+n; };
   for(const s of [S.h,S.a]){
     for(const [id,x] of s.playStyleEvents||[])for(const k in x)add(id,k,x[k]);
     for(const [id,x] of s.bx||[]){ const p=G.players[id]; if(!p||p.isP)continue; add(id,'diveOut',playStyleDiveOuts(s,p)); }
