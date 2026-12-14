@@ -105,11 +105,13 @@ function buildCalendar(y){
   const cnt={}; const sched={}; let l1=-1,l2=-1; const oddR=RL.map(L=>L.some(len=>L.filter(x=>x===len).length%2));
   /* In 7+7 the first seven rounds have 17 meetings per opponent. Rotate the 9:8 edge yearly.
      Interleague pairs and non-division 9+9 / 10+10 split exactly with the usual 2/3-series flips.
-     The 10+10 divisions revisit pairs in separate rounds, so keep their cumulative home counts. */
+     The 10+10 divisions revisit pairs in separate rounds. Balance those series together. */
   let HF=null; const hu={};
   if(L2){
-    if(NT===14)HF=calOddFlags(rounds.slice(0,7),RL,6,y%2===1);
-    else if(NT===16||lg2DivOn(y))HF=calHomeFlags(rounds,RL);
+    const m=lg2Fmt(y).m;
+    if(m===7)HF=calOddFlags(rounds.slice(0,m),RL,m-1,y%2===1);
+    else if(m===8)HF=calHomeFlags(rounds,RL);
+    else if(lg2DivOn(y))HF=lg2DivFlags(rounds,RL,y);
   }else if(NT>16)HF=calHomeFlags(rounds,RL);
   else if(NT===12||NT===14)HF=calOddFlags(rounds,RL);
   for(const sl of slots){ const P=pool[sl.len]; let i=P.findIndex(r=>r!==l1&&r!==l2); if(i<0)i=P.findIndex(r=>r!==l1); if(i<0)i=0; const r=P.splice(i,1)[0]; const ck=r+':'+sl.len; const flip=oddR[r]?RL[r].filter(x=>x===sl.len).length%2===1:(cnt[ck]=(cnt[ck]||0)+1)%2===0; /* 라운드마다 같은 길이 시리즈가 홀수 개면(12구단 2연전 3개) 번갈아 두면 한쪽이 홈을 더 갖는다: 3연전 둘은 한 구단, 2연전 셋은 다른 구단이 모두 홈(6경기씩) */

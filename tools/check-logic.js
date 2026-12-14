@@ -27376,6 +27376,31 @@ T('[QC 12-14 양대 일정] 지구 없는 14·16·18·20구단은 72홈·72원�
   LG2PAIR(); check(G.year); LG2PAIR(); delete G.lg2.D; check(G.year);
 });
 
+T('[QC 12-14 양대 일정] 20구단 지구제는 같은 상대를 전부 홈이나 원정에서 만나지 않고, 지구별·리그별 대진과 72홈을 지킨다',()=>{
+  __seed(1211); fresh(); LG2ADD(16); LG2ON(); LG2PAIR(); LG2PAIR();
+  ok(lg2DivOn(),'지구제 준비');
+  const check=y=>{
+    const c=buildCalendar(y), m=G.teams.map(()=>G.teams.map(()=>0)), parks=calStadGroups();
+    for(const games of Object.values(c.sched)){
+      const home=new Set();
+      for(const [h,a] of games){ m[h][a]++; home.add(h); }
+      ok(parks.every(ids=>ids.filter(i=>home.has(i)).length<=1),'구장 중복');
+    }
+    for(let a=0;a<20;a++){
+      ok(sum(m[a])===72&&sum(m.map(r=>r[a]))===72,'팀별 홈·원정 불균형 '+a);
+      for(let b=0;b<a;b++){
+        const h=m[a][b], v=m[b][a], same=lg2Of(a)===lg2Of(b);
+        if(!same)ok(h===v&&(h===0||h===2),'인터리그 홈·원정 '+[a,b,h,v]);
+        else if(lg2Div(a)!==lg2Div(b))ok(h===6&&v===6,'다른 지구 홈·원정 '+[a,b,h,v]);
+        else ok(h+v===13&&Math.abs(h-v)<=3,'같은 지구 홈·원정 '+[a,b,h,v]);
+      }
+    }
+    return m;
+  };
+  const a=check(G.year), b=check(G.year+1);
+  ok(a.every((row,i)=>row.every((n,j)=>lg2Of(i)!==lg2Of(j)||n===b[j][i])),'지구제 홈·원정 순환');
+});
+
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
