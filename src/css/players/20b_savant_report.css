@@ -13,7 +13,23 @@
 #sheet .sv-picks{gap:var(--space-1);flex-wrap:wrap}
 #sheet .sv-picks select{min-width:0;max-width:20em;text-overflow:ellipsis}
 #sheet .sv-picks .sv-base{max-width:12em}
-#sheet .sv-picks .sv-club{max-width:10em}
+#sheet .sv-picker{margin:0 0 var(--space-2);padding:var(--space-3);scroll-margin-top:calc(var(--h-toolbar) + var(--space-4))}
+#sheet .sv-find{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2)}
+#sheet .sv-find b{font-size:var(--fs-title);margin-right:auto;overflow-wrap:anywhere}
+#sheet .sv-find .ui-ctl{min-width:0;width:12em}
+#sheet .sv-results{margin-top:var(--space-2);color:var(--muted)}
+#sheet .sv-results>.row{min-height:var(--h-ctl);flex-wrap:wrap}
+#sheet .sv-candidates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin-top:var(--space-2)}
+#sheet .sv-candidates .sv-candidate{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);
+  min-width:0;min-height:var(--h-touch);height:auto;white-space:normal;text-align:left;
+  padding:var(--space-2);font-size:var(--fs-ctl);line-height:1.45;font-weight:400;color:var(--muted)
+}
+#sheet .sv-candidate span{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+#sheet .sv-candidate b,#sheet .sv-candidate strong{color:var(--ink);font-size:var(--fs-body)}
+#sheet .sv-candidate b{display:block}
+#sheet .sv-candidate strong{white-space:nowrap}
+#sheet .sv-candidate[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
 #sheet .sv-message{margin:0 0 var(--space-2);padding:var(--space-3);color:var(--muted);background:var(--panel2);border-radius:var(--r)}
 #sheet .sv-card.card{padding:0;margin:0;min-width:0;overflow:clip}
 #sheet .sv-identity{justify-content:space-between;padding:var(--space-2) var(--space-4);background:var(--panel2)}
@@ -87,6 +103,7 @@
 #sheet .sv-pitches thead th{font-size:var(--fs-ctl);font-weight:500;color:var(--muted);border:0}
 #sheet .sv-dot{display:inline-grid;place-items:center;min-width:2em;line-height:1.55;border-radius:var(--r-sm);margin-left:var(--space-1);color:white;font-size:var(--fs-ctl);font-weight:700}
 @media(max-width:1240px){
+  #sheet .sv-candidates{grid-template-columns:repeat(2,minmax(0,1fr))}
   #sheet .sv-duo .sv-columns{grid-template-columns:minmax(0,1fr)}
   #sheet .sv-duo .sv-columns>div+div{border-left:0;border-top:1px solid var(--line);padding-top:var(--space-2);margin-top:var(--space-2)}
 }
@@ -98,7 +115,11 @@
   #sheet .sv-tools .sv-modes,#sheet .sv-picks{grid-column:1/-1;display:flex}
   #sheet .sv-tools .sv-modes button{flex:1}
   #sheet .sv-picks select{flex:1 1 36%;max-width:none}
-  #sheet .sv-picks .sv-other{flex-basis:100%}
+  #sheet .sv-picker{padding:var(--space-2)}
+  #sheet .sv-find b{flex-basis:100%}
+  #sheet .sv-find .ui-ctl{flex:1 1 40%;width:0}
+  #sheet .sv-candidates{grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
+  #sheet .sv-candidates .sv-candidate{padding-block:var(--space-1)}
   #sheet .sv-guide,#sheet .sv-identity,#sheet .sv-note,#sheet .sv-columns>div{padding-inline:var(--space-3)}
   #sheet .sv-card .sv-summary{gap:var(--space-3);flex-wrap:wrap}
   #sheet .sv-summary>div{display:flex;align-items:baseline;gap:var(--space-1)}

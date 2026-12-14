@@ -56,6 +56,8 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   analysisY(v){ UI.analysisY=+v; renderSheet(); },
   svView(v){ savantReport.switchView(v==='report'); },
   svMode(v){ savantReport.pick('mode',v); },
+  svPlayer(v){ savantReport.pick('other',v); },
+  svChange(){ savantReport.pick('edit'); },
   svTip(v,el){ tipShow(el); },
   smkGo(v){ UI.smkK=v; UI.smkSrc='free'; A.go('staff:smkt'); }, smkK(v){ UI.smkK=v; render(); }, smkSrc(v){ UI.smkSrc=v; render(); }, /* 스태프 시장 */
   dlSpd(v){ UI.dspeed=v; render(); },

@@ -55,7 +55,7 @@ function boundaries(id){
 function layout(){
   const html=document.documentElement, sheet=sheetScrollHost();
   if(html.scrollWidth>innerWidth+1||html.scrollHeight>innerHeight+1||sheet.scrollWidth>sheet.clientWidth+1)throw Error('page or sheet overflow');
-  const check='.sv-card,.sv-picks,.sv-tools,.sv-stat,.sv-identity,.sv-heading,.sv-side,.sv-guide,.sv-person,.sv-note';
+  const check='.sv-card,.sv-picks,.sv-tools,.sv-stat,.sv-identity,.sv-heading,.sv-side,.sv-guide,.sv-person,.sv-note,.sv-picker,.sv-find,.sv-results,.sv-candidate';
   for(const e of document.querySelectorAll(check)){
     if(e.scrollWidth>e.clientWidth+1)throw Error('overflow '+e.className+' '+e.scrollWidth+'/'+e.clientWidth);
   }
@@ -101,18 +101,31 @@ async function check(app,width){
   assert.deepEqual(await p.locator('.sv-person strong span').allTextContents(),[String(data.y-1),String(data.y)]);
   await change('base',data.y-1);assert.equal(await p.inputValue('select.sv-year'),String(data.y));
   await change('base',data.y);
-  await mode('players');
-  const ids=await p.locator('select.sv-other option').evaluateAll(es=>es.map(e=>Number(e.value)));
-  assert.ok(ids.includes(data.other)&&!ids.includes(data.id)&&!ids.includes(data.bat));
+  await mode('players');await p.evaluate(layout);
+  const ids=()=>p.locator('.sv-candidate').evaluateAll(es=>es.map(e=>Number(e.dataset.v)));
+  const first=await ids();assert.equal(first.length,width>1240?18:width>=820?10:6);
+  assert.ok(!first.includes(data.id)&&!first.includes(data.bat));
+  await click('.sv-results .pgr [aria-label="다음"]');
+  assert(!(await ids()).some(id=>first.includes(id)));
+  const search=p.locator('[data-a=svSearch]');
+  await search.fill('결과없는검색어');
+  assert.deepEqual(await ids(),[]);
+  await search.fill('아주긴이름');assert.deepEqual(await ids(),[data.other]);
+  assert.ok(await search.evaluate(e=>document.activeElement===e));
   await change('club',data.club);
-  await change('other',data.other);await p.evaluate(layout);
+  assert.deepEqual(await ids(),[data.other]);
+  await click('.sv-candidate');await p.evaluate(layout);
   assert.ok((await text('.sv-person:last-child')).includes(data.name));
   assert.equal(await p.locator('.sv-duo').count(),1);
   if(phone){
     await p.setViewportSize({width:320,height:650});await p.waitForTimeout(500);await p.evaluate(layout);
     await p.setViewportSize({width:390,height:844});await p.waitForTimeout(500);
   }
-  await change('club','');assert.equal(await p.locator('.sv-duo').count(),0);
+  await click('[data-a=svChange]');
+  await click('.sv-results .pgr [aria-label="다음"]');
+  await search.fill('결과없는검색어');await click('[data-a=svChange]');
+  assert.equal(await p.locator('.sv-picker').count(),0);
+  assert.ok((await text('.sv-person:last-child')).includes(data.name));
   await p.evaluate(id=>{closeSheets();A.player(id);},data.bat);
   await click(tab);await p.evaluate(layout);
   assert.equal(await text(stat('whiffR')+' .sv-value'),data.batWhiff);

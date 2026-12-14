@@ -52,7 +52,7 @@ const savantReport=(()=>{
   const clubLabel=(h,y)=>clubs(h).map(t=>tshort(t,y)).join(' · ')||'소속 기록 없음';
   function line(p,y,h){
     const pit=!!p.isP, stats=pctVals(p,h), pool=pctPool(pit,y), qual=pctQual(pit,h);
-    const pitch=pitchesOf(p,y), n=pitch?.n||0;
+    const pitch=pitchesOf(p,y), n=pitch?.n||0, defense=pit?null:dzSeason(h);
     const b=bxStats(h,pit), balls=b?.n||0, peers=balls>=40?bxPool(y)[pit?'P':'B']:[];
     const sample=pit?ipStr(h.outs||0)+'이닝':count(h.pa)+'타석', gate=pit?'20이닝':'50타석';
     const m={};
@@ -71,8 +71,9 @@ const savantReport=(()=>{
         detail=`${help} ${count(pitch?den(pitch):0)}회 · ${min}회와 50타석부터 비교`;
         if(!valid(v))reason=n?'표본 부족':'기록 없음';
       }else if(k==='drs'||k==='oaa'){
-        detail='50타석과 수비 기회 40회 또는 포수 도루 시도 10회 기준';
-        if(!valid(v))reason=h.dz||h.fd?.C?'표본 부족':'기록 없음';
+        const attempts=(defense?.sb||0)+(defense?.cs||0);
+        detail=`${sample} · 수비 기회 ${count(defense?.ch)}회${attempts?' · 도루 시도 '+attempts+'회':''}\n50타석 이상이며 수비 기회 40회 또는 포수 도루 시도 10회부터 비교`;
+        if(!valid(v))reason=defense?'표본 부족':'기록 없음';
       }else if(k==='kpp'||k==='bbpp')detail+=` · 상대 타자 ${count(h.bf)}명`;
       add(k,v,qual?pctOf(p,k,v,y):null,pool.filter(q=>valid(q[k])).length,detail,reason);
     }
@@ -86,7 +87,8 @@ const savantReport=(()=>{
       for(const k of pitchKeys(true)){
         const fast=k==='velo', get=r=>fast?pitchTypeValue(r,'직구',k):pitchStatValue(r,k);
         const v=get(pitch), size=all.filter(r=>valid(get(r))).length;
-        const [den,min]=PITCH_STAT_METRICS[k], amt=fast?pitch?.types?.['직구']?.n:pitch?.[den];
+        const [den,threshold]=PITCH_STAT_METRICS[k], min=fast?PITCH_TYPE_METRICS.velo[2]:threshold;
+        const amt=fast?pitch?.types?.['직구']?.n:pitch?.[den];
         const what={velo:'직구',whiff:'스윙',chase:'존 밖 투구',csw:'추적 투구'}[k], suffix=k==='whiff'?'회':'구';
         const rank=fast?pitchTypePercentile(all,'직구',k,v):pitchStatPercentile(all,k,v);
         add(k,v,rank,size,`${what} ${count(amt)}${suffix} (기준 ${min}${suffix})`,!n?'기록 없음':!valid(v)?'표본 부족':'');
@@ -131,7 +133,7 @@ const savantReport=(()=>{
       const pc=pitchTypePercentile(peers,type,k,v);
       return `<td>${fields[k][1](v)}${valid(pc)?`<span class="sv-dot" style="background:${color(pc)}" aria-label="${pc}백분위">${pc}</span>`:''}</td>`;
     };
-    const help='같은 구종을 던진 투수가 15명 이상이면 수치 옆에 백분위를 붙입니다. 구속은 50구, 헛스윙률은 스윙 40회, 체이스율은 존 밖 투구 60구부터 표시합니다. 기준에 못 미치면 —로 표시합니다.';
+    const help=`같은 구종을 던져 기준을 채운 투수가 15명 이상이면 수치 옆에 백분위를 붙입니다. 구속은 ${PITCH_TYPE_METRICS.velo[2]}구, 헛스윙률은 스윙 ${PITCH_TYPE_METRICS.whiff[2]}회, 체이스율은 존 밖 투구 ${PITCH_TYPE_METRICS.chase[2]}구부터 표시합니다. 기준에 못 미치면 —로 표시합니다.`;
     return `<section class="sv-group"><div class="sv-heading"><h3>구종별 비교 ${hiI(help)}</h3><span>색상 칸은 같은 구종의 백분위</span></div>
       <div class="tw"><table class="sv-pitches" aria-label="구종별 투구 기록과 백분위"><thead><tr><th scope="col">구종</th><th scope="col">투구</th><th scope="col">구속 <small>km/h</small></th><th scope="col">헛스윙</th><th scope="col">체이스</th></tr></thead>
       <tbody>${types.map(([type,t])=>`<tr><th scope="row">${esc(type)}</th><td>${count(t.n)}</td>${['velo','whiff','chase'].map(k=>cell(type,k)).join('')}</tr>`).join('')}</tbody></table></div></section>`;
@@ -176,7 +178,7 @@ const savantReport=(()=>{
       !list.some(x=>x.balls)&&'속도와 발사각을 기록한 타구가 없습니다.');
     const rest=pit?(b?'':repertoire(a)):group('수비',['oaa','drs'],list);
     const note=insight(a,b), beside=pit&&!!rest;
-    const help='같은 시즌 1군 정규시즌에서 지표별 기준을 채운 15명 이상을 비교합니다. 같은 수치에는 가운데 순위를 줍니다. 막대의 가운데 선은 50백분위입니다.\n\n투구 분석과 선구안은 한 구씩 추적한 타석만 반영합니다. 타구의 질은 추적 타구 40개부터 비교합니다. 세부 기록이 없는 시즌에는 추정치로 채우지 않습니다.';
+    const help='원 안의 80은 그해 리그 상위 약 20%입니다. 가운데 선은 50입니다. 평균자책점처럼 낮을수록 좋은 기록도 상위일수록 빨간색에 가까워집니다.\n\n같은 해 1군 정규시즌에서 지표별 기준을 채운 선수가 15명 이상이면 비교합니다. 같은 수치에는 가운데 순위를 줍니다.\n\n투구 분석과 선구안은 한 구씩 추적한 타석만 반영합니다. 타구의 질은 추적 타구 40개부터 비교합니다. 세부 기록이 없는 시즌은 추정치로 채우지 않습니다.';
     return `<section class="card sv-card nolink${b?' sv-duo':''}" aria-label="서번트 리포트">
       <div class="sv-identity">${identity(a)}${b?identity(b):summary(a)}</div>
       <div class="sv-guide"><div><b>리그 백분위</b> ${hiI(help)} <span>지표를 누르면 계산 기준이 열립니다</span></div>
@@ -192,23 +194,57 @@ const savantReport=(()=>{
   }
   /* Only active profiles with a public line in the chosen season. Use the
      clubs in that line, not today's employer. Never select a player by name. */
-  function opponents(p,y,s){
-    const rows=[], teams=new Set();
+  function candidates(p,y){
+    const rows=[];
     for(const q of Object.values(G.players)){
       if(q.id===p.id||!!q.isP!==!!p.isP||!visible(q))continue;
       const h=seasonTotal(q,y,'1군');
       if(!played(q,h))continue;
-      const ids=clubs(h);
-      for(const id of ids)teams.add(id);
-      rows.push({q,h,ids});
+      rows.push({q,h,ids:clubs(h),amount:(p.isP?h.outs:h.pa)||0});
     }
-    const club=s.club!==''&&teams.has(+s.club)?+s.club:null;
-    const options=rows.filter(r=>club==null||r.ids.includes(club)).sort((a,b)=>a.q.name.localeCompare(b.q.name,'ko')||a.q.id-b.q.id);
-    const chosen=options.find(({q})=>String(q.id)===s.other);
-    const clubsList=[...teams].sort((a,b)=>a-b).map(t=>[t,tshort(t,y)]);
-    const names=options.map(({q,h})=>[q.id,`${q.name} · ${clubLabel(h,y)} · ${p.isP?ipStr(h.outs||0)+'이닝':count(h.pa)+'타석'}`]);
-    const html=pickList('club','비교 구단',club,clubsList,'구단 전체')+pickList('other','비교할 선수',chosen?.q.id,names,'비교할 선수 선택');
-    return {html,second:chosen&&line(chosen.q,y,chosen.h),message:options.length?'비교할 선수를 고르세요.':'이 시즌에 같은 유형의 다른 선수가 없습니다.'};
+    return rows;
+  }
+  const pageKey='svOpponents';
+  const firstPage=()=>{(UI.pg??={})[pageKey]=0;};
+  function results(p,y,s,rows){
+    const clean=v=>String(v).normalize('NFC').toLowerCase().replace(/\s/g,'');
+    const query=clean(s.query||'');
+    const options=rows.filter(r=>(!s.club||r.ids.includes(+s.club))&&clean(r.q.name).includes(query))
+      .sort((a,b)=>b.amount-a.amount||a.q.name.localeCompare(b.q.name,'ko')||a.q.id-b.q.id);
+    if(!options.length)return '<p class="sv-empty" role="status">조건에 맞는 선수가 없습니다. 이름이나 구단을 바꿔 보세요.</p>';
+    const page=pager(pageKey,options,innerWidth>1240?18:innerWidth>=820?10:6);
+    const choice=({q,h,amount})=>{
+      const sample=p.isP?ipStr(amount)+'이닝':count(amount)+'타석';
+      const value=p.isP?'ERA '+(amount?decimal(pRate(h).era):'—'):'OPS '+fmt3(bRate(h).ops);
+      return `<button class="btn sv-candidate" type="button" data-a="svPlayer" data-v="${q.id}" aria-pressed="${String(q.id)===s.other}">
+        <span><b>${esc(q.name)}</b> ${esc(clubLabel(h,y))} · ${sample}</span><strong>${value}</strong></button>`;
+    };
+    return `<div class="row between"><span role="status">${options.length}명 · ${p.isP?'이닝':'타석'} 순</span>${page.bar}</div>
+      <div class="sv-candidates">${page.items.map(choice).join('')}</div>`;
+  }
+  function opponents(p,y,s){
+    const rows=candidates(p,y);
+    if(!rows.length)return {message:'이 시즌에 비교할 다른 '+(p.isP?'투수':'타자')+'가 없습니다.'};
+    const chosen=rows.find(({q})=>String(q.id)===s.other);
+    const html=chosen?`<button type="button" class="btn small" data-a="svChange" aria-expanded="${!!s.edit}">${s.edit?'선택 닫기':'선수 바꾸기'}</button>`:'';
+    const second=chosen&&line(chosen.q,y,chosen.h);
+    if(chosen&&!s.edit)return {html,second};
+    const teams=[...new Set(rows.flatMap(r=>r.ids))].sort((a,b)=>a-b).map(t=>[t,tshort(t,y)]);
+    const panel=`<section class="sv-picker card nolink" data-pg="${pageKey}" aria-label="비교할 선수 선택">
+      <div class="sv-find"><b>${esc(p.name)} · ${y}년 비교 상대${chosen?'　현재 '+esc(chosen.q.name):''}</b>
+      ${pickList('club','비교 구단',s.club,teams,'구단 전체')}
+      <input type="search" class="ui-ctl" aria-label="비교할 선수 이름 검색" data-a="svSearch" placeholder="선수 이름 검색" value="${esc(s.query||'')}" autocomplete="off"></div>
+      <div class="sv-results">${results(p,y,s,rows)}</div></section>`;
+    return {html,second,panel};
+  }
+  /* Do not replace the input or interrupt keyboard composition while typing. */
+  function search(el){
+    const box=el.closest('.sv-picker')?.querySelector('.sv-results'),p=G.players[UI.sheet],s=UI._svCompare;
+    if(!box||!visible(p)||s?.id!==p.id||s.mode!=='players')return;
+    const {y}=analysisSeasons(p);
+    if(blocked(y))return;
+    s.query=el.value;firstPage();
+    box.innerHTML=results(p,y,s,candidates(p,y));
   }
   function seasons(p,y,years,s){
     const opts=years.filter(z=>z!==y&&!estSeasonY(z)&&!blocked(z)&&played(p,seasonCounts(p,z,'1군')));
@@ -226,7 +262,7 @@ const savantReport=(()=>{
       estSeasonY(y)||h?.pre?'게임 시작 전 추정 기록입니다. 실제 경기 기록이 있는 시즌을 고르세요.':
       !played(p,h)?'이 시즌의 1군 정규시즌 기록이 없습니다.':'';
     const other=empty||s.mode==='one'?null:s.mode==='players'?opponents(p,y,s):seasons(p,y,years,s);
-    const list=empty?[]:[line(p,y,h)];
+    const list=empty||other?.panel&&!other.second?[]:[line(p,y,h)];
     if(other?.second)list.push(other.second);
     if(s.mode==='years')list.sort((a,b)=>a.y-b.y);
     const modes=[['one','한 명 보기'],['players','선수 비교'],['years','시즌 비교']];
@@ -238,7 +274,7 @@ const savantReport=(()=>{
       <button type="button" class="btn small" data-a="svView" data-v="original">기존 분석</button>
     </div>`;
     const msg=empty||other&&!other.second&&other.message;
-    return `<div class="sv-report" data-inline-help>${controls}${msg?`<p class="sv-message" role="status">${msg}</p>`:''}${list.length?chart(list):''}</div>`;
+    return `<div class="sv-report" data-inline-help>${controls}${other?.panel||''}${msg?`<p class="sv-message" role="status">${msg}</p>`:''}${list.length?chart(list):''}</div>`;
   }
   function tab(p){
     if(!visible(p))return playerAnalysisTab(p);
@@ -268,18 +304,20 @@ const savantReport=(()=>{
     const p=G.players[UI.sheet];
     if(!enabled||UI.ptab!=='analysis'||!visible(p))return;
     const s=UI._svCompare?.id===p.id?UI._svCompare:{id:p.id,mode:'one'};
-    if(k==='mode')s.mode=v;
+    if(k==='mode'){s.mode=v;s.edit=false;firstPage();}
     else if(k==='base'){
       const {years,y}=analysisSeasons(p);
       if(!years.includes(+v))return;
       if(s.mode==='years'&&+v===+s.year)s.year=y;
       UI.analysisY=+v;
-      s.club=s.other='';
-    }else if(k==='club'){s.club=v;s.other='';}
-    else if(k==='other')s.other=v;
+      s.club=s.other=s.query='';firstPage();
+    }else if(k==='club'){s.club=v;firstPage();}
+    else if(k==='edit'){s.edit=!s.edit;s.query=s.club='';firstPage();}
+    else if(k==='other'){s.other=v;s.edit=false;}
     else if(k==='year')s.year=+v;
     UI._svCompare=s;
     renderSheet();
+    if(k==='other'||k==='mode'||k==='edit')align();
   }
-  return {tab,switchView,pick,align};
+  return {tab,switchView,pick,align,search};
 })();

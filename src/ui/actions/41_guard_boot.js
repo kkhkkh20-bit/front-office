@@ -297,6 +297,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='findName'||a==='findAge'||a==='findSal'||a==='findMil'||a==='findBlk'||a==='findNT'||a==='cLvl'||a==='cSea'||a==='bxY'||a==='bxSide'){ UI[a]=el.value; render(); }
   if(a==='slotMemo'){ const m=meta(); const n=+el.dataset.v; if(m.slots[n]){ m.slots[n].memo=el.value.slice(0,30); if(!setMeta(m)){ UI.slotMsg='저장 공간이 가득 차 메모를 저장하지 못했습니다. 안 쓰는 슬롯을 지운 뒤 다시 적어 주세요.'; render(); } } } } /* 공간이 차면 메모 쓰기도 실패해 예전 메모가 남던 것(커뮤니티 11-12) */
 document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if(!el)return;
+  if(el.dataset.a==='svSearch'){ savantReport.search(el); return; }
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
   if(el.dataset.a==='tcashR'){ const v=+el.value, n=document.querySelector('input[data-a=tcashN]'), l=document.getElementById('tcashL'); if(n)n.value=v/100; if(l)l.textContent=v>0?'주기':v<0?'받기':''; }
