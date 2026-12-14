@@ -1,6 +1,7 @@
 /* 웹 배포 빌드를 터치 기기로 조작한다. 해상도 변경만 하는 검사와 구분한다. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium,devices}=require('playwright'),{buildSite}=require('./build-site.cjs'),{startSiteServer}=require('./lib/site-server.cjs');
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 const output=process.env.REVIEW_OUT,results=[];
 async function prepare(page){
  await page.waitForFunction(()=>typeof newGame==='function');
@@ -59,17 +60,36 @@ async function axisLock(page,base,label,phone){
  r=await page.evaluate(()=>window.__pv);assert.ok(r.length&&r.at(-1)===true,label+' 위 끝에서 더 당기면 막음 '+JSON.stringify(r));
  await page.evaluate(()=>{window.__pv=[];});await drag(page,140,300,0,-120);r=await page.evaluate(()=>({pv:window.__pv,t:document.querySelector('#axt').scrollTop}));assert.ok(!r.pv.some(Boolean)&&r.t>60,label+' 움직일 수 있는 쪽은 그대로 '+JSON.stringify(r));
  await page.evaluate(()=>document.querySelector('#axt').remove());
- /* 휴대폰은 두 축으로 스크롤되는 칸이 없어야 한다. 태블릿의 넓은 명단 표는 일부러 두 축(위 축 잠금이 처리) */
- for(const route of ['roster','league:stand','trade:market','transfer:fa','league:score']){await restore(page,base,route);const o=await page.evaluate(()=>({sx:scrollX,w:document.documentElement.scrollWidth,iw:innerWidth,two:[...document.querySelectorAll('main .ws-scroll,main .ws-filter-options,main .tw')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowX)).map(e=>e.className)}));assert.ok(o.sx===0&&o.w<=o.iw+1&&(!phone||!o.two.length),label+' '+route+' 화면·목록이 옆으로 밀리지 않음 '+JSON.stringify(o));}
+ // 12-12부터 휴대폰 선수 명단도 넓은 표다. 명단 안에서만 가로로 움직이고 세로 위치와 페이지는 유지한다.
+ for(const route of ['roster','league:stand','trade:market','transfer:fa','league:score']){
+  await restore(page,base,route);
+  const o=await page.evaluate(()=>({
+   sx:scrollX,w:document.documentElement.scrollWidth,iw:innerWidth,
+   two:[...document.querySelectorAll('main .ws-scroll,main .ws-filter-options,main .tw')]
+    .filter(e=>e.scrollWidth>e.clientWidth+1&&e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowX))
+    .map(e=>({name:e.className,roster:e.matches('.roster-list>.ws-scroll')&&!!e.querySelector('table.rt-slot.rt-phone')}))
+  }));
+  assert.ok(o.sx===0&&o.w<=o.iw+1&&(!phone||!o.two.length||route==='roster'&&o.two.length===1&&o.two[0].roster),label+' '+route+' 화면·목록이 옆으로 밀리지 않음 '+JSON.stringify(o));
+  if(phone&&route==='roster'){
+   const sc=page.locator('.roster-list>.ws-scroll');
+   const by=await sc.evaluate(e=>{e.scrollLeft=0;return {y:e.scrollTop,room:e.scrollWidth-e.clientWidth};});
+   if(by.room>1){
+    const box=await sc.boundingBox();
+    await drag(page,box.x+box.width*.8,box.y+box.height*.6,-box.width*.5,-8);
+    const after=await sc.evaluate(e=>({x:e.scrollLeft,y:e.scrollTop,page:scrollX}));
+    assert.ok(after.x>=Math.min(by.room,40)&&after.y===by.y&&after.page===0,label+' 명단 표 안에서만 가로 이동 '+JSON.stringify({by,after}));
+   }
+  }
+ }
  if(phone){await restore(page,base,'transfer:fa');const sc=page.locator('main .ws-scroll').first();const before=await sc.evaluate(e=>e.getBoundingClientRect().height/innerHeight);for(let i=0;i<3;i++)await swipe(page,'main .ws-scroll');await page.waitForTimeout(120);
   const up=await sc.evaluate(e=>({on:e.closest('main').classList.contains('ws-slid'),ratio:e.getBoundingClientRect().height/innerHeight}));assert.ok(up.on&&up.ratio>=.7&&up.ratio>before,label+' 목록을 내리면 위 줄을 접어 목록 70% 이상 '+before.toFixed(2)+' '+JSON.stringify(up));
   await sc.evaluate(e=>{e.scrollTop=0;});await page.waitForTimeout(120);if(await sc.evaluate(e=>e.closest('main').classList.contains('ws-slid'))){/* 스와이프가 전부 위 줄 접기에 쓰여 목록이 이미 맨 위면 스크롤 이벤트가 없다: 실제 사용자처럼 맨 위에서 아래로 끈다 */const b=await sc.boundingBox();await drag(page,b.x+b.width/2,b.y+40,0,Math.min(300,b.height-60));}await page.waitForFunction(()=>{const e=document.querySelector('main .ws-scroll');return e&&!e.closest('main').classList.contains('ws-slid');},null,{timeout:2000}).catch(()=>{});/* 부하가 큰 전체 점검에서 스크롤 이벤트가 120ms 안에 처리되지 않는 경우 */assert.ok(await sc.evaluate(e=>!e.closest('main').classList.contains('ws-slid')),label+' 맨 위로 오면 다시 펼침');}
 }
 (async()=>{buildSite();const server=await startSiteServer(path.resolve(__dirname,'../site'));let browser;
 try{if(output)fs.mkdirSync(output,{recursive:true});browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
- const seed=await browser.newPage();await seed.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await seed.goto(server.url);await seed.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);const base=await prepare(seed);await seed.close();
+ const seed=await browser.newPage();await seed.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await openSiteGame(seed,server.url);const base=await prepare(seed);await seed.close();
  const specs=[['small',{...devices['iPhone SE'],viewport:{width:320,height:568}}],['phone',devices['iPhone 13']],['android',devices['Pixel 7']],['tablet',devices['iPad Mini']],['large-tablet',devices['iPad Pro 11']]];
- for(const [name,config]of specs){if(process.env.TOUCH_DEVICES&&!process.env.TOUCH_DEVICES.split(',').includes(name))continue;const context=await browser.newContext(config),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await page.waitForFunction(()=>typeof newGame==='function');
+ for(const [name,config]of specs){if(process.env.TOUCH_DEVICES&&!process.env.TOUCH_DEVICES.split(',').includes(name))continue;const context=await browser.newContext(config),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await openSiteGame(page,server.url);await page.waitForFunction(()=>typeof newGame==='function');
   for(const landscape of [false,true]){const viewport=landscape?{width:config.viewport.height,height:config.viewport.width}:config.viewport;await page.setViewportSize(viewport);await page.waitForTimeout(200);await restore(page,base);const label=name+(landscape?'-landscape':'-portrait');await page.waitForTimeout(180);
    assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'터치 기기 설정');
    for(const view of ['overview']){
@@ -93,14 +113,44 @@ try{if(output)fs.mkdirSync(output,{recursive:true});browser=await chromium.launc
    results.push({device:label,viewport,tick,errors});assert.deepEqual(errors,[]);console.log(label,'홈·전체 보고·계속/실제 날짜 프레임·터치 스크롤·선수 복귀 통과');
   }
   // 좁은 세로 화면과 태블릿에서 필터·메뉴·확인창·동작 줄이기·저장 복원을 직접 조작한다.
-  if(['phone','tablet'].includes(name)){await page.setViewportSize(config.viewport);await page.waitForTimeout(200);await restore(page,base,'roster');const summary=page.locator('.roster-fbar .fbar-b');if(await summary.isVisible()){await summary.tap(); /* 선수 명단 필터는 필터 바의 '필터' 칸(UI 2단계 2-4) */await page.locator('.roster-fbar .fbar-p [data-a="rscope"][data-v="all"]').tap(); /* 넓은 화면은 같은 조건을 줄 안(fbar-inl)에도 펼쳐 둔다(11-16): 연 필터 칸 안의 것을 누른다 */assert.equal(await page.evaluate(()=>UI.rscope),'all');await page.locator('.roster-fbar .fbar-x').tap();assert.ok(await page.locator('.roster-fbar .fbar-p').isHidden(),'필터 칸 닫기');assert.ok(await page.locator('.roster-list .ws-scroll').evaluate(el=>el.clientHeight>=80));}
+  if(['phone','tablet'].includes(name)){await page.setViewportSize(config.viewport);await page.waitForTimeout(200);await restore(page,base,'roster');
+   // 범위는 상단에 고정된 선택 상자, 시즌 등 나머지 조건은 필터 창에 있다.
+   const bar=page.locator('.roster-fbar'),scope=bar.locator('select[data-list-action="rscope"]');
+   await scope.selectOption('all');
+   assert.equal(await page.evaluate(()=>UI.rscope),'all');
+   await bar.locator('.fbar-b').tap();
+   const filters=bar.locator('.fbar-p');
+   await filters.locator('select[data-list-action="rsea"]').waitFor({state:'visible'});
+   await filters.locator('.fbar-x').tap();
+   assert.ok(await filters.isHidden(),'필터 칸 닫기');
+   assert.equal(await scope.inputValue(),'all',name+' 필터 창을 닫아도 범위 유지');
+   assert.ok(await page.locator('.roster-list .ws-scroll').evaluate(el=>el.clientHeight>=80));
    await page.locator('.bnav [data-a="menu"]').tap();assert.ok(await page.evaluate(()=>UI.menu));await page.locator('#sheet [data-a="go"][data-v="staff:scouts"]:not(.menu-h)').first().tap(); /* old: one button; new (12-04): the menu has a 스카우트 section header (.menu-h) with the same route, tap the item */assert.ok(await page.evaluate(()=>!UI.menu&&UI.tab==='staff'));
    await restore(page,base);await page.emulateMedia({reducedMotion:'reduce'});await page.locator('button.continue').tap();if(await page.locator('#cfm [data-a="cfmOk"]').count())await page.locator('#cfm [data-a="cfmOk"]').tap();await assertTick(page,name+'-reduced-motion');await page.emulateMedia({reducedMotion:'no-preference'});
    await restore(page,base);await page.evaluate(()=>{UI.homePage=0;render();});for(let i=0;i<6&&!await page.locator('.hw-sched [data-a="calJump"]').count();i++){const next=page.locator('[data-a="homePage"][data-v="1"]');if(!await next.count()||!await next.isEnabled())break;await next.tap();}const jump=page.locator('.hw-sched [data-a="calJump"]').first();assert.ok(await jump.count(),name+' 홈 일정 카드 접근');const target=+(await jump.getAttribute('data-v'));await jump.tap();assert.ok(await page.evaluate(d=>UI.tab==='cal'&&UI.calSel===d,target),name+' 홈 일정에서 달력 이동');assert.ok(await page.locator('.cal-detail [data-a="advTo"]').isVisible(),name+' 바로간 날짜 상세 접근');
    await restore(page,base);const start=await page.evaluate(()=>G.day);await page.locator('.top .calbtn[data-a="calOpen"]').tap();await page.locator('[data-a="calDay"][data-v="'+(start+2)+'"]').tap();assert.ok(await page.locator('.cal-detail [data-a="advTo"]').isVisible(),name+' 탭한 날짜의 상세 보고가 보임');await page.locator('.cal-detail [data-a="advTo"]').tap();if(await page.locator('#cfm [data-a="cfmOk"]').count())await page.locator('#cfm [data-a="cfmOk"]').tap();assert.ok(await page.evaluate(d=>G.day>d,start),name+' 달력에서 실제 진행');await assertTick(page,name+'-calendar');
    await restore(page,base);const again=await page.evaluate(()=>G.day);await page.evaluate(()=>A.adv('day'));await page.evaluate(()=>A.adv('day'));assert.equal(await page.evaluate(()=>G.day),again+2,name+' 실제 연속 하루 진행');await page.setViewportSize({width:config.viewport.height,height:config.viewport.width});await page.waitForTimeout(180);await assertTick(page,name+'-repeat-rotate');await page.setViewportSize(config.viewport);await page.waitForTimeout(180);
    await restore(page,base);await page.evaluate(()=>{G.day=G.cal.open-1;G.stopCfg={trade:false,inj:false,mgr:false,squad:false,owner:false,spon:false,press:false,info:false};for(const t of G.teams)setEntry(t.id);G.entryY=G.year;for(const m of G.mail)m.read=true;render();});await page.locator('button.continue').tap();await page.waitForFunction(()=>!UI.advRun);const batch=await page.evaluate(()=>({games:G.dig?.games.length,seriesEnd:seriesEnd(G.day),must:G.stops.some(m=>stopCat(m)==='must'),stops:G.stops.map(m=>[m.kind,m.subj])}));assert.ok(batch.games>=1&&batch.games<=3&&(batch.games===3||batch.seriesEnd||batch.must),name+' 최대 3경기·필수 계약 결정에서 먼저 중단 '+JSON.stringify(batch));assert.ok(await page.evaluate(()=>UI.wkres&&!UI.cast),name+' 개별 경기 대신 결과 묶음');await assertTick(page,name+'-three-games');
-   const day=await page.evaluate(()=>{saveNow();return G.day;});await page.reload();await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await page.waitForSelector('[data-a="tsCont"]');assert.equal(await page.locator('#sheet [aria-label="경기 결과"]').count(),0,name+' 저장된 경기 요약이 시작 화면을 가리지 않음');await page.locator('[data-a="tsCont"]').tap();assert.equal(await page.evaluate(()=>G.day),day,name+' 재접속 후 날짜 복원');assert.ok(await page.locator('#sheet [aria-label="경기 결과"]').isVisible(),name+' 이어하기 뒤 미확인 결과 요약 복원');console.log(name,'필터·메뉴·동작 줄이기·홈 일정 바로가기·달력 진행·연속 진행 중 회전·최대 3경기/필수 결정 중단·결과 묶음·재접속 저장 복원 통과');
+   const {day,slot}=await page.evaluate(async()=>{
+    const slot=curSlot();
+    if(!saveNow()||!await sbSettle(slot))throw new Error(SAVE_ERR||'저장 실패');
+    return {day:G.day,slot};
+   });
+   await page.reload();
+   const resume=page.locator('#site-title [data-a="tsCont"]');
+   await resume.waitFor({state:'visible'});
+   const news=page.locator('.tpn-w .tpn-ok');
+   if(await news.isVisible())await news.tap();
+   assert.equal(await resume.getAttribute('data-v'),String(slot),name+' 시작 화면에서 저장 슬롯 일치');
+   assert.equal(await page.locator('#sheet [aria-label="경기 결과"]').count(),0,name+' 저장된 경기 요약이 시작 화면을 가리지 않음');
+   await resume.tap();
+   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   await page.waitForFunction(()=>G&&!UI.title);
+   assert.equal(await page.evaluate(()=>curSlot()),slot,name+' 재접속 후 슬롯 복원');
+   assert.equal(await page.evaluate(()=>G.day),day,name+' 재접속 후 날짜 복원');
+   await page.locator('#sheet [aria-label="경기 결과"]').waitFor({state:'visible'});
+   assert.deepEqual(errors,[]);
+   console.log(name,'필터·메뉴·동작 줄이기·홈 일정 바로가기·달력 진행·연속 진행 중 회전·최대 3경기/필수 결정 중단·결과 묶음·재접속 저장 복원 통과');
   }
   if(['phone','tablet','android'].includes(name)){await page.setViewportSize(config.viewport);await page.waitForTimeout(200);await axisLock(page,base,name,name!=='tablet');console.log(name,'끌기 축 잠금·끝 당김 막기·화면 옆 밀림 없음'+(name!=='tablet'?'·목록 내리면 위 줄 접기':'')+' 통과');}
   await context.close();
