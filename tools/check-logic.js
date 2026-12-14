@@ -28536,6 +28536,30 @@ T('[QC 12-14 이적 평가] 이적 당시의 정확한 핵심 능력은 선수·
     ok(JSON.stringify(G)===snap&&__rngState()===seed&&__rngCalls()===rolls,'평가 조회로 게임·난수 변경');
   }
 });
+T('[QC 12-14 평가 범위] 20~80점에서 신인·신규·보관 외국인·해외 선수의 상한은 80, 100점에서 기존 범위 유지',()=>{
+  fresh();
+  const p=G.players[G.draftClass[0]], foreign=(G.fmarket||[]).map(id=>G.players[id]).find(q=>q&&q.team==null&&q.foreign);
+  ok(p?.prospect&&foreign,'신인·외국인 후보가 없음');
+  const q={...foreign,prev:null,prev2:null,now:null,scRanges:null};
+  const rp={cur:80,tools:[{k:'stf',cur:80},{k:'ctl',cur:20},{k:'sta',cur:50}],sd:12,exact:false};
+  const wide={raw:80,ms:7,why:[],lo:1,hi:100};
+  const saved={...q,scRanges:{[G.user]:{wide,report:rp}}};
+  for(const scale of ['100','2080','100']){
+    G.cfg={...G.cfg,scale};
+    const cap=scale==='2080'?80:100, before=JSON.stringify([G,q,rp,saved]),seed=__rngState(),calls=__rngCalls();
+    const S=scoutShow(p,rp), F=fScout(q,rp), P=fScout(saved,rp), W=wkRange(WK.tight,80,7,1,90);
+    const check=(r,b,k)=>{
+      ok(Number.isFinite(r.mid)&&r.mid<=cap&&r.lo===Math.max(20,r.mid-b)&&r.hi===Math.min(cap,r.mid+b),scale+' '+k+' '+JSON.stringify([r.lo,r.mid,r.hi,b]));
+    };
+    check(S.cur,dvSd(80,rp.sd*.9),'신인 종합');
+    for(const t of S.tools)check(t,dvSd(t.v,rp.sd*.9),'신인 '+t.k);
+    for(const x of [F,P,W])check(x,x.band,'해외 리포트');
+    ok(P.raw===wide.raw&&P.mid===dv(wide.raw)&&P.band===dvSd(wide.raw,wide.ms*1.3),'보관한 해외 평가를 다시 계산함');
+    ok(scoutShow(saved,rp).cur.hi===P.hi&&curView(saved,rp).hi===P.hi,'보관한 외국인 평가 범위 불일치');
+    ok(S.cur.hi===cap&&S.tools[0].hi===cap&&P.hi===cap&&W.hi===cap,'상한 경계 미검증');
+    ok(before===JSON.stringify([G,q,rp,saved])&&seed===__rngState()&&calls===__rngCalls(),'표시 중 게임이나 난수 변경');
+  }
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;
