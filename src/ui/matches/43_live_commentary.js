@@ -229,9 +229,9 @@ function pcMeetings(g,k){
  }
  if(!pa)return null;
  const scope=saved?(regular?'올 시즌':'정규시즌'):'오늘';
- const line=(ab?ab+'타수 '+h+'안타':pa+'타석 '+walk+'사사구')+
-   (hr?', 홈런 '+hr+'개':so>=2?', 삼진 '+so+'개':'');
- return {scope,pa,ab,h,hr,so,walk,line,today,saved};
+ const record=ab?ab+'타수 '+h+'안타':pa+'타석 '+walk+'사사구';
+ const line=record+(hr?', 홈런 '+hr+'개':so>=2?', 삼진 '+so+'개':'');
+ return {scope,pa,ab,h,hr,so,walk,record,line,today,saved};
 }
 function pcAppearance(g,k){
  const x=g.pbp[k];if(!g.broadcast?.regular||typeof x?.[1]!=='number')return [];

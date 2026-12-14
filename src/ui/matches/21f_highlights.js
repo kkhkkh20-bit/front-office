@@ -150,7 +150,8 @@ function castSegment(g,q,total){
   const pc=match.pit==null?null:cPitchTotalBefore(g,q.s,match.pit);
   const balls=match.change||pc==null?'':' · '+pc+'구';
   const duel=pcMeetings(g,q.s);
-  if(duel&&!match.sub&&!match.incoming)match.context=duel.scope+' '+duel.line;
+  // Keep result words out of the short title card. The full call includes previous home runs and strikeouts.
+  if(duel&&!match.sub&&!match.incoming)match.context=duel.scope+' '+duel.record;
   const runners=b.outs?b.outs+'사':'무사';
   const head=cHalfTxt(q.half)+' · '+runners+' '+cHlBases(b.bases);
   return `<section class="cs-hl" style="${castClubStyle(tid)}">

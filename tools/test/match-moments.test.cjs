@@ -110,6 +110,19 @@ test('first plate appearance only, no double counting a season and career marker
  g.broadcast.players[15].career.g=143;
  assert.match(C.pcAppearance(g,0)[0].text,/올 시즌 100경기/);
 });
+test('the small intro shows the matchup without announcing a result, the full call retains prior homers',()=>{
+ const C=ui(),g=example();
+ Object.assign(C,{pNmAny:id=>String(id),cPitchTotalBefore:()=>0,castClubStyle:()=>'',castBadge:()=>'',
+  cHalfTxt:()=>'1회초',cHlBases:()=>'주자 없음',castModeLabel:()=>'주요 장면',esc:String});
+ const opening={n:1,s:0,half:0,b:{sa:0,sh:0,outs:0,bases:[0,0,0],half:0}};
+ const card=C.castSegment(g,opening,1);
+ assert.match(card,/올 시즌 10타수 4안타/);
+ assert.doesNotMatch(card,/홈런|삼진 아웃/);
+ assert.match(C.pcMeetings(g,0).line,/10타수 4안타, 홈런 1개/);
+ g.pbp[0][3]='HR';
+ assert.equal(C.castSegment(g,opening,1),card);
+ assert.match(C.pcMeetings(g,1).line,/11타수 5안타, 홈런 2개/);
+});
 test('pitcher vs hitter and team matchups use the scorebook as of this pitch',()=>{
  const C=ui(),g=example();
  const pre=C.pcMeetings(g,0);
