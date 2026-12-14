@@ -15,6 +15,15 @@ async function check(page,width,press){
     G.tsArch={[G.year-1]:G.teams.map((_,i)=>({
       b:{...ZB,pa:100,ab:100,h:10+i,hr:i},p:{...ZP,er:i+1,outs:90},g:10,rs:20,ra:i+3
     }))};
+    for(const pit of [false,true]){
+      const y=G.year-1,ps=Object.values(G.players).filter(p=>p.team===G.user&&!!p.isP===pit&&!p.prospect).slice(0,4);
+      ps.forEach((p,i)=>{
+        const line={...(pit?ZP:ZB),y,lvl:'1군',t:G.user,g:10,...(pit?{bf:300,outs:210}:{pa:300,ab:300})};
+        line[pit?'qp':'qb']=[300,42000,170,2800,70,14,40,140,40,95,25,100,100,100];
+        line[pit?'qy':'qx']=[75000,100000,90000+i*6000];
+        p.hist=[line];
+      });
+    }
     UI.lrec='team';delete UI.ls;A.go('league:rec');
   });
 
@@ -57,6 +66,20 @@ async function check(page,width,press){
     }
   }
 
+  // The default direction is opposite for hitters and pitchers in the batted-ball table.
+  for(const pit of [false,true]){
+    await page.evaluate(pit=>{
+      UI.lrec='bbe';UI.bxSide=pit?'p':'b'; A.go('league:rec');
+    },pit);
+    const x=page.locator('[data-a="lsort"][data-v="'+(pit?'bxp':'bxb')+':xwoba"]');
+    const initial=pit?1:-1;
+    await numeric(x,initial,'initial xwOBA');
+    for(const dir of [-initial,initial]){
+      await press(x);
+      await numeric(x,dir,'xwOBA');
+    }
+  }
+
   await page.evaluate(()=>{
     const U=uld();UL.srv='off';UL.ds=null;U.ps={};
     for(let i=1;i<=5;i++)U.ps['p'+i]={n:'검수'+i,pos:'C',age:25,s:{'S1|0':{b:[1,10,10,i,0,0,i,0,0,0,i,i,0,0]}}};
@@ -86,7 +109,7 @@ async function check(page,width,press){
   assert.equal(await club.innerText(),'구단명');
   assert.deepEqual(await rows(),original,width+' restore editor order');
   assert.deepEqual(errors,[]);
-  console.log(width,'팀 기록·래더·로스터 편집'+(width>=1100?'·부상 날짜':'')+' 정렬 전환 통과');
+  console.log(width,'팀 기록·타구 분석·래더·로스터 편집'+(width>=1100?'·부상 날짜':'')+' 정렬 전환 통과');
 }
 (async()=>{
   const site=process.env.SORT_SITE;
