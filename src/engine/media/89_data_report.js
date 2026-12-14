@@ -15,7 +15,7 @@ function pctQb(h,i){ const q=h&&h.qb; if(!q||!(q[0]>=PCT_QB_MIN))return null; re
 function pctPt(p,h){ const id=p.id??p.arch?.id, row=h&&h.y!=null&&id!=null&&(!h.lvl||h.lvl==='1군')?batPitchRow(id,h.y):null, v=k=>{ const x=batPitchValue(row,k); return x==null?null:x*100; }; return {whiffR:v('whiff'),chaseR:v('chase'),zc:v('zc')}; }
 function pctVals(p,h){ const T=(p.arch?null:trackOf(p))||{}; if(p.isP){ const r=h&&h.outs?pRate(h):null; return {era:r&&r.era,whip:r&&r.whip,kpp:h&&h.bf?h.so/h.bf*100:null,bbpp:h&&h.bf?h.bb/h.bf*100:null,k9:r&&r.k9,bb9:r&&r.bb9,hr9:h&&h.outs?(h.hr||0)*27/h.outs:null,velo:T.velo,rpm:T.rpm,whiff:T.whiff,csw:T.csw,gb:T.gb}; }
   const r=h&&h.pa?bRate(h):null; return {ops:r&&r.ops,obp:r&&r.obp,iso:r&&r.slg-r.avg,bbp:h&&h.pa?h.bb/h.pa*100:null,kp:h&&h.pa?h.so/h.pa*100:null,ev:pctQb(h,1),hh:pctQb(h,4),...pctPt(p,h),...pctDef(h),whiff:T.whiff,chase:T.chase,run:T.run}; }
-let _pctC={k:null};
+let _pctC={k:null}, _bxPool={k:null};
 const pctQual=(isP,h)=>!!h&&(isP?(h.outs||0)>=60:(h.pa||0)>=50);
 /* 비교 집단: 그 시즌 1군 기준을 채운 선수(지금 소속·현역 여부와 상관없이). 리그를 떠난 선수는 보관 기록과 기존 투구 장부로 넣는다(현재 능력 추정 제외) */
 /* review 7 (12-12): the first season played out in simulated games (buildWorld plays it before the game opens). Seasons before it are the pre-start
@@ -24,7 +24,7 @@ function simY0(){ let m=Infinity; for(const h of (G&&G.history)||[])if(h&&Number
 const estSeasonY=y=>+y<simY0();
 /* One eligible row per player and role, independent of today's primary
    position. Both the season card and player analysis use this peer set. */
-function pctPeers(isP,y){
+function pctPeers(isP,y,qualifies=pctQual){
   const rows=[];
   if(estSeasonY(y))return rows;
   for(const base of Object.values(G.players)){
@@ -32,16 +32,39 @@ function pctPeers(isP,y){
     const p=!!base.isP===isP?base:base.tw&&twOther(base);
     if(!p||!!p.isP!==isP)continue;
     const h=seasonTotal(p,y,'1군');
-    if(pctQual(isP,h))rows.push([p,h]);
+    if(qualifies(isP,h))rows.push([p,h]);
   }
   for(const [id,a] of Object.entries(G.arch||{})){
     if(G.players[id]||!a)continue;
     const side=!!a.isP===isP?a:a.tw;
     if(!side||!!side.isP!==isP)continue;
-    const h=archSeason(side,y);
-    if(pctQual(isP,h))rows.push([{isP,arch:side,id:a.id??id},h]);
+    // Restore just this season. Use the same stint merge as a current
+    // player so fielding chances, catcher throws and contact maxima survive.
+    const hist=(side.rows||[]).filter(h=>h.y===y).map(h=>({...archFull(h),lvl:'1군'}));
+    if(!hist.length)continue;
+    const h=seasonTotal({hist},y,'1군');
+    if(qualifies(isP,h))rows.push([{isP,arch:side,id:a.id??id},h]);
   }
   return rows;
+}
+// Tracking uses 40 batted balls or fielding chances, independent of the
+// plate appearance and innings cutoffs on the season percentile card.
+function bxPool(y){
+  const k=[y,G.day,G.games?.length||0,Object.keys(G.players).length,Object.keys(G.arch||{}).length].join(':');
+  if(_bxPool.g===G&&_bxPool.k===k)return _bxPool.v;
+  const B=[],P=[],D=[];
+  const tracked=(isP,h)=>!!h&&(h[isP?'qp':'qb']?.[0]>=40||!isP&&!!h.dz);
+  for(const isP of [false,true])for(const [,h] of pctPeers(isP,y,tracked)){
+    const s=bxStats(h,isP);
+    if(s&&s.n>=40)(isP?P:B).push(s);
+    if(!isP){
+      const d=dzSeason(h);
+      if(d&&d.ch>=40)D.push(d);
+    }
+  }
+  const v={B,P,D};
+  _bxPool={k,g:G,v};
+  return v;
 }
 function pctPool(isP,y){
   if(estSeasonY(y))return [];

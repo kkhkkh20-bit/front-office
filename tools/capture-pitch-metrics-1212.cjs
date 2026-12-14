@@ -11,9 +11,10 @@ const fallback='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const exe=process.env.CHROMIUM_EXECUTABLE_PATH||(fs.existsSync(fallback)?fallback:undefined);
 const VIEW={pc:{width:1366,height:768},m:{width:390,height:844}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function boot(days){return withRng(90691,()=>{
+function boot({days,full}){return withRng(90691,()=>{
   DEMO.on=false; localStorage.setItem('fo_snd','0');
-  withRng(112724,()=>{ buildWorld({lite:true}); claimTeam(6); });
+  // The light world skips the prior season needed to check the spray chart.
+  withRng(112724,()=>{ buildWorld({lite:!full}); claimTeam(6); });
   ovsWorldStart(); wpsMigrate();
   G.tut={done:true,step:99}; G.medSet=true; G.evs=[]; G.stops=[];
   patchMark(); UI.title=false; UI.trimHidden=true;
@@ -55,9 +56,9 @@ const shots=[
    and the batting sides of one active and one archived two-way player.
    The best of 15 is the 97th percentile with half the ties counted. */
 function checkPeers(){
-  const original=G, cache=_pctC, prior=UI.analysisY, y=G.year;
+  const original=G, cache=_pctC, tracked=_bxPool, prior=UI.analysisY, y=G.year;
   const b=G.players[window.__bt], arm=G.players[window.__sp], ledger={};
-  const row={...ZB,y,t:b.team,lvl:'1군',g:28,ab:95,bb:5,h:25,pa:100};
+  const row={...ZB,y,t:b.team,lvl:'1군',g:28,ab:95,bb:5,h:25,pa:100,qb:[40,4000,140,240,0,0,5,18,12,7,3,17,13,10]};
   const record=whiffs=>({n:414,swings:180,whiffs,zone:200,outside:214,chases:56,zswings:124,zwhiffs:14});
   const p={...arm,tw:{m:'two',hist:[row],pos:'DH',r:{...b.r},pot:b.pot}}, arch={};
   ledger[b.id]=record(36);ledger[p.id]=record(54);
@@ -74,11 +75,13 @@ function checkPeers(){
       // Below 15 the record card is hidden. Analysis keeps its measured
       // value but omits the rank, even if the batter has enough swings.
       if(!!html!==qualified)throw Error('Threshold did not control season card visibility');
-      root.innerHTML=html+playerAnalysisTab(b);
+      root.innerHTML=html+playerAnalysisTab(b)+bxPctBars(b,y,seasonTotal(b,y,'1군'));
       const find=sel=>Array.from(root.querySelectorAll(sel)).find(el=>el.firstElementChild.textContent==='헛스윙%');
       const card=find('.pct-r'),analysis=find('.an-bar');
       if(!!card!==qualified||analysis?.querySelector('strong')?.textContent!=='20.0%')throw Error('Missing measured whiff rate');
-      return [card?.querySelector('.pct-b em')?.textContent,analysis.querySelector('.an-track b')?.textContent];
+      const tracked=root.querySelector('.bx-pct .pct-r');
+      if(!tracked?.textContent.includes('평균 타구속도'))throw Error('Missing batted-ball percentile');
+      return [card?.querySelector('.pct-b em')?.textContent,analysis.querySelector('.an-track b')?.textContent,tracked.querySelector('.pct-b em')?.textContent];
     };
     const enough=read(true);
     if(!enough.every(x=>x==='97'))throw Error('Two-way or archived player missing from peer group '+enough);
@@ -86,7 +89,7 @@ function checkPeers(){
     const few=read(false);
     if(few.some(x=>x!=null))throw Error('Percentile shown with only 14 peers '+few);
     return {enough,few};
-  }finally{G=original;_pctC=cache;UI.analysisY=prior;}
+  }finally{G=original;_pctC=cache;_bxPool=tracked;UI.analysisY=prior;}
 }
 async function inspect(page,dev,role,tab,sel,label){
   await page.evaluate(([role,tab])=>{closeSheets(); A.player(window['__'+role]); A.ptab(tab);},[role,tab]);await wait(300);
@@ -123,6 +126,9 @@ async function inspect(page,dev,role,tab,sel,label){
     }
     if(tab==='analysis'){
       const player=G.players[window['__'+role]],r=role==='bt'?row:pit;
+      const foul=root.querySelector('.an-contact')?.innerText;
+      if(!foul?.includes('파울 '+r.fouls+'개')||!foul.includes('페어 타구 '+r.inplay+'개')||
+        !foul.includes((100*r.fouls/(r.fouls+r.inplay)).toFixed(1)+'%'))throw Error('Incorrect contact totals '+role);
       const required=['스윙 '+r.swings+'회 중 헛스윙 '+r.whiffs+'회','존 밖 '+r.outside+'구 중 스윙 '+r.chases+'회',role==='bt'?'존 안 스윙 '+r.zswings+'회 중 컨택 '+(r.zswings-r.zwhiffs)+'회':r.n+'구 중 루킹 스트라이크 '+r.called+'구 · 헛스윙 '+r.whiffs+'구'];
       for(const line of required)if(!text.includes(line))throw Error('pitch counts '+line);
       if(role==='bt'){
@@ -163,7 +169,7 @@ async function inspect(page,dev,role,tab,sel,label){
       page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());await page.goto(server.url,{timeout:120000});
       await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0,null,{timeout:120000});
       page.setDefaultTimeout(600000);
-      console.log(dev,'boot',JSON.stringify(await page.evaluate(boot,verify?34:45)));
+      console.log(dev,'boot',JSON.stringify(await page.evaluate(boot,{days:verify?34:45,full:verify})));
       if(!verify){
         for(const [key,capture] of Object.entries(SHOTS)){
           const images=await capture(page);
@@ -177,9 +183,10 @@ async function inspect(page,dev,role,tab,sel,label){
       console.log(dev,'screening',await page.evaluate(()=>{
         const p=G.players[window.__bt],pit=G.players[window.__sp],old=spoilG;
         try{spoilG=()=>({season:G.year,kind:''});const html=pctCard(p)+pctCard(pit)+playerAnalysisTab(p)+playerAnalysisTab(pit)+playStyleStats(p);
-        if(/구종별 투구|존 안 컨택%|초구 타율|실제 투구 [0-9]+구/.test(html))throw Error('pitch info leaked');return {hidden:true,patch:PATCH[0].t};
+        if(/구종별 투구|존 안 컨택%|초구 타율|실제 투구 [0-9]+구|시즌 컨택 중 파울/.test(html))throw Error('pitch info leaked');return {hidden:true,patch:PATCH[0].t};
         }finally{spoilG=old;}
       }));
+      await require('./lib/check-spray-1214.cjs')(page,dev,outDir);
       await page.close();
     }
     if(errors.length)throw Error(JSON.stringify(errors));

@@ -721,7 +721,8 @@ function applyGame(day,hid,aid,g,ps){
     if(g.pitchStats)pitchStatsCommit(y,g.pitchStats); if(g.batPitch)batPitchCommit(y,g.batPitch);
     /* Doubleheaders and resumed games can change the peer pool on the same
        date without increasing the number of retained game replays. */
-    if(_pctC.g===G)_pctC={k:null}; }
+    if(_pctC.g===G)_pctC={k:null};
+    if(_bxPool.g===G)_bxPool={k:null}; }
 }
 /* 12-06i: the new path generates the injury in a side stream keyed on player, day, check tag and decision signature,
    so a reload gives the same diagnosis and length while a changed decision can give another; buildWorld keeps the legacy path */

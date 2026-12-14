@@ -28482,12 +28482,13 @@ T('[공별 검증 12-14] 백분위 · 같은 날 중계 보관 없이 경기를 
   const id=game.pbp.find(r=>typeof r[1]==='number'&&G.players[r[1]]?.team===h&&!G.players[r[1]].isP)[1];
   const p=G.players[id],row=lineFor(p,y,h,'1군');
   Object.assign(row,{g:12,pa:49,ab:49,h:12});
-  const prior=pctPool(false,y), retained=(G.games||[]).length;
+  const prior=pctPool(false,y), priorContact=bxPool(y), retained=(G.games||[]).length;
   ok(!pctQual(false,seasonTotal(p,y,'1군')),'기준 직전 선수');
   applyGame(d,h,a,game,false);
   ok(G.day===d&&(G.games||[]).length===retained&&pctQual(false,seasonTotal(p,y,'1군')),'날짜·보관 수는 같고 50타석 도달');
   const after=pctPool(false,y);
   ok(after.length===prior.length+1&&after===pctPool(false,y),'비교 집단 갱신 후 같은 화면에서 재사용');
+  ok(priorContact!==bxPool(y)&&bxPool(y)===bxPool(y),'타구 백분위도 같은 날 갱신');
 });
 
 T('[공별 검증 12-14 타구방향] 좌우 타석의 홈런과 담장 타구는 두 외야수 사이를 포함해 모든 페어 각도를 덮는다',()=>{
@@ -28510,6 +28511,34 @@ T('[공별 검증 12-14 타구방향] 좌우 타석의 홈런과 담장 타구�
     for(let a=-44;a<=44;a++)ok(directions.has(a)&&homer.has(a)&&wall.has(a),side+' 누락 '+a+'도');
   }
   ok(before===__rngCalls()&&rng===__rngState(),'방향이 주 난수를 소비함');
+});
+
+T('[공별 검증 12-14] 타구 백분위의 40타구·수비 기회는 이도류 양쪽과 이적 전후를 따로 합친다',()=>{
+  fresh();
+  const base=G,previous=_bxPool,y=G.year,calls=__rngCalls(),rng=__rngState();
+  const batter=playersOf(G.user).find(p=>!p.isP&&!p.fdPool),arm=playersOf(G.user).find(p=>p.isP&&!p.fdPool);
+  const contact=(n,max)=>[n,135*n,max,11*n,10,2,12,20,11,8,1,17,15,8];
+  const hitters=[19,21].map((n,i)=>({...ZB,y,t:i,lvl:'1군',g:18,ab:n,pa:n,h:4,qb:contact(n,167-i),dz:{C:[n]},fd:{C:{sb:i+1,cs:i}}}));
+  const pitchers=[{...ZP,y,t:2,lvl:'1군',g:13,outs:38,bf:45,qp:contact(40,163)}];
+  const p={...arm,id:1,hist:pitchers,tw:{m:'two',pos:'C',r:{...batter.r},pot:batter.pot,hist:hitters}};
+  const b={...batter,id:2,hist:[{...hitters[0],pa:60,qb:contact(39,171)}],tw:{m:'two',pos:'P',r:{...arm.r},pot:arm.pot,hist:pitchers}};
+  const kept=archTwRows(p);
+  ok(kept.length===2&&kept[0].fd!==hitters[0].fd&&kept[1].fd.C.cs===1,'반대 역할 포수 송구 별도 보관');
+  const arch={1:{id:1,isP:true,rows:pitchers,tw:{isP:false,rows:kept}},2:{id:2,isP:false,rows:b.hist,tw:{isP:true,rows:pitchers}}};
+  try{
+    G={...base,players:{1:p,2:b},arch};
+    const snap=JSON.stringify([G.players,arch]);
+    const check=()=>{
+      const v=bxPool(y);
+      ok(v===bxPool(y)&&v.B.length===1&&v.P.length===2&&v.D.length===1,'타구 표본과 수비 표본');
+      ok(v.B[0].n===40&&v.B[0].evM===167&&v.B[0].ev===135&&v.P.every(s=>s.n===40),'이적 합계와 최고 속도');
+      ok(v.D[0].ch===40&&v.D[0].sb===3&&v.D[0].cs===1,'포수 기회와 송구');
+      ok(pctPeers(false,y).length===1&&pctPeers(true,y).length===0,'타석과 아웃 자격은 독립');
+    };
+    check();ok(snap===JSON.stringify([G.players,arch]),'타구 집단 조회 중 변경');
+    G.players={};check();
+  }finally{G=base;_bxPool=previous;}
+  ok(__rngCalls()===calls&&__rngState()===rng,'타구 집단이 주 난수를 소비함');
 });
 
 `;

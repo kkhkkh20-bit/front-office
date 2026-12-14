@@ -7,18 +7,12 @@ const BX_TIP={ch:'기회: 이 야수에게 돌아간 인플레이 타구. 아웃
   arm:'송구(외야): 보살 = 진루하다 송구에 잡힌 주자, 억제 = 진루 기회에 주자가 멈춘 비율. 송구 기여 = 0.8×(보살 − 같은 포지션 리그 평균 보살) + 0.2×(같은 포지션 리그 평균만큼 막아야 할 진루 − 실제 진루)',
   cs:'포수: 도루 저지 기여 = 0.65×(저지 − 시도×리그 저지율)',
   drs:'DRS(수비 득점 기여): 같은 시즌·같은 포지션 리그 평균 야수보다 막아 낸 실점. 범위(실책도 잡은 타구로 셈) + 실책 + 병살(내야) + 송구(외야) + 도루 저지(포수). 포지션마다 리그 합계 0. 포수 프레이밍은 엔진에 포수 영향이 없어 제외',runs:'수비 기여(점): 0.8×아웃 기여 + 송구 기여 + 도루 저지 기여. 리그 평균 0, 포지션끼리 같은 저울'};
-const BXB_TIP={n:'인플레이 타구와 홈런(물리 기록이 있는 타구)',ev:'평균 타구 속도(km/h)',evM:'최고 타구 속도(km/h)',la:'평균 발사각(도)',hh:'강한 타구: 152km/h(95마일) 이상',brl:'배럴: 158km/h 이상에서 26~30도(속도가 빠를수록 각도 폭이 넓어짐)',sw:'스윗스팟: 발사각 8~32도',
+const BXB_TIP={n:'인플레이 타구와 홈런(물리 기록이 있는 타구)',ev:'평균 타구 속도(km/h)',evM:'최고 타구 속도(km/h)',la:'평균 발사각(도)',hh:'강한 타구는 게임 기준 타구 속도 152km/h 이상',brl:'배럴: 158km/h 이상에서 26~30도(속도가 빠를수록 각도 폭이 넓어짐)',sw:'스윗스팟: 발사각 8~32도',
   xba:'기대 타율: 타구 속도·발사각 구간별 리그 안타 비율로 계산(삼진은 0)',xslg:'기대 장타율: 같은 구간의 리그 평균 루타',xwoba:'기대 wOBA: 같은 구간의 리그 타구 가치 + 볼넷·사구',woba:'wOBA: 출루 가치 가중 평균(볼넷 .69, 사구 .72, 1루타 .89, 2루타 1.27, 3루타 1.62, 홈런 2.10)',gb:'땅볼 비율',pull:'당겨 친 타구 비율',spd:'주력: 주루 모델의 베이스 사이 초속(m/s, 능력 기반 측정값)'};
 const bxTh=(l,t)=>`<span title="${esc(t||'')}">${l}</span>`;
 const bxF1=v=>v==null||!isFinite(v)?'-':v.toFixed(1), bxF0=v=>v==null||!isFinite(v)?'-':Math.round(v), bxPc=v=>v==null||!isFinite(v)?'-':(v*100).toFixed(1)+'%', bxF3=v=>v==null||!isFinite(v)?'-':fmt3(v), bxSg=v=>v==null||!isFinite(v)?'-':(v>0?'+':'')+v.toFixed(1);
 function bxYears(p){ const S=new Set(); for(const h of p.hist||[])if(h.lvl==='1군'&&!h.y2&&(h.dz||h.qb||h.qp))S.add(h.y); return [...S].sort((a,b)=>b-a); }
-/* league pools for percentiles: same season 1군, batters / pitchers with 40+ tracked balls, fielders with 40+ chances */
-let _bxPool={k:null};
-function bxPool(y){ const k=y+':'+G.day+':'+(G.games||[]).length+':'+Object.keys(G.arch||{}).length; if(_bxPool.k===k&&_bxPool.g===G)return _bxPool.v; const B=[],P=[],D=[];
-  const add=(p,isP)=>{ const h=seasonTotal(p,y,'1군'); if(!h)return; const s=bxStats(h,isP); if(s&&s.n>=40)(isP?P:B).push(s); if(!isP){ const d=dzSeason(h); if(d&&d.ch>=40)D.push(d); } };
-  for(const p of Object.values(G.players))add(p,!!p.isP); for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; add(archP(a),!!a.isP); }
-  const v={B,P,D}; _bxPool={k,v,g:G}; return v; }
-const bxRank=(L,k,v,dir)=>{ const A=L.map(x=>x[k]).filter(x=>x!=null&&isFinite(x)); if(A.length<15||v==null||!isFinite(v))return null; const lo=A.filter(x=>dir>0?x<v:x>v).length, eq=A.filter(x=>x===v).length; return Math.round((lo+eq/2)/A.length*100); };
+const bxRank=(L,k,v,dir)=>Number.isFinite(v)?leaguePercentile(L.map(x=>x[k]).filter(Number.isFinite),v,dir):null;
 function bxPctBars(p,y,h){ const isP=!!p.isP, s=bxStats(h,isP), d=isP?null:dzSeason(h), Pl=bxPool(y); const col=v=>{ const t=(v-50)/50; const a=[59,111,182],m=[178,178,178],b=[210,59,59]; const c=t<0?a.map((x,i)=>Math.round(m[i]+(x-m[i])*-t)):b.map((x,i)=>Math.round(m[i]+(x-m[i])*t)); return `rgb(${c.join(',')})`; };
   const M=isP?[['ev','평균 타구속도 허용',-1,bxF1],['hh','강한 타구 허용',-1,bxPc],['brl','배럴 허용',-1,bxPc],['gb','땅볼 비율',1,bxPc],['xba','기대 피안타율',-1,bxF3],['xslg','기대 피장타율',-1,bxF3],['xwoba','기대 wOBA 허용',-1,bxF3]]
     :[['ev','평균 타구속도',1,bxF1],['evM','최고 타구속도',1,bxF0],['hh','강한 타구%',1,bxPc],['brl','배럴%',1,bxPc],['sw','스윗스팟%',1,bxPc],['xba','기대 타율',1,bxF3],['xslg','기대 장타율',1,bxF3],['xwoba','기대 wOBA',1,bxF3]];
@@ -28,14 +22,17 @@ function bxPctBars(p,y,h){ const isP=!!p.isP, s=bxStats(h,isP), d=isP?null:dzSea
     const sp=bxSprint(p); out+=row('주력(m/s)',sp,null,bxF1,BXB_TIP.spd).replace('<i>표본 부족</i>','<i>측정값</i>'); }
   return `<div class="pct bx-pct"><div class="row between"><span class="eyebrow">${y} 리그 백분위</span><span class="small muted">${isP?'투수':'타자'} 타구 40개 이상 ${(isP?Pl.P:Pl.B).length}명 기준</span></div>${out}</div>`; }
 /* spray chart: landing points of the season's balls (p.spr.points: [자리, 결과, 방향, 거리% of fence], the same ball the broadcast shows) */
-function bxSpray(p,y){ const S=p.spr&&p.spr.y===y?p.spr:p.sprP&&p.sprP.y===y?p.sprP:null; const L=S&&(S.points||[]).filter(x=>x&&x[2]!=null&&x[3]!=null); if(!L||!L.length)return `<p class="small muted">${y} 타구 위치 기록이 없습니다(1군 정규시즌 최근 250타구).</p>`;
-  const W=300,H=196,cx=150,cy=190,R=140, P=(a,d)=>{ const t=a*Math.PI/180, r=R*Math.min(d,125)/100; return [cx+r*Math.sin(t),cy-r*Math.cos(t)]; }, f=v=>v.toFixed(1);
-  const arc=(d,cls)=>{ const a=P(-45,d), b=P(45,d), r=R*d/100; return `<path class="${cls}" d="M${f(a[0])} ${f(a[1])} A${f(r)} ${f(r)} 0 0 1 ${f(b[0])} ${f(b[1])}"/>`; };
-  const cls=o=>o==='HR'?'hr':o==='2B'||o==='3B'?'xb':o==='1B'?'h1':'out'; const n={out:0,h1:0,xb:0,hr:0}; for(const x of L)n[cls(x[1])]++;
-  const dots=L.map(x=>{ const q=P(x[2],x[3]); return `<circle class="bx-d ${cls(x[1])}" cx="${f(q[0])}" cy="${f(q[1])}" r="2.6"/>`; }).join('');
-  const fl=P(-45,127), fr=P(45,127), ia=P(-45,30), ib=P(45,30);
-  return `<svg class="bx-spray" viewBox="0 0 ${W} ${H}" role="img" aria-label="${y} 타구 위치"><path class="bx-fld" d="M${cx} ${cy} L${f(fl[0])} ${f(fl[1])} A${f(R*1.27)} ${f(R*1.27)} 0 0 1 ${f(fr[0])} ${f(fr[1])} Z"/>${arc(100,'bx-fence')}<path class="bx-inf" d="M${cx} ${cy} L${f(ia[0])} ${f(ia[1])} A${f(R*.3)} ${f(R*.3)} 0 0 1 ${f(ib[0])} ${f(ib[1])} Z"/>${dots}</svg>
-    <div class="bx-leg"><span><i class="bx-d out"></i>아웃 ${n.out}</span><span><i class="bx-d h1"></i>1루타 ${n.h1}</span><span><i class="bx-d xb"></i>2·3루타 ${n.xb}</span><span><i class="bx-d hr"></i>홈런 ${n.hr}</span><span class="muted">${L.length}타구</span></div>`; }
+function bxSpray(p,y){
+  // Same field as the analysis tab. This tracking panel excludes estimates.
+  const s=analysisSpr(p,y),rows=analysisSprayPoints(p,{s,y},true);
+  if(!rows.length)return `<p class="small muted">${y} 타구 위치 기록이 없습니다(1군 정규시즌 최근 250타구).</p>`;
+  const n={out:0,h1:0,xb:0,hr:0};
+  for(const {o} of rows)n[AN_SPRAY[o][2]]++;
+  const plotted=rows.filter(x=>x.o==='OUT').concat(rows.filter(x=>x.o!=='OUT'));
+  const missing=s.points.length-rows.length;
+  return analysisSpraySvg(plotted,'tracking')+`
+    <div class="bx-leg"><span><i class="bx-d out"></i>아웃 등 ${n.out}</span><span><i class="bx-d h1"></i>1루타 ${n.h1}</span><span><i class="bx-d xb"></i>2·3루타 ${n.xb}</span><span><i class="bx-d hr"></i>홈런 ${n.hr}</span><span class="muted">${rows.length}타구${missing?' · 좌표 없는 '+missing+'개 제외':''}</span></div>`;
+}
 /* EV x LA heat map (grid kept for the current and last season) */
 function bxHeat(h,isP,y){ const g=h&&h[isP?'qh':'qg']; if(!g||!g.length)return `<p class="small muted">타구 속도·발사각 분포는 이번 시즌과 지난 시즌만 보관합니다.</p>`;
   const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y]['1군'], LG=T&&T.g; let mx=0; for(const c of g)mx=Math.max(mx,c||0); const evL=['~100','100','120','135','145','152','160','170~'], laL=['~-10','-10','5','12','20','28','36','50~'];

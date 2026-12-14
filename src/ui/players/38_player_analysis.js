@@ -1,15 +1,122 @@
 /* 분석 화면: 관측·모형 추정·미집계 항목의 근거를 구분한다. */
 function analysisColor(pc){ const a=pc<50?[50,113,183]:[198,66,94], w=Math.abs(pc-50)/50; return `rgb(${a.map(v=>Math.round(177+(v-177)*w)).join(',')})`; }
 function analysisBar(label,value,pc,fmt,note){ const valid=value!=null&&Number.isFinite(value); return `<div class="an-bar"><span>${esc(label)}</span><span class="an-track">${pc!=null?`<i style="width:${pc}%;background:${analysisColor(pc)}"></i><b style="left:${pc}%;background:${analysisColor(pc)}">${pc}</b>`:''}</span><strong>${valid?fmt(value):'—'}</strong>${note?`<small>${esc(note)}</small>`:''}</div>`; }
-function analysisDots(p,a){ const points=(a.s&&a.s.points)||[], hits=points.filter(x=>['1B','2B','3B','HR'].includes(x[1])); if(!hits.length)return `<p class="small muted keep">${points.length?'집계된 안타가 없습니다.':'안타 분포는 업데이트 이후 1군 경기부터 쌓입니다. 그 전 타구는 개별 결과가 남아 있지 않습니다.'}</p>`; /* 타구 유형 카드는 위 칸에 이미 있다(검수 11-09zg) */
-  const colors={'1B':'#84939e','2B':'#329c50','3B':'#dc681d',HR:'#ce4276'}, labels={'1B':'단타','2B':'2루타','3B':'3루타',HR:'홈런'};
-  const angles={LF:-34,CF:0,RF:34,'3B':-36,SS:-16,'2B':16,'1B':36,P:0,C:0};
-  const H=[180,330], R0=160, fR=a=>R0*(1+.13*(1-Math.abs(a)/45)), at=(a,r)=>[H[0]+Math.sin(a*Math.PI/180)*r,H[1]-Math.cos(a*Math.PI/180)*r]; /* 담장: 가운데가 깊다(그 방향 담장까지 거리 1.0) */
-  const fence='M'+[...Array(19)].map((_,i)=>at(-45+i*5,fR(-45+i*5)).map(v=>v.toFixed(1)).join(' ')).join('L');
-  const dots=hits.map((pt,i)=>{ const [pos,o]=pt; let ang=pt[2], d=pt[3]; if(ang==null){ const jitter=k=>(hn('analysis-dot'+k,p.id+':'+a.y+':'+i)+3)/6; const out=['LF','CF','RF'].includes(pos); ang=(angles[pos]||0)+(jitter('a')-.5)*20; d=o==='HR'?108:((out?.6:.3)+jitter('r')*(out?.35:.3))*100; } /* 옛 기록(자리만 남음)은 자리 둘레에 도식 배치 */
-    const [x,y]=at(ang,fR(ang)*d/100); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o==='HR'?4.5:3.5}" fill="${colors[o]}" opacity=".8"><title>${labels[o]} · ${POSS[pos]||pos} 방향</title></circle>`; }).join('');
-  const old=hits.some(pt=>pt[2]==null);
-  return `<svg class="an-field" viewBox="0 92 360 252" role="img" aria-label="안타 결과와 방향 분포도"><path d="M${H[0]} ${H[1]}L${at(-45,fR(-45)).map(v=>v.toFixed(1)).join(' ')}${fence.replace(/^M/,'L')}Z" fill="rgba(78,155,88,.12)" stroke="var(--line)"/><path d="${fence}" fill="none" stroke="#25768a" stroke-width="3"/><path d="M180 330l-48-48 48-48 48 48z" fill="none" stroke="var(--line)"/>${dots}</svg><div class="an-legend">${Object.keys(colors).map(k=>`<span><i style="background:${colors[k]}"></i>${labels[k]} ${hits.filter(x=>x[1]===k).length}</span>`).join('')}<span class="muted">${points.length>=250?'최근 250타구':`이번 시즌 ${points.length}타구`}</span></div><p class="small muted keep">${a.s.points.length}타구 중 안타 ${hits.length}개.${old?' 업데이트 전 타구는 방향(수비 자리)만 남아 있어 그 둘레에 도식으로 찍었습니다.':''}</p>`; }
+/* A foul is a pitch result, with no landing coordinate. Keep the denominator
+   on the same generation of counters, even in a season spanning an upgrade. */
+function analysisFouls(row){
+  if(![row?.fouls,row?.inplay].every(v=>Number.isSafeInteger(v)&&v>=0))return '';
+  const contacts=row.fouls+row.inplay;
+  const rate=contacts?(100*row.fouls/contacts).toFixed(1)+'%':'—';
+  return `<div class="an-contact"><span>시즌 컨택 중 파울 <strong>${rate}</strong></span><span>파울 ${row.fouls}개 · 페어 타구 ${row.inplay}개</span></div>`;
+}
+function analysisSprayMode(){
+  if(UI.analysisSpray)return UI.analysisSpray;
+  try{ if(localStorage.getItem('fo_analysis_spray')==='all')return 'all'; }catch(e){}
+  return 'hits';
+}
+/* Only old [fielder, result] rows need a schematic. Interpolate broad
+   quartiles of angle and fence-relative depth by fielder and result. The
+   corner outfielders cover the alleys and the lines. Extra-base hits to
+   center tend towards either alley. Never put this estimate in spr or stats. */
+function analysisSprayEstimate(pos,o,id,y,ordinal){
+  const u=k=>rngHash('sprayChart',id,y,ordinal,pos,o,k)/4294967296;
+  const sample=(values,key)=>{
+    const x=u(key)*(values.length-1), i=Math.floor(x);
+    return values[i]+(values[i+1]-values[i])*(x-i);
+  };
+  const cf=pos==='CF', of=cf||pos==='LF'||pos==='RF', out=o==='OUT', xb=o==='2B'||o==='3B';
+  let angle,depth;
+  if(o==='HR'){
+    angle=cf?[0,16]:[16,44.5];
+    depth=[101,103,107,114,130];
+  }else if(xb){
+    angle=cf?[0,11,13,15,20]:o==='3B'?[12,16,18,21,44.5]:[12,17,19,32,44.5];
+    depth=[32,58,74,92,100];
+  }else if(of){
+    angle=cf?[0,3,6,9,18]:[11,22,28,35,44.5];
+    depth=out?[55,70,78,86,100]:[23,51,62,70,99];
+  }else{
+    const zone=SPRA_Z[pos]||[-45,45];
+    angle=zone.slice(0,2);
+    // In the position-only model a grounder past the infield still
+    // belongs to the infielder's zone. Not all these singles stopped there.
+    depth=pos==='C'?[2,10]:pos==='P'?[6,22]:out?[22,44]:[12,27,46,57,79];
+  }
+  const sign=(cf||pos==='P'||pos==='C')?(u('side')<.5?-1:1):pos==='LF'||pos==='SS'||pos==='3B'?-1:1;
+  return [sample(angle,'a')*(of||xb||o==='HR'?sign:1),sample(depth,'d')];
+}
+function analysisSprayPoints(p,a,recordedOnly=false){
+  const points=a.s?.points||[];
+  // A rolling window must not move an old dot whenever a new ball is added.
+  const start=Math.max(0,Object.values(a.s?.z||{}).reduce((n,z)=>n+z[0],0)-points.length);
+  return points.map((point,i)=>{
+    if(!Array.isArray(point))return null;
+    let [pos,o,angle,depth]=point;
+    if(!Object.hasOwn(AN_SPRAY,o))return null;
+    const knownA=Number.isFinite(angle)&&Math.abs(angle)<=45;
+    const knownD=Number.isFinite(depth)&&depth>=0;
+    const estimated=!knownA||!knownD;
+    if(estimated){
+      if(recordedOnly)return null;
+      const [a0,d0]=analysisSprayEstimate(pos,o,p.id,a.y,start+i);
+      if(!knownA)angle=a0;
+      if(!knownD)depth=d0;
+    }
+    return {pos,o,angle,depth,estimated};
+  }).filter(Boolean);
+}
+const AN_SPRAY={
+  '1B':['단타','#84939e','h1'],'2B':['2루타','#329c50','xb'],'3B':['3루타','#dc681d','xb'],
+  HR:['홈런','#ce4276','hr'],OUT:['아웃 등','#889ed4','out']
+};
+function analysisSpraySvg(rows,mode){
+  const tracked=mode==='tracking', all=mode==='all';
+  // All parks share a reference outline. Depth is a percentage of the
+  // actual fence at this angle, not a distance in metres.
+  const dim={lf:99,cf:122,rf:99};
+  const at=(angle,depth=100)=>{
+    const [x,y]=xyA(fenceAt(dim,angle)*depth/100,angle);
+    return [x,-y].map(v=>v.toFixed(2));
+  };
+  const fence=Array.from({length:31},(_,i)=>at(-45+i*3).join(' ')).join('L');
+  let height=150;
+  const dots=rows.map(({o,pos,angle,depth,estimated})=>{
+    const [x,y]=at(angle,depth);
+    height=Math.max(height,10-Number(y),(Math.abs(x)+5)*1.4+5);
+    const r=o==='OUT'?1.65:o==='HR'?2.6:2.1;
+    const [label,color,group]=AN_SPRAY[o];
+    const fill=tracked?`class="bx-d ${group}"`:estimated?`fill-opacity=".16" stroke="${color}" stroke-width="1"`:'';
+    const side=angle<0?'좌':'우', abs=Math.abs(angle);
+    const dir=abs<12?'중앙':abs<=24&&depth>=40?side+'중간':side+'측';
+    const tip=estimated?`${pos==='P'?'투수':POSS[pos]||pos} 방향 · 위치 추정`:`${dir} ${abs}° · 담장 거리의 ${depth}%`;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" ${fill} opacity="${o==='OUT'&&!tracked ? .65 : .9}"><title>${label} · ${esc(tip)}</title></circle>`;
+  }).join('');
+  const h=Math.ceil(height),w=Math.ceil(h/1.4);
+  const bases=BASE_XY.slice(1,4).map(([x,y])=>`<rect x="-1.45" y="-1.45" width="2.9" height="2.9" transform="translate(${x},${-y}) rotate(45)"/>`).join('');
+  return `<svg class="${tracked?'bx-spray':'an-field'}" viewBox="${-w} ${5-h} ${2*w} ${h}" role="img" aria-label="${tracked?'타구 위치':all?'전체 타구 결과와 방향 분포도':'안타 결과와 방향 분포도'}">
+    <path class="bx-fld" d="M0 0L${fence}Z"/>
+    <path class="bx-fence" d="M${fence}"/>
+    <path class="bx-inf" d="M${BASE_XY.map(([x,y])=>[x,-y].join(' ')).join('L')}Z"/>
+    <g fill="var(--muted)">${bases}</g>${dots}</svg>`;
+}
+function analysisDots(p,a){
+  const points=analysisSprayPoints(p,a), all=analysisSprayMode()==='all';
+  const hit=pt=>pt.o!=='OUT', hits=points.filter(hit), other=points.filter(pt=>!hit(pt));
+  const selected=all?[...other,...hits]:hits;
+  const header=`<h3 class="an-spray-head">타구 분포도<span class="chips optrow" role="group" aria-label="타구 분포 선택">${[['hits','안타'],['all','전체 타구']].map(([v,l])=>{
+    const active=(v==='all')===all;
+    return `<button type="button" data-a="analysisSpray" data-v="${v}" class="${active?'on':''}" aria-pressed="${active}">${l}</button>`;
+  }).join('')}</span></h3>`;
+  if(!points.length)return header+'<p class="small muted keep">이 시즌에는 개별 타구 기록이 없습니다.</p>';
+  const scope=`${points.length>=250?'최근':a.y+'년'} ${points.length}타구 중 안타 ${hits.length}개`;
+  if(!selected.length)return header+`<p class="small muted keep">${scope}. 전체 타구를 선택하면 안타 이외의 타구도 볼 수 있습니다.</p>`;
+  const old=selected.filter(pt=>pt.estimated).length;
+  const note=old?`<p class="small muted keep an-estimate">빈 원 ${old}개는 좌표가 없어 수비 위치와 결과로 추정했습니다.</p>`:'';
+  const legend=Object.keys(AN_SPRAY).filter(k=>all||k!=='OUT').map(k=>
+    `<span><i style="background:${AN_SPRAY[k][1]}"></i>${AN_SPRAY[k][0]} ${selected.filter(pt=>pt.o===k).length}</span>`).join('');
+  return header+`<p class="small muted keep">${scope} · 파울 제외</p>${note}
+    ${analysisSpraySvg(selected,all?'all':'hits')}<div class="an-legend">${legend}</div>`;
+}
 function pitchStatsHidden(y){
   const hidden=spoilG();
   return !!hidden&&spoilYear(hidden)===y&&!/차전/.test(hidden.kind||'');
@@ -44,7 +151,7 @@ function analysisPitchCard(p,y){
     <tbody>${types.map(([name,type])=>`<tr><th scope="row">${esc(name)}<span>${type.n}구</span></th>${['velo','rpm','avg'].map(key=>cell(key,name,type)).join('')}</tr>`).join('')}</tbody>
   </table>`:'';
   return `<section class="card an-pitch"><h3>${y} 시즌 투구 백분위</h3><p class="small muted">1군 정규시즌 실제 투구 ${row?.n||0}구</p>
-    ${rates}${details}<p class="small muted">구속·회전은 구종별 50구부터, 피안타율은 해당 구종으로 끝난 공식 타수 30회부터 표시합니다. 백분위는 같은 시즌·같은 항목에서 기준을 채운 투수가 15명 이상일 때 표시합니다.</p></section>`;
+    ${rates}${analysisFouls(row)}${details}<p class="small muted">구속·회전은 구종별 50구부터, 피안타율은 해당 구종으로 끝난 공식 타수 30회부터 표시합니다. 백분위는 같은 시즌·같은 항목에서 기준을 채운 투수가 15명 이상일 때 표시합니다.</p></section>`;
 }
 function analysisEstCard(p,y,h){
   const line=!h?'기록 없음':p.isP?(()=>{ const r=pRate(h); return `${ipStr(h.outs||0)}이닝 · 평균자책 ${h.outs?r.era.toFixed(2):'-'} · 탈삼진 ${h.so||0} · 볼넷 ${h.bb||0}`; })():(()=>{ const r=bRate(h); return `${h.pa||0}타석 · 타율 ${fmt3(r.avg)} · OPS ${fmt3(r.ops)} · 홈런 ${h.hr||0}`; })();
@@ -57,8 +164,8 @@ function playerAnalysisTab(p){
   if(a.est)return head+analysisEstCard(p,y,h); /* review 7: pre-start seasons are drawn from ratings, not played: no real-game percentiles or run values */
   if(p.isP)return head+`<div class="an-grid panel-flow">${analysisPitchCard(p,y)}<section class="card an-pitch-season">${pctCard(p,y)}${a.s?sprayCard(p,a.s):''}</section></div>`;
   const base=pctVals(p,h), rows=[['woba','wOBA',a.observed&&a.observed.woba,1,fmt3,'실제 시즌 기록'],['avg','타율',a.observed&&a.observed.avg,1,fmt3,'실제 시즌 기록'],['slg','장타율',a.observed&&a.observed.slg,1,fmt3,'실제 시즌 기록'],['obp','출루율',base.obp,1,fmt3,'실제 시즌 기록'],['ops','OPS',base.ops,1,fmt3,'실제 시즌 기록'],['iso','순수 장타 ISO',base.iso,1,fmt3,'실제 시즌 기록'],['kp','삼진%',base.kp,-1,v=>v.toFixed(1),'실제 시즌 기록'],['bbp','볼넷%',base.bbp,1,v=>v.toFixed(1),'실제 시즌 기록'],['sb','도루',h?h.sb||0:null,1,v=>v.toFixed(0),'실제 시즌 기록'],['cs','도루 실패',h?h.cs||0:null,-1,v=>v.toFixed(0),'실제 시즌 기록']];
-  const pt=batPitchRow(p.id,y);
-  if(pt&&!pitchStatsHidden(y)){
+  const pt=batPitchRow(p.id,y), showPitches=pt&&!pitchStatsHidden(y);
+  if(showPitches){
     for(const [k,l,dir,,src] of PCT_B)if(src===2){
       const sample=k==='whiffR'?'스윙 50회':k==='chaseR'?'존 밖 투구 100구':'존 안 스윙 50회';
       const counts=k==='whiffR'?'스윙 '+pt.swings+'회 중 헛스윙 '+pt.whiffs+'회':
@@ -77,5 +184,5 @@ function playerAnalysisTab(p){
   return `${head}<div class="an-grid panel-flow"><section class="card"><h3>${y} 시즌 백분위</h3>${rows.map(([k,l,v,dir,fmt,n])=>analysisBar(l,v,percentile(k,v,dir),fmt,n)).join('')}<p class="small muted">백분위는 같은 시즌 1군 50타석 이상 15명부터 표시합니다. 100에 가까울수록 좋은 값이며 삼진률은 낮을수록 상위입니다. 표본이 부족하면 백분위는 비웁니다.</p></section>
   <section class="card"><h3>${y} 시즌 가치 · 런 밸류</h3>${analysisBar('타격 런 밸류',a.runs.bat,percentile('bat',a.runs.bat,1),signed,'시즌 wOBA의 리그 평균 대비 득점')}${analysisBar('주루 런 밸류',a.runs.run,percentile('br',a.runs.run,1),signed,'도루·도루 실패 × 그 시즌 리그 득점 가치(WAR와 같은 식) · 리그 평균 0')}${analysisBar(warDrsReady(y,'1군')?'수비 런 밸류(DRS)':'수비 런 밸류',a.runs.field,percentile('fld',a.runs.field,1),signed,warDrsReady(y,'1군')?'DRS: 범위·실책·병살·송구·도루 저지 · 리그 평균 0 · WAR의 수비 몫과 같은 값':'추적 타구 처리·송구·도루 저지 · 리그 평균 0 · DRS 집계 전 시즌')}<p class="small muted">단위는 득점입니다. 주루는 도루·실패만, 수비는 추적 타구의 실제 처리 결과만 반영하며 포지션 보정·대체선수 가치는 포함하지 않습니다.</p></section>
   <section class="card"><h3>타구 유형 · 실제 경기 기록</h3>${a.s?sprayCard(p,a.s):'<p class="small muted keep">해당 시즌에 집계된 타구가 없습니다.</p>'}<p class="small muted keep">시즌 기록에는 투구별 좌표를 보관하지 않아 코스별 타율은 표시하지 않습니다.</p></section>
-  <section class="card"><h3>타구 분포도 · 안타</h3>${analysisDots(p,a)}</section></div>`;
+  <section class="card">${analysisDots(p,a)}${showPitches?analysisFouls(pt):''}</section></div>`;
 }
