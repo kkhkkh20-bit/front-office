@@ -73,8 +73,13 @@ function cchMetrics(L,tid){ const me=L&&L.rows.find(r=>r.tid===tid); if(!me)retu
 /* starters vs bullpen (current season): each pitcher game-log row that matches a game of this club (day + opponent in G.sea.tl) */
 function cchRoles(tid,L){ const y=cchSeasonY(); if(!y||!L||L.y!==y)return null; const tl=(G.sea.tl||[])[tid]||[], key=new Set(tl.map(x=>x[5]+':'+x[4]));
   const Z=()=>({g:0,outs:0,so:0,bb:0,h:0,hr:0,er:0,r:0,bf:0,sv:0,hld:0,w:0,l:0}), S={sp:Z(),rp:Z()};
-  for(const p of Object.values(G.players)){ if(!p||!p.isP||!p.gl||p.gl.y!==y)continue; for(const r of p.gl.g||[]){ if(r[9]==null||!key.has(r[0]+':'+r[9]))continue; const o=r[11]?S.sp:S.rp;
+  for(const p of Object.values(G.players)){ const gl=p&&(p.isP?p.gl:p.tw?.v?.gl);if(!gl||gl.y!==y)continue; for(const r of gl.g||[]){ if(r[9]==null||!key.has(r[0]+':'+r[9]))continue; const o=r[11]?S.sp:S.rp;
     o.g++; o.bf+=r[1]||0; o.outs+=r[2]||0; o.so+=r[3]||0; o.bb+=r[4]||0; o.h+=r[5]||0; o.hr+=r[6]||0; o.er+=r[7]||0; o.r+=r[8]!=null?r[8]:(r[7]||0); const d=r[10]||0; if(d===1)o.w++; else if(d===2)o.l++; else if(d===3)o.sv++; else if(d===4)o.hld++; } }
+  /* A departed pitcher's game log is not retained in the archive. A season line with every appearance starting (or none starting) still gives an exact role split; never guess a mixed line's innings. Same retained records as y1Rows, with no saved state or RNG changes. */
+  const archivedLine=r=>{if(r.y!==y||r.t!==tid)return;const h=archFull(r);if(!(h.g>0)||h.gs!==0&&h.gs!==h.g)return;const o=h.gs?S.sp:S.rp;for(const k of ['g','outs','so','bb','h','hr','er','bf','sv','hld','w','l'])o[k]+=h[k]||0;o.r+=r.r!=null?r.r:h.er||0;};
+  const archived=a=>{if(a?.isP)for(const r of a.rows||[])archivedLine(r);if(a?.tw?.isP)for(const r of a.tw.rows||[])archivedLine(r);};
+  for(const [id,a]of Object.entries(G.arch||{}))if(!G.players[id])archived(a);
+  for(const r of Object.values(G.archRest||{}))if(r.isP)archivedLine(r);
   const tot=S.sp.outs+S.rp.outs; if(!tot)return null;
   for(const k of ['sp','rp']){ const o=S[k], ip=o.outs/3; o.ip=ip; o.share=o.outs/tot*100; o.era=ip?o.er*9/ip:null; o.fip=ip?(13*o.hr+3*o.bb-2*o.so)/ip+L.C0:null; o.kbb=o.bf?(o.so-o.bb)/o.bf*100:null; o.whip=ip?(o.h+o.bb)/ip:null; }
   return S; }
