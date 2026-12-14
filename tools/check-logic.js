@@ -2831,6 +2831,32 @@ T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창�
   ok(N.includes("if(o.scn==='league16')scnL16Apply();")&&A.includes("if(sc==='league16')scnL16Apply();"),'창단은 16구단 시나리오를 고를 때만');
   DEMO.on=false; __seed(1214); newGame(ids[4],{real:true,scn:'league16'}); ok(G.teams.length===16&&G.user===ids[4]&&G.scn&&G.scn.tid===ids[4]&&G.l16,'newGame: 신생 구단으로 16구단 시작');
 });
+T('[12-14 능력치 S1] 성향 줄: 당겨치기·땅볼은 1~100 칸이 아니라 엔진 식과 같은 말로 보이고, 주루 센스·갭은 엔진 식, 남의 선수 세부 칸은 결정적 스카우트 오차(엔진 값·주 난수 그대로)',()=>{
+  fresh(); const c0=__rngCalls(), s0=__rngState();
+  const own=playersOf(G.user), b=own.find(q=>!q.isP&&!q.prospect), p=own.find(q=>q.isP&&!q.prospect); ok(b&&p,'준비 실패');
+  /* screens (detailOf, 09_player_detail) are checked in the browser script tools/check-ratings-s1-1214.cjs; here the engine-side helpers they call */
+  ok(['땅볼형','중립','뜬공형'].includes(pitGbLabel(p))&&pitGbLabel(p)===(gbT(p)>.5?'땅볼형':gbT(p)<-.5?'뜬공형':'중립'),'투수 유형 라벨');
+  /* 성향 라벨은 엔진(46b bipDir / bipMix)과 같은 비율에서 나온다 */
+  const bs=Object.values(G.players).filter(q=>q.team!=null&&!q.isP&&!q.prospect);
+  for(const q of bs){ const st=playStyles(q), L=sprayLabel(sprayPullShare(q)); if(st.includes('pull'))ok(/당겨치기/.test(L),'당겨치기 특성인데 '+L); if(st.includes('oppo'))ok(/밀어치기/.test(L),'밀어치기 특성인데 '+L); }
+  ok(bs.some(q=>/당겨치기/.test(sprayLabel(sprayPullShare(q))))&&bs.some(q=>/밀어치기/.test(sprayLabel(sprayPullShare(q))))&&bs.some(q=>sprayLabel(sprayPullShare(q))==='보통'),'타구 방향 라벨이 고르게 나오지 않음');
+  /* 주루 센스는 선구안을 읽지 않고(runAdvance0), 갭 파워 화면 값은 batProbs 2루타 식과 같은 값 */
+  { const e0=b.r.eye, v0=brV(b); b.r.eye=e0+15; try{ ok(brV(b)===v0,'주루 센스가 선구안을 읽음'); }finally{ b.r.eye=e0; } }
+  for(const q of bs.filter(x=>gapV(x)>21&&gapV(x)<94&&(x.r.con+x.r.pow)/2>21).slice(0,40)){ /* inside cc's 0..1.25 window */ const pr=batProbs(q,0), want=clamp(.16+cc(gapV(q),0)*.08,.1,.3); ok(Math.abs(pr.d2-want)<1e-9,'갭 화면 값과 엔진 2루타 식이 다름 '+q.id+' '+pr.d2+' '+want); }
+  { const rx0=b.rx; try{ b.rx={...(rx0||{}),gap:9}; ok(Math.abs(batProbs(b,0).d2-clamp(.16+cc(gapV(b),0)*.08,.1,.3))<1e-9,'갭 에디터 보정이 화면·엔진에 다르게 들어감'); }finally{ if(rx0===undefined)delete b.rx; else b.rx=rx0; } }
+  /* 남의 선수: 세부 칸은 결정적 오차, 엔진 값은 그대로 */
+  let q=null, rp=null; for(const x of bs){ if(x.team===G.user)continue; const r=scoutReport(x); if(r&&r.tools&&r.tools.length){ q=x; rp=r; break; } } ok(q,'다른 구단 선수 없음');
+  const keys=RT2_FIELDS.map(f=>f[0]).filter(k=>rt2Applies(q,k)), v0=keys.map(k=>rt2Val(q,k));
+  const F1=keys.map(k=>rt2Fog(q,rp,k)), F2=keys.map(k=>rt2Fog(q,scoutReport(q),k)); ok(JSON.stringify(F1)===JSON.stringify(F2),'안개 오차가 다시 계산할 때 바뀜'); ok(F1.filter(x=>Math.abs(x)>1e-9).length>=keys.length-1&&F1.every(x=>Math.abs(x)<=rt2FogSd(q,rp)*.5*5)&&rt2FogSd(q,rp)>0,'다른 구단 선수 세부 칸 오차 '+F1.map(x=>x.toFixed(2)));
+  { const t0=q.team; q.team=G.user; try{ ok(rt2Fog(q,scoutReport(q),'bab')===0,'우리 구단이 되면 오차가 남음'); }finally{ q.team=t0; } }
+  ok(keys.every((k,i)=>rt2Val(q,k)===v0[i]),'안개가 엔진 값을 바꿈'); ok(rt2Fog(b,scoutReport(b),'bab')===0,'우리 선수에 오차가 들어감');
+  ok(__rngCalls()===c0&&__rngState()===s0,'표시 계산이 주 난수를 씀');
+  /* 엔진 표본: bipDir 당겨친 비율과 bipMix 땅볼 비율이 라벨의 비율과 같다 */
+  const hi=[...bs].sort((x,y)=>sprayPullShare(y)-sprayPullShare(x))[0], lo=[...bs].sort((x,y)=>sprayPullShare(x)-sprayPullShare(y))[0];
+  for(const z of [hi,lo]){ const pref=batterSprayPreference(pullOf(z)); let n=0; withRng(rngHash('t1214-pull',z.id),()=>{ for(let i=0;i<6000;i++)if(bipDir(z,pref)==='pull')n++; }); ok(Math.abs(n/6000-sprayPullShare(z))<.02,'엔진 당겨친 비율과 라벨 비율이 다름 '+n/6000+' '+sprayPullShare(z)); }
+  const P0={id:-1214,isP:true,sty:[],r:{}}; P0.rx={gb:-hn('gb',P0.id)*15}; ok(Math.abs(gbT(P0))<1e-9,'중립 투수 준비');
+  for(const z of bs.slice(0,30))ok(Math.abs(bipMix(z,P0).GB-batGbShare(z))<1e-9,'땅볼 비율이 엔진 bipMix와 다름 '+z.id);
+});
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
