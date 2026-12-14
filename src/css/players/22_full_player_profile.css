@@ -582,3 +582,14 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-prospect-review summary{cursor:pointer;font-weight:700}
 .pf-prospect-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:12px}
 .pf-prospect-row span{color:var(--muted)}
+
+/* 12-14 ratings S1: detail rows fold under '세부' (a role-focused row stays visible); core tools show current + potential (PC both, phone toggle) */
+:is(#app,#sheet) .pf-attributes:not(.det-on) .pf-attribute-row.det:not(.dom){display:none!important}
+.pf-section-title .pf-det-b{margin-left:6px;font-size:var(--ui-micro)}.pf-section-title .pf-det-b.on{color:var(--ink);border-color:var(--acc)}
+.pf-core-cell .pf-core-fut{display:block;font-style:normal;font-weight:700;font-size:var(--ui-caption);line-height:1.2}
+.pf-core-cell .pf-core-fut::before{content:'잠재 ';color:var(--muted);font-weight:400}
+.pf-core-caption .pf-core-tg{display:none}
+@media(max-width:600px){.pf-core-caption .pf-core-tg{display:inline-flex;margin-top:4px}.pf-core-cell .pf-core-fut{display:none}.pf-core-grid.show-fut .pf-core-cell .pf-core-now{display:none}.pf-core-grid.show-fut .pf-core-cell .pf-core-fut{display:block;font-size:16px}.pf-core-grid.show-fut .pf-core-cell .pf-core-fut::before{content:none}}
+@media(min-width:1100px){#sheet .pf-overview .pf-radar .pf-core-compact{display:block!important;margin-top:4px;padding-top:4px}#sheet .pf-overview .pf-radar .pf-core-caption{display:none}#sheet .pf-overview .pf-radar .pf-core-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}#sheet .pf-overview .pf-radar .pf-core-grid.pitcher{grid-template-columns:repeat(3,minmax(0,1fr))}#sheet .pf-overview .pf-radar .pf-core-cell{padding:2px 1px}#sheet .pf-overview .pf-radar .pf-core-cell strong{font-size:15px;line-height:18px}#sheet .pf-overview .pf-radar .pf-core-cell .pf-core-fut::before{content:none}#sheet .pf-overview .pf-radar .pf-core-cell .pf-core-fut{font-size:var(--ui-micro);opacity:.85}#sheet .pf-overview .pf-radar .pf-core-cell .pf-core-fut::after{content:' 잠재';color:var(--muted);font-weight:400}#sheet .pf-overview .pf-radar .pf-core-cell>.pf-ar{display:none}}
+@layer frame{:is(#app,#sheet) .pf-attributes:not(.det-on) .pf-attribute-row.ui-metric.det:not(.dom){display:none!important}} /* the frame layer's !important .ui-metric{display:flex} outranks unlayered rules */
+@media(min-width:1100px){#sheet .pf-overview .pf-radar .pf-core-cell>span{white-space:nowrap;letter-spacing:-.04em}}

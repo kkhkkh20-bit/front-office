@@ -26,7 +26,7 @@ const conBabV=(p,con)=>(con??p.r.con)+babOff(p)+rxD(p,'bab');
 const conKV=(p,con)=>(con??p.r.con)-babOff(p)+rxD(p,'avk')/.68;
 const avkV=(p,con,eye)=>conKV(p,con)*.68+(eye??p.r.eye)*.32+trt(p,'k')*.48; /* same weights as batProbs k: .17 contact + .08 eye + .002/trait */
 const conCompV=(p,con)=>(conBabV(p,con)+conKV(p,con))/2; /* shown 컨택 = OOTP-style composite of BABIP and avoid-K contact */
-const gapV=(p,con,pow)=>((con??p.r.con)+(pow??p.r.pow))/2+trt(p,'gap')+rxD(p,'gap');
+const gapV=(p,con,pow)=>((con??p.r.con)+(pow??p.r.pow))/2+trt(p,'gap')*3+rxD(p,'gap'); /* screen = engine (12-14): batProbs d2 gives the trait .004 per point and the editor offset .004/3, one core point is .08/60, so in core points the trait counts x3 and the offset x1 */
 const buntV=(p,con,spd)=>clamp(50+((con??p.r.con)-50)*.4+((spd??p.r.spd)-50)*.25+rtH('bunt',p,7)+rxD(p,'bunt'),20,80);
 const buntAdj=b=>RT2_ON()&&b&&b.r&&b.r.con!=null?(buntV(b)-50)*.0025:0; /* sacrifice/bunt-hit success roll */
 const pullOf=b=>hn('pull',b.id)+rxD(b,'pull')/10; /* spray tendency (shifts read the same value) */
@@ -43,7 +43,7 @@ const hitBaseV=(b,con,pow,eye)=>(con??b.r.con)*.4+(pow??b.r.pow)*.3+(eye??b.r.ey
 const famV=(b,k,con,pow,eye)=>clamp(hitBaseV(b,con,pow,eye)+batFam(b)[k],20,80);
 /* --- running --- */
 const sbV=(p,spd)=>(spd??p.r.spd)+trt(p,'sb')+rxD(p,'sb');
-const brV=(p,spd,eye)=>(spd??p.r.spd)*.6+(eye??p.r.eye)*.4+trt(p,'br')+rxD(p,'br');
+const brV=(p,spd)=>(spd??p.r.spd)+trt(p,'br')+rxD(p,'br'); /* screen = engine (12-14): runAdvance0 reads speed + the base-running shape, never eye */
 /* --- fielding (range/hands/arm strength live in 03b dsubOf, editor offsets included there) --- */
 const reaOff=p=>rtH('rea',p,4)+rxD(p,'rea'); /* first step (reaction) vs range (closing speed) */
 const accOff=p=>rtH('acc',p,4)+rxD(p,'acc'); /* throwing accuracy vs arm strength */
@@ -80,6 +80,19 @@ function rt2PESetup(S,b,p,prof){ if(!RT2_ON()||!b||!b.r)return; const F=batFam(b
   let lean=false; for(let t=0;t<S.T;t++){ const f=F[pitchFam(P[t].name)]; S.wf[t]*=Math.exp(-.025*f); S.cqT[t]=.02*f; if(f)lean=true; }
   if(lean){ const W=peOwnMix(S); for(const w of W)for(let t=0;t<S.T;t++)w[t]*=famLean(F[pitchFam(P[t].name)]); }
   const ak=(avkV(b)-(b.r.con*.68+b.r.eye*.32))*.02; S.wc2=Math.exp(-ak); } /* avoid-K over what contact/eye alone give: two-strike whiffs */
+/* ===== tendencies (owner 12-14: "pulling is a trait, not an ability"): words + this season's real share on screens, never a 1-100 field,
+   never in sorting, compare tables, overall, potential, growth or AI value. Labels use the engine's own shares (46b) ===== */
+function sprayPullShare(b,pow){ const h=pullOf(b), pw=cc(pow??b.r.pow,0); return clamp(.40+(pw-.5)*.18+h*.05,.28,.56)+batterSprayPreference(h)*.07; } /* = 46b bipDir pull share */
+function batGbShare(b,pow){ const pw=cc(pow??b.r.pow,0); return clamp(.43-(pw-.5)*.10+hn('bgb',b.id)*.03-playStyleLa(b,null)*.012,.25,.62); } /* = 46b bipMix ground-ball share vs a neutral pitcher */
+const sprayLabel=s=>s>=.50?'극단 당겨치기':s>=.445?'당겨치기':s<=.30?'극단 밀어치기':s<=.355?'밀어치기':'보통';
+const batGbLabel=s=>s>=.47?'땅볼형':s<=.39?'뜬공형':'중립';
+const pitGbLabel=p=>{ const g=gbT(p); return g>.5?'땅볼형':g<-.5?'뜬공형':'중립'; }; /* gbT: the pitcher term of 46b/46c */
+/* scouting fog on derived fields (12-14): any player outside our club shows each derived field with a fixed error (same half-season key and
+   sd*.5 scale as pfamTxt), so a player's shape is not read exactly. sd: the report's error when its core tools are estimates; for a pro
+   player whose core tools are public (exact report) the covering pro scout's read (none: 7). Display only: id hash, no RNG; engine and AI read the true values */
+function rt2FogSd(p,rp){ if(!p||p.id==null||!rp)return 0; if(!rp.exact)return rp.sd>0?Math.min(rp.sd,12):0; if(p.team===G.user&&!G.unemp)return 0;
+  if(typeof edrRevealOn==='function'&&edrRevealOn())return 0; let sc=null; try{ const ref=p.team!=null?p.team:p.faFrom; sc=ref!=null?coverOf(ref).sc:null; }catch(e){} return sc?clamp(7-(sc.skill||2),2.5,6):7; }
+const rt2Fog=(p,rp,k)=>{ const sd=rt2FogSd(p,rp); return sd?hn('rfg'+k+halfK(),p.id)*sd*.5:0; };
 /* ===== field list (screens and editor) ===== */
 /* [key, label, group, side 'b'|'p'|'c'(catcher), editable] */
 const RT2_FIELDS=[

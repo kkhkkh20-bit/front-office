@@ -2874,6 +2874,32 @@ T('[league16 12-14] 16구단 리그 시나리오: 신생 6구단이 평소 창�
   ok(N.includes("if(o.scn==='league16')scnL16Apply();")&&A.includes("if(sc==='league16')scnL16Apply();"),'창단은 16구단 시나리오를 고를 때만');
   DEMO.on=false; __seed(1214); newGame(ids[4],{real:true,scn:'league16'}); ok(G.teams.length===16&&G.user===ids[4]&&G.scn&&G.scn.tid===ids[4]&&G.l16,'newGame: 신생 구단으로 16구단 시작');
 });
+T('[12-14 능력치 S1] 성향 줄: 당겨치기·땅볼은 1~100 칸이 아니라 엔진 식과 같은 말로 보이고, 주루 센스·갭은 엔진 식, 남의 선수 세부 칸은 결정적 스카우트 오차(엔진 값·주 난수 그대로)',()=>{
+  fresh(); const c0=__rngCalls(), s0=__rngState();
+  const own=playersOf(G.user), b=own.find(q=>!q.isP&&!q.prospect), p=own.find(q=>q.isP&&!q.prospect); ok(b&&p,'준비 실패');
+  /* screens (detailOf, 09_player_detail) are checked in the browser script tools/check-ratings-s1-1214.cjs; here the engine-side helpers they call */
+  ok(['땅볼형','중립','뜬공형'].includes(pitGbLabel(p))&&pitGbLabel(p)===(gbT(p)>.5?'땅볼형':gbT(p)<-.5?'뜬공형':'중립'),'투수 유형 라벨');
+  /* 성향 라벨은 엔진(46b bipDir / bipMix)과 같은 비율에서 나온다 */
+  const bs=Object.values(G.players).filter(q=>q.team!=null&&!q.isP&&!q.prospect);
+  for(const q of bs){ const st=playStyles(q), L=sprayLabel(sprayPullShare(q)); if(st.includes('pull'))ok(/당겨치기/.test(L),'당겨치기 특성인데 '+L); if(st.includes('oppo'))ok(/밀어치기/.test(L),'밀어치기 특성인데 '+L); }
+  ok(bs.some(q=>/당겨치기/.test(sprayLabel(sprayPullShare(q))))&&bs.some(q=>/밀어치기/.test(sprayLabel(sprayPullShare(q))))&&bs.some(q=>sprayLabel(sprayPullShare(q))==='보통'),'타구 방향 라벨이 고르게 나오지 않음');
+  /* 주루 센스는 선구안을 읽지 않고(runAdvance0), 갭 파워 화면 값은 batProbs 2루타 식과 같은 값 */
+  { const e0=b.r.eye, v0=brV(b); b.r.eye=e0+15; try{ ok(brV(b)===v0,'주루 센스가 선구안을 읽음'); }finally{ b.r.eye=e0; } }
+  for(const q of bs.filter(x=>gapV(x)>21&&gapV(x)<94&&(x.r.con+x.r.pow)/2>21).slice(0,40)){ /* inside cc's 0..1.25 window */ const pr=batProbs(q,0), want=clamp(.16+cc(gapV(q),0)*.08,.1,.3); ok(Math.abs(pr.d2-want)<1e-9,'갭 화면 값과 엔진 2루타 식이 다름 '+q.id+' '+pr.d2+' '+want); }
+  { const rx0=b.rx; try{ b.rx={...(rx0||{}),gap:9}; ok(Math.abs(batProbs(b,0).d2-clamp(.16+cc(gapV(b),0)*.08,.1,.3))<1e-9,'갭 에디터 보정이 화면·엔진에 다르게 들어감'); }finally{ if(rx0===undefined)delete b.rx; else b.rx=rx0; } }
+  /* 남의 선수: 세부 칸은 결정적 오차, 엔진 값은 그대로 */
+  let q=null, rp=null; for(const x of bs){ if(x.team===G.user)continue; const r=scoutReport(x); if(r&&r.tools&&r.tools.length){ q=x; rp=r; break; } } ok(q,'다른 구단 선수 없음');
+  const keys=RT2_FIELDS.map(f=>f[0]).filter(k=>rt2Applies(q,k)), v0=keys.map(k=>rt2Val(q,k));
+  const F1=keys.map(k=>rt2Fog(q,rp,k)), F2=keys.map(k=>rt2Fog(q,scoutReport(q),k)); ok(JSON.stringify(F1)===JSON.stringify(F2),'안개 오차가 다시 계산할 때 바뀜'); ok(F1.filter(x=>Math.abs(x)>1e-9).length>=keys.length-1&&F1.every(x=>Math.abs(x)<=rt2FogSd(q,rp)*.5*5)&&rt2FogSd(q,rp)>0,'다른 구단 선수 세부 칸 오차 '+F1.map(x=>x.toFixed(2)));
+  { const t0=q.team; q.team=G.user; try{ ok(rt2Fog(q,scoutReport(q),'bab')===0,'우리 구단이 되면 오차가 남음'); }finally{ q.team=t0; } }
+  ok(keys.every((k,i)=>rt2Val(q,k)===v0[i]),'안개가 엔진 값을 바꿈'); ok(rt2Fog(b,scoutReport(b),'bab')===0,'우리 선수에 오차가 들어감');
+  ok(__rngCalls()===c0&&__rngState()===s0,'표시 계산이 주 난수를 씀');
+  /* 엔진 표본: bipDir 당겨친 비율과 bipMix 땅볼 비율이 라벨의 비율과 같다 */
+  const hi=[...bs].sort((x,y)=>sprayPullShare(y)-sprayPullShare(x))[0], lo=[...bs].sort((x,y)=>sprayPullShare(x)-sprayPullShare(y))[0];
+  for(const z of [hi,lo]){ const pref=batterSprayPreference(pullOf(z)); let n=0; withRng(rngHash('t1214-pull',z.id),()=>{ for(let i=0;i<6000;i++)if(bipDir(z,pref)==='pull')n++; }); ok(Math.abs(n/6000-sprayPullShare(z))<.02,'엔진 당겨친 비율과 라벨 비율이 다름 '+n/6000+' '+sprayPullShare(z)); }
+  const P0={id:-1214,isP:true,sty:[],r:{}}; P0.rx={gb:-hn('gb',P0.id)*15}; ok(Math.abs(gbT(P0))<1e-9,'중립 투수 준비');
+  for(const z of bs.slice(0,30))ok(Math.abs(bipMix(z,P0).GB-batGbShare(z))<1e-9,'땅볼 비율이 엔진 bipMix와 다름 '+z.id);
+});
 T('트레이드로 떠났다 돌아온 선수의 끝난 계약 조건이 되살아나지 않는다(c1f41cf 스폰서 리뷰)',()=>{ fresh(); const other=G.teams.filter(t=>t.id!==G.user).sort((a,b)=>capPay(a.id)-capPay(b.id))[0].id; /* 상한 여유가 가장 큰 구단(성장 곡선 이동 뒤 첫 구단이 상한에 걸림) */ const p=playersOf(G.user).find(q=>!q.foreign&&!q.isP&&ovr(q)>=40);
   p.faC=true; p.yrs=3; termsApply(p,{years:3,bonus:900,annual:p.sal,opt:200,role:0,ntc:false},'fa',G.year,true); ok(capBOf(p)>0&&p.roleProm,'준비 실패');
   const q1=domestic(other).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>a.sal-b.sal)[0]; /* 연봉이 가장 적은 선수: 예산 초과로 구단주 결재에 걸리지 않게 */ G.offers=[{id:'t1',from:other,give:[q1.id],get:[p.id],exp:G.day+7,day:G.day}]; const am=evOK(()=>answerOffer('t1',true)); ok(p.team===other,'준비 실패: 트레이드 안 됨 '+JSON.stringify(am).slice(0,200));
@@ -28251,6 +28277,75 @@ T('[빠른 진행 12-14] A futures lineup uses the same ordered priority list an
   const before=__rngState(), run=priority=>withRng(2727,()=>[Object.values(futLineupE(tid,ps,priority)).map(p=>p.id),R()]);
   const a=run(futReqOn),b=run(p=>requests.includes(p));
   ok(JSON.stringify(a)===JSON.stringify(b)&&__rngState()===before,'different lineup or draws');
+});
+
+T('[QC 12-14 구종] 계투의 대기 구종·노화로 잃은 구종은 땅볼·볼넷·폭투·포일에 반영하지 않는다',()=>{
+  fresh();
+  const p=playersOf(G.user).find(x=>x.isP), draws=__rngCalls();
+  p.role='RP'; p.fbU=10; p.ars=['커브','커터','너클볼','싱커','스플리터'].map((k,i)=>({k,q:0,u:[5,5,70,5,5][i]}));
+  const active=()=>pitchProfile(p).pitches.filter(x=>x.active).map(x=>x.name);
+  ok(active().length<=3&&xpGb(p)===0&&knShare(p)===0&&knWP(p)===1&&knPB(p)===1,'계투가 던지지 않는 공의 효과 '+active());
+  const base=pitProbs(p,0).bb;
+  p.role='SP';
+  ok(active().length===6&&xpGb(p)===1.25&&knShare(p)===1&&knWP(p)===2.5&&knPB(p)===5&&pitProbs(p,0).bb>base,'선발 전환 후 효과');
+  p.pitchDn={'싱커':AGCL_LOST,'너클볼':AGCL_LOST};
+  ok(xpGb(p)===.25&&knShare(p)===0&&pitProbs(p,0).bb===base,'잃은 구종의 효과');
+  p.role='RP'; p.ars.unshift(p.ars.pop());
+  ok(active()[1]==='스플리터'&&xpGb(p)===.25,'앞으로 옮긴 공');
+  delete p.ars; delete p.xpt; p.addP=[{k:'싱커',q:0}]; delete p.pitchDn;
+  ok(active().includes('싱커')&&xpGb(p)===.8,'캠프에서 익힌 구종은 계투도 사용');
+  p.pitchDn={'싱커':AGCL_LOST};
+  ok(!active().includes('싱커')&&xpGb(p)===0&&__rngCalls()===draws,'캠프 구종 상실 또는 난수');
+});
+T('[QC 12-14 구종] 선수에게 배정된 신구종과 체인지업 훈련 후 실제로 쓰는 구종의 효과가 일치한다',()=>{
+  fresh();
+  const seed=playersOf(G.user).find(x=>x.isP), draws=__rngCalls();
+  const probe={id:42001}, expected=pitchOwnK0(probe).join();
+  pitchOwnK0(probe).pop();
+  ok(pitchOwnK0(probe).join()===expected,'구종 목록 사본');
+  probe.id=42002;
+  ok(pitchOwnK0(probe).join()===pitchOwnK0({id:probe.id}).join(),'선수 번호 변경 후 구종');
+  let displaced=0, counted=0;
+  G.startY=G.year-1;
+  for(let i=0;i<240;i++){
+    const p={...seed,id:42000+i,role:i%2?'RP':'SP',xpt:null,ars:null,pitchDn:null,addP:null,hsChange:0};
+    xpAssign(p); if(!p.xpt)continue;
+    const before=pitchOwnK(p); p.hsChange=1;
+    if(before.some(k=>['싱커','스플리터'].includes(k)&&!pitchOwnK(p).includes(k)))displaced++;
+    const live=arsenal(p,p.r.stf).map(x=>x[0]);
+    const want=(live.includes('싱커')?.8:0)+(live.includes('스플리터')?.25:0)+(live.includes('너클볼')?.2:0);
+    ok(xpGb(p)===want,'실제 구종과 땅볼 성향 불일치 '+p.id+' '+live+' '+xpGb(p)+' / '+want);
+    counted++;
+  }
+  ok(displaced&&counted>20&&__rngCalls()===draws,'체인지업 교체 표본과 난수');
+});
+T('[QC 12-14 구종] 에디터 투수의 캠프 구종은 비율 합 100과 변화구 여섯 개 한도를 지킨다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const p=playersOf(G.user).find(x=>x.isP);
+  p.role='RP';
+  ok(!edrArsenal(p.id,{list:[{k:'커브',q:2,u:50},{k:'너클볼',q:-2,u:0}],fbU:50}).err,'구종 준비');
+  const draws=__rngCalls();
+  for(let i=2;i<EDR_ARS_MAX;i++){
+    const k=addPitch(p,1);
+    ok(k&&p.ars.length===i+1&&p.ars[i].k===k&&p.ars[1].u===0,'캠프 구종 보유·순서·0% 보존');
+    ok(p.fbU+p.ars.reduce((a,x)=>a+x.u,0)===100&&p.ars[i].u>0,'캠프 후 구사 비율');
+    ok(!edrArsenalErr(p,edrArsenalOf(p))&&pitchProfile(p).pitches.reduce((a,x)=>a+x.use,0)===100,'다시 열어 확인');
+  }
+  const saved=JSON.stringify(p);
+  ok(addPitch(p,0)===null&&JSON.stringify(p)===saved&&__rngCalls()===draws,'한도 도달 후 추가·덮어쓰기·난수 금지');
+});
+T('[QC 12-14 구종] 예전 캠프 저장의 비율 누락과 초과 보유 구종은 읽을 때 원본을 보존하고 다시 편집할 수 있다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  const p=playersOf(G.user).find(x=>x.isP);
+  p.fbU=30; p.ars=PITCHES.map((k,i)=>i<5?{k,q:0,u:14}:{k,q:1});
+  const saved=JSON.stringify(p), draws=__rngCalls(), a=edrArsenalOf(p);
+  ok(a.list.length===7&&a.fbU+a.list.reduce((r,x)=>r+x.u,0)===100&&pitchProfile(p).pitches.reduce((r,x)=>r+x.use,0)===100,'누락된 비율 복구');
+  ok(!edrArsenalErr(p,a)&&JSON.stringify(p)===saved&&__rngCalls()===draws,'기존 목록을 읽을 때 변경하지 않음');
+  ok(edrArsenalErr(p,{...a,list:[...a.list,{k:'싱커',q:1,u:1}]})&&edrArsenalErr(p,{...a,list:[...a.list.slice(1),{k:'싱커',q:1,u:1}]}),'초과 상태에서 새 구종을 넣을 수 없음');
+  a.list.reverse();
+  ok(!edrArsenal(p.id,a).err&&p.ars.length===7&&p.ars[0].k===a.list[0].k,'원래 일곱 구종을 잃지 않고 정렬');
+  a.list.pop();
+  ok(!edrArsenal(p.id,a).err&&p.ars.length===EDR_ARS_MAX,'기존 초과분 삭제');
 });
 
 `;
