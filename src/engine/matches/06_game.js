@@ -236,22 +236,25 @@ function outcome(b,p,dv,fp,fs,pcd=0,follow){ /* fp: 경기 중 피로(투구 수
   LBIP=null;
   rates(fp||0);
   const x=R(), cE=bb+k+Math.max(hr,hrA), res0=x<bb?'BB':x<bb+k?'K':x<bb+k+hrA?'HR':x>=cE&&x<cE+hbp?'HBP':pm<1&&x<bb+k+hr?'WALL':'BIP'; /* 제구·피로에 따른 사구는 볼넷/삼진/홈런 구간과 분리 */
-  const fin=(c,bab,prior)=>{ if(c==='BB'||c==='K'||c==='HBP')return c;
+  const fin=(c,bab,prior,pitch)=>{ if(c==='BB'||c==='K'||c==='HBP')return c;
     if(c==='HR'){ LBIP=bipHR(b,p); if(BPH&&fs){ const r=bpHRBall(LBIP,fs,rngHash('bphr1124',x,b.id,p.id)), L=bpLBIP(r,LBIP.side,fs,b); LBIP=L; if(r.ct===BCT.ROBBED)return 'OUT'; } return 'HR'; }
     if(c==='WALL'){ const side=bipSide(b,p); LBIP={t:'FB',pos:bipPos('FB',parkHRDir(PARK,side),side),side,wall:true}; if(BPH&&fs){ LBIP=bpLBIP(bpWallBall(LBIP,fs,rngHash('bpwall1124',x,b.id,p.id)),side,fs,b); LBIP.wall=true; } return '2B'; } /* 담장에 막힌 타구는 2루타 */
-    return bipResolve(b,p,bab,qb,qp,fs,prior); }; /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
+    return bipResolve(b,p,bab,qb,qp,fs,prior,pitch); }; /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
   const o0=fin(res0,babip,follow); /* always resolve the legacy PA on the main stream */
   const preference=batterPlatePreference(b);
   if(!peOn()&&!preference&&!playStylePE(b,p,fs))return o0; /* traits 12-12: pitch-level traits also play the PA in the pitch engine */
   const arm=peOn()&&follow?.arm;
   if(arm?.delta)rates((fp||0)+arm.delta);
   const pe=peResolve(b,p,fs,{bb,k,hbp,hrA,wall:pm<1?Math.max(0,hr-hrA):0},x,pcd,preference,arm);
-  if(!pe||pe===res0&&!(pe==='BIP'&&(PE_BAB||arm?.delta)))return o0;
+  // Only the live physics path uses the recorded contact location. The
+  // main-stream play above and all historical worlds keep their own draws.
+  const contact=pe==='BIP'&&peOn()&&BPH&&fs?PE_SEQ?.at(-1):null;
+  if(!pe||pe===res0&&!(pe==='BIP'&&(contact||PE_BAB||arm?.delta)))return o0;
   if(follow){
     if(follow.seed==null){follow.original=o0;follow.ball=LBIP;}
     follow.seed=rngHash('peFollow1212',x,b.id,p.id);
   }
-  LBIP=null; return withRng(rngHash('pe2out',x,b.id,p.id),()=>fin(pe,pe==='BIP'?babip+PE_BAB:babip)); /* an outcome the engine changed (class, or contact-quality BABIP of a ball in play) is drawn on a side stream */
+  LBIP=null; return withRng(rngHash('pe2out',x,b.id,p.id),()=>fin(pe,pe==='BIP'?babip+PE_BAB:babip,null,contact)); /* an outcome the engine changed (class, or contact-quality BABIP of a ball in play) is drawn on a side stream */
 }
 let PARK=null; /* 지금 경기 구장(홈 팀) */ let BDA=null; /* away club of the game being simulated (player bonds, 84d) */
 /* 가을야구 불펜·선발 피로(cafe 11-27 뿌꾸; owner 11-27: real arm fatigue, no flat ability drop). Korean Series upsets were ~54% because a pitcher's fatigue (fat, 15/day recovery)

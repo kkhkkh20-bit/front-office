@@ -75,10 +75,10 @@ function fdOutsAt(fs,outs){ if(!fs)return; const n=(outs|0)-(fs.oC||0); if(n>0)f
 function fdOuts(fs,n){ if(!n||!fs)return; for(const q of fs.order||[]){ const pos=fs.posOf&&fs.posOf[q.id]; if(pos&&pos!=='DH'&&pos!=='P')fdAdd(fs,q,pos,'o',n); } }
 /* Physics (46c_bip_phys, CAL.phys): the old draw sequence still runs on the main stream (same R() calls) and its first draw seeds the physics stream */
 let BIP_X=0;
-function bipResolve(b,p,babip,qb,qp,fs,follow){
+function bipResolve(b,p,babip,qb,qp,fs,follow,pitch){
   const o=bipResolve0(b,p,babip,qb,qp,fs);
   if(BPH&&fs){
-    const side=LBIP.side, seed=rngHash('bph1124',BIP_X,b.id,p.id),rec=bpPlay(b,p,babip,qb,qp,fs,seed);
+    const side=LBIP.side, seed=rngHash('bph1124',BIP_X,b.id,p.id),rec=bpPlay(b,p,babip,qb,qp,fs,seed,false,pitch);
     // Fielding changes and caught fouls may affect who can throw or advance.
     // The old play still owns the conditional draws for runner decisions
     // and errors, even if a pitch trait replaces it.

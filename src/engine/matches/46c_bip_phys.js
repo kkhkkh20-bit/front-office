@@ -116,12 +116,21 @@ const bpSig=x=>1/(1+Math.exp(-x));
    carries only ~1/6 of a BABIP change. dq is that control part (BABIP units, ~0 for a league-average control pitcher): a fine-control pitcher (dq<0) gets more topped
    balls and pop-ups (wider LA spread), a wild one (dq>0) more balls just out of reach (lower catch chance). Only control: stuff keeps its K/HR role. */
 function bpCtlQ(p){ return -(cc(p.r.ctl,0)-BP.ctl0)*BP.ctlQ; }
-function bpDraw(b,p,babip,qb,qp,side,u,n){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0);
-  const la=BP.la0+playStyleLa(b,p)+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
+// Mix the actual contact point with the existing variation, before
+// determining trajectory, carry or fielding. Pitch x,y use catcher view.
+// A uniform 0..1 coordinate has SD 1/sqrt(12). Cap chased pitches at the
+// edge and retain 96% of the random variance to keep the existing spread.
+const BP_LOCATION=.2, BP_SCATTER=Math.sqrt(1-BP_LOCATION*BP_LOCATION);
+function bpLocation(z,offset){
+  return z*BP_SCATTER+BP_LOCATION*Math.sqrt(12)*clamp(offset,-.5,.5);
+}
+function bpDraw(b,p,babip,qb,qp,side,u,n,pitch){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0);
+  const la=BP.la0+playStyleLa(b,p)+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(pitch?bpLocation(n(),.5-pitch.y):n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
   const gap=((qb.d2||.2)+(qb.d3||.015))*((qp&&qp.x2)||1)-.215;
   let ev=BP.ev0+(pw-.5)*BP.evPow+(babip-LGP.babip)*BP.evBab+gap*BP.evGap; { const z=n(); ev+=z*(z>0?BP.evSdH:BP.evSd); } /* left-skewed: a long tail of weak contact, a short tail of barrels */ ev-=(la<BP.evLa?BP.evMisL:BP.evMis)*(la-BP.evLa)*(la-BP.evLa); /* squared-up contact peaks near 18 deg: topped grounders and pop-ups come off softer */ ev=Math.max(BP.evMin,ev);
   const pull=pullOf(b), preference=batterSprayPreference(pull)*6;
-  const s=bpSpray(bpType(la),bpPhi(n()+((pw-.5)*BP.spPow+pull*BP.spH+preference)/BP.spSd)); /* 12-06 bip-dir: the same single draw, mapped through the type's real spray shape (pull>0); power and the player's pull trait shift it */
+  const swing=pitch?bpLocation(n(),side==='R' ? .5-pitch.x : pitch.x-.5):n();
+  const s=bpSpray(bpType(la),bpPhi(swing+((pw-.5)*BP.spPow+pull*BP.spH+preference)/BP.spSd)); /* 12-06 bip-dir: the same single draw, mapped through the type's real spray shape (pull>0); power and the player's pull trait shift it */
   return {ev,la:clamp(la,-75,85),a:side==='R'?-s:s}; }
 /* 12-06 bip-dir (owner "실제 타구방향처럼", docs/claude/BIP-DIR-1206.md): spray share per 5-degree bin in the batter's frame, from the opposite-field line (-45) to the pull line (+45).
    Pull >15 / center / oppo <-15 at a neutral hitter: GB 58/28/13 (grounders pulled to the 3B-SS or 1B-2B side), LD 40/36/24, FB 32/38/30, PU 30/45/25
@@ -145,9 +154,9 @@ function bpZoneA(pos,side,u){
 const bpOFAt=a=>Math.abs(a)<16?'CF':a<0?'LF':'RF';
 const bpType=la=>la<10?'GB':la<25?'LD':la<50?'FB':'PU';
 /* the whole play for one ball in play. Returns '1B'|'2B'|'3B'|'OUT' and fills LBIP (t,pos,side,fid,a,d,k,ph) */
-function bpPlay(b,p,babip,qb,qp,fs,seed,priorClock=false){ return withRng(seed,()=>{ const u=()=>R(), n=()=>{ let s=0; for(let i=0;i<4;i++)s+=R(); return (s-2)*1.732; };
-  const side=bipSide(b,p), D=bpDim(); let B=bpDraw(b,p,babip,qb,qp,side,u,n), t=bpType(B.la); let fd=fenceAt(D,B.a);
-  if(t!=='GB'){ let k=0; while(bpCarry(B.ev,B.la)>fd-.5&&k++<5){ B=bpDraw(b,p,babip,qb,qp,side,u,n); t=bpType(B.la); fd=fenceAt(D,B.a); if(t==='GB')break; } } /* home runs are decided before (outcome): a ball in play stays in the park */
+function bpPlay(b,p,babip,qb,qp,fs,seed,priorClock=false,pitch){ return withRng(seed,()=>{ const u=()=>R(), n=()=>{ let s=0; for(let i=0;i<4;i++)s+=R(); return (s-2)*1.732; };
+  const side=bipSide(b,p), D=bpDim(); let B=bpDraw(b,p,babip,qb,qp,side,u,n,pitch), t=bpType(B.la); let fd=fenceAt(D,B.a);
+  if(t!=='GB'){ let k=0; while(bpCarry(B.ev,B.la)>fd-.5&&k++<5){ B=bpDraw(b,p,babip,qb,qp,side,u,n,pitch); t=bpType(B.la); fd=fenceAt(D,B.a); if(t==='GB')break; } } /* home runs are decided before (outcome): a ball in play stays in the park */
   const out=bpResolveBall(B,t,b,fs,D,fd,side,u,n,clamp(1-Math.max(0,bpCtlQ(p))*BP.pcCtl,.9,1),priorClock,t==='PU'&&!priorClock&&peOn()?seed:null); return out; }); }
 /* Conditional on a playable ball. Uncaught fouls were sampled by pePA and
    repeat the count at two strikes. Here only a reachable catch can complete
