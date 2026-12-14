@@ -3,6 +3,8 @@
 // A file key is temporary draft metadata. It never identifies a player in a save.
 const RS_PICTURE_KEY='사진 파일명';
 const RS_IN_ALIAS={
+  '현 구단 1군 시즌':'현구단등록시즌|현구단1군등록시즌|프랜차이즈시즌|래리버드시즌|franchiseseasons|clubseasons',
+  '전역 월':'전역예정월|소집해제월|dischargemonth',
   '사진 파일명':'사진이름|사진번호|얼굴파일명|사진코드|선수사진코드|파일명|photoid|portraitfile|photofile|imagefile|filename|faceid',
   이름:'성명|선수|선수명|선수이름|name|player|playername|fullname',구단:'팀|구단명|팀명|소속|소속구단|소속팀|team|club|teamname|franchise',
   생년월일:'생일|생년일|출생일|birth|dob|birthdate|dateofbirth|birthday',포지션:'위치|주포지션|pos|position|primaryposition',
@@ -25,7 +27,7 @@ const RS_IN_NATIONS={
 };
 const rsInNorm=v=>exlText(v).normalize('NFKC').replace(/[\s._()/\-]/g,'').toLowerCase();
 const rsInColumns=()=>[...exlPlayerCols().filter(([k])=>!['id','del','photo','twpot'].includes(k)&&!k.startsWith('twr.')).map(c=>c[1]),
-  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),'특성',...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
+  '투구손','타격손',RS_PICTURE_KEY,'등록',...RS_MIL_COLS.map(c=>c[1]),RS_MONTH_COL[1],RS_FRAN_COL[1],'특성',...rsStatCols().slice(3).map(c=>c[1]).filter(l=>l!=='역할')];
 function rsInMap(header){
   const dict=new Map();
   for(const k of rsInColumns())for(const v of [k,...(RS_IN_ALIAS[k]||'').split('|')])if(v)dict.set(rsInNorm(v),k);
@@ -67,7 +69,8 @@ const RS_IN_IDENTITY=['이름','구단','생년월일'];
 function rsInPartialFields(mode){
   if(mode==='records')return rsStatCols().slice(3).map(c=>c[1]).filter(k=>k!=='역할');
   if(mode==='photos')return [RS_PICTURE_KEY];
-  if(mode==='status')return ['등록','병역','전역 연도'];
+  if(mode==='tenure')return [RS_FRAN_COL[1]];
+  if(mode==='status')return ['등록','병역','전역 연도','전역 월','현 구단 1군 시즌'];
   if(mode==='pitch')return EXL_PITCH_COLS.map(c=>c[1]);
   if(mode==='mind')return EXL_PERSON_COLS.map(c=>c[1]);
   if(mode==='details')return [...EXL_PERSON_COLS,...EXL_PITCH_COLS,...exlRxCols(),...exlPxCols()].map(c=>c[1]);
@@ -112,10 +115,12 @@ function rsInStatus(o){
   }
   if(o.병역){
     const v=o.병역.replace(/\s/g,'');
-    o.병역=({'상무':'상무 복무 중','현역':'현역 복무 중','상무복무중':'상무 복무 중','현역복무중':'현역 복무 중','복무완료':'군필'})[v]||o.병역;
+    o.병역=({'상무':'상무 복무 중','현역':'현역 복무 중','상무복무중':'상무 복무 중','현역복무중':'현역 복무 중','사회복무':'사회복무 중','사회복무중':'사회복무 중','사회복무요원':'사회복무 중','사회복무요원복무중':'사회복무 중','복무완료':'군필'})[v]||o.병역;
     if(!RS_MIL.includes(o.병역))return '병역에는 '+RS_MIL.join(', ')+' 중 하나를 적어 주세요.';
-    if(o['전역 연도']&&!o.병역.endsWith('복무 중'))return '전역 연도는 상무·현역 복무 중인 선수만 적어 주세요.';
+    if((o['전역 연도']||o['전역 월'])&&!o.병역.endsWith('복무 중'))return '전역 연도와 월은 복무 중인 선수만 적어 주세요.';
   }
+  if(o['전역 월'])o['전역 월']=o['전역 월'].replace(/월$/,'');
+  if(o['현 구단 1군 시즌'])o['현 구단 1군 시즌']=o['현 구단 1군 시즌'].replace(/(?:시즌|년)$/,'').trim();
   if(o['전역 연도'])o['전역 연도']=o['전역 연도'].replace(/년$/,'');
   return '';
 }
@@ -125,6 +130,12 @@ function rsInPlan(book,rows,opt={}){
   const partial=rsInPartialFields(opt.mode), records=opt.mode==='records', enabled=new Set([...RS_IN_IDENTITY,...(partial||[])]);
   const map=(opt.map||rsInMap(rows[0]||[])).map(k=>!partial||enabled.has(k)?k:''), {clubs,byName}=rsInClubs(book), y=rsSettings(book).y;
   const P=book['선수'], H=P[0].map(exlText), S=book['기록'], SH=S[0].map(exlText), replace=!partial&&!!opt.replace;
+  // Older drafts may lack optional roster columns. Extend the copy only
+  // when the incoming table actually provides a value.
+  for(const k of [RS_MONTH_COL[1],RS_FRAN_COL[1]]){
+    const at=map.indexOf(k);
+    if(at>=0&&!H.includes(k)&&rows.some((r,i)=>i&&exlText(r[at])))H.push(k);
+  }
   const result={errors:[],items:[],add:0,edit:0,removed:0,records:0,clubs:[],warnings:[],empty:0,skipped:0}, error=(i,msg)=>result.errors.push((i?i+'행 · ':'')+msg);
   const keys=new Set();
   for(const k of map)if(k){
@@ -256,7 +267,7 @@ function rsInPlan(book,rows,opt={}){
   result.clubs=[...touched];
   if(result.errors.length)return result;
   const keep=(h,r)=>!replace||!touched.has(exlText(r[h.indexOf('구단')]));
-  const players=[P[0],...P.slice(1).filter(r=>keep(H,r))], index=new Map(), num=H.indexOf('번호');
+  const players=[H.length===P[0].length?P[0]:H,...P.slice(1).filter(r=>keep(H,r))], index=new Map(), num=H.indexOf('번호');
   result.removed=P.length-players.length;
   let next=0;
   players.forEach((r,i)=>{
@@ -305,8 +316,10 @@ function rsInPlan(book,rows,opt={}){
     }else if(row[H.indexOf('구종 1')]==='자동'&&Object.keys(t.fields).some(k=>k!=='평균 구속'&&EXL_PITCH_HEADERS.has(k))){
       row[H.indexOf('구종 1')]='';
     }
-    if(t.fields.병역&&!t.fields.병역.endsWith('복무 중')&&H.includes('전역 연도'))row[H.indexOf('전역 연도')]='';
-    if(t.fields['전역 연도']&&!exlText(row[H.indexOf('병역')]).endsWith('복무 중'))error(t.line,'상무 또는 현역 복무 중인 선수만 전역 연도를 적어 주세요.');
+    for(const k of ['전역 연도','전역 월']){
+      if(t.fields.병역&&!t.fields.병역.endsWith('복무 중')&&H.includes(k))row[H.indexOf(k)]='';
+      if(t.fields[k]&&!exlText(row[H.indexOf('병역')]).endsWith('복무 중'))error(t.line,'복무 중인 선수만 '+k+'을 적어 주세요.');
+    }
     const changes=[];
     if(i&&(partial&&!records||opt.assist))for(let c=0;c<H.length;c++){
       const before=exlText(players[i][c]), after=exlText(row[c]);
@@ -470,14 +483,15 @@ function rsInWorkBook(book,club=''){
     '등록·병역':[[...RS_IN_IDENTITY,...rsInPartialFields('status')],...copy(ids)],
     '사진 연결':[[...RS_IN_IDENTITY,RS_PICTURE_KEY],...copy(ids)],
     '구종·성격':[[...RS_IN_IDENTITY,...EXL_PERSON_COLS.map(c=>c[1]),...EXL_PITCH_COLS.map(c=>c[1])],...copy(ids)],
-    '선수 추가':[[...RS_IN_IDENTITY,'포지션','투타','등번호','등록','병역','전역 연도','학력','출신 학교','키','몸무게','연봉','외국인','국적']],
+    '선수 추가':[[...RS_IN_IDENTITY,'포지션','투타','등번호','등록','병역','전역 연도','전역 월','현 구단 1군 시즌','학력','출신 학교','키','몸무게','연봉','외국인','국적']],
     '사용법':[
       ['작업할 곳','사용 방법'],
       ['불러오기','작업하던 로스터에서 표 가져오기 → 표 파일 열기 → 작업한 시트 모두 → 변경 확인.'],
       ['대상',(club||'전체 구단')+' · '+rsSettings(book).y+'시즌. 이름·구단·생년월일은 그대로 두고 고칠 칸만 채우세요.'],
       ['기록','구분이 빈칸이면 1군 통산입니다. 경기와 타석 또는 이닝이 필요합니다. 이닝은 152.1, 152.2처럼 적으세요.'],
       ['시즌별 기록','한 선수의 줄을 복사해 구분에 시즌 연도를 씁니다. 통산에는 시즌별로 적은 1군 기록도 포함하세요.'],
-      ['등록·병역','육성은 국내 단년 계약 및 연봉 1억 원 이하. 상무·현역 복무 중이면 전역 연도도 입력하세요.'],
+      ['현 구단 1군 시즌',RS_FRAN_COL[2]],
+      ['등록·병역','육성은 국내 단년 계약 및 연봉 1억 원 이하. 복무 중에는 전역 연도와 월을 적습니다. 전역 월을 비우면 6월입니다.'],
       ['사진 연결','사진 파일명에 735001 또는 735001.jpg처럼 적고 표를 적용한 뒤 사진 한꺼번에에서 원본 사진을 열어 주세요.'],
       ['구종·성격','성격은 3~20, 평균 구속은 km/h. 직구 외 구종은 최대 6개입니다. 완성도는 구위에서 ±20 이내입니다.'],
       ['선수 추가','이름·구단·생년월일·포지션이 필요합니다. 연봉 단위는 백만 원입니다. 1억 원은 100입니다.'],

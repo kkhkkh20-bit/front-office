@@ -13,7 +13,14 @@ function moneyView(){
   if(it.cur==='rep')return it.bar+finRepView(); if(it.cur==='loan')return it.bar+finLoanView(); if(it.cur==='cmt')return it.bar+finCmtView(); /* owner 11-26 (38b_fin_report) */
   const bsp=`<section class="card bsp-sec"><h2 class="sec">올해 예산</h2>${bspCards()}</section>`; /* 세 칸 요약을 맨 위에(피드백 11-09q) */
   if(it.cur==='bud'&&fmOn())return it.bar+finDash(bsp); /* 한 화면에(UI 3단계 3-0): 예산 세 칸도 대시보드 칸 안에 */
-  if(it.cur==='flow'||it.cur==='lim'){ const parts=budgetCards().split('<section class="card'); const pick=it.cur==='flow'?parts.find(x=>x.includes('어디에 쓰고 어디서 버나')):parts.find(x=>x.includes('용도별 한도')); return it.bar+(pick?'<section class="card'+pick:'')+(it.cur==='lim'?capCard(ci)+franCard():''); }
+  if(it.cur==='flow'||it.cur==='lim'){
+    const parts=budgetCards().split('<section class="card'), limits=it.cur==='lim';
+    const pick=parts.find(x=>x.includes(limits?'용도별 한도':'어디에 쓰고 어디서 버나'));
+    const card=pick?'<section class="card'+pick:'';
+    // Keep the designation next to the cap on two-column screens. The
+    // workspace otherwise moves the third card to an unopened page.
+    return it.bar+(limits?'<div class="fin-stack">'+card+capCard(ci)+'</div>'+franCard():card);
+  }
   if(it.cur==='last')return it.bar+(f?`<section class="card"><h2 class="sec">${G.last.y} 결산${lme!==G.user?` · ${esc(tname(lme))}`:''}</h2>${finTable(f)}</section>`:'<section class="card"><p class="small muted">첫 시즌을 마치면 결산이 올라옵니다.</p></section>')+`<section class="card"><h2 class="sec">재임 기록</h2>${hs.length?`<div class="tw"><table><thead><tr><th>시즌</th><th>성적</th><th>순위</th><th>순이익</th><th>신뢰</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${h.y}</td><td>${h.user.w}-${h.user.l}${h.user.t?'-'+h.user.t:''}</td><td>${h.user.rank}</td><td>${moneyY(h.user.net,h.y)}</td><td>${h.user.trust}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">첫 시즌을 마치면 기록이 쌓입니다.</p>'}</section>`;
   { const parts=budgetCards().split('<section class="card'); return it.bar+'<div class="fin-stack">'+bsp+finMonthCard()+parts.filter(x=>x&&!x.includes('어디에 쓰고 어디서 버나')&&!x.includes('용도별 한도')).map(x=>'<section class="card'+x).join('')+csec('마케팅 예산',period()==='pre'?marketingBody():`<p>올 시즌 마케팅 예산 <b class="num">${money(G.marketing)}</b></p><p class="small muted">마케팅 예산은 개막 전(스프링캠프 기간)에만 바꿀 수 있습니다.</p>`)+'</div>'; } /* 휴대폰: 카드마다 칩으로 나누지 않고 한 화면에 이어서 스크롤(사용자 요청 11-09) */
 }
@@ -195,9 +202,10 @@ function franLine(){ if(G.unemp||Math.max(sponSeason(),G.year)<FRAN_Y)return '';
 function franCard(){ if(G.unemp)return ''; const y=sponSeason(); if(Math.max(y,G.year)<FRAN_Y)return ''; const tid=G.user, nx=preSeason(y), id=franNow(tid), cur=id!=null&&G.players[id], sel=franSelOf(tid,y), selOn=!!(sel&&cur&&sel.pid===cur.id), C=franCands(tid), lock=franLockWhy(tid);
   const rows=C.map(q=>{ const on=q.id===id, a=franAmt(q,y,nx); return `<li class="${on?'fran-on':''}"><div><b><button class="lnk" data-a="player" data-v="${q.id}">${esc(q.name)}</button></b> <small class="muted">${posLabel(q)} · ${q.age}세</small>${on?' <span class="pill acc fran-tag">프랜차이즈 지정</span>':''}<small class="muted fran-sub">우리 구단 ${franYrs(q,tid)}시즌 · 보수 ${money(a)} → 상한 반영 <b class="num">${money(on?a*.5:a)}</b></small></div>${on&&selOn?(lock?'':'<button class="btn small" data-a="franSet" data-v="">자동으로</button>'):lock?'':`<button class="btn small${on?'':' primary'}" data-a="franSet" data-v="${q.id}">${on?'직접 지정':'지정'}</button>`}</li>`; }).join('');
   const others=G.teams.filter(t=>t.id!==tid).map(t=>{ const o=franNow(t.id), q=o!=null&&G.players[o]; return `<li><b>${esc(tshort(t.id))}</b> ${q?`<button class="lnk" data-a="player" data-v="${q.id}">${esc(q.name)}</button> <span class="muted">${money(franAmt(q,y,nx))}</span>`:'<span class="muted">대상 없음</span>'}</li>`; }).join('');
-  return `<section class="card fran-card"><div class="row between wrapr"><h2 class="sec">프랜차이즈 지정</h2><span class="pill ${cur?'acc':''}">${y}시즌 · ${cur?`${esc(cur.name)} · ${selOn?'직접 지정':'자동'}`:'대상 없음'}</span></div>
-    <p class="small">${esc(franRuleTxt())}</p>${cur?`<p class="small">상한 산정에서 <b>${money(franAmt(cur,y,nx)*.5)}</b>을(를) 덜 셉니다. 위 샐러리캡 합계에 이미 반영된 금액입니다.</p>`:''}${lock?`<p class="small muted">${esc(lock)}</p>`:''}
-    ${C.length?`<ul class="fran-l">${rows}</ul>`:`<p class="small muted">아직 우리 구단 소속 ${FRAN_YRS}시즌 이상인 국내 선수가 없습니다.</p>`}
+  return `<section class="card fran-card"><div class="row between wrapr"><h2 class="sec">프랜차이즈 지정 ${hiI(franRuleTxt())}</h2><span class="pill ${cur?'acc':''}">${y}시즌 · ${cur?`${esc(cur.name)} · ${selOn?'직접 지정':'자동'}`:'대상 없음'}</span></div>
+    <p class="small">우리 구단 1군에 ${FRAN_YRS}시즌 이상 등록한 국내 선수 한 명의 보수만 50%로 계산합니다. 지정하지 않으면 대상자 중 보수가 가장 높은 선수를 적용합니다.</p>
+    ${cur?`<p class="small">${esc(cur.name)} · 보수 ${money(franAmt(cur,y,nx))} 중 <b>${money(franAmt(cur,y,nx)*.5)}</b>을 샐러리캡에 반영합니다.</p>`:''}${lock?`<p class="small muted">${esc(lock)}</p>`:''}
+    ${C.length?`<ul class="fran-l">${rows}</ul>`:`<p class="small muted">현재 지정할 수 있는 국내 선수가 없습니다.${G.rosterSet?` 새 게임용 로스터에서 1군 연도별 기록의 그해 구단을 확인하세요. 일부 연도만 있다면 선수 → 계약·병역 → 현 구단 1군 시즌에 합계를 적을 수 있습니다.`:''}</p>`}
     <details class="fran-oth"><summary class="small">다른 구단 지정</summary><ul class="small fran-ul">${others}</ul></details></section>`; }
 /* 선수 화면 태그와 설명(같은 판정 franNow) */
 function franTag(p){ if(!p||p.team==null||p.foreign||Math.max(sponSeason(),G.year)<FRAN_Y)return ''; return franNow(p.team)===p.id?`<span class="pill acc fran-tag" title="${esc(`프랜차이즈 예외 선수: 보수의 절반만 ${tshort(p.team)} 샐러리캡에 들어갑니다`)}">프랜차이즈 지정</span>`:''; }

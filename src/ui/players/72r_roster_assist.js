@@ -128,7 +128,8 @@ function rseAiInput(s,t){
     merge:'명단에 없는 선수는 추가합니다. 기존 선수는 일치하는 기본 정보와 등록·병역만 반영합니다.',
     records:'명단에 있는 선수의 기록만 반영합니다. 구종·성격과 연봉은 유지합니다.',
     league:`${a.y-1}년 정규시즌 순위와 최종 우승·준우승을 따로 가져옵니다. 구단명과 연고지도 맞출 수 있습니다.`,
-    status:'명단에 있는 선수의 등록 구분과 병역, 전역 연도만 반영합니다.'
+    tenure:'국내 선수의 현 구단 1군 시즌만 보충합니다. 최근 3년 기록만 있어도 지난 시즌까지 7시즌 등록됐다면 7을 입력하세요. FA 연수와 성적은 유지합니다.',
+    status:'명단에 있는 선수의 등록·병역과 전역 연도·월만 반영합니다.'
   };
   return `<div class="rsx-columns rsa-columns ui-scroll">
     <section class="card rsa-form ui-scroll">
@@ -141,6 +142,7 @@ function rseAiInput(s,t){
       ${a.task==='replace'?toggle('rosterOnly','명단만 먼저 받기 · 기록은 나중에'):''}
       ${partial?`<div class="rsa-targets">
         ${choice('scope','내 명단',[['','모든 구단'],...rsInClubs(s.sheets).clubs])}
+        ${a.task==='tenure'?choice('missing','요청할 경력',[['','직접 입력한 시즌 수가 없는 국내 선수'],['tenureAll','국내 선수 전체 · 직접 입력한 값 포함']]):''}
         ${a.task==='records'?choice('missing','요청할 기록',[['',a.y-1+'년과 통산'],['career','통산 미입력 선수만'],['careerSeasons','시즌 기록은 있고 통산만 빈 선수'],['last',a.y-1+'년 미입력 선수만'],['careerAll','통산만 · 기존 기록 포함'],['lastAll',a.y-1+'년만 · 기존 기록 포함']]):''}
         ${a.task==='records'&&a.missing==='career'&&n===0?'<p class="small muted">내보낸 표에는 시즌 합계가 이미 통산으로 들어갈 수 있습니다. 확인하려면 ‘통산만 · 기존 기록 포함’을 고르세요.</p>':''}
         ${s.tab==='p'&&Object.values(s.sel).some(Boolean)?toggle('selected','편집 표에서 선택한 선수만') :''}
@@ -169,7 +171,7 @@ function rseAiInput(s,t){
 function rseAiClubChoices(s,t,clubs,byName,teams){
   const a=t.ai, teamCol=t.map.indexOf('구단');
   if(t.mode==='league')return `<b>자료의 구단 → 게임 구단</b>${teamCol<0?'<p class="bad">구단 열을 먼저 연결하세요.</p>':teams}
-    <label class="rsx-shown"><input type="checkbox" data-rsa-opt="identity"${a.identity?' checked':''}>구단명·약칭·표시 연고지·구장명도 반영</label>`;
+    <label class="rsx-shown"><input type="checkbox" data-rsa-opt="identity"${a.identity?' checked':''}>구단명·약칭·표시 연고지·구장명·구단주도 반영</label>`;
   if(teamCol<0)return `<label><span>소속 구단</span>${rsxSelect('data-rsx-opt="club"',[['',rsInPartialFields(t.mode)?'내 명단에서 찾기':'연결할 구단'],...clubs],t.club,'소속 구단')}</label>`;
   if(!t.teamNames.length)return '';
   const rename=t.mode==='replace'&&t.teamNames.some(([,v])=>v);
@@ -195,7 +197,7 @@ function rseAiPlan(s,t,onlyKeys){
     if(club&&a.names.has(key))names.set(club,a.names.get(key));
   }
   if(a.include&&!a.targets.length)throw Error('요청할 선수가 없습니다. 구단이나 기록 범위를 확인하세요.');
-  const restrict=rsInPartialFields(t.mode)&&(a.selected||rsAiMissing(a.missing));
+  const restrict=rsInPartialFields(t.mode)&&(a.selected||t.mode==='tenure'||rsAiMissing(a.missing));
   const targets=a.include?a.targets:restrict?rsAiTargets(s.sheets,{...a,selected:a.selected?s.sel:null}):null;
   if(restrict&&!targets.length)throw Error('이 조건에 맞는 선수가 없습니다. 기록 범위를 바꿔 주세요.');
   const plan=rsAiPlan(s.sheets,t.rows,{task:t.mode,map:t.map,club:t.club,teams:t.teams,scope:a.scope,missing:a.missing,rosterOnly:a.rosterOnly,targets,reportMissing:a.include,names,salary:t.salary,onlyKeys});
@@ -230,8 +232,8 @@ function rseAiLeagueReview(t){
   return `<div class="rsx-columns ui-scroll"><section class="card">
     <h3 class="sec">${t.ai.y-1}년 성적과 구단 정보</h3>
     ${p.errors.length?`<div class="bad rsx-problems ui-scroll"><b>오류 ${p.errors.length}건</b>${rseErrors(p.errors)}</div>`:
-      `<div class="rsx-maps ui-scroll"><table class="tbl rsx-history"><thead><tr><th>구단명</th><th>정규 순위</th><th>최종 결과</th><th>승·무·패</th><th>게임 구단</th><th>약칭</th><th>표시 연고지</th><th>구장명</th></tr></thead><tbody>
-      ${p.items.map(o=>`<tr>${[o.name,o.rank,o.mark,o.rec.some(Boolean)?o.rec.join(' · '):'',o.old,o.abbr,o.city,o.stadium].map(v=>`<td>${esc(v||'—')}</td>`).join('')}</tr>`).join('')}
+      `<div class="rsx-maps ui-scroll"><table class="tbl rsx-history"><thead><tr><th>구단명</th><th>정규 순위</th><th>최종 결과</th><th>승·무·패</th><th>게임 구단</th><th>약칭</th><th>표시 연고지</th><th>구장명</th><th>구단주</th></tr></thead><tbody>
+      ${p.items.map(o=>`<tr>${[o.name,o.rank,o.mark,o.rec.some(Boolean)?o.rec.join(' · '):'',o.old,o.abbr,o.city,o.stadium,o.owner].map(v=>`<td>${esc(v||'—')}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>`}</section>
     <aside class="card rsx-info ui-scroll">${rseAiReview(t)}
       ${p.errors.length?'':`<b>${p.clubs.length}개 구단 · 기존 선수 유지</b>
@@ -286,10 +288,11 @@ Object.assign(A,{
       if(!el.isConnected||UI.rse!==s||s.tool!==t||a.targets!==targets||!a.include||t.step!==0)return;
       if(!codec)throw Error('엑셀 도구를 불러오지 못했습니다. 요청문을 복사해 주세요.');
       const records=a.task==='records', period=rsAiPeriod(a.missing);
-      const title=records?(period==='career'?'통산':period==='last'?(a.y-1)+'년':'시즌과통산'):'등록병역';
-      const lists=records?{리그:['1군']}:{등록:RSE_LISTS.등록,병역:RSE_LISTS.병역,'전역 연도':[a.y,a.y+1]};
+      const title=records?(period==='career'?'통산':period==='last'?(a.y-1)+'년':'시즌과통산'):a.task==='tenure'?'현구단1군시즌':'등록병역';
+      const lists=records?{리그:['1군']}:a.task==='tenure'?{}:{등록:RSE_LISTS.등록,병역:RSE_LISTS.병역,'전역 연도':[a.y,a.y+1],'전역 월':Array.from({length:12},(_,i)=>i+1)};
       const name=['로스터',a.scope,title,targets.length+'명',a.chunk==='all'?'':(+a.chunk+1)+'차'].filter(Boolean).join('-').replace(/[\\/:*?"<>|]/g,'_');
-      const bytes=codec.write(rsAiWorksheet(a),{lists,rules:{},roster:true});
+      const rules=a.task==='tenure'?{[RS_FRAN_COL[1]]:{min:0,max:a.y-EXL_STAT_Y0,note:RS_FRAN_COL[2]}}:{};
+      const bytes=codec.write(rsAiWorksheet(a),{lists,rules,roster:true});
       exlDownload(bytes,name+'.xlsx',RSE_XLSX);
       status.textContent='작성한 파일은 이 화면의 ‘AI 결과 파일 열기’로 불러오세요.';
     }catch(e){ status.textContent=e.message||'명단을 내려받지 못했습니다.'; }

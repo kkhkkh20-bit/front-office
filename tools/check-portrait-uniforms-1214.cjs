@@ -480,6 +480,69 @@ async function checkClippedCaps(page){
     return renders;
   });
 }
+async function checkCrestSampling(){
+  const {ok,warm}=kitAudit;
+  // Thin strokes used to disappear or turn into solid pixels depending on
+  // the subpixel position. Include hidden white RGB in transparent pixels
+  // to catch non-premultiplied filtering.
+  const n=128,mark=new Uint8ClampedArray(n*n*4),mask=new Float32Array(n*n).fill(1);
+  mask[10*n+8]=0;
+  for(const shift of [0,1,2,3]){
+    for(let i=0;i<n*n;i++)mark.set(i%4===shift?[0,0,240,255]:[255,255,255,0],4*i);
+    const d=new Uint8ClampedArray(n*n*4).fill(20);
+    amPhotoCrest(d,n,[0,0,0,0,19.5,24,48],mark,n,n,mask);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const i=y*n+x,j=i*4;
+      const inside=mask[i]&&y>=8&&y<24&&x>=6&&x<=22;
+      const a=inside ? .94*(x===6||x===22 ? .125 : .25) : 0;
+      const red=Math.round(20*(1-a)),blue=Math.round(20*(1-a)+240*a);
+      if(d[j]!==red||d[j+1]!==red||d[j+2]!==blue||d[j+3]!==20){
+        throw Error('Incorrect crest coverage '+[shift,x,y,...d.slice(j,j+4)]);
+      }
+    }
+  }
+  // With a gold cap the blue-grey wall was being dyed in a rectangular
+  // band beside the crown. Compare actual older photos with their originals.
+  let wall=0;
+  for(const c of [169,340,355]){
+    const a={s:'hsPortrait',t:0,c},kit={...kitDomestic(0),cap:'#f3bd32'};
+    const {im,cs,photo}=kitPhotoSheets(a,true,kit)[0];await im.decode();
+    const source=capCell(im,cs,0).d.data;
+    const result=kitPhotoCanvas(im,cs,0,{...photo,mark:null}).getContext('2d').getImageData(0,0,cs,cs).data;
+    let gold=0;
+    for(let y=0;y<40;y++)for(let x=0;x<cs;x++){
+      const i=(y*cs+x)*4;
+      if(y<12&&x>=48&&x<70){
+        ok(source[i]===result[i]&&source[i+1]===result[i+1]&&source[i+2]===result[i+2],'Dyed backdrop '+[c,x,y]);
+        wall++;
+      }
+      if(x>=104&&x<152&&result[i]-result[i+2]>90)gold++;
+    }
+    ok(gold>1200,'Lost centre panel '+c);
+  }
+  // Colour edits can be saved without an explicit new club name or symbol.
+  // Both the native home shirt and the shared school photo use the small
+  // badge shown on the player's card. Restore all edits after this probe.
+  const team=G.teams[0],old=team.logo;
+  try{
+    for(const patch of [{c1:'#efb734'},{c2:'#17223d'}]){
+      delete team.logo;
+      ok(!setTeamLogo(0,patch),'Could not edit club colours');
+      const t=document.createElement('template');t.innerHTML=badge(0,22);
+      const expected=t.content.querySelector('img').getAttribute('src'),kit=kitDomestic(0);
+      ok(kit.mark===expected,'Old crest left on recoloured kit');
+      for(const a of [portraitProAddress(0,3),{s:'hsPortrait',t:0,c:169},{s:'p',t:0,c:421}]){
+        const list=kitPhotoSheets(a,true,kit);
+        if(!list[0].photo)capTag(a,true,list,kit);
+        const photo=list[0].photo,logo=photo.recap?photo.logo:photo.mark;
+        ok(logo?.getAttribute('src')===expected,'Cap and profile badge differ '+JSON.stringify(a));
+        await warm([()=>faceCut(a,true)]);
+        ok(logo.ok,'Crest did not decode');
+      }
+    }
+  }finally{if(old===undefined)delete team.logo;else team.logo=old;}
+  return {phases:4,wall,palettes:2};
+}
 // The main path checks actual UI crops. This optional exhaustive pass compares
 // whole source cells before cropping, including the wall outside the shoulders.
 async function checkCatalogue(page,big){
@@ -576,6 +639,7 @@ async function main(){
     log('expansion, international, amateur and staff careers',await checkCareers(page,person));
     log('decoded cap, jersey and face pixels, edits, road and reset',await checkCloth(page));
     log('edited crests on previously clipped cap photos',await checkClippedCaps(page));
+    log('filtered cap marks and clean backdrop',await page.evaluate(checkCrestSampling));
     if(process.argv.includes('--all')){
       const small=await checkCatalogue(page,false),large=await checkCatalogue(page,true);
       // Old → new. Include the 1,548 wearable v29 templates.

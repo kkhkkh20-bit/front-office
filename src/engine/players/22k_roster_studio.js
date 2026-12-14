@@ -1,6 +1,11 @@
 /* Portable roster extensions. A club's market and schedule still use its original location.
    Pre-appointment staff IDs are temporary, so the workbook addresses a job, never a save ID. */
 const RS_KIT=[['displayCity','표시 연고지'],['homeColor','홈 유니폼'],['awayColor','원정 유니폼']];
+// Owner names belong to new roster starts. A mid-career cosmetic overlay
+// must not replace a live executive.
+const RS_CLUB_EXTRAS=[...RS_KIT,['ownerName','구단주']];
+const rsOwnerErr=v=>cosmNameErr(v)||(cosmNameClean(v)!==exlText(v).replace(/\s+/g,' ')?'이름에 사용할 수 없는 문자가 있습니다.':'');
+const rsOwnerExport=tid=>G.rosterSet?.owners?.includes(tid)?bossPeek(tid).own.name:'';
 const RS_SLOT='보직 코드';
 const rsLeagueLogo=book=>book?.[RS_SHEET]?.find((r,i)=>i&&exlText(r?.[0])===RS_KEYS.logo);
 const rsStaffCols=()=>[
@@ -27,14 +32,20 @@ function rsStudioIdentity(sheets,set,names,images,res){
     if(err)res.errors.push('로스터 · 리그 로고 · '+err);
   }
   const rows=sheets['구단'], head=rows?.[0]?.map(exlText)||[];
-  if(!RS_KIT.some(([,label])=>head.includes(label)))return;
+  if(!RS_CLUB_EXTRAS.some(([,label])=>head.includes(label)))return;
   const seen=new Set();
   rows.slice(1).forEach((row,i)=>{
     const get=l=>exlText(row?.[head.indexOf(l)]), id=get('id');
     const fields=Object.fromEntries(RS_KIT.map(([k,l])=>[k,get(l)]).filter(([,v])=>v));
-    if(!Object.keys(fields).length)return;
+    const owner=get('구단주');
+    if(!owner&&!Object.keys(fields).length)return;
     const tid=id?(/^\d+$/.test(id)?+id:null):names.get(get('구단명'));
-    const err=tid==null||seen.has(tid)?'구단 번호를 확인해 주세요.':patchClubEdit(tid,fields);
+    const err=tid==null||seen.has(tid)||!G.teams[tid]?'구단 번호를 확인해 주세요.':
+      owner&&rsOwnerErr(owner)?'구단주 · '+rsOwnerErr(owner):patchClubEdit(tid,fields);
+    if(!err&&owner){
+      bossOf(tid).own.name=cosmNameClean(owner);
+      (G.rosterSet.owners??=[]).push(tid);
+    }
     if(err)res.errors.push('구단 '+(i+2)+'행: '+err);
     seen.add(tid);
   });
@@ -78,13 +89,21 @@ function rsClaimTeam(tid,original){
   if(plan.length)patchClaimStaff(plan,original);
   if(imports)patchClaimPlayers(imports);
   for(const [id,value] of morale)if(G.players[id]&&value!=null)G.players[id].mor=value;
-  if(G.rosterSet)delete G.rosterSet.moraleIds;
+  if(G.rosterSet){
+    delete G.rosterSet.moraleIds;
+    // Backups can also be opened by earlier clients with the old name repair.
+    G.nmFix=Math.max(1,G.nmFix||0);
+  }
 }
 function rsClubSummary(){
   const players=rsListed(), staff=patchStaffRows();
   const clubs=G.teams.map(t=>{
     const L=players.filter(p=>p.team===t.id), pitch=L.filter(p=>p.isP).length;
-    return {id:t.id,name:tfull(t),short:tnick(t),mark:exlImageSrc('club:'+t.id),n:L.length,pitch,hit:L.length-pitch,
+    // The finance screen excludes serving players from the current payroll.
+    const fran=G.year<FRAN_Y?null:franNow(t.id), candidates=G.year<FRAN_Y?[]:franCands(t.id).map(p=>({
+      name:p.name,years:franYrs(p,t.id),picked:p.id===fran
+    }));
+    return {id:t.id,name:tfull(t),short:tnick(t),mark:exlImageSrc('club:'+t.id),n:L.length,pitch,hit:L.length-pitch,candidates,
       photo:L.filter(p=>exlImageSrc('p:'+p.id)).length,records:L.filter(p=>p.hist?.some(h=>h.src==='import')).length,
       staff:staff.filter(r=>r.club===t.id&&patchImage(patchPhotoPath(r.p.id))).length};
   });

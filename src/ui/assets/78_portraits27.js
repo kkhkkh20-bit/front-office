@@ -165,6 +165,54 @@ function foreignAddedPortraitSheets(a,b,add,L){
  }
  return L;
 }
+// The old school and international photos have a blue-grey backdrop.
+// Measure its cast on both sides of each row. A separable box filter
+// smooths block compression in the matte, not the fabric or the crest.
+function portraitNavyMask(d,cs){
+ const rows=Math.ceil(.39*cs),x0=Math.floor(.18*cs),x1=cs-x0;
+ const radius=Math.round(cs*.012),area=(2*radius+1)**2;
+ const band=new Float32Array(cs*(rows+radius)),mask=new Float32Array(cs*cs);
+ const blue=i=>d[i*4+2]-Math.max(d[i*4],d[i*4+1]);
+ for(let y=0;y<rows+radius;y++){
+  const row=y*cs,bg=4+Math.max(0,(blue(row)+blue(row+cs-1))/2);
+  const cloth=i=>{
+   const b=d[4*i+2];
+   return clamp((blue(i)-(b<29?3.5:bg))/4,0,1)*clamp((b-11)/10,0,1);
+  };
+  let sum=0;
+  for(let i=row+x0-radius;i<row+x0+radius;i++)sum+=cloth(i);
+  for(let i=row+x0;i<row+x1;i++){
+   sum+=cloth(i+radius);band[i]=sum;sum-=cloth(i-radius);
+  }
+ }
+ for(let x=x0;x<x1;x++){
+  let sum=radius*band[x];
+  for(let y=0;y<radius;y++)sum+=band[y*cs+x];
+  for(let y=0;y<rows;y++){
+   sum+=band[(y+radius)*cs+x];
+   mask[y*cs+x]=clamp((sum/area-.32)/.33,0,1)*clamp((.32-Math.abs(x/cs-.5))/.02,0,1);
+   sum-=band[Math.max(0,y-radius)*cs+x];
+  }
+ }
+ // Keep only cloth connected to the crown. Measure its lighting before
+ // applying the kit so a bright cap retains shadows and seams.
+ const queue=new Int32Array(cs*rows),seen=new Uint8Array(cs*rows);
+ let head=0,tail=0,total=0,count=0;
+ function visit(i){
+  if(mask[i]>.12&&!seen[i]){seen[i]=1;queue[tail++]=i;}
+ }
+ for(let y=Math.round(cs*.04);y<cs*.17;y++)for(let x=Math.round(cs*.35);x<cs*.65;x++){
+  const i=y*cs+x,j=4*i;
+  visit(i);
+  if(mask[i]>.9){total+=.2126*d[j]+.7152*d[j+1]+.0722*d[j+2];count++;}
+ }
+ while(head<tail){
+  const i=queue[head++];
+  visit(i-1);visit(i+1);visit(i-cs);visit(i+cs);
+ }
+ for(let i=0;i<seen.length;i++)if(!seen[i])mask[i]=0;
+ return {mask,light:Math.max(21,total/Math.max(1,count))};
+}
 function paintSchoolPortrait(im,cs,photo){
  if(photo.unchanged)return null;
  const a=photo.school,[cap,shirt,club]=JSON.parse(a.v);
@@ -172,19 +220,17 @@ function paintSchoolPortrait(im,cs,photo){
  const capRGB=rgb(cap),shirtRGB=rgb(shirt).map(c=>club?Math.round(178+c*.26):c),canvas=document.createElement('canvas');canvas.width=canvas.height=cs;
  const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0,cs,cs);
  const pixels=ctx.getImageData(0,0,cs,cs),d=pixels.data;
- const mask=photo.generated?null:portrait27CapMask('pro',photo.n,cs);
- const capLight=photo.generated?28:49,capMask=new Float32Array(cs*cs);
+ const {mask:capMask,light:capLight}=photo.generated?portraitNavyMask(d,cs):{mask:portrait27CapMask('pro',photo.n,cs),light:49};
  for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
   const i=y*cs+x,j=i*4,r=d[j],g=d[j+1],b=d[j+2];
   const light=.2126*r+.7152*g+.0722*b;
-  const hat=mask?mask[i]:y<.36*cs?clamp((.32-Math.abs(x/cs-.5))/.055,0,1)
-   *clamp((b-Math.max(r,g)-2)/7,0,1)*clamp((b-14)/10,0,1):0;
-  capMask[i]=hat;
+  const hat=capMask[i];
   const cloth=clamp((y/cs-.65)/.08,0,1)*clamp((light-125)/55,0,1)
    *clamp((40-(Math.max(r,g,b)-Math.min(r,g,b)))/28,0,1);
   // Transfer dye colors through the source luminance so fabric folds and seams keep their contrast.
   if(hat>0){
-   const shade=Math.pow((light+4)/(capLight+4),1.18);
+   const ratio=(light+4)/(capLight+4);
+   const shade=photo.generated?1+.75*Math.tanh(Math.log(ratio)):Math.pow(ratio,1.18);
    const highlight=clamp((shade-1)*.36,0,.42);
    for(let k=0;k<3;k++){
     const dyed=capRGB[k]*Math.min(1,shade)+(255-capRGB[k])*highlight;

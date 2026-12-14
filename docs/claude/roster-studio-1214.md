@@ -2,6 +2,13 @@
 
 [Player instructions](roster-guide-1211.md) · [Hub](roster-hub-1213.md) · [Previous Excel flow](roster-easy-1212.md)
 
+## Imported seasons and team identity · 2026-12-15
+
+- For custom starts, `rsClubHistory` counts distinct pre-start first-team seasons with appearances, by club. Totals, minor-league rows and covered generated history never add years. Affinity uses actual seasons and championships. `p.rsFran={t,y,n}` only replaces the pre-start count for that club in the cap rule. Zero is explicit. A blank reverts to observed seasons. Neither changes FA service.
+- `rsInPlan` extends older templates when importing new columns. The tenure task permits one numeric field and identity only, defaults to excluding manual totals, and omits foreign players. Career rows subtract observed first-team lines, including mid-season transfers. Unspecified optional counters keep the known season sums and produce a note. Deliberately smaller totals still fail validation.
+- The club owner is a new-game identity edit. Keep the live presentation-only importer isolated. Service months are optional and the legacy June default still round-trips. Existing custom names must not go through generated-name cleanup on reload.
+- `tools/check-roster-tenure-1215.cjs` covers the older workbook, scoped enrichment, service changes, a shared file and the budget/limits screens. Use `ROSTER_SITE` for a packaged build. All fixtures are synthetic.
+
 ## Choose the right path
 
 | Source | Destination | Contract |

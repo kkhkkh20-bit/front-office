@@ -16,11 +16,24 @@ function rsClubList(p){
     ${p.summary.clubs.map(c=>`<tr><td><button class="lnk" data-a="rsInspect" data-v="${c.id}">${c.mark?`<img src="${esc(c.mark)}" alt="">`:''}${esc(c.name)}</button></td><td>${c.pitch}</td><td>${c.hit}</td><td>${c.photo} / ${c.n}</td><td>${c.staff}</td></tr>`).join('')}
     </tbody></table></div></details>`;
 }
+function rsFranchisePreview(p){
+  if(p.y<FRAN_Y)return '';
+  const list=p.summary.clubs, n=sum(list.map(t=>t.candidates.length));
+  return `<details class="rs-franchise"><summary>프랜차이즈 후보 · ${n}명</summary>
+    <p class="small muted">현 구단 1군 ${FRAN_YRS}시즌 이상인 국내 선수 중 구단별 한 명의 보수를 샐러리캡에 50%만 반영합니다. 개막 전 재정 → 한도·캡에서 바꿀 수 있습니다.</p>
+    ${list.map(t=>{
+      const pick=t.candidates.find(c=>c.picked), others=t.candidates.filter(c=>!c.picked);
+      return `<div><button class="lnk" data-a="rsInspect" data-v="${t.id}" title="선수별 시즌 확인">${esc(t.short)}</button><div>${pick?`<b>${esc(pick.name)} ${pick.years}시즌</b> <span class="pill acc">자동 지정</span>`:'<span class="muted">후보 없음</span>'}
+        ${others.length?`<p class="small">${others.map(c=>esc(c.name)+' '+c.years+'시즌').join(' · ')}</p>`:''}</div></div>`;
+    }).join('')}
+    <p class="small muted">구단명을 누르면 선수별 시즌 수를 볼 수 있습니다. 최근 기록만 있다면 선수 → 계약·병역 → 현 구단 1군 시즌에 지난 시즌까지의 합계를 적으세요.</p></details>`;
+}
 function rsInspectView(s,p){
   const t=s.inspect;
   return `<div class="rs-inspect"><div class="row between"><h3 class="sec">${esc(t.name)} · ${t.members.length}명</h3><button class="btn small" data-a="rsInspect" data-v="back">요약으로</button></div>
-    <div class="ui-scroll"><table class="tbl"><thead><tr><th>선수</th><th>위치</th><th>생년월일</th><th>투타</th><th>등록</th></tr></thead>
-    <tbody>${t.members.map(r=>`<tr><td>${r.src?`<img src="${esc(r.src)}" alt="">`:'<i>—</i>'}${esc(r.name)}</td><td>${esc(r.pos)}</td><td>${esc(r.birth)}</td><td>${esc(r.hand)}</td><td>${r.ys?'육성':'정식'}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ${p.y>=FRAN_Y?'<p class="small muted">현 구단 1군은 지난 시즌까지의 합계입니다. 직접 입력한 값이 있으면 연도별 기록에 더하지 않고 그 값을 씁니다.</p>':''}
+    <div class="ui-scroll"><table class="tbl"><thead><tr><th>선수</th>${p.y>=FRAN_Y?'<th>현 구단 1군</th>':''}<th>위치</th><th>생년월일</th><th>투타</th><th>등록</th></tr></thead>
+    <tbody>${t.members.map(r=>`<tr><td>${r.src?`<img src="${esc(r.src)}" alt="">`:'<i>—</i>'}${esc(r.name)}</td>${p.y>=FRAN_Y?`<td>${r.seasons==null?'—':r.seasons+'시즌'+(r.manual?' <small>직접 입력</small>':'')}</td>`:''}<td>${esc(r.pos)}</td><td>${esc(r.birth)}</td><td>${esc(r.hand)}</td><td>${r.ys?'육성':'정식'}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function rsSharePanel(s,p){
   const n=p.summary.photos+p.summary.staff+p.summary.logos+(p.summary.logo?1:0);
@@ -67,7 +80,8 @@ Object.assign(A,{
   rsInspect(v){
     const s=rsSt(), p=s.preview;
     s.inspect=v==='back'?null:hubWithPreview(p,g=>({name:tfull(+v),members:rsListed().filter(x=>x.team===+v).map(x=>({
-      name:x.name,src:exlImageSrc('p:'+x.id),pos:x.pos,birth:exlBirth(x),hand:x.th&&x.bt?x.th+'투'+x.bt+'타':'—',ys:x.ys
+      name:x.name,src:exlImageSrc('p:'+x.id),pos:x.pos,birth:exlBirth(x),hand:x.th&&x.bt?x.th+'투'+x.bt+'타':'—',ys:x.ys,
+      seasons:x.foreign?null:franYrs(x,x.team),manual:x.rsFran?.t===x.team
     }))}));
     render(); rsShowSelected();
   },

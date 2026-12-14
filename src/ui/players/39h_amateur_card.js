@@ -15,10 +15,16 @@ function amOverview(p,rp){
     <div class="pf-fm-key"><div><span>현재 능력 추정${hsx?' <small>고교 무대</small>':''}</span><b class="pf-fm-pot">${hsx?hsStarRow(hsx.cur,'cur'):currentAbilityStars(rp)}</b><b class="pf-current-score" style="color:${rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}</b><small>스카우트 추정</small></div><div><span>잠재력 추정${hsx?' <small>프로 기준</small>':''}</span><b class="pf-fm-pot">${pot}</b></div></div></section>`;
   const sc=bestScout(p.region,p);
   const prof=`<section class="card am-prof"><h3>아마추어 프로필</h3>${p.ndraft?fact('입단 경로',esc(NDRAFT[p.ndraft.kind][1])):''}${fact('학교',`${schBadge(p.school,16)}${esc(p.school||'-')}`)}${fact('학년',`${amGradeTxt(p)} · 드래프트 대상`)}${fact('체격',`${p.ht||'-'}cm · ${p.wt||'-'}kg`)}${fact(p.isP?'최고 구속':'1루 도달',p.isP?`${amVmax(p)}km/h <small class="muted">아마 대회</small>`:`${p.amRun||runOf(p)}초`)}${fact('언론 순위',`${p.press||'-'}위`)}${fact('의료 기록',p.amInj?esc(p.amInj):'특이 사항 없음')}${fact('지역',esc(p.region||'-'))}${fact('경기 관찰',esc(amObsTxt(p)))}${sc&&sc.skill>=3?fact('면담 평가',esc(mentalSum(p))):''}</section>`;
-  /* Ranged bars: band = estimate range, line = middle value, tick = 1군 average (63). */
-  const bar=t=>{ const r=SS.rg(t.cur)||{mid:'?'}, lo=r.lo??r.mid, hi=r.hi??r.mid;
-    return `<div class="am-bar" title="${esc(TOOLK[t.k])} 추정 ${r.lo!=null?`${r.lo}~${r.hi}`:r.mid}"><span class="am-bl">${TOOLK[t.k]}</span><span class="am-bt"><i class="am-bb" style="left:${lo}%;width:${Math.max(1.5,hi-lo)}%;background:${rcol(t.cur)}"></i><i class="am-bm" style="left:${r.mid}%"></i><i class="am-ba" style="left:63%"></i></span><b style="color:${rcol(t.cur)}">${r.lo!=null?`${r.lo}~${r.hi}`:r.mid}</b></div>`; };
-  const core=`<section class="card am-core"><div class="pf-section-title"><h3>핵심 능력 추정 <span class="small muted">100점 · 63 = 1군 평균</span></h3></div>${tools.length?tools.map(bar).join(''):'<p class="small muted keep">평가 자료가 없습니다.</p>'}<p class="small muted keep">막대 폭이 스카우트 추정 범위입니다. 관찰이 늘고 스카우트가 정확할수록 좁아집니다.</p></section>`;
+  // Use the same range midpoint and first-team reference as the radar.
+  const small=dv20(), ref=radarReference();
+  const pct=v=>clamp(small?(v-20)*100/60:v,0,100);
+  const bar=t=>{
+    const r=SS.rg(t.cur), label=showRg(r);
+    if(!r)return `<div class="am-bar"><span class="am-bl">${TOOLK[t.k]}</span><span class="am-bt"></span><b>?</b></div>`;
+    const lo=pct(r.lo??r.mid), hi=pct(r.hi??r.mid), mid=pct(ratingMid(label));
+    const width=Math.max(1.5,hi-lo), left=Math.min(lo,100-width);
+    return `<div class="am-bar" title="${esc(TOOLK[t.k])} 추정 ${label}"><span class="am-bl">${TOOLK[t.k]}</span><span class="am-bt"><i class="am-bb" style="left:${left}%;width:${width}%;background:${rcol(t.cur)}"></i><i class="am-bm" style="left:${mid}%"></i><i class="am-ba" style="left:${pct(ref)}%"></i></span><b style="color:${rcol(t.cur)}">${label}</b></div>`; };
+  const core=`<section class="card am-core"><div class="pf-section-title"><h3>핵심 능력 추정 <span class="small muted">${small?'20–80':'100점'} · 1군 기준 ${ref}</span></h3></div>${tools.length?tools.map(bar).join(''):'<p class="small muted keep">평가 자료가 없습니다.</p>'}<p class="small muted keep">막대 폭이 스카우트 추정 범위입니다. 관찰이 늘고 스카우트가 정확할수록 좁아집니다.</p></section>`;
   /* 세부 능력: only rows derived from the estimated tools (no measured or hidden values). */
   const d=tools.length?detailOf(p,{...rp,tools:rp.tools}):null;
   const G2=d?d.groups.filter(g=>!['구종','투구 정보'].includes(g[0])).map(g=>[g[0],g[1].filter(r=>!r[2]&&(g[0]!=='수비'||r[0]==='종합 수비')&&r[0]!=='내구성'&&r[0]!=='회복력')]).filter(g=>g[1].length):[];

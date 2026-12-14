@@ -32,6 +32,7 @@ function aiTalkWeek(){ const per=period(); if(per==='off'||!G.teams)return 0; le
   }
   return n; }
 function aiTalkClub(tid,log,delegated=false){
+  if(!delegated)mgrOffice.aiCare(tid);
   const seen=new Set(); let done=0;
   for(const x of aiTalkPlan(tid)){
     if(done>=AI_TALK_N)break;
