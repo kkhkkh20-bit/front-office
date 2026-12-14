@@ -26215,7 +26215,7 @@ const SPON_SLOT_TOT1213=(tid,y)=>{ let v=0; for(const k in SPON_SLOT){ const d=S
 T('[스폰서1213] 11월 제안은 예전 자리에만 오고 모두 새 기업 목록에서 오며, 이미지 조항·지역 행사·충돌 제안이 없다',()=>{ sponsorSeason1213(); const S=G.spon;
   /* 12-14: old "offers reach the new slots; v2-slot offers and counters stay off main RNG" -> no new slots remain: every offer is on a legacy slot, from the catalog, with no image/local-event/clash terms, and a retired slot makes no offer */
   ok(S.off.length>0&&S.off.every(o=>SPON_SLOT[o.slot]&&sponKeys().includes(o.slot)&&o.co&&o.amt>0),'offer outside the legacy slots');
-  ok(S.off.every(o=>o.v2&&SPON_COI[o.co]&&!o.img&&!o.loc&&!o.clash),'offer not from the catalog or with image/local/clash terms');
+  ok(S.off.every(o=>o.v2&&(SPON_COI[o.co]||o.renew)&&!o.img&&!o.loc&&!o.clash),'offer not from the catalog or with image/local/clash terms '+JSON.stringify(S.off.filter(o=>!(o.v2&&(SPON_COI[o.co]||o.renew)&&!o.img&&!o.loc&&!o.clash)).map(o=>[o.slot,o.co,o.renew,o.v2,o.img,o.loc]))); /* a renewal keeps the first-season company (old SPON_CO name) */
   const n=__rngCalls(); ok(sponMake('p_beer',{})===null&&sponMake('cast',{})===null&&__rngCalls()===n,'retired slot made an offer or used main RNG'); });
 T('[스폰서1213] 옛 저장의 공식 파트너 독점: 계약 중에는 같은 업종 다른 기업이 제안하지 않고, 남아 있던 충돌 제안은 자동 계약하지 않으며 수락하면 파트너 계약이 해지된다',()=>{ sponsorSeason1213(); const S=G.spon, y=sponSeason(); S.off=[]; for(const k of Object.keys(S.c))delete S.c[k];
   S.c.p_beer={co:'금빛보리맥주',ind:'맥주',amt:300,ps:30,champ:60,img:false,y0:y,until:y+1,first:1,id:S.nid++,v2:1};
