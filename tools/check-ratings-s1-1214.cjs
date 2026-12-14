@@ -1,6 +1,6 @@
 /* ratings S1 12-14 browser check + screenshots: node tools/check-ratings-s1-1214.cjs <index.html> <outDir>
    Player card: tendencies are words (no 1-100 pull/ground-ball rows), velocity is a km range, derived rows of another club's player go through
-   the fixed scouting error (deterministic, engine values unchanged; the main-RNG count is checked in check-logic [12-14 능력치 S1]), detail rows fold under '세부', core tools show potential (PC) / toggle (390px).
+   the fixed scouting error (deterministic, engine values unchanged; the main-RNG count is checked in check-logic [12-14 능력치 S1]), detail rows fold under '세부', core tools show one visible grade on both devices.
    Layout: PC no page scroll, 390px no horizontal overflow. Set CHROMIUM_EXECUTABLE_PATH. */
 const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
 const [file,outDir]=process.argv.slice(2);
@@ -100,7 +100,7 @@ function reportHistoryChecks(){
   const players=Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&!p.foreign&&!p.ys&&!(p.joinY>G.year)&&p.r);
   const own=players.filter(p=>p.team===G.user),away=players.filter(p=>p.team!==G.user);
   G.scouts=[];
-  const [ref,pit]=own.filter(p=>p.isP), bat=own.find(p=>!p.isP);
+  const [ref,pit]=own.filter(p=>p.isP), bat=own.find(p=>!p.isP&&POS_F.includes(p.pos));
   const unseen=away.find(p=>p.isP&&scoutReport(p).unseen);
   const seen=away.find(p=>p.isP&&scoutReport(p).exact&&!scoutReport(p).historical);
   if(!ref||!pit||!bat||!unseen||!seen)throw Error('Missing comparison players');
@@ -114,6 +114,53 @@ function reportHistoryChecks(){
     p.team=dest;
   }
   const div=document.createElement('div');
+  const unseenBat=away.find(q=>!q.isP&&POS_F.includes(q.pos)&&scoutReport(q).unseen);
+  const knownBat=away.find(q=>!q.isP&&POS_F.includes(q.pos)&&scoutReport(q).exact&&!scoutReport(q).historical);
+  if(!unseenBat||!knownBat||!POS_F.includes(bat.pos))throw Error('Missing defensive samples');
+  function positionView(q,r){
+    div.innerHTML=posFieldBox(q,r)+posCard(q,true,r);
+    const diamond=div.querySelector('.pf-diamond'), spots=[...diamond.querySelectorAll('.pf-place')];
+    const numbers=spots.map(e=>e.querySelector('b')?.textContent||null);
+    const cells=[...div.querySelectorAll('.posfit>div')].map(e=>e.querySelector('.rc:not(.q)')?.textContent||null);
+    if(spots.length!==8||JSON.stringify(numbers)!==JSON.stringify(cells))throw Error('Position field and list disagree');
+    const aria=diamond.getAttribute('aria-label');
+    const grades=[...div.querySelectorAll('.card>.row>.small.muted')].filter(t=>t.textContent.startsWith('다재다능 ')).map(t=>t.textContent);
+    if(grades.length!==2)throw Error('Missing versatility');
+    if(r.unseen&&!r.reveal){
+      if(numbers.some(Boolean)||/수비 \d/.test(aria)||grades.some(t=>!t.includes('?')))throw Error('Unscouted defensive grades '+JSON.stringify({numbers,aria,grades}));
+    }else if(!numbers[POS_F.indexOf(q.pos)]||!/수비 \d/.test(aria))throw Error('Missing observed defense');
+    return JSON.stringify({numbers,aria,grades});
+  }
+  function checkPositions(){
+    for(const q of [unseenBat,bat,knownBat]){
+      const old=q.r, fixed=scoutReport(q);
+      const sample=v=>{
+        q.r={...old,def:v,spd:v};
+        const rp=scoutReport(q);
+        const pos=positionView(q,rp), edit=positionView(q,edrRevealRep(q,rp));
+        div.innerHTML=playerProfileOverview(q,rp,null,null,'');
+        if(!div.querySelector('.posfit'))throw Error('Missing defensive list in player profile');
+        const profile=[...div.querySelectorAll('.pf-place b,.posfit .rc:not(.q)')].map(e=>e.textContent).join('/');
+        return {pos,edit,profile};
+      };
+      try{
+        const a=sample(22), b=sample(74), known=q===knownBat;
+        if((a.pos!==b.pos)!==known||(a.profile!==b.profile)!==known||a.edit===b.edit)throw Error('Position disclosure '+q.id);
+        if(fixed.historical&&(!a.profile||!a.pos.includes('수비 ')))throw Error('Missing historical grades');
+        if(fixed.unseen&&a.profile)throw Error('Profile contains unscouted defensive grades');
+      }finally{q.r=old;}
+    }
+    div.innerHTML=pfReportTab(unseen);
+    const none=div.querySelector('.pfr-cmp h3')?.textContent;
+    if(!none?.includes('투수')||/불펜|선발/.test(none))throw Error('Assumed pitcher role '+none);
+    div.innerHTML=pfReportTab(bat);
+    if(div.querySelector('.pfr-k')?.textContent!=='이적 당시 능력')throw Error('Missing departure label');
+    for(const sta of [30,65]){
+      const saved={...scoutReport(pit),tools:scoutReport(pit).tools.map(t=>t.k==='sta'?{...t,cur:sta}:t)};
+      div.innerHTML=pfPosCmp(pit,saved);
+      if(!div.querySelector('.pfr-cmp h3')?.textContent.includes(sta===65?'선발 투수':'불펜 투수'))throw Error('Saved position comparison');
+    }
+  }
   function row(p){
     const r=scoutReport(p), tools=scoutShow(p,r).tools.map(t=>t.v);
     div.innerHTML=playerProfileOverview(p,r,null,null,'');
@@ -161,6 +208,7 @@ function reportHistoryChecks(){
   const out=[];
   for(const scale of ['100','2080']){
     G.cfg={...G.cfg,scale};
+    checkPositions();
     for(const [role,p] of [['unseen',unseen],['formerP',pit],['formerB',bat],['known',seen]]){
       const real=p.r;
       const see=grade=>{
@@ -201,7 +249,7 @@ function reportHistoryChecks(){
   }
   return {out,pit:pit.id,unseen:unseen.id,ref:ref.id};
 }
-async function open(page,id){ await page.evaluate(id=>{ closeSheets(); UI.pfDet=false; UI.pfCorePot=false; A.player(id); A.ptab('abil'); },id); await wait(600); }
+async function open(page,id){ await page.evaluate(id=>{ closeSheets(); UI.pfDet=false; A.player(id); A.ptab('abil'); },id); await wait(600); }
 const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.documentElement.scrollHeight,innerHeight]);
 (async()=>{
   fs.mkdirSync(outDir,{recursive:true});
@@ -238,19 +286,36 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
           },id);
           assert.ok(ok,k+' active pitch grades disagree');
         }
-        const st=await page.evaluate(()=>{ const det=[...document.querySelectorAll('.pf-attributes .pf-attribute-row.det')], vis=e=>!!e.getClientRects().length;
-          const fut=[...document.querySelectorAll('.pf-core-cell .pf-core-fut')];
-          return {det:det.length,detVis:det.filter(e=>vis(e)&&!e.classList.contains('dom')).length,tend:!!document.querySelector('.pf-attribute-group[data-group="성향"]'),fut:fut.length,futVis:fut.filter(vis).length}; });
-        assert.ok(st.det>0&&st.detVis===0&&st.tend,k+' fold/tendency '+JSON.stringify(st)); assert.ok(st.fut>0&&(phone?st.futVis===0:st.futVis===st.fut),k+' core potential '+JSON.stringify(st));
+        // Old: secondary per-tool futures on desktop and a phone toggle.
+        // New: current visible values only, including the scouted ranges.
+        const st=await page.evaluate(id=>{ const det=[...document.querySelectorAll('.pf-attributes .pf-attribute-row.det')], vis=e=>!!e.getClientRects().length;
+          const player=G.players[id],rp=scoutReport(player),ss=scoutShow(player,rp);
+          const keys=player.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
+          const expected=keys.map(k=>{const t=rp.tools.find(x=>x.k===k);return String(showRg(ss.rg(rp.exact&&!scoutSaved(rp)&&!rp.historicalTools?player.r[k]:t.cur)));});
+          const panel=document.querySelector('.pf-radar');
+          const overlap=[panel,...panel.querySelectorAll('.pf-core-grid,.pf-core-cell,.pf-core-now,.pf-core-cell>span,.pf-rd-key')]
+            .filter(e=>vis(e)&&e.scrollWidth>e.clientWidth+1).map(e=>e.className+' '+e.scrollWidth+'/'+e.clientWidth);
+          const values=[...panel.querySelectorAll('.pf-core-cell .pf-core-now')].filter(vis).map(e=>e.textContent);
+          const area=panel.querySelector('.rd-area'),ref=panel.querySelector('.rd-ref'),style=getComputedStyle(area);
+          return {det:det.length,detVis:det.filter(e=>vis(e)&&!e.classList.contains('dom')).length,tend:!!document.querySelector('.pf-attribute-group[data-group="성향"]'),
+            values,expected,overlap,future:!!panel.querySelector('.pf-core-fut,.pf-core-tg,[data-a="pfCorePot"]')||panel.textContent.includes('잠재'),
+            opaque:style.fill!=='none'&&style.fill!=='transparent'&&+style.fillOpacity===1&&+style.opacity===1,
+            ref:!!(area.compareDocumentPosition(ref)&Node.DOCUMENT_POSITION_FOLLOWING)&&getComputedStyle(ref).strokeDasharray!=='none'};
+        },id);
+        assert.ok(st.det>0&&st.detVis===0&&st.tend,k+' fold/tendency '+JSON.stringify(st));
+        assert.deepEqual(st.values,st.expected,k+' current grades');
+        assert.deepEqual(st.overlap,[],k+' radar labels or grades spill out');
+        assert.ok(!st.future&&st.opaque&&st.ref,k+' radar and reference '+JSON.stringify(st));
         let L=await layout(page); assert.ok(L[0]<=L[1],k+' horizontal overflow '+L); if(!phone)assert.ok(L[2]<=L[3],k+' PC page scroll '+L);
         fs.writeFileSync(path.join(outDir,`${k}-${dev}.png`),await page.screenshot());
         if(k==='own-bat'){ await page.evaluate(()=>A.pfDet()); await wait(400);
           const n=await page.evaluate(()=>[...document.querySelectorAll('.pf-attributes .pf-attribute-row.det')].filter(e=>e.getClientRects().length).length); assert.ok(n>0,'세부 does not unfold');
           L=await layout(page); assert.ok(L[0]<=L[1],'overflow after 세부 '+L); if(!phone)assert.ok(L[2]<=L[3],'PC page scroll after 세부 '+L);
           fs.writeFileSync(path.join(outDir,`${k}-detail-${dev}.png`),await page.screenshot());
-          if(phone){ await page.evaluate(()=>{ UI.pfDet=false; A.pfCorePot(); }); await wait(400); const e=await page.$('.pf-core-grid'); if(e)await e.scrollIntoViewIfNeeded(); await wait(200);
-            const f=await page.evaluate(()=>[...document.querySelectorAll('.pf-core-cell .pf-core-fut')].filter(e=>e.getClientRects().length).length); assert.ok(f>0,'phone toggle shows no potential');
-            fs.writeFileSync(path.join(outDir,`${k}-pot-${dev}.png`),await page.screenshot()); } } }
+          if(phone){ await page.evaluate(()=>A.pfDet()); await wait(400);
+            const e=page.locator('.pf-radar');await e.scrollIntoViewIfNeeded();await wait(200);
+            assert.equal(await e.locator('.pf-core-now:visible').count(),6,'one grade per core tool after folding');
+            fs.writeFileSync(path.join(outDir,`${k}-radar-${dev}.png`),await page.screenshot()); } } }
       /* compare screen: velocity range in the table */
       await page.evaluate(()=>{ const I=window.__ids, P=G.players; const p2=Object.values(P).find(q=>q.isP&&!q.prospect&&q.team!=null&&q.team!==G.user&&scoutReport(q).tools?.some(t=>t.k==='stf'&&Number.isFinite(t.cur))); closeSheets(); UI.pcmp=[I.op,p2.id,I.ob]; A.pcmpOpen(); }); await wait(600);
       const vt=await page.evaluate(()=>{ const r=[...document.querySelectorAll('table.pcmp tr')].find(tr=>tr.firstElementChild&&tr.firstElementChild.textContent==='구속'); return r?[...r.children].slice(1).map(td=>td.textContent):null; });
@@ -261,6 +326,9 @@ const layout=page=>page.evaluate(()=>[document.documentElement.scrollWidth,inner
       assert.equal(held.out.length,8);
       await open(page,held.pit);
       assert.ok((await page.locator('.pf-overview').innerText()).includes('이적 당시'));
+      assert.match(await page.locator('.pf-radar .pf-rd-key').innerText(),/이적 당시/);
+      assert.equal(await page.locator('.pf-radar .pf-core-fut,.pf-radar [data-a="pfCorePot"]').count(),0);
+      assert.ok(await page.locator('.pf-radar').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'former-player key too wide');
       await page.evaluate(({unseen,ref})=>{ closeSheets(); UI.pcmp=[unseen,ref]; A.pcmpOpen(); },held);
       const cell=page.locator('.pc2-tools .pc2-r:last-child .pc2-v.a');
       assert.equal(await cell.innerText(),'?');

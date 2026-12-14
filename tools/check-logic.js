@@ -6168,6 +6168,11 @@ T('[검수 11-09l] 선수 보관 전후 끝난 경기 팀 통계가 같고, BABI
 });
 T('[피드백 11-09d] 고향·모교: FA 선호, 구단주 자금, 팬·구단주 명분, 선수 카드',()=>{ fresh(); const hk=teamArea(G.user); const oth=G.teams.find(t=>teamArea(t.id)&&teamArea(t.id)!==hk).id;
   const p=Object.values(G.players).find(q=>!q.foreign&&!q.prospect&&q.team!=null&&q.team!==G.user&&!q.retired); ok(p&&hk,'준비 실패'); p.area=hk; p.age=28; delete p.draft;
+  /* 12-14b: initial players now carry a school. Keep the recorded-school and missing-school cases separate. */
+  const recorded=AREA.find(a=>a.k!==hk&&a.hs.length).hs[0];
+  const actual=homeTie({...p,school:recorded,schH:0},G.user);
+  ok(actual&&actual.sch===recorded&&actual.v===.04&&actual.l.includes(recorded),'다른 지역에 기록된 모교 보존');
+  delete p.school; delete p.schH;
   const h=homeTie(p,G.user); ok(h&&h.v===.04&&!h.vet&&AREA.find(a=>a.k===hk).hs.includes(h.sch),'고향 연결 '+JSON.stringify(h)); ok(!homeTie(p,oth),'다른 권역 구단은 고향 아님');
   const A=faAppeal(p,G.user); ok(A.parts.some(x=>/^고향 팀 · .+ 출신/.test(x[0])&&x[1]===.04),'협상 화면 이유 줄 '+JSON.stringify(A.parts));
   p.age=35; p.draft={y:G.year-14,rd:1,no:3,tid:G.user}; const h2=homeTie(p,G.user); ok(h2.vet&&h2.first&&Math.abs(h2.v-.09)<1e-9&&/친정/.test(h2.l),'귀향 베테랑 가중 '+h2.v);
@@ -28000,6 +28005,22 @@ T('[감독 후보 12-14] 초기 후보는 유지하고 정기 갱신에서 사�
   ok(exercised,'사단 규모가 바뀌는 정기 갱신을 재현하지 못함');
 });
 
+T('[12-15 에디터] 교류한 스카우트의 세 평가 보정이 함께 적용되고 교류 기록까지 복원된다',()=>{
+  fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
+  for(const mine of [true,false]){
+    const row=patchStaffRows().find(r=>r.kind==='scout'&&(r.club===G.user)===mine), p=row.p;
+    staffAttach(p,'scout'); p.staff.rels.me=60; personNetworkRememberStaff(p,'scout');
+    const c=personNetworkEvidence(p,'scout').c, before=JSON.stringify(c), old={...p.staff.office};
+    const abilities={pitch:19,bat:18,potential:17};
+    ok(c.staffBio&&patchStaffEditUndo(row,{abilities:{pitch:21}}).err,'보정 범위 검사 실패');
+    ok(patchStaffEditUndo(row,{abilities}).n===1,'스카우트 적용 실패');
+    for(const [k,n] of Object.entries(abilities))
+      ok(p.staff.office[k]===n&&patchStaffValue(row,k)===n&&c.staffBio.office[k]===n,k+' 보정이 남지 않음');
+    ok(edrUndoLast().ok&&JSON.stringify(personNetworkEvidence(p,'scout').c)===before,'교류 기록 복구 실패');
+    ok(PATCH_SCOUT_DETAIL.every(k=>patchStaffValue(row,k)===old[k]&&p.staff.office[k]===old[k]),'평가 보정 복구 실패');
+  }
+});
+
 T('[12-14 에디터] 스태프 편집을 되돌리면 능력·패치와 구단 평가가 복원되고 교체된 직원은 건드리지 않는다',()=>{
   fresh(); G.cfg=G.cfg||{}; delete G.cfg.hard;
   const rows=patchStaffRows(), picked=new Set(), start=__rngCalls();
@@ -29374,6 +29395,271 @@ T('[로스터 제작 12-14] 공동 제작 · 보내지 않은 스태프 보직�
   ok(!p.errors.length&&!p.staff&&JSON.stringify(p.sheets.스태프)===JSON.stringify(b.스태프)&&p.sheets.구단[1][3]==='내로고.png','보내지 않은 보직과 로고 유지');
   ok(!q.errors.length&&q.staff===1&&q.sheets.스태프.length===3&&q.sheets.스태프[1][0]==='예스카'&&q.sheets.스태프[1][1]==='스카우트.png'&&q.sheets.스태프[2][0]==='새감독','보낸 한 자리만 갱신');
   ok(before===__rngCalls(),'본 난수 보존');
+});
+
+/* Manager's office. Keep the seed, ordinary potential read and cash ledger
+   unchanged until the user actually submits a request. */
+T('[감독실 동행] 관찰 대기·완료 소식·관찰 당시 수치 저장·연간 중복 방지·관계 혜택',()=>{
+  fresh();
+  const t=G.user,m=G.mgr[t],D=mgrOffice; m.rel=65;
+  const young=playersOf(t).filter(p=>D.canWatch(p,t)); ok(young.length>=4,'관찰할 선수');
+  const [p,q,r,s]=young,first=mgrView(p);
+  const no=FO_RNG,base=JSON.stringify(team(t)); FO_RNG=()=>{throw Error('관찰 난수');};
+  try{
+    ok(D.desk(t)==null&&!D.watchWhy(p,t)&&D.watches(t).length===0,'읽기');
+    ok(JSON.stringify(team(t))===base,'조회가 기록을 만듦');
+    const a=D.watch(t,m.id,p.id,'start');
+    ok(a.due===G.day+7&&a.first.fut===first.fut&&a.first.sd===first.sd,'첫 관찰은 원래 감독 의견과 같아야 함');
+    ok(!D.watch(t,m.id,q.id,'start')&&!D.watch(t,m.id,p.id,'finish'),'중복 또는 대기');
+    const nt=G.mail.length;
+    G.day+=6; D.daily(); ok(!a.summary&&nt===G.mail.length,'너무 이른 보고');
+    G.day++; D.daily(); D.daily();
+    ok(a.summary&&a.summary.d===G.day&&G.mail.filter(x=>x.acts?.some(v=>v.v==='mgr|desk:inbox:'+p.id)).length===1,'중복 소식');
+    const frozen=JSON.stringify(a.summary);
+    team(t).mgrDesk=JSON.parse(JSON.stringify(team(t).mgrDesk)); G.day++;
+    const v=D.watch(t,m.id,p.id,'finish');
+    ok(JSON.stringify(v)===frozen&&D.report(p,t)===v&&v.read.sd<first.sd,'늦게 연 보고/오차');
+    ok(!Object.hasOwn(v.read,'pot')&&!D.watch(t,m.id,p.id,'finish')&&!D.watch(t,m.id,p.id,'start'),'숨은 값 또는 반복');
+    ok(D.progress(t).n===1&&D.progress(t).slots===1&&D.progress(t).days===7,'조기 보상');
+    const job=(x,k)=>D.watch(t,m.id,x.id,k);
+    job(q,'start');job(q,'cancel');ok(D.progress(t).n===1&&!D.watches(t).length,'취소로 보상');
+    job(q,'start');G.day+=7;job(q,'finish');
+    ok(D.progress(t).slots===2&&job(r,'start')&&job(s,'start'),'함께 마친 일 두 건');
+    G.day+=7;job(r,'finish');job(s,'finish');
+    ok(D.progress(t).n===4&&D.progress(t).days===7,'관계 기준 생략');
+    m.rel=80;ok(D.progress(t).days===5,'관찰 기간 단축');
+    m.rel=25;ok(!D.report(p,t)&&D.progress(t).slots===1,'관계 악화');
+  }finally{FO_RNG=no;}
+});
+T('[감독실 동행] 새 감독·다른 단장·다른 구단으로 넘어간 자료와 허위 대상 차단',()=>{
+  fresh();
+  const t=G.user,m=G.mgr[t],D=mgrOffice,other=G.teams.find(t=>t.id!==G.user&&D.manager(t.id));
+  m.rel=80;const p=playersOf(t).find(p=>D.canWatch(p,t));
+  const start=(id=m.id)=>D.watch(t,id,p.id,'start');
+  ok(!start('expired')&&!D.care(other.id,G.mgr[other.id].id,'team')&&!D.support(other.id,G.mgr[other.id].id,'fac'),'타 구단 처리');
+  G.unemp=true;ok(!start()&&!D.care(t,m.id,'team')&&!D.support(t,m.id,'fac'),'무직');G.unemp=false;
+  const world=WORLD_BUILD;try{WORLD_BUILD++;ok(!start()&&!D.care(t,m.id,'team')&&!D.support(t,m.id,'fac'),'초기 생성');}finally{WORLD_BUILD=world;}
+  ok(start()&&D.support(t,m.id,'fac'),'안건');
+  p.team=other.id;G.day+=7;D.daily();
+  ok(!D.watches(t).length&&!D.watch(t,m.id,p.id,'finish'),'이적한 선수');
+  const year=G.gmSince;G.gmSince=G.year+3;ok(!D.active(t)&&D.desk(t)==null,'후임 단장');G.gmSince=year;
+  m.interim=true;ok(!D.active(t)&&!D.care(t,m.id,'team'),'대행');m.interim=false;
+  m.id='new-manager';ok(!D.active(t)&&!D.watches(t).length&&D.progress(t).n===0,'후임 감독');
+});
+T('[감독실 동행] 개인 중재와 단체 격려는 같은 주 한 번, 남은 약속과 연봉 요구는 그대로',()=>{
+  fresh();
+  const t=G.user,m=G.mgr[t],D=mgrOffice; m.rel=85;
+  const ps=playersOf(t).filter(p=>D.canWatch(p,t)&&!p.promise&&!p.sqUp&&!p.roleProm&&!p.listed);
+  const [p,q,r]=ps; p.mor=41;q.mor=64;r.mor=78;p.sqMt0=null;
+  p.grv={sal:8};p.sqD=3;
+  const act=k=>D.care(t,m.id,k,p.id);
+  ok(!act('listen')&&p.grv.sal===8,'연봉');
+  p.grv={pt:6};p.promise={until:G.day+30};ok(!act('role')&&p.promise,'출전 약속');delete p.promise;
+  const old=FO_RNG;
+  try{
+    FO_RNG=()=>{throw Error('선수 중재가 난수 소비');};
+    for(let i=0;i<60&&sqU01('desk-visit',t,p.id,Math.floor(G.day/7))>.15;i++)G.day+=7;
+    const a=act('role');
+    ok(a&&a.ok&&a.eased&&p.grv.pt<6&&p.sqD<3&&p.mor===45&&D.limit(t)===G.day+7,'중재와 실제 기분');
+    ok(p.sqMt0.mid===m.id&&p.sqMt0.office&&p.sqMt0.d===G.day,'출전 시간 화면 면담 기록');
+    ok(!act('team')&&!act('low')&&!act('role'),'같은 주 반복');
+    G.day+=7;ok(!act('listen'),'같은 선수 28일');
+    const before=p.mor,b=act('low');
+    ok(b&&b.n>0&&p.mor===before+4&&q.mor===64&&r.mor===78,'집중 격려 구간');
+    const mem=JSON.stringify(p.grv); G.day+=7;const c=act('team');
+    ok(c&&c.n>0&&p.mor===before+6&&q.mor===66&&r.mor===78&&JSON.stringify(p.grv)===mem,'단체 격려');
+    G.day+=14; ok(!D.complaint(p,t)?.block,'선수별 재요청 날짜');
+  }finally{FO_RNG=old;}
+});
+T('[감독실 동행] 시설 안건 동의는 기존 요청 횟수와 예산을 지키고, 반려 때도 한 번만 적용',()=>{
+  fresh();
+  const t=G.user,m=G.mgr[t],D=mgrOffice,club=team(t);G.grants=[];
+  const ask=()=>D.support(t,m.id,'fac'),pur={k:'fac'},w=ownWhy('fac',1000,null);
+  const before=ownAskP(w.amt,pur,w),cash=club.cash,books=JSON.stringify(club.grant);
+  m.rel=35;ok(!ask(),'낮은 관계');m.rel=85;
+  const a=ask();
+  ok(a&&a.points>=5&&a.points<=10&&!ask()&&D.active(t)===a,'중복');
+  ok(ownAskP(w.amt,pur,w)===Math.max(before,Math.min(.92,before+a.points/100)),'표시와 승인 확률');
+  ok(D.bonus(t,null,.4)===.4&&D.bonus(t,{k:'fa',pid:2},.4)===.4&&D.bonus(t,pur,.97)===.97,'다른 안건 또는 상한');
+  ok(club.cash===cash&&JSON.stringify(club.grant)===books&&!G.grants.length,'동의로 선지급');
+  const old=FO_RNG;let count=0;
+  try{
+    FO_RNG=()=>{count++;return .999999;};
+    const f=ownerAskWhy('fac',1000,null);
+    ok(!f.ok&&count===1&&!D.active(t)&&G.grants[0]?.mgrPoints===a.points,'반려와 한 번 추첨');
+  }finally{FO_RNG=old;}
+  ok(!ask()&&D.progress(t).n===0,'반려 뒤 반복');
+  G.day+=OWN_ASK_GAP; ok(ask(),'다음 요청 날짜');G.day+=21;ok(!D.active(t),'만료');
+});
+T('[감독실 동행] FA 동의는 지정한 대상만, 구단주 확정 후 원래 FA 보강 자금으로 처리',()=>{
+  fresh();
+  const t=G.user,m=G.mgr[t],D=mgrOffice;m.rel=80;G.grants=[];
+  G.day=dnum(G.year,12,4);
+  for(const p of playersOf(t).slice(0,8))p.team=null;
+  const [p,q]=Object.values(G.players).filter(z=>z.team!=null&&z.team!==t&&!z.foreign&&!z.ys&&!z.arch&&!z.prospect).slice(0,2);
+  for(const x of [p,q]){x.faFrom=x.team;x.team=null;x.faGrade='C';x.ask={annual:500,years:2};}
+  G.fa={pool:[p.id,q.id],offers:{},ai:{},open:true,openDay:G.day,closed:false,results:[],cap:3,outN:{},y0:G.year};
+  const a=D.support(t,m.id,'fa',p.id),pur={k:'fa',pid:p.id};
+  ok(a&&D.backing(t,pur)===a&&!D.backing(t,{k:'fa',pid:q.id})&&!D.backing(t,{k:'fac'}),'다른 선수');
+  const w=ownWhy('fa',null,p.id);ok(!w.block&&w.pur.pid===p.id,'실제 요청 가능');
+  const old=FO_RNG;try{FO_RNG=()=>0;ok(ownerAskWhy('fa',null,p.id).ok,'승인');}finally{FO_RNG=old;}
+  ok(!D.active(t)&&D.progress(t).n===1&&G.grants[0].pur.pid===p.id&&G.grants[0].st==='open'&&G.grants[0].mgrPoints===a.points,'영입 자금');
+  G.grants=[];G.day=grantFaEnd()-2;G.year=dobj(G.day).y;
+  ok(D.support(t,m.id,'fa',q.id)?.until===grantFaEnd(),'시장 마감일');
+  G.fa.closed=true;ok(!D.active(t)&&!D.support(t,m.id,'fa',q.id),'시장 마감');
+});
+
+T('[감독실 동행] 다른 구단도 선수단 격려 상한과 자금 지원 기한을 지킨다',()=>{
+  fresh();
+  const D=mgrOffice,t=G.teams.find(t=>t.id!==G.user&&!t.indie&&D.manager(t.id));
+  const m=D.manager(t.id),p=playersOf(t.id).find(p=>D.canWatch(p,t.id));p.mor=41;
+  m.rel=70; t.ownAsk=[];
+  const b=D.care(t.id,m.id,'low',null,true);
+  ok(b&&p.mor===45&&!D.care(t.id,m.id,'team',null,true),'타 구단 격려');
+  t.ownAsk.push({y:sponSeason(),d:G.day});
+  ok(!D.support(t.id,m.id,'fac',null,true),'타 구단 자금 요청 대기');
+  G.day+=OWN_ASK_GAP;
+  const a=D.support(t.id,m.id,'fac',null,true);
+  ok(a&&D.bonus(t.id,{k:'fac'},.4)===.4+a.points/100&&D.bonus(G.user,{k:'fac'},.4)===.4,'타 구단 효과 격리');
+  const other=t.gm;t.gm={id:'replacement'};
+  ok(!D.active(t.id),'후임 단장');t.gm=other;
+});
+
+T('[감독실 동행] 선수별 FA 설득은 실제 보고에서만 감독 동의를 한 번 쓰고 기존 추첨 수를 유지한다',()=>{
+  const {p,t}=FA1022_WORLD(),m=G.mgr[G.user],D=mgrOffice;t.trust=52;m.rel=85;
+  const base=pitchOdds(p.id,['star'],[]);
+  const a=D.support(t.id,m.id,'fa',p.id);
+  ok(a&&pitchInfo(p.id).mgrPoints===a.points,'선수 협상창 감독 동의');
+  ok(pitchOdds(p.id,['star'],[])===D.bonus(t.id,{k:'fa',pid:p.id},base),'선수 설득 확률');
+  const old=FO_RNG;let draws=0;
+  try{
+    FO_RNG=()=>{draws++;return 0;};
+    ownerPitch(p.id,[],[]);ok(D.active(t.id)===a&&draws===0,'무효 보고가 소모');
+    ok(ownerPitch(p.id,['star'],[]).startsWith('승인')&&draws===1,'기존 추첨 한 번');
+    ok(!D.active(t.id)&&!pitchInfo(p.id).mgrPoints&&G.grants[0].mgrPoints===a.points,'공유 소비');
+    ok(!D.backing(t.id,{k:'fa',pid:p.id})&&D.progress(t.id).n===1,'다른 경로 중복 보상');
+  }finally{FO_RNG=old;}
+});
+T('[올스타 소식 연결] 구단·리그 발표와 두 차례 중간 집계는 본문 순서대로 선수 ID를 보관한다',()=>{
+  const A=asg997Fresh(), u=eval(__contactCoach1122Ui()), L=Object.values(A.teams).flat();
+  const mine=L.filter(x=>x.t===G.user), all=[...L.filter(x=>x.starter),...L.filter(x=>!x.starter)];
+  const check=(subject,ids)=>{
+    const m=G.mail.find(x=>x.subj===subject);
+    ok(m&&ids.length>0&&JSON.stringify(m.pids)===JSON.stringify(ids),'발표 순서 '+subject);
+    const copy=JSON.parse(JSON.stringify(m)), before=JSON.stringify(copy), rng=__rngState();
+    ok(JSON.stringify(u.ibdPlayersIn(copy).map(p=>p.id))===JSON.stringify([...new Set(ids)]),'첨부 명단 '+subject);
+    ok(before===JSON.stringify(copy)&&rng===__rngState(),'읽으면서 변경 '+subject);
+    delete copy.pids;
+    ok(JSON.stringify(u.ibStarMail(copy).ids)===JSON.stringify(ids),'구 저장 '+subject);
+  };
+  lcalEvents(G.day);
+  check(G.year+' 올스타 명단 발표',mine.map(x=>x.id));
+  check('올스타 선수단 투표·감독 추천 결과',all.map(x=>x.id));
+  G.asVote={};
+  for(const n of [1,2]){
+    G.day=G.cal.asg-(n===1?28:21);
+    const v=asgVoteNews(n);
+    lcalEvents(G.day);
+    check('올스타 팬 투표 '+n+'차 중간 집계',Object.values(v.top).flat().map(x=>x[1]));
+  }
+});
+T('[올스타 소식 연결] 같은 이름·이적·연속 교체·팀 이동 뒤에도 최초 명단을 가리키며 없는 ID를 동명이인으로 바꾸지 않는다',()=>{
+  const A=asg997Fresh(), u=eval(__contactCoach1122Ui()), L=Object.values(A.teams).flat(), me=G.user, other=G.teams.find(t=>t.id!==me).id;
+  const [a,b,c,d]=L.slice(0,4).map(x=>({...x,name:'한이름',t:other,t0:me}));
+  for(const r of [a,b,c,d])G.players[r.id].name=r.name;
+  const m={day:G.day,from:'홍보팀',ctx:{tid:me},subj:G.year+' 올스타 명단 발표',body:'우리 구단: 한이름, 한이름'};
+  A.teams={나눔:[{...c,d:G.day+10},d],드림:[]};A.withdrawn=[{...a,replacement:b.id},{...b,d:G.day+9,replacement:c.id}];
+  const initial=JSON.stringify([A,m]);G.user=other;
+  ok(u.ibStarMail(m).ids.join(',')===[a.id,d.id].join(','),'같은 이름의 원선수');
+  ok(initial===JSON.stringify([A,m]),'이전 소식 조회가 저장 변경');
+  ok(!u.ibStarMail({...m,body:'우리 구단: 한이름'}).ids.length,'순서가 불명확하면 추정 금지');
+  const ref={...m,pids:[a.id,d.id]};delete G.allStars[G.year];
+  ok(u.ibdPlayersIn(ref).map(p=>p.id).join(',')===[a.id,d.id].join(','),'명단이 정리된 뒤에도 ID 보존');
+  delete G.players[a.id];G.arch=G.arch||{};G.arch[a.id]={name:a.name,id:a.id};
+  ok(u.ibStarMail(ref).ids[0]===a.id,'은퇴 선수');
+  delete G.arch[a.id];
+  ok(u.ibStarMail(ref).ids.join(',')===String(d.id),'없는 ID를 현역 이름으로 대체');
+});
+T('[QC 12-14 평가 범위] 20~80점에서 신인·신규·보관 외국인·해외 선수의 상한은 80, 100점에서 기존 범위 유지',()=>{
+  fresh();
+  const p=G.players[G.draftClass[0]], foreign=(G.fmarket||[]).map(id=>G.players[id]).find(q=>q&&q.team==null&&q.foreign);
+  ok(p?.prospect&&foreign,'신인·외국인 후보가 없음');
+  const q={...foreign,prev:null,prev2:null,now:null,scRanges:null};
+  const rp={cur:80,tools:[{k:'stf',cur:80},{k:'ctl',cur:20},{k:'sta',cur:50}],sd:12,exact:false};
+  const wide={raw:80,ms:7,why:[],lo:1,hi:100};
+  const saved={...q,scRanges:{[G.user]:{wide,report:rp}}};
+  for(const scale of ['100','2080','100']){
+    G.cfg={...G.cfg,scale};
+    const cap=scale==='2080'?80:100, before=JSON.stringify([G,q,rp,saved]),seed=__rngState(),calls=__rngCalls();
+    const S=scoutShow(p,rp), F=fScout(q,rp), P=fScout(saved,rp), W=wkRange(WK.tight,80,7,1,90);
+    const check=(r,b,k)=>{
+      ok(Number.isFinite(r.mid)&&r.mid<=cap&&r.lo===Math.max(20,r.mid-b)&&r.hi===Math.min(cap,r.mid+b),scale+' '+k+' '+JSON.stringify([r.lo,r.mid,r.hi,b]));
+    };
+    check(S.cur,dvSd(80,rp.sd*.9),'신인 종합');
+    for(const t of S.tools)check(t,dvSd(t.v,rp.sd*.9),'신인 '+t.k);
+    for(const x of [F,P,W])check(x,x.band,'해외 리포트');
+    ok(P.raw===wide.raw&&P.mid===dv(wide.raw)&&P.band===dvSd(wide.raw,wide.ms*1.3),'보관한 해외 평가를 다시 계산함');
+    ok(scoutShow(saved,rp).cur.hi===P.hi&&curView(saved,rp).hi===P.hi,'보관한 외국인 평가 범위 불일치');
+    ok(S.cur.hi===cap&&S.tools[0].hi===cap&&P.hi===cap&&W.hi===cap,'상한 경계 미검증');
+    ok(before===JSON.stringify([G,q,rp,saved])&&seed===__rngState()&&calls===__rngCalls(),'표시 중 게임이나 난수 변경');
+  }
+});
+T('[QC 12-15 에디터 보관] 이적 때 숨은 값 보기로 확인한 실제 잠재력 대신 당시의 스카우트 평가를 저장한다 [국내평가검수]',()=>{
+  const p=sc666Setup(42,61), from=G.user, to=G.teams.find(t=>t.id!==from).id;
+  G.cfg={...G.cfg,hard:false};
+  p.dEst.ofp=69; p.acq.ep=69;
+  const before=scoutReport(p);
+  ok(before.sd>0&&before.ofp!==p.pot,'이적 전 추정치와 잠재력이 같음');
+  ok(edrRevealSet(true).ok&&scoutReport(p).reveal&&scoutReport(p).ofp===p.pot,'실제 잠재력 켜기');
+  mvLog('보상선수',p,from,to,''); p.team=to;
+  ok(scoutReport(p).reveal,'켜져 있는 동안 현재 값은 공개');
+  edrRevealSet(false); G.day++;
+  const r=scoutReport(p);
+  ok(r.historical&&!r.reveal&&r.ofp===before.ofp&&r.sd===before.sd&&r.conf===before.conf&&JSON.stringify(r.tools)===JSON.stringify(before.tools),'보관값 '+JSON.stringify([r.ofp,r.sd,r.conf,before.ofp,before.sd,before.conf]));
+  ok(isEdited()&&editedBlock(),'숨은 값 보기를 끄더라도 편집 표시 유지');
+});
+T('[QC 12-15 에디터 보관] 국내 프로 담당이 떠날 때 숨은 값 보기가 관찰 명단에 남지 않는다 [국내평가검수]',()=>{
+  fresh(); G.cfg={...G.cfg,hard:false};
+  const tid=G.user;
+  const p=Object.values(G.players).find(x=>x.team!=null&&x.team!==tid&&!x.foreign&&!x.prospect&&!x.retY&&scoutReport(x).unseen);
+  ok(p,'다른 구단 미관찰 선수 없음');
+  G.pwatch=[p.id];
+  const expected=scoutReport(p);
+  ok(expected.unseen&&!expected.reveal&&expected.cur==null&&edrRevealSet(true).ok&&scoutReport(p).reveal,'미관찰 선수의 공개 전후');
+  const state=__rngState(),calls=__rngCalls();
+  scHoldDomestic(tid,teamScoutReg(p.team)); edrRevealSet(false);
+  const held=p.scProHold?.[tid], r=scoutReport(p);
+  ok(held&&held.unseen&&!held.reveal&&r.unseen&&!r.reveal&&r.cur==null&&r.ofp==null,'미관찰 보관값 '+JSON.stringify([held?.reveal,held?.cur,r.reveal,r.cur,r.ofp]));
+  ok(state===__rngState()&&calls===__rngCalls()&&isEdited(),'국내 보관 주 난수·편집 표시');
+});
+T('[QC 12-15 에디터 보관] 해외 담당이 떠날 때 외국인 후보 종합·범위·툴이 숨은 값으로 고정되지 않는다',()=>{
+  fresh(); G.cfg={...G.cfg,hard:false};
+  const tid=G.user, p=G.fmarket.map(id=>G.players[id]).find(q=>q?.foreign&&q.team==null&&IREG[origOf(q)]&&!q.scRanges?.[tid]&&scoutReport(q)?.sd>0);
+  ok(p,'관찰 가능한 신규 외국인 후보 없음');
+  const rp=scoutReport(p), wide=fScout(p,rp);
+  ok(edrRevealSet(true).ok&&scoutReport(p).reveal&&scoutReport(p).sd===0,'외국인 숨은 값 켜기');
+  const state=__rngState(),calls=__rngCalls();
+  scHoldForeign(tid,origOf(p)); edrRevealSet(false);
+  const saved=p.scRanges?.[tid], normal=scoutReport(p);
+  ok(saved&&!saved.report.reveal&&!normal.reveal&&saved.report.cur===rp.cur&&saved.report.sd===rp.sd&&normal.sd===rp.sd&&JSON.stringify(normal.tools)===JSON.stringify(rp.tools),'외국인 보관값 '+JSON.stringify([saved?.report?.reveal,normal.cur,normal.sd,rp.cur,rp.sd]));
+  ok(saved.wide.raw===wide.raw&&saved.wide.ms===wide.ms&&fScout(p).mid===wide.mid&&fScout(p).band===wide.band,'외국인 범위 보관');
+  ok(state===__rngState()&&calls===__rngCalls()&&isEdited(),'외국인 보관 주 난수·편집 표시');
+});
+T('[QC 12-15 에디터 보관] 숨은 값 보기를 켜고 지명해도 지명 당시 미관찰 잠재력은 다시 미확인이다',()=>{
+  fresh(); G.cfg={...G.cfg,hard:false};
+  makeDraftClass(); startDraft();
+  const d=G.draft;
+  while(!d.done&&d.picks[d.cur].tid!==G.user)amStep();
+  const pk=d.picks[d.cur];
+  const p=d.cls.map(id=>G.players[id]).find(q=>q?.prospect&&q.team==null&&draftTerrOk(q,pk)&&(!draftColMust(G.user)||draftIsCol(q))&&scoutReport(q).ofp==null);
+  ok(p,'미관찰 신인 지명 준비');
+  const before=scoutReport(p);
+  ok(edrRevealSet(true).ok&&scoutReport(p).reveal&&scoutReport(p).ofp!=null,'미관찰 신인 잠재력 공개');
+  ok(!userPick(p.id)&&p.team===G.user,'직접 지명 실패');
+  edrRevealSet(false);
+  const after=scoutReport(p);
+  ok(p.acq.e0===before.cur&&p.acq.ep==null&&p.dEst?.ofp==null&&after.ofp==null&&!after.reveal,'지명 당시 보관값 '+JSON.stringify([p.acq.e0,before.cur,p.acq.ep,p.dEst?.who,after.ofp]));
+  ok(isEdited()&&editedBlock(),'지명 뒤 편집 표시 유지');
 });
 const FA1215=(rej)=>{const p=FAN_FA(true);G.fa.rzV=1;p.age=30;p.agId=agInit().findIndex(a=>a.style==='hard');G.day=KD(11,6);G.fa.openDay=G.day;
   const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});const T={years:5,bonus:D.bonus,annual:Math.round(D.annual*1.2),opt:0,role:null,ntc:false};faNegotiate(p.id,{annual:T.annual,years:5,terms:T});

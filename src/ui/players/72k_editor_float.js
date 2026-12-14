@@ -60,7 +60,7 @@ const EDR_FL_ACT={edrRnAdd:'flRnAdd',edrRnDel:'flRnDel',edrClubPresetA:'flClubPr
 function flClubHtml(F){ let h=edrTeamView({tid:F.tid}); for(const [a,b] of Object.entries(EDR_FL_ACT))h=h.split(`data-a="${a}"`).join(`data-a="${b}"`); return h; }
 function flStaffHtml(F){ const t=G.teams[F.tid]||G.teams[G.user], rows=patchStaffRows().filter(r=>r.club===t.id), row=F.sid==null?rows[0]:rows.find(r=>String(r.p.id)===String(F.sid));
   return `<div class="row edr-bar">${edrSel('flClub',t.id,G.teams.map(c=>[c.id,tfull(c)]))}${row?edrSel('flStaff',row.p.id,rows.map(r=>[r.p.id,r.role+' · '+r.p.name])):''}</div>`+
-    (!row?'<p class="pp-g">편집할 스태프가 없습니다.</p>':`<div class="edr-grid2">${patchInput('name','이름',row.p.name)}${patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')}${Object.entries({...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})}).map(([k,l])=>patchInput('ability-'+k,l,patchStaffValue(row,k)??'','number')).join('')}</div>`); }
+    (!row?'<p class="pp-g">편집할 스태프가 없습니다.</p>':`<div class="edr-grid2">${patchInput('name','이름',row.p.name)}${patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')}${patchStaffAbilities(row)}</div>${patchScoutRatings(row)}`); }
 function flHtml(){ const F=UI.edrFl; if(F?.k==='world')return flWorldHtml(F); if(!F||!G.teams[F.tid])return ''; const club=F.k==='club', last=edrStack()[0];
   const batch=club&&typeof edrFinder!=='undefined'?edrFinder.controls(F):'';
   const name=club?tfull(G.teams[F.tid]):(edrStaffRow(F.tid,F.sid)?.p.name||'스태프');

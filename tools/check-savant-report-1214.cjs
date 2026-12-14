@@ -181,7 +181,8 @@ async function check(app,width){
   console.log('PASS',width,'original, tracked stats, thresholds, spoiler, read-only, both comparisons, save switch, controls, layout',phone?'touch + reload':'desktop');
   await p.close();
 }
-(async()=>{
+module.exports={moreGames};
+if(require.main===module)(async()=>{
   const app=await reviewBrowser(path.resolve(__dirname,'../index.html'));
   try{for(const w of (process.env.WIDTHS||'1366,390').split(',').map(Number))await check(app,w);}
   finally{await app.close();}
