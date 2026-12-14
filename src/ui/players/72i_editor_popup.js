@@ -95,7 +95,7 @@ function ppArsReal(P,p){
 function ppArsHtml(P,p){ if(!p.isP)return '<div class="pp-g">타자는 구종이 없습니다.</div>'; const A=ppArsDraft(P,p), err=P.arsChg?edrArsenalErr(p,ppArsReal(P,p)):'', tot=(+A.fbU||0)+A.list.reduce((a,x)=>a+(+x.u||0),0);
   const H={velo:'직구 평균 구속. 빠를수록 직구가 좋아지고 다른 구종 구속도 같이 오릅니다.',g:'구종 완성도. 높을수록 헛스윙이 늘고 많이 던집니다.',u:'던지는 비율. 확인하면 합이 100이 되도록 맞춥니다. 볼카운트에 따라 조금씩 달라집니다.'};
   const row=(i,x)=>`<div class="pp-row pp-ars" data-hint="${esc(H.g)}"><span>${esc(x.k)}${i<2?'':''}</span><span class="pp-arsv"><input type="number" class="edt-c num" min="${dv(Math.max(20,p.r.stf-EDR_ARS_Q))}" max="${dv(Math.min(80,p.r.stf+EDR_ARS_Q))}" data-ars="${i}|g" value="${esc(x.g)}" aria-label="${esc(x.k)} 완성도"><input type="number" class="edt-c num" min="0" max="100" data-ars="${i}|u" value="${esc(x.u)}" aria-label="${esc(x.k)} 비율"><button class="btn small" data-a="ppArsUp" data-v="${i}" aria-label="${esc(x.k)} 위로"${i?'':' disabled'}>↑</button><button class="btn small" data-a="ppArsDel" data-v="${i}" aria-label="${esc(x.k)} 빼기">빼기</button></span></div>`;
-  const left=PITCHES.filter(k=>!A.list.some(x=>x.k===k));
+  const left=PITCHES_ALL.filter(k=>!A.list.some(x=>x.k===k));
   return `<div class="pp-g">위에 있는 구종부터 씁니다(계투는 앞의 1~2개). 완성도는 ${dv20()?'20-80':'100점'} 표기, 비율 합 ${tot}%(확인 때 100으로 맞춤).</div>
     <div class="pp-row" data-hint="${esc(H.velo)}"><span>평균 구속(km/h)</span><input type="number" class="edt-c num" min="${EDR_VELO[0]}" max="${EDR_VELO[1]}" data-ars="velo" value="${esc(A.velo)}" aria-label="평균 구속"></div>
     <div class="pp-row" data-hint="${esc(H.u)}"><span>직구 비율(%)</span><input type="number" class="edt-c num" min="0" max="100" data-ars="fbU" value="${esc(A.fbU)}" aria-label="직구 비율"></div>

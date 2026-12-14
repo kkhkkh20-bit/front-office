@@ -17,7 +17,27 @@ function batterSprayPreference(pull){
   return WORLD_BUILD===0&&Math.abs(pull)>=1.15?Math.sign(pull):0;
 }
 const PITCHES=['슬라이더','커브','체인지업','포크','커터','투심','스위퍼'];
-function gbT(p){ return clamp(hn('gb',p.id)+rxD(p,'gb')/15,-1.6,1.6); } /* +면 땅볼형 */
+/* New pitch types (cafe 12-14): sinker, splitter, knuckle curve, knuckleball. PITCHES (and so every hash-drawn base arsenal) is unchanged.
+   Only pitchers made after the new-game world is built get them: xpAssign (called by newPlayer) stores p.xpt=[[new, replaced base pitch]]
+   from rngHash on the id (no main R()); a knuckleballer is [['너클볼','*']] (knuckleball + his first two base pitches). Old players never change.
+   Camps can teach the first three (79_camps addPitch); the editor offers all four (PITCHES_ALL). XP_OFF>0 turns assignment off (newGame, harness). */
+const PITCHES_X=['싱커','스플리터','너클커브','너클볼'], PITCHES_ALL=[...PITCHES,...PITCHES_X];
+const XP_SWAP=[['싱커','투심',.45,.10],['스플리터','포크',.40,.10],['너클커브','커브',.18,0]]; /* [new, its usual base pitch, chance when that base pitch is owned, chance to replace another non-base pitch otherwise] */
+const XP_KN=.004; /* knuckleballers are very rare: about 1 in 250 new pitchers */
+let XP_OFF=0;
+function xpAssign(p){ if(!p||!p.isP||WORLD_BUILD>0||XP_OFF||Array.isArray(p.ars))return; const u=k=>(rngHash('xpt1214',p.id,k)>>>0)/4294967296, own=pitchOwnK0(p), L=[];
+  if(u('kn')<XP_KN){ p.xpt=[['너클볼','*']]; return; }
+  const base=new Set(XP_SWAP.map(x=>x[1]));
+  for(const [n,o,a,b] of XP_SWAP){ if(own.includes(o)){ if(u(n)<a)L.push([n,o]); } else if(b&&u(n)<b){ const t=[...own].reverse().find(k=>!base.has(k)&&!L.some(x=>x[1]===k)); if(t)L.push([n,t]); } }
+  if(L.length)p.xpt=L; }
+/* does the pitcher throw pitch k (editor arsenal, assigned new pitch or camp-learned) */
+function xpHas(p,k){ if(Array.isArray(p.ars))return p.ars.some(x=>x.k===k); return !!(p.xpt&&p.xpt.some(x=>x[0]===k))||!!(p.addP&&p.addP.some(x=>x.k===k)); }
+/* ground-ball lean of the new pitches (MLB: sinkerballers ~52% GB vs ~43% league; splitters a little above average). 0 for every player without one */
+function xpGb(p){ if(!p.xpt&&!p.ars&&!p.addP)return 0; return (xpHas(p,'싱커')?.8:0)+(xpHas(p,'스플리터')?.25:0)+(xpHas(p,'너클볼')?.2:0); }
+/* knuckleball share 0..1: 1 for a knuckleballer, editor arsenals by the usage share (70% or more counts fully) */
+function knShare(p){ if(!p)return 0; if(Array.isArray(p.ars)){ if(!p.ars.some(x=>x.k==='너클볼'))return 0; return clamp((pitchUseOf(p,'너클볼')||0)/70,0,1); } return p.xpt&&p.xpt[0][0]==='너클볼'?1:0; }
+const knWP=p=>1+1.5*knShare(p), knPB=p=>1+4*knShare(p); /* knuckleballers: wild pitches x2.5, passed balls x5 (MLB knuckleball catchers) */
+function gbT(p){ return clamp(hn('gb',p.id)+rxD(p,'gb')/15+xpGb(p),-1.6,1.6); } /* +면 땅볼형 */
 /* 삼진 회피(세부 능력): 경기 계산의 삼진 확률과 같은 비중(컨택 .7·선구 .3, 11-15)과 삼진 성향 */
 function kAvoidV(p){ return p.r.con*.7+p.r.eye*.3+trt(p,'k'); }
 /* 구종: 상세 화면과 같은 규칙으로 고른다 */
@@ -26,9 +46,11 @@ function kAvoidV(p){ return p.r.con*.7+p.r.eye*.3+trt(p,'k'); }
 /* editor arsenal override (owner 12-12 구종 tab): p.ars=[{k,q,u}] replaces the hash-drawn pitches (q = grade offset vs 구위, u = usage share), p.fbU = fastball share. Absent = unchanged. */
 const pitchArsE=(p,k)=>Array.isArray(p.ars)?p.ars.find(x=>x.k===k):null;
 function pitchUseOf(p,name){ if(!Array.isArray(p.ars))return null; const d=100/(p.ars.length+1); if(name==='직구')return Number.isFinite(p.fbU)?p.fbU:d; const e=pitchArsE(p,name); return e&&Number.isFinite(e.u)?e.u:d; }
-function pitchQ(p,k,stfV){ const e=pitchArsE(p,k); return e?stfV+(+e.q||0)+pitchDnOf(p,k):stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k); }
+function pitchQ(p,k,stfV){ const e=pitchArsE(p,k); return e?stfV+(+e.q||0)+pitchDnOf(p,k):stfV+trt(p,'p'+k,6)+pitchDnOf(p,k)+pitchHsGain(p,k)+(k==='너클볼'?5:0); } /* a knuckleballer's knuckleball is his best pitch */
+function pitchOwnK0(p){ const id=p.id; return [...PITCHES].sort((a,b)=>hn('pt'+a,id)-hn('pt'+b,id)).slice(0,3+(u01('np',id)>.5?1:0)); }
 function pitchOwnK(p){ if(Array.isArray(p.ars))return p.ars.map(x=>x.k);
-  const id=p.id, own=[...PITCHES].sort((a,b)=>hn('pt'+a,id)-hn('pt'+b,id)).slice(0,3+(u01('np',id)>.5?1:0));
+  let own=pitchOwnK0(p);
+  if(p.xpt)for(const [n,o] of p.xpt){ if(o==='*'){ own=[n,...own.slice(0,2)]; break; } const i=own.indexOf(o); if(i>=0)own[i]=n; }
   if(p.hsChange&&!own.includes('체인지업'))own[own.length-1]='체인지업';
   return own;
 }
@@ -62,7 +84,7 @@ const OF0=50, CA0=55, IF0=52;
 const persV=(p,k)=>p.pers&&p.pers[k]!=null?p.pers[k]:12;
 function mentalOf(p){ return clamp(hn('dtmen',p.id)*.8+(persV(p,'pro')-12)/8*.35-(persV(p,'temp')-12)/8*.25+rxD(p,'cmp')/12,-2.2,2.2); }
 function consOf(p){ return clamp(hn('dtcons',p.id)*.7+(persV(p,'pro')-12)/8*.6+rxD(p,'cns')/12,-2,2); }
-const volF=p=>clamp(1-.22*consOf(p),.55,1.5);
+const volF=p=>clamp(1-.22*consOf(p),.55,1.5)*(p.isP?1+.35*knShare(p):1); /* knuckleball: a wider swing from game to game */
 const mentalRt=p=>Math.round(clamp(50+mentalOf(p)*12,20,85)), consRt=p=>Math.round(clamp(50+consOf(p)*12,20,85)); /* 화면용 0~100 */
 function catLead(c){ return c?c.r.def*.55+(50+trt(c,'lead',7))*.3+(50+blkOff(c))*.15+Math.min(4,Math.max(0,(c.age||25)-24)*.4):50; } /* 수비 55% · 리드 감각 30% · 블로킹 15% · 경험(나이) */
 const CL0=57, CLW=.14; /* 주전 포수 평균 리드(리그 평균 성적을 그대로 두는 기준점, 11-15 측정 56.4)와 리드 1점당 투수 능력 보정.
