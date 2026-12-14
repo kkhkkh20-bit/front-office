@@ -492,12 +492,24 @@ const FO_GRADES=[
   [80,68,'var(--grade-80)','최상'],[70,60,'var(--grade-70)','우수'],
   [55,50,'var(--grade-55)','양호'],[40,41,'var(--grade-40)','보통'],[0,0,'var(--grade-low)','낮음']
 ];
-function ratingBand(n,small=dv20()){ return FO_GRADES.find(g=>n>=g[small?1:0])||FO_GRADES[FO_GRADES.length-1]; }
+/* The pre-redesign colour boundaries (75, 68.5, 65, 55, 50, 45, 35)
+   projected once onto each public integer scale. Use the displayed score,
+   never an underlying player value. The five descriptive grades stay put. */
+const FO_PREVIOUS_INKS=[
+  [88,73,'var(--prev-sky)','하늘색'],[78,67,'var(--prev-blue)','파랑'],
+  [74,63,'var(--prev-cyan)','청록'],[58,53,'var(--prev-green)','초록'],
+  [51,48,'var(--prev-lime)','연두'],[43,43,'var(--prev-yellow)','노랑'],
+  [33,33,'var(--prev-orange)','주황'],[0,0,'var(--prev-red)','빨강']
+];
+// Existing players start with the familiar colours unless this device opted into current.
+let ratingUsePrevious=true;
+function ratingPalette(){ return ratingUsePrevious?FO_PREVIOUS_INKS:FO_GRADES; }
+function ratingBand(n,small=dv20(),bands=FO_GRADES){ return bands.find(g=>n>=g[small?1:0])||bands[bands.length-1]; }
 function ratingMid(shown){
   const m=String(shown).match(/^(\d+)(?:~(\d+))?$/);
   return m?m[2]?Math.round((+m[1]+ +m[2])/2):+m[1]:null;
 }
-function ratingInk(n,small=dv20()){ return ratingBand(n,small)[2]; }
+function ratingInk(n,small=dv20(),bands=ratingPalette()){ return ratingBand(n,small,bands)[2]; }
 function ratingTextInk(shown){
   const n=ratingMid(shown);
   return n==null?'var(--muted)':ratingInk(n);
@@ -509,7 +521,7 @@ function ratingDelta(diff){
 }
 function ratingChip(n,small=dv20()){
   const g=ratingBand(n,small);
-  return `<b class="rc" style="--c:${g[2]}" title="${g[3]}" data-grade="${g[0]}">${esc(String(n))}</b>`;
+  return `<b class="rc" style="--c:${ratingUsePrevious?ratingInk(n,small):g[2]}" title="${g[3]}" data-grade="${g[0]}">${esc(String(n))}</b>`;
 }
 /* 글 속 선수·구단 이름을 누를 수 있게 */
 let _lk={k:null};
