@@ -90,7 +90,13 @@ function rsPatchBook(title,author){
 }
 /* the 구단 sheet's season columns from the world (export): last season's stored standings and the file's extra title years */
 function rsSeasonCells(tid,last){
-  const h=(G.history||[]).find(x=>x.y===last&&Array.isArray(x.order)), i=h?h.order.findIndex(o=>(o.tid??o)===tid):-1, o=i>=0?h.order[i]:null;
+  const h=(G.history||[]).find(x=>x.y===last&&Array.isArray(x.order));
+  // Preserve missing ranks independently of a named winner. Older roster
+  // saves lack the marker. When they have no postseason result, exporting
+  // a fallback order would simulate a new winner on the next import.
+  const unset=G.rosterSet?.y===last+1&&(G.rosterSet.defaultRanks||
+    G.rosterSet.champ==null&&h?.champ==null&&!h?.ps&&last!==CLUB_LORE_SIM_FROM);
+  const i=h&&!unset?h.order.findIndex(o=>(o.tid??o)===tid):-1, o=i>=0?h.order[i]:null;
   const ys=(G.rosterSet&&G.rosterSet.titles&&G.rosterSet.titles[tid])||[];
   return [o?i+1:'',o&&o.w!=null?o.w:'',o&&o.l!=null?o.l:'',o&&o.w!=null?o.t||0:'',ys.join(', ')];
 }
@@ -371,6 +377,7 @@ function rosterSetApply(sheets,images=null){
   const names=rsClubNames(sheets);
   rsClubSettings(set,names);
   set.season=rsSeasonRows(sheets,names,set);
+  if(!set.season.rank)G.rosterSet.defaultRanks=true;
   res.errors.push(...set.errors);
   // 선수: every row registers a player; ids and the release column do not carry over between worlds
   let play=sheets['선수'];

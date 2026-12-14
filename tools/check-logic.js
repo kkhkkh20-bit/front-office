@@ -27932,6 +27932,39 @@ T('[로스터 AI 12-14] 표 제작 도구의 정수 소수점·날짜를 읽고 
   }
   ok(JSON.stringify(b)===old,'원본 불변');
 });
+T('[로스터 제작 12-14] 우승 사본 12-14 · 우승과 순위를 비운 파일은 재저장해도 임의 우승팀이 생기지 않고, 우승 연도와 명시한 순위는 유지한다',()=>{
+  DEMO.on=false;
+  const W=withRng(rngHash('rosterWorld',2027),()=>worldForPick(null,2027));
+  const activate=sheets=>{
+    G=structuredClone(W);worldReset();
+    const result=withRng(291,()=>rosterSetApply(sheets));
+    ok(!result.errors.length,'원본·사본 검사 '+result.errors.slice(0,3));
+  };
+  const n=__rngCalls(), source=()=>({로스터:[['항목','값'],['시즌',2027],[RS_KEYS.champ,''],[RS_KEYS.runner,'']],
+    구단:[['id','우승 연도','지난 시즌 순위']]});
+  activate(source());
+  const blank=rsPatchBook('순위 미입력',''), h=blank.구단[0];
+  ok(G.rosterSet.champ==null&&blank.구단.slice(1).every(r=>['지난 시즌 순위','지난 시즌 승','지난 시즌 패','지난 시즌 무'].every(k=>!exlText(r[h.indexOf(k)]))),'기본 순위를 직접 입력한 순위로 바꾸지 않음');
+  const history=JSON.stringify(G.history.find(h=>h.y===2026));
+  delete G.rosterSet.defaultRanks;
+  const legacy=rsPatchBook('이전 저장','');
+  ok(legacy.구단.slice(1).every(r=>!exlText(r[h.indexOf('지난 시즌 순위')])),'이전 저장에도 결과 없는 순위표를 강제하지 않음');
+  activate(blank);
+  ok(JSON.stringify(G.history.find(h=>h.y===2026))===history&&G.rosterSet.champ==null,'미지정 상태 유지');
+  const viaYear=source();viaYear.구단.push([0,2026,'']);
+  activate(viaYear);
+  const back=rsPatchBook('우승 지정','');
+  ok(rsSettings(back).kv.get(RS_KEYS.champ)===tfull(0)&&back.구단.slice(1).every(r=>!exlText(r[h.indexOf('지난 시즌 순위')])),'구단 번호 0의 우승 연도는 메타데이터로, 순위는 빈칸 유지');
+  activate(back);
+  ok(G.rosterSet.champ===0&&clubPreTitles(0).filter(t=>t.y===2026).length===1,'우승 구단은 한 번만');
+  const ranked=source(), N=G.teams.length;
+  for(let i=0;i<N;i++)ranked.구단.push([i,'',N-i]);
+  activate(ranked);
+  const champ=G.rosterSet.champ, copy=rsPatchBook('순위 지정','');
+  ok(champ!=null&&copy.구단.slice(1).every(r=>+r[h.indexOf('지난 시즌 순위')]===N-Number(r[0])),'실제 입력한 순위와 포스트시즌 유지');
+  activate(copy);
+  ok(G.rosterSet.champ===champ&&__rngCalls()===n,'우승 유지·주 난수 불변');
+});
 `;
 async function main(){
   const engine=isMainThread?fs.readFileSync(ENGINE,'utf8'):workerData.engine;

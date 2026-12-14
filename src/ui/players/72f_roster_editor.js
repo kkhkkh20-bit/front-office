@@ -20,9 +20,19 @@ function rseClubs(s){ const c=s.sheets['구단']||[], ci=rseHead(c).indexOf('구
   return out; }
 function rseMeta(s,key,val){ const sh=s.sheets['로스터']??=[['항목','값']]; const r=sh.find((x,i)=>i&&exlText(x[0])===key); if(r)r[1]=val; else sh.push([key,val]); }
 const rseCopyTitle=s=>(rsSettings(s.sheets).title||'로스터').slice(0,35)+' (사본)';
-/* the file's own 로스터 sheet wins (title, author, champion, draft order); keys it lacks come from the generated one */
-function rseMergeMeta(gen,mine){ if(!Array.isArray(mine)||mine.length<2)return gen; const out=gen.map(r=>[...r]);
-  for(const r of mine.slice(1)){ const k=exlText(r?.[0]); if(!k)continue; const o=out.find((x,i)=>i&&exlText(x[0])===k); if(o)o[1]=r[1]??''; }
+/* The file wins. A previous-season title in the club sheet also counts as
+   an explicit winner. Its year is folded into history during import, so an
+   empty metadata cell must not erase that winner from the generated draft. */
+function rseMergeMeta(gen,mine,resolved){
+  if(!Array.isArray(mine)||mine.length<2)return gen;
+  const out=gen.map(r=>[...r]);
+  const fromYear=resolved?.champ!=null&&resolved.season?.titles?.[resolved.champ]?.includes(resolved.y-1);
+  for(const r of mine.slice(1)){
+    const k=exlText(r?.[0]);
+    if(!k||fromYear&&k===RS_KEYS.champ&&!exlText(r[1]))continue;
+    const o=out.find((x,i)=>i&&exlText(x[0])===k);
+    if(o)o[1]=r[1]??'';
+  }
   return out; }
 /* Pictures (owner 12-11): the 사진 (선수) and 로고 (구단) cells name files in s.images ({file name: data URL}). A file with
    pictures is saved and exported as one .zip (the workbook plus photos/ and logos/), which roster mode reads back. */
@@ -52,7 +62,7 @@ function rseBuild(){
     G=JSON.parse(j); worldReset(); if(!p)patchStartingStaff();
     const set=s.src&&s.src.sheets?rsSettings(s.src.sheets):null;
     const book=rosterSetWorkbook(set?set.title:p?.title||'새 로스터',set?set.author:p?.author||'',G.year,{ids:true,studio:true});
-    if(set)book[RS_SHEET]=rseMergeMeta(book[RS_SHEET],s.src.sheets[RS_SHEET]?.filter(r=>![RS_KEYS.base,RS_KEYS.logo].includes(exlText(r[0]))));
+    if(set)book[RS_SHEET]=rseMergeMeta(book[RS_SHEET],s.src.sheets[RS_SHEET]?.filter(r=>![RS_KEYS.base,RS_KEYS.logo].includes(exlText(r[0]))),p.set);
     if(s.src?.patch||set?.origin)rsMarkOrigin(book);
     s.sheets=book;
     s.images=Object.fromEntries(Object.entries(exlImageFiles()).map(([k,v])=>[k.split('/').pop(),v]));

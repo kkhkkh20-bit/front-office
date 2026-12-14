@@ -72,6 +72,36 @@ const root=path.resolve(__dirname,'..'), shots=process.env.SHOT;
       return fflate.strFromU8(zip['AI-요청문.txt']);
     },Array.from(template.buffer));
     assert.ok(prompt.includes('2027')&&prompt.includes('2026')&&prompt.includes('이름,구단,생년월일'));
+    if(process.env.ROSTER_STRESS){
+      // Start with an outside .xlsx, not an editor draft. The champion can be
+      // supplied solely by a club's title-year cell. A blank input also matters.
+      const sample=await page.evaluate(async bytes=>{
+        const codec=await exlLoad(),zip=fflate.unzipSync(Uint8Array.from(bytes)),plain=zip['로스터-양식.xlsx'];
+        const b=codec.read(plain),h=b.구단[0],row=b.구단.find((r,i)=>i&&String(r[h.indexOf('id')])==='0');
+        row[h.indexOf('우승 연도')]='2026';
+        return {blank:Array.from(plain),marked:Array.from(codec.write(b)),winner:row[h.indexOf('구단명')]};
+      },Array.from(template.buffer));
+      for(const [key,winner] of [['blank',''],['marked',sample.winner]]){
+        const old=await page.evaluate(()=>UI.rs.sel);
+        await q('[data-rs-file]').setInputFiles({name:key+'.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(sample[key])});
+        await page.waitForFunction(id=>UI.rs?.preview&&UI.rs.sel!==id,old,{timeout:90000});
+        assert.deepEqual(await page.evaluate(()=>[UI.rs.preview.errors,UI.rs.preview.champ]),[[],winner]);
+        await q('[data-rse-assist]').click();
+        await wait(()=>UI.rse?.tool?.ai);
+        const copy=await page.evaluate(()=>{
+          const s=UI.rse,b=s.sheets,h=b.선수[0],p=b.선수.find(r=>r[h.indexOf('이름')]==='온새결');
+          return [rsSettings(b).kv.get(RS_KEYS.champ),s.tool.ai.task,s.raw,s.libId,p[h.indexOf('구단')],p[h.indexOf('생년월일')]];
+        });
+        assert.deepEqual(copy.slice(0,4),[winner,'records',false,null]);
+        await option('missing','careerAll');
+        await file('통산.csv','이름,구단,생년월일,구분,리그,경기,이닝\n온새결,'+copy[4]+','+copy[5]+',통산,1군,110,569.1');
+        assert.deepEqual(await plan(),[[],0,1,1,0]);
+        await click('rsePlanApply');await wait(()=>!UI.rse.tool);
+        await click('rseSavePreview');await wait(()=>UI.sstep==='roster'&&UI.rs?.preview||UI.rse?.bad);
+        assert.deepEqual(await page.evaluate(()=>[UI.rs.preview.errors,UI.rs.preview.champ,!!UI.rs.preview.set.season.rank]),[[],winner,false]);
+      }
+      console.log('PASS uploaded workbook → career-only copy keeps both a blank result and a title supplied solely by year');
+    }
     await click('rsQuick','ai'); await wait(()=>UI.rse?.tool?.ai);
     const before=await page.evaluate(()=>{
       const b=UI.rse.sheets;
