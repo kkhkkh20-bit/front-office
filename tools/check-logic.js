@@ -28391,6 +28391,104 @@ T('[공별 검증 12-14] 서스펜디드 재개 전 떠난 선수의 타구와 �
   }finally{G.year=y;}
   ok(calls===__rngCalls()&&state===__rngState(),'서스펜디드 보관 중 주 난수 변경');
 });
+T('[공별 검증 12-14] 특성 겨울 · 경기별 부진과 포스트시즌 경기 MVP가 다음 승부의 삼진 확률을 바꾼다',()=>{
+  fresh();
+  const y=G.year, start=G.cal.open;
+  G.day=G.cal.end+22;
+  const eligible=Object.values(G.players).filter(p=>!p.prospect&&p.team!=null&&team(p.team)&&!(p.joinY>y)&&!isAway(p));
+  const key=(p,why)=>rngHash('trait-winter',y,p.id,p.team,why);
+  const bad=p=>withRng(key(p,'slump'),R)<.18;
+  const b=eligible.find(p=>!p.isP&&bad(p)), a=eligible.find(p=>p.isP&&bad(p));
+  const winners=eligible.filter(p=>p.isP&&p!==a&&withRng(key(p,'postseason'),()=>{
+    if(R()>=.24)return false;
+    const copy={...p,sty:[],r:{...p.r,stf:67,ctl:67,sta:67}};
+    const choices=traitCandidates(copy).filter(k=>psFit(copy,k)>=0);
+    return choices[Math.floor(R()*choices.length)]==='kArtist';
+  }));
+  const [m,control]=winners;
+  ok(b&&a&&m&&control,'겨울 부진·경기 MVP 결정구 판정 표본');
+  for(const p of [b,a,m,control]){
+    Object.assign(p,{age:25,gl:{y,g:[]},hist:[],injHist:[],sty:[],styHistory:[]});
+    if(p.isP)Object.assign(p.r,{stf:67,ctl:67,sta:67});
+  }
+  b.r.con=67;b.sty=['contact'];a.sty=['kArtist'];
+  const rng=__rngState(), calls=__rngCalls();
+  for(let i=0;i<16;i++)glAdd(b,start+i*2,{pa:4,ab:4,h:1});
+  ok(!traitSlump(b,y),'64타수는 부진 소실 조건 미달');
+  glAdd(b,start+32,{pa:1,ab:1});
+  ok(traitSlump(b,y)&&!traitSlump(b,y+1),'65타수 OPS .530 미만, 당해 연도만 부진');
+  const recovered={...b,gl:{y,g:b.gl.g.map(g=>g.slice())}};
+  recovered.gl.g[0][4]+=3;
+  ok(!traitSlump(recovered,y),'같은 타율이어도 장타가 늘어 OPS .530 이상이면 제외');
+  for(let i=0;i<3;i++)glAdd(a,start+i*9,{outs:9,er:2});
+  glAdd(a,start+27,{outs:8,er:4});
+  ok(!traitSlump(a,y),'35아웃은 부진 소실 조건 미달');
+  a.gl.g.pop();glAdd(a,start+27,{outs:9,er:4});
+  ok(traitSlump(a,y),'36아웃 평균자책점 7.50 이상');
+  const rec={box:{h:{tid:m.team,pit:[{id:m.id,outs:27,h:1,er:0,bb:0,so:13,d:'승'}],bat:[]}}};
+  const win=psMvpGame('ks',1,{score:{h:2,a:0}},G.day,rec);
+  ok(win.id===m.id&&rec.mvp.id===m.id&&psMvpY(y).g.some(row=>row[2]===m.id),'승리 경기 박스에서 기록한 MVP');
+  const neutral={...b,sty:[]};
+  const mult=p=>playStyleRates(neutral,p,null).k;
+  ok(mult(m)===1&&mult(a)===1.04&&Math.abs(playStyleRates(b,m,null).k-.88)<1e-10,'변동 전 삼진 보정');
+  traitWinter(y);traitWinter(y);
+  ok([a,b].every(p=>p.styHistory.length===1&&!p.styHistory[0].g&&p.styHistory[0].c==='slump'&&!p.sty.length),'경기별 성적에 따른 특성 소실');
+  ok(m.styHistory.length===1&&m.styHistory[0].c==='postseason'&&m.styHistory[0].g&&playStyleHas(m,'kArtist'),'경기 MVP에게 결정구 특성 부여');
+  ok(!control.styHistory.length&&!control.sty.length,'MVP가 아니면 같은 당첨 조건에서도 습득 안 함');
+  ok(mult(a)===1&&mult(m)===1.04&&mult(control)===1&&playStyleRates(b,a,null).k===1,'변동 직후 실제 삼진 보정과 표시 특성 일치');
+  ok(rng===__rngState()&&calls===__rngCalls(),'성적에 의한 특성 변동 중 주 난수 변경');
+});
+T('[공별 검증 12-14] 백분위 · 이도류의 반대쪽 기록은 보관과 이적 전후 모두 해당 집단에 한 번만 들어간다',()=>{
+  fresh();
+  const old=G, y=G.year, oldC=_pctC, rng=__rngState(), calls=__rngCalls();
+  const bat=playersOf(G.user).find(p=>!p.isP&&!p.fdPool),pit=playersOf(G.user).find(p=>p.isP&&!p.fdPool);
+  const B={...ZB,y,t:G.user,lvl:'1군',g:25,pa:100,ab:95,h:30,bb:5,qb:[80,10000,170,1200,20,6]};
+  const P={...ZP,y,t:G.user,lvl:'1군',g:24,outs:63,h:17,bb:5,bf:89,er:8,so:28};
+  const b={...bat,id:16,hist:[{...B,pa:49,ab:44}],tw:{m:'one',r:{...pit.r},pot:pit.pot,hist:[P]}};
+  const p={...pit,id:15,hist:[{...P,outs:59}],tw:{m:'two',r:{...bat.r},pot:bat.pot,hist:[B]}};
+  const ledger={};
+  const arch={15:{id:15,isP:true,rows:p.hist,tw:{isP:false,rows:[B]}},
+    16:{id:16,isP:false,rows:b.hist,tw:{isP:true,rows:[P]}}};
+  for(let id=1;id<=15;id++){
+    if(id<15){
+      arch[id]={id,isP:false,rows:[B]};
+      arch[100+id]={id:100+id,isP:true,rows:[P]};
+    }
+    ledger[id]={n:422,swings:180,whiffs:id+30,zone:200,outside:222,chases:52,zswings:128,zwhiffs:15};
+  }
+  try{
+    G={...old,players:{15:p,16:b},arch,batPY:{[y]:ledger}};
+    const snapshot=JSON.stringify([G.players,arch,ledger]);
+    const check=()=>{
+      const batters=pctPeers(false,y),arms=pctPeers(true,y);
+      ok(batters.length===15&&batters.filter(([q])=>+q.id===15).length===1,'타자 비교 표본 15명');
+      ok(arms.length===15&&arms.filter(([q])=>+q.id===16).length===1,'투수 비교 표본 15명');
+      const entry=batters.find(([q])=>+q.id===15), v=pctVals(...entry);
+      ok(v.ev===125&&v.hh===25&&v.whiffR===25&&pctOf(entry[0],'whiffR',v.whiffR,y)===3,'타구·공별 값과 역방향 백분위');
+      ok(pctPool(true,y).length===15&&pctOf(arms[0][0],'era',24/7,y)===50,'투수 전원 동률 처리');
+    };
+    check();
+    ok(snapshot===JSON.stringify([G.players,arch,ledger]),'백분위 조회가 저장 기록을 변경함');
+    G.players={};check();
+    G.arch={...arch};delete G.arch[15];
+    ok(pctOf(b,'whiffR',25,y)===null,'14명 집단은 비공개');
+  }finally{G=old;_pctC=oldC;}
+  ok(rng===__rngState()&&calls===__rngCalls(),'이도류 백분위가 본 난수 변경');
+});
+T('[공별 검증 12-14] 백분위 · 같은 날 중계 보관 없이 경기를 반영해도 타석 자격과 비교 집단을 갱신한다',()=>{
+  fresh(); G.day=G.cal.open; G.entryY=G.year; for(const t of G.teams)setEntry(t.id);
+  const d=G.day, y=G.year, h=G.user, a=otherT();
+  const game=simGame(d,h,a,false,{pitchRecords:false});
+  const id=game.pbp.find(r=>typeof r[1]==='number'&&G.players[r[1]]?.team===h&&!G.players[r[1]].isP)[1];
+  const p=G.players[id],row=lineFor(p,y,h,'1군');
+  Object.assign(row,{g:12,pa:49,ab:49,h:12});
+  const prior=pctPool(false,y), retained=(G.games||[]).length;
+  ok(!pctQual(false,seasonTotal(p,y,'1군')),'기준 직전 선수');
+  applyGame(d,h,a,game,false);
+  ok(G.day===d&&(G.games||[]).length===retained&&pctQual(false,seasonTotal(p,y,'1군')),'날짜·보관 수는 같고 50타석 도달');
+  const after=pctPool(false,y);
+  ok(after.length===prior.length+1&&after===pctPool(false,y),'비교 집단 갱신 후 같은 화면에서 재사용');
+});
 
 `;
 async function main(){

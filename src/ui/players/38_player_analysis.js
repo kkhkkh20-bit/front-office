@@ -67,9 +67,12 @@ function playerAnalysisTab(p){
       rows.push([k,l,base[k],dir,v=>v.toFixed(1)+'%',base[k]==null?'표본 부족 · '+sample+' 이상':counts]);
     }
   }
-  const pool=Object.values(G.players).filter(q=>!q.isP&&!q.fdPool&&pctQual(false,seasonTotal(q,y,'1군'))).map(q=>{ const d=playerAnalysis(q,y),v=pctVals(q,d.h); return {...v,woba:d.observed&&d.observed.woba,avg:d.observed&&d.observed.avg,slg:d.observed&&d.observed.slg,sb:d.h.sb||0,cs:d.h.cs||0,bat:d.runs.bat,br:d.runs.run,fld:d.runs.field}; });
-  for(const id in (G.arch||{})){ if(G.players[id])continue; const q=G.arch[id]; if(q.isP)continue; const h=archSeason(q,y); if(!pctQual(false,h))continue; const l=lgBat(y,'1군'), w=wobaOf(h); pool.push({...pctVals({isP:false,arch:q},h),...bRate(h),woba:w,sb:h.sb||0,cs:h.cs||0,bat:w==null?null:(w-l.woba)/l.scale*h.pa,br:analysisRunRuns(h,y)}); }
-  const percentile=(k,v,dir)=>{ if(v==null||!h||h.pa<50)return null; const all=pool.map(v=>v[k]).filter(v=>v!=null&&Number.isFinite(v)); return all.length>=15?Math.round((all.filter(x=>dir>0?x<v:x>v).length+all.filter(x=>x===v).length/2)/all.length*100):null; }; /* 같은 값은 절반씩(모두 0이면 50, 검수 11-06) */
+  const pool=pctPeers(false,y).map(([q,line])=>{
+    const d=playerAnalysis(q,y,line);
+    return {...pctVals(q,line),...d.observed,sb:line.sb||0,cs:line.cs||0,bat:d.runs.bat,br:d.runs.run,fld:d.runs.field};
+  });
+  const percentile=(k,v,dir)=>!Number.isFinite(v)||!pctQual(false,h)?null:
+    leaguePercentile(pool.map(row=>row[k]).filter(Number.isFinite),v,dir);
   const signed=v=>(v>0?'+':'')+v.toFixed(1);
   return `${head}<div class="an-grid panel-flow"><section class="card"><h3>${y} 시즌 백분위</h3>${rows.map(([k,l,v,dir,fmt,n])=>analysisBar(l,v,percentile(k,v,dir),fmt,n)).join('')}<p class="small muted">백분위는 같은 시즌 1군 50타석 이상 15명부터 표시합니다. 100에 가까울수록 좋은 값이며 삼진률은 낮을수록 상위입니다. 표본이 부족하면 백분위는 비웁니다.</p></section>
   <section class="card"><h3>${y} 시즌 가치 · 런 밸류</h3>${analysisBar('타격 런 밸류',a.runs.bat,percentile('bat',a.runs.bat,1),signed,'시즌 wOBA의 리그 평균 대비 득점')}${analysisBar('주루 런 밸류',a.runs.run,percentile('br',a.runs.run,1),signed,'도루·도루 실패 × 그 시즌 리그 득점 가치(WAR와 같은 식) · 리그 평균 0')}${analysisBar(warDrsReady(y,'1군')?'수비 런 밸류(DRS)':'수비 런 밸류',a.runs.field,percentile('fld',a.runs.field,1),signed,warDrsReady(y,'1군')?'DRS: 범위·실책·병살·송구·도루 저지 · 리그 평균 0 · WAR의 수비 몫과 같은 값':'추적 타구 처리·송구·도루 저지 · 리그 평균 0 · DRS 집계 전 시즌')}<p class="small muted">단위는 득점입니다. 주루는 도루·실패만, 수비는 추적 타구의 실제 처리 결과만 반영하며 포지션 보정·대체선수 가치는 포함하지 않습니다.</p></section>

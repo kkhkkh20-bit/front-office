@@ -718,7 +718,10 @@ function applyGame(day,hid,aid,g,ps){
   if(!ps){ const r=G.sea.rec; if(g.score.h>g.score.a){r[hid].w++;r[aid].l++;} else if(g.score.a>g.score.h){r[aid].w++;r[hid].l++;} else {r[hid].t++;r[aid].t++;}
     const tl=G.sea.tl||(G.sea.tl=G.teams.map(()=>[])); const sg=Math.sign(g.score.h-g.score.a); const hrOf=k=>{ let n=0; for(const [id,x] of g.S[k].box)if(!g.S[k].pitchers.includes(id))n+=x.hr||0; return n; }; const hh=hrOf('h'), ha=hrOf('a');
     tl[hid].push([sg,g.score.h,g.score.a,1,aid,day,hh,ha]); tl[aid].push([-sg,g.score.a,g.score.h,0,hid,day,ha,hh]);
-    if(g.pitchStats)pitchStatsCommit(y,g.pitchStats); if(g.batPitch)batPitchCommit(y,g.batPitch); }
+    if(g.pitchStats)pitchStatsCommit(y,g.pitchStats); if(g.batPitch)batPitchCommit(y,g.batPitch);
+    /* Doubleheaders and resumed games can change the peer pool on the same
+       date without increasing the number of retained game replays. */
+    if(_pctC.g===G)_pctC={k:null}; }
 }
 /* 12-06i: the new path generates the injury in a side stream keyed on player, day, check tag and decision signature,
    so a reload gives the same diagnosis and length while a changed decision can give another; buildWorld keeps the legacy path */
