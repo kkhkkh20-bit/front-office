@@ -16,7 +16,13 @@ const POP_CITY=[['서울','수도권',940,.30,1,-.004],['인천','수도권',300
   ['대전','충청',144,.30,1,-.004],['청주','충청',85,.25,.6,.002],['천안','충청',66,.24,.5,.004],['세종','충청',39,.22,.35,.025],
   ['광주','호남',141,.33,1,-.004],['전주','호남',64,.26,.55,-.004],['순천','호남',28,.22,.35,-.005],['목포','호남',21,.22,.3,-.01],
   ['부산','영남',330,.32,1,-.008],['대구','영남',237,.32,1,-.007],['울산','영남',110,.27,.6,-.007],['창원','영남',101,.28,1,-.007],['포항','영남',50,.25,.55,-.008],['김해','영남',53,.23,.45,-.002],
-  ['제주','제주',67,.18,.35,.003]];
+  ['제주','제주',67,.18,.35,.003],
+  /* 12-11: more regional candidate cities (cafe). Small markets with little stadium readiness: they rise only late in long saves */
+  ['의정부','수도권',46,.19,.3,-.002],['남양주','수도권',73,.18,.3,.008],['김포','수도권',49,.18,.3,.012],['파주','수도권',50,.18,.3,.01],['시흥','수도권',52,.18,.3,.008],['안양','수도권',55,.2,.35,-.004],
+  ['아산','충청',34,.22,.35,.012],['충주','충청',21,.22,.3,-.004],['서산','충청',18,.2,.25,.002],['익산','호남',27,.24,.3,-.008],['여수','호남',27,.23,.35,-.008],['군산','호남',26,.25,.35,-.007],
+  ['구미','영남',41,.24,.35,-.004],['경주','영남',25,.24,.3,-.008],['진주','영남',34,.25,.35,-.004],['양산','영남',35,.23,.3,.005],['거제','영남',23,.22,.25,-.008],['안동','영남',15,.24,.25,-.009],
+  ['서귀포','제주',18,.17,.25,.002]];
+const POP_X=new Set(['의정부','남양주','김포','파주','시흥','안양','아산','충주','서산','익산','여수','군산','구미','경주','진주','양산','거제','안동','서귀포']); /* added 12-11 */
 const POP_MAX_G=.025, POP_MAX_F=.008, POP_TH=10;
 let POP_NAT0=.003, POP_NAT1=.001; /* national growth +0.3%/yr rising to +0.4%/yr over 60 seasons (let: measurement scripts override) */
 const POP_MKT_REF=1.05, POP_MKT_ROOM=.03; /* league-average market from the model may rise at most this much above today's ~1.05 (owner: minimal inflation) */ /* per-year caps; expansion score threshold */
@@ -43,7 +49,10 @@ function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.
 function popMktShift(){ const L=(G.teams||[]).map(t=>popMktModel(t.id)); if(!L.length)return 0; const a=L.reduce((s,x)=>s+x,0)/L.length; return Math.round(Math.max(0,a-POP_MKT_REF-POP_MKT_ROOM)*1000)/1000; }
 function popMarketAll(){ const P=popInit(); if(!P)return; P.w=popBlendW(G.year); const ms=popMktShift(); if(ms)P.ms=ms; else delete P.ms; for(const t of G.teams){ if(t.mkt0==null)t.mkt0=t.market; t.market=popMkt(t); } }
 /* national trend per season (owner 12-08: population trends up slowly over a long save; regions still differ through each city's own trend) */
-function popNat(yrs){ return POP_NAT0+POP_NAT1*Math.min(yrs,60)/60; }
+/* 12-11 population trend, a new-game setting (G.cfg.popTr): 'dec' realistic decline (ageing: -0.3%/yr steepening to -0.7%/yr over 60 seasons), 'flat' stable (0); missing = growth (the 12-08 behaviour, default). Only the national term changes; each city keeps its own trend */
+const POP_TR={dec:{l:'현실적 감소',d:'저출산·고령화로 인구가 해마다 조금씩 줄고, 갈수록 빨라집니다'},flat:{l:'안정',d:'전국 인구는 그대로이고, 도시마다 오르내림만 있습니다'},grow:{l:'성장',d:'전국 인구가 아주 천천히 늘어납니다(기본)'}};
+function popTrMode(){ const v=typeof G!=='undefined'&&G&&G.cfg&&G.cfg.popTr; return v==='dec'||v==='flat'?v:'grow'; }
+function popNat(yrs){ const m=popTrMode(), k=Math.min(yrs,60)/60; return m==='flat'?0:m==='dec'?-(.003+.004*k):POP_NAT0+POP_NAT1*k; }
 /* yearly drift: y = the season that just ended (called right after G.year++) */
 function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const P=popInit(); if(!P||(P.y!=null&&P.y>=y))return; const s=G.startY||2026, yrs=Math.max(0,y-s);
   if(!Object.keys(P.dec).length){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y-1]=D; } /* starting snapshot (before the first drift) */
@@ -61,7 +70,7 @@ function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; co
 function popTrend(city){ const c=popCity(city); if(!c)return null; const h=c.h||[], o=h[0]; return {pop:c.pop,fan:c.fan,st:c.st,r:c.r,dp:o?(c.pop/o[1]-1)*100:0,df:o?(c.fan-o[2])*100:0,yrs:o?h[h.length-1][0]-o[0]:0}; }
 /* expansion candidates: cities without a club (and not a pending relocation target), best first */
 function popExpScores(){ const P=popGet(), used=new Set((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).map(t=>t.city)); for(const t of G.teams||[])if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city);
-  const regF={}, regN={}; for(const n in P.c){ const c=P.c[n]; regF[c.r]=(regF[c.r]||0)+popFans(c); } for(const t of G.teams||[]){ const r=popReg(t.city,t); if(r)regN[r]=(regN[r]||0)+1; }
+  const regF={}, regN={}; for(const n in P.c){ const c=P.c[n]; if(POP_X.has(n)&&!used.has(n))continue; regF[c.r]=(regF[c.r]||0)+popFans(c); } /* 12-11: the added cities count toward regional room only once they host a club (expansion pace unchanged) */ for(const t of G.teams||[]){ const r=popReg(t.city,t); if(r)regN[r]=(regN[r]||0)+1; }
   return Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n], room=clamp((regF[c.r]||0)/((regN[c.r]||0)+1)/60,.3,1.5); return {city:n,region:c.r,fans:popFans(c),st:c.st,room,score:Math.round(popFans(c)*c.st*room*10)/10}; }).sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
 /* the association's pick: best candidate at or above the threshold; within 10% of the best, a hash-weighted pick (deterministic). force: best even under the threshold (tests, old callers) */
 function popExpPick(force,th){ th=th??POP_TH; const L=popExpScores(); if(!L.length)return null; const best=L[0]; if(best.score<th&&!force)return null;
