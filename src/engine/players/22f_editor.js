@@ -338,7 +338,7 @@ function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''};
     if(tpop!=null){ const o=Math.round((t.pop||0)*100); t.pop=tpop/100; ch.push(`구단 인기 ${o}→${tpop}`); }
     if(sponX!=null){ const o=Math.round(t.sponX??100); if(sponX===100)delete t.sponX; else t.sponX=sponX; ch.push(`스폰서 수입 ${o}%→${sponX}%`); }
     if(pName!=null||pHealth!=null){ if(!(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]))ownershipInit(); const par=G.ownership.clubs[tid].parent;
-      if(pName!=null){ ch.push(`모기업 ${par.name}→${pName}`); par.name=pName; } if(pHealth!=null){ ch.push(`모기업 재무 ${par.health}→${pHealth}`); par.health=pHealth; } }
+      if(pName!=null){ ch.push(`모기업 ${par.name}→${pName}`); par.name=pName; par.ed=1; } /* cafe 12-14: an edited name is kept (expParentSync no longer resets a new club's parent to its founding news name) */ if(pHealth!=null){ ch.push(`모기업 재무 ${par.health}→${pHealth}`); par.health=pHealth; } }
     if(owner!=null){ const o=t.owner; t.owner=owner; ch.push(`구단주 성향 ${(OWNER[o]||{}).label||o}→${OWNER[owner].label}`); }
     if(gRank!=null){ const o=gl.rank; gl.rank=gRank; ch.push(`순위 목표 ${o}위→${gRank}위`); } if(gFan!=null){ const o=gl.fan; gl.fan=gFan; ch.push(`팬 여론 목표 ${o}→${gFan}`); }
     for(const k in fac){ const o=facLvN(FS.it[k],k); FS.it[k]=fac[k]; ch.push(`${FACI[k].l} ${o}→${fac[k]}단계`); } if(Object.keys(fac).length){ FS.lv=facCalcLv(FS.it); t.fac=FS.lv; }
