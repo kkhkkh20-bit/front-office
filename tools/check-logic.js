@@ -27493,6 +27493,64 @@ T('[QC 12-14 원정] 13구단 3연전·2연전이 한쪽에 몰리지 않고 시
   ok(__rngCalls()===r0,'일정 검증이 외부 난수에 영향');
 });
 
+T('[QC 12-14 코치 순환] 내부 승격과 감독 시장에 함께 오른 수석코치는 한 조건만 제시하고, 선임 뒤 재고용할 수 없다 [내부승격]',()=>{
+  const C=cf1119c_setup(), c=C.hc;
+  delete c.ob; delete c.clan;
+  const outer=cmMgrOf({c,tid:G.user}), other=mkMgr(); other.name=c.name; /* Same name, unrelated person. */
+  G.mmarket=[outer,other];
+  const before=__rngState(), internal=ipMyMgrCands(), own=internal.find(x=>x._ipFrom===c), list=mgrHireList(internal);
+  ok(own&&!list.includes(outer)&&list.includes(own)&&list.includes(other),'두 경로 중 한 명만 표시하고 동명이인은 유지');
+  ok(mgrCandOf(outer.id)===own&&mgrCandOf(own.id)===own&&__rngState()===before,'내부·검색·기존 링크의 조건이나 난수 변경');
+  const stale=JSON.stringify(outer);
+  ok(!hireMgr(own.id,2)&&G.mgr[G.user]===own&&!C.hc,'우리 구단 내부 승격 실패');
+  ok(!mgrCandOf(outer.id)&&!G.mmarket.some(x=>x.cm?.cid===c.id)&&G.mmarket.includes(other),'선임 뒤 외부 후보가 남았거나 동명이인이 사라짐');
+  G.mmarket.push(JSON.parse(stale)); /* early coach-cycle save */
+  G=JSON.parse(JSON.stringify(G));
+  ok(!mgrCandOf(outer.id)&&hireMgr(outer.id,2)&&G.mgr[G.user].id===own.id,'기존 저장의 만료된 링크로 다시 선임함');
+  migrateDraft(); migrateDraft();
+  ok(!G.mmarket.some(x=>x.id===outer.id)&&G.mmarket.some(x=>x.id===other.id),'기존 저장 복구 뒤 후보 구성 오류');
+});
+
+T('[QC 12-14 코치 순환] AI 내부 승격 제안은 중복하지 않고, 다른 구단과 미리 계약한 코치는 원소속 구단도 데려가지 않는다 [내부승격]',()=>{
+  fresh();
+  const t=G.teams.find(x=>x.id!==G.user), c=coachesOf(t.id).hc;
+  for(const k of ['ob','interim','cs','jy','sisAway','clan'])delete c[k];
+  Object.assign(c,{sk:79,dv:68,age:52});
+  const outer=cmMgrOf({c,tid:t.id}), sameName=mkMgr(); sameName.name=c.name;
+  G.mmarket=[outer,sameName];
+  const bias=relHireBias;
+  try{
+    /* Make the external row win every comparison unless it is the same person. */
+    relHireBias=(tid,m)=>m.cm?.cid===c.id?200:m._ipFrom?.id===c.id?100:0;
+    const inner=ipMgrCands(t).find(m=>m._ipFrom===c), r=__rngCalls();
+    ok(inner&&aiMgrPick(t,[outer,inner,sameName])===inner,'AI가 자기 구단 코치를 외부 후보로 선임');
+    ok(__rngCalls()===r+3,'동일한 세 자리의 점수 난수 변경');
+    outer.preT=G.user;
+    ok(!cmMgrPool().some(x=>x.c.id===c.id),'미리 계약한 후임이 새 시장에 다시 올라옴');
+    const n=aiMgrHire(t);
+    ok(n.inner?.coach!==c.id&&n.cmT?.cid!==c.id&&G.mmarket.includes(outer)&&coachesOf(t.id).hc===c,'다른 구단의 후임 감독을 내부 승격함');
+    delete outer.preT;
+    const got=aiMgrHire(t);
+    ok(got.inner?.coach===c.id&&!coachesOf(t.id).hc&&!G.mmarket.includes(outer),'AI가 내부 승격한 코치가 다른 구단에 다시 노출됨');
+  }finally{ relHireBias=bias; }
+});
+
+T('[QC 12-14 코치 순환] 미리 계약한 코치가 부임할 때 내부 승격 조건으로 바뀌지 않는다 [후임 감독]',()=>{
+  const C=cf1119c_setup(), c=C.hc;
+  delete c.ob; delete c.clan;
+  const m=cmMgrOf({c,tid:G.user}), salary=ipMyMgr(c).sal+25;
+  m.sal=salary; G.mmarket=[m];
+  const cur=G.mgr[G.user]; cur.yrs=1; delete cur.cs; G.day=G.cal.end+5;
+  /* A signed offer from an earlier save, or a signing before this coach joined the club. */
+  ok(!mgrPreSign(m,3,false,[])&&mgrPreOf()?.m===m,'후임 계약 준비 실패');
+  ok(!ipMyMgrCands().some(x=>x._ipFrom===c)&&mgrCandOf(m.id)===m,'이미 계약한 코치를 별도 내부 후보로 표시');
+  G=JSON.parse(JSON.stringify(G)); G.mgr[G.user]=null;
+  mgrPreInstall();
+  const hired=G.mgr[G.user];
+  ok(hired&&hired.id===m.id&&hired.sal===salary&&hired.yrs===3,'부임할 때 계약 상대나 연봉·기간이 바뀜');
+  ok(hired.preT==null&&!mgrPreOf()&&!coachesOf(G.user).hc&&!G.mmarket.some(x=>x.id===m.id),'부임 뒤 예약·코치·후보가 남음');
+});
+
 T('[성능 12-14] Season totals preserve club returns, imported coverage, tracking and split WAR rows',()=>{
   const y=2036,lvl='1군', a={y,lvl,t:0,pa:12,pp:{SS:2},fd:{SS:{g:2}},dz:{SS:[2,3]},qb:[4,2,91]},
     b={y,lvl,t:3,pa:5,pp:{CF:3},fd:{CF:{g:3}},dz:{CF:[1,1]},qb:[1,1,103]},

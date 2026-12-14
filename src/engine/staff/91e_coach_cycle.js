@@ -31,9 +31,24 @@ function cmCarryApply(P){ if(!P||!P.carry.length)return 0; const M=G.cmarket, v=
   if(G.cmCyc&&G.cmCyc.y===G.year){ G.cmCyc.kept=n; G.cmCyc.gone+=P.carry.length-n; }
   return n; }
 /* ---------- manager candidates from coaches ---------- */
+/* One coach may be available to other clubs while his own club sees an internal promotion.
+   Match the source coach ID, never a display name, role, club (including zero), or the two different candidate IDs. */
+function cmMgrInstalled(cid){ return cid!=null&&Object.values(G.mgr||{}).some(m=>m&&(m.inner?.coach===cid||m.cmT?.cid===cid)); }
+function cmMgrPromised(cid){ return cid!=null&&(G.mmarket||[]).some(m=>m.preT!=null&&m.cm?.cid===cid); }
+function cmMgrSkip(m,candidates){
+  if(m._ipFrom)return cmMgrPromised(m._ipFrom.id)||cmMgrInstalled(m._ipFrom.id);
+  if(m.cm?.cid==null)return false;
+  const id=m.cm.cid;
+  return cmMgrInstalled(id)||candidates.some(x=>x._ipFrom?.id===id);
+}
+function cmMgrUnlist(cid){
+  if(cid==null)return;
+  if((G.mmarket||[]).some(m=>m.cm?.cid===cid))G.mmarket=G.mmarket.filter(m=>m.cm?.cid!==cid);
+  if(G.ipMy)delete G.ipMy[cid];
+}
 function cmMgrWhy(c,market){ if(!c||c.ob||c.interim||c.cmRet)return 'x'; const a=c.age||0; if(a<CM_MGR_AGE[0]||a>CM_MGR_AGE[1])return 'age';
   if(!CM_MGR_ROLES.includes(c.role))return 'role'; if((c.sk||0)<CM_MGR_SK)return 'sk'; if(market?c.res!=null:!coachActiveNow(c))return 'busy'; return ''; }
-function cmMgrPool(){ const L=[], seen=new Set();
+function cmMgrPool(){ const L=[], seen=new Set((G.mmarket||[]).filter(m=>m.cm).map(m=>m.cm.cid)); /* includes the signed successor awaiting Nov 1 */
   for(const t of G.teams){ const C=G.coach&&G.coach[t.id]; if(!C)continue; for(const r of CM_MGR_ROLES){ const c=C[r]; if(!c||seen.has(c.id)||cmMgrWhy(c))continue; seen.add(c.id); L.push({c,tid:t.id}); } }
   for(const c of G.cmarket||[]){ if(seen.has(c.id)||cmMgrWhy(c,true))continue; seen.add(c.id); L.push({c,tid:null}); }
   const s=x=>(x.c.sk||50)+((x.c.dv||50)-50)*.2+(x.c.role==='hc'?4:x.c.role==='fm'?2:0)+cpU('cmMgr',x.c.id+':'+G.year)*6;
@@ -51,7 +66,7 @@ function cmMgrSwap(fresh){ if(!cpOn()||!G.coach||!fresh||!fresh.length)return 0;
   for(let i=0;i<L.length;i++){ const j=G.mmarket.indexOf(out[i]); if(j>=0)G.mmarket[j]=L[i]; }
   return L.length; }
 /* a coach candidate became a manager (aiMgrHire / hireMgr): take him from his club or the coach market */
-function cmMgrTaken(m,tid){ const x=m&&m.cm; if(!x)return; delete m.cm; m.cmT=x; let src=null, role=null, c=null;
+function cmMgrTaken(m,tid){ const x=m&&m.cm; if(!x)return; cmMgrUnlist(x.cid); delete m.cm; m.cmT=x; let src=null, role=null, c=null;
   for(const t of G.teams){ const C=G.coach&&G.coach[t.id]; if(!C)continue; for(const r in C)if(C[r]&&C[r].id===x.cid){ src=t.id; role=r; c=C[r]; } }
   const l=CROLE[x.r]?CROLE[x.r].l:'코치';
   if(c){ G.coach[src][role]=null; c.cmRet=G.year; try{ staffHistory('coach',c,'이적',src,`${tshort(tid)} 감독 선임`); }catch(e){}
