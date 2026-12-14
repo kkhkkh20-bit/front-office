@@ -27080,10 +27080,13 @@ T('[QC 12-14 스폰서] 남은 마지막 파트너 계약이 끝나면 전체 �
   S.off=[sp881Offer(977)];
   const before=ui.sponView();
   ok(sp881Button(before,'sponG','part').includes('class="on"')&&before.includes('spn:p_bank')&&!sp881Button(before,'sponAcc','977'),'active partner filter');
+  ok(before.includes('재계약 없이')&&!before.includes('경쟁사가 더 높은 금액'),'retired partner help');
   ok(sponCancel('p_bank','계약 종료'),'partner release');
   const state=JSON.stringify(S), calls=__rngCalls(), after=ui.sponView();
   ok(!sp881Button(after,'sponG','part')&&sp881Button(after,'sponG','all').includes('class="on"'),'missing group must fall back to all');
   ok(sp881Button(after,'sponPitch','kit')&&sp881Button(after,'sponAcc','977'),'other slots and offers disappeared');
+  ok(after.includes('>기준 ')&&!after.includes('data-l="기준">기준 '),'mobile base price has two labels');
+  ok(!after.includes('재계약 없이')&&!after.includes('다섯 묶음'),'inactive sponsor group in help');
   ok(JSON.stringify(S)===state&&__rngCalls()===calls,'render changed the sponsor book or main RNG');
 });
 T('[QC 12-14 스폰서] 계약·제안·결산의 관중 보너스 기준이 한 명 차이까지 일치한다 [스폰서화면검수]',()=>{
