@@ -69,8 +69,19 @@ function trimNeed(){ const n=rosterN(G.user); return n>ROSTER_MAX||n+milReturns(
 function trimPotSt(p){ try{ const rp=scoutReport(p); if(!rp||rp.ofp==null)return null; const T=potTierP(rp,p); return T?T.st:null; }catch(e){ return null; } }
 function trimPotIds(n){ return trimPool().filter(p=>{ const st=trimPotSt(p); return st!=null&&st<=n; }).map(p=>p.id); }
 /* 방출 후보 추천(카페 12-06y): 코치진·스카우트팀이 3~8명을 한 줄 이유와 함께 권한다(relAdvice, 읽기 전용). 고르기만 하고 방출은 아래 결재에서 */
+function trimDraftTag(p){
+  const d=p.draft;
+  let pick=d?.terr?'1차 지명':d?.pri||d?.rd===0?'우선지명':Number.isInteger(d?.rd)&&d.rd>0?d.rd+'라운드':'';
+  if(pick&&Number.isInteger(d.y))pick=d.y+' '+pick;
+  if(!pick){
+    const origin=originOf(p);
+    if(/^창단 [0-9]+R$/.test(origin))pick=origin.replace(/R$/,'라운드');
+    else if(/신인 ([0-9]+R|1차|우선)$/.test(origin))pick=origin;
+  }
+  return pick?`<span class="pill trim-draft">${esc(pick)}</span>`:'';
+}
 function relAdvBox(){ let L=[]; try{ L=relAdvice(G.user); }catch(e){} if(!L.length)return ''; const m=G.mgr&&G.mgr[G.user], S=UI.trimSel||[];
-  return `<details class="rel-adv" data-k="relAdv" ${UI.open&&UI.open.relAdv===false?'':'open'}><summary class="small"><b>방출 후보 추천</b> · ${m&&m.name?`${esc(m.name)} 감독과 `:''}스카우트팀 의견 ${L.length}명</summary><ul>${L.map(x=>`<li><button class="lnk" data-a="player" data-v="${x.id}">${esc(x.p.name)}</button><span class="muted small">${esc(posLabel(x.p))} · ${x.p.age}세</span><span class="small rel-adv-why">${esc(x.why)}</span><button class="btn small${S.includes(x.id)?' on':''}" data-a="trimSel" data-v="${x.id}" aria-pressed="${S.includes(x.id)}">${S.includes(x.id)?'고름':'고르기'}</button></li>`).join('')}</ul><p class="small muted">추천만 합니다. 방출은 고른 뒤 아래 버튼의 결재에서 직접 합니다.</p></details>`; }
+  return `<details class="rel-adv" data-k="relAdv" ${UI.open&&UI.open.relAdv===false?'':'open'}><summary class="small"><b>방출 후보 추천</b> · ${m&&m.name?`${esc(m.name)} 감독과 `:''}스카우트팀 의견 ${L.length}명</summary><ul>${L.map(x=>`<li><button class="lnk" data-a="player" data-v="${x.id}">${esc(x.p.name)}</button><span class="muted small">${esc(posLabel(x.p))} · ${x.p.age}세 ${trimDraftTag(x.p)}</span><span class="small rel-adv-why">${esc(x.why)}</span><button class="btn small${S.includes(x.id)?' on':''}" data-a="trimSel" data-v="${x.id}" aria-pressed="${S.includes(x.id)}">${S.includes(x.id)?'고름':'고르기'}</button></li>`).join('')}</ul><p class="small muted">추천만 합니다. 방출은 고른 뒤 아래 버튼의 결재에서 직접 합니다.</p></details>`; }
 function trimCard(){
   const need=trimNeed(); if(UI.trimHidden&&!UI.trimOn||!need&&!UI.trimOn)return '';
   const n=rosterN(G.user), over=n-ROSTER_MAX; const ret=milReturns(14); const overAll=over+ret.length; const inSea=period()==='season';
@@ -80,9 +91,9 @@ function trimCard(){
   const pq=[1,2].map(n=>[n,trimPotIds(n).length]), potBar=`<div class="trim-q" aria-label="잠재력으로 빠르게 고르기"><span class="small muted">잠재력으로 고르기</span>${pq.map(([n,k])=>`<button class="btn small" data-a="trimPot" data-v="${n}" ${k?'':'disabled'}>잠재력 ★${n} 이하 선택 · ${k}명</button>`).join('')}<span class="small muted trim-qn">화면에 보이는 별(스카우트 추정) 기준입니다. 고르기만 하고, 방출은 아래 버튼의 결재에서 명단과 정산금을 확인한 뒤 됩니다.</span></div>`;
   /* 육성선수도 정리 모드에서(카페 리아네트 11-18): 정식 로스터 인원과 따로 고르고, 방출하거나 정식 선수로 올린다 */
   const ysL=domestic(G.user).filter(p=>p.ys&&p.team===G.user).sort((a,b)=>keepScore(a)-keepScore(b)); UI.trimYsSel=(UI.trimYsSel||[]).filter(id=>ysL.some(p=>p.id===id)); const ysSel=ysL.filter(p=>UI.trimYsSel.includes(p.id)), ysCost=ysSel.reduce((s,p)=>s+relCost(p).tot,0);
-  const ysFoot=p=>`<span class="pill warn">육성선수</span>${rosterFoot(p)}<button class="tc-i" data-a="player" data-v="${p.id}">상세</button><button class="tc-i" data-a="trimYsUp" data-v="${p.id}">정식 등록</button>${relCost(p).tot?`<span class="small warn">정산 ${money(relCost(p).tot)}</span>`:''}`;
+  const ysFoot=p=>`<span class="pill warn">육성선수</span>${trimDraftTag(p)}${rosterFoot(p)}<button class="tc-i" data-a="player" data-v="${p.id}">상세</button><button class="tc-i" data-a="trimYsUp" data-v="${p.id}">정식 등록</button>${relCost(p).tot?`<span class="small warn">정산 ${money(relCost(p).tot)}</span>`:''}`;
   const ysBox=`<div class="grp-h trim-ys"><span>육성선수</span><i>${ysL.length}/${YS_MAX}명 · 정식 로스터 인원에 들지 않음</i></div>${ysL.length?`<div class="tgrid">${ysL.map(p=>pcard(p,{act:'trimYsSel',on:UI.trimYsSel.includes(p.id),foot:ysFoot(p)})).join('')}</div>`:'<p class="small muted">육성선수가 없습니다.</p>'}`;
-  const foot=p=>`${trimUnsigned(p)?'<span class="small muted">연봉 미계약 · 방출하면 재계약하지 않음</span>':''}${rosterFoot(p)}<button class="tc-i" data-a="player" data-v="${p.id}">상세</button>${!p.ys&&!p.foreign&&!p.faC&&p.sal<=100&&ysN(G.user)<YS_MAX?`<button class="tc-i" data-a="ysNow" data-v="${p.id}">육성 전환</button>`:''}${relCost(p).tot?`<span class="small warn">정산 ${money(relCost(p).tot)}</span>`:''}`;
+  const foot=p=>`${trimUnsigned(p)?'<span class="small muted">연봉 미계약 · 방출하면 재계약하지 않음</span>':''}${trimDraftTag(p)}${rosterFoot(p)}<button class="tc-i" data-a="player" data-v="${p.id}">상세</button>${!p.ys&&!p.foreign&&!p.faC&&p.sal<=100&&ysN(G.user)<YS_MAX?`<button class="tc-i" data-a="ysNow" data-v="${p.id}">육성 전환</button>`:''}${relCost(p).tot?`<span class="small warn">정산 ${money(relCost(p).tot)}</span>`:''}`;
   return `<section class="card${need?' hero':''} trimc"><header class="trim-h"><h2 class="sec">${need?'로스터 정리':'정리 모드'}</h2><button class="btn small" data-a="trimClose">‹ 선수단으로 · 정리 종료</button><button class="btn small" data-a="go" data-v="roster:mil">병역 관리 · 상무 지원</button><span class="pill${need?' bad':''}">${n}/${ROSTER_MAX}${need?` · ${over>0?`${over}명 초과`:`복귀 후 ${overAll}명 초과`}`:''}</span></header>
     ${ret.length&&need?`<p class="small warn"><b>군 복귀 예정 ${ret.length}명</b>: ${esc(milRetTxt(ret))}. 복귀까지 고려하면 <b>${overAll}자리</b>를 비워야 다시 막히지 않습니다.</p>`:''}<p class="small">${need?`${inSea?'지금':'개막 전까지'} ${ROSTER_MAX}명 이하로 줄여야 ${inSea?'진행할 수 있습니다':'합니다'}. `:''}코치진이 꼽은 방출 추천 후보입니다(현재 기량과 성장 여지가 낮은 순). <b>카드를 눌러 여러 명 고른 뒤 한 번에 방출</b>하세요. FA·다년계약 선수는 남은 계약의 절반을 정산합니다.${need?' 연봉 1억 원 이하 선수는 방출 대신 육성선수(정식 로스터 밖, 최대 15명)로 돌릴 수 있습니다.':''} ${hiI('육성선수는 정식 로스터 인원에 들지 않아 위 추천 후보에서 빠지고, 아래 육성선수 칸에 따로 모았습니다. 연봉 협상 중인 선수를 방출하면 재계약하지 않고 내보냅니다.')}</p>
     ${relAdvBox()}${potBar}<div class="tgrid">${c.map(p=>pcard(p,{act:'trimSel',on:UI.trimSel.includes(p.id),foot:foot(p)})).join('')}</div>${ysBox}
