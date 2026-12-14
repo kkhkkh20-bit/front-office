@@ -32,6 +32,11 @@ async function check(page,width,url){
     const bad=await page.evaluate(()=>{
       const rows=[];
       if(document.documentElement.scrollWidth>innerWidth+1||innerWidth>=1100&&document.documentElement.scrollHeight>innerHeight+1)rows.push('page');
+      const pencil=document.querySelector('.tbar .edr-top');
+      if(innerWidth<1100){
+        const r=pencil?.getBoundingClientRect();
+        if(!r||!pencil.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))rows.push('pencil covered');
+      }
       // Overlapping finder + form → one visible surface, with the draft preserved.
       if([...document.querySelectorAll('#edr-menu,.edr-fw .edr-pp')].filter(e=>e.getClientRects().length).length!==1)rows.push('expected one visible editor');
       if(document.querySelector('.edr-fw')&&!document.querySelector('.edr-fw .pp-body:not([hidden])'))rows.push('missing body');
@@ -57,7 +62,7 @@ async function check(page,width,url){
     assert.deepEqual(await page.evaluate(()=>[UI.tab,curSub('league'),!!UI.edrMenu]),['league','score',false]);
   }
   await page.evaluate(id=>A.player(String(id)),info.id);
-  if(desktop)await page.keyboard.press('Shift+E'); else await page.evaluate(()=>A.edrLock());
+  if(desktop)await page.keyboard.press('Shift+E'); else await page.tap('#app .top .edr-top');
   await shot('first');
   const [file]=await Promise.all([page.waitForEvent('download'),act('edrBackup')]);
   const backup=await fs.readFile(await file.path(),'utf8');
@@ -146,6 +151,10 @@ async function check(page,width,url){
   assert.equal(await club('tt').inputValue(),String(info.team));
   assert.equal(await club('trust').inputValue(),trust);
   await cancel(()=>page.keyboard.press('Escape'));
+  if(!desktop){
+    await cancel(()=>page.tap('.tbar .edr-top'));
+    assert.equal(await club('trust').inputValue(),trust);
+  }
   await club('cash').fill('12000');
   assert.equal(await page.locator('#edr-fl .pp-msg.bad').count(),0);
   await act('flReview');
@@ -172,19 +181,21 @@ async function check(page,width,url){
   assert.equal(await age.inputValue(),next);
   await act('flUndo');
   assert.equal(await age.inputValue(),staffAge);
-  await act('flClose');
+  if(desktop)await act('flClose'); else await page.tap('.tbar .edr-top');
+  assert.equal(await page.locator('#edr-fl').count(),0);
   console.log(width,'PASS pitcher edits, club errors, switch and close cancellation, staff undo');
   await page.evaluate(id=>{
     closeSheets(); A.go('roster:list');
     G.players[id].name='다니엘로페스주니어';
     A.edrPP(id);
   },info.id);
-  for(const [w,h] of (desktop?[[1280,720],[1920,1080],[2560,1440]]:[[320,568],[360,640],[844,390]])){
+  for(const [w,h] of (desktop?[[1280,720],[1920,1080],[2560,1440]]:[[320,568],[360,640],[568,320],[844,390]])){
     await page.setViewportSize({width:w,height:h});
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     await act('ppTab','basic'); await shot('long');
     await act('ppTab','abil'); await shot('attributes');
     await act('edrFind'); await shot('target');
+    if(!desktop)assert.equal(await page.evaluate(()=>document.activeElement?.matches('.ef-query input')),false);
     await page.fill('.ef-query input','ㄷㄴㅇㄹㅍㅅㅈㄴㅇ');
     assert.equal(await loc('.ef-list button').getAttribute('data-v'),'p:'+info.id);
     await act('efClose');

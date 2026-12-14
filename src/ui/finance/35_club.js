@@ -208,7 +208,7 @@ function gameSettingsView({psc,ivf,dif,ret,scl},col){
   const pace=()=>typeof expPaceCard==='function'?expPaceCard():'';
   const editor=()=>typeof edrCard==='function'?edrCard():'';
   const secretary=()=>typeof secNameCard==='function'?secNameCard():'';
-  const menu=()=>tabStyleCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard();
+  const menu=()=>tabStyleCard()+edrEntryCard()+(typeof sideMenuCard==='function'?sideMenuCard():'')+rosterStartCard()+actModeCard();
   let body;
   if(old){
     const legacy={
