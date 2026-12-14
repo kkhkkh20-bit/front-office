@@ -10720,14 +10720,29 @@ T('[국내영입추가검수 골든] 기존 세 인수 AI 상한 판단과 계�
 
 T('[대조 해외1063 시즌골든] 정상 단일리그 시즌 기록·마감·은퇴추첨의 난수 953회와 실제 기록을 보존한다 [해외경력후속검수]',()=>{
   const main=typeof __rngState==='function'?__rngState():null,outer=FO_RNG;
-  /* 기존 골든의 실제 시작 세계를 고정한다. 공통 fresh의 창단/선임 진행이 리그 환경을 바꾸지 않게 한다. */
-  withRng(1063069,()=>{DEMO.on=false;_achMem=achMetaFix(null);_achChamp0={};newGame(6);});worldReset();G.day=KD(6,10);G.abroad=[];G.ovsInq=null;G.ovw=[];G.fwatch=[];G.fwNo=[];G.fmarket=[];G.ovp={v:1,L:[]};
-  const a=ov106Rec(-106003);let out;
-  withRng(1063003,()=>{const source=FO_RNG;let used=0;FO_RNG=()=>{used++;return source();};ovsPregen();ovsForeignYear(a,[]);out={lines:a.lines,lg:a.lg,ci:a.ci,end:a.end??null,next:R(),calls:used};});
-  /* owner 11-29 step 3: NPB 2군 offsets -1,6 -> -9,-6 (league ladder), and this fixture's season includes an NPB 2군 line: old 953 / 0.11386965145356953 / 2121897023 -> new 938 / 0.2752848688978702 / 1489564446 *//* 938/0.2752848688978702/1489564446 → 953/0.11386965145356953/847308830: revised overseas simulation and season line fields */ ok(out.calls===953,'정상 시즌 난수 호출 수 변경: '+out.calls);
-  ok(out.next===0.11386965145356953,'정상 시즌 다음 난수 변경: '+out.next);
-  ok(rngHash(JSON.stringify(out))===847308830,'정상 실제 시즌 기록·리그·구단·은퇴 결과 변경: '+rngHash(JSON.stringify(out)));
-  ok(FO_RNG===outer&&(main==null||__rngState()===main),'고정 난수 검사에서 외부 난수원/본게임 상태 변경');
+  /* 69fbc64a2 made simBat use detailed strikeout, BABIP and gap ratings.
+     Legacy → detailed on this same player: 953 → 948 draws and 847308830 → 627404689.
+     Keep both complete season lines, retirement outcomes and next draws pinned. */
+  const check=(detailed,calls,next,hash)=>{
+    /* 기존 골든의 실제 시작 세계를 고정한다. 공통 fresh의 창단/선임 진행이 리그 환경을 바꾸지 않게 한다. */
+    withRng(1063069,()=>{DEMO.on=false;_achMem=achMetaFix(null);_achChamp0={};newGame(6);});worldReset();G.day=KD(6,10);G.abroad=[];G.ovsInq=null;G.ovw=[];G.fwatch=[];G.fwNo=[];G.fmarket=[];G.ovp={v:1,L:[]};
+    const a=ov106Rec(-106003), off=RT2_OFF, label=detailed?'세부':'기존'; let out;
+    try{
+      if(!detailed)RT2_OFF=off+1;
+      withRng(1063003,()=>{
+        const source=FO_RNG; let used=0;
+        FO_RNG=()=>{used++;return source();};
+        ovsPregen(); ovsForeignYear(a,[]);
+        out={lines:a.lines,lg:a.lg,ci:a.ci,end:a.end??null,next:R(),calls:used};
+      });
+    }finally{ RT2_OFF=off; }
+    ok(out.calls===calls,label+' 정상 시즌 난수 호출 수 변경: '+out.calls);
+    ok(out.next===next,label+' 정상 시즌 다음 난수 변경: '+out.next);
+    ok(rngHash(JSON.stringify(out))===hash,label+' 정상 실제 시즌 기록·리그·구단·은퇴 결과 변경: '+rngHash(JSON.stringify(out)));
+    ok(FO_RNG===outer&&(main==null||__rngState()===main),label+' 고정 난수 검사에서 외부 난수원/본게임 상태 변경');
+  };
+  check(false,953,0.11386965145356953,847308830);
+  check(true,948,0.6487861573696136,627404689);
 });
 
 T('[검수 #1068 관측왕복] 날짜만 흐른 원본500은 pool 재등장·재복귀·JSON 뒤에도 원본과 현재 관측을 따로 보존한다 [해외경력후속검수]',()=>{ov106Fresh();const e=ov106Pool(-106820),p=ovsInquire(G.user,e.i).p;ok(p&&p.now.pa===203,'203입장관측준비');G.day+=81;const rng=__rngState();ok(ovpBack(p),'pool복귀');delete G.players[p.id];let back=G.ovp.L.find(x=>x.i===p.id);ok(back.cur.pa===500&&!back.obs,'정체된203을새관측으로추정');const before=ovpTopRows(G.year).find(x=>x.id===p.id).h.pa;G=JSON.parse(JSON.stringify(G));worldReset();back=G.ovp.L.find(x=>x.i===p.id);const q=withRng(106820,()=>ovpP(back));ok(q.now.pa===before&&q.ovpCur.pa===500,'재등장때원본/현재관측혼동');ok(ovpBack(q),'재복귀');delete G.players[q.id];ok(ovpTopRows(G.year).find(x=>x.id===p.id).h.pa===before,'왕복한번더비례축소');const raw=JSON.stringify(G);ovpTopRows(G.year);ovsSeasonRecordFix();const fixed=JSON.stringify(G);ovsSeasonRecordFix();ok(raw===fixed&&fixed===JSON.stringify(G)&&__rngState()===rng,'관측JSON/조회/보정이저장·난수변경');});
@@ -19086,12 +19101,21 @@ T('[카페 12-09 리아네트] 계약 마지막 해 감독: 후임을 미리 계
   ok(!hireMgr(c.id,2),'미리 계약 실패'); ok(G.mgr[G.user]===cur,'현 감독이 바로 바뀜'); ok(c.preT===G.user&&G.mgrPre&&G.mgrPre.id===c.id&&G.mmarket.includes(c),'예약 기록 없음');
   ok(/이미/.test(hireMgr(keep.id,2)||''),'다른 후보 선임을 막지 않음'); ok(/연장하지/.test((mgrExtTerms(1)||{}).why||''),'연장을 막지 않음');
   const ot=G.teams.find(t=>t.id!==G.user); for(let i=0;i<4;i++)ok(aiMgrHire(ot)!==c,'AI 구단이 예약된 후보를 데려감');
+  /* With coach carry-over both remaining applicants can sign with AI clubs. Leave enough real outside applicants
+     for a non-empty carry group even if all nine other clubs change managers on Nov 1. */
+  const extra=G.teams.length-G.mmarket.filter(x=>!x.ob&&x.preT==null&&x.age<STAFF_RET_AGE-1).length;
+  withRng(120901,()=>{ for(let i=0;i<extra;i++){ const m=mkMgr(); m.age=52; m.clan=[]; G.mmarket.push(m); } });
   const old=G.mmarket.filter(x=>!x.ob&&x!==c&&x.preT==null);
   G.day=KD(11,1); G.rolled=G.year; offseasonMgr();
   const m=G.mgr[G.user]; ok(m===c,'11월 1일 부임 안 함'); ok(c.preT==null&&!G.mgrPre,'예약 정리 안 됨'); ok(m.cs===G.year+1&&m.yrs===2,'계약 시즌 오류 '+JSON.stringify({cs:m.cs,yrs:m.yrs}));
   ok(((G.me&&G.me.c&&G.me.c.mgrFire)||0)===fire0,'경질로 셈'); ok((G.exMgr||[]).includes(cur),'전 감독 기록 없음'); ok(team(G.user).cash===cash0,'정산금 지급');
   const left=old.filter(x=>!Object.values(G.mgr).includes(x)); ok(left.length&&left.every(x=>G.mmarket.includes(x)&&x.mmC===G.year),'11월 1일 갱신에 후보가 사라짐');
-  refreshMgrMarket(true); ok(!left.some(x=>G.mmarket.includes(x)),'두 겨울째에도 남음'); });
+  ok(!old.some(x=>Object.values(G.mgr).includes(x)&&G.mmarket.includes(x)),'선임된 감독을 후보로 이월함');
+  const [younger,retiring]=withRng(120902,()=>[mkMgr(),mkMgr()]);
+  younger.age=STAFF_RET_AGE-2; retiring.age=STAFF_RET_AGE-1; G.mmarket.push(younger,retiring);
+  refreshMgrMarket(true); ok(!left.some(x=>G.mmarket.includes(x)),'두 겨울째에도 남음');
+  ok(G.mmarket.includes(younger)&&younger.age===STAFF_RET_AGE-1&&younger.mmC===G.year&&!G.mmarket.includes(retiring),'은퇴 직전과 은퇴 나이 후보 이월 경계');
+});
 T('[12-09c 창단 속도 예약] 시즌 중에 고르면 예약되고 시즌이 끝난 뒤 적용된다',()=>{
   fresh(); popInit(); G.day=dnum(G.year,5,1); const msg=expPaceSet('fast'); ok(/예약/.test(msg)&&expPace()==='base'&&G.cfg.expPaceNext==='fast','reserved in season: '+msg);
   ok(/취소/.test(expPaceSet('base'))&&!G.cfg.expPaceNext,'choosing the current pace cancels'); expPaceSet('fast');
@@ -27476,6 +27500,64 @@ T('[QC 12-14 원정] 13구단 3연전·2연전이 한쪽에 몰리지 않고 시
     ok(longest<=18,'고정 일정에서 3주 넘게 연속 홈 또는 원정 '+[y,longest]);
   }
   ok(__rngCalls()===r0,'일정 검증이 외부 난수에 영향');
+});
+
+T('[QC 12-14 코치 순환] 내부 승격과 감독 시장에 함께 오른 수석코치는 한 조건만 제시하고, 선임 뒤 재고용할 수 없다 [내부승격]',()=>{
+  const C=cf1119c_setup(), c=C.hc;
+  delete c.ob; delete c.clan;
+  const outer=cmMgrOf({c,tid:G.user}), other=mkMgr(); other.name=c.name; /* Same name, unrelated person. */
+  G.mmarket=[outer,other];
+  const before=__rngState(), internal=ipMyMgrCands(), own=internal.find(x=>x._ipFrom===c), list=mgrHireList(internal);
+  ok(own&&!list.includes(outer)&&list.includes(own)&&list.includes(other),'두 경로 중 한 명만 표시하고 동명이인은 유지');
+  ok(mgrCandOf(outer.id)===own&&mgrCandOf(own.id)===own&&__rngState()===before,'내부·검색·기존 링크의 조건이나 난수 변경');
+  const stale=JSON.stringify(outer);
+  ok(!hireMgr(own.id,2)&&G.mgr[G.user]===own&&!C.hc,'우리 구단 내부 승격 실패');
+  ok(!mgrCandOf(outer.id)&&!G.mmarket.some(x=>x.cm?.cid===c.id)&&G.mmarket.includes(other),'선임 뒤 외부 후보가 남았거나 동명이인이 사라짐');
+  G.mmarket.push(JSON.parse(stale)); /* early coach-cycle save */
+  G=JSON.parse(JSON.stringify(G));
+  ok(!mgrCandOf(outer.id)&&hireMgr(outer.id,2)&&G.mgr[G.user].id===own.id,'기존 저장의 만료된 링크로 다시 선임함');
+  migrateDraft(); migrateDraft();
+  ok(!G.mmarket.some(x=>x.id===outer.id)&&G.mmarket.some(x=>x.id===other.id),'기존 저장 복구 뒤 후보 구성 오류');
+});
+
+T('[QC 12-14 코치 순환] AI 내부 승격 제안은 중복하지 않고, 다른 구단과 미리 계약한 코치는 원소속 구단도 데려가지 않는다 [내부승격]',()=>{
+  fresh();
+  const t=G.teams.find(x=>x.id!==G.user), c=coachesOf(t.id).hc;
+  for(const k of ['ob','interim','cs','jy','sisAway','clan'])delete c[k];
+  Object.assign(c,{sk:79,dv:68,age:52});
+  const outer=cmMgrOf({c,tid:t.id}), sameName=mkMgr(); sameName.name=c.name;
+  G.mmarket=[outer,sameName];
+  const bias=relHireBias;
+  try{
+    /* Make the external row win every comparison unless it is the same person. */
+    relHireBias=(tid,m)=>m.cm?.cid===c.id?200:m._ipFrom?.id===c.id?100:0;
+    const inner=ipMgrCands(t).find(m=>m._ipFrom===c), r=__rngCalls();
+    ok(inner&&aiMgrPick(t,[outer,inner,sameName])===inner,'AI가 자기 구단 코치를 외부 후보로 선임');
+    ok(__rngCalls()===r+3,'동일한 세 자리의 점수 난수 변경');
+    outer.preT=G.user;
+    ok(!cmMgrPool().some(x=>x.c.id===c.id),'미리 계약한 후임이 새 시장에 다시 올라옴');
+    const n=aiMgrHire(t);
+    ok(n.inner?.coach!==c.id&&n.cmT?.cid!==c.id&&G.mmarket.includes(outer)&&coachesOf(t.id).hc===c,'다른 구단의 후임 감독을 내부 승격함');
+    delete outer.preT;
+    const got=aiMgrHire(t);
+    ok(got.inner?.coach===c.id&&!coachesOf(t.id).hc&&!G.mmarket.includes(outer),'AI가 내부 승격한 코치가 다른 구단에 다시 노출됨');
+  }finally{ relHireBias=bias; }
+});
+
+T('[QC 12-14 코치 순환] 미리 계약한 코치가 부임할 때 내부 승격 조건으로 바뀌지 않는다 [후임 감독]',()=>{
+  const C=cf1119c_setup(), c=C.hc;
+  delete c.ob; delete c.clan;
+  const m=cmMgrOf({c,tid:G.user}), salary=ipMyMgr(c).sal+25;
+  m.sal=salary; G.mmarket=[m];
+  const cur=G.mgr[G.user]; cur.yrs=1; delete cur.cs; G.day=G.cal.end+5;
+  /* A signed offer from an earlier save, or a signing before this coach joined the club. */
+  ok(!mgrPreSign(m,3,false,[])&&mgrPreOf()?.m===m,'후임 계약 준비 실패');
+  ok(!ipMyMgrCands().some(x=>x._ipFrom===c)&&mgrCandOf(m.id)===m,'이미 계약한 코치를 별도 내부 후보로 표시');
+  G=JSON.parse(JSON.stringify(G)); G.mgr[G.user]=null;
+  mgrPreInstall();
+  const hired=G.mgr[G.user];
+  ok(hired&&hired.id===m.id&&hired.sal===salary&&hired.yrs===3,'부임할 때 계약 상대나 연봉·기간이 바뀜');
+  ok(hired.preT==null&&!mgrPreOf()&&!coachesOf(G.user).hc&&!G.mmarket.some(x=>x.id===m.id),'부임 뒤 예약·코치·후보가 남음');
 });
 
 T('[성능 12-14] Season totals preserve club returns, imported coverage, tracking and split WAR rows',()=>{
