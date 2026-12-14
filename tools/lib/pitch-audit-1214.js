@@ -59,14 +59,14 @@ const measurementSeason=(()=>{
      continuation must never mutate the original, pre-halt observations. */
   suspPark=function(day,h,a,g){
     const entry=park.apply(this,arguments);
-    if(played.has(g))pending.set(entry.id,played.get(g));
+    if(played.has(g))pending.set(entry.id,{raw:played.get(g),rows:g.pbp.slice()});
     return entry;
   };
   simGame=function(day,h,a,ps,options){
     if(WORLD_BUILD||(!ps&&day<G.cal.open&&!options?.farm)||options?.sides&&!options?.farm)return sim.apply(this,arguments);
     const previous=current, saved=options?.resume&&(G.suspG||[]).find(e=>e.snap===options.resume);
     if(options?.resume)check(saved&&pending.has(saved.id),'missing pre-halt observations');
-    current=saved?pending.get(saved.id)?.slice()||[]:[];
+    current=saved?pending.get(saved.id)?.raw.slice()||[]:[];
     try{
       const g=sim.apply(this,arguments);
       played.set(g,current);
@@ -97,9 +97,47 @@ const measurementSeason=(()=>{
       r.ev+=ph?.[0]||0;r.hard+=+(ph?.[0]>=(legacy?152:153));
     }
   }
+  /* A player who leaves while two games are suspended receives his own
+     lines for BOTH at departure. At the first resumption include the other
+     game's pre-halt rows in a copy only. Neither count those rows in the
+     league yet nor double count them at the second resumption. */
+  function precredited(g,id,index,base,applyRow){
+    if(legacy||!pending.size||G.players[id]||!G.arch?.[id])return base;
+    let expected=base;
+    for(const e of G.suspG||[]){
+      if(e.id===resumes.get(g)||!e.snap?.gone?.[id])continue;
+      const other=pending.get(e.id);
+      check(!!other,'missing simultaneous halt');
+      if(!other)continue;
+      let n=0;
+      for(const row of other.rows){
+        if(typeof row[1]!=='number')continue;
+        const event=row[18]?.bunt||row[18]?.ibb||row[3]==='SAC'?null:other.raw[n++];
+        if(row[index]!==id)continue;
+        if(expected===base){
+          expected={...base};
+          if(base.grid)expected.grid=base.grid.slice();
+        }
+        const ab=!row[13]&&!['SAC','HBP','BB'].includes(row[3]);
+        applyRow(expected,row,ab,event);
+      }
+      check(n===other.raw.length,'simultaneous halt sequences');
+    }
+    return expected;
+  }
+  function countFirst(f,row,ab,event){
+    f.pa++;f.pitches+=row[22]?.n??0;
+    const bunt=row[18]?.bunt;
+    if(bunt){
+      f.buntTry++;
+      if(bunt==='sac'||bunt==='hit')f.buntOK++;
+    }else if(ab&&event?.delivery?.seq?.length===1){
+      f.firstAB++;f.firstH+=+['1B','2B','3B','HR'].includes(row[3]);
+    }
+  }
   /* Accumulate the settled batted balls independently of bxPA. Check both
      sides of a traded player's season and exclude temporary farm players. */
-  function contact(s,key,row,ab,seen,match){
+  function contact(s,key,row,ab,seen,match,credit){
     const ph=row[20],o=row[3],batted=!['BB','HBP','K','SAC'].includes(o)&&!row[18]?.bunt;
     if(batted)check(!!ph,'missing batted ball');
     const points={tracked:0,ev:0,la:0,hard:0,barrels:0};
@@ -107,8 +145,6 @@ const measurementSeason=(()=>{
     const more={sweet:0,ground:0,line:0,fly:0,popup:0,pull:0,middle:0,opposite:0};
     if(ph){
       const [v,a,angle]=ph;
-      if(v>=95*1.609344)s.hard95++;
-      if(v===152)s.exact152++;
       more.sweet=+(a>=8&&a<=32);
       more[a<10?'ground':a<25?'line':a<50?'fly':'popup']++;
       const pull=match?.right?-angle:angle;
@@ -118,16 +154,44 @@ const measurementSeason=(()=>{
       const oldBarrel=v>=158&&a>=Math.max(8,26-1.1*(v-158))&&a<=Math.min(50,30+1.1*(v-158));
       const mph=Math.floor(v*1000000/1609344+.5);
       const barrel=mph>=98&&a>=8&&a<=50&&a+mph>=124&&3*mph-2*a>=234;
-      if(oldBarrel&&!barrel)s.oldOnly++;
-      if(barrel&&!oldBarrel)s.newOnly++;
       points.barrels=+(legacy?oldBarrel:barrel);
-      for(const k in points)s[k]+=points[k];
       const bucket=(v,cuts)=>cuts.filter(c=>v>=c).length;
       cell=8*bucket(v,[100,120,135,145,152,160,170])+bucket(a,[-10,5,12,20,28,36,50]);
-      const lg=season.grids[key];
+      if(!credit){
+        if(v>=95*1.609344)s.hard95++;
+        if(v===152)s.exact152++;
+        if(oldBarrel&&!barrel)s.oldOnly++;
+        if(barrel&&!oldBarrel)s.newOnly++;
+        for(const k in points)s[k]+=points[k];
+      }
+      const lg=!credit&&season.grids[key];
       if(lg){
         const j=4*cell, bases=['1B','2B','3B','HR'].indexOf(o)+1;
         lg[j]++;lg[j+1]+=+(bases>0);lg[j+2]+=bases;lg[j+3]+=[0,890,1270,1620,2100][bases];
+      }
+    }
+    function addContact(r){
+      for(const k in points)r[k]+=points[k];
+      for(const k in more)r[k]=(r[k]||0)+more[k];
+      r.max=Math.max(r.max||0,points.ev);
+      if(ph)r.grid[cell]++;
+      r.ab+=+ab;r.sh+=+(o==='SAC');r.sf+=+(!!row[13]);r.bb+=+(o==='BB');r.hbp+=+(o==='HBP');
+    }
+    if(credit)return addContact(credit);
+    if(ph&&o!=='HR'&&!row[18]?.foulOut&&match?.delivery?.seq?.length){
+      const pitch=match.delivery.seq.at(-1),right=match.right;
+      const inside=(pitch.x-.5)*(right?-1:1),up=.5-pitch.y;
+      const course=s.course??={};
+      const group=course[right?'R':'L']??={};
+      const bins=(k)=>group[k]??(group[k]={n:0,la:0,gb:0,of:0,pull:0,oppo:0});
+      const pos=row[19][3],of=['LF','CF','RF'].includes(pos);
+      for(const r of [bins(inside>1/6?'in':inside< -1/6?'out':'middle'),bins(up>1/6?'high':up< -1/6?'low':'mid')]){
+        r.n++;r.la+=ph[1];r.gb+=+(ph[1]<10);
+        if(of){
+          r.of++;
+          r.pull+=+(pos===(right?'LF':'RF'));
+          r.oppo+=+(pos===(right?'RF':'LF'));
+        }
       }
     }
     if(key==='post')return;
@@ -135,11 +199,7 @@ const measurementSeason=(()=>{
       const id=row[i],pid=key+'-'+i+'-'+id;
       const r=season.lines[pid]??(season.lines[pid]={id,pitcher:i===2,grid:Array(64).fill(0),
         ab:0,sh:0,sf:0,bb:0,hbp:0,tracked:0,ev:0,la:0,hard:0,barrels:0});
-      for(const k in points)r[k]+=points[k];
-      for(const k in more)r[k]=(r[k]||0)+more[k];
-      r.max=Math.max(r.max||0,points.ev);
-      if(ph)r.grid[cell]++;
-      r.ab+=+ab;r.sh+=+(o==='SAC');r.sf+=+(!!row[13]);r.bb+=+(o==='BB');r.hbp+=+(o==='HBP');
+      addContact(r);
       seen.add(r);
     }
   }
@@ -151,6 +211,7 @@ const measurementSeason=(()=>{
     if(!p&&archive&&!legacy){
       const a=archP(archive);
       owner=!!a.isP===isP?a:twOther(a);
+      r=precredited(g,r.id,isP?2:1,r,(line,row,ab,event)=>contact(null,key,row,ab,null,event,line));
     }else if(p&&!isP)owner=twAs(g.S.h,twAs(g.S.a,p));
     if(legacy&&!owner)return;
     const h=owner&&seasonTotal(owner,G.year,lvl);
@@ -215,11 +276,7 @@ const measurementSeason=(()=>{
       score.hbp+=+(o==='HBP');score.sh+=+(o==='SAC');score.sf+=+(!!row[13]);
       if(rs){
         const f=season.first[bid]??(season.first[bid]={firstAB:0,firstH:0,pa:0,pitches:0,buntTry:0,buntOK:0});
-        f.pa++;f.pitches+=row[22]?.n??0;
-        if(detail?.bunt){
-          f.buntTry++;
-          if(detail.bunt==='sac'||detail.bunt==='hit')f.buntOK++;
-        }
+        countFirst(f,row,ab,detail?.bunt||detail?.ibb||o==='SAC'?null:raw[ordinary]);
       }
       if(detail?.ibb){s.ibb++;check(!rec&&!row[22]?.n,'automatic walk counted a pitch');continue;}
       if(detail?.bunt||o==='SAC'){
@@ -240,8 +297,7 @@ const measurementSeason=(()=>{
       check(row[22]?.n===seq.length,'pitch count marker');
       if(rec)check(rec.simulated&&JSON.stringify(rec.pitches)===JSON.stringify(seq),'replay differs from pitches');
       if(rs&&seq.length===1&&ab){
-        const f=season.first[bid];
-        s.firstAB++;s.firstH+=+hit;f.firstAB++;f.firstH+=+hit;
+        s.firstAB++;s.firstH+=+hit;
       }
       const pitcher=rs&&stat(season.pit,pid), batter=rs&&stat(season.bat,bid);
       if(caught){
@@ -293,11 +349,13 @@ const measurementSeason=(()=>{
     }
     if(!rs)check(!g.pitchStats&&!g.batPitch,'non-regular game in season ledger');
     if(rs)for(const id of hitters){
-      const actual=(G.players[id]||G.arch?.[id])?.playStyleStats, expected=season.first[id];
+      const actual=(G.players[id]||G.arch?.[id])?.playStyleStats, base=season.first[id];
+      const expected=precredited(g,id,1,base,countFirst);
+      if(expected!==base)H.log('Additional suspended-game credit '+[G.day,id,expected.pa-base.pa,expected.pitches-base.pitches]);
       for(const k of ['firstAB','firstH','pa','pitches','buntTry','buntOK']){
         const v=actual?.y===G.year?actual[k]||0:0;
         check(legacy||v===expected[k],'trait '+k);
-        expected['stored_'+k]=v;
+        base['stored_'+k]=v;
       }
     }
     if(resumes.has(g))pending.delete(resumes.get(g));
@@ -331,6 +389,10 @@ const measurementSeason=(()=>{
         check(s.foulOuts===Object.values(s.foulFielders).reduce((a,n)=>a+n,0),'foul catch accounting');
         check(s.foulSF<=s.foulTag&&s.foulTag<=s.foulOuts&&s.foulOuts<=s.inplay,'foul catch subset');
         check(Object.values(s.gapHits).reduce((n,r)=>n+r.n,0)===s.box.h,'hit accounting');
+        for(const keys of [['in','middle','out'],['high','mid','low']]){
+          const n=Object.values(s.course||{}).reduce((a,rows)=>a+keys.reduce((t,k)=>t+(rows[k]?.n||0),0),0);
+          check(n===s.tracked-s.box.hr-s.foulOuts,'pitch location sample '+keys[0]);
+        }
       }
     }
     compare(G.pitchY?.[y],pit,countKeys,'pitcher');

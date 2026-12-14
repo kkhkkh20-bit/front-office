@@ -35,6 +35,10 @@ PITCH = [
     "des",
     "plate_x",
     "plate_z",
+    "sz_top",
+    "sz_bot",
+    "stand",
+    "hit_location",
     "hc_x",
     "hc_y",
     "launch_speed",
@@ -114,6 +118,39 @@ def locations(pitches):
     return {"pitches": len(keys), "games": len({k[0] for k in keys}), **result}
 
 
+def courses(pitches):
+    # Split the plate into thirds by its 17-inch width and the individual
+    # hitter's strike-zone height. Keep chases in the nearest outer third.
+    # Use the listed outfielder for direction, avoiding any assumptions
+    # about the origin or scaling of the source's diagram coordinates.
+    groups = {s: {} for s in ("R", "L")}
+    for p in pitches:
+        if (
+            p["description"] != "hit_into_play"
+            or p["events"] in {"home_run", "sac_bunt"}
+            or re.search(r"foul|bunt", p["des"], re.IGNORECASE)
+            or p["launch_angle"] is None
+        ):
+            continue
+        right = p["stand"] == "R"
+        row = groups[p["stand"]]
+        x = p["plate_x"] * (-12 if right else 12)
+        y = (p["plate_z"] - p["sz_bot"]) / (p["sz_top"] - p["sz_bot"])
+        horizontal = "in" if x > 17 / 6 else "out" if x < -17 / 6 else "middle"
+        vertical = "high" if y > 2 / 3 else "low" if y < 1 / 3 else "mid"
+        for k in [horizontal, vertical]:
+            r = row.setdefault(k, Counter())
+            r["n"] += 1
+            r["la"] += p["launch_angle"]
+            r["gb"] += p["launch_angle"] < 10
+            pos = p["hit_location"]
+            if pos in (7, 8, 9):
+                r["of"] += 1
+                r["pull"] += pos == (7 if right else 9)
+                r["oppo"] += pos == (9 if right else 7)
+    return groups
+
+
 def compare(pitches):
     rows = [
         (p["launch_speed"], p["launch_angle"], p["launch_speed_angle"])
@@ -182,6 +219,7 @@ def main():
         "archive": SHA,
         "engine": hashlib.sha256(ENGINE.read_bytes()).hexdigest(),
         "positions": locations(p),
+        "course": courses(p),
         "quality": compare(p),
         "batters": season(b),
         "pitchers": season(t),
