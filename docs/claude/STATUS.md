@@ -8,7 +8,7 @@
 
 ## work
 
-- [Long careers and autosave](perf-1214.md) `d401224a3`.
+- [Careers](perf-1214.md) · [Speed](speed-1214.md).
 
 ## hs-improve-1213-ready
 
