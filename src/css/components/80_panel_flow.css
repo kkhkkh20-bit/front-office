@@ -8,3 +8,9 @@
 .panel-flow-group{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;align-content:start;align-items:start;gap:12px;min-width:0}
 .panel-flow[hidden],.panel-flow-column[hidden],.panel-flow-group[hidden]{display:none}
 @media(max-width:699px){.panel-flow.panel-flow{--flow-cols:1}}
+/* cafe 12-15 (wheel): packed items grow to their content, so they never scroll. An old per-column
+   overflow:auto + overscroll-behavior:contain (e.g. .setx.setp>.setc) left on such an item stops Chrome's
+   wheel chaining, and the wheel never reached the workspace scroller (설정 › 저장·기기/래더/정보). */
+#app .panel-flow>*,#app .panel-flow-column>*{overscroll-behavior:auto}
+/* Same trap: comparison boxes that grow (flex:1 0 auto) inside their own scrolling card. */
+#app .dh-cmp>.sf-cmp,#app .fvx-cmp>.sf-cmp{overscroll-behavior:auto}
