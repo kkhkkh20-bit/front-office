@@ -10,9 +10,9 @@ const noOverflow=async(tag)=>{const o=await p.evaluate(()=>({sw:document.documen
 const noPageScroll=async(tag)=>{const s=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight);assert.ok(s<=1,`${tag}: PC 페이지 세로 스크롤 ${s}`);};
 let checks=0;
 for(const w of [1366,390]){await p.setViewportSize({width:w,height:w===390?844:768});
-  /* 1) 다년계약 협상 약속 탭: 포스팅 허용 조항 */
+  /* 1) 다년계약 협상 약속 탭: 포스팅 허용 조항 (help-q 12-13: 안내 문구는 줄 이름 옆 ? 말풍선 data-tip에 있다) */
   await p.evaluate(()=>{closeSheets();ngtOpen('ext',_pid);UI.ngt.tab='prom';render();});await p.waitForSelector('#sheet .sheet.ngt');
-  const row=await p.evaluate(()=>{const el=[...document.querySelectorAll('#sheet .ngr')].find(x=>x.textContent.includes('포스팅 허용 조항'));if(!el)return null;const b=el.getBoundingClientRect();return {t:el.textContent,w:b.width,r:b.right,iw:innerWidth};});
+  const row=await p.evaluate(()=>{const el=[...document.querySelectorAll('#sheet .ngr')].find(x=>x.textContent.includes('포스팅 허용 조항'));if(!el)return null;const b=el.getBoundingClientRect();return {t:el.textContent+' '+[...el.querySelectorAll('[data-tip]')].map(x=>x.dataset.tip).join(' '),w:b.width,r:b.right,iw:innerWidth};});
   assert.ok(row,w+': 약속 탭에 포스팅 허용 조항 줄이 없음');assert.ok(row.t.includes('거절·연기 불가'),w+': 조항 안내 문구 없음');assert.ok(row.r<=row.iw+1,w+': 조항 줄이 화면 밖으로 나감');checks++;
   await noOverflow(w+' 협상 약속 탭');if(w===1366)await noPageScroll('협상 약속 탭');
   await p.evaluate(()=>{A.ngtClose();closeSheets();render();});
