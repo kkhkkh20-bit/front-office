@@ -64,7 +64,7 @@ function ibStarMail(m){
 }
 /* Trade snapshots/live offer IDs and marked names take precedence. Ambiguous legacy names stay unlinked. */
 function ibdPlayersIn(m,skip,star=ibStarMail(m)){ const s=ibdTxt(m), seen=new Set(), L=[];
-  const add=id=>{const p=G.players[id];if(p&&p.id!==skip&&!seen.has(p.id)){seen.add(p.id);L.push(p);}};
+  const add=id=>{const p=G.players[id]||(star&&G.arch?.[id]);if(p&&p.id!==skip&&!seen.has(p.id)){seen.add(p.id);L.push(p);}};
   if(star){star.ids.forEach(add);return L;}
   const offer=m.oid!=null&&(G.offers||[]).find(o=>o.id===m.oid),ids=Array.isArray(m.pids)?m.pids:offer?[...(offer.give||[]),...(offer.get||[])]:null;
   if(ids){ids.forEach(add);return L.slice(0,8);}
@@ -77,8 +77,11 @@ function ibdPlayersIn(m,skip,star=ibStarMail(m)){ const s=ibdTxt(m), seen=new Se
   for(const p of all){ if(names.has(p.name)||counts.get(p.name)!==1||!s.includes(p.name)||!asPlayer(p.name))continue;names.add(p.name);add(p.id);if(L.length>=8)break; }
   return L.slice(0,8); }
 function ibdPlayers(L){ const sy=period()!=='season'&&period()!=='post'&&dobj(G.day).m<=3?G.year-1:G.year; /* 겨울(1~3월)에는 지난 시즌 기록: 연봉조정 근거(사용자 피드백 11-05) */
-  const table=rows=>`<table class="ibd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>${sy===G.year?'올해':sy+'년'} 1군</th></tr></thead><tbody>${rows.map(p=>{ const o=ibdOvr(p);
-    return `<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${p.team!=null?badge(p.team,14)+' '+esc(tnick(p.team)):'-'}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td><b style="color:${o!=null?rcol(o):'var(--muted)'}">${o!=null?dv(o):'?'}</b></td><td class="small">${esc(statLine(seasonTotal(p,sy,'1군'),p))}</td></tr>`; }).join('')}</tbody></table>`;
+  const table=rows=>`<table class="ibd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>${sy===G.year?'올해':sy+'년'} 1군</th></tr></thead><tbody>${rows.map(p=>{
+    const name=`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`;
+    if(!G.players[p.id])return `<tr><td>${name}</td><td colspan="5" class="small muted">리그를 떠난 선수 · 통산 기록</td></tr>`;
+    const o=ibdOvr(p);
+    return `<tr><td>${name}</td><td>${p.team!=null?badge(p.team,14)+' '+esc(tnick(p.team)):'-'}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td><b style="color:${o!=null?rcol(o):'var(--muted)'}">${o!=null?dv(o):'?'}</b></td><td class="small">${esc(statLine(seasonTotal(p,sy,'1군'),p))}</td></tr>`; }).join('')}</tbody></table>`;
   const body=L.length>8?table(L.slice(0,8))+`<details class="mfold"><summary>나머지 ${L.length-8}명 보기</summary>${table(L.slice(8))}</details>`:table(L);
   return ibdSec(`소식에 나온 선수 <em>${L.length}명</em>`,body,'ibd-wide');
 }
