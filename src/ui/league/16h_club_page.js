@@ -31,7 +31,7 @@ function clubPageInfo(){ if(UI.tab!=='club')return null;
   return {name:p.n,sub:o?`${S?'고교':'대학'} 야구부 · ${o.area} · 전력 ${o.lv}`:'학교 정보 없음',badge:schBadge(p.n,40)}; }
 /* phones (no shell second row): the same head + tab bar at the top of the page */
 function clubPageHeadH(){ if(fmOn())return ''; const I=clubPageInfo(); if(!I)return '';
-  return `<header class="club-page-head"><button class="btn small" data-a="clubBack">‹ 뒤로</button>${I.badge}<div><span class="eyebrow">${esc(I.sub)}</span><h1>${esc(I.name)}</h1></div></header>${clubPageTabsH()}`; }
+  return `<header class="club-page-head"><button class="btn small" data-a="clubBack">‹ 뒤로</button>${I.badge}<div><span class="eyebrow">${esc(I.sub)}</span><h1>${esc(I.name)}</h1></div>${typeof edrInline==='function'?edrInline(UI.clubInspect!=null?'c:'+UI.clubInspect:edrWorldHere()):''}</header>${clubPageTabsH()}`; }
 /* PC shell second row */
 function clubPageSubRow(){ return clubPageTabsH(); } /* owner 12-04: the top-left ‹ (fmBack -> clubBack) and Esc go back */
 function extClubPage(){ const p=clubExtParse(); if(!p)return ''; const T=clubPageTabList(), tab=T?T.cur:'home';

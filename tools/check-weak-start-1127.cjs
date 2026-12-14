@@ -27,13 +27,17 @@ try{
   await fit(p,W,'취임 구단 고르기(꼴찌 시작 켬)'); await p.screenshot({path:path.join(require('os').tmpdir(),`weak-start-pick-${W}.png`)});
   await p.click('.wkpick [data-a="weakS"][data-v="0"]'); await p.waitForTimeout(150); ok(JSON.stringify(await ranks())===JSON.stringify(r0),`${W} 다시 끄면 원래 순위`);
   await p.click('.wkpick [data-a="weakS"][data-v="1"]'); await p.waitForTimeout(150);
-  const tid=2; await p.locator(`.tpg>.tmk[data-v="${tid}"] [data-a="start"].btn`).click(); await p.waitForFunction(()=>UI.sstep==='prof');
+  // The initial ranking is checked above. Weak mode trades with other
+  // clubs, recomputes their projections and scales the winter popularity.
+  const tid=2;
+  const popBefore=await p.evaluate(id=>(UI.world.win||UI.world).teams[id].pop,tid);
+  await p.locator(`.tpg>.tmk[data-v="${tid}"] [data-a="start"].btn`).click(); await p.waitForFunction(()=>UI.sstep==='prof');
   ok(/꼴찌팀으로 시작/.test(await p.locator('.fdset').innerText()),`${W} 단장 소개 순서 표시`); await fit(p,W,'단장 소개');
   await p.fill('#gp-name','점검단장'); await p.click('[data-a="gpStart"]'); await p.waitForFunction(()=>!UI.title&&!document.querySelector('[data-a="gpStart"]'),null,{timeout:600000});
-  const s=await p.evaluate(tid=>({u:G.user,w:G.weakS&&{tid:G.weakS.tid,n:G.weakS.swaps.length,rank:G.weakS.rank},last:G.proj[G.proj.length-1],min:G.teams.every(t=>t.expW>=team(tid).expW),mail:JSON.stringify(G.mail).includes('꼴찌에서 다시 시작합니다'),fan:G.pr.fan,pop:team(tid).pop,ui:UI.weakS,real:!!G.realPrev&&G.realPrev.n>0,top:G.proj[0],rs:G.realSw===undefined&&G.previewTake===undefined}),tid);
+  const s=await p.evaluate(tid=>({u:G.user,w:G.weakS&&{tid:G.weakS.tid,n:G.weakS.swaps.length,rank:G.weakS.rank},last:G.proj[G.proj.length-1],min:G.teams.every(t=>t.expW>=team(tid).expW),mail:JSON.stringify(G.mail).includes('꼴찌에서 다시 시작합니다'),fan:G.pr.fan,pop:team(tid).pop,ui:UI.weakS,real:!!G.realPrev&&G.realPrev.n>0,order:G.proj.slice(),rs:G.realSw===undefined&&G.previewTake===undefined}),tid);
   ok(s.u===tid&&s.w&&s.w.tid===tid&&s.w.n>=1&&s.w.rank===n&&s.last===tid&&s.min,`${W} 시작: 고른 구단이 예상 꼴찌·기대 승률 최저 ${JSON.stringify(s)}`);
-  ok(s.real&&s.top===7&&s.rs,`${W} 실제 순위 전력 적용(예상 1위 대구), 미리 보기 자료는 저장에 남지 않음`);
-  ok(s.mail&&s.fan<=45&&s.pop<1&&s.ui===false,`${W} 구단주 서신·팬 여론·인기, 다음 새 게임은 다시 꺼짐`);
+  ok(s.real&&s.order.length===n&&new Set(s.order).size===n&&s.rs,`${W} 실제 순위 적용 후 전력 조정, 전 구단 순위 중복 없음, 미리 보기 자료는 저장에 남지 않음`);
+  ok(s.mail&&s.fan<=45&&s.pop===Math.round((popBefore||1)*.85*100)/100&&s.ui===false,`${W} 구단주 서신·팬 여론·인기 15% 감소, 다음 새 게임은 다시 꺼짐`);
   await p.evaluate(()=>{ closeSheets(); UI.it=UI.it||{}; UI.it.setg='rule'; A.go('club:set'); }); await p.waitForTimeout(300);
   const club=await p.evaluate(()=>document.body.innerText.includes('꼴찌팀으로 시작')); ok(club,`${W} 구단 설정 난이도 카드에 꼴찌 시작`); await fit(p,W,'구단 설정');
   ok(errs.length===0,`${W} 페이지 오류 없음 ${errs.slice(0,2).join('|')}`); await ctx.close(); }

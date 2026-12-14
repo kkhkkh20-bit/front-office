@@ -12,44 +12,56 @@ const ATTR_HELP={
   '투수 리드':'포수 수비·리드 감각·블로킹·경험. 그 경기 투수 전원의 결과(삼진·볼넷·피안타)에 조금씩 더해집니다.','견제·수비':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.',
   /* ratings-1213 (48r_ratings): 경기 계산과 같은 값 */
   'BABIP':'맞힌 공을 안타로 만드는 능력(인플레이 타구 안타 확률). 삼진 회피와 함께 컨택을 이룹니다.','삼진 회피':'투 스트라이크에서도 공을 맞혀 삼진을 피하는 능력. 컨택(삼진 쪽)과 선구안으로 정해집니다.',
-  '갭 파워':'외야 사이를 가르는 장타. 2루타가 늘어납니다.','홈런 파워':'홈런을 치는 힘.','번트':'희생번트·번트 안타 성공률을 높입니다.','당겨치기':'타구를 당겨 치는 정도(좋고 나쁨 없음). 수비 시프트가 이 값을 봅니다.',
-  '직구 대응':'직구·투심 계열을 상대하는 능력. 높으면 이 구종에 헛스윙이 적고 강한 타구가 많습니다. 투수는 약한 구종 쪽으로 배합을 조금 기웁니다.','변화구 대응':'슬라이더·커브·커터·스위퍼를 상대하는 능력. 낮으면 변화구 많은 투수에게 약합니다.','오프스피드 대응':'체인지업·포크 같은 느린 공을 상대하는 능력.',
-  '도루':'도루 성공률(스피드에 더해지는 기술).','주루 센스':'한 베이스 더 가는 판단. 외야 안타 때 추가 진루가 늘어납니다.',
+  '갭 파워':'외야 사이를 가르는 장타. 2루타가 늘어납니다.','홈런 파워':'홈런을 치는 힘.','번트':'희생번트·번트 안타 성공률을 높입니다.',
+  '직구 대응':'직구·투심·싱커 계열을 상대하는 능력. 높으면 이 구종에 헛스윙이 적고 강한 타구가 많습니다. 투수는 약한 구종 쪽으로 배합을 조금 기웁니다.','변화구 대응':'슬라이더·커브·너클커브·커터·스위퍼를 상대하는 능력. 낮으면 변화구 많은 투수에게 약합니다.','오프스피드 대응':'체인지업·포크·스플리터·너클볼 같은 느린 공을 상대하는 능력.',
+  '도루':'도루 성공률(스피드에 더해지는 기술).','주루 센스':'한 베이스 더 가는 판단. 외야 안타 때 추가 진루가 늘어납니다. 경기 계산처럼 스피드에 주루 기술을 더한 값입니다.',
   '반응 속도':'타구에 대한 첫 반응. 라인드라이브와 첫발이 중요한 타구를 아웃으로 만듭니다.','송구 강도':'어깨. 외야수는 주자의 추가 진루를 막고, 포수는 도루를 저지합니다.','송구 정확도':'송구 실책을 줄입니다(내야 땅볼 실책의 40%).','도루 저지':'포수의 도루 저지(송구 강도와 팝타임).',
-  '구속':'직구 평균 구속을 점수로 바꾼 값. 직구 구위에 더해집니다.','무브먼트':'공의 변화. 피홈런과 강한 타구를 줄입니다.','견제':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.','퀵모션':'주자가 있을 때 홈까지 던지는 빠르기. 도루 시도와 성공을 줄입니다.','땅볼 성향':'높으면 땅볼형(병살·피홈런 감소), 낮으면 뜬공형(좋고 나쁨 없음).',
+  '구속':'직구 평균~최고 구속(km/h). 다른 구단 투수는 스카우트가 본 구위로 환산합니다.','무브먼트':'공의 변화. 피홈런과 강한 타구를 줄입니다.','견제':'견제와 투수 앞 타구 처리. 도루와 투수 앞 땅볼 안타를 줄입니다.','퀵모션':'주자가 있을 때 홈까지 던지는 빠르기. 도루 시도와 성공을 줄입니다.',
   '프로의식':'훈련 성장 속도와 자율 훈련, 기복과 승부처 집중에 영향을 줍니다. 말로만 보입니다.','승부처':'득점권·경기 후반 접전에서 능력에 더해집니다.','꾸준함':'경기마다의 컨디션과 몇 주 단위 슬럼프 폭이 작습니다.','큰 경기':'포스트시즌 경기에서 능력에 더해집니다.','적응력':'트레이드·FA 이적 뒤 첫 30일 적응. 외국인은 한국 생활 적응입니다.','리더십':'더그아웃 리더 선정과 팀 분위기(케미)에 영향을 줍니다.',
   '좌투 상대':'왼손 투수를 상대할 때의 타격(컨택 기준). 높을수록 왼손 투수에게 강합니다.','우투 상대':'오른손 투수를 상대할 때의 타격(컨택 기준).','좌타 상대':'왼손 타자를 상대할 때의 투구(구위 기준).','우타 상대':'오른손 타자를 상대할 때의 투구(구위 기준).',
-  '회복력':'하루마다 풀리는 피로의 양. 높으면 연투·연전 뒤에도 빨리 회복합니다.'};
+  '회복력':'하루마다 풀리는 피로의 양. 높으면 연투·연전 뒤에도 빨리 회복합니다.',
+  /* 12-14 성향: 좋고 나쁨이 없는 스타일. 정렬·비교·종합·잠재력에 들어가지 않는다 */
+  '타구 방향':'성향(좋고 나쁨 없음). 당겨치기 쪽일수록 당겨 친 타구가 많아 수비 시프트에 걸리기 쉽습니다. 파워·타격 습관·당겨치기/밀어치기 특성으로 정해지고, 옆 숫자는 올해 실제 당겨 친 타구 비율입니다.','타구 유형':'성향(좋고 나쁨 없음). 땅볼형은 병살·내야 안타, 뜬공형은 장타·뜬공 아웃이 많습니다. 옆 숫자는 올해 실제 땅볼 비율입니다.','도루 시도':'성향. 적극이면 감독 판단으로 맡겼을 때 도루를 더 자주 시도합니다(도루 선호 특성). 옆 숫자는 올해 도루 시도 횟수입니다.','번트 시도':'성향. 적극이면 작전이 허용할 때 희생번트를 더 자주 댑니다(번트 선호 특성). 옆 숫자는 올해 희생번트 수입니다.'};
 function attrHelp(l){ const k=String(l).replace(/\(.*?\)/g,'').replace(/·?\s*(결정구|보유.*)$/,'').trim(); if(ATTR_HELP[k])return ATTR_HELP[k]; for(const x in ATTR_HELP)if(k===x||k.startsWith(x))return ATTR_HELP[x]; return ''; }
 function attrHelpList(){ return `<p class="small">${ratingKey()}</p><dl class="attr-help">${Object.entries(ATTR_HELP).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`; }
 /* ---------- 세부 능력치 · 레이더 · 성장 차트 ---------- */
 function detailOf(p,rp,showInjuryRisk=false){ const tv={}, tf={}; for(const t of rp.tools){ tv[t.k]=t.cur; tf[t.k]=t.fut; } const id=p.id; const o=(k,s)=>hn('dt'+k,id)*(s||4);
-  const c=v=>clamp(v,20,80);
+  const c=v=>clamp(v,20,80), fg=k=>rt2Fog(p,rp,k), cf=(k,v)=>c(v+fg(k)); /* 12-14: another club's player shows each derived field through the scout's fixed error (48r rt2Fog); core tools are already the report's values */
   const G2=[];
-  /* ratings-1213: every row is the same number the game engine reads (48r_ratings rt2Val with the shown/scouted core tools). FM grouping: 기술(타격·구종별 대응·주루·수비 / 투구·구종) · 정신 · 신체 */
+  /* ratings-1213: every row is the same number the game engine reads (48r_ratings rt2Val with the shown/scouted core tools). FM grouping: 기술(타격·구종별 대응·주루·수비 / 투구·구종) · 정신 · 신체.
+     12-14: tendencies (spray, batted-ball type, steal/bunt preference) are words in their own group '성향', not 1-100 fields */
   if(!p.isP){ const L=platB0(p,true), Rr=platB0(p,false);
-    G2.push(['타격',[['컨택',c(conCompV(p,tv.con))],['BABIP',c(conBabV(p,tv.con))],['삼진 회피',c(avkV(p,tv.con,tv.eye))],['갭 파워',c(gapV(p,tv.con,tv.pow))],['홈런 파워',c(tv.pow)],['선구안',c(tv.eye)],['번트',c(buntV(p,tv.con,tv.spd))],['좌투 상대',c(tv.con+L+o('vl',3)+rxD(p,'vl'))],['우투 상대',c(tv.con+Rr+o('vr',3)+rxD(p,'vr'))],['당겨치기',c(pullV(p)),'n']]]);
-    G2.push(['구종별 대응',PFAM_K.map(k=>[PFAM_L[k]+' 대응',c(famV(p,k,tv.con,tv.pow,tv.eye))])]);
-    G2.push(['주루',[['스피드',c(tv.spd)],['도루',c(sbV(p,tv.spd))],['주루 센스',c(brV(p,tv.spd,tv.eye))]]]);
+    G2.push(['타격',[['컨택',c(conCompV(p,tv.con))],['BABIP',cf('bab',conBabV(p,tv.con))],['삼진 회피',cf('avk',avkV(p,tv.con,tv.eye))],['갭 파워',cf('gap',gapV(p,tv.con,tv.pow))],['홈런 파워',c(tv.pow)],['선구안',c(tv.eye)],['번트',cf('bunt',buntV(p,tv.con,tv.spd))],['좌투 상대',cf('vl',tv.con+L+o('vl',3)+rxD(p,'vl'))],['우투 상대',cf('vr',tv.con+Rr+o('vr',3)+rxD(p,'vr'))]]]);
+    G2.push(['구종별 대응',PFAM_K.map(k=>[PFAM_L[k]+' 대응',cf('pf'+k,famV(p,k,tv.con,tv.pow,tv.eye))])]);
+    G2.push(['주루',[['스피드',c(tv.spd)],['도루',cf('sb',sbV(p,tv.spd))],['주루 센스',cf('br',brV(p,tv.spd))]]]);
     const ds=dsubVals(p,tv.def), isC=p.pos==='C'; /* 세부 수비 능력(03b_def_sub): 경기·AI 평가와 같은 값. 종합 수비는 범위 40%·송구 30%·포구 30%의 평균 */
-    G2.push(['수비',[['종합 수비',c(tv.def)],['수비 범위',c(ds.rng)],['반응 속도',c(ds.rng+reaOff(p))],['포구',c(ds.fld)],['송구 강도',c(ds.arm)],['송구 정확도',c(ds.arm+accOff(p))],...(isC?[['블로킹',c(tv.def+blkOff(p))],['도루 저지',c(catArm(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))],['투수 리드',c(catLead(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))]]:[['병살 처리',c(dpShow(p,tv.def))]])]]); } /* 포수 리드: 투수 전원의 결과에 더해진다 */
-  else { const velo=veloOf(p);
-    const viewP={...p,r:{...p.r,stf:tv.stf}}; const arsenal=arsenal_(viewP,tv.stf).map(([k,v])=>[k,c(v)]); const best=[...arsenal].sort((a,b)=>b[1]-a[1])[0][0];
+    G2.push(['수비',[['종합 수비',c(tv.def)],['수비 범위',cf('rng',ds.rng)],['반응 속도',cf('rea',ds.rng+reaOff(p))],['포구',cf('fld',ds.fld)],['송구 강도',cf('arm',ds.arm)],['송구 정확도',cf('acc',ds.arm+accOff(p))],...(isC?[['블로킹',cf('blk',tv.def+blkOff(p))],['도루 저지',cf('cs',catArm(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))],['투수 리드',cf('lead',catLead(Object.assign({},p,{r:Object.assign({},p.r,{def:tv.def})})))]]:[['병살 처리',cf('dp',dpShow(p,tv.def))]])]]); } /* 포수 리드: 투수 전원의 결과에 더해진다 */
+  else {
+    const viewP={...p,r:{...p.r,stf:tv.stf}}; const arsenal=arsenal_(viewP,tv.stf).map(([k,v])=>[k,cf('pt'+k,v)]); const best=[...arsenal].sort((a,b)=>b[1]-a[1])[0][0];
     const L=p.th==='좌'?3:-2;
-    G2.push(['투구',[['구속',c(20+(velo-130)/25*60)],['구위',c(tv.stf)],['무브먼트',c((tv.stf+tv.ctl)/2+mvT(p))],['제구',c(tv.ctl)],['좌타 상대',c(tv.stf+L+o('vl',3)+rxD(p,'vl'))],['우타 상대',c(tv.stf-L/2+o('vr',3)+rxD(p,'vr'))],['견제',c(holdOf(p))],['퀵모션',c(quickV(p))],['땅볼 성향',c(50+gbT(p)*15),'n']]]);
-    { const use=new Set(arsenal.map(x=>x[0])); const fam=k=>k==='직구'?'':' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)]; /* family of each pitch (ratings-1213 matchups) */ const rest=arsenalAll(viewP,tv.stf).filter(([k])=>!use.has(k)).map(([k,v])=>[k+fam(k)+' · 보유',c(v)]); G2.push(['구종',arsenal.map(([k,v])=>[k+fam(k)+(k===best?' · 결정구':''),v]).concat(rest)]); }
-    G2.push(['투구 정보',[['직구 평균',velo+'km/h','t'],['직구 최고',veloMax(p)+'km/h','t'],['유형',(gbT(p)>.5?'땅볼형':gbT(p)<-.5?'뜬공형':'중립'),'t'],['투구 팔',p.th==='좌'?'좌완':'우완','t'],['타순 세 바퀴째',(()=>{ const n=arsenal.length, pn=clamp(1.6-.3*(n-2),.4,1.6); return `구종 ${n}개 · ${pn<=.7?'잘 버팀':pn<=1.1?'보통':'맞기 쉬움'}`; })(),'t']]]); }
+    G2.push(['투구',[['구속(km/h)',veloRangeTxt(p,tv.stf,''),'t'],['구위',c(tv.stf)],['무브먼트',cf('mv',(tv.stf+tv.ctl)/2+mvT(p))],['제구',c(tv.ctl)],['좌타 상대',cf('vl',tv.stf+L+o('vl',3)+rxD(p,'vl'))],['우타 상대',cf('vr',tv.stf-L/2+o('vr',3)+rxD(p,'vr'))],['견제',cf('hold',holdOf(p))],['퀵모션',cf('qk',quickV(p))]]]);
+    { const use=new Set(arsenal.map(x=>x[0])); const fam=k=>k==='직구'?'':' · '+{fb:'직구',brk:'변화',off:'오프'}[pitchFam(k)]; /* family of each pitch (ratings-1213 matchups) */ const rest=arsenalAll(viewP,tv.stf).filter(([k])=>!use.has(k)).map(([k,v])=>[k+fam(k)+' · 보유',cf('pt'+k,v)]); G2.push(['구종',arsenal.map(([k,v])=>[k+fam(k)+(k===best?' · 결정구':''),v]).concat(rest)]); }
+    G2.push(['투구 정보',[['투구 팔',p.th==='좌'?'좌완':'우완','t'],['타순 세 바퀴째',(()=>{ const n=arsenal.length, pn=clamp(1.6-.3*(n-2),.4,1.6); return `구종 ${n}개 · ${pn<=.7?'잘 버팀':pn<=1.1?'보통':'맞기 쉬움'}`; })(),'t']]]); }
   G2.push(['정신',rt2MindRows(p)]);
-  const body=[[p.isP?'스태미나':'체력',c(p.isP?tv.sta:tv.vit)],['내구성',c(80-(clamp(medInj(p),.03,.42)-.03)/.39*60)],['회복력',c(recV(p))]];
+  const body=[[p.isP?'스태미나':'체력',c(p.isP?tv.sta:tv.vit)],['내구성',cf('dur',80-(clamp(medInj(p),.03,.42)-.03)/.39*60)],['회복력',cf('rec',recV(p))]];
   if(showInjuryRisk&&!p.prospect&&p.retY==null)body.push(['부상 위험',injProfileRisk(p),'t']);
   G2.push(['체력·몸',body]);
+  G2.push(['성향',tendRows(p,tv)]);
   const radar=!p.isP?[['컨택',c(tv.con),c(tf.con)],['파워',c(tv.pow),c(tf.pow)],['선구안',c(tv.eye),c(tf.eye)],['주루',c(tv.spd),c(tf.spd)],['수비',tv.def,tf.def],['체력',c(tv.vit),c(tf.vit)]]
-    :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',c((tv.stf+tv.ctl)/2+mvT(p)),c((tf.stf+tf.ctl)/2+mvT(p))],['구속',c(20+(veloOf(p)-130)/25*60),c(20+(veloOf(p)-130)/25*60)],['결정구',Math.max(...G2[1][1].map(x=>x[1])),Math.max(...G2[1][1].map(x=>x[1]))]];
+    :[['구위',c(tv.stf),c(tf.stf)],['제구',c(tv.ctl),c(tf.ctl)],['스태미나',c(tv.sta),c(tf.sta)],['무브먼트',cf('mv',(tv.stf+tv.ctl)/2+mvT(p)),cf('mv',(tf.stf+tf.ctl)/2+mvT(p))],['구속',c(20+(veloOf(p)-130)/25*60),c(20+(veloOf(p)-130)/25*60)],['결정구',Math.max(...G2[1][1].map(x=>x[1])),Math.max(...G2[1][1].map(x=>x[1]))]];
   return {groups:G2,radar,exact:!!rp.exact}; }
+/* 12-14: fastball speed as a km/h range (average ~ top) from the shown stuff (scouted for another club's pitcher) */
+function veloRangeTxt(p,stf,unit='km'){ const vp=stf==null||stf===p.r.stf?p:{...p,r:{...p.r,stf}}; return veloOf(vp)+'~'+veloMax(vp)+unit; }
+/* 12-14 성향 (owner: "당겨치기는 특성이지 능력치가 아니다"): words from the engine's own shares (48r sprayPullShare / batGbShare / pitGbLabel, play styles steal·buntPref)
+   + this season's real share from the tracked balls in play (qb/qp: GB idx 7, pull idx 11). Never in sorting, compare tables, overall, potential or AI value */
+function tendRows(p,tv){ let h=null; try{ h=seasonTotal(p,G.year,'1군'); }catch(e){} const q=h&&(p.isP?h.qp:h.qb), n=q&&q[0]>=20?q[0]:0, pc=i=>n?' · '+Math.round(q[i]/n*100)+'%':'';
+  if(p.isP)return [['타구 유형',pitGbLabel(p)+pc(7),'t']];
+  const pow=tv&&tv.pow!=null?tv.pow:p.r.pow, at=(h&&(h.sb||0)+(h.cs||0))||0, sh=(h&&h.sh)||0;
+  return [['타구 방향',sprayLabel(sprayPullShare(p,pow))+pc(11),'t'],['타구 유형',batGbLabel(batGbShare(p,pow))+pc(7),'t'],['도루 시도',(playStyleHas(p,'steal')?'적극':'보통')+(at?' · '+at+'회':''),'t'],['번트 시도',(playStyleHas(p,'buntPref')?'적극':'보통')+(sh?' · '+sh+'회':''),'t']]; }
 /* 정신(ratings-1213): 프로의식은 말(성격, owner 11-12), 승부처·꾸준함·큰 경기·적응력·리더십은 숫자. 정확도는 성격과 같은 정보원(우리 선수는 감독·코치, 다른 구단은 담당 스카우트):
-   오차가 작으면 숫자, 크면 범위, 정보원이 없으면 '알 수 없음'. 에디터 '숨은 값 보기'는 실제 값 */
+   오차가 작으면 숫자, 크면 범위, 정보원이 없으면 '?'. 에디터 '숨은 값 보기'는 실제 값 */
 function rt2MindRows(p){ initPers(p); const rd=mentalRead(p,'pro'), rev=typeof edrRevealOn==='function'&&edrRevealOn(), sd=rev?0:rd.sd>=99?99:rd.sd*1.2; /* half-width of the shown range, internal points */
-  const sh=(k,v)=>{ if(sd>=99)return '알 수 없음'; if(sd<1)return String(dv(v)); const e=v+hn('mrx'+k+(rd.src||'')+halfK(),p.id)*sd*.5, lo=dv(clamp(e-sd,20,80)), hi=dv(clamp(e+sd,20,80)); return lo===hi?String(lo):`${lo}~${hi}`; };
+  const sh=(k,v)=>{ if(sd>=99)return '?'; if(sd<1)return String(dv(v)); const e=v+hn('mrx'+k+(rd.src||'')+halfK(),p.id)*sd*.5, lo=dv(clamp(e-sd,20,80)), hi=dv(clamp(e+sd,20,80)); return lo===hi?String(lo):`${lo}~${hi}`; };
   return [['프로의식',rev?String(dv(clamp(20+(persV(p,'pro')-4)/16*60,20,80))):rd.t,'t'],['승부처',sh('cmp',mentalRt(p)),'t'],['꾸준함',sh('cns',consRt(p)),'t'],['큰 경기',sh('big',bigRt(p)),'t'],['적응력',sh('adp',adaptRt(p)),'t'],['리더십',sh('ld',leadRt(p)),'t']]; } /* exact: 확인된 능력(정수 그대로). 아니면 5점 단위 스카우트 평가(dvG) */
 /* Player charts use the report the viewer can see. A range is plotted at its
    midpoint. Neither SVG coordinates nor accessible text reveal the hidden grade. */
@@ -119,11 +131,10 @@ function detailCard(p){ const rp=scoutReport(p); if(hideOvr(p)||!rp.tools||!rp.t
     const gb=dd>=1?`<span class="gain" style="left:${w(o)}%;width:${Math.max(1,w(v)-w(o))}%"></span>`:dd<=-1?`<span class="loss" style="left:${w(v)}%;width:${Math.max(1,w(o)-w(v))}%"></span>`:'';
     return `<div class="dt"><span>${esc(l)}</span><span class="dtv">${rchipG(v,d.exact)}${ar}</span><span class="track"><span class="mid"></span><span class="now" style="width:${w(dd>=1?o:v)}%;--c:${rcol(v)}"></span>${gb}</span></div>`; })();
   const gr=growthSVG(p);
-  return `<section class="card"><div class="row between"><h2 class="sec">능력치</h2><span class="small muted">${rp.exact?'코치진 평가':'스카우트 추정'} · 100점 만점, 63이 1군 평균</span></div>
+  return `<section class="card"><div class="row between"><h2 class="sec">능력치</h2><span class="small muted">${rp.exact?'코치진 평가':'스카우트 추정'} ${hiI(`세부 항목은 핵심 능력치(${p.isP?'구위·제구·스태미나':'컨택·파워·선구안·주루·수비·체력'})에 선수마다 다른 모양을 더한 값이고, 경기 계산이 같은 값을 읽습니다. 100점 만점, 63이 1군 평균.${rp.exact?'':' 다른 구단 선수는 스카우트 추정이라 오차가 있습니다.'}`)}</span></div>
     <div class="dgrid"><div class="dradar">${radarSVG(d.radar,fut,false,null,d.exact)}<p class="small muted"><span class="lg" style="background:var(--acc)"></span>현재${fut?' <span class="lg" style="background:#e6b93b"></span>잠재력(점선)':''} · 점선 고리가 1군 평균(63)</p></div>
       <div class="dgroups">${d.groups.map(([h,L])=>`<div class="dg"><div class="eyebrow">${h}</div>${L.map(bar).join('')}</div>`).join('')}</div></div>
     ${RT?`<p class="small muted dleg"><i class="dar up">▲</i> 오른 항목 · <i class="dar dn">▼</i> 떨어진 항목 (${RT}, 막대의 밝은 부분이 오른 만큼)</p>`:''}
-    ${gr?`<div class="eyebrow" style="margin-top:10px">성장 추이</div>${gr}`:''}
-    <p class="small muted">세부 항목은 핵심 능력치(${p.isP?'구위·제구·스태미나':'컨택·파워·선구안·주루·수비·체력'})를 선수 특성에 따라 나눠 보여 주는 값입니다. 경기 계산은 핵심 능력치와 좌우 손잡이로 합니다. ${rp.exact?'':'영입 전 선수는 스카우트 추정이라 오차가 있습니다.'}</p></section>`; }
+    ${gr?`<div class="eyebrow" style="margin-top:10px">성장 추이</div>${gr}`:''}</section>`; }
 
 

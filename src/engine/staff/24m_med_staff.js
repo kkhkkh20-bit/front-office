@@ -113,7 +113,7 @@ function medSncV(tid,farm){ if(tid==null||!G.coach||!G.coach[tid])return 55; con
 /* late season (Aug 1 on): fatigue gain of a game */
 function medFatF(tid){ if(!medOn()||tid==null)return 1; const o=dobj(G.day); if(o.m<8)return 1; return clamp(1-(medSncV(tid)-55)/500,.95,1.04); }
 /* strength growth: pow/stf training value blends in the S&C strength value (12%) */
-function coachToolV(p,k){ const v=coachToolV0(p,k); if((k!=='pow'&&k!=='stf')||!medOn()||p.team==null)return v; return v*.88+(medSncV(p.team)*.7+medSncV(p.team,true)*.3)*.12; }
+function coachToolV(p,k,week){ const v=coachToolV0(p,k,week); if((k!=='pow'&&k!=='stf')||!medOn()||p.team==null)return v; return v*.88+(medSncV(p.team)*.7+medSncV(p.team,true)*.3)*.12; }
 /* plain Korean effect lines for the person card (numbers from the same formulas) */
 function medFxTxt(c,tid){ if(!c)return []; const L=[]; const pct=x=>Math.round(x*100);
   if(c.role==='md'){ const p=clamp(.1+(c.ab.dx-55)*.005,.02,.22), w=clamp(1-(c.ab.dx-55)*.018,.55,1.5), a=clamp(INJ_PAIN_AGG-(c.ab.trt-55)*.004,.2,.4);

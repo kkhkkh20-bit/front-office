@@ -65,9 +65,17 @@ function attOf(h,a,day,noise,ordinal,ringOrdinal){ const t=team(h), S=stadOf(h),
 /* 스타 효과(사용자 11-09: 스타가 관중을 부른다): 구단 상위 3명 스타 파워 합이 클수록 수요 최대 +5%, 정규시즌 중 대기록 도전(시즌 42홈런·180안타 이상, 25경기 연속 안타 이상)이면 +8% 더.
    근거: 실제 리그에서 스타 신드롬과 우승이 겹친 구단이 구단 최다 관중을 기록한 해가 있지만 리그 전체도 역대 최다(1천만 명대)라 스타 몫만 떼어 낼 수 없다. 그래서 수치는 보수적 게임 설정(실측 근거 없음). 하루 한 번만 계산한다 */
 let _saC={k:null,v:{}};
-function starAttM(h){ const k=G.year+':'+G.day; if(_saC.k!==k||_saC.g!==G)_saC={k,g:G,v:{}}; /* 새 게임·불러오기면 다시 */ if(_saC.v[h]!=null)return _saC.v[h]; let m=1+Math.min(.05,teamStar(h).v/2000); const c=G.cal;
-  if(c&&G.day>=c.open&&G.day<=c.end&&playersOf(h).some(p=>{ if((p.hstk||0)>=25)return true; const x=seasonTotal(p,G.year,'1군'); return !!x&&((x.hr||0)>=42||(x.h||0)>=180); }))m*=1.08;
-  return _saC.v[h]=m; }
+function starAttendance(tid,visitor=false){
+  const {top,milestone}=clubStarReport(tid);
+  if(visitor)return Math.min(.04,top.v/2500)+(milestone ? .03 : 0);
+  return (1+Math.min(.05,top.v/2000))*(milestone?1.08:1);
+}
+function starAttM(h){
+  const k=G.year+':'+G.day;
+  if(_saC.k!==k||_saC.g!==G)_saC={k,g:G,v:{}};
+  if(_saC.v[h]==null)_saC.v[h]=starAttendance(h);
+  return _saC.v[h];
+}
 function stadGame(day,h,a){ const cap=stadCap(h,day); let att=attOf(h,a,day); const ring=champRing(h);
   if(ring){ ring.ringDone=G.year;chron('champ',`${G.year-1} 우승 반지 수여식 개최`,null,h,{source:'champ-ring:'+(G.year-1)});if(G.ringT===h)G.ringDone=G.year; att=cap; /* 우승 반지 수여식: 우승 구단 홈 개막전 매진(단장이 이직해도 우승 구단에서 연다) */ for(const id of champRingCapture(ring)){const p=G.players[id];if(p)p.mor=clamp((p.mor??60)+3,0,100);}
     if(h!==G.user||G.unemp)wire('구단',`${tshort(h)} 우승 반지 수여식, 홈 개막전 ${cap.toLocaleString('ko-KR')}석 매진`,{tid:h}); else news('구단',`${tshort(G.user)} 우승 반지 수여식…홈 개막전 ${cap.toLocaleString('ko-KR')}석 매진`,`경기 전 지난 시즌 우승 멤버들이 반지를 받았습니다. 전광판에는 우승 순간이 다시 흘렀고, 관중석은 빈자리 없이 들어찼습니다.`,2,{fanW:2}); } G.sea.att=G.sea.att||{}; const A=G.sea.att[h]||(G.sea.att[h]={n:0,sum:0,so:0,best:0});

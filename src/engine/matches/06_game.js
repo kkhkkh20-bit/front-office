@@ -240,7 +240,7 @@ let LRULE={ball:1,zone:0};
 /* Perf (11-21): one game never changes who is on a roster (team, joinY, military, national-team or sister-club leave), so roster lists are read once per game. */
 function simGame(day,hid,aid,ps,options){ if(_rosM)return simGame0(day,hid,aid,ps,options); rosterMemoOn(); try{ return simGame0(day,hid,aid,ps,options); } finally{ rosterMemoOff(); BPH=0; BDA=null; } }
 /* sim review 12-06: wild pitch / passed ball with a runner on 3rd (keyed side stream, no main R()) */
-function wp3Tag(d,fs,k){ return d('pb',...k)<CAL.pb*calSk(fs,'C')?'PB':d('wp',...k)<CAL.wp*playStyleWP(fs)*clamp(1+(55-((fs.cur&&fs.cur.r&&fs.cur.r.ctl)||50))*.03,.4,2)?'WP':''; }
+function wp3Tag(d,fs,k){ return d('pb',...k)<CAL.pb*calSk(fs,'C')*knPB(fs.cur)?'PB':d('wp',...k)<CAL.wp*playStyleWP(fs)*knWP(fs.cur)*clamp(1+(55-((fs.cur&&fs.cur.r&&fs.cur.r.ctl)||50))*.03,.4,2)?'WP':''; }
 /* 12-06g2 tactics (47d GP_TAC levels, 1 = the manager's way; every club, user and AI, through the same rules) */
 const TAC_ST=[.45,1,1.7], TAC_BU=[.25,1,1.8], TAC_HOOK=[-12,0,10];
 /* 12-07 v5 per-player steal light (47d 'pi'): 금지 = never, 그린라이트 = at least the aggressive level; same R() draw either way */
@@ -382,8 +382,8 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
       if(CALON&&base[0]&&!base[1]){ const u=cR('pk'), pk=calSk(fs,'P'), pO=CAL.pko/pk*(MG&&MG.sd===fs&&MG.hold?1.6:1)*playStylePkM(base[0],fs.cur), pE=CAL.pkoE*pk; /* 견제: 1루 주자만 있을 때(2루가 비었을 때). 견제를 잘하는 투수는 견제사가 늘고 악송구가 준다 */
         if(u<pO){ const r=base[0]; base[0]=null; if(playStyleHas(r,'rattle'))playStyleEvent(bs,r,'pkOut'); outs++; fs.box.get(fs.cur.id).outs++; const trap=fdPickOut(fs,r,2,u/pO); earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2}); if(pbp.length<1000){const x=[half,'CS',r.id,outs,base.map(x=>x?x.id:0),'PK'];if(trap)x[24]=trap;pbp.push(x);} if(ev.length<400)ev.push({h:half,t:`견제사: ${r.name}`}); continue; }
         else if(u<pO+pE)fdPickError(fs,base[0],2,(u-pO)/pE,calAdv); }
-      if(CALON&&(base[0]||base[1])&&!base[2]&&cR('pb')<CAL.pb*calSk(fs,'C'))calAdv('PB',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'C');
-      else if(CALON&&(base[0]||base[1])&&!base[2]&&cR('wp')<CAL.wp*playStyleWP(fs)*clamp(1+(55-((fs.cur&&fs.cur.r&&fs.cur.r.ctl)||50))*.03,.4,2))calAdv('WP',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'P'); /* 폭투(engine audit 11-30): 제구가 나쁠수록. 포일과 같은 진루(3루가 빈 때) */ /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
+      if(CALON&&(base[0]||base[1])&&!base[2]&&cR('pb')<CAL.pb*calSk(fs,'C')*knPB(fs.cur))calAdv('PB',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'C');
+      else if(CALON&&(base[0]||base[1])&&!base[2]&&cR('wp')<CAL.wp*playStyleWP(fs)*knWP(fs.cur)*clamp(1+(55-((fs.cur&&fs.cur.r&&fs.cur.r.ctl)||50))*.03,.4,2))calAdv('WP',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'P'); /* 폭투(engine audit 11-30): 제구가 나쁠수록. 포일과 같은 진루(3루가 빈 때) */ /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
       else if(CALON&&!fs.farm&&base[2]){ const k3=[half,outs,bs.idx,base.map(x=>x?x.id:0).join('.')], tag=wp3Tag(cR3,fs,k3); /* sim review 12-06: WP/PB with a runner on 3rd score him (WP earned, PB unearned) */
         if(tag){ const r=base[2], ref=runnerRefs.get(r.id); if(tag==='WP'&&ref)for(const v of earnedViews.values())if(v.outs<3&&!v.error)v.scored.add(ref.key);
           const at=pbp.length;
@@ -636,12 +636,12 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); PSG=ps&
 }
 /* 실제 수비 위치는 선발·교체표 전체에서 경기당 한 번씩 센다. 선발 g/pos/slot 장부는 그대로 둔다. */
 function gameFieldPositions(s){ const M=new Map(),add=(id,pos)=>{ const p=G.players[id]; if(!p||p.isP||!s.box.has(id)||!ORDER.includes(pos))return; if(!M.has(id))M.set(id,new Set()); M.get(id).add(pos); }; for(const x of s.start||[])add(x.id,x.pos); for(const c of s.changes||[])for(const x of c.lineup||[])add(x.id,x.pos); for(const p of s.order||[])add(p.id,s.posOf[p.id]); return M; }
-function gameFieldRecord(s,y){ for(const [id,positions] of gameFieldPositions(s)){ const p=G.players[id],u=p.use&&p.use.y===y?p.use:(p.use={y,g:0,pos:{},slot:{}}); if(!u.fpos){ u.fpos=Object.assign({},u.pos); u.fOf=['LF','CF','RF'].reduce((n,k)=>n+(u.pos[k]||0),0); } for(const pos of positions)u.fpos[pos]=(u.fpos[pos]||0)+1; if(['LF','CF','RF'].some(k=>positions.has(k)))u.fOf=(u.fOf||0)+1; } }
+function gameFieldRecord(s,y,fields=gameFieldPositions(s)){ for(const [id,positions] of fields){ const p=G.players[id],u=p.use&&p.use.y===y?p.use:(p.use={y,g:0,pos:{},slot:{}}); if(!u.fpos){ u.fpos=Object.assign({},u.pos); u.fOf=['LF','CF','RF'].reduce((n,k)=>n+(u.pos[k]||0),0); } for(const pos of positions)u.fpos[pos]=(u.fpos[pos]||0)+1; if(['LF','CF','RF'].some(k=>positions.has(k)))u.fOf=(u.fOf||0)+1; } }
 function applyGame(day,hid,aid,g,ps){
   if(!ps)relPlayGame(g,day); /* 실제 정규시즌 기용은 당시 감독 개인에게만 귀속(검수 #933). */
   let turfM=1; try{ turfM=stadTurfM(hid); }catch(e){}
   const y=G.year;
-  for(const k of ['h','a']){ const s=g.S[k]; if(!ps)gameFieldRecord(s,y); const FP=ps?null:gameFieldPositions(s); const bm=(k==='a'?1+BUS[busLv(s.tid)].f:1)*(ps?1:medFatF(s.tid)); /* 원정 이동 피로 · 12-09 S&C late-season fatigue */
+  for(const k of ['h','a']){ const s=g.S[k]; const FP=ps?null:gameFieldPositions(s); if(FP)gameFieldRecord(s,y,FP); const bm=(k==='a'?1+BUS[busLv(s.tid)].f:1)*(ps?1:medFatF(s.tid)); /* 원정 이동 피로 · 12-09 S&C late-season fatigue */
     const club=team(s.tid), manageFatigue=fatigueOn(), prev=manageFatigue&&club.fatGame?.year===y?club.fatGame:null;
     const trip=k==='a'?(prev?.trip&&(day-prev.day)<=2?prev.trip+1:1):0;
     const travel=manageFatigue?(trip?Math.min(3,trip-1)+(prev?.park!==hid?2:0):prev&&prev.park!==hid?1:0):0;

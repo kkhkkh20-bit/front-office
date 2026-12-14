@@ -21,7 +21,7 @@ function ctwHeadInfo(k,p,N){ return ctwInterest(k,p,N)+ctwRoleHtml(p); }
 /* new promise rows (start timing, preferred position); act = action name that receives "pm.st:=open" style values */
 function ctwPmMore(p,P,V,act){ const pc=v=>V?`<span class="pill ${v>0?'good':''}">가치 +${(Math.round(v*1000)/10).toFixed(1).replace(/\.0$/,'')}%</span>`:'<span class="pill">약속만</span>';
   const btn=(f,v,l,on)=>`<button data-a="${act}" data-v="${f}:=${v}" class="${on?'on':''}">${l}</button>`;
-  const row=(l,sub,seg,dem)=>`<div class="ngr"><div class="ngl"><b>${l}</b>${sub?`<i>${sub}</i>`:''}</div><div class="ngc seg">${seg}</div><div class="ngd">${dem}</div></div>`;
+  const row=(l,sub,seg,dem)=>`<div class="ngr"><div class="ngl">${hqLab(l,sub)}</div><div class="ngc seg">${seg}</div><div class="ngd">${dem}</div></div>`;
   const R=[row('시작 시점','개막일 또는 5월 1일에 1군 등록으로 확인 · 그때 다쳤거나 군 복무면 따지지 않습니다',btn('pm.st','','없음',!P.st)+Object.keys(PM_ST).map(k=>btn('pm.st',k,PM_ST[k],P.st===k)).join(''),pc(V&&P.st?(V.st||[])[P.st==='open'?0:1]||0:0))];
   const O=pmPosOpts(p); if(O.length)R.push(row('선호 포지션',`1군 선발 출전의 절반 이상을 그 자리에서 · 선발 ${PM_POS_MIN}경기 미만이면 따지지 않습니다`,btn('pm.pos','','없음',!P.pos)+O.map(k=>btn('pm.pos',k,PM_POSL[k]+(k===p.pos?'(선호)':''),P.pos===k)).join(''),pc(V&&P.pos&&P.pos===V.posK?V.pos||0:0)));
   return R.join(''); }

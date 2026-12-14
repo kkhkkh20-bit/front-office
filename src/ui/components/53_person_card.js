@@ -94,15 +94,16 @@ function personRadar(ax,cap,title){ return ''; /* 능력 차트는 선수만(사
    Inferring the band from the midpoint of a public range avoids disclosing hidden ratings. */
 function profileMetric(label,value,o={}){
   const shown=String(value??'—'), range=shown.includes('~'), score=ratingMid(shown);
-  const band=score==null||o.text||o.plain?null:ratingBand(o.lower?100-score:score,!o.absolute&&dv20());
-  const data=band?` data-grade="${band[0]}" style="--c:${band[2]}"`:'';
+  const small=!o.absolute&&dv20(), n=o.lower?100-score:score;
+  const band=score==null||o.text||o.plain?null:ratingBand(n,small);
+  const data=band?` data-grade="${band[0]}" style="--c:${ratingUsePrevious?ratingInk(n,small):band[2]}"`:'';
   const tip=[o.help,band&&(range?'추정 범위 중심 · ':'')+band[3]].filter(Boolean).join(' · ');
-  return `<div class="pf-attribute-row ui-metric${o.text?' text':''}${o.focus?' dom':''}"${o.key?` data-cab="${esc(o.key)}"`:''}${tip?` title="${esc(tip)}"`:''}><span>${o.focus?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${esc(label)}</span>${o.delta||''}<b class="pf-score${range||o.range?' pf-rg':''}"${data}>${esc(shown)}</b></div>`;
+  return `<div class="pf-attribute-row ui-metric${o.text?' text':''}${o.focus?' dom':''}${o.cls?' '+o.cls:''}"${o.key?` data-cab="${esc(o.key)}"`:''}${tip?` title="${esc(tip)}"`:''}><span>${o.focus?'<i class="coach-dom-dot" aria-hidden="true">●</i> ':''}${esc(label)}</span>${o.delta||''}<b class="pf-score${range||o.range?' pf-rg':''}"${data}>${esc(shown)}</b></div>`;
 }
 function ratingRanges(small=dv20()){
-  const i=small?1:0;
-  return FO_GRADES.map((band,j)=>{
-    const lo=band[i], hi=j?FO_GRADES[j-1][i]-1:small?80:100;
+  const i=small?1:0, bands=ratingPalette();
+  return bands.map((band,j)=>{
+    const lo=band[i], hi=j?bands[j-1][i]-1:small?80:100;
     return {label:band[3],ink:band[2],range:lo?(lo+'~'+hi):hi+' 이하'};
   });
 }

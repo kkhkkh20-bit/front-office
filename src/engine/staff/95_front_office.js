@@ -83,13 +83,16 @@ function frtMktAttM(tid){ return 1+FRT_CAP.mkt.att*frtShare(tid,'mkt'); }
 function frtMktMul(tid,k){ const c=FRT_CAP.mkt[k||'spon']; return c==null?1:1+c*frtShare(tid,'mkt'); }
 function frtIntlAd(tid){ return FRT_CAP.intl.adapt*frtShare(tid,'intl'); }
 /* plain Korean effect line for a level (UI and help) */
-function frtFxTxt(d,lv){ const s=frtShareOfLv(lv), C=FRT_CAP[d], pc=x=>(Math.round(x*1000)/10).toFixed(1);
+/* owner 12-14: effects show as stage words only, never exact numbers (was -1.2% etc.). Stage = engine share: <.25 약간, <.5 조금, <.8 꽤, else 크게 */
+function frtFxWord(lv){ const s=frtShareOfLv(lv); return s<=0?'':s<.25?'약간':s<.5?'조금':s<.8?'꽤':'크게'; }
+function frtFxTxt(d,lv){ const w=frtFxWord(lv);
   if(!lv)return '빈자리: 효과 없음';
-  if(d==='ops')return `연봉 협상 요구액 -${pc(C.ask*s)}% · 합의 허용 폭 +${pc(C.tol*s)}%p`;
-  if(d==='dev')return `퓨처스 선수 겨울 성장 +${pc(C.grow*s)}% · 재활 기간 -${pc(C.rehab*s)}%`;
-  if(d==='pr')return `나쁜 기사의 여론·논조 하락 -${pc(C.soft*s)}%`;
-  if(d==='mkt')return `관중 +${pc(C.att*s)}% · 상품 판매 +${pc(C.merch*s)}%p`;
-  if(d==='intl')return `외국인 선수 월간 적응 +${(C.adapt*s).toFixed(2)}`;
+  if(!w)return '부서 능력이 낮아 아직 효과 없음';
+  if(d==='ops')return `연봉 협상 요구액이 ${w} 낮아지고 합의 폭이 ${w} 넓어짐`;
+  if(d==='dev')return `퓨처스 선수 겨울 성장이 ${w} 좋아지고 재활이 ${w} 빨라짐`;
+  if(d==='pr')return `나쁜 기사로 여론·논조가 떨어지는 폭이 ${w} 줄어듦`;
+  if(d==='mkt')return `관중과 상품 판매가 ${w} 늘어남`;
+  if(d==='intl')return `외국인 선수 적응이 ${w} 빨라짐`;
   return ''; }
 /* ---- hiring ---- */
 function frtPut(tid,d,r,c,years,why){ const S=G.frt, z=S.t[tid][d], old=z[r]; S.mkt=S.mkt.filter(x=>x.id!==c.id);

@@ -6,6 +6,7 @@ export * from './pitches.mjs';
 export * from './play-timing.mjs';
 export * from './pitch-flight.mjs';
 export * from './field-support.mjs';
+export * from './lineup.mjs';
 export * from './ladder.mjs';
 export * from './cup.mjs';
 export * from './uladder.mjs';

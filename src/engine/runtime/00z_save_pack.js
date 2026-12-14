@@ -54,6 +54,11 @@ function svcPack(j,check){ try{ const e=JSON.stringify({'\u0001v':1,d:svcEnc(JSO
 function svcTop(keys,first){ for(const k of keys)if(svcBad(k))return false; if(keys.length<4)return true; let arr=true,obj=keys.length>=20; for(const c of first){ if(c!=='[')arr=false; if(c!=='{')obj=false; } return !arr&&!obj; }
 function svcPre(pack){ return pack?JSON.stringify({'\u0001v':1}).slice(0,-1)+',"d":{':'{'; }
 function svcEnd(pack){ return pack?'}}':'}'; }
-/* piece i (key k, value text t): adds it to the fingerprint and returns the text to store; null = this piece does not round-trip (store plain) */
-function svcPiece(H,i,k,t,pack){ const kp=(i?',':'')+JSON.stringify(k)+':'; svcHAdd(H,kp); svcHAdd(H,t); if(!pack)return kp+t;
+/* A Worker feeds the fingerprint as pieces arrive. A synchronous save can
+   pass null after fingerprinting its immutable texts for the unchanged check.
+   Both paths verify the encoded text before it goes into the slot. */
+function svcPiece(H,i,k,t,pack){
+  const kp=(i?',':'')+JSON.stringify(k)+':';
+  if(H){ svcHAdd(H,kp); svcHAdd(H,t); }
+  if(!pack)return kp+t;
   try{ const e=JSON.stringify(svcEnc(JSON.parse(t))); if(JSON.stringify(svcDec(JSON.parse(e)))!==t)return null; return kp+e; }catch(err){ return null; } }

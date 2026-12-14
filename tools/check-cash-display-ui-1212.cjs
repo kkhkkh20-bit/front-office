@@ -6,9 +6,9 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
 // A third budget line used to leave only 10px for both the date and the current page at 320px.
 async function phoneHeader(page) {
   await page.evaluate(()=>{ G.day=dnum(G.year,10,28); });
-  for(const width of [320,340,341,360,375,380,381,390,420]){
+  for(const width of [320,340,341,360,365,366,375,380,381,390,420,421,480,499,500]){
     await page.setViewportSize({width,height:844});
-    for(const tab of ['trade','home']){
+    for(const tab of ['trade','home','roster']){
       await page.evaluate(tab=>{ A.go(tab); render(); },tab);
       const state=await page.evaluate(async()=>{
         await document.fonts.ready;
@@ -16,9 +16,9 @@ async function phoneHeader(page) {
         const bar=document.querySelector('#app .top .tbar'), q=s=>bar.querySelector(s);
         const title=q('.club>div>b'), date=q('.club>div>span');
         const fits=e=>e.clientWidth>0&&e.scrollWidth<=e.clientWidth&&e.scrollHeight<=e.clientHeight+1;
-        // 12-13: always-on figures → full budget on money pages, actionable debt alert elsewhere.
+        // Phones keep full figures on home and trade. The roster still uses the linked debt alert.
         const budget=q('.hbud :is(.bud-s,.bud-alert)');
-        const controls=['.clubbtn','.hbud','.gsearch-toggle','.calbtn','.goset .continue','.advdrop'];
+        const controls=['.clubbtn','.hbud','.gsearch-toggle','.edr-top','.calbtn','.goset .continue','.advdrop'];
         const missed=controls.filter(sel=>{
           const e=q(sel), r=e?.getBoundingClientRect();
           return !r||r.width<24||r.height<24||r.left<0||r.right>innerWidth+1||
@@ -33,7 +33,7 @@ async function phoneHeader(page) {
       assert.match(state.date,/10\/28/,why);
       assert.match(state.budget,/현금\s*-178억/,why);
       assert.match(state.budgetLabel,/현금\s*-178\.44억/,why);
-      assert.equal(state.budgetKind,tab==='trade'?'bud-s':'bud-alert',why);
+      assert.equal(state.budgetKind,tab==='roster'?'bud-alert':'bud-s',why);
       assert.ok(state.fitsBudget,why);
       assert.ok(state.fits&&state.height<=56&&state.overflow<=1,why);
       assert.deepEqual(state.missed,[],why);

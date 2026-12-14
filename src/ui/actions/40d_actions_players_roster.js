@@ -10,7 +10,6 @@ Object.assign(A,{
   rviewMode(v){
     if(!['table','classic','rate','card','entry','growth'].includes(v))return;
     if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;
-    if(v==='classic'&&!fmOn())return;
     if(v==='table'||v==='classic')rosterClassic(v==='classic');
     UI.rlayout=v==='classic'?'table':v;
     render();
@@ -245,7 +244,31 @@ Object.assign(A,{
   rpos(v){ UI.rpos=UI.rpos||{bat:'all',pit:'all'}; UI.rpos[UI.seg==='pit'?'pit':'bat']=v; render(); },
   relNow(v){releasePlayer(+v);save();render();},
   autoTrim(){const n=rosterN(G.user)-ROSTER_MAX; trimCands(n).forEach(p=>releasePlayer(p.id)); save(); render();},
-  rosterCard(v){ /* cafe 12-07d: the roster list footer (2군 투수 n명은 2군 탭에서 보기) opens that card of 전력 구성 at its top, on phone folder tabs and PC flat tabs alike (it landed on the first group) */ closeSheets(); UI.it=UI.it||{}; UI.it.roster='depth'; UI.wsTop=String(v||''); render(); const sel=`[data-wsl="${String(v||'').replace(/"/g,'')}"]`; try{ workspaceReveal(sel); }catch(e){} const el=document.querySelector(sel), pn=el&&(el.closest('.ws-panel')||el), deck=pn&&pn.parentElement; if(deck&&deck.classList.contains('ws-stack')){ try{ wsStackJump(deck,pn); }catch(e){} } /* phone: the cards are one stacked scroll (jump-chip row), so scroll the stack to the card */ else { const sc=el&&(el.querySelector(':scope > .ws-scroll')||el.closest('.ws-scroll')); if(sc){ sc.scrollTop=0; sc.scrollLeft=0; } } UI.wsTop=null; },
+  rShowFarm(){
+    UI.rscope='all';
+    if(UI.rs)UI.rs[UI.seg==='pit'?'pit':'bat']=null;
+    render();
+    const target=[...document.querySelectorAll('#app .roster-list :is(.rt-section,.grp-h)')].find(e=>e.textContent.startsWith('2군'));
+    if(target){
+      const sc=target.closest('.ws-scroll')||target.closest('.tw');
+      wsTarget(sc,target);
+      if(sc)sc.scrollTop-=target.closest('table')?.tHead?.offsetHeight||0;
+    }
+  },
+  depthCards(v){depthCards(v);render();},
+  depthJump(v){
+    const el=[...document.querySelectorAll('#app [data-wsl]')].find(e=>e.dataset.wsl===v);
+    if(!el)return;
+    workspaceReveal('[data-wsl="'+el.dataset.wsl+'"]');
+    const panel=el.closest('.ws-panel'), deck=panel?.parentElement;
+    if(deck?.classList.contains('ws-stack'))wsStackJump(deck,panel);
+    else if(el===panel)wsTarget(el.querySelector(':scope > .ws-scroll'));
+    else wsTarget(el.closest('.ws-scroll'),el);
+  },
+  rosterCard(v){
+    closeSheets();UI.it=UI.it||{};UI.it.roster='depth';UI.wsTop=String(v||'');
+    render();A.depthJump(v);UI.wsTop=null;
+  },
   trimOn(){ closeSheets(); /* 열린 등번호 정리 창 등을 닫고 정리 모드로(카페 11-25) */ UI.trimOn=!UI.trimOn; UI.trimHidden=!UI.trimOn; UI.trimSel=[]; UI.trimN=0; render(); if(UI.trimOn)workspaceReveal('.trimc'); },
   trimClose(){ UI.trimOn=false;UI.trimHidden=true;UI.trimSel=[];UI.trimN=0;UI.it=UI.it||{};UI.it.roster='list';UI.tab='roster';UI.rosterTeam=null;closeSheets();render();window.scrollTo(0,0); },
   trimSel(v){ const id=+v, S=UI.trimSel=UI.trimSel||[]; const i=S.indexOf(id); if(i>=0)S.splice(i,1); else S.push(id); render(); },

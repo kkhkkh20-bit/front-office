@@ -23,7 +23,7 @@ function amFPers(id,ageS){ const r=seededRand('amfg:'+id), n=()=>{ let u=0; whil
 /* 학년 gr까지 쌓인 개인 성장(학년 차 fg 기준). 평균은 예전과 같다(fg×(gr-1)) */
 const amFGrow=(P,gr,fg)=>fg*(gr-1)*P.sp+P.j.slice(1,gr).reduce((a,b)=>a+b,0);
 /* 부원 잠재력(1군 척도): 졸업 학년 능력 + 남은 성장 여지 + 숨은 재능. 졸업 학년 능력은 지금 학년에서 남은 학년 성장분을 더해 본다 */
-function amFPot(f,lvl){ const C=AMC[lvl], nG=lvl==='hs'?3:4, P=f.P0; const add=amFGrow(P,nG,C.fg)-amFGrow(P,f.gr,C.fg); const o=amOvr(f.isP,f.r)+add; return {pot:Math.round(clamp(o+P.room+P.hid,20,78)*10)/10,hidT:P.hid,senior:o}; }
+function amFPot(f,lvl){ const C=AMC[lvl], nG=lvl==='hs'?3:4, P=f.P0; const add=amFGrow(P,nG,C.fg)-amFGrow(P,f.gr,C.fg); const o=amOvr(f.isP,f.r)+add; return {pot:f.editorPot??Math.round(clamp(o+P.room+P.hid,20,78)*10)/10,hidT:P.hid,senior:o}; }
 /* 부원 id → 학교·입학년·투타·번호 */
 function amFId(id){ const m=/^f(.+)#(\d+)([pb])(\d+)$/.exec(String(id)); return m?{sch:m[1],ey:+m[2],isP:m[3]==='p',i:+m[4]}:null; }
 const amFLvl=sch=>AREA.some(a=>a.un.includes(sch))?'col':'hs';

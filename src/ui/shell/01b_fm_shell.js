@@ -144,7 +144,7 @@ function rosterStartSub(){ const v=rosterStartSaved(); if(v!=='last')return v; t
 function rosterStartCard(){ const v=rosterStartSaved(); return `<section class="card"><h2 class="sec">선수단 첫 화면</h2><div class="chips">${ROSTER_START_OPTS.map(([k,l])=>`<button data-a="rosterStart" data-v="${k}" class="${v===k?'on':''}">${l}</button>`).join('')}</div><p class="small muted">사이드 메뉴나 아래 메뉴에서 선수단을 열 때 가장 먼저 보이는 화면입니다. 이 기기에만 저장됩니다.</p></section>`; }
 /* owner 12-11 (설정 › 금액 표시): 그해 금액(default) or 실질 가치 (2026 prices). Display only, per device; core in 17_scouting (money/mvAdj) */
 function moneyViewCard(){ const r=moneyRealPref(); let k=''; try{ const ix=mvIdx(); k=ix>1.0005?` 올해 물가 지수는 ${MV_BASE_Y}년의 ${ix.toFixed(3)}배입니다.`:''; }catch(e){} return `<section class="card"><h2 class="sec">금액 표시</h2><div class="chips">${[['nominal','그해 금액 (기본)'],['real','실질 가치']].map(([v,l])=>`<button data-a="moneyView" data-v="${v}" class="${(r?'real':'nominal')===v?'on':''}" aria-pressed="${(r?'real':'nominal')===v}">${l}</button>`).join('')}</div><p class="small muted">실질 가치를 고르면 연봉·재정·계약·기록의 금액을 리그 물가 지수로 나눠 ${MV_BASE_Y}년 가치로 보여 줍니다.${k} 화면 표시만 바뀌고 실제 금액과 저장 파일은 그대로이며, 계약 금액 입력칸과 이미 받은 소식함 글은 그해 금액입니다. 이 기기에만 저장됩니다.</p></section>`; }
-function moneyViewChip(){ return moneyRealPref()&&G?`<button class="chipn lk mvchip" data-a="go" data-v="cfg:set" title="${MV_BASE_Y}년 가치 기준 금액입니다(설정 › 금액 표시)" aria-label="금액은 ${MV_BASE_Y}년 가치 기준, 누르면 설정">${MV_BASE_Y}년 가치</button>`:''; }
+function moneyViewChip(){ return moneyRealPref()&&G?`<button class="chipn lk mvchip" data-a="moneyCfg" title="${MV_BASE_Y}년 가치 기준 금액입니다(설정 › 금액 표시)" aria-label="금액은 ${MV_BASE_Y}년 가치 기준, 누르면 설정">${MV_BASE_Y}년 가치</button>`:''; }
 function tabStyleCard(){ const f=tabFlat(); return `<section class="card"><h2 class="sec">상위 탭 보기</h2><div class="chips">${[['flat','펼침형'],['fold','폴더형']].map(([v,l])=>`<button data-a="tabStyle" data-v="${v}" class="${(f?'flat':'fold')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">펼침형은 메뉴 안 화면을 위 탭 한 줄에 모두 나란히 보여 줍니다. 폴더형은 관련 화면을 ▾ 폴더로 묶고, 고른 폴더의 화면을 아래 줄에 보여 줍니다. 기본은 PC 펼침형, 휴대폰 폴더형이며 이 기기에만 저장됩니다.</p></section>`; }
 /* flat entries of a SEC_FOLD def: {i,r,js} = plain page (js: member indexes, null = the def item itself); {i,s,l,m,js} = one ▾ tab for sub s */
 function foldFlat(t,key,def,mem){ const out=[], grp=!key.includes(':'), lab=s=>((SUBS[t]||[]).find(y=>y[0]===s)||[])[1]||(SUBS[t]?secLabel(t,s):s);
@@ -291,9 +291,8 @@ function fmSubRow(){ if(UI.meet)return `<button class="fm-ib" data-a="meetClose"
 function fmMoreMenu(){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]||'';
   const mi=(a,v,i,l,on,kb)=>`<button class="fm-mi${on?' on':''}" data-a="${a}"${v?` data-v="${v}"`:''}><span class="fm-mi-i">${i?ic(i):''}</span><span>${l}</span>${kb?`<kbd>${kb}</kbd>`:''}</button>`;
   const it=[G.unemp?'':mi('calOpen','','cal','캘린더 · 마감과 일정',false,'F10'), mi('tab','me','users','단장 프로필'+(G.gmP&&!G.unemp?` · ${esc(G.gmP.name)}`:''),UI.tab==='me','Shift+G'), G.unemp?'':mi('tab','uld','ladder','래더',UI.tab==='uld'),
-    G.unemp?'':edrLockIco().replace('class="fm-i edr-lock','class="fm-mi edr-lock').replace(/<\/button>$/,'<span>에디터 · 이 화면 편집</span><kbd>Shift+E</kbd></button>'),
     fullOk()?mi('fullTg','','full','전체 화면 켜기·끄기',fullOn()):'', mi('fmKeysOpen','','','단축키 목록',false,'F1')].filter(Boolean).join('');
-  return `<details class="fm-more"><summary class="fm-i" aria-label="더 보기: 캘린더·프로필·래더·에디터·전체 화면·단축키" title="더 보기">⋯</summary><div class="fm-more-m" role="group" aria-label="도구 더 보기">${it}</div></details>`; }
+  return `<details class="fm-more"><summary class="fm-i" aria-label="더 보기: 캘린더·프로필·래더·전체 화면·단축키" title="더 보기">⋯</summary><div class="fm-more-m" role="group" aria-label="도구 더 보기">${it}</div></details>`; }
 /* Both disclosures live above the content. Leave native summary/Tab behaviour intact. */
 function closeFrameDisclosure(ev){
   const escKey=ev.type==='keydown'&&ev.key==='Escape';
@@ -317,7 +316,7 @@ function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=
     ${cpI?`<span class="fm-cp" aria-hidden="true">${cpI.badge}</span>`:''}<div class="fm-context" data-club="${esc(cpI?cpI.sub:G.unemp?'자유 계약 단장':tshort(G.user))}" data-loc="${esc(location)}"><small>${cpI?esc(cpI.sub):`${esc(G.unemp?'자유 계약 단장':tshort(G.user))}${G.gmP&&meAge()?`<span class="fm-age"> · ${esc(G.gmP.name)} 단장 ${meAge()}세</span>`:''}`}</small><strong>${esc(location)}</strong></div>
     <div class="fm-meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips(true)}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-pressed="${helpOn()?'true':'false'}" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">${ICO.help}</button></div>
     ${globalSearchHeader()}
-    <div class="fm-r">${UI.cast?ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread):''}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
+    <div class="fm-r">${UI.cast?ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread):''}${G.unemp&&!G.hsDir?'':edrLockIco()}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fmMoreMenu()}
       <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(G.unemp?`야인 · 명성 ${G.rep}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
   </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div></div></header>
   <div class="fmbody">${fmSide(unread)}<div class="fmmain">${UI.meet?saveStatusHost():topBlocks(b)}
@@ -332,7 +331,7 @@ const FM_KEYS=[
   ['F7','스카우트','go:staff:scouts'],['F8','스태프(코치진)','go:staff:coach'],['F9','이적 현황','go:transfer:moves'],['Ctrl+F9','FA 시장','go:transfer:fa'],['F10','캘린더(일정)','cal'],
   ['Space','계속(안 읽은 소식이 있으면 먼저 열기)',''],['Backspace · Alt+←','뒤로','back'],['Alt+→','앞으로','fwd'],['Esc','창 닫기',''],
   ['Ctrl+S','저장','save'],['Ctrl+T','전력 구성(라인업·배치)','x:depth'],['Ctrl+R','훈련·육성','go:staff:train'],['Ctrl+J','업무 권한(위임)','go:cfg:auth'],['Ctrl+M','구단 정보(구단주·목표)','go:club:owner'],['Ctrl+L','관계도','go:club:rel'],
-  ['Shift+C','달력','cal'],['Shift+O','재정','go:club:fin'],['Shift+W','계약(연봉)','go:transfer:contract'],['Shift+V','의료(부상 관리)','go:staff:med'],['Shift+D','육성','go:staff:train'],['Shift+P','설정','go:cfg:set'],['Shift+G','단장 프로필','tab:me'],['Shift+E','에디터(지금 화면에 맞는 편집, 쉬움·보통)','edr'],
+  ['Shift+C','달력','cal'],['Shift+O','재정','go:club:fin'],['Shift+W','계약(연봉)','go:transfer:contract'],['Shift+V','의료(부상 관리)','go:staff:med'],['Shift+D','육성','go:staff:train'],['Shift+P','설정','go:cfg:set'],['Shift+G','단장 프로필','tab:me'],['Shift+E','지금 화면 편집 (쉬움·보통)','edr'],['Shift+F2','에디터 · 편집 대상 찾기','edrFind'],
   ['Ctrl+Shift+K','순위','go:league:stand'],['Ctrl+Shift+E','일정·결과','go:league:score'],['Ctrl+Shift+G','선수 기록','go:league:rec'],['Ctrl+Shift+D','구단 지표·통계','go:league:stat'],['Ctrl+Shift+B','구단 비전','go:club:owner']];
 function fmKeyName(e){ const k=e.key==='ArrowLeft'?'←':e.key==='ArrowRight'?'→':e.key.length===1?e.key.toUpperCase():e.key; return (e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.altKey?'Alt+':'')+k; }
 function fmRun(act){ if(!act)return false; const [a,t,s]=act.split(':');
@@ -340,6 +339,7 @@ function fmRun(act){ if(!act)return false; const [a,t,s]=act.split(':');
   if(a==='back'){ fmBack(); return true; } if(a==='fwd'){ fmFwd(); return true; }
   if(a==='save'){ try{ saveNow(); note('저장','지금까지 진행을 저장했습니다.'); }catch(e){} return true; }
   if(a==='cal'){ if(!G.unemp)A.calOpen(); return true; }
+  if(a==='edrFind'){ A.edrFind?.(); return true; }
   if(a==='edr'){ if(!G.unemp)A.edrLock(); return true; } /* top-bar editor lock (72f_editor_lock.js) */
   if(a==='x'){ UI.tab='roster'; UI.rosterTeam=null; UI.it=UI.it||{}; UI.it.roster='depth'; closeSheets(); render(); return true; }
   if(G.unemp&&!['home','inbox','league','me','cfg'].includes(t))return true; /* 야인도 설정(저장 슬롯)은 연다(플레이테스트 3) */

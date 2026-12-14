@@ -3,6 +3,8 @@ const MCAR=['투수코치','타격코치','수비코치','작전·주루코치',
 function mkMgr(){ const tac=ri(35,82); const fame=R()<.16?ri(70,92):ri(18,62); const ego=clamp(ri(20,85)+(fame>=70?12:0),20,95);
   return {id:'g'+Math.floor(R()*1e9),name:genName(),age:ri(44,63),small:ri(15,88),pen:ri(15,88),youth:ri(15,88),disc:ri(20,88),tac,ego,fame,rel:60,
   sal:round5(clamp(220+(tac-50)*9+Math.max(0,fame-55)*9+N(0,40),180,1200)),yrs:0,career:fame>=70?`${pick(['국가대표 출신 스타','레전드 투수 출신','레전드 타자 출신','우승 감독 출신'])} · 지도자 경력 ${ri(6,22)}년`:`${pick(MCAR)} 출신 · 지도자 경력 ${ri(6,22)}년`}; }
+/* A candidate nobody would interview: not a big name and average 장악력·운영·안목·휴식 관리 under 42 */
+function mgrWeak(m){ if(!m||m.fame>=70)return false; mgrAttr(m); return ((m.disc||0)+(m.tac||0)+(m.eye||0)+(m.rest||0))/4<42; }
 function mgrFix(m){ if(!m)return m; if(m.ego==null)m.ego=ri(20,85); if(m.fame==null)m.fame=ri(18,62); if(m.rel==null)m.rel=60; mgrAttr(m); return m; }
 /* 운영 기조: 단장이 지시하고, 감독이 성향대로 받아들인다 */
 const POL={win:{l:'성적 우선',lean:-1,d:'지금 이기는 데 집중합니다. 검증된 선수가 우선 출전합니다.'},bal:{l:'균형',lean:0,d:'성적과 육성을 함께 봅니다.'},youth:{l:'육성 우선',lean:1,d:'젊은 유망주에게 출전 기회를 줍니다. 당장 성적은 떨어질 수 있습니다.'}};
@@ -54,7 +56,40 @@ function setPolicy(k){
   return {msg,follow};
 }
 function mgrStyle(m){ const t=[]; mgrAttr(m); t.push(mgrType(m).n); t.push(m.small>=62?'스몰볼':m.small<=38?'빅볼':'균형 공격'); if(m.dfn>=62)t.push('수비 중시'); else if(m.dfn<=38)t.push('타격 중시'); t.push(m.pen>=62?'불펜 적극 운용':m.pen<=38?'선발에 긴 이닝':'보통 투수 운용'); mgrAttr(m); if(m.arm>=65)t.push('투수 혹사형(연투·멀티이닝)'); else if(m.arm<=35)t.push('투수 보호형'); if(m.youth>=62)t.push('육성형'); if(m.disc>=65)t.push('강한 장악력'); else if(m.disc<=35)t.push('자율형'); return t.join(' · '); }
-function refreshMgrMarket(carry){ const old=carry&&!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)?(G.mmarket||[]):[]; G.mmarket=[1,2,3,4,5].map(mkMgr); if(!G.mmarket.some(m=>m.fame>=70)){ for(let i=0;i<60;i++){ const m=mkMgr(); if(m.fame>=70){ G.mmarket[0]=m; break; } } } G.mmarket.forEach(m=>m.clan=mkClan(m)); if(stPoolK()>1)withRng(rngHash('mmPx',G.year,G.day,G.teams.length),()=>{ for(let i=stPoolX(5);i>0;i--){ const m=mkMgr(); m.px=1; m.clan=mkClan(m); G.mmarket.push(m); } }); /* 12-10: 5 fresh candidates per 10 clubs */ for(const m of mmCarry(old))G.mmarket.push(m); /* cafe 12-09: the Nov 1 refresh no longer wipes candidates the user was looking at */ try{ exMgrMarket(); }catch(e){} /* 쉬던 전 감독이 다시 후보로 */ try{ if(G.ob)for(const ob of obMgrCands().sort((a,b)=>(b.team===G.user)-(a.team===G.user)||b.fame-a.fame).slice(0,3))G.mmarket.push(obMgr(ob)); /* 우리 구단 레전드 출신 지도자를 먼저 */ }catch(e){} }
+function refreshMgrMarket(carry,initial=false){
+  const building=typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD;
+  const old=carry&&!building?(G.mmarket||[]):[];
+  const legacy=G.mmarket=[1,2,3,4,5].map(mkMgr);
+  if(!legacy.some(m=>m.fame>=70)){
+    for(let i=0;i<60;i++){ const m=mkMgr(); if(m.fame>=70){ legacy[0]=m; break; } }
+  }
+  /* Keep the original clan draws and name reservations on the main stream. */
+  legacy.forEach(m=>m.clan=mkClan(m));
+  const withMarketRng=(seed,make)=>{
+    const names=_nmSet, nameDay=_nmDay, allNames=_nmAll, nameCount=G.nmK;
+    _nmSet=names&&new Set(names);
+    _nmAll={...allNames,s:allNames.s&&new Set(allNames.s)};
+    try{ return withRng(seed,make); }
+    finally{
+      _nmSet=names; _nmDay=nameDay; _nmAll=allNames;
+      if(nameCount===undefined)delete G.nmK; else G.nmK=nameCount;
+    }
+  };
+  if(!building&&!initial)G.mmarket=withMarketRng(rngHash('mmFloor',G.year,G.day),()=>legacy.map(m=>{
+    if(!mgrWeak({...m}))return m;
+    for(let i=0;i<40;i++){
+      const candidate=mkMgr();
+      if(mgrWeak(candidate))continue;
+      candidate.clan=withRng(rngHash('mmFloorClan',G.year,G.day,candidate.id),()=>mkClan(candidate));
+      return candidate;
+    }
+    return m;
+  }));
+  if(stPoolK()>1)withMarketRng(rngHash('mmPx',G.year,G.day,G.teams.length),()=>{ for(let i=stPoolX(5);i>0;i--){ let m=mkMgr(); for(let j=0;j<40&&mgrWeak(m);j++)m=mkMgr(); m.px=1; m.clan=mkClan(m); G.mmarket.push(m); } }); /* 12-10: 5 fresh candidates per 10 clubs */
+  for(const m of mmCarry(old))G.mmarket.push(m); /* cafe 12-09: the Nov 1 refresh no longer wipes candidates the user was looking at */
+  try{ exMgrMarket(); }catch(e){} /* 쉬던 전 감독이 다시 후보로 */
+  try{ if(G.ob)for(const ob of obMgrCands().sort((a,b)=>(b.team===G.user)-(a.team===G.user)||b.fame-a.fame).slice(0,3))G.mmarket.push(obMgr(ob)); /* 우리 구단 레전드 출신 지도자를 먼저 */ }catch(e){}
+}
 /* Candidates kept over the Nov 1 refresh (cafe 12-09 리아네트): an unhired outside candidate stays one more winter (aged a year), a pre-signed successor (preT) always stays. OB candidates are rebuilt from G.ob each year, so only a pre-signed one is kept. RNG-free */
 function mmCarry(old){ const out=[]; for(const m of old||[]){ if(!m||m._ipFrom)continue; if(m.preT==null){ if(m.ob||m.mmC!=null)continue; if(m.age)m.age++; if((m.age||0)>=STAFF_RET_AGE)continue; m.mmC=G.year; } out.push(m); } return out; }
 /* 감독 잔여 연봉 정산: 약속 위반 2회 이상이면 계약 위반 조항으로 절반(경질 후 선임·바로 선임 모두 같은 계산) */
@@ -67,7 +102,7 @@ function mkInterim(tid){ tid=tid??G.user; const C=(G.coach&&G.coach[tid])||{}; c
 function hireMgr(id,years,withClan,pl){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; years=Math.round(+years); if(!(years>=1&&years<=5))return '계약 기간은 1~5년입니다.';
   const m=mgrCandOf(id); if(!m)return '후보가 없습니다.'; if(mgrPreOf())return mgrHireBlk(m); if(mgrPreAble(m))return mgrPreSign(m,years,withClan,pl); /* last contract year after the regular season: sign the successor for Nov 1 instead of firing (cafe 12-09) */ /* 외부 시장 + 우리 수석코치·2군 감독 내부 승격(74_internal_promo) */
   if(pl&&pl.length){ if(pl.some(k=>mplStance(m,k)==='no'))return mplApply(m,pl); }
-  const ip=m._ipFrom?{role:m.ipMine,pref:m.ipPref}:null; if(ip){ ipMgrTaken(team(G.user),m); for(const k in G.ipMy||{})if(G.ipMy[k].m===m)delete G.ipMy[k]; delete m.ipMine; delete m.ipPref; } /* 내부 승격: 코치 자리를 먼저 비운다(현 감독 사단으로 함께 떠나는 일이 없게) */
+  const ip=m._ipFrom?{role:m.ipMine,pref:m.ipPref}:null; if(ip){ ipMgrTaken(team(G.user),m); for(const k in G.ipMy||{})if(G.ipMy[k].m===m)delete G.ipMy[k]; delete m.ipMine; delete m.ipPref; } if(m.cm)try{ cmMgrTaken(m,G.user); }catch(e){ console.error(e); } /* 91e: a coach candidate leaves his club */ /* 내부 승격: 코치 자리를 먼저 비운다(현 감독 사단으로 함께 떠나는 일이 없게) */
   const cur=G.mgr[G.user], done=mgrDone(cur), ret=done&&(cur.age||0)>=STAFF_RET_AGE; if(G.coach&&cur&&!cur.interim){ const gone=clanLeave(cur,G.user,done?(ret?'retire':'expire'):'fire'); if(gone.length)addLog(`${cur.name} 감독 사단이 함께 떠났습니다: ${gone.join(', ')}`); }
   if(done){ try{ exMgrAdd(cur,G.user); }catch(e){} staffHistory('mgr',cur,ret?'은퇴':'계약 만료',G.user,'후임 감독 선임'); addLog(`${cur.name} 감독이 ${ret?'은퇴합니다':'계약을 마치고 떠납니다'}. 후임으로 ${m.name} 감독을 선임했습니다.`); } /* 계약이 끝난 감독의 후임: 경질이 아니어서 정산금·경질 기록이 없다(카페 11-23) */
   else if(cur&&!cur.interim){ try{ meInc('mgrFire'); }catch(e){} try{ exMgrAdd(cur,G.user); }catch(e){} staffHistory('mgr',cur,'경질',G.user,'단장 결정'); /* 새 감독을 바로 앉혀도 경질로 센다(검수 11-07) */ const {pay,brk,n}=mgrSevSettle(G.user,cur); addLog(`${cur.name} 감독을 경질했습니다. 잔여 연봉 ${money(pay)}${brk?`(약속 위반 ${n}회로 계약 위반 조항 적용, 절반)`:''}.`); }

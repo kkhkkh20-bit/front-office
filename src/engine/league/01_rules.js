@@ -306,53 +306,11 @@ function newPlayer(o){
   setOvr(p,o.base); bodyFit(p); /* body type pulls speed/power/range toward it, overall kept (22e_body; off during world build) */
   p.pot=clamp(Math.max(ovr(p),o.pot??ovr(p)),20,80); p.dt=rollDT();
   initPers(p,true); /* 성격은 만들 때 정한다(읽기 경로에서 난수를 쓰지 않게) */
-  if(p.isP)p.delivery=o.delivery||pitchDelivery(p);
+  if(p.isP){ p.delivery=o.delivery||pitchDelivery(p); xpAssign(p); } /* new pitch types for pitchers made after world build (48_sim_traits, hash only) */
   G.players[p.id]=p; apDirty(); if(!isP)dsubBase(p); /* 세부 수비 모양(난수 없음, 03b_def_sub) */ return p;
 }
 let PROJ_FX=0; /* 1이면 KBO 1군 실적이 없는 외국인을 빼고 본다(예상 전력의 외국인 불확실성, 03_depth projRating) */
 const fUnproven=p=>!!p&&!!p.foreign&&(()=>{ const L=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2); return sum(L.map(h=>h.pa||0))<100&&sum(L.map(h=>h.outs||0))<90; })(); /* KBO 1군 100타석·30이닝 미만 */
-/* 성능(11-18): 세계를 바꾸지 않는 평가 구간(AI 트레이드 후보 계산 등)에서는 구단 명단을 한 번만 걸러 쓴다. 구간 밖에서는 늘 새로 거른다(결과 동일). 돌려줄 때는 사본이라 호출한 쪽이 정렬·수정해도 기억이 바뀌지 않는다 */
-let _rosM=null; function rosterMemoOn(){ _rosM=new Map(); } function rosterMemoOff(){ _rosM=null; }
-function rosterMemo(k,f){ if(!_rosM)return f(); let v=_rosM.get(k); if(v===undefined){ v=f(); _rosM.set(k,v); } return Array.isArray(v)?v.slice():v; }
-/* Perf (review3 11-25): playersOf-only memo for engine regions where roster membership (team, joinY, away) is fixed but other player fields
-   (e1, role) change, so the wider rosterMemo (leaders, pay) could go stale. Same scan, same order; off whenever players are moved temporarily. */
-let _pofM=null; function pofHold(fn){ if(_pofM||_rosM)return fn(); _pofM=new Map(); try{ return fn(); } finally{ _pofM=null; } }
-/* Perf (11-21): read memo for ONE screen draw (UI render only; never on during day processing/AI, so engine results are unchanged).
-   Pure reads (budget, capInfo, payYear, slotsRosterKey, roster lists) are computed once per draw. It is bypassed whenever the roster memo
-   is suspended (roomAfter/mgrPlanPos/roomWith move players temporarily and set _rosM=null), when G is swapped, and inside masks (viewMemoHold).
-   Object results are cloned so callers can still mutate what they get. */
-let _rdM=null;
-function viewMemoOn(){ if(_rosM||_rdM)return false; rosterMemoOn(); _rdM={ros:_rosM,g:G,m:new Map()}; return true; }
-function viewMemoOff(){ _rdM=null; rosterMemoOff(); }
-function viewMemoReset(){ if(_rdM&&_rosM===_rdM.ros){ rosterMemoOn(); _rdM.ros=_rosM; _rdM.m=new Map(); } }
-function viewMemoHold(fn){ const m=_rdM, r=_rosM; if(!m)return fn(); _rdM=null; _rosM=null; try{ return fn(); } finally{ _rdM=m; _rosM=r; } }
-const _vmC=v=>v&&typeof v==='object'?structuredClone(v):v;
-function viewMemo(k,f){ const M=_rdM; if(!M||_rosM!==M.ros||G!==M.g)return f(); if(M.m.has(k))return _vmC(M.m.get(k)); const v=f(); try{ M.m.set(k,_vmC(v)); }catch(e){} return v; }
-/* perf 12-08 (long saves): G.players is a dictionary-mode object (ids up to 9,000,000), so every for-in walk re-lists and sorts all keys (~0.5 us per player).
-   During one processDay the list of player objects is cached (apList) and each team filter runs over that array; the filters themselves are unchanged and re-read
-   every field, so only membership (adding/removing/replacing G.players entries) can make the cache stale. Every write to G.players calls apDirty() (check-static
-   enforces it) and so do the undo closures that restore G.players in place. Outside processDay (UI, user actions, tests) apList() returns null and the old walk runs.
-   FO_AP_VERIFY=true (globalThis) compares the cache with a fresh walk on every use and records mismatches in FO_AP_BAD. */
-let _apOn=0, _apC=null;
-function apDirty(){ _apC=null; }
-function apHold(fn){ _apOn++; _apC=null; try{ return fn(); } finally{ if(--_apOn<=0){ _apOn=0; _apC=null; } } }
-function apWalk(P){ const a=[]; for(const k in P)a.push(P[k]); return a; }
-function apList(){ if(!_apOn)return null; const P=G&&G.players; if(!P)return null; if(_apC&&_apC.P===P){ if(globalThis.FO_AP_VERIFY){ const f=apWalk(P), a=_apC.a; if(f.length!==a.length||f.some((p,i)=>p!==a[i])){ (globalThis.FO_AP_BAD=globalThis.FO_AP_BAD||[]).push((typeof dstr==='function'?dstr(G.day):G.day)+' '+String(new Error().stack).split(String.fromCharCode(10)).slice(2,6).join(' < ')); _apC={P,a:f}; return f; } } return _apC.a; } const a=apWalk(P); _apC={P,a}; return a; }
-const apVals=()=>{ const A=apList(); return A?A.slice():Object.values(G.players); }; /* same order and content as Object.values(G.players) */
-const playersOf0=tid=>{ const jy=G.year+(PROJ_LENS&&period()==='off'?1:0), L=[], A=apList(); if(A){ for(let i=0;i<A.length;i++){ const p=A[i]; if(p.team===tid&&!(p.joinY>jy)&&!isAway(p)&&!(PROJ_FX&&fUnproven(p)))L.push(p); } return L; } const P=G.players; for(const k in P){ const p=P[k]; if(p.team===tid&&!(p.joinY>jy)&&!isAway(p)&&!(PROJ_FX&&fUnproven(p)))L.push(p); } return L; };
-const playersOf=tid=>{ const k='p'+tid+':'+(PROJ_LENS?1:0)+(PROJ_FX?1:0); if(_pofM&&!_rosM){ let v=_pofM.get(k); if(v===undefined){ v=playersOf0(tid); _pofM.set(k,v); } return v.slice(); } return rosterMemo(k,()=>playersOf0(tid)); }; /* 전체 배열을 만들지 않고 한 번에 거른다(순서는 Object.values와 같다) */ /* 스토브리그 예상 전력(PROJ_LENS)은 다음 시즌 전력: 내년 합류할 신인·외국인도 넣는다 */
-const awayOf=tid=>apVals().filter(p=>p.team===tid&&!(p.joinY>G.year)&&isAway(p));
-const domestic=tid=>playersOf(tid).filter(p=>!p.foreign);
-/* 구단이 돈을 주는 선수(계약 기준): 국가대표 차출로 잠시 빠진 선수도 소속 선수로 연봉·샐러리캡·선수 수에 넣는다. 군 복무 중인 선수만 지급에서 뺀다.
-   playersOf·domestic은 '지금 경기에 뛸 수 있는 선수'라 계약·돈 계산에는 쓰지 않는다 */
-const ownedOf=(tid,d=G.day)=>rosterMemo('o'+tid+':'+d,()=>{ const L=[], A=apList(); if(A){ for(let i=0;i<A.length;i++){ const p=A[i]; if(p.team===tid&&!(p.joinY>G.year)&&!milOn(p,d))L.push(p); } return L; } const P=G.players; for(const k in P){ const p=P[k]; if(p.team===tid&&!(p.joinY>G.year)&&!milOn(p,d))L.push(p); } return L; }); /* d: 그날 병역 처리(입대·전역)를 마친 뒤 기준 */
-const domPayOf=tid=>ownedOf(tid).filter(p=>!p.foreign);
-/* 다음 시즌(s) 상한 전망: 그 시즌 정규시즌에 연봉을 받는 선수만(시즌 전체 복무·시즌 뒤 전역은 빼고, 개막 전 전역은 넣는다, 검수 11-09zk) */
-const milCapOut=(p,s)=>payFrac(p,s)<=0;
-const domPayNext0=(tid,s)=>apVals().filter(p=>p.team===tid&&!p.foreign&&!(p.joinY>Math.max(s??G.year,G.year))&&!milCapOut(p,s));
-const domPayNext=(tid,s)=>_rosM?rosterMemo('dpn'+tid+':'+s,()=>domPayNext0(tid,s)):domPayNext0(tid,s); /* 성능(외부 검수 11-20 ①): 트레이드 평가 구간(명단 고정)에서는 전체 선수 훑기를 구단·시즌당 한 번만 */ /* 다음 시즌 합류가 확정된 선수도 그 시즌 전망에(연봉 총액과 같게, 검수 11-17 #191) */
-const forPayOf=tid=>ownedOf(tid).filter(p=>p.foreign);
-const payroll=tid=>sum(domPayOf(tid).map(p=>p.sal));
 /* 그해 지급 비율: 군 복무 기간은 연봉을 주지 않는다. 입대·전역 날짜를 알면 그 해 복무하지 않는 기간 몫만(전역 예정일 기준으로 미리) */
 /* 연봉을 나눠 받는 기간(정규시즌): 복무 비율과 이적 비율이 같은 기준을 써야 한다(검수 11-07: 개막 전 전역 선수가 이적 여부에 따라 83.8%/100%) */
 const _payWinC=new Map();
@@ -375,21 +333,38 @@ const wvSalary=(wc,s)=>Math.max(minSalOf(s),wc.sal||0);
 function wvCapAmt(wc,s,nx){ const x=nx&&wc.extNext, b=x&&x.terms&&x.terms.bonus; const sal=x?x.annual:wvSalary(wc,s); const cb=x&&b>0&&s>G.year?Math.round(b/Math.max(1,x.years)):wc.capB&&wc.capB.until>=s?wc.capB.a:0; return sal+cb; }
 /* 트레이드 뒤 상위 40명 연봉 합계(받는 선수는 옛 계약 조건의 상한 반영액이 끝난다) */
 function capPayAs(tid,inIds,outIds){ return _rosM?rosterMemo('C'+tid+'|'+(inIds||[]).join(',')+'|'+(outIds||[]).join(','),()=>capPayAs0(tid,inIds,outIds)):capPayAs0(tid,inIds,outIds); } /* 평가 구간에서는 같은 거래 합계를 한 번만(성능 11-18) */
-function capPayAs0(tid,inIds,outIds){ const y=sponSeason(), nx=y>G.year||preSeason(y), inS=new Set(inIds||[]), out=new Set(outIds||[]); /* 겨울(개막 전 1월 포함)은 다음 시즌 기준(확정한 다음 시즌 연봉 포함, 검수 11-06·11-08) */
+function capPayAs0(tid,inIds,outIds){ const y=sponSeason(), nx=y>G.year||preSeason(y), inS=new Set(inIds||[]); /* 겨울(개막 전 1월 포함)은 다음 시즌 기준(확정한 다음 시즌 연봉 포함, 검수 11-06·11-08) */
   const amt=(p,inn=inS.has(p.id))=>{ const wc=inn&&p.wv&&p.team==null?p.wv.c:null; /* 웨이버 양수: 승계하는 계약과 계약금 반영액(검수 11-06·11-07·11-08) */ if(nx)return wc?wvCapAmt(wc,y,true):inn?salNext(p):salNext(p)+capBAt(p,y); return wc?wvCapAmt(wc,G.year):inn?p.newSal??p.sal:p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0); }; /* 받는 선수는 옛 계약 조건의 상한 반영액이 끝난다. 재계약 합의 연봉은 이적 때 확정(mvLog) */
   const fid=franIdAs(tid,outIds,inIds,amt,nx?y:null); /* 예외 대상도 합계와 같은 금액으로 고른다(웨이버 양수 선수가 방출 뒤 연봉으로 뽑혔다, 검수 11-09zzb) */
-  const L=(nx?domPayNext(tid,y).filter(p=>!(p.draft&&p.draft.y===y-1)):domPayOf(tid).filter(p=>!isRookie(p))).filter(p=>!out.has(p.id)).map(p=>capAmt(p,tid,amt(p,false),fid));
-  L.push(...capDeadA(tid,nx?y:G.year));
-  /* 보내는 선수의 선지급 계약금은 실제 이적 뒤에도 원구단 캡에 남는다. */
-  for(const id of out){ const p=G.players[id]; if(p&&p.team===tid&&!p.foreign&&p.ctT===tid&&p.capB?.a>0&&p.capB.until>=(nx?y:G.year))L.push(p.capB.a); } /* 방출·계약금 남은 몫(capPay와 같게, 겨울은 다음 시즌 몫) */
+  // A seller tests many returns for the same outgoing players. Retained
+  // salary, dead money and bonuses depend on the franchise exemption, too.
+  // The incoming contracts and the top 40 are still calculated per package.
+  const kept=()=>tradeRetainedPay(tid,y,nx,outIds,amt,fid);
+  const L=_rosM?.get('tvOK')
+    ?rosterMemo('kept:'+tid+':'+(nx?y:'now')+'|'+(outIds||[]).join(',')+'|'+(fid??''),kept)
+    :kept();
   for(const id of (inIds||[])){ const p=G.players[id]; if(!p||p.foreign||(nx?(p.draft&&p.draft.y===y-1)||milCapOut(p,y):isRookie(p)||milServing(p)))continue; /* 복무 선수는 실제 합계와 같게(검수 11-09g) */ L.push(capAmt(p,tid,amt(p,true),fid)); }
   return sum(L.sort((a,b)=>b-a).slice(0,40)); }
+function tradeRetainedPay(tid,y,nx,outIds,amt,fid){
+  const year=nx?y:G.year, out=new Set(outIds||[]), L=[];
+  for(const p of nx?domPayNext(tid,y):domPayOf(tid)){
+    if(out.has(p.id)||(nx?p.draft?.y===y-1:isRookie(p)))continue;
+    L.push(capAmt(p,tid,amt(p,false),fid));
+  }
+  L.push(...capDeadA(tid,year));
+  // The outgoing player's prepaid bonus stays with the former club.
+  for(const id of out){
+    const p=G.players[id];
+    if(p&&p.team===tid&&!p.foreign&&p.ctT===tid&&p.capB?.a>0&&p.capB.until>=year)L.push(p.capB.a);
+  }
+  return L;
+}
 /* 다음 시즌 기준 상위 40명 연봉: 재계약 중인 선수는 새 연봉(newSal), 계약금 상한 반영도 다음 시즌까지 남는 것만 */
-function capPayNext(tid){ const y=sponSeason(), fid=franId(tid,null,null,p=>salNext(p)+capBAt(p,y),y); const s=domPayNext(tid,y).filter(p=>!(p.draft&&p.draft.y===y-1)).map(p=>capAmt(p,tid,salNext(p)+capBAt(p,y),fid)).concat(capDeadA(tid,y)).sort((a,b)=>b-a).slice(0,40); return sum(s); }
+function capPayNext(tid){ const y=sponSeason(), pool=domPayNext(tid,y), fid=franFromPayroll(tid,pool,p=>salNext(p)+capBAt(p,y),y); const s=pool.filter(p=>!(p.draft&&p.draft.y===y-1)).map(p=>capAmt(p,tid,salNext(p)+capBAt(p,y),fid)).concat(capDeadA(tid,y)).sort((a,b)=>b-a).slice(0,40); return sum(s); }
 /* 계약 하나를 바꿨을 때의 상한 합계: 실제 샐러리캡과 같은 방식(선수별 금액 정렬 → 상위 40명). s는 계약이 적용되는 시즌.
    지금 시즌(sponSeason)이면 지금 연봉 기준, 그 뒤 시즌이면 다음 시즌 기준(합의한 다음 시즌 계약·재계약 중 금액, 그 시즌까지 남는 계약금 상한 반영) */
-function capPayWith(tid,pid,amt,s,skip){ const y0=sponSeason(); s=s??y0; const nxt=s>y0||preSeason(s); const cb=q=>q.capB&&q.ctT===q.team&&q.capB.until>=G.year?q.capB.a:0; const fid=franId(tid,skip&&skip.size?[...skip]:null,pid!=null?[pid]:null,q=>q.id===pid&&amt!=null?amt /* 새 계약 금액에 이미 새 계약금 반영액이 들어 있다: 옛 계약금은 새 계약이 대신한다(검수 11-09zzb) */:nxt?salNext(q)+capBAt(q,s):q.sal+cb(q),nxt?s:null); /* 예외 선수는 바뀐 금액(계약금 연 반영액 포함)으로 다시 고른다(검수 11-09s·11-09y) */ /* 개막 전이면 합의한 인상분까지 */ const L=[];
-  for(const p of (nxt?domPayNext(tid,s):domPayOf(tid))){ if(p.id===pid||skip&&skip.has(p.id))continue; if(nxt){ if(p.draft&&p.draft.y===s-1)continue; L.push(capAmt(p,tid,salNext(p)+capBAt(p,s),fid)); } else { if(isRookie(p))continue; L.push(capAmt(p,tid,p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0),fid)); } }
+function capPayWith(tid,pid,amt,s,skip){ const y0=sponSeason(); s=s??y0; const nxt=s>y0||preSeason(s); const cb=q=>q.capB&&q.ctT===q.team&&q.capB.until>=G.year?q.capB.a:0; const pool=nxt?domPayNext(tid,s):domPayOf(tid); const fid=franFromPayroll(tid,pool,q=>q.id===pid&&amt!=null?amt /* 새 계약 금액에 이미 새 계약금 반영액이 들어 있다: 옛 계약금은 새 계약이 대신한다(검수 11-09zzb) */:nxt?salNext(q)+capBAt(q,s):q.sal+cb(q),nxt?s:null,skip?.size?skip:null,pid!=null?[pid]:null); /* 예외 선수는 바뀐 금액(계약금 연 반영액 포함)으로 다시 고른다(검수 11-09s·11-09y) */ /* 개막 전이면 합의한 인상분까지 */ const L=[];
+  for(const p of pool){ if(p.id===pid||skip&&skip.has(p.id))continue; if(nxt){ if(p.draft&&p.draft.y===s-1)continue; L.push(capAmt(p,tid,salNext(p)+capBAt(p,s),fid)); } else { if(isRookie(p))continue; L.push(capAmt(p,tid,p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0),fid)); } }
   L.push(...capDeadA(tid,nxt?s:G.year)); /* 방출·계약금 남은 몫(capPay와 같게) */
   const so=[...L].sort((a,b)=>b-a); const base=sum(so.slice(0,40)), k40=so.length>=40?so[39]:0; const pp=pid!=null?G.players[pid]:null; if(amt!=null&&!(pp&&!nxt&&isRookie(pp))&&!(pp&&nxt&&pp.draft&&pp.draft.y===s-1)&&!(pp&&(nxt?milCapOut(pp,s):milServing(pp)))) /* 복무 선수는 기존 합계와 같은 기준으로(검수 11-09zk) */L.push(pid!=null&&pid===fid?amt*.5:amt); /* 예외 선수가 없을 때(null===null) 외부 선수가 반값으로 잡혔다(검수 11-09zzb) */ /* 신인 제외 조건은 바꾸려는 선수에게도 똑같이(검수 11-06) */ const tot=sum(L.sort((a,b)=>b-a).slice(0,40)); const room0=capOf(s)-base+k40; return {tot,base,cap:capOf(s),s,room:pid!=null&&pid===fid?room0*2:room0}; } /* 프랜차이즈 예외 선수는 보수의 절반만 들어가니 쓸 수 있는 연봉은 두 배(검수 11-06) */ /* room: 이 선수 금액으로 쓸 수 있는 최대(40번째 선수를 밀어내는 몫 포함) */
 /* 포스팅 신청이 걸려 있는(결과 발표 전) 선수: FA 영입 결재의 상한 합계에서는 떠날 선수로 본다(구단주 승인, 카페 11-19 천국의다리: 11월 초 FA가 열리는데 포스팅 결과는 12월 중순이라, 그 사이 영입 결재가 모두 막혔다). 사용자·AI 같은 규칙.
@@ -409,13 +384,50 @@ const FRAN_Y=2026, FRAN_YRS=7;
 function franYrsSet(p,tid){ return _rosM?rosterMemo('fy'+p.id+':'+tid,()=>franYrsSet0(p,tid)):franYrsSet0(p,tid); } /* 평가 구간에서는 선수 기록을 한 번만 훑는다 */
 function franYrsSet0(p,tid){ const S=new Set(); for(const h of p.hist||[])if(h.src!=='import'&&h.t===tid&&h.lvl==='1군'&&!h.y2)S.add(h.y); if(p.regD&&p.regD.y===G.year&&!S.has(G.year)&&regNT(p,tid)>0)S.add(G.year); return S; }
 const franYrs=(p,tid)=>franYrsSet(p,tid).size;
-const franOk=(p,tid)=>!!p&&!p.foreign&&franYrs(p,tid)>=FRAN_YRS;
+function franOk(p,tid){
+  // Even if each row were a distinct qualifying year, registration can add at most one.
+  if(!p||p.foreign||(p.hist?.length||0)+(p.regD?.y===G.year?1:0)<FRAN_YRS)return false;
+  return franYrs(p,tid)>=FRAN_YRS;
+}
 /* s시즌에 적용되는 구단 지정(없으면 null) */
 /* 사람이 맡은 구단만 직접 지정이 있다: 이직·야인으로 AI가 맡으면 자동(가장 많이 받는 대상자, 검수 11-17 #189). pid가 없는 줄은 '자동으로 되돌림'(그 시즌부터 지난 지정을 잇지 않는다, 검수 11-17 #187) */
 function franSelOf(tid,s){ if(tid!==G.user||G.unemp)return null; const L=G.franSel&&G.franSel[tid]; if(!L||!L.length)return null; s=s??G.year; let r=null; for(const x of L)if(x.y<=s&&(!r||x.y>=r.y))r=x; return r&&r.pid!=null?r:null; }
 /* 그 시즌 프랜차이즈 예외를 이미 쓴 방출 선수(남은 연봉이 절반으로 상한에 남는다): 한 구단 한 시즌 1명이라 다른 선수는 예외가 아니다(검수 11-17 #190) */
 function franDeadOf(tid,s){ const D=G.capDead; if(D&&D.y===s&&D.L)for(const x of D.L)if(x.t===tid&&x.fr)return x.pid; for(const x of G.capDeadF||[])if(x.t===tid&&x.y===s&&x.fr)return x.pid; return null; }
-let _franC={k:null}; function franId(tid,outIds,inIds,sf,s){ const sv=p=>sf?sf(p):p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0); /* 상한 반영액(연봉+계약금 연 반영액)이 가장 큰 선수(검수 11-09y). sf: 다음 시즌 합계는 다음 시즌 금액으로(검수 11-07) */ if(G.year<FRAN_Y)return null; const out=new Set(outIds||[]); const pool=(sf&&s!=null?domPayNext(tid,s):domPayOf(tid)).filter(p=>!out.has(p.id)); /* 다음 시즌 전망은 그 시즌 연봉을 받는 선수 중에서(개막 전 전역 포함, 검수 11-09zk) */ for(const id of inIds||[]){ const p=G.players[id]; if(p&&!p.foreign&&!pool.includes(p)&&!(sf&&s!=null?milCapOut(p,s):milServing(p)))pool.push(p); } /* 데려올 선수도 예외 대상 후보(예상 계산이 실제 소속 뒤 계산과 같게) */ const ss=sf&&s!=null?s:G.year, sel=franSelOf(tid,ss), dp=franDeadOf(tid,ss); if(_rosM){ if(dp!=null)return dp; let b=null; if(sel){ const q=pool.find(p=>p.id===sel.pid); if(q&&franOk(q,tid))b=q; } if(!b)for(const p of pool){ if(!franOk(p,tid))continue; if(!b||sv(p)>sv(b))b=p; } return b?b.id:null; } /* 성능(외부 검수 11-20 ①): 평가 구간(명단 고정)에서는 긴 캐시 열쇠를 만들지 않고 바로 고른다(같은 결과) */ const k=(sf?'n'+s:'c')+G.year+':'+G.day+':'+tid+':'+(sel?sel.pid:'')+':'+dp+':'+pool.map(p=>p.id+':'+sv(p)+':'+[...franYrsSet(p,tid)].join(',')).join(';'); if(_franC.k===k)return _franC.v; if(dp!=null){ _franC={k,v:dp}; return dp; } let b=null; if(sel){ const q=pool.find(p=>p.id===sel.pid); if(q&&franOk(q,tid))b=q; } /* 구단이 지정한 선수(떠났거나 자격이 없으면 자동) */ if(!b)for(const p of pool){ if(!franOk(p,tid))continue; if(!b||sv(p)>sv(b))b=p; } _franC={k,v:b?b.id:null}; return _franC.v; }
+/* Checking the former cache key meant listing every season and salary, even on
+   a hit. Select directly from the same payroll used to total the cap. Only
+   rosterMemo's fixed evaluation window can reuse a player's qualifying years. */
+function franId(tid,outIds,inIds,sf,s){
+  if(G.year<FRAN_Y)return null;
+  const pool=sf&&s!=null?domPayNext(tid,s):domPayOf(tid);
+  return franFromPayroll(tid,pool,sf,s,outIds,inIds);
+}
+function franFromPayroll(tid,pool,sf,s,outIds,inIds){
+  if(G.year<FRAN_Y)return null;
+  const next=!!sf&&s!=null, year=next?s:G.year;
+  const dead=franDeadOf(tid,year);
+  if(dead!=null)return dead;
+  if(outIds||inIds){
+    const out=new Set(outIds||[]);
+    pool=pool.filter(p=>!out.has(p.id));
+    for(const id of inIds||[]){
+      const p=G.players[id];
+      if(p&&!p.foreign&&!pool.includes(p)&&!(next?milCapOut(p,s):milServing(p)))pool.push(p);
+    }
+  }
+  const designated=franSelOf(tid,year);
+  if(designated){
+    const p=pool.find(q=>q.id===designated.pid);
+    if(p&&franOk(p,tid))return p.id;
+  }
+  let best=null, high=0;
+  for(const p of pool){
+    if(!franOk(p,tid))continue;
+    const value=sf?sf(p):p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0);
+    if(!best||value>high){ best=p; high=value; }
+  }
+  return best?best.id:null;
+}
 /* Perf 12-12 (perf-late): inside a frozen-roster evaluation scope (_rosM) the trade search asks for the exception player once per package.
    The club's eligible pool and its amounts are kept per club and season kind; each package only drops the outgoing players and tries the incoming
    ones in the same order as franId (same strict '>' so ties keep the earlier player). Falls back to franId when a designation exists or an incoming
@@ -436,11 +448,11 @@ function franLockWhy(tid){ tid=tid??G.user; const y=sponSeason(); if(Math.max(y,
 /* 우리 구단 지정(pid=null이면 자동으로 되돌림). 사람이 바꾸는 것만 여기로 온다: AI는 늘 자동 */
 function franSet(pid){ if(G.unemp)return '지금은 구단 업무를 볼 수 없습니다.'; const tid=G.user, y=sponSeason(); const why=franLockWhy(tid); if(why)return why;
   if(pid!=null&&pid!==''){ const p=G.players[+pid]; if(!p||p.team!==tid)return '우리 구단 선수가 아닙니다.'; if(p.foreign)return '외국인 선수는 지정할 수 없습니다.'; if(!franOk(p,tid))return `${p.name}은(는) 우리 구단 소속 ${franYrs(p,tid)}시즌이라 아직 대상이 아닙니다(${FRAN_YRS}시즌 이상).`; }
-  const S=G.franSel=G.franSel||{}; const L=(S[tid]||[]).filter(x=>x.y<y); if(pid!=null&&pid!=='')L.push({y,pid:+pid,d:G.day}); else if(L.length)L.push({y,pid:null,d:G.day}); /* 자동으로 되돌리면 그 시즌부터 지난 시즌 지정을 잇지 않는다(검수 11-17 #187) */ if(L.length)S[tid]=L; else delete S[tid]; _franC={k:null};
+  const S=G.franSel=G.franSel||{}; const L=(S[tid]||[]).filter(x=>x.y<y); if(pid!=null&&pid!=='')L.push({y,pid:+pid,d:G.day}); else if(L.length)L.push({y,pid:null,d:G.day}); /* 자동으로 되돌리면 그 시즌부터 지난 시즌 지정을 잇지 않는다(검수 11-17 #187) */ if(L.length)S[tid]=L; else delete S[tid];
   if(pid==null||pid==='')return `${y}시즌 프랜차이즈 지정을 자동(가장 많이 받는 대상자)으로 되돌렸습니다.`;
   const p=G.players[+pid]; try{ addLog(`${y}시즌 프랜차이즈 예외 선수로 ${p.name}을(를) 지정했습니다.`); }catch(e){} return `${y}시즌 프랜차이즈 예외 선수로 ${p.name}을(를) 지정했습니다. 보수의 절반만 샐러리캡에 들어갑니다.`; }
 /* 사람이 맡지 않는 구단의 직접 지정은 지운다(이직·야인: AI는 늘 자동, 검수 11-17 #189). 불러오기·이직 때 부른다. 난수 없음, 여러 번 불러도 같다 */
-function franSelFix(){ const S=G.franSel; if(!S)return 0; let n=0; for(const k of Object.keys(S))if(G.unemp||+k!==G.user){ delete S[k]; n++; } if(!Object.keys(S).length)delete G.franSel; _franC={k:null}; return n; }
+function franSelFix(){ const S=G.franSel; if(!S)return 0; let n=0; for(const k of Object.keys(S))if(G.unemp||+k!==G.user){ delete S[k]; n++; } if(!Object.keys(S).length)delete G.franSel; return n; }
 /* 규정 안내(한 번): 예외가 시작되는 시즌 첫날, 또는 그 뒤 처음 불러온 저장. 난수를 쓰지 않는다 */
 function franIntro(){ if(G.franNews||!G.teams||Math.max(G.year,sponSeason())<FRAN_Y)return; G.franNews=G.year;
   const L=G.teams.map(t=>{ const id=franNow(t.id), p=id!=null&&G.players[id]; return p?`${tshort(t.id)} ${p.name}`:null; }).filter(Boolean);
@@ -472,7 +484,7 @@ function capDeadDrop(pid,tid){ const m=x=>x.pid===pid&&(tid==null||x.t===tid); c
    같은 날·같은 이동 기록(mvN)·같은 트레이드 수일 때만 쓰고, 계약(faSign) 중에는 끄고 끝나면 비운다(계약·보상선수로 연봉 합계가 바뀐다) */
 let _faPC=null;
 function faPC(){ const C=_faPC; if(!C)return null; const k=G.year+':'+G.day+':'+(G.mvN||0)+':'+(G.trades||[]).length; if(C.k!==k||C.g!==G){ C.k=k; C.g=G; C.pay.clear(); C.dep.clear(); } return C; }
-function capPay(tid){ const C=faPC(); if(C&&C.pay.has(tid))return C.pay.get(tid); const fid=franId(tid); const s=domPayOf(tid).filter(p=>!isRookie(p)).map(p=>capAmt(p,tid,p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0),fid)).concat(capDeadA(tid)).sort((a,b)=>b-a).slice(0,40); const v=sum(s); if(C)C.pay.set(tid,v); return v; }
+function capPay(tid){ const C=faPC(); if(C&&C.pay.has(tid))return C.pay.get(tid); const pool=domPayOf(tid), fid=franFromPayroll(tid,pool); const s=pool.filter(p=>!isRookie(p)).map(p=>capAmt(p,tid,p.sal+(p.capB&&p.ctT===p.team&&p.capB.until>=G.year?p.capB.a:0),fid)).concat(capDeadA(tid)).sort((a,b)=>b-a).slice(0,40); const v=sum(s); if(C)C.pay.set(tid,v); return v; }
 const foreignOf=tid=>playersOf(tid).filter(p=>p.foreign&&!p.frehab); /* 재활 선수 명단에 오른 외국인은 등록 인원·총액에서 빠진다(대체 선수가 그 자리) */
 /* 시장가(연 환산, 백만원): 능력 60까지는 제곱으로 오르고, 그 위는 완만하게(최상위 FA 연평균 20~25억: 2026 최상위 계약 4년 80억~100억) */
 function marketSal(o){ const x=Math.max(0,o-37); const v=o<=60?30+x*x*1.8:982+(o-60)*138; return Math.round(Math.min(3000,v)*ecoCap(G.year)/15117); }

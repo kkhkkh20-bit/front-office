@@ -36,6 +36,9 @@ const shots=process.env.SHOT||path.resolve('artifacts/review2-records');
     });
     const click=sel=>page.locator('#edr-pp '+sel).click({timeout:7000});
     await click('[data-a=ppPreset][data-v=young]');
+    // Immediate preset → explicit review. A preview must leave the player's age intact.
+    assert.equal(await page.evaluate(id=>G.players[id].age,initial.id),initial.age);
+    await click('[data-a=ppConfirm]');
     const edited=await page.evaluate(id=>G.players[id].age,initial.id);
     assert.equal(edited,21);
     await click('.x[data-a=ppClose]');

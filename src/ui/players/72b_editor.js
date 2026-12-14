@@ -6,12 +6,15 @@
 const EDR_BK=['con','pow','eye','spd','def','vit'], EDR_PK=['stf','ctl','sta'];
 function edrUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); const C=FrontOfficeCore; let lo=20,hi=80; if(v<=C.dvRaw(lo))return lo; if(v>=C.dvRaw(hi))return hi; for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(C.dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
 const edrDvS=x=>String(dv(x));
-function edrBtn(p){ if(!p||!G||!G.players[p.id]||edrWhy())return ''; const t=p.team!=null||isFree(p); /* roster-easy 12-12: club players open their row in the editor table */
-  return `<button class="pe-b edr-b" data-a="edrOpen" data-v="${t?'tbl:':'p:'}${p.id}" title="${t?'에디터 표에서 이 선수 고치기':'능력·계약·소속 편집(에디터)'}">✎ 편집</button>`; }
+// One pencil opens the same window from a profile or toolbar. The player's table row is in Tools.
+function edrBtn(p){
+  if(!p||!G||!G.players[p.id]||edrLockWhy())return '';
+  return `<button class="pe-b edr-b" data-a="edrOpen" data-v="pp:${p.id}" title="이 선수의 능력·계약·소속 편집">✎ 편집</button>`;
+}
 function edrLogHtml(n){ const L=Array.isArray(G.editLog)?G.editLog:[]; if(!L.length)return '<p class="small muted">아직 편집 기록이 없습니다.</p>'; return `<ol class="edr-log">${L.slice(0,n||L.length).map(x=>`<li><span class="ticker">${String(x.y).slice(2)}년 ${typeof dsh==='function'?dsh(x.d):x.d}</span> ${x.k==='cosm'?'<em class="muted">(편집 표시 없음)</em> ':''}${esc(x.t)}</li>`).join('')}</ol>`; }
 function edrStatus(){ const e=G&&G.edited; if(!e)return '<p class="small">이 저장은 편집 기록이 없습니다. 래더 등록·프런트컵 신청을 할 수 있습니다.</p>'; return `<p class="small bad">이 저장은 ${e.y?e.y+'년 ':''}${typeof dsh==='function'&&e.d!=null?dsh(e.d)+'에 ':''}처음 편집했습니다(편집 ${e.n|0}회). ${esc(EDITED_MSG)}</p>`; }
 function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
-  return `<section class="card edr-card"><h2 class="sec">에디터</h2><button class="btn small" data-a="edrOpen" data-v="patch">패치 파일</button>${why?`<p class="small muted">${esc(why)}</p>`:`<p class="small muted">선수 능력·잠재력·나이·포지션·계약(연봉·기간·옵션·외국인 재계약 연차)·소속과 구단 재정(자금·세 예산·구단주 신뢰·모기업 지원·티켓 가격)을 직접 바꿉니다. 쉬움·보통에서 능력·계약·재정 등을 고치면 편집 표시가 붙습니다. 선수단 파일에서 변경을 적용해도 편집 표시가 붙습니다. 꾸미기 화면에서 이름과 외형만 바꾸면 래더 참가 자격을 유지합니다.</p><div class="row edr-cbtn"><button class="btn small" data-a="edrOpen" data-v="grid">선수 능력 표</button><button class="btn small" data-a="edrOpen" data-v="team">구단 편집</button><button class="btn small" data-a="edrOpen" data-v="log">편집 기록</button></div>`}${edrStatus()}${G.editLog&&G.editLog.length?`<details class="mfold"><summary>최근 편집 ${Math.min(5,G.editLog.length)}건</summary>${edrLogHtml(5)}</details>`:''}</section>`; }
+  return `<section class="card edr-card"><h2 class="sec">에디터</h2><button class="btn small" data-a="edrOpen" data-v="patch">패치 파일</button>${why?`<p class="small muted">${esc(why)}</p>`:`<p class="${cfgNoteClass()}">선수 능력·잠재력·나이·포지션·계약(연봉·기간·옵션·외국인 재계약 연차)·소속과 구단 재정(자금·세 예산·구단주 신뢰·모기업 지원·티켓 가격)을 직접 바꿉니다. 쉬움·보통에서 능력·계약·재정 등을 고치면 편집 표시가 붙습니다. 선수단 파일에서 변경을 적용해도 편집 표시가 붙습니다. 꾸미기 화면에서 이름과 외형만 바꾸면 래더 참가 자격을 유지합니다.</p><div class="row edr-cbtn"><button class="btn small" data-a="edrOpen" data-v="grid">선수 능력 표</button><button class="btn small" data-a="edrOpen" data-v="team">구단 편집</button><button class="btn small" data-a="edrOpen" data-v="log">편집 기록</button></div>`}${edrStatus()}${G.editLog&&G.editLog.length?`<details class="mfold"><summary>최근 편집 ${Math.min(5,G.editLog.length)}건</summary>${edrLogHtml(5)}</details>`:''}</section>`; }
 /* views that open on every difficulty without the first-use confirm (owner 12-13 roster-edit: profile/club identity never marks the save) */
 const EDR_FREE=['patch','prof','clubs'];
 function edrSt(){ return UI.edr||(UI.edr={v:'home',tid:G.user,g:'B',msg:'',bad:false}); }
@@ -52,7 +55,7 @@ function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small mut
   const ct=edrCtView(p);
   const mvWhy=edrMoveWhy(p,p.team==null?G.user:null)||'';
   const mv=`<div class="edr-mv row">${edrSel('to',p.team==null?'fa':p.team,[['fa','소속 없음(자유계약)'],...G.teams.map(t=>[t.id,tfull(t)])])}<button class="btn small" data-a="edrMove" data-v="${p.id}">소속 옮기기</button></div>${p.foreign||p.prospect?`<p class="small muted">${esc(mvWhy)}</p>`:''}`;
-  return `<div class="edr-p"><div class="edr-who">${avImg(p)}<div><b>${esc(p.name)}</b><span class="small muted">${esc(p.team!=null?tfull(p.team):'소속 없음')} · ${esc(posLabel(p))} · OVR ${dv(ovr(p))}</span></div></div>
+  return `<div class="edr-p"><div class="edr-who"><span class="edr-photo"></span><div><b>${esc(p.name)}</b><span class="small muted">${esc(p.team!=null?tfull(p.team):'소속 없음')} · ${esc(posLabel(p))} · OVR ${dv(ovr(p))}</span></div></div>
     <div class="edr-grid2"><label>이름<input data-edr="name" maxlength="${typeof COSM_NAME_MAX!=='undefined'?COSM_NAME_MAX:12}" value="${esc(p.name)}" data-o="${esc(p.name)}" autocomplete="off"></label><label>나이<input data-edr="age" inputmode="numeric" value="${p.age}" data-o="${p.age}" autocomplete="off"></label>${p.foreign?`<label>국적<input data-edr="nat" maxlength="12" value="${esc(p.nat||'')}" data-o="${esc(p.nat||'')}" autocomplete="off"></label>`:p.prospect?'':`<label>출신 학교<input data-edr="school" maxlength="20" value="${esc(p.school||'')}" data-o="${esc(p.school||'')}" placeholder="예: 별마루고" autocomplete="off"></label><label>학력<select data-edr="edu" data-o="${p.college?'대졸':'고졸'}">${['고졸','대졸'].map(v=>`<option${(p.college?'대졸':'고졸')===v?' selected':''}>${v}</option>`).join('')}</select></label>`}
     <label>던지는 손${edrSel('th',p.th,EDR_TH.map(x=>[x,x]))}</label>${p.isP?'':`<label>치는 손${edrSel('bt',p.bt,EDR_BT.map(x=>[x,x]))}</label><label>주 포지션${edrSel('pos',p.pos,EDR_POS.map(k=>[k,POSK[k]||k]))}</label>`}
     <label>사기<input data-edr="mor" inputmode="numeric" value="${Math.round(p.mor??50)}" data-o="${Math.round(p.mor??50)}" autocomplete="off"></label></div>
@@ -102,6 +105,32 @@ function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edr
   const apply=free?(S.v==='prof'?prfFoot(S):clbFoot(S)):why||!ack?'':S.v==='tbl'?edtFoot(S):['p','grid','team'].includes(S.v)?`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`:'';
   return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-modal="true" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">${S.v==='patch'?'파일 불러오기·내보내기':free?'에디터 · 모든 난이도':'에디터 · 쉬움·보통 난이도 전용'}</div><h2 class="sec">${free?esc(S.v==='prof'?'선수 정보 표':'구단 표'):'에디터'}</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
     ${ack&&!why?edrNav(S):''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
+// The original forms keep pending values only in native controls. A background
+// render (including a completed save) must not replace an unchanged form.
+const EDR_FORMS=new WeakMap();
+function edrRenderSheet(el){
+  const S=UI.edr, html=edrSheet();
+  if(!['p','team','grid'].includes(S.v)){ el.innerHTML=html; return; }
+  const key=[S.v,S.tid,S.id,S.g].join(':'), msg=edrMsgH(S), base=msg?html.replace(msg,''):html;
+  let old=EDR_FORMS.get(el.firstElementChild);
+  if(old&&old.game===G&&old.state===S&&old.key===key&&old.base===base){
+    if(old.msg!==msg){
+      el.querySelector('.edr-msg')?.remove();
+      if(msg)el.querySelector('.edr-body')?.insertAdjacentHTML('beforebegin',msg);
+      old.msg=msg;
+    }
+  }else{
+    el.innerHTML=html;
+    old={game:G,state:S,key,msg,base};
+    EDR_FORMS.set(el.firstElementChild,old);
+  }
+  // A late portrait replaces its placeholder without invalidating a native input.
+  const slot=S.v==='p'&&el.querySelector('.edr-who .edr-photo');
+  if(slot){
+    const face=avImg(G.players[S.id]);
+    if(old.face!==face){ slot.innerHTML=face; old.face=face; }
+  }
+}
 const edrQ=s=>document.querySelector('#sheet '+s);
 /* changed value of [data-edr=k] or undefined */
 function edrVal(k){ const el=edrQ(`[data-edr="${k}"]`); if(!el)return undefined; if(el.type==='checkbox')return el.checked||undefined; return el.value!==(el.dataset.o??el.value)?el.value:undefined; }

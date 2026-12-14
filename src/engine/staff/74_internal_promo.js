@@ -17,13 +17,23 @@ function ipMyMgr(c){ const k=rngHash('ipMgr',G.year,G.user,c.id,c.role,c.age,c.s
     try{ m=withRng(k,()=>coachToMgr(c,G.user)); }finally{ _nmSet=ns; _nmDay=nd; } m.id='ip'+String(c.id).replace(/\W/g,''); m.ipMine=c.role; S[c.id]={k,m}; }
   m.ipPref=typeof staffProfile==='function'&&staffProfile(c,'coach').pref==='mgr'; Object.defineProperty(m,'_ipFrom',{value:c,configurable:true,writable:true,enumerable:false}); return m; }
 /* 화면용: 우리 수석코치·2군 감독마다 후보(m) 또는 안 되는 까닭(why) */
-function ipMyMgrRows(){ if(G.unemp||!G.coach)return []; const C=coachesOf(G.user), L=[]; for(const r of IP_ROLES){ const c=C[r]; if(!c)continue; const why=ipMgrWhy(c); L.push({r,c,why,m:why?null:ipMyMgr(c)}); }
+function ipMyMgrRows(){ if(G.unemp||!G.coach)return []; const C=coachesOf(G.user), L=[]; for(const r of IP_ROLES){ const c=C[r]; if(!c)continue; const why=cmMgrPromised(c.id)?'후임 감독 계약 완료':cmMgrInstalled(c.id)?'이미 감독으로 선임됨':ipMgrWhy(c); L.push({r,c,why,m:why?null:ipMyMgr(c)}); }
   if(G.ipMy)for(const id in G.ipMy)if(!L.some(x=>x.m&&String(x.c.id)===id))delete G.ipMy[id]; /* 자리를 떠났거나 후보가 아니게 된 코치 몫은 지운다 */ return L; }
 const ipMyMgrCands=()=>ipMyMgrRows().filter(x=>x.m).map(x=>x.m);
 /* 감독 선임 화면·결재·실행이 함께 쓰는 후보 찾기: 외부 시장 + 우리 내부 승격 후보 */
-function mgrCandOf(id){ return (G.mmarket||[]).find(x=>x.id===id)||ipMyMgrCands().find(x=>x.id===id)||null; }
+function mgrHireList(internal){ return internal.concat((G.mmarket||[]).filter(m=>!cmMgrSkip(m,internal))); }
+function mgrCandOf(id){
+  const m=(G.mmarket||[]).find(x=>x.id===id);
+  if(!m)return ipMyMgrCands().find(x=>x.id===id)||null;
+  if(!m.cm)return m;
+  const cid=m.cm.cid;
+  if(cmMgrInstalled(cid))return null;
+  /* Search, a saved link and the hiring list must quote the same terms. */
+  const C=G.coach&&G.coach[G.user], c=C&&!G.unemp&&IP_ROLES.map(r=>C[r]).find(x=>x&&x.id===cid);
+  return c&&m.preT==null&&!ipMgrWhy(c)?ipMyMgr(c):m;
+}
 /* 내부 인물이 감독이 되면 코치 자리를 비우고(다음 코치 충원 때 채운다) 소식을 낸다 */
-function ipMgrTaken(t,m){ const c=m&&m._ipFrom; if(!c)return; delete m._ipFrom; const C=coachesOf(t.id); for(const r in C)if(C[r]&&C[r].id===c.id){ try{ staffHistory('coach',C[r],'감독 승격',t.id,`${CROLE[r]?CROLE[r].l:'코치'} → 감독 내부 승격`); }catch(e){} C[r]=null; } /* 코치 이력에도 자리를 비운 까닭을 남긴다 */
+function ipMgrTaken(t,m){ const c=m&&m._ipFrom; if(!c)return; cmMgrUnlist(c.id); delete m._ipFrom; const C=coachesOf(t.id); for(const r in C)if(C[r]&&C[r].id===c.id){ try{ staffHistory('coach',C[r],'감독 승격',t.id,`${CROLE[r]?CROLE[r].l:'코치'} → 감독 내부 승격`); }catch(e){} C[r]=null; } /* 코치 이력에도 자리를 비운 까닭을 남긴다 */
   try{ wire('감독',`${tfull(t)}, ${CROLE[c.role]?CROLE[c.role].l:'코치'} ${m.name} 내부 승격으로 새 감독`,{tid:t.id}); }catch(e){} try{ chron('join',`${m.name} 감독 취임 · ${CROLE[c.role]?CROLE[c.role].l:'코치'}에서 내부 승격`,null,t.id); }catch(e){} }
 /* 단장 내부 승격: 새 단장의 이력만 바꾼다(능력·성향은 새 사람과 같은 방식). 구단을 잘 아는 만큼 구단주와의 관계는 조금 높게 시작한다 */
 function ipGM(t,g){ if(!g||g.interim||R()>=.35)return g; const who=R()<.5?'스카우트 팀장':'운영팀장'; g.car=`${tshort(t.id)} ${who} 출신 · 내부 승격`; g.inner=true; return g; }

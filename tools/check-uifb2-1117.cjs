@@ -12,7 +12,7 @@ try{for(const [W,H] of [[1920,1080],[1440,900],[1366,768],[390,844]]){const pc=W
   const shot=n=>p.screenshot({path:path.join(out,`${W}-${n}.png`)});
   const fit=async(what)=>{const r=await p.evaluate(()=>({v:document.scrollingElement.scrollHeight-innerHeight,h:document.documentElement.scrollWidth-innerWidth}));assert.ok(r.h<=1,`${W} ${what}: 가로 넘침 ${r.h}`);if(pc)assert.ok(r.v<=1,`${W} ${what}: PC 화면 전체 세로 스크롤 ${r.v}`);};
   /* 1. 전력 구성: 육성선수 한 명을 두고(2군 투수 한 명을 육성으로) 묶음 탭 이름·순서와 2군 선수가 모두 2군 묶음에 있는지 */
-  const farm=await p.evaluate(()=>{const d0=depth(G.user);const q=d0.futP[d0.futP.length-1];q.ys=true;A.go('roster');A.itab('roster:depth');const d=depth(G.user);return {ids:d.futB.concat(d.futP).map(x=>x.id),ys:q.id};});await p.waitForTimeout(300);
+  const farm=await p.evaluate(()=>{const d0=depth(G.user);const q=d0.futP[d0.futP.length-1];q.ys=true;A.go('roster');depthCards('cards');A.itab('roster:depth');const d=depth(G.user);return {ids:d.futB.concat(d.futP).map(x=>x.id),ys:q.id};});await p.waitForTimeout(300);
   const R=await p.evaluate(()=>{const lab=el=>el.dataset.wsl;const panels=[...document.querySelectorAll('#app .ws-panels>.ws-panel')];
     return {tabs:[...document.querySelectorAll('#app .ws-pages .ws-page')].map(b=>b.textContent),order:panels.map(lab),cols:+document.querySelector('#app .ws-panels').style.getPropertyValue('--ws-columns'),
       farmIds:panels.filter(e=>['2군 야수','2군 투수','육성선수'].includes(lab(e))).flatMap(e=>[...e.querySelectorAll('[data-a="player"]')].map(b=>+b.dataset.v))};});

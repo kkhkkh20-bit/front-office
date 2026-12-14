@@ -1,6 +1,7 @@
 /* Real list clicks, public scouting limits, card navigation and optional artwork. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{startSiteServer}=require('./lib/site-server.cjs');
+const {openSiteGame}=require('./lib/open-site-game.cjs');
 (async()=>{
  const root=path.resolve(__dirname,'..'),out=fs.mkdtempSync(path.join(os.tmpdir(),'fronttime-overseas-'));
  let server,browser;
@@ -10,8 +11,13 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
   for(const width of [1440,1024,390]){
    const context=await browser.newContext({viewport:{width,height:900},isMobile:width<1100,hasTouch:width<1100}),page=await context.newPage(),errors=[],photos=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/assets\/(design-review|scenes)\//.test(r.url()))photos.push(r.url());});
-   await page.route('https://**/*',r=>r.abort());await page.goto(server.url);
-   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   await page.route('https://**/*',r=>r.abort());await openSiteGame(page,server.url);
+   const back=async action=>{
+    // On phones, the detail and club back buttons share the same touch position.
+    // Let the game's double-tap guard expire before clicking the next one.
+    if(width<1100)await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);
+    await page.locator(width>=1100?'[data-a="fmBack"]:visible':'[data-a="'+action+'"]:visible').first().click();
+   };
    const data=await page.evaluate(()=>{
     DEMO.on=false;newGame(1);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);
     hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;ovlInit();wpsMigrate();UI.title=false;
@@ -32,7 +38,7 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    if(process.env.SHOT){fs.mkdirSync(process.env.SHOT,{recursive:true});await page.screenshot({path:path.join(process.env.SHOT,`overseas-player-${width}.png`)});}
    const oldest=page.locator('.wps-ht [data-a="ovlClub"]').last(),oldestValue=await oldest.getAttribute('data-v');
    await oldest.click();assert.ok((await page.locator('main.content .ov-club-card').innerText()).includes(oldestValue.split(':')[2]),'Player history keeps its year even without saved club standings');
-   await page.locator('[data-a="clubBack"]:visible').first().click(); /* owner 12-03: clubs are full pages (old: a card in the sheet) */ /* ‹ 이전 returns to the player card */
+   await back('clubBack'); /* owner 12-03: clubs are full pages (old: a card in the sheet) */ /* ‹ 이전 returns to the player card */
    if(expected.state==='stat')assert.ok((await page.locator('.ov-card-report').innerText()).includes('기록만'));
    await page.locator('.ov-player-card [data-a="ovwT"]').click();
    assert.ok(await page.evaluate(id=>G.ovw.some(w=>String(w.id)===String(id)),data.world),'Watch action uses the real watch list');
@@ -46,9 +52,9 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    const rosterIds=await page.locator('.ov-club-card [data-a="ovlPlayer"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.v));
    assert.ok(data.publicClub.length>=28&&data.publicClub.every(id=>rosterIds.includes(String(id))),'Club roster exposes every public player identity at normal scouting');
    await page.locator(`.ov-club-card [data-a="ovlPlayer"][data-v="${data.world}"]`).click();
-   await page.locator('#sheet [data-a="detailBack"]').click();assert.ok(await page.locator('main.content .ov-club-card').isVisible());
-   await page.locator('[data-a="clubBack"]:visible').first().click();assert.ok(await page.locator('.ov-player-card').isVisible()); /* owner 12-03: clubs are full pages (old: a card in the sheet) */
-   await page.locator('#sheet [data-a="detailBack"]').click();assert.equal(await page.locator('#sheet .sheet').count(),0);
+   await back('detailBack');assert.ok(await page.locator('main.content .ov-club-card').isVisible());
+   await back('clubBack');assert.ok(await page.locator('.ov-player-card').isVisible()); /* owner 12-03: clubs are full pages (old: a card in the sheet) */
+   await back('detailBack');assert.equal(await page.locator('#sheet .sheet').count(),0);
    assert.equal(await page.evaluate(()=>JSON.stringify(G.wps.L)),expected.source,'Reading cards does not alter source abilities or records');
    await page.evaluate(()=>{A.itab('ovlv:stand');A.itab('ovls:AAA');A.itab('ovlh:pl');});
    Object.assign(data,await page.evaluate(()=>{const ids=[...document.querySelectorAll('#app [data-a="ovlPlayer"]')].map(e=>e.dataset.v),p=G.ovp.L.find(e=>e.l==='트리플A'&&ids.includes(String(e.i)));if(!p)throw Error('No candidate in main-player list');return {pool:p.i,poolName:p.n};}));
@@ -68,11 +74,23 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    const dimensions=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));assert.ok(dimensions.sw<=dimensions.w+1,`${width}: no horizontal page overflow`);
    await page.evaluate(()=>{closeSheets();A.go('staff:med');});
    assert.equal(await page.locator('.ops-photo,.scene-im').count(),0,'Decorative photos are hidden by default');assert.equal(photos.length,0,'Hidden decorations do not request photo assets');
-   await page.evaluate(()=>{A.go('cfg:set');A.itab('setg:view');});await page.locator('[data-a="decorPhotos"]').check();
-   await page.evaluate(()=>A.go('staff:med'));assert.equal(await page.locator('.ops-photo').count(),3,'Opting in restores medical photos');
-   await page.locator('.ops-photo').first().evaluate(i=>i.decode());assert.equal(await page.evaluate(()=>localStorage.getItem('fronttime-decor-photos')),'1');
+   await page.evaluate(()=>{A.go('cfg:set');A.itab(fmOn()?'setg:view':'setg:menu');});await page.locator('[data-a="decorPhotos"]').check();
+   await page.evaluate(()=>A.go('staff:med'));
+   // The desktop overview and department now show screening and return separately.
+   // The compact layout still presents all three in a single strip.
+   const artwork=page.locator('.ops-photo');
+   const medicalPhotos=async ids=>{
+    assert.equal(await artwork.count(),ids.length,'Opting in restores the photos for this medical view');
+    assert.deepEqual(await artwork.evaluateAll(xs=>Promise.all(xs.map(async el=>{await el.decode();return new URL(el.src).pathname.split('/').pop();}))),ids.map(id=>id+'.webp'));
+   };
+   if(await page.evaluate(()=>fmOn())){
+    await medicalPhotos(['med_screening']);
+    await page.evaluate(()=>A.mdTab('dept'));
+    await medicalPhotos(['med_return_bullpen']);
+   }else await medicalPhotos(['med_screening','med_rehab','med_return_bullpen']);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('fronttime-decor-photos')),'1');
    assert.ok(await page.evaluate(()=>!!avImg(Object.values(G.players).find(p=>p.team===G.user),36)),'Player portraits remain enabled');
-   await page.evaluate(()=>{A.go('cfg:set');A.itab('setg:view');});await page.locator('[data-a="decorPhotos"]').uncheck();await page.evaluate(()=>A.go('staff:med'));
+   await page.evaluate(()=>{A.go('cfg:set');A.itab(fmOn()?'setg:view':'setg:menu');});await page.locator('[data-a="decorPhotos"]').uncheck();await page.evaluate(()=>A.go('staff:med'));
    assert.equal(await page.locator('.ops-photo').count(),0);assert.deepEqual(errors,[]);await context.close();
    console.log(`${width}: 해외 선수·후보·구단·과거 시즌·뒤로 이동·정보 제한·장식 사진 설정 통과`);
   }

@@ -87,6 +87,14 @@ function hs3FApply(f){
   if(x.velo)f.hsV=x.velo;
   if(x.change)f.hsChange=x.change;
   if(x.work)f.hsWork=1;
+  // Keep a generated member's individual edits across roster rebuilds while
+  // preserving later growth and the original distribution (including negative grades).
+  if(x.editor){
+    if(x.editor.name)f.n=x.editor.name;
+    if(Number.isFinite(x.editor.pot))f.editorPot=x.editor.pot;
+    if(Number.isFinite(x.editor.inj))f.inj=x.editor.inj;
+    for(const k in f.r)if(Number.isFinite(x.editor[k]))hs3Adjust(f.r,k,x.editor[k],-60);
+  }
 }
 function hs3FPrune(y){
   for(const id in G.hs3F){ const key=amFId(id); if(!key||key.ey+3<y)delete G.hs3F[id]; }

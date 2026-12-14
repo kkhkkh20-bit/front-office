@@ -157,7 +157,7 @@ function psShiftDays(s,sh){ if(!s||!sh)return; const old=s.days.slice(s.gi), op=
 function psSeriesPlansDone(s,sgid){if(G.unemp||!(s.hi===G.user||s.lo===G.user))return;const dates=new Set(s.days.slice(s.gi)),op=s.hi===G.user?s.lo:s.hi,booked=(d,q)=>{if(!dates.has(+d)||!q||q.done||q.tid!=null&&q.tid!==G.user)return false;const games=dayGames(+d).filter(g=>g.includes(G.user)),chosen=q.op??(games.length?(games[0][0]===G.user?games[0][1]:games[0][0]):op);return chosen===op&&!games.some(g=>g.includes(op));},planned=['watchPlanned','simPlanned','matchAwait'].filter(k=>G[k]&&booked(G[k].day,G[k]));for(const [d,q] of Object.entries(G.gmPlan||{}))if(q.k==='attend'&&booked(d,q)){q.done=true;q.miss=true;q.cancelled='시리즈 종료';if(q.mid){G.mail=(G.mail||[]).filter(m=>m.id!==q.mid);G.stops=(G.stops||[]).filter(m=>m.id!==q.mid);}const m=note('일정',`${dmd(+d)} 직관하려던 경기가 시리즈 종료로 열리지 않아 직관 일정을 취소했습니다.`);if(m&&sgid!=null)m.sgid=sgid;}for(const k of planned)G[k]=null;}
 /* 실패가 이미 쓴 난수만 재생한다. 정상 호출은 원래 난수원을 같은 순서로 통과한다. */
 const POST_RETRY=new WeakMap(); let PS_AFTER=null;
-function postAtomic(key,run,pending,failed){const game=G,source=FO_RNG,all=POST_RETRY.get(game)||new Map(),old=all.get(key),values=old&&old.source===source?old.values.slice():source==null&&Array.isArray(pending?.v)?pending.v.slice():[],undo=settlementUndo();let i=0;
+function postAtomic(key,run,pending,failed){const game=G,source=FO_RNG,all=POST_RETRY.get(game)||new Map(),old=all.get(key),values=old&&old.source===source?old.values.slice():source==null&&Array.isArray(pending?.v)?pending.v.slice():[],undo=settlementUndo(key.startsWith('ps:')&&G.ps?.cur&&!G.ps.cur.regularTie?{post:true}:null);let i=0;
   FO_RNG=()=>{if(i<values.length)return values[i++];const v=(source||FO_RNG0)();values.push(v);i++;return v;};
   try{const r=run();all.delete(key);if(!all.size)POST_RETRY.delete(game);return r;}catch(e){undo();worldReset();_chronGame=null;_chronIds=null;_chronSources=null;all.set(key,{source,values});POST_RETRY.set(game,all);failed(values,source==null);throw e;}finally{FO_RNG=source;}}
 function psGameRetry(P=G.ps){const q=P?.pendingGame,s=P?.cur;return q&&!P.done&&s&&q.i===s.gi&&q.hi===s.hi&&q.lo===s.lo&&q.rd===s.round&&q.d===s.days[s.gi]?q:null;}
@@ -275,43 +275,6 @@ function financePreopenOwner(tid,y){ if(y!==G.year||G.last&&G.last.y>=y)return n
   return hit?{owner:hit.to.policy,ownerId:hit.to.ownerId}:null; }
 function financeSeasonOwner(tid,y){ const t=team(tid),S=t.finOwner&&t.finOwner.y===y?t.finOwner:null,g=tid===G.user?G.goals:G.clubT&&G.clubT[tid]&&G.clubT[tid].goals,P=financePreopenOwner(tid,y);return {owner:P&&P.owner||S&&S.owner||g&&g.y===y&&g.owner||t.owner,ownerId:P&&P.ownerId||S&&S.ownerId||G.boss&&G.boss[tid]&&G.boss[tid].own.id||'own'+tid,plan:S&&S.plan||planOf(t)}; }
 function financeHistoryOwner(tid,h){const f=h.fins&&h.fins[tid];if(f&&f.owner)return f;const next=Number.isFinite(h.d)&&(((G.ownership||{}).clubs||{})[tid]||{}).history?.filter(x=>x.d>h.d&&x.from&&x.from.policy).sort((a,b)=>a.d-b.d)[0],base=financeSeasonOwner(tid,h.y);return next?{...base,owner:next.from.policy,ownerId:next.from.ownerId}:base;}
-/* 결산은 한 번에 확정한다. 실패 때 기존 객체 참조까지 되돌려 급여·지갑·메일도 일부만 남지 않는다. */
-/* review 4 (speed, same restore): a dense array with no extra keys keeps a plain copy, any other object keeps its keys and values in two arrays
-   instead of Object.entries pairs (Object.keys + get = the same list). Sparse arrays and arrays with extra keys keep the old pair form. ~25-55% faster. */
-function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||typeof o!=='object'||nodes.has(o))return;
-    if(Array.isArray(o)){const n=o.length;let dense=true;for(let i=0;i<n;i++)if(!Object.hasOwn(o,i)){dense=false;break;}if(dense&&Object.keys(o).length===n){const v=o.slice();nodes.set(o,{type:'array',v,len:n});for(let i=0;i<n;i++){const x=v[i];if(x&&typeof x==='object')take(x);}return;}}
-    else if(!(o instanceof Map)&&!(o instanceof Set)){const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(x&&typeof x==='object')take(x);}return;}
-    const type=o instanceof Map?'map':o instanceof Set?'set':'object',v=type==='map'?[...o]:type==='set'?[...o]:Object.entries(o);nodes.set(o,{type,v,len:Array.isArray(o)?o.length:null});for(const x of v)if(type==='map'){take(x[0]);take(x[1]);}else if(type==='set')take(x);else take(x[1]);};
-  /* Perf 12-04: archive books grow every season (club chronicle, moves, archived players, yearly awards). Their containers are still
-     copied, so records added or removed in a failed step roll back, but records from two or more seasons ago are not deep-copied:
-     a settlement never edits them, and copying them on every FA signing made long saves slow. */
-  if(game&&Number.isInteger(game.year)){const cut=game.year-1,old=x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.y==='number'&&x.y<cut,yk=/^\d{4}$/;
-    const shelf=(o,depth)=>{if(!o||typeof o!=='object'||nodes.has(o)||o instanceof Map||o instanceof Set)return;
-      if(Array.isArray(o)){const n=o.length;for(let i=0;i<n;i++)if(!Object.hasOwn(o,i))return;if(Object.keys(o).length!==n)return;const v=o.slice();nodes.set(o,{type:'array',v,len:n});for(let i=0;i<n;i++){const x=v[i];if(!x||typeof x!=='object'||old(x))continue;if(depth>0)shelf(x,depth-1);if(!nodes.has(x))take(x);}return;}
-      const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(!x||typeof x!=='object'||old(x)||yk.test(ks[i])&&+ks[i]<cut)continue;if(depth>0)shelf(x,depth-1);if(!nodes.has(x))take(x);}};
-    for(const k of ['arch','moves','history','awards','psSer','allStars','dlog','cupAlb'])shelf(game[k],0);/* id-keyed maps (players, plog.p): copy every entry key (a 4-digit id is not a year), then shelve inside each entry */
-    const byId=(o,depth)=>{if(!o||typeof o!=='object'||Array.isArray(o)||nodes.has(o)||o instanceof Map||o instanceof Set)return;const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(!x||typeof x!=='object')continue;shelf(x,depth);if(!nodes.has(x))take(x);}};
-    shelf(game.clubHist,1);if(game.plog)byId(game.plog.p,0);
-    /* Players are copied whole (JSON copy below): a rollback must restore in-place edits to old career rows too (cross review 12-05 P3). */}
-  /* Perf 12-12 (perf-late): players are still restored whole, but as one JSON copy each (like boxSnap) instead of a node per career row:
-     long saves carry 15+ seasons of rows per veteran and this copy ran on every FA signing. The player object itself keeps its identity. */
-  {const PS=game&&game.players;if(PS&&typeof PS==='object'&&!Array.isArray(PS)&&!(PS instanceof Map)){const ks=Object.keys(PS),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=PS[ks[i]];nodes.set(PS,{type:'obj',ks,vs});for(let i=0;i<n;i++){const p=vs[i];if(p&&typeof p==='object'&&!Array.isArray(p)&&!nodes.has(p))nodes.set(p,{type:'json',j:JSON.stringify(p),rows:Array.isArray(p.hist)?p.hist.slice():null});}}}
-  take(game);
-  const clear=o=>{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];};
-  return ()=>{G=game;apDirty();for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
-    else if(s.type==='array'){clear(o);const v=s.v;for(let i=0;i<v.length;i++)if(o[i]!==v[i]||!Object.hasOwn(o,i))o[i]=v[i];if(o.length!==s.len)o.length=s.len;}
-    else if(s.type==='json'){
-      const saved=JSON.parse(s.j);
-      // Restore references held by callers even if a failed settlement removed or reordered a row.
-      if(s.rows)for(let i=0;i<s.rows.length;i++){
-        const row=s.rows[i], data=saved.hist[i];
-        if(!row||typeof row!=='object'||!data||Array.isArray(row))continue;
-        clear(row); Object.assign(row,data); saved.hist[i]=row;
-      }
-      clear(o); Object.assign(o,saved);
-    }
-    else if(s.type==='obj'){clear(o);const{ks,vs}=s;for(let i=0;i<ks.length;i++){const k=ks[i],v=vs[i];if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;}}
-    else{clear(o);for(const[k,v]of s.v)if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;if(s.len!=null)o.length=s.len;}}}; }
 const SETTLEMENT_RETRY=new WeakMap();
 function settlement(){if(G.last&&G.last.y===G.year)return G.last;const game=G,source=FO_RNG,prior=SETTLEMENT_RETRY.get(game),values=prior&&prior.y===G.year&&prior.ps===G.ps&&prior.source===source?prior.values.slice():[],undo=settlementUndo(),account=achSettleTxn();let i=0;
   /* 정상 때는 원래 난수원을 같은 순서로 쓴다. 실패가 이미 소비한 prefix만 재시도에서 재생하고, 그 뒤는 원래 stream을 잇는다. */
